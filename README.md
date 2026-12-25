@@ -7,7 +7,7 @@
 *A native port of **Vexx** for Windows, Linux and macOS*
 
 ![Status](https://img.shields.io/badge/Status-Early%20development-orange?style=flat-square)
-![Progress](https://img.shields.io/badge/Tasks%20done-7%20%2F%2037-d29922?style=flat-square)
+![Progress](https://img.shields.io/badge/Tasks%20done-8%20%2F%2037-d29922?style=flat-square)
 ![Playable](https://img.shields.io/badge/Playable-Not%20yet-d1242f?style=flat-square)
 ![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20Linux%20%7C%20macOS-6a5acd?style=flat-square)
 ![Language](https://img.shields.io/badge/Language-C%2B%2B20-00599c?style=flat-square&logo=cplusplus&logoColor=white)
@@ -57,7 +57,7 @@ Aurora draws with Direct3D 12 or Vulkan on Windows, Vulkan on Linux and Metal on
 | CMake 3.25+ | `brew install cmake` on macOS |
 | Ninja | `brew install ninja` on macOS |
 | A C++20 compiler | Xcode 26 or later (or its Command Line Tools) on macOS, Visual Studio 2022 on Windows, recent Clang or GCC on Linux |
-| Git | Aurora is a submodule |
+| Git | Aurora and Vexx Decompiled are submodules |
 | Internet access for the first build | Aurora's dependencies are downloaded while CMake configures the project |
 
 The project is developed on macOS (Apple Silicon). It also compiles on Windows and Linux, but
@@ -65,14 +65,14 @@ nobody has run it there yet.
 
 ## Building
 
-1. **Clone the repository with its submodule**
+1. **Clone the repository with its submodules**
 
    ```bash
    git clone --recursive https://github.com/lester0310/Vexxed.git
    cd Vexxed
    ```
 
-   If you already cloned it without `--recursive`:
+   If you already cloned it without `--recursive`, or after an update:
 
    ```bash
    git submodule update --init --recursive
@@ -177,11 +177,11 @@ The extracted files belong to the game's owners. Do not share them or add them t
 | `src/tools/` | `vexxed-files`, the tool for looking at the game's files |
 | `orig/` | Your own disc image (ignored by Git) |
 | `extern/aurora/` | Aurora, as a Git submodule |
+| `extern/vexx-decompiled/` | Vexx Decompiled, as a Git submodule. The port does not build its code yet |
 | `CMakeLists.txt`, `CMakePresets.json` | Build configuration |
 | `docs/dashboard.html` | Progress dashboard (generated) |
-| `docs/notes/` | What was found out for later, such as the original's cheats |
 | `docs/progress/tasks.toml` | The port's milestones and tasks |
-| `docs/notes/` | Findings and plans |
+| `docs/notes/` | Findings and plans, such as the original's cheats and the first trial with the game's code |
 | `tools/` | Dashboard generator, and a count of the game code that compiles for 64-bit computers |
 | `tests/` | Tests of the dashboard and of the file readers |
 | `.github/workflows/` | Automatic builds for Windows, Linux and macOS |
@@ -199,7 +199,7 @@ Updated 2026-12-25, from [`tasks.toml`](docs/progress/tasks.toml):
 | # | Milestone | Goal | Tasks done |
 |---:|---|---|---:|
 | 1 | **Project setup** (now) | A window opens on Windows, Linux and macOS. | 5 / 7 |
-| 2 | Bring in the game code | All of the game's code compiles and links for 64-bit computers. | 0 / 7 |
+| 2 | Bring in the game code | All of the game's code compiles and links for 64-bit computers. | 1 / 7 |
 | 3 | Read the game's files | The game loads its files from a disc image that the player chooses. | 2 / 4 |
 | 4 | Title screen | The game starts and shows its title screen and menus. | 0 / 4 |
 | 5 | First level playable | One level can be played from start to finish. | 0 / 5 |

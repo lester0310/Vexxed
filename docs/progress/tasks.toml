@@ -55,8 +55,9 @@ goal = "All of the game's code compiles and links for 64-bit computers."
 
   [[milestone.task]]
   title = "Decide how the code gets here from Vexx Decompiled"
-  status = "doing"
-  note = "A trial with the game's collision code worked: docs/notes/game-code-trial.md. It recommends a submodule, with the fixes made in Vexx Decompiled. Not decided yet."
+  status = "done"
+  done = "2026-12-25"
+  proof = "Submodule extern/vexx-decompiled, after a trial with the game's collision code: docs/notes/game-code-trial.md"
 
   [[milestone.task]]
   title = "Recover the data inside the program"

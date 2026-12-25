@@ -31,7 +31,7 @@ The trial program is not in this repository.
 
 ## The rest of the code
 
-`python3 tools/check_game_code.py <folder>` counts what compiles for this computer:
+`python3 tools/check_game_code.py` counts what compiles for this computer:
 
 - **1,701 of 2,461 files (69%)** compile without a change. `TARGET_GC` must not be defined: it switches on checks that
   only fit the GameCube.
@@ -43,16 +43,26 @@ Compiling is not enough. A rough text search finds fixed gaps or raw offsets in 
 that are defined in more than one file (`CActor` in 67). Each can hide a mistake like that of `CCollision`.
 Besides that, about 2,500 names of data are used that exist only in the retail file.
 
-## Recommendation
+## Decision
 
-Use **Vexx Decompiled as a submodule**, and make the fixes there:
+**Vexx Decompiled is a submodule**, `extern/vexx-decompiled`, and the fixes are made there:
 
 - Most fixes do not change the GameCube program. The two descriptions of `CCollision` take the same space there, so its byte check
   still protects the work. That is also why one shared definition for each class helps the port most.
 - Code for one side only goes between `#ifdef TARGET_GC`, as some files do already.
 - A copy would go stale, because Vexx Decompiled still changes every day.
 
-Then bring the game in part by part, each tested against the port's version like here. Two rules follow from the trial:
+To take a newer version, push Vexx Decompiled first. Then, in this repository:
+
+```bash
+git submodule update --remote extern/vexx-decompiled
+python3 tools/check_game_code.py
+git commit -m "Update Vexx Decompiled" extern/vexx-decompiled
+```
+
+Do not edit the files in the submodule. Change them in your own folder of Vexx Decompiled.
+
+Next, bring the game in part by part, each tested against the port's version like here. Two rules follow from the trial:
 
 - Build the game code with Clang on all three systems. 174 files use `__asm__("name")`, which Microsoft's compiler does not know.
 - On macOS those names lack the underscore that other names get, so the build must join them.

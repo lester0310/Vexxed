@@ -1,3 +1,6 @@
 [submodule "extern/aurora"]
 	path = extern/aurora
 	url = https://github.com/encounter/aurora.git
+[submodule "extern/vexx-decompiled"]
+	path = extern/vexx-decompiled
+	url = https://github.com/lester0310/Vexx-Decompiled.git
