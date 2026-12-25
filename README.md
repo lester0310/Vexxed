@@ -209,7 +209,7 @@ The port also depends on [Vexx Decompiled](https://github.com/lester0310/Vexx-De
 62.5% of its functions had a name, and 28.2% of the data was defined in the source.
 <!-- progress:end -->
 
-The [progress dashboard](docs/dashboard.html) lists every task, with filters and a history. Download the
+The [progress dashboard](docs/dashboard.html) lists every task, with filters and a history that you can play back. Download the
 repository and open the file in a browser. An Android version may follow once the desktop versions work.
 
 **To update the progress:** edit [`docs/progress/tasks.toml`](docs/progress/tasks.toml), then run this

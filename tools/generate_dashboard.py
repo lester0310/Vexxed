@@ -52,7 +52,7 @@ def shown(value):
 
 def load_tasks(path):
     milestones = tomllib.loads(path.read_text(encoding="utf-8")).get("milestone", [])
-    problems, ids = [], set()
+    problems, ids, names = [], set(), set()
     for m in milestones:
         if not all(m.get(k) for k in ("id", "title", "goal", "task")):
             problems.append("milestone {!r}: id, title, goal and at least one task are required".format(m.get("id")))
@@ -63,6 +63,9 @@ def load_tasks(path):
             name = "{} / {}".format(m.get("id"), t.get("title"))
             if set(t) - FIELDS:
                 problems.append("{}: unknown field {}".format(name, ", ".join(sorted(set(t) - FIELDS))))
+            if name in names:
+                problems.append("{}: appears twice".format(name))
+            names.add(name)
             if not t.get("title") or t.get("status") not in STATES:
                 problems.append("{}: needs a title and a status ({})".format(name, ", ".join(STATES)))
             if t.get("status") == "waiting" and not t.get("note"):
@@ -111,13 +114,21 @@ def read_history(path):
     return read_lines(path.read_text(encoding="utf-8")) if path.is_file() else []
 
 
-def add_to_history(history, summary, today):
-    """One entry for each day on which something changed."""
-    entry = {"date": today, "done": summary["count"]["done"], "total": summary["total"],
-             "milestones": {r["id"]: [r["count"]["done"], r["total"]] for r in summary["rows"]}}
-    if history and {**history[-1], "date": today} == entry:
-        return history
-    return [h for h in history if h["date"] != today] + [entry]
+def replay(history):
+    """The state of every task after the last entry, as {"milestone / task": state}."""
+    states = {}
+    for entry in history:
+        states.update(entry["changes"])
+    return {name: state for name, state in states.items() if state}
+
+
+def add_to_history(history, summary, now):
+    """One more entry when the state of a task changed. An entry has only the changes; null means that the task is gone."""
+    before = replay(history)
+    after = {"{} / {}".format(r["id"], t["title"]): t["status"] for r in summary["rows"] for t in r["tasks"]}
+    changes = {name: state for name, state in after.items() if before.get(name) != state}
+    changes.update({name: None for name in before if name not in after})
+    return history + [{"time": now, "changes": changes}] if changes else history
 
 
 # ---- pictures for the README ----
@@ -254,8 +265,8 @@ def page(s, decomp, history, updated):
     return template.replace("@@DATA@@", blob)
 
 
-def build(root, today, decomp_folder=None):
-    """Returns {path: content} for everything that is generated."""
+def build(root, now, decomp_folder=None):
+    """Returns {path: content} for everything that is generated. now is like 2026-12-25T15:05-06:00."""
     s = summarize(load_tasks(root / TASKS))
     files = {}
     decomp_path = root / DECOMP
@@ -263,9 +274,9 @@ def build(root, today, decomp_folder=None):
     if decomp_folder:
         decomp = read_decomp(decomp_folder)
         files[DECOMP] = json.dumps(decomp) + "\n"
-    history = add_to_history(read_history(root / HISTORY), s, today)
-    updated = max([history[-1]["date"]] + ([decomp["date"]] if decomp else []))
-    files[HISTORY] = "".join(json.dumps(h) + "\n" for h in history)
+    history = add_to_history(read_history(root / HISTORY), s, now)
+    updated = max([history[-1]["time"][:10]] + ([decomp["date"]] if decomp else []))
+    files[HISTORY] = "".join(json.dumps(h, ensure_ascii=False) + "\n" for h in history)
     for theme, c in THEMES.items():
         files["{}/phase-{}.svg".format(IMAGES, theme)] = phase_picture(s, updated, c)
         files["{}/milestones-{}.svg".format(IMAGES, theme)] = milestones_picture(s, decomp, c)
@@ -280,7 +291,7 @@ def main():
     parser.add_argument("--check", action="store_true", help="change nothing; fail if something is out of date")
     args = parser.parse_args()
     try:
-        files, s = build(ROOT, datetime.date.today().isoformat(), args.decomp)
+        files, s = build(ROOT, datetime.datetime.now().astimezone().isoformat(timespec="minutes"), args.decomp)
     except (ValueError, OSError) as error:
         sys.exit("ERROR: {}".format(error))
     old = [p for p, content in files.items() if not (ROOT / p).is_file() or (ROOT / p).read_text(encoding="utf-8") != content]

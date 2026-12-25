@@ -1,4 +1,5 @@
 """Run with: python3 -m unittest discover -s tests"""
+import datetime
 import json
 import re
 import sys
@@ -74,18 +75,31 @@ class Dashboard(unittest.TestCase):
         for path, content in g.build(root, "2026-01-09")[0].items():
             self.assertEqual((root / path).read_text(encoding="utf-8"), content, path)
 
-    def test_history_keeps_one_entry_for_each_day(self):
+    def test_history_keeps_every_change(self):
         root = self.project()
-        self.write(root, g.build(root, "2026-01-02")[0])
-        (root / g.TASKS).write_text(GOOD.replace('status = "todo"', 'status = "done"\n  done = "2026-01-02"\n  proof = "seen"'), encoding="utf-8")
-        same_day = g.read_lines(g.build(root, "2026-01-02")[0][g.HISTORY])
-        self.assertEqual([(h["date"], h["done"]) for h in same_day], [("2026-01-02", 2)])
-        next_day = g.read_lines(g.build(root, "2026-01-03")[0][g.HISTORY])
-        self.assertEqual([(h["date"], h["done"]) for h in next_day], [("2026-01-02", 1), ("2026-01-03", 2)])
+        self.write(root, g.build(root, "2026-01-02T10:00+00:00")[0])
+        finished = GOOD.replace('status = "todo"', 'status = "done"\n  done = "2026-01-02"\n  proof = "seen"')
+        (root / g.TASKS).write_text(finished, encoding="utf-8")
+        self.write(root, g.build(root, "2026-01-02T11:00+00:00")[0])
+        (root / g.TASKS).write_text(finished.replace('title = "Later"', 'title = "Much later"'), encoding="utf-8")
+        history = g.read_lines(g.build(root, "2026-01-03T09:00+00:00")[0][g.HISTORY])
+        self.assertEqual([h["time"][:13] for h in history], ["2026-01-02T10", "2026-01-02T11", "2026-01-03T09"])
+        self.assertEqual(len(history[0]["changes"]), 3)
+        self.assertEqual(history[1]["changes"], {"a / Open </script>": "done"})
+        self.assertEqual(history[2]["changes"], {"b / Much later": "waiting", "b / Later": None})
+        self.assertEqual(g.replay(history), {"a / Finished": "done", "a / Open </script>": "done", "b / Much later": "waiting"})
+
+    def test_the_real_history_ends_with_the_real_tasks(self):
+        s = g.summarize(g.load_tasks(ROOT / g.TASKS))
+        history = g.read_history(ROOT / g.HISTORY)
+        self.assertEqual(g.add_to_history(history, s, "2099-01-01T00:00+00:00"), history)
+        times = [datetime.datetime.fromisoformat(h["time"]) for h in history]
+        self.assertEqual(times, sorted(times))
 
     def test_bad_tasks_are_refused(self):
         for old, new in ((' proof = "seen"', ""), ('status = "todo"', 'status = "maybe"'), ('  note = "the first"', ""),
-                         ('id = "b"', 'id = "a"'), ('title = "Later"', 'title = "Later"\n  owner = "x"')):
+                         ('id = "b"', 'id = "a"'), ('title = "Later"', 'title = "Later"\n  owner = "x"'),
+                         ('title = "Open </script>"', 'title = "Finished"')):
             with self.subTest(new=new), self.assertRaises(ValueError):
                 g.build(self.project(GOOD.replace(old, new)), "2026-01-02")
 
