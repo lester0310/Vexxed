@@ -14,7 +14,7 @@ Rectangle FitOnScreen(const Texture& texture) {
   return {left, top, kScreenWidth - left, kScreenHeight - top};
 }
 
-void DrawPicture(const Texture& texture, const Rectangle& place) {
+void SetUpFlatDrawing() {
   // Pixels are the unit: (0, 0) is the top left corner.
   Mtx44 projection = {{2.0f / kScreenWidth, 0, 0, -1}, {0, -2.0f / kScreenHeight, 0, 1}, {0, 0, -1, -1}, {0, 0, 0, 1}};
   Mtx position = {{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}};
@@ -23,7 +23,12 @@ void DrawPicture(const Texture& texture, const Rectangle& place) {
   GXSetCurrentMtx(GX_PNMTX0);
   GXSetViewport(0, 0, kScreenWidth, kScreenHeight, 0, 1);
   GXSetScissor(0, 0, static_cast<u32>(kScreenWidth), static_cast<u32>(kScreenHeight));
+  GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR);
+  GXSetZMode(GX_FALSE, GX_ALWAYS, GX_FALSE);
+  GXSetCullMode(GX_CULL_NONE);
+}
 
+void UseTexture(const Texture& texture) {
   GXTexObj object;
   GXInitTexObj(&object, texture.pixels.data(), texture.width, texture.height, static_cast<GXTexFmt>(texture.format),
                GX_CLAMP, GX_CLAMP, texture.levels > 1);
@@ -32,15 +37,17 @@ void DrawPicture(const Texture& texture, const Rectangle& place) {
                     GX_ANISO_1);
   GXLoadTexObj(&object, GX_TEXMAP0);
 
-  GXSetNumChans(0);
   GXSetNumTexGens(1);
   GXSetTexCoordGen(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_IDENTITY);
   GXSetNumTevStages(1);
+}
+
+void DrawPicture(const Texture& texture, const Rectangle& place) {
+  SetUpFlatDrawing();
+  UseTexture(texture);
+  GXSetNumChans(0);
   GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR_NULL);
   GXSetTevOp(GX_TEVSTAGE0, GX_REPLACE);
-  GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR);
-  GXSetZMode(GX_FALSE, GX_ALWAYS, GX_FALSE);
-  GXSetCullMode(GX_CULL_NONE);
 
   GXClearVtxDesc();
   GXSetVtxDesc(GX_VA_POS, GX_DIRECT);

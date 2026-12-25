@@ -1,8 +1,11 @@
 // Vexxed: program entry. Opens a window through Aurora and shows a picture from the player's disc.
+#include "files/font.hpp"
 #include "files/game_disc.hpp"
+#include "files/game_text.hpp"
 #include "files/texture.hpp"
 #include "video/picture.hpp"
 #include "video/screenshot.hpp"
+#include "video/text.hpp"
 
 #include <aurora/aurora.h>
 #include <aurora/event.h>
@@ -50,10 +53,13 @@ bool HandleEvents(bool& paused) {
 }
 
 constexpr char kSplashScreen[] = "data/textures/frontend/splashscreen.tgax";
+constexpr char kFont[] = "data/fonts/jinx24font.fnt"; // the default font: the first one in the game's fontindex.txt
 
 struct Options {
   std::string disc;
   std::string texture;    // empty: the splash screen
+  std::string text;       // a text file to show instead of a picture
+  long line = 1;          // number of its first text to show
   std::string screenshot; // empty: none
   long frames = 0;        // 0: until the window is closed
 };
@@ -72,29 +78,81 @@ bool ReadOptions(int argc, char* argv[], Options& options) {
       options.frames = std::strtol(value, nullptr, 10);
     else if (name == "--texture")
       options.texture = value;
+    else if (name == "--text")
+      options.text = value;
+    else if (name == "--line")
+      options.line = std::strtol(value, nullptr, 10);
     else if (name == "--screenshot")
       options.screenshot = value;
     else
       return false;
     ++i;
   }
-  return !options.disc.empty() || options.texture.empty();
+  return !options.disc.empty() || (options.texture.empty() && options.text.empty());
 }
 
-std::optional<vexxed::Texture> LoadTexture(const std::string& disc, const std::string& name, std::string& error) {
-  const auto image = vexxed::GameDisc::Open(disc, error);
-  if (!image)
-    return std::nullopt;
-  const auto archive = image->OpenArchive(error);
-  if (!archive)
-    return std::nullopt;
-  const auto* entry = archive->Find(name);
-  const auto data = entry ? archive->Read(*entry) : std::nullopt;
-  if (!data) {
+// What the window shows.
+struct Scene {
+  std::optional<vexxed::Texture> picture;
+  std::optional<vexxed::Font> font;
+  std::optional<vexxed::Texture> fontTexture;
+  std::string text;
+};
+
+std::optional<std::vector<std::uint8_t>> ReadFile(const vexxed::TreeArchive& archive, const std::string& name, std::string& error) {
+  const auto* entry = archive.Find(name);
+  auto data = entry ? archive.Read(*entry) : std::nullopt;
+  if (!data)
     error = (entry ? "This file on the disc is damaged: " : "There is no such file on the disc: ") + name;
-    return std::nullopt;
+  return data;
+}
+
+std::optional<vexxed::Texture> LoadTexture(const vexxed::TreeArchive& archive, const std::string& name, std::string& error) {
+  const auto data = ReadFile(archive, name, error);
+  return data ? vexxed::Texture::Parse(*data, error) : std::nullopt;
+}
+
+bool LoadText(const vexxed::TreeArchive& archive, const Options& options, Scene& scene, std::string& error) {
+  const auto fontData = ReadFile(archive, kFont, error);
+  if (!fontData || !(scene.font = vexxed::Font::Parse(*fontData, error)))
+    return false;
+  if (!(scene.fontTexture = LoadTexture(archive, scene.font->textureName, error)))
+    return false;
+  const auto data = ReadFile(archive, options.text, error);
+  const auto texts = data ? vexxed::ParseTexts(*data, error) : std::nullopt;
+  if (!texts)
+    return false;
+  for (const auto& [number, text] : *texts) {
+    if (number >= options.line)
+      scene.text += std::to_string(number) + "  " + text + "\n";
   }
-  return vexxed::Texture::Parse(*data, error);
+  return true;
+}
+
+bool LoadScene(const Options& options, Scene& scene, std::string& error) {
+  const auto disc = vexxed::GameDisc::Open(options.disc, error);
+  const auto archive = disc ? disc->OpenArchive(error) : std::nullopt;
+  if (!archive)
+    return false;
+  if (!options.text.empty())
+    return LoadText(*archive, options, scene, error);
+  scene.picture = LoadTexture(*archive, options.texture.empty() ? kSplashScreen : options.texture, error);
+  return scene.picture.has_value();
+}
+
+void DrawScene(const Options& options, const Scene& scene) {
+  if (scene.picture) {
+    // The splash screen is stored as a square and fills the whole screen.
+    const vexxed::Rectangle screen{0, 0, vexxed::kScreenWidth, vexxed::kScreenHeight};
+    vexxed::DrawPicture(*scene.picture, options.texture.empty() ? screen : vexxed::FitOnScreen(*scene.picture));
+  }
+  if (scene.font) {
+    constexpr float kMargin = 24;
+    vexxed::TextStyle style;
+    style.scale = 0.8f;
+    const std::string wrapped = scene.font->Wrap(scene.text, (vexxed::kScreenWidth - 2 * kMargin) / style.scale);
+    vexxed::PrintText(*scene.font, *scene.fontTexture, wrapped, kMargin, kMargin, style);
+  }
 }
 
 } // namespace
@@ -102,22 +160,21 @@ std::optional<vexxed::Texture> LoadTexture(const std::string& disc, const std::s
 int main(int argc, char* argv[]) {
   Options options;
   if (!ReadOptions(argc, argv, options)) {
-    std::fprintf(stderr, "Usage: vexxed [disc image] [--texture NAME] [--screenshot FILE.bmp] [--frames N]\n"
+    std::fprintf(stderr, "Usage: vexxed [disc image] [--texture NAME | --text NAME [--line N]]\n"
+                         "              [--screenshot FILE.bmp] [--frames N]\n"
                          "  --texture     show this texture instead of the splash screen\n"
+                         "  --text        show the texts of this file, in the game's font\n"
+                         "  --line        start with text number N\n"
                          "  --screenshot  save the picture to a file, then close\n"
                          "  --frames      close after N frames\n");
     return 2;
   }
 
-  const bool splash = options.texture.empty();
-  std::optional<vexxed::Texture> texture;
-  if (!options.disc.empty()) {
-    std::string error;
-    texture = LoadTexture(options.disc, splash ? kSplashScreen : options.texture, error);
-    if (!texture) {
-      std::fprintf(stderr, "ERROR: %s\n", error.c_str());
-      return 1;
-    }
+  Scene scene;
+  std::string error;
+  if (!options.disc.empty() && !LoadScene(options, scene, error)) {
+    std::fprintf(stderr, "ERROR: %s\n", error.c_str());
+    return 1;
   }
 
   AuroraConfig config{};
@@ -150,11 +207,7 @@ int main(int argc, char* argv[]) {
     if (paused || !aurora_begin_frame())
       continue;
     GXSetCopyClear(GXColor{16, 24, 64, 255}, GX_MAX_Z24); // dark blue
-    if (texture) {
-      // The splash screen is stored as a square and fills the whole screen.
-      const vexxed::Rectangle screen{0, 0, vexxed::kScreenWidth, vexxed::kScreenHeight};
-      vexxed::DrawPicture(*texture, splash ? screen : vexxed::FitOnScreen(*texture));
-    }
+    DrawScene(options, scene);
     ++frames;
     if (!screenshotDone) {
       if (screenshot.Requested())

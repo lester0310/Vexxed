@@ -1,5 +1,7 @@
 // vexxed-files: list, check and extract the files of the player's own disc image.
+#include "files/font.hpp"
 #include "files/game_disc.hpp"
+#include "files/game_text.hpp"
 #include "files/texture.hpp"
 
 #include <algorithm>
@@ -89,19 +91,35 @@ int main(int argc, char* argv[]) {
       bad += archive->Read(entry) ? 0 : 1;
     const auto names = ReadNames(*archive);
     std::printf("%zu files, %zu damaged, %zu with a known name\n", archive->Entries().size(), bad, names.size());
-    std::size_t textures = 0;
+    // Every file of a type that Vexxed knows must be readable.
+    std::map<std::string, std::size_t> read;
     std::size_t unreadable = 0;
     for (const auto& [name, entry] : names) {
-      if (!name.ends_with(".tgax"))
+      const std::string type = name.substr(std::min(name.rfind('.'), name.size()));
+      if (type != ".tgax" && type != ".fnt" && type != ".txm")
         continue;
-      ++textures;
       const auto data = archive->Read(*entry);
-      if (!data || !vexxed::Texture::Parse(*data, error)) {
-        std::fprintf(stderr, "%s: %s\n", name.c_str(), data ? error.c_str() : "damaged");
+      error = "damaged";
+      bool good = false;
+      if (data && type == ".tgax") {
+        good = vexxed::Texture::Parse(*data, error).has_value();
+      } else if (data && type == ".txm") {
+        good = vexxed::ParseTexts(*data, error).has_value();
+      } else if (data) {
+        const auto font = vexxed::Font::Parse(*data, error);
+        good = font && archive->Find(font->textureName) != nullptr;
+        if (font && !good)
+          error = "its texture is missing";
+      }
+      if (good) {
+        ++read[type];
+      } else {
+        std::fprintf(stderr, "%s: %s\n", name.c_str(), error.c_str());
         ++unreadable;
       }
     }
-    std::printf("%zu textures, %zu that Vexxed cannot read\n", textures, unreadable);
+    std::printf("Readable: %zu textures, %zu fonts, %zu text files. Not readable: %zu\n", read[".tgax"], read[".fnt"],
+                read[".txm"], unreadable);
     return bad == 0 && unreadable == 0 ? 0 : 1;
   }
 

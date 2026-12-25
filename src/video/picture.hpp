@@ -13,6 +13,12 @@ struct Rectangle {
   float left, top, right, bottom;
 };
 
+// Makes the units of the screen above count for what is drawn next, on top of what is already there.
+void SetUpFlatDrawing();
+
+// Selects a texture. It must stay in memory until the frame has been drawn.
+void UseTexture(const Texture& texture);
+
 // The largest place in the middle of the screen that keeps the picture's shape.
 Rectangle FitOnScreen(const Texture& texture);
 

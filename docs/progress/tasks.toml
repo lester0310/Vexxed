@@ -110,7 +110,7 @@ goal = "The game loads its files from a disc image that the player chooses."
   [[milestone.task]]
   title = "Convert the byte order of each file type"
   status = "doing"
-  note = "Textures are done: all 2,832 can be read. Next: fonts, texts, animations, models and levels."
+  note = "Done: 2,832 textures, 6 fonts and 151 text files. Next: models, animations and levels."
 
 [[milestone]]
 id = "title"
@@ -119,7 +119,8 @@ goal = "The game starts and shows its title screen and menus."
 
   [[milestone.task]]
   title = "Draw text with the game's own font code"
-  status = "todo"
+  status = "doing"
+  note = "The game's texts are drawn in its own font by code of the port. The game's own font code comes with the game code."
 
   [[milestone.task]]
   title = "Textures, materials and render stages"

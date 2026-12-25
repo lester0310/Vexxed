@@ -100,6 +100,8 @@ nobody has run it there yet.
    | Option | What it does |
    |---|---|
    | `--texture NAME` | Shows another texture of the game |
+   | `--text NAME` | Shows the texts of a file in the game's font, such as `data/text/german/mainmenu.txm` |
+   | `--line N` | Starts with text number N |
    | `--screenshot FILE.bmp` | Saves the picture, then closes |
    | `--frames N` | Closes after N frames |
 
@@ -121,8 +123,8 @@ The extracted files belong to the game's owners. Do not share them or add them t
 | Path | What it holds |
 |---|---|
 | `src/` | The port's own code |
-| `src/files/` | Reads the disc image, the game's `.tre` archives and its textures |
-| `src/video/` | Draws pictures and saves screenshots |
+| `src/files/` | Reads the disc image, the game's `.tre` archives, textures, fonts and texts |
+| `src/video/` | Draws pictures and text, and saves screenshots |
 | `src/tools/` | `vexxed-files`, the tool for looking at the game's files |
 | `orig/` | Your own disc image (ignored by Git) |
 | `extern/aurora/` | Aurora, as a Git submodule |
