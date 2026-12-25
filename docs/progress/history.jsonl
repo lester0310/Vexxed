@@ -9,3 +9,4 @@
 {"time": "2026-12-25T16:52-06:00", "changes": {"level / Movement, camera and collision": "doing", "release / Cheats: god mode, fly mode and level select": "todo"}}
 {"time": "2026-12-25T17:35-06:00", "changes": {"source / Decide how the code gets here from Vexx Decompiled": "doing"}}
 {"time": "2026-12-25T17:40-06:00", "changes": {"source / Decide how the code gets here from Vexx Decompiled": "done"}}
+{"time": "2026-12-25T17:58-06:00", "changes": {"source / Run the game's own code for the hit test": "doing"}}

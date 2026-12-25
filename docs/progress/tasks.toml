@@ -70,6 +70,11 @@ goal = "All of the game's code compiles and links for 64-bit computers."
   note = "Work in Vexx Decompiled (step 5a of its naming plan). The trial showed why: two files that describe a type differently still compile, but give wrong results."
 
   [[milestone.task]]
+  title = "Run the game's own code for the hit test"
+  status = "doing"
+  note = "Works behind the build option VEXXED_GAME_CODE. On by default once extern/vexx-decompiled has the fixes and it is tested on Windows and Linux."
+
+  [[milestone.task]]
   title = "Replace raw memory offsets with named fields"
   status = "todo"
   note = "Pointers grow from 4 to 8 bytes, so fixed offsets break."

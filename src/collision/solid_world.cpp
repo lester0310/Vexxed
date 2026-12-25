@@ -1,6 +1,9 @@
 #include "solid_world.hpp"
 
 #include "files/vector.hpp"
+#ifdef VEXXED_GAME_CODE
+#include "game_code/hit_test.hpp"
+#endif
 
 #include <algorithm>
 #include <cmath>
@@ -236,6 +239,9 @@ std::optional<Hit> FindHit(const CollisionMesh& mesh, const Vector& start, const
 }
 
 std::size_t SolidWorld::AddMesh(CollisionMesh mesh) {
+#ifdef VEXXED_GAME_CODE
+  m_hitTests.push_back(std::make_shared<GameHitTest>(mesh));
+#endif
   m_meshes.push_back(std::move(mesh));
   return m_meshes.size() - 1;
 }
@@ -263,8 +269,13 @@ std::optional<Hit> SolidWorld::FindHit(const Vector& start, const Vector& moveme
     if (!MeetsBox({start, movement, radius}, object.low, object.high))
       continue;
     // Like the game, this uses the width for objects that are not equally large in all directions.
-    auto hit = vexxed::FindHit(m_meshes[object.mesh], Transform(object.inverse, start), Rotate(object.inverse, movement),
-                               radius / object.scale);
+    const CollisionMesh& mesh = m_meshes[object.mesh];
+    const Vector from = Transform(object.inverse, start), way = Rotate(object.inverse, movement);
+#ifdef VEXXED_GAME_CODE
+    auto hit = m_hitTests[object.mesh]->FindHit(mesh, from, way, radius / object.scale);
+#else
+    auto hit = vexxed::FindHit(mesh, from, way, radius / object.scale);
+#endif
     if (!hit || (best && hit->fraction >= best->fraction))
       continue;
     hit->point = Transform(object.place, hit->point);

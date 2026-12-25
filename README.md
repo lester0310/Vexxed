@@ -7,7 +7,7 @@
 *A native port of **Vexx** for Windows, Linux and macOS*
 
 ![Status](https://img.shields.io/badge/Status-Early%20development-orange?style=flat-square)
-![Progress](https://img.shields.io/badge/Tasks%20done-8%20%2F%2037-d29922?style=flat-square)
+![Progress](https://img.shields.io/badge/Tasks%20done-8%20%2F%2038-d29922?style=flat-square)
 ![Playable](https://img.shields.io/badge/Playable-Not%20yet-d1242f?style=flat-square)
 ![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20Linux%20%7C%20macOS-6a5acd?style=flat-square)
 ![Language](https://img.shields.io/badge/Language-C%2B%2B20-00599c?style=flat-square&logo=cplusplus&logoColor=white)
@@ -177,7 +177,8 @@ The extracted files belong to the game's owners. Do not share them or add them t
 | `src/tools/` | `vexxed-files`, the tool for looking at the game's files |
 | `orig/` | Your own disc image (ignored by Git) |
 | `extern/aurora/` | Aurora, as a Git submodule |
-| `extern/vexx-decompiled/` | Vexx Decompiled, as a Git submodule. The port does not build its code yet |
+| `extern/vexx-decompiled/` | Vexx Decompiled, as a Git submodule. Its code is used only with the build option `VEXXED_GAME_CODE` |
+| `src/game_code/` | Connects the port to the original game's own code: the hit test for collisions |
 | `CMakeLists.txt`, `CMakePresets.json` | Build configuration |
 | `docs/dashboard.html` | Progress dashboard (generated) |
 | `docs/progress/tasks.toml` | The port's milestones and tasks |
@@ -199,7 +200,7 @@ Updated 2026-12-25, from [`tasks.toml`](docs/progress/tasks.toml):
 | # | Milestone | Goal | Tasks done |
 |---:|---|---|---:|
 | 1 | **Project setup** (now) | A window opens on Windows, Linux and macOS. | 5 / 7 |
-| 2 | Bring in the game code | All of the game's code compiles and links for 64-bit computers. | 1 / 7 |
+| 2 | Bring in the game code | All of the game's code compiles and links for 64-bit computers. | 1 / 8 |
 | 3 | Read the game's files | The game loads its files from a disc image that the player chooses. | 2 / 4 |
 | 4 | Title screen | The game starts and shows its title screen and menus. | 0 / 4 |
 | 5 | First level playable | One level can be played from start to finish. | 0 / 5 |

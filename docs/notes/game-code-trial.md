@@ -66,3 +66,29 @@ Next, bring the game in part by part, each tested against the port's version lik
 
 - Build the game code with Clang on all three systems. 174 files use `__asm__("name")`, which Microsoft's compiler does not know.
 - On macOS those names lack the underscore that other names get, so the build must join them.
+
+## The collision code in Vexxed
+
+The hit test of the game is now part of Vexxed, behind the build option `VEXXED_GAME_CODE`. It is off by default until
+the version of Vexx Decompiled in `extern/` has the fixes. To build it with a folder that has them:
+
+```bash
+cmake --preset release -B build/game-code -DVEXXED_GAME_CODE=ON -DVEXXED_DECOMP_DIR=<folder of Vexx Decompiled>
+cmake --build build/game-code
+```
+
+Then everything that asks the level for a hit, such as Vexx and the camera, uses the game's code. `src/game_code/` holds
+the connection: `hit_test.cpp` turns the port's mesh into the game's structures, and `stand_ins.cpp` has what the code
+asks for and what is not there yet. A function that nothing may call yet stops the program with a message.
+
+What had to be fixed in Vexx Decompiled (the GameCube program stays the same, byte for byte):
+
+- `collision_octree_face.hpp` uses the shared `CCollision` instead of its own description.
+- The parts of a face's flags have their place for both byte orders.
+- Pointers are compared with `game_ptrdiff_t`, and the list of materials allows for 8-byte pointers.
+- `MovingSphereCollidesWithLine` sets `nearSegment` in a port.
+- `game_allocator.hpp` no longer needs C++11 in a port. That alone lets 45 more files compile.
+
+Still open: the game's own loaders of these models (`collision_octree_load_*`) have fixed sizes, so the port's reader is
+used. The kinds of faces that do not collide are one variable with two names in the game's source, and here they are two.
+The option was tried only on a Mac.

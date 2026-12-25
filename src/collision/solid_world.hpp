@@ -9,10 +9,13 @@
 
 #include <array>
 #include <cstddef>
+#include <memory>
 #include <optional>
 #include <vector>
 
 namespace vexxed {
+
+class GameHitTest;
 
 struct Hit {
   float fraction;              // how much of the movement is possible, from 0 to 1
@@ -22,11 +25,11 @@ struct Hit {
   const CollisionMesh::Face* face;
 };
 
-// The first hit of a ball that starts here and moves this far in a straight line.
+// The first hit of a ball that starts here and moves this far in a straight line. This is the port's own version.
 std::optional<Hit> FindHit(const CollisionMesh& mesh, const std::array<float, 3>& start,
                            const std::array<float, 3>& movement, float radius);
 
-// All solid things of a level.
+// All solid things of a level. In builds with VEXXED_GAME_CODE, the hit test is that of the original game.
 class SolidWorld {
 public:
   // Returns the number of the mesh.
@@ -49,6 +52,9 @@ public:
 
 private:
   std::vector<CollisionMesh> m_meshes;
+#ifdef VEXXED_GAME_CODE
+  std::vector<std::shared_ptr<const GameHitTest>> m_hitTests; // one for each mesh
+#endif
   std::vector<Object> m_objects;
 };
 

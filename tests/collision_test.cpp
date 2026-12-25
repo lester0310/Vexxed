@@ -4,10 +4,15 @@
 #include "files/collision.hpp"
 #include "files/level.hpp"
 #include "part_builder.hpp"
+#ifdef VEXXED_GAME_CODE
+#include "files/vector.hpp"
+#include "game_code/hit_test.hpp"
+#endif
 
 #include <cmath>
 #include <cstdio>
 #include <initializer_list>
+#include <random>
 
 using namespace vexxed;
 using Vector = CollisionMesh::Vector;
@@ -190,7 +195,48 @@ static void TestCornerOrder() {
   }
 }
 
+#ifdef VEXXED_GAME_CODE
+// The game's own code and the port's version agree, also with switched-off edges and corners.
+static void TestGameCode() {
+  using namespace vector_math;
+  std::mt19937 random(1);
+  const auto number = [&](float most) { return (static_cast<float>(random() % 20001) / 10000 - 1) * most; };
+  const auto vector = [&](float most) { return Vector{number(most), number(most), number(most)}; };
+  CollisionMesh mesh;
+  CollisionMesh::Node root{{-10, -10, -10}, {10, 10, 10}, {}, 0, 0};
+  for (std::uint32_t i = 0; i < 24; ++i) {
+    const Vector a = vector(6), b = a + vector(4), c = a + vector(4);
+    mesh.corners.insert(mesh.corners.end(), {a, b, c});
+    mesh.faces.push_back({{i * 3, i * 3 + 1, i * 3 + 2}, Direction(Cross(b - a, c - a), {0, 1, 0}),
+                          i % 3 == 0 ? static_cast<std::uint32_t>(random() % 64) << 25 : 0});
+    mesh.faceLists.push_back(i);
+  }
+  for (std::uint32_t i = 0; i < 8; ++i)
+    root.children.push_back(i + 1);
+  mesh.nodes.push_back(root);
+  for (int i = 0; i < 8; ++i) {
+    const Vector low{i & 1 ? 0.f : -10.f, i & 2 ? 0.f : -10.f, i & 4 ? 0.f : -10.f};
+    mesh.nodes.push_back({low, low + Vector{10, 10, 10}, {}, 0, 24});
+  }
+  const GameHitTest game(mesh);
+  int hits = 0, different = 0;
+  for (int i = 0; i < 50000; ++i) {
+    const Vector start = vector(8), movement = vector(i % 5 == 0 ? 0.05f : 8);
+    const float radius = 0.05f + std::fabs(number(1));
+    const auto a = FindHit(mesh, start, movement, radius);
+    const auto b = game.FindHit(mesh, start, movement, radius);
+    hits += a.has_value();
+    different += a.has_value() != b.has_value() || (a && !(std::fabs(a->fraction - b->fraction) < 0.0001f));
+  }
+  CHECK(hits > 5000);
+  CHECK(different == 0);
+}
+#endif
+
 int main() {
+#ifdef VEXXED_GAME_CODE
+  TestGameCode();
+#endif
   TestReader();
   TestHits();
   TestCornerOrder();

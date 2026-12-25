@@ -32,6 +32,35 @@ add_library(vexxed_archive STATIC
   src/player/play.cpp src/player/vexx.cpp src/player/vexx_animator.cpp src/player/vexx_settings.cpp
   src/video/flying_camera.cpp src/video/follow_camera.cpp)
 vexxed_target(vexxed_archive)
+
+# Parts of the original game's code that work on a 64-bit computer already: docs/notes/game-code-trial.md
+option(VEXXED_GAME_CODE "Use the game's own code where it works already" OFF)
+set(VEXXED_DECOMP_DIR "${CMAKE_CURRENT_SOURCE_DIR}/extern/vexx-decompiled" CACHE PATH "Folder of Vexx Decompiled")
+if (VEXXED_GAME_CODE)
+  if (NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+    message(FATAL_ERROR "VEXXED_GAME_CODE needs Clang")
+  endif ()
+  set(game_dir "${VEXXED_DECOMP_DIR}/src/game")
+  set(fixed "")
+  if (EXISTS "${game_dir}/collision_octree_face.hpp")
+    file(STRINGS "${game_dir}/collision_octree_face.hpp" fixed REGEX "KINDS_BYTE")
+  endif ()
+  if (NOT fixed)
+    message(FATAL_ERROR "${VEXXED_DECOMP_DIR} is missing, or too old: without its fixes for 64-bit computers the game's code gives wrong results")
+  endif ()
+  add_library(vexxed_game_code STATIC
+    ${game_dir}/collision.cpp ${game_dir}/collision_octree_leaf.cpp ${game_dir}/collision_octree_might_touch.cpp
+    ${game_dir}/collision_octree_query.cpp ${game_dir}/collision_octree_ray_collision.cpp
+    ${game_dir}/collision_octree_sphere_collision.cpp ${game_dir}/collision_octree_touches_ray.cpp ${game_dir}/intersection.cpp
+    src/game_code/stand_ins.cpp)
+  target_include_directories(vexxed_game_code PUBLIC "${VEXXED_DECOMP_DIR}/src")
+  set_target_properties(vexxed_game_code PROPERTIES CXX_STANDARD 98 CXX_EXTENSIONS ON)
+  target_compile_options(vexxed_game_code PRIVATE -w -fno-exceptions -fno-strict-aliasing)
+  target_sources(vexxed_archive PRIVATE src/game_code/hit_test.cpp)
+  target_compile_definitions(vexxed_archive PUBLIC VEXXED_GAME_CODE)
+  target_link_libraries(vexxed_archive PRIVATE vexxed_game_code)
+endif ()
+
 add_library(vexxed_disc STATIC src/files/game_disc.cpp)
 vexxed_target(vexxed_disc)
 target_link_libraries(vexxed_disc PUBLIC vexxed_archive PRIVATE aurora::dvd)
