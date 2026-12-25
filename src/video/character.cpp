@@ -27,7 +27,7 @@ void SetUpLamp() {
   GXSetChanCtrl(GX_ALPHA0, GX_FALSE, GX_SRC_REG, GX_SRC_REG, GX_LIGHT_NULL, GX_DF_NONE, GX_AF_NONE);
 }
 
-void SetUpVertices(const Character& character) {
+void SetUpVertices(const Character& character, const std::vector<Character::Vertex>& moved) {
   constexpr auto kFormat = static_cast<GXVtxFmt>(Character::kVertexFormat);
   constexpr bool kLittleEndian = std::endian::native == std::endian::little;
   constexpr std::size_t kStride = sizeof(Character::Vertex);
@@ -38,25 +38,27 @@ void SetUpVertices(const Character& character) {
   GXSetVtxAttrFmt(kFormat, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
   GXSetVtxAttrFmt(kFormat, GX_VA_NRM, GX_NRM_XYZ, GX_F32, 0);
   GXSetVtxAttrFmt(kFormat, GX_VA_TEX0, GX_TEX_ST, GX_F32, 0);
-  const auto* vertices = reinterpret_cast<const std::uint8_t*>(character.vertices.data());
-  const std::size_t size = character.vertices.size() * kStride;
+  const auto* vertices = reinterpret_cast<const std::uint8_t*>(moved.data());
+  const std::size_t size = moved.size() * kStride;
   const auto list = [&](GXAttr value, std::size_t start) {
     GXSetArray(value, vertices + start, static_cast<u32>(size - start), static_cast<u8>(kStride), kLittleEndian);
   };
   list(GX_VA_POS, offsetof(Character::Vertex, position));
   list(GX_VA_NRM, offsetof(Character::Vertex, normal));
   GXSetArray(GX_VA_TEX0, character.coordinates.data(), static_cast<u32>(character.coordinates.size() * 8), 8, kLittleEndian);
+  GXInvalidateVtxCache(); // the vertices can have changed since the last frame
 }
 
 } // namespace
 
-void DrawCharacter(const Character& character, const std::vector<Texture>& textures, float degrees) {
-  if (character.vertices.empty())
+void DrawCharacter(const Character& character, const std::vector<Character::Vertex>& vertices,
+                   const std::vector<Texture>& textures, float degrees) {
+  if (vertices.empty())
     return;
   Mtx view;
   SetUpCamera(character.low, character.high, degrees, view);
   SetUpLamp();
-  SetUpVertices(character);
+  SetUpVertices(character, vertices);
   for (const bool transparent : {false, true}) {
     GXSetZMode(GX_TRUE, GX_LEQUAL, transparent ? GX_FALSE : GX_TRUE);
     for (const Character::Piece& piece : character.pieces) {

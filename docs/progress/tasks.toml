@@ -36,8 +36,9 @@ goal = "A window opens on Windows, Linux and macOS."
 
   [[milestone.task]]
   title = "Automatic builds for all three systems"
-  status = "doing"
-  note = "Windows and Linux build. macOS failed on a machine with an old Xcode; the fix waits for its first run."
+  status = "done"
+  done = "2026-12-25"
+  proof = "The GitHub builds for Windows, Linux and macOS all passed for commit eebf86c"
 
   [[milestone.task]]
   title = "Open a window on Windows"
@@ -110,7 +111,7 @@ goal = "The game loads its files from a disc image that the player chooses."
   [[milestone.task]]
   title = "Convert the byte order of each file type"
   status = "doing"
-  note = "Done: 2,832 textures, 6 fonts, 151 text files and all 1,306 fixed models and all 100 models with a skeleton. Next: animations, facial expressions and levels."
+  note = "Done: 2,832 textures, 6 fonts, 151 text files, all 1,306 fixed models, all 100 models with a skeleton and all animations. Next: facial expressions and levels."
 
 [[milestone]]
 id = "title"
@@ -125,7 +126,7 @@ goal = "The game starts and shows its title screen and menus."
   [[milestone.task]]
   title = "Textures, materials and render stages"
   status = "doing"
-  note = "Fixed models are drawn with their textures and baked light, and characters at rest under a simple lamp. Missing: reflections, extra layers, moving textures and the lights of the game."
+  note = "Fixed models are drawn with their textures and baked light, and characters move with their animations under a simple lamp. Missing: reflections, extra layers, moving textures and the lights of the game."
 
   [[milestone.task]]
   title = "Controller and keyboard input"

@@ -1,4 +1,5 @@
 // vexxed-files: list, check and extract the files of the player's own disc image.
+#include "files/animation.hpp"
 #include "files/character.hpp"
 #include "files/font.hpp"
 #include "files/game_disc.hpp"
@@ -68,6 +69,8 @@ bool Readable(vexxed::GameFiles& files, const std::string& type, const Bytes& da
     return vexxed::Texture::Parse(data, error).has_value();
   if (type == ".txm")
     return vexxed::ParseTexts(data, error).has_value();
+  if (type == ".anm")
+    return vexxed::Animation::Parse(data, error).has_value();
   std::vector<std::string> textures;
   if (type == ".mtf") {
     const auto model = vexxed::Model::Parse(data, error);
@@ -113,13 +116,15 @@ int Check(vexxed::GameFiles& files) {
   };
   for (const auto& [name, entry] : files.Names()) {
     const std::string type = name.substr(std::min(name.rfind('.'), name.size()));
-    if (type != ".tgax" && type != ".fnt" && type != ".txm" && type != ".mtf" && type != ".atf")
+    if (type != ".tgax" && type != ".fnt" && type != ".txm" && type != ".mtf" && type != ".atf" &&
+        type != ".anm")
       continue;
     if (const auto data = files.Main().Read(entry))
       count(name, type, *data);
   }
-  std::printf("Readable: %zu textures, %zu fonts, %zu text files, %zu fixed models, %zu with a skeleton\n", read[".tgax"], read[".fnt"],
-              read[".txm"], read[".mtf"], read[".atf"]);
+  std::printf("Readable: %zu textures, %zu fonts, %zu text files, %zu fixed models, %zu with a skeleton, "
+              "%zu animations\n", read[".tgax"], read[".fnt"],
+              read[".txm"], read[".mtf"], read[".atf"], read[".anm"]);
 
   // The inner archives do not give names, so only the types that show in the contents can be checked.
   read.clear();
@@ -130,16 +135,19 @@ int Check(vexxed::GameFiles& files) {
       count("a model with a skeleton of an inner archive", ".atf", data);
     else if (vexxed::Model::IsModel(data))
       count("a model of an inner archive", ".mtf", data);
+    else if (vexxed::Animation::IsAnimation(data))
+      count("an animation of an inner archive", ".anm", data);
   });
   std::printf("%zu inner archives with %zu different files, %zu damaged\n", files.Inner().size(), total + innerBad, innerBad);
-  std::printf("Readable: %zu fixed models, %zu with a skeleton\n", read[".mtf"], read[".atf"]);
+  std::printf("Readable: %zu fixed models, %zu with a skeleton, %zu animations\n", read[".mtf"], read[".atf"],
+              read[".anm"]);
   std::printf("Not readable: %zu\n", unreadable);
   return bad == 0 && innerBad == 0 && unreadable == 0 ? 0 : 1;
 }
 
-// The names of models that exist only in the inner archives are not in the developers' list,
+// Lists the files with these endings. The names of files that exist only in the inner archives are not in the developers' list,
 // but the files that describe the game's objects mention them.
-int ListModels(vexxed::GameFiles& files, const std::string& filter) {
+int ListNames(vexxed::GameFiles& files, const std::vector<std::string>& endings, const std::string& filter) {
   std::set<std::string> names;
   const auto search = [&](const Bytes& data, std::string_view ending) {
     const auto same = [](std::uint8_t a, char b) { return (a >= 'A' && a <= 'Z' ? a + 32 : a) == b; };
@@ -157,12 +165,14 @@ int ListModels(vexxed::GameFiles& files, const std::string& filter) {
     }
   };
   VisitInnerFiles(files, [&](const Bytes& data) {
-    search(data, ".mtf");
-    search(data, ".atf");
+    for (const std::string& ending : endings)
+      search(data, ending);
   });
   for (const auto& [name, entry] : files.Names()) {
-    if (name.ends_with(".mtf") || name.ends_with(".atf"))
-      names.insert(name);
+    for (const std::string& ending : endings) {
+      if (name.ends_with(ending))
+        names.insert(name);
+    }
   }
   std::size_t count = 0;
   for (const std::string& name : names) {
@@ -171,7 +181,7 @@ int ListModels(vexxed::GameFiles& files, const std::string& filter) {
     std::printf("%s\n", name.c_str());
     ++count;
   }
-  std::fprintf(stderr, "%zu models\n", count);
+  std::fprintf(stderr, "%zu files\n", count);
   return 0;
 }
 
@@ -180,10 +190,11 @@ int ListModels(vexxed::GameFiles& files, const std::string& filter) {
 int main(int argc, char* argv[]) {
   const std::string command = argc > 2 ? argv[2] : "";
   const bool extract = command == "extract";
-  if ((command != "list" && command != "check" && command != "models" && !extract) || (extract && argc < 4)) {
+  if ((command != "list" && command != "check" && command != "models" && command != "animations" && !extract) || (extract && argc < 4)) {
     std::fprintf(stderr, "Usage: vexxed-files <disc image> list [text]\n"
                          "       vexxed-files <disc image> check\n"
                          "       vexxed-files <disc image> models [text]\n"
+                         "       vexxed-files <disc image> animations [text]\n"
                          "       vexxed-files <disc image> extract <folder> [text]\n"
                          "text: only files with this text in their name\n");
     return 2;
@@ -201,7 +212,9 @@ int main(int argc, char* argv[]) {
   if (command == "check")
     return Check(files);
   if (command == "models")
-    return ListModels(files, argc > 3 ? vexxed::CleanFileName(argv[3]) : "");
+    return ListNames(files, {".mtf", ".atf"}, argc > 3 ? vexxed::CleanFileName(argv[3]) : "");
+  if (command == "animations")
+    return ListNames(files, {".anm"}, argc > 3 ? vexxed::CleanFileName(argv[3]) : "");
 
   const int filterAt = extract ? 4 : 3;
   const std::string filter = argc > filterAt ? vexxed::CleanFileName(argv[filterAt]) : "";

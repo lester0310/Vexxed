@@ -1,4 +1,6 @@
 // Vexxed: program entry. Opens a window through Aurora and shows a picture from the player's disc.
+#include "animation/pose.hpp"
+#include "files/animation.hpp"
 #include "files/character.hpp"
 #include "files/font.hpp"
 #include "files/game_disc.hpp"
@@ -19,6 +21,7 @@
 #include <dolphin/gx.h>
 #include <dolphin/gx/GXAurora.h>
 
+#include <chrono>
 #include <cstdio>
 #include <cstdint>
 #include <cstdlib>
@@ -67,6 +70,8 @@ struct Options {
   std::string texture;    // empty: the splash screen
   std::string text;       // a text file to show instead of a picture
   std::string model;      // a model to show instead of a picture
+  std::string animation;  // moves the model
+  float time = 0;         // where the animation starts, in seconds
   float turn = 0;         // degrees that the model is turned at the start
   long line = 1;          // number of its first text to show
   std::string screenshot; // empty: none
@@ -91,6 +96,10 @@ bool ReadOptions(int argc, char* argv[], Options& options) {
       options.text = value;
     else if (name == "--model")
       options.model = value;
+    else if (name == "--animation")
+      options.animation = value;
+    else if (name == "--time")
+      options.time = std::strtof(value, nullptr);
     else if (name == "--turn")
       options.turn = std::strtof(value, nullptr);
     else if (name == "--line")
@@ -112,6 +121,8 @@ struct Scene {
   std::string text;
   std::optional<vexxed::Model> model;
   std::optional<vexxed::Character> character;
+  std::vector<vexxed::Character::Vertex> characterVertices; // as they are at this moment
+  std::optional<vexxed::Animation> animation;
   std::vector<vexxed::Texture> modelTextures;
 };
 
@@ -147,6 +158,19 @@ bool LoadModel(vexxed::GameFiles& files, const Options& options, Scene& scene, s
     scene.model = vexxed::Model::Parse(*data, error);
   if (!scene.model && !scene.character)
     return false;
+  if (scene.character)
+    scene.characterVertices = scene.character->vertices;
+  if (!options.animation.empty()) {
+    const auto animationData = files.Read(options.animation, error);
+    if (!animationData || !(scene.animation = vexxed::Animation::Parse(*animationData, error)))
+      return false;
+    if (!scene.character || scene.character->bones.size() != scene.animation->bones) {
+      error = "This animation belongs to another model: the number of bones is different.";
+      return false;
+    }
+    // The camera shows this box.
+    vexxed::FindBox(*scene.character, *scene.animation, scene.character->low, scene.character->high);
+  }
   for (const std::string& name : scene.model ? scene.model->textureNames : scene.character->textureNames) {
     auto texture = LoadTexture(files, name, error);
     if (!texture) {
@@ -172,12 +196,17 @@ bool LoadScene(const Options& options, Scene& scene, std::string& error) {
   return scene.picture.has_value();
 }
 
-void DrawScene(const Options& options, const Scene& scene, long frame) {
+void DrawScene(const Options& options, Scene& scene, long frame, float seconds) {
   const float degrees = options.turn + static_cast<float>(frame % 720) * 0.5f;
   if (scene.model)
     vexxed::DrawModel(*scene.model, scene.modelTextures, degrees);
-  if (scene.character)
-    vexxed::DrawCharacter(*scene.character, scene.modelTextures, degrees + 180); // they face away from the camera
+  if (scene.character) {
+    if (scene.animation)
+      vexxed::MoveVertices(*scene.character, vexxed::PoseBones(*scene.character, *scene.animation, seconds),
+                           scene.characterVertices);
+    // Turned by 180 degrees, because they face away from the camera
+    vexxed::DrawCharacter(*scene.character, scene.characterVertices, scene.modelTextures, degrees + 180);
+  }
   if (scene.picture) {
     // The splash screen is stored as a square and fills the whole screen.
     const vexxed::Rectangle screen{0, 0, vexxed::kScreenWidth, vexxed::kScreenHeight};
@@ -197,12 +226,15 @@ void DrawScene(const Options& options, const Scene& scene, long frame) {
 int main(int argc, char* argv[]) {
   Options options;
   if (!ReadOptions(argc, argv, options)) {
-    std::fprintf(stderr, "Usage: vexxed [disc image] [--texture NAME | --text NAME [--line N] | --model NAME [--turn DEGREES]]\n"
+    std::fprintf(stderr, "Usage: vexxed [disc image] [--texture NAME | --text NAME [--line N] | --model NAME [--turn DEGREES]\n"
+                         "              [--animation NAME [--time SECONDS]]]\n"
                          "              [--screenshot FILE.bmp] [--frames N]\n"
                          "  --texture     show this texture instead of the splash screen\n"
                          "  --text        show the texts of this file, in the game's font\n"
                          "  --line        start with text number N\n"
                          "  --model       show this 3D model, turning slowly\n"
+                         "  --animation   move the model like this\n"
+                         "  --time        start the animation at this moment\n"
                          "  --turn        start with the model turned this far\n"
                          "  --screenshot  save the picture to a file, then close\n"
                          "  --frames      close after N frames\n");
@@ -242,11 +274,14 @@ int main(int argc, char* argv[]) {
   bool screenshotDone = options.screenshot.empty();
   bool paused = false;
   long frames = 0;
+  const auto start = std::chrono::steady_clock::now();
   while (HandleEvents(paused)) {
     if (paused || !aurora_begin_frame())
       continue;
     GXSetCopyClear(GXColor{16, 24, 64, 255}, GX_MAX_Z24); // dark blue
-    DrawScene(options, scene, frames);
+    // A screenshot shows exactly the moment that --time says.
+    const std::chrono::duration<float> passed = std::chrono::steady_clock::now() - start;
+    DrawScene(options, scene, frames, options.time + (options.screenshot.empty() ? passed.count() : 0));
     ++frames;
     if (!screenshotDone) {
       if (screenshot.Requested())

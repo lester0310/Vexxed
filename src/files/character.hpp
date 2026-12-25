@@ -34,7 +34,7 @@ struct Character : MaterialSet {
     std::uint32_t nameCrc = 0;
     int parent = -1;                // always before the bone itself; -1 for the first bone
     std::array<float, 3> offset{};  // from the parent
-    // Takes a vertex from the model at rest to the bone: turn (x, y, z, w), then move.
+    // Takes a vertex from the model at rest to the bone: move, then turn (x, y, z, w).
     std::array<float, 4> restTurn{};
     std::array<float, 3> restMove{};
   };

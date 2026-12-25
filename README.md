@@ -7,7 +7,7 @@
 *A native port of **Vexx** for Windows, Linux and macOS*
 
 ![Status](https://img.shields.io/badge/Status-Early%20development-orange?style=flat-square)
-![Progress](https://img.shields.io/badge/Tasks%20done-6%20%2F%2036-d29922?style=flat-square)
+![Progress](https://img.shields.io/badge/Tasks%20done-7%20%2F%2036-d29922?style=flat-square)
 ![Playable](https://img.shields.io/badge/Playable-Not%20yet-d1242f?style=flat-square)
 ![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20Linux%20%7C%20macOS-6a5acd?style=flat-square)
 ![Language](https://img.shields.io/badge/Language-C%2B%2B20-00599c?style=flat-square&logo=cplusplus&logoColor=white)
@@ -102,6 +102,9 @@ nobody has run it there yet.
    | `--texture NAME` | Shows another texture of the game |
    | `--text NAME` | Shows the texts of a file in the game's font, such as `data/text/german/mainmenu.txm` |
    | `--model NAME` | Shows a 3D model, turning slowly, such as `data/actors/jinx/jinx_model.atf` (Vexx) |
+   | `--turn DEGREES` | Turns the model by this angle at the start |
+   | `--animation NAME` | Moves the character of `--model`, such as `data/actors/jinx/animations/jinx_walk.anm` |
+   | `--time SECONDS` | Starts the animation at this moment |
    | `--line N` | Starts with text number N |
    | `--screenshot FILE.bmp` | Saves the picture, then closes |
    | `--frames N` | Closes after N frames |
@@ -115,6 +118,7 @@ GameCube version (`GJXP51`). Put the image in `orig/`, which Git ignores.
 ./build/release/vexxed-files orig/rom.rvz check
 ./build/release/vexxed-files orig/rom.rvz list textures/frontend
 ./build/release/vexxed-files orig/rom.rvz models world2
+./build/release/vexxed-files orig/rom.rvz animations jinx
 ./build/release/vexxed-files orig/rom.rvz extract orig/files data/text
 ```
 
@@ -125,7 +129,8 @@ The extracted files belong to the game's owners. Do not share them or add them t
 | Path | What it holds |
 |---|---|
 | `src/` | The port's own code |
-| `src/files/` | Reads the disc image, the game's `.tre` archives, textures, fonts, texts and models |
+| `src/files/` | Reads the disc image, the game's `.tre` archives, textures, fonts, texts, models and animations |
+| `src/animation/` | Moves the bones and vertices of the characters |
 | `src/video/` | Draws pictures, text and models, and saves screenshots |
 | `src/tools/` | `vexxed-files`, the tool for looking at the game's files |
 | `orig/` | Your own disc image (ignored by Git) |
@@ -149,7 +154,7 @@ Updated 2026-12-25, from [`tasks.toml`](docs/progress/tasks.toml):
 
 | # | Milestone | Goal | Tasks done |
 |---:|---|---|---:|
-| 1 | **Project setup** (now) | A window opens on Windows, Linux and macOS. | 4 / 7 |
+| 1 | **Project setup** (now) | A window opens on Windows, Linux and macOS. | 5 / 7 |
 | 2 | Bring in the game code | All of the game's code compiles and links for 64-bit computers. | 0 / 7 |
 | 3 | Read the game's files | The game loads its files from a disc image that the player chooses. | 2 / 4 |
 | 4 | Title screen | The game starts and shows its title screen and menus. | 0 / 4 |
