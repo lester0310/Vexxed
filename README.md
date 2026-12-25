@@ -103,10 +103,10 @@ nobody has run it there yet.
    | `--text NAME` | Shows the texts of a file in the game's font, such as `data/text/german/mainmenu.txm` |
    | `--model NAME` | Shows a 3D model, turning slowly, such as `data/actors/jinx/jinx_model.atf` (Vexx) |
    | `--level NAME` | Shows a level, turning slowly, such as `data/levels/world2/final/daggercrag/daggercrag.atr` |
-   | `--inside` | Looks around the level from where Vexx starts |
+   | `--inside` | Looks around the level from where Vexx stands |
    | `--turn DEGREES` | Turns the model or level by this angle at the start |
    | `--animation NAME` | Moves the character of `--model`, such as `data/actors/jinx/animations/jinx_walk.anm` |
-   | `--time SECONDS` | Starts the animation at this moment |
+   | `--time SECONDS` | Starts the movements at this moment |
    | `--line N` | Starts with text number N |
    | `--screenshot FILE.bmp` | Saves the picture, then closes |
    | `--frames N` | Closes after N frames |

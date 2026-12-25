@@ -111,7 +111,7 @@ goal = "The game loads its files from a disc image that the player chooses."
   [[milestone.task]]
   title = "Convert the byte order of each file type"
   status = "doing"
-  note = "Done: 2,832 textures, 6 fonts, 151 text files, all 1,306 fixed models, all 100 models with a skeleton, all animations, and the ground and objects of the levels. Next: facial expressions, and what can be walked on (collision)."
+  note = "Done: 2,832 textures, 11 moving textures, 6 fonts, 151 text files, all 1,306 fixed models, all 100 models with a skeleton, all animations, and the ground, objects and characters of the levels. Next: facial expressions, and what can be walked on (collision)."
 
 [[milestone]]
 id = "title"
@@ -126,7 +126,7 @@ goal = "The game starts and shows its title screen and menus."
   [[milestone.task]]
   title = "Textures, materials and render stages"
   status = "doing"
-  note = "Fixed models are drawn with their textures and baked light, and characters move with their animations under a simple lamp. Missing: reflections, extra layers, moving textures and the lights of the game."
+  note = "Fixed models are drawn with their textures and baked light, and characters move with their animations under a simple lamp. Moving textures such as water play. Missing: reflections, extra layers, sliding textures and the lights of the game."
 
   [[milestone.task]]
   title = "Controller and keyboard input"
@@ -144,11 +144,12 @@ goal = "One level can be played from start to finish."
   [[milestone.task]]
   title = "A level loads and is drawn"
   status = "doing"
-  note = "vexxed --level draws the ground and the visible objects of 87 levels; 19 more are menus and displays that need the menu code. Missing: characters, the sky's colour, lights, glowing effects, animated water, and loading through the game's own code."
+  note = "vexxed --level draws the ground, the visible objects and the characters of 89 levels; 17 more are menus and displays that need the menu code. Missing: the sky's colour, lights, glowing effects, and loading through the game's own code."
 
   [[milestone.task]]
   title = "Characters are animated"
-  status = "todo"
+  status = "doing"
+  note = "944 characters stand in the levels and play their first animation. Missing: changing between animations, facial expressions, and the code that decides what each one does."
 
   [[milestone.task]]
   title = "Movement, camera and collision"

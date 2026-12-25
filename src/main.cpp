@@ -2,6 +2,7 @@
 #include "animation/pose.hpp"
 #include "files/animation.hpp"
 #include "files/character.hpp"
+#include "files/film.hpp"
 #include "files/font.hpp"
 #include "files/game_disc.hpp"
 #include "files/game_files.hpp"
@@ -77,7 +78,7 @@ struct Options {
   std::string model;      // a model to show instead of a picture
   std::string animation;  // moves the model
   std::string level;      // a level to show instead of a picture
-  bool inside = false;    // look at the level from where Vexx starts
+  bool inside = false;    // look at the level from where Vexx stands
   float time = 0;         // where the animation starts, in seconds
   float turn = 0;         // degrees that the model is turned at the start
   long line = 1;          // number of its first text to show
@@ -137,8 +138,15 @@ struct Scene {
   std::optional<vexxed::Character> character;
   std::vector<vexxed::Character::Vertex> characterVertices; // as they are at this moment
   std::optional<vexxed::Animation> animation;
-  std::vector<vexxed::Texture> modelTextures;
+  std::vector<vexxed::Film> modelTextures;
   std::vector<vexxed::PlacedModel> level; // the ground first
+  struct Movement {
+    std::optional<vexxed::Animation> animation;
+    float speed;
+    bool repeats;
+  };
+  std::vector<vexxed::PlacedCharacter> levelCharacters;
+  std::vector<Movement> movements; // one for each of them
   std::optional<vexxed::Level::Start> start;
   std::array<float, 3> levelLow{}, levelHigh{}; // corners of the box that the camera shows
 };
@@ -149,18 +157,41 @@ std::optional<vexxed::Texture> LoadTexture(vexxed::GameFiles& files, const std::
 }
 
 // Several models of a level use the same texture.
-using TextureCache = std::map<std::string, vexxed::Texture>;
+using TextureCache = std::map<std::string, vexxed::Film>;
 
-std::vector<vexxed::Texture> LoadTextures(vexxed::GameFiles& files, const std::vector<std::string>& names, TextureCache& cache) {
-  std::vector<vexxed::Texture> textures;
+std::optional<vexxed::Film> LoadFilm(vexxed::GameFiles& files, const std::string& name, std::string& error) {
+  vexxed::Film film;
+  if (!name.ends_with(".atlx")) {
+    auto texture = LoadTexture(files, name, error);
+    if (!texture)
+      return std::nullopt;
+    film.pictures.push_back(std::move(*texture));
+    return film;
+  }
+  const auto data = files.Read(name, error);
+  const auto list = data ? vexxed::FilmList::Parse(*data, error) : std::nullopt;
+  if (!list)
+    return std::nullopt;
+  film.picturesPerSecond = list->picturesPerSecond;
+  for (const std::string& picture : list->names) {
+    auto texture = LoadTexture(files, picture, error);
+    if (!texture)
+      return std::nullopt;
+    film.pictures.push_back(std::move(*texture));
+  }
+  return film;
+}
+
+std::vector<vexxed::Film> LoadTextures(vexxed::GameFiles& files, const std::vector<std::string>& names, TextureCache& cache) {
+  std::vector<vexxed::Film> textures;
   for (const std::string& name : names) {
     auto found = cache.find(name);
     if (found == cache.end()) {
       std::string error;
-      auto texture = LoadTexture(files, name, error);
+      auto texture = LoadFilm(files, name, error);
       if (!texture) {
         std::fprintf(stderr, "WARNING: %s is drawn white: %s\n", name.c_str(), error.c_str());
-        texture = vexxed::WhiteTexture();
+        texture = vexxed::Film{{vexxed::WhiteTexture()}, 0};
       }
       found = cache.emplace(name, std::move(*texture)).first;
     }
@@ -214,14 +245,47 @@ bool LoadModel(vexxed::GameFiles& files, const Options& options, Scene& scene, s
   return true;
 }
 
+void AddCharacter(vexxed::GameFiles& files, const vexxed::Level::Object& object, vexxed::Character character,
+                  std::vector<vexxed::Matrix> places, TextureCache& cache, Scene& scene) {
+  Scene::Movement movement{std::nullopt, object.animationSpeed, object.repeats};
+  if (!object.animation.empty()) {
+    std::string error;
+    const auto data = files.Read(object.animation, error);
+    movement.animation = data ? vexxed::Animation::Parse(*data, error) : std::nullopt;
+    if (movement.animation && movement.animation->bones != character.bones.size()) {
+      movement.animation.reset();
+      error = "it belongs to another model";
+    }
+    if (movement.animation)
+      vexxed::FindBox(character, *movement.animation, character.low, character.high);
+    else
+      std::fprintf(stderr, "WARNING: %s does not move, %s: %s\n", object.model.c_str(), object.animation.c_str(), error.c_str());
+  }
+  auto textures = LoadTextures(files, character.textureNames, cache);
+  auto vertices = character.vertices;
+  scene.levelCharacters.push_back({std::move(character), std::move(vertices), std::move(textures), std::move(places)});
+  scene.movements.push_back(std::move(movement));
+}
+
+// Moves the characters of the level to where they are at this moment.
+void MoveCharacters(Scene& scene, float seconds) {
+  for (std::size_t i = 0; i < scene.levelCharacters.size(); ++i) {
+    const auto& [animation, speed, repeats] = scene.movements[i];
+    if (!animation)
+      continue;
+    // At exactly its length, the animation would start again.
+    const float time = repeats ? seconds * speed : std::min(seconds * speed, animation->Length() * 0.9999f);
+    auto& placed = scene.levelCharacters[i];
+    vexxed::MoveVertices(placed.character, vexxed::PoseBones(placed.character, *animation, time), placed.vertices);
+  }
+}
+
 // The box around the ground. Some levels have an empty ground: then the box around all objects.
 void FindLevelBox(Scene& scene) {
   const auto isEmpty = [](const vexxed::Model& model) { return model.strips.empty() && model.triangles.empty(); };
-  const bool hasGround = !isEmpty(scene.level[0].model);
+  const bool hasGround = !scene.level.empty() && !isEmpty(scene.level[0].model);
   bool first = true;
-  for (const auto& [model, textures, places] : scene.level) {
-    if (isEmpty(model))
-      continue;
+  const auto add = [&](const auto& model, const std::vector<vexxed::Matrix>& places) {
     for (const vexxed::Matrix& place : places) {
       for (int corner = 0; corner < 8; ++corner) {
         const auto point = vexxed::Transform(place, {corner & 1 ? model.high[0] : model.low[0],
@@ -234,9 +298,16 @@ void FindLevelBox(Scene& scene) {
         first = false;
       }
     }
+  };
+  for (const auto& [model, textures, places] : scene.level) {
+    if (isEmpty(model))
+      continue;
+    add(model, places);
     if (hasGround)
       return;
   }
+  for (const auto& placed : scene.levelCharacters)
+    add(placed.character, placed.places);
 }
 
 bool LoadLevel(vexxed::GameFiles& files, const Options& options, Scene& scene, std::string& error) {
@@ -244,20 +315,33 @@ bool LoadLevel(vexxed::GameFiles& files, const Options& options, Scene& scene, s
   const auto level = vexxed::Level::Load(options.level, read, error);
   if (!level)
     return false;
-  std::vector<std::string> names; // of the different models, the ground first
-  std::map<std::string, std::vector<vexxed::Matrix>> places;
+  struct Group { // objects that look the same
+    const vexxed::Level::Object* object;
+    std::vector<vexxed::Matrix> places;
+  };
+  std::vector<Group> groups; // the ground first
+  std::map<std::pair<std::string, std::string>, std::size_t> numbers;
   for (const auto& object : level->objects) {
-    auto& list = places[object.model];
-    if (list.empty())
-      names.push_back(object.model);
-    list.push_back(object.place);
+    if (object.isVexx && options.inside) // the camera is where his eyes are
+      continue;
+    const auto [found, isNew] = numbers.try_emplace({object.model, object.animation}, groups.size());
+    if (isNew)
+      groups.push_back({&object, {}});
+    groups[found->second].places.push_back(object.place);
   }
   TextureCache cache;
-  std::size_t characters = 0;
-  for (const std::string& name : names) {
+  std::size_t objects = 0, characters = 0;
+  for (Group& group : groups) {
+    const std::string& name = group.object->model;
     const auto data = files.Read(name, error);
     if (data && vexxed::Model::HasSkeleton(*data)) {
-      characters += places[name].size();
+      auto character = vexxed::Character::Parse(*data, error);
+      if (!character) {
+        std::fprintf(stderr, "WARNING: %s is missing: %s\n", name.c_str(), error.c_str());
+        continue;
+      }
+      characters += group.places.size();
+      AddCharacter(files, *group.object, std::move(*character), std::move(group.places), cache, scene);
       continue;
     }
     auto model = data ? vexxed::Model::Parse(*data, error) : std::nullopt;
@@ -266,9 +350,10 @@ bool LoadLevel(vexxed::GameFiles& files, const Options& options, Scene& scene, s
       continue;
     }
     auto textures = LoadTextures(files, model->textureNames, cache);
-    scene.level.push_back({std::move(*model), std::move(textures), std::move(places[name])});
+    objects += group.places.size();
+    scene.level.push_back({std::move(*model), std::move(textures), std::move(group.places)});
   }
-  if (scene.level.empty()) {
+  if (scene.level.empty() && scene.levelCharacters.empty()) {
     error = "This level has nothing to show.";
     return false;
   }
@@ -278,8 +363,8 @@ bool LoadLevel(vexxed::GameFiles& files, const Options& options, Scene& scene, s
     error = "This level has no starting point, so it can only be shown from outside.";
     return false;
   }
-  std::printf("Level: %zu objects with %zu different models. Not shown: %zu hidden objects, %zu characters\n",
-              level->objects.size() - characters, scene.level.size(), level->hidden, characters);
+  std::printf("Level: %zu objects with %zu different models, %zu characters of %zu kinds. Not shown: %zu hidden objects\n",
+              objects, scene.level.size(), characters, scene.levelCharacters.size(), level->hidden);
   return true;
 }
 
@@ -302,8 +387,8 @@ bool LoadScene(const Options& options, Scene& scene, std::string& error) {
 void DrawScene(const Options& options, Scene& scene, long frame, float seconds) {
   const float degrees = options.turn + static_cast<float>(frame % 720) * 0.5f;
   if (scene.model)
-    vexxed::DrawModel(*scene.model, scene.modelTextures, degrees);
-  if (!scene.level.empty()) {
+    vexxed::DrawModel(*scene.model, scene.modelTextures, degrees, seconds);
+  if (!scene.level.empty() || !scene.levelCharacters.empty()) {
     Mtx view;
     if (options.inside) {
       constexpr float kEyes = 1.5f; // a little higher than Vexx
@@ -312,14 +397,15 @@ void DrawScene(const Options& options, Scene& scene, long frame, float seconds) 
     } else {
       vexxed::SetUpCamera(scene.levelLow, scene.levelHigh, degrees, view, 10);
     }
-    vexxed::DrawModels(scene.level, view);
+    MoveCharacters(scene, seconds);
+    vexxed::DrawModels(scene.level, scene.levelCharacters, view, seconds);
   }
   if (scene.character) {
     if (scene.animation)
       vexxed::MoveVertices(*scene.character, vexxed::PoseBones(*scene.character, *scene.animation, seconds),
                            scene.characterVertices);
     // Turned by 180 degrees, because they face away from the camera
-    vexxed::DrawCharacter(*scene.character, scene.characterVertices, scene.modelTextures, degrees + 180);
+    vexxed::DrawCharacter(*scene.character, scene.characterVertices, scene.modelTextures, degrees + 180, seconds);
   }
   if (scene.picture) {
     // The splash screen is stored as a square and fills the whole screen.
@@ -348,9 +434,9 @@ int main(int argc, char* argv[]) {
                          "  --line        start with text number N\n"
                          "  --model       show this 3D model, turning slowly\n"
                          "  --level       show this level (.atr), turning slowly\n"
-                         "  --inside      look around from where Vexx starts\n"
+                         "  --inside      look around from where Vexx stands\n"
                          "  --animation   move the model like this\n"
-                         "  --time        start the animation at this moment\n"
+                         "  --time        start the movements at this moment\n"
                          "  --turn        start with the model or level turned this far\n"
                          "  --screenshot  save the picture to a file, then close\n"
                          "  --frames      close after N frames\n");

@@ -50,8 +50,41 @@ struct Type {
   std::string model;
   std::vector<std::string> lists;
   Visibility visibility;
+  std::string animation;
+  float animationSpeed = 1;
+  bool repeats = true;
+  Vector scale{1, 1, 1};
+  bool isVexx = false;
   bool isSky = false; // a white ball around the level, which the game colours by the time of day
 };
+
+// Chooses the animation that a character shows at first. In the game this is up to the code of each kind of
+// character: nearly all begin with "idle", the flying ones with "patrol". The others show their first one.
+void ChooseAnimation(const TextPart& modes, Type& type) {
+  const TextPart* best = nullptr;
+  int bestRank = 0;
+  for (const TextPart& mode : modes.parts) {
+    const TextPart* animation = mode.Find("anim");
+    const TextPart* file = animation ? animation->Find("anim_file") : nullptr;
+    if (!file || file->text.empty())
+      continue;
+    const std::string name = CleanFileName(mode.text); // small letters
+    const int rank = name == "idle" ? 3 : name == "patrol" ? 2 : 1;
+    if (rank > bestRank) {
+      best = animation;
+      bestRank = rank;
+    }
+  }
+  if (!best)
+    return;
+  type.animation = FileName(best->Find("anim_file")->text);
+  const TextPart* speed = best->Find("scal");
+  const TextPart* play = best->Find("play");
+  type.animationSpeed = speed ? static_cast<float>(speed->Number(1)) : 1;
+  if (!std::isfinite(type.animationSpeed) || type.animationSpeed < 0)
+    type.animationSpeed = 1;
+  type.repeats = !play || play->Number() == 0;
+}
 
 struct Origin {
   Vector position{}, degrees{}, scale{1, 1, 1};
@@ -80,6 +113,9 @@ public:
     return true;
   }
 
+  // Where Vexx stands in the level's list
+  const std::optional<Level::Start>& Vexx() const { return m_vexx; }
+
 private:
   const std::vector<TextPart>* ReadParts(const std::string& name, std::string& error) {
     auto& parts = m_files[name];
@@ -102,9 +138,18 @@ private:
       for (const TextPart& property : part.parts) {
         if (property.name == "actor_mesh" && !property.text.empty())
           type.model = FileName(property.text);
-        else if (property.name == "actor_code")
+        else if (property.name == "actor_code") {
           type.isSky = property.text == "SkyColorSphere";
-        else if (property.name == "actorinstances" && !property.text.empty())
+          type.isVexx = property.text == "Player";
+        } else if (property.name == "modes")
+          ChooseAnimation(property, type);
+        else if (property.name == "scale" && !property.numbers.empty()) {
+          for (std::size_t i = 0; i < 3; ++i) {
+            const double size = property.numbers[property.numbers.size() == 3 ? i : 0];
+            type.scale[i] = std::isfinite(size) ? static_cast<float>(size) : 1;
+          }
+        }
+        if (property.name == "actorinstances" && !property.text.empty())
           type.lists.push_back(FileName(property.text));
         else if (property.name == "actor_variables")
           type.visibility.Apply(property);
@@ -151,12 +196,18 @@ private:
       ++m_level.unknown; // the disc lacks a few that the developers no longer used
       return true;
     }
+    if (type->isVexx && !m_vexx)
+      m_vexx = Level::Start{place.position, place.degrees[1]};
     Visibility visibility = type->visibility;
     if (const TextPart* settings = part.Find("actor_variables"))
       visibility.Apply(*settings);
     if (!type->model.empty()) {
       if (visibility.IsVisible() && !type->isSky)
-        m_level.objects.push_back({type->model, PlaceObject(place.position, place.degrees, place.scale)});
+        m_level.objects.push_back({type->model,
+                                   PlaceObject(place.position, place.degrees,
+                                               {place.scale[0] * type->scale[0], place.scale[1] * type->scale[1],
+                                                place.scale[2] * type->scale[2]}),
+                                   type->animation, type->animationSpeed, type->repeats, type->isVexx});
       else
         ++m_level.hidden;
     }
@@ -173,6 +224,7 @@ private:
 
   Level& m_level;
   const Level::ReadFile& m_read;
+  std::optional<Level::Start> m_vexx;
   std::map<std::string, std::optional<Type>> m_types;
   std::map<std::string, std::optional<std::vector<TextPart>>> m_files;
 };
@@ -201,11 +253,13 @@ std::optional<Level> Level::Load(const std::string& name, const ReadFile& read, 
   if (!type)
     return std::nullopt;
   if (!type->model.empty())
-    level.objects.push_back({type->model, kNoChange});
+    level.objects.push_back({type->model, kNoChange, {}, 1, true, false});
   for (const std::string& list : type->lists) {
     if (!loader.AddList(list, nullptr, 0, error))
       return std::nullopt;
   }
+  if (loader.Vexx())
+    level.start = loader.Vexx();
   return level;
 }
 

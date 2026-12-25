@@ -2,7 +2,9 @@
 //
 // Two kinds of files, both compiled texts (see compiled_text.hpp):
 //   .atr  a type of object: ACTOR_MESH its model, ACTOR_VARIABLES its usual settings, ACTORINSTANCES a
-//         list of objects that belong to it. A level is a type too: its model is the ground.
+//         list of objects that belong to it, SCALE the size of a character. MODES lists what it can do:
+//         MODE with a name, in it ANIM for each possible animation, with ANIM_FILE, SCAL its speed and
+//         PLAY, 0 if it repeats. A level is a type too: its model is the ground.
 //   .ati  such a list: ACTOR for each object, with its type, POS, ROT (degrees), SCALE and settings.
 // The rules follow scene_level_management_suite.cpp and actor_type_list.cpp of Vexx Decompiled.
 #pragma once
@@ -23,6 +25,10 @@ struct Level {
   struct Object {
     std::string model; // name of the file
     Matrix place;      // from the model to the level
+    std::string animation;    // what a character does at first; empty: nothing
+    float animationSpeed = 1;
+    bool repeats = true;      // or the animation stops at its end
+    bool isVexx = false;
   };
   struct Start {
     std::array<float, 3> position;
@@ -30,7 +36,7 @@ struct Level {
   };
 
   std::vector<Object> objects; // the visible ones that have a model; the ground comes first
-  std::optional<Start> start;  // where Vexx appears
+  std::optional<Start> start;  // where Vexx stands, or else the first place where he can arrive
   std::size_t hidden = 0;      // objects that the game shows only later, or never, and the sky
   std::size_t unknown = 0;     // objects whose type is not on the disc
 

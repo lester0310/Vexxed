@@ -1,6 +1,7 @@
 #include "model.hpp"
 
 #include "camera.hpp"
+#include "character.hpp"
 #include "material.hpp"
 
 #include <dolphin/gx.h>
@@ -49,13 +50,13 @@ void LoadView(const Matrix& view) {
   GXLoadPosMtxImm(matrix, GX_PNMTX0);
 }
 
-void DrawStrips(const Model& model, const std::vector<Texture>& textures, const Views& views, bool transparent) {
+void DrawStrips(const Model& model, const std::vector<Film>& textures, const Views& views, bool transparent, float seconds) {
   std::optional<std::size_t> material, vertices;
   for (const Model::Strips& strips : model.strips) {
     if ((model.materials[strips.material].blending == Model::Blending::Transparent) != transparent)
       continue;
     if (material != strips.material)
-      SetUpMaterial(model.materials[strips.material], textures);
+      SetUpMaterial(model.materials[strips.material], textures, seconds);
     if (vertices != strips.vertices)
       SetUpVertices(model.vertices[strips.vertices]);
     material = strips.material;
@@ -67,7 +68,7 @@ void DrawStrips(const Model& model, const std::vector<Texture>& textures, const 
   }
 }
 
-void DrawSortedTriangles(const Model& model, const std::vector<Texture>& textures, const Matrix& view) {
+void DrawSortedTriangles(const Model& model, const std::vector<Film>& textures, const Matrix& view, float seconds) {
   if (model.triangles.empty())
     return;
   LoadView(view);
@@ -99,7 +100,7 @@ void DrawSortedTriangles(const Model& model, const std::vector<Texture>& texture
     auto last = first;
     while (last != items.end() && last - first < kMostTriangles && last->triangle->material == material)
       ++last;
-    SetUpMaterial(model.materials[material], textures);
+    SetUpMaterial(model.materials[material], textures, seconds);
     GXSetCullMode(GX_CULL_NONE);
     GXBegin(GX_TRIANGLES, kFormat, static_cast<u16>((last - first) * 3));
     for (; first != last; ++first) {
@@ -115,16 +116,25 @@ void DrawSortedTriangles(const Model& model, const std::vector<Texture>& texture
   }
 }
 
-
-void DrawAll(const std::vector<std::pair<const Model*, const std::vector<Texture>*>>& models, const std::vector<Views>& views) {
+// Fixed models have their light in the colours of their vertices.
+void SetUpFixedLight() {
   GXSetNumChans(1);
   GXSetChanCtrl(GX_COLOR0A0, GX_FALSE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT_NULL, GX_DF_NONE, GX_AF_NONE);
+}
+
+// `views`: those of the models, then those of the characters
+void DrawAll(const std::vector<std::pair<const Model*, const std::vector<Film>*>>& models,
+             const std::vector<PlacedCharacter>& characters, const std::vector<Views>& views, float seconds) {
+  SetUpFixedLight();
   GXSetZMode(GX_TRUE, GX_LEQUAL, GX_TRUE);
   for (std::size_t i = 0; i < models.size(); ++i)
-    DrawStrips(*models[i].first, *models[i].second, views[i], false);
+    DrawStrips(*models[i].first, *models[i].second, views[i], false, seconds);
+  for (std::size_t i = 0; i < characters.size(); ++i) {
+    for (const Matrix& view : views[models.size() + i])
+      DrawCharacterParts(characters[i].character, characters[i].vertices, characters[i].textures, view, false, seconds);
+  }
 
   // What can be seen through comes last, from back to front.
-  GXSetZMode(GX_TRUE, GX_LEQUAL, GX_FALSE);
   struct Item {
     float depth;
     std::size_t model;
@@ -143,11 +153,26 @@ void DrawAll(const std::vector<std::pair<const Model*, const std::vector<Texture
     for (const Matrix& view : views[i])
       items.push_back({Transform(view, middle)[2], i, &view});
   }
+  for (std::size_t i = 0; i < characters.size(); ++i) {
+    const Character& character = characters[i].character;
+    if (std::none_of(character.materials.begin(), character.materials.end(),
+                     [](const auto& material) { return material.blending == Character::Blending::Transparent; }))
+      continue;
+    for (const Matrix& view : views[models.size() + i])
+      items.push_back({view[2][3], models.size() + i, &view});
+  }
   std::stable_sort(items.begin(), items.end(), [](const Item& a, const Item& b) { return a.depth < b.depth; });
   for (const Item& item : items) {
+    if (item.model >= models.size()) {
+      const PlacedCharacter& placed = characters[item.model - models.size()];
+      DrawCharacterParts(placed.character, placed.vertices, placed.textures, *item.view, true, seconds);
+      continue;
+    }
     const auto& [model, textures] = models[item.model];
-    DrawStrips(*model, *textures, {*item.view}, true);
-    DrawSortedTriangles(*model, *textures, *item.view);
+    SetUpFixedLight();
+    GXSetZMode(GX_TRUE, GX_LEQUAL, GX_FALSE);
+    DrawStrips(*model, *textures, {*item.view}, true, seconds);
+    DrawSortedTriangles(*model, *textures, *item.view, seconds);
   }
   FinishMaterials();
 }
@@ -161,23 +186,29 @@ Matrix ToMatrix(const Mtx view) {
 
 } // namespace
 
-void DrawModel(const Model& model, const std::vector<Texture>& textures, float degrees) {
+void DrawModel(const Model& model, const std::vector<Film>& textures, float degrees, float seconds) {
   Mtx view;
   SetUpCamera(model.low, model.high, degrees, view);
-  DrawAll({{&model, &textures}}, {{ToMatrix(view)}});
+  DrawAll({{&model, &textures}}, {}, {{ToMatrix(view)}}, seconds);
 }
 
-void DrawModels(const std::vector<PlacedModel>& models, const Mtx view) {
+void DrawModels(const std::vector<PlacedModel>& models, const std::vector<PlacedCharacter>& characters, const Mtx view,
+                float seconds) {
   const Matrix camera = ToMatrix(view);
-  std::vector<std::pair<const Model*, const std::vector<Texture>*>> list;
+  std::vector<std::pair<const Model*, const std::vector<Film>*>> list;
   std::vector<Views> views;
+  const auto addViews = [&](const std::vector<Matrix>& places) {
+    Views& out = views.emplace_back();
+    for (const Matrix& place : places)
+      out.push_back(Multiply(camera, place));
+  };
   for (const PlacedModel& placed : models) {
     list.emplace_back(&placed.model, &placed.textures);
-    Views& out = views.emplace_back();
-    for (const Matrix& place : placed.places)
-      out.push_back(Multiply(camera, place));
+    addViews(placed.places);
   }
-  DrawAll(list, views);
+  for (const PlacedCharacter& placed : characters)
+    addViews(placed.places);
+  DrawAll(list, characters, views, seconds);
 }
 
 } // namespace vexxed

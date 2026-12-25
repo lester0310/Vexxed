@@ -125,6 +125,30 @@ static void TestLevel() {
   CHECK(!Level::Load("data\\level.atr", read, error));
   CHECK(!Level::Load("data\\other.atr", read, error));
 
+  // Characters: their size, their first animation, and Vexx as the starting point
+  const auto mode = [](const std::string& name, const std::string& file, const Bytes& more = {}) {
+    return Part2(2, "MODE", Join({Name(name), Part2(1, "ANIM", Join({TextOf("ANIM_FILE", file), more}))}));
+  };
+  const auto character = [&](const std::string& code, const Bytes& modes) {
+    return File({Part2(2, "ACTOR", Join({Name("x"), TextOf("ACTOR_CODE", code), TextOf("ACTOR_MESH", "$\\Data\\a.atf"),
+                                         Part2(10, "SCALE", Data(0.5f)), Part2(1, "MODES", modes)}))});
+  };
+  disc["data\\bug.atr"] = character("Creature", Join({mode("die", "$/\\Data\\die.anm"), mode("Patrol", "$\\Data\\fly.anm"),
+      mode("Idle", "$\\Data\\Idle.anm", Join({Part2(10, "SCAL", Data(1.5f)), Part2(5, "PLAY", {1})})), Part2(2, "MODE", Name("idle"))}));
+  disc["data\\bee.atr"] = character("Creature", Join({mode("attack", "$\\Data\\sting.anm"), mode("Patrol", "$\\Data\\fly.anm")}));
+  disc["data\\vexx.atr"] = character("Player", mode("wave", "$\\Data\\wave.anm"));
+  disc["data\\level.ati"] = File({Object("Y:\\Data\\bug.atr", 1, 0, 4), Object("Y:\\Data\\bee.atr", 0, 0, 1),
+                                  Object("Y:\\Data\\jinxstartpoint.atr", 3, 45, 1), Object("Y:\\Data\\vexx.atr", 8, 30, 1)});
+  const auto alive = Level::Load("data\\level.atr", read, error);
+  CHECK(alive && alive->objects.size() == 4 && alive->start && alive->start->position[0] == 8 && alive->start->degrees == 30);
+  if (alive && alive->objects.size() == 4) {
+    const auto& o = alive->objects;
+    CHECK(o[0].animation.empty() && Near(Transform(o[1].place, {1, 0, 0})[0], 3)); // 4 times half the size
+    CHECK(o[1].animation == "data\\idle.anm" && o[1].animationSpeed == 1.5f && !o[1].repeats && !o[1].isVexx);
+    CHECK(o[2].animation == "data\\fly.anm" && o[2].animationSpeed == 1 && o[2].repeats);
+    CHECK(o[3].animation == "data\\wave.anm" && o[3].isVexx);
+  }
+
   // All three turns: z first, then x, then y
   const auto turned = Transform(PlaceObject({0, 0, 0}, {90, 90, 90}, {1, 1, 1}), {1, 0, 0}); // x -> y -> z -> x
   CHECK(Near(turned[0], 1) && Near(turned[1], 0) && Near(turned[2], 0));

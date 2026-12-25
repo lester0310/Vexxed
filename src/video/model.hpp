@@ -1,9 +1,10 @@
-// Draws fixed models.
+// Draws fixed models, alone or together with characters as a level.
 #pragma once
 
+#include "files/character.hpp"
+#include "files/film.hpp"
 #include "files/matrix.hpp"
 #include "files/model.hpp"
-#include "files/texture.hpp"
 
 #include <dolphin/mtx.h>
 
@@ -13,17 +14,26 @@ namespace vexxed {
 
 // Draws the model in the middle of the screen, as large as fits, turned around its vertical axis.
 // `textures` are those that the model names, in the same order. Everything must stay in memory until
-// the frame has been drawn.
-void DrawModel(const Model& model, const std::vector<Texture>& textures, float degrees);
+// the frame has been drawn. `seconds` moves the textures that can move.
+void DrawModel(const Model& model, const std::vector<Film>& textures, float degrees, float seconds);
 
 // A model that stands in one or more places.
 struct PlacedModel {
   Model model;
-  std::vector<Texture> textures;
+  std::vector<Film> textures;
+  std::vector<Matrix> places;
+};
+
+// The same for a character. In all places it moves in the same way.
+struct PlacedCharacter {
+  Character character;
+  std::vector<Character::Vertex> vertices; // as they are at this moment
+  std::vector<Film> textures;
   std::vector<Matrix> places;
 };
 
 // Draws all of them, seen from a camera that has been set up. The same rules count.
-void DrawModels(const std::vector<PlacedModel>& models, const Mtx view);
+void DrawModels(const std::vector<PlacedModel>& models, const std::vector<PlacedCharacter>& characters, const Mtx view,
+                float seconds);
 
 } // namespace vexxed

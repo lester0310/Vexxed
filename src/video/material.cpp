@@ -49,10 +49,10 @@ Selection Select(const std::vector<Layer>& layers) {
 }
 
 // Gives the layer the texture place with the same number as the drawing step.
-void SetUpLayer(const Layer& layer, const std::vector<Texture>& textures, int step) {
+void SetUpLayer(const Layer& layer, const std::vector<Film>& textures, float seconds, int step) {
   static const Texture kWhite = WhiteTexture();
   const bool known = layer.texture >= 0 && static_cast<std::size_t>(layer.texture) < textures.size();
-  UseTexture(known ? textures[static_cast<std::size_t>(layer.texture)] : kWhite, step, true);
+  UseTexture(known ? textures[static_cast<std::size_t>(layer.texture)].At(seconds) : kWhite, step, true);
   const auto coordinates = static_cast<GXTexCoordID>(step);
   const u32 matrixNumber = GX_TEXMTX0 + static_cast<u32>(step) * 3;
   const bool scaled = layer.kind != Layer::kLight;
@@ -90,7 +90,7 @@ Texture WhiteTexture() {
 }
 
 // The steps and their formulas are those of render_stage.cpp in Vexx Decompiled.
-void SetUpMaterial(const MaterialSet::Material& material, const std::vector<Texture>& textures) {
+void SetUpMaterial(const MaterialSet::Material& material, const std::vector<Film>& textures, float seconds) {
   GXSetCullMode(material.twoSided ? GX_CULL_NONE : GX_CULL_FRONT);
   if (material.blending == MaterialSet::Blending::Holes) {
     GXSetZCompLoc(GX_FALSE);
@@ -102,12 +102,14 @@ void SetUpMaterial(const MaterialSet::Material& material, const std::vector<Text
 
   const Selection selection = Select(material.layers);
   const bool transparent = material.blending == MaterialSet::Blending::Transparent;
+  // In a solid material, the opacity stored in the pictures means nothing.
+  const bool solid = material.blending == MaterialSet::Blending::Solid;
   const GXTevColorArg light = selection.light ? GX_CC_C1 : GX_CC_RASC;
   const GXTevScale scale = selection.light ? GX_CS_SCALE_2 : GX_CS_SCALE_1;
   int steps = 0;
   if (selection.light) {
     // Baked light, times the colour of the vertices
-    SetUpLayer(*selection.light, textures, steps);
+    SetUpLayer(*selection.light, textures, seconds, steps);
     SetUpStep(steps++, {{GX_CC_ZERO, GX_CC_TEXC, GX_CC_RASC, GX_CC_ZERO},
                         {GX_CA_ZERO, GX_CA_KONST, GX_CA_KONST, GX_CA_ZERO}, GX_CS_SCALE_1, GX_TEVREG1}, 1);
   }
@@ -119,18 +121,18 @@ void SetUpMaterial(const MaterialSet::Material& material, const std::vector<Text
     // The opacity of these pictures says where the reflection shows, not where the model is see-through
     const std::uint32_t kind = selection.pictures[0]->kind;
     const bool isMask = kind == Layer::kShinyPicture || kind == Layer::kMask || kind == Layer::kMask2;
-    SetUpLayer(*selection.pictures[0], textures, steps);
+    SetUpLayer(*selection.pictures[0], textures, seconds, steps);
     SetUpStep(steps++, {{GX_CC_ZERO, GX_CC_TEXC, light, GX_CC_ZERO},
-                        {GX_CA_ZERO, isMask ? GX_CA_KONST : GX_CA_TEXA, transparent ? GX_CA_RASA : GX_CA_KONST, GX_CA_ZERO},
+                        {GX_CA_ZERO, isMask || solid ? GX_CA_KONST : GX_CA_TEXA, transparent ? GX_CA_RASA : GX_CA_KONST, GX_CA_ZERO},
                         scale},
               isMask ? 1 : selection.pictures[0]->opacity);
     layers = steps;
   } else {
     // Two pictures: the opacity of the vertices says how much of each
-    SetUpLayer(*selection.pictures[0], textures, steps);
-    SetUpStep(steps++, {{GX_CC_ZERO, GX_CC_TEXC, GX_CC_ONE, GX_CC_ZERO}, {GX_CA_ZERO, GX_CA_TEXA, GX_CA_KONST, GX_CA_ZERO}},
+    SetUpLayer(*selection.pictures[0], textures, seconds, steps);
+    SetUpStep(steps++, {{GX_CC_ZERO, GX_CC_TEXC, GX_CC_ONE, GX_CC_ZERO}, {GX_CA_ZERO, solid ? GX_CA_KONST : GX_CA_TEXA, GX_CA_KONST, GX_CA_ZERO}},
               selection.pictures[0]->opacity);
-    SetUpLayer(*selection.pictures[1], textures, steps);
+    SetUpLayer(*selection.pictures[1], textures, seconds, steps);
     SetUpStep(steps++, {{GX_CC_TEXC, GX_CC_CPREV, GX_CC_RASA, GX_CC_ZERO}, {GX_CA_ZERO, GX_CA_KONST, GX_CA_KONST, GX_CA_ZERO}}, 1);
     layers = steps;
     GXSetTevOrder(static_cast<GXTevStageID>(steps), GX_TEXCOORD_NULL, GX_TEXMAP_NULL, GX_COLOR0A0);

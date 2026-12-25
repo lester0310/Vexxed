@@ -2,6 +2,7 @@
 #include "files/animation.hpp"
 #include "files/character.hpp"
 #include "files/compiled_text.hpp"
+#include "files/film.hpp"
 #include "files/font.hpp"
 #include "files/game_disc.hpp"
 #include "files/game_files.hpp"
@@ -86,6 +87,11 @@ bool Readable(vexxed::GameFiles& files, const std::string& type, const Bytes& da
     if (!character)
       return false;
     textures = character->textureNames;
+  } else if (type == ".atlx") {
+    const auto list = vexxed::FilmList::Parse(data, error);
+    if (!list)
+      return false;
+    textures = list->names;
   } else {
     const auto font = vexxed::Font::Parse(data, error);
     if (!font)
@@ -120,14 +126,14 @@ int Check(vexxed::GameFiles& files) {
   };
   for (const auto& [name, entry] : files.Names()) {
     const std::string type = name.substr(std::min(name.rfind('.'), name.size()));
-    if (type != ".tgax" && type != ".fnt" && type != ".txm" && type != ".mtf" && type != ".atf" &&
+    if (type != ".tgax" && type != ".atlx" && type != ".fnt" && type != ".txm" && type != ".mtf" && type != ".atf" &&
         type != ".anm" && type != ".atr" && type != ".ati")
       continue;
     if (const auto data = files.Main().Read(entry))
       count(name, type, *data);
   }
-  std::printf("Readable: %zu textures, %zu fonts, %zu text files, %zu fixed models, %zu with a skeleton, "
-              "%zu animations, %zu types of objects, %zu lists of objects\n", read[".tgax"], read[".fnt"], read[".txm"],
+  std::printf("Readable: %zu textures, %zu moving textures, %zu fonts, %zu text files, %zu fixed models, %zu with a skeleton, "
+              "%zu animations, %zu types of objects, %zu lists of objects\n", read[".tgax"], read[".atlx"], read[".fnt"], read[".txm"],
               read[".mtf"], read[".atf"], read[".anm"], read[".atr"], read[".ati"]);
 
   // The inner archives do not give names, so only the types that show in the contents can be checked.
