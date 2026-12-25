@@ -25,17 +25,17 @@ function(vexxed_target name)
 endfunction()
 
 # Reading the game's files
-add_library(vexxed_archive STATIC src/files/tree_archive.cpp)
+add_library(vexxed_archive STATIC src/files/texture.cpp src/files/tree_archive.cpp)
 vexxed_target(vexxed_archive)
 add_library(vexxed_disc STATIC src/files/game_disc.cpp)
 vexxed_target(vexxed_disc)
 target_link_libraries(vexxed_disc PUBLIC vexxed_archive PRIVATE aurora::dvd)
 
 # The game
-add_executable(vexxed src/main.cpp)
+add_executable(vexxed src/main.cpp src/video/picture.cpp src/video/screenshot.cpp)
 vexxed_target(vexxed)
 target_compile_definitions(vexxed PRIVATE VEXXED_VERSION="${PROJECT_VERSION}")
-target_link_libraries(vexxed PRIVATE aurora::core aurora::gx aurora::main aurora::vi)
+target_link_libraries(vexxed PRIVATE vexxed_disc aurora::core aurora::gx aurora::main aurora::vi)
 
 # Lists, checks and extracts the files of a disc image
 add_executable(vexxed-files src/tools/files_main.cpp)
@@ -47,6 +47,10 @@ add_executable(tree_archive_test tests/tree_archive_test.cpp)
 vexxed_target(tree_archive_test)
 target_link_libraries(tree_archive_test PRIVATE vexxed_archive)
 add_test(NAME tree_archive COMMAND tree_archive_test)
+add_executable(texture_test tests/texture_test.cpp)
+vexxed_target(texture_test)
+target_link_libraries(texture_test PRIVATE vexxed_archive)
+add_test(NAME texture COMMAND texture_test)
 
 # Windows: put Aurora's DLLs next to the programs
 if (WIN32)

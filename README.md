@@ -91,10 +91,17 @@ nobody has run it there yet.
 3. **Run it**
 
    ```bash
-   ./build/release/vexxed
+   ./build/release/vexxed orig/rom.rvz
    ```
 
-   You should see an empty, dark blue window.
+   Use the path of your own disc image, made from the European GameCube version (`GJXP51`). You should
+   see the game's splash screen. Without a disc image, the window is empty and dark blue.
+
+   | Option | What it does |
+   |---|---|
+   | `--texture NAME` | Shows another texture of the game |
+   | `--screenshot FILE.bmp` | Saves the picture, then closes |
+   | `--frames N` | Closes after N frames |
 
 ## Looking at the game's files
 
@@ -114,7 +121,8 @@ The extracted files belong to the game's owners. Do not share them or add them t
 | Path | What it holds |
 |---|---|
 | `src/` | The port's own code |
-| `src/files/` | Reads the disc image and the game's `.tre` archives |
+| `src/files/` | Reads the disc image, the game's `.tre` archives and its textures |
+| `src/video/` | Draws pictures and saves screenshots |
 | `src/tools/` | `vexxed-files`, the tool for looking at the game's files |
 | `orig/` | Your own disc image (ignored by Git) |
 | `extern/aurora/` | Aurora, as a Git submodule |
@@ -122,7 +130,7 @@ The extracted files belong to the game's owners. Do not share them or add them t
 | `docs/dashboard.html` | Progress dashboard (generated) |
 | `docs/progress/tasks.toml` | The port's milestones and tasks |
 | `tools/` | Dashboard generator |
-| `tests/` | Tests of the dashboard and of the archive reader |
+| `tests/` | Tests of the dashboard and of the file readers |
 | `.github/workflows/` | Automatic builds for Windows, Linux and macOS |
 
 ## Progress

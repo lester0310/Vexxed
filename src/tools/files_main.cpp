@@ -1,5 +1,6 @@
 // vexxed-files: list, check and extract the files of the player's own disc image.
 #include "files/game_disc.hpp"
+#include "files/texture.hpp"
 
 #include <algorithm>
 #include <cstdio>
@@ -86,8 +87,22 @@ int main(int argc, char* argv[]) {
     std::size_t bad = 0;
     for (const auto& entry : archive->Entries())
       bad += archive->Read(entry) ? 0 : 1;
-    std::printf("%zu files, %zu damaged, %zu with a known name\n", archive->Entries().size(), bad, ReadNames(*archive).size());
-    return bad == 0 ? 0 : 1;
+    const auto names = ReadNames(*archive);
+    std::printf("%zu files, %zu damaged, %zu with a known name\n", archive->Entries().size(), bad, names.size());
+    std::size_t textures = 0;
+    std::size_t unreadable = 0;
+    for (const auto& [name, entry] : names) {
+      if (!name.ends_with(".tgax"))
+        continue;
+      ++textures;
+      const auto data = archive->Read(*entry);
+      if (!data || !vexxed::Texture::Parse(*data, error)) {
+        std::fprintf(stderr, "%s: %s\n", name.c_str(), data ? error.c_str() : "damaged");
+        ++unreadable;
+      }
+    }
+    std::printf("%zu textures, %zu that Vexxed cannot read\n", textures, unreadable);
+    return bad == 0 && unreadable == 0 ? 0 : 1;
   }
 
   const int filterAt = extract ? 4 : 3;
