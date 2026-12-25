@@ -56,11 +56,12 @@ Aurora draws with Direct3D 12 or Vulkan on Windows, Vulkan on Linux and Metal on
 |---|---|
 | CMake 3.25+ | `brew install cmake` on macOS |
 | Ninja | `brew install ninja` on macOS |
-| A C++20 compiler | Xcode or its Command Line Tools on macOS, Visual Studio 2022 on Windows, recent Clang or GCC on Linux |
+| A C++20 compiler | Xcode 26 or later (or its Command Line Tools) on macOS, Visual Studio 2022 on Windows, recent Clang or GCC on Linux |
 | Git | Aurora is a submodule |
 | Internet access for the first build | Aurora's dependencies are downloaded while CMake configures the project |
 
-The project is developed on macOS (Apple Silicon). Windows and Linux are supported targets, but have not been tested yet.
+The project is developed on macOS (Apple Silicon). It also compiles on Windows and Linux, but
+nobody has run it there yet.
 
 ## Building
 

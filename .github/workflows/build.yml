@@ -13,7 +13,7 @@ jobs:
     name: Dashboard is up to date
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
@@ -29,9 +29,10 @@ jobs:
         include:
           - { name: Windows, os: windows-2022 }
           - { name: Linux, os: ubuntu-24.04 }
-          - { name: macOS, os: macos-15 }
+          # Aurora needs std::jthread, which Apple's library has only since Xcode 26
+          - { name: macOS, os: macos-26 }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           submodules: recursive
       - name: Set up Visual Studio
@@ -48,4 +49,14 @@ jobs:
           libxkbcommon-dev libwayland-dev wayland-protocols libegl1-mesa-dev libgl1-mesa-dev
           libasound2-dev libpulse-dev libudev-dev libdbus-1-dev
       - run: cmake --preset release
-      - run: cmake --build --preset release
+      - name: Build
+        shell: bash
+        run: |
+          set -o pipefail
+          cmake --build --preset release 2>&1 | tee build.log
+      - name: Show the errors on the summary page
+        if: failure()
+        shell: bash
+        run: |
+          [ -f build.log ] || exit 0
+          grep -E 'error( [A-Z]+[0-9]+)?:|undefined (reference|symbol)' build.log | head -10 | while IFS= read -r line; do echo "::error::$line"; done
