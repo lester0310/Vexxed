@@ -8,9 +8,6 @@
 
 namespace vexxed {
 
-// Stands in for a texture that cannot be shown.
-Texture WhiteTexture();
-
 // Draws the model in the middle of the screen, as large as fits, turned around its vertical axis.
 // `textures` are those that the model names, in the same order. Everything must stay in memory until
 // the frame has been drawn.

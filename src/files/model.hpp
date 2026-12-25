@@ -2,13 +2,14 @@
 //
 // The container is that of part_file.hpp. The parts used here, inside FILE > MESH:
 //   TYPE        u32, 1 for a fixed model, 2 for a character with a skeleton
-//   MTRL        group: TXTR the name of a texture; TXST how to use a texture; RNST a list of TXST;
-//               MTRL a material: s32 flags, f32 opacity, s32 blending, s32 count, u32 number of its RNST
+//   MTRL        the materials, see materials.hpp
 //   VARY        group, a set of vertices: ID, POS, UV0, UV1, RGBA, NORM
 //   NODE        group: BBOX the corners of a box; GEOM triangle strips, as commands for the graphics
 //               chip; AGEO single triangles that must be drawn from back to front; more NODE groups
-// The rules follow static_mesh_resource.cpp and material_manager.cpp of Vexx Decompiled.
+// The rules follow static_mesh_resource.cpp of Vexx Decompiled.
 #pragma once
+
+#include "materials.hpp"
 
 #include <array>
 #include <cstddef>
@@ -19,24 +20,7 @@
 
 namespace vexxed {
 
-struct Model {
-  // One use of a texture. Most materials have several: a picture, baked light, a reflection and so on.
-  struct Layer {
-    // What the layer does. Other values exist: see render_stage.cpp of Vexx Decompiled.
-    enum Kind : std::uint32_t { kPicture = 1, kPicture2 = 2, kLight = 3, kMask = 4, kMask2 = 5, kReflection = 6,
-                                kReflection2 = 7, kShinyPicture = 15, kReflection3 = 19 };
-    int texture = -1; // number in `textureNames`, or -1
-    int coordinates = 0; // which of the two sets of texture coordinates: 0 or 1
-    std::uint32_t kind = kPicture;
-    float opacity = 1;
-    float scaleU = 1, scaleV = 1;
-  };
-  enum class Blending { Solid = 0, Holes = 1, Transparent = 2 };
-  struct Material {
-    bool twoSided = false;
-    Blending blending = Blending::Solid;
-    std::vector<Layer> layers;
-  };
+struct Model : MaterialSet {
   // Lists of values, big-endian as in the file. The strips select from them by number.
   struct Vertices {
     bool shortPositions = false;                 // s16 with 9 bits after the point; otherwise f32
@@ -63,8 +47,6 @@ struct Model {
     std::array<float, 3> center;
   };
 
-  std::vector<std::string> textureNames; // as in the archive
-  std::vector<Material> materials;
   std::vector<Vertices> vertices;
   std::vector<Strips> strips;
   std::vector<Triangle> triangles; // the ones to draw from back to front

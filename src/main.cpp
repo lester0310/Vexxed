@@ -1,10 +1,13 @@
 // Vexxed: program entry. Opens a window through Aurora and shows a picture from the player's disc.
+#include "files/character.hpp"
 #include "files/font.hpp"
 #include "files/game_disc.hpp"
 #include "files/game_files.hpp"
 #include "files/game_text.hpp"
 #include "files/model.hpp"
 #include "files/texture.hpp"
+#include "video/character.hpp"
+#include "video/material.hpp"
 #include "video/model.hpp"
 #include "video/picture.hpp"
 #include "video/screenshot.hpp"
@@ -108,6 +111,7 @@ struct Scene {
   std::optional<vexxed::Texture> fontTexture;
   std::string text;
   std::optional<vexxed::Model> model;
+  std::optional<vexxed::Character> character;
   std::vector<vexxed::Texture> modelTextures;
 };
 
@@ -135,9 +139,15 @@ bool LoadText(vexxed::GameFiles& files, const Options& options, Scene& scene, st
 
 bool LoadModel(vexxed::GameFiles& files, const Options& options, Scene& scene, std::string& error) {
   const auto data = files.Read(options.model, error);
-  if (!data || !(scene.model = vexxed::Model::Parse(*data, error)))
+  if (!data)
     return false;
-  for (const std::string& name : scene.model->textureNames) {
+  if (vexxed::Model::HasSkeleton(*data))
+    scene.character = vexxed::Character::Parse(*data, error);
+  else
+    scene.model = vexxed::Model::Parse(*data, error);
+  if (!scene.model && !scene.character)
+    return false;
+  for (const std::string& name : scene.model ? scene.model->textureNames : scene.character->textureNames) {
     auto texture = LoadTexture(files, name, error);
     if (!texture) {
       std::fprintf(stderr, "WARNING: %s is drawn white: %s\n", name.c_str(), error.c_str());
@@ -163,8 +173,11 @@ bool LoadScene(const Options& options, Scene& scene, std::string& error) {
 }
 
 void DrawScene(const Options& options, const Scene& scene, long frame) {
+  const float degrees = options.turn + static_cast<float>(frame % 720) * 0.5f;
   if (scene.model)
-    vexxed::DrawModel(*scene.model, scene.modelTextures, options.turn + static_cast<float>(frame % 720) * 0.5f);
+    vexxed::DrawModel(*scene.model, scene.modelTextures, degrees);
+  if (scene.character)
+    vexxed::DrawCharacter(*scene.character, scene.modelTextures, degrees + 180); // they face away from the camera
   if (scene.picture) {
     // The splash screen is stored as a square and fills the whole screen.
     const vexxed::Rectangle screen{0, 0, vexxed::kScreenWidth, vexxed::kScreenHeight};

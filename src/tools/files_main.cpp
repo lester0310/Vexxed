@@ -1,4 +1,5 @@
 // vexxed-files: list, check and extract the files of the player's own disc image.
+#include "files/character.hpp"
 #include "files/font.hpp"
 #include "files/game_disc.hpp"
 #include "files/game_files.hpp"
@@ -73,6 +74,11 @@ bool Readable(vexxed::GameFiles& files, const std::string& type, const Bytes& da
     if (!model)
       return false;
     textures = model->textureNames;
+  } else if (type == ".atf") {
+    const auto character = vexxed::Character::Parse(data, error);
+    if (!character)
+      return false;
+    textures = character->textureNames;
   } else {
     const auto font = vexxed::Font::Parse(data, error);
     if (!font)
@@ -107,27 +113,26 @@ int Check(vexxed::GameFiles& files) {
   };
   for (const auto& [name, entry] : files.Names()) {
     const std::string type = name.substr(std::min(name.rfind('.'), name.size()));
-    if (type != ".tgax" && type != ".fnt" && type != ".txm" && type != ".mtf")
+    if (type != ".tgax" && type != ".fnt" && type != ".txm" && type != ".mtf" && type != ".atf")
       continue;
     if (const auto data = files.Main().Read(entry))
       count(name, type, *data);
   }
-  std::printf("Readable: %zu textures, %zu fonts, %zu text files, %zu fixed models\n", read[".tgax"], read[".fnt"],
-              read[".txm"], read[".mtf"]);
+  std::printf("Readable: %zu textures, %zu fonts, %zu text files, %zu fixed models, %zu with a skeleton\n", read[".tgax"], read[".fnt"],
+              read[".txm"], read[".mtf"], read[".atf"]);
 
   // The inner archives do not give names, so only the types that show in the contents can be checked.
   read.clear();
   std::size_t total = 0;
-  std::size_t withSkeleton = 0;
   const std::size_t innerBad = VisitInnerFiles(files, [&](const Bytes& data) {
     ++total;
     if (vexxed::Model::HasSkeleton(data))
-      ++withSkeleton;
+      count("a model with a skeleton of an inner archive", ".atf", data);
     else if (vexxed::Model::IsModel(data))
       count("a model of an inner archive", ".mtf", data);
   });
   std::printf("%zu inner archives with %zu different files, %zu damaged\n", files.Inner().size(), total + innerBad, innerBad);
-  std::printf("Readable: %zu fixed models. Not supported yet: %zu models with a skeleton\n", read[".mtf"], withSkeleton);
+  std::printf("Readable: %zu fixed models, %zu with a skeleton\n", read[".mtf"], read[".atf"]);
   std::printf("Not readable: %zu\n", unreadable);
   return bad == 0 && innerBad == 0 && unreadable == 0 ? 0 : 1;
 }
@@ -136,25 +141,27 @@ int Check(vexxed::GameFiles& files) {
 // but the files that describe the game's objects mention them.
 int ListModels(vexxed::GameFiles& files, const std::string& filter) {
   std::set<std::string> names;
-  const auto search = [&](const Bytes& data) {
-    constexpr std::string_view kEnding = ".mtf";
+  const auto search = [&](const Bytes& data, std::string_view ending) {
     const auto same = [](std::uint8_t a, char b) { return (a >= 'A' && a <= 'Z' ? a + 32 : a) == b; };
     for (auto at = data.begin();; ++at) {
-      at = std::search(at, data.end(), kEnding.begin(), kEnding.end(), same);
+      at = std::search(at, data.end(), ending.begin(), ending.end(), same);
       if (at == data.end())
         break;
       auto start = at;
       while (start != data.begin() && at - start < 255 && *std::prev(start) >= ' ' && *std::prev(start) < 127)
         --start;
-      const std::string name = vexxed::CleanFileName(std::string(start, at) + std::string(kEnding));
+      const std::string name = vexxed::CleanFileName(std::string(start, at) + std::string(ending));
       const std::size_t root = name.find("data\\");
       if (root != std::string::npos)
         names.insert(name.substr(root));
     }
   };
-  VisitInnerFiles(files, search);
+  VisitInnerFiles(files, [&](const Bytes& data) {
+    search(data, ".mtf");
+    search(data, ".atf");
+  });
   for (const auto& [name, entry] : files.Names()) {
-    if (name.ends_with(".mtf"))
+    if (name.ends_with(".mtf") || name.ends_with(".atf"))
       names.insert(name);
   }
   std::size_t count = 0;

@@ -1,0 +1,50 @@
+// Reader for the materials that all of the game's models share.
+//
+// They are in a group MTRL inside FILE > MESH, all numbers big-endian:
+//   TXTR  the name of a texture on the developers' computer
+//   TXST  how to use a texture
+//   RNST  a list of TXST
+//   MTRL  a material: s32 flags, f32 opacity, s32 blending, s32 count, u32 number of its RNST
+// The rules follow material_manager.cpp of Vexx Decompiled.
+#pragma once
+
+#include "part_file.hpp"
+
+#include <cstddef>
+#include <cstdint>
+#include <string>
+#include <vector>
+
+namespace vexxed {
+
+struct MaterialSet {
+  // One use of a texture. Most materials have several: a picture, baked light, a reflection and so on.
+  struct Layer {
+    // What the layer does. Other values exist: see render_stage.cpp of Vexx Decompiled.
+    enum Kind : std::uint32_t { kPicture = 1, kPicture2 = 2, kLight = 3, kMask = 4, kMask2 = 5, kReflection = 6,
+                                kReflection2 = 7, kShinyPicture = 15, kReflection3 = 19 };
+    int texture = -1; // number in `textureNames`, or -1
+    int coordinates = 0; // which of the two sets of texture coordinates: 0 or 1
+    std::uint32_t kind = kPicture;
+    float opacity = 1;
+    float scaleU = 1, scaleV = 1;
+  };
+  enum class Blending { Solid = 0, Holes = 1, Transparent = 2 };
+  struct Material {
+    bool twoSided = false;
+    Blending blending = Blending::Solid;
+    std::vector<Layer> layers;
+  };
+
+  std::vector<std::string> textureNames; // as in the archive
+  std::vector<Material> materials;
+};
+
+// Returns false if the data is not valid. A model without materials is valid.
+bool ReadMaterials(const std::vector<Part>& parts, MaterialSet& set);
+
+// Checks that the commands for the graphics chip hold only triangle strips with this vertex format, and
+// that every number in them is smaller than the limit of its list. The chip reads whatever they say.
+bool CheckStrips(const std::vector<std::uint8_t>& commands, int vertexFormat, const std::size_t* limits, std::size_t lists);
+
+} // namespace vexxed

@@ -1,0 +1,81 @@
+#include "materials.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <string_view>
+
+namespace vexxed {
+
+bool ReadMaterials(const std::vector<Part>& parts, MaterialSet& set) {
+  const Part* group = FindPart(parts, 1, "MTRL");
+  if (group == nullptr)
+    return true;
+  const int parent = static_cast<int>(group - parts.data());
+  std::vector<MaterialSet::Layer> layers;
+  std::vector<std::vector<MaterialSet::Layer>> stages;
+  // The parts name each other by number, so read them in this order.
+  const auto each = [&](std::string_view name, auto&& read) {
+    return std::all_of(parts.begin(), parts.end(),
+                       [&](const Part& part) { return part.parent != parent || part.name != name || read(part); });
+  };
+  return each("TXTR", [&](const Part& part) {
+    set.textureNames.push_back(part.data ? NameOnDisc(part.data, part.size) : "");
+    return true;
+  }) && each("TXST", [&](const Part& part) {
+    if (part.size < 44)
+      return false;
+    MaterialSet::Layer layer;
+    layer.coordinates = Big32(part.data) == 1 ? 1 : 0;
+    layer.texture = static_cast<std::int32_t>(Big32(part.data + 4));
+    layer.opacity = BigFloat(part.data + 16);
+    layer.kind = Big32(part.data + 20);
+    layer.scaleU = BigFloat(part.data + 36);
+    layer.scaleV = BigFloat(part.data + 40);
+    layers.push_back(layer);
+    return layer.texture >= -1 && layer.texture < static_cast<int>(set.textureNames.size()) &&
+           std::isfinite(layer.opacity) && std::isfinite(layer.scaleU) && std::isfinite(layer.scaleV);
+  }) && each("RNST", [&](const Part& part) {
+    const std::size_t count = part.size >= 4 ? Big32(part.data) : 0;
+    if (count > 4 || part.size < 4 + count * 4)
+      return false;
+    auto& stage = stages.emplace_back();
+    for (std::size_t i = 0; i < count; ++i) {
+      const std::size_t number = Big32(part.data + 4 + i * 4);
+      if (number >= layers.size())
+        return false;
+      stage.push_back(layers[number]);
+    }
+    return true;
+  }) && each("MTRL", [&](const Part& part) {
+    if (part.size < 20 || Big32(part.data + 8) > 2 || Big32(part.data + 12) == 0 || Big32(part.data + 16) >= stages.size())
+      return false;
+    set.materials.push_back({(Big32(part.data) & 1) != 0, static_cast<MaterialSet::Blending>(Big32(part.data + 8)),
+                               stages[Big32(part.data + 16)]});
+    return true;
+  });
+}
+
+bool CheckStrips(const std::vector<std::uint8_t>& commands, int vertexFormat, const std::size_t* limits, std::size_t lists) {
+  constexpr std::uint8_t kNothing = 0;
+  const auto strip = static_cast<std::uint8_t>(0x98 | vertexFormat);
+  const std::size_t vertexSize = 2 * lists;
+  for (std::size_t at = 0; at < commands.size();) {
+    if (commands[at] == kNothing) {
+      ++at;
+      continue;
+    }
+    if (commands[at] != strip || commands.size() - at < 3)
+      return false;
+    const std::size_t count = Big16(&commands[at + 1]);
+    at += 3;
+    if (count > (commands.size() - at) / vertexSize)
+      return false;
+    for (std::size_t i = 0; i < count * lists; ++i, at += 2) {
+      if (Big16(&commands[at]) >= limits[i % lists])
+        return false;
+    }
+  }
+  return true;
+}
+
+} // namespace vexxed

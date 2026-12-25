@@ -101,7 +101,7 @@ nobody has run it there yet.
    |---|---|
    | `--texture NAME` | Shows another texture of the game |
    | `--text NAME` | Shows the texts of a file in the game's font, such as `data/text/german/mainmenu.txm` |
-   | `--model NAME` | Shows a 3D model, turning slowly, such as `data/actors/platforms/world2/level1/hotair/hotair.mtf` |
+   | `--model NAME` | Shows a 3D model, turning slowly, such as `data/actors/jinx/jinx_model.atf` (Vexx) |
    | `--line N` | Starts with text number N |
    | `--screenshot FILE.bmp` | Saves the picture, then closes |
    | `--frames N` | Closes after N frames |

@@ -62,81 +62,12 @@ bool ReadList(const Part* part, std::size_t width, bool hasShortMark, bool& isSh
   return true;
 }
 
-// The graphics chip reads whatever the commands say, so every number must be inside the lists.
 bool CheckCommands(const Bytes& commands, const Model::Vertices& vertices) {
   const std::array<std::size_t, 5> limits = {
       vertices.positions.size() / (vertices.shortPositions ? 6 : 12), vertices.normals.size() / 3, vertices.colors.size() / 4,
       vertices.coordinates[0].size() / (vertices.shortCoordinates[0] ? 4 : 8),
       vertices.coordinates[1].size() / (vertices.shortCoordinates[1] ? 4 : 8)};
-  constexpr std::uint8_t kNothing = 0;
-  constexpr std::uint8_t kStrip = 0x98 | Model::kVertexFormat;
-  constexpr std::size_t kVertexSize = 2 * limits.size();
-  for (std::size_t at = 0; at < commands.size();) {
-    if (commands[at] == kNothing) {
-      ++at;
-      continue;
-    }
-    if (commands[at] != kStrip || commands.size() - at < 3)
-      return false;
-    const std::size_t count = Big16(&commands[at + 1]);
-    at += 3;
-    if (count > (commands.size() - at) / kVertexSize)
-      return false;
-    for (std::size_t i = 0; i < count * limits.size(); ++i, at += 2) {
-      if (Big16(&commands[at]) >= limits[i % limits.size()])
-        return false;
-    }
-  }
-  return true;
-}
-
-bool ReadMaterials(const std::vector<Part>& parts, Model& model) {
-  const Part* group = FindPart(parts, 1, "MTRL");
-  if (group == nullptr)
-    return true;
-  const int parent = static_cast<int>(group - parts.data());
-  std::vector<Model::Layer> layers;
-  std::vector<std::vector<Model::Layer>> stages;
-  // The parts name each other by number, so read them in this order.
-  const auto each = [&](std::string_view name, auto&& read) {
-    return std::all_of(parts.begin(), parts.end(),
-                       [&](const Part& part) { return part.parent != parent || part.name != name || read(part); });
-  };
-  return each("TXTR", [&](const Part& part) {
-    model.textureNames.push_back(part.data ? NameOnDisc(part.data, part.size) : "");
-    return true;
-  }) && each("TXST", [&](const Part& part) {
-    if (part.size < 44)
-      return false;
-    Model::Layer layer;
-    layer.coordinates = Big32(part.data) == 1 ? 1 : 0;
-    layer.texture = static_cast<std::int32_t>(Big32(part.data + 4));
-    layer.opacity = BigFloat(part.data + 16);
-    layer.kind = Big32(part.data + 20);
-    layer.scaleU = BigFloat(part.data + 36);
-    layer.scaleV = BigFloat(part.data + 40);
-    layers.push_back(layer);
-    return layer.texture >= -1 && layer.texture < static_cast<int>(model.textureNames.size()) &&
-           std::isfinite(layer.opacity) && std::isfinite(layer.scaleU) && std::isfinite(layer.scaleV);
-  }) && each("RNST", [&](const Part& part) {
-    const std::size_t count = part.size >= 4 ? Big32(part.data) : 0;
-    if (count > 4 || part.size < 4 + count * 4)
-      return false;
-    auto& stage = stages.emplace_back();
-    for (std::size_t i = 0; i < count; ++i) {
-      const std::size_t number = Big32(part.data + 4 + i * 4);
-      if (number >= layers.size())
-        return false;
-      stage.push_back(layers[number]);
-    }
-    return true;
-  }) && each("MTRL", [&](const Part& part) {
-    if (part.size < 20 || Big32(part.data + 8) > 2 || Big32(part.data + 12) == 0 || Big32(part.data + 16) >= stages.size())
-      return false;
-    model.materials.push_back({(Big32(part.data) & 1) != 0, static_cast<Model::Blending>(Big32(part.data + 8)),
-                               stages[Big32(part.data + 16)]});
-    return true;
-  });
+  return CheckStrips(commands, Model::kVertexFormat, limits.data(), limits.size());
 }
 
 // 39 numbers of 4 bytes: one that is not used, positions, colours, both texture coordinates, normals, centre, two spare.
@@ -171,7 +102,7 @@ std::optional<Model> Model::Parse(const Bytes& file, std::string& error) {
     return std::nullopt;
   const std::uint32_t type = ModelType(*parts);
   if (type == kWithSkeleton)
-    return fail("models with a skeleton cannot be read yet");
+    return fail("this model has a skeleton");
   if (type != kFixed)
     return fail("this is not a model");
 
