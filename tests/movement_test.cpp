@@ -1,0 +1,397 @@
+// Checks how Vexx moves, on made-up floors, steps, walls and slopes. Needs no game files.
+#include "animation/pose.hpp"
+#include "player/play.hpp"
+#include "player/vexx.hpp"
+#include "player/vexx_animator.hpp"
+#include "player/vexx_settings.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <functional>
+
+using namespace vexxed;
+using namespace vexxed::vector_math;
+
+static int failures = 0;
+#define CHECK(condition)                                                                                               \
+  do {                                                                                                                 \
+    if (!(condition)) {                                                                                                \
+      std::printf("FAILED %s:%d: %s\n", __FILE__, __LINE__, #condition);                                              \
+      ++failures;                                                                                                      \
+    }                                                                                                                  \
+  } while (false)
+
+static bool Near(float a, float b, float most = 0.02f) { return std::fabs(a - b) <= most; }
+constexpr float kPi = 3.14159265f;
+constexpr float kSole = Vexx::kSole;
+
+// Builds a level from surfaces with four corners.
+struct Builder {
+  CollisionMesh mesh;
+  // The front is where the corners go around against the clock.
+  void Add(const Vector& a, const Vector& b, const Vector& c, const Vector& d, std::uint32_t kinds = 0) {
+    const auto first = static_cast<std::uint32_t>(mesh.corners.size());
+    mesh.corners.insert(mesh.corners.end(), {a, b, c, d});
+    const Vector normal = Direction(Cross(b - a, c - a), {});
+    mesh.faces.push_back({{first, first + 1, first + 2}, normal, kinds << 16});
+    mesh.faces.push_back({{first, first + 2, first + 3}, normal, kinds << 16});
+  }
+  // Its top goes from height y0 at x0 to y1 at x1.
+  void Floor(float x0, float x1, float z0, float z1, float y0, float y1, std::uint32_t kinds = 0) {
+    Add({x0, y0, z0}, {x0, y0, z1}, {x1, y1, z1}, {x1, y1, z0}, kinds);
+  }
+  void Box(float x0, float x1, float z0, float z1, float y0, float y1) {
+    Floor(x0, x1, z0, z1, y1, y1);
+    Add({x0, y0, z0}, {x1, y0, z0}, {x1, y0, z1}, {x0, y0, z1});
+    Add({x0, y0, z0}, {x0, y0, z1}, {x0, y1, z1}, {x0, y1, z0});
+    Add({x1, y0, z1}, {x1, y0, z0}, {x1, y1, z0}, {x1, y1, z1});
+    Add({x1, y0, z0}, {x0, y0, z0}, {x0, y1, z0}, {x1, y1, z0});
+    Add({x0, y0, z1}, {x1, y0, z1}, {x1, y1, z1}, {x0, y1, z1});
+  }
+  SolidWorld Build() {
+    CollisionMesh::Node node{{-1000, -1000, -1000}, {1000, 1000, 1000}, {}, 0, static_cast<std::uint32_t>(mesh.faces.size())};
+    for (std::uint32_t i = 0; i < mesh.faces.size(); ++i)
+      mesh.faceLists.push_back(i);
+    mesh.nodes = {node};
+    SolidWorld world;
+    world.Place(world.AddMesh(mesh), kNoChange);
+    return world;
+  }
+};
+
+// The camera looks towards larger x, so pushing forward goes there.
+constexpr float kCamera = -kPi / 2;
+
+struct Try {
+  SolidWorld world;
+  VexxSettings settings;
+  Vexx vexx;
+  float highest = -1000;
+
+  Try(SolidWorld level, Vector feet) : world(std::move(level)) {
+    vexx.position = feet + Vector{0, kSole + 0.01f, 0};
+    vexx.yaw = kCamera;
+    Run(0.1f, {});
+  }
+  void Run(float seconds, VexxControls controls, const std::function<void()>& each = {}) {
+    const int steps = static_cast<int>(std::lround(seconds / Vexx::kStep));
+    for (int i = 0; i < steps; ++i) {
+      vexx.Step(settings, world, controls, kCamera);
+      controls.jump = false;
+      highest = std::max(highest, vexx.position[1] - kSole);
+      if (each)
+        each();
+    }
+  }
+  float Feet() const { return vexx.position[1] - kSole; }
+};
+
+constexpr VexxControls kStand{}, kRun{0, 1, false, false};
+
+static SolidWorld Flat() {
+  Builder level;
+  level.Floor(-100, 100, -100, 100, 0, 0);
+  return level.Build();
+}
+
+static void TestRunning() {
+  Try t(Flat(), {0, 0, 0});
+  CHECK(t.vexx.onGround && t.vexx.action == Vexx::Action::Idle && Near(t.Feet(), 0));
+  t.Run(0.65f, kRun);
+  CHECK(Near(t.vexx.velocity[0], 6, 0.2f)); // full speed after 0.65 seconds
+  t.Run(1, kRun);
+  CHECK(Near(t.vexx.velocity[0], 6) && Near(t.vexx.velocity[2], 0) && Near(t.vexx.averageSpeed, 6));
+  CHECK(t.vexx.action == Vexx::Action::Move && Near(t.Feet(), 0));
+  // Letting go: he skids, and stops after 0.3 seconds.
+  const float start = t.vexx.position[0];
+  t.Run(0.1f, kStand);
+  CHECK(t.vexx.action == Vexx::Action::Skid);
+  t.Run(0.4f, kStand);
+  CHECK(t.vexx.action == Vexx::Action::Idle && t.vexx.HorizontalSpeed() < 0.05f);
+  CHECK(Near(t.vexx.position[0] - start, 0.9f, 0.15f));
+  // The stick a little: slower. Hardly: not at all.
+  t.Run(1, {0, 0.725f, false, false});
+  CHECK(Near(t.vexx.HorizontalSpeed(), 3, 0.05f));
+  t.Run(1, {0, 0.25f, false, false});
+  CHECK(t.vexx.HorizontalSpeed() < 0.05f);
+  // To the right of the camera, which looks towards larger x, is larger z.
+  t.Run(1, {1, 0, false, false});
+  CHECK(Near(t.vexx.velocity[2], 6, 0.1f) && Near(t.vexx.velocity[0], 0));
+  // Around: he stops first, turns, and runs back.
+  t.Run(1.5f, {-1, 0, false, false});
+  CHECK(Near(t.vexx.velocity[2], -6, 0.1f) && Near(t.Feet(), 0));
+}
+
+static void TestJumping() {
+  Try t(Flat(), {0, 0, 0});
+  t.Run(0.3f, kStand);
+  t.Run(0.2f, {0, 0, true, true});
+  CHECK(t.vexx.action == Vexx::Action::Jump && !t.vexx.onGround);
+  t.Run(0.6f, {0, 0, false, true});
+  CHECK(Near(t.highest, 11 * 11 / (2 * 27.93f), 0.12f));
+  // Right after landing, he jumps higher.
+  while (!t.vexx.onGround)
+    t.Run(Vexx::kStep, kStand);
+  const float single = t.highest;
+  t.Run(0.05f, kStand);
+  t.Run(0.05f, {0, 0, true, true});
+  CHECK(t.vexx.action == Vexx::Action::DoubleJump);
+  t.Run(1.2f, {0, 0, false, true});
+  CHECK(t.highest > single + 0.7f && t.vexx.onGround && Near(t.Feet(), 0));
+  // Not if he waits, and the jump is lower if the button is let go.
+  t.Run(0.5f, kStand);
+  t.highest = 0;
+  t.Run(1, {0, 0, true, false});
+  CHECK(t.highest > 0.4f && t.highest < 1.2f);
+  // A button that is pressed a moment too early counts.
+  t.Run(0.5f, kStand);
+  t.Run(Vexx::kStep, {0, 0, true, true});
+  while (t.Feet() > 0.3f || t.vexx.velocity[1] > 0)
+    t.Run(Vexx::kStep, {0, 0, false, true});
+  t.Run(Vexx::kStep, {0, 0, true, true});
+  CHECK(!t.vexx.onGround);
+  t.Run(0.1f, {0, 0, false, true});
+  CHECK(!t.vexx.onGround && t.vexx.velocity[1] > 5);
+  // In the air he can change his direction, but not above his running speed.
+  t.Run(2, kStand);
+  t.Run(0.05f, {0, 1, true, true});
+  t.Run(0.5f, {0, 1, false, true});
+  CHECK(!t.vexx.onGround && t.vexx.velocity[0] > 5 && t.vexx.velocity[0] <= 6.001f);
+}
+
+static void TestObstacles() {
+  // A step that he can go up, and a wall that is too high
+  Builder level;
+  level.Floor(-50, 50, -50, 50, 0, 0);
+  level.Box(3, 5, -5, 5, 0, 0.3f);
+  level.Box(5, 7, -5, 5, 0, 0.6f);
+  level.Box(12, 14, -20, 20, 0, 3);
+  {
+    Try t(level.Build(), {0, 0, 0});
+    bool wentUp = false;
+    t.Run(4, kRun, [&] { wentUp = wentUp || (Near(t.Feet(), 0.6f) && t.vexx.onGround); });
+    CHECK(wentUp && t.highest < 0.7f);
+    CHECK(Near(t.vexx.position[0], 12 - 0.3f) && Near(t.Feet(), 0)); // down again, and stopped by the wall
+    // Along the wall, and over it neither by running nor by jumping
+    const float z = t.vexx.position[2];
+    t.Run(1, {0.7f, 0.7f, false, false});
+    CHECK(t.vexx.position[2] > z + 2 && Near(t.vexx.position[0], 12 - 0.3f));
+    t.Run(1, {0, 1, true, true});
+    CHECK(t.vexx.position[0] < 12 && Near(t.Feet(), 0));
+  }
+  // Slowly up the same step
+  {
+    Try t(level.Build(), {2, 0, 0});
+    t.Run(1.2f, {0, 0.725f, false, false});
+    CHECK(Near(t.Feet(), 0.3f) || Near(t.Feet(), 0.6f));
+  }
+  // A ceiling
+  Builder low;
+  low.Floor(-50, 50, -50, 50, 0, 0);
+  low.Box(-5, 5, -5, 5, 1.6f, 3);
+  Try t(low.Build(), {0, 0, 0});
+  t.Run(1, {0, 0, true, true});
+  CHECK(t.highest < 0.5f && t.vexx.onGround);
+}
+
+static void TestSlopes() {
+  // Up and down 40 degrees
+  Builder level;
+  const float height = 5 * std::tan(40 * kPi / 180);
+  level.Floor(-50, 2, -50, 50, 0, 0);
+  level.Floor(2, 7, -50, 50, 0, height);
+  level.Floor(7, 9, -50, 50, height, height);
+  level.Floor(9, 14, -50, 50, height, 0);
+  level.Floor(14, 80, -50, 50, 0, 0);
+  Try t(level.Build(), {0, 0, 0});
+  int inAir = 0;
+  t.Run(5, kRun, [&] { inAir += !t.vexx.onGround; });
+  CHECK(t.vexx.position[0] > 16 && Near(t.Feet(), 0) && Near(t.highest, height, 0.05f) && inAir == 0);
+
+  // 55 degrees are too steep: he does not get up, and slides down when he lands there.
+  Builder steep;
+  steep.Floor(-50, 2, -50, 50, 0, 0);
+  steep.Floor(2, 12, -50, 50, 0, 10 * std::tan(55 * kPi / 180));
+  Try s(steep.Build(), {0, 0, 0});
+  s.Run(3, kRun);
+  CHECK(s.vexx.position[0] < 2.3f && Near(s.Feet(), 0, 0.1f));
+  s.vexx.position = {6, 8, 0};
+  s.vexx.onGround = false;
+  s.vexx.action = Vexx::Action::Fall;
+  s.Run(3, kStand);
+  CHECK(s.vexx.position[0] < 2.3f && Near(s.Feet(), 0, 0.1f) && s.vexx.onGround);
+
+  // Slippery: he slides down by himself and does not go faster than allowed.
+  Builder ice;
+  ice.Floor(-100, 0, -50, 50, 0, 0);
+  ice.Floor(0, 100, -50, 50, 0, 60, CollisionMesh::Face::kSlippery);
+  Try i(ice.Build(), {50, 30, 0});
+  CHECK(i.vexx.action == Vexx::Action::Slide);
+  float fastest = 0;
+  bool left = false;
+  i.Run(20, kStand, [&] {
+    fastest = std::max(fastest, Length(i.vexx.velocity));
+    left = left || (i.vexx.position[0] > 1 && !i.vexx.onGround);
+  });
+  CHECK(!left && fastest > 5 && fastest <= 15.01f && i.vexx.position[0] < 0);
+  CHECK(i.vexx.action == Vexx::Action::Idle);
+}
+
+static void TestFalling() {
+  Builder level;
+  level.Floor(-100, 100, -100, 100, 0, 0);
+  level.Box(-5, 0, -5, 5, 0, 30);
+  VexxSettings settings;
+  // From an edge, with one second and more of falling: he lands hard and cannot move for a while.
+  Try t(level.Build(), {-1, 30, 0});
+  t.Run(0.8f, kRun);
+  CHECK(t.vexx.action == Vexx::Action::Fall);
+  while (!t.vexx.onGround)
+    t.Run(Vexx::kStep, kStand);
+  CHECK(t.vexx.action == Vexx::Action::LandHard && t.vexx.CurrentClip(settings) == Clip::LandHard);
+  const float x = t.vexx.position[0];
+  t.Run(0.4f, kRun);
+  CHECK(Near(t.vexx.position[0], x));
+  t.Run(1, kRun);
+  CHECK(t.vexx.position[0] > x + 1);
+  // Standing with less than half of his feet on an edge, he slips off.
+  Try e(level.Build(), {0.15f, 30, 0});
+  e.Run(4, kStand);
+  CHECK(Near(e.Feet(), 0));
+  // Between two steep slopes he is stuck, but can jump.
+  Builder gap;
+  gap.Floor(-10, 0, -50, 50, 20, 0);
+  gap.Floor(0, 10, -50, 50, 0, 20);
+  Try g(gap.Build(), {0.5f, 5, 0});
+  g.Run(3, kStand);
+  CHECK(g.vexx.onGround && g.vexx.action == Vexx::Action::Idle);
+  g.Run(0.1f, {0, 0, true, true});
+  CHECK(g.vexx.action == Vexx::Action::Jump);
+}
+
+static void TestPlay() {
+  const SolidWorld world = Flat();
+  const VexxSettings settings;
+  // The same time in other parts gives the same steps, and a short press is not lost between two of them.
+  Play slow({0, kSole, 0}, 0, -20), fast({0, kSole, 0}, 0, -20);
+  bool jumped = false;
+  for (int i = 0; i < 300; ++i)
+    fast.Update(settings, world, {0, 1, i == 201, i > 200}, {}, 1.0f / 240);
+  jumped = fast.Get().action == Vexx::Action::Fall || fast.Get().position[1] > kSole + 0.1f;
+  CHECK(jumped);
+  for (int i = 0; i < 30; ++i)
+    slow.Update(settings, world, {0, 1, false, false}, {}, 1.0f / 30);
+  CHECK(slow.Get().position[2] < -3 && Near(slow.Get().position[0], 0)); // he looks towards smaller z at 0
+  // His feet are on the ground, and the camera is behind him and sees him in the middle.
+  const Matrix place = slow.Place();
+  CHECK(Near(place[1][3], 0));
+  const Vector seen = Transform(slow.View(), {place[0][3], 0.6f, place[2][3]});
+  CHECK(Near(seen[0], 0) && seen[2] < -3.5f && seen[2] > -6.5f && std::fabs(seen[1]) < 1);
+  // The camera turns around him.
+  for (int i = 0; i < 60; ++i)
+    slow.Update(settings, world, {}, {1, 0, 0, 0}, 1.0f / 60);
+  const Matrix view = slow.View();
+  const Vector ahead = {-view[2][0], 0, -view[2][2]};
+  CHECK(ahead[0] > 0.2f); // from smaller z to the right: larger x
+
+  // A wall behind him: the camera stays in front of it.
+  Builder room;
+  room.Floor(-50, 50, -50, 50, 0, 0);
+  room.Box(-50, 50, 2, 4, 0, 10);
+  const SolidWorld walls = room.Build();
+  Play inside({0, kSole, 0}, 0, -20);
+  for (int i = 0; i < 120; ++i)
+    inside.Update(settings, walls, {}, {}, 1.0f / 60);
+  const Matrix v = inside.View();
+  float z = 0;
+  for (std::size_t row = 0; row < 3; ++row)
+    z -= v[row][2] * v[row][3];
+  CHECK(z < 1.8f);
+  // There it goes to where it has more room.
+  const Vector back = Transform(v, inside.Get().position);
+  CHECK(Length(back) > 2.4f);
+
+  // Out of the level: again from the start
+  Play out({200, kSole, 0}, 0, -20);
+  for (int i = 0; i < 90; ++i)
+    out.Update(settings, world, {}, {}, 1.0f / 60);
+  CHECK(out.Get().position[1] > -20 && Near(out.Get().position[0], 200));
+}
+
+static Animation Made(float height, std::size_t frames) {
+  Animation animation;
+  animation.bones = 1;
+  animation.frames = frames;
+  animation.framesPerSecond = 10;
+  animation.keys.resize(frames);
+  for (auto& key : animation.keys)
+    key.move = {0, height, 0};
+  return animation;
+}
+
+static void TestAnimator() {
+  VexxAnimator::Animations animations;
+  for (std::size_t i = 0; i < kClips; ++i)
+    animations[i] = Made(static_cast<float>(i), 11);
+  VexxSettings settings;
+  VexxAnimator animator;
+  Vexx vexx;
+  vexx.action = Vexx::Action::Idle;
+  const auto height = [&](float seconds) { return animator.Update(animations, settings, vexx, seconds)[0].move[1]; };
+  CHECK(Near(height(0), static_cast<float>(Clip::Idle)));
+  // Between two animations: a mixture at first, then only the new one
+  vexx.action = Vexx::Action::Fall;
+  const float fall = static_cast<float>(Clip::Fall);
+  CHECK(Near(height(0.1f), fall / 2) && Near(height(0.15f), fall));
+  // Half way between walking and jogging
+  vexx.action = Vexx::Action::Move;
+  vexx.averageSpeed = 3;
+  height(1);
+  CHECK(Near(height(0.1f), (static_cast<float>(Clip::Walk) + static_cast<float>(Clip::Jog)) / 2));
+  vexx.averageSpeed = 6;
+  CHECK(Near(height(0.1f), static_cast<float>(Clip::Run)));
+}
+
+static void TestSettings() {
+  const auto text = [](const char* name, const std::string& value) { return TextPart{name, value, {}, {}}; };
+  TextPart variables{"actor_variables", "", {}, {}}, modes{"modes", "", {}, {}};
+  for (const char* name :
+       {"fgravity", "fmaxhvelocitysneak", "fmaxhvelocitywalk", "fmaxhvelocityjog", "fmaxhvelocityrun", "fturnspeed",
+        "fturnratewhilejumping", "facceleratetofullruntime", "fdeceleratefromfullruntime", "fjumpinitialyvelocity",
+        "fdoublejumpinitialyvelocity", "fdoublejumptimethresholdtime", "fyvelocityscalejumpbuttreleased",
+        "fupwardspeedtostartslowingtransition", "faircontrolacceleratetomaxtime", "ftimebeforelandingjumpregisterwindow",
+        "ftimebeforepanicbegin", "ftimetoproducehardlanding", "ftimetoproducesplatlanding", "fslidingforcescale",
+        "fslidingslopeforcescale", "fslidingautoturnrate", "fslidingturnspeed", "fcarvingscalea", "fcarvingscaleb",
+        "fbrakingscale", "fmaxspeed"})
+    variables.parts.push_back({name, "", {7}, {}});
+  for (const char* name : {"IDLE", "SNEAK", "WALK", "JOG", "RUN", "skid_to_stop", "JUMP", "double_jump", "dummy_jump_slowing",
+                           "fall", "fall_panicked", "land_light", "land_hard", "land_splat", "SLOPE_SLIDE"})
+    modes.parts.push_back({"mode", name, {}, {{"anim", "", {}, {text("anim_file", std::string("Y:\\Data\\") + name + ".anm")}}}});
+  const TextPart actor{"actor", "", {}, {text("actor_mesh", "$/\\Data\\Vexx.atf"), variables, modes}};
+  std::string error;
+  const auto read = VexxSettings::Read({actor}, error);
+  CHECK(read && read->jumpSpeed == 7 && read->gravity == 7 && read->Get(Clip::Slide).file == "data\\slope_slide.anm");
+  CHECK(read && read->model.ends_with("data\\vexx.atf"));
+  auto bad = actor;
+  bad.parts[1].parts[3].numbers = {0};
+  CHECK(!VexxSettings::Read({bad}, error) && error.find("fmaxhvelocityjog") != std::string::npos);
+  bad = actor;
+  bad.parts[2].parts.pop_back();
+  CHECK(!VexxSettings::Read({bad}, error));
+  CHECK(!VexxSettings::Read({}, error));
+}
+
+int main() {
+  TestRunning();
+  TestJumping();
+  TestObstacles();
+  TestSlopes();
+  TestFalling();
+  TestPlay();
+  TestAnimator();
+  TestSettings();
+  if (failures == 0)
+    std::printf("All checks passed\n");
+  return failures == 0 ? 0 : 1;
+}

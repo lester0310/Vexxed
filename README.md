@@ -25,8 +25,8 @@
 </picture></a>
 
 > [!IMPORTANT]
-> **There is nothing to play yet.** The project only opens a window for now. The game code comes
-> later, once more of [Vexx Decompiled](https://github.com/lester0310/Vexx-Decompiled) is ready for it.
+> **This is not the game yet.** You can run and jump through its levels as Vexx, but nothing in them
+> reacts to him: no enemies, no hearts, no sound. The game code comes later, once more of [Vexx Decompiled](https://github.com/lester0310/Vexx-Decompiled) is ready for it.
 
 > [!NOTE]
 > This repository contains **no game assets**: no levels, models, textures, music or movies. To play, you
@@ -103,8 +103,9 @@ nobody has run it there yet.
    | `--text NAME` | Shows the texts of a file in the game's font, such as `data/text/german/mainmenu.txm` |
    | `--model NAME` | Shows a 3D model, turning slowly, such as `data/actors/jinx/jinx_model.atf` (Vexx) |
    | `--level NAME` | Shows a level, turning slowly, such as `data/levels/world2/final/daggercrag/daggercrag.atr` |
+   | `--play` | Lets you move Vexx through the level of `--level` |
    | `--inside` | Looks around the level from where Vexx stands |
-| `--collision` | Shows what is solid in the level: green is flat, orange is steep, blue is seen from below, pink is slippery |
+   | `--collision` | Shows what is solid in the level: green is flat, orange is steep, blue is seen from below, pink is slippery |
    | `--turn DEGREES` | Turns the model or level by this angle at the start |
    | `--animation NAME` | Moves the character of `--model`, such as `data/actors/jinx/animations/jinx_walk.anm` |
    | `--time SECONDS` | Starts the movements at this moment |
@@ -112,9 +113,27 @@ nobody has run it there yet.
    | `--screenshot FILE.bmp` | Saves the picture, then closes |
    | `--frames N` | Closes after N frames |
 
+### Moving Vexx through a level
+
+```bash
+./build/release/vexxed orig/rom.rvz --level data/levels/world1/split/ac1/ac1.atr --play
+```
+
+| | Keyboard and mouse | Controller |
+|---|---|---|
+| Move | `W` `A` `S` `D` | Left stick |
+| Walk slowly | `Shift` | Left stick, pushed a little |
+| Jump | `Space` | `A` |
+| Turn the camera | Arrow keys, or hold a mouse button and move | Right stick |
+| Back to the start | `R` | `Y` |
+| Fly with the camera, or play again | `P` | `Start` |
+| Show the solid surfaces, or the level | `V` | `X` |
+
+Hold the jump button to jump higher. A second jump right after landing is higher still.
+
 ### Flying through a level
 
-With `--level`, the camera turns slowly by itself until you move it:
+With `--level` alone, the camera turns slowly by itself until you move it:
 
 | | Keyboard and mouse | Controller |
 |---|---|---|
@@ -152,6 +171,7 @@ The extracted files belong to the game's owners. Do not share them or add them t
 | `src/files/` | Reads the disc image, the game's `.tre` archives, textures, fonts, texts, models, animations, levels and collision |
 | `src/animation/` | Moves the bones and vertices of the characters |
 | `src/collision/` | Finds out what is solid in a level and where something hits it |
+| `src/player/` | How Vexx moves, and which animations he shows |
 | `src/input/` | Reads the keyboard, the mouse and controllers |
 | `src/video/` | Draws pictures, text and models, and saves screenshots |
 | `src/tools/` | `vexxed-files`, the tool for looking at the game's files |

@@ -1,0 +1,69 @@
+#include "play.hpp"
+
+#include <cmath>
+
+namespace vexxed {
+
+using namespace vector_math;
+
+Play::Play(const Vector& position, float yaw, float lowest) : m_start(position), m_startYaw(yaw), m_lowest(lowest) { Restart(); }
+
+void Play::Restart() {
+  m_vexx = {};
+  m_vexx.position = m_start;
+  m_vexx.yaw = m_startYaw;
+  m_camera.Start(m_start, m_startYaw);
+  m_last = Now();
+  m_waiting = 0;
+  m_jump = false;
+  m_degreesRight = m_degreesUp = 0;
+}
+
+void Play::Update(const VexxSettings& settings, const SolidWorld& world, const VexxControls& controls,
+                  const FollowControls& camera, float seconds) {
+  m_waiting += seconds;
+  m_jump = m_jump || controls.jump;
+  m_degreesRight += camera.degreesRight;
+  m_degreesUp += camera.degreesUp;
+  while (m_waiting >= Vexx::kStep) {
+    m_waiting -= Vexx::kStep;
+    m_last = Now();
+    VexxControls now = controls;
+    now.jump = m_jump;
+    m_vexx.Step(settings, world, now, m_camera.Yaw());
+    m_camera.Step(world, m_vexx.position, m_vexx.velocity, {camera.turnRight, camera.turnUp, m_degreesRight, m_degreesUp});
+    m_jump = false;
+    m_degreesRight = m_degreesUp = 0;
+    if (m_vexx.position[1] < m_lowest)
+      Restart();
+  }
+}
+
+Play::Moment Play::Now() const { return {m_vexx.position, m_camera.eye, m_camera.lookAt, m_vexx.yaw}; }
+
+Play::Moment Play::Between() const {
+  const Moment now = Now();
+  const float amount = m_waiting / Vexx::kStep;
+  const auto blend = [&](const Vector& from, const Vector& to) { return from + (to - from) * amount; };
+  return {blend(m_last.position, now.position), blend(m_last.eye, now.eye), blend(m_last.lookAt, now.lookAt),
+          m_last.yaw + std::remainder(now.yaw - m_last.yaw, 2 * 3.14159265f) * amount};
+}
+
+bool Play::IsCameraInside() const {
+  constexpr float kTooClose = 0.7f;
+  return Length(m_camera.eye - m_vexx.position) < kTooClose;
+}
+
+Matrix Play::Place() const {
+  const Moment moment = Between();
+  const float s = std::sin(moment.yaw), c = std::cos(moment.yaw);
+  const auto& [x, y, z] = moment.position;
+  return {{{c, 0, s, x}, {0, 1, 0, y - Vexx::kSole}, {-s, 0, c, z}}};
+}
+
+Matrix Play::View() const {
+  const Moment moment = Between();
+  return LookFrom(moment.eye, moment.lookAt);
+}
+
+} // namespace vexxed

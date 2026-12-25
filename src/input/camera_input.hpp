@@ -1,4 +1,4 @@
-// Moves the camera with the keyboard, the mouse or a controller.
+// Moves Vexx and the camera with the keyboard, the mouse or a controller.
 #pragma once
 
 #include "video/flying_camera.hpp"
@@ -15,6 +15,7 @@ public:
   CameraInput();
 
   static const char* Help();
+  static const char* PlayHelp();
 
   void Handle(const SDL_Event& event);
 
@@ -25,8 +26,8 @@ private:
   std::bitset<SDL_SCANCODE_COUNT> m_held; // the keys, by their place on the keyboard
   float m_mouseRight = 0, m_mouseUp = 0;  // since the last frame, in degrees
   float m_wheel = 0;
-  bool m_reset = false, m_walls = false, m_view = false; // pressed since the last frame
-  unsigned m_buttons = 0;                                // that were held on the controller in the last frame
+  bool m_reset = false, m_walls = false, m_view = false, m_playing = false, m_jump = false; // pressed since the last frame
+  unsigned m_buttons = 0;                 // that were held on the controller in the last frame
 };
 
 } // namespace vexxed

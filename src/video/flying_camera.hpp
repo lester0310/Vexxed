@@ -7,7 +7,7 @@
 
 namespace vexxed {
 
-// What the player asks for. From -1 to 1, except where it says otherwise.
+// What the player asks for, for this camera and for Vexx. From -1 to 1, except where it says otherwise.
 struct CameraControls {
   float forward = 0, right = 0, up = 0;
   float turnRight = 0, turnUp = 0;               // as long as a key or stick is held
@@ -17,6 +17,10 @@ struct CameraControls {
   bool reset = false;                            // back to the first view
   bool changeWalls = false;                      // turns on or off that walls stop the camera
   bool changeView = false;                       // shows the solid surfaces, or again the level
+  bool changePlaying = false;                    // from Vexx to the flying camera, and back
+  bool jump = false;                             // pressed just now
+  bool jumpHeld = false;
+  bool slowly = false;                           // walk instead of run, for keys, which have no half way
 
   // Whether the player wants to move the camera
   bool IsActive() const {

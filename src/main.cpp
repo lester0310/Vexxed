@@ -4,6 +4,7 @@
 #include "collision/solid_world.hpp"
 #include "files/animation.hpp"
 #include "files/character.hpp"
+#include "files/compiled_text.hpp"
 #include "files/film.hpp"
 #include "files/font.hpp"
 #include "files/game_disc.hpp"
@@ -13,6 +14,9 @@
 #include "files/model.hpp"
 #include "files/texture.hpp"
 #include "input/camera_input.hpp"
+#include "player/play.hpp"
+#include "player/vexx_animator.hpp"
+#include "player/vexx_settings.hpp"
 #include "video/camera.hpp"
 #include "video/character.hpp"
 #include "video/flying_camera.hpp"
@@ -31,6 +35,7 @@
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <cstdint>
 #include <cstdlib>
@@ -86,6 +91,7 @@ struct Options {
   std::string animation;  // moves the model
   std::string level;      // a level to show instead of a picture
   bool collision = false; // show the solid surfaces
+  bool play = false;      // move Vexx through the level
   bool inside = false;    // look at the level from where Vexx stands
   float time = 0;         // where the animation starts, in seconds
   float turn = 0;         // degrees that the model is turned at the start
@@ -102,8 +108,8 @@ bool ReadOptions(int argc, char* argv[], Options& options) {
       options.disc = name;
       continue;
     }
-    if (name == "--inside" || name == "--collision") { // the ones without a value
-      (name == "--inside" ? options.inside : options.collision) = true;
+    if (name == "--inside" || name == "--collision" || name == "--play") { // the ones without a value
+      (name == "--inside" ? options.inside : name == "--play" ? options.play : options.collision) = true;
       continue;
     }
     if (value == nullptr)
@@ -132,6 +138,8 @@ bool ReadOptions(int argc, char* argv[], Options& options) {
       return false;
     ++i;
   }
+  if (options.play && options.level.empty())
+    return false;
   return !options.disc.empty() || (options.texture.empty() && options.text.empty() && options.model.empty() &&
                                     options.level.empty());
 }
@@ -162,6 +170,15 @@ struct Scene {
   std::optional<vexxed::Level::Start> start;
   std::array<float, 3> levelLow{}, levelHigh{}; // corners of the box that the camera shows
   std::optional<vexxed::FlyingCamera> flying;   // once the player has moved the camera
+  struct Vexx {
+    vexxed::VexxSettings settings;
+    vexxed::VexxAnimator::Animations animations;
+    vexxed::VexxAnimator animator;
+    std::size_t number; // in `levelCharacters`
+    vexxed::Play play;
+  };
+  std::optional<Vexx> vexx; // when the player moves him
+  bool isFlying = false;    // the player moves the camera instead
 };
 
 std::optional<vexxed::Texture> LoadTexture(vexxed::GameFiles& files, const std::string& name, std::string& error) {
@@ -357,6 +374,63 @@ void ShowSolids(Scene& scene, bool show) {
     scene.solidModels[object.mesh].places.push_back(object.place);
 }
 
+// Loads everything that the player needs to move Vexx.
+bool LoadVexx(vexxed::GameFiles& files, TextureCache& cache, Scene& scene, std::string& error) {
+  constexpr char kSettings[] = "data/actors/jinx/jinx.atr";
+  const auto data = files.Read(kSettings, error);
+  const auto parts = data ? vexxed::ParseCompiledText(*data, error) : std::nullopt;
+  auto settings = parts ? vexxed::VexxSettings::Read(*parts, error) : std::nullopt;
+  const auto modelData = settings ? files.Read(settings->model, error) : std::nullopt;
+  auto character = modelData ? vexxed::Character::Parse(*modelData, error) : std::nullopt;
+  if (!character)
+    return false;
+  vexxed::VexxAnimator::Animations animations;
+  for (std::size_t i = 0; i < animations.size(); ++i) {
+    auto& clip = settings->clips[i];
+    const auto file = files.Read(clip.file, error);
+    auto animation = file ? vexxed::Animation::Parse(*file, error) : std::nullopt;
+    if (!animation)
+      return false;
+    if (animation->bones != character->bones.size()) {
+      error = "This animation does not belong to Vexx: " + clip.file;
+      return false;
+    }
+    clip.length = animation->Length();
+    animations[i] = std::move(*animation);
+  }
+  float lowest = scene.levelLow[1];
+  for (const auto& object : scene.solids.Objects())
+    lowest = std::min(lowest, object.low[1]);
+  constexpr float kBelow = 20; // he falls out of the level for a moment before he starts again
+  constexpr float kRadians = 3.14159265f / 180;
+  auto textures = LoadTextures(files, character->textureNames, cache);
+  auto vertices = character->vertices;
+  scene.vexx = Scene::Vexx{std::move(*settings), std::move(animations), {}, scene.levelCharacters.size(),
+                           vexxed::Play(scene.start->position, scene.start->degrees * kRadians, lowest - kBelow)};
+  scene.levelCharacters.push_back({std::move(*character), std::move(vertices), std::move(textures), {vexxed::kNoChange}});
+  scene.movements.push_back({std::nullopt, 1, true}); // MoveVexx does it
+  return true;
+}
+
+// `passed`: seconds since the last frame
+void MoveVexx(Scene& scene, const vexxed::CameraControls& controls, float passed) {
+  auto& [settings, animations, animator, number, play] = *scene.vexx;
+  if (controls.reset)
+    play.Restart();
+  // Keys are pressed fully or not at all. This is a speed between walking and jogging.
+  const float strength = controls.slowly ? 0.75f : 1;
+  // Two keys at once are not more than one.
+  const float length = std::max(std::hypot(controls.right, controls.forward), 1.0f) / strength;
+  play.Update(settings, scene.solids, {controls.right / length, controls.forward / length, controls.jump, controls.jumpHeld},
+              {controls.turnRight, controls.turnUp, controls.degreesRight, controls.degreesUp}, passed);
+  auto& placed = scene.levelCharacters[number];
+  const auto& pose = animator.Update(animations, settings, play.Get(), passed);
+  vexxed::MoveVertices(placed.character, vexxed::PoseBones(placed.character, pose), placed.vertices);
+  placed.places.clear();
+  if (!play.IsCameraInside())
+    placed.places.push_back(play.Place());
+}
+
 bool LoadLevel(vexxed::GameFiles& files, const Options& options, Scene& scene, std::string& error) {
   const auto read = [&](const std::string& name, std::string& message) { return files.Read(name, message); };
   const auto level = vexxed::Level::Load(options.level, read, error);
@@ -369,7 +443,7 @@ bool LoadLevel(vexxed::GameFiles& files, const Options& options, Scene& scene, s
   std::vector<Group> groups; // the ground first
   std::map<std::pair<std::string, std::string>, std::size_t> numbers;
   for (const auto& object : level->objects) {
-    if (object.isVexx && options.inside) // the camera is where his eyes are
+    if (object.isVexx && (options.inside || options.play)) // the camera is where his eyes are, or LoadVexx adds him
       continue;
     const auto [found, isNew] = numbers.try_emplace({object.model, object.animation}, groups.size());
     if (isNew)
@@ -408,10 +482,12 @@ bool LoadLevel(vexxed::GameFiles& files, const Options& options, Scene& scene, s
   LoadSolids(files, *level, scene.solids);
   ShowSolids(scene, options.collision);
   scene.start = level->start;
-  if (options.inside && !scene.start) {
+  if ((options.inside || options.play) && !scene.start) {
     error = "This level has no starting point, so it can only be shown from outside.";
     return false;
   }
+  if (options.play && !LoadVexx(files, cache, scene, error))
+    return false;
   std::printf("Level: %zu objects with %zu different models, %zu characters of %zu kinds. Not shown: %zu hidden objects\n",
               objects, scene.level.size(), characters, scene.levelCharacters.size(), level->hidden);
   return true;
@@ -433,12 +509,18 @@ bool LoadScene(const Options& options, Scene& scene, std::string& error) {
   return scene.picture.has_value();
 }
 
-// The camera turns slowly by itself until the player moves it. `passed`: seconds since the last frame.
-void SetUpLevelCamera(const Options& options, Scene& scene, float degrees, const vexxed::CameraControls& controls,
-                      float passed, Mtx view) {
+float LevelSize(const Scene& scene) {
   float size = 0;
   for (std::size_t i = 0; i < 3; ++i)
     size = std::max(size, scene.levelHigh[i] - scene.levelLow[i]);
+  return size;
+}
+
+float FarthestView(const Scene& scene) { return std::max(LevelSize(scene) * 8, 2000.0f); }
+
+// The camera turns slowly by itself until the player moves it. `passed`: seconds since the last frame.
+void SetUpLevelCamera(const Options& options, Scene& scene, float degrees, const vexxed::CameraControls& controls,
+                      float passed, Mtx view) {
   if (controls.reset)
     scene.flying.reset();
   if (!scene.flying) {
@@ -454,12 +536,12 @@ void SetUpLevelCamera(const Options& options, Scene& scene, float degrees, const
       vexxed::Matrix matrix;
       for (std::size_t row = 0; row < 3; ++row)
         std::copy_n(view[row], 4, matrix[row].data());
-      camera = vexxed::FlyingCamera::FromView(matrix, std::max(size / 6, 10.0f));
+      camera = vexxed::FlyingCamera::FromView(matrix, std::max(LevelSize(scene) / 6, 10.0f));
     }
     if (controls.IsActive())
       scene.flying = camera;
     else
-      vexxed::SetUpInnerCamera(camera->View(), std::max(size * 8, 2000.0f), view);
+      vexxed::SetUpInnerCamera(camera->View(), FarthestView(scene), view);
   }
   if (scene.flying) {
     constexpr float kRadius = 0.3f; // that of Vexx's head; also farther than the nearest thing the camera shows
@@ -469,7 +551,7 @@ void SetUpLevelCamera(const Options& options, Scene& scene, float degrees, const
       const auto& after = scene.flying->eye;
       scene.flying->eye = scene.solids.Slide(before, {after[0] - before[0], after[1] - before[1], after[2] - before[2]}, kRadius);
     }
-    vexxed::SetUpInnerCamera(scene.flying->View(), std::max(size * 8, 2000.0f), view);
+    vexxed::SetUpInnerCamera(scene.flying->View(), FarthestView(scene), view);
   }
 }
 
@@ -486,8 +568,18 @@ void DrawScene(const Options& options, Scene& scene, long frame, float seconds, 
     }
     if (controls.changeView)
       ShowSolids(scene, !scene.showsSolids);
+    if (controls.changePlaying && scene.vexx) {
+      scene.isFlying = !scene.isFlying;
+      if (scene.isFlying)
+        scene.flying = vexxed::FlyingCamera::FromView(scene.vexx->play.View(), 10);
+    }
     Mtx view;
-    SetUpLevelCamera(options, scene, degrees, controls, passed, view);
+    if (scene.vexx && !scene.isFlying) {
+      MoveVexx(scene, controls, passed);
+      vexxed::SetUpInnerCamera(scene.vexx->play.View(), FarthestView(scene), view);
+    } else {
+      SetUpLevelCamera(options, scene, degrees, controls, passed, view);
+    }
     MoveCharacters(scene, seconds);
     vexxed::DrawModels(scene.showsSolids ? scene.solidModels : scene.level, scene.levelCharacters, view, seconds);
   }
@@ -518,7 +610,8 @@ int main(int argc, char* argv[]) {
   Options options;
   if (!ReadOptions(argc, argv, options)) {
     std::fprintf(stderr, "Usage: vexxed [disc image] [--texture NAME | --text NAME [--line N] | --model NAME [--turn DEGREES]\n"
-                         "              [--animation NAME [--time SECONDS]] | --level NAME [--inside] [--collision] [--turn DEGREES]]\n"
+                         "              [--animation NAME [--time SECONDS]] | --level NAME [--play | --inside] [--collision]\n"
+                         "              [--turn DEGREES]]\n"
                          "              [--screenshot FILE.bmp] [--frames N]\n"
                          "  --texture     show this texture instead of the splash screen\n"
                          "  --text        show the texts of this file, in the game's font\n"
@@ -526,6 +619,7 @@ int main(int argc, char* argv[]) {
                          "  --model       show this 3D model, turning slowly\n"
                          "  --level       show this level (.atr), turning slowly\n"
                          "  --collision   show what is solid in the level instead\n"
+                         "  --play        move Vexx through the level\n"
                          "  --inside      look around from where Vexx stands\n"
                          "  --animation   move the model like this\n"
                          "  --time        start the movements at this moment\n"
@@ -572,7 +666,7 @@ int main(int argc, char* argv[]) {
   float lastSeconds = 0;
   vexxed::CameraInput input;
   if (!options.level.empty() && options.screenshot.empty())
-    std::printf("%s", vexxed::CameraInput::Help());
+    std::printf("%s", options.play ? vexxed::CameraInput::PlayHelp() : vexxed::CameraInput::Help());
   std::fflush(stdout);
   while (HandleEvents(paused, input)) {
     if (paused || !aurora_begin_frame())
@@ -582,7 +676,7 @@ int main(int argc, char* argv[]) {
     const std::chrono::duration<float> passed = std::chrono::steady_clock::now() - start;
     const bool isStill = !options.screenshot.empty();
     // After a pause, the camera must not jump.
-    const float step = std::min(passed.count() - lastSeconds, 0.1f);
+    const float step = isStill ? (frames == 0 ? options.time : 0) : std::min(passed.count() - lastSeconds, 0.1f);
     lastSeconds = passed.count();
     DrawScene(options, scene, frames, options.time + (isStill ? 0 : passed.count()),
               isStill ? vexxed::CameraControls{} : input.Read(), step);

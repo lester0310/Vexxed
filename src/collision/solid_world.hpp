@@ -17,7 +17,8 @@ namespace vexxed {
 struct Hit {
   float fraction;              // how much of the movement is possible, from 0 to 1
   std::array<float, 3> point;  // where they touch
-  std::array<float, 3> normal; // away from the surface, length 1
+  std::array<float, 3> normal; // away from where they touch, length 1
+  std::array<float, 3> surface; // that of the triangle; different from `normal` at its edges and corners
   const CollisionMesh::Face* face;
 };
 

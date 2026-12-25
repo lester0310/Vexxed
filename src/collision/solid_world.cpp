@@ -1,5 +1,7 @@
 #include "solid_world.hpp"
 
+#include "files/vector.hpp"
+
 #include <algorithm>
 #include <cmath>
 #include <utility>
@@ -7,23 +9,10 @@
 namespace vexxed {
 namespace {
 
-using Vector = std::array<float, 3>;
+using namespace vector_math;
 using Face = CollisionMesh::Face;
 
 constexpr float kTiny = 0.001f;
-
-Vector operator+(const Vector& a, const Vector& b) { return {a[0] + b[0], a[1] + b[1], a[2] + b[2]}; }
-Vector operator-(const Vector& a, const Vector& b) { return {a[0] - b[0], a[1] - b[1], a[2] - b[2]}; }
-Vector operator*(const Vector& v, float s) { return {v[0] * s, v[1] * s, v[2] * s}; }
-float Dot(const Vector& a, const Vector& b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
-Vector Cross(const Vector& a, const Vector& b) {
-  return {a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]};
-}
-// Something of length 0 gets the other direction.
-Vector Direction(const Vector& v, const Vector& other) {
-  const float length = std::sqrt(Dot(v, v));
-  return length > 0 ? v * (1 / length) : other;
-}
 
 struct Ball {
   Vector start, movement;
@@ -218,7 +207,7 @@ void Visit(const CollisionMesh& mesh, const CollisionMesh::Node& node, const Bal
     const Face& face = mesh.faces[mesh.faceLists[node.firstFace + i]];
     const auto touch = TouchFace(mesh, face, ball);
     if (touch && (!best || touch->fraction < best->fraction))
-      best = Hit{touch->fraction, touch->point, touch->normal, &face};
+      best = Hit{touch->fraction, touch->point, touch->normal, face.normal, &face};
   }
 }
 
@@ -279,6 +268,7 @@ std::optional<Hit> SolidWorld::FindHit(const Vector& start, const Vector& moveme
       continue;
     hit->point = Transform(object.place, hit->point);
     hit->normal = Direction(Rotate(object.place, hit->normal), {0, 1, 0});
+    hit->surface = Direction(Rotate(object.place, hit->surface), {0, 1, 0});
     best = hit;
   }
   return best;

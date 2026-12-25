@@ -17,6 +17,15 @@ const char* CameraInput::Help() {
          "              B walls, X solid surfaces\n";
 }
 
+const char* CameraInput::PlayHelp() {
+  return "Play as Vexx:\n"
+         "  Keyboard    W A S D move, Shift walks, Space jumps, arrow keys turn the camera, R back to the start,\n"
+         "              P fly through the level with the camera, or play again, V show the solid surfaces\n"
+         "  Mouse       hold a button and move it to turn the camera\n"
+         "  Controller  left stick moves, A jumps, right stick turns the camera, Y back to the start, Start flies or plays,\n"
+         "              X solid surfaces\n";
+}
+
 void CameraInput::Handle(const SDL_Event& event) {
   constexpr float kDegrees = 0.2f; // for each point that the mouse moves
   switch (event.type) {
@@ -28,6 +37,8 @@ void CameraInput::Handle(const SDL_Event& event) {
     m_reset = m_reset || event.key.scancode == SDL_SCANCODE_R;
     m_walls = m_walls || event.key.scancode == SDL_SCANCODE_C;
     m_view = m_view || event.key.scancode == SDL_SCANCODE_V;
+    m_playing = m_playing || event.key.scancode == SDL_SCANCODE_P;
+    m_jump = m_jump || event.key.scancode == SDL_SCANCODE_SPACE;
     break;
   case SDL_EVENT_KEY_UP:
     if (event.key.scancode < SDL_SCANCODE_COUNT)
@@ -67,8 +78,12 @@ CameraControls CameraInput::Read() {
   controls.reset = m_reset;
   controls.changeWalls = m_walls;
   controls.changeView = m_view;
+  controls.changePlaying = m_playing;
+  controls.jump = m_jump;
+  controls.jumpHeld = m_held[SDL_SCANCODE_SPACE];
+  controls.slowly = controls.fast;
   m_mouseRight = m_mouseUp = m_wheel = 0;
-  m_reset = m_walls = m_view = false;
+  m_reset = m_walls = m_view = m_playing = m_jump = false;
 
   PADStatus pads[PAD_CHANMAX];
   PADRead(pads);
@@ -85,6 +100,7 @@ CameraControls CameraInput::Read() {
     add(controls.turnRight, pad.substickX / kSubstick);
     add(controls.turnUp, pad.substickY / kSubstick);
     controls.fast = controls.fast || (pad.button & PAD_BUTTON_A) != 0;
+    controls.jumpHeld = controls.jumpHeld || (pad.button & PAD_BUTTON_A) != 0;
     buttons = pad.button;
   }
   const unsigned pressed = buttons & ~m_buttons;
@@ -92,6 +108,8 @@ CameraControls CameraInput::Read() {
   controls.reset = controls.reset || (pressed & PAD_BUTTON_Y) != 0;
   controls.changeWalls = controls.changeWalls || (pressed & PAD_BUTTON_B) != 0;
   controls.changeView = controls.changeView || (pressed & PAD_BUTTON_X) != 0;
+  controls.changePlaying = controls.changePlaying || (pressed & PAD_BUTTON_START) != 0;
+  controls.jump = controls.jump || (pressed & PAD_BUTTON_A) != 0;
   return controls;
 }
 

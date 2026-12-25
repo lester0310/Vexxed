@@ -38,22 +38,38 @@ Animation::Key Blend(const Animation::Key& a, const Animation::Key& b, float amo
 
 } // namespace
 
-std::vector<Matrix> PoseBones(const Character& character, const Animation& animation, float seconds) {
+std::vector<Animation::Key> TakePose(const Animation& animation, float seconds) {
   const float length = animation.Length();
   const float time = length > 0 ? std::fmod(std::max(seconds, 0.0f), length) : 0;
   const float position = time * static_cast<float>(animation.framesPerSecond);
   const std::size_t first = std::min(static_cast<std::size_t>(position), animation.frames - 1);
   const std::size_t second = std::min(first + 1, animation.frames - 1);
+  std::vector<Animation::Key> pose(animation.bones);
+  for (std::size_t i = 0; i < pose.size(); ++i)
+    pose[i] = Blend(animation.keys[first * animation.bones + i], animation.keys[second * animation.bones + i],
+                    position - static_cast<float>(first));
+  if (!pose.empty()) {
+    // The height above the ground changes, the place on it stays that of the first frame.
+    const Vector& start = animation.keys[0].move;
+    pose[0].move = {start[0], pose[0].move[1], start[2]};
+  }
+  return pose;
+}
 
+std::vector<Animation::Key> BlendPoses(const std::vector<Animation::Key>& a, const std::vector<Animation::Key>& b, float amount) {
+  std::vector<Animation::Key> pose(std::min(a.size(), b.size()));
+  for (std::size_t i = 0; i < pose.size(); ++i)
+    pose[i] = Blend(a[i], b[i], amount);
+  return pose;
+}
+
+std::vector<Matrix> PoseBones(const Character& character, const std::vector<Animation::Key>& keys) {
   std::vector<Matrix> pose(character.bones.size());
   for (std::size_t i = 0; i < pose.size(); ++i) {
     const auto& bone = character.bones[i];
-    const auto key = Blend(animation.keys[first * animation.bones + i], animation.keys[second * animation.bones + i],
-                           position - static_cast<float>(first));
+    const auto& key = keys[i];
     if (bone.parent < 0) {
-      // The height above the ground changes, the place on it stays that of the first frame.
-      const Vector& start = animation.keys[i].move;
-      pose[i] = MakeMatrix(key.turn, {start[0], key.move[1], start[2]});
+      pose[i] = MakeMatrix(key.turn, key.move);
     } else {
       const Vector move = {bone.offset[0] + key.move[0], bone.offset[1] + key.move[1], bone.offset[2] + key.move[2]};
       pose[i] = Multiply(pose[static_cast<std::size_t>(bone.parent)], MakeMatrix(key.turn, move));
@@ -64,6 +80,10 @@ std::vector<Matrix> PoseBones(const Character& character, const Animation& anima
     pose[i] = Multiply(pose[i], MakeMatrix(character.bones[i].restTurn, Rotate(turn, character.bones[i].restMove)));
   }
   return pose;
+}
+
+std::vector<Matrix> PoseBones(const Character& character, const Animation& animation, float seconds) {
+  return PoseBones(character, TakePose(animation, seconds));
 }
 
 void FindBox(const Character& character, const Animation& animation, std::array<float, 3>& low, std::array<float, 3>& high) {

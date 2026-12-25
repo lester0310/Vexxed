@@ -79,6 +79,7 @@ struct Type {
   float animationSpeed = 1;
   bool repeats = true;
   Vector scale{1, 1, 1};
+  float ground = 0; // height of the ground below the position of a character, less than 0
   bool isVexx = false;
   bool isSky = false; // a white ball around the level, which the game colours by the time of day
 };
@@ -163,7 +164,10 @@ private:
       for (const TextPart& property : part.parts) {
         if (property.name == "actor_mesh" && !property.text.empty())
           type.model = FileName(property.text);
-        else if (property.name == "actor_code") {
+        else if (property.name == "grnd_y") {
+          const float ground = static_cast<float>(property.Number());
+          type.ground = std::isfinite(ground) ? ground : 0;
+        } else if (property.name == "actor_code") {
           type.isSky = property.text == "SkyColorSphere";
           type.isVexx = property.text == "Player";
         } else if (property.name == "modes")
@@ -227,11 +231,14 @@ private:
     if (const TextPart* own = part.Find("actor_variables"))
       settings.Apply(*own);
     if (!type->model.empty()) {
-      const Matrix matrix = PlaceObject(place.position, place.degrees,
+      Matrix matrix = PlaceObject(place.position, place.degrees,
                                         {place.scale[0] * type->scale[0], place.scale[1] * type->scale[1],
                                          place.scale[2] * type->scale[2]});
       if (settings.StopsVexx() && !type->isVexx)
         m_level.solids.push_back({type->model, matrix});
+      // The position of a character is in the middle of its body, but its model stands on height 0.
+      if (type->model.ends_with(".atf"))
+        matrix = Multiply(matrix, {{{1, 0, 0, 0}, {0, 1, 0, type->ground}, {0, 0, 1, 0}}});
       if (settings.IsVisible() && !type->isSky)
         m_level.objects.push_back({type->model, matrix, type->animation, type->animationSpeed, type->repeats, type->isVexx});
       else

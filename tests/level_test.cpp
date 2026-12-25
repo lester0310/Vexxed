@@ -131,7 +131,7 @@ static void TestLevel() {
   };
   const auto character = [&](const std::string& code, const Bytes& modes) {
     return File({Part2(2, "ACTOR", Join({Name("x"), TextOf("ACTOR_CODE", code), TextOf("ACTOR_MESH", "$\\Data\\a.atf"),
-                                         Part2(10, "SCALE", Data(0.5f)), Part2(1, "MODES", modes)}))});
+                                         Part2(10, "SCALE", Data(0.5f)), Part2(10, "GRND_Y", Data(-3.0f)), Part2(1, "MODES", modes)}))});
   };
   disc["data\\bug.atr"] = character("Creature", Join({mode("die", "$/\\Data\\die.anm"), mode("Patrol", "$\\Data\\fly.anm"),
       mode("Idle", "$\\Data\\Idle.anm", Join({Part2(10, "SCAL", Data(1.5f)), Part2(5, "PLAY", {1})})), Part2(2, "MODE", Name("idle"))}));
@@ -144,6 +144,7 @@ static void TestLevel() {
   if (alive && alive->objects.size() == 4) {
     const auto& o = alive->objects;
     CHECK(o[0].animation.empty() && Near(Transform(o[1].place, {1, 0, 0})[0], 3)); // 4 times half the size
+    CHECK(Near(Transform(o[1].place, {0, 0, 0})[1], -6)); // its model stands on the ground, below its position
     CHECK(o[1].animation == "data\\idle.anm" && o[1].animationSpeed == 1.5f && !o[1].repeats && !o[1].isVexx);
     CHECK(o[2].animation == "data\\fly.anm" && o[2].animationSpeed == 1 && o[2].repeats);
     CHECK(o[3].animation == "data\\wave.anm" && o[3].isVexx);
