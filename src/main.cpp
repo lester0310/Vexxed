@@ -10,8 +10,10 @@
 #include "files/level.hpp"
 #include "files/model.hpp"
 #include "files/texture.hpp"
+#include "input/camera_input.hpp"
 #include "video/camera.hpp"
 #include "video/character.hpp"
+#include "video/flying_camera.hpp"
 #include "video/material.hpp"
 #include "video/model.hpp"
 #include "video/picture.hpp"
@@ -50,7 +52,7 @@ void LogMessage(AuroraLogLevel level, const char* module, const char* message, u
 }
 
 // Handles the waiting events. Returns false when the program should close.
-bool HandleEvents(bool& paused) {
+bool HandleEvents(bool& paused, vexxed::CameraInput& input) {
   for (const AuroraEvent* event = aurora_update(); event != nullptr && event->type != AURORA_NONE; ++event) {
     switch (event->type) {
     case AURORA_EXIT:
@@ -60,6 +62,9 @@ bool HandleEvents(bool& paused) {
       break;
     case AURORA_UNPAUSED:
       paused = false;
+      break;
+    case AURORA_SDL_EVENT:
+      input.Handle(event->sdl);
       break;
     default:
       break;
@@ -149,6 +154,7 @@ struct Scene {
   std::vector<Movement> movements; // one for each of them
   std::optional<vexxed::Level::Start> start;
   std::array<float, 3> levelLow{}, levelHigh{}; // corners of the box that the camera shows
+  std::optional<vexxed::FlyingCamera> flying;   // once the player has moved the camera
 };
 
 std::optional<vexxed::Texture> LoadTexture(vexxed::GameFiles& files, const std::string& name, std::string& error) {
@@ -384,19 +390,48 @@ bool LoadScene(const Options& options, Scene& scene, std::string& error) {
   return scene.picture.has_value();
 }
 
-void DrawScene(const Options& options, Scene& scene, long frame, float seconds) {
+// The camera turns slowly by itself until the player moves it. `passed`: seconds since the last frame.
+void SetUpLevelCamera(const Options& options, Scene& scene, float degrees, const vexxed::CameraControls& controls,
+                      float passed, Mtx view) {
+  float size = 0;
+  for (std::size_t i = 0; i < 3; ++i)
+    size = std::max(size, scene.levelHigh[i] - scene.levelLow[i]);
+  if (controls.reset)
+    scene.flying.reset();
+  if (!scene.flying) {
+    std::optional<vexxed::FlyingCamera> camera;
+    if (options.inside) {
+      constexpr float kEyes = 1.5f; // a little higher than Vexx
+      const auto& [x, y, z] = scene.start->position;
+      camera = vexxed::FlyingCamera{{x, y + kEyes, z}, scene.start->degrees + 180 + degrees};
+    } else {
+      vexxed::SetUpCamera(scene.levelLow, scene.levelHigh, degrees, view, 10);
+      if (!controls.IsActive())
+        return;
+      vexxed::Matrix matrix;
+      for (std::size_t row = 0; row < 3; ++row)
+        std::copy_n(view[row], 4, matrix[row].data());
+      camera = vexxed::FlyingCamera::FromView(matrix, std::max(size / 6, 10.0f));
+    }
+    if (controls.IsActive())
+      scene.flying = camera;
+    else
+      vexxed::SetUpInnerCamera(camera->View(), std::max(size * 8, 2000.0f), view);
+  }
+  if (scene.flying) {
+    scene.flying->Move(controls, passed);
+    vexxed::SetUpInnerCamera(scene.flying->View(), std::max(size * 8, 2000.0f), view);
+  }
+}
+
+void DrawScene(const Options& options, Scene& scene, long frame, float seconds, const vexxed::CameraControls& controls,
+               float passed) {
   const float degrees = options.turn + static_cast<float>(frame % 720) * 0.5f;
   if (scene.model)
     vexxed::DrawModel(*scene.model, scene.modelTextures, degrees, seconds);
   if (!scene.level.empty() || !scene.levelCharacters.empty()) {
     Mtx view;
-    if (options.inside) {
-      constexpr float kEyes = 1.5f; // a little higher than Vexx
-      const auto& [x, y, z] = scene.start->position;
-      vexxed::SetUpStandingCamera({x, y + kEyes, z}, scene.start->degrees + 180 + degrees, view);
-    } else {
-      vexxed::SetUpCamera(scene.levelLow, scene.levelHigh, degrees, view, 10);
-    }
+    SetUpLevelCamera(options, scene, degrees, controls, passed, view);
     MoveCharacters(scene, seconds);
     vexxed::DrawModels(scene.level, scene.levelCharacters, view, seconds);
   }
@@ -477,13 +512,23 @@ int main(int argc, char* argv[]) {
   bool paused = false;
   long frames = 0;
   const auto start = std::chrono::steady_clock::now();
-  while (HandleEvents(paused)) {
+  float lastSeconds = 0;
+  vexxed::CameraInput input;
+  if (!options.level.empty() && options.screenshot.empty())
+    std::printf("%s", vexxed::CameraInput::Help());
+  std::fflush(stdout);
+  while (HandleEvents(paused, input)) {
     if (paused || !aurora_begin_frame())
       continue;
     GXSetCopyClear(GXColor{16, 24, 64, 255}, GX_MAX_Z24); // dark blue
     // A screenshot shows exactly the moment that --time says.
     const std::chrono::duration<float> passed = std::chrono::steady_clock::now() - start;
-    DrawScene(options, scene, frames, options.time + (options.screenshot.empty() ? passed.count() : 0));
+    const bool isStill = !options.screenshot.empty();
+    // After a pause, the camera must not jump.
+    const float step = std::min(passed.count() - lastSeconds, 0.1f);
+    lastSeconds = passed.count();
+    DrawScene(options, scene, frames, options.time + (isStill ? 0 : passed.count()),
+              isStill ? vexxed::CameraControls{} : input.Read(), step);
     ++frames;
     if (!screenshotDone) {
       if (screenshot.Requested())

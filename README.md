@@ -111,6 +111,20 @@ nobody has run it there yet.
    | `--screenshot FILE.bmp` | Saves the picture, then closes |
    | `--frames N` | Closes after N frames |
 
+### Flying through a level
+
+With `--level`, the camera turns slowly by itself until you move it:
+
+| | Keyboard and mouse | Controller |
+|---|---|---|
+| Move | `W` `A` `S` `D` | Left stick |
+| Up and down | `E` and `Q` | `R` and `L` |
+| Look around | Arrow keys, or hold a mouse button and move | Right stick |
+| Faster | `Shift`; the mouse wheel changes the normal speed | `A` |
+| Back to the start | `R` | `Y` |
+
+The keys count by their place on an American keyboard. The controller's buttons have the names of the GameCube's.
+
 ## Looking at the game's files
 
 `vexxed-files` lists, checks and extracts the files of your own disc image. It needs the European
@@ -134,6 +148,7 @@ The extracted files belong to the game's owners. Do not share them or add them t
 | `src/` | The port's own code |
 | `src/files/` | Reads the disc image, the game's `.tre` archives, textures, fonts, texts, models, animations and levels |
 | `src/animation/` | Moves the bones and vertices of the characters |
+| `src/input/` | Reads the keyboard, the mouse and controllers |
 | `src/video/` | Draws pictures, text and models, and saves screenshots |
 | `src/tools/` | `vexxed-files`, the tool for looking at the game's files |
 | `orig/` | Your own disc image (ignored by Git) |

@@ -50,17 +50,11 @@ void SetUpCamera(const std::array<float, 3>& low, const std::array<float, 3>& hi
   Load(projection, view);
 }
 
-void SetUpStandingCamera(const std::array<float, 3>& eye, float degrees, Mtx view) {
+void SetUpInnerCamera(const Matrix& matrix, float farthest, Mtx view) {
   Mtx44 projection;
-  C_MTXPerspective(projection, 60, kScreenWidth / kScreenHeight, 0.2f, 2000);
-  const float turn = degrees * 3.14159265f / 180;
-  const float s = std::sin(turn), c = std::cos(turn);
-  // The camera looks along its own -z axis, so its right is towards smaller x when it looks towards larger z.
-  const Mtx turned = {{-c, 0, s, 0}, {0, 1, 0, 0}, {-s, 0, -c, 0}};
-  for (std::size_t row = 0; row < 3; ++row) {
-    std::copy_n(turned[row], 4, view[row]);
-    view[row][3] = -(view[row][0] * eye[0] + view[row][1] * eye[1] + view[row][2] * eye[2]);
-  }
+  C_MTXPerspective(projection, 60, kScreenWidth / kScreenHeight, 0.2f, farthest);
+  for (std::size_t row = 0; row < 3; ++row)
+    std::copy_n(matrix[row].data(), 4, view[row]);
   Load(projection, view);
 }
 

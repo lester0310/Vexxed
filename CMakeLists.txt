@@ -27,18 +27,18 @@ endfunction()
 # Reading the game's files
 add_library(vexxed_archive STATIC
   src/animation/pose.cpp src/files/animation.cpp src/files/character.cpp src/files/compiled_text.cpp src/files/film.cpp src/files/font.cpp src/files/game_files.cpp src/files/game_text.cpp src/files/level.cpp src/files/materials.cpp src/files/model.cpp src/files/part_file.cpp
-  src/files/texture.cpp src/files/tree_archive.cpp)
+  src/files/texture.cpp src/files/tree_archive.cpp src/video/flying_camera.cpp)
 vexxed_target(vexxed_archive)
 add_library(vexxed_disc STATIC src/files/game_disc.cpp)
 vexxed_target(vexxed_disc)
 target_link_libraries(vexxed_disc PUBLIC vexxed_archive PRIVATE aurora::dvd)
 
 # The game
-add_executable(vexxed src/main.cpp src/video/camera.cpp src/video/character.cpp src/video/material.cpp src/video/model.cpp
+add_executable(vexxed src/main.cpp src/input/camera_input.cpp src/video/camera.cpp src/video/character.cpp src/video/material.cpp src/video/model.cpp
   src/video/picture.cpp src/video/screenshot.cpp src/video/text.cpp)
 vexxed_target(vexxed)
 target_compile_definitions(vexxed PRIVATE VEXXED_VERSION="${PROJECT_VERSION}")
-target_link_libraries(vexxed PRIVATE vexxed_disc aurora::core aurora::gx aurora::main aurora::mtx aurora::vi)
+target_link_libraries(vexxed PRIVATE vexxed_disc aurora::core aurora::gx aurora::main aurora::mtx aurora::pad aurora::vi)
 
 # Lists, checks and extracts the files of a disc image
 add_executable(vexxed-files src/tools/files_main.cpp)
@@ -46,7 +46,7 @@ vexxed_target(vexxed-files)
 target_link_libraries(vexxed-files PRIVATE vexxed_disc)
 
 enable_testing()
-foreach (test tree_archive texture film font game_text model character animation level)
+foreach (test tree_archive texture film font game_text model character animation level flying_camera)
   add_executable(${test}_test tests/${test}_test.cpp)
   vexxed_target(${test}_test)
   target_link_libraries(${test}_test PRIVATE vexxed_archive)

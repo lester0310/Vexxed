@@ -1,5 +1,7 @@
-// Simple cameras: one that looks at something from outside, and one that stands somewhere.
+// Simple cameras: one that looks at something from outside, and one that is in the middle of it.
 #pragma once
+
+#include "files/matrix.hpp"
 
 #include <dolphin/mtx.h>
 
@@ -13,7 +15,8 @@ namespace vexxed {
 void SetUpCamera(const std::array<float, 3>& low, const std::array<float, 3>& high, float degrees, Mtx view,
                  float farther = 1);
 
-// Looks from this place in this direction around the vertical axis: 0 towards larger z, 90 towards larger x.
-void SetUpStandingCamera(const std::array<float, 3>& eye, float degrees, Mtx view);
+// Uses a matrix from the level to the camera, such as that of FlyingCamera, and also writes it to `view`.
+// Nothing is seen beyond `farthest`.
+void SetUpInnerCamera(const Matrix& matrix, float farthest, Mtx view);
 
 } // namespace vexxed

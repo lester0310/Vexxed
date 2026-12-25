@@ -1,0 +1,32 @@
+// Moves the camera with the keyboard, the mouse or a controller.
+#pragma once
+
+#include "video/flying_camera.hpp"
+
+#include <SDL3/SDL_events.h>
+
+#include <bitset>
+
+namespace vexxed {
+
+class CameraInput {
+public:
+  // Call this after Aurora has started, and before the other functions.
+  CameraInput();
+
+  static const char* Help();
+
+  void Handle(const SDL_Event& event);
+
+  // What the player asks for at this moment. Call it once for each frame.
+  CameraControls Read();
+
+private:
+  std::bitset<SDL_SCANCODE_COUNT> m_held; // the keys, by their place on the keyboard
+  float m_mouseRight = 0, m_mouseUp = 0;  // since the last frame, in degrees
+  float m_wheel = 0;
+  bool m_reset = false;
+  bool m_resetHeld = false; // on the controller
+};
+
+} // namespace vexxed

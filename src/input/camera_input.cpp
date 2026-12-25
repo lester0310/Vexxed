@@ -1,0 +1,89 @@
+#include "camera_input.hpp"
+
+#include <dolphin/pad.h>
+
+#include <algorithm>
+
+namespace vexxed {
+
+CameraInput::CameraInput() { PADInit(); }
+
+const char* CameraInput::Help() {
+  return "Fly through the level:\n"
+         "  Keyboard    W A S D move, E and Q up and down, arrow keys look around, Shift faster, R back to the start\n"
+         "  Mouse       hold a button and move it to look around, wheel changes the speed\n"
+         "  Controller  left stick moves, right stick looks around, R and L up and down, A faster, Y back to the start\n";
+}
+
+void CameraInput::Handle(const SDL_Event& event) {
+  constexpr float kDegrees = 0.2f; // for each point that the mouse moves
+  switch (event.type) {
+  case SDL_EVENT_KEY_DOWN:
+    if (event.key.repeat || (event.key.mod & (SDL_KMOD_GUI | SDL_KMOD_CTRL | SDL_KMOD_ALT)) != 0 ||
+        event.key.scancode >= SDL_SCANCODE_COUNT)
+      break;
+    m_held.set(event.key.scancode);
+    m_reset = m_reset || event.key.scancode == SDL_SCANCODE_R;
+    break;
+  case SDL_EVENT_KEY_UP:
+    if (event.key.scancode < SDL_SCANCODE_COUNT)
+      m_held.reset(event.key.scancode);
+    break;
+  case SDL_EVENT_MOUSE_MOTION:
+    if (event.motion.state != 0) {
+      m_mouseRight += event.motion.xrel * kDegrees;
+      m_mouseUp -= event.motion.yrel * kDegrees;
+    }
+    break;
+  case SDL_EVENT_MOUSE_WHEEL:
+    m_wheel += event.wheel.y;
+    break;
+  case SDL_EVENT_WINDOW_FOCUS_LOST:
+    m_held.reset();
+    break;
+  default:
+    break;
+  }
+}
+
+CameraControls CameraInput::Read() {
+  const auto keys = [&](SDL_Scancode more, SDL_Scancode less) {
+    return static_cast<float>(m_held[more]) - static_cast<float>(m_held[less]);
+  };
+  CameraControls controls;
+  controls.forward = keys(SDL_SCANCODE_W, SDL_SCANCODE_S);
+  controls.right = keys(SDL_SCANCODE_D, SDL_SCANCODE_A);
+  controls.up = keys(SDL_SCANCODE_E, SDL_SCANCODE_Q);
+  controls.turnRight = keys(SDL_SCANCODE_RIGHT, SDL_SCANCODE_LEFT);
+  controls.turnUp = keys(SDL_SCANCODE_UP, SDL_SCANCODE_DOWN);
+  controls.fast = m_held[SDL_SCANCODE_LSHIFT] || m_held[SDL_SCANCODE_RSHIFT];
+  controls.degreesRight = m_mouseRight;
+  controls.degreesUp = m_mouseUp;
+  controls.speedSteps = m_wheel;
+  controls.reset = m_reset;
+  m_mouseRight = m_mouseUp = m_wheel = 0;
+  m_reset = false;
+
+  PADStatus pads[PAD_CHANMAX];
+  PADRead(pads);
+  PADClampCircle(pads); // leaves out the small movements of a stick at rest
+  const PADStatus& pad = pads[0];
+  bool resetHeld = false;
+  if (pad.err == PAD_ERR_NONE) {
+    // The largest numbers that PADClampCircle leaves
+    constexpr float kStick = 56, kSubstick = 44, kTrigger = 150;
+    const auto add = [](float& control, float value) { control = std::clamp(control + value, -1.0f, 1.0f); };
+    add(controls.forward, pad.stickY / kStick);
+    add(controls.right, pad.stickX / kStick);
+    add(controls.up, (pad.triggerRight - pad.triggerLeft) / kTrigger);
+    add(controls.turnRight, pad.substickX / kSubstick);
+    add(controls.turnUp, pad.substickY / kSubstick);
+    controls.fast = controls.fast || (pad.button & PAD_BUTTON_A) != 0;
+    resetHeld = (pad.button & PAD_BUTTON_Y) != 0;
+  }
+  controls.reset = controls.reset || (resetHeld && !m_resetHeld);
+  m_resetHeld = resetHeld;
+  return controls;
+}
+
+} // namespace vexxed

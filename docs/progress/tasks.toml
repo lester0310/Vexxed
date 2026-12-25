@@ -130,7 +130,8 @@ goal = "The game starts and shows its title screen and menus."
 
   [[milestone.task]]
   title = "Controller and keyboard input"
-  status = "todo"
+  status = "doing"
+  note = "Keyboard, mouse and controller fly the camera through the levels. Missing: the controls of the game itself, and a way to change them."
 
   [[milestone.task]]
   title = "Title screen and menus work"
