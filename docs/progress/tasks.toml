@@ -1,0 +1,200 @@
+# The port's milestones and tasks. This file is the only place to edit progress.
+# After a change, run:  python3 tools/generate_dashboard.py
+#
+# status: "todo", "doing", "waiting" (needs something else first) or "done"
+#   waiting needs a note that says what it waits for
+#   done    needs a date (done = "YYYY-MM-DD") and a proof: how it was checked
+
+[[milestone]]
+id = "setup"
+title = "Project setup"
+goal = "A window opens on Windows, Linux and macOS."
+
+  [[milestone.task]]
+  title = "Create the repository and choose the licence"
+  status = "done"
+  done = "2026-12-25"
+  proof = "github.com/lester0310/Vexxed exists, with the MIT licence"
+
+  [[milestone.task]]
+  title = "Add Aurora as a submodule"
+  status = "done"
+  done = "2026-12-25"
+  proof = "extern/aurora is at commit f77492f7"
+
+  [[milestone.task]]
+  title = "README, progress dashboard and graphs"
+  status = "done"
+  done = "2026-12-25"
+  proof = "tests/test_dashboard.py passes"
+
+  [[milestone.task]]
+  title = "Open a window on macOS"
+  status = "done"
+  done = "2026-12-25"
+  proof = "Built on an Apple M6 with macOS 27.3; the window was on screen at its full size and 1,200 frames ran with Metal"
+
+  [[milestone.task]]
+  title = "Automatic builds for all three systems"
+  status = "doing"
+  note = "The workflow is written. It runs for the first time when it is pushed."
+
+  [[milestone.task]]
+  title = "Open a window on Windows"
+  status = "todo"
+
+  [[milestone.task]]
+  title = "Open a window on Linux"
+  status = "todo"
+
+[[milestone]]
+id = "source"
+title = "Bring in the game code"
+goal = "All of the game's code compiles and links for 64-bit computers."
+
+  [[milestone.task]]
+  title = "Decide how the code gets here from Vexx Decompiled"
+  status = "todo"
+  note = "Copy, submodule or import script."
+
+  [[milestone.task]]
+  title = "Recover the data inside the program"
+  status = "waiting"
+  note = "Work in Vexx Decompiled. The port cannot link while data exists only in the retail file."
+
+  [[milestone.task]]
+  title = "One shared definition for each class"
+  status = "waiting"
+  note = "Work in Vexx Decompiled (step 5a of its naming plan)."
+
+  [[milestone.task]]
+  title = "Replace raw memory offsets with named fields"
+  status = "todo"
+  note = "Pointers grow from 4 to 8 bytes, so fixed offsets break."
+
+  [[milestone.task]]
+  title = "Replace hard-coded symbol names and hand-built function tables"
+  status = "todo"
+
+  [[milestone.task]]
+  title = "Rewrite the GameCube assembly in C++"
+  status = "todo"
+  note = "Skinning, bone matrices and square roots."
+
+  [[milestone.task]]
+  title = "Everything links, with stubs that report when they are called"
+  status = "todo"
+
+[[milestone]]
+id = "files"
+title = "Read the game's files"
+goal = "The game loads its files from a disc image that the player chooses."
+
+  [[milestone.task]]
+  title = "Choose and check a disc image on first run"
+  status = "todo"
+
+  [[milestone.task]]
+  title = "Open files on the disc through Aurora"
+  status = "todo"
+
+  [[milestone.task]]
+  title = "Read the supertree (.tre) archives"
+  status = "todo"
+
+  [[milestone.task]]
+  title = "Convert the byte order of each file type"
+  status = "todo"
+
+[[milestone]]
+id = "title"
+title = "Title screen"
+goal = "The game starts and shows its title screen and menus."
+
+  [[milestone.task]]
+  title = "Draw text with the game's own font code"
+  status = "todo"
+
+  [[milestone.task]]
+  title = "Textures, materials and render stages"
+  status = "todo"
+
+  [[milestone.task]]
+  title = "Controller and keyboard input"
+  status = "todo"
+
+  [[milestone.task]]
+  title = "Title screen and menus work"
+  status = "todo"
+
+[[milestone]]
+id = "level"
+title = "First level playable"
+goal = "One level can be played from start to finish."
+
+  [[milestone.task]]
+  title = "A level loads and is drawn"
+  status = "todo"
+
+  [[milestone.task]]
+  title = "Characters are animated"
+  status = "todo"
+
+  [[milestone.task]]
+  title = "Movement, camera and collision"
+  status = "todo"
+
+  [[milestone.task]]
+  title = "Enemies, particles and effects"
+  status = "todo"
+
+  [[milestone.task]]
+  title = "Compare the level with the original in Dolphin"
+  status = "todo"
+
+[[milestone]]
+id = "complete"
+title = "The whole game"
+goal = "The game can be finished, with sound, saves and movies."
+
+  [[milestone.task]]
+  title = "Sound effects and music"
+  status = "todo"
+  note = "Needs a mixer of our own; no audio support was found in Aurora."
+
+  [[milestone.task]]
+  title = "Save and load"
+  status = "todo"
+
+  [[milestone.task]]
+  title = "Movies"
+  status = "todo"
+
+  [[milestone.task]]
+  title = "Every level loads"
+  status = "todo"
+
+  [[milestone.task]]
+  title = "Finish the game from start to end"
+  status = "todo"
+
+[[milestone]]
+id = "release"
+title = "Polish and release"
+goal = "Anyone can download it and play."
+
+  [[milestone.task]]
+  title = "Widescreen"
+  status = "todo"
+
+  [[milestone.task]]
+  title = "Higher frame rates"
+  status = "todo"
+
+  [[milestone.task]]
+  title = "Settings menu and remappable controls"
+  status = "todo"
+
+  [[milestone.task]]
+  title = "Ready-made downloads for Windows, Linux and macOS"
+  status = "todo"

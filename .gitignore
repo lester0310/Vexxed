@@ -1,0 +1,30 @@
+# Builds
+build/
+compile_commands.json
+CMakeUserPresets.json
+
+# Editors and system files
+.DS_Store
+.cache/
+.idea/
+.vs/
+.vscode/
+
+# Never commit game files
+*.iso
+*.gcm
+*.rvz
+*.wia
+*.wbfs
+*.ciso
+*.nfs
+*.gcz
+*.tgc
+*.dol
+*.rel
+*.tre
+*.thp
+/orig/
+
+# Python
+__pycache__/

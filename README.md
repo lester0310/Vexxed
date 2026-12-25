@@ -1,0 +1,174 @@
+<p align="center">
+  <img src="docs/images/hero.jpg" alt="Vexx reaches forward with the Astani War Talons in front of two large glowing eyes." width="100%">
+</p>
+
+# Vexxed
+
+*A native port of **Vexx** for Windows, Linux and macOS*
+
+![Status](https://img.shields.io/badge/Status-Early%20development-orange?style=flat-square)
+![Progress](https://img.shields.io/badge/Tasks%20done-4%20%2F%2036-d29922?style=flat-square)
+![Playable](https://img.shields.io/badge/Playable-Not%20yet-d1242f?style=flat-square)
+![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20Linux%20%7C%20macOS-6a5acd?style=flat-square)
+![Language](https://img.shields.io/badge/Language-C%2B%2B20-00599c?style=flat-square&logo=cplusplus&logoColor=white)
+![Build](https://img.shields.io/badge/Build-CMake-064f8c?style=flat-square&logo=cmake&logoColor=white)
+
+[![Source](https://img.shields.io/badge/Source-Vexx%20Decompiled-2f80ed?style=flat-square&logo=github&logoColor=white)](https://github.com/lester0310/Vexx-Decompiled)
+[![Powered by Aurora](https://img.shields.io/badge/Powered%20by-Aurora-8a2be2?style=flat-square)](https://github.com/encounter/aurora)
+[![License](https://img.shields.io/badge/License-MIT-lightgrey?style=flat-square)](LICENSE)
+
+### **[HOW IT WORKS](#how-it-works) | [REQUIREMENTS](#requirements) | [BUILDING](#building) | [LAYOUT](#project-layout) | [PROGRESS](#progress) | [CREDITS](#credits)**
+
+<a href="#progress"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/progress/phase-dark.svg">
+  <img src="docs/images/progress/phase-light.svg" alt="Current milestone of the port, and how many tasks are done" width="100%">
+</picture></a>
+
+> [!IMPORTANT]
+> **There is nothing to play yet.** The project only opens a window for now. The game code comes
+> later, once more of [Vexx Decompiled](https://github.com/lester0310/Vexx-Decompiled) is ready for it.
+
+> [!NOTE]
+> This repository contains **no game assets**: no levels, models, textures, music or movies. To play, you
+> will need your own, legally obtained copy of **Vexx** for the Nintendo GameCube. The first version
+> targets the European release (`GJXP51`), the one that Vexx Decompiled is based on.
+
+**Vexxed** aims to bring **Vexx** (Acclaim Studios Austin, 2003) to modern computers as a real native
+program. It is not an emulator: the game's own code, recovered as readable C++, is compiled
+directly for your computer.
+
+---
+
+## How it works
+
+| Part | What it does |
+|---|---|
+| **[Vexx Decompiled](https://github.com/lester0310/Vexx-Decompiled)** | The game's source code, recovered from the GameCube version |
+| **Vexxed** (this repository) | Adapts that code to modern 64-bit computers, and adds what a PC game needs |
+| **[Aurora](https://github.com/encounter/aurora)** | Stands in for the GameCube's system software: graphics, window, controllers, saves and disc access |
+| **Your copy of the game** | Supplies the levels, models, sound and movies |
+
+Aurora draws with Direct3D 12 or Vulkan on Windows, Vulkan on Linux and Metal on macOS.
+
+## Requirements
+
+| What | Notes |
+|---|---|
+| CMake 3.25+ | `brew install cmake` on macOS |
+| Ninja | `brew install ninja` on macOS |
+| A C++20 compiler | Xcode or its Command Line Tools on macOS, Visual Studio 2022 on Windows, recent Clang or GCC on Linux |
+| Git | Aurora is a submodule |
+| Internet access for the first build | Aurora's dependencies are downloaded while CMake configures the project |
+
+The project is developed on macOS (Apple Silicon). Windows and Linux are supported targets, but have not been tested yet.
+
+## Building
+
+1. **Clone the repository with its submodule**
+
+   ```bash
+   git clone --recursive https://github.com/lester0310/Vexxed.git
+   cd Vexxed
+   ```
+
+   If you already cloned it without `--recursive`:
+
+   ```bash
+   git submodule update --init --recursive
+   ```
+
+2. **Configure and build**
+
+   ```bash
+   cmake --preset release
+   cmake --build --preset release
+   ```
+
+   Use `debug` instead of `release` for a debug build. On Windows, run these from a
+   *Developer PowerShell for VS 2022*.
+
+3. **Run it**
+
+   ```bash
+   ./build/release/vexxed
+   ```
+
+   You should see an empty, dark blue window.
+
+## Project layout
+
+| Path | What it holds |
+|---|---|
+| `src/` | The port's own code |
+| `extern/aurora/` | Aurora, as a Git submodule |
+| `CMakeLists.txt`, `CMakePresets.json` | Build configuration |
+| `docs/dashboard.html` | Progress dashboard (generated) |
+| `docs/progress/tasks.toml` | The port's milestones and tasks |
+| `tools/`, `tests/` | Dashboard generator and its tests |
+| `.github/workflows/` | Automatic builds for Windows, Linux and macOS |
+
+## Progress
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/progress/milestones-dark.svg">
+  <img src="docs/images/progress/milestones-light.svg" alt="Progress of each milestone, and how ready the source code of Vexx Decompiled is" width="100%">
+</picture>
+
+<!-- progress:start (generated by tools/generate_dashboard.py; edits here are overwritten) -->
+Updated 2026-12-25, from [`tasks.toml`](docs/progress/tasks.toml):
+
+| # | Milestone | Goal | Tasks done |
+|---:|---|---|---:|
+| 1 | **Project setup** (now) | A window opens on Windows, Linux and macOS. | 4 / 7 |
+| 2 | Bring in the game code | All of the game's code compiles and links for 64-bit computers. | 0 / 7 |
+| 3 | Read the game's files | The game loads its files from a disc image that the player chooses. | 0 / 4 |
+| 4 | Title screen | The game starts and shows its title screen and menus. | 0 / 4 |
+| 5 | First level playable | One level can be played from start to finish. | 0 / 5 |
+| 6 | The whole game | The game can be finished, with sound, saves and movies. | 0 / 5 |
+| 7 | Polish and release | Anyone can download it and play. | 0 / 4 |
+
+The port also depends on [Vexx Decompiled](https://github.com/lester0310/Vexx-Decompiled). On 2026-12-25, 98.6% of its code matched the original,
+62.5% of its functions had a name, and 28.2% of the data was defined in the source.
+<!-- progress:end -->
+
+The [progress dashboard](docs/dashboard.html) lists every task, with filters and a history. Download the
+repository and open the file in a browser. An Android version may follow once the desktop versions work.
+
+**To update the progress:** edit [`docs/progress/tasks.toml`](docs/progress/tasks.toml), then run this
+(Python 3.11 or later). It rewrites the dashboard, the pictures and the table above.
+
+```bash
+python3 tools/generate_dashboard.py
+```
+
+Add `--decomp <folder>` to also read the latest figures from your copy of Vexx Decompiled.
+
+## Contributing
+
+- For **the game's original code**, such as function names, matching and data, go to
+  [Vexx Decompiled](https://github.com/lester0310/Vexx-Decompiled).
+- For **the port**, such as platform support, graphics, sound and new features, this is the right place.
+
+Never add game files, or anything extracted from them, to an issue or a pull request.
+
+## Credits
+
+Vexxed would not be possible without:
+
+- **[Vexx Decompiled](https://github.com/lester0310/Vexx-Decompiled)**, the decompilation that this port is built from, and
+  **[Alex Westgarth's vexx-decomp](https://github.com/alexwestgarth/vexx-decomp)**, whose groundwork it continues.
+- **[Aurora](https://github.com/encounter/aurora)** by Luke Street and its contributors, the GameCube compatibility layer.
+- **[Dusklight](https://github.com/TwilitRealm/dusklight)**, the *Twilight Princess* port that showed how well
+  a decompilation and Aurora work together.
+- **Acclaim Studios Austin**, who made *Vexx*.
+
+## License
+
+The original work in this repository is released under the [MIT License](LICENSE). This does not cover
+*Vexx* itself, its assets or its trademarks, which belong to their respective owners. Third-party
+libraries keep their own licenses.
+
+The picture at the top is AI-generated fan art, not artwork from the game. It shows a character from *Vexx*,
+so the MIT License does not cover it either.
+
+Vexxed is an unofficial fan project. It is not affiliated with or endorsed by the owners of *Vexx*.
