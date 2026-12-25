@@ -1,0 +1,212 @@
+#include "level.hpp"
+
+#include "compiled_text.hpp"
+#include "tree_archive.hpp"
+
+#include <cmath>
+#include <map>
+#include <utility>
+
+namespace vexxed {
+namespace {
+
+using Vector = std::array<float, 3>;
+
+constexpr int kMostLevels = 8; // of objects that belong to objects
+
+// The names are those of the developers' computers: Y:\Data\... or $\Data\...
+std::string FileName(const std::string& name) {
+  const std::string clean = CleanFileName(name);
+  const std::size_t root = clean.find("data\\");
+  return root == std::string::npos ? clean : clean.substr(root);
+}
+
+// The settings that decide whether an object is drawn. Those of the object come after those of its type.
+struct Visibility {
+  bool isRendered = true;
+  bool isHidden = false;
+  double opacity = 1;
+
+  void Apply(const TextPart& settings) {
+    constexpr std::uint32_t kIsRendered = 64;
+    const auto bits = [](const TextPart& part) { return static_cast<std::uint32_t>(static_cast<std::int64_t>(part.Number())); };
+    for (const TextPart& part : settings.parts) {
+      if (part.name == "a_son" && (bits(part) & kIsRendered))
+        isRendered = true;
+      else if (part.name == "a_soff" && (bits(part) & kIsRendered))
+        isRendered = false;
+      else if (part.name == "invisible")
+        isRendered = part.Number() == 0;
+      else if (part.name == "hide")
+        isHidden = part.Number() != 0; // seconds, or less than 0 for ever
+      else if (part.name == "a_alp")
+        opacity = part.Number();
+    }
+  }
+  bool IsVisible() const { return isRendered && !isHidden && opacity > 0; }
+};
+
+struct Type {
+  std::string model;
+  std::vector<std::string> lists;
+  Visibility visibility;
+  bool isSky = false; // a white ball around the level, which the game colours by the time of day
+};
+
+struct Origin {
+  Vector position{}, degrees{}, scale{1, 1, 1};
+};
+
+class Loader {
+public:
+  Loader(Level& level, const Level::ReadFile& read) : m_level(level), m_read(read) {}
+
+  // Returns null if the type cannot be read.
+  const Type* FindType(const std::string& name, std::string& error) {
+    const auto [found, isNew] = m_types.try_emplace(name);
+    if (isNew)
+      found->second = ReadType(name, error);
+    return found->second ? &*found->second : nullptr;
+  }
+
+  bool AddList(const std::string& name, const Origin* origin, int depth, std::string& error) {
+    const auto parts = ReadParts(name, error);
+    if (!parts)
+      return false;
+    for (const TextPart& part : *parts) {
+      if ((part.name == "actor" || part.name == "fragment") && !AddObject(part, origin, depth, error))
+        return false;
+    }
+    return true;
+  }
+
+private:
+  const std::vector<TextPart>* ReadParts(const std::string& name, std::string& error) {
+    auto& parts = m_files[name];
+    if (!parts) {
+      const auto data = m_read(name, error);
+      if (data)
+        parts = ParseCompiledText(*data, error);
+    }
+    return parts ? &*parts : nullptr;
+  }
+
+  std::optional<Type> ReadType(const std::string& name, std::string& error) {
+    const auto parts = ReadParts(name, error);
+    if (!parts)
+      return std::nullopt;
+    Type type;
+    for (const TextPart& part : *parts) {
+      if (part.name != "actor")
+        continue;
+      for (const TextPart& property : part.parts) {
+        if (property.name == "actor_mesh" && !property.text.empty())
+          type.model = FileName(property.text);
+        else if (property.name == "actor_code")
+          type.isSky = property.text == "SkyColorSphere";
+        else if (property.name == "actorinstances" && !property.text.empty())
+          type.lists.push_back(FileName(property.text));
+        else if (property.name == "actor_variables")
+          type.visibility.Apply(property);
+      }
+      return type;
+    }
+    error = "this file does not describe an object: " + name;
+    return std::nullopt;
+  }
+
+  bool AddObject(const TextPart& part, const Origin* origin, int depth, std::string& error) {
+    Origin place;
+    const auto read = [&](const char* name, Vector& out) {
+      const TextPart* property = part.Find(name);
+      if (!property)
+        return true;
+      if (property->numbers.size() != 3)
+        return false;
+      for (std::size_t i = 0; i < 3; ++i) {
+        out[i] = static_cast<float>(property->numbers[i]);
+        if (!std::isfinite(out[i]))
+          return false;
+      }
+      return true;
+    };
+    if (!read("pos", place.position) || !read("rot", place.degrees) || !read("scale", place.scale)) {
+      error = "an object has no valid place";
+      return false;
+    }
+    if (origin) {
+      place.position = Transform(PlaceObject(origin->position, origin->degrees, origin->scale), place.position);
+      for (std::size_t i = 0; i < 3; ++i) {
+        place.degrees[i] += origin->degrees[i];
+        place.scale[i] *= origin->scale[i];
+      }
+    }
+    const std::string typeName = FileName(part.text);
+    if (typeName.ends_with("\\jinxstartpoint.atr") && !m_level.start)
+      m_level.start = Level::Start{place.position, place.degrees[1]};
+
+    std::string typeError;
+    const Type* type = FindType(typeName, typeError);
+    if (!type) {
+      ++m_level.unknown; // the disc lacks a few that the developers no longer used
+      return true;
+    }
+    Visibility visibility = type->visibility;
+    if (const TextPart* settings = part.Find("actor_variables"))
+      visibility.Apply(*settings);
+    if (!type->model.empty()) {
+      if (visibility.IsVisible() && !type->isSky)
+        m_level.objects.push_back({type->model, PlaceObject(place.position, place.degrees, place.scale)});
+      else
+        ++m_level.hidden;
+    }
+    if (depth == kMostLevels) {
+      error = "the objects of this level contain each other";
+      return false;
+    }
+    for (const std::string& list : type->lists) {
+      if (!AddList(list, &place, depth + 1, error))
+        return false;
+    }
+    return true;
+  }
+
+  Level& m_level;
+  const Level::ReadFile& m_read;
+  std::map<std::string, std::optional<Type>> m_types;
+  std::map<std::string, std::optional<std::vector<TextPart>>> m_files;
+};
+
+} // namespace
+
+Matrix PlaceObject(const Vector& position, const Vector& degrees, const Vector& scale) {
+  constexpr float kRadians = 3.14159265f / 180;
+  const float sx = std::sin(degrees[0] * kRadians), cx = std::cos(degrees[0] * kRadians);
+  const float sy = std::sin(degrees[1] * kRadians), cy = std::cos(degrees[1] * kRadians);
+  const float sz = std::sin(degrees[2] * kRadians), cz = std::cos(degrees[2] * kRadians);
+  Matrix m = {{{cy * cz + sy * sx * sz, sy * sx * cz - cy * sz, sy * cx, position[0]},
+               {cx * sz, cx * cz, -sx, position[1]},
+               {cy * sx * sz - sy * cz, sy * sz + cy * sx * cz, cy * cx, position[2]}}};
+  for (auto& row : m) {
+    for (std::size_t i = 0; i < 3; ++i)
+      row[i] *= scale[i];
+  }
+  return m;
+}
+
+std::optional<Level> Level::Load(const std::string& name, const ReadFile& read, std::string& error) {
+  Level level;
+  Loader loader(level, read);
+  const Type* type = loader.FindType(CleanFileName(name), error);
+  if (!type)
+    return std::nullopt;
+  if (!type->model.empty())
+    level.objects.push_back({type->model, kNoChange});
+  for (const std::string& list : type->lists) {
+    if (!loader.AddList(list, nullptr, 0, error))
+      return std::nullopt;
+  }
+  return level;
+}
+
+} // namespace vexxed

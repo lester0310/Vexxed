@@ -111,7 +111,7 @@ goal = "The game loads its files from a disc image that the player chooses."
   [[milestone.task]]
   title = "Convert the byte order of each file type"
   status = "doing"
-  note = "Done: 2,832 textures, 6 fonts, 151 text files, all 1,306 fixed models, all 100 models with a skeleton and all animations. Next: facial expressions and levels."
+  note = "Done: 2,832 textures, 6 fonts, 151 text files, all 1,306 fixed models, all 100 models with a skeleton, all animations, and the ground and objects of the levels. Next: facial expressions, and what can be walked on (collision)."
 
 [[milestone]]
 id = "title"
@@ -143,7 +143,8 @@ goal = "One level can be played from start to finish."
 
   [[milestone.task]]
   title = "A level loads and is drawn"
-  status = "todo"
+  status = "doing"
+  note = "vexxed --level draws the ground and the visible objects of 87 levels; 19 more are menus and displays that need the menu code. Missing: characters, the sky's colour, lights, glowing effects, animated water, and loading through the game's own code."
 
   [[milestone.task]]
   title = "Characters are animated"

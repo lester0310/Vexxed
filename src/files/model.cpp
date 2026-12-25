@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <map>
+#include <utility>
 
 namespace vexxed {
 namespace {
@@ -163,6 +164,15 @@ std::optional<Model> Model::Parse(const Bytes& file, std::string& error) {
       }
     }
   }
+  // Whoever draws must send the vertices again after each change of the set, so keep the strips of a set
+  // together. The transparent ones stay in their order, because it can be seen.
+  std::stable_sort(model.strips.begin(), model.strips.end(), [&](const Strips& a, const Strips& b) {
+    const bool transparentA = model.materials[a.material].blending == Blending::Transparent;
+    const bool transparentB = model.materials[b.material].blending == Blending::Transparent;
+    if (transparentA || transparentB)
+      return !transparentA;
+    return std::pair(a.vertices, a.material) < std::pair(b.vertices, b.material);
+  });
   if (model.strips.empty() && model.triangles.empty())
     return model; // some objects have nothing to show, and then the size means nothing
   const Part* top = FindPart(*parts, 1, "NODE");

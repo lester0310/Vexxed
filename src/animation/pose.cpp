@@ -17,31 +17,6 @@ Matrix MakeMatrix(const Turn& q, const Vector& move) {
            {2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y), move[2]}}};
 }
 
-Vector Rotate(const Matrix& m, const Vector& v) {
-  Vector out;
-  for (std::size_t i = 0; i < 3; ++i)
-    out[i] = m[i][0] * v[0] + m[i][1] * v[1] + m[i][2] * v[2];
-  return out;
-}
-
-Vector Transform(const Matrix& m, const Vector& v) {
-  Vector out = Rotate(m, v);
-  for (std::size_t i = 0; i < 3; ++i)
-    out[i] += m[i][3];
-  return out;
-}
-
-// First `b`, then `a`.
-Matrix Multiply(const Matrix& a, const Matrix& b) {
-  Matrix out;
-  for (std::size_t row = 0; row < 3; ++row) {
-    for (std::size_t column = 0; column < 4; ++column)
-      out[row][column] = a[row][0] * b[0][column] + a[row][1] * b[1][column] + a[row][2] * b[2][column];
-    out[row][3] += a[row][3];
-  }
-  return out;
-}
-
 Animation::Key Blend(const Animation::Key& a, const Animation::Key& b, float amount) {
   float dot = 0;
   for (std::size_t i = 0; i < 4; ++i)

@@ -1,0 +1,138 @@
+// Tests of the compiled text reader and of the level reader, with files made here.
+#include "files/compiled_text.hpp"
+#include "files/level.hpp"
+#include "part_builder.hpp"
+
+#include <cmath>
+#include <cstdio>
+#include <limits>
+#include <map>
+
+using namespace vexxed;
+
+static int failures = 0;
+#define CHECK(condition) \
+  do { if (!(condition)) { std::printf("%s:%d: %s\n", __FILE__, __LINE__, #condition); ++failures; } } while (false)
+
+static bool Near(float a, float b) { return std::fabs(a - b) < 0.001f; }
+
+static Bytes Join(std::initializer_list<Bytes> parts) {
+  Bytes out;
+  for (const Bytes& part : parts)
+    out.insert(out.end(), part.begin(), part.end());
+  return out;
+}
+static Bytes Name(const std::string& text) {
+  return Join({{static_cast<std::uint8_t>(text.size())}, Text(text), {0}});
+}
+// A part whose size is stored in 2 bytes
+static Bytes Part2(int type, const std::string& name, const Bytes& contents) {
+  const auto size = contents.size();
+  return Join({{static_cast<std::uint8_t>(0x80 | type), 0, static_cast<std::uint8_t>(size >> 8), static_cast<std::uint8_t>(size)},
+               Name(name), contents});
+}
+static Bytes TextOf(const std::string& name, const std::string& text) { return Part2(11, name, Join({Text(text), {0}})); }
+static Bytes File(std::initializer_list<Bytes> parts) { return Join({{1}, Text("ati"), Join(parts)}); }
+static Bytes Object(const std::string& type, float x, float yaw, float scale, const Bytes& settings = {}) {
+  return Part2(2, "ACTOR", Join({Name(type), Part2(10, "POS", Data(x, 0.0f, 0.0f)), Part2(10, "ROT", Data(0.0f, yaw, 0.0f)),
+                                 Part2(10, "SCALE", Data(scale, scale, scale)), Part2(1, "ACTOR_VARIABLES", settings)}));
+}
+static Bytes Type(const std::string& model, const std::string& list = "", const Bytes& settings = {}, const std::string& code = "Actor") {
+  Bytes contents = Join({Name("Y:\\Data\\x.atr"), TextOf("ACTOR_CODE", code)});
+  if (!model.empty())
+    contents = Join({contents, TextOf("ACTOR_MESH", model)});
+  if (!list.empty())
+    contents = Join({contents, TextOf("ACTORINSTANCES", list)});
+  return File({Part2(2, "ACTOR", Join({contents, Part2(1, "ACTOR_VARIABLES", settings)}))});
+}
+
+static void TestCompiledText() {
+  std::string error;
+  const Bytes good = File({Part2(1, "Group", Join({
+      Part2(5, "a", {0xFF, 2}), Part2(6, "b", {0xFF, 0xFE}), Part2(7, "c", Data(0xFFFFFFFDu)), Part2(8, "d", {200}),
+      Part2(9, "e", {1, 0}), Part2(10, "f", Data(1.5f)), TextOf("g", "Hello"),
+      Join({{0x05, 0}, Name("none")}),                      // without a size
+      Join({{0x45, 0, 1}, Name("small"), {7}}),             // a size of 1 byte
+      Join({{0xE5, 0, 0, 0, 0, 1, 0, 9}, Name("big"), {8}}) // a size of 4 bytes, and a count
+  }))});
+  const auto parts = ParseCompiledText(good, error);
+  CHECK(parts && parts->size() == 1 && (*parts)[0].name == "group" && (*parts)[0].parts.size() == 10);
+  if (parts && parts->size() == 1) {
+    const TextPart& group = (*parts)[0];
+    const auto number = [&](const char* name) { return group.Find(name) ? group.Find(name)->Number(99) : 98; };
+    CHECK(number("a") == -1 && group.Find("a")->numbers.size() == 2 && number("b") == -2 && number("c") == -3);
+    CHECK(number("d") == 200 && number("e") == 256 && number("f") == 1.5 && group.Find("g")->text == "Hello");
+    CHECK(number("none") == 99 && number("small") == 7 && number("big") == 8 && !group.Find("other"));
+  }
+  CHECK(!ParseCompiledText({}, error) && !ParseCompiledText(Text("Actor = \"plain text\""), error));
+  for (std::size_t size = 5; size < good.size(); ++size)
+    CHECK(!ParseCompiledText(Bytes(good.begin(), good.begin() + static_cast<std::ptrdiff_t>(size)), error));
+  Bytes deep;
+  for (int i = 0; i < 100; ++i)
+    deep = Part2(1, "g", deep);
+  CHECK(!ParseCompiledText(File({deep}), error));
+}
+
+static void TestLevel() {
+  std::map<std::string, Bytes> disc;
+  const auto read = [&](const std::string& name, std::string& error) -> std::optional<Bytes> {
+    const auto found = disc.find(name);
+    if (found == disc.end()) {
+      error = "missing: " + name;
+      return std::nullopt;
+    }
+    return found->second;
+  };
+  const Bytes off = Part2(8, "A_SOFF", {192}), on = Part2(8, "A_SON", {64});
+  disc["data\\level.atr"] = Type("$\\Data\\ground.mtf", "$\\Data\\level.ati");
+  disc["data\\tree.atr"] = Type("$/\\DATA\\tree.mtf");
+  disc["data\\ghost.atr"] = Type("$\\Data\\ghost.mtf", "", off);
+  disc["data\\region.atr"] = Type("");
+  disc["data\\jinxstartpoint.atr"] = Type("");
+  disc["data\\sky.atr"] = Type("$\\Data\\sky.mtf", "", {}, "SkyColorSphere");
+  disc["data\\house.atr"] = Type("$\\Data\\house.mtf", "$\\Data\\house.ati");
+  disc["data\\house.ati"] = File({Object("Y:\\Data\\tree.atr", 1, 0, 1)});
+  disc["data\\level.ati"] = File({
+      Object("Y:\\Data\\tree.atr", 5, 90, 2), Object("Y:\\Data\\ghost.atr", 0, 0, 1), Object("Y:\\Data\\ghost.atr", 7, 0, 1, on),
+      Object("Y:\\Data\\region.atr", 0, 0, 1), Object("Y:\\Data\\jinxstartpoint.atr", 3, 45, 1),
+      Object("Y:\\Data\\sky.atr", 0, 0, 1), Object("Y:\\Data\\gone.atr", 0, 0, 1),
+      Object("Y:\\Data\\tree.atr", 0, 0, 1, Part2(10, "HIDE", Data(-1.0f))),
+      Object("Y:\\Data\\tree.atr", 0, 0, 1, Part2(10, "A_ALP", Data(0.0f))),
+      Object("Y:\\Data\\tree.atr", 0, 0, 1, Part2(4, "INVISIBLE", {1})),
+      Object("Y:\\Data\\house.atr", 10, 90, 2), Part2(1, "NAVDATA", {})});
+  std::string error;
+  const auto level = Level::Load("Data/level.atr", read, error);
+  CHECK(level.has_value());
+  if (level) {
+    CHECK(level->objects.size() == 5 && level->hidden == 5 && level->unknown == 1);
+    CHECK(level->start && level->start->position[0] == 3 && level->start->degrees == 45);
+  }
+  if (level && level->objects.size() == 5) {
+    const auto& o = level->objects;
+    CHECK(o[0].model == "data\\ground.mtf" && o[0].place == kNoChange && o[1].model == "data\\tree.mtf");
+    // Twice as large, a quarter around the vertical axis (z becomes x), then moved
+    const auto point = Transform(o[1].place, {0, 1, 1});
+    CHECK(Near(point[0], 7) && Near(point[1], 2) && Near(point[2], 0));
+    CHECK(o[2].model == "data\\ghost.mtf" && o[2].place[0][3] == 7);
+    CHECK(o[3].model == "data\\house.mtf" && o[4].model == "data\\tree.mtf");
+    // The tree of the house: 1 to its right, but the house is turned and twice as large
+    const auto tree = Transform(o[4].place, {0, 0, 1});
+    CHECK(Near(tree[0], 12) && Near(tree[2], -2));
+  }
+  disc["data\\house.ati"] = File({Object("Y:\\Data\\house.atr", 0, 0, 1)}); // contains itself
+  CHECK(!Level::Load("data\\level.atr", read, error));
+  disc["data\\level.ati"] = File({Object("Y:\\Data\\tree.atr", std::numeric_limits<float>::infinity(), 0, 1)});
+  CHECK(!Level::Load("data\\level.atr", read, error));
+  CHECK(!Level::Load("data\\other.atr", read, error));
+
+  // All three turns: z first, then x, then y
+  const auto turned = Transform(PlaceObject({0, 0, 0}, {90, 90, 90}, {1, 1, 1}), {1, 0, 0}); // x -> y -> z -> x
+  CHECK(Near(turned[0], 1) && Near(turned[1], 0) && Near(turned[2], 0));
+}
+
+int main() {
+  TestCompiledText();
+  TestLevel();
+  std::printf(failures == 0 ? "All tests passed\n" : "%d checks failed\n", failures);
+  return failures == 0 ? 0 : 1;
+}

@@ -5,14 +5,12 @@
 
 #include "files/animation.hpp"
 #include "files/character.hpp"
+#include "files/matrix.hpp"
 
 #include <array>
 #include <vector>
 
 namespace vexxed {
-
-// Turns and moves a point: 3 rows of 4 numbers, the last of each row is the move.
-using Matrix = std::array<std::array<float, 4>, 3>;
 
 // What to do with each bone's vertices, which are stored at rest, at this moment of the animation. After
 // its end, the animation starts again. The character and the animation must have the same number of bones.

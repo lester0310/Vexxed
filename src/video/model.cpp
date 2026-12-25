@@ -7,8 +7,10 @@
 #include <dolphin/mtx.h>
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <optional>
+#include <utility>
 
 namespace vexxed {
 namespace {
@@ -37,7 +39,17 @@ void SetUpVertices(const Model::Vertices& vertices) {
   }
 }
 
-void DrawStrips(const Model& model, const std::vector<Texture>& textures, bool transparent) {
+// The places as matrices from the model to the camera
+using Views = std::vector<Matrix>;
+
+void LoadView(const Matrix& view) {
+  Mtx matrix;
+  for (std::size_t row = 0; row < 3; ++row)
+    std::copy_n(view[row].data(), 4, matrix[row]);
+  GXLoadPosMtxImm(matrix, GX_PNMTX0);
+}
+
+void DrawStrips(const Model& model, const std::vector<Texture>& textures, const Views& views, bool transparent) {
   std::optional<std::size_t> material, vertices;
   for (const Model::Strips& strips : model.strips) {
     if ((model.materials[strips.material].blending == Model::Blending::Transparent) != transparent)
@@ -48,11 +60,17 @@ void DrawStrips(const Model& model, const std::vector<Texture>& textures, bool t
       SetUpVertices(model.vertices[strips.vertices]);
     material = strips.material;
     vertices = strips.vertices;
-    GXCallDisplayList(strips.commands.data(), static_cast<u32>(strips.commands.size()));
+    for (const Matrix& view : views) {
+      LoadView(view);
+      GXCallDisplayList(strips.commands.data(), static_cast<u32>(strips.commands.size()));
+    }
   }
 }
 
-void DrawSortedTriangles(const Model& model, const std::vector<Texture>& textures, const Mtx view) {
+void DrawSortedTriangles(const Model& model, const std::vector<Texture>& textures, const Matrix& view) {
+  if (model.triangles.empty())
+    return;
+  LoadView(view);
   struct Item {
     float depth;
     const Model::Triangle* triangle;
@@ -97,20 +115,69 @@ void DrawSortedTriangles(const Model& model, const std::vector<Texture>& texture
   }
 }
 
+
+void DrawAll(const std::vector<std::pair<const Model*, const std::vector<Texture>*>>& models, const std::vector<Views>& views) {
+  GXSetNumChans(1);
+  GXSetChanCtrl(GX_COLOR0A0, GX_FALSE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT_NULL, GX_DF_NONE, GX_AF_NONE);
+  GXSetZMode(GX_TRUE, GX_LEQUAL, GX_TRUE);
+  for (std::size_t i = 0; i < models.size(); ++i)
+    DrawStrips(*models[i].first, *models[i].second, views[i], false);
+
+  // What can be seen through comes last, from back to front.
+  GXSetZMode(GX_TRUE, GX_LEQUAL, GX_FALSE);
+  struct Item {
+    float depth;
+    std::size_t model;
+    const Matrix* view;
+  };
+  std::vector<Item> items;
+  for (std::size_t i = 0; i < models.size(); ++i) {
+    const Model& model = *models[i].first;
+    const bool hasTransparent = !model.triangles.empty() || std::any_of(model.strips.begin(), model.strips.end(), [&](const auto& strips) {
+      return model.materials[strips.material].blending == Model::Blending::Transparent;
+    });
+    if (!hasTransparent)
+      continue;
+    const std::array<float, 3> middle = {(model.low[0] + model.high[0]) / 2, (model.low[1] + model.high[1]) / 2,
+                                         (model.low[2] + model.high[2]) / 2};
+    for (const Matrix& view : views[i])
+      items.push_back({Transform(view, middle)[2], i, &view});
+  }
+  std::stable_sort(items.begin(), items.end(), [](const Item& a, const Item& b) { return a.depth < b.depth; });
+  for (const Item& item : items) {
+    const auto& [model, textures] = models[item.model];
+    DrawStrips(*model, *textures, {*item.view}, true);
+    DrawSortedTriangles(*model, *textures, *item.view);
+  }
+  FinishMaterials();
+}
+
+Matrix ToMatrix(const Mtx view) {
+  Matrix out;
+  for (std::size_t row = 0; row < 3; ++row)
+    std::copy_n(view[row], 4, out[row].data());
+  return out;
+}
+
 } // namespace
 
 void DrawModel(const Model& model, const std::vector<Texture>& textures, float degrees) {
   Mtx view;
   SetUpCamera(model.low, model.high, degrees, view);
-  GXSetNumChans(1);
-  GXSetChanCtrl(GX_COLOR0A0, GX_FALSE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT_NULL, GX_DF_NONE, GX_AF_NONE);
-  GXSetZMode(GX_TRUE, GX_LEQUAL, GX_TRUE);
-  DrawStrips(model, textures, false);
-  GXSetZMode(GX_TRUE, GX_LEQUAL, GX_FALSE);
-  DrawStrips(model, textures, true);
-  DrawSortedTriangles(model, textures, view);
+  DrawAll({{&model, &textures}}, {{ToMatrix(view)}});
+}
 
-  FinishMaterials();
+void DrawModels(const std::vector<PlacedModel>& models, const Mtx view) {
+  const Matrix camera = ToMatrix(view);
+  std::vector<std::pair<const Model*, const std::vector<Texture>*>> list;
+  std::vector<Views> views;
+  for (const PlacedModel& placed : models) {
+    list.emplace_back(&placed.model, &placed.textures);
+    Views& out = views.emplace_back();
+    for (const Matrix& place : placed.places)
+      out.push_back(Multiply(camera, place));
+  }
+  DrawAll(list, views);
 }
 
 } // namespace vexxed

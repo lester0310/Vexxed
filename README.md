@@ -102,7 +102,9 @@ nobody has run it there yet.
    | `--texture NAME` | Shows another texture of the game |
    | `--text NAME` | Shows the texts of a file in the game's font, such as `data/text/german/mainmenu.txm` |
    | `--model NAME` | Shows a 3D model, turning slowly, such as `data/actors/jinx/jinx_model.atf` (Vexx) |
-   | `--turn DEGREES` | Turns the model by this angle at the start |
+   | `--level NAME` | Shows a level, turning slowly, such as `data/levels/world2/final/daggercrag/daggercrag.atr` |
+   | `--inside` | Looks around the level from where Vexx starts |
+   | `--turn DEGREES` | Turns the model or level by this angle at the start |
    | `--animation NAME` | Moves the character of `--model`, such as `data/actors/jinx/animations/jinx_walk.anm` |
    | `--time SECONDS` | Starts the animation at this moment |
    | `--line N` | Starts with text number N |
@@ -119,6 +121,7 @@ GameCube version (`GJXP51`). Put the image in `orig/`, which Git ignores.
 ./build/release/vexxed-files orig/rom.rvz list textures/frontend
 ./build/release/vexxed-files orig/rom.rvz models world2
 ./build/release/vexxed-files orig/rom.rvz animations jinx
+./build/release/vexxed-files orig/rom.rvz levels
 ./build/release/vexxed-files orig/rom.rvz extract orig/files data/text
 ```
 
@@ -129,7 +132,7 @@ The extracted files belong to the game's owners. Do not share them or add them t
 | Path | What it holds |
 |---|---|
 | `src/` | The port's own code |
-| `src/files/` | Reads the disc image, the game's `.tre` archives, textures, fonts, texts, models and animations |
+| `src/files/` | Reads the disc image, the game's `.tre` archives, textures, fonts, texts, models, animations and levels |
 | `src/animation/` | Moves the bones and vertices of the characters |
 | `src/video/` | Draws pictures, text and models, and saves screenshots |
 | `src/tools/` | `vexxed-files`, the tool for looking at the game's files |
