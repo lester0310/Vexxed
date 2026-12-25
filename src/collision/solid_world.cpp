@@ -155,6 +155,7 @@ std::optional<Touch> TouchFace(const CollisionMesh& mesh, const Face& face, cons
   bool testCorner[3] = {};
   for (std::size_t i = 0; i < 3; ++i) {
     const std::size_t next = (i + 1) % 3;
+    testCorner[i] = false; // like the game, which forgets here what the edge before found out
     if (face.SkipsEdge(i)) {
       testCorner[i] = testCorner[next] = true;
       continue;

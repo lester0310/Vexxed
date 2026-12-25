@@ -173,9 +173,27 @@ static void TestHits() {
   CHECK(MakeVisible({}).strips.empty());
 }
 
+// The game forgets that a corner needs a test when it goes on to the next edge. So it matters which corner is the first.
+// The expected results are those of the game's own code, built for this computer.
+static void TestCornerOrder() {
+  const Vector corners[3] = {{0, 0, 0}, {0, 0, 4}, {4, 0, 0}};
+  for (std::size_t first = 0; first < 3; ++first) {
+    CollisionMesh mesh;
+    for (std::size_t i = 0; i < 3; ++i)
+      mesh.corners.push_back(corners[(first + i) % 3]);
+    mesh.faces = {{{0, 1, 2}, {0, 1, 0}, 0}};
+    mesh.faceLists = {0};
+    mesh.nodes = {{{-9, -9, -9}, {9, 9, 9}, {}, 0, 1}};
+    const auto hit = FindHit(mesh, {-0.75f, 0.5f, 4.5f}, {0, -0.5f, -2.25f}, 1);
+    CHECK(hit.has_value() == (first == 1));
+    CHECK(!hit || std::fabs(hit->fraction - 0.0238237f) < 0.0001f);
+  }
+}
+
 int main() {
   TestReader();
   TestHits();
+  TestCornerOrder();
   std::printf(failures == 0 ? "All tests passed\n" : "%d checks failed\n", failures);
   return failures == 0 ? 0 : 1;
 }

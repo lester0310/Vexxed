@@ -55,8 +55,8 @@ goal = "All of the game's code compiles and links for 64-bit computers."
 
   [[milestone.task]]
   title = "Decide how the code gets here from Vexx Decompiled"
-  status = "todo"
-  note = "Copy, submodule or import script."
+  status = "doing"
+  note = "A trial with the game's collision code worked: docs/notes/game-code-trial.md. It recommends a submodule, with the fixes made in Vexx Decompiled. Not decided yet."
 
   [[milestone.task]]
   title = "Recover the data inside the program"
@@ -66,7 +66,7 @@ goal = "All of the game's code compiles and links for 64-bit computers."
   [[milestone.task]]
   title = "One shared definition for each class"
   status = "waiting"
-  note = "Work in Vexx Decompiled (step 5a of its naming plan)."
+  note = "Work in Vexx Decompiled (step 5a of its naming plan). The trial showed why: two files that describe a type differently still compile, but give wrong results."
 
   [[milestone.task]]
   title = "Replace raw memory offsets with named fields"

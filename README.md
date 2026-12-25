@@ -181,7 +181,8 @@ The extracted files belong to the game's owners. Do not share them or add them t
 | `docs/dashboard.html` | Progress dashboard (generated) |
 | `docs/notes/` | What was found out for later, such as the original's cheats |
 | `docs/progress/tasks.toml` | The port's milestones and tasks |
-| `tools/` | Dashboard generator |
+| `docs/notes/` | Findings and plans |
+| `tools/` | Dashboard generator, and a count of the game code that compiles for 64-bit computers |
 | `tests/` | Tests of the dashboard and of the file readers |
 | `.github/workflows/` | Automatic builds for Windows, Linux and macOS |
 
