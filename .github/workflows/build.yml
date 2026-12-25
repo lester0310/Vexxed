@@ -54,6 +54,7 @@ jobs:
         run: |
           set -o pipefail
           cmake --build --preset release 2>&1 | tee build.log
+      - run: ctest --test-dir build/release --output-on-failure
       - name: Show the errors on the summary page
         if: failure()
         shell: bash

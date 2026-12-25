@@ -92,15 +92,20 @@ goal = "The game loads its files from a disc image that the player chooses."
 
   [[milestone.task]]
   title = "Choose and check a disc image on first run"
-  status = "todo"
+  status = "doing"
+  note = "The check for the European version works. The window to choose a file is missing."
 
   [[milestone.task]]
   title = "Open files on the disc through Aurora"
-  status = "todo"
+  status = "done"
+  done = "2026-12-25"
+  proof = "vexxed-files opens an RVZ image of GJXP51 and reads the 706 MiB archive on it (macOS)"
 
   [[milestone.task]]
   title = "Read the supertree (.tre) archives"
-  status = "todo"
+  status = "done"
+  done = "2026-12-25"
+  proof = "All 4,217 files match their checksums and have a name; tests/tree_archive_test.cpp passes"
 
   [[milestone.task]]
   title = "Convert the byte order of each file type"

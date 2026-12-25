@@ -7,7 +7,7 @@
 *A native port of **Vexx** for Windows, Linux and macOS*
 
 ![Status](https://img.shields.io/badge/Status-Early%20development-orange?style=flat-square)
-![Progress](https://img.shields.io/badge/Tasks%20done-4%20%2F%2036-d29922?style=flat-square)
+![Progress](https://img.shields.io/badge/Tasks%20done-6%20%2F%2036-d29922?style=flat-square)
 ![Playable](https://img.shields.io/badge/Playable-Not%20yet-d1242f?style=flat-square)
 ![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20Linux%20%7C%20macOS-6a5acd?style=flat-square)
 ![Language](https://img.shields.io/badge/Language-C%2B%2B20-00599c?style=flat-square&logo=cplusplus&logoColor=white)
@@ -96,16 +96,33 @@ nobody has run it there yet.
 
    You should see an empty, dark blue window.
 
+## Looking at the game's files
+
+`vexxed-files` lists, checks and extracts the files of your own disc image. It needs the European
+GameCube version (`GJXP51`). Put the image in `orig/`, which Git ignores.
+
+```bash
+./build/release/vexxed-files orig/rom.rvz check
+./build/release/vexxed-files orig/rom.rvz list textures/frontend
+./build/release/vexxed-files orig/rom.rvz extract orig/files data/text
+```
+
+The extracted files belong to the game's owners. Do not share them or add them to this repository.
+
 ## Project layout
 
 | Path | What it holds |
 |---|---|
 | `src/` | The port's own code |
+| `src/files/` | Reads the disc image and the game's `.tre` archives |
+| `src/tools/` | `vexxed-files`, the tool for looking at the game's files |
+| `orig/` | Your own disc image (ignored by Git) |
 | `extern/aurora/` | Aurora, as a Git submodule |
 | `CMakeLists.txt`, `CMakePresets.json` | Build configuration |
 | `docs/dashboard.html` | Progress dashboard (generated) |
 | `docs/progress/tasks.toml` | The port's milestones and tasks |
-| `tools/`, `tests/` | Dashboard generator and its tests |
+| `tools/` | Dashboard generator |
+| `tests/` | Tests of the dashboard and of the archive reader |
 | `.github/workflows/` | Automatic builds for Windows, Linux and macOS |
 
 ## Progress
@@ -122,7 +139,7 @@ Updated 2026-12-25, from [`tasks.toml`](docs/progress/tasks.toml):
 |---:|---|---|---:|
 | 1 | **Project setup** (now) | A window opens on Windows, Linux and macOS. | 4 / 7 |
 | 2 | Bring in the game code | All of the game's code compiles and links for 64-bit computers. | 0 / 7 |
-| 3 | Read the game's files | The game loads its files from a disc image that the player chooses. | 0 / 4 |
+| 3 | Read the game's files | The game loads its files from a disc image that the player chooses. | 2 / 4 |
 | 4 | Title screen | The game starts and shows its title screen and menus. | 0 / 4 |
 | 5 | First level playable | One level can be played from start to finish. | 0 / 5 |
 | 6 | The whole game | The game can be finished, with sound, saves and movies. | 0 / 5 |
