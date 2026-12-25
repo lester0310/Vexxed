@@ -25,8 +25,8 @@ private:
   std::bitset<SDL_SCANCODE_COUNT> m_held; // the keys, by their place on the keyboard
   float m_mouseRight = 0, m_mouseUp = 0;  // since the last frame, in degrees
   float m_wheel = 0;
-  bool m_reset = false;
-  bool m_resetHeld = false; // on the controller
+  bool m_reset = false, m_walls = false, m_view = false; // pressed since the last frame
+  unsigned m_buttons = 0;                                // that were held on the controller in the last frame
 };
 
 } // namespace vexxed

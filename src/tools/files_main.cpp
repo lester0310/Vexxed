@@ -1,6 +1,7 @@
 // vexxed-files: list, check and extract the files of the player's own disc image.
 #include "files/animation.hpp"
 #include "files/character.hpp"
+#include "files/collision.hpp"
 #include "files/compiled_text.hpp"
 #include "files/film.hpp"
 #include "files/font.hpp"
@@ -81,6 +82,8 @@ bool Readable(vexxed::GameFiles& files, const std::string& type, const Bytes& da
     const auto model = vexxed::Model::Parse(data, error);
     if (!model)
       return false;
+    if (vexxed::CollisionMesh::HasCollision(data) && !vexxed::CollisionMesh::Parse(data, error))
+      return false;
     textures = model->textureNames;
   } else if (type == ".atf") {
     const auto character = vexxed::Character::Parse(data, error);
@@ -138,21 +141,22 @@ int Check(vexxed::GameFiles& files) {
 
   // The inner archives do not give names, so only the types that show in the contents can be checked.
   read.clear();
-  std::size_t total = 0;
+  std::size_t total = 0, solid = 0;
   const std::size_t innerBad = VisitInnerFiles(files, [&](const Bytes& data) {
     ++total;
     if (vexxed::Model::HasSkeleton(data))
       count("a model with a skeleton of an inner archive", ".atf", data);
-    else if (vexxed::Model::IsModel(data))
+    else if (vexxed::Model::IsModel(data)) {
       count("a model of an inner archive", ".mtf", data);
-    else if (vexxed::Animation::IsAnimation(data))
+      solid += vexxed::CollisionMesh::HasCollision(data) ? 1 : 0;
+    } else if (vexxed::Animation::IsAnimation(data))
       count("an animation of an inner archive", ".anm", data);
     else if (data.size() > 4 && data[0] == 1 && data[1] == 'a' && data[2] == 't' && (data[3] == 'r' || data[3] == 'i'))
       count("an object file of an inner archive", data[3] == 'r' ? ".atr" : ".ati", data);
   });
   std::printf("%zu inner archives with %zu different files, %zu damaged\n", files.Inner().size(), total + innerBad, innerBad);
-  std::printf("Readable: %zu fixed models, %zu with a skeleton, %zu animations, %zu types of objects\n", read[".mtf"],
-              read[".atf"], read[".anm"], read[".atr"]);
+  std::printf("Readable: %zu fixed models (%zu with collision), %zu with a skeleton, %zu animations, %zu types of objects\n", read[".mtf"],
+              solid, read[".atf"], read[".anm"], read[".atr"]);
   std::printf("Not readable: %zu\n", unreadable);
   return bad == 0 && innerBad == 0 && unreadable == 0 ? 0 : 1;
 }

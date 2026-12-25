@@ -1,0 +1,54 @@
+// Finds out where something round that moves through a level meets a solid surface.
+//
+// The rules follow collision_octree_sphere_collision.cpp and intersection.cpp of Vexx Decompiled: surfaces
+// stop only what comes from their front, and edges and corners count too.
+#pragma once
+
+#include "files/collision.hpp"
+#include "files/matrix.hpp"
+
+#include <array>
+#include <cstddef>
+#include <optional>
+#include <vector>
+
+namespace vexxed {
+
+struct Hit {
+  float fraction;              // how much of the movement is possible, from 0 to 1
+  std::array<float, 3> point;  // where they touch
+  std::array<float, 3> normal; // away from the surface, length 1
+  const CollisionMesh::Face* face;
+};
+
+// The first hit of a ball that starts here and moves this far in a straight line.
+std::optional<Hit> FindHit(const CollisionMesh& mesh, const std::array<float, 3>& start,
+                           const std::array<float, 3>& movement, float radius);
+
+// All solid things of a level.
+class SolidWorld {
+public:
+  // Returns the number of the mesh.
+  std::size_t AddMesh(CollisionMesh mesh);
+  void Place(std::size_t mesh, const Matrix& place);
+
+  std::optional<Hit> FindHit(const std::array<float, 3>& start, const std::array<float, 3>& movement, float radius) const;
+
+  // Where the ball ends when it slides along what it hits.
+  std::array<float, 3> Slide(std::array<float, 3> start, std::array<float, 3> movement, float radius) const;
+
+  struct Object {
+    std::size_t mesh;
+    Matrix place, inverse;   // from the mesh to the level, and back
+    float scale;
+    std::array<float, 3> low, high; // corners of the box around it, in the level
+  };
+  const std::vector<CollisionMesh>& Meshes() const { return m_meshes; }
+  const std::vector<Object>& Objects() const { return m_objects; }
+
+private:
+  std::vector<CollisionMesh> m_meshes;
+  std::vector<Object> m_objects;
+};
+
+} // namespace vexxed

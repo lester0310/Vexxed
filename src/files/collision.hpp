@@ -1,0 +1,63 @@
+// Reader for the collision of a fixed model (.mtf): the triangles that nothing can pass through.
+//
+// They are separate from the triangles that are drawn, and usually fewer. The container is that of
+// part_file.hpp; the parts are in the group STAT inside FILE > COLL:
+//   Vect  the corners, 3 x f32 each
+//   SBou  the cube around everything: smallest and largest x, then y, then z
+//   Face  u32 count, then 13 bytes for each triangle: u32 flags, 3 x the lower 16 bits of a corner's
+//         number, 3 x the upper 8 bits
+//   FaLi  u32 count, then numbers of triangles: 2 bytes each, or 3 if there are more than 65535 triangles
+//   OcNo  u32 count, then the nodes of a tree. Each node is a cube; its children are the eighths of it.
+//         u32 header: 0xF0000000 how many children, 0x0F000000 if their numbers have 3 bytes and not 2,
+//         0xFF0000 which of the eight exist. Then the numbers of the children, or, for a node without
+//         children, u32: which part of FaLi it has (lower 24 bits). The count is in the lower 16 bits of the
+//         header and the upper 8 bits of that number.
+// Unlike in the rest of the container, the numbers in Face, FaLi and OcNo are little-endian, except the counts
+// at the start. The rules follow the collision_octree files of Vexx Decompiled.
+#pragma once
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace vexxed {
+
+struct CollisionMesh {
+  using Vector = std::array<float, 3>;
+
+  struct Face {
+    // The kinds that are known. Vexx is stopped by all of them.
+    enum Kind : std::uint32_t { kSlippery = 0x10 };
+
+    std::array<std::uint32_t, 3> corners;
+    Vector normal; // length 1, or 0 for a triangle without a surface
+    std::uint32_t flags;
+
+    std::uint32_t Kinds() const { return flags >> 16 & 0xFF; }
+    std::size_t Material() const { return flags & 0xFFFF; }
+    // Edges and corners where the surface continues in a way that nothing can get caught on them
+    bool SkipsEdge(std::size_t i) const { return (flags & 0x40000000u >> i) != 0; }
+    bool SkipsCorner(std::size_t i) const { return (flags & 0x08000000u >> i) != 0; }
+  };
+  struct Node {
+    Vector low{}, high{};
+    std::vector<std::uint32_t> children; // always after the node itself
+    std::uint32_t firstFace = 0, faces = 0; // in `faceLists`
+  };
+
+  std::vector<Vector> corners;
+  std::vector<Face> faces;
+  std::vector<std::uint32_t> faceLists;
+  std::vector<Node> nodes; // the first one contains all others
+
+  // Whether the model has any collision.
+  static bool HasCollision(const std::vector<std::uint8_t>& file);
+
+  // Returns nothing, and a message in `error`, if the data is not valid.
+  static std::optional<CollisionMesh> Parse(const std::vector<std::uint8_t>& file, std::string& error);
+};
+
+} // namespace vexxed

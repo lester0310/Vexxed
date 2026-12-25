@@ -26,7 +26,8 @@ endfunction()
 
 # Reading the game's files
 add_library(vexxed_archive STATIC
-  src/animation/pose.cpp src/files/animation.cpp src/files/character.cpp src/files/compiled_text.cpp src/files/film.cpp src/files/font.cpp src/files/game_files.cpp src/files/game_text.cpp src/files/level.cpp src/files/materials.cpp src/files/model.cpp src/files/part_file.cpp
+  src/animation/pose.cpp src/collision/solid_model.cpp src/collision/solid_world.cpp
+  src/files/animation.cpp src/files/character.cpp src/files/collision.cpp src/files/compiled_text.cpp src/files/film.cpp src/files/font.cpp src/files/game_files.cpp src/files/game_text.cpp src/files/level.cpp src/files/materials.cpp src/files/model.cpp src/files/part_file.cpp
   src/files/texture.cpp src/files/tree_archive.cpp src/video/flying_camera.cpp)
 vexxed_target(vexxed_archive)
 add_library(vexxed_disc STATIC src/files/game_disc.cpp)
@@ -46,7 +47,7 @@ vexxed_target(vexxed-files)
 target_link_libraries(vexxed-files PRIVATE vexxed_disc)
 
 enable_testing()
-foreach (test tree_archive texture film font game_text model character animation level flying_camera)
+foreach (test tree_archive texture film font game_text model character animation level flying_camera collision)
   add_executable(${test}_test tests/${test}_test.cpp)
   vexxed_target(${test}_test)
   target_link_libraries(${test}_test PRIVATE vexxed_archive)

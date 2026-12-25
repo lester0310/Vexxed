@@ -21,16 +21,35 @@ std::string FileName(const std::string& name) {
   return root == std::string::npos ? clean : clean.substr(root);
 }
 
-// The settings that decide whether an object is drawn. Those of the object come after those of its type.
-struct Visibility {
+// The settings that decide whether an object is drawn and whether it is solid. Those of the object come after
+// those of its type.
+struct Settings {
   bool isRendered = true;
   bool isHidden = false;
   double opacity = 1;
+  std::uint32_t kinds = 0, collides = 0, touches = 0, ignores = 0;
+  bool hasCollision = true;
 
   void Apply(const TextPart& settings) {
-    constexpr std::uint32_t kIsRendered = 64;
+    constexpr std::uint32_t kIsRendered = 64, kHasCollision = 128;
     const auto bits = [](const TextPart& part) { return static_cast<std::uint32_t>(static_cast<std::int64_t>(part.Number())); };
     for (const TextPart& part : settings.parts) {
+      if (part.name == "type")
+        kinds = bits(part);
+      else if (part.name == "collides")
+        collides = bits(part);
+      else if (part.name == "touches")
+        touches = bits(part);
+      else if (part.name == "ignores")
+        ignores = bits(part);
+      else if (part.name == "isworld" && part.Number() != 0) {
+        kinds = 2;
+        collides |= 1;
+      }
+      if (part.name == "a_son" && (bits(part) & kHasCollision))
+        hasCollision = true;
+      else if (part.name == "a_soff" && (bits(part) & kHasCollision))
+        hasCollision = false;
       if (part.name == "a_son" && (bits(part) & kIsRendered))
         isRendered = true;
       else if (part.name == "a_soff" && (bits(part) & kIsRendered))
@@ -44,12 +63,18 @@ struct Visibility {
     }
   }
   bool IsVisible() const { return isRendered && !isHidden && opacity > 0; }
+  bool StopsVexx() const {
+    // Vexx's own settings, from data\actors\jinx\jinx.atr
+    constexpr std::uint32_t kVexx = 9, kVexxCollides = 3, kVexxTouches = 67072;
+    return hasCollision && !isHidden && (collides | touches) != 0 && (kinds & kVexxCollides) != 0 &&
+           (kinds & kVexxTouches) == 0 && ((touches | ignores) & kVexx) == 0;
+  }
 };
 
 struct Type {
   std::string model;
   std::vector<std::string> lists;
-  Visibility visibility;
+  Settings settings;
   std::string animation;
   float animationSpeed = 1;
   bool repeats = true;
@@ -152,7 +177,7 @@ private:
         if (property.name == "actorinstances" && !property.text.empty())
           type.lists.push_back(FileName(property.text));
         else if (property.name == "actor_variables")
-          type.visibility.Apply(property);
+          type.settings.Apply(property);
       }
       return type;
     }
@@ -198,16 +223,17 @@ private:
     }
     if (type->isVexx && !m_vexx)
       m_vexx = Level::Start{place.position, place.degrees[1]};
-    Visibility visibility = type->visibility;
-    if (const TextPart* settings = part.Find("actor_variables"))
-      visibility.Apply(*settings);
+    Settings settings = type->settings;
+    if (const TextPart* own = part.Find("actor_variables"))
+      settings.Apply(*own);
     if (!type->model.empty()) {
-      if (visibility.IsVisible() && !type->isSky)
-        m_level.objects.push_back({type->model,
-                                   PlaceObject(place.position, place.degrees,
-                                               {place.scale[0] * type->scale[0], place.scale[1] * type->scale[1],
-                                                place.scale[2] * type->scale[2]}),
-                                   type->animation, type->animationSpeed, type->repeats, type->isVexx});
+      const Matrix matrix = PlaceObject(place.position, place.degrees,
+                                        {place.scale[0] * type->scale[0], place.scale[1] * type->scale[1],
+                                         place.scale[2] * type->scale[2]});
+      if (settings.StopsVexx() && !type->isVexx)
+        m_level.solids.push_back({type->model, matrix});
+      if (settings.IsVisible() && !type->isSky)
+        m_level.objects.push_back({type->model, matrix, type->animation, type->animationSpeed, type->repeats, type->isVexx});
       else
         ++m_level.hidden;
     }
@@ -252,8 +278,10 @@ std::optional<Level> Level::Load(const std::string& name, const ReadFile& read, 
   const Type* type = loader.FindType(CleanFileName(name), error);
   if (!type)
     return std::nullopt;
-  if (!type->model.empty())
+  if (!type->model.empty()) {
     level.objects.push_back({type->model, kNoChange, {}, 1, true, false});
+    level.solids.push_back({type->model, kNoChange});
+  }
   for (const std::string& list : type->lists) {
     if (!loader.AddList(list, nullptr, 0, error))
       return std::nullopt;

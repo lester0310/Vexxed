@@ -1,5 +1,7 @@
 // Vexxed: program entry. Opens a window through Aurora and shows a picture from the player's disc.
 #include "animation/pose.hpp"
+#include "collision/solid_model.hpp"
+#include "collision/solid_world.hpp"
 #include "files/animation.hpp"
 #include "files/character.hpp"
 #include "files/film.hpp"
@@ -83,6 +85,7 @@ struct Options {
   std::string model;      // a model to show instead of a picture
   std::string animation;  // moves the model
   std::string level;      // a level to show instead of a picture
+  bool collision = false; // show the solid surfaces
   bool inside = false;    // look at the level from where Vexx stands
   float time = 0;         // where the animation starts, in seconds
   float turn = 0;         // degrees that the model is turned at the start
@@ -99,8 +102,8 @@ bool ReadOptions(int argc, char* argv[], Options& options) {
       options.disc = name;
       continue;
     }
-    if (name == "--inside") { // the only one without a value
-      options.inside = true;
+    if (name == "--inside" || name == "--collision") { // the ones without a value
+      (name == "--inside" ? options.inside : options.collision) = true;
       continue;
     }
     if (value == nullptr)
@@ -145,6 +148,10 @@ struct Scene {
   std::optional<vexxed::Animation> animation;
   std::vector<vexxed::Film> modelTextures;
   std::vector<vexxed::PlacedModel> level; // the ground first
+  vexxed::SolidWorld solids;
+  std::vector<vexxed::PlacedModel> solidModels; // the same, to look at; made when it is needed
+  bool showsSolids = false;
+  bool wallsStopCamera = false;
   struct Movement {
     std::optional<vexxed::Animation> animation;
     float speed;
@@ -316,6 +323,40 @@ void FindLevelBox(Scene& scene) {
     add(placed.character, placed.places);
 }
 
+void LoadSolids(vexxed::GameFiles& files, const vexxed::Level& level, vexxed::SolidWorld& solids) {
+  std::map<std::string, std::optional<std::size_t>> meshes;
+  std::size_t surfaces = 0;
+  for (const auto& solid : level.solids) {
+    const auto [found, isNew] = meshes.try_emplace(solid.model);
+    if (isNew) {
+      std::string error;
+      const auto data = files.Read(solid.model, error);
+      if (!data || !vexxed::CollisionMesh::HasCollision(*data))
+        continue; // the game stops at these with simple shapes, or not at all
+      auto mesh = vexxed::CollisionMesh::Parse(*data, error);
+      if (mesh)
+        found->second = solids.AddMesh(std::move(*mesh));
+      else
+        std::fprintf(stderr, "WARNING: %s is not solid: %s\n", solid.model.c_str(), error.c_str());
+    }
+    if (found->second) {
+      solids.Place(*found->second, solid.place);
+      surfaces += solids.Meshes()[*found->second].faces.size();
+    }
+  }
+  std::printf("Solid: %zu objects with %zu triangles\n", solids.Objects().size(), surfaces);
+}
+
+void ShowSolids(Scene& scene, bool show) {
+  scene.showsSolids = show;
+  if (!show || !scene.solidModels.empty())
+    return;
+  for (const auto& mesh : scene.solids.Meshes())
+    scene.solidModels.push_back({vexxed::MakeVisible(mesh), {}, {}});
+  for (const auto& object : scene.solids.Objects())
+    scene.solidModels[object.mesh].places.push_back(object.place);
+}
+
 bool LoadLevel(vexxed::GameFiles& files, const Options& options, Scene& scene, std::string& error) {
   const auto read = [&](const std::string& name, std::string& message) { return files.Read(name, message); };
   const auto level = vexxed::Level::Load(options.level, read, error);
@@ -364,6 +405,8 @@ bool LoadLevel(vexxed::GameFiles& files, const Options& options, Scene& scene, s
     return false;
   }
   FindLevelBox(scene);
+  LoadSolids(files, *level, scene.solids);
+  ShowSolids(scene, options.collision);
   scene.start = level->start;
   if (options.inside && !scene.start) {
     error = "This level has no starting point, so it can only be shown from outside.";
@@ -419,7 +462,13 @@ void SetUpLevelCamera(const Options& options, Scene& scene, float degrees, const
       vexxed::SetUpInnerCamera(camera->View(), std::max(size * 8, 2000.0f), view);
   }
   if (scene.flying) {
+    constexpr float kRadius = 0.3f; // that of Vexx's head; also farther than the nearest thing the camera shows
+    const auto before = scene.flying->eye;
     scene.flying->Move(controls, passed);
+    if (scene.wallsStopCamera) {
+      const auto& after = scene.flying->eye;
+      scene.flying->eye = scene.solids.Slide(before, {after[0] - before[0], after[1] - before[1], after[2] - before[2]}, kRadius);
+    }
     vexxed::SetUpInnerCamera(scene.flying->View(), std::max(size * 8, 2000.0f), view);
   }
 }
@@ -430,10 +479,17 @@ void DrawScene(const Options& options, Scene& scene, long frame, float seconds, 
   if (scene.model)
     vexxed::DrawModel(*scene.model, scene.modelTextures, degrees, seconds);
   if (!scene.level.empty() || !scene.levelCharacters.empty()) {
+    if (controls.changeWalls) {
+      scene.wallsStopCamera = !scene.wallsStopCamera;
+      std::printf("Walls %s the camera\n", scene.wallsStopCamera ? "stop" : "do not stop");
+      std::fflush(stdout);
+    }
+    if (controls.changeView)
+      ShowSolids(scene, !scene.showsSolids);
     Mtx view;
     SetUpLevelCamera(options, scene, degrees, controls, passed, view);
     MoveCharacters(scene, seconds);
-    vexxed::DrawModels(scene.level, scene.levelCharacters, view, seconds);
+    vexxed::DrawModels(scene.showsSolids ? scene.solidModels : scene.level, scene.levelCharacters, view, seconds);
   }
   if (scene.character) {
     if (scene.animation)
@@ -462,13 +518,14 @@ int main(int argc, char* argv[]) {
   Options options;
   if (!ReadOptions(argc, argv, options)) {
     std::fprintf(stderr, "Usage: vexxed [disc image] [--texture NAME | --text NAME [--line N] | --model NAME [--turn DEGREES]\n"
-                         "              [--animation NAME [--time SECONDS]] | --level NAME [--inside] [--turn DEGREES]]\n"
+                         "              [--animation NAME [--time SECONDS]] | --level NAME [--inside] [--collision] [--turn DEGREES]]\n"
                          "              [--screenshot FILE.bmp] [--frames N]\n"
                          "  --texture     show this texture instead of the splash screen\n"
                          "  --text        show the texts of this file, in the game's font\n"
                          "  --line        start with text number N\n"
                          "  --model       show this 3D model, turning slowly\n"
                          "  --level       show this level (.atr), turning slowly\n"
+                         "  --collision   show what is solid in the level instead\n"
                          "  --inside      look around from where Vexx stands\n"
                          "  --animation   move the model like this\n"
                          "  --time        start the movements at this moment\n"

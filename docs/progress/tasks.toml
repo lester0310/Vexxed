@@ -111,7 +111,7 @@ goal = "The game loads its files from a disc image that the player chooses."
   [[milestone.task]]
   title = "Convert the byte order of each file type"
   status = "doing"
-  note = "Done: 2,832 textures, 11 moving textures, 6 fonts, 151 text files, all 1,306 fixed models, all 100 models with a skeleton, all animations, and the ground, objects and characters of the levels. Next: facial expressions, and what can be walked on (collision)."
+  note = "Done: 2,832 textures, 11 moving textures, 6 fonts, 151 text files, all 1,306 fixed models, all 100 models with a skeleton, all animations, the ground, objects and characters of the levels, and the collision of all 1,305 fixed models. Next: facial expressions, particles and sounds."
 
 [[milestone]]
 id = "title"
@@ -154,7 +154,8 @@ goal = "One level can be played from start to finish."
 
   [[milestone.task]]
   title = "Movement, camera and collision"
-  status = "todo"
+  status = "doing"
+  note = "The solid surfaces of all levels are read, with a hit test that follows the game's own. They can be shown, and can stop the flying camera. Missing: Vexx's own movement, the game's camera, and the simple shapes around characters."
 
   [[milestone.task]]
   title = "Enemies, particles and effects"
@@ -206,6 +207,11 @@ goal = "Anyone can download it and play."
   [[milestone.task]]
   title = "Settings menu and remappable controls"
   status = "todo"
+
+  [[milestone.task]]
+  title = "Cheats: god mode, fly mode and level select"
+  status = "todo"
+  note = "The original still contains the first two. See docs/notes/cheats-and-debug-modes.md."
 
   [[milestone.task]]
   title = "Ready-made downloads for Windows, Linux and macOS"

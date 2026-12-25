@@ -10,9 +10,11 @@ CameraInput::CameraInput() { PADInit(); }
 
 const char* CameraInput::Help() {
   return "Fly through the level:\n"
-         "  Keyboard    W A S D move, E and Q up and down, arrow keys look around, Shift faster, R back to the start\n"
+         "  Keyboard    W A S D move, E and Q up and down, arrow keys look around, Shift faster, R back to the start,\n"
+         "              C walls stop the camera or not, V show the solid surfaces\n"
          "  Mouse       hold a button and move it to look around, wheel changes the speed\n"
-         "  Controller  left stick moves, right stick looks around, R and L up and down, A faster, Y back to the start\n";
+         "  Controller  left stick moves, right stick looks around, R and L up and down, A faster, Y back to the start,\n"
+         "              B walls, X solid surfaces\n";
 }
 
 void CameraInput::Handle(const SDL_Event& event) {
@@ -24,6 +26,8 @@ void CameraInput::Handle(const SDL_Event& event) {
       break;
     m_held.set(event.key.scancode);
     m_reset = m_reset || event.key.scancode == SDL_SCANCODE_R;
+    m_walls = m_walls || event.key.scancode == SDL_SCANCODE_C;
+    m_view = m_view || event.key.scancode == SDL_SCANCODE_V;
     break;
   case SDL_EVENT_KEY_UP:
     if (event.key.scancode < SDL_SCANCODE_COUNT)
@@ -61,14 +65,16 @@ CameraControls CameraInput::Read() {
   controls.degreesUp = m_mouseUp;
   controls.speedSteps = m_wheel;
   controls.reset = m_reset;
+  controls.changeWalls = m_walls;
+  controls.changeView = m_view;
   m_mouseRight = m_mouseUp = m_wheel = 0;
-  m_reset = false;
+  m_reset = m_walls = m_view = false;
 
   PADStatus pads[PAD_CHANMAX];
   PADRead(pads);
   PADClampCircle(pads); // leaves out the small movements of a stick at rest
   const PADStatus& pad = pads[0];
-  bool resetHeld = false;
+  unsigned buttons = 0;
   if (pad.err == PAD_ERR_NONE) {
     // The largest numbers that PADClampCircle leaves
     constexpr float kStick = 56, kSubstick = 44, kTrigger = 150;
@@ -79,10 +85,13 @@ CameraControls CameraInput::Read() {
     add(controls.turnRight, pad.substickX / kSubstick);
     add(controls.turnUp, pad.substickY / kSubstick);
     controls.fast = controls.fast || (pad.button & PAD_BUTTON_A) != 0;
-    resetHeld = (pad.button & PAD_BUTTON_Y) != 0;
+    buttons = pad.button;
   }
-  controls.reset = controls.reset || (resetHeld && !m_resetHeld);
-  m_resetHeld = resetHeld;
+  const unsigned pressed = buttons & ~m_buttons;
+  m_buttons = buttons;
+  controls.reset = controls.reset || (pressed & PAD_BUTTON_Y) != 0;
+  controls.changeWalls = controls.changeWalls || (pressed & PAD_BUTTON_B) != 0;
+  controls.changeView = controls.changeView || (pressed & PAD_BUTTON_X) != 0;
   return controls;
 }
 

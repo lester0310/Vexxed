@@ -149,6 +149,28 @@ static void TestLevel() {
     CHECK(o[3].animation == "data\\wave.anm" && o[3].isVexx);
   }
 
+  // What stops Vexx: the ground, and objects with the right kinds, even if nobody sees them
+  const auto solid = [](std::uint8_t kind, std::uint8_t collides, std::uint8_t touches, const Bytes& more = {}) {
+    return Join({Part2(8, "TYPE", {kind}), Part2(8, "COLLIDES", {collides}), Part2(8, "TOUCHES", {touches}), more});
+  };
+  disc["data\\wall.atr"] = Type("$\\Data\\wall.mtf", "", solid(1, 8, 0));
+  disc["data\\level.ati"] = File({
+      Object("Y:\\Data\\wall.atr", 1, 0, 1), Object("Y:\\Data\\wall.atr", 2, 0, 1, Part2(4, "INVISIBLE", {1})),
+      Object("Y:\\Data\\tree.atr", 3, 0, 1),                                             // no kinds
+      Object("Y:\\Data\\wall.atr", 4, 0, 1, Part2(8, "TOUCHES", {8})),                   // like a pickup
+      Object("Y:\\Data\\wall.atr", 5, 0, 1, Part2(8, "IGNORES", {8})),
+      Object("Y:\\Data\\wall.atr", 6, 0, 1, Part2(8, "A_SOFF", {128})),
+      Object("Y:\\Data\\wall.atr", 7, 0, 1, Part2(10, "HIDE", Data(-1.0f))),
+      Object("Y:\\Data\\wall.atr", 8, 0, 1, Part2(9, "TYPE", {4, 1})),                   // 1024: Vexx only touches it
+      Object("Y:\\Data\\tree.atr", 9, 0, 1, Part2(4, "ISWORLD", {1})),
+      Object("Y:\\Data\\wall.atr", 10, 0, 1, Part2(8, "COLLIDES", {0}))});               // collides with nothing
+  const auto walls = Level::Load("data\\level.atr", read, error);
+  CHECK(walls && walls->solids.size() == 4);
+  if (walls && walls->solids.size() == 4) {
+    const auto& s = walls->solids;
+    CHECK(s[0].model == "data\\ground.mtf" && s[1].place[0][3] == 1 && s[2].place[0][3] == 2 && s[3].place[0][3] == 9);
+  }
+
   // All three turns: z first, then x, then y
   const auto turned = Transform(PlaceObject({0, 0, 0}, {90, 90, 90}, {1, 1, 1}), {1, 0, 0}); // x -> y -> z -> x
   CHECK(Near(turned[0], 1) && Near(turned[1], 0) && Near(turned[2], 0));

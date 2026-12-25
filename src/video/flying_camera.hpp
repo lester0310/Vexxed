@@ -15,6 +15,8 @@ struct CameraControls {
   bool fast = false;
   float speedSteps = 0;                          // more than 0: faster from now on
   bool reset = false;                            // back to the first view
+  bool changeWalls = false;                      // turns on or off that walls stop the camera
+  bool changeView = false;                       // shows the solid surfaces, or again the level
 
   // Whether the player wants to move the camera
   bool IsActive() const {

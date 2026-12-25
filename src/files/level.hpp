@@ -6,7 +6,10 @@
 //         MODE with a name, in it ANIM for each possible animation, with ANIM_FILE, SCAL its speed and
 //         PLAY, 0 if it repeats. A level is a type too: its model is the ground.
 //   .ati  such a list: ACTOR for each object, with its type, POS, ROT (degrees), SCALE and settings.
-// The rules follow scene_level_management_suite.cpp and actor_type_list.cpp of Vexx Decompiled.
+// Settings that decide what is solid: TYPE the kinds of an object, COLLIDES the kinds that it cannot pass,
+// TOUCHES and IGNORES those that it can, ISWORLD, and A_SOFF 128 for no collision at all.
+// The rules follow scene_level_management_suite.cpp, actor_type_list.cpp, and for solid objects
+// actor_hierarchy_behavior_suite.cpp and CollidesWith in actor_collision_response.hpp of Vexx Decompiled.
 #pragma once
 
 #include "matrix.hpp"
@@ -35,6 +38,13 @@ struct Level {
     float degrees; // around the vertical axis; at 0, Vexx looks towards smaller z
   };
 
+  // Something that can stop Vexx: the ground, and objects that may be invisible
+  struct Solid {
+    std::string model; // the file; its shape is in CollisionMesh, if it has any
+    Matrix place;
+  };
+
+  std::vector<Solid> solids;   // the ground comes first
   std::vector<Object> objects; // the visible ones that have a model; the ground comes first
   std::optional<Start> start;  // where Vexx stands, or else the first place where he can arrive
   std::size_t hidden = 0;      // objects that the game shows only later, or never, and the sky

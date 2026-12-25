@@ -7,7 +7,7 @@
 *A native port of **Vexx** for Windows, Linux and macOS*
 
 ![Status](https://img.shields.io/badge/Status-Early%20development-orange?style=flat-square)
-![Progress](https://img.shields.io/badge/Tasks%20done-7%20%2F%2036-d29922?style=flat-square)
+![Progress](https://img.shields.io/badge/Tasks%20done-7%20%2F%2037-d29922?style=flat-square)
 ![Playable](https://img.shields.io/badge/Playable-Not%20yet-d1242f?style=flat-square)
 ![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20Linux%20%7C%20macOS-6a5acd?style=flat-square)
 ![Language](https://img.shields.io/badge/Language-C%2B%2B20-00599c?style=flat-square&logo=cplusplus&logoColor=white)
@@ -104,6 +104,7 @@ nobody has run it there yet.
    | `--model NAME` | Shows a 3D model, turning slowly, such as `data/actors/jinx/jinx_model.atf` (Vexx) |
    | `--level NAME` | Shows a level, turning slowly, such as `data/levels/world2/final/daggercrag/daggercrag.atr` |
    | `--inside` | Looks around the level from where Vexx stands |
+| `--collision` | Shows what is solid in the level: green is flat, orange is steep, blue is seen from below, pink is slippery |
    | `--turn DEGREES` | Turns the model or level by this angle at the start |
    | `--animation NAME` | Moves the character of `--model`, such as `data/actors/jinx/animations/jinx_walk.anm` |
    | `--time SECONDS` | Starts the movements at this moment |
@@ -122,6 +123,8 @@ With `--level`, the camera turns slowly by itself until you move it:
 | Look around | Arrow keys, or hold a mouse button and move | Right stick |
 | Faster | `Shift`; the mouse wheel changes the normal speed | `A` |
 | Back to the start | `R` | `Y` |
+| Walls stop the camera, or not | `C` | `B` |
+| Show the solid surfaces, or the level | `V` | `X` |
 
 The keys count by their place on an American keyboard. The controller's buttons have the names of the GameCube's.
 
@@ -146,8 +149,9 @@ The extracted files belong to the game's owners. Do not share them or add them t
 | Path | What it holds |
 |---|---|
 | `src/` | The port's own code |
-| `src/files/` | Reads the disc image, the game's `.tre` archives, textures, fonts, texts, models, animations and levels |
+| `src/files/` | Reads the disc image, the game's `.tre` archives, textures, fonts, texts, models, animations, levels and collision |
 | `src/animation/` | Moves the bones and vertices of the characters |
+| `src/collision/` | Finds out what is solid in a level and where something hits it |
 | `src/input/` | Reads the keyboard, the mouse and controllers |
 | `src/video/` | Draws pictures, text and models, and saves screenshots |
 | `src/tools/` | `vexxed-files`, the tool for looking at the game's files |
@@ -155,6 +159,7 @@ The extracted files belong to the game's owners. Do not share them or add them t
 | `extern/aurora/` | Aurora, as a Git submodule |
 | `CMakeLists.txt`, `CMakePresets.json` | Build configuration |
 | `docs/dashboard.html` | Progress dashboard (generated) |
+| `docs/notes/` | What was found out for later, such as the original's cheats |
 | `docs/progress/tasks.toml` | The port's milestones and tasks |
 | `tools/` | Dashboard generator |
 | `tests/` | Tests of the dashboard and of the file readers |
@@ -178,7 +183,7 @@ Updated 2026-12-25, from [`tasks.toml`](docs/progress/tasks.toml):
 | 4 | Title screen | The game starts and shows its title screen and menus. | 0 / 4 |
 | 5 | First level playable | One level can be played from start to finish. | 0 / 5 |
 | 6 | The whole game | The game can be finished, with sound, saves and movies. | 0 / 5 |
-| 7 | Polish and release | Anyone can download it and play. | 0 / 4 |
+| 7 | Polish and release | Anyone can download it and play. | 0 / 5 |
 
 The port also depends on [Vexx Decompiled](https://github.com/lester0310/Vexx-Decompiled). On 2026-12-25, 98.6% of its code matched the original,
 62.5% of its functions had a name, and 28.2% of the data was defined in the source.

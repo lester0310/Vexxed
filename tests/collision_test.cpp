@@ -1,0 +1,181 @@
+// Tests of the collision reader and of the hit test, with shapes made here.
+#include "collision/solid_model.hpp"
+#include "collision/solid_world.hpp"
+#include "files/collision.hpp"
+#include "files/level.hpp"
+#include "part_builder.hpp"
+
+#include <cmath>
+#include <cstdio>
+#include <initializer_list>
+
+using namespace vexxed;
+using Vector = CollisionMesh::Vector;
+
+static int failures = 0;
+#define CHECK(condition) \
+  do { if (!(condition)) { std::printf("%s:%d: %s\n", __FILE__, __LINE__, #condition); ++failures; } } while (false)
+
+static bool Near(float a, float b) { return std::fabs(a - b) < 0.01f; }
+static bool Near(const Vector& a, const Vector& b) { return Near(a[0], b[0]) && Near(a[1], b[1]) && Near(a[2], b[2]); }
+
+static void Little(Bytes& out, std::uint32_t value, int bytes) {
+  for (int i = 0; i < bytes; ++i)
+    out.push_back(static_cast<std::uint8_t>(value >> (8 * i)));
+}
+static Bytes Face(std::initializer_list<std::uint32_t> corners, std::uint32_t flags = 0) {
+  Bytes out;
+  Little(out, flags, 4);
+  for (const auto corner : corners)
+    Little(out, corner, 2);
+  for (const auto corner : corners)
+    Little(out, corner >> 16, 1);
+  return out;
+}
+
+// A floor from 0 to 10 at height 0, and a wall at x = 10 that faces the floor.
+struct Shape {
+  Bytes corners = Data(0.f, 0.f, 0.f, 10.f, 0.f, 0.f, 10.f, 0.f, 10.f, 0.f, 0.f, 10.f, 10.f, 10.f, 0.f, 10.f, 10.f, 10.f);
+  std::uint32_t faceCount = 4;
+  std::vector<Bytes> faces = {Face({0, 2, 1}, 7), Face({0, 3, 2}, 0x100007), Face({1, 2, 5}), Face({1, 5, 4})};
+  std::vector<std::uint32_t> list = {0, 1, 2, 3, 2, 3};
+  // The top node has the parts 0 (small x, y, z) and 1 (large x); everything touches one of those or 2 more
+  std::vector<std::vector<std::uint32_t>> nodes = {{0x20030000, 1, 2}, {2, 0}, {4, 0}};
+  float size = 20;
+
+  Bytes Build() const {
+    Bytes face = Data(faceCount), lists = Data(static_cast<std::uint32_t>(list.size())), tree = Data(static_cast<std::uint32_t>(nodes.size()));
+    for (const Bytes& one : faces)
+      face.insert(face.end(), one.begin(), one.end());
+    for (const auto number : list)
+      Little(lists, number, 2);
+    for (const auto& node : nodes) {
+      Little(tree, node[0], 4);
+      for (std::size_t i = 1; i < node.size(); ++i)
+        Little(tree, node[i], node[0] >> 28 == 0 ? 4 : 2);
+    }
+    Builder file;
+    const auto top = file.Add(0xFFFFFFFF, "FILE");
+    const auto group = file.Add(file.Add(top, "COLL"), "STAT");
+    file.Add(group, "Vect", corners);
+    file.Add(group, "SBou", Data(0.f, size, 0.f, size, 0.f, size));
+    file.Add(group, "Face", face);
+    file.Add(group, "FaLi", lists);
+    file.Add(group, "OcNo", tree);
+    return file.Finish();
+  }
+};
+
+static void TestReader() {
+  std::string error;
+  const Bytes good = Shape().Build();
+  CHECK(CollisionMesh::HasCollision(good) && !CollisionMesh::HasCollision({}));
+  const auto mesh = CollisionMesh::Parse(good, error);
+  CHECK(mesh && mesh->corners.size() == 6 && mesh->faces.size() == 4 && mesh->nodes.size() == 3);
+  if (mesh) {
+    CHECK(Near(mesh->faces[0].normal, {0, 1, 0}) && Near(mesh->faces[2].normal, {-1, 0, 0}));
+    CHECK(mesh->faces[1].Kinds() == CollisionMesh::Face::kSlippery && mesh->faces[1].Material() == 7);
+    CHECK(Near(mesh->nodes[2].low, {10, 0, 0}) && Near(mesh->nodes[2].high, {20, 10, 10}) && mesh->nodes[2].faces == 4);
+  }
+  Shape empty; // some models have this
+  empty.faceCount = 0;
+  empty.faces.clear();
+  empty.list.clear();
+  empty.nodes = {{0, 0}};
+  empty.size = -2e30f;
+  const auto nothing = CollisionMesh::Parse(empty.Build(), error);
+  CHECK(nothing && nothing->faces.empty() && !FindHit(*nothing, {3, 5, 3}, {0, -10, 0}, 1));
+  const auto isBad = [&](auto change) {
+    Shape shape;
+    change(shape);
+    return !CollisionMesh::Parse(shape.Build(), error) && !error.empty();
+  };
+  CHECK(isBad([](Shape& s) { s.faceCount = 5; }));
+  CHECK(isBad([](Shape& s) { s.faces[0] = Face({0, 1, 6}); }));
+  CHECK(isBad([](Shape& s) { s.faces[0] = Face({0, 1, 0x10002}); }));
+  CHECK(isBad([](Shape& s) { s.list[5] = 4; }));
+  CHECK(isBad([](Shape& s) { s.nodes[2] = {7, 0}; }));            // more triangles than there are
+  CHECK(isBad([](Shape& s) { s.nodes[2] = {4, 0x01000000}; }));   // the same, in the upper bits
+  CHECK(isBad([](Shape& s) { s.nodes[0] = {0x20030000, 0, 1}; })); // contains itself
+  CHECK(isBad([](Shape& s) { s.nodes[0] = {0x20030000, 1, 1}; }));
+  CHECK(isBad([](Shape& s) { s.nodes[0] = {0x20030000, 1, 3}; }));
+  CHECK(isBad([](Shape& s) { s.nodes[0] = {0x30030000, 1, 2}; })); // says 3 children, has 2
+  CHECK(isBad([](Shape& s) { s.nodes.clear(); }));
+  CHECK(isBad([](Shape& s) { s.size = -1; }));
+  CHECK(isBad([](Shape& s) { s.corners = Data(NAN, 0.f, 0.f); }));
+  for (std::size_t size = 0; size < good.size(); ++size)
+    CHECK(!CollisionMesh::Parse(Bytes(good.begin(), good.begin() + static_cast<std::ptrdiff_t>(size)), error));
+}
+
+static CollisionMesh Triangle(std::uint32_t flags) {
+  CollisionMesh mesh;
+  mesh.corners = {{0, 0, 0}, {10, 0, 10}, {10, 0, 0}};
+  mesh.faces = {{{0, 1, 2}, {0, 1, 0}, flags}};
+  mesh.faceLists = {0};
+  mesh.nodes = {{{0, 0, 0}, {10, 10, 10}, {}, 0, 1}};
+  return mesh;
+}
+
+static void TestHits() {
+  std::string error;
+  auto parsed = CollisionMesh::Parse(Shape().Build(), error);
+  if (!parsed)
+    return;
+  const CollisionMesh& mesh = *parsed;
+  // Onto the floor: the ball stops when its lower end touches.
+  auto hit = FindHit(mesh, {3, 5, 3}, {0, -10, 0}, 1);
+  CHECK(hit && Near(hit->fraction, 0.4f) && Near(hit->point, {3, 0, 3}) && Near(hit->normal, {0, 1, 0}));
+  CHECK(!FindHit(mesh, {3, 5, 3}, {0, -3.9f, 0}, 1)); // too short
+  CHECK(!FindHit(mesh, {3, -5, 3}, {0, 10, 0}, 1));   // from below, surfaces are open
+  CHECK(!FindHit(mesh, {3, 0.5f, 3}, {0, 1, 0}, 1));  // away from it
+  hit = FindHit(mesh, {3, 0.5f, 3}, {0, -1, 0}, 1);   // already too close
+  CHECK(hit && hit->fraction == 0);
+  // The wall comes first, although the floor is hit too.
+  hit = FindHit(mesh, {5, 3, 5}, {20, -4, 0}, 1);
+  CHECK(hit && Near(hit->fraction, 0.2f) && Near(hit->normal, {-1, 0, 0}));
+
+  // Beside a triangle: its edge, its corner, and neither if the file says so
+  hit = FindHit(Triangle(0), {5, 5, -0.6f}, {0, -10, 0}, 1);
+  CHECK(hit && Near(hit->fraction, 0.42f) && Near(hit->point, {5, 0, 0}) && Near(hit->normal, {0, 0.8f, -0.6f}));
+  hit = FindHit(Triangle(0), {10.6f, 5, -0.3f}, {0, -10, 0}, 1);
+  CHECK(hit && Near(hit->point, {10, 0, 0}) && hit->fraction > 0.42f && hit->fraction < 0.45f);
+  CHECK(!FindHit(Triangle(0), {5, 5, -1.1f}, {0, -10, 0}, 1));
+  CHECK(!FindHit(Triangle(0x10000000), {5, 5, -0.6f}, {0, -10, 0}, 1)); // the edge from corner 2 to 0
+  CHECK(!FindHit(Triangle(0x7E000000), {10.6f, 5, -0.3f}, {0, -10, 0}, 1));
+
+  // Placed in a level: twice as large, a quarter turn, and moved
+  SolidWorld world;
+  const std::size_t number = world.AddMesh(mesh);
+  world.Place(number, PlaceObject({100, 50, 0}, {0, 90, 0}, {2, 2, 2}));
+  world.Place(number, PlaceObject({0, 0, 0}, {0, 0, 0}, {0, 1, 1})); // flat: cannot be used
+  CHECK(world.Objects().size() == 1);
+  const Vector start = {106, 60, -6};
+  hit = world.FindHit(start, {0, -20, 0}, 1);
+  CHECK(hit && Near(hit->fraction, 0.45f) && Near(hit->point, {106, 50, -6}) && Near(hit->normal, {0, 1, 0}));
+  CHECK(!world.FindHit({94, 60, -6}, {0, -20, 0}, 1));
+
+  // Along the floor, and into the corner between floor and wall
+  SolidWorld room;
+  room.Place(room.AddMesh(mesh), kNoChange);
+  CHECK(Near(room.Slide({3, 5, 3}, {0, 1, 0}, 1), {3, 6, 3}));
+  CHECK(Near(room.Slide({3, 2, 3}, {4, -4, 0}, 1), {7, 1, 3}));
+  const Vector corner = room.Slide({5, 2, 3}, {20, -20, 2}, 1);
+  CHECK(Near(corner[0], 9) && Near(corner[1], 1) && corner[2] > 4);
+  // Many small steps never get through.
+  Vector ball = {5, 3, 5};
+  for (int i = 0; i < 1000; ++i)
+    ball = room.Slide(ball, {0.03f, -0.05f, i % 2 ? 0.01f : -0.01f}, 0.3f);
+  CHECK(ball[0] < 9.75f && ball[1] > 0.25f && ball[0] > 9.6f && ball[1] < 0.35f);
+
+  const Model model = MakeVisible(mesh);
+  CHECK(model.strips.size() == 1 && model.vertices.size() == 1 && model.vertices[0].positions.size() == 4 * 3 * 12);
+  CHECK(model.vertices[0].colors.size() == 4 * 4 && model.strips[0].commands[2] == 12 && model.high[1] == 10);
+  CHECK(MakeVisible({}).strips.empty());
+}
+
+int main() {
+  TestReader();
+  TestHits();
+  std::printf(failures == 0 ? "All tests passed\n" : "%d checks failed\n", failures);
+  return failures == 0 ? 0 : 1;
+}
