@@ -101,6 +101,7 @@ nobody has run it there yet.
    |---|---|
    | `--texture NAME` | Shows another texture of the game |
    | `--text NAME` | Shows the texts of a file in the game's font, such as `data/text/german/mainmenu.txm` |
+   | `--model NAME` | Shows a 3D model, turning slowly, such as `data/actors/platforms/world2/level1/hotair/hotair.mtf` |
    | `--line N` | Starts with text number N |
    | `--screenshot FILE.bmp` | Saves the picture, then closes |
    | `--frames N` | Closes after N frames |
@@ -113,6 +114,7 @@ GameCube version (`GJXP51`). Put the image in `orig/`, which Git ignores.
 ```bash
 ./build/release/vexxed-files orig/rom.rvz check
 ./build/release/vexxed-files orig/rom.rvz list textures/frontend
+./build/release/vexxed-files orig/rom.rvz models world2
 ./build/release/vexxed-files orig/rom.rvz extract orig/files data/text
 ```
 
@@ -123,8 +125,8 @@ The extracted files belong to the game's owners. Do not share them or add them t
 | Path | What it holds |
 |---|---|
 | `src/` | The port's own code |
-| `src/files/` | Reads the disc image, the game's `.tre` archives, textures, fonts and texts |
-| `src/video/` | Draws pictures and text, and saves screenshots |
+| `src/files/` | Reads the disc image, the game's `.tre` archives, textures, fonts, texts and models |
+| `src/video/` | Draws pictures, text and models, and saves screenshots |
 | `src/tools/` | `vexxed-files`, the tool for looking at the game's files |
 | `orig/` | Your own disc image (ignored by Git) |
 | `extern/aurora/` | Aurora, as a Git submodule |

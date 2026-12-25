@@ -1,8 +1,6 @@
 // Reader for the game's fonts (.fnt).
 //
-// Format, all numbers big-endian: "SWAP", u32 number of parts, then 24 bytes for each part:
-//   4 letters name, 3 x s32 links between the parts, u32 offset, u32 size
-// The parts used here:
+// The container is that of part_file.hpp. The parts used here, all numbers big-endian:
 //   WDHT  f32 width, f32 height of each letter
 //   UV    f32 left, top, right, bottom of each letter in the texture, from 0 to 1
 //   Txtr  the name of the texture on the developers' computer

@@ -45,6 +45,9 @@ public:
   // Reads a whole file and compares it with its checksum.
   std::optional<std::vector<std::uint8_t>> Read(const Entry& entry) const;
 
+  // Opens a file of this archive that is an archive itself, without reading all of it.
+  std::optional<TreeArchive> OpenInner(const Entry& entry, std::string& error) const;
+
 private:
   Reader m_reader;
   std::vector<Entry> m_entries;

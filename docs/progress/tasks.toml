@@ -110,7 +110,7 @@ goal = "The game loads its files from a disc image that the player chooses."
   [[milestone.task]]
   title = "Convert the byte order of each file type"
   status = "doing"
-  note = "Done: 2,832 textures, 6 fonts and 151 text files. Next: models, animations and levels."
+  note = "Done: 2,832 textures, 6 fonts, 151 text files and all 1,306 fixed models. Next: the 100 models with a skeleton, animations and levels."
 
 [[milestone]]
 id = "title"
@@ -125,7 +125,7 @@ goal = "The game starts and shows its title screen and menus."
   [[milestone.task]]
   title = "Textures, materials and render stages"
   status = "doing"
-  note = "The splash screen is drawn from the disc. Materials and render stages need the game code."
+  note = "Fixed models are drawn with their textures and baked light. Missing: reflections, extra layers, moving textures and the lights of the game."
 
   [[milestone.task]]
   title = "Controller and keyboard input"

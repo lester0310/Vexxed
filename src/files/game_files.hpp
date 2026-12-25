@@ -1,0 +1,37 @@
+// Finds the game's files by name: in the main archive, and in the archives inside it.
+//
+// The main archive holds one more archive for each part of the game (data\precachelists\autolists).
+// Most models and many textures exist only there. The same file is often in several of them.
+#pragma once
+
+#include "tree_archive.hpp"
+
+#include <cstdint>
+#include <map>
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace vexxed {
+
+class GameFiles {
+public:
+  explicit GameFiles(TreeArchive archive);
+
+  const TreeArchive& Main() const { return m_main; }
+  // The files of the main archive whose name is known. The developers left a list of them in it.
+  const std::map<std::string, TreeArchive::Entry>& Names() const { return m_names; }
+  // The archives inside the main one. Opens them on first use.
+  const std::vector<TreeArchive>& Inner();
+
+  bool Has(const std::string& name);
+  // Returns nothing, and a message in `error`, if the file does not exist or is damaged.
+  std::optional<std::vector<std::uint8_t>> Read(const std::string& name, std::string& error);
+
+private:
+  TreeArchive m_main;
+  std::map<std::string, TreeArchive::Entry> m_names;
+  std::optional<std::vector<TreeArchive>> m_inner;
+};
+
+} // namespace vexxed

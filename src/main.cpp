@@ -1,8 +1,11 @@
 // Vexxed: program entry. Opens a window through Aurora and shows a picture from the player's disc.
 #include "files/font.hpp"
 #include "files/game_disc.hpp"
+#include "files/game_files.hpp"
 #include "files/game_text.hpp"
+#include "files/model.hpp"
 #include "files/texture.hpp"
+#include "video/model.hpp"
 #include "video/picture.hpp"
 #include "video/screenshot.hpp"
 #include "video/text.hpp"
@@ -19,6 +22,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -59,6 +63,8 @@ struct Options {
   std::string disc;
   std::string texture;    // empty: the splash screen
   std::string text;       // a text file to show instead of a picture
+  std::string model;      // a model to show instead of a picture
+  float turn = 0;         // degrees that the model is turned at the start
   long line = 1;          // number of its first text to show
   std::string screenshot; // empty: none
   long frames = 0;        // 0: until the window is closed
@@ -80,6 +86,10 @@ bool ReadOptions(int argc, char* argv[], Options& options) {
       options.texture = value;
     else if (name == "--text")
       options.text = value;
+    else if (name == "--model")
+      options.model = value;
+    else if (name == "--turn")
+      options.turn = std::strtof(value, nullptr);
     else if (name == "--line")
       options.line = std::strtol(value, nullptr, 10);
     else if (name == "--screenshot")
@@ -88,7 +98,7 @@ bool ReadOptions(int argc, char* argv[], Options& options) {
       return false;
     ++i;
   }
-  return !options.disc.empty() || (options.texture.empty() && options.text.empty());
+  return !options.disc.empty() || (options.texture.empty() && options.text.empty() && options.model.empty());
 }
 
 // What the window shows.
@@ -97,28 +107,22 @@ struct Scene {
   std::optional<vexxed::Font> font;
   std::optional<vexxed::Texture> fontTexture;
   std::string text;
+  std::optional<vexxed::Model> model;
+  std::vector<vexxed::Texture> modelTextures;
 };
 
-std::optional<std::vector<std::uint8_t>> ReadFile(const vexxed::TreeArchive& archive, const std::string& name, std::string& error) {
-  const auto* entry = archive.Find(name);
-  auto data = entry ? archive.Read(*entry) : std::nullopt;
-  if (!data)
-    error = (entry ? "This file on the disc is damaged: " : "There is no such file on the disc: ") + name;
-  return data;
-}
-
-std::optional<vexxed::Texture> LoadTexture(const vexxed::TreeArchive& archive, const std::string& name, std::string& error) {
-  const auto data = ReadFile(archive, name, error);
+std::optional<vexxed::Texture> LoadTexture(vexxed::GameFiles& files, const std::string& name, std::string& error) {
+  const auto data = files.Read(name, error);
   return data ? vexxed::Texture::Parse(*data, error) : std::nullopt;
 }
 
-bool LoadText(const vexxed::TreeArchive& archive, const Options& options, Scene& scene, std::string& error) {
-  const auto fontData = ReadFile(archive, kFont, error);
+bool LoadText(vexxed::GameFiles& files, const Options& options, Scene& scene, std::string& error) {
+  const auto fontData = files.Read(kFont, error);
   if (!fontData || !(scene.font = vexxed::Font::Parse(*fontData, error)))
     return false;
-  if (!(scene.fontTexture = LoadTexture(archive, scene.font->textureName, error)))
+  if (!(scene.fontTexture = LoadTexture(files, scene.font->textureName, error)))
     return false;
-  const auto data = ReadFile(archive, options.text, error);
+  const auto data = files.Read(options.text, error);
   const auto texts = data ? vexxed::ParseTexts(*data, error) : std::nullopt;
   if (!texts)
     return false;
@@ -129,18 +133,38 @@ bool LoadText(const vexxed::TreeArchive& archive, const Options& options, Scene&
   return true;
 }
 
+bool LoadModel(vexxed::GameFiles& files, const Options& options, Scene& scene, std::string& error) {
+  const auto data = files.Read(options.model, error);
+  if (!data || !(scene.model = vexxed::Model::Parse(*data, error)))
+    return false;
+  for (const std::string& name : scene.model->textureNames) {
+    auto texture = LoadTexture(files, name, error);
+    if (!texture) {
+      std::fprintf(stderr, "WARNING: %s is drawn white: %s\n", name.c_str(), error.c_str());
+      texture = vexxed::WhiteTexture();
+    }
+    scene.modelTextures.push_back(std::move(*texture));
+  }
+  return true;
+}
+
 bool LoadScene(const Options& options, Scene& scene, std::string& error) {
   const auto disc = vexxed::GameDisc::Open(options.disc, error);
-  const auto archive = disc ? disc->OpenArchive(error) : std::nullopt;
+  auto archive = disc ? disc->OpenArchive(error) : std::nullopt;
   if (!archive)
     return false;
+  vexxed::GameFiles files(std::move(*archive));
+  if (!options.model.empty())
+    return LoadModel(files, options, scene, error);
   if (!options.text.empty())
-    return LoadText(*archive, options, scene, error);
-  scene.picture = LoadTexture(*archive, options.texture.empty() ? kSplashScreen : options.texture, error);
+    return LoadText(files, options, scene, error);
+  scene.picture = LoadTexture(files, options.texture.empty() ? kSplashScreen : options.texture, error);
   return scene.picture.has_value();
 }
 
-void DrawScene(const Options& options, const Scene& scene) {
+void DrawScene(const Options& options, const Scene& scene, long frame) {
+  if (scene.model)
+    vexxed::DrawModel(*scene.model, scene.modelTextures, options.turn + static_cast<float>(frame % 720) * 0.5f);
   if (scene.picture) {
     // The splash screen is stored as a square and fills the whole screen.
     const vexxed::Rectangle screen{0, 0, vexxed::kScreenWidth, vexxed::kScreenHeight};
@@ -160,11 +184,13 @@ void DrawScene(const Options& options, const Scene& scene) {
 int main(int argc, char* argv[]) {
   Options options;
   if (!ReadOptions(argc, argv, options)) {
-    std::fprintf(stderr, "Usage: vexxed [disc image] [--texture NAME | --text NAME [--line N]]\n"
+    std::fprintf(stderr, "Usage: vexxed [disc image] [--texture NAME | --text NAME [--line N] | --model NAME [--turn DEGREES]]\n"
                          "              [--screenshot FILE.bmp] [--frames N]\n"
                          "  --texture     show this texture instead of the splash screen\n"
                          "  --text        show the texts of this file, in the game's font\n"
                          "  --line        start with text number N\n"
+                         "  --model       show this 3D model, turning slowly\n"
+                         "  --turn        start with the model turned this far\n"
                          "  --screenshot  save the picture to a file, then close\n"
                          "  --frames      close after N frames\n");
     return 2;
@@ -207,7 +233,7 @@ int main(int argc, char* argv[]) {
     if (paused || !aurora_begin_frame())
       continue;
     GXSetCopyClear(GXColor{16, 24, 64, 255}, GX_MAX_Z24); // dark blue
-    DrawScene(options, scene);
+    DrawScene(options, scene, frames);
     ++frames;
     if (!screenshotDone) {
       if (screenshot.Requested())

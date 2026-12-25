@@ -19,6 +19,9 @@ void SetUpFlatDrawing();
 // Selects a texture. It must stay in memory until the frame has been drawn.
 void UseTexture(const Texture& texture);
 
+// The same for one of the graphics chip's eight texture places. `repeat`: the texture continues outside its edges.
+void UseTexture(const Texture& texture, int place, bool repeat);
+
 // The largest place in the middle of the screen that keeps the picture's shape.
 Rectangle FitOnScreen(const Texture& texture);
 

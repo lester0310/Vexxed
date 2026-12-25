@@ -1,7 +1,9 @@
 // vexxed-files: list, check and extract the files of the player's own disc image.
 #include "files/font.hpp"
 #include "files/game_disc.hpp"
+#include "files/game_files.hpp"
 #include "files/game_text.hpp"
+#include "files/model.hpp"
 #include "files/texture.hpp"
 
 #include <algorithm>
@@ -9,44 +11,19 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <map>
+#include <set>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
 
 namespace {
-
-using vexxed::TreeArchive;
 
 int Fail(const std::string& message) {
   std::fprintf(stderr, "ERROR: %s\n", message.c_str());
   return 1;
-}
-
-// The developers left the list of the packed files in the archive. It gives the names.
-std::map<std::string, const TreeArchive::Entry*> ReadNames(const TreeArchive& archive) {
-  std::map<std::string, const TreeArchive::Entry*> names;
-  const TreeArchive::Entry* list = archive.Find("tempfiles.txt");
-  const auto text = list ? archive.Read(*list) : std::nullopt;
-  if (!text)
-    return names;
-  std::string line;
-  const auto add = [&] {
-    // Lines look like C:\VexxDataGC_TreFiles\Data\...; the game's own names start after the second backslash.
-    const std::size_t drive = line.find('\\');
-    const std::size_t root = drive == std::string::npos ? drive : line.find('\\', drive + 1);
-    if (root != std::string::npos) {
-      const std::string name = vexxed::CleanFileName(line.substr(root + 1));
-      if (const TreeArchive::Entry* entry = archive.Find(name))
-        names.emplace(name, entry);
-    }
-    line.clear();
-  };
-  for (const std::uint8_t letter : *text) {
-    if (letter == '\n')
-      add();
-    else if (letter != '\r')
-      line += static_cast<char>(letter);
-  }
-  add();
-  return names;
 }
 
 // Where to write a file. Refuses names that would leave the folder.
@@ -64,14 +41,142 @@ bool OutputPath(const std::filesystem::path& folder, const std::string& name, st
   return true;
 }
 
+using Bytes = std::vector<std::uint8_t>;
+
+// Calls `visit` once for each different file inside the inner archives. Returns how many are damaged.
+template <typename Visit>
+std::size_t VisitInnerFiles(vexxed::GameFiles& files, Visit&& visit) {
+  std::size_t damaged = 0;
+  std::set<std::pair<std::uint32_t, std::uint32_t>> seen;
+  for (const auto& archive : files.Inner()) {
+    for (const auto& entry : archive.Entries()) {
+      if (!seen.emplace(entry.nameCrc, entry.dataCrc).second)
+        continue;
+      if (const auto data = archive.Read(entry))
+        visit(*data);
+      else
+        ++damaged;
+    }
+  }
+  return damaged;
+}
+
+// Tries to read a file of a type that Vexxed knows. Leaves a message in `error` if that fails.
+bool Readable(vexxed::GameFiles& files, const std::string& type, const Bytes& data, std::string& error) {
+  if (type == ".tgax")
+    return vexxed::Texture::Parse(data, error).has_value();
+  if (type == ".txm")
+    return vexxed::ParseTexts(data, error).has_value();
+  std::vector<std::string> textures;
+  if (type == ".mtf") {
+    const auto model = vexxed::Model::Parse(data, error);
+    if (!model)
+      return false;
+    textures = model->textureNames;
+  } else {
+    const auto font = vexxed::Font::Parse(data, error);
+    if (!font)
+      return false;
+    textures = {font->textureName};
+  }
+  for (const std::string& texture : textures) {
+    if (!files.Has(texture)) {
+      error = "its texture is missing: " + texture;
+      return false;
+    }
+  }
+  return true;
+}
+
+int Check(vexxed::GameFiles& files) {
+  std::size_t bad = 0;
+  for (const auto& entry : files.Main().Entries())
+    bad += files.Main().Read(entry) ? 0 : 1;
+  std::printf("%zu files, %zu damaged, %zu with a known name\n", files.Main().Entries().size(), bad, files.Names().size());
+
+  std::map<std::string, std::size_t> read;
+  std::size_t unreadable = 0;
+  std::string error;
+  const auto count = [&](const std::string& name, const std::string& type, const Bytes& data) {
+    if (Readable(files, type, data, error)) {
+      ++read[type];
+    } else {
+      std::fprintf(stderr, "%s: %s\n", name.c_str(), error.c_str());
+      ++unreadable;
+    }
+  };
+  for (const auto& [name, entry] : files.Names()) {
+    const std::string type = name.substr(std::min(name.rfind('.'), name.size()));
+    if (type != ".tgax" && type != ".fnt" && type != ".txm" && type != ".mtf")
+      continue;
+    if (const auto data = files.Main().Read(entry))
+      count(name, type, *data);
+  }
+  std::printf("Readable: %zu textures, %zu fonts, %zu text files, %zu fixed models\n", read[".tgax"], read[".fnt"],
+              read[".txm"], read[".mtf"]);
+
+  // The inner archives do not give names, so only the types that show in the contents can be checked.
+  read.clear();
+  std::size_t total = 0;
+  std::size_t withSkeleton = 0;
+  const std::size_t innerBad = VisitInnerFiles(files, [&](const Bytes& data) {
+    ++total;
+    if (vexxed::Model::HasSkeleton(data))
+      ++withSkeleton;
+    else if (vexxed::Model::IsModel(data))
+      count("a model of an inner archive", ".mtf", data);
+  });
+  std::printf("%zu inner archives with %zu different files, %zu damaged\n", files.Inner().size(), total + innerBad, innerBad);
+  std::printf("Readable: %zu fixed models. Not supported yet: %zu models with a skeleton\n", read[".mtf"], withSkeleton);
+  std::printf("Not readable: %zu\n", unreadable);
+  return bad == 0 && innerBad == 0 && unreadable == 0 ? 0 : 1;
+}
+
+// The names of models that exist only in the inner archives are not in the developers' list,
+// but the files that describe the game's objects mention them.
+int ListModels(vexxed::GameFiles& files, const std::string& filter) {
+  std::set<std::string> names;
+  const auto search = [&](const Bytes& data) {
+    constexpr std::string_view kEnding = ".mtf";
+    const auto same = [](std::uint8_t a, char b) { return (a >= 'A' && a <= 'Z' ? a + 32 : a) == b; };
+    for (auto at = data.begin();; ++at) {
+      at = std::search(at, data.end(), kEnding.begin(), kEnding.end(), same);
+      if (at == data.end())
+        break;
+      auto start = at;
+      while (start != data.begin() && at - start < 255 && *std::prev(start) >= ' ' && *std::prev(start) < 127)
+        --start;
+      const std::string name = vexxed::CleanFileName(std::string(start, at) + std::string(kEnding));
+      const std::size_t root = name.find("data\\");
+      if (root != std::string::npos)
+        names.insert(name.substr(root));
+    }
+  };
+  VisitInnerFiles(files, search);
+  for (const auto& [name, entry] : files.Names()) {
+    if (name.ends_with(".mtf"))
+      names.insert(name);
+  }
+  std::size_t count = 0;
+  for (const std::string& name : names) {
+    if (name.find(filter) == std::string::npos || !files.Has(name))
+      continue;
+    std::printf("%s\n", name.c_str());
+    ++count;
+  }
+  std::fprintf(stderr, "%zu models\n", count);
+  return 0;
+}
+
 } // namespace
 
 int main(int argc, char* argv[]) {
   const std::string command = argc > 2 ? argv[2] : "";
   const bool extract = command == "extract";
-  if ((command != "list" && command != "check" && !extract) || (extract && argc < 4)) {
+  if ((command != "list" && command != "check" && command != "models" && !extract) || (extract && argc < 4)) {
     std::fprintf(stderr, "Usage: vexxed-files <disc image> list [text]\n"
                          "       vexxed-files <disc image> check\n"
+                         "       vexxed-files <disc image> models [text]\n"
                          "       vexxed-files <disc image> extract <folder> [text]\n"
                          "text: only files with this text in their name\n");
     return 2;
@@ -81,59 +186,27 @@ int main(int argc, char* argv[]) {
   const auto disc = vexxed::GameDisc::Open(argv[1], error);
   if (!disc)
     return Fail(error);
-  const auto archive = disc->OpenArchive(error);
+  auto archive = disc->OpenArchive(error);
   if (!archive)
     return Fail(error);
+  vexxed::GameFiles files(std::move(*archive));
 
-  if (command == "check") {
-    std::size_t bad = 0;
-    for (const auto& entry : archive->Entries())
-      bad += archive->Read(entry) ? 0 : 1;
-    const auto names = ReadNames(*archive);
-    std::printf("%zu files, %zu damaged, %zu with a known name\n", archive->Entries().size(), bad, names.size());
-    // Every file of a type that Vexxed knows must be readable.
-    std::map<std::string, std::size_t> read;
-    std::size_t unreadable = 0;
-    for (const auto& [name, entry] : names) {
-      const std::string type = name.substr(std::min(name.rfind('.'), name.size()));
-      if (type != ".tgax" && type != ".fnt" && type != ".txm")
-        continue;
-      const auto data = archive->Read(*entry);
-      error = "damaged";
-      bool good = false;
-      if (data && type == ".tgax") {
-        good = vexxed::Texture::Parse(*data, error).has_value();
-      } else if (data && type == ".txm") {
-        good = vexxed::ParseTexts(*data, error).has_value();
-      } else if (data) {
-        const auto font = vexxed::Font::Parse(*data, error);
-        good = font && archive->Find(font->textureName) != nullptr;
-        if (font && !good)
-          error = "its texture is missing";
-      }
-      if (good) {
-        ++read[type];
-      } else {
-        std::fprintf(stderr, "%s: %s\n", name.c_str(), error.c_str());
-        ++unreadable;
-      }
-    }
-    std::printf("Readable: %zu textures, %zu fonts, %zu text files. Not readable: %zu\n", read[".tgax"], read[".fnt"],
-                read[".txm"], unreadable);
-    return bad == 0 && unreadable == 0 ? 0 : 1;
-  }
+  if (command == "check")
+    return Check(files);
+  if (command == "models")
+    return ListModels(files, argc > 3 ? vexxed::CleanFileName(argv[3]) : "");
 
   const int filterAt = extract ? 4 : 3;
   const std::string filter = argc > filterAt ? vexxed::CleanFileName(argv[filterAt]) : "";
   std::size_t count = 0;
-  for (const auto& [name, entry] : ReadNames(*archive)) {
+  for (const auto& [name, entry] : files.Names()) {
     if (name.find(filter) == std::string::npos)
       continue;
     if (extract) {
       std::filesystem::path path;
       if (!OutputPath(argv[3], name, path))
         return Fail("Unsafe file name: " + name);
-      const auto data = archive->Read(*entry);
+      const auto data = files.Main().Read(entry);
       if (!data)
         return Fail("Damaged file: " + name);
       std::filesystem::create_directories(path.parent_path());
@@ -142,7 +215,7 @@ int main(int argc, char* argv[]) {
       if (!file.flush())
         return Fail("Cannot write " + path.string());
     } else {
-      std::printf("%10u  %s\n", entry->length, name.c_str());
+      std::printf("%10u  %s\n", entry.length, name.c_str());
     }
     ++count;
   }

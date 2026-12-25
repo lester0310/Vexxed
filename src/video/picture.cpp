@@ -28,15 +28,19 @@ void SetUpFlatDrawing() {
   GXSetCullMode(GX_CULL_NONE);
 }
 
-void UseTexture(const Texture& texture) {
+void UseTexture(const Texture& texture, int place, bool repeat) {
+  const GXTexWrapMode wrap = repeat ? GX_REPEAT : GX_CLAMP;
   GXTexObj object;
   GXInitTexObj(&object, texture.pixels.data(), texture.width, texture.height, static_cast<GXTexFmt>(texture.format),
-               GX_CLAMP, GX_CLAMP, texture.levels > 1);
+               wrap, wrap, texture.levels > 1);
   if (texture.levels > 1)
     GXInitTexObjLOD(&object, GX_LIN_MIP_LIN, GX_LINEAR, 0, static_cast<float>(texture.levels - 1), 0, GX_FALSE, GX_FALSE,
                     GX_ANISO_1);
-  GXLoadTexObj(&object, GX_TEXMAP0);
+  GXLoadTexObj(&object, static_cast<GXTexMapID>(place));
+}
 
+void UseTexture(const Texture& texture) {
+  UseTexture(texture, 0, false);
   GXSetNumTexGens(1);
   GXSetTexCoordGen(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_IDENTITY);
   GXSetNumTevStages(1);
