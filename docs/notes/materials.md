@@ -56,7 +56,7 @@ Of 3,437 materials, 806 have kind 10 and 775 have reflections, also Vexx's glove
   `picture * vertex`. A trial with only the second half made everything far too bright, so both belong to the lights of
   the game, which are still missing. Until then, objects without baked light, such as the gears in
   `mechhead_interior`, are too bright, and dark rooms may be too dark. This changes the look of reflections too.
-- Shadows of the game (steps 22 and 23), fog, and the waves of one special kind of water (`isShadowed`, which really
+- Shadows of the game (steps 22 and 23), and the waves of one special kind of water (`isShadowed`, which really
   bends the picture) are missing.
 - With holes in a material, the original cuts at an opacity of 160 of 255, the port at 128.
 - Some combinations that no visible model uses, such as three pictures after each other, are left out.

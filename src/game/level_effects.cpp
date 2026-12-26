@@ -94,6 +94,7 @@ public:
     Showing showing;
     RegionSettings region;
     PathSettings path;
+    LevelFog fog;
   };
   struct Origin {
     Vector position{}, degrees{}, scale{1, 1, 1};
@@ -166,6 +167,7 @@ private:
         type.showing.Apply(part);
         Apply(part, type.region);
         type.path.Apply(part);
+        type.fog.Apply(part);
         out.kinds = static_cast<std::uint32_t>(std::clamp(ReadNumber(part, "type", 0), 0.0, 4294967295.0));
         out.counters = static_cast<int>(std::clamp(ReadNumber(part, "counters", 0), 0.0, 1000.0));
       }
@@ -221,6 +223,11 @@ private:
       path.Apply(*settings);
       if (type->shared->creature)
         object.creature = *settings;
+    }
+    if (type->shared->code == "Deity") {
+      m_level.fog = type->fog;
+      if (const TextPart* settings = part.Find("actor_variables"))
+        m_level.fog.Apply(*settings);
     }
     object.pathId = path.Id();
     object.heldFor = path.heldFor;

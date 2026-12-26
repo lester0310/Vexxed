@@ -16,6 +16,7 @@
 #include "files/links.hpp"
 #include "files/matrix.hpp"
 #include "files/paths.hpp"
+#include "game/level_fog.hpp"
 
 #include <array>
 #include <cstddef>
@@ -81,6 +82,7 @@ struct LinkedLevel {
 
   std::vector<Object> objects; // the first one is the level itself
   std::vector<LevelPath> paths;
+  LevelFog fog; // at the start
 
   static constexpr std::size_t kNone = static_cast<std::size_t>(-1);
 

@@ -2,6 +2,7 @@
 
 #include "camera.hpp"
 #include "character.hpp"
+#include "fog.hpp"
 #include "material.hpp"
 #include "view_area.hpp"
 
@@ -329,6 +330,7 @@ void DrawBackdrops(const std::vector<PlacedModel>& models, const Mtx view, float
   const Matrix camera = ToMatrix(view);
   SetUpReflections(camera);
   for (const PlacedModel& placed : models) {
+    UseFog(placed.hasFog ? FogUse::Usual : FogUse::None);
     for (const Matrix& place : placed.places) {
       const View one{Multiply(camera, place), ViewArea::Everything()};
       DrawStrips(placed.model, placed.textures, {&one, 1}, false, false, seconds);
@@ -337,6 +339,7 @@ void DrawBackdrops(const std::vector<PlacedModel>& models, const Mtx view, float
     }
   }
   FinishMaterials();
+  UseFog(FogUse::None);
   GXSetProjectionv(before.data());
 }
 

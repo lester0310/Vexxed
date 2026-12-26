@@ -41,4 +41,4 @@ All follow the camera and are drawn first, without depth, in this order. `ACTOR_
 
 - The sundials do not change the time yet, and links do not react to it. The music is always that of the day.
 - Clouds with `A_ALP` below 1 (one small game for several players) are drawn in full.
-- Fog.
+- See fog.md for the fog.

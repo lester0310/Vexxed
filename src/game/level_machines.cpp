@@ -160,9 +160,9 @@ void LevelLinks::Connect(std::size_t source, std::size_t target, const LinkParam
   const State& state = m_objects[source].state;
   Drive drive{target, MachineFormula(parameters), state.position, state.degrees, m_objects[target].state.position};
   const int channel = drive.formula.TargetChannel();
-  const bool isKnown = (channel >= kX && channel <= kScale) || channel == kOpacity || IsIn(channel, kMoveX);
+  const bool isKnown = (channel >= kX && channel <= kScale) || channel == kOpacity || IsIn(channel, kMoveX) || LevelFog::IsChannel(channel);
   if (!isKnown || !ReadInput(source, drive, drive.formula.FirstChannel()) || !ReadInput(source, drive, drive.formula.SecondChannel()))
-    return; // not supported: speeds, sounds, light and fog
+    return; // not supported: speeds, sounds and light
   m_objects[source].drives.push_back(std::move(drive));
   Work(source);
 }
@@ -234,7 +234,7 @@ void LevelLinks::WriteOutput(const Drive& drive, float value) {
     float& angle = state.degrees[AxisOf(channel, kAngleX)];
     angle = std::remainder(ClampAngle(sets ? value : angle + value, formula.Low(), formula.High()), 360.0f);
   } else {
-    const float now = GetChannel(state, channel), next = formula.Limit(sets ? value : now + value);
+    const float now = GetChannel(object, channel), next = formula.Limit(sets ? value : now + value);
     if (next != now)
       SetChannel(object, channel, next);
     return;

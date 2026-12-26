@@ -106,6 +106,7 @@ public:
   void RemoveCreature(std::size_t object, Output& output);
 
   const State& Get(std::size_t object) const { return m_objects[object].state; }
+  const LevelFog& Fog() const { return m_fog; }
   const SavedValues& Saved() const { return m_history; }
   std::size_t CountActive() const { return m_active.size(); } // objects that have something to do each frame
 
@@ -210,7 +211,7 @@ private:
   void ChangeChannel(std::size_t object, const LinkParameters& parameters);
   void MergeRegion(std::size_t source, std::size_t target, bool isHole);
   bool AdvanceChange(std::size_t object, Change& change, float seconds); // false: it is over
-  float GetChannel(const State& state, int channel) const;
+  float GetChannel(std::size_t object, int channel) const;
   void SetChannel(std::size_t object, int channel, float value);
   void AddToChannel(std::size_t object, int channel, float value, float low, float high);
   std::optional<float> ReadChannel(std::size_t object, int channel) const; // for conditions, which count them differently
@@ -246,6 +247,7 @@ private:
   std::vector<Region> m_regions;
   std::vector<std::size_t> m_dayObjects, m_historyObjects;
   SavedValues m_history;
+  LevelFog m_fog = m_level.fog;
   std::array<float, 5> m_calculator{};
   std::minstd_rand m_random;
   int m_updates = 0;

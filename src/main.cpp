@@ -36,6 +36,7 @@
 #include "video/camera_path.hpp"
 #include "video/character.hpp"
 #include "video/flying_camera.hpp"
+#include "video/fog.hpp"
 #include "video/frame_times.hpp"
 #include "video/level_reactions.hpp"
 #include "video/material.hpp"
@@ -850,6 +851,7 @@ void LoadSky(vexxed::GameFiles& files, const Options& options, const vexxed::Lev
     }
     auto textures = LoadTextures(files, model->textureNames, cache);
     scene.sky.models.push_back({std::move(*model), std::move(textures), {vexxed::kNoChange}});
+    scene.sky.models.back().hasFog = backdrop.kind == vexxed::Level::Backdrop::Kind::WithOffset; // clouds
     scene.sky.backdrops.push_back(backdrop);
   }
   scene.sky.daySeconds = options.daySeconds;
@@ -907,10 +909,10 @@ void FindLevelBox(Scene& scene) {
       }
     }
   };
-  for (const auto& [model, textures, places, opacities] : scene.level) {
-    if (isEmpty(model))
+  for (const auto& placed : scene.level) {
+    if (isEmpty(placed.model))
       continue;
-    add(model, places);
+    add(placed.model, placed.places);
     if (hasGround)
       return;
   }
@@ -1500,8 +1502,11 @@ void DrawScene(const Options& options, Scene& scene, long frame, float seconds, 
       UpdateReactions(scene, passed, view);
     {
       const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Drawing);
-      if (!scene.showsSolids)
+      vexxed::SetFog(scene.reactions ? scene.reactions->Links().Fog() : scene.links ? scene.links->fog : vexxed::LevelFog());
+      if (!scene.showsSolids) {
         DrawSky(scene.sky, view, passed);
+        vexxed::UseFog(vexxed::FogUse::Usual);
+      }
       vexxed::DrawModels(scene.showsSolids ? scene.solidModels : scene.level, scene.levelCharacters, view, seconds, frame == 0);
     }
     if (scene.effects) {
@@ -1510,6 +1515,7 @@ void DrawScene(const Options& options, Scene& scene, long frame, float seconds, 
       if (!scene.showsSolids)
         scene.effects->Draw(view, seconds, frame == 0);
     }
+    vexxed::UseFog(vexxed::FogUse::None);
     for (const vexxed::ScreenFlash& flash : scene.flashes.Get())
       vexxed::DrawColor(flash.color, flash.StrengthFrom(CameraPosition(view)));
     scene.flashes.Update(passed);

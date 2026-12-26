@@ -23,6 +23,7 @@ struct PlacedModel {
   std::vector<Film> textures;
   std::vector<Matrix> places;
   std::vector<float> opacities{}; // of each place; empty: all are 1
+  bool hasFog = true;             // only for DrawBackdrops
 };
 
 // The same for a character. In all places it moves in the same way.
