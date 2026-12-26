@@ -68,6 +68,13 @@ void Play::Hurt(const VexxSettings& settings, const Vector& source, float damage
     m_changesBetween.push_back({before, m_vexx.action, m_vexx.onGround});
 }
 
+void Play::Knock(const VexxSettings& settings, const Vector& source, const std::optional<Vector>& thrown) {
+  const Vexx::Action before = m_vexx.action;
+  m_vexx.Knock(settings, source, thrown);
+  if (m_vexx.action != before)
+    m_changesBetween.push_back({before, m_vexx.action, m_vexx.onGround});
+}
+
 void Play::JumpHigh(const VexxSettings& settings) {
   const Vexx::Action before = m_vexx.action;
   m_vexx.JumpHigh(settings);

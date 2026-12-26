@@ -5,8 +5,10 @@ Five levels in `data\\levels\\multiplayer` are small games against shadows of Ve
 | Level | Game | In the port |
 |---|---|---|
 | `w2_minigame_tdropeas`, `w5_minigame_tdrophar` | tiles that fall when somebody leaves them | works: `src/game/tile_game.hpp` |
-| `w1_minigame_tosseasy`, `w4_minigame_tosshard` | rings to collect in an arena | only the level and its clock |
+| `w1_minigame_tosseasy`, `w4_minigame_tosshard` | rings to collect in an arena | works: `src/game/ring_game.hpp` |
 | `w6_minigame_fighthar` | a fight | only the level and its clock |
+
+What they share (rounds, points, coming back after a fall) is in `src/game/mini_game.hpp`.
 
 The rules are in `Referee.cpp` (for all), `FallAwayGameReferee.cpp` and `FallAwayGameAI.cpp` (tiles), and `RingsGameReferee.cpp` and `RingsGameAI.cpp` (rings) of Vexx
 Decompiled.
@@ -23,6 +25,20 @@ Decompiled.
 - A shadow goes to the neighbor for which it turns least, waits 0.2 seconds before a sharp turn, and jumps over gaps. It moves with the same code as Vexx (class `Vexx`), with
   a stick that the rules push.
 
+## Rings
+
+The rounds, points and texts are those of the falling tiles. The numbers below are in `ringsreferee.atr`.
+
+- When fewer than 5 rings are left, 20 new ones fall from the referee's place high above the arena, 1 to 7 from its middle. In the level with an `ArenaHole` (`tosshard`) it is 6 to 7, and
+  a ring that comes into that part, or leaves the `ArenaRegion`, is lost. Rings hardly bounce (elasticity 0.2). They have no model: the effect of their type shows them.
+- Whoever touches a ring has it. Its own links make the sound, one for Vexx and another for a shadow, and the sparks.
+- **Blows cost rings, never health.** The third slash, the uppercut and the kick shake out 20 %, the ground blast 50 %, but at least one. They fly out of the player, and nobody can take them
+  before they have touched the ground. The first two slashes only let him flinch; the third one, the uppercut and the kick throw him up into the air. An uppercut beats a slash,
+  and two equal slashes at almost the same time throw both. Shadows do nothing to each other.
+- A shadow runs to the nearest ring that no other shadow wants, along the way points of the level. With Vexx right beside it, it strikes (three slashes, or a jump and a kick), but
+  only one shadow at a time. Past the hole it sometimes makes a long jump. Without a ring it goes to one of the six `VexxPoint`.
+- Who falls comes back after 3 seconds: Vexx above his start, a shadow above its point.
+
 ## Also from this work
 
 - **Texts of a level on the screen**: widgets of a level in which Vexx plays are drawn now (`MenuScreen::ForLevel`), such as "Round One", or the map of the
@@ -35,6 +51,11 @@ Decompiled.
 
 - In the original the third round without a win is not clear from the code: the value 21 would become 3 and then 4. Here at most three rounds count.
 - After the last round Vexx can move again when the heart appears.
-- Shadows and Vexx go through each other, and blows between them do nothing. A tile that somebody touches only from the side does not fall because of a shadow.
+- Shadows and Vexx go through each other. With the tiles, blows between them do nothing. A tile that somebody touches only from the side does not fall because of a shadow.
 - The shadows throw no shadow, and make no sound.
-- Nothing was compared with the running original. A script has won the game (points 61, 60 and 95), so how hard it is for a person is not known.
+- Rings: in the original, a shadow looks at itself by mistake when it asks whether another one wants a ring, and the third slash throws along x only. Here both do what was meant.
+- Rings: `KnockupStrong` is 40, but Vexx can move no faster than 30 (`fMaxSpeed`), so a throw is cut to 30. That is *inferred*. Who is struck flies about 16 high, and often off the arena.
+- Rings: the blow of a shadow is one ball in front of it, not one at each claw, and has no sparks. A shadow that lies on the ground does not get up early by striking, as it can in the original.
+- Rings: more than 64 at once are not possible; then the oldest one disappears.
+- Rings: a script lost `tosshard` in the first round (16 points), and won `tosseasy` (22, 34 and 57 points; the first two rounds were only not lost).
+- Nothing was compared with the running original. A script has won the game with tiles (points 61, 60 and 95), so how hard it is for a person is not known.

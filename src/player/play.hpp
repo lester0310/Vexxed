@@ -22,6 +22,7 @@ public:
   void Restart();
   // What creatures do to him. See the class Vexx.
   void Hurt(const VexxSettings& settings, const Vector& source, float damage, const std::optional<Vector>& thrown = std::nullopt);
+  void Knock(const VexxSettings& settings, const Vector& source, const std::optional<Vector>& thrown);
   void Bounce(const VexxSettings& settings, bool isHigh);
   void Shock();
   void HangAt(const Vector& place);
