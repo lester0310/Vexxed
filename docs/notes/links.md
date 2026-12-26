@@ -351,6 +351,9 @@ kicks, and 128 is the ground blast. Each attack counts once for each object. Sha
 - TODO: objects with health that is not a creature's: the causes `Damage` and `Died` do not come. Burning ropes need that.
 - `PostRB`: the finished picture is drawn eight times, turned by -3 to 2.25 degrees, each with an opacity of a quarter (`RadialBlurFullscreenEffectPS2.cpp`; the port's code
   is in `src/video/picture_effects.cpp`). `PostMB` (4 times) and `PostSH` (3 times) are missing.
+- `Damaged` and `Died`: also for objects that are not creatures, if they have `health` and a link for one of the two. Each blow of Vexx takes its damage from it. Seen:
+  the four ropes in Rib City; after each one a block comes down, and the four are a staircase. Not seen: the two targets (`DummyEnemy.atr`) in `ac3`. Fire and
+  creatures do not damage objects yet, and the smallest damage that counts (`mindamage`) is not read.
 - `TimeWarp`: shatterspheres slow the level down to a tenth while they tell something. In the original each object has its kind of time: the usual, that
   of the cameras (`Camera.cpp`), or the real one (`VexxTextMessage.cpp`, `GameHUD.cpp`, `CountdownDisplay.cpp`). TODO: the camera behind Vexx still has the
   usual one here.

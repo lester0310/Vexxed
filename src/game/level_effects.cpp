@@ -269,6 +269,7 @@ private:
         constexpr std::uint32_t kWorld = 2;
         out.isWorld = (out.kinds & kWorld) != 0 || ReadNumber(part, "isworld", 0) != 0;
         out.counters = static_cast<int>(std::clamp(ReadNumber(part, "counters", 0), 0.0, 1000.0));
+        out.health = static_cast<float>(std::clamp(ReadNumber(part, "health", 0), 0.0, 1e6));
       }
     }
     if (const TextPart* shapes = actor->Find("cols"); shapes && (out.kinds & LinkedLevel::kPickup) != 0)
@@ -343,6 +344,8 @@ private:
       object.group = static_cast<int>(std::clamp(ReadNumber(*settings, "a_gn", 0), 0.0, 255.0));
       if (settings->Find("counters"))
         object.counters = static_cast<int>(std::clamp(ReadNumber(*settings, "counters", 0), 0.0, 1000.0));
+      if (settings->Find("health"))
+        object.health = static_cast<float>(std::clamp(ReadNumber(*settings, "health", 0), 0.0, 1e6));
     }
     if (type->shared->code == "Deity") {
       m_level.fog = type->fog;
