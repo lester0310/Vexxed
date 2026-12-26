@@ -295,7 +295,20 @@ void Vexx::Suffer(const VexxSettings& settings) {
       Change(onGround ? Action::Idle : Action::Fall);
     break;
   }
-  case Action::GetGlide:
+  case Action::GetGlide: { // the links of Jinx_Power-Up.anm throw him up, and then he glides
+    constexpr float kRises = 1.03333f, kRiseTime = 2.2f, kRiseSpeed = 10, kPushed = 2.96667f, kGlides = 3;
+    velocity = {0, onGround ? 0 : velocity[1] - gravity, 0};
+    if (m_actionTime >= kRises) {
+      const float left = 1 - std::min((m_actionTime - kRises) / kRiseTime, 1.0f);
+      velocity[1] = kRiseSpeed * left * left;
+      onGround = false;
+    }
+    if (m_actionTime >= kPushed)
+      velocity = velocity + Forward() * kRiseSpeed;
+    if (m_actionTime >= kGlides)
+      BeginGliding();
+    break;
+  }
   case Action::GetStone:
   case Action::GetSwim:
     velocity = {0, onGround ? 0 : velocity[1] - gravity, 0};

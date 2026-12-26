@@ -32,6 +32,7 @@ once; the links of the stone do the same with the mode `idle`.
 
 - He only has the simple jump. When he jumps he is at most as fast as usual, 6, but when he falls he can be faster again.
 - He cannot attack, and does not hold on to ledges. Nothing in the code forbids walls, poles and bars, so the port allows them.
+- What he touches dies, except bosses.
 - Nothing hurts him, except what also hurts just after another hit: being pressed, quicksand and falls (`HandleDamage`).
 - Water does not carry him (`EnterWater`): he walks on the ground below, without needing air. His density is 5, so the water takes a fifth
   of his weight. When the power ends there, he swims.
@@ -42,6 +43,9 @@ reads the models that the links of the level name when the level begins. The roc
 that the links make (`SpawnActor`, `RockShell.atr`); its animation starts when it appears.
 
 ## Glide
+
+Taking the wings throws him up: the links of `Jinx_Power-Up.anm` push him from 1.03 s on with a speed of 10 that fades within 2.2 s, and
+forward at 2.97 s. After 3 s he glides (`GetGlide` in `vexx_hurts.cpp`). So he starts in the direction in which he took them.
 
 With wings he glides as soon as he falls, or at the top of a jump, if nothing is within 3 below him
 (`ShouldBeginGliding`, `fGlidingMinGroundClearance`). It works like an airplane (`GlideAdvance`):

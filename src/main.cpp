@@ -2100,6 +2100,7 @@ void UpdateCreatures(Scene& scene, float passed, bool isJumpHeld) {
   const vexxed::Matrix view = play.View();
   prey.view = vexxed::vector_math::Direction({-view[2][0], 0, -view[2][2]}, prey.view);
   prey.breaksFree = play.BreaksFree();
+  prey.isStone = play.Get().power == vexxed::Vexx::Power::Stone;
   prey.isStabbing = play.Get().action == vexxed::Vexx::Action::Stab || play.Get().action == vexxed::Vexx::Action::LastStab;
   prey.attack = IsAttack(play.Get().action) ? scene.vexxEffects->attack : 0;
   using Kind = vexxed::Creature::Event::Kind;

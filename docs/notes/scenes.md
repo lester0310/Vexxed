@@ -85,6 +85,9 @@ The lessons need these rules, which count for all levels:
   brings Vexx back when he falls, and he can dive.
 - **As many spare objects as the level can make at once** are loaded: here 100 shards.
 
+At a door Vexx takes a step back within his animation (`open_doors`, `cinema_crouch`). Their modes carry nothing along (`mf`), so the pose shows
+that step; without it his claws were inside the door.
+
 ## Not certain, or missing
 
 - Nothing was compared with the running original: not the times, not the places, not which way the camera leans.

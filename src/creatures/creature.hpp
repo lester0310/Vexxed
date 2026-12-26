@@ -32,6 +32,7 @@ struct Prey {
   bool canBounce = true; // on their heads: he falls
   bool breaksFree = false; // from a HobbleTrod
   Vector view{0, 0, -1}; // where the camera looks, level
+  bool isStone = false;    // what he touches dies
   bool isStabbing = false; // one stab after another: he holds the creature that he struck before, and strikes only this one
   int attack = 0;        // the number of his attack, while he attacks; else 0
 };
@@ -206,6 +207,7 @@ private:
   void Turn();
   Vector Walk(float before) const; // how far its animation and its own speed carry it
   void Move(Context& context, const Vector& walk);
+  void Fall(const SolidWorld& world, float wanted);
   bool MoveOnGround(const SolidWorld& world, const Vector& movement); // false: something is in the way
   bool IsAtCliff(const SolidWorld& world, const Vector& way) const;
   void TurnAway(Context& context);

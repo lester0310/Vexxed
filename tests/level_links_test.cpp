@@ -484,7 +484,33 @@ static void TestCarriedHour() {
   CHECK(scene.day == 0.75f && scene.links->Saved("data\\game.hst", 67) == 750);
 }
 
+// A medallion at the back of a monster, and a wheel that turns by itself
+static void TestJoints() {
+  Scene scene;
+  LinkedLevel::Type monster, medallion;
+  monster.hotPoints.push_back({"Back", "", -1, {0, 2, 0}});
+  medallion.hotPoints.push_back({"connect", "", -1, {0, 0, 1}});
+  scene.Add({LinkOf(Cause("Setup"), {Event("MachConn", {Value("targetid", 2), Words("shp", "back"), Words("thp", "connect")})}),
+             LinkOf(Heard("turn"), {Event("ChCh", {Value("targetid", 1), Value("tach", 7), Value("v", 90)})})}, "Actor", monster).position = {10, 0, 0};
+  scene.Add({}, "Actor", medallion).position = {50, 0, 0};
+  scene.Add({}).spin = {0, 30, 0};
+  for (auto& object : scene.level.objects)
+    object.place = PlaceObject(object.position, object.degrees, object.scale);
+  scene.Step(1 / 60.0f, 2);
+  const auto isAt = [&](const Vector& place) { return vector_math::Length(vector_math::operator-(scene.Get(2).position, place)) < 0.01f; };
+  CHECK(isAt({10, 2, -1}));
+  LinkTrigger turn;
+  turn.kind = CauseKind::Name;
+  turn.name = "turn";
+  scene.links->Tell(1, turn, scene.log);
+  scene.Step(1 / 60.0f, 2);
+  CHECK(isAt({9, 2, 0}) || isAt({11, 2, 0}));
+  scene.Step(1 / 60.0f, 56);
+  CHECK(std::fabs(scene.Get(3).degrees[1] - 30) < 0.6f); // after a second
+}
+
 int main() {
+  TestJoints();
   TestSaveWish();
   TestCarriedHour();
   TestDoors();

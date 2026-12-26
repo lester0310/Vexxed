@@ -283,6 +283,7 @@ private:
   void LosePower();
   void Twitch(const VexxSettings& settings);
   bool StartGliding(const VexxSettings& settings, const SolidWorld& world); // if he has wings, and is high enough
+  void BeginGliding(); // GlideSetup
   void Glide(const VexxSettings& settings, const SolidWorld& world, const VexxControls& controls);
   void StartBurstLeap(const VexxSettings& settings);
   void AdvanceBurstLeap(const VexxSettings& settings, const SolidWorld& world);

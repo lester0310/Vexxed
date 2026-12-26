@@ -196,6 +196,7 @@ private:
   }
   std::optional<Bump> FindBump(const Vector& from, const Vector& way, float radius) override;
   std::optional<Vector> FindHotPoint(std::size_t object, int hotPoint) override;
+  std::optional<Matrix> PlacePoint(std::size_t object, int hotPoint) override;
   void GoToLevel(const std::string& level, const std::string& entrance) override { m_scene.goToLevel(level, entrance); }
   bool ChangeLevels(const LevelLinks::LevelChange& change) override { return m_scene.menus && m_scene.menus->ChangeLevels(change); }
   void ChangeWidget(std::size_t object, const LinkEvent& event) override {

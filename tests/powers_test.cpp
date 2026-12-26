@@ -163,6 +163,20 @@ static void TestGliding() {
   CHECK(low2.vexx.action == Action::Fall);
 }
 
+// The wings throw him up, and carry him away.
+static void TestGettingWings() {
+  Try t(Floor(), 0);
+  t.Run(0.5f);
+  t.vexx.ChangePower("get_glide_powerup");
+  const float ground = t.vexx.position[1];
+  t.Run(1);
+  CHECK(t.vexx.action == Action::GetGlide && Near(t.vexx.position[1], ground, 0.05f));
+  t.Run(1.8f);
+  CHECK(t.vexx.action == Action::GetGlide && t.vexx.position[1] > ground + 6 && t.vexx.position[1] < ground + 8);
+  t.Run(0.3f);
+  CHECK(t.vexx.action == Action::Glide && t.vexx.power == Power::Glide && t.vexx.HorizontalSpeed() > 8);
+}
+
 static void TestSwimming() {
   const auto swim = [](Power power) {
     Try t(Floor(40), 20);
@@ -207,6 +221,7 @@ static void TestSwimming() {
 int main() {
   TestSwimming();
   TestGliding();
+  TestGettingWings();
   TestGetting();
   TestStone();
   TestStoneInWater();

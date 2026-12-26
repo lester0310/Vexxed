@@ -473,7 +473,9 @@ All others are ignored. Rules that were found on the way:
   0.8 times as fast as usual far away, and up to 5 times next to it (`TaCh` 16, the speed of the animation). `LineMonitor` (14) says how far he has come along its z axis,
   and tells it the `CameraPath` that its own links turn on, see [scenes](scenes.md). Objects that look the same share one animation, so the one that is changed the most
   decides for all. Creatures have animations of their own, which `TaCh` 16 does not change yet.
-- **Fixed objects** (`MachConn`) keep their place and turn beside the other one. Chains of them move together.
+- **Fixed objects** (`MachConn`) keep their place and turn beside the other one. Chains of them move together. With `Shp` (a hot point of the other) and `Thp` (its own),
+  type 0 puts both points together, also on a moving bone, and keeps the turn that they had to each other (`ConnectMachineParts`).
+- `SPINX`, `SPINY` and `SPINZ` of an object are the seconds of one turn around that axis: the wheel of the clock turns by them.
 - The original adds the values once a frame. The port takes this as 60 frames a second and scales them by the time, so that machines run
   equally fast with 30, 60 or 144 frames; changes of places and angles are used as they are.
 - **The camera goes with the ground that carries Vexx**, or with what he holds on to (`FollowCamera::Carry`), as in `ManageCamera` of
@@ -498,7 +500,7 @@ All others are ignored. Rules that were found on the way:
 
 ### Missing
 
-- **Rods** between wheels and pistons, and parts that are fixed at a hot point (`MachConn` with `Type` 3 to 5, `Shp`, `Thp`: 17 links), channels
+- **Rods** between wheels and pistons (`MachConn` with `Type` 3 to 5), channels
   for sounds, lights, fog, speeds and the stick, and machines that hold or move Vexx himself.
 - **Creatures that only links move do not bump into walls.** The enemies do, see [creatures](creatures.md). Schools of fish swim forward and turn at random, and in the original the walls of their
   tank keep them inside. In the port, some swim through them.

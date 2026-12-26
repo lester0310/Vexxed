@@ -118,7 +118,9 @@ const std::vector<Animation::Key>& VexxAnimator::Update(const Animations& animat
       return PlaysOnce(clip) ? std::clamp(time, 0.0f, animation.Length() * 0.9999f) : TimeIn(animation, time);
     };
     m_shown = {clip, timeIn(before), timeIn(m_time)};
-    m_pose = TakePose(animation, m_shown.now);
+    // At a door he steps back a little, so that his claws lie on it and not in it. Nothing carries him in these poses (`mf`).
+    const bool movesHimself = clip == Clip::OpenDoors || clip == Clip::SceneCrouch;
+    m_pose = movesHimself ? TakePose(animation, m_shown.now, 0) : TakePose(animation, m_shown.now);
     // These animations carry him up or forward. The class Vexx does that already.
     if ((clip == Clip::PullUp || clip == Clip::PoleOnto || clip == Clip::Uppercut) && !m_pose.empty())
       m_pose[0].move[1] = animation.keys[0].move[1];

@@ -179,7 +179,7 @@ bool Creature::AdvanceSliph(Context& context) {
       Event hurt{Event::Kind::Hurt};
       hurt.amount = m_settings->touchDamage;
       hurt.isThrown = true;
-      hurt.push = Forward() * m_settings->throwsBack + Vector{0, m_settings->throwsUp, 0};
+      hurt.push = Direction(Flat(prey->position - position), Forward()) * m_settings->throwsBack + Vector{0, m_settings->throwsUp, 0};
       context.events.push_back(hurt);
     }
     if (m_isOver && hasThrown) {

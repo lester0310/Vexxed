@@ -515,6 +515,10 @@ void Creature::TurnAway(Context& context) {
 
 void Creature::Move(Context& context, const Vector& walk) {
   const SolidWorld& world = *context.world;
+  if (IsLastYabu() && m_isAwake && !m_isHidden) { // his pillar lifts him, and he falls when it falls
+    velocity = {0, velocity[1], 0};
+    return Fall(world, 0);
+  }
   if (m_settings->isRooted) {
     velocity = {};
     onGround = true;
@@ -536,7 +540,7 @@ void Creature::Move(Context& context, const Vector& walk) {
     m_fallTime = 0;
     return;
   }
-  constexpr float kFlightFades = 10, kFriction = 1.5f;
+  constexpr float kFlightFades = 10;
   if (IsFlying()) {
     velocity = Slower(velocity, kFlightFades * kStep);
     Vector movement = walk + velocity * kStep;
@@ -591,8 +595,14 @@ void Creature::Move(Context& context, const Vector& walk) {
       TurnAway(context);
   }
 
+  Fall(world, wanted);
+}
+
+// Down, or up. On the ground it follows slopes and small steps. `wanted`: how far it wanted to go to the side
+void Creature::Fall(const SolidWorld& world, float wanted) {
+  constexpr float kFriction = 1.5f;
+  const float radius = m_settings->radius;
   velocity[1] -= kGravity * m_settings->gravity * kStep;
-  // Down, or up. On the ground it follows slopes and small steps.
   const bool wasOnGround = onGround && velocity[1] <= 0;
   const float reach = wasOnGround ? std::max(m_settings->stepHeight, 0.1f) + wanted : 0;
   if (velocity[1] > 0) {
@@ -649,6 +659,10 @@ void Creature::Touch(Context& context) {
     return TouchSumo(context);
   if (IsMonster())
     return TouchMonster(context);
+  if (prey->isStone && !IsYabu() && !IsLastYabu()) { // everything but the bosses dies
+    health = 0;
+    return Enter(CreatureMode::Die, context);
+  }
   // He jumps on its head.
   if (!IsGhost() && !m_settings->swims && prey->position[1] + kPreyBottom > middle[1] + m_settings->radius * 0.5f) {
     if (prey->canBounce) {
@@ -741,7 +755,7 @@ void Creature::Step(const SolidWorld& world, const Prey* prey, Random& random, s
     const float most = m_settings->turnSpeed.usual * kRadians * kStep;
     yaw = ModAngle(yaw + std::clamp(ModAngle(m_homeYaw - yaw), -most, most));
   }
-  if (isLost && m_mode != CreatureMode::Die && m_settings->species != Species::Sumo) {
+  if (isLost && m_mode != CreatureMode::Die && m_settings->species != Species::Sumo && !IsLastYabu()) {
     health = 0;
     Enter(CreatureMode::Die, context);
   }

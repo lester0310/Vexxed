@@ -138,7 +138,12 @@ void Creature::FlyBall(Context& context) {
     return;
   }
   constexpr float kBody = 0.3f, kHalf = 0.3f, kHitsAt = 0.6f; // the ball feels smaller than it looks when it hits the ground
-  const auto wall = context.world->FindHit(last.place, step, kHitsAt);
+  // The pillars do not stop it before Vexx strikes it.
+  constexpr float kPillar = 2;
+  const bool isInPillar = std::any_of(last.tops.begin(), last.tops.end(), [&](const Vector& top) {
+    return last.place[1] > top[1] + kBallRadius && FlatDistance(last.place, top) < kPillar + kBallRadius;
+  });
+  const auto wall = isInPillar ? std::nullopt : context.world->FindHit(last.place, step, kHitsAt);
   last.place = last.place + step * (wall ? wall->fraction : 1);
   Vector toPrey = prey.position - last.place;
   toPrey[1] = std::max(std::fabs(toPrey[1]) - kHalf, 0.0f);

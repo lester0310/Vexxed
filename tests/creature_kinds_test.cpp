@@ -439,8 +439,26 @@ static void TestSliph() {
   CHECK(one.IsSeizing() && play.Count(Kind::Seizes) == 1 && play.Count(Kind::Hurt) == 0);
   play.Run(0.7f);
   CHECK(!one.IsSeizing() && play.Count(Kind::Hurt) == 1);
+  for (const auto& event : play.events)
+    if (event.kind == Kind::Hurt) // high into the air, and away from its hole
+      CHECK(event.isThrown && std::fabs(event.push[1] - 9.6f) < 0.01f && std::fabs(event.push[2] + 6) < 0.01f);
   play.Run(1.4f);
   CHECK(play.Had(Mode::GoIn) && one.Mode() == Mode::Hide);
+}
+
+// Whoever touches Vexx while he is made of stone dies, although he cannot be hurt.
+static void TestStone() {
+  const auto settings = Brute("Creature: Podling", {Value("health", 3)}, {ModeOf("die", false)});
+  Play play(Floor(60));
+  play.all.Add(settings, {0, 0.5f, 0}, 0);
+  play.prey.position = {0, Vexx::kSole, -0.6f};
+  play.prey.canBeHurt = false;
+  play.Run(0.2f);
+  CHECK(play.all.Get(0).health == 3);
+  play.prey.position = play.all.Get(0).position + Vector{0, 0, -0.6f};
+  play.prey.isStone = true;
+  play.Run(0.2f);
+  CHECK(play.all.Get(0).health == 0 && play.Count(Kind::Died) == 1);
 }
 
 static void TestShark() {
@@ -1127,6 +1145,7 @@ int main() {
   TestFlopper();
   TestBlastBugs();
   TestSliph();
+  TestStone();
   TestShark();
   TestBoulderDasher();
   TestWayPoints();

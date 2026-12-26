@@ -46,10 +46,13 @@ struct Showing {
   float hiddenFor = 0;
   bool isInvisible = false, isRendered = true, isSolid = true, isOn = true, isUpdated = true;
   float opacity = 1;
+  Vector turnSeconds{}; // for one turn around each axis; 0: none
 
   void Apply(const TextPart& settings) {
     for (const TextPart& part : settings.parts) {
-      if (part.name == "hide")
+      if (part.name == "spinx" || part.name == "spiny" || part.name == "spinz")
+        turnSeconds[static_cast<std::size_t>(part.name.back() - 'x')] = Real(part.Number());
+      else if (part.name == "hide")
         hiddenFor = Real(part.Number());
       else if (part.name == "turnon")
         isOn = part.Number() != 0;
@@ -66,6 +69,12 @@ struct Showing {
     }
   }
   bool ShowsEffects() const { return hiddenFor == 0 && !isInvisible; }
+  Vector Spin() const { // degrees a second
+    Vector spin{};
+    for (std::size_t i = 0; i < 3; ++i)
+      spin[i] = std::fabs(turnSeconds[i]) > 1e-3f ? 360 / turnSeconds[i] : 0;
+    return spin;
+  }
 };
 
 void Apply(const TextPart& settings, RegionSettings& region) {
@@ -209,6 +218,7 @@ public:
       object.isRendered = type->showing.isRendered;
       object.isSolid = type->showing.isSolid;
       object.isUpdated = type->showing.isUpdated;
+      object.spin = type->showing.Spin();
       object.showsEffects = type->showing.ShowsEffects();
       object.isSpare = true;
       object.spareType = object.type;
@@ -414,6 +424,7 @@ private:
     object.isRendered = showing.isRendered;
     object.isSolid = showing.isSolid;
     object.isUpdated = showing.isUpdated;
+    object.spin = showing.Spin();
     object.isOn = showing.isOn;
     object.opacity = showing.opacity;
     m_level.objects.push_back(std::move(object));

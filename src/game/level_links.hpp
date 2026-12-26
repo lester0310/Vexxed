@@ -126,6 +126,8 @@ public:
     };
     virtual std::optional<Bump> FindBump(const Vector& /*from*/, const Vector& /*way*/, float /*radius*/) { return std::nullopt; }
     virtual std::optional<Vector> FindHotPoint(std::size_t, int) { return std::nullopt; } // if it moves with his bones
+    // A point of `fixed.to` as it is now, on its bone. Else it is taken as if the object were at rest.
+    virtual std::optional<Matrix> PlacePoint(std::size_t, int) { return std::nullopt; }
     // Vexx goes to this level, at the object with the name `entrance`; if that is empty, to the start of the level.
     virtual void GoToLevel(const std::string& /*level*/, const std::string& /*entrance*/) {}
 
@@ -169,6 +171,8 @@ public:
 
   // `vexx`: null if the level is only looked at. `day`: 0 is midnight, 0.5 noon
   void Update(float seconds, const Visitor* vexx, float day, Output& output);
+  // When the bones have moved: what is fixed to a point of an object goes there.
+  void FollowPoints(Output& output);
   // For the next Update. Only objects that listen to a controller feel them.
   void SetButtons(const Buttons& buttons) { m_buttons = buttons; }
   // Where the player holds the stick, from -1 to 1. Only objects that have the controller feel it, such as a sundial.
@@ -258,6 +262,8 @@ private:
     bool turns = false;   // with the other
     Vector offset{};      // in the space of the other
     Matrix turn = kNoChange; // after that of the other
+    int point = -1;          // the hot point of the other where they meet
+    Vector joint{};          // the point of this one that is there, in its own space
   };
   struct Motion { // of the events "Move" and "Turn": CMoveBehaviour and CTurnBehaviour
     enum class Kind : std::uint8_t { Position, Middle, Follow, SpeedUp };
@@ -415,6 +421,7 @@ private:
   void Detach(std::size_t object);
   void ReadVexx(); // his place, before the links change it
   void ApplyToVexx(const LinkEvent& event);
+  Matrix PointOf(std::size_t object, int point) const;
   void FollowOther(std::size_t object); // takes the place that belongs to it on the object to which it is fixed
   void AdvanceDrives(std::size_t object, float seconds);
   std::optional<MachineFormula::Input> ReadInput(std::size_t object, const Drive& drive, int channel) const;

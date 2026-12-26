@@ -277,8 +277,8 @@ void LevelLinks::Attach(std::size_t source, std::size_t target, const LinkParame
     std::swap(source, target);
   else if (action != 0)
     return;
-  // TODO: the rods between wheels, and parts that meet in certain points
-  if (type > 1 || !parameters.Text("shp").empty() || !parameters.Text("thp").empty())
+  // TODO: the rods between wheels
+  if (type > 1)
     return;
   Object &from = m_objects[source], &to = m_objects[target];
   if ((parameters.Bits("f") & 1) != 0) {
@@ -293,7 +293,28 @@ void LevelLinks::Attach(std::size_t source, std::size_t target, const LinkParame
   to.fixed.offset = Transform(*inverse, to.state.position);
   // In this order, as in the original: it is exact if both stand in the same direction, or turn around the same axis.
   to.fixed.turn = Multiply(TurnOf(to.state.degrees), Opposite(TurnOf(from.state.degrees)));
+  if (type == 0) { // only these meet in certain points
+    const auto find = [&](std::size_t object, const std::string& name) {
+      const auto& points = m_level.objects[object].type->hotPoints;
+      const auto found = std::find_if(points.begin(), points.end(), [&](const auto& point) { return SameName(point.name, name); });
+      return name.empty() || found == points.end() ? -1 : static_cast<int>(found - points.begin());
+    };
+    const int own = find(target, parameters.Text("thp"));
+    to.fixed.point = find(source, parameters.Text("shp"));
+    if (own >= 0)
+      to.fixed.joint = m_level.objects[target].type->hotPoints[static_cast<std::size_t>(own)].position;
+    if (to.fixed.point >= 0) {
+      const Matrix point = PointOf(source, to.fixed.point);
+      to.fixed.turn = Multiply(Opposite(TurnOf(DegreesOf(point))), TurnOf(to.state.degrees));
+      to.fixed.offset = {};
+    } else if (own >= 0) {
+      to.fixed.turn = kNoChange;
+      to.fixed.offset = {};
+    }
+  }
   from.carried.push_back(target);
+  if (to.fixed.point >= 0 || to.fixed.joint != Vector{})
+    SetPlace(target);
 }
 
 // His angles as those of an object, which looks towards smaller z
@@ -380,9 +401,29 @@ void LevelLinks::Detach(std::size_t object) {
 void LevelLinks::FollowOther(std::size_t object) {
   Object& one = m_objects[object];
   const State& other = m_objects[one.fixed.to].state;
+  if (one.fixed.point >= 0) {
+    const Matrix point = PointOf(one.fixed.to, one.fixed.point);
+    one.state.degrees = DegreesOf(Multiply(TurnOf(DegreesOf(point)), one.fixed.turn));
+    one.state.position = Vector{point[0][3], point[1][3], point[2][3]} - Rotate(PlaceObject({}, one.state.degrees, one.state.scale), one.fixed.joint);
+    return;
+  }
   one.state.position = Transform(other.place, one.fixed.offset);
   if (one.fixed.turns)
     one.state.degrees = DegreesOf(Multiply(one.fixed.turn, TurnOf(other.degrees)));
+  one.state.position = one.state.position - Rotate(PlaceObject({}, one.state.degrees, one.state.scale), one.fixed.joint);
+}
+
+Matrix LevelLinks::PointOf(std::size_t object, int point) const {
+  const std::optional<Matrix> now = m_output ? m_output->PlacePoint(object, point) : std::nullopt;
+  return now ? *now : PlaceHotPoint(*m_level.objects[object].type, static_cast<std::size_t>(point), m_objects[object].state.place);
+}
+
+void LevelLinks::FollowPoints(Output& output) {
+  m_output = &output;
+  for (std::size_t i = 0; i < m_objects.size(); ++i)
+    if (m_objects[i].fixed.to != kNone && m_objects[i].fixed.point >= 0 && !m_objects[i].state.isRemoved)
+      SetPlace(i);
+  m_output = nullptr;
 }
 
 // -- To a place, once ------------------------------------------------------------------------------------------------------

@@ -125,6 +125,7 @@ struct LinkedLevel {
     float opacity = 1;
     // What `place` is made of; angles in degrees
     std::array<float, 3> position{}, degrees{}, scale{1, 1, 1};
+    std::array<float, 3> spin{}; // degrees a second: SPINX and the others are the seconds of one turn
     std::optional<TextPart> creature = {}; // the settings that only this creature has
     std::optional<TextPart> widget = {};   // those that only this widget has
     std::optional<TextPart> camera = {};

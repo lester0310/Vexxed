@@ -46,11 +46,15 @@ void Vexx::LosePower() {
 bool Vexx::StartGliding(const VexxSettings& settings, const SolidWorld& world) {
   if (power != Power::Glide || world.FindHit(position, {0, -settings.glideClearance, 0}, 0))
     return false;
+  BeginGliding();
+  return true;
+}
+
+void Vexx::BeginGliding() {
   m_glideSpeed = HorizontalSpeed();
   Change(Action::Glide);
   lean = bank = 0;
   m_fallTime = 0;
-  return true;
 }
 
 // GlideAdvance: as in an airplane, forward is down and makes him faster, and backward is up and makes him slower.

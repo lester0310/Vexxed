@@ -177,6 +177,7 @@ LevelLinks::LevelLinks(const LinkedLevel& level, std::uint32_t seed, SavedValues
     state.place = from.place;
     state.position = from.position;
     state.degrees = from.degrees;
+    state.spin = from.spin;
     state.scale = type.widget ? Vector{1, 1, 1} : from.scale; // CWidget::Begin: that of a widget is its size on the screen
     state.opacity = from.opacity;
     state.hiddenFor = from.hiddenFor;

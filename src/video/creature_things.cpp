@@ -45,6 +45,15 @@ Matrix WithoutScale(Matrix m) {
   return m;
 }
 
+// Turns back what `turn` turns, without its place
+Matrix Opposite(const Matrix& turn) {
+  Matrix out = kNoChange;
+  for (std::size_t i = 0; i < 3; ++i)
+    for (std::size_t j = 0; j < 3; ++j)
+      out[i][j] = turn[j][i];
+  return out;
+}
+
 // A throwing star flies on its edge, and rolls forward.
 Matrix PlaceStar(const FlyingThing& thing) {
   constexpr float kTurn = -4 * 3.14159265f; // a second
@@ -157,6 +166,10 @@ void CreatureThings::LoadFor(const LinkedLevel::Type& type, const ParticleEffect
           std::fprintf(stderr, "WARNING: %s is missing: %s\n", name.c_str(), error.c_str());
           continue;
         }
+        // MachConn, right after it, tells where it is fixed: the medallions of Yabu
+        for (const LinkEvent& other : link.events)
+          if (other.kind == EventKind::MachineConnect && other.target == LinkTarget::SpawnedByThis && SameName(other.parameters.Text("thp"), kind->grip))
+            kind->hand = other.parameters.Text("shp");
         m_numbers.emplace(name, m_kinds.size());
         m_kinds.push_back(std::move(*kind));
       }
@@ -289,7 +302,16 @@ const std::vector<CreatureThings::Hit>& CreatureThings::Update(float passed, con
     if (!owner)
       return true;
     const Kind& kind = m_kinds[held.kind];
-    held.place = Multiply(Multiply(WithoutScale(reactions.PlaceOfHotPoint(held.owner, kind.grip)), Scaled(kind.scale)), At(kind.gripPlace * -1));
+    Matrix hand = WithoutScale(reactions.PlaceOfHotPoint(held.owner, kind.hand.empty() ? kind.grip : kind.hand));
+    if (!kind.hand.empty()) { // CMachineConnection::ConnectMachineParts: it first stands like its owner, and turns with the bone from then on
+      if (!held.turn)
+        held.turn = Multiply(Opposite(hand), WithoutScale(reactions.PlaceOfHotPoint(held.owner, "")));
+      const Vector place = PlaceOf(hand);
+      hand = Multiply(hand, *held.turn);
+      for (std::size_t i = 0; i < 3; ++i)
+        hand[i][3] = place[i];
+    }
+    held.place = Multiply(Multiply(hand, Scaled(kind.scale)), At(kind.gripPlace * -1));
     if (owner->isShown && kind.model != kNone)
       m_models[kind.model].places.push_back(held.place);
     if (owner->isStriking && kind.damage > 0 && prey && prey->isThere && DistanceToPrey(*prey, Transform(held.place, kind.blade)) < kind.radius)

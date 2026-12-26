@@ -223,6 +223,7 @@ void LevelReactions::FindTouches(const vexxed::Vexx& vexx, LevelLinks::Visitor& 
 }
 
 void LevelReactions::Update(float passed, const Vexx* vexx, float day) {
+  m_links.FollowPoints(*this); // the creatures have moved since the last time
   m_visitor = {};
   m_carried.reset();
   m_held.reset();
@@ -326,6 +327,12 @@ std::optional<Vector> LevelReactions::FindHotPoint(std::size_t object, int hotPo
     return std::nullopt;
   const Matrix place = PlaceOfHotPoint(object, PlaceOf(object), hotPoint);
   return Vector{place[0][3], place[1][3], place[2][3]};
+}
+
+std::optional<Matrix> LevelReactions::PlacePoint(std::size_t object, int hotPoint) {
+  if (!IsOnBone(object, hotPoint))
+    return std::nullopt;
+  return PlaceOfHotPoint(object, PlaceOf(object), hotPoint);
 }
 
 // EndFollowingParticles. The effects that let their object go do not end with it, see EffectStart::AtEnd.

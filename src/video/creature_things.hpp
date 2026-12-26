@@ -62,7 +62,8 @@ private:
   struct Kind {
     std::size_t model = kNone; // in m_models; or it is only an effect
     float scale = 1, radius = 0.3f, solid = 0.1f, gravity = 0;
-    std::string grip; // its hot point that is held, and that of the hand
+    std::string grip; // its hot point that is held
+    std::string hand; // that of the creature, if it has another name
     Vector gripPlace{};
     Vector blade{}; // the middle of the ball with `radius` that hurts
     float damage = 0; // 0: it is a shield
@@ -71,6 +72,7 @@ private:
   struct Held {
     std::size_t owner, kind;
     Matrix place = kNoChange;
+    std::optional<Matrix> turn = {}; // from the bone to it, if it has a `hand`
   };
   struct Flight { // what is drawn of a flying thing
     std::size_t number;

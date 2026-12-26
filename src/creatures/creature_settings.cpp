@@ -273,8 +273,9 @@ std::optional<CreatureSettings> CreatureSettings::Read(const TextPart& actor, co
   out.heldHeight = numbers.Get("cfapyo", out.heldHeight);
   out.touchDamage = numbers.Get("ctpd");
   out.touchPause = numbers.Get("ctst");
-  out.throwsBack = numbers.Get("cpbb");
-  out.throwsUp = numbers.Get("cpbu");
+  constexpr float kThrowBack = 5, kThrowUp = 8; // kPlayerBounceBack and kPlayerBounceUp in Creature.cpp
+  out.throwsBack = numbers.Get("cpbb") * kThrowBack;
+  out.throwsUp = numbers.Get("cpbu") * kThrowUp;
   out.recoilsBack = numbers.Get("ccbb");
   out.recoilsUp = numbers.Get("ccbu");
   out.squashed = std::clamp(numbers.Get("pbmys", 1), 0.1f, 1.0f);
