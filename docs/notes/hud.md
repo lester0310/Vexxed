@@ -1,0 +1,80 @@
+# The display while Vexx plays, and what he collects
+
+26 December 2026. Read from the code of Vexx Decompiled and from the files on the disc (GJXP51). Not compared with the
+running original.
+
+## 1. The display
+
+| Where | What | Value |
+|---|---|---|
+| At the top | Wraith hearts, soul jars, shards | `game.hst` 9, 8, 7 |
+| At the bottom left | A ring with a piece for each of his 6 points of health, from red to yellow | |
+| In the ring | Lives | `game.hst` 1 |
+| Around the ring, only under water | A bubble that goes round once while his air lasts, and leaves small ones behind | |
+
+- A number that grows flies to its place in 0.4 s. A new number of lives comes from the middle of the picture.
+- The last piece of health flashes. With 2 s of air left, the ring shakes.
+- The positions are parts of the screen of the original. In a wide window they keep their size and stand at the left edge.
+- The original brightens the finished picture with the display on it, so the port does too (see [lights](lights.md)).
+
+## 2. What Vexx can take
+
+A **pickup** is an object of the kind 512 (`TYPE` of its `.atr`) with a ball around it (`COLS`; its size is the diameter). If one
+of the three balls of Vexx's body touches it, its links get the cause `Taken`. They do the rest: count, sound, light, and disappear.
+
+| Object | What happens |
+|---|---|
+| `shards` | Shards + 1. A ball of light flies to his hand. With 100 shards a wraith heart appears |
+| `souljarblue` | Soul jars + 1 and a yellow flash. The jar spins for 2.5 s |
+| `freeman` | Lives + 1 |
+| `health` | Health + 1. Creatures leave it when they die, but bosses do not. It jumps around for 10 s |
+| `wraithheart` | Hearts + 1, all health, and its own saved value. He hangs in the air for 5.5 s and becomes light |
+
+**What stays taken:**
+
+- A heart has a value of its own in `hearts.hst` (`A_HIF` the file, `A_HII` the number; the event `Hist` without a file means this
+  one). It is saved. A heart that he has is only faintly there (opacity 0.3).
+- Shards, jars and lives have an "instance value" (`InstV.`, `lc_iv`), by level and `Id`. It stays when he dies or leaves the level, but is
+  not saved. The event `Hist` with `fnc` 14 forgets all of them, for example "Quit dream" in the pause menu.
+
+**After a heart** the original saves the game and goes to the hub, where the next heart is chosen. That menu does not work in the port
+yet. So the port saves with the game's own menu (`ingamesave`), and Vexx goes on in the same level.
+
+**When he dies**, he loses a life, and the level begins again with a health of 6.
+
+## 3. Objects that appear
+
+The event `SpawnActor` makes a new object: the light that flies to his hand, the heart for 100 shards, the health of a creature. The port loads
+some of each kind together with the level, 12 lights, 6 of health and 1 of the others. They wait until one is needed. If all are there, the
+one that came first begins again.
+
+## 4. Where it is
+
+| Port | Original |
+|---|---|
+| `src/menu/hud_items.cpp`, with `tests/hud_items_test.cpp` | `GameHUD.cpp`, `InventoryCounters.cpp`, `HealthMeter.cpp` |
+| `src/menu/hud.cpp` draws it | the same |
+| `src/game/pickups.cpp`, with `tests/pickups_test.cpp` | `HandleCollisionFromActor` in `actor_collision_response.cpp`, `CLinkEventToSpawnActor`, `ActorInstanceValues.cpp` |
+| `AddSpares` in `src/game/level_effects.cpp` | (it loads them when they are needed) |
+| `UpdateLife` and `KeepHeart` in `src/main.cpp` | `JinxedGame.cpp`, `wraithheart.atr` |
+
+## 5. How it was tested
+
+With files of input and pictures: shards, a jar, a heart with saving, the same heart after a death, the health of a puggle, the air under water, and
+a fall that costs a life. **Not seen:** an extra life, and 100 shards.
+
+## 6. Not certain, or missing
+
+- Nothing was compared with the running original. How large and bright the display is, and how long everything takes, comes from the code.
+- **The way to the hub** after a heart, and the choice of the next one. A heart that he has already cannot be taken again.
+- `fnc` 14 also resets the values that are not marked `(save)`. The port only forgets the instance values.
+- The heart for 100 shards is lost if the level begins again before he takes it.
+- **Without lives** the original shows that the game is over. The port gives him 5 again.
+- Regions of the kind `DeathFall` do not kill; he dies when he falls out of the level.
+- The bar for the power of his claws (`game.hst` 96, 97) is not shown.
+- The black bars of film scenes should move the display out of the picture. `HudValues::isHidden` does this, but nothing sets it yet.
+- While he takes a heart: the lightning on his hands, the light of his glove, the turning camera and moving up and down by 0.2 m.
+- He does not blink while nothing can hurt him.
+- Objects with the setting `A_ALP` below 1 are now drawn translucent, also those that have nothing to do with this. That should be right, but only
+  a few were looked at.
+- If more than 12 lights fly at once, the first ones end early.
