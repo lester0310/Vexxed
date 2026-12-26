@@ -62,6 +62,11 @@ CameraShots::CameraShots(const LinkedLevel& level) {
     one.isCinematic = Read(object, "cinematicpriority", 0) != 0;
     one.holdsPlayer = Read(object, "preventusercameracontrol", 1) != 0;
     one.backAfter = static_cast<float>(Read(object, "turnbackoncountdown", 0));
+    const float fromVexx = static_cast<float>(Read(object, "playercamerahorzoffset", 0)), overVexx = static_cast<float>(Read(object, "playercameravertoffset", 0));
+    if (one.pullsTarget && fromVexx > 0 && overVexx > 0 && !SameName(object.type->code, "CameraVector")) {
+      one.fromVexx = fromVexx;
+      one.overVexx = overVexx;
+    }
     if ((one.isCircle = SameName(object.type->code, "CameraCircle"))) {
       one.radius = object.scale[0] / 2;
       one.above = static_cast<float>(Read(object, "playerverticaldifference", 0));
@@ -117,6 +122,8 @@ Vector CameraShots::Blend(bool ofTarget, const Vector& usual) const {
       const float strength = one.strength.Get();
       const int priority = one.offset ? 1 : (ofTarget ? 1 : 2) + (one.isCinematic ? 1 : 0);
       pulls.push_back({one.place, strength, priority});
+    } else if (!ofTarget && one.behindVexx && one.strength.Get() > 0) {
+      pulls.push_back({*one.behindVexx, one.strength.Get(), one.isCinematic ? 2 : 1});
     }
   std::array<float, 3> left{1, 1, 1}; // of the weaker kinds
   for (const Pull& pull : pulls)
@@ -135,6 +142,18 @@ Vector CameraShots::Blend(bool ofTarget, const Vector& usual) const {
   for (const Pull& pull : pulls)
     result = result + (pull.point - middle) * pull.weight;
   return result;
+}
+
+// CCameraBehavior::SuggestedPosition: on the line from the object through Vexx, and above it
+Vector CameraShots::BehindVexx(const Attractor& one, const Surroundings& around) {
+  constexpr float kRadius = 0.1f;
+  const Vector away = Direction(around.followed - one.place, {0, 0, 1});
+  const Vector above = Direction(Cross(Cross(away, {0, 1, 0}), away), {0, 1, 0});
+  Vector way = away * one.fromVexx + above * one.overVexx;
+  if (around.world)
+    if (const auto wall = around.world->FindHit(around.followed, way, kRadius))
+      way = way * wall->fraction;
+  return around.followed + way;
 }
 
 // CCameraCircleBehavior::CalculateCurrentPosition. `seconds`: 0 when it begins: then it is where the camera has been
@@ -198,7 +217,7 @@ void CameraShots::Switch(Attractor& one, bool isOn, bool& cutsEye, bool& cutsTar
   one.strength.Go(isOn ? one.strongest : 0, time);
   if (isOn ? time <= 0 : time < 0)
     (one.pullsTarget ? cutsTarget : cutsEye) = true;
-  if (!isOn && time >= 0 && !one.pullsTarget && m_hasEye)
+  if (!isOn && time >= 0 && (!one.pullsTarget || one.fromVexx > 0) && m_hasEye)
     m_end = m_eye;
 }
 
@@ -237,9 +256,11 @@ std::optional<CameraShots::Shot> CameraShots::Update(float seconds, const LevelL
     } else if (one.isOn || one.strength.Get() > 0) {
       Circle(one, one.isOn && !wasOn ? 0 : seconds, links, usual, around.followed);
     }
+    if (one.fromVexx > 0)
+      one.behindVexx = BehindVexx(one, around);
   }
   const auto pulls = [&](bool ofTarget) {
-    return std::any_of(m_attractors.begin(), m_attractors.end(), [&](const Attractor& one) { return one.pullsTarget == ofTarget && one.strength.Get() > 0; });
+    return std::any_of(m_attractors.begin(), m_attractors.end(), [&](const Attractor& one) { return (one.pullsTarget == ofTarget || (!ofTarget && one.fromVexx > 0)) && one.strength.Get() > 0; });
   };
   const bool pullsEye = pulls(false), pullsTarget = pulls(true);
   if (pullsEye && !m_hasEye) {

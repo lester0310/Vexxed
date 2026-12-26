@@ -5,6 +5,8 @@
 //   MAXSTRENGTH  1 pulls it all the way             AFFECTSTARGET  it pulls the point where the camera looks
 //   TIMETOREACHMAXSTRENGTH  seconds; 0 is a cut      TIMETOTURNOFF  the same at the end; below 0 is a cut
 //   CINEMATICPRIORITY  it is stronger than those without it
+//   PLAYERCAMERAHORZOFFSET, PLAYERCAMERAVERTOFFSET  with AFFECTSTARGET: the camera also goes so far behind Vexx, seen from the object, and so
+//                   far above that line. So both are in the picture. Only if both are above 0
 // An object of the kind "CameraCircle" pulls the camera to a circle around itself, on the side where Vexx is:
 //   SCALE  the width of the circle                    PLAYERVERTICALDIFFERENCE  how far the camera is above him
 //   MAXYAWDIFFERENCE  by how many degrees it may be beside him      CAMERAYLOCKED 1  it is as high as the object instead
@@ -85,6 +87,8 @@ private:
     float angle = 0; // where the camera is on it now, around the vertical axis
     std::optional<Vector> offset{}; // of a "CameraVector", from what the camera follows
     bool hitsWalls = false;
+    float fromVexx = 0, overVexx = 0; // where it wants the camera while it pulls the target; 0: nowhere
+    std::optional<Vector> behindVexx{};
     float backAfter = 0; // seconds
     bool wasOn = false;  // what the links wanted
     bool isOn = false;   // also not while the player has the camera
@@ -103,6 +107,7 @@ private:
   Vector Blend(bool ofTarget, const Vector& usual) const;
   void Switch(Attractor& one, bool isOn, bool& cutsEye, bool& cutsTarget);
   void Circle(Attractor& one, float seconds, const LevelLinks& links, const Shot& usual, const Vector& followed) const;
+  static Vector BehindVexx(const Attractor& one, const Surroundings& around);
   void StepEye(const Vector& wanted);
   void StepTarget(const Vector& wanted);
 

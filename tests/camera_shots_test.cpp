@@ -231,6 +231,26 @@ static void TestCircle() {
   CHECK(behind.shot && Near(behind.shot->eye, {0, 9, 12}, 0.1f)); // not nearer
 }
 
+// It looks at the object, and stands behind Vexx on the same line
+static void TestBehindVexx() {
+  Film film;
+  film.vexx.object = 1;
+  film.Add();
+  film.AddAttractor({0, 0, 0}, {Value("affectstarget", 1), Value("playercamerahorzoffset", 8), Value("playercameravertoffset", 4.5), Value("timetoturnoff", 0)});
+  film.AddAttractor({0, 0, 0}, {Value("affectstarget", 1), Value("playercamerahorzoffset", 8)}); // one alone does nothing
+  film.Add({LinkOf(Cause("Setup"), {To("Turn on", 2, 0), To("Turn off", 2, 8), To("Turn on", 3, 20)})});
+  film.followed = {10, 0, 0};
+  film.Run(4);
+  CHECK(film.shot && Near(film.shot->eye, {18, 4.5f, 0}, 0.1f) && Near(film.shot->lookAt, {0, 0, 0}, 0.1f));
+  film.followed = {0, 0, -5};
+  film.Run(3);
+  CHECK(film.shot && Near(film.shot->eye, {0, 4.5f, -13}, 0.1f));
+  film.Run(3);
+  CHECK(film.shots->TakeEnd()); // the usual camera goes on from there
+  film.Run(14);
+  CHECK(film.shot && Near(film.shot->eye, film.usual.eye, 0.1f) && Near(film.shot->lookAt, {0, 0, 0}, 0.1f));
+}
+
 static void TestPlayerTurns() {
   Film film;
   film.vexx.object = 1;
@@ -284,6 +304,7 @@ static void TestWalls() {
 int main() {
   TestCircle();
   TestVector();
+  TestBehindVexx();
   TestPlayerTurns();
   TestWalls();
   TestVexxMoves();
