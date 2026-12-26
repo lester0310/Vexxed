@@ -303,7 +303,7 @@ own. **Inferred** here means: from the names, not from the code.
 | `Release` | 55 | 1 | 0 | It is let go |
 | `jscase` | 49 | 3 | 0 | A special case of the code: number `sc`, `a` to `d`. 10 hides and 11 shows all objects with a depth from `a` to `b`; 13 and 14 let levels wait in memory. 0, 3, 4 and 7 to 9 choose a world and a heart, see [hub.md](hub.md) |
 | `TimeWarp` | 50 | 0 | 0 | Changes how fast time runs in the level: for `D` real seconds (below 0: until the next event, 0: as usual) with the speed `O`. `C` is the speed for the cameras. Texts, countdowns and the display keep the real time |
-| `Reset` | 41 | 6 | 0 | The target is as at the start |
+| `Reset` | 41 | 6 | 0 | The target is as at the start, but events that wait still happen |
 | `RegSrng` | 46 | 0 | 0 | Springs between objects: `Id`, `Mass`, `Damping` |
 | `PostRB` | 42 | 12 | 0 | The picture turns blurred and coloured, while a shattersphere tells something: `A` bits 1 start, 2 stop; `C` the colour |
 | `ParR` | 7 | 35 | 0 | `A` 0: ends the effects of the target as if it were removed |
@@ -471,6 +471,7 @@ All others are ignored. Rules that were found on the way:
   hit while he moves. So a touch that lasts less than a frame can be missed.
 - The mode in which a character begins is that of the first animation that is shown (idle, patrol or the first one).
 - Without `--saves` and without menus every history item begins with 0 when the program starts, see [menus](menus.md).
+- Yabu's falling fire hurts where its balls are, with the same settings (`TakePickups`).
 - Only Vexx is a cause. Other characters do not walk, so they never enter a region or press a button.
 - `Play sound`: a paused sound starts anew. Changes of pitch and side, `V=` (nearly always 0), and the material at the contact
   are ignored, and so are pieces of music, because the port chooses the music of the level itself.

@@ -216,7 +216,7 @@ goal = "One level can be played from start to finish."
   [[milestone.task]]
   title = "The other enemies and the bosses"
   status = "doing"
-  note = "All ordinary enemies and the dog Rex decide themselves what they do. Some change at night, and beaten ones come back when nobody looks. Missing: the other bosses, the little ones of the Goo Beast, and heads that turn to Vexx."
+  note = "All ordinary enemies, the dog Rex, the Sumo and all three forms of Yabu fight from start to end (tests/creature_kinds_test.cpp, docs/notes/creatures.md). The last round of the Sumo and the later forms of Yabu were seen only with a test program that gives health back; nobody has won them fairly yet. Missing: the bosses of the arenas, the little ones of the Goo Beast, heads that turn to Vexx, and the level EndgameCinema after the end."
 
   [[milestone.task]]
   title = "Health, hearts and lives"

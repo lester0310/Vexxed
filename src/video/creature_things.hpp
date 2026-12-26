@@ -42,8 +42,9 @@ public:
   };
   void Spawn(const Owner& owner, const LinkEvent& event, const Matrix& place, const Vector& target);
   void Throw(const Owner& owner, const LinkEvent& event, const Vector& target);
-  // Lightning from a hot point of `object` to one of `to`, or, without it, to the place `target`, as the event "LtngTrig" of its links says. For this frame
-  void Strike(std::size_t object, const LevelReactions& reactions, std::optional<std::size_t> to, const Vector& target, float passed);
+  // Lightning from a hot point of `object` to one of `to`, or, without it, to the place `target`, as the event "LtngTrig" of its links says. For this frame.
+  // `screams`: that of Yabu's scream
+  void Strike(std::size_t object, const LevelReactions& reactions, std::optional<std::size_t> to, const Vector& target, float passed, bool screams = false);
   void Drop(std::size_t object); // all that it holds is gone
 
   struct Hit { // on Vexx

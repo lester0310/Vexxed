@@ -1,6 +1,7 @@
 #include "level_links.hpp"
 
 #include "collision/solid_world.hpp"
+#include "creatures/creature.hpp"
 #include "files/tree_archive.hpp"
 
 #include <algorithm>
@@ -191,7 +192,7 @@ LevelLinks::LevelLinks(const LinkedLevel& level, std::uint32_t seed, SavedValues
     object.own = from.own;
     if (from.isSpare) {
       state.isRemoved = true;
-      object.gravity = type.gravity;
+      object.gravity = type.creature ? 0 : type.gravity; // creatures fall on their own
       m_spares.push_back(i);
     }
     if (from.platform.DoesSomething())
@@ -212,7 +213,7 @@ LevelLinks::LevelLinks(const LinkedLevel& level, std::uint32_t seed, SavedValues
                        type.code == "SphereRegion" ? Region::Shape::Sphere : Region::Shape::Cylinder;
     if (shape != Region::Shape::Cylinder || type.code == "CylinderRegion") // TODO: ComplexRegion has the shape of its model
       m_regions.push_back({i, shape, Invert(from.place).value_or(Matrix{}), has(CauseKind::Entered) || has(CauseKind::Exited) || from.harm.HurtsVexx(), false, false, {}, {}});
-    if (from.harm.HurtsVexx())
+    if (from.harm.HurtsVexx() && !(from.isSpare && !type.balls.empty())) // TakePickups looks after Yabu's fire
       m_harms.push_back({i, &from.harm, !m_regions.empty() && m_regions.back().object == i ? m_regions.size() - 1 : kNone});
   }
 }
@@ -224,7 +225,7 @@ std::vector<bool> LevelLinks::FindShownLater(const LinkedLevel& level) {
            ((event.kind == EventKind::ChangeChannel || event.kind == EventKind::ConnectChannel) && event.parameters.Integer("tach") + 1 == kOpacity);
   });
   for (std::size_t i = 0; i < found.size(); ++i)
-    found[i] = found[i] || level.objects[i].hiddenFor > 0;
+    found[i] = found[i] || level.objects[i].hiddenFor > 0 || SameName(level.objects[i].type->code, "Bosses: NormalYabu2"); // he comes on his own
   return found;
 }
 
@@ -402,6 +403,14 @@ void LevelLinks::MoveCreature(std::size_t object, const Vector& position, const 
   m_output = nullptr;
 }
 
+void LevelLinks::Conceal(std::size_t object, bool isHidden, Output& output) {
+  m_output = &output;
+  State next = m_objects[object].state;
+  next.hiddenFor = isHidden ? -1.0f : 0.0f;
+  ChangeState(object, next);
+  m_output = nullptr;
+}
+
 void LevelLinks::Renew(std::size_t object, Output& output) {
   m_output = &output;
   Object& one = m_objects[object];
@@ -539,8 +548,9 @@ void LevelLinks::UpdateRegions() {
     else if (m_objects[region.object].state.IsActive())
       Handle(region.object, TriggerByVexx(CauseKind::Exited));
   }
-  for (const std::size_t object : entered)
+  for (const std::size_t object : entered) {
     Handle(object, TriggerByVexx(CauseKind::Entered));
+  }
 }
 
 // HandleCollisionToActor and HandleCarrierChange
@@ -673,7 +683,7 @@ std::optional<float> LevelLinks::ReadChannel(std::size_t object, int channel) co
   if (channel >= kInSpeedX && channel < kInSpeedX + 3)
     return state.speed[at(kInSpeedX)];
   if (channel >= kInScale && channel <= kInScaleX)
-    return state.scale[at(kInScale) % 3];
+    return state.scale[at(kInScale) % 3] / FullSize(object)[at(kInScale) % 3];
   if (channel == kInOpacity)
     return state.opacity;
   if (channel >= kInFogThickness && channel < kInFogThickness + 6)
@@ -783,6 +793,11 @@ std::vector<std::size_t> LevelLinks::FindTargets(LinkTarget target, std::uint32_
       return m_objects[self].carried.empty() ? std::vector<std::size_t>() : std::vector{m_objects[self].carried[0]};
     case LinkTarget::SpawnedByThis:
       return m_objects[self].spawned == kNone ? std::vector<std::size_t>() : std::vector{m_objects[self].spawned};
+    case LinkTarget::SpawnedByObject: {
+      const auto found = id == 0 ? m_byId.end() : m_byId.find(id);
+      const std::size_t maker = found == m_byId.end() ? self : found->second;
+      return m_objects[maker].spawned == kNone ? std::vector<std::size_t>() : std::vector{m_objects[maker].spawned};
+    }
     case LinkTarget::Named:
       return m_level.FindTargets(target, id, name, self);
     default:
@@ -961,7 +976,7 @@ void LevelLinks::Remove(std::size_t object) {
 void LevelLinks::Reset(std::size_t object) {
   Object& one = m_objects[object];
   const LinkedLevel::Object& from = m_level.objects[object];
-  one.runner.Clear();
+  one.runner.Recharge(); // events that wait still happen
   one.changes.clear();
   std::fill(one.counters.begin(), one.counters.end(), 0);
   one.state.position = from.position;
@@ -980,6 +995,8 @@ void LevelLinks::Reset(std::size_t object) {
   State next = one.state;
   next.hiddenFor = 0;
   ChangeState(object, next);
+  if (from.type->creature)
+    m_output->Say(object, "Reset"); // it must begin again, too
   Handle(object, CauseKind::WasReset);
 }
 
@@ -1114,6 +1131,8 @@ void LevelLinks::ChangeMode(std::size_t object, const LinkParameters& parameters
   m_objects[object].loop = 1;
   m_output->SetMode(object, *found);
   Handle(object, trigger);
+  if (m_level.objects[object].type->creature) // it knows itself what it does then
+    m_output->Say(object, std::string(Creature::kModeMessage) + found->name);
 }
 
 void LevelLinks::ChangeHistory(std::size_t target, const LinkParameters& parameters) {
@@ -1220,6 +1239,13 @@ const LevelLight* LevelLinks::LightOf(std::size_t object) const {
   return found == m_lights.end() ? nullptr : &found->second;
 }
 
+// Setup of the regions: they take their size into their shape, and count from there. For all others it is 1.
+Vector LevelLinks::FullSize(std::size_t object) const {
+  const LinkedLevel::Object& one = m_level.objects[object];
+  const bool isRegion = one.type->code.ends_with("Region") && one.scale[0] != 0 && one.scale[1] != 0 && one.scale[2] != 0;
+  return isRegion ? one.scale : Vector{1, 1, 1};
+}
+
 float LevelLinks::GetChannel(std::size_t object, int channel) const {
   if (LevelFog::IsChannel(channel))
     return m_fog.Get(channel);
@@ -1240,7 +1266,7 @@ float LevelLinks::GetChannel(std::size_t object, int channel) const {
   if (channel >= kSpinX && channel < kSpinX + 3)
     return state.spin[at(kSpinX)];
   if (channel >= kScaleX && channel <= kScale)
-    return state.scale[at(kScaleX) % 3];
+    return state.scale[at(kScaleX) % 3] / FullSize(object)[at(kScaleX) % 3];
   if (channel >= kSpeedX && channel < kSpeedX + 3)
     return state.speed[at(kSpeedX)];
   return channel == kOpacity ? state.opacity : 0; // also the local ones, as in the original
@@ -1269,9 +1295,9 @@ void LevelLinks::SetChannel(std::size_t object, int channel, float value) {
   } else if (channel >= kAngleX && channel < kAngleX + 3)
     state.degrees[at(kAngleX)] = value;
   else if (channel >= kScaleX && channel < kScaleX + 3)
-    state.scale[at(kScaleX)] = value;
+    state.scale[at(kScaleX)] = value * FullSize(object)[at(kScaleX)];
   else if (channel == kScale)
-    state.scale = {value, value, value};
+    state.scale = FullSize(object) * value;
   else if (channel >= kSpinX && channel < kSpinX + 3) {
     state.spin[at(kSpinX)] = value;
     return Work(object);

@@ -14,6 +14,14 @@ using namespace creature_helpers;
 
 // HandleHey
 void Creature::Hear(std::string_view message, const Prey* prey) {
+  if (m_settings->species == Species::Sumo)
+    return HearRound(message);
+  if (IsYabu())
+    return HearOrder(message);
+  if (IsLastYabu())
+    return HearLastOrder(message);
+  if (IsMonster())
+    return HearMonster(message);
   if (m_settings->species != Species::Rex)
     return;
   Dog& dog = m_dog;

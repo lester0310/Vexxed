@@ -1,6 +1,7 @@
 #include "level_effects.hpp"
 
 #include "animation/pose.hpp"
+#include "creatures/creature.hpp"
 #include "files/tree_archive.hpp"
 
 #include <algorithm>
@@ -189,6 +190,7 @@ public:
       object.type = type->shared;
       object.scale = type->scale;
       object.region = type->region;
+      object.harm = type->harm;
       object.shadow = type->shadow;
       object.own = type->own;
       object.opacity = type->showing.opacity;
@@ -217,7 +219,7 @@ private:
     out.links = ReadTypeLinks(*file);
     if (const TextPart* code = actor->Find("actor_code"))
       out.code = code->text;
-    if (CleanFileName(out.code).starts_with("creature:"))
+    if (const std::string kind = CleanFileName(out.code); kind.starts_with("creature:") || kind.starts_with("bosses:"))
       out.creature = *actor;
     type.light = LevelLight::OfKind(out.code);
     if (SameName(out.code, "Widget") || SameName(out.code, "Astani text"))
@@ -272,7 +274,7 @@ private:
         out.health = static_cast<float>(std::clamp(ReadNumber(part, "health", 0), 0.0, 1e6));
       }
     }
-    if (const TextPart* shapes = actor->Find("cols"); shapes && (out.kinds & LinkedLevel::kPickup) != 0)
+    if (const TextPart* shapes = actor->Find("cols"); shapes && ((out.kinds & LinkedLevel::kPickup) != 0 || LinkedLevel::IsFire(out)))
       ReadBalls(*shapes, out.balls);
     return type;
   }
@@ -389,6 +391,18 @@ int CountSpares(const std::string& file, int makers) {
     return 12; // each is there for a second
   if (isIn("\\pickups\\health\\"))
     return 6;
+  if (isIn("\\level3\\sumo\\")) // the rocks of the Sumo: each flies for 3 seconds
+    return 2;
+  if (isIn("\\shadowwraith\\")) // Yabu makes ten more when fewer than four are left
+    return 14;
+  if (isIn("\\shadowwraith2\\"))
+    return 20;
+  if (isIn("\\bigfireballs\\big1\\"))
+    return 2;
+  if (isIn("\\monsteryabubigfireball\\")) // each flies for a moment
+    return 3;
+  if (isIn("\\smfireball\\") || isIn("\\crosshair\\") || isIn("\\firedamage\\"))
+    return 8;
   if (isIn("\\jinx\\powerups\\")) // the rock that closes around him, and his wings
     return 1;
   constexpr int kMost = 128; // the first level makes 100 shards at once
@@ -416,6 +430,11 @@ void AddSpares(LinkedLevel& level, Loader& loader) {
         look(timed.links, found->second);
       if (type.creature)
         found->second.insert(LinkedLevel::kHealth);
+      if (SameName(type.code, "Bosses: NormalYabu1") || SameName(type.code, "Bosses: NormalYabu2"))
+        for (const std::string_view file : {Creature::kWraithFile, Creature::kLegionFile})
+          found->second.emplace(file);
+      if (SameName(type.code, "Bosses: MonsterYabu"))
+        found->second.emplace(Creature::kFireballFile);
     }
     Files files = found->second;
     look(level.objects[object].links, files);
@@ -471,6 +490,8 @@ std::vector<Level::Object> LinkedLevel::Spares() const {
   }
   return spares;
 }
+
+bool LinkedLevel::IsFire(const Type& type) { return SameName(type.code, kFireball) || type.file == Creature::kFireballFile; }
 
 std::string LinkedLevel::SpawnedFile(const LinkEvent& event) {
   const std::string name = FileName(event.parameters.Text("actor"));

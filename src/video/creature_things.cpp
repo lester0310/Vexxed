@@ -14,6 +14,8 @@ using namespace vector_math;
 
 namespace {
 
+constexpr char kScream[] = "scream"; // the mode
+
 std::string FileName(const std::string& name) {
   const std::string clean = CleanFileName(name);
   const std::size_t root = clean.find("data\\");
@@ -113,17 +115,21 @@ void CreatureThings::LoadBolt(const std::string& type, const LinkEvent& event, c
     const auto value = static_cast<float>(event.parameters.Number(name));
     return value > 0 ? value : usual;
   };
+  // Yabu has two: one holds Vexx, and one goes from hand to hand. Those that only end one do not count.
+  const std::string key = SameName(event.parameters.Text("mode"), kScream) ? type + kScream : type;
+  if (event.parameters.Text("shpn").empty() && m_boltKinds.contains(key))
+    return;
   std::string error;
   const std::size_t effect = m_effects.Load(FileName(event.parameters.Text("pfn")), files, error);
   if (effect == ParticleLibrary::kNone)
     return;
   const LightningSettings usual;
-  m_boltKinds[type] = {{number("sws", usual.wave), number("sv", usual.spread), number("sl", usual.length), number("slv", 0), static_cast<int>(number("mbf", 5))},
+  m_boltKinds[key] = {{number("sws", usual.wave), number("sv", usual.spread), number("sl", usual.length), number("slv", 0), static_cast<int>(number("mbf", 5))},
                        event.parameters.Text("shpn"), event.parameters.Text("thpn"), effect};
 }
 
-void CreatureThings::Strike(std::size_t object, const LevelReactions& reactions, std::optional<std::size_t> to, const Vector& target, float passed) {
-  const auto kind = m_boltKinds.find(m_level.objects[object].type->file);
+void CreatureThings::Strike(std::size_t object, const LevelReactions& reactions, std::optional<std::size_t> to, const Vector& target, float passed, bool screams) {
+  const auto kind = m_boltKinds.find(m_level.objects[object].type->file + (screams ? kScream : ""));
   if (kind == m_boltKinds.end())
     return;
   auto bolt = std::find_if(m_bolts.begin(), m_bolts.end(), [&](const Bolt& one) { return one.owner == object; });

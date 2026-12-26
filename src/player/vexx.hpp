@@ -98,6 +98,7 @@ public:
   void Shock(); // for some time he can do nothing
   void Struggle(bool isStrong); // against what holds him
   void BreakFree();
+  bool IsHanging() const { return action == Action::LedgeHang || action == Action::ShimmyLeft || action == Action::ShimmyRight; }
   bool CanBeHurt() const;
   void Protect(bool isProtected) { m_isProtected = isProtected; } // a link does this, for example in water that is too cold for others
   float UnhurtableFor() const { return IsDying() ? 0 : m_unhurtable; } // seconds after a hit
@@ -276,7 +277,6 @@ private:
   void EndStep(const Vector& before);
   bool StandsOnSlide() const;
   bool IsCrouched() const { return action == Action::Crouch || action == Action::CrouchedSkid; }
-  bool IsHanging() const { return action == Action::LedgeHang || action == Action::ShimmyLeft || action == Action::ShimmyRight; }
   bool IsOnWall() const {
     return action == Action::ClimbIdle || action == Action::ClimbUp || action == Action::ClimbLeft || action == Action::ClimbRight ||
            action == Action::ClimbSlide || action == Action::ClimbLeapStart || action == Action::ClimbCatch;

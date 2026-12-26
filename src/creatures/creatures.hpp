@@ -49,6 +49,11 @@ public:
   }
   // A link says something to it. `prey`: Vexx, if he is there
   void Hear(std::size_t creature, std::string_view message, const Prey* prey) { m_creatures[creature].body.Hear(message, prey); }
+  void SetRing(std::size_t creature, const Creature::Ring& ring) { m_creatures[creature].body.SetRing(ring); }
+  // Yabu: the places where he can appear, and the wraiths that he makes, which must be told that they are his
+  void SetPillars(std::size_t creature, const std::array<Vector, Creature::kYabuPoints>& tops) { m_creatures[creature].body.SetPillars(tops); }
+  void SetPoints(std::size_t creature, const std::array<Vector, Creature::kYabuPoints>& points) { m_creatures[creature].body.SetPoints(points); }
+  void Serve(std::size_t creature, std::size_t yabu) { m_creatures[creature].body.Serve(m_creatures[yabu].body); }
   void SetWays(const WayPoints* ways); // for all that have been added; they must stay where they are
   void SetTool(std::size_t creature, int tool) { m_creatures[creature].body.SetTool(tool); }
   void HasHit(std::size_t creature) { m_creatures[creature].body.HasHit(); }
@@ -73,6 +78,7 @@ private:
   static Shown Now(const Creature& body) { return {body.position, body.yaw, body.height, body.pitch}; }
   void Collect(std::size_t creature);
   void PairBugs(const SolidWorld& world, const Prey& prey, const std::vector<std::size_t>& near); // creature_bugs.cpp
+  void LeadServants(const std::vector<std::size_t>& near); // creature_yabu.cpp
 
   std::vector<One> m_creatures;
   std::vector<Blow> m_blows;

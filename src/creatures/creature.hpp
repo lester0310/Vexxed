@@ -10,6 +10,7 @@
 #include "files/vector.hpp"
 #include "files/way_points.hpp"
 
+#include <array>
 #include <cstddef>
 #include <optional>
 #include <random>
@@ -27,6 +28,7 @@ struct Prey {
   bool isThere = true;   // false while he dies
   bool isInWater = false;
   bool isSneaking = false;
+  bool isHanging = false; // at a ledge
   bool canBounce = true; // on their heads: he falls
   bool breaksFree = false; // from a HobbleTrod
   Vector view{0, 0, -1}; // where the camera looks, level
@@ -65,6 +67,14 @@ public:
       Seizes,  // Vexx: he hangs at it until it hurts him
       Says,    // `name`: a cause for its links
       Pushed,  // Vexx, away from it
+      Shoved,  // the same, but at once and this far: it is too heavy to be stopped by him
+      LostRound, // the Sumo, and he is ready for the next one
+      Summons, // Yabu, a creature of the type `name`: at `push`, and it looks along `amount`
+      Becomes, // Yabu, the monster: at `push`
+      Raises, Topples, // Yabu, the pillar number `amount`; or Vexx has struck his fire at it
+      Bursts,  // his ball of fire
+      Spits,   // the monster, fire, which will be at `push` very soon
+      Ended,   // its animation, the last one that it plays: the cause "AnimEnd"
     };
     Kind kind;
     CreatureMode from = CreatureMode::None, to = CreatureMode::None;
@@ -89,7 +99,31 @@ public:
   // Where its parts are, see CreatureSettings::parts: from its position, before it is turned
   void SetParts(std::vector<Vector> places) { m_parts = std::move(places); }
   void SetOpacity(float opacity) { m_opacity = opacity; } // links change how much is seen of it
-  void Hear(std::string_view message, const Prey* prey); // the event "Hey" of a link; only Rex listens
+  void Hear(std::string_view message, const Prey* prey); // the event "Hey" of a link; only bosses listen
+  // A place to fight, such as the ring of the Sumo: a circle
+  struct Ring {
+    Vector middle{};
+    float radius = 0;
+  };
+  // Where Yabu can appear again: the objects ReappearPoint1 to 6
+  static constexpr std::size_t kYabuPoints = 6;
+  void SetPoints(const std::array<Vector, kYabuPoints>& points);
+  bool HasPoints() const { return m_yabu.hasPoints; }
+  bool IsYabu() const { return m_settings->species == Species::Yabu; }
+  bool IsMonster() const { return m_settings->species == Species::YabuMonster; }
+  bool IsLastYabu() const { return m_settings->species == Species::LastYabu; }
+  bool IsAwake() const { return m_isAwake; } // the last form, since the level has called him
+  void SetPillars(const std::array<Vector, kYabuPoints>& tops); // those of the last form
+  std::optional<Vector> BallOfFire() const { return m_last.ball == LastStand::Ball::None ? std::nullopt : std::optional(m_last.place); }
+  bool IsServant() const; // one of his wraiths
+  void Serve(const Creature& yabu); // at the beginning
+  static constexpr std::string_view kWraithFile = "data\\actors\\creatures_boss_characters\\yabu\\yabu_in_game\\shadowwraith\\shadowwraith.atr";
+  static constexpr std::string_view kLegionFile = "data\\actors\\creatures_boss_characters\\yabu\\yabu_in_game\\shadowwraith2\\shadowwraith2.atr";
+  static constexpr std::string_view kFireballFile = "data\\actors\\level_specific\\world6\\endgame\\bigfireballs\\monsteryabubigfireball\\monsteryabubigfireball.atr"; // of the monster
+  static constexpr std::string_view kModeMessage = "mode: "; // the event "Change mode" of a link; the name follows
+  static constexpr std::string_view kResetMessage = "Reset"; // the event "Reset" of a link has put it back
+  void SetRing(const Ring& ring) { m_ring = ring; }
+  const Ring& PlaceToFight() const { return m_ring; }
   void SetWays(const WayPoints* ways) { m_ways = ways; } // must stay where they are
   void SetTool(int tool) { m_tool = tool; } // what it holds, see creature_kinds.cpp
 
@@ -149,6 +183,7 @@ private:
   void Notice(Context& context);
   void Evade(Context& context);
   bool IsStunned() const;
+  Vector PushWay(const Blow& blow, const Prey& prey) const;
   bool IsFlying() const { return m_settings->flies && m_mode != CreatureMode::StunnedHigh && m_mode != CreatureMode::StunnedFar && m_mode != CreatureMode::Die; }
 
   bool Sees(const Prey* prey) const;
@@ -168,7 +203,7 @@ private:
 
   // creature_kinds.cpp and others: what the kinds do in their own way. For all others, these change nothing.
   CreatureMode OwnMode(CreatureMode mode, Context& context) const; // what it does instead of this
-  void EnterOwn(Context& context);
+  void EnterOwn(CreatureMode before, Context& context);
   bool AdvanceOwn(Context& context); // false: it does the same as all
   bool AdvanceMinion(Context& context);
   bool AdvanceFlemblossom(Context& context);
@@ -191,6 +226,51 @@ private:
   void WalkAround(Context& context);
   void Swallow(Context& context);
   void TouchDog(Context& context);
+  bool AdvanceSumo(Context& context); // creature_sumo.cpp
+  void HearRound(std::string_view message);
+  void BeginRound(Random& random);
+  void RestCall(Random& random);
+  void EnterSumo(Context& context);
+  float SumoSpeed() const;
+  bool IsSumoFloating() const;
+  void AdvanceSumoApproach(Context& context);
+  void SummonRocks(Context& context);
+  bool BounceWithBelly(Context& context);
+  bool LooksOverEdge(float margin) const;
+  float EdgeDistance(const Vector& place) const;
+  void TouchSumo(Context& context);
+  void TakeAsSumo(const Blow& blow, const Prey& prey, Context& context);
+  bool AdvanceYabu(Context& context); // creature_yabu.cpp
+  void HearOrder(std::string_view message);
+  void EnterYabu(Context& context);
+  void ChangeYabu(CreatureMode mode, Context& context);
+  void EndYabu(Context& context);
+  Vector PlaceToReappear(Context& context) const;
+  void SummonBeside(float side, Context& context);
+  void SummonLegion(Context& context);
+  bool AdvanceLastYabu(Context& context); // creature_last_yabu.cpp
+  void HearLastOrder(std::string_view message);
+  void EnterLastYabu(Context& context);
+  void WatchAsLastYabu(Context& context);
+  bool HasPillars() const;
+  void BurstBall(Context& context);
+  void FlyBall(Context& context);
+  bool StrikeBall(const Blow& blow, const Prey& prey, Context& context);
+  bool AdvanceMonster(Context& context); // creature_monster.cpp
+  void EnterMonster(CreatureMode before, Context& context);
+  void RestMonster(Random& random);
+  float MonsterTurn() const;
+  bool SlapsPrey(float widest, Context& context);
+  bool StabsPrey(Context& context);
+  bool AttacksAsMonster(Context& context);
+  void HuntAsMonster(Context& context);
+  void HearMonster(std::string_view message);
+  void TouchMonster(Context& context);
+  void TakeAsMonster(const Blow& blow, Context& context);
+  bool AdvanceServant(Context& context);
+  void EnterServant(Context& context);
+  void TurnBack(Context& context);
+  void Send(Random& random);
   bool AdvanceBug(Context& context); // creature_bugs.cpp
   bool AdvanceHobbleTrod(Context& context); // creature_holders.cpp
   bool HoldPrey(Context& context);
@@ -231,7 +311,81 @@ private:
     std::vector<std::size_t> way; // to the goal
   };
 
+  // What the Sumo knows. The first round begins with the message of the level.
+  struct Wrestler {
+    bool isFighting = false, mustBegin = false, mustReset = true, isInRing = true;
+    bool canFallOut = false;     // out of the ring: he dashes, or somebody has pushed him
+    bool approachesNext = false; // after his taunt; else he dashes
+    bool hasHit = false;         // Vexx, with his belly
+    int lost = 0;                // rounds
+    int rocks = 0, thrown = 0;   // in this attack
+    float dashIn = 0, summonIn = 0, callIn = 0, waited = 0; // seconds
+    Vector dash{};               // the way of his dash
+    std::optional<Vector> looksAt; // else he does not turn
+    float turnFactor = 1;
+  };
+
+  // What Yabu knows. The level gives him orders, too.
+  struct Sorcerer {
+    static constexpr std::size_t kLastPoint = 3; // there he becomes the monster
+    std::array<Vector, kYabuPoints> points{};
+    bool hasPoints = false;
+    bool summonsRight = false, summonsLeft = false, summonsLegion = false; // his animations say when
+    bool mustSend = false, hasSent = false;                                // the wraiths
+    bool mustEnd = false;                                                  // the scene is skipped
+    CreatureMode ordered = CreatureMode::None;
+    int left = -1, summons = 2; // so often he still makes wraiths in this round, or -1: it has not begun; and so often in each
+    int summoned = 0, servants = 0; // how many he has made, and how many of them live
+    int rounds = 0;                 // that Vexx has won
+    int fireballs = 0, throws = -1; // attacks with fire, and animations of this one
+    bool throwsAlways = false;      // also while he watches
+    float throwsIn = 6, hiddenFor = -1, beatenFor = 0; // seconds
+    Vector next{};                  // where he appears again
+    bool mustVanish = false, canTaunt = false, isBeaten = false;
+  };
+
+  // What Yabu knows in his last form, besides Sorcerer
+  struct LastStand {
+    enum class Ball { None, InHand, Follows, Passes, Away, Back }; // Back: Vexx has struck it at its goal; Away: somewhere else
+    std::array<Vector, kYabuPoints> tops{};
+    std::array<bool, kYabuPoints> stands{};
+    std::size_t pillar = 1; // the one of now
+    Ball ball = Ball::None;
+    Vector place{}, before{}, goal{}; // of the ball
+    CreatureMode ordered = CreatureMode::None;
+    bool missesAmulet = true;  // until the fight begins
+    bool makesWraiths = true, waitsForWraiths = false;
+    bool mustRaise = false, isRaised = false, falls = false; // the pillar
+  };
+
+  // What the monster knows
+  struct Beast {
+    CreatureMode previous = CreatureMode::None;
+    float approachesFor = 0, stabIn = 0, slapIn = 0, fireIn = 0; // seconds
+    float flanksFor = 0, fallsIn = -1;
+    float side = 1, turnFactor = 1;
+    int repeats = 0, quickTurns = 0;
+    bool mustArise = false, mustSpit = false;
+    bool firesNext = false, leapsOver = false, isCharging = false; // what its leap is for
+    bool onlyFire = false, wasHit = false;
+    Vector leap{}, preyBefore{}, preyRuns{}; // preyRuns: units a second
+  };
+
+  struct Servant {
+    bool isWeak = false; // one slash is enough: those of his last form
+    bool waits = true;   // until Yabu points at Vexx
+    float startsIn = -1; // seconds
+    Vector chest{};      // of Yabu
+  };
+
   const CreatureSettings* m_settings;
+  Sorcerer m_yabu;
+  Beast m_beast;
+  LastStand m_last;
+  bool m_isAwake = false; // the last form of Yabu
+  Servant m_servant;
+  Ring m_ring;
+  Wrestler m_sumo;
   const WayPoints* m_ways = nullptr;
   Dog m_dog;
   CreatureMode m_mode = CreatureMode::None;

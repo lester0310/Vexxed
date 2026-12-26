@@ -317,7 +317,11 @@ void LevelLinks::ApplyToVexx(const LinkEvent& event) {
       state.isRendered = (state.isRendered || (parameters.Bits("on") & kRendered) != 0) && (parameters.Bits("off") & kRendered) == 0;
       m_output->Direct(m_vexx.object, event); // for what only he has
       break;
-    case EventKind::TurnInvisible: // a scene shows someone else in his place
+    case EventKind::Hide: // a scene shows someone else in his place. TODO: for some seconds
+    case EventKind::Unhide:
+      state.isRendered = state.showsEffects = event.kind == EventKind::Unhide;
+      break;
+    case EventKind::TurnInvisible:
     case EventKind::TurnVisible:
       state.isRendered = state.showsEffects = event.kind == EventKind::TurnVisible;
       break;

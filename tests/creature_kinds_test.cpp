@@ -10,6 +10,8 @@ static int failures = 0;
   do { if (!(condition)) { std::printf("FAILED %s:%d: %s\n", __FILE__, __LINE__, #condition); ++failures; } } while (false)
 static bool Near(float a, float b, float most = 0.02f) { return std::fabs(a - b) <= most; }
 
+static float FlatWay(const Vector& a, const Vector& b) { return std::hypot(a[0] - b[0], a[2] - b[2]); }
+
 // These modes carry it `speed` units ahead in a second.
 static void LetWalk(CreatureSettings& settings, std::initializer_list<Mode> modes, float speed) {
   for (const Mode mode : modes)
@@ -593,6 +595,488 @@ static void TestRex() {
   CHECK(is(Mode::Patrol));
 }
 
+static CreatureSettings Sumo() {
+  return *CreatureSettings::Read(
+      Actor("Bosses: Sumo2",
+            {Value("ims", 4), Value("sak1", 3.8), Value("sak2", 3.5), Value("sak3", 4), Value("its", 40), Value("tsak1", 60), Value("tsak2", 75),
+             Value("tsak3", 120), Value("idas", 40), Value("dasafk", 25), Value("dasask", 25), Value("dasatk", 28), Value("btfl", 2),
+             Value("btfs", 60), Value("dapbbm", 2.5), Value("oasnbm", 2), Value("cpbb", 1.5), Value("cpbu", 0.5), Value("cnb_s1", 1), Value("cstt", 2),
+             Value("pad", 7), Value("smstep", 2)},
+            {ModeOf("idle", false), ModeOf("patrol", false), ModeOf("approach", false), ModeOf("attack", false), ModeOf("taunt", true),
+             ModeOf("preattack", true), ModeOf("stunned", false), ModeOf("bellybounce", true), ModeOf("comeon", true), ModeOf("flinch", true),
+             ModeOf("presummon", true), ModeOf("summonrock", true), ModeOf("throwrock", true), ModeOf("return", false), ModeOf("laugh", true),
+             ModeOf("edgegrab", true), ModeOf("knockout3", true)}),
+      nullptr, 1);
+}
+
+static void TestSumo() {
+  constexpr float kRadius = 20;
+  Play play(Floor(kRadius + 2)); // as in his level, the stone reaches a little further than the ring
+  const std::size_t one = play.all.Add(Sumo(), {0, 0.5f, 0}, 0);
+  const auto& sumo = play.all.Get(one);
+  play.all.SetRing(one, {{0, 0, 0}, kRadius});
+  const auto until = [&](Mode mode, float most) {
+    for (int i = 0; i < static_cast<int>(most * 60) && sumo.Mode() != mode; ++i)
+      play.Run(1.0f / 60);
+    return sumo.Mode() == mode;
+  };
+  int number = 0;
+  const auto strike = [&](float behind) { // stands so far behind him
+    play.prey.position = sumo.position + Vector{std::sin(sumo.yaw), 0, std::cos(sumo.yaw)} * behind;
+    play.prey.position[1] = Vexx::kSole;
+    play.prey.yaw = behind > 0 ? sumo.yaw : sumo.yaw + 3.14159f;
+    Blow blow;
+    blow.back = 3;
+    blow.from = blow.to = sumo.position;
+    blow.number = ++number;
+    play.all.Strike(blow);
+    play.Run(1.0f / 60);
+  };
+
+  play.prey.position = {0, Vexx::kSole, -15};
+  play.Run(3);
+  CHECK(sumo.Mode() == Mode::Idle); // the level must begin the round
+  for (int round = 0; round < 4; ++round) {
+    play.events.clear();
+    play.prey.position = {0, Vexx::kSole, -15};
+    play.all.Hear(one, "RoundStarted", &play.prey);
+    play.Run(0.1f);
+    CHECK(sumo.Mode() == Mode::Taunt);
+    CHECK(until(Mode::Approach, 2));
+    if (round == 0) { // from the front, he answers with his belly
+      play.prey.position = sumo.position + Vector{-std::sin(sumo.yaw), 0, -std::cos(sumo.yaw)} * 2.5f;
+      play.Run(0.1f);
+      CHECK(sumo.Mode() == Mode::BellyBounce);
+      play.prey.position = {0, Vexx::kSole, -15};
+      CHECK(until(Mode::Approach, 2));
+      strike(1.2f); // from behind it pushes him, but nothing else
+      CHECK(sumo.Mode() == Mode::Flinch && sumo.health == 1 && Length(sumo.velocity) > 5);
+    }
+    play.prey.position = {0, Vexx::kSole, -15};
+    CHECK(until(Mode::Attack, 12));
+    play.prey.position = {-15, Vexx::kSole, 0}; // he runs past him, and out of the ring
+    CHECK(until(Mode::Stunned, 2));
+    CHECK(Length(sumo.position) > kRadius && sumo.position[1] > -0.1f);
+    if (round == 1) { // too late: he comes back, and is as strong as before
+      CHECK(until(Mode::Taunt, 2.1f) && until(Mode::Approach, 2));
+      CHECK(until(Mode::Attack, 12));
+      play.prey.position = {15, Vexx::kSole, 0};
+      CHECK(until(Mode::Stunned, 3));
+    }
+    play.Run(1);
+    strike(-1.2f); // from the front nothing happens
+    CHECK(sumo.Mode() == Mode::Stunned);
+    strike(1.2f);
+    CHECK(sumo.Mode() == (round < 3 ? Mode::EdgeGrab : Mode::Knockout));
+    play.Run(5);
+    CHECK(play.Count(Kind::LostRound) == (round < 3 ? 1 : 0) && play.Count(Kind::Ended) == (round < 3 ? 0 : 1));
+    CHECK(play.Count(Kind::Died) == 0);
+    if (round < 3) { // the level puts him back
+      play.all.MoveTo(one, {0, 0.5f, 0});
+      play.all.Hear(one, Creature::kResetMessage, &play.prey);
+      play.Run(0.1f);
+      CHECK(sumo.Mode() == Mode::Idle);
+    }
+  }
+
+  // After a while he throws rocks, and he laughs when Vexx dies.
+  Play other(Floor(kRadius));
+  auto settings = Sumo();
+  settings.summonEvery = 1;
+  other.all.SetRing(other.all.Add(std::move(settings), {0, 0.5f, 0}, 0), {{0, 0, 0}, kRadius});
+  other.prey.position = {0, Vexx::kSole, -15};
+  other.all.Hear(0, "RoundStarted", &other.prey);
+  other.Run(20);
+  const auto thrown = std::count_if(other.events.begin(), other.events.end(), [](const auto& event) { return event.kind == Kind::ModeChange && event.to == Mode::ThrowRock; });
+  CHECK(other.Had(Mode::Presummon) && thrown >= 3);
+  other.prey.isThere = false;
+  other.Run(0.1f);
+  CHECK(other.all.Get(0).Mode() == Mode::Laugh);
+
+  // While Vexx is not on the ring he walks around, also when only a little of it is left. He never stays at the edge for ever.
+  Play small(Floor(5));
+  const std::size_t last = small.all.Add(Sumo(), {0, 0.5f, 0}, 0);
+  const auto& walker = small.all.Get(last);
+  small.all.SetRing(last, {{0, 0, 0}, 4.6f});
+  small.prey.position = {0, Vexx::kSole, 4};
+  small.all.Hear(last, "RoundStarted", &small.prey);
+  small.Run(1);
+  small.prey.position = {0, Vexx::kSole, 30};
+  small.Run(3);
+  for (int i = 0; i < 10; ++i) {
+    const Vector before = walker.position;
+    float way = 0;
+    for (int k = 0; k < 60; ++k) {
+      small.Run(0.1f);
+      way = std::max(way, FlatWay(walker.position, before));
+    }
+    CHECK(walker.Mode() == Mode::Patrol && way > 0.5f && std::hypot(walker.position[0], walker.position[2]) < 4.6f);
+  }
+}
+
+static CreatureSettings Yabu() {
+  return *CreatureSettings::Read(
+      Actor("Bosses: NormalYabu1", {Value("health", 1), Value("tspeed", 360), Value("ctat", 1.75)},
+            {ModeOf("idle", false), ModeOf("idle2", false), ModeOf("battleintro", true), ModeOf("disappear", true), ModeOf("reappear", true),
+             ModeOf("inhibitplayer", false), ModeOf("point", true), ModeOf("scream", true), ModeOf("summonwraiths", true), ModeOf("summonwraiths2", true),
+             ModeOf("summonwraithstoself", false), ModeOf("summonwraithstoself2", true), ModeOf("taunt", true), ModeOf("throwsmall", true), ModeOf("victory", true)}),
+      nullptr, 1);
+}
+
+static CreatureSettings Wraith(const char* code) {
+  return *CreatureSettings::Read(
+      Actor(code, {Value("health", 3), Value("tspeed", 180), Value("fspeed", 5), Value("pad", 18), Value("led", 50), Value("cipt", 4), Value("cipv", 2),
+                   Value("smjd", 5), Value("smjh", 0.35), Value("gravity", 1.5), Value("smstep", 0.5), Value("ctpd", 1), Value("ctst", 1), Value("hva", 180)},
+            {ModeOf("idle", false), ModeOf("patrol", false), ModeOf("approach", false), ModeOf("attack", false), ModeOf("flank", false), ModeOf("die", true)}),
+      nullptr, 1);
+}
+
+// Yabu and those that he makes; the test does what the links of his animations and the level do.
+struct YabuFight {
+  Play play{Floor(17)};
+  int blows = 0;
+  std::size_t yabu, seen = 0;
+
+  YabuFight() : yabu(play.all.Add(Yabu(), {15, 0.5f, 0}, 1.5708f)) {
+    play.all.SetRing(yabu, {{0, 0, 0}, 16.8f});
+    play.all.SetPoints(yabu, {{{17, 0, 0}, {6, 0, 14}, {-6, 0, 14}, {-17, 0, 0}, {-6, 0, -14}, {6, 0, -14}}});
+    play.prey.position = {-6, Vexx::kSole, 0};
+  }
+  const Creature& Boss() const { return play.all.Get(yabu); }
+  bool Is(Mode mode) const { return Boss().Mode() == mode; }
+  std::size_t Living() const {
+    std::size_t count = 0;
+    for (std::size_t i = 0; i < play.all.Count(); ++i)
+      count += play.all.Get(i).IsServant() && !play.all.Get(i).IsHarmless() ? 1 : 0;
+    return count;
+  }
+  void Say(const char* message) { play.all.Hear(yabu, message, &play.prey); }
+  void Run(float seconds) {
+    for (int i = 0; i < static_cast<int>(seconds * 60); ++i) {
+      play.Run(1.0f / 60);
+      for (; seen < play.events.size(); ++seen) {
+        const auto event = play.events[seen];
+        if (event.kind == Kind::Summons)
+          play.all.Serve(play.all.Add(Wraith(event.name == Creature::kWraithFile ? "Bosses: YabuShadowWraith" : "Bosses: YabuShadowWraith2"), event.push, event.amount), yabu);
+        if (event.kind != Kind::ModeChange || event.creature != yabu)
+          continue;
+        if (event.to == Mode::SummonWraiths) {
+          Say("SummonWraiths1");
+          Say("SummonWraiths2");
+        } else if (event.to == Mode::SummonWraiths2) {
+          Say("SummonShadowLegion");
+        } else if (event.to == Mode::Point) {
+          Say("GetVexx");
+        }
+      }
+    }
+  }
+  bool Until(Mode mode, float most) {
+    for (int i = 0; i < static_cast<int>(most * 60) && !Is(mode); ++i)
+      Run(1.0f / 60 + 0.001f);
+    return Is(mode);
+  }
+  void BeatAll() {
+    for (std::size_t i = 0; i < play.all.Count(); ++i) {
+      if (!play.all.Get(i).IsServant() || play.all.Get(i).IsHarmless())
+        continue;
+      Blow blow;
+      blow.damage = 3;
+      blow.radius = 0.1f;
+      blow.from = blow.to = play.all.Get(i).Middle();
+      blow.number = ++blows;
+      play.all.Strike(blow);
+    }
+    Run(0.1f);
+  }
+};
+
+static void TestYabu() {
+  YabuFight fight;
+  auto& play = fight.play;
+  CHECK(Near(fight.Boss().position[0], 17)); // at the first point
+  fight.Run(5);
+  CHECK(fight.Is(Mode::Idle) && fight.Living() == 0);
+  fight.Say("mode: battleintro");
+  fight.Run(1.2f);
+  CHECK(fight.Is(Mode::BattleIntro) && play.Count(Kind::Ended) >= 1);
+
+  fight.Say("mode: summonwraiths");
+  fight.Run(0.5f);
+  CHECK(fight.Is(Mode::SummonWraiths) && fight.Living() == 10);
+  play.prey.canBeHurt = false; // so that they leave him alone
+  CHECK(fight.Until(Mode::Idle2, 5));
+  fight.Run(8);
+  CHECK(fight.Living() == 10 && fight.Is(Mode::Idle2)); // they stay in the citadel, and he waits
+  play.prey.canBeHurt = true;
+  fight.Run(8);
+  CHECK(play.Count(Kind::Hurt) > 0);
+
+  // Two times ten, then he screams, and disappears.
+  fight.BeatAll();
+  CHECK(fight.Is(Mode::SummonWraiths) && fight.Living() == 10);
+  CHECK(fight.Until(Mode::Idle2, 5));
+  fight.BeatAll();
+  CHECK(fight.Living() == 0 && fight.Is(Mode::Scream));
+  CHECK(fight.Until(Mode::Reappear, 6) && Near(std::hypot(fight.Boss().position[0], fight.Boss().position[2]), 16, 1.5f));
+  CHECK(FlatWay(fight.Boss().position, play.prey.position) > 10);
+
+  // Four attacks with fire, two throws each, from another place each time
+  play.events.clear();
+  fight.seen = 0;
+  play.prey.position = {0, Vexx::kSole, 0};
+  CHECK(fight.Until(Mode::SummonWraiths, 40));
+  const auto changes = [&](Mode mode) {
+    return std::count_if(play.events.begin(), play.events.end(), [&](const auto& event) { return event.kind == Kind::ModeChange && event.creature == fight.yabu && event.to == mode; });
+  };
+  CHECK(changes(Mode::ThrowSmall) == 8 && changes(Mode::Disappear) == 4);
+
+  // Who comes too close is held, and Yabu goes away.
+  CHECK(fight.Until(Mode::Idle2, 5));
+  const Vector place = fight.Boss().position;
+  play.prey.position = {place[0] * 0.6f, Vexx::kSole, place[2] * 0.6f};
+  fight.Run(0.1f);
+  CHECK(fight.Is(Mode::Inhibit) && fight.Boss().IsHolding());
+  CHECK(fight.Until(Mode::Disappear, 1.5f) && fight.Until(Mode::Reappear, 3));
+  CHECK(FlatWay(fight.Boss().position, place) > 5 && fight.Boss().IsHolding());
+  play.prey.breaksFree = true;
+  fight.Run(0.05f);
+  play.prey.breaksFree = false;
+  CHECK(!fight.Boss().IsHolding());
+
+  // The second round is the last one, with three times ten.
+  play.prey.position = {0, Vexx::kSole, 0};
+  for (int i = 0; i < 400 && !fight.Boss().IsGone() && !play.Had(Mode::SummonWraiths2); ++i) {
+    fight.BeatAll();
+    fight.Run(0.2f);
+  }
+  const auto says = [&](std::string_view name) {
+    return std::count_if(play.events.begin(), play.events.end(), [&](const auto& event) { return event.kind == Kind::Says && event.name == name; });
+  };
+  CHECK(changes(Mode::Scream) == 1 && says("transform1") == 1 && changes(Mode::SummonWraiths) == 3);
+  CHECK(Near(fight.Boss().position[0], -17)); // at the fourth point
+  CHECK(fight.Until(Mode::SummonWraithsToSelf, 3) && fight.Living() == 20);
+  fight.Run(10);
+  CHECK(fight.Living() == 0 && says("BeginFade") == 20);
+  CHECK(fight.Is(Mode::SummonWraithsToSelf)); // the level goes on
+  fight.Say("mode: summonwraithstoself2");
+  fight.Run(1.2f);
+  CHECK(fight.Boss().IsGone() && play.Count(Kind::Becomes) == 1);
+
+  // The scene is skipped.
+  YabuFight skipped;
+  skipped.Say("mode: summonwraiths");
+  skipped.Run(0.5f);
+  skipped.Say("skipcut2");
+  skipped.Run(0.1f);
+  CHECK(skipped.Living() == 0 && skipped.Boss().IsGone() && skipped.play.Count(Kind::Becomes) == 1);
+
+  // When Vexx dies, he is glad.
+  YabuFight other;
+  other.Say("mode: summonwraiths");
+  other.Run(3);
+  other.play.prey.isThere = false;
+  other.Run(0.1f);
+  CHECK(other.Is(Mode::Victory));
+}
+
+static void TestMonster() {
+  std::vector<TextPart> modes;
+  for (const char* const name : {"approach", "arise", "attackfirebreathe", "attackinhale", "attackjump", "attackland", "attackslap", "attackstab", "die", "flank", "hitinass",
+                                 "hitinface", "hitreaction", "idle", "jumpturn", "onback", "recover", "slaphit", "slapmiss", "stunned", "taunt"}) {
+    const std::string_view mode = name;
+    modes.push_back(ModeOf(name, mode != "approach" && mode != "flank" && mode != "idle" && mode != "onback" && mode != "stunned"));
+  }
+  TextPart actor = Actor("Bosses: MonsterYabu", {Value("health", 5), Value("fspeed", 5.5), Value("cfld", 6), Value("cflt", 2.5), Value("gravity", 1)}, std::move(modes));
+  actor.parts.push_back(Group("hotps", {Group("hotp", {Value("bone", 60), {"pos", "", {0, 0, 0}, {}}}, "Medallion")}));
+  for (TextPart& part : actor.parts)
+    if (part.name == "cols")
+      part.parts.push_back(Group("coll", {Value("bone", 6), {"pos", "", {0, 0, 0}, {}}, {"size", "", {1, 1, 1}, {}}}, "BONE_HEAD"));
+  const auto settings = CreatureSettings::Read(actor, nullptr, 1);
+  CHECK(settings && settings->species == Species::YabuMonster && settings->parts.size() == 2);
+
+  Play play{Floor(30)};
+  const std::size_t monster = play.all.Add(*settings, {-10, 0.5f, 0}, -1.5708f); // it looks to the middle
+  const auto body = [&]() -> const Creature& { return play.all.Get(monster); };
+  play.all.SetRing(monster, {{0, 0, 0}, 16.8f});
+  play.all.SetParts(monster, {{0, 0.5f, -3}, {0, 0.5f, 2}});
+  play.prey.position = {-5, Vexx::kSole, 0};
+  play.Run(3);
+  CHECK(body().Mode() == Mode::Idle); // until the scene wakes it up
+  play.all.Hear(monster, "mode: arise", &play.prey);
+  play.Run(0.1f);
+  CHECK(body().Mode() == Mode::Arise);
+
+  // It stays in the citadel, and uses all its attacks.
+  const auto until = [&](Mode mode, float most) {
+    for (int i = 0; i < static_cast<int>(most * 60) && body().Mode() != mode; ++i)
+      play.Run(1.0f / 60);
+    return body().Mode() == mode;
+  };
+  for (int i = 0; i < 120; ++i) {
+    play.Run(1);
+    CHECK(std::hypot(body().position[0], body().position[2]) < 20);
+  }
+  CHECK(play.Had(Mode::AttackStab) && play.Had(Mode::AttackSlap) && play.Had(Mode::JumpTurn) && play.Had(Mode::Flank) && play.Count(Kind::Spits) == 0);
+  play.all.Hear(monster, "LaunchFireball", &play.prey);
+  CHECK(until(Mode::FireBreathe, 60));
+  play.Run(0.1f);
+  CHECK(play.Count(Kind::Spits) == 1);
+
+  // Only one way hurts it: the head after a slap, the medallion with a kick, and then from above.
+  int number = 0;
+  const auto strike = [&](AttackKind kind, const Vector& part) {
+    Blow blow;
+    blow.kind = kind;
+    blow.damage = 1;
+    blow.radius = 0.2f;
+    const float s = std::sin(body().yaw), c = std::cos(body().yaw);
+    blow.from = blow.to = vector_math::operator+(body().position, Vector{c * part[0] + s * part[2], part[1], c * part[2] - s * part[0]});
+    blow.number = ++number;
+    play.all.Strike(blow);
+    play.Run(1.0f / 60);
+  };
+  const Vector head{0, 0.5f, -3}, medallion{0, 0.5f, 2};
+  for (int left = 4; left >= 0; --left) {
+    for (int i = 0; i < 60 && body().Mode() != Mode::SlapMiss; ++i) { // he stands before it
+      if (until(Mode::Flank, 20))
+        play.prey.position = {body().position[0] - std::sin(body().yaw) * 5, Vexx::kSole, body().position[2] - std::cos(body().yaw) * 5};
+      until(Mode::SlapMiss, 2);
+    }
+    CHECK(body().Mode() == Mode::SlapMiss);
+    strike(AttackKind::Kick, medallion);
+    CHECK(body().Mode() == Mode::SlapMiss);
+    strike(AttackKind::Slash1, head);
+    CHECK(body().Mode() == Mode::HitInFace);
+    CHECK(until(Mode::Stunned, 2));
+    strike(AttackKind::Slash1, medallion);
+    CHECK(body().Mode() == Mode::Stunned);
+    strike(AttackKind::Kick, medallion);
+    CHECK(body().Mode() == Mode::HitInAss);
+    CHECK(until(Mode::OnBack, 2));
+    strike(AttackKind::Kick, medallion);
+    CHECK(body().Mode() == Mode::OnBack && Near(body().health, static_cast<float>(left + 1)));
+    strike(AttackKind::Pound, medallion);
+    CHECK(body().Mode() == Mode::HitReaction && Near(body().health, static_cast<float>(left)));
+    CHECK(until(left > 0 ? Mode::Recover : Mode::Die, 2));
+    strike(AttackKind::Pound, medallion); // only once
+    CHECK(Near(body().health, static_cast<float>(left)));
+    if (left == 0)
+      break;
+    CHECK(until(Mode::AttackJump, 2) && until(Mode::AttackLand, 3));
+    CHECK(FlatWay(body().position, play.prey.position) < 1.5f); // on him
+  }
+  play.Run(3);
+  CHECK(play.Count(Kind::Died) == 1 && body().IsGone());
+}
+
+static void TestLastYabu() {
+  std::vector<TextPart> modes;
+  for (const char* const name : {"deathreaction", "die", "disappear", "idle", "idle2", "inhibitplayer", "missingamulet", "point", "reappear", "scream", "summoncolumn", "summonwraiths", "taunt",
+                                 "throwbig", "victory"}) {
+    const std::string_view mode = name;
+    modes.push_back(ModeOf(name, mode != "idle" && mode != "idle2" && mode != "victory"));
+  }
+  TextPart actor = Actor("Bosses: NormalYabu2", {Value("health", 1), Value("gravity", 0)}, std::move(modes));
+  actor.parts.push_back(Group("hotps", {Group("hotp", {Value("bone", 55), {"pos", "", {0, 0, 0}, {}}}, "wrist_r")}));
+  auto settings = CreatureSettings::Read(actor, nullptr, 1);
+  CHECK(settings && settings->species == Species::LastYabu && settings->parts.size() == 1);
+  for (auto& clip : settings->clips[static_cast<std::size_t>(Mode::ThrowBig)])
+    clip.length = 2.7f; // the ball leaves his hand after 1.37 s
+
+  Play play{Floor(30)};
+  const std::size_t yabu = play.all.Add(*settings, {18, 2, 0}, 1.5708f);
+  const auto body = [&]() -> const Creature& { return play.all.Get(yabu); };
+  const std::array<Vector, 6> tops = {{{17, 2, 0}, {8, 2, 15}, {-8, 2, 15}, {-17, 2, 0}, {-8, 2, -15}, {8, 2, -15}}};
+  play.all.SetRing(yabu, {{0, 0, 0}, 16.8f});
+  play.all.SetPillars(yabu, tops);
+  play.all.SetPoints(yabu, tops);
+  play.all.SetParts(yabu, {{0, 1, 0}});
+  play.prey.position = {0, Vexx::kSole, 0};
+  const auto until = [&](Mode mode, float most) {
+    for (int i = 0; i < static_cast<int>(most * 60) && body().Mode() != mode; ++i)
+      play.Run(1.0f / 60 + 0.0001f);
+    return body().Mode() == mode;
+  };
+  // Vexx looks at him, and strikes the ball when it is near.
+  std::uint32_t number = 100;
+  const auto strike = [&](AttackKind kind, float turned) {
+    for (int i = 0; i < 900; ++i) {
+      play.Run(1.0f / 60 + 0.0001f);
+      const auto ball = body().BallOfFire();
+      if (!ball || Length(*ball - play.prey.position) > 6 || body().Mode() == Mode::DeathReaction)
+        continue;
+      play.prey.yaw = std::atan2(-body().position[0], -body().position[2]) + turned;
+      Blow blow;
+      blow.kind = kind;
+      blow.damage = 1;
+      blow.radius = 5;
+      blow.from = blow.to = play.prey.position;
+      blow.number = ++number;
+      play.all.Strike(blow);
+      play.Run(1.0f / 60 + 0.0001f);
+      return true;
+    }
+    return false;
+  };
+
+  play.Run(5);
+  CHECK(body().Mode() == Mode::Idle && !body().IsAwake()); // the scene after the monster calls him
+  play.all.Hear(yabu, "Whatever", &play.prey);
+  CHECK(until(Mode::MissingAmulet, 5) && Near(body().position[0], 8) && until(Mode::Idle, 5));
+  play.Run(5);
+  CHECK(body().Mode() == Mode::Idle);
+  play.all.Hear(yabu, "Whatever2", &play.prey);
+  CHECK(until(Mode::SummonWraiths, 1) && until(Mode::SummonColumn, 5));
+  play.all.Hear(yabu, "RaisePillar", &play.prey);
+  play.Run(0.1f);
+  CHECK(play.Count(Kind::Raises) == 1);
+  CHECK(until(Mode::ThrowBig, 15) && play.Had(Mode::Point) && play.Had(Mode::Scream)); // nobody has come to help him here
+
+  // One slash is enough for the wraiths that he makes now.
+  const std::size_t wraith = play.all.Add(Wraith("Bosses: YabuShadowWraith"), {5, 0.5f, 5}, 0);
+  play.all.Serve(wraith, yabu);
+  Blow slash;
+  slash.kind = AttackKind::Slash1;
+  slash.damage = 1;
+  slash.radius = 1;
+  slash.from = slash.to = play.all.Get(wraith).position;
+  slash.number = 99;
+  play.all.Strike(slash);
+  play.Run(0.1f);
+  CHECK(play.all.Get(wraith).health <= 0);
+
+  // The ball follows Vexx, and hurts him.
+  play.events.clear();
+  play.Run(4);
+  CHECK(play.Count(Kind::Hurt) >= 1 && play.Count(Kind::Bursts) >= 1 && play.Count(Kind::Topples) == 0);
+
+  // Kicked it bursts; struck to the side it flies away; struck at the pillar it lets it fall.
+  play.prey.canBeHurt = false;
+  play.events.clear();
+  CHECK(strike(AttackKind::Kick, 0) && play.Count(Kind::Bursts) >= 1 && play.Count(Kind::Topples) == 0);
+  CHECK(strike(AttackKind::Slash1, 3.1416f));
+  play.Run(1);
+  CHECK(play.Count(Kind::Topples) == 0);
+  for (int fallen = 1; fallen <= 6; ++fallen) {
+    play.events.clear();
+    CHECK(strike(AttackKind::Slash1, 0));
+    play.Run(2);
+    CHECK(play.Count(Kind::Topples) == 1);
+    CHECK(body().Mode() == Mode::Idle2 && !body().BallOfFire()); // he waits until the level tells him that the pillar is gone
+    play.all.Hear(yabu, "mode: disappear", &play.prey);
+    CHECK(until(Mode::Reappear, 5));
+    CHECK(until(fallen < 6 ? Mode::SummonColumn : Mode::ThrowBig, 5));
+  }
+
+  // Without a pillar the ball hits him.
+  play.events.clear();
+  CHECK(strike(AttackKind::Slash1, 0));
+  CHECK(body().Mode() == Mode::DeathReaction && play.Count(Kind::Says) == 1);
+  play.Run(6);
+  CHECK(body().Mode() == Mode::Die && body().health <= 0 && play.Count(Kind::Died) == 1);
+}
+
 static void TestFlyingThings() {
   const SolidWorld world = Floor(60, true); // with a wall at z = -4
   Prey prey;
@@ -647,6 +1131,10 @@ int main() {
   TestBoulderDasher();
   TestWayPoints();
   TestRex();
+  TestSumo();
+  TestYabu();
+  TestMonster();
+  TestLastYabu();
   TestFlyingThings();
   if (failures == 0)
     std::printf("All checks passed.\n");

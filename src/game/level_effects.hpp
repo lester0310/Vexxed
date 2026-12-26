@@ -79,10 +79,10 @@ struct LinkedLevel {
     Vector scale{1, 1, 1};    // of all its objects, before their own
     float ground = 0;         // as in Level: the model of a character stands this much below its position
     std::vector<HotPoint> hotPoints;
-    std::vector<Ball> balls; // only of pickups
+    std::vector<Ball> balls; // only of pickups, and of Yabu's fire
     float gravity = 0;       // of the usual one. Only spares fall.
     TypeLinks links;
-    std::optional<TextPart> creature; // all its settings, if its code starts with "Creature:"
+    std::optional<TextPart> creature; // all its settings, if its code starts with "Creature:" or "Bosses:"
     std::optional<TextPart> widget;   // the same for a text or picture of a menu: its code is "Widget"
     std::optional<TextPart> camera;   // the same for what pulls the camera: "CameraAttractor", see camera_shots.hpp
     std::optional<TextPart> portal;   // the same for "Portal", see portals.hpp
@@ -130,6 +130,8 @@ struct LinkedLevel {
 
   static constexpr std::size_t kNone = static_cast<std::size_t>(-1);
   static constexpr char kHealth[] = "data\\actors\\pickups\\health\\health.atr"; // what a creature leaves behind
+  static bool IsFire(const Type& type); // of Yabu, or of the monster that he becomes
+  static constexpr char kFireball[] = "Bosses: YabuSmallFireball"; // the code of what Yabu lets fall on Vexx
   static std::string SpawnedFile(const LinkEvent& event); // the type of what "SpawnActor" makes
 
   // As Level::Load. Objects whose type is not on the disc are left out.

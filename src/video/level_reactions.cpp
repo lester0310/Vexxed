@@ -233,6 +233,14 @@ void LevelReactions::Place(const Group& group) {
   }
 }
 
+void LevelReactions::SetBurdenSolid(std::size_t carrier, bool isSolid) {
+  for (const std::size_t object : m_links.CarriedBy(carrier))
+    if (m_solidOf[object] != kNone) {
+      const Solid& solid = m_solids[m_solidOf[object]];
+      m_scene.solids.SetSolid(solid.solid, isSolid && !solid.isGhost && m_links.Get(object).IsSolid());
+    }
+}
+
 void LevelReactions::ShowChange(std::size_t object) {
   const LevelLinks::State& state = m_links.Get(object);
   if (m_groupOf[object] != kNone)

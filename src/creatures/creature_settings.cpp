@@ -70,6 +70,47 @@ constexpr struct {
     {CreatureMode::Run, "run"},
     {CreatureMode::Bark, "bark"},
     {CreatureMode::Growl, "growl"},
+    {CreatureMode::Flinch, "flinch"},
+    {CreatureMode::ComeOn, "comeon"},
+    {CreatureMode::PreAttack, "preattack"},
+    {CreatureMode::Presummon, "presummon"},
+    {CreatureMode::BellyBounce, "bellybounce"},
+    {CreatureMode::Laugh, "laugh"},
+    {CreatureMode::EdgeGrab, "edgegrab"},
+    {CreatureMode::SummonRock, "summonrock"},
+    {CreatureMode::ThrowRock, "throwrock"},
+    {CreatureMode::Knockout, "knockout3"},
+    {CreatureMode::Inhibit, "inhibitplayer"},
+    {CreatureMode::SummonWraiths, "summonwraiths"},
+    {CreatureMode::SummonWraiths2, "summonwraiths2"},
+    {CreatureMode::Point, "point"},
+    {CreatureMode::Scream, "scream"},
+    {CreatureMode::Idle2, "idle2"},
+    {CreatureMode::Disappear, "disappear"},
+    {CreatureMode::Reappear, "reappear"},
+    {CreatureMode::Victory, "victory"},
+    {CreatureMode::BattleIntro, "battleintro"},
+    {CreatureMode::ThrowSmall, "throwsmall"},
+    {CreatureMode::SummonWraithsToSelf, "summonwraithstoself"},
+    {CreatureMode::SummonWraithsToSelf2, "summonwraithstoself2"},
+    {CreatureMode::Arise, "arise"},
+    {CreatureMode::AttackStab, "attackstab"},
+    {CreatureMode::AttackSlap, "attackslap"},
+    {CreatureMode::AttackJump, "attackjump"},
+    {CreatureMode::AttackLand, "attackland"},
+    {CreatureMode::Inhale, "attackinhale"},
+    {CreatureMode::FireBreathe, "attackfirebreathe"},
+    {CreatureMode::SlapHit, "slaphit"},
+    {CreatureMode::SlapMiss, "slapmiss"},
+    {CreatureMode::HitInFace, "hitinface"},
+    {CreatureMode::HitInAss, "hitinass"},
+    {CreatureMode::OnBack, "onback"},
+    {CreatureMode::HitReaction, "hitreaction"},
+    {CreatureMode::JumpTurn, "jumpturn"},
+    {CreatureMode::MissingAmulet, "missingamulet"},
+    {CreatureMode::SummonColumn, "summoncolumn"},
+    {CreatureMode::ThrowBig, "throwbig"},
+    {CreatureMode::DeathReaction, "deathreaction"},
 };
 
 // GetDefaultNudgeBackMultiplier and GetDefaultNudgeUpMultiplier in enemies_creature_mode_speeds.cpp
@@ -137,7 +178,13 @@ std::optional<Species> CreatureSettings::FindSpecies(std::string_view code) {
                   {"Creature: Sliph", Species::Sliph},
                   {"Creature: Shark", Species::Shark},
                   {"Creature: BoulderDasher", Species::BoulderDasher},
-                  {"Creature: Rex", Species::Rex}};
+                  {"Creature: Rex", Species::Rex},
+                  {"Bosses: Sumo2", Species::Sumo},
+                  {"Bosses: NormalYabu1", Species::Yabu},
+                  {"Bosses: MonsterYabu", Species::YabuMonster},
+                  {"Bosses: NormalYabu2", Species::LastYabu},
+                  {"Bosses: YabuShadowWraith", Species::YabuWraith},
+                  {"Bosses: YabuShadowWraith2", Species::YabuWraith2}};
   for (const auto& one : kSpecies)
     if (SameName(one.code, code))
       return one.species;
@@ -181,7 +228,8 @@ std::optional<CreatureSettings> CreatureSettings::Read(const TextPart& actor, co
   out.flies = out.flies || out.swims;
   out.pitchSpeed = numbers.Get("pspeed");
   out.staysHome = (static_cast<int>(numbers.Get("cf")) & kStaysHome) != 0;
-  out.isRooted = out.species == Species::Flemblossom1 || out.species == Species::Flemblossom2 || out.species == Species::Sliph;
+  out.isRooted = out.species == Species::Flemblossom1 || out.species == Species::Flemblossom2 || out.species == Species::Sliph ||
+                 out.species == Species::Yabu || out.species == Species::LastYabu;
   out.returns = static_cast<int>(numbers.Get("creic"));
   out.returnsAfter = numbers.Get("cmrt");
   out.safeTime = numbers.Get("hstime");
@@ -238,6 +286,16 @@ std::optional<CreatureSettings> CreatureSettings::Read(const TextPart& actor, co
   out.obstacleHeight = numbers.Get("coao");
   out.groundDistance = numbers.Get("cogo");
 
+  out.roundMoves = {numbers.Get("ims"), numbers.Get("sak1"), numbers.Get("sak2"), numbers.Get("sak3")};
+  out.roundTurns = {numbers.Get("its"), numbers.Get("tsak1"), numbers.Get("tsak2"), numbers.Get("tsak3")};
+  out.roundDashes = {numbers.Get("idas"), numbers.Get("dasafk"), numbers.Get("dasask"), numbers.Get("dasatk")};
+  out.dashEvery = numbers.Get("btfl");
+  out.dashVaries = numbers.Get("rtfl");
+  out.summonEvery = numbers.Get("btfs");
+  out.summonVaries = numbers.Get("rtfs");
+  out.dashThrows = numbers.Get("dapbbm", 1);
+  out.flinches = numbers.Get("oasnbm", 1);
+
   constexpr const char* kDamage[] = {"", "pdms1", "pdms2", "pdms3", "pdmu", "pdme", "pdmt", "pdmk", "pdmo", "pdmh", "pdms"};
   constexpr const char* kNudges[] = {"", "s1", "s2", "s3", "upp", "elb", "tac", "kick", "pou", "thr", "slam"};
   for (std::size_t i = 1; i < out.damage.size(); ++i) {
@@ -267,7 +325,25 @@ std::optional<CreatureSettings> CreatureSettings::Read(const TextPart& actor, co
         const auto number = static_cast<std::size_t>(bone->Number());
         out.parts = {{number, middle, static_cast<float>(size->Number()) * scale / 2}, {number, {}, 0}};
       }
-  const auto isBody = [&](const TextPart& shape) { return !out.swims || (shape.Find("bone") && shape.Find("bone")->Number() < 0); };
+  if (out.species == Species::YabuMonster || out.species == Species::LastYabu) { // its head, and the medallion at its back; or his right hand
+    constexpr float kMedallionRadius = 1; // of its own type
+    const auto add = [&](const char* list, const char* name, float radius) {
+      const TextPart* const all = actor.Find(list);
+      for (const TextPart& shape : all ? all->parts : std::vector<TextPart>())
+        if (const TextPart *const bone = shape.Find("bone"), *const place = shape.Find("pos"), *const size = shape.Find("size");
+            SameName(shape.text, name) && bone && bone->Number(-1) >= 0 && place && place->numbers.size() == 3)
+          out.parts.push_back({static_cast<std::size_t>(bone->Number()),
+                               {static_cast<float>(place->numbers[0]), static_cast<float>(place->numbers[1]), static_cast<float>(place->numbers[2])},
+                               size ? static_cast<float>(size->Number()) * scale / 2 : radius});
+    };
+    if (out.species == Species::LastYabu) {
+      add("hotps", "wrist_r", 0);
+    } else {
+      add("cols", "BONE_HEAD", 0);
+      add("hotps", "Medallion", kMedallionRadius);
+    }
+  }
+  const auto isBody = [&](const TextPart& shape) { return !(out.swims || out.species == Species::Yabu) || (shape.Find("bone") && shape.Find("bone")->Number() < 0); };
   if (shapes)
     if (const auto body = std::find_if(shapes->parts.begin(), shapes->parts.end(), isBody); body != shapes->parts.end()) {
       const TextPart *const place = body->Find("pos"), *const size = body->Find("size");

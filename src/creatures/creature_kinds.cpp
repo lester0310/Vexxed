@@ -40,11 +40,21 @@ CreatureMode Creature::OwnMode(CreatureMode mode, Context& context) const {
   return mode;
 }
 
-void Creature::EnterOwn(Context& context) {
+void Creature::EnterOwn(CreatureMode before, Context& context) {
   if (IsGhost())
     EnterGhost(context);
   if (m_settings->species == Species::Flopper)
     EnterFlopper();
+  if (m_settings->species == Species::Sumo)
+    EnterSumo(context);
+  if (IsYabu())
+    EnterYabu(context);
+  if (IsServant())
+    EnterServant(context);
+  if (IsMonster())
+    EnterMonster(before, context);
+  if (IsLastYabu())
+    EnterLastYabu(context);
   if (m_mode == CreatureMode::Die)
     LetGo(context);
   if (m_settings->species == Species::Krunk && m_mode == CreatureMode::Attack && context.prey) { // it runs past him
@@ -72,6 +82,12 @@ bool Creature::AdvanceOwn(Context& context) {
   case Species::Shark: return AdvanceShark(context);
   case Species::BoulderDasher: return AdvanceDasher(context);
   case Species::Rex: return AdvanceDog(context);
+  case Species::Sumo: return AdvanceSumo(context);
+  case Species::Yabu: return AdvanceYabu(context);
+  case Species::YabuMonster: return AdvanceMonster(context);
+  case Species::LastYabu: return AdvanceLastYabu(context);
+  case Species::YabuWraith:
+  case Species::YabuWraith2: return AdvanceServant(context);
   case Species::BlastBug: return AdvanceBug(context);
   case Species::Moddax: return AdvanceModdax(context);
   case Species::YabuGuard: return AdvanceGuard(context);
@@ -85,10 +101,13 @@ bool Creature::TurnsNow() const {
   case Species::Podling:
   case Species::Hulk:
   case Species::ShadowCreep:
-  case Species::ShadowWraith: return m_mode != CreatureMode::Attack;
+  case Species::ShadowWraith:
+  case Species::YabuWraith:
+  case Species::YabuWraith2: return m_mode != CreatureMode::Attack;
   case Species::ShadowMinion: return m_mode != CreatureMode::SwingLow && m_mode != CreatureMode::SwingHigh;
   case Species::Krunk: return m_mode != CreatureMode::Recover;
   case Species::Sliph: return m_mode == CreatureMode::Idle || m_mode == CreatureMode::ComeOut;
+  case Species::Sumo: return false; // see AdvanceSumo
   case Species::YabuGuard: return m_mode != CreatureMode::Attack && m_mode != CreatureMode::SwingAxe && m_mode != CreatureMode::PullAxe;
   default: return true;
   }
@@ -98,12 +117,14 @@ bool Creature::MovesNow() const {
   switch (m_settings->species) {
   case Species::Krunk: return m_mode != CreatureMode::Alert && m_mode != CreatureMode::Recover;
   case Species::HobbleTrod: return m_mode != CreatureMode::Evade;
+  case Species::YabuMonster: return m_mode == CreatureMode::Approach;
   case Species::Flopper: return m_isHidden && m_mode != CreatureMode::HoldPosition;
   case Species::BlastBug: return m_mode != CreatureMode::Flank && m_mode != CreatureMode::Attack;
   case Species::Moddax: return m_mode != CreatureMode::Alert && m_mode != CreatureMode::Attack;
   case Species::GooBeast:
   case Species::Whisper:
   case Species::Snicker: return m_mode != CreatureMode::Alert;
+  case Species::Sumo: return m_mode == CreatureMode::Approach || m_mode == CreatureMode::Patrol || m_mode == CreatureMode::Return || m_mode == CreatureMode::Attack;
   default: return true;
   }
 }
@@ -132,6 +153,7 @@ bool Creature::HurtsByTouch(const Prey& prey) const {
   case Species::Puggle: return m_mode == CreatureMode::Attack || m_mode == CreatureMode::Charge;
   case Species::ShadowCreep:
   case Species::ShadowWraith:
+  case Species::YabuWraith:
   case Species::Moddax:
   case Species::GooBeast: return m_mode == CreatureMode::Attack;
   case Species::Krunk: return m_mode == CreatureMode::Attack && Dot(Direction(Flat(prey.position - position), Forward()), Forward()) >= 0.7f;

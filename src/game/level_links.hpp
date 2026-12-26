@@ -195,10 +195,13 @@ public:
   void Tell(std::size_t object, const LinkTrigger& trigger, Output& output);
   void RemoveCreature(std::size_t object, Output& output);
   void RemoveCollected(Output& output); // the pickups that Vexx has taken since the level began
-  // An object of this type appears, if LinkedLevel::Load has kept some of it. Returns its number, or kNone.
-  std::size_t Spawn(const std::string& type, const Vector& position, Output& output);
+  // An object of this type appears, if LinkedLevel::Load has kept some of it.
+  std::size_t Spawn(const std::string& type, const Vector& position, Output& output, const Vector& speed = {}); // its number, or kNone
+  void Conceal(std::size_t object, bool isHidden, Output& output); // the events "Hide" and "Unhide"
 
   const State& Get(std::size_t object) const { return m_objects[object].state; }
+  std::size_t SpawnedBy(std::size_t object) const { return m_objects[object].spawned; } // the last one, or kNone
+  const std::vector<std::size_t>& CarriedBy(std::size_t object) const { return m_objects[object].carried; }
   const LevelFog& Fog() const { return m_fog; }
   LevelLights Lights() const;
   const SavedValues& Saved() const { return m_history; }
@@ -350,6 +353,7 @@ private:
   void MergeRegion(std::size_t source, std::size_t target, bool isHole);
   bool AdvanceChange(std::size_t object, Change& change, float seconds); // false: it is over
   float GetChannel(std::size_t object, int channel) const;
+  Vector FullSize(std::size_t object) const; // what the size 1 means for it
   const LevelLight* LightOf(std::size_t object) const; // null if it is none
   void SetChannel(std::size_t object, int channel, float value);
   void AddToChannel(std::size_t object, int channel, float value, float low, float high);
@@ -388,6 +392,7 @@ private:
   void ForgetInstanceValues();
   std::pair<std::string, int> ValueOf(std::size_t object, const std::string& file, int item) const; // without them, its own
   void Spawn(std::size_t self, const LinkEvent& event, std::size_t target);
+  void DropOnVexx(std::size_t fireball);
   bool HasSpares(const std::string& type) const; // whether there are objects that "SpawnActor" can use for this type
   std::size_t Appear(const std::string& type, const Vector& position, const Vector& degrees, std::size_t maker); // kNone: there is no spare
   void Fly(std::size_t object, float seconds);

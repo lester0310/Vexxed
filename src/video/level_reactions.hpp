@@ -72,6 +72,8 @@ public:
   void AddCharacters(std::size_t character, std::vector<std::size_t> objects) { Add({true, character, std::move(objects)}); }
   // `solid`: its number in SolidWorld. A ghost never stops anybody.
   void AddSolid(std::size_t object, std::size_t solid, bool isGhost);
+  // For a creature that carries something solid, which stops only Vexx: while it moves itself, that must not be in its way.
+  void SetBurdenSolid(std::size_t carrier, bool isSolid);
   // Reads all effects that a link can start. The game would stop for a moment if it did that later.
   void LoadEffects(const ParticleEffects::Files& files);
 
@@ -124,7 +126,8 @@ public:
     m_links.RemoveCollected(*this);
     EndEffects(vexx);
   }
-  std::size_t Spawn(const std::string& type, const Vector& position) { return m_links.Spawn(type, position, *this); }
+  std::size_t Spawn(const std::string& type, const Vector& position, const Vector& speed = {}) { return m_links.Spawn(type, position, *this, speed); }
+  void Conceal(std::size_t object, bool isHidden) { m_links.Conceal(object, isHidden, *this); }
 
 private:
   struct Group { // objects that are drawn together
