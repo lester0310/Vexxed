@@ -22,6 +22,7 @@
 #include "game/level_effects.hpp"
 #include "input/camera_input.hpp"
 #include "player/play.hpp"
+#include "player/poles.hpp"
 #include "player/vexx_animator.hpp"
 #include "player/vexx_sounds.hpp"
 #include "player/vexx_settings.hpp"
@@ -749,6 +750,8 @@ bool LoadLevel(vexxed::GameFiles& files, const Options& options, Scene& scene, s
     return false;
   }
   LoadLevelEffects(files, options, cache, scene);
+  if (options.play && scene.links)
+    scene.solids.SetPoles(vexxed::FindPoles(*scene.links, read));
   if (options.play && !LoadVexx(files, cache, scene, error))
     return false;
   std::printf("Level: %zu objects with %zu different models, %zu characters of %zu kinds. Not shown: %zu hidden objects\n",

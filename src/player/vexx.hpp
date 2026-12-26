@@ -1,4 +1,5 @@
-// How Vexx moves: he stands, crouches, walks, runs, jumps, also from wall to wall, hangs on ledges, falls, lands and
+// How Vexx moves: he stands, crouches, walks, runs, jumps, also from wall to wall, hangs on ledges, climbs walls and
+// poles, moves along bars above him, falls, lands and
 // slides on the solid surfaces of a level.
 //
 // The rules follow the files of CPlayerObject and basic_physics.cpp of Vexx Decompiled; vexx.cpp names the
@@ -9,6 +10,7 @@
 #include "files/vector.hpp"
 #include "player/ledge_hands.hpp"
 #include "player/vexx_settings.hpp"
+#include "player/wall_hands.hpp"
 
 #include <array>
 #include <cstddef>
@@ -33,7 +35,11 @@ public:
 
   enum class Action {
     Idle, Move, Skid, Crouch, CrouchedSkid, Jump, DoubleJump, LongJump, HighJump, WallGrab, WallJump, WallJumpFall,
-    LedgeHang, ShimmyLeft, ShimmyRight, PullUp, Fall, LandHard, LandSplat, Slide
+    LedgeHang, ShimmyLeft, ShimmyRight, PullUp, Fall, LandHard, LandSplat, Slide,
+    // On a wall that he can climb. A leap goes along the wall.
+    ClimbIdle, ClimbUp, ClimbLeft, ClimbRight, ClimbSlide, ClimbLeapStart, ClimbLeap, ClimbCatch,
+    BarMove, BarHangLeft, BarHangRight, // below a surface that is marked as a monkey bar, or by one hand
+    PoleIdle, PoleClimb, PoleSlide, PoleOnto, PoleSit, PoleLeap // he sits on its top
   };
 
   Vector position{};
@@ -51,8 +57,18 @@ public:
   // Where his hands hold on to a ledge, or nothing
   const LedgeHands* Hands() const { return IsHanging() ? &m_hands : nullptr; }
 
+  // Where his left and his right hand hold on to anything: a ledge, a wall or a bar. One that moves on, or that hangs
+  // down, does not hold.
+  struct Hold {
+    Vector place{};
+    bool isHolding = false;
+  };
+  std::optional<std::array<Hold, 2>> Holds() const;
+
   // What he looks like at this moment
   Clip CurrentClip(const VexxSettings& settings) const;
+  // Where that animation begins, in seconds: he goes on with the hand that is behind.
+  float ClipStart() const { return m_clipStart; }
 
   Vector Forward() const;
   float HorizontalSpeed() const;
@@ -91,13 +107,57 @@ private:
   void PressJumpAtLedge(const SolidWorld& world, const VexxControls& controls);
   void Hang(const VexxSettings& settings, const SolidWorld& world, const VexxControls& controls);
   void MoveHand(const VexxSettings& settings, const SolidWorld& world);
-  void FollowHands(const SolidWorld& world);
+  bool MoveTo(const SolidWorld& world, const Vector& place, float backward);
+  bool FollowHands(const SolidWorld& world, const Vector& middle, const Vector& target, float backward);
+  void FollowLedge(const SolidWorld& world);
   void LetGo(float back, float up);
   void PullUp(const VexxSettings& settings);
+
+  // vexx_climbing.cpp
+  bool GrabToClimb(const SolidWorld& world, const Hit& hit);
+  bool GrabAhead(const SolidWorld& world);
+  void ClimbAsStick(const Vector& stick);
+  void StartClimbing(Action next);
+  void Climb(const VexxSettings& settings, const SolidWorld& world, const VexxControls& controls);
+  void MoveClimbingHand(const VexxSettings& settings, const SolidWorld& world, const Vector& stick);
+  Vector ClimbingStep(const Vector& hand, const Vector& wanted, bool isLeft, const Vector& stick) const;
+  WallHands::Side ClimbingHand(float time) const;
+  bool GrabLedgeAbove(const SolidWorld& world);
+  bool FollowWall(const SolidWorld& world);
+  bool StepOffWall(const SolidWorld& world);
+  bool LeapFromWall(const VexxSettings& settings, const VexxControls& controls);
+  bool PullToWall(const SolidWorld& world);
+  void SlideDownWall(const SolidWorld& world, const VexxControls& controls);
+  void LeapAlongWall(const VexxSettings& settings, const SolidWorld& world, const VexxControls& controls);
+  void CatchWall(const VexxSettings& settings, const SolidWorld& world, const VexxControls& controls);
+  bool GrabBar(const SolidWorld& world);
+  void HangOnBar(const VexxSettings& settings, const SolidWorld& world, const VexxControls& controls);
+  void MoveBarHand(const VexxSettings& settings, const SolidWorld& world, bool isPushed);
+  void LetGoOfBar();
+  // vexx_poles.cpp
+  Vector PlaceOnPole() const;
+  Vector PlaceOnTop() const;
+  bool MoveOnPole(const SolidWorld& world, const Vector& place);
+  bool GrabPole(const SolidWorld& world);
+  void TurnAroundPole(const VexxControls& controls);
+  void HoldPole(const VexxSettings& settings, const SolidWorld& world, const VexxControls& controls);
+  void MoveAlongPole(const SolidWorld& world);
+  void StepOffPole();
+  void ClimbOntoPole(const VexxSettings& settings);
+  void LeapFromPole(const VexxSettings& settings);
 
   bool StandsOnSlide() const;
   bool IsCrouched() const { return action == Action::Crouch || action == Action::CrouchedSkid; }
   bool IsHanging() const { return action == Action::LedgeHang || action == Action::ShimmyLeft || action == Action::ShimmyRight; }
+  bool IsOnWall() const {
+    return action == Action::ClimbIdle || action == Action::ClimbUp || action == Action::ClimbLeft || action == Action::ClimbRight ||
+           action == Action::ClimbSlide || action == Action::ClimbLeapStart || action == Action::ClimbCatch;
+  }
+  bool IsOnBar() const { return action == Action::BarMove || action == Action::BarHangLeft || action == Action::BarHangRight; }
+  bool IsOnPole() const {
+    return action == Action::PoleIdle || action == Action::PoleClimb || action == Action::PoleSlide || action == Action::PoleOnto ||
+           action == Action::PoleSit;
+  }
   bool IsJumping() const;
   bool IsFalling() const { return action == Action::Fall || action == Action::WallJumpFall; }
   bool CanStandUp(const SolidWorld& world) const;
@@ -130,6 +190,22 @@ private:
   LedgeHands m_hands;
   Vector m_belowHands{};        // from the middle of his hands to him, if he looks towards smaller z
   float m_grabDelay = 0;        // how long he cannot grab a ledge
+  WallHands m_wallHands;
+  int m_movingHand = -1;        // on a wall or a bar: 0 is the left one, -1 none
+  float m_climbDelay = 0;       // how long he cannot grab a wall to climb it
+  float m_clipStart = 0;
+  Vector m_leap{};              // the speed with which his leap along the wall starts
+  float m_leapTime = 0;         // how long he still looks for the wall
+  int m_leapSide = 0;           // -1 to the left, 1 to the right, 0 up or down
+  std::array<Vector, 2> m_barHands{}; // where they hold on to the bar
+  float m_barDelay = 0;         // how long he cannot grab a bar
+  float m_barLost = 0, m_barBlocked = 0; // how long his hand found no hold, and he could not move
+  Pole m_pole{};
+  float m_poleHands = 0;        // their height, from the middle of the pole
+  bool m_poleLeft = true;       // his left hand is the upper one
+  bool m_landsOnPole = false;   // he has just arrived on its top from above
+  float m_poleDelay = 0;        // how long he cannot grab a pole
+  bool m_barKeepsYaw = false;   // he came from a wall
   float m_pullUpStart = 0;      // his height then
   float m_pushBackTime = 0;     // how long he still moves backward, out from under something low
   std::array<float, 25> m_speeds{};

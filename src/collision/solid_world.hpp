@@ -12,6 +12,7 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <utility>
 #include <vector>
 
 namespace vexxed {
@@ -39,6 +40,12 @@ std::array<float, 3> EdgeOf(const CollisionMesh& mesh, const CollisionMesh::Face
 // The first hit of a ball that starts here and moves this far in a straight line. This is the port's own version.
 std::optional<Hit> FindHit(const CollisionMesh& mesh, const std::array<float, 3>& start,
                            const std::array<float, 3>& movement, float radius);
+
+// Something upright that does not stop anybody, but can be climbed
+struct Pole {
+  std::array<float, 3> middle{};
+  float half = 0; // of its length
+};
 
 // All solid things of a level. In builds with VEXXED_GAME_CODE, the hit test is that of the original game.
 class SolidWorld {
@@ -70,6 +77,9 @@ public:
     std::uint32_t types;
     std::array<float, 3> low, high; // corners of the box around it, in the level
   };
+  void SetPoles(std::vector<Pole> poles) { m_poles = std::move(poles); }
+  const std::vector<Pole>& Poles() const { return m_poles; }
+
   const std::vector<CollisionMesh>& Meshes() const { return m_meshes; }
   const std::vector<Object>& Objects() const { return m_objects; }
 
@@ -82,6 +92,7 @@ private:
   std::vector<std::shared_ptr<const GameHitTest>> m_hitTests; // one for each mesh
 #endif
   std::vector<Object> m_objects;
+  std::vector<Pole> m_poles;
 };
 
 } // namespace vexxed

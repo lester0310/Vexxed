@@ -22,7 +22,7 @@ There are three separate systems:
 | Ledges | 38-41 | Yes, "ledge" on the top | Hangs, shimmies, pulls up, drops |
 | Climbable walls | 42-49 | Yes, "climbable" | Climbs, slides, leaps |
 
-Monkey bars (51-53) and poles are other systems and are not covered.
+Monkey bars (51-53) and poles are other systems: see [climbing.md](climbing.md).
 
 ## Basics
 
@@ -287,30 +287,9 @@ not checked (probably B).
 - After 0.2 s, touching something solid ends it: he lets go as in 38.
 - At the end of the clip: crouch (24) if L is held, otherwise stand (1).
 
-## 3. Climbable walls (42-49), short
+## 3. Climbable walls (42-49)
 
-Not needed for the first version, so this is less detailed.
-
-- Grab (`fn_80175754.cpp`, `GrabCliff`): delay is over, not on the ground, cannot stand here. Both hands (0.25 to each
-  side) must be on the inside of a climbable face, not on its edge. Mode 49. No speed limits.
-- `fn_80179684.cpp`, `AttemptCliffGrab`: looks 0.6 forward, then 0.6 forward and up, from 0.26 above the centre.
-- Delay until the next grab: 0.1 s after a jump starts, 0.5 s after climbing, 1.0 s after sliding down or a leap,
-  0.2 s after jumping off.
-- Stick (`player_climb_hands.cpp`, `SetClimbingMode`): forward 42, left 44, right 45, back more than 0.8 slides down at
-  3.7 (43), centred 46.
-- A without the stick: turns round and jumps off as in a wall jump, 12 up and 6 away (`fn_80198f9c.cpp`).
-  A with the stick: leap along the wall, 47, 48, 49 (`player_climb_update.cpp`, `DoClimbingLeap`).
-
-| Leap | Sideways | Up |
-|---|---:|---:|
-| Up | - | 10 (the code multiplies by 1.7) |
-| Diagonal | 6 | 10 |
-| Left, right | 10 | 5 |
-| "Up left" | 4 | 10 |
-
-  Which setting goes with which direction was not fully checked.
-- Attack: drops, 3 backward (`fn_8018f064.cpp`).
-- At the top he changes to hanging if there is a ledge (`player_respawn_point.cpp`).
+Done, also bars and poles. See [climbing.md](climbing.md).
 
 ## 4. Animations
 
@@ -379,7 +358,8 @@ Tried with the random player of the port on all 73 levels: about 4,400 ledges gr
    rising; low ceiling; stick back + A drops and does not grab again for 0.5 s.
 4. **Shimmy.** Done (`Vexx::MoveHand`). Start with the hand movement from the clip. Tests: stops at the end; goes round an outer and an inner
    corner of a box; the distance after one clip is about the same in both directions.
-5. **Moving ledges**, then climbable walls, then monkey bars.
+5. **Climbable walls, monkey bars, poles.** Done (`TestClimbing`, `TestBars`, `TestPoles`).
+6. **Moving ledges.**
 
 ## 7. Still open
 
@@ -389,5 +369,3 @@ Tried with the random player of the port on all 73 levels: about 4,400 ledges gr
 - The meaning of jump flag 8, and of the settings that the pull-up switches off (0x20 and 0x40000).
 - What `fPullUpApplyNudgeTime` 0.1 does.
 - The delay of the attack after a drop (`unknown808` of the settings).
-- The order of the arguments for the limits when a hand looks for a climbable wall (`wall_climber.cpp`:
-  85, 185, 70 and 330 degrees).
