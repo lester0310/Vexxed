@@ -513,6 +513,7 @@ struct Scene {
   std::unique_ptr<Sounds> sounds; // null: the program is silent
   const vexxed::LevelLinks::SavedValues* firstValues = nullptr; // of a new game; null: all 0
   const vexxed::LevelLinks::SavedValues* passingValues = nullptr; // what his death sets back
+  int language = 2; // see LevelLinks::Language
   vexxed::LevelLinks::Output* menus = nullptr; // for a level that is a part of the menus
   vexxed::LevelLinks::Output* menusOnTop = nullptr; // for one in which Vexx plays: its links can open menus
   vexxed::Hub hub;
@@ -1068,6 +1069,7 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
   if (scene.firstValues)
     scene.reactions->Links().SetFirstValues(scene.firstValues);
   scene.reactions->Links().SetPassingValues(scene.passingValues);
+  scene.reactions->Links().SetLanguage(scene.language);
   for (std::size_t i = 0; i < objects.size(); ++i)
     scene.reactions->AddModels(i, objects[i]);
   for (std::size_t i = 0; i < characters.size(); ++i)
@@ -2706,6 +2708,7 @@ bool LoadSounds(vexxed::GameFiles& files, std::shared_ptr<vexxed::GameDisc> disc
   if (!soundFiles)
     return false;
   auto sounds = std::make_unique<Scene::Sounds>(std::move(disc), std::move(*soundFiles));
+  sounds->player.SetLanguage(scene.language);
   if (!options.sound.empty()) {
     const auto& names = sounds->files.Names();
     const auto found = names.find(options.sound);
@@ -3391,6 +3394,7 @@ std::unique_ptr<Scene> GoThrough(const Scene::Door& door, Options& options, cons
   auto scene = std::make_unique<Scene>();
   scene->firstValues = before.firstValues;
   scene->passingValues = before.passingValues;
+  scene->language = before.language;
   scene->menusOnTop = before.menusOnTop;
   if (!LoadScene(changed, before.reactions ? before.reactions->Links().Saved() : vexxed::LevelLinks::SavedValues{}, *scene, error))
     return nullptr;
@@ -3427,6 +3431,7 @@ void OpenRift(Scene& scene, const Options& options, bool waits) {
     auto next = std::make_unique<Scene>();
     next->firstValues = scene.firstValues;
     next->passingValues = scene.passingValues;
+    next->language = scene.language;
     next->menusOnTop = scene.menusOnTop;
     behind->loading = std::async(std::launch::async, [next = std::move(next), &to = *behind->options, &error = behind->error,
                                                       saved = scene.reactions->Links().Saved()]() mutable {
@@ -3779,6 +3784,7 @@ int main(int argc, char* argv[]) {
       auto next = std::make_unique<Scene>();
       next->firstValues = &menus->FirstValues();
       next->passingValues = &menus->PassingValues();
+      next->language = menus->language;
       if (isBackground)
         next->menus = &menus->ForWorld();
       else

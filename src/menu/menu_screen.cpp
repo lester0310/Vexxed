@@ -64,6 +64,7 @@ std::unique_ptr<MenuScreen> MenuScreen::Load(const std::string& name, GameFiles&
   self.m_reactions->LoadEffects(effectFiles);
   if (sounds) {
     self.m_sounds.emplace(*sounds, true);
+    sounds->SetLanguage(language);
     for (const int number : self.m_reactions->SoundNumbers())
       if (sounds->CategoryOf(number) != SoundInfo::Category::Music)
         sounds->Load(number);

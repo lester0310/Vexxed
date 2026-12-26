@@ -78,6 +78,7 @@ std::vector<int> LevelReactions::SoundNumbers() const {
 void LevelReactions::UpdateSounds(const Listener& listener) {
   if (!m_sounds)
     return;
+  m_sounds->SetLanguage(m_links.Language()); // a menu can change it
   m_sounds->Update(listener, [&](std::size_t object, const std::string& hotPoint) {
     const auto& points = m_scene.level.objects[object].type->hotPoints;
     const auto found = std::find_if(points.begin(), points.end(), [&](const auto& point) { return SameName(point.name, hotPoint); });
