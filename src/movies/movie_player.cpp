@@ -1,0 +1,110 @@
+#include "movie_player.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <utility>
+
+namespace vexxed {
+namespace {
+
+constexpr double kAhead = 0.5; // seconds of sound that wait in the mixer; the queue there has room for twice as much
+
+} // namespace
+
+std::unique_ptr<MoviePlayer> MoviePlayer::Open(MovieFile file, std::uint32_t track, Mixer* mixer, float volume, std::string& error, float start) {
+  if (file.About().tracks != 0 && track >= file.About().tracks) {
+    error = "the movie does not have this language";
+    return nullptr;
+  }
+  std::unique_ptr<MoviePlayer> player(new MoviePlayer(std::move(file), track, mixer));
+  if (player->HasSound()) {
+    // The volume counts twice, like in the table of the original's player (0x802A7FD8).
+    player->m_soundStart = mixer->Queue().Start(player->About().rate, volume * volume);
+  }
+  const double speed = player->About().picturesPerSecond;
+  const double last = player->About().pictures - 1.0;
+  for (const auto first = static_cast<std::uint32_t>(std::clamp(start * speed, 0.0, last)); player->m_shown < first; ++player->m_shown) {
+    if (!player->m_file.ReadNext(error))
+      return nullptr;
+  }
+  player->m_seconds = player->m_soundOffset = player->m_shown / speed;
+  player->ReadAhead();
+  player->ShowPicture();
+  if (player->m_picture.pixels.empty()) {
+    error = player->m_error;
+    return nullptr;
+  }
+  return player;
+}
+
+MoviePlayer::~MoviePlayer() {
+  if (HasSound())
+    m_mixer->Queue().Stop();
+}
+
+void MoviePlayer::ReadAhead() {
+  const double until = m_seconds + kAhead;
+  while (m_file.HasNext() && m_error.empty() &&
+         static_cast<double>(m_shown + m_waiting.size()) < until * static_cast<double>(About().picturesPerSecond)) {
+    auto part = m_file.ReadNext(m_error);
+    if (!part)
+      return;
+    m_waiting.push_back(std::move(part->pixels));
+    m_samples.clear();
+    if (HasSound() && DecodeMovieSound(part->sound[m_track], About().channels, m_samples, m_error))
+      m_mixer->Queue().Add(m_samples);
+  }
+}
+
+// Each picture is complete, so the ones that would come too late are left out.
+void MoviePlayer::ShowPicture() {
+  const auto wanted = static_cast<std::uint32_t>(m_seconds * static_cast<double>(About().picturesPerSecond) + 0.001) + 1;
+  while (m_shown < wanted && !m_waiting.empty()) {
+    const std::vector<std::uint8_t> pixels = std::move(m_waiting.front());
+    m_waiting.pop_front();
+    ++m_shown;
+    if (m_shown < wanted && !m_waiting.empty())
+      continue;
+    Texture picture;
+    if (m_decoder.Decode(pixels.data(), pixels.size(), About().width, About().height, picture, m_error))
+      m_picture = std::move(picture);
+  }
+}
+
+void MoviePlayer::Update(float seconds) {
+  if (m_state != State::Playing)
+    return;
+  m_seconds += std::max(seconds, 0.0f);
+  if (HasSound()) {
+    // The sound card has its own clock, and the pictures follow it. Small differences are normal, because it takes the
+    // sound in pieces.
+    const SoundQueue& queue = m_mixer->Queue();
+    const std::uint64_t played = queue.Played();
+    if (played > m_soundStart && !queue.IsEmpty()) {
+      constexpr double kNormal = 0.04, kTooMuch = 0.25;
+      const double difference = static_cast<double>(played - m_soundStart) / m_mixer->Rate() + m_soundOffset - m_seconds;
+      if (std::abs(difference) > kTooMuch)
+        m_seconds += difference;
+      else if (std::abs(difference) > kNormal)
+        m_seconds += difference * 0.1;
+    }
+  }
+  ReadAhead();
+  ShowPicture();
+  // Like the original, it ends with the pictures; the sound is up to 0.1 seconds longer, and silent there.
+  if (m_seconds >= static_cast<double>(About().Seconds()) || (!m_error.empty() && m_waiting.empty())) {
+    m_state = State::Finished;
+    if (HasSound())
+      m_mixer->Queue().Stop();
+  }
+}
+
+void MoviePlayer::Skip() {
+  if (m_state != State::Playing)
+    return;
+  m_state = State::Skipped;
+  if (HasSound())
+    m_mixer->Queue().Stop();
+}
+
+} // namespace vexxed

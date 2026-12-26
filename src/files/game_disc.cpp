@@ -14,6 +14,28 @@ constexpr char kArchive[] = "/supertree0.tre";
 constexpr std::uint32_t kSector = 32; // the DVD library reads whole blocks of 32 bytes, into aligned memory
 constexpr std::uint32_t kChunk = 1024 * 1024;
 
+// Adds the files of a folder and of those in it. `folder` ends with a slash.
+void AddFiles(const std::string& folder, int depth, std::vector<GameDisc::FileName>& files) {
+  constexpr int kMostFolders = 16; // inside each other; a damaged disc must not lead around in a circle
+  DVDDir dir{};
+  if (depth > kMostFolders || !DVDOpenDir(folder.c_str(), &dir))
+    return;
+  DVDDirEntry entry{};
+  while (DVDReadDir(&dir, &entry)) {
+    const std::string name = folder + entry.name;
+    if (entry.isDir) {
+      AddFiles(name + "/", depth + 1, files);
+      continue;
+    }
+    DVDFileInfo info{};
+    if (DVDFastOpen(static_cast<s32>(entry.entryNum), &info)) {
+      files.push_back({name.substr(1), info.length});
+      DVDClose(&info);
+    }
+  }
+  DVDCloseDir(&dir);
+}
+
 } // namespace
 
 struct GameDisc::File {
@@ -82,6 +104,24 @@ std::optional<TreeArchive> GameDisc::OpenArchive(std::string& error) const {
   File* file = m_archive.get();
   return TreeArchive::Open([file](std::uint32_t offset, void* out, std::uint32_t size) { return file->Read(offset, out, size); },
                            file->info.length, error);
+}
+
+std::vector<GameDisc::FileName> GameDisc::ListFiles() const {
+  std::vector<FileName> files;
+  AddFiles("/", 0, files);
+  return files;
+}
+
+std::optional<GameDisc::OpenedFile> GameDisc::OpenFile(const std::string& name) const {
+  const auto file = std::make_shared<File>();
+  if (!DVDOpen(("/" + name).c_str(), &file->info))
+    return std::nullopt;
+  file->open = true;
+  const std::uint32_t size = file->info.length;
+  return OpenedFile{[file, size](std::uint32_t offset, void* out, std::uint32_t wanted) {
+                      return offset <= size && wanted <= size - offset && file->Read(offset, out, wanted);
+                    },
+                    size};
 }
 
 } // namespace vexxed
