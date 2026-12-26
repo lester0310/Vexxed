@@ -171,6 +171,17 @@ static void TestCameraInRegion() {
   CHECK(scene.log.sounds[1] == 1 && !scene.Get(1).IsDrawn());
 }
 
+// Scenes with a double of Vexx hide him, and show him at their end.
+static void TestShowingVexx() {
+  Scene scene;
+  scene.Add({LinkOf(Cause("Setup"), {Event("Turn invisible", {Value("es", 2)}), Event("Turn visible", {Value("es", 2), Value("ed", 0.35)})})});
+  scene.AddVexx();
+  scene.Step();
+  CHECK(!scene.Get(scene.vexx.object).isRendered);
+  scene.Step(0.1f, 5);
+  CHECK(scene.Get(scene.vexx.object).isRendered);
+}
+
 static void TestTouches() {
   Scene scene;
   LinkedLevel::Type platform;
@@ -355,6 +366,7 @@ int main() {
   TestHiddenRegion();
   TestRegionThatIsOff();
   TestCameraInRegion();
+  TestShowingVexx();
   TestTouches();
   TestCountersAndTimers();
   TestHistoryAndConditions();
