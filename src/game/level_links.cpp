@@ -16,7 +16,7 @@ using namespace vector_math;
 using namespace output_channel;
 
 constexpr float kPi = 3.14159265f;
-constexpr std::uint32_t kRendered = 64, kCollision = 128; // settings, as in A_SON and A_SOFF
+constexpr std::uint32_t kRendered = 64, kCollision = 128, kNeverUpdates = 16384; // settings, as in A_SON and A_SOFF
 constexpr std::uint32_t kCarries = 256;                   // of TYPE: others can stand on it and move with it
 constexpr int kDayMinutes = 24 * 60;
 constexpr int kChooseOwn = 13; // FNC of the event "Hist": the value becomes the own one of the target
@@ -183,6 +183,7 @@ LevelLinks::LevelLinks(const LinkedLevel& level, std::uint32_t seed, SavedValues
     state.heldFor = from.heldFor;
     state.isRendered = from.isRendered;
     state.isSolid = from.isSolid;
+    state.isUpdated = from.isUpdated;
     state.showsEffects = from.showsEffects || from.hiddenFor != 0; // hidden ones show theirs together with the object
     state.mode = FirstMode(type);
     state.isOn = from.isOn && !type.camera; // cameras always wait until a link turns them on
@@ -197,6 +198,8 @@ LevelLinks::LevelLinks(const LinkedLevel& level, std::uint32_t seed, SavedValues
     }
     if (from.platform.DoesSomething())
       m_platforms.push_back({i, &from.platform, Sinker(from.platform)});
+    if (from.rope)
+      m_ropes.push_back({i, RopeBridge(*from.rope)});
     if (!type.balls.empty())
       m_pickups.push_back(i);
     if (from.id != 0)
@@ -367,6 +370,7 @@ void LevelLinks::Update(float seconds, const Visitor* vexx, float day, Output& o
     UpdateTouches();
     m_fallSpeed = m_vexx.velocity[1];
     UpdatePlatforms(seconds);
+    UpdateRopes(seconds);
     UpdateHarms(seconds);
     TakePickups();
   }
@@ -613,7 +617,7 @@ void LevelLinks::UpdateObject(std::size_t object, float seconds) {
     next.hiddenFor = std::max(next.hiddenFor - seconds, 0.0f);
     ChangeState(object, next);
   }
-  if (!one.state.IsActive() || !one.state.isGroupRunning)
+  if (!one.state.IsActive() || !one.state.isUpdated)
     return;
   if (one.state.heldFor > 0 && (one.state.heldFor -= seconds) <= 0)
     Hold(object, 0);
@@ -800,8 +804,13 @@ std::vector<std::size_t> LevelLinks::FindTargets(LinkTarget target, std::uint32_
       const std::size_t maker = found == m_byId.end() ? self : found->second;
       return m_objects[maker].spawned == kNone ? std::vector<std::size_t>() : std::vector{m_objects[maker].spawned};
     }
-    case LinkTarget::Named:
-      return m_level.FindTargets(target, id, name, self);
+    case LinkTarget::Named: {
+      auto found = m_level.FindTargets(target, id, name, self);
+      for (const std::size_t spare : m_spares)
+        if (!name.empty() && !m_objects[spare].state.isRemoved && SameName(m_objects[spare].givenName, name))
+          found.push_back(spare);
+      return found;
+    }
     default:
       return {}; // the camera, and what was made by or is fixed to another object
   }
@@ -869,6 +878,8 @@ void LevelLinks::Apply(std::size_t self, const LinkEvent& event, std::size_t tar
   if (target == m_vexx.object)
     return ApplyToVexx(event);
 
+  if (event.kind == EventKind::SpringRegister)
+    return JoinRope(FindSource(self, event, target, 0), target, parameters);
   if (event.kind == EventKind::Group)
     return ChangeGroup(parameters, target);
   if (event.kind == EventKind::SpecialCase)
@@ -904,6 +915,7 @@ void LevelLinks::Apply(std::size_t self, const LinkEvent& event, std::size_t tar
       const std::uint32_t on = parameters.Bits("on"), off = parameters.Bits("off");
       next.isRendered = (next.isRendered || (on & kRendered) != 0) && (off & kRendered) == 0;
       next.isSolid = (next.isSolid || (on & kCollision) != 0) && (off & kCollision) == 0;
+      next.isUpdated = (next.isUpdated && (on & kNeverUpdates) == 0) || (off & kNeverUpdates) != 0;
       break;
     }
     case EventKind::TurnOn:
@@ -1027,7 +1039,7 @@ void LevelLinks::ChangeGroup(const LinkParameters& parameters, std::size_t targe
       continue;
     State next = m_objects[i].state;
     if ((actions & (5 | 10 | 128)) != 0)
-      next.isGroupRunning = (actions & 128) == 0 && (actions & 5) != 0;
+      next.isUpdated = (actions & 128) == 0 && (actions & 5) != 0;
     if ((actions & (17 | 34 | 128)) != 0)
       next.isGroupShown = (actions & 128) == 0 && (actions & 17) != 0;
     ChangeState(i, next);

@@ -14,6 +14,7 @@ void Play::Restart() {
   m_vexx = {};
   m_vexx.position = m_start;
   m_vexx.yaw = m_startYaw;
+  m_focus.reset();
   m_camera.Start(m_start, m_startYaw);
   m_last = Now();
   m_waiting = m_seconds = 0;
@@ -29,13 +30,16 @@ void Play::Put(const Vector& position, float yaw) {
   m_vexx.position = position;
   m_vexx.yaw = yaw;
   if (Length(way) > kFar) {
-    m_camera.Start(position, yaw);
+    if (!m_focus)
+      m_camera.Start(position, yaw);
     m_last = Now();
     m_waiting = 0;
     m_carried = {};
   } else {
     m_last.position = m_last.position + way;
     m_last.yaw = yaw;
+    if (m_focus)
+      return;
     m_camera.Carry(way);
     m_last.eye = m_last.eye + way;
     m_last.lookAt = m_last.lookAt + way;
@@ -144,9 +148,11 @@ void Play::Carry(const Matrix& change) {
   m_vexx.CarryHands(change);
   const Vector movement = m_vexx.position - before;
   m_carried = m_carried + movement;
-  m_camera.Carry(movement);
-  m_last.eye = m_last.eye + movement;
-  m_last.lookAt = m_last.lookAt + movement;
+  if (!m_focus) {
+    m_camera.Carry(movement);
+    m_last.eye = m_last.eye + movement;
+    m_last.lookAt = m_last.lookAt + movement;
+  }
   m_vexx.yaw += turned;
   m_last.yaw += turned;
 }
@@ -237,9 +243,9 @@ void Play::Update(const VexxSettings& settings, const SolidWorld& world, const V
     }
     if (m_vexx.action != before)
       m_changes.push_back({before, m_vexx.action, m_vexx.onGround});
-    m_camera.Step(world, m_vexx.CameraTarget(), m_vexx.velocity, {camera.turnRight / m_timeScale, camera.turnUp / m_timeScale, m_degreesRight, m_degreesUp},
-                  m_vexx.IsUnderWater() ? std::optional(m_vexx.Ahead()) : std::nullopt, m_vexx.IsAtSurface(),
-                  m_vexx.PullUpEnds(), m_vexx.ClimbedWall());
+    m_camera.Step(world, m_focus.value_or(m_vexx.CameraTarget()), m_focus ? Vector{} : m_vexx.velocity, {camera.turnRight / m_timeScale, camera.turnUp / m_timeScale, m_degreesRight, m_degreesUp},
+                  m_vexx.IsUnderWater() && !m_focus ? std::optional(m_vexx.Ahead()) : std::nullopt, m_vexx.IsAtSurface() && !m_focus,
+                  m_focus ? std::nullopt : m_vexx.PullUpEnds(), m_focus ? std::nullopt : m_vexx.ClimbedWall());
     m_jump = m_attack = false;
     m_degreesRight = m_degreesUp = 0;
     if (m_vexx.position[1] < m_lowest || m_vexx.hasDrowned || m_vexx.hasDied) {

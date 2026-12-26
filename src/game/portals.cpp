@@ -28,10 +28,40 @@ float ReadDistance(const LinkedLevel::Object& object) {
   return part && std::isfinite(part->Number()) ? static_cast<float>(std::clamp(part->Number(), -1.0, 1e6)) : -1;
 }
 
-// The first bit of PO_F: it never opens by itself. Those in the first level are like that; links bring Vexx away there.
-bool OpensItself(const LinkedLevel::Object& object) {
+// CPortal::IsAutomatic: without the first bit of PO_F
+bool LetsPass(const LinkedLevel::Object& object) {
   const TextPart* const flags = FindSetting(object, "po_f");
   return !flags || !(flags->Number() >= 1) || (static_cast<std::uint32_t>(std::min(flags->Number(), 4e9)) & 1) == 0;
+}
+
+// Around all points of a flat model, whose own axis `axis` leads away from its surface. Empty if they are all in a line
+std::vector<Vector> OutlineOf(const Model& model, std::size_t axis) {
+  constexpr float kStraight = 0.02f; // a corner that hardly is one is left out
+  const std::size_t across = axis == 0 ? 2 : 0, up = axis == 1 ? 2 : 1;
+  std::vector<Vector> points;
+  for (const Model::Vertices& set : model.vertices)
+    for (std::size_t i = 0; i < set.Count(); ++i)
+      points.push_back(set.Position(i));
+  std::sort(points.begin(), points.end(), [&](const Vector& a, const Vector& b) { return std::pair(a[across], a[up]) < std::pair(b[across], b[up]); });
+  std::vector<Vector> outline;
+  const auto addSide = [&](auto first, auto last) {
+    const std::size_t start = outline.size();
+    for (; first != last; ++first) {
+      const Vector& next = *first;
+      while (outline.size() >= start + 2) {
+        const Vector &a = outline[outline.size() - 2], &b = outline.back();
+        if ((b[across] - a[across]) * (next[up] - a[up]) - (b[up] - a[up]) * (next[across] - a[across]) > kStraight)
+          break;
+        outline.pop_back();
+      }
+      outline.push_back(next);
+    }
+    if (!outline.empty())
+      outline.pop_back(); // the other side begins with it
+  };
+  addSide(points.begin(), points.end());
+  addSide(points.rbegin(), points.rend());
+  return outline.size() < 3 ? std::vector<Vector>{} : outline;
 }
 
 } // namespace
@@ -39,7 +69,7 @@ bool OpensItself(const LinkedLevel::Object& object) {
 Portals::Portals(const LinkedLevel& level) {
   for (std::size_t i = 0; i < level.objects.size(); ++i) {
     const LinkedLevel::Object& object = level.objects[i];
-    if (!IsPortal(object) || !OpensItself(object))
+    if (!IsPortal(object))
       continue;
     const TextPart *to = FindSetting(object, "po_l"), *name = FindSetting(object, "po_n");
     const auto toPortal = Invert(object.place);
@@ -48,7 +78,25 @@ Portals::Portals(const LinkedLevel& level) {
     Vector half = object.type->size;
     for (float& side : half)
       side /= 2;
-    m_portals.push_back({i, {LevelName(to->text), name ? name->text : ""}, *toPortal, object.type->middle, half, ReadDistance(object)});
+    const Vector& m = object.type->middle;
+    std::vector<Vector> corners;
+    for (const auto& [x, y] : {std::pair(-1.0f, -1.0f), {1.0f, -1.0f}, {1.0f, 1.0f}, {-1.0f, 1.0f}})
+      corners.push_back({m[0] + x * half[0], m[1] + y * half[1], m[2]});
+    m_portals.push_back({i, {LevelName(to->text), name && !name->text.empty() ? name->text : object.name}, *toPortal, m, half, std::move(corners), 2, ReadDistance(object), LetsPass(object)});
+  }
+}
+
+void Portals::TakeShapes(const LinkedLevel& level, const std::function<std::optional<Model>(const std::string&)>& read) {
+  for (Portal& portal : m_portals) {
+    const std::string& file = level.objects[portal.object].type->model;
+    const auto model = file.empty() ? std::nullopt : read(file);
+    if (!model)
+      continue;
+    const std::size_t axis = model->high[1] - model->low[1] < model->high[2] - model->low[2] ? 1 : 2;
+    if (auto outline = OutlineOf(*model, axis); !outline.empty()) {
+      portal.corners = std::move(outline);
+      portal.axis = axis;
+    }
   }
 }
 
@@ -60,7 +108,7 @@ std::optional<Portals::Way> Portals::Update(const LevelLinks& links, const Vecto
   constexpr float kFarthest = 5; // in one frame; he has been put somewhere else if it is more
   for (const Portal& portal : m_portals) {
     const LevelLinks::State& state = links.Get(portal.object);
-    if (!state.isOn || !state.IsDrawn())
+    if (!portal.letsPass || !state.isOn || !state.IsDrawn())
       continue;
     const Vector from = Transform(portal.toPortal, *last), to = Transform(portal.toPortal, position);
     const auto isBeside = [&](std::size_t axis) { return std::fabs(to[axis] - portal.middle[axis]) > portal.half[axis]; };
@@ -85,11 +133,9 @@ std::optional<Portals::Opening> Portals::FindOpening(const LevelLinks& links, co
   if (!nearest)
     return std::nullopt;
   const Matrix& place = links.Get(nearest->object).place;
-  const Vector &m = nearest->middle, &h = nearest->half;
-  Opening opening{nearest->way, {}, place};
-  const float ways[4][2] = {{-1, -1}, {1, -1}, {1, 1}, {-1, 1}};
-  for (std::size_t i = 0; i < 4; ++i)
-    opening.corners[i] = Transform(place, {m[0] + ways[i][0] * h[0], m[1] + ways[i][1] * h[1], m[2]});
+  Opening opening{nearest->object, nearest->way, {}, {place[0][nearest->axis], place[1][nearest->axis], place[2][nearest->axis]}, place};
+  for (const Vector& corner : nearest->corners)
+    opening.corners.push_back(Transform(place, corner));
   return opening;
 }
 

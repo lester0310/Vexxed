@@ -241,6 +241,21 @@ static void TestCountersAndTimers() {
   CHECK(LevelLinks::FindShownLater(scene.level) == std::vector<bool>({false, false, true}));
 }
 
+// "Set" with the bit 16384: the object stands still, and what it had begun goes on later.
+static void TestStandingStill() {
+  Scene scene;
+  scene.Add({LinkOf(Cause("Setup"), {Event("Timer", {Value("t", 0.5)})}), LinkOf(Cause("Timer expired"), {Sound()})});
+  scene.Add({LinkOf(Cause("Setup"), {Event("Set", {Value("targetid", 1), Value("on", 16384)}), Event("Set", {Value("targetid", 1), Value("ed", 2), Value("off", 16384)}),
+                                     Event("Set", {Value("targetid", 3), Value("off", 16384)})})});
+  scene.Add({}).isUpdated = false;
+  scene.Step(0.1f, 15);
+  CHECK(!scene.Get(1).isUpdated && scene.log.sounds[1] == 0 && scene.Get(3).isUpdated);
+  scene.Step(0.1f, 4);
+  CHECK(scene.log.sounds[1] == 0);
+  scene.Step(0.1f, 8);
+  CHECK(scene.Get(1).isUpdated && scene.log.sounds[1] == 1);
+}
+
 static void TestHistoryAndConditions() {
   Scene scene;
   const auto hist = [](int item) { return Event("Hist", {Words("hstf", "$\\Data\\History\\Game.hst"), Value("itm", item), Value("val", 2)}); };
@@ -441,6 +456,7 @@ int main() {
   TestHiddenVexx();
   TestTouches();
   TestCountersAndTimers();
+  TestStandingStill();
   TestHistoryAndConditions();
   TestEventsOfHisModes();
   TestGroundCondition();

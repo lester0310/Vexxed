@@ -44,19 +44,19 @@ private:
 
 // Keeps the picture in the opening, whose corners are as the camera sees them: from now on, its depth is as if a wall were there, and
 // everything else is as far away as possible. The camera must be set up again after it.
-void KeepOpening(std::array<Vector, 4> corners, float farthest, float fieldOfView);
+void KeepOpening(const std::vector<Vector>& corners, float farthest, float fieldOfView);
 
 class RiftView {
 public:
   // `corners`: of the opening in this level, one after the other around it. `through`: from this level to the other one.
   // `camera`: from this level to the camera. `view` gets the way from the other level to the camera, which is set up.
   // Returns false if nothing of it can be seen.
-  bool Begin(const std::array<Vector, 4>& corners, const Matrix& through, const Matrix& camera, float farthest, float fieldOfView, Mtx view);
+  bool Begin(const std::vector<Vector>& corners, const Matrix& through, const Matrix& camera, float farthest, float fieldOfView, Mtx view);
   // `farthest`: what the camera of this level sees. It must be set up again after it.
   void End(float farthest);
 
 private:
-  std::array<Vector, 4> m_corners{}; // as the camera sees them
+  std::vector<Vector> m_corners; // as the camera sees them
   float m_fieldOfView = 0;
 };
 

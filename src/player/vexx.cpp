@@ -45,10 +45,15 @@ void Vexx::Change(Action next) {
     m_climbDelay = 0.5f; // ClimbExit, ClimbDownExit and MonkeyBarIdleExit
   m_afterLongJump = (next == Action::Fall && action == Action::LongJump) ||
                     (next == Action::CrouchedSkid && (action == Action::LongJump || m_afterLongJump));
-  if (next >= Action::Slash1 && next <= Action::Launch && !IsSlashing())
+  if (next >= Action::Slash1 && next <= Action::LastStab && !IsSlashing())
     m_slashSpeed = HorizontalSpeed();
+  if (next == Action::Slash1)
+    m_struck.reset();
   if (next == Action::Charge)
     m_wasReleased = false;
+  if ((action >= Action::Slash1 && action <= Action::Launch && action != Action::Charge && action != Action::ChargeHold) ||
+      (action >= Action::Uppercut && action <= Action::GroundBlast))
+    FindTarget();
   const Action before = std::exchange(action, next);
   if (next != Action::WallGrab && !IsSwimming() && !IsGliding())
     lean = 0;
@@ -788,6 +793,8 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
   m_crouchHeld = controls.crouchHeld;
   m_sinceCrouchPressed = pressesCrouch ? 0 : m_sinceCrouchPressed + kStep;
   m_sinceAttackPressed = controls.attack ? 0 : m_sinceAttackPressed + kStep;
+  m_targetAge += kStep;
+  m_attackPause = controls.attack ? 0 : m_attackPause + kStep;
   if (onGround || IsHanging() || IsOnWall() || IsOnBar() || IsOnPole() || action == Action::WallGrab)
     m_mayKick = m_mayBlast = true;
   if (IsSwimming()) {
@@ -829,8 +836,8 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
   if (action == Action::LandHard || action == Action::LandSplat || action == Action::DiveLand) {
     if (m_actionTime >= ClipTime(settings, CurrentClip(settings)))
       Change(Action::Idle);
-  } else if (IsSlashing()) { // only together with crouching
-    if (m_crouchHeld && action != Action::Charge && action != Action::ChargeHold && CanStandUp(world))
+  } else if (IsSlashing()) { // only together with crouching, but out of the stabs always
+    if ((m_crouchHeld || action == Action::Stab || action == Action::LastStab) && action != Action::Charge && action != Action::ChargeHold && CanStandUp(world))
       TryToJump(settings);
   } else if (action == Action::Uppercut || action == Action::Dive) {
     const bool isLate = action == Action::Dive || (velocity[1] < settings.uppercutCancelSpeed && m_actionTime > 0.5f);
@@ -988,6 +995,10 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
   case Action::ChargedSmash:
   case Action::Launch:
     Slash(settings, controls.attackHeld);
+    break;
+  case Action::Stab:
+  case Action::LastStab:
+    Stab(settings);
     break;
   case Action::Uppercut:
   case Action::FlareKick:
@@ -1188,6 +1199,10 @@ Clip Vexx::CurrentClip(const VexxSettings& settings) const {
     return Clip::ChargedSmash;
   case Action::Launch:
     return Clip::Launch;
+  case Action::Stab:
+    return m_stabs % 2 == 1 ? Clip::StabLeft : Clip::StabRight;
+  case Action::LastStab:
+    return Clip::LastStab;
   case Action::Uppercut:
     return Clip::Uppercut;
   case Action::FlareKick:

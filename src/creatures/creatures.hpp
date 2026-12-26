@@ -82,6 +82,7 @@ private:
 
   std::vector<One> m_creatures;
   std::vector<Blow> m_blows;
+  std::size_t m_struck = kNone; // by the last first slash
   std::vector<Event> m_events;
   std::vector<Creature::Event> m_new;
   Creature::Random m_random;

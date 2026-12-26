@@ -270,6 +270,7 @@ std::optional<CreatureSettings> CreatureSettings::Read(const TextPart& actor, co
   out.evades = static_cast<std::uint32_t>(std::clamp(numbers.Get("cevat"), 0.0f, 65535.0f));
   out.fliesWhenHit = numbers.Get("ccbsf") != 0;
   out.risesWhenHit = numbers.Get("ccbsh") != 0;
+  out.heldHeight = numbers.Get("cfapyo", out.heldHeight);
   out.touchDamage = numbers.Get("ctpd");
   out.touchPause = numbers.Get("ctst");
   out.throwsBack = numbers.Get("cpbb");

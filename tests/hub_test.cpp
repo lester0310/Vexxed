@@ -50,6 +50,7 @@ struct Scene {
     LinkedLevel::Type type;
     type.portal = Group("actor_variables", {Words("po_l", "$/Data/Levels/There.atr"), Words("po_n", "other"), Value("po_t", 8), Value("po_f", flags)});
     type.size = {4, 6, 0};
+    type.model = "door.mtf";
     Add(std::move(type), name, position, {0, degrees, 0});
   }
   void Start(LevelLinks::SavedValues saved = {}) { links = std::make_unique<LevelLinks>(level, 1, std::move(saved)); }
@@ -138,6 +139,20 @@ static void TestRifts() {
   CHECK(opening && opening->way.level == "data\\levels\\there.atr" && opening->way.entrance == "other");
 
   CHECK(!portals.Update(*here.links, {10.5f, 1, 0}));
+  if (opening) {
+    CHECK(opening->corners.size() == 4 && IsNear(opening->front, {1, 0, 0}));
+    Model door; // wide at the top, with a point in the middle, and one that is no corner
+    door.vertices.emplace_back();
+    door.low = {-3, -3, 0};
+    door.high = {3, 4, 0};
+    for (const Vector& corner : {Vector{0, 4, 0}, {-3, 3, 0}, {-2, -3, 0}, {0, -3, 0}, {3, 3, 0}, {2, -3, 0}})
+      for (const float value : corner)
+        for (int shift = 24; shift >= 0; shift -= 8)
+          door.vertices[0].positions.push_back(static_cast<std::uint8_t>(std::bit_cast<std::uint32_t>(value) >> shift));
+    portals.TakeShapes(here.level, [&](const std::string&) { return std::optional(door); });
+    const auto shaped = portals.FindOpening(*here.links, {13, 1, 0});
+    CHECK(shaped && shaped->corners.size() == 5);
+  }
   const auto way = portals.Update(*here.links, {9.5f, 1, 0});
   CHECK(way && way->level == "data\\levels\\there.atr");
   CHECK(!portals.Update(*here.links, {10.5f, 1, 0})); // not from the back
@@ -145,11 +160,11 @@ static void TestRifts() {
   CHECK(!portals.Update(*here.links, {9.5f, 1, 3})); // beside it
   {
     Scene closed;
-    closed.AddRift("rift_1", {10, 3, 0}, 90, 1); // never opens by itself
+    closed.AddRift("rift_1", {10, 3, 0}, 90, 1); // only to look into it
     closed.Start();
     closed.Step();
     Portals none(closed.level);
-    CHECK(!none.FindOpening(*closed.links, {13, 1, 0}) && !none.Update(*closed.links, {10.5f, 1, 0}) && !none.Update(*closed.links, {9.5f, 1, 0}));
+    CHECK(none.FindOpening(*closed.links, {13, 1, 0}) && !none.Update(*closed.links, {10.5f, 1, 0}) && !none.Update(*closed.links, {9.5f, 1, 0}));
   }
 
   // What goes in at the front comes out at the front, and what is on his right stays there.

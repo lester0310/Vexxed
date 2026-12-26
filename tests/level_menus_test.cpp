@@ -86,14 +86,14 @@ static void TestGroups() {
   menu.Add({}).group = 30;
   menu.Add({}).group = 10;
   menu.Step();
-  CHECK(!menu.links->Get(2).IsDrawn() && menu.links->Get(2).isGroupRunning);
-  CHECK(!menu.links->Get(3).IsDrawn() && !menu.links->Get(3).isGroupRunning);
+  CHECK(!menu.links->Get(2).IsDrawn() && menu.links->Get(2).isUpdated);
+  CHECK(!menu.links->Get(3).IsDrawn() && !menu.links->Get(3).isUpdated);
   CHECK(menu.links->Get(4).IsDrawn() && menu.links->Get(1).IsDrawn());
   LinkTrigger show;
   show.kind = CauseKind::Name;
   show.name = "show";
   menu.links->TellAll(show, menu.log);
-  CHECK(menu.links->Get(2).IsDrawn() && menu.links->Get(3).IsDrawn() && menu.links->Get(3).isGroupRunning);
+  CHECK(menu.links->Get(2).IsDrawn() && menu.links->Get(3).IsDrawn() && menu.links->Get(3).isUpdated);
 }
 
 static void TestPages() {

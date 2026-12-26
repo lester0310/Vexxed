@@ -21,6 +21,7 @@
 #include "game/level_fog.hpp"
 #include "game/harm.hpp"
 #include "game/platform.hpp"
+#include "game/rope_bridge.hpp"
 #include "game/level_lights.hpp"
 #include "game/shadows.hpp"
 
@@ -100,10 +101,12 @@ struct LinkedLevel {
     bool showsEffects = true;
     RegionSettings region{}; // only for regions
     PlatformSettings platform{};
+    std::optional<RopeSettings> rope = {}; // of a "Spring Manager"
     HarmSettings harm{};
     float hiddenFor = 0; // seconds that it is hidden at first; below 0 until something shows it
     float heldFor = 0;   // seconds that it does not move at first; below 0 until something releases it
     bool isRendered = true, isSolid = true; // these settings; not whether it has a model or a shape
+    bool isUpdated = true; // else it stands still until a link sets this
     bool isOn = true; // else it waits until something turns it on: a region then tells nobody who is inside
     float opacity = 1;
     // What `place` is made of; angles in degrees

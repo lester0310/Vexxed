@@ -77,6 +77,13 @@ so that the level around it is drawn as usual.
 When he goes through, the camera is still 4 metres behind him. Until it is through as well, walls do not stop it, and the picture is still one of
 the level he has left, with the new one in the rift (`DrawLeft`). That level stays in memory for this time and stands still. If the other level is not ready in time, he goes there as through a door, with a short dark moment.
 
+**The doors of the first level** can only be looked into (`po_f` 1). Behind them is a level with nothing but a green whirl. The opening has the outline
+of its model, which the original draws only into the depth of the picture. The third door lies flat, and one looks down or up through it.
+
+**The paintings in the Hall of Heroes** are portals too, with `snapshot`: the original draws another place of the same level into their texture, as seen
+from the object to which they point (`Finger`), `xfov` and `yfov` degrees wide. The port does the same in `src/video/live_picture.cpp`, only up to
+60 m away. Cameras look along their own -z, and Vexx along +z.
+
 ## 5. Where it is
 
 | Port | Original |
@@ -108,7 +115,7 @@ Vexx also went once through the rift of each other door, 2 to 9, with a picture 
 - Nothing was compared with the running original. The size and speed of everything come from the code and the files.
 - **Certain:** the numbers of hearts, the tables of the riddles, the order of the saved values, when a rift is crossed.
 - **Inferred:** where he comes out of a rift if he goes through as through a door (1.2 metres in front of it).
-- `po_f` 1: the rift never opens by itself (`CPortal::IsAutomatic`). The seven in the first level are like that. Without this rule Vexx left the level
+- `po_f` 1: he can look into the rift while it is on, but not go through (`CPortal::IsAutomatic`). The seven in the first level are like that. Without this rule Vexx left the level
   through its big door.
 - A heart opens the menu that saves the game 5.5 s after he takes it, and that leads to the hub. The last heart of the first level is removed
   after 4.4 s, so its own links go on there: to the Hall of Heroes. The port asks for the hub only if the heart has asked for the menu.

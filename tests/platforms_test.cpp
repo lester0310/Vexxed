@@ -276,7 +276,35 @@ static void TestLevelTime() {
   CHECK(Near(time.Advance(1), 1));
 }
 
+static void TestRopeBridge() {
+  RopeSettings settings;
+  settings.Apply(Group("actor_variables", {Value("springtension", 5), Value("damping", 0.5), Value("objectmassscale", 0.7), Value("scaletime", 2),
+                                           Value("defdamp", 0.5), Value("defmass", 1), Value("gforce", 1)}));
+  settings.Apply(Group("actor_variables", {Value("springtension", 15), Value("objectmassscale", 1.5)}));
+  RopeBridge bridge(settings);
+  for (const int order : {3, 0, 4, 1, 2}) // they join as they come
+    bridge.Join({static_cast<std::size_t>(10 + order), order, order % 4 == 0 ? 0.0f : -1.0f, -1, {0, 5, -3.0f * static_cast<float>(order)}});
+  const auto wait = [&](std::size_t ground) {
+    for (int i = 0; i < 1200; ++i)
+      bridge.Update(1 / 60.0f, ground);
+  };
+  const auto height = [&](std::size_t plank) { return bridge.Planks()[plank].position[1]; };
+  wait(99);
+  CHECK(bridge.Planks()[2].object == 12 && Near(height(0), 5) && Near(height(4), 5)); // the ends stay
+  const float empty = height(2);
+  CHECK(empty < 4.99f && empty > 3 && std::fabs(height(1) - height(3)) < 0.01f && height(1) > empty);
+  CHECK(bridge.Degrees(0)[0] > 0 && std::fabs(bridge.Degrees(2)[0]) < 0.1f && Near(std::fabs(bridge.Degrees(2)[1]), 180));
+  wait(12);
+  CHECK(height(2) < empty - 0.1f && Near(height(0), 5));
+  const float middle = height(2);
+  wait(11);
+  CHECK(height(1) < height(3) && height(2) > middle);
+  wait(99);
+  CHECK(std::fabs(height(2) - empty) < 0.01f); // it comes back
+}
+
 int main() {
+  TestRopeBridge();
   TestSettings();
   TestSinking();
   TestBouncer();

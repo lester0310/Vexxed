@@ -14,6 +14,7 @@
 #pragma once
 
 #include "game/platform.hpp"
+#include "game/rope_bridge.hpp"
 #include "files/matrix.hpp"
 #include "files/vector.hpp"
 #include "game/level_effects.hpp"
@@ -78,7 +79,8 @@ public:
     float heldFor = 0;   // seconds in which it does not go to other places; below 0 until something releases it
     bool isRendered = true, showsEffects = true, isSolid = true, isRemoved = false;
     bool isHiding = false; // a creature that nobody sees
-    bool isGroupShown = true, isGroupRunning = true;
+    bool isGroupShown = true;
+    bool isUpdated = true; // else it stands still, also its animation
     bool isOn = true;
     std::string_view mode; // what it does; empty: nothing special
 
@@ -181,7 +183,7 @@ public:
   bool VexxListens() const { return m_vexx.object == kNone || (m_objects[m_vexx.object].listens && !m_isVexxHidden); }
   // A heart that he has taken opens the menu that saves the game. The one in the first level disappears before that. True once.
   bool TakeSaveWish() { return std::exchange(m_wantsSave, false); }
-  void LetVexxListen() { if (m_vexx.object != kNone) m_objects[m_vexx.object].listens = true; }
+  void LetVexxListen(bool listens = true) { if (m_vexx.object != kNone) m_objects[m_vexx.object].listens = listens; }
   std::size_t Focus() const { return m_focus; } // the widget that has it, or kNone
   int Saved(const std::string& file, int item) const { return History(file, item); }
   // The key of a file in SavedValues, without the start of a name such as "$\\Data\\History\\Game.hst"
@@ -211,6 +213,7 @@ public:
   void Conceal(std::size_t object, bool isHidden, Output& output); // the events "Hide" and "Unhide"
 
   const State& Get(std::size_t object) const { return m_objects[object].state; }
+  std::size_t FingerOf(std::size_t object) const { return m_objects[object].finger; } // to what it points; kNone
   std::size_t SpawnedBy(std::size_t object) const { return m_objects[object].spawned; } // the last one, or kNone
   const std::vector<std::size_t>& CarriedBy(std::size_t object) const { return m_objects[object].carried; }
   const LevelFog& Fog() const { return m_fog; }
@@ -284,6 +287,7 @@ private:
     LinkedLevel::OwnValue own;
     float gravity = 0;
     std::size_t spawned = kNone; // the last object that it has made
+    std::string givenName;       // of the event that has made it
     std::size_t finger = kNone;  // the one to which it points: the event "Finger"
   };
   struct Region {
@@ -314,6 +318,12 @@ private:
   bool BringPlatformBack(const Platform& platform); // false: Vexx is in its place
   bool IsVexxInside(const Platform& platform) const;
   void UpdatePlatforms(float seconds);
+  struct Rope {
+    std::size_t object;
+    RopeBridge bridge;
+  };
+  void JoinRope(std::size_t plank, std::size_t rope, const LinkParameters& values); // "RegSrng"
+  void UpdateRopes(float seconds);
 
   // Objects that hurt Vexx: see level_harms.cpp
   struct Harm {
@@ -445,6 +455,7 @@ private:
   Buttons m_buttons;
   Output::VexxOrder m_order; // since the last frame
   std::vector<Platform> m_platforms;
+  std::vector<Rope> m_ropes;
   std::vector<Harm> m_harms;
   float m_fallSpeed = 0; // Vexx's speed upwards in the frame before
   std::size_t m_focus = kNone;

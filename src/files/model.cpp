@@ -90,6 +90,14 @@ Model::Triangle ReadTriangle(const std::uint8_t* data, std::size_t material) {
 
 } // namespace
 
+std::array<float, 3> Model::Vertices::Position(std::size_t index) const {
+  std::array<float, 3> position;
+  for (std::size_t i = 0; i < 3; ++i)
+    position[i] = shortPositions ? static_cast<float>(static_cast<std::int16_t>(Big16(&positions[index * 6 + i * 2]))) / 512
+                                 : BigFloat(&positions[index * 12 + i * 4]);
+  return position;
+}
+
 void Model::MeasurePieces() {
   const auto include = [](auto& low, auto& high, bool first, const std::array<float, 3>& point) {
     for (std::size_t i = 0; i < 3; ++i) {

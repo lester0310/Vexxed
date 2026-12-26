@@ -29,6 +29,9 @@ struct Model : MaterialSet {
     std::vector<std::uint8_t> normals;           // 3 x s8
     std::vector<std::uint8_t> colors;            // red, green, blue, opacity
     std::array<std::vector<std::uint8_t>, 2> coordinates; // u, v
+
+    std::size_t Count() const { return positions.size() / (shortPositions ? 6 : 12); }
+    std::array<float, 3> Position(std::size_t index) const;
   };
   // Commands for the graphics chip. Every number in them has been checked.
   struct Strips {

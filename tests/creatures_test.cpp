@@ -60,6 +60,64 @@ static void TestLife() {
   CHECK(play.Had(Mode::Return) && Length(body.position) < 14);
 }
 
+// The repeated stabs: he holds the creature that he has struck in front of him, and it dies only after the last one.
+static void TestStabs() {
+  Play play(Floor(60));
+  auto settings = Podling();
+  settings.radius = 0.4f;
+  settings.health = 1.5f;
+  const std::size_t one = play.all.Add(settings, {0, 0.4f, -1}, 0), other = play.all.Add(settings, {0.3f, 0.4f, 0.5f}, 0);
+  play.prey.position = {0, Vexx::kSole, 0};
+  Blow blow;
+  blow.kind = AttackKind::Slash1;
+  blow.from = blow.to = {0, 0.4f, -1.2f};
+  blow.radius = 0.5f;
+  blow.back = 4;
+  blow.number = 1;
+  play.all.Strike(blow);
+  play.Run(0.1f);
+  CHECK(play.all.Get(one).Mode() == Mode::Stunned && play.all.Get(one).health == 0.5f && play.all.Get(other).health == 1.5f);
+  play.prey.isStabbing = true;
+  blow.radius = 5; // the other one would be hit, too
+  for (int i = 0; i < 4; ++i) {
+    ++blow.number;
+    play.all.Strike(blow);
+    play.Run(0.3f);
+    CHECK(play.all.Get(one).Mode() == Mode::StunnedByFury);
+    CHECK(Near(play.all.Get(one).position[2], -0.8f, 0.05f) && Near(play.all.Get(one).position[0], 0, 0.05f));
+  }
+  CHECK(play.all.Get(one).health <= 0 && play.all.Get(other).health == 1.5f && play.Count(Kind::Died) == 0);
+  blow.kind = AttackKind::Slash3;
+  blow.back = 6;
+  blow.up = 5;
+  ++blow.number;
+  play.all.Strike(blow);
+  play.Run(0.1f);
+  CHECK(play.all.Get(one).Mode() == Mode::StunnedFar);
+  play.Run(3);
+  CHECK(play.Count(Kind::Died) == 1);
+  // He can catch one in the air, too.
+  Play air(Floor(60));
+  const std::size_t flying = air.all.Add(settings, {0, 0.4f, -1}, 0);
+  air.prey.position = play.prey.position;
+  air.prey.isStabbing = false;
+  blow.kind = AttackKind::Slash1;
+  blow.number = 1;
+  air.all.Strike(blow);
+  air.Run(0.05f);
+  blow.kind = AttackKind::Kick;
+  blow.number = 2;
+  air.all.Strike(blow);
+  air.Run(0.05f);
+  CHECK(air.all.Get(flying).Mode() == Mode::StunnedHigh);
+  air.prey.isStabbing = true;
+  blow.kind = AttackKind::Slash1;
+  blow.number = 3;
+  air.all.Strike(blow);
+  air.Run(0.05f);
+  CHECK(air.all.Get(flying).Mode() == Mode::StunnedByFury);
+}
+
 // A link of the game pushes a Podling forward while it attacks. A wall must stop it.
 static void TestCarry() {
   Play play(Floor(60, true)); // the wall is at -4
@@ -205,6 +263,7 @@ static void TestVexx() {
 int main() {
   TestSettings();
   TestLife();
+  TestStabs();
   TestCarry();
   TestHits();
   TestTouch();

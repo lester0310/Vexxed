@@ -84,11 +84,12 @@ float Creature::AngleTo(const Vector& place) const {
 // ----- What it does -----
 
 bool Creature::IsStunned() const {
-  return m_mode == CreatureMode::Stunned || m_mode == CreatureMode::StunnedFar || m_mode == CreatureMode::StunnedHigh;
+  return m_mode == CreatureMode::Stunned || m_mode == CreatureMode::StunnedFar || m_mode == CreatureMode::StunnedHigh ||
+         m_mode == CreatureMode::StunnedByFury;
 }
 
 void Creature::StartClip(Random& random) {
-  const auto& clips = m_settings->ClipsOf(m_mode);
+  const auto& clips = m_settings->ClipsOf(m_mode == CreatureMode::StunnedByFury ? CreatureMode::Stunned : m_mode);
   m_clip = nullptr;
   m_clipTime = 0;
   float all = 0;
@@ -121,6 +122,7 @@ void Creature::Enter(CreatureMode mode, Context& context) {
   case CreatureMode::Attack: m_left = Draw(context.random, s.attack); break;
   case CreatureMode::Evade: m_left = Draw(context.random, s.evade); break;
   case CreatureMode::Flank: m_left = Draw(context.random, s.flank); break;
+  case CreatureMode::StunnedByFury: m_clipSpeed = 2; [[fallthrough]];
   case CreatureMode::Stunned: m_left = Draw(context.random, s.stunned); break;
   case CreatureMode::Recover: m_left = Draw(context.random, s.recover); break;
   case CreatureMode::Taunt: m_left = Draw(context.random, s.taunt); break;
@@ -152,7 +154,8 @@ void Creature::Enter(CreatureMode mode, Context& context) {
   case CreatureMode::Die: m_aim.reset(); break;
   case CreatureMode::StunnedFar:
   case CreatureMode::StunnedHigh: m_hits = 1; m_aim.reset(); break;
-  case CreatureMode::Stunned: m_aim.reset(); break;
+  case CreatureMode::Stunned:
+  case CreatureMode::StunnedByFury: m_heldOn = 0; m_aim.reset(); break;
   default: break;
   }
   EnterOwn(before, context);
@@ -362,6 +365,15 @@ void Creature::Advance(Context& context) {
     if (m_isOver)
       EnterFirst({canFollow ? CreatureMode::Approach : CreatureMode::Return, CreatureMode::Return}, context);
     break;
+  case CreatureMode::StunnedByFury: { // AdvanceStunFuryMode
+    constexpr float kLonger = 0.5f;
+    if (!m_isOver)
+      break;
+    m_heldOn += kStep;
+    if (m_heldOn <= kLonger)
+      break;
+    [[fallthrough]];
+  }
   case CreatureMode::Stunned:
     if (m_isOver) {
       if (health <= 0)
@@ -514,6 +526,16 @@ void Creature::Move(Context& context, const Vector& walk) {
     return;
   }
   const float radius = m_settings->radius;
+  if (m_mode == CreatureMode::StunnedByFury && !m_isOver && context.prey) { // Vexx holds it in front of him
+    constexpr float kAhead = 0.8f;
+    const Vector place = context.prey->position + Vector{-std::sin(context.prey->yaw) * kAhead, m_settings->heldHeight, -std::cos(context.prey->yaw) * kAhead};
+    position = position + (world.Slide(Middle(), place - position, radius) - Middle());
+    yaw = ModAngle(context.prey->yaw + kPi);
+    velocity = {};
+    onGround = false;
+    m_fallTime = 0;
+    return;
+  }
   constexpr float kFlightFades = 10, kFriction = 1.5f;
   if (IsFlying()) {
     velocity = Slower(velocity, kFlightFades * kStep);
@@ -773,8 +795,9 @@ void Creature::Take(const Blow& blow, const Prey& prey, Random& random, std::vec
     return TakeAsSumo(blow, prey, context);
   }
   const auto kind = static_cast<std::size_t>(blow.kind);
-  const bool isGuarding = IsGuarding() || m_safeFor > 0 || HasShell(blow.kind, prey);
-  const float damage = isGuarding ? 0 : blow.damage * m_settings->damage[kind];
+  const bool isGuarding = IsGuarding() || HasShell(blow.kind, prey);
+  // For some time after a blow the next ones only push it.
+  const float damage = isGuarding || m_safeFor > 0 ? 0 : blow.damage * m_settings->damage[kind];
   using enum AttackKind;
   if (m_servant.isWeak && (blow.kind == Slash1 || blow.kind == Slash2 || blow.kind == Slash3 || blow.kind == Uppercut || blow.kind == Slam))
     health = std::min(health, 1.0f);
@@ -790,10 +813,12 @@ void Creature::Take(const Blow& blow, const Prey& prey, Random& random, std::vec
     }
     return;
   }
-  m_safeFor = m_settings->safeTime;
+  if (damage > 0)
+    m_safeFor = m_settings->safeTime;
 
   const Vector way = PushWay(blow, prey);
-  if (m_mode == CreatureMode::StunnedHigh) { // he keeps it in the air
+  const bool isHeld = prey.isStabbing && blow.kind == Slash1;
+  if (m_mode == CreatureMode::StunnedHigh && !isHeld) { // he keeps it in the air
     ++m_hits;
     velocity = way * std::min(static_cast<float>(m_hits) * 0.5f, 3.0f) + Vector{0, blow.up * m_settings->up[kind], 0};
     m_modeTime = 0;
@@ -806,7 +831,7 @@ void Creature::Take(const Blow& blow, const Prey& prey, Random& random, std::vec
   CreatureMode next = CreatureMode::Stunned;
   if (blow.kind == AttackKind::Uppercut || blow.kind == AttackKind::Kick || blow.kind == AttackKind::Slam)
     next = CreatureMode::StunnedHigh;
-  else if (blow.kind == AttackKind::Slash3 || blow.kind == AttackKind::Elbow || blow.kind == AttackKind::Pound || m_mode == CreatureMode::StunnedFar)
+  else if (blow.kind == AttackKind::Slash3 || blow.kind == AttackKind::Elbow || blow.kind == AttackKind::Pound || (m_mode == CreatureMode::StunnedFar && !prey.isStabbing))
     next = CreatureMode::StunnedFar;
   Context context{nullptr, &prey, random, events};
   if (m_settings->Can(next) && next != CreatureMode::Stunned) {
@@ -814,6 +839,8 @@ void Creature::Take(const Blow& blow, const Prey& prey, Random& random, std::vec
       onGround = false;
     return Enter(next, context);
   }
+  if (isHeld && m_settings->Can(CreatureMode::Stunned)) // IgnoreDeath: it dies after the last stab
+    return Enter(CreatureMode::StunnedByFury, context);
   if (health <= 0)
     return Enter(CreatureMode::Die, context);
   if (m_settings->species == Species::Sliph)
