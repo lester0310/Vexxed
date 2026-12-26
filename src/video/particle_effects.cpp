@@ -1,5 +1,6 @@
 #include "particle_effects.hpp"
 
+#include "video/fog.hpp"
 #include "video/material.hpp"
 #include "video/picture.hpp"
 
@@ -162,6 +163,7 @@ void ParticleEffects::Draw(const Mtx view, float seconds, bool everything) {
     for (end = first + 1; end < quads.size() && end - first < kMost && quads[end].picture == quads[first].picture && quads[end].blend == quads[first].blend;)
       ++end;
     SetBlend(quads[first].blend);
+    UseFog(quads[first].blend == Particle::Blend::Normal ? FogUse::Usual : FogUse::Black);
     UseTexture(m_pictures[quads[first].picture], 0, false);
     DrawQuads(std::span(quads).subspan(first, end - first));
   }
@@ -184,6 +186,7 @@ void ParticleEffects::DrawTrails(const Mtx view, bool everything) {
   if (quads.empty() && !(everything && !m_library.Trails().empty()))
     return;
   SetUpParticles(view);
+  UseFog(FogUse::Black); // whatever their blending, as in SwooshRender.cpp
   const auto use = [&](std::size_t picture, TrailSettings::Blend blend) {
     SetBlend(blend);
     UseTexture(picture == ParticleLibrary::kNone ? m_white : m_pictures[picture], 0, true);

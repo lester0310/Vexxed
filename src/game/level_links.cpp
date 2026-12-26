@@ -177,6 +177,8 @@ LevelLinks::LevelLinks(const LinkedLevel& level, std::uint32_t seed, SavedValues
     state.isSolid = from.isSolid;
     state.showsEffects = from.showsEffects || from.hiddenFor != 0; // hidden ones show theirs together with the object
     state.mode = FirstMode(type);
+    if (from.light)
+      m_lights.emplace_back(i, *from.light);
     object.counters.assign(static_cast<std::size_t>(from.counters.value_or(type.counters)), 0);
     if (from.id != 0)
       m_byId[from.id] = i; // the last one wins, as in LinkedLevel::FindById
@@ -512,7 +514,9 @@ int LevelLinks::History(const std::string& file, int item) const {
 std::optional<float> LevelLinks::ReadChannel(std::size_t object, int channel) const {
   // CMachinePartFormula::InputChannelType
   constexpr int kInX = 2, kInAngleX = 8, kInSpinX = 11, kInScale = 14, kInScaleX = 17, kInOpacity = 19, kInHasPassenger = 20,
-                kInFractionOfDay = 36, kInSignedAngleX = 54, kInWorldX = 62;
+                kInFractionOfDay = 36, kInFogThickness = 39, kOutFogThickness = 32,
+                kInStrength = 45, kInBlue = 48, kOutStrength = 39,
+                kInTuningRed = 57, kInTuning = 71, kOutTuningRed = 49, kInSignedAngleX = 54, kInWorldX = 62;
   const State& state = m_objects[object].state;
   const auto at = [&](int first) { return static_cast<std::size_t>(channel - first); };
   if (channel == 0 || channel == 1)
@@ -527,6 +531,14 @@ std::optional<float> LevelLinks::ReadChannel(std::size_t object, int channel) co
     return state.scale[at(kInScale) % 3];
   if (channel == kInOpacity)
     return state.opacity;
+  if (channel >= kInFogThickness && channel < kInFogThickness + 6)
+    return m_fog.Get(channel - kInFogThickness + kOutFogThickness);
+  if (channel >= kInStrength && channel <= kInBlue) {
+    const LevelLight* light = LightOf(object);
+    return light ? light->Get(channel - kInStrength + kOutStrength) : 0;
+  }
+  if ((channel >= kInTuningRed && channel < kInTuningRed + 3) || (channel >= kInTuning && channel < kInTuning + 6))
+    return m_tuning.Get(channel - kInTuningRed + kOutTuningRed); // the same order, and the same distance
   if (channel == kInHasPassenger)
     return m_ground == object ? 1.0f : 0.0f;
   if (channel == kInFractionOfDay)
@@ -973,7 +985,30 @@ void LevelLinks::SetPlace(std::size_t object) {
   m_objects[object].isPlacing = false;
 }
 
-float LevelLinks::GetChannel(const State& state, int channel) const {
+LevelLights LevelLinks::Lights() const {
+  LevelLights lights(m_tuning);
+  for (const auto& [object, light] : m_lights) {
+    const State& state = m_objects[object].state;
+    lights.Add(light, state.position, state.scale[0], state.IsActive());
+  }
+  return lights;
+}
+
+const LevelLight* LevelLinks::LightOf(std::size_t object) const {
+  const auto found = std::find_if(m_lights.begin(), m_lights.end(), [&](const auto& light) { return light.first == object; });
+  return found == m_lights.end() ? nullptr : &found->second;
+}
+
+float LevelLinks::GetChannel(std::size_t object, int channel) const {
+  if (LevelFog::IsChannel(channel))
+    return m_fog.Get(channel);
+  if (LevelLight::IsChannel(channel)) {
+    const LevelLight* light = LightOf(object);
+    return light ? light->Get(channel) : 0;
+  }
+  if (LevelTuning::IsChannel(channel))
+    return m_tuning.Get(channel);
+  const State& state = m_objects[object].state;
   const auto at = [&](int first) { return static_cast<std::size_t>(channel - first); };
   if (channel >= kX && channel < kX + 3)
     return state.position[at(kX)];
@@ -989,6 +1024,16 @@ float LevelLinks::GetChannel(const State& state, int channel) const {
 }
 
 void LevelLinks::SetChannel(std::size_t object, int channel, float value) {
+  if (LevelFog::IsChannel(channel))
+    return m_fog.Set(channel, value);
+  if (LevelLight::IsChannel(channel)) {
+    for (auto& [number, light] : m_lights)
+      if (number == object)
+        light.Set(channel, value);
+    return;
+  }
+  if (LevelTuning::IsChannel(channel))
+    return m_tuning.Set(channel, value);
   State& state = m_objects[object].state;
   const auto at = [&](int first) { return static_cast<std::size_t>(channel - first); };
   if (channel >= kX && channel < kX + 3)
@@ -1024,7 +1069,7 @@ void LevelLinks::AddToChannel(std::size_t object, int channel, float value, floa
     state.position = state.position + axis * value;
     return SetPlace(object);
   }
-  const float sum = GetChannel(state, channel) + value;
+  const float sum = GetChannel(object, channel) + value;
   SetChannel(object, channel, low < high ? std::clamp(sum, low, high) : sum);
 }
 
@@ -1044,8 +1089,7 @@ void LevelLinks::ChangeChannel(std::size_t object, const LinkParameters& paramet
   if (const int number = parameters.Integer("m"); number != 0)
     change.value *= number > 0 && static_cast<std::size_t>(number) <= m_calculator.size() ? m_calculator[static_cast<std::size_t>(number - 1)] : 0;
 
-  const State& state = m_objects[object].state;
-  const float now = GetChannel(state, change.channel);
+  const float now = GetChannel(object, change.channel);
   if (change.duration > 0) {
     change.start = now;
     m_objects[object].changes.push_back(change);
@@ -1069,7 +1113,7 @@ bool LevelLinks::AdvanceChange(std::size_t object, Change& change, float seconds
     change.applied += step;
     AddToChannel(object, change.channel, step, change.low, change.high);
   } else if (change.kind == 2) { // in every frame, as in the original
-    SetChannel(object, change.channel, GetChannel(m_objects[object].state, change.channel) * change.value);
+    SetChannel(object, change.channel, GetChannel(object, change.channel) * change.value);
   } else {
     const bool isAngle = change.channel >= kAngleX && change.channel < kAngleX + 3;
     const float way = isAngle ? std::remainder(change.value - change.start, 360.0f) : change.value - change.start; // the short way

@@ -50,11 +50,11 @@ static bool Near(float a, float b) { return std::fabs(a - b) < 0.0001f; }
 int main() {
   // The usual ones: a picture, with or without baked light
   CHECK(Has(Plan({1}), {{Color::LitPicture, 0}}) && !Plan({1}).hasBakedLight);
-  CHECK(Has(Plan({1, 3}), {{Color::StoreLight, 1}, {Color::LitPicture, 0}}) && Plan({1, 3}).hasBakedLight);
-  CHECK(Has(Plan({1, 1, 3}), {{Color::StoreLight, 2}, {Color::Picture, 0}, {Color::MixByVertex, 1}, {Color::ApplyLight, -1}}));
+  CHECK(Has(Plan({1, 3}), {{Color::StoreLamps, -1}, {Color::StoreLight, 1}, {Color::LitPicture, 0}}) && Plan({1, 3}).hasBakedLight);
+  CHECK(Has(Plan({1, 1, 3}), {{Color::StoreLamps, -1}, {Color::StoreLight, 2}, {Color::Picture, 0}, {Color::MixByVertex, 1}, {Color::ApplyLight, -1}}));
   CHECK(Has(Plan({1, 1, 1}), {{Color::Picture, 0}, {Color::MixByVertex, 2}, {Color::ApplyLight, -1}})); // the last replaces the second
   CHECK(Has(Plan({}), {{Color::OnlyLight, -1}}));
-  CHECK(Has(Plan({3}), {{Color::StoreLight, 0}, {Color::OnlyLight, -1}}));
+  CHECK(Has(Plan({3}), {{Color::StoreLamps, -1}, {Color::StoreLight, 0}, {Color::OnlyLight, -1}}));
   CHECK(Has(Plan({0}), {{Color::LitPicture, 0}}));
   CHECK(Has(Plan({1, 0}), {{Color::LitPicture, 0}}));
 
@@ -66,13 +66,13 @@ int main() {
   }
   CHECK(Has(Plan({1, 6, 19}), {{Color::LitPicture, 0}, {Color::Add, 1}, {Color::Add, 2}}));
   // With two pictures, the light comes last and falls on the reflection too
-  CHECK(Has(Plan({1, 1, 19, 3}), {{Color::StoreLight, 3}, {Color::Picture, 0}, {Color::MixByVertex, 1}, {Color::Add, 2}, {Color::ApplyLight, -1}}));
+  CHECK(Has(Plan({1, 1, 19, 3}), {{Color::StoreLamps, -1}, {Color::StoreLight, 3}, {Color::Picture, 0}, {Color::MixByVertex, 1}, {Color::Add, 2}, {Color::ApplyLight, -1}}));
   CHECK(Has(Plan({19}), {{Color::OnlyLight, -1}, {Color::Add, 0}}));
 
   // A shiny picture says where the next layer can be seen
   const auto shiny = Plan({15, 19, 10, 3});
-  CHECK(Has(shiny, {{Color::StoreLight, 3}, {Color::LitPicture, 0}, {Color::AddWhereShiny, 1}, {Color::Multiply, 2}}));
-  CHECK(shiny.steps[1].storesShine && Near(shiny.steps[1].opacity, 0.8f) && !shiny.steps[2].storesShine); // that of the reflection
+  CHECK(Has(shiny, {{Color::StoreLamps, -1}, {Color::StoreLight, 3}, {Color::LitPicture, 0}, {Color::AddWhereShiny, 1}, {Color::Multiply, 2}}));
+  CHECK(shiny.steps[2].storesShine && Near(shiny.steps[2].opacity, 0.8f) && !shiny.steps[3].storesShine); // that of the reflection
   CHECK(Has(Plan({15, 6, 19}), {{Color::LitPicture, 0}, {Color::AddWhereShiny, 1}, {Color::Add, 2}}));
   CHECK(Has(Plan({15, 20}), {{Color::LitPicture, 0}, {Color::AddWhereShiny, 1}}));
   CHECK(Has(Plan({15, 1}), {{Color::LitPicture, 0}, {Color::MixByShine, 1}, {Color::ApplyLight, -1}}));
@@ -92,7 +92,7 @@ int main() {
   // What shines by itself needs no light, unless it lies on something else
   CHECK(Has(Plan({20, 19, 3}), {{Color::HalfPicture, 0}, {Color::Add, 1}}) && !Plan({20, 3}).hasBakedLight);
   CHECK(Has(Plan({20, 20}), {{Color::HalfPicture, 0}, {Color::Add, 1}}));
-  CHECK(Has(Plan({1, 20, 3}), {{Color::StoreLight, 2}, {Color::LitPicture, 0}, {Color::Add, 1}}));
+  CHECK(Has(Plan({1, 20, 3}), {{Color::StoreLamps, -1}, {Color::StoreLight, 2}, {Color::LitPicture, 0}, {Color::Add, 1}}));
 
   // How see-through it is
   const auto lastAlpha = [](const MaterialSteps& plan) { return plan.steps[plan.count - 1].alpha; };

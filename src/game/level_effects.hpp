@@ -16,6 +16,9 @@
 #include "files/links.hpp"
 #include "files/matrix.hpp"
 #include "files/paths.hpp"
+#include "game/level_fog.hpp"
+#include "game/level_lights.hpp"
+#include "game/shadows.hpp"
 
 #include <array>
 #include <cstddef>
@@ -52,6 +55,7 @@ struct LinkedLevel {
     std::string code;  // ACTOR_CODE: the kind of object, such as BoxRegion
     std::string model; // name of the file; may be empty
     std::uint32_t kinds = 0; // the bits of its setting TYPE
+    bool isWorld = false;    // it belongs to the level, and is lit like it
     int counters = 0;        // how many it has
     std::vector<Mode> modes;
     bool isCharacter = false; // its model has a skeleton: hot points with a bone move with it
@@ -81,10 +85,13 @@ struct LinkedLevel {
     std::optional<int> counters = {};      // how many it has, if that is not as in its type
     int group = 0; // that the event "Group." shows and hides together; 0: none
     std::uint32_t pathId = 0; // of the path that it follows from the start; 0: none
+    std::optional<LevelLight> light = {}; // if it is one
+    SpotShadow shadow = {};
   };
 
   std::vector<Object> objects; // the first one is the level itself
   std::vector<LevelPath> paths;
+  LevelFog fog; // at the start
 
   static constexpr std::size_t kNone = static_cast<std::size_t>(-1);
 

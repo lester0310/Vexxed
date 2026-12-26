@@ -15,7 +15,9 @@ Texture WhiteTexture();
 
 // `textures` are those that the model names, in the same order. They must stay in memory until the frame
 // has been drawn. `seconds` chooses the picture of those that move. `opacity`: of the whole model
-void SetUpMaterial(const MaterialSet::Material& material, const std::vector<Film>& textures, float seconds, float opacity = 1);
+// `isShadowed`: Vexx's shadow falls on it, see shadow.hpp.
+void SetUpMaterial(const MaterialSet::Material& material, const std::vector<Film>& textures, float seconds, float opacity = 1,
+                   bool isShadowed = false);
 
 // Call this before the first model of a picture. `camera`: from the level to the camera
 void SetUpReflections(const Matrix& camera);

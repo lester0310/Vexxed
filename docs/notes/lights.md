@@ -1,0 +1,87 @@
+# Lights
+
+26 December 2026. Read from the code of Vexx Decompiled and from the files on the disc (GJXP51). Not compared with the
+running original.
+
+## 1. What is lit, and how
+
+The original has three rules. `LitKind` in the port has the same.
+
+| What | Light that is everywhere | Lights that are added |
+|---|---|---|
+| The level, and objects with `ISWORLD` or bit 2 in `TYPE` | `(colour * 0.38 + world) * 0.38` | Only "dynamic" ones, however far away, at full strength |
+| Other objects without a skeleton | `(colour * 0.38 + object) * 0.38` | All that reach their position, `objectLights / 2` |
+| Characters | the same | The same with `characterLights / 2`. They have no colours of their own, and count as white |
+
+- The chip multiplies this sum with the colour of each vertex. It takes at most four lights.
+- **Stored light** (kind 3 in [materials.md](materials.md)) then is `2 * vertex - 1 + picture * (1 - least) + least`. The
+  picture is multiplied by twice that.
+- **The finished picture is made 1.64 times as bright.** The original does this when it copies the picture for the
+  television: the chip mixes lines with weights that normally have the sum 64, and `VIDEO_PageFlip` makes them larger by
+  1.7. All of the above is made for this. Without it, everything is much too dark. The port adds the picture to itself.
+
+## 2. The lights in the files
+
+Objects with these kinds (`ACTOR_CODE`). They have no model.
+
+| Kind | In levels | What |
+|---|---|---|
+| `Static Light Sun` | 94 | With `SUNTYPE` 1 it shines from its position, however far. With 0 only the direction counts |
+| `Static Light Point` | 12 | Reaches as far as half the size of its object. At the end a 20th is left |
+| `Dynamic Light Point` | 6 | The same, but it also falls on the level |
+| `Dynamic Light Directional` | 3 | Falls on the level, from the direction of its position |
+| `Static Light Ambient` | 88 | **Does nothing on the GameCube.** The original writes its colour to a place that nothing reads |
+
+- `LIGHTINTENSITY` is the strength (0.5 if it is missing), `LIGHTCOLOR` the colour. If the product is above 1, the
+  original makes the colour smaller and lets the light fade later instead.
+- `SPECULARCOLOR`, `DISTANCE`, `RADIUS` and `STATUS` are read, but not used.
+- No level has more than four lights that count, so the port leaves out the code that joins similar ones.
+- **Accent lights**: the code knows them (`Vexx Camera Accent Light`), but no file on the disc has one. They are left out.
+
+## 3. The values of a level
+
+`CLevelTuning` in the original, `LevelTuning` in the port. Links set them through channels. In many levels an object with a
+name such as `GC Exterior Corrector` does it, so the developers made these corrections for the GameCube alone.
+
+| Channel | `TaCh` in the files | What | At first |
+|---|---|---|---|
+| 49 to 51 | 48 to 50 | Colour of the light that is everywhere | white |
+| 63 | 62 | Brightness of the finished picture | 1.7 |
+| 64 | 63 | `least`: stored light where its picture is black | 0 |
+| 65, 66 | 64, 65 | `world` and `object` | 1 and 0.5 |
+| 67, 68 | 66, 67 | `characterLights` and `objectLights` | 1.5 and 1 |
+
+- **Day and night**: `ac1`, `ac3`, `daggercrag`, `dragonsreach`, `world3_ext`, `lower_island`, `world6` and others join the
+  colours to the time of day. In `world3_ext` it is violet at night. The strength of the sun follows it too.
+- Dark rooms have much `least` and little `world`: `mechhead_interior` 0.56 and 0.25.
+- No link changes the brightness.
+
+## 4. Where it is
+
+| Port | Original |
+|---|---|
+| `src/game/level_lights.cpp`, with `tests/level_lights_test.cpp` | `GetPointLightsNearPoint` in `Light.cpp`, `fn_801FEF00` and `fn_801FF44C` in `ps2_material_and_shadow_managers.cpp` |
+| `LevelTuning` | `material_params_8008459c.cpp`. The first values are from there, not from `game_language_settings.cpp` |
+| `src/video/lights.cpp` | `fn_801FF44C` |
+| `StoreLamps`, `StoreLight` in `src/video/material.cpp` | Modes 6 and 7 of `fn_801FC4FC` in `render_stage.cpp` |
+| `Brighten` in `src/video/picture.cpp` | `VIDEO_PageFlip` in `GC_Video.cpp` |
+| Channels in `LevelLinks` | `MachineConnection.cpp` |
+
+Models that are shown alone, without a level, get a lamp to the upper left of the camera.
+
+## 5. Speed
+
+`--benchmark`, three runs in turns, all work of a frame in milliseconds, the middle results before and now: `ac1` 0.29 and
+0.31, `daggercrag` 0.29 and 0.26, `fish_pond` 0.13 and 0.14. That is not more than the difference between two runs. There is
+one more drawing call, for the brightness.
+
+## 6. Not certain, or missing
+
+- Nothing was compared with the running original.
+- The same step of the original also mixes a little of the lines above and below into each one, against flickering on old
+  televisions. The port leaves this out, so its picture is sharper.
+- In the original, menus and all that is written on the screen get 1.64 times as bright too, but movies do not. In the
+  port, only the level is.
+- An object whose type has one more setting (`m_name228`, not known yet) also counts as part of the level. The port does not
+  know that, so such an object would be lit like the others.
+- Clouds that are not made to shine are lit like other objects, because their models are drawn by the same function.

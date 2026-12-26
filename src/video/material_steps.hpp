@@ -13,10 +13,11 @@
 namespace vexxed {
 
 struct MaterialStep {
-  // "Light" is the baked light, or that of the vertices alone if the material has none.
+  // "Light" is the baked light, or that of the lamps and the vertices alone if the material has none.
   // "Shine" is the opacity stored in a shiny picture, times that of the layer after it.
   enum class Color {
-    StoreLight, // keeps the picture of the baked light for the steps after it
+    StoreLamps, // keeps twice their light, less 1
+    StoreLight, // adds the picture of the baked light to it, for the steps after it
     OnlyLight,  // no picture at all
     LitPicture,
     Picture,     // without light, because a second one comes
@@ -44,7 +45,7 @@ struct MaterialStep {
 
 struct MaterialSteps {
   static constexpr std::size_t kMostLayers = 7; // the chip has places for 8 textures, one for the baked light
-  static constexpr std::size_t kMost = kMostLayers + 4;
+  static constexpr std::size_t kMost = kMostLayers + 5;
   std::array<MaterialStep, kMost> steps;
   std::size_t count = 0;
   bool hasBakedLight = false;

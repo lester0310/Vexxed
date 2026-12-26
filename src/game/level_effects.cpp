@@ -94,6 +94,9 @@ public:
     Showing showing;
     RegionSettings region;
     PathSettings path;
+    LevelFog fog;
+    std::optional<LevelLight> light;
+    SpotShadow shadow;
   };
   struct Origin {
     Vector position{}, degrees{}, scale{1, 1, 1};
@@ -145,8 +148,7 @@ private:
       out.code = code->text;
     if (CleanFileName(out.code).starts_with("creature:"))
       out.creature = *actor;
-    if (SameName(out.code, "Widget"))
-      out.widget = *actor;
+    type.light = LevelLight::OfKind(out.code);
     if (SameName(out.code, "Widget"))
       out.widget = *actor;
     if (const TextPart* model = actor->Find("actor_mesh"); model && !model->text.empty())
@@ -170,7 +172,13 @@ private:
         type.showing.Apply(part);
         Apply(part, type.region);
         type.path.Apply(part);
+        type.fog.Apply(part);
+        type.shadow.Apply(part);
+        if (type.light)
+          type.light->Apply(part);
         out.kinds = static_cast<std::uint32_t>(std::clamp(ReadNumber(part, "type", 0), 0.0, 4294967295.0));
+        constexpr std::uint32_t kWorld = 2;
+        out.isWorld = (out.kinds & kWorld) != 0 || ReadNumber(part, "isworld", 0) != 0;
         out.counters = static_cast<int>(std::clamp(ReadNumber(part, "counters", 0), 0.0, 1000.0));
       }
     }
@@ -217,12 +225,14 @@ private:
     object.links = ReadLinks(part);
     Showing showing = type->showing;
     object.region = type->region;
+    object.shadow = type->shadow;
     PathSettings path = type->path;
     path.Apply(part);
     if (const TextPart* settings = part.Find("actor_variables")) {
       showing.Apply(*settings);
       Apply(*settings, object.region);
       path.Apply(*settings);
+      object.shadow.Apply(*settings);
       if (type->shared->creature)
         object.creature = *settings;
       if (type->shared->widget)
@@ -231,6 +241,14 @@ private:
       if (settings->Find("counters"))
         object.counters = static_cast<int>(std::clamp(ReadNumber(*settings, "counters", 0), 0.0, 1000.0));
     }
+    if (type->shared->code == "Deity") {
+      m_level.fog = type->fog;
+      if (const TextPart* settings = part.Find("actor_variables"))
+        m_level.fog.Apply(*settings);
+    }
+    if ((object.light = type->light))
+      if (const TextPart* settings = part.Find("actor_variables"))
+        object.light->Apply(*settings);
     object.pathId = path.Id();
     object.heldFor = path.heldFor;
     object.showsEffects = showing.ShowsEffects();
