@@ -64,7 +64,7 @@ goal = "The port has its own clean and fast version of the game's code, and it p
   [[milestone.task]]
   title = "Recover the data inside the program"
   status = "waiting"
-  note = "Work in Vexx Decompiled. The port needs the values that exist only in the retail file."
+  note = "Work in Vexx Decompiled; the figures are under Source code. The port needs the values that exist only in the retail file."
 
   [[milestone.task]]
   title = "One shared definition for each class"
@@ -98,7 +98,7 @@ goal = "The port has its own clean and fast version of the game's code, and it p
   [[milestone.task]]
   title = "Write the other parts of the game, one by one"
   status = "doing"
-  note = "Each part is written after the original, and compared with it where the original can run. Written so far: movement, camera, attacks, climbing, swimming, links, machines, particles, sounds, faces, the sky, all ordinary enemies and the boss Rex."
+  note = "Each part is written after the original, and compared with it where the original can run. docs/PORTING-PROGRESS.md lists every part, what works and what is missing. The largest gaps: the first-person view, one boss, some machines and water, and a comparison with the running original."
 
 [[milestone]]
 id = "files"
@@ -145,12 +145,12 @@ goal = "The game starts and shows its title screen and menus."
   [[milestone.task]]
   title = "Controller and keyboard input"
   status = "doing"
-  note = "Vexx is played with keyboard and mouse or a controller, and the camera can also fly freely. Missing: a way to change the controls."
+  note = "Vexx is played with keyboard and mouse or a controller, which also vibrates, and the camera can fly freely. Missing: a warning when a controller is unplugged. Nobody has felt the vibration yet. Changing the controls is a task of the last milestone."
 
   [[milestone.task]]
   title = "Title screen and menus work"
   status = "doing"
-  note = "The port starts with the legal screen, title and main menu. New game, load, options, pause menu and quit work, tried with recorded input. Missing: the inventory's hearts and worlds. Not compared with the original yet."
+  note = "The port starts with the legal screen, title and main menu. New game, load, options, pause menu, the inventory with the hearts of all worlds, and quit work, tried with recorded input. Missing: a look at the diary of Reia. Not compared with the original yet."
 
 [[milestone]]
 id = "level"
@@ -161,12 +161,12 @@ goal = "One level can be played from start to finish."
   [[milestone.task]]
   title = "A level loads and is drawn"
   status = "doing"
-  note = "vexxed --level draws the ground, the visible objects and the characters of 89 levels; 17 more are menus and displays that need the menu code. Vexx goes from level to level through 106 entrances. The sky changes with the time of day, and water and clouds move. Missing: loading through the game's own code."
+  note = "vexxed --level draws the ground, the visible objects and the characters of 89 levels; 17 more are menus, movies or displays. Vexx goes from level to level through 106 entrances. The sky changes with the time of day, and water and clouds move. Missing: loading through the game's own code."
 
   [[milestone.task]]
   title = "Characters are animated"
   status = "doing"
-  note = "944 characters stand in the levels and play their first animation. Vexx changes smoothly between his. Faces move: Vexx blinks and changes his expression with his animations, and other characters show the expressions of theirs. The links of a level can change their animation. Four kinds of enemies decide themselves what they do. Missing: the same for all other characters, and expressions started by a level."
+  note = "944 characters stand in the levels. Vexx changes smoothly between his animations, stands by the slope of the ground, leans into curves and turns his head to things. Faces move, also when a level asks for it. All enemies decide themselves what they do, and links change the animations of the others. Missing: moving faces of enemies, and the turning heads of Rex and the Shark."
 
   [[milestone.task]]
   title = "Vexx runs, jumps, hangs on ledges and climbs"
@@ -194,18 +194,19 @@ goal = "One level can be played from start to finish."
 
   [[milestone.task]]
   title = "The camera follows Vexx"
-  status = "doing"
-  note = "It follows him everywhere, stays out of walls, and turns with the mouse or stick. Scenes of a level move it too, for example at the start of the first level. Each level can say how far and how high it stands, and it goes back near enemies. Missing: the special view of the ground blast."
+  status = "done"
+  done = "2026-12-26"
+  proof = "tests/follow_camera_test.cpp, tests/camera_shots_test.cpp and tests/camera_path_test.cpp pass. It follows him everywhere, stays out of walls, and moves in scenes; the 235 cameras with a fixed offset were run in all levels and seen in 22 places. The rest is a task of The whole game. Not compared with the original yet"
 
   [[milestone.task]]
   title = "Levels react to Vexx"
   status = "doing"
-  note = "Doors open, lifts and platforms follow their paths and carry him, machines turn, objects appear and vanish, and what was changed stays changed. Platforms and hanging bridges give way under his weight, steam vents, pillows and drums throw him up, conveyor belts carry him, he pushes doors open and uses a treasure chest, and some platforms fall under him and come back later. Flames, spikes, presses and the depth below a level hurt him, and after the last life the game is over. Objects such as shatterspheres feel his blows, links can slow down time, countdowns run on the screen, and the picture sways under water. Missing: platforms that tilt, rods of machines, sliding along paths, currents, and water that is turned on or off."
+  note = "Doors open, lifts and platforms follow their paths and carry him, machines turn, and what was changed stays changed. Platforms and hanging bridges give way under his weight, steam, pillows and drums throw him up, conveyor belts carry him, and he pushes doors open and uses chests, buttons and sundials. Flames, spikes, presses and the depth below a level hurt him. Invisible sensors notice who comes near. 73 of 85 kinds of events work; the other 12 are used 118 times out of 44,538. Missing: platforms that tilt or turn over, rods of machines, sliding along paths, currents, and water that is turned on or off."
 
   [[milestone.task]]
   title = "Particles and effects"
   status = "doing"
-  note = "Particle effects and the trails behind fast things are calculated and drawn. Vexx's own effects start with his animations and actions, and links start those of a level. The picture shakes. Missing: shaking of the controller."
+  note = "Particle effects and the trails behind fast things are calculated and drawn, for Vexx, enemies and levels. The picture shakes, and so does the controller. Missing: side branches of lightning, and ending the effects of an object (42 uses)."
 
   [[milestone.task]]
   title = "Podlings, Puggles, Flymbees and Hulks fight"
@@ -216,7 +217,7 @@ goal = "One level can be played from start to finish."
   [[milestone.task]]
   title = "The other enemies and the bosses"
   status = "doing"
-  note = "All ordinary enemies, the dog Rex, the Sumo and all three forms of Yabu fight from start to end (tests/creature_kinds_test.cpp, docs/notes/creatures.md). The last round of the Sumo and the later forms of Yabu were seen only with a test program that gives health back; nobody has won them fairly yet. Missing: the bosses of the arenas, the little ones of the Goo Beast and heads that turn to Vexx."
+  note = "All ordinary enemies, the dog Rex, the Sumo and all three forms of Yabu fight from start to end, and creatures come out of generators in 7 levels (tests/creature_kinds_test.cpp, docs/notes/creatures.md). The last round of the Sumo and the forms of Yabu were seen only with a test program that gives health back; nobody has won them fairly yet. Missing: the boss of the mummy arena, the little ones of the Goo Beast, and the turning heads of Rex and the Shark."
 
   [[milestone.task]]
   title = "Health, hearts and lives"
@@ -250,7 +251,7 @@ goal = "The game can be finished, with sound, saves and movies."
   [[milestone.task]]
   title = "Sound effects and music"
   status = "doing"
-  note = "Vexxed has its own mixer. Levels play their music by day, and Vexx his steps, on 11 kinds of ground, and his voice, jumps, landings and slides. Objects of a level have sounds with distance and side. Missing: sounds of enemies, night music, and music that follows an introduction."
+  note = "Vexxed has its own mixer. Levels play their music by day, Vexx his steps on 11 kinds of ground and his voice, and objects and enemies the sounds that links ask for, with distance and side. Speech plays in the chosen language only. Missing: sounds of enemies that the code plays, night music, and music that follows an introduction."
 
   [[milestone.task]]
   title = "Save and load"
@@ -259,18 +260,24 @@ goal = "The game can be finished, with sound, saves and movies."
 
   [[milestone.task]]
   title = "Movies"
-  status = "doing"
-  note = "All five movies play with their sound in step, in five languages, can be skipped, and start where the menus ask for them. Not compared with the original yet."
+  status = "done"
+  done = "2026-12-26"
+  proof = "tests/movie_player_test.cpp, tests/movie_file_test.cpp and tests/movie_picture_test.cpp pass. All five movies play with their sound in step, in five languages, can be skipped, and start where the levels ask for them (docs/notes/movies.md). Not compared with the original yet"
 
   [[milestone.task]]
   title = "Every level loads"
   status = "doing"
-  note = "89 levels are drawn, and 106 entrances lead to levels that can be played. 17 more are menus and displays that need the menu code."
+  note = "89 levels are drawn, and 106 entrances lead to levels that can be played. All 74 levels in which Vexx can play start and run without a failure. 17 more are menus, movies or displays."
 
   [[milestone.task]]
   title = "The small games"
   status = "doing"
   note = "Both kinds that can be reached work: falling tiles (worlds 2 and 5) and rings (worlds 1 and 4). The fight in world 6 is a leftover of the original without rules or a way to it. Up to three shadows of Vexx play against him, three rounds, then the heart. A script won the easy level of each. Not compared with the original yet. Missing: the two hard levels were not won yet (docs/notes/minigames.md)."
+
+  [[milestone.task]]
+  title = "First-person view, and the last cameras"
+  status = "todo"
+  note = "The view through Vexx's eyes, on land and in water, the camera of the small games, and 2 of the 20 cameras that follow a path."
 
   [[milestone.task]]
   title = "Finish the game from start to end"

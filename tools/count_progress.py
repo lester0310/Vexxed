@@ -18,16 +18,21 @@ SIZES = {1: 250, 2: 65, 3: 175, 4: 65, 5: 140, 6: 325, 7: 75, 8: 135, 9: 170, 10
          15: 30, 16: 440}
 
 
-def overview(text):
-    rows, total = [], [0] * len(MARKS)
+def count(text):
+    """The number and title of each chapter, and how often each mark is in it."""
     for number, title, body in re.findall(r"^## (\d+)\. (.+?)\n(.*?)(?=^## |\Z)", text, re.M | re.S):
         # The mark is the second cell of a row.
         found = re.findall(r"^\|[^|\n]+\| (\S+) \|", body, re.M)
-        counts = [found.count(mark) for mark in MARKS]
+        yield int(number), title, [found.count(mark) for mark in MARKS]
+
+
+def overview(text):
+    rows, total = [], [0] * len(MARKS)
+    for number, title, counts in count(text):
         total = [a + b for a, b in zip(total, counts)]
         anchor = re.sub(r"[^\w -]", "", f"{number}. {title}".lower()).replace(" ", "-")
         cells = " | ".join(str(n) if n else "" for n in counts)
-        rows.append(f"| [{title}](#{anchor}) | {SIZES[int(number)]} KB | {cells} |")
+        rows.append(f"| [{title}](#{anchor}) | {SIZES[number]} KB | {cells} |")
     rows.append("| **Together** | | " + " | ".join(f"**{n}**" for n in total) + " |")
     return HEADER + "\n".join(rows) + "\n"
 
