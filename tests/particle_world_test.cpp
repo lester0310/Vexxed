@@ -265,6 +265,10 @@ static void TestEmitter() {
   CHECK(Near(sum, 0 + 2 + 4));
   // Ending lets the particles live on, and then the effect is gone.
   stage.world.End(line);
+  // Hidden, together with those that it has started
+  stage.world.Show(line, false);
+  CHECK(stage.world.Quads().empty() && stage.world.Exists(line));
+  stage.world.Show(line, true);
   stage.Run(0.25f);
   CHECK(stage.world.Exists(line) && !stage.world.Quads().empty());
   stage.Run(1.5f);

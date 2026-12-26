@@ -258,6 +258,32 @@ static void TestHits() {
 
 // The game forgets that a corner needs a test when it goes on to the next edge. So it matters which corner is the first.
 // The expected results are those of the game's own code, built for this computer.
+// Links hide objects, make them solid again and move them.
+static void TestChanges() {
+  SolidWorld world;
+  const auto mesh = world.AddMesh(Triangle(0));
+  const Matrix home = {{{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}}};
+  Matrix up = home, flat = home;
+  up[1][3] = 5;
+  flat[1][1] = 0;
+  const auto number = world.Place(mesh, home);
+  CHECK(number == std::optional<std::size_t>(0) && !world.Place(mesh, flat));
+  const Vector start = {5, 8, 2}, down = {0, -20, 0};
+  const auto height = [&]() -> float {
+    const auto hit = world.FindHit(start, down, 0.5f);
+    return hit ? 8 - 20 * hit->fraction : -100;
+  };
+  const float low = height();
+  CHECK(low > -1 && low < 1);
+  world.SetSolid(0, false);
+  CHECK(height() == -100 && world.TouchObject(0, start, down, 0.5f).has_value() && !world.TouchObject(0, start, {0, -1, 0}, 0.5f));
+  world.SetSolid(0, true);
+  world.Move(0, up);
+  CHECK(Near(height(), low + 5));
+  world.Move(0, flat);
+  CHECK(height() == -100);
+}
+
 static void TestCornerOrder() {
   const Vector corners[3] = {{0, 0, 0}, {0, 0, 4}, {4, 0, 0}};
   for (std::size_t first = 0; first < 3; ++first) {
@@ -320,6 +346,7 @@ int main() {
   TestReader();
   TestFriction();
   TestHits();
+  TestChanges();
   TestCornerOrder();
   std::printf(failures == 0 ? "All tests passed\n" : "%d checks failed\n", failures);
   return failures == 0 ? 0 : 1;

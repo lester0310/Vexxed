@@ -1,0 +1,108 @@
+// Shows what the links of a level do: hides, shows and moves its objects, makes them solid or not, and starts their effects.
+// LevelLinks decides what happens; this only carries it out with everything that is drawn.
+//
+//   1. AddModels, AddCharacters and AddSolid tell where the objects are, then LoadEffects reads what can start later.
+//   2. Each frame: Animate for the animations, then Update.
+#pragma once
+
+#include "animation/pose.hpp"
+#include "collision/solid_world.hpp"
+#include "files/level.hpp"
+#include "game/level_effects.hpp"
+#include "game/level_links.hpp"
+#include "player/vexx.hpp"
+#include "video/character.hpp"
+#include "video/model.hpp"
+#include "video/particle_effects.hpp"
+
+#include <cstddef>
+#include <functional>
+#include <map>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace vexxed {
+
+class LevelReactions : private LevelLinks::Output {
+public:
+  // Everything must stay where it is as long as this exists; the lists may become longer.
+  struct Scene {
+    const LinkedLevel& level;
+    std::vector<PlacedModel>& models;
+    std::vector<PlacedCharacter>& characters;
+    SolidWorld& solids;
+    ParticleEffects& effects;
+    // The bones of a character in `characters` as they are now; empty: at rest
+    std::function<const std::vector<Matrix>&(std::size_t character)> bones;
+    // It does something else from now on. Each object that can do this is alone in its place in `characters`.
+    std::function<void(std::size_t character, const LinkedLevel::Mode&)> setMode;
+  };
+  struct Vexx {
+    const vexxed::Vexx& body;
+    Matrix place; // Play::Place
+    std::size_t object;
+  };
+
+  explicit LevelReactions(Scene scene) : m_scene(std::move(scene)), m_links(m_scene.level) {}
+
+  // `objects`: their numbers in the level. All of them look like this model. Also says where they are.
+  void AddModels(std::size_t model, std::vector<std::size_t> objects) { Add({false, model, std::move(objects)}); }
+  void AddCharacters(std::size_t character, std::vector<std::size_t> objects) { Add({true, character, std::move(objects)}); }
+  // `solid`: its number in SolidWorld. A ghost never stops anybody.
+  void AddSolid(std::size_t object, std::size_t solid, bool isGhost);
+  // Reads all effects that a link can start. The game would stop for a moment if it did that later.
+  void LoadEffects(const ParticleEffects::Files& files);
+
+  // `file`: the animation of this character. It went on from one time to another, in seconds.
+  void Animate(std::size_t character, std::string_view file, float from, float to);
+  // Before the frame is drawn. `day`: 0 is midnight, 0.5 noon
+  void Update(float passed, const Vexx* vexx, float day);
+
+  const LevelLinks& Links() const { return m_links; }
+
+private:
+  struct Group { // objects that are drawn together
+    bool isCharacter;
+    std::size_t index; // in Scene::models or characters
+    std::vector<std::size_t> objects;
+  };
+  struct Solid {
+    std::size_t object, solid;
+    bool isGhost, feelsTouch;
+  };
+  struct Effect {
+    EffectStart start;
+    ParticleWorld::Handle handle;
+    bool isMoving; // must be placed again in each frame
+  };
+  static constexpr std::size_t kNone = LinkedLevel::kNone;
+
+  void ShowChange(std::size_t object) override;
+  void Move(std::size_t object) override;
+  void Remove(std::size_t object) override;
+  void SetMode(std::size_t object, const LinkedLevel::Mode& mode) override;
+  void StartEffect(const EffectStart& start) override;
+
+  void Add(Group group);
+  void Place(const Group& group);
+  bool IsOnBone(const EffectStart& start) const;
+  Matrix PlaceOf(const EffectStart& start) const;
+  void EndEffects(std::size_t object);
+  void FindTouches(const vexxed::Vexx& vexx, LevelLinks::Visitor& visitor) const;
+
+  Scene m_scene;
+  LevelLinks m_links;
+  std::vector<Group> m_groups;
+  std::vector<std::size_t> m_groupOf = std::vector<std::size_t>(m_scene.level.objects.size(), kNone); // of each object, in m_groups
+  std::vector<std::size_t> m_solidOf = m_groupOf; // in m_solids
+  std::vector<Solid> m_solids;
+  std::vector<bool> m_mustPlace; // groups whose places have changed
+  bool m_hasChanges = false;
+  std::map<std::string, std::size_t> m_effectNumbers; // of the files
+  std::vector<Effect> m_effects;                      // those that belong to an object
+  LevelLinks::Visitor m_visitor;
+};
+
+} // namespace vexxed

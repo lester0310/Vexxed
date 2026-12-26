@@ -72,7 +72,7 @@ vexxed_target(vexxed_disc)
 target_link_libraries(vexxed_disc PUBLIC vexxed_archive PRIVATE aurora::dvd)
 
 # The game
-add_executable(vexxed src/main.cpp src/audio/sound_output.cpp src/input/camera_input.cpp src/video/camera.cpp src/video/character.cpp src/video/material.cpp src/video/model.cpp
+add_executable(vexxed src/main.cpp src/audio/sound_output.cpp src/input/camera_input.cpp src/video/camera.cpp src/video/character.cpp src/video/level_reactions.cpp src/video/material.cpp src/video/model.cpp
   src/video/particle_effects.cpp src/video/picture.cpp src/video/screenshot.cpp src/video/text.cpp)
 vexxed_target(vexxed)
 target_compile_definitions(vexxed PRIVATE VEXXED_VERSION="${PROJECT_VERSION}")

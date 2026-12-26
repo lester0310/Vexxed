@@ -300,21 +300,37 @@ std::size_t SolidWorld::AddMesh(CollisionMesh mesh) {
   return m_meshes.size() - 1;
 }
 
-void SolidWorld::Place(std::size_t mesh, const Matrix& place, float friction, std::uint32_t types) {
+std::optional<std::size_t> SolidWorld::Place(std::size_t mesh, const Matrix& place, float friction, std::uint32_t types) {
   const auto inverse = Invert(place);
-  const auto& corners = m_meshes[mesh].corners;
-  if (!inverse || corners.empty())
-    return;
+  if (!inverse || m_meshes[mesh].corners.empty())
+    return std::nullopt;
   Object object{mesh, place, *inverse, std::hypot(place[0][0], place[1][0], place[2][0]), friction, types, {}, {}};
-  object.low = object.high = Transform(place, corners[0]);
+  FindBox(object);
+  m_objects.push_back(object);
+  return m_objects.size() - 1;
+}
+
+void SolidWorld::Move(std::size_t number, const Matrix& place) {
+  Object& object = m_objects[number];
+  const auto inverse = Invert(place);
+  if (!inverse) // flat: it can no longer be touched
+    return SetSolid(number, false);
+  object.place = place;
+  object.inverse = *inverse;
+  object.scale = std::hypot(place[0][0], place[1][0], place[2][0]);
+  FindBox(object);
+}
+
+void SolidWorld::FindBox(Object& object) const {
+  const auto& corners = m_meshes[object.mesh].corners;
+  object.low = object.high = Transform(object.place, corners[0]);
   for (const Vector& corner : corners) {
-    const Vector point = Transform(place, corner);
+    const Vector point = Transform(object.place, corner);
     for (std::size_t i = 0; i < 3; ++i) {
       object.low[i] = std::min(object.low[i], point[i]);
       object.high[i] = std::max(object.high[i], point[i]);
     }
   }
-  m_objects.push_back(object);
 }
 
 std::optional<Hit> SolidWorld::HitObject(const Object& object, const Vector& start, const Vector& movement, float radius) const {
@@ -346,7 +362,7 @@ std::optional<Hit> SolidWorld::FindHit(const Vector& start, const Vector& moveme
   const Ball ball{start, movement, radius};
   const Path path(ball);
   for (const Object& object : m_objects) {
-    if (!path.Meets(object.low, object.high, best ? best->fraction : 1))
+    if (!object.isSolid || !path.Meets(object.low, object.high, best ? best->fraction : 1))
       continue;
     const auto hit = HitObject(object, start, movement, radius);
     if (hit && (!best || hit->fraction < best->fraction))
@@ -361,12 +377,18 @@ std::vector<Hit> SolidWorld::FindTouches(const Vector& start, const Vector& move
   const Ball ball{start, movement, radius};
   const Path path(ball);
   for (const Object& object : m_objects) {
-    if (!path.Meets(object.low, object.high, 1))
+    if (!object.isSolid || !path.Meets(object.low, object.high, 1))
       continue;
     if (const auto hit = HitObject(object, start, movement, radius))
       touches.push_back(*hit);
   }
   return touches;
+}
+
+std::optional<Hit> SolidWorld::TouchObject(std::size_t number, const Vector& start, const Vector& movement, float radius) const {
+  const Object& object = m_objects[number];
+  const Ball ball{start, movement, radius};
+  return Path(ball).Meets(object.low, object.high, 1) ? HitObject(object, start, movement, radius) : std::nullopt;
 }
 
 Vector SolidWorld::Slide(Vector start, Vector movement, float radius) const {
