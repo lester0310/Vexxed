@@ -119,6 +119,7 @@ public:
     PlatformSettings platform;
     RopeSettings rope;
     HarmSettings harm;
+    BounceSettings bounce;
     PathSettings path;
     LevelFog fog;
     std::optional<LevelLight> light;
@@ -193,6 +194,7 @@ public:
       object.scale = type->scale;
       object.region = type->region;
       object.harm = type->harm;
+    object.bounce = type->bounce;
       object.shadow = type->shadow;
       object.own = type->own;
       object.opacity = type->showing.opacity;
@@ -266,6 +268,7 @@ private:
         type.platform.Apply(part);
         type.rope.Apply(part);
         type.harm.Apply(part);
+        type.bounce.Apply(part);
         Apply(part, type.own);
         out.gravity = Real(ReadNumber(part, "gravity", 0));
         type.path.Apply(part);
@@ -342,6 +345,7 @@ private:
       if (object.rope)
         object.rope->Apply(*settings);
       object.harm.Apply(*settings);
+      object.bounce.Apply(*settings);
       Apply(*settings, object.own);
       path.Apply(*settings);
       object.shadow.Apply(*settings);

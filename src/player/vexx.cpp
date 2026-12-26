@@ -402,6 +402,9 @@ void Vexx::StartJump(const VexxSettings& settings, Action jump) {
 
 // CalculateAirborneMovement
 void Vexx::ControlInAir(const VexxSettings& settings) {
+  m_lockedFor = std::max(m_lockedFor - kStep, 0.0f);
+  if (m_lockedFor > 0)
+    return;
   // On the way back to a wall that moves, he counts from its speed.
   const bool isBeside = action == Action::ClimbLeap || (m_jumpedOffClimb && (action == Action::WallJump || action == Action::WallJumpFall));
   const Vector kept = isBeside ? Vector{m_keptSpeed[0], 0, m_keptSpeed[2]} : Vector{};
@@ -710,6 +713,7 @@ Vector Vexx::CameraTarget() const {
 
 // LandFromFallMode
 void Vexx::Land(const VexxSettings& settings) {
+  m_lockedFor = 0;
   const float fallTime = m_fallTime;
   const bool dives = action == Action::Dive;
   m_fallTime = 0;

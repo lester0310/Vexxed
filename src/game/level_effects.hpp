@@ -19,6 +19,7 @@
 #include "files/paths.hpp"
 #include "files/way_points.hpp"
 #include "game/level_fog.hpp"
+#include "game/bounce.hpp"
 #include "game/harm.hpp"
 #include "game/platform.hpp"
 #include "game/rope_bridge.hpp"
@@ -103,6 +104,7 @@ struct LinkedLevel {
     PlatformSettings platform{};
     std::optional<RopeSettings> rope = {}; // of a "Spring Manager"
     HarmSettings harm{};
+    BounceSettings bounce{};
     float hiddenFor = 0; // seconds that it is hidden at first; below 0 until something shows it
     float heldFor = 0;   // seconds that it does not move at first; below 0 until something releases it
     bool isRendered = true, isSolid = true; // these settings; not whether it has a model or a shape

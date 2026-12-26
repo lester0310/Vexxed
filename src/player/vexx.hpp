@@ -128,6 +128,7 @@ public:
   bool IsDying() const { return action == Action::Die || action == Action::FallToDeath || action == Action::Drown; }
   void Bounce(const VexxSettings& settings, bool isHigh); // off something that he fell on
   void Push(const Vector& speed); // for a moment, and only if nothing is in the way
+  void LockAirControl(float seconds) { m_lockedFor = seconds; } // until he lands, or for so long
   bool IsFallingDown() const { return !onGround && velocity[1] < 0 && (IsJumping() || IsFalling() || action == Action::FlareKick || action == Action::Dive || action == Action::CancelJump); }
 
   // What the camera follows: his middle. While he pulls himself up a ledge, his middle is inside the edge of the wall at first,
@@ -397,6 +398,7 @@ private:
   float m_glideSpeed = 0;       // forward
   Vector m_push{};              // speed, for the time m_pushTime
   float m_pushTime = 0;
+  float m_lockedFor = 0; // seconds in which he cannot steer in the air
   bool m_isBounce = false;      // his jump began on the head of a creature
   std::array<float, 25> m_speeds{};
   std::size_t m_nextSpeed = 0;
