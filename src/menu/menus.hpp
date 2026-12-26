@@ -37,6 +37,8 @@ public:
   // Opens a menu on top of the others. Asks for a world if it is one.
   void Open(const std::string& level);
   void CloseAll();
+  // Vexx's level ends, and this one comes instead: the films in the middle and at the end of the game, and the credits
+  void LeaveWorldFor(const std::string& level);
   bool IsOpen() const { return !m_screens.empty(); }
   // Whether the world must stand still
   bool StopsWorld() const { return m_stopsWorld && IsOpen(); }

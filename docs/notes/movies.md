@@ -56,6 +56,11 @@ The links of the levels do it (see [links](links.md)). In the files in `data\lev
 | `midgamecinema` | `Cine2-ep.thp` | `world4\gate_beta` | Start: the same, after 0.28 s |
 | `endgamecinema` | `Cine3-ep.thp` | `endcredits` | Start: the same, after 0.25 s |
 
+- When a link in the game leads to a level in `frontend`, Vexx's level ends and the menus take over (`Menus::LeaveWorldFor`). So the films in the middle and
+  at the end play. Without the menus (`--level` alone) the port says that the level cannot be opened, and Vexx stays.
+- **The credits** (`endcredits`): an object with the code `Text Iterator` hands out the texts of `credits1.txm` and so on (`src/menu/text_iterator.hpp`, after
+  `TextIterator.cpp`). A link sends it the name `Next`, and it answers `More` or `Done`. The columns ask it with `Set` and `Set+1` to `Set+3`. `TIC` 4 is the
+  step from one group to the next. The special case 5 gives 1 second for every 20 letters. Seen for 400 seconds; not compared with the running original.
 - What leads there: `memorycard\newgame` and `memorycard\loadgame` to `openingcinema`; `world4\final\gate_cinema` to `midgamecinema`;
   `world6\final\level3\endgamefinal` to `endgamecinema`; `legalscreen` and `huds\death_transition` to `intro`; `intro` and
   `memorycard\mainmenu` to `attractmode`.

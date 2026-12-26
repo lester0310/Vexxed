@@ -3093,7 +3093,9 @@ int main(int argc, char* argv[]) {
       OpenRift(scene, options, hasFixedStep);
     if (scene.door && scene.vexx && !options.benchmark) {
       const Scene::Door door = *std::exchange(scene.door, std::nullopt);
-      if (auto next = GoThroughRift(door, options, scene)) {
+      if (menus && door.level.find("\\frontend\\") != std::string::npos) {
+        menus->LeaveWorldFor(door.level);
+      } else if (auto next = GoThroughRift(door, options, scene)) {
         enter(std::move(next));
       } else if ((next = GoThrough(door, options, scene, error))) {
         enter(std::move(next));

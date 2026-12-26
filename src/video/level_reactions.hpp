@@ -210,6 +210,10 @@ private:
     if (m_scene.direct)
       m_scene.direct(object, event);
   }
+  std::string AskIterator(std::size_t object, std::size_t from, std::string_view name) override {
+    return m_scene.menus ? m_scene.menus->AskIterator(object, from, name) : std::string();
+  }
+  float ReadingTime(std::size_t widget) override { return m_scene.menus ? m_scene.menus->ReadingTime(widget) : 0; }
   void UseMemoryCard(std::size_t object, const LinkEvent& event) override {
     if (m_scene.menus)
       m_scene.menus->UseMemoryCard(object, event);

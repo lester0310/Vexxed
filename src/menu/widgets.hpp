@@ -60,6 +60,7 @@ public:
   const Widget* Find(std::size_t object) const;
   // The event "Wdgt."
   void Change(std::size_t object, const LinkParameters& parameters);
+  void SetText(std::size_t object, const std::string& file, int number);
   void SetFocusable(std::size_t object, bool canHaveFocus);
 
   Widget::Box Place(const Widget& widget, const LevelLinks& links) const;
