@@ -9,7 +9,8 @@
 namespace vexxed {
 
 std::unique_ptr<Hud> Hud::Load(GameFiles& files, std::string& error) {
-  constexpr const char* kPictures[] = {"pickupheart", "redjar_nm", "redshard_nm", "healthmeter\\hpmeter_nm", "healthmeter\\hpmeter_gem_nm", "bubble-timer"};
+  constexpr const char* kPictures[] = {"pickupheart", "redjar_nm", "redshard_nm", "healthmeter\\hpmeter_nm", "healthmeter\\hpmeter_gem_nm", "bubble-timer",
+                                       "powerbar_nm", "powerfill_nm"};
   auto hud = std::unique_ptr<Hud>(new Hud);
   const auto read = [&](const std::string& name, Texture& out) {
     const auto data = files.Read(name, error);
@@ -32,7 +33,7 @@ std::unique_ptr<Hud> Hud::Load(GameFiles& files, std::string& error) {
 }
 
 void Hud::Draw() const {
-  // Everything is at the left. In a wide window it stays at the edge, and does not move to the middle.
+  // In a wide window all stays at the edges, the power at the right and the rest at the left, and does not move to the middle.
   const float side = SideWidth();
   for (const HudItem& item : m_items.Get()) {
     if (item.opacity <= 0)
@@ -42,9 +43,10 @@ void Hud::Draw() const {
       continue;
     }
     const Texture& picture = m_pictures[static_cast<std::size_t>(item.kind)];
-    const float x = item.x * kScreenWidth - side, y = item.y * kScreenHeight;
+    const bool isPower = item.kind == HudItem::Kind::Power, isAtRight = isPower || item.kind == HudItem::Kind::PowerBar;
+    const float x = item.x * kScreenWidth + (isAtRight ? side : -side), y = item.y * kScreenHeight;
     const float width = static_cast<float>(picture.width) * item.width / 2, height = static_cast<float>(picture.height) * item.height / 2;
-    DrawPicture(picture, {x - width, y - height, x + width, y + height}, {0, 0, 1, 1}, item.opacity, item.color);
+    DrawPicture(picture, {x - (isPower ? 2 * width : width), y - height, isPower ? x : x + width, y + height}, {0, 0, 1, 1}, item.opacity, item.color);
   }
 }
 
@@ -84,11 +86,12 @@ void Hud::Draw(const std::vector<Countdown>& countdowns) const {
 
 // All digits are equally far from each other, and white with a shadow.
 void Hud::DrawNumber(const HudItem& item, float side) const {
-  const std::string text = std::to_string(item.number);
+  const std::string text = (item.hasPlus ? "+" : "") + std::to_string(item.number);
   const auto opacity = static_cast<std::uint8_t>(std::clamp(item.opacity, 0.0f, 1.0f) * 255);
   const auto byte = [](float part) { return static_cast<std::uint8_t>(std::lround(part * 255)); };
   const float step = m_font.Get('3').width * item.width * 0.7f;
-  const float left = item.x * kScreenWidth - side - static_cast<float>(text.size()) * step / 2, top = item.y * kScreenHeight;
+  const auto length = static_cast<float>(text.size());
+  const float left = item.x * kScreenWidth + (item.isPower ? side - (length - 1) * step : -side - length * step / 2), top = item.y * kScreenHeight;
   for (const bool isShadow : {true, false}) {
     TextStyle style{item.width, {255, 255, 255, opacity}, {byte(item.color[0]), byte(item.color[1]), byte(item.color[2]), opacity}, item.height};
     if (isShadow)

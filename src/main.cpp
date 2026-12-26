@@ -1545,7 +1545,7 @@ void StrikeVexx(Scene& scene, std::size_t object, const vexxed::LinkEvent& event
 }
 
 constexpr char kGameValues[] = "data\\history\\game.hst";
-enum GameValue { kLives = 1, kHealth = 2, kShards = 7, kJars = 8, kHearts = 9, kSumoRound = 53, kSumoRoundsWon = 54 };
+enum GameValue { kLives = 1, kHealth = 2, kShards = 7, kJars = 8, kHearts = 9, kWorld = 52, kSumoRound = 53, kSumoRoundsWon = 54, kPower = 96, kMostPower = 97, kNewPower = 115 };
 
 // The two later forms of Yabu
 constexpr char kMonsterYabu[] = "Bosses: MonsterYabu", kSecondYabu[] = "Bosses: NormalYabu2";
@@ -1556,7 +1556,9 @@ void TellAboutHit(Scene& scene, std::size_t object, const vexxed::Creatures::Eve
   trigger.number = static_cast<int>(event.attack);
   const float health = scene.creatures->all.Get(event.creature).health;
   trigger.kind = vexxed::CauseKind::HitByVexx;
-  trigger.bits = event.amount > 0 ? 1 : 2;
+  constexpr std::uint32_t kDamage = 1, kNoDamage = 2, kCreature = 4;
+  trigger.bits = (event.amount > 0 ? kDamage : kNoDamage) | kCreature;
+  scene.reactions->Tell(scene.vexxEffects->object, trigger); // CPlayerAttack tells both: the sparks, the sound and the power are his links
   scene.reactions->Tell(object, trigger);
   if (event.amount > 0) {
     trigger.kind = vexxed::CauseKind::Damaged;
@@ -2057,6 +2059,15 @@ void UpdateHud(Scene& scene, float passed) {
     const auto saved = [&](int item) { return scene.reactions->Links().Saved(kGameValues, item); };
     std::tie(values.hearts, values.jars, values.shards, values.lives) = std::tuple(saved(kHearts), saved(kJars), saved(kShards), saved(kLives));
   }
+  if (scene.reactions) {
+    // CPowerBar::Update. The original collects the new power for as long as creatures are kept in the air; the port does not know that.
+    auto& links = scene.reactions->Links();
+    values.mostPower = links.Saved(kGameValues, kMostPower);
+    values.newPower = std::max(links.Saved(kGameValues, kNewPower), 0);
+    values.power = std::min(links.Saved(kGameValues, kPower) + values.newPower, values.mostPower);
+    links.SetSaved(kGameValues, kPower, values.power);
+    links.SetSaved(kGameValues, kNewPower, 0);
+  }
   values.health = vexx.health;
   if (const auto air = vexx.AirLeft())
     values.air = {(*air)[0], (*air)[1]};
@@ -2360,6 +2371,8 @@ void UpdateStage(Scene& scene, const vexxed::CameraControls& controls, float pas
     const std::uint32_t pressed = controls.menu & ~scene.heldButtons;
     const int choice = (pressed & Button::kY) != 0 ? 1 : (pressed & Button::kX) != 0 ? 2 : (pressed & Button::kA) != 0 ? 3 : (pressed & Button::kB) != 0 ? 4 : 0;
     const bool hadController = scene.stage->HasController();
+    if (scene.reactions)
+      scene.stage->SetWorld(scene.reactions->Links().Saved(kGameValues, kWorld));
     for (const Messages::Told& told : scene.stage->Update(real, {(controls.menu & Button::kA) != 0, (pressed & Button::kA) != 0, choice})) {
       LinkTrigger trigger;
       trigger.kind = CauseKind::Message;

@@ -1,4 +1,5 @@
-// What a scene shows over the level: texts in a box (see messages.hpp), and dark bars above and below the picture.
+// What a scene shows over the level: texts in a box (see messages.hpp), and dark bars above and below the picture. Also the name of the
+// world when a level begins (see level_name.hpp).
 #pragma once
 
 #include "files/font.hpp"
@@ -29,6 +30,9 @@ public:
   void RemoveBars() { m_wantsBars = false, m_bars = 0; } // at once
   bool HasBars() const { return m_wantsBars || m_bars > 0; }
   bool HasController() const { return m_messages.HasController(); }
+  // The world he is in: the value 52 of game.hst. Its name is there for some seconds at the start of a level. (The link that shows it again
+  // when the value changes is not for the GameCube.)
+  void SetWorld(int world) { m_world = world; }
   void Draw() const;
 
 private:
@@ -42,12 +46,15 @@ private:
   static std::optional<Letters> LoadLetters(GameFiles& files, const std::string& name, std::string& error);
   static std::optional<Texture> LoadPicture(GameFiles& files, const std::string& name, std::string& error);
   std::string FindText(const std::string& file, int number) const;
+  void DrawName(float side) const;
 
   Letters m_letters, m_oldLetters;
   Texture m_box, m_bar;
   std::array<std::optional<Texture>, 11> m_buttons;
   std::map<std::string, std::vector<GameTexts>> m_texts; // for each file, first in the language of the player
   Messages m_messages{m_letters.font, m_oldLetters.font};
+  int m_world = 0;
+  float m_seconds = 0; // since the start of the level
   bool m_wantsBars = false;
   float m_bars = 0; // how far they have come in
 };

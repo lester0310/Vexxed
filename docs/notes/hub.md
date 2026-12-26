@@ -118,7 +118,6 @@ Vexx also went once through the rift of each other door, 2 to 9, with a picture 
 - Rifts without `PO_L`, which lead to another place in the same level, do nothing.
 - Vexx has no movements of his own for some modes of the scenes (`gate_blast_start`, `idle`, `lose_powerup`). He just stands there.
 - The display with the health stays visible under the menu for the hearts.
-- The text "world and name" that the original shows when he enters a world is missing (`AstaranLevelName`, spawned by `admin`).
 - The first picture with two levels prepares the materials of both. With all 2000 objects of the world behind door 7, that was more than Aurora can
   hold, and the port stopped. Now two objects for each model are enough.
 - When he takes a heart, he turns towards it, but the camera of this scene only follows the heart. If he touches the heart from the other side, the

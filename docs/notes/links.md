@@ -199,7 +199,7 @@ Tests with `C`, `V1`, `V2`:
 | `ModeChange` | 41 | 207 | 0 | It does something else now: `Old`, `New`, names of `MODES`; empty fits all |
 | `Counter` | 217 | 0 | 0 | Its counter `N` got a value: `C` and `V` compare the new one, `OC` and `OV` the old one. 0 =, 1 not, 2 <, 3 <=, 4 >, 5 >=; without `C` it is 5 |
 | `Platform` | 194 | 0 | 0 | A platform that sinks: `C` 1 is down, 2 is up again |
-| `JHit` | 62 | 98 | 0 | Vexx hit it, or it was in the way (sent to Vexx then): `Atta` one of these attacks, `Kind` 1 with damage, 2 without, and 4 or 8, 16 or 32 in the same way for two other facts; all must fit. `Over` 2: other links of this kind do not happen (3 times) |
+| `JHit` | 62 | 98 | 0 | Vexx hit it, or it was in the way. The original tells it and Vexx; the port tells Vexx only about creatures: `Atta` one of these attacks, `Kind` 1 with damage, 2 without, and 4 or 8, 16 or 32 in the same way for two other facts; all must fit. `Over` 2: other links of this kind do not happen (3 times) |
 | `PathArrive` | 153 | 3 | 0 | It reached a point of its path: `Node` from 1, 0 any, below 0 the last; `PN` name of the path |
 | `PathDepart` | 136 | 0 | 0 | It left a point of its path. `Node` is compared with the point that comes next |
 | `Died` | 53 | 55 | 0 | It has no health left |

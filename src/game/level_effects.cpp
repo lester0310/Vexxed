@@ -407,6 +407,8 @@ int CountSpares(const std::string& file, int makers) {
     return 8;
   if (isIn("\\jinx\\powerups\\")) // the rock that closes around him, and his wings
     return 1;
+  if (isIn("\\pickups\\power\\")) // one for each blow; each is there for a moment
+    return 8;
   constexpr int kMost = 128; // the first level makes 100 shards at once
   return isIn("\\pickups\\") || isIn("\\shardheartget\\") || isIn("\\shards_newdefaults\\") ? std::clamp(makers, 1, kMost) : 0;
 }

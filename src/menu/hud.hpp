@@ -28,7 +28,7 @@ private:
   void DrawNumber(const HudItem& item, float side) const;
 
   HudItems m_items;
-  std::array<Texture, 6> m_pictures; // one for each HudItem::Kind before Number
+  std::array<Texture, 8> m_pictures; // one for each HudItem::Kind before Number
   Font m_font;
   Texture m_letters;
   std::optional<Texture> m_behindTime; // the picture behind a countdown
