@@ -107,14 +107,10 @@ void DrawPicture(const Texture& texture, const Rectangle& place, const Rectangle
   GXEnd();
 }
 
-void DrawColor(const Vector& color, float strength) {
-  // Also the sides of a wide window
-  const float side = SideWidth() + 1;
-  DrawBox(color, strength, {-side, 0, kScreenWidth + side, kScreenHeight});
-}
+namespace {
 
-void DrawBox(const Vector& color, float strength, const Rectangle& place) {
-  SetUpFlatDrawing();
+// After SetUpFlatDrawing
+void FillBox(const Vector& color, float strength, const Rectangle& place) {
   GXSetNumTexGens(0);
   GXSetNumTevStages(1);
   UseColor(color, strength);
@@ -130,6 +126,31 @@ void DrawBox(const Vector& color, float strength, const Rectangle& place) {
   GXPosition3f32(place.right, place.bottom, 0);
   GXPosition3f32(place.left, place.bottom, 0);
   GXEnd();
+}
+
+// Also the sides of a wide window
+Rectangle WholeWindow() {
+  const float side = SideWidth() + 1;
+  return {-side, 0, kScreenWidth + side, kScreenHeight};
+}
+
+} // namespace
+
+void Brighten(float factor) {
+  if (factor <= 1)
+    return;
+  // Adds a part of what is there to it.
+  const float part = std::min(factor - 1, 1.0f);
+  SetUpFlatDrawing();
+  GXSetBlendMode(GX_BM_BLEND, GX_BL_DSTCLR, GX_BL_ONE, GX_LO_CLEAR);
+  FillBox({part, part, part}, 1, WholeWindow());
+}
+
+void DrawColor(const Vector& color, float strength) { DrawBox(color, strength, WholeWindow()); }
+
+void DrawBox(const Vector& color, float strength, const Rectangle& place) {
+  SetUpFlatDrawing();
+  FillBox(color, strength, place);
 }
 
 } // namespace vexxed

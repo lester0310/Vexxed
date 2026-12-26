@@ -24,6 +24,7 @@
 #include "game/level_effects.hpp"
 #include "game/link_runner.hpp"
 #include "game/sky.hpp"
+#include "game/spot_shadows.hpp"
 #include "input/camera_input.hpp"
 #include "input/input_script.hpp"
 #include "menu/hud.hpp"
@@ -41,13 +42,16 @@
 #include "video/camera_path.hpp"
 #include "video/character.hpp"
 #include "video/flying_camera.hpp"
+#include "video/fog.hpp"
 #include "video/frame_times.hpp"
 #include "video/level_reactions.hpp"
+#include "video/lights.hpp"
 #include "video/material.hpp"
 #include "video/model.hpp"
 #include "video/particle_effects.hpp"
 #include "video/picture.hpp"
 #include "video/screenshot.hpp"
+#include "video/shadow.hpp"
 #include "video/text.hpp"
 
 #include <aurora/aurora.h>
@@ -375,6 +379,11 @@ struct Scene {
   std::optional<Door> door; // Vexx has gone through it
   vexxed::ScreenFlashes flashes;
   Sky sky;
+  struct Spots { // below characters and objects
+    vexxed::SpotShadows all;
+    std::size_t model; // in `level`
+  };
+  std::optional<Spots> spots;
   FrameTimes times;
   bool showsTimes = false;
   struct Sounds {
@@ -906,6 +915,7 @@ void LoadSky(vexxed::GameFiles& files, const Options& options, const vexxed::Lev
     }
     auto textures = LoadTextures(files, model->textureNames, cache);
     scene.sky.models.push_back({std::move(*model), std::move(textures), {vexxed::kNoChange}});
+    scene.sky.models.back().hasFog = backdrop.kind == vexxed::Level::Backdrop::Kind::WithOffset; // clouds
     scene.sky.backdrops.push_back(backdrop);
   }
   scene.sky.daySeconds = options.daySeconds;
@@ -963,10 +973,10 @@ void FindLevelBox(Scene& scene) {
       }
     }
   };
-  for (const auto& [model, textures, places, opacities] : scene.level) {
-    if (isEmpty(model))
+  for (const auto& placed : scene.level) {
+    if (isEmpty(placed.model))
       continue;
-    add(model, places);
+    add(placed.model, placed.places);
     if (hasGround)
       return;
   }
@@ -979,8 +989,10 @@ void ShowSolids(Scene& scene, bool show) {
   if (!show)
     return;
   scene.solidModels.clear(); // some may have moved
-  for (const auto& mesh : scene.solids.Meshes())
+  for (const auto& mesh : scene.solids.Meshes()) {
     scene.solidModels.push_back({vexxed::MakeVisible(mesh), {}, {}});
+    scene.solidModels.back().lit = vexxed::LitKind::None;
+  }
   for (const auto& object : scene.solids.Objects())
     if (object.isSolid)
       scene.solidModels[object.mesh].places.push_back(object.place);
@@ -1299,6 +1311,22 @@ void UpdateReactions(Scene& scene, float passed, const Mtx& view) {
   scene.reactions->UpdateSounds({vexx ? vexx->body.position : CameraPosition(view), {view[0][0], view[0][1], view[0][2]}});
 }
 
+void LoadSpots(vexxed::GameFiles& files, TextureCache& cache, Scene& scene) {
+  vexxed::SpotShadows all(*scene.links);
+  if (all.IsEmpty())
+    return;
+  std::string error;
+  const auto data = files.Read(vexxed::SpotShadows::kModel, error);
+  auto model = data ? vexxed::Model::Parse(*data, error) : std::nullopt;
+  if (!model) {
+    std::fprintf(stderr, "WARNING: The shadows of objects are missing: %s\n", error.c_str());
+    return;
+  }
+  auto textures = LoadTextures(files, model->textureNames, cache);
+  scene.spots = Scene::Spots{std::move(all), scene.level.size()};
+  scene.level.push_back({std::move(*model), std::move(textures), {}});
+}
+
 constexpr char kGameValues[] = "data\\history\\game.hst";
 enum GameValue { kLives = 1, kHealth = 2, kShards = 7, kJars = 8, kHearts = 9 };
 
@@ -1401,6 +1429,9 @@ bool LoadLevel(vexxed::GameFiles& files, const Options& options, const vexxed::L
     auto textures = LoadTextures(files, model->textureNames, cache);
     objects += group.places.size();
     scene.level.push_back({std::move(*model), std::move(textures), std::move(group.places)});
+    // The ground is always the first object.
+    if (group.object->number == 0 || (scene.links && scene.links->objects[group.object->number].type->isWorld))
+      scene.level.back().lit = vexxed::LitKind::World;
     modelObjects.push_back(std::move(group.numbers));
   }
   if (scene.level.empty() && scene.levelCharacters.empty()) {
@@ -1428,6 +1459,8 @@ bool LoadLevel(vexxed::GameFiles& files, const Options& options, const vexxed::L
   if (scene.links)
     LoadReactions(files, cache, modelObjects, characterObjects, solids, saved.empty() ? *scene.firstValues : saved, scene);
   LoadSky(files, options, *level, cache, scene);
+  if (scene.reactions)
+    LoadSpots(files, cache, scene);
   if (options.play && scene.links) {
     scene.solids.SetPoles(vexxed::FindPoles(*scene.links, read));
     scene.solids.SetWater(vexxed::FindWater(*scene.links, read));
@@ -1576,6 +1609,38 @@ void SetUpLevelCamera(const Options& options, Scene& scene, float degrees, const
   }
 }
 
+// Vexx's own shadow, and the spots below others
+void DrawShadows(Scene& scene, const Mtx view) {
+  vexxed::HideShadow();
+  if (!scene.reactions || scene.showsSolids)
+    return;
+  vexxed::Matrix place = vexxed::kNoChange;
+  if (scene.vexx)
+    place = scene.vexx->play.Place();
+  const vexxed::Vector middle = vexxed::Transform(place, {0, vexxed::Vexx::kSole, 0});
+  if (scene.spots) {
+    std::optional<vexxed::SpotShadows::Vexx> vexx;
+    if (scene.vexx && scene.vexxEffects)
+      vexx = {scene.vexxEffects->object, middle};
+    vexxed::PlacedModel& model = scene.level[scene.spots->model];
+    model.places.clear();
+    model.opacities.clear();
+    for (const auto& spot : scene.spots->all.Find(scene.reactions->Links(), scene.solids, CameraPosition(view), vexx)) {
+      model.places.push_back(spot.place);
+      model.opacities.push_back(spot.opacity);
+    }
+  }
+  if (!scene.vexx)
+    return;
+  const vexxed::PlacedCharacter& shown = scene.levelCharacters[scene.vexx->number];
+  const auto& [low, high] = std::tie(shown.character.low, shown.character.high);
+  const float size = std::max({high[0] - low[0], high[1] - low[1], high[2] - low[2]});
+  if (scene.vexx->play.Get().IsClimbing()) // the light is behind him, so that the shadow is on the wall
+    vexxed::DrawShadow(shown, vexxed::AimShadow(vexxed::Transform(place, {0, 20, 500}), middle, size, true), view);
+  else if (const auto light = scene.reactions->Links().Lights().ShadowSource(middle))
+    vexxed::DrawShadow(shown, vexxed::AimShadow(*light, middle, size), view);
+}
+
 void DrawScene(const Options& options, Scene& scene, long frame, float seconds, const vexxed::CameraControls& controls,
                float passed) {
   if (scene.movie) {
@@ -1621,8 +1686,14 @@ void DrawScene(const Options& options, Scene& scene, long frame, float seconds, 
       UpdateReactions(scene, passed, view);
     {
       const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Drawing);
-      if (!scene.showsSolids)
+      vexxed::SetFog(scene.reactions ? scene.reactions->Links().Fog() : scene.links ? scene.links->fog : vexxed::LevelFog());
+      if (scene.reactions)
+        vexxed::SetLights(scene.reactions->Links().Lights(), view);
+      DrawShadows(scene, view);
+      if (!scene.showsSolids) {
         DrawSky(scene.sky, view, passed);
+        vexxed::UseFog(vexxed::FogUse::Usual);
+      }
       vexxed::DrawModels(scene.showsSolids ? scene.solidModels : scene.level, scene.levelCharacters, view, seconds, frame == 0);
     }
     if (scene.effects) {
@@ -1631,11 +1702,14 @@ void DrawScene(const Options& options, Scene& scene, long frame, float seconds, 
       if (!scene.showsSolids)
         scene.effects->Draw(view, seconds, frame == 0);
     }
+    vexxed::UseFog(vexxed::FogUse::None);
     if (scene.hud && !scene.isFlying && !scene.path)
       UpdateHud(scene, passed);
     for (const vexxed::ScreenFlash& flash : scene.flashes.Get())
       vexxed::DrawColor(flash.color, flash.StrengthFrom(CameraPosition(view)));
     scene.flashes.Update(passed);
+    if (scene.reactions && !scene.showsSolids)
+      vexxed::Brighten(scene.reactions->Links().Lights().Tuning().Factor());
   }
   if (scene.character) {
     if (scene.animation)

@@ -140,7 +140,7 @@ goal = "The game starts and shows its title screen and menus."
   [[milestone.task]]
   title = "Textures, materials and render stages"
   status = "doing"
-  note = "Fixed models are drawn with their textures and baked light, and characters move with their animations under a simple lamp. Moving textures such as water play, and reflections, masks and details are drawn. Missing: the lights of the game, shadows and fog. Not compared with the original yet."
+  note = "Fixed models are drawn with their textures and baked light, and characters move with their animations. The lights and the fog of each level work and change with the time of day, Vexx has a shadow in his shape, and others have round ones. Moving textures such as water play, and reflections, masks and details are drawn. Missing: menus and texts as bright as in the original, and the fog of portals. Not compared with the original yet."
 
   [[milestone.task]]
   title = "Controller and keyboard input"
@@ -161,7 +161,7 @@ goal = "One level can be played from start to finish."
   [[milestone.task]]
   title = "A level loads and is drawn"
   status = "doing"
-  note = "vexxed --level draws the ground, the visible objects and the characters of 89 levels; 17 more are menus and displays that need the menu code. Vexx goes from level to level through 106 entrances. The sky changes with the time of day, and water and clouds move. Missing: fog, lights, and loading through the game's own code."
+  note = "vexxed --level draws the ground, the visible objects and the characters of 89 levels; 17 more are menus and displays that need the menu code. Vexx goes from level to level through 106 entrances. The sky changes with the time of day, and water and clouds move. Missing: loading through the game's own code."
 
   [[milestone.task]]
   title = "Characters are animated"

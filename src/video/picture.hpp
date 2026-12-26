@@ -43,6 +43,8 @@ void DrawPicture(const Texture& texture, const Rectangle& place);
 void DrawPicture(const Texture& texture, const Rectangle& place, const Rectangle& part, float opacity, const Vector& color = {1, 1, 1});
 // One color in a part of the screen. The numbers are as in DrawColor.
 void DrawBox(const Vector& color, float strength, const Rectangle& place);
+// Makes all that has been drawn so far brighter: 1 changes nothing, and more than 2 is not possible.
+void Brighten(float factor);
 
 // Covers the whole window. `color`: red, green and blue from 0 to 1. `strength`: 0 changes nothing, 1 leaves nothing else to see
 void DrawColor(const Vector& color, float strength);

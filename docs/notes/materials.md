@@ -21,6 +21,7 @@ Of 3,437 materials, 806 have kind 10 and 775 have reflections, also Vexx's glove
   `src/video/material.cpp` gives them to the chip.
 - **Order**: baked light, pictures, mask or shiny picture with its next layer, glow, reflections, details. If there are
   two pictures, the light comes at the very end, and so also falls on the reflection.
+- **Baked light** takes two steps, and what comes out depends on the lights of the level: see [lights.md](lights.md).
 - **The place in a reflection** comes from the direction of the surface and from how the camera is turned:
   `u = 0.5 - 0.5 * (normal · right)`, `v = 0.5 - 0.5 * (normal · up)`. The position does not matter, so a flat surface has
   one colour, which changes when the camera turns.
@@ -51,12 +52,7 @@ Of 3,437 materials, 806 have kind 10 and 775 have reflections, also Vexx's glove
 ## 4. Uncertain or missing
 
 - Nothing was compared with the running original yet.
-- **Baked light is simpler than in the original.** There, the light of a vertex is multiplied with the lights of the level
-  first (`fn_801FF44C`). Then the baked light is `picture + 2 * vertex - 1` (`lbl_802A7E64` is 1, modes 6 and 7), not
-  `picture * vertex`. A trial with only the second half made everything far too bright, so both belong to the lights of
-  the game, which are still missing. Until then, objects without baked light, such as the gears in
-  `mechhead_interior`, are too bright, and dark rooms may be too dark. This changes the look of reflections too.
-- Shadows of the game (steps 22 and 23), fog, and the waves of one special kind of water (`isShadowed`, which really
-  bends the picture) are missing.
+- The waves of one special kind of water (`isShadowed`, which really bends the picture) are missing. For shadows see
+  [shadows.md](shadows.md).
 - With holes in a material, the original cuts at an opacity of 160 of 255, the port at 128.
 - Some combinations that no visible model uses, such as three pictures after each other, are left out.
