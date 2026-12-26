@@ -37,6 +37,7 @@ public:
   void Balance(int side) { m_vexx.Balance(side); }
   void Throw(const Vector& speed);
   void FakeRun(bool runs);
+  void Pose(std::string_view mode);
   void Protect(bool isProtected) { m_vexx.Protect(isProtected); }
   void ChangePower(std::string_view mode);
   void LetTwitch(bool on) { m_vexx.LetTwitch(on); }

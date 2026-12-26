@@ -56,6 +56,27 @@ void LevelLinks::UpdateButtons() {
   m_buttons.pressed = m_buttons.released = 0;
 }
 
+// ActivateNearbyInteractiveActor and ActorProximityAllowsActivation: the first one in the level counts, not the nearest.
+bool LevelLinks::Use(const Vector& position, const Vector& forward, Output& output) {
+  using namespace vector_math;
+  constexpr float kNear = 3, kCosine = 0.70710678f; // up to 45 degrees to each side
+  for (const std::size_t i : m_usables) {
+    const State& state = m_objects[i].state;
+    const Vector way = state.position - position;
+    const float flat = std::hypot(way[0], way[2]);
+    if (!state.isOn || !state.IsActive() || Length(way) >= kNear || way[0] * forward[0] + way[2] * forward[2] < flat * kCosine)
+      continue;
+    m_output = &output;
+    LinkTrigger trigger;
+    trigger.kind = CauseKind::PlayerUse;
+    trigger.other = OtherOf(m_vexx.object);
+    Handle(i, trigger);
+    m_output = nullptr;
+    return true;
+  }
+  return false;
+}
+
 bool LevelLinks::FitsButtons(const LinkParameters& cause) const {
   const std::uint32_t down = cause.Bits("down"), up = cause.Bits("up");
   if ((m_buttons.held & down) != down || (m_buttons.held & up) != 0)

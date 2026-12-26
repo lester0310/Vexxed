@@ -108,6 +108,13 @@ void Play::FakeRun(bool runs) {
     m_changesBetween.push_back({before, m_vexx.action, m_vexx.onGround});
 }
 
+void Play::Pose(std::string_view mode) {
+  const Vexx::Action before = m_vexx.action;
+  m_vexx.Pose(mode);
+  if (m_vexx.action != before)
+    m_changesBetween.push_back({before, m_vexx.action, m_vexx.onGround});
+}
+
 void Play::ChangePower(std::string_view mode) {
   const Vexx::Action before = m_vexx.action;
   m_vexx.ChangePower(mode);
