@@ -20,8 +20,8 @@ namespace vexxed {
 
 enum class Species {
   Podling, Puggle, Flymbee, Hulk,
-  // See creature_kinds.cpp, creature_brutes.cpp, creature_ghosts.cpp, creature_holders.cpp, creature_diggers.cpp
-  // and creature_bugs.cpp.
+  // See creature_kinds.cpp, creature_brutes.cpp, creature_ghosts.cpp, creature_holders.cpp, creature_diggers.cpp,
+  // creature_bugs.cpp and creature_swimmers.cpp.
   ShadowMinion, Flemblossom1, Flemblossom2, ShadowCreep, ShadowWraith,
   Krunk, Moddax, YabuGuard, GooBeast,
   Whisper, Snicker, HobbleTrod, Flopper, BlastBug, Sliph, Shark, BoulderDasher
