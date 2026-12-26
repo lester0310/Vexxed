@@ -22,7 +22,7 @@ with the running game yet.
 |---|---:|---:|---:|---:|---:|
 | [Vexx](#1-vexx) | 250 KB | 9 | 7 | 6 |  |
 | [Cameras](#2-cameras) | 65 KB | 4 | 2 | 3 |  |
-| [Enemies](#3-enemies) | 175 KB | 7 | 4 | 1 | 1 |
+| [Enemies](#3-enemies) | 175 KB | 8 | 4 |  | 1 |
 | [Bosses](#4-bosses) | 65 KB |  | 4 | 2 |  |
 | [Links: what reacts to what](#5-links-what-reacts-to-what) | 140 KB | 1 | 3 |  |  |
 | [Levels, objects and machines](#6-levels-objects-and-machines) | 325 KB | 4 | 9 | 3 |  |
@@ -36,7 +36,7 @@ with the running game yet.
 | [Movies](#14-movies) | 20 KB | 1 |  |  |  |
 | [Reading the game's files](#15-reading-the-games-files) | 30 KB | 1 |  | 1 | 1 |
 | [Replaced, not ported](#16-replaced-not-ported) | 440 KB |  |  |  | 3 |
-| **Together** | | **39** | **48** | **20** | **6** |
+| **Together** | | **40** | **48** | **19** | **6** |
 
 "Original code" is the size of the compiled code, to show how heavy a part is. It is an estimate: about 210 KB of it belongs to functions
 without a clear name, which were counted with their neighbours. It is **not** a percentage of what is done, because the port is written
@@ -47,11 +47,10 @@ anew and does not follow the original function by function.
 1. **Comparing with the running original.** Nothing on this page is proven without it.
 2. **Cameras of the levels:** `CameraVector` (235 objects in 39 levels) and `CameraPath` (20 in 9) do nothing yet.
 3. **Monitors:** `ProximityMonitor` (85 objects in 53 levels) and `LineMonitor` (14 in 7) tell other objects how near Vexx is. The port ignores them.
-4. **Generators** that make new creatures now and then: 26 objects in 7 levels.
-5. **The first-person view**, on land and in water.
-6. **The boss of `mummyarena`**, and the small creatures that come out of a Goo Beast.
-7. **Machines and water:** rods, sliding along paths, platforms that tilt, currents, water that is turned on or off.
-8. **Sounds:** the music of the night, music after an introduction, and the event that changes the volume of kinds of sounds.
+4. **The first-person view**, on land and in water.
+5. **The boss of `mummyarena`**, and the small creatures that come out of a Goo Beast.
+6. **Machines and water:** rods, sliding along paths, platforms that tilt, currents, water that is turned on or off.
+7. **Sounds:** the music of the night, music after an introduction, and the event that changes the volume of kinds of sounds.
 
 ## 1. Vexx
 
@@ -119,10 +118,10 @@ Notes: [scenes](notes/scenes.md)
 | HobbleTrod | 🟡 | Side branches of its lightning |
 | Sliph, Shark, Rex | 🟡 | The neck or head does not turn to Vexx |
 | Goo Beast | 🟡 | The small ones that come out of it (`MiniGooBeast`) |
-| Generator | ⬜ | 26 objects in 7 levels |
+| Generator, Shrieker | ✅ | Creatures that come out of nowhere, in 7 levels. The snowballs of the igloo fall, but Vexx cannot touch or carry them |
 | Flink, Snuffle, TikTok | ➖ | The code is there, but no level has one |
 
-Notes: [creatures](notes/creatures.md)
+Notes: [creatures](notes/creatures.md), [generators](notes/generators.md)
 
 ## 4. Bosses
 

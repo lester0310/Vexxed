@@ -211,6 +211,10 @@ static void TestCauses() {
   hit.bits = 3;
   CHECK(Once(Cause("Collided"), hit) == "x" && Once(Cause("Collided"), {CauseKind::Collided}) == "x");
   CHECK(Once(Cause("Collided", {Value("types", 4), Words("s", "$\\data\\rock.atr"), Words("n", "big")}), hit) == "x");
+  LinkTrigger plain = hit;
+  plain.type = "data\\rock.atr"; // as the port names it
+  CHECK(Once(Cause("Collided", {Words("s", "$/Data\\Rock.atr")}), plain) == "x");
+  CHECK(Once(Cause("Collided", {Words("s", "$/Data\\Stone.atr")}), plain) == "");
   CHECK(Once(Cause("Collided", {Value("types", 1)}), hit).empty() && Once(Cause("Collided", {Words("n", "Small")}), hit).empty());
   CHECK(Once(Cause("Collided", {Value("many", 9), Value("monly", 3), Value("mnever", 4)}), hit) == "x");
   CHECK(Once(Cause("Collided", {Value("monly", 5)}), hit).empty() && Once(Cause("Collided", {Value("mnever", 2)}), hit).empty());

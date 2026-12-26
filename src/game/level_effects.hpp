@@ -18,6 +18,7 @@
 #include "files/vector.hpp"
 #include "files/paths.hpp"
 #include "files/way_points.hpp"
+#include "game/generators.hpp"
 #include "game/level_fog.hpp"
 #include "game/bounce.hpp"
 #include "game/harm.hpp"
@@ -83,6 +84,10 @@ struct LinkedLevel {
     float ground = 0;         // as in Level: the model of a character stands this much below its position
     std::vector<HotPoint> hotPoints;
     std::vector<Ball> balls; // only of pickups, and of Yabu's fire
+    // Of what falls and rolls, and is neither a creature nor something that Vexx takes, such as a snowball
+    float fallRadius = 0; // 0: it is no such thing
+    float elasticity = 1; // this part of its speed it keeps when it hits something
+    float friction = 0;
     std::vector<Ball> targets; // only of what has no model and feels blows, see blow_targets.hpp
     float gravity = 0;       // of the usual one. Only spares fall.
     TypeLinks links;
@@ -123,10 +128,12 @@ struct LinkedLevel {
     std::optional<TextPart> portal = {};
     std::optional<int> counters = {};      // how many it has, if that is not as in its type
     std::optional<float> health = {};      // the same for this
+    std::optional<GeneratorSettings> generator = {}; // if it is one, see generators.hpp
     int group = 0; // that the event "Group." shows and hides together; 0: none
     std::uint32_t pathId = 0; // of the path that it follows from the start; 0: none
     OwnValue own = {};
-    bool isSpare = false; // it is not there until the event "SpawnActor" needs one of its type
+    bool isSpare = false; // it is not there until the event "SpawnActor" or a generator needs one of its type
+    std::shared_ptr<const Type> spareType = {}; // what it was at first, if it is a spare: the night can change `type`
     std::optional<LevelLight> light = {}; // if it is one
     SpotShadow shadow = {};
     std::optional<std::uint32_t> kinds = {}; // the bits of its own setting TYPE, instead of those of its type

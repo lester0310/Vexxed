@@ -169,7 +169,7 @@ void LevelReactions::FindTouches(const vexxed::Vexx& vexx, LevelLinks::Visitor& 
   visitor.isOnGround = vexx.onGround;
   const Vector ways[] = {{0, -kReach, 0}, vexx.Forward() * kReach, {0, kReach, 0}, Direction(vexx.velocity, {}) * kReach};
   for (const Solid& solid : m_solids) {
-    if (!(solid.feelsTouch || solid.hasMoved) || !(solid.isGhost ? m_links.Get(solid.object).IsActive() : m_links.Get(solid.object).IsSolid()))
+    if (!(solid.feelsTouch || solid.hasMoved) || !m_links.Get(solid.object).IsSolid()) // also ghosts are only there while their collision is on
       continue;
     const auto& box = m_scene.solids.Objects()[solid.solid];
     bool isNear = true;

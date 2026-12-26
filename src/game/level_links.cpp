@@ -566,7 +566,7 @@ void LevelLinks::UpdateRegions() {
 // HandleCollisionToActor and HandleCarrierChange
 void LevelLinks::UpdateTouches() {
   for (const Touch& touch : m_vexx.touches) {
-    if (!m_objects[touch.object].state.IsActive())
+    if (!m_objects[touch.object].state.IsSolid())
       continue;
     LinkTrigger trigger = TriggerByVexx(CauseKind::Collided);
     trigger.bits = touch.types;

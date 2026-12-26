@@ -14,6 +14,15 @@ constexpr int kMostRepeats = 1000;
 bool TextFits(const std::string& wanted, std::string_view text) { return wanted.empty() || SameName(wanted, text); }
 
 // An empty filter fits everything, also when there is no other object.
+// Causes name a file with "$/" in front of the folder "data", or with a drive.
+std::string_view FromData(std::string_view file) {
+  constexpr std::string_view kData = "data";
+  for (std::size_t i = 0; i + kData.size() < file.size(); ++i)
+    if ((i == 0 || file[i - 1] == '/' || file[i - 1] == '\\') && SameName(file.substr(i, kData.size()), kData))
+      return file.substr(i);
+  return file;
+}
+
 bool OtherFits(const LinkCause& cause, const LinkTrigger& trigger) {
   const LinkParameters& parameters = cause.parameters;
   const bool isDrop = cause.kind == CauseKind::Drop || cause.kind == CauseKind::Dropped;
@@ -21,7 +30,7 @@ bool OtherFits(const LinkCause& cause, const LinkTrigger& trigger) {
   if (kinds != 0 && (trigger.kinds & kinds) == 0)
     return false;
   const std::string& type = parameters.Text("s");
-  return (type.empty() || SameFileName(type, trigger.type)) && TextFits(parameters.Text("n"), trigger.objectName);
+  return (type.empty() || SameFileName(FromData(type), FromData(trigger.type))) && TextFits(parameters.Text("n"), trigger.objectName);
 }
 
 bool PathFits(const LinkCause& cause, const LinkTrigger& trigger) {

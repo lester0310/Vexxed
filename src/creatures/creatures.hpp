@@ -36,6 +36,7 @@ public:
   std::size_t Add(CreatureSettings settings, const Vector& position, float yaw);
   // It becomes another one, for example at night.
   void Replace(std::size_t creature, CreatureSettings settings, const Vector& position, float yaw);
+  void LetDieForever(std::size_t creature); // what a generator has made does not come back after its death
   std::size_t Count() const { return m_creatures.size(); }
   const Creature& Get(std::size_t creature) const { return m_creatures[creature].body; }
   Shown Show(std::size_t creature) const;
@@ -69,7 +70,7 @@ public:
 
 private:
   struct One {
-    std::unique_ptr<const CreatureSettings> settings;
+    std::unique_ptr<CreatureSettings> settings;
     Creature body;
     Shown last;
     std::size_t partner = kNone; // of a Blast Bug, and which of them leads

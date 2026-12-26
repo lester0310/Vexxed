@@ -9,7 +9,7 @@ namespace vexxed {
 using namespace vector_math;
 
 Creatures::One Creatures::Make(CreatureSettings settings, const Vector& position, float yaw) {
-  auto kept = std::make_unique<const CreatureSettings>(std::move(settings));
+  auto kept = std::make_unique<CreatureSettings>(std::move(settings));
   Creature body(*kept, position, yaw, m_random);
   const Shown now = Now(body);
   return {std::move(kept), std::move(body), now, kNone, false};
@@ -23,6 +23,8 @@ std::size_t Creatures::Add(CreatureSettings settings, const Vector& position, fl
 void Creatures::Replace(std::size_t creature, CreatureSettings settings, const Vector& position, float yaw) {
   m_creatures[creature] = Make(std::move(settings), position, yaw);
 }
+
+void Creatures::LetDieForever(std::size_t creature) { m_creatures[creature].settings->returns = 0; }
 
 Creatures::Shown Creatures::Show(std::size_t creature) const {
   const One& one = m_creatures[creature];

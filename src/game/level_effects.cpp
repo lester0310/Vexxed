@@ -119,6 +119,7 @@ public:
     PlatformSettings platform;
     RopeSettings rope;
     HarmSettings harm;
+    std::optional<GeneratorSettings> generator;
     BounceSettings bounce;
     PathSettings path;
     LevelFog fog;
@@ -203,6 +204,7 @@ public:
       object.isUpdated = type->showing.isUpdated;
       object.showsEffects = type->showing.ShowsEffects();
       object.isSpare = true;
+      object.spareType = object.type;
     }
   }
 
@@ -272,6 +274,10 @@ private:
         type.bounce.Apply(part);
         Apply(part, type.own);
         out.gravity = Real(ReadNumber(part, "gravity", 0));
+        out.elasticity = std::clamp(Real(ReadNumber(part, "elasticity", 1)), 0.0f, 1.0f);
+        out.friction = std::max(Real(ReadNumber(part, "friction", 0)), 0.0f);
+        if (SameName(out.code, GeneratorSettings::kCode))
+          type.generator.emplace().Apply(part);
         type.path.Apply(part);
         type.fog.Apply(part);
         type.shadow.Apply(part);
@@ -288,6 +294,10 @@ private:
       ReadBalls(*shapes, out.balls);
     else if (shapes && out.model.empty() && out.health > 0 && SameName(out.code, "Creature"))
       ReadBalls(*shapes, out.targets);
+    else if (std::vector<LinkedLevel::Ball> balls; shapes && !out.model.empty() && !out.isCharacter && out.gravity > 0 && out.elasticity < 1) {
+      ReadBalls(*shapes, balls);
+      out.fallRadius = balls.empty() ? 0 : balls[0].radius;
+    }
     return type;
   }
 
@@ -338,6 +348,7 @@ private:
     object.bounce = type->bounce;
     object.shadow = type->shadow;
     object.own = type->own;
+    object.generator = type->generator;
     PathSettings path = type->path;
     path.Apply(part);
     if (const TextPart* settings = part.Find("actor_variables")) {
@@ -348,6 +359,8 @@ private:
         object.rope->Apply(*settings);
       object.harm.Apply(*settings);
       object.bounce.Apply(*settings);
+      if (object.generator)
+        object.generator->Apply(*settings);
       object.lock.Apply(*settings);
       constexpr std::uint32_t kUsable = 2;
       object.isUsable = (static_cast<std::uint32_t>(std::clamp(ReadNumber(*settings, "a_fl", 0), 0.0, 4294967295.0)) & kUsable) != 0;
@@ -455,6 +468,14 @@ void AddSpares(LinkedLevel& level, Loader& loader) {
   std::map<const LinkedLevel::Type*, Files> byType;
   std::map<std::string, int> makers; // how many there are for each file
   Files added;
+  std::map<std::string, int> generated;
+  for (const LinkedLevel::Object& object : level.objects)
+    if (object.generator)
+      generated[object.generator->file] += object.generator->CountSpares();
+  constexpr int kMostGenerated = 64;
+  for (const auto& [file, count] : generated)
+    if (count > 0 && added.insert(file).second)
+      loader.AddSpares(file, std::min(count, kMostGenerated));
   const auto find = [&](std::size_t object) {
     const LinkedLevel::Type& type = *level.objects[object].type;
     const auto [found, isNew] = byType.try_emplace(&type);

@@ -200,7 +200,30 @@ void LevelLinks::DropOnVexx(std::size_t fireball) {
   ChangeState(fireball, next);
 }
 
-// It keeps all its speed when it hits something, because all that can fall now has the elasticity 1.
+// It hits something and slides on, as BounceBack of CBasicPhysics lets it. The original takes the friction from the force that presses it to
+// the ground; here that is its weight.
+void LevelLinks::Roll(std::size_t object, Vector way, float radius, float seconds) {
+  const LinkedLevel::Type& type = *m_level.objects[object].type;
+  constexpr float kGravity = 9.8f;
+  State& state = m_objects[object].state;
+  for (int i = 0; i < 3 && Length(way) > 0; ++i) {
+    const auto bump = state.isSolid ? m_output->FindBump(state.position, way, radius) : std::nullopt;
+    state.position = state.position + way * (bump ? bump->part : 1);
+    if (!bump)
+      break;
+    const Vector& normal = bump->normal;
+    if (const float into = Dot(state.speed, normal); into < 0) {
+      const Vector side = state.speed - normal * into;
+      const float drop = type.friction * kGravity * type.gravity * std::max(normal[1], 0.0f) * seconds, length = Length(side);
+      state.speed = (length > drop ? side * (1 - drop / length) : Vector{}) - normal * (into * type.elasticity);
+    }
+    way = way * (1 - bump->part);
+    way = way - normal * std::min(Dot(way, normal), 0.0f);
+  }
+  SetPlace(object);
+}
+
+// It keeps all its speed when it hits something, unless it is one of those that roll.
 void LevelLinks::Fly(std::size_t object, float seconds) {
   constexpr float kGravity = 9.8f;
   constexpr std::uint32_t kWorld = 2; // the kind of the ground
@@ -209,6 +232,8 @@ void LevelLinks::Fly(std::size_t object, float seconds) {
   const Vector way = state.speed * seconds;
   if (const Platform* platform = PlatformOf(object); platform && LandsPlatform(*platform, way))
     return;
+  if (const float radius = m_level.objects[object].type->fallRadius; radius > 0)
+    return Roll(object, way, radius * state.scale[0], seconds);
   const auto& balls = m_level.objects[object].type->balls;
   const auto bump = state.isSolid && !balls.empty() ? m_output->FindBump(state.position, way, balls[0].radius * state.scale[0]) : std::nullopt;
   state.position = state.position + way * (bump ? bump->part : 1);

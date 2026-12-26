@@ -429,6 +429,7 @@ private:
   bool HasSpares(const std::string& type) const; // whether there are objects that "SpawnActor" can use for this type
   std::size_t Appear(const std::string& type, const Vector& position, const Vector& degrees, std::size_t maker); // kNone: there is no spare
   void Fly(std::size_t object, float seconds);
+  void Roll(std::size_t object, Vector way, float radius, float seconds);
 
   // In heart_choice.cpp
   void ChooseHeart(int action, std::size_t source, std::size_t target);

@@ -27,6 +27,7 @@
 #include "game/screen_shake.hpp"
 #include "game/level_effects.hpp"
 #include "game/hit_flash.hpp"
+#include "game/generators.hpp"
 #include "game/hub.hpp"
 #include "game/level_time.hpp"
 #include "game/link_runner.hpp"
@@ -412,6 +413,7 @@ struct Scene {
     std::vector<std::pair<std::size_t, std::shared_ptr<const vexxed::LinkedLevel::Type>>> becoming; // objects that change into this type
   };
   std::optional<Creatures> creatures;
+  std::optional<vexxed::Generators> generators;
   struct HitFlashes {
     vexxed::HitLooks looks;
     vexxed::VexxFlash vexx;
@@ -1709,6 +1711,29 @@ void LoadCreatures(vexxed::GameFiles& files, TextureCache& cache, const std::vec
   scene.creatures = std::move(out);
 }
 
+// A creature gets the looks and the settings of this type. `yaw`: radians. False: it cannot
+bool TurnInto(Scene& scene, std::size_t number, const std::shared_ptr<const vexxed::LinkedLevel::Type>& type, float yaw) {
+  auto& creatures = *scene.creatures;
+  auto& show = creatures.shows[number];
+  auto& self = scene.links->objects[show.object];
+  const auto later = creatures.later.find(type.get());
+  if (later == creatures.later.end())
+    return false;
+  const auto& [character, textures] = later->second;
+  const vexxed::Vector scale = ScaleAs(self, *type);
+  auto settings = ReadCreature(nullptr, self, *type, scale, character.bones.size(), scene);
+  if (!settings)
+    return false;
+  self.scale = scale;
+  self.type = type;
+  creatures.all.Replace(number, std::move(*settings), self.position, yaw);
+  auto& placed = scene.levelCharacters[show.character];
+  placed.character = character;
+  placed.vertices = character.vertices;
+  placed.textures = textures;
+  return true;
+}
+
 // Creatures that a link has changed into another type, mostly because the night begins or ends: they appear again where they began.
 void ChangeCreatures(Scene& scene) {
   auto& creatures = *scene.creatures;
@@ -1718,29 +1743,28 @@ void ChangeCreatures(Scene& scene) {
     if (show == creatures.shows.end() || (later == creatures.later.end() && type != scene.links->objects[object].type))
       continue;
     const auto number = static_cast<std::size_t>(show - creatures.shows.begin());
-    auto& self = scene.links->objects[object];
+    const auto& self = scene.links->objects[object];
     if (type == self.type) // its links say so when it dies
       show->deadFor = 0;
     if (creatures.all.Get(number).IsHarmless() || type == self.type)
       continue;
-    const auto& [character, textures] = later->second;
-    const vexxed::Vector scale = ScaleAs(self, *type);
-    auto settings = ReadCreature(nullptr, self, *type, scale, character.bones.size(), scene);
-    if (!settings)
-      continue;
-    self.scale = scale;
-    self.type = type;
     constexpr float kRadians = 3.14159265f / 180;
-    creatures.all.Replace(number, std::move(*settings), self.position, self.degrees[1] * kRadians);
+    if (!TurnInto(scene, number, type, self.degrees[1] * kRadians))
+      continue;
+    if (self.isSpare)
+      creatures.all.LetDieForever(number);
     creatures.things->Drop(object);
-    auto& placed = scene.levelCharacters[show->character];
-    placed.character = character;
-    placed.vertices = character.vertices;
-    placed.textures = textures;
     scene.movements[show->character].bones.clear();
     *show = {object, show->character, nullptr, 0, {}, {}, 0, self.position, std::nullopt, show->returned};
     scene.reactions->Renew(object);
   }
+}
+
+// Whether the picture may show a part of this ball; also a little beside the picture
+bool IsInView(const vexxed::Matrix& view, const vexxed::Vector& place, float radius) {
+  const vexxed::Vector seen = vexxed::Transform(view, place);
+  const float depth = -seen[2] + radius;
+  return depth > 0 && std::fabs(seen[0]) < depth * 1.5f + radius && std::fabs(seen[1]) < depth + radius;
 }
 
 // Dead creatures come back where they began, after a while and only when nobody looks there.
@@ -1750,8 +1774,7 @@ void BringBackCreatures(Scene& scene, float passed) {
   const vexxed::Matrix view = scene.vexx->play.View();
   const auto isSeen = [&](const vexxed::Vector& place, float radius) {
     const vexxed::Vector seen = vexxed::Transform(view, place);
-    const float depth = -seen[2] + radius, distance = std::hypot(seen[0], seen[2]);
-    return distance < kNearest || (depth > 0 && std::fabs(seen[0]) < depth * 1.5f + radius && std::fabs(seen[1]) < depth + radius); // a little more than the picture
+    return std::hypot(seen[0], seen[2]) < kNearest || IsInView(view, place, radius);
   };
   for (std::size_t i = 0; i < creatures.shows.size(); ++i) {
     auto& show = creatures.shows[i];
@@ -1904,18 +1927,56 @@ void PrepareYabu(Scene& scene, std::size_t creature) {
       scene.reactions->Conceal(i, true);
 }
 
-// One of the spare wraiths begins to live.
-void SummonWraith(Scene& scene, const vexxed::Creatures::Event& event) {
+// This spare has just appeared here, and begins to live if it is a creature. Returns its number in `creatures`, or nothing.
+std::optional<std::size_t> BringToLife(Scene& scene, std::size_t object, const vexxed::Vector& place, float yaw) {
+  if (!scene.creatures)
+    return std::nullopt;
   auto& [all, shows, things, later, becoming] = *scene.creatures;
-  const std::size_t object = scene.reactions->Spawn(std::string(event.name), event.push);
   const auto show = std::find_if(shows.begin(), shows.end(), [&](const auto& one) { return one.object == object; });
   if (show == shows.end())
-    return;
+    return std::nullopt;
   const auto number = static_cast<std::size_t>(show - shows.begin());
-  all.Replace(number, vexxed::CreatureSettings(all.Get(number).Settings()), event.push, event.amount);
-  all.Serve(number, event.creature);
+  all.Replace(number, vexxed::CreatureSettings(all.Get(number).Settings()), place, yaw);
   scene.movements[show->character].bones.clear();
-  *show = {object, show->character, nullptr, 0, {}, {}, 0, event.push, std::nullopt, 0};
+  *show = {object, show->character, nullptr, 0, {}, {}, 0, place, std::nullopt, 0};
+  return number;
+}
+
+void SummonWraith(Scene& scene, const vexxed::Creatures::Event& event) {
+  const std::size_t object = scene.reactions->Spawn(std::string(event.name), event.push);
+  if (const auto wraith = BringToLife(scene, object, event.push, event.amount))
+    scene.creatures->all.Serve(*wraith, event.creature);
+}
+
+// CGenerator::Generate
+void UpdateGenerators(Scene& scene, float passed) {
+  if (!scene.generators || !scene.vexx)
+    return;
+  const vexxed::Matrix view = scene.vexx->play.View();
+  const auto eye = vexxed::Invert(view).value_or(vexxed::kNoChange);
+  const vexxed::Generators::Camera camera{{eye[0][3], eye[1][3], eye[2][3]}, [&](const vexxed::Vector& place, float radius) { return IsInView(view, place, radius); }};
+  auto& reactions = *scene.reactions;
+  if (scene.creatures) // the spares that the night has changed are again as they were, or they would not be found
+    for (std::size_t i = 0; i < scene.creatures->shows.size(); ++i) {
+      const std::size_t object = scene.creatures->shows[i].object;
+      const auto& self = scene.links->objects[object];
+      if (self.isSpare && self.spareType && self.type != self.spareType && reactions.Links().Get(object).isRemoved)
+        TurnInto(scene, i, self.spareType, 0);
+    }
+  scene.generators->Update(passed, reactions.Links(), scene.vexx->play.Get().position, camera, [&](std::size_t generator, const std::string& file, const vexxed::Vector& place) {
+    const std::size_t object = reactions.Spawn(file, place);
+    if (object == vexxed::LinkedLevel::kNone)
+      return object;
+    // It does not come back after its death. At night it would begin again where it was made.
+    scene.links->objects[object].position = place;
+    if (const auto creature = BringToLife(scene, object, place, 0))
+      scene.creatures->all.LetDieForever(*creature);
+    vexxed::LinkTrigger spawned;
+    spawned.kind = vexxed::CauseKind::Spawned;
+    spawned.other = scene.links->objects[generator].id;
+    reactions.Tell(generator, spawned);
+    return object;
+  });
 }
 
 // TransformIntoMonsterYabu
@@ -2365,6 +2426,7 @@ void MoveVexx(Scene& scene, const vexxed::CameraControls& controls, float passed
   if (scene.vexxEffects)
     BlastGround(scene);
   UpdateClawFire(scene, passed);
+  UpdateGenerators(scene, passed);
   if (scene.creatures) {
     ChangeCreatures(scene);
     BringBackCreatures(scene, passed);
@@ -2681,6 +2743,8 @@ bool LoadLevel(vexxed::GameFiles& files, const Options& options, const vexxed::L
   if (options.play) {
     LoadVexxEffects(files, cache, scene);
     LoadCreatures(files, cache, characterObjects, scene);
+    if (scene.reactions)
+      scene.generators.emplace(*scene.links);
     LoadSmallGame(files, cache, scene);
     if (scene.reactions && (scene.widgets = vexxed::MenuScreen::ForLevel(*scene.links, *scene.reactions, files)))
       scene.reactions->SetWidgets(&scene.widgets->ForLinks());
