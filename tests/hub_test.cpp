@@ -98,6 +98,13 @@ static void TestHub() {
     Hub::Ask(*scene.links, Hub::Warp::Alone);
     CHECK(hub.Update(*scene.links, share(scene)));
   }
+  { // A heart and a power open the same menu for saving. Only a heart leads to the hub.
+    Scene scene;
+    scene.Start();
+    CHECK(!Hub::AskWithHeart(*scene.links) && scene.links->Saved(kGame, 85) == 0);
+    scene.links->SetSaved(kGame, 56, 1);
+    CHECK(Hub::AskWithHeart(*scene.links) && scene.links->Saved(kGame, 85) == 1);
+  }
   { // In the hub: its links hear how he came, but only when they are ready, and the rift that was open opens again.
     Scene scene;
     const auto hears = [](int item, int counter) {

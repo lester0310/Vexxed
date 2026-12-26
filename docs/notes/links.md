@@ -284,7 +284,7 @@ own. **Inferred** here means: from the names, not from the code.
 | `jhud` | 281 | 6 | 0 | The display: `A` bits 1 black bars for a scene (`BM` which), 2 without them, 4 the counters leave. **Open:** higher bits |
 | `DiscCh` | 238 | 29 | 0 | Ends such connections: `Co` bits 1 from the source to the target, 2 the other way, 4 all to the target (also for 0), 8 all from the target; `Ch` the channel, 0 all |
 | `MergeRegion` | 227 | 0 | 0 | The target becomes a part of the region of the source (`region.cpp`): `Type` 0 added, 1 a hole |
-| `Rumble` | 132 | 25 | 46 | `Time`, `Ints` strength, `Rad`, `EMlt` part at the edge; `Who` 0 all near, 1 the source, 2 the last button |
+| `Rumble` | 132 | 25 | 46 | `Time`, `Ints` strength, `Rad`, `EMlt` part at the edge; `Who` 0 all near, 1 the source, 2 the last button. The motor is only on or off, so a weak one has pauses (`rumble.hpp`). **Open:** those of creatures and particles, and weaker in slow time. Felt by nobody yet: no controller was there |
 | `Turn visible` | 193 | 3 | 0 | Drawn again |
 | `Turn off collision` | 167 | 15 | 0 | Not solid |
 | `MorphExpr` | 5 | 2 | 164 | Facial expression `N`; the other parameters are its times and strength |
@@ -319,7 +319,7 @@ own. **Inferred** here means: from the names, not from the code.
 | `Mesh` | 14 | 0 | 0 | Another model: `Fi`. All 14 are for Vexx: stone, and as usual again |
 | `InstV.` | 3 | 9 | 0 | Sets the number of `lc_iv`. **Inferred** |
 | `Stop timer` | 10 | 0 | 0 | The timer ends without a cause |
-| `RmblAD` | 6 | 3 | 0 | Turns rumble on or off. **Inferred** |
+| `RmblAD` | 6 | 3 | 0 | `Actn` 0 on, 1 off (only in the options, value 17 of `Options.hst`), 2 ends it, 3 pause, 4 goes on |
 | `jlvl` | 4 | 2 | 0 | **Open** |
 | `XBOX:DASH` | 6 | 0 | 0 | Only for the Xbox. **Inferred** |
 | `KeySeq.` | 5 | 0 | 0 | Buttons of a secret sequence |

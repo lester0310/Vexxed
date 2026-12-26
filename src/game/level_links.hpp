@@ -164,6 +164,10 @@ public:
   void Update(float seconds, const Visitor* vexx, float day, Output& output);
   // For the next Update. Only objects that listen to a controller feel them.
   void SetButtons(const Buttons& buttons) { m_buttons = buttons; }
+  // Where the player holds the stick, from -1 to 1. Only objects that have the controller feel it, such as a sundial.
+  void SetStick(float right, float forward) { m_stick = {right, forward}; }
+  // The part of the day from 0 to 1, if a link has changed it since the last time
+  std::optional<float> TakeDay() { return std::exchange(m_newDay, std::nullopt); }
   // Tells all objects, for example that a movie has ended (VideoStream)
   void TellAll(const LinkTrigger& trigger, Output& output);
   // The object has a new type, and begins again as if the level began.
@@ -171,8 +175,10 @@ public:
   int Counter(std::size_t object, int number) const; // its counter with this number, from 1, or 0 if it has none
   // Vexx begins to do something else. For the objects that links have fixed to him
   void ChangeVexxMode(std::string_view from, std::string_view to, Output& output);
-  // Whether the player moves Vexx. A scene can take the controller away from him, or let another object listen to it.
-  bool VexxListens() const { return m_vexx.object == kNone || m_objects[m_vexx.object].listens; }
+  // An event of the links that belong to his modes. They are followed where his animations are, and the level only does what concerns it.
+  void HappenToVexx(const LinkEvent& event, Output& output);
+  // Whether the player moves Vexx. A scene can take the controller away from him, let another object listen to it, or hide him.
+  bool VexxListens() const { return m_vexx.object == kNone || (m_objects[m_vexx.object].listens && !m_isVexxHidden); }
   // A heart that he has taken opens the menu that saves the game. The one in the first level disappears before that. True once.
   bool TakeSaveWish() { return std::exchange(m_wantsSave, false); }
   void LetVexxListen() { if (m_vexx.object != kNone) m_objects[m_vexx.object].listens = true; }
@@ -453,10 +459,13 @@ private:
   std::array<float, 9> m_calculator{}; // M1 to M9
   std::minstd_rand m_random;
   int m_updates = 0;
+  std::array<float, 2> m_stick{};
+  std::optional<float> m_newDay;
   float m_day = 0.5f;
   int m_minute = -1; // of the day, at the last update
   std::size_t m_ground = kNone;
   Visitor m_vexx; // kNone if he is not there
+  bool m_isVexxHidden = false; // by the event "Hide", until something shows him
   Output* m_output = nullptr; // only during a function
 };
 

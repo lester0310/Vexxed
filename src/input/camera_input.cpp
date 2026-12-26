@@ -5,6 +5,7 @@
 #include <dolphin/pad.h>
 
 #include <algorithm>
+#include <utility>
 
 namespace vexxed {
 
@@ -83,6 +84,11 @@ void CameraInput::Handle(const SDL_Event& event) {
   default:
     break;
   }
+}
+
+void CameraInput::Rumble(bool isOn) {
+  if (std::exchange(m_rumbles, isOn) != isOn)
+    PADControlMotor(0, isOn ? PAD_MOTOR_RUMBLE : PAD_MOTOR_STOP_HARD);
 }
 
 CameraControls CameraInput::Read() {

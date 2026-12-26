@@ -8,11 +8,18 @@ namespace vexxed {
 namespace {
 
 constexpr char kGame[] = "data\\history\\game.hst";
-enum Item { kWorld = 52, kGate = 57, kOpenGate = 76, kWarp = 85, kHeartSelected = 103, kHeartChosen = 106 };
+enum Item { kWorld = 52, kGate = 57, kOpenGate = 76, kWarp = 85, kNewHeart = 56, kHeartSelected = 103, kHeartChosen = 106 };
 
 } // namespace
 
 void Hub::Ask(LevelLinks& links, Warp warp) { links.SetSaved(kGame, kWarp, static_cast<int>(warp)); }
+
+bool Hub::AskWithHeart(LevelLinks& links) {
+  if (links.Saved(kGame, kNewHeart) == 0)
+    return false;
+  Ask(links, Warp::WithHeart);
+  return true;
+}
 
 void Hub::Prepare(const std::string& level, LevelLinks::SavedValues& saved) {
   *this = {};

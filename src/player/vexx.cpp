@@ -58,6 +58,7 @@ void Vexx::Change(Action next) {
   m_clipStart = 0;
   m_movingHand = -1;
   m_landedSoftly = false;
+  m_balance.reset();
   m_twitch.reset();
   m_untilTwitch = -1;
   m_isBounce = false;
@@ -79,7 +80,7 @@ void Vexx::Twitch(const VexxSettings& settings) {
       m_twitch.reset();
     return;
   }
-  if (!m_mayTwitch || m_landedSoftly)
+  if (!m_mayTwitch || m_landedSoftly || m_balance)
     return;
   if (m_untilTwitch < 0)
     m_untilTwitch = random(settings.leastTwitchTime, settings.mostTwitchTime);
@@ -1097,6 +1098,8 @@ void Vexx::EndStep(const Vector& before) {
 Clip Vexx::CurrentClip(const VexxSettings& settings) const {
   switch (action) {
   case Action::Idle:
+    if (m_balance)
+      return *m_balance;
     return m_landedSoftly ? Clip::LandLight : m_twitch.value_or(Clip::Idle);
   case Action::Move:
     return IsStone() && m_wantedSpeed > settings.runSpeed ? Clip::StoneRun : Clip::Run;

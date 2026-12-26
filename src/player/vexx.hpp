@@ -111,6 +111,9 @@ public:
   // He shows the heart that he has taken for some seconds, and nothing can happen to him. At the end he becomes very small.
   void Celebrate();
   void Throw(const Vector& speed); // something pushes him, such as a steam vent: this comes to his speed
+  void Jump(const VexxSettings& settings); // links let him jump off a sundial
+  // He stands on the button of a sundial, and turns it to a side: 1 right, -1 left, 0 not now. It ends when he does something else.
+  void Balance(int side);
   void JumpHigh(const VexxSettings& settings); // as after crouching, also if he does not stand
   float Size() const; // usually 1
   bool IsDying() const { return action == Action::Die || action == Action::FallToDeath || action == Action::Drown; }
@@ -318,6 +321,7 @@ private:
   bool m_wasReleased = false;   // the attack button, while he charges
   bool m_mayKick = true, m_mayBlast = true; // once in each jump
   bool m_landedSoftly = false;
+  std::optional<Clip> m_balance; // instead of standing as usual
   std::optional<Clip> m_twitch; // a small movement while he stands
   float m_untilTwitch = -1;     // seconds until the next one; below 0: not chosen yet
   float m_twitchTime = 0;       // since it began

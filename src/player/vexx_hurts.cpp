@@ -22,6 +22,22 @@ void Vexx::Celebrate() {
   Change(Action::Celebrate);
 }
 
+void Vexx::Jump(const VexxSettings& settings) {
+  if (!IsDying() && action != Action::Celebrate)
+    StartJump(settings, Action::Jump);
+}
+
+void Vexx::Balance(int side) {
+  if (IsDying() || !onGround)
+    return;
+  velocity = {};
+  lean = bank = bob = 0;
+  if (action != Action::Idle)
+    Change(Action::Idle);
+  m_balance = side == 0 ? Clip::Balance : side > 0 ? Clip::BalanceRight : Clip::BalanceLeft;
+  m_twitch.reset();
+}
+
 void Vexx::JumpHigh(const VexxSettings& settings) {
   if (IsDying() || action == Action::Celebrate)
     return;
