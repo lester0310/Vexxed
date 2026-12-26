@@ -233,6 +233,7 @@ The extracted files belong to the game's owners. Do not share them or add them t
 | `CMakeLists.txt`, `CMakePresets.json` | Build configuration |
 | `docs/dashboard.html` | Progress dashboard (generated) |
 | `docs/progress/tasks.toml` | The port's milestones and tasks |
+| `docs/PORTING-PROGRESS.md` | What is ported from the original code and what is not, part by part |
 | `docs/notes/` | Findings and plans, such as the original's cheats and the first trial with the game's code |
 | `tools/` | Dashboard generator, a comparison of the speed of the original code and the port, and a count of the game code that compiles for 64-bit computers |
 | `tests/` | Tests of the dashboard and of the file readers |
