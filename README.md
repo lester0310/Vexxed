@@ -141,6 +141,9 @@ highest. To jump far, press crouch and jump while running.
 Jump at a steep wall while pushing the stick to it, and he holds on for a moment: jump again to leap off it.
 Some edges are ledges: he grabs them when he falls past. Move left or right along them, jump to pull himself up, or pull
 back and jump to drop.
+Some walls can be climbed: jump at one and he holds on. Move to climb, pull back to slide down, and jump with a direction
+to leap along the wall, or without one to leap off. Under bars he moves hand over hand, and jump lets go. He grabs a pole
+by coming near: climb up or down, turn around it, and jump off ([notes](docs/notes/climbing.md)).
 
 ### Flying through a level
 
