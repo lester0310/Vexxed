@@ -20,6 +20,7 @@
 #include "files/sound.hpp"
 #include "files/texture.hpp"
 #include "game/level_effects.hpp"
+#include "game/sky.hpp"
 #include "input/camera_input.hpp"
 #include "player/play.hpp"
 #include "player/poles.hpp"
@@ -115,6 +116,7 @@ struct Options {
   bool inside = false;    // look at the level from where Vexx stands
   float time = 0;         // where the animation starts, in seconds
   float turn = 0;         // degrees that the model is turned at the start
+  std::optional<float> hour; // of the day, from 0 to 24, instead of that of the level
   long line = 1;          // number of its first text to show
   std::string screenshot; // empty: none
   long frames = 0;        // 0: until the window is closed
@@ -161,6 +163,8 @@ bool ReadOptions(int argc, char* argv[], Options& options) {
       options.expression = value;
     else if (name == "--time")
       options.time = std::strtof(value, nullptr);
+    else if (name == "--hour")
+      options.hour = std::strtof(value, nullptr);
     else if (name == "--turn")
       options.turn = std::strtof(value, nullptr);
     else if (name == "--line")
@@ -243,6 +247,13 @@ struct Scene {
   };
   std::optional<vexxed::LinkedLevel> links;
   std::vector<LevelEffect> levelEffects;
+  struct Sky {
+    std::vector<vexxed::Level::Backdrop> backdrops;
+    std::vector<vexxed::PlacedModel> models; // one for each of them
+    vexxed::DayClock clock;
+    float seconds = 0; // since the start of the level
+  };
+  Sky sky;
   FrameTimes times;
   bool showsTimes = false;
   struct Sounds {
@@ -472,18 +483,18 @@ void MoveCharacters(Scene& scene, float seconds) {
   }
 }
 
-// Whether the link of an effect starts it in a new game, where all values of the saved game are 0.
-bool StartsInNewGame(const vexxed::EffectStart& effect) {
+// Whether the conditions of a link hold in a new game, where all values of the saved game are 0.
+bool StartsInNewGame(const std::vector<vexxed::LinkCondition>& conditions, vexxed::LinkCause::Rule rule) {
   using Rule = vexxed::LinkCause::Rule;
   std::size_t hold = 0;
-  for (const auto& condition : effect.conditions) {
+  for (const auto& condition : conditions) {
     const auto& values = condition.parameters;
     const bool usesCounters = (values.Bits("f") & 3) != 0;
     if (condition.kind == vexxed::ConditionKind::History && !usesCounters &&
         vexxed::TestInteger(values.Integer("c"), 0, values.Integer("v1"), values.Integer("v2")))
       ++hold;
   }
-  return effect.conditions.empty() || (effect.rule == Rule::All ? hold == effect.conditions.size() : effect.rule == Rule::Any ? hold > 0 : hold == 0);
+  return conditions.empty() || (rule == Rule::All ? hold == conditions.size() : rule == Rule::Any ? hold > 0 : hold == 0);
 }
 
 // The effects that the level has from the start. Without them it can still be shown.
@@ -499,7 +510,7 @@ void LoadLevelEffects(vexxed::GameFiles& files, const Options& options, TextureC
   std::map<std::string, bool> missing;
   for (vexxed::EffectStart& start : vexxed::SetupEffects(*scene.links)) {
     // TODO: those of hidden objects, when something can show the objects
-    if (!start.IsShown(*scene.links) || !StartsInNewGame(start))
+    if (!start.IsShown(*scene.links) || !StartsInNewGame(start.conditions, start.rule))
       continue;
     const std::size_t number = scene.effects->Load(start.file, reader, error);
     if (number == vexxed::ParticleLibrary::kNone) {
@@ -526,6 +537,47 @@ void LoadLevelEffects(vexxed::GameFiles& files, const Options& options, TextureC
     }
     scene.levelEffects.push_back(std::move(effect));
   }
+}
+
+// Without a part of the sky, the level can still be shown.
+void LoadSky(vexxed::GameFiles& files, const Options& options, const vexxed::Level& level, TextureCache& cache, Scene& scene) {
+  std::string error;
+  for (const auto& backdrop : level.backdrops) {
+    const auto data = files.Read(backdrop.model, error);
+    auto model = data ? vexxed::Model::Parse(*data, error) : std::nullopt;
+    if (!model) {
+      std::fprintf(stderr, "WARNING: a part of the sky is missing, %s: %s\n", backdrop.model.c_str(), error.c_str());
+      continue;
+    }
+    auto textures = LoadTextures(files, model->textureNames, cache);
+    scene.sky.models.push_back({std::move(*model), std::move(textures), {vexxed::kNoChange}});
+    scene.sky.backdrops.push_back(backdrop);
+  }
+  if (options.hour)
+    scene.sky.clock.SetFraction(*options.hour / 24.0);
+  else if (scene.links)
+    vexxed::SetStartTime(*scene.links, [](const vexxed::Link& link) { return StartsInNewGame(link.conditions, link.cause.rule); }, scene.sky.clock);
+}
+
+void DrawSky(Scene::Sky& sky, const Mtx view, float passed) {
+  sky.clock.Advance(passed);
+  sky.seconds += passed;
+  const float day = sky.clock.Fraction();
+  std::array<float, 3> camera{};
+  for (std::size_t i = 0; i < 3; ++i)
+    camera[i] = -(view[0][i] * view[0][3] + view[1][i] * view[1][3] + view[2][i] * view[2][3]);
+  for (std::size_t i = 0; i < sky.models.size(); ++i) {
+    vexxed::PlacedModel& placed = sky.models[i];
+    placed.places[0] = vexxed::PlaceBackdrop(sky.backdrops[i], camera, day, sky.seconds);
+    if (sky.backdrops[i].kind != vexxed::Level::Backdrop::Kind::ColorSphere || placed.model.materials.empty())
+      continue;
+    auto& layers = placed.model.materials[0].layers; // the colours of the day, and perhaps the stars
+    if (!layers.empty())
+      layers[0].moveU = vexxed::SkyColorOffset(day);
+    if (layers.size() > 1)
+      layers[1].opacity = vexxed::StarStrength(day);
+  }
+  vexxed::DrawBackdrops(sky.models, view, sky.seconds);
 }
 
 vexxed::Matrix PlaceLevelEffect(const Scene& scene, const Scene::LevelEffect& effect) {
@@ -750,6 +802,7 @@ bool LoadLevel(vexxed::GameFiles& files, const Options& options, Scene& scene, s
     return false;
   }
   LoadLevelEffects(files, options, cache, scene);
+  LoadSky(files, options, *level, cache, scene);
   if (options.play && scene.links)
     scene.solids.SetPoles(vexxed::FindPoles(*scene.links, read));
   if (options.play && !LoadVexx(files, cache, scene, error))
@@ -895,6 +948,8 @@ void DrawScene(const Options& options, Scene& scene, long frame, float seconds, 
     MoveCharacters(scene, seconds);
     {
       const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Drawing);
+      if (!scene.showsSolids)
+        DrawSky(scene.sky, view, passed);
       vexxed::DrawModels(scene.showsSolids ? scene.solidModels : scene.level, scene.levelCharacters, view, seconds, frame == 0);
     }
     if (scene.effects) {
@@ -972,7 +1027,7 @@ int main(int argc, char* argv[]) {
     std::fprintf(stderr, "Usage: vexxed [disc image] [--texture NAME | --text NAME [--line N] | --model NAME [--turn DEGREES] |\n"
                          "              --effect NAME]\n"
                          "              [--animation NAME [--expression NAME] [--time SECONDS]] | --level NAME [--play | --inside] [--collision]\n"
-                         "              [--turn DEGREES] | --level NAME --benchmark] [--times]\n"
+                         "              [--turn DEGREES] [--hour H] | --level NAME --benchmark] [--times]\n"
                          "              [--sound NAME] [--silent] [--screenshot FILE.bmp] [--frames N]\n"
                          "  --texture     show this texture instead of the splash screen\n"
                          "  --text        show the texts of this file, in the game's font\n"
@@ -989,6 +1044,7 @@ int main(int argc, char* argv[]) {
                          "  --expression  move its face like this\n"
                          "  --time        start the movements at this moment\n"
                          "  --turn        start with the model or level turned this far\n"
+                         "  --hour        the time of day in the level, from 0 to 24\n"
                          "  --sound       play this sound, by its name or number, instead of the level's music\n"
                          "  --silent      play no sound; also without it, a benchmark and a screenshot are silent\n"
                          "  --screenshot  save the picture to a file, then close\n"

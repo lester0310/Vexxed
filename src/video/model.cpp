@@ -303,4 +303,32 @@ void DrawModels(const std::vector<PlacedModel>& models, const std::vector<Placed
   DrawAll(list, characters, views, seconds);
 }
 
+void DrawBackdrops(const std::vector<PlacedModel>& models, const Mtx view, float seconds) {
+  if (models.empty())
+    return;
+  // The same camera, but it sees farther.
+  constexpr float kNear = 1, kFar = 10000;
+  std::array<f32, 7> before;
+  GXGetProjectionv(before.data());
+  auto projection = before;
+  projection[5] = -kNear / (kFar - kNear);
+  projection[6] = -kFar * kNear / (kFar - kNear);
+  GXSetProjectionv(projection.data());
+
+  GXInvalidateVtxCache();
+  SetUpFixedLight();
+  GXSetZMode(GX_TRUE, GX_LEQUAL, GX_FALSE);
+  const Matrix camera = ToMatrix(view);
+  for (const PlacedModel& placed : models) {
+    for (const Matrix& place : placed.places) {
+      const View one{Multiply(camera, place), ViewArea::Everything()};
+      DrawStrips(placed.model, placed.textures, {&one, 1}, false, false, seconds);
+      DrawStrips(placed.model, placed.textures, {&one, 1}, true, false, seconds);
+      DrawSortedTriangles(placed.model, placed.textures, one, seconds);
+    }
+  }
+  FinishMaterials();
+  GXSetProjectionv(before.data());
+}
+
 } // namespace vexxed

@@ -38,4 +38,7 @@ struct PlacedCharacter {
 void DrawModels(const std::vector<PlacedModel>& models, const std::vector<PlacedCharacter>& characters, const Mtx view,
                 float seconds, bool everything = false);
 
+// Draws them in this order, behind everything that comes later and however far away they are. Call it before DrawModels.
+void DrawBackdrops(const std::vector<PlacedModel>& models, const Mtx view, float seconds);
+
 } // namespace vexxed

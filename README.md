@@ -103,6 +103,7 @@ nobody has run it there yet.
    | `--text NAME` | Shows the texts of a file in the game's font, such as `data/text/german/mainmenu.txm` |
    | `--model NAME` | Shows a 3D model, turning slowly, such as `data/actors/jinx/jinx_model.atf` (Vexx) |
    | `--level NAME` | Shows a level, turning slowly, such as `data/levels/world2/final/daggercrag/daggercrag.atr` |
+   | `--hour H` | Shows the level of `--level` at this time of day, from 0 to 24 ([notes](docs/notes/sky.md)) |
    | `--play` | Lets you move Vexx through the level of `--level`, with its music |
    | `--sound NAME` | Plays this sound of the game, by name or number, instead of the music ([notes](docs/notes/sound.md)) |
    | `--silent` | Plays no sound |

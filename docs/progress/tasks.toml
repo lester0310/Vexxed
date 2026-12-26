@@ -157,7 +157,7 @@ goal = "One level can be played from start to finish."
   [[milestone.task]]
   title = "A level loads and is drawn"
   status = "doing"
-  note = "vexxed --level draws the ground, the visible objects and the characters of 89 levels; 17 more are menus and displays that need the menu code. Missing: the sky's colour, lights, and loading through the game's own code."
+  note = "vexxed --level draws the ground, the visible objects and the characters of 89 levels; 17 more are menus and displays that need the menu code. The sky changes with the time of day, and water and clouds move. Missing: fog, lights, and loading through the game's own code."
 
   [[milestone.task]]
   title = "Characters are animated"

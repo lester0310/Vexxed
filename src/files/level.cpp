@@ -34,11 +34,20 @@ struct Settings {
   bool hasCollision = true;
   std::uint32_t types = 0;
   float friction = 0; // an object has none unless its settings say so
+  Vector turnSeconds{};
+  Level::Backdrop::Orbit orbit;
 
   void Apply(const TextPart& settings) {
     constexpr std::uint32_t kIsRendered = 64, kHasCollision = 128;
     const auto bits = [](const TextPart& part) { return static_cast<std::uint32_t>(static_cast<std::int64_t>(part.Number())); };
+    const std::pair<std::string_view, float*> numbers[] = {
+        {"spinx", &turnSeconds[0]}, {"spiny", &turnSeconds[1]}, {"spinz", &turnSeconds[2]}, {"suno", &orbit.period}, {"sunt", &orbit.phase},
+        {"sunx", &orbit.radiusX}, {"sunz", &orbit.radiusZ}, {"supi", &orbit.tilt[0]}, {"suya", &orbit.tilt[1]}, {"suro", &orbit.tilt[2]}};
     for (const TextPart& part : settings.parts) {
+      for (const auto& [name, number] : numbers) {
+        if (part.name == name)
+          *number = std::isfinite(part.Number()) ? static_cast<float>(part.Number()) : 0;
+      }
       if (part.name == "type")
         kinds = bits(part);
       else if (part.name == "collides")
@@ -90,6 +99,12 @@ bool IsHelper(std::string_view kind) {
   return std::find(std::begin(kKinds), std::end(kKinds), kind) != std::end(kKinds);
 }
 
+std::optional<Level::Backdrop::Kind> FindBackdrop(std::string_view kind) {
+  using Kind = Level::Backdrop::Kind;
+  return kind == "StarField" ? std::optional(Kind::AtCamera) : kind == "SkyColorSphere" ? std::optional(Kind::ColorSphere) :
+         kind == "Sun" ? std::optional(Kind::Sun) : kind == "Clouds" ? std::optional(Kind::WithOffset) : std::nullopt;
+}
+
 struct Type {
   std::string model;
   std::vector<std::string> lists;
@@ -102,7 +117,7 @@ struct Type {
   Vector scale{1, 1, 1};
   float ground = 0; // height of the ground below the position of a character, less than 0
   bool isVexx = false;
-  bool isSky = false; // a white ball around the level, which the game colours by the time of day
+  std::optional<Level::Backdrop::Kind> backdrop; // it is a part of the sky
   bool isHelper = false; // has a model for the level editor, but the game never draws it
 };
 
@@ -191,7 +206,7 @@ private:
           const float ground = static_cast<float>(property.Number());
           type.ground = std::isfinite(ground) ? ground : 0;
         } else if (property.name == "actor_code") {
-          type.isSky = property.text == "SkyColorSphere";
+          type.backdrop = FindBackdrop(property.text);
           type.isVexx = property.text == "Player";
           type.isHelper = IsHelper(property.text);
         } else if (property.name == "modes")
@@ -264,7 +279,12 @@ private:
       // The position of a character is in the middle of its body, but its model stands on height 0.
       if (type->model.ends_with(".atf"))
         matrix = Multiply(matrix, {{{1, 0, 0, 0}, {0, 1, 0, type->ground}, {0, 0, 1, 0}}});
-      if (settings.IsVisible() && !type->isSky && !type->isHelper)
+      if (settings.IsVisible() && type->backdrop) {
+        constexpr float kColorSphere = 195; // its size, whatever the files say
+        if (type->backdrop == Level::Backdrop::Kind::ColorSphere)
+          matrix = PlaceObject({}, place.degrees, {kColorSphere, kColorSphere, kColorSphere});
+        m_level.backdrops.push_back({*type->backdrop, type->model, matrix, settings.turnSeconds, settings.orbit});
+      } else if (settings.IsVisible() && !type->isHelper)
         m_level.objects.push_back({type->model, matrix, type->animation, type->animationSpeed, type->repeats, type->isVexx,
                                    type->expressions, type->blink});
       else
@@ -321,6 +341,7 @@ std::optional<Level> Level::Load(const std::string& name, const ReadFile& read, 
   }
   if (loader.Vexx())
     level.start = loader.Vexx();
+  std::stable_sort(level.backdrops.begin(), level.backdrops.end(), [](const auto& a, const auto& b) { return a.kind < b.kind; });
   return level;
 }
 

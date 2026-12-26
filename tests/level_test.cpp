@@ -7,6 +7,7 @@
 #include <cstdio>
 #include <limits>
 #include <map>
+#include <tuple>
 
 using namespace vexxed;
 
@@ -90,12 +91,15 @@ static void TestLevel() {
   disc["data\\region.atr"] = Type("");
   disc["data\\jinxstartpoint.atr"] = Type("");
   disc["data\\sky.atr"] = Type("$\\Data\\sky.mtf", "", {}, "SkyColorSphere");
+  disc["data\\clouds.atr"] = Type("$\\Data\\clouds.mtf", "", {}, "Clouds");
+  disc["data\\sun.atr"] = Type("$\\Data\\sun.mtf", "", Join({Part2(10, "SunX", Data(10.0f)), Part2(10, "SuPi", Data(30.0f))}), "Sun");
   disc["data\\helper.atr"] = Type("$\\Data\\box.mtf", "", {}, "CameraVector");
   disc["data\\house.atr"] = Type("$\\Data\\house.mtf", "$\\Data\\house.ati");
   disc["data\\house.ati"] = File({Object("Y:\\Data\\tree.atr", 1, 0, 1)});
   disc["data\\level.ati"] = File({
       Object("Y:\\Data\\tree.atr", 5, 90, 2), Object("Y:\\Data\\ghost.atr", 0, 0, 1), Object("Y:\\Data\\ghost.atr", 7, 0, 1, on),
       Object("Y:\\Data\\region.atr", 0, 0, 1), Object("Y:\\Data\\jinxstartpoint.atr", 3, 45, 1),
+      Object("Y:\\Data\\clouds.atr", 6, 0, 1, Part2(10, "SpinY", Data(-120.0f))), Object("Y:\\Data\\sun.atr", 0, 0, 1),
       Object("Y:\\Data\\sky.atr", 0, 0, 1), Object("Y:\\Data\\helper.atr", 0, 0, 1), Object("Y:\\Data\\gone.atr", 0, 0, 1),
       Object("Y:\\Data\\tree.atr", 0, 0, 1, Part2(10, "HIDE", Data(-1.0f))),
       Object("Y:\\Data\\tree.atr", 0, 0, 1, Part2(10, "A_ALP", Data(0.0f))),
@@ -105,7 +109,15 @@ static void TestLevel() {
   const auto level = Level::Load("Data/level.atr", read, error);
   CHECK(level.has_value());
   if (level) {
-    CHECK(level->objects.size() == 5 && level->hidden == 6 && level->unknown == 1);
+    CHECK(level->objects.size() == 5 && level->hidden == 5 && level->unknown == 1);
+    using Kind = Level::Backdrop::Kind;
+    CHECK(level->backdrops.size() == 3);
+    if (level->backdrops.size() == 3) { // in the order in which they are drawn
+      const auto& [colors, sun, clouds] = std::tie(level->backdrops[0], level->backdrops[1], level->backdrops[2]);
+      CHECK(colors.kind == Kind::ColorSphere && colors.model == "data\\sky.mtf" && Near(colors.place[0][0], 195));
+      CHECK(sun.kind == Kind::Sun && sun.orbit.radiusX == 10 && sun.orbit.tilt[0] == 30);
+      CHECK(clouds.kind == Kind::WithOffset && clouds.place[0][3] == 6 && clouds.turnSeconds[1] == -120);
+    }
     CHECK(level->start && level->start->position[0] == 3 && level->start->degrees == 45);
   }
   if (level && level->objects.size() == 5) {

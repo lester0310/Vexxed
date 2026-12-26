@@ -67,7 +67,30 @@ static Bytes Make(const Choices& choices) {
   return b.Finish();
 }
 
+static void TestMotion() {
+  using Layer = vexxed::MaterialSet::Layer;
+  const auto at = [](Layer::Motion motion, float seconds) {
+    Layer layer;
+    layer.motion = motion;
+    layer.periods = {4, 0};
+    layer.amplitude = 2;
+    layer.offset = 0.5f;
+    layer.moveU = 10;
+    return layer.Move(seconds);
+  };
+  const auto near = [](float a, float b) { return a - b < 0.001f && b - a < 0.001f; };
+  using enum Layer::Motion;
+  CHECK(at(None, 5)[0] == 10 && at(Forward, 5)[0] == 10 && at(Forward, 5)[1] == 0); // a quarter of 2, less 0.5
+  CHECK(at(Backward, 5)[0] == 11 && at(ThereAndBack, 1)[0] == at(ThereAndBack, 3)[0] && at(ThereAndBack, 2)[0] == 11.5f);
+  CHECK(near(at(Wave, 1)[0], 11.5f) && near(at(Wave, 3)[0], 9.5f));
+  Layer back;
+  back.motion = Forward;
+  back.periods = {-4, 0};
+  CHECK(back.Move(1)[0] == 0.75f);
+}
+
 int main() {
+  TestMotion();
   std::string error;
   const Bytes good = Make({});
   const auto model = Model::Parse(good, error);

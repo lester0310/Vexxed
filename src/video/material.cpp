@@ -56,7 +56,14 @@ void SetUpLayer(const Layer& layer, const std::vector<Film>& textures, float sec
   const auto coordinates = static_cast<GXTexCoordID>(step);
   const u32 matrixNumber = GX_TEXMTX0 + static_cast<u32>(step) * 3;
   const bool scaled = layer.kind != Layer::kLight;
-  Mtx matrix = {{scaled ? layer.scaleU : 1, 0, 0, 0}, {0, scaled ? layer.scaleV : 1, 0, 0}, {0, 0, 1, 0}};
+  const auto move = layer.Move(seconds);
+  Mtx matrix = {{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}};
+  if (scaled) {
+    matrix[0][0] = layer.scaleU;
+    matrix[0][3] = layer.scaleU * move[0];
+    matrix[1][1] = layer.scaleV;
+    matrix[1][3] = layer.scaleV * move[1];
+  }
   GXLoadTexMtxImm(matrix, matrixNumber, GX_MTX2x4);
   GXSetTexCoordGen(coordinates, GX_TG_MTX2x4, layer.coordinates == 1 ? GX_TG_TEX1 : GX_TG_TEX0, matrixNumber);
   GXSetTevOrder(static_cast<GXTevStageID>(step), coordinates, static_cast<GXTexMapID>(step), GX_COLOR0A0);
@@ -78,6 +85,7 @@ void SetUpStep(int number, const Step& step, float opacity) {
   const auto value = static_cast<u8>(std::clamp(opacity, 0.0f, 1.0f) * 255.0f);
   GXSetTevKColor(static_cast<GXTevKColorID>(number), GXColor{255, 255, 255, value});
   GXSetTevKAlphaSel(stage, static_cast<GXTevKAlphaSel>(GX_TEV_KASEL_K0_A + number));
+  GXSetTevKColorSel(stage, static_cast<GXTevKColorSel>(GX_TEV_KCSEL_K0_A + number));
 }
 
 } // namespace
@@ -117,6 +125,20 @@ void SetUpMaterial(const MaterialSet::Material& material, const std::vector<Film
   if (selection.count == 0) {
     GXSetTevOrder(static_cast<GXTevStageID>(steps), GX_TEXCOORD_NULL, GX_TEXMAP_NULL, GX_COLOR0A0);
     SetUpStep(steps++, {{GX_CC_ZERO, GX_CC_ZERO, GX_CC_ZERO, light}, {GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_RASA}, scale}, 1);
+  } else if (!selection.light && selection.pictures[0]->kind == Layer::kGlow) {
+    // These shine by themselves, whatever the light: the first at half its brightness, and the others are added to it.
+    for (const Layer& layer : material.layers) {
+      if (layer.kind != Layer::kGlow)
+        continue;
+      SetUpLayer(layer, textures, seconds, steps);
+      const GXTevAlphaArg seen = solid ? GX_CA_KONST : GX_CA_TEXA;
+      if (steps == 0)
+        SetUpStep(steps, {{GX_CC_ZERO, GX_CC_HALF, GX_CC_TEXC, GX_CC_ZERO}, {GX_CA_ZERO, seen, solid ? GX_CA_KONST : GX_CA_RASA, GX_CA_ZERO}}, 1);
+      else
+        SetUpStep(steps, {{GX_CC_ZERO, GX_CC_KONST, GX_CC_TEXC, GX_CC_CPREV}, {GX_CA_ZERO, GX_CA_KONST, seen, GX_CA_APREV}}, layer.opacity);
+      ++steps;
+    }
+    layers = steps;
   } else if (selection.count == 1) {
     // The opacity of these pictures says where the reflection shows, not where the model is see-through
     const std::uint32_t kind = selection.pictures[0]->kind;

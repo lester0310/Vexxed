@@ -6,6 +6,28 @@
 
 namespace vexxed {
 
+std::array<float, 2> MaterialSet::Layer::Move(float seconds) const {
+  if (motion == Motion::None)
+    return {moveU, 0};
+  std::array<float, 2> move{};
+  for (std::size_t i = 0; i < 2; ++i) {
+    if (periods[i] == 0)
+      continue;
+    float part = std::fmod(seconds, std::fabs(periods[i])) / periods[i]; // from 0 to 1
+    if (periods[i] < 0)
+      part += 1;
+    if (motion == Motion::Backward)
+      part = 1 - part;
+    else if (motion == Motion::ThereAndBack)
+      part = 2 * std::min(part, 1 - part);
+    else if (motion == Motion::Wave)
+      part = (std::sin(part * 6.2831855f) + 1) / 2;
+    move[i] = part * amplitude - offset;
+  }
+  move[0] += moveU;
+  return move;
+}
+
 bool ReadMaterials(const std::vector<Part>& parts, MaterialSet& set) {
   const Part* group = FindPart(parts, 1, "MTRL");
   if (group == nullptr)
@@ -31,6 +53,15 @@ bool ReadMaterials(const std::vector<Part>& parts, MaterialSet& set) {
     layer.kind = Big32(part.data + 20);
     layer.scaleU = BigFloat(part.data + 36);
     layer.scaleV = BigFloat(part.data + 40);
+    if (part.size >= 80 && Big32(part.data + 44) == 1) {
+      layer.motion = static_cast<MaterialSet::Layer::Motion>(Big32(part.data + 48));
+      layer.periods = {BigFloat(part.data + 60), BigFloat(part.data + 64)};
+      layer.amplitude = BigFloat(part.data + 72);
+      layer.offset = BigFloat(part.data + 76);
+      if (layer.motion > MaterialSet::Layer::Motion::Wave || !std::isfinite(layer.periods[0]) || !std::isfinite(layer.periods[1]) ||
+          !std::isfinite(layer.amplitude) || !std::isfinite(layer.offset))
+        return false;
+    }
     layers.push_back(layer);
     return layer.texture >= -1 && layer.texture < static_cast<int>(set.textureNames.size()) &&
            std::isfinite(layer.opacity) && std::isfinite(layer.scaleU) && std::isfinite(layer.scaleV);

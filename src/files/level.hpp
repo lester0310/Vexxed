@@ -5,6 +5,7 @@
 //         list of objects that belong to it, SCALE the size of a character. MODES lists what it can do:
 //         MODE with a name, in it ANIM for each possible animation, with ANIM_FILE, SCAL its speed and
 //         PLAY, 0 if it repeats. A level is a type too: its model is the ground.
+//         ACTOR_CODE StarField, SkyColorSphere, Sun and Clouds are parts of the sky, see game/sky.hpp.
 //   .ati  such a list: ACTOR for each object, with its type, POS, ROT (degrees), SCALE and settings.
 // Settings that decide what is solid: TYPE the kinds of an object, COLLIDES the kinds that it cannot pass,
 // TOUCHES and IGNORES those that it can, ISWORLD, and A_SOFF 128 for no collision at all. FRICTION is only for
@@ -38,6 +39,22 @@ struct Level {
     ExpressionNames expressions; // those of the animation
     std::optional<BlinkNames> blink;
   };
+  // A part of the sky. It moves with the camera, and everything else is in front of it.
+  struct Backdrop {
+    // The order in which they are drawn
+    enum class Kind { AtCamera, ColorSphere, Sun, WithOffset };
+    struct Orbit { // of a sun or a moon
+      float period = 0; // seconds; 0: one day of the game
+      float phase = 0;  // of that time: in seconds, or in days
+      float radiusX = 0, radiusZ = 0;
+      std::array<float, 3> tilt{}; // degrees
+    };
+    Kind kind = Kind::AtCamera;
+    std::string model;
+    Matrix place; // for WithOffset, its position is that from the camera; for the others, it does not count
+    std::array<float, 3> turnSeconds{}; // for one turn around each axis; 0: none
+    Orbit orbit;
+  };
   struct Start {
     std::array<float, 3> position;
     float degrees; // around the vertical axis; at 0, Vexx looks towards smaller z
@@ -53,8 +70,9 @@ struct Level {
 
   std::vector<Solid> solids;   // the ground comes first
   std::vector<Object> objects; // the visible ones that have a model; the ground comes first
+  std::vector<Backdrop> backdrops; // the farthest first
   std::optional<Start> start;  // where Vexx stands, or else the first place where he can arrive
-  std::size_t hidden = 0;      // objects that the game shows only later, or never, and the sky
+  std::size_t hidden = 0;      // objects that the game shows only later, or never
   std::size_t unknown = 0;     // objects whose type is not on the disc
 
   using ReadFile = std::function<std::optional<std::vector<std::uint8_t>>(const std::string& name, std::string& error)>;
