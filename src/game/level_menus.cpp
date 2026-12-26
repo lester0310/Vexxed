@@ -34,9 +34,10 @@ void LevelLinks::ShareSaved(const SavedValues& values, Output& output) {
   if (values == m_history)
     return;
   m_output = &output;
-  for (const auto& [key, value] : values)
-    if (History(key.first, key.second) != value)
-      SetHistory(key.first, key.second, value, false);
+  std::vector<SavedValues::value_type> changed; // first all of them: the links that hear one may change others
+  std::copy_if(values.begin(), values.end(), std::back_inserter(changed), [&](const auto& saved) { return History(saved.first.first, saved.first.second) != saved.second; });
+  for (const auto& [key, value] : changed)
+    SetHistory(key.first, key.second, value, false);
   m_output = nullptr;
 }
 
