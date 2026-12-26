@@ -23,6 +23,16 @@ std::vector<Animation::Key> TakePose(const Animation& animation, float seconds);
 std::vector<Animation::Key> BlendPoses(const std::vector<Animation::Key>& a, const std::vector<Animation::Key>& b, float amount);
 std::vector<Matrix> PoseBones(const Character& character, const std::vector<Animation::Key>& pose);
 
+// Where the joint is at which a bone begins. `bones`: what PoseBones returns
+std::array<float, 3> JointOf(const Character& character, const std::vector<Matrix>& bones, std::size_t bone);
+
+// Bends an arm, and all that hangs on it, so that the hand is at `target`, or as near as it can be. `hand` must hang on
+// the bone `elbow`, and that on `shoulder`. `amount`: 0 changes nothing, 1 all.
+struct Arm {
+  std::size_t shoulder, elbow, hand;
+};
+void Reach(const Character& character, std::vector<Matrix>& bones, const Arm& arm, std::array<float, 3> target, float amount);
+
 // Finds the corners of the box around the character during the whole animation.
 void FindBox(const Character& character, const Animation& animation, std::array<float, 3>& low, std::array<float, 3>& high);
 

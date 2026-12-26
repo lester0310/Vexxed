@@ -191,6 +191,7 @@ static void TestHits() {
   CHECK(hit && Near(hit->fraction, 0.4f) && Near(hit->point, {3, 0, 3}) && Near(hit->normal, {0, 1, 0}));
   CHECK(!FindHit(mesh, {3, 5, 3}, {0, -3.9f, 0}, 1)); // too short
   CHECK(!FindHit(mesh, {3, -5, 3}, {0, 10, 0}, 1));   // from below, surfaces are open
+  CHECK(hit && hit->edge == Vector{});                // inside of the triangle
   CHECK(!FindHit(mesh, {3, 0.5f, 3}, {0, 1, 0}, 1));  // away from it
   hit = FindHit(mesh, {3, 0.5f, 3}, {0, -1, 0}, 1);   // already too close
   CHECK(hit && hit->fraction == 0);
@@ -201,8 +202,9 @@ static void TestHits() {
   // Beside a triangle: its edge, its corner, and neither if the file says so
   hit = FindHit(Triangle(0), {5, 5, -0.6f}, {0, -10, 0}, 1);
   CHECK(hit && Near(hit->fraction, 0.42f) && Near(hit->point, {5, 0, 0}) && Near(hit->normal, {0, 0.8f, -0.6f}));
+  CHECK(hit && std::fabs(hit->edge[0]) == 1 && hit->edge[1] == 0 && hit->edge[2] == 0);
   hit = FindHit(Triangle(0), {10.6f, 5, -0.3f}, {0, -10, 0}, 1);
-  CHECK(hit && Near(hit->point, {10, 0, 0}) && hit->fraction > 0.42f && hit->fraction < 0.45f);
+  CHECK(hit && Near(hit->point, {10, 0, 0}) && hit->fraction > 0.42f && hit->fraction < 0.45f && hit->edge == Vector{});
   CHECK(!FindHit(Triangle(0), {5, 5, -1.1f}, {0, -10, 0}, 1));
   CHECK(!FindHit(Triangle(0x10000000), {5, 5, -0.6f}, {0, -10, 0}, 1)); // the edge from corner 2 to 0
   CHECK(!FindHit(Triangle(0x7E000000), {10.6f, 5, -0.3f}, {0, -10, 0}, 1));
@@ -278,7 +280,7 @@ static void TestGameCode() {
     mesh.nodes.push_back({low, low + Vector{10, 10, 10}, {}, 0, 24});
   }
   const GameHitTest game(mesh);
-  int hits = 0, different = 0;
+  int hits = 0, different = 0, differentEdges = 0;
   for (int i = 0; i < 50000; ++i) {
     const Vector start = vector(8), movement = vector(i % 5 == 0 ? 0.05f : 8);
     const float radius = 0.05f + std::fabs(number(1));
@@ -286,9 +288,11 @@ static void TestGameCode() {
     const auto b = game.FindHit(mesh, start, movement, radius);
     hits += a.has_value();
     different += a.has_value() != b.has_value() || (a && !(std::fabs(a->fraction - b->fraction) < 0.0001f));
+    differentEdges += a && b && a->edge != b->edge;
   }
   CHECK(hits > 5000);
   CHECK(different == 0);
+  CHECK(differentEdges <= hits / 1000); // two edges that are touched at nearly the same moment
 }
 #endif
 

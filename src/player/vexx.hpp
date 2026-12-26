@@ -1,5 +1,5 @@
-// How Vexx moves: he stands, crouches, walks, runs, jumps, also from wall to wall, falls, lands and slides on the solid
-// surfaces of a level.
+// How Vexx moves: he stands, crouches, walks, runs, jumps, also from wall to wall, hangs on ledges, falls, lands and
+// slides on the solid surfaces of a level.
 //
 // The rules follow the files of CPlayerObject and basic_physics.cpp of Vexx Decompiled; vexx.cpp names the
 // functions. Only the calculation, so that it can be tested without a window.
@@ -7,6 +7,7 @@
 
 #include "collision/solid_world.hpp"
 #include "files/vector.hpp"
+#include "player/ledge_hands.hpp"
 #include "player/vexx_settings.hpp"
 
 #include <array>
@@ -31,7 +32,7 @@ public:
 
   enum class Action {
     Idle, Move, Skid, Crouch, CrouchedSkid, Jump, DoubleJump, LongJump, HighJump, WallGrab, WallJump, WallJumpFall,
-    Fall, LandHard, LandSplat, Slide
+    LedgeHang, ShimmyLeft, ShimmyRight, PullUp, Fall, LandHard, LandSplat, Slide
   };
 
   Vector position{};
@@ -44,6 +45,9 @@ public:
 
   // `cameraYaw`: the direction in which the camera looks, measured like `yaw`
   void Step(const VexxSettings& settings, const SolidWorld& world, const VexxControls& controls, float cameraYaw);
+
+  // Where his hands hold on to a ledge, or nothing
+  const LedgeHands* Hands() const { return IsHanging() ? &m_hands : nullptr; }
 
   // What he looks like at this moment
   Clip CurrentClip(const VexxSettings& settings) const;
@@ -75,11 +79,23 @@ private:
   void Slide(const VexxSettings& settings);
   void ControlInAir(const VexxSettings& settings);
   void TurnInWallJump(const VexxSettings& settings);
-  bool TryToGrabWall(const VexxSettings& settings, const SolidWorld& world, const Vector& before, float upSpeed);
+  bool TryToGrab(const VexxSettings& settings, const SolidWorld& world, const Vector& before, float upSpeed);
+  bool MayGrabWalls(const VexxSettings& settings, float upSpeed) const;
   bool CanGrabWall(const VexxSettings& settings, const SolidWorld& world, const Hit& hit) const;
+  void GrabWall(const Hit& hit);
+  bool TryToGrabLedge(const SolidWorld& world, const Hit& hit);
+  bool CanStandAt(const SolidWorld& world, const Vector& place) const;
+  bool CanPullUp(const SolidWorld& world) const;
+  void PressJumpAtLedge(const SolidWorld& world, const VexxControls& controls);
+  void Hang(const VexxSettings& settings, const SolidWorld& world, const VexxControls& controls);
+  void MoveHand(const VexxSettings& settings, const SolidWorld& world);
+  void FollowHands(const SolidWorld& world);
+  void LetGo(float back, float up);
+  void PullUp(const VexxSettings& settings);
 
   bool StandsOnSlide() const;
   bool IsCrouched() const { return action == Action::Crouch || action == Action::CrouchedSkid; }
+  bool IsHanging() const { return action == Action::LedgeHang || action == Action::ShimmyLeft || action == Action::ShimmyRight; }
   bool IsJumping() const;
   bool IsFalling() const { return action == Action::Fall || action == Action::WallJumpFall; }
   bool CanStandUp(const SolidWorld& world) const;
@@ -109,6 +125,10 @@ private:
   int m_stepsWithoutWall = 0;
   Vector m_wallNormal{};        // away from the wall that he holds on to, without its slope
   Vector m_wallForward{};       // where he looked when he grabbed it
+  LedgeHands m_hands;
+  Vector m_belowHands{};        // from the middle of his hands to him, if he looks towards smaller z
+  float m_grabDelay = 0;        // how long he cannot grab a ledge
+  float m_pullUpStart = 0;      // his height then
   float m_pushBackTime = 0;     // how long he still moves backward, out from under something low
   std::array<float, 25> m_speeds{};
   std::size_t m_nextSpeed = 0;

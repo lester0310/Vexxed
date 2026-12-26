@@ -24,10 +24,16 @@ struct Hit {
   std::array<float, 3> normal; // away from where they touch, length 1
   std::array<float, 3> surface; // that of the triangle; different from `normal` at its edges and corners
   const CollisionMesh::Face* face;
+  // Where the edge of the triangle goes that was touched. All zero inside of the triangle and at its corners.
+  std::array<float, 3> edge{};
   // That of the material, or else of the object that was hit. 1 is normal, 0 is without any. Only SolidWorld sets it.
   float friction = 1;
   std::uint32_t kinds = 0; // those of the triangle and its material: CollisionMesh::Face::Kind. Only SolidWorld sets them.
+  std::size_t object = 0;  // its number in SolidWorld::Objects()
 };
+
+// Where an edge of a triangle goes, length 1. Edge 0 is from corner 0 to corner 1.
+std::array<float, 3> EdgeOf(const CollisionMesh& mesh, const CollisionMesh::Face& face, std::size_t number);
 
 // The first hit of a ball that starts here and moves this far in a straight line. This is the port's own version.
 std::optional<Hit> FindHit(const CollisionMesh& mesh, const std::array<float, 3>& start,

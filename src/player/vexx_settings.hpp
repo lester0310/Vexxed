@@ -14,9 +14,20 @@ namespace vexxed {
 
 enum class Clip {
   Idle, Sneak, Walk, Jog, Run, Skid, Crouch, CrouchedSkid, Jump, DoubleJump, LongJump, HighJump, JumpSlowing,
-  WallGrab, WallJump, Fall, Panic, LandLight, LandHard, LandSplat, Slide, Count
+  WallGrab, WallJump, LedgeCatch, LedgeHang, ShimmyLeft, ShimmyRight, PullUp, Fall, Panic, LandLight, LandHard, LandSplat, Slide, Count
 };
 inline constexpr std::size_t kClips = static_cast<std::size_t>(Clip::Count);
+
+// How he moves at a ledge. The game has no numbers for it: his animations decide. All values are at equal times from the
+// beginning to the end of the animation. The numbers here are only roughly like those of the game: SetLedgeMoves in
+// vexx_animator.hpp takes the real ones from the animations.
+struct LedgeMoves {
+  std::vector<float> pullUp = {0, 1.3f}; // how much higher he is
+  // How far the left and the right hand are to the right of his middle
+  using Hands = std::vector<std::array<float, 2>>;
+  Hands left = {{-0.25f, 0.2f}, {-0.1f, 0.3f}, {-0.3f, 0.55f}, {-0.55f, 0.65f}, {-0.45f, 0.6f}, {-0.4f, 0.25f}, {-0.25f, 0.2f}};
+  Hands right = {{-0.2f, 0.25f}, {-0.3f, 0.1f}, {-0.55f, 0.3f}, {-0.65f, 0.55f}, {-0.6f, 0.45f}, {-0.25f, 0.4f}, {-0.2f, 0.25f}};
+};
 
 struct VexxSettings {
   // Units, seconds and degrees. The numbers here are those of the European version.
@@ -42,6 +53,8 @@ struct VexxSettings {
   float panicTime = 2, hardLandingTime = 1, splatLandingTime = 2; // of falling
   float slideForce = 0.06f, slideSlopeForce = 0.05f, slideAutoTurn = 0.02f, slideTurn = 0.03f;
   float carvingA = 2, carvingB = 1.8f, braking = 0.95f, slideMostSpeed = 15;
+
+  LedgeMoves ledge;
 
   std::string model;
   struct Animation {

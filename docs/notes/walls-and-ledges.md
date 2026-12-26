@@ -348,11 +348,22 @@ back 0.1667 s, between climbing modes 0.1667 s. Clip names on the disc are spell
 
 Inner edges are already left out (`SkipsEdge`), as in the original. That is what makes "touches an edge" useful.
 The build with `VEXXED_GAME_CODE` needs the same additions.
-Done since: the marks of faces and materials (`Hit::kinds`), and a ball that only feels (`SolidWorld::FindTouches`).
+Done since: the edge and the object (`Hit::edge`, `Hit::object`), the marks of faces and materials (`Hit::kinds`), and a ball that only feels (`SolidWorld::FindTouches`).
 
 ### Movement (`src/player/vexx.*`)
 
 The states; the grab delay; hand places; the movement inside the pull-up clip; the clips and settings above.
+
+### Where the port does it differently on purpose
+
+- A hand takes a hold only if it also passes the test of the next step (`Validate`). In the original, he takes it and falls.
+- He does not grab a ledge if he could stand where he would hang, or if a wall or ceiling is between. In the original, he
+  grabs it and lets go again after 0.25 s.
+- In the first 0.25 s, he moves smoothly to where he hangs. In the original, he stays, and then goes there at once.
+- When the stick changes sides quickly, he stops first. In the original, he goes on in the old direction.
+- Below him, any surface counts as ground. In the original, only one with a material does. Most triangles have one.
+
+Tried with the random player of the port on all 73 levels: about 4,400 ledges grabbed in 55 of them, 1,900 pull-ups.
 
 ## 6. Suggested order of work
 
@@ -364,16 +375,16 @@ The states; the grab delay; hand places; the movement inside the pull-up clip; t
    - jumps 12 up and 6 away; straight in gives straight out; 40 degrees in gives 20 degrees out on the other side
    - turns 30 degrees in one second; releasing A does not change the height
    - can go up between two walls about 2.5 apart; A pressed 0.2 s too early still works
-3. **Grab a ledge, hang, drop, pull up.** Tests: marked and unmarked box; ground less than 1.6 below the edge; still
+3. **Grab a ledge, hang, drop, pull up.** Done (`Vexx::TryToGrabLedge`, `ledge_hands.*`, `TestLedges`). Tests: marked and unmarked box; ground less than 1.6 below the edge; still
    rising; low ceiling; stick back + A drops and does not grab again for 0.5 s.
-4. **Shimmy.** Start with the hand movement from the clip. Tests: stops at the end; goes round an outer and an inner
+4. **Shimmy.** Done (`Vexx::MoveHand`). Start with the hand movement from the clip. Tests: stops at the end; goes round an outer and an inner
    corner of a box; the distance after one clip is about the same in both directions.
 5. **Moving ledges**, then climbable walls, then monkey bars.
 
 ## 7. Still open
 
 - Whether a wall grab really starts before the body touches the wall. Measure it in the original.
-- The speed of shimmying. It can be calculated from the clips.
+- The speed of shimmying in the original. With its clips, the port moves about 1.2 per second.
 - Whether the path really stays straight in mode 84. Easy to see in the original.
 - The meaning of jump flag 8, and of the settings that the pull-up switches off (0x20 and 0x40000).
 - What `fPullUpApplyNudgeTime` 0.1 does.

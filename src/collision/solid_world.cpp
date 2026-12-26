@@ -27,6 +27,7 @@ struct Ball {
 struct Touch {
   float fraction;
   Vector point, normal;
+  int edge = -1; // number of the edge of the triangle; none inside of it and at its corners
 };
 
 // The ball meets a point.
@@ -159,9 +160,11 @@ std::optional<Touch> TouchFace(const CollisionMesh& mesh, const Face& face, cons
     return Touch{fraction, point, face.normal};
 
   std::optional<Touch> best;
-  const auto keepFirst = [&](const Touch& touch) {
-    if (!best || touch.fraction < best->fraction)
+  const auto keepFirst = [&](const Touch& touch, int edge) {
+    if (!best || touch.fraction < best->fraction) {
       best = touch;
+      best->edge = edge;
+    }
   };
   bool testCorner[3] = {};
   for (std::size_t i = 0; i < 3; ++i) {
@@ -179,7 +182,7 @@ std::optional<Touch> TouchFace(const CollisionMesh& mesh, const Face& face, cons
     else if (touch->place > 1)
       testCorner[next] = testCorner[next] || touch->mayTouchEnds;
     else
-      keepFirst(*touch);
+      keepFirst(*touch, static_cast<int>(i));
   }
   if (best)
     return best;
@@ -187,7 +190,7 @@ std::optional<Touch> TouchFace(const CollisionMesh& mesh, const Face& face, cons
     if (!testCorner[i] || face.SkipsCorner(i))
       continue;
     if (const auto touch = TouchPoint(ball, *corners[i]))
-      keepFirst(*touch);
+      keepFirst(*touch, -1);
   }
   return best;
 }
@@ -251,6 +254,8 @@ private:
       const auto touch = TouchFace(m_mesh, face, m_ball, m_limit);
       if (touch && (!m_best || touch->fraction < m_limit)) {
         m_best = Hit{touch->fraction, touch->point, touch->normal, face.normal, &face};
+        if (touch->edge >= 0)
+          m_best->edge = EdgeOf(m_mesh, face, static_cast<std::size_t>(touch->edge));
         m_limit = touch->fraction;
       }
     }
@@ -278,6 +283,10 @@ std::optional<Matrix> Invert(const Matrix& m) {
 }
 
 } // namespace
+
+Vector EdgeOf(const CollisionMesh& mesh, const Face& face, std::size_t number) {
+  return Direction(mesh.corners[face.corners[(number + 1) % 3]] - mesh.corners[face.corners[number]], {});
+}
 
 std::optional<Hit> FindHit(const CollisionMesh& mesh, const Vector& start, const Vector& movement, float radius) {
   const Ball ball{start, movement, radius};
@@ -323,6 +332,8 @@ std::optional<Hit> SolidWorld::HitObject(const Object& object, const Vector& sta
   hit->point = Transform(object.place, hit->point);
   hit->normal = Direction(Rotate(object.place, hit->normal), {0, 1, 0});
   hit->surface = Direction(Rotate(object.place, hit->surface), {0, 1, 0});
+  hit->edge = Direction(Rotate(object.place, hit->edge), {});
+  hit->object = static_cast<std::size_t>(&object - m_objects.data());
   // Like CPlayerObject::SetGround in handlefootspherecollision_13cplayerobjectfrc10ccollisionf.cpp of Vexx Decompiled
   hit->friction = mesh.Friction(*hit->face, object.friction);
   hit->kinds = mesh.Kinds(*hit->face);

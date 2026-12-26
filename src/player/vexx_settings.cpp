@@ -100,21 +100,28 @@ std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file
       {Clip::Slide, "slope_slide"},   {Clip::Crouch, "crouch"},
       {Clip::CrouchedSkid, "crouched_skid"},     {Clip::LongJump, "long_jump"},
       {Clip::HighJump, "pulse_jump"}, {Clip::WallGrab, "wall_grab"},
-      {Clip::WallJump, "wall_jump"},
+      {Clip::WallJump, "wall_jump"},  {Clip::LedgeCatch, "catch_to_shimmy"},
+      {Clip::LedgeHang, "ledge_hang"}, {Clip::ShimmyLeft, "ledge_shimmy_left"},
+      {Clip::ShimmyRight, "ledge_shimmy_right"}, {Clip::PullUp, "ledge_pullup"},
   };
   static_assert(sizeof(kModes) / sizeof(kModes[0]) == kClips);
   for (const auto& [clip, name] : kModes) {
     const TextPart* file = nullptr;
+    const TextPart* speed = nullptr;
     for (const TextPart& mode : modes->parts) {
       const TextPart* animation = CleanFileName(mode.text) == name ? mode.Find("anim") : nullptr;
-      if (animation && !file)
+      if (animation && !file) {
         file = animation->Find("anim_file");
+        speed = animation->Find("scal");
+      }
     }
     if (!file || file->text.empty()) {
       error = std::string("Vexx has no animation for ") + name;
       return std::nullopt;
     }
     settings.Get(clip).file = FileName(file->text);
+    if (speed && speed->Number() > 0)
+      settings.Get(clip).speed = static_cast<float>(speed->Number());
   }
   settings.Get(Clip::Run).speed = 1.15f; // from the code: UpdateWalkAnimPair in player_claw_spin.cpp
   return settings;

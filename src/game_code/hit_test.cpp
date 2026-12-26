@@ -99,14 +99,18 @@ std::optional<Hit> GameHitTest::FindHit(const CollisionMesh& mesh, const std::ar
   Enclose__Q212Intersection4CBoxFRC11CSphereCast(&box, cast);
   alignas(CCollision) std::byte resultMemory[sizeof(CCollision)] = {};
   CCollision& result = *reinterpret_cast<CCollision*>(resultMemory);
+  result.m_targetEdge = -1;
   if (!FindCollisionFromSphere__16CCollisionOctreeFR10CCollisionPC37COneWayOctree_20CCollisionOctreeNode_RC11CSphereCastRCQ212Intersection4CBox(
           result, m_tree->nodes.Get(), cast, box))
     return std::nullopt;
   const auto number = reinterpret_cast<const CollisionOctree::CFace*>(result.m_face) - m_tree->faces.Get();
   const CollisionMesh::Face& face = mesh.faces[static_cast<std::size_t>(number)];
   // The normal of the game has no fixed length.
-  return Hit{result.Fraction(), FromGame(result.TouchPoint()),
-             vector_math::Direction(FromGame(result.Normal()), {1, 0, 0}), face.normal, &face};
+  Hit hit{result.Fraction(), FromGame(result.TouchPoint()),
+          vector_math::Direction(FromGame(result.Normal()), {1, 0, 0}), face.normal, &face};
+  if (result.m_targetEdge >= 0)
+    hit.edge = EdgeOf(mesh, face, static_cast<std::size_t>(result.m_targetEdge));
+  return hit;
 }
 
 } // namespace vexxed

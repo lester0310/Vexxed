@@ -167,7 +167,7 @@ goal = "One level can be played from start to finish."
   [[milestone.task]]
   title = "Movement, camera and collision"
   status = "doing"
-  note = "The solid surfaces of all levels are read, with a hit test that follows the game's own. Vexx walks, runs, crouches, jumps (also far, high and from wall to wall), falls, lands and slides on them, with the friction of each material, with the game's own rules and numbers, and a camera follows him. Missing: ledges and climbing, swimming, gliding, attacks, and the simple shapes around characters."
+  note = "The solid surfaces of all levels are read, with a hit test that follows the game's own. Vexx walks, runs, crouches, jumps (also far, high and from wall to wall), hangs on ledges and pulls himself up, falls, lands and slides on them, with the friction of each material, with the game's own rules and numbers, and a camera follows him. Missing: climbing walls and bars, swimming, gliding, attacks, and the simple shapes around characters."
 
   [[milestone.task]]
   title = "Enemies, particles and effects"

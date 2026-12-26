@@ -415,6 +415,7 @@ bool LoadVexx(vexxed::GameFiles& files, TextureCache& cache, Scene& scene, std::
     clip.length = animation->Length();
     animations[i] = std::move(*animation);
   }
+  vexxed::SetLedgeMoves(*settings, *character, animations);
   float lowest = scene.levelLow[1];
   for (const auto& object : scene.solids.Objects())
     lowest = std::min(lowest, object.low[1]);
@@ -447,7 +448,9 @@ void MoveVexx(Scene& scene, const vexxed::CameraControls& controls, float passed
   const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Animation);
   auto& placed = scene.levelCharacters[number];
   const auto& pose = animator.Update(animations, settings, play.Get(), passed);
-  vexxed::MoveVertices(placed.character, vexxed::PoseBones(placed.character, pose), placed.vertices);
+  auto bones = vexxed::PoseBones(placed.character, pose);
+  animator.HoldLedge(placed.character, play.Get(), play.Place(), bones);
+  vexxed::MoveVertices(placed.character, bones, placed.vertices);
   placed.places.clear();
   if (!play.IsCameraInside())
     placed.places.push_back(play.Place());

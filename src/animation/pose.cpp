@@ -1,5 +1,7 @@
 #include "pose.hpp"
 
+#include "files/vector.hpp"
+
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
@@ -84,6 +86,57 @@ std::vector<Matrix> PoseBones(const Character& character, const std::vector<Anim
 
 std::vector<Matrix> PoseBones(const Character& character, const Animation& animation, float seconds) {
   return PoseBones(character, TakePose(animation, seconds));
+}
+
+Vector JointOf(const Character& character, const std::vector<Matrix>& bones, std::size_t bone) {
+  const Vector& move = character.bones[bone].restMove;
+  return Transform(bones[bone], {-move[0], -move[1], -move[2]});
+}
+
+namespace {
+
+// Turns everything around `from`, so that what was in the direction `before` is in the direction `after`, and then moves
+// `from` to `to`. Both directions have the length 1.
+Matrix TurnAndMove(const Vector& before, const Vector& after, const Vector& from, const Vector& to) {
+  using namespace vector_math;
+  const Vector axis = Cross(before, after);
+  const float w = 1 + Dot(before, after);
+  const float length = std::sqrt(Dot(axis, axis) + w * w);
+  const Turn turn = length > 0.001f ? Turn{axis[0] / length, axis[1] / length, axis[2] / length, w / length} : Turn{0, 0, 0, 1};
+  Matrix result = MakeMatrix(turn, {});
+  const Vector turned = Rotate(result, from);
+  for (std::size_t i = 0; i < 3; ++i)
+    result[i][3] = to[i] - turned[i];
+  return result;
+}
+
+} // namespace
+
+void Reach(const Character& character, std::vector<Matrix>& bones, const Arm& arm, Vector target, float amount) {
+  using namespace vector_math;
+  const Vector shoulder = JointOf(character, bones, arm.shoulder), elbow = JointOf(character, bones, arm.elbow);
+  const Vector hand = JointOf(character, bones, arm.hand);
+  const float upper = Length(elbow - shoulder), lower = Length(hand - elbow);
+  target = hand + (target - hand) * amount;
+  const Vector way = Direction(target - shoulder, {0, 1, 0});
+  const float nearest = std::fabs(upper - lower) + 0.001f, farthest = std::max(upper + lower - 0.001f, nearest);
+  const float distance = std::clamp(Length(target - shoulder), nearest, farthest);
+  // The elbow stays on the side on which it is.
+  const float along = (distance * distance + upper * upper - lower * lower) / (2 * distance);
+  const Vector bend = elbow - shoulder;
+  const Vector side = Direction(bend - way * Dot(bend, way), Direction(Cross(way, {0, 0, 1}), {1, 0, 0}));
+  const Vector newElbow = shoulder + way * along + side * std::sqrt(std::max(upper * upper - along * along, 0.0f));
+  const Vector newHand = shoulder + way * distance;
+  const Matrix turnUpper = TurnAndMove(Direction(bend, way), Direction(newElbow - shoulder, way), shoulder, shoulder);
+  const Matrix turnLower = TurnAndMove(Direction(hand - elbow, way), Direction(newHand - newElbow, way), elbow, newElbow);
+  enum : char { kNone, kUpper, kLower };
+  std::vector<char> parts(bones.size(), kNone);
+  for (std::size_t i = arm.shoulder; i < bones.size(); ++i) { // a parent always comes first
+    const int parent = character.bones[i].parent;
+    parts[i] = i == arm.shoulder ? kUpper : i == arm.elbow ? kLower : parent >= 0 ? parts[static_cast<std::size_t>(parent)] : char{kNone};
+    if (parts[i] != kNone)
+      bones[i] = Multiply(parts[i] == kUpper ? turnUpper : turnLower, bones[i]);
+  }
 }
 
 void FindBox(const Character& character, const Animation& animation, std::array<float, 3>& low, std::array<float, 3>& high) {

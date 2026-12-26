@@ -41,8 +41,9 @@ struct Builder {
   void Floor(float x0, float x1, float z0, float z1, float y0, float y1, std::uint32_t kinds = 0) {
     Add({x0, y0, z0}, {x0, y0, z1}, {x1, y1, z1}, {x1, y1, z0}, kinds);
   }
-  void Box(float x0, float x1, float z0, float z1, float y0, float y1) {
-    Floor(x0, x1, z0, z1, y1, y1);
+  // `kinds`: those of its top
+  void Box(float x0, float x1, float z0, float z1, float y0, float y1, std::uint32_t kinds = 0) {
+    Floor(x0, x1, z0, z1, y1, y1, kinds);
     Add({x0, y0, z0}, {x1, y0, z0}, {x1, y0, z1}, {x0, y0, z1});
     Add({x0, y0, z0}, {x0, y0, z1}, {x0, y1, z1}, {x0, y1, z0});
     Add({x1, y0, z1}, {x1, y0, z0}, {x1, y1, z0}, {x1, y1, z1});
@@ -427,6 +428,85 @@ static void TestWalls() {
   CHECK(l.vexx.lean == 0);
 }
 
+static void TestLedges() {
+  using Action = Vexx::Action;
+  constexpr auto kLedge = CollisionMesh::Face::kLedge;
+  // Falls beside a box whose top is at height 5, and whose left side is at x = 0
+  const auto fall = [&](std::uint32_t kinds, float ground = 0, float upSpeed = 0, float distance = 0.6f, float ceiling = 0) {
+    Builder level;
+    level.Floor(-100, 100, -100, 100, ground, ground);
+    level.Box(0, 10, -3, 3, ground, 5, kinds);
+    if (ceiling > 0)
+      level.Box(-5, 10, -3, 3, ceiling, ceiling + 1);
+    Try t(level.Build(), {-distance, 5, 0});
+    for (const Clip clip : {Clip::ShimmyLeft, Clip::ShimmyRight})
+      t.settings.Get(clip).length = 0.8f, t.settings.Get(clip).speed = 1.25f;
+    t.settings.Get(Clip::PullUp).length = 1;
+    t.vexx = {};
+    t.vexx.position = {-distance, 5.6f, 0};
+    t.vexx.velocity = {0, upSpeed, 0};
+    t.vexx.yaw = kCamera;
+    for (int i = 0; i < 60 && t.vexx.action != Action::LedgeHang && !t.vexx.onGround; ++i)
+      t.Run(Vexx::kStep, kStand);
+    return t;
+  };
+  Try t = fall(kLedge);
+  CHECK(t.vexx.action == Action::LedgeHang && t.vexx.CurrentClip(t.settings) == Clip::LedgeCatch && t.vexx.Hands());
+  if (!t.vexx.Hands())
+    return;
+  // His hands are on the edge, 0.6 apart, and he hangs in front of it for as long as he likes.
+  const auto place = [](const Try& at, LedgeHands::Side side) { return at.vexx.Hands()->Place(side); };
+  CHECK(Near(place(t, LedgeHands::kLeft)[1], 5) && Near(place(t, LedgeHands::kLeft)[0], 0, 0.05f));
+  CHECK(Near(place(t, LedgeHands::kRight)[2] - place(t, LedgeHands::kLeft)[2], 0.6f));
+  t.Run(3, kStand);
+  CHECK(t.vexx.action == Action::LedgeHang && t.vexx.CurrentClip(t.settings) == Clip::LedgeHang);
+  CHECK(Near(t.vexx.position[0], -0.25f, 0.05f) && Near(t.vexx.position[1], 4.5f) && Near(t.vexx.position[2], 0) &&
+        Near(t.vexx.yaw, kCamera));
+
+  // Only at a marked edge, with room below it, and not on the way up
+  CHECK(fall(0).vexx.onGround);
+  CHECK(fall(kLedge, 3.8f).vexx.onGround && fall(kLedge, 3).vexx.action == Action::LedgeHang);
+  Try rises = fall(kLedge, 0, 3);
+  CHECK(rises.vexx.action == Action::LedgeHang && rises.highest > 5.1f);
+  CHECK(fall(kLedge, 0, 0, 0.8f).vexx.onGround); // too far away
+
+  // Up, and he stands on it. A low ceiling keeps him from it.
+  Try up = t;
+  up.Run(0.5f, {0, 0, true, false});
+  CHECK(up.vexx.action == Action::PullUp && up.Feet() > 4 && up.Feet() < 5 && !up.vexx.Hands());
+  up.Run(1, kStand);
+  CHECK(up.vexx.action == Action::Idle && up.vexx.onGround && Near(up.Feet(), 5) && up.vexx.position[0] > -0.1f);
+  up.Run(0.5f, kRun);
+  CHECK(up.vexx.position[0] > 1 && Near(up.Feet(), 5));
+  Try crouches = t;
+  crouches.Run(1.2f, {0, 0, true, false, true});
+  CHECK(crouches.vexx.action == Action::Crouch);
+  Try low = fall(kLedge, 0, 0, 0.6f, 5.8f);
+  if (low.vexx.action == Action::LedgeHang) {
+    low.Run(0.5f, {0, 0, true, false});
+    CHECK(low.vexx.action == Action::LedgeHang);
+  }
+
+  // Back and jump: he drops, and does not grab the same ledge at once.
+  Try drop = t;
+  drop.Run(0.2f, {0, -1, true, true});
+  CHECK(drop.vexx.action == Action::Fall && drop.vexx.position[0] < -0.4f);
+  drop.Run(1.5f, kStand);
+  CHECK(drop.vexx.onGround && Near(drop.Feet(), 0));
+
+  // To the side: his body follows his hands, and at the end of the ledge he goes on around the corner.
+  for (const float way : {-1.0f, 1.0f}) {
+    Try side = t;
+    side.Run(1, {way, 0, false, false});
+    CHECK(side.vexx.action == (way < 0 ? Action::ShimmyLeft : Action::ShimmyRight));
+    CHECK(side.vexx.position[2] * way > 0.3f && side.vexx.position[2] * way < 2 && Near(side.vexx.position[1], 4.5f, 0.05f));
+    side.Run(0.3f, kStand);
+    CHECK(side.vexx.action == Action::LedgeHang);
+    side.Run(4, {way, 0, false, false});
+    CHECK(side.vexx.Hands() && side.vexx.position[0] > 0.5f && side.vexx.position[2] * way > 3 && Near(side.vexx.position[1], 4.5f, 0.05f));
+  }
+}
+
 static void TestSlopes() {
   // Up and down 40 degrees
   Builder level;
@@ -601,7 +681,8 @@ static void TestSettings() {
         "fwalljumpmaxallowedanglefromwallnormal", "fwalljumpafterstartingfalltimewindow"})
     variables.parts.push_back({name, "", {7}, {}});
   for (const char* name : {"IDLE", "SNEAK", "WALK", "JOG", "RUN", "skid_to_stop", "JUMP", "double_jump", "dummy_jump_slowing",
-                           "fall", "fall_panicked", "land_light", "land_hard", "land_splat", "CROUCH", "CROUCHED_SKID", "LONG_JUMP", "PULSE_JUMP", "wall_grab", "WALL_JUMP", "SLOPE_SLIDE"})
+                           "fall", "fall_panicked", "land_light", "land_hard", "land_splat", "CROUCH", "CROUCHED_SKID", "LONG_JUMP", "PULSE_JUMP", "wall_grab", "WALL_JUMP", "catch_to_shimmy", "LEDGE_HANG", "ledge_shimmy_left",
+                           "ledge_shimmy_right", "LEDGE_PULLUP", "SLOPE_SLIDE"})
     modes.parts.push_back({"mode", name, {}, {{"anim", "", {}, {text("anim_file", std::string("Y:\\Data\\") + name + ".anm")}}}});
   const TextPart actor{"actor", "", {}, {text("actor_mesh", "$/\\Data\\Vexx.atf"), variables, modes}};
   std::string error;
@@ -624,6 +705,7 @@ int main() {
   TestCrouching();
   TestObstacles();
   TestWalls();
+  TestLedges();
   TestSlopes();
   TestFalling();
   TestPlay();
