@@ -759,6 +759,9 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
       [&scene](const std::string& mode) {
         if (scene.vexx && vexxed::SameName(mode, "activate_shaman"))
           scene.vexx->play.Celebrate();
+        else if (scene.vexx && vexxed::SameName(mode, "pulse_jump")) // through a door above him
+          scene.vexx->play.JumpHigh(scene.vexx->settings);
+        // TODO: "fake_run", with which he runs into a door
       },
       [&scene](std::size_t object, const vexxed::LinkEvent& event) {
         if (event.kind == vexxed::EventKind::Camera && scene.shots)

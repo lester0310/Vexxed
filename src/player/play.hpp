@@ -25,6 +25,7 @@ public:
   void Bounce(const VexxSettings& settings, bool isHigh);
   void SetHealth(float health) { m_vexx.health = health; }
   void Celebrate();
+  void JumpHigh(const VexxSettings& settings);
   // Whether he has died since the last call. Then he is already back at his start.
   bool TakeDeath() { return std::exchange(m_hasDied, false); }
   void Push(const Vector& speed) { m_vexx.Push(speed); }
