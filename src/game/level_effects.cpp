@@ -1,0 +1,343 @@
+#include "level_effects.hpp"
+
+#include "files/tree_archive.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <map>
+#include <utility>
+
+namespace vexxed {
+namespace {
+
+using Vector = std::array<float, 3>;
+
+constexpr int kMostLevels = 8; // of objects that belong to objects
+
+// The names are those of the developers' computers: Y:\Data\... or $\Data\...
+std::string FileName(const std::string& name) {
+  const std::string clean = CleanFileName(name);
+  const std::size_t root = clean.find("data\\");
+  return root == std::string::npos ? clean : clean.substr(root);
+}
+
+float Real(double value) { return std::isfinite(value) && std::fabs(value) < 1e30 ? static_cast<float>(value) : 0; }
+
+// Three numbers, or one for all three.
+Vector ReadVector(const TextPart& part, const char* name, Vector other) {
+  const TextPart* found = part.Find(name);
+  if (!found || found->numbers.empty())
+    return other;
+  for (std::size_t i = 0; i < 3; ++i)
+    other[i] = Real(found->numbers[found->numbers.size() == 3 ? i : 0]);
+  return other;
+}
+double ReadNumber(const TextPart& part, const char* name, double other) {
+  const TextPart* found = part.Find(name);
+  return found ? found->Number(other) : other;
+}
+
+// Hidden and invisible objects do not show their effects. The setting A_SOFF 64 also makes an object invisible, but leaves
+// the effects.
+struct Showing {
+  bool isHidden = false, isInvisible = false;
+
+  void Apply(const TextPart& settings) {
+    for (const TextPart& part : settings.parts) {
+      if (part.name == "hide")
+        isHidden = part.Number() != 0;
+      else if (part.name == "invisible")
+        isInvisible = part.Number() != 0;
+    }
+  }
+  bool ShowsEffects() const { return !isHidden && !isInvisible; }
+};
+
+class Loader {
+public:
+  Loader(LinkedLevel& level, const Level::ReadFile& read) : m_level(level), m_read(read) {}
+
+  struct Type {
+    std::shared_ptr<LinkedLevel::Type> shared;
+    std::vector<std::string> lists; // of objects that belong to it
+    Vector scale{1, 1, 1};
+    Showing showing;
+  };
+  struct Origin {
+    Vector position{}, degrees{}, scale{1, 1, 1};
+  };
+
+  const Type* FindType(const std::string& name, std::string& error) {
+    const auto [found, isNew] = m_types.try_emplace(name);
+    if (isNew)
+      found->second = ReadType(name, error);
+    return found->second.shared ? &found->second : nullptr;
+  }
+
+  bool AddList(const std::string& name, const Origin* origin, int depth, std::string& error) {
+    auto [list, isNew] = m_lists.try_emplace(name);
+    if (isNew) {
+      const auto data = m_read(name, error);
+      list->second = data ? ParseCompiledText(*data, error) : std::nullopt;
+    }
+    if (!list->second)
+      return false;
+    for (const TextPart& part : *list->second)
+      if ((part.name == "actor" || part.name == "fragment") && !AddObject(part, origin, depth, error))
+        return false;
+    return true;
+  }
+
+private:
+  Type ReadType(const std::string& name, std::string& error) {
+    Type type;
+    const auto data = m_read(name, error);
+    const auto file = data ? ParseCompiledText(*data, error) : std::nullopt;
+    if (!file)
+      return type;
+    const auto actor = std::find_if(file->begin(), file->end(), [](const TextPart& part) { return part.name == "actor"; });
+    if (actor == file->end()) {
+      error = "this file does not describe an object: " + name;
+      return type;
+    }
+    type.shared = std::make_shared<LinkedLevel::Type>();
+    LinkedLevel::Type& out = *type.shared;
+    out.file = name;
+    out.links = ReadTypeLinks(*file);
+    if (const TextPart* model = actor->Find("actor_mesh"))
+      out.isCharacter = CleanFileName(model->text).ends_with(".atf");
+    out.ground = Real(ReadNumber(*actor, "grnd_y", 0));
+    type.scale = ReadVector(*actor, "scale", type.scale);
+    if (const TextPart* points = actor->Find("hotps"))
+      for (const TextPart& point : points->parts)
+        if (point.name == "hotp") {
+          const TextPart* bone = point.Find("link");
+          out.hotPoints.push_back({point.text, bone ? bone->text : "", static_cast<int>(Real(ReadNumber(point, "bone", -1))),
+                                   ReadVector(point, "pos", {})});
+        }
+    for (const TextPart& part : actor->parts) {
+      if (part.name == "actorinstances" && !part.text.empty())
+        type.lists.push_back(FileName(part.text));
+      else if (part.name == "actor_variables")
+        type.showing.Apply(part);
+    }
+    return type;
+  }
+
+  bool AddObject(const TextPart& part, const Origin* origin, int depth, std::string& error) {
+    Origin place{ReadVector(part, "pos", {}), ReadVector(part, "rot", {}), ReadVector(part, "scale", {1, 1, 1})};
+    if (origin) {
+      place.position = Transform(PlaceObject(origin->position, origin->degrees, origin->scale), place.position);
+      for (std::size_t i = 0; i < 3; ++i) {
+        place.degrees[i] += origin->degrees[i];
+        place.scale[i] *= origin->scale[i];
+      }
+    }
+    std::string typeError;
+    const Type* type = FindType(FileName(part.text), typeError);
+    if (!type)
+      return true;
+    LinkedLevel::Object object;
+    object.id = static_cast<std::uint32_t>(std::clamp(ReadNumber(part, "id", 0), 0.0, 4294967295.0));
+    if (const TextPart* name = part.Find("name"))
+      object.name = name->text;
+    object.type = type->shared;
+    object.place = PlaceObject(place.position, place.degrees,
+                               {place.scale[0] * type->scale[0], place.scale[1] * type->scale[1], place.scale[2] * type->scale[2]});
+    object.links = ReadLinks(part);
+    Showing showing = type->showing;
+    if (const TextPart* settings = part.Find("actor_variables"))
+      showing.Apply(*settings);
+    object.showsEffects = showing.ShowsEffects();
+    m_level.objects.push_back(std::move(object));
+    if (depth == kMostLevels) {
+      error = "the objects of this level contain each other";
+      return false;
+    }
+    const std::vector<std::string> lists = type->lists;
+    for (const std::string& list : lists)
+      if (!AddList(list, &place, depth + 1, error))
+        return false;
+    return true;
+  }
+
+  LinkedLevel& m_level;
+  const Level::ReadFile& m_read;
+  std::map<std::string, Type> m_types;
+  std::map<std::string, std::optional<std::vector<TextPart>>> m_lists;
+};
+
+Vector PositionOf(const Matrix& matrix) { return {matrix[0][3], matrix[1][3], matrix[2][3]}; }
+void SetPosition(Matrix& matrix, const Vector& position) {
+  for (std::size_t i = 0; i < 3; ++i)
+    matrix[i][3] = position[i];
+}
+
+} // namespace
+
+std::optional<LinkedLevel> LinkedLevel::Load(const std::string& name, const Level::ReadFile& read, std::string& error) {
+  LinkedLevel level;
+  Loader loader(level, read);
+  const Loader::Type* type = loader.FindType(CleanFileName(name), error);
+  if (!type)
+    return std::nullopt;
+  level.objects.push_back({0, "", type->shared, kNoChange, {}});
+  for (const std::string& list : type->lists)
+    if (!loader.AddList(list, nullptr, 0, error))
+      return std::nullopt;
+  return level;
+}
+
+std::size_t LinkedLevel::FindById(std::uint32_t id) const {
+  // Of several with the same number, the original keeps the last.
+  for (std::size_t i = id == 0 ? 0 : objects.size(); i > 0; --i)
+    if (objects[i - 1].id == id)
+      return i - 1;
+  return kNone;
+}
+
+std::vector<std::size_t> LinkedLevel::FindTargets(LinkTarget target, std::uint32_t id, const std::string& name, std::size_t self) const {
+  std::vector<std::size_t> found;
+  if (target == LinkTarget::Object || target == LinkTarget::FingerChain) { // nothing has a finger yet
+    if (id == 0 || (self < objects.size() && objects[self].id == id))
+      found.push_back(self);
+    else if (const std::size_t index = FindById(id); index != kNone)
+      found.push_back(index);
+  } else if (target == LinkTarget::Named && !name.empty()) {
+    for (std::size_t i = 0; i < objects.size(); ++i)
+      if (SameName(objects[i].name, name))
+        found.push_back(i);
+  }
+  return found;
+}
+
+std::vector<EffectStart> MakeEffects(const LinkedLevel& level, std::size_t self, const LinkEvent& event) {
+  std::vector<EffectStart> starts;
+  const LinkParameters& parameters = event.parameters;
+  if (event.kind != EventKind::SpawnParticle || parameters.Text("name").empty())
+    return starts;
+
+  EffectStart start;
+  start.file = FileName(parameters.Text("name"));
+  start.source = self;
+  start.targetKind = event.target;
+  start.delay = event.delay;
+  start.delayRange = event.delayRange;
+  start.repeats = event.repeats;
+  start.chance = event.chance;
+  start.hotPoint = event.hotPoint;
+  start.follows = parameters.Integer("followactor") != 0;
+  start.isRelative = parameters.Integer("offsetrelative") != 0;
+  start.usesOffset = parameters.Integer("useoffset") != 0;
+  start.offset = {Real(parameters.Number("offsetx")), Real(parameters.Number("offsety")), Real(parameters.Number("offsetz"))};
+  start.degrees = {Real(parameters.Number("offsetpitch")), Real(parameters.Number("offsetyaw")), Real(parameters.Number("offsetroll"))};
+  start.atEnd = static_cast<EffectStart::AtEnd>(std::clamp(parameters.Integer("ar"), 0, 3));
+  start.atContact = (parameters.Bits("f") & 1) != 0;
+  start.endsWithMode = (parameters.Bits("f") & 2) != 0;
+
+  std::vector<std::size_t> targets = level.FindTargets(event.target, event.id, event.targetName, self);
+  if (targets.empty()) {
+    if (event.target == LinkTarget::Object || event.target == LinkTarget::FingerChain || event.target == LinkTarget::Named)
+      return starts; // the object does not exist: then nothing happens
+    targets.push_back(LinkedLevel::kNone);
+  }
+  for (const std::size_t target : targets) {
+    start.target = target;
+    start.hotPoint = event.hotPoint;
+    if (start.hotPoint == -1 && target != LinkedLevel::kNone) {
+      const std::string& name = parameters.Text("hpname");
+      const auto& points = level.objects[target].type->hotPoints;
+      const auto point = std::find_if(points.begin(), points.end(), [&](const auto& other) { return SameName(other.name, name); });
+      if (!name.empty() && point != points.end())
+        start.hotPoint = static_cast<int>(point - points.begin());
+    }
+    starts.push_back(start);
+  }
+  return starts;
+}
+
+std::vector<EffectStart> SetupEffects(const LinkedLevel& level) {
+  std::vector<EffectStart> starts;
+  for (std::size_t self = 0; self < level.objects.size(); ++self) {
+    const LinkedLevel::Object& object = level.objects[self];
+    for (const LinkSet* links : {&object.links, &object.type->links.links}) { // in the order of HandleCause
+      const auto [begin, end] = links->Range(CauseKind::Setup);
+      for (std::size_t i = begin; i < end; ++i) {
+        const Link& link = links->All()[i];
+        for (const LinkEvent& event : link.events) {
+          for (EffectStart& start : MakeEffects(level, self, event)) {
+            start.conditions = link.conditions;
+            start.rule = link.cause.rule;
+            starts.push_back(std::move(start));
+          }
+        }
+      }
+    }
+  }
+  return starts;
+}
+
+// The table in docs/notes/links.md.
+Matrix PlaceEffect(const EffectStart& effect, const Matrix& object, const Matrix* hotPoint) {
+  const Matrix& base = hotPoint ? *hotPoint : object;
+  Matrix onlyMoved = kNoChange;
+  SetPosition(onlyMoved, PositionOf(base));
+  if (!effect.usesOffset)
+    return effect.isRelative ? base : onlyMoved;
+
+  if (effect.follows)
+    return Multiply(effect.isRelative ? base : onlyMoved, PlaceObject(effect.offset, effect.degrees, {1, 1, 1}));
+
+  const Matrix turn = PlaceObject({}, effect.degrees, {1, 1, 1});
+  if (effect.isRelative) { // the hot point is ignored, and the turn goes around the axes of the world
+    Matrix place = Multiply(turn, object);
+    SetPosition(place, Transform(object, effect.offset));
+    return place;
+  }
+  if (hotPoint) // the offset is ignored
+    return *hotPoint;
+  Matrix place = turn;
+  Vector position = PositionOf(object);
+  for (std::size_t i = 0; i < 3; ++i)
+    position[i] += effect.offset[i];
+  SetPosition(place, position);
+  return place;
+}
+
+Matrix PlaceEffect(const EffectStart& effect, const LinkedLevel& level) {
+  if (effect.target >= level.objects.size())
+    return kNoChange;
+  const LinkedLevel::Object& object = level.objects[effect.target];
+  if (effect.hotPoint < 0)
+    return PlaceEffect(effect, object.place, nullptr);
+  const Matrix hotPoint = PlaceHotPoint(*object.type, static_cast<std::size_t>(effect.hotPoint), object.place);
+  return PlaceEffect(effect, object.place, &hotPoint);
+}
+
+Matrix PlaceHotPoint(const LinkedLevel::Type& type, std::size_t hotPoint, const Matrix& object, const Character* character,
+                     const std::vector<Matrix>& bones) {
+  if (hotPoint >= type.hotPoints.size())
+    return kNoChange; // the middle of the level, as in the original
+  const LinkedLevel::HotPoint& point = type.hotPoints[hotPoint];
+  Matrix local = kNoChange;
+  if (point.bone < 0 || !type.isCharacter) {
+    SetPosition(local, point.position);
+    return Multiply(object, local);
+  }
+  // The position is that on the model at rest; it moves like a vertex that hangs on this bone alone.
+  SetPosition(local, point.position);
+  const auto bone = static_cast<std::size_t>(point.bone);
+  if (character && bone < bones.size() && bone < character->bones.size()) {
+    const auto [x, y, z, w] = character->bones[bone].restTurn;
+    // The turn of the bone itself: without that of the rest. So this is the opposite of `restTurn`.
+    const Matrix back = {{{1 - 2 * (y * y + z * z), 2 * (x * y + z * w), 2 * (x * z - y * w), 0},
+                          {2 * (x * y - z * w), 1 - 2 * (x * x + z * z), 2 * (y * z + x * w), 0},
+                          {2 * (x * z + y * w), 2 * (y * z - x * w), 1 - 2 * (x * x + y * y), 0}}};
+    local = Multiply(bones[bone], back);
+    SetPosition(local, Transform(bones[bone], point.position));
+  }
+  local[1][3] += type.ground;
+  return Multiply(object, local);
+}
+
+} // namespace vexxed

@@ -15,6 +15,8 @@
 #include "files/particles.hpp"
 #include "files/sound.hpp"
 #include "files/texture.hpp"
+#include "game/level_effects.hpp"
+#include "particles/particle_library.hpp"
 
 #include <algorithm>
 #include <cstdio>
@@ -302,6 +304,65 @@ int CountLinks(vexxed::GameFiles& files) {
   return unreadable == 0 ? 0 : 1;
 }
 
+// Lists the effects that are there from the start of each level.
+int ListEffects(vexxed::GameFiles& files, const std::string& filter) {
+  const auto readFile = [&files](const std::string& name, std::string& error) { return files.Read(name, error); };
+  vexxed::ParticleLibrary library;
+  std::size_t levels = 0, total = 0, conditional = 0, elsewhere = 0, bones = 0, hidden = 0;
+  std::set<std::string> names, missing;
+  for (const auto& [name, entry] : files.Names()) {
+    if (!name.starts_with("data\\levels\\") || !name.ends_with(".atr") || name.find(filter) == std::string::npos)
+      continue;
+    std::string error;
+    const auto level = vexxed::LinkedLevel::Load(name, readFile, error);
+    if (!level) {
+      std::fprintf(stderr, "%s cannot be read: %s\n", name.c_str(), error.c_str());
+      continue;
+    }
+    ++levels;
+    const auto effects = vexxed::SetupEffects(*level);
+    if (!effects.empty())
+      std::printf("%zu effects, %zu objects  %s\n", effects.size(), level->objects.size() - 1, name.c_str());
+    for (const vexxed::EffectStart& effect : effects) {
+      ++total;
+      conditional += effect.conditions.empty() ? 0 : 1;
+      names.insert(effect.file);
+      if (library.Load(effect.file, readFile, error) == vexxed::ParticleLibrary::kNone)
+        missing.insert(effect.file);
+      const bool isKnown = effect.target < level->objects.size();
+      elsewhere += isKnown ? 0 : 1;
+      hidden += effect.IsShown(*level) ? 0 : 1;
+      std::string where = isKnown ? level->objects[effect.target].type->file : "not known yet";
+      where.erase(0, where.rfind('\\') + 1);
+      const vexxed::Matrix place = vexxed::PlaceEffect(effect, *level);
+      std::printf("  %-55s %-28s at %8.1f %8.1f %8.1f", effect.file.c_str(), where.c_str(), static_cast<double>(place[0][3]),
+                  static_cast<double>(place[1][3]), static_cast<double>(place[2][3]));
+      if (isKnown && effect.hotPoint >= 0) {
+        const auto& points = level->objects[effect.target].type->hotPoints;
+        const auto index = static_cast<std::size_t>(effect.hotPoint);
+        const bool hasBone = index < points.size() && points[index].bone >= 0 && level->objects[effect.target].type->isCharacter;
+        bones += hasBone ? 1 : 0;
+        std::printf("  hot point %d%s", effect.hotPoint, index >= points.size() ? " (missing)" : hasBone ? " on a bone" : "");
+      }
+      std::printf("%s%s%s", effect.follows ? "  follows" : "", effect.isRelative ? "  turned" : "", effect.usesOffset ? "  offset" : "");
+      for (const vexxed::LinkCondition& condition : effect.conditions)
+        std::printf("  if %s", condition.name.c_str());
+      if (effect.delay != 0)
+        std::printf("  after %.2f s", static_cast<double>(effect.delay));
+      if (effect.repeats != 0)
+        std::printf("  repeats %d", effect.repeats);
+      if (effect.chance != 0)
+        std::printf("  chance %.0f", static_cast<double>(effect.chance));
+      std::printf("  AR %d%s\n", static_cast<int>(effect.atEnd), effect.IsShown(*level) ? "" : "  not shown");
+    }
+  }
+  std::printf("%zu levels with %zu effects at the start, %zu different ones; %zu with conditions, %zu on a bone, %zu not shown at first, "
+              "%zu without a known object\n", levels, total, names.size(), conditional, bones, hidden, elsewhere);
+  for (const std::string& name : missing)
+    std::printf("Cannot be read: %s\n", name.c_str());
+  return 0;
+}
+
 // Lists the files with these endings. The names of files that exist only in the inner archives are not in the developers' list,
 // but the files that describe the game's objects mention them.
 int ListNames(vexxed::GameFiles& files, const std::vector<std::string>& endings, const std::string& filter) {
@@ -443,7 +504,7 @@ int SaveSound(const vexxed::SoundFiles& files, const std::string& name, const st
 int main(int argc, char* argv[]) {
   const std::string command = argc > 2 ? argv[2] : "";
   const bool extract = command == "extract";
-  if ((command != "list" && command != "check" && command != "links" && command != "models" && command != "animations" && command != "levels" && command != "sounds" && command != "sound" && !extract) ||
+  if ((command != "list" && command != "check" && command != "links" && command != "effects" && command != "models" && command != "animations" && command != "levels" && command != "sounds" && command != "sound" && !extract) ||
       (extract && argc < 4) || (command == "sound" && argc < 5)) {
     std::fprintf(stderr, "Usage: vexxed-files <disc image> list [text]\n"
                          "       vexxed-files <disc image> check\n"
@@ -451,6 +512,7 @@ int main(int argc, char* argv[]) {
                          "       vexxed-files <disc image> animations [text]\n"
                          "       vexxed-files <disc image> levels [text]\n"
                          "       vexxed-files <disc image> links\n"
+                         "       vexxed-files <disc image> effects [text]\n"
                          "       vexxed-files <disc image> sounds [text]\n"
                          "       vexxed-files <disc image> sound <name or number> <file.wav>\n"
                          "       vexxed-files <disc image> extract <folder> [text]\n"
@@ -477,6 +539,8 @@ int main(int argc, char* argv[]) {
     return Check(files);
   if (command == "links")
     return CountLinks(files);
+  if (command == "effects")
+    return ListEffects(files, argc > 3 ? vexxed::CleanFileName(argv[3]) : "");
   if (command == "models")
     return ListNames(files, {".mtf", ".atf"}, argc > 3 ? vexxed::CleanFileName(argv[3]) : "");
   if (command == "levels")

@@ -1,0 +1,110 @@
+// The objects of a level with their links, and the particle effects that are there from the start: those of the links with
+// the cause "Setup" and the event "SpawnParticle". It draws nothing.
+//
+//   1. LinkedLevel::Load reads the objects and their types.
+//   2. SetupEffects gives the effects. `file` is a name for ParticleLibrary::Load.
+//   3. Start an effect at PlaceEffect(...). If it follows, call PlaceEffect again each frame and move it there.
+//
+// MakeEffect does the same for an event that a LinkRunner gives while the game runs.
+// The rules follow SpawnParticle and GetHotPoint in actor_grid_and_links.cpp, scene_level_management_suite.cpp and
+// hud_ui_overlay_suite.cpp of Vexx Decompiled. See docs/notes/links.md.
+#pragma once
+
+#include "files/character.hpp"
+#include "files/level.hpp"
+#include "files/links.hpp"
+#include "files/matrix.hpp"
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <memory>
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace vexxed {
+
+struct LinkedLevel {
+  struct HotPoint { // a place on an object, where effects can start
+    std::string name;
+    std::string boneName;
+    int bone = -1; // or below 0: it belongs to the object as a whole
+    std::array<float, 3> position{};
+  };
+  struct Type {
+    std::string file;
+    bool isCharacter = false; // its model has a skeleton: hot points with a bone move with it
+    float ground = 0;         // as in Level: the model of a character stands this much below its position
+    std::vector<HotPoint> hotPoints;
+    TypeLinks links;
+  };
+  struct Object {
+    std::uint32_t id = 0; // that links use for it; 0: none
+    std::string name;
+    std::shared_ptr<const Type> type;
+    Matrix place = kNoChange; // the same as Level::Object::place, but without `ground`
+    LinkSet links;            // of this object alone
+    // False if the object is hidden or invisible at first. Its effects run, but are not drawn until it is shown.
+    bool showsEffects = true;
+  };
+
+  std::vector<Object> objects; // the first one is the level itself
+
+  static constexpr std::size_t kNone = static_cast<std::size_t>(-1);
+
+  // As Level::Load. Objects whose type is not on the disc are left out.
+  static std::optional<LinkedLevel> Load(const std::string& name, const Level::ReadFile& read, std::string& error);
+
+  std::size_t FindById(std::uint32_t id) const; // kNone if there is no such object
+  // The numbers of the objects that get an event or are asked by a condition; empty for those that only the running game knows.
+  std::vector<std::size_t> FindTargets(LinkTarget target, std::uint32_t id, const std::string& name, std::size_t self) const;
+};
+
+struct EffectStart {
+  // What becomes of the effect when its object ends; the parameter AR
+  enum class AtEnd : std::uint8_t { Remove, Nothing, LetEnd, Leave };
+
+  std::string file;     // data\particle\... with .eff or .par
+  std::size_t source = 0; // the object with the link
+  std::size_t target = LinkedLevel::kNone; // the object where it starts; kNone: not known before the game runs, see `targetKind`
+  LinkTarget targetKind = LinkTarget::Object;
+
+  float delay = 0, delayRange = 0; // seconds
+  int repeats = 0;                 // how often after the first time; below 0 without end
+  float chance = 0;                // percent, as in LinkEvent
+  std::vector<LinkCondition> conditions; // of the link: it only starts if they hold, see LinkCause::Rule
+  LinkCause::Rule rule = LinkCause::Rule::All;
+
+  int hotPoint = -1; // in Type::hotPoints of the target
+  bool follows = false;
+  bool isRelative = false; // it takes the turn and the size of the target, not only the position
+  bool usesOffset = false;
+  std::array<float, 3> offset{}, degrees{};
+  AtEnd atEnd = AtEnd::Remove;
+  bool endsWithMode = false; // removed when the target does something else
+  bool atContact = false;    // at the point of a collision; the target does not matter then
+
+  // Whether it must be moved each frame.
+  bool MustMove() const { return follows && atEnd != AtEnd::Nothing; }
+  // Whether it can be seen, as long as nothing hides or shows the target.
+  bool IsShown(const LinkedLevel& level) const {
+    return atEnd == AtEnd::Nothing || target >= level.objects.size() || level.objects[target].showsEffects;
+  }
+};
+
+// The effects of all Setup links, in the order in which the game starts them. `delay` and the others are left to the caller.
+std::vector<EffectStart> SetupEffects(const LinkedLevel& level);
+// The effects of one SpawnParticle event of the object `self`: one for each target. Empty for other events.
+std::vector<EffectStart> MakeEffects(const LinkedLevel& level, std::size_t self, const LinkEvent& event);
+
+// Where the effect is. `object`: the place of the target now. `hotPoint`: that of its hot point, or null if it has none.
+Matrix PlaceEffect(const EffectStart& effect, const Matrix& object, const Matrix* hotPoint);
+// The same for an object as the level has it. A hot point on a bone is taken as if the character stood as its model is stored.
+Matrix PlaceEffect(const EffectStart& effect, const LinkedLevel& level);
+
+// The place of a hot point. If it has a bone, `bones` is what PoseBones gives for the character, or empty.
+Matrix PlaceHotPoint(const LinkedLevel::Type& type, std::size_t hotPoint, const Matrix& object, const Character* character = nullptr,
+                     const std::vector<Matrix>& bones = {});
+
+} // namespace vexxed
