@@ -5,7 +5,7 @@
 //   2. SetupEffects gives the effects. `file` is a name for ParticleLibrary::Load.
 //   3. Start an effect at PlaceEffect(...). If it follows, call PlaceEffect again each frame and move it there.
 //
-// MakeEffect does the same for an event that a LinkRunner gives while the game runs.
+// MakeEffects does the same for an event that a LinkRunner gives while the game runs.
 // The rules follow SpawnParticle and GetHotPoint in actor_grid_and_links.cpp, scene_level_management_suite.cpp and
 // hud_ui_overlay_suite.cpp of Vexx Decompiled. See docs/notes/links.md.
 #pragma once
