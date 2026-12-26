@@ -1391,7 +1391,7 @@ void UpdateReactions(Scene& scene, float passed, const Mtx& view) {
   std::optional<vexxed::LevelReactions::Vexx> vexx;
   if (scene.vexx && scene.vexxEffects)
     vexx.emplace(vexxed::LevelReactions::Vexx{scene.vexx->play.Get(), scene.vexx->play.Place(), scene.vexxEffects->object,
-                                               &scene.levelCharacters[scene.vexx->number].character, &scene.vexxEffects->bones});
+                                               &scene.levelCharacters[scene.vexx->number].character, &scene.vexxEffects->bones, CameraPosition(view)});
   scene.reactions->Update(passed, vexx ? &*vexx : nullptr, scene.sky.clock.Fraction());
   if (scene.reactions->Carried() && vexx) {
     scene.vexx->play.Carry(*scene.reactions->Carried());

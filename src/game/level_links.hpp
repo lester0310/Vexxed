@@ -61,6 +61,7 @@ public:
     Vector velocity{};
     std::size_t ground = kNone; // on what he stands
     std::vector<Touch> touches; // what his body touches, also the ground
+    std::optional<Vector> eye{}; // where the camera is, which some regions wait for
     bool canTake = false;       // he takes the pickups that he touches
   };
 
@@ -257,7 +258,7 @@ private:
     Shape shape;
     Matrix inverse = kNoChange;
     bool isWatched; // it has links for those who come and go
-    bool isInside = false;
+    bool isInside = false, hasCamera = false;
     std::vector<std::size_t> added, removed; // in m_regions: parts of it, and holes in it
   };
 

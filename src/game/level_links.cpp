@@ -435,6 +435,19 @@ bool LevelLinks::Contains(const Region& region, const Vector& point, int depth) 
 
 // CheckRegions: those that he left come first. A region that is hidden or removed says nothing any more.
 void LevelLinks::UpdateRegions() {
+  if (m_vexx.eye) {
+    LinkTrigger trigger;
+    trigger.kinds = 0x1000; // CCamera
+    for (std::size_t i = 0; i < m_regions.size(); ++i) {
+      Region& region = m_regions[i];
+      if (!region.isWatched || Contains(region, *m_vexx.eye, 0) == region.hasCamera)
+        continue;
+      region.hasCamera = !region.hasCamera;
+      trigger.kind = region.hasCamera ? CauseKind::Entered : CauseKind::Exited;
+      if (region.hasCamera || m_objects[region.object].state.IsActive())
+        Handle(region.object, trigger);
+    }
+  }
   std::vector<std::size_t> entered;
   for (std::size_t i = 0; i < m_regions.size(); ++i) {
     Region& region = m_regions[i];
