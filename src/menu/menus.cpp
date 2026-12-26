@@ -81,6 +81,8 @@ void Menus::Load(const std::string& level, const std::string& entrance) {
   screen->Links().SetFirstValues(&m_firstValues);
   m_screens.push_back(std::move(screen));
   m_isNew = true;
+  m_screens.back()->Update(0, {}); // hides what must not be seen, before it is drawn for the first time
+  KeepSaved(*m_screens.back());
 }
 
 void Menus::KeepSaved(MenuScreen& screen) {
