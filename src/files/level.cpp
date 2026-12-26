@@ -29,6 +29,7 @@ struct Settings {
   double opacity = 1;
   std::uint32_t kinds = 0, collides = 0, touches = 0, ignores = 0;
   bool hasCollision = true;
+  std::uint32_t types = 0;
   float friction = 0; // an object has none unless its settings say so
 
   void Apply(const TextPart& settings) {
@@ -43,6 +44,8 @@ struct Settings {
         touches = bits(part);
       else if (part.name == "ignores")
         ignores = bits(part);
+      else if (part.name == "a_mt")
+        types = bits(part);
       else if (part.name == "friction")
         friction = std::isfinite(part.Number()) ? static_cast<float>(part.Number()) : 0;
       else if (part.name == "isworld" && part.Number() != 0) {
@@ -240,7 +243,7 @@ private:
                                         {place.scale[0] * type->scale[0], place.scale[1] * type->scale[1],
                                          place.scale[2] * type->scale[2]});
       if (settings.StopsVexx() && !type->isVexx)
-        m_level.solids.push_back({type->model, matrix, settings.Friction()});
+        m_level.solids.push_back({type->model, matrix, settings.Friction(), settings.types});
       // The position of a character is in the middle of its body, but its model stands on height 0.
       if (type->model.ends_with(".atf"))
         matrix = Multiply(matrix, {{{1, 0, 0, 0}, {0, 1, 0, type->ground}, {0, 0, 1, 0}}});

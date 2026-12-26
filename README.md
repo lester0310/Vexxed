@@ -25,8 +25,8 @@
 </picture></a>
 
 > [!IMPORTANT]
-> **This is not the game yet.** You can run and jump through its levels as Vexx, but nothing in them
-> reacts to him: no enemies, no hearts, no sound. Those parts come later, once more of [Vexx Decompiled](https://github.com/lester0310/Vexx-Decompiled) is ready for it.
+> **This is not the game yet.** You can run and jump through its levels as Vexx, with music and his sounds, but nothing in
+> them reacts to him: no enemies, no hearts. Those parts come later, once more of [Vexx Decompiled](https://github.com/lester0310/Vexx-Decompiled) is ready for it.
 
 > [!NOTE]
 > This repository contains **no game assets**: no levels, models, textures, music or movies. To play, you
@@ -103,7 +103,9 @@ nobody has run it there yet.
    | `--text NAME` | Shows the texts of a file in the game's font, such as `data/text/german/mainmenu.txm` |
    | `--model NAME` | Shows a 3D model, turning slowly, such as `data/actors/jinx/jinx_model.atf` (Vexx) |
    | `--level NAME` | Shows a level, turning slowly, such as `data/levels/world2/final/daggercrag/daggercrag.atr` |
-   | `--play` | Lets you move Vexx through the level of `--level` |
+   | `--play` | Lets you move Vexx through the level of `--level`, with its music |
+   | `--sound NAME` | Plays this sound of the game, by name or number, instead of the music ([notes](docs/notes/sound.md)) |
+   | `--silent` | Plays no sound |
    | `--inside` | Looks around the level from where Vexx stands |
    | `--times` | Shows what each part of a frame costs, like the key F ([notes](docs/notes/frame-times.md)) |
    | `--benchmark` | Lets Vexx run a fixed way through the level of `--level`, and prints these times |
@@ -178,9 +180,10 @@ The extracted files belong to the game's owners. Do not share them or add them t
 |---|---|
 | `src/` | The port's own code |
 | `src/files/` | Reads the disc image, the game's `.tre` archives, textures, fonts, texts, models, animations, facial expressions, levels, collision, sounds and particle effects |
+| `src/audio/` | Chooses, mixes and plays the sounds |
 | `src/animation/` | Moves the bones and vertices of the characters |
 | `src/collision/` | Finds out what is solid in a level and where something hits it |
-| `src/player/` | How Vexx moves, and which animations he shows |
+| `src/player/` | How Vexx moves, which animations he shows, and which sounds he makes |
 | `src/input/` | Reads the keyboard, the mouse and controllers |
 | `src/video/` | Draws pictures, text and models, and saves screenshots |
 | `src/tools/` | `vexxed-files`, the tool for looking at the game's files, and `vexxed-compare`, which runs the original code against the port |

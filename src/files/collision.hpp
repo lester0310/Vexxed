@@ -50,6 +50,7 @@ struct CollisionMesh {
   struct Material {
     float friction = -1;     // less than 0 if the material leaves it to the object
     std::uint32_t kinds = 0; // the same as those of the faces
+    std::uint32_t types = 0; // what it is made of, such as grass or stone: GroundSound in sound_player.hpp has the list
   };
   struct Node {
     Vector low{}, high{};

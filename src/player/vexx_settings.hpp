@@ -29,6 +29,15 @@ struct LedgeMoves {
   Hands right = {{-0.2f, 0.25f}, {-0.3f, 0.1f}, {-0.55f, 0.3f}, {-0.65f, 0.55f}, {-0.6f, 0.45f}, {-0.25f, 0.4f}, {-0.2f, 0.25f}};
 };
 
+// A sound that belongs to an animation or to something he does. The game calls this a link.
+struct VexxSound {
+  int number = 0;       // for SoundPlayer
+  float time = 0;       // seconds from the start of the animation
+  int slot = 0;         // a new sound ends the last one of the same slot, such as his voice, 2. 0: it does not
+  bool onGround = false; // it depends on what the ground is made of
+  float volume = 1;
+};
+
 struct VexxSettings {
   // Units, seconds and degrees. The numbers here are those of the European version.
   float gravity = 2.85f; // times that of the world
@@ -61,6 +70,7 @@ struct VexxSettings {
     std::string file;
     float speed = 1;
     float length = 0.5f; // in seconds; whoever loads the file sets this
+    std::vector<VexxSound> sounds; // sorted by time
   };
   std::array<Animation, kClips> clips;
   Animation& Get(Clip clip) { return clips[static_cast<std::size_t>(clip)]; }

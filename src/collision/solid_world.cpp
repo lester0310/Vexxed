@@ -301,12 +301,12 @@ std::size_t SolidWorld::AddMesh(CollisionMesh mesh) {
   return m_meshes.size() - 1;
 }
 
-void SolidWorld::Place(std::size_t mesh, const Matrix& place, float friction) {
+void SolidWorld::Place(std::size_t mesh, const Matrix& place, float friction, std::uint32_t types) {
   const auto inverse = Invert(place);
   const auto& corners = m_meshes[mesh].corners;
   if (!inverse || corners.empty())
     return;
-  Object object{mesh, place, *inverse, std::hypot(place[0][0], place[1][0], place[2][0]), friction, {}, {}};
+  Object object{mesh, place, *inverse, std::hypot(place[0][0], place[1][0], place[2][0]), friction, types, {}, {}};
   object.low = object.high = Transform(place, corners[0]);
   for (const Vector& corner : corners) {
     const Vector point = Transform(place, corner);
@@ -337,6 +337,8 @@ std::optional<Hit> SolidWorld::HitObject(const Object& object, const Vector& sta
   // Like CPlayerObject::SetGround in handlefootspherecollision_13cplayerobjectfrc10ccollisionf.cpp of Vexx Decompiled
   hit->friction = mesh.Friction(*hit->face, object.friction);
   hit->kinds = mesh.Kinds(*hit->face);
+  const auto* const material = mesh.MaterialOf(*hit->face);
+  hit->types = material != nullptr && material->types != 0 ? material->types : object.types; // SetSourceAndTargetInfo in collision.cpp
   return hit;
 }
 

@@ -684,11 +684,25 @@ static void TestSettings() {
                            "fall", "fall_panicked", "land_light", "land_hard", "land_splat", "CROUCH", "CROUCHED_SKID", "LONG_JUMP", "PULSE_JUMP", "wall_grab", "WALL_JUMP", "catch_to_shimmy", "LEDGE_HANG", "ledge_shimmy_left",
                            "ledge_shimmy_right", "LEDGE_PULLUP", "SLOPE_SLIDE"})
     modes.parts.push_back({"mode", name, {}, {{"anim", "", {}, {text("anim_file", std::string("Y:\\Data\\") + name + ".anm")}}}});
-  const TextPart actor{"actor", "", {}, {text("actor_mesh", "$/\\Data\\Vexx.atf"), variables, modes}};
+  // Sounds at two moments of an animation. Only the event 1 plays them.
+  const auto sound = [&](double time, const char* file, double kind, double flags) {
+    const TextPart event{"event", "Play sound", {}, {{"a", "", {kind}, {}}, text("soundfile", file), {"sc", "", {2}, {}},
+                                                     {"f", "", {flags}, {}}, {"vt", "", {1}, {}}, {"vv", "", {0.5}, {}}}};
+    return TextPart{"link", "", {}, {{"cause", "Time", {}, {{"time", "", {time}, {}}}}, {"events", "", {}, {event}}}};
+  };
+  const TextPart links{"links", "$/\\Data\\Run.anm", {},
+                       {sound(0.5, "S=84,V=0,0", 1, 12), sound(0.25, "S=83", 1, 8), sound(0, "S=9", 2, 0), sound(0, "", 1, 0), sound(0, "S=x", 1, 0)}};
+  const TextPart actor{"actor", "", {}, {text("actor_mesh", "$/\\Data\\Vexx.atf"), variables, modes, {"link_lists", "", {}, {links}}}};
   std::string error;
   const auto read = VexxSettings::Read({actor}, error);
   CHECK(read && read->jumpSpeed == 7 && read->gravity == 7 && read->Get(Clip::Slide).file == "data\\slope_slide.anm");
   CHECK(read && read->model.ends_with("data\\vexx.atf"));
+  const auto& sounds = read ? read->Get(Clip::Run).sounds : std::vector<VexxSound>{};
+  CHECK(sounds.size() == 2 && read->Get(Clip::Walk).sounds.empty());
+  if (sounds.size() == 2) {
+    CHECK(sounds[0].number == 83 && sounds[0].time == 0.25f && !sounds[0].onGround);
+    CHECK(sounds[1].number == 84 && sounds[1].slot == 2 && sounds[1].onGround && sounds[1].volume == 0.5f);
+  }
   auto bad = actor;
   bad.parts[1].parts[3].numbers = {0};
   CHECK(!VexxSettings::Read({bad}, error) && error.find("fmaxhvelocityjog") != std::string::npos);

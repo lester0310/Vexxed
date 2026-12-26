@@ -14,6 +14,7 @@
 #include <initializer_list>
 #include <random>
 #include <string>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -119,6 +120,8 @@ static void TestReader() {
     CHECK(!CollisionMesh::Parse(Bytes(good.begin(), good.begin() + static_cast<std::ptrdiff_t>(size)), error));
 }
 
+static CollisionMesh Triangle(std::uint32_t flags);
+
 static void TestFriction() {
   std::string error;
   const auto parse = [&](const std::string& materials) {
@@ -140,6 +143,8 @@ static void TestFriction() {
   mesh->faces[1].flags |= MeshFace::kNoWallGrab << 16;
   CHECK(mesh->Kinds(mesh->faces[1]) == (MeshFace::kSlippery | MeshFace::kNoWallGrab));
   const auto marks = parse("*MATERIAL = \"1\" { *Flags = 7 }");
+  const auto stone = parse("*MATERIAL = \"1\" { *Types = 65664 }");
+  CHECK(stone && stone->materials[0].types == 65664 && marks && marks->materials[0].types == 0);
   CHECK(marks && marks->Kinds(marks->faces[0]) == (MeshFace::kClimbable | MeshFace::kLedge | MeshFace::kMonkeyBar));
   CHECK(mesh->Friction(mesh->faces[0], 0.5f) == 0.2f);
   CHECK(mesh->Friction(mesh->faces[1], 0.5f) == 0.5f); // the material leaves it to the object
@@ -153,7 +158,7 @@ static void TestFriction() {
   // Damaged texts, also cut off at any place inside of a material
   for (const char* bad : {"MATERIAL", "*Path = \"1\" { }", "*MATERIAL = \"1\" *Friction = 1.0", "*MATERIAL = \"1\" { *Friction = }",
                           "*MATERIAL = \"1\" { *Friction = ice }", "*MATERIAL = \"1\" { *Friction = 1.0x }", "*MATERIAL = \"1\" { *Friction = nan }",
-                          "*MATERIAL = \"1\" { *Friction = 1e99 }", "*MATERIAL = \"1\" { *Friction 1.0 }", "*MATERIAL = \"1\" { } }", "*MATERIAL = \"1\" { *Flags = -1 }", "*MATERIAL = \"1\" { *Flags = x }"})
+                          "*MATERIAL = \"1\" { *Friction = 1e99 }", "*MATERIAL = \"1\" { *Friction 1.0 }", "*MATERIAL = \"1\" { } }", "*MATERIAL = \"1\" { *Flags = -1 }", "*MATERIAL = \"1\" { *Flags = x }", "*MATERIAL = \"1\" { *Types = -1 }"})
     CHECK(!parse(bad) && !error.empty());
   for (std::size_t size = 1; size < plain.size(); ++size)
     CHECK(!parse(plain.substr(0, size)));
@@ -169,6 +174,18 @@ static void TestFriction() {
   };
   CHECK(friction(7, 3) == 0.2f && friction(107, 3) == 0.2f);
   CHECK(friction(3, 7) == 1 && friction(103, 7) == 0.5f);
+
+  // The same with what it is made of
+  auto made = Triangle(1);
+  made.materials = {{-1, 0, 128}, {}};
+  auto plainOne = Triangle(2);
+  plainOne.materials = made.materials;
+  for (const auto& [shape, object, expected] : {std::tuple{made, 4u, 128u}, {plainOne, 4u, 4u}, {plainOne, 0u, 0u}}) {
+    SolidWorld one;
+    one.Place(one.AddMesh(shape), kNoChange, 1, object);
+    const auto hit = one.FindHit({8, 5, 3}, {0, -10, 0}, 0.5f);
+    CHECK(hit && hit->types == expected);
+  }
 }
 
 static CollisionMesh Triangle(std::uint32_t flags) {

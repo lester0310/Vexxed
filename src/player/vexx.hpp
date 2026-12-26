@@ -12,6 +12,7 @@
 
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <optional>
 
 namespace vexxed {
@@ -41,6 +42,7 @@ public:
   float lean = 0; // radians; less than 0 is forward, like the wall that he holds on to
   Action action = Action::Fall;
   bool onGround = false;
+  std::uint32_t groundTypes = 0; // what the ground is made of on which he stands, or stood last: Hit::types
   float averageSpeed = 0; // over the last 25 steps; decides between sneaking, walking and running
 
   // `cameraYaw`: the direction in which the camera looks, measured like `yaw`

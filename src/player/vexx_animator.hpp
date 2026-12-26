@@ -21,6 +21,9 @@ public:
   const std::vector<Animation::Key>& Update(const Animations& animations, const VexxSettings& settings, const Vexx& vexx,
                                             float seconds);
 
+  // The sounds of the animations at the moments that the last Update passed
+  const std::vector<VexxSound>& Sounds() const { return m_sounds; }
+
   // While he hangs on a ledge: moves his arms, so that his hands are there. `place`: that of his model in the level
   void HoldLedge(const Character& character, const Vexx& vexx, const Matrix& place, std::vector<Matrix>& bones) const;
 
@@ -28,6 +31,11 @@ private:
   Clip m_clip = Clip::Count;                // none yet
   float m_time = 0;                         // in the animation; for the ones he walks with, from 0 to 1
   std::vector<Animation::Key> m_pose, m_old; // `m_old`: how he was when the animation changed
+  void CollectSounds(const std::vector<VexxSound>& sounds, float before, float after, float length, bool isWalk);
+
+  std::vector<VexxSound> m_sounds;
+  std::size_t m_lastFoot = kNoFoot;         // the sound of the last step
+  static constexpr std::size_t kNoFoot = ~std::size_t{0};
   float m_hold = 0;                         // how much of the way his hands are on the ledge, from 0 to 1
   float m_blendTime = 0, m_blended = 0;     // how long the change takes, and how much of it is over
 };

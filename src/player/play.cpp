@@ -22,6 +22,7 @@ void Play::Restart() {
 void Play::Update(const VexxSettings& settings, const SolidWorld& world, const VexxControls& controls,
                   const FollowControls& camera, float seconds) {
   m_waiting += seconds;
+  m_changes.clear();
   m_jump = m_jump || controls.jump;
   m_degreesRight += camera.degreesRight;
   m_degreesUp += camera.degreesUp;
@@ -30,7 +31,10 @@ void Play::Update(const VexxSettings& settings, const SolidWorld& world, const V
     m_last = Now();
     VexxControls now = controls;
     now.jump = m_jump;
+    const Vexx::Action before = m_vexx.action;
     m_vexx.Step(settings, world, now, m_camera.Yaw());
+    if (m_vexx.action != before)
+      m_changes.push_back({before, m_vexx.action, m_vexx.onGround});
     m_camera.Step(world, m_vexx.position, m_vexx.velocity, {camera.turnRight, camera.turnUp, m_degreesRight, m_degreesUp});
     m_jump = false;
     m_degreesRight = m_degreesUp = 0;

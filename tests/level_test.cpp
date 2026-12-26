@@ -176,7 +176,7 @@ static void TestLevel() {
   const auto friction = [](float value) { return Part2(10, "FRICTION", Data(value)); };
   disc["data\\crate.atr"] = Type("$\\Data\\crate.mtf", "", solid(1, 8, 0, friction(0.5f)));
   disc["data\\level.ati"] = File({
-      Object("Y:\\Data\\wall.atr", 1, 0, 1), Object("Y:\\Data\\crate.atr", 2, 0, 1), Object("Y:\\Data\\crate.atr", 3, 0, 1, friction(0.75f)),
+      Object("Y:\\Data\\wall.atr", 1, 0, 1), Object("Y:\\Data\\crate.atr", 2, 0, 1), Object("Y:\\Data\\crate.atr", 3, 0, 1, Join({friction(0.75f), Part2(10, "A_MT", Data(16.0f))})),
       Object("Y:\\Data\\crate.atr", 4, 0, 1, Part2(8, "TYPE", {3})), Object("Y:\\Data\\crate.atr", 5, 0, 1, Part2(4, "ISWORLD", {1})),
       Object("Y:\\Data\\crate.atr", 6, 0, 1, friction(std::numeric_limits<float>::quiet_NaN()))});
   const auto rough = Level::Load("data\\level.atr", read, error);
@@ -185,6 +185,7 @@ static void TestLevel() {
     const float expected[] = {1, 0, 0.5f, 0.75f, 1, 1, 0};
     for (std::size_t i = 0; i < 7; ++i)
       CHECK(rough->solids[i].friction == expected[i]);
+    CHECK(rough->solids[2].types == 0 && rough->solids[3].types == 16);
   }
 
   // All three turns: z first, then x, then y

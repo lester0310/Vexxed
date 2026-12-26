@@ -29,6 +29,7 @@ struct Hit {
   // That of the material, or else of the object that was hit. 1 is normal, 0 is without any. Only SolidWorld sets it.
   float friction = 1;
   std::uint32_t kinds = 0; // those of the triangle and its material: CollisionMesh::Face::Kind. Only SolidWorld sets them.
+  std::uint32_t types = 0; // what the surface is made of, also from the material or the object: CollisionMesh::Material::types. Only SolidWorld sets them.
   std::size_t object = 0;  // its number in SolidWorld::Objects()
 };
 
@@ -50,8 +51,8 @@ public:
 
   // Returns the number of the mesh.
   std::size_t AddMesh(CollisionMesh mesh);
-  // `friction` is for the surfaces whose material has none of its own: Level::Solid has it.
-  void Place(std::size_t mesh, const Matrix& place, float friction = 1);
+  // `friction` and `types` are for the surfaces whose material has none of its own: Level::Solid has them.
+  void Place(std::size_t mesh, const Matrix& place, float friction = 1, std::uint32_t types = 0);
 
   std::optional<Hit> FindHit(const std::array<float, 3>& start, const std::array<float, 3>& movement, float radius) const;
 
@@ -66,6 +67,7 @@ public:
     Matrix place, inverse;   // from the mesh to the level, and back
     float scale;
     float friction;
+    std::uint32_t types;
     std::array<float, 3> low, high; // corners of the box around it, in the level
   };
   const std::vector<CollisionMesh>& Meshes() const { return m_meshes; }

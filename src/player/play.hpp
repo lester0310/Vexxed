@@ -6,6 +6,8 @@
 #include "player/vexx.hpp"
 #include "video/follow_camera.hpp"
 
+#include <vector>
+
 namespace vexxed {
 
 class Play {
@@ -16,6 +18,13 @@ public:
   void Update(const VexxSettings& settings, const SolidWorld& world, const VexxControls& controls,
               const FollowControls& camera, float seconds);
   void Restart();
+
+  // What he began to do in the last Update, in order. There can be several, or none.
+  struct Change {
+    Vexx::Action from, to;
+    bool onGround; // after it
+  };
+  const std::vector<Change>& Changes() const { return m_changes; }
 
   const Vexx& Get() const { return m_vexx; }
   // Where walls leave the camera no room, it would show him from inside.
@@ -36,6 +45,7 @@ private:
   float m_startYaw, m_lowest;
   Vexx m_vexx;
   FollowCamera m_camera;
+  std::vector<Change> m_changes;
   Moment m_last;
   float m_waiting = 0; // time that is less than a step
   bool m_jump = false; // pressed, but there was no step yet

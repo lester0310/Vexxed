@@ -2,7 +2,10 @@
 
 #include "files/tree_archive.hpp"
 
+#include <algorithm>
+#include <charconv>
 #include <cmath>
+#include <system_error>
 
 namespace vexxed {
 namespace {
@@ -12,6 +15,47 @@ std::string FileName(const std::string& name) {
   const std::string clean = CleanFileName(name);
   const std::size_t root = clean.find("data\\");
   return root == std::string::npos ? clean : clean.substr(root);
+}
+
+// The sounds that the settings link to moments of an animation. CSoundLinkEvent in link_events_front.cpp has the members
+// of an event: a what it does, 1 plays; soundfile such as S=84,V=0,0; sc slot; f 4 if the ground decides; vt 1 if vv is
+// the volume.
+std::vector<VexxSound> ReadSounds(const TextPart* lists, const std::string& animation) {
+  std::vector<VexxSound> sounds;
+  const auto number = [](const TextPart& part, const char* name) {
+    const TextPart* const found = part.Find(name);
+    const double value = found ? found->Number() : 0;
+    return std::fabs(value) < 1e6 ? static_cast<float>(value) : 0.0f;
+  };
+  if (!lists)
+    return sounds;
+  for (const TextPart& list : lists->parts) {
+    if (list.name != "links" || FileName(list.text) != animation)
+      continue;
+    for (const TextPart& link : list.parts) {
+      const TextPart* const cause = link.Find("cause");
+      const TextPart* const events = link.Find("events");
+      if (!cause || !events || cause->text != "Time")
+        continue;
+      for (const TextPart& event : events->parts) {
+        const TextPart* const file = event.Find("soundfile");
+        if (event.text != "Play sound" || number(event, "a") != 1 || !file || !file->text.starts_with("S="))
+          continue;
+        VexxSound sound;
+        const char* const end = file->text.data() + file->text.size();
+        if (std::from_chars(file->text.data() + 2, end, sound.number).ec != std::errc() || sound.number <= 0)
+          continue;
+        sound.time = std::max(number(*cause, "time"), 0.0f);
+        sound.slot = static_cast<int>(number(event, "sc"));
+        sound.onGround = (static_cast<int>(number(event, "f")) & 4) != 0;
+        if (number(event, "vt") == 1)
+          sound.volume = std::clamp(number(event, "vv"), 0.0f, 1.0f);
+        sounds.push_back(sound);
+      }
+    }
+  }
+  std::stable_sort(sounds.begin(), sounds.end(), [](const VexxSound& a, const VexxSound& b) { return a.time < b.time; });
+  return sounds;
 }
 
 } // namespace
@@ -120,6 +164,7 @@ std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file
       return std::nullopt;
     }
     settings.Get(clip).file = FileName(file->text);
+    settings.Get(clip).sounds = ReadSounds(actor->Find("link_lists"), settings.Get(clip).file);
     if (speed && speed->Number() > 0)
       settings.Get(clip).speed = static_cast<float>(speed->Number());
   }

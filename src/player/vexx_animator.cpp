@@ -46,11 +46,31 @@ constexpr Arm kArms[2] = {{29, 31, 34}, {16, 18, 21}};
 
 } // namespace
 
+// `before` and `after`: the time in the animation. When it repeats, `after` can be more than its length.
+void VexxAnimator::CollectSounds(const std::vector<VexxSound>& sounds, float before, float after, float length, bool isWalk) {
+  if (!(length > 0))
+    return;
+  for (std::size_t i = 0; i < sounds.size(); ++i) {
+    const float time = sounds[i].time;
+    if (!(std::floor((after - time) / length) > std::floor((before - time) / length)))
+      continue;
+    // When he changes between walking and running, the moments move a little. The same foot must not be heard twice.
+    if (isWalk && sounds.size() > 1 && i == m_lastFoot)
+      continue;
+    if (isWalk)
+      m_lastFoot = i;
+    m_sounds.push_back(sounds[i]);
+  }
+}
+
 const std::vector<Animation::Key>& VexxAnimator::Update(const Animations& animations, const VexxSettings& settings,
                                                         const Vexx& vexx, float seconds) {
   const auto get = [&](Clip clip) -> const Animation& { return animations[static_cast<std::size_t>(clip)]; };
+  constexpr float kStart = -0.0001f; // so that the sounds at 0 are after it
   const Clip clip = vexx.CurrentClip(settings);
-  if (clip != m_clip) {
+  const bool isNew = clip != m_clip;
+  m_sounds.clear();
+  if (isNew) {
     // From UpdateWalkAnimPair: he begins to walk slowly, but continues quickly after a fall.
     const bool fromAir = m_clip == Clip::Fall || m_clip == Clip::Panic;
     const bool isSlow = (clip == Clip::Run && !fromAir) || (clip == Clip::Crouch && m_clip == Clip::CrouchedSkid);
@@ -60,18 +80,29 @@ const std::vector<Animation::Key>& VexxAnimator::Update(const Animations& animat
     m_old = m_pose;
     m_clip = clip;
     m_time = 0;
+    m_lastFoot = kNoFoot;
   }
   if (clip == Clip::Run) {
     const Walk walk = ChooseWalk(settings, vexx.averageSpeed);
     const Animation &slow = get(walk.slow), &fast = get(walk.fast);
     const float length = slow.Length() + walk.amount * (fast.Length() - slow.Length());
     // Both animations are at the same part of the step.
-    if (length > 0)
-      m_time = std::fmod(m_time + seconds * walk.speed / length, 1.0f);
+    if (length > 0) {
+      const float before = isNew ? kStart : m_time, after = m_time + seconds * walk.speed / length;
+      m_time = std::fmod(after, 1.0f);
+      const Clip louder = walk.amount < 0.5f ? walk.slow : walk.fast;
+      const float itsLength = get(louder).Length();
+      CollectSounds(settings.Get(louder).sounds, before * itsLength, after * itsLength, itsLength, true);
+    }
     m_pose = BlendPoses(TakePose(slow, m_time * slow.Length()), TakePose(fast, m_time * fast.Length()), walk.amount);
   } else {
+    const float before = isNew ? kStart : m_time;
     m_time += seconds * settings.Get(clip).speed;
     const Animation& animation = get(clip);
+    // The jumps are a pose of only two pictures, over and over. Their sounds must not repeat 30 times a second. How the
+    // original prevents that was not found.
+    const bool repeats = !PlaysOnce(clip) && animation.frames > 2;
+    CollectSounds(settings.Get(clip).sounds, before, m_time, repeats ? animation.Length() : 1e6f, false);
     // At exactly its length, the animation would start again.
     m_pose = TakePose(animation, PlaysOnce(clip) ? std::min(m_time, animation.Length() * 0.9999f) : m_time);
     // This animation carries him up. Vexx::PullUp does that already.

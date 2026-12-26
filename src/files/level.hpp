@@ -8,7 +8,7 @@
 //   .ati  such a list: ACTOR for each object, with its type, POS, ROT (degrees), SCALE and settings.
 // Settings that decide what is solid: TYPE the kinds of an object, COLLIDES the kinds that it cannot pass,
 // TOUCHES and IGNORES those that it can, ISWORLD, and A_SOFF 128 for no collision at all. FRICTION is only for
-// objects that are not of kind 2, the world: those have the friction of the level.
+// objects that are not of kind 2, the world: those have the friction of the level. A_MT is what an object is made of.
 // The rules follow scene_level_management_suite.cpp, actor_type_list.cpp, and for solid objects
 // actor_hierarchy_behavior_suite.cpp and CollidesWith in actor_collision_response.hpp of Vexx Decompiled. For the
 // friction, CActor::Setup in actor_collision_response.cpp, basic_physics.cpp and level_fragments.cpp.
@@ -45,6 +45,7 @@ struct Level {
     std::string model; // the file; its shape is in CollisionMesh, if it has any
     Matrix place;
     float friction = 1; // of the surfaces whose material has none of its own
+    std::uint32_t types = 0; // the same for what they are made of: CollisionMesh::Material::types
   };
 
   std::vector<Solid> solids;   // the ground comes first

@@ -186,7 +186,7 @@ goal = "The game can be finished, with sound, saves and movies."
   [[milestone.task]]
   title = "Sound effects and music"
   status = "doing"
-  note = "All sounds and music can be read, and saved as .wav files with vexxed-files. Missing: playing them in the game. That needs a mixer of our own; no audio support was found in Aurora."
+  note = "Vexxed has its own mixer. Levels play their music by day, and Vexx his steps, on 11 kinds of ground, and his voice, jumps, landings and slides. Missing: sounds of objects and enemies, distance and direction, night music, music that follows an introduction, and volume settings."
 
   [[milestone.task]]
   title = "Save and load"

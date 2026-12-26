@@ -21,6 +21,7 @@
 #include "input/camera_input.hpp"
 #include "player/play.hpp"
 #include "player/vexx_animator.hpp"
+#include "player/vexx_sounds.hpp"
 #include "player/vexx_settings.hpp"
 #include "video/camera.hpp"
 #include "video/character.hpp"
@@ -211,6 +212,7 @@ struct Scene {
     vexxed::Mixer mixer{vexxed::SoundOutput::kRate};
     vexxed::SoundPlayer player;
     std::optional<int> first; // to play at the start
+    vexxed::VexxSounds vexx;
 
     Sounds(std::unique_ptr<vexxed::GameDisc> opened, vexxed::SoundFiles found)
         : disc(std::move(opened)), files(std::move(found)),
@@ -400,7 +402,7 @@ void LoadSolids(vexxed::GameFiles& files, const vexxed::Level& level, vexxed::So
     if (found->second) {
       // Some platforms have no friction at all in their settings. Vexx could not walk on them, so they count as normal
       // until this is compared with the original game.
-      solids.Place(*found->second, solid.place, solid.friction > 0 ? solid.friction : 1);
+      solids.Place(*found->second, solid.place, solid.friction > 0 ? solid.friction : 1, solid.types);
       surfaces += solids.Meshes()[*found->second].faces.size();
     }
   }
@@ -474,6 +476,8 @@ void MoveVexx(Scene& scene, const vexxed::CameraControls& controls, float passed
   const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Animation);
   auto& placed = scene.levelCharacters[number];
   const auto& pose = animator.Update(animations, settings, play.Get(), passed);
+  if (scene.sounds)
+    scene.sounds->vexx.Update(play, animator, vexxed::VexxSounds::Output::To(scene.sounds->player));
   auto bones = vexxed::PoseBones(placed.character, pose);
   animator.HoldLedge(placed.character, play.Get(), play.Place(), bones);
   vexxed::MoveVertices(placed.character, bones, placed.vertices);
@@ -566,6 +570,10 @@ bool LoadSounds(vexxed::GameFiles& files, std::unique_ptr<vexxed::GameDisc> disc
         [&](int number) { return sounds->files.ReadInfo(number, error); }, false);
     if (!sounds->first)
       std::printf("Music: this level does not start any by itself\n");
+  }
+  if (scene.vexx) {
+    for (const int number : vexxed::VexxSounds::Numbers(scene.vexx->settings))
+      sounds->player.Load(number);
   }
   scene.sounds = std::move(sounds);
   return true;

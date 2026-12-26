@@ -117,6 +117,7 @@ bool Vexx::StepUp(const SolidWorld& world, const Vector& movement) {
   m_ground = landing->normal;
   m_isSlippery = IsSlippery(*landing);
   m_friction = landing->friction;
+  groundTypes = landing->types;
   m_edge = {};
   return true;
 }
@@ -153,6 +154,7 @@ void Vexx::Settle(const SolidWorld& world) {
   onGround = true;
   m_isSlippery = isSlippery;
   m_friction = floor->friction;
+  groundTypes = floor->types;
   m_edge = isEdge ? Vector{floor->normal[0], 0, floor->normal[2]} : Vector{};
   // On an edge, he moves as on the surface that ends there.
   m_ground = isEdge && floor->surface[1] >= kWalkable ? floor->surface : floor->normal;
@@ -221,6 +223,7 @@ void Vexx::MoveInAir(const SolidWorld& world, Vector movement) {
       m_ground = hit->normal;
       m_isSlippery = isSlippery;
       m_friction = hit->friction;
+      groundTypes = hit->types;
       m_edge = {};
       return;
     }
