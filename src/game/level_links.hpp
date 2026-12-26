@@ -36,6 +36,16 @@ class LevelLinks {
 public:
   static constexpr std::size_t kNone = LinkedLevel::kNone;
 
+  enum class FocusWay : std::uint8_t { Up, Down, Left, Right };
+  // The buttons in the numbers of the cause "CoBu": bit 0 is its button 1. See level_menus.cpp for their names.
+  struct Buttons {
+    std::uint32_t pressed = 0, released = 0, held = 0; // `pressed` and `released`: since the last update
+  };
+  struct LevelChange { // CLinkEventToChangeLevel
+    std::uint32_t actions = 0, options = 0; // the bits of DO and F
+    std::string level, entrance;            // empty: the one with the link
+  };
+
   // All objects go by their number in LinkedLevel::objects.
   struct Touch {
     std::size_t object;
@@ -85,6 +95,18 @@ public:
     virtual void Strike(std::size_t, const LinkEvent&) {}
     // Vexx goes to this level, at the object with the name `entrance`; if that is empty, to the start of the level.
     virtual void GoToLevel(const std::string& /*level*/, const std::string& /*entrance*/) {}
+
+    // For menus, see level_menus.cpp
+    // The levels that are open lie on each other, like menus over a level. Returns false if only GoToLevel is known here.
+    virtual bool ChangeLevels(const LevelChange&) { return false; }
+    // The event "Wdgt." or "WidText." for this widget
+    virtual void ChangeWidget(std::size_t, const LinkEvent&) {}
+    // The widget next to this one that can get the focus, or kNone. `goesAround`: after the last one comes the first
+    virtual std::size_t FindFocus(std::size_t, FocusWay, float /*tolerance*/, bool /*goesAround*/) { return kNone; }
+    virtual void SetFocusable(std::size_t, bool) {}
+    // The movie with this name begins; empty: the one that plays ends
+    virtual void PlayMovie(std::size_t, const std::string& /*name*/, float /*volume*/) {}
+    virtual void UseMemoryCard(std::size_t, const LinkEvent&) {}
   };
 
   // Values of the saved game, by file and number. Those that are missing are 0.
@@ -96,6 +118,20 @@ public:
 
   // `vexx`: null if the level is only looked at. `day`: 0 is midnight, 0.5 noon
   void Update(float seconds, const Visitor* vexx, float day, Output& output);
+  // For the next Update. Only objects that listen to a controller feel them.
+  void SetButtons(const Buttons& buttons) { m_buttons = buttons; }
+  // Tells all objects, for example that a movie has ended (VideoStream)
+  void TellAll(const LinkTrigger& trigger, Output& output);
+  std::size_t Focus() const { return m_focus; } // the widget that has it, or kNone
+  int Saved(const std::string& file, int item) const { return History(file, item); }
+  // The key of a file in SavedValues, without the start of a name such as "$\\Data\\History\\Game.hst"
+  static std::string SavedName(const std::string& file);
+  // Takes over what another level has changed, and tells the objects
+  void ShareSaved(const SavedValues& values, Output& output);
+  void SetSaved(const std::string& file, int item, int value); // without telling anybody
+  // 1 American, 2 British, 3 French, 4 German, 5 Japanese, 6 Spanish, 7 Italian: game_language_settings.cpp
+  int Language() const { return m_language; }
+  void SetLanguage(int language) { m_language = language; }
   // The animation of an object went on, in seconds. For those in LinkedLevel::Type::links.timed; call it after Update.
   void Animate(std::size_t object, std::string_view file, float from, float to, Output& output);
 
@@ -118,6 +154,8 @@ public:
 private:
   class Host;
   friend class Host;
+
+  static std::uint32_t OtherOf(std::size_t object) { return static_cast<std::uint32_t>(object + 1); } // 0: nobody
 
   struct Change { // of a channel, over some time: CChannelChangeBehaviour
     int channel, kind, curve;
@@ -165,6 +203,7 @@ private:
     Fixed fixed;
     std::vector<std::size_t> carried; // objects that are fixed to this one
     bool isPlacing = false;
+    bool listens = false; // to a controller
   };
   struct Region {
     enum class Shape : std::uint8_t { Box, Sphere, Cylinder };
@@ -235,6 +274,17 @@ private:
   bool AdvanceMotion(std::size_t object, Motion& motion, float seconds); // false: it is over
   Vector PositionOf(std::size_t object, bool isMiddle) const;
 
+  // In level_menus.cpp
+  bool HandlesMenu(const LinkEvent& event, std::size_t target); // false: another event
+  void ChangeFocus(std::size_t target, const LinkParameters& parameters);
+  void ChangeController(std::size_t target, const LinkParameters& parameters);
+  void CopyHistory(const LinkParameters& parameters);
+  void Calculate(std::size_t target, const LinkParameters& parameters);
+  void UpdateButtons();
+  bool FitsButtons(const LinkParameters& cause) const;
+  std::optional<bool> HoldsForConsole(const LinkCondition& condition) const;
+  void SetHistory(const std::string& file, int item, int value, bool isQuiet);
+
   bool Contains(const Region& region, const Vector& point, int depth) const;
   int History(const std::string& file, int item) const;
   float Random(float low, float high);
@@ -244,9 +294,12 @@ private:
   std::unordered_map<std::uint32_t, std::size_t> m_byId;
   std::vector<std::size_t> m_active;
   std::vector<Region> m_regions;
-  std::vector<std::size_t> m_dayObjects, m_historyObjects;
+  std::vector<std::size_t> m_dayObjects, m_historyObjects, m_buttonObjects;
+  Buttons m_buttons;
+  std::size_t m_focus = kNone;
+  int m_language = 2; // British
   SavedValues m_history;
-  std::array<float, 5> m_calculator{};
+  std::array<float, 9> m_calculator{}; // M1 to M9
   std::minstd_rand m_random;
   int m_updates = 0;
   float m_day = 0.5f;

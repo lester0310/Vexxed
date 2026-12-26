@@ -4,6 +4,7 @@
 #include "files/matrix.hpp"
 
 #include <array>
+#include <cstdint>
 
 namespace vexxed {
 
@@ -26,12 +27,22 @@ struct CameraControls {
   bool attackHeld = false;
   float swim = 0;                                // how far the button is pressed, from 0 to 1
   bool slowly = false;                           // walk instead of run, for keys, which have no half way
+  std::uint32_t menu = 0;                        // buttons that are held, for menus: a sum of MenuButton
 
   // Whether the player wants to move the camera
   bool IsActive() const {
     return forward != 0 || right != 0 || up != 0 || turnRight != 0 || turnUp != 0 || degreesRight != 0 || degreesUp != 0;
   }
 };
+
+// The numbers of the buttons in the links of menus. Bit 0 is button 1 there. The names were found by comparing the links with the
+// pictures of buttons beside them.
+namespace MenuButton {
+constexpr std::uint32_t kLeft = 1, kRight = 2, kUp = 4, kDown = 8, kY = 0x10, kX = 0x20, kA = 0x40, kB = 0x80, kL = 0x300, kR = 0xC00,
+                        kStickLeft = 0x2000, kStickRight = 0x4000, kStickUp = 0x8000, kStickDown = 0x10000,
+                        kBack = 0x400000, kStart = 0x800000, kAny = 0x1000000,
+                        kPause = 0x2000000; // the key Escape; not known to the links
+}
 
 struct FlyingCamera {
   std::array<float, 3> eye{};

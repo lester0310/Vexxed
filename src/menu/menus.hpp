@@ -1,0 +1,93 @@
+// The menus that are open, the last one on top. They lie over a level (the "world"), or fill the screen alone.
+//
+// Links of a menu ask for another menu or for a level with the event "Level". Its DO says what happens to those that are open:
+//   1 the menu on top makes room for the new one   0x80 all levels do, also the world   0x10 the new one comes on top
+//   2, 4 remember the new one, or this one, for later (an empty name takes it back)   8 forget those   0x100, 0x20 see Change
+//   0x400 close it   0x40, 0x200, 0x800 only load something early; the port does not need this
+// The rules follow CLinkEventToChangeLevel in link_events_part2.cpp and CGame in game_main_loop.cpp of Vexx Decompiled.
+#pragma once
+
+#include "menu/menu_screen.hpp"
+
+#include <functional>
+#include <memory>
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace vexxed {
+
+class Menus {
+public:
+  struct World { // a level that is no menu
+    std::string level, entrance;
+  };
+  // What the program does for the menus. Any of them may be empty.
+  struct Program {
+    std::function<void(const std::string& name, float volume)> playMovie; // it must call EndMovie at its end; empty name: stop it
+    std::function<void(MenuScreen&, const LinkEvent&)> useMemoryCard;
+  };
+
+  // `files` and `sounds` must stay where they are. `sounds`: null if it is silent
+  Menus(GameFiles& files, ParticleEffects::Files effectFiles, SoundPlayer* sounds, Program program);
+
+  // Whether this level consists of widgets. Others are worlds, also the one behind the main menu.
+  static bool IsMenu(const LinkedLevel& level);
+
+  // Opens a menu on top of the others. Asks for a world if it is one.
+  void Open(const std::string& level);
+  void CloseAll();
+  bool IsOpen() const { return !m_screens.empty(); }
+  // Whether the world must stand still
+  bool StopsWorld() const { return m_stopsWorld && IsOpen(); }
+
+  // The world that is wanted since the last call
+  std::optional<World> TakeWorld() { return std::exchange(m_wanted, std::nullopt); }
+  // For the links of a world, so that they can open menus too
+  LevelLinks::Output& ForWorld() { return m_forWorld; }
+
+  // Once a frame, before Draw
+  void Update(float seconds, const LevelLinks::Buttons& buttons);
+  void Draw(float seconds, bool everything);
+  void EndMovie(); // it has come to its end
+
+  // Of the whole game. The menus change them, and so do levels.
+  LevelLinks::SavedValues saved;
+  int language = 2; // see LevelLinks::Language
+  const MenuScreen* Top() const { return m_screens.empty() ? nullptr : m_screens.back().get(); }
+
+private:
+  class ForWorldOutput : public LevelLinks::Output {
+  public:
+    explicit ForWorldOutput(Menus& menus) : m_menus(menus) {}
+    bool ChangeLevels(const LevelLinks::LevelChange& change) override;
+    void PlayMovie(std::size_t object, const std::string& name, float volume) override;
+
+  private:
+    Menus& m_menus;
+  };
+  struct Request {
+    const MenuScreen* from; // null: the world
+    LevelLinks::LevelChange change;
+  };
+
+  void Change(const Request& request);
+  void Load(const std::string& level, const std::string& entrance);
+  void Close(std::size_t number);
+  void KeepSaved(MenuScreen& screen);
+
+  GameFiles& m_files;
+  ParticleEffects::Files m_effectFiles;
+  SoundPlayer* m_sounds;
+  Program m_program;
+  ForWorldOutput m_forWorld{*this};
+  std::vector<std::unique_ptr<MenuScreen>> m_screens;
+  std::vector<std::pair<std::unique_ptr<MenuScreen>, int>> m_closed; // the graphics may still need them for so many frames
+  std::vector<Request> m_requests;
+  std::vector<std::string> m_pending;
+  std::optional<World> m_wanted;
+  bool m_stopsWorld = false, m_movieEnded = false;
+  bool m_isNew = true; // everything must be drawn, see DrawModels
+};
+
+} // namespace vexxed

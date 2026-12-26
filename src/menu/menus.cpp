@@ -1,0 +1,156 @@
+#include "menus.hpp"
+
+#include <algorithm>
+#include <cstdio>
+#include <utility>
+
+namespace vexxed {
+namespace {
+
+enum Action : std::uint32_t {
+  kReplace = 1, kRemember = 2, kRememberThis = 4, kForget = 8, kOnTop = 0x10, kReplaceAll = 0x80, kClose = 0x400
+};
+constexpr std::uint32_t kOthersGoOn = 2; // an option
+constexpr int kFramesInFlight = 4;
+
+} // namespace
+
+Menus::Menus(GameFiles& files, ParticleEffects::Files effectFiles, SoundPlayer* sounds, Program program)
+    : m_files(files), m_effectFiles(std::move(effectFiles)), m_sounds(sounds), m_program(std::move(program)) {}
+
+bool Menus::IsMenu(const LinkedLevel& level) {
+  bool hasScreen = false;
+  for (const LinkedLevel::Object& object : level.objects) {
+    if (SameName(object.type->file, "data/actors/jinx/jinx.atr") || object.type->file.ends_with("jinx.atr")) // Vexx
+      return false;
+    hasScreen = hasScreen || SameName(object.type->code, "Widget: screen proxy");
+  }
+  return hasScreen;
+}
+
+bool Menus::ForWorldOutput::ChangeLevels(const LevelLinks::LevelChange& change) {
+  m_menus.m_requests.push_back({nullptr, change});
+  return true;
+}
+void Menus::ForWorldOutput::PlayMovie(std::size_t, const std::string& name, float volume) {
+  if (m_menus.m_program.playMovie)
+    m_menus.m_program.playMovie(name, volume);
+}
+
+void Menus::Open(const std::string& level) {
+  m_stopsWorld = true;
+  Load(CleanFileName(level), "");
+}
+
+void Menus::Load(const std::string& level, const std::string& entrance) {
+  std::string error;
+  const auto read = [&](const std::string& name, std::string& message) { return m_files.Read(name, message); };
+  const auto links = LinkedLevel::Load(level, read, error);
+  if (!links) {
+    std::fprintf(stderr, "WARNING: %s cannot be opened: %s\n", level.c_str(), error.c_str());
+    return;
+  }
+  if (!IsMenu(*links)) {
+    m_wanted = World{level, entrance};
+    return;
+  }
+  MenuScreen::Host host;
+  host.changeLevels = [this](MenuScreen& screen, const LevelLinks::LevelChange& change) { m_requests.push_back({&screen, change}); };
+  host.playMovie = [this](MenuScreen&, const std::string& name, float volume) {
+    if (m_program.playMovie)
+      m_program.playMovie(name, volume);
+    else if (!name.empty())
+      m_movieEnded = true; // as if it were very short
+  };
+  host.useMemoryCard = [this](MenuScreen& screen, const LinkEvent& event) {
+    if (m_program.useMemoryCard)
+      m_program.useMemoryCard(screen, event);
+  };
+  auto screen = MenuScreen::Load(level, m_files, m_effectFiles, m_sounds, saved, language, std::move(host), error);
+  if (!screen) {
+    std::fprintf(stderr, "WARNING: The menu %s cannot be opened: %s\n", level.c_str(), error.c_str());
+    return;
+  }
+  std::printf("Menu %s\n", level.c_str());
+  std::fflush(stdout);
+  m_screens.push_back(std::move(screen));
+  m_isNew = true;
+}
+
+void Menus::KeepSaved(MenuScreen& screen) {
+  saved = screen.Links().Saved();
+  language = screen.Links().Language();
+}
+
+void Menus::Close(std::size_t number) {
+  m_screens[number]->EndSounds();
+  m_closed.emplace_back(std::move(m_screens[number]), kFramesInFlight);
+  m_screens.erase(m_screens.begin() + static_cast<std::ptrdiff_t>(number));
+}
+
+void Menus::CloseAll() {
+  while (!m_screens.empty())
+    Close(m_screens.size() - 1);
+}
+
+void Menus::Change(const Request& request) {
+  const auto& [actions, options, wanted, entrance] = request.change;
+  const auto from = std::find_if(m_screens.begin(), m_screens.end(), [&](const auto& screen) { return screen.get() == request.from; });
+  if (request.from && from == m_screens.end())
+    return; // it was closed in the same moment
+  if ((actions & kForget) != 0)
+    m_pending.clear();
+  if ((actions & kRemember) != 0 && !wanted.empty())
+    m_pending.push_back(wanted);
+  if ((actions & kRememberThis) != 0 && request.from)
+    m_pending.push_back(request.from->Name());
+  if ((actions & kClose) != 0) {
+    if (from != m_screens.end() || !m_screens.empty())
+      Close(from != m_screens.end() ? static_cast<std::size_t>(from - m_screens.begin()) : m_screens.size() - 1);
+  }
+  if ((actions & (kReplace | kReplaceAll | kOnTop)) == 0)
+    return;
+  std::string level = wanted;
+  if (level.empty() && !m_pending.empty()) {
+    level = m_pending.back();
+    m_pending.pop_back();
+  }
+  if (level.empty())
+    return;
+  if ((actions & kReplaceAll) != 0)
+    CloseAll();
+  else if ((actions & kReplace) != 0 && !m_screens.empty())
+    Close(m_screens.size() - 1);
+  Load(level, entrance);
+  m_stopsWorld = (options & kOthersGoOn) == 0;
+  if ((actions & kReplaceAll) != 0 && !m_wanted)
+    m_wanted = World{}; // the old one ends
+}
+
+void Menus::EndMovie() { m_movieEnded = true; }
+
+void Menus::Update(float seconds, const LevelLinks::Buttons& buttons) {
+  std::erase_if(m_closed, [](auto& closed) { return --closed.second < 0; });
+  if (std::exchange(m_movieEnded, false) && !m_screens.empty()) {
+    LinkTrigger trigger;
+    trigger.kind = CauseKind::VideoStream;
+    m_screens.back()->TellAll(trigger);
+  }
+  // Only the one on top feels the buttons, and those below stand still.
+  if (!m_screens.empty()) {
+    MenuScreen& top = *m_screens.back();
+    top.ShareSaved(saved);
+    top.Update(seconds, buttons);
+    KeepSaved(top);
+  }
+  for (const Request& request : std::exchange(m_requests, {}))
+    Change(request);
+}
+
+void Menus::Draw(float seconds, bool everything) {
+  const bool isNew = std::exchange(m_isNew, false);
+  for (const auto& screen : m_screens)
+    screen->Draw(seconds, everything || isNew);
+}
+
+} // namespace vexxed

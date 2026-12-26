@@ -269,7 +269,7 @@ own. **Inferred** here means: from the names, not from the code.
 | `Set` | 815 | 59 | 23 | Settings of the object: bits `On` and `Off`, as `A_SON`, `A_SOFF` |
 | `Focus.` | 683 | 6 | 0 | Menu: `A` 0 choose the target, 1 nothing, 2 to 5 go to a neighbor; `F` 2 around the edge, 4 one for each controller `CN` |
 | `Change mode` | 609 | 48 | 19 | It does `New`, if it now does `Old` or `Old` is empty; `New` empty: the usual one. `SpTa` 2 for the player. `UseP`: what the object does that moves it, or `DefM` |
-| `CounterE` | 643 | 21 | 0 | Counter `N` (0 all): `A` 1 set to `V`, 2 add, 3 between 0 and 1, 4 hold, 5 let go, 6 to 10 write it to channel 1 to 5 of the calculator, 11 to 15 read it from there |
+| `CounterE` | 643 | 21 | 0 | Counter `N` (0 all): `A` 0 set to `V`, 1 add, 2 between 0 and 1, 3 hold, 4 let go, 5 to 9 write it to channel 1 to 5 of the calculator, 10 to 14 read it from there. The original adds 1 to `A` when it reads the file, so its code has the numbers 1 to 15 |
 | `MachConn` | 559 | 57 | 12 | `A` 0 fixes the target to the source at the hot points `Shp` and `Thp` (`F` 1: with its turn), 1 takes it off |
 | `Timer` | 520 | 31 | 2 | `T` seconds: `A` 0 set, 1 stop, 2 longer, 3 shorter, 4 at least, 5 at most |
 | `Turn invisible` | 541 | 7 | 0 | Not drawn |

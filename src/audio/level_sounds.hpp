@@ -24,7 +24,9 @@ struct Listener {
 
 class LevelSounds {
 public:
-  explicit LevelSounds(SoundPlayer& player) : m_player(player) {}
+  // `playsMusic`: events also start music. Otherwise FindLevelMusic does that.
+  explicit LevelSounds(SoundPlayer& player, bool playsMusic = false) : m_player(player), m_playsMusic(playsMusic) {}
+  void PlayMusic() { m_playsMusic = true; }
 
   // The number of the sound that an event plays; 0: none
   static int NumberOf(const LinkEvent& event);
@@ -36,6 +38,8 @@ public:
   void Update(const Listener& listener, const PlaceOf& placeOf);
   // The object is gone. Sounds that belong to the level go on.
   void Remove(std::size_t object);
+  // The level is gone. Only sounds that belong to the game go on.
+  void EndLevel();
 
   std::size_t Count() const { return m_sounds.size(); }
 
@@ -64,6 +68,7 @@ private:
   void Forget(const std::function<bool(const Heard&)>& isMeant, std::optional<float> fade);
 
   SoundPlayer& m_player;
+  bool m_playsMusic;
   std::vector<Heard> m_sounds;
 };
 

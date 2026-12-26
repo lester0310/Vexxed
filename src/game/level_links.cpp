@@ -19,7 +19,6 @@ constexpr std::uint32_t kRendered = 64, kCollision = 128; // settings, as in A_S
 constexpr std::uint32_t kCarries = 256;                   // of TYPE: others can stand on it and move with it
 constexpr int kDayMinutes = 24 * 60;
 
-std::uint32_t OtherOf(std::size_t object) { return static_cast<std::uint32_t>(object + 1); } // 0: nobody
 Vector ColumnOf(const Matrix& m, std::size_t i) { return Direction({m[0][i], m[1][i], m[2][i]}, {}); }
 
 // How far a movement is after a part of its time, as a part of the whole way: CChannelChangeBehaviour::Update
@@ -170,7 +169,7 @@ LevelLinks::LevelLinks(const LinkedLevel& level, std::uint32_t seed, SavedValues
     state.place = from.place;
     state.position = from.position;
     state.degrees = from.degrees;
-    state.scale = from.scale;
+    state.scale = type.widget ? Vector{1, 1, 1} : from.scale; // CWidget::Begin: that of a widget is its size on the screen
     state.opacity = from.opacity;
     state.hiddenFor = from.hiddenFor;
     state.heldFor = from.heldFor;
@@ -178,7 +177,7 @@ LevelLinks::LevelLinks(const LinkedLevel& level, std::uint32_t seed, SavedValues
     state.isSolid = from.isSolid;
     state.showsEffects = from.showsEffects || from.hiddenFor != 0; // hidden ones show theirs together with the object
     state.mode = FirstMode(type);
-    object.counters.assign(static_cast<std::size_t>(type.counters), 0);
+    object.counters.assign(static_cast<std::size_t>(from.counters.value_or(type.counters)), 0);
     if (from.id != 0)
       m_byId[from.id] = i; // the last one wins, as in LinkedLevel::FindById
 
@@ -187,6 +186,8 @@ LevelLinks::LevelLinks(const LinkedLevel& level, std::uint32_t seed, SavedValues
       m_dayObjects.push_back(i);
     if (has(CauseKind::History))
       m_historyObjects.push_back(i);
+    if (has(CauseKind::ControllerButton))
+      m_buttonObjects.push_back(i);
     const auto shape = type.code == "BoxRegion" || type.code == "SplitRegion" ? Region::Shape::Box :
                        type.code == "SphereRegion" ? Region::Shape::Sphere : Region::Shape::Cylinder;
     if (shape != Region::Shape::Cylinder || type.code == "CylinderRegion") // TODO: ComplexRegion has the shape of its model
@@ -289,6 +290,7 @@ void LevelLinks::Update(float seconds, const Visitor* vexx, float day, Output& o
   }
   m_updates = std::min(m_updates + 1, 3);
   UpdateDay();
+  UpdateButtons();
   if (vexx) {
     UpdateRegions();
     UpdateTouches();
@@ -494,14 +496,16 @@ bool LevelLinks::Accepts(const LinkCause& cause, const LinkTrigger& trigger) con
   if (cause.kind == CauseKind::TimeOfDayRange)
     return DayRangeFits(cause.parameters, trigger.previous, trigger.value);
   if (cause.kind == CauseKind::History)
-    return cause.parameters.Integer("itm") == trigger.number && SameFileName(cause.parameters.Text("hstf"), trigger.name);
+    return cause.parameters.Integer("itm") == trigger.number && SavedName(cause.parameters.Text("hstf")) == trigger.name;
+  if (cause.kind == CauseKind::ControllerButton)
+    return FitsButtons(cause.parameters);
   return true;
 }
 
 // -- Conditions ------------------------------------------------------------------------------------------------------------
 
 int LevelLinks::History(const std::string& file, int item) const {
-  const auto found = m_history.find({CleanFileName(file), item});
+  const auto found = m_history.find({SavedName(file), item});
   return found == m_history.end() ? 0 : found->second; // as in a new game
 }
 
@@ -568,6 +572,8 @@ std::optional<bool> LevelLinks::Holds(std::size_t self, const LinkCondition& con
       return TestDay(values, m_minute < 0 ? static_cast<int>(m_day * kDayMinutes) : m_minute);
     case ConditionKind::InstanceValue:
       return TestInteger(test, object.instanceValue, first, second);
+    case ConditionKind::Language:
+      return HoldsForConsole(condition);
     default:
       return false; // not supported
   }
@@ -607,12 +613,14 @@ void LevelLinks::Happen(std::size_t self, const LinkEvent& event, std::uint32_t 
     return StartEffects(self, event, other);
   if (event.kind == EventKind::History)
     return ChangeHistory(event.parameters);
+  if (event.kind == EventKind::HistoryCopy)
+    return CopyHistory(event.parameters);
   if (event.kind == EventKind::Level)
     return ChangeLevel(event.parameters);
   if (event.kind == EventKind::VexxDamage || event.kind == EventKind::Damage)
     return m_output->Strike(self, event);
   for (const std::size_t target : FindTargets(event.target, event.id, event.targetName, self, other))
-    if (!m_objects[target].state.isRemoved && !Handles(self, event, target, other))
+    if (!m_objects[target].state.isRemoved && !HandlesMenu(event, target) && !Handles(self, event, target, other))
       Apply(self, event, target);
 }
 
@@ -801,7 +809,8 @@ void LevelLinks::SetCounter(std::size_t object, std::size_t counter, int value) 
 // CActor's counters in counters.cpp: they are counted from 1, and 0 means all.
 void LevelLinks::ChangeCounter(std::size_t object, const LinkParameters& parameters) {
   Object& one = m_objects[object];
-  const int number = parameters.Integer("n"), action = parameters.Integer("a"), value = parameters.Integer("v");
+  // The original adds 1 when it reads a file that says what to do.
+  const int number = parameters.Integer("n"), action = parameters.Has("a") ? parameters.Integer("a") + 1 : 0, value = parameters.Integer("v");
   if (action == 4 || action == 5) { // TODO: a single one
     one.holdsCounters = action == 4;
     return;
@@ -842,32 +851,45 @@ void LevelLinks::ChangeMode(std::size_t object, const LinkParameters& parameters
 }
 
 void LevelLinks::ChangeHistory(const LinkParameters& parameters) {
-  const std::string file = CleanFileName(parameters.Text("hstf"));
+  const std::string file = SavedName(parameters.Text("hstf"));
   const int item = parameters.Integer("itm"), change = parameters.Integer("val"), action = parameters.Integer("fnc");
   if (file.empty() || item == 0) // the item of the object itself is not known
     return;
-  int& value = m_history[{file, item}];
+  const int value = History(file, item);
+  const bool isQuiet = (parameters.Bits("f") & 1) != 0;
+  if (action >= 3 && action <= 7)
+    m_calculator[static_cast<std::size_t>(action - 3)] = static_cast<float>(value);
+  else if (action >= 8 && action <= 12)
+    SetHistory(file, item, static_cast<int>(std::lround(std::clamp(m_calculator[static_cast<std::size_t>(action - 8)], -1e9f, 1e9f))), isQuiet);
+  else if (action <= 2) // TODO: 2 sets it to what it is in a new game
+    SetHistory(file, item, action == 0 ? change : action == 1 ? value + change : 0, isQuiet);
+}
+
+void LevelLinks::SetHistory(const std::string& file, int item, int value, bool isQuiet) {
+  int& saved = m_history[{file, item}];
   LinkTrigger trigger;
   trigger.kind = CauseKind::History;
   trigger.name = file;
   trigger.number = item;
-  trigger.previous = value;
-  value = action == 0 ? change : action == 1 ? value + change : 0;
-  trigger.value = value;
-  if ((parameters.Bits("f") & 1) != 0)
+  trigger.previous = saved;
+  trigger.value = saved = value;
+  if (isQuiet)
     return;
   for (const std::size_t object : m_historyObjects)
     Handle(object, trigger);
 }
 
-// CLinkEventToChangeLevel::Apply. The other actions load a level in the background, or lay a menu over this one.
+// CLinkEventToChangeLevel::Apply. Menus know all its actions; without them, only the two that lead Vexx to another level count.
 void LevelLinks::ChangeLevel(const LinkParameters& parameters) {
   constexpr std::uint32_t kReplace = 1, kReplaceAll = 0x80;
-  const std::string level = CleanFileName(parameters.Text("ln")); // empty: back to the level below a menu
+  std::string level = CleanFileName(parameters.Text("ln"));
+  if (const std::size_t root = level.find("data\\"); root != std::string::npos) // after "$\\"
+    level.erase(0, root);
+  if (m_output->ChangeLevels({parameters.Bits("do"), parameters.Bits("f"), level, parameters.Text("en")}))
+    return;
   if ((parameters.Bits("do") & (kReplace | kReplaceAll)) == 0 || level.empty())
     return;
-  const std::size_t root = level.find("data\\"); // after "$\\"
-  m_output->GoToLevel(root == std::string::npos ? level : level.substr(root), parameters.Text("en"));
+  m_output->GoToLevel(level, parameters.Text("en"));
 }
 
 // CRegion::Merge: the target becomes a part of the region with the link, or a hole in it.
@@ -971,7 +993,7 @@ void LevelLinks::ChangeChannel(std::size_t object, const LinkParameters& paramet
   if (const float range = real("rv"); range != 0)
     change.value += Random(-range, range);
   if (const int number = parameters.Integer("m"); number != 0)
-    change.value *= number > 0 && number <= 5 ? m_calculator[static_cast<std::size_t>(number - 1)] : 0;
+    change.value *= number > 0 && static_cast<std::size_t>(number) <= m_calculator.size() ? m_calculator[static_cast<std::size_t>(number - 1)] : 0;
 
   const State& state = m_objects[object].state;
   const float now = GetChannel(state, change.channel);

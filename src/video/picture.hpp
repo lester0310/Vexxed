@@ -36,6 +36,11 @@ Rectangle FitOnScreen(const Texture& texture);
 // `texture` must stay in memory until the frame has been drawn.
 void DrawPicture(const Texture& texture, const Rectangle& place);
 
+// The same, but only a part of the picture (0, 0, 1, 1 is all of it), and less strong: `opacity` from 0 to 1.
+void DrawPicture(const Texture& texture, const Rectangle& place, const Rectangle& part, float opacity);
+// One color in a part of the screen. The numbers are as in DrawColor.
+void DrawBox(const Vector& color, float strength, const Rectangle& place);
+
 // Covers the whole window. `color`: red, green and blue from 0 to 1. `strength`: 0 changes nothing, 1 leaves nothing else to see
 void DrawColor(const Vector& color, float strength);
 

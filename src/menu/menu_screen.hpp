@@ -1,0 +1,94 @@
+// One screen of the menus: a level of the game that consists of widgets (see widgets.hpp), with its links, particle effects and
+// sounds. What leads to other screens, levels or movies goes to the Host.
+#pragma once
+
+#include "audio/level_sounds.hpp"
+#include "files/font.hpp"
+#include "files/game_files.hpp"
+#include "files/game_text.hpp"
+#include "files/texture.hpp"
+#include "game/level_effects.hpp"
+#include "game/level_links.hpp"
+#include "game/screen_flash.hpp"
+#include "menu/widgets.hpp"
+#include "video/level_reactions.hpp"
+#include "video/particle_effects.hpp"
+
+#include <functional>
+#include <map>
+#include <memory>
+#include <optional>
+#include <string>
+
+namespace vexxed {
+
+class MenuScreen : private LevelLinks::Output {
+public:
+  // All functions may be called during Update. The screen must not be destroyed before it ends.
+  struct Host {
+    std::function<void(MenuScreen&, const LevelLinks::LevelChange&)> changeLevels;
+    std::function<void(MenuScreen&, const std::string& name, float volume)> playMovie; // empty name: the movie ends
+    std::function<void(MenuScreen&, const LinkEvent&)> useMemoryCard;
+  };
+
+  // `name`: as in the archive. `files` and `sounds` must stay where they are. `sounds`: null if it is silent
+  static std::unique_ptr<MenuScreen> Load(const std::string& name, GameFiles& files, const ParticleEffects::Files& effectFiles, SoundPlayer* sounds,
+                                          LevelLinks::SavedValues saved, int language, Host host, std::string& error);
+
+  // Once a frame. `buttons`: see LevelLinks::SetButtons; none if another screen is on top
+  void Update(float seconds, const LevelLinks::Buttons& buttons);
+  // On top of what is there. `everything`: see DrawModels
+  void Draw(float seconds, bool everything);
+  void EndSounds(); // of the menu, but not those that outlive it
+
+  const std::string& Name() const { return m_name; }
+  LevelLinks& Links() { return m_reactions->Links(); }
+  const Widgets& AllWidgets() const { return *m_widgets; }
+  void TellAll(const LinkTrigger& trigger) { m_reactions->TellAll(trigger); }
+  void ShareSaved(const LevelLinks::SavedValues& values) { m_reactions->ShareSaved(values); }
+
+  MenuScreen(const MenuScreen&) = delete;
+  MenuScreen& operator=(const MenuScreen&) = delete;
+
+private:
+  struct Letters {
+    Font font;
+    Texture texture;
+  };
+
+  MenuScreen(std::string name, GameFiles& files, Host host) : m_name(std::move(name)), m_files(files), m_host(std::move(host)) {}
+
+  bool ChangeLevels(const LevelLinks::LevelChange& change) override;
+  void ChangeWidget(std::size_t object, const LinkEvent& event) override;
+  std::size_t FindFocus(std::size_t object, LevelLinks::FocusWay way, float tolerance, bool goesAround) override;
+  void SetFocusable(std::size_t object, bool canHaveFocus) override { m_widgets->SetFocusable(object, canHaveFocus); }
+  void PlayMovie(std::size_t object, const std::string& name, float volume) override;
+  void UseMemoryCard(std::size_t object, const LinkEvent& event) override;
+
+  void LoadPictures();
+  const Texture* GetPicture(const Widget& widget);
+  const Letters* GetLetters(const std::string& name);
+  const std::string& GetText(const std::string& file, int number);
+  Widgets::Writing Write(const Widget& widget);
+  void DrawWidget(const Widget& widget);
+  void DrawText(const Widget& widget, const Widget::Box& box, const Widgets::Writing& writing, float opacity);
+
+  std::string m_name;
+  GameFiles& m_files;
+  Host m_host;
+  std::optional<LinkedLevel> m_level;
+  std::optional<Widgets> m_widgets;
+  // Files that could not be read are here too, so that they are not tried again
+  std::map<std::string, std::unique_ptr<Texture>> m_pictures;
+  std::map<std::string, std::unique_ptr<Letters>> m_letters;
+  std::map<std::string, GameTexts> m_texts;
+  std::vector<PlacedModel> m_models; // there are none
+  std::vector<PlacedCharacter> m_characters;
+  SolidWorld m_solids;
+  ParticleEffects m_effects;
+  ScreenFlashes m_flashes;
+  std::optional<LevelSounds> m_sounds;
+  std::unique_ptr<LevelReactions> m_reactions;
+};
+
+} // namespace vexxed

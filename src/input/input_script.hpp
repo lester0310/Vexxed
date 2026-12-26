@@ -4,7 +4,8 @@
 //   0.5 2.0 forward 1
 //   1.2 1.5 jump
 // Names: forward, right, up, turnright, turnup (from -1 to 1), swim, jump, crouch, attack, slowly, fast,
-// solids (shows what is solid, or hides it). # begins a comment.
+// solids (shows what is solid, or hides it). In menus: menuleft, menuright, menuup, menudown, select, back, start, menux.
+// # begins a comment.
 #pragma once
 
 #include "video/flying_camera.hpp"
