@@ -3,7 +3,7 @@
 // Each line says from when until when something is held, in seconds, and how far:
 //   0.5 2.0 forward 1
 //   1.2 1.5 jump
-// Names: forward, right, up, turnright, turnup (from -1 to 1), jump, crouch, attack, slowly, fast,
+// Names: forward, right, up, turnright, turnup (from -1 to 1), swim, jump, crouch, attack, slowly, fast,
 // solids (shows what is solid, or hides it). # begins a comment.
 #pragma once
 

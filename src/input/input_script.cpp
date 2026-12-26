@@ -18,6 +18,7 @@ constexpr Control kControls[] = {
     {"forward", &CameraControls::forward}, {"right", &CameraControls::right}, {"up", &CameraControls::up},
     {"turnright", &CameraControls::turnRight}, {"turnup", &CameraControls::turnUp},
     {"jump", nullptr, &CameraControls::jumpHeld, &CameraControls::jump}, {"crouch", nullptr, &CameraControls::crouchHeld},
+    {"swim", &CameraControls::swim},
     {"attack", nullptr, &CameraControls::attackHeld, &CameraControls::attack},
     {"slowly", nullptr, &CameraControls::slowly}, {"fast", nullptr, &CameraControls::fast},
     {"solids", nullptr, nullptr, &CameraControls::changeView}};

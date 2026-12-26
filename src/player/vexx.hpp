@@ -1,5 +1,5 @@
 // How Vexx moves: he stands, crouches, walks, runs, jumps, also from wall to wall, hangs on ledges, climbs walls and
-// poles, moves along bars above him, attacks, falls, lands and
+// poles, moves along bars above him, attacks, swims, falls, lands and
 // slides on the solid surfaces of a level.
 //
 // The rules follow the files of CPlayerObject and basic_physics.cpp of Vexx Decompiled; vexx.cpp names the
@@ -26,6 +26,7 @@ struct VexxControls {
   bool crouchHeld = false;
   bool attack = false; // pressed just now
   bool attackHeld = false;
+  float swim = 0; // how far the button is pressed that moves him in the water, from 0 to 1
 };
 
 class Vexx {
@@ -44,13 +45,18 @@ public:
     PoleIdle, PoleClimb, PoleSlide, PoleOnto, PoleSit, PoleLeap, // he sits on its top
     // Attacks. After two slashes a third one, or a smash that is stronger if the button is held.
     Slash1, Slash2, Slash3, Charge, ChargeHold, Smash, ChargedSmash, Launch,
-    Uppercut, FlareKick, GroundBlast, CancelJump, Dive, DiveLand // in the air; CancelJump ends an uppercut or a dive
+    Uppercut, FlareKick, GroundBlast, CancelJump, Dive, DiveLand, // in the air; CancelJump ends an uppercut or a dive
+    SurfaceIdle, SurfaceSwim, WaterIdle, WaterSwim, WaterSwimUp, WaterSwimDown, // the last four are below the surface
+    LeapToShore, Drown
   };
 
   Vector position{};
   Vector velocity{};
   float yaw = 0; // radians around the vertical axis: 0 looks towards smaller z, a quarter turn towards smaller x
-  float lean = 0; // radians; less than 0 is forward, like the wall that he holds on to
+  float lean = 0; // radians; less than 0 is forward, like the wall that he holds on to. In the water: up or down
+  float bank = 0; // radians; how far he lies on his side in the water. More than 0 is to the left.
+  float bob = 0;  // how much higher he is shown, because of the waves
+  bool hasDrowned = false; // then he must start again
   Action action = Action::Fall;
   bool onGround = false;
   std::uint32_t groundTypes = 0; // what the ground is made of on which he stands, or stood last: Hit::types
@@ -77,10 +83,17 @@ public:
 
   Vector Forward() const;
   float HorizontalSpeed() const;
+  Vector Ahead() const; // where he looks, also up or down
+  bool IsAtSurface() const { return action == Action::SurfaceIdle || action == Action::SurfaceSwim; }
+  bool IsUnderWater() const { return action >= Action::WaterIdle && action <= Action::WaterSwimDown; }
 
 private:
   struct BodyHit : Hit {
     bool isFoot;
+  };
+  struct Stroke {
+    bool isUsed = false;
+    float time = 0, peak = 0;
   };
   std::optional<BodyHit> FindBodyHit(const SolidWorld& world, const Vector& from, const Vector& movement) const;
   void GoTo(const SolidWorld& world, const Hit& hit, const Vector& movement);
@@ -163,6 +176,22 @@ private:
   bool IsSlashing() const;
   bool IsAttackingInAir() const;
 
+  // vexx_swimming.cpp
+  bool IsSwimming() const { return action >= Action::SurfaceIdle && action <= Action::Drown; }
+  bool IsHeadInWater(const SolidWorld& world) const;
+  void EnterWater(const SolidWorld& world, bool wasWalking);
+  void MoveInWater(const VexxSettings& settings, const SolidWorld& world, const Vector& force);
+  bool StandUpInWater(const SolidWorld& world);
+  void UpdateStrokes(const VexxSettings& settings, float swim, bool isPressed);
+  void SwimAtSurface(const VexxSettings& settings, const SolidWorld& world, float swim, bool isPressed);
+  void DiveFromSurface(const VexxSettings& settings);
+  void SwimUnderWater(const VexxSettings& settings, const SolidWorld& world, const VexxControls& controls);
+  void UseAir();
+  bool LeapToShore(const VexxSettings& settings, const SolidWorld& world, const Hit& hit);
+  void AdvanceLeapToShore(const VexxSettings& settings, const SolidWorld& world);
+  void Swim(const VexxSettings& settings, const SolidWorld& world, const VexxControls& controls);
+
+  void EndStep(const Vector& before);
   bool StandsOnSlide() const;
   bool IsCrouched() const { return action == Action::Crouch || action == Action::CrouchedSkid; }
   bool IsHanging() const { return action == Action::LedgeHang || action == Action::ShimmyLeft || action == Action::ShimmyRight; }
@@ -229,6 +258,13 @@ private:
   bool m_barKeepsYaw = false;   // he came from a wall
   float m_pullUpStart = 0;      // his height then
   float m_pushBackTime = 0;     // how long he still moves backward, out from under something low
+  float m_swimForce = 0, m_lastSwimForce = 0; // the second one: a step earlier
+  std::array<Stroke, 5> m_strokes{};          // at the surface, their forces add up
+  float m_sinceStroke = 1000;
+  bool m_swimHeld = false;
+  float m_bobAngle = 0;
+  float m_airTime = 0;          // under water, since he dived or was last hurt
+  int m_airHits = 0;            // how often he was hurt because he had no air
   std::array<float, 25> m_speeds{};
   std::size_t m_nextSpeed = 0;
 };

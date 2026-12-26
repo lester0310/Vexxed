@@ -20,7 +20,8 @@ enum class Clip {
   ClimbIdle, ClimbUp, ClimbLeft, ClimbRight, ClimbSlide, LeapUpStart, LeapUp, LeapUpCatch, LeapLeftStart, LeapLeft, LeapLeftCatch,
   LeapRightStart, LeapRight, LeapRightCatch, BarMove, BarHangLeft, BarHangRight,
   PoleIdleLeft, PoleIdleRight, PoleClimb, PoleDownLeft, PoleDownRight, PoleOnto, PoleLand, PoleSit,
-  Slash1, Slash2, Slash3, Charge, ChargeHold, Smash, ChargedSmash, Launch, Uppercut, FlareKick, GroundBlast, CancelJump, Dive, DiveLand, Count
+  Slash1, Slash2, Slash3, Charge, ChargeHold, Smash, ChargedSmash, Launch, Uppercut, FlareKick, GroundBlast, CancelJump, Dive, DiveLand,
+  SurfaceIdle, SurfaceSwim, WaterIdle, WaterSwim, WaterSwimUp, WaterSwimDown, LeapToShore, Drown, Count
 };
 inline constexpr std::size_t kClips = static_cast<std::size_t>(Clip::Count);
 
@@ -60,6 +61,11 @@ struct ClimbMoves {
 struct AttackMoves {
   std::vector<float> slash1 = {0, 0.45f, 0.53f, 0.54f}, slash2 = {0, 0.66f, 0.65f, 0.72f}, slash3 = {0, 0.31f, 0.75f, 0.75f, 0.75f};
   std::vector<float> uppercut = {0, -0.05f, 1.2f, 2.8f, 3.5f, 3.65f, 3.75f};
+};
+
+// How far the animation of his leap out of the water carries him. Only roughly like the game's.
+struct SwimMoves {
+  std::vector<float> leapUp = {0, 1.7f, 2.85f, 3.5f, 3.7f}, leapForward = {0, 0.13f, 0.36f, 0.66f, 1.06f};
 };
 
 // A sound that belongs to an animation or to something he does. The game calls this a link.
@@ -112,9 +118,21 @@ struct VexxSettings {
   float blastSlowing = 0.85f, blastHoldTime = 0.33f;
   float diveTime = 2;              // of falling; then he dives instead of kicking
 
+  float mass = 25, waterArea = 1.5f;       // how much the water slows him down depends on both
+  float surfaceForce = 200;                // of a stroke
+  float surfaceTurnSpeed = 125;
+  float waterForce = 2000;                 // of swimming under water
+  float fastWaterSpeed = 10;               // his animation is as fast as he is, up to this
+  float waterTurnSpeed = 90, mostWaterTurnSpeed = 180; // slowly, and at full force
+  float waterBank = 65;                    // how far he lies on his side when he turns
+  float pitchBlend = 0.01f, mostPitchBlend = 0.025f; // part of the way up or down, 60 times a second
+  float shoreLeapAngle = 30;               // at least between him and the shore, so that he leaps out of the water
+  float shoreLeapSpeed = 4;                // after it
+
   LedgeMoves ledge;
   ClimbMoves climb;
   AttackMoves attack;
+  SwimMoves swim;
 
   std::string model;
   std::optional<BlinkNames> blink;

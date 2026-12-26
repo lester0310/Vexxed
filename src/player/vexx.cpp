@@ -47,7 +47,7 @@ void Vexx::Change(Action next) {
   if (next == Action::Charge)
     m_wasReleased = false;
   action = next;
-  if (next != Action::WallGrab)
+  if (next != Action::WallGrab && !IsSwimming())
     lean = 0;
   m_actionTime = 0;
   m_clipStart = 0;
@@ -62,6 +62,16 @@ std::optional<Vexx::BodyHit> Vexx::FindBodyHit(const SolidWorld& world, const Ve
   constexpr float kHoldingRadius = 0.21f;
   const bool isHolding = IsHanging() || IsOnWall();
   std::optional<BodyHit> best;
+  // In the water he lies on his stomach, and under water a larger ball protects his head. fn_8017fa6c.cpp
+  if (IsSwimming() && action != Action::LeapToShore) {
+    constexpr float kHeadRadius = 0.525f;
+    for (const float height : {kFeet, kMiddle, kHead}) {
+      const auto hit = world.FindHit(from + Ahead() * height, movement, height == kHead && !IsAtSurface() ? kHeadRadius : kRadius);
+      if (hit && (!best || hit->fraction < best->fraction))
+        best = BodyHit{*hit, false};
+    }
+    return best;
+  }
   for (const float height : {kFeet, kMiddle, kHead}) {
     if (height == kHead ? IsCrouched() || action == Action::BarMove : isHolding)
       continue;
@@ -697,6 +707,11 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
   m_sinceAttackPressed = controls.attack ? 0 : m_sinceAttackPressed + kStep;
   if (onGround || IsHanging() || IsOnWall() || IsOnBar() || IsOnPole() || action == Action::WallGrab)
     m_mayKick = m_mayBlast = true;
+  if (IsSwimming()) {
+    const Vector before = position;
+    Swim(settings, world, controls);
+    return EndStep(before);
+  }
   if (pressesCrouch)
     PressCrouch(settings);
   if (m_sinceCrouchPressed <= kLatestPress && StartGroundBlast(world))
@@ -870,6 +885,8 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
   case Action::Dive:
     AttackInAir(settings);
     break;
+  default: // Swim does the rest.
+    break;
   }
 
   // What holds on to something has already moved.
@@ -919,6 +936,14 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
       Change(Action::Move);
   }
 
+  // JumpAdvance: he has just jumped out of the water.
+  constexpr float kLeavesTime = 0.25f;
+  if (!(IsJumping() && m_actionTime <= kLeavesTime && velocity[1] > 0) && world.FindWater(position))
+    EnterWater(world, onGround);
+  EndStep(before);
+}
+
+void Vexx::EndStep(const Vector& before) {
   m_stepsWithoutWall = m_wall ? 0 : m_stepsWithoutWall + 1;
   m_realVelocity = (position - before) * (1 / kStep);
   m_speeds[m_nextSpeed] = std::hypot(m_realVelocity[0], m_realVelocity[2]);
@@ -1030,6 +1055,22 @@ Clip Vexx::CurrentClip(const VexxSettings& settings) const {
     return Clip::Dive;
   case Action::DiveLand:
     return Clip::DiveLand;
+  case Action::SurfaceIdle: // while he turns, he moves his arms
+    return m_isPushed && std::fabs(ModAngle(m_wantedYaw - yaw)) > 0.01f ? Clip::SurfaceSwim : Clip::SurfaceIdle;
+  case Action::SurfaceSwim:
+    return Clip::SurfaceSwim;
+  case Action::WaterIdle:
+    return Clip::WaterIdle;
+  case Action::WaterSwim:
+    return Clip::WaterSwim;
+  case Action::WaterSwimUp:
+    return Clip::WaterSwimUp;
+  case Action::WaterSwimDown:
+    return Clip::WaterSwimDown;
+  case Action::LeapToShore:
+    return Clip::LeapToShore;
+  case Action::Drown:
+    return Clip::Drown;
   case Action::PoleSit:
     return m_landsOnPole ? Clip::PoleLand : Clip::PoleSit;
   }

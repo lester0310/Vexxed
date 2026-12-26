@@ -9,6 +9,8 @@
 #include "files/matrix.hpp"
 #include "files/vector.hpp"
 
+#include <optional>
+
 namespace vexxed {
 
 struct FollowControls {
@@ -27,17 +29,24 @@ public:
   // Goes behind something that looks into this direction (radians, like Vexx::yaw).
   void Start(const Vector& target, float yaw);
 
-  // One step of the game, a sixtieth of a second. `velocity`: that of the target
-  void Step(const SolidWorld& world, const Vector& target, const Vector& velocity, const FollowControls& controls);
+  // One step of the game, a sixtieth of a second. `velocity`: that of the target. `ahead`: only under water, where it
+  // looks. Then the camera stays right behind it, also if it goes up or down.
+  // `isAtSurface`: it floats on water, and the camera must stay above that.
+  void Step(const SolidWorld& world, const Vector& target, const Vector& velocity, const FollowControls& controls,
+            const std::optional<Vector>& ahead = {}, bool isAtSurface = false);
 
   // The direction in which it looks, like Vexx::yaw
   float Yaw() const;
 
 private:
+  Vector PlaceBehind(const Vector& target, const Vector& ahead, const FollowControls& controls);
+  void StayInFrontOfWalls(const SolidWorld& world, const Vector& target, const FollowControls& controls);
+
   Vector m_place{};             // where it would be without walls
   float m_room = kDistance;     // how far from the target the walls let it be
   float m_turnSpeed = 0;
   float m_height = 0;           // how much higher or lower the player wants it
+  float m_underWaterTurn = 0, m_underWaterHeight = 0; // how far the player has moved it there
   float m_side = 1;             // to which side it last went around a wall
   float m_lift = 0;             // how much higher it is because it has no room behind him
   float m_heightBlend = 0.003f;

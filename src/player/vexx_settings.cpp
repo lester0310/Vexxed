@@ -140,6 +140,19 @@ std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file
       {"fgroundblasthorzvelocityscale", settings.blastSlowing},
       {"fgroundblastholdtime", settings.blastHoldTime},
       {"fmintimebeforeswandiveallowed", settings.diveTime},
+      {"mass", settings.mass},
+      {"drage", settings.waterArea},
+      {"fmaxwatersurfaceswimforce", settings.surfaceForce},
+      {"fsurfaceturnspeed", settings.surfaceTurnSpeed},
+      {"fmaxunderwaterswimforce", settings.waterForce},
+      {"fmaxhvelocityunderwaterswim", settings.fastWaterSpeed},
+      {"funderwaterturnrate", settings.waterTurnSpeed},
+      {"funderwatermaxturnrate", settings.mostWaterTurnSpeed},
+      {"funderwaterturnmaxbank", settings.waterBank},
+      {"funderwaterpitchblend", settings.pitchBlend},
+      {"funderwatermaxpitchblend", settings.mostPitchBlend},
+      {"fminincidencetoleapfromwater", settings.shoreLeapAngle},
+      {"fshoreleapfinalvelocitypush", settings.shoreLeapSpeed},
   };
   for (const auto& [name, value] : kNumbers) {
     const TextPart* number = numbers->Find(name);
@@ -189,6 +202,10 @@ std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file
       {Clip::Uppercut, "uppercut"},   {Clip::FlareKick, "flare_kick"},
       {Clip::GroundBlast, "ground_blast"}, {Clip::CancelJump, "cancel_jump"},
       {Clip::Dive, "swan_dive"},      {Clip::DiveLand, "land_dive"},
+      {Clip::SurfaceIdle, "surface_idle"}, {Clip::SurfaceSwim, "surface_swim"},
+      {Clip::WaterIdle, "underwater_idle"}, {Clip::WaterSwim, "underwater_swim"},
+      {Clip::WaterSwimUp, "dummy_swim_up"}, {Clip::WaterSwimDown, "dummy_swim_down"},
+      {Clip::LeapToShore, "leap_from_water_to_shore"}, {Clip::Drown, "death_underwater_drowning"},
   };
   static_assert(sizeof(kModes) / sizeof(kModes[0]) == kClips);
   for (const auto& [clip, name] : kModes) {

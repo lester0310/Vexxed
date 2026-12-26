@@ -24,6 +24,7 @@
 #include "game/sky.hpp"
 #include "input/camera_input.hpp"
 #include "input/input_script.hpp"
+#include "player/find_water.hpp"
 #include "player/play.hpp"
 #include "player/poles.hpp"
 #include "player/vexx_animator.hpp"
@@ -907,7 +908,7 @@ void MoveVexx(Scene& scene, const vexxed::CameraControls& controls, float passed
   {
     const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Movement);
     play.Update(settings, scene.solids, {controls.right / length, controls.forward / length, controls.jump, controls.jumpHeld,
-                controls.crouchHeld, controls.attack, controls.attackHeld},
+                controls.crouchHeld, controls.attack, controls.attackHeld, controls.swim},
                 {controls.turnRight, controls.turnUp, controls.degreesRight, controls.degreesUp}, passed);
   }
   const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Animation);
@@ -990,8 +991,10 @@ bool LoadLevel(vexxed::GameFiles& files, const Options& options, Scene& scene, s
   }
   LoadLevelEffects(files, options, cache, scene);
   LoadSky(files, options, *level, cache, scene);
-  if (options.play && scene.links)
+  if (options.play && scene.links) {
     scene.solids.SetPoles(vexxed::FindPoles(*scene.links, read));
+    scene.solids.SetWater(vexxed::FindWater(*scene.links, read));
+  }
   if (options.play && !LoadVexx(files, cache, scene, error))
     return false;
   if (options.play)
