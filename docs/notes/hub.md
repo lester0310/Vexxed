@@ -77,6 +77,13 @@ so that the level around it is drawn as usual.
 When he goes through, the camera is still 4 metres behind him. Until it is through as well, walls do not stop it, and the picture is still one of
 the level he has left, with the new one in the rift (`DrawLeft`). That level stays in memory for this time and stands still. If the other level is not ready in time, he goes there as through a door, with a short dark moment.
 
+**The doors of the first level** can only be looked into (`po_f` 1). Behind them is a level with nothing but a green whirl. The opening has the outline
+of its model, which the original draws only into the depth of the picture. The third door lies flat, and one looks down or up through it.
+
+**The paintings in the Hall of Heroes** are portals too, with `snapshot`: the original draws another place of the same level into their texture, as seen
+from the object to which they point (`Finger`), `xfov` and `yfov` degrees wide. The port does the same in `src/video/live_picture.cpp`, only up to
+60 m away. Cameras look along their own -z, and Vexx along +z.
+
 ## 5. Where it is
 
 | Port | Original |

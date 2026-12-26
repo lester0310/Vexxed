@@ -266,7 +266,7 @@ own. **Inferred** here means: from the names, not from the code.
 | `Hide` | 1195 | 22 | 0 | It is neither moved nor drawn nor solid; `T` seconds, 0 for ever |
 | `CoCh` | 1008 | 67 | 0 | Connects channels of the source with those of the target (`MachineConnection`): the formula reads `ChA` times `A` and `ChB` times `B`, and changes `TaCh` + 1 within `Min` and `Max` for `T` seconds; `App` 1 sets it, otherwise it is added; `AE`, `BE` and `CE` tell which of the shapes `E1` to `E3` change `A`, `B` and their sum. See "Machines and paths" |
 | `Controller` | 891 | 15 | 0 | Who controls it: `TAct` 0 and 1 player `CNum`, 2 nobody, 3 as before, 4 and 5 controllers off and on, 6 and 7 not in use, in use; `PAct` |
-| `Set` | 815 | 59 | 23 | Settings of the object: bits `On` and `Off`, as `A_SON`, `A_SOFF` |
+| `Set` | 815 | 59 | 23 | Settings of the object: bits `On` and `Off`, as `A_SON`, `A_SOFF`: 64 drawn, 128 solid, 16384 never updated: it and its animation stand still |
 | `Focus.` | 683 | 6 | 0 | Menu: `A` 0 choose the target, 1 nothing, 2 to 5 go to a neighbor; `F` 2 around the edge, 4 one for each controller `CN` |
 | `Change mode` | 609 | 48 | 19 | It does `New`, if it now does `Old` or `Old` is empty; `New` empty: the usual one. `SpTa` 2 for the player. `UseP`: what the object does that moves it, or `DefM` |
 | `CounterE` | 643 | 21 | 0 | Counter `N` (0 all): `A` 0 set to `V`, 1 add, 2 between 0 and 1, 3 hold, 4 let go, 5 to 9 write it to channel 1 to 5 of the calculator, 10 to 14 read it from there. The original adds 1 to `A` when it reads the file, so its code has the numbers 1 to 15 |
@@ -304,7 +304,7 @@ own. **Inferred** here means: from the names, not from the code.
 | `jscase` | 49 | 3 | 0 | A special case of the code: number `sc`, `a` to `d`. 10 hides and 11 shows all objects with a depth from `a` to `b`; 13 and 14 let levels wait in memory. 0, 3, 4 and 7 to 9 choose a world and a heart, see [hub.md](hub.md) |
 | `TimeWarp` | 50 | 0 | 0 | Changes how fast time runs in the level: for `D` real seconds (below 0: until the next event, 0: as usual) with the speed `O`. `C` is the speed for the cameras. Texts, countdowns and the display keep the real time |
 | `Reset` | 41 | 6 | 0 | The target is as at the start, but events that wait still happen |
-| `RegSrng` | 46 | 0 | 0 | Springs between objects: `Id`, `Mass`, `Damping` |
+| `RegSrng` | 46 | 0 | 0 | The object becomes a plank of a hanging bridge, the target (`Spring Manager`): `Id` its place in the row, `Mass` (0: fixed, -1: as the bridge says), `Damping`. See `src/game/rope_bridge.cpp` |
 | `PostRB` | 42 | 12 | 0 | The picture turns blurred and coloured, while a shattersphere tells something: `A` bits 1 start, 2 stop; `C` the colour |
 | `ParR` | 7 | 35 | 0 | `A` 0: ends the effects of the target as if it were removed |
 | `MemU.` | 39 | 0 | 0 | Memory card: `A` what to do |

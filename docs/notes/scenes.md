@@ -74,7 +74,10 @@ The lessons need these rules, which count for all levels:
   but then nothing would give it to him in the first level. One object takes it away again half a second after such a text,
   which only makes sense if he had got it.
 - **Inferred:** that a removed object finishes its frame. In the original it seems only to be marked.
-- The other bits of `Camera` are not done: other distances, another target, weights.
+- `Camera` with 32 and 64: the camera follows the target, or stays where it looks (`Play::SetFocus`). 1024 and 2048: the stick moves Vexx as this
+  target looks, or as usual. The paintings in the Hall of Heroes need all four: he walks in the painting while the camera stays in the hall.
+- Not done: more things to keep in view (1, 2), other distances (4, 8), 0x4000 and 0x8000, and a fixed direction (0x10000, 0x20000).
+- In the first scene of the hall, `Set on=16384` holds the animation of `Cinema_Vexx` for 4.17 s. Without this he was too early, and sank into the slab.
 - `jfeat` (what Vexx does while he waits) and `jhud` 4 (the counters leave for a moment) do nothing yet. While there are bars, the [display](hud.md) is hidden.
 - Only the first level was looked at. It works from the opening scene to its exit, see section 5.
 - The mode `fake_run`, with which a scene lets Vexx run into a door, is ignored: he slides or stands there. `vexx_idle`, `underwater_swim` too.
