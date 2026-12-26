@@ -177,6 +177,7 @@ LevelLinks::LevelLinks(const LinkedLevel& level, std::uint32_t seed, SavedValues
     state.isSolid = from.isSolid;
     state.showsEffects = from.showsEffects || from.hiddenFor != 0; // hidden ones show theirs together with the object
     state.mode = FirstMode(type);
+    state.isOn = !type.camera; // they wait until a link turns them on
     if (from.light)
       m_lights.emplace_back(i, *from.light);
     object.counters.assign(static_cast<std::size_t>(from.counters.value_or(type.counters)), 0);
@@ -210,6 +211,16 @@ std::vector<bool> LevelLinks::FindShownLater(const LinkedLevel& level) {
 
 std::vector<bool> LevelLinks::FindModeChanges(const LinkedLevel& level) {
   return FindEventTargets(level, [](const LinkEvent& event) { return event.kind == EventKind::ChangeMode; });
+}
+
+std::set<std::string> LevelLinks::FindTextFiles(const LinkedLevel& level) {
+  std::set<std::string> files;
+  ForEachEvent(level, [&](std::size_t, const LinkEvent& event) {
+    if (event.kind == EventKind::VexxMessage)
+      if (const std::string file = SavedName(event.parameters.Text("w_tmf")); !file.empty())
+        files.insert(file);
+  });
+  return files;
 }
 
 bool LevelLinks::FeelsTouch(const LinkedLevel::Object& object) {
@@ -261,6 +272,8 @@ LinkTrigger LevelLinks::TriggerByVexx(CauseKind kind) const {
 }
 
 void LevelLinks::Begin() {
+  if (m_vexx.object != kNone)
+    m_objects[m_vexx.object].listens = true;
   for (std::size_t i = 0; i < m_objects.size(); ++i)
     if (const LevelPath* path = m_level.FindPath(m_level.objects[i].pathId))
       StartPath(i, *path);
@@ -650,8 +663,13 @@ void LevelLinks::Apply(std::size_t self, const LinkEvent& event, std::size_t tar
     return m_output->PlaySound(target, event);
   if (event.kind == EventKind::ScreenFlash)
     return m_output->StartFlash(target, event);
-  if (target == m_vexx.object) // the others would take him away from the player
+  if (event.kind == EventKind::Camera || event.kind == EventKind::VexxMessage || event.kind == EventKind::Hud)
+    return m_output->Direct(target, event);
+  if (target == m_vexx.object) { // the others would take him away from the player
+    if (event.kind == EventKind::Set)
+      object.state.isRendered = (object.state.isRendered || (parameters.Bits("on") & kRendered) != 0) && (parameters.Bits("off") & kRendered) == 0;
     return;
+  }
 
   if (event.kind == EventKind::Group)
     return ChangeGroup(parameters, target);

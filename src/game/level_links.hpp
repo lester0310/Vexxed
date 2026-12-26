@@ -24,6 +24,7 @@
 #include <cstdint>
 #include <map>
 #include <random>
+#include <set>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -108,6 +109,8 @@ public:
     // The movie with this name begins; empty: the one that plays ends
     virtual void PlayMovie(std::size_t, const std::string& /*name*/, float /*volume*/) {}
     virtual void UseMemoryCard(std::size_t, const LinkEvent&) {}
+    // For scenes: the events "Camera", "jmsg" (a text) and "jhud" (bars above and below the picture)
+    virtual void Direct(std::size_t, const LinkEvent&) {}
   };
 
   // Values of the saved game, by file and number. Those that are missing are 0.
@@ -123,6 +126,8 @@ public:
   void SetButtons(const Buttons& buttons) { m_buttons = buttons; }
   // Tells all objects, for example that a movie has ended (VideoStream)
   void TellAll(const LinkTrigger& trigger, Output& output);
+  // Whether the player moves Vexx. A scene can take the controller away from him, or let another object listen to it.
+  bool VexxListens() const { return m_vexx.object == kNone || m_objects[m_vexx.object].listens; }
   std::size_t Focus() const { return m_focus; } // the widget that has it, or kNone
   int Saved(const std::string& file, int item) const { return History(file, item); }
   // The key of a file in SavedValues, without the start of a name such as "$\\Data\\History\\Game.hst"
@@ -153,6 +158,8 @@ public:
   // The objects that events can show, make solid or let do something else, although they are not or do not at first
   static std::vector<bool> FindShownLater(const LinkedLevel& level);
   static std::vector<bool> FindModeChanges(const LinkedLevel& level);
+  // The files with the texts that its scenes show
+  static std::set<std::string> FindTextFiles(const LinkedLevel& level);
   // Whether touching the object can do anything
   static bool FeelsTouch(const LinkedLevel::Object& object);
 

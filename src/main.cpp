@@ -21,6 +21,7 @@
 #include "files/saved_values.hpp"
 #include "files/sound.hpp"
 #include "files/texture.hpp"
+#include "game/camera_shots.hpp"
 #include "game/level_effects.hpp"
 #include "game/link_runner.hpp"
 #include "game/sky.hpp"
@@ -28,6 +29,7 @@
 #include "input/camera_input.hpp"
 #include "input/input_script.hpp"
 #include "menu/menus.hpp"
+#include "menu/stage.hpp"
 #include "movies/movie_screen.hpp"
 #include "movies/movies.hpp"
 #include "player/find_water.hpp"
@@ -354,6 +356,11 @@ struct Scene {
     std::optional<vexxed::Blow> blow; // the last one of it
   };
   std::optional<Creatures> creatures;
+  // Scenes that the links of the level play: they move the camera, show texts, and can take the controller away from the player.
+  std::optional<vexxed::CameraShots> shots;
+  std::unique_ptr<vexxed::Stage> stage; // null: without texts
+  std::uint32_t heldButtons = 0;        // in the last frame, for the links
+  bool PlayerMovesVexx() const { return (!reactions || reactions->Links().VexxListens()) && !(stage && stage->HasController()); }
   bool isFlying = false;    // the player moves the camera instead
   std::unique_ptr<vexxed::ParticleEffects> effects; // null: there are none
   struct Effect { // the one that is shown alone
@@ -717,7 +724,13 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
       [&scene](std::size_t character) -> const std::vector<vexxed::Matrix>& { return scene.movements[character].bones; }, setMode,
       [&scene](const std::string& level, const std::string& entrance) { scene.door = Scene::Door{level, entrance}; }, saved,
       [&scene](std::size_t object, const vexxed::LinkEvent& event, const vexxed::Matrix& place) { StrikeVexx(scene, object, event, place); },
-      scene.menus});
+      scene.menus,
+      [&scene](std::size_t object, const vexxed::LinkEvent& event) {
+        if (event.kind == vexxed::EventKind::Camera && scene.shots)
+          scene.shots->Handle(event);
+        else if (scene.stage)
+          scene.stage->Handle(object, event);
+      }});
   if (scene.firstValues)
     scene.reactions->Links().SetFirstValues(scene.firstValues);
   for (std::size_t i = 0; i < objects.size(); ++i)
@@ -1431,6 +1444,10 @@ bool LoadLevel(vexxed::GameFiles& files, const Options& options, const vexxed::L
   if (options.play) {
     LoadVexxEffects(files, cache, scene);
     LoadCreatures(files, characterObjects, scene);
+    if (scene.links)
+      scene.shots.emplace(*scene.links);
+    if (scene.reactions && !(scene.stage = vexxed::Stage::Load(files, vexxed::LevelLinks::FindTextFiles(*scene.links), scene.reactions->Links().Language(), error)))
+      std::fprintf(stderr, "WARNING: The texts of scenes are missing: %s\n", error.c_str());
   }
   std::printf("Level: %zu objects with %zu different models, %zu characters of %zu kinds. Not shown: %zu hidden objects\n",
               objects, scene.level.size(), characters, scene.levelCharacters.size(), level->hidden);
@@ -1568,6 +1585,38 @@ void SetUpLevelCamera(const Options& options, Scene& scene, float degrees, const
   }
 }
 
+// The camera, texts and buttons of scenes, after the links. `view`: changed if a scene has the camera
+void UpdateStage(Scene& scene, const vexxed::CameraControls& controls, float passed, Mtx view) {
+  using namespace vexxed;
+  const vexxed::Vexx& body = scene.vexx->play.Get();
+  if (scene.stage) {
+    namespace Button = MenuButton;
+    const std::uint32_t pressed = controls.menu & ~scene.heldButtons;
+    const int choice = (pressed & Button::kY) != 0 ? 1 : (pressed & Button::kX) != 0 ? 2 : (pressed & Button::kA) != 0 ? 3 : (pressed & Button::kB) != 0 ? 4 : 0;
+    for (const Messages::Told& told : scene.stage->Update(passed, {(controls.menu & Button::kA) != 0, (pressed & Button::kA) != 0, choice})) {
+      LinkTrigger trigger;
+      trigger.kind = CauseKind::Message;
+      trigger.number = told.answer;
+      if (told.object)
+        scene.reactions->Tell(*told.object, trigger);
+      else
+        scene.reactions->TellAll(trigger);
+    }
+  }
+  scene.heldButtons = controls.menu;
+  if (scene.vexxEffects && !scene.reactions->Links().Get(scene.vexxEffects->object).isRendered)
+    scene.levelCharacters[scene.vexx->number].places.clear();
+  if (!scene.shots)
+    return;
+  using namespace vector_math;
+  const Matrix usual = scene.vexx->play.View();
+  const Vector ahead{-usual[2][0], -usual[2][1], -usual[2][2]};
+  const Vector eye = FlyingCamera::FromView(usual, 1).eye;
+  const auto shot = scene.shots->Update(passed, scene.reactions->Links(), {eye, eye + ahead * Length(body.position - eye)});
+  if (shot)
+    SetUpInnerCamera(shot->View(), FarthestView(scene), view, shot->fieldOfView);
+}
+
 // Vexx's own shadow, and the spots below others
 void DrawShadows(Scene& scene, const Mtx view) {
   vexxed::HideShadow();
@@ -1589,7 +1638,7 @@ void DrawShadows(Scene& scene, const Mtx view) {
       model.opacities.push_back(spot.opacity);
     }
   }
-  if (!scene.vexx)
+  if (!scene.vexx || (scene.vexxEffects && !scene.reactions->Links().Get(scene.vexxEffects->object).isRendered))
     return;
   const vexxed::PlacedCharacter& shown = scene.levelCharacters[scene.vexx->number];
   const auto& [low, high] = std::tie(shown.character.low, shown.character.high);
@@ -1629,7 +1678,12 @@ void DrawScene(const Options& options, Scene& scene, long frame, float seconds, 
     }
     Mtx view;
     if (scene.vexx && !scene.isFlying) {
-      MoveVexx(scene, controls, passed);
+      vexxed::CameraControls own = scene.PlayerMovesVexx() ? controls : vexxed::CameraControls{};
+      if (scene.shots && scene.shots->IsActive())
+        own.turnRight = own.turnUp = own.degreesRight = own.degreesUp = 0;
+      if (scene.reactions)
+        scene.reactions->Links().SetButtons({controls.menu & ~scene.heldButtons, scene.heldButtons & ~controls.menu, controls.menu});
+      MoveVexx(scene, own, passed);
       vexxed::SetUpInnerCamera(scene.vexx->play.View(), FarthestView(scene), view);
     } else {
       SetUpLevelCamera(options, scene, degrees, controls, passed, view);
@@ -1643,6 +1697,8 @@ void DrawScene(const Options& options, Scene& scene, long frame, float seconds, 
       PoseCreatures(scene, passed);
     if (scene.reactions)
       UpdateReactions(scene, passed, view);
+    if (scene.reactions && scene.vexx && !scene.isFlying && !scene.path)
+      UpdateStage(scene, controls, passed, view);
     {
       const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Drawing);
       vexxed::SetFog(scene.reactions ? scene.reactions->Links().Fog() : scene.links ? scene.links->fog : vexxed::LevelFog());
@@ -1667,6 +1723,8 @@ void DrawScene(const Options& options, Scene& scene, long frame, float seconds, 
     scene.flashes.Update(passed);
     if (scene.reactions && !scene.showsSolids)
       vexxed::Brighten(scene.reactions->Links().Lights().Tuning().Factor());
+    if (scene.stage && !scene.isFlying && !scene.path)
+      scene.stage->Draw();
   }
   if (scene.character) {
     if (scene.animation)
@@ -2055,7 +2113,7 @@ int main(int argc, char* argv[]) {
         SetVolumes(menus->saved, *mixer);
       if (menuPart->sounds)
         SetVolumes(menus->saved, menuPart->sounds->mixer);
-      if (!wasOpen && scene.vexx && (pressed & (vexxed::MenuButton::kStart | vexxed::MenuButton::kPause)) != 0)
+      if (!wasOpen && scene.vexx && scene.PlayerMovesVexx() && (pressed & (vexxed::MenuButton::kStart | vexxed::MenuButton::kPause)) != 0)
         menus->Open(kPauseMenu);
       if (wasOpen || menus->IsOpen())
         input = {};

@@ -1,0 +1,132 @@
+// Tests of the camera of scenes, and of the controller that they take away from the player.
+#include "game/camera_shots.hpp"
+#include "link_builder.hpp"
+
+#include <cmath>
+#include <cstdio>
+#include <memory>
+#include <string>
+#include <utility>
+#include <vector>
+
+using namespace vexxed;
+using namespace vexxed::vector_math;
+
+static int failures = 0;
+#define CHECK(condition) \
+  do { if (!(condition)) { std::printf("%s:%d: %s\n", __FILE__, __LINE__, #condition); ++failures; } } while (false)
+
+static bool Near(const Vector& a, const Vector& b, float most = 0.01f) { return Length(a - b) < most; }
+
+struct Film : LevelLinks::Output {
+  LinkedLevel level;
+  std::unique_ptr<LevelLinks> links;
+  std::unique_ptr<CameraShots> shots;
+  std::optional<CameraShots::Shot> shot;
+  CameraShots::Shot usual{{0, 0, 0}, {0, 0, 4}};
+  LevelLinks::Visitor vexx;
+
+  void Direct(std::size_t, const LinkEvent& event) override {
+    if (event.kind == EventKind::Camera)
+      shots->Handle(event);
+  }
+  Film() { level.objects.emplace_back().type = std::make_shared<LinkedLevel::Type>(); }
+  LinkedLevel::Object& Add(Parts own = {}) {
+    LinkedLevel::Object& object = level.objects.emplace_back();
+    object.type = std::make_shared<LinkedLevel::Type>();
+    object.id = static_cast<std::uint32_t>(level.objects.size() - 1);
+    object.links = ReadLinks(Group("actor", std::move(own)));
+    return object;
+  }
+  void AddAttractor(const Vector& position, Parts settings) {
+    auto type = std::make_shared<LinkedLevel::Type>();
+    type->camera = Group("actor_variables", {Value("timetoreachmaxstrength", 0), Value("timetoturnoff", -1)});
+    LinkedLevel::Object& object = Add();
+    object.type = type;
+    object.position = position;
+    object.place[0][3] = position[0];
+    object.place[1][3] = position[1];
+    object.place[2][3] = position[2];
+    object.camera = Group("actor_variables", std::move(settings));
+  }
+  void Run(float seconds) {
+    if (!links) {
+      links = std::make_unique<LevelLinks>(level);
+      shots = std::make_unique<CameraShots>(level);
+    }
+    for (int i = 0; i < std::lround(seconds * 60); ++i) {
+      links->Update(1 / 60.0f, &vexx, 0.5f, *this);
+      shot = shots->Update(1 / 60.0f, *links, usual);
+    }
+  }
+};
+
+static TextPart To(const std::string& name, int id, float delay, Parts more = {}) {
+  more.push_back(Value("targetid", id));
+  more.push_back(Value("ed", delay));
+  return Event(name, std::move(more));
+}
+
+static void TestCuts() {
+  Film film;
+  film.vexx.object = 1;
+  film.Add(); // Vexx
+  film.AddAttractor({10, 0, 0}, {Value("cinematicpriority", 1)});
+  film.AddAttractor({10, 0, 5}, {Value("cinematicpriority", 1), Value("affectstarget", 1)});
+  film.Add({LinkOf(Cause("Setup"), {To("Turn on", 2, 1), To("Turn on", 3, 1), To("Turn off", 2, 2), To("Turn off", 3, 2),
+                                    To("Camera", 1, 1, {Value("do", 0x90), Value("tfv", 40), Value("fvct", 0), Value("rdt", 90), Value("rdr", 1)}),
+                                    To("Camera", 1, 2, {Value("do", 0x110), Value("tfv", -1), Value("fvct", 0)})})});
+  film.Run(0.5f);
+  CHECK(!film.shot && !film.shots->IsActive());
+  film.Run(0.6f);
+  CHECK(film.shot && film.shots->IsActive());
+  if (!film.shot)
+    return;
+  CHECK(Near(film.shot->eye, {10, 0, 0}) && Near(film.shot->lookAt, {10, 0, 5}));
+  CHECK(std::fabs(film.shot->fieldOfView - 30.53f) < 0.1f); // 40 from left to right
+  const Matrix view = film.shot->View();
+  CHECK(Near(Transform(view, {10, 0, 5}), {0, 0, -5}));
+  CHECK(Near(Transform(view, {10, 1, 5}), {1, 0, -5})); // it leans: what is above comes to the right
+  film.Run(1);
+  CHECK(!film.shot && !film.shots->IsActive()); // back at once
+}
+
+static void TestSlowly() {
+  Film film;
+  film.vexx.object = 1;
+  film.Add();
+  film.AddAttractor({10, 0, 0}, {Value("timetoreachmaxstrength", 2), Value("timetoturnoff", 1)});
+  film.Add({LinkOf(Cause("Setup"), {To("Turn on", 2, 0), To("Turn off", 2, 8)})});
+  film.Run(1);
+  CHECK(film.shot && film.shot->eye[0] > 0.2f && film.shot->eye[0] < 5);
+  CHECK(film.shot && Near(film.shot->lookAt, {0, 0, 4}));
+  film.Run(6);
+  CHECK(film.shot && Near(film.shot->eye, {10, 0, 0}, 0.1f));
+  film.Run(1.5f);
+  CHECK(film.shot && film.shot->eye[0] > 0.5f && film.shot->eye[0] < 9.9f);
+  film.Run(6);
+  CHECK(!film.shot);
+}
+
+static void TestController() {
+  Film film;
+  film.vexx.object = 1;
+  film.Add();
+  constexpr double kStart = 0x800000;
+  film.Add({LinkOf(Cause("Setup"), {Event("Controller", {Value("es", 2), Value("tact", 2)}), Event("Controller", {Value("tact", 1)}),
+                                    Event("Set", {Value("es", 2), Value("off", 64)})}),
+            LinkOf(Cause("CoBu", {Value("any", kStart)}), {Event("Controller", {Value("pact", 1)}), Event("Set", {Value("es", 2), Value("on", 64)})})});
+  film.Run(0.1f);
+  CHECK(!film.links->VexxListens() && !film.links->Get(1).isRendered);
+  film.links->SetButtons({static_cast<std::uint32_t>(kStart), 0, static_cast<std::uint32_t>(kStart)});
+  film.Run(0.1f);
+  CHECK(film.links->VexxListens() && film.links->Get(1).isRendered);
+}
+
+int main() {
+  TestCuts();
+  TestSlowly();
+  TestController();
+  std::printf(failures == 0 ? "All tests passed.\n" : "%d checks failed.\n", failures);
+  return failures != 0;
+}
