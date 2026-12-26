@@ -100,7 +100,7 @@ struct Film : LevelLinks::Output {
     vexx.middle = where;
     for (int i = 0; i < std::lround(seconds * 60); ++i) {
       links->Update(1 / 60.0f, &vexx, 0.5f, *this);
-      shot = shots->Update(1 / 60.0f, *links, {{0, 9, 9}, {0, 0, 0}});
+      shot = shots->Update(1 / 60.0f, *links, {{0, 9, 9}, {0, 0, 0}}, {});
     }
   }
 };

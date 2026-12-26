@@ -75,6 +75,9 @@ public:
             const std::optional<Vector>& ahead = {}, bool isAtSurface = false,
             const std::optional<std::array<Vector, 2>>& ends = {}, const std::optional<float>& wallYaw = {});
 
+  // A scene has let go of the camera here, and it goes on from there.
+  void GoOnFrom(const Vector& place);
+
   // The ground carries the target, and the camera goes with it at once: ManageCamera in PlayerObject.cpp. Otherwise a
   // platform would drag it to his side, and it would be under the floor of a fast lift.
   void Carry(const Vector& movement);
