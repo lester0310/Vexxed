@@ -32,7 +32,9 @@ Walk ChooseWalk(const VexxSettings& settings, float speed) {
   return {Clip::Run, Clip::Run, 0, settings.Get(Clip::Run).speed};
 }
 
-bool PlaysOnce(Clip clip) { return clip == Clip::LandLight || clip == Clip::LandHard || clip == Clip::LandSplat; }
+bool PlaysOnce(Clip clip) {
+  return clip == Clip::LandLight || clip == Clip::LandHard || clip == Clip::LandSplat || clip == Clip::WallJump;
+}
 
 } // namespace
 
@@ -44,7 +46,8 @@ const std::vector<Animation::Key>& VexxAnimator::Update(const Animations& animat
     // From UpdateWalkAnimPair: he begins to walk slowly, but continues quickly after a fall.
     const bool fromAir = m_clip == Clip::Fall || m_clip == Clip::Panic;
     const bool isSlow = (clip == Clip::Run && !fromAir) || (clip == Clip::Crouch && m_clip == Clip::CrouchedSkid);
-    m_blendTime = m_clip == Clip::Count ? 0 : isSlow ? 0.5f : 0.2f;
+    const bool isAtOnce = m_clip == Clip::Count || (clip == Clip::WallJump && m_clip == Clip::WallGrab);
+    m_blendTime = isAtOnce ? 0 : clip == Clip::WallGrab ? 0.0667f : isSlow ? 0.5f : 0.2f;
     m_blended = 0;
     m_old = m_pose;
     m_clip = clip;

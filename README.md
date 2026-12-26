@@ -134,6 +134,7 @@ nobody has run it there yet.
 
 Hold the jump button to jump higher. A second jump right after landing is higher still. While crouching, he jumps
 highest. To jump far, press crouch and jump while running.
+Jump at a steep wall while pushing the stick to it, and he holds on for a moment: jump again to leap off it.
 
 ### Flying through a level
 

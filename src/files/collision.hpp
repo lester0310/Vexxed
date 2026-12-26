@@ -13,7 +13,7 @@
 //         children, u32: which part of FaLi it has (lower 24 bits). The count is in the lower 16 bits of the
 //         header and the upper 8 bits of that number.
 // Beside STAT there is an optional part MTRL: a text that describes the materials of the surfaces, one after the other:
-//   *MATERIAL = "name" { *Friction = -1.0 ... }
+//   *MATERIAL = "name" { *Friction = -1.0 *Flags = 0 ... }
 // The other properties (damage, bounces and so on) are not read yet.
 // Unlike in the rest of the container, the numbers in Face, FaLi and OcNo are little-endian, except the counts
 // at the start. The rules follow the collision_octree files of Vexx Decompiled, and for the materials
@@ -34,17 +34,22 @@ struct CollisionMesh {
 
   struct Face {
     // The kinds that are known. Vexx is stopped by all of them.
-    enum Kind : std::uint32_t { kSlippery = 0x10 };
+    enum Kind : std::uint32_t { kLedge = 2, kClimbable = 4, kMonkeyBar = 8, kSlippery = 0x10, kNoWallGrab = 0x20 };
 
     std::array<std::uint32_t, 3> corners;
     Vector normal; // length 1, or 0 for a triangle without a surface
     std::uint32_t flags;
 
+    // Only what the triangle itself says; CollisionMesh::Kinds() has all.
     std::uint32_t Kinds() const { return flags >> 16 & 0xFF; }
     std::size_t Material() const { return flags & 0xFFFF; } // counted from 1; 0 for none
     // Edges and corners where the surface continues in a way that nothing can get caught on them
     bool SkipsEdge(std::size_t i) const { return (flags & 0x40000000u >> i) != 0; }
     bool SkipsCorner(std::size_t i) const { return (flags & 0x08000000u >> i) != 0; }
+  };
+  struct Material {
+    float friction = -1;     // less than 0 if the material leaves it to the object
+    std::uint32_t kinds = 0; // the same as those of the faces
   };
   struct Node {
     Vector low{}, high{};
@@ -56,12 +61,22 @@ struct CollisionMesh {
   std::vector<Face> faces;
   std::vector<std::uint32_t> faceLists;
   std::vector<Node> nodes; // the first one contains all others
-  std::vector<float> frictions; // of the materials; less than 0 if a material leaves it to the object
+  std::vector<Material> materials;
 
   // The friction of this face's material, or `other`, that of the object, if the material does not say.
   float Friction(const Face& face, float other) const {
+    const Material* const material = MaterialOf(face);
+    return material != nullptr && material->friction >= 0 ? material->friction : other;
+  }
+  // The kinds of this face and of its material together. Either of them is enough.
+  std::uint32_t Kinds(const Face& face) const {
+    const Material* const material = MaterialOf(face);
+    return face.Kinds() | (material != nullptr ? material->kinds : 0);
+  }
+  // Nothing if it has none, or if there is no such material.
+  const Material* MaterialOf(const Face& face) const {
     const std::size_t number = face.Material();
-    return number > 0 && number <= frictions.size() && frictions[number - 1] >= 0 ? frictions[number - 1] : other;
+    return number > 0 && number <= materials.size() ? &materials[number - 1] : nullptr;
   }
 
   // Whether the model has any collision.

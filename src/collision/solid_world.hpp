@@ -9,6 +9,7 @@
 
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <optional>
 #include <vector>
@@ -25,6 +26,7 @@ struct Hit {
   const CollisionMesh::Face* face;
   // That of the material, or else of the object that was hit. 1 is normal, 0 is without any. Only SolidWorld sets it.
   float friction = 1;
+  std::uint32_t kinds = 0; // those of the triangle and its material: CollisionMesh::Face::Kind. Only SolidWorld sets them.
 };
 
 // The first hit of a ball that starts here and moves this far in a straight line. This is the port's own version.
@@ -47,6 +49,9 @@ public:
 
   std::optional<Hit> FindHit(const std::array<float, 3>& start, const std::array<float, 3>& movement, float radius) const;
 
+  // The first hit with each object. For something that only feels what is there, but is not stopped.
+  std::vector<Hit> FindTouches(const std::array<float, 3>& start, const std::array<float, 3>& movement, float radius) const;
+
   // Where the ball ends when it slides along what it hits.
   std::array<float, 3> Slide(std::array<float, 3> start, std::array<float, 3> movement, float radius) const;
 
@@ -61,6 +66,9 @@ public:
   const std::vector<Object>& Objects() const { return m_objects; }
 
 private:
+  std::optional<Hit> HitObject(const Object& object, const std::array<float, 3>& start,
+                               const std::array<float, 3>& movement, float radius) const;
+
   std::vector<CollisionMesh> m_meshes;
 #ifdef VEXXED_GAME_CODE
   std::vector<std::shared_ptr<const GameHitTest>> m_hitTests; // one for each mesh

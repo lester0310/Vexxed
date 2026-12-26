@@ -39,14 +39,15 @@ void Play::Update(const VexxSettings& settings, const SolidWorld& world, const V
   }
 }
 
-Play::Moment Play::Now() const { return {m_vexx.position, m_camera.eye, m_camera.lookAt, m_vexx.yaw}; }
+Play::Moment Play::Now() const { return {m_vexx.position, m_camera.eye, m_camera.lookAt, m_vexx.yaw, m_vexx.lean}; }
 
 Play::Moment Play::Between() const {
   const Moment now = Now();
   const float amount = m_waiting / Vexx::kStep;
   const auto blend = [&](const Vector& from, const Vector& to) { return from + (to - from) * amount; };
   return {blend(m_last.position, now.position), blend(m_last.eye, now.eye), blend(m_last.lookAt, now.lookAt),
-          m_last.yaw + std::remainder(now.yaw - m_last.yaw, 2 * 3.14159265f) * amount};
+          m_last.yaw + std::remainder(now.yaw - m_last.yaw, 2 * 3.14159265f) * amount,
+          m_last.lean + (now.lean - m_last.lean) * amount};
 }
 
 bool Play::IsCameraInside() const {
@@ -58,7 +59,10 @@ Matrix Play::Place() const {
   const Moment moment = Between();
   const float s = std::sin(moment.yaw), c = std::cos(moment.yaw);
   const auto& [x, y, z] = moment.position;
-  return {{{c, 0, s, x}, {0, 1, 0, y - Vexx::kSole}, {-s, 0, c, z}}};
+  const float ls = std::sin(moment.lean), lc = std::cos(moment.lean);
+  // He leans around the middle of his body, which is this much higher than the origin of the model.
+  const Matrix leaning = {{{1, 0, 0, 0}, {0, lc, -ls, -Vexx::kSole * lc}, {0, ls, lc, -Vexx::kSole * ls}}};
+  return Multiply({{{c, 0, s, x}, {0, 1, 0, y}, {-s, 0, c, z}}}, leaning);
 }
 
 Matrix Play::View() const {

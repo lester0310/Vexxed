@@ -26,7 +26,8 @@ float Approach(float value, float wanted, float step) {
 }
 // Leaves out what goes into the surface.
 Vector Along(const Vector& movement, const Vector& normal) { return movement - normal * std::min(Dot(movement, normal), 0.0f); }
-bool IsSlippery(const Hit& hit) { return (hit.face->Kinds() & CollisionMesh::Face::kSlippery) != 0; }
+bool IsSlippery(const Hit& hit) { return (hit.kinds & CollisionMesh::Face::kSlippery) != 0; }
+bool IsWall(const Hit& hit) { return std::fabs(hit.surface[1]) < kWalkable; } // SurfaceIsWall
 
 } // namespace
 
@@ -35,14 +36,17 @@ float Vexx::HorizontalSpeed() const { return std::hypot(velocity[0], velocity[2]
 bool Vexx::StandsOnSlide() const { return m_isSlippery && m_ground[1] < std::cos(5 * kRadians); }
 
 bool Vexx::IsJumping() const {
-  return action == Action::Jump || action == Action::DoubleJump || action == Action::LongJump || action == Action::HighJump;
+  return action == Action::Jump || action == Action::DoubleJump || action == Action::LongJump || action == Action::HighJump ||
+         action == Action::WallJump;
 }
 
 void Vexx::Change(Action next) {
-  m_ranOffEdge = next == Action::Fall && !IsJumping();
+  m_ranOffEdge = next == Action::Fall && !IsJumping() && action != Action::WallGrab;
   m_afterLongJump = (next == Action::Fall && action == Action::LongJump) ||
                     (next == Action::CrouchedSkid && (action == Action::LongJump || m_afterLongJump));
   action = next;
+  if (next != Action::WallGrab)
+    lean = 0;
   m_actionTime = 0;
   m_landedSoftly = false;
 }
@@ -160,6 +164,8 @@ void Vexx::MoveOnGround(const SolidWorld& world, Vector movement) {
       position = position + movement;
       break;
     }
+    if (IsWall(*hit))
+      m_wall = hit;
     if (StepUp(world, movement))
       return;
     GoTo(world, *hit, movement);
@@ -197,6 +203,8 @@ void Vexx::MoveInAir(const SolidWorld& world, Vector movement) {
       position = position + movement;
       return;
     }
+    if (IsWall(*hit))
+      m_wall = hit;
     GoTo(world, *hit, movement);
     const bool isSlippery = IsSlippery(*hit);
     if (hit->isFoot && velocity[1] <= 0 && (hit->normal[1] >= kWalkable || (isSlippery && hit->normal[1] > 0.2f))) {
@@ -294,16 +302,24 @@ bool Vexx::TryToJump(const VexxSettings& settings) {
   return true;
 }
 
-// JumpSetup, DoubleJumpSetup, LongJumpSetup and PulseJumpSetup
+// JumpSetup, DoubleJumpSetup, LongJumpSetup, PulseJumpSetup and WallJumpSetup
 void Vexx::StartJump(const VexxSettings& settings, Action jump) {
   if (jump == Action::DoubleJump || jump == Action::LongJump) {
     // fn_8017A108: he turns at once, and keeps his speed.
     TurnTo(kPi);
     velocity = Forward() * (jump == Action::LongJump ? settings.longJumpSpeed : HorizontalSpeed());
   }
+  if (jump == Action::WallJump) {
+    // WallJumpFacing: half way between straight away from the wall, and like a ball that bounces off it. The stick does
+    // not matter.
+    const Vector bounced = Direction(m_wallForward - m_wallNormal * (2 * Dot(m_wallForward, m_wallNormal)), m_wallNormal);
+    yaw = YawOf(m_wallNormal + bounced);
+    velocity = Forward() * settings.wallJumpSpeed;
+  }
   velocity[1] = jump == Action::Jump         ? settings.jumpSpeed
                 : jump == Action::DoubleJump ? settings.doubleJumpSpeed
                 : jump == Action::LongJump   ? settings.longJumpUpSpeed
+                : jump == Action::WallJump   ? settings.wallJumpUpSpeed
                                              : settings.highJumpSpeed;
   Change(jump);
   onGround = false;
@@ -333,6 +349,68 @@ void Vexx::ControlInAir(const VexxSettings& settings) {
   if (speed > most)
     next = next * (most / speed);
   velocity = {next[0], velocity[1], next[2]};
+}
+
+// ----- Walls -----
+
+// JumpAdvance and WallJumpFallAdvance: he turns slowly, and only on the way up he also moves where he looks.
+void Vexx::TurnInWallJump(const VexxSettings& settings) {
+  if (!m_isPushed)
+    return;
+  float step = settings.wallJumpTurnSpeed * kRadians * kStep;
+  if (action == Action::WallJump)
+    step *= 1 + std::min(Dot(ForwardOf(m_wantedYaw), m_wallNormal), 0.0f); // less if he wants back to the wall
+  TurnTo(step);
+  if (action == Action::WallJump) {
+    const Vector ahead = Forward() * HorizontalSpeed();
+    velocity = {ahead[0], velocity[1], ahead[2]};
+  }
+}
+
+// ShouldGrabWall. The original also tests for a steepest wall, but with a mistake, so that this never matters.
+bool Vexx::CanGrabWall(const VexxSettings& settings, const SolidWorld& world, const Hit& hit) const {
+  using Face = CollisionMesh::Face;
+  if (!IsWall(hit) || (hit.kinds & (Face::kNoWallGrab | Face::kClimbable)) != 0)
+    return false;
+  const Vector away = Direction({hit.normal[0], 0, hit.normal[2]}, {});
+  if (Dot(ForwardOf(m_wantedYaw), away) > 0 || Dot(m_realVelocity, away) >= 0 ||
+      -Dot(Forward(), away) < std::cos(settings.wallGrabMaxAngle * kRadians))
+    return false;
+  // FeelAboutForWallGrabSuitability: the wall must be there for his head, his feet and both sides.
+  constexpr float kReach = 0.75f;
+  const Vector right = Vector{std::cos(yaw), 0, -std::sin(yaw)} * kRadius;
+  for (const Vector& from : {Vector{0, kHead, 0}, right, right * -1, Vector{0, kFeet, 0}}) {
+    if (!world.FindHit(position + from, hit.normal * -kReach, 0))
+      return false;
+  }
+  return true;
+}
+
+// HandleWallCollision and GrabWall. `before`: where he was before this step, `upSpeed`: his speed then
+bool Vexx::TryToGrabWall(const VexxSettings& settings, const SolidWorld& world, const Vector& before, float upSpeed) {
+  constexpr float kGrabHeight = 0.51f, kGrabRadius = 0.75f;
+  constexpr int kStepsBetweenWalls = 10;
+  if (action == Action::HighJump || (IsFalling() && m_actionTime > settings.wallGrabFallTime) || !m_isPushed ||
+      m_stepsWithoutWall < kStepsBetweenWalls || std::fabs(upSpeed) > settings.wallGrabMaxUpSpeed ||
+      std::hypot(m_realVelocity[0], m_realVelocity[2]) < settings.wallGrabMinSpeed)
+    return false;
+  const auto grab = [&](const Hit& hit) {
+    if (!CanGrabWall(settings, world, hit))
+      return false;
+    m_wallForward = Forward();
+    m_wallNormal = Direction({hit.normal[0], 0, hit.normal[2]}, {});
+    Change(Action::WallGrab);
+    velocity = {};
+    yaw = YawOf(m_wallNormal * -1);
+    lean = -std::atan2(hit.normal[1], std::hypot(hit.normal[0], hit.normal[2]));
+    m_fallTime = 0;
+    return true;
+  };
+  if (m_wall && grab(*m_wall))
+    return true;
+  // A larger ball around his hands feels walls before his body touches them.
+  const auto touches = world.FindTouches(before + Vector{0, kGrabHeight, 0}, position - before, kGrabRadius);
+  return std::any_of(touches.begin(), touches.end(), grab);
 }
 
 // LandFromFallMode
@@ -397,6 +475,7 @@ void Vexx::Slide(const VexxSettings& settings) {
 void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const VexxControls& controls, float cameraYaw) {
   constexpr float kFastSpeed = 3;                 // above it he needs a moment to stop
   constexpr float kTurnAround = 135 * kRadians;
+  constexpr float kLatestWallJump = 0.3f;         // fPLAYER_BUTTON_PRESS_DECAY_TIME: how long a pressed button waits
   constexpr float kLateJumpTime = 0.1f;           // fn_8017A524: after running off an edge, he can still jump
   const float turnStep = settings.turnSpeed * kRadians * kStep;
   ReadStick(settings, controls, cameraYaw);
@@ -415,6 +494,9 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
     // The original jumps against a low ceiling, too. That could push him into it.
     if (CanStandUp(world))
       TryToJump(settings);
+  } else if (action == Action::WallGrab) {
+    if (m_sinceJumpPressed <= kLatestWallJump)
+      StartJump(settings, Action::WallJump);
   } else if (onGround || (m_ranOffEdge && m_actionTime < kLateJumpTime)) {
     TryToJump(settings);
   }
@@ -474,11 +556,20 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
   case Action::LongJump:
   case Action::HighJump:
   case Action::Fall:
-    ControlInAir(settings);
+  case Action::WallJump:
+  case Action::WallJumpFall:
+    if (action == Action::WallJump || action == Action::WallJumpFall)
+      TurnInWallJump(settings);
+    else
+      ControlInAir(settings);
     velocity[1] -= kWorldGravity * settings.gravity * kStep;
     if (velocity[1] <= -1)
       m_fallTime += kStep;
-    if (velocity[1] <= 0 && action != Action::Fall)
+    if (velocity[1] <= 0 && !IsFalling())
+      Change(action == Action::WallJump ? Action::WallJumpFall : Action::Fall);
+    break;
+  case Action::WallGrab: // WallGrabAdvance: nothing pulls him down while he holds on
+    if (m_actionTime >= settings.wallGrabTime)
       Change(Action::Fall);
     break;
   case Action::Slide:
@@ -491,11 +582,13 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
   }
 
   const Vector before = position;
-  if (IsJumping() || action == Action::Fall) {
+  m_wall.reset();
+  if (IsJumping() || IsFalling()) {
+    const float upSpeed = velocity[1];
     MoveInAir(world, velocity * kStep);
     // Stuck between steep surfaces: the game lets him stand there.
     constexpr float kStuckTime = 0.5f;
-    if (action == Action::Fall && !onGround && m_actionTime >= kStuckTime && position[1] - before[1] >= -0.001f * kStep) {
+    if (IsFalling() && !onGround && m_actionTime >= kStuckTime && position[1] - before[1] >= -0.001f * kStep) {
       onGround = m_isStuck = true;
       m_ground = {0, 1, 0};
       m_isSlippery = false;
@@ -504,7 +597,9 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
     }
     if (onGround)
       Land(settings);
-  } else {
+    else
+      TryToGrabWall(settings, world, before, upSpeed);
+  } else if (action != Action::WallGrab) {
     if (Length(velocity) > 0.001f)
       m_isStuck = false;
     MoveOnGround(world, velocity * kStep);
@@ -523,7 +618,9 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
       Change(Action::Move);
   }
 
-  m_speeds[m_nextSpeed] = std::hypot(position[0] - before[0], position[2] - before[2]) / kStep;
+  m_stepsWithoutWall = m_wall ? 0 : m_stepsWithoutWall + 1;
+  m_realVelocity = (position - before) * (1 / kStep);
+  m_speeds[m_nextSpeed] = std::hypot(m_realVelocity[0], m_realVelocity[2]);
   m_nextSpeed = (m_nextSpeed + 1) % m_speeds.size();
   averageSpeed = 0;
   for (const float speed : m_speeds)
@@ -544,13 +641,20 @@ Clip Vexx::CurrentClip(const VexxSettings& settings) const {
     return m_crouchHeld && Length(velocity) < 2 ? Clip::Crouch : Clip::CrouchedSkid;
   case Action::HighJump:
     return Clip::HighJump;
+  case Action::WallGrab:
+    return Clip::WallGrab;
   case Action::Jump:
   case Action::DoubleJump:
   case Action::LongJump:
+  case Action::WallJump:
     if (velocity[1] < settings.slowingSpeed)
       return Clip::JumpSlowing;
-    return action == Action::Jump ? Clip::Jump : action == Action::DoubleJump ? Clip::DoubleJump : Clip::LongJump;
+    return action == Action::Jump         ? Clip::Jump
+           : action == Action::DoubleJump ? Clip::DoubleJump
+           : action == Action::LongJump   ? Clip::LongJump
+                                          : Clip::WallJump;
   case Action::Fall:
+  case Action::WallJumpFall:
     return m_fallTime >= settings.panicTime && velocity[1] < -10 ? Clip::Panic : Clip::Fall;
   case Action::LandHard:
     return Clip::LandHard;

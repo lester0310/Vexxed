@@ -54,7 +54,7 @@ In modes 38-40, 42-47 and 49 only the head ball is on, with radius 0.21. Modes 4
 | Ledge | 2 | 2 |
 | Climbable | 4 | 1 |
 | Monkey bar | 8 | 4 |
-| Slippery | 0x10 | - |
+| Slippery | 0x10 | 8 |
 | No wall grab | 0x20 | - |
 
 Either mark is enough (`fn_80199054.cpp`, `IsCollisionClimbable`, and the ledge test below).
@@ -62,7 +62,7 @@ Either mark is enough (`fn_80199054.cpp`, `IsCollisionClimbable`, and the ledge 
 **The collision material is not the material that is drawn.** It is a text list in the part `MTRL` in
 FILE > COLL, beside STAT, with lines such as `*Flags = 2` (`collision_octree_load.cpp`, `material.cpp`).
 A face names its material by number, starting at 1 (`collision_octree.cpp`, `SetMaterial`).
-The port is just starting to read this list for the friction (work in progress on this day), but not `Flags`.
+The port reads the friction and `Flags`. Flag 8 there means slippery, like 0x10 of a face (`SlidesOnSurface`).
 
 Counted on the disc, 1,305 collision models with 937,750 triangles:
 
@@ -85,7 +85,8 @@ Flags in `m_ModeTable__13CPlayerObject` (.rodata 0x80277FAC, 32 bytes for each m
 | 0x2000000, 0x4000000 | Wall grab; climbable wall | 28 jump, 29 double jump, 37 long jump, 30 fall, 31 jump from slide, 32 fall from slide, 83 wall jump, 84 wall jump fall |
 | 0x10000000 | Grab ball is on (ledges) | The above, and 33-35 glide, 48, 79, 81, 82, 85 high jump, 98 cancel jump, 100, 101 |
 
-So **the high jump (85) cannot grab walls, but it can grab ledges.**
+So **the high jump (85) cannot grab walls, but it can grab ledges.** After its top he is in mode 30, which can grab walls
+for 0.12 s.
 
 ### What happens on a contact
 
@@ -122,7 +123,7 @@ the body touches. The four rays below also have length 0.75. This should be meas
 | Updates in a row without a body ball at a wall | >= 10 | `unknown2464` > 9, counted in `player_ledge_grab.cpp`, `Update` |
 | Slope of the wall | \|normal y\| < 0.7071 | test 2 above |
 | Marks | not 0x20, not climbable | |
-| Four rays of 0.75 against the flat normal | all hit | `fn_8017c96c.cpp`, `FeelAboutForWallGrabSuitability` |
+| Four rays of 0.75 into the wall, along its real slope | all hit | `fn_8017c96c.cpp`, `FeelAboutForWallGrabSuitability` |
 | Stick direction . flat normal | <= 0 | |
 | Velocity . normal | < 0 | |
 | Angle between forward and the wall | <= 60 | `fWallJumpMaxAllowedAngleFromWallNormal`; `fn_80179810.cpp` |
@@ -344,24 +345,20 @@ back 0.1667 s, between climbing modes 0.1667 s. Clip names on the disc are spell
 | Which edge was hit, or that it was the inside or a corner | Ledges | The hit test knows it and drops it |
 | Direction of that edge, in the level | Hands | From the corners of the face |
 | Which object was hit | Moving ledges; the "same surface" ray | |
-| Names for face marks 2, 4, 8, 0x20 | All | The raw bits are in `Face::Kinds()` |
-| `Flags` of the collision materials | 5% of the ledge triangles, others | The reader for `Friction` is being added; `Flags` is in the same list |
-| A query for a ball that touches but is not solid | The grab ball | Nearest hit for each object |
-| Rays (radius 0) | Wall rays, ray to the ledge | May work already; not tested |
 
 Inner edges are already left out (`SkipsEdge`), as in the original. That is what makes "touches an edge" useful.
 The build with `VEXXED_GAME_CODE` needs the same additions.
+Done since: the marks of faces and materials (`Hit::kinds`), and a ball that only feels (`SolidWorld::FindTouches`).
 
 ### Movement (`src/player/vexx.*`)
 
-The states; the real speed of the last step; steps since the last wall contact; the grab delay; waiting button presses
-(check whether the port has the 0.3 s); hand places; the movement inside the pull-up clip; the clips and settings above.
+The states; the grab delay; hand places; the movement inside the pull-up clip; the clips and settings above.
 
 ## 6. Suggested order of work
 
 1. **Hit test:** edge, object, marks and materials. Tests: a ball that falls on the rim of a box reports that edge; the
    line between two triangles of one side never does; both versions of the hit test agree; the counts of marks above.
-2. **Wall grab, wall jump, fall.** Needs no marks but "no wall grab" and climbable. Tests:
+2. **Wall grab, wall jump, fall.** Done (`Vexx::TryToGrabWall`, `TestWalls`). Needs no marks but "no wall grab" and climbable. Tests:
    - grabs at speed 2 and at 5 up or down, not at 1.9 or 5.1; not from a high jump; not at 61 degrees
    - holds 15 steps at the same height, then falls
    - jumps 12 up and 6 away; straight in gives straight out; 40 degrees in gives 20 degrees out on the other side

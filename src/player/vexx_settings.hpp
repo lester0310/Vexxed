@@ -14,7 +14,7 @@ namespace vexxed {
 
 enum class Clip {
   Idle, Sneak, Walk, Jog, Run, Skid, Crouch, CrouchedSkid, Jump, DoubleJump, LongJump, HighJump, JumpSlowing,
-  Fall, Panic, LandLight, LandHard, LandSplat, Slide, Count
+  WallGrab, WallJump, Fall, Panic, LandLight, LandHard, LandSplat, Slide, Count
 };
 inline constexpr std::size_t kClips = static_cast<std::size_t>(Clip::Count);
 
@@ -33,6 +33,12 @@ struct VexxSettings {
   float slowingSpeed = 5;          // of a jump that changes to the next animation
   float airControlTime = 0.4f;     // from standing to the top speed
   float earlyJumpTime = 0.1f;      // a jump counts if the button is pressed this long before landing
+  float wallGrabTime = 0.25f;      // how long he holds on to a wall
+  float wallJumpUpSpeed = 12, wallJumpSpeed = 6; // up and away from the wall
+  float wallJumpTurnSpeed = 30;
+  // He grabs a wall only if he is at least this fast forward, at most this fast up or down, looks at it with not more
+  // than this angle, and did not begin to fall longer ago than this.
+  float wallGrabMinSpeed = 2, wallGrabMaxUpSpeed = 5, wallGrabMaxAngle = 60, wallGrabFallTime = 0.12f;
   float panicTime = 2, hardLandingTime = 1, splatLandingTime = 2; // of falling
   float slideForce = 0.06f, slideSlopeForce = 0.05f, slideAutoTurn = 0.02f, slideTurn = 0.03f;
   float carvingA = 2, carvingB = 1.8f, braking = 0.95f, slideMostSpeed = 15;

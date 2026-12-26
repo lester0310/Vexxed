@@ -130,22 +130,30 @@ static void TestFriction() {
   const std::string ice = "*MATERIAL = \"Ice } *Friction = 5\"\r\n\t{\r\n\t\t*Types = 0\r\n\t\t*Friction = 0.2\r\n\t\t*Glow = 0.0\r\n\t}\r\n";
   const std::string plain = "*Material=\"#2\"{*FRICTION=-1.0 *Flags=8}";
   auto mesh = parse("\r\n" + ice + plain + "*MATERIAL = \"3\" { }\r\n" + std::string(1, '\0'));
-  CHECK(mesh && mesh->frictions == (std::vector<float>{0.2f, -1, -1}));
+  CHECK(mesh && mesh->materials.size() == 3);
   if (!mesh)
     return;
+  CHECK(mesh->materials[0].friction == 0.2f && mesh->materials[1].friction == -1 && mesh->materials[2].friction == -1);
+  // The marks of a material have other numbers than those of a face, and both count.
+  using MeshFace = CollisionMesh::Face;
+  CHECK(mesh->Kinds(mesh->faces[0]) == 0 && mesh->Kinds(mesh->faces[1]) == MeshFace::kSlippery && mesh->Kinds(mesh->faces[2]) == 0);
+  mesh->faces[1].flags |= MeshFace::kNoWallGrab << 16;
+  CHECK(mesh->Kinds(mesh->faces[1]) == (MeshFace::kSlippery | MeshFace::kNoWallGrab));
+  const auto marks = parse("*MATERIAL = \"1\" { *Flags = 7 }");
+  CHECK(marks && marks->Kinds(marks->faces[0]) == (MeshFace::kClimbable | MeshFace::kLedge | MeshFace::kMonkeyBar));
   CHECK(mesh->Friction(mesh->faces[0], 0.5f) == 0.2f);
   CHECK(mesh->Friction(mesh->faces[1], 0.5f) == 0.5f); // the material leaves it to the object
   CHECK(mesh->Friction(mesh->faces[2], 0.5f) == 0.5f); // there is no such material
   CHECK(mesh->Friction(mesh->faces[3], 0.5f) == 0.5f); // no material
   const auto none = parse("");
-  CHECK(none && none->frictions.empty() && none->Friction(none->faces[0], 0.5f) == 0.5f);
+  CHECK(none && none->materials.empty() && none->Friction(none->faces[0], 0.5f) == 0.5f);
   const auto zero = parse("*MATERIAL = \"1\" { *Friction = 0 }");
   CHECK(zero && zero->Friction(zero->faces[0], 0.5f) == 0); // not the same as none given
 
   // Damaged texts, also cut off at any place inside of a material
   for (const char* bad : {"MATERIAL", "*Path = \"1\" { }", "*MATERIAL = \"1\" *Friction = 1.0", "*MATERIAL = \"1\" { *Friction = }",
                           "*MATERIAL = \"1\" { *Friction = ice }", "*MATERIAL = \"1\" { *Friction = 1.0x }", "*MATERIAL = \"1\" { *Friction = nan }",
-                          "*MATERIAL = \"1\" { *Friction = 1e99 }", "*MATERIAL = \"1\" { *Friction 1.0 }", "*MATERIAL = \"1\" { } }"})
+                          "*MATERIAL = \"1\" { *Friction = 1e99 }", "*MATERIAL = \"1\" { *Friction 1.0 }", "*MATERIAL = \"1\" { } }", "*MATERIAL = \"1\" { *Flags = -1 }", "*MATERIAL = \"1\" { *Flags = x }"})
     CHECK(!parse(bad) && !error.empty());
   for (std::size_t size = 1; size < plain.size(); ++size)
     CHECK(!parse(plain.substr(0, size)));

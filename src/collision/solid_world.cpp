@@ -309,6 +309,26 @@ void SolidWorld::Place(std::size_t mesh, const Matrix& place, float friction) {
   m_objects.push_back(object);
 }
 
+std::optional<Hit> SolidWorld::HitObject(const Object& object, const Vector& start, const Vector& movement, float radius) const {
+  // Like the game, this uses the width for objects that are not equally large in all directions.
+  const CollisionMesh& mesh = m_meshes[object.mesh];
+  const Vector from = Transform(object.inverse, start), way = Rotate(object.inverse, movement);
+#ifdef VEXXED_GAME_CODE
+  auto hit = m_hitTests[object.mesh]->FindHit(mesh, from, way, radius / object.scale);
+#else
+  auto hit = vexxed::FindHit(mesh, from, way, radius / object.scale);
+#endif
+  if (!hit)
+    return hit;
+  hit->point = Transform(object.place, hit->point);
+  hit->normal = Direction(Rotate(object.place, hit->normal), {0, 1, 0});
+  hit->surface = Direction(Rotate(object.place, hit->surface), {0, 1, 0});
+  // Like CPlayerObject::SetGround in handlefootspherecollision_13cplayerobjectfrc10ccollisionf.cpp of Vexx Decompiled
+  hit->friction = mesh.Friction(*hit->face, object.friction);
+  hit->kinds = mesh.Kinds(*hit->face);
+  return hit;
+}
+
 std::optional<Hit> SolidWorld::FindHit(const Vector& start, const Vector& movement, float radius) const {
   std::optional<Hit> best;
   const Ball ball{start, movement, radius};
@@ -316,24 +336,25 @@ std::optional<Hit> SolidWorld::FindHit(const Vector& start, const Vector& moveme
   for (const Object& object : m_objects) {
     if (!path.Meets(object.low, object.high, best ? best->fraction : 1))
       continue;
-    // Like the game, this uses the width for objects that are not equally large in all directions.
-    const CollisionMesh& mesh = m_meshes[object.mesh];
-    const Vector from = Transform(object.inverse, start), way = Rotate(object.inverse, movement);
-#ifdef VEXXED_GAME_CODE
-    auto hit = m_hitTests[object.mesh]->FindHit(mesh, from, way, radius / object.scale);
-#else
-    auto hit = vexxed::FindHit(mesh, from, way, radius / object.scale);
-#endif
-    if (!hit || (best && hit->fraction >= best->fraction))
-      continue;
-    hit->point = Transform(object.place, hit->point);
-    hit->normal = Direction(Rotate(object.place, hit->normal), {0, 1, 0});
-    hit->surface = Direction(Rotate(object.place, hit->surface), {0, 1, 0});
-    // Like CPlayerObject::SetGround in handlefootspherecollision_13cplayerobjectfrc10ccollisionf.cpp of Vexx Decompiled
-    hit->friction = mesh.Friction(*hit->face, object.friction);
-    best = hit;
+    const auto hit = HitObject(object, start, movement, radius);
+    if (hit && (!best || hit->fraction < best->fraction))
+      best = hit;
   }
   return best;
+}
+
+// HandleGhostCollisions in scene_level_management_suite.cpp of Vexx Decompiled
+std::vector<Hit> SolidWorld::FindTouches(const Vector& start, const Vector& movement, float radius) const {
+  std::vector<Hit> touches;
+  const Ball ball{start, movement, radius};
+  const Path path(ball);
+  for (const Object& object : m_objects) {
+    if (!path.Meets(object.low, object.high, 1))
+      continue;
+    if (const auto hit = HitObject(object, start, movement, radius))
+      touches.push_back(*hit);
+  }
+  return touches;
 }
 
 Vector SolidWorld::Slide(Vector start, Vector movement, float radius) const {

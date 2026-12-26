@@ -1,4 +1,5 @@
-// How Vexx moves: he stands, crouches, walks, runs, jumps, falls, lands and slides on the solid surfaces of a level.
+// How Vexx moves: he stands, crouches, walks, runs, jumps, also from wall to wall, falls, lands and slides on the solid
+// surfaces of a level.
 //
 // The rules follow the files of CPlayerObject and basic_physics.cpp of Vexx Decompiled; vexx.cpp names the
 // functions. Only the calculation, so that it can be tested without a window.
@@ -28,11 +29,15 @@ public:
   // His position is in the middle of his body. The ground is this much lower.
   static constexpr float kSole = 0.62f;
 
-  enum class Action { Idle, Move, Skid, Crouch, CrouchedSkid, Jump, DoubleJump, LongJump, HighJump, Fall, LandHard, LandSplat, Slide };
+  enum class Action {
+    Idle, Move, Skid, Crouch, CrouchedSkid, Jump, DoubleJump, LongJump, HighJump, WallGrab, WallJump, WallJumpFall,
+    Fall, LandHard, LandSplat, Slide
+  };
 
   Vector position{};
   Vector velocity{};
   float yaw = 0; // radians around the vertical axis: 0 looks towards smaller z, a quarter turn towards smaller x
+  float lean = 0; // radians; less than 0 is forward, like the wall that he holds on to
   Action action = Action::Fall;
   bool onGround = false;
   float averageSpeed = 0; // over the last 25 steps; decides between sneaking, walking and running
@@ -69,10 +74,14 @@ private:
   void Land(const VexxSettings& settings);
   void Slide(const VexxSettings& settings);
   void ControlInAir(const VexxSettings& settings);
+  void TurnInWallJump(const VexxSettings& settings);
+  bool TryToGrabWall(const VexxSettings& settings, const SolidWorld& world, const Vector& before, float upSpeed);
+  bool CanGrabWall(const VexxSettings& settings, const SolidWorld& world, const Hit& hit) const;
 
   bool StandsOnSlide() const;
   bool IsCrouched() const { return action == Action::Crouch || action == Action::CrouchedSkid; }
   bool IsJumping() const;
+  bool IsFalling() const { return action == Action::Fall || action == Action::WallJumpFall; }
   bool CanStandUp(const SolidWorld& world) const;
   float TopSpeed(const VexxSettings& settings) const;
 
@@ -95,6 +104,11 @@ private:
   bool m_crouchHeld = false;
   bool m_afterLongJump = false; // he falls, or skids after landing, at the end of a long jump
   bool m_ranOffEdge = false;    // he falls without having jumped
+  Vector m_realVelocity{};      // how he really moved in the last step
+  std::optional<Hit> m_wall;    // that he touched in this step
+  int m_stepsWithoutWall = 0;
+  Vector m_wallNormal{};        // away from the wall that he holds on to, without its slope
+  Vector m_wallForward{};       // where he looked when he grabbed it
   float m_pushBackTime = 0;     // how long he still moves backward, out from under something low
   std::array<float, 25> m_speeds{};
   std::size_t m_nextSpeed = 0;

@@ -18,9 +18,9 @@ void Put16(Bytes& out, std::size_t value) {
   out.push_back(static_cast<std::uint8_t>(value));
 }
 
-std::array<std::uint8_t, 4> Color(const CollisionMesh::Face& face) {
+std::array<std::uint8_t, 4> Color(const CollisionMesh& mesh, const CollisionMesh::Face& face) {
   std::array<float, 3> color = {240, 150, 60};
-  if ((face.Kinds() & CollisionMesh::Face::kSlippery) != 0)
+  if ((mesh.Kinds(face) & CollisionMesh::Face::kSlippery) != 0)
     color = {240, 90, 190};
   else if (face.normal[1] > 0.7f)
     color = {90, 200, 90};
@@ -50,7 +50,7 @@ Model MakeVisible(const CollisionMesh& mesh) {
     Put16(commands, count * 3);
     for (std::size_t i = 0; i < count; ++i) {
       const auto& face = mesh.faces[first + i];
-      const auto color = Color(face);
+      const auto color = Color(mesh, face);
       vertices.colors.insert(vertices.colors.end(), color.begin(), color.end());
       for (const std::size_t corner : {0, 1, 2}) {
         Put16(commands, vertices.positions.size() / 12);

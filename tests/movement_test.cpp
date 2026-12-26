@@ -126,7 +126,7 @@ static void TestRunning() {
 static void TestFriction() {
   Builder level;
   level.Floor(-200, 200, -200, 200, 0, 0);
-  level.mesh.frictions = {0.2f};
+  level.mesh.materials = {{0.2f, 0}};
   for (auto& face : level.mesh.faces)
     face.flags |= 1; // the first material
   Try t(level.Build(), {0, 0, 0});
@@ -298,6 +298,135 @@ static void TestObstacles() {
   CHECK(t.highest < 0.5f && t.vexx.onGround);
 }
 
+static void TestWalls() {
+  using Action = Vexx::Action;
+  constexpr VexxControls kJump{0, 1, true, true}, kHold{0, 1, false, true};
+  // Runs to a wall at x = 0 whose ground is at -5, and jumps there. `angle`: from which side, in degrees
+  const auto approach = [&](std::uint32_t kinds, float angle, float distance, float wallHeight = 30) {
+    Builder level;
+    level.Floor(-100, 100, -100, 100, 0, 0);
+    level.Add({0, 0, -100}, {0, 0, 100}, {0, wallHeight, 100}, {0, wallHeight, -100}, kinds);
+    const float a = angle * kPi / 180;
+    Try t(level.Build(), {-10 * std::cos(a), 0, -10 * std::sin(a)});
+    VexxControls run{std::sin(a), std::cos(a), false, false};
+    while (t.vexx.position[0] < -distance)
+      t.Run(Vexx::kStep, run);
+    run.jump = run.jumpHeld = true;
+    t.Run(Vexx::kStep, run);
+    run.jump = false;
+    for (int i = 0; i < 60 && t.vexx.action != Action::WallGrab && !t.vexx.onGround; ++i)
+      t.Run(Vexx::kStep, run);
+    return t;
+  };
+
+  // Straight to the wall: he holds on for a quarter of a second, does not sink, and falls.
+  Try t = approach(0, 0, 2.5f);
+  CHECK(t.vexx.action == Action::WallGrab && t.vexx.CurrentClip(t.settings) == Clip::WallGrab && Length(t.vexx.velocity) == 0);
+  CHECK(t.vexx.position[0] < -0.3f && t.vexx.position[0] > -0.8f && Near(t.vexx.lean, 0));
+  Try falls = t;
+  const float height = t.Feet();
+  falls.Run(0.2f, kStand);
+  CHECK(falls.vexx.action == Action::WallGrab && falls.Feet() == height);
+  falls.Run(0.1f, kStand);
+  CHECK(falls.vexx.action == Action::Fall);
+  falls.Run(0.05f, kJump); // too late, not like after running off an edge
+  CHECK(falls.vexx.action == Action::Fall);
+  falls.Run(1.5f, kStand);
+  CHECK(falls.vexx.onGround && Near(falls.Feet(), 0));
+
+  // The jump goes straight away from it, although he pushes the stick to the wall. Letting the button go changes nothing.
+  for (const VexxControls& after : {kHold, kStand}) {
+    Try jump = t;
+    jump.Run(Vexx::kStep, kJump);
+    CHECK(jump.vexx.action == Action::WallJump && Near(jump.vexx.velocity[0], -6) && Near(jump.vexx.velocity[2], 0));
+    CHECK(Near(jump.vexx.velocity[1], 12, 0.5f));
+    jump.highest = 0;
+    jump.Run(0.6f, after);
+    CHECK(jump.vexx.action == Action::WallJumpFall && Near(jump.highest - height, 12 * 12 / (2 * 27.93f), 0.15f));
+    jump.Run(1.5f, kStand);
+    CHECK(jump.vexx.onGround && jump.vexx.position[0] < -4);
+  }
+  // On the way up he turns 30 degrees in a second, and keeps his speed.
+  Try turns = t;
+  turns.Run(Vexx::kStep, {1, 0, true, true});
+  const float yaw = turns.vexx.yaw;
+  turns.Run(0.3f, {1, 0, false, true});
+  CHECK(Near(std::fabs(std::remainder(turns.vexx.yaw - yaw, 2 * kPi)), 9 * kPi / 180) && Near(turns.vexx.HorizontalSpeed(), 6));
+  CHECK(turns.vexx.velocity[2] > 0.8f);
+
+  // From 40 degrees, he leaves with 20 to the other side.
+  Try side = approach(0, 40, 2);
+  CHECK(side.vexx.action == Action::WallGrab);
+  side.Run(Vexx::kStep, kJump);
+  CHECK(Near(std::atan2(side.vexx.velocity[2], -side.vexx.velocity[0]), 20 * kPi / 180));
+  CHECK(approach(0, 55, 1.5f).vexx.action == Action::WallGrab);
+  CHECK(approach(0, 65, 1).vexx.action != Action::WallGrab);
+
+  // Marked walls, one that is too low, and one that he reaches while he still rises quickly
+  CHECK(approach(CollisionMesh::Face::kNoWallGrab, 0, 2.5f).vexx.action != Action::WallGrab);
+  CHECK(approach(CollisionMesh::Face::kClimbable, 0, 2.5f).vexx.action != Action::WallGrab);
+  CHECK(approach(0, 0, 2.5f, 1.5f).vexx.action != Action::WallGrab);
+  CHECK(approach(0, 0, 1).vexx.action != Action::WallGrab);
+
+  // Not from a high jump on its way up, and not long after he began to fall
+  const auto fly = [&](Action action, float upSpeed, float distance) {
+    Builder level;
+    level.Floor(-100, 100, -100, 100, 0, 0);
+    level.Box(0, 5, -50, 50, 0, 50);
+    Try f(level.Build(), {-distance, 20, 0});
+    f.vexx.action = action;
+    f.vexx.onGround = false;
+    f.vexx.velocity = {6, upSpeed, 0};
+    bool grabs = false;
+    f.Run(0.5f, kHold, [&] { grabs = grabs || f.vexx.action == Action::WallGrab; });
+    return grabs;
+  };
+  CHECK(fly(Action::Jump, 8, 1.9f));
+  CHECK(fly(Action::LongJump, 8, 1.9f));
+  CHECK(!fly(Action::HighJump, 8, 1.9f));
+  CHECK(!fly(Action::Jump, 2, 3)); // falls for about 0.3 s before he is there
+
+  // Up between two walls. The button is pressed a little too early.
+  Builder shaft;
+  shaft.Floor(-100, 100, -100, 100, 0, 0);
+  shaft.Box(0, 5, -50, 50, 0, 50);
+  shaft.Box(-9, -3.4f, -50, 50, 3, 50);
+  Try climb(shaft.Build(), {-2.4f, 0, 0});
+  int jumps = 0;
+  bool wasJump = false, toWall = true;
+  climb.vexx.position = {-2.6f, 5, 0};
+  climb.vexx.action = Action::Jump;
+  climb.vexx.onGround = false;
+  climb.vexx.velocity = {6, 7, 0};
+  climb.vexx.yaw = kCamera;
+  for (int i = 0; i < 240; ++i) {
+    // Pressed in the air when he is slow enough to grab, and towards the wall ahead
+    const bool press = i % 8 == 0 && climb.vexx.velocity[1] < 6;
+    climb.Run(Vexx::kStep, {0, toWall ? 1.0f : -1.0f, press, true});
+    const bool isJump = climb.vexx.action == Action::WallJump;
+    if (isJump && !wasJump) {
+      ++jumps;
+      toWall = !toWall;
+    }
+    wasJump = isJump;
+  }
+  CHECK(jumps >= 4 && climb.highest > 12);
+
+  // A wall that leans back: he leans with it.
+  Builder leaning;
+  leaning.Floor(-100, 0, -50, 50, 0, 0);
+  leaning.Floor(0, 10, -50, 50, 0, 10 * std::tan(75 * kPi / 180));
+  Try l(leaning.Build(), {-10, 0, 0});
+  while (l.vexx.position[0] < -2.2f)
+    l.Run(Vexx::kStep, kRun);
+  l.Run(Vexx::kStep, kJump);
+  for (int i = 0; i < 60 && l.vexx.action != Action::WallGrab; ++i)
+    l.Run(Vexx::kStep, kHold);
+  CHECK(l.vexx.action == Action::WallGrab && Near(l.vexx.lean, -15 * kPi / 180));
+  l.Run(1, kStand);
+  CHECK(l.vexx.lean == 0);
+}
+
 static void TestSlopes() {
   // Up and down 40 degrees
   Builder level;
@@ -467,10 +596,12 @@ static void TestSettings() {
         "fupwardspeedtostartslowingtransition", "faircontrolacceleratetomaxtime", "ftimebeforelandingjumpregisterwindow",
         "ftimebeforepanicbegin", "ftimetoproducehardlanding", "ftimetoproducesplatlanding", "fslidingforcescale",
         "fslidingslopeforcescale", "fslidingautoturnrate", "fslidingturnspeed", "fcarvingscalea", "fcarvingscaleb",
-        "fbrakingscale", "fmaxspeed"})
+        "fbrakingscale", "fmaxspeed", "fwallgrabtime", "fwalljumpinitialyvelocity", "fwalljumpinitialzvelocity",
+        "fturnratewhilejumping", "fwalljumpminvelocitytoexecute", "fwalljumpmaxyvelocity",
+        "fwalljumpmaxallowedanglefromwallnormal", "fwalljumpafterstartingfalltimewindow"})
     variables.parts.push_back({name, "", {7}, {}});
   for (const char* name : {"IDLE", "SNEAK", "WALK", "JOG", "RUN", "skid_to_stop", "JUMP", "double_jump", "dummy_jump_slowing",
-                           "fall", "fall_panicked", "land_light", "land_hard", "land_splat", "CROUCH", "CROUCHED_SKID", "LONG_JUMP", "PULSE_JUMP", "SLOPE_SLIDE"})
+                           "fall", "fall_panicked", "land_light", "land_hard", "land_splat", "CROUCH", "CROUCHED_SKID", "LONG_JUMP", "PULSE_JUMP", "wall_grab", "WALL_JUMP", "SLOPE_SLIDE"})
     modes.parts.push_back({"mode", name, {}, {{"anim", "", {}, {text("anim_file", std::string("Y:\\Data\\") + name + ".anm")}}}});
   const TextPart actor{"actor", "", {}, {text("actor_mesh", "$/\\Data\\Vexx.atf"), variables, modes}};
   std::string error;
@@ -492,6 +623,7 @@ int main() {
   TestJumping();
   TestCrouching();
   TestObstacles();
+  TestWalls();
   TestSlopes();
   TestFalling();
   TestPlay();

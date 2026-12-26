@@ -55,6 +55,14 @@ std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file
       {"fupwardspeedtostartslowingtransition", settings.slowingSpeed},
       {"faircontrolacceleratetomaxtime", settings.airControlTime},
       {"ftimebeforelandingjumpregisterwindow", settings.earlyJumpTime},
+      {"fwallgrabtime", settings.wallGrabTime},
+      {"fwalljumpinitialyvelocity", settings.wallJumpUpSpeed},
+      {"fwalljumpinitialzvelocity", settings.wallJumpSpeed},
+      {"fturnratewhilejumping", settings.wallJumpTurnSpeed},
+      {"fwalljumpminvelocitytoexecute", settings.wallGrabMinSpeed},
+      {"fwalljumpmaxyvelocity", settings.wallGrabMaxUpSpeed},
+      {"fwalljumpmaxallowedanglefromwallnormal", settings.wallGrabMaxAngle},
+      {"fwalljumpafterstartingfalltimewindow", settings.wallGrabFallTime},
       {"ftimebeforepanicbegin", settings.panicTime},
       {"ftimetoproducehardlanding", settings.hardLandingTime},
       {"ftimetoproducesplatlanding", settings.splatLandingTime},
@@ -91,7 +99,8 @@ std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file
       {Clip::LandHard, "land_hard"},  {Clip::LandSplat, "land_splat"},
       {Clip::Slide, "slope_slide"},   {Clip::Crouch, "crouch"},
       {Clip::CrouchedSkid, "crouched_skid"},     {Clip::LongJump, "long_jump"},
-      {Clip::HighJump, "pulse_jump"},
+      {Clip::HighJump, "pulse_jump"}, {Clip::WallGrab, "wall_grab"},
+      {Clip::WallJump, "wall_jump"},
   };
   static_assert(sizeof(kModes) / sizeof(kModes[0]) == kClips);
   for (const auto& [clip, name] : kModes) {
