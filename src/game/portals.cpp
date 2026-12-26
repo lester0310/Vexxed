@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 
 namespace vexxed {
 namespace {
@@ -27,12 +28,18 @@ float ReadDistance(const LinkedLevel::Object& object) {
   return part && std::isfinite(part->Number()) ? static_cast<float>(std::clamp(part->Number(), -1.0, 1e6)) : -1;
 }
 
+// The first bit of PO_F: it never opens by itself. Those in the first level are like that; links bring Vexx away there.
+bool OpensItself(const LinkedLevel::Object& object) {
+  const TextPart* const flags = FindSetting(object, "po_f");
+  return !flags || !(flags->Number() >= 1) || (static_cast<std::uint32_t>(std::min(flags->Number(), 4e9)) & 1) == 0;
+}
+
 } // namespace
 
 Portals::Portals(const LinkedLevel& level) {
   for (std::size_t i = 0; i < level.objects.size(); ++i) {
     const LinkedLevel::Object& object = level.objects[i];
-    if (!IsPortal(object))
+    if (!IsPortal(object) || !OpensItself(object))
       continue;
     const TextPart *to = FindSetting(object, "po_l"), *name = FindSetting(object, "po_n");
     const auto toPortal = Invert(object.place);

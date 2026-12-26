@@ -46,9 +46,9 @@ struct Scene {
     object.links = ReadLinks(Group("actor", std::move(links)));
     return object;
   }
-  void AddRift(const std::string& name, Vector position, float degrees) {
+  void AddRift(const std::string& name, Vector position, float degrees, int flags = 0) {
     LinkedLevel::Type type;
-    type.portal = Group("actor_variables", {Words("po_l", "$/Data/Levels/There.atr"), Words("po_n", "other"), Value("po_t", 8)});
+    type.portal = Group("actor_variables", {Words("po_l", "$/Data/Levels/There.atr"), Words("po_n", "other"), Value("po_t", 8), Value("po_f", flags)});
     type.size = {4, 6, 0};
     Add(std::move(type), name, position, {0, degrees, 0});
   }
@@ -136,6 +136,14 @@ static void TestRifts() {
   CHECK(!portals.Update(*here.links, {10.5f, 1, 0})); // not from the back
   CHECK(!portals.Update(*here.links, {10.5f, 1, 3}));
   CHECK(!portals.Update(*here.links, {9.5f, 1, 3})); // beside it
+  {
+    Scene closed;
+    closed.AddRift("rift_1", {10, 3, 0}, 90, 1); // never opens by itself
+    closed.Start();
+    closed.Step();
+    Portals none(closed.level);
+    CHECK(!none.FindOpening(*closed.links, {13, 1, 0}) && !none.Update(*closed.links, {10.5f, 1, 0}) && !none.Update(*closed.links, {9.5f, 1, 0}));
+  }
 
   // What goes in at the front comes out at the front, and what is on his right stays there.
   if (opening) {
