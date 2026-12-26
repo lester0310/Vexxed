@@ -20,7 +20,7 @@ with the running game yet.
 
 | Part | Original code | ✅ | 🟡 | ⬜ | ➖ |
 |---|---:|---:|---:|---:|---:|
-| [Vexx](#1-vexx) | 250 KB | 9 | 7 | 6 |  |
+| [Vexx](#1-vexx) | 250 KB | 10 | 7 | 5 |  |
 | [Cameras](#2-cameras) | 65 KB | 4 | 3 | 2 |  |
 | [Enemies](#3-enemies) | 175 KB | 8 | 4 |  | 1 |
 | [Bosses](#4-bosses) | 65 KB |  | 4 | 2 |  |
@@ -36,7 +36,7 @@ with the running game yet.
 | [Movies](#14-movies) | 20 KB | 1 |  |  |  |
 | [Reading the game's files](#15-reading-the-games-files) | 30 KB | 1 |  | 1 | 1 |
 | [Replaced, not ported](#16-replaced-not-ported) | 440 KB |  |  |  | 3 |
-| **Together** | | **41** | **49** | **17** | **6** |
+| **Together** | | **42** | **49** | **16** | **6** |
 
 "Original code" is the size of the compiled code, to show how heavy a part is. It is an estimate: about 210 KB of it belongs to functions
 without a clear name, which were counted with their neighbours. It is **not** a percentage of what is done, because the port is written
@@ -73,14 +73,14 @@ anew and does not follow the original function by function.
 | Small movements while he stands | ✅ | |
 | Pushing doors open, using things, locks with buttons | ✅ | |
 | Turning a sundial | ✅ | |
-| Leaning into curves, feet on uneven ground, head that turns to things | ⬜ | `ActualLeaningRootBoneCallBack`, `FootTrackingBoneCallBack`, `HeadTrackCallBack` |
+| Leaning into curves, feet on uneven ground, head that turns to things | ✅ | |
 | First-person view | ⬜ | `FirstPersonAdvance`, `FirstPersonWaterAdvance` |
 | Lifting, carrying and throwing things | ⬜ | Only 3 objects can be carried, all in `ac3` |
 | Pressing against walls and looking around the corner | ⬜ | `GoToWallSneak`. Not checked where a player can reach it |
 | Pushing against objects | ⬜ | `BeginPushing`. Not checked where it matters |
 | Fly mode, a cheat | ⬜ | See [cheats](notes/cheats-and-debug-modes.md) |
 
-Notes: [attacks](notes/attacks.md), [climbing](notes/climbing.md), [walls and ledges](notes/walls-and-ledges.md), [swimming](notes/swimming.md), [powers](notes/powers.md)
+Notes: [attacks](notes/attacks.md), [climbing](notes/climbing.md), [walls and ledges](notes/walls-and-ledges.md), [swimming](notes/swimming.md), [powers](notes/powers.md), [body](notes/posture.md)
 
 ## 2. Cameras
 

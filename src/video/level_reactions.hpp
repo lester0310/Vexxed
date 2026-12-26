@@ -14,6 +14,7 @@
 #include "game/level_links.hpp"
 #include "game/screen_flash.hpp"
 #include "player/vexx.hpp"
+#include "player/vexx_posture.hpp"
 #include "video/character.hpp"
 #include "video/model.hpp"
 #include "video/particle_effects.hpp"
@@ -66,7 +67,7 @@ public:
     Vector eye; // where the camera is
   };
 
-  explicit LevelReactions(Scene scene) : m_scene(std::move(scene)), m_links(m_scene.level, 1, std::move(m_scene.saved)) {}
+  explicit LevelReactions(Scene scene);
 
   // `objects`: their numbers in the level. All of them look like this model. Also says where they are.
   void AddModels(std::size_t model, std::vector<std::size_t> objects) { Add({false, model, std::move(objects)}); }
@@ -106,6 +107,8 @@ public:
   std::vector<int> SoundNumbers() const; // all that a link can play, to load them before
   // After Update
   void UpdateSounds(const Listener& listener);
+
+  std::vector<Interest> Interests() const; // what Vexx can look at now
 
   const LevelLinks& Links() const { return m_links; }
   // For menus. Nothing else may change through it while an Update runs.
@@ -243,6 +246,7 @@ private:
   LevelLinks::Output* m_widgets = nullptr;
   LevelLinks m_links;
   std::vector<Group> m_groups;
+  std::vector<std::pair<std::size_t, float>> m_interests; // objects, and how near he looks at them
   std::vector<std::size_t> m_groupOf = std::vector<std::size_t>(m_scene.level.objects.size(), kNone); // of each object, in m_groups
   std::vector<std::size_t> m_solidOf = m_groupOf; // in m_solids
   BlowTargets m_targets{m_scene.level};

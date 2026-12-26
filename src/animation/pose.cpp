@@ -76,17 +76,24 @@ std::vector<Animation::Key> BlendPoses(const std::vector<Animation::Key>& a, con
   return pose;
 }
 
+Matrix RestTurn(const Character::Bone& bone) { return MakeMatrix(bone.restTurn, {}); }
+
 std::vector<Matrix> PoseBones(const Character& character, const std::vector<Animation::Key>& keys) {
+  return PoseBones(character, keys, nullptr);
+}
+
+std::vector<Matrix> PoseBones(const Character& character, const std::vector<Animation::Key>& keys, const BoneChange& change) {
   std::vector<Matrix> pose(character.bones.size());
   for (std::size_t i = 0; i < pose.size(); ++i) {
     const auto& bone = character.bones[i];
     const auto& key = keys[i];
-    if (bone.parent < 0) {
-      pose[i] = MakeMatrix(key.turn, key.move);
-    } else {
-      const Vector move = {bone.offset[0] + key.move[0], bone.offset[1] + key.move[1], bone.offset[2] + key.move[2]};
-      pose[i] = Multiply(pose[static_cast<std::size_t>(bone.parent)], MakeMatrix(key.turn, move));
-    }
+    const bool isFirst = bone.parent < 0;
+    const Matrix& parent = isFirst ? kNoChange : pose[static_cast<std::size_t>(bone.parent)];
+    const Vector move = {bone.offset[0] + key.move[0], bone.offset[1] + key.move[1], bone.offset[2] + key.move[2]};
+    Matrix own = MakeMatrix(key.turn, isFirst ? key.move : move);
+    if (change)
+      change(i, parent, own);
+    pose[i] = isFirst ? own : Multiply(parent, own);
   }
   for (std::size_t i = 0; i < pose.size(); ++i) {
     pose[i] = Multiply(pose[i], RestOf(character.bones[i]));

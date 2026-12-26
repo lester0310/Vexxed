@@ -50,6 +50,7 @@
 #include "player/play.hpp"
 #include "player/poles.hpp"
 #include "player/vexx_animator.hpp"
+#include "player/vexx_posture.hpp"
 #include "player/vexx_sounds.hpp"
 #include "player/vexx_modes.hpp"
 #include "player/vexx_settings.hpp"
@@ -354,6 +355,7 @@ struct Scene {
     vexxed::VexxSettings settings;
     vexxed::VexxAnimator::Animations animations;
     vexxed::VexxAnimator animator;
+    vexxed::VexxPosture posture;
     std::optional<vexxed::Face> face;
     std::array<vexxed::FaceClip, vexxed::kClips> faceClips;
     std::size_t number; // in `levelCharacters`
@@ -436,6 +438,7 @@ struct Scene {
   struct SmallGame {
     std::variant<vexxed::TileGame, vexxed::RingGame> kind;
     std::vector<vexxed::VexxAnimator> animators{}; // one for each shadow
+    std::vector<vexxed::VexxPosture> postures{};   // the same
     std::size_t first = 0;                         // of them in `levelCharacters`
     std::vector<vexxed::Hud::Label> points{};      // to show in this frame
     vexxed::MiniGame& Rules() { return std::visit([](vexxed::MiniGame& game) -> vexxed::MiniGame& { return game; }, kind); }
@@ -1442,6 +1445,7 @@ void LoadSmallGame(vexxed::GameFiles& files, TextureCache& cache, Scene& scene) 
   }
   scene.smallGame = std::move(game);
   scene.smallGame->animators.resize(scene.smallGame->Rules().CountShadows());
+  scene.smallGame->postures.resize(scene.smallGame->animators.size());
   scene.smallGame->first = scene.levelCharacters.size();
   const auto textures = LoadTextures(files, character->textureNames, cache);
   for (std::size_t i = 0; i < scene.smallGame->animators.size(); ++i) {
@@ -1489,7 +1493,7 @@ void UpdateRules(Scene& scene, vexxed::RingGame& game, float passed) {
 void UpdateSmallGame(Scene& scene, float passed) {
   constexpr float kDeep = -12;
   using vexxed::MiniGame;
-  auto& [kind, animators, first, points] = *scene.smallGame;
+  auto& [kind, animators, postures, first, points] = *scene.smallGame;
   auto& vexx = *scene.vexx;
   auto& reactions = *scene.reactions;
   std::visit([&](auto& rules) { UpdateRules(scene, rules, passed); }, kind);
@@ -1503,7 +1507,8 @@ void UpdateSmallGame(Scene& scene, float passed) {
     auto& placed = scene.levelCharacters[first + i];
     const auto& pose = animators[i].Update(vexx.animations, vexx.settings, shadow.body, passed);
     const vexxed::Matrix place = vexxed::PlaceOf(shadow.body);
-    auto bones = vexxed::PoseBones(placed.character, pose);
+    postures[i].Update(vexx.settings, shadow.body, animators[i].GetShown().clip, std::nullopt, passed);
+    auto bones = postures[i].PoseBones(placed.character, pose, place, scene.solids);
     animators[i].HoldLedge(placed.character, shadow.body, place, bones);
     vexxed::MoveVertices(placed.character, bones, placed.vertices, nullptr);
     placed.places = {place};
@@ -1618,7 +1623,7 @@ bool LoadVexx(vexxed::GameFiles& files, TextureCache& cache, Scene& scene, std::
                         [&](const std::vector<std::string>& names) { return LoadTextures(files, names, cache); });
   auto textures = LoadTextures(files, character->textureNames, cache);
   auto vertices = character->vertices;
-  scene.vexx = Scene::Vexx{std::move(*settings), std::move(animations), {}, std::move(face), std::move(faceClips), scene.levelCharacters.size(),
+  scene.vexx = Scene::Vexx{std::move(*settings), std::move(animations), {}, {}, std::move(face), std::move(faceClips), scene.levelCharacters.size(),
                            vexxed::Play(scene.start->position, scene.start->degrees * kRadians, lowest - kBelow)};
   scene.levelCharacters.push_back({std::move(*character), std::move(vertices), std::move(textures), {vexxed::kNoChange}});
   scene.movements.push_back({std::nullopt, 1, true, {}, std::nullopt}); // MoveVexx does it
@@ -2384,7 +2389,7 @@ void MoveClawFlames(Scene& scene) {
 
 // `passed`: seconds since the last frame
 void MoveVexx(Scene& scene, const vexxed::CameraControls& controls, float passed) {
-  auto& [settings, animations, animator, face, faceClips, number, play, isSwallowed, looks, look, wings, fire, burning] = *scene.vexx;
+  auto& [settings, animations, animator, posture, face, faceClips, number, play, isSwallowed, looks, look, wings, fire, burning] = *scene.vexx;
   if (controls.reset)
     play.Restart();
   if (scene.creatures) {
@@ -2415,7 +2420,9 @@ void MoveVexx(Scene& scene, const vexxed::CameraControls& controls, float passed
   const auto& pose = animator.Update(animations, settings, play.Get(), passed * play.TimeScale());
   if (scene.sounds)
     scene.sounds->vexx.Update(play, animator, vexxed::VexxSounds::Output::To(scene.sounds->player));
-  auto bones = vexxed::PoseBones(placed.character, pose);
+  const auto interest = scene.reactions ? vexxed::FindInterest(scene.reactions->Interests(), play.Get().position, play.Get().yaw, scene.solids) : std::nullopt;
+  posture.Update(settings, play.Get(), animator.GetShown().clip, interest, passed * play.TimeScale());
+  auto bones = posture.PoseBones(placed.character, pose, play.Place(), scene.solids);
   animator.HoldLedge(placed.character, play.Get(), play.Place(), bones);
   if (face) {
     const auto& [clip, before, now] = animator.GetShown();

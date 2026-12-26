@@ -18,6 +18,24 @@ void LevelReactions::Add(Group group) {
   m_mustPlace.push_back(false);
 }
 
+LevelReactions::LevelReactions(Scene scene) : m_scene(std::move(scene)), m_links(m_scene.level, 1, std::move(m_scene.saved)) {
+  for (std::size_t i = 0; i < m_scene.level.objects.size(); ++i) {
+    const auto& object = m_scene.level.objects[i];
+    if (const float range = object.interest.value_or(object.type ? object.type->interest : 0); range > 0)
+      m_interests.emplace_back(i, range);
+  }
+}
+
+std::vector<Interest> LevelReactions::Interests() const {
+  std::vector<Interest> interests;
+  for (const auto& [object, range] : m_interests)
+    if (const auto& state = m_links.Get(object); state.IsActive()) {
+      const auto solid = m_solidOf[object];
+      interests.push_back({state.position, range, solid != kNone ? std::optional(m_solids[solid].solid) : std::nullopt});
+    }
+  return interests;
+}
+
 void LevelReactions::AddSolid(std::size_t object, std::size_t solid, bool isGhost) {
   m_solidOf[object] = m_solids.size();
   m_solids.push_back({object, solid, isGhost, LevelLinks::FeelsTouch(m_scene.level.objects[object])});

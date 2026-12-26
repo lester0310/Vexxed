@@ -295,6 +295,7 @@ std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file
     const TextPart* file = nullptr;
     const TextPart* used = nullptr;
     const TextPart* speed = nullptr;
+    std::uint32_t flags = 0; // of the mode
     for (const TextPart& mode : modes->parts) {
       const TextPart* animation = nullptr;
       if (int left = number; CleanFileName(mode.text) == name)
@@ -305,6 +306,9 @@ std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file
         file = animation->Find("anim_file");
         used = animation;
         speed = animation->Find("scal");
+        const TextPart* properties = mode.Find("prop");
+        const TextPart* number = properties ? properties->Find("mf") : nullptr;
+        flags = number ? static_cast<std::uint32_t>(std::clamp(number->Number(), 0.0, 255.0)) : 0;
       }
     }
     if (!file || file->text.empty()) {
@@ -312,6 +316,8 @@ std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file
       return std::nullopt;
     }
     settings.Get(clip).file = FileName(file->text);
+    constexpr std::uint32_t kTurnsHead = 8;
+    settings.Get(clip).turnsHead = (flags & kTurnsHead) != 0;
     settings.Get(clip).sounds = ReadSounds(actor->Find("link_lists"), settings.Get(clip).file);
     settings.Get(clip).expressions = ExpressionNames::Read(*actor, *used);
     if (speed && speed->Number() > 0)

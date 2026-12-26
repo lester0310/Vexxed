@@ -169,6 +169,8 @@ public:
   // Where that animation begins, in seconds: he goes on with the hand that is behind.
   float ClipStart() const { return m_clipStart; }
 
+  const Vector& Ground() const { return m_ground; } // the direction away from the ground on which he stands, or stood last
+  float SlideTurn() const { return m_slideTurn; } // radians to where the player steers while he slides, more than 0 to the left
   Vector Forward() const;
   float HorizontalSpeed() const;
   Vector Ahead() const; // where he looks, also up or down
@@ -327,6 +329,7 @@ private:
   float m_wantedYaw = 0;
   float m_wantedSpeed = 0;
 
+  float m_slideTurn = 0;
   Vector m_ground{0, 1, 0}; // direction away from the ground
   bool m_isSlippery = false;
   float m_friction = 1;     // of the ground: with less than 1, he needs longer to run, stop and turn

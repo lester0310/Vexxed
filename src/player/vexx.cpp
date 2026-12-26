@@ -745,6 +745,7 @@ void Vexx::Land(const VexxSettings& settings) {
 void Vexx::Slide(const VexxSettings& settings) {
   constexpr float kQuarter = kPi / 2;
   const float change = m_isPushed ? ModAngle(m_wantedYaw - yaw) : 0;
+  m_slideTurn = change;
   const bool brakes = std::fabs(change) > 135 * kRadians;
   const Vector down = Direction(Cross(m_ground, Cross(m_ground, {0, 1, 0})), {});
   if (!brakes)

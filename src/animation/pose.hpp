@@ -8,6 +8,7 @@
 #include "files/matrix.hpp"
 
 #include <array>
+#include <functional>
 #include <vector>
 
 namespace vexxed {
@@ -27,6 +28,12 @@ float TimeIn(const Animation& animation, float seconds);
 std::vector<Animation::Key> TakePose(const Animation& animation, float seconds);
 std::vector<Animation::Key> BlendPoses(const std::vector<Animation::Key>& a, const std::vector<Animation::Key>& b, float amount);
 std::vector<Matrix> PoseBones(const Character& character, const std::vector<Animation::Key>& pose);
+
+// Something that changes the bones on top of an animation: for each one, how its parent lies in the model, and how it lies
+// itself against its parent. Parents come first, so what is changed there moves the others too.
+using BoneChange = std::function<void(std::size_t number, const Matrix& parent, Matrix& bone)>;
+std::vector<Matrix> PoseBones(const Character& character, const std::vector<Animation::Key>& pose, const BoneChange& change);
+Matrix RestTurn(const Character::Bone& bone); // from the model at rest to the bone, without the move
 
 // Where the joint is at which a bone begins. `bones`: what PoseBones returns
 std::array<float, 3> JointOf(const Character& character, const std::vector<Matrix>& bones, std::size_t bone);

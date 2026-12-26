@@ -167,6 +167,7 @@ struct VexxSettings {
     float length = 0.5f; // in seconds; whoever loads the file sets this
     std::vector<VexxSound> sounds; // sorted by time
     ExpressionNames expressions;
+    bool turnsHead = false; // he may look at things while it plays
   };
   std::array<Animation, kClips> clips;
   Animation& Get(Clip clip) { return clips[static_cast<std::size_t>(clip)]; }
