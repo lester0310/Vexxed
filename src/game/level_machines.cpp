@@ -315,6 +315,7 @@ void LevelLinks::ApplyToVexx(const LinkEvent& event) {
   switch (event.kind) {
     case EventKind::Set:
       state.isRendered = (state.isRendered || (parameters.Bits("on") & kRendered) != 0) && (parameters.Bits("off") & kRendered) == 0;
+      m_output->Direct(m_vexx.object, event); // for what only he has
       break;
     case EventKind::TurnInvisible: // a scene shows someone else in his place
     case EventKind::TurnVisible:

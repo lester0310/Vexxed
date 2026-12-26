@@ -56,9 +56,34 @@ The wings are an object (`GlidePowerUp.atr`) that Vexx's own links make, fix to 
 does not follow these links for him; `MoveWings` in `main.cpp` does the same, and tells the wings `RemoveGlidePowerup` at the end, so
 that their own links let them fade.
 
+## Swimming
+
+| under water | usually | with the power |
+|---|---|---|
+| force of the strokes | 2000 | 3800, `fPowerupMaxUnderwaterSwimForce` |
+| turning, slowly and at full force | 90 to 180 | 125 to 350 degrees per second |
+| up and down, part of the way in each step | 0.01 to 0.025 | 0.009 to 0.1 |
+
+- He needs no air (`UpdateDrowningTimersAndApplyAnyDamage`), and the display for it stays away.
+- When he swims up through the surface, he shoots out of the water (`WaterBurstLeapSetup`): at 28 with full force, at least at half of
+  that. If he comes up steeper than 45.5 degrees, only upwards. For 0.25 seconds he cannot steer, and at the top he dives back in.
+- His animations are the usual ones; `jinx.atr` has none for the modes `UNDERWATER_SWIM_..._POWERUP` of the code.
+
+The link `Set` with `on=8192` protects him from harm, and `off=8192` ends it. The links of this power use it because the water of the
+igloo is so cold that it kills (`ad_dk` 3). Scenes and doors in other levels use it too. What presses or crushes him, quicksand and falls
+still hurt, and end it (`HandleDamage`).
+
+The game hardly uses this power. One place is in `igloo_inside_bak.atr`, whose platform (`Powerup_Platform_Water.atr`) is not on
+the disc, so there is no countdown either. The other is in `world6.atr`, for a value of `World6.hst` (36) that no `Hist` link of a level sets.
+To try it:
+
+    vexxed game.rvz --level 'data\levels\world6\final\level1\igloo_inside\igloo_inside_bak.atr' --play --from -0.37,1.7,-57.37,0 --value game,70,1
+
 ## Not compared, and missing
 
 - Nothing here has been compared with the running original.
 - The camera follows him in the air as in a jump. In a steep dive he gets far away from it.
+- In the igloo the links also throw him into the water, with the modes `nudged_intentional` and `swan_dive`. The port does not know them as orders;
+  there he falls into the water because the platform is missing.
 - TODO: when the wings go, the original also ends a slow time of the level (`LoseCurrentPowerup`).
 - TODO: `powerup_finale`, the mode of the last scene.

@@ -23,7 +23,7 @@ enum class Clip {
   Slash1, Slash2, Slash3, Charge, ChargeHold, Smash, ChargedSmash, Launch, Uppercut, FlareKick, GroundBlast, CancelJump, Dive, DiveLand,
   SurfaceIdle, SurfaceSwim, WaterIdle, WaterSwim, WaterSwimUp, WaterSwimDown, LeapToShore,
   StoneRun, Glide, GlideDive, GlideBrake, Drown,
-  Flinch, FlinchBackwards, KnockedBack, KnockedBackLand, GetUp, Dangle, Shocked, Struggle, BreakFree, Burn, FakeRun, GetGlide, GetStone, GetSwim, Die, Celebrate, Count
+  Flinch, FlinchBackwards, KnockedBack, KnockedBackLand, GetUp, Dangle, Shocked, Struggle, BreakFree, Burn, FakeRun, GetGlide, GetStone, GetSwim, BurstLeap, Die, Celebrate, Count
 };
 inline constexpr std::size_t kClips = static_cast<std::size_t>(Clip::Count);
 
@@ -144,6 +144,9 @@ struct VexxSettings {
   float glideSpeed = 40, glideSpeedUp = 24;                         // the fastest, and how much faster the stick makes him in a second
   float glideSteepest = 80, glideTurnSpeed = 100;                   // degrees, and degrees per second
   float glideFallSpeed = -2.5f, glideClearance = 3;                 // he falls at least this fast; and only glides this high above the ground
+  // The same as for usual swimming, with the power
+  float suitForce = 3800, suitTurnSpeed = 125, mostSuitTurnSpeed = 350, suitPitchBlend = 0.009f, mostSuitPitchBlend = 0.1f;
+  float burstSpeed = 28, burstSteepest = 45.5f;                     // out of the water; and steeper than this only up, degrees
   float stoneSideControl = 0.25f, stoneDensity = 5;                 // how well he steers to the side in the air; the density of water is 1
 
   LedgeMoves ledge;

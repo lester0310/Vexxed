@@ -81,6 +81,25 @@ void Vexx::Glide(const VexxSettings& settings, const SolidWorld& world, const Ve
     Change(next);
 }
 
+// WaterBurstLeapSetup: the faster he swims, the higher he shoots out of the water.
+void Vexx::StartBurstLeap(const VexxSettings& settings) {
+  constexpr float kLeast = 0.5f;
+  if (lean > settings.burstSteepest * kRadians)
+    velocity = {};
+  StartInAir(Action::BurstLeap, settings.burstSpeed * std::max(m_swimForce / settings.suitForce, kLeast));
+  bank = bob = 0;
+}
+
+// WaterBurstLeapAdvance: at the top it becomes a dive.
+void Vexx::AdvanceBurstLeap(const VexxSettings& settings, const SolidWorld& world) {
+  constexpr float kLocked = 0.25f; // seconds, LockAirControl
+  if (m_actionTime > kLocked)
+    ControlInAir(settings);
+  velocity[1] -= Weight(settings, world);
+  if (velocity[1] <= 0)
+    Change(Action::Dive);
+}
+
 // SetModeData, and CRegion::ApplyTo for the water, which carries a part of him
 float Vexx::Weight(const VexxSettings& settings, const SolidWorld& world) const {
   const float usual = kGravity * settings.gravity * kStep;

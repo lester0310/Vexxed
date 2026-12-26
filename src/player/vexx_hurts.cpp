@@ -12,7 +12,7 @@ namespace vexxed {
 using namespace vector_math;
 using namespace vexx_body;
 
-bool Vexx::CanBeHurt() const { return m_unhurtable <= 0 && !IsStone() && !IsDying() && health > 0 && action != Action::Celebrate; }
+bool Vexx::CanBeHurt() const { return m_unhurtable <= 0 && !m_isProtected && !IsStone() && !IsDying() && health > 0 && action != Action::Celebrate; }
 
 void Vexx::Celebrate() {
   if (IsDying() || action == Action::Celebrate)
@@ -115,8 +115,10 @@ bool Vexx::Harm(const VexxSettings& settings, const Vector& source, float damage
   if (IsDying() || action == Action::Celebrate || health <= 0)
     return false;
   const bool isFall = kind == HarmKind::Fall || kind == HarmKind::OtherFall;
-  // Against these, neither the moment after a hit helps, nor to be made of stone.
-  if (!isFall && kind != HarmKind::Squashed && kind != HarmKind::Crushed && kind != HarmKind::Quicksand && !CanBeHurt())
+  // Against these, neither the moment after a hit helps, nor to be made of stone, nor the protection of a link, which ends.
+  if (isFall || kind == HarmKind::Squashed || kind == HarmKind::Crushed || kind == HarmKind::Quicksand)
+    m_isProtected = false;
+  else if (!CanBeHurt())
     return false;
   if (isFall && damage >= health) {
     health = 0;

@@ -163,7 +163,49 @@ static void TestGliding() {
   CHECK(low2.vexx.action == Action::Fall);
 }
 
+static void TestSwimming() {
+  const auto swim = [](Power power) {
+    Try t(Floor(40), 20);
+    t.vexx.power = power;
+    t.Run(1);
+    VexxControls ahead;
+    ahead.swim = 1;
+    t.Run(3, ahead);
+    return t;
+  };
+  Try usual = swim(Power::None), fast = swim(Power::Swim);
+  CHECK(fast.vexx.HorizontalSpeed() > usual.vexx.HorizontalSpeed() * 1.3f);
+  CHECK(usual.vexx.AirLeft() && !fast.vexx.AirLeft());
+  const int health = fast.vexx.health;
+  fast.Run(70);
+  CHECK(fast.vexx.health == health && fast.vexx.power == Power::Swim);
+  // A link protects him from the cold water, until something crushes him.
+  const auto harm = [&](HarmKind kind) { return fast.vexx.Harm(fast.settings, {}, 1, kind, [] { return 0.5f; }); };
+  fast.vexx.Protect(true);
+  CHECK(!harm(HarmKind::Frozen) && fast.vexx.health == health);
+  fast.vexx.Protect(false);
+  CHECK(harm(HarmKind::Frozen) && fast.vexx.health == health - 1);
+  // Straight up he shoots out of the water, dives back, and still has the power. Usually he stops at the surface.
+  VexxControls up;
+  up.swim = 1;
+  up.forward = -1;
+  bool leapt = false, dived = false;
+  for (int i = 0; i < 60 * 12 && !dived; ++i) {
+    fast.Run(Vexx::kStep, up);
+    leapt = leapt || (fast.vexx.action == Action::BurstLeap && ModeName(fast.vexx.action) == "water_burst_leap");
+    dived = leapt && fast.vexx.action == Action::Dive;
+  }
+  CHECK(leapt && dived && fast.highest > 48);
+  fast.Run(3);
+  CHECK(fast.vexx.IsUnderWater() && fast.vexx.power == Power::Swim);
+  usual.Run(8, up);
+  CHECK(usual.highest < 41);
+  fast.vexx.ChangePower("lose_powerup");
+  CHECK(fast.vexx.power == Power::None && fast.vexx.IsUnderWater() && fast.vexx.AirLeft());
+}
+
 int main() {
+  TestSwimming();
   TestGliding();
   TestGetting();
   TestStone();

@@ -968,6 +968,9 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
   case Action::GlideBrake:
     Glide(settings, world, controls);
     break;
+  case Action::BurstLeap:
+    AdvanceBurstLeap(settings, world);
+    break;
   default: // Swim does the rest.
     break;
   }
@@ -1004,6 +1007,10 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
       Land(settings);
     else
       TryToGrab(settings, world, before, upSpeed);
+  } else if (action == Action::BurstLeap) {
+    MoveInAir(world, velocity * kStep);
+    if (onGround)
+      Land(settings);
   } else if (action == Action::ClimbSlide) {
     MoveInAir(world, velocity * kStep);
   } else if (IsAttackingInAir()) {
@@ -1040,7 +1047,7 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
 
   // JumpAdvance: he has just jumped out of the water.
   constexpr float kLeavesTime = 0.25f;
-  if (!(IsJumping() && m_actionTime <= kLeavesTime && velocity[1] > 0) && world.FindWater(position))
+  if (!(IsJumping() && m_actionTime <= kLeavesTime && velocity[1] > 0) && action != Action::BurstLeap && world.FindWater(position))
     EnterWater(world, onGround);
   EndStep(before);
 }
@@ -1204,6 +1211,8 @@ Clip Vexx::CurrentClip(const VexxSettings& settings) const {
     return Clip::GetSwim;
   case Action::Glide:
     return Clip::Glide;
+  case Action::BurstLeap:
+    return Clip::BurstLeap;
   case Action::GlideDive:
     return Clip::GlideDive;
   case Action::GlideBrake:

@@ -61,7 +61,8 @@ public:
     Die,
     FallToDeath, // below the level
     Celebrate, // he has a new heart, and disappears
-    Glide, GlideDive, GlideBrake // on wings: straight ahead, down or up
+    Glide, GlideDive, GlideBrake, // on wings: straight ahead, down or up
+    BurstLeap // out of the water, if he swims with the power
   };
   // What some places in the levels give him for a short time. See docs/notes/powers.md.
   enum class Power { None, Glide, Stone, Swim };
@@ -98,6 +99,7 @@ public:
   void Struggle(bool isStrong); // against what holds him
   void BreakFree();
   bool CanBeHurt() const;
+  void Protect(bool isProtected) { m_isProtected = isProtected; } // a link does this, for example in water that is too cold for others
   // He shows the heart that he has taken for some seconds, and nothing can happen to him. At the end he becomes very small.
   void Celebrate();
   void Throw(const Vector& speed); // something pushes him, such as a steam vent: this comes to his speed
@@ -248,6 +250,8 @@ private:
   void LosePower();
   bool StartGliding(const VexxSettings& settings, const SolidWorld& world); // if he has wings, and is high enough
   void Glide(const VexxSettings& settings, const SolidWorld& world, const VexxControls& controls);
+  void StartBurstLeap(const VexxSettings& settings);
+  void AdvanceBurstLeap(const VexxSettings& settings, const SolidWorld& world);
   bool IsStone() const { return power == Power::Stone; }
   bool IsGettingPower() const { return action >= Action::GetGlide && action <= Action::GetSwim; }
   float Weight(const VexxSettings& settings, const SolidWorld& world) const; // how much faster he falls in one step
@@ -350,6 +354,7 @@ private:
   float m_airTime = 0;          // under water, since he dived or was last hurt
   int m_airHits = 0;            // how often he was hurt because he had no air
   float m_unhurtable = 0;       // seconds
+  bool m_isProtected = false;   // by a link
   float m_glideSpeed = 0;       // forward
   Vector m_push{};              // speed, for the time m_pushTime
   float m_pushTime = 0;

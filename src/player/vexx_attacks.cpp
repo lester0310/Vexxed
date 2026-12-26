@@ -125,7 +125,7 @@ void Vexx::StartUppercut() {
 bool Vexx::StartGroundBlast(const SolidWorld& world) {
   constexpr float kClear = 0.4f, kLongJumpTime = 0.3f;
   const bool fits = action == Action::Jump || action == Action::DoubleJump || action == Action::Fall || action == Action::WallJump ||
-                    action == Action::WallJumpFall || action == Action::PoleLeap || action == Action::FlareKick || IsGliding() ||
+                    action == Action::WallJumpFall || action == Action::PoleLeap || action == Action::FlareKick || action == Action::BurstLeap || IsGliding() ||
                     (action == Action::LongJump && m_actionTime >= kLongJumpTime);
   if (!fits || !m_mayBlast || onGround || world.FindHit(position - Vector{0, kSole, 0}, {0, -kClear, 0}, 0))
     return false;

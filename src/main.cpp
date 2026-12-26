@@ -777,6 +777,14 @@ vexxed::Prey VexxAsPrey(const vexxed::Vexx& vexx);
 
 void ChangeLook(Scene& scene, const std::string& model);
 
+// Settings that a link gives him, as in CActor::PublicSettingType
+void SetVexx(Scene& scene, const vexxed::LinkParameters& parameters) {
+  constexpr std::uint32_t kProtected = 8192;
+  const bool on = (parameters.Bits("on") & kProtected) != 0;
+  if (scene.vexx && (on || (parameters.Bits("off") & kProtected) != 0))
+    scene.vexx->play.Protect(on);
+}
+
 // Lets the objects of the level react: `objects` and `characters` are their numbers for each model and character. Without
 // this, the level can still be shown.
 void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vector<std::vector<std::size_t>>& objects,
@@ -862,6 +870,8 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
           scene.countdowns.Handle(object, event.parameters);
         else if (event.kind == vexxed::EventKind::Mesh)
           ChangeLook(scene, event.parameters.Text("fi"));
+        else if (event.kind == vexxed::EventKind::Set)
+          SetVexx(scene, event.parameters);
         else if (event.kind == vexxed::EventKind::ScreenShake)
           scene.shakes.Start(event.parameters, scene.reactions->Links().Get(object).position, AnyNumber);
         else if (event.kind == vexxed::EventKind::Camera && scene.shots)

@@ -83,6 +83,7 @@ std::string_view ModeName(Vexx::Action action) {
   case Action::FallToDeath: return "death_fall";
   case Action::Celebrate: return "activate_shaman";
   case Action::Glide: return "glide";
+  case Action::BurstLeap: return "water_burst_leap";
   case Action::GlideDive: return "glide_dive";
   case Action::GlideBrake: return "glide_brake";
   }

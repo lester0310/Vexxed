@@ -30,6 +30,7 @@ public:
   void JumpHigh(const VexxSettings& settings);
   void Throw(const Vector& speed);
   void FakeRun(bool runs);
+  void Protect(bool isProtected) { m_vexx.Protect(isProtected); }
   void ChangePower(std::string_view mode);
   bool Harm(const VexxSettings& settings, const Vector& source, float damage, HarmKind kind, const std::function<float()>& chance);
   // The level holds him until the next Update is over: whatever he does, he stays at his place.

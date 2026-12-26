@@ -178,18 +178,24 @@ void Vexx::DiveFromSurface(const VexxSettings& settings) {
 // The button moves him forward. The stick turns him: to the sides, and like in an airplane, forward is down.
 void Vexx::SwimUnderWater(const VexxSettings& settings, const SolidWorld& world, const VexxControls& controls) {
   constexpr float kSteepest = 80 * kRadians, kLevel = 0.1f, kBankBlend = 0.03f, kSurfaceTime = 0.5f;
-  const float share = m_swimForce / settings.waterForce;
+  const bool hasPower = power == Power::Swim;
+  const float most = hasPower ? settings.suitForce : settings.waterForce;
+  const float slowTurn = hasPower ? settings.suitTurnSpeed : settings.waterTurnSpeed;
+  const float fastTurn = hasPower ? settings.mostSuitTurnSpeed : settings.mostWaterTurnSpeed;
+  const float slowPitch = hasPower ? settings.suitPitchBlend : settings.pitchBlend;
+  const float fastPitch = hasPower ? settings.mostSuitPitchBlend : settings.mostPitchBlend;
+  const float share = m_swimForce / most;
   const float target = -std::clamp(controls.forward, -1.0f, 1.0f) * kSteepest;
-  lean += ModAngle(target - lean) * (settings.pitchBlend + (settings.mostPitchBlend - settings.pitchBlend) * share);
+  lean += ModAngle(target - lean) * (slowPitch + (fastPitch - slowPitch) * share);
   // SwimmingTurnRate and Bank
-  const float turn = -controls.right * (settings.waterTurnSpeed + (settings.mostWaterTurnSpeed - settings.waterTurnSpeed) * share);
+  const float turn = -controls.right * (slowTurn + (fastTurn - slowTurn) * share);
   yaw = ModAngle(yaw + turn * kRadians * kStep);
   const float lying = turn == 0 || Length(velocity) == 0 ? 0 : std::copysign(settings.waterBank * kRadians, turn);
   bank += (lying - bank) * kBankBlend;
 
   // UpdateSwimForce in player_swim_input.cpp
   const float pressed = std::max(controls.swim - kLeastPress, 0.0f) / (1 - kLeastPress);
-  const float wanted = std::min(pressed * pressed * 2, 1.0f) * settings.waterForce;
+  const float wanted = std::min(pressed * pressed * 2, 1.0f) * most;
   const float before = m_swimForce;
   m_swimForce = wanted > before ? m_lastSwimForce + (wanted - m_lastSwimForce) / 2 : wanted;
   m_lastSwimForce = before;
@@ -202,7 +208,7 @@ void Vexx::SwimUnderWater(const VexxSettings& settings, const SolidWorld& world,
     Change(next);
   MoveInWater(settings, world, Ahead() * m_swimForce);
   if (!IsHeadInWater(world) && (action != Action::WaterIdle || m_actionTime > kSurfaceTime))
-    return Change(Action::SurfaceIdle);
+    return hasPower && action != Action::WaterIdle ? StartBurstLeap(settings) : Change(Action::SurfaceIdle);
   if (!StandUpInWater(world))
     UseAir();
 }
@@ -210,6 +216,10 @@ void Vexx::SwimUnderWater(const VexxSettings& settings, const SolidWorld& world,
 // player_cliff_climb_up.cpp and player_portal_check.cpp: the first time, his air lasts for 32 seconds. After each hit he
 // has half of the time until the next one.
 void Vexx::UseAir() {
+  if (power == Power::Swim) {
+    m_airTime = 0;
+    return;
+  }
   m_airTime += kStep;
   if (m_airTime < AirTime())
     return;
@@ -226,7 +236,7 @@ float Vexx::AirTime() const {
 }
 
 std::optional<std::array<float, 2>> Vexx::AirLeft() const {
-  if (!IsUnderWater())
+  if (!IsUnderWater() || power == Power::Swim)
     return std::nullopt;
   return std::array{AirTime() - m_airTime, AirTime()};
 }
@@ -289,6 +299,8 @@ void Vexx::Swim(const VexxSettings& settings, const SolidWorld& world, const Vex
   // ExitWater
   if (!IsSwimming() || action == Action::LeapToShore || world.FindWater(position))
     return;
+  if (power == Power::Swim)
+    return StartBurstLeap(settings);
   if (world.FindWater(position - Vector{0, kBelow, 0}))
     return Change(Action::SurfaceIdle);
   bank = 0;
