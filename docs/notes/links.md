@@ -282,7 +282,7 @@ own. **Inferred** here means: from the names, not from the code.
 | `Screen flash` | 273 | 23 | 1 | `Red`, `Green`, `Blue`, `Alpha` for `Time`, with `FadeInTime`, `FadeOutTime`, within `Radius` (0 everywhere) |
 | `jhud` | 281 | 6 | 0 | The display: `A` bits 1 black bars for a scene (`BM` which), 2 without them, 4 the counters leave. **Open:** higher bits |
 | `DiscCh` | 238 | 29 | 0 | Ends such a connection: `Co`, `Ch` |
-| `MergeRegion` | 227 | 0 | 0 | The source becomes a part of the region of the target; `Type` |
+| `MergeRegion` | 227 | 0 | 0 | The target becomes a part of the region of the source (`region.cpp`): `Type` 0 added, 1 a hole |
 | `Rumble` | 132 | 25 | 46 | `Time`, `Ints` strength, `Rad`, `EMlt` part at the edge; `Who` 0 all near, 1 the source, 2 the last button |
 | `Turn visible` | 193 | 3 | 0 | Drawn again |
 | `Turn off collision` | 167 | 15 | 0 | Not solid |
@@ -352,5 +352,44 @@ own. **Inferred** here means: from the names, not from the code.
 - `vexxed-files <disc> effects [part of a level's name]` shows them: in 107 levels 797 effects at the start, 123 different ones. 105 have conditions
   (99 a value of the saved game), 148 are on a bone, 72 belong to an object that is not shown at first, and 17 repeat.
 
-**Open:** effects that begin at the start by a detour, such as `Setup`, then `Name.`, then `SpawnParticle`, are not in this list; only a
-running game finds them.
+- **`src/game/level_links.hpp`**: `LevelLinks` has a runner for each object with links and knows what the objects are like now. It
+  draws and plays nothing: `LevelLinks::Output` gets what is to be done. Objects with nothing to do cost no time.
+- **`src/video/level_reactions.hpp`** carries it out with the models, characters, solid objects and effects, and finds what Vexx
+  touches. **`src/audio/level_sounds.hpp`** plays the sounds; see also `sound.md`.
+
+### What the port runs
+
+| | |
+|---|---|
+| Causes | `Setup`, `Level.` (only 512 and 1024), `UpSt` 1 (once), `Time`, `Entered`, `Exited`, `Collided`, `Embarked by`, `Disembarked by`, `Name`, `Timer expired`, `Counter`, `History`, `Todr`, `ModeChange`, `Turned on`, `Turned off`, `Was reset` |
+| Regions | Box, sphere, cylinder, and `MergeRegion` with parts and holes |
+| Events | `SpawnParticle`, `Play sound`, `Name.`, `Hide`, `Unhide`, `Turn visible`, `Turn invisible`, `Turn on collision` and off, `Set` (64 drawn, 128 solid), `Turn on`, `Turn off`, `Remove`, `Reset`, `Change mode`, `ChCh` (place, angles, spin, size, opacity), `CounterE`, `Timer`, `Stop timer`, `Hist`, `InstV.`, `MergeRegion` |
+| Conditions | History, counter, channel (`lc_ch`), mode, time of day, value of the instance |
+
+All others are ignored. Rules that were found on the way:
+
+- **`Level.`** bits (`jinxed_level.cpp`, `jinxed_game.cpp`): 64 it is loaded, 128 it waits in the background, 512 Vexx is there, 1024
+  the camera is there, 2048 another level is on top.
+- **A region** looks at one point, the position of Vexx. He first leaves the old ones and then enters the new ones. A region that is hidden
+  or off does not notice him; when it comes back, he enters it again.
+- **The ground that moves takes Vexx along**, also when it turns: `Play::Carry`. **Inferred:** the original's code for this was not read.
+
+### Uncertain
+
+- What Vexx touches is **inferred** from his three balls, moved a little down, ahead, up and along his way. The original tells it of each
+  hit while he moves. So a touch that lasts less than a frame can be missed.
+- The mode in which a character begins is that of the first animation that is shown (idle, patrol or the first one).
+- A saved game does not exist yet: every history item begins with 0 when a level is loaded, so what was opened before is closed again.
+- Only Vexx is a cause. Other characters do not walk, so they never enter a region or press a button.
+- `Play sound`: a paused sound starts anew. Changes of pitch and side, `V=` (nearly always 0), and the material at the contact
+  are ignored, and so are pieces of music, because the port chooses the music of the level itself.
+
+### Missing
+
+- **Machines** (`CoCh`, `MachConn`: 673 and 494 links with `Setup`): channels of one object drive those of another, for wheels, swings and many
+  platforms. Needed: a graph of the connections that is calculated each frame, as in `machine_parts.hpp`.
+- **`Path`, `Move`, `Turn`**: objects that follow a path. Needed: a reader for the paths of a level.
+- **Platforms that sink or tilt** under a weight (cause `Platform`), and platforms that push Vexx from the side or from below while he is
+  not standing on them.
+- `ComplexRegion` (6), `SpawnActor`, `Level` (to another level), cameras, `Screen flash`, `Screen shake`, health and hits (`JHit`, `Died`),
+  things that are picked up and carried, and the expressions of the new animation after `Change mode`.
