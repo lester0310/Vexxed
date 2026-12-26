@@ -3,7 +3,7 @@
 This file follows the code of the original game, part by part: does the port have its own version, and what is still missing? The
 [dashboard](dashboard.html) shows the milestones; this is the detailed list behind the task "Write the other parts of the game".
 
-Checked on 2026-12-26 against Vexx Decompiled `e50440a1` and Vexxed `fdc3242`; the camera and four events were added after that.
+Checked on 2026-12-26 against Vexx Decompiled `e50440a1` and Vexxed `fdc3242`; what was added up to `956efe0` is included.
 
 | Mark | Meaning |
 |---|---|
@@ -20,7 +20,7 @@ with the running game yet.
 
 | Part | Original code | ✅ | 🟡 | ⬜ | ➖ |
 |---|---:|---:|---:|---:|---:|
-| [Vexx](#1-vexx) | 250 KB | 10 | 7 | 5 |  |
+| [Vexx](#1-vexx) | 250 KB | 11 | 6 | 5 |  |
 | [Cameras](#2-cameras) | 65 KB | 6 | 2 | 1 |  |
 | [Enemies](#3-enemies) | 175 KB | 9 | 4 |  | 1 |
 | [Bosses](#4-bosses) | 65 KB |  | 4 | 2 |  |
@@ -36,7 +36,7 @@ with the running game yet.
 | [Movies](#14-movies) | 20 KB | 1 |  |  |  |
 | [Reading the game's files](#15-reading-the-games-files) | 30 KB | 1 |  | 1 | 1 |
 | [Replaced, not ported](#16-replaced-not-ported) | 440 KB |  |  |  | 3 |
-| **Together** | | **45** | **48** | **15** | **6** |
+| **Together** | | **46** | **47** | **15** | **6** |
 
 "Original code" is the size of the compiled code, to show how heavy a part is. It is an estimate: about 210 KB of it belongs to functions
 without a clear name, which were counted with their neighbours. It is **not** a percentage of what is done, because the port is written
@@ -66,7 +66,7 @@ anew and does not follow the original function by function.
 | Poles | 🟡 | Poles that move; the attack button climbs from the top down to the side |
 | Swimming, diving, air, leap to the shore | 🟡 | Currents that push him |
 | Slashes, smash, uppercut, kick, dive, ground blast, stabs | 🟡 | Uppercut while running (its numbers are in no file) |
-| Fire of the claws | 🟡 | The right arm does not point at the target |
+| Fire of the claws | ✅ | |
 | Damage, flinching, being thrown, fire, dying, lives | 🟡 | Own animations for lava, quicksand and being pressed |
 | Something holds him: HobbleTrod, Sliph, Yabu | ✅ | |
 | Powers: stone, wings, swimming | 🟡 | The end of slow time when the wings go |
@@ -175,7 +175,7 @@ every setting yet, see [links](notes/links.md).
 | Regions: box, ball, cylinder | ✅ | |
 | `ComplexRegion` | 🟡 | 3 objects. Its real shape counts only for water |
 | Paths | 🟡 | Sliding along a path (`SlidesOnPath`) |
-| Machines that drive each other | 🟡 | Rods, fixing at hot points (17 links), channels for sounds, lights, fog and the stick |
+| Machines that drive each other | 🟡 | Rods, channels for sounds, lights, fog and the stick |
 | Platforms that sink or fall | 🟡 | Platforms that tilt; ones that push Vexx from the side or from below |
 | Hanging bridges | ✅ | |
 | Pillows, drums, conveyor belts, steam | 🟡 | The same settings in the collision files |

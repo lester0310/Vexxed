@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Build the progress dashboard, the README graphs and the README table from docs/progress/tasks.toml.
+"""Build the progress dashboard, the README graphs and the README table from docs/progress/tasks.toml
+and docs/PORTING-PROGRESS.md.
 
   python3 tools/generate_dashboard.py                      update everything
   python3 tools/generate_dashboard.py --decomp <folder>    also take the latest figures of Vexx Decompiled
@@ -17,10 +18,13 @@ import tomllib
 from html import escape
 from pathlib import Path
 
+import count_progress
+
 ROOT = Path(__file__).resolve().parent.parent
 TASKS = "docs/progress/tasks.toml"
 HISTORY = "docs/progress/history.jsonl"
 DECOMP = "docs/progress/decomp.json"
+PARTS = "docs/PORTING-PROGRESS.md"  # which parts of the original are written, see tools/count_progress.py
 SPEED = "docs/progress/speed.jsonl"  # written by tools/compare_speed.py
 DASHBOARD = "docs/dashboard.html"
 IMAGES = "docs/images/progress"
@@ -111,6 +115,14 @@ def read_decomp(folder):
     last = read_lines(path.read_text(encoding="utf-8"))[-1]
     return {"date": last["time"][:10], "code": [last["matched_bytes"], last["total_bytes"]],
             "names": [last["functions_named"], last["functions_nameable"]], "data": last["data"]}
+
+
+def read_parts(path):
+    """[title, written, partly written, missing] for each chapter of the detailed list. Parts that are not needed do not count."""
+    if not path.is_file():
+        return []
+    chapters = count_progress.count(path.read_text(encoding="utf-8"))
+    return [[title, *counts[:3]] for _, title, counts in chapters if any(counts[:3])]
 
 
 def read_lines(content):
@@ -241,7 +253,7 @@ def replace_block(content, name, body):
     return pattern.sub(lambda m: m.group(1) + body + m.group(2), content)
 
 
-def readme_content(content, s, decomp, updated):
+def readme_content(content, s, parts, decomp, updated):
     done, total = s["count"]["done"], s["total"]
     badge = "![Progress](https://img.shields.io/badge/Tasks%20done-{}%20%2F%20{}-{}?style=flat-square)".format(
         done, total, "2ea44f" if done == total else "d29922")
@@ -249,6 +261,10 @@ def readme_content(content, s, decomp, updated):
     for i, r in enumerate(s["rows"]):
         title = "**{}** (now)".format(r["title"]) if r["state"] == "current" else r["title"]
         lines.append("| {} | {} | {} | {} / {} |\n".format(i + 1, title, r["goal"], r["count"]["done"], r["total"]))
+    if parts:
+        written, partly, missing = (sum(p[i] for p in parts) for i in (1, 2, 3))
+        lines.append("\nA task counts only when all of it is finished. The [detailed list](docs/PORTING-PROGRESS.md) shows more: of {} parts of the original "
+                     "game,\n**{} work, {} work but still miss something, and {} are not written yet**.\n".format(written + partly + missing, written, partly, missing))
     if decomp:
         lines.append("\nThe port also depends on [Vexx Decompiled](https://github.com/lester0310/Vexx-Decompiled). On {}, {} of its code matched "
                      "the original,\n{} of its functions had a name, and {} of the data was defined in the source.\n".format(
@@ -261,11 +277,11 @@ def readme_content(content, s, decomp, updated):
 
 # ---- dashboard page ----
 
-def page(s, decomp, history, speed, updated):
+def page(s, parts, decomp, history, speed, updated):
     template = (Path(__file__).resolve().parent / "dashboard_template.html").read_text(encoding="utf-8")
     data = {"updated": updated, "states": STATES, "count": s["count"], "total": s["total"],
             "milestones": [{k: r[k] for k in ("id", "title", "goal", "tasks", "count", "total", "state")} for r in s["rows"]],
-            "decomp": decomp, "readiness": READINESS, "history": history, "speed": speed}
+            "parts": parts, "decomp": decomp, "readiness": READINESS, "history": history, "speed": speed}
     blob = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
     if template.count("@@DATA@@") != 1:
         raise ValueError("dashboard_template.html needs one @@DATA@@")
@@ -283,13 +299,14 @@ def build(root, now, decomp_folder=None):
         files[DECOMP] = json.dumps(decomp) + "\n"
     history = add_to_history(read_history(root / HISTORY), s, now)
     speed = read_history(root / SPEED)
+    parts = read_parts(root / PARTS)
     updated = max([history[-1]["time"][:10]] + ([decomp["date"]] if decomp else []) + [e["time"][:10] for e in speed])
     files[HISTORY] = "".join(json.dumps(h, ensure_ascii=False) + "\n" for h in history)
     for theme, c in THEMES.items():
         files["{}/phase-{}.svg".format(IMAGES, theme)] = phase_picture(s, updated, c)
         files["{}/milestones-{}.svg".format(IMAGES, theme)] = milestones_picture(s, decomp, c)
-    files[README] = readme_content((root / README).read_text(encoding="utf-8"), s, decomp, updated)
-    files[DASHBOARD] = page(s, decomp, history, speed, updated)
+    files[README] = readme_content((root / README).read_text(encoding="utf-8"), s, parts, decomp, updated)
+    files[DASHBOARD] = page(s, parts, decomp, history, speed, updated)
     return files, s
 
 

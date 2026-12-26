@@ -7,8 +7,8 @@
 *A native port of **Vexx** for Windows, Linux and macOS*
 
 ![Status](https://img.shields.io/badge/Status-Early%20development-orange?style=flat-square)
-![Progress](https://img.shields.io/badge/Tasks%20done-18%20%2F%2050-d29922?style=flat-square)
-![Playable](https://img.shields.io/badge/Playable-Not%20yet-d1242f?style=flat-square)
+![Progress](https://img.shields.io/badge/Tasks%20done-20%20%2F%2051-d29922?style=flat-square)
+![Playable](https://img.shields.io/badge/Playable-First%20level-d29922?style=flat-square)
 ![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20Linux%20%7C%20macOS-6a5acd?style=flat-square)
 ![Language](https://img.shields.io/badge/Language-C%2B%2B20-00599c?style=flat-square&logo=cplusplus&logoColor=white)
 ![Build](https://img.shields.io/badge/Build-CMake-064f8c?style=flat-square&logo=cmake&logoColor=white)
@@ -25,8 +25,20 @@
 </picture></a>
 
 > [!IMPORTANT]
-> **This is not the game yet.** You can run and jump through its levels as Vexx, with music, his sounds and glowing effects.
-> Doors, lifts and other objects react to him, and four kinds of enemies attack him. He collects hearts, and chooses the next one in the hub. But the other enemies only stand there. Those parts come later, once more of [Vexx Decompiled](https://github.com/lester0310/Vexx-Decompiled) is ready for it.
+> **The game is not finished, but much of it can be played.** The first level works from the title screen to its exit, and all 74 levels that
+> Vexx can enter start and run. Expect mistakes: nothing was compared side by side with the running original yet, and nobody has played the port to the end.
+
+| What works | What is still missing |
+|---|---|
+| Title, menus, options, inventory, saved games and all five movies | A window to choose the disc image, and a menu to change the controls |
+| Vexx's moves and attacks, the fire of his claws, and his three powers: stone, wings and swimming | The first-person view, and carrying things |
+| All ordinary enemies, the dog Rex, the Sumo and all three forms of Yabu | The boss of the mummy arena. Nobody has won against the Sumo and Yabu without help yet |
+| Doors, lifts, machines, sundials, scenes, and nearly all cameras of the levels | Some machines, platforms that tilt, and currents in water |
+| The Hall of Heroes, where the next heart is chosen, and the rifts to all worlds | The end with 60 hearts was not tried |
+| Both kinds of small games, falling tiles and rings | The two hard ones were not won yet |
+| Music, sounds and speech in five languages; day and night, fog, shadows, particles | Music of the night |
+
+[What is ported, and what is not](docs/PORTING-PROGRESS.md) lists every part.
 
 > [!NOTE]
 > This repository contains **no game assets**: no levels, models, textures, music or movies. To play, you
@@ -95,7 +107,7 @@ nobody has run it there yet.
    ```
 
    Use the path of your own disc image, made from the European GameCube version (`GJXP51`). You should
-   see the legal screen, the title and the main menu, where a new game can be started ([notes](docs/notes/menus.md)). Without a disc image, the window is empty and dark blue.
+   see the legal screen, the title and the main menu, where you can start a new game or load a saved one ([notes](docs/notes/menus.md)). Without a disc image, the window is empty and dark blue.
 
    | Option | What it does |
    |---|---|
@@ -125,6 +137,7 @@ nobody has run it there yet.
    | `--height N` | Draws with this many lines, such as 2160 for 4K, whatever the size of the window |
    | `--from X,Y,Z,DEGREES` | Vexx starts with his feet here in the level |
    | `--entrance NAME` | Vexx starts at the object with this name, as if he came from another level |
+   | `--value FILE,N,VALUE` | Sets a value of the saved game at the start: `game,69,1` allows the stone power in Dragonsreach ([notes](docs/notes/powers.md)) |
    | `--day SECONDS` | A whole day passes in this time |
    | `--input FILE` | Plays the input in this file ([notes](docs/notes/recording.md)) |
    | `--path FILE` | Flies the camera along the points in this file ([notes](docs/notes/recording.md)) |
@@ -154,12 +167,16 @@ nobody has run it there yet.
 | Fly with the camera, or play again | `P` | `Start` |
 | Show the solid surfaces, or the level | `V` | `X` |
 
-In a game that was started from the menus, `Esc`, `Enter` or `Start` opens the pause menu instead. `Esc` sets the mouse pointer free, and a click into the window catches it again.
+In a game that was started from the menus, `Esc`, `Enter` or `Start` opens the pause menu, which also leads to the inventory. `Esc` sets the mouse pointer free, and a click into the window catches it again.
 
 Attack up to three times in a row for three slashes. Wait a little before the third, and it is a smash; hold the button
 and it is a strong one. Crouch and attack is an uppercut, and attack in the air is a kick upwards. Crouch in the air,
-well after the jump, for a blast. After a long fall, attack is a dive. Podlings, Puggles, Flymbees and Hulks fight back: he has a health of six, and bounces off if he lands on
-a head ([attacks](docs/notes/attacks.md), [enemies](docs/notes/creatures.md)).
+well after the jump, for a blast. After a long fall, attack is a dive. Blows fill the power of the claws: when it is full,
+light them, and attack throws fire. All enemies fight back: he has a health of six, and bounces off if he lands on a head
+([attacks](docs/notes/attacks.md), [enemies](docs/notes/creatures.md)).
+
+At a few places he gets a power for a short time: as stone he runs fast and nothing hurts him, with wings he glides, and in the
+water he can swim like a fish ([notes](docs/notes/powers.md)).
 
 Hold the jump button to jump higher. A second jump right after landing is higher still. While crouching, he jumps
 highest. To jump far, press crouch and jump while running.
@@ -218,14 +235,15 @@ The extracted files belong to the game's owners. Do not share them or add them t
 | `src/files/` | Reads the disc image, the game's `.tre` archives, textures, fonts, texts, models, animations, facial expressions, levels, collision, sounds, particle effects, trails, and the links that say what reacts to what |
 | `src/audio/` | Chooses, mixes and plays the sounds |
 | `src/movies/` | Reads and plays the movies |
-| `src/menu/` | Shows the menus, and saves and loads games |
+| `src/menu/` | Shows the menus and the display with health and hearts, and saves and loads games |
 | `src/animation/` | Moves the bones, faces and vertices of the characters |
 | `src/particles/` | Moves the particles of an effect and the trails behind them |
-| `src/game/` | Runs the links of a level, and finds the effects it has from the start |
+| `src/game/` | Runs the links of a level: doors, machines, pickups, scenes and their cameras, the hub, and the small games |
+| `src/creatures/` | What the enemies and bosses do |
 | `src/collision/` | Finds out what is solid in a level and where something hits it |
-| `src/player/` | How Vexx moves, which animations he shows, and which sounds he makes |
+| `src/player/` | How Vexx moves and attacks, his powers, which animations he shows, and which sounds he makes |
 | `src/input/` | Reads the keyboard, the mouse and controllers |
-| `src/video/` | Draws pictures, text, models and effects, and saves screenshots |
+| `src/video/` | Draws pictures, text, models, levels and effects, follows Vexx with the camera, and saves screenshots |
 | `src/tools/` | `vexxed-files`, the tool for looking at the game's files, and `vexxed-compare`, which runs the original code against the port |
 | `orig/` | Your own disc image (ignored by Git) |
 | `extern/aurora/` | Aurora, as a Git submodule |
@@ -237,7 +255,7 @@ The extracted files belong to the game's owners. Do not share them or add them t
 | `docs/PORTING-PROGRESS.md` | What is ported from the original code and what is not, part by part |
 | `docs/notes/` | Findings and plans, such as the original's cheats and the first trial with the game's code |
 | `tools/` | Dashboard generator, a comparison of the speed of the original code and the port, and a count of the game code that compiles for 64-bit computers |
-| `tests/` | Tests of the dashboard and of the file readers |
+| `tests/` | Tests of the port and of the dashboard |
 | `.github/workflows/` | Automatic builds for Windows, Linux and macOS |
 
 ## Progress
@@ -256,12 +274,15 @@ Updated 2026-12-26, from [`tasks.toml`](docs/progress/tasks.toml):
 | 2 | Write the game code for modern computers | The port has its own clean and fast version of the game's code, and it plays like the original. | 5 / 8 |
 | 3 | Read the game's files | The game loads its files from a disc image that the player chooses. | 2 / 4 |
 | 4 | Title screen | The game starts and shows its title screen and menus. | 0 / 4 |
-| 5 | **First level playable** (now) | One level can be played from start to finish. | 6 / 16 |
-| 6 | The whole game | The game can be finished, with sound, saves and movies. | 0 / 6 |
+| 5 | **First level playable** (now) | One level can be played from start to finish. | 7 / 16 |
+| 6 | The whole game | The game can be finished, with sound, saves and movies. | 1 / 7 |
 | 7 | Polish and release | Anyone can download it and play. | 0 / 5 |
 
-The port also depends on [Vexx Decompiled](https://github.com/lester0310/Vexx-Decompiled). On 2026-12-26, 98.9% of its code matched the original,
-80.3% of its functions had a name, and 36.9% of the data was defined in the source.
+A task counts only when all of it is finished. The [detailed list](docs/PORTING-PROGRESS.md) shows more: of 108 parts of the original game,
+**46 work, 47 work but still miss something, and 15 are not written yet**.
+
+The port also depends on [Vexx Decompiled](https://github.com/lester0310/Vexx-Decompiled). On 2026-12-26, 99.3% of its code matched the original,
+98.5% of its functions had a name, and 85.8% of the data was defined in the source.
 <!-- progress:end -->
 
 The [progress dashboard](docs/dashboard.html) lists every task, with filters and a history that you can play back. Download the
@@ -269,6 +290,7 @@ repository and open the file in a browser. An Android version may follow once th
 
 **To update the progress:** edit [`docs/progress/tasks.toml`](docs/progress/tasks.toml), then run this
 (Python 3.11 or later). It rewrites the dashboard, the pictures and the table above.
+After a change in [`PORTING-PROGRESS.md`](docs/PORTING-PROGRESS.md), run `python3 tools/count_progress.py` first.
 
 ```bash
 python3 tools/generate_dashboard.py
