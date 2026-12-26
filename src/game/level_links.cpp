@@ -861,7 +861,7 @@ void LevelLinks::Apply(std::size_t self, const LinkEvent& event, std::size_t tar
     return ChangeHistory(target, parameters);
   if (target == m_vexx.object && event.kind == EventKind::ChangeMode)
     return m_output->ChangeVexx(parameters.Text("new"));
-  if (event.kind == EventKind::Camera || event.kind == EventKind::VexxMessage || event.kind == EventKind::Hud || event.kind == EventKind::Countdown ||
+  if (event.kind == EventKind::Camera || event.kind == EventKind::VexxMessage || event.kind == EventKind::Hud || event.kind == EventKind::VexxFeatures || event.kind == EventKind::Countdown ||
       event.kind == EventKind::WaterWarp || event.kind == EventKind::RadialBlur || (event.kind == EventKind::Mesh && target == m_vexx.object))
     return m_output->Direct(target, event);
   if (target == m_vexx.object)
@@ -1156,7 +1156,13 @@ void LevelLinks::ChangeHistory(std::size_t target, const LinkParameters& paramet
   }
   constexpr int kReset = 2, kResetUnsaved = 14;
   if (action == kResetUnsaved || (action == kReset && item == 0 && (file.empty() || file == "data\\history\\game.hst")))
-    ForgetInstanceValues(); // TODO: kResetUnsaved also resets the values that are not marked (save)
+    ForgetInstanceValues();
+  // CGame::ResetHistories. Nobody is told. The original takes all files, also if the event names one. Only the menu for the hearts names one,
+  // and its other values must live until the hub has seen them, so here it is only that file.
+  if (action == kResetUnsaved && m_passingValues)
+    for (const auto& [key, first] : *m_passingValues)
+      if (parameters.Text("hstf").empty() || key.first == file)
+        m_history[key] = first;
   if (action == kReset && !file.empty())
     return ResetHistory(file, item, (parameters.Bits("f") & 1) != 0);
   if (file.empty() || item == 0)

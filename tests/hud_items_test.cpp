@@ -109,12 +109,51 @@ static void TestAir() {
   CHECK(Find(items, Kind::Air).empty());
 }
 
+static void TestPower() {
+  HudItems items;
+  HudValues values = Usual();
+  items.Update(values, 1);
+  CHECK(Find(items, Kind::PowerBar).empty());
+  values.mostPower = 300;
+  values.power = 150;
+  items.Update(values, 0.29f); // new bars grow, and are too large for a moment
+  CHECK(Find(items, Kind::PowerBar).size() == 3 && Find(items, Kind::PowerBar)[0].width > 1.4f);
+  items.Update(values, 1);
+  const auto bars = Find(items, Kind::PowerBar), power = Find(items, Kind::Power);
+  CHECK(bars.size() == 3 && Near(bars[0].x, 0.9f) && Near(bars[2].x, 0.78f) && Near(bars[0].y, 0.1f) && bars[0].width == 1);
+  CHECK(power.size() == 2 && Near(power[0].width, 2.21f) && Near(power[1].width, 1.105f) && Near(power[1].x, 0.88f) && power[0].opacity == 1);
+  values.power = 300;
+  items.Update(values, 0.45f); // all are full: they flash
+  CHECK(Find(items, Kind::Power).size() == 3 && Near(Find(items, Kind::Power)[0].opacity, 0.2f));
+  const auto findGains = [&] {
+    auto numbers = Find(items, Kind::Number);
+    std::erase_if(numbers, [](const HudItem& item) { return !item.isPower; });
+    return numbers;
+  };
+  CHECK(findGains().empty());
+  values.newPower = 2;
+  items.Update(values, 0);
+  CHECK(findGains().size() == 1 && findGains()[0].hasPlus && findGains()[0].number == 2 && Near(findGains()[0].x, 0.7f));
+  values.newPower = 0;
+  items.Update(values, 0.35f);
+  values.newPower = 2;
+  items.Update(values, 0);
+  values.newPower = 0;
+  items.Update(values, 0.5f); // the first one is there, the second one still flies
+  CHECK(findGains().size() == 2 && findGains()[0].hasPlus && !findGains()[1].hasPlus && findGains()[1].number == 2);
+  items.Update(values, 0.5f);
+  CHECK(findGains().size() == 1 && findGains()[0].number == 4);
+  items.Update(values, 3);
+  CHECK(findGains().empty());
+}
+
 int main() {
   TestPlaces();
   TestNumberFlies();
   TestHealth();
   TestHides();
   TestAir();
+  TestPower();
   if (failures == 0)
     std::printf("All tests passed\n");
   return failures == 0 ? 0 : 1;

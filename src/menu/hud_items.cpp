@@ -31,6 +31,8 @@ void HudItems::Update(const HudValues& values, float seconds) {
   const int counts[] = {values.hearts, values.jars, values.shards};
   for (std::size_t i = 0; i < std::size(m_counters); ++i)
     UpdateCounter(m_counters[i], counts[i], seconds);
+  UpdatePower(values.power, values.mostPower, seconds);
+  UpdateGains(values.newPower, seconds);
   UpdateHealth(values, seconds);
   if (m_slide.part <= 0)
     m_items.clear();
@@ -45,6 +47,57 @@ void HudItems::UpdateCounter(Counter& counter, int value, float seconds) {
   m_items.push_back({counter.kind, counter.x, y, kScale, kScale});
   m_items.push_back({HudItem::Kind::Number, counter.x + Ease(0.04f, 0.01f, counter.changed), y + Ease(0.04f, 0, counter.changed), scale, scale,
                      {250 / 255.0f, 200 / 255.0f, 10 / 255.0f}, counter.changed, value});
+}
+
+// CPowerBar: a bar for each 100 points, the first one at the right. A new bar swings to its size. When all are full, the power flashes.
+void HudItems::UpdatePower(int power, int most, float seconds) {
+  constexpr float kX = 0.9f, kHidden = -0.1f, kShown = 0.1f, kStep = -0.06f, kFlash = 0.9f, kGrowth = 0.58f, kStart = 0.01f;
+  constexpr float kWidth = 2.21f, kHeight = 0.8f, kPowerX = 0.04f, kPowerY = -0.001f; // the power in a bar: its size and place
+  constexpr int kPerBar = 100;
+  const int bars = std::clamp(most / kPerBar, 0, static_cast<int>(m_barsGrown.size()));
+  for (; m_bars < bars; ++m_bars)
+    m_barsGrown[static_cast<std::size_t>(m_bars)] = kStart;
+  m_bars = bars;
+  m_powerFlash = power < most ? 0 : std::fmod(m_powerFlash + seconds, kFlash);
+  const float opacity = power < most ? 1 : std::clamp(std::cos(m_powerFlash / kFlash * 2 * kPi) * 0.4f + 0.6f, 0.0f, 1.0f);
+  const float y = m_slide.Between(kHidden, kShown);
+  for (int i = 0; i < bars; ++i) {
+    float& grown = m_barsGrown[static_cast<std::size_t>(i)];
+    grown = std::min(grown + seconds / kGrowth, 1.0f);
+    const float x = kX + static_cast<float>(i) * kStep, scale = grown < 1 ? grown + std::sin(grown * kPi) : 1;
+    m_items.push_back({HudItem::Kind::PowerBar, x, y, scale, scale});
+    if (const int part = std::clamp(power - i * kPerBar, 0, kPerBar); part > 0)
+      m_items.push_back({HudItem::Kind::Power, x + kPowerX, y + kPowerY, static_cast<float>(part) / kPerBar * kWidth * scale, kHeight * scale, {1, 1, 1}, opacity});
+  }
+}
+
+// New power flies to the bars as a number and becomes smaller. A number below them adds up what has come within a few seconds.
+void HudItems::UpdateGains(int gained, float seconds) {
+  constexpr float kFlight = 0.7f, kShown = 3;
+  constexpr std::size_t kMost = 3;
+  constexpr float kX = 0.88f, kY = 0.12f, kFromX = 0.7f, kFromY = 0.3f, kWidth = 1.7f, kHeight = 1.5f;
+  const Vector lower{200 / 255.0f, 200 / 255.0f, 100 / 255.0f};
+  m_gainedShown = std::max(m_gainedShown - seconds, 0.0f);
+  if (gained > 0) {
+    if (m_gainedShown <= 0)
+      m_gained = 0;
+    m_gainedShown = kShown;
+    if (m_gains.size() < kMost)
+      m_gains.insert(m_gains.begin(), {gained, 0});
+    else
+      m_gains.front().amount += gained;
+  }
+  for (Gain& gain : m_gains)
+    if ((gain.age += seconds / kFlight) >= 1)
+      m_gained += gain.amount;
+  std::erase_if(m_gains, [](const Gain& gain) { return gain.age >= 1; });
+  if (m_slide.part <= 0)
+    return;
+  for (const Gain& gain : m_gains)
+    m_items.push_back({HudItem::Kind::Number, Ease(kFromX, kX, gain.age), Ease(kFromY, kY, gain.age), 3 - 2.9f * gain.age, 3.2f - 3.05f * gain.age, lower,
+                       1 - gain.age, gain.amount, true, true});
+  if (m_gained > 0 && m_gainedShown > 0)
+    m_items.push_back({HudItem::Kind::Number, kX, kY, kWidth, kHeight, lower, std::min(m_gainedShown, 1.0f), m_gained, true});
 }
 
 // CHealthMeter: a ring with a piece for each point of health. The last piece flashes.

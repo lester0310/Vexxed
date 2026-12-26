@@ -34,6 +34,7 @@ struct Settings {
   bool hasCollision = true;
   std::uint32_t types = 0;
   float friction = 0; // an object has none unless its settings say so
+  bool isPicture = false; // of a "Portal": it shows its own model, with a picture of another place in it
   Vector turnSeconds{};
   Level::Backdrop::Orbit orbit;
 
@@ -58,6 +59,8 @@ struct Settings {
         ignores = bits(part);
       else if (part.name == "a_mt")
         types = bits(part);
+      else if (part.name == "snapshot")
+        isPicture = part.Number() != 0;
       else if (part.name == "friction")
         friction = std::isfinite(part.Number()) ? static_cast<float>(part.Number()) : 0;
       else if (part.name == "isworld" && part.Number() != 0) {
@@ -121,6 +124,7 @@ struct Type {
   bool isVexx = false;
   std::optional<Level::Backdrop::Kind> backdrop; // it is a part of the sky
   bool isHelper = false; // has a model for the level editor, but the game never draws it
+  bool isPortal = false; // its model is only the surface of the opening. The game never draws it either (CPortal::Update), except for a picture
 };
 
 // Chooses the animation that a character shows at first. In the game this is up to the code of each kind of
@@ -211,6 +215,7 @@ private:
           type.backdrop = FindBackdrop(property.text);
           type.isVexx = property.text == "Player";
           type.isHelper = IsHelper(property.text);
+          type.isPortal = property.text == "Portal";
         } else if (property.name == "modes")
           ChooseAnimation(part, property, type);
         else if (property.name == "scale" && !property.numbers.empty()) {
@@ -295,8 +300,9 @@ private:
           matrix = PlaceObject({}, place.degrees, {kColorSphere, kColorSphere, kColorSphere});
         m_level.backdrops.push_back({*type->backdrop, type->model, matrix, settings.turnSeconds, settings.orbit});
       } else {
-        m_level.hidden += settings.IsVisible() && !type->isHelper ? 0 : 1;
-        if (!type->isHelper && !type->backdrop)
+        const bool isNeverDrawn = type->isHelper || (type->isPortal && !settings.isPicture);
+        m_level.hidden += settings.IsVisible() && !isNeverDrawn ? 0 : 1;
+        if (!isNeverDrawn && !type->backdrop)
           (settings.IsVisible() ? m_level.objects : m_level.laterObjects)
               .push_back({type->model, matrix, type->animation, type->animationSpeed, type->repeats, type->isVexx, type->expressions,
                           type->blink, number});

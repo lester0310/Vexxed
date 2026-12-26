@@ -31,6 +31,7 @@ public:
   SavedGames(std::map<std::string, SavedValueList> lists, std::filesystem::path folder);
 
   Values FirstValues() const; // of a new game
+  Values PassingValues() const; // the first values of all that are neither saved nor lasting: what the death of Vexx sets back
   // Does what the event asks, with the values of the running game. Returns nothing if the original does not answer.
   std::optional<Answer> Handle(const LinkParameters& event, Values& values);
 

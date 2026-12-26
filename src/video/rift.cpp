@@ -35,8 +35,7 @@ void DrawQuad(const std::array<Vector, 4>& corners) {
 
 bool LimitToFront(const RiftSurface& surface, const Matrix& camera) {
   using namespace vector_math;
-  constexpr float kThick = 0.1f; // of the closed rift itself
-  const Vector start = Transform(camera, surface.middle + surface.front * kThick), end = Transform(camera, surface.middle + surface.front * (kThick + 1));
+  const Vector start = Transform(camera, surface.middle), end = Transform(camera, surface.middle + surface.front);
   const Vector inward = end - start;
   const float distance = -Dot(inward, start);
   if (distance >= 0)
@@ -108,6 +107,10 @@ bool RiftView::Begin(const std::array<Vector, 4>& corners, const Matrix& through
 
 void RiftView::End(float farthest) {
   LimitDrawing(std::nullopt);
+  KeepOpening(m_corners, farthest, m_fieldOfView);
+}
+
+void KeepOpening(std::array<Vector, 4> corners, float farthest, float fieldOfView) {
   std::array<u32, 4> scissor;
   GXGetScissor(&scissor[0], &scissor[1], &scissor[2], &scissor[3]);
   SetUpFlatDrawing();
@@ -116,12 +119,8 @@ void RiftView::End(float farthest) {
   constexpr float kFarthest = -1; // of what SetUpFlatDrawing shows
   DrawQuad({{{-2000, -2000, kFarthest}, {3000, -2000, kFarthest}, {3000, 3000, kFarthest}, {-2000, 3000, kFarthest}}});
   Mtx view;
-  SetUpInnerCamera(kNoChange, farthest, view, m_fieldOfView);
+  SetUpInnerCamera(kNoChange, farthest, view, fieldOfView);
   GXSetScissor(scissor[0], scissor[1], scissor[2], scissor[3]);
-  std::array<Vector, 4> corners = m_corners;
-  for (Vector& corner : corners)
-    for (float& part : corner)
-      part *= 0.995f; // a little before the model of the rift, which is a closed door
   DrawQuad(corners);
   GXSetColorUpdate(GX_TRUE);
 }

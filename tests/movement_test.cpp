@@ -212,6 +212,37 @@ static void TestJumping() {
   CHECK(!t.vexx.onGround && t.vexx.velocity[0] > 5 && t.vexx.velocity[0] <= 6.001f);
 }
 
+// After 10 to 15 seconds he moves a little, and then stands as usual again.
+static void TestTwitches() {
+  using Action = Vexx::Action;
+  Try t(Flat(), {0, 0, 0});
+  for (std::size_t i = static_cast<std::size_t>(Clip::LookAround); i < kClips; ++i)
+    t.settings.clips[i].length = 1;
+  t.settings.worldTwitchChance = 100;
+  t.vexx.SetWorld(3);
+  const auto clip = [&] { return t.vexx.CurrentClip(t.settings); };
+  t.Run(9.5f, kStand);
+  CHECK(clip() == Clip::Idle);
+  for (int i = 0; i < 60 && clip() == Clip::Idle; ++i)
+    t.Run(0.1f, kStand);
+  CHECK(clip() == Clip::Scout && t.vexx.action == Action::Idle);
+  t.Run(1.1f, kStand);
+  CHECK(clip() == Clip::Idle);
+  for (int i = 0; i < 160 && clip() == Clip::Idle; ++i)
+    t.Run(0.1f, kStand);
+  CHECK(clip() == Clip::Scout);
+  t.Run(0.1f, kRun); // it ends at once if he walks
+  CHECK(clip() != Clip::Scout);
+  t.Run(2, kStand);
+  t.vexx.LetTwitch(false);
+  bool hasMoved = false;
+  for (int i = 0; i < 200; ++i) {
+    t.Run(0.1f, kStand);
+    hasMoved = hasMoved || clip() != Clip::Idle;
+  }
+  CHECK(!hasMoved);
+}
+
 static void TestCrouching() {
   using Action = Vexx::Action;
   constexpr VexxControls kCrouch{0, 0, false, false, true}, kCrouchRun{0, 1, false, false, true};
@@ -1204,7 +1235,8 @@ static void TestSettings() {
         "fstonegravityscale", "fstonemaxhvelocity", "fstoneacceleratetofullruntime", "fstonesideaircontattenuate", "fstonedensity",
         "fglidingmaximumforwardspeed", "fglidingforwardacceleration", "fglidingmaxpitch", "fglidingmaxturnrate", "fglidingmingroundclearance",
         "fpowerupmaxunderwaterswimforce", "fpowerupunderwaterturnrate", "fpowerupunderwatermaxturnrate", "fpowerupunderwaterpitchblend",
-        "fpowerupunderwatermaxpitchblend", "fwaterburstleapinitialyvelocity", "fburstleapnohorzvelocitypitch"})
+        "fpowerupunderwatermaxpitchblend", "fwaterburstleapinitialyvelocity", "fburstleapnohorzvelocitypitch", "fmintimebetweenidletwitches",
+        "fmaxtimebetweenidletwitches", "fworldspecifictwitchpercentchance"})
     variables.parts.push_back({name, "", {7}, {}});
   variables.parts.push_back({"fglidingminfallspeed", "", {-7}, {}});
   for (const char* name : {"IDLE", "SNEAK", "WALK", "JOG", "RUN", "skid_to_stop", "JUMP", "double_jump", "dummy_jump_slowing",
@@ -1221,6 +1253,13 @@ static void TestSettings() {
                            "dummy_swim_down", "leap_from_water_to_shore", "death_underwater_drowning", "FLINCH", "flinch_backwards", "KNOCKED_BACK",
                            "KNOCKED_BACK_LAND", "knocked_back_getup", "DANGLE_IDLE", "SHOCKED", "INHIBITOR_SHAKE", "inhibitor_break", "on_fire", "fake_run", "get_glide_powerup", "get_stone_powerup", "get_swim_powerup", "water_burst_leap", "stone_run", "glide", "glide_dive", "glide_brake", "death", "activate_shaman"})
     modes.parts.push_back({"mode", name, {}, {{"anim", "", {}, {text("anim_file", std::string("Y:\\Data\\") + name + ".anm")}}}});
+  // These have several animations.
+  for (const char* name : {"idle_twitch", "idle_twitch_world1", "idle_twitch_world3"}) {
+    TextPart mode{"mode", name, {}, {{"prop", "", {}, {}}}};
+    for (int i = 0; i < 5; ++i)
+      mode.parts.push_back({"anim", "", {}, {text("anim_file", std::string("Y:\\Data\\") + name + std::to_string(i) + ".anm")}});
+    modes.parts.push_back(std::move(mode));
+  }
   // Sounds at two moments of an animation. Only the event 1 plays them.
   const auto sound = [&](double time, const char* file, double kind, double flags) {
     const TextPart event{"event", "Play sound", {}, {{"a", "", {kind}, {}}, text("soundfile", file), {"sc", "", {2}, {}},
@@ -1234,6 +1273,7 @@ static void TestSettings() {
   const auto read = VexxSettings::Read({actor}, error);
   CHECK(read && read->jumpSpeed == 7 && read->gravity == 7 && read->Get(Clip::Slide).file == "data\\slope_slide.anm");
   CHECK(read && read->model.ends_with("data\\vexx.atf"));
+  CHECK(read && read->Get(Clip::Startle).file == "data\\idle_twitch2.anm" && read->Get(Clip::Scout).file == "data\\idle_twitch_world30.anm");
   const auto& sounds = read ? read->Get(Clip::Run).sounds : std::vector<VexxSound>{};
   CHECK(sounds.size() == 2 && read->Get(Clip::Walk).sounds.empty());
   if (sounds.size() == 2) {
@@ -1354,6 +1394,7 @@ int main() {
   TestFriction();
   TestJumping();
   TestCrouching();
+  TestTwitches();
   TestObstacles();
   TestWalls();
   TestLedges();

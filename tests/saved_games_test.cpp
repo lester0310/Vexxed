@@ -22,7 +22,7 @@ static SavedValueList ReadList(const std::string& text) { return ParseSavedValue
 
 static std::map<std::string, SavedValueList> Lists() {
   return {{kHearts, ReadList("*Key = 1\n*Value = \"First (save)\"\n*Key = 2\n*Value = \"Second (SAVE)\"\n*Key = 82\n*Value = \"Other (save)\"\n")},
-          {kGame, ReadList("; a comment\n*Key = 1\n*Value = \"World (save) <4>\"\n*Key = 2\n*Value = \"Not kept <7>\"\n")},
+          {kGame, ReadList("; a comment\n*Key = 1\n*Value = \"World (save) <4>\"\n*Key = 2\n*Value = \"Not kept <7>\"\n*Key = 3\n*Value = \"Lasts <1> (Persistent)\"\n")},
           {kOptions, ReadList("*Key=6\n*Value=\"Language\"\n*Key=7\n*Value=\"Volume <2600>\"\n")}};
 }
 
@@ -41,6 +41,7 @@ static void TestGames(const std::filesystem::path& folder) {
   SavedGames games(Lists(), folder);
   const auto first = games.FirstValues();
   CHECK(first.at({kGame, 1}) == 4 && first.at({kGame, 2}) == 7);
+  CHECK((games.PassingValues() == SavedGames::Values{{{kGame, 2}, 7}, {{kOptions, 6}, 0}, {{kOptions, 7}, 2600}}));
 
   auto values = first;
   auto answer = Ask(games, 3, "game", values); // is there room?

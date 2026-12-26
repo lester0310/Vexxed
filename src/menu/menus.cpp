@@ -17,7 +17,7 @@ constexpr int kFramesInFlight = 4;
 
 Menus::Menus(GameFiles& files, ParticleEffects::Files effectFiles, SoundPlayer* sounds, SavedGames savedGames, Program program)
     : saved(savedGames.FirstValues()), m_files(files), m_effectFiles(std::move(effectFiles)), m_sounds(sounds), m_program(std::move(program)),
-      m_savedGames(std::move(savedGames)), m_firstValues(saved) {}
+      m_savedGames(std::move(savedGames)), m_firstValues(saved), m_passingValues(m_savedGames.PassingValues()) {}
 
 bool Menus::IsMenu(const LinkedLevel& level) {
   bool hasScreen = false;
@@ -86,6 +86,7 @@ void Menus::Load(const std::string& level, const std::string& entrance) {
   std::printf("Menu %s\n", level.c_str());
   std::fflush(stdout);
   screen->Links().SetFirstValues(&m_firstValues);
+  screen->Links().SetPassingValues(&m_passingValues);
   m_screens.push_back(std::move(screen));
   m_isNew = true;
   m_screens.back()->Update(0, {}); // hides what must not be seen, before it is drawn for the first time

@@ -1,6 +1,7 @@
 #include "stage.hpp"
 
 #include "game/level_links.hpp"
+#include "menu/level_name.hpp"
 
 #include "video/picture.hpp"
 #include "video/text.hpp"
@@ -42,7 +43,9 @@ std::unique_ptr<Stage> Stage::Load(GameFiles& files, const std::set<std::string>
   for (std::size_t i = 0; i < stage->m_buttons.size(); ++i)
     if (!(stage->m_buttons[i] = LoadPicture(files, pictures + "fonts\\button" + std::to_string(i + 1) + ".tgax", error)))
       std::fprintf(stderr, "WARNING: The picture of button %zu is missing: %s\n", i + 1, error.c_str());
-  for (const std::string& file : textFiles)
+  std::set<std::string> all = textFiles;
+  all.insert(LevelName::kTexts);
+  for (const std::string& file : all)
     for (const std::string& name : std::set<std::string, std::greater<>>{TranslatedName(file, language), file}) {
       std::string problem;
       const auto contents = files.Read(name, problem);
@@ -100,12 +103,32 @@ void Stage::Handle(std::size_t object, const LinkEvent& event) {
 
 std::vector<Messages::Told> Stage::Update(float seconds, const Messages::Buttons& buttons) {
   constexpr float kBarTime = 1.1f;
+  m_seconds += seconds;
   m_bars = std::clamp(m_bars + (m_wantsBars ? seconds : -seconds) / kBarTime, 0.0f, 1.0f);
   return m_messages.Update(seconds, buttons);
 }
 
+// The place and the letters are from the files of the two widgets. In a wide window it stays at the right edge.
+void Stage::DrawName(float side) const {
+  const auto writings = LevelName::At(m_seconds);
+  const std::string text = writings.empty() ? std::string() : FindText(LevelName::kTexts, LevelName::TextNumber(m_world));
+  if (text.empty())
+    return;
+  constexpr float kRight = 585, kMiddle = 60, kWidth = 1.2f, kHeight = 1.4f, kShadow = 3;
+  for (const LevelName::Writing& writing : writings) {
+    const Letters& letters = writing.isAstaran ? m_oldLetters : m_letters;
+    const float height = kHeight * writing.height;
+    const float x = kRight + side - letters.font.Width(text) * kWidth, y = kMiddle - letters.font.LineHeight() * height / 2;
+    const auto opacity = static_cast<std::uint8_t>(std::lround(writing.opacity * 255));
+    const Color black{0, 0, 0, opacity}, white{255, 255, 255, opacity};
+    PrintText(letters.font, letters.texture, text, x + kShadow * kWidth, y + kShadow * height, {kWidth, black, black, height});
+    PrintText(letters.font, letters.texture, text, x, y, {kWidth, white, white, height});
+  }
+}
+
 void Stage::Draw() const {
   const float side = std::max((PictureShape() * kScreenHeight - kScreenWidth) / 2, 0.0f) + 1; // what a wide window shows more
+  DrawName(side - 1);
   if (m_bars > 0) { // CLetterBoxBars::Render
     constexpr float kUpper = 0.21f * kScreenHeight, kLower = 0.26f * kScreenHeight, kBottom = 1.01f * kScreenHeight;
     const float in = (1 - std::cos(m_bars * 3.14159265f)) / 2;

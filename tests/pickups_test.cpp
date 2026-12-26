@@ -1,4 +1,5 @@
 // Tests of what Vexx takes and of objects that appear while the game runs, with a level made here.
+#include "game/blow_targets.hpp"
 #include "game/level_links.hpp"
 #include "link_builder.hpp"
 
@@ -70,6 +71,26 @@ struct Scene {
 static TextPart Sound() { return Event("Play sound", {Value("targetid", 0)}); }
 static TextPart CountOne(int item) { return Event("Hist", {Words("hstf", kGame), Value("itm", item), Value("val", 1), Value("fnc", 1)}); }
 
+static void TestTargets() {
+  Scene scene;
+  LinkedLevel::Type type;
+  type.health = 2;
+  type.targets = {{{0, 1, 0}, 1}};
+  LinkedLevel::Object& target = scene.Add({}, {10, 0, 0});
+  target.type = std::make_shared<LinkedLevel::Type>(type);
+  scene.Add({}, {10, 0, 0}).type = std::make_shared<LinkedLevel::Type>(); // cannot be struck
+  scene.Start();
+  BlowTargets targets(scene.level);
+  const auto strike = [&](Vector from, Vector to, int number, float damage = 1) { return targets.Strike(*scene.links, from, to, 0.5f, number, damage); };
+  CHECK(strike({0, 1, 0}, {8.4f, 1, 0}, 1).empty() && strike({10, 3, -5}, {10, 3, 5}, 1).empty()); // too short, and above it
+  CHECK(strike({0, 1, 0}, {20, 1, 0}, 1, 0).empty());                                              // hurts nobody
+  const auto first = strike({0, 1, 0}, {20, 1, 0}, 1); // goes through it; both ends are far away
+  CHECK(first.size() == 1 && first[0].object == 2 && first[0].health == 1);
+  CHECK(strike({10, 1, 0}, {10, 1, 0}, 1).empty()); // the same attack
+  const auto second = strike({10, 1, 0}, {10, 1, 0}, 2, 5);
+  CHECK(second.size() == 1 && second[0].health == 0 && strike({10, 1, 0}, {10, 1, 0}, 3).empty());
+}
+
 static void TestTakingOnce() {
   Scene scene;
   scene.Add({LinkOf(Cause("Taken"), {Sound(), CountOne(7), Event("Remove")})}, {10, 0, 0});
@@ -132,7 +153,13 @@ static void TestInstanceValues() {
   scene.Start(LevelLinks::SavedValues(scene.links->Saved())); // the same level again: it is not there any more
   scene.Step(1 / 60.0f, 5);
   CHECK(scene.log.sounds.size() == 1 && scene.links->Get(2).isRemoved);
-  scene.Step(0.5f, 3); // now this is forgotten
+  const std::string game = "data\\history\\game.hst";
+  const LevelLinks::SavedValues passing{{{game, 7}, 0}, {{game, 53}, 1}};
+  scene.links->SetPassingValues(&passing);
+  for (const int item : {7, 9, 53})
+    scene.links->SetSaved(game, item, 100);
+  scene.Step(0.5f, 3); // now this is forgotten, and the shards with it, but not the hearts
+  CHECK(scene.links->Saved(game, 7) == 0 && scene.links->Saved(game, 9) == 100 && scene.links->Saved(game, 53) == 1);
   scene.Start(LevelLinks::SavedValues(scene.links->Saved()));
   scene.Step(1 / 60.0f, 5);
   CHECK(scene.log.sounds.size() == 2);
@@ -188,6 +215,7 @@ static void TestFallingHealth() {
 
 int main() {
   TestTakingOnce();
+  TestTargets();
   TestStayingCollected();
   TestInstanceValues();
   TestSpares();

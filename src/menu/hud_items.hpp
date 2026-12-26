@@ -1,15 +1,16 @@
-// What the display of the game shows while Vexx plays: at the top the hearts, soul jars and shards that he has, and at the bottom
-// his health with his lives, and the air that he has left under water. Without graphics, see hud.hpp.
+// What the display of the game shows while Vexx plays: at the top the hearts, soul jars and shards that he has, and the power of his claws;
+// at the bottom his health with his lives, and the air that he has left under water. Without graphics, see hud.hpp.
 //
 //   HudItems items;
 //   items.Update(values, passed); // once a frame
 //   for (const HudItem& item : items.Get()) ...
 //
-// The rules follow GameHUD.cpp, InventoryCounters.cpp and HealthMeter.cpp of Vexx Decompiled. See docs/notes/hud.md.
+// The rules follow GameHUD.cpp, InventoryCounters.cpp, HealthMeter.cpp and PowerBar.cpp of Vexx Decompiled. See docs/notes/hud.md.
 #pragma once
 
 #include "files/vector.hpp"
 
+#include <array>
 #include <optional>
 #include <random>
 #include <vector>
@@ -22,18 +23,22 @@ struct HudValues {
   };
   int hearts = 0, jars = 0, shards = 0, lives = 0;
   float health = 0;       // from 0 to 6
+  int power = 0, mostPower = 0; // of his claws: a bar for each 100
+  int newPower = 0;             // since the last update; `power` has it already
   std::optional<Air> air; // only under water
   bool isHidden = false;  // everything moves out of the picture, for example for a film scene
 };
 
 struct HudItem {
-  enum class Kind { Heart, Jar, Shard, Meter, Wedge, Air, Number };
+  enum class Kind { Heart, Jar, Shard, Meter, Wedge, Air, PowerBar, Power, Number };
   Kind kind = Kind::Heart;
-  float x = 0, y = 0; // the middle of a picture, or the middle of the top of a number, as parts of the screen
+  float x = 0, y = 0; // the middle of a picture (of Power: the middle of its right end), or the middle of the top of a number, as parts of the screen
   float width = 1, height = 1; // times the size of the picture or the letters
   Vector color{1, 1, 1};       // of a number: only the lower ends of its digits
   float opacity = 1;
   int number = 0;
+  bool isPower = false; // a number: at the right, where its last digit is at `x`
+  bool hasPlus = false;
 };
 
 class HudItems {
@@ -60,6 +65,8 @@ private:
 
   void UpdateCounter(Counter& counter, int value, float seconds);
   void UpdateHealth(const HudValues& values, float seconds);
+  void UpdatePower(int power, int most, float seconds);
+  void UpdateGains(int gained, float seconds);
   void UpdateAir(const HudValues::Air& air, float x, float y, float seconds);
   void AddBubble(const HudValues::Air& air, float x, float y);
   float Random(float low, float high);
@@ -70,6 +77,16 @@ private:
   float m_livesChanged = 1, m_livesOpacity = 0;
   int m_flash = 0;       // which step of the flashing of the last piece; 0: none
   float m_flashTime = 0; // that is left of it
+  std::array<float, 6> m_barsGrown{}; // each bar: from 0, 1 when it has its size
+  int m_bars = 0;
+  struct Gain {
+    int amount;
+    float age; // 1: it has reached the bars
+  };
+  std::vector<Gain> m_gains; // the newest first
+  int m_gained = 0;          // what has reached the bars lately
+  float m_gainedShown = 0;   // seconds
+  float m_powerFlash = 0; // seconds; only while all bars are full
   float m_airShown = 0;
   float m_untilBubble = 0;
   std::vector<Bubble> m_bubbles;

@@ -221,7 +221,7 @@ goal = "One level can be played from start to finish."
   [[milestone.task]]
   title = "Health, hearts and lives"
   status = "doing"
-  note = "The display shows health, lives, air, hearts, soul jars and shards. Vexx collects them, creatures leave health, a heart is saved and stays collected, and a death costs a life (docs/notes/hud.md). Without lives, the game is over. Missing: an extra life and the heart for 100 shards were not seen yet, and he does not blink after he was hurt."
+  note = "The display shows health, lives, air, hearts, soul jars, shards, the name of the world and the power of the claws. Vexx collects them, creatures leave health, a heart is saved and stays collected, and a death costs a life and gives the shards and soul jars of the level back (docs/notes/hud.md). Without lives, the game is over. Missing: what full power does; an extra life and the heart for 100 shards were not seen yet, and he does not blink after he was hurt."
 
   [[milestone.task]]
   title = "The hub, the choice of a heart, and the rifts"

@@ -455,6 +455,8 @@ struct Scene {
   enum class Saving { No, Wanted, Now };
   Saving saving = Saving::No; // the game, after he has taken a heart
   bool isGameOver = false;    // he has lost his last life
+  bool hadBars = false;       // the dark bars of a scene
+  bool knowsDeath = false;    // the links of Vexx have heard of his death
   bool hasGameOver = false;   // there are menus that can show that
   vexxed::ScreenFlashes flashes;
   vexxed::ScreenShakes shakes;
@@ -493,6 +495,7 @@ struct Scene {
   std::optional<vexxed::CameraPath> path; // of the camera, for a video
   std::unique_ptr<Sounds> sounds; // null: the program is silent
   const vexxed::LevelLinks::SavedValues* firstValues = nullptr; // of a new game; null: all 0
+  const vexxed::LevelLinks::SavedValues* passingValues = nullptr; // what his death sets back
   vexxed::LevelLinks::Output* menus = nullptr; // for a level that is a part of the menus
   vexxed::LevelLinks::Output* menusOnTop = nullptr; // for one in which Vexx plays: its links can open menus
   vexxed::Hub hub;
@@ -507,12 +510,21 @@ struct Scene {
     std::optional<vexxed::Matrix> through;       // from this level to it
     std::optional<vexxed::RiftSurface> surface;  // of the other side
     vexxed::RiftCut cut;
+    vexxed::RiftCut cutHere;                     // of this level, without what is behind the rift
     bool isNew = true;                           // it was not drawn yet
+  };
+  // The level from which Vexx has come, as long as the camera is still in it: the picture is one of that level, with this one in the rift.
+  struct Left {
+    Scene* scene;
+    vexxed::Portals::Opening opening; // in it
+    vexxed::Matrix through;           // from it to this level
+    vexxed::RiftCut cut;              // of its models
   };
   std::optional<vexxed::Portals::Opening> opening;
   std::unique_ptr<Behind> behind;
   std::optional<vexxed::RiftSurface> cameFrom; // until the camera is through too
   vexxed::RiftCut cut;                          // for this time
+  std::optional<Left> left;                     // for this time
 
   vexxed::Mixer* FindMixer() { return sounds ? &sounds->mixer : movie ? &movie->mixer : nullptr; }
 };
@@ -814,6 +826,12 @@ void SetVexx(Scene& scene, const vexxed::LinkParameters& parameters) {
     scene.vexx->play.Protect(on);
 }
 
+// The event "jfeat". TODO: 1 and 2, the camera for fights
+void LetTwitch(Scene& scene, std::uint32_t actions) {
+  if (constexpr std::uint32_t kOn = 4, kOff = 8; scene.vexx && (actions & (kOn | kOff)) != 0)
+    scene.vexx->play.LetTwitch((actions & kOn) != 0);
+}
+
 // Lets the objects of the level react: `objects` and `characters` are their numbers for each model and character. Without
 // this, the level can still be shown.
 void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vector<std::vector<std::size_t>>& objects,
@@ -906,6 +924,8 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
           scene.pictureEffects.Handle(event);
         else if (event.kind == vexxed::EventKind::Countdown)
           scene.countdowns.Handle(object, event.parameters);
+        else if (event.kind == vexxed::EventKind::VexxFeatures)
+          LetTwitch(scene, event.parameters.Bits("a"));
         else if (event.kind == vexxed::EventKind::Mesh)
           ChangeLook(scene, event.parameters.Text("fi"));
         else if (event.kind == vexxed::EventKind::Set)
@@ -919,6 +939,7 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
       }});
   if (scene.firstValues)
     scene.reactions->Links().SetFirstValues(scene.firstValues);
+  scene.reactions->Links().SetPassingValues(scene.passingValues);
   for (std::size_t i = 0; i < objects.size(); ++i)
     scene.reactions->AddModels(i, objects[i]);
   for (std::size_t i = 0; i < characters.size(); ++i)
@@ -1630,7 +1651,7 @@ void StrikeVexx(Scene& scene, std::size_t object, const vexxed::LinkEvent& event
 }
 
 constexpr char kGameValues[] = "data\\history\\game.hst";
-enum GameValue { kLives = 1, kHealth = 2, kShards = 7, kJars = 8, kHearts = 9, kSumoRound = 53, kSumoRoundsWon = 54 };
+enum GameValue { kLives = 1, kHealth = 2, kShards = 7, kJars = 8, kHearts = 9, kWorld = 52, kSumoRound = 53, kSumoRoundsWon = 54, kPower = 96, kMostPower = 97, kNewPower = 115 };
 
 // The two later forms of Yabu
 constexpr char kMonsterYabu[] = "Bosses: MonsterYabu", kSecondYabu[] = "Bosses: NormalYabu2";
@@ -1641,7 +1662,9 @@ void TellAboutHit(Scene& scene, std::size_t object, const vexxed::Creatures::Eve
   trigger.number = static_cast<int>(event.attack);
   const float health = scene.creatures->all.Get(event.creature).health;
   trigger.kind = vexxed::CauseKind::HitByVexx;
-  trigger.bits = event.amount > 0 ? 1 : 2;
+  constexpr std::uint32_t kDamage = 1, kNoDamage = 2, kCreature = 4;
+  trigger.bits = (event.amount > 0 ? kDamage : kNoDamage) | kCreature;
+  scene.reactions->Tell(scene.vexxEffects->object, trigger); // CPlayerAttack tells both: the sparks, the sound and the power are his links
   scene.reactions->Tell(object, trigger);
   if (event.amount > 0) {
     trigger.kind = vexxed::CauseKind::Damaged;
@@ -2033,7 +2056,15 @@ void UpdateLife(Scene& scene) {
   auto& play = scene.vexx->play;
   auto& links = scene.reactions->Links();
   play.SetLastLife(scene.hasGameOver && links.Saved(kGameValues, kLives) == 1);
-  const bool hasDied = play.TakeDeath();
+  const bool hasDied = play.TakeDeath(), isDead = hasDied || play.Get().IsDying();
+  // CPlayerObject::HandleDeath, at the start of his death. His links take his power, and set back what is neither saved nor lasting: the shards
+  // and soul jars that he has, and which of them he has taken from the level.
+  if (isDead && !std::exchange(scene.knowsDeath, true) && scene.vexxEffects) {
+    vexxed::LinkTrigger trigger;
+    trigger.kind = vexxed::CauseKind::Died;
+    scene.reactions->Tell(scene.vexxEffects->object, trigger);
+  }
+  scene.knowsDeath = isDead;
   if (hasDied) {
     const auto first = scene.firstValues ? scene.firstValues->find({kGameValues, kLives}) : vexxed::LevelLinks::SavedValues::const_iterator();
     const int lives = links.Saved(kGameValues, kLives), full = scene.firstValues && first != scene.firstValues->end() ? first->second : 5;
@@ -2133,6 +2164,15 @@ void UpdateHud(Scene& scene, float passed) {
   if (scene.reactions) {
     const auto saved = [&](int item) { return scene.reactions->Links().Saved(kGameValues, item); };
     std::tie(values.hearts, values.jars, values.shards, values.lives) = std::tuple(saved(kHearts), saved(kJars), saved(kShards), saved(kLives));
+  }
+  if (scene.reactions) {
+    // CPowerBar::Update. The original collects the new power for as long as creatures are kept in the air; the port does not know that.
+    auto& links = scene.reactions->Links();
+    values.mostPower = links.Saved(kGameValues, kMostPower);
+    values.newPower = std::max(links.Saved(kGameValues, kNewPower), 0);
+    values.power = std::min(links.Saved(kGameValues, kPower) + values.newPower, values.mostPower);
+    links.SetSaved(kGameValues, kPower, values.power);
+    links.SetSaved(kGameValues, kNewPower, 0);
   }
   values.health = vexx.health;
   if (const auto air = vexx.AirLeft())
@@ -2255,8 +2295,10 @@ bool LoadLevel(vexxed::GameFiles& files, const Options& options, const vexxed::L
     return false;
   }
   if (!scene.firstValues) { // the menus are not there, which know them otherwise
-    static const auto kFirstValues = vexxed::SavedGames(ReadSavedValueLists(files), {}).FirstValues();
+    static const vexxed::SavedGames kGames(ReadSavedValueLists(files), {});
+    static const auto kFirstValues = kGames.FirstValues(), kPassingValues = kGames.PassingValues();
     scene.firstValues = &kFirstValues;
+    scene.passingValues = &kPassingValues;
   }
   if (scene.links) {
     auto values = saved.empty() ? *scene.firstValues : saved;
@@ -2440,6 +2482,13 @@ void UpdateStage(Scene& scene, const vexxed::CameraControls& controls, float pas
     const std::uint32_t pressed = controls.menu & ~scene.heldButtons;
     const int choice = (pressed & Button::kY) != 0 ? 1 : (pressed & Button::kX) != 0 ? 2 : (pressed & Button::kA) != 0 ? 3 : (pressed & Button::kB) != 0 ? 4 : 0;
     const bool hadController = scene.stage->HasController();
+    if (scene.reactions) {
+      const int world = scene.reactions->Links().Saved(kGameValues, kWorld);
+      scene.stage->SetWorld(world);
+      scene.vexx->play.SetWorld(world);
+    }
+    if (const bool hasBars = scene.stage->WantsBars(); std::exchange(scene.hadBars, hasBars) != hasBars)
+      scene.vexx->play.LetTwitch(!hasBars); // autospawnadministrator.atr: "LetterBoxOn" and "LetterBoxOff"
     for (const Messages::Told& told : scene.stage->Update(real, {(controls.menu & Button::kA) != 0, (pressed & Button::kA) != 0, choice})) {
       LinkTrigger trigger;
       trigger.kind = CauseKind::Message;
@@ -2576,6 +2625,41 @@ void DrawBehind(Scene& scene, Mtx view, float seconds) {
   vexxed::SetUpInnerCamera(camera, FarthestView(scene), view, fieldOfView);
 }
 
+// The level from which he has come, around the picture of this one. It stands still.
+void DrawLeft(Scene& scene, Mtx view, float seconds) {
+  using namespace vexxed::vector_math;
+  std::array<f32, 7> projection;
+  GXGetProjectionv(projection.data());
+  const float fieldOfView = 2 * std::atan(1 / projection[3]) * (180 / 3.14159265f);
+  auto& [other, opening, through, cut] = *scene.left;
+  const vexxed::Matrix here = ToMatrix(view), camera = vexxed::Multiply(here, through);
+  std::array<vexxed::Vector, 4> corners = opening.corners;
+  for (vexxed::Vector& corner : corners)
+    corner = vexxed::Transform(camera, corner);
+  // So near, the opening is all around the picture, but its surface would be cut off by what the camera leaves out.
+  constexpr float kNearest = 0.4f;
+  if (std::fabs(Dot(Direction(Cross(corners[1] - corners[0], corners[3] - corners[0]), {0, 0, 1}), corners[0])) < kNearest)
+    return;
+  vexxed::KeepOpening(corners, FarthestView(*other), fieldOfView);
+  Mtx there;
+  vexxed::SetUpInnerCamera(camera, FarthestView(*other), there, fieldOfView);
+  vexxed::HideShadow();
+  if (other->reactions) {
+    vexxed::SetFog(other->reactions->Links().Fog());
+    vexxed::SetLights(other->reactions->Links().Lights(), there);
+  }
+  vexxed::UseFog(vexxed::FogUse::Usual);
+  if (other->vexx)
+    other->levelCharacters[other->vexx->number].places.clear(); // he is here
+  cut.Swap(other->level);
+  vexxed::DrawModels(other->level, other->levelCharacters, there, other->seconds);
+  cut.Swap(other->level);
+  if (other->effects)
+    other->effects->Draw(there, seconds, false);
+  vexxed::UseFog(vexxed::FogUse::None);
+  vexxed::SetUpInnerCamera(here, FarthestView(scene), view, fieldOfView);
+}
+
 // Vexx and the creatures flash after a hit.
 void ShowHits(Scene& scene, float passed) {
   auto& [looks, vexxFlash, flashes] = scene.hits;
@@ -2669,6 +2753,8 @@ void DrawScene(const Options& options, Scene& scene, long frame, float seconds, 
       }
       if (scene.cameFrom && !vexxed::LimitToFront(*scene.cameFrom, ToMatrix(view)))
         scene.cameFrom.reset();
+      if (!scene.cameFrom)
+        scene.left.reset();
       if (scene.cameFrom)
         scene.cut.Swap(scene.level);
       ShowHits(scene, passed);
@@ -2685,6 +2771,8 @@ void DrawScene(const Options& options, Scene& scene, long frame, float seconds, 
         scene.effects->Draw(view, seconds, frame == 0);
     }
     vexxed::UseFog(vexxed::FogUse::None);
+    if (scene.left && !scene.showsSolids)
+      DrawLeft(scene, view, seconds);
     scene.pictureEffects.Update(passed);
     if (!scene.showsSolids)
       vexxed::DrawPictureEffects(scene.pictureEffects);
@@ -2868,6 +2956,7 @@ std::unique_ptr<Scene> GoThrough(const Scene::Door& door, Options& options, cons
   }
   auto scene = std::make_unique<Scene>();
   scene->firstValues = before.firstValues;
+  scene->passingValues = before.passingValues;
   scene->menusOnTop = before.menusOnTop;
   if (!LoadScene(changed, before.reactions ? before.reactions->Links().Saved() : vexxed::LevelLinks::SavedValues{}, *scene, error))
     return nullptr;
@@ -2903,6 +2992,7 @@ void OpenRift(Scene& scene, const Options& options, bool waits) {
     behind->options->from.reset();
     auto next = std::make_unique<Scene>();
     next->firstValues = scene.firstValues;
+    next->passingValues = scene.passingValues;
     next->menusOnTop = scene.menusOnTop;
     behind->loading = std::async(std::launch::async, [next = std::move(next), &to = *behind->options, &error = behind->error,
                                                       saved = scene.reactions->Links().Saved()]() mutable {
@@ -2919,6 +3009,7 @@ void OpenRift(Scene& scene, const Options& options, bool waits) {
   const vexxed::Vector there = vexxed::Transform(*behind->through, middle), front = Direction(vexxed::Transform(*behind->through, middle + back) - there, {0, 0, 1});
   behind->surface = vexxed::RiftSurface{there, front};
   behind->cut = vexxed::RiftCut(behind->scene->level, *behind->surface);
+  behind->cutHere = vexxed::RiftCut(scene.level, {middle, back * -1});
 }
 
 // Goes through the rift without a break. Returns nothing if it must be done like a door.
@@ -2942,6 +3033,8 @@ std::unique_ptr<Scene> GoThroughRift(const Scene::Door& door, Options& options, 
   next->vexx->play.GoThrough(before.vexx->play, *behind.through, behind.surface->middle, behind.surface->front);
   next->cameFrom = behind.surface;
   next->cut = std::move(behind.cut);
+  if (before.opening && before.opening->way.level == door.level)
+    next->left = Scene::Left{&before, *before.opening, *behind.through, std::move(behind.cutHere)};
   next->hud = std::move(before.hud); // it does not move in again
   std::printf("Vexx goes through a rift to %s\n", options.level.c_str());
   std::fflush(stdout);
@@ -3103,11 +3196,13 @@ int main(int argc, char* argv[]) {
   std::unique_ptr<Scene> levelBefore; // the graphics may still need it for a moment
   constexpr long kFramesInFlight = 4;
   long levelFrames = 0;               // since the start of the level, like `levelStart`
+  long framesAlone = 0;               // since the level before was drawn for the last time
   float levelStart = 0;
   // Shows this level from now on. Loading it is not a slow frame.
   const auto enter = [&](std::unique_ptr<Scene> next) {
     startSound(*next);
     levelBefore = std::exchange(level, std::move(next));
+    framesAlone = 0;
     levelFrames = 0;
     const std::chrono::duration<float> passed = std::chrono::steady_clock::now() - start;
     levelStart = recorder ? static_cast<float>(frames) / vexxed::Recorder::kFramesPerSecond : passed.count();
@@ -3183,7 +3278,10 @@ int main(int argc, char* argv[]) {
     if (scene.showsTimes)
       DrawTimes(scene.times);
     ++frames;
-    if (++levelFrames > kFramesInFlight)
+    ++levelFrames;
+    if (scene.left)
+      framesAlone = 0;
+    else if (++framesAlone > kFramesInFlight)
       levelBefore.reset();
     if (recorder) {
       if (frames > 2) // the first frame has not been cleared yet
@@ -3244,6 +3342,7 @@ int main(int argc, char* argv[]) {
       changed.play = isPlace && !isBackground;
       auto next = std::make_unique<Scene>();
       next->firstValues = &menus->FirstValues();
+      next->passingValues = &menus->PassingValues();
       if (isBackground)
         next->menus = &menus->ForWorld();
       else

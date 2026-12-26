@@ -18,6 +18,7 @@
 #include <cstdint>
 #include <functional>
 #include <optional>
+#include <random>
 #include <string_view>
 
 namespace vexxed {
@@ -94,6 +95,9 @@ public:
   void FakeRun(bool runs); // false: he stands still again
   // What a link lets him do: "get_stone_powerup" and the like, "lose_powerup", and "idle" or "fall" to end the first ones
   void ChangePower(std::string_view mode);
+  // The small movements while he stands: links and scenes switch them off, and some belong to a world (the value 52 of game.hst).
+  void LetTwitch(bool on);
+  void SetWorld(int world) { m_world = world; }
   bool IsGliding() const { return action >= Action::Glide && action <= Action::GlideBrake; }
   void Shock(); // for some time he can do nothing
   void Struggle(bool isStrong); // against what holds him
@@ -250,6 +254,7 @@ private:
 
   // vexx_powers.cpp
   void LosePower();
+  void Twitch(const VexxSettings& settings);
   bool StartGliding(const VexxSettings& settings, const SolidWorld& world); // if he has wings, and is high enough
   void Glide(const VexxSettings& settings, const SolidWorld& world, const VexxControls& controls);
   void StartBurstLeap(const VexxSettings& settings);
@@ -311,6 +316,12 @@ private:
   bool m_wasReleased = false;   // the attack button, while he charges
   bool m_mayKick = true, m_mayBlast = true; // once in each jump
   bool m_landedSoftly = false;
+  std::optional<Clip> m_twitch; // a small movement while he stands
+  float m_untilTwitch = -1;     // seconds until the next one; below 0: not chosen yet
+  float m_twitchTime = 0;       // since it began
+  bool m_mayTwitch = true;
+  int m_world = 0;
+  std::minstd_rand m_random;
   bool m_crouchHeld = false;
   bool m_afterLongJump = false; // he falls, or skids after landing, at the end of a long jump
   bool m_ranOffEdge = false;    // he falls without having jumped

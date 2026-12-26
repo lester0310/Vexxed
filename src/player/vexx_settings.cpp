@@ -165,6 +165,9 @@ std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file
       {"fgroundblastholdtime", settings.blastHoldTime},
       {"fmintimebeforeswandiveallowed", settings.diveTime},
       {"mass", settings.mass},
+      {"fmintimebetweenidletwitches", settings.leastTwitchTime},
+      {"fmaxtimebetweenidletwitches", settings.mostTwitchTime},
+      {"fworldspecifictwitchpercentchance", settings.worldTwitchChance},
       {"drage", settings.waterArea},
       {"fmaxwatersurfaceswimforce", settings.surfaceForce},
       {"fsurfaceturnspeed", settings.surfaceTurnSpeed},
@@ -230,6 +233,7 @@ std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file
   constexpr struct {
     Clip clip;
     const char* mode;
+    int number = 0; // of its animation, if the mode has several
   } kModes[] = {
       {Clip::Idle, "idle"},           {Clip::Sneak, "sneak"},
       {Clip::Walk, "walk"},           {Clip::Jog, "jog"},
@@ -276,14 +280,21 @@ std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file
       {Clip::BurstLeap, "water_burst_leap"},
       {Clip::StoneRun, "stone_run"},  {Clip::Glide, "glide"}, {Clip::GlideDive, "glide_dive"}, {Clip::GlideBrake, "glide_brake"}, {Clip::Die, "death"},
       {Clip::Celebrate, "activate_shaman"},
+      {Clip::LookAround, "idle_twitch"}, {Clip::ScratchEar, "idle_twitch", 1}, {Clip::Startle, "idle_twitch", 2},
+      {Clip::LookLeft, "idle_twitch", 3}, {Clip::LookRight, "idle_twitch", 4}, {Clip::LookAtClaws, "idle_twitch_world1", 1},
+      {Clip::Scout, "idle_twitch_world3"},
   };
   static_assert(sizeof(kModes) / sizeof(kModes[0]) == kClips);
-  for (const auto& [clip, name] : kModes) {
+  for (const auto& [clip, name, number] : kModes) {
     const TextPart* file = nullptr;
     const TextPart* used = nullptr;
     const TextPart* speed = nullptr;
     for (const TextPart& mode : modes->parts) {
-      const TextPart* animation = CleanFileName(mode.text) == name ? mode.Find("anim") : nullptr;
+      const TextPart* animation = nullptr;
+      if (int left = number; CleanFileName(mode.text) == name)
+        for (const TextPart& part : mode.parts)
+          if (part.name == "anim" && left-- == 0)
+            animation = &part;
       if (animation && !file) {
         file = animation->Find("anim_file");
         used = animation;

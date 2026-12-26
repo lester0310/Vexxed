@@ -199,7 +199,7 @@ Tests with `C`, `V1`, `V2`:
 | `ModeChange` | 41 | 207 | 0 | It does something else now: `Old`, `New`, names of `MODES`; empty fits all |
 | `Counter` | 217 | 0 | 0 | Its counter `N` got a value: `C` and `V` compare the new one, `OC` and `OV` the old one. 0 =, 1 not, 2 <, 3 <=, 4 >, 5 >=; without `C` it is 5 |
 | `Platform` | 194 | 0 | 0 | A platform that sinks: `C` 1 is down, 2 is up again |
-| `JHit` | 62 | 98 | 0 | Vexx hit it, or it was in the way (sent to Vexx then): `Atta` one of these attacks, `Kind` 1 with damage, 2 without, and 4 or 8, 16 or 32 in the same way for two other facts; all must fit. `Over` 2: other links of this kind do not happen (3 times) |
+| `JHit` | 62 | 98 | 0 | Vexx hit it, or it was in the way. The original tells it and Vexx; the port tells Vexx only about creatures: `Atta` one of these attacks, `Kind` 1 with damage, 2 without, and 4 or 8, 16 or 32 in the same way for two other facts; all must fit. `Over` 2: other links of this kind do not happen (3 times) |
 | `PathArrive` | 153 | 3 | 0 | It reached a point of its path: `Node` from 1, 0 any, below 0 the last; `PN` name of the path |
 | `PathDepart` | 136 | 0 | 0 | It left a point of its path. `Node` is compared with the point that comes next |
 | `Died` | 53 | 55 | 0 | It has no health left |
@@ -311,12 +311,12 @@ own. **Inferred** here means: from the names, not from the code.
 | `Force impulse` | 32 | 4 | 1 | Pushes all of `Types` in `Rad` away from the source, or with `FrcX`, `FrcY`, `FrcZ` |
 | `jcntdwn.` | 29 | 5 | 0 | A countdown on the screen, see [hud.md](hud.md): `A` bits 1 start (also without `A`), 2 begin again, 4 more time, 8 end, 16 end all, 32 pause, 64 go on, 128 save the time. `N` name, `T` seconds, `K` 1 counts up, `D` and `DP` digits, `F` 1 minutes, 2 zeros in front |
 | `jnote` | 0 | 0 | 32 | Sets one of four marks of Vexx: bits 1, 2, 4, 8. **Open:** what they do |
-| `jfeat` | 27 | 2 | 0 | `A` bits: 1 the fight camera on, 2 off, 8 no small movements while standing still, 4 (**inferred**) with them |
+| `jfeat` | 27 | 2 | 0 | `A` bits: 1 the fight camera on, 2 off (both missing in the port), 4 small movements while standing still on, 8 off |
 | `Group.` | 27 | 0 | 0 | A part of the level (fragment) `G`: bits of `A`: 5 move, 10 not, 17 draw, 34 not, 128 unload |
 | `VidStr.` | 26 | 0 | 0 | Film `VN`: `A` 0 play, 1 stop |
 | `HistCopy` | 24 | 0 | 0 | Copies items `S1` to `S2` of `Sf` to `Tf`, from `T1` on |
 | `Snd` | 20 | 0 | 0 | Volume `V` of the kinds of sounds `C` (bits) |
-| `Mesh` | 14 | 0 | 0 | Another model: `Fi` |
+| `Mesh` | 14 | 0 | 0 | Another model: `Fi`. All 14 are for Vexx: stone, and as usual again |
 | `InstV.` | 3 | 9 | 0 | Sets the number of `lc_iv`. **Inferred** |
 | `Stop timer` | 10 | 0 | 0 | The timer ends without a cause |
 | `RmblAD` | 6 | 3 | 0 | Turns rumble on or off. **Inferred** |
@@ -342,18 +342,29 @@ own. **Inferred** here means: from the names, not from the code.
 | `PlayPG` | 1 | 0 | 0 | `A` 0 plays, 1 stops the performance `Name` |
 | `Shadow` | 1 | 0 | 0 | Limits of the shadows |
 
+## Small movements while he stands
+
+If Vexx stands still for 10 to 15 seconds, he looks around, scratches his ear, or is startled (`BeginIdleTwitchAnim` in `PlayerObject.cpp`; `Vexx::Twitch` in the
+port). In half of the cases, the movement is one of the world he is in (`game.hst` 52, worlds 1 to 6), otherwise one of five for everywhere. `jfeat` switches them
+on and off. The links of `admin` do the same when a scene shows its bars and removes them, so the port does it with the bars. *Missing:* the camera for fights
+(`A` 1 and 2). Not compared with the running original.
+
 ## Blows on objects, and slow time
 
 Vexx's blows are balls that go from one point to another, and reach objects as they reach creatures. An object feels them if it or its type has the cause
 `JHit`, and if it is solid. `Atta` has one bit for each kind of attack, the first for `Slash1` (see `AttackKind`): 111 are all slashes, the uppercut and the
 kicks, and 128 is the ground blast. Each attack counts once for each object. Shatterspheres, lids, windows and buttons work this way.
 
-- TODO: objects with health that is not a creature's: the causes `Damage` and `Died` do not come. Burning ropes need that.
 - `PostRB`: the finished picture is drawn eight times, turned by -3 to 2.25 degrees, each with an opacity of a quarter (`RadialBlurFullscreenEffectPS2.cpp`; the port's code
   is in `src/video/picture_effects.cpp`). `PostMB` (4 times) and `PostSH` (3 times) are missing.
 - `Damaged` and `Died`: also for objects that are not creatures, if they have `health` and a link for one of the two. Each blow of Vexx takes its damage from it. Seen:
-  the four ropes in Rib City; after each one a block comes down, and the four are a staircase. Not seen: the two targets (`DummyEnemy.atr`) in `ac3`. Fire and
+  the four ropes in Rib City; after each one a block comes down, and the four are a staircase. Fire and
   creatures do not damage objects yet, and the smallest damage that counts (`mindamage`) is not read.
+- The two targets (`DummyEnemy.atr`) in `ac3` are the eyes of the stone statue. They cannot be seen: they are creatures of the plain kind `Creature`
+  without a model, with health 1 and a ball with a radius of 1 m. The first blow on each lights the eye. After both, the mouth shows the wraith heart
+  of the statue (number 26). The port has them in `src/game/blow_targets.cpp`. Seen, with Vexx put in front of the eyes; the way up was not
+  tried. **Decision:** a target feels nothing more when its health is gone. The original would tell its links about more blows, until it is
+  removed, and one eye could count twice. That Vexx bounces off such an invisible creature is missing.
 - `TimeWarp`: shatterspheres slow the level down to a tenth while they tell something. In the original each object has its kind of time: the usual, that
   of the cameras (`Camera.cpp`), or the real one (`VexxTextMessage.cpp`, `GameHUD.cpp`, `CountdownDisplay.cpp`). TODO: the camera behind Vexx still has the
   usual one here.

@@ -188,6 +188,8 @@ public:
   void SetLanguage(int language) { m_language = language; }
   // What the saved values are in a new game. They must stay where they are.
   void SetFirstValues(const SavedValues* values) { m_firstValues = values; }
+  // What the event "Hist" sets back when Vexx dies; see SavedGames::PassingValues
+  void SetPassingValues(const SavedValues* values) { m_passingValues = values; }
   // The animation of an object went on, in seconds. For those in LinkedLevel::Type::links.timed; call it after Update.
   void Animate(std::size_t object, std::string_view file, float from, float to, Output& output);
 
@@ -443,6 +445,7 @@ private:
   std::array<std::size_t, 5> m_fingers{kNone, kNone, kNone, kNone, kNone}; // of the level
   int m_language = 2; // British
   const SavedValues* m_firstValues = nullptr;
+  const SavedValues* m_passingValues = nullptr;
   SavedValues m_history;
   LevelFog m_fog = m_level.fog;
   std::vector<std::pair<std::size_t, LevelLight>> m_lights; // with their objects

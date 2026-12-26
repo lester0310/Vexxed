@@ -59,6 +59,7 @@ public:
   LevelLinks::SavedValues saved;
   int language = 2; // see LevelLinks::Language
   const LevelLinks::SavedValues& FirstValues() const { return m_firstValues; }
+  const LevelLinks::SavedValues& PassingValues() const { return m_passingValues; }
   const MenuScreen* Top() const { return m_screens.empty() ? nullptr : m_screens.back().get(); }
 
 private:
@@ -95,7 +96,7 @@ private:
   SoundPlayer* m_sounds;
   Program m_program;
   SavedGames m_savedGames;
-  LevelLinks::SavedValues m_firstValues;
+  LevelLinks::SavedValues m_firstValues, m_passingValues;
   std::vector<LinkEvent> m_cardEvents;
   const MenuScreen* m_movieFrom = nullptr; // the menu that started the movie
   ForWorldOutput m_forWorld{*this};
