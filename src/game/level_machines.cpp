@@ -111,6 +111,8 @@ void LevelLinks::StartPath(std::size_t object, const LevelPath& path) {
 void LevelLinks::PlaceOnPath(std::size_t object) {
   Object& one = m_objects[object];
   one.state.position = one.follower.Position();
+  if (const Platform* platform = PlatformOf(object))
+    one.state.position[1] -= platform->sinker.Depth();
   if (one.follower.Path()->Turns())
     one.state.degrees = DegreesOf(one.follower.Turn());
   SetPlace(object);

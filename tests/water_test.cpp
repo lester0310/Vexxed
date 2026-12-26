@@ -1,6 +1,7 @@
 // Checks how the water of a level is found, and how Vexx swims in it, with things made here. Needs no game files.
 #include "player/find_water.hpp"
 #include "player/play.hpp"
+#include "player/play.hpp"
 #include "player/vexx.hpp"
 
 #include <algorithm>
@@ -86,6 +87,26 @@ struct Try {
   }
   bool IsAtSurface() const { return vexx.action == Action::SurfaceIdle || vexx.action == Action::SurfaceSwim; }
 };
+
+// A level can hold him, for example while a door opens. Then swimming does not bring him from his place.
+static void TestStaying() {
+  const SolidWorld world = Pool(10, false);
+  const VexxSettings settings;
+  Play play({0, -5, 0}, 0, -100);
+  const VexxControls controls = Try::Swim(-1);
+  for (int i = 0; i < 30; ++i)
+    play.Update(settings, world, controls, {}, Vexx::kStep);
+  CHECK(play.Get().IsUnderWater());
+  const Vector place = play.Get().position;
+  for (int i = 0; i < 30; ++i) {
+    play.Stay();
+    play.Update(settings, world, controls, {}, Vexx::kStep);
+  }
+  CHECK(play.Get().IsUnderWater() && play.Get().position == place);
+  for (int i = 0; i < 30; ++i)
+    play.Update(settings, world, controls, {}, Vexx::kStep);
+  CHECK(play.Get().position != place);
+}
 
 static void TestShapes() {
   Water box;
@@ -274,6 +295,7 @@ static void TestCameraAtSurface() {
 
 int main() {
   TestShapes();
+  TestStaying();
   TestFinding();
   TestSurface();
   TestDiving();

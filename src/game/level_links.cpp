@@ -194,6 +194,8 @@ LevelLinks::LevelLinks(const LinkedLevel& level, std::uint32_t seed, SavedValues
       object.gravity = type.gravity;
       m_spares.push_back(i);
     }
+    if (from.platform.DoesSomething())
+      m_platforms.push_back({i, &from.platform, Sinker(from.platform)});
     if (!type.balls.empty())
       m_pickups.push_back(i);
     if (from.id != 0)
@@ -239,6 +241,8 @@ std::set<std::string> LevelLinks::FindTextFiles(const LinkedLevel& level) {
 }
 
 bool LevelLinks::FeelsTouch(const LinkedLevel::Object& object) {
+  if (object.platform.DoesSomething())
+    return true;
   for (const LinkSet* links : {&object.links, &object.type->links.links})
     if (links->Has(CauseKind::Collided) || links->Has(CauseKind::EmbarkedBy) || links->Has(CauseKind::DisembarkedBy))
       return true;
@@ -331,6 +335,8 @@ void LevelLinks::Update(float seconds, const Visitor* vexx, float day, Output& o
       ReadVexx();
     UpdateRegions();
     UpdateTouches();
+    m_fallSpeed = m_vexx.velocity[1];
+    UpdatePlatforms(seconds);
     TakePickups();
   }
   // Those that are added meanwhile stand at the end, and begin with the next frame.
@@ -522,6 +528,10 @@ void LevelLinks::UpdateTouches() {
   if (m_vexx.ground == m_ground)
     return;
   const std::size_t before = std::exchange(m_ground, m_vexx.ground);
+  if (before != kNone)
+    LeavePlatform(before);
+  if (m_ground != kNone)
+    EnterPlatform(m_ground);
   if (carries(before))
     Handle(before, TriggerByVexx(CauseKind::DisembarkedBy));
   if (carries(m_ground))
@@ -747,6 +757,10 @@ void LevelLinks::Happen(std::size_t self, const LinkEvent& event, std::uint32_t 
     return m_output->Strike(self, event);
   if (event.kind == EventKind::SpawnActor && !HasSpares(LinkedLevel::SpawnedFile(event)))
     return m_output->Spawn(self, event);
+  if (event.kind == EventKind::ForceImpulse)
+    return PushVexx(self, event.parameters);
+  if (event.kind == EventKind::ScreenShake)
+    return m_output->Direct(self, event);
   if (event.kind == EventKind::Velocity)
     return m_output->Throw(self, event);
   for (const std::size_t target : FindTargets(event.target, event.id, event.targetName, self, other))

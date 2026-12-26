@@ -30,6 +30,22 @@ void Vexx::JumpHigh(const VexxSettings& settings) {
   StartJump(settings, Action::HighJump);
 }
 
+// The mode NUDGED_INTENTIONAL: the jump button does not make him slower on his way up.
+void Vexx::Throw(const Vector& speed) {
+  if (IsDying() || action == Action::Celebrate || action == Action::Dangle)
+    return;
+  const Vector now = velocity + speed;
+  if (speed[1] > 0) {
+    m_wall.reset();
+    lean = bank = bob = 0;
+    StartInAir(Action::HighJump, now[1]);
+    m_isBounce = true;
+    m_mayKick = m_mayBlast = true;
+    m_sinceJumpPressed = 1000;
+  }
+  velocity = now;
+}
+
 float Vexx::Size() const {
   constexpr float kShrinks = 4, kShrinkTime = 0.4f, kLeast = 0.01f; // from the links of wraithheart.atr
   if (action != Action::Celebrate || m_actionTime <= kShrinks)
