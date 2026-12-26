@@ -303,6 +303,46 @@ void LevelLinks::Update(float seconds, const Visitor* vexx, float day, Output& o
   m_output = nullptr;
 }
 
+void LevelLinks::MoveCreature(std::size_t object, const Vector& position, const Vector& degrees, float height, Output& output) {
+  m_output = &output;
+  State& state = m_objects[object].state;
+  state.position = position;
+  state.degrees = degrees;
+  state.scale = m_level.objects[object].scale;
+  state.scale[1] *= height;
+  SetPlace(object);
+  m_output = nullptr;
+}
+
+void LevelLinks::SetCreatureMode(std::size_t object, std::string_view mode, Output& output) {
+  const auto& modes = m_level.objects[object].type->modes;
+  const auto found = std::find_if(modes.begin(), modes.end(), [&](const auto& one) { return SameName(one.name, mode); });
+  if (found == modes.end())
+    return;
+  m_output = &output;
+  LinkTrigger trigger;
+  trigger.kind = CauseKind::ModeChange;
+  trigger.previousName = std::exchange(m_objects[object].state.mode, found->name);
+  trigger.name = found->name;
+  m_objects[object].loop = 1;
+  m_output->SetMode(object, *found);
+  Handle(object, trigger);
+  m_output = nullptr;
+}
+
+void LevelLinks::Tell(std::size_t object, const LinkTrigger& trigger, Output& output) {
+  m_output = &output;
+  Handle(object, trigger);
+  m_output = nullptr;
+}
+
+void LevelLinks::RemoveCreature(std::size_t object, Output& output) {
+  m_output = &output;
+  if (!m_objects[object].state.isRemoved)
+    Remove(object);
+  m_output = nullptr;
+}
+
 void LevelLinks::Animate(std::size_t object, std::string_view file, float from, float to, Output& output) {
   Object& one = m_objects[object];
   if (!one.state.IsActive())
@@ -569,6 +609,8 @@ void LevelLinks::Happen(std::size_t self, const LinkEvent& event, std::uint32_t 
     return ChangeHistory(event.parameters);
   if (event.kind == EventKind::Level)
     return ChangeLevel(event.parameters);
+  if (event.kind == EventKind::VexxDamage || event.kind == EventKind::Damage)
+    return m_output->Strike(self, event);
   for (const std::size_t target : FindTargets(event.target, event.id, event.targetName, self, other))
     if (!m_objects[target].state.isRemoved && !Handles(self, event, target, other))
       Apply(self, event, target);

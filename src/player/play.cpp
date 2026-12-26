@@ -1,6 +1,7 @@
 #include "play.hpp"
 
 #include <cmath>
+#include <utility>
 
 namespace vexxed {
 
@@ -18,6 +19,19 @@ void Play::Restart() {
   m_carried = {};
   m_jump = m_attack = false;
   m_degreesRight = m_degreesUp = 0;
+}
+
+void Play::Hurt(const VexxSettings& settings, const Vector& source, float damage, const std::optional<Vector>& thrown) {
+  const Vexx::Action before = m_vexx.action;
+  m_vexx.Hurt(settings, source, damage, thrown);
+  if (m_vexx.action != before)
+    m_changesBetween.push_back({before, m_vexx.action, m_vexx.onGround});
+}
+
+void Play::Bounce(const VexxSettings& settings, bool isHigh) {
+  const Vexx::Action before = m_vexx.action;
+  m_vexx.Bounce(settings, isHigh);
+  m_changesBetween.push_back({before, m_vexx.action, false});
 }
 
 void Play::Carry(const Matrix& change) {
@@ -47,7 +61,8 @@ void Play::Update(const VexxSettings& settings, const SolidWorld& world, const V
   m_carried = {};
   m_seconds = seconds;
   m_waiting += seconds;
-  m_changes.clear();
+  m_changes = std::move(m_changesBetween);
+  m_changesBetween.clear();
   m_jump = m_jump || controls.jump;
   m_attack = m_attack || controls.attack;
   m_degreesRight += camera.degreesRight;
@@ -67,7 +82,7 @@ void Play::Update(const VexxSettings& settings, const SolidWorld& world, const V
                   m_vexx.PullUpEnds(), m_vexx.ClimbedWall());
     m_jump = m_attack = false;
     m_degreesRight = m_degreesUp = 0;
-    if (m_vexx.position[1] < m_lowest || m_vexx.hasDrowned)
+    if (m_vexx.position[1] < m_lowest || m_vexx.hasDrowned || m_vexx.hasDied)
       Restart();
   }
 }

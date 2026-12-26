@@ -26,7 +26,7 @@
 
 > [!IMPORTANT]
 > **This is not the game yet.** You can run and jump through its levels as Vexx, with music, his sounds and glowing effects, but
-> doors, lifts and other objects react to him, but there are no enemies yet, and hearts cannot be collected. Those parts come later, once more of [Vexx Decompiled](https://github.com/lester0310/Vexx-Decompiled) is ready for it.
+> doors, lifts and other objects react to him, and four kinds of enemies attack him, but the other enemies only stand there, and hearts cannot be collected. Those parts come later, once more of [Vexx Decompiled](https://github.com/lester0310/Vexx-Decompiled) is ready for it.
 
 > [!NOTE]
 > This repository contains **no game assets**: no levels, models, textures, music or movies. To play, you
@@ -152,7 +152,8 @@ nobody has run it there yet.
 
 Attack up to three times in a row for three slashes. Wait a little before the third, and it is a smash; hold the button
 and it is a strong one. Crouch and attack is an uppercut, and attack in the air is a kick upwards. Crouch in the air,
-well after the jump, for a blast. After a long fall, attack is a dive. There is nothing to hit yet ([notes](docs/notes/attacks.md)).
+well after the jump, for a blast. After a long fall, attack is a dive. Podlings, Puggles, Flymbees and Hulks fight back: he has a health of six, and bounces off if he lands on
+a head ([attacks](docs/notes/attacks.md), [enemies](docs/notes/creatures.md)).
 
 Hold the jump button to jump higher. A second jump right after landing is higher still. While crouching, he jumps
 highest. To jump far, press crouch and jump while running.

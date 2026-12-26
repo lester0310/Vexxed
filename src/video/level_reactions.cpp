@@ -86,6 +86,20 @@ void LevelReactions::StartFlash(std::size_t object, const LinkEvent& event) {
                          number("fadeouttime"), number("radius"), m_links.Get(object).position});
 }
 
+// Vexx tells about his own attacks himself.
+void LevelReactions::Strike(std::size_t object, const LinkEvent& event) {
+  if (!m_scene.strike || object == m_visitor.object)
+    return;
+  const auto& points = m_scene.level.objects[object].type->hotPoints;
+  auto point = static_cast<std::size_t>(std::max(event.parameters.Integer("hpx"), 0));
+  const std::string& name = event.parameters.Text("hpn");
+  const auto named = std::find_if(points.begin(), points.end(), [&](const auto& one) { return SameName(one.name, name); });
+  if (!name.empty() && named != points.end())
+    point = static_cast<std::size_t>(named - points.begin());
+  const Matrix place = PlaceOf(object);
+  m_scene.strike(object, event, point < points.size() ? PlaceOfHotPoint(object, place, static_cast<int>(point)) : place);
+}
+
 void LevelReactions::Animate(std::size_t character, std::string_view file, float from, float to) {
   const auto group = std::find_if(m_groups.begin(), m_groups.end(), [&](const Group& one) { return one.isCharacter && one.index == character; });
   if (group == m_groups.end() || !m_scene.level.objects[group->objects[0]].type->links.FindAnimation(file))

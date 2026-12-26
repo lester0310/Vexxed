@@ -6,6 +6,7 @@
 #include "audio/sound_player.hpp"
 #include "collision/solid_model.hpp"
 #include "collision/solid_world.hpp"
+#include "creatures/creatures.hpp"
 #include "files/animation.hpp"
 #include "files/character.hpp"
 #include "files/compiled_text.hpp"
@@ -292,6 +293,22 @@ struct Scene {
     std::vector<vexxed::Matrix> bones{}; // as they are at this moment
   };
   std::optional<VexxEffects> vexxEffects;
+  // The creatures that move and attack, while the player moves Vexx
+  struct Creatures {
+    struct Show {
+      std::size_t object = 0, character = 0; // in `links` and in `levelCharacters`
+      const vexxed::CreatureSettings::Clip* clip = nullptr;
+      float before = 0; // its time in the last frame
+      std::vector<vexxed::Animation::Key> pose, old; // `old`: how it was when the animation changed
+      float blended = 0;
+      vexxed::Vector position{}; // where it was put last
+    };
+    vexxed::Creatures all; // always the same chances, so that a recording can be repeated
+    std::vector<Show> shows; // one for each in `all`
+    int attack = 0; // number of Vexx's attack
+    std::optional<vexxed::Blow> blow; // the last one of it
+  };
+  std::optional<Creatures> creatures;
   bool isFlying = false;    // the player moves the camera instead
   std::unique_ptr<vexxed::ParticleEffects> effects; // null: there are none
   struct Effect { // the one that is shown alone
@@ -535,7 +552,13 @@ void AddCharacter(vexxed::GameFiles& files, const vexxed::Level::Object& object,
 void MoveCharacters(Scene& scene, float seconds) {
   const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Animation);
   scene.seconds = seconds;
+  std::vector<bool> isCreature(scene.levelCharacters.size()); // PoseCreatures moves them
+  if (scene.creatures)
+    for (const auto& show : scene.creatures->shows)
+      isCreature[show.character] = true;
   for (std::size_t i = 0; i < scene.levelCharacters.size(); ++i) {
+    if (isCreature[i])
+      continue;
     auto& [animation, speed, repeats, bones, expressions, file, started, before] = scene.movements[i];
     if (!animation)
       continue;
@@ -608,6 +631,8 @@ std::vector<PlacedSolid> LoadSolids(vexxed::GameFiles& files, const vexxed::Leve
   return placed;
 }
 
+void StrikeVexx(Scene& scene, std::size_t object, const vexxed::LinkEvent& event, const vexxed::Matrix& place);
+
 // Lets the objects of the level react: `objects` and `characters` are their numbers for each model and character. Without
 // this, the level can still be shown.
 void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vector<std::vector<std::size_t>>& objects,
@@ -630,7 +655,8 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
   scene.reactions = std::make_unique<vexxed::LevelReactions>(vexxed::LevelReactions::Scene{
       *scene.links, scene.level, scene.levelCharacters, scene.solids, *scene.effects, scene.flashes,
       [&scene](std::size_t character) -> const std::vector<vexxed::Matrix>& { return scene.movements[character].bones; }, setMode,
-      [&scene](const std::string& level, const std::string& entrance) { scene.door = Scene::Door{level, entrance}; }, saved});
+      [&scene](const std::string& level, const std::string& entrance) { scene.door = Scene::Door{level, entrance}; }, saved,
+      [&scene](std::size_t object, const vexxed::LinkEvent& event, const vexxed::Matrix& place) { StrikeVexx(scene, object, event, place); }});
   for (std::size_t i = 0; i < objects.size(); ++i)
     scene.reactions->AddModels(i, objects[i]);
   for (std::size_t i = 0; i < characters.size(); ++i)
@@ -695,6 +721,10 @@ public:
       world.Move(handle, Place(start));
     effects.runner.Advance(passed, *this);
     for (const auto& [from, to, onGround] : play.Changes()) {
+      if (m_scene.creatures) { // each attack hits everybody once
+        ++m_scene.creatures->attack;
+        m_scene.creatures->blow.reset();
+      }
       vexxed::LinkTrigger change;
       change.kind = vexxed::CauseKind::ModeChange;
       change.previousName = vexxed::ModeName(from);
@@ -717,6 +747,8 @@ public:
   void Happen(const vexxed::LinkEvent& event, std::uint32_t) override {
     if (event.kind == vexxed::EventKind::Name)
       return Name(event.parameters.Text("name"));
+    if (event.kind == vexxed::EventKind::VexxDamage)
+      return Strike(event.parameters);
     auto& effects = *m_scene.vexxEffects;
     for (const auto& start : vexxed::MakeEffects(*m_scene.links, effects.object, event)) {
       const auto number = effects.numbers.find(start.file);
@@ -742,6 +774,33 @@ public:
   float Random(float low, float high) override { return low + (high - low) * static_cast<float>(std::rand()) / static_cast<float>(RAND_MAX); }
 
 private:
+  // CJinxAttackEvent and ApplyPlayerAttack in PlayerAttack.cpp: the blows of one attack follow each other, and what is between
+  // them is hit, too.
+  void Strike(const vexxed::LinkParameters& values) {
+    if (!m_scene.creatures)
+      return;
+    auto& [all, shows, attack, last] = *m_scene.creatures;
+    const auto number = [&](const char* name) { return static_cast<float>(values.Number(name)); };
+    const auto point = static_cast<std::size_t>(std::max(values.Integer("hpx"), 0));
+    const auto& points = m_scene.links->objects[m_scene.vexxEffects->object].type->hotPoints;
+    vexxed::Matrix place = point < points.size() ? PlacePoint(m_scene, point) : PlaceVexx(m_scene);
+    const vexxed::Vector offset = vexxed::Rotate(PlaceVexx(m_scene), {number("dx"), number("dy"), number("dz")});
+    vexxed::Blow blow;
+    constexpr int kKinds = static_cast<int>(vexxed::AttackKind::Count) - 1;
+    blow.kind = static_cast<vexxed::AttackKind>(std::clamp(values.Integer("type"), 0, kKinds - 1) + 1);
+    blow.way = static_cast<vexxed::Blow::Way>(std::clamp(values.Integer("cnd"), 0, 3));
+    blow.damage = number("d");
+    blow.radius = number("radi");
+    blow.back = number("cbb");
+    blow.up = number("cbu");
+    blow.to = vexxed::Vector{place[0][3], place[1][3], place[2][3]};
+    for (std::size_t i = 0; i < 3; ++i)
+      blow.to[i] += offset[i];
+    blow.from = last ? last->to : blow.to;
+    blow.number = attack;
+    all.Strike(blow);
+    last = blow;
+  }
   void Name(std::string_view name) {
     vexxed::LinkTrigger trigger;
     trigger.kind = vexxed::CauseKind::Name;
@@ -917,6 +976,220 @@ bool LoadVexx(vexxed::GameFiles& files, TextureCache& cache, Scene& scene, std::
   return true;
 }
 
+// Reads the animations of the creatures that move. `characters`: the objects of each one in `levelCharacters`
+void LoadCreatures(vexxed::GameFiles& files, const std::vector<std::vector<std::size_t>>& characters, Scene& scene) {
+  if (!scene.links || !scene.reactions || !scene.vexxEffects)
+    return;
+  Scene::Creatures out;
+  std::string error;
+  for (std::size_t i = 0; i < characters.size(); ++i) {
+    const auto& object = scene.links->objects[characters[i][0]];
+    if (!object.type->creature || characters[i].size() != 1)
+      continue;
+    auto settings = vexxed::CreatureSettings::Read(*object.type->creature, object.creature ? &*object.creature : nullptr, object.scale[1]);
+    if (!settings)
+      continue;
+    const std::size_t bones = scene.levelCharacters[i].character.bones.size();
+    for (auto& clips : settings->clips) {
+      std::erase_if(clips, [&](auto& clip) {
+        auto found = scene.otherAnimations.find(clip.file);
+        if (found == scene.otherAnimations.end()) {
+          const auto data = files.Read(clip.file, error);
+          auto animation = data ? vexxed::Animation::Parse(*data, error) : std::nullopt;
+          if (!animation)
+            return true;
+          found = scene.otherAnimations.emplace(clip.file, std::move(*animation)).first;
+        }
+        const vexxed::Animation& animation = found->second;
+        if (animation.bones != bones || animation.frames < 2)
+          return true;
+        clip.length = animation.Length();
+        for (std::size_t frame = 0; frame < animation.frames; ++frame) {
+          vexxed::Vector move = animation.keys[frame * bones].move;
+          for (std::size_t axis = 0; axis < 3; ++axis)
+            move[axis] = (move[axis] - animation.keys[0].move[axis]) * object.scale[axis];
+          clip.way.push_back(move);
+        }
+        return false;
+      });
+    }
+    constexpr float kRadians = 3.14159265f / 180;
+    out.all.Add(std::move(*settings), object.position, object.degrees[1] * kRadians);
+    Scene::Creatures::Show show;
+    show.object = characters[i][0];
+    show.character = i;
+    show.position = object.position;
+    out.shows.push_back(std::move(show));
+  }
+  std::printf("Creatures: %zu that move\n", out.shows.size());
+  if (!out.shows.empty())
+    scene.creatures = std::move(out);
+}
+
+vexxed::Prey VexxAsPrey(const vexxed::Vexx& vexx) {
+  const bool isSneaking = vexx.action == vexxed::Vexx::Action::Move && vexx.averageSpeed < 2;
+  return {vexx.position, vexx.yaw, vexx.CanBeHurt(), !vexx.IsDying(), vexx.IsUnderWater() || vexx.IsAtSurface(), isSneaking, vexx.IsFallingDown()};
+}
+
+// An animation of a creature strikes: CDamageEvent, and CJinxAttackEvent with ctype 1
+void StrikeVexx(Scene& scene, std::size_t object, const vexxed::LinkEvent& event, const vexxed::Matrix& place) {
+  if (!scene.creatures || !scene.vexx)
+    return;
+  auto& [all, shows, attack, last] = *scene.creatures;
+  const auto show = std::find_if(shows.begin(), shows.end(), [&](const auto& one) { return one.object == object; });
+  if (show == shows.end())
+    return;
+  const auto creature = static_cast<std::size_t>(show - shows.begin());
+  const bool isDamage = event.kind == vexxed::EventKind::Damage;
+  const float damage = static_cast<float>(event.parameters.Number(isDamage ? "damage" : "d"));
+  const float radius = static_cast<float>(event.parameters.Number(isDamage ? "radius" : "radi"));
+  const auto& vexx = scene.vexx->play.Get();
+  constexpr float kBody = 0.3f, kHalf = 0.3f; // he is as high as three balls
+  vexxed::Vector way = vexxed::vector_math::operator-(vexx.position, {place[0][3], place[1][3], place[2][3]});
+  way[1] = std::max(std::fabs(way[1]) - kHalf, 0.0f);
+  if (damage <= 0 || all.Get(creature).IsHarmless() || !vexx.CanBeHurt() || vexxed::vector_math::Length(way) > radius + kBody)
+    return;
+  const auto& settings = all.Get(creature).Settings();
+  std::optional<vexxed::Vector> thrown;
+  if (settings.throwsBack != 0 || settings.throwsUp != 0) {
+    const vexxed::Vector from = all.Get(creature).position;
+    const float x = vexx.position[0] - from[0], z = vexx.position[2] - from[2], length = std::max(std::hypot(x, z), 0.01f);
+    thrown = vexxed::Vector{x / length * settings.throwsBack, settings.throwsUp, z / length * settings.throwsBack};
+  }
+  scene.vexx->play.Hurt(scene.vexx->settings, all.Get(creature).position, damage, thrown);
+  all.HasHit(creature);
+}
+
+void TellAboutHit(Scene& scene, std::size_t object, const vexxed::Creatures::Event& event) {
+  vexxed::LinkTrigger trigger;
+  trigger.other = scene.links->objects[scene.vexxEffects->object].id;
+  trigger.number = static_cast<int>(event.attack);
+  const float health = scene.creatures->all.Get(event.creature).health;
+  trigger.kind = vexxed::CauseKind::HitByVexx;
+  trigger.bits = event.amount > 0 ? 1 : 2;
+  scene.reactions->Tell(object, trigger);
+  if (event.amount > 0) {
+    trigger.kind = vexxed::CauseKind::Damaged;
+    trigger.health = health;
+    scene.reactions->Tell(object, trigger);
+  }
+}
+
+// `passed`: seconds since the last frame. After MoveVexx
+void UpdateCreatures(Scene& scene, float passed, bool isJumpHeld) {
+  const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Movement);
+  auto& [all, shows, attack, last] = *scene.creatures;
+  auto& play = scene.vexx->play;
+  auto& reactions = *scene.reactions;
+  const auto& links = reactions.Links();
+  for (std::size_t i = 0; i < shows.size(); ++i) // a link may have moved it, such as that of a Podling's attack
+    if (const auto& position = links.Get(shows[i].object).position; position != shows[i].position)
+      all.Carry(i, vexxed::vector_math::operator-(position, std::exchange(shows[i].position, position)));
+
+  // The shot of the ground blast. TODO: its own effect does this in the original; that was not found.
+  const auto& settings = scene.vexx->settings;
+  if (const auto& [clip, before, now] = scene.vexx->animator.GetShown();
+      clip == vexxed::Clip::GroundBlast && before < settings.blastShotTime && now >= settings.blastShotTime) {
+    constexpr float kFar = 20, kRadius = 1, kUp = 6, kBack = 4;
+    const auto from = play.Get().position;
+    const auto ground = scene.solids.FindHit(from, {0, -kFar, 0}, 0);
+    vexxed::Blow blow;
+    blow.kind = vexxed::AttackKind::Pound;
+    blow.way = vexxed::Blow::Way::FromPoint;
+    blow.radius = kRadius;
+    blow.back = kBack;
+    blow.up = kUp;
+    blow.from = from;
+    blow.to = {from[0], from[1] - kFar * (ground ? ground->fraction : 1), from[2]};
+    blow.number = attack;
+    all.Strike(blow);
+  }
+
+  const vexxed::Prey prey = VexxAsPrey(play.Get());
+  using Kind = vexxed::Creature::Event::Kind;
+  bool hasBounced = false;
+  for (const auto& event : all.Update(passed, scene.solids, &prey, [&](std::size_t i) { return links.Get(shows[i].object).IsActive(); })) {
+    const std::size_t object = shows[event.creature].object;
+    const vexxed::Creature& creature = all.Get(event.creature);
+    vexxed::LinkTrigger trigger;
+    trigger.other = scene.links->objects[scene.vexxEffects->object].id;
+    switch (event.kind) {
+    case Kind::ModeChange: reactions.SetCreatureMode(object, vexxed::NameOf(event.to)); break;
+    case Kind::Hit: TellAboutHit(scene, object, event); break;
+    case Kind::Died:
+      trigger.kind = vexxed::CauseKind::Died;
+      reactions.Tell(object, trigger);
+      trigger.kind = vexxed::CauseKind::KilledByVexx;
+      reactions.Tell(object, trigger);
+      break;
+    case Kind::Gone: reactions.RemoveCreature(object); break;
+    case Kind::Touched: break; // TODO: the cause Collided
+    case Kind::Hurt:
+      play.Hurt(settings, creature.position, event.amount, event.isThrown ? std::optional(event.push) : std::nullopt);
+      break;
+    case Kind::Bounced:
+      if (std::exchange(hasBounced, true))
+        break;
+      play.Bounce(settings, isJumpHeld);
+      trigger.kind = vexxed::CauseKind::Name;
+      trigger.name = "vexxbounce";
+      reactions.Tell(object, trigger);
+      break;
+    case Kind::Pushed: play.Push(event.push); break;
+    }
+  }
+  constexpr float kDegrees = 180 / 3.14159265f;
+  for (std::size_t i = 0; i < shows.size(); ++i) {
+    if (all.Get(i).IsGone())
+      continue;
+    const auto shown = all.Show(i);
+    vexxed::Vector degrees = links.Get(shows[i].object).degrees;
+    degrees[1] = shown.yaw * kDegrees;
+    reactions.MoveCreature(shows[i].object, shown.position, degrees, shown.height);
+    shows[i].position = shown.position;
+  }
+}
+
+// How the creatures look at this moment
+void PoseCreatures(Scene& scene, float passed) {
+  const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Animation);
+  constexpr float kBlendTime = 0.2f, kFar = 70;
+  auto& [all, shows, attack, last] = *scene.creatures;
+  for (std::size_t i = 0; i < shows.size(); ++i) {
+    auto& show = shows[i];
+    const vexxed::Creature& creature = all.Get(i);
+    const auto* const clip = creature.CurrentClip();
+    const auto& state = scene.reactions->Links().Get(show.object);
+    const bool isFar = vexxed::vector_math::Length(vexxed::vector_math::operator-(creature.position, scene.vexx->play.Get().position)) > kFar;
+    if (!clip || !state.IsActive() || (isFar && !show.pose.empty()))
+      continue;
+    const bool isNew = clip != show.clip;
+    if (isNew) {
+      const bool isHit = creature.Mode() == vexxed::CreatureMode::Stunned || creature.Mode() == vexxed::CreatureMode::StunnedHigh;
+      show.old = isHit ? std::vector<vexxed::Animation::Key>() : std::move(show.pose);
+      show.blended = 0;
+      show.clip = clip;
+    }
+    const vexxed::Animation& animation = scene.otherAnimations.at(clip->file);
+    const float time = std::min(creature.ClipTime(), animation.Length() * 0.9999f);
+    show.pose = vexxed::TakePose(animation, time);
+    // The class Creature moves it already.
+    show.pose[0].move[0] = animation.keys[0].move[0];
+    show.pose[0].move[2] = animation.keys[0].move[2];
+    if (creature.Settings().flies)
+      show.pose[0].move[1] = animation.keys[0].move[1];
+    show.blended += passed;
+    if (show.blended < kBlendTime && !show.old.empty())
+      show.pose = vexxed::BlendPoses(show.old, show.pose, show.blended / kBlendTime);
+    auto& placed = scene.levelCharacters[show.character];
+    auto& movement = scene.movements[show.character];
+    movement.bones = vexxed::PoseBones(placed.character, show.pose);
+    vexxed::MoveVertices(placed.character, movement.bones, placed.vertices); // TODO: its face
+    scene.reactions->Animate(show.character, clip->file, isNew ? 0 : show.before, std::max(time, 0.0001f));
+    show.before = time;
+  }
+}
+
 // `passed`: seconds since the last frame
 void MoveVexx(Scene& scene, const vexxed::CameraControls& controls, float passed) {
   auto& [settings, animations, animator, face, faceClips, number, play] = *scene.vexx;
@@ -948,6 +1221,8 @@ void MoveVexx(Scene& scene, const vexxed::CameraControls& controls, float passed
     scene.vexxEffects->bones = std::move(bones);
     VexxEffectHost(scene).Update(passed);
   }
+  if (scene.creatures)
+    UpdateCreatures(scene, passed, controls.jumpHeld);
   placed.places.clear();
   if (!play.IsCameraInside())
     placed.places.push_back(play.Place());
@@ -988,14 +1263,16 @@ bool LoadLevel(vexxed::GameFiles& files, const Options& options, const vexxed::L
   const auto add = [&](const vexxed::Level::Object& object, bool isLater) {
     if (object.isVexx && (options.inside || options.play)) // the camera is where his eyes are, or LoadVexx adds him
       return;
-    const bool isAlone = object.number < modeChanges.size() && modeChanges[object.number] && !object.animation.empty();
+    const bool isCreature = options.play && scene.links && scene.links->objects[object.number].type->creature &&
+                            vexxed::CreatureSettings::FindSpecies(scene.links->objects[object.number].type->code);
+    const bool isAlone = isCreature || (object.number < modeChanges.size() && modeChanges[object.number] && !object.animation.empty());
     const auto [found, isNew] = numbers.try_emplace({object.model, object.animation, isAlone ? object.number : 0}, groups.size());
     if (isNew)
       groups.push_back({&object, {}, {}});
     if (!isLater)
       groups[found->second].places.push_back(object.place);
     groups[found->second].numbers.push_back(object.number);
-    if (!isAlone)
+    if (!isAlone || isCreature)
       return;
     for (const auto& mode : scene.links->objects[object.number].type->modes) {
       if (mode.animation.empty() || scene.otherAnimations.contains(mode.animation))
@@ -1064,8 +1341,10 @@ bool LoadLevel(vexxed::GameFiles& files, const Options& options, const vexxed::L
   }
   if (options.play && !LoadVexx(files, cache, scene, error))
     return false;
-  if (options.play)
+  if (options.play) {
     LoadVexxEffects(files, cache, scene);
+    LoadCreatures(files, characterObjects, scene);
+  }
   std::printf("Level: %zu objects with %zu different models, %zu characters of %zu kinds. Not shown: %zu hidden objects\n",
               objects, scene.level.size(), characters, scene.levelCharacters.size(), level->hidden);
   return true;
@@ -1215,6 +1494,8 @@ void DrawScene(const Options& options, Scene& scene, long frame, float seconds, 
     if (scene.path)
       vexxed::SetUpInnerCamera(scene.path->At(seconds).View(), FarthestView(scene), view);
     MoveCharacters(scene, seconds);
+    if (scene.creatures)
+      PoseCreatures(scene, passed);
     if (scene.reactions)
       UpdateReactions(scene, passed, view);
     {

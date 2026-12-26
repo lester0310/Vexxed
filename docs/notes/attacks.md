@@ -52,7 +52,7 @@ the original does exactly the same.
 
 ## 4. What is missing
 
-- **Hits.** The animations also say when and where an attack hurts (`jatd`). There are no enemies or things to break yet.
+- **Hits.** The animations also say when and where an attack hurts (`jatd`). Four kinds of enemies are hit by it, see [creatures](creatures.md). Things cannot be broken yet.
   Shaking of the picture and of the controller is missing too.
 - **Fury** (220-223), which needs an enemy, and the attacks of his suits.
 - **The dash uppercut** (191), an uppercut while running. The code reads three numbers for its speed. No file of the game

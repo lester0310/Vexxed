@@ -6,6 +6,7 @@
 #include "player/vexx.hpp"
 #include "video/follow_camera.hpp"
 
+#include <optional>
 #include <vector>
 
 namespace vexxed {
@@ -18,6 +19,10 @@ public:
   void Update(const VexxSettings& settings, const SolidWorld& world, const VexxControls& controls,
               const FollowControls& camera, float seconds);
   void Restart();
+  // What creatures do to him. See the class Vexx.
+  void Hurt(const VexxSettings& settings, const Vector& source, float damage, const std::optional<Vector>& thrown = std::nullopt);
+  void Bounce(const VexxSettings& settings, bool isHigh);
+  void Push(const Vector& speed) { m_vexx.Push(speed); }
   // The ground under him, or what he holds on to, has moved like this, and takes him along, and the camera too.
   void Carry(const Matrix& change);
 
@@ -47,7 +52,7 @@ private:
   float m_startYaw, m_lowest;
   Vexx m_vexx;
   FollowCamera m_camera;
-  std::vector<Change> m_changes;
+  std::vector<Change> m_changes, m_changesBetween; // the second ones: not in an Update
   Moment m_last;
   float m_waiting = 0; // time that is less than a step
   float m_seconds = 0; // that the last Update took

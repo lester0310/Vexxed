@@ -1,6 +1,6 @@
 // The attacks of Vexx. They follow AttemptToHandleActionButtonPress in player_claw_slash.cpp, AttemptToHandleUppercut in
-// player_attack_combo1.cpp, AttemptToHandleCrouchButtonPress in fn_8017738c.cpp and the functions named below. So far they
-// only move him: there is nothing yet that he could hit.
+// player_attack_combo1.cpp, AttemptToHandleCrouchButtonPress in fn_8017738c.cpp and the functions named below. They
+// only move him: whom he hits is in src/creatures.
 #include "vexx.hpp"
 
 #include "player/vexx_body.hpp"

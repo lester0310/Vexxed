@@ -43,6 +43,8 @@ public:
     std::function<void(std::size_t character, const LinkedLevel::Mode&)> setMode;
     std::function<void(const std::string& level, const std::string& entrance)> goToLevel; // see LevelLinks::Output
     LevelLinks::SavedValues saved{};
+    // The animation of an object strikes. `place`: that of the hot point which the event names
+    std::function<void(std::size_t object, const LinkEvent&, const Matrix& place)> strike{};
   };
   struct Vexx {
     const vexxed::Vexx& body;
@@ -76,6 +78,14 @@ public:
 
   const LevelLinks& Links() const { return m_links; }
 
+  // See LevelLinks.
+  void MoveCreature(std::size_t object, const Vector& position, const Vector& degrees, float height) {
+    m_links.MoveCreature(object, position, degrees, height, *this);
+  }
+  void SetCreatureMode(std::size_t object, std::string_view mode) { m_links.SetCreatureMode(object, mode, *this); }
+  void Tell(std::size_t object, const LinkTrigger& trigger) { m_links.Tell(object, trigger, *this); }
+  void RemoveCreature(std::size_t object) { m_links.RemoveCreature(object, *this); }
+
 private:
   struct Group { // objects that are drawn together
     bool isCharacter;
@@ -101,6 +111,7 @@ private:
   void StartEffect(const EffectStart& start) override;
   void PlaySound(std::size_t object, const LinkEvent& event) override;
   void StartFlash(std::size_t object, const LinkEvent& event) override;
+  void Strike(std::size_t object, const LinkEvent& event) override;
   void GoToLevel(const std::string& level, const std::string& entrance) override { m_scene.goToLevel(level, entrance); }
 
   // Calls it for each event that can ever happen, also for those of the types.

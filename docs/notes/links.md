@@ -417,7 +417,7 @@ All others are ignored. Rules that were found on the way:
 
 - **Rods** between wheels and pistons, and parts that are fixed at a hot point (`MachConn` with `Type` 3 to 5, `Shp`, `Thp`: 17 links), channels
   for sounds, lights, fog, speeds and the stick, and machines that hold or move Vexx himself.
-- **Creatures that move do not bump into walls.** Schools of fish swim forward and turn at random, and in the original the walls of their
+- **Creatures that only links move do not bump into walls.** The enemies do, see [creatures](creatures.md). Schools of fish swim forward and turn at random, and in the original the walls of their
   tank keep them inside. In the port, some swim through them.
 - **Sliding along a path** (`SlidesOnPath`): such objects stand still.
 - **Platforms that sink or tilt** under a weight (cause `Platform`), and platforms that push Vexx from the side or from below while he is

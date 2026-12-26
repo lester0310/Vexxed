@@ -1,0 +1,209 @@
+#include "creature_settings.hpp"
+
+#include "files/links.hpp"
+#include "files/tree_archive.hpp"
+
+#include <algorithm>
+#include <cmath>
+
+namespace vexxed {
+namespace {
+
+constexpr struct {
+  CreatureMode mode;
+  std::string_view name;
+} kModes[] = {
+    {CreatureMode::Idle, "idle"},
+    {CreatureMode::Patrol, "patrol"},
+    {CreatureMode::Alert, "alert"},
+    {CreatureMode::Approach, "approach"},
+    {CreatureMode::Attack, "attack"},
+    {CreatureMode::Evade, "evade"},
+    {CreatureMode::Flank, "flank"},
+    {CreatureMode::Stunned, "stunned"},
+    {CreatureMode::StunnedFar, "stunnedfar"},
+    {CreatureMode::StunnedHigh, "stunnedhigh"},
+    {CreatureMode::StunnedByFury, "stunfury"},
+    {CreatureMode::Recover, "recover"},
+    {CreatureMode::Taunt, "taunt"},
+    {CreatureMode::Retreat, "retreat"},
+    {CreatureMode::Return, "return"},
+    {CreatureMode::Die, "die"},
+    {CreatureMode::Tumble, "tumble"},
+    {CreatureMode::TurnAway, "turnawayfromobstacle"},
+    {CreatureMode::StunRecover, "stunrecover"},
+    {CreatureMode::Charge, "charge"},
+    {CreatureMode::Missed, "missed"},
+};
+
+// GetDefaultNudgeBackMultiplier and GetDefaultNudgeUpMultiplier in enemies_creature_mode_speeds.cpp
+constexpr CreatureSettings::ByAttack kUsualBack = {0, 0.3f, 0.7f, 1, 1, 0.5f, 0.5f, 1, 1, 0.5f, 0};
+constexpr CreatureSettings::ByAttack kUsualUp = {0, 0.3f, 0.5f, 2, 1, 1, 0.5f, 1, 1, 1, 1};
+
+// The settings of a creature: its own count more than those of its type.
+class Numbers {
+public:
+  Numbers(const TextPart* type, const TextPart* own) : m_type(type), m_own(own) {}
+  float Get(const char* name, float other = 0) const {
+    for (const TextPart* const settings : {m_own, m_type})
+      if (const TextPart* const found = settings ? settings->Find(name) : nullptr)
+        if (const double value = found->Number(other); std::isfinite(value) && std::fabs(value) < 1e9)
+          return static_cast<float>(value);
+    return other;
+  }
+  CreatureSettings::Seconds Seconds(const char* least, const char* more) const { return {Get(least), Get(more)}; }
+  CreatureSettings::Growing Growing(const char* usual, const char* added) const { return {Get(usual), Get(added)}; }
+
+private:
+  const TextPart *m_type, *m_own;
+};
+
+std::string FileName(const std::string& name) {
+  const std::string clean = CleanFileName(name);
+  const std::size_t root = clean.find("data\\");
+  return root == std::string::npos ? clean : clean.substr(root);
+}
+
+} // namespace
+
+std::string_view NameOf(CreatureMode mode) {
+  const auto found = std::find_if(std::begin(kModes), std::end(kModes), [&](const auto& one) { return one.mode == mode; });
+  return found == std::end(kModes) ? std::string_view() : found->name;
+}
+
+CreatureMode FindCreatureMode(std::string_view name) {
+  const auto found = std::find_if(std::begin(kModes), std::end(kModes), [&](const auto& one) { return SameName(one.name, name); });
+  return found == std::end(kModes) ? CreatureMode::None : found->mode;
+}
+
+std::optional<Species> CreatureSettings::FindSpecies(std::string_view code) {
+  constexpr struct {
+    std::string_view code;
+    Species species;
+  } kSpecies[] = {{"Creature: Podling", Species::Podling},
+                  {"Creature: Puggle", Species::Puggle},
+                  {"Creature: Flymbee", Species::Flymbee},
+                  {"Creature: Hulk", Species::Hulk}};
+  for (const auto& one : kSpecies)
+    if (SameName(one.code, code))
+      return one.species;
+  return std::nullopt;
+}
+
+bool CreatureSettings::Can(CreatureMode mode) const {
+  const auto lasts = [&](const Seconds& seconds) { return seconds.least != 0 && !ClipsOf(mode).empty(); };
+  switch (mode) {
+  case CreatureMode::Idle: return lasts(idle);
+  case CreatureMode::Patrol: return lasts(patrolling);
+  case CreatureMode::Alert: return lasts(alert);
+  case CreatureMode::Approach: return lasts(approach);
+  case CreatureMode::Attack: return lasts(attack);
+  case CreatureMode::Evade: return lasts(evade);
+  case CreatureMode::Flank: return lasts(flank);
+  case CreatureMode::Stunned: return lasts(stunned);
+  case CreatureMode::StunnedFar: return fliesWhenHit && !ClipsOf(mode).empty();
+  case CreatureMode::StunnedHigh: return risesWhenHit && !ClipsOf(mode).empty();
+  case CreatureMode::Recover: return lasts(recover);
+  case CreatureMode::Taunt: return lasts(taunt);
+  case CreatureMode::Retreat: return lasts(retreat);
+  default: return !ClipsOf(mode).empty();
+  }
+}
+
+std::optional<CreatureSettings> CreatureSettings::Read(const TextPart& actor, const TextPart* own, float scale) {
+  const TextPart* const code = actor.Find("actor_code");
+  const auto species = code ? FindSpecies(code->text) : std::nullopt;
+  const TextPart* const modes = actor.Find("modes");
+  if (!species || !modes || !(scale > 0))
+    return std::nullopt;
+  CreatureSettings out;
+  out.species = *species;
+  const Numbers numbers(actor.Find("actor_variables"), own);
+  constexpr int kFlies = 0x80;
+  out.health = std::max(numbers.Get("health", 1), 0.01f);
+  out.gravity = numbers.Get("gravity", 1);
+  out.flies = (static_cast<int>(numbers.Get("smtype")) & kFlies) != 0;
+  out.stepHeight = numbers.Get("smstep");
+  out.moveSpeed = numbers.Growing("fspeed", "cmsi");
+  out.turnSpeed = numbers.Growing("tspeed", "ctui");
+  out.sight = numbers.Growing("hva", "hvai");
+  out.leash = numbers.Growing("led", "ledi");
+  out.patrol = numbers.Growing("pad", "padi");
+  out.excitedFor = std::max(numbers.Get("cadt"), 1.0f);
+  out.idle = numbers.Seconds("cit", "citv");
+  out.patrolling = numbers.Seconds("cpt", "cptv");
+  out.alert = numbers.Seconds("calt", "caltv");
+  out.approach = numbers.Seconds("capt", "captv");
+  out.evade = numbers.Seconds("cevt", "cevtv");
+  out.flank = numbers.Seconds("cflt", "cfltv");
+  out.attack = numbers.Seconds("catt", "cattv");
+  out.stunned = numbers.Seconds("cstt", "csttv");
+  out.recover = numbers.Seconds("crct", "crctv");
+  out.taunt = numbers.Seconds("ctat", "ctatv");
+  out.retreat = numbers.Seconds("crtt", "crttv");
+  out.ignore = numbers.Seconds("cipt", "cipv");
+  out.attackDistance = numbers.Get("capd");
+  out.attackHeight = numbers.Get("caph");
+  out.evadeDistance = numbers.Get("cevd");
+  out.flankDistance = numbers.Get("cfld");
+  out.retreatDistance = numbers.Get("crd");
+  out.evadeChance = numbers.Get("cevp") / 100;
+  out.flankChance = numbers.Get("cflp") / 100;
+  out.evades = static_cast<std::uint32_t>(std::clamp(numbers.Get("cevat"), 0.0f, 65535.0f));
+  out.fliesWhenHit = numbers.Get("ccbsf") != 0;
+  out.risesWhenHit = numbers.Get("ccbsh") != 0;
+  out.touchDamage = numbers.Get("ctpd");
+  out.touchPause = numbers.Get("ctst");
+  out.throwsBack = numbers.Get("cpbb");
+  out.throwsUp = numbers.Get("cpbu");
+  out.recoilsBack = numbers.Get("ccbb");
+  out.recoilsUp = numbers.Get("ccbu");
+  out.squashed = std::clamp(numbers.Get("pbmys", 1), 0.1f, 1.0f);
+  const float depth = numbers.Get("cccdd");
+  out.cliffDepth = depth != 0 ? depth : out.stepHeight != 0 ? out.stepHeight : 0.5f;
+  out.approachRamp = numbers.Get("carut");
+  out.attackRamp = numbers.Get("catut");
+  out.obstacleDistance = numbers.Get("coad");
+  out.obstacleRadius = numbers.Get("coar");
+  out.obstacleHeight = numbers.Get("coao");
+  out.groundDistance = numbers.Get("cogo");
+
+  constexpr const char* kDamage[] = {"", "pdms1", "pdms2", "pdms3", "pdmu", "pdme", "pdmt", "pdmk", "pdmo", "pdmh", "pdms"};
+  constexpr const char* kNudges[] = {"", "s1", "s2", "s3", "upp", "elb", "tac", "kick", "pou", "thr", "slam"};
+  for (std::size_t i = 1; i < out.damage.size(); ++i) {
+    out.damage[i] = numbers.Get(kDamage[i], 1);
+    out.back[i] = numbers.Get((std::string("cnb_") + kNudges[i]).c_str(), kUsualBack[i]);
+    out.up[i] = numbers.Get((std::string("cnu_") + kNudges[i]).c_str(), kUsualUp[i]);
+  }
+
+  if (const TextPart* const ground = actor.Find("grnd_y"))
+    out.ground = static_cast<float>(ground->Number()) * scale;
+  if (const TextPart* const shapes = actor.Find("cols"))
+    if (const TextPart* const body = shapes->Find("coll")) {
+      const TextPart *const place = body->Find("pos"), *const size = body->Find("size");
+      for (std::size_t i = 0; place && place->numbers.size() == 3 && i < 3; ++i)
+        out.middle[i] = static_cast<float>(place->numbers[i]) * scale;
+      if (size && size->Number() > 0)
+        out.radius = std::clamp(static_cast<float>(size->Number()) * scale / 2, 0.05f, 20.0f);
+    }
+
+  for (const TextPart& mode : modes->parts) {
+    const CreatureMode number = mode.name == "mode" ? FindCreatureMode(mode.text) : CreatureMode::None;
+    if (number == CreatureMode::None)
+      continue;
+    for (const TextPart& animation : mode.parts) {
+      const TextPart* const file = animation.name == "anim" ? animation.Find("anim_file") : nullptr;
+      if (!file || file->text.empty())
+        continue;
+      const auto get = [&](const char* name, double other) {
+        const TextPart* const found = animation.Find(name);
+        return static_cast<float>(found ? found->Number(other) : other);
+      };
+      const float speed = get("scal", 1);
+      out.clips[static_cast<std::size_t>(number)].push_back({FileName(file->text), speed > 0 ? speed : 1, get("play", 0) == 0, std::max(get("freq", 100), 0.0f), 1, {}});
+    }
+  }
+  return out;
+}
+
+} // namespace vexxed

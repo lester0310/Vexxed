@@ -1,0 +1,104 @@
+// What happens to Vexx when something hurts him: he flinches or flies back, and dies without health. Also how he bounces off
+// a creature's head. It follows HandleDamage, HandleFlinch and HandleKnocked in PlayerObject.cpp, and the functions named below.
+#include "vexx.hpp"
+
+#include "player/vexx_body.hpp"
+
+#include <algorithm>
+#include <cmath>
+
+namespace vexxed {
+
+using namespace vector_math;
+using namespace vexx_body;
+
+bool Vexx::CanBeHurt() const { return m_unhurtable <= 0 && !IsDying() && health > 0; }
+
+void Vexx::Hurt(const VexxSettings& settings, const Vector& source, float damage, const std::optional<Vector>& thrown) {
+  if (!CanBeHurt())
+    return;
+  health -= std::ceil(damage);
+  m_unhurtable = settings.unhurtableTime;
+  if (IsSwimming()) { // there he only loses health
+    if (health <= 0)
+      Change(Action::Drown);
+    return;
+  }
+  m_pushTime = 0;
+  if (health <= 0) {
+    velocity = {0, std::min(velocity[1], 0.0f), 0};
+    return Change(Action::Die);
+  }
+  if (thrown) {
+    velocity = *thrown;
+    if (HorizontalSpeed() > 0)
+      yaw = YawOf(velocity * -1);
+    onGround = false;
+    m_isStuck = false;
+    m_fallTime = 0;
+    return Change(Action::KnockedBack);
+  }
+  const Vector way = position - source;
+  const Vector away = Direction({way[0], 0, way[2]}, Forward() * -1);
+  const bool fromBehind = Dot(Forward(), away) > 0;
+  yaw = YawOf(fromBehind ? away : away * -1);
+  velocity = away * settings.flinchSpeed;
+  Change(fromBehind ? Action::Flinch : Action::FlinchBackwards);
+}
+
+// He jumps again, higher if the button is held.
+void Vexx::Bounce(const VexxSettings& settings, bool isHigh) {
+  constexpr float kPart = 0.75f;
+  StartInAir(isHigh ? Action::HighJump : Action::DoubleJump, (isHigh ? settings.highJumpSpeed : settings.doubleJumpSpeed) * kPart);
+  m_isBounce = true;
+  m_mayKick = m_mayBlast = true;
+  m_sinceJumpPressed = 1000;
+}
+
+void Vexx::Push(const Vector& speed) {
+  constexpr float kTime = 0.1f;
+  m_push = speed;
+  m_pushTime = kTime;
+}
+
+// FlinchAdvance, KnockedBackAdvance, KnockedBackLandAdvance, KnockedBackGetupAdvance and DeathAdvance
+void Vexx::Suffer(const VexxSettings& settings) {
+  const float gravity = kGravity * settings.gravity * kStep;
+  const float time = ClipTime(settings, CurrentClip(settings));
+  const auto slowDown = [&](float seconds) {
+    const float speed = HorizontalSpeed(), step = settings.flinchSpeed / seconds * kStep;
+    const float left = speed > step ? (speed - step) / speed : 0;
+    velocity = {velocity[0] * left, velocity[1], velocity[2] * left};
+  };
+  switch (action) {
+  case Action::Flinch:
+  case Action::FlinchBackwards:
+    slowDown(settings.flinchTime);
+    if (!onGround)
+      velocity[1] -= gravity;
+    if (m_actionTime >= time)
+      Change(onGround ? Action::Idle : Action::Fall);
+    break;
+  case Action::KnockedBack:
+    velocity[1] -= gravity;
+    break;
+  case Action::KnockedBackLand:
+    slowDown(settings.flinchTime);
+    if (HorizontalSpeed() < 0.01f && m_actionTime >= time)
+      Change(Action::GetUp);
+    break;
+  case Action::GetUp:
+    velocity = {};
+    if (m_actionTime >= time)
+      Change(Action::Idle);
+    break;
+  default: // Die
+    slowDown(settings.flinchTime);
+    if (!onGround)
+      velocity[1] -= gravity;
+    hasDied = m_actionTime >= time + kWaitsDead;
+    break;
+  }
+}
+
+} // namespace vexxed

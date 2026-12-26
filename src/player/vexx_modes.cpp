@@ -65,6 +65,12 @@ std::string_view ModeName(Vexx::Action action) {
   case Action::WaterSwimDown: return "dummy_swim_down";
   case Action::LeapToShore: return "leap_from_water_to_shore";
   case Action::Drown: return "death_underwater_drowning";
+  case Action::Flinch: return "flinch";
+  case Action::FlinchBackwards: return "flinch_backwards";
+  case Action::KnockedBack: return "knocked_back";
+  case Action::KnockedBackLand: return "knocked_back_land";
+  case Action::GetUp: return "knocked_back_getup";
+  case Action::Die: return "death";
   }
   return {};
 }

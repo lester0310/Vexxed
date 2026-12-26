@@ -81,6 +81,8 @@ public:
     virtual void PlaySound(std::size_t, const LinkEvent&) {}
     // The event "Screen flash" for this target
     virtual void StartFlash(std::size_t, const LinkEvent&) {}
+    // The events "jatd" and "Damage" of this object: its animation strikes at this moment.
+    virtual void Strike(std::size_t, const LinkEvent&) {}
     // Vexx goes to this level, at the object with the name `entrance`; if that is empty, to the start of the level.
     virtual void GoToLevel(const std::string& /*level*/, const std::string& /*entrance*/) {}
   };
@@ -96,6 +98,12 @@ public:
   void Update(float seconds, const Visitor* vexx, float day, Output& output);
   // The animation of an object went on, in seconds. For those in LinkedLevel::Type::links.timed; call it after Update.
   void Animate(std::size_t object, std::string_view file, float from, float to, Output& output);
+
+  // For creatures, which decide themselves what they do: see src/creatures.
+  void MoveCreature(std::size_t object, const Vector& position, const Vector& degrees, float height, Output& output);
+  void SetCreatureMode(std::size_t object, std::string_view mode, Output& output);
+  void Tell(std::size_t object, const LinkTrigger& trigger, Output& output);
+  void RemoveCreature(std::size_t object, Output& output);
 
   const State& Get(std::size_t object) const { return m_objects[object].state; }
   const SavedValues& Saved() const { return m_history; }

@@ -53,6 +53,7 @@ void Vexx::Change(Action next) {
   m_clipStart = 0;
   m_movingHand = -1;
   m_landedSoftly = false;
+  m_isBounce = false;
 }
 
 // ----- Moving through the level -----
@@ -739,6 +740,7 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
   m_climbDelay = std::max(m_climbDelay - kStep, 0.0f);
   m_barDelay = std::max(m_barDelay - kStep, 0.0f);
   m_poleDelay = std::max(m_poleDelay - kStep, 0.0f);
+  m_unhurtable = std::max(m_unhurtable - kStep, 0.0f);
   m_sinceJumpPressed = controls.jump ? 0 : m_sinceJumpPressed + kStep;
   const bool pressesCrouch = controls.crouchHeld && !m_crouchHeld;
   m_crouchHeld = controls.crouchHeld;
@@ -749,6 +751,24 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
   if (IsSwimming()) {
     const Vector before = position;
     Swim(settings, world, controls);
+    return EndStep(before);
+  }
+  if (IsSuffering()) {
+    const Vector before = position;
+    m_wall.reset();
+    Suffer(settings);
+    if (onGround && action != Action::KnockedBack) {
+      velocity[1] = 0;
+      MoveOnGround(world, velocity * kStep);
+    } else {
+      MoveInAir(world, velocity * kStep);
+      if (onGround)
+        velocity[1] = 0;
+      if (onGround && action == Action::KnockedBack)
+        Change(Action::KnockedBackLand);
+    }
+    if (action != Action::Die && world.FindWater(position))
+      EnterWater(world, onGround);
     return EndStep(before);
   }
   if (pressesCrouch)
@@ -840,7 +860,7 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
   case Action::DoubleJump:
   case Action::PoleLeap:
     // The height of the other jumps does not depend on the button.
-    if (!controls.jumpHeld && m_actionTime > 0)
+    if (!controls.jumpHeld && m_actionTime > 0 && !m_isBounce)
       velocity[1] *= settings.releasedJump;
     [[fallthrough]];
   case Action::LongJump:
@@ -973,6 +993,12 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
       Change(Action::Slide);
     else if (!StandsOnSlide() && action == Action::Slide)
       Change(Action::Move);
+  }
+
+  if (m_pushTime > 0 && !IsHanging() && !IsOnWall() && !IsOnBar() && !IsOnPole() && action != Action::PullUp) {
+    m_pushTime -= kStep;
+    if (!FindBodyHit(world, position, m_push * kStep))
+      position = position + m_push * kStep;
   }
 
   // JumpAdvance: he has just jumped out of the water.
@@ -1110,6 +1136,18 @@ Clip Vexx::CurrentClip(const VexxSettings& settings) const {
     return Clip::LeapToShore;
   case Action::Drown:
     return Clip::Drown;
+  case Action::Flinch:
+    return Clip::Flinch;
+  case Action::FlinchBackwards:
+    return Clip::FlinchBackwards;
+  case Action::KnockedBack:
+    return Clip::KnockedBack;
+  case Action::KnockedBackLand:
+    return Clip::KnockedBackLand;
+  case Action::GetUp:
+    return Clip::GetUp;
+  case Action::Die:
+    return Clip::Die;
   case Action::PoleSit:
     return m_landsOnPole ? Clip::PoleLand : Clip::PoleSit;
   }

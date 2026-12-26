@@ -177,6 +177,9 @@ std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file
       {"funderwatermaxpitchblend", settings.mostPitchBlend},
       {"fminincidencetoleapfromwater", settings.shoreLeapAngle},
       {"fshoreleapfinalvelocitypush", settings.shoreLeapSpeed},
+      {"hstime", settings.unhurtableTime},
+      {"fflinchinitialzvelocity", settings.flinchSpeed},
+      {"fflinchtimetodecelerate", settings.flinchTime},
   };
   for (const auto& [name, value] : kNumbers) {
     const TextPart* number = numbers->Find(name);
@@ -230,6 +233,9 @@ std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file
       {Clip::WaterIdle, "underwater_idle"}, {Clip::WaterSwim, "underwater_swim"},
       {Clip::WaterSwimUp, "dummy_swim_up"}, {Clip::WaterSwimDown, "dummy_swim_down"},
       {Clip::LeapToShore, "leap_from_water_to_shore"}, {Clip::Drown, "death_underwater_drowning"},
+      {Clip::Flinch, "flinch"},       {Clip::FlinchBackwards, "flinch_backwards"},
+      {Clip::KnockedBack, "knocked_back"}, {Clip::KnockedBackLand, "knocked_back_land"},
+      {Clip::GetUp, "knocked_back_getup"}, {Clip::Die, "death"},
   };
   static_assert(sizeof(kModes) / sizeof(kModes[0]) == kClips);
   for (const auto& [clip, name] : kModes) {

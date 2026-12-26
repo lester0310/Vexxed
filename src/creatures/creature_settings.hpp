@@ -1,0 +1,95 @@
+// The numbers that decide how a creature behaves, and what it can do. They are in its .atr file, and an .ati file can change
+// some of them for a single creature.
+//
+// ACTOR_VARIABLES has the numbers, MODES what it can do, each with its animations, and COLS the ball that is its body. The
+// names follow ParseProperty of CCreature in creature_class.hpp of Vexx Decompiled. See docs/notes/creatures.md.
+#pragma once
+
+#include "files/compiled_text.hpp"
+#include "files/vector.hpp"
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace vexxed {
+
+enum class Species { Podling, Puggle, Flymbee, Hulk };
+
+// The values up to TurnAway are those of the original.
+enum class CreatureMode {
+  None, Idle, Patrol, Alert, Approach, Attack, Evade, Flank, Stunned, StunnedFar, StunnedHigh, StunnedByFury, Recover, Taunt,
+  Retreat, Return, Die, Tumble, TurnAway,
+  StunRecover,     // only Podlings
+  Charge, Missed,  // only Puggles
+  Count
+};
+inline constexpr std::size_t kCreatureModes = static_cast<std::size_t>(CreatureMode::Count);
+std::string_view NameOf(CreatureMode mode); // as in MODES
+CreatureMode FindCreatureMode(std::string_view name); // None if there is no such mode
+
+// The attacks of Vexx, as PlayerAttackType counts them. An event has one less.
+enum class AttackKind { None, Slash1, Slash2, Slash3, Uppercut, Elbow, Tackle, Kick, Pound, Throw, Slam, Count };
+
+struct CreatureSettings {
+  struct Seconds { // of a mode
+    float least = 0, more = 0; // up to `more` is added at random. `least` below 0: as long as the animation; 0: it has no such mode
+    bool IsUnlimited() const { return least < 0; }
+  };
+  // A distance or an angle, which grows while the creature is excited
+  struct Growing {
+    float usual = 0, added = 0;
+    float At(float excitement) const { return usual + added * excitement; }
+  };
+  struct Clip {
+    std::string file;
+    float speed = 1;
+    bool repeats = true;
+    float chance = 100;
+    // Whoever loads the file sets the rest.
+    float length = 1;         // seconds
+    std::vector<Vector> way;  // where the animation carries it, at equal times; in the space of the creature
+  };
+  using ByAttack = std::array<float, static_cast<std::size_t>(AttackKind::Count)>;
+
+  Species species = Species::Podling;
+  float ground = 0;           // its model stands this much below its position
+  Vector middle{};            // of its body, from its position
+  float radius = 0.5f;
+  float health = 1, gravity = 1;
+  bool flies = false;
+  float stepHeight = 0;
+  Growing moveSpeed, turnSpeed; // units and degrees a second
+  Growing sight;                // degrees, all around it: half to each side
+  Growing leash, patrol;        // how far it goes from where it began; 0: as far as it likes
+  float excitedFor = 1;         // seconds after it has lost Vexx
+  Seconds idle, patrolling, alert, approach, evade, flank, attack, stunned, recover, taunt, retreat, ignore;
+  float attackDistance = 0, attackHeight = 0; // height above his head, for those that fly
+  float evadeDistance = 0, flankDistance = 0, retreatDistance = 0;
+  float evadeChance = 0, flankChance = 0; // 0 to 1
+  std::uint32_t evades = 0;       // a bit for each kind of attack; 0 means all
+  bool fliesWhenHit = false, risesWhenHit = false; // StunnedFar and StunnedHigh are possible
+  float touchDamage = 0, touchPause = 0;
+  float throwsBack = 0, throwsUp = 0; // Vexx, when it hurts him
+  float recoilsBack = 0, recoilsUp = 0; // itself
+  float squashed = 1;           // its height when he jumps on it
+  float cliffDepth = 0.5f;      // it does not walk where the ground is this much lower
+  float approachRamp = 0, attackRamp = 0; // seconds until it is at its full speed
+  float obstacleDistance = 0, obstacleRadius = 0, obstacleHeight = 0, groundDistance = 0; // what those that fly keep away from
+  ByAttack damage{}, back{}, up{}; // how much each attack counts
+  std::array<std::vector<Clip>, kCreatureModes> clips;
+
+  const std::vector<Clip>& ClipsOf(CreatureMode mode) const { return clips[static_cast<std::size_t>(mode)]; }
+  bool Can(CreatureMode mode) const; // Setup of CCreature
+
+  // `actor` is that of the .atr file, `own` the settings of a single creature, or null. `scale`: its size in the level.
+  // Nothing if it is no creature that the port knows.
+  static std::optional<CreatureSettings> Read(const TextPart& actor, const TextPart* own, float scale);
+  static std::optional<Species> FindSpecies(std::string_view code); // of ACTOR_CODE
+};
+
+} // namespace vexxed

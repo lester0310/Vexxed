@@ -1,0 +1,64 @@
+// All creatures of a level that the port knows: they live at the speed of the game, 60 steps a second, as long as Vexx is
+// not too far away. It draws nothing.
+//
+//   1. Add each creature.
+//   2. Each frame: Strike for each blow of Vexx, then Update, and do what its events say.
+#pragma once
+
+#include "collision/solid_world.hpp"
+#include "creatures/creature.hpp"
+#include "creatures/creature_settings.hpp"
+
+#include <cstddef>
+#include <functional>
+#include <memory>
+#include <vector>
+
+namespace vexxed {
+
+class Creatures {
+public:
+  struct Event : Creature::Event {
+    std::size_t creature;
+  };
+  // Between the last two steps, so that it moves smoothly
+  struct Shown {
+    Vector position{};
+    float yaw = 0;
+    float height = 1;
+  };
+
+  explicit Creatures(std::uint32_t seed = 1) : m_random(seed) {}
+
+  // Returns its number.
+  std::size_t Add(CreatureSettings settings, const Vector& position, float yaw);
+  std::size_t Count() const { return m_creatures.size(); }
+  const Creature& Get(std::size_t creature) const { return m_creatures[creature].body; }
+  Shown Show(std::size_t creature) const;
+  void MoveTo(std::size_t creature, const Vector& position);
+  // A link of the level moved it by this much. Far away it is put there, else walls stop it.
+  void Carry(std::size_t creature, const Vector& way);
+  void HasHit(std::size_t creature) { m_creatures[creature].body.HasHit(); }
+
+  void Strike(const Blow& blow) { m_blows.push_back(blow); }
+  // `prey`: null if Vexx is not there; then nothing moves. `isActive`: whether this creature is there now
+  const std::vector<Event>& Update(float seconds, const SolidWorld& world, const Prey* prey, const std::function<bool(std::size_t)>& isActive);
+
+private:
+  struct One {
+    std::unique_ptr<const CreatureSettings> settings;
+    Creature body;
+    Shown last;
+  };
+  static Shown Now(const Creature& body) { return {body.position, body.yaw, body.height}; }
+  void Collect(std::size_t creature);
+
+  std::vector<One> m_creatures;
+  std::vector<Blow> m_blows;
+  std::vector<Event> m_events;
+  std::vector<Creature::Event> m_new;
+  Creature::Random m_random;
+  float m_waiting = 0; // time that is less than a step
+};
+
+} // namespace vexxed

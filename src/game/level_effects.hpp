@@ -11,6 +11,7 @@
 #pragma once
 
 #include "files/character.hpp"
+#include "files/compiled_text.hpp"
 #include "files/level.hpp"
 #include "files/links.hpp"
 #include "files/matrix.hpp"
@@ -57,6 +58,7 @@ struct LinkedLevel {
     float ground = 0;         // as in Level: the model of a character stands this much below its position
     std::vector<HotPoint> hotPoints;
     TypeLinks links;
+    std::optional<TextPart> creature; // all its settings, if its code starts with "Creature:"
   };
   struct Object {
     std::uint32_t id = 0; // that links use for it; 0: none
@@ -73,6 +75,7 @@ struct LinkedLevel {
     float opacity = 1;
     // What `place` is made of; angles in degrees
     std::array<float, 3> position{}, degrees{}, scale{1, 1, 1};
+    std::optional<TextPart> creature = {}; // the settings that only this creature has
     std::uint32_t pathId = 0; // of the path that it follows from the start; 0: none
   };
 

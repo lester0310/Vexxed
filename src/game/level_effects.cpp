@@ -143,6 +143,8 @@ private:
     out.links = ReadTypeLinks(*file);
     if (const TextPart* code = actor->Find("actor_code"))
       out.code = code->text;
+    if (CleanFileName(out.code).starts_with("creature:"))
+      out.creature = *actor;
     if (const TextPart* model = actor->Find("actor_mesh"); model && !model->text.empty())
       out.model = FileName(model->text);
     out.isCharacter = out.model.ends_with(".atf");
@@ -217,6 +219,8 @@ private:
       showing.Apply(*settings);
       Apply(*settings, object.region);
       path.Apply(*settings);
+      if (type->shared->creature)
+        object.creature = *settings;
     }
     object.pathId = path.Id();
     object.heldFor = path.heldFor;

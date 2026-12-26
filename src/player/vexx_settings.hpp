@@ -21,7 +21,8 @@ enum class Clip {
   LeapRightStart, LeapRight, LeapRightCatch, BarMove, BarHangLeft, BarHangRight,
   PoleIdleLeft, PoleIdleRight, PoleClimb, PoleDownLeft, PoleDownRight, PoleOnto, PoleLand, PoleSit,
   Slash1, Slash2, Slash3, Charge, ChargeHold, Smash, ChargedSmash, Launch, Uppercut, FlareKick, GroundBlast, CancelJump, Dive, DiveLand,
-  SurfaceIdle, SurfaceSwim, WaterIdle, WaterSwim, WaterSwimUp, WaterSwimDown, LeapToShore, Drown, Count
+  SurfaceIdle, SurfaceSwim, WaterIdle, WaterSwim, WaterSwimUp, WaterSwimDown, LeapToShore, Drown,
+  Flinch, FlinchBackwards, KnockedBack, KnockedBackLand, GetUp, Die, Count
 };
 inline constexpr std::size_t kClips = static_cast<std::size_t>(Clip::Count);
 
@@ -129,6 +130,9 @@ struct VexxSettings {
   float pitchBlend = 0.01f, mostPitchBlend = 0.025f; // part of the way up or down, 60 times a second
   float shoreLeapAngle = 30;               // at least between him and the shore, so that he leaps out of the water
   float shoreLeapSpeed = 4;                // after it
+
+  float unhurtableTime = 3;                // after he was hurt
+  float flinchSpeed = 8, flinchTime = 0.35f; // away from what hurt him, and how long until he stands
 
   LedgeMoves ledge;
   ClimbMoves climb;

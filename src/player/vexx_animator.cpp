@@ -36,7 +36,7 @@ bool PlaysOnce(Clip clip) {
   return clip == Clip::LandLight || clip == Clip::LandHard || clip == Clip::LandSplat || clip == Clip::WallJump ||
          clip == Clip::LedgeCatch || clip == Clip::PullUp || clip == Clip::LeapUpStart || clip == Clip::LeapUpCatch ||
          clip == Clip::LeapLeftStart || clip == Clip::LeapLeftCatch || clip == Clip::LeapRightStart || clip == Clip::LeapRightCatch ||
-         clip == Clip::PoleOnto || clip == Clip::PoleLand || clip == Clip::LeapToShore || clip == Clip::Drown ||
+         clip == Clip::PoleOnto || clip == Clip::PoleLand || clip == Clip::LeapToShore || clip >= Clip::Drown ||
          (clip >= Clip::Slash1 && clip <= Clip::DiveLand && clip != Clip::ChargeHold && clip != Clip::Dive);
 }
 

@@ -47,7 +47,8 @@ public:
     Slash1, Slash2, Slash3, Charge, ChargeHold, Smash, ChargedSmash, Launch,
     Uppercut, FlareKick, GroundBlast, CancelJump, Dive, DiveLand, // in the air; CancelJump ends an uppercut or a dive
     SurfaceIdle, SurfaceSwim, WaterIdle, WaterSwim, WaterSwimUp, WaterSwimDown, // the last four are below the surface
-    LeapToShore, Drown
+    LeapToShore, Drown,
+    Flinch, FlinchBackwards, KnockedBack, KnockedBackLand, GetUp, Die // something has hurt him
   };
 
   Vector position{};
@@ -56,7 +57,8 @@ public:
   float lean = 0; // radians; less than 0 is forward, like the wall that he holds on to. In the water: up or down
   float bank = 0; // radians; how far he lies on his side in the water. More than 0 is to the left.
   float bob = 0;  // how much higher he is shown, because of the waves
-  bool hasDrowned = false; // then he must start again
+  bool hasDrowned = false, hasDied = false; // then he must start again
+  float health = 6;
   Action action = Action::Fall;
   bool onGround = false;
   std::uint32_t groundTypes = 0; // what the ground is made of on which he stands, or stood last: Hit::types
@@ -65,6 +67,14 @@ public:
 
   // `cameraYaw`: the direction in which the camera looks, measured like `yaw`
   void Step(const VexxSettings& settings, const SolidWorld& world, const VexxControls& controls, float cameraYaw);
+
+  // `source`: what hurts him, or `thrown`: the speed with which he flies away. For some time afterwards nothing hurts him again.
+  void Hurt(const VexxSettings& settings, const Vector& source, float damage, const std::optional<Vector>& thrown = std::nullopt);
+  bool CanBeHurt() const;
+  bool IsDying() const { return action == Action::Die || action == Action::Drown; }
+  void Bounce(const VexxSettings& settings, bool isHigh); // off something that he fell on
+  void Push(const Vector& speed); // for a moment, and only if nothing is in the way
+  bool IsFallingDown() const { return !onGround && velocity[1] < 0 && (IsJumping() || IsFalling() || action == Action::FlareKick || action == Action::Dive || action == Action::CancelJump); }
 
   // What the camera follows: his middle. While he pulls himself up a ledge, his middle is inside the edge of the wall at first,
   // so this goes up in front of the wall and then over the edge, to where he will stand.
@@ -193,6 +203,11 @@ private:
   bool IsSlashing() const;
   bool IsAttackingInAir() const;
 
+  // vexx_hurts.cpp
+  void Suffer(const VexxSettings& settings);
+  bool IsSuffering() const { return action >= Action::Flinch && action <= Action::Die; }
+  static constexpr float kWaitsDead = 1; // seconds
+
   // vexx_swimming.cpp
   bool IsSwimming() const { return action >= Action::SurfaceIdle && action <= Action::Drown; }
   bool IsHeadInWater(const SolidWorld& world) const;
@@ -288,6 +303,10 @@ private:
   float m_bobAngle = 0;
   float m_airTime = 0;          // under water, since he dived or was last hurt
   int m_airHits = 0;            // how often he was hurt because he had no air
+  float m_unhurtable = 0;       // seconds
+  Vector m_push{};              // speed, for the time m_pushTime
+  float m_pushTime = 0;
+  bool m_isBounce = false;      // his jump began on the head of a creature
   std::array<float, 25> m_speeds{};
   std::size_t m_nextSpeed = 0;
 };

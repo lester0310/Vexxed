@@ -172,7 +172,7 @@ goal = "One level can be played from start to finish."
   [[milestone.task]]
   title = "Enemies, particles and effects"
   status = "doing"
-  note = "Particle effects and the trails behind fast things are calculated and drawn, and levels show those that they have from the start, such as the light of lanterns. Vexx's own effects start with his animations and actions, such as jumps and attacks, and links start those of a level later. Missing: the enemies."
+  note = "Particle effects and the trails behind fast things are calculated and drawn, and levels show those that they have from the start, such as the light of lanterns. Vexx's own effects start with his animations and actions, such as jumps and attacks, and links start those of a level later. Podlings, Puggles, Flymbees and Hulks walk around, attack Vexx and can be beaten, which are 452 creatures; he loses health and dies. Missing: about ten other kinds, bosses, and hearts on the screen."
 
   [[milestone.task]]
   title = "Compare the level with the original in Dolphin"

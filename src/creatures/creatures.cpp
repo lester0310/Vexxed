@@ -1,0 +1,82 @@
+#include "creatures.hpp"
+
+#include <cmath>
+#include <utility>
+
+namespace vexxed {
+
+using namespace vector_math;
+
+std::size_t Creatures::Add(CreatureSettings settings, const Vector& position, float yaw) {
+  auto kept = std::make_unique<const CreatureSettings>(std::move(settings));
+  Creature body(*kept, position, yaw, m_random);
+  const Shown now = Now(body);
+  m_creatures.push_back({std::move(kept), std::move(body), now});
+  return m_creatures.size() - 1;
+}
+
+Creatures::Shown Creatures::Show(std::size_t creature) const {
+  const One& one = m_creatures[creature];
+  const Shown now = Now(one.body);
+  const float amount = m_waiting / Creature::kStep;
+  return {one.last.position + (now.position - one.last.position) * amount,
+          one.last.yaw + std::remainder(now.yaw - one.last.yaw, 2 * 3.14159265f) * amount, one.last.height + (now.height - one.last.height) * amount};
+}
+
+void Creatures::MoveTo(std::size_t creature, const Vector& position) {
+  One& one = m_creatures[creature];
+  one.body.MoveTo(position);
+  one.last = Now(one.body);
+}
+
+void Creatures::Carry(std::size_t creature, const Vector& way) {
+  constexpr float kFar = 1, kHigh = 0.01f;
+  Creature& body = m_creatures[creature].body;
+  if (Length(way) > kFar || std::fabs(way[1]) > kHigh)
+    MoveTo(creature, body.position + way);
+  else
+    body.Carry(way);
+}
+
+void Creatures::Collect(std::size_t creature) {
+  for (const Creature::Event& event : m_new)
+    m_events.push_back({event, creature});
+  m_new.clear();
+}
+
+const std::vector<Creatures::Event>& Creatures::Update(float seconds, const SolidWorld& world, const Prey* prey,
+                                                       const std::function<bool(std::size_t)>& isActive) {
+  constexpr float kFar = 50, kHighest = 20; // the original looks only at the height
+  m_events.clear();
+  std::vector<std::size_t> near;
+  for (std::size_t i = 0; prey && i < m_creatures.size(); ++i) {
+    One& one = m_creatures[i];
+    const Vector way = prey->position - one.body.position;
+    const bool isNear = Length(way) < kFar && (one.settings->flies || std::fabs(way[1]) < kHighest);
+    if (!one.body.IsGone() && isNear && isActive(i)) {
+      near.push_back(i);
+    } else {
+      one.body.EndCarry();
+      one.last = Now(one.body);
+    }
+  }
+  for (const Blow& blow : m_blows)
+    for (const std::size_t i : near) {
+      m_creatures[i].body.Take(blow, *prey, m_random, m_new);
+      Collect(i);
+    }
+  m_blows.clear();
+  m_waiting += seconds;
+  while (m_waiting >= Creature::kStep) {
+    m_waiting -= Creature::kStep;
+    for (const std::size_t i : near) {
+      One& one = m_creatures[i];
+      one.last = Now(one.body);
+      one.body.Step(world, prey, m_random, m_new);
+      Collect(i);
+    }
+  }
+  return m_events;
+}
+
+} // namespace vexxed
