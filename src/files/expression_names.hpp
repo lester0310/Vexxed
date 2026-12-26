@@ -11,6 +11,7 @@
 
 #include "compiled_text.hpp"
 
+#include <map>
 #include <optional>
 #include <string>
 #include <vector>
@@ -32,6 +33,8 @@ struct ExpressionNames {
 
   // `actor`: the whole type, `animation`: its ANIM
   static ExpressionNames Read(const TextPart& actor, const TextPart& animation);
+  // The files of the expressions that events can show, by their names in small letters
+  static std::map<std::string, std::string> Files(const TextPart& actor);
 };
 
 // An expression that comes again and again, at random moments

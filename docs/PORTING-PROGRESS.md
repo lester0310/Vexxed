@@ -3,7 +3,7 @@
 This file follows the code of the original game, part by part: does the port have its own version, and what is still missing? The
 [dashboard](dashboard.html) shows the milestones; this is the detailed list behind the task "Write the other parts of the game".
 
-Checked on 2026-12-26 against Vexx Decompiled `e50440a1` and Vexxed `fdc3242`.
+Checked on 2026-12-26 against Vexx Decompiled `e50440a1` and Vexxed `fdc3242`; the camera and four events were added after that.
 
 | Mark | Meaning |
 |---|---|
@@ -21,22 +21,22 @@ with the running game yet.
 | Part | Original code | ✅ | 🟡 | ⬜ | ➖ |
 |---|---:|---:|---:|---:|---:|
 | [Vexx](#1-vexx) | 250 KB | 9 | 7 | 6 |  |
-| [Cameras](#2-cameras) | 65 KB | 3 | 2 | 4 |  |
+| [Cameras](#2-cameras) | 65 KB | 4 | 2 | 3 |  |
 | [Enemies](#3-enemies) | 175 KB | 7 | 4 | 1 | 1 |
 | [Bosses](#4-bosses) | 65 KB |  | 4 | 2 |  |
 | [Links: what reacts to what](#5-links-what-reacts-to-what) | 140 KB | 1 | 3 |  |  |
 | [Levels, objects and machines](#6-levels-objects-and-machines) | 325 KB | 4 | 9 | 3 |  |
 | [Collision](#7-collision) | 75 KB | 1 | 3 |  |  |
-| [Animation and faces](#8-animation-and-faces) | 135 KB | 2 | 1 | 1 |  |
+| [Animation and faces](#8-animation-and-faces) | 135 KB | 3 |  | 1 |  |
 | [Particles and trails](#9-particles-and-trails) | 170 KB | 2 | 1 | 1 |  |
-| [Drawing](#10-drawing) | 220 KB | 2 | 6 | 1 |  |
+| [Drawing](#10-drawing) | 220 KB | 3 | 5 | 1 |  |
 | [Sound](#11-sound) | 110 KB | 1 | 4 |  |  |
 | [Menus, display and saving](#12-menus-display-and-saving) | 130 KB | 2 | 4 | 1 |  |
 | [Small games](#13-small-games) | 35 KB |  | 2 |  | 1 |
 | [Movies](#14-movies) | 20 KB | 1 |  |  |  |
 | [Reading the game's files](#15-reading-the-games-files) | 30 KB | 1 |  | 1 | 1 |
 | [Replaced, not ported](#16-replaced-not-ported) | 440 KB |  |  |  | 3 |
-| **Together** | | **36** | **50** | **21** | **6** |
+| **Together** | | **39** | **48** | **20** | **6** |
 
 "Original code" is the size of the compiled code, to show how heavy a part is. It is an estimate: about 210 KB of it belongs to functions
 without a clear name, which were counted with their neighbours. It is **not** a percentage of what is done, because the port is written
@@ -93,11 +93,11 @@ Notes: [attacks](notes/attacks.md), [climbing](notes/climbing.md), [walls and le
 | The camera behind Vexx, also climbing and under water | ✅ | |
 | Scenes: `CameraAttractor` | ✅ | |
 | `CameraCircle` | ✅ | |
-| Event `Camera` | 🟡 | More things to keep in view, other distances, a fixed direction |
+| Event `Camera` | 🟡 | More things to keep in view |
 | Shot of the ground blast | 🟡 | How it starts in the original was not found |
 | `CameraVector`, a fixed offset | ⬜ | 235 objects in 39 levels |
 | `CameraPath`, along a path | ⬜ | 20 objects in 9 levels |
-| Camera for fights (`jfeat` 1 and 2) | ⬜ | |
+| Camera for fights (`jfeat` 1 and 2) | ✅ | On from the start; no level switches it |
 | Camera of the small games (`MiniGameCameraBehavior.cpp`) | ⬜ | The port uses the usual one |
 
 Notes: [scenes](notes/scenes.md)
@@ -146,7 +146,7 @@ Notes: [creatures](notes/creatures.md)
 | Reading and running links, with delays and repeats | ✅ | |
 | Causes: 39 of 42 kinds | 🟡 | `Contr` (2 uses), `Sound` (5), `Tod` (1) |
 | Conditions: 8 of 10 kinds | 🟡 | `lc_level` (4), `lc_vsc` (3) |
-| Events: 69 of 85 kinds | 🟡 | The 16 kinds below, together 132 of 44,538 uses |
+| Events: 73 of 85 kinds | 🟡 | The 12 kinds below, together 118 of 44,538 uses |
 
 "Kinds" are those on the disc that the GameCube game knows. A kind counts as soon as the port does something with it; some do not have
 every setting yet, see [links](notes/links.md).
@@ -157,17 +157,13 @@ every setting yet, see [links](notes/links.md).
 | `jnote` | 32 | Sets one of four marks of Vexx |
 | `Snd` | 20 | Volume of kinds of sounds |
 | `jlvl` | 6 | Not known yet |
-| `PostMB` | 5 | Traces of motion in the picture |
-| `jcnstr` | 4 | What Vexx is allowed to do |
 | `jimpulse` | 4 | Pushes the source forward |
 | `jtimer` | 4 | The time under water |
 | `Mat` | 4 | Changes a material |
-| `PostSH` | 3 | A hole that sucks the picture in |
-| `Display message` | 2 | A line of text, such as "ROUND 5" |
 | `jacl` | 2 | Vexx cannot be steered in the air |
 | `jcmd`, `jlspawn`, `PlayPG`, `Shadow` | 1 each | Walk to a place, make an object on the next visit, play a performance, limits of shadows |
 
-`MorphExpr` works for animations, but not for another object or when a level starts it.
+`MorphExpr` works for animations and when a level starts it for Vexx. No level does it for another object. `PostSH` draws nothing in the original for the GameCube.
 
 ## 6. Levels, objects and machines
 
@@ -213,7 +209,7 @@ Notes: [links](notes/links.md), [hub](notes/hub.md), [scenes](notes/scenes.md)
 |---|---|---|
 | Skeletons, animations, smooth changes | ✅ | |
 | Hands that hold on to things | ✅ | |
-| Faces and blinking | 🟡 | Expressions started by a level or for another object |
+| Faces and blinking | ✅ | |
 | Performances (`PlayPG`) | ⬜ | Used once on the disc |
 
 Notes: [facial expressions](notes/facial-expressions.md)
@@ -244,7 +240,7 @@ Notes: [particles](notes/particles.md)
 | Shadows | ✅ | |
 | Sky, sun, stars, clouds | 🟡 | Clouds that are partly transparent |
 | Rifts to other worlds, live paintings | 🟡 | Rifts to another place in the same level |
-| Shaking, flashes, blur, picture under water | 🟡 | `PostMB` and `PostSH` |
+| Shaking, flashes, blur, traces, picture under water | ✅ | |
 | Objects that fade out | 🟡 | Vexx disappears at once in scenes |
 
 Notes: [materials](notes/materials.md), [lights](notes/lights.md), [fog](notes/fog.md), [shadows](notes/shadows.md), [sky](notes/sky.md)

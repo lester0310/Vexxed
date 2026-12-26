@@ -1,0 +1,128 @@
+// What links and enemies let the camera behind Vexx do. How it goes around walls is in movement_test, and under water in water_test.
+#include "video/follow_camera.hpp"
+
+#include <cmath>
+#include <cstdio>
+
+using namespace vexxed;
+using namespace vexxed::vector_math;
+
+static int failures = 0;
+
+#define CHECK(condition)                                                      \
+  do {                                                                        \
+    if (!(condition)) {                                                       \
+      std::printf("FAILED line %d: %s\n", __LINE__, #condition);              \
+      ++failures;                                                             \
+    }                                                                         \
+  } while (false)
+
+static const SolidWorld kEmpty;
+
+static bool IsNear(float a, float b, float most = 0.05f) { return std::fabs(a - b) < most; }
+static float Flat(const Vector& v) { return std::hypot(v[0], v[2]); }
+
+static void Wait(FollowCamera& camera, const Vector& target, float seconds, const Vector& velocity = {}, const std::optional<Vector>& ahead = {}) {
+  for (int i = 0; i < static_cast<int>(seconds * 60); ++i)
+    camera.Step(kEmpty, target, velocity, {}, ahead);
+}
+
+static void TestDistances() {
+  FollowCamera camera;
+  camera.Start({}, 0);
+  Wait(camera, {}, 2);
+  CHECK(IsNear(Flat(camera.eye), 4));
+  // Four times the same, as in most levels
+  camera.SetDistances({8, 8, 8, 8});
+  Wait(camera, {}, 0.1f);
+  CHECK(Flat(camera.eye) > 4.1f && Flat(camera.eye) < 8); // little by little
+  Wait(camera, {}, 3);
+  CHECK(IsNear(Flat(camera.eye), 8));
+  camera.Start({1, 0, 0}, 0); // it begins anew and remembers it
+  CHECK(IsNear(Flat(camera.eye - Vector{1, 0, 0}), 8));
+  camera.SetDistances({FollowCamera::kUsual, FollowCamera::kUsual, FollowCamera::kUsual, FollowCamera::kUsual});
+  Wait(camera, {1, 0, 0}, 3);
+  CHECK(IsNear(Flat(camera.eye - Vector{1, 0, 0}), 4));
+  // Between the second and the third it stays, as long as he moves
+  camera.SetDistances({3, 6, 8, 10});
+  Wait(camera, {1, 0, 0}, 4, {0, 1, 0.001f});
+  CHECK(IsNear(Flat(camera.eye - Vector{1, 0, 0}), 6, 0.2f));
+  Wait(camera, {1, 0, 0}, 4);
+  CHECK(IsNear(Flat(camera.eye - Vector{1, 0, 0}), 7, 0.2f));
+}
+
+static void TestHeights() {
+  FollowCamera camera;
+  camera.SetHeights(6, 10);
+  camera.Start({}, 0);
+  CHECK(IsNear(camera.eye[1], 8));
+  camera.SetHeights(FollowCamera::kUsual, 6); // only one of them
+  Wait(camera, {}, 1);
+  camera.Start({}, 0);
+  CHECK(IsNear(camera.eye[1], 3));
+  camera.SetHeights(FollowCamera::kUsual, FollowCamera::kUsual);
+  camera.Start({}, 0);
+  CHECK(IsNear(camera.eye[1], 1));
+}
+
+static void TestMargin() {
+  FollowCamera camera;
+  camera.Start({}, 0);
+  camera.SetMargin(1.5f);
+  Wait(camera, {}, 2);
+  CHECK(IsNear(Flat(camera.eye), 5.5f));
+  camera.SetMargin(0);
+  Wait(camera, {}, 2);
+  CHECK(IsNear(Flat(camera.eye), 4));
+}
+
+static void TestKeep() {
+  FollowCamera camera;
+  camera.Start({}, 0);
+  camera.Keep(7, {3, 0, 0}, true);
+  Wait(camera, {}, 5);
+  CHECK(IsNear(camera.lookAt[0], 1.5f)); // half of the way
+  CHECK(IsNear(Flat(camera.eye - camera.lookAt), 5.5f, 0.1f)); // and as much farther away
+  camera.MoveKept([](std::size_t object) { return Vector{object == 7 ? 20.0f : 0.0f, 0, 0}; });
+  Wait(camera, {}, 5);
+  CHECK(IsNear(camera.lookAt[0], 0)); // too far away
+  camera.MoveKept([](std::size_t) { return Vector{-3, 0, 0}; });
+  Wait(camera, {}, 5);
+  CHECK(IsNear(camera.lookAt[0], -1.5f));
+  camera.Release(7);
+  Wait(camera, {}, 5);
+  CHECK(IsNear(camera.lookAt[0], 0) && IsNear(Flat(camera.eye), 4));
+}
+
+static void TestStanding() {
+  FollowCamera camera;
+  camera.Start({}, 0);
+  camera.Stand(true);
+  const Vector eye = camera.eye;
+  Wait(camera, {10, 0, 0}, 2);
+  CHECK(camera.eye == eye && IsNear(camera.lookAt[0], 10));
+  camera.Stand(false);
+  Wait(camera, {10, 0, 0}, 3);
+  CHECK(IsNear(Flat(camera.eye - Vector{10, 0, 0}), 4, 0.2f));
+}
+
+static void TestBehind() {
+  FollowCamera camera;
+  camera.Start({}, 0); // at +Z
+  camera.StayBehind(FollowCamera::Place{{0, 0.4f, 1.5f}, 0.1f, 90, 0});
+  const Vector ahead = {1, 0, 0};
+  Wait(camera, {}, 30, {}, ahead);
+  CHECK(IsNear(camera.eye[0], -1.5f, 0.2f) && IsNear(camera.eye[1], 0.4f, 0.4f) && IsNear(camera.eye[2], 0, 0.4f));
+}
+
+int main() {
+  TestDistances();
+  TestHeights();
+  TestMargin();
+  TestKeep();
+  TestStanding();
+  TestBehind();
+  if (failures == 0)
+    std::printf("All checks passed\n");
+  return failures == 0 ? 0 : 1;
+}

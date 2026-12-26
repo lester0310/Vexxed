@@ -848,6 +848,26 @@ void LevelLinks::Happen(std::size_t self, const LinkEvent& event, std::uint32_t 
       Apply(self, event, target);
 }
 
+// What does not change an object, but the camera, the picture, the display or Vexx
+static bool IsForScene(EventKind kind) {
+  switch (kind) {
+    case EventKind::Camera:
+    case EventKind::Countdown:
+    case EventKind::DisplayMessage:
+    case EventKind::Hud:
+    case EventKind::MotionBlur:
+    case EventKind::RadialBlur:
+    case EventKind::SuckHole:
+    case EventKind::VexxConstraint:
+    case EventKind::VexxFeatures:
+    case EventKind::VexxMessage:
+    case EventKind::WaterWarp:
+      return true;
+    default:
+      return false;
+  }
+}
+
 void LevelLinks::Apply(std::size_t self, const LinkEvent& event, std::size_t target) {
   const LinkParameters& parameters = event.parameters;
   Object& object = m_objects[target];
@@ -878,8 +898,7 @@ void LevelLinks::Apply(std::size_t self, const LinkEvent& event, std::size_t tar
     return ChangeHistory(target, parameters);
   if (target == m_vexx.object && event.kind == EventKind::ChangeMode)
     return m_output->ChangeVexx(parameters.Text("new"));
-  if (event.kind == EventKind::Camera || event.kind == EventKind::VexxMessage || event.kind == EventKind::Hud || event.kind == EventKind::VexxFeatures || event.kind == EventKind::Countdown ||
-      event.kind == EventKind::WaterWarp || event.kind == EventKind::RadialBlur || (event.kind == EventKind::Mesh && target == m_vexx.object))
+  if (IsForScene(event.kind) || ((event.kind == EventKind::Mesh || event.kind == EventKind::MorphExpression) && target == m_vexx.object))
     return m_output->Direct(target, event);
   if (target == m_vexx.object)
     return ApplyToVexx(event);

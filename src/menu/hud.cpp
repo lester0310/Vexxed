@@ -96,6 +96,17 @@ void Hud::Draw(const std::vector<Label>& labels) const {
   }
 }
 
+void Hud::Draw(const std::vector<ScreenText>& texts) const {
+  for (const ScreenText& one : texts) {
+    float width = 0;
+    for (const char c : one.text)
+      width += m_font.Get(static_cast<unsigned char>(c)).width * one.size;
+    const float x = one.x * kScreenWidth - width * one.partLeft, y = one.y * kScreenHeight - m_font.LineHeight() * one.size * one.partUp;
+    PrintText(m_font, m_letters, one.text, x + 2 * one.size, y + 2 * one.size, {one.size, {0, 0, 0, 255}, {0, 0, 0, 255}, one.size});
+    PrintText(m_font, m_letters, one.text, x, y, {one.size, {255, 255, 255, 255}, {255, 255, 255, 255}, one.size});
+  }
+}
+
 // All digits are equally far from each other, and white with a shadow.
 void Hud::DrawNumber(const HudItem& item, float side) const {
   const std::string text = (item.hasPlus ? "+" : "") + std::to_string(item.number);

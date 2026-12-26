@@ -80,6 +80,9 @@ buttons, INFERRED from the crouch button L beside it, `0x20`), and `G` on the ke
   to nothing else, so it cannot happen.
 - **Missing:** the right arm points at the target for 0.5 s (`ActualArmTrackEnemyCallBack`).
 
+- **At an edge** the three slashes do not carry him forward: if nothing to stand on is half a unit in front of him and up to 1.5 below, he slashes without moving
+  (`UpdateBattleCamTargets`, a guessed name; only the modes 57 to 59 have the flag 0x40000).
+
 ## 4. What is missing
 
 - **Hits.** The animations also say when and where an attack hurts (`jatd`). Four kinds of enemies are hit by it, see [creatures](creatures.md). Things cannot be broken yet.

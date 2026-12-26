@@ -5,7 +5,7 @@
 
 namespace vexxed {
 
-// Changes all that has been drawn so far.
-void DrawPictureEffects(const PictureEffects& effects);
+// Changes all that has been drawn so far. `passed`: seconds since the last frame
+void DrawPictureEffects(const PictureEffects& effects, float passed);
 
 } // namespace vexxed

@@ -476,6 +476,9 @@ struct Scene {
   vexxed::Rumble rumble; // of the controller
   vexxed::LevelTime time;
   vexxed::Countdowns countdowns;
+  vexxed::ScreenTexts texts;
+  // Of Vexx, that links show, by their names in small letters. Their times are those of one picture.
+  std::map<std::string, vexxed::FaceClip::Cue> expressionsOfLinks;
   vexxed::PictureEffects pictureEffects;
   Sky sky;
   struct Spots { // below characters and objects
@@ -515,6 +518,7 @@ struct Scene {
   vexxed::Hub hub;
   std::optional<vexxed::Portals> portals;
   std::optional<std::size_t> cameraFocus, steeringObject; // see HandleCamera
+  bool hasFightCamera = true; // see PrepareCamera
   struct Painting { // shows another place of this level
     std::size_t object, character; // `character`: in `levelCharacters`; they are cloths that move
     float wide, high;          // degrees
@@ -841,13 +845,31 @@ std::size_t FindObject(const vexxed::LinkedLevel& level, std::string_view name) 
 
 void ChangeLook(Scene& scene, const std::string& model);
 
-// CLinkEventToChangeCamera: what the camera follows, and to which side the stick moves Vexx. The rest is in CameraShots.
+// CLinkEventToChangeCamera: what the camera follows and from where, and to which side the stick moves Vexx. The rest is in CameraShots.
 void HandleCamera(Scene& scene, std::size_t object, const vexxed::LinkEvent& event) {
   constexpr std::uint32_t kFollow = 0x20, kStop = 0x40, kSteerBy = 0x400, kSteerAsUsual = 0x800;
   scene.shots->Handle(event);
   if (!scene.vexx || !scene.vexxEffects)
     return;
-  const std::uint32_t actions = event.parameters.Bits("do");
+  const vexxed::LinkParameters& values = event.parameters;
+  const std::uint32_t actions = values.Bits("do");
+  constexpr std::uint32_t kKeep = 1, kRelease = 2, kDistances = 4, kHeights = 8, kStand = 0x4000, kMove = 0x8000, kBehind = 0x10000, kNotBehind = 0x20000;
+  vexxed::FollowCamera& camera = scene.vexx->play.Camera();
+  const auto number = [&](const char* name, double usual) { return static_cast<float>(values.Number(name, usual)); };
+  if ((actions & kKeep) != 0)
+    camera.Keep(object, scene.reactions->Links().Get(object).position, values.Number("tgta", 1) != 0);
+  else if ((actions & kRelease) != 0)
+    camera.Release(object);
+  if (const vexxed::FollowCamera::Distances distances = {number("fr1", -1), number("fr2", -1), number("fr3", -1), number("fr4", -1)}; (actions & kDistances) != 0)
+    camera.SetDistances(distances);
+  if ((actions & kHeights) != 0)
+    camera.SetHeights(number("fvl", -1), number("fvu", -1));
+  if ((actions & (kStand | kMove)) != 0)
+    camera.Stand((actions & kStand) != 0);
+  if ((actions & kBehind) != 0)
+    camera.StayBehind(vexxed::FollowCamera::Place{{number("fv3x", 0), number("fv3y", 0), number("fv3z", 1)}, number("fv3mb", 0.1), number("fv3mt", 90), number("fv3myo", 0)});
+  else if ((actions & kNotBehind) != 0)
+    camera.StayBehind(std::nullopt);
   if ((actions & (kFollow | kStop)) != 0) {
     const bool followsOther = (actions & kFollow) != 0 && object != scene.vexxEffects->object;
     scene.cameraFocus = followsOther ? std::optional(object) : std::nullopt;
@@ -870,10 +892,48 @@ void SetVexx(Scene& scene, const vexxed::LinkParameters& parameters) {
     scene.vexx->play.Protect(on);
 }
 
-// The event "jfeat". TODO: 1 and 2, the camera for fights
-void LetTwitch(Scene& scene, std::uint32_t actions) {
-  if (constexpr std::uint32_t kOn = 4, kOff = 8; scene.vexx && (actions & (kOn | kOff)) != 0)
-    scene.vexx->play.LetTwitch((actions & kOn) != 0);
+// The event "MorphExpr". Levels use it only for Vexx.
+void ShowExpression(Scene& scene, const vexxed::LinkParameters& values) {
+  const auto found = scene.expressionsOfLinks.find(vexxed::CleanFileName(values.Text("n")));
+  if (!scene.vexx || !scene.vexx->face || found == scene.expressionsOfLinks.end())
+    return;
+  const auto number = [&](const char* name) { return static_cast<float>(std::max(values.Number(name), 0.0)); };
+  vexxed::FaceClip::Cue cue = found->second;
+  cue.strength = number("m");
+  cue.fadeIn *= number("a"), cue.hold *= number("s"), cue.fadeOut *= number("r");
+  scene.vexx->face->Start(cue, 0);
+}
+
+// The event "jfeat": the camera for fights, and small movements while he stands
+void ChangeFeatures(Scene& scene, std::uint32_t actions) {
+  constexpr std::uint32_t kFight = 1, kNoFight = 2, kTwitch = 4, kNoTwitch = 8;
+  if ((actions & (kFight | kNoFight)) != 0)
+    scene.hasFightCamera = (actions & kFight) != 0;
+  if (scene.vexx && (actions & (kTwitch | kNoTwitch)) != 0)
+    scene.vexx->play.LetTwitch((actions & kTwitch) != 0);
+}
+
+// ManageBattleCam in PlayerObject.cpp: near enemies, the camera is a little farther away. Also tells it where the things are that links let it show.
+void PrepareCamera(Scene& scene) {
+  if (!scene.vexx || !scene.reactions)
+    return;
+  constexpr float kNear = 11.5f, kMargin = 1.5f; // in each direction
+  constexpr std::uint32_t kEnemy = 32;
+  vexxed::Play& play = scene.vexx->play;
+  const auto& links = scene.reactions->Links();
+  const vexxed::Vector place = play.Get().position;
+  bool isFight = false;
+  if (scene.hasFightCamera && scene.creatures && play.Get().health > 0) {
+    const auto& [all, shows] = std::tie(scene.creatures->all, scene.creatures->shows);
+    for (std::size_t i = 0; i < shows.size() && !isFight; ++i) {
+      const auto& object = scene.links->objects[shows[i].object];
+      const vexxed::Vector way = vexxed::vector_math::operator-(all.Get(i).position, place);
+      isFight = (object.kinds.value_or(object.type ? object.type->kinds : 0) & kEnemy) != 0 && links.Get(shows[i].object).IsActive() && !all.Get(i).IsGone() &&
+                std::fabs(way[0]) < kNear && std::fabs(way[1]) < kNear && std::fabs(way[2]) < kNear;
+    }
+  }
+  play.Camera().SetMargin(isFight ? kMargin : 0);
+  play.Camera().MoveKept([&](std::size_t object) { return links.Get(object).position; });
 }
 
 // Lets the objects of the level react: `objects` and `characters` are their numbers for each model and character. Without
@@ -975,12 +1035,19 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
       [&scene](std::size_t object, const vexxed::LinkEvent& event) {
         if (event.kind == vexxed::EventKind::TimeWarp)
           scene.time.Start(event.parameters);
-        else if (event.kind == vexxed::EventKind::WaterWarp || event.kind == vexxed::EventKind::RadialBlur)
+        else if (vexxed::PictureEffects::Handles(event.kind))
           scene.pictureEffects.Handle(event);
         else if (event.kind == vexxed::EventKind::Countdown)
           scene.countdowns.Handle(object, event.parameters);
-        else if (event.kind == vexxed::EventKind::VexxFeatures)
-          LetTwitch(scene, event.parameters.Bits("a"));
+        else if (event.kind == vexxed::EventKind::DisplayMessage)
+          scene.texts.Show(event.parameters);
+        else if (event.kind == vexxed::EventKind::MorphExpression)
+          ShowExpression(scene, event.parameters);
+        else if (event.kind == vexxed::EventKind::VexxConstraint) {
+          if (scene.vexx)
+            scene.vexx->play.Allow(event.parameters.Bits("a"), event.parameters.Bits("d"));
+        } else if (event.kind == vexxed::EventKind::VexxFeatures)
+          ChangeFeatures(scene, event.parameters.Bits("a"));
         else if (event.kind == vexxed::EventKind::Mesh)
           ChangeLook(scene, event.parameters.Text("fi"));
         else if (event.kind == vexxed::EventKind::Set)
@@ -1040,6 +1107,20 @@ void LoadVexxEffects(vexxed::GameFiles& files, TextureCache& cache, Scene& scene
       load(link);
   }
   scene.vexxEffects = std::move(out);
+
+  if (!scene.vexx->face)
+    return;
+  for (const auto& object : objects)
+    for (const auto& link : object.links.All())
+      for (const auto& event : link.events) {
+        const std::string name = event.kind == vexxed::EventKind::MorphExpression ? vexxed::CleanFileName(event.parameters.Text("n")) : "";
+        const auto file = found->type->expressions.find(name);
+        if (name.empty() || file == found->type->expressions.end() || scene.expressionsOfLinks.contains(name))
+          continue;
+        const auto clip = LoadFaceClip(files, *scene.vexx->face, {{}, {{file->second, 0, 1, 1, 1, 1}}});
+        if (!clip.cues.empty())
+          scene.expressionsOfLinks.emplace(name, clip.cues[0]);
+      }
 }
 
 // Creatures and objects feel a blow of Vexx.
@@ -2250,7 +2331,7 @@ void MoveVexx(Scene& scene, const vexxed::CameraControls& controls, float passed
         targets.push_back(all.Get(i).position);
     play.SetTargets(std::move(targets));
   }
-  if (controls.claws)
+  if (controls.claws && play.May(vexxed::Play::Deed::Claws))
     PressClaws(scene);
   play.SetBurning(scene.reactions && scene.reactions->Links().Saved(kGameValues, kClawsBurn) != 0);
   const bool uses = controls.attack && scene.reactions && scene.PlayerMovesVexx() && play.Get().CanUse() && scene.reactions->Use(play.Get().position, play.Get().Forward());
@@ -2439,6 +2520,8 @@ void UpdateHud(Scene& scene, float passed) {
   if (scene.countdowns.TakeTick() && scene.sounds)
     scene.sounds->player.Play(kTick);
   scene.hud->Draw(scene.countdowns.Get());
+  scene.texts.Update(passed);
+  scene.hud->Draw(scene.texts.Get());
   if (scene.smallGame)
     scene.hud->Draw(scene.smallGame->points);
 }
@@ -2799,6 +2882,7 @@ void UpdateStage(Scene& scene, const vexxed::CameraControls& controls, float pas
   const Vector eye = FlyingCamera::FromView(usual, 1).eye;
   const CameraShots::Shot own{eye, eye + ahead * Length(body.position - eye)};
   auto shot = scene.shots->Update(scene.time.ForCameras(), scene.reactions->Links(), own);
+  PrepareCamera(scene);
   if (scene.cameraFocus)
     scene.vexx->play.SetFocus(scene.reactions->Links().Get(*scene.cameraFocus).position);
   if (scene.steeringObject) {
@@ -3116,7 +3200,7 @@ void DrawScene(const Options& options, Scene& scene, long frame, float seconds, 
       DrawLeft(scene, view, seconds);
     scene.pictureEffects.Update(passed);
     if (!scene.showsSolids)
-      vexxed::DrawPictureEffects(scene.pictureEffects);
+      vexxed::DrawPictureEffects(scene.pictureEffects, real);
     if (scene.hud && !scene.isFlying && !scene.path)
       UpdateHud(scene, real);
     if (scene.widgets && !scene.isFlying && !scene.path && !scene.showsSolids)

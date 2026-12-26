@@ -84,6 +84,15 @@ ExpressionNames ExpressionNames::Read(const TextPart& actor, const TextPart& ani
   return names;
 }
 
+std::map<std::string, std::string> ExpressionNames::Files(const TextPart& actor) {
+  std::map<std::string, std::string> files;
+  if (const TextPart* const expressions = actor.Find("mmds"))
+    for (const TextPart& expression : expressions->parts)
+      if (std::string file = FileName(expression.Find("file")); expression.name == "mrph" && !file.empty())
+        files.emplace(CleanFileName(expression.text), std::move(file));
+  return files;
+}
+
 std::optional<BlinkNames> BlinkNames::Read(const TextPart& actor) {
   const TextPart* const links = actor.Find("links");
   const TextPart* const expressions = actor.Find("mmds");

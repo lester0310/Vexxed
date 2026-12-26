@@ -222,6 +222,7 @@ private:
     LinkedLevel::Type& out = *type.shared;
     out.file = name;
     out.links = ReadTypeLinks(*file);
+    out.expressions = ExpressionNames::Files(*actor);
     if (const TextPart* code = actor->Find("actor_code"))
       out.code = code->text;
     if (const std::string kind = CleanFileName(out.code); kind.starts_with("creature:") || kind.starts_with("bosses:"))

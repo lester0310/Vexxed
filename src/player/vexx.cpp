@@ -1002,7 +1002,7 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
   case Action::ChargedSmash:
   case Action::Launch:
   case Action::ThrowFire:
-    Slash(settings, controls.attackHeld);
+    Slash(settings, world, controls.attackHeld);
     break;
   case Action::Stab:
   case Action::LastStab:

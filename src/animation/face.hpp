@@ -59,6 +59,9 @@ public:
   // `cue`: that of `names`
   void SetBlink(FaceClip::Cue cue, const BlinkNames& names);
 
+  // Shows it at once. `time`: since it began
+  void Start(const FaceClip::Cue& cue, float time);
+
   // Call this once for each frame. `before` and `after`: the time in the animation at the last frame and now. If it has
   // started again since then, `after` is the smaller one. `length`: of the animation. `passed`: since the last frame.
   // All in seconds.
@@ -77,7 +80,6 @@ private:
     bool isActive = false;
     float Weight() const;
   };
-  void Start(const FaceClip::Cue& cue, float time);
   void UpdateBlink(float passed);
   float Random(float middle, float range);
   void Add(std::size_t target, float strength);
