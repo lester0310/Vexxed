@@ -30,6 +30,7 @@ add_library(vexxed_archive STATIC
   src/files/animation.cpp src/files/bit_curve.cpp src/files/character.cpp src/files/collision.cpp src/files/compiled_text.cpp src/files/expression.cpp src/files/film.cpp src/files/font.cpp src/files/game_files.cpp src/files/game_text.cpp src/files/level.cpp src/files/level_music.cpp src/files/links.cpp src/files/materials.cpp src/files/model.cpp src/files/part_file.cpp src/files/particles.cpp
   src/files/sound.cpp src/files/texture.cpp src/files/tree_archive.cpp
   src/game/link_runner.cpp
+  src/particles/emitter_shape.cpp src/particles/formula.cpp src/particles/particle_library.cpp src/particles/particle_world.cpp
   src/player/play.cpp src/player/vexx.cpp src/player/vexx_animator.cpp src/player/ledge_hands.cpp src/player/vexx_settings.cpp src/player/vexx_sounds.cpp
   src/video/flying_camera.cpp src/video/follow_camera.cpp src/video/frame_times.cpp src/video/view_area.cpp)
 vexxed_target(vexxed_archive)
@@ -72,7 +73,7 @@ target_link_libraries(vexxed_disc PUBLIC vexxed_archive PRIVATE aurora::dvd)
 
 # The game
 add_executable(vexxed src/main.cpp src/audio/sound_output.cpp src/input/camera_input.cpp src/video/camera.cpp src/video/character.cpp src/video/material.cpp src/video/model.cpp
-  src/video/picture.cpp src/video/screenshot.cpp src/video/text.cpp)
+  src/video/particle_effects.cpp src/video/picture.cpp src/video/screenshot.cpp src/video/text.cpp)
 vexxed_target(vexxed)
 target_compile_definitions(vexxed PRIVATE VEXXED_VERSION="${PROJECT_VERSION}")
 target_link_libraries(vexxed PRIVATE vexxed_disc aurora::core aurora::gx aurora::main aurora::mtx aurora::pad aurora::vi)
@@ -90,7 +91,7 @@ if (VEXXED_GAME_CODE)
 endif ()
 
 enable_testing()
-foreach (test tree_archive texture film font game_text model character animation level flying_camera collision movement frame_times view_area sound particles expression mixer sound_player level_music vexx_sounds links link_runner)
+foreach (test tree_archive texture film font game_text model character animation level flying_camera collision movement frame_times view_area sound particles formula particle_world expression mixer sound_player level_music vexx_sounds links link_runner)
   add_executable(${test}_test tests/${test}_test.cpp)
   vexxed_target(${test}_test)
   target_link_libraries(${test}_test PRIVATE vexxed_archive)

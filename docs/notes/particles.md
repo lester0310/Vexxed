@@ -1,7 +1,19 @@
 # Particle effects
 
-How the original game makes, moves and draws smoke, sparks, fire and so on. Vexxed can read all of the files
-(`src/files/particles.hpp`), but it does not draw them yet. This note is for the part that will.
+How the original game makes, moves and draws smoke, sparks, fire and so on, and how Vexxed does it.
+
+| Part of Vexxed | What it does |
+|---|---|
+| `src/files/particles.hpp` | Reads the files |
+| `src/particles/formula.hpp` | Translates the formulas once, then calculates them |
+| `src/particles/emitter_shape.hpp` | Finds a place on the shape of an emitter |
+| `src/particles/particle_library.hpp` | Collects everything that an effect needs |
+| `src/particles/particle_world.hpp` | Emits, moves and ends the particles, and says what must be drawn |
+| `src/video/particle_effects.hpp` | Draws them |
+
+To look at one effect, again and again:
+
+    vexxed <disc image> --effect "jinx\ground_blast\ekhitground.eff"
 
 - **Read:** seen directly in the source of [Vexx Decompiled](https://github.com/lester0310/Vexx-Decompiled) (`src/game`), and
   it fits every file on the disc.
@@ -139,6 +151,14 @@ Order (`particle_system.cpp`, `Render`): behind, middle, sorted, front; "second 
 particles are drawn by texture, normal blending before adding, and the models after the rest. Only "sorted" goes from far to near,
 and only one particle on the disc uses it.
 
+## Waiting for children
+
+The loader and the code that uses the switches do not agree (`load_particle.cpp`, `particle.cpp`, `KillButWaitForChildren`).
+
+- With `endsWithoutChildren`, a particle whose time is over becomes invisible, emits nothing more, and ends with its last child.
+- With `waitsForChildren`, an emitter does not end before it has emitted something.
+- When a particle ends, its children end too (`Remove__5CEmitFv` in `emit_shape_tri.cpp`).
+
 ## Simple particles
 
 372 particles have the switch `simple`. The original then uses a lighter code (`emit_simple.cpp`, `simple_particle.cpp`), which only
@@ -164,6 +184,9 @@ the most important and 5 the least (`particle_system.cpp`, `KillForPriority`). A
 
 ## Open
 
+- What Vexxed does not do yet: trails, links, the ghosts of a particle (no file uses them), the fog, and hitting something (`Collide`).
+- Vexxed takes 60 frames a second for `previousStep`, which counts frames. **Inferred.**
+- Vexxed removes an invisible particle that has nothing more to do. The original keeps it until the level ends.
 - What `postEffect` (17 particles) does. No code that asks for it was found.
 - Whether `linearForces` and `nonlinearForces` do anything. No code that asks for them was found either.
 - How levels and objects start their effects. The events and object files name them, but this was not followed.

@@ -1,0 +1,140 @@
+// Lets the particle effects of a level run: emits the particles, moves them and says what must be drawn. Without graphics.
+// docs/notes/particles.md has the rules. They follow particle.cpp, emit_emit_step.cpp, emit_spawn_particle.cpp, emit_spawn_update.cpp,
+// effect.cpp and particle_system.cpp of Vexx Decompiled.
+#pragma once
+
+#include "files/matrix.hpp"
+#include "files/particles.hpp"
+#include "files/vector.hpp"
+#include "particles/emitter_shape.hpp"
+#include "particles/particle_library.hpp"
+#include "video/view_area.hpp"
+
+#include <array>
+#include <cstdint>
+#include <optional>
+#include <vector>
+
+namespace vexxed {
+
+class ParticleWorld {
+public:
+  // What looks at the particles
+  struct Camera {
+    Matrix view = kNoChange;      // from the level to the camera, which looks towards smaller z
+    Vector position{};            // in the level
+    ViewArea area = ViewArea::Everything(); // for things in the level
+  };
+
+  // A rectangle with a picture. The corners go around it, starting at the lower left of the picture.
+  struct Quad {
+    std::array<Vector, 4> corners;
+    Particle::Color color;
+    float left, top, right, bottom; // the part of the picture
+    std::uint32_t picture;          // in ParticleLibrary::Pictures()
+    Particle::Blend blend;
+    Particle::DrawOrder order;
+    float distance; // of the camera
+  };
+  struct Model {
+    std::size_t model; // in ParticleLibrary::Models()
+    Matrix place;
+  };
+
+  using Handle = std::uint64_t; // 0: nothing
+
+  // The library must stay, but more can be loaded into it.
+  explicit ParticleWorld(const ParticleLibrary& library, std::uint32_t seed = 1) : m_library(&library), m_chance(seed) {}
+
+  // Starts an effect of the library. It ends by itself, or with End or Remove.
+  Handle Start(std::size_t effect, const Matrix& place);
+  void Move(Handle effect, const Matrix& place); // for those that follow something
+  void End(Handle effect);    // emits nothing more; what exists lives on
+  void Remove(Handle effect); // at once
+  bool Exists(Handle effect) const { return Find(effect) != kNone; }
+
+  // `passed`: seconds
+  void Update(float passed, const Camera& camera);
+  // What the camera of the last update sees, in the order in which it must be drawn.
+  const std::vector<Quad>& Quads();
+  std::vector<Model> Models();
+
+  std::size_t Count() const { return m_live.size() - m_free.size(); }
+
+  static constexpr float kGravity = -9.81f; // of every level so far
+
+private:
+  static constexpr std::size_t kNone = ParticleLibrary::kNone;
+  static constexpr std::size_t kMost = 4096; // the original has a limit too; this one only protects against damaged files
+  static constexpr int kDeepest = 8;         // effects inside each other
+  using Kind = ParticleLibrary::Kind;
+
+  struct Live {
+    bool alive = false;
+    bool placed = false;    // it has been moved at least once
+    bool ending = false;    // waits for its children
+    bool paused = false;    // too far away or out of view: neither emits nor is drawn
+    std::uint32_t version = 0; // to find out that a Handle is old
+    std::size_t kind = 0, emitter = kNone;
+    std::size_t parent = kNone, firstChild = kNone, next = kNone, previous = kNone;
+    int depth = 0;
+    int number = 0; // among those of the same parent
+    float radius = 0; // of the whole effect
+    double born = 0;
+    float age = 0, time = 0, lifetime = 0, timeScale = 1;
+    Matrix base = kNoChange, local = kNoChange;
+    Matrix place = kNoChange; // of a whole effect; it stands for the base of the parent
+    Vector scale{1, 1, 1}, moreScale{};
+    // With physics
+    Vector position{}, velocity{}, acceleration{}, turn{}, turnSpeed{};
+    float mass = 1, gravity = 0, lastTime = 0, roll = 0;
+    // Colors and pictures
+    std::array<Vector, 2> colors{};
+    float pulse = 0;
+    float pictureStart = 0, picturesPerSecond = 0;
+    int lastPicture = -1, shownPicture = 0;
+    bool backwards = false;
+    Vector direction{}, up{}; // of Align::Direction; 0: not known yet
+    std::vector<Matrix> earlier; // the newest first
+    float untilEarlier = 0;
+    // An emitter
+    int emitted = 0, children = 0;
+    double lastEmit = 0;
+    float delay = 0;
+    bool finished = false;
+  };
+
+  std::size_t Find(Handle handle) const;
+  std::size_t Add(const ParticleLibrary::Effect::Item& item, std::size_t parent, int number, double born, const Matrix* place);
+  std::size_t StartEffect(std::size_t effect, std::size_t parent, int number, double born, const Matrix& place);
+  void Delete(std::size_t index); // with its children
+  bool Kill(std::size_t index);   // or lets it wait for them; true if it is dead
+  void Advance(std::size_t index, double now);
+  bool AdvanceSelf(std::size_t index, double now); // false: it died
+  void Emit(std::size_t index, double now);
+  const Matrix& ParentBase(const Live& live) const { return live.parent == kNone ? live.place : m_live[live.parent].base; }
+  void StartPhysics(Live& live, const Kind& kind);
+  void Physics(Live& live, const Kind& kind);
+  void UpdateScale(Live& live, const Kind& kind);
+  bool UpdatePicture(Live& live, const Kind& kind); // false: the last picture is over
+  bool CanSee(const Vector& middle, float radius) const;
+  int CountSiblings(const Live& live) const;
+  float FadeOut(const Live& live) const; // from 1 to 0 at the end
+  float Alpha(const Live& live, const Kind& kind);
+  std::array<std::uint8_t, 3> Color(const Live& live, const Kind& kind) const;
+  Matrix Aligned(const Live& live, const Kind& kind, const Matrix& base) const;
+  bool IsShown(const Live& live, const Kind& kind) const;
+  void AddQuad(const Live& live, const Kind& kind, const Matrix& base, Particle::Color color);
+  float Calculate(const Formula& formula, const Live& live, const Kind& kind);
+
+  const ParticleLibrary* m_library;
+  Chance m_chance;
+  Camera m_camera;
+  double m_now = 0;
+  std::vector<Live> m_live;
+  std::vector<std::size_t> m_free;
+  std::vector<std::size_t> m_roots; // the effects, the oldest first
+  std::vector<Quad> m_quads;
+};
+
+} // namespace vexxed
