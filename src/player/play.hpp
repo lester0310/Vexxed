@@ -25,11 +25,16 @@ public:
   void Bounce(const VexxSettings& settings, bool isHigh);
   void SetHealth(float health) { m_vexx.health = health; }
   void Celebrate();
+  void JumpHigh(const VexxSettings& settings);
   // Whether he has died since the last call. Then he is already back at his start.
   bool TakeDeath() { return std::exchange(m_hasDied, false); }
   void Push(const Vector& speed) { m_vexx.Push(speed); }
   // The ground under him, or what he holds on to, has moved like this, and takes him along, and the camera too.
   void Carry(const Matrix& change);
+
+  // Links put him somewhere, or turn him (`yaw` in radians). Far away, the camera begins anew behind him.
+  void Put(const Vector& position, float yaw);
+  void SetSpeed(const Vector& speed) { m_vexx.velocity = speed; }
 
   // What he began to do in the last Update, in order. There can be several, or none.
   struct Change {

@@ -42,13 +42,15 @@ double ReadNumber(const TextPart& part, const char* name, double other) {
 // the effects.
 struct Showing {
   float hiddenFor = 0;
-  bool isInvisible = false, isRendered = true, isSolid = true;
+  bool isInvisible = false, isRendered = true, isSolid = true, isOn = true;
   float opacity = 1;
 
   void Apply(const TextPart& settings) {
     for (const TextPart& part : settings.parts) {
       if (part.name == "hide")
         hiddenFor = Real(part.Number());
+      else if (part.name == "turnon")
+        isOn = part.Number() != 0;
       else if (part.name == "invisible") {
         isInvisible = part.Number() != 0;
         isRendered = !isInvisible;
@@ -302,6 +304,7 @@ private:
     object.hiddenFor = showing.hiddenFor;
     object.isRendered = showing.isRendered;
     object.isSolid = showing.isSolid;
+    object.isOn = showing.isOn;
     object.opacity = showing.opacity;
     m_level.objects.push_back(std::move(object));
     if (depth == kMostLevels) {
@@ -322,40 +325,50 @@ private:
 };
 
 // Creatures, tools and lights that events make are not supported yet: only what Vexx can take, and what helps with that.
-int CountSpares(const std::string& file) {
+// `makers`: how many objects of the level can make one
+int CountSpares(const std::string& file, int makers) {
   const auto isIn = [&](const char* folder) { return file.find(folder) != std::string::npos; };
   if (isIn("\\shard_picked\\"))
     return 12; // each is there for a second
   if (isIn("\\pickups\\health\\"))
     return 6;
-  return isIn("\\pickups\\") || isIn("\\shardheartget\\") ? 1 : 0;
+  constexpr int kMost = 128; // the first level makes 100 shards at once
+  return isIn("\\pickups\\") || isIn("\\shardheartget\\") || isIn("\\shards_newdefaults\\") ? std::clamp(makers, 1, kMost) : 0;
 }
 
 // What the event "SpawnActor" needs while the game runs
 void AddSpares(LinkedLevel& level, Loader& loader) {
-  std::set<std::string> files;
-  std::set<const LinkedLevel::Type*> types;
-  const auto look = [&](const LinkSet& links) {
+  using Files = std::set<std::string>;
+  const auto look = [](const LinkSet& links, Files& files) {
     for (const Link& link : links.All())
       for (const LinkEvent& event : link.events)
         if (event.kind == EventKind::SpawnActor)
           files.insert(LinkedLevel::SpawnedFile(event));
   };
-  std::set<std::string> added;
-  for (std::size_t i = 0; i < level.objects.size(); ++i) { // also those that are added meanwhile
-    files.clear();
-    look(level.objects[i].links);
-    if (const auto type = level.objects[i].type; types.insert(type.get()).second) {
-      look(type->links.links);
-      for (const auto& timed : type->links.timed)
-        look(timed.links);
-      if (type->creature)
-        files.insert(LinkedLevel::kHealth);
+  std::map<const LinkedLevel::Type*, Files> byType;
+  std::map<std::string, int> makers; // how many there are for each file
+  Files added;
+  const auto find = [&](std::size_t object) {
+    const LinkedLevel::Type& type = *level.objects[object].type;
+    const auto [found, isNew] = byType.try_emplace(&type);
+    if (isNew) {
+      look(type.links.links, found->second);
+      for (const auto& timed : type.links.timed)
+        look(timed.links, found->second);
+      if (type.creature)
+        found->second.insert(LinkedLevel::kHealth);
     }
-    for (const std::string& file : files)
-      if (const int count = CountSpares(file); count > 0 && added.insert(file).second)
+    Files files = found->second;
+    look(level.objects[object].links, files);
+    return files;
+  };
+  for (std::size_t i = 0; i < level.objects.size(); ++i)
+    for (const std::string& file : find(i))
+      ++makers[file];
+  for (std::size_t i = 0; i < level.objects.size(); ++i) // also those that are added meanwhile
+    for (const std::string& file : find(i))
+      if (const int count = CountSpares(file, makers[file]); count > 0 && added.insert(file).second)
         loader.AddSpares(file, count);
-  }
 }
 
 Vector PositionOf(const Matrix& matrix) { return {matrix[0][3], matrix[1][3], matrix[2][3]}; }

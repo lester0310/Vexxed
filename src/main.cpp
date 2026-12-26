@@ -363,6 +363,12 @@ struct Scene {
   std::optional<vexxed::CameraShots> shots;
   std::unique_ptr<vexxed::Stage> stage; // null: without texts
   std::uint32_t heldButtons = 0;        // in the last frame, for the links
+  bool HidesVexx() const { // TODO: let him fade
+    if (!vexxEffects || !reactions)
+      return false;
+    const auto& state = reactions->Links().Get(vexxEffects->object);
+    return !state.isRendered || state.opacity < 0.5f;
+  }
   bool PlayerMovesVexx() const { return (!reactions || reactions->Links().VexxListens()) && !(stage && stage->HasController()); }
   bool isFlying = false;    // the player moves the camera instead
   std::unique_ptr<vexxed::ParticleEffects> effects; // null: there are none
@@ -730,6 +736,22 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
       [&scene](const std::string& level, const std::string& entrance) { scene.door = Scene::Door{level, entrance}; }, saved,
       [&scene](std::size_t object, const vexxed::LinkEvent& event, const vexxed::Matrix& place) { StrikeVexx(scene, object, event, place); },
       scene.menus,
+      [&scene](const vexxed::LevelLinks::Output::VexxOrder& order) {
+        using namespace vexxed::vector_math;
+        constexpr float kRadians = 3.14159265f / 180;
+        if (!scene.vexx)
+          return;
+        vexxed::Play& play = scene.vexx->play;
+        if (order.position || order.degrees)
+          play.Put(order.position.value_or(play.Get().position), order.degrees ? (*order.degrees + 180) * kRadians : play.Get().yaw);
+        const vexxed::Vector back = play.Get().Forward() * -1, up{0, 1, 0}, right = Cross(up, back);
+        vexxed::Vector speed = play.Get().velocity;
+        const vexxed::Vector axes[] = {right, up, back};
+        for (std::size_t i = 0; i < 3; ++i)
+          if (order.speed[i])
+            speed = speed + axes[i] * (*order.speed[i] - Dot(speed, axes[i]));
+        play.SetSpeed(order.isHeld ? vexxed::Vector{} : speed);
+      },
       [&scene](float health) {
         if (scene.vexx)
           scene.vexx->play.SetHealth(std::min(scene.vexx->play.Get().health + health, vexxed::Vexx::kMostHealth));
@@ -737,6 +759,9 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
       [&scene](const std::string& mode) {
         if (scene.vexx && vexxed::SameName(mode, "activate_shaman"))
           scene.vexx->play.Celebrate();
+        else if (scene.vexx && vexxed::SameName(mode, "pulse_jump")) // through a door above him
+          scene.vexx->play.JumpHigh(scene.vexx->settings);
+        // TODO: "fake_run", with which he runs into a door
       },
       [&scene](std::size_t object, const vexxed::LinkEvent& event) {
         if (event.kind == vexxed::EventKind::Camera && scene.shots)
@@ -819,6 +844,8 @@ public:
       change.previousName = vexxed::ModeName(from);
       change.name = vexxed::ModeName(to);
       effects.runner.Handle(change, *this);
+      if (m_scene.reactions)
+        m_scene.reactions->ChangeVexxMode(change.previousName, change.name);
     }
     // Punch3AltChargeHoldAdvance: once the smash will be strong
     const float charged = effects.charging;
@@ -1367,7 +1394,7 @@ void UpdateReactions(Scene& scene, float passed, const Mtx& view) {
   std::optional<vexxed::LevelReactions::Vexx> vexx;
   if (scene.vexx && scene.vexxEffects)
     vexx.emplace(vexxed::LevelReactions::Vexx{scene.vexx->play.Get(), scene.vexx->play.Place(), scene.vexxEffects->object,
-                                               &scene.levelCharacters[scene.vexx->number].character, &scene.vexxEffects->bones});
+                                               &scene.levelCharacters[scene.vexx->number].character, &scene.vexxEffects->bones, CameraPosition(view)});
   scene.reactions->Update(passed, vexx ? &*vexx : nullptr, scene.sky.clock.Fraction());
   if (scene.reactions->Carried() && vexx) {
     scene.vexx->play.Carry(*scene.reactions->Carried());
@@ -1705,7 +1732,7 @@ void UpdateStage(Scene& scene, const vexxed::CameraControls& controls, float pas
       scene.reactions->Links().LetVexxListen(); // also if a scene had taken the controller away before the text
   }
   scene.heldButtons = controls.menu;
-  if (scene.vexxEffects && !scene.reactions->Links().Get(scene.vexxEffects->object).isRendered)
+  if (scene.HidesVexx())
     scene.levelCharacters[scene.vexx->number].places.clear();
   if (!scene.shots)
     return;
@@ -1739,7 +1766,7 @@ void DrawShadows(Scene& scene, const Mtx view) {
       model.opacities.push_back(spot.opacity);
     }
   }
-  if (!scene.vexx || (scene.vexxEffects && !scene.reactions->Links().Get(scene.vexxEffects->object).isRendered))
+  if (!scene.vexx || scene.HidesVexx())
     return;
   const vexxed::PlacedCharacter& shown = scene.levelCharacters[scene.vexx->number];
   const auto& [low, high] = std::tie(shown.character.low, shown.character.high);

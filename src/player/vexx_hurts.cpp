@@ -22,6 +22,14 @@ void Vexx::Celebrate() {
   Change(Action::Celebrate);
 }
 
+void Vexx::JumpHigh(const VexxSettings& settings) {
+  if (IsDying() || action == Action::Celebrate)
+    return;
+  velocity = {};
+  lean = bank = bob = 0;
+  StartJump(settings, Action::HighJump);
+}
+
 float Vexx::Size() const {
   constexpr float kShrinks = 4, kShrinkTime = 0.4f, kLeast = 0.01f; // from the links of wraithheart.atr
   if (action != Action::Celebrate || m_actionTime <= kShrinks)

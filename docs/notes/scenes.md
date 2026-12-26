@@ -49,6 +49,23 @@ Code: `src/menu/messages.*` (without graphics, test `messages`) and `src/menu/st
 The box of the texts has no left end, because a 4:3 screen does not show it. The port continues it with a mirrored part.
 The bars cover the whole width.
 
+## 5. The first level from start to end
+
+All eight lessons were played with a private helper that steers Vexx, and then the exit: walking, jump, long jump, high jump, swimming,
+climbing, the four attacks, 100 shards, six soul jars, the wraith heart, and the door to the Hall of Heroes. Lessons 1 to 5 were played in
+one go; 6 and 7, and 8 with the exit, were each started directly with the name that the lesson before sends (`task_6a`, `task_8a`).
+The lessons need these rules, which count for all levels:
+
+- **An object with `TurnOn` 0 is off at the start** and waits for the event `Turn on`. In this level, 21 regions do.
+- **An object that is fixed to Vexx** (`MachConn` with `es` 2 and `a` 4) gets the cause `ParentModeChange` when he does something new. In this
+  way a lesson knows that he has jumped or struck.
+- **Links may move Vexx:** `Move`, `Turn`, `Hold`, `Release` and `ChCh` of his place, his heading, his speed along his own axes, and his opacity.
+  They take effect with the next frame (`LevelLinks::Output::VexxOrder`). Farther than 2, the camera begins anew behind him.
+- **The mode `pulse_jump`** lets him jump high, through a door above him.
+- **The camera enters and leaves regions too**, with the kind 0x1000 (`Camera.cpp`). Water waits for it: only then does the box go away that
+  brings Vexx back when he falls, and he can dive.
+- **As many spare objects as the level can make at once** are loaded: here 100 shards.
+
 ## Not certain, or missing
 
 - Nothing was compared with the running original: not the times, not the places, not which way the camera leans.
@@ -58,4 +75,7 @@ The bars cover the whole width.
 - **Inferred:** that a removed object finishes its frame. In the original it seems only to be marked.
 - The other bits of `Camera` are not done: other distances, another target, weights.
 - `jfeat` (what Vexx does while he waits) and `jhud` 4 (the counters leave for a moment) do nothing yet. While there are bars, the [display](hud.md) is hidden.
-- Only the first level was looked at. Its scene, skipping it, and the first two lessons work.
+- Only the first level was looked at. It works from the opening scene to its exit, see section 5.
+- The mode `fake_run`, with which a scene lets Vexx run into a door, is ignored: he slides or stands there. `vexx_idle`, `underwater_swim` too.
+- When a scene lets Vexx disappear (`ChCh` of his opacity), he does so at once and does not fade.
+- Under water, the picture does not move in waves (`PostWW`).

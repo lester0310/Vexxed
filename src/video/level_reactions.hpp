@@ -46,6 +46,7 @@ public:
     // The animation of an object strikes. `place`: that of the hot point which the event names
     std::function<void(std::size_t object, const LinkEvent&, const Matrix& place)> strike{};
     LevelLinks::Output* menus = nullptr; // gets what only menus can do; must stay where it is
+    std::function<void(const LevelLinks::Output::VexxOrder&)> orderVexx{};
     std::function<void(float health)> heal{};              // Vexx
     std::function<void(const std::string& mode)> changeVexx{}; // he shall do this
     std::function<void(std::size_t object, const LinkEvent&)> direct{}; // see LevelLinks::Output
@@ -56,6 +57,7 @@ public:
     std::size_t object;
     const Character* character; // how he looks, and his bones as they are now
     const std::vector<Matrix>* bones;
+    Vector eye; // where the camera is
   };
 
   explicit LevelReactions(Scene scene) : m_scene(std::move(scene)), m_links(m_scene.level, 1, std::move(m_scene.saved)) {}
@@ -94,6 +96,7 @@ public:
   }
   void SetCreatureMode(std::size_t object, std::string_view mode) { m_links.SetCreatureMode(object, mode, *this); }
   void Tell(std::size_t object, const LinkTrigger& trigger) { m_links.Tell(object, trigger, *this); }
+  void ChangeVexxMode(std::string_view from, std::string_view to) { m_links.ChangeVexxMode(from, to, *this); }
   void RemoveCreature(std::size_t object) { m_links.RemoveCreature(object, *this); }
   void LeaveHeart(std::size_t vexx) { // the hearts that Vexx has taken disappear, with the effects around him
     m_links.RemoveCollected(*this);
@@ -153,6 +156,10 @@ private:
   void PlayMovie(std::size_t object, const std::string& name, float volume) override {
     if (m_scene.menus)
       m_scene.menus->PlayMovie(object, name, volume);
+  }
+  void OrderVexx(const VexxOrder& order) override {
+    if (m_scene.orderVexx)
+      m_scene.orderVexx(order);
   }
   void Direct(std::size_t object, const LinkEvent& event) override {
     if (m_scene.direct)

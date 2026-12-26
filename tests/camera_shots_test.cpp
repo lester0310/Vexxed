@@ -138,7 +138,28 @@ static void TestLastWords() {
   CHECK(film.links->Get(4).isRendered);  // a second later it is gone
 }
 
+// The first level waits in this way for a high jump.
+static void TestVexxMoves() {
+  Film film;
+  film.vexx.object = 1;
+  film.Add();
+  film.Add({LinkOf(Cause("Setup"), {Event("MachConn", {Value("es", 2), Value("a", 4)})}),
+            LinkOf(Cause("ParentModeChange", {Words("new", "pulse_jump")}), {To("Turn invisible", 3, 0)})});
+  film.Add();
+  film.Run(0.1f);
+  film.vexx.place[0][3] = film.vexx.middle[0] = 5;
+  film.Run(0.1f);
+  CHECK(Near(film.links->Get(2).position, {5, 0, 0})); // it goes with him
+  film.links->ChangeVexxMode("run", "jump", film);
+  film.Run(0.1f);
+  CHECK(film.links->Get(3).isRendered);
+  film.links->ChangeVexxMode("crouch", "pulse_jump", film);
+  film.Run(0.1f);
+  CHECK(!film.links->Get(3).isRendered);
+}
+
 int main() {
+  TestVexxMoves();
   TestLastWords();
   TestCuts();
   TestSlowly();

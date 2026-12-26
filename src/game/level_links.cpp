@@ -178,7 +178,7 @@ LevelLinks::LevelLinks(const LinkedLevel& level, std::uint32_t seed, SavedValues
     state.isSolid = from.isSolid;
     state.showsEffects = from.showsEffects || from.hiddenFor != 0; // hidden ones show theirs together with the object
     state.mode = FirstMode(type);
-    state.isOn = !type.camera; // they wait until a link turns them on
+    state.isOn = from.isOn && !type.camera; // cameras always wait until a link turns them on
     if (from.light)
       m_lights.emplace_back(i, *from.light);
     object.counters.assign(static_cast<std::size_t>(from.counters.value_or(type.counters)), 0);
@@ -321,6 +321,8 @@ void LevelLinks::Update(float seconds, const Visitor* vexx, float day, Output& o
   UpdateDay();
   UpdateButtons();
   if (vexx) {
+    if (m_vexx.object != kNone && m_order.IsEmpty())
+      ReadVexx();
     UpdateRegions();
     UpdateTouches();
     TakePickups();
@@ -332,6 +334,12 @@ void LevelLinks::Update(float seconds, const Visitor* vexx, float day, Output& o
     m_objects[i].isWorking = !IsIdle(m_objects[i]);
     return !m_objects[i].isWorking;
   });
+  if (vexx && m_vexx.object != kNone) {
+    m_order.isHeld = m_objects[m_vexx.object].state.heldFor != 0;
+    if (!m_order.IsEmpty())
+      m_output->OrderVexx(m_order);
+    m_order = {};
+  }
   m_output = nullptr;
 }
 
@@ -427,6 +435,19 @@ bool LevelLinks::Contains(const Region& region, const Vector& point, int depth) 
 
 // CheckRegions: those that he left come first. A region that is hidden or removed says nothing any more.
 void LevelLinks::UpdateRegions() {
+  if (m_vexx.eye) {
+    LinkTrigger trigger;
+    trigger.kinds = 0x1000; // CCamera
+    for (std::size_t i = 0; i < m_regions.size(); ++i) {
+      Region& region = m_regions[i];
+      if (!region.isWatched || Contains(region, *m_vexx.eye, 0) == region.hasCamera)
+        continue;
+      region.hasCamera = !region.hasCamera;
+      trigger.kind = region.hasCamera ? CauseKind::Entered : CauseKind::Exited;
+      if (region.hasCamera || m_objects[region.object].state.IsActive())
+        Handle(region.object, trigger);
+    }
+  }
   std::vector<std::size_t> entered;
   for (std::size_t i = 0; i < m_regions.size(); ++i) {
     Region& region = m_regions[i];
@@ -701,11 +722,8 @@ void LevelLinks::Apply(std::size_t self, const LinkEvent& event, std::size_t tar
     return m_output->ChangeVexx(parameters.Text("new"));
   if (event.kind == EventKind::Camera || event.kind == EventKind::VexxMessage || event.kind == EventKind::Hud)
     return m_output->Direct(target, event);
-  if (target == m_vexx.object) { // the others would take him away from the player
-    if (event.kind == EventKind::Set)
-      object.state.isRendered = (object.state.isRendered || (parameters.Bits("on") & kRendered) != 0) && (parameters.Bits("off") & kRendered) == 0;
-    return;
-  }
+  if (target == m_vexx.object)
+    return ApplyToVexx(event);
 
   if (event.kind == EventKind::Group)
     return ChangeGroup(parameters, target);
@@ -1031,6 +1049,11 @@ void LevelLinks::MergeRegion(std::size_t source, std::size_t target, bool isHole
 
 void LevelLinks::SetPlace(std::size_t object) {
   State& state = m_objects[object].state;
+  if (object == m_vexx.object) { // he goes there with the next frame, and takes the others along
+    m_order.position = state.position;
+    m_order.degrees = state.degrees[1];
+    return;
+  }
   if (m_objects[object].fixed.to != kNone)
     FollowOther(object);
   const Matrix place = PlaceObject(state.position, state.degrees, state.scale);
@@ -1117,6 +1140,12 @@ void LevelLinks::SetChannel(std::size_t object, int channel, float value) {
   else if (channel >= kSpinX && channel < kSpinX + 3) {
     state.spin[at(kSpinX)] = value;
     return Work(object);
+  } else if (object == m_vexx.object && channel >= kLocalSpeedX && channel < kLocalSpeedX + 3) {
+    m_order.speed[at(kLocalSpeedX)] = value;
+    return;
+  } else if (channel == kOpacity && object == m_vexx.object) {
+    state.opacity = std::clamp(value, 0.0f, 1.0f);
+    return;
   } else if (channel >= kSpeedX && channel < kLocalSpeedX + 3 && m_level.objects[object].isSpare) {
     if (channel < kLocalSpeedX) {
       state.speed[at(kSpeedX)] = value;
@@ -1136,6 +1165,11 @@ void LevelLinks::SetChannel(std::size_t object, int channel, float value) {
 }
 
 void LevelLinks::AddToChannel(std::size_t object, int channel, float value, float low, float high) {
+  if (object == m_vexx.object && channel >= kLocalSpeedX && channel < kLocalSpeedX + 3) {
+    auto& speed = m_order.speed[static_cast<std::size_t>(channel - kLocalSpeedX)];
+    speed = speed.value_or(Dot(m_vexx.velocity, ColumnOf(PlaceObject({}, m_objects[object].state.degrees, {1, 1, 1}), static_cast<std::size_t>(channel - kLocalSpeedX)))) + value;
+    return;
+  }
   State& state = m_objects[object].state;
   if (channel >= kLocalX && channel < kLocalX + 3) {
     const Vector axis = ColumnOf(state.place, static_cast<std::size_t>(channel - kLocalX));

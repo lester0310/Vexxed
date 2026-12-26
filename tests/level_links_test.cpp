@@ -139,6 +139,36 @@ static void TestHiddenRegion() {
   CHECK(scene.log.sounds[1] == 2);
 }
 
+// A region that is off at the start waits for "Turn on".
+static void TestRegionThatIsOff() {
+  Scene scene;
+  scene.Add({LinkOf(Cause("Entered"), {Sound()})}, "BoxRegion");
+  scene.level.objects.back().isOn = false;
+  scene.Add({LinkOf(Cause("Setup"), {Event("Turn on", {Value("targetid", 1), Value("ed", 0.35)})})});
+  scene.AddVexx();
+  scene.Step(0.1f, 3);
+  CHECK(scene.log.sounds[1] == 0);
+  scene.Step(0.1f, 3);
+  CHECK(scene.log.sounds[1] == 1);
+}
+
+// Water waits for the camera, and not for Vexx.
+static void TestCameraInRegion() {
+  Scene scene;
+  scene.Add({LinkOf(Cause("Entered", {Value("types", 0x1000)}), {Sound()}), LinkOf(Cause("Exited", {Value("types", 0x1000)}), {Event("Turn invisible")})}, "BoxRegion");
+  scene.AddVexx();
+  scene.vexx.eye = Vector{0, 0, 9};
+  scene.Step();
+  CHECK(scene.log.sounds[1] == 0);
+  scene.vexx.eye = Vector{0, 0, 0};
+  scene.Step();
+  scene.Step();
+  CHECK(scene.log.sounds[1] == 1 && scene.Get(1).IsDrawn());
+  scene.vexx.eye = Vector{0, 0, 9};
+  scene.Step();
+  CHECK(scene.log.sounds[1] == 1 && !scene.Get(1).IsDrawn());
+}
+
 static void TestTouches() {
   Scene scene;
   LinkedLevel::Type platform;
@@ -292,6 +322,8 @@ int main() {
   TestSetupAndNames();
   TestRegions();
   TestHiddenRegion();
+  TestRegionThatIsOff();
+  TestCameraInRegion();
   TestTouches();
   TestCountersAndTimers();
   TestHistoryAndConditions();
