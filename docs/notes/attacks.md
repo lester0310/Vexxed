@@ -1,0 +1,54 @@
+# Attacks and Vexx's own effects
+
+How the original attacks work, and how the port has them. File names are those of Vexx Decompiled, `src/game`. Numbers
+in brackets are the modes of the original.
+
+## 1. What the button does
+
+`AttemptToHandleActionButtonPress` (`player_claw_slash.cpp`). A press that comes too early waits up to 0.3 s.
+
+| He is | Then | Port |
+|---|---|---|
+| standing or moving | slash (57) | `Slash1` |
+| in the first slash, after 0.18 s | second slash (58) | `Slash2` |
+| in the second slash, after 0.26 s | third slash (59); after 0.45 s he charges a smash (212) | `Slash3`, `Charge` |
+| in the third slash, after 0.9 s | first slash again | `Slash1` |
+| in a smash (60), after 0.32 s | launch (62) | `Launch` |
+| in a strong smash (213), after 0.32 s | uppercut (61) | `Uppercut` |
+| crouching | uppercut (61) | `Uppercut` |
+| in the air | kick upwards (91), once in each jump | `FlareKick` |
+| falling for 2 s or more | dive (92), then stuck in the ground (115) | `Dive`, `DiveLand` |
+
+**Charging:** if the button stays down until the animation 212 ends, he holds the smash (214). Released before 1 s it is
+the normal one (60), later the strong one (213). After 1.5 s it starts by itself.
+
+**Crouch in the air** is the ground blast (56), if nothing solid is within 0.4 below his feet. Within 0.1 s after a jump it
+is the high or far jump instead. **Jump** ends an uppercut that has become slow, or a dive (98).
+
+These times and speeds come from `jinx.atr`; `VexxSettings` reads them.
+
+## 2. How he moves
+
+- **Slashes** turn him at once towards the stick, by at most 90 degrees. The animation carries him forward: the port reads
+  this way from the animation and moves him with it, so that walls still stop him.
+- **Uppercut:** the animation carries him up as well, about 3.75.
+- **Kick:** 18 up, three times the gravity on the way up, no speed to the side at first.
+- **Ground blast:** he stops in the air for 0.33 s, then falls.
+
+## 3. His effects
+
+`jinx.atr` has a list of links for each animation (`link_lists`), which start effects at certain moments, and links that
+wait for a change of the mode, such as the light around his hands in a double jump. `LinkRunner` runs both. The effects
+sit at hot points, such as his hands and feet, and move with his bones. `ModeName` gives the names of the modes.
+
+The jumps are a pose of only two pictures that repeats. Their effects start once, when the pose begins. **Open:** whether
+the original does exactly the same.
+
+## 4. What is missing
+
+- **Hits.** The animations also say when and where an attack hurts (`jatd`). There are no enemies or things to break yet.
+  Shaking of the picture and of the controller is missing too.
+- **Fury** (220-223), which needs an enemy, and the attacks of his suits.
+- **The dash uppercut** (191), an uppercut while running. The code reads three numbers for its speed. No file of the game
+  has them, and no code that sets them was found. The port does the normal uppercut instead.
+- None of this was compared with the running original game yet.

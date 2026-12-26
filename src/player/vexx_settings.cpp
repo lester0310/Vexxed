@@ -126,6 +126,20 @@ std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file
       {"fpoleclimbleapinitialzvelocity", settings.poleLeapSpeed},
       {"fpolesitleapinitialyvelocity", settings.poleTopLeapUpSpeed},
       {"fpolesitleapinitialzvelocity", settings.poleTopLeapSpeed},
+      {"fslash1nocanceltime", settings.slash1Time},
+      {"fslash2nocanceltime", settings.slash2Time},
+      {"fslash3nocanceltime", settings.slash3Time},
+      {"fslash2toregularslash3window", settings.slash3Window},
+      {"fslash3altnocanceltime", settings.smashTime},
+      {"fpunch3altminchargetime", settings.leastCharge},
+      {"fpunch3altmaxchargetime", settings.mostCharge},
+      {"fmaxturnbetweenslashes", settings.slashTurn},
+      {"fflarekickinitialyvelocity", settings.kickSpeed},
+      {"fmaxyveltocanceluppercut", settings.uppercutCancelSpeed},
+      {"fcanceljumpinitialyvelocity", settings.cancelJumpSpeed},
+      {"fgroundblasthorzvelocityscale", settings.blastSlowing},
+      {"fgroundblastholdtime", settings.blastHoldTime},
+      {"fmintimebeforeswandiveallowed", settings.diveTime},
   };
   for (const auto& [name, value] : kNumbers) {
     const TextPart* number = numbers->Find(name);
@@ -168,6 +182,13 @@ std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file
       {Clip::PoleDownLeft, "pole_climb_down_left"}, {Clip::PoleDownRight, "pole_climb_down_right"},
       {Clip::PoleOnto, "pole_climb_onto"}, {Clip::PoleLand, "pole_land_on_top"},
       {Clip::PoleSit, "pole_sit"},
+      {Clip::Slash1, "punch1"},       {Clip::Slash2, "punch2"},
+      {Clip::Slash3, "punch3"},       {Clip::Charge, "punch3_alt_charge"},
+      {Clip::ChargeHold, "punch3_alt_charge_hold"}, {Clip::Smash, "punch3_alt"},
+      {Clip::ChargedSmash, "punch3_alt_full_charge"}, {Clip::Launch, "uppercut_alt"},
+      {Clip::Uppercut, "uppercut"},   {Clip::FlareKick, "flare_kick"},
+      {Clip::GroundBlast, "ground_blast"}, {Clip::CancelJump, "cancel_jump"},
+      {Clip::Dive, "swan_dive"},      {Clip::DiveLand, "land_dive"},
   };
   static_assert(sizeof(kModes) / sizeof(kModes[0]) == kClips);
   for (const auto& [clip, name] : kModes) {

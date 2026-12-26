@@ -48,7 +48,7 @@ private:
   std::vector<Change> m_changes;
   Moment m_last;
   float m_waiting = 0; // time that is less than a step
-  bool m_jump = false; // pressed, but there was no step yet
+  bool m_attack = false, m_jump = false; // pressed, but there was no step yet
   float m_degreesRight = 0, m_degreesUp = 0;
 };
 

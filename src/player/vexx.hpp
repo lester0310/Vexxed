@@ -1,5 +1,5 @@
 // How Vexx moves: he stands, crouches, walks, runs, jumps, also from wall to wall, hangs on ledges, climbs walls and
-// poles, moves along bars above him, falls, lands and
+// poles, moves along bars above him, attacks, falls, lands and
 // slides on the solid surfaces of a level.
 //
 // The rules follow the files of CPlayerObject and basic_physics.cpp of Vexx Decompiled; vexx.cpp names the
@@ -24,6 +24,8 @@ struct VexxControls {
   bool jump = false;            // pressed just now
   bool jumpHeld = false;
   bool crouchHeld = false;
+  bool attack = false; // pressed just now
+  bool attackHeld = false;
 };
 
 class Vexx {
@@ -39,7 +41,10 @@ public:
     // On a wall that he can climb. A leap goes along the wall.
     ClimbIdle, ClimbUp, ClimbLeft, ClimbRight, ClimbSlide, ClimbLeapStart, ClimbLeap, ClimbCatch,
     BarMove, BarHangLeft, BarHangRight, // below a surface that is marked as a monkey bar, or by one hand
-    PoleIdle, PoleClimb, PoleSlide, PoleOnto, PoleSit, PoleLeap // he sits on its top
+    PoleIdle, PoleClimb, PoleSlide, PoleOnto, PoleSit, PoleLeap, // he sits on its top
+    // Attacks. After two slashes a third one, or a smash that is stronger if the button is held.
+    Slash1, Slash2, Slash3, Charge, ChargeHold, Smash, ChargedSmash, Launch,
+    Uppercut, FlareKick, GroundBlast, CancelJump, Dive, DiveLand // in the air; CancelJump ends an uppercut or a dive
   };
 
   Vector position{};
@@ -146,6 +151,18 @@ private:
   void ClimbOntoPole(const VexxSettings& settings);
   void LeapFromPole(const VexxSettings& settings);
 
+  // vexx_attacks.cpp
+  static float ClipTime(const VexxSettings& settings, Clip clip); // seconds
+  bool PressAttack(const VexxSettings& settings);
+  void StartSlash(const VexxSettings& settings, Action slash);
+  void StartUppercut();
+  void StartInAir(Action next, float upSpeed);
+  bool StartGroundBlast(const SolidWorld& world);
+  void Slash(const VexxSettings& settings, bool attackHeld);
+  void AttackInAir(const VexxSettings& settings);
+  bool IsSlashing() const;
+  bool IsAttackingInAir() const;
+
   bool StandsOnSlide() const;
   bool IsCrouched() const { return action == Action::Crouch || action == Action::CrouchedSkid; }
   bool IsHanging() const { return action == Action::LedgeHang || action == Action::ShimmyLeft || action == Action::ShimmyRight; }
@@ -178,6 +195,10 @@ private:
   float m_fallTime = 0;
   float m_sinceLanding = 1000;
   float m_sinceJumpPressed = 1000;
+  float m_sinceAttackPressed = 1000, m_sinceCrouchPressed = 1000;
+  float m_slashSpeed = 0;       // what is left of his speed while he slashes
+  bool m_wasReleased = false;   // the attack button, while he charges
+  bool m_mayKick = true, m_mayBlast = true; // once in each jump
   bool m_landedSoftly = false;
   bool m_crouchHeld = false;
   bool m_afterLongJump = false; // he falls, or skids after landing, at the end of a long jump

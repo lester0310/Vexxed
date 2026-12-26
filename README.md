@@ -111,10 +111,18 @@ nobody has run it there yet.
    | `--times` | Shows what each part of a frame costs, like the key F ([notes](docs/notes/frame-times.md)) |
    | `--benchmark` | Lets Vexx run a fixed way through the level of `--level`, and prints these times |
    | `--collision` | Shows what is solid in the level: green is flat, orange is steep, blue is seen from below, pink is slippery |
-   | `--turn DEGREES` | Turns the model or level by this angle at the start |
+   | `--turn DEGREES` | Turns the model or level by this angle at the start. At 0, characters look at you |
+   | `--turn-speed N` | Turns it by this many degrees per second, normally 30 |
    | `--animation NAME` | Moves the character of `--model`, such as `data/actors/jinx/animations/jinx_walk.anm` |
    | `--expression NAME` | Shows this facial expression on the character of `--model` ([notes](docs/notes/facial-expressions.md)) |
    | `--effect NAME` | Shows a particle effect again and again, such as `glows/latern_glow.eff` ([notes](docs/notes/particles.md)) |
+   | `--window W,H` | Size of the window. A wide one, such as `1280,720`, shows more at the sides |
+   | `--height N` | Draws with this many lines, such as 2160 for 4K, whatever the size of the window |
+   | `--from X,Y,Z,DEGREES` | Vexx starts with his feet here in the level |
+   | `--day SECONDS` | A whole day passes in this time |
+   | `--input FILE` | Plays the input in this file ([notes](docs/notes/recording.md)) |
+   | `--path FILE` | Flies the camera along the points in this file ([notes](docs/notes/recording.md)) |
+   | `--record FILE` | Writes every picture to a file or pipe, and the sound to `FILE.wav` ([notes](docs/notes/recording.md)) |
    | `--time SECONDS` | Starts the movements at this moment |
    | `--line N` | Starts with text number N |
    | `--screenshot FILE.bmp` | Saves the picture, then closes |
@@ -132,10 +140,15 @@ nobody has run it there yet.
 | Walk slowly | `Shift` | Left stick, pushed a little |
 | Jump | `Space` | `A` |
 | Crouch | `Q` | `L` |
+| Attack | `E` | `B` |
 | Turn the camera | Arrow keys, or hold a mouse button and move | Right stick |
 | Back to the start | `R` | `Y` |
 | Fly with the camera, or play again | `P` | `Start` |
 | Show the solid surfaces, or the level | `V` | `X` |
+
+Attack up to three times in a row for three slashes. Wait a little before the third, and it is a smash; hold the button
+and it is a strong one. Crouch and attack is an uppercut, and attack in the air is a kick upwards. Crouch in the air,
+well after the jump, for a blast. After a long fall, attack is a dive. There is nothing to hit yet ([notes](docs/notes/attacks.md)).
 
 Hold the jump button to jump higher. A second jump right after landing is higher still. While crouching, he jumps
 highest. To jump far, press crouch and jump while running.

@@ -35,7 +35,7 @@ void SetUpCamera(const std::array<float, 3>& low, const std::array<float, 3>& hi
   constexpr float kTilt = 20 * kPi / 180; // looks a little from above
   const float distance = radius / std::sin(kFieldOfView / 2 * kPi / 180);
   Mtx44 projection;
-  C_MTXPerspective(projection, kFieldOfView, kScreenWidth / kScreenHeight, std::max(distance - radius, radius * 0.01f),
+  C_MTXPerspective(projection, kFieldOfView, PictureShape(), std::max(distance - radius, radius * 0.01f),
                    distance + radius * farther);
   const float turn = degrees * kPi / 180;
   const float s = std::sin(turn), c = std::cos(turn);
@@ -52,7 +52,7 @@ void SetUpCamera(const std::array<float, 3>& low, const std::array<float, 3>& hi
 
 void SetUpInnerCamera(const Matrix& matrix, float farthest, Mtx view) {
   Mtx44 projection;
-  C_MTXPerspective(projection, 60, kScreenWidth / kScreenHeight, 0.2f, farthest);
+  C_MTXPerspective(projection, 60, PictureShape(), 0.2f, farthest);
   for (std::size_t row = 0; row < 3; ++row)
     std::copy_n(matrix[row].data(), 4, view[row]);
   Load(projection, view);

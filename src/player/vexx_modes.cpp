@@ -1,0 +1,64 @@
+#include "vexx_modes.hpp"
+
+namespace vexxed {
+
+// From the table m_ModeTable of CPlayerObject. The names are those of MODES in jinx.atr.
+std::string_view ModeName(Vexx::Action action) {
+  using Action = Vexx::Action;
+  switch (action) {
+  case Action::Idle: return "idle";
+  case Action::Move: return "run"; // also sneak, walk and jog in the original; no link asks for them
+  case Action::Skid: return "skid_to_stop";
+  case Action::Crouch: return "crouch";
+  case Action::CrouchedSkid: return "crouched_skid";
+  case Action::Jump: return "jump";
+  case Action::DoubleJump: return "double_jump";
+  case Action::LongJump: return "long_jump";
+  case Action::HighJump: return "pulse_jump";
+  case Action::WallGrab: return "wall_grab";
+  case Action::WallJump: return "wall_jump";
+  case Action::WallJumpFall: return "wall_jump_fall";
+  case Action::LedgeHang: return "ledge_hang";
+  case Action::ShimmyLeft: return "ledge_shimmy_left";
+  case Action::ShimmyRight: return "ledge_shimmy_right";
+  case Action::PullUp: return "ledge_pullup";
+  case Action::Fall: return "fall";
+  case Action::LandHard: return "land_hard";
+  case Action::LandSplat: return "land_splat";
+  case Action::Slide: return "slope_slide";
+  case Action::ClimbIdle: return "climb_idle";
+  case Action::ClimbUp: return "climb";
+  case Action::ClimbLeft: return "climb_left";
+  case Action::ClimbRight: return "climb_right";
+  case Action::ClimbSlide: return "climb_down";
+  case Action::ClimbLeapStart: return "climb_leap_anticipate";
+  case Action::ClimbLeap: return "climb_leap_fall";
+  case Action::ClimbCatch: return "climb_leap_catch";
+  case Action::BarMove: return "monkeybar_forward";
+  case Action::BarHangLeft: return "monkeybar_idle_left";
+  case Action::BarHangRight: return "monkeybar_idle_right";
+  case Action::PoleIdle: return "pole_idle_left";
+  case Action::PoleClimb: return "pole_climb";
+  case Action::PoleSlide: return "pole_climb_down_left";
+  case Action::PoleOnto: return "pole_climb_onto";
+  case Action::PoleSit: return "pole_sit";
+  case Action::PoleLeap: return "pole_climb_leap";
+  case Action::Slash1: return "punch1";
+  case Action::Slash2: return "punch2";
+  case Action::Slash3: return "punch3";
+  case Action::Charge: return "punch3_alt_charge";
+  case Action::ChargeHold: return "punch3_alt_charge_hold";
+  case Action::Smash: return "punch3_alt";
+  case Action::ChargedSmash: return "punch3_alt_full_charge";
+  case Action::Launch: return "uppercut_alt";
+  case Action::Uppercut: return "uppercut";
+  case Action::FlareKick: return "flare_kick";
+  case Action::GroundBlast: return "ground_blast";
+  case Action::CancelJump: return "cancel_jump";
+  case Action::Dive: return "swan_dive";
+  case Action::DiveLand: return "land_dive";
+  }
+  return {};
+}
+
+} // namespace vexxed

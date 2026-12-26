@@ -19,7 +19,8 @@ enum class Clip {
   WallGrab, WallJump, LedgeCatch, LedgeHang, ShimmyLeft, ShimmyRight, PullUp, Fall, Panic, LandLight, LandHard, LandSplat, Slide,
   ClimbIdle, ClimbUp, ClimbLeft, ClimbRight, ClimbSlide, LeapUpStart, LeapUp, LeapUpCatch, LeapLeftStart, LeapLeft, LeapLeftCatch,
   LeapRightStart, LeapRight, LeapRightCatch, BarMove, BarHangLeft, BarHangRight,
-  PoleIdleLeft, PoleIdleRight, PoleClimb, PoleDownLeft, PoleDownRight, PoleOnto, PoleLand, PoleSit, Count
+  PoleIdleLeft, PoleIdleRight, PoleClimb, PoleDownLeft, PoleDownRight, PoleOnto, PoleLand, PoleSit,
+  Slash1, Slash2, Slash3, Charge, ChargeHold, Smash, ChargedSmash, Launch, Uppercut, FlareKick, GroundBlast, CancelJump, Dive, DiveLand, Count
 };
 inline constexpr std::size_t kClips = static_cast<std::size_t>(Clip::Count);
 
@@ -53,6 +54,12 @@ struct ClimbMoves {
   std::vector<Arms> right = {Make({-0.19f, 0.72f, 0}, {0.24f, 0.72f, 0}, 0.2f), Make({-0.47f, 0.75f, 0}, {0.15f, 0.86f, 0}, 0.35f),
                              Make({-0.69f, 0.7f, 0}, {0.57f, 0.74f, 0}, 0.5f), Make({-0.5f, 0.75f, 0}, {0.44f, 0.76f, 0}, 0.35f),
                              Make({-0.19f, 0.72f, 0}, {0.24f, 0.72f, 0}, 0.2f)};
+};
+
+// How far the animations of his attacks carry him from where they begin: forward, and up. Only roughly like the game's.
+struct AttackMoves {
+  std::vector<float> slash1 = {0, 0.45f, 0.53f, 0.54f}, slash2 = {0, 0.66f, 0.65f, 0.72f}, slash3 = {0, 0.31f, 0.75f, 0.75f, 0.75f};
+  std::vector<float> uppercut = {0, -0.05f, 1.2f, 2.8f, 3.5f, 3.65f, 3.75f};
 };
 
 // A sound that belongs to an animation or to something he does. The game calls this a link.
@@ -95,8 +102,19 @@ struct VexxSettings {
   float poleLeapUpSpeed = 11, poleLeapSpeed = 6;       // from the side of a pole
   float poleTopLeapUpSpeed = 12, poleTopLeapSpeed = 6; // from its top
 
+  float slash1Time = 0.18f, slash2Time = 0.26f, slash3Time = 0.9f, smashTime = 0.32f; // before the next attack can follow
+  float slash3Window = 0.45f;      // later than this, the third one is a smash
+  float leastCharge = 1, mostCharge = 1.5f; // seconds, for the strong smash
+  float slashTurn = 90;            // before each slash, at most
+  float kickSpeed = 18;            // up
+  float uppercutCancelSpeed = 5;   // slower than this he can jump out of it
+  float cancelJumpSpeed = 8;
+  float blastSlowing = 0.85f, blastHoldTime = 0.33f;
+  float diveTime = 2;              // of falling; then he dives instead of kicking
+
   LedgeMoves ledge;
   ClimbMoves climb;
+  AttackMoves attack;
 
   std::string model;
   std::optional<BlinkNames> blink;

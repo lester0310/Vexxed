@@ -1,11 +1,31 @@
 #include "picture.hpp"
 
+#include <aurora/aurora.h>
 #include <dolphin/gx.h>
+#include <dolphin/gx/GXAurora.h>
 #include <dolphin/mtx.h>
 
 #include <algorithm>
 
 namespace vexxed {
+
+namespace {
+
+constexpr float kShape = kScreenWidth / kScreenHeight;
+float g_shape = kShape;
+
+} // namespace
+
+void FitToWindow() {
+  const AuroraWindowSize window = aurora_get_window_size();
+  if (window.native_fb_width == 0 || window.native_fb_height == 0)
+    return; // hidden
+  const float shape = static_cast<float>(window.native_fb_width) / static_cast<float>(window.native_fb_height);
+  AuroraSetViewportPolicy(shape > kShape ? AURORA_VIEWPORT_STRETCH : AURORA_VIEWPORT_FIT);
+  g_shape = std::max(shape, kShape);
+}
+
+float PictureShape() { return g_shape; }
 
 Rectangle FitOnScreen(const Texture& texture) {
   const float scale = std::min(kScreenWidth / texture.width, kScreenHeight / texture.height);
@@ -15,8 +35,9 @@ Rectangle FitOnScreen(const Texture& texture) {
 }
 
 void SetUpFlatDrawing() {
-  // Pixels are the unit: (0, 0) is the top left corner.
-  Mtx44 projection = {{2.0f / kScreenWidth, 0, 0, -1}, {0, -2.0f / kScreenHeight, 0, 1}, {0, 0, -1, -1}, {0, 0, 0, 1}};
+  // Pixels are the unit: (0, 0) is the top left corner of the 4:3 part in the middle.
+  const float middle = kShape / g_shape; // how much of the width that part has
+  Mtx44 projection = {{2.0f / kScreenWidth * middle, 0, 0, -middle}, {0, -2.0f / kScreenHeight, 0, 1}, {0, 0, -1, -1}, {0, 0, 0, 1}};
   Mtx position = {{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}};
   GXSetProjection(projection, GX_ORTHOGRAPHIC);
   GXLoadPosMtxImm(position, GX_PNMTX0);

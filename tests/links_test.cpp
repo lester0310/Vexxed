@@ -110,6 +110,8 @@ static void TestTypes() {
   CHECK(type.links.All().size() == 3 && type.links.All()[1].cause.time == 1 && type.links.All()[2].cause.time == 2);
   const LinkSet* walk = type.FindAnimation("$\\data/walk.ANM");
   CHECK(walk && walk->All().size() == 1 && walk->All()[0].cause.time == 12.5f && !type.FindAnimation("") && !type.FindAnimation("x"));
+  // The place on the developers' computers before "data" does not matter.
+  CHECK(type.FindAnimation("data\\walk.anm") == walk && type.FindAnimation("Y:\\Data\\Walk.anm") == walk);
   CHECK(type.Clock() && type.Clock()->duration == 4);
   CHECK(ReadTypeLinks({}).links.Empty() && !ReadTypeLinks({}).Clock());
 }

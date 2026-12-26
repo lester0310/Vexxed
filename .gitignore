@@ -28,3 +28,6 @@ CMakeUserPresets.json
 
 # Python
 __pycache__/
+
+# Pictures and clips of the port. They show the game, so they stay on this computer.
+/media/

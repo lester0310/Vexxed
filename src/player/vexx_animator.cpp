@@ -36,7 +36,7 @@ bool PlaysOnce(Clip clip) {
   return clip == Clip::LandLight || clip == Clip::LandHard || clip == Clip::LandSplat || clip == Clip::WallJump ||
          clip == Clip::LedgeCatch || clip == Clip::PullUp || clip == Clip::LeapUpStart || clip == Clip::LeapUpCatch ||
          clip == Clip::LeapLeftStart || clip == Clip::LeapLeftCatch || clip == Clip::LeapRightStart || clip == Clip::LeapRightCatch ||
-         clip == Clip::PoleOnto || clip == Clip::PoleLand;
+         clip == Clip::PoleOnto || clip == Clip::PoleLand || (clip >= Clip::Slash1 && clip != Clip::ChargeHold && clip != Clip::Dive);
 }
 
 bool IsAtLedge(Clip clip) {
@@ -116,9 +116,11 @@ const std::vector<Animation::Key>& VexxAnimator::Update(const Animations& animat
     };
     m_shown = {clip, timeIn(before), timeIn(m_time)};
     m_pose = TakePose(animation, m_shown.now);
-    // These animations carry him up. Vexx::PullUp and Vexx::ClimbOntoPole do that already.
-    if ((clip == Clip::PullUp || clip == Clip::PoleOnto) && !m_pose.empty())
+    // These animations carry him up or forward. The class Vexx does that already.
+    if ((clip == Clip::PullUp || clip == Clip::PoleOnto || clip == Clip::Uppercut) && !m_pose.empty())
       m_pose[0].move[1] = animation.keys[0].move[1];
+    if ((clip == Clip::Slash1 || clip == Clip::Slash2 || clip == Clip::Slash3) && !m_pose.empty())
+      m_pose[0].move[2] = animation.keys[0].move[2];
   }
   constexpr float kReachTime = 0.1f;
   const auto holds = vexx.Holds();
@@ -152,16 +154,20 @@ void VexxAnimator::HoldLedge(const Character& character, const Vexx& vexx, const
 // skeleton as it is drawn; here they come from the same moment of the animation.
 void SetLedgeMoves(VexxSettings& settings, const Character& character, const VexxAnimator::Animations& animations) {
   const auto get = [&](Clip clip) -> const Animation& { return animations[static_cast<std::size_t>(clip)]; };
-  const auto readRise = [&](Clip clip, std::vector<float>& heights) {
+  const auto readWay = [&](Clip clip, std::vector<float>& way, std::size_t axis = 1, float sign = 1) {
     const Animation& animation = get(clip);
     if (animation.frames < 2 || animation.bones == 0)
       return;
-    heights.clear();
+    way.clear();
     for (std::size_t frame = 0; frame < animation.frames; ++frame)
-      heights.push_back(animation.keys[frame * animation.bones].move[1] - animation.keys[0].move[1]);
+      way.push_back((animation.keys[frame * animation.bones].move[axis] - animation.keys[0].move[axis]) * sign);
   };
-  readRise(Clip::PullUp, settings.ledge.pullUp);
-  readRise(Clip::PoleOnto, settings.climb.poleOnto);
+  readWay(Clip::PullUp, settings.ledge.pullUp);
+  readWay(Clip::PoleOnto, settings.climb.poleOnto);
+  readWay(Clip::Uppercut, settings.attack.uppercut);
+  readWay(Clip::Slash1, settings.attack.slash1, 2, -1); // he looks towards smaller z
+  readWay(Clip::Slash2, settings.attack.slash2, 2, -1);
+  readWay(Clip::Slash3, settings.attack.slash3, 2, -1);
   for (const Clip clip : {Clip::ShimmyLeft, Clip::ShimmyRight}) {
     const Animation& animation = get(clip);
     if (animation.frames < 2 || character.bones.size() != animation.bones || animation.bones <= kArms[0].hand)

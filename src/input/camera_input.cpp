@@ -19,10 +19,10 @@ const char* CameraInput::Help() {
 
 const char* CameraInput::PlayHelp() {
   return "Play as Vexx:\n"
-         "  Keyboard    W A S D move, Shift walks, Space jumps, arrow keys turn the camera, R back to the start,\n"
+         "  Keyboard    W A S D move, Shift walks, Space jumps, E attacks, Q crouches, arrow keys turn the camera, R back to the start,\n"
          "              P fly through the level with the camera, or play again, V show the solid surfaces, F frame times\n"
          "  Mouse       hold a button and move it to turn the camera\n"
-         "  Controller  left stick moves, A jumps, right stick turns the camera, Y back to the start, Start flies or plays,\n"
+         "  Controller  left stick moves, A jumps, B attacks, L crouches, right stick turns the camera, Y back to the start, Start flies or plays,\n"
          "              X solid surfaces\n";
 }
 
@@ -40,6 +40,7 @@ void CameraInput::Handle(const SDL_Event& event) {
     m_playing = m_playing || event.key.scancode == SDL_SCANCODE_P;
     m_times = m_times || event.key.scancode == SDL_SCANCODE_F;
     m_jump = m_jump || event.key.scancode == SDL_SCANCODE_SPACE;
+    m_attack = m_attack || event.key.scancode == SDL_SCANCODE_E;
     break;
   case SDL_EVENT_KEY_UP:
     if (event.key.scancode < SDL_SCANCODE_COUNT)
@@ -84,9 +85,11 @@ CameraControls CameraInput::Read() {
   controls.jump = m_jump;
   controls.jumpHeld = m_held[SDL_SCANCODE_SPACE];
   controls.crouchHeld = m_held[SDL_SCANCODE_Q]; // Ctrl would clash with shortcuts of macOS
+  controls.attack = m_attack;
+  controls.attackHeld = m_held[SDL_SCANCODE_E];
   controls.slowly = controls.fast;
   m_mouseRight = m_mouseUp = m_wheel = 0;
-  m_reset = m_walls = m_view = m_playing = m_times = m_jump = false;
+  m_reset = m_walls = m_view = m_playing = m_times = m_jump = m_attack = false;
 
   PADStatus pads[PAD_CHANMAX];
   PADRead(pads);
@@ -105,6 +108,7 @@ CameraControls CameraInput::Read() {
     controls.fast = controls.fast || (pad.button & PAD_BUTTON_A) != 0;
     controls.jumpHeld = controls.jumpHeld || (pad.button & PAD_BUTTON_A) != 0;
     controls.crouchHeld = controls.crouchHeld || (pad.button & PAD_TRIGGER_L) != 0 || pad.triggerLeft > kTrigger / 2;
+    controls.attackHeld = controls.attackHeld || (pad.button & PAD_BUTTON_B) != 0;
     buttons = pad.button;
   }
   const unsigned pressed = buttons & ~m_buttons;
@@ -114,6 +118,7 @@ CameraControls CameraInput::Read() {
   controls.changeView = controls.changeView || (pressed & PAD_BUTTON_X) != 0;
   controls.changePlaying = controls.changePlaying || (pressed & PAD_BUTTON_START) != 0;
   controls.jump = controls.jump || (pressed & PAD_BUTTON_A) != 0;
+  controls.attack = controls.attack || (pressed & PAD_BUTTON_B) != 0;
   return controls;
 }
 

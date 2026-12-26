@@ -353,9 +353,17 @@ std::pair<std::size_t, std::size_t> LinkSet::Range(CauseKind kind) const {
 }
 
 const LinkSet* TypeLinks::FindAnimation(std::string_view file) const {
+  // Some names begin with Y:\\ or $/\\, the places on the developers' computers.
+  const auto fromData = [](std::string_view name) {
+    constexpr std::string_view kRoot = "data\\";
+    for (std::size_t i = 0; i + kRoot.size() <= name.size(); ++i)
+      if (SameFileName(name.substr(i, kRoot.size()), kRoot))
+        return name.substr(i);
+    return name;
+  };
   if (!file.empty())
     for (const Timed& entry : timed)
-      if (SameFileName(entry.animation, file))
+      if (SameFileName(fromData(entry.animation), fromData(file)))
         return &entry.links;
   return nullptr;
 }

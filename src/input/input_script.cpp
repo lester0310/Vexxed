@@ -1,0 +1,70 @@
+#include "input_script.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <iterator>
+#include <sstream>
+
+namespace vexxed {
+namespace {
+
+struct Control {
+  std::string_view name;
+  float CameraControls::*number = nullptr;
+  bool CameraControls::*held = nullptr;
+  bool CameraControls::*pressed = nullptr;
+};
+constexpr Control kControls[] = {
+    {"forward", &CameraControls::forward}, {"right", &CameraControls::right}, {"up", &CameraControls::up},
+    {"turnright", &CameraControls::turnRight}, {"turnup", &CameraControls::turnUp},
+    {"jump", nullptr, &CameraControls::jumpHeld, &CameraControls::jump}, {"crouch", nullptr, &CameraControls::crouchHeld},
+    {"attack", nullptr, &CameraControls::attackHeld, &CameraControls::attack},
+    {"slowly", nullptr, &CameraControls::slowly}, {"fast", nullptr, &CameraControls::fast},
+    {"solids", nullptr, nullptr, &CameraControls::changeView}};
+
+} // namespace
+
+std::optional<InputScript> InputScript::Parse(std::string_view text, std::string& error) {
+  InputScript script;
+  std::istringstream lines{std::string(text)};
+  std::string line;
+  for (int number = 1; std::getline(lines, line); ++number) {
+    line.erase(std::min(line.find('#'), line.size()));
+    std::istringstream words(line);
+    std::string name, rest;
+    Line out{0, 0, -1, 1};
+    if (!(words >> std::ws) || words.eof())
+      continue;
+    const bool isValid = static_cast<bool>(words >> out.from >> out.to >> name);
+    for (std::size_t i = 0; i < std::size(kControls); ++i) {
+      if (kControls[i].name == name)
+        out.control = static_cast<int>(i);
+    }
+    if (isValid && !words.eof() && !(words >> std::ws).eof())
+      words >> out.value;
+    if (!isValid || words.fail() || words >> rest || out.control < 0 || !(out.to > out.from) || std::fabs(out.value) > 1) {
+      error = "line " + std::to_string(number) + " of the input is not valid: " + line;
+      return std::nullopt;
+    }
+    script.m_lines.push_back(out);
+  }
+  return script;
+}
+
+CameraControls InputScript::At(float before, float now) const {
+  CameraControls controls;
+  for (const Line& line : m_lines) {
+    if (now < line.from || now >= line.to)
+      continue;
+    const Control& control = kControls[line.control];
+    if (control.number)
+      controls.*control.number = line.value;
+    if (control.held)
+      controls.*control.held = true;
+    if (control.pressed && before < line.from)
+      controls.*control.pressed = true;
+  }
+  return controls;
+}
+
+} // namespace vexxed

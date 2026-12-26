@@ -915,6 +915,118 @@ static void TestPoles() {
   CHECK(fell);
 }
 
+static void TestAttacks() {
+  using Action = Vexx::Action;
+  const auto make = [](float height = 0) {
+    Try t(Flat(), {0, height, 0});
+    const std::pair<Clip, float> kLengths[] = {
+        {Clip::Slash1, 0.78f}, {Clip::Slash2, 0.84f}, {Clip::Slash3, 1.39f}, {Clip::Charge, 0.31f}, {Clip::Smash, 1}, {Clip::ChargedSmash, 1},
+        {Clip::Launch, 1.1f}, {Clip::Uppercut, 0.667f}, {Clip::FlareKick, 0.533f}, {Clip::GroundBlast, 0.867f}, {Clip::CancelJump, 0.333f}};
+    for (const auto& [clip, length] : kLengths)
+      t.settings.Get(clip).length = length;
+    return t;
+  };
+  const VexxControls press{0, 0, false, false, false, true, true}, hold{0, 0, false, false, false, false, true};
+  const auto tap = [&](Try& t, VexxControls controls = {}) {
+    controls.attack = controls.attackHeld = true;
+    t.Run(Vexx::kStep, controls);
+  };
+  // Three slashes. A press that comes too early waits. The first carries him a little forward.
+  Try t = make();
+  tap(t);
+  CHECK(t.vexx.action == Action::Slash1 && t.vexx.CurrentClip(t.settings) == Clip::Slash1);
+  tap(t);
+  CHECK(t.vexx.action == Action::Slash1);
+  t.Run(0.2f, kStand);
+  CHECK(t.vexx.action == Action::Slash2);
+  CHECK(t.vexx.position[0] > 0.1f && t.vexx.position[0] < 0.6f);
+  t.Run(0.2f, kStand);
+  tap(t);
+  t.Run(0.1f, kStand);
+  CHECK(t.vexx.action == Action::Slash3);
+  t.Run(1.5f, kStand);
+  CHECK(t.vexx.action == Action::Idle && t.vexx.onGround && Near(t.Feet(), 0));
+  // The stick ends a slash early.
+  tap(t);
+  t.Run(0.5f, kRun);
+  CHECK(t.vexx.action == Action::Slash1);
+  t.Run(0.15f, kRun);
+  CHECK(t.vexx.action == Action::Move);
+  // A late third one is a smash; it is strong after one second.
+  for (const float time : {0.1f, 0.5f, 1.2f, 3.0f}) {
+    Try c = make();
+    tap(c);
+    c.Run(0.2f, kStand);
+    tap(c);
+    CHECK(c.vexx.action == Action::Slash2);
+    c.Run(0.5f, kStand);
+    c.Run(Vexx::kStep, press);
+    CHECK(c.vexx.action == Action::Charge);
+    bool wasStrong = false, wasWeak = false;
+    const auto look = [&] {
+      wasStrong = wasStrong || c.vexx.action == Action::ChargedSmash;
+      wasWeak = wasWeak || c.vexx.action == Action::Smash;
+    };
+    c.Run(0.31f + time, hold, look);
+    c.Run(0.5f, kStand, look);
+    CHECK(wasStrong == (time > 1) && wasWeak == (time < 1));
+  }
+  // Uppercut, and a jump out of it
+  for (const bool cancels : {false, true}) {
+    Try u = make();
+    u.Run(0.2f, {0, 0, false, false, true});
+    tap(u, {0, 0, false, false, true});
+    CHECK(u.vexx.action == Action::Uppercut);
+    u.Run(0.55f, kStand);
+    CHECK(u.vexx.action == Action::Uppercut && !u.vexx.onGround);
+    u.Run(Vexx::kStep, {0, 0, cancels, false});
+    CHECK((u.vexx.action == Action::CancelJump) == cancels);
+    u.Run(2, kStand);
+    CHECK(u.vexx.onGround && u.vexx.action == Action::Idle && (cancels ? u.highest > 4 : Near(u.highest, 3.75f, 0.1f)));
+  }
+  // The kick goes up, once in each jump.
+  t = make();
+  t.Run(0.3f, {0, 0, true, true});
+  tap(t);
+  CHECK(t.vexx.action == Action::FlareKick && t.vexx.velocity[1] > 15);
+  t.Run(0.6f, kStand);
+  CHECK(t.vexx.action == Action::Fall);
+  tap(t);
+  CHECK(t.vexx.action == Action::Fall);
+  t.Run(2, kStand);
+  CHECK(t.vexx.action == Action::Idle && t.vexx.onGround);
+  // The ground blast stops him in the air for a moment.
+  t = make();
+  t.Run(0.35f, {0, 1, true, true});
+  t.Run(Vexx::kStep, {0, 1, false, true, true});
+  CHECK(t.vexx.action == Action::GroundBlast);
+  const float height = t.Feet();
+  t.Run(0.25f, {0, 1, false, true, true});
+  CHECK(t.vexx.action == Action::GroundBlast && Near(t.Feet(), height) && t.vexx.HorizontalSpeed() < 0.1f);
+  t.Run(2, kStand);
+  CHECK(t.vexx.onGround && t.vexx.action == Action::Idle);
+  // Over an edge, a slash ends and he falls.
+  Builder level;
+  level.Floor(-10, 0.05f, -10, 10, 0, 0);
+  level.Floor(-100, 100, -100, 100, -8, -8);
+  Try edge(level.Build(), {0, 0, 0});
+  edge.settings.Get(Clip::Slash1).length = 0.78f;
+  tap(edge);
+  edge.Run(0.7f, kStand);
+  CHECK(!edge.vexx.onGround && edge.vexx.action == Action::Fall);
+  // After a long fall he dives, and sticks in the ground.
+  t = make(90);
+  t.Run(2.3f, kStand);
+  tap(t);
+  CHECK(t.vexx.action == Action::Dive);
+  t.settings.Get(Clip::DiveLand).length = 2;
+  for (int i = 0; i < 300 && t.vexx.action == Action::Dive; ++i)
+    t.Run(Vexx::kStep, kStand);
+  CHECK(t.vexx.action == Action::DiveLand);
+  t.Run(2.1f, kStand);
+  CHECK(t.vexx.action == Action::Idle);
+}
+
 static void TestSettings() {
   const auto text = [](const char* name, const std::string& value) { return TextPart{name, value, {}, {}}; };
   TextPart variables{"actor_variables", "", {}, {}}, modes{"modes", "", {}, {}};
@@ -930,7 +1042,11 @@ static void TestSettings() {
         "fturnratewhilejumping", "fwalljumpminvelocitytoexecute", "fwalljumpmaxyvelocity",
         "fwalljumpmaxallowedanglefromwallnormal", "fwalljumpafterstartingfalltimewindow", "fclimbleapupinitialyvelocity",
         "fclimbleapleftrightinitialxvelocity", "fclimbleapleftrightinitialyvelocity", "fpoleclimbleapinitialyvelocity",
-        "fpoleclimbleapinitialzvelocity", "fpolesitleapinitialyvelocity", "fpolesitleapinitialzvelocity"})
+        "fpoleclimbleapinitialzvelocity", "fpolesitleapinitialyvelocity", "fpolesitleapinitialzvelocity",
+        "fslash1nocanceltime", "fslash2nocanceltime", "fslash3nocanceltime", "fslash2toregularslash3window", "fslash3altnocanceltime",
+        "fpunch3altminchargetime", "fpunch3altmaxchargetime", "fmaxturnbetweenslashes", "fflarekickinitialyvelocity",
+        "fmaxyveltocanceluppercut", "fcanceljumpinitialyvelocity", "fgroundblasthorzvelocityscale", "fgroundblastholdtime",
+        "fmintimebeforeswandiveallowed"})
     variables.parts.push_back({name, "", {7}, {}});
   for (const char* name : {"IDLE", "SNEAK", "WALK", "JOG", "RUN", "skid_to_stop", "JUMP", "double_jump", "dummy_jump_slowing",
                            "fall", "fall_panicked", "land_light", "land_hard", "land_splat", "CROUCH", "CROUCHED_SKID", "LONG_JUMP", "PULSE_JUMP", "wall_grab", "WALL_JUMP", "catch_to_shimmy", "LEDGE_HANG", "ledge_shimmy_left",
@@ -940,7 +1056,9 @@ static void TestSettings() {
                            "dummy_climb_leap_right_anticipation", "dummy_climb_leap_right_fall", "dummy_climb_leap_right_catch",
                            "monkeybar_forward", "monkeybar_idle_left", "monkeybar_idle_right", "pole_idle_left", "pole_idle_right",
                            "pole_climb", "pole_climb_down_left", "pole_climb_down_right", "pole_climb_onto", "pole_land_on_top",
-                           "POLE_SIT"})
+                           "POLE_SIT", "PUNCH1", "PUNCH2", "PUNCH3", "punch3_alt_charge", "punch3_alt_charge_hold", "punch3_alt",
+                           "punch3_alt_full_charge", "uppercut_alt", "UPPERCUT", "FLARE_KICK", "ground_blast", "CANCEL_JUMP",
+                           "swan_dive", "land_dive"})
     modes.parts.push_back({"mode", name, {}, {{"anim", "", {}, {text("anim_file", std::string("Y:\\Data\\") + name + ".anm")}}}});
   // Sounds at two moments of an animation. Only the event 1 plays them.
   const auto sound = [&](double time, const char* file, double kind, double flags) {
@@ -981,6 +1099,7 @@ int main() {
   TestClimbing();
   TestBars();
   TestPoles();
+  TestAttacks();
   TestSlopes();
   TestFalling();
   TestPlay();

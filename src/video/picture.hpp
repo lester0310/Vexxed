@@ -9,6 +9,13 @@ namespace vexxed {
 constexpr float kScreenWidth = 640.0f;
 constexpr float kScreenHeight = 480.0f;
 
+// Fits the picture to the window. A wider window than 4:3 shows more of the level at both sides, without stretching;
+// flat pictures and texts stay in the 4:3 part in the middle. A narrower one gets bars above and below. Call it before
+// each frame.
+void FitToWindow();
+// Width divided by height of what the camera shows: 4:3 or more.
+float PictureShape();
+
 struct Rectangle {
   float left, top, right, bottom;
 };

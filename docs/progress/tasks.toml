@@ -167,12 +167,12 @@ goal = "One level can be played from start to finish."
   [[milestone.task]]
   title = "Movement, camera and collision"
   status = "doing"
-  note = "The solid surfaces of all levels are read, with a hit test that follows the game's own. Vexx walks, runs, crouches, jumps (also far, high and from wall to wall), hangs on ledges and pulls himself up, climbs walls, moves along bars, climbs the 124 poles of 29 levels, falls, lands and slides on them, with the friction of each material, with the game's own rules and numbers, and a camera follows him. Missing: moving walls and platforms, swimming, gliding, attacks, and the simple shapes around characters."
+  note = "The solid surfaces of all levels are read, with a hit test that follows the game's own. Vexx walks, runs, crouches, jumps (also far, high and from wall to wall), hangs on ledges and pulls himself up, climbs walls, moves along bars, climbs the 124 poles of 29 levels, attacks in all his ways without the powers of his suits, falls, lands and slides on them, with the friction of each material, with the game's own rules and numbers, and a camera follows him. Missing: moving walls and platforms, swimming, gliding, the hits of his attacks, and the simple shapes around characters."
 
   [[milestone.task]]
   title = "Enemies, particles and effects"
   status = "doing"
-  note = "Particle effects and the trails behind fast things are calculated and drawn, and levels show those that they have from the start, such as the light of lanterns. Missing: effects that start later, such as Vexx's own, and the enemies."
+  note = "Particle effects and the trails behind fast things are calculated and drawn, and levels show those that they have from the start, such as the light of lanterns. Vexx's own effects start with his animations and actions, such as jumps and attacks. Missing: other effects that start later, and the enemies."
 
   [[milestone.task]]
   title = "Compare the level with the original in Dolphin"

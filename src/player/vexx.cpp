@@ -42,6 +42,10 @@ void Vexx::Change(Action next) {
     m_climbDelay = 0.5f; // ClimbExit, ClimbDownExit and MonkeyBarIdleExit
   m_afterLongJump = (next == Action::Fall && action == Action::LongJump) ||
                     (next == Action::CrouchedSkid && (action == Action::LongJump || m_afterLongJump));
+  if (next >= Action::Slash1 && next <= Action::Launch && !IsSlashing())
+    m_slashSpeed = HorizontalSpeed();
+  if (next == Action::Charge)
+    m_wasReleased = false;
   action = next;
   if (next != Action::WallGrab)
     lean = 0;
@@ -287,6 +291,7 @@ void Vexx::PressCrouch(const VexxSettings& settings) {
   } else if (action == Action::Move || action == Action::Skid) {
     Change(Action::CrouchedSkid);
   } else if ((action == Action::Jump || action == Action::DoubleJump) && m_actionTime <= settings.lateCrouchTime) {
+    m_sinceCrouchPressed = 1000;
     // Both buttons at almost the same time: it does not matter which one is first.
     StartJump(settings, m_isPushed && HorizontalSpeed() > kMoving ? Action::LongJump : Action::HighJump);
   }
@@ -609,10 +614,15 @@ void Vexx::PullUp(const VexxSettings& settings) {
 // LandFromFallMode
 void Vexx::Land(const VexxSettings& settings) {
   const float fallTime = m_fallTime;
+  const bool dives = action == Action::Dive;
   m_fallTime = 0;
   m_sinceLanding = 0;
   if (StandsOnSlide())
     return Change(Action::Slide);
+  if (dives) {
+    velocity = {};
+    return Change(Action::DiveLand);
+  }
   if (fallTime >= settings.hardLandingTime) {
     velocity = {};
     return Change(fallTime >= settings.splatLandingTime ? Action::LandSplat : Action::LandHard);
@@ -668,7 +678,8 @@ void Vexx::Slide(const VexxSettings& settings) {
 void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const VexxControls& controls, float cameraYaw) {
   constexpr float kFastSpeed = 3;                 // above it he needs a moment to stop
   constexpr float kTurnAround = 135 * kRadians;
-  constexpr float kLatestWallJump = 0.3f;         // also at ledges; fPLAYER_BUTTON_PRESS_DECAY_TIME: how long a pressed button waits
+  constexpr float kLatestPress = 0.3f;            // fPLAYER_BUTTON_PRESS_DECAY_TIME: how long a pressed button waits
+  constexpr float kLatestWallJump = kLatestPress; // also at ledges
   constexpr float kLateJumpTime = 0.1f;           // fn_8017A524: after running off an edge, he can still jump
   const float turnStep = settings.turnSpeed * kRadians * kStep;
   // While he leaps along a wall, the stick is as he sees the wall, and not as the camera does.
@@ -682,12 +693,31 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
   m_sinceJumpPressed = controls.jump ? 0 : m_sinceJumpPressed + kStep;
   const bool pressesCrouch = controls.crouchHeld && !m_crouchHeld;
   m_crouchHeld = controls.crouchHeld;
+  m_sinceCrouchPressed = pressesCrouch ? 0 : m_sinceCrouchPressed + kStep;
+  m_sinceAttackPressed = controls.attack ? 0 : m_sinceAttackPressed + kStep;
+  if (onGround || IsHanging() || IsOnWall() || IsOnBar() || IsOnPole() || action == Action::WallGrab)
+    m_mayKick = m_mayBlast = true;
   if (pressesCrouch)
     PressCrouch(settings);
+  if (m_sinceCrouchPressed <= kLatestPress && StartGroundBlast(world))
+    m_sinceCrouchPressed = 1000;
+  if (m_sinceAttackPressed <= kLatestPress && PressAttack(settings))
+    m_sinceAttackPressed = 1000;
 
-  if (action == Action::LandHard || action == Action::LandSplat) {
-    if (m_actionTime >= settings.Get(action == Action::LandHard ? Clip::LandHard : Clip::LandSplat).length)
+  if (action == Action::LandHard || action == Action::LandSplat || action == Action::DiveLand) {
+    if (m_actionTime >= ClipTime(settings, CurrentClip(settings)))
       Change(Action::Idle);
+  } else if (IsSlashing()) { // only together with crouching
+    if (m_crouchHeld && action != Action::Charge && action != Action::ChargeHold && CanStandUp(world))
+      TryToJump(settings);
+  } else if (action == Action::Uppercut || action == Action::Dive) {
+    const bool isLate = action == Action::Dive || (velocity[1] < settings.uppercutCancelSpeed && m_actionTime > 0.5f);
+    if (m_sinceJumpPressed <= kLatestPress && isLate) {
+      StartInAir(Action::CancelJump, settings.cancelJumpSpeed);
+      m_sinceJumpPressed = 1000;
+    }
+  } else if (IsAttackingInAir()) {
+    // The jump button does nothing.
   } else if (IsCrouched()) {
     // The original jumps against a low ceiling, too. That could push him into it.
     if (CanStandUp(world))
@@ -820,7 +850,25 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
     break;
   case Action::LandHard:
   case Action::LandSplat:
+  case Action::DiveLand:
     velocity = {};
+    break;
+  case Action::Slash1:
+  case Action::Slash2:
+  case Action::Slash3:
+  case Action::Charge:
+  case Action::ChargeHold:
+  case Action::Smash:
+  case Action::ChargedSmash:
+  case Action::Launch:
+    Slash(settings, controls.attackHeld);
+    break;
+  case Action::Uppercut:
+  case Action::FlareKick:
+  case Action::GroundBlast:
+  case Action::CancelJump:
+  case Action::Dive:
+    AttackInAir(settings);
     break;
   }
 
@@ -845,6 +893,13 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
       TryToGrab(settings, world, before, upSpeed);
   } else if (action == Action::ClimbSlide) {
     MoveInAir(world, velocity * kStep);
+  } else if (IsAttackingInAir()) {
+    // While he bends his knees for the uppercut, he stays where he stands.
+    if (action != Action::Uppercut || velocity[1] > 0 || !onGround)
+      MoveInAir(world, velocity * kStep);
+    // The kick goes on to its end, also on the ground.
+    if (onGround && action != Action::FlareKick && action != Action::Uppercut)
+      Land(settings);
   } else if (action != Action::WallGrab && action != Action::PullUp && !IsHanging() && !IsOnWall() && !IsOnBar() && !IsOnPole()) {
     if (Length(velocity) > 0.001f)
       m_isStuck = false;
@@ -947,6 +1002,34 @@ Clip Vexx::CurrentClip(const VexxSettings& settings) const {
     return m_poleLeft ? Clip::PoleDownLeft : Clip::PoleDownRight;
   case Action::PoleOnto:
     return Clip::PoleOnto;
+  case Action::Slash1:
+    return Clip::Slash1;
+  case Action::Slash2:
+    return Clip::Slash2;
+  case Action::Slash3:
+    return Clip::Slash3;
+  case Action::Charge:
+    return Clip::Charge;
+  case Action::ChargeHold:
+    return Clip::ChargeHold;
+  case Action::Smash:
+    return Clip::Smash;
+  case Action::ChargedSmash:
+    return Clip::ChargedSmash;
+  case Action::Launch:
+    return Clip::Launch;
+  case Action::Uppercut:
+    return Clip::Uppercut;
+  case Action::FlareKick:
+    return Clip::FlareKick;
+  case Action::GroundBlast:
+    return Clip::GroundBlast;
+  case Action::CancelJump:
+    return Clip::CancelJump;
+  case Action::Dive:
+    return Clip::Dive;
+  case Action::DiveLand:
+    return Clip::DiveLand;
   case Action::PoleSit:
     return m_landsOnPole ? Clip::PoleLand : Clip::PoleSit;
   }

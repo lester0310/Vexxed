@@ -15,7 +15,7 @@ void Play::Restart() {
   m_camera.Start(m_start, m_startYaw);
   m_last = Now();
   m_waiting = 0;
-  m_jump = false;
+  m_jump = m_attack = false;
   m_degreesRight = m_degreesUp = 0;
 }
 
@@ -24,6 +24,7 @@ void Play::Update(const VexxSettings& settings, const SolidWorld& world, const V
   m_waiting += seconds;
   m_changes.clear();
   m_jump = m_jump || controls.jump;
+  m_attack = m_attack || controls.attack;
   m_degreesRight += camera.degreesRight;
   m_degreesUp += camera.degreesUp;
   while (m_waiting >= Vexx::kStep) {
@@ -31,12 +32,13 @@ void Play::Update(const VexxSettings& settings, const SolidWorld& world, const V
     m_last = Now();
     VexxControls now = controls;
     now.jump = m_jump;
+    now.attack = m_attack;
     const Vexx::Action before = m_vexx.action;
     m_vexx.Step(settings, world, now, m_camera.Yaw());
     if (m_vexx.action != before)
       m_changes.push_back({before, m_vexx.action, m_vexx.onGround});
     m_camera.Step(world, m_vexx.position, m_vexx.velocity, {camera.turnRight, camera.turnUp, m_degreesRight, m_degreesUp});
-    m_jump = false;
+    m_jump = m_attack = false;
     m_degreesRight = m_degreesUp = 0;
     if (m_vexx.position[1] < m_lowest)
       Restart();

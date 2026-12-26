@@ -20,14 +20,18 @@
 #include "files/sound.hpp"
 #include "files/texture.hpp"
 #include "game/level_effects.hpp"
+#include "game/link_runner.hpp"
 #include "game/sky.hpp"
 #include "input/camera_input.hpp"
+#include "input/input_script.hpp"
 #include "player/play.hpp"
 #include "player/poles.hpp"
 #include "player/vexx_animator.hpp"
 #include "player/vexx_sounds.hpp"
+#include "player/vexx_modes.hpp"
 #include "player/vexx_settings.hpp"
 #include "video/camera.hpp"
+#include "video/camera_path.hpp"
 #include "video/character.hpp"
 #include "video/flying_camera.hpp"
 #include "video/frame_times.hpp"
@@ -44,6 +48,7 @@
 #include <aurora/imgui.h>
 #include <aurora/main.h>
 #include <dolphin/gx.h>
+#include <dolphin/vi.h>
 #include <dolphin/gx/GXAurora.h>
 
 #include <algorithm>
@@ -54,6 +59,8 @@
 #include <cstdint>
 #include <cstdlib>
 #include <map>
+#include <fstream>
+#include <iterator>
 #include <memory>
 #include <optional>
 #include <random>
@@ -116,14 +123,24 @@ struct Options {
   bool inside = false;    // look at the level from where Vexx stands
   float time = 0;         // where the animation starts, in seconds
   float turn = 0;         // degrees that the model is turned at the start
+  float turnSpeed = 30;   // degrees per second
+  float daySeconds = 0; // how long a day takes; 0: as long as in the game
   std::optional<float> hour; // of the day, from 0 to 24, instead of that of the level
   long line = 1;          // number of its first text to show
   std::string screenshot; // empty: none
   long frames = 0;        // 0: until the window is closed
   std::string sound;      // a sound to play, by name or number
   bool silent = false;
+  std::array<std::uint32_t, 2> window{1024, 768}; // 4:3, and small enough for a laptop screen
+  int height = 0;         // of the picture in pixels, also more than the window has; 0: that of the window
+  std::string record;     // where to write a clip; empty: none
+  std::string path;       // a file with a flight of the camera
+  std::string input;      // a file with the input, instead of the player
+  std::optional<vexxed::Level::Start> from; // where Vexx starts, instead of the start of the level
 
   bool HasSound() const { return !silent && !benchmark && screenshot.empty(); }
+  // A level that is only looked at is quiet, but a clip of it has its music.
+  bool HasMusic() const { return play || (!record.empty() && !level.empty()); }
 };
 
 bool ReadOptions(int argc, char* argv[], Options& options) {
@@ -163,15 +180,35 @@ bool ReadOptions(int argc, char* argv[], Options& options) {
       options.expression = value;
     else if (name == "--time")
       options.time = std::strtof(value, nullptr);
+    else if (name == "--day")
+      options.daySeconds = std::strtof(value, nullptr);
     else if (name == "--hour")
       options.hour = std::strtof(value, nullptr);
     else if (name == "--turn")
       options.turn = std::strtof(value, nullptr);
+    else if (name == "--turn-speed")
+      options.turnSpeed = std::strtof(value, nullptr);
     else if (name == "--line")
       options.line = std::strtol(value, nullptr, 10);
     else if (name == "--screenshot")
       options.screenshot = value;
-    else if (name == "--sound")
+    else if (name == "--window") {
+      if (std::sscanf(value, "%u,%u", &options.window[0], &options.window[1]) != 2 || options.window[0] == 0 || options.window[1] == 0)
+        return false;
+    } else if (name == "--record")
+      options.record = value;
+    else if (name == "--height") {
+      if ((options.height = std::atoi(value)) < 1)
+        return false;
+    } else if (name == "--path")
+      options.path = value;
+    else if (name == "--input")
+      options.input = value;
+    else if (name == "--from") {
+      auto& [position, degrees] = options.from.emplace();
+      if (std::sscanf(value, "%f,%f,%f,%f", &position[0], &position[1], &position[2], &degrees) != 4)
+        return false;
+    } else if (name == "--sound")
       options.sound = value;
     else
       return false;
@@ -228,6 +265,20 @@ struct Scene {
     vexxed::Play play;
   };
   std::optional<Vexx> vexx; // when the player moves him
+  // The effects of what he does, such as the light behind his claws, or dust when he lands
+  struct VexxEffects {
+    struct Playing {
+      vexxed::EffectStart start;
+      vexxed::ParticleWorld::Handle handle;
+    };
+    std::size_t object;        // he, in `links`
+    vexxed::LinkRunner runner; // of his links
+    std::map<std::string, std::size_t> numbers; // of the files in `effects`
+    std::vector<Playing> playing; // those that follow him
+    vexxed::Clip clip = vexxed::Clip::Count;
+    float charging = 0; // seconds
+  };
+  std::optional<VexxEffects> vexxEffects;
   bool isFlying = false;    // the player moves the camera instead
   std::unique_ptr<vexxed::ParticleEffects> effects; // null: there are none
   struct Effect { // the one that is shown alone
@@ -251,6 +302,7 @@ struct Scene {
     std::vector<vexxed::Level::Backdrop> backdrops;
     std::vector<vexxed::PlacedModel> models; // one for each of them
     vexxed::DayClock clock;
+    float daySeconds = 0; // see Options
     float seconds = 0; // since the start of the level
   };
   Sky sky;
@@ -270,6 +322,7 @@ struct Scene {
                  std::random_device{}()) {}
     std::string error; // of the last sound that could not be read
   };
+  std::optional<vexxed::CameraPath> path; // of the camera, for a video
   std::unique_ptr<Sounds> sounds; // null: the program is silent
 };
 
@@ -539,6 +592,130 @@ void LoadLevelEffects(vexxed::GameFiles& files, const Options& options, TextureC
   }
 }
 
+// Reads the effects of what he does before they are needed, so that the game does not stop for a moment later.
+void LoadVexxEffects(vexxed::GameFiles& files, TextureCache& cache, Scene& scene) {
+  if (!scene.links || !scene.effects)
+    return;
+  const auto& objects = scene.links->objects;
+  const auto found = std::find_if(objects.begin(), objects.end(), [](const auto& object) {
+    return object.type && vexxed::SameFileName(object.type->file, "data/actors/jinx/jinx.atr");
+  });
+  if (found == objects.end())
+    return;
+  const auto number = static_cast<std::size_t>(found - objects.begin());
+  Scene::VexxEffects out{number, vexxed::LinkRunner(nullptr, &found->type->links), {}, {}};
+  const auto reader = EffectFiles(files, cache);
+  const auto load = [&](const vexxed::Link& link) {
+    for (const auto& event : link.events) {
+      for (const auto& start : vexxed::MakeEffects(*scene.links, number, event)) {
+        std::string error;
+        const auto [place, isNew] = out.numbers.try_emplace(start.file, vexxed::ParticleLibrary::kNone);
+        if (isNew && (place->second = scene.effects->Load(start.file, reader, error)) == vexxed::ParticleLibrary::kNone)
+          std::fprintf(stderr, "WARNING: The effect %s is missing: %s\n", start.file.c_str(), error.c_str());
+      }
+    }
+  };
+  for (const auto& clip : scene.vexx->settings.clips) {
+    if (const auto* const links = found->type->links.FindAnimation(clip.file))
+      std::for_each(links->All().begin(), links->All().end(), load);
+  }
+  for (const auto& link : found->type->links.links.All()) {
+    if (link.cause.kind == vexxed::CauseKind::ModeChange || link.cause.kind == vexxed::CauseKind::Name)
+      load(link);
+  }
+  scene.vexxEffects = std::move(out);
+}
+
+// Starts them at their moments, and lets them move with his bones.
+class VexxEffectHost : public vexxed::LinkHost {
+public:
+  VexxEffectHost(Scene& scene, const std::vector<vexxed::Matrix>& bones) : m_scene(scene), m_bones(bones) {}
+
+  void Update(float passed) {
+    auto& effects = *m_scene.vexxEffects;
+    const auto& [clip, before, now] = m_scene.vexx->animator.GetShown();
+    auto& world = m_scene.effects->World();
+    const auto& play = m_scene.vexx->play;
+    if (!play.Changes().empty()) {
+      for (const auto& [start, handle] : effects.playing) {
+        if (start.endsWithMode)
+          world.End(handle);
+      }
+    }
+    std::erase_if(effects.playing, [&](const auto& playing) { return !world.Exists(playing.handle); });
+    for (const auto& [start, handle] : effects.playing)
+      world.Move(handle, Place(start));
+    effects.runner.Advance(passed, *this);
+    for (const auto& [from, to, onGround] : play.Changes()) {
+      vexxed::LinkTrigger change;
+      change.kind = vexxed::CauseKind::ModeChange;
+      change.previousName = vexxed::ModeName(from);
+      change.name = vexxed::ModeName(to);
+      effects.runner.Handle(change, *this);
+    }
+    // Punch3AltChargeHoldAdvance: once the smash will be strong
+    const float charged = effects.charging;
+    effects.charging = clip == vexxed::Clip::ChargeHold ? charged + passed : 0;
+    const float least = m_scene.vexx->settings.leastCharge;
+    if (charged < least && effects.charging >= least)
+      Name("Punch3AltFullCharge");
+    // The jumps are a pose of only two pictures, over and over. Their effects must not start 30 times a second.
+    const bool isPose = m_scene.vexx->animations[static_cast<std::size_t>(clip)].frames <= 2;
+    if (!isPose || clip != effects.clip)
+      effects.runner.AdvanceAnimation(m_scene.vexx->settings.Get(clip).file, before, std::max(now, before + 0.0001f * isPose), *this);
+    effects.clip = clip;
+  }
+
+  void Happen(const vexxed::LinkEvent& event, std::uint32_t) override {
+    if (event.kind == vexxed::EventKind::Name)
+      return Name(event.parameters.Text("name"));
+    auto& effects = *m_scene.vexxEffects;
+    for (const auto& start : vexxed::MakeEffects(*m_scene.links, effects.object, event)) {
+      const auto number = effects.numbers.find(start.file);
+      if (start.target != effects.object || number == effects.numbers.end() || number->second == vexxed::ParticleLibrary::kNone)
+        continue;
+      const auto handle = m_scene.effects->Start(number->second, Place(start));
+      if (start.MustMove())
+        effects.playing.push_back({start, handle});
+    }
+  }
+  std::optional<bool> Holds(const vexxed::LinkCondition& condition, std::uint32_t) override {
+    const auto& values = condition.parameters;
+    if (condition.kind == vexxed::ConditionKind::Mode)
+      return vexxed::SameName(values.Text("m"), Mode()) == (values.Integer("c") == 0);
+    if (condition.kind == vexxed::ConditionKind::Ground) {
+      const std::uint32_t touches = m_scene.vexx->play.Get().onGround ? 1 : 0; // the other bits are not known yet
+      const std::uint32_t any = values.Bits("an"), all = values.Bits("al");
+      return (any == 0 || (touches & any) != 0) && (touches & all) == all && (touches & values.Bits("ne")) == 0;
+    }
+    return StartsInNewGame({condition}, vexxed::LinkCause::Rule::All);
+  }
+  std::string_view Mode() const override { return vexxed::ModeName(m_scene.vexx->play.Get().action); }
+  float Random(float low, float high) override { return low + (high - low) * static_cast<float>(std::rand()) / static_cast<float>(RAND_MAX); }
+
+private:
+  void Name(std::string_view name) {
+    vexxed::LinkTrigger trigger;
+    trigger.kind = vexxed::CauseKind::Name;
+    trigger.name = name;
+    m_scene.vexxEffects->runner.Handle(trigger, *this);
+  }
+  vexxed::Matrix Place(const vexxed::EffectStart& start) const {
+    const auto& type = *m_scene.links->objects[m_scene.vexxEffects->object].type;
+    vexxed::Matrix down = vexxed::kNoChange;
+    down[1][3] = -type.ground; // the hot points are measured from his middle, and Play::Place from the ground
+    const auto object = vexxed::Multiply(m_scene.vexx->play.Place(), down);
+    if (start.hotPoint < 0)
+      return vexxed::PlaceEffect(start, object, nullptr);
+    const auto point = vexxed::PlaceHotPoint(type, static_cast<std::size_t>(start.hotPoint), object,
+                                             &m_scene.levelCharacters[m_scene.vexx->number].character, m_bones);
+    return vexxed::PlaceEffect(start, object, &point);
+  }
+
+  Scene& m_scene;
+  const std::vector<vexxed::Matrix>& m_bones;
+};
+
 // Without a part of the sky, the level can still be shown.
 void LoadSky(vexxed::GameFiles& files, const Options& options, const vexxed::Level& level, TextureCache& cache, Scene& scene) {
   std::string error;
@@ -553,6 +730,7 @@ void LoadSky(vexxed::GameFiles& files, const Options& options, const vexxed::Lev
     scene.sky.models.push_back({std::move(*model), std::move(textures), {vexxed::kNoChange}});
     scene.sky.backdrops.push_back(backdrop);
   }
+  scene.sky.daySeconds = options.daySeconds;
   if (options.hour)
     scene.sky.clock.SetFraction(*options.hour / 24.0);
   else if (scene.links)
@@ -560,7 +738,10 @@ void LoadSky(vexxed::GameFiles& files, const Options& options, const vexxed::Lev
 }
 
 void DrawSky(Scene::Sky& sky, const Mtx view, float passed) {
-  sky.clock.Advance(passed);
+  if (sky.daySeconds > 0)
+    sky.clock.SetFraction(sky.clock.Fraction() + passed / sky.daySeconds);
+  else
+    sky.clock.Advance(passed);
   sky.seconds += passed;
   const float day = sky.clock.Fraction();
   std::array<float, 3> camera{};
@@ -726,7 +907,7 @@ void MoveVexx(Scene& scene, const vexxed::CameraControls& controls, float passed
   {
     const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Movement);
     play.Update(settings, scene.solids, {controls.right / length, controls.forward / length, controls.jump, controls.jumpHeld,
-                controls.crouchHeld},
+                controls.crouchHeld, controls.attack, controls.attackHeld},
                 {controls.turnRight, controls.turnUp, controls.degreesRight, controls.degreesUp}, passed);
   }
   const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Animation);
@@ -741,6 +922,8 @@ void MoveVexx(Scene& scene, const vexxed::CameraControls& controls, float passed
     face->Update(faceClips[static_cast<std::size_t>(clip)], before, now, settings.Get(clip).length, passed);
   }
   vexxed::MoveVertices(placed.character, bones, placed.vertices, face ? &*face : nullptr);
+  if (scene.vexxEffects)
+    VexxEffectHost(scene, bones).Update(passed);
   placed.places.clear();
   if (!play.IsCameraInside())
     placed.places.push_back(play.Place());
@@ -797,6 +980,10 @@ bool LoadLevel(vexxed::GameFiles& files, const Options& options, Scene& scene, s
   LoadSolids(files, *level, scene.solids);
   ShowSolids(scene, options.collision);
   scene.start = level->start;
+  if (options.from) {
+    scene.start = options.from;
+    scene.start->position[1] += vexxed::Vexx::kSole; // from his feet to his middle
+  }
   if ((options.inside || options.play) && !scene.start) {
     error = "This level has no starting point, so it can only be shown from outside.";
     return false;
@@ -807,6 +994,8 @@ bool LoadLevel(vexxed::GameFiles& files, const Options& options, Scene& scene, s
     scene.solids.SetPoles(vexxed::FindPoles(*scene.links, read));
   if (options.play && !LoadVexx(files, cache, scene, error))
     return false;
+  if (options.play)
+    LoadVexxEffects(files, cache, scene);
   std::printf("Level: %zu objects with %zu different models, %zu characters of %zu kinds. Not shown: %zu hidden objects\n",
               objects, scene.level.size(), characters, scene.levelCharacters.size(), level->hidden);
   return true;
@@ -828,7 +1017,7 @@ bool LoadSounds(vexxed::GameFiles& files, std::unique_ptr<vexxed::GameDisc> disc
       return false;
     }
     sounds->first = static_cast<int>(number);
-  } else if (options.play) {
+  } else if (options.HasMusic()) {
     sounds->first = vexxed::FindLevelMusic(
         options.level, [&](const std::string& name, std::string& message) { return files.Read(name, message); },
         [&](int number) { return sounds->files.ReadInfo(number, error); }, false);
@@ -864,7 +1053,7 @@ bool LoadScene(const Options& options, Scene& scene, std::string& error) {
   vexxed::GameFiles files(std::move(*archive));
   if (!LoadPicture(files, options, scene, error))
     return false;
-  if (!options.HasSound() || (options.sound.empty() && !options.play) || LoadSounds(files, std::move(disc), options, scene, error))
+  if (!options.HasSound() || (options.sound.empty() && !options.HasMusic()) || LoadSounds(files, std::move(disc), options, scene, error))
     return true;
   if (!options.sound.empty())
     return false;
@@ -920,11 +1109,11 @@ void SetUpLevelCamera(const Options& options, Scene& scene, float degrees, const
 
 void DrawScene(const Options& options, Scene& scene, long frame, float seconds, const vexxed::CameraControls& controls,
                float passed) {
-  const float degrees = options.turn + static_cast<float>(frame % 720) * 0.5f;
+  const float degrees = options.turn + std::fmod(static_cast<float>(frame) / 60 * options.turnSpeed, 360.0f);
   if (scene.model)
     vexxed::DrawModel(*scene.model, scene.modelTextures, degrees, seconds);
   if (!scene.level.empty() || !scene.levelCharacters.empty()) {
-    if (controls.changeWalls) {
+    if (controls.changeWalls && (!scene.vexx || scene.isFlying)) { // while playing, this button attacks
       scene.wallsStopCamera = !scene.wallsStopCamera;
       std::printf("Walls %s the camera\n", scene.wallsStopCamera ? "stop" : "do not stop");
       std::fflush(stdout);
@@ -945,6 +1134,8 @@ void DrawScene(const Options& options, Scene& scene, long frame, float seconds, 
     } else {
       SetUpLevelCamera(options, scene, degrees, controls, passed, view);
     }
+    if (scene.path)
+      vexxed::SetUpInnerCamera(scene.path->At(seconds).View(), FarthestView(scene), view);
     MoveCharacters(scene, seconds);
     {
       const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Drawing);
@@ -1044,11 +1235,19 @@ int main(int argc, char* argv[]) {
                          "  --expression  move its face like this\n"
                          "  --time        start the movements at this moment\n"
                          "  --turn        start with the model or level turned this far\n"
+                         "  --turn-speed  turn it by this many degrees per second, normally 30\n"
+                         "  --day         a whole day passes in this many seconds\n"
                          "  --hour        the time of day in the level, from 0 to 24\n"
                          "  --sound       play this sound, by its name or number, instead of the level's music\n"
                          "  --silent      play no sound; also without it, a benchmark and a screenshot are silent\n"
                          "  --screenshot  save the picture to a file, then close\n"
-                         "  --frames      close after N frames\n");
+                         "  --frames      close after N frames\n"
+                         "  --window      WIDTH,HEIGHT of the window; a wide one, such as 1280,720, shows more at the sides\n"
+                         "  --height      draw with this many lines, for example 2160, whatever the size of the window\n"
+                         "  --from        start with his feet at X,Y,Z, turned by DEGREES, instead of the start of the level\n"
+                         "  --path        fly the camera along the points of this file, see src/video/camera_path.hpp\n"
+                         "  --input       read the input from this file, see src/input/input_script.hpp\n"
+                         "  --record      write each frame to a file or named pipe, and the sound to FILE.wav, see src/video/screenshot.hpp\n");
     return 2;
   }
 
@@ -1060,11 +1259,25 @@ int main(int argc, char* argv[]) {
     return 1;
   }
 
+  // Reads a text file, and lets `parse` make something of it.
+  const auto read = [&](const std::string& name, auto&& parse) {
+    std::ifstream file(name);
+    const std::string text{std::istreambuf_iterator<char>(file), {}};
+    if (name.empty() || (file && parse(text)))
+      return true;
+    std::fprintf(stderr, "ERROR: %s: %s\n", name.c_str(), file ? error.c_str() : "cannot be read");
+    return false;
+  };
+  std::optional<vexxed::InputScript> script;
+  if (!read(options.input, [&](const std::string& text) { return (script = vexxed::InputScript::Parse(text, error)).has_value(); }) ||
+      !read(options.path, [&](const std::string& text) { return (scene.path = vexxed::CameraPath::Parse(text, error)).has_value(); }))
+    return 1;
+
   AuroraConfig config{};
   config.appName = "Vexxed";
-  config.vsync = !options.benchmark; // the screen would limit the speed
-  config.windowWidth = 1024; // 4:3, and small enough for a laptop screen
-  config.windowHeight = 768;
+  config.vsync = !options.benchmark && options.record.empty(); // the screen would limit the speed
+  config.windowWidth = options.window[0];
+  config.windowHeight = options.window[1];
   config.logCallback = LogMessage;
   config.logLevel = LOG_INFO;
 
@@ -1079,12 +1292,14 @@ int main(int argc, char* argv[]) {
   std::size_t fifoSpace = fifo.size();
   GXInit(std::align(32, kFifoSize, fifoStart, fifoSpace), kFifoSize);
 
-  if (!options.screenshot.empty() || options.benchmark)
+  if (options.height > 0)
+    VISetFrameBufferScale(static_cast<float>(options.height) / vexxed::kScreenHeight);
+  if (!options.screenshot.empty() || !options.record.empty() || options.benchmark)
     AuroraSetDrawsBlocking(true); // otherwise the first frames can be empty
 
   std::unique_ptr<vexxed::SoundOutput> output;
   if (scene.sounds) {
-    if (!(output = vexxed::SoundOutput::Open(scene.sounds->mixer, error))) {
+    if (options.record.empty() && !(output = vexxed::SoundOutput::Open(scene.sounds->mixer, error))) {
       std::fprintf(stderr, "WARNING: There is no sound: %s\n", error.c_str());
       scene.sounds.reset();
     } else if (scene.sounds->first) {
@@ -1092,6 +1307,11 @@ int main(int argc, char* argv[]) {
       std::printf("Sound %d%s\n", *scene.sounds->first, plays ? "" : " cannot be played");
     }
   }
+
+  std::optional<vexxed::Recorder> recorder;
+  std::vector<float> recordedSound(vexxed::SoundOutput::kRate / vexxed::Recorder::kFramesPerSecond * 2);
+  if (!options.record.empty())
+    recorder.emplace(options.record, vexxed::SoundOutput::kRate);
 
   vexxed::Screenshot screenshot;
   bool screenshotDone = options.screenshot.empty();
@@ -1116,6 +1336,7 @@ int main(int argc, char* argv[]) {
     }
     {
       const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Waiting);
+      vexxed::FitToWindow();
       if (!aurora_begin_frame())
         continue;
     }
@@ -1124,18 +1345,31 @@ int main(int argc, char* argv[]) {
     const std::chrono::duration<float> passed = std::chrono::steady_clock::now() - start;
     const bool isStill = !options.screenshot.empty();
     // After a pause, the camera must not jump.
-    const float step = isStill ? (frames == 0 ? options.time : 0) : std::min(passed.count() - lastSeconds, 0.1f);
+    constexpr float kRecordedStep = 1.0f / vexxed::Recorder::kFramesPerSecond;
+    const float step = isStill ? (frames == 0 ? options.time : 0) : recorder ? kRecordedStep : std::min(passed.count() - lastSeconds, 0.1f);
+    const float now = recorder ? static_cast<float>(frames) * kRecordedStep : passed.count();
+    const auto controls = [&] {
+      return isStill ? vexxed::CameraControls{} : script ? script->At(frames == 0 ? -1 : now - step, now) : input.Read();
+    };
     lastSeconds = passed.count();
     if (scene.sounds)
       scene.sounds->player.Update(step);
     if (options.benchmark)
       DrawScene(options, scene, frames, static_cast<float>(frames) * kBenchmarkStep, BenchmarkControls(frames), kBenchmarkStep);
     else
-      DrawScene(options, scene, frames, options.time + (isStill ? 0 : passed.count()),
-                isStill ? vexxed::CameraControls{} : input.Read(), step);
+      DrawScene(options, scene, frames, options.time + (isStill ? 0 : now), controls(), step);
     if (scene.showsTimes)
       DrawTimes(scene.times);
     ++frames;
+    if (recorder) {
+      if (frames > 2) // the first frame has not been cleared yet
+        recorder->AddFrame();
+      if (scene.sounds)
+        scene.sounds->mixer.Mix(recordedSound.data(), recordedSound.size() / 2);
+      if (frames > 2)
+        recorder->AddSound(recordedSound);
+      recorder->Update();
+    }
     if (!screenshotDone) {
       if (screenshot.Requested())
         screenshotDone = screenshot.Finish(options.screenshot);
@@ -1166,11 +1400,23 @@ int main(int argc, char* argv[]) {
                 static_cast<double>(drawingCalls) / static_cast<double>(std::max<std::size_t>(summary.frames, 1)),
                 FrameTimes::Table(summary).c_str());
   }
+  bool isRecorded = true;
+  if (recorder) {
+    while (recorder->Update() && aurora_begin_frame()) { // the last pictures are still on their way
+      aurora_end_frame();
+      aurora_update();
+    }
+    isRecorded = recorder->Close();
+  }
   output.reset(); // before Aurora closes SDL
   std::printf("Closed after %ld frames\n", frames);
   aurora_shutdown();
   if (!options.screenshot.empty() && !screenshot.Saved()) {
     std::fprintf(stderr, "ERROR: The screenshot could not be saved\n");
+    return 1;
+  }
+  if (!isRecorded) {
+    std::fprintf(stderr, "ERROR: The clip could not be saved\n");
     return 1;
   }
   return 0;
