@@ -444,6 +444,7 @@ struct Scene {
   enum class Saving { No, Wanted, Now };
   Saving saving = Saving::No; // the game, after he has taken a heart
   bool isGameOver = false;    // he has lost his last life
+  bool hadBars = false;       // the dark bars of a scene
   bool knowsDeath = false;    // the links of Vexx have heard of his death
   bool hasGameOver = false;   // there are menus that can show that
   vexxed::ScreenFlashes flashes;
@@ -814,6 +815,12 @@ void SetVexx(Scene& scene, const vexxed::LinkParameters& parameters) {
     scene.vexx->play.Protect(on);
 }
 
+// The event "jfeat". TODO: 1 and 2, the camera for fights
+void LetTwitch(Scene& scene, std::uint32_t actions) {
+  if (constexpr std::uint32_t kOn = 4, kOff = 8; scene.vexx && (actions & (kOn | kOff)) != 0)
+    scene.vexx->play.LetTwitch((actions & kOn) != 0);
+}
+
 // Lets the objects of the level react: `objects` and `characters` are their numbers for each model and character. Without
 // this, the level can still be shown.
 void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vector<std::vector<std::size_t>>& objects,
@@ -902,6 +909,8 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
           scene.pictureEffects.Handle(event);
         else if (event.kind == vexxed::EventKind::Countdown)
           scene.countdowns.Handle(object, event.parameters);
+        else if (event.kind == vexxed::EventKind::VexxFeatures)
+          LetTwitch(scene, event.parameters.Bits("a"));
         else if (event.kind == vexxed::EventKind::Mesh)
           ChangeLook(scene, event.parameters.Text("fi"));
         else if (event.kind == vexxed::EventKind::Set)
@@ -2371,8 +2380,13 @@ void UpdateStage(Scene& scene, const vexxed::CameraControls& controls, float pas
     const std::uint32_t pressed = controls.menu & ~scene.heldButtons;
     const int choice = (pressed & Button::kY) != 0 ? 1 : (pressed & Button::kX) != 0 ? 2 : (pressed & Button::kA) != 0 ? 3 : (pressed & Button::kB) != 0 ? 4 : 0;
     const bool hadController = scene.stage->HasController();
-    if (scene.reactions)
-      scene.stage->SetWorld(scene.reactions->Links().Saved(kGameValues, kWorld));
+    if (scene.reactions) {
+      const int world = scene.reactions->Links().Saved(kGameValues, kWorld);
+      scene.stage->SetWorld(world);
+      scene.vexx->play.SetWorld(world);
+    }
+    if (const bool hasBars = scene.stage->WantsBars(); std::exchange(scene.hadBars, hasBars) != hasBars)
+      scene.vexx->play.LetTwitch(!hasBars); // autospawnadministrator.atr: "LetterBoxOn" and "LetterBoxOff"
     for (const Messages::Told& told : scene.stage->Update(real, {(controls.menu & Button::kA) != 0, (pressed & Button::kA) != 0, choice})) {
       LinkTrigger trigger;
       trigger.kind = CauseKind::Message;

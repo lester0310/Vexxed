@@ -58,7 +58,37 @@ void Vexx::Change(Action next) {
   m_clipStart = 0;
   m_movingHand = -1;
   m_landedSoftly = false;
+  m_twitch.reset();
+  m_untilTwitch = -1;
   m_isBounce = false;
+}
+
+void Vexx::LetTwitch(bool on) {
+  m_mayTwitch = on;
+  m_untilTwitch = -1;
+}
+
+// BeginIdleTwitchAnim and GetRandomIdleTwitchAnimMode
+void Vexx::Twitch(const VexxSettings& settings) {
+  constexpr Clip kUsual[] = {Clip::LookAround, Clip::ScratchEar, Clip::Startle, Clip::LookLeft, Clip::LookRight};
+  constexpr Clip kOfWorlds[][2] = {{Clip::LookAround, Clip::LookAtClaws}, {Clip::ScratchEar, Clip::ScratchEar}, {Clip::Scout, Clip::Scout},
+                                   {Clip::LookRight, Clip::LookRight},    {Clip::LookLeft, Clip::LookLeft},     {Clip::Startle, Clip::Startle}};
+  const auto random = [&](float low, float high) { return low + (high - low) * static_cast<float>(m_random() - 1) / static_cast<float>(m_random.max()); };
+  if (m_twitch) {
+    if ((m_twitchTime += kStep) >= settings.Get(*m_twitch).length)
+      m_twitch.reset();
+    return;
+  }
+  if (!m_mayTwitch || m_landedSoftly)
+    return;
+  if (m_untilTwitch < 0)
+    m_untilTwitch = random(settings.leastTwitchTime, settings.mostTwitchTime);
+  if ((m_untilTwitch -= kStep) > 0)
+    return;
+  m_untilTwitch = -1;
+  m_twitchTime = 0;
+  const bool isOfWorld = random(0, 100) < settings.worldTwitchChance && m_world >= 1 && m_world <= static_cast<int>(std::size(kOfWorlds));
+  m_twitch = isOfWorld ? kOfWorlds[m_world - 1][m_random() % 2] : kUsual[m_random() % std::size(kUsual)];
 }
 
 // ----- Moving through the level -----
@@ -838,6 +868,8 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
       Change(Action::Move);
     else if (m_landedSoftly && m_actionTime >= settings.Get(Clip::LandLight).length)
       m_landedSoftly = false;
+    if (action == Action::Idle)
+      Twitch(settings);
     break;
   }
   case Action::Move:
@@ -1065,7 +1097,7 @@ void Vexx::EndStep(const Vector& before) {
 Clip Vexx::CurrentClip(const VexxSettings& settings) const {
   switch (action) {
   case Action::Idle:
-    return m_landedSoftly ? Clip::LandLight : Clip::Idle;
+    return m_landedSoftly ? Clip::LandLight : m_twitch.value_or(Clip::Idle);
   case Action::Move:
     return IsStone() && m_wantedSpeed > settings.runSpeed ? Clip::StoneRun : Clip::Run;
   case Action::Skid:

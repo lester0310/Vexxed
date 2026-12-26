@@ -28,6 +28,7 @@ public:
   void Handle(std::size_t object, const LinkEvent& event); // "jmsg" and "jhud"
   std::vector<Messages::Told> Update(float seconds, const Messages::Buttons& buttons);
   void RemoveBars() { m_wantsBars = false, m_bars = 0; } // at once
+  bool WantsBars() const { return m_wantsBars; } // not while they move out
   bool HasBars() const { return m_wantsBars || m_bars > 0; }
   bool HasController() const { return m_messages.HasController(); }
   // The world he is in: the value 52 of game.hst. Its name is there for some seconds at the start of a level. (The link that shows it again

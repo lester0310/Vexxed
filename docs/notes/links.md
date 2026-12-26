@@ -311,12 +311,12 @@ own. **Inferred** here means: from the names, not from the code.
 | `Force impulse` | 32 | 4 | 1 | Pushes all of `Types` in `Rad` away from the source, or with `FrcX`, `FrcY`, `FrcZ` |
 | `jcntdwn.` | 29 | 5 | 0 | A countdown on the screen, see [hud.md](hud.md): `A` bits 1 start (also without `A`), 2 begin again, 4 more time, 8 end, 16 end all, 32 pause, 64 go on, 128 save the time. `N` name, `T` seconds, `K` 1 counts up, `D` and `DP` digits, `F` 1 minutes, 2 zeros in front |
 | `jnote` | 0 | 0 | 32 | Sets one of four marks of Vexx: bits 1, 2, 4, 8. **Open:** what they do |
-| `jfeat` | 27 | 2 | 0 | `A` bits: 1 the fight camera on, 2 off, 8 no small movements while standing still, 4 (**inferred**) with them |
+| `jfeat` | 27 | 2 | 0 | `A` bits: 1 the fight camera on, 2 off (both missing in the port), 4 small movements while standing still on, 8 off |
 | `Group.` | 27 | 0 | 0 | A part of the level (fragment) `G`: bits of `A`: 5 move, 10 not, 17 draw, 34 not, 128 unload |
 | `VidStr.` | 26 | 0 | 0 | Film `VN`: `A` 0 play, 1 stop |
 | `HistCopy` | 24 | 0 | 0 | Copies items `S1` to `S2` of `Sf` to `Tf`, from `T1` on |
 | `Snd` | 20 | 0 | 0 | Volume `V` of the kinds of sounds `C` (bits) |
-| `Mesh` | 14 | 0 | 0 | Another model: `Fi` |
+| `Mesh` | 14 | 0 | 0 | Another model: `Fi`. All 14 are for Vexx: stone, and as usual again |
 | `InstV.` | 3 | 9 | 0 | Sets the number of `lc_iv`. **Inferred** |
 | `Stop timer` | 10 | 0 | 0 | The timer ends without a cause |
 | `RmblAD` | 6 | 3 | 0 | Turns rumble on or off. **Inferred** |
@@ -341,6 +341,13 @@ own. **Inferred** here means: from the names, not from the code.
 | `jlspawn` | 0 | 1 | 0 | Remembers this place; **inferred:** an object is made here when the level is loaded again |
 | `PlayPG` | 1 | 0 | 0 | `A` 0 plays, 1 stops the performance `Name` |
 | `Shadow` | 1 | 0 | 0 | Limits of the shadows |
+
+## Small movements while he stands
+
+If Vexx stands still for 10 to 15 seconds, he looks around, scratches his ear, or is startled (`BeginIdleTwitchAnim` in `PlayerObject.cpp`; `Vexx::Twitch` in the
+port). In half of the cases, the movement is one of the world he is in (`game.hst` 52, worlds 1 to 6), otherwise one of five for everywhere. `jfeat` switches them
+on and off. The links of `admin` do the same when a scene shows its bars and removes them, so the port does it with the bars. *Missing:* the camera for fights
+(`A` 1 and 2). Not compared with the running original.
 
 ## Blows on objects, and slow time
 
