@@ -97,6 +97,8 @@ public:
 
   // Without this, the level is silent. `sounds` must stay where it is.
   void SetSounds(LevelSounds* sounds) { m_sounds = sounds; }
+  // The texts and pictures on the screen of a level where Vexx plays. Must stay where it is
+  void SetWidgets(LevelLinks::Output* widgets) { m_widgets = widgets; }
   std::vector<int> SoundNumbers() const; // all that a link can play, to load them before
   // After Update
   void UpdateSounds(const Listener& listener);
@@ -188,15 +190,16 @@ private:
   void GoToLevel(const std::string& level, const std::string& entrance) override { m_scene.goToLevel(level, entrance); }
   bool ChangeLevels(const LevelLinks::LevelChange& change) override { return m_scene.menus && m_scene.menus->ChangeLevels(change); }
   void ChangeWidget(std::size_t object, const LinkEvent& event) override {
-    if (m_scene.menus)
-      m_scene.menus->ChangeWidget(object, event);
+    if (LevelLinks::Output* widgets = m_widgets ? m_widgets : m_scene.menus)
+      widgets->ChangeWidget(object, event);
   }
   std::size_t FindFocus(std::size_t object, LevelLinks::FocusWay way, float tolerance, bool goesAround) override {
-    return m_scene.menus ? m_scene.menus->FindFocus(object, way, tolerance, goesAround) : kNone;
+    LevelLinks::Output* widgets = m_widgets ? m_widgets : m_scene.menus;
+    return widgets ? widgets->FindFocus(object, way, tolerance, goesAround) : kNone;
   }
   void SetFocusable(std::size_t object, bool canHaveFocus) override {
-    if (m_scene.menus)
-      m_scene.menus->SetFocusable(object, canHaveFocus);
+    if (LevelLinks::Output* widgets = m_widgets ? m_widgets : m_scene.menus)
+      widgets->SetFocusable(object, canHaveFocus);
   }
   void PlayMovie(std::size_t object, const std::string& name, float volume) override {
     if (m_scene.menus)
@@ -231,6 +234,7 @@ private:
   void FindTouches(const vexxed::Vexx& vexx, LevelLinks::Visitor& visitor) const;
 
   Scene m_scene;
+  LevelLinks::Output* m_widgets = nullptr;
   LevelLinks m_links;
   std::vector<Group> m_groups;
   std::vector<std::size_t> m_groupOf = std::vector<std::size_t>(m_scene.level.objects.size(), kNone); // of each object, in m_groups

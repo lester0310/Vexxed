@@ -32,10 +32,12 @@
 #include "game/portals.hpp"
 #include "game/sky.hpp"
 #include "game/spot_shadows.hpp"
+#include "game/tile_game.hpp"
 #include "input/camera_input.hpp"
 #include "input/input_script.hpp"
 #include "menu/countdowns.hpp"
 #include "menu/hud.hpp"
+#include "menu/menu_screen.hpp"
 #include "menu/menus.hpp"
 #include "menu/stage.hpp"
 #include "movies/movie_screen.hpp"
@@ -417,9 +419,18 @@ struct Scene {
     const auto& state = reactions->Links().Get(vexxEffects->object);
     return !state.isRendered || state.opacity < 0.5f;
   }
+  std::unique_ptr<vexxed::MenuScreen> widgets; // texts and pictures of the level on the screen; null: there are none
+  // The small game with falling tiles. The shadows of Vexx look and move like him.
+  struct Tiles {
+    vexxed::TileGame game;
+    std::vector<vexxed::VexxAnimator> animators{}; // one for each shadow
+    std::size_t first = 0;                         // of them in `levelCharacters`
+    std::vector<vexxed::Hud::Label> points{};      // to show in this frame
+  };
+  std::optional<Tiles> tiles;
   float vexxFreeIn = 0;    // seconds until the player moves him again after the last fall of the Sumo; 0: not waiting
   std::optional<vexxed::Vector> vexxRunsTo; // a scene lets him run to this place
-  bool PlayerMovesVexx() const { return (!reactions || reactions->Links().VexxListens()) && !(stage && stage->HasController()); }
+  bool PlayerMovesVexx() const { return (!reactions || reactions->Links().VexxListens()) && !(stage && stage->HasController()) && !(tiles && tiles->game.HoldsVexx()); }
   bool isFlying = false;    // the player moves the camera instead
   std::unique_ptr<vexxed::ParticleEffects> effects; // null: there are none
   struct Effect { // the one that is shown alone
@@ -834,11 +845,15 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
           scene.creatures->becoming.emplace_back(object, type);
       },
       [&scene](std::size_t object, const std::string& message) {
-        if (!scene.creatures || !scene.vexx)
+        if (!scene.vexx)
           return;
         if (message == "MakePlayerRunAI") // to the region that begins the scene; this is its name
           if (const std::size_t goal = FindObject(*scene.links, "Your Mom"); goal != vexxed::LinkedLevel::kNone)
             scene.vexxRunsTo = scene.links->objects[goal].position;
+        if (scene.tiles && scene.tiles->game.Referee() == object)
+          scene.tiles->game.Hear(message);
+        if (!scene.creatures)
+          return;
         const vexxed::Prey prey = VexxAsPrey(scene.vexx->play.Get());
         for (std::size_t i = 0; i < scene.creatures->shows.size(); ++i)
           if (scene.creatures->shows[i].object == object)
@@ -1201,6 +1216,88 @@ std::string LookName(const std::string& model) {
   const std::string clean = vexxed::CleanFileName(model);
   const std::size_t root = clean.find("data\\");
   return root != std::string::npos ? clean.substr(root) : "data\\" + clean;
+}
+
+// The small game with falling tiles, if this level is one
+void LoadTiles(vexxed::GameFiles& files, TextureCache& cache, Scene& scene) {
+  if (!scene.links || !scene.reactions || !scene.vexx)
+    return;
+  const std::string values = vexxed::TileGame::kValues;
+  auto game = vexxed::TileGame::Find(*scene.links, scene.reactions->Links().Saved(values, vexxed::TileGame::kRounds));
+  if (!game) {
+    scene.reactions->Links().SetSaved(values, vexxed::TileGame::kRounds, 0); // a game that he has left begins again
+    return;
+  }
+  std::string error;
+  const auto data = files.Read("data\\actors\\jinx\\shadowvexx_model.atf", error);
+  auto character = data ? vexxed::Character::Parse(*data, error) : std::nullopt;
+  if (!character || character->bones.size() != scene.levelCharacters[scene.vexx->number].character.bones.size()) {
+    std::fprintf(stderr, "WARNING: Vexx has nobody to play against: %s\n", error.c_str());
+    return;
+  }
+  scene.tiles.emplace(Scene::Tiles{std::move(*game)});
+  scene.tiles->animators.resize(scene.tiles->game.Shadows().size());
+  scene.tiles->first = scene.levelCharacters.size();
+  const auto textures = LoadTextures(files, character->textureNames, cache);
+  for (std::size_t i = 0; i < scene.tiles->animators.size(); ++i) {
+    scene.levelCharacters.push_back({*character, character->vertices, textures, {}});
+    scene.movements.push_back({std::nullopt, 1, true, {}, std::nullopt}); // UpdateTiles does it
+  }
+}
+
+// After MoveVexx
+void UpdateTiles(Scene& scene, float passed) {
+  constexpr float kDeep = -12;
+  auto& [game, animators, first, points] = *scene.tiles;
+  auto& vexx = *scene.vexx;
+  auto& reactions = *scene.reactions;
+  const auto leave = [&](std::size_t tile) {
+    vexxed::LinkTrigger trigger;
+    trigger.kind = vexxed::CauseKind::DisembarkedBy;
+    trigger.kinds = 9; // as Vexx himself
+    reactions.Tell(tile, trigger);
+  };
+  game.Update(vexx.settings, {scene.solids, [&](std::size_t tile) { return reactions.Links().Get(tile).IsActive(); }, leave}, vexx.play.Get(), passed);
+  if (const auto place = game.TakeReturn())
+    vexx.play.Put(*place, vexx.play.Get().yaw);
+  else if (vexx.play.Get().position[1] < kDeep) // here he waits; he does not lose a life
+    vexx.play.Stay();
+  for (std::size_t i = 0; i < animators.size(); ++i) {
+    const auto& shadow = game.Shadows()[i];
+    auto& placed = scene.levelCharacters[first + i];
+    const auto& pose = animators[i].Update(vexx.animations, vexx.settings, shadow.body, passed);
+    const vexxed::Matrix place = vexxed::PlaceOf(shadow.body);
+    auto bones = vexxed::PoseBones(placed.character, pose);
+    animators[i].HoldLedge(placed.character, shadow.body, place, bones);
+    vexxed::MoveVertices(placed.character, bones, placed.vertices, nullptr);
+    placed.places = {place};
+  }
+
+  const std::string file = vexxed::TileGame::kValues;
+  const auto restart = [&](int rounds) { reactions.Links().SetSaved(file, vexxed::TileGame::kRounds, rounds); };
+  if (const auto result = game.TakeResult()) {
+    std::printf("Round over: %s after %d points\n", result->isBest ? "won" : result->isLast ? "lost" : "not won", game.Points().points);
+    std::fflush(stdout);
+    restart(result->rounds);
+    auto values = reactions.Links().Saved();
+    values[{file, result->isBest && result->isLastRound ? vexxed::TileGame::kHasWon : vexxed::TileGame::kRoundIsOver}] = 1;
+    reactions.ShareSaved(values);
+    if (result->isLast) {
+      vexxed::LinkTrigger trigger;
+      trigger.kind = vexxed::CauseKind::Name;
+      trigger.name = "PlayerLost";
+      reactions.Tell(game.Referee(), trigger);
+    }
+  }
+  switch (game.TakeNext()) {
+  case vexxed::TileGame::Next::Round: scene.door = Scene::Door{}; break; // the same level again
+  case vexxed::TileGame::Next::Heart:
+    restart(0);
+    if (const std::size_t heart = FindObject(*scene.links, "wraithheart"); heart != vexxed::LinkedLevel::kNone)
+      reactions.Conceal(heart, false);
+    break;
+  case vexxed::TileGame::Next::Nothing: break;
+  }
 }
 
 // The event "Mesh": Vexx is made of stone, or as usual again.
@@ -2054,6 +2151,8 @@ void UpdateHud(Scene& scene, float passed) {
   if (scene.countdowns.TakeTick() && scene.sounds)
     scene.sounds->player.Play(kTick);
   scene.hud->Draw(scene.countdowns.Get());
+  if (scene.tiles)
+    scene.hud->Draw(scene.tiles->points);
 }
 
 // `saved`: from the levels before; empty: a new game
@@ -2182,6 +2281,9 @@ bool LoadLevel(vexxed::GameFiles& files, const Options& options, const vexxed::L
   if (options.play) {
     LoadVexxEffects(files, cache, scene);
     LoadCreatures(files, cache, characterObjects, scene);
+    LoadTiles(files, cache, scene);
+    if (scene.reactions && (scene.widgets = vexxed::MenuScreen::ForLevel(*scene.links, *scene.reactions, files)))
+      scene.reactions->SetWidgets(&scene.widgets->ForLinks());
     if (scene.reactions) // those that he had when he left the level before
       scene.vexx->play.SetHealth(std::clamp(static_cast<float>(scene.reactions->Links().Saved(kGameValues, kHealth)), 1.0f, vexxed::Vexx::kMostHealth));
     if (!(scene.hud = vexxed::Hud::Load(files, error)))
@@ -2362,6 +2464,7 @@ void UpdateStage(Scene& scene, const vexxed::CameraControls& controls, float pas
   const Vector eye = FlyingCamera::FromView(usual, 1).eye;
   const CameraShots::Shot own{eye, eye + ahead * Length(body.position - eye)};
   auto shot = scene.shots->Update(scene.time.ForCameras(), scene.reactions->Links(), own);
+  scene.vexx->play.SetSceneYaw(shot ? std::optional(std::atan2(shot->eye[0] - shot->lookAt[0], shot->eye[2] - shot->lookAt[2])) : std::nullopt);
   if (!scene.shakes.IsEmpty()) {
     if (!shot)
       shot = own;
@@ -2410,6 +2513,29 @@ vexxed::Matrix ToMatrix(const Mtx view) {
   for (std::size_t row = 0; row < 3; ++row)
     std::copy_n(view[row], 4, out[row].data());
   return out;
+}
+
+// CMiniGameReferee::RenderTextOverActor: where the points of each player are on the screen. While the camera of the level is set
+void PlacePoints(Scene& scene, const Mtx view) {
+  auto& [game, animators, first, points] = *scene.tiles;
+  points.clear();
+  if (!game.ShowsPoints())
+    return;
+  constexpr float kAbove = 1.25f, kNearest = 0.5f;
+  std::array<f32, 7> projection;
+  GXGetProjectionv(projection.data());
+  const vexxed::Matrix camera = ToMatrix(view);
+  const auto add = [&](const vexxed::TileGame::Player& player, const vexxed::Vector& position) {
+    const vexxed::Vector seen = vexxed::Transform(camera, {position[0], position[1] + kAbove, position[2]});
+    if (player.outFor >= 0 || seen[2] > -kNearest)
+      return;
+    const float middle = vexxed::kScreenWidth / 2;
+    points.push_back({player.points, middle + projection[1] * seen[0] / -seen[2] * (middle + vexxed::SideWidth()),
+                      vexxed::kScreenHeight / 2 * (1 - projection[3] * seen[1] / -seen[2])});
+  };
+  add(game.Points(), scene.vexx->play.Get().position);
+  for (const auto& shadow : game.Shadows())
+    add(shadow, shadow.body.position);
 }
 
 // Before the level itself, but after its shadows
@@ -2515,6 +2641,8 @@ void DrawScene(const Options& options, Scene& scene, long frame, float seconds, 
     MoveCharacters(scene, seconds);
     if (scene.creatures)
       PoseCreatures(scene, passed);
+    if (scene.tiles && !scene.isFlying)
+      UpdateTiles(scene, passed);
     if (scene.reactions && scene.vexx && !scene.isFlying)
       UpdateLife(scene);
     if (scene.reactions)
@@ -2532,6 +2660,8 @@ void DrawScene(const Options& options, Scene& scene, long frame, float seconds, 
       vexxed::SetFog(scene.reactions ? scene.reactions->Links().Fog() : scene.links ? scene.links->fog : vexxed::LevelFog());
       if (scene.reactions)
         vexxed::SetLights(scene.reactions->Links().Lights(), view);
+      if (scene.tiles)
+        PlacePoints(scene, view);
       DrawShadows(scene, view);
       if (!scene.showsSolids) {
         DrawSky(scene.sky, view, passed);
@@ -2560,6 +2690,8 @@ void DrawScene(const Options& options, Scene& scene, long frame, float seconds, 
       vexxed::DrawPictureEffects(scene.pictureEffects);
     if (scene.hud && !scene.isFlying && !scene.path)
       UpdateHud(scene, real);
+    if (scene.widgets && !scene.isFlying && !scene.path && !scene.showsSolids)
+      scene.widgets->Draw(real, false);
     for (const vexxed::ScreenFlash& flash : scene.flashes.Get())
       vexxed::DrawColor(flash.color, flash.StrengthFrom(CameraPosition(view)));
     scene.flashes.Update(real);

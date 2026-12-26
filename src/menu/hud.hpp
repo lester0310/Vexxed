@@ -23,6 +23,11 @@ public:
   void Update(const HudValues& values, float seconds) { m_items.Update(values, seconds); }
   void Draw() const;
   void Draw(const std::vector<Countdown>& countdowns) const;
+  struct Label {
+    int number;
+    float x, y; // of its middle, on the screen
+  };
+  void Draw(const std::vector<Label>& labels) const;
 
 private:
   void DrawNumber(const HudItem& item, float side) const;

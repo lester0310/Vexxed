@@ -268,6 +268,11 @@ goal = "The game can be finished, with sound, saves and movies."
   note = "89 levels are drawn, and 106 entrances lead to levels that can be played. 17 more are menus and displays that need the menu code."
 
   [[milestone.task]]
+  title = "The small games"
+  status = "doing"
+  note = "The game with falling tiles works in worlds 2 and 5: up to three shadows of Vexx play against him, three rounds, then the heart. Played by a script, not compared with the original yet. Missing: the rings of worlds 1 and 4, and the fight of world 6 (docs/notes/minigames.md)."
+
+  [[milestone.task]]
   title = "Finish the game from start to end"
   status = "doing"
   note = "The first level can be played from the title screen to its exit: eight lessons, 100 shards, six soul jars and the wraith heart, then the Hall of Heroes with its scene. Tried by a helper that steers Vexx, not by hand."
