@@ -63,6 +63,14 @@ class Dashboard(unittest.TestCase):
         self.assertEqual((s["count"]["done"], s["total"]), (1, 3))
         self.assertEqual([r["state"] for r in s["rows"]], ["current", "next"])
 
+    def test_a_later_milestone_can_be_the_current_one(self):
+        tasks = GOOD.replace('goal = "Goal two"', 'goal = "Goal two"\nnow = true')
+        _, s = g.build(self.project(tasks), "2026-01-02")
+        self.assertEqual([r["state"] for r in s["rows"]], ["started", "current"])
+        self.assertEqual(s["current"]["id"], "b")
+        with self.assertRaises(ValueError):
+            g.build(self.project(tasks.replace('goal = "Goal <one>"', 'goal = "Goal <one>"\nnow = true')), "2026-01-02")
+
     def test_everything_done(self):
         tasks = GOOD.split("[[milestone]]\nid = \"b\"")[0].split("  [[milestone.task]]\n  title = \"Open")[0]
         files, s = g.build(self.project(tasks), "2026-01-02")
