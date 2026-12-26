@@ -77,6 +77,16 @@ public:
 
   // `file`: the animation of this character. It went on from one time to another, in seconds.
   void Animate(std::size_t character, std::string_view file, float from, float to);
+  // Vexx strikes: a ball goes from one point to another, and the objects in its way feel it that have links for this. Not
+  // creatures: they have rules of their own. `attack`: AttackKind. `number`: each attack is felt only once.
+  struct ObjectBlow {
+    Vector from{}, to{};
+    float radius = 0;
+    int attack = 0, number = 0;
+    bool hasDamage = true;
+    std::uint32_t vexx = 0; // his id
+  };
+  void Feel(const ObjectBlow& strike);
   // Before the frame is drawn. `day`: 0 is midnight, 0.5 noon
   void Update(float passed, const Vexx* vexx, float day);
 
@@ -126,6 +136,8 @@ private:
     std::size_t object, solid;
     bool isGhost, feelsTouch;
     bool hasMoved = false; // it may carry him
+    bool feelsStrikes = false;
+    int struck = 0; // the number of the last one
   };
   struct Effect {
     EffectStart start;
