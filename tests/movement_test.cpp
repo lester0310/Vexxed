@@ -1,5 +1,6 @@
 // Checks how Vexx moves, on made-up floors, steps, walls and slopes. Needs no game files.
 #include "animation/pose.hpp"
+#include "files/level.hpp"
 #include "player/play.hpp"
 #include "player/vexx.hpp"
 #include "player/vexx_animator.hpp"
@@ -1091,7 +1092,19 @@ static void TestSettings() {
   CHECK(!VexxSettings::Read({}, error));
 }
 
+// A platform takes him along: 3 up, and a quarter turn around the middle of the level
+static void TestCarry() {
+  Play play({2, 5, 0}, 0.5f, -100);
+  play.Carry(PlaceObject({0, 3, 0}, {0, 90, 0}, {1, 1, 1}));
+  const Vexx& vexx = play.Get();
+  const Matrix place = play.Place();
+  CHECK(std::fabs(vexx.position[0]) < 0.001f && std::fabs(vexx.position[1] - 8) < 0.001f && std::fabs(vexx.position[2] + 2) < 0.001f);
+  CHECK(std::fabs(vexx.yaw - 0.5f - 1.5707963f) < 0.001f);
+  CHECK(std::fabs(place[1][3] - (8 - Vexx::kSole)) < 0.001f && std::fabs(place[2][3] + 2) < 0.001f); // without a jump in between
+}
+
 int main() {
+  TestCarry();
   TestRunning();
   TestFriction();
   TestJumping();

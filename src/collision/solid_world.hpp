@@ -20,6 +20,9 @@ namespace vexxed {
 
 class GameHitTest;
 
+// The way back. Nothing if the matrix makes everything flat.
+std::optional<Matrix> Invert(const Matrix& m);
+
 struct Hit {
   float fraction;              // how much of the movement is possible, from 0 to 1
   std::array<float, 3> point;  // where they touch
@@ -60,12 +63,18 @@ public:
   // Returns the number of the mesh.
   std::size_t AddMesh(CollisionMesh mesh);
   // `friction` and `types` are for the surfaces whose material has none of its own: Level::Solid has them.
-  void Place(std::size_t mesh, const Matrix& place, float friction = 1, std::uint32_t types = 0);
+  // Returns its number in Objects(), or nothing if it is flat or empty.
+  std::optional<std::size_t> Place(std::size_t mesh, const Matrix& place, float friction = 1, std::uint32_t types = 0);
+  void Move(std::size_t object, const Matrix& place);
+  // Whether it stops anybody. TouchObject also finds those that do not.
+  void SetSolid(std::size_t object, bool isSolid) { m_objects[object].isSolid = isSolid; }
 
   std::optional<Hit> FindHit(const std::array<float, 3>& start, const std::array<float, 3>& movement, float radius) const;
 
   // The first hit with each object. For something that only feels what is there, but is not stopped.
   std::vector<Hit> FindTouches(const std::array<float, 3>& start, const std::array<float, 3>& movement, float radius) const;
+
+  std::optional<Hit> TouchObject(std::size_t object, const std::array<float, 3>& start, const std::array<float, 3>& movement, float radius) const;
 
   // Where the ball ends when it slides along what it hits.
   std::array<float, 3> Slide(std::array<float, 3> start, std::array<float, 3> movement, float radius) const;
@@ -77,6 +86,7 @@ public:
     float friction;
     std::uint32_t types;
     std::array<float, 3> low, high; // corners of the box around it, in the level
+    bool isSolid = true;
   };
   void SetPoles(std::vector<Pole> poles) { m_poles = std::move(poles); }
   const std::vector<Pole>& Poles() const { return m_poles; }
@@ -87,6 +97,7 @@ public:
   const std::vector<Object>& Objects() const { return m_objects; }
 
 private:
+  void FindBox(Object& object) const;
   std::optional<Hit> HitObject(const Object& object, const std::array<float, 3>& start,
                                const std::array<float, 3>& movement, float radius) const;
 

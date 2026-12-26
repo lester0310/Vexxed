@@ -268,7 +268,8 @@ private:
   float m_limit = 1; // the best hit so far, or the whole movement
 };
 
-// Returns nothing if the object is flat.
+} // namespace
+
 std::optional<Matrix> Invert(const Matrix& m) {
   const Vector x = {m[0][0], m[1][0], m[2][0]}, y = {m[0][1], m[1][1], m[2][1]}, z = {m[0][2], m[1][2], m[2][2]};
   const float volume = Dot(x, Cross(y, z));
@@ -281,8 +282,6 @@ std::optional<Matrix> Invert(const Matrix& m) {
     out[i] = {rows[i][0], rows[i][1], rows[i][2], -Dot(rows[i], move)};
   return out;
 }
-
-} // namespace
 
 Vector EdgeOf(const CollisionMesh& mesh, const Face& face, std::size_t number) {
   return Direction(mesh.corners[face.corners[(number + 1) % 3]] - mesh.corners[face.corners[number]], {});
@@ -301,21 +300,37 @@ std::size_t SolidWorld::AddMesh(CollisionMesh mesh) {
   return m_meshes.size() - 1;
 }
 
-void SolidWorld::Place(std::size_t mesh, const Matrix& place, float friction, std::uint32_t types) {
+std::optional<std::size_t> SolidWorld::Place(std::size_t mesh, const Matrix& place, float friction, std::uint32_t types) {
   const auto inverse = Invert(place);
-  const auto& corners = m_meshes[mesh].corners;
-  if (!inverse || corners.empty())
-    return;
+  if (!inverse || m_meshes[mesh].corners.empty())
+    return std::nullopt;
   Object object{mesh, place, *inverse, std::hypot(place[0][0], place[1][0], place[2][0]), friction, types, {}, {}};
-  object.low = object.high = Transform(place, corners[0]);
+  FindBox(object);
+  m_objects.push_back(object);
+  return m_objects.size() - 1;
+}
+
+void SolidWorld::Move(std::size_t number, const Matrix& place) {
+  Object& object = m_objects[number];
+  const auto inverse = Invert(place);
+  if (!inverse) // flat: it can no longer be touched
+    return SetSolid(number, false);
+  object.place = place;
+  object.inverse = *inverse;
+  object.scale = std::hypot(place[0][0], place[1][0], place[2][0]);
+  FindBox(object);
+}
+
+void SolidWorld::FindBox(Object& object) const {
+  const auto& corners = m_meshes[object.mesh].corners;
+  object.low = object.high = Transform(object.place, corners[0]);
   for (const Vector& corner : corners) {
-    const Vector point = Transform(place, corner);
+    const Vector point = Transform(object.place, corner);
     for (std::size_t i = 0; i < 3; ++i) {
       object.low[i] = std::min(object.low[i], point[i]);
       object.high[i] = std::max(object.high[i], point[i]);
     }
   }
-  m_objects.push_back(object);
 }
 
 const Water* SolidWorld::FindWater(const Vector& point) const {
@@ -352,7 +367,7 @@ std::optional<Hit> SolidWorld::FindHit(const Vector& start, const Vector& moveme
   const Ball ball{start, movement, radius};
   const Path path(ball);
   for (const Object& object : m_objects) {
-    if (!path.Meets(object.low, object.high, best ? best->fraction : 1))
+    if (!object.isSolid || !path.Meets(object.low, object.high, best ? best->fraction : 1))
       continue;
     const auto hit = HitObject(object, start, movement, radius);
     if (hit && (!best || hit->fraction < best->fraction))
@@ -367,12 +382,18 @@ std::vector<Hit> SolidWorld::FindTouches(const Vector& start, const Vector& move
   const Ball ball{start, movement, radius};
   const Path path(ball);
   for (const Object& object : m_objects) {
-    if (!path.Meets(object.low, object.high, 1))
+    if (!object.isSolid || !path.Meets(object.low, object.high, 1))
       continue;
     if (const auto hit = HitObject(object, start, movement, radius))
       touches.push_back(*hit);
   }
   return touches;
+}
+
+std::optional<Hit> SolidWorld::TouchObject(std::size_t number, const Vector& start, const Vector& movement, float radius) const {
+  const Object& object = m_objects[number];
+  const Ball ball{start, movement, radius};
+  return Path(ball).Meets(object.low, object.high, 1) ? HitObject(object, start, movement, radius) : std::nullopt;
 }
 
 Vector SolidWorld::Slide(Vector start, Vector movement, float radius) const {

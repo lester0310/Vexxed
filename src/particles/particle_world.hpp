@@ -66,6 +66,7 @@ public:
   void Move(Handle effect, const Matrix& place);
   void End(Handle effect);    // emits nothing more; what exists lives on
   void Remove(Handle effect); // at once
+  void Show(Handle effect, bool isShown); // or it stands still and is not drawn
   bool Exists(Handle effect) const { return Find(effect) != kNone; }
 
   // `passed`: seconds
@@ -90,7 +91,8 @@ private:
     bool placed = false;    // it has been moved at least once
     bool ending = false;    // waits for its children
     bool follows = false;   // its parent, or the place of the effect
-    bool paused = false;    // too far away or out of view: neither emits nor is drawn
+    bool hidden = false;    // see Show; also for those that it starts
+    bool paused = false;    // hidden, too far away or out of view: neither emits nor is drawn
     std::uint32_t version = 0; // to find out that a Handle is old
     std::size_t kind = 0, emitter = kNone;
     std::size_t parent = kNone, firstChild = kNone, next = kNone, previous = kNone;

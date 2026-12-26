@@ -83,12 +83,14 @@ struct Settings {
   bool IsVisible() const { return isRendered && !isHidden && opacity > 0; }
   // Objects of the kind 2 belong to the world. They have the friction of the level: that is 1 in all of the game's levels.
   float Friction() const { return (kinds & 2) != 0 ? 1 : friction; }
-  bool StopsVexx() const {
-    // Vexx's own settings, from data\actors\jinx\jinx.atr
-    constexpr std::uint32_t kVexx = 9, kVexxCollides = 3, kVexxTouches = 67072;
-    return hasCollision && !isHidden && (collides | touches) != 0 && (kinds & kVexxCollides) != 0 &&
-           (kinds & kVexxTouches) == 0 && ((touches | ignores) & kVexx) == 0;
+  // Vexx's own settings, from data\actors\jinx\jinx.atr
+  static constexpr std::uint32_t kVexx = 9, kVexxCollides = 3, kVexxTouches = 67072;
+  // Whether it stops him while it is there and its collision is on
+  bool CanStopVexx() const {
+    return (collides | touches) != 0 && (kinds & kVexxCollides) != 0 && (kinds & kVexxTouches) == 0 && ((touches | ignores) & kVexx) == 0;
   }
+  bool CanTouchVexx() const { return (ignores & kVexx) == 0 && ((touches & kVexx) != 0 || (kinds & kVexxTouches) != 0); }
+  bool IsSolid() const { return hasCollision && !isHidden; }
 };
 
 // Kinds of objects (ACTOR_CODE) that switch off their own drawing when they start. Their models, such as yellow boxes, are for the
@@ -229,6 +231,7 @@ private:
     return std::nullopt;
   }
 
+  // The objects are counted like those of LinkedLevel, where the first one is the level itself.
   bool AddObject(const TextPart& part, const Origin* origin, int depth, std::string& error) {
     Origin place;
     const auto read = [&](const char* name, Vector& out) {
@@ -265,6 +268,7 @@ private:
       ++m_level.unknown; // the disc lacks a few that the developers no longer used
       return true;
     }
+    const std::size_t number = ++m_count;
     if (type->isVexx && !m_vexx)
       m_vexx = Level::Start{place.position, place.degrees[1]};
     Settings settings = type->settings;
@@ -274,8 +278,11 @@ private:
       Matrix matrix = PlaceObject(place.position, place.degrees,
                                         {place.scale[0] * type->scale[0], place.scale[1] * type->scale[1],
                                          place.scale[2] * type->scale[2]});
-      if (settings.StopsVexx() && !type->isVexx)
-        m_level.solids.push_back({type->model, matrix, settings.Friction(), settings.types});
+      if (!type->isVexx && (settings.CanStopVexx() || settings.CanTouchVexx())) {
+        const bool isGhost = !settings.CanStopVexx();
+        (settings.IsSolid() && !isGhost ? m_level.solids : m_level.laterSolids)
+            .push_back({type->model, matrix, settings.Friction(), settings.types, number, isGhost});
+      }
       // The position of a character is in the middle of its body, but its model stands on height 0.
       if (type->model.ends_with(".atf"))
         matrix = Multiply(matrix, {{{1, 0, 0, 0}, {0, 1, 0, type->ground}, {0, 0, 1, 0}}});
@@ -284,11 +291,13 @@ private:
         if (type->backdrop == Level::Backdrop::Kind::ColorSphere)
           matrix = PlaceObject({}, place.degrees, {kColorSphere, kColorSphere, kColorSphere});
         m_level.backdrops.push_back({*type->backdrop, type->model, matrix, settings.turnSeconds, settings.orbit});
-      } else if (settings.IsVisible() && !type->isHelper)
-        m_level.objects.push_back({type->model, matrix, type->animation, type->animationSpeed, type->repeats, type->isVexx,
-                                   type->expressions, type->blink});
-      else
-        ++m_level.hidden;
+      } else {
+        m_level.hidden += settings.IsVisible() && !type->isHelper ? 0 : 1;
+        if (!type->isHelper && !type->backdrop)
+          (settings.IsVisible() ? m_level.objects : m_level.laterObjects)
+              .push_back({type->model, matrix, type->animation, type->animationSpeed, type->repeats, type->isVexx, type->expressions,
+                          type->blink, number});
+      }
     }
     if (depth == kMostLevels) {
       error = "the objects of this level contain each other";
@@ -304,6 +313,7 @@ private:
   Level& m_level;
   const Level::ReadFile& m_read;
   std::optional<Level::Start> m_vexx;
+  std::size_t m_count = 0;
   std::map<std::string, std::optional<Type>> m_types;
   std::map<std::string, std::optional<std::vector<TextPart>>> m_files;
 };

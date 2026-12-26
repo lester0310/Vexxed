@@ -49,12 +49,21 @@ public:
     std::function<std::optional<SoundInfo>(int number)> readInfo;
     std::function<std::optional<Sound>(int number)> readSound; // SoundInfo::dataNumber
   };
+  // Where a sound is for the one who hears it. Only sounds with SoundInfo::isPlaced care.
+  struct Place {
+    float distance = 0;
+    float side = 0; // of the direction to it: -1 left, 1 right
+
+    // Attenuation in audio_platform.cpp
+    float VolumeOf(const SoundInfo& info) const;
+  };
   struct Options {
     float volume = 1;  // 0 to 1
     float balance = 0; // -1 left, 1 right
     float pitch = 0;   // in cents
     int ground = 0;    // from GroundSound; 0: what the list says
     std::optional<float> fadeIn; // seconds; empty: what the sound says
+    Place place = {};
   };
   using Playing = std::uint32_t; // 0: none
 
@@ -63,6 +72,8 @@ public:
   // Reads a sound, or all that a list can play, so that the first use does not wait for the disc.
   // Not for music: long sounds are only kept while they play.
   void Load(int number);
+  // Of a list: that of its first sound
+  SoundInfo::Category CategoryOf(int number);
   Playing Play(int number, const Options& options);
   Playing Play(int number) { return Play(number, Options()); }
   void Stop(Playing playing) { Stop(playing, std::nullopt); }        // fades out as the sound says
@@ -70,6 +81,7 @@ public:
   bool IsPlaying(Playing playing) const { return m_playing.contains(playing); }
   // Changes all that belongs to it, compared with the volume it started with.
   void SetVolume(Playing playing, float volume);
+  void SetPlace(Playing playing, const Place& place);
   void SetCondition(SoundCondition condition, int value) { m_conditions[static_cast<int>(condition)] = value; }
 
   // Once a frame. `passed`: seconds since the last one
@@ -82,6 +94,7 @@ private:
   struct Voice {
     Mixer::Voice voice;
     float volume, balance;
+    const SoundInfo* info;
   };
   struct Entry {
     int number;
@@ -94,6 +107,9 @@ private:
     float fadeOut = 0;
   };
 
+  static float VolumeOf(const Entry& entry, const Voice& voice);
+  static float BalanceOf(const Entry& entry, const Voice& voice);
+  void SetVolumes(const Entry& entry);
   const SoundInfo* FindInfo(int number);
   std::shared_ptr<const Sound> FindSound(int number);
   Values Vary(const SoundInfo& info, Values values);

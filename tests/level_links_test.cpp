@@ -1,0 +1,275 @@
+// Tests of what the objects of a level do when something happens, with links made here.
+#include "game/level_links.hpp"
+#include "link_builder.hpp"
+
+#include <cmath>
+#include <cstdio>
+#include <map>
+#include <memory>
+#include <string>
+#include <utility>
+#include <vector>
+
+using namespace vexxed;
+
+static int failures = 0;
+#define CHECK(condition) \
+  do { if (!(condition)) { std::printf("%s:%d: %s\n", __FILE__, __LINE__, #condition); ++failures; } } while (false)
+
+static bool Near(float a, float b) { return std::fabs(a - b) < 0.001f; }
+
+static vexxed::TextPart NameTo(int id, const std::string& name, double delay = 0) {
+  return Event("Name.", {Value("targetid", id), Words("name", name), Value("ed", delay)});
+}
+static vexxed::TextPart Heard(const std::string& name) { return Cause("Name", {Words("name", name)}); }
+// An event that is easy to see: the output counts the sounds.
+static vexxed::TextPart Sound(int id = 0) { return Event("Play sound", {Value("targetid", id)}); }
+
+struct Log : LevelLinks::Output {
+  std::map<std::size_t, int> sounds, shows, moves, removals;
+  std::vector<std::string> modes;
+  std::vector<EffectStart> effects;
+  void ShowChange(std::size_t object) override { ++shows[object]; }
+  void Move(std::size_t object) override { ++moves[object]; }
+  void Remove(std::size_t object) override { ++removals[object]; }
+  void SetMode(std::size_t, const LinkedLevel::Mode& mode) override { modes.push_back(mode.name); }
+  void StartEffect(const EffectStart& start) override { effects.push_back(start); }
+  void PlaySound(std::size_t object, const LinkEvent&) override { ++sounds[object]; }
+};
+
+// A level whose objects have the numbers 1, 2, ... as names and Id
+struct Scene {
+  LinkedLevel level;
+  Log log;
+  std::unique_ptr<LevelLinks> links;
+  LevelLinks::Visitor vexx;
+  float day = 0.5f;
+
+  Scene() { level.objects.emplace_back().type = std::make_shared<LinkedLevel::Type>(); }
+  LinkedLevel::Object& Add(Parts own, const std::string& code = "Actor", LinkedLevel::Type type = {}) {
+    LinkedLevel::Object& object = level.objects.emplace_back();
+    type.code = code;
+    object.type = std::make_shared<LinkedLevel::Type>(std::move(type));
+    object.id = static_cast<std::uint32_t>(level.objects.size() - 1);
+    object.name = std::to_string(object.id);
+    object.links = ReadLinks(Group("actor", std::move(own)));
+    return object;
+  }
+  void AddVexx() {
+    Add({}).name = "Vexx";
+    vexx.object = level.objects.size() - 1;
+  }
+  void Step(float seconds = 1 / 60.0f, int times = 1) {
+    if (!links)
+      links = std::make_unique<LevelLinks>(level);
+    for (int i = 0; i < times; ++i)
+      links->Update(seconds, vexx.object == LevelLinks::kNone ? nullptr : &vexx, day, log);
+  }
+  const LevelLinks::State& Get(std::size_t object) const { return links->Get(object); }
+};
+
+static void TestSetupAndNames() {
+  Scene scene;
+  scene.Add({LinkOf(Cause("Setup"), {NameTo(2, "go"), NameTo(2, "later", 0.5)})});
+  scene.Add({LinkOf(Heard("go"), {Sound(), Event("SpawnParticle", {Words("name", "$\\Data\\Particle\\a.eff")}), Event("Nonsense"),
+                                  Event("Camera", {Value("do", 1)}), NameTo(99, "nobody")}),
+             LinkOf(Heard("later"), {Event("Remove")}), LinkOf(Heard("circle"), {NameTo(2, "circle")})});
+  scene.Add({});
+  scene.Step();
+  CHECK(scene.log.sounds[2] == 1);
+  CHECK(scene.log.effects.size() == 1 && scene.log.effects[0].target == 2);
+  CHECK(scene.links->CountActive() == 1); // only the one with the event that waits
+  scene.Step(0.1f, 6);
+  CHECK(scene.log.removals[2] == 1 && scene.Get(2).isRemoved && !scene.Get(2).IsDrawn());
+  CHECK(scene.log.sounds[2] == 1); // Setup comes only once
+  CHECK(scene.links->CountActive() == 0);
+}
+
+static void TestRegions() {
+  Scene scene;
+  const auto links = [] { return Parts{LinkOf(Cause("Entered", {Value("types", 8)}), {Sound()}), LinkOf(Cause("Exited"), {Sound(1)})}; };
+  scene.Add({});
+  const auto place = [&](LinkedLevel::Object& object, Vector position, Vector degrees, Vector scale) {
+    object.position = position;
+    object.degrees = degrees;
+    object.scale = scale;
+    object.place = PlaceObject(position, degrees, scale);
+  };
+  place(scene.Add(links(), "BoxRegion"), {10, 0, 0}, {0, 90, 0}, {8, 2, 2}); // long along z
+  place(scene.Add(links(), "SphereRegion"), {30, 0, 0}, {}, {4, 4, 4});
+  place(scene.Add(links(), "CylinderRegion"), {50, 0, 0}, {}, {4, 2, 4});
+  Parts more = links();
+  more.push_back(LinkOf(Cause("Setup"), {Event("MergeRegion", {Value("targetid", 6), Value("type", 0)}),
+                                         Event("MergeRegion", {Value("targetid", 7), Value("type", 1)})}));
+  place(scene.Add(std::move(more), "BoxRegion"), {70, 0, 0}, {}, {2, 2, 2});
+  place(scene.Add({}, "BoxRegion"), {80, 0, 0}, {}, {2, 2, 2});
+  place(scene.Add({}, "BoxRegion"), {70.5f, 0, 0}, {}, {1, 2, 2});
+  scene.AddVexx();
+  const auto isInside = [&](std::size_t region, Vector point) {
+    scene.vexx.middle = {0, 100, 0};
+    scene.Step();
+    const int before = scene.log.sounds[region], left = scene.log.sounds[1];
+    scene.vexx.middle = point;
+    scene.Step(1 / 60.0f, 3);
+    const int entered = scene.log.sounds[region] - before;
+    scene.vexx.middle = {0, 100, 0};
+    scene.Step();
+    CHECK(scene.log.sounds[1] - left == entered); // whoever came in also goes out
+    return entered == 1;
+  };
+  CHECK(isInside(2, {10, 0, 3.9f}) && !isInside(2, {13, 0, 0}) && !isInside(2, {10, 1.1f, 0}));
+  CHECK(isInside(3, {31.9f, 0, 0}) && !isInside(3, {31.5f, 1.5f, 0}));
+  CHECK(isInside(4, {51.9f, 0.9f, 0}) && !isInside(4, {51.5f, 0, 1.5f}) && !isInside(4, {50, 1.1f, 0}));
+  CHECK(isInside(5, {69.5f, 0, 0}) && isInside(5, {80, 0, 0}) && !isInside(5, {70.5f, 0, 0})); // with a part and a hole
+}
+
+static void TestHiddenRegion() {
+  Scene scene;
+  scene.Add({LinkOf(Cause("Entered"), {Sound(), Event("Hide", {Value("t", 0.5)})})}, "BoxRegion");
+  scene.AddVexx();
+  scene.Step();
+  CHECK(scene.log.sounds[1] == 1 && !scene.Get(1).IsActive());
+  scene.Step(0.1f, 3);
+  CHECK(scene.log.sounds[1] == 1);
+  scene.Step(0.1f, 4); // it is back, and he is still inside
+  CHECK(scene.log.sounds[1] == 2);
+}
+
+static void TestTouches() {
+  Scene scene;
+  LinkedLevel::Type platform;
+  platform.kinds = 257;
+  const Parts parts = {LinkOf(Cause("Collided", {Value("many", 4)}), {Event("CounterE", {Value("a", 2), Value("v", 1)})}),
+                       LinkOf(Cause("Embarked by"), {Sound()}), LinkOf(Cause("Disembarked by"), {Event("Turn invisible")})};
+  platform.counters = 1;
+  scene.Add(parts, "Actor", platform);
+  platform.kinds = 1;
+  scene.Add(parts, "Actor", platform); // nothing stands on such a thing
+  scene.AddVexx();
+  scene.Step();
+  scene.vexx.touches = {{1, 4}, {2, 8}};
+  scene.vexx.ground = 1;
+  scene.Step();
+  scene.Step();
+  CHECK(scene.log.sounds[1] == 1 && scene.Get(1).IsDrawn());
+  scene.vexx.touches.clear();
+  scene.vexx.ground = 2;
+  scene.Step();
+  CHECK(!scene.Get(1).IsDrawn() && scene.Get(1).IsSolid() && scene.log.sounds[2] == 0);
+  scene.vexx.ground = LevelLinks::kNone;
+  scene.Step();
+  CHECK(scene.Get(2).IsDrawn());
+  CHECK(LevelLinks::FeelsTouch(scene.level.objects[1]) && !LevelLinks::FeelsTouch(scene.level.objects[3]));
+}
+
+static void TestCountersAndTimers() {
+  Scene scene;
+  LinkedLevel::Type type;
+  type.counters = 2;
+  const auto count = [](int action, int value) { return Event("CounterE", {Value("n", 2), Value("a", action), Value("v", value)}); };
+  const auto counted = [](int value) { return Cause("Counter", {Value("n", 2), Value("c", 0), Value("v", value)}); };
+  scene.Add({LinkOf(Cause("Setup"), {count(1, 5)}), LinkOf(counted(5), {Event("Timer", {Value("t", 0.5)})}),
+             LinkOf(Cause("Timer expired"), {count(2, 1), count(6, 0)}), LinkOf(counted(6), {Sound(), Event("Turn off")}),
+             LinkOf(Cause("Turned off"), {count(1, 9), Event("Turn off"), Event("Turn on")}), LinkOf(counted(9), {Event("Remove")}),
+             LinkOf(Cause("Turned on"), {count(1, 7)}), LinkOf(counted(7), {Event("Unhide", {Value("targetid", 2)})})},
+            "Actor", type);
+  scene.Add({}).hiddenFor = -1;
+  scene.Step(0.1f, 4);
+  CHECK(scene.log.sounds[1] == 0 && !scene.Get(2).IsActive());
+  scene.Step(0.1f, 2);
+  // While it is off, its counters hold: setting one to 9 only tells once more that it is 6.
+  CHECK(scene.log.sounds[1] == 2 && !scene.Get(1).isRemoved);
+  CHECK(scene.Get(2).IsActive() && scene.log.shows[2] == 1);
+  CHECK(LevelLinks::FindShownLater(scene.level) == std::vector<bool>({false, false, true}));
+}
+
+static void TestHistoryAndConditions() {
+  Scene scene;
+  const auto hist = [](int item) { return Event("Hist", {Words("hstf", "$\\Data\\History\\Game.hst"), Value("itm", item), Value("val", 2)}); };
+  const auto changed = [](int item) { return Cause("History", {Words("hstf", "$/data/history/game.HST"), Value("itm", item), Value("val", 2)}); };
+  const auto is = [](int value) {
+    return Event("lc_hist", {Words("h", "$\\Data\\History\\Game.hst"), Value("n", 3), Value("c", 0), Value("v1", value)});
+  };
+  scene.Add({LinkOf(Cause("Setup"), {is(0), Sound(), hist(3)}), LinkOf(changed(3), {is(2), Sound()}), LinkOf(changed(4), {Sound(2)}),
+             LinkOf(Cause("Todr", {Value("c", 1), Value("d", -1), Value("h", 21), Value("hc", 6)}), {Sound(2)}),
+             LinkOf(Heard("night"), {Event("lc_tod", {Value("c", 0), Words("t1", "T21:30"), Words("t2", "T03:30")}), Event("Hide")}),
+             LinkOf(Cause("Level.", {Value("an", 1024)}), {NameTo(1, "night")})});
+  scene.Add({});
+  scene.AddVexx();
+  scene.Step();
+  CHECK(scene.log.sounds[1] == 2 && scene.log.sounds[2] == 0);
+  scene.day = 22 / 24.0f;
+  scene.Step();
+  CHECK(scene.log.sounds[2] == 1 && scene.Get(1).IsActive());
+  scene.day = 1 / 24.0f; // after midnight: still the same night
+  scene.Step(); // now the camera is there
+  CHECK(scene.log.sounds[2] == 1 && !scene.Get(1).IsActive());
+}
+
+static void TestChannels() {
+  Scene scene;
+  const auto change = [](int channel, double value, double time, int kind = 0, int curve = 0) {
+    return Event("ChCh", {Value("tach", channel - 1), Value("app", kind), Value("v", value), Value("time", time), Value("c", curve)});
+  };
+  scene.Add({LinkOf(Cause("Setup"), {change(2, 3, 1), change(8, 350, 1), change(18, 0, 0.5)})});
+  scene.Add({LinkOf(Cause("Setup"), {change(5, 2, 0, 1), change(1, 4, 1, 1, 1), change(16, 3, 0), change(11, 90, 0), change(99, 1, 1)})});
+  scene.level.objects[1].position = {0, 1, 0};
+  scene.Step(0.25f);
+  scene.Step(0.25f);
+  CHECK(Near(scene.Get(1).position[1], 2) && Near(scene.Get(1).place[1][3], 2));
+  CHECK(Near(scene.Get(1).degrees[1], -5)); // the short way
+  CHECK(!scene.Get(1).IsDrawn() && scene.log.shows[1] == 1);
+  CHECK(Near(scene.Get(2).position[1], 2) && Near(scene.Get(2).position[0], 2) && Near(scene.Get(2).place[1][1], 3));
+  CHECK(Near(scene.Get(2).degrees[1], 45));
+  scene.Step(0.25f, 4);
+  CHECK(Near(scene.Get(1).position[1], 3) && Near(scene.Get(1).degrees[1], 350) && Near(scene.Get(2).position[0], 4));
+  CHECK(scene.links->CountActive() == 1); // the one that turns
+}
+
+static void TestModes() {
+  Scene scene;
+  LinkedLevel::Type type;
+  type.isCharacter = true;
+  type.modes = {{"sleep", "s.jan"}, {"idle", "i.jan"}, {"wave", "w.jan"}};
+  Parts timed = {Words("link_lists", "")};
+  scene.Add({LinkOf(Heard("hello"), {Event("Change mode", {Words("old", "idle"), Words("new", "WAVE")}), Event("Change mode", {Words("new", "fly")})}),
+             LinkOf(Cause("ModeChange", {Words("new", "wave")}), {Sound()}), LinkOf(Cause("Setup"), {NameTo(1, "hello"), NameTo(1, "hello")})},
+            "Creature", type);
+  CHECK(LevelLinks::FindModeChanges(scene.level) == std::vector<bool>({false, true}));
+  scene.Step();
+  CHECK(scene.log.modes == std::vector<std::string>({"wave"}) && scene.log.sounds[1] == 1 && scene.Get(1).mode == "wave");
+}
+
+static void TestReset() {
+  Scene scene;
+  scene.Add({LinkOf(Cause("Setup"), {Event("ChCh", {Value("tach", 0), Value("v", 5)}), Event("Hide"), Event("Reset", {Value("targetid", 2)})}),
+             LinkOf(Cause("Was reset"), {Sound()})});
+  scene.Add({LinkOf(Cause("Was reset"), {Event("Reset", {Value("targetid", 1)})})});
+  scene.Step();
+  CHECK(scene.log.sounds[1] == 1 && scene.Get(1).IsActive() && Near(scene.Get(1).position[0], 0));
+}
+
+static void TestVexxIsSafe() {
+  Scene scene;
+  scene.Add({LinkOf(Cause("Entered"), {Event("Hide", {Value("es", 1)}), Event("Remove", {Value("es", 2)}), Event("Play sound", {Value("es", 2)})})},
+            "BoxRegion");
+  scene.AddVexx();
+  scene.Step();
+  CHECK(scene.Get(2).IsActive() && scene.log.sounds[2] == 1);
+}
+
+int main() {
+  TestSetupAndNames();
+  TestRegions();
+  TestHiddenRegion();
+  TestTouches();
+  TestCountersAndTimers();
+  TestHistoryAndConditions();
+  TestChannels();
+  TestModes();
+  TestReset();
+  TestVexxIsSafe();
+  if (failures == 0)
+    std::printf("All tests passed\n");
+  return failures == 0 ? 0 : 1;
+}

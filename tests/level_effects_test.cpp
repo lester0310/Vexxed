@@ -82,7 +82,9 @@ static void TestLevel() {
   files["data\\lamp.atr"] = File('r', {Group("ACTOR", "", {
       Group("HotPs", "", {Group("HotP", "Side", {}), Group("HotP", "Top", {Num("Bone", {-1}), Num("Pos", {0, 0, 4})})}),
       Group("LINKS", "", {Setup(Spawn("type.eff", Join({Num("HPX", {1}), Num("FollowActor", {1}), Num("OffsetRelative", {1})})))})})});
-  files["data\\box.atr"] = File('r', {Group("ACTOR", "", {})});
+  files["data\\box.atr"] = File('r', {Group("ACTOR", "", {Str("ACTOR_CODE", "Actor"), Str("ACTOR_MESH", "Y:\\Data\\box.mtf"),
+      Group("ACTOR_VARIABLES", "", {Num("TYPE", {257}), Num("COUNTERS", {3})}),
+      Group("MODES", "", {Group("MODE", "Open", {Group("ANIM", "", {Str("ANIM_FILE", "Y:\\Data\\open.jan"), Num("PLAY", {1})})}), Group("MODE", "Shut", {})})})});
   files["data\\group.atr"] = File('r', {Group("ACTOR", "", {Str("ACTORINSTANCES", "Y:\\Data\\group.ati")})});
   files["data\\group.ati"] = File('i', {Group("ACTOR", "Y:\\Data\\box.atr", {Num("Pos", {3, 0, 0}), Setup(Spawn("inner.eff"))})});
   const auto read = [&](const std::string& name, std::string& error) -> std::optional<Bytes> {
@@ -109,7 +111,15 @@ static void TestLevel() {
   CHECK(Near(PlaceEffect(effects[2], *level), PlaceObject({14, 0, 0}, {0, 90, 0}, {1, 1, 1})));
   CHECK(effects[3].source == 2 && effects[3].target == 1 && effects[3].hotPoint == 1 && Near(PlaceEffect(effects[3], *level), Moved(14, 0, 0)));
   CHECK(effects[4].target == LinkedLevel::kNone && effects[4].targetKind == LinkTarget::Player);
-  CHECK(!level->objects[2].showsEffects);
+  CHECK(!level->objects[2].showsEffects && level->objects[2].hiddenFor == -1 && level->objects[4].hiddenFor == 0);
+  const auto& box = *level->objects[2].type;
+  CHECK(box.code == "Actor" && box.kinds == 257 && box.counters == 3 && box.modes.size() == 2);
+  if (box.modes.size() == 2)
+    CHECK(box.modes[0].name == "Open" && box.modes[0].animation == "data\\open.jan" && !box.modes[0].repeats && box.modes[1].animation.empty());
+  CHECK(level->objects[4].position[0] == 106 && level->objects[4].scale[1] == 2);
+  // Level gives the same numbers to the objects, also after one whose type is missing.
+  const auto shown = Level::Load("Data/l.atr", read, error);
+  CHECK(shown && shown->objects.size() == 1 && shown->objects[0].number == 4 && shown->laterObjects.size() == 1 && shown->laterObjects[0].number == 2);
   CHECK(effects[5].file == "data\\particle\\inner.eff" && Near(PlaceEffect(effects[5], *level), Moved(106, 0, 0)));
   CHECK(level->FindTargets(LinkTarget::Named, 0, "LAMP", 0).size() == 1 && level->FindById(0) == LinkedLevel::kNone);
 

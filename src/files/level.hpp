@@ -38,6 +38,7 @@ struct Level {
     bool isVexx = false;
     ExpressionNames expressions; // those of the animation
     std::optional<BlinkNames> blink;
+    std::size_t number = 0; // the same as in LinkedLevel::objects
   };
   // A part of the sky. It moves with the camera, and everything else is in front of it.
   struct Backdrop {
@@ -66,11 +67,16 @@ struct Level {
     Matrix place;
     float friction = 1; // of the surfaces whose material has none of its own
     std::uint32_t types = 0; // the same for what they are made of: CollisionMesh::Material::types
+    std::size_t number = 0;  // the same as in LinkedLevel::objects
+    bool isGhost = false;    // Vexx touches it, but it never stops him
   };
 
   std::vector<Solid> solids;   // the ground comes first
   std::vector<Object> objects; // the visible ones that have a model; the ground comes first
   std::vector<Backdrop> backdrops; // the farthest first
+  // What is not there at first, but links can show it or make it solid. Ghosts are always here.
+  std::vector<Object> laterObjects;
+  std::vector<Solid> laterSolids;
   std::optional<Start> start;  // where Vexx stands, or else the first place where he can arrive
   std::size_t hidden = 0;      // objects that the game shows only later, or never
   std::size_t unknown = 0;     // objects whose type is not on the disc

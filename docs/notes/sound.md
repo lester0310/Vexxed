@@ -36,4 +36,16 @@ How Vexxed plays the sounds of the game, and what is still open. File formats ar
 - How level links tell day from night was read from the files, not from the code. Vexxed always plays the music of the day.
 - An introduction is not followed by its music (`monestary`, `w4_minigame_tosshard`).
 - One sound of an unknown type cannot be played: 6779, `W04_PianoSegments`.
-- Distance and direction, sounds of objects and enemies, and the volumes of the options menu are missing.
+- The volumes of the options menu, and the sounds of enemies that the code plays, are missing.
+
+## Sounds of objects
+
+`src/audio/level_sounds.hpp` plays them when a link says so. The rules were read in `link_events_front.cpp`, `sounds_tail.cpp` and
+`audio_platform.cpp`.
+
+- `DV` is the greatest distance at which a sound starts: below 0 any, 0 stands for 20 meters, and 30 if it is missing. Farther away it waits.
+  With `F` 8 it also stops there, and starts again when the listener comes back.
+- Sounds with the flag 32 in their description get quieter: volume = 1 / (1 + rolloff / nearest * (distance - nearest)), from `nearest` to
+  `farthest`. Half of the direction to the side is added to the balance.
+- The listener is where Vexx is, with the directions of the camera; without him, it is the camera.
+- All of them are read when the level is loaded: about 0.2 seconds and up to 80 megabytes more in the largest levels.

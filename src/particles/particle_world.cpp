@@ -94,6 +94,18 @@ void ParticleWorld::Remove(Handle effect) {
   Delete(index);
 }
 
+void ParticleWorld::Show(Handle effect, bool isShown) {
+  const std::size_t index = Find(effect);
+  if (index == kNone || m_live[index].hidden == !isShown)
+    return;
+  const auto show = [&](const auto& self, std::size_t at) -> void {
+    m_live[at].hidden = !isShown;
+    for (std::size_t child = m_live[at].firstChild; child != kNone; child = m_live[child].next)
+      self(self, child);
+  };
+  show(show, index);
+}
+
 float ParticleWorld::Calculate(const Formula& formula, const Live& live, const Kind& kind) {
   const int count = CountSiblings(live);
   const Formula::Variables variables{live.time, live.age, kind.settings.lifetime, static_cast<float>(live.number),
@@ -143,6 +155,7 @@ std::size_t ParticleWorld::Add(const ParticleLibrary::Effect::Item& item, std::s
   if (parent != kNone) {
     Live& above = m_live[parent];
     live.depth = above.depth + 1;
+    live.hidden = above.hidden;
     live.next = above.firstChild;
     if (live.next != kNone)
       m_live[live.next].previous = index;
@@ -310,6 +323,8 @@ void ParticleWorld::UpdateTrails(float passed) {
 const std::vector<ParticleWorld::TrailQuad>& ParticleWorld::TrailQuads() {
   m_trailQuads.clear();
   for (const ActiveTrail& one : m_trails) {
+    if (const std::size_t particle = Find(one.particle); particle != kNone && m_live[particle].hidden)
+      continue;
     const auto& [settings, firstPicture] = m_library->Trails()[one.kind];
     m_onePart.clear();
     one.trail.AddQuads(m_camera.position, m_onePart);
@@ -724,6 +739,8 @@ Matrix ParticleWorld::Aligned(const Live& live, const Kind& kind, const Matrix& 
 }
 
 bool ParticleWorld::IsShown(const Live& live, const Kind& kind) const {
+  if (live.hidden)
+    return false;
   const Vector away = m_camera.position - vexxed::Move(live.base);
   const float distance = Dot(away, away);
   const float farthest = kind.settings.visibleFarSquared < 0 ? 99999 : kind.settings.visibleFarSquared;

@@ -130,6 +130,13 @@ std::optional<SoundInfo> SoundInfo::Parse(const Bytes& file, std::string& error)
   info.plays = Signed(Big32(p + kPlays));
   if (!areNumbers)
     return fail("the volume or pitch of the sound is not a number");
+  if (const std::size_t range = info.type == Type::Sample ? 0x70 : 0x60; info.HasData() && info.isPlaced && file.size() >= range + 16) {
+    info.nearest = std::max(read(range), 0.01f);
+    info.farthest = std::max(read(range + 4), info.nearest);
+    info.rolloff = std::max(read(range + 12), 0.0f);
+    if (!areNumbers)
+      return fail("the distances of the sound are not numbers");
+  }
   // The one sound of the type Segments, a piece of music in parts, has more data that is not understood yet.
   if (info.HasData() || info.type == Type::Segments)
     return info;

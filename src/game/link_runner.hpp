@@ -79,6 +79,8 @@ class LinkRunner {
   // Forgets all events that wait, for an object that is removed.
   void Clear();
   std::size_t Waiting() const { return m_waiting.size(); }
+  // Whether Advance has nothing to do.
+  bool IsIdle() const { return m_waiting.empty() && m_blocked.empty() && !(m_type && m_type->Clock()); }
 
  private:
   struct WaitingEvent {

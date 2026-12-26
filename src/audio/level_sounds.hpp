@@ -1,0 +1,70 @@
+// The sounds that links play at objects of the level: birds, waterfalls, doors, bridges.
+//
+// The rules follow Apply of CLinkEventToPlaySound in link_events_front.cpp and sounds_tail.cpp of Vexx Decompiled.
+#pragma once
+
+#include "../files/links.hpp"
+#include "../files/vector.hpp"
+#include "sound_player.hpp"
+
+#include <cstddef>
+#include <functional>
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace vexxed {
+
+// Who hears: the ear is where Vexx is, or the camera without him. `right`: of the camera, with the length 1.
+struct Listener {
+  Vector position, right;
+
+  SoundPlayer::Place Hear(const Vector& sound) const;
+};
+
+class LevelSounds {
+public:
+  explicit LevelSounds(SoundPlayer& player) : m_player(player) {}
+
+  // The number of the sound that an event plays; 0: none
+  static int NumberOf(const LinkEvent& event);
+
+  // An event of the kind PlaySound. `placeOf`: where an object, or one of its hot points, is now
+  void Handle(std::size_t object, const LinkEvent& event);
+  using PlaceOf = std::function<Vector(std::size_t object, const std::string& hotPoint)>;
+  // Once a frame, after all events
+  void Update(const Listener& listener, const PlaceOf& placeOf);
+  // The object is gone. Sounds that belong to the level go on.
+  void Remove(std::size_t object);
+
+  std::size_t Count() const { return m_sounds.size(); }
+
+private:
+  enum class Owner { Object, Level, Game };
+  struct Heard { // CSoundListEntry
+    Owner owner;
+    std::size_t object; // where it is; it belongs to it only if the owner is an object
+    int slot;           // 0: known by its number
+    int number;
+    std::string hotPoint;
+    Vector offset;
+    float farthest = 0;   // it does not start farther away; 0: it always does
+    bool endsFar = false; // and it stops there, and starts again when the ear comes back
+    bool isWaiting = false, isPaused = false;
+    std::optional<float> fadeIn;
+    float pitch = 0;
+    float volume = 1;
+    bool hasPlace = false; // that of an owner that is not an object stays the same
+    Vector place{};
+    SoundPlayer::Playing playing = 0;
+  };
+
+  Heard* Find(Owner owner, std::size_t object, int slot, int number);
+  void Stop(Heard& heard, std::optional<float> fade); // empty: as the sound says
+  void Forget(const std::function<bool(const Heard&)>& isMeant, std::optional<float> fade);
+
+  SoundPlayer& m_player;
+  std::vector<Heard> m_sounds;
+};
+
+} // namespace vexxed
