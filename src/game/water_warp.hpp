@@ -18,6 +18,7 @@ public:
 
   // The event "PostWW"
   void Handle(const LinkParameters& values);
+  void Stop() { m_isOn = false; }
   void Update(float seconds);
 
   bool IsOn() const { return m_isOn; }
