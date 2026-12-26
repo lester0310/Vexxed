@@ -216,7 +216,7 @@ void Play::Update(const VexxSettings& settings, const SolidWorld& world, const V
     const Vector place = m_vexx.position;
     if (m_stays && m_vexx.IsUnderWater()) // links ask for the mode "underwater_idle" then
       now = {};
-    m_vexx.Step(settings, world, now, m_camera.Yaw());
+    m_vexx.Step(settings, world, now, SteeringYaw());
     if (m_stays && !m_vexx.IsDying()) {
       m_vexx.position = place;
       m_vexx.velocity = {};
@@ -256,20 +256,26 @@ bool Play::IsCameraInside() const {
   return Length(m_camera.eye - m_vexx.position) < kTooClose;
 }
 
-Matrix Play::Place() const {
-  const Moment moment = Between();
-  const float s = std::sin(moment.yaw), c = std::cos(moment.yaw);
-  const auto& [x, y, z] = moment.position;
-  const float ls = std::sin(moment.lean), lc = std::cos(moment.lean);
-  const float bs = std::sin(moment.bank), bc = std::cos(moment.bank);
+static Matrix PlaceModel(const Vector& position, float yaw, float lean, float bank, float size) {
+  const float s = std::sin(yaw), c = std::cos(yaw);
+  const auto& [x, y, z] = position;
+  const float ls = std::sin(lean), lc = std::cos(lean);
+  const float bs = std::sin(bank), bc = std::cos(bank);
   // He leans around the middle of his body, which is this much higher than the origin of the model. First to the side
   const Matrix leaning = {{{bc, -bs, 0, Vexx::kSole * bs},
                            {lc * bs, lc * bc, -ls, -Vexx::kSole * lc * bc},
                            {ls * bs, ls * bc, lc, -Vexx::kSole * ls * bc}}};
   const Matrix place = Multiply({{{c, 0, s, x}, {0, 1, 0, y}, {-s, 0, c, z}}}, leaning);
-  const float size = m_vexx.Size(), up = Vexx::kSole * (1 - size);
+  const float up = Vexx::kSole * (1 - size);
   return size == 1 ? place : Multiply(place, {{{size, 0, 0, 0}, {0, size, 0, up}, {0, 0, size, 0}}});
 }
+
+Matrix Play::Place() const {
+  const Moment moment = Between();
+  return PlaceModel(moment.position, moment.yaw, moment.lean, moment.bank, m_vexx.Size());
+}
+
+Matrix PlaceOf(const Vexx& vexx) { return PlaceModel(vexx.position + Vector{0, vexx.bob, 0}, vexx.yaw, vexx.lean, vexx.bank, vexx.Size()); }
 
 Matrix Play::View() const {
   const Moment moment = Between();

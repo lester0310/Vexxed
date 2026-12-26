@@ -37,17 +37,22 @@ public:
   static std::unique_ptr<MenuScreen> Load(const std::string& name, GameFiles& files, const ParticleEffects::Files& effectFiles, SoundPlayer* sounds,
                                           LevelLinks::SavedValues saved, int language, Host host, std::string& error);
 
+  // Only the texts and pictures of a level where Vexx plays, on top of it. Null if it has none. `level` and `reactions` must stay
+  // where they are; `reactions` tells it what changes, see LevelReactions::SetWidgets. Call Draw, but not Update.
+  static std::unique_ptr<MenuScreen> ForLevel(const LinkedLevel& level, LevelReactions& reactions, GameFiles& files);
+
   // Once a frame. `buttons`: see LevelLinks::SetButtons; none if another screen is on top
   void Update(float seconds, const LevelLinks::Buttons& buttons);
   // On top of what is there. `everything`: see DrawModels
   void Draw(float seconds, bool everything);
+  LevelLinks::Output& ForLinks() { return *this; }
   void EndSounds(); // of the menu, but not those that outlive it
 
   const std::string& Name() const { return m_name; }
-  LevelLinks& Links() { return m_reactions->Links(); }
+  LevelLinks& Links() { return m_shown.reactions->Links(); }
   const Widgets& AllWidgets() const { return *m_widgets; }
-  void TellAll(const LinkTrigger& trigger) { m_reactions->TellAll(trigger); }
-  void ShareSaved(const LevelLinks::SavedValues& values) { m_reactions->ShareSaved(values); }
+  void TellAll(const LinkTrigger& trigger) { m_shown.reactions->TellAll(trigger); }
+  void ShareSaved(const LevelLinks::SavedValues& values) { m_shown.reactions->ShareSaved(values); }
 
   MenuScreen(const MenuScreen&) = delete;
   MenuScreen& operator=(const MenuScreen&) = delete;
@@ -58,7 +63,7 @@ private:
     Texture texture;
   };
 
-  MenuScreen(std::string name, GameFiles& files, Host host) : m_name(std::move(name)), m_files(files), m_host(std::move(host)) {}
+  MenuScreen(std::string name, GameFiles& files, Host host) : m_name(std::move(name)), m_files(&files), m_host(std::move(host)) {}
 
   bool ChangeLevels(const LevelLinks::LevelChange& change) override;
   void ChangeWidget(std::size_t object, const LinkEvent& event) override;
@@ -84,9 +89,14 @@ private:
   void DrawText(const Widget& widget, const std::string& font, float opacity);
 
   std::string m_name;
-  GameFiles& m_files;
+  GameFiles* m_files; // null: everything has been read
   Host m_host;
-  std::optional<LinkedLevel> m_level;
+  struct Shown {
+    const LinkedLevel* level;
+    LevelReactions* reactions;
+  };
+  std::optional<LinkedLevel> m_level; // its own. Those of a level where Vexx plays are only in `m_shown`
+  Shown m_shown{};
   std::optional<Widgets> m_widgets;
   // Files that could not be read are here too, so that they are not tried again
   std::map<std::string, std::unique_ptr<Texture>> m_pictures;

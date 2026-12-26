@@ -1,0 +1,145 @@
+// Tests of the small game with falling tiles. Needs no game files.
+#include "game/tile_game.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <memory>
+#include <set>
+
+using namespace vexxed;
+
+static int failures = 0;
+#define CHECK(condition) \
+  do { if (!(condition)) { std::printf("%s:%d: %s\n", __FILE__, __LINE__, #condition); ++failures; } } while (false)
+
+constexpr int kSide = 8; // tiles, each 2 long
+
+struct Field {
+  LinkedLevel level;
+  SolidWorld solids;
+  std::vector<double> away; // for each tile: until when
+  double now = 0;
+  int left = 0;
+  Vexx vexx;
+  VexxSettings settings;
+
+  Field() {
+    const auto add = [&](const std::string& code, const std::string& name, const Vector& position) {
+      auto type = std::make_shared<LinkedLevel::Type>();
+      type->code = code;
+      LinkedLevel::Object object;
+      object.type = type;
+      object.name = name;
+      object.position = position;
+      level.objects.push_back(object);
+    };
+    CollisionMesh mesh;
+    mesh.corners = {{-1, 0, -1}, {-1, 0, 1}, {1, 0, 1}, {1, 0, -1}};
+    mesh.faces = {{{0, 1, 2}, {0, 1, 0}, 0}, {{0, 2, 3}, {0, 1, 0}, 0}};
+    mesh.faceLists = {0, 1};
+    mesh.nodes = {{{-1, -1, -1}, {1, 1, 1}, {}, 0, 2}};
+    const std::size_t shape = solids.AddMesh(mesh);
+    for (int x = 0; x < kSide; ++x)
+      for (int z = 0; z < kSide; ++z) {
+        const Vector position{x * 2.0f, 0, z * 2.0f};
+        add("MiniGame: FallAwayPlatform", "Game2_Fallaways", position);
+        Matrix place = kNoChange;
+        for (std::size_t axis = 0; axis < 3; ++axis)
+          place[axis][3] = position[axis];
+        solids.Place(shape, place);
+      }
+    away.resize(kSide * kSide);
+    add("MiniGame: FallAwayReferee", "Referee", {});
+    add("Actor", "VexxPoint1", {0, 0, 0});
+    add("Actor", "VexxPoint2", {6, 0, 0});
+    add("Actor", "VexxPoint3", {0, 0, 6});
+    vexx.position = {6, Vexx::kSole, 6};
+    vexx.onGround = true;
+  }
+
+  void Leave(std::size_t tile) {
+    ++left;
+    away[tile] = now + 4;
+    solids.SetSolid(tile, false);
+  }
+  void Update(TileGame& game, float seconds) {
+    for (float time = 0; time < seconds; time += Vexx::kStep) {
+      now += Vexx::kStep;
+      for (std::size_t i = 0; i < away.size(); ++i)
+        if (away[i] <= now)
+          solids.SetSolid(i, true);
+      game.Update(settings, {solids, [&](std::size_t i) { return away[i] <= now; }, [&](std::size_t i) { Leave(i); }}, vexx, Vexx::kStep);
+    }
+  }
+};
+
+static void TestShadows() {
+  Field field;
+  CHECK(!TileGame::Find(LinkedLevel{}, 0));
+  CHECK(TileGame::Find(field.level, 1)->Shadows().size() == 2 && TileGame::Find(field.level, 2)->Shadows().size() == 1);
+  auto game = TileGame::Find(field.level, 0);
+  CHECK(game && game->Shadows().size() == 3 && game->HoldsVexx());
+  field.Update(*game, 2);
+  CHECK(field.left == 0 && !game->ShowsPoints()); // everybody waits
+  game->Hear("RoundStart");
+  CHECK(!game->HoldsVexx());
+  field.Update(*game, 10);
+  int points = 0;
+  for (const auto& shadow : game->Shadows()) {
+    CHECK(shadow.points > 3); // they go from tile to tile
+    points += shadow.points;
+  }
+  CHECK(points == field.left);
+}
+
+static void TestRound() {
+  Field field;
+  auto game = TileGame::Find(field.level, 0);
+  game->Hear("RoundStart");
+  field.Update(*game, 31);
+  const auto result = game->TakeResult();
+  CHECK(result && result->isLast && !result->isBest && result->rounds == 0 && !game->TakeResult()); // Vexx has never moved
+  CHECK(game->HoldsVexx());
+  game->Hear("nextround");
+  CHECK(game->TakeNext() == TileGame::Next::Nothing);
+
+  Field other; // in the last round he gets more points than the only shadow, which has nowhere to go
+  std::fill(other.away.begin() + 1, other.away.end(), 1000.0);
+  for (std::size_t i = 1; i < other.away.size(); ++i)
+    other.solids.SetSolid(i, false);
+  game = TileGame::Find(other.level, 2);
+  game->Hear("RoundStart");
+  for (int i = 0; i < 10; ++i) {
+    other.vexx.position = {i % 2 == 0 ? 6.0f : 4.0f, Vexx::kSole, 6};
+    other.Update(*game, 0.1f);
+  }
+  CHECK(game->Points().points == 9);
+  other.Update(*game, 30);
+  const auto last = game->TakeResult();
+  CHECK(last && last->isBest && last->isLastRound && last->rounds == 3);
+  game->Hear("nextround");
+  CHECK(game->TakeNext() == TileGame::Next::Heart && !game->HoldsVexx()); // he can take it
+}
+
+static void TestFalling() {
+  Field field;
+  auto game = TileGame::Find(field.level, 0);
+  game->Hear("RoundStart");
+  field.vexx.position = {6, -3, 6};
+  field.vexx.onGround = false;
+  field.Update(*game, 1);
+  CHECK(game->HoldsVexx() && !game->TakeReturn());
+  field.Update(*game, 2.1f);
+  const auto place = game->TakeReturn();
+  CHECK(place && std::fabs((*place)[1] - 5) < 0.01f);
+}
+
+int main() {
+  TestShadows();
+  TestRound();
+  TestFalling();
+  if (failures == 0)
+    std::printf("All tests passed\n");
+  return failures == 0 ? 0 : 1;
+}

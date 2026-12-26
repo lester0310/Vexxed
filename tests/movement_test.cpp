@@ -1311,6 +1311,22 @@ static void TestCarry() {
   CHECK(std::fabs(place[1][3] - (8 - Vexx::kSole)) < 0.001f && std::fabs(place[2][3] + 2) < 0.001f); // without a jump in between
 }
 
+// While a scene has the camera, the stick goes by what the player sees, not by the camera behind him.
+static void TestSceneCamera() {
+  const SolidWorld world = Flat();
+  const VexxSettings settings;
+  for (const bool hasScene : {false, true}) {
+    Play play({0, Vexx::kSole, 0}, 0, -100);
+    for (int i = 0; i < 60; ++i) {
+      if (hasScene)
+        play.SetSceneYaw(kCamera); // towards larger x
+      play.Update(settings, world, {0, 1, false, false}, {}, Vexx::kStep);
+    }
+    const Vector& place = play.Get().position;
+    CHECK(hasScene ? place[0] > 2 && std::fabs(place[2]) < 1 : place[2] < -2 && std::fabs(place[0]) < 0.1f);
+  }
+}
+
 // Something holds him: he is slow until he has turned the stick often enough.
 // A Sliph has him in its mouth.
 static void TestHanging() {
@@ -1368,6 +1384,7 @@ int main() {
   TestHeld();
   TestHanging();
   TestCarry();
+  TestSceneCamera();
   TestCameraAtLedge();
   TestBackToClimb();
   TestCameraAtClimb();
