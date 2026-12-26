@@ -45,8 +45,13 @@ public:
     LevelLinks::SavedValues saved{};
     // The animation of an object strikes. `place`: that of the hot point which the event names
     std::function<void(std::size_t object, const LinkEvent&, const Matrix& place)> strike{};
+    // See LevelLinks::Output.
+    std::function<void(std::size_t object, const LinkEvent&)> spawn{}, throwIt{};
+    std::function<void(std::size_t object, const std::shared_ptr<const LinkedLevel::Type>&)> become{};
+    std::function<void(std::size_t object, const std::string& message)> say{};
     LevelLinks::Output* menus = nullptr; // gets what only menus can do; must stay where it is
     std::function<void(const LevelLinks::Output::VexxOrder&)> orderVexx{};
+    std::function<bool(std::size_t object, float amount, HarmKind)> hurtVexx{};
     std::function<void(float health)> heal{};              // Vexx
     std::function<void(const std::string& mode)> changeVexx{}; // he shall do this
     std::function<void(std::size_t object, const LinkEvent&)> direct{}; // see LevelLinks::Output
@@ -91,13 +96,20 @@ public:
   void ShareSaved(const LevelLinks::SavedValues& values) { m_links.ShareSaved(values, *this); }
 
   // See LevelLinks.
-  void MoveCreature(std::size_t object, const Vector& position, const Vector& degrees, float height) {
-    m_links.MoveCreature(object, position, degrees, height, *this);
+  void SetOpacity(std::size_t object, float opacity) { m_links.SetOpacity(object, opacity, *this); }
+  void MoveCreature(std::size_t object, const Vector& position, const Vector& degrees, float height, bool isHiding) {
+    m_links.MoveCreature(object, position, degrees, height, isHiding, *this);
   }
   void SetCreatureMode(std::size_t object, std::string_view mode) { m_links.SetCreatureMode(object, mode, *this); }
   void Tell(std::size_t object, const LinkTrigger& trigger) { m_links.Tell(object, trigger, *this); }
   void ChangeVexxMode(std::string_view from, std::string_view to) { m_links.ChangeVexxMode(from, to, *this); }
   void RemoveCreature(std::size_t object) { m_links.RemoveCreature(object, *this); }
+  void Renew(std::size_t object) {
+    EndEffects(object);
+    m_links.Renew(object, *this);
+  }
+  // Where the hot point with this name is now, or the object itself if it has none
+  Matrix PlaceOfHotPoint(std::size_t object, std::string_view name) const;
   void LeaveHeart(std::size_t vexx) { // the hearts that Vexx has taken disappear, with the effects around him
     m_links.RemoveCollected(*this);
     EndEffects(vexx);
@@ -130,6 +142,23 @@ private:
   void PlaySound(std::size_t object, const LinkEvent& event) override;
   void StartFlash(std::size_t object, const LinkEvent& event) override;
   void Strike(std::size_t object, const LinkEvent& event) override;
+  void Spawn(std::size_t object, const LinkEvent& event) override {
+    if (m_scene.spawn)
+      m_scene.spawn(object, event);
+  }
+  void Say(std::size_t object, const std::string& message) override {
+    if (m_scene.say)
+      m_scene.say(object, message);
+  }
+  void Become(std::size_t object, const std::shared_ptr<const LinkedLevel::Type>& type) override {
+    if (m_scene.become)
+      m_scene.become(object, type);
+  }
+  void Throw(std::size_t object, const LinkEvent& event) override {
+    if (m_scene.throwIt)
+      m_scene.throwIt(object, event);
+  }
+  bool HurtVexx(std::size_t by, float amount, HarmKind kind) override { return m_scene.hurtVexx && m_scene.hurtVexx(by, amount, kind); }
   void Heal(float health) override {
     if (m_scene.heal)
       m_scene.heal(health);

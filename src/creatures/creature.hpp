@@ -1,17 +1,20 @@
 // One creature of a level: it stands around, walks to and fro, sees Vexx, comes closer, attacks him, and is hit by him.
 //
 // The rules follow CCreature (enemies_ccreature_core.cpp and enemies_creature_*.cpp) and Podling.cpp, Puggle.cpp, Flymbee.cpp
-// and Hulk.cpp of Vexx Decompiled. Only the calculation, so that it can be tested without a window.
+// and Hulk.cpp of Vexx Decompiled; creature_kinds.cpp has the rules of all other kinds. Only the calculation, so that it can be tested without a window.
 // docs/notes/creatures.md tells what is different from the original.
 #pragma once
 
 #include "collision/solid_world.hpp"
 #include "creatures/creature_settings.hpp"
 #include "files/vector.hpp"
+#include "files/way_points.hpp"
 
 #include <cstddef>
 #include <optional>
 #include <random>
+#include <string_view>
+#include <utility>
 #include <vector>
 
 namespace vexxed {
@@ -25,6 +28,9 @@ struct Prey {
   bool isInWater = false;
   bool isSneaking = false;
   bool canBounce = true; // on their heads: he falls
+  bool breaksFree = false; // from a HobbleTrod
+  Vector view{0, 0, -1}; // where the camera looks, level
+  int attack = 0;        // the number of his attack, while he attacks; else 0
 };
 
 // A blow of Vexx: a ball that moves from one point to another
@@ -40,6 +46,8 @@ struct Blow {
 };
 
 class Creature {
+  friend class Creatures;
+
 public:
   static constexpr float kStep = 1.0f / 60; // the game calculates this many times a second
   using Random = std::minstd_rand;
@@ -53,6 +61,9 @@ public:
       Touched, // Vexx
       Hurt,    // Vexx; `amount`: the damage. If `isThrown`, he flies away with the speed `push`
       Bounced, // Vexx jumped on it
+      Shocks,  // Vexx, who can do nothing for a while
+      Seizes,  // Vexx: he hangs at it until it hurts him
+      Says,    // `name`: a cause for its links
       Pushed,  // Vexx, away from it
     };
     Kind kind;
@@ -61,6 +72,7 @@ public:
     float amount = 0;
     bool isThrown = false;
     Vector push{};
+    std::string_view name{};
   };
 
   // `settings` must stay where it is. `yaw`: as that of Vexx
@@ -74,23 +86,42 @@ public:
   void MoveTo(const Vector& place); // something else did that
   void Carry(const Vector& way) { m_carried = vector_math::operator+(m_carried, way); } // with its next step, so that walls stop it
   void EndCarry(); // at once, for one that does not step
+  // Where its parts are, see CreatureSettings::parts: from its position, before it is turned
+  void SetParts(std::vector<Vector> places) { m_parts = std::move(places); }
+  void SetOpacity(float opacity) { m_opacity = opacity; } // links change how much is seen of it
+  void Hear(std::string_view message, const Prey* prey); // the event "Hey" of a link; only Rex listens
+  void SetWays(const WayPoints* ways) { m_ways = ways; } // must stay where they are
+  void SetTool(int tool) { m_tool = tool; } // what it holds, see creature_kinds.cpp
 
   Vector position{};
   float yaw = 0;
   Vector velocity{}; // when it was pushed, or falls; not from walking
   float health = 1;
+  float pitch = 0; // radians, up
+  bool isPaired = false; // a Blast Bug, with another one, which is here:
+  Vector partner{};
   float height = 1;  // less than 1 while it is squashed
   bool onGround = false;
 
   CreatureMode Mode() const { return m_mode; }
   bool IsGone() const { return m_isGone; }
   bool IsHarmless() const { return m_mode == CreatureMode::Die || m_isGone; }
+  bool IsGhost() const;
+  bool Pitches() const { return m_settings->species == Species::Flopper || m_settings->swims; }
+  bool IsSeizing() const; // he hangs at its hot point "Mouth"
+  float ModeTime() const { return m_modeTime; }
+  bool CanPair() const; // a Blast Bug with another one
+  bool IsHolding() const { return m_heldFor >= 0; } // Vexx, with lightning
+  bool IsHidden() const { return m_isHidden; } // nobody sees or hits it
+  bool IsStriking() const { return m_mode == CreatureMode::SwingLow || m_mode == CreatureMode::SwingHigh; } // with what it holds
   Vector Middle() const { return vector_math::operator+(position, Turned(m_settings->middle)); } // of its body
   const CreatureSettings& Settings() const { return *m_settings; }
 
   // The animation that it shows, and its time in seconds. Null if it has none
   const CreatureSettings::Clip* CurrentClip() const { return m_clip; }
   float ClipTime() const { return m_clipTime; }
+  // The moment of the animation that is shown; different if it plays backwards
+  float PoseTime() const { return m_clip && m_clip->isBackwards ? m_clip->length - m_clipTime : m_clipTime; }
 
 private:
   using Events = std::vector<Event>;
@@ -135,7 +166,74 @@ private:
   void TurnAway(Context& context);
   void Touch(Context& context);
 
+  // creature_kinds.cpp and others: what the kinds do in their own way. For all others, these change nothing.
+  CreatureMode OwnMode(CreatureMode mode, Context& context) const; // what it does instead of this
+  void EnterOwn(Context& context);
+  bool AdvanceOwn(Context& context); // false: it does the same as all
+  bool AdvanceMinion(Context& context);
+  bool AdvanceFlemblossom(Context& context);
+  bool AdvanceFlopper(Context& context); // creature_diggers.cpp
+  bool AdvanceSliph(Context& context);
+  Vector Head() const;
+  void EnterFlopper();
+  bool HasShell(AttackKind attack, const Prey& prey) const;
+  bool AdvanceDasher(Context& context); // creature_brutes.cpp
+  bool AdvanceShark(Context& context); // creature_swimmers.cpp
+  void SwimOn(Context& context);
+  void PitchToAim();
+  Vector StayInWater(const SolidWorld& world, Vector movement) const;
+  bool AdvanceDog(Context& context); // creature_dog.cpp
+  void TurnToPrey(const Prey& prey);
+  void FollowWay(std::size_t goal);
+  void BarkAtPrey(Context& context);
+  void JumpAtPrey(Context& context);
+  void HuntPrey(Context& context);
+  void WalkAround(Context& context);
+  void Swallow(Context& context);
+  void TouchDog(Context& context);
+  bool AdvanceBug(Context& context); // creature_bugs.cpp
+  bool AdvanceHobbleTrod(Context& context); // creature_holders.cpp
+  bool HoldPrey(Context& context);
+  void LetGo(Context& context);
+  bool AdvanceGhost(Context& context); // creature_ghosts.cpp
+  void EnterGhost(Context& context);
+  void AppearNear(Context& context);
+  bool IsDangerousGhost() const;
+  bool AdvanceKrunk(Context& context);  // creature_brutes.cpp
+  bool AdvanceModdax(Context& context);
+  bool AdvanceGooBeast(Context& context);
+  bool AdvanceGuard(Context& context);
+  void RestGuard(Context& context);
+  bool AdvanceCreep(Context& context);  // ShadowCreep and ShadowWraith
+  void LandLeap(Context& context);
+  bool LeapAtPrey(Context& context);
+  bool TurnsNow() const;
+  bool MovesNow() const;  // towards its aim, besides what its animation does
+  bool StaysCalm() const; // it does not become excited: no faster, and it does not see behind itself
+  bool IsGuarding() const; // blows do nothing to it
+  bool HurtsByTouch(const Prey& prey) const;
+  bool TouchesWithPart(const Vector& low, const Vector& high) const; // a line in the middle of Vexx
+  bool IsInReach(const Context& context, float factor = 1) const; // of its attack
+  bool HasFreeWay(const Context& context, const Vector& to) const;
+  bool SeesAttack(const Context& context, float reach); // Vexx begins one, close to it
+
+  // What Rex knows. The messages of the level change it.
+  struct Dog {
+    bool isAsleep = true, isInScene = false;
+    bool hunts = false, isOnFloor = false; // Vexx, on the floor
+    bool mustGrowl = false, hasGrowled = false;
+    bool isChasing = false, mustChase = false, canJump = false, isHeld = false;
+    bool canBeStunned = true;
+    float forgetsIn = -1; // seconds; less than 0: he does not
+    float barksIn = 3, jumpsIn = 2;
+    std::size_t next = WayPoints::kNone, last = WayPoints::kNone; // while he walks around
+    std::size_t goal = WayPoints::kNone;
+    std::vector<std::size_t> way; // to the goal
+  };
+
   const CreatureSettings* m_settings;
+  const WayPoints* m_ways = nullptr;
+  Dog m_dog;
   CreatureMode m_mode = CreatureMode::None;
   const CreatureSettings::Clip* m_clip = nullptr;
   float m_clipTime = 0;
@@ -149,6 +247,7 @@ private:
   float m_excitement = 0;      // from 0 to 1, since it saw Vexx
   float m_ignoring = 0;        // seconds
   float m_touchPause = 0;
+  float m_safeFor = 0;
   Vector m_carried{}; // by links of the level
   float m_squashedFor = 0;
   float m_fallTime = 0;
@@ -156,6 +255,18 @@ private:
   float m_lost = 0;            // how long it has been too far from home
   int m_hits = 0;              // while it is in the air
   int m_lastBlow = -1;
+  std::vector<Vector> m_parts;
+  float m_clipSpeed = 1;
+  float m_opacity = 1;
+  bool m_wasStopped = false; // a ghost, by a wall
+  bool m_isLunging = false;
+  float m_heldFor = -1; // seconds; less than 0: it does not hold him
+  bool m_isTired = false;
+  bool m_isHidden = false;
+  bool m_isLeaping = false;    // through the air, from its own strength: its animation does not carry it
+  int m_tool = 0;
+  int m_seenAttack = 0;
+  float m_homeYaw;
   bool m_hasHit = false, m_hasDied = false, m_isGone = false;
 };
 

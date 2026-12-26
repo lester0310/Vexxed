@@ -70,7 +70,14 @@ std::string_view ModeName(Vexx::Action action) {
   case Action::KnockedBack: return "knocked_back";
   case Action::KnockedBackLand: return "knocked_back_land";
   case Action::GetUp: return "knocked_back_getup";
+  case Action::Dangle: return "dangle_idle";
+  case Action::Shocked: return "shocked";
+  case Action::Struggle: return "inhibitor_shake";
+  case Action::BreakFree: return "inhibitor_break";
+  case Action::Burn: return "on_fire";
+  case Action::FakeRun: return "fake_run";
   case Action::Die: return "death";
+  case Action::FallToDeath: return "death_fall";
   case Action::Celebrate: return "activate_shaman";
   }
   return {};

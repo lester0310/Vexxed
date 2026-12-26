@@ -76,6 +76,10 @@ void LevelLinks::ForgetInstanceValues() {
 
 // -- Objects that appear ---------------------------------------------------------------------------------------------------
 
+bool LevelLinks::HasSpares(const std::string& type) const {
+  return std::any_of(m_spares.begin(), m_spares.end(), [&](std::size_t i) { return m_level.objects[i].type->file == type; });
+}
+
 std::size_t LevelLinks::Appear(const std::string& type, const Vector& position, const Vector& degrees, std::size_t maker) {
   const auto isRight = [&](std::size_t i) { return i != maker && m_level.objects[i].type->file == type; };
   auto found = std::find_if(m_spares.begin(), m_spares.end(), [&](std::size_t i) { return isRight(i) && m_objects[i].state.isRemoved; });
@@ -154,6 +158,8 @@ void LevelLinks::Fly(std::size_t object, float seconds) {
   State& state = m_objects[object].state;
   state.speed[1] -= kGravity * m_objects[object].gravity * seconds;
   const Vector way = state.speed * seconds;
+  if (const Platform* platform = PlatformOf(object); platform && LandsPlatform(*platform, way))
+    return;
   const auto& balls = m_level.objects[object].type->balls;
   const auto bump = state.isSolid && !balls.empty() ? m_output->FindBump(state.position, way, balls[0].radius * state.scale[0]) : std::nullopt;
   state.position = state.position + way * (bump ? bump->part : 1);

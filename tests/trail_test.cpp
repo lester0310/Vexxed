@@ -1,5 +1,6 @@
 // Tests of the trails behind fast things, with a file made here.
 #include "files/trails.hpp"
+#include "particles/lightning.hpp"
 #include "particles/trail.hpp"
 
 #include <algorithm>
@@ -156,7 +157,33 @@ static void TestSmoothAndSides() {
   }
 }
 
+static void TestLightning() {
+  LightningSettings settings;
+  settings.wave = 1;
+  settings.spread = 10;
+  Lightning line(settings);
+  const Vector from = {1, 2, 3}, to = {9, 2, 3};
+  line.Update(from, to, 0);
+  const std::vector<Vector> first = line.Points();
+  CHECK(first.size() > 15 && first.size() < 45);
+  CHECK(vector_math::Length(first.front() - from) < 0.001f && vector_math::Length(first.back() - to) < 0.001f);
+  CHECK(first[first.size() / 2][1] > 2.3f); // it is higher in the middle
+  for (int i = 0; i < 100; ++i) {
+    line.Update(from, to, 1.0f / 60);
+    for (const Vector& point : line.Points())
+      CHECK(point[0] > 0.9f && point[0] < 9.1f && std::fabs(point[2] - 3) < 2);
+  }
+  Chance chance;
+  TrailSettings trail;
+  trail.shape = TrailSettings::Shape::Ribbon;
+  trail.corners = 2;
+  std::vector<Trail::Quad> quads;
+  Trail::Along(trail, chance, first).AddQuads({5, 2, 20}, quads);
+  CHECK(quads.size() == first.size() - 1);
+}
+
 int main() {
+  TestLightning();
   TestFile();
   TestRibbon();
   TestTube();

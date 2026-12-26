@@ -7,12 +7,20 @@ namespace vexxed {
 
 using namespace vector_math;
 
-std::size_t Creatures::Add(CreatureSettings settings, const Vector& position, float yaw) {
+Creatures::One Creatures::Make(CreatureSettings settings, const Vector& position, float yaw) {
   auto kept = std::make_unique<const CreatureSettings>(std::move(settings));
   Creature body(*kept, position, yaw, m_random);
   const Shown now = Now(body);
-  m_creatures.push_back({std::move(kept), std::move(body), now});
+  return {std::move(kept), std::move(body), now, kNone, false};
+}
+
+std::size_t Creatures::Add(CreatureSettings settings, const Vector& position, float yaw) {
+  m_creatures.push_back(Make(std::move(settings), position, yaw));
   return m_creatures.size() - 1;
+}
+
+void Creatures::Replace(std::size_t creature, CreatureSettings settings, const Vector& position, float yaw) {
+  m_creatures[creature] = Make(std::move(settings), position, yaw);
 }
 
 Creatures::Shown Creatures::Show(std::size_t creature) const {
@@ -20,7 +28,8 @@ Creatures::Shown Creatures::Show(std::size_t creature) const {
   const Shown now = Now(one.body);
   const float amount = m_waiting / Creature::kStep;
   return {one.last.position + (now.position - one.last.position) * amount,
-          one.last.yaw + std::remainder(now.yaw - one.last.yaw, 2 * 3.14159265f) * amount, one.last.height + (now.height - one.last.height) * amount};
+          one.last.yaw + std::remainder(now.yaw - one.last.yaw, 2 * 3.14159265f) * amount, one.last.height + (now.height - one.last.height) * amount,
+          one.last.pitch + (now.pitch - one.last.pitch) * amount};
 }
 
 void Creatures::MoveTo(std::size_t creature, const Vector& position) {
@@ -44,6 +53,11 @@ void Creatures::Collect(std::size_t creature) {
   m_new.clear();
 }
 
+void Creatures::SetWays(const WayPoints* ways) {
+  for (One& one : m_creatures)
+    one.body.SetWays(ways);
+}
+
 const std::vector<Creatures::Event>& Creatures::Update(float seconds, const SolidWorld& world, const Prey* prey,
                                                        const std::function<bool(std::size_t)>& isActive) {
   constexpr float kFar = 50, kHighest = 20; // the original looks only at the height
@@ -52,7 +66,7 @@ const std::vector<Creatures::Event>& Creatures::Update(float seconds, const Soli
   for (std::size_t i = 0; prey && i < m_creatures.size(); ++i) {
     One& one = m_creatures[i];
     const Vector way = prey->position - one.body.position;
-    const bool isNear = Length(way) < kFar && (one.settings->flies || std::fabs(way[1]) < kHighest);
+    const bool isNear = one.settings->species == Species::Rex || (Length(way) < kFar && (one.settings->flies || std::fabs(way[1]) < kHighest));
     if (!one.body.IsGone() && isNear && isActive(i)) {
       near.push_back(i);
     } else {
@@ -69,6 +83,8 @@ const std::vector<Creatures::Event>& Creatures::Update(float seconds, const Soli
   m_waiting += seconds;
   while (m_waiting >= Creature::kStep) {
     m_waiting -= Creature::kStep;
+    if (prey)
+      PairBugs(world, *prey, near);
     for (const std::size_t i : near) {
       One& one = m_creatures[i];
       one.last = Now(one.body);

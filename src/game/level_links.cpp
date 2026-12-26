@@ -113,6 +113,12 @@ std::string_view FirstMode(const LinkedLevel::Type& type) {
   return best && type.isCharacter ? std::string_view(best->name) : std::string_view();
 }
 
+// A Shadow Minion always has one, for its weapon: CShadowMinion::Begin.
+std::size_t CountersOf(const LinkedLevel::Object& object) {
+  const int count = object.counters.value_or(object.type->counters);
+  return static_cast<std::size_t>(SameName(object.type->code, "Creature: ShadowMinion") ? std::max(count, 1) : count);
+}
+
 template <class Use> void ForEachEvent(const LinkedLevel& level, const Use& use) {
   for (std::size_t self = 0; self < level.objects.size(); ++self) {
     const auto look = [&](const LinkSet& links) {
@@ -181,13 +187,15 @@ LevelLinks::LevelLinks(const LinkedLevel& level, std::uint32_t seed, SavedValues
     state.isOn = from.isOn && !type.camera; // cameras always wait until a link turns them on
     if (from.light)
       m_lights.emplace_back(i, *from.light);
-    object.counters.assign(static_cast<std::size_t>(from.counters.value_or(type.counters)), 0);
+    object.counters.assign(CountersOf(from), 0);
     object.own = from.own;
     if (from.isSpare) {
       state.isRemoved = true;
       object.gravity = type.gravity;
       m_spares.push_back(i);
     }
+    if (from.platform.DoesSomething())
+      m_platforms.push_back({i, &from.platform, Sinker(from.platform)});
     if (!type.balls.empty())
       m_pickups.push_back(i);
     if (from.id != 0)
@@ -203,7 +211,9 @@ LevelLinks::LevelLinks(const LinkedLevel& level, std::uint32_t seed, SavedValues
     const auto shape = type.code == "BoxRegion" || type.code == "SplitRegion" ? Region::Shape::Box :
                        type.code == "SphereRegion" ? Region::Shape::Sphere : Region::Shape::Cylinder;
     if (shape != Region::Shape::Cylinder || type.code == "CylinderRegion") // TODO: ComplexRegion has the shape of its model
-      m_regions.push_back({i, shape, Invert(from.place).value_or(Matrix{}), has(CauseKind::Entered) || has(CauseKind::Exited), false, {}, {}});
+      m_regions.push_back({i, shape, Invert(from.place).value_or(Matrix{}), has(CauseKind::Entered) || has(CauseKind::Exited) || from.harm.HurtsVexx(), false, false, {}, {}});
+    if (from.harm.HurtsVexx())
+      m_harms.push_back({i, &from.harm, !m_regions.empty() && m_regions.back().object == i ? m_regions.size() - 1 : kNone});
   }
 }
 
@@ -233,6 +243,8 @@ std::set<std::string> LevelLinks::FindTextFiles(const LinkedLevel& level) {
 }
 
 bool LevelLinks::FeelsTouch(const LinkedLevel::Object& object) {
+  if (object.platform.DoesSomething() || object.harm.HurtsVexx())
+    return true;
   for (const LinkSet* links : {&object.links, &object.type->links.links})
     if (links->Has(CauseKind::Collided) || links->Has(CauseKind::EmbarkedBy) || links->Has(CauseKind::DisembarkedBy))
       return true;
@@ -352,6 +364,9 @@ void LevelLinks::Update(float seconds, const Visitor* vexx, float day, Output& o
       ReadVexx();
     UpdateRegions();
     UpdateTouches();
+    m_fallSpeed = m_vexx.velocity[1];
+    UpdatePlatforms(seconds);
+    UpdateHarms(seconds);
     TakePickups();
   }
   // Those that are added meanwhile stand at the end, and begin with the next frame.
@@ -370,15 +385,53 @@ void LevelLinks::Update(float seconds, const Visitor* vexx, float day, Output& o
   m_output = nullptr;
 }
 
-void LevelLinks::MoveCreature(std::size_t object, const Vector& position, const Vector& degrees, float height, Output& output) {
+void LevelLinks::SetOpacity(std::size_t object, float opacity, Output& output) {
+  if (std::exchange(m_objects[object].state.opacity, opacity) != opacity)
+    output.ShowChange(object);
+}
+
+void LevelLinks::MoveCreature(std::size_t object, const Vector& position, const Vector& degrees, float height, bool isHiding, Output& output) {
   m_output = &output;
   State& state = m_objects[object].state;
   state.position = position;
   state.degrees = degrees;
-  state.scale = m_level.objects[object].scale;
-  state.scale[1] *= height;
+  state.scale[1] *= height / std::exchange(m_objects[object].squashed, height); // links can change its size, too
+  if (std::exchange(state.isHiding, isHiding) != isHiding)
+    output.ShowChange(object);
   SetPlace(object);
   m_output = nullptr;
+}
+
+void LevelLinks::Renew(std::size_t object, Output& output) {
+  m_output = &output;
+  Object& one = m_objects[object];
+  const LinkedLevel::Object& from = m_level.objects[object];
+  one.runner = LinkRunner(&from.links, &from.type->links);
+  one.changes.clear();
+  one.motions.clear();
+  one.timer = 0;
+  one.loop = 1;
+  one.squashed = 1;
+  one.counters.assign(CountersOf(from), 0);
+  one.state.position = from.position;
+  one.state.degrees = from.degrees;
+  one.state.scale = from.scale;
+  one.state.opacity = from.opacity;
+  one.state.mode = FirstMode(*from.type);
+  one.state.isRemoved = one.state.isHiding = false;
+  one.state.isRendered = from.isRendered;
+  one.state.isSolid = from.isSolid;
+  SetPlace(object);
+  m_output->ShowChange(object);
+  Handle(object, CauseKind::Setup);
+  Work(object);
+  m_output = nullptr;
+}
+
+int LevelLinks::Counter(std::size_t object, int number) const {
+  const auto& counters = m_objects[object].counters;
+  const auto index = static_cast<std::size_t>(number - 1);
+  return number > 0 && index < counters.size() ? counters[index] : 0;
 }
 
 void LevelLinks::SetCreatureMode(std::size_t object, std::string_view mode, Output& output) {
@@ -505,6 +558,10 @@ void LevelLinks::UpdateTouches() {
   if (m_vexx.ground == m_ground)
     return;
   const std::size_t before = std::exchange(m_ground, m_vexx.ground);
+  if (before != kNone)
+    LeavePlatform(before);
+  if (m_ground != kNone)
+    EnterPlatform(m_ground);
   if (carries(before))
     Handle(before, TriggerByVexx(CauseKind::DisembarkedBy));
   if (carries(m_ground))
@@ -675,6 +732,12 @@ std::optional<bool> LevelLinks::Holds(std::size_t self, const LinkCondition& con
       return TestInteger(test, InstanceValue(self), first, second);
     case ConditionKind::Language:
       return HoldsForConsole(condition);
+    case ConditionKind::Ground: {
+      if (target != m_vexx.object) // of the others it is not known
+        return false;
+      const std::uint32_t touches = m_vexx.isOnGround ? 1 : 0, any = values.Bits("an"), all = values.Bits("al"); // the other bits are not known yet
+      return (any == 0 || (touches & any) != 0) && (touches & all) == all && (touches & values.Bits("ne")) == 0;
+    }
     default:
       return false; // not supported
   }
@@ -740,6 +803,14 @@ void LevelLinks::Happen(std::size_t self, const LinkEvent& event, std::uint32_t 
     return m_output->Heal(static_cast<float>(-event.parameters.Number("damage")));
   if (event.kind == EventKind::VexxDamage || event.kind == EventKind::Damage)
     return m_output->Strike(self, event);
+  if (event.kind == EventKind::SpawnActor && !HasSpares(LinkedLevel::SpawnedFile(event)))
+    return m_output->Spawn(self, event);
+  if (event.kind == EventKind::ForceImpulse)
+    return PushVexx(self, event.parameters);
+  if (event.kind == EventKind::ScreenShake)
+    return m_output->Direct(self, event);
+  if (event.kind == EventKind::Velocity)
+    return m_output->Throw(self, event);
   for (const std::size_t target : FindTargets(event.target, event.id, event.targetName, self, other))
     if (!m_objects[target].state.isRemoved && !HandlesMenu(event, target) && !Handles(self, event, target, other))
       Apply(self, event, target);
@@ -755,6 +826,8 @@ void LevelLinks::Apply(std::size_t self, const LinkEvent& event, std::size_t tar
     trigger.name = parameters.Text("name");
     return Handle(target, trigger);
   }
+  if (event.kind == EventKind::Hey)
+    return m_output->Say(target, parameters.Text("m"));
   if (event.kind == EventKind::PlaySound)
     return m_output->PlaySound(target, event);
   if (event.kind == EventKind::ScreenFlash)
@@ -779,6 +852,12 @@ void LevelLinks::Apply(std::size_t self, const LinkEvent& event, std::size_t tar
 
   State next = object.state;
   switch (event.kind) {
+    case EventKind::RespawnGame:
+      if (parameters.Text("r").empty())
+        m_output->Become(target, m_level.objects[target].type);
+      else if (const auto type = m_level.NextTypeOf(event); type && type != m_level.objects[target].type)
+        m_output->Become(target, type);
+      return;
     case EventKind::Hide: {
       const float seconds = static_cast<float>(parameters.Number("t"));
       next.hiddenFor = seconds > 0 ? seconds : -1;

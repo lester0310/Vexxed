@@ -30,6 +30,22 @@ void Vexx::JumpHigh(const VexxSettings& settings) {
   StartJump(settings, Action::HighJump);
 }
 
+// The mode NUDGED_INTENTIONAL: the jump button does not make him slower on his way up.
+void Vexx::Throw(const Vector& speed) {
+  if (IsDying() || action == Action::Celebrate || action == Action::Dangle)
+    return;
+  const Vector now = velocity + speed;
+  if (speed[1] > 0) {
+    m_wall.reset();
+    lean = bank = bob = 0;
+    StartInAir(Action::HighJump, now[1]);
+    m_isBounce = true;
+    m_mayKick = m_mayBlast = true;
+    m_sinceJumpPressed = 1000;
+  }
+  velocity = now;
+}
+
 float Vexx::Size() const {
   constexpr float kShrinks = 4, kShrinkTime = 0.4f, kLeast = 0.01f; // from the links of wraithheart.atr
   if (action != Action::Celebrate || m_actionTime <= kShrinks)
@@ -79,6 +95,92 @@ void Vexx::Bounce(const VexxSettings& settings, bool isHigh) {
   m_sinceJumpPressed = 1000;
 }
 
+void Vexx::HangAt(const Vector& place) {
+  if (IsDying())
+    return;
+  m_wall.reset();
+  velocity = {};
+  onGround = false;
+  if (action != Action::Dangle)
+    Change(Action::Dangle);
+  m_actionTime = 0;
+  position = place;
+}
+
+// The part of HandleDamage that depends on the kind
+bool Vexx::Harm(const VexxSettings& settings, const Vector& source, float damage, HarmKind kind, const std::function<float()>& chance) {
+  if (IsDying() || action == Action::Celebrate || health <= 0)
+    return false;
+  const bool isFall = kind == HarmKind::Fall || kind == HarmKind::OtherFall;
+  // Against these, the moment after a hit does not help.
+  if (!isFall && kind != HarmKind::Squashed && kind != HarmKind::Crushed && kind != HarmKind::Quicksand && !CanBeHurt())
+    return false;
+  if (isFall && damage >= health) {
+    health = 0;
+    m_wall.reset();
+    onGround = false;
+    m_fallHeight = position[1];
+    velocity = {0, std::min(velocity[1], 0.0f), 0};
+    Change(Action::FallToDeath);
+    return true;
+  }
+  const bool burns = kind == HarmKind::Fire || kind == HarmKind::Lava;
+  if (kind == HarmKind::Crushed)
+    damage = health;
+  m_unhurtable = 0;
+  Hurt(settings, source, damage);
+  if (IsDying() || IsSwimming())
+    return true;
+  if (kind == HarmKind::Shock) {
+    Shock();
+  } else if (burns) { // SetupFireBounce
+    const auto between = [&](float low, float high) { return low + (high - low) * chance(); };
+    const float angle = chance() * 6.2831855f, speed = between(settings.leastBurnSpeed, settings.mostBurnSpeed);
+    m_wall.reset();
+    onGround = false;
+    velocity = {std::sin(angle) * -speed, between(settings.leastBurnRise, settings.mostBurnRise), std::cos(angle) * -speed};
+    Change(Action::Burn);
+  }
+  return true;
+}
+
+// The original has no code for this mode, only its animation. The speed comes from the links.
+void Vexx::FakeRun(bool runs) {
+  if (IsDying() || IsSwimming() || action == Action::Celebrate || runs == (action == Action::FakeRun))
+    return;
+  if (runs) {
+    m_wall.reset();
+    lean = bank = bob = 0;
+    return Change(Action::FakeRun);
+  }
+  velocity = {0, velocity[1], 0};
+  Change(onGround ? Action::Idle : Action::Fall);
+}
+
+void Vexx::Shock() {
+  if (IsSwimming() || IsDying())
+    return;
+  m_wall.reset();
+  velocity = {0, std::min(velocity[1], 0.0f), 0};
+  Change(Action::Shocked);
+}
+
+// The modes INHIBITOR_SHAKE and INHIBITOR_BREAK
+void Vexx::Struggle(bool isStrong) {
+  if (isStrong && !IsSuffering() && !IsSwimming()) {
+    m_wall.reset();
+    velocity = {0, std::min(velocity[1], 0.0f), 0};
+    Change(Action::Struggle);
+  } else if (!isStrong && action == Action::Struggle) {
+    Change(onGround ? Action::Idle : Action::Fall);
+  }
+}
+
+void Vexx::BreakFree() {
+  if (action == Action::Struggle || !IsSuffering())
+    Change(IsSwimming() || IsHanging() || IsOnWall() || IsOnPole() || IsOnBar() ? action : onGround ? Action::BreakFree : Action::Fall);
+}
+
 void Vexx::Push(const Vector& speed) {
   constexpr float kTime = 0.1f;
   m_push = speed;
@@ -111,6 +213,36 @@ void Vexx::Suffer(const VexxSettings& settings) {
     if (HorizontalSpeed() < 0.01f && m_actionTime >= time)
       Change(Action::GetUp);
     break;
+  case Action::Dangle:
+    velocity = {};
+    if (m_actionTime > 0.1f) // it is gone
+      Change(Action::Fall);
+    break;
+  case Action::Shocked:
+  case Action::Struggle:
+  case Action::BreakFree:
+    velocity = {0, onGround ? 0 : velocity[1] - gravity, 0};
+    if ((action == Action::BreakFree && m_actionTime >= time) || (action == Action::Shocked && m_actionTime >= settings.shockedTime))
+      Change(onGround ? Action::Idle : Action::Fall);
+    break;
+  case Action::Burn: // OnFireAdvance. TODO: the stick steers him
+    velocity[1] -= gravity;
+    if (onGround && m_actionTime > 0.1f)
+      Change(Action::Idle);
+    break;
+  case Action::FakeRun: { // nobody forgets him: the longest run in the levels takes 2 seconds
+    constexpr float kLongest = 2.5f;
+    velocity[1] = onGround ? 0 : velocity[1] - gravity;
+    if (m_actionTime > kLongest)
+      Change(onGround ? Action::Idle : Action::Fall);
+    break;
+  }
+  case Action::FallToDeath: { // the camera stays where it is
+    constexpr float kFallsFor = 1.5f;
+    velocity[1] -= gravity;
+    hasDied = m_actionTime >= kFallsFor;
+    break;
+  }
   case Action::GetUp:
     velocity = {};
     if (m_actionTime >= time)

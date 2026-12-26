@@ -20,6 +20,7 @@ void Play::Restart() {
   m_carried = {};
   m_jump = m_attack = false;
   m_degreesRight = m_degreesUp = 0;
+  Hold(false);
 }
 
 void Play::Put(const Vector& position, float yaw) {
@@ -74,6 +75,28 @@ void Play::JumpHigh(const VexxSettings& settings) {
     m_changesBetween.push_back({before, m_vexx.action, m_vexx.onGround});
 }
 
+bool Play::Harm(const VexxSettings& settings, const Vector& source, float damage, HarmKind kind, const std::function<float()>& chance) {
+  const Vexx::Action before = m_vexx.action;
+  const bool isHurt = m_vexx.Harm(settings, source, damage, kind, chance);
+  if (m_vexx.action != before)
+    m_changesBetween.push_back({before, m_vexx.action, m_vexx.onGround});
+  return isHurt;
+}
+
+void Play::FakeRun(bool runs) {
+  const Vexx::Action before = m_vexx.action;
+  m_vexx.FakeRun(runs);
+  if (m_vexx.action != before)
+    m_changesBetween.push_back({before, m_vexx.action, m_vexx.onGround});
+}
+
+void Play::Throw(const Vector& speed) {
+  const Vexx::Action before = m_vexx.action;
+  m_vexx.Throw(speed);
+  if (m_vexx.action != before)
+    m_changesBetween.push_back({before, m_vexx.action, m_vexx.onGround});
+}
+
 void Play::Celebrate() {
   const Vexx::Action before = m_vexx.action;
   m_vexx.Celebrate();
@@ -107,8 +130,64 @@ void Play::Carry(const Matrix& change) {
   m_last.yaw += turned;
 }
 
+void Play::Shock() {
+  const Vexx::Action before = m_vexx.action;
+  m_vexx.Shock();
+  m_changesBetween.push_back({before, m_vexx.action, m_vexx.onGround});
+}
+
+void Play::HangAt(const Vector& place) {
+  const Vexx::Action before = m_vexx.action;
+  m_vexx.HangAt(place);
+  if (m_vexx.action != before)
+    m_changesBetween.push_back({before, m_vexx.action, m_vexx.onGround});
+}
+
+void Play::Hold(bool isHeld) {
+  if (isHeld && !m_isHeld)
+    m_struggle = m_sinceTurn = 0;
+  if (!isHeld && m_isHeld)
+    m_vexx.Struggle(false);
+  m_isHeld = isHeld;
+}
+
+// ManageInhibitedState
+void Play::Struggle(const VexxSettings& settings, const VexxControls& controls, float seconds) {
+  constexpr float kRest = 0.3f;
+  const Vector stick = {controls.right, controls.forward, 0};
+  const bool isPushed = Length(stick) >= kRest;
+  const bool hasTurned = isPushed && Dot(stick, m_stick) < 0;
+  if (isPushed)
+    m_stick = stick;
+  if (!m_isHeld)
+    return;
+  m_sinceTurn += seconds;
+  if (hasTurned) {
+    m_struggle += settings.breakIncrease;
+    m_sinceTurn = 0;
+  } else if (m_sinceTurn > settings.breakDecreaseTime) {
+    m_struggle = std::max(m_struggle - settings.breakDecrease, 0.0f);
+    m_sinceTurn = 0;
+  }
+  const Vexx::Action before = m_vexx.action;
+  if (m_struggle > settings.breakValue) {
+    m_breaksFree = true;
+    m_isHeld = false;
+    m_vexx.BreakFree();
+  } else {
+    m_vexx.Struggle(m_struggle > settings.struggleValue);
+  }
+  if (m_vexx.action != before)
+    m_changesBetween.push_back({before, m_vexx.action, m_vexx.onGround});
+}
+
 void Play::Update(const VexxSettings& settings, const SolidWorld& world, const VexxControls& controls,
                   const FollowControls& camera, float seconds) {
+  m_breaksFree = false;
+  Struggle(settings, controls, seconds);
+  // The original slows only him. Here the camera goes with his steps, and so only its turns by the stick are as fast as before.
+  m_timeScale = m_isHeld ? settings.heldTime : 1;
+  seconds *= m_timeScale;
   // The level moves after him, so this is from the frame before.
   m_vexx.carriedSpeed = m_seconds > 0 ? m_carried * (1 / m_seconds) : Vector{};
   m_carried = {};
@@ -127,20 +206,29 @@ void Play::Update(const VexxSettings& settings, const SolidWorld& world, const V
     now.jump = m_jump;
     now.attack = m_attack;
     const Vexx::Action before = m_vexx.action;
+    const Vector place = m_vexx.position;
+    if (m_stays && m_vexx.IsUnderWater()) // links ask for the mode "underwater_idle" then
+      now = {};
     m_vexx.Step(settings, world, now, m_camera.Yaw());
+    if (m_stays && !m_vexx.IsDying()) {
+      m_vexx.position = place;
+      m_vexx.velocity = {};
+    }
     if (m_vexx.action != before)
       m_changes.push_back({before, m_vexx.action, m_vexx.onGround});
-    m_camera.Step(world, m_vexx.CameraTarget(), m_vexx.velocity, {camera.turnRight, camera.turnUp, m_degreesRight, m_degreesUp},
+    m_camera.Step(world, m_vexx.CameraTarget(), m_vexx.velocity, {camera.turnRight / m_timeScale, camera.turnUp / m_timeScale, m_degreesRight, m_degreesUp},
                   m_vexx.IsUnderWater() ? std::optional(m_vexx.Ahead()) : std::nullopt, m_vexx.IsAtSurface(),
                   m_vexx.PullUpEnds(), m_vexx.ClimbedWall());
     m_jump = m_attack = false;
     m_degreesRight = m_degreesUp = 0;
     if (m_vexx.position[1] < m_lowest || m_vexx.hasDrowned || m_vexx.hasDied) {
+      m_hasDied = !m_isOver;
+      m_isOver = m_isLastLife;
       if (!m_isLastLife)
         Restart();
-      m_hasDied = true;
     }
   }
+  m_stays = false;
 }
 
 Play::Moment Play::Now() const {

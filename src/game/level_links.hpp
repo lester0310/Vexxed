@@ -13,6 +13,7 @@
 // docs/notes/links.md tells which causes and events work.
 #pragma once
 
+#include "game/platform.hpp"
 #include "files/matrix.hpp"
 #include "files/vector.hpp"
 #include "game/level_effects.hpp"
@@ -59,7 +60,8 @@ public:
     Vector middle{};
     Matrix place = kNoChange;
     Vector velocity{};
-    std::size_t ground = kNone; // on what he stands
+    std::size_t ground = kNone; // on which object he stands
+    bool isOnGround = false;    // on whatever it is
     std::vector<Touch> touches; // what his body touches, also the ground
     std::optional<Vector> eye{}; // where the camera is, which some regions wait for
     bool canTake = false;       // he takes the pickups that he touches
@@ -75,12 +77,13 @@ public:
     float hiddenFor = 0; // seconds; below 0 until something shows it
     float heldFor = 0;   // seconds in which it does not go to other places; below 0 until something releases it
     bool isRendered = true, showsEffects = true, isSolid = true, isRemoved = false;
+    bool isHiding = false; // a creature that nobody sees
     bool isGroupShown = true, isGroupRunning = true;
     bool isOn = true;
     std::string_view mode; // what it does; empty: nothing special
 
     bool IsActive() const { return !isRemoved && hiddenFor == 0; }
-    bool IsDrawn() const { return IsActive() && isRendered && isGroupShown && opacity > 0; }
+    bool IsDrawn() const { return IsActive() && isRendered && !isHiding && isGroupShown && opacity > 0; }
     bool ShowsEffects() const { return IsActive() && showsEffects && isGroupShown; }
     bool IsSolid() const { return IsActive() && isSolid; }
   };
@@ -101,6 +104,14 @@ public:
     virtual void StartFlash(std::size_t, const LinkEvent&) {}
     // The events "jatd" and "Damage" of this object: its animation strikes at this moment.
     virtual void Strike(std::size_t, const LinkEvent&) {}
+    // The events "SpawnActor" and "Vel." of this object: it makes something new for which the level has no spares, or throws what it holds.
+    virtual void Spawn(std::size_t, const LinkEvent&) {}
+    virtual void Throw(std::size_t, const LinkEvent&) {}
+    virtual void Say(std::size_t, const std::string& /*message*/) {} // the event "Hey" to this object
+    // The event "jcrespawn.": this creature becomes one of another type. If it is its own type, it is dead and comes back later. Change its type in LinkedLevel after the Update, then call Renew.
+    virtual void Become(std::size_t, const std::shared_ptr<const LinkedLevel::Type>&) {}
+    // `kind`: see HarmKind. False: nothing can hurt him just now.
+    virtual bool HurtVexx(std::size_t /*by*/, float /*amount*/, HarmKind) { return false; }
     virtual void Heal(float) {}                   // Vexx
     virtual void ChangeVexx(const std::string& /*mode*/) {} // he shall do this
     // What an object with this radius hits on its way, and how far it comes, from 0 to 1
@@ -131,7 +142,8 @@ public:
       std::optional<float> degrees;
       std::array<std::optional<float>, 3> speed; // to his right, up, and backwards
       bool isHeld = false;                       // he stays where he is, even in the air
-      bool IsEmpty() const { return !position && !degrees && !speed[0] && !speed[1] && !speed[2] && !isHeld; }
+      Vector push{};                             // a speed that comes to his own, such as from a steam vent
+      bool IsEmpty() const { return !position && !degrees && !speed[0] && !speed[1] && !speed[2] && !isHeld && push == Vector{}; }
     };
     virtual void OrderVexx(const VexxOrder&) {}
     // For scenes: the events "Camera", "jmsg" (a text) and "jhud" (bars above and below the picture)
@@ -151,6 +163,9 @@ public:
   void SetButtons(const Buttons& buttons) { m_buttons = buttons; }
   // Tells all objects, for example that a movie has ended (VideoStream)
   void TellAll(const LinkTrigger& trigger, Output& output);
+  // The object has a new type, and begins again as if the level began.
+  void Renew(std::size_t object, Output& output);
+  int Counter(std::size_t object, int number) const; // its counter with this number, from 1, or 0 if it has none
   // Vexx begins to do something else. For the objects that links have fixed to him
   void ChangeVexxMode(std::string_view from, std::string_view to, Output& output);
   // Whether the player moves Vexx. A scene can take the controller away from him, or let another object listen to it.
@@ -172,7 +187,8 @@ public:
   void Animate(std::size_t object, std::string_view file, float from, float to, Output& output);
 
   // For creatures, which decide themselves what they do: see src/creatures.
-  void MoveCreature(std::size_t object, const Vector& position, const Vector& degrees, float height, Output& output);
+  void SetOpacity(std::size_t object, float opacity, Output& output);
+  void MoveCreature(std::size_t object, const Vector& position, const Vector& degrees, float height, bool isHiding, Output& output);
   void SetCreatureMode(std::size_t object, std::string_view mode, Output& output);
   void Tell(std::size_t object, const LinkTrigger& trigger, Output& output);
   void RemoveCreature(std::size_t object, Output& output);
@@ -239,6 +255,7 @@ private:
     int loop = 1;           // which round of its animation it is
     float timer = 0;        // seconds; 0: it is off
     std::vector<int> counters;
+    float squashed = 1; // the height that MoveCreature gave it
     bool holdsCounters = false;
     std::vector<Change> changes;
     PathFollower follower;
@@ -262,6 +279,37 @@ private:
     bool isInside = false, hasCamera = false;
     std::vector<std::size_t> added, removed; // in m_regions: parts of it, and holes in it
   };
+
+  struct Platform {
+    std::size_t object;
+    const PlatformSettings* settings;
+    Sinker sinker;
+    float untilEntered = 0, untilLeft = 0; // seconds until it answers; 0: it does not wait
+  };
+
+  // Platforms: see level_platforms.cpp
+  Platform* PlatformOf(std::size_t object); // null if it does nothing
+  void EnterPlatform(std::size_t object);
+  void LeavePlatform(std::size_t object);
+  void AnswerEntering(Platform& platform);
+  void AnswerLeaving(Platform& platform);
+  void DropPlatform(const Platform& platform);
+  bool LandsPlatform(const Platform& platform, const Vector& way); // it falls this way, and something stops it
+  bool BringPlatformBack(const Platform& platform); // false: Vexx is in its place
+  bool IsVexxInside(const Platform& platform) const;
+  void UpdatePlatforms(float seconds);
+
+  // Objects that hurt Vexx: see level_harms.cpp
+  struct Harm {
+    std::size_t object;
+    const HarmSettings* settings;
+    std::size_t region = kNone; // in m_regions; kNone: something solid
+    float untilNext = 0;        // seconds until it can hurt again
+    bool isTouched = false;
+  };
+  void HurtVexx(Harm& harm, float amount);
+  void UpdateHarms(float seconds);
+  void PushVexx(std::size_t self, const LinkParameters& values);
 
   void Handle(std::size_t object, const LinkTrigger& trigger);
   void Handle(std::size_t object, CauseKind kind);
@@ -337,6 +385,7 @@ private:
   void ForgetInstanceValues();
   std::pair<std::string, int> ValueOf(std::size_t object, const std::string& file, int item) const; // without them, its own
   void Spawn(std::size_t self, const LinkEvent& event, std::size_t target);
+  bool HasSpares(const std::string& type) const; // whether there are objects that "SpawnActor" can use for this type
   std::size_t Appear(const std::string& type, const Vector& position, const Vector& degrees, std::size_t maker); // kNone: there is no spare
   void Fly(std::size_t object, float seconds);
 
@@ -376,6 +425,9 @@ private:
   std::vector<std::size_t> m_dayObjects, m_historyObjects, m_buttonObjects;
   Buttons m_buttons;
   Output::VexxOrder m_order; // since the last frame
+  std::vector<Platform> m_platforms;
+  std::vector<Harm> m_harms;
+  float m_fallSpeed = 0; // Vexx's speed upwards in the frame before
   std::size_t m_focus = kNone;
   std::array<std::size_t, 5> m_fingers{kNone, kNone, kNone, kNone, kNone}; // of the level
   int m_language = 2; // British

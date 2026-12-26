@@ -74,6 +74,8 @@ public:
   // What the camera of the last update sees, in the order in which it must be drawn.
   const std::vector<Quad>& Quads();
   std::vector<Model> Models();
+  // For one frame, from the next Update on: the trail of an effect that is a single particle, along a line
+  void DrawAlong(std::size_t effect, std::span<const Vector> points);
   const std::vector<TrailQuad>& TrailQuads(); // drawn after the others
 
   std::size_t Count() const { return m_live.size() - m_free.size(); }
@@ -167,6 +169,8 @@ private:
     FindPoint findPoint; // null: the trail needs no point, or has no object
   };
   std::vector<ActiveTrail> m_trails;
+  std::vector<std::pair<Trail, std::size_t>> m_lines, m_nextLines; // and the kind
+  void AddQuads(const Trail& trail, std::size_t kind);
   std::vector<TrailQuad> m_trailQuads;
   std::vector<Trail::Quad> m_onePart; // only to use its memory again
 };

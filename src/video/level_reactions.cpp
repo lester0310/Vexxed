@@ -30,14 +30,19 @@ void LevelReactions::ForEachEvent(const std::function<void(const LinkEvent&)>& u
     for (const Link& link : links.All())
       std::for_each(link.events.begin(), link.events.end(), use);
   };
+  const auto lookAt = [&](const LinkedLevel::Type& type) {
+    if (!known.insert(&type).second)
+      return;
+    look(type.links.links);
+    for (const auto& timed : type.links.timed)
+      look(timed.links);
+  };
   for (const auto& object : m_scene.level.objects) {
     look(object.links);
-    if (!known.insert(object.type.get()).second)
-      continue;
-    look(object.type->links.links);
-    for (const auto& timed : object.type->links.timed)
-      look(timed.links);
+    lookAt(*object.type);
   }
+  for (const auto& [name, type] : m_scene.level.laterTypes)
+    lookAt(*type);
 }
 
 void LevelReactions::LoadEffects(const ParticleEffects::Files& files) {
@@ -113,6 +118,7 @@ void LevelReactions::Animate(std::size_t character, std::string_view file, float
 void LevelReactions::FindTouches(const vexxed::Vexx& vexx, LevelLinks::Visitor& visitor) const {
   constexpr float kReach = 0.06f, kRadius = 0.3f, kBalls[] = {-0.32f, -0.02f, 0.26f}; // as in player/vexx_body.hpp
   constexpr float kNear = 1.5f;
+  visitor.isOnGround = vexx.onGround;
   const Vector ways[] = {{0, -kReach, 0}, vexx.Forward() * kReach, {0, kReach, 0}, Direction(vexx.velocity, {}) * kReach};
   for (const Solid& solid : m_solids) {
     if (!(solid.feelsTouch || solid.hasMoved) || !(solid.isGhost ? m_links.Get(solid.object).IsActive() : m_links.Get(solid.object).IsSolid()))
@@ -282,6 +288,12 @@ Matrix LevelReactions::PlaceOfHotPoint(std::size_t object, const Matrix& place, 
   static const std::vector<Matrix> kAtRest;
   return PlaceHotPoint(*m_scene.level.objects[object].type, static_cast<std::size_t>(hotPoint), place, character,
                        character ? m_scene.bones(m_groups[group].index) : kAtRest);
+}
+
+Matrix LevelReactions::PlaceOfHotPoint(std::size_t object, std::string_view name) const {
+  const auto& points = m_scene.level.objects[object].type->hotPoints;
+  const auto found = std::find_if(points.begin(), points.end(), [&](const auto& one) { return SameName(one.name, name); });
+  return found == points.end() ? PlaceOf(object) : PlaceOfHotPoint(object, PlaceOf(object), static_cast<int>(found - points.begin()));
 }
 
 Matrix LevelReactions::PlaceOf(const EffectStart& start) const {

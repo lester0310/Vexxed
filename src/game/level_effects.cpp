@@ -1,5 +1,6 @@
 #include "level_effects.hpp"
 
+#include "animation/pose.hpp"
 #include "files/tree_archive.hpp"
 
 #include <algorithm>
@@ -113,6 +114,8 @@ public:
     Vector scale{1, 1, 1};
     Showing showing;
     RegionSettings region;
+    PlatformSettings platform;
+    HarmSettings harm;
     PathSettings path;
     LevelFog fog;
     std::optional<LevelLight> light;
@@ -130,6 +133,31 @@ public:
     return found->second.shared ? &found->second : nullptr;
   }
 
+  // Those that the creatures of the level can become, and what these can become
+  void AddLaterTypes() {
+    std::vector<std::shared_ptr<const LinkedLevel::Type>> next;
+    for (const auto& object : m_level.objects)
+      if (object.type->creature)
+        next.push_back(object.type);
+    std::set<const LinkedLevel::Type*> known;
+    while (!next.empty()) {
+      const auto type = next.back();
+      next.pop_back();
+      if (!known.insert(type.get()).second)
+        continue;
+      for (const Link& link : type->links.links.All())
+        for (const LinkEvent& event : link.events) {
+          if (event.kind != EventKind::RespawnGame || event.parameters.Text("r").empty())
+            continue;
+          const std::string name = FileName(event.parameters.Text("r"));
+          std::string error;
+          const Type* other = FindType(name, error);
+          if (other && other->shared->creature && m_level.laterTypes.emplace(name, other->shared).second)
+            next.push_back(other->shared);
+        }
+    }
+  }
+
   bool AddList(const std::string& name, const Origin* origin, int depth, std::string& error) {
     auto [list, isNew] = m_lists.try_emplace(name);
     if (isNew) {
@@ -140,6 +168,10 @@ public:
           if (part.name == "path")
             if (auto path = LevelPath::Read(part))
               m_level.paths.push_back(std::move(*path));
+      if (list->second)
+        for (const TextPart& part : *list->second)
+          if (part.name == "navdata")
+            m_level.ways = WayPoints::Read(part);
     }
     if (!list->second)
       return false;
@@ -205,7 +237,12 @@ private:
     out.ground = Real(ReadNumber(*actor, "grnd_y", 0));
     if (const TextPart* modes = actor->Find("modes"))
       ReadModes(*modes, out.modes);
-    type.scale = ReadVector(*actor, "scale", type.scale);
+    type.scale = out.scale = ReadVector(*actor, "scale", type.scale);
+    if (const TextPart* bounds = actor->Find("actor_mesh_bounds"); bounds && bounds->numbers.size() >= 6)
+      for (std::size_t i = 0; i < 3; ++i) {
+        type.platform.middle[i] = Real(bounds->numbers[i]);
+        type.platform.size[i] = Real(bounds->numbers[i + 3]);
+      }
     if (const TextPart* points = actor->Find("hotps"))
       for (const TextPart& point : points->parts)
         if (point.name == "hotp") {
@@ -219,6 +256,8 @@ private:
       else if (part.name == "actor_variables") {
         type.showing.Apply(part);
         Apply(part, type.region);
+        type.platform.Apply(part);
+        type.harm.Apply(part);
         Apply(part, type.own);
         out.gravity = Real(ReadNumber(part, "gravity", 0));
         type.path.Apply(part);
@@ -277,6 +316,8 @@ private:
     object.links = ReadLinks(part);
     Showing showing = type->showing;
     object.region = type->region;
+    object.platform = type->platform;
+    object.harm = type->harm;
     object.shadow = type->shadow;
     object.own = type->own;
     PathSettings path = type->path;
@@ -284,6 +325,8 @@ private:
     if (const TextPart* settings = part.Find("actor_variables")) {
       showing.Apply(*settings);
       Apply(*settings, object.region);
+      object.platform.Apply(*settings);
+      object.harm.Apply(*settings);
       Apply(*settings, object.own);
       path.Apply(*settings);
       object.shadow.Apply(*settings);
@@ -401,6 +444,7 @@ std::optional<LinkedLevel> LinkedLevel::Load(const std::string& name, const Leve
     if (!loader.AddList(list, nullptr, 0, error))
       return std::nullopt;
   AddSpares(level, loader);
+  loader.AddLaterTypes();
   return level;
 }
 
@@ -424,6 +468,11 @@ std::vector<Level::Object> LinkedLevel::Spares() const {
 }
 
 std::string LinkedLevel::SpawnedFile(const LinkEvent& event) { return FileName(event.parameters.Text("actor")); }
+
+std::shared_ptr<const LinkedLevel::Type> LinkedLevel::NextTypeOf(const LinkEvent& event) const {
+  const auto found = event.kind == EventKind::RespawnGame ? laterTypes.find(FileName(event.parameters.Text("r"))) : laterTypes.end();
+  return found == laterTypes.end() ? nullptr : found->second;
+}
 
 std::size_t LinkedLevel::FindById(std::uint32_t id) const {
   // Of several with the same number, the original keeps the last.
@@ -576,14 +625,8 @@ Matrix PlaceHotPoint(const LinkedLevel::Type& type, std::size_t hotPoint, const 
   SetPosition(local, point.position);
   const auto bone = static_cast<std::size_t>(point.bone);
   if (character && bone < bones.size() && bone < character->bones.size()) {
-    const auto& [name, parent, offset, restTurn, restMove] = character->bones[bone];
-    const auto [x, y, z, w] = restTurn;
-    // From the bone to the model at rest: the opposite of what restTurn and restMove do
-    const Matrix back = {{{1 - 2 * (y * y + z * z), 2 * (x * y + z * w), 2 * (x * z - y * w), -restMove[0]},
-                          {2 * (x * y - z * w), 1 - 2 * (x * x + z * z), 2 * (y * z + x * w), -restMove[1]},
-                          {2 * (x * z + y * w), 2 * (y * z - x * w), 1 - 2 * (x * x + y * y), -restMove[2]}}};
     local = bones[bone];
-    SetPosition(local, Transform(bones[bone], Transform(back, point.position)));
+    SetPosition(local, PlaceOnBone(*character, bones, bone, point.position));
   }
   local[1][3] += type.ground;
   return Multiply(object, local);

@@ -59,6 +59,7 @@ The lessons need these rules, which count for all levels:
 - **An object with `TurnOn` 0 is off at the start** and waits for the event `Turn on`. In this level, 21 regions do.
 - **An object that is fixed to Vexx** (`MachConn` with `es` 2 and `a` 4) gets the cause `ParentModeChange` when he does something new. In this
   way a lesson knows that he has jumped or struck.
+- **Links may hide Vexx** (`Turn invisible`, `Turn visible`). The Hall of Heroes begins without him, because a double plays his part in the scene.
 - **Links may move Vexx:** `Move`, `Turn`, `Hold`, `Release` and `ChCh` of his place, his heading, his speed along his own axes, and his opacity.
   They take effect with the next frame (`LevelLinks::Output::VexxOrder`). Farther than 2, the camera begins anew behind him.
 - **The mode `pulse_jump`** lets him jump high, through a door above him.

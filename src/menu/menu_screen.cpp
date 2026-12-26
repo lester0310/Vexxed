@@ -56,7 +56,7 @@ std::unique_ptr<MenuScreen> MenuScreen::Load(const std::string& name, GameFiles&
   self.m_reactions = std::make_unique<LevelReactions>(LevelReactions::Scene{
       *self.m_level, self.m_models, self.m_characters, self.m_solids, self.m_effects, self.m_flashes,
       [&self](std::size_t character) -> const std::vector<Matrix>& { return self.m_movements[character].bones; }, [](std::size_t, const LinkedLevel::Mode&) {},
-      [](const std::string&, const std::string&) {}, std::move(saved), [](std::size_t, const LinkEvent&, const Matrix&) {}, &self});
+      [](const std::string&, const std::string&) {}, std::move(saved), [](std::size_t, const LinkEvent&, const Matrix&) {}, {}, {}, {}, {}, &self});
   self.Links().SetLanguage(language);
   for (std::size_t i = 0; i < self.m_characterObjects.size(); ++i)
     self.m_reactions->AddCharacters(i, self.m_characterObjects[i]);

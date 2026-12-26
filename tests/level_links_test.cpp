@@ -38,6 +38,8 @@ struct Log : LevelLinks::Output {
   void StartEffect(const EffectStart& start) override { effects.push_back(start); }
   void PlaySound(std::size_t object, const LinkEvent&) override { ++sounds[object]; }
   void StartFlash(std::size_t, const LinkEvent&) override { ++flashes; }
+  std::vector<std::size_t> becoming;
+  void Become(std::size_t object, const std::shared_ptr<const LinkedLevel::Type>&) override { becoming.push_back(object); }
   void GoToLevel(const std::string& level, const std::string& entrance) override { doors.push_back(level + ">" + entrance); }
 };
 
@@ -169,6 +171,17 @@ static void TestCameraInRegion() {
   CHECK(scene.log.sounds[1] == 1 && !scene.Get(1).IsDrawn());
 }
 
+// Scenes with a double of Vexx hide him, and show him at their end.
+static void TestShowingVexx() {
+  Scene scene;
+  scene.Add({LinkOf(Cause("Setup"), {Event("Turn invisible", {Value("es", 2)}), Event("Turn visible", {Value("es", 2), Value("ed", 0.35)})})});
+  scene.AddVexx();
+  scene.Step();
+  CHECK(!scene.Get(scene.vexx.object).isRendered);
+  scene.Step(0.1f, 5);
+  CHECK(scene.Get(scene.vexx.object).isRendered);
+}
+
 static void TestTouches() {
   Scene scene;
   LinkedLevel::Type platform;
@@ -238,6 +251,35 @@ static void TestHistoryAndConditions() {
   scene.day = 1 / 24.0f; // after midnight: still the same night
   scene.Step(); // now the camera is there
   CHECK(scene.log.sounds[2] == 1 && !scene.Get(1).IsActive());
+}
+
+// The shock wave of a Boulder Dasher hurts him only if he stands on the ground.
+static void TestGroundCondition() {
+  Scene scene;
+  const auto onGround = Event("lc_grnd", {Value("lcg", 1), Value("lct", 2), Value("an", 1)});
+  scene.Add({LinkOf(Heard("wave"), {onGround, Sound()}), LinkOf(Cause("Setup"), {NameTo(1, "wave"), Event("Timer", {Value("t", 0.5)})}),
+             LinkOf(Cause("Timer expired"), {NameTo(1, "wave")})});
+  scene.AddVexx();
+  scene.Step(0.05f, 6);
+  CHECK(scene.log.sounds[1] == 0);
+  scene.vexx.isOnGround = true;
+  scene.Step(0.05f, 8);
+  CHECK(scene.log.sounds[1] == 1);
+}
+
+// A creature dies, and its links say that it comes back.
+static void TestComingBack() {
+  Scene scene;
+  scene.Add({LinkOf(Cause("Setup"), {Sound()}), LinkOf(Cause("Died"), {Event("Turn invisible"), Event("jcrespawn.", {Value("f", 3)})})});
+  scene.Step();
+  LinkTrigger died;
+  died.kind = CauseKind::Died;
+  scene.links->Tell(1, died, scene.log);
+  scene.links->RemoveCreature(1, scene.log);
+  CHECK(scene.log.becoming == std::vector<std::size_t>{1} && !scene.Get(1).IsActive() && scene.log.sounds[1] == 1);
+  scene.Step();
+  scene.links->Renew(1, scene.log);
+  CHECK(scene.Get(1).IsDrawn() && scene.log.sounds[1] == 2);
 }
 
 static void TestChannels() {
@@ -324,9 +366,12 @@ int main() {
   TestHiddenRegion();
   TestRegionThatIsOff();
   TestCameraInRegion();
+  TestShowingVexx();
   TestTouches();
   TestCountersAndTimers();
   TestHistoryAndConditions();
+  TestGroundCondition();
+  TestComingBack();
   TestChannels();
   TestModes();
   TestReset();
