@@ -44,6 +44,8 @@ constexpr struct {
     {CreatureMode::Hide, "hide"},
     {CreatureMode::Rise1, "rise1"},
     {CreatureMode::Rise2, "rise2"},
+    {CreatureMode::SwingAxe, "swingaxe"},
+    {CreatureMode::PullAxe, "pullaxe"},
 };
 
 // GetDefaultNudgeBackMultiplier and GetDefaultNudgeUpMultiplier in enemies_creature_mode_speeds.cpp
@@ -98,7 +100,11 @@ std::optional<Species> CreatureSettings::FindSpecies(std::string_view code) {
                   {"Creature: Flemblossom1", Species::Flemblossom1},
                   {"Creature: Flemblossom2", Species::Flemblossom2},
                   {"Creature: ShadowCreep", Species::ShadowCreep},
-                  {"Creature: ShadowWraith", Species::ShadowWraith}};
+                  {"Creature: ShadowWraith", Species::ShadowWraith},
+                  {"Creature: Krunk", Species::Krunk},
+                  {"Creature: Moddax", Species::Moddax},
+                  {"Creature: YabuGuard", Species::YabuGuard},
+                  {"Creature: GooBeast", Species::GooBeast}};
   for (const auto& one : kSpecies)
     if (SameName(one.code, code))
       return one.species;
@@ -140,6 +146,9 @@ std::optional<CreatureSettings> CreatureSettings::Read(const TextPart& actor, co
   out.flies = (static_cast<int>(numbers.Get("smtype")) & kFlies) != 0;
   out.staysHome = (static_cast<int>(numbers.Get("cf")) & kStaysHome) != 0;
   out.isRooted = out.species == Species::Flemblossom1 || out.species == Species::Flemblossom2;
+  out.safeTime = numbers.Get("hstime");
+  out.swingChance = numbers.Get("csp") / 100;
+  out.axeWait = numbers.Get("gxwt");
   out.turnsWithin = numbers.Get("cfb2yaw");
   out.stepHeight = numbers.Get("smstep");
   out.moveSpeed = numbers.Growing("fspeed", "cmsi");
@@ -198,7 +207,18 @@ std::optional<CreatureSettings> CreatureSettings::Read(const TextPart& actor, co
 
   if (const TextPart* const ground = actor.Find("grnd_y"))
     out.ground = static_cast<float>(ground->Number()) * scale;
-  if (const TextPart* const shapes = actor.Find("cols"))
+  const TextPart* const shapes = actor.Find("cols");
+  if (out.species == Species::Moddax)
+    for (const TextPart& shape : shapes ? shapes->parts : std::vector<TextPart>()) {
+      const TextPart *const bone = shape.Find("bone"), *const place = shape.Find("pos"), *const size = shape.Find("size");
+      if (!bone || bone->Number(-1) < 0 || !place || place->numbers.size() != 3 || !size)
+        continue;
+      Part part{static_cast<std::size_t>(bone->Number()), {}, static_cast<float>(size->Number()) * scale / 2};
+      for (std::size_t i = 0; i < 3; ++i)
+        part.place[i] = static_cast<float>(place->numbers[i]);
+      out.parts.push_back(part);
+    }
+  if (shapes)
     if (const TextPart* const body = shapes->Find("coll")) {
       const TextPart *const place = body->Find("pos"), *const size = body->Find("size");
       for (std::size_t i = 0; place && place->numbers.size() == 3 && i < 3; ++i)

@@ -1,4 +1,5 @@
 #include "creature.hpp"
+#include "creature_helpers.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -7,16 +8,15 @@
 namespace vexxed {
 
 using namespace vector_math;
+using namespace creature_helpers;
 
 namespace {
 
-constexpr float kPi = 3.14159265f, kRadians = kPi / 180, kGravity = 9.8f;
 constexpr float kWalkable = 0.70710678f; // height of the direction of a slope of 45 degrees
 constexpr float kArrived = 0.5f;
 constexpr float kPreyRadius = 0.3f, kPreyTop = 0.56f, kPreyBottom = -0.62f; // the body of Vexx, from his middle
 
 float ModAngle(float angle) { return std::remainder(angle, 2 * kPi); }
-Vector Flat(const Vector& v) { return {v[0], 0, v[2]}; }
 float Toward0(float value, float step) { return value > 0 ? std::max(value - step, 0.0f) : std::min(value + step, 0.0f); }
 Vector Slower(const Vector& v, float step) {
   const float speed = Length(v);
@@ -160,6 +160,8 @@ void Creature::EnterFirst(std::initializer_list<CreatureMode> modes, Context& co
 void Creature::Calm(float seconds) { m_ignoring = std::max(m_ignoring, seconds); }
 
 void Creature::Notice(Context& context) {
+  if (m_settings->species == Species::Krunk && context.prey && !context.prey->canBeHurt)
+    return; // it waits
   m_excitement = 1;
   if (context.prey)
     FollowPrey(*context.prey);
@@ -401,7 +403,9 @@ void Creature::Turn() {
                        !(m_mode == CreatureMode::Attack && (m_settings->species == Species::Podling || m_settings->species == Species::Hulk));
   if (!mayTurn)
     return;
-  const float most = m_settings->turnSpeed.At(m_excitement) * kRadians * kStep;
+  float most = m_settings->turnSpeed.At(m_excitement) * kRadians * kStep;
+  if (m_settings->species == Species::Krunk && m_mode == CreatureMode::Alert)
+    most *= 7;
   yaw = ModAngle(yaw + std::clamp(AngleTo(*m_aim), -most, most));
 }
 
@@ -423,7 +427,7 @@ Vector Creature::Walk(float before) const {
     const float ramp = m_settings->species == Species::Hulk && m_mode == CreatureMode::Approach ? std::min(0.1f + 0.6f * m_modeTime, 1.25f) : 1;
     walk = Turned(step) * ramp;
   }
-  const bool wantsToMove = m_aim && !IsStunned() && m_mode != CreatureMode::Die && m_mode != CreatureMode::Idle && m_mode != CreatureMode::Taunt &&
+  const bool wantsToMove = m_aim && MovesNow() && !IsStunned() && m_mode != CreatureMode::Die && m_mode != CreatureMode::Idle && m_mode != CreatureMode::Taunt &&
                            m_mode != CreatureMode::StunRecover;
   const float speed = m_mode == CreatureMode::TurnAway ? 4 : m_settings->moveSpeed.At(m_excitement);
   if (wantsToMove && speed > 0) {
@@ -530,7 +534,8 @@ void Creature::Move(Context& context, const Vector& walk) {
     const bool isFree = MoveOnGround(world, side);
     m_blocked = isFree || !walks ? 0 : m_blocked + kStep;
     constexpr float kPatience = 0.15f;
-    if (m_blocked > kPatience && m_mode != CreatureMode::TurnAway && m_mode != CreatureMode::Attack)
+    const bool mayTurnAway = m_mode != CreatureMode::Attack || m_settings->species == Species::GooBeast;
+    if (m_blocked > kPatience && m_mode != CreatureMode::TurnAway && mayTurnAway)
       TurnAway(context);
   }
 
@@ -568,6 +573,13 @@ void Creature::Move(Context& context, const Vector& walk) {
   m_fallTime += kStep;
 }
 
+bool Creature::TouchesWithPart(const Vector& low, const Vector& high) const {
+  for (std::size_t i = 0; i < std::min(m_parts.size(), m_settings->parts.size()); ++i)
+    if (Distance(position + Turned(m_parts[i]), low, high) <= m_settings->parts[i].radius + kPreyRadius)
+      return true;
+  return false;
+}
+
 // HandleCollisionWithPlayer
 void Creature::Touch(Context& context) {
   const Prey* const prey = context.prey;
@@ -575,7 +587,7 @@ void Creature::Touch(Context& context) {
     return;
   const Vector middle = Middle();
   const Vector low = prey->position + Vector{0, kPreyBottom + kPreyRadius, 0}, high = prey->position + Vector{0, kPreyTop - kPreyRadius, 0};
-  if (Distance(middle, low, high) > m_settings->radius + kPreyRadius + 0.02f)
+  if (Distance(middle, low, high) > m_settings->radius + kPreyRadius + 0.02f && !TouchesWithPart(low, high))
     return;
   auto& events = context.events;
   events.push_back({Event::Kind::Touched});
@@ -589,18 +601,22 @@ void Creature::Touch(Context& context) {
   }
   const Vector away = Direction(Flat(prey->position - position), Forward());
   // The touch of a Podling or a Hulk does nothing. The Puggle must run at him.
-  if (HurtsByTouch() && m_settings->touchDamage > 0 && prey->canBeHurt && m_touchPause <= 0 && !IsStunned()) {
+  if (HurtsByTouch(*prey) && m_settings->touchDamage > 0 && prey->canBeHurt && m_touchPause <= 0 && !IsStunned()) {
     m_touchPause = std::max(m_settings->touchPause, 0.1f);
     Event hurt{Event::Kind::Hurt};
     hurt.amount = m_settings->touchDamage;
     hurt.isThrown = m_settings->throwsBack != 0 || m_settings->throwsUp != 0;
     hurt.push = away * m_settings->throwsBack + Vector{0, m_settings->throwsUp, 0};
     events.push_back(hurt);
-    if (m_isLeaping)
+    if (m_isLeaping || m_settings->species == Species::Moddax)
       return;
     velocity = velocity - away * m_settings->recoilsBack + Vector{0, m_settings->recoilsUp, 0};
     if (m_settings->Can(CreatureMode::Taunt))
       return Enter(CreatureMode::Taunt, context);
+    if (m_settings->species == Species::Krunk) {
+      Calm(Draw(context.random, m_settings->ignore));
+      return Enter(CreatureMode::Recover, context);
+    }
     Calm(std::max(Draw(context.random, m_settings->ignore), 2.0f));
     return EnterFirst({CreatureMode::Retreat, CreatureMode::Patrol}, context);
   }
@@ -617,10 +633,13 @@ void Creature::Step(const SolidWorld& world, const Prey* prey, Random& random, s
   m_modeTime += kStep;
   m_ignoring = Toward0(m_ignoring, kStep);
   m_touchPause = Toward0(m_touchPause, kStep);
+  m_safeFor = Toward0(m_safeFor, kStep);
   m_squashedFor = Toward0(m_squashedFor, kStep);
   m_excitement = Toward0(m_excitement, kStep / m_settings->excitedFor);
   if (Sees(prey) && !IsStunned())
     m_excitement = 1;
+  if (StaysCalm())
+    m_excitement = 0;
   constexpr float kSquashTime = 0.5f;
   height = 1 - (1 - m_settings->squashed) * std::sin(kPi * m_squashedFor / kSquashTime);
 
@@ -666,7 +685,7 @@ void Creature::Take(const Blow& blow, const Prey& prey, Random& random, std::vec
     return;
   m_lastBlow = blow.number;
   const auto kind = static_cast<std::size_t>(blow.kind);
-  const bool isGuarding = IsGuarding();
+  const bool isGuarding = IsGuarding() || m_safeFor > 0;
   const float damage = isGuarding ? 0 : blow.damage * m_settings->damage[kind];
   health -= damage;
   m_excitement = 1;
@@ -674,6 +693,7 @@ void Creature::Take(const Blow& blow, const Prey& prey, Random& random, std::vec
   events.push_back({Event::Kind::Hit, CreatureMode::None, CreatureMode::None, blow.kind, damage});
   if (isGuarding)
     return;
+  m_safeFor = m_settings->safeTime;
 
   const Vector ahead = {-std::sin(prey.yaw), 0, -std::cos(prey.yaw)};
   const Vector fromVexx = Direction(Flat(position - prey.position), ahead);

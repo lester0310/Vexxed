@@ -1378,6 +1378,17 @@ void PoseCreatures(Scene& scene, float passed) {
     auto& movement = scene.movements[show.character];
     movement.bones = vexxed::PoseBones(placed.character, show.pose);
     vexxed::MoveVertices(placed.character, movement.bones, placed.vertices); // TODO: its face
+    if (const auto& parts = creature.Settings().parts; !parts.empty()) {
+      std::vector<vexxed::Vector> places;
+      for (const auto& part : parts) {
+        vexxed::Vector place = part.bone < movement.bones.size() ? vexxed::PlaceOnBone(placed.character, movement.bones, part.bone, part.place) : vexxed::Vector{};
+        for (std::size_t axis = 0; axis < 3; ++axis)
+          place[axis] *= state.scale[axis];
+        place[1] += creature.Settings().ground;
+        places.push_back(place);
+      }
+      all.SetParts(i, std::move(places));
+    }
     scene.reactions->Animate(show.character, clip->file, isNew ? 0 : show.before, std::max(time, 0.0001f));
     show.before = time;
   }

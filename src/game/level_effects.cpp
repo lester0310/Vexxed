@@ -1,5 +1,6 @@
 #include "level_effects.hpp"
 
+#include "animation/pose.hpp"
 #include "files/tree_archive.hpp"
 
 #include <algorithm>
@@ -478,14 +479,8 @@ Matrix PlaceHotPoint(const LinkedLevel::Type& type, std::size_t hotPoint, const 
   SetPosition(local, point.position);
   const auto bone = static_cast<std::size_t>(point.bone);
   if (character && bone < bones.size() && bone < character->bones.size()) {
-    const auto& [name, parent, offset, restTurn, restMove] = character->bones[bone];
-    const auto [x, y, z, w] = restTurn;
-    // From the bone to the model at rest: the opposite of what restTurn and restMove do
-    const Matrix back = {{{1 - 2 * (y * y + z * z), 2 * (x * y + z * w), 2 * (x * z - y * w), -restMove[0]},
-                          {2 * (x * y - z * w), 1 - 2 * (x * x + z * z), 2 * (y * z + x * w), -restMove[1]},
-                          {2 * (x * z + y * w), 2 * (y * z - x * w), 1 - 2 * (x * x + y * y), -restMove[2]}}};
     local = bones[bone];
-    SetPosition(local, Transform(bones[bone], Transform(back, point.position)));
+    SetPosition(local, PlaceOnBone(*character, bones, bone, point.position));
   }
   local[1][3] += type.ground;
   return Multiply(object, local);

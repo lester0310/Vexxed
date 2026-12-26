@@ -1,7 +1,9 @@
-// What each kind of creature does in its own way. See creature.cpp for what all of them have in common.
+// What each kind of creature does in its own way: first the choice between them, then those that do not fit elsewhere. See creature.cpp for
+// what all of them have in common.
 //
 // The rules follow ShadowMinion.cpp, Flemblossom.cpp and ShadowCreep.cpp of Vexx Decompiled. docs/notes/creatures.md describes them.
 #include "creature.hpp"
+#include "creature_helpers.hpp"
 #include "flying_things.hpp"
 
 #include <algorithm>
@@ -11,13 +13,9 @@
 namespace vexxed {
 
 using namespace vector_math;
+using namespace creature_helpers;
 
 namespace {
-
-constexpr float kPi = 3.14159265f, kRadians = kPi / 180, kGravity = 9.8f;
-
-Vector Flat(const Vector& v) { return {v[0], 0, v[2]}; }
-float FlatDistance(const Vector& a, const Vector& b) { return Length(Flat(a - b)); }
 
 // What a Shadow Minion holds: the values of its counter
 enum MinionTool { kNothing, kSword, kOtherSword, kTorch, kMace, kStar };
@@ -35,10 +33,19 @@ CreatureMode Creature::OwnMode(CreatureMode mode, Context& context) const {
     default: break;
     }
   }
+  if (m_settings->species == Species::Krunk && mode == CreatureMode::Recover) // it skids only after a charge
+    return CreatureMode::Idle;
+  if (m_settings->species == Species::YabuGuard && mode == CreatureMode::Attack && Happens(context.random, m_settings->swingChance))
+    return CreatureMode::SwingAxe;
   return mode;
 }
 
 void Creature::EnterOwn(Context& context) {
+  if (m_settings->species == Species::Krunk && m_mode == CreatureMode::Attack && context.prey) { // it runs past him
+    constexpr float kBeyond = 3.5f;
+    const Vector to = context.prey->position;
+    m_aim = to + Direction(Flat(to - position), Forward()) * kBeyond;
+  }
   if (m_settings->species == Species::ShadowMinion && m_mode == CreatureMode::Evade && context.prey)
     FollowPrey(*context.prey);
 }
@@ -50,6 +57,10 @@ bool Creature::AdvanceOwn(Context& context) {
   case Species::Flemblossom2: return AdvanceFlemblossom(context);
   case Species::ShadowCreep:
   case Species::ShadowWraith: return AdvanceCreep(context);
+  case Species::Krunk: return AdvanceKrunk(context);
+  case Species::Moddax: return AdvanceModdax(context);
+  case Species::YabuGuard: return AdvanceGuard(context);
+  case Species::GooBeast: return AdvanceGooBeast(context);
   default: return false;
   }
 }
@@ -61,19 +72,39 @@ bool Creature::TurnsNow() const {
   case Species::ShadowCreep:
   case Species::ShadowWraith: return m_mode != CreatureMode::Attack;
   case Species::ShadowMinion: return m_mode != CreatureMode::SwingLow && m_mode != CreatureMode::SwingHigh;
+  case Species::Krunk: return m_mode != CreatureMode::Recover;
+  case Species::YabuGuard: return m_mode != CreatureMode::Attack && m_mode != CreatureMode::SwingAxe && m_mode != CreatureMode::PullAxe;
   default: return true;
   }
 }
 
-bool Creature::IsGuarding() const { return m_settings->species == Species::ShadowMinion && m_mode == CreatureMode::Evade; }
+bool Creature::MovesNow() const {
+  switch (m_settings->species) {
+  case Species::Krunk: return m_mode != CreatureMode::Alert && m_mode != CreatureMode::Recover;
+  case Species::Moddax: return m_mode != CreatureMode::Alert && m_mode != CreatureMode::Attack;
+  case Species::GooBeast: return m_mode != CreatureMode::Alert;
+  default: return true;
+  }
+}
+
+bool Creature::StaysCalm() const {
+  return m_settings->species == Species::Krunk && m_mode != CreatureMode::Alert && m_mode != CreatureMode::Approach && m_mode != CreatureMode::Attack;
+}
+
+bool Creature::IsGuarding() const {
+  return m_mode == CreatureMode::Evade && (m_settings->species == Species::ShadowMinion || m_settings->species == Species::YabuGuard);
+}
 
 // The touch of a Podling or a Hulk does nothing: their animations strike. The Puggle must run at him.
-bool Creature::HurtsByTouch() const {
+bool Creature::HurtsByTouch(const Prey& prey) const {
   switch (m_settings->species) {
   case Species::Flymbee: return true;
   case Species::Puggle: return m_mode == CreatureMode::Attack || m_mode == CreatureMode::Charge;
   case Species::ShadowCreep:
-  case Species::ShadowWraith: return m_mode == CreatureMode::Attack;
+  case Species::ShadowWraith:
+  case Species::Moddax:
+  case Species::GooBeast: return m_mode == CreatureMode::Attack;
+  case Species::Krunk: return m_mode == CreatureMode::Attack && Dot(Direction(Flat(prey.position - position), Forward()), Forward()) >= 0.7f;
   default: return false;
   }
 }
@@ -91,15 +122,16 @@ bool Creature::IsInReach(const Context& context, float factor) const {
     if (std::fabs(AngleTo(place)) > 30 * kRadians || (m_tool == kStar && !HasFreeWay(context, place)))
       return false;
   }
+  if (m_settings->species == Species::YabuGuard && std::fabs(AngleTo(place)) > 30 * kRadians)
+    return false;
   return FlatDistance(place, position) <= reach * factor;
 }
 
 // DetectPlayerAttack
-bool Creature::SeesAttack(const Context& context) {
+bool Creature::SeesAttack(const Context& context, float reach) {
   const Prey* const prey = context.prey;
   if (!prey || prey->attack == 0 || prey->attack == m_seenAttack)
     return false;
-  const float reach = m_settings->evadeDistance > 0 ? m_settings->evadeDistance : m_settings->attackDistance > 0 ? m_settings->attackDistance : 2;
   if (FlatDistance(prey->position, position) > reach || std::fabs(AngleTo(prey->position)) > 80 * kRadians)
     return false;
   m_seenAttack = prey->attack;
@@ -111,7 +143,8 @@ bool Creature::SeesAttack(const Context& context) {
 bool Creature::AdvanceMinion(Context& context) {
   const Prey* const prey = context.prey;
   const bool attacks = m_mode == CreatureMode::SwingLow || m_mode == CreatureMode::SwingHigh || m_mode == CreatureMode::Throw;
-  if (!attacks && m_mode != CreatureMode::Evade && !IsStunned() && m_mode != CreatureMode::Die && SeesAttack(context)) {
+  if (!attacks && m_mode != CreatureMode::Evade && !IsStunned() && m_mode != CreatureMode::Die &&
+      SeesAttack(context, m_settings->evadeDistance > 0 ? m_settings->evadeDistance : m_settings->attackDistance > 0 ? m_settings->attackDistance : 2)) {
     Enter(CreatureMode::Evade, context);
     return true;
   }

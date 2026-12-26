@@ -12,6 +12,7 @@
 #include <cstddef>
 #include <functional>
 #include <memory>
+#include <utility>
 #include <vector>
 
 namespace vexxed {
@@ -40,6 +41,7 @@ public:
   void MoveTo(std::size_t creature, const Vector& position);
   // A link of the level moved it by this much. Far away it is put there, else walls stop it.
   void Carry(std::size_t creature, const Vector& way);
+  void SetParts(std::size_t creature, std::vector<Vector> places) { m_creatures[creature].body.SetParts(std::move(places)); }
   void SetTool(std::size_t creature, int tool) { m_creatures[creature].body.SetTool(tool); }
   void HasHit(std::size_t creature) { m_creatures[creature].body.HasHit(); }
 

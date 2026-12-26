@@ -14,7 +14,10 @@ port's code is in `src/creatures`. Numbers in brackets are the modes of the orig
 | ShadowMinion | 54 | the same; it guards itself, and strikes or throws |
 | Flemblossom1, Flemblossom2 | 19 | the same; they spit |
 | ShadowCreep, ShadowWraith | 54 | the same; they leap |
-| HobbleTrod, Whisper, GooBeast, BlastBug, Krunk, bosses, ... | about 100 | still only stand there |
+| GooBeast | 13 | the same, without its young ones |
+| Krunk | 12 | the same |
+| Moddax, YabuGuard | 8 of each | the same |
+| HobbleTrod, Whisper, BlastBug, Flopper, Sliph, bosses, ... | about 85 | still only stand there |
 
 `CreatureSettings` reads their numbers from the `.atr` file, and those of a single creature from the `.ati` file of the level.
 
@@ -40,8 +43,13 @@ for which its settings give a time and an animation (`Setup`).
 - **Shadow Creep:** comes only while Vexx turns his back to it (60 degrees to each side), and leaps at him from 5 away. The leap always takes 0.65 s. If he looks, it becomes
   slower and sinks into the ground; closer than 5 it hides completely, and nobody can hit it. It comes up again when he is 6 away. **Shadow Wraith:** the
   same leap, but it never hides.
+- **Krunk:** scrapes the ground, runs at Vexx and 3.5 past him, and turns around at once if he is still in front of it; else it skids. Only its front hurts.
+- **Moddax:** stands before him and bites. Not only its body hurts then, but also its jaw, a ball that moves with a bone (`cols` of its type with a `bone`).
+- **Goo Beast:** crawls after him until it touches him, and then leaves him alone for some seconds. In the original two small ones come out when it dies, and grow; that is missing.
+- **Yabu Guard:** guards itself with its axe, as the Shadow Minion does with its shield, and has two ways to strike. After the slow one (`csp` percent) the axe stays in the ground
+  for a moment. After a hit nothing hurts it for 2 s (`hstime`).
 
-`creature_kinds.cpp` has the rules of all kinds after the first four. `video/creature_things.cpp` shows what creatures hold, throw and spit: the links make it
+`creature_kinds.cpp` and `creature_brutes.cpp` have the rules of all kinds after the first four. `video/creature_things.cpp` shows what creatures hold, throw and spit: the links make it
 (`SpawnActor`) and throw it (`Vel.`), `MachConn` fixes it to the hand. `FlyingThings` lets it fly.
 
 ### Day and night

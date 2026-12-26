@@ -167,6 +167,102 @@ static void TestCreep() {
   CHECK(third.Had(Mode::Attack) && !third.Had(Mode::Sink) && third.Count(Kind::Hurt) > 0);
 }
 
+static CreatureSettings Brute(const char* code, Parts numbers, Parts modes = {}) {
+  for (const auto& [name, value] : std::initializer_list<std::pair<const char*, double>>{
+           {"health", 3}, {"tspeed", 180}, {"hva", 180}, {"led", 40}, {"pad", 10}, {"cit", 2}, {"cpt", 10}, {"capt", 30}, {"cadt", 10}, {"ctpd", 1}, {"ctst", 1}, {"smstep", 0.5}, {"cccdd", 2}})
+    numbers.push_back(Value(name, value));
+  for (const char* const name : {"idle", "patrol", "approach", "return"})
+    modes.push_back(ModeOf(name, false));
+  for (const char* const name : {"attack", "alert", "stunned", "die"})
+    modes.push_back(ModeOf(name, true));
+  auto settings = CreatureSettings::Read(Actor(code, std::move(numbers), std::move(modes)), nullptr, 1);
+  LetWalk(*settings, {Mode::Approach, Mode::Return}, 4);
+  return *settings;
+}
+
+static void TestKrunk() {
+  auto settings = Brute("Creature: Krunk", {Value("calt", -1), Value("catt", 4), Value("capd", 2), Value("cipt", 2), Value("cstt", 0.5), Value("crct", -1)}, {ModeOf("recover", true)});
+  LetWalk(settings, {Mode::Attack}, 8);
+  Play play(Floor(60));
+  const std::size_t one = play.all.Add(settings, {0, 0.5f, 0}, 0);
+  play.prey.position = {0, Vexx::kSole, -8};
+  play.Run(3.5f);
+  CHECK(play.Had(Mode::Alert) && play.Had(Mode::Attack) && play.Had(Mode::Recover) && play.Count(Kind::Hurt) == 1);
+
+  // It misses him: it runs on, and skids.
+  Play other(Floor(60));
+  other.all.Add(settings, {0, 0.5f, 0}, 0);
+  other.prey.position = {0, Vexx::kSole, -8};
+  for (int i = 0; i < 600 && !other.Had(Mode::Attack); ++i)
+    other.Run(1.0f / 60);
+  other.prey.position = {4, Vexx::kSole, -8};
+  other.Run(2);
+  CHECK(other.Had(Mode::Recover) && other.Count(Kind::Hurt) == 0 && other.all.Get(one).position[2] < -10);
+
+  // It does not even start while he cannot be hurt.
+  Play third(Floor(60));
+  third.all.Add(settings, {0, 0.5f, 0}, 0);
+  third.prey.position = {0, Vexx::kSole, -8};
+  third.prey.canBeHurt = false;
+  third.Run(5);
+  CHECK(!third.Had(Mode::Alert));
+}
+
+static void TestModdax() {
+  auto settings = Brute("Creature: Moddax", {Value("calt", -1), Value("catt", -1), Value("capd", 2), Value("cstt", 0.5)});
+  settings.parts.push_back({2, {}, 0.4f}); // its jaw
+  Play play(Floor(60));
+  const std::size_t one = play.all.Add(settings, {0, 0.5f, 0}, 0);
+  play.prey.position = {0, Vexx::kSole, -6};
+  play.Run(5);
+  CHECK(play.Had(Mode::Attack) && play.Count(Kind::Hurt) == 0); // it stands too far away to touch him with its body
+  play.all.SetParts(one, {{0, 0, -1.5f}});
+  play.Run(3);
+  CHECK(play.Count(Kind::Hurt) > 0);
+}
+
+static void TestGooBeast() {
+  auto settings = Brute("Creature: GooBeast", {Value("calt", -1), Value("catt", 30), Value("capd", 8), Value("cipt", 2.5)});
+  LetWalk(settings, {Mode::Attack}, 4);
+  settings.clips[static_cast<std::size_t>(Mode::Attack)][0].repeats = true;
+  Play play(Floor(60));
+  play.all.Add(settings, {0, 0.5f, 0}, 0);
+  play.prey.position = {0, Vexx::kSole, -10};
+  play.Run(6);
+  CHECK(play.Had(Mode::Attack) && play.Had(Mode::Patrol) && play.Count(Kind::Hurt) > 0);
+}
+
+static void TestGuard() {
+  auto settings = Brute("Creature: YabuGuard", {Value("catt", -1), Value("capd", 3.25), Value("cevt", 1.25), Value("cevp", 100), Value("cevd", 3), Value("cstt", -1), Value("crct", -1),
+                                               Value("csp", 100), Value("gxwt", 0.5), Value("hstime", 2)},
+                        {ModeOf("swingaxe", true), ModeOf("pullaxe", true), ModeOf("evade", false), ModeOf("recover", true)});
+  Play play(Floor(60));
+  const std::size_t one = play.all.Add(settings, {0, 0.5f, 0}, 0);
+  play.prey.position = {0, Vexx::kSole, -6};
+  play.Run(3.5f);
+  CHECK(play.Had(Mode::SwingAxe) && play.Had(Mode::PullAxe) && !play.Had(Mode::Attack));
+  play.prey.attack = 1;
+  for (int i = 0; i < 600 && play.all.Get(one).Mode() != Mode::Evade; ++i)
+    play.Run(1.0f / 60);
+  Blow blow;
+  blow.from = blow.to = play.all.Get(one).position;
+  const auto strike = [&](int number) {
+    blow.number = number;
+    play.all.Strike(blow);
+    play.Run(0.1f);
+  };
+  strike(1);
+  CHECK(play.all.Get(one).health == 3); // it guards itself
+  for (int i = 0; i < 600 && play.all.Get(one).Mode() != Mode::SwingAxe; ++i)
+    play.Run(1.0f / 60);
+  strike(2);
+  CHECK(play.all.Get(one).health == 2 && play.all.Get(one).Mode() == Mode::Stunned);
+  strike(3);
+  CHECK(play.all.Get(one).health == 2); // for 2 s nothing hurts it again
+  play.Run(0.5f);
+  CHECK(play.all.Get(one).Mode() == Mode::Evade);
+}
+
 static void TestFlyingThings() {
   const SolidWorld world = Floor(60, true); // with a wall at z = -4
   Prey prey;
@@ -208,6 +304,10 @@ int main() {
   TestStarThrower();
   TestFlemblossoms();
   TestCreep();
+  TestKrunk();
+  TestModdax();
+  TestGooBeast();
+  TestGuard();
   TestFlyingThings();
   if (failures == 0)
     std::printf("All checks passed.\n");

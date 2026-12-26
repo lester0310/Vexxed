@@ -12,6 +12,7 @@
 #include <cstddef>
 #include <optional>
 #include <random>
+#include <utility>
 #include <vector>
 
 namespace vexxed {
@@ -75,6 +76,8 @@ public:
   void MoveTo(const Vector& place); // something else did that
   void Carry(const Vector& way) { m_carried = vector_math::operator+(m_carried, way); } // with its next step, so that walls stop it
   void EndCarry(); // at once, for one that does not step
+  // Where its parts are, see CreatureSettings::parts: from its position, before it is turned
+  void SetParts(std::vector<Vector> places) { m_parts = std::move(places); }
   void SetTool(int tool) { m_tool = tool; } // what it holds, see creature_kinds.cpp
 
   Vector position{};
@@ -141,21 +144,29 @@ private:
   void TurnAway(Context& context);
   void Touch(Context& context);
 
-  // creature_kinds.cpp: what the kinds do in their own way. For all others, these change nothing.
+  // creature_kinds.cpp and others: what the kinds do in their own way. For all others, these change nothing.
   CreatureMode OwnMode(CreatureMode mode, Context& context) const; // what it does instead of this
   void EnterOwn(Context& context);
   bool AdvanceOwn(Context& context); // false: it does the same as all
   bool AdvanceMinion(Context& context);
   bool AdvanceFlemblossom(Context& context);
+  bool AdvanceKrunk(Context& context);  // creature_brutes.cpp
+  bool AdvanceModdax(Context& context);
+  bool AdvanceGooBeast(Context& context);
+  bool AdvanceGuard(Context& context);
+  void RestGuard(Context& context);
   bool AdvanceCreep(Context& context);  // ShadowCreep and ShadowWraith
   void LandLeap(Context& context);
   bool LeapAtPrey(Context& context);
   bool TurnsNow() const;
+  bool MovesNow() const;  // towards its aim, besides what its animation does
+  bool StaysCalm() const; // it does not become excited: no faster, and it does not see behind itself
   bool IsGuarding() const; // blows do nothing to it
-  bool HurtsByTouch() const;
+  bool HurtsByTouch(const Prey& prey) const;
+  bool TouchesWithPart(const Vector& low, const Vector& high) const; // a line in the middle of Vexx
   bool IsInReach(const Context& context, float factor = 1) const; // of its attack
   bool HasFreeWay(const Context& context, const Vector& to) const;
-  bool SeesAttack(const Context& context); // Vexx begins one, close to it
+  bool SeesAttack(const Context& context, float reach); // Vexx begins one, close to it
 
   const CreatureSettings* m_settings;
   CreatureMode m_mode = CreatureMode::None;
@@ -171,6 +182,7 @@ private:
   float m_excitement = 0;      // from 0 to 1, since it saw Vexx
   float m_ignoring = 0;        // seconds
   float m_touchPause = 0;
+  float m_safeFor = 0;
   Vector m_carried{}; // by links of the level
   float m_squashedFor = 0;
   float m_fallTime = 0;
@@ -178,6 +190,7 @@ private:
   float m_lost = 0;            // how long it has been too far from home
   int m_hits = 0;              // while it is in the air
   int m_lastBlow = -1;
+  std::vector<Vector> m_parts;
   float m_clipSpeed = 1;
   bool m_isHidden = false;
   bool m_isLeaping = false;    // through the air, from its own strength: its animation does not carry it

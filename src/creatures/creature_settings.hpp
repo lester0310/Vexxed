@@ -20,8 +20,9 @@ namespace vexxed {
 
 enum class Species {
   Podling, Puggle, Flymbee, Hulk,
-  // See creature_kinds.cpp.
-  ShadowMinion, Flemblossom1, Flemblossom2, ShadowCreep, ShadowWraith
+  // See creature_kinds.cpp and creature_brutes.cpp.
+  ShadowMinion, Flemblossom1, Flemblossom2, ShadowCreep, ShadowWraith,
+  Krunk, Moddax, YabuGuard, GooBeast
 };
 
 // The values up to TurnAway are those of the original.
@@ -32,6 +33,7 @@ enum class CreatureMode {
   Charge, Missed,  // only Puggles
   IdleLook, SwingLow, SwingHigh, Throw, IdleAttack, // only Shadow Minions
   Sink, IdleSink, Hide, Rise1, Rise2,               // only Shadow Creeps
+  SwingAxe, PullAxe,                                // only Yabu Guards
   Count
 };
 inline constexpr std::size_t kCreatureModes = static_cast<std::size_t>(CreatureMode::Count);
@@ -67,10 +69,19 @@ struct CreatureSettings {
   float ground = 0;           // its model stands this much below its position
   Vector middle{};            // of its body, from its position
   float radius = 0.5f;
+  struct Part { // a ball that moves with a bone of its model
+    std::size_t bone;
+    Vector place{}; // from the bone, not scaled
+    float radius;
+  };
+  std::vector<Part> parts; // besides the body; only of kinds that hurt, or are hurt, with them
   float health = 1, gravity = 1;
   bool flies = false;
   bool staysHome = false; // it stands there until it sees Vexx, and goes back afterwards
   bool isRooted = false;  // it never leaves its place
+  float safeTime = 0;     // seconds in which nothing hurts it, after it was hit
+  float swingChance = 0;  // of a Yabu Guard: from 0 to 1, that it takes its axe with both hands
+  float axeWait = 0;      // and seconds until it pulls it out of the ground
   float turnsWithin = 0;  // Flemblossom2: only so many degrees around where it looked first
   float stepHeight = 0;
   Growing moveSpeed, turnSpeed; // units and degrees a second

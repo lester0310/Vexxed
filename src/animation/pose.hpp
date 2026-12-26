@@ -30,6 +30,8 @@ std::vector<Matrix> PoseBones(const Character& character, const std::vector<Anim
 
 // Where the joint is at which a bone begins. `bones`: what PoseBones returns
 std::array<float, 3> JointOf(const Character& character, const std::vector<Matrix>& bones, std::size_t bone);
+// The same for a point that is fixed to a bone: measured from the joint, in the directions that the bone has at rest
+std::array<float, 3> PlaceOnBone(const Character& character, const std::vector<Matrix>& bones, std::size_t bone, const std::array<float, 3>& point);
 
 // The bones of an arm that holds on to something. The glove begins at `glove`, and the last finger ends at `hand`.
 struct Arm {
