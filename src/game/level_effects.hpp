@@ -87,6 +87,7 @@ struct LinkedLevel {
     std::optional<TextPart> widget;   // the same for a text or picture of a menu: its code is "Widget". Also for what hands out texts, see text_iterator.hpp
     std::optional<TextPart> camera;   // the same for what pulls the camera: "CameraAttractor", see camera_shots.hpp
     std::optional<TextPart> portal;   // the same for "Portal", see portals.hpp
+    std::optional<TextPart> referee;  // the same for that of the small game with rings, see ring_game.hpp
     Vector middle{}, size{};          // of the box around its model
   };
   struct Object {
@@ -131,8 +132,10 @@ struct LinkedLevel {
 
   static constexpr std::size_t kNone = static_cast<std::size_t>(-1);
   static constexpr char kHealth[] = "data\\actors\\pickups\\health\\health.atr"; // what a creature leaves behind
+  static std::string RingFile(const Type& type); // of what the referee of the small game with rings throws; or empty
   static bool IsFire(const Type& type); // of Yabu, or of the monster that he becomes
   static constexpr char kFireball[] = "Bosses: YabuSmallFireball"; // the code of what Yabu lets fall on Vexx
+  static constexpr char kRing[] = "MiniGame: RingPickup"; // of the small game with rings
   static std::string SpawnedFile(const LinkEvent& event); // the type of what "SpawnActor" makes
 
   // As Level::Load. Objects whose type is not on the disc are left out.

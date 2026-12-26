@@ -228,6 +228,8 @@ private:
       out.camera = *settings;
     if (const TextPart* settings = actor->Find("actor_variables"); settings && SameName(out.code, "Portal"))
       out.portal = *settings;
+    if (const TextPart* settings = actor->Find("actor_variables"); settings && SameName(out.code, "MiniGame: RingsReferee"))
+      out.referee = *settings;
     if (const TextPart* box = actor->Find("actor_mesh_bounds"); box && box->numbers.size() >= 6)
       for (std::size_t i = 0; i < 3; ++i) {
         out.middle[i] = Real(box->numbers[i]);
@@ -411,6 +413,8 @@ int CountSpares(const std::string& file, int makers) {
     return 1;
   if (isIn("\\pickups\\power\\")) // one for each blow; each is there for a moment
     return 8;
+  if (isIn("\\multiplayer_ring\\")) // some lie there when the next 20 come, and blows shake more out of the players
+    return 64;
   constexpr int kMost = 128; // the first level makes 100 shards at once
   return isIn("\\pickups\\") || isIn("\\shardheartget\\") || isIn("\\shards_newdefaults\\") ? std::clamp(makers, 1, kMost) : 0;
 }
@@ -441,6 +445,8 @@ void AddSpares(LinkedLevel& level, Loader& loader) {
           found->second.emplace(file);
       if (SameName(type.code, "Bosses: MonsterYabu"))
         found->second.emplace(Creature::kFireballFile);
+      if (const std::string rings = LinkedLevel::RingFile(type); !rings.empty())
+        found->second.insert(rings);
     }
     Files files = found->second;
     look(level.objects[object].links, files);
@@ -495,6 +501,11 @@ std::vector<Level::Object> LinkedLevel::Spares() const {
     }
   }
   return spares;
+}
+
+std::string LinkedLevel::RingFile(const Type& type) {
+  const TextPart* file = type.referee ? type.referee->Find("pkup") : nullptr;
+  return file ? FileName(file->text) : std::string();
 }
 
 bool LinkedLevel::IsFire(const Type& type) { return SameName(type.code, kFireball) || type.file == Creature::kFireballFile; }

@@ -75,6 +75,13 @@ void Vexx::Hurt(const VexxSettings& settings, const Vector& source, float damage
     TakeDamage(settings, source, damage, thrown);
 }
 
+void Vexx::Knock(const VexxSettings& settings, const Vector& source, const std::optional<Vector>& thrown) {
+  if (IsDying() || IsSwimming() || health <= 0 || action == Action::Celebrate)
+    return;
+  TakeDamage(settings, source, 0, thrown);
+  m_unhurtable = 0;
+}
+
 void Vexx::TakeDamage(const VexxSettings& settings, const Vector& source, float damage, const std::optional<Vector>& thrown) {
   health -= std::ceil(damage);
   m_unhurtable = settings.unhurtableTime;

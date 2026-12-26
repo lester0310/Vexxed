@@ -1,44 +1,41 @@
 # Next steps
 
-Written on 2026-12-26 at the end of the first window of the night (until 6:10). The next window begins at 6:17 and should leave a main that builds and passes all
-tests by about 8:00.
+Written on 2026-12-26 at the end of the second window of the night (6:17 to about 8:00).
 
 ## Where everything is
 
-Everything that is finished is in the local main. Nothing was pushed. Each track has its own worktree in `.claude/worktrees`:
-
-| Worktree | Branch | State |
-|---|---|---|
-| `menus` | `port/menus` | the lead's; equal to main |
-| `enemies` | `port/bosses` | the Sumo, and Yabu in three forms: merged |
-| `hud` | `port/powers` | stone, wings and swimming: merged |
-
-No branch has unfinished work.
+Everything that is finished is in the local main, which builds and passes all 66 tests. Nothing was pushed, and no branch has unfinished work. The worktrees `menus`,
+`hud` and `enemies` in `.claude/worktrees` are merged.
 
 In the main checkout four files have changes that are not from this work: `docs/notes/ps2-discs.md`, `src/files/tree_archive.cpp`, `src/files/tree_archive.hpp` and
 `tests/tree_archive_test.cpp`. No merge may touch them.
 
-## Done at the end of the first window
+## Done in the second window
 
-The powers and the bosses are merged. The first level was then played again from start to finish by a script, and that found two mistakes which no test had shown:
-Vexx fell out of the level through its big door, and its last heart led to the hub and not to the Hall of Heroes. Both are repaired and have tests.
-**So: play the first level again after each big merge** (the script of clip `33-scenes/06-whole-first-level-new-effects`).
+- All 74 levels in which Vexx can play start and run for ten seconds.
+- Two kinds of small games: falling tiles and rings ([minigames.md](minigames.md)). The texts and pictures that levels show on the screen, such as the map of the ruins.
+- The stick follows the camera that is shown.
+- Dragonsreach: crystals break, the warp pads carry him, a new power does not end the level ([dragonsreach.md](dragonsreach.md)).
+- Rifts, the invisible targets in Timberdale, the name of the world, the power of the claws, small movements while he stands.
+- Sundials ([sky.md](sky.md)), the vibration of the controller, and the option for mono.
+
+**Play the first level again after each big merge** (the script of clip `33-scenes/06-whole-first-level-new-effects`), and one small game.
 
 ## Next, in this order
 
-1. **Second world from start to finish.** The first level can be finished; in Dragonsreach three of the four hearts can be
-   taken, most of them in parts so far ([dragonsreach.md](dragonsreach.md)). Missing: the way up to the claw with heart #19, and the ways on foot without
-   help. Then the next level in the same manner.
-2. **The two targets in `ac3`** (`DummyEnemy.atr`): he strikes at their place, and nothing happens. The ropes in Rib City work.
-3. **Rifts**: a closed one must be solid; a strip of ground is missing after one; the world behind it does not move.
-4. **The display**: the bar for the power of the claws, the name of a world when he enters it, the heart for 100 shards after a restart.
-5. **Links that do nothing yet**: `Rumble` (132 times), `RegSrng` (46, springs between objects), `jfeat` (27), `snd` (20), `Mesh` for other objects than Vexx (14).
-6. **Bosses**: a fair win against the Sumo's fourth round and Yabu's first form; the other way out of the Sumo's level (to `Lower_Island`) was not tried; the bosses of the arenas are missing.
+1. **Dragonsreach on foot**: the way up to the heart on the claw was not found, and the scripts did not finish the ways to the balloon and to the six jars.
+   Then the next world in the same way: list its hearts, play each, repair what stops him.
+2. **What the sundials open**: the gates to the six `sundial` levels at their hours, and those levels.
+3. **The fight in `w6_minigame_fighthar`**, the last small game. The two hard ones (`w5_minigame_tdrophar`, `w4_minigame_tosshard`) were not won yet.
+4. **Full power of the claws**: the bars fill, but nothing happens when they are full.
+5. **Links that do nothing yet**: `RegSrng` (46, springs between objects), `snd` (20), the camera for fights (`jfeat` 1 and 2).
+6. **Bosses**: a fair win against the Sumo's fourth round and Yabu's first form; the bosses of the arenas are missing.
 7. **Powers**: the last scene (`powerup_finale`), and the end of slow time when the wings go.
-8. **Feel of the camera and the controller** with a real controller: only scripts have played so far.
+8. **The first start**: a window to choose the disc image, and taking the files out of it.
 
 ## Needs the user
 
-- A look at the port next to the running original. Nothing of tonight was compared with it: times, brightness and colours come from the code and the files.
-- Playing with a real keyboard and a real controller.
+- A look at the port next to the running original. Nothing was compared with it: times, brightness and colours come from the code and the files.
+- Playing with a real keyboard and a real controller, also for the vibration and for how hard the small games are.
+- Whether the name of the world may lie over the bars for the claws, as the files say.
 - Whether to push, and what to do with the four changed files.

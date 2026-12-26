@@ -10,23 +10,8 @@ namespace vexxed {
 
 using namespace vector_math;
 
-namespace {
-constexpr float kFast = 0.95f, kSlow = 0.1f; // the stick
-constexpr float kReturnsAfter = 3, kReturnsAbove = 5;
-
-float FlatSquare(const Vector& a, const Vector& b) {
-  const float x = a[0] - b[0], z = a[2] - b[2];
-  return x * x + z * z;
-}
-
-// As Vexx::yaw: 0 looks towards smaller z
-float YawTo(const Vector& from, const Vector& to) { return std::atan2(from[0] - to[0], from[2] - to[2]); }
-
-float Turn(float from, float to) { return std::fabs(std::remainder(to - from, 2 * 3.14159265f)); }
-} // namespace
-
 std::optional<TileGame> TileGame::Find(const LinkedLevel& level, int rounds) {
-  constexpr float kNeighbor = 4.01f, kAboveGround = 0.6f; // the first one squared
+  constexpr float kNeighbor = 4.01f; // squared
   constexpr std::array kPoints{"VexxPoint1", "VexxPoint2", "VexxPoint3"};
   TileGame game;
   std::array<std::optional<Vector>, kPoints.size()> points;
@@ -47,11 +32,11 @@ std::optional<TileGame> TileGame::Find(const LinkedLevel& level, int rounds) {
       if (i != j && FlatSquare(game.m_tiles[i].position, game.m_tiles[j].position) <= kNeighbor)
         game.m_tiles[i].neighbors.push_back(j);
   game.m_height = game.m_tiles[0].position[1];
-  game.m_rounds = std::clamp(rounds, 0, 2);
   Vector middle{};
   for (const Tile& tile : game.m_tiles)
     middle = middle + tile.position * (1.0f / static_cast<float>(game.m_tiles.size()));
-  for (int i = 0; i < 3 - game.m_rounds; ++i) {
+  const int shadows = game.StartingShadows(rounds);
+  for (int i = 0; i < shadows; ++i) {
     if (!points[static_cast<std::size_t>(i)])
       continue;
     Shadow shadow;
@@ -60,19 +45,6 @@ std::optional<TileGame> TileGame::Find(const LinkedLevel& level, int rounds) {
     game.m_shadows.push_back(shadow);
   }
   return game;
-}
-
-void TileGame::Hear(std::string_view message) {
-  if (SameName(message, "RoundStart")) {
-    m_isPlaying = true;
-    m_time = 0;
-  } else if (SameName(message, "nextround") && m_hasEnded && !m_isFinished) {
-    m_isFinished = m_last.isBest && m_last.rounds == 3;
-    if (m_isFinished)
-      m_next = Next::Heart;
-    else if (!m_last.isLast) // otherwise Vexx leaves the level
-      m_next = Next::Round;
-  }
 }
 
 // The tile below him, also if it is far below, or away just now
@@ -194,14 +166,14 @@ void TileGame::Think(Shadow& shadow, const Level& level) {
 }
 
 // The tile below him, and a point if he has just left one
-void TileGame::Follow(Player& player, const Vexx& body) {
-  player.tile = FindBelow(body.position);
-  if (player.tile != kNone)
-    ++m_tiles[player.tile].users;
-  const std::size_t ground = body.onGround ? player.tile : kNone;
-  if (player.ground != kNone && ground != player.ground && ShowsPoints())
+void TileGame::Follow(Player& player, Footing& footing, const Vexx& body) {
+  footing.tile = FindBelow(body.position);
+  if (footing.tile != kNone)
+    ++m_tiles[footing.tile].users;
+  const std::size_t ground = body.onGround ? footing.tile : kNone;
+  if (footing.ground != kNone && ground != footing.ground && ShowsPoints())
     ++player.points;
-  player.ground = ground;
+  footing.ground = ground;
 }
 
 // Above a tile that nobody uses. Nothing if there is none now
@@ -213,49 +185,27 @@ std::optional<Vector> TileGame::Return(const Level& level) {
   return found->position + Vector{0, kReturnsAbove, 0};
 }
 
-void TileGame::EndRound() {
-  m_hasEnded = true;
-  int most = 0, least = m_shadows.empty() ? 0 : m_shadows[0].points;
-  for (const Shadow& shadow : m_shadows) {
-    most = std::max(most, shadow.points);
-    least = std::min(least, shadow.points);
-  }
-  m_last.isBest = m_vexx.points >= most;
-  m_last.isLast = !m_last.isBest && m_vexx.points < least;
-  m_last.isLastRound = m_shadows.size() <= 1;
-  m_last.rounds = m_last.isLast ? 0 : m_rounds + 1;
-  m_result = m_last;
-}
-
 void TileGame::Step(const VexxSettings& settings, const Level& level, const Vexx& vexx) {
   for (Tile& tile : m_tiles)
     tile.users = 0;
-  if (m_isPlaying)
-    m_time += Vexx::kStep;
-  Follow(m_vexx, vexx);
+  Follow(m_vexx, m_footing, vexx);
   for (Shadow& shadow : m_shadows)
-    if (const std::size_t before = shadow.ground; Follow(shadow, shadow.body), before != kNone && shadow.ground != before && ShowsPoints())
+    if (const std::size_t before = shadow.ground; Follow(shadow, shadow, shadow.body), before != kNone && shadow.ground != before && ShowsPoints())
       level.leave(m_tiles[before].object);
-  if (m_isPlaying && IsOver() && !m_hasEnded)
-    EndRound();
+  AdvanceRound();
 
-  const auto wait = [&](Player& player, const Vector& position) -> std::optional<Vector> {
-    if (!ShowsPoints())
-      return std::nullopt;
-    if (player.outFor < 0 && !IsOut(position))
-      return std::nullopt;
-    player.outFor = std::max(player.outFor, 0.0f) + Vexx::kStep;
-    const auto place = player.outFor >= kReturnsAfter ? Return(level) : std::nullopt;
+  const auto wait = [&](Player& player, Footing& footing, const Vector& position) -> std::optional<Vector> {
+    const auto place = ComesBack(player, IsOut(position)) ? Return(level) : std::nullopt;
     if (place) {
       player.outFor = -1;
-      player.tile = player.ground = kNone;
+      footing = {};
     }
     return place;
   };
-  if (const auto place = wait(m_vexx, vexx.position))
+  if (const auto place = wait(m_vexx, m_footing, vexx.position))
     m_return = place;
   for (Shadow& shadow : m_shadows) {
-    if (const auto place = wait(shadow, shadow.body.position)) {
+    if (const auto place = wait(shadow, shadow, shadow.body.position)) {
       const float yaw = shadow.body.yaw;
       shadow.body = Vexx();
       shadow.body.position = *place;
@@ -279,9 +229,7 @@ void TileGame::Step(const VexxSettings& settings, const Level& level, const Vexx
 }
 
 void TileGame::Update(const VexxSettings& settings, const Level& level, const Vexx& vexx, float seconds) {
-  constexpr float kMost = 0.1f; // after a pause
-  for (m_rest += std::min(seconds, kMost); m_rest >= Vexx::kStep; m_rest -= Vexx::kStep)
-    Step(settings, level, vexx);
+  Repeat(seconds, [&] { Step(settings, level, vexx); });
 }
 
 } // namespace vexxed

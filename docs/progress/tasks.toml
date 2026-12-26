@@ -255,7 +255,7 @@ goal = "The game can be finished, with sound, saves and movies."
   [[milestone.task]]
   title = "Save and load"
   status = "doing"
-  note = "Four games and the options are saved in text files of the port and loaded from the menus. The game is also saved after a wraith heart. Missing: the played time."
+  note = "Four games and the options are saved in text files of the port and loaded from the menus. The game is also saved after a wraith heart. Missing: the played time, which the original saves but, as far as is known, never shows."
 
   [[milestone.task]]
   title = "Movies"
@@ -270,7 +270,7 @@ goal = "The game can be finished, with sound, saves and movies."
   [[milestone.task]]
   title = "The small games"
   status = "doing"
-  note = "The game with falling tiles works in worlds 2 and 5: up to three shadows of Vexx play against him, three rounds, then the heart. Played by a script, not compared with the original yet. Missing: the rings of worlds 1 and 4, and the fight of world 6 (docs/notes/minigames.md)."
+  note = "Two of the three kinds work: falling tiles (worlds 2 and 5) and rings (worlds 1 and 4). Up to three shadows of Vexx play against him, three rounds, then the heart. A script won the easy level of each. Not compared with the original yet. Missing: the fight of world 6 (docs/notes/minigames.md)."
 
   [[milestone.task]]
   title = "Finish the game from start to end"
