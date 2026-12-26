@@ -6,7 +6,7 @@ and docs/PORTING-PROGRESS.md.
   python3 tools/generate_dashboard.py --decomp <folder>    also take the latest figures of Vexx Decompiled
   python3 tools/generate_dashboard.py --check              change nothing; fail if something is out of date
 
-Writes docs/dashboard.html, docs/images/progress/*.svg, docs/progress/history.jsonl and two parts of README.md.
+Writes docs/dashboard.html, docs/images/progress/*.svg, docs/progress/history.jsonl, two parts of README.md and one of docs/index.html.
 Needs Python 3.11 or later and nothing else. The layout follows the dashboard of Vexx Decompiled.
 """
 import argparse
@@ -29,6 +29,7 @@ SPEED = "docs/progress/speed.jsonl"  # written by tools/compare_speed.py
 DASHBOARD = "docs/dashboard.html"
 IMAGES = "docs/images/progress"
 README = "README.md"
+SITE = "docs/index.html"  # the page that GitHub Pages shows
 
 STATES = {"done": "Done", "doing": "In progress", "waiting": "Waiting", "todo": "To do"}
 FIELDS = {"title", "status", "note", "done", "proof"}
@@ -249,7 +250,7 @@ def milestones_picture(s, decomp, c):
 def replace_block(content, name, body):
     pattern = re.compile(r"(<!-- {0}:start[^\n]*-->\n).*?(<!-- {0}:end -->)".format(name), re.S)
     if len(pattern.findall(content)) != 1:
-        raise ValueError("README.md needs one pair of {0}:start and {0}:end markers".format(name))
+        raise ValueError("needs one pair of {0}:start and {0}:end markers".format(name))
     return pattern.sub(lambda m: m.group(1) + body + m.group(2), content)
 
 
@@ -273,6 +274,18 @@ def readme_content(content, s, parts, decomp, updated):
     if found != 1:
         raise ValueError("README.md needs one line with the ![Progress] badge")
     return replace_block(content, "progress", "".join(lines))
+
+
+def site_content(content, s, parts, updated):
+    """The website with the figures of today, as text that search engines can read."""
+    kinds = [("works", "work"), ("partly", "work, but still miss something"), ("missing", "are not written yet")]
+    counts = [sum(p[i] for p in parts) for i in (1, 2, 3)]
+    bars = "".join('<span class="{}" style="flex:{}"></span>'.format(key, n) for (key, _), n in zip(kinds, counts) if n)
+    rows = "".join('<li><i class="{}"></i><b>{}</b> {}</li>'.format(key, n, label) for (key, label), n in zip(kinds, counts))
+    return replace_block(content, "progress", (
+        '  <p>The original game has {} parts that a port needs:</p>\n  <div class="bar" aria-hidden="true">{}</div>\n  <ul class="counts">{}</ul>\n'
+        '  <p class="small">{} of {} planned tasks are completely finished. Updated {}.</p>\n').format(
+            sum(counts), bars, rows, s["count"]["done"], s["total"], updated))
 
 
 # ---- dashboard page ----
@@ -306,6 +319,8 @@ def build(root, now, decomp_folder=None):
         files["{}/phase-{}.svg".format(IMAGES, theme)] = phase_picture(s, updated, c)
         files["{}/milestones-{}.svg".format(IMAGES, theme)] = milestones_picture(s, decomp, c)
     files[README] = readme_content((root / README).read_text(encoding="utf-8"), s, parts, decomp, updated)
+    if parts and (root / SITE).is_file():
+        files[SITE] = site_content((root / SITE).read_text(encoding="utf-8"), s, parts, updated)
     files[DASHBOARD] = page(s, parts, decomp, history, speed, updated)
     return files, s
 

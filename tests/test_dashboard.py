@@ -138,6 +138,11 @@ class Dashboard(unittest.TestCase):
         files, _ = g.build(root, "2026-01-02")
         self.assertIn("of 3 parts", files[g.README])
         self.assertNotIn("Vexx <b>", files[g.DASHBOARD])
+        self.assertNotIn(g.SITE, files)
+        self.write(root, {g.SITE: "<p>\n<!-- progress:start -->\nold\n<!-- progress:end -->\n</p>"})
+        site = g.build(root, "2026-01-02")[0][g.SITE]
+        self.assertIn("has 3 parts", site)
+        self.assertNotIn("old", site)
 
     def test_reads_the_figures_of_the_decompilation(self):
         root = self.project()

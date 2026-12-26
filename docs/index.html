@@ -1,0 +1,111 @@
+<!doctype html>
+<!-- The website, published by GitHub Pages from the folder docs. Edit it here; only the part between the progress marks is generated. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vexx PC port: Vexxed, a native version for Windows, Linux and macOS</title>
+<meta name="description" content="Vexxed is an unofficial, open source PC port of Vexx, the 2003 GameCube platformer. It is a native program and not an emulator. See what works today and what is missing.">
+<link rel="canonical" href="https://lester0310.github.io/Vexxed/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Vexxed: a native PC port of Vexx">
+<meta property="og:description" content="An unofficial, open source port of the 2003 GameCube platformer for Windows, Linux and macOS.">
+<meta property="og:url" content="https://lester0310.github.io/Vexxed/">
+<meta property="og:image" content="https://lester0310.github.io/Vexxed/images/hero-small.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareSourceCode","name":"Vexxed","alternateName":"Vexx PC port","description":"An unofficial native port of Vexx (2003) for Windows, Linux and macOS","url":"https://lester0310.github.io/Vexxed/","codeRepository":"https://github.com/lester0310/Vexxed","programmingLanguage":"C++","license":"https://github.com/lester0310/Vexxed/blob/main/LICENSE"}
+</script>
+<style>
+:root{color-scheme:dark;--night:#15152b;--raised:#1f2040;--line:#383a66;--text:#eeecf6;--soft:#b9b8d3;--amber:#f7b733;--red:#c22a38;--works:#f7b733;--partly:#8a86d6;--missing:#383a66;--serif:'Iowan Old Style','Palatino Linotype',Palatino,'Book Antiqua',Georgia,serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--night);color:var(--text);font:1.06rem/1.65 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+a{color:var(--amber);text-underline-offset:.2em}
+:focus-visible{outline:3px solid var(--amber);outline-offset:3px}
+.hero{display:block;width:100%;height:clamp(13rem,35vw,34rem);object-fit:cover;object-position:62% 50%;border-bottom:4px solid var(--red)}
+.wide{max-width:66rem;margin:auto;padding:0 clamp(1.1rem,4vw,2.5rem)}
+h1,h2{font-family:var(--serif);line-height:1.12;text-wrap:balance;margin:0}
+h1{font-size:clamp(2.5rem,7vw,4.6rem);letter-spacing:-.02em}
+h2{font-size:clamp(1.6rem,3.4vw,2.2rem);margin-bottom:.8rem}
+header.wide{padding-top:clamp(1.8rem,4vw,3rem)}
+.lead{font-size:1.25rem;line-height:1.55;max-width:42rem;margin:1rem 0 1.6rem;color:var(--soft)}
+.lead strong{color:var(--text)}
+.actions{display:flex;flex-wrap:wrap;gap:.8rem}
+.actions a{display:inline-block;padding:.75rem 1.3rem;border-radius:.4rem;border:2px solid var(--amber);font-weight:650;text-decoration:none}
+.actions a:first-child{background:var(--amber);color:#1c1530}
+.actions a:hover{text-decoration:underline}
+section{margin-top:clamp(3rem,7vw,5rem)}
+p{max-width:42rem}
+.bar{display:flex;gap:3px;height:1.4rem;margin:1.2rem 0 1rem}
+.bar span{display:block}
+.works{background:var(--works)}.partly{background:var(--partly)}.missing{background:var(--missing)}
+.counts{display:flex;flex-wrap:wrap;gap:.6rem 2.4rem;list-style:none;margin:0;padding:0}
+.counts li{display:flex;align-items:baseline;gap:.55rem;color:var(--soft)}
+.counts b{font:700 2rem/1 var(--serif);color:var(--text)}
+.counts i{width:.8rem;height:.8rem;border-radius:2px}
+.small{font-size:.92rem;color:var(--soft)}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;vertical-align:top;padding:.85rem 1.2rem .85rem 0;border-bottom:1px solid var(--line)}
+th{font-family:var(--serif);font-size:1.1rem}td{width:50%}td+td{color:var(--soft)}
+dl{display:grid;grid-template-columns:minmax(12rem,17rem) 1fr;gap:1.4rem 2.5rem;margin:0}
+dt{font:700 1.15rem/1.4 var(--serif)}dd{margin:0;max-width:42rem;color:var(--soft)}
+footer{margin-top:5rem;background:var(--raised);padding:2rem 0}
+footer p{font-size:.92rem;color:var(--soft);max-width:52rem;margin:.5rem 0}
+@media(max-width:640px){
+  dl{grid-template-columns:1fr;gap:.3rem}dd{margin-bottom:1.3rem}
+  thead{display:none}tr{display:block;border-bottom:1px solid var(--line);padding:.8rem 0}td{display:block;width:auto;border:0;padding:0}
+  td+td::before{content:"Missing: "}
+}
+</style>
+</head>
+<body>
+<img class="hero" src="images/hero.jpg" srcset="images/hero-small.jpg 1200w, images/hero.jpg 2000w" sizes="100vw" width="2000" height="699" alt="Vexx reaches forward with his metal claws in front of two large glowing eyes.">
+<header class="wide">
+  <h1>Vexxed, a PC port of Vexx</h1>
+  <p class="lead"><strong>Vexx</strong> is a 3D platformer that Acclaim Studios Austin made in 2003. Vexxed brings the GameCube version to Windows, Linux and macOS as a real native program. It is open source, unofficial, and still in the making.</p>
+  <div class="actions"><a href="https://github.com/lester0310/Vexxed">Source code on GitHub</a><a href="dashboard.html">Progress dashboard</a></div>
+</header>
+<main class="wide">
+<section>
+  <h2>How far is it?</h2>
+  <p>The first level can be played from the title screen to its exit, and all 74 levels that Vexx can enter start and run.</p>
+<!-- progress:start (generated by tools/generate_dashboard.py; edits here are overwritten) -->
+  <p>The original game has 108 parts that a port needs:</p>
+  <div class="bar" aria-hidden="true"><span class="works" style="flex:46"></span><span class="partly" style="flex:47"></span><span class="missing" style="flex:15"></span></div>
+  <ul class="counts"><li><i class="works"></i><b>46</b> work</li><li><i class="partly"></i><b>47</b> work, but still miss something</li><li><i class="missing"></i><b>15</b> are not written yet</li></ul>
+  <p class="small">20 of 51 planned tasks are completely finished. Updated 2026-12-26.</p>
+<!-- progress:end -->
+</section>
+<section>
+  <h2>What works today</h2>
+  <table>
+    <thead><tr><th scope="col">Works</th><th scope="col">Still missing</th></tr></thead>
+    <tbody>
+      <tr><td>Title, menus, options, inventory, saved games and all five movies</td><td>a window to choose the disc image, and a menu to change the controls</td></tr>
+      <tr><td>Vexx's moves and attacks, the fire of his claws, and his three powers: stone, wings and swimming</td><td>the first-person view, and carrying things</td></tr>
+      <tr><td>All ordinary enemies, the dog Rex, the Sumo and all three forms of Yabu</td><td>the boss of the mummy arena, and a fair win against the Sumo and Yabu</td></tr>
+      <tr><td>Doors, lifts, machines, sundials and scenes</td><td>some machines, platforms that tilt, and currents in water</td></tr>
+      <tr><td>The Hall of Heroes, and the rifts to all worlds</td><td>the end with 60 hearts, which nobody has tried yet</td></tr>
+      <tr><td>Both kinds of small games: falling tiles and rings</td><td>the two hard ones, which nobody has won yet</td></tr>
+      <tr><td>Music, sounds, speech in five languages, day and night, fog and shadows</td><td>the music of the night</td></tr>
+    </tbody>
+  </table>
+  <p class="small">The <a href="https://github.com/lester0310/Vexxed/blob/main/docs/PORTING-PROGRESS.md">detailed list</a> names every part.</p>
+</section>
+<section>
+  <h2>Questions</h2>
+  <dl>
+    <dt>Can I download it?</dt><dd>Not as a finished program yet. You can <a href="https://github.com/lester0310/Vexxed#building">build it yourself</a> from the source code.</dd>
+    <dt>Do I need the game?</dt><dd>Yes. Vexxed contains no levels, models, music or movies. It reads them from a disc image of your own, legally obtained copy: the European version for the GameCube (<code>GJXP51</code>).</dd>
+    <dt>Is it an emulator?</dt><dd>No. The game is written again as clean and fast C++, after the original code that <a href="https://github.com/lester0310/Vexx-Decompiled">Vexx Decompiled</a> recovered. <a href="https://github.com/encounter/aurora">Aurora</a> draws the picture and reads the controllers.</dd>
+    <dt>Does it run on my computer?</dt><dd>It is developed and played on a Mac with Apple Silicon. It also compiles for Windows and Linux, but nobody has run it there yet. If you try, please <a href="https://github.com/lester0310/Vexxed/issues">tell us how it went</a>.</dd>
+    <dt>Does it play like the original?</dt><dd>That is the goal. It follows the original code, but it has not been compared side by side with the running game yet, so expect differences.</dd>
+  </dl>
+</section>
+</main>
+<footer><div class="wide">
+  <p>Vexxed is an unofficial fan project. It is not affiliated with or endorsed by the owners of <em>Vexx</em>, whose names and content belong to them.</p>
+  <p>The picture at the top is AI-generated fan art, not artwork from the game. The source code of Vexxed has the <a href="https://github.com/lester0310/Vexxed/blob/main/LICENSE">MIT License</a>.</p>
+</div></footer>
+</body>
+</html>

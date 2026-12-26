@@ -250,6 +250,7 @@ The extracted files belong to the game's owners. Do not share them or add them t
 | `extern/vexx-decompiled/` | Vexx Decompiled, as a Git submodule. The port follows it, and is compared with it |
 | `src/game_code/` | Runs the original code next to the port's, to compare them. Only with the build option `VEXXED_GAME_CODE` |
 | `CMakeLists.txt`, `CMakePresets.json` | Build configuration |
+| `docs/index.html` | The website, for GitHub Pages. Its figures are generated |
 | `docs/dashboard.html` | Progress dashboard (generated) |
 | `docs/progress/tasks.toml` | The port's milestones and tasks |
 | `docs/PORTING-PROGRESS.md` | What is ported from the original code and what is not, part by part |
