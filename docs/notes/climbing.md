@@ -98,6 +98,12 @@ With a player who pushes at random, 30 seconds each:
 275 of the 2,000 were still climbing after 30 seconds, and all of them got off with the jump button. The one case is 4 cm in one step of sliding down a wall in ac1. While he holds on to a wall, only his head stops him, also
 in the original. Of 698 climbs up a pole, 550 reach the top; at the other 148, a ceiling is in the way.
 
+**His arms** (2026-12-26, `HoldOn` in `src/animation/pose.cpp`) follow `ClimbingArmIKResolve`: the glove starts a fifth of the way from the shoulder
+to the hold and points to it, the wrist is at two fifths of the rest, and the fingers follow the animation. The arm gets shorter or longer with it.
+Until then the port kept the length of the arm and bent it at the glove. His holds are close to his shoulders, so the elbows went far
+to the sides, and the gloves were open next to the arms. One difference: the original turns the glove by the direction of the arm alone, which makes it
+spin when the hand is right above the shoulder. In the port the back of the hand always looks away from the wall.
+
 **Nets that move** (2026-12-26). All five rocks with nets in ac1 do. The hands of the original remember a place on the object (`CWallClimber`,
 `CShimmyProbe`); the port's remembered one in the level until then, so he stayed in the air while the rock went away. Now he, his hands and the
 camera move with it (`Vexx::HeldObject`, `Play::Carry`), also at ledges and bars. Measured with the machines of the level running:

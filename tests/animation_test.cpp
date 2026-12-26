@@ -153,7 +153,46 @@ static void TestPose() {
   CHECK(Near(low[0], -1) && Near(high[0], 1) && Near(low[1], 7) && Near(high[1], 9) && Near(low[2], 3) && Near(high[2], 3));
 }
 
+// An arm as long as that of Vexx. However near the hold is, the glove starts by the shoulder and points to it.
+static void TestHold() {
+  Character character;
+  for (int i = 0; i < 6; ++i) {
+    Character::Bone bone;
+    bone.parent = i - 1;
+    if (i > 0)
+      bone.offset = {-0.11f, 0, 0}; // the right arm goes along -x
+    bone.restTurn = {0, 0, 0, 1};
+    character.bones.push_back(bone);
+  }
+  const std::vector<Animation::Key> still(6);
+  const auto rest = PoseBones(character, still);
+  const Arm arm{0, 1, 2, 3, 5, 1};
+  const auto distance = [](const std::array<float, 3>& a, const std::array<float, 3>& b) {
+    return std::hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  };
+  for (const std::array<float, 3> hold : {std::array<float, 3>{0.05f, 0.25f, -0.1f}, {0.1f, 0.5f, -0.1f}, {0, 0.6f, 0}, {0.3f, 0.1f, -0.4f}}) {
+    auto bones = rest;
+    HoldOn(character, bones, arm, hold, {0, 0, 1}, 0);
+    CHECK(bones == rest);
+    HoldOn(character, bones, arm, hold, {0, 0, 1}, 1);
+    const auto shoulder = JointOf(character, bones, 0), glove = JointOf(character, bones, 2);
+    const auto wrist = JointOf(character, bones, 3), hand = JointOf(character, bones, 5);
+    CHECK(Near(distance(shoulder, {0, 0, 0}), 0));
+    CHECK(distance(glove, shoulder) < 0.25f);
+    // Glove, wrist and hand are on the line to the hold.
+    const float whole = distance(glove, hold);
+    CHECK(Near(distance(glove, wrist), 0.4f * whole) && Near(distance(wrist, hold), 0.6f * whole));
+    CHECK(Near(distance(wrist, hand), 0.22f) && distance(hand, hold) < 0.2f);
+    // The bones keep their size, and the back of the hand (here -z of the bone) looks to the back.
+    for (const auto& bone : bones)
+      for (int i = 0; i < 3; ++i)
+        CHECK(Near(std::hypot(bone[0][i], bone[1][i], bone[2][i]), 1));
+    CHECK(bones[3][2][2] < -0.3f && Near(distance({bones[3][0][2], bones[3][1][2], bones[3][2][2]}, {bones[5][0][2], bones[5][1][2], bones[5][2][2]}), 0));
+  }
+}
+
 int main() {
+  TestHold();
   TestReader();
   TestPose();
   std::printf(failures == 0 ? "All tests passed\n" : "%d checks failed\n", failures);

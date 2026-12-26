@@ -1,5 +1,6 @@
 #include "pose.hpp"
 
+#include "collision/solid_world.hpp"
 #include "face.hpp"
 #include "files/vector.hpp"
 
@@ -18,6 +19,12 @@ Matrix MakeMatrix(const Turn& q, const Vector& move) {
   return {{{1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y), move[0]},
            {2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x), move[1]},
            {2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y), move[2]}}};
+}
+
+// The turn from the bone to the model at rest
+Matrix RestOf(const Character::Bone& bone) {
+  const Matrix turn = MakeMatrix(bone.restTurn, {});
+  return MakeMatrix(bone.restTurn, Rotate(turn, bone.restMove));
 }
 
 Animation::Key Blend(const Animation::Key& a, const Animation::Key& b, float amount) {
@@ -82,8 +89,7 @@ std::vector<Matrix> PoseBones(const Character& character, const std::vector<Anim
     }
   }
   for (std::size_t i = 0; i < pose.size(); ++i) {
-    const Matrix turn = MakeMatrix(character.bones[i].restTurn, {});
-    pose[i] = Multiply(pose[i], MakeMatrix(character.bones[i].restTurn, Rotate(turn, character.bones[i].restMove)));
+    pose[i] = Multiply(pose[i], RestOf(character.bones[i]));
   }
   return pose;
 }
@@ -99,47 +105,64 @@ Vector JointOf(const Character& character, const std::vector<Matrix>& bones, std
 
 namespace {
 
-// Turns everything around `from`, so that what was in the direction `before` is in the direction `after`, and then moves
-// `from` to `to`. Both directions have the length 1.
-Matrix TurnAndMove(const Vector& before, const Vector& after, const Vector& from, const Vector& to) {
+// How a bone lies: its joint, and where two of its axes go
+struct Lie {
+  Vector place, x, z;
+};
+
+Matrix MatrixOf(const Lie& lie) {
   using namespace vector_math;
-  const Vector axis = Cross(before, after);
-  const float w = 1 + Dot(before, after);
-  const float length = std::sqrt(Dot(axis, axis) + w * w);
-  const Turn turn = length > 0.001f ? Turn{axis[0] / length, axis[1] / length, axis[2] / length, w / length} : Turn{0, 0, 0, 1};
-  Matrix result = MakeMatrix(turn, {});
-  const Vector turned = Rotate(result, from);
-  for (std::size_t i = 0; i < 3; ++i)
-    result[i][3] = to[i] - turned[i];
-  return result;
+  const Vector x = Direction(lie.x, {1, 0, 0});
+  const Vector z = Direction(lie.z - x * Dot(lie.z, x), {0, 0, 1});
+  const Vector y = Cross(z, x);
+  return {{{x[0], y[0], z[0], lie.place[0]}, {x[1], y[1], z[1], lie.place[1]}, {x[2], y[2], z[2], lie.place[2]}}};
 }
 
 } // namespace
 
-void Reach(const Character& character, std::vector<Matrix>& bones, const Arm& arm, Vector target, float amount) {
+// ClimbingArmIKResolve in PlayerClimb.cpp. There, the back of the hand depends on the direction of the arm alone, which turns
+// the glove around when the hand is right above the shoulder.
+void HoldOn(const Character& character, std::vector<Matrix>& bones, const Arm& arm, const Vector& target, const Vector& back,
+            float amount) {
   using namespace vector_math;
-  const Vector shoulder = JointOf(character, bones, arm.shoulder), elbow = JointOf(character, bones, arm.elbow);
-  const Vector hand = JointOf(character, bones, arm.hand);
-  const float upper = Length(elbow - shoulder), lower = Length(hand - elbow);
-  target = hand + (target - hand) * amount;
-  const Vector way = Direction(target - shoulder, {0, 1, 0});
-  const float nearest = std::fabs(upper - lower) + 0.001f, farthest = std::max(upper + lower - 0.001f, nearest);
-  const float distance = std::clamp(Length(target - shoulder), nearest, farthest);
-  // The elbow stays on the side on which it is.
-  const float along = (distance * distance + upper * upper - lower * lower) / (2 * distance);
-  const Vector bend = elbow - shoulder;
-  const Vector side = Direction(bend - way * Dot(bend, way), Direction(Cross(way, {0, 0, 1}), {1, 0, 0}));
-  const Vector newElbow = shoulder + way * along + side * std::sqrt(std::max(upper * upper - along * along, 0.0f));
-  const Vector newHand = shoulder + way * distance;
-  const Matrix turnUpper = TurnAndMove(Direction(bend, way), Direction(newElbow - shoulder, way), shoulder, shoulder);
-  const Matrix turnLower = TurnAndMove(Direction(hand - elbow, way), Direction(newHand - newElbow, way), elbow, newElbow);
-  enum : char { kNone, kUpper, kLower };
-  std::vector<char> parts(bones.size(), kNone);
+  if (amount <= 0)
+    return;
+  constexpr float kElbow = 0.2f, kWrist = 0.4f; // where they are on the way
+  constexpr float kLong = 0.7f; // the elbow of a shorter arm goes a little to the outside
+  const Vector shoulder = JointOf(character, bones, arm.shoulder);
+  const Vector reach = target - shoulder;
+  const float missing = std::max(kLong - Length(reach), 0.0f);
+  const Vector outward = Direction({-reach[2] * arm.outside, reach[1], reach[0] * arm.outside}, {arm.outside, 0, 0});
+  const Vector glove = shoulder + reach * kElbow + outward * (missing * kElbow);
+  const Vector upper = glove - shoulder, lower = target - glove;
+  const struct {
+    std::size_t bone;
+    Vector place, way;
+    bool isGlove;
+  } kParts[] = {{arm.shoulder, shoulder, upper, false},
+                {arm.elbow, shoulder + upper * kElbow, upper, false},
+                {arm.glove, glove, lower, true},
+                {arm.wrist, glove + lower * kWrist, lower, true}};
+  std::vector<Matrix> changes; // of the parts
+  std::vector<int> parts(bones.size(), -1);
+  for (const auto& part : kParts) {
+    const Matrix before = Multiply(bones[part.bone], *Invert(RestOf(character.bones[part.bone])));
+    const auto axis = [&](std::size_t i) { return Vector{before[0][i], before[1][i], before[2][i]}; };
+    const Lie old{{before[0][3], before[1][3], before[2][3]}, axis(0), axis(2)};
+    // The bones of one arm go along their x, those of the other one against it.
+    const Vector x = Direction(part.way, back) * -arm.outside;
+    // The upper arm turns only as far as it must.
+    const Vector z = part.isGlove ? back * -arm.outside : old.z;
+    const auto mix = [&](const Vector& a, const Vector& b) { return a + (b - a) * amount; };
+    const Matrix after = MatrixOf({mix(old.place, part.place), mix(old.x, x), mix(old.z, z - x * Dot(z, x))});
+    parts[part.bone] = static_cast<int>(changes.size());
+    changes.push_back(Multiply(after, *Invert(before)));
+  }
   for (std::size_t i = arm.shoulder; i < bones.size(); ++i) { // a parent always comes first
-    const int parent = character.bones[i].parent;
-    parts[i] = i == arm.shoulder ? kUpper : i == arm.elbow ? kLower : parent >= 0 ? parts[static_cast<std::size_t>(parent)] : char{kNone};
-    if (parts[i] != kNone)
-      bones[i] = Multiply(parts[i] == kUpper ? turnUpper : turnLower, bones[i]);
+    if (parts[i] < 0 && character.bones[i].parent >= 0)
+      parts[i] = parts[static_cast<std::size_t>(character.bones[i].parent)];
+    if (parts[i] >= 0)
+      bones[i] = Multiply(changes[static_cast<std::size_t>(parts[i])], bones[i]);
   }
 }
 

@@ -31,12 +31,16 @@ std::vector<Matrix> PoseBones(const Character& character, const std::vector<Anim
 // Where the joint is at which a bone begins. `bones`: what PoseBones returns
 std::array<float, 3> JointOf(const Character& character, const std::vector<Matrix>& bones, std::size_t bone);
 
-// Bends an arm, and all that hangs on it, so that the hand is at `target`, or as near as it can be. `hand` must hang on
-// the bone `elbow`, and that on `shoulder`. `amount`: 0 changes nothing, 1 all.
+// The bones of an arm that holds on to something. The glove begins at `glove`, and the last finger ends at `hand`.
 struct Arm {
-  std::size_t shoulder, elbow, hand;
+  std::size_t shoulder, elbow, glove, wrist, hand;
+  float outside; // 1 if this arm is on the side of larger x, else -1
 };
-void Reach(const Character& character, std::vector<Matrix>& bones, const Arm& arm, std::array<float, 3> target, float amount);
+// Moves an arm, and all that hangs on it, so that the hand is about at `target`. The glove always covers the arm: it starts
+// close to the shoulder and points to the target, whatever the length of the arm. `back`: where the back of the hand looks.
+// `amount`: 0 changes nothing, 1 all.
+void HoldOn(const Character& character, std::vector<Matrix>& bones, const Arm& arm, const std::array<float, 3>& target,
+            const std::array<float, 3>& back, float amount);
 
 // Finds the corners of the box around the character during the whole animation.
 void FindBox(const Character& character, const Animation& animation, std::array<float, 3>& low, std::array<float, 3>& high);

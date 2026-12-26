@@ -48,7 +48,7 @@ bool IsAtLedge(Clip clip) {
 bool IsClimbing(Clip clip) { return clip >= Clip::ClimbIdle && clip <= Clip::BarHangRight; }
 
 // The bones of his arms
-constexpr Arm kArms[2] = {{29, 31, 34}, {16, 18, 21}};
+constexpr Arm kArms[2] = {{29, 30, 31, 32, 34, -1}, {16, 17, 18, 19, 21, 1}};
 
 } // namespace
 
@@ -153,7 +153,7 @@ void VexxAnimator::HoldLedge(const Character& character, const Vexx& vexx, const
     Vector target;
     for (std::size_t i = 0; i < 3; ++i)
       target[i] = place[0][i] * way[0] + place[1][i] * way[1] + place[2][i] * way[2];
-    Reach(character, bones, kArms[side], target, m_hold[side]);
+    HoldOn(character, bones, kArms[side], target, {0, 0, 1}, m_hold[side]);
   }
 }
 
