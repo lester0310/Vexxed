@@ -665,6 +665,8 @@ int main(int argc, char* argv[]) {
   const auto start = std::chrono::steady_clock::now();
   float lastSeconds = 0;
   vexxed::CameraInput input;
+  if (options.play)
+    std::printf("Hit test: %s\n", vexxed::SolidWorld::kHitTest);
   if (!options.level.empty() && options.screenshot.empty())
     std::printf("%s", options.play ? vexxed::CameraInput::PlayHelp() : vexxed::CameraInput::Help());
   std::fflush(stdout);

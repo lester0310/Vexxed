@@ -32,6 +32,12 @@ std::optional<Hit> FindHit(const CollisionMesh& mesh, const std::array<float, 3>
 // All solid things of a level. In builds with VEXXED_GAME_CODE, the hit test is that of the original game.
 class SolidWorld {
 public:
+#ifdef VEXXED_GAME_CODE
+  static constexpr const char* kHitTest = "the original game's code";
+#else
+  static constexpr const char* kHitTest = "the port's version";
+#endif
+
   // Returns the number of the mesh.
   std::size_t AddMesh(CollisionMesh mesh);
   void Place(std::size_t mesh, const Matrix& place);

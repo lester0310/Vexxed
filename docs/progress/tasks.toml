@@ -72,7 +72,7 @@ goal = "All of the game's code compiles and links for 64-bit computers."
   [[milestone.task]]
   title = "Run the game's own code for the hit test"
   status = "doing"
-  note = "Works behind the build option VEXXED_GAME_CODE. On by default once extern/vexx-decompiled has the fixes and it is tested on Windows and Linux."
+  note = "Works behind the build option VEXXED_GAME_CODE. On by default once its tests pass on Windows and Linux too."
 
   [[milestone.task]]
   title = "Replace raw memory offsets with named fields"

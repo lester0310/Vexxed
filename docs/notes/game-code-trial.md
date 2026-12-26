@@ -70,12 +70,16 @@ Next, bring the game in part by part, each tested against the port's version lik
 ## The collision code in Vexxed
 
 The hit test of the game is now part of Vexxed, behind the build option `VEXXED_GAME_CODE`. It is off by default until
-the version of Vexx Decompiled in `extern/` has the fixes. To build it with a folder that has them:
+it is tested on Windows and Linux. To build and start it:
 
 ```bash
-cmake --preset release -B build/game-code -DVEXXED_GAME_CODE=ON -DVEXXED_DECOMP_DIR=<folder of Vexx Decompiled>
+cmake --preset release -B build/game-code -DVEXXED_GAME_CODE=ON
 cmake --build build/game-code
+build/game-code/vexxed orig/rom.rvz --level data/levels/world1/split/ac1/ac1.atr --play
 ```
+
+It needs Clang; on Windows that is `clang-cl`. With `-DVEXXED_DECOMP_DIR=<folder>` it takes the code from another folder of
+Vexx Decompiled. With `--play`, the first line in the terminal says which hit test runs.
 
 Then everything that asks the level for a hit, such as Vexx and the camera, uses the game's code. `src/game_code/` holds
 the connection: `hit_test.cpp` turns the port's mesh into the game's structures, and `stand_ins.cpp` has what the code
@@ -91,4 +95,4 @@ What had to be fixed in Vexx Decompiled (the GameCube program stays the same, by
 
 Still open: the game's own loaders of these models (`collision_octree_load_*`) have fixed sizes, so the port's reader is
 used. The kinds of faces that do not collide are one variable with two names in the game's source, and here they are two.
-The option was tried only on a Mac.
+The option was played only on a Mac. GitHub builds it and runs its tests on Windows, Linux and macOS.
