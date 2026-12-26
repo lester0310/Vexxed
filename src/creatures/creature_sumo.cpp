@@ -160,6 +160,9 @@ bool Creature::AdvanceSumo(Context& context) {
 
   switch (m_mode) {
   case CreatureMode::Patrol:
+    // The ring is smaller each time, but the places come from the first one: beyond the edge he would wait for ever.
+    if (constexpr float kInside = -1; m_aim && EdgeDistance(*m_aim) > kInside)
+      m_aim = m_ring.middle + Direction(Flat(*m_aim - m_ring.middle), {}) * std::max(m_ring.radius + kInside, 0.0f);
     sumo.looksAt = m_aim;
     if (canFight && !LooksOverEdge(-2))
       Enter(CreatureMode::Approach, context);

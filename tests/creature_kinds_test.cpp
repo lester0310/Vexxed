@@ -692,6 +692,26 @@ static void TestSumo() {
   other.prey.isThere = false;
   other.Run(0.1f);
   CHECK(other.all.Get(0).Mode() == Mode::Laugh);
+
+  // While Vexx is not on the ring he walks around, also when only a little of it is left. He never stays at the edge for ever.
+  Play small(Floor(5));
+  const std::size_t last = small.all.Add(Sumo(), {0, 0.5f, 0}, 0);
+  const auto& walker = small.all.Get(last);
+  small.all.SetRing(last, {{0, 0, 0}, 4.6f});
+  small.prey.position = {0, Vexx::kSole, 4};
+  small.all.Hear(last, "RoundStarted", &small.prey);
+  small.Run(1);
+  small.prey.position = {0, Vexx::kSole, 30};
+  small.Run(3);
+  for (int i = 0; i < 10; ++i) {
+    const Vector before = walker.position;
+    float way = 0;
+    for (int k = 0; k < 60; ++k) {
+      small.Run(0.1f);
+      way = std::max(way, FlatWay(walker.position, before));
+    }
+    CHECK(walker.Mode() == Mode::Patrol && way > 0.5f && std::hypot(walker.position[0], walker.position[2]) < 4.6f);
+  }
 }
 
 static CreatureSettings Yabu() {
