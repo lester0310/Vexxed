@@ -182,6 +182,17 @@ static void TestShowingVexx() {
   CHECK(scene.Get(scene.vexx.object).isRendered);
 }
 
+// While he is hidden, as inside of the ball of fire that carries him in Dragonsreach, the player does not move him.
+static void TestHiddenVexx() {
+  Scene scene;
+  scene.Add({LinkOf(Cause("Setup"), {Event("Hide", {Value("es", 2), Value("t", -1)}), Event("Unhide", {Value("es", 2), Value("ed", 0.35)})})});
+  scene.AddVexx();
+  scene.Step();
+  CHECK(!scene.links->VexxListens());
+  scene.Step(0.1f, 5);
+  CHECK(scene.links->VexxListens());
+}
+
 static void TestTouches() {
   Scene scene;
   LinkedLevel::Type platform;
@@ -427,6 +438,7 @@ int main() {
   TestRegionThatIsOff();
   TestCameraInRegion();
   TestShowingVexx();
+  TestHiddenVexx();
   TestTouches();
   TestCountersAndTimers();
   TestHistoryAndConditions();

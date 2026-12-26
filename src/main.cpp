@@ -1982,7 +1982,8 @@ void KeepHeart(Scene& scene, vexxed::Menus* menus) {
   if (menus && std::exchange(scene.saving, Scene::Saving::Now) == Scene::Saving::Wanted)
     return menus->Open(kSaveMenu);
   scene.saving = Scene::Saving::No;
-  vexxed::Hub::Ask(scene.reactions->Links(), vexxed::Hub::Warp::WithHeart); // the links of the heart ask too, if the menu could save
+  if (!vexxed::Hub::AskWithHeart(scene.reactions->Links())) // the links of the heart ask too, if the menu could save
+    return; // a power
   scene.reactions->LeaveHeart(scene.vexxEffects->object);
   scene.reactions->Links().LetVexxListen();
   if (scene.stage)

@@ -403,6 +403,8 @@ int CountSpares(const std::string& file, int makers) {
     return 3;
   if (isIn("\\smfireball\\") || isIn("\\crosshair\\") || isIn("\\firedamage\\"))
     return 8;
+  if (isIn("\\warpfireball\\")) // carries him along a path; it has no model, only links and effects
+    return 1;
   if (isIn("\\jinx\\powerups\\")) // the rock that closes around him, and his wings
     return 1;
   constexpr int kMost = 128; // the first level makes 100 shards at once

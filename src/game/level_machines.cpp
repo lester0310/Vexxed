@@ -320,10 +320,12 @@ void LevelLinks::ApplyToVexx(const LinkEvent& event) {
     case EventKind::Hide: // a scene shows someone else in his place. TODO: for some seconds
     case EventKind::Unhide:
       state.isRendered = state.showsEffects = event.kind == EventKind::Unhide;
+      m_isVexxHidden = !state.isRendered;
       break;
     case EventKind::TurnInvisible:
     case EventKind::TurnVisible:
       state.isRendered = state.showsEffects = event.kind == EventKind::TurnVisible;
+      m_isVexxHidden = m_isVexxHidden && !state.isRendered;
       break;
     case EventKind::Hold:
       Hold(m_vexx.object, static_cast<float>(std::clamp(parameters.Number("p1f"), -1.0, 1e6)));
