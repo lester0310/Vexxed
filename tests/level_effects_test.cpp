@@ -1,0 +1,183 @@
+// Tests of the effects at the start of a level, with files made here.
+#include "game/level_effects.hpp"
+
+#include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <map>
+#include <string>
+
+using namespace vexxed;
+
+static int failures = 0;
+#define CHECK(condition) \
+  do { if (!(condition)) { std::printf("%s:%d: %s\n", __FILE__, __LINE__, #condition); ++failures; } } while (false)
+
+using Bytes = std::vector<std::uint8_t>;
+
+static bool Near(const Matrix& a, const Matrix& b) {
+  for (std::size_t row = 0; row < 3; ++row)
+    for (std::size_t column = 0; column < 4; ++column)
+      if (std::fabs(a[row][column] - b[row][column]) > 0.001f)
+        return false;
+  return true;
+}
+static Matrix Moved(float x, float y, float z) { return {{{1, 0, 0, x}, {0, 1, 0, y}, {0, 0, 1, z}}}; }
+
+// Compiled texts
+static Bytes PartOf(int type, const std::string& name, const Bytes& contents) {
+  Bytes out{static_cast<std::uint8_t>(0x80 | type), 0, static_cast<std::uint8_t>(contents.size() >> 8), static_cast<std::uint8_t>(contents.size()),
+            static_cast<std::uint8_t>(name.size())};
+  out.insert(out.end(), name.begin(), name.end());
+  out.push_back(0);
+  out.insert(out.end(), contents.begin(), contents.end());
+  return out;
+}
+static Bytes Join(std::initializer_list<Bytes> parts) {
+  Bytes out;
+  for (const Bytes& part : parts)
+    out.insert(out.end(), part.begin(), part.end());
+  return out;
+}
+static Bytes Str(const std::string& name, const std::string& text) {
+  Bytes contents(text.begin(), text.end());
+  contents.push_back(0);
+  return PartOf(11, name, contents);
+}
+static Bytes Num(const std::string& name, std::initializer_list<int> values) {
+  Bytes contents;
+  for (const int value : values)
+    for (int shift = 24; shift >= 0; shift -= 8)
+      contents.push_back(static_cast<std::uint8_t>(static_cast<std::uint32_t>(value) >> shift));
+  return PartOf(7, name, contents);
+}
+static Bytes Group(const std::string& name, const std::string& text, std::initializer_list<Bytes> parts) {
+  Bytes contents{static_cast<std::uint8_t>(text.size())};
+  contents.insert(contents.end(), text.begin(), text.end());
+  contents.push_back(0);
+  const Bytes inner = Join(parts);
+  contents.insert(contents.end(), inner.begin(), inner.end());
+  return PartOf(2, name, contents);
+}
+static Bytes File(char kind, std::initializer_list<Bytes> parts) {
+  return Join({{1, 'a', 't', static_cast<std::uint8_t>(kind)}, Join(parts)});
+}
+static Bytes Setup(const Bytes& event) { return Group("LINK", "", {Group("CAUSE", "Setup", {}), Group("EVENTS", "", {event})}); }
+static Bytes Spawn(const std::string& name, const Bytes& more = {}) {
+  return Group("EVENT", "SpawnParticle", {Str("Name", "$\\Data\\Particle\\" + name), more});
+}
+
+static void TestLevel() {
+  std::map<std::string, Bytes> files;
+  files["data\\l.atr"] = File('r', {Group("ACTOR", "", {Str("ACTORINSTANCES", "Y:\\Data\\l.ati"), Group("LINKS", "", {Setup(Spawn("level.eff"))})})});
+  files["data\\l.ati"] = File('i', {
+      Group("ACTOR", "Y:\\Data\\lamp.atr", {Num("Id", {5}), Str("Name", "Lamp"), Num("Pos", {10, 0, 0}), Num("Rot", {0, 90, 0}),
+                                            Setup(Spawn("own.eff", Join({Num("eD", {2}), Num("eR", {-1}), Num("AR", {3})})))}),
+      Group("ACTOR", "Y:\\Data\\box.atr", {Num("Pos", {1, 2, 3}), Setup(Spawn("far.par", Join({Num("TargetId", {5}), Str("HPName", "top")}))),
+                                           Setup(Spawn("nowhere.eff", Num("TargetId", {99}))), Setup(Spawn("vexx.eff", Num("eS", {2}))),
+                                           Group("ACTOR_VARIABLES", "", {Num("Hide", {-1})}),
+                                           Group("LINK", "", {Group("CAUSE", "Died", {}), Group("EVENTS", "", {Spawn("later.eff")})})}),
+      Group("ACTOR", "Y:\\Data\\missing.atr", {}),
+      Group("ACTOR", "Y:\\Data\\group.atr", {Num("Pos", {100, 0, 0}), Num("Scale", {2, 2, 2})})});
+  files["data\\lamp.atr"] = File('r', {Group("ACTOR", "", {
+      Group("HotPs", "", {Group("HotP", "Side", {}), Group("HotP", "Top", {Num("Bone", {-1}), Num("Pos", {0, 0, 4})})}),
+      Group("LINKS", "", {Setup(Spawn("type.eff", Join({Num("HPX", {1}), Num("FollowActor", {1}), Num("OffsetRelative", {1})})))})})});
+  files["data\\box.atr"] = File('r', {Group("ACTOR", "", {})});
+  files["data\\group.atr"] = File('r', {Group("ACTOR", "", {Str("ACTORINSTANCES", "Y:\\Data\\group.ati")})});
+  files["data\\group.ati"] = File('i', {Group("ACTOR", "Y:\\Data\\box.atr", {Num("Pos", {3, 0, 0}), Setup(Spawn("inner.eff"))})});
+  const auto read = [&](const std::string& name, std::string& error) -> std::optional<Bytes> {
+    if (const auto file = files.find(name); file != files.end())
+      return file->second;
+    error = "missing";
+    return std::nullopt;
+  };
+
+  std::string error;
+  const auto level = LinkedLevel::Load("Data/l.atr", read, error);
+  CHECK(level && level->objects.size() == 5);
+  if (!level)
+    return;
+  const auto effects = SetupEffects(*level);
+  CHECK(effects.size() == 6);
+  if (effects.size() != 6)
+    return;
+  CHECK(effects[0].file == "data\\particle\\level.eff" && effects[0].target == 0);
+  CHECK(effects[1].file == "data\\particle\\own.eff" && effects[1].target == 1 && effects[1].delay == 2 && effects[1].repeats == -1);
+  CHECK(effects[1].atEnd == EffectStart::AtEnd::Leave && !effects[1].follows && effects[1].IsShown(*level));
+  CHECK(Near(PlaceEffect(effects[1], *level), Moved(10, 0, 0)));
+  CHECK(effects[2].file == "data\\particle\\type.eff" && effects[2].hotPoint == 1 && effects[2].MustMove());
+  CHECK(Near(PlaceEffect(effects[2], *level), PlaceObject({14, 0, 0}, {0, 90, 0}, {1, 1, 1})));
+  CHECK(effects[3].source == 2 && effects[3].target == 1 && effects[3].hotPoint == 1 && Near(PlaceEffect(effects[3], *level), Moved(14, 0, 0)));
+  CHECK(effects[4].target == LinkedLevel::kNone && effects[4].targetKind == LinkTarget::Player);
+  CHECK(!level->objects[2].showsEffects);
+  CHECK(effects[5].file == "data\\particle\\inner.eff" && Near(PlaceEffect(effects[5], *level), Moved(106, 0, 0)));
+  CHECK(level->FindTargets(LinkTarget::Named, 0, "LAMP", 0).size() == 1 && level->FindById(0) == LinkedLevel::kNone);
+
+  // Damaged files
+  for (const std::string name : {"data\\l.atr", "data\\l.ati", "data\\lamp.atr"}) {
+    const Bytes good = files[name];
+    for (std::size_t size = 0; size < good.size(); ++size) {
+      files[name] = Bytes(good.begin(), good.begin() + static_cast<std::ptrdiff_t>(size));
+      if (const auto part = LinkedLevel::Load("data\\l.atr", read, error))
+        for (const EffectStart& effect : SetupEffects(*part))
+          static_cast<void>(PlaceEffect(effect, *part));
+    }
+    for (std::size_t i = 0; i < good.size(); ++i) {
+      files[name] = good;
+      files[name][i] ^= 0xFF;
+      if (const auto part = LinkedLevel::Load("data\\l.atr", read, error))
+        for (const EffectStart& effect : SetupEffects(*part))
+          static_cast<void>(PlaceEffect(effect, *part));
+    }
+    files[name] = good;
+  }
+  files["data\\group.ati"] = File('i', {Group("ACTOR", "Y:\\Data\\group.atr", {})}); // contains itself
+  CHECK(!LinkedLevel::Load("data\\l.atr", read, error));
+}
+
+static void TestPlaces() {
+  const Matrix object = PlaceObject({10, 0, 0}, {0, 90, 0}, {2, 2, 2});
+  const Matrix point = Moved(5, 6, 7);
+  EffectStart effect;
+  effect.offset = {0, 0, 1};
+  effect.degrees = {90, 0, 0};
+  CHECK(Near(PlaceEffect(effect, object, nullptr), Moved(10, 0, 0)) && Near(PlaceEffect(effect, object, &point), Moved(5, 6, 7)));
+  effect.isRelative = true;
+  CHECK(Near(PlaceEffect(effect, object, nullptr), object) && Near(PlaceEffect(effect, object, &point), point));
+  effect.usesOffset = true;
+  const Matrix turn = PlaceObject({0, 0, 0}, {90, 0, 0}, {1, 1, 1});
+  Matrix wanted = Multiply(turn, object);
+  wanted[0][3] = 12, wanted[1][3] = 0, wanted[2][3] = 0;
+  CHECK(Near(PlaceEffect(effect, object, nullptr), wanted) && Near(PlaceEffect(effect, object, &point), wanted));
+  effect.follows = true;
+  CHECK(Near(PlaceEffect(effect, object, nullptr), Multiply(object, PlaceObject({0, 0, 1}, {90, 0, 0}, {1, 1, 1}))));
+  effect.isRelative = false;
+  CHECK(Near(PlaceEffect(effect, object, nullptr), PlaceObject({10, 0, 1}, {90, 0, 0}, {1, 1, 1})));
+  effect.follows = false;
+  CHECK(Near(PlaceEffect(effect, object, nullptr), PlaceObject({10, 0, 1}, {90, 0, 0}, {1, 1, 1})));
+  CHECK(Near(PlaceEffect(effect, object, &point), point));
+}
+
+static void TestBone() {
+  LinkedLevel::Type type;
+  type.isCharacter = true;
+  type.ground = -1;
+  type.hotPoints = {{"Hand", "hand", 0, {1, 0, 0}}};
+  Character character;
+  character.bones.resize(1);
+  const float half = std::sqrt(0.5f);
+  character.bones[0].restTurn = {0, half, 0, half}; // 90 degrees around y
+  // At rest, the bone has the opposite turn. The body is moved by 5 upwards.
+  const Matrix place = PlaceHotPoint(type, 0, Moved(0, 0, 10), &character, {Moved(0, 5, 0)});
+  CHECK(Near(place, PlaceObject({1, 4, 10}, {0, -90, 0}, {1, 1, 1})));
+  CHECK(Near(PlaceHotPoint(type, 0, Moved(0, 0, 10)), Moved(1, -1, 10)));
+  CHECK(Near(PlaceHotPoint(type, 7, Moved(0, 0, 10)), kNoChange));
+}
+
+int main() {
+  TestLevel();
+  TestPlaces();
+  TestBone();
+  std::printf(failures == 0 ? "ok\n" : "%d failures\n", failures);
+  return failures == 0 ? 0 : 1;
+}
