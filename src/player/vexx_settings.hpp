@@ -21,8 +21,9 @@ enum class Clip {
   LeapRightStart, LeapRight, LeapRightCatch, BarMove, BarHangLeft, BarHangRight,
   PoleIdleLeft, PoleIdleRight, PoleClimb, PoleDownLeft, PoleDownRight, PoleOnto, PoleLand, PoleSit,
   Slash1, Slash2, Slash3, Charge, ChargeHold, Smash, ChargedSmash, Launch, Uppercut, FlareKick, GroundBlast, CancelJump, Dive, DiveLand,
-  SurfaceIdle, SurfaceSwim, WaterIdle, WaterSwim, WaterSwimUp, WaterSwimDown, LeapToShore, Drown,
-  Flinch, FlinchBackwards, KnockedBack, KnockedBackLand, GetUp, Dangle, Shocked, Struggle, BreakFree, Burn, FakeRun, Die, Celebrate, Count
+  SurfaceIdle, SurfaceSwim, WaterIdle, WaterSwim, WaterSwimUp, WaterSwimDown, LeapToShore,
+  StoneRun, Glide, GlideDive, GlideBrake, Drown,
+  Flinch, FlinchBackwards, KnockedBack, KnockedBackLand, GetUp, Dangle, Shocked, Struggle, BreakFree, Burn, FakeRun, GetGlide, GetStone, GetSwim, Die, Celebrate, Count
 };
 inline constexpr std::size_t kClips = static_cast<std::size_t>(Clip::Count);
 
@@ -138,6 +139,9 @@ struct VexxSettings {
   float leastBurnRise = 13, mostBurnRise = 13, leastBurnSpeed = 5, mostBurnSpeed = 10; // of the jump when he touches fire
   float unhurtableTime = 3;                // after he was hurt
   float flinchSpeed = 8, flinchTime = 0.35f; // away from what hurt him, and how long until he stands
+
+  float stoneGravity = 1.6f, stoneSpeed = 12, stoneSpeedUpTime = 2; // while he is made of stone; the first one is a factor
+  float stoneSideControl = 0.25f, stoneDensity = 5;                 // how well he steers to the side in the air; the density of water is 1
 
   LedgeMoves ledge;
   ClimbMoves climb;

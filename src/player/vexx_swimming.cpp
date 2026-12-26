@@ -54,6 +54,8 @@ bool Vexx::IsHeadInWater(const SolidWorld& world) const {
 
 // `wasWalking`: he comes from the shore, and not from above.
 void Vexx::EnterWater(const SolidWorld& world, bool wasWalking) {
+  if (IsStone()) // he sinks, and walks on the ground below
+    return;
   Change(Action::WaterIdle); // from here on, his head counts as that of a swimmer
   lean = bank = bob = 0;
   if (wasWalking && !IsHeadInWater(world))

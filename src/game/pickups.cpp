@@ -111,6 +111,10 @@ std::size_t LevelLinks::Appear(const std::string& type, const Vector& position, 
   next.place = one.state.place;
   next.isRemoved = false;
   ChangeState(object, next);
+  if (const auto& modes = from.type->modes; !modes.empty() && !modes[0].repeats) { // what it does once begins now
+    one.state.mode = modes[0].name;
+    m_output->SetMode(object, modes[0]);
+  }
   Handle(object, CauseKind::Setup);
   LinkTrigger started;
   started.kind = CauseKind::UpdateState;

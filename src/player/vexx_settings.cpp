@@ -191,6 +191,11 @@ std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file
       {"hstime", settings.unhurtableTime},
       {"fflinchinitialzvelocity", settings.flinchSpeed},
       {"fflinchtimetodecelerate", settings.flinchTime},
+      {"fstonegravityscale", settings.stoneGravity},
+      {"fstonemaxhvelocity", settings.stoneSpeed},
+      {"fstoneacceleratetofullruntime", settings.stoneSpeedUpTime},
+      {"fstonesideaircontattenuate", settings.stoneSideControl},
+      {"fstonedensity", settings.stoneDensity},
   };
   for (const auto& [name, value] : kNumbers) {
     const TextPart* number = numbers->Find(name);
@@ -247,7 +252,9 @@ std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file
       {Clip::Flinch, "flinch"},       {Clip::FlinchBackwards, "flinch_backwards"},
       {Clip::KnockedBack, "knocked_back"}, {Clip::KnockedBackLand, "knocked_back_land"},
       {Clip::GetUp, "knocked_back_getup"}, {Clip::Dangle, "dangle_idle"}, {Clip::Shocked, "shocked"}, {Clip::Struggle, "inhibitor_shake"},
-      {Clip::BreakFree, "inhibitor_break"}, {Clip::Burn, "on_fire"}, {Clip::FakeRun, "fake_run"}, {Clip::Die, "death"},
+      {Clip::BreakFree, "inhibitor_break"}, {Clip::Burn, "on_fire"}, {Clip::FakeRun, "fake_run"},
+      {Clip::GetGlide, "get_glide_powerup"}, {Clip::GetStone, "get_stone_powerup"}, {Clip::GetSwim, "get_swim_powerup"},
+      {Clip::StoneRun, "stone_run"},  {Clip::Glide, "glide"}, {Clip::GlideDive, "glide_dive"}, {Clip::GlideBrake, "glide_brake"}, {Clip::Die, "death"},
       {Clip::Celebrate, "activate_shaman"},
   };
   static_assert(sizeof(kModes) / sizeof(kModes[0]) == kClips);

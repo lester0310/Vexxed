@@ -346,6 +346,13 @@ struct Scene {
     std::size_t number; // in `levelCharacters`
     vexxed::Play play;
     bool isSwallowed = false; // by Rex, so that nobody sees him while he dies
+    // How links can let him look, by file: only the usual one has a face that moves.
+    struct Look {
+      vexxed::Character character;
+      std::vector<vexxed::Film> textures;
+    };
+    std::map<std::string, Look> looks{};
+    std::string look{}; // the file of the one that he has now
   };
   std::optional<Vexx> vexx; // when the player moves him
   // The effects of what he does, such as the light behind his claws, or dust when he lands
@@ -767,6 +774,8 @@ void StrikeVexx(Scene& scene, std::size_t object, const vexxed::LinkEvent& event
 void SpawnThing(Scene& scene, std::size_t object, const vexxed::LinkEvent& event, bool isThrown);
 vexxed::Prey VexxAsPrey(const vexxed::Vexx& vexx);
 
+void ChangeLook(Scene& scene, const std::string& model);
+
 // Lets the objects of the level react: `objects` and `characters` are their numbers for each model and character. Without
 // this, the level can still be shown.
 void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vector<std::vector<std::size_t>>& objects,
@@ -834,18 +843,24 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
           scene.vexx->play.SetHealth(std::min(scene.vexx->play.Get().health + health, vexxed::Vexx::kMostHealth));
       },
       [&scene](const std::string& mode) {
-        if (scene.vexx && vexxed::SameName(mode, "activate_shaman"))
-          scene.vexx->play.Celebrate();
-        else if (scene.vexx && vexxed::SameName(mode, "pulse_jump")) // through a door above him
-          scene.vexx->play.JumpHigh(scene.vexx->settings);
-        else if (scene.vexx && (vexxed::SameName(mode, "fake_run") || vexxed::SameName(mode, "idle")))
-          scene.vexx->play.FakeRun(vexxed::SameName(mode, "fake_run"));
+        if (!scene.vexx)
+          return;
+        vexxed::Play& play = scene.vexx->play;
+        play.ChangePower(mode);
+        if (vexxed::SameName(mode, "activate_shaman"))
+          play.Celebrate();
+        else if (vexxed::SameName(mode, "pulse_jump")) // through a door above him
+          play.JumpHigh(scene.vexx->settings);
+        else if (vexxed::SameName(mode, "fake_run") || vexxed::SameName(mode, "idle"))
+          play.FakeRun(vexxed::SameName(mode, "fake_run"));
       },
       [&scene](std::size_t object, const vexxed::LinkEvent& event) {
         if (event.kind == vexxed::EventKind::TimeWarp)
           scene.time.Start(event.parameters);
         else if (event.kind == vexxed::EventKind::Countdown)
           scene.countdowns.Handle(object, event.parameters);
+        else if (event.kind == vexxed::EventKind::Mesh)
+          ChangeLook(scene, event.parameters.Text("fi"));
         else if (event.kind == vexxed::EventKind::ScreenShake)
           scene.shakes.Start(event.parameters, scene.reactions->Links().Get(object).position, AnyNumber);
         else if (event.kind == vexxed::EventKind::Camera && scene.shots)
@@ -1140,6 +1155,54 @@ void ShowSolids(Scene& scene, bool show) {
       scene.solidModels[object.mesh].places.push_back(object.place);
 }
 
+// The names are those of the developers' computers, or begin after "data".
+std::string LookName(const std::string& model) {
+  const std::string clean = vexxed::CleanFileName(model);
+  const std::size_t root = clean.find("data\\");
+  return root != std::string::npos ? clean.substr(root) : "data\\" + clean;
+}
+
+// The event "Mesh": Vexx is made of stone, or as usual again.
+void ChangeLook(Scene& scene, const std::string& model) {
+  if (!scene.vexx)
+    return;
+  const std::string name = LookName(model);
+  const auto found = scene.vexx->looks.find(name);
+  if (found == scene.vexx->looks.end() || name == scene.vexx->look)
+    return;
+  scene.vexx->look = name;
+  auto& placed = scene.levelCharacters[scene.vexx->number];
+  placed.character = found->second.character;
+  placed.vertices = placed.character.vertices;
+  placed.textures = found->second.textures;
+}
+
+// Reads the models that links can give him, so that the game does not stop for a moment later.
+void LoadLooks(vexxed::GameFiles& files, TextureCache& cache, Scene& scene) {
+  if (!scene.links)
+    return;
+  auto& vexx = *scene.vexx;
+  const auto& usual = scene.levelCharacters[vexx.number];
+  vexx.look = vexxed::CleanFileName(vexx.settings.model);
+  vexx.looks.emplace(vexx.look, Scene::Vexx::Look{usual.character, usual.textures});
+  for (const auto& object : scene.links->objects)
+    for (const auto& link : object.links.All())
+      for (const auto& event : link.events) {
+        const std::string name = event.kind == vexxed::EventKind::Mesh ? LookName(event.parameters.Text("fi")) : "";
+        if (!name.starts_with("data\\actors\\jinx\\") || vexx.looks.contains(name))
+          continue;
+        std::string error;
+        const auto data = files.Read(name, error);
+        auto character = data ? vexxed::Character::Parse(*data, error) : std::nullopt;
+        if (!character || character->bones.size() != usual.character.bones.size()) {
+          std::fprintf(stderr, "WARNING: Vexx cannot look like %s: %s\n", name.c_str(), error.c_str());
+          continue;
+        }
+        auto textures = LoadTextures(files, character->textureNames, cache);
+        vexx.looks.emplace(name, Scene::Vexx::Look{std::move(*character), std::move(textures)});
+      }
+}
+
 // Loads everything that the player needs to move Vexx.
 bool LoadVexx(vexxed::GameFiles& files, TextureCache& cache, Scene& scene, std::string& error) {
   constexpr char kSettings[] = "data/actors/jinx/jinx.atr";
@@ -1183,6 +1246,7 @@ bool LoadVexx(vexxed::GameFiles& files, TextureCache& cache, Scene& scene, std::
                            vexxed::Play(scene.start->position, scene.start->degrees * kRadians, lowest - kBelow)};
   scene.levelCharacters.push_back({std::move(*character), std::move(vertices), std::move(textures), {vexxed::kNoChange}});
   scene.movements.push_back({std::nullopt, 1, true, {}, std::nullopt}); // MoveVexx does it
+  LoadLooks(files, cache, scene);
   return true;
 }
 
@@ -1592,7 +1656,7 @@ void PoseCreatures(Scene& scene, float passed) {
 
 // `passed`: seconds since the last frame
 void MoveVexx(Scene& scene, const vexxed::CameraControls& controls, float passed) {
-  auto& [settings, animations, animator, face, faceClips, number, play, isSwallowed] = *scene.vexx;
+  auto& [settings, animations, animator, face, faceClips, number, play, isSwallowed, looks, look] = *scene.vexx;
   if (controls.reset)
     play.Restart();
   if (scene.creatures)
@@ -1618,7 +1682,8 @@ void MoveVexx(Scene& scene, const vexxed::CameraControls& controls, float passed
     const auto& [clip, before, now] = animator.GetShown();
     face->Update(faceClips[static_cast<std::size_t>(clip)], before, now, settings.Get(clip).length, passed);
   }
-  vexxed::MoveVertices(placed.character, bones, placed.vertices, face ? &*face : nullptr);
+  const bool hasFace = face && (look.empty() || look == vexxed::CleanFileName(settings.model));
+  vexxed::MoveVertices(placed.character, bones, placed.vertices, hasFace ? &*face : nullptr);
   if (scene.vexxEffects) {
     scene.vexxEffects->bones = std::move(bones);
     VexxEffectHost(scene).Update(passed);

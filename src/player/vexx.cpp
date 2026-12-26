@@ -36,6 +36,8 @@ bool Vexx::IsJumping() const {
 }
 
 void Vexx::Change(Action next) {
+  if (IsGettingPower()) // GetStonePowerupExit and the others: also if something disturbs him
+    power = action == Action::GetGlide ? Power::Glide : action == Action::GetStone ? Power::Stone : Power::Swim;
   m_ranOffEdge = next == Action::Fall && !IsJumping() && action != Action::WallGrab && !IsHanging() && action != Action::PullUp &&
                  !IsOnWall() && !IsOnBar() && !IsOnPole();
   if ((IsOnWall() && action != Action::ClimbLeapStart && action != Action::ClimbCatch) || action == Action::BarHangLeft || action == Action::BarHangRight)
@@ -254,6 +256,8 @@ void Vexx::MoveInAir(const SolidWorld& world, Vector movement) {
 float Vexx::TopSpeed(const VexxSettings& settings) const {
   if (action == Action::ClimbLeap)
     return settings.climbLeapSpeed;
+  if (IsStone() && !IsJumping()) // CurrentRateOfDeceleration: when he jumps, he is not faster than usual
+    return settings.stoneSpeed;
   const bool isLong = action == Action::LongJump || (action == Action::Fall && m_afterLongJump);
   return isLong ? settings.longJumpSpeed : settings.runSpeed;
 }
@@ -282,7 +286,7 @@ void Vexx::Accelerate(const VexxSettings& settings, const Vector& direction, flo
   // Right after landing he can change his speed quickly.
   const bool isQuick = m_sinceLanding < kAfterLanding && m_isPushed;
   const float slowDownTime = settings.slowDownTime * (isQuick ? 0.25f : 1);
-  const float grip = std::min(m_friction, 1.0f) * settings.runSpeed * kStep;
+  const float grip = std::min(m_friction, 1.0f) * (IsStone() ? settings.stoneSpeed : settings.runSpeed) * kStep;
   // On normal ground he always runs where he looks. On smooth ground he also keeps moving to the side for a while.
   Vector drift{};
   if (m_friction < 1) {
@@ -291,7 +295,7 @@ void Vexx::Accelerate(const VexxSettings& settings, const Vector& direction, flo
     const float before = Length(velocity);
     drift = drift * (before > 0 ? std::max(before - grip / slowDownTime, 0.0f) / before : 0);
   }
-  velocity = direction * Approach(speed, wanted, grip / (wanted > speed ? settings.speedUpTime : slowDownTime)) + drift;
+  velocity = direction * Approach(speed, wanted, grip / (wanted <= speed ? slowDownTime : IsStone() ? settings.stoneSpeedUpTime : settings.speedUpTime)) + drift;
 }
 
 // AttemptToHandleCrouchButtonPress
@@ -301,7 +305,7 @@ void Vexx::PressCrouch(const VexxSettings& settings) {
     Change(Action::Crouch);
   } else if (action == Action::Move || action == Action::Skid) {
     Change(Action::CrouchedSkid);
-  } else if ((action == Action::Jump || action == Action::DoubleJump) && m_actionTime <= settings.lateCrouchTime) {
+  } else if (!IsStone() && (action == Action::Jump || action == Action::DoubleJump) && m_actionTime <= settings.lateCrouchTime) {
     m_sinceCrouchPressed = 1000;
     // Both buttons at almost the same time: it does not matter which one is first.
     StartJump(settings, m_isPushed && HorizontalSpeed() > kMoving ? Action::LongJump : Action::HighJump);
@@ -317,7 +321,9 @@ Vexx::Action Vexx::CrouchedJump() const {
 bool Vexx::TryToJump(const VexxSettings& settings) {
   if (m_sinceJumpPressed > settings.earlyJumpTime)
     return false;
-  if (action == Action::Fall)
+  if (IsStone())
+    StartJump(settings, Action::Jump); // he is too heavy for the others
+  else if (action == Action::Fall)
     StartJump(settings, m_crouchHeld ? Action::LongJump : m_sinceLanding < settings.doubleJumpTime ? Action::DoubleJump : Action::Jump);
   else if (action != Action::Slide && (m_crouchHeld || action == Action::CrouchedSkid))
     StartJump(settings, CrouchedJump());
@@ -373,7 +379,7 @@ void Vexx::ControlInAir(const VexxSettings& settings) {
   const float step = std::min(length, most / settings.airControlTime * kStep * (isBack ? kBackToClimb : 1));
   // AirControlSideAttenuation and fn_8016A95C: a long jump goes on straight ahead, and can only be steered a little.
   const bool isLong = action == Action::LongJump;
-  const float ahead = isLong ? 0 : 1, aside = isLong ? 0.7f : m_afterLongJump ? 0.25f : 1;
+  const float ahead = isLong ? 0 : 1, aside = isLong ? 0.7f : m_afterLongJump ? 0.25f : IsStone() ? settings.stoneSideControl : 1;
   const Vector right = {std::cos(yaw), 0, -std::sin(yaw)};
   const Vector push = change * (step / length);
   Vector next = now + Forward() * (Dot(push, Forward()) * ahead) + right * (Dot(push, right) * aside);
@@ -447,7 +453,7 @@ void Vexx::GrabWall(const Hit& hit) {
 // HandleCollisionToActor: what he does when he touches something in the air. `before`: where he was before this step
 bool Vexx::TryToGrab(const VexxSettings& settings, const SolidWorld& world, const Vector& before, float upSpeed) {
   const bool mayGrabWalls = MayGrabWalls(settings, upSpeed);
-  const bool mayGrabLedges = velocity[1] <= 0 && m_grabDelay <= 0;
+  const bool mayGrabLedges = !IsStone() && velocity[1] <= 0 && m_grabDelay <= 0;
   const bool mayClimb = action != Action::HighJump && action != Action::ClimbLeap && action != Action::PoleLeap && m_climbDelay <= 0;
   if (!mayGrabWalls && !mayGrabLedges && !mayClimb)
     return false;
@@ -781,7 +787,7 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
   }
   if (pressesCrouch)
     PressCrouch(settings);
-  if (m_sinceCrouchPressed <= kLatestPress && StartGroundBlast(world))
+  if (!IsStone() && m_sinceCrouchPressed <= kLatestPress && StartGroundBlast(world))
     m_sinceCrouchPressed = 1000;
   if (m_sinceAttackPressed <= kLatestPress && PressAttack(settings))
     m_sinceAttackPressed = 1000;
@@ -880,7 +886,7 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
       TurnInWallJump(settings, world);
     else
       ControlInAir(settings);
-    velocity[1] -= kGravity * settings.gravity * kStep;
+    velocity[1] -= Weight(settings, world);
     if (velocity[1] <= -1)
       m_fallTime += kStep;
     // JumpAdvance: at the top of a jump he also reaches for what is ahead and above.
@@ -1031,7 +1037,7 @@ Clip Vexx::CurrentClip(const VexxSettings& settings) const {
   case Action::Idle:
     return m_landedSoftly ? Clip::LandLight : Clip::Idle;
   case Action::Move:
-    return Clip::Run;
+    return IsStone() && m_wantedSpeed > settings.runSpeed ? Clip::StoneRun : Clip::Run;
   case Action::Skid:
     return Clip::Skid;
   case Action::Crouch:
@@ -1167,6 +1173,18 @@ Clip Vexx::CurrentClip(const VexxSettings& settings) const {
     return Clip::Burn;
   case Action::FakeRun:
     return Clip::FakeRun;
+  case Action::GetGlide:
+    return Clip::GetGlide;
+  case Action::GetStone:
+    return Clip::GetStone;
+  case Action::GetSwim:
+    return Clip::GetSwim;
+  case Action::Glide:
+    return Clip::Glide;
+  case Action::GlideDive:
+    return Clip::GlideDive;
+  case Action::GlideBrake:
+    return Clip::GlideBrake;
   case Action::Die:
     return Clip::Die;
   case Action::Celebrate:
