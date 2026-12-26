@@ -71,14 +71,16 @@ static void TestLevel() {
   std::map<std::string, Bytes> files;
   files["data\\l.atr"] = File('r', {Group("ACTOR", "", {Str("ACTORINSTANCES", "Y:\\Data\\l.ati"), Group("LINKS", "", {Setup(Spawn("level.eff"))})})});
   files["data\\l.ati"] = File('i', {
-      Group("ACTOR", "Y:\\Data\\lamp.atr", {Num("Id", {5}), Str("Name", "Lamp"), Num("Pos", {10, 0, 0}), Num("Rot", {0, 90, 0}),
+      Group("ACTOR", "Y:\\Data\\lamp.atr", {Num("Id", {5}), Str("Name", "Lamp"), Num("PathId", {7}), Num("Pos", {10, 0, 0}), Num("Rot", {0, 90, 0}),
                                             Setup(Spawn("own.eff", Join({Num("eD", {2}), Num("eR", {-1}), Num("AR", {3})})))}),
       Group("ACTOR", "Y:\\Data\\box.atr", {Num("Pos", {1, 2, 3}), Setup(Spawn("far.par", Join({Num("TargetId", {5}), Str("HPName", "top")}))),
                                            Setup(Spawn("nowhere.eff", Num("TargetId", {99}))), Setup(Spawn("vexx.eff", Num("eS", {2}))),
                                            Group("ACTOR_VARIABLES", "", {Num("Hide", {-1})}),
                                            Group("LINK", "", {Group("CAUSE", "Died", {}), Group("EVENTS", "", {Spawn("later.eff")})})}),
       Group("ACTOR", "Y:\\Data\\missing.atr", {}),
-      Group("ACTOR", "Y:\\Data\\group.atr", {Num("Pos", {100, 0, 0}), Num("Scale", {2, 2, 2})})});
+      Group("ACTOR", "Y:\\Data\\group.atr", {Num("Pos", {100, 0, 0}), Num("Scale", {2, 2, 2})}),
+      Group("PATH", "Lift", {Num("Id", {7}), Str("Type", "Loop"), Group("NODES", "", {Group("NODE", "", {Num("Pos", {0, 0, 0}), Num("Time", {2})}),
+                                                                                    Group("NODE", "", {Num("Pos", {0, 9, 0}), Num("Time", {2})})})})});
   files["data\\lamp.atr"] = File('r', {Group("ACTOR", "", {
       Group("HotPs", "", {Group("HotP", "Side", {}), Group("HotP", "Top", {Num("Bone", {-1}), Num("Pos", {0, 0, 4})})}),
       Group("LINKS", "", {Setup(Spawn("type.eff", Join({Num("HPX", {1}), Num("FollowActor", {1}), Num("OffsetRelative", {1})})))})})});
@@ -122,6 +124,9 @@ static void TestLevel() {
   CHECK(shown && shown->objects.size() == 1 && shown->objects[0].number == 4 && shown->laterObjects.size() == 1 && shown->laterObjects[0].number == 2);
   CHECK(effects[5].file == "data\\particle\\inner.eff" && Near(PlaceEffect(effects[5], *level), Moved(106, 0, 0)));
   CHECK(level->FindTargets(LinkTarget::Named, 0, "LAMP", 0).size() == 1 && level->FindById(0) == LinkedLevel::kNone);
+
+  CHECK(level->paths.size() == 1 && level->objects[1].pathId == 7 && level->objects[2].pathId == 0);
+  CHECK(level->FindPath(7) && level->FindPath("LIFT") == level->FindPath(7) && !level->FindPath(0) && !level->FindPath("Other"));
 
   // Damaged files
   for (const std::string name : {"data\\l.atr", "data\\l.ati", "data\\lamp.atr"}) {

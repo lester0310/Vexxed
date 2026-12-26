@@ -339,6 +339,15 @@ Matrix PlaceObject(const Vector& position, const Vector& degrees, const Vector& 
   return m;
 }
 
+// CSchizoRotation::BuildAngles
+Vector DegreesOf(const Matrix& turn) {
+  constexpr float kDegrees = 180 / 3.14159265f, kAlmost = 0.0001f;
+  const float x = std::asin(std::clamp(-turn[1][2], -1.0f, 1.0f));
+  if (std::cos(x) > kAlmost)
+    return {x * kDegrees, std::atan2(turn[0][2], turn[2][2]) * kDegrees, std::atan2(turn[1][0], turn[1][1]) * kDegrees};
+  return {x * kDegrees, 0, std::atan2(-turn[0][1], turn[0][0]) * kDegrees}; // straight up or down
+}
+
 std::optional<Level> Level::Load(const std::string& name, const ReadFile& read, std::string& error, const std::string& entrance) {
   Level level;
   Loader loader(level, read, entrance);

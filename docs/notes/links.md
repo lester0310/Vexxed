@@ -264,7 +264,7 @@ own. **Inferred** here means: from the names, not from the code.
 | `Hist` | 1100 | 158 | 1 | Saved game: item `HstF`, `Itm`; `Fnc` 0 set to `Val`, 1 add, 2 set back (all, without an item); `F` 1 without the cause `History`, 2 only tell this level |
 | `Unhide` | 1212 | 10 | 0 | The opposite |
 | `Hide` | 1195 | 22 | 0 | It is neither moved nor drawn nor solid; `T` seconds, 0 for ever |
-| `CoCh` | 1008 | 67 | 0 | Connects channels of the source with those of the target (`MachineConnection`): the formula reads `ChA` times `A` and `ChB` times `B`, and changes `TaCh` within `Min` and `Max` for `T` seconds; `E1` to `E3` shape it. **Open:** its details |
+| `CoCh` | 1008 | 67 | 0 | Connects channels of the source with those of the target (`MachineConnection`): the formula reads `ChA` times `A` and `ChB` times `B`, and changes `TaCh` + 1 within `Min` and `Max` for `T` seconds; `App` 1 sets it, otherwise it is added; `AE`, `BE` and `CE` tell which of the shapes `E1` to `E3` change `A`, `B` and their sum. See "Machines and paths" |
 | `Controller` | 891 | 15 | 0 | Who controls it: `TAct` 0 and 1 player `CNum`, 2 nobody, 3 as before, 4 and 5 controllers off and on, 6 and 7 not in use, in use; `PAct` |
 | `Set` | 815 | 59 | 23 | Settings of the object: bits `On` and `Off`, as `A_SON`, `A_SOFF` |
 | `Focus.` | 683 | 6 | 0 | Menu: `A` 0 choose the target, 1 nothing, 2 to 5 go to a neighbor; `F` 2 around the edge, 4 one for each controller `CN` |
@@ -278,11 +278,11 @@ own. **Inferred** here means: from the names, not from the code.
 | `Move` | 375 | 23 | 0 | `M` who and where to, `X`, `Y`, `Z`, `HP` hot point; at once, or in `T` seconds or with the speed `S` |
 | `Level` | 331 | 58 | 0 | `Do` bits: 1 go to level `LN` at the entry `EN`, 0x80 the same and leave all levels, 0x10 lay the level over this one (menus), 2 and 4 remember a level or this one for later, 0x40 load in the background, 0x8000 point to a level, 0x10000 clean up, others; `F` 1 saves |
 | `Wdgt.` | 345 | 10 | 0 | A part of a menu: text, size, font, colors, picture |
-| `Path` | 305 | 0 | 0 | `Do` bit 2: the path `New`; other bits: go to the point `Node` (from 1, -1 the last) |
+| `Path` | 305 | 0 | 0 | `Do` bit 2: the path `New`; other bits: stop, go, turn around, or go to the point `Node` (from 1, -1 the last); all in `path_follower.hpp` |
 | `Screen shake` | 237 | 18 | 44 | `Time`, `InTime`, `OutTime`, `Magnitude`, `Freq`, kinds and directions; to `EdgeMagnitude` at `Radius` around the source, 0 everywhere |
 | `Screen flash` | 273 | 23 | 1 | `Red`, `Green`, `Blue`, `Alpha` for `Time`, with `FadeInTime`, `FadeOutTime`, within `Radius` (0 everywhere) |
 | `jhud` | 281 | 6 | 0 | The display: `A` bits 1 black bars for a scene (`BM` which), 2 without them, 4 the counters leave. **Open:** higher bits |
-| `DiscCh` | 238 | 29 | 0 | Ends such a connection: `Co`, `Ch` |
+| `DiscCh` | 238 | 29 | 0 | Ends such connections: `Co` bits 1 from the source to the target, 2 the other way, 4 all to the target (also for 0), 8 all from the target; `Ch` the channel, 0 all |
 | `MergeRegion` | 227 | 0 | 0 | The target becomes a part of the region of the source (`region.cpp`): `Type` 0 added, 1 a hole |
 | `Rumble` | 132 | 25 | 46 | `Time`, `Ints` strength, `Rad`, `EMlt` part at the edge; `Who` 0 all near, 1 the source, 2 the last button |
 | `Turn visible` | 193 | 3 | 0 | Drawn again |
@@ -298,7 +298,7 @@ own. **Inferred** here means: from the names, not from the code.
 | `PostWW` | 86 | 2 | 0 | Picture effect: the view moves like under water; `A` bits 1 start, 2 stop; `rs`, `ws`. **Inferred** from the names, like the next ones |
 | `Turn on collision` | 79 | 6 | 0 | Solid again |
 | `jcrespawn.` | 0 | 82 | 0 | Vexx begins again: `F`, `R`. **Inferred** |
-| `Hold` | 72 | 1 | 0 | It is held; `P1F` seconds is **inferred** |
+| `Hold` | 72 | 1 | 0 | It does not go to other places for `P1F` seconds, below 0 until `Release`. The setting `Hold` does the same from the start |
 | `LtngTrig` | 36 | 26 | 3 | Lightning from the source to the target, hot points `ShpN`, `ThpN`; `pfn` particle of its trail; `TurnOn` 0 ends it |
 | `Release` | 55 | 1 | 0 | It is let go |
 | `jscase` | 49 | 3 | 0 | A special case of the code: number `sc`, `a` to `d`. **Open** |
@@ -362,9 +362,9 @@ own. **Inferred** here means: from the names, not from the code.
 
 | | |
 |---|---|
-| Causes | `Setup`, `Level.` (only 512 and 1024), `UpSt` 1 (once), `Time`, `Entered`, `Exited`, `Collided`, `Embarked by`, `Disembarked by`, `Name`, `Timer expired`, `Counter`, `History`, `Todr`, `ModeChange`, `Turned on`, `Turned off`, `Was reset` |
+| Causes | `Setup`, `Level.` (only 512 and 1024), `UpSt` 1 (once), `Time`, `Entered`, `Exited`, `Collided`, `Embarked by`, `Disembarked by`, `Name`, `Timer expired`, `Counter`, `History`, `Todr`, `ModeChange`, `Turned on`, `Turned off`, `Was reset`, `PathArrive`, `PathDepart`, `Held`, `Released` |
 | Regions | Box, sphere, cylinder, and `MergeRegion` with parts and holes |
-| Events | `SpawnParticle`, `Play sound`, `Name.`, `Hide`, `Unhide`, `Turn visible`, `Turn invisible`, `Turn on collision` and off, `Set` (64 drawn, 128 solid), `Turn on`, `Turn off`, `Remove`, `Reset`, `Change mode`, `ChCh` (place, angles, spin, size, opacity), `CounterE`, `Timer`, `Stop timer`, `Hist`, `InstV.`, `MergeRegion`, `Level` (`Do` 1 and 0x80), `Screen flash` |
+| Events | `SpawnParticle`, `Play sound`, `Name.`, `Hide`, `Unhide`, `Turn visible`, `Turn invisible`, `Turn on collision` and off, `Set` (64 drawn, 128 solid), `Turn on`, `Turn off`, `Remove`, `Reset`, `Change mode`, `ChCh` (place, angles, spin, size, opacity), `CounterE`, `Timer`, `Stop timer`, `Hist`, `InstV.`, `MergeRegion`, `Level` (`Do` 1 and 0x80), `Screen flash`, `Path`, `CoCh`, `DiscCh`, `MachConn` (without rods), `Move`, `Turn`, `Hold`, `Release` |
 | Conditions | History, counter, channel (`lc_ch`), mode, time of day, value of the instance |
 
 All others are ignored. Rules that were found on the way:
@@ -385,6 +385,24 @@ All others are ignored. Rules that were found on the way:
   the camera is away. **Inferred:** that the colour is mixed in the normal way.
 - **The ground that moves takes Vexx along**, also when it turns: `Play::Carry`. **Inferred:** the original's code for this was not read.
 
+### Machines and paths
+
+`path_follower.cpp`, `machine_connection.cpp` and `machine_parts.hpp` of the decompiled code; in the port `src/files/paths.hpp`,
+`src/game/path_follower.hpp`, `machine_formula.hpp` and `level_machines.cpp`.
+
+- **Paths** are in the `.ati` of a level: 446, and 422 objects name theirs with `PathId`. A path has points with a time to get there and a
+  time to wait. The curve between them is that of Kochanek and Bartels, with tension, bias and continuity. It goes once, around, or there
+  and back. If `StartAtClosestNode` is not 0 the object jumps onto the path, otherwise the path begins where the object stands.
+- **A connection** (`CoCh`) reads one or two channels of the source each frame, calculates `A` · first + `B` · second, shapes this, and sets the
+  channel of the target or adds to it. So a wheel turns another one, or a clock moves a platform up and down.
+- **Fixed objects** (`MachConn`) keep their place and turn beside the other one. Chains of them move together.
+- The original adds the values once a frame. The port takes this as 60 frames a second and scales them by the time, so that machines run
+  equally fast with 30, 60 or 144 frames; changes of places and angles are used as they are.
+- **The camera goes up and down with the ground that carries Vexx** (`FollowCamera::Rise`). The original only looks at his own speed. With its rule alone, the
+  camera was under the floor of the fast lift in the windmill.
+- On 2026-12-25 all 107 levels ran for a minute: 75 have moving objects, about 1,700 in all, none got lost, and the slowest level (`tower_3`) needs 0.03 ms a
+  frame. **Not compared** side by side with the running original.
+
 ### Uncertain
 
 - What Vexx touches is **inferred** from his three balls, moved a little down, ahead, up and along his way. The original tells it of each
@@ -397,9 +415,11 @@ All others are ignored. Rules that were found on the way:
 
 ### Missing
 
-- **Machines** (`CoCh`, `MachConn`: 673 and 494 links with `Setup`): channels of one object drive those of another, for wheels, swings and many
-  platforms. Needed: a graph of the connections that is calculated each frame, as in `machine_parts.hpp`.
-- **`Path`, `Move`, `Turn`**: objects that follow a path. Needed: a reader for the paths of a level.
+- **Rods** between wheels and pistons, and parts that are fixed at a hot point (`MachConn` with `Type` 3 to 5, `Shp`, `Thp`: 17 links), channels
+  for sounds, lights, fog, speeds and the stick, and machines that hold or move Vexx himself.
+- **Creatures that move do not bump into walls.** Schools of fish swim forward and turn at random, and in the original the walls of their
+  tank keep them inside. In the port, some swim through them.
+- **Sliding along a path** (`SlidesOnPath`): such objects stand still.
 - **Platforms that sink or tilt** under a weight (cause `Platform`), and platforms that push Vexx from the side or from below while he is
   not standing on them.
 - `ComplexRegion` (6), `SpawnActor`, levels on top of others (menus), cameras, `Screen shake`, health and hits (`JHit`, `Died`),

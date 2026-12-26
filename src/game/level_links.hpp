@@ -6,6 +6,7 @@
 //   links.Update(passed, vexx, day, output); // once a frame; the first time also all links with the cause Setup
 //
 // Objects with nothing to do cost no time. Events that are not known are ignored.
+// How objects move is in level_machines.cpp: along paths, driven by others, or by the events "Move" and "Turn".
 // The rules follow actor_grid_and_links.cpp, actor_hierarchy_behavior_suite.cpp, actor_world_motion.cpp, actor_carriers.cpp,
 // region.cpp, counters.cpp, channel_change_behaviour.cpp and the files of the events (see link_runner.hpp) of Vexx Decompiled.
 // docs/notes/links.md tells which causes and events work.
@@ -15,6 +16,8 @@
 #include "files/vector.hpp"
 #include "game/level_effects.hpp"
 #include "game/link_runner.hpp"
+#include "game/machine_formula.hpp"
+#include "game/path_follower.hpp"
 
 #include <array>
 #include <cstddef>
@@ -53,6 +56,7 @@ public:
     Vector spin{}; // degrees a second
     float opacity = 1;
     float hiddenFor = 0; // seconds; below 0 until something shows it
+    float heldFor = 0;   // seconds in which it does not go to other places; below 0 until something releases it
     bool isRendered = true, showsEffects = true, isSolid = true, isRemoved = false;
     bool isOn = true;
     std::string_view mode; // what it does; empty: nothing special
@@ -112,6 +116,30 @@ private:
     float value, low, high, duration, bounce;
     float start = 0, applied = 0, time = 0;
   };
+  struct Drive { // a channel of another object follows those of this one: CMachineConnection of the kind kChannel
+    std::size_t target;
+    MachineFormula formula;
+    // What changes are measured from. For a formula that sets a position, they stay as they were at the beginning.
+    Vector position{}, degrees{}, targetPosition{};
+  };
+  struct Fixed { // this object is fixed to another, and moves with it
+    std::size_t to = kNone;
+    bool turns = false;   // with the other
+    Vector offset{};      // in the space of the other
+    Matrix turn = kNoChange; // after that of the other
+  };
+  struct Motion { // of the events "Move" and "Turn": CMoveBehaviour and CTurnBehaviour
+    enum class Kind : std::uint8_t { Position, Middle, Follow };
+    bool isTurn = false;
+    Kind kind = Kind::Position;
+    std::size_t target = kNone;
+    float duration = 0, speed = 0;
+    Vector offset{};
+    bool isLocal = false; // the offset goes along the axes of the target
+    int hotPoint = -1;
+    float time = 0;
+    Vector start{}, end{}; // positions, or degrees
+  };
   struct Object {
     explicit Object(LinkRunner links) : runner(std::move(links)) {}
     LinkRunner runner;
@@ -123,6 +151,12 @@ private:
     bool holdsCounters = false;
     int instanceValue = 0;
     std::vector<Change> changes;
+    PathFollower follower;
+    std::vector<Drive> drives;
+    std::vector<Motion> motions;
+    Fixed fixed;
+    std::vector<std::size_t> carried; // objects that are fixed to this one
+    bool isPlacing = false;
   };
   struct Region {
     enum class Shape : std::uint8_t { Box, Sphere, Cylinder };
@@ -143,6 +177,7 @@ private:
   void UpdateRegions();
   void UpdateTouches();
   void UpdateObject(std::size_t object, float seconds);
+  void Hold(std::size_t object, float seconds); // 0 releases it
   void Work(std::size_t object); // from now on it is updated each frame, until it has nothing more to do
   bool IsIdle(const Object& object) const;
 
@@ -171,6 +206,27 @@ private:
   void SetChannel(std::size_t object, int channel, float value);
   void AddToChannel(std::size_t object, int channel, float value, float low, float high);
   std::optional<float> ReadChannel(std::size_t object, int channel) const; // for conditions, which count them differently
+
+  // In level_machines.cpp
+  bool Handles(std::size_t self, const LinkEvent& event, std::size_t target, std::uint32_t other); // false: another event
+  std::size_t FindSource(std::size_t self, const LinkEvent& event, std::size_t target, std::uint32_t other) const;
+  void StartPath(std::size_t object, const LevelPath& path);
+  void ChangePath(std::size_t object, const LinkParameters& parameters);
+  void PlaceOnPath(std::size_t object);
+  void AdvancePath(std::size_t object, float seconds);
+  void Connect(std::size_t source, std::size_t target, const LinkParameters& parameters);
+  void Disconnect(std::size_t source, std::size_t target, const LinkParameters& parameters);
+  void Attach(std::size_t source, std::size_t target, const LinkParameters& parameters);
+  void Detach(std::size_t object);
+  void FollowOther(std::size_t object); // takes the place that belongs to it on the object to which it is fixed
+  void AdvanceDrives(std::size_t object, float seconds);
+  std::optional<MachineFormula::Input> ReadInput(std::size_t object, const Drive& drive, int channel) const;
+  void WriteOutput(const Drive& drive, float value);
+  void StartMotion(std::size_t self, const LinkEvent& event, std::size_t source, std::size_t target);
+  Vector FindEnd(const Motion& motion) const; // the point where it moves or looks
+  bool AdvanceMotion(std::size_t object, Motion& motion, float seconds); // false: it is over
+  Vector PositionOf(std::size_t object, bool isMiddle) const;
+
   bool Contains(const Region& region, const Vector& point, int depth) const;
   int History(const std::string& file, int item) const;
   float Random(float low, float high);

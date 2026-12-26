@@ -1095,7 +1095,11 @@ static void TestSettings() {
 // A platform takes him along: 3 up, and a quarter turn around the middle of the level
 static void TestCarry() {
   Play play({2, 5, 0}, 0.5f, -100);
+  const Matrix before = play.View();
   play.Carry(PlaceObject({0, 3, 0}, {0, 90, 0}, {1, 1, 1}));
+  // The camera goes up with him, so that a point 3 higher is where it was in the picture.
+  for (const Vector& point : {Vector{0, 0, 0}, Vector{4, 5, 6}})
+    CHECK(Length(Transform(before, point) - Transform(play.View(), point + Vector{0, 3, 0})) < 0.001f);
   const Vexx& vexx = play.Get();
   const Matrix place = play.Place();
   CHECK(std::fabs(vexx.position[0]) < 0.001f && std::fabs(vexx.position[1] - 8) < 0.001f && std::fabs(vexx.position[2] + 2) < 0.001f);

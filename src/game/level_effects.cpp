@@ -68,6 +68,21 @@ void Apply(const TextPart& settings, RegionSettings& region) {
   region.isOn = ReadNumber(settings, "turnon", region.isOn ? 1 : 0) != 0;
 }
 
+// Objects that slide on their path when they are pushed are not supported, and stay where they are.
+struct PathSettings {
+  std::uint32_t id = 0;
+  float heldFor = 0;
+  bool slides = false;
+
+  void Apply(const TextPart& settings) {
+    if (const double number = ReadNumber(settings, "pathid", 0); number > 0 && number < 4294967296.0)
+      id = static_cast<std::uint32_t>(number);
+    slides = ReadNumber(settings, "slidesonpath", slides ? 1 : 0) != 0;
+    heldFor = Real(ReadNumber(settings, "hold", heldFor));
+  }
+  std::uint32_t Id() const { return slides ? 0 : id; }
+};
+
 class Loader {
 public:
   Loader(LinkedLevel& level, const Level::ReadFile& read) : m_level(level), m_read(read) {}
@@ -78,6 +93,7 @@ public:
     Vector scale{1, 1, 1};
     Showing showing;
     RegionSettings region;
+    PathSettings path;
   };
   struct Origin {
     Vector position{}, degrees{}, scale{1, 1, 1};
@@ -95,6 +111,11 @@ public:
     if (isNew) {
       const auto data = m_read(name, error);
       list->second = data ? ParseCompiledText(*data, error) : std::nullopt;
+      if (list->second)
+        for (const TextPart& part : *list->second)
+          if (part.name == "path")
+            if (auto path = LevelPath::Read(part))
+              m_level.paths.push_back(std::move(*path));
     }
     if (!list->second)
       return false;
@@ -142,6 +163,7 @@ private:
       else if (part.name == "actor_variables") {
         type.showing.Apply(part);
         Apply(part, type.region);
+        type.path.Apply(part);
         out.kinds = static_cast<std::uint32_t>(std::clamp(ReadNumber(part, "type", 0), 0.0, 4294967295.0));
         out.counters = static_cast<int>(std::clamp(ReadNumber(part, "counters", 0), 0.0, 1000.0));
       }
@@ -189,10 +211,15 @@ private:
     object.links = ReadLinks(part);
     Showing showing = type->showing;
     object.region = type->region;
+    PathSettings path = type->path;
+    path.Apply(part);
     if (const TextPart* settings = part.Find("actor_variables")) {
       showing.Apply(*settings);
       Apply(*settings, object.region);
+      path.Apply(*settings);
     }
+    object.pathId = path.Id();
+    object.heldFor = path.heldFor;
     object.showsEffects = showing.ShowsEffects();
     object.hiddenFor = showing.hiddenFor;
     object.isRendered = showing.isRendered;
@@ -243,6 +270,16 @@ std::size_t LinkedLevel::FindById(std::uint32_t id) const {
     if (objects[i - 1].id == id)
       return i - 1;
   return kNone;
+}
+
+const LevelPath* LinkedLevel::FindPath(std::uint32_t id) const {
+  const auto found = std::find_if(paths.begin(), paths.end(), [&](const LevelPath& path) { return id != 0 && path.Id() == id; });
+  return found == paths.end() ? nullptr : &*found;
+}
+
+const LevelPath* LinkedLevel::FindPath(std::string_view name) const {
+  const auto found = std::find_if(paths.begin(), paths.end(), [&](const LevelPath& path) { return SameName(path.Name(), name); });
+  return found == paths.end() ? nullptr : &*found;
 }
 
 std::vector<std::size_t> LinkedLevel::FindTargets(LinkTarget target, std::uint32_t id, const std::string& name, std::size_t self) const {

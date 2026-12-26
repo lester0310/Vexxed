@@ -1,0 +1,415 @@
+// How the objects of a level move: along paths, driven by other objects, fixed to them, or once to a place.
+#include "level_links.hpp"
+
+#include "collision/solid_world.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <utility>
+
+namespace vexxed {
+namespace {
+
+using namespace vector_math;
+using namespace output_channel;
+
+constexpr Vector kFullSize{1, 1, 1};
+
+Vector ColumnOf(const Matrix& m, std::size_t i) { return Direction({m[0][i], m[1][i], m[2][i]}, {}); }
+Matrix TurnOf(const Vector& degrees) { return PlaceObject({}, degrees, kFullSize); }
+Matrix Opposite(const Matrix& turn) {
+  Matrix out = kNoChange;
+  for (std::size_t i = 0; i < 3; ++i)
+    for (std::size_t j = 0; j < 3; ++j)
+      out[i][j] = turn[j][i];
+  return out;
+}
+
+bool IsIn(int channel, int first) { return channel >= first && channel < first + 3; }
+std::size_t AxisOf(int channel, int first) { return static_cast<std::size_t>(channel - first); }
+
+// ClampAngle in machine_connection.cpp, in degrees
+float ClampAngle(float angle, float low, float high) {
+  if (low >= high)
+    return angle;
+  const float positive = angle - std::floor(angle / 360) * 360;
+  if (low >= 0)
+    return std::clamp(positive, low, high);
+  if (high <= 0)
+    return std::clamp(positive == 0 ? 0 : positive - 360, low, high);
+  const float first = std::remainder(low, 360.0f), last = std::remainder(high, 360.0f);
+  return first <= last ? std::clamp(std::remainder(angle, 360.0f), first, last) : angle;
+}
+
+// Objects look towards smaller z.
+float HeadingTo(const Vector& from, const Vector& to) { return std::atan2(to[0] - from[0], to[2] - from[2]) * (180 / 3.14159265f) - 180; }
+
+float ReadFloat(const LinkParameters& parameters, std::string_view name) {
+  const double value = parameters.Number(name);
+  return std::isfinite(value) && std::fabs(value) < 1e6 ? static_cast<float>(value) : 0;
+}
+
+} // namespace
+
+// Returns true if it is one of the events of this file.
+bool LevelLinks::Handles(std::size_t self, const LinkEvent& event, std::size_t target, std::uint32_t other) {
+  switch (event.kind) {
+    case EventKind::Path:
+      if (target != m_vexx.object)
+        ChangePath(target, event.parameters);
+      return true;
+    case EventKind::ConnectChannel:
+    case EventKind::DisconnectChannel:
+    case EventKind::MachineConnect:
+    case EventKind::Move:
+    case EventKind::Turn:
+      break;
+    default:
+      return false;
+  }
+  if (event.kind == EventKind::MachineConnect && event.parameters.Integer("a") == 1) {
+    Detach(target);
+    return true;
+  }
+  const std::size_t source = FindSource(self, event, target, other);
+  if (source == kNone)
+    return true;
+  if (event.kind == EventKind::Move || event.kind == EventKind::Turn)
+    StartMotion(self, event, source, target);
+  else if (source == m_vexx.object || target == m_vexx.object || m_objects[source].state.isRemoved)
+    return true; // TODO: what Vexx carries, or what carries him without being the ground
+  else if (event.kind == EventKind::ConnectChannel)
+    Connect(source, target, event.parameters);
+  else if (event.kind == EventKind::DisconnectChannel)
+    Disconnect(source, target, event.parameters);
+  else
+    Attach(source, target, event.parameters);
+  return true;
+}
+
+std::size_t LevelLinks::FindSource(std::size_t self, const LinkEvent& event, std::size_t target, std::uint32_t other) const {
+  LinkTarget kind = event.source;
+  if (kind == LinkTarget::DrivingObject || kind == LinkTarget::DrivenByObject) { // of the target
+    self = target;
+    kind = kind == LinkTarget::DrivingObject ? LinkTarget::DrivingThis : LinkTarget::DrivenByThis;
+  }
+  const auto found = FindTargets(kind, 0, "", self, other);
+  return found.empty() ? kNone : found[0];
+}
+
+// -- Paths -----------------------------------------------------------------------------------------------------------------
+
+void LevelLinks::StartPath(std::size_t object, const LevelPath& path) {
+  Object& one = m_objects[object];
+  one.follower.Start(path, one.state.position);
+  PlaceOnPath(object);
+  Work(object);
+}
+
+void LevelLinks::PlaceOnPath(std::size_t object) {
+  Object& one = m_objects[object];
+  one.state.position = one.follower.Position();
+  if (one.follower.Path()->Turns())
+    one.state.degrees = DegreesOf(one.follower.Turn());
+  SetPlace(object);
+}
+
+// CLinkEventToChangePath::Apply
+void LevelLinks::ChangePath(std::size_t object, const LinkParameters& parameters) {
+  std::uint32_t actions = parameters.Bits("do");
+  PathFollower& follower = m_objects[object].follower;
+  if ((actions & PathFollower::kChangePath) != 0) {
+    if (const LevelPath* path = m_level.FindPath(parameters.Text("new")))
+      StartPath(object, *path);
+    actions &= ~static_cast<std::uint32_t>(PathFollower::kChangePath | PathFollower::kLeavePath);
+  }
+  if (!follower.Path())
+    return;
+  const int node = parameters.Integer("node"); // from 1; -1 is the last one
+  std::optional<std::size_t> point;
+  if (node != 0)
+    point = node < 0 ? follower.Path()->Points().size() - 1 : static_cast<std::size_t>(node - 1);
+  follower.Do(actions, point);
+  Work(object);
+}
+
+void LevelLinks::AdvancePath(std::size_t object, float seconds) {
+  Object& one = m_objects[object];
+  if (!one.state.isOn || one.state.heldFor != 0 || !one.follower.IsMoving())
+    return;
+  const LevelPath& path = *one.follower.Path();
+  const PathFollower::Reached reached = one.follower.Advance(seconds);
+  PlaceOnPath(object);
+  const auto handle = [&](CauseKind kind, std::optional<std::size_t> point) {
+    if (!point)
+      return;
+    LinkTrigger trigger;
+    trigger.kind = kind;
+    trigger.number = static_cast<int>(*point) + 1;
+    trigger.value = static_cast<int>(path.Points().size());
+    trigger.name = path.Name();
+    Handle(object, trigger);
+  };
+  handle(CauseKind::PathDepart, reached.departed);
+  handle(CauseKind::PathArrive, reached.arrived);
+}
+
+// -- Channels that drive others --------------------------------------------------------------------------------------------
+
+void LevelLinks::Connect(std::size_t source, std::size_t target, const LinkParameters& parameters) {
+  const State& state = m_objects[source].state;
+  Drive drive{target, MachineFormula(parameters), state.position, state.degrees, m_objects[target].state.position};
+  const int channel = drive.formula.TargetChannel();
+  const bool isKnown = (channel >= kX && channel <= kScale) || channel == kOpacity || IsIn(channel, kMoveX);
+  if (!isKnown || !ReadInput(source, drive, drive.formula.FirstChannel()) || !ReadInput(source, drive, drive.formula.SecondChannel()))
+    return; // not supported: speeds, sounds, light and fog
+  m_objects[source].drives.push_back(std::move(drive));
+  Work(source);
+}
+
+// CLinkEventToDisconnectChannels::Apply
+void LevelLinks::Disconnect(std::size_t source, std::size_t target, const LinkParameters& parameters) {
+  constexpr std::uint32_t kFromSource = 1, kFromTarget = 2, kAllToTarget = 4, kAllFromTarget = 8;
+  const int channel = parameters.Integer("ch");
+  std::uint32_t which = parameters.Bits("co");
+  which = which == 0 ? kAllToTarget : which;
+  const auto remove = [&](std::size_t from, std::size_t to) { // kNone: to all
+    std::erase_if(m_objects[from].drives, [&](const Drive& drive) {
+      return (to == kNone || drive.target == to) && (channel == 0 || drive.formula.TargetChannel() == channel);
+    });
+  };
+  if ((which & kFromSource) != 0)
+    remove(source, target);
+  if ((which & kFromTarget) != 0)
+    remove(target, source);
+  if ((which & kAllToTarget) != 0)
+    for (std::size_t i = 0; i < m_objects.size(); ++i)
+      remove(i, target);
+  if ((which & kAllFromTarget) != 0)
+    remove(target, kNone);
+}
+
+// CMachinePartFormula::ChannelValue. Positions and angles are measured from those that `drive` keeps.
+std::optional<MachineFormula::Input> LevelLinks::ReadInput(std::size_t object, const Drive& drive, int channel) const {
+  constexpr int kInX = 2, kInLocalX = 5, kInAngleX = 8, kInPhase = 21, kInSignedAngleX = 54;
+  const State& state = m_objects[object].state;
+  const bool isChange = !drive.formula.Sets();
+  const Vector way = state.position - drive.position;
+  if (IsIn(channel, kInX))
+    return MachineFormula::Input{way[AxisOf(channel, kInX)], isChange};
+  if (IsIn(channel, kInLocalX))
+    return MachineFormula::Input{Dot(way, ColumnOf(state.place, AxisOf(channel, kInLocalX))), isChange};
+  for (const int first : {kInAngleX, kInSignedAngleX})
+    if (IsIn(channel, first)) {
+      const std::size_t axis = AxisOf(channel, first);
+      return MachineFormula::Input{std::remainder(state.degrees[axis] - drive.degrees[axis], 360.0f), isChange};
+    }
+  if (channel == kInPhase)
+    return MachineFormula::Input{drive.formula.Phase()};
+  if (const auto value = ReadChannel(object, channel))
+    return MachineFormula::Input{*value};
+  return std::nullopt;
+}
+
+// CMachinePartFormula::ApplyValue
+void LevelLinks::WriteOutput(const Drive& drive, float value) {
+  const std::size_t object = drive.target;
+  const MachineFormula& formula = drive.formula;
+  const bool sets = formula.Sets();
+  const Vector& start = m_level.objects[object].position;
+  State& state = m_objects[object].state;
+  int channel = formula.TargetChannel();
+  if (IsIn(channel, kMoveX))
+    channel += kX - kMoveX;
+
+  if (IsIn(channel, kX)) {
+    const std::size_t axis = AxisOf(channel, kX);
+    float& position = state.position[axis];
+    position = sets ? drive.targetPosition[axis] + formula.Limit(value) : start[axis] + formula.Limit(position - start[axis] + value);
+  } else if (IsIn(channel, kLocalX)) {
+    const Vector axis = ColumnOf(state.place, AxisOf(channel, kLocalX));
+    const float along = Dot(state.position - (sets ? drive.targetPosition : start), axis);
+    state.position = state.position + axis * (formula.Limit(sets ? value : along + value) - along);
+  } else if (IsIn(channel, kAngleX)) {
+    float& angle = state.degrees[AxisOf(channel, kAngleX)];
+    angle = std::remainder(ClampAngle(sets ? value : angle + value, formula.Low(), formula.High()), 360.0f);
+  } else {
+    const float now = GetChannel(state, channel), next = formula.Limit(sets ? value : now + value);
+    if (next != now)
+      SetChannel(object, channel, next);
+    return;
+  }
+  SetPlace(object);
+}
+
+// CActor::DriveMachineParts and ConstrainByFormulaConnection
+void LevelLinks::AdvanceDrives(std::size_t object, float seconds) {
+  Object& one = m_objects[object];
+  const auto random = [this] { return Random(0, 1); };
+  std::erase_if(one.drives, [&](Drive& drive) {
+    const State& target = m_objects[drive.target].state;
+    if (target.isRemoved)
+      return true;
+    drive.formula.Advance(seconds);
+    const auto first = ReadInput(object, drive, drive.formula.FirstChannel()), second = ReadInput(object, drive, drive.formula.SecondChannel());
+    if (first && second)
+      WriteOutput(drive, drive.formula.Value(*first, *second, seconds, random));
+    if (!drive.formula.Sets()) {
+      drive.position = one.state.position;
+      drive.degrees = one.state.degrees;
+    }
+    return drive.formula.IsOver();
+  });
+}
+
+// -- Objects that are fixed to others --------------------------------------------------------------------------------------
+
+// CLinkEventToAttach::Apply and CMachineConnection::ConnectMachineParts
+void LevelLinks::Attach(std::size_t source, std::size_t target, const LinkParameters& parameters) {
+  constexpr int kOtherWayRound = 4;
+  const int action = parameters.Integer("a"), type = parameters.Integer("type"); // of ConnectionType, without kChannel
+  if (action == kOtherWayRound)
+    std::swap(source, target);
+  else if (action != 0)
+    return;
+  // TODO: the rods between wheels, and parts that meet in certain points
+  if (type > 1 || !parameters.Text("shp").empty() || !parameters.Text("thp").empty())
+    return;
+  Object &from = m_objects[source], &to = m_objects[target];
+  if ((parameters.Bits("f") & 1) != 0) {
+    to.state.degrees = from.state.degrees;
+    SetPlace(target);
+  }
+  const auto inverse = Invert(from.state.place);
+  if (source == target || to.fixed.to != kNone || !inverse)
+    return;
+  to.fixed.to = source;
+  to.fixed.turns = type == 0;
+  to.fixed.offset = Transform(*inverse, to.state.position);
+  // In this order, as in the original: it is exact if both stand in the same direction, or turn around the same axis.
+  to.fixed.turn = Multiply(TurnOf(to.state.degrees), Opposite(TurnOf(from.state.degrees)));
+  from.carried.push_back(target);
+}
+
+void LevelLinks::Detach(std::size_t object) {
+  Fixed& fixed = m_objects[object].fixed;
+  if (fixed.to == kNone)
+    return;
+  std::erase(m_objects[fixed.to].carried, object);
+  fixed = {};
+}
+
+// CMachineConnection::ApplyWeldConnection
+void LevelLinks::FollowOther(std::size_t object) {
+  Object& one = m_objects[object];
+  const State& other = m_objects[one.fixed.to].state;
+  one.state.position = Transform(other.place, one.fixed.offset);
+  if (one.fixed.turns)
+    one.state.degrees = DegreesOf(Multiply(one.fixed.turn, TurnOf(other.degrees)));
+}
+
+// -- To a place, once ------------------------------------------------------------------------------------------------------
+
+Vector LevelLinks::PositionOf(std::size_t object, bool isMiddle) const {
+  if (object != m_vexx.object)
+    return m_objects[object].state.position; // TODO: the middle
+  return isMiddle ? m_vexx.middle : Vector{m_vexx.place[0][3], m_vexx.place[1][3], m_vexx.place[2][3]};
+}
+
+// CLinkEventToMove::Apply and CLinkEventToTurn::Apply
+void LevelLinks::StartMotion(std::size_t self, const LinkEvent& event, std::size_t source, std::size_t target) {
+  const LinkParameters& parameters = event.parameters;
+  const auto find = [&](int who) { return who == 1 ? source : who == 2 ? target : who == 3 ? self : who == 6 ? m_vexx.object : kNone; };
+  const std::size_t object = find(parameters.Integer("m") + 1);
+  const int kind = parameters.Integer("k");
+  // TODO: Vexx himself, those who get faster on their way (3), and the owners of objects
+  if (object == kNone || object == m_vexx.object || m_objects[object].state.isRemoved || kind < 0 || kind > 2)
+    return;
+  Motion motion;
+  motion.isTurn = event.kind == EventKind::Turn;
+  motion.kind = static_cast<Motion::Kind>(kind);
+  motion.target = find(parameters.Integer("d"));
+  motion.duration = ReadFloat(parameters, "t");
+  motion.speed = motion.isTurn ? 0 : ReadFloat(parameters, "s");
+  motion.offset = {ReadFloat(parameters, "x"), ReadFloat(parameters, "y"), ReadFloat(parameters, "z")};
+  motion.isLocal = parameters.Integer("ok") != 0;
+  if (const std::string& name = parameters.Text("hp"); !motion.isTurn && !name.empty() && motion.target != kNone) {
+    const auto& points = m_level.objects[motion.target].type->hotPoints;
+    const auto found = std::find_if(points.begin(), points.end(), [&](const auto& point) { return SameName(point.name, name); });
+    motion.hotPoint = found == points.end() ? -1 : static_cast<int>(found - points.begin());
+  }
+  constexpr std::uint32_t kAroundY = 1;
+  if (motion.isTurn && motion.kind != Motion::Kind::Follow && (parameters.Bits("f") & kAroundY) == 0)
+    return; // it would turn around no axis
+
+  State& state = m_objects[object].state;
+  motion.start = motion.isTurn ? state.degrees : state.position;
+  motion.end = FindEnd(motion);
+  if (motion.duration <= 0 && motion.speed == 0) { // at once
+    if (motion.isTurn)
+      state.degrees[1] = HeadingTo(state.position, motion.end);
+    else
+      state.position = motion.end;
+    return SetPlace(object);
+  }
+  auto& motions = m_objects[object].motions;
+  std::erase_if(motions, [&](const Motion& old) { return old.isTurn == motion.isTurn; });
+  motions.push_back(motion);
+  Work(object);
+}
+
+// CMoveInfo::PositionToMoveTo
+Vector LevelLinks::FindEnd(const Motion& motion) const {
+  if (motion.target == kNone)
+    return motion.offset;
+  const Matrix& place = motion.target == m_vexx.object ? m_vexx.place : m_objects[motion.target].state.place;
+  Vector end = PositionOf(motion.target, motion.kind == Motion::Kind::Middle);
+  for (std::size_t i = 0; i < 3; ++i) {
+    if (motion.isLocal)
+      end = end + ColumnOf(place, i) * motion.offset[i];
+    else
+      end[i] += motion.offset[i];
+  }
+  if (motion.hotPoint >= 0) {
+    const Matrix point = PlaceHotPoint(*m_level.objects[motion.target].type, static_cast<std::size_t>(motion.hotPoint), place);
+    for (std::size_t i = 0; i < 3; ++i)
+      end[i] += point[i][3] - place[i][3];
+  }
+  return end;
+}
+
+// CMoveBehaviour::Update and CTurnBehaviour::Update
+bool LevelLinks::AdvanceMotion(std::size_t object, Motion& motion, float seconds) {
+  constexpr float kAlmost = 0.001f;
+  State& state = m_objects[object].state;
+  motion.time += seconds;
+  const float left = motion.duration - motion.time;
+  bool isOver = motion.duration > 0 && left <= kAlmost;
+  const bool follows = motion.kind == Motion::Kind::Follow;
+  if (follows && motion.target != kNone && !m_objects[motion.target].state.isRemoved)
+    motion.end = FindEnd(motion);
+
+  if (motion.isTurn) {
+    const float heading = HeadingTo(state.position, motion.end);
+    const float from = follows ? state.degrees[1] : motion.start[1];
+    const float part = isOver ? 1 : follows ? seconds / (seconds + left) : motion.time / motion.duration;
+    state.degrees[1] = from + std::remainder(heading - from, 360.0f) * part;
+    SetPlace(object);
+    return !isOver;
+  }
+  const Vector way = motion.end - state.position;
+  if (motion.speed != 0) {
+    const float length = Length(way);
+    isOver = isOver || length <= motion.speed * seconds;
+    state.position = isOver ? motion.end : state.position + way * (motion.speed * seconds / length);
+  } else if (isOver) {
+    state.position = motion.end;
+  } else {
+    state.position = follows ? state.position + way * (seconds / (seconds + left))
+                             : motion.start + (motion.end - motion.start) * (motion.time / motion.duration);
+  }
+  SetPlace(object);
+  return !isOver;
+}
+
+} // namespace vexxed

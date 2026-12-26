@@ -35,6 +35,10 @@ public:
   void Step(const SolidWorld& world, const Vector& target, const Vector& velocity, const FollowControls& controls,
             const std::optional<Vector>& ahead = {}, bool isAtSurface = false);
 
+  // The ground carries the target up or down, and the camera goes with it. The original camera does not, and is under the
+  // floor of a fast lift.
+  void Rise(float height);
+
   // The direction in which it looks, like Vexx::yaw
   float Yaw() const;
 

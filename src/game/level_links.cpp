@@ -12,14 +12,12 @@ namespace vexxed {
 namespace {
 
 using namespace vector_math;
+using namespace output_channel;
 
 constexpr float kPi = 3.14159265f;
 constexpr std::uint32_t kRendered = 64, kCollision = 128; // settings, as in A_SON and A_SOFF
 constexpr std::uint32_t kCarries = 256;                   // of TYPE: others can stand on it and move with it
 constexpr int kDayMinutes = 24 * 60;
-
-// CMachinePartFormula::OutputChannelType in machine_parts.hpp; each group stands for x, y and z
-enum Channel { kX = 1, kLocalX = 4, kAngleX = 7, kSpinX = 10, kScaleX = 13, kScale = 16, kOpacity = 18, kMoveX = 54 };
 
 std::uint32_t OtherOf(std::size_t object) { return static_cast<std::uint32_t>(object + 1); } // 0: nobody
 Vector ColumnOf(const Matrix& m, std::size_t i) { return Direction({m[0][i], m[1][i], m[2][i]}, {}); }
@@ -175,6 +173,7 @@ LevelLinks::LevelLinks(const LinkedLevel& level, std::uint32_t seed, SavedValues
     state.scale = from.scale;
     state.opacity = from.opacity;
     state.hiddenFor = from.hiddenFor;
+    state.heldFor = from.heldFor;
     state.isRendered = from.isRendered;
     state.isSolid = from.isSolid;
     state.showsEffects = from.showsEffects || from.hiddenFor != 0; // hidden ones show theirs together with the object
@@ -199,7 +198,7 @@ std::vector<bool> LevelLinks::FindShownLater(const LinkedLevel& level) {
   auto found = FindEventTargets(level, [](const LinkEvent& event) {
     return event.kind == EventKind::Unhide || event.kind == EventKind::TurnVisible || event.kind == EventKind::TurnOnCollision ||
            event.kind == EventKind::Reset || (event.kind == EventKind::Set && (event.parameters.Bits("on") & (kRendered | kCollision)) != 0) ||
-           (event.kind == EventKind::ChangeChannel && event.parameters.Integer("tach") + 1 == kOpacity);
+           ((event.kind == EventKind::ChangeChannel || event.kind == EventKind::ConnectChannel) && event.parameters.Integer("tach") + 1 == kOpacity);
   });
   for (std::size_t i = 0; i < found.size(); ++i)
     found[i] = found[i] || level.objects[i].hiddenFor > 0;
@@ -259,6 +258,9 @@ LinkTrigger LevelLinks::TriggerByVexx(CauseKind kind) const {
 }
 
 void LevelLinks::Begin() {
+  for (std::size_t i = 0; i < m_objects.size(); ++i)
+    if (const LevelPath* path = m_level.FindPath(m_level.objects[i].pathId))
+      StartPath(i, *path);
   LinkTrigger setup;
   setup.kind = CauseKind::Setup;
   HandleForAll(setup);
@@ -277,8 +279,9 @@ void LevelLinks::Update(float seconds, const Visitor* vexx, float day, Output& o
   m_day = day;
   if (m_updates == 0)
     Begin();
-  if (vexx && (m_updates == 1 || m_updates == 2)) {
-    // CJinxedLevel::Update: the player is there, and a moment later the camera
+  if (m_updates == 1 || m_updates == 2) {
+    // CJinxedLevel::Update: the player is there, and a moment later the camera. Also for a camera without Vexx, because this
+    // starts many effects, such as fire.
     LinkTrigger entered;
     entered.kind = CauseKind::Level;
     entered.bits = m_updates == 1 ? 512 : 1024;
@@ -388,6 +391,16 @@ void LevelLinks::UpdateTouches() {
     Handle(m_ground, TriggerByVexx(CauseKind::EmbarkedBy));
 }
 
+// Hold__6CActorFf and Release__6CActorFv. The time may be over already when 0 comes.
+void LevelLinks::Hold(std::size_t object, float seconds) {
+  const float before = std::exchange(m_objects[object].state.heldFor, seconds);
+  if (seconds == 0 && before != 0)
+    Handle(object, CauseKind::Released);
+  else if (seconds != 0 && before == 0)
+    Handle(object, CauseKind::Held);
+  Work(object);
+}
+
 void LevelLinks::Work(std::size_t object) {
   Object& one = m_objects[object];
   if (one.isWorking || IsIdle(one))
@@ -400,8 +413,10 @@ bool LevelLinks::IsIdle(const Object& object) const {
   const State& state = object.state;
   if (state.isRemoved || state.hiddenFor < 0) // hidden objects wait until somebody shows them
     return true;
-  return state.hiddenFor == 0 && object.timer <= 0 && object.changes.empty() && object.runner.IsIdle() &&
-         (!state.isOn || state.spin == Vector{});
+  const bool isHeld = state.heldFor < 0;
+  return state.hiddenFor == 0 && state.heldFor <= 0 && object.timer <= 0 && object.changes.empty() && object.runner.IsIdle() &&
+         object.drives.empty() && (isHeld || object.motions.empty()) &&
+         (!state.isOn || (state.spin == Vector{} && (isHeld || !object.follower.IsMoving())));
 }
 
 void LevelLinks::UpdateObject(std::size_t object, float seconds) {
@@ -413,12 +428,20 @@ void LevelLinks::UpdateObject(std::size_t object, float seconds) {
   }
   if (!one.state.IsActive())
     return;
+  if (one.state.heldFor > 0 && (one.state.heldFor -= seconds) <= 0)
+    Hold(object, 0);
+  AdvancePath(object, seconds);
+  if (!one.state.IsActive()) // because of what happens at a point of the path
+    return;
   if (one.state.isOn && one.state.spin != Vector{}) {
     one.state.degrees = one.state.degrees + one.state.spin * seconds;
     SetPlace(object);
   }
   // Setting a channel causes nothing, so the list stays as it is.
   std::erase_if(one.changes, [&](Change& change) { return !AdvanceChange(object, change, seconds); });
+  if (one.state.heldFor == 0)
+    std::erase_if(one.motions, [&](Motion& motion) { return !AdvanceMotion(object, motion, seconds); });
+  AdvanceDrives(object, seconds);
   Host host(*this, object);
   one.runner.Advance(seconds, host);
   if (one.timer > 0 && !one.state.isRemoved && (one.timer -= seconds) <= 0) {
@@ -528,6 +551,10 @@ std::vector<std::size_t> LevelLinks::FindTargets(LinkTarget target, std::uint32_
       return m_vexx.object == kNone ? std::vector<std::size_t>() : std::vector{m_vexx.object};
     case LinkTarget::Deity:
       return {0};
+    case LinkTarget::DrivingThis:
+      return m_objects[self].fixed.to == kNone ? std::vector<std::size_t>() : std::vector{m_objects[self].fixed.to};
+    case LinkTarget::DrivenByThis:
+      return m_objects[self].carried.empty() ? std::vector<std::size_t>() : std::vector{m_objects[self].carried[0]};
     case LinkTarget::Named:
       return m_level.FindTargets(target, id, name, self);
     default:
@@ -543,7 +570,7 @@ void LevelLinks::Happen(std::size_t self, const LinkEvent& event, std::uint32_t 
   if (event.kind == EventKind::Level)
     return ChangeLevel(event.parameters);
   for (const std::size_t target : FindTargets(event.target, event.id, event.targetName, self, other))
-    if (!m_objects[target].state.isRemoved)
+    if (!m_objects[target].state.isRemoved && !Handles(self, event, target, other))
       Apply(self, event, target);
 }
 
@@ -596,6 +623,10 @@ void LevelLinks::Apply(std::size_t self, const LinkEvent& event, std::size_t tar
         Handle(target, isOn ? CauseKind::TurnedOn : CauseKind::TurnedOff);
       return Work(target);
     }
+    case EventKind::Hold:
+      return Hold(target, static_cast<float>(std::clamp(parameters.Number("p1f"), -1.0, 1e6)));
+    case EventKind::Release:
+      return Hold(target, 0);
     case EventKind::Remove:
       return Remove(target);
     case EventKind::Reset:
@@ -651,6 +682,11 @@ void LevelLinks::Remove(std::size_t object) {
   one.runner.Clear();
   one.changes.clear();
   one.timer = 0;
+  one.drives.clear();
+  one.motions.clear();
+  Detach(object);
+  while (!one.carried.empty())
+    Detach(one.carried.back());
   m_output->Remove(object);
 }
 
@@ -662,7 +698,17 @@ void LevelLinks::Reset(std::size_t object) {
   std::fill(one.counters.begin(), one.counters.end(), 0);
   one.state.position = from.position;
   one.state.degrees = from.degrees;
+  one.motions.clear();
   SetPlace(object);
+  if (one.follower.Path()) {
+    one.follower.Reset();
+    PlaceOnPath(object);
+  }
+  for (Drive& drive : one.drives)
+    if (!drive.formula.Sets()) {
+      drive.position = one.state.position;
+      drive.degrees = one.state.degrees;
+    }
   State next = one.state;
   next.hiddenFor = 0;
   ChangeState(object, next);
@@ -797,11 +843,21 @@ void LevelLinks::MergeRegion(std::size_t source, std::size_t target, bool isHole
 
 void LevelLinks::SetPlace(std::size_t object) {
   State& state = m_objects[object].state;
-  state.place = PlaceObject(state.position, state.degrees, state.scale);
+  if (m_objects[object].fixed.to != kNone)
+    FollowOther(object);
+  const Matrix place = PlaceObject(state.position, state.degrees, state.scale);
+  if (place == state.place)
+    return;
+  state.place = place;
   for (Region& region : m_regions)
     if (region.object == object)
       region.inverse = Invert(state.place).value_or(Matrix{});
   m_output->Move(object);
+  if (std::exchange(m_objects[object].isPlacing, true)) // they are fixed to each other
+    return;
+  for (const std::size_t other : m_objects[object].carried)
+    SetPlace(other);
+  m_objects[object].isPlacing = false;
 }
 
 float LevelLinks::GetChannel(const State& state, int channel) const {

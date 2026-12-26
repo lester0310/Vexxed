@@ -65,6 +65,11 @@ void FollowCamera::Start(const Vector& target, float yaw) {
   m_place = eye;
 }
 
+void FollowCamera::Rise(float height) {
+  for (Vector* const position : {&eye, &lookAt, &m_place})
+    (*position)[1] += height;
+}
+
 float FollowCamera::Yaw() const { return std::atan2(eye[0] - lookAt[0], eye[2] - lookAt[2]); }
 
 void FollowCamera::Step(const SolidWorld& world, const Vector& target, const Vector& velocity, const FollowControls& controls,

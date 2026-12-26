@@ -14,6 +14,7 @@
 #include "files/level.hpp"
 #include "files/links.hpp"
 #include "files/matrix.hpp"
+#include "files/paths.hpp"
 
 #include <array>
 #include <cstddef>
@@ -21,6 +22,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace vexxed {
@@ -66,13 +68,16 @@ struct LinkedLevel {
     bool showsEffects = true;
     RegionSettings region{}; // only for regions
     float hiddenFor = 0; // seconds that it is hidden at first; below 0 until something shows it
+    float heldFor = 0;   // seconds that it does not move at first; below 0 until something releases it
     bool isRendered = true, isSolid = true; // these settings; not whether it has a model or a shape
     float opacity = 1;
     // What `place` is made of; angles in degrees
     std::array<float, 3> position{}, degrees{}, scale{1, 1, 1};
+    std::uint32_t pathId = 0; // of the path that it follows from the start; 0: none
   };
 
   std::vector<Object> objects; // the first one is the level itself
+  std::vector<LevelPath> paths;
 
   static constexpr std::size_t kNone = static_cast<std::size_t>(-1);
 
@@ -80,6 +85,9 @@ struct LinkedLevel {
   static std::optional<LinkedLevel> Load(const std::string& name, const Level::ReadFile& read, std::string& error);
 
   std::size_t FindById(std::uint32_t id) const; // kNone if there is no such object
+  // Null if there is no such path. Of several, the first counts.
+  const LevelPath* FindPath(std::uint32_t id) const;
+  const LevelPath* FindPath(std::string_view name) const;
   // The numbers of the objects that get an event or are asked by a condition; empty for those that only the running game knows.
   std::vector<std::size_t> FindTargets(LinkTarget target, std::uint32_t id, const std::string& name, std::size_t self) const;
 };

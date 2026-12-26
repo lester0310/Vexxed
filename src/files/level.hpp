@@ -91,5 +91,7 @@ struct Level {
 // The matrix of an object: first the size, then turns around z, x and y (in degrees), then the move.
 Matrix PlaceObject(const std::array<float, 3>& position, const std::array<float, 3>& degrees,
                    const std::array<float, 3>& scale);
+// The angles that PlaceObject needs for this turn. `turn` has no size.
+std::array<float, 3> DegreesOf(const Matrix& turn);
 
 } // namespace vexxed
