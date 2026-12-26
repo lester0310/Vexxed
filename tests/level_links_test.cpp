@@ -444,8 +444,39 @@ static void TestDoors() {
   CHECK(next.log.doors == std::vector<std::string>({"a.atr>Cellar"})); // menus and levels in the background are no doors
 }
 
+// The links of Vexx's own type take the hour from level to level, in the saved value 67.
+static void TestCarriedHour() {
+  Scene scene;
+  const auto text = [] { return Words("hstf", "$\\Data\\Game.hst"); };
+  scene.Add({LinkOf(Cause("Level.", {Value("an", 512)}), {Event("Calc.", {Words("f", "m1=x/1000"), Value("x", 1), Words("hf", "$\\Data\\Game.hst"), Value("hi", 67)}),
+                                                       Event("ChCh", {Value("tach", 28), Value("v", 1), Value("m", 1), Value("time", 2), Value("c", 1)})}),
+             LinkOf(Cause("Name", {Words("name", "Store")}), {Event("Calc.", {Words("f", "m2=1000*x"), Value("x", 3), Value("ch", 36)}),
+                                                             Event("Hist", {text(), Value("itm", 67), Value("fnc", 9)})})});
+  scene.vexx.object = 1;
+  scene.links = std::make_unique<LevelLinks>(scene.level);
+  scene.links->SetSaved("data\\game.hst", 67, 250);
+  const auto step = [&](int times) {
+    for (int i = 0; i < times; ++i) {
+      scene.Step();
+      scene.day = scene.links->TakeDay().value_or(scene.day);
+    }
+  };
+  step(62);
+  CHECK(std::fabs(scene.day - 0.375f) < 0.01f); // half of the way from noon after one second
+  step(62);
+  CHECK(std::fabs(scene.day - 0.25f) < 0.001f);
+  scene.day = 0.75f; // a sundial
+  step(1);
+  LinkTrigger store;
+  store.kind = CauseKind::Name;
+  store.name = "Store";
+  scene.links->Tell(1, store, scene.log);
+  CHECK(scene.day == 0.75f && scene.links->Saved("data\\game.hst", 67) == 750);
+}
+
 int main() {
   TestSaveWish();
+  TestCarriedHour();
   TestDoors();
   TestSetupAndNames();
   TestRegions();

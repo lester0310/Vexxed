@@ -239,9 +239,10 @@ bool ReadOptions(int argc, char* argv[], Options& options) {
       options.time = std::strtof(value, nullptr);
     else if (name == "--day")
       options.daySeconds = std::strtof(value, nullptr);
-    else if (name == "--hour")
+    else if (name == "--hour") {
       options.hour = std::strtof(value, nullptr);
-    else if (name == "--turn")
+      options.values.push_back({{"data\\history\\game.hst", 67}, static_cast<int>(*options.hour / 24 * 1000)}); // Vexx turns the clock to it
+    } else if (name == "--turn")
       options.turn = std::strtof(value, nullptr);
     else if (name == "--turn-speed")
       options.turnSpeed = std::strtof(value, nullptr);

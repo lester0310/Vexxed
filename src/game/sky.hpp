@@ -1,6 +1,6 @@
 // The time of day, and where the sky is: its colours, stars, sun, moon and clouds all move with the camera.
 //
-// Every level begins at noon, unless a link of its own says something else. One day takes 90 minutes.
+// Every level begins at noon, unless a link of its own says something else. Then a link of Vexx turns the clock to the saved hour. One day takes 90 minutes.
 // The rules follow jinxed_level.cpp (start and speed of the clock), cskycolorsphere_setup.cpp, fn_801aa780.cpp (colours),
 // fn_801aac70.cpp, fn_801aaf68.cpp (sun) and cinitialpositionbackdrop_updateposition.cpp (clouds) of Vexx Decompiled.
 // See docs/notes/sky.md.
