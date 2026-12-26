@@ -89,6 +89,7 @@ public:
   void Struggle(bool isStrong); // against what holds him
   void BreakFree();
   bool CanBeHurt() const;
+  float UnhurtableFor() const { return IsDying() ? 0 : m_unhurtable; } // seconds after a hit
   // He shows the heart that he has taken for some seconds, and nothing can happen to him. At the end he becomes very small.
   void Celebrate();
   void Throw(const Vector& speed); // something pushes him, such as a steam vent: this comes to his speed

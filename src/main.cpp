@@ -25,6 +25,7 @@
 #include "game/picture_effects.hpp"
 #include "game/screen_shake.hpp"
 #include "game/level_effects.hpp"
+#include "game/hit_flash.hpp"
 #include "game/hub.hpp"
 #include "game/level_time.hpp"
 #include "game/link_runner.hpp"
@@ -54,6 +55,7 @@
 #include "video/fog.hpp"
 #include "video/frame_times.hpp"
 #include "video/level_reactions.hpp"
+#include "video/hit_looks.hpp"
 #include "video/lights.hpp"
 #include "video/material.hpp"
 #include "video/model.hpp"
@@ -391,6 +393,12 @@ struct Scene {
     std::vector<std::pair<std::size_t, std::shared_ptr<const vexxed::LinkedLevel::Type>>> becoming; // objects that change into this type
   };
   std::optional<Creatures> creatures;
+  struct HitFlashes {
+    vexxed::HitLooks looks;
+    vexxed::VexxFlash vexx;
+    std::vector<vexxed::CreatureFlash> creatures; // one for each in `Creatures::all`
+  };
+  HitFlashes hits;
   // Scenes that the links of the level play: they move the camera, show texts, and can take the controller away from the player.
   std::optional<vexxed::CameraShots> shots;
   std::unique_ptr<vexxed::Stage> stage; // null: without texts
@@ -1182,6 +1190,8 @@ bool LoadVexx(vexxed::GameFiles& files, TextureCache& cache, Scene& scene, std::
     for (std::size_t i = 0; i < faceClips.size(); ++i)
       faceClips[i] = LoadFaceClip(files, *face, settings->clips[i].expressions);
   }
+  scene.hits.looks.Load([&](const std::string& name) { std::string message; return files.Read(name, message); },
+                        [&](const std::vector<std::string>& names) { return LoadTextures(files, names, cache); });
   auto textures = LoadTextures(files, character->textureNames, cache);
   auto vertices = character->vertices;
   scene.vexx = Scene::Vexx{std::move(*settings), std::move(animations), {}, std::move(face), std::move(faceClips), scene.levelCharacters.size(),
@@ -2163,6 +2173,20 @@ void DrawBehind(Scene& scene, Mtx view, float seconds) {
   vexxed::SetUpInnerCamera(camera, FarthestView(scene), view, fieldOfView);
 }
 
+// Vexx and the creatures flash after a hit.
+void ShowHits(Scene& scene, float passed) {
+  auto& [looks, vexxFlash, flashes] = scene.hits;
+  if (scene.vexx && vexxFlash.Update(passed, scene.vexx->play.Get().UnhurtableFor(), scene.vexx->settings.unhurtableTime))
+    looks.Show(scene.levelCharacters, scene.vexx->number, vexxed::HitLooks::Who::Vexx);
+  if (!scene.creatures)
+    return;
+  const auto& [all, shows, things, later, becoming] = *scene.creatures;
+  flashes.resize(shows.size());
+  for (std::size_t i = 0; i < shows.size(); ++i)
+    if (flashes[i].Update(passed, all.Get(i).health))
+      looks.Show(scene.levelCharacters, shows[i].character, vexxed::HitLooks::Who::Creature);
+}
+
 void DrawScene(const Options& options, Scene& scene, long frame, float seconds, const vexxed::CameraControls& controls,
                float passed) {
   if (scene.movie) {
@@ -2238,7 +2262,9 @@ void DrawScene(const Options& options, Scene& scene, long frame, float seconds, 
         scene.cameFrom.reset();
       if (scene.cameFrom)
         scene.cut.Swap(scene.level);
+      ShowHits(scene, passed);
       vexxed::DrawModels(scene.showsSolids ? scene.solidModels : scene.level, scene.levelCharacters, view, seconds, frame == 0 && !scene.cameFrom);
+      scene.hits.looks.Restore(scene.levelCharacters);
       vexxed::LimitDrawing(std::nullopt);
       if (scene.cameFrom)
         scene.cut.Swap(scene.level);
