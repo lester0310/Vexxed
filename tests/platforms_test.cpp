@@ -1,4 +1,4 @@
-// Tests of platforms that sink, throw Vexx, vanish and carry, and of the shaking picture. Needs no game files.
+// Tests of platforms that sink, throw Vexx, and fall, and of the shaking picture. Needs no game files.
 #include "game/level_links.hpp"
 #include "game/screen_shake.hpp"
 #include "link_builder.hpp"
@@ -80,6 +80,10 @@ static void TestSinking() {
 struct Log : LevelLinks::Output {
   std::vector<VexxOrder> orders;
   int shakes = 0;
+  float ground = -1000;
+  std::optional<Bump> FindBump(const Vector& from, const Vector& way, float radius) override {
+    return from[1] + way[1] - radius < ground ? std::optional(Bump{0, {0, 1, 0}, 0}) : std::nullopt;
+  }
   void OrderVexx(const VexxOrder& order) override { orders.push_back(order); }
   void Direct(std::size_t, const LinkEvent& event) override { shakes += event.kind == EventKind::ScreenShake; }
 };
@@ -136,19 +140,24 @@ static void TestBouncer() {
   CHECK(scene.log.orders.size() == 2); // again
 }
 
-// It falls apart under him, and is there again later, but not while he is at its place.
-static void TestCrumbling() {
-  Scene scene({Value("embarks", 3), Value("embarkdelay", 0.35), Value("disembarks", 5), Value("disembarkdelay", 1)});
+// It falls when he steps on it, and is back later, but not while he is at its place.
+static void TestFalling() {
+  Scene scene({Value("embarks", 3), Value("embarkdelay", 0.35), Value("disembarks", 5), Value("disembarkdelay", 1), Value("gravity", 1)});
   scene.Step(true, 3);
-  CHECK(scene.Get().IsSolid());
-  scene.Step(true, 2);
-  CHECK(!scene.Get().IsSolid());
+  CHECK(Near(scene.Get().position[1], 0));
+  scene.Step(true, 7);
+  CHECK(scene.Get().position[1] < -0.5f && scene.Get().IsSolid());
   scene.vexx.middle = {0, 0.2f, 0};
   scene.Step(false, 15);
-  CHECK(!scene.Get().IsSolid());
+  CHECK(scene.Get().position[1] < -5);
   scene.vexx.middle = {0, 5, 0};
   scene.Step(false, 2);
-  CHECK(scene.Get().IsSolid());
+  CHECK(Near(scene.Get().position[1], 0));
+  scene.Step(false, 5);
+  CHECK(Near(scene.Get().position[1], 0));
+  scene.log.ground = -3;
+  scene.Step(true, 30);
+  CHECK(scene.Get().position[1] < -1 && scene.Get().position[1] > -3); // it lies on the ground
 }
 
 static void TestShaking() {
@@ -176,7 +185,7 @@ int main() {
   TestSettings();
   TestSinking();
   TestBouncer();
-  TestCrumbling();
+  TestFalling();
   TestShaking();
   std::printf(failures == 0 ? "All tests passed\n" : "%d checks failed\n", failures);
   return failures == 0 ? 0 : 1;

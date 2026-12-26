@@ -1,4 +1,4 @@
-// Platforms that do something when Vexx stands on them: they sink under his weight, fall apart and come back, or start on
+// Platforms that do something when Vexx stands on them: they sink under his weight, fall down and come back, or start on
 // their path. Without graphics. The rules follow CPlatformBehaviour in PlatformBehaviour.cpp of Vexx Decompiled.
 #pragma once
 
@@ -11,8 +11,8 @@ namespace vexxed {
 
 struct PlatformSettings {
   enum class Sinking { No, Evenly, Faster }; // SagType
-  enum class Entered { Nothing, Goes, Stops, Vanishes, Appears };
-  enum class Left { Nothing, Stops, Goes, GoesToStart, Vanishes, Appears };
+  enum class Entered { Nothing, Goes, Stops, Falls, ComesBack };
+  enum class Left { Nothing, Stops, Goes, GoesToStart, Falls, ComesBack };
   static constexpr std::uint32_t kBeginsAgain = 1, kEndsOther = 2; // what a new wait does
 
   Sinking sinking = Sinking::No;
@@ -26,6 +26,7 @@ struct PlatformSettings {
   Left whenLeft = Left::Nothing;
   float enteredDelay = 0, leftDelay = 0; // seconds
   std::uint32_t enteredBits = 0, leftBits = 0;
+  float gravity = 0;       // while it falls
   Vector middle{}, size{}; // of the model
 
   void Apply(const TextPart& settings); // actor_variables, first of the type and then of the object

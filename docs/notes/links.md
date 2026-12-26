@@ -353,9 +353,10 @@ These rules come from `PlatformBehaviour.cpp`, `ScreenShake.cpp` and `scene_part
 - **Steam vents and other bouncers** are such plates. The cause `Platform` with `C` 1 comes when it is all the way down, and its links are
   `Screen shake`, `Force impulse` (23 to 25 upwards) and the mode `nudged_intentional`, in which the jump button changes nothing about his height.
   He flies up about 11 units.
-- **Answers.** `embarks` is what it does when somebody steps on it: 1 starts on its path, 2 stops, 3 vanishes, 4 appears. `disembarks` when he leaves:
-  1 stops, 2 starts, 3 goes back to the start, 4 vanishes, 5 appears. `embarkdelay` and `disembarkdelay` are the seconds before that. It does not
-  appear where Vexx is; then it tries again each 0.1 seconds.
+- **Answers.** `embarks` is what it does when somebody steps on it: 1 starts on its path, 2 stops, 3 falls down, 4 comes back. `disembarks` when he leaves:
+  1 stops, 2 starts, 3 goes back to the start, 4 falls down, 5 comes back. `embarkdelay` and `disembarkdelay` are the seconds before that. It does not
+  come back while Vexx is in its place; then it tries again each 0.1 seconds. In the port, only the middle of
+  its lower side feels the ground, and it lies still there.
 - **Shaking** moves the point at which the camera looks, to the side (bit 1 of `ShakeDirections`) and up (bit 2). `ShakeType` 1 goes round, 0 to
   and fro between limits that are left to chance. It gets weaker until `Time` is over. `InTime` and `OutTime` do nothing in the original either.
 - **Held** (`Hold`): Vexx stays exactly at his place, also when he swims. Before, he drifted on, and at the door under water of the first level he

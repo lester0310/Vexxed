@@ -49,10 +49,34 @@ LevelLinks::Platform* LevelLinks::PlatformOf(std::size_t object) {
   return found == m_platforms.end() ? nullptr : &*found;
 }
 
-void LevelLinks::ShowPlatform(const Platform& platform, bool isShown) {
-  State next = m_objects[platform.object].state;
-  next.hiddenFor = isShown ? 0.0f : -1.0f;
-  ChangeState(platform.object, next);
+// The original calls it "disappear", but it only lets go of the platform.
+void LevelLinks::DropPlatform(const Platform& platform) {
+  m_objects[platform.object].gravity = platform.settings->gravity;
+  Hold(platform.object, 0);
+}
+
+// Only the middle of its lower side feels the ground, from a little below it, so that it does not feel itself.
+bool LevelLinks::LandsPlatform(const Platform& platform, const Vector& way) {
+  constexpr float kRadius = 0.2f, kGap = 0.1f;
+  const PlatformSettings& settings = *platform.settings;
+  Object& one = m_objects[platform.object];
+  const Vector low = Transform(one.state.place, {settings.middle[0], settings.middle[1] - settings.size[1] / 2, settings.middle[2]});
+  if (!one.state.isSolid || !m_output->FindBump(low - Vector{0, kRadius + kGap, 0}, way, kRadius))
+    return false;
+  one.state.speed = {};
+  one.gravity = 0;
+  return true;
+}
+
+bool LevelLinks::BringPlatformBack(const Platform& platform) {
+  if (IsVexxInside(platform))
+    return false;
+  Object& one = m_objects[platform.object];
+  one.gravity = 0;
+  one.state.speed = {};
+  one.state.heldFor = m_level.objects[platform.object].heldFor;
+  Reset(platform.object);
+  return true;
 }
 
 // DoEmbarkationResponse and DoDisembarkationResponse
@@ -66,12 +90,10 @@ void LevelLinks::AnswerEntering(Platform& platform) {
       follower.Do(platform.settings->whenEntered == Entered::Goes ? PathFollower::kGo | PathFollower::kNeverStopAt : PathFollower::kStop, {});
     Work(platform.object);
     break;
-  case Entered::Vanishes: ShowPlatform(platform, false); break;
-  case Entered::Appears:
-    if (IsVexxInside(platform))
+  case Entered::Falls: DropPlatform(platform); break;
+  case Entered::ComesBack:
+    if (!BringPlatformBack(platform))
       platform.untilEntered = 0.1f;
-    else
-      ShowPlatform(platform, true);
     break;
   case Entered::Nothing: break;
   }
@@ -92,21 +114,19 @@ void LevelLinks::AnswerLeaving(Platform& platform) {
       follower.Do(PathFollower::kStopAt, 0);
     Work(platform.object);
     break;
-  case Left::Vanishes: ShowPlatform(platform, false); break;
-  case Left::Appears:
-    if (IsVexxInside(platform))
+  case Left::Falls: DropPlatform(platform); break;
+  case Left::ComesBack:
+    if (!BringPlatformBack(platform))
       platform.untilLeft = 0.1f;
-    else
-      ShowPlatform(platform, true);
     break;
   case Left::Nothing: break;
   }
 }
 
-// fn_80112290: a platform does not appear where he is.
+// fn_80112290: a platform does not come back to where he is.
 bool LevelLinks::IsVexxInside(const Platform& platform) const {
   constexpr float kRadius = 0.45f;
-  const Matrix& place = m_objects[platform.object].state.place;
+  const Matrix& place = m_level.objects[platform.object].place;
   const Vector away = m_vexx.middle - Vector{place[0][3], place[1][3], place[2][3]};
   for (std::size_t axis = 0; axis < 3; ++axis) {
     const Vector along = {place[0][axis], place[1][axis], place[2][axis]};
