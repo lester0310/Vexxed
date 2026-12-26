@@ -916,7 +916,7 @@ void StrikeAll(Scene& scene, const vexxed::Blow& blow) {
   if (scene.creatures)
     scene.creatures->all.Strike(blow);
   if (scene.reactions)
-    scene.reactions->Feel({blow.from, blow.to, blow.radius, static_cast<int>(blow.kind), blow.number, blow.damage > 0,
+    scene.reactions->Feel({blow.from, blow.to, blow.radius, static_cast<int>(blow.kind), blow.number, blow.damage,
                            scene.links->objects[scene.vexxEffects->object].id});
 }
 

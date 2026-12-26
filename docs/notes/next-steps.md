@@ -26,7 +26,7 @@ In the main checkout four files have changes that are not from this work: `docs/
 
 1. **Second world from start to finish.** The first level can be finished; nobody has tried another one as a whole. Take Dragonsreach: list its hearts, play each with a
    script, and repair what stops him.
-2. **Objects with health**: causes `Damage` and `Died`, for things that break or burn, such as ropes.
+2. **The two targets in `ac3`** (`DummyEnemy.atr`): he strikes at their place, and nothing happens. The ropes in Rib City work.
 3. **Rifts**: a closed one must be solid; a strip of ground is missing after one; the world behind it does not move.
 4. **The display**: the bar for the power of the claws, the name of a world when he enters it, the heart for 100 shards after a restart.
 5. **Links that do nothing yet**: `Rumble` (132 times), `RegSrng` (46, springs between objects), `jfeat` (27), `snd` (20), `Mesh` for other objects than Vexx (14).
