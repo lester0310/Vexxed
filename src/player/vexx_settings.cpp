@@ -191,6 +191,23 @@ std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file
       {"hstime", settings.unhurtableTime},
       {"fflinchinitialzvelocity", settings.flinchSpeed},
       {"fflinchtimetodecelerate", settings.flinchTime},
+      {"fstonegravityscale", settings.stoneGravity},
+      {"fstonemaxhvelocity", settings.stoneSpeed},
+      {"fstoneacceleratetofullruntime", settings.stoneSpeedUpTime},
+      {"fstonesideaircontattenuate", settings.stoneSideControl},
+      {"fpowerupmaxunderwaterswimforce", settings.suitForce},
+      {"fpowerupunderwaterturnrate", settings.suitTurnSpeed},
+      {"fpowerupunderwatermaxturnrate", settings.mostSuitTurnSpeed},
+      {"fpowerupunderwaterpitchblend", settings.suitPitchBlend},
+      {"fpowerupunderwatermaxpitchblend", settings.mostSuitPitchBlend},
+      {"fwaterburstleapinitialyvelocity", settings.burstSpeed},
+      {"fburstleapnohorzvelocitypitch", settings.burstSteepest},
+      {"fstonedensity", settings.stoneDensity},
+      {"fglidingmaximumforwardspeed", settings.glideSpeed},
+      {"fglidingforwardacceleration", settings.glideSpeedUp},
+      {"fglidingmaxpitch", settings.glideSteepest},
+      {"fglidingmaxturnrate", settings.glideTurnSpeed},
+      {"fglidingmingroundclearance", settings.glideClearance},
   };
   for (const auto& [name, value] : kNumbers) {
     const TextPart* number = numbers->Find(name);
@@ -202,6 +219,13 @@ std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file
     }
     value = static_cast<float>(read);
   }
+
+  const TextPart* const fallSpeed = numbers->Find("fglidingminfallspeed");
+  if (!fallSpeed || !(fallSpeed->Number() < 0) || !(fallSpeed->Number() > -1000)) {
+    error = "the settings of Vexx have no valid fglidingminfallspeed";
+    return std::nullopt;
+  }
+  settings.glideFallSpeed = static_cast<float>(fallSpeed->Number());
 
   constexpr struct {
     Clip clip;
@@ -247,7 +271,10 @@ std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file
       {Clip::Flinch, "flinch"},       {Clip::FlinchBackwards, "flinch_backwards"},
       {Clip::KnockedBack, "knocked_back"}, {Clip::KnockedBackLand, "knocked_back_land"},
       {Clip::GetUp, "knocked_back_getup"}, {Clip::Dangle, "dangle_idle"}, {Clip::Shocked, "shocked"}, {Clip::Struggle, "inhibitor_shake"},
-      {Clip::BreakFree, "inhibitor_break"}, {Clip::Burn, "on_fire"}, {Clip::FakeRun, "fake_run"}, {Clip::Die, "death"},
+      {Clip::BreakFree, "inhibitor_break"}, {Clip::Burn, "on_fire"}, {Clip::FakeRun, "fake_run"},
+      {Clip::GetGlide, "get_glide_powerup"}, {Clip::GetStone, "get_stone_powerup"}, {Clip::GetSwim, "get_swim_powerup"},
+      {Clip::BurstLeap, "water_burst_leap"},
+      {Clip::StoneRun, "stone_run"},  {Clip::Glide, "glide"}, {Clip::GlideDive, "glide_dive"}, {Clip::GlideBrake, "glide_brake"}, {Clip::Die, "death"},
       {Clip::Celebrate, "activate_shaman"},
   };
   static_assert(sizeof(kModes) / sizeof(kModes[0]) == kClips);

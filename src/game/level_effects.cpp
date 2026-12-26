@@ -271,6 +271,7 @@ private:
         constexpr std::uint32_t kWorld = 2;
         out.isWorld = (out.kinds & kWorld) != 0 || ReadNumber(part, "isworld", 0) != 0;
         out.counters = static_cast<int>(std::clamp(ReadNumber(part, "counters", 0), 0.0, 1000.0));
+        out.health = static_cast<float>(std::clamp(ReadNumber(part, "health", 0), 0.0, 1e6));
       }
     }
     if (const TextPart* shapes = actor->Find("cols"); shapes && ((out.kinds & LinkedLevel::kPickup) != 0 || LinkedLevel::IsFire(out)))
@@ -345,6 +346,8 @@ private:
       object.group = static_cast<int>(std::clamp(ReadNumber(*settings, "a_gn", 0), 0.0, 255.0));
       if (settings->Find("counters"))
         object.counters = static_cast<int>(std::clamp(ReadNumber(*settings, "counters", 0), 0.0, 1000.0));
+      if (settings->Find("health"))
+        object.health = static_cast<float>(std::clamp(ReadNumber(*settings, "health", 0), 0.0, 1e6));
     }
     if (type->shared->code == "Deity") {
       m_level.fog = type->fog;
@@ -400,6 +403,8 @@ int CountSpares(const std::string& file, int makers) {
     return 3;
   if (isIn("\\smfireball\\") || isIn("\\crosshair\\") || isIn("\\firedamage\\"))
     return 8;
+  if (isIn("\\jinx\\powerups\\")) // the rock that closes around him, and his wings
+    return 1;
   constexpr int kMost = 128; // the first level makes 100 shards at once
   return isIn("\\pickups\\") || isIn("\\shardheartget\\") || isIn("\\shards_newdefaults\\") ? std::clamp(makers, 1, kMost) : 0;
 }
@@ -488,7 +493,10 @@ std::vector<Level::Object> LinkedLevel::Spares() const {
 
 bool LinkedLevel::IsFire(const Type& type) { return SameName(type.code, kFireball) || type.file == Creature::kFireballFile; }
 
-std::string LinkedLevel::SpawnedFile(const LinkEvent& event) { return FileName(event.parameters.Text("actor")); }
+std::string LinkedLevel::SpawnedFile(const LinkEvent& event) {
+  const std::string name = FileName(event.parameters.Text("actor"));
+  return name.starts_with("actors\\") ? "data\\" + name : name;
+}
 
 std::shared_ptr<const LinkedLevel::Type> LinkedLevel::NextTypeOf(const LinkEvent& event) const {
   const auto found = event.kind == EventKind::RespawnGame ? laterTypes.find(FileName(event.parameters.Text("r"))) : laterTypes.end();

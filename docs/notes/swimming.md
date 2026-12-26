@@ -63,3 +63,15 @@ His splashes, bubbles and sounds start by themselves with the modes and animatio
 - Small differences on purpose: he straightens up in some steps at the surface instead of at once, and the surface is
   found more exactly, because he trembled.
 - None of this was compared with the running original game yet.
+
+## The picture under water
+
+Regions around the water hear when the camera enters them (`types=4096`), and start the event `PostWW` in 18 levels. The rules are in `WaterWarpFullscreenEffect.cpp`
+and `water_warp.cpp`, the port's in `src/game/water_warp.cpp` and `src/video/picture_effects.cpp`: the finished picture of the level is drawn again on a grid of 3 by 3
+cells and multiplied by a colour. Each of the 16 points takes its part of the picture from a place that swings up to 3 % along a line, and the line turns. So that
+nothing from outside of the picture is needed, 3 % are cut off at each edge. The display is drawn later and stays still.
+
+- `rs` and `ws` are speeds, but the original uses them when it creates the effect, and the event sets them after that. So they change nothing, even where they are 100.
+- The blur of the shatterspheres is an effect of the same kind, see [links.md](links.md). An effect that starts ends the others, except with `gF` 1.
+
+Seen in the port in three levels, among them Dragonsreach and the outside of world 3, where it gets rather dark. Not compared with the running original.

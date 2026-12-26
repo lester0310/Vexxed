@@ -1,0 +1,91 @@
+#include "picture_effects.hpp"
+
+#include "picture.hpp"
+
+#include <dolphin/gx.h>
+
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+
+namespace vexxed {
+namespace {
+
+// What is drawn next, in triangles, shows the picture as it is now, multiplied by `color`.
+void UseFinishedPicture(const Vector& color, std::uint8_t opacity) {
+  constexpr auto kWidth = static_cast<u16>(kScreenWidth), kHeight = static_cast<u16>(kScreenHeight);
+  static std::uint8_t name; // Aurora only uses its address, as the name of the picture
+  GXSetTexCopySrc(0, 0, kWidth, kHeight);
+  GXSetTexCopyDst(kWidth, kHeight, GX_TF_RGBA8, GX_FALSE);
+  GXCopyTex(&name, GX_FALSE);
+  GXTexObj picture;
+  GXInitTexObj(&picture, &name, kWidth, kHeight, GX_TF_RGBA8, GX_CLAMP, GX_CLAMP, GX_FALSE);
+  GXInitTexObjLOD(&picture, GX_LINEAR, GX_LINEAR, 0, 0, 0, GX_FALSE, GX_FALSE, GX_ANISO_1);
+
+  SetUpFlatDrawing();
+  GXLoadTexObj(&picture, GX_TEXMAP0);
+  GXSetNumTexGens(1);
+  GXSetTexCoordGen(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_IDENTITY);
+  GXSetNumTevStages(1);
+  GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
+  GXSetTevOp(GX_TEVSTAGE0, GX_MODULATE);
+  GXSetNumChans(1);
+  GXSetChanCtrl(GX_COLOR0A0, GX_FALSE, GX_SRC_REG, GX_SRC_REG, GX_LIGHT_NULL, GX_DF_NONE, GX_AF_NONE);
+  const auto byte = [&](std::size_t i) { return static_cast<u8>(std::clamp(color[i], 0.0f, 1.0f) * 255); };
+  GXSetChanMatColor(GX_COLOR0A0, GXColor{byte(0), byte(1), byte(2), opacity});
+
+  GXClearVtxDesc();
+  GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
+  GXSetVtxDesc(GX_VA_TEX0, GX_DIRECT);
+  GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
+  GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX0, GX_TEX_ST, GX_F32, 0);
+}
+
+void DrawWaterWarp(const WaterWarp& warp) {
+  UseFinishedPicture(warp.Color(), 255);
+  constexpr std::size_t kCells = WaterWarp::kSide - 1;
+  const float side = SideWidth(), width = kScreenWidth + 2 * side;
+  const auto point = [&](std::size_t row, std::size_t column) {
+    const auto [u, v] = warp.PartAt(row, column);
+    GXPosition3f32(width * static_cast<float>(column) / kCells - side, kScreenHeight * static_cast<float>(row) / kCells, 0);
+    GXTexCoord2f32(u, v);
+  };
+  GXBegin(GX_TRIANGLES, GX_VTXFMT0, kCells * kCells * 6);
+  for (std::size_t row = 0; row < kCells; ++row)
+    for (std::size_t column = 0; column < kCells; ++column) {
+      point(row, column), point(row, column + 1), point(row + 1, column + 1);
+      point(row, column), point(row + 1, column + 1), point(row + 1, column);
+    }
+  GXEnd();
+}
+
+// Eight times, each turned a little further and a quarter as strong
+void DrawRadialBlur(const Vector& color) {
+  UseFinishedPicture(color, 64);
+  constexpr int kTimes = 8;
+  const float side = SideWidth(), width = kScreenWidth + 2 * side;
+  GXBegin(GX_TRIANGLES, GX_VTXFMT0, kTimes * 6);
+  for (int i = 0; i < kTimes; ++i) {
+    const float angle = (-3 + 6 * static_cast<float>(i) / kTimes) * 3.14159265f / 180;
+    const float sine = std::sin(angle), cosine = std::cos(angle);
+    const auto point = [&](float right, float down) { // -1 or 1. The original turns the places in the picture as if it were a square.
+      const float x = right * width / kScreenWidth / 2, y = down / 2;
+      GXPosition3f32((right + 1) / 2 * width - side, (down + 1) / 2 * kScreenHeight, 0);
+      GXTexCoord2f32(0.5f + (x * cosine - y * sine) * kScreenWidth / width, 0.5f + x * sine + y * cosine);
+    };
+    point(-1, -1), point(1, -1), point(1, 1);
+    point(-1, -1), point(1, 1), point(-1, 1);
+  }
+  GXEnd();
+}
+
+} // namespace
+
+void DrawPictureEffects(const PictureEffects& effects) {
+  if (effects.Water().IsOn())
+    DrawWaterWarp(effects.Water());
+  if (effects.Blur())
+    DrawRadialBlur(*effects.Blur());
+}
+
+} // namespace vexxed

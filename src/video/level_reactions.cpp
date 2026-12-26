@@ -23,8 +23,12 @@ void LevelReactions::AddSolid(std::size_t object, std::size_t solid, bool isGhos
   m_solids.push_back({object, solid, isGhost, LevelLinks::FeelsTouch(m_scene.level.objects[object])});
   const LinkedLevel::Object& own = m_scene.level.objects[object];
   constexpr std::uint32_t kCreature = 32 | 64;
-  m_solids.back().feelsStrikes = LinkRunner(&own.links, own.type ? &own.type->links : nullptr).Has(CauseKind::HitByVexx) &&
-                                 !(own.type && (own.type->kinds & kCreature) != 0);
+  if (own.type && !own.type->creature && (own.type->kinds & kCreature) == 0) {
+    const LinkRunner links(&own.links, &own.type->links);
+    const bool feelsDamage = links.Has(CauseKind::Damaged) || links.Has(CauseKind::Died);
+    m_solids.back().health = feelsDamage ? own.health.value_or(own.type->health) : 0;
+    m_solids.back().feelsStrikes = links.Has(CauseKind::HitByVexx) || m_solids.back().health > 0;
+  }
   m_scene.solids.SetSolid(solid, !isGhost && m_links.Get(object).IsSolid());
 }
 
@@ -122,7 +126,7 @@ void LevelReactions::Feel(const ObjectBlow& strike) {
   trigger.kind = CauseKind::HitByVexx;
   trigger.other = strike.vexx;
   trigger.number = strike.attack;
-  trigger.bits = strike.hasDamage ? 1 : 2;
+  trigger.bits = strike.damage > 0 ? 1 : 2;
   for (Solid& solid : m_solids) {
     if (!solid.feelsStrikes || solid.struck == strike.number)
       continue;
@@ -133,6 +137,17 @@ void LevelReactions::Feel(const ObjectBlow& strike) {
       continue;
     solid.struck = strike.number;
     m_links.Tell(solid.object, trigger, *this);
+    if (solid.health <= 0 || strike.damage <= 0)
+      continue;
+    solid.health = std::max(solid.health - strike.damage, 0.0f);
+    LinkTrigger damage = trigger;
+    damage.kind = CauseKind::Damaged;
+    damage.kinds = 9; // those of Vexx, from data\actors\jinx\jinx.atr
+    damage.health = solid.health;
+    m_links.Tell(solid.object, damage, *this);
+    damage.kind = CauseKind::Died;
+    if (solid.health == 0)
+      m_links.Tell(solid.object, damage, *this);
   }
 }
 

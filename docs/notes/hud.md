@@ -72,7 +72,6 @@ a fall that costs a life. **Not seen:** an extra life, and 100 shards.
 - **The last life**: see "Things that hurt Vexx" in [links](links.md).
 - The bar for the power of his claws (`game.hst` 96, 97) is not shown.
 - While he takes a heart: the lightning on his hands, the light of his glove, and moving up and down by 0.2 m.
-- He does not blink while nothing can hurt him.
 - Objects with the setting `A_ALP` below 1 are now drawn translucent, also those that have nothing to do with this. That should be right, but only
   a few were looked at.
 - If more than 12 lights fly at once, the first ones end early.

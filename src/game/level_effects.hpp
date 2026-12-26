@@ -73,6 +73,7 @@ struct LinkedLevel {
     std::uint32_t kinds = 0; // the bits of its setting TYPE
     bool isWorld = false;    // it belongs to the level, and is lit like it
     int counters = 0;        // how many it has
+    float health = 0;        // 0: nothing can damage it
     std::vector<Mode> modes;
     bool isCharacter = false; // its model has a skeleton: hot points with a bone move with it
     Vector scale{1, 1, 1};    // of all its objects, before their own
@@ -110,6 +111,7 @@ struct LinkedLevel {
     std::optional<TextPart> camera = {};
     std::optional<TextPart> portal = {};
     std::optional<int> counters = {};      // how many it has, if that is not as in its type
+    std::optional<float> health = {};      // the same for this
     int group = 0; // that the event "Group." shows and hides together; 0: none
     std::uint32_t pathId = 0; // of the path that it follows from the start; 0: none
     OwnValue own = {};

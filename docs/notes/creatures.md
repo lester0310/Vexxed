@@ -152,7 +152,7 @@ loses a life and starts again at the beginning of the level. A creature that die
 - What the flags `mf` of an animation mean. Here all of its way counts, but the height only for those that fly.
 - Obstacles in the air, for those that fly: they only slide along walls and keep away from the ground.
 - Creatures do not push each other. Their faces do not move. Only a Blast Bug's lightning joins two of them.
-- Missing: Vexx blinking after a hit. For his health on the screen, lives and hearts see [hud](hud.md).
+- For his health on the screen, lives and hearts see [hud](hud.md).
 - Yabu: missing are the legs of a spider that grow out of him at the end.
   *Inferred:* the wraiths of the end are gone one second after their leap; the original waits until they are transparent.
 - The monster: missing are the turning of its head to him and the shadow that shows where it comes down (`YabuShadow`).
@@ -181,3 +181,14 @@ Two mistakes that this test and the clips showed:
 - A link of the game pushes a Podling forward during its attack. The port put it at the new place without looking for walls, so two of them went
   into the edge of a pool in Dragonsreach, fell through the ground and died. Now such a push is a part of its next step (`Creature::Carry`), and
   walls stop it. The test of all levels has no links, so it could not show this.
+
+## Flashes after a hit
+
+`src/game/hit_flash.hpp` says when, and `src/video/hit_looks.cpp` gives all parts of a character one other material for that picture: red for Vexx, white for a creature.
+The models `actors\creatures\hit-flash\vexx-material1.atf` to `3` and `ctr-material1.atf` to `3` have them, for materials with one, two and three layers.
+
+- Vexx (`CPlayerObject::Render`): while nothing can hurt him, two pictures red, then 1 to 15 pictures as usual: fewer at first, more at the end.
+- Creatures (`CCreature::Render`): every second picture for 0.2 seconds, when they lose health.
+- The original counts pictures. The port takes 60 in a second, whatever the display does.
+
+Seen in the port in Dragonsreach, both picture by picture. Not compared with the running original.
