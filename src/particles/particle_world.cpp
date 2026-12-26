@@ -57,7 +57,7 @@ ParticleWorld::Handle ParticleWorld::Start(std::size_t effect, const Matrix& pla
   if (root == kNone)
     return 0;
   m_roots.push_back(root);
-  return static_cast<Handle>(m_live[root].version) << 32 | (root + 1);
+  return MakeHandle(root);
 }
 
 void ParticleWorld::Move(Handle effect, const Matrix& place) {
@@ -274,6 +274,34 @@ void ParticleWorld::Update(float passed, const Camera& camera) {
     Delete(root);
     return true;
   });
+  UpdateTrails(passed);
+}
+
+void ParticleWorld::UpdateTrails(float passed) {
+  std::erase_if(m_trails, [&](ActiveTrail& one) {
+    const std::size_t index = Find(one.particle);
+    if (index == kNone || m_live[index].ending) {
+      one.trail.Update(passed, nullptr);
+    } else {
+      const Live& live = m_live[index];
+      const Trail::Source source{vexxed::Move(live.base), live.roll, live.scale, std::nullopt};
+      one.trail.Update(passed, &source);
+    }
+    return one.trail.IsOver();
+  });
+}
+
+const std::vector<ParticleWorld::TrailQuad>& ParticleWorld::TrailQuads() {
+  m_trailQuads.clear();
+  for (const ActiveTrail& one : m_trails) {
+    const auto& [settings, firstPicture] = m_library->Trails()[one.kind];
+    m_onePart.clear();
+    one.trail.AddQuads(m_camera.position, m_onePart);
+    const std::size_t picture = firstPicture == kNone ? kNone : firstPicture + static_cast<std::size_t>(one.trail.Picture());
+    for (const Trail::Quad& quad : m_onePart)
+      m_trailQuads.push_back({quad, picture, settings.blend});
+  }
+  return m_trailQuads;
 }
 
 bool ParticleWorld::CanSee(const Vector& middle, float radius) const {
@@ -302,7 +330,8 @@ void ParticleWorld::Advance(std::size_t index, double now) {
   // The original keeps particles that can do nothing any more until the level ends.
   Live& live = m_live[index];
   const Particle& settings = m_library->Kinds()[live.kind].settings;
-  if (settings.invisible && live.children == 0 && (live.emitter == kNone || live.finished) && !settings.endsAfterLifetime)
+  if (settings.invisible && live.children == 0 && (live.emitter == kNone || live.finished) && !settings.endsAfterLifetime &&
+      m_library->Kinds()[live.kind].trail == kNone)
     live.alive = false;
 }
 
@@ -336,6 +365,8 @@ bool ParticleWorld::AdvanceSelf(std::size_t index, double now) {
       live.local = Multiply(ParentBase(live), live.local);
     if (settings.physics)
       StartPhysics(live, kind);
+    if (kind.trail != kNone)
+      m_trails.push_back({Trail(m_library->Trails()[kind.trail].settings, m_chance), kind.trail, MakeHandle(index)});
   }
   if (settings.align == Particle::Align::Collide) {
     live.base = settings.followsParent ? Multiply(ParentBase(live), live.local) : live.local;

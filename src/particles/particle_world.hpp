@@ -8,6 +8,7 @@
 #include "files/vector.hpp"
 #include "particles/emitter_shape.hpp"
 #include "particles/particle_library.hpp"
+#include "particles/trail.hpp"
 #include "video/view_area.hpp"
 
 #include <array>
@@ -36,6 +37,12 @@ public:
     Particle::DrawOrder order;
     float distance; // of the camera
   };
+  // A piece of a trail
+  struct TrailQuad {
+    Trail::Quad quad;
+    std::size_t picture; // in ParticleLibrary::Pictures(), or ParticleLibrary::kNone
+    TrailSettings::Blend blend;
+  };
   struct Model {
     std::size_t model; // in ParticleLibrary::Models()
     Matrix place;
@@ -58,6 +65,7 @@ public:
   // What the camera of the last update sees, in the order in which it must be drawn.
   const std::vector<Quad>& Quads();
   std::vector<Model> Models();
+  const std::vector<TrailQuad>& TrailQuads(); // drawn after the others
 
   std::size_t Count() const { return m_live.size() - m_free.size(); }
 
@@ -105,6 +113,8 @@ private:
   };
 
   std::size_t Find(Handle handle) const;
+  Handle MakeHandle(std::size_t index) const { return static_cast<Handle>(m_live[index].version) << 32 | (index + 1); }
+  void UpdateTrails(float passed);
   std::size_t Add(const ParticleLibrary::Effect::Item& item, std::size_t parent, int number, double born, const Matrix* place);
   std::size_t StartEffect(std::size_t effect, std::size_t parent, int number, double born, const Matrix& place);
   void Delete(std::size_t index); // with its children
@@ -135,6 +145,15 @@ private:
   std::vector<std::size_t> m_free;
   std::vector<std::size_t> m_roots; // the effects, the oldest first
   std::vector<Quad> m_quads;
+  // They stay for a moment when their particle is gone.
+  struct ActiveTrail {
+    Trail trail;
+    std::size_t kind; // in ParticleLibrary::Trails()
+    Handle particle;
+  };
+  std::vector<ActiveTrail> m_trails;
+  std::vector<TrailQuad> m_trailQuads;
+  std::vector<Trail::Quad> m_onePart; // only to use its memory again
 };
 
 } // namespace vexxed
