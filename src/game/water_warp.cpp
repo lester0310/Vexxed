@@ -9,15 +9,13 @@ namespace vexxed {
 void WaterWarp::Handle(const LinkParameters& values) {
   const std::uint32_t actions = values.Bits("a");
   if ((actions & 1) != 0) {
-    const std::uint32_t color = values.Bits("c");
-    for (std::size_t i = 0; i < 3; ++i)
-      m_color[i] = static_cast<float>(color >> (8 * i) & 255) / 255;
+    m_color = values.Color("c");
     // `rs` and `ws` are the speeds, but the original sets them after it has used them: they change nothing.
     if (!m_isOn)
       Start();
     m_isOn = true;
   } else if ((actions & 2) != 0) {
-    m_isOn = false;
+    Stop();
   }
 }
 

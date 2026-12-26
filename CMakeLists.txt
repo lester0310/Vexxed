@@ -76,7 +76,7 @@ target_link_libraries(vexxed_disc PUBLIC vexxed_archive PRIVATE aurora::dvd)
 
 # The game
 add_executable(vexxed src/main.cpp src/audio/sound_output.cpp src/input/camera_input.cpp src/menu/hud.cpp src/menu/menu_screen.cpp src/menu/menus.cpp src/menu/stage.cpp src/movies/movie_screen.cpp src/video/camera.cpp src/video/character.cpp src/video/creature_things.cpp src/video/fog.cpp src/video/lights.cpp src/video/level_reactions.cpp src/video/material.cpp src/video/model.cpp src/video/shadow.cpp
-  src/video/particle_effects.cpp src/video/picture.cpp src/video/water_picture.cpp src/video/rift.cpp src/video/screenshot.cpp src/video/text.cpp)
+  src/video/particle_effects.cpp src/video/picture.cpp src/video/picture_effects.cpp src/video/rift.cpp src/video/screenshot.cpp src/video/text.cpp)
 vexxed_target(vexxed)
 target_compile_definitions(vexxed PRIVATE VEXXED_VERSION="${PROJECT_VERSION}")
 target_link_libraries(vexxed PRIVATE vexxed_disc aurora::core aurora::gx aurora::main aurora::mtx aurora::pad aurora::vi)
@@ -94,7 +94,7 @@ if (VEXXED_GAME_CODE)
 endif ()
 
 enable_testing()
-foreach (test countdowns water_warp platforms tree_archive texture film font game_text model character animation level flying_camera collision movement poles water frame_times view_area sound particles formula particle_world trail expression face mixer sound_player level_music vexx_sounds links link_runner level_effects level_links machines level_sounds screen_flash sky level_fog level_lights shadows input_script camera_path material_steps creatures creature_kinds hud_items pickups saved_games messages camera_shots level_menus hub widgets movie_picture movie_file movie_player movies sound_queue)
+foreach (test countdowns picture_effects platforms tree_archive texture film font game_text model character animation level flying_camera collision movement poles water frame_times view_area sound particles formula particle_world trail expression face mixer sound_player level_music vexx_sounds links link_runner level_effects level_links machines level_sounds screen_flash sky level_fog level_lights shadows input_script camera_path material_steps creatures creature_kinds hud_items pickups saved_games messages camera_shots level_menus hub widgets movie_picture movie_file movie_player movies sound_queue)
   add_executable(${test}_test tests/${test}_test.cpp)
   vexxed_target(${test}_test)
   target_link_libraries(${test}_test PRIVATE vexxed_archive)

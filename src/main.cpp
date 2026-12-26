@@ -22,8 +22,8 @@
 #include "files/sound.hpp"
 #include "files/texture.hpp"
 #include "game/camera_shots.hpp"
+#include "game/picture_effects.hpp"
 #include "game/screen_shake.hpp"
-#include "game/water_warp.hpp"
 #include "game/level_effects.hpp"
 #include "game/hub.hpp"
 #include "game/level_time.hpp"
@@ -59,11 +59,11 @@
 #include "video/model.hpp"
 #include "video/particle_effects.hpp"
 #include "video/picture.hpp"
+#include "video/picture_effects.hpp"
 #include "video/screenshot.hpp"
 #include "video/shadow.hpp"
 #include "video/rift.hpp"
 #include "video/text.hpp"
-#include "video/water_picture.hpp"
 
 #include <aurora/aurora.h>
 #include <aurora/event.h>
@@ -431,7 +431,7 @@ struct Scene {
   vexxed::ScreenShakes shakes;
   vexxed::LevelTime time;
   vexxed::Countdowns countdowns;
-  vexxed::WaterWarp underWater;
+  vexxed::PictureEffects pictureEffects;
   Sky sky;
   struct Spots { // below characters and objects
     vexxed::SpotShadows all;
@@ -847,8 +847,8 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
       [&scene](std::size_t object, const vexxed::LinkEvent& event) {
         if (event.kind == vexxed::EventKind::TimeWarp)
           scene.time.Start(event.parameters);
-        else if (event.kind == vexxed::EventKind::WaterWarp)
-          scene.underWater.Handle(event.parameters);
+        else if (event.kind == vexxed::EventKind::WaterWarp || event.kind == vexxed::EventKind::RadialBlur)
+          scene.pictureEffects.Handle(event);
         else if (event.kind == vexxed::EventKind::Countdown)
           scene.countdowns.Handle(object, event.parameters);
         else if (event.kind == vexxed::EventKind::ScreenShake)
@@ -2250,9 +2250,9 @@ void DrawScene(const Options& options, Scene& scene, long frame, float seconds, 
         scene.effects->Draw(view, seconds, frame == 0);
     }
     vexxed::UseFog(vexxed::FogUse::None);
-    scene.underWater.Update(passed);
+    scene.pictureEffects.Update(passed);
     if (!scene.showsSolids)
-      vexxed::DrawWaterWarp(scene.underWater);
+      vexxed::DrawPictureEffects(scene.pictureEffects);
     if (scene.hud && !scene.isFlying && !scene.path)
       UpdateHud(scene, real);
     for (const vexxed::ScreenFlash& flash : scene.flashes.Get())

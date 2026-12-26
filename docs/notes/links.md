@@ -305,7 +305,7 @@ own. **Inferred** here means: from the names, not from the code.
 | `TimeWarp` | 50 | 0 | 0 | Changes how fast time runs in the level: for `D` real seconds (below 0: until the next event, 0: as usual) with the speed `O`. `C` is the speed for the cameras. Texts, countdowns and the display keep the real time |
 | `Reset` | 41 | 6 | 0 | The target is as at the start |
 | `RegSrng` | 46 | 0 | 0 | Springs between objects: `Id`, `Mass`, `Damping` |
-| `PostRB` | 42 | 1 | 0 | Picture effect: blur to the outside. **Inferred** |
+| `PostRB` | 42 | 12 | 0 | The picture turns blurred and coloured, while a shattersphere tells something: `A` bits 1 start, 2 stop; `C` the colour |
 | `ParR` | 7 | 35 | 0 | `A` 0: ends the effects of the target as if it were removed |
 | `MemU.` | 39 | 0 | 0 | Memory card: `A` what to do |
 | `Force impulse` | 32 | 4 | 1 | Pushes all of `Types` in `Rad` away from the source, or with `FrcX`, `FrcY`, `FrcZ` |
@@ -349,6 +349,8 @@ Vexx's blows are balls that go from one point to another, and reach objects as t
 kicks, and 128 is the ground blast. Each attack counts once for each object. Shatterspheres, lids, windows and buttons work this way.
 
 - TODO: objects with health that is not a creature's: the causes `Damage` and `Died` do not come. Burning ropes need that.
+- `PostRB`: the finished picture is drawn eight times, turned by -3 to 2.25 degrees, each with an opacity of a quarter (`RadialBlurFullscreenEffectPS2.cpp`; the port's code
+  is in `src/video/picture_effects.cpp`). `PostMB` (4 times) and `PostSH` (3 times) are missing.
 - `TimeWarp`: shatterspheres slow the level down to a tenth while they tell something. In the original each object has its kind of time: the usual, that
   of the cameras (`Camera.cpp`), or the real one (`VexxTextMessage.cpp`, `GameHUD.cpp`, `CountdownDisplay.cpp`). TODO: the camera behind Vexx still has the
   usual one here.

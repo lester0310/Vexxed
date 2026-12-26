@@ -1,5 +1,5 @@
-// Tests the waves in the picture under water.
-#include "game/water_warp.hpp"
+// Tests what changes the finished picture.
+#include "game/picture_effects.hpp"
 #include "link_builder.hpp"
 
 #include <algorithm>
@@ -24,7 +24,26 @@ static void Tell(WaterWarp& warp, Parts parts) {
   warp.Handle(links.All()[0].events[0].parameters);
 }
 
+static void Tell(PictureEffects& effects, const char* name, Parts parts) {
+  const LinkSet links = ReadLinks(Group("actor", {LinkOf(Cause("Entered"), {Event(name, std::move(parts))})}));
+  effects.Handle(links.All()[0].events[0]);
+}
+
+static void TestEffects() {
+  PictureEffects effects;
+  Tell(effects, "PostWW", {Value("a", 1), Value("c", 0xFFFFFF)});
+  Tell(effects, "PostRB", {Value("a", 1), Value("c", 0x8000FF)});
+  CHECK(!effects.Water().IsOn() && effects.Blur() && (*effects.Blur())[0] == 1 && (*effects.Blur())[1] == 0);
+  Tell(effects, "PostWW", {Value("a", 2)}); // ends only its own kind
+  CHECK(effects.Blur().has_value());
+  Tell(effects, "PostWW", {Value("a", 1), Value("gf", 1)}); // both
+  CHECK(effects.Water().IsOn() && effects.Blur());
+  Tell(effects, "PostRB", {Value("a", 2)});
+  CHECK(effects.Water().IsOn() && !effects.Blur());
+}
+
 int main() {
+  TestEffects();
   WaterWarp warp;
   CHECK(!warp.IsOn());
   Tell(warp, {Value("a", 1), Value("c", 0xFF8000), Value("rs", 100)}); // the lowest byte is red
