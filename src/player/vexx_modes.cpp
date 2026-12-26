@@ -76,9 +76,16 @@ std::string_view ModeName(Vexx::Action action) {
   case Action::BreakFree: return "inhibitor_break";
   case Action::Burn: return "on_fire";
   case Action::FakeRun: return "fake_run";
+  case Action::GetGlide: return "get_glide_powerup";
+  case Action::GetStone: return "get_stone_powerup";
+  case Action::GetSwim: return "get_swim_powerup";
   case Action::Die: return "death";
   case Action::FallToDeath: return "death_fall";
   case Action::Celebrate: return "activate_shaman";
+  case Action::Glide: return "glide";
+  case Action::BurstLeap: return "water_burst_leap";
+  case Action::GlideDive: return "glide_dive";
+  case Action::GlideBrake: return "glide_brake";
   }
   return {};
 }

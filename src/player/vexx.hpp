@@ -18,6 +18,7 @@
 #include <cstdint>
 #include <functional>
 #include <optional>
+#include <string_view>
 
 namespace vexxed {
 
@@ -56,10 +57,15 @@ public:
     Struggle, BreakFree, // something holds him, and he gets free
     Burn,                // he has touched fire, and jumps
     FakeRun,             // links move him, for example through a door
+    GetGlide, GetStone, GetSwim, // he gets a power, and has it when this is over
     Die,
     FallToDeath, // below the level
-    Celebrate // he has a new heart, and disappears
+    Celebrate, // he has a new heart, and disappears
+    Glide, GlideDive, GlideBrake, // on wings: straight ahead, down or up
+    BurstLeap // out of the water, if he swims with the power
   };
+  // What some places in the levels give him for a short time. See docs/notes/powers.md.
+  enum class Power { None, Glide, Stone, Swim };
 
   Vector position{};
   Vector velocity{};
@@ -71,6 +77,7 @@ public:
   static constexpr float kMostHealth = 6;
   float health = kMostHealth;
   Action action = Action::Fall;
+  Power power = Power::None;
   bool onGround = false;
   std::uint32_t groundTypes = 0; // what the ground is made of on which he stands, or stood last: Hit::types
   Vector carriedSpeed{};  // how fast the ground, or what he holds on to, moves him now
@@ -85,10 +92,14 @@ public:
   // Fire and falls, see HarmKind. `chance`: from 0 to 1. False: nothing happened to him
   bool Harm(const VexxSettings& settings, const Vector& source, float damage, HarmKind kind, const std::function<float()>& chance);
   void FakeRun(bool runs); // false: he stands still again
+  // What a link lets him do: "get_stone_powerup" and the like, "lose_powerup", and "idle" or "fall" to end the first ones
+  void ChangePower(std::string_view mode);
+  bool IsGliding() const { return action >= Action::Glide && action <= Action::GlideBrake; }
   void Shock(); // for some time he can do nothing
   void Struggle(bool isStrong); // against what holds him
   void BreakFree();
   bool CanBeHurt() const;
+  void Protect(bool isProtected) { m_isProtected = isProtected; } // a link does this, for example in water that is too cold for others
   float UnhurtableFor() const { return IsDying() ? 0 : m_unhurtable; } // seconds after a hit
   // He shows the heart that he has taken for some seconds, and nothing can happen to him. At the end he becomes very small.
   void Celebrate();
@@ -231,9 +242,20 @@ private:
 
   // vexx_hurts.cpp
   void Suffer(const VexxSettings& settings);
+  void TakeDamage(const VexxSettings& settings, const Vector& source, float damage, const std::optional<Vector>& thrown);
   bool IsSuffering() const { return action >= Action::Flinch && action <= Action::FallToDeath; }
   static constexpr float kWaitsDead = 1; // seconds
   static constexpr float kCelebrates = 5.5f; // until the game would be saved
+
+  // vexx_powers.cpp
+  void LosePower();
+  bool StartGliding(const VexxSettings& settings, const SolidWorld& world); // if he has wings, and is high enough
+  void Glide(const VexxSettings& settings, const SolidWorld& world, const VexxControls& controls);
+  void StartBurstLeap(const VexxSettings& settings);
+  void AdvanceBurstLeap(const VexxSettings& settings, const SolidWorld& world);
+  bool IsStone() const { return power == Power::Stone; }
+  bool IsGettingPower() const { return action >= Action::GetGlide && action <= Action::GetSwim; }
+  float Weight(const VexxSettings& settings, const SolidWorld& world) const; // how much faster he falls in one step
 
   // vexx_swimming.cpp
   bool IsSwimming() const { return action >= Action::SurfaceIdle && action <= Action::Drown; }
@@ -333,6 +355,8 @@ private:
   float m_airTime = 0;          // under water, since he dived or was last hurt
   int m_airHits = 0;            // how often he was hurt because he had no air
   float m_unhurtable = 0;       // seconds
+  bool m_isProtected = false;   // by a link
+  float m_glideSpeed = 0;       // forward
   Vector m_push{};              // speed, for the time m_pushTime
   float m_pushTime = 0;
   bool m_isBounce = false;      // his jump began on the head of a creature

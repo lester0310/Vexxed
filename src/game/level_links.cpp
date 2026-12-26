@@ -838,7 +838,8 @@ void LevelLinks::Apply(std::size_t self, const LinkEvent& event, std::size_t tar
     return ChangeHistory(target, parameters);
   if (target == m_vexx.object && event.kind == EventKind::ChangeMode)
     return m_output->ChangeVexx(parameters.Text("new"));
-  if (event.kind == EventKind::Camera || event.kind == EventKind::VexxMessage || event.kind == EventKind::Hud || event.kind == EventKind::Countdown || event.kind == EventKind::WaterWarp || event.kind == EventKind::RadialBlur)
+  if (event.kind == EventKind::Camera || event.kind == EventKind::VexxMessage || event.kind == EventKind::Hud || event.kind == EventKind::Countdown ||
+      event.kind == EventKind::WaterWarp || event.kind == EventKind::RadialBlur || (event.kind == EventKind::Mesh && target == m_vexx.object))
     return m_output->Direct(target, event);
   if (target == m_vexx.object)
     return ApplyToVexx(event);

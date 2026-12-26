@@ -389,6 +389,8 @@ int CountSpares(const std::string& file, int makers) {
     return 12; // each is there for a second
   if (isIn("\\pickups\\health\\"))
     return 6;
+  if (isIn("\\jinx\\powerups\\")) // the rock that closes around him, and his wings
+    return 1;
   constexpr int kMost = 128; // the first level makes 100 shards at once
   return isIn("\\pickups\\") || isIn("\\shardheartget\\") || isIn("\\shards_newdefaults\\") ? std::clamp(makers, 1, kMost) : 0;
 }
@@ -470,7 +472,10 @@ std::vector<Level::Object> LinkedLevel::Spares() const {
   return spares;
 }
 
-std::string LinkedLevel::SpawnedFile(const LinkEvent& event) { return FileName(event.parameters.Text("actor")); }
+std::string LinkedLevel::SpawnedFile(const LinkEvent& event) {
+  const std::string name = FileName(event.parameters.Text("actor"));
+  return name.starts_with("actors\\") ? "data\\" + name : name;
+}
 
 std::shared_ptr<const LinkedLevel::Type> LinkedLevel::NextTypeOf(const LinkEvent& event) const {
   const auto found = event.kind == EventKind::RespawnGame ? laterTypes.find(FileName(event.parameters.Text("r"))) : laterTypes.end();

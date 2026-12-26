@@ -48,6 +48,8 @@ bool Vexx::GrabPole(const SolidWorld& world) {
   if (found == nullptr)
     return false;
   m_pole = *found;
+  if (power == Power::Glide)
+    power = Power::None;
   onGround = false;
   m_isStuck = false;
   m_fallTime = 0;

@@ -111,6 +111,10 @@ std::size_t LevelLinks::Appear(const std::string& type, const Vector& position, 
   next.place = one.state.place;
   next.isRemoved = false;
   ChangeState(object, next);
+  if (const auto& modes = from.type->modes; !modes.empty() && !modes[0].repeats) { // what it does once begins now
+    one.state.mode = modes[0].name;
+    m_output->SetMode(object, modes[0]);
+  }
   Handle(object, CauseKind::Setup);
   LinkTrigger started;
   started.kind = CauseKind::UpdateState;
@@ -120,10 +124,11 @@ std::size_t LevelLinks::Appear(const std::string& type, const Vector& position, 
   return object;
 }
 
-void LevelLinks::Spawn(const std::string& type, const Vector& position, Output& output) {
+std::size_t LevelLinks::Spawn(const std::string& type, const Vector& position, Output& output) {
   m_output = &output;
-  Appear(type, position, {}, kNone);
+  const std::size_t made = Appear(type, position, {}, kNone);
   m_output = nullptr;
+  return made;
 }
 
 // CLinkEventToSpawnActor::Apply. The names of the new objects, hot points and speeds do not matter for those that are supported.

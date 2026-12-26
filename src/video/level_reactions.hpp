@@ -124,7 +124,7 @@ public:
     m_links.RemoveCollected(*this);
     EndEffects(vexx);
   }
-  void Spawn(const std::string& type, const Vector& position) { m_links.Spawn(type, position, *this); }
+  std::size_t Spawn(const std::string& type, const Vector& position) { return m_links.Spawn(type, position, *this); }
 
 private:
   struct Group { // objects that are drawn together

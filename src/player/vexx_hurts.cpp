@@ -12,7 +12,7 @@ namespace vexxed {
 using namespace vector_math;
 using namespace vexx_body;
 
-bool Vexx::CanBeHurt() const { return m_unhurtable <= 0 && !IsDying() && health > 0 && action != Action::Celebrate; }
+bool Vexx::CanBeHurt() const { return m_unhurtable <= 0 && !m_isProtected && !IsStone() && !IsDying() && health > 0 && action != Action::Celebrate; }
 
 void Vexx::Celebrate() {
   if (IsDying() || action == Action::Celebrate)
@@ -55,8 +55,11 @@ float Vexx::Size() const {
 }
 
 void Vexx::Hurt(const VexxSettings& settings, const Vector& source, float damage, const std::optional<Vector>& thrown) {
-  if (!CanBeHurt())
-    return;
+  if (CanBeHurt())
+    TakeDamage(settings, source, damage, thrown);
+}
+
+void Vexx::TakeDamage(const VexxSettings& settings, const Vector& source, float damage, const std::optional<Vector>& thrown) {
   health -= std::ceil(damage);
   m_unhurtable = settings.unhurtableTime;
   if (IsSwimming()) { // there he only loses health
@@ -112,8 +115,10 @@ bool Vexx::Harm(const VexxSettings& settings, const Vector& source, float damage
   if (IsDying() || action == Action::Celebrate || health <= 0)
     return false;
   const bool isFall = kind == HarmKind::Fall || kind == HarmKind::OtherFall;
-  // Against these, the moment after a hit does not help.
-  if (!isFall && kind != HarmKind::Squashed && kind != HarmKind::Crushed && kind != HarmKind::Quicksand && !CanBeHurt())
+  // Against these, neither the moment after a hit helps, nor to be made of stone, nor the protection of a link, which ends.
+  if (isFall || kind == HarmKind::Squashed || kind == HarmKind::Crushed || kind == HarmKind::Quicksand)
+    m_isProtected = false;
+  else if (!CanBeHurt())
     return false;
   if (isFall && damage >= health) {
     health = 0;
@@ -127,8 +132,7 @@ bool Vexx::Harm(const VexxSettings& settings, const Vector& source, float damage
   const bool burns = kind == HarmKind::Fire || kind == HarmKind::Lava;
   if (kind == HarmKind::Crushed)
     damage = health;
-  m_unhurtable = 0;
-  Hurt(settings, source, damage);
+  TakeDamage(settings, source, damage, std::nullopt);
   if (IsDying() || IsSwimming())
     return true;
   if (kind == HarmKind::Shock) {
@@ -189,7 +193,7 @@ void Vexx::Push(const Vector& speed) {
 
 // FlinchAdvance, KnockedBackAdvance, KnockedBackLandAdvance, KnockedBackGetupAdvance and DeathAdvance
 void Vexx::Suffer(const VexxSettings& settings) {
-  const float gravity = kGravity * settings.gravity * kStep;
+  const float gravity = kGravity * settings.gravity * (IsStone() ? settings.stoneGravity : 1) * kStep;
   const float time = ClipTime(settings, CurrentClip(settings));
   const auto slowDown = [&](float seconds) {
     const float speed = HorizontalSpeed(), step = settings.flinchSpeed / seconds * kStep;
@@ -237,6 +241,13 @@ void Vexx::Suffer(const VexxSettings& settings) {
       Change(onGround ? Action::Idle : Action::Fall);
     break;
   }
+  case Action::GetGlide:
+  case Action::GetStone:
+  case Action::GetSwim:
+    velocity = {0, onGround ? 0 : velocity[1] - gravity, 0};
+    if (m_actionTime >= time)
+      Change(onGround ? Action::Idle : Action::Fall);
+    break;
   case Action::FallToDeath: { // the camera stays where it is
     constexpr float kFallsFor = 1.5f;
     velocity[1] -= gravity;
