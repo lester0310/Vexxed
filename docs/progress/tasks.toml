@@ -162,17 +162,17 @@ goal = "One level can be played from start to finish."
   [[milestone.task]]
   title = "Characters are animated"
   status = "doing"
-  note = "944 characters stand in the levels and play their first animation. Vexx changes smoothly between his. Faces move: Vexx blinks and changes his expression with his animations, and other characters show the expressions of theirs. Missing: expressions started by a level, and the code that decides what each character does."
+  note = "944 characters stand in the levels and play their first animation. Vexx changes smoothly between his. Faces move: Vexx blinks and changes his expression with his animations, and other characters show the expressions of theirs. The links of a level can change their animation. Missing: expressions started by a level, and the code that decides what each character does."
 
   [[milestone.task]]
   title = "Movement, camera and collision"
   status = "doing"
-  note = "The solid surfaces of all levels are read, with a hit test that follows the game's own. Vexx walks, runs, crouches, jumps (also far, high and from wall to wall), hangs on ledges and pulls himself up, climbs walls, moves along bars, climbs the 124 poles of 29 levels, attacks in all his ways without the powers of his suits, swims at the surface and under water, dives, leaps to the shore, drowns without air, falls, lands and slides on them, with the friction of each material, with the game's own rules and numbers, and a camera follows him. Missing: moving walls and platforms, currents in water, water that is turned on or off, the swim suit, gliding, the hits of his attacks, and the simple shapes around characters."
+  note = "The solid surfaces of all levels are read, with a hit test that follows the game's own. Vexx walks, runs, crouches, jumps (also far, high and from wall to wall), hangs on ledges and pulls himself up, climbs walls, moves along bars, climbs the 124 poles of 29 levels, attacks in all his ways without the powers of his suits, swims at the surface and under water, dives, leaps to the shore, drowns without air, falls, lands and slides on them, with the friction of each material, with the game's own rules and numbers, and a camera follows him. Levels react to him: doors open, platforms and lifts carry him, and objects appear and vanish. Missing: platforms that follow a path or belong to a machine, currents in water, water that is turned on or off, the swim suit, gliding, the hits of his attacks, and the simple shapes around characters."
 
   [[milestone.task]]
   title = "Enemies, particles and effects"
   status = "doing"
-  note = "Particle effects and the trails behind fast things are calculated and drawn, and levels show those that they have from the start, such as the light of lanterns. Vexx's own effects start with his animations and actions, such as jumps and attacks. Missing: other effects that start later, and the enemies."
+  note = "Particle effects and the trails behind fast things are calculated and drawn, and levels show those that they have from the start, such as the light of lanterns. Vexx's own effects start with his animations and actions, such as jumps and attacks, and links start those of a level later. Missing: the enemies."
 
   [[milestone.task]]
   title = "Compare the level with the original in Dolphin"
@@ -186,7 +186,7 @@ goal = "The game can be finished, with sound, saves and movies."
   [[milestone.task]]
   title = "Sound effects and music"
   status = "doing"
-  note = "Vexxed has its own mixer. Levels play their music by day, and Vexx his steps, on 11 kinds of ground, and his voice, jumps, landings and slides. Missing: sounds of objects and enemies, distance and direction, night music, music that follows an introduction, and volume settings."
+  note = "Vexxed has its own mixer. Levels play their music by day, and Vexx his steps, on 11 kinds of ground, and his voice, jumps, landings and slides. Objects of a level have sounds with distance and side. Missing: sounds of enemies, night music, music that follows an introduction, and volume settings."
 
   [[milestone.task]]
   title = "Save and load"

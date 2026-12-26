@@ -26,7 +26,7 @@
 
 > [!IMPORTANT]
 > **This is not the game yet.** You can run and jump through its levels as Vexx, with music, his sounds and glowing effects, but
-> nothing in them reacts to him: no enemies, and hearts cannot be collected. Those parts come later, once more of [Vexx Decompiled](https://github.com/lester0310/Vexx-Decompiled) is ready for it.
+> doors, lifts and other objects react to him, but there are no enemies yet, and hearts cannot be collected. Those parts come later, once more of [Vexx Decompiled](https://github.com/lester0310/Vexx-Decompiled) is ready for it.
 
 > [!NOTE]
 > This repository contains **no game assets**: no levels, models, textures, music or movies. To play, you
