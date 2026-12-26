@@ -454,7 +454,7 @@ All others are ignored. Rules that were found on the way:
 - The mode in which a character begins is that of the first animation that is shown (idle, patrol or the first one).
 - Without `--saves` and without menus every history item begins with 0 when the program starts, see [menus](menus.md).
 - A finger (`Finger`) is known only for the fire of Yabu.
-- Regions hurt Vexx only if they appear while the game runs, such as flames and rocks, and only when he comes in (`ad_td`, `ad_ed`).
+- Yabu's falling fire hurts where its balls are, with the same settings (`TakePickups`).
 - Only Vexx is a cause. Other characters do not walk, so they never enter a region or press a button.
 - `Play sound`: a paused sound starts anew. Changes of pitch and side, `V=` (nearly always 0), and the material at the contact
   are ignored, and so are pieces of music, because the port chooses the music of the level itself.
