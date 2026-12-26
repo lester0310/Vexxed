@@ -10,6 +10,7 @@
 #include "files/game_files.hpp"
 #include "files/game_text.hpp"
 #include "files/level.hpp"
+#include "files/links.hpp"
 #include "files/model.hpp"
 #include "files/particles.hpp"
 #include "files/sound.hpp"
@@ -218,6 +219,89 @@ int Check(vexxed::GameFiles& files) {
   return bad == 0 && innerBad == 0 && unreadable == 0 ? 0 : 1;
 }
 
+// Reads the links of all objects and types, and counts their causes, conditions and events.
+int CountLinks(vexxed::GameFiles& files) {
+  struct Uses {
+    std::string name; // as the first one is written
+    std::size_t objects = 0, types = 0, animations = 0;
+  };
+  std::map<std::string, Uses> causes, conditions, events;
+  vexxed::LinkNotes notes;
+  std::size_t objects = 0, types = 0, unreadable = 0;
+  Uses links;
+
+  const auto add = [&](std::map<std::string, Uses>& uses, const std::string& name, std::size_t Uses::*where) {
+    std::string key = name;
+    std::transform(key.begin(), key.end(), key.begin(), [](char c) { return c >= 'A' && c <= 'Z' ? static_cast<char>(c + 32) : c; });
+    Uses& use = uses[key];
+    if (use.name.empty())
+      use.name = name;
+    ++(use.*where);
+  };
+  const auto count = [&](const vexxed::LinkSet& set, std::size_t Uses::*where) {
+    links.*where += set.All().size();
+    for (const vexxed::Link& link : set.All()) {
+      add(causes, link.cause.name, where);
+      for (const vexxed::LinkCondition& condition : link.conditions)
+        add(conditions, condition.name, where);
+      for (const vexxed::LinkEvent& event : link.events)
+        add(events, event.name, where);
+    }
+  };
+  std::set<Bytes> seen; // many files are in several archives
+  const auto read = [&](const Bytes& data) {
+    if (!seen.insert(data).second)
+      return;
+    std::string error;
+    const auto file = vexxed::ParseCompiledText(data, error);
+    if (!file) {
+      std::fprintf(stderr, "%s\n", error.c_str());
+      ++unreadable;
+    } else if (data[3] == 'i') {
+      for (const vexxed::TextPart& part : *file) {
+        if (part.name != "actor")
+          continue;
+        ++objects;
+        count(vexxed::ReadLinks(part, &notes), &Uses::objects);
+      }
+    } else {
+      ++types;
+      const vexxed::TypeLinks type = vexxed::ReadTypeLinks(*file, &notes);
+      count(type.links, &Uses::types);
+      for (const vexxed::TypeLinks::Timed& timed : type.timed)
+        count(timed.links, &Uses::animations);
+    }
+  };
+  for (const auto& [name, entry] : files.Names())
+    if (name.ends_with(".atr") || name.ends_with(".ati"))
+      if (const auto data = files.Main().Read(entry))
+        read(*data);
+  VisitInnerFiles(files, [&](const Bytes& data) {
+    if (data.size() > 4 && data[0] == 1 && data[1] == 'a' && data[2] == 't' && (data[3] == 'r' || data[3] == 'i'))
+      read(data);
+  });
+
+  std::printf("%zu objects, %zu types of objects, %zu files not readable\n", objects, types, unreadable);
+  std::printf("Links: %zu of objects, %zu of types, %zu of animations\n", links.objects, links.types, links.animations);
+  std::printf("Left out: %zu links and %zu events for other consoles, %zu links without events, %zu causes or events without a "
+              "partner\n", notes.otherConsoleLinks, notes.otherConsoleEvents, notes.withoutEvents, notes.unpaired);
+  const auto show = [](const char* title, const std::map<std::string, Uses>& uses) {
+    std::printf("\n%-24s objects   types  animations\n", title);
+    for (const auto& [key, use] : uses)
+      std::printf("%-24s %7zu %7zu %11zu\n", use.name.c_str(), use.objects, use.types, use.animations);
+  };
+  show("Causes", causes);
+  show("Conditions", conditions);
+  show("Events", events);
+  for (const auto& [title, unknown] : {std::pair{"causes", &notes.unknownCauses}, std::pair{"conditions", &notes.unknownConditions},
+                                       std::pair{"events", &notes.unknownEvents}}) {
+    std::printf("\nUnknown %s: %zu\n", title, unknown->size());
+    for (const auto& [name, times] : *unknown)
+      std::printf("%-24s %7zu\n", name.c_str(), times);
+  }
+  return unreadable == 0 ? 0 : 1;
+}
+
 // Lists the files with these endings. The names of files that exist only in the inner archives are not in the developers' list,
 // but the files that describe the game's objects mention them.
 int ListNames(vexxed::GameFiles& files, const std::vector<std::string>& endings, const std::string& filter) {
@@ -359,13 +443,14 @@ int SaveSound(const vexxed::SoundFiles& files, const std::string& name, const st
 int main(int argc, char* argv[]) {
   const std::string command = argc > 2 ? argv[2] : "";
   const bool extract = command == "extract";
-  if ((command != "list" && command != "check" && command != "models" && command != "animations" && command != "levels" && command != "sounds" && command != "sound" && !extract) ||
+  if ((command != "list" && command != "check" && command != "links" && command != "models" && command != "animations" && command != "levels" && command != "sounds" && command != "sound" && !extract) ||
       (extract && argc < 4) || (command == "sound" && argc < 5)) {
     std::fprintf(stderr, "Usage: vexxed-files <disc image> list [text]\n"
                          "       vexxed-files <disc image> check\n"
                          "       vexxed-files <disc image> models [text]\n"
                          "       vexxed-files <disc image> animations [text]\n"
                          "       vexxed-files <disc image> levels [text]\n"
+                         "       vexxed-files <disc image> links\n"
                          "       vexxed-files <disc image> sounds [text]\n"
                          "       vexxed-files <disc image> sound <name or number> <file.wav>\n"
                          "       vexxed-files <disc image> extract <folder> [text]\n"
@@ -390,6 +475,8 @@ int main(int argc, char* argv[]) {
 
   if (command == "check")
     return Check(files);
+  if (command == "links")
+    return CountLinks(files);
   if (command == "models")
     return ListNames(files, {".mtf", ".atf"}, argc > 3 ? vexxed::CleanFileName(argv[3]) : "");
   if (command == "levels")
