@@ -76,6 +76,8 @@ def load_tasks(path):
                     problems.append("{}: a finished task needs done = \"YYYY-MM-DD\" and a proof".format(name))
             elif t.get("done") or t.get("proof"):
                 problems.append("{}: only a finished task has done and proof".format(name))
+    if sum(m.get("now") is True for m in milestones) > 1:
+        problems.append("only one milestone can have now = true")
     if not milestones:
         problems.append("no milestones")
     if problems:
@@ -92,9 +94,13 @@ def summarize(milestones):
     for m in milestones:
         c = count(m["task"])
         rows.append({"id": m["id"], "title": m["title"], "goal": m["goal"], "tasks": m["task"], "count": c, "total": len(m["task"])})
-    current = next((r for r in rows if r["count"]["done"] < r["total"]), None)
+    # An early milestone can stay open for long, such as one that waits for a test on another system.
+    unfinished = [r for r in rows if r["count"]["done"] < r["total"]]
+    chosen = {m["id"] for m in milestones if m.get("now") is True}
+    current = next((r for r in unfinished if r["id"] in chosen), unfinished[0] if unfinished else None)
     for r in rows:
-        r["state"] = "done" if r["count"]["done"] == r["total"] else "current" if r is current else "next"
+        c = r["count"]
+        r["state"] = "done" if c["done"] == r["total"] else "current" if r is current else "started" if c["done"] or c["doing"] else "next"
     every = [t for m in milestones for t in m["task"]]
     return {"rows": rows, "current": current, "count": count(every), "total": len(every)}
 
@@ -188,11 +194,11 @@ def phase_picture(s, updated, c):
     column = (WIDTH - 56 + 12) / per_row
     for i, r in enumerate(s["rows"]):
         x, y = 28 + (i % per_row) * column, 240 + (i // per_row) * 74
-        color = {"done": c["done"], "current": c["accent"], "next": c["border"]}[r["state"]]
+        color = {"done": c["done"], "current": c["accent"], "started": c["doing"], "next": c["border"]}[r["state"]]
         out += [rect(x, y, column - 12, 3, color), text(x, y + 22, "Step {}".format(i + 1), 13, c["text"], 700),
-                text(x + column - 12, y + 22, {"done": "Done", "current": "Now", "next": "Next"}[r["state"]], 11,
+                text(x + column - 12, y + 22, {"done": "Done", "current": "Now", "started": "Started", "next": "Next"}[r["state"]], 11,
                      c["accent"] if r["state"] == "current" else c["muted"], 700, "end"),
-                text(x, y + 40, r["title"], 12, c["muted"])]
+                *(text(x, y + 40 + 15 * k, line, 12, c["muted"]) for k, line in enumerate(wrap(r["title"], 32)))]
     height = 240 + ((len(s["rows"]) + per_row - 1) // per_row) * 74
     return picture(height, "{} of {} tasks of the port are done".format(done, total), out, c)
 

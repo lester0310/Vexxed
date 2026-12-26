@@ -23,7 +23,7 @@ section{margin:2rem 0}.copy{color:var(--muted);font-size:.87rem;margin:.45rem 0 
 .track{display:flex;gap:2px;height:20px;overflow:hidden;border-radius:99px;background:var(--bar)}.track.thin{height:9px}.track span{display:block;height:100%}
 .legend{display:flex;flex-wrap:wrap;gap:.5rem 1.4rem;margin-top:.8rem;color:var(--muted);font-size:.8rem}.legend b{color:var(--text)}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:.45rem;background:var(--c);border:1px solid var(--c)}.dot.todo{border-color:var(--muted)}
-.steps{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));gap:.7rem;margin:1.4rem 0 0;padding:0}.steps li{border-top:3px solid var(--border);padding-top:.6rem;font-size:.82rem;color:var(--muted)}.steps b{display:block;color:var(--text)}.steps em{float:right;font-style:normal;font-size:.7rem;font-weight:750}.steps .done{border-color:var(--done)}.steps .current{border-color:var(--accent)}.steps .current em{color:var(--accent)}
+.steps{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));gap:.7rem;margin:1.4rem 0 0;padding:0}.steps li{border-top:3px solid var(--border);padding-top:.6rem;font-size:.82rem;color:var(--muted)}.steps b{display:block;color:var(--text)}.steps em{float:right;font-style:normal;font-size:.7rem;font-weight:750}.steps .done{border-color:var(--done)}.steps .started{border-color:var(--doing)}.steps .current{border-color:var(--accent)}.steps .current em{color:var(--accent)}
 .columns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;margin-top:1rem}.columns ul{list-style:none;margin:.7rem 0 0;padding:0}.columns li{padding:.6rem 0;border-top:1px solid var(--border);font-size:.88rem}.columns small,.task small{display:block;color:var(--muted)}
 .ready strong{display:block;font-size:1.9rem;letter-spacing:-.03em;margin:.4rem 0}.ready small{color:var(--muted)}.ready .track{margin:.5rem 0}
 details{border-top:1px solid var(--border);padding:.9rem 0}details:first-of-type{border-top:0}summary{cursor:pointer;display:grid;grid-template-columns:1fr auto 3.2rem;gap:.35rem .9rem;align-items:center}summary::-webkit-details-marker{display:none}summary .track{grid-column:1/3}summary .pct{grid-row:1/3;grid-column:3;text-align:right;font-weight:700}summary .num{color:var(--muted);font-size:.84rem}
@@ -78,10 +78,10 @@ $('pct').textContent=show(pct(D.count.done,D.total));
 $('figure-text').innerHTML=`<b>${D.count.done} of ${D.total} tasks</b> of the whole port are done.${now?'<br>Now: '+esc(now.goal):''}`;
 $('all-track').innerHTML=track(D.count,D.total);
 $('all-legend').innerHTML=order.map(s=>`<span>${dot(s)}<b>${D.count[s]}</b> ${D.states[s]}</span>`).join('');
-$('steps').innerHTML=D.milestones.map((m,i)=>`<li class="${m.state}"><em>${{done:'Done',current:'Now',next:'Next'}[m.state]}</em><b>Step ${i+1}</b>${esc(m.title)}</li>`).join('');
+$('steps').innerHTML=D.milestones.map((m,i)=>`<li class="${m.state}"><em>${{done:'Done',current:'Now',started:'Started',next:'Next'}[m.state]}</em><b>Step ${i+1}</b>${esc(m.title)}</li>`).join('');
 const list=(id,tasks,empty,detail)=>$(id).innerHTML=tasks.length?tasks.map(t=>`<li>${esc(t.title)}<small>${esc(detail(t))}</small></li>`).join(''):`<li><small>${empty}</small></li>`;
-list('doing',all.filter(t=>t.status==='doing'),'Nothing is in progress.',t=>t.note||t.m.title);
-list('next',all.filter(t=>t.status==='todo').slice(0,4),'Nothing is left to start.',t=>t.m.title);
+list('doing',all.filter(t=>t.status==='doing').sort((a,b)=>(b.m===now)-(a.m===now)),'Nothing is in progress.',t=>t.note||t.m.title);
+list('next',all.filter(t=>t.status==='todo').sort((a,b)=>(b.m===now)-(a.m===now)).slice(0,4),'Nothing is left to start.',t=>t.m.title);
 list('last',all.filter(t=>t.status==='done').sort((a,b)=>b.done.localeCompare(a.done)).slice(0,4),'Nothing is finished yet.',t=>t.done+' · '+t.m.title);
 $('state').innerHTML+=order.map(s=>`<option value="${s}">${D.states[s]}</option>`).join('');
 const open=new Set(now?[now.id]:[]);

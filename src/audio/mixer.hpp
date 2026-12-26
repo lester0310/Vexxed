@@ -8,6 +8,7 @@
 #pragma once
 
 #include "../files/sound.hpp"
+#include "sound_queue.hpp"
 
 #include <array>
 #include <atomic>
@@ -57,6 +58,9 @@ public:
   void SetPaused(bool isPaused) { m_isPaused.store(isPaused, std::memory_order_relaxed); }
   std::size_t CountPlaying() const;
   void FreeEnded(); // forgets the sounds of voices that have ended
+  // For sound that is made while it plays, such as that of a movie. There is only one.
+  SoundQueue& Queue() { return m_queue; }
+  const SoundQueue& Queue() const { return m_queue; }
 
   // For the audio thread. Writes `frames` pairs of left and right, all between -1 and 1.
   void Mix(float* out, std::size_t frames) noexcept;
@@ -98,6 +102,7 @@ private:
   void Limit(float* out, std::size_t frames) noexcept;
 
   std::uint32_t m_rate;
+  SoundQueue m_queue;
   std::array<Slot, kSlots> m_slots;
   std::array<std::atomic<float>, kCategories> m_volumes;
   std::atomic<float> m_volume{1};

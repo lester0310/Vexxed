@@ -25,7 +25,7 @@ public:
   };
   // What the program does for the menus. Any of them may be empty.
   struct Program {
-    std::function<void(const std::string& name, float volume)> playMovie; // it must call EndMovie at its end; empty name: stop it
+    std::function<void(const std::string& name, float volume)> playMovie; // call EndMovie at its end; empty name: stop it
   };
 
   // `files` and `sounds` must stay where they are. `sounds`: null if it is silent
@@ -49,7 +49,7 @@ public:
   // Once a frame, before Draw
   void Update(float seconds, const LevelLinks::Buttons& buttons);
   void Draw(float seconds, bool everything);
-  void EndMovie(); // it has come to its end
+  void EndMovie(); // it has come to its end. PlayMovie may call it too.
 
   // Of the whole game. The menus change them, and so do levels.
   LevelLinks::SavedValues saved;
@@ -76,6 +76,7 @@ private:
   void Load(const std::string& level, const std::string& entrance);
   void Close(std::size_t number);
   void KeepSaved(MenuScreen& screen);
+  void PlayMovie(const MenuScreen* from, const std::string& name, float volume);
 
   GameFiles& m_files;
   ParticleEffects::Files m_effectFiles;
@@ -84,6 +85,7 @@ private:
   SavedGames m_savedGames;
   LevelLinks::SavedValues m_firstValues;
   std::vector<LinkEvent> m_cardEvents;
+  const MenuScreen* m_movieFrom = nullptr; // the menu that started the movie
   ForWorldOutput m_forWorld{*this};
   std::vector<std::unique_ptr<MenuScreen>> m_screens;
   std::vector<std::pair<std::unique_ptr<MenuScreen>, int>> m_closed; // the graphics may still need them for so many frames

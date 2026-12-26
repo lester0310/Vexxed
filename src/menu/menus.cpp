@@ -34,8 +34,7 @@ bool Menus::ForWorldOutput::ChangeLevels(const LevelLinks::LevelChange& change) 
   return true;
 }
 void Menus::ForWorldOutput::PlayMovie(std::size_t, const std::string& name, float volume) {
-  if (m_menus.m_program.playMovie)
-    m_menus.m_program.playMovie(name, volume);
+  m_menus.PlayMovie(nullptr, name, volume);
 }
 
 void Menus::Open(const std::string& level) {
@@ -57,12 +56,7 @@ void Menus::Load(const std::string& level, const std::string& entrance) {
   }
   MenuScreen::Host host;
   host.changeLevels = [this](MenuScreen& screen, const LevelLinks::LevelChange& change) { m_requests.push_back({&screen, change}); };
-  host.playMovie = [this](MenuScreen&, const std::string& name, float volume) {
-    if (m_program.playMovie)
-      m_program.playMovie(name, volume);
-    else if (!name.empty())
-      m_movieEnded = true; // as if it were very short
-  };
+  host.playMovie = [this](MenuScreen& screen, const std::string& name, float volume) { PlayMovie(&screen, name, volume); };
   host.useMemoryCard = [this](MenuScreen&, const LinkEvent& event) { m_cardEvents.push_back(event); };
   auto screen = MenuScreen::Load(level, m_files, m_effectFiles, m_sounds, saved, language, std::move(host), error);
   if (!screen) {
@@ -81,7 +75,20 @@ void Menus::KeepSaved(MenuScreen& screen) {
   language = screen.Links().Language();
 }
 
+void Menus::PlayMovie(const MenuScreen* from, const std::string& name, float volume) {
+  m_movieFrom = name.empty() ? nullptr : from;
+  if (name.empty() || !m_program.playMovie)
+    m_movieEnded = true; // also if it was stopped; without a player it is as if it were very short
+  if (m_program.playMovie)
+    m_program.playMovie(name, volume);
+}
+
 void Menus::Close(std::size_t number) {
+  if (m_movieFrom == m_screens[number].get()) { // the movie ends with its menu, and nobody waits for that
+    m_movieFrom = nullptr;
+    if (m_program.playMovie)
+      m_program.playMovie("", 0);
+  }
   m_screens[number]->EndSounds();
   m_closed.emplace_back(std::move(m_screens[number]), kFramesInFlight);
   m_screens.erase(m_screens.begin() + static_cast<std::ptrdiff_t>(number));

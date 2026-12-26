@@ -57,6 +57,7 @@ void CameraInput::Handle(const SDL_Event& event) {
     m_playing = m_playing || event.key.scancode == SDL_SCANCODE_P;
     m_times = m_times || event.key.scancode == SDL_SCANCODE_F;
     m_jump = m_jump || event.key.scancode == SDL_SCANCODE_SPACE;
+    m_confirm = m_confirm || event.key.scancode == SDL_SCANCODE_RETURN || event.key.scancode == SDL_SCANCODE_KP_ENTER;
     m_attack = m_attack || event.key.scancode == SDL_SCANCODE_E;
     break;
   case SDL_EVENT_KEY_UP:
@@ -107,6 +108,7 @@ CameraControls CameraInput::Read() {
   controls.jumpHeld = m_held[SDL_SCANCODE_SPACE];
   controls.crouchHeld = m_held[SDL_SCANCODE_Q]; // Ctrl would clash with shortcuts of macOS
   controls.attack = m_attack;
+  controls.confirm = m_confirm || m_jump;
   controls.attackHeld = m_held[SDL_SCANCODE_E];
   controls.swim = controls.attackHeld ? 1.0f : 0.0f; // one key for both: he cannot attack in the water
   controls.slowly = controls.fast;
@@ -124,7 +126,7 @@ CameraControls CameraInput::Read() {
   hold(m_held[SDL_SCANCODE_Q], MenuButton::kL);
   hold(m_held[SDL_SCANCODE_E], MenuButton::kR);
   m_mouseRight = m_mouseUp = m_wheel = 0;
-  m_reset = m_walls = m_view = m_playing = m_times = m_jump = m_attack = false;
+  m_reset = m_walls = m_view = m_playing = m_times = m_jump = m_attack = m_confirm = false;
 
   PADStatus pads[PAD_CHANMAX];
   PADRead(pads);
@@ -169,6 +171,7 @@ CameraControls CameraInput::Read() {
   controls.changeWalls = controls.changeWalls || (pressed & PAD_BUTTON_B) != 0;
   controls.changeView = controls.changeView || (pressed & PAD_BUTTON_X) != 0;
   controls.changePlaying = controls.changePlaying || (pressed & PAD_BUTTON_START) != 0;
+  controls.confirm = controls.confirm || (pressed & PAD_BUTTON_START) != 0;
   controls.jump = controls.jump || (pressed & PAD_BUTTON_A) != 0;
   controls.attack = controls.attack || (pressed & PAD_BUTTON_B) != 0;
   return controls;

@@ -1,5 +1,7 @@
 #include "mixer.hpp"
 
+#include "curve.hpp"
+
 #include <algorithm>
 #include <cmath>
 #include <utility>
@@ -17,11 +19,6 @@ float Valid(float value, float low, float high, float other) { return std::isfin
 float Approach(float now, float target, float part) {
   const float next = now + (target - now) * part;
   return std::abs(target - next) < 0.0001f ? target : next;
-}
-
-// The curve through b and c that also fits to the samples before and after them (Catmull-Rom)
-float Between(float a, float b, float c, float d, float t) {
-  return b + 0.5f * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
 }
 
 // Where a sound starts again, and where it ends
@@ -50,7 +47,7 @@ Mixer::Gains Mixer::FindGains(float volume, float balance, bool isStereo) {
   return balance > 0 ? Gains{quiet, loud} : Gains{loud, quiet};
 }
 
-Mixer::Mixer(std::uint32_t rate) : m_rate(std::max(rate, 1u)) {
+Mixer::Mixer(std::uint32_t rate) : m_rate(std::max(rate, 1u)), m_queue(m_rate) {
   for (auto& volume : m_volumes)
     volume.store(1, std::memory_order_relaxed);
   m_volumesNow.fill(1);
@@ -278,8 +275,10 @@ void Mixer::Mix(float* out, std::size_t frames) noexcept {
       else if (slot.stopFade.load(std::memory_order_acquire) >= 0)
         slot.isPlaying.store(false, std::memory_order_release); // nobody hears that it stops
     }
-    if (!isStill)
+    if (!isStill) {
+      m_queue.Mix(out, count, m_volumeNow);
       Limit(out, count);
+    }
     out += 2 * count;
     frames -= count;
   }
