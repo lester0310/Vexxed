@@ -1188,7 +1188,7 @@ static void TestSettings() {
                            "punch3_alt_full_charge", "uppercut_alt", "UPPERCUT", "FLARE_KICK", "ground_blast", "CANCEL_JUMP",
                            "swan_dive", "land_dive", "surface_idle", "surface_swim", "underwater_idle", "underwater_swim", "dummy_swim_up",
                            "dummy_swim_down", "leap_from_water_to_shore", "death_underwater_drowning", "FLINCH", "flinch_backwards", "KNOCKED_BACK",
-                           "KNOCKED_BACK_LAND", "knocked_back_getup", "death"})
+                           "KNOCKED_BACK_LAND", "knocked_back_getup", "death", "activate_shaman"})
     modes.parts.push_back({"mode", name, {}, {{"anim", "", {}, {text("anim_file", std::string("Y:\\Data\\") + name + ".anm")}}}});
   // Sounds at two moments of an animation. Only the event 1 plays them.
   const auto sound = [&](double time, const char* file, double kind, double flags) {

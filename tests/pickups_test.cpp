@@ -1,0 +1,167 @@
+// Tests of what Vexx takes and of objects that appear while the game runs, with a level made here.
+#include "game/level_links.hpp"
+#include "link_builder.hpp"
+
+#include <cmath>
+#include <cstdio>
+#include <memory>
+#include <optional>
+#include <string>
+#include <utility>
+#include <vector>
+
+using namespace vexxed;
+
+static int failures = 0;
+#define CHECK(condition) \
+  do { if (!(condition)) { std::printf("%s:%d: %s\n", __FILE__, __LINE__, #condition); ++failures; } } while (false)
+
+static const char kShard[] = "data\\actors\\shard.atr";
+static const char kGame[] = "$\\Data\\History\\Game.hst";
+
+struct Log : LevelLinks::Output {
+  std::vector<std::size_t> sounds;
+  float healed = 0;
+  std::vector<std::string> modes; // of Vexx
+  float floor = -1000;            // the height of the ground
+  void PlaySound(std::size_t object, const LinkEvent&) override { sounds.push_back(object); }
+  void Heal(float health) override { healed += health; }
+  void ChangeVexx(const std::string& mode) override { modes.push_back(mode); }
+  std::optional<Bump> FindBump(const Vector& from, const Vector& way, float radius) override {
+    if (from[1] + way[1] - radius > floor)
+      return std::nullopt;
+    return Bump{0, {0, 1, 0}, 1};
+  }
+};
+
+struct Scene {
+  LinkedLevel level;
+  Log log;
+  std::unique_ptr<LevelLinks> links;
+  LevelLinks::Visitor vexx;
+
+  Scene() { // the level itself is 0, and Vexx 1
+    level.objects.emplace_back().type = std::make_shared<LinkedLevel::Type>();
+    Add({}, {0, 0, 0}, 0).name = "Vexx";
+    vexx.object = 1;
+    vexx.canTake = true;
+  }
+  LinkedLevel::Object& Add(Parts links, Vector position, std::uint32_t kinds = LinkedLevel::kPickup, const std::string& file = "") {
+    LinkedLevel::Type type;
+    type.file = file;
+    type.kinds = kinds;
+    if (kinds == LinkedLevel::kPickup)
+      type.balls.push_back({{}, 0.5f});
+    LinkedLevel::Object& object = level.objects.emplace_back();
+    object.type = std::make_shared<LinkedLevel::Type>(std::move(type));
+    object.id = static_cast<std::uint32_t>(level.objects.size() - 1);
+    object.position = position;
+    object.place = PlaceObject(position, {}, {1, 1, 1});
+    object.links = ReadLinks(Group("actor", std::move(links)));
+    return object;
+  }
+  void Start(LevelLinks::SavedValues saved = {}) { links = std::make_unique<LevelLinks>(level, 1, std::move(saved)); }
+  void Step(float seconds = 1 / 60.0f, int times = 1) {
+    for (int i = 0; i < times; ++i)
+      links->Update(seconds, &vexx, 0.5f, log);
+  }
+};
+
+static TextPart Sound() { return Event("Play sound", {Value("targetid", 0)}); }
+static TextPart CountOne(int item) { return Event("Hist", {Words("hstf", kGame), Value("itm", item), Value("val", 1), Value("fnc", 1)}); }
+
+static void TestTakingOnce() {
+  Scene scene;
+  scene.Add({LinkOf(Cause("Taken"), {Sound(), CountOne(7), Event("Remove")})}, {10, 0, 0});
+  scene.Add({LinkOf(Cause("Taken"), {Sound(), CountOne(7), Event("Remove")})}, {20, 0, 0}).scale = {3, 3, 3};
+  scene.Start();
+  scene.Step();
+  scene.vexx.middle = {9.15f, 0, 0}; // 0.85 away: 0.3 of him and 0.5 of the pickup
+  scene.Step();
+  CHECK(scene.log.sounds.empty());
+  scene.vexx.middle = {9.25f, 0, 0};
+  scene.vexx.canTake = false; // for example because he is dead
+  scene.Step();
+  CHECK(scene.log.sounds.empty());
+  scene.vexx.canTake = true;
+  scene.Step(1 / 60.0f, 5);
+  CHECK(scene.log.sounds.size() == 1 && scene.links->Get(2).isRemoved);
+  scene.vexx.middle = {18.3f, 0, 0}; // a large one reaches further
+  scene.Step(1 / 60.0f, 5);
+  CHECK(scene.log.sounds.size() == 2);
+  CHECK(scene.links->Saved("data\\history\\game.hst", 7) == 2);
+}
+
+static void TestStayingCollected() {
+  Scene scene;
+  // Without a file and a number, the event means the value that belongs to the heart itself.
+  scene.Add({LinkOf(Cause("Taken"), {Sound(), Event("Solid", {Value("s", 0)}), Event("Hist", {Words("hstf", ""), Value("itm", 0), Value("val", 1)})})},
+            {0, 0, 0}).own = {"data\\history\\hearts.hst", 5};
+  scene.Start();
+  scene.Step(1 / 60.0f, 5);
+  CHECK(scene.log.sounds.size() == 1);
+  const LevelLinks::SavedValues saved = scene.links->Saved();
+  CHECK(saved.count({"data\\history\\hearts.hst", 5}) == 1);
+
+  scene.Start(saved); // the level begins again
+  scene.Step(1 / 60.0f, 5);
+  CHECK(scene.log.sounds.size() == 1);
+}
+
+static void TestSpares() {
+  Scene scene;
+  const TextPart spawn = Event("SpawnActor", {Words("actor", "$\\Data\\Actors\\Shard.atr"), Value("offsety", 2), Value("rkind", 1)});
+  scene.Add({LinkOf(Cause("Setup"), {spawn}), LinkOf(Cause("Name", {Words("name", "more")}), {spawn})}, {5, 1, 0}, 0);
+  for (int i = 0; i < 2; ++i)
+    scene.Add({LinkOf(Cause("Setup"), {Sound()})}, {0, 0, 0}, LinkedLevel::kPickup, kShard).isSpare = true;
+  scene.Start();
+  CHECK(scene.links->Get(3).isRemoved && scene.links->Get(4).isRemoved);
+  scene.Step();
+  CHECK(scene.links->Get(3).IsDrawn() && scene.links->Get(4).isRemoved);
+  CHECK(scene.links->Get(3).position == Vector({5, 3, 0}));
+  CHECK(scene.log.sounds == std::vector<std::size_t>({3})); // it gets its Setup when it appears, the others do not
+  scene.links->Spawn(kShard, {7, 0, 0}, scene.log);
+  CHECK(scene.links->Get(4).position == Vector({7, 0, 0}));
+  scene.links->Spawn(kShard, {8, 0, 0}, scene.log); // none is left: the oldest comes again
+  CHECK(scene.links->Get(3).position == Vector({8, 0, 0}) && scene.links->Get(3).IsDrawn());
+  CHECK(scene.log.sounds == std::vector<std::size_t>({3, 4, 3}));
+  scene.links->Spawn("data\\nothing.atr", {8, 0, 0}, scene.log); // nothing happens
+}
+
+static void TestFallingHealth() {
+  Scene scene;
+  auto& health = scene.Add({LinkOf(Cause("Taken"), {Event("Damage", {Value("targetid", 1), Value("damage", -1)}), Event("Remove")})}, {0, 0, 0},
+                           LinkedLevel::kPickup, LinkedLevel::kHealth);
+  auto type = std::make_shared<LinkedLevel::Type>(*health.type);
+  type->gravity = 1;
+  health.type = type;
+  health.isSpare = true;
+  scene.log.floor = 0;
+  scene.vexx.middle = {50, 0, 0};
+  scene.Start();
+  scene.links->Spawn(LinkedLevel::kHealth, {0, 3, 0}, scene.log);
+  float lowest = 3, highestAfter = 0;
+  for (int i = 0; i < 100; ++i) {
+    scene.Step();
+    const float height = scene.links->Get(2).position[1];
+    if (height < lowest)
+      lowest = height;
+    else
+      highestAfter = std::max(highestAfter, height);
+  }
+  CHECK(lowest > 0.4f && lowest < 0.7f); // half a meter is its radius
+  CHECK(highestAfter > 2);               // it jumps up again
+  scene.vexx.middle = scene.links->Get(2).position;
+  scene.Step();
+  CHECK(scene.log.healed == 1 && scene.links->Get(2).isRemoved);
+}
+
+int main() {
+  TestTakingOnce();
+  TestStayingCollected();
+  TestSpares();
+  TestFallingHealth();
+  if (failures == 0)
+    std::printf("All tests passed\n");
+  return failures == 0 ? 0 : 1;
+}

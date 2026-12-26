@@ -273,14 +273,19 @@ void LevelLinks::Begin() {
   for (std::size_t i = 0; i < m_objects.size(); ++i)
     if (const LevelPath* path = m_level.FindPath(m_level.objects[i].pathId))
       StartPath(i, *path);
+  const auto tell = [&](const LinkTrigger& trigger) {
+    for (std::size_t i = 0; i < m_objects.size(); ++i)
+      if (!m_level.objects[i].isSpare) // they hear it when they appear, which may be right now
+        Handle(i, trigger);
+  };
   LinkTrigger setup;
   setup.kind = CauseKind::Setup;
-  HandleForAll(setup);
+  tell(setup);
   // The original stops objects that are far away, and starts them again. Here they all always move, so they start only once.
   LinkTrigger started;
   started.kind = CauseKind::UpdateState;
   started.bits = 1;
-  HandleForAll(started);
+  tell(started);
   for (std::size_t i = 0; i < m_objects.size(); ++i)
     Work(i); // also those with a clock, and those that are hidden only for some time
 }
