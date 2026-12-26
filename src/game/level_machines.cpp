@@ -76,8 +76,11 @@ bool LevelLinks::Handles(std::size_t self, const LinkEvent& event, std::size_t t
     return true;
   if (event.kind == EventKind::Move || event.kind == EventKind::Turn)
     StartMotion(self, event, source, target);
-  else if (source == m_vexx.object || target == m_vexx.object || m_objects[source].state.isRemoved)
-    return true; // TODO: what Vexx carries, or what carries him without being the ground
+  else if (event.kind == EventKind::MachineConnect && target == m_vexx.object && event.parameters.Integer("a") == 4) {
+    MoveVexx();
+    Attach(source, target, event.parameters); // the source to him
+  } else if (source == m_vexx.object || target == m_vexx.object || m_objects[source].state.isRemoved)
+    return true; // TODO: what carries him without being the ground
   else if (event.kind == EventKind::ConnectChannel)
     Connect(source, target, event.parameters);
   else if (event.kind == EventKind::DisconnectChannel)
@@ -290,6 +293,31 @@ void LevelLinks::Attach(std::size_t source, std::size_t target, const LinkParame
   // In this order, as in the original: it is exact if both stand in the same direction, or turn around the same axis.
   to.fixed.turn = Multiply(TurnOf(to.state.degrees), Opposite(TurnOf(from.state.degrees)));
   from.carried.push_back(target);
+}
+
+// Sets his place, for what is fixed to him
+void LevelLinks::MoveVexx() {
+  Object& vexx = m_objects[m_vexx.object];
+  vexx.state.position = {m_vexx.place[0][3], m_vexx.place[1][3], m_vexx.place[2][3]};
+  vexx.state.degrees = DegreesOf(m_vexx.place);
+  vexx.state.place = m_vexx.place;
+  for (const std::size_t other : vexx.carried)
+    SetPlace(other);
+}
+
+// CActor::HandleModeChange
+void LevelLinks::ChangeVexxMode(std::string_view from, std::string_view to, Output& output) {
+  if (m_vexx.object == kNone)
+    return;
+  m_output = &output;
+  LinkTrigger change;
+  change.kind = CauseKind::ParentModeChange;
+  change.previousName = from;
+  change.name = to;
+  change.other = OtherOf(m_vexx.object);
+  for (const std::size_t other : std::vector(m_objects[m_vexx.object].carried)) // a link may take some off
+    Handle(other, change);
+  m_output = nullptr;
 }
 
 void LevelLinks::Detach(std::size_t object) {

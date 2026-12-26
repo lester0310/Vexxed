@@ -90,6 +90,7 @@ public:
   }
   void SetCreatureMode(std::size_t object, std::string_view mode) { m_links.SetCreatureMode(object, mode, *this); }
   void Tell(std::size_t object, const LinkTrigger& trigger) { m_links.Tell(object, trigger, *this); }
+  void ChangeVexxMode(std::string_view from, std::string_view to) { m_links.ChangeVexxMode(from, to, *this); }
   void RemoveCreature(std::size_t object) { m_links.RemoveCreature(object, *this); }
 
 private:

@@ -177,7 +177,7 @@ LevelLinks::LevelLinks(const LinkedLevel& level, std::uint32_t seed, SavedValues
     state.isSolid = from.isSolid;
     state.showsEffects = from.showsEffects || from.hiddenFor != 0; // hidden ones show theirs together with the object
     state.mode = FirstMode(type);
-    state.isOn = !type.camera; // they wait until a link turns them on
+    state.isOn = from.isOn && !type.camera; // cameras always wait until a link turns them on
     if (from.light)
       m_lights.emplace_back(i, *from.light);
     object.counters.assign(static_cast<std::size_t>(from.counters.value_or(type.counters)), 0);
@@ -307,6 +307,8 @@ void LevelLinks::Update(float seconds, const Visitor* vexx, float day, Output& o
   UpdateDay();
   UpdateButtons();
   if (vexx) {
+    if (m_vexx.object != kNone && !m_objects[m_vexx.object].carried.empty())
+      MoveVexx();
     UpdateRegions();
     UpdateTouches();
   }

@@ -78,6 +78,7 @@ struct LinkedLevel {
     float hiddenFor = 0; // seconds that it is hidden at first; below 0 until something shows it
     float heldFor = 0;   // seconds that it does not move at first; below 0 until something releases it
     bool isRendered = true, isSolid = true; // these settings; not whether it has a model or a shape
+    bool isOn = true; // else it waits until something turns it on: a region then tells nobody who is inside
     float opacity = 1;
     // What `place` is made of; angles in degrees
     std::array<float, 3> position{}, degrees{}, scale{1, 1, 1};

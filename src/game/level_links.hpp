@@ -126,6 +126,8 @@ public:
   void SetButtons(const Buttons& buttons) { m_buttons = buttons; }
   // Tells all objects, for example that a movie has ended (VideoStream)
   void TellAll(const LinkTrigger& trigger, Output& output);
+  // Vexx begins to do something else. For the objects that links have fixed to him
+  void ChangeVexxMode(std::string_view from, std::string_view to, Output& output);
   // Whether the player moves Vexx. A scene can take the controller away from him, or let another object listen to it.
   bool VexxListens() const { return m_vexx.object == kNone || m_objects[m_vexx.object].listens; }
   void LetVexxListen() { if (m_vexx.object != kNone) m_objects[m_vexx.object].listens = true; }
@@ -279,6 +281,7 @@ private:
   void Disconnect(std::size_t source, std::size_t target, const LinkParameters& parameters);
   void Attach(std::size_t source, std::size_t target, const LinkParameters& parameters);
   void Detach(std::size_t object);
+  void MoveVexx();
   void FollowOther(std::size_t object); // takes the place that belongs to it on the object to which it is fixed
   void AdvanceDrives(std::size_t object, float seconds);
   std::optional<MachineFormula::Input> ReadInput(std::size_t object, const Drive& drive, int channel) const;

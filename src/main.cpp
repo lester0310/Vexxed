@@ -806,6 +806,8 @@ public:
       change.previousName = vexxed::ModeName(from);
       change.name = vexxed::ModeName(to);
       effects.runner.Handle(change, *this);
+      if (m_scene.reactions)
+        m_scene.reactions->ChangeVexxMode(change.previousName, change.name);
     }
     // Punch3AltChargeHoldAdvance: once the smash will be strong
     const float charged = effects.charging;

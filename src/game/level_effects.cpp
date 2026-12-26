@@ -41,13 +41,15 @@ double ReadNumber(const TextPart& part, const char* name, double other) {
 // the effects.
 struct Showing {
   float hiddenFor = 0;
-  bool isInvisible = false, isRendered = true, isSolid = true;
+  bool isInvisible = false, isRendered = true, isSolid = true, isOn = true;
   float opacity = 1;
 
   void Apply(const TextPart& settings) {
     for (const TextPart& part : settings.parts) {
       if (part.name == "hide")
         hiddenFor = Real(part.Number());
+      else if (part.name == "turnon")
+        isOn = part.Number() != 0;
       else if (part.name == "invisible") {
         isInvisible = part.Number() != 0;
         isRendered = !isInvisible;
@@ -259,6 +261,7 @@ private:
     object.hiddenFor = showing.hiddenFor;
     object.isRendered = showing.isRendered;
     object.isSolid = showing.isSolid;
+    object.isOn = showing.isOn;
     object.opacity = showing.opacity;
     m_level.objects.push_back(std::move(object));
     if (depth == kMostLevels) {
