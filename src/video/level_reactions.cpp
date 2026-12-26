@@ -30,14 +30,19 @@ void LevelReactions::ForEachEvent(const std::function<void(const LinkEvent&)>& u
     for (const Link& link : links.All())
       std::for_each(link.events.begin(), link.events.end(), use);
   };
+  const auto lookAt = [&](const LinkedLevel::Type& type) {
+    if (!known.insert(&type).second)
+      return;
+    look(type.links.links);
+    for (const auto& timed : type.links.timed)
+      look(timed.links);
+  };
   for (const auto& object : m_scene.level.objects) {
     look(object.links);
-    if (!known.insert(object.type.get()).second)
-      continue;
-    look(object.type->links.links);
-    for (const auto& timed : object.type->links.timed)
-      look(timed.links);
+    lookAt(*object.type);
   }
+  for (const auto& [name, type] : m_scene.level.laterTypes)
+    lookAt(*type);
 }
 
 void LevelReactions::LoadEffects(const ParticleEffects::Files& files) {
@@ -176,6 +181,8 @@ void LevelReactions::Place(const Group& group) {
     Matrix down = kNoChange;
     down[1][3] = m_scene.level.objects[object].type->ground;
     places.push_back(group.isCharacter ? Multiply(state.place, down) : state.place);
+    if (group.isCharacter)
+      m_scene.characters[group.index].opacity = state.opacity;
   }
 }
 
@@ -258,6 +265,12 @@ Matrix LevelReactions::PlaceOfHotPoint(std::size_t object, const Matrix& place, 
   static const std::vector<Matrix> kAtRest;
   return PlaceHotPoint(*m_scene.level.objects[object].type, static_cast<std::size_t>(hotPoint), place, character,
                        character ? m_scene.bones(m_groups[group].index) : kAtRest);
+}
+
+Matrix LevelReactions::PlaceOfHotPoint(std::size_t object, std::string_view name) const {
+  const auto& points = m_scene.level.objects[object].type->hotPoints;
+  const auto found = std::find_if(points.begin(), points.end(), [&](const auto& one) { return SameName(one.name, name); });
+  return found == points.end() ? PlaceOf(object) : PlaceOfHotPoint(object, PlaceOf(object), static_cast<int>(found - points.begin()));
 }
 
 Matrix LevelReactions::PlaceOf(const EffectStart& start) const {

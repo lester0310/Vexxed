@@ -225,7 +225,7 @@ void DrawAll(const std::vector<Drawn>& models, const std::vector<PlacedCharacter
   for (std::size_t i = 0; i < characters.size(); ++i) {
     for (const View& view : views[models.size() + i]) {
       UseLights(LitKind::Character, view.lights);
-      DrawCharacterParts(characters[i].character, characters[i].vertices, characters[i].textures, {&view.matrix, 1}, false, seconds);
+      DrawCharacterParts(characters[i].character, characters[i].vertices, characters[i].textures, {&view.matrix, 1}, false, seconds, characters[i].opacity);
     }
   }
 
@@ -250,7 +250,7 @@ void DrawAll(const std::vector<Drawn>& models, const std::vector<PlacedCharacter
   }
   for (std::size_t i = 0; i < characters.size(); ++i) {
     const Character& character = characters[i].character;
-    if (std::none_of(character.materials.begin(), character.materials.end(),
+    if (characters[i].opacity >= 1 && std::none_of(character.materials.begin(), character.materials.end(),
                      [](const auto& material) { return material.blending == Character::Blending::Transparent; }))
       continue;
     for (const View& view : views[models.size() + i])
@@ -261,7 +261,7 @@ void DrawAll(const std::vector<Drawn>& models, const std::vector<PlacedCharacter
     if (item.model >= models.size()) {
       const PlacedCharacter& placed = characters[item.model - models.size()];
       UseLights(LitKind::Character, item.view->lights);
-      DrawCharacterParts(placed.character, placed.vertices, placed.textures, {&item.view->matrix, 1}, true, seconds);
+      DrawCharacterParts(placed.character, placed.vertices, placed.textures, {&item.view->matrix, 1}, true, seconds, placed.opacity);
       continue;
     }
     const auto& [model, textures, lit] = models[item.model];

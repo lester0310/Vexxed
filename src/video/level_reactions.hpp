@@ -45,6 +45,9 @@ public:
     LevelLinks::SavedValues saved{};
     // The animation of an object strikes. `place`: that of the hot point which the event names
     std::function<void(std::size_t object, const LinkEvent&, const Matrix& place)> strike{};
+    // See LevelLinks::Output.
+    std::function<void(std::size_t object, const LinkEvent&)> spawn{}, throwIt{};
+    std::function<void(std::size_t object, const std::shared_ptr<const LinkedLevel::Type>&)> become{};
     LevelLinks::Output* menus = nullptr; // gets what only menus can do; must stay where it is
   };
   struct Vexx {
@@ -90,6 +93,12 @@ public:
   void SetCreatureMode(std::size_t object, std::string_view mode) { m_links.SetCreatureMode(object, mode, *this); }
   void Tell(std::size_t object, const LinkTrigger& trigger) { m_links.Tell(object, trigger, *this); }
   void RemoveCreature(std::size_t object) { m_links.RemoveCreature(object, *this); }
+  void Renew(std::size_t object) {
+    EndEffects(object);
+    m_links.Renew(object, *this);
+  }
+  // Where the hot point with this name is now, or the object itself if it has none
+  Matrix PlaceOfHotPoint(std::size_t object, std::string_view name) const;
 
 private:
   struct Group { // objects that are drawn together
@@ -117,6 +126,18 @@ private:
   void PlaySound(std::size_t object, const LinkEvent& event) override;
   void StartFlash(std::size_t object, const LinkEvent& event) override;
   void Strike(std::size_t object, const LinkEvent& event) override;
+  void Spawn(std::size_t object, const LinkEvent& event) override {
+    if (m_scene.spawn)
+      m_scene.spawn(object, event);
+  }
+  void Become(std::size_t object, const std::shared_ptr<const LinkedLevel::Type>& type) override {
+    if (m_scene.become)
+      m_scene.become(object, type);
+  }
+  void Throw(std::size_t object, const LinkEvent& event) override {
+    if (m_scene.throwIt)
+      m_scene.throwIt(object, event);
+  }
   void GoToLevel(const std::string& level, const std::string& entrance) override { m_scene.goToLevel(level, entrance); }
   bool ChangeLevels(const LevelLinks::LevelChange& change) override { return m_scene.menus && m_scene.menus->ChangeLevels(change); }
   void ChangeWidget(std::size_t object, const LinkEvent& event) override {

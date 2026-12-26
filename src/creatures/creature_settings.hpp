@@ -18,7 +18,11 @@
 
 namespace vexxed {
 
-enum class Species { Podling, Puggle, Flymbee, Hulk };
+enum class Species {
+  Podling, Puggle, Flymbee, Hulk,
+  // See creature_kinds.cpp.
+  ShadowMinion, Flemblossom1, Flemblossom2
+};
 
 // The values up to TurnAway are those of the original.
 enum class CreatureMode {
@@ -26,6 +30,7 @@ enum class CreatureMode {
   Retreat, Return, Die, Tumble, TurnAway,
   StunRecover,     // only Podlings
   Charge, Missed,  // only Puggles
+  IdleLook, SwingLow, SwingHigh, Throw, IdleAttack, // only Shadow Minions
   Count
 };
 inline constexpr std::size_t kCreatureModes = static_cast<std::size_t>(CreatureMode::Count);
@@ -49,6 +54,7 @@ struct CreatureSettings {
     std::string file;
     float speed = 1;
     bool repeats = true;
+    bool isBackwards = false;
     float chance = 100;
     // Whoever loads the file sets the rest.
     float length = 1;         // seconds
@@ -62,6 +68,9 @@ struct CreatureSettings {
   float radius = 0.5f;
   float health = 1, gravity = 1;
   bool flies = false;
+  bool staysHome = false; // it stands there until it sees Vexx, and goes back afterwards
+  bool isRooted = false;  // it never leaves its place
+  float turnsWithin = 0;  // Flemblossom2: only so many degrees around where it looked first
   float stepHeight = 0;
   Growing moveSpeed, turnSpeed; // units and degrees a second
   Growing sight;                // degrees, all around it: half to each side

@@ -11,7 +11,9 @@ port's code is in `src/creatures`. Numbers in brackets are the modes of the orig
 | Flymbee, also Stinger | 116 | the same; it flies |
 | Puggle | 115 | the same |
 | Hulk | 60 | the same |
-| ShadowMinion, ShadowCreep, HobbleTrod, Whisper, GooBeast, BlastBug, Krunk, bosses, ... | about 200 | still only stand there |
+| ShadowMinion | 54 | the same; it guards itself, and strikes or throws |
+| Flemblossom1, Flemblossom2 | 19 | the same; they spit |
+| ShadowCreep, HobbleTrod, Whisper, GooBeast, BlastBug, Krunk, bosses, ... | about 150 | still only stand there |
 
 `CreatureSettings` reads their numbers from the `.atr` file, and those of a single creature from the `.ati` file of the level.
 
@@ -28,6 +30,22 @@ for which its settings give a time and an animation (`Setup`).
 - **Puggle:** runs to him and then charges past him. If it misses, it turns around in an arc.
 - **Flymbee:** stays 3.3 above his head, and comes down.
 - **Hulk:** becomes faster and faster, and strikes with its fist. This throws Vexx through the air.
+- **Shadow Minion:** its links give it one of five weapons (two swords, a torch, a mace, a throwing star) and one of three shields. It strikes from
+  2 to 2.5 away; one with a star keeps 7 away. After each attack, and when Vexx attacks close to it, it hides behind its shield for a second, and
+  nothing hurts it then. After it has hit him, it laughs, and waits until he can be hurt again. Both the events of its animation and the
+  weapon itself hurt.
+- **Flemblossom 1:** a plant that spits high into the air, so that the ball comes down where he stands, up to 12 away and 5 above it. **2** spits straight
+  ahead, 15 units a second, and only turns so far as its setting `cfb2yaw` says.
+
+`creature_kinds.cpp` has the rules of all kinds after the first four. `video/creature_things.cpp` shows what creatures hold, throw and spit: the links make it
+(`SpawnActor`) and throw it (`Vel.`), `MachConn` fixes it to the hand. `FlyingThings` lets it fly.
+
+### Day and night
+
+Most kinds have a second type for the night, with other colours and more health, such as `EvilShadowMinion.atr`. Between 21:30 and 3:30 a link of the type (`GoNight`, and
+`GoDay` back again, a few seconds after the start and then every 20 s) makes the creature small, starts a violet cloud, and `jcrespawn.` puts one of the other
+type where this one began. The flags of this event (`F`): 1 at its first place, 2 only when nobody looks, 4 only if it is another type.
+The port does this for all kinds that it knows. Without `R` the event lets a dead creature come back (after `cmrt` seconds); that is still missing.
 
 ## 3. Being hit
 

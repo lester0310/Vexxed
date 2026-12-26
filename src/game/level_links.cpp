@@ -112,6 +112,12 @@ std::string_view FirstMode(const LinkedLevel::Type& type) {
   return best && type.isCharacter ? std::string_view(best->name) : std::string_view();
 }
 
+// A Shadow Minion always has one, for its weapon: CShadowMinion::Begin.
+std::size_t CountersOf(const LinkedLevel::Object& object) {
+  const int count = object.counters.value_or(object.type->counters);
+  return static_cast<std::size_t>(SameName(object.type->code, "Creature: ShadowMinion") ? std::max(count, 1) : count);
+}
+
 template <class Use> void ForEachEvent(const LinkedLevel& level, const Use& use) {
   for (std::size_t self = 0; self < level.objects.size(); ++self) {
     const auto look = [&](const LinkSet& links) {
@@ -179,7 +185,7 @@ LevelLinks::LevelLinks(const LinkedLevel& level, std::uint32_t seed, SavedValues
     state.mode = FirstMode(type);
     if (from.light)
       m_lights.emplace_back(i, *from.light);
-    object.counters.assign(static_cast<std::size_t>(from.counters.value_or(type.counters)), 0);
+    object.counters.assign(CountersOf(from), 0);
     if (from.id != 0)
       m_byId[from.id] = i; // the last one wins, as in LinkedLevel::FindById
 
@@ -312,10 +318,38 @@ void LevelLinks::MoveCreature(std::size_t object, const Vector& position, const 
   State& state = m_objects[object].state;
   state.position = position;
   state.degrees = degrees;
-  state.scale = m_level.objects[object].scale;
-  state.scale[1] *= height;
+  state.scale[1] *= height / std::exchange(m_objects[object].squashed, height); // links can change its size, too
   SetPlace(object);
   m_output = nullptr;
+}
+
+void LevelLinks::Renew(std::size_t object, Output& output) {
+  m_output = &output;
+  Object& one = m_objects[object];
+  const LinkedLevel::Object& from = m_level.objects[object];
+  one.runner = LinkRunner(&from.links, &from.type->links);
+  one.changes.clear();
+  one.motions.clear();
+  one.timer = 0;
+  one.loop = 1;
+  one.squashed = 1;
+  one.counters.assign(CountersOf(from), 0);
+  one.state.position = from.position;
+  one.state.degrees = from.degrees;
+  one.state.scale = from.scale;
+  one.state.opacity = from.opacity;
+  one.state.mode = FirstMode(*from.type);
+  SetPlace(object);
+  m_output->ShowChange(object);
+  Handle(object, CauseKind::Setup);
+  Work(object);
+  m_output = nullptr;
+}
+
+int LevelLinks::Counter(std::size_t object, int number) const {
+  const auto& counters = m_objects[object].counters;
+  const auto index = static_cast<std::size_t>(number - 1);
+  return number > 0 && index < counters.size() ? counters[index] : 0;
 }
 
 void LevelLinks::SetCreatureMode(std::size_t object, std::string_view mode, Output& output) {
@@ -631,6 +665,10 @@ void LevelLinks::Happen(std::size_t self, const LinkEvent& event, std::uint32_t 
     return ChangeLevel(event.parameters);
   if (event.kind == EventKind::VexxDamage || event.kind == EventKind::Damage)
     return m_output->Strike(self, event);
+  if (event.kind == EventKind::SpawnActor)
+    return m_output->Spawn(self, event);
+  if (event.kind == EventKind::Velocity)
+    return m_output->Throw(self, event);
   for (const std::size_t target : FindTargets(event.target, event.id, event.targetName, self, other))
     if (!m_objects[target].state.isRemoved && !HandlesMenu(event, target) && !Handles(self, event, target, other))
       Apply(self, event, target);
@@ -660,6 +698,10 @@ void LevelLinks::Apply(std::size_t self, const LinkEvent& event, std::size_t tar
 
   State next = object.state;
   switch (event.kind) {
+    case EventKind::RespawnGame:
+      if (const auto type = m_level.NextTypeOf(event); type && type != m_level.objects[target].type)
+        m_output->Become(target, type);
+      return;
     case EventKind::Hide: {
       const float seconds = static_cast<float>(parameters.Number("t"));
       next.hiddenFor = seconds > 0 ? seconds : -1;

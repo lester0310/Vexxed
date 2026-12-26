@@ -34,6 +34,11 @@ constexpr struct {
     {CreatureMode::StunRecover, "stunrecover"},
     {CreatureMode::Charge, "charge"},
     {CreatureMode::Missed, "missed"},
+    {CreatureMode::IdleLook, "idlelook"},
+    {CreatureMode::SwingLow, "swinglow"},
+    {CreatureMode::SwingHigh, "swinghigh"},
+    {CreatureMode::Throw, "throw"},
+    {CreatureMode::IdleAttack, "idleattack"},
 };
 
 // GetDefaultNudgeBackMultiplier and GetDefaultNudgeUpMultiplier in enemies_creature_mode_speeds.cpp
@@ -83,7 +88,10 @@ std::optional<Species> CreatureSettings::FindSpecies(std::string_view code) {
   } kSpecies[] = {{"Creature: Podling", Species::Podling},
                   {"Creature: Puggle", Species::Puggle},
                   {"Creature: Flymbee", Species::Flymbee},
-                  {"Creature: Hulk", Species::Hulk}};
+                  {"Creature: Hulk", Species::Hulk},
+                  {"Creature: ShadowMinion", Species::ShadowMinion},
+                  {"Creature: Flemblossom1", Species::Flemblossom1},
+                  {"Creature: Flemblossom2", Species::Flemblossom2}};
   for (const auto& one : kSpecies)
     if (SameName(one.code, code))
       return one.species;
@@ -94,7 +102,7 @@ bool CreatureSettings::Can(CreatureMode mode) const {
   const auto lasts = [&](const Seconds& seconds) { return seconds.least != 0 && !ClipsOf(mode).empty(); };
   switch (mode) {
   case CreatureMode::Idle: return lasts(idle);
-  case CreatureMode::Patrol: return lasts(patrolling);
+  case CreatureMode::Patrol: return lasts(patrolling) && !staysHome;
   case CreatureMode::Alert: return lasts(alert);
   case CreatureMode::Approach: return lasts(approach);
   case CreatureMode::Attack: return lasts(attack);
@@ -119,10 +127,13 @@ std::optional<CreatureSettings> CreatureSettings::Read(const TextPart& actor, co
   CreatureSettings out;
   out.species = *species;
   const Numbers numbers(actor.Find("actor_variables"), own);
-  constexpr int kFlies = 0x80;
+  constexpr int kFlies = 0x80, kStaysHome = 8;
   out.health = std::max(numbers.Get("health", 1), 0.01f);
   out.gravity = numbers.Get("gravity", 1);
   out.flies = (static_cast<int>(numbers.Get("smtype")) & kFlies) != 0;
+  out.staysHome = (static_cast<int>(numbers.Get("cf")) & kStaysHome) != 0;
+  out.isRooted = out.species == Species::Flemblossom1 || out.species == Species::Flemblossom2;
+  out.turnsWithin = numbers.Get("cfb2yaw");
   out.stepHeight = numbers.Get("smstep");
   out.moveSpeed = numbers.Growing("fspeed", "cmsi");
   out.turnSpeed = numbers.Growing("tspeed", "ctui");
@@ -200,7 +211,8 @@ std::optional<CreatureSettings> CreatureSettings::Read(const TextPart& actor, co
         return static_cast<float>(found ? found->Number(other) : other);
       };
       const float speed = get("scal", 1);
-      out.clips[static_cast<std::size_t>(number)].push_back({FileName(file->text), speed > 0 ? speed : 1, get("play", 0) == 0, std::max(get("freq", 100), 0.0f), 1, {}});
+      const int play = static_cast<int>(get("play", 0)); // 0 again and again, 1 once, 3 once and backwards
+      out.clips[static_cast<std::size_t>(number)].push_back({FileName(file->text), speed > 0 ? speed : 1, play == 0, play == 3, std::max(get("freq", 100), 0.0f), 1, {}});
     }
   }
   return out;

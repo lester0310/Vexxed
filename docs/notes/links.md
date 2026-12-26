@@ -297,7 +297,7 @@ own. **Inferred** here means: from the names, not from the code.
 | `Damage` | 21 | 26 | 42 | `Damage` of the kinds `Kind`; `Who` 7 the target, 6 the source, 3 to 5 the other one of the collision, else all of `Types` in `Radius`, down to `EdgeDamage` |
 | `PostWW` | 86 | 2 | 0 | Picture effect: the view moves like under water; `A` bits 1 start, 2 stop; `rs`, `ws`. **Inferred** from the names, like the next ones |
 | `Turn on collision` | 79 | 6 | 0 | Solid again |
-| `jcrespawn.` | 0 | 82 | 0 | Vexx begins again: `F`, `R`. **Inferred** |
+| `jcrespawn.` | 0 | 82 | 0 | A creature begins again, as another type if `R` names one: see [creatures.md](creatures.md), "Day and night" |
 | `Hold` | 72 | 1 | 0 | It does not go to other places for `P1F` seconds, below 0 until `Release`. The setting `Hold` does the same from the start |
 | `LtngTrig` | 36 | 26 | 3 | Lightning from the source to the target, hot points `ShpN`, `ThpN`; `pfn` particle of its trail; `TurnOn` 0 ends it |
 | `Release` | 55 | 1 | 0 | It is let go |

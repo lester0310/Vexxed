@@ -32,12 +32,15 @@ public:
 
   // Returns its number.
   std::size_t Add(CreatureSettings settings, const Vector& position, float yaw);
+  // It becomes another one, for example at night.
+  void Replace(std::size_t creature, CreatureSettings settings, const Vector& position, float yaw);
   std::size_t Count() const { return m_creatures.size(); }
   const Creature& Get(std::size_t creature) const { return m_creatures[creature].body; }
   Shown Show(std::size_t creature) const;
   void MoveTo(std::size_t creature, const Vector& position);
   // A link of the level moved it by this much. Far away it is put there, else walls stop it.
   void Carry(std::size_t creature, const Vector& way);
+  void SetTool(std::size_t creature, int tool) { m_creatures[creature].body.SetTool(tool); }
   void HasHit(std::size_t creature) { m_creatures[creature].body.HasHit(); }
 
   void Strike(const Blow& blow) { m_blows.push_back(blow); }
@@ -50,6 +53,7 @@ private:
     Creature body;
     Shown last;
   };
+  One Make(CreatureSettings settings, const Vector& position, float yaw);
   static Shown Now(const Creature& body) { return {body.position, body.yaw, body.height}; }
   void Collect(std::size_t creature);
 

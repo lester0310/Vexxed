@@ -15,6 +15,7 @@
 #include "files/level.hpp"
 #include "files/links.hpp"
 #include "files/matrix.hpp"
+#include "files/vector.hpp"
 #include "files/paths.hpp"
 #include "game/level_fog.hpp"
 #include "game/level_lights.hpp"
@@ -23,6 +24,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <map>
 #include <memory>
 #include <optional>
 #include <string>
@@ -59,6 +61,7 @@ struct LinkedLevel {
     int counters = 0;        // how many it has
     std::vector<Mode> modes;
     bool isCharacter = false; // its model has a skeleton: hot points with a bone move with it
+    Vector scale{1, 1, 1};    // of all its objects, before their own
     float ground = 0;         // as in Level: the model of a character stands this much below its position
     std::vector<HotPoint> hotPoints;
     TypeLinks links;
@@ -92,12 +95,16 @@ struct LinkedLevel {
   std::vector<Object> objects; // the first one is the level itself
   std::vector<LevelPath> paths;
   LevelFog fog; // at the start
+  // Types that creatures can change into, such as those of the night, by file. See NextTypeOf.
+  std::map<std::string, std::shared_ptr<const Type>> laterTypes;
 
   static constexpr std::size_t kNone = static_cast<std::size_t>(-1);
 
   // As Level::Load. Objects whose type is not on the disc are left out.
   static std::optional<LinkedLevel> Load(const std::string& name, const Level::ReadFile& read, std::string& error);
 
+  // The type that a creature becomes by this event, or null: "jcrespawn." with the name of a file
+  std::shared_ptr<const Type> NextTypeOf(const LinkEvent& event) const;
   std::size_t FindById(std::uint32_t id) const; // kNone if there is no such object
   // Null if there is no such path. Of several, the first counts.
   const LevelPath* FindPath(std::uint32_t id) const;

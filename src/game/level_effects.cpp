@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <map>
+#include <set>
 #include <utility>
 
 namespace vexxed {
@@ -109,6 +110,31 @@ public:
     return found->second.shared ? &found->second : nullptr;
   }
 
+  // Those that the creatures of the level can become, and what these can become
+  void AddLaterTypes() {
+    std::vector<std::shared_ptr<const LinkedLevel::Type>> next;
+    for (const auto& object : m_level.objects)
+      if (object.type->creature)
+        next.push_back(object.type);
+    std::set<const LinkedLevel::Type*> known;
+    while (!next.empty()) {
+      const auto type = next.back();
+      next.pop_back();
+      if (!known.insert(type.get()).second)
+        continue;
+      for (const Link& link : type->links.links.All())
+        for (const LinkEvent& event : link.events) {
+          if (event.kind != EventKind::RespawnGame || event.parameters.Text("r").empty())
+            continue;
+          const std::string name = FileName(event.parameters.Text("r"));
+          std::string error;
+          const Type* other = FindType(name, error);
+          if (other && other->shared->creature && m_level.laterTypes.emplace(name, other->shared).second)
+            next.push_back(other->shared);
+        }
+    }
+  }
+
   bool AddList(const std::string& name, const Origin* origin, int depth, std::string& error) {
     auto [list, isNew] = m_lists.try_emplace(name);
     if (isNew) {
@@ -157,7 +183,7 @@ private:
     out.ground = Real(ReadNumber(*actor, "grnd_y", 0));
     if (const TextPart* modes = actor->Find("modes"))
       ReadModes(*modes, out.modes);
-    type.scale = ReadVector(*actor, "scale", type.scale);
+    type.scale = out.scale = ReadVector(*actor, "scale", type.scale);
     if (const TextPart* points = actor->Find("hotps"))
       for (const TextPart& point : points->parts)
         if (point.name == "hotp") {
@@ -292,7 +318,13 @@ std::optional<LinkedLevel> LinkedLevel::Load(const std::string& name, const Leve
   for (const std::string& list : type->lists)
     if (!loader.AddList(list, nullptr, 0, error))
       return std::nullopt;
+  loader.AddLaterTypes();
   return level;
+}
+
+std::shared_ptr<const LinkedLevel::Type> LinkedLevel::NextTypeOf(const LinkEvent& event) const {
+  const auto found = event.kind == EventKind::RespawnGame ? laterTypes.find(FileName(event.parameters.Text("r"))) : laterTypes.end();
+  return found == laterTypes.end() ? nullptr : found->second;
 }
 
 std::size_t LinkedLevel::FindById(std::uint32_t id) const {

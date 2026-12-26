@@ -1,7 +1,7 @@
 // One creature of a level: it stands around, walks to and fro, sees Vexx, comes closer, attacks him, and is hit by him.
 //
 // The rules follow CCreature (enemies_ccreature_core.cpp and enemies_creature_*.cpp) and Podling.cpp, Puggle.cpp, Flymbee.cpp
-// and Hulk.cpp of Vexx Decompiled. Only the calculation, so that it can be tested without a window.
+// and Hulk.cpp of Vexx Decompiled; creature_kinds.cpp has the rules of all other kinds. Only the calculation, so that it can be tested without a window.
 // docs/notes/creatures.md tells what is different from the original.
 #pragma once
 
@@ -25,6 +25,7 @@ struct Prey {
   bool isInWater = false;
   bool isSneaking = false;
   bool canBounce = true; // on their heads: he falls
+  int attack = 0;        // the number of his attack, while he attacks; else 0
 };
 
 // A blow of Vexx: a ball that moves from one point to another
@@ -74,6 +75,7 @@ public:
   void MoveTo(const Vector& place); // something else did that
   void Carry(const Vector& way) { m_carried = vector_math::operator+(m_carried, way); } // with its next step, so that walls stop it
   void EndCarry(); // at once, for one that does not step
+  void SetTool(int tool) { m_tool = tool; } // what it holds, see creature_kinds.cpp
 
   Vector position{};
   float yaw = 0;
@@ -85,12 +87,15 @@ public:
   CreatureMode Mode() const { return m_mode; }
   bool IsGone() const { return m_isGone; }
   bool IsHarmless() const { return m_mode == CreatureMode::Die || m_isGone; }
+  bool IsStriking() const { return m_mode == CreatureMode::SwingLow || m_mode == CreatureMode::SwingHigh; } // with what it holds
   Vector Middle() const { return vector_math::operator+(position, Turned(m_settings->middle)); } // of its body
   const CreatureSettings& Settings() const { return *m_settings; }
 
   // The animation that it shows, and its time in seconds. Null if it has none
   const CreatureSettings::Clip* CurrentClip() const { return m_clip; }
   float ClipTime() const { return m_clipTime; }
+  // The moment of the animation that is shown; different if it plays backwards
+  float PoseTime() const { return m_clip && m_clip->isBackwards ? m_clip->length - m_clipTime : m_clipTime; }
 
 private:
   using Events = std::vector<Event>;
@@ -135,6 +140,19 @@ private:
   void TurnAway(Context& context);
   void Touch(Context& context);
 
+  // creature_kinds.cpp: what the kinds do in their own way. For all others, these change nothing.
+  CreatureMode OwnMode(CreatureMode mode, Context& context) const; // what it does instead of this
+  void EnterOwn(Context& context);
+  bool AdvanceOwn(Context& context); // false: it does the same as all
+  bool AdvanceMinion(Context& context);
+  bool AdvanceFlemblossom(Context& context);
+  bool TurnsNow() const;
+  bool IsGuarding() const; // blows do nothing to it
+  bool HurtsByTouch() const;
+  bool IsInReach(const Context& context, float factor = 1) const; // of its attack
+  bool HasFreeWay(const Context& context, const Vector& to) const;
+  bool SeesAttack(const Context& context); // Vexx begins one, close to it
+
   const CreatureSettings* m_settings;
   CreatureMode m_mode = CreatureMode::None;
   const CreatureSettings::Clip* m_clip = nullptr;
@@ -156,6 +174,9 @@ private:
   float m_lost = 0;            // how long it has been too far from home
   int m_hits = 0;              // while it is in the air
   int m_lastBlow = -1;
+  int m_tool = 0;
+  int m_seenAttack = 0;
+  float m_homeYaw;
   bool m_hasHit = false, m_hasDied = false, m_isGone = false;
 };
 

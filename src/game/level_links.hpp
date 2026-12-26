@@ -94,6 +94,11 @@ public:
     virtual void StartFlash(std::size_t, const LinkEvent&) {}
     // The events "jatd" and "Damage" of this object: its animation strikes at this moment.
     virtual void Strike(std::size_t, const LinkEvent&) {}
+    // The events "SpawnActor" and "Vel." of this object: it makes something new, or throws what it holds.
+    virtual void Spawn(std::size_t, const LinkEvent&) {}
+    virtual void Throw(std::size_t, const LinkEvent&) {}
+    // The event "jcrespawn.": this creature becomes one of another type. Change its type in LinkedLevel after the Update, then call Renew.
+    virtual void Become(std::size_t, const std::shared_ptr<const LinkedLevel::Type>&) {}
     // Vexx goes to this level, at the object with the name `entrance`; if that is empty, to the start of the level.
     virtual void GoToLevel(const std::string& /*level*/, const std::string& /*entrance*/) {}
 
@@ -123,6 +128,9 @@ public:
   void SetButtons(const Buttons& buttons) { m_buttons = buttons; }
   // Tells all objects, for example that a movie has ended (VideoStream)
   void TellAll(const LinkTrigger& trigger, Output& output);
+  // The object has a new type, and begins again as if the level began.
+  void Renew(std::size_t object, Output& output);
+  int Counter(std::size_t object, int number) const; // its counter with this number, from 1, or 0 if it has none
   std::size_t Focus() const { return m_focus; } // the widget that has it, or kNone
   int Saved(const std::string& file, int item) const { return History(file, item); }
   // The key of a file in SavedValues, without the start of a name such as "$\\Data\\History\\Game.hst"
@@ -199,6 +207,7 @@ private:
     int loop = 1;           // which round of its animation it is
     float timer = 0;        // seconds; 0: it is off
     std::vector<int> counters;
+    float squashed = 1; // the height that MoveCreature gave it
     bool holdsCounters = false;
     int instanceValue = 0;
     std::vector<Change> changes;
