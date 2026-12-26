@@ -94,6 +94,7 @@ Widgets::Widgets(const LinkedLevel& level, Write write) : m_level(level), m_writ
       continue;
     Widget& widget = m_all.emplace_back();
     widget.object = i;
+    widget.isAstaran = SameName(object.type->code, "Astani text");
     if (const TextPart* settings = object.type->widget->Find("actor_variables"))
       Apply(*settings, widget);
     if (object.widget)

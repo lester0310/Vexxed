@@ -27,7 +27,8 @@ constexpr Control kControls[] = {
     {"menuleft", nullptr, nullptr, nullptr, MenuButton::kLeft}, {"menuright", nullptr, nullptr, nullptr, MenuButton::kRight},
     {"menuup", nullptr, nullptr, nullptr, MenuButton::kUp}, {"menudown", nullptr, nullptr, nullptr, MenuButton::kDown},
     {"select", nullptr, nullptr, nullptr, MenuButton::kA}, {"back", nullptr, nullptr, nullptr, MenuButton::kB | MenuButton::kBack},
-    {"start", nullptr, nullptr, nullptr, MenuButton::kStart}, {"menux", nullptr, nullptr, nullptr, MenuButton::kX}};
+    {"start", nullptr, nullptr, nullptr, MenuButton::kStart}, {"menux", nullptr, nullptr, nullptr, MenuButton::kX},
+    {"menul", nullptr, nullptr, nullptr, MenuButton::kL}, {"menur", nullptr, nullptr, nullptr, MenuButton::kR}};
 
 } // namespace
 

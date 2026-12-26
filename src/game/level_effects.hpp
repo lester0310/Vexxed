@@ -84,6 +84,8 @@ struct LinkedLevel {
     std::optional<TextPart> creature; // all its settings, if its code starts with "Creature:"
     std::optional<TextPart> widget;   // the same for a text or picture of a menu: its code is "Widget"
     std::optional<TextPart> camera;   // the same for what pulls the camera: "CameraAttractor", see camera_shots.hpp
+    std::optional<TextPart> portal;   // the same for "Portal", see portals.hpp
+    Vector middle{}, size{};          // of the box around its model
   };
   struct Object {
     std::uint32_t id = 0; // that links use for it; 0: none
@@ -106,6 +108,7 @@ struct LinkedLevel {
     std::optional<TextPart> creature = {}; // the settings that only this creature has
     std::optional<TextPart> widget = {};   // those that only this widget has
     std::optional<TextPart> camera = {};
+    std::optional<TextPart> portal = {};
     std::optional<int> counters = {};      // how many it has, if that is not as in its type
     int group = 0; // that the event "Group." shows and hides together; 0: none
     std::uint32_t pathId = 0; // of the path that it follows from the start; 0: none
@@ -113,6 +116,7 @@ struct LinkedLevel {
     bool isSpare = false; // it is not there until the event "SpawnActor" needs one of its type
     std::optional<LevelLight> light = {}; // if it is one
     SpotShadow shadow = {};
+    std::optional<std::uint32_t> kinds = {}; // the bits of its own setting TYPE, instead of those of its type
   };
 
   std::vector<Object> objects; // the first one is the level itself

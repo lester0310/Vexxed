@@ -70,6 +70,13 @@ void FollowCamera::Carry(const Vector& movement) {
     *position = *position + movement;
 }
 
+void FollowCamera::GoThrough(const Matrix& through, const Vector& middle, const Vector& front) {
+  for (Vector* const position : {&eye, &lookAt, &m_place})
+    *position = Transform(through, *position);
+  m_ahead = Transform(through, m_ahead) - Transform(through, {});
+  m_rift = Rift{middle, front};
+}
+
 float FollowCamera::Yaw() const { return std::atan2(eye[0] - lookAt[0], eye[2] - lookAt[2]); }
 
 void FollowCamera::Step(const SolidWorld& world, const Vector& target, const Vector& velocity, const FollowControls& controls,
@@ -183,6 +190,12 @@ void FollowCamera::StayInFrontOfWalls(const SolidWorld& world, const Vector& tar
                                       const std::optional<std::array<Vector, 2>>& ends, const std::optional<float>& wallYaw) {
   // In front of the walls: closer at once, but farther away only little by little
   constexpr float kRadius = 0.25f; // more than the nearest thing that the camera shows
+  if (m_rift && Dot(m_place - m_rift->middle, m_rift->front) < kRadius) {
+    eye = m_place;
+    m_room = Length(m_place - target);
+    return;
+  }
+  m_rift.reset();
   constexpr float kAwaySpeed = 6;
   // From his head, so that something low beside him is not in the way
   constexpr Vector kHead = {0, 0.3f, 0};

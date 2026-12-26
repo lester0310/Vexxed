@@ -1,0 +1,119 @@
+# From heart to heart
+
+How Vexx gets from a wraith heart to the hub, how the player chooses the next heart, and how he goes through the rifts. The rules come from the
+source of [Vexx Decompiled](https://github.com/lester0310/Vexx-Decompiled) and from the links in the game's own files. The port could not be
+compared with the running original.
+
+## 1. The way
+
+1. Vexx takes a heart. The game is saved with its own menu (`ingamesave`).
+2. He is in the hub, the Hall of Heroes (`data\levels\world4\gate_beta\gate_beta.atr`). A short scene shows the heart going into the ring in the
+   middle. If the heart opens a new door, the camera shows it. After the very first heart, a scene of 53 seconds plays instead.
+3. A door opens when he has enough hearts: door 1 always, then 2, 5, 11, 18, 26, 34, 42 and 50. The thing in the middle needs 60.
+4. He stands on the plate in front of an open door. The menu `HUB_HeartSelect` opens. It shows the name of the world, its 8 to 10 hearts (black
+   ones are missing), and a riddle about the chosen heart. The letters of the riddle turn from Astaran ones into ours.
+5. After the choice, the rift behind the door opens. He sees the other world in it, and walks through.
+6. The rift in the world leads back to the hub. The rift there is still open.
+
+Other ways to the hub: "Quit Dream" in the pause menu, and a heart that he already has. It is only faintly there, but still leads him back.
+
+| | Keyboard | Controller |
+|---|---|---|
+| Choose a heart | `Left`, `Right` | Stick, D-pad |
+| Take it, or cancel | `Enter`, `Esc` | `A`, `B` |
+
+**The inventory** (pause menu) uses the same code. It shows the hearts of the worlds he has seen, and with `E` (`R` on the controller) all hearts of all worlds.
+
+**When no lives are left**, Vexx stays where he is, "Game over" appears, and after 10 seconds the game begins again with the legal text. The
+links of `jinx.atr` and `gameover.atr` do that.
+
+## 2. The saved values
+
+The levels talk to each other through `game.hst`:
+
+| Item | Meaning |
+|---|---|
+| 9 | Number of hearts |
+| 52 | The world he is in; 10 is the hub |
+| 56 | He carries a new heart |
+| 57 | The door whose plate he stands on |
+| 76 | The door whose rift is open |
+| 85 | He must go to the hub: 1 with a new heart, 2 without |
+| 100 | The chosen heart, counted from 1 through its world |
+| 103, 104, 106 | A heart was selected; the menu was cancelled; there is a chosen heart |
+
+`hearts.hst` 1 to 81 are the hearts. `inventory.hst` 1 to 9 are the worlds he has seen.
+
+**A level hears all saved values when it begins**, after `Setup` (`CLevel::TriggerAllHistoryEvents`). The cause `History` with `IoS` 1 ignores
+that. `IoS` does not mean "only new values", as we first thought. The marks in the inventory and "cancel" in the menu for the hearts need this.
+
+## 3. The special cases
+
+The event `jscase`, in `src/game/heart_choice.cpp`:
+
+| `sc` | What it does |
+|---|---|
+| 0 | Writes the name of the world and the riddle, and puts its hearts in a row |
+| 3, 4 | The next or the previous world he has seen |
+| 7, 8 | The next or the previous heart |
+| 9 | The first heart that is missing |
+
+The event `Finger` lets an object point at another one. The light flies to the heart it points at.
+
+## 4. The rifts
+
+- A rift is an object with the code `Portal`. `PO_L` is the level behind it, `PO_N` the object there, `PO_T` how near he must be.
+- Its front is its local +z. He is through when his middle passes the surface from the front.
+- What goes in at the front comes out at the front: target · half a turn · inverse of the source.
+
+The original keeps both levels in memory. The port loads the other one in the background as soon as the rift opens. That level stands still until he
+is there. For the picture, the port draws the other level first, but only where the opening is on the screen. Then it writes the depth of the opening,
+so that the level around it is drawn as usual.
+
+When he goes through, the camera is still 4 metres behind him. Until it is through as well, walls do not stop it, and everything behind the rift is
+left out. If the other level is not ready in time, he goes there as through a door, with a short dark moment.
+
+## 5. Where it is
+
+| Port | Original |
+|---|---|
+| `src/game/hub.cpp` | (it keeps the hub in memory) |
+| `src/game/heart_choice.cpp` | `CSpecialCaseLinkEvent` in `GameEvents.cpp`, `JinxedGame.cpp` |
+| `src/game/portals.cpp` | `Portal.cpp` |
+| `src/video/rift.cpp`, `src/files/model_cut.cpp` | the splitting planes of `Portal.cpp` |
+| `OpenRift`, `DrawBehind` and `GoThroughRift` in `src/main.cpp` | `Portal.cpp`, `PlayerObject.cpp` |
+| `FollowCamera::GoThrough` | (its camera follows by itself) |
+
+All of it is tested in `tests/hub_test.cpp` and `tests/pickups_test.cpp`, except the drawing.
+
+To try it: `vexxed --menu none --level 'data\levels\world4\gate_beta\gate_beta.atr' --play --value game,9,3 --value game,85,2 --from 0,2,8,180`.
+`--value NAME,ITEM,VALUE` sets a saved value at the start.
+
+## 6. How it was tested
+
+With files of input and pictures: a new heart with saving, the scene in the hub, a new door; the scene after the first heart; choosing, moving to
+the next heart and cancelling at door 1; through the rift into the first world and back; "Quit Dream"; a heart that he already has; the inventory
+with two worlds; the last life. The background loading was tried three times in the running game, always without the dark moment.
+
+Vexx also went once through the rift of each other door, 2 to 9, with a picture before and after. The way back was only tried in the first world.
+
+**Not seen:** the thing in the middle with 60 hearts.
+
+## 7. Not certain, or missing
+
+- Nothing was compared with the running original. The size and speed of everything come from the code and the files.
+- **Certain:** the numbers of hearts, the tables of the riddles, the order of the saved values, when a rift is crossed.
+- **Inferred:** where he comes out of a rift if he goes through as through a door (1.2 metres in front of it).
+- A closed rift is not solid. He can walk through the rock into the small room behind it.
+- For about 0.3 seconds after a rift, the strip of ground under the camera can be missing, because the level behind the rift is left out.
+- The other level has no moving creatures, particles or shadows as long as he only looks into it.
+- Rifts without `PO_L`, which lead to another place in the same level, do nothing.
+- Vexx has no movements of his own for some modes of the scenes (`gate_blast_start`, `idle`, `lose_powerup`). He just stands there.
+- The display with the health stays visible under the menu for the hearts.
+- The text "world and name" that the original shows when he enters a world is missing (`AstaranLevelName`, spawned by `admin`).
+- The first picture with two levels prepares the materials of both. With all 2000 objects of the world behind door 7, that was more than Aurora can
+  hold, and the port stopped. Now two objects for each model are enough.
+- When he takes a heart, he turns towards it, but the camera of this scene only follows the heart. If he touches the heart from the other side, the
+  heart hides him.
+- Once, one of six programs that were started at the same moment waited for ever for a material (in Aurora, `find_pipeline_impl`). It did not happen
+  again.

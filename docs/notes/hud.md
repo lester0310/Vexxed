@@ -38,10 +38,10 @@ of the three balls of Vexx's body touches it, its links get the cause `Taken`. T
 - Shards, jars and lives have an "instance value" (`InstV.`, `lc_iv`), by level and `Id`. It stays when he dies or leaves the level, but is
   not saved. The event `Hist` with `fnc` 14 forgets all of them, for example "Quit dream" in the pause menu.
 
-**After a heart** the original saves the game and goes to the hub, where the next heart is chosen. That menu does not work in the port
-yet. So the port saves with the game's own menu (`ingamesave`), takes the bars and the turned camera away, and Vexx goes on in the same level.
+**After a heart** the game is saved with its own menu (`ingamesave`), and Vexx goes to the hub, where the next heart is chosen. See
+[hub.md](hub.md).
 
-**When he dies**, he loses a life, and the level begins again with a health of 6.
+**When he dies**, he loses a life, and the level begins again with a health of 6. After the last life, the game is over.
 
 ## 3. Objects that appear
 
@@ -67,7 +67,6 @@ a fall that costs a life. **Not seen:** an extra life, and 100 shards.
 ## 6. Not certain, or missing
 
 - Nothing was compared with the running original. How large and bright the display is, and how long everything takes, comes from the code.
-- **The way to the hub** after a heart, and the choice of the next one. A heart that he has already cannot be taken again.
 - `fnc` 14 also resets the values that are not marked `(save)`. The port only forgets the instance values.
 - The heart for 100 shards is lost if the level begins again before he takes it.
 - **The last life**: see "Things that hurt Vexx" in [links](links.md).

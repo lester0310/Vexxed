@@ -5,7 +5,10 @@
 //   MAXSTRENGTH  1 pulls it all the way             AFFECTSTARGET  it pulls the point where the camera looks
 //   TIMETOREACHMAXSTRENGTH  seconds; 0 is a cut      TIMETOTURNOFF  the same at the end; below 0 is a cut
 //   CINEMATICPRIORITY  it is stronger than those without it
-// Without graphics. The rules follow CameraBehavior.cpp, CameraPointAttractBehavior.cpp and BlendedCamera.cpp of Vexx
+// An object of the kind "CameraCircle" pulls the camera to a circle around itself, on the side where Vexx is:
+//   SCALE  the width of the circle                    PLAYERCAMERAVERTOFFSET  how far the camera is above him
+//   PLAYERCAMERAHORZOFFSET  by how many degrees it may be beside him
+// Without graphics. The rules follow CameraBehavior.cpp, CameraPointAttractBehavior.cpp, CameraCircleBehavior.cpp and BlendedCamera.cpp of Vexx
 // Decompiled. See docs/notes/scenes.md.
 #pragma once
 
@@ -55,8 +58,12 @@ private:
     std::size_t object;
     float strongest = 1, toStrongest = 0, toOff = 0;
     bool pullsTarget = false, isCinematic = false;
+    bool isCircle = false;
+    float radius = 0, above = 0, mostBeside = 0; // of a circle; degrees
+    float angle = 0; // where the camera is on it now, around the vertical axis
     bool isOn = false;
     EasedValue strength{0};
+    Vector place{}; // where it pulls to at this moment
   };
   struct Pull {
     Vector point;
@@ -65,7 +72,8 @@ private:
   };
 
   // `usual`: what the camera would do without attractors
-  Vector Blend(bool ofTarget, const Vector& usual, const LevelLinks& links) const;
+  Vector Blend(bool ofTarget, const Vector& usual) const;
+  void Circle(Attractor& one, float seconds, const LevelLinks& links, const Shot& usual) const;
   void StepEye(const Vector& wanted);
   void StepTarget(const Vector& wanted);
 

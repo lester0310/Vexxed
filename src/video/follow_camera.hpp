@@ -44,6 +44,10 @@ public:
   // platform would drag it to his side, and it would be under the floor of a fast lift.
   void Carry(const Vector& movement);
 
+  // The target has gone through a rift into another level, and the camera follows: `through` leads there. The rift is at `middle`,
+  // and `front` (length 1) is where the target came out. Walls behind the rift do not stop the camera on its way.
+  void GoThrough(const Matrix& through, const Vector& middle, const Vector& front);
+
   // The direction in which it looks, like Vexx::yaw
   float Yaw() const;
 
@@ -54,6 +58,10 @@ private:
 
   void GoBehindClimber(const SolidWorld& world, const Vector& target, float yaw, const FollowControls& controls);
 
+  struct Rift {
+    Vector middle, front;
+  };
+  std::optional<Rift> m_rift;   // that it still has to go through
   Vector m_place{};             // where it would be without walls
   float m_room = kDistance;     // how far from the target the walls let it be
   float m_turnSpeed = 0;

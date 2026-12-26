@@ -39,8 +39,8 @@ void LevelLinks::TakePickups() {
   if (!m_vexx.canTake)
     return;
   for (const std::size_t pickup : m_pickups) {
-    // TODO: a heart that he already has leads him back to the hub, where the menu for choosing the next one is missing.
-    if (m_objects[pickup].state.IsSolid() && IsTouched(pickup) && !IsCollected(pickup))
+    // Also a heart that he already has: its links lead him back to the hub.
+    if (m_objects[pickup].state.IsSolid() && IsTouched(pickup))
       Handle(pickup, TriggerByVexx(CauseKind::Taken));
   }
 }

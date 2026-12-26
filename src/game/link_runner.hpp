@@ -41,6 +41,7 @@ struct LinkTrigger {
   // History: name of the item, if the game goes by names and not by `number`.
   std::string_view name = {};
   std::string_view previousName = {}; // the old mode
+  bool isInitial = false; // History: it has not been set, but the level begins
 };
 
 // What the runner asks and tells the game. The functions may be called at any time during a function of the runner.

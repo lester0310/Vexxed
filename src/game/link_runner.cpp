@@ -103,7 +103,7 @@ bool LinkRunner::Fits(const LinkCause& cause, const LinkTrigger& trigger, LinkHo
       break;
     case CauseKind::History:
       // The host compares the item: only the game knows which one is meant, see Accepts.
-      fits = (trigger.value != trigger.previous || cause.parameters.Integer("ios", 1) == 0) &&
+      fits = (!trigger.isInitial || cause.parameters.Integer("ios", 1) == 0) &&
              TestInteger(cause.parameters.Integer("comp"), trigger.value, cause.parameters.Integer("val"), 0);
       break;
     case CauseKind::PathArrive:

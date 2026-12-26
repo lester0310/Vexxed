@@ -156,7 +156,7 @@ public:
   std::optional<bool> Holds(const LinkCondition& condition, std::uint32_t other) override {
     return m_links.Holds(m_self, condition, other);
   }
-  bool Accepts(const LinkCause& cause, const LinkTrigger& trigger) override { return m_links.Accepts(cause, trigger); }
+  bool Accepts(const LinkCause& cause, const LinkTrigger& trigger) override { return m_links.Accepts(m_self, cause, trigger); }
   std::string_view Mode() const override { return m_links.m_objects[m_self].state.mode; }
   int AnimationLoop() const override { return m_links.m_objects[m_self].loop; }
   float Random(float low, float high) override { return m_links.Random(low, high); }
@@ -306,6 +306,7 @@ void LevelLinks::Begin() {
   LinkTrigger setup;
   setup.kind = CauseKind::Setup;
   tell(setup);
+  TellSaved();
   // The original stops objects that are far away, and starts them again. Here they all always move, so they start only once.
   LinkTrigger started;
   started.kind = CauseKind::UpdateState;
@@ -313,6 +314,32 @@ void LevelLinks::Begin() {
   tell(started);
   for (std::size_t i = 0; i < m_objects.size(); ++i)
     Work(i); // also those with a clock, and those that are hidden only for some time
+}
+
+// CLevel::TriggerAllHistoryEvents: when a level begins, it hears all saved values. Here only those that somebody listens to
+void LevelLinks::TellSaved() {
+  std::set<SavedValues::key_type> values;
+  for (const std::size_t i : m_historyObjects) {
+    const LinkedLevel::Object& object = m_level.objects[i];
+    for (const LinkSet* links : {&object.links, &object.type->links.links}) {
+      const auto [first, end] = links->Range(CauseKind::History);
+      for (std::size_t link = first; link < end; ++link) {
+        const LinkParameters& cause = links->All()[link].cause.parameters;
+        values.insert(ValueOf(i, cause.Text("hstf"), cause.Integer("itm")));
+      }
+    }
+  }
+  for (const auto& [file, item] : values) {
+    LinkTrigger trigger;
+    trigger.kind = CauseKind::History;
+    trigger.name = file;
+    trigger.number = item;
+    trigger.value = trigger.previous = History(file, item);
+    trigger.isInitial = true;
+    for (const std::size_t object : m_historyObjects)
+      if (!m_level.objects[object].isSpare)
+        Handle(object, trigger);
+  }
 }
 
 void LevelLinks::Update(float seconds, const Visitor* vexx, float day, Output& output) {
@@ -526,7 +553,7 @@ void LevelLinks::UpdateTouches() {
     Handle(touch.object, trigger);
   }
   const auto carries = [&](std::size_t object) {
-    return object != kNone && (m_level.objects[object].type->kinds & kCarries) != 0 && m_objects[object].state.IsActive();
+    return object != kNone && (m_level.objects[object].kinds.value_or(m_level.objects[object].type->kinds) & kCarries) != 0 && m_objects[object].state.IsActive();
   };
   if (m_vexx.ground == m_ground)
     return;
@@ -608,11 +635,13 @@ void LevelLinks::UpdateObject(std::size_t object, float seconds) {
   }
 }
 
-bool LevelLinks::Accepts(const LinkCause& cause, const LinkTrigger& trigger) const {
+bool LevelLinks::Accepts(std::size_t object, const LinkCause& cause, const LinkTrigger& trigger) const {
   if (cause.kind == CauseKind::TimeOfDayRange)
     return DayRangeFits(cause.parameters, trigger.previous, trigger.value);
-  if (cause.kind == CauseKind::History)
-    return cause.parameters.Integer("itm") == trigger.number && SavedName(cause.parameters.Text("hstf")) == trigger.name;
+  if (cause.kind == CauseKind::History) {
+    const auto [file, item] = ValueOf(object, cause.parameters.Text("hstf"), cause.parameters.Integer("itm"));
+    return item == trigger.number && file == trigger.name;
+  }
   if (cause.kind == CauseKind::ControllerButton)
     return FitsButtons(cause.parameters);
   return true;
@@ -718,13 +747,29 @@ std::optional<bool> LevelLinks::Holds(std::size_t self, const LinkCondition& con
 
 std::vector<std::size_t> LevelLinks::FindTargets(LinkTarget target, std::uint32_t id, const std::string& name, std::size_t self,
                                                  std::uint32_t other) const {
+  const auto one = [](std::size_t object) { return object == kNone ? std::vector<std::size_t>() : std::vector{object}; };
+  const auto named = [&] {
+    const auto found = id == 0 ? m_byId.end() : m_byId.find(id);
+    return id == 0 ? self : found == m_byId.end() ? kNone : found->second;
+  };
   switch (target) {
     case LinkTarget::Object:
-    case LinkTarget::FingerChain: { // nothing has a finger yet
-      if (id == 0)
-        return {self};
-      const auto found = m_byId.find(id);
-      return found == m_byId.end() ? std::vector<std::size_t>() : std::vector{found->second};
+      return one(named());
+    case LinkTarget::FingerOfThis:
+      return one(m_objects[self].finger);
+    case LinkTarget::FingerOfObject:
+      return one(named() == kNone ? kNone : m_objects[named()].finger);
+    case LinkTarget::LevelFinger1:
+    case LinkTarget::LevelFinger2:
+    case LinkTarget::LevelFinger3:
+    case LinkTarget::LevelFinger4:
+    case LinkTarget::LevelFinger5:
+      return one(m_fingers[static_cast<std::size_t>(target) - static_cast<std::size_t>(LinkTarget::LevelFinger1)]);
+    case LinkTarget::FingerChain: {
+      std::vector<std::size_t> chain;
+      for (std::size_t next = named(); next != kNone && std::find(chain.begin(), chain.end(), next) == chain.end(); next = m_objects[next].finger)
+        chain.push_back(next);
+      return chain;
     }
     case LinkTarget::Other: // a cause without another object, such as Time, means the object itself
       return {other == 0 ? self : static_cast<std::size_t>(other - 1)};
@@ -741,7 +786,7 @@ std::vector<std::size_t> LevelLinks::FindTargets(LinkTarget target, std::uint32_
     case LinkTarget::Named:
       return m_level.FindTargets(target, id, name, self);
     default:
-      return {}; // fingers, and what was made or is fixed to something
+      return {}; // the camera, and what was made by or is fixed to another object
   }
 }
 
@@ -801,7 +846,9 @@ void LevelLinks::Apply(std::size_t self, const LinkEvent& event, std::size_t tar
   if (event.kind == EventKind::Group)
     return ChangeGroup(parameters, target);
   if (event.kind == EventKind::SpecialCase)
-    return DoSpecialCase(parameters);
+    return DoSpecialCase(parameters, FindSource(self, event, target, 0), target);
+  if (event.kind == EventKind::Finger)
+    return PointFinger(FindSource(self, event, target, 0), target, parameters);
 
   State next = object.state;
   switch (event.kind) {
@@ -961,10 +1008,16 @@ void LevelLinks::ChangeGroup(const LinkParameters& parameters, std::size_t targe
 
 // CSpecialCaseLinkEvent::Apply in GameEvents.cpp. The pages of a menu lie behind each other: 10 hides those between two places, and
 // 11 shows them. 13 and 14 only keep levels in memory or free them, which the port does not need.
-// TODO: 0, 3, 4 and 7 to 9 choose a world and a heart in the inventory, 5 moves the credits.
-void LevelLinks::DoSpecialCase(const LinkParameters& parameters) {
+// 0, 3, 4 and 7 to 9 choose a world and a heart: see heart_choice.cpp.
+// TODO: 5 moves the credits.
+void LevelLinks::DoSpecialCase(const LinkParameters& parameters, std::size_t source, std::size_t target) {
   enum { kHidePlaces = 10, kShowPlaces = 11 };
   const int number = parameters.Integer("sc");
+  if (number == 0 || number == 3 || number == 4 || (number >= 7 && number <= 9)) {
+    if (source != kNone)
+      ChooseHeart(number, source, target);
+    return;
+  }
   if (number != kHidePlaces && number != kShowPlaces)
     return;
   const auto from = static_cast<float>(parameters.Number("a")), to = static_cast<float>(parameters.Number("b"));

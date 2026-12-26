@@ -221,7 +221,12 @@ goal = "One level can be played from start to finish."
   [[milestone.task]]
   title = "Health, hearts and lives"
   status = "doing"
-  note = "The display shows health, lives, air, hearts, soul jars and shards. Vexx collects them, creatures leave health, a heart is saved and stays collected, and a death costs a life (docs/notes/hud.md). Missing: the way to the hub after a heart, choosing the next one, and the end of the game without lives."
+  note = "The display shows health, lives, air, hearts, soul jars and shards. Vexx collects them, creatures leave health, a heart is saved and stays collected, and a death costs a life (docs/notes/hud.md). Without lives, the game is over. Missing: an extra life and the heart for 100 shards were not seen yet, and he does not blink after he was hurt."
+
+  [[milestone.task]]
+  title = "The hub, the choice of a heart, and the rifts"
+  status = "doing"
+  note = "After a heart, Vexx goes to the Hall of Heroes, new doors open, the player chooses the next heart, and Vexx walks through the rift into its world and back without a break. The inventory shows all hearts (docs/notes/hub.md). All nine rifts lead to their worlds. Missing: the end with 60 hearts was not tried."
 
   [[milestone.task]]
   title = "Suits and gliding"
