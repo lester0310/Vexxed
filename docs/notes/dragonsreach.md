@@ -11,7 +11,7 @@ that moves the controller. This note says which hearts can be taken, what they n
 | #132 | 16 | In a cage of crystals | The stone: value 69 of `game.hst`. The power itself lies in another level (`fheroes`) |
 | #513 | 15 | On the balloon, (-24, 57, 46) | The wings: value 71. The power (#118) lies in this level |
 | #506 | 18 | Above the spinning platform #527 | Six soul jars, #543 to #548 |
-| #19 | 11 | Above the claw #640, (-64, 112, -40) | A way up that was not found yet |
+| #19 | 11 | Above the claw #640, (-64, 112, -40) | A walk along the bone of the arm |
 
 There are also 111 shards, so the heart for 100 shards can be won here. This was not tried in this level.
 
@@ -24,8 +24,11 @@ There are also 111 shards, so the heart for 100 shards can be won here. This was
   each work. The ways on foot between them were only computed (from the floors of the level), not walked to the end.
 - **#506, in parts.** All six jars can be taken, and then a scene shows the heart. It hangs 2.4 m above the platform, so he must
   jump for it from there. The way from jar to jar was not walked in one go: Vexx was put near the jars.
-- **#19, only the heart itself.** It can be taken when Vexx is put there. The way probably goes over the bone of the arm below and a jump on to
-  the claw, which turns as soon as he stands on it (`Embarked by`). **Open:** a way up; none was found on foot from the start.
+- **#19, from the last signpost.** The bone of the arm (#644) is the way. It begins at the signposts #369 and #371 at (-127, 77, -79) and rises without a gap to the claw at
+  (-79, 101, -44). Four jumps are needed: over the knob at (-113, 84, -51), on to the claw, on to its finger, and from there to the heart. A script did it in 17 seconds.
+- **The way to that signpost is only computed.** The planks #510, #509 and #512 lead *down* to it from the high rock with the power, and the warp pad #122 leads to that rock. From below
+  it cannot be reached: the bouncer #531 to #534 at (-122, 60, -87) throws him to the plateau at height 69, and the bone is 8 higher. **Open:** the way up to the pad. It
+  probably goes over the bone of the leg, from (-79, 64, -142) to (-105, 74, -149), where there are shards.
 
 After a death the level begins again. The jars stay taken, and the scene shows the heart again. **Inferred:** so does the original.
 

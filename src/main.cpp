@@ -939,8 +939,8 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
         play.SetSpeed(order.isHeld ? vexxed::Vector{} : speed);
         if (order.isHeld)
           play.Stay();
-        if (order.isKnockedBack)
-          play.Knock(scene.vexx->settings, play.Get().position - order.push, play.Get().velocity + order.push);
+        if (order.knock)
+          play.Knock(scene.vexx->settings, play.Get().position - *order.knock, order.knock);
         else if (order.push != vexxed::Vector{})
           play.Throw(order.push);
         if (order.carry != vexxed::Vector{})

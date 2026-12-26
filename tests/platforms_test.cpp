@@ -342,7 +342,7 @@ static void TestBounces() {
   const auto belt = touch(bounce({Value("bouncekind", 1), Value("bouncerelativeto", 1), Value("bouncez", -3)}), {}, {});
   CHECK(Near(belt.carry[2], -3) && belt.push == Vector{} && belt.lockTime == 0);
   const auto pendulum = touch(bounce({Value("bouncekind", 2), Value("bouncerelativeto", 4), Value("bouncey", 10), Value("bouncez", 30), Value("bouncenk", 2), Value("bouncenp", 3)}), {}, {1, 0, 0});
-  CHECK(pendulum.isKnockedBack && Near(pendulum.push[0], -1) && Near(pendulum.push[1], 10) && Near(pendulum.push[2], 30) && Near(pendulum.lockTime, 3));
+  CHECK(pendulum.knock && pendulum.push == Vector{} && Near((*pendulum.knock)[0], 0) && Near((*pendulum.knock)[1], 10) && Near((*pendulum.knock)[2], 30) && Near(pendulum.lockTime, 3));
 }
 
 int main() {

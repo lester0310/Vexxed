@@ -115,9 +115,10 @@ void LevelLinks::UpdateBounces(float seconds) {
       }
     }
     bounce.untilNext = settings.pause;
-    if (isThrown && Length(speed - m_vexx.velocity) > 0.01f)
+    if (isThrown && (settings.nudge & BounceSettings::kKnockedBack) != 0)
+      m_order.knock = speed;
+    else if (isThrown && Length(speed - m_vexx.velocity) > 0.01f)
       m_order.push = m_order.push + speed - m_vexx.velocity;
-    m_order.isKnockedBack = m_order.isKnockedBack || (isThrown && (settings.nudge & BounceSettings::kKnockedBack) != 0);
     m_order.lockTime = std::max(m_order.lockTime, settings.lockTime);
   }
 }

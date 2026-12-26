@@ -149,9 +149,9 @@ public:
       bool isHeld = false;                       // he stays where he is, even in the air
       Vector push{};                             // a speed that comes to his own, such as from a steam vent
       Vector carry{};                            // it moves him along, but is not his own speed: a conveyor belt
-      bool isKnockedBack = false;                // `push` throws him on his back
+      std::optional<Vector> knock;               // throws him on his back with this speed
       float lockTime = 0;                        // seconds in which he cannot steer in the air
-      bool IsEmpty() const { return !position && !degrees && !speed[0] && !speed[1] && !speed[2] && !isHeld && push == Vector{} && carry == Vector{} && !isKnockedBack && lockTime == 0; }
+      bool IsEmpty() const { return !position && !degrees && !speed[0] && !speed[1] && !speed[2] && !isHeld && push == Vector{} && carry == Vector{} && !knock && lockTime == 0; }
     };
     virtual void OrderVexx(const VexxOrder&) {}
     // For scenes: the events "Camera", "jmsg" (a text) and "jhud" (bars above and below the picture)

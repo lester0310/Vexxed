@@ -15,7 +15,7 @@ In the main checkout four files have changes that are not from this work: `docs/
 All seven findings are repaired: the bridge moves, Vexx is seen in the paintings, he lies on the slab in the first scene of the Hall of Heroes, the training doors
 show what is behind them, scenes hold him, the camera goes around him when he takes a heart, and he can stab an enemy again and again ([attacks.md](attacks.md)).
 
-Since then: the hour goes from level to level and opens the gates of the sundials ([sky.md](sky.md)), and with full power the claws throw fire ([attacks.md](attacks.md)).
+Since then: the hour goes from level to level and opens the gates of the sundials ([sky.md](sky.md)), with full power the claws throw fire ([attacks.md](attacks.md)), and pillows, drums and conveyor belts work ([links.md](links.md)).
 
 ## Done in the second window
 
@@ -30,8 +30,9 @@ Since then: the hour goes from level to level and opens the gates of the sundial
 
 ## Next, in this order
 
-1. **Dragonsreach on foot**: the way up to the heart on the claw was not found, and the scripts did not finish the ways to the balloon and to the six jars.
-   Then the next world in the same way: list its hearts, play each, repair what stops him.
+1. **Dragonsreach on foot**: the heart on the claw can be taken from the last signpost. Open are the way up to the warp pad and the ways to the balloon and to the six
+   jars ([dragonsreach.md](dragonsreach.md)). Then the next world in the same way: list its hearts, play each, repair what stops him. This finds what is missing: the
+   pillows and conveyor belts were found so.
 2. **The six sundial levels on foot**: their gates open and their hearts work ([sky.md](sky.md)), but the ways to the hearts were not walked.
 3. **The two hard small games** (`w5_minigame_tdrophar`, `w4_minigame_tosshard`) were not won yet. The fight in `w6_minigame_fighthar` is only a leftover of the
    original, without rules and without a way to it ([minigames.md](minigames.md)).
