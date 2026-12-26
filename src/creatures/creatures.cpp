@@ -66,7 +66,7 @@ const std::vector<Creatures::Event>& Creatures::Update(float seconds, const Soli
   for (std::size_t i = 0; prey && i < m_creatures.size(); ++i) {
     One& one = m_creatures[i];
     const Vector way = prey->position - one.body.position;
-    const bool isNear = one.settings->species == Species::Rex || one.settings->species == Species::Yabu || (Length(way) < kFar && (one.settings->flies || std::fabs(way[1]) < kHighest));
+    const bool isNear = one.settings->species == Species::Rex || one.settings->species == Species::Yabu || one.settings->species == Species::YabuMonster || (Length(way) < kFar && (one.settings->flies || std::fabs(way[1]) < kHighest));
     if (!one.body.IsGone() && isNear && isActive(i)) {
       near.push_back(i);
     } else {

@@ -40,7 +40,7 @@ CreatureMode Creature::OwnMode(CreatureMode mode, Context& context) const {
   return mode;
 }
 
-void Creature::EnterOwn(Context& context) {
+void Creature::EnterOwn(CreatureMode before, Context& context) {
   if (IsGhost())
     EnterGhost(context);
   if (m_settings->species == Species::Flopper)
@@ -51,6 +51,8 @@ void Creature::EnterOwn(Context& context) {
     EnterYabu(context);
   if (IsServant())
     EnterServant(context);
+  if (IsMonster())
+    EnterMonster(before, context);
   if (m_mode == CreatureMode::Die)
     LetGo(context);
   if (m_settings->species == Species::Krunk && m_mode == CreatureMode::Attack && context.prey) { // it runs past him
@@ -80,6 +82,7 @@ bool Creature::AdvanceOwn(Context& context) {
   case Species::Rex: return AdvanceDog(context);
   case Species::Sumo: return AdvanceSumo(context);
   case Species::Yabu: return AdvanceYabu(context);
+  case Species::YabuMonster: return AdvanceMonster(context);
   case Species::YabuWraith:
   case Species::YabuWraith2: return AdvanceServant(context);
   case Species::BlastBug: return AdvanceBug(context);
@@ -111,6 +114,7 @@ bool Creature::MovesNow() const {
   switch (m_settings->species) {
   case Species::Krunk: return m_mode != CreatureMode::Alert && m_mode != CreatureMode::Recover;
   case Species::HobbleTrod: return m_mode != CreatureMode::Evade;
+  case Species::YabuMonster: return m_mode == CreatureMode::Approach;
   case Species::Flopper: return m_isHidden && m_mode != CreatureMode::HoldPosition;
   case Species::BlastBug: return m_mode != CreatureMode::Flank && m_mode != CreatureMode::Attack;
   case Species::Moddax: return m_mode != CreatureMode::Alert && m_mode != CreatureMode::Attack;

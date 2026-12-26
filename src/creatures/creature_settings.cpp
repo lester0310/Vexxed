@@ -93,6 +93,20 @@ constexpr struct {
     {CreatureMode::ThrowSmall, "throwsmall"},
     {CreatureMode::SummonWraithsToSelf, "summonwraithstoself"},
     {CreatureMode::SummonWraithsToSelf2, "summonwraithstoself2"},
+    {CreatureMode::Arise, "arise"},
+    {CreatureMode::AttackStab, "attackstab"},
+    {CreatureMode::AttackSlap, "attackslap"},
+    {CreatureMode::AttackJump, "attackjump"},
+    {CreatureMode::AttackLand, "attackland"},
+    {CreatureMode::Inhale, "attackinhale"},
+    {CreatureMode::FireBreathe, "attackfirebreathe"},
+    {CreatureMode::SlapHit, "slaphit"},
+    {CreatureMode::SlapMiss, "slapmiss"},
+    {CreatureMode::HitInFace, "hitinface"},
+    {CreatureMode::HitInAss, "hitinass"},
+    {CreatureMode::OnBack, "onback"},
+    {CreatureMode::HitReaction, "hitreaction"},
+    {CreatureMode::JumpTurn, "jumpturn"},
 };
 
 // GetDefaultNudgeBackMultiplier and GetDefaultNudgeUpMultiplier in enemies_creature_mode_speeds.cpp
@@ -163,6 +177,7 @@ std::optional<Species> CreatureSettings::FindSpecies(std::string_view code) {
                   {"Creature: Rex", Species::Rex},
                   {"Bosses: Sumo2", Species::Sumo},
                   {"Bosses: NormalYabu1", Species::Yabu},
+                  {"Bosses: MonsterYabu", Species::YabuMonster},
                   {"Bosses: YabuShadowWraith", Species::YabuWraith},
                   {"Bosses: YabuShadowWraith2", Species::YabuWraith2}};
   for (const auto& one : kSpecies)
@@ -305,6 +320,20 @@ std::optional<CreatureSettings> CreatureSettings::Read(const TextPart& actor, co
         const auto number = static_cast<std::size_t>(bone->Number());
         out.parts = {{number, middle, static_cast<float>(size->Number()) * scale / 2}, {number, {}, 0}};
       }
+  if (out.species == Species::YabuMonster) { // its head, and the medallion at its back
+    constexpr float kMedallionRadius = 1; // of its own type
+    const auto add = [&](const char* list, const char* name, float radius) {
+      const TextPart* const all = actor.Find(list);
+      for (const TextPart& shape : all ? all->parts : std::vector<TextPart>())
+        if (const TextPart *const bone = shape.Find("bone"), *const place = shape.Find("pos"), *const size = shape.Find("size");
+            SameName(shape.text, name) && bone && bone->Number(-1) >= 0 && place && place->numbers.size() == 3)
+          out.parts.push_back({static_cast<std::size_t>(bone->Number()),
+                               {static_cast<float>(place->numbers[0]), static_cast<float>(place->numbers[1]), static_cast<float>(place->numbers[2])},
+                               size ? static_cast<float>(size->Number()) * scale / 2 : radius});
+    };
+    add("cols", "BONE_HEAD", 0);
+    add("hotps", "Medallion", kMedallionRadius);
+  }
   const auto isBody = [&](const TextPart& shape) { return !(out.swims || out.species == Species::Yabu) || (shape.Find("bone") && shape.Find("bone")->Number() < 0); };
   if (shapes)
     if (const auto body = std::find_if(shapes->parts.begin(), shapes->parts.end(), isBody); body != shapes->parts.end()) {

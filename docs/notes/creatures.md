@@ -26,6 +26,7 @@ port's code is in `src/creatures`. Numbers in brackets are the modes of the orig
 | Rex | 1 | hunts and swallows; his head does not turn |
 | the boss Sumo | 1 | the whole fight, four rounds |
 | the boss Yabu, first form, and his shadow wraiths | 1 | the whole fight; then he becomes the monster |
+| the monster, his second form | 1 | the whole fight; its head does not turn |
 | the other bosses, and people of the levels | ... | still only stand there |
 
 `CreatureSettings` reads their numbers from the `.atr` file, and those of a single creature from the `.ati` file of the level.
@@ -92,7 +93,15 @@ for which its settings give a time and an animation (`Setup`).
   than 40 % of them live, he makes ten more, twice in the first round. When all are beaten he screams, disappears, and appears at the point farthest from Vexx or beside it. Then he throws fire four times, two throws each,
   from another place each time. After that he makes wraiths three times, and also throws every 4 to 8 s while he watches. After the second scream he is beaten. Who comes closer than 10 is held as
   by a HobbleTrod for 1.25 s, and Yabu disappears. At the end he appears at point 4, makes twenty wraiths around the middle (`SummonShadowLegion`) and takes them into himself while the scene of the
-  level runs. Then he is removed, and `MONSTERYABU` stands there 2.75 higher (`ShowMonster` in `main.cpp`). That second form does not fight yet, and neither does `DarkYabu2`, the third; both are hidden until then.
+  level runs. Then he is removed, and `MONSTERYABU` stands there 2.75 higher (`ShowMonster` in `main.cpp`).
+  Both later forms are hidden until then. `DarkYabu2`, the third, does not fight yet.
+- **The monster** (`creature_monster.cpp`, `Bosses: MonsterYabu`): it stands still until the scene orders `Arise`. Then it walks to Vexx for 5 to 9 s, and nearer than 5 for 2.5 s around him. It stabs with a leg
+  (nearer than 10, every 8 to 12 s), slaps with both hands (between 2.5 and 6 away, every 5 to 15 s) and spits fire (farther than 12 away; if he is nearer it leaps away first). Both the stab and the slap hurt only
+  who stands on the ground: he must jump. If he is behind it, it turns around or leaps to the other side, and if he runs before it, it may leap over him. The fire reaches the place where he will be in 0.22 s
+  (`LaunchFireball`, `SpitFire` in `main.cpp`). Only one way hurts it. After a slap that has missed (`slapmiss`), a blow on its head stuns it. Then an uppercut or a kick on the medallion at its back throws it over (`hitinass`),
+  and there the ground blast on the medallion takes 1 of its 5 health. When it stands again, it leaps out of sight and comes down on him 0.55 s later (within 6.5). The less health it has, the faster it is and the shorter it is
+  helpless (`kWaves`): on its back from 6 s down to 0.75 s. With 2 health or 1 it can spit five times in a row. With the last one it only spits until it has leaped away for that. The rule for the medallion is in the port's class; in the original
+  the links of the medallion say it (`JHit` with the attacks 72 and 128). *Inferred:* the size of the medallion (radius 1), and how it walks around him.
 - **His wraiths** (`Bosses: YabuShadowWraith`): they walk around within 18 of the middle and ignore Vexx for 4 to 6 s after they were sent or have leaped. Then they come and leap at him as a Shadow Wraith does. A blow does not stop
   them. At the edge of the citadel they turn around, and if they would leap over it, they run past him instead (`flank`). They are spare objects of the level (`CountSpares`), 14 and 20 for the end.
 - **His fire** (`LevelLinks::DropOnVexx`): it appears 10 high within 4.5 of Vexx, waits 0.1 to 0.65 s and falls at 40 units a second. A sign on the ground shows where. It hurts, and so do the flames that
@@ -103,7 +112,7 @@ for which its settings give a time and an animation (`Setup`).
 - **Yabu Guard:** guards itself with its axe, as the Shadow Minion does with its shield, and has two ways to strike. After the slow one (`csp` percent) the axe stays in the ground
   for a moment. After a hit nothing hurts it for 2 s (`hstime`).
 
-`creature_kinds.cpp` `creature_brutes.cpp`, `creature_ghosts.cpp`, `creature_holders.cpp`, `creature_diggers.cpp`, `creature_bugs.cpp`, `creature_swimmers.cpp`, `creature_dog.cpp`, `creature_sumo.cpp` and `creature_yabu.cpp` have the rules of all kinds after the first four. `video/creature_things.cpp` shows what creatures hold, throw and spit: the links make it
+`creature_kinds.cpp` `creature_brutes.cpp`, `creature_ghosts.cpp`, `creature_holders.cpp`, `creature_diggers.cpp`, `creature_bugs.cpp`, `creature_swimmers.cpp`, `creature_dog.cpp`, `creature_sumo.cpp`, `creature_yabu.cpp` and `creature_monster.cpp` have the rules of all kinds after the first four. `video/creature_things.cpp` shows what creatures hold, throw and spit: the links make it
 (`SpawnActor`) and throw it (`Vel.`), `MachConn` fixes it to the hand. `FlyingThings` lets it fly.
 
 ### Day and night
@@ -137,7 +146,8 @@ loses a life and starts again at the beginning of the level. A creature that die
 - Missing: Vexx blinking after a hit. For his health on the screen, lives and hearts see [hud](hud.md).
 - Yabu: missing are the legs of a spider that grow out of him at the end.
   *Inferred:* the wraiths of the end are gone one second after their leap; the original waits until they are transparent.
-- Missing: the other bosses (the later forms of Yabu and those of the arenas), the turning head of Rex, the small ones of a Goo Beast, the bending neck of a Sliph and the turning head of a Shark, the side branches of the lightning.
+- The monster: missing are the turning of its head to him and the shadow that shows where it comes down (`YabuShadow`).
+- Missing: the other bosses (the last form of Yabu and those of the arenas), the turning head of Rex, the small ones of a Goo Beast, the bending neck of a Sliph and the turning head of a Shark, the side branches of the lightning.
 - The throwing star of a Shadow Minion was tested only with made-up numbers.
 - Nothing was compared with the running original: all kinds follow the decompiled code and the numbers in the files.
 

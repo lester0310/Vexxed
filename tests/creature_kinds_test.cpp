@@ -860,6 +860,96 @@ static void TestYabu() {
   CHECK(other.Is(Mode::Victory));
 }
 
+static void TestMonster() {
+  std::vector<TextPart> modes;
+  for (const char* const name : {"approach", "arise", "attackfirebreathe", "attackinhale", "attackjump", "attackland", "attackslap", "attackstab", "die", "flank", "hitinass",
+                                 "hitinface", "hitreaction", "idle", "jumpturn", "onback", "recover", "slaphit", "slapmiss", "stunned", "taunt"}) {
+    const std::string_view mode = name;
+    modes.push_back(ModeOf(name, mode != "approach" && mode != "flank" && mode != "idle" && mode != "onback" && mode != "stunned"));
+  }
+  TextPart actor = Actor("Bosses: MonsterYabu", {Value("health", 5), Value("fspeed", 5.5), Value("cfld", 6), Value("cflt", 2.5), Value("gravity", 1)}, std::move(modes));
+  actor.parts.push_back(Group("hotps", {Group("hotp", {Value("bone", 60), {"pos", "", {0, 0, 0}, {}}}, "Medallion")}));
+  for (TextPart& part : actor.parts)
+    if (part.name == "cols")
+      part.parts.push_back(Group("coll", {Value("bone", 6), {"pos", "", {0, 0, 0}, {}}, {"size", "", {1, 1, 1}, {}}}, "BONE_HEAD"));
+  const auto settings = CreatureSettings::Read(actor, nullptr, 1);
+  CHECK(settings && settings->species == Species::YabuMonster && settings->parts.size() == 2);
+
+  Play play{Floor(30)};
+  const std::size_t monster = play.all.Add(*settings, {-10, 0.5f, 0}, -1.5708f); // it looks to the middle
+  const auto body = [&]() -> const Creature& { return play.all.Get(monster); };
+  play.all.SetRing(monster, {{0, 0, 0}, 16.8f});
+  play.all.SetParts(monster, {{0, 0.5f, -3}, {0, 0.5f, 2}});
+  play.prey.position = {-5, Vexx::kSole, 0};
+  play.Run(3);
+  CHECK(body().Mode() == Mode::Idle); // until the scene wakes it up
+  play.all.Hear(monster, "mode: arise", &play.prey);
+  play.Run(0.1f);
+  CHECK(body().Mode() == Mode::Arise);
+
+  // It stays in the citadel, and uses all its attacks.
+  const auto until = [&](Mode mode, float most) {
+    for (int i = 0; i < static_cast<int>(most * 60) && body().Mode() != mode; ++i)
+      play.Run(1.0f / 60);
+    return body().Mode() == mode;
+  };
+  for (int i = 0; i < 120; ++i) {
+    play.Run(1);
+    CHECK(std::hypot(body().position[0], body().position[2]) < 20);
+  }
+  CHECK(play.Had(Mode::AttackStab) && play.Had(Mode::AttackSlap) && play.Had(Mode::JumpTurn) && play.Had(Mode::Flank) && play.Count(Kind::Spits) == 0);
+  play.all.Hear(monster, "LaunchFireball", &play.prey);
+  CHECK(until(Mode::FireBreathe, 60));
+  play.Run(0.1f);
+  CHECK(play.Count(Kind::Spits) == 1);
+
+  // Only one way hurts it: the head after a slap, the medallion with a kick, and then from above.
+  int number = 0;
+  const auto strike = [&](AttackKind kind, const Vector& part) {
+    Blow blow;
+    blow.kind = kind;
+    blow.damage = 1;
+    blow.radius = 0.2f;
+    const float s = std::sin(body().yaw), c = std::cos(body().yaw);
+    blow.from = blow.to = vector_math::operator+(body().position, Vector{c * part[0] + s * part[2], part[1], c * part[2] - s * part[0]});
+    blow.number = ++number;
+    play.all.Strike(blow);
+    play.Run(1.0f / 60);
+  };
+  const Vector head{0, 0.5f, -3}, medallion{0, 0.5f, 2};
+  for (int left = 4; left >= 0; --left) {
+    for (int i = 0; i < 60 && body().Mode() != Mode::SlapMiss; ++i) { // he stands before it
+      if (until(Mode::Flank, 20))
+        play.prey.position = {body().position[0] - std::sin(body().yaw) * 5, Vexx::kSole, body().position[2] - std::cos(body().yaw) * 5};
+      until(Mode::SlapMiss, 2);
+    }
+    CHECK(body().Mode() == Mode::SlapMiss);
+    strike(AttackKind::Kick, medallion);
+    CHECK(body().Mode() == Mode::SlapMiss);
+    strike(AttackKind::Slash1, head);
+    CHECK(body().Mode() == Mode::HitInFace);
+    CHECK(until(Mode::Stunned, 2));
+    strike(AttackKind::Slash1, medallion);
+    CHECK(body().Mode() == Mode::Stunned);
+    strike(AttackKind::Kick, medallion);
+    CHECK(body().Mode() == Mode::HitInAss);
+    CHECK(until(Mode::OnBack, 2));
+    strike(AttackKind::Kick, medallion);
+    CHECK(body().Mode() == Mode::OnBack && Near(body().health, static_cast<float>(left + 1)));
+    strike(AttackKind::Pound, medallion);
+    CHECK(body().Mode() == Mode::HitReaction && Near(body().health, static_cast<float>(left)));
+    CHECK(until(left > 0 ? Mode::Recover : Mode::Die, 2));
+    strike(AttackKind::Pound, medallion); // only once
+    CHECK(Near(body().health, static_cast<float>(left)));
+    if (left == 0)
+      break;
+    CHECK(until(Mode::AttackJump, 2) && until(Mode::AttackLand, 3));
+    CHECK(FlatWay(body().position, play.prey.position) < 1.5f); // on him
+  }
+  play.Run(3);
+  CHECK(play.Count(Kind::Died) == 1 && body().IsGone());
+}
+
 static void TestFlyingThings() {
   const SolidWorld world = Floor(60, true); // with a wall at z = -4
   Prey prey;
@@ -916,6 +1006,7 @@ int main() {
   TestRex();
   TestSumo();
   TestYabu();
+  TestMonster();
   TestFlyingThings();
   if (failures == 0)
     std::printf("All checks passed.\n");

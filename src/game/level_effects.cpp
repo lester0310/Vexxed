@@ -259,7 +259,7 @@ private:
         out.counters = static_cast<int>(std::clamp(ReadNumber(part, "counters", 0), 0.0, 1000.0));
       }
     }
-    if (const TextPart* shapes = actor->Find("cols"); shapes && ((out.kinds & LinkedLevel::kPickup) != 0 || SameName(out.code, LinkedLevel::kFireball)))
+    if (const TextPart* shapes = actor->Find("cols"); shapes && ((out.kinds & LinkedLevel::kPickup) != 0 || LinkedLevel::IsFire(out)))
       ReadBalls(*shapes, out.balls);
     return type;
   }
@@ -372,6 +372,8 @@ int CountSpares(const std::string& file, int makers) {
     return 14;
   if (isIn("\\shadowwraith2\\"))
     return 20;
+  if (isIn("\\monsteryabubigfireball\\")) // each flies for a moment
+    return 3;
   if (isIn("\\smfireball\\") || isIn("\\crosshair\\") || isIn("\\firedamage\\"))
     return 8;
   constexpr int kMost = 128; // the first level makes 100 shards at once
@@ -402,6 +404,8 @@ void AddSpares(LinkedLevel& level, Loader& loader) {
       if (SameName(type.code, "Bosses: NormalYabu1"))
         for (const std::string_view file : {Creature::kWraithFile, Creature::kLegionFile})
           found->second.emplace(file);
+      if (SameName(type.code, "Bosses: MonsterYabu"))
+        found->second.emplace(Creature::kFireballFile);
     }
     Files files = found->second;
     look(level.objects[object].links, files);
@@ -457,6 +461,8 @@ std::vector<Level::Object> LinkedLevel::Spares() const {
   }
   return spares;
 }
+
+bool LinkedLevel::IsFire(const Type& type) { return SameName(type.code, kFireball) || type.file == Creature::kFireballFile; }
 
 std::string LinkedLevel::SpawnedFile(const LinkEvent& event) { return FileName(event.parameters.Text("actor")); }
 

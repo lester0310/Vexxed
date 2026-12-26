@@ -155,7 +155,7 @@ void Creature::Enter(CreatureMode mode, Context& context) {
   case CreatureMode::Stunned: m_aim.reset(); break;
   default: break;
   }
-  EnterOwn(context);
+  EnterOwn(before, context);
   context.events.push_back({Event::Kind::ModeChange, before, mode});
 }
 
@@ -416,6 +416,8 @@ void Creature::Turn() {
   float most = m_settings->turnSpeed.At(m_excitement) * kRadians * kStep;
   if (m_settings->species == Species::Krunk && m_mode == CreatureMode::Alert)
     most *= 7;
+  if (IsMonster())
+    most = MonsterTurn() * kRadians * kStep;
   yaw = ModAngle(yaw + std::clamp(AngleTo(*m_aim), -most, most));
 }
 
@@ -538,14 +540,14 @@ void Creature::Move(Context& context, const Vector& walk) {
   // While it jumps at Vexx, it does not look where it goes.
   const bool isCareful = walks && m_mode != CreatureMode::Attack && m_mode != CreatureMode::Return;
   const bool runsAttack = walks && m_mode == CreatureMode::Attack && m_settings->species == Species::Puggle;
-  const bool isSumo = m_settings->species == Species::Sumo;
+  const bool isSumo = m_settings->species == Species::Sumo, isBoss = isSumo || IsMonster();
   const bool goesOver = m_settings->species == Species::Rex || (isSumo && (m_mode == CreatureMode::Attack || m_mode == CreatureMode::Flinch));
   if (walks && !goesOver && IsAtCliff(world, walk)) {
     if (m_settings->species == Species::HobbleTrod)
       return Enter(CreatureMode::Idle, context);
     if (IsServant())
       return TurnBack(context);
-    if (!isSumo && (isCareful || runsAttack)) {
+    if (!isBoss && (isCareful || runsAttack)) {
       Calm(2.5f);
       return Enter(CreatureMode::Return, context);
     }
@@ -561,7 +563,7 @@ void Creature::Move(Context& context, const Vector& walk) {
     const bool isFree = MoveOnGround(world, side);
     m_blocked = isFree || !walks ? 0 : m_blocked + kStep;
     constexpr float kPatience = 0.15f;
-    const bool mayTurnAway = (m_mode != CreatureMode::Attack || m_settings->species == Species::GooBeast) && m_settings->species != Species::Flopper && m_settings->species != Species::Rex && !isSumo &&
+    const bool mayTurnAway = (m_mode != CreatureMode::Attack || m_settings->species == Species::GooBeast) && m_settings->species != Species::Flopper && m_settings->species != Species::Rex && !isBoss &&
                              !(isPaired && m_mode == CreatureMode::Flank);
     if (m_blocked > kPatience && m_mode != CreatureMode::TurnAway && mayTurnAway)
       TurnAway(context);
@@ -623,6 +625,8 @@ void Creature::Touch(Context& context) {
     return TouchDog(context);
   if (m_settings->species == Species::Sumo)
     return TouchSumo(context);
+  if (IsMonster())
+    return TouchMonster(context);
   // He jumps on its head.
   if (!IsGhost() && !m_settings->swims && prey->position[1] + kPreyBottom > middle[1] + m_settings->radius * 0.5f) {
     if (prey->canBounce) {
@@ -744,6 +748,10 @@ void Creature::Take(const Blow& blow, const Prey& prey, Random& random, std::vec
     isHit = Distance(position + Turned(m_parts[i]), blow.from, blow.to) <= blow.radius + m_settings->parts[i].radius;
   if (!isHit)
     return;
+  if (IsMonster()) {
+    Context context{nullptr, &prey, random, events};
+    return TakeAsMonster(blow, context);
+  }
   m_lastBlow = blow.number;
   if (m_settings->species == Species::Rex) { // nothing hurts him, but he feels it on his head
     events.push_back({Event::Kind::Hit, CreatureMode::None, CreatureMode::None, blow.kind, 0});

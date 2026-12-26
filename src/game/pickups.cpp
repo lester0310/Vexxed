@@ -41,8 +41,12 @@ void LevelLinks::TakePickups() {
   for (const std::size_t pickup : m_pickups) {
     const LinkedLevel::Type& type = *m_level.objects[pickup].type;
     if ((type.kinds & LinkedLevel::kPickup) == 0) { // Yabu's fire
-      if (m_objects[pickup].state.IsSolid() && IsTouched(pickup))
-        m_output->HurtVexx(pickup, type.touchDamage);
+      if (!m_objects[pickup].state.IsSolid() || !IsTouched(pickup))
+        continue;
+      constexpr float kOfMonster = 2;
+      m_output->HurtVexx(pickup, type.touchDamage > 0 ? type.touchDamage : kOfMonster);
+      if (type.touchDamage <= 0) // that of the monster explodes
+        Handle(pickup, TriggerByVexx(CauseKind::Collided));
       continue;
     }
     // TODO: a heart that he already has leads him back to the hub, where the menu for choosing the next one is missing.
@@ -126,9 +130,11 @@ std::size_t LevelLinks::Appear(const std::string& type, const Vector& position, 
   return object;
 }
 
-std::size_t LevelLinks::Spawn(const std::string& type, const Vector& position, Output& output) {
+std::size_t LevelLinks::Spawn(const std::string& type, const Vector& position, Output& output, const Vector& speed) {
   m_output = &output;
   const std::size_t made = Appear(type, position, {}, kNone);
+  if (made != kNone && speed != Vector{})
+    m_objects[made].state.speed = speed;
   m_output = nullptr;
   return made;
 }

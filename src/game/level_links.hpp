@@ -191,7 +191,7 @@ public:
   void RemoveCreature(std::size_t object, Output& output);
   void RemoveCollected(Output& output); // the pickups that Vexx has taken since the level began
   // An object of this type appears, if LinkedLevel::Load has kept some of it.
-  std::size_t Spawn(const std::string& type, const Vector& position, Output& output); // its number, or kNone
+  std::size_t Spawn(const std::string& type, const Vector& position, Output& output, const Vector& speed = {}); // its number, or kNone
   void Conceal(std::size_t object, bool isHidden, Output& output); // the events "Hide" and "Unhide"
 
   const State& Get(std::size_t object) const { return m_objects[object].state; }

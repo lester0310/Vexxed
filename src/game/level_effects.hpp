@@ -121,6 +121,7 @@ struct LinkedLevel {
 
   static constexpr std::size_t kNone = static_cast<std::size_t>(-1);
   static constexpr char kHealth[] = "data\\actors\\pickups\\health\\health.atr"; // what a creature leaves behind
+  static bool IsFire(const Type& type); // of Yabu, or of the monster that he becomes
   static constexpr char kFireball[] = "Bosses: YabuSmallFireball"; // the code of what Yabu lets fall on Vexx
   static std::string SpawnedFile(const LinkEvent& event); // the type of what "SpawnActor" makes
 

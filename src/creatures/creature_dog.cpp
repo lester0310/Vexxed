@@ -18,6 +18,8 @@ void Creature::Hear(std::string_view message, const Prey* prey) {
     return HearRound(message);
   if (IsYabu())
     return HearOrder(message);
+  if (IsMonster())
+    return HearMonster(message);
   if (m_settings->species != Species::Rex)
     return;
   Dog& dog = m_dog;

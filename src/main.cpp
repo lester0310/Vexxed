@@ -1425,7 +1425,7 @@ void SummonWraith(Scene& scene, const vexxed::Creatures::Event& event) {
 }
 
 // TransformIntoMonsterYabu
-void ShowMonster(Scene& scene, const vexxed::Vector& place) {
+void ShowMonster(Scene& scene, std::size_t yabu, const vexxed::Vector& place) {
   constexpr float kHeight = 2.75f, kDegrees = 180 / 3.14159265f;
   const auto& objects = scene.links->objects;
   const auto monster = std::find_if(objects.begin(), objects.end(), [](const auto& object) { return object.type->code == kMonsterYabu; });
@@ -1434,7 +1434,26 @@ void ShowMonster(Scene& scene, const vexxed::Vector& place) {
   const auto number = static_cast<std::size_t>(monster - objects.begin());
   const vexxed::Vector out = {place[0], place[1] + kHeight, place[2]};
   scene.reactions->Conceal(number, false);
-  scene.reactions->MoveCreature(number, out, {0, std::atan2(-out[0], -out[2]) * kDegrees, 0}, 1, false);
+  const float yaw = std::atan2(out[0], out[2]); // to the middle
+  scene.reactions->MoveCreature(number, out, {0, yaw * kDegrees, 0}, 1, false);
+  auto& [all, shows, attack, last, things, later, becoming] = *scene.creatures;
+  for (std::size_t i = 0; i < shows.size(); ++i)
+    if (shows[i].object == number) {
+      all.Replace(i, vexxed::CreatureSettings(all.Get(i).Settings()), out, yaw);
+      all.SetRing(i, all.Get(yabu).PlaceToFight());
+      shows[i].position = out;
+    }
+}
+
+// The message LaunchFireball: it reaches the place in 0.22 seconds.
+void SpitFire(Scene& scene, const vexxed::Creatures::Event& event) {
+  using namespace vexxed::vector_math;
+  constexpr float kFlight = 0.22f, kAbove = 1;
+  const vexxed::Creature& monster = scene.creatures->all.Get(event.creature);
+  const vexxed::Matrix mouth = scene.reactions->PlaceOfHotPoint(scene.creatures->shows[event.creature].object, "inhale");
+  const vexxed::Vector from = {mouth[0][3], mouth[1][3], mouth[2][3]};
+  const vexxed::Vector to = {event.push[0], monster.PlaceToFight().middle[1] + kAbove, event.push[2]};
+  scene.reactions->Spawn(std::string(vexxed::Creature::kFireballFile), from, (to - from) * (1 / kFlight));
 }
 
 // `passed`: seconds since the last frame. After MoveVexx
@@ -1543,7 +1562,8 @@ void UpdateCreatures(Scene& scene, float passed, bool isJumpHeld) {
       break;
     }
     case Kind::Summons: SummonWraith(scene, event); break;
-    case Kind::Becomes: ShowMonster(scene, event.push); break;
+    case Kind::Becomes: ShowMonster(scene, event.creature, event.push); break;
+    case Kind::Spits: SpitFire(scene, event); break;
     case Kind::Ended:
       trigger.kind = vexxed::CauseKind::AnimationEnded;
       reactions.Tell(object, trigger);

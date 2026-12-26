@@ -71,6 +71,7 @@ public:
       LostRound, // the Sumo, and he is ready for the next one
       Summons, // Yabu, a creature of the type `name`: at `push`, and it looks along `amount`
       Becomes, // Yabu, the monster: at `push`
+      Spits,   // the monster, fire, which will be at `push` very soon
       Ended,   // its animation, the last one that it plays: the cause "AnimEnd"
     };
     Kind kind;
@@ -107,13 +108,16 @@ public:
   void SetPoints(const std::array<Vector, kYabuPoints>& points);
   bool HasPoints() const { return m_yabu.hasPoints; }
   bool IsYabu() const { return m_settings->species == Species::Yabu; }
+  bool IsMonster() const { return m_settings->species == Species::YabuMonster; }
   bool IsServant() const; // one of his wraiths
   void Serve(const Creature& yabu); // at the beginning
   static constexpr std::string_view kWraithFile = "data\\actors\\creatures_boss_characters\\yabu\\yabu_in_game\\shadowwraith\\shadowwraith.atr";
   static constexpr std::string_view kLegionFile = "data\\actors\\creatures_boss_characters\\yabu\\yabu_in_game\\shadowwraith2\\shadowwraith2.atr";
+  static constexpr std::string_view kFireballFile = "data\\actors\\level_specific\\world6\\endgame\\bigfireballs\\monsteryabubigfireball\\monsteryabubigfireball.atr"; // of the monster
   static constexpr std::string_view kModeMessage = "mode: "; // the event "Change mode" of a link; the name follows
   static constexpr std::string_view kResetMessage = "Reset"; // the event "Reset" of a link has put it back
   void SetRing(const Ring& ring) { m_ring = ring; }
+  const Ring& PlaceToFight() const { return m_ring; }
   void SetWays(const WayPoints* ways) { m_ways = ways; } // must stay where they are
   void SetTool(int tool) { m_tool = tool; } // what it holds, see creature_kinds.cpp
 
@@ -193,7 +197,7 @@ private:
 
   // creature_kinds.cpp and others: what the kinds do in their own way. For all others, these change nothing.
   CreatureMode OwnMode(CreatureMode mode, Context& context) const; // what it does instead of this
-  void EnterOwn(Context& context);
+  void EnterOwn(CreatureMode before, Context& context);
   bool AdvanceOwn(Context& context); // false: it does the same as all
   bool AdvanceMinion(Context& context);
   bool AdvanceFlemblossom(Context& context);
@@ -238,6 +242,17 @@ private:
   Vector PlaceToReappear(Context& context) const;
   void SummonBeside(float side, Context& context);
   void SummonLegion(Context& context);
+  bool AdvanceMonster(Context& context); // creature_monster.cpp
+  void EnterMonster(CreatureMode before, Context& context);
+  void RestMonster(Random& random);
+  float MonsterTurn() const;
+  bool SlapsPrey(float widest, Context& context);
+  bool StabsPrey(Context& context);
+  bool AttacksAsMonster(Context& context);
+  void HuntAsMonster(Context& context);
+  void HearMonster(std::string_view message);
+  void TouchMonster(Context& context);
+  void TakeAsMonster(const Blow& blow, Context& context);
   bool AdvanceServant(Context& context);
   void EnterServant(Context& context);
   void TurnBack(Context& context);
@@ -315,6 +330,19 @@ private:
     bool mustVanish = false, canTaunt = false, isBeaten = false;
   };
 
+  // What the monster knows
+  struct Beast {
+    CreatureMode previous = CreatureMode::None;
+    float approachesFor = 0, stabIn = 0, slapIn = 0, fireIn = 0; // seconds
+    float flanksFor = 0, fallsIn = -1;
+    float side = 1, turnFactor = 1;
+    int repeats = 0, quickTurns = 0;
+    bool mustArise = false, mustSpit = false;
+    bool firesNext = false, leapsOver = false, isCharging = false; // what its leap is for
+    bool onlyFire = false, wasHit = false;
+    Vector leap{}, preyBefore{}, preyRuns{}; // preyRuns: units a second
+  };
+
   struct Servant {
     bool waits = true;   // until Yabu points at Vexx
     float startsIn = -1; // seconds
@@ -323,6 +351,7 @@ private:
 
   const CreatureSettings* m_settings;
   Sorcerer m_yabu;
+  Beast m_beast;
   Servant m_servant;
   Ring m_ring;
   Wrestler m_sumo;
