@@ -83,6 +83,7 @@ public:
   bool CanBeHurt() const;
   // He shows the heart that he has taken for some seconds, and nothing can happen to him. At the end he becomes very small.
   void Celebrate();
+  void Throw(const Vector& speed); // something pushes him, such as a steam vent: this comes to his speed
   void JumpHigh(const VexxSettings& settings); // as after crouching, also if he does not stand
   float Size() const; // usually 1
   bool IsDying() const { return action == Action::Die || action == Action::Drown; }

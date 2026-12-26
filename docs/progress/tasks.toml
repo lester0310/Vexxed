@@ -200,12 +200,12 @@ goal = "One level can be played from start to finish."
   [[milestone.task]]
   title = "Levels react to Vexx"
   status = "doing"
-  note = "Doors open, lifts and platforms follow their paths and carry him, machines turn, objects appear and vanish, and what was changed stays changed. Missing: platforms that sink under his weight, rods of machines, sliding along paths, currents, and water that is turned on or off."
+  note = "Doors open, lifts and platforms follow their paths and carry him, machines turn, objects appear and vanish, and what was changed stays changed. Platforms sink under his weight, steam vents throw him up, and some platforms vanish under him and come back. Missing: platforms that tilt, rods of machines, sliding along paths, currents, and water that is turned on or off."
 
   [[milestone.task]]
   title = "Particles and effects"
   status = "doing"
-  note = "Particle effects and the trails behind fast things are calculated and drawn. Vexx's own effects start with his animations and actions, and links start those of a level. Missing: shaking of the picture and the controller."
+  note = "Particle effects and the trails behind fast things are calculated and drawn. Vexx's own effects start with his animations and actions, and links start those of a level. The picture shakes. Missing: shaking of the controller."
 
   [[milestone.task]]
   title = "Podlings, Puggles, Flymbees and Hulks fight"

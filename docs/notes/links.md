@@ -342,6 +342,25 @@ own. **Inferred** here means: from the names, not from the code.
 | `PlayPG` | 1 | 0 | 0 | `A` 0 plays, 1 stops the performance `Name` |
 | `Shadow` | 1 | 0 | 0 | Limits of the shadows |
 
+## Platforms, pushes and the shaking picture
+
+These rules come from `PlatformBehaviour.cpp`, `ScreenShake.cpp` and `scene_particles_link_events_suite.cpp` of the original. The port has them in
+`platform.cpp`, `level_platforms.cpp` and `screen_shake.cpp`. Nothing of this has been compared with the running original.
+
+- **Sinking.** `sagtype` 1 sinks evenly, 2 faster and faster; `maxsag` is the depth, `sagtime` the time for it. `sagmass` is the weight for the whole
+  depth, 0 any weight; Vexx weighs 25. With `oversag` it sinks deeper first and comes back a little. It returns after `sagrd` seconds
+  in the time `sagrt`; without `sagrt` it stays down. With `sagmins` it only sinks when he lands at least so fast.
+- **Steam vents and other bouncers** are such plates. The cause `Platform` with `C` 1 comes when it is all the way down, and its links are
+  `Screen shake`, `Force impulse` (23 to 25 upwards) and the mode `nudged_intentional`, in which the jump button changes nothing about his height.
+  He flies up about 11 units.
+- **Answers.** `embarks` is what it does when somebody steps on it: 1 starts on its path, 2 stops, 3 vanishes, 4 appears. `disembarks` when he leaves:
+  1 stops, 2 starts, 3 goes back to the start, 4 vanishes, 5 appears. `embarkdelay` and `disembarkdelay` are the seconds before that. It does not
+  appear where Vexx is; then it tries again each 0.1 seconds.
+- **Shaking** moves the point at which the camera looks, to the side (bit 1 of `ShakeDirections`) and up (bit 2). `ShakeType` 1 goes round, 0 to
+  and fro between limits that are left to chance. It gets weaker until `Time` is over. `InTime` and `OutTime` do nothing in the original either.
+- **Held** (`Hold`): Vexx stays exactly at his place, also when he swims. Before, he drifted on, and at the door under water of the first level he
+  came into the next box too early: the scene of the door was cut off, and its camera stayed on for the rest of the level.
+
 ## In the port
 
 - **`src/files/links.hpp`** reads the links of an object or type. Unknown names are kept and counted, never an error.
@@ -420,7 +439,7 @@ All others are ignored. Rules that were found on the way:
 - **Creatures that only links move do not bump into walls.** The enemies do, see [creatures](creatures.md). Schools of fish swim forward and turn at random, and in the original the walls of their
   tank keep them inside. In the port, some swim through them.
 - **Sliding along a path** (`SlidesOnPath`): such objects stand still.
-- **Platforms that sink or tilt** under a weight (cause `Platform`), and platforms that push Vexx from the side or from below while he is
+- **Platforms that tilt** under a weight, objects other than Vexx that make a platform sink or are pushed by `Force impulse`, and platforms that push Vexx from the side or from below while he is
   not standing on them.
-- `ComplexRegion` (6), `SpawnActor` with names, hot points and speeds (what works is in [hud](hud.md)), levels on top of others (menus), cameras, `Screen shake`, health and hits (`JHit`, `Died`),
+- `ComplexRegion` (6), `SpawnActor` with names, hot points and speeds (what works is in [hud](hud.md)), levels on top of others (menus), cameras, health and hits (`JHit`, `Died`),
   things that are picked up and carried, and the expressions of the new animation after `Change mode`.

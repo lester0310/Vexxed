@@ -22,6 +22,7 @@
 #include "files/sound.hpp"
 #include "files/texture.hpp"
 #include "game/camera_shots.hpp"
+#include "game/screen_shake.hpp"
 #include "game/level_effects.hpp"
 #include "game/link_runner.hpp"
 #include "game/sky.hpp"
@@ -279,6 +280,8 @@ std::shared_ptr<vexxed::GameDisc> OpenDisc(const std::string& path, std::string&
   return disc;
 }
 
+float AnyNumber(float low, float high) { return low + (high - low) * static_cast<float>(std::rand()) / static_cast<float>(RAND_MAX); }
+
 struct Scene {
   std::optional<vexxed::Texture> picture;
   std::optional<vexxed::Font> font;
@@ -405,6 +408,7 @@ struct Scene {
   enum class Saving { No, Wanted, Now };
   Saving saving = Saving::No; // the game, after he has taken a heart
   vexxed::ScreenFlashes flashes;
+  vexxed::ScreenShakes shakes;
   Sky sky;
   struct Spots { // below characters and objects
     vexxed::SpotShadows all;
@@ -778,6 +782,10 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
           if (order.speed[i])
             speed = speed + axes[i] * (*order.speed[i] - Dot(speed, axes[i]));
         play.SetSpeed(order.isHeld ? vexxed::Vector{} : speed);
+        if (order.isHeld)
+          play.Stay();
+        if (order.push != vexxed::Vector{})
+          play.Throw(order.push);
       },
       [&scene](float health) {
         if (scene.vexx)
@@ -791,7 +799,9 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
         // TODO: "fake_run", with which he runs into a door
       },
       [&scene](std::size_t object, const vexxed::LinkEvent& event) {
-        if (event.kind == vexxed::EventKind::Camera && scene.shots)
+        if (event.kind == vexxed::EventKind::ScreenShake)
+          scene.shakes.Start(event.parameters, scene.reactions->Links().Get(object).position, AnyNumber);
+        else if (event.kind == vexxed::EventKind::Camera && scene.shots)
           scene.shots->Handle(event);
         else if (scene.stage)
           scene.stage->Handle(object, event);
@@ -892,6 +902,8 @@ public:
       return Name(event.parameters.Text("name"));
     if (event.kind == vexxed::EventKind::VexxDamage)
       return Strike(event.parameters);
+    if (event.kind == vexxed::EventKind::ScreenShake)
+      return m_scene.shakes.Start(event.parameters, m_scene.vexx->play.Get().position, AnyNumber);
     auto& effects = *m_scene.vexxEffects;
     for (const auto& start : vexxed::MakeEffects(*m_scene.links, effects.object, event)) {
       const auto number = effects.numbers.find(start.file);
@@ -914,7 +926,7 @@ public:
     return StartsInNewGame({condition}, vexxed::LinkCause::Rule::All);
   }
   std::string_view Mode() const override { return vexxed::ModeName(m_scene.vexx->play.Get().action); }
-  float Random(float low, float high) override { return low + (high - low) * static_cast<float>(std::rand()) / static_cast<float>(RAND_MAX); }
+  float Random(float low, float high) override { return AnyNumber(low, high); }
 
 private:
   // CJinxAttackEvent and ApplyPlayerAttack in PlayerAttack.cpp: the blows of one attack follow each other, and what is between
@@ -1602,6 +1614,7 @@ void KeepHeart(Scene& scene, vexxed::Menus* menus) {
     scene.stage->RemoveBars();
   if (scene.shots)
     scene.shots.emplace(*scene.links); // the camera is as usual again
+  scene.shakes = {};
   scene.flashes = {};
   scene.flashes.Start({{}, 1, 0, 0, 1});
 }
@@ -1958,7 +1971,15 @@ void UpdateStage(Scene& scene, const vexxed::CameraControls& controls, float pas
   const Matrix usual = scene.vexx->play.View();
   const Vector ahead{-usual[2][0], -usual[2][1], -usual[2][2]};
   const Vector eye = FlyingCamera::FromView(usual, 1).eye;
-  const auto shot = scene.shots->Update(passed, scene.reactions->Links(), {eye, eye + ahead * Length(body.position - eye)});
+  const CameraShots::Shot own{eye, eye + ahead * Length(body.position - eye)};
+  auto shot = scene.shots->Update(passed, scene.reactions->Links(), own);
+  if (!scene.shakes.IsEmpty()) {
+    if (!shot)
+      shot = own;
+    const Matrix now = shot->View();
+    const auto [right, up] = scene.shakes.Update(passed, shot->eye, AnyNumber);
+    shot->lookAt = shot->lookAt + Vector{now[0][0], now[0][1], now[0][2]} * right + Vector{now[1][0], now[1][1], now[1][2]} * up;
+  }
   if (shot)
     SetUpInnerCamera(shot->View(), FarthestView(scene), view, shot->fieldOfView);
 }

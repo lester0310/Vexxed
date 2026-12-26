@@ -56,6 +56,13 @@ void Play::JumpHigh(const VexxSettings& settings) {
     m_changesBetween.push_back({before, m_vexx.action, m_vexx.onGround});
 }
 
+void Play::Throw(const Vector& speed) {
+  const Vexx::Action before = m_vexx.action;
+  m_vexx.Throw(speed);
+  if (m_vexx.action != before)
+    m_changesBetween.push_back({before, m_vexx.action, m_vexx.onGround});
+}
+
 void Play::Celebrate() {
   const Vexx::Action before = m_vexx.action;
   m_vexx.Celebrate();
@@ -165,7 +172,14 @@ void Play::Update(const VexxSettings& settings, const SolidWorld& world, const V
     now.jump = m_jump;
     now.attack = m_attack;
     const Vexx::Action before = m_vexx.action;
+    const Vector place = m_vexx.position;
+    if (m_stays && m_vexx.IsUnderWater()) // links ask for the mode "underwater_idle" then
+      now = {};
     m_vexx.Step(settings, world, now, m_camera.Yaw());
+    if (m_stays && !m_vexx.IsDying()) {
+      m_vexx.position = place;
+      m_vexx.velocity = {};
+    }
     if (m_vexx.action != before)
       m_changes.push_back({before, m_vexx.action, m_vexx.onGround});
     m_camera.Step(world, m_vexx.CameraTarget(), m_vexx.velocity, {camera.turnRight / m_timeScale, camera.turnUp / m_timeScale, m_degreesRight, m_degreesUp},
@@ -178,6 +192,7 @@ void Play::Update(const VexxSettings& settings, const SolidWorld& world, const V
       m_hasDied = true;
     }
   }
+  m_stays = false;
 }
 
 Play::Moment Play::Now() const {

@@ -1,0 +1,176 @@
+// The part of LevelLinks for what platforms do when Vexx stands on them, and for objects that push him.
+#include "level_links.hpp"
+
+#include "files/matrix.hpp"
+
+#include <algorithm>
+#include <cmath>
+
+namespace vexxed {
+
+using namespace vector_math;
+
+namespace {
+constexpr float kVexxMass = 25; // from jinx.atr
+}
+
+// HandlePassengerEmbarks and HandlePassengerDisembarks
+void LevelLinks::EnterPlatform(std::size_t object) {
+  Platform* platform = PlatformOf(object);
+  if (!platform)
+    return;
+  const PlatformSettings& settings = *platform->settings;
+  platform->sinker.Land(-m_fallSpeed);
+  if (settings.whenEntered == PlatformSettings::Entered::Nothing)
+    return;
+  if ((settings.enteredBits & PlatformSettings::kEndsOther) != 0)
+    platform->untilLeft = 0;
+  if (settings.enteredDelay <= 0)
+    AnswerEntering(*platform);
+  else if (platform->untilEntered <= 0 || (settings.enteredBits & PlatformSettings::kBeginsAgain) != 0)
+    platform->untilEntered = settings.enteredDelay;
+}
+
+void LevelLinks::LeavePlatform(std::size_t object) {
+  Platform* platform = PlatformOf(object);
+  if (!platform || platform->settings->whenLeft == PlatformSettings::Left::Nothing)
+    return;
+  const PlatformSettings& settings = *platform->settings;
+  if ((settings.leftBits & PlatformSettings::kEndsOther) != 0)
+    platform->untilEntered = 0;
+  if (settings.leftDelay <= 0)
+    AnswerLeaving(*platform);
+  else if (platform->untilLeft <= 0 || (settings.leftBits & PlatformSettings::kBeginsAgain) != 0)
+    platform->untilLeft = settings.leftDelay;
+}
+
+LevelLinks::Platform* LevelLinks::PlatformOf(std::size_t object) {
+  const auto found = std::find_if(m_platforms.begin(), m_platforms.end(), [&](const Platform& one) { return one.object == object; });
+  return found == m_platforms.end() ? nullptr : &*found;
+}
+
+void LevelLinks::ShowPlatform(const Platform& platform, bool isShown) {
+  State next = m_objects[platform.object].state;
+  next.hiddenFor = isShown ? 0.0f : -1.0f;
+  ChangeState(platform.object, next);
+}
+
+// DoEmbarkationResponse and DoDisembarkationResponse
+void LevelLinks::AnswerEntering(Platform& platform) {
+  using Entered = PlatformSettings::Entered;
+  PathFollower& follower = m_objects[platform.object].follower;
+  switch (platform.settings->whenEntered) {
+  case Entered::Goes:
+  case Entered::Stops:
+    if (follower.Path())
+      follower.Do(platform.settings->whenEntered == Entered::Goes ? PathFollower::kGo | PathFollower::kNeverStopAt : PathFollower::kStop, {});
+    Work(platform.object);
+    break;
+  case Entered::Vanishes: ShowPlatform(platform, false); break;
+  case Entered::Appears:
+    if (IsVexxInside(platform))
+      platform.untilEntered = 0.1f;
+    else
+      ShowPlatform(platform, true);
+    break;
+  case Entered::Nothing: break;
+  }
+}
+
+void LevelLinks::AnswerLeaving(Platform& platform) {
+  using Left = PlatformSettings::Left;
+  PathFollower& follower = m_objects[platform.object].follower;
+  switch (platform.settings->whenLeft) {
+  case Left::Goes:
+  case Left::Stops:
+    if (follower.Path())
+      follower.Do(platform.settings->whenLeft == Left::Goes ? PathFollower::kGo | PathFollower::kNeverStopAt : PathFollower::kStop, {});
+    Work(platform.object);
+    break;
+  case Left::GoesToStart:
+    if (follower.Path())
+      follower.Do(PathFollower::kStopAt, 0);
+    Work(platform.object);
+    break;
+  case Left::Vanishes: ShowPlatform(platform, false); break;
+  case Left::Appears:
+    if (IsVexxInside(platform))
+      platform.untilLeft = 0.1f;
+    else
+      ShowPlatform(platform, true);
+    break;
+  case Left::Nothing: break;
+  }
+}
+
+// fn_80112290: a platform does not appear where he is.
+bool LevelLinks::IsVexxInside(const Platform& platform) const {
+  constexpr float kRadius = 0.45f;
+  const Matrix& place = m_objects[platform.object].state.place;
+  const Vector away = m_vexx.middle - Vector{place[0][3], place[1][3], place[2][3]};
+  for (std::size_t axis = 0; axis < 3; ++axis) {
+    const Vector along = {place[0][axis], place[1][axis], place[2][axis]};
+    const float scale = Length(along);
+    if (scale > 0 && std::fabs(Dot(away, along) / (scale * scale) - platform.settings->middle[axis]) > platform.settings->size[axis] / 2 + kRadius / scale)
+      return false;
+  }
+  return true;
+}
+
+void LevelLinks::UpdatePlatforms(float seconds) {
+  for (std::size_t i = 0; i < m_platforms.size(); ++i) {
+    Platform& platform = m_platforms[i];
+    const std::size_t object = platform.object;
+    State& state = m_objects[object].state;
+    if (state.isRemoved)
+      continue;
+    if (state.IsActive()) {
+      const bool wasDown = platform.sinker.IsDown(), wasUp = platform.sinker.IsUp();
+      const float before = platform.sinker.Depth();
+      platform.sinker.Update(m_ground == object ? kVexxMass : 0, seconds);
+      if (const float moved = platform.sinker.Depth() - before; moved != 0) {
+        state.position[1] -= moved;
+        SetPlace(object);
+      }
+      LinkTrigger trigger;
+      trigger.kind = CauseKind::Platform;
+      trigger.bits = (!wasDown && platform.sinker.IsDown() ? 1U : 0U) | (!wasUp && platform.sinker.IsUp() ? 2U : 0U);
+      if (trigger.bits != 0)
+        Handle(object, trigger);
+    }
+    if (platform.untilEntered > 0 && (platform.untilEntered -= seconds) <= 0)
+      AnswerEntering(platform);
+    if (platform.untilLeft > 0 && (platform.untilLeft -= seconds) <= 0)
+      AnswerLeaving(platform);
+  }
+}
+
+// CLinkEventToForceImpulse::Apply, only for Vexx: objects of the level are not pushed.
+void LevelLinks::PushVexx(std::size_t self, const LinkParameters& values) {
+  constexpr std::uint32_t kVexx = 8;
+  constexpr int kMoves = 1, kByMass = 2;
+  const std::uint32_t types = values.Bits("types");
+  const int kind = values.Integer("kind");
+  if (m_vexx.object == kNone || self == m_vexx.object || (types != 0 && (types & kVexx) == 0) || kind == kMoves)
+    return;
+  const auto number = [&](const char* name, double other) { return static_cast<float>(values.Number(name, other)); };
+  Vector ahead = m_vexx.middle - m_objects[self].state.position;
+  const float radius = number("rad", 0);
+  float strength = number("cntr", 1);
+  if (radius != 0) {
+    const float part = Dot(ahead, ahead) / (radius * radius);
+    if (part > 1)
+      return;
+    strength += (number("edge", 0) - strength) * part;
+  }
+  if (values.Integer("vdir") == 1)
+    ahead[1] = 0;
+  ahead = Direction(ahead, {1, 0, 0});
+  const Vector side = Direction(Cross(ahead, {0, 1, 0}), {1, 0, 0}), up = Direction(Cross(side, ahead), {0, 1, 0});
+  Vector push = (ahead * number("frcx", 10) + up * number("frcy", 10) + side * number("frcz", 0)) * strength;
+  if (kind == kByMass)
+    push = push * (100 / kVexxMass);
+  m_order.push = m_order.push + push;
+}
+
+} // namespace vexxed

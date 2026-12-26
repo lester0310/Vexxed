@@ -28,6 +28,9 @@ public:
   void SetHealth(float health) { m_vexx.health = health; }
   void Celebrate();
   void JumpHigh(const VexxSettings& settings);
+  void Throw(const Vector& speed);
+  // The level holds him until the next Update is over: whatever he does, he stays at his place.
+  void Stay() { m_stays = true; }
   // Whether he has died since the last call. Then he is already back at his start.
   bool TakeDeath() { return std::exchange(m_hasDied, false); }
   void Push(const Vector& speed) { m_vexx.Push(speed); }
@@ -77,7 +80,7 @@ private:
   bool m_hasDied = false;
   bool m_attack = false, m_jump = false; // pressed, but there was no step yet
   void Struggle(const VexxSettings& settings, const VexxControls& controls, float seconds);
-  bool m_isHeld = false, m_breaksFree = false;
+  bool m_isHeld = false, m_breaksFree = false, m_stays = false;
   float m_struggle = 0, m_sinceTurn = 0, m_timeScale = 1;
   Vector m_stick{}; // where he pushed it last
   float m_degreesRight = 0, m_degreesUp = 0;

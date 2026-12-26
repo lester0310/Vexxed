@@ -1,0 +1,183 @@
+// Tests of platforms that sink, throw Vexx, vanish and carry, and of the shaking picture. Needs no game files.
+#include "game/level_links.hpp"
+#include "game/screen_shake.hpp"
+#include "link_builder.hpp"
+#include "player/play.hpp"
+
+#include <cmath>
+#include <cstdio>
+#include <memory>
+
+using namespace vexxed;
+
+static int failures = 0;
+#define CHECK(condition) \
+  do { if (!(condition)) { std::printf("%s:%d: %s\n", __FILE__, __LINE__, #condition); ++failures; } } while (false)
+
+static bool Near(float a, float b) { return std::fabs(a - b) < 0.001f; }
+
+static PlatformSettings Settings(Parts parts) {
+  PlatformSettings settings;
+  settings.Apply(Group("actor_variables", std::move(parts)));
+  return settings;
+}
+
+static void TestSettings() {
+  PlatformSettings settings = Settings({Value("sagtype", 1), Value("maxsag", 0.3), Value("sagtime", 0), Value("embarks", 9)});
+  CHECK(settings.DoesSomething() && Near(settings.time, 1) && settings.whenEntered == PlatformSettings::Entered::Nothing);
+  settings.Apply(Group("actor_variables", {Value("sagtime", 0.5)})); // the object's own come over those of its type
+  CHECK(Near(settings.time, 0.5f) && Near(settings.depth, 0.3f) && settings.sinking == PlatformSettings::Sinking::Evenly);
+  CHECK(!PlatformSettings{}.DoesSomething());
+}
+
+static void TestSinking() {
+  const PlatformSettings even = Settings({Value("sagtype", 1), Value("maxsag", 1), Value("sagtime", 1), Value("sagmass", 50), Value("sagrt", 0.5), Value("sagrd", 0.2)});
+  Sinker sinker(even);
+  sinker.Update(25, 0.25f);
+  CHECK(Near(sinker.Depth(), 0.25f) && !sinker.IsDown());
+  sinker.Update(25, 1);
+  sinker.Update(25, 0.1f);
+  CHECK(Near(sinker.Depth(), 0.5f) && !sinker.IsDown()); // too light for the whole way
+  sinker.Update(50, 1);
+  sinker.Update(50, 0.1f);
+  CHECK(Near(sinker.Depth(), 1) && sinker.IsDown());
+  sinker.Update(0, 0.1f);
+  sinker.Update(0, 0.05f);
+  CHECK(Near(sinker.Depth(), 1)); // it waits
+  sinker.Update(0, 0.25f);
+  CHECK(Near(sinker.Depth(), 0.5f));
+  sinker.Update(0, 1);
+  sinker.Update(0, 0.1f);
+  CHECK(Near(sinker.Depth(), 0) && sinker.IsUp());
+
+  const PlatformSettings faster = Settings({Value("sagtype", 2), Value("maxsag", 1), Value("sagtime", 1)});
+  Sinker second(faster);
+  second.Update(25, 0.25f);
+  second.Update(25, 0.25f);
+  CHECK(Near(second.Depth(), 0.1875f));
+  second.Update(25, 1);
+  second.Update(0, 5);
+  CHECK(Near(second.Depth(), 1)); // without a time for the way back it stays down
+
+  const PlatformSettings deeper = Settings({Value("sagtype", 1), Value("maxsag", 1), Value("oversag", 0.5), Value("sagtime", 1)});
+  Sinker third(deeper);
+  third.Update(25, 1);
+  CHECK(Near(third.Depth(), 1.5f));
+  for (int i = 0; i < 5; ++i)
+    third.Update(25, 1);
+  CHECK(Near(third.Depth(), 1) && third.IsDown());
+
+  const PlatformSettings hard = Settings({Value("sagtype", 1), Value("maxsag", 1), Value("sagmins", 6)});
+  Sinker fourth(hard);
+  fourth.Land(3);
+  fourth.Update(25, 0.5f);
+  CHECK(Near(fourth.Depth(), 0));
+  fourth.Land(7);
+  fourth.Update(25, 0.5f);
+  CHECK(Near(fourth.Depth(), 0.5f));
+}
+
+struct Log : LevelLinks::Output {
+  std::vector<VexxOrder> orders;
+  int shakes = 0;
+  void OrderVexx(const VexxOrder& order) override { orders.push_back(order); }
+  void Direct(std::size_t, const LinkEvent& event) override { shakes += event.kind == EventKind::ScreenShake; }
+};
+
+struct Scene {
+  LinkedLevel level;
+  LevelLinks::Visitor vexx;
+  Log log;
+  std::unique_ptr<LevelLinks> links;
+
+  explicit Scene(Parts settings, Parts own = {}) {
+    LinkedLevel::Type type;
+    type.kinds = 257;
+    for (int i = 0; i < 3; ++i) {
+      LinkedLevel::Object& object = level.objects.emplace_back();
+      object.type = std::make_shared<LinkedLevel::Type>(type);
+      object.id = static_cast<std::uint32_t>(i);
+      object.name = i == 2 ? "Vexx" : "";
+      object.place = PlaceObject({}, {}, {1, 1, 1});
+    }
+    level.objects[1].platform = Settings(std::move(settings));
+    level.objects[1].platform.size = {2, 1, 2};
+    level.objects[1].links = ReadLinks(Group("actor", std::move(own)));
+    vexx.object = 2;
+    vexx.middle = {0, 5, 0};
+    links = std::make_unique<LevelLinks>(level);
+  }
+  void Step(bool isOn, int times = 1, float seconds = 0.1f) {
+    vexx.ground = isOn ? 1 : LevelLinks::kNone;
+    for (int i = 0; i < times; ++i)
+      links->Update(seconds, &vexx, 0.5f, log);
+  }
+  const LevelLinks::State& Get() const { return links->Get(1); }
+};
+
+// The steam vents: he makes the plate sink, and at its lowest point it throws him up.
+static void TestBouncer() {
+  Scene scene({Value("sagtype", 1), Value("maxsag", 0.3), Value("sagtime", 0.5), Value("sagrt", 0.1)},
+              {LinkOf(Cause("Platform", {Value("c", 1)}),
+                      {Event("Screen shake", {Value("targetid", 1)}),
+                       Event("Force impulse", {Value("targetid", 1), Value("es", 2), Value("frcx", 0), Value("frcy", 23), Value("frcz", 0),
+                                               Value("types", 8), Value("cntr", 1), Value("edge", 1), Value("vdir", 1)})})});
+  scene.Step(false);
+  CHECK(LevelLinks::FeelsTouch(scene.level.objects[1]) && Near(scene.Get().position[1], 0));
+  scene.Step(true, 3);
+  CHECK(Near(scene.Get().position[1], -0.18f) && scene.log.orders.empty());
+  scene.Step(true, 4);
+  CHECK(Near(scene.Get().position[1], -0.3f) && scene.log.orders.size() == 1 && scene.log.shakes == 1);
+  if (!scene.log.orders.empty())
+    CHECK(Near(scene.log.orders[0].push[1], 23) && Near(scene.log.orders[0].push[0], 0));
+  scene.Step(false, 5);
+  CHECK(Near(scene.Get().position[1], 0));
+  scene.Step(true, 7);
+  CHECK(scene.log.orders.size() == 2); // again
+}
+
+// It falls apart under him, and is there again later, but not while he is at its place.
+static void TestCrumbling() {
+  Scene scene({Value("embarks", 3), Value("embarkdelay", 0.35), Value("disembarks", 5), Value("disembarkdelay", 1)});
+  scene.Step(true, 3);
+  CHECK(scene.Get().IsSolid());
+  scene.Step(true, 2);
+  CHECK(!scene.Get().IsSolid());
+  scene.vexx.middle = {0, 0.2f, 0};
+  scene.Step(false, 15);
+  CHECK(!scene.Get().IsSolid());
+  scene.vexx.middle = {0, 5, 0};
+  scene.Step(false, 2);
+  CHECK(scene.Get().IsSolid());
+}
+
+static void TestShaking() {
+  const auto start = [](ScreenShakes& shakes, Parts parts) {
+    const LinkSet links = ReadLinks(Group("actor", {LinkOf(Cause("Setup"), {Event("Screen shake", std::move(parts))})}));
+    shakes.Start(links.All()[0].events[0].parameters, {}, [](float, float high) { return high; });
+  };
+  const auto random = [](float, float high) { return high; };
+  ScreenShakes shakes;
+  CHECK(shakes.IsEmpty());
+  start(shakes, {Value("shaketype", 1), Value("shakedirections", 2), Value("time", 2), Value("magnitude", 0.4), Value("freq", 1)});
+  CHECK(Near(shakes.Update(1, {}, random).up, 0.1f)); // cos(0) / 4 * 0.4
+  CHECK(Near(shakes.Update(0.5f, {}, random).up, 0.05f)); // it gets weaker
+  shakes.Update(1, {}, random);
+  shakes.Update(1, {}, random);
+  CHECK(shakes.IsEmpty());
+  start(shakes, {Value("shakedirections", 1), Value("time", -1), Value("radius", 10), Value("magnitude", 1)});
+  CHECK(Near(shakes.Update(1 / 60.0f, {}, random).right, 0.1f));
+  CHECK(Near(shakes.Update(1 / 60.0f, {20, 0, 0}, random).right, 0)); // too far away
+  for (int i = 0; i < 100; ++i)
+    CHECK(std::fabs(shakes.Update(1 / 60.0f, {}, random).right) <= 0.61f);
+}
+
+int main() {
+  TestSettings();
+  TestSinking();
+  TestBouncer();
+  TestCrumbling();
+  TestShaking();
+  std::printf(failures == 0 ? "All tests passed\n" : "%d checks failed\n", failures);
+  return failures == 0 ? 0 : 1;
+}
