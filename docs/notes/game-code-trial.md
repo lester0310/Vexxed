@@ -45,7 +45,17 @@ Besides that, about 2,500 names of data are used that exist only in the retail f
 
 ## Decision
 
-**Vexx Decompiled is a submodule**, `extern/vexx-decompiled`, and the fixes are made there:
+The two projects have different goals:
+
+- **Vexx Decompiled** stays the original, byte for byte.
+- **Vexxed** gets its own code: clean, fast and for modern computers. Players never run the original code.
+
+So the original is what the port is compared with. Each part is written after the original, then both run with the same
+input, and the results must be the same. The first part is the hit test. Its first version was 23% slower than the
+original. Now it is about 14% faster (330 and 380 ns for one movement on an Apple M6), with the same results. One way
+to make it faster still was left out: it changed which of several walls counts when they are touched at the same moment.
+
+**Vexx Decompiled is a submodule**, `extern/vexx-decompiled`, and fixes that the comparisons need are made there:
 
 - Most fixes do not change the GameCube program. The two descriptions of `CCollision` take the same space there, so its byte check
   still protects the work. That is also why one shared definition for each class helps the port most.
@@ -62,15 +72,15 @@ git commit -m "Update Vexx Decompiled" extern/vexx-decompiled
 
 Do not edit the files in the submodule. Change them in your own folder of Vexx Decompiled.
 
-Next, bring the game in part by part, each tested against the port's version like here. Two rules follow from the trial:
+Two rules for running the original code follow from the trial:
 
-- Build the game code with Clang on all three systems. 174 files use `__asm__("name")`, which Microsoft's compiler does not know.
+- Build it with Clang on all three systems. 174 files use `__asm__("name")`, which Microsoft's compiler does not know.
 - On macOS those names lack the underscore that other names get, so the build must join them.
 
-## The collision code in Vexxed
+## Running the original hit test
 
-The hit test of the game is now part of Vexxed, behind the build option `VEXXED_GAME_CODE`. It is off by default until
-it is tested on Windows and Linux. To build and start it:
+The build option `VEXXED_GAME_CODE` puts the original hit test into Vexxed, to compare both while playing. It is off
+by default. To build and start it:
 
 ```bash
 cmake --preset release -B build/game-code -DVEXXED_GAME_CODE=ON

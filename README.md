@@ -7,7 +7,7 @@
 *A native port of **Vexx** for Windows, Linux and macOS*
 
 ![Status](https://img.shields.io/badge/Status-Early%20development-orange?style=flat-square)
-![Progress](https://img.shields.io/badge/Tasks%20done-8%20%2F%2038-d29922?style=flat-square)
+![Progress](https://img.shields.io/badge/Tasks%20done-9%20%2F%2036-d29922?style=flat-square)
 ![Playable](https://img.shields.io/badge/Playable-Not%20yet-d1242f?style=flat-square)
 ![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20Linux%20%7C%20macOS-6a5acd?style=flat-square)
 ![Language](https://img.shields.io/badge/Language-C%2B%2B20-00599c?style=flat-square&logo=cplusplus&logoColor=white)
@@ -26,7 +26,7 @@
 
 > [!IMPORTANT]
 > **This is not the game yet.** You can run and jump through its levels as Vexx, but nothing in them
-> reacts to him: no enemies, no hearts, no sound. The game code comes later, once more of [Vexx Decompiled](https://github.com/lester0310/Vexx-Decompiled) is ready for it.
+> reacts to him: no enemies, no hearts, no sound. Those parts come later, once more of [Vexx Decompiled](https://github.com/lester0310/Vexx-Decompiled) is ready for it.
 
 > [!NOTE]
 > This repository contains **no game assets**: no levels, models, textures, music or movies. To play, you
@@ -34,8 +34,8 @@
 > targets the European release (`GJXP51`), the one that Vexx Decompiled is based on.
 
 **Vexxed** aims to bring **Vexx** (Acclaim Studios Austin, 2003) to modern computers as a real native
-program. It is not an emulator: the game's own code, recovered as readable C++, is compiled
-directly for your computer.
+program. It is not an emulator, and it does not run the GameCube code: the game is written again as clean and
+fast C++, after the original code that Vexx Decompiled recovered, and compared with it so that it plays the same.
 
 ---
 
@@ -44,7 +44,7 @@ directly for your computer.
 | Part | What it does |
 |---|---|
 | **[Vexx Decompiled](https://github.com/lester0310/Vexx-Decompiled)** | The game's source code, recovered from the GameCube version |
-| **Vexxed** (this repository) | Adapts that code to modern 64-bit computers, and adds what a PC game needs |
+| **Vexxed** (this repository) | A clean and fast version of that code for modern computers, with what a PC game needs |
 | **[Aurora](https://github.com/encounter/aurora)** | Stands in for the GameCube's system software: graphics, window, controllers, saves and disc access |
 | **Your copy of the game** | Supplies the levels, models, sound and movies |
 
@@ -177,8 +177,8 @@ The extracted files belong to the game's owners. Do not share them or add them t
 | `src/tools/` | `vexxed-files`, the tool for looking at the game's files |
 | `orig/` | Your own disc image (ignored by Git) |
 | `extern/aurora/` | Aurora, as a Git submodule |
-| `extern/vexx-decompiled/` | Vexx Decompiled, as a Git submodule. Its code is used only with the build option `VEXXED_GAME_CODE` |
-| `src/game_code/` | Connects the port to the original game's own code: the hit test for collisions |
+| `extern/vexx-decompiled/` | Vexx Decompiled, as a Git submodule. The port follows it, and is compared with it |
+| `src/game_code/` | Runs the original code next to the port's, to compare them. Only with the build option `VEXXED_GAME_CODE` |
 | `CMakeLists.txt`, `CMakePresets.json` | Build configuration |
 | `docs/dashboard.html` | Progress dashboard (generated) |
 | `docs/progress/tasks.toml` | The port's milestones and tasks |
@@ -200,7 +200,7 @@ Updated 2026-12-25, from [`tasks.toml`](docs/progress/tasks.toml):
 | # | Milestone | Goal | Tasks done |
 |---:|---|---|---:|
 | 1 | **Project setup** (now) | A window opens on Windows, Linux and macOS. | 5 / 7 |
-| 2 | Bring in the game code | All of the game's code compiles and links for 64-bit computers. | 1 / 8 |
+| 2 | Write the game code for modern computers | The port has its own clean and fast version of the game's code, and it plays like the original. | 2 / 6 |
 | 3 | Read the game's files | The game loads its files from a disc image that the player chooses. | 2 / 4 |
 | 4 | Title screen | The game starts and shows its title screen and menus. | 0 / 4 |
 | 5 | First level playable | One level can be played from start to finish. | 0 / 5 |

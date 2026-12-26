@@ -16,6 +16,8 @@ using namespace vector_math;
 using Face = CollisionMesh::Face;
 
 constexpr float kTiny = 0.001f;
+// What could be a better hit is tested even if it seems to be this much too far, because of rounding.
+constexpr float kMargin = 0.001f;
 
 struct Ball {
   Vector start, movement;
@@ -138,11 +140,17 @@ bool IsInsideEdge(const Vector& point, const Vector& a, const Vector& b, const V
   return Dot(end, edge) <= 0 || Dot(end, end) <= kOutside * kOutside;
 }
 
-std::optional<Touch> TouchFace(const CollisionMesh& mesh, const Face& face, const Ball& ball) {
+// Only a touch before `limit`, a part of the movement, is of interest.
+std::optional<Touch> TouchFace(const CollisionMesh& mesh, const Face& face, const Ball& ball, float limit) {
+  const float change = Dot(ball.movement, face.normal);
+  if (change >= 0) // first, because it does not need the corners
+    return std::nullopt;
   const Vector* const corners[3] = {&mesh.corners[face.corners[0]], &mesh.corners[face.corners[1]], &mesh.corners[face.corners[2]]};
   const float distance = Dot(ball.start - *corners[0], face.normal);
-  const float change = Dot(ball.movement, face.normal);
-  if (distance < 0 || change >= 0 || distance + change >= ball.radius)
+  if (distance < 0 || distance + change >= ball.radius)
+    return std::nullopt;
+  // The edges and corners cannot be touched before the plane that they are in.
+  if (distance + change * limit > ball.radius + kMargin)
     return std::nullopt;
   const float fraction = distance <= ball.radius ? 0 : (ball.radius - distance) / change;
   const Vector point = ball.start + ball.movement * fraction - face.normal * std::min(distance, ball.radius);
@@ -184,36 +192,76 @@ std::optional<Touch> TouchFace(const CollisionMesh& mesh, const Face& face, cons
   return best;
 }
 
-// Whether the ball could touch the box on its way.
-bool MeetsBox(const Ball& ball, const Vector& low, const Vector& high) {
-  float first = 0, last = 1;
-  for (std::size_t i = 0; i < 3; ++i) {
-    const float from = low[i] - ball.radius - ball.start[i], to = high[i] + ball.radius - ball.start[i];
-    if (ball.movement[i] == 0) {
-      if (from > 0 || to < 0)
-        return false;
-      continue;
-    }
-    const float a = from / ball.movement[i], b = to / ball.movement[i];
-    first = std::max(first, std::min(a, b));
-    last = std::min(last, std::max(a, b));
+// The way of a ball, prepared for the test of many boxes.
+class Path {
+public:
+  explicit Path(const Ball& ball) : m_ball(ball), m_reach(ball.radius) {
+    for (std::size_t i = 0; i < 3; ++i)
+      m_inverse[i] = ball.movement[i] == 0 ? 0 : 1 / ball.movement[i];
   }
-  // A little more, because of rounding
-  return first <= last + 0.0001f;
-}
 
-void Visit(const CollisionMesh& mesh, const CollisionMesh::Node& node, const Ball& ball, std::optional<Hit>& best) {
-  if (!MeetsBox(ball, node.low, node.high))
-    return;
-  for (const std::uint32_t child : node.children)
-    Visit(mesh, mesh.nodes[child], ball, best);
-  for (std::uint32_t i = 0; i < node.faces; ++i) {
-    const Face& face = mesh.faces[mesh.faceLists[node.firstFace + i]];
-    const auto touch = TouchFace(mesh, face, ball);
-    if (touch && (!best || touch->fraction < best->fraction))
-      best = Hit{touch->fraction, touch->point, touch->normal, face.normal, &face};
+  // Whether the ball could touch the box before `limit`, a part of the movement.
+  bool Meets(const Vector& low, const Vector& high, float limit) const {
+    float first = 0, last = limit;
+    for (std::size_t i = 0; i < 3; ++i) {
+      const float from = low[i] - m_reach - m_ball.start[i], to = high[i] + m_reach - m_ball.start[i];
+      if (m_ball.movement[i] == 0) {
+        if (from > 0 || to < 0)
+          return false;
+        continue;
+      }
+      const float a = from * m_inverse[i], b = to * m_inverse[i];
+      first = std::max(first, std::min(a, b));
+      last = std::min(last, std::max(a, b));
+    }
+    // A little more, because of rounding
+    return first <= last + 0.0001f;
   }
-}
+
+private:
+  const Ball& m_ball;
+  float m_reach;
+  Vector m_inverse;
+};
+
+// Looks for the first hit in the tree of a mesh.
+class Search {
+public:
+  Search(const CollisionMesh& mesh, const Ball& ball) : m_mesh(mesh), m_ball(ball), m_path(ball) {}
+
+  std::optional<Hit> Run() {
+    if (!m_mesh.nodes.empty())
+      Visit(m_mesh.nodes[0]);
+    return m_best;
+  }
+
+private:
+  void Visit(const CollisionMesh::Node& node) {
+    // Not only up to the best hit: of all that the ball touches at the same moment, the game takes the first one of the
+    // tree, and a face can be touched outside of the box that has it.
+    if (!m_path.Meets(node.low, node.high, 1))
+      return;
+    for (const std::uint32_t child : node.children) {
+      if (m_limit <= 0) // nothing comes before the start
+        return;
+      Visit(m_mesh.nodes[child]);
+    }
+    for (std::uint32_t i = 0; i < node.faces && m_limit > 0; ++i) {
+      const Face& face = m_mesh.faces[m_mesh.faceLists[node.firstFace + i]];
+      const auto touch = TouchFace(m_mesh, face, m_ball, m_limit);
+      if (touch && (!m_best || touch->fraction < m_limit)) {
+        m_best = Hit{touch->fraction, touch->point, touch->normal, face.normal, &face};
+        m_limit = touch->fraction;
+      }
+    }
+  }
+
+  const CollisionMesh& m_mesh;
+  const Ball& m_ball;
+  const Path m_path;
+  std::optional<Hit> m_best;
+  float m_limit = 1; // the best hit so far, or the whole movement
+};
 
 // Returns nothing if the object is flat.
 std::optional<Matrix> Invert(const Matrix& m) {
@@ -232,10 +280,8 @@ std::optional<Matrix> Invert(const Matrix& m) {
 } // namespace
 
 std::optional<Hit> FindHit(const CollisionMesh& mesh, const Vector& start, const Vector& movement, float radius) {
-  std::optional<Hit> best;
-  if (!mesh.nodes.empty())
-    Visit(mesh, mesh.nodes[0], {start, movement, radius}, best);
-  return best;
+  const Ball ball{start, movement, radius};
+  return Search(mesh, ball).Run();
 }
 
 std::size_t SolidWorld::AddMesh(CollisionMesh mesh) {
@@ -265,8 +311,10 @@ void SolidWorld::Place(std::size_t mesh, const Matrix& place) {
 
 std::optional<Hit> SolidWorld::FindHit(const Vector& start, const Vector& movement, float radius) const {
   std::optional<Hit> best;
+  const Ball ball{start, movement, radius};
+  const Path path(ball);
   for (const Object& object : m_objects) {
-    if (!MeetsBox({start, movement, radius}, object.low, object.high))
+    if (!path.Meets(object.low, object.high, best ? best->fraction : 1))
       continue;
     // Like the game, this uses the width for objects that are not equally large in all directions.
     const CollisionMesh& mesh = m_meshes[object.mesh];

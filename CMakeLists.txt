@@ -33,8 +33,8 @@ add_library(vexxed_archive STATIC
   src/video/flying_camera.cpp src/video/follow_camera.cpp)
 vexxed_target(vexxed_archive)
 
-# Parts of the original game's code that work on a 64-bit computer already: docs/notes/game-code-trial.md
-option(VEXXED_GAME_CODE "Use the game's own code where it works already" OFF)
+# Parts of the original game's code, to compare the port with: docs/notes/game-code-trial.md
+option(VEXXED_GAME_CODE "Run the original game's code where it is possible, for comparisons" OFF)
 set(VEXXED_DECOMP_DIR "${CMAKE_CURRENT_SOURCE_DIR}/extern/vexx-decompiled" CACHE PATH "Folder of Vexx Decompiled")
 if (VEXXED_GAME_CODE)
   if (NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")

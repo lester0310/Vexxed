@@ -1,6 +1,6 @@
 // The hit test of the original game, for one mesh. It is the code of Vexx Decompiled itself, not a rewrite.
 //
-// Only in builds with VEXXED_GAME_CODE. It gives the same results as FindHit in collision/solid_world.hpp.
+// Only in builds with VEXXED_GAME_CODE, to compare: FindHit in collision/solid_world.hpp must give the same results.
 #pragma once
 
 #include "collision/solid_world.hpp"

@@ -50,8 +50,8 @@ goal = "A window opens on Windows, Linux and macOS."
 
 [[milestone]]
 id = "source"
-title = "Bring in the game code"
-goal = "All of the game's code compiles and links for 64-bit computers."
+title = "Write the game code for modern computers"
+goal = "The port has its own clean and fast version of the game's code, and it plays like the original."
 
   [[milestone.task]]
   title = "Decide how the code gets here from Vexx Decompiled"
@@ -62,35 +62,28 @@ goal = "All of the game's code compiles and links for 64-bit computers."
   [[milestone.task]]
   title = "Recover the data inside the program"
   status = "waiting"
-  note = "Work in Vexx Decompiled. The port cannot link while data exists only in the retail file."
+  note = "Work in Vexx Decompiled. The port needs the values that exist only in the retail file."
 
   [[milestone.task]]
   title = "One shared definition for each class"
   status = "waiting"
-  note = "Work in Vexx Decompiled (step 5a of its naming plan). The trial showed why: two files that describe a type differently still compile, but give wrong results."
+  note = "Work in Vexx Decompiled (step 5a of its naming plan). It makes the original easier to follow, and more of it can run for comparisons."
 
   [[milestone.task]]
-  title = "Run the game's own code for the hit test"
+  title = "A test that compares the port with the original code"
   status = "doing"
-  note = "Works behind the build option VEXXED_GAME_CODE. On by default once its tests pass on Windows and Linux too."
+  note = "Works for the hit test, with the build option VEXXED_GAME_CODE. The builds on GitHub for Windows and Linux are not checked yet."
 
   [[milestone.task]]
-  title = "Replace raw memory offsets with named fields"
-  status = "todo"
-  note = "Pointers grow from 4 to 8 bytes, so fixed offsets break."
+  title = "A clean and fast hit test"
+  status = "done"
+  done = "2026-12-25"
+  proof = "Same results as the original code in 1,281,000 movements against 1,281 models of the disc, and about 14% faster on an Apple M6"
 
   [[milestone.task]]
-  title = "Replace hard-coded symbol names and hand-built function tables"
+  title = "Write the other parts of the game, one by one"
   status = "todo"
-
-  [[milestone.task]]
-  title = "Rewrite the GameCube assembly in C++"
-  status = "todo"
-  note = "Skinning, bone matrices and square roots."
-
-  [[milestone.task]]
-  title = "Everything links, with stubs that report when they are called"
-  status = "todo"
+  note = "Each part is written after the original, and compared with it where the original can run."
 
 [[milestone]]
 id = "files"
@@ -127,7 +120,7 @@ goal = "The game starts and shows its title screen and menus."
   [[milestone.task]]
   title = "Draw text with the game's own font code"
   status = "doing"
-  note = "The game's texts are drawn in its own font by code of the port. The game's own font code comes with the game code."
+  note = "The game's texts are drawn in its own font by code of the port. Not compared with the original yet."
 
   [[milestone.task]]
   title = "Textures, materials and render stages"
