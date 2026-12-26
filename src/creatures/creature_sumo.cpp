@@ -18,7 +18,7 @@ using namespace creature_helpers;
 
 namespace {
 
-constexpr float kFar = 1000;
+constexpr float kFar = 1000, kPreyRadius = 0.3f;
 constexpr float kFast = 5; // times his usual speed, while he gets ready for something
 
 } // namespace
@@ -272,11 +272,13 @@ void Creature::TouchSumo(Context& context) {
     hurt.isThrown = true;
     hurt.push = away * (m_settings->throwsBack * (isDashing ? m_settings->dashThrows : 1)) + Vector{0, m_settings->throwsUp, 0};
     context.events.push_back(hurt);
-  } else {
-    constexpr float kPush = 6;
-    Event push{Event::Kind::Pushed};
-    push.push = away * kPush;
-    context.events.push_back(push);
+  }
+  const float reach = m_settings->radius + kPreyRadius, height = prey.position[1] - Middle()[1];
+  const float inside = std::sqrt(std::max(reach * reach - height * height, 0.0f)) - FlatDistance(prey.position, Middle());
+  if (inside > 0) {
+    Event shove{Event::Kind::Shoved};
+    shove.push = Direction(Flat(prey.position - Middle()), away) * inside;
+    context.events.push_back(shove);
   }
   if (!m_sumo.isFighting)
     return;

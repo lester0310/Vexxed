@@ -194,6 +194,7 @@ public:
   void Spawn(const std::string& type, const Vector& position, Output& output);
 
   const State& Get(std::size_t object) const { return m_objects[object].state; }
+  const std::vector<std::size_t>& CarriedBy(std::size_t object) const { return m_objects[object].carried; }
   const LevelFog& Fog() const { return m_fog; }
   LevelLights Lights() const;
   const SavedValues& Saved() const { return m_history; }

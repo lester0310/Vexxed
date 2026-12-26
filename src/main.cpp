@@ -1434,6 +1434,13 @@ void UpdateCreatures(Scene& scene, float passed, bool isJumpHeld) {
   prey.attack = IsAttack(play.Get().action) ? attack : 0;
   using Kind = vexxed::Creature::Event::Kind;
   bool hasBounced = false;
+  vexxed::Vector shoved{};
+  const auto setBurdens = [&](bool areSolid) {
+    for (std::size_t i = 0; i < shows.size(); ++i)
+      if (all.Get(i).Settings().species == vexxed::Species::Sumo)
+        reactions.SetBurdenSolid(shows[i].object, areSolid);
+  };
+  setBurdens(false);
   for (const auto& event : all.Update(passed, scene.solids, &prey, [&](std::size_t i) { return links.Get(shows[i].object).IsActive(); })) {
     const std::size_t object = shows[event.creature].object;
     const vexxed::Creature& creature = all.Get(event.creature);
@@ -1472,6 +1479,7 @@ void UpdateCreatures(Scene& scene, float passed, bool isJumpHeld) {
       reactions.Tell(object, trigger);
       break;
     case Kind::Pushed: play.Push(event.push); break;
+    case Kind::Shoved: shoved = event.push; break;
     case Kind::LostRound: { // EndRound of CSumo
       auto values = links.Saved();
       ++values[{kGameValues, kSumoRoundsWon}];
@@ -1485,6 +1493,15 @@ void UpdateCreatures(Scene& scene, float passed, bool isJumpHeld) {
       break;
     }
   }
+  if (shoved != vexxed::Vector{} && !play.Get().IsDying()) {
+    constexpr float kBody = 0.3f;
+    const auto hit = scene.solids.FindHit(play.Get().position, shoved, kBody);
+    vexxed::Matrix change = vexxed::kNoChange;
+    for (std::size_t axis = 0; axis < 3; ++axis)
+      change[axis][3] = shoved[axis] * (hit ? hit->fraction : 1);
+    play.Carry(change);
+  }
+  setBurdens(true);
   constexpr float kDegrees = 180 / 3.14159265f;
   for (std::size_t i = 0; i < shows.size(); ++i) {
     if (all.Get(i).IsGone())

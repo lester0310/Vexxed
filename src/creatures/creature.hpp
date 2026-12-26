@@ -66,6 +66,7 @@ public:
       Seizes,  // Vexx: he hangs at it until it hurts him
       Says,    // `name`: a cause for its links
       Pushed,  // Vexx, away from it
+      Shoved,  // the same, but at once and this far: it is too heavy to be stopped by him
       LostRound, // the Sumo, and he is ready for the next one
       Ended,   // its animation, the last one that it plays: the cause "AnimEnd"
     };
