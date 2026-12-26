@@ -16,6 +16,7 @@ void PrintText(const Font& font, const Texture& texture, std::string_view text, 
   };
   std::vector<Quad> quads;
   quads.reserve(text.size());
+  const float side = SideWidth();
   const float start = x, scaleDown = style.scaleDown != 0 ? style.scaleDown : style.scale;
   for (const char character : text) {
     if (character == '\n') {
@@ -25,7 +26,7 @@ void PrintText(const Font& font, const Texture& texture, std::string_view text, 
     }
     const Font::Letter& letter = font.Get(character);
     const float width = letter.width * style.scale;
-    if (character != ' ' && x < kScreenWidth && y < kScreenHeight && x + width > 0 && y + letter.height * scaleDown > 0)
+    if (character != ' ' && x < kScreenWidth + side && y < kScreenHeight && x + width > -side && y + letter.height * scaleDown > 0)
       quads.push_back({&letter, x, y});
     x += width;
   }

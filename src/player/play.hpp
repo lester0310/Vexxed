@@ -7,6 +7,7 @@
 #include "video/follow_camera.hpp"
 
 #include <optional>
+#include <utility>
 #include <vector>
 
 namespace vexxed {
@@ -22,6 +23,10 @@ public:
   // What creatures do to him. See the class Vexx.
   void Hurt(const VexxSettings& settings, const Vector& source, float damage, const std::optional<Vector>& thrown = std::nullopt);
   void Bounce(const VexxSettings& settings, bool isHigh);
+  void SetHealth(float health) { m_vexx.health = health; }
+  void Celebrate();
+  // Whether he has died since the last call. Then he is already back at his start.
+  bool TakeDeath() { return std::exchange(m_hasDied, false); }
   void Push(const Vector& speed) { m_vexx.Push(speed); }
   // The ground under him, or what he holds on to, has moved like this, and takes him along, and the camera too.
   void Carry(const Matrix& change);
@@ -61,6 +66,7 @@ private:
   float m_waiting = 0; // time that is less than a step
   float m_seconds = 0; // that the last Update took
   Vector m_carried{};  // the way that he was carried since then
+  bool m_hasDied = false;
   bool m_attack = false, m_jump = false; // pressed, but there was no step yet
   float m_degreesRight = 0, m_degreesUp = 0;
 };

@@ -1,0 +1,121 @@
+// Tests of the display of health, hearts and shards.
+#include "menu/hud_items.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <vector>
+
+using namespace vexxed;
+using Kind = HudItem::Kind;
+
+static int failures = 0;
+#define CHECK(condition) \
+  do { if (!(condition)) { std::printf("%s:%d: %s\n", __FILE__, __LINE__, #condition); ++failures; } } while (false)
+
+static bool Near(float a, float b) { return std::fabs(a - b) < 0.001f; }
+
+static std::vector<HudItem> Find(const HudItems& items, Kind kind) {
+  std::vector<HudItem> found;
+  std::copy_if(items.Get().begin(), items.Get().end(), std::back_inserter(found), [&](const HudItem& item) { return item.kind == kind; });
+  return found;
+}
+
+static HudValues Usual() {
+  HudValues values;
+  values.hearts = 2;
+  values.jars = 3;
+  values.shards = 45;
+  values.lives = 5;
+  values.health = 6;
+  return values;
+}
+
+static void TestPlaces() {
+  HudItems items;
+  items.Update(Usual(), 0.1f);
+  CHECK(Near(Find(items, Kind::Heart)[0].y, -0.03f)); // half of the way after half of the time
+  items.Update(Usual(), 1);
+  CHECK(Near(Find(items, Kind::Heart)[0].x, 0.12f) && Near(Find(items, Kind::Heart)[0].y, 0.14f));
+  CHECK(Near(Find(items, Kind::Meter)[0].x, 0.142f) && Near(Find(items, Kind::Meter)[0].y, 0.842f));
+  const auto numbers = Find(items, Kind::Number);
+  CHECK(numbers.size() == 4 && numbers[0].number == 2 && numbers[1].number == 3 && numbers[2].number == 45 && numbers[3].number == 5);
+  CHECK(Near(numbers[2].x, 0.29f) && Near(numbers[2].width, 1) && Near(numbers[2].opacity, 1));
+}
+
+static void TestNumberFlies() {
+  HudItems items;
+  HudValues values = Usual();
+  items.Update(values, 1);
+  items.Update(values, 1);
+  ++values.shards;
+  items.Update(values, 1 / 60.0f);
+  CHECK(Find(items, Kind::Number)[2].width > 1.9f && Find(items, Kind::Number)[2].opacity < 0.1f);
+  items.Update(values, 0.2f - 1 / 60.0f);
+  CHECK(Near(Find(items, Kind::Number)[2].width, 1.5f) && Near(Find(items, Kind::Number)[2].opacity, 0.5f));
+  CHECK(Near(Find(items, Kind::Number)[0].width, 1)); // the others stay
+  items.Update(values, 0.2f);
+  CHECK(Near(Find(items, Kind::Number)[2].width, 1));
+  values.shards = 0; // a smaller one is only written down
+  items.Update(values, 0.01f);
+  CHECK(Near(Find(items, Kind::Number)[2].width, 1) && Find(items, Kind::Number)[2].number == 0);
+}
+
+static void TestHealth() {
+  HudItems items;
+  HudValues values = Usual();
+  items.Update(values, 1);
+  CHECK(Find(items, Kind::Wedge).size() == 6 && Near(Find(items, Kind::Wedge)[5].color[1], 1) && Near(Find(items, Kind::Wedge)[0].opacity, 1));
+  values.health = 1;
+  std::vector<float> seen;
+  for (int i = 0; i < 60; ++i) {
+    items.Update(values, 1 / 60.0f);
+    CHECK(Find(items, Kind::Wedge).size() == 1);
+    seen.push_back(Find(items, Kind::Wedge)[0].opacity);
+  }
+  CHECK(*std::max_element(seen.begin(), seen.end()) > 0.95f && *std::min_element(seen.begin(), seen.end()) < 0.05f); // it flashes
+  values.health = 0;
+  items.Update(values, 1 / 60.0f);
+  CHECK(Find(items, Kind::Wedge).empty());
+}
+
+static void TestHides() {
+  HudItems items;
+  HudValues values = Usual();
+  items.Update(values, 1);
+  values.isHidden = true;
+  items.Update(values, 0.5f);
+  CHECK(!items.Get().empty() && Near(Find(items, Kind::Heart)[0].y, -0.03f)); // it needs a second to go out
+  items.Update(values, 0.6f);
+  CHECK(items.Get().empty());
+  values.isHidden = false;
+  items.Update(values, 0.2f);
+  CHECK(Near(Find(items, Kind::Heart)[0].y, 0.14f));
+}
+
+static void TestAir() {
+  HudItems items;
+  HudValues values = Usual();
+  items.Update(values, 1);
+  CHECK(Find(items, Kind::Air).empty());
+  values.air = {24, 32};
+  for (int i = 0; i < 60; ++i)
+    items.Update(values, 1 / 60.0f);
+  const auto bubbles = Find(items, Kind::Air);
+  CHECK(bubbles.size() > 1 && bubbles.size() <= 11);
+  CHECK(Near(bubbles[0].x, 0.142f) && bubbles[0].y > 0.842f); // a quarter of the way around: at the bottom
+  values.air.reset();
+  items.Update(values, 1 / 60.0f);
+  CHECK(Find(items, Kind::Air).empty());
+}
+
+int main() {
+  TestPlaces();
+  TestNumberFlies();
+  TestHealth();
+  TestHides();
+  TestAir();
+  if (failures == 0)
+    std::printf("All tests passed\n");
+  return failures == 0 ? 0 : 1;
+}

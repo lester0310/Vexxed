@@ -57,5 +57,5 @@ The bars cover the whole width.
   which only makes sense if he had got it.
 - **Inferred:** that a removed object finishes its frame. In the original it seems only to be marked.
 - The other bits of `Camera` are not done: other distances, another target, weights.
-- `jfeat` (what Vexx does while he waits) and `jhud` 4 (the counters leave) do nothing yet.
+- `jfeat` (what Vexx does while he waits) and `jhud` 4 (the counters leave for a moment) do nothing yet. While there are bars, the [display](hud.md) is hidden.
 - Only the first level was looked at. Its scene, skipping it, and the first two lessons work.

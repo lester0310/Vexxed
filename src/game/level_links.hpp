@@ -7,6 +7,7 @@
 //
 // Objects with nothing to do cost no time. Events that are not known are ignored.
 // How objects move is in level_machines.cpp: along paths, driven by others, or by the events "Move" and "Turn".
+// What Vexx can take, and objects that appear while the game runs, are in pickups.cpp.
 // The rules follow actor_grid_and_links.cpp, actor_hierarchy_behavior_suite.cpp, actor_world_motion.cpp, actor_carriers.cpp,
 // region.cpp, counters.cpp, channel_change_behaviour.cpp and the files of the events (see link_runner.hpp) of Vexx Decompiled.
 // docs/notes/links.md tells which causes and events work.
@@ -60,6 +61,7 @@ public:
     Vector velocity{};
     std::size_t ground = kNone; // on what he stands
     std::vector<Touch> touches; // what his body touches, also the ground
+    bool canTake = false;       // he takes the pickups that he touches
   };
 
   // How an object is now
@@ -67,6 +69,7 @@ public:
     Matrix place = kNoChange;
     Vector position{}, degrees{}, scale{1, 1, 1};
     Vector spin{}; // degrees a second
+    Vector speed{}; // only of spares, see LinkedLevel::Object
     float opacity = 1;
     float hiddenFor = 0; // seconds; below 0 until something shows it
     float heldFor = 0;   // seconds in which it does not go to other places; below 0 until something releases it
@@ -97,6 +100,16 @@ public:
     virtual void StartFlash(std::size_t, const LinkEvent&) {}
     // The events "jatd" and "Damage" of this object: its animation strikes at this moment.
     virtual void Strike(std::size_t, const LinkEvent&) {}
+    virtual void Heal(float) {}                   // Vexx
+    virtual void ChangeVexx(const std::string& /*mode*/) {} // he shall do this
+    // What an object with this radius hits on its way, and how far it comes, from 0 to 1
+    struct Bump {
+      float part = 1;
+      Vector normal{};
+      std::uint32_t types = 0; // of the surface
+    };
+    virtual std::optional<Bump> FindBump(const Vector& /*from*/, const Vector& /*way*/, float /*radius*/) { return std::nullopt; }
+    virtual std::optional<Vector> FindHotPoint(std::size_t, int) { return std::nullopt; } // if it moves with his bones
     // Vexx goes to this level, at the object with the name `entrance`; if that is empty, to the start of the level.
     virtual void GoToLevel(const std::string& /*level*/, const std::string& /*entrance*/) {}
 
@@ -162,6 +175,9 @@ public:
   void SetCreatureMode(std::size_t object, std::string_view mode, Output& output);
   void Tell(std::size_t object, const LinkTrigger& trigger, Output& output);
   void RemoveCreature(std::size_t object, Output& output);
+  void RemoveCollected(Output& output); // the pickups that Vexx has taken since the level began
+  // An object of this type appears, if LinkedLevel::Load has kept some of it.
+  void Spawn(const std::string& type, const Vector& position, Output& output);
 
   const State& Get(std::size_t object) const { return m_objects[object].state; }
   const LevelFog& Fog() const { return m_fog; }
@@ -201,7 +217,7 @@ private:
     Matrix turn = kNoChange; // after that of the other
   };
   struct Motion { // of the events "Move" and "Turn": CMoveBehaviour and CTurnBehaviour
-    enum class Kind : std::uint8_t { Position, Middle, Follow };
+    enum class Kind : std::uint8_t { Position, Middle, Follow, SpeedUp };
     bool isTurn = false;
     Kind kind = Kind::Position;
     std::size_t target = kNone;
@@ -211,6 +227,8 @@ private:
     int hotPoint = -1;
     float time = 0;
     Vector start{}, end{}; // positions, or degrees
+    Vector wanted{};       // SpeedUp: the speed that it gets first,
+    float untilWanted = 0; // and when
   };
   struct Object {
     explicit Object(LinkRunner links) : runner(std::move(links)) {}
@@ -221,7 +239,6 @@ private:
     float timer = 0;        // seconds; 0: it is off
     std::vector<int> counters;
     bool holdsCounters = false;
-    int instanceValue = 0;
     std::vector<Change> changes;
     PathFollower follower;
     std::vector<Drive> drives;
@@ -230,6 +247,9 @@ private:
     std::vector<std::size_t> carried; // objects that are fixed to this one
     bool isPlacing = false;
     bool listens = false; // to a controller
+    LinkedLevel::OwnValue own;
+    float gravity = 0;
+    std::size_t spawned = kNone; // the last object that it has made
   };
   struct Region {
     enum class Shape : std::uint8_t { Box, Sphere, Cylinder };
@@ -270,7 +290,7 @@ private:
   void ChangeCounter(std::size_t object, const LinkParameters& parameters);
   void SetCounter(std::size_t object, std::size_t counter, int value);
   void ChangeMode(std::size_t object, const LinkParameters& parameters);
-  void ChangeHistory(const LinkParameters& parameters);
+  void ChangeHistory(std::size_t target, const LinkParameters& parameters);
   void ChangeLevel(const LinkParameters& parameters);
   void ChangeChannel(std::size_t object, const LinkParameters& parameters);
   void MergeRegion(std::size_t source, std::size_t target, bool isHole);
@@ -303,6 +323,20 @@ private:
   bool AdvanceMotion(std::size_t object, Motion& motion, float seconds); // false: it is over
   Vector PositionOf(std::size_t object, bool isMiddle) const;
 
+  // In pickups.cpp
+  void TakePickups();
+  bool IsTouched(std::size_t pickup) const; // by Vexx
+  bool IsCollected(std::size_t pickup) const;
+  // A small number of each object that stays when Vexx leaves the level or dies, but is not saved, such as "he has taken it".
+  // They are kept between the saved values, with the file of the level as their file.
+  int InstanceValue(std::size_t object) const;
+  void SetInstanceValue(std::size_t object, int value);
+  void ForgetInstanceValues();
+  std::pair<std::string, int> ValueOf(std::size_t object, const std::string& file, int item) const; // without them, its own
+  void Spawn(std::size_t self, const LinkEvent& event, std::size_t target);
+  std::size_t Appear(const std::string& type, const Vector& position, const Vector& degrees, std::size_t maker); // kNone: there is no spare
+  void Fly(std::size_t object, float seconds);
+
   // In level_menus.cpp
   bool HandlesMenu(const LinkEvent& event, std::size_t target); // false: another event
   void ChangeFocus(std::size_t target, const LinkParameters& parameters);
@@ -327,6 +361,7 @@ private:
   std::vector<std::size_t> m_active;
   std::size_t m_advancing = kNone; // whose waiting events happen now
   std::vector<Region> m_regions;
+  std::vector<std::size_t> m_pickups, m_spares;
   std::vector<std::size_t> m_dayObjects, m_historyObjects, m_buttonObjects;
   Buttons m_buttons;
   Output::VexxOrder m_order; // since the last frame

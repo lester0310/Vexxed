@@ -12,7 +12,23 @@ namespace vexxed {
 using namespace vector_math;
 using namespace vexx_body;
 
-bool Vexx::CanBeHurt() const { return m_unhurtable <= 0 && !IsDying() && health > 0; }
+bool Vexx::CanBeHurt() const { return m_unhurtable <= 0 && !IsDying() && health > 0 && action != Action::Celebrate; }
+
+void Vexx::Celebrate() {
+  if (IsDying() || action == Action::Celebrate)
+    return;
+  velocity = {};
+  lean = bank = bob = 0;
+  Change(Action::Celebrate);
+}
+
+float Vexx::Size() const {
+  constexpr float kShrinks = 4, kShrinkTime = 0.4f, kLeast = 0.01f; // from the links of wraithheart.atr
+  if (action != Action::Celebrate || m_actionTime <= kShrinks)
+    return 1;
+  const float part = std::min((m_actionTime - kShrinks) / kShrinkTime, 1.0f);
+  return 1 + (kLeast - 1) * part * part;
+}
 
 void Vexx::Hurt(const VexxSettings& settings, const Vector& source, float damage, const std::optional<Vector>& thrown) {
   if (!CanBeHurt())

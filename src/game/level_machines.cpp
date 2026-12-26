@@ -162,7 +162,7 @@ void LevelLinks::Connect(std::size_t source, std::size_t target, const LinkParam
   const State& state = m_objects[source].state;
   Drive drive{target, MachineFormula(parameters), state.position, state.degrees, m_objects[target].state.position};
   const int channel = drive.formula.TargetChannel();
-  const bool isKnown = (channel >= kX && channel <= kScale) || channel == kOpacity || IsIn(channel, kMoveX) || LevelFog::IsChannel(channel) ||
+  const bool isKnown = (IsIn(channel, kSpeedX) && m_level.objects[target].isSpare) || (channel >= kX && channel <= kScale) || channel == kOpacity || IsIn(channel, kMoveX) || LevelFog::IsChannel(channel) ||
                        (LevelLight::IsChannel(channel) && LightOf(target)) || LevelTuning::IsChannel(channel);
   if (!isKnown || !ReadInput(source, drive, drive.formula.FirstChannel()) || !ReadInput(source, drive, drive.formula.SecondChannel()))
     return; // not supported: speeds and sounds
@@ -377,8 +377,8 @@ void LevelLinks::StartMotion(std::size_t self, const LinkEvent& event, std::size
   const auto find = [&](int who) { return who == 1 ? source : who == 2 ? target : who == 3 ? self : who == 6 ? m_vexx.object : kNone; };
   const std::size_t object = find(parameters.Integer("m") + 1);
   const int kind = parameters.Integer("k");
-  // TODO: those who get faster on their way (3), and the owners of objects
-  if (object == kNone || m_objects[object].state.isRemoved || kind < 0 || kind > 2)
+  // TODO: the owners of objects
+  if (object == kNone || m_objects[object].state.isRemoved || kind < 0 || kind > 3)
     return;
   Motion motion;
   motion.isTurn = event.kind == EventKind::Turn;
@@ -407,6 +407,16 @@ void LevelLinks::StartMotion(std::size_t self, const LinkEvent& event, std::size
       state.position = motion.end;
     return SetPlace(object);
   }
+  if (motion.kind == Motion::Kind::SpeedUp) {
+    if (motion.isTurn || motion.duration <= 0 || !m_level.objects[object].isSpare) // TODO: those that only have a speed
+      return;
+    constexpr float kUsual = 5;
+    const float now = Length(state.speed), speed = motion.speed != 0 ? motion.speed : now > 0 ? now : kUsual;
+    motion.wanted = {0, motion.end[1] < state.position[1] ? -speed : speed, 0};
+    motion.untilWanted = motion.duration / 2;
+  } else if (!motion.isTurn) {
+    state.speed = {};
+  }
   auto& motions = m_objects[object].motions;
   std::erase_if(motions, [&](const Motion& old) { return old.isTurn == motion.isTurn; });
   motions.push_back(motion);
@@ -426,6 +436,8 @@ Vector LevelLinks::FindEnd(const Motion& motion) const {
       end[i] += motion.offset[i];
   }
   if (motion.hotPoint >= 0) {
+    if (const auto moving = m_output->FindHotPoint(motion.target, motion.hotPoint))
+      return *moving;
     const Matrix point = PlaceHotPoint(*m_level.objects[motion.target].type, static_cast<std::size_t>(motion.hotPoint), place);
     for (std::size_t i = 0; i < 3; ++i)
       end[i] += point[i][3] - place[i][3];
@@ -441,7 +453,8 @@ bool LevelLinks::AdvanceMotion(std::size_t object, Motion& motion, float seconds
   const float left = motion.duration - motion.time;
   bool isOver = motion.duration > 0 && left <= kAlmost;
   const bool follows = motion.kind == Motion::Kind::Follow;
-  if (follows && motion.target != kNone && !m_objects[motion.target].state.isRemoved)
+  const bool speedsUp = motion.kind == Motion::Kind::SpeedUp;
+  if ((follows || speedsUp) && motion.target != kNone && !m_objects[motion.target].state.isRemoved)
     motion.end = FindEnd(motion);
 
   if (motion.isTurn) {
@@ -453,7 +466,17 @@ bool LevelLinks::AdvanceMotion(std::size_t object, Motion& motion, float seconds
     return !isOver;
   }
   const Vector way = motion.end - state.position;
-  if (motion.speed != 0) {
+  if (speedsUp) { // Fly moves it. First it goes up or down, then with a curve to the end.
+    if (isOver) {
+      state.speed = {};
+      state.position = motion.end;
+    } else if (motion.untilWanted > 0) {
+      motion.untilWanted -= seconds;
+      state.speed = motion.untilWanted >= kAlmost ? state.speed + (motion.wanted - state.speed) * std::min(seconds / motion.untilWanted, 1.0f) : motion.wanted;
+    } else {
+      state.speed = state.speed + (way * (1 / left) - state.speed) * std::min(seconds / left, 1.0f);
+    }
+  } else if (motion.speed != 0) {
     const float length = Length(way);
     isOver = isOver || length <= motion.speed * seconds;
     state.position = isOver ? motion.end : state.position + way * (motion.speed * seconds / length);
