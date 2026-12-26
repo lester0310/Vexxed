@@ -30,7 +30,7 @@ add_library(vexxed_archive STATIC
   src/files/animation.cpp src/files/character.cpp src/files/collision.cpp src/files/compiled_text.cpp src/files/film.cpp src/files/font.cpp src/files/game_files.cpp src/files/game_text.cpp src/files/level.cpp src/files/materials.cpp src/files/model.cpp src/files/part_file.cpp
   src/files/texture.cpp src/files/tree_archive.cpp
   src/player/play.cpp src/player/vexx.cpp src/player/vexx_animator.cpp src/player/vexx_settings.cpp
-  src/video/flying_camera.cpp src/video/follow_camera.cpp src/video/frame_times.cpp)
+  src/video/flying_camera.cpp src/video/follow_camera.cpp src/video/frame_times.cpp src/video/view_area.cpp)
 vexxed_target(vexxed_archive)
 
 # Parts of the original game's code, to compare the port with: docs/notes/game-code-trial.md
@@ -89,7 +89,7 @@ if (VEXXED_GAME_CODE)
 endif ()
 
 enable_testing()
-foreach (test tree_archive texture film font game_text model character animation level flying_camera collision movement frame_times)
+foreach (test tree_archive texture film font game_text model character animation level flying_camera collision movement frame_times view_area)
   add_executable(${test}_test tests/${test}_test.cpp)
   vexxed_target(${test}_test)
   target_link_libraries(${test}_test PRIVATE vexxed_archive)

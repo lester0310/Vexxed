@@ -90,6 +90,42 @@ Model::Triangle ReadTriangle(const std::uint8_t* data, std::size_t material) {
 
 } // namespace
 
+void Model::MeasurePieces() {
+  const auto include = [](auto& low, auto& high, bool first, const std::array<float, 3>& point) {
+    for (std::size_t i = 0; i < 3; ++i) {
+      low[i] = first ? point[i] : std::min(low[i], point[i]);
+      high[i] = first ? point[i] : std::max(high[i], point[i]);
+    }
+  };
+  for (Strips& piece : strips) {
+    const Vertices& set = vertices[piece.vertices];
+    const auto position = [&](std::size_t number) {
+      std::array<float, 3> point;
+      for (std::size_t i = 0; i < 3; ++i) {
+        point[i] = set.shortPositions ? static_cast<float>(static_cast<std::int16_t>(Big16(&set.positions[number * 6 + i * 2]))) / 512
+                                      : BigFloat(&set.positions[number * 12 + i * 4]);
+      }
+      return point;
+    };
+    constexpr std::size_t kVertexSize = 10; // five numbers, the position first
+    bool first = true;
+    for (std::size_t at = 0; at < piece.commands.size();) {
+      if (piece.commands[at] == 0) { // does nothing
+        ++at;
+        continue;
+      }
+      const std::size_t count = Big16(&piece.commands[at + 1]);
+      at += 3;
+      for (std::size_t i = 0; i < count; ++i, at += kVertexSize, first = false)
+        include(piece.low, piece.high, first, position(Big16(&piece.commands[at])));
+    }
+  }
+  for (std::size_t i = 0; i < triangles.size(); ++i) {
+    for (std::size_t corner = 0; corner < 3; ++corner)
+      include(trianglesLow, trianglesHigh, i == 0 && corner == 0, triangles[i].corners[corner].position);
+  }
+}
+
 bool Model::IsModel(const Bytes& file) { return ModelType(file) != 0; }
 bool Model::HasSkeleton(const Bytes& file) { return ModelType(file) == kWithSkeleton; }
 
@@ -149,7 +185,7 @@ std::optional<Model> Model::Parse(const Bytes& file, std::string& error) {
       // The game's code also knows a TRIS part here, but no model on the disc has one.
       if (set == sets.end() || commands == nullptr || find("TRIS") != nullptr)
         return fail("a piece of the model is incomplete");
-      Strips strips{number, set->second, Bytes(commands->data, commands->data + commands->size)};
+      Strips strips{number, set->second, Bytes(commands->data, commands->data + commands->size), {}, {}};
       if (!CheckCommands(strips.commands, model.vertices[strips.vertices]))
         return fail("a piece of the model uses vertices that do not exist");
       model.strips.push_back(std::move(strips));
@@ -173,6 +209,7 @@ std::optional<Model> Model::Parse(const Bytes& file, std::string& error) {
       return !transparentA;
     return std::pair(a.vertices, a.material) < std::pair(b.vertices, b.material);
   });
+  model.MeasurePieces();
   if (model.strips.empty() && model.triangles.empty())
     return model; // some objects have nothing to show, and then the size means nothing
   const Part* top = FindPart(*parts, 1, "NODE");

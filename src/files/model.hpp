@@ -35,6 +35,7 @@ struct Model : MaterialSet {
     std::size_t material = 0;
     std::size_t vertices = 0;
     std::vector<std::uint8_t> commands;
+    std::array<float, 3> low{}, high{}; // corners of the box around them, see MeasurePieces
   };
   struct Triangle {
     struct Corner {
@@ -50,7 +51,11 @@ struct Model : MaterialSet {
   std::vector<Vertices> vertices;
   std::vector<Strips> strips;
   std::vector<Triangle> triangles; // the ones to draw from back to front
+  std::array<float, 3> trianglesLow{}, trianglesHigh{}; // the box around all of them
   std::array<float, 3> low{}, high{}; // corners of the box around the model, if it has any shapes
+
+  // Calculates the boxes of the strips and of the triangles. The commands must have been checked.
+  void MeasurePieces();
 
   static constexpr int kVertexFormat = 6; // the one that the commands name
 

@@ -5,6 +5,7 @@
 #include "files/film.hpp"
 #include "files/matrix.hpp"
 
+#include <span>
 #include <vector>
 
 namespace vexxed {
@@ -15,9 +16,9 @@ namespace vexxed {
 void DrawCharacter(const Character& character, const std::vector<Character::Vertex>& vertices,
                    const std::vector<Film>& textures, float degrees, float seconds);
 
-// Draws only the solid parts, or only those that can be seen through. `view` leads from the character to the
-// camera, which has been set up.
+// Draws only the solid parts, or only those that can be seen through, in several places. `views` lead from the
+// character to the camera, which has been set up. Call GXInvalidateVtxCache once before the first of a frame.
 void DrawCharacterParts(const Character& character, const std::vector<Character::Vertex>& vertices,
-                        const std::vector<Film>& textures, const Matrix& view, bool transparent, float seconds);
+                        const std::vector<Film>& textures, std::span<const Matrix> views, bool transparent, float seconds);
 
 } // namespace vexxed

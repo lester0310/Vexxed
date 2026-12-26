@@ -82,8 +82,9 @@ goal = "The port has its own clean and fast version of the game's code, and it p
 
   [[milestone.task]]
   title = "Draw with fewer drawing calls"
-  status = "todo"
-  note = "Drawing is about 90% of the work of a frame. Draw all copies of an object at once, and leave out what the camera does not see."
+  status = "done"
+  done = "2026-12-25"
+  proof = "2 to 5 times less work for a frame in five levels, with the same pictures except for a few pixels (docs/notes/frame-times.md)"
 
   [[milestone.task]]
   title = "A clean and fast hit test"

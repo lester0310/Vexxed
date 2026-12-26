@@ -48,7 +48,6 @@ void SetUpVertices(const Character& character, const std::vector<Character::Vert
   list(GX_VA_POS, offsetof(Character::Vertex, position));
   list(GX_VA_NRM, offsetof(Character::Vertex, normal));
   GXSetArray(GX_VA_TEX0, character.coordinates.data(), static_cast<u32>(character.coordinates.size() * 8), 8, kLittleEndian);
-  GXInvalidateVtxCache(); // the vertices can have changed since the last frame
 }
 
 // The turn without the size, so that a large character is not brighter than a small one.
@@ -69,19 +68,21 @@ void LoadView(const Matrix& view) {
 } // namespace
 
 void DrawCharacterParts(const Character& character, const std::vector<Character::Vertex>& vertices,
-                        const std::vector<Film>& textures, const Matrix& view, bool transparent, float seconds) {
-  if (vertices.empty())
+                        const std::vector<Film>& textures, std::span<const Matrix> views, bool transparent, float seconds) {
+  if (vertices.empty() || views.empty())
     return;
-  LoadView(view);
   SetUpLamp();
   SetUpVertices(character, vertices);
   GXSetZMode(GX_TRUE, GX_LEQUAL, transparent ? GX_FALSE : GX_TRUE);
-  for (const Character::Piece& piece : character.pieces) {
-    const auto& material = character.materials[piece.material];
-    if ((material.blending == Character::Blending::Transparent) != transparent)
-      continue;
-    SetUpMaterial(material, textures, seconds);
-    GXCallDisplayList(piece.commands.data(), static_cast<u32>(piece.commands.size()));
+  for (const Matrix& view : views) {
+    LoadView(view);
+    for (const Character::Piece& piece : character.pieces) {
+      const auto& material = character.materials[piece.material];
+      if ((material.blending == Character::Blending::Transparent) != transparent)
+        continue;
+      SetUpMaterial(material, textures, seconds);
+      GXCallDisplayList(piece.commands.data(), static_cast<u32>(piece.commands.size()));
+    }
   }
 }
 
@@ -92,8 +93,9 @@ void DrawCharacter(const Character& character, const std::vector<Character::Vert
   Matrix matrix;
   for (std::size_t row = 0; row < 3; ++row)
     std::copy_n(view[row], 4, matrix[row].data());
+  GXInvalidateVtxCache(); // the vertices can have changed since the last frame
   for (const bool transparent : {false, true})
-    DrawCharacterParts(character, vertices, textures, matrix, transparent, seconds);
+    DrawCharacterParts(character, vertices, textures, {&matrix, 1}, transparent, seconds);
   FinishMaterials();
 }
 

@@ -66,8 +66,9 @@ Model MakeVisible(const CollisionMesh& mesh) {
       }
     }
     commands.resize((commands.size() + 31) / 32 * 32); // the chip reads 32 bytes at a time; 0 does nothing
-    model.strips.push_back({0, model.vertices.size() - 1, std::move(commands)});
+    model.strips.push_back({0, model.vertices.size() - 1, std::move(commands), {}, {}});
   }
+  model.MeasurePieces();
   for (std::size_t i = 0; i < mesh.corners.size(); ++i) {
     for (std::size_t axis = 0; axis < 3; ++axis) {
       const float value = mesh.corners[i][axis];

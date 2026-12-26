@@ -603,7 +603,7 @@ void DrawScene(const Options& options, Scene& scene, long frame, float seconds, 
     }
     MoveCharacters(scene, seconds);
     const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Drawing);
-    vexxed::DrawModels(scene.showsSolids ? scene.solidModels : scene.level, scene.levelCharacters, view, seconds);
+    vexxed::DrawModels(scene.showsSolids ? scene.solidModels : scene.level, scene.levelCharacters, view, seconds, frame == 0);
   }
   if (scene.character) {
     if (scene.animation)
@@ -715,6 +715,7 @@ int main(int argc, char* argv[]) {
   bool screenshotDone = options.screenshot.empty();
   bool paused = false;
   long frames = 0;
+  std::uint64_t drawingCalls = 0; // of all frames that the benchmark measures
   const auto start = std::chrono::steady_clock::now();
   float lastSeconds = 0;
   auto lastFrame = start;
@@ -762,8 +763,11 @@ int main(int argc, char* argv[]) {
     const auto end = std::chrono::steady_clock::now();
     scene.times.EndFrame(end - lastFrame);
     lastFrame = end;
-    if (options.benchmark && frames == kBenchmarkStart)
+    drawingCalls += aurora_get_stats()->drawCallCount;
+    if (options.benchmark && frames == kBenchmarkStart) {
       scene.times.Clear();
+      drawingCalls = 0;
+    }
     if (options.benchmark && frames == kBenchmarkStart + static_cast<long>(FrameTimes::kKept))
       break;
     if (frames == options.frames || (screenshotDone && !options.screenshot.empty()))
@@ -772,7 +776,8 @@ int main(int argc, char* argv[]) {
 
   if (options.benchmark) {
     const auto summary = scene.times.Summarize(FrameTimes::kKept);
-    std::printf("\nBenchmark: %zu frames, %u drawing calls in the last one\n%s\n", summary.frames, aurora_get_stats()->drawCallCount,
+    std::printf("\nBenchmark: %zu frames, %.0f drawing calls in each\n%s\n", summary.frames,
+                static_cast<double>(drawingCalls) / static_cast<double>(std::max<std::size_t>(summary.frames, 1)),
                 FrameTimes::Table(summary).c_str());
   }
   std::printf("Closed after %ld frames\n", frames);

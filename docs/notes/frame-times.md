@@ -33,9 +33,36 @@ Averages in milliseconds. At 60 frames a second, a frame may take 16.7 ms.
 | `world4/.../gate_cinema` | 137 | 0.02 | 0.01 | 0.04 | 0.32 | 0.41 |
 
 - **Drawing is what costs time**: Aurora's part and the port's drawing commands are about 90% of the work.
-- More drawing calls cost more time. Fewer of them is the first thing to try: draw all copies of an object at once, and
-  leave out what the camera does not see.
+- More drawing calls cost more time, so there should be fewer of them: see below.
 - Movement is 1 to 5% of the work so far. Enemies and other objects do not think or move by themselves yet, so this will grow.
 - Three runs of `ac1` differed by less than 1% in the work. The waiting changes more, also with other programs that run.
   The computer was busy with other work during these measurements.
 - The original game cannot be measured this way: its drawing code does not run in the port.
+
+## Fewer drawing calls
+
+Also 25 December 2026. Two changes in `src/video/model.cpp`:
+
+- **What the camera cannot see is not drawn.** Every piece of a model has a box around it. A piece is left out only if
+  its box is completely outside one side of the picture (`src/video/view_area.cpp`). Characters have a box around their
+  current pose.
+- **Copies of an object are drawn together**, up to 10 with one call. The graphics chip can hold 10 places at once, and
+  every vertex says which one it uses.
+
+The old and the new version ran in turns, three times each. These are the middle results, for all work in one frame:
+
+| Level | Calls before | Calls now | Work before | Work now |
+|---|---|---|---|---|
+| `world1/.../ac1` | 771 | 67 | 1.60 ms | 0.49 ms |
+| `world4/.../sumo_midboss` | 412 | 25 | 0.87 ms | 0.17 ms |
+| `world5/.../escher_5` | 228 | 68 | 0.92 ms | 0.47 ms |
+| `world2/.../hiddencity` | 186 | 8 | 0.69 ms | 0.19 ms |
+| `world4/.../gate_cinema` | 137 | 11 | 0.29 ms | 0.12 ms |
+
+- Almost all of the time comes from the first change. Joining the copies took `ac1` from 167 to 67 calls, but saved only
+  about 5% more time there.
+- The waiting for the graphics card and the screen did not get shorter.
+- **Pictures**: 28 screenshots of 10 levels, before and after. 21 are identical, the others differ in 4 to 135 of
+  3.1 million pixels, on thin edges. In two levels, the old version also differs from itself. In `sumo_midboss`, one of the
+  pieces that change these pixels is completely behind the camera, so it was right to leave it out.
+- The first frame still draws everything, because Aurora prepares a material when it is drawn for the first time.

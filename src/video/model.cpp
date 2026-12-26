@@ -3,6 +3,7 @@
 #include "camera.hpp"
 #include "character.hpp"
 #include "material.hpp"
+#include "view_area.hpp"
 
 #include <dolphin/gx.h>
 #include <dolphin/mtx.h>
@@ -10,16 +11,22 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
+#include <cstring>
+#include <iterator>
 #include <optional>
+#include <span>
 #include <utility>
 
 namespace vexxed {
 namespace {
 
-void SetUpVertices(const Model::Vertices& vertices) {
+// `hasPlaces`: each vertex says in which of the loaded places it is, see AddPlace.
+void SetUpVertices(const Model::Vertices& vertices, bool hasPlaces) {
   constexpr auto kFormat = static_cast<GXVtxFmt>(Model::kVertexFormat);
   constexpr u8 kFraction = 9;
   GXClearVtxDesc();
+  if (hasPlaces)
+    GXSetVtxDesc(GX_VA_PNMTXIDX, GX_DIRECT);
   for (const GXAttr value : {GX_VA_POS, GX_VA_NRM, GX_VA_CLR0, GX_VA_TEX0, GX_VA_TEX1})
     GXSetVtxDesc(value, GX_INDEX16);
   const auto list = [](GXAttr value, const std::vector<std::uint8_t>& data, u8 stride) {
@@ -40,37 +47,93 @@ void SetUpVertices(const Model::Vertices& vertices) {
   }
 }
 
-// The places as matrices from the model to the camera
-using Views = std::vector<Matrix>;
+// A place where a model stands
+struct View {
+  Matrix matrix; // from the model to the camera
+  ViewArea area;
+};
+using Views = std::vector<View>;
 
-void LoadView(const Matrix& view) {
+View MakeView(const Matrix& matrix) {
+  std::array<f32, 7> projection; // its kind, then the numbers of the camera that has been set up
+  GXGetProjectionv(projection.data());
+  return {matrix, ViewArea(projection[1], projection[2], projection[3], projection[4], matrix)};
+}
+
+void LoadView(const Matrix& view, u32 place = GX_PNMTX0) {
   Mtx matrix;
   for (std::size_t row = 0; row < 3; ++row)
     std::copy_n(view[row].data(), 4, matrix[row]);
-  GXLoadPosMtxImm(matrix, GX_PNMTX0);
+  GXLoadPosMtxImm(matrix, place);
 }
 
-void DrawStrips(const Model& model, const std::vector<Film>& textures, const Views& views, bool transparent, float seconds) {
+constexpr std::size_t kMostPlaces = 10; // that the graphics chip can hold at once
+
+// Copies the commands, and lets every vertex say that it belongs to this place.
+void AddPlace(const std::vector<std::uint8_t>& commands, std::size_t place, std::vector<std::uint8_t>& out) {
+  constexpr std::size_t kHead = 3, kVertex = 10; // bytes: the kind and the number of vertices; five numbers
+  const auto mark = static_cast<std::uint8_t>(GX_PNMTX0 + place * 3);
+  out.resize(commands.size() + commands.size() / kVertex);
+  const std::uint8_t* from = commands.data();
+  const std::uint8_t* const end = from + commands.size();
+  std::uint8_t* to = out.data();
+  while (from != end) {
+    if (*from == 0) { // does nothing
+      ++from;
+      continue;
+    }
+    const std::size_t count = static_cast<std::size_t>(from[1]) << 8 | from[2];
+    std::memcpy(to, from, kHead);
+    from += kHead;
+    to += kHead;
+    for (std::size_t i = 0; i < count; ++i, from += kVertex, to += kVertex + 1) {
+      *to = mark;
+      std::memcpy(to + 1, from, kVertex);
+    }
+  }
+  out.resize(static_cast<std::size_t>(to - out.data()));
+}
+
+// `isCopied`: the model stands in several places. Then all of them are loaded first, so that Aurora can draw the
+// copies with one call. There can be at most kMostPlaces.
+void DrawStrips(const Model& model, const std::vector<Film>& textures, std::span<const View> views, bool transparent,
+                bool isCopied, float seconds) {
+  if (views.empty())
+    return;
+  if (isCopied) {
+    for (std::size_t i = 0; i < views.size(); ++i)
+      LoadView(views[i].matrix, static_cast<u32>(GX_PNMTX0 + i * 3));
+  }
+  static std::vector<std::uint8_t> commands; // keeps its memory for the next time
   std::optional<std::size_t> material, vertices;
   for (const Model::Strips& strips : model.strips) {
     if ((model.materials[strips.material].blending == Model::Blending::Transparent) != transparent)
       continue;
-    if (material != strips.material)
-      SetUpMaterial(model.materials[strips.material], textures, seconds);
-    if (vertices != strips.vertices)
-      SetUpVertices(model.vertices[strips.vertices]);
-    material = strips.material;
-    vertices = strips.vertices;
-    for (const Matrix& view : views) {
-      LoadView(view);
-      GXCallDisplayList(strips.commands.data(), static_cast<u32>(strips.commands.size()));
+    for (std::size_t i = 0; i < views.size(); ++i) {
+      const View& view = views[i];
+      if (!view.area.CanSee(strips.low, strips.high))
+        continue;
+      if (material != strips.material)
+        SetUpMaterial(model.materials[strips.material], textures, seconds);
+      if (vertices != strips.vertices)
+        SetUpVertices(model.vertices[strips.vertices], isCopied);
+      material = strips.material;
+      vertices = strips.vertices;
+      if (isCopied) {
+        AddPlace(strips.commands, i, commands);
+        GXCallDisplayList(commands.data(), static_cast<u32>(commands.size()));
+      } else {
+        LoadView(view.matrix);
+        GXCallDisplayList(strips.commands.data(), static_cast<u32>(strips.commands.size()));
+      }
     }
   }
 }
 
-void DrawSortedTriangles(const Model& model, const std::vector<Film>& textures, const Matrix& view, float seconds) {
-  if (model.triangles.empty())
+void DrawSortedTriangles(const Model& model, const std::vector<Film>& textures, const View& place, float seconds) {
+  if (model.triangles.empty() || !place.area.CanSee(model.trianglesLow, model.trianglesHigh))
     return;
+  const Matrix& view = place.matrix;
   LoadView(view);
   struct Item {
     float depth;
@@ -122,23 +185,40 @@ void SetUpFixedLight() {
   GXSetChanCtrl(GX_COLOR0A0, GX_FALSE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT_NULL, GX_DF_NONE, GX_AF_NONE);
 }
 
-// `views`: those of the models, then those of the characters
+// `views`: those of the models, then those of the characters that can be seen
 void DrawAll(const std::vector<std::pair<const Model*, const std::vector<Film>*>>& models,
              const std::vector<PlacedCharacter>& characters, const std::vector<Views>& views, float seconds) {
+  GXInvalidateVtxCache(); // the vertices can have changed since the last frame
   SetUpFixedLight();
   GXSetZMode(GX_TRUE, GX_LEQUAL, GX_TRUE);
-  for (std::size_t i = 0; i < models.size(); ++i)
-    DrawStrips(*models[i].first, *models[i].second, views[i], false, seconds);
+  Views visible;
+  for (std::size_t i = 0; i < models.size(); ++i) {
+    const auto& [model, textures] = models[i];
+    // Aurora prepares a material again for copies, so this must not depend on how many can be seen.
+    const bool isCopied = views[i].size() > 1;
+    visible.clear();
+    std::copy_if(views[i].begin(), views[i].end(), std::back_inserter(visible), [&](const View& view) {
+      return std::any_of(model->strips.begin(), model->strips.end(),
+                         [&](const auto& strips) { return view.area.CanSee(strips.low, strips.high); });
+    });
+    for (std::size_t first = 0; first < visible.size(); first += kMostPlaces) {
+      const auto some = std::span(visible).subspan(first, std::min(kMostPlaces, visible.size() - first));
+      DrawStrips(*model, *textures, some, false, isCopied, seconds);
+    }
+  }
+  std::vector<Matrix> matrices;
   for (std::size_t i = 0; i < characters.size(); ++i) {
-    for (const Matrix& view : views[models.size() + i])
-      DrawCharacterParts(characters[i].character, characters[i].vertices, characters[i].textures, view, false, seconds);
+    matrices.clear();
+    for (const View& view : views[models.size() + i])
+      matrices.push_back(view.matrix);
+    DrawCharacterParts(characters[i].character, characters[i].vertices, characters[i].textures, matrices, false, seconds);
   }
 
   // What can be seen through comes last, from back to front.
   struct Item {
     float depth;
     std::size_t model;
-    const Matrix* view;
+    const View* view;
   };
   std::vector<Item> items;
   for (std::size_t i = 0; i < models.size(); ++i) {
@@ -150,28 +230,28 @@ void DrawAll(const std::vector<std::pair<const Model*, const std::vector<Film>*>
       continue;
     const std::array<float, 3> middle = {(model.low[0] + model.high[0]) / 2, (model.low[1] + model.high[1]) / 2,
                                          (model.low[2] + model.high[2]) / 2};
-    for (const Matrix& view : views[i])
-      items.push_back({Transform(view, middle)[2], i, &view});
+    for (const View& view : views[i])
+      items.push_back({Transform(view.matrix, middle)[2], i, &view});
   }
   for (std::size_t i = 0; i < characters.size(); ++i) {
     const Character& character = characters[i].character;
     if (std::none_of(character.materials.begin(), character.materials.end(),
                      [](const auto& material) { return material.blending == Character::Blending::Transparent; }))
       continue;
-    for (const Matrix& view : views[models.size() + i])
-      items.push_back({view[2][3], models.size() + i, &view});
+    for (const View& view : views[models.size() + i])
+      items.push_back({view.matrix[2][3], models.size() + i, &view});
   }
   std::stable_sort(items.begin(), items.end(), [](const Item& a, const Item& b) { return a.depth < b.depth; });
   for (const Item& item : items) {
     if (item.model >= models.size()) {
       const PlacedCharacter& placed = characters[item.model - models.size()];
-      DrawCharacterParts(placed.character, placed.vertices, placed.textures, *item.view, true, seconds);
+      DrawCharacterParts(placed.character, placed.vertices, placed.textures, {&item.view->matrix, 1}, true, seconds);
       continue;
     }
     const auto& [model, textures] = models[item.model];
     SetUpFixedLight();
     GXSetZMode(GX_TRUE, GX_LEQUAL, GX_FALSE);
-    DrawStrips(*model, *textures, {*item.view}, true, seconds);
+    DrawStrips(*model, *textures, {item.view, 1}, true, false, seconds);
     DrawSortedTriangles(*model, *textures, *item.view, seconds);
   }
   FinishMaterials();
@@ -189,25 +269,37 @@ Matrix ToMatrix(const Mtx view) {
 void DrawModel(const Model& model, const std::vector<Film>& textures, float degrees, float seconds) {
   Mtx view;
   SetUpCamera(model.low, model.high, degrees, view);
-  DrawAll({{&model, &textures}}, {}, {{ToMatrix(view)}}, seconds);
+  DrawAll({{&model, &textures}}, {}, {{MakeView(ToMatrix(view))}}, seconds);
 }
 
 void DrawModels(const std::vector<PlacedModel>& models, const std::vector<PlacedCharacter>& characters, const Mtx view,
-                float seconds) {
+                float seconds, bool everything) {
   const Matrix camera = ToMatrix(view);
   std::vector<std::pair<const Model*, const std::vector<Film>*>> list;
   std::vector<Views> views;
-  const auto addViews = [&](const std::vector<Matrix>& places) {
+  const auto addViews = [&](const std::vector<Matrix>& places) -> Views& {
     Views& out = views.emplace_back();
     for (const Matrix& place : places)
-      out.push_back(Multiply(camera, place));
+      out.push_back(everything ? View{Multiply(camera, place), ViewArea::Everything()} : MakeView(Multiply(camera, place)));
+    return out;
   };
   for (const PlacedModel& placed : models) {
     list.emplace_back(&placed.model, &placed.textures);
-    addViews(placed.places);
+    addViews(placed.places); // DrawStrips finds out which pieces can be seen
   }
-  for (const PlacedCharacter& placed : characters)
-    addViews(placed.places);
+  for (const PlacedCharacter& placed : characters) {
+    // The box around the character as it is at this moment
+    std::array<float, 3> low{}, high{};
+    if (!placed.vertices.empty())
+      low = high = placed.vertices[0].position;
+    for (const auto& vertex : placed.vertices) {
+      for (std::size_t i = 0; i < 3; ++i) {
+        low[i] = std::min(low[i], vertex.position[i]);
+        high[i] = std::max(high[i], vertex.position[i]);
+      }
+    }
+    std::erase_if(addViews(placed.places), [&](const View& view) { return !view.area.CanSee(low, high); });
+  }
   DrawAll(list, characters, views, seconds);
 }
 
