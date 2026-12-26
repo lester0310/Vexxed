@@ -35,13 +35,14 @@ public:
   // `isAtSurface`: it floats on water, and the camera must stay above that.
   // `ends`: it climbs over an edge from the first to the second place. The camera does not come closer because of the edge
   // as long as it sees one of them.
+  // `wallYaw`: it climbs a wall, and looks at it in this direction. The camera goes behind it, and up and down with it.
   void Step(const SolidWorld& world, const Vector& target, const Vector& velocity, const FollowControls& controls,
             const std::optional<Vector>& ahead = {}, bool isAtSurface = false,
-            const std::optional<std::array<Vector, 2>>& ends = {});
+            const std::optional<std::array<Vector, 2>>& ends = {}, const std::optional<float>& wallYaw = {});
 
-  // The ground carries the target up or down, and the camera goes with it. The original camera does not, and is under the
-  // floor of a fast lift.
-  void Rise(float height);
+  // The ground carries the target, and the camera goes with it at once: ManageCamera in PlayerObject.cpp. Otherwise a
+  // platform would drag it to his side, and it would be under the floor of a fast lift.
+  void Carry(const Vector& movement);
 
   // The direction in which it looks, like Vexx::yaw
   float Yaw() const;
@@ -49,7 +50,9 @@ public:
 private:
   Vector PlaceBehind(const Vector& target, const Vector& ahead, const FollowControls& controls);
   void StayInFrontOfWalls(const SolidWorld& world, const Vector& target, const FollowControls& controls,
-                          const std::optional<std::array<Vector, 2>>& ends);
+                          const std::optional<std::array<Vector, 2>>& ends, const std::optional<float>& wallYaw);
+
+  void GoBehindClimber(const SolidWorld& world, const Vector& target, float yaw, const FollowControls& controls);
 
   Vector m_place{};             // where it would be without walls
   float m_room = kDistance;     // how far from the target the walls let it be
@@ -63,6 +66,7 @@ private:
   float m_lookTime = 0;         // how long it still looks up or down quickly
   Vector m_ahead{};             // looks a little to where the target goes
   float m_lookOffset = 0;
+  float m_sinceTurned = 1000;   // how long ago the player last moved it, in seconds
 };
 
 // From the level to a camera at `eye`

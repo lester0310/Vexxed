@@ -61,7 +61,7 @@ std::optional<Hit> FindNext(const SolidWorld& world, const Vector& place, const 
 bool WallHands::Grab(const SolidWorld& world, const Hit& hit, float aside) {
   if (!IsHold(hit))
     return false;
-  m_hands.fill({hit.point, hit.normal});
+  m_hands.fill({hit.point, hit.normal, hit.object});
   Move(world, kLeft, -aside, 0);
   Move(world, kRight, aside, 0);
   return true;
@@ -80,11 +80,19 @@ bool WallHands::Move(const SolidWorld& world, Side side, float right, float up) 
   const auto next = FindNext(world, hand.place, normal, wallRight * right + wallUp * up + normal * kOff);
   if (!next)
     return false;
-  hand = {next->point, next->normal};
+  hand = {next->point, next->normal, next->object};
   return true;
 }
 
 Vector WallHands::Middle() const { return (Place(kLeft) + Place(kRight)) * 0.5f; }
+
+void WallHands::Carry(const Matrix& change) {
+  for (Hand& hand : m_hands) {
+    const Vector tip = Transform(change, hand.place + hand.normal);
+    hand.place = Transform(change, hand.place);
+    hand.normal = Direction(tip - hand.place, hand.normal);
+  }
+}
 
 // OrientPlayerOnCliff
 float WallHands::Yaw() const {

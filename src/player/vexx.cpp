@@ -345,6 +345,7 @@ void Vexx::StartJump(const VexxSettings& settings, Action jump) {
                 : jump == Action::WallJump   ? settings.wallJumpUpSpeed
                                              : settings.highJumpSpeed;
   Change(jump);
+  m_jumpedOffClimb = false;
   onGround = false;
   m_isStuck = false;
   m_fallTime = 0;
@@ -355,14 +356,20 @@ void Vexx::StartJump(const VexxSettings& settings, Action jump) {
 
 // CalculateAirborneMovement
 void Vexx::ControlInAir(const VexxSettings& settings) {
+  // On the way back to a wall that moves, he counts from its speed.
+  const bool isBeside = action == Action::ClimbLeap || (m_jumpedOffClimb && (action == Action::WallJump || action == Action::WallJumpFall));
+  const Vector kept = isBeside ? Vector{m_keptSpeed[0], 0, m_keptSpeed[2]} : Vector{};
   const Vector wanted = ForwardOf(m_wantedYaw) * m_wantedSpeed;
-  const Vector now = {velocity[0], 0, velocity[2]};
+  const Vector now = Vector{velocity[0], 0, velocity[2]} - kept;
   const Vector change = wanted - now;
   const float length = Length(change);
   if (length <= Length(now) / 50)
     return;
   const float most = TopSpeed(settings);
-  const float step = std::min(length, most / settings.airControlTime * kStep);
+  // Also not in the original: back to a wall that he climbed he is quicker, or he would arrive 5 lower.
+  constexpr float kBackToClimb = 2.5f;
+  const bool isBack = isBeside && action != Action::ClimbLeap && Dot(wanted, m_wallNormal) < 0;
+  const float step = std::min(length, most / settings.airControlTime * kStep * (isBack ? kBackToClimb : 1));
   // AirControlSideAttenuation and fn_8016A95C: a long jump goes on straight ahead, and can only be steered a little.
   const bool isLong = action == Action::LongJump;
   const float ahead = isLong ? 0 : 1, aside = isLong ? 0.7f : m_afterLongJump ? 0.25f : 1;
@@ -372,15 +379,23 @@ void Vexx::ControlInAir(const VexxSettings& settings) {
   const float speed = Length(next);
   if (speed > most)
     next = next * (most / speed);
-  velocity = {next[0], velocity[1], next[2]};
+  velocity = {next[0] + kept[0], velocity[1], next[2] + kept[2]};
 }
 
 // ----- Walls -----
 
 // JumpAdvance and WallJumpFallAdvance: he turns slowly, and only on the way up he also moves where he looks.
-void Vexx::TurnInWallJump(const VexxSettings& settings) {
+void Vexx::TurnInWallJump(const VexxSettings& settings, const SolidWorld& world) {
   if (!m_isPushed)
     return;
+  // Not in the original: there he cannot come back to a wall that he climbed, because he turns too slowly.
+  if (m_jumpedOffClimb) {
+    TurnTo(settings.turnSpeed * kRadians * kStep);
+    ControlInAir(settings);
+    if (Dot(ForwardOf(m_wantedYaw), m_wallNormal) < 0 && Dot(velocity - m_keptSpeed, m_wallNormal) < 0)
+      PullToWall(world); // as in a leap along it
+    return;
+  }
   float step = settings.wallJumpTurnSpeed * kRadians * kStep;
   if (action == Action::WallJump)
     step *= 1 + std::min(Dot(ForwardOf(m_wantedYaw), m_wallNormal), 0.0f); // less if he wants back to the wall
@@ -834,7 +849,7 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
   case Action::WallJump:
   case Action::WallJumpFall:
     if (action == Action::WallJump || action == Action::WallJumpFall)
-      TurnInWallJump(settings);
+      TurnInWallJump(settings, world);
     else
       ControlInAir(settings);
     velocity[1] -= kGravity * settings.gravity * kStep;

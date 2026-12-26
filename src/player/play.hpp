@@ -18,7 +18,7 @@ public:
   void Update(const VexxSettings& settings, const SolidWorld& world, const VexxControls& controls,
               const FollowControls& camera, float seconds);
   void Restart();
-  // The ground under him has moved like this, and takes him along. The camera follows by itself.
+  // The ground under him, or what he holds on to, has moved like this, and takes him along, and the camera too.
   void Carry(const Matrix& change);
 
   // What he began to do in the last Update, in order. There can be several, or none.
@@ -50,6 +50,8 @@ private:
   std::vector<Change> m_changes;
   Moment m_last;
   float m_waiting = 0; // time that is less than a step
+  float m_seconds = 0; // that the last Update took
+  Vector m_carried{};  // the way that he was carried since then
   bool m_attack = false, m_jump = false; // pressed, but there was no step yet
   float m_degreesRight = 0, m_degreesUp = 0;
 };

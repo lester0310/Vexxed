@@ -25,6 +25,7 @@ public:
   struct Hand {
     Vector place{};
     Vector normal{};  // away from the wall
+    std::size_t object = 0; // to which it holds on, in SolidWorld::Objects()
   };
   const Hand& Get(Side side) const { return m_hands[side]; }
   void Set(Side side, const Hand& hand) { m_hands[side] = hand; }
@@ -32,6 +33,8 @@ public:
   const Vector& Place(Side side) const { return m_hands[side].place; }
   Vector Middle() const;
   float Yaw() const; // where he looks: straight to the wall
+  // What they hold on to has moved like this.
+  void Carry(const Matrix& change);
 
   static bool IsClimbable(const Hit& hit) { return (hit.kinds & CollisionMesh::Face::kClimbable) != 0; }
 

@@ -30,10 +30,15 @@ public:
   // Where he looks: straight to the wall. `yaw`: the answer if the hands are too close to each other to tell
   float Yaw(float yaw) const;
 
+  std::size_t Object() const { return m_hands[kLeft].object; } // to which they hold on, in SolidWorld::Objects()
+  // It has moved like this.
+  void Carry(const Matrix& change);
+
 private:
   struct Hand {
     Vector place{};
     float away = 0; // the direction away from the wall, as an angle: 0 is larger z, a quarter turn is larger x
+    std::size_t object = 0;
   };
   static bool FindHold(const SolidWorld& world, Hand& hand);
   static bool TryHold(const SolidWorld& world, Hand& hand, const Vector& start, const Vector& movement);

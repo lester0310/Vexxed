@@ -398,8 +398,8 @@ All others are ignored. Rules that were found on the way:
 - **Fixed objects** (`MachConn`) keep their place and turn beside the other one. Chains of them move together.
 - The original adds the values once a frame. The port takes this as 60 frames a second and scales them by the time, so that machines run
   equally fast with 30, 60 or 144 frames; changes of places and angles are used as they are.
-- **The camera goes up and down with the ground that carries Vexx** (`FollowCamera::Rise`). The original only looks at his own speed. With its rule alone, the
-  camera was under the floor of the fast lift in the windmill.
+- **The camera goes with the ground that carries Vexx**, or with what he holds on to (`FollowCamera::Carry`), as in `ManageCamera` of
+  `PlayerObject.cpp`. The original does it gradually, the port at once: otherwise it was under the floor of the fast lift in the windmill.
 - On 2026-12-25 all 107 levels ran for a minute: 75 have moving objects, about 1,700 in all, none got lost, and the slowest level (`tower_3`) needs 0.03 ms a
   frame. **Not compared** side by side with the running original.
 

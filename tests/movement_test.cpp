@@ -1034,6 +1034,98 @@ static void TestAttacks() {
   CHECK(t.vexx.action == Action::Idle);
 }
 
+// He jumps off a wall that he climbs. The player can bring him back to it, holds the button too long, or the wall moves.
+static void TestBackToClimb() {
+  using Action = Vexx::Action;
+  const auto hang = [] {
+    Try t = AtWall();
+    JumpAt(t);
+    t.Run(2, kStand);
+    t.Run(1, kRun);
+    t.Run(0.5f, kStand);
+    CHECK(t.vexx.action == Action::ClimbIdle);
+    return t;
+  };
+  Try t = hang();
+  const float height = t.vexx.position[1];
+  t.Run(0.2f, {0, 0, true, true});
+  CHECK(t.vexx.action == Action::WallJump && t.vexx.position[0] < -0.8f);
+  float farthest = 0;
+  for (int i = 0; i < 90 && t.vexx.action != Action::ClimbCatch; ++i) {
+    t.Run(Vexx::kStep, kRun);
+    farthest = std::min(farthest, t.vexx.position[0]);
+  }
+  CHECK(t.vexx.action == Action::ClimbCatch && farthest < -1 && t.vexx.position[1] > height - 1.5f);
+  // Without the stick he goes away, as in the original.
+  Try leaves = hang();
+  leaves.Run(0.5f, {0, 0, true, true});
+  CHECK(leaves.vexx.action != Action::ClimbCatch && leaves.vexx.position[0] < -2);
+  // The button is held all the time: he takes hold at the top of the leap.
+  Try holds = hang();
+  bool caught = false;
+  holds.Run(0.02f, {0, 1, true, true});
+  holds.Run(1.5f, {0, 1, false, true}, [&] { caught = caught || holds.vexx.action == Action::ClimbCatch; });
+  CHECK(caught);
+  // If the wall moves away while he is in the air, he keeps its speed.
+  Try drifts = hang();
+  drifts.vexx.carriedSpeed = {0, 0, 2};
+  const float side = drifts.vexx.position[2];
+  drifts.Run(0.2f, {0, 0, true, true});
+  drifts.Run(0.3f, kRun);
+  CHECK(Near(drifts.vexx.position[2] - side, 1, 0.1f));
+  // What he holds on to moves, and he and his hands with it.
+  Try moves = hang();
+  CHECK(moves.vexx.HeldObject().has_value() && !Try(Flat(), {0, 0, 0}).vexx.HeldObject());
+  const auto before = *moves.vexx.Holds();
+  const Matrix change = {{{1, 0, 0, 2}, {0, 1, 0, 3}, {0, 0, 1, 4}}};
+  moves.vexx.CarryHands(change);
+  const auto after = *moves.vexx.Holds();
+  for (std::size_t i = 0; i < 2; ++i)
+    CHECK(Near(Length(after[i].place - before[i].place - Vector{2, 3, 4}), 0));
+}
+
+// The camera goes behind him when he climbs, and stays away from him.
+static void TestCameraAtClimb() {
+  const Try t = AtWall();
+  Play play(t.vexx.position + Vector{0.5f, 3, 0}, kCamera, -100);
+  const auto run = [&](int steps, float forward, float turn, const std::function<void()>& each = {}) {
+    for (int i = 0; i < steps; ++i) {
+      play.Update(t.settings, t.world, {0, forward, false, false}, {turn, 0, 0, 0}, Vexx::kStep);
+      if (each)
+        each();
+    }
+  };
+  // Where he is in the picture's direction: how far beside the straight way to the wall, and how far below him the camera is
+  const auto eye = [&] {
+    const Matrix view = play.View();
+    Vector place{};
+    for (std::size_t i = 0; i < 3; ++i)
+      for (std::size_t j = 0; j < 3; ++j)
+        place[i] -= view[j][i] * view[j][3];
+    return place - play.Get().position;
+  };
+  const auto beside = [&] { return std::fabs(std::remainder(std::atan2(eye()[0], eye()[2]) - play.Get().yaw, 6.2831853f)); };
+  run(20, 1, 0);
+  run(90, 0, 0);
+  CHECK(play.Get().IsClimbing());
+  run(30, 0, 1);
+  CHECK(beside() > 0.8f); // the player may look from the side
+  run(60, 0, 0);
+  CHECK(beside() > 0.8f);
+  run(150, 0, 0);
+  CHECK(beside() < 0.4f);
+  run(150, 1, 0, [&] { CHECK(Length(eye()) > 3 && eye()[1] > -0.5f); });
+  CHECK(play.Get().action == Vexx::Action::ClimbUp);
+  // Also while he jumps off, so that forward still means back to the wall
+  play.Update(t.settings, t.world, {0, 0, true, true}, {}, Vexx::kStep);
+  for (int i = 0; i < 12; ++i)
+    run(1, 0, 0);
+  CHECK(play.Get().action == Vexx::Action::WallJump && std::fabs(eye()[2]) < 1);
+  bool isBack = false;
+  run(60, 1, 0, [&] { isBack = isBack || play.Get().action == Vexx::Action::ClimbCatch; });
+  CHECK(isBack);
+}
+
 // The camera stays away from him while he pulls himself up a ledge.
 static void TestCameraAtLedge() {
   Builder level;
@@ -1137,9 +1229,9 @@ static void TestCarry() {
   Play play({2, 5, 0}, 0.5f, -100);
   const Matrix before = play.View();
   play.Carry(PlaceObject({0, 3, 0}, {0, 90, 0}, {1, 1, 1}));
-  // The camera goes up with him, so that a point 3 higher is where it was in the picture.
+  // The camera goes with him, so that a point which moved as far is where it was in the picture.
   for (const Vector& point : {Vector{0, 0, 0}, Vector{4, 5, 6}})
-    CHECK(Length(Transform(before, point) - Transform(play.View(), point + Vector{0, 3, 0})) < 0.001f);
+    CHECK(Length(Transform(before, point) - Transform(play.View(), point + Vector{-2, 3, -2})) < 0.001f);
   const Vexx& vexx = play.Get();
   const Matrix place = play.Place();
   CHECK(std::fabs(vexx.position[0]) < 0.001f && std::fabs(vexx.position[1] - 8) < 0.001f && std::fabs(vexx.position[2] + 2) < 0.001f);
@@ -1150,6 +1242,8 @@ static void TestCarry() {
 int main() {
   TestCarry();
   TestCameraAtLedge();
+  TestBackToClimb();
+  TestCameraAtClimb();
   TestRunning();
   TestFriction();
   TestJumping();

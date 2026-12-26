@@ -46,7 +46,7 @@ bool LedgeHands::TryHold(const SolidWorld& world, Hand& hand, const Vector& star
   // In the original, he takes this hold, and lets go of it again in the next moment.
   if (!IsHold(world, ledge->point))
     return false;
-  hand = {ledge->point, away};
+  hand = {ledge->point, away, ledge->object};
   return true;
 }
 
@@ -66,7 +66,7 @@ Vector LedgeHands::Middle() const { return (Place(kLeft) + Place(kRight)) * 0.5f
 bool LedgeHands::Grab(const SolidWorld& world, const Vector& left, const Vector& right) {
   const Vector way = right - left;
   const float away = std::atan2(way[0], way[2]) - kPi / 2;
-  m_hands = {Hand{left, away}, Hand{right, away}};
+  m_hands = {Hand{left, away, 0}, Hand{right, away, 0}};
   return FindHold(world, m_hands[kLeft]) && FindHold(world, m_hands[kRight]);
 }
 
@@ -91,7 +91,7 @@ bool LedgeHands::Move(const SolidWorld& world, Side side, float distance, const 
   const Hand before = m_hands[side];
   const float apart = Length(Place(kLeft) - Place(kRight));
   const Vector wanted = before.place + Turn({distance, 0, 0}, before.away);
-  Hand next{wanted, before.away};
+  Hand next{wanted, before.away, before.object};
   const float reach = Length(body - wanted);
   if (reach >= kLongestReach && reach >= Length(body - before.place))
     return false;
@@ -107,6 +107,14 @@ bool LedgeHands::Move(const SolidWorld& world, Side side, float distance, const 
     return false;
   m_hands[side] = next;
   return true;
+}
+
+void LedgeHands::Carry(const Matrix& change) {
+  for (Hand& hand : m_hands) {
+    const Vector away = Transform(change, hand.place + Turn({0, 0, 1}, hand.away));
+    hand.place = Transform(change, hand.place);
+    hand.away = std::atan2(away[0] - hand.place[0], away[2] - hand.place[2]);
+  }
 }
 
 // fn_80174920

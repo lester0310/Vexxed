@@ -57,6 +57,35 @@ std::optional<std::array<Vexx::Hold, 2>> Vexx::Holds() const {
   return std::nullopt;
 }
 
+// The hands of the original remember a place on the object, and not in the level: CWallClimber, CShimmyProbe
+std::optional<std::size_t> Vexx::HeldObject() const {
+  if (IsHanging() || action == Action::PullUp)
+    return m_hands.Object();
+  if (IsOnWall() && action != Action::ClimbSlide)
+    return m_wallHands.Get(WallHands::kLeft).object;
+  return IsOnBar() ? std::optional(m_bar) : std::nullopt;
+}
+
+std::optional<float> Vexx::ClimbedWall() const {
+  if (m_jumpedOffClimb && (action == Action::WallJump || action == Action::WallJumpFall))
+    return YawOf(m_wallNormal * -1);
+  return IsClimbing() ? std::optional(yaw) : std::nullopt;
+}
+
+void Vexx::CarryHands(const Matrix& change) {
+  if (IsHanging() || action == Action::PullUp) {
+    const float before = m_hands.Middle()[1];
+    m_hands.Carry(change);
+    m_hungAt = Transform(change, m_hungAt);
+    m_pullUpStart += m_hands.Middle()[1] - before;
+  } else if (IsOnWall()) {
+    m_wallHands.Carry(change);
+  } else if (IsOnBar()) {
+    for (Vector& hand : m_barHands)
+      hand = Transform(change, hand);
+  }
+}
+
 // ----- Grabbing -----
 
 // GrabCliff in fn_80175754.cpp. It does not matter how fast he is, or where he looks.
@@ -283,6 +312,9 @@ bool Vexx::LeapFromWall(const VexxSettings& settings, const VexxControls& contro
     m_wallForward = Forward();
     StartJump(settings, Action::WallJump);
     m_climbDelay = kDelay;
+    m_jumpedOffClimb = true;
+    m_keptSpeed = carriedSpeed;
+    velocity = velocity + m_keptSpeed;
     return true;
   }
   float up = 0;
@@ -323,14 +355,16 @@ void Vexx::SlideDownWall(const SolidWorld& world, const VexxControls& controls) 
 }
 
 // ClimbLeapAnticipateAdvance in fn_80198e40.cpp and ClimbLeapFallAdvance in fn_80189048.cpp. He catches the wall when
-// the button is no longer held.
+// the button is no longer held, or at the top of the leap.
 void Vexx::LeapAlongWall(const VexxSettings& settings, const SolidWorld& world, const VexxControls& controls) {
   constexpr float kFirstWait = 0.7f, kWait = 0.3f;
   if (action == Action::ClimbLeapStart) {
     if (m_actionTime < settings.Get(CurrentClip(settings)).length)
       return;
     Change(Action::ClimbLeap);
-    velocity = m_leap;
+    // The original does not add this, and he falls behind a net that moves.
+    m_keptSpeed = carriedSpeed;
+    velocity = m_leap + m_keptSpeed;
     m_leapTime = kFirstWait;
     m_fallTime = 0;
     return;
@@ -339,7 +373,9 @@ void Vexx::LeapAlongWall(const VexxSettings& settings, const SolidWorld& world, 
   velocity[1] -= kGravity * settings.gravity * kStep;
   if (velocity[1] <= -1)
     m_fallTime += kStep;
-  if (!controls.jumpHeld) {
+  // The original only waits for the button, and he falls past the wall if it is held too long.
+  const bool isPastTop = m_leap[1] > 0 && velocity[1] <= 0;
+  if (!controls.jumpHeld || isPastTop) {
     if (GrabAhead(world))
       return;
     if (m_leapTime <= 0)
@@ -375,9 +411,9 @@ namespace {
 constexpr float kBarRadius = 0.2f;   // of the balls that feel for the bar
 constexpr float kBarAbove = 0.8f;    // how far above him the bar is
 
-std::optional<Vector> FindBar(const SolidWorld& world, const Vector& from, float reach) {
+std::optional<Hit> FindBar(const SolidWorld& world, const Vector& from, float reach) {
   const auto hit = world.FindHit(from, {0, reach, 0}, kBarRadius);
-  return hit && (hit->kinds & CollisionMesh::Face::kMonkeyBar) != 0 ? std::optional(hit->point) : std::nullopt;
+  return hit && (hit->kinds & CollisionMesh::Face::kMonkeyBar) != 0 ? hit : std::nullopt;
 }
 
 } // namespace
@@ -391,7 +427,8 @@ bool Vexx::GrabBar(const SolidWorld& world) {
   const auto leftBar = FindBar(world, position - right, kBarAbove), rightBar = FindBar(world, position + right, kBarAbove);
   if (!leftBar || !rightBar)
     return false;
-  m_barHands = {*leftBar, *rightBar};
+  m_barHands = {leftBar->point, rightBar->point};
+  m_bar = leftBar->object;
   Change(Action::BarHangLeft);
   velocity = {};
   m_fallTime = 0;
@@ -465,7 +502,8 @@ void Vexx::MoveBarHand(const VexxSettings& settings, const SolidWorld& world, bo
   Limit(limited[0], next[0], isLeft ? -kOuter : kInner, isLeft ? -kInner : kOuter, kStepBack);
   Limit(limited[2], next[2], -kAhead, kAhead, kStepBack);
   if (const auto bar = FindBar(world, position + Turned(limited, yaw), kReach)) {
-    hand = *bar;
+    hand = bar->point;
+    m_bar = bar->object;
     m_barLost = 0;
   } else {
     // The bar ends. Ahead there may be a wall that he can climb.

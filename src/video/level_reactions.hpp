@@ -65,7 +65,7 @@ public:
   // Before the frame is drawn. `day`: 0 is midnight, 0.5 noon
   void Update(float passed, const Vexx* vexx, float day);
 
-  // How the ground on which Vexx stands has moved in the last Update, or nothing if it has not
+  // How the ground on which Vexx stands, or what he holds on to, has moved in the last Update, or nothing if it has not
   const std::optional<Matrix>& Carried() const { return m_carried; }
 
   // Without this, the level is silent. `sounds` must stay where it is.
@@ -127,6 +127,7 @@ private:
   LevelLinks::Visitor m_visitor;
   LevelSounds* m_sounds = nullptr;
   std::optional<Matrix> m_carried;
+  std::optional<std::size_t> m_held; // what Vexx holds on to, in SolidWorld::Objects()
 };
 
 } // namespace vexxed

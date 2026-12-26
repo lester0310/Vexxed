@@ -65,16 +65,16 @@ void FollowCamera::Start(const Vector& target, float yaw) {
   m_place = eye;
 }
 
-void FollowCamera::Rise(float height) {
+void FollowCamera::Carry(const Vector& movement) {
   for (Vector* const position : {&eye, &lookAt, &m_place})
-    (*position)[1] += height;
+    *position = *position + movement;
 }
 
 float FollowCamera::Yaw() const { return std::atan2(eye[0] - lookAt[0], eye[2] - lookAt[2]); }
 
 void FollowCamera::Step(const SolidWorld& world, const Vector& target, const Vector& velocity, const FollowControls& controls,
                         const std::optional<Vector>& underWater, bool isAtSurface,
-                        const std::optional<std::array<Vector, 2>>& ends) {
+                        const std::optional<std::array<Vector, 2>>& ends, const std::optional<float>& wallYaw) {
   const float speed = Length(velocity);
 
   // Where it looks. UpdateCameraTrackingPosition and UpdateLookatYBlend
@@ -89,7 +89,7 @@ void FollowCamera::Step(const SolidWorld& world, const Vector& target, const Vec
   const Vector view = Transform(LookFrom(eye, lookAt), target);
   // 1 is the top of the picture, -1 the bottom
   const float onScreen = view[2] < -0.1f ? view[1] / (-view[2] * std::tan(kFieldOfView / 2 * kRadians)) : 1;
-  float lookBlend = underWater ? 0.1f : m_lookTime > 0 ? m_lookBlend : 0.01f;
+  float lookBlend = wallYaw ? 0.15f : underWater ? 0.1f : m_lookTime > 0 ? m_lookBlend : 0.01f;
   if (onScreen >= 1 || onScreen <= -0.9f) {
     lookBlend = std::max(std::min(onScreen * onScreen * onScreen * onScreen * 0.5f, 1.0f), lookBlend);
     m_lookTime = 1;
@@ -107,7 +107,7 @@ void FollowCamera::Step(const SolidWorld& world, const Vector& target, const Vec
 
   if (underWater) {
     m_place = PlaceBehind(target, *underWater, controls);
-    return StayInFrontOfWalls(world, target, controls, ends);
+    return StayInFrontOfWalls(world, target, controls, ends, wallYaw);
   }
   m_underWaterTurn = m_underWaterHeight = 0;
   // Where it goes. CalculateDesiredPosition
@@ -116,6 +116,9 @@ void FollowCamera::Step(const SolidWorld& world, const Vector& target, const Vec
   offset = Direction(offset, {0, 0, 1});
   m_heightBlend = Blend(m_heightBlend, HeightSpeed(m_place[1] - target[1], distance, speed > 0.1f, up != 0 || m_lift > 0, isAtSurface), 0.1f);
   Vector next = m_place + (Vector{target[0], m_place[1], target[2]} + offset * kWanted - m_place) * FollowSpeed(distance);
+  constexpr float kClimbingBlend = 0.08f; // while he climbs, his speed is 0, and the camera would stay below him
+  if (wallYaw)
+    m_heightBlend = kClimbingBlend;
   next[1] = Blend(m_place[1], target[1] + (isAtSurface ? kHeightAtSurface : kHeight) + m_height + m_lift, m_heightBlend);
   // If he runs towards the camera, it goes out of his way. DoNextPosition
   constexpr float kPush = 0.1f;
@@ -124,14 +127,39 @@ void FollowCamera::Step(const SolidWorld& world, const Vector& target, const Vec
   const float beside = Dot(across, flat);
   // Straight ahead, it has no side to go to; choosing one again and again would shake the picture.
   const float side = std::fabs(beside) < 0.05f ? 0.0f : beside > 0 ? -1.0f : 1.0f;
-  next = next + across * (side * kPush * std::max(Dot(offset, flat), 0.0f));
+  if (!wallYaw)
+    next = next + across * (side * kPush * std::max(Dot(offset, flat), 0.0f));
 
   // Around him, as the player wants. UpdateYawSpeed
   constexpr float kTurnSpeed = 160 * kRadians;
   m_turnSpeed = Blend(m_turnSpeed, controls.turnRight * kTurnSpeed, 0.75f);
   const float turn = -(m_turnSpeed * kStep + controls.degreesRight * kRadians); // to the right is towards smaller angles
   m_place = target + Turn(next - target, turn);
-  StayInFrontOfWalls(world, target, controls, ends);
+  if (wallYaw)
+    GoBehindClimber(world, target, *wallYaw, controls);
+  StayInFrontOfWalls(world, target, controls, ends, wallYaw);
+}
+
+// Not in the original, whose camera stays at his side. But up, left and right are those of the wall, so the player should
+// see it from the front.
+void FollowCamera::GoBehindClimber(const SolidWorld& world, const Vector& target, float yaw, const FollowControls& controls) {
+  constexpr float kWait = 1.5f;                 // seconds after the player has moved it
+  constexpr float kEnough = 10 * kRadians;      // it need not be exactly behind him
+  constexpr float kPart = 0.06f, kFastest = 150 * kRadians * kStep;
+  constexpr float kLeastRoom = 3;
+  const bool isTurned = controls.turnRight != 0 || controls.degreesRight != 0;
+  m_sinceTurned = isTurned ? 0 : m_sinceTurned + kStep;
+  const Vector offset = m_place - target;
+  const float beside = std::remainder(yaw - std::atan2(offset[0], offset[2]), 2 * kPi);
+  if (m_sinceTurned < kWait || std::fabs(beside) < kEnough)
+    return;
+  const float left = beside - std::copysign(kEnough, beside);
+  const Vector next = Turn(offset, std::clamp(left * kPart, -kFastest, kFastest));
+  // Not into a place from which it would have to come closer
+  const float length = Length(next);
+  const auto wall = world.FindHit(target, next, 0.25f);
+  if (!wall || wall->fraction * length >= std::min(kLeastRoom, m_room))
+    m_place = target + next;
 }
 
 // CalculateDesiredPositionVectorRelativeToFocusActor: it goes around him to the place behind him, first quickly, then
@@ -152,13 +180,19 @@ Vector FollowCamera::PlaceBehind(const Vector& target, const Vector& ahead, cons
 }
 
 void FollowCamera::StayInFrontOfWalls(const SolidWorld& world, const Vector& target, const FollowControls& controls,
-                                      const std::optional<std::array<Vector, 2>>& ends) {
+                                      const std::optional<std::array<Vector, 2>>& ends, const std::optional<float>& wallYaw) {
   // In front of the walls: closer at once, but farther away only little by little
   constexpr float kRadius = 0.25f; // more than the nearest thing that the camera shows
   constexpr float kAwaySpeed = 6;
   // From his head, so that something low beside him is not in the way
   constexpr Vector kHead = {0, 0.3f, 0};
-  const Vector head = target + kHead;
+  Vector head = target + kHead;
+  if (wallYaw) { // He is so close to the wall that the ball would touch it from the beginning.
+    constexpr float kFromWall = 0.4f;
+    const Vector away = Vector{std::sin(*wallYaw), 0, std::cos(*wallYaw)} * kFromWall;
+    const auto behind = world.FindHit(target, away, 0.1f);
+    head = head + away * (behind ? behind->fraction : 1);
+  }
   const Vector movement = m_place - head;
   const float whole = Length(movement);
   auto hit = world.FindHit(head, movement, kRadius);

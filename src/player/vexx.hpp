@@ -60,6 +60,7 @@ public:
   Action action = Action::Fall;
   bool onGround = false;
   std::uint32_t groundTypes = 0; // what the ground is made of on which he stands, or stood last: Hit::types
+  Vector carriedSpeed{};  // how fast the ground, or what he holds on to, moves him now
   float averageSpeed = 0; // over the last 25 steps; decides between sneaking, walking and running
 
   // `cameraYaw`: the direction in which the camera looks, measured like `yaw`
@@ -70,6 +71,16 @@ public:
   Vector CameraTarget() const;
   // Only then: where he hung, and where he will stand
   std::optional<std::array<Vector, 2>> PullUpEnds() const;
+
+  // The object to which he holds on with his hands, in SolidWorld::Objects(), or nothing. If it moves, he moves with it.
+  std::optional<std::size_t> HeldObject() const;
+  // What carries him has moved like this, so his hands are somewhere else. Play::Carry moves the rest of him.
+  void CarryHands(const Matrix& change);
+  // He holds on to a wall that he can climb, or leaps along it.
+  bool IsClimbing() const { return IsOnWall() || action == Action::ClimbLeap; }
+
+  // Where the wall is that he climbs, as a direction like `yaw`. Also while he jumps off it, because he may want to go back.
+  std::optional<float> ClimbedWall() const;
 
   // Where his hands hold on to a ledge, or nothing
   const LedgeHands* Hands() const { return IsHanging() ? &m_hands : nullptr; }
@@ -120,7 +131,7 @@ private:
   void Land(const VexxSettings& settings);
   void Slide(const VexxSettings& settings);
   void ControlInAir(const VexxSettings& settings);
-  void TurnInWallJump(const VexxSettings& settings);
+  void TurnInWallJump(const VexxSettings& settings, const SolidWorld& world);
   bool TryToGrab(const VexxSettings& settings, const SolidWorld& world, const Vector& before, float upSpeed);
   bool MayGrabWalls(const VexxSettings& settings, float upSpeed) const;
   bool CanGrabWall(const VexxSettings& settings, const SolidWorld& world, const Hit& hit) const;
@@ -252,8 +263,11 @@ private:
   float m_clipStart = 0;
   Vector m_leap{};              // the speed with which his leap along the wall starts
   float m_leapTime = 0;         // how long he still looks for the wall
+  Vector m_keptSpeed{};         // that of the wall which he left in a leap or jump, if it moves
+  bool m_jumpedOffClimb = false; // his wall jump began on a wall that he can climb, and he may steer back to it
   int m_leapSide = 0;           // -1 to the left, 1 to the right, 0 up or down
   std::array<Vector, 2> m_barHands{}; // where they hold on to the bar
+  std::size_t m_bar = 0;        // the object that it belongs to
   float m_barDelay = 0;         // how long he cannot grab a bar
   float m_barLost = 0, m_barBlocked = 0; // how long his hand found no hold, and he could not move
   Pole m_pole{};

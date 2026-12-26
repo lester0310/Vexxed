@@ -127,7 +127,9 @@ void LevelReactions::FindTouches(const vexxed::Vexx& vexx, LevelLinks::Visitor& 
 void LevelReactions::Update(float passed, const Vexx* vexx, float day) {
   m_visitor = {};
   m_carried.reset();
+  m_held.reset();
   if (vexx) {
+    m_held = vexx->body.HeldObject();
     m_visitor.object = vexx->object;
     m_visitor.middle = vexx->body.position;
     m_visitor.place = vexx->place;
@@ -182,7 +184,7 @@ void LevelReactions::Move(std::size_t object) {
   if (m_solidOf[object] != kNone) {
     Solid& solid = m_solids[m_solidOf[object]];
     const Matrix& place = m_links.Get(object).place;
-    if (object == m_visitor.ground)
+    if (object == m_visitor.ground || solid.solid == m_held)
       m_carried = Multiply(Multiply(place, m_scene.solids.Objects()[solid.solid].inverse), m_carried.value_or(kNoChange));
     solid.hasMoved = true;
     m_scene.solids.Move(solid.solid, place);

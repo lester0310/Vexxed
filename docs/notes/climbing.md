@@ -76,6 +76,12 @@ a jump, or while leaping, does not wait for them.
 ## 4. Different from the original
 
 - In the first 0.25 s on a wall he moves smoothly to his place. The original waits, and moves him at once. (As at ledges.)
+- **Leaving a wall and coming back.** After a jump without a direction, the original lets him turn by only 30 degrees a second, so he never
+  comes back. In the port the stick brings him back, quicker than in other jumps, and the wall pulls him as in a leap.
+- **A button that is held too long.** The original catches the wall only when the button is released. The port also does it at the top.
+- **He keeps the speed of a net that moves** when he leaps or jumps off it. The original does not add it.
+- **The camera** goes behind him while he climbs, unless the player has moved it in the last 1.5 seconds (`FollowCamera::GoBehindClimber`). The
+  original has nothing for this: his speed is 0 while he climbs, so its rules leave the camera below him and at his side.
 - When he steps off a wall onto the ground, the port moves him 0.11 away from it, because his body needs more room there.
 - The step away from the foot of a pole is a push at speed 6 that the ground brakes. The original keeps it for 0.2 s.
 - Several poles at one place: both take the last one, but the original raises him by 0.3 for each.
@@ -92,12 +98,24 @@ With a player who pushes at random, 30 seconds each:
 275 of the 2,000 were still climbing after 30 seconds, and all of them got off with the jump button. The one case is 4 cm in one step of sliding down a wall in ac1. While he holds on to a wall, only his head stops him, also
 in the original. Of 698 climbs up a pole, 550 reach the top; at the other 148, a ceiling is in the way.
 
+**Nets that move** (2026-12-26). All five rocks with nets in ac1 do. The hands of the original remember a place on the object (`CWallClimber`,
+`CShimmyProbe`); the port's remembered one in the level until then, so he stayed in the air while the rock went away. Now he, his hands and the
+camera move with it (`Vexx::HeldObject`, `Play::Carry`), also at ledges and bars. Measured with the machines of the level running:
+
+| | Before | After |
+|---|---:|---:|
+| Leaps and jumps at the five rocks that end on the rock again | 3 of 118 | 340 of 343 |
+| Off and back with only the forward key, same rocks | 56 of 158 | 183 of 211 |
+| Off and back at walls that do not move, 9 levels | 35 of 516 | 484 of 516 |
+| The camera is closer than 1.5 while he climbs | 11.5 % | 2.2 % |
+
+The second row was first measured when he already moved with the rock. "Before" stops at the first jump that fails, so it has fewer tries.
+
 ## 6. Missing or open
 
 - The attack button lets go of walls and bars, and climbs from the top of a pole down to its side. The port has no such
   button yet.
-- Walls, bars and poles that move. The port's objects do not move yet.
-- The camera does not know about climbing. Sounds that belong to the change of a mode, and not to an animation, were not
+- Poles that move. Sounds that belong to the change of a mode, and not to an animation, were not
   looked for.
 - Which hand a pole starts with is inferred: the original keeps the one of the last climb.
 - None of this was compared with the running original side by side.
