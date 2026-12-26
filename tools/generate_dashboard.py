@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parent.parent
 TASKS = "docs/progress/tasks.toml"
 HISTORY = "docs/progress/history.jsonl"
 DECOMP = "docs/progress/decomp.json"
+SPEED = "docs/progress/speed.jsonl"  # written by tools/compare_speed.py
 DASHBOARD = "docs/dashboard.html"
 IMAGES = "docs/images/progress"
 README = "README.md"
@@ -254,11 +255,11 @@ def readme_content(content, s, decomp, updated):
 
 # ---- dashboard page ----
 
-def page(s, decomp, history, updated):
+def page(s, decomp, history, speed, updated):
     template = (Path(__file__).resolve().parent / "dashboard_template.html").read_text(encoding="utf-8")
     data = {"updated": updated, "states": STATES, "count": s["count"], "total": s["total"],
             "milestones": [{k: r[k] for k in ("id", "title", "goal", "tasks", "count", "total", "state")} for r in s["rows"]],
-            "decomp": decomp, "readiness": READINESS, "history": history}
+            "decomp": decomp, "readiness": READINESS, "history": history, "speed": speed}
     blob = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
     if template.count("@@DATA@@") != 1:
         raise ValueError("dashboard_template.html needs one @@DATA@@")
@@ -275,13 +276,14 @@ def build(root, now, decomp_folder=None):
         decomp = read_decomp(decomp_folder)
         files[DECOMP] = json.dumps(decomp) + "\n"
     history = add_to_history(read_history(root / HISTORY), s, now)
-    updated = max([history[-1]["time"][:10]] + ([decomp["date"]] if decomp else []))
+    speed = read_history(root / SPEED)
+    updated = max([history[-1]["time"][:10]] + ([decomp["date"]] if decomp else []) + [e["time"][:10] for e in speed])
     files[HISTORY] = "".join(json.dumps(h, ensure_ascii=False) + "\n" for h in history)
     for theme, c in THEMES.items():
         files["{}/phase-{}.svg".format(IMAGES, theme)] = phase_picture(s, updated, c)
         files["{}/milestones-{}.svg".format(IMAGES, theme)] = milestones_picture(s, decomp, c)
     files[README] = readme_content((root / README).read_text(encoding="utf-8"), s, decomp, updated)
-    files[DASHBOARD] = page(s, decomp, history, updated)
+    files[DASHBOARD] = page(s, decomp, history, speed, updated)
     return files, s
 
 

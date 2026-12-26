@@ -112,6 +112,15 @@ class Dashboard(unittest.TestCase):
         self.assertEqual(g.shown(99.99), "99.9%")
         self.assertEqual(g.shown(100), "100%")
 
+    def test_shows_the_speed(self):
+        root = self.project()
+        entry = {"time": "2026-02-03T10:00+00:00", "computer": "<b>A", "parts": [{"name": "Hit test", "original_ns": 2, "port_ns": 1, "runs": 3}]}
+        self.write(root, {g.SPEED: json.dumps(entry) + "\n"})
+        page = g.build(root, "2026-01-02")[0][g.DASHBOARD]
+        self.assertIn('"port_ns": 1', page)
+        self.assertIn('"updated": "2026-02-03"', page)
+        self.assertNotIn("<b>A", page)
+
     def test_reads_the_figures_of_the_decompilation(self):
         root = self.project()
         (root / "analysis-notes").mkdir()

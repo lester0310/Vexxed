@@ -14,6 +14,7 @@ namespace vexxed {
 class GameHitTest {
 public:
   explicit GameHitTest(const CollisionMesh& mesh);
+  GameHitTest(GameHitTest&&) noexcept;
   ~GameHitTest();
 
   // `mesh` must be the one that this object was made from, or a copy of it.

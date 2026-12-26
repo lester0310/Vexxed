@@ -41,7 +41,7 @@ table{border-collapse:collapse;width:100%;font-size:.84rem;margin-top:.8rem}th,t
 </style></head>
 <body><div class="shell">
 <header class="topbar"><div class="brand"><div class="mark" aria-hidden="true">V</div><div><h1>Vexxed port</h1><span class="eyebrow" id="updated"></span></div></div><button id="theme" type="button">Dark theme</button></header>
-<nav class="nav" role="tablist" aria-label="Dashboard sections"><a id="tab-overview" role="tab" href="#overview" aria-controls="overview">Overview</a><a id="tab-tasks" role="tab" href="#tasks" aria-controls="tasks">Tasks</a><a id="tab-source" role="tab" href="#source" aria-controls="source">Source code</a><a id="tab-history" role="tab" href="#history" aria-controls="history">History</a></nav>
+<nav class="nav" role="tablist" aria-label="Dashboard sections"><a id="tab-overview" role="tab" href="#overview" aria-controls="overview">Overview</a><a id="tab-tasks" role="tab" href="#tasks" aria-controls="tasks">Tasks</a><a id="tab-source" role="tab" href="#source" aria-controls="source">Source code</a><a id="tab-performance" role="tab" href="#performance" aria-controls="performance">Performance</a><a id="tab-history" role="tab" href="#history" aria-controls="history">History</a></nav>
 <main>
 <section id="overview" role="tabpanel" aria-labelledby="tab-overview">
   <div class="panel hero"><span class="eyebrow" id="now-label"></span><h2 id="now-title"></h2>
@@ -52,6 +52,8 @@ table{border-collapse:collapse;width:100%;font-size:.84rem;margin-top:.8rem}th,t
 <section id="tasks" role="tabpanel" aria-labelledby="tab-tasks"><h2>Tasks</h2><p class="copy">Every task of the port, by milestone. Open a milestone to see its tasks. A task counts as done only when it has been checked; the check is shown under it.</p>
   <div class="panel"><div class="filters"><label>Search <input id="search" type="search" placeholder="Task or note"></label><label>State <select id="state"><option value="">All</option></select></label></div><div id="milestones" style="margin-top:1rem"></div><p id="none" class="copy" hidden>No task fits this filter.</p></div></section>
 <section id="source" role="tabpanel" aria-labelledby="tab-source"><h2>Is the source code ready?</h2><p class="copy" id="source-copy"></p><div class="columns" id="readiness"></div></section>
+<section id="performance" role="tabpanel" aria-labelledby="tab-performance"><h2>Original or port: which is faster?</h2><p class="copy" id="speed-copy"></p><div id="speed"></div>
+  <div class="panel scroll" id="speed-runs" hidden><h3>All measurements</h3><table class="measures"><thead><tr><th>When</th><th>Computer</th><th>Part</th><th class="num">Original</th><th class="num">Port</th><th class="num">Port is</th></tr></thead><tbody id="speed-rows"></tbody></table></div></section>
 <section id="history" role="tabpanel" aria-labelledby="tab-history"><h2>History</h2><p class="copy">Move the slider, or press Play, to see the port as it was at any earlier moment. A snapshot is added whenever the state of a task changes. <span id="range"></span></p>
   <div class="panel"><div class="days" id="days" role="group" aria-label="Jump to the end of a day"></div>
     <svg id="chart" viewBox="0 0 1000 220" role="img" aria-label="Tasks over time"></svg>
@@ -89,9 +91,16 @@ function draw(){const q=$('search').value.trim().toLowerCase(),state=$('state').
   $('none').hidden=any;
   if(!filtered)document.querySelectorAll('#milestones details').forEach(d=>d.addEventListener('toggle',()=>d.open?open.add(d.dataset.id):open.delete(d.dataset.id)))}
 $('search').oninput=$('state').onchange=draw;draw();
-if(D.decomp){$('source-copy').textContent=`The port is built from the code of Vexx Decompiled. These are its figures from ${D.decomp.date}. The data matters most: the port cannot link without it.`;
+if(D.decomp){$('source-copy').textContent=`The port is written after the code of Vexx Decompiled. These are its figures from ${D.decomp.date}. The clearer that code is, the easier it is to write a clean and fast version that plays the same.`;
   $('readiness').innerHTML=D.readiness.map(([k,title,unit])=>{const[a,b]=D.decomp[k];return`<div class="panel ready"><h3>${esc(title)}</h3><strong>${show(pct(a,b))}</strong><div class="track thin"><span style="width:${pct(a,b)}%;background:var(--accent)"></span></div><small>${a.toLocaleString('en')} of ${b.toLocaleString('en')} ${unit}</small></div>`}).join('')}
 else $('source-copy').textContent='No figures yet. Run tools/generate_dashboard.py --decomp <folder of Vexx Decompiled>.';
+const ns=v=>v<1e3?Math.round(v)+' ns':v<1e6?(v/1e3).toFixed(1)+' µs':(v/1e6).toFixed(1)+' ms',gain=p=>{const g=Math.round(100*(p.original_ns/p.port_ns-1));return g>=0?`<span class="gain">${g}% faster</span>`:`${-g}% slower`};
+if(D.speed.length){const e=D.speed[D.speed.length-1];
+  $('speed-copy').textContent=`Both versions did the same work on the same computer (${e.computer}) and gave the same results. Shorter bars are better. This is not the speed on a GameCube.`;
+  $('speed').innerHTML=e.parts.map(p=>{const most=Math.max(p.original_ns,p.port_ns),bar=(n,v,c)=>`<div style="margin-top:.7rem"><small>${n}: <b>${ns(v)}</b> for one run</small><div class="track"><span style="width:${100*v/most}%;background:var(--${c})"></span></div></div>`;
+    return`<div class="panel" style="margin-bottom:1rem"><h3>${esc(p.name)}: ${gain(p)}</h3>${bar('Original',p.original_ns,'muted')}${bar('Port',p.port_ns,'done')}</div>`}).join('');
+  $('speed-runs').hidden=false;$('speed-rows').innerHTML=[...D.speed].reverse().flatMap(e=>e.parts.map(p=>`<tr><td>${esc(e.time.slice(0,16).replace('T',' '))}</td><td>${esc(e.computer)}</td><td>${esc(p.name)}</td><td class="num">${ns(p.original_ns)}</td><td class="num">${ns(p.port_ns)}</td><td class="num">${gain(p)}</td></tr>`)).join('')}
+else $('speed-copy').textContent='No measurements yet. Run tools/compare_speed.py <disc image> --save.';
 // History: every entry has only the changes, so the states of all tasks are put together here, one snapshot after another.
 let stopHistory=()=>{};
 (function(){const H=D.history,last=H.length-1,when=H.map(e=>new Date(e.time)),T0=+when[0],T1=Math.max(+when[last],T0+1);

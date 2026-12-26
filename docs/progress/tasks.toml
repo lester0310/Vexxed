@@ -72,13 +72,18 @@ goal = "The port has its own clean and fast version of the game's code, and it p
   [[milestone.task]]
   title = "A test that compares the port with the original code"
   status = "doing"
-  note = "Works for the hit test, with the build option VEXXED_GAME_CODE. The builds on GitHub for Windows and Linux are not checked yet."
+  note = "tools/compare_speed.py compares the results and the speed of the hit test. The builds on GitHub for Windows and Linux are not checked yet."
+
+  [[milestone.task]]
+  title = "Measure what each part of a frame costs"
+  status = "todo"
+  note = "Movement, animation, drawing and so on. It shows which part is worth making faster."
 
   [[milestone.task]]
   title = "A clean and fast hit test"
   status = "done"
   done = "2026-12-25"
-  proof = "Same results as the original code in 1,281,000 movements against 1,281 models of the disc, and about 14% faster on an Apple M6"
+  proof = "Same results as the original code in 1,281,000 movements against 1,281 models of the disc, and 13% faster on an Apple M6 (tools/compare_speed.py)"
 
   [[milestone.task]]
   title = "Write the other parts of the game, one by one"

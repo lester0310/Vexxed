@@ -7,7 +7,7 @@
 *A native port of **Vexx** for Windows, Linux and macOS*
 
 ![Status](https://img.shields.io/badge/Status-Early%20development-orange?style=flat-square)
-![Progress](https://img.shields.io/badge/Tasks%20done-9%20%2F%2036-d29922?style=flat-square)
+![Progress](https://img.shields.io/badge/Tasks%20done-9%20%2F%2037-d29922?style=flat-square)
 ![Playable](https://img.shields.io/badge/Playable-Not%20yet-d1242f?style=flat-square)
 ![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20Linux%20%7C%20macOS-6a5acd?style=flat-square)
 ![Language](https://img.shields.io/badge/Language-C%2B%2B20-00599c?style=flat-square&logo=cplusplus&logoColor=white)
@@ -174,7 +174,7 @@ The extracted files belong to the game's owners. Do not share them or add them t
 | `src/player/` | How Vexx moves, and which animations he shows |
 | `src/input/` | Reads the keyboard, the mouse and controllers |
 | `src/video/` | Draws pictures, text and models, and saves screenshots |
-| `src/tools/` | `vexxed-files`, the tool for looking at the game's files |
+| `src/tools/` | `vexxed-files`, the tool for looking at the game's files, and `vexxed-compare`, which runs the original code against the port |
 | `orig/` | Your own disc image (ignored by Git) |
 | `extern/aurora/` | Aurora, as a Git submodule |
 | `extern/vexx-decompiled/` | Vexx Decompiled, as a Git submodule. The port follows it, and is compared with it |
@@ -183,7 +183,7 @@ The extracted files belong to the game's owners. Do not share them or add them t
 | `docs/dashboard.html` | Progress dashboard (generated) |
 | `docs/progress/tasks.toml` | The port's milestones and tasks |
 | `docs/notes/` | Findings and plans, such as the original's cheats and the first trial with the game's code |
-| `tools/` | Dashboard generator, and a count of the game code that compiles for 64-bit computers |
+| `tools/` | Dashboard generator, a comparison of the speed of the original code and the port, and a count of the game code that compiles for 64-bit computers |
 | `tests/` | Tests of the dashboard and of the file readers |
 | `.github/workflows/` | Automatic builds for Windows, Linux and macOS |
 
@@ -200,7 +200,7 @@ Updated 2026-12-25, from [`tasks.toml`](docs/progress/tasks.toml):
 | # | Milestone | Goal | Tasks done |
 |---:|---|---|---:|
 | 1 | **Project setup** (now) | A window opens on Windows, Linux and macOS. | 5 / 7 |
-| 2 | Write the game code for modern computers | The port has its own clean and fast version of the game's code, and it plays like the original. | 2 / 6 |
+| 2 | Write the game code for modern computers | The port has its own clean and fast version of the game's code, and it plays like the original. | 2 / 7 |
 | 3 | Read the game's files | The game loads its files from a disc image that the player chooses. | 2 / 4 |
 | 4 | Title screen | The game starts and shows its title screen and menus. | 0 / 4 |
 | 5 | First level playable | One level can be played from start to finish. | 0 / 5 |

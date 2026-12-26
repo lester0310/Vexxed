@@ -5,6 +5,7 @@
 #include "game/Q_CollisionOctree.hpp"
 
 #include <algorithm>
+#include <cstddef>
 #include <cstring>
 #include <vector>
 
@@ -81,21 +82,23 @@ GameHitTest::GameHitTest(const CollisionMesh& mesh) : m_tree(std::make_unique<Tr
   }
 }
 
+GameHitTest::GameHitTest(GameHitTest&&) noexcept = default;
 GameHitTest::~GameHitTest() = default;
 
 std::optional<Hit> GameHitTest::FindHit(const CollisionMesh& mesh, const std::array<float, 3>& start,
                                         const std::array<float, 3>& movement, float radius) const {
   if (mesh.nodes.empty())
     return std::nullopt;
-  const Zeroed<CSphereCast> castMemory(1);
-  CSphereCast& cast = *castMemory.Get();
+  // On the stack and not in a Zeroed, so that a comparison of the speed does not count a search for memory.
+  alignas(CSphereCast) std::byte castMemory[sizeof(CSphereCast)];
+  CSphereCast& cast = *reinterpret_cast<CSphereCast*>(castMemory);
   cast.m_Start = ToGame(start);
   cast.m_Radius = radius;
   cast.m_Movement = ToGame(movement);
   Intersection::CBox box;
   Enclose__Q212Intersection4CBoxFRC11CSphereCast(&box, cast);
-  const Zeroed<CCollision> resultMemory(1);
-  CCollision& result = *resultMemory.Get();
+  alignas(CCollision) std::byte resultMemory[sizeof(CCollision)] = {};
+  CCollision& result = *reinterpret_cast<CCollision*>(resultMemory);
   if (!FindCollisionFromSphere__16CCollisionOctreeFR10CCollisionPC37COneWayOctree_20CCollisionOctreeNode_RC11CSphereCastRCQ212Intersection4CBox(
           result, m_tree->nodes.Get(), cast, box))
     return std::nullopt;

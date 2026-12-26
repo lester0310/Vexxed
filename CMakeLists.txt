@@ -53,7 +53,7 @@ if (VEXXED_GAME_CODE)
     ${game_dir}/collision_octree_query.cpp ${game_dir}/collision_octree_ray_collision.cpp
     ${game_dir}/collision_octree_sphere_collision.cpp ${game_dir}/collision_octree_touches_ray.cpp ${game_dir}/intersection.cpp
     src/game_code/stand_ins.cpp)
-  target_include_directories(vexxed_game_code PUBLIC "${VEXXED_DECOMP_DIR}/src")
+  target_include_directories(vexxed_game_code SYSTEM PUBLIC "${VEXXED_DECOMP_DIR}/src")
   set_target_properties(vexxed_game_code PROPERTIES CXX_STANDARD 98 CXX_EXTENSIONS ON)
   if (MSVC) # Clang that takes the options of Microsoft's compiler
     target_compile_options(vexxed_game_code PRIVATE /w /clang:-fno-strict-aliasing)
@@ -81,6 +81,13 @@ add_executable(vexxed-files src/tools/files_main.cpp)
 vexxed_target(vexxed-files)
 target_link_libraries(vexxed-files PRIVATE vexxed_disc)
 
+# Compares the results and the speed of the original code and the port's version
+if (VEXXED_GAME_CODE)
+  add_executable(vexxed-compare src/tools/compare_main.cpp)
+  vexxed_target(vexxed-compare)
+  target_link_libraries(vexxed-compare PRIVATE vexxed_disc)
+endif ()
+
 enable_testing()
 foreach (test tree_archive texture film font game_text model character animation level flying_camera collision movement)
   add_executable(${test}_test tests/${test}_test.cpp)
@@ -91,7 +98,11 @@ endforeach ()
 
 # Windows: put Aurora's DLLs next to the programs
 if (WIN32)
-  foreach (program vexxed vexxed-files)
+  set(programs vexxed vexxed-files)
+  if (VEXXED_GAME_CODE)
+    list(APPEND programs vexxed-compare)
+  endif ()
+  foreach (program ${programs})
     add_custom_command(TARGET ${program} POST_BUILD
       COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_RUNTIME_DLLS:${program}> $<TARGET_FILE_DIR:${program}>
       COMMAND_EXPAND_LISTS)

@@ -11,3 +11,4 @@
 {"time": "2026-12-25T17:40-06:00", "changes": {"source / Decide how the code gets here from Vexx Decompiled": "done"}}
 {"time": "2026-12-25T17:58-06:00", "changes": {"source / Run the game's own code for the hit test": "doing"}}
 {"time": "2026-12-25T18:12-06:00", "changes": {"source / A test that compares the port with the original code": "doing", "source / A clean and fast hit test": "done", "source / Write the other parts of the game, one by one": "todo", "source / Replace raw memory offsets with named fields": null, "source / Replace hard-coded symbol names and hand-built function tables": null, "source / Rewrite the GameCube assembly in C++": null, "source / Everything links, with stubs that report when they are called": null, "source / Run the game's own code for the hit test": null}}
+{"time": "2026-12-25T18:19-06:00", "changes": {"source / Measure what each part of a frame costs": "todo"}}

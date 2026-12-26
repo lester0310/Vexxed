@@ -51,9 +51,24 @@ The two projects have different goals:
 - **Vexxed** gets its own code: clean, fast and for modern computers. Players never run the original code.
 
 So the original is what the port is compared with. Each part is written after the original, then both run with the same
-input, and the results must be the same. The first part is the hit test. Its first version was 23% slower than the
-original. Now it is about 14% faster (330 and 380 ns for one movement on an Apple M6), with the same results. One way
+input, and the results must be the same. The first part is the hit test. Its first version was slower than the
+original. Now it is 13% faster (459 and 517 ns for one movement on an Apple M6), with the same results. One way
 to make it faster still was left out: it changed which of several walls counts when they are touched at the same moment.
+
+The model for this is what Kaze Emanuar did with Super Mario 64: read and understand all of the code, then make it clean
+and fast, and measure every step ([video](https://www.youtube.com/watch?v=t_rzYnXEQlE)). That work is for the Nintendo 64
+itself, and the port is for modern computers, so not everything carries over:
+
+| Useful here too | Only for the old console |
+|---|---|
+| Draw all copies of a thing at once | Which part of the memory holds what |
+| Calculate a thing once, not once for each object | Smaller code instead of faster code |
+| Keep data together that is used together | Instructions written for that processor |
+| Remove code that is doubled, unused or only for debugging | Removing safety checks: they cost almost nothing here |
+
+`python3 tools/compare_speed.py <disc image>` compares the results and the speed of both versions. With `--save` it adds
+them to the Performance tab of the dashboard. Both are compiled for the same computer with the same optimization, so the
+figures do not say how fast something would be on a GameCube.
 
 **Vexx Decompiled is a submodule**, `extern/vexx-decompiled`, and fixes that the comparisons need are made there:
 
