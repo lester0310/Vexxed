@@ -106,6 +106,8 @@ nobody has run it there yet.
    | `--hour H` | Shows the level of `--level` at this time of day, from 0 to 24 ([notes](docs/notes/sky.md)) |
    | `--play` | Lets you move Vexx through the level of `--level`, with its music |
    | `--sound NAME` | Plays this sound of the game, by name or number, instead of the music ([notes](docs/notes/sound.md)) |
+   | `--movie NAME` | Plays a movie of the game, such as `Cine1`. Enter, Space or Start skips it ([notes](docs/notes/movies.md)) |
+   | `--language NAME` | Of the speech in the movie: English, French, German, Italian or Spanish |
    | `--silent` | Plays no sound |
    | `--inside` | Looks around the level from where Vexx stands |
    | `--times` | Shows what each part of a frame costs, like the key F ([notes](docs/notes/frame-times.md)) |
@@ -198,6 +200,7 @@ GameCube version (`GJXP51`). Put the image in `orig/`, which Git ignores.
 ./build/release/vexxed-files orig/rom.rvz links
 ./build/release/vexxed-files orig/rom.rvz sounds music
 ./build/release/vexxed-files orig/rom.rvz sound MenuMusic menu.wav
+./build/release/vexxed-files orig/rom.rvz movies
 ./build/release/vexxed-files orig/rom.rvz extract orig/files data/text
 ```
 
@@ -210,6 +213,7 @@ The extracted files belong to the game's owners. Do not share them or add them t
 | `src/` | The port's own code |
 | `src/files/` | Reads the disc image, the game's `.tre` archives, textures, fonts, texts, models, animations, facial expressions, levels, collision, sounds, particle effects, trails, and the links that say what reacts to what |
 | `src/audio/` | Chooses, mixes and plays the sounds |
+| `src/movies/` | Reads and plays the movies |
 | `src/animation/` | Moves the bones, faces and vertices of the characters |
 | `src/particles/` | Moves the particles of an effect and the trails behind them |
 | `src/game/` | Runs the links of a level, and finds the effects it has from the start |

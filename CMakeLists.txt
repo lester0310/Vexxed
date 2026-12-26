@@ -93,7 +93,7 @@ if (VEXXED_GAME_CODE)
 endif ()
 
 enable_testing()
-foreach (test tree_archive texture film font game_text model character animation level flying_camera collision movement poles water frame_times view_area sound particles formula particle_world trail expression face mixer sound_player level_music vexx_sounds links link_runner level_effects level_links machines level_sounds screen_flash sky input_script camera_path material_steps creatures movie_picture movie_file movie_player sound_queue)
+foreach (test tree_archive texture film font game_text model character animation level flying_camera collision movement poles water frame_times view_area sound particles formula particle_world trail expression face mixer sound_player level_music vexx_sounds links link_runner level_effects level_links machines level_sounds screen_flash sky input_script camera_path material_steps creatures movie_picture movie_file movie_player movies sound_queue)
   add_executable(${test}_test tests/${test}_test.cpp)
   vexxed_target(${test}_test)
   target_link_libraries(${test}_test PRIVATE vexxed_archive)
@@ -101,6 +101,7 @@ foreach (test tree_archive texture film font game_text model character animation
 endforeach ()
 find_package(Threads REQUIRED)
 target_link_libraries(mixer_test PRIVATE Threads::Threads)
+target_link_libraries(movies_test PRIVATE vexxed_disc)
 
 # Windows: put Aurora's DLLs next to the programs
 if (WIN32)
