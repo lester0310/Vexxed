@@ -25,7 +25,8 @@ Decompiled.
 
 ## Also from this work
 
-- **Texts of a level on the screen**: widgets of a level in which Vexx plays are drawn now (`MenuScreen::ForLevel`), such as "Round One". Only menus showed them before.
+- **Texts of a level on the screen**: widgets of a level in which Vexx plays are drawn now (`MenuScreen::ForLevel`), such as "Round One", or the map of the
+  sunken `ruins` with its soul jars and air bubbles. Only menus showed them before.
 - **The stick follows the camera that is shown.** While a level had its own camera, the stick went by the hidden one behind Vexx. The original takes the camera that is shown
   (`GetBlendedCamera` in `PlayerObject.cpp`).
 - Channels of Vexx can move other objects: the disc below him.
