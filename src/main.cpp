@@ -18,6 +18,7 @@
 #include "files/model.hpp"
 #include "files/sound.hpp"
 #include "files/texture.hpp"
+#include "game/level_effects.hpp"
 #include "input/camera_input.hpp"
 #include "player/play.hpp"
 #include "player/vexx_animator.hpp"
@@ -193,6 +194,7 @@ struct Scene {
     std::optional<vexxed::Animation> animation;
     float speed;
     bool repeats;
+    std::vector<vexxed::Matrix> bones; // as they are at this moment; empty without an animation
   };
   std::vector<vexxed::PlacedCharacter> levelCharacters;
   std::vector<Movement> movements; // one for each of them
@@ -215,6 +217,17 @@ struct Scene {
     vexxed::Vector low, high; // the box that the camera shows
   };
   std::optional<Effect> effect;
+  // An effect that is there from the start of the level
+  struct LevelEffect {
+    vexxed::EffectStart start;
+    std::size_t number;
+    float wait; // seconds until it starts
+    int repeats;
+    vexxed::ParticleWorld::Handle handle = 0;
+    std::optional<std::size_t> character = std::nullopt; // in `levelCharacters`, if a bone carries it
+  };
+  std::optional<vexxed::LinkedLevel> links;
+  std::vector<LevelEffect> levelEffects;
   FrameTimes times;
   bool showsTimes = false;
   struct Sounds {
@@ -358,7 +371,7 @@ bool LoadEffect(vexxed::GameFiles& files, const Options& options, Scene& scene, 
 
 void AddCharacter(vexxed::GameFiles& files, const vexxed::Level::Object& object, vexxed::Character character,
                   std::vector<vexxed::Matrix> places, TextureCache& cache, Scene& scene) {
-  Scene::Movement movement{std::nullopt, object.animationSpeed, object.repeats};
+  Scene::Movement movement{std::nullopt, object.animationSpeed, object.repeats, {}};
   if (!object.animation.empty()) {
     std::string error;
     const auto data = files.Read(object.animation, error);
@@ -382,13 +395,92 @@ void AddCharacter(vexxed::GameFiles& files, const vexxed::Level::Object& object,
 void MoveCharacters(Scene& scene, float seconds) {
   const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Animation);
   for (std::size_t i = 0; i < scene.levelCharacters.size(); ++i) {
-    const auto& [animation, speed, repeats] = scene.movements[i];
+    auto& [animation, speed, repeats, bones] = scene.movements[i];
     if (!animation)
       continue;
     // At exactly its length, the animation would start again.
     const float time = repeats ? seconds * speed : std::min(seconds * speed, animation->Length() * 0.9999f);
     auto& placed = scene.levelCharacters[i];
-    vexxed::MoveVertices(placed.character, vexxed::PoseBones(placed.character, *animation, time), placed.vertices);
+    bones = vexxed::PoseBones(placed.character, *animation, time);
+    vexxed::MoveVertices(placed.character, bones, placed.vertices);
+  }
+}
+
+// Whether the link of an effect starts it in a new game, where all values of the saved game are 0.
+bool StartsInNewGame(const vexxed::EffectStart& effect) {
+  using Rule = vexxed::LinkCause::Rule;
+  std::size_t hold = 0;
+  for (const auto& condition : effect.conditions) {
+    const auto& values = condition.parameters;
+    const bool usesCounters = (values.Bits("f") & 3) != 0;
+    if (condition.kind == vexxed::ConditionKind::History && !usesCounters &&
+        vexxed::TestInteger(values.Integer("c"), 0, values.Integer("v1"), values.Integer("v2")))
+      ++hold;
+  }
+  return effect.conditions.empty() || (effect.rule == Rule::All ? hold == effect.conditions.size() : effect.rule == Rule::Any ? hold > 0 : hold == 0);
+}
+
+// The effects that the level has from the start. Without them it can still be shown.
+void LoadLevelEffects(vexxed::GameFiles& files, const Options& options, TextureCache& cache, Scene& scene) {
+  std::string error;
+  scene.links = vexxed::LinkedLevel::Load(options.level, [&](const std::string& name, std::string& message) { return files.Read(name, message); }, error);
+  if (!scene.links) {
+    std::fprintf(stderr, "WARNING: The level has no effects: %s\n", error.c_str());
+    return;
+  }
+  scene.effects = std::make_unique<vexxed::ParticleEffects>();
+  const auto reader = EffectFiles(files, cache);
+  std::map<std::string, bool> missing;
+  for (vexxed::EffectStart& start : vexxed::SetupEffects(*scene.links)) {
+    // TODO: those of hidden objects, when something can show the objects
+    if (!start.IsShown(*scene.links) || !StartsInNewGame(start))
+      continue;
+    const std::size_t number = scene.effects->Load(start.file, reader, error);
+    if (number == vexxed::ParticleLibrary::kNone) {
+      if (missing.try_emplace(start.file).second)
+        std::fprintf(stderr, "WARNING: The effect %s is missing: %s\n", start.file.c_str(), error.c_str());
+      continue;
+    }
+    Scene::LevelEffect effect{std::move(start), number, 0, 0};
+    effect.wait = effect.start.delay;
+    effect.repeats = effect.start.repeats;
+    if (effect.start.target < scene.links->objects.size() && effect.start.hotPoint >= 0) {
+      const auto& object = scene.links->objects[effect.start.target];
+      const auto hotPoint = static_cast<std::size_t>(effect.start.hotPoint);
+      if (object.type->isCharacter && hotPoint < object.type->hotPoints.size() && object.type->hotPoints[hotPoint].bone >= 0) {
+        // The characters are found by their place: no two stand at the same one.
+        for (std::size_t i = 0; i < scene.levelCharacters.size() && !effect.character; ++i) {
+          for (const auto& place : scene.levelCharacters[i].places) {
+            if (std::hypot(place[0][3] - object.place[0][3], place[2][3] - object.place[2][3]) < 0.001f &&
+                std::abs(place[1][3] - object.place[1][3]) < std::abs(object.type->ground) * 4 + 0.001f)
+              effect.character = i;
+          }
+        }
+      }
+    }
+    scene.levelEffects.push_back(std::move(effect));
+  }
+}
+
+vexxed::Matrix PlaceLevelEffect(const Scene& scene, const Scene::LevelEffect& effect) {
+  if (!effect.character)
+    return vexxed::PlaceEffect(effect.start, *scene.links);
+  const auto& object = scene.links->objects[effect.start.target];
+  const auto hotPoint = vexxed::PlaceHotPoint(*object.type, static_cast<std::size_t>(effect.start.hotPoint), object.place,
+                                              &scene.levelCharacters[*effect.character].character, scene.movements[*effect.character].bones);
+  return vexxed::PlaceEffect(effect.start, object.place, &hotPoint);
+}
+
+// Starts the effects of the level when it is time, and lets them move with the bones that carry them.
+void MoveLevelEffects(Scene& scene, float passed) {
+  for (auto& effect : scene.levelEffects) {
+    if (effect.wait >= 0 && (effect.wait -= passed) <= 0) {
+      effect.handle = scene.effects->Start(effect.number, PlaceLevelEffect(scene, effect));
+      effect.wait = effect.repeats != 0 ? std::max(effect.start.delay, 1 / 60.0f) : -1;
+      effect.repeats -= effect.repeats > 0 ? 1 : 0;
+    } else if (effect.character && effect.start.MustMove()) {
+      scene.effects->World().Move(effect.handle, PlaceLevelEffect(scene, effect));
+    }
   }
 }
 
@@ -493,7 +585,7 @@ bool LoadVexx(vexxed::GameFiles& files, TextureCache& cache, Scene& scene, std::
   scene.vexx = Scene::Vexx{std::move(*settings), std::move(animations), {}, scene.levelCharacters.size(),
                            vexxed::Play(scene.start->position, scene.start->degrees * kRadians, lowest - kBelow)};
   scene.levelCharacters.push_back({std::move(*character), std::move(vertices), std::move(textures), {vexxed::kNoChange}});
-  scene.movements.push_back({std::nullopt, 1, true}); // MoveVexx does it
+  scene.movements.push_back({std::nullopt, 1, true, {}}); // MoveVexx does it
   return true;
 }
 
@@ -580,6 +672,7 @@ bool LoadLevel(vexxed::GameFiles& files, const Options& options, Scene& scene, s
     error = "This level has no starting point, so it can only be shown from outside.";
     return false;
   }
+  LoadLevelEffects(files, options, cache, scene);
   if (options.play && !LoadVexx(files, cache, scene, error))
     return false;
   std::printf("Level: %zu objects with %zu different models, %zu characters of %zu kinds. Not shown: %zu hidden objects\n",
@@ -721,8 +814,17 @@ void DrawScene(const Options& options, Scene& scene, long frame, float seconds, 
       SetUpLevelCamera(options, scene, degrees, controls, passed, view);
     }
     MoveCharacters(scene, seconds);
-    const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Drawing);
-    vexxed::DrawModels(scene.showsSolids ? scene.solidModels : scene.level, scene.levelCharacters, view, seconds, frame == 0);
+    {
+      const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Drawing);
+      vexxed::DrawModels(scene.showsSolids ? scene.solidModels : scene.level, scene.levelCharacters, view, seconds, frame == 0);
+    }
+    if (scene.effects) {
+      const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Effects);
+      MoveLevelEffects(scene, passed);
+      scene.effects->Update(passed, view);
+      if (!scene.showsSolids)
+        scene.effects->Draw(view, seconds, frame == 0);
+    }
   }
   if (scene.character) {
     if (scene.animation)

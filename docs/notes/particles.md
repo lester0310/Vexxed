@@ -192,6 +192,12 @@ text file, `data\swooshes\swooshes.swh`, and its values have names. 27 particles
   calculation knows this, but nothing gives it the point yet.
 - They are drawn after the particles, without changing the depth, and the fog is black for all of them.
 
+## In a level
+
+`links.md` tells how levels and objects start their effects. Vexxed starts those that a level has from the beginning
+(`LoadLevelEffects` in `src/main.cpp`), as in a new game, where all saved values are 0. Effects of hidden objects are left out, because
+nothing can show these objects yet. Those that events start later are missing too.
+
 ## Limits of the original
 
 The original has a limit for all particles together. When it is reached, it removes others that are less important. `priority` 0 is
@@ -204,4 +210,3 @@ the most important and 5 the least (`particle_system.cpp`, `KillForPriority`). A
 - Vexxed removes an invisible particle that has nothing more to do. The original keeps it until the level ends.
 - What `postEffect` (17 particles) does. No code that asks for it was found.
 - Whether `linearForces` and `nonlinearForces` do anything. No code that asks for them was found either.
-- How levels and objects start their effects. The events and object files name them, but this was not followed.
