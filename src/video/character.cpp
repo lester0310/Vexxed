@@ -37,7 +37,8 @@ void SetUpVertices(const Character& character, const std::vector<Character::Vert
 } // namespace
 
 void DrawCharacterParts(const Character& character, const std::vector<Character::Vertex>& vertices,
-                        const std::vector<Film>& textures, std::span<const Matrix> views, bool transparent, float seconds) {
+                        const std::vector<Film>& textures, std::span<const Matrix> views, bool transparent, float seconds,
+                        float opacity) {
   if (vertices.empty() || views.empty())
     return;
   SetUpVertices(character, vertices);
@@ -46,9 +47,9 @@ void DrawCharacterParts(const Character& character, const std::vector<Character:
     LoadPlace(view, 0);
     for (const Character::Piece& piece : character.pieces) {
       const auto& material = character.materials[piece.material];
-      if ((material.blending == Character::Blending::Transparent) != transparent)
+      if ((opacity < 1 || material.blending == Character::Blending::Transparent) != transparent)
         continue;
-      SetUpMaterial(material, textures, seconds);
+      SetUpMaterial(material, textures, seconds, opacity);
       GXCallDisplayList(piece.commands.data(), static_cast<u32>(piece.commands.size()));
     }
   }

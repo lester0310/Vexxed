@@ -753,6 +753,12 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
     Swim(settings, world, controls);
     return EndStep(before);
   }
+  if (action == Action::Celebrate) {
+    if (m_actionTime < kCelebrates)
+      return;
+    onGround = false; // the ground may have moved
+    return Change(Action::Fall);
+  }
   if (IsSuffering()) {
     const Vector before = position;
     m_wall.reset();
@@ -1148,6 +1154,8 @@ Clip Vexx::CurrentClip(const VexxSettings& settings) const {
     return Clip::GetUp;
   case Action::Die:
     return Clip::Die;
+  case Action::Celebrate:
+    return Clip::Celebrate;
   case Action::PoleSit:
     return m_landsOnPole ? Clip::PoleLand : Clip::PoleSit;
   }

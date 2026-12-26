@@ -18,6 +18,7 @@ constexpr float kPi = 3.14159265f;
 constexpr std::uint32_t kRendered = 64, kCollision = 128; // settings, as in A_SON and A_SOFF
 constexpr std::uint32_t kCarries = 256;                   // of TYPE: others can stand on it and move with it
 constexpr int kDayMinutes = 24 * 60;
+constexpr int kChooseOwn = 13; // FNC of the event "Hist": the value becomes the own one of the target
 
 Vector ColumnOf(const Matrix& m, std::size_t i) { return Direction({m[0][i], m[1][i], m[2][i]}, {}); }
 
@@ -180,6 +181,14 @@ LevelLinks::LevelLinks(const LinkedLevel& level, std::uint32_t seed, SavedValues
     if (from.light)
       m_lights.emplace_back(i, *from.light);
     object.counters.assign(static_cast<std::size_t>(from.counters.value_or(type.counters)), 0);
+    object.own = from.own;
+    if (from.isSpare) {
+      state.isRemoved = true;
+      object.gravity = type.gravity;
+      m_spares.push_back(i);
+    }
+    if (!type.balls.empty())
+      m_pickups.push_back(i);
     if (from.id != 0)
       m_byId[from.id] = i; // the last one wins, as in LinkedLevel::FindById
 
@@ -296,6 +305,7 @@ void LevelLinks::Update(float seconds, const Visitor* vexx, float day, Output& o
   if (vexx) {
     UpdateRegions();
     UpdateTouches();
+    TakePickups();
   }
   // Those that are added meanwhile stand at the end, and begin with the next frame.
   for (std::size_t i = 0, count = m_active.size(); i < count; ++i)
@@ -460,7 +470,7 @@ bool LevelLinks::IsIdle(const Object& object) const {
   const bool isHeld = state.heldFor < 0;
   return state.hiddenFor == 0 && state.heldFor <= 0 && object.timer <= 0 && object.changes.empty() && object.runner.IsIdle() &&
          object.drives.empty() && (isHeld || object.motions.empty()) &&
-         (!state.isOn || (state.spin == Vector{} && (isHeld || !object.follower.IsMoving())));
+         state.speed == Vector{} && object.gravity == 0 && (!state.isOn || (state.spin == Vector{} && (isHeld || !object.follower.IsMoving())));
 }
 
 void LevelLinks::UpdateObject(std::size_t object, float seconds) {
@@ -481,6 +491,10 @@ void LevelLinks::UpdateObject(std::size_t object, float seconds) {
     one.state.degrees = one.state.degrees + one.state.spin * seconds;
     SetPlace(object);
   }
+  if (one.state.speed != Vector{} || one.gravity != 0)
+    Fly(object, seconds);
+  if (!one.state.IsActive())
+    return;
   // Setting a channel causes nothing, so the list stays as it is.
   std::erase_if(one.changes, [&](Change& change) { return !AdvanceChange(object, change, seconds); });
   if (one.state.heldFor == 0)
@@ -513,7 +527,7 @@ int LevelLinks::History(const std::string& file, int item) const {
 
 std::optional<float> LevelLinks::ReadChannel(std::size_t object, int channel) const {
   // CMachinePartFormula::InputChannelType
-  constexpr int kInX = 2, kInAngleX = 8, kInSpinX = 11, kInScale = 14, kInScaleX = 17, kInOpacity = 19, kInHasPassenger = 20,
+  constexpr int kInX = 2, kInAngleX = 8, kInSpinX = 11, kInSpeedX = 22, kInScale = 14, kInScaleX = 17, kInOpacity = 19, kInHasPassenger = 20,
                 kInFractionOfDay = 36, kInFogThickness = 39, kOutFogThickness = 32,
                 kInStrength = 45, kInBlue = 48, kOutStrength = 39,
                 kInTuningRed = 57, kInTuning = 71, kOutTuningRed = 49, kInSignedAngleX = 54, kInWorldX = 62;
@@ -527,6 +541,8 @@ std::optional<float> LevelLinks::ReadChannel(std::size_t object, int channel) co
     return std::remainder(state.degrees[at(kInAngleX)], 360.0f);
   if (channel >= kInSpinX && channel < kInSpinX + 3)
     return state.spin[at(kInSpinX)];
+  if (channel >= kInSpeedX && channel < kInSpeedX + 3)
+    return state.speed[at(kInSpeedX)];
   if (channel >= kInScale && channel <= kInScaleX)
     return state.scale[at(kInScale) % 3];
   if (channel == kInOpacity)
@@ -567,7 +583,8 @@ std::optional<bool> LevelLinks::Holds(std::size_t self, const LinkCondition& con
     case ConditionKind::History: {
       const std::uint32_t uses = values.Bits("f"); // of the numbers of counters
       const auto low = (uses & 1) != 0 ? counter(first) : first, high = (uses & 2) != 0 ? counter(second) : second;
-      return low && high && TestInteger(test, History(values.Text("h"), values.Integer("n")), *low, *high);
+      const auto [file, item] = ValueOf(target, values.Text("h"), values.Integer("n"));
+      return low && high && TestInteger(test, History(file, item), *low, *high);
     }
     case ConditionKind::Counter: {
       const auto value = counter(values.Integer("n"));
@@ -613,6 +630,8 @@ std::vector<std::size_t> LevelLinks::FindTargets(LinkTarget target, std::uint32_
       return m_objects[self].fixed.to == kNone ? std::vector<std::size_t>() : std::vector{m_objects[self].fixed.to};
     case LinkTarget::DrivenByThis:
       return m_objects[self].carried.empty() ? std::vector<std::size_t>() : std::vector{m_objects[self].carried[0]};
+    case LinkTarget::SpawnedByThis:
+      return m_objects[self].spawned == kNone ? std::vector<std::size_t>() : std::vector{m_objects[self].spawned};
     case LinkTarget::Named:
       return m_level.FindTargets(target, id, name, self);
     default:
@@ -623,12 +642,14 @@ std::vector<std::size_t> LevelLinks::FindTargets(LinkTarget target, std::uint32_
 void LevelLinks::Happen(std::size_t self, const LinkEvent& event, std::uint32_t other) {
   if (event.kind == EventKind::SpawnParticle)
     return StartEffects(self, event, other);
-  if (event.kind == EventKind::History)
-    return ChangeHistory(event.parameters);
+  if (event.kind == EventKind::History && !event.parameters.Text("hstf").empty() && event.parameters.Integer("fnc") != kChooseOwn)
+    return ChangeHistory(self, event.parameters);
   if (event.kind == EventKind::HistoryCopy)
     return CopyHistory(event.parameters);
   if (event.kind == EventKind::Level)
     return ChangeLevel(event.parameters);
+  if (event.kind == EventKind::Damage && event.parameters.Number("damage") < 0)
+    return m_output->Heal(static_cast<float>(-event.parameters.Number("damage")));
   if (event.kind == EventKind::VexxDamage || event.kind == EventKind::Damage)
     return m_output->Strike(self, event);
   for (const std::size_t target : FindTargets(event.target, event.id, event.targetName, self, other))
@@ -650,6 +671,12 @@ void LevelLinks::Apply(std::size_t self, const LinkEvent& event, std::size_t tar
     return m_output->PlaySound(target, event);
   if (event.kind == EventKind::ScreenFlash)
     return m_output->StartFlash(target, event);
+  if (event.kind == EventKind::SpawnActor)
+    return Spawn(self, event, target);
+  if (event.kind == EventKind::History)
+    return ChangeHistory(target, parameters);
+  if (target == m_vexx.object && event.kind == EventKind::ChangeMode)
+    return m_output->ChangeVexx(parameters.Text("new"));
   if (target == m_vexx.object) // the others would take him away from the player
     return;
 
@@ -736,7 +763,8 @@ void LevelLinks::StartEffects(std::size_t self, const LinkEvent& event, std::uin
 
 void LevelLinks::ChangeState(std::size_t object, const State& next) {
   State& state = m_objects[object].state;
-  const bool isDifferent = state.IsDrawn() != next.IsDrawn() || state.IsSolid() != next.IsSolid() || state.ShowsEffects() != next.ShowsEffects();
+  const bool isDifferent = state.IsDrawn() != next.IsDrawn() || state.IsSolid() != next.IsSolid() || state.ShowsEffects() != next.ShowsEffects() ||
+                           state.opacity != next.opacity;
   state = next;
   Work(object); // it may have waited for this
   if (isDifferent)
@@ -909,12 +937,16 @@ void LevelLinks::ChangeMode(std::size_t object, const LinkParameters& parameters
   Handle(object, trigger);
 }
 
-void LevelLinks::ChangeHistory(const LinkParameters& parameters) {
-  const std::string file = SavedName(parameters.Text("hstf"));
-  const int item = parameters.Integer("itm"), change = parameters.Integer("val"), action = parameters.Integer("fnc");
+void LevelLinks::ChangeHistory(std::size_t target, const LinkParameters& parameters) {
+  const auto [file, item] = ValueOf(target, parameters.Text("hstf"), parameters.Integer("itm"));
+  const int change = parameters.Integer("val"), action = parameters.Integer("fnc");
+  if (action == kChooseOwn) {
+    m_objects[target].own = {file, item};
+    return;
+  }
   if (action == 2 && !file.empty())
     return ResetHistory(file, item, (parameters.Bits("f") & 1) != 0);
-  if (file.empty() || item == 0) // the item of the object itself is not known
+  if (file.empty() || item == 0)
     return;
   const int value = History(file, item);
   const bool isQuiet = (parameters.Bits("f") & 1) != 0;
@@ -1020,6 +1052,8 @@ float LevelLinks::GetChannel(std::size_t object, int channel) const {
     return state.spin[at(kSpinX)];
   if (channel >= kScaleX && channel <= kScale)
     return state.scale[at(kScaleX) % 3];
+  if (channel >= kSpeedX && channel < kSpeedX + 3)
+    return state.speed[at(kSpeedX)];
   return channel == kOpacity ? state.opacity : 0; // also the local ones, as in the original
 }
 
@@ -1051,6 +1085,14 @@ void LevelLinks::SetChannel(std::size_t object, int channel, float value) {
     state.scale = {value, value, value};
   else if (channel >= kSpinX && channel < kSpinX + 3) {
     state.spin[at(kSpinX)] = value;
+    return Work(object);
+  } else if (channel >= kSpeedX && channel < kLocalSpeedX + 3 && m_level.objects[object].isSpare) {
+    if (channel < kLocalSpeedX) {
+      state.speed[at(kSpeedX)] = value;
+    } else {
+      const Vector axis = ColumnOf(state.place, at(kLocalSpeedX));
+      state.speed = state.speed + axis * (value - Dot(state.speed, axis));
+    }
     return Work(object);
   } else if (channel == kOpacity) {
     State next = state;

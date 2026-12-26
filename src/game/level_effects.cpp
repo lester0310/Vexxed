@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <map>
+#include <set>
 #include <utility>
 
 namespace vexxed {
@@ -83,6 +84,23 @@ struct PathSettings {
   std::uint32_t Id() const { return slides ? 0 : id; }
 };
 
+void Apply(const TextPart& settings, LinkedLevel::OwnValue& own) {
+  if (const TextPart* file = settings.Find("a_hif"); file && !file->text.empty())
+    own.file = FileName(file->text);
+  own.item = static_cast<int>(std::clamp(ReadNumber(settings, "a_hii", own.item), -1e6, 1e6));
+}
+
+// Those that only show where something is, or that others use, have the bit 1 in FLAG.
+void ReadBalls(const TextPart& shapes, std::vector<LinkedLevel::Ball>& balls) {
+  for (const TextPart& shape : shapes.parts) {
+    const TextPart *kind = shape.Find("type"), *settings = shape.Find("prps");
+    if (shape.name != "coll" || !kind || !SameName(kind->text, "S") ||
+        (static_cast<int>(Real(ReadNumber(settings && settings->Find("flag") ? *settings : shape, "flag", 0))) & 1) != 0)
+      continue;
+    balls.push_back({ReadVector(shape, "pos", {}), ReadVector(shape, "size", {})[0] / 2});
+  }
+}
+
 class Loader {
 public:
   Loader(LinkedLevel& level, const Level::ReadFile& read) : m_level(level), m_read(read) {}
@@ -97,6 +115,7 @@ public:
     LevelFog fog;
     std::optional<LevelLight> light;
     SpotShadow shadow;
+    LinkedLevel::OwnValue own;
   };
   struct Origin {
     Vector position{}, degrees{}, scale{1, 1, 1};
@@ -126,6 +145,24 @@ public:
       if ((part.name == "actor" || part.name == "fragment") && !AddObject(part, origin, depth, error))
         return false;
     return true;
+  }
+
+  void AddSpares(const std::string& name, int count) {
+    std::string error;
+    const Type* type = FindType(name, error);
+    for (int i = 0; type && i < count; ++i) {
+      LinkedLevel::Object& object = m_level.objects.emplace_back();
+      object.type = type->shared;
+      object.scale = type->scale;
+      object.region = type->region;
+      object.shadow = type->shadow;
+      object.own = type->own;
+      object.opacity = type->showing.opacity;
+      object.isRendered = type->showing.isRendered;
+      object.isSolid = type->showing.isSolid;
+      object.showsEffects = type->showing.ShowsEffects();
+      object.isSpare = true;
+    }
   }
 
 private:
@@ -171,6 +208,8 @@ private:
       else if (part.name == "actor_variables") {
         type.showing.Apply(part);
         Apply(part, type.region);
+        Apply(part, type.own);
+        out.gravity = Real(ReadNumber(part, "gravity", 0));
         type.path.Apply(part);
         type.fog.Apply(part);
         type.shadow.Apply(part);
@@ -182,6 +221,8 @@ private:
         out.counters = static_cast<int>(std::clamp(ReadNumber(part, "counters", 0), 0.0, 1000.0));
       }
     }
+    if (const TextPart* shapes = actor->Find("cols"); shapes && (out.kinds & LinkedLevel::kPickup) != 0)
+      ReadBalls(*shapes, out.balls);
     return type;
   }
 
@@ -226,11 +267,13 @@ private:
     Showing showing = type->showing;
     object.region = type->region;
     object.shadow = type->shadow;
+    object.own = type->own;
     PathSettings path = type->path;
     path.Apply(part);
     if (const TextPart* settings = part.Find("actor_variables")) {
       showing.Apply(*settings);
       Apply(*settings, object.region);
+      Apply(*settings, object.own);
       path.Apply(*settings);
       object.shadow.Apply(*settings);
       if (type->shared->creature)
@@ -274,6 +317,43 @@ private:
   std::map<std::string, std::optional<std::vector<TextPart>>> m_lists;
 };
 
+// Creatures, tools and lights that events make are not supported yet: only what Vexx can take, and what helps with that.
+int CountSpares(const std::string& file) {
+  const auto isIn = [&](const char* folder) { return file.find(folder) != std::string::npos; };
+  if (isIn("\\shard_picked\\"))
+    return 12; // each is there for a second
+  if (isIn("\\pickups\\health\\"))
+    return 6;
+  return isIn("\\pickups\\") || isIn("\\shardheartget\\") ? 1 : 0;
+}
+
+// What the event "SpawnActor" needs while the game runs
+void AddSpares(LinkedLevel& level, Loader& loader) {
+  std::set<std::string> files;
+  std::set<const LinkedLevel::Type*> types;
+  const auto look = [&](const LinkSet& links) {
+    for (const Link& link : links.All())
+      for (const LinkEvent& event : link.events)
+        if (event.kind == EventKind::SpawnActor)
+          files.insert(LinkedLevel::SpawnedFile(event));
+  };
+  std::set<std::string> added;
+  for (std::size_t i = 0; i < level.objects.size(); ++i) { // also those that are added meanwhile
+    files.clear();
+    look(level.objects[i].links);
+    if (const auto type = level.objects[i].type; types.insert(type.get()).second) {
+      look(type->links.links);
+      for (const auto& timed : type->links.timed)
+        look(timed.links);
+      if (type->creature)
+        files.insert(LinkedLevel::kHealth);
+    }
+    for (const std::string& file : files)
+      if (const int count = CountSpares(file); count > 0 && added.insert(file).second)
+        loader.AddSpares(file, count);
+  }
+}
+
 Vector PositionOf(const Matrix& matrix) { return {matrix[0][3], matrix[1][3], matrix[2][3]}; }
 void SetPosition(Matrix& matrix, const Vector& position) {
   for (std::size_t i = 0; i < 3; ++i)
@@ -292,8 +372,30 @@ std::optional<LinkedLevel> LinkedLevel::Load(const std::string& name, const Leve
   for (const std::string& list : type->lists)
     if (!loader.AddList(list, nullptr, 0, error))
       return std::nullopt;
+  AddSpares(level, loader);
   return level;
 }
+
+std::vector<Level::Object> LinkedLevel::Spares() const {
+  std::vector<Level::Object> spares;
+  for (std::size_t i = 0; i < objects.size(); ++i) {
+    const Type& type = *objects[i].type;
+    if (!objects[i].isSpare || type.model.empty())
+      continue;
+    Level::Object& object = spares.emplace_back();
+    object.model = type.model;
+    object.place = kNoChange;
+    object.number = i;
+    if (type.isCharacter && !type.modes.empty()) {
+      object.animation = type.modes[0].animation;
+      object.animationSpeed = type.modes[0].speed;
+      object.repeats = type.modes[0].repeats;
+    }
+  }
+  return spares;
+}
+
+std::string LinkedLevel::SpawnedFile(const LinkEvent& event) { return FileName(event.parameters.Text("actor")); }
 
 std::size_t LinkedLevel::FindById(std::uint32_t id) const {
   // Of several with the same number, the original keeps the last.

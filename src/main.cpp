@@ -373,7 +373,7 @@ struct Scene {
     float daySeconds = 0; // see Options
     float seconds = 0; // since the start of the level
   };
-  struct Door { // to another level
+  struct Door { // to another level; without a name, this one begins again
     std::string level, entrance;
   };
   std::optional<Door> door; // Vexx has gone through it
@@ -719,7 +719,15 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
       [&scene](std::size_t character) -> const std::vector<vexxed::Matrix>& { return scene.movements[character].bones; }, setMode,
       [&scene](const std::string& level, const std::string& entrance) { scene.door = Scene::Door{level, entrance}; }, saved,
       [&scene](std::size_t object, const vexxed::LinkEvent& event, const vexxed::Matrix& place) { StrikeVexx(scene, object, event, place); },
-      scene.menus});
+      scene.menus,
+      [&scene](float health) {
+        if (scene.vexx)
+          scene.vexx->play.SetHealth(std::min(scene.vexx->play.Get().health + health, vexxed::Vexx::kMostHealth));
+      },
+      [&scene](const std::string& mode) {
+        if (scene.vexx && vexxed::SameName(mode, "activate_shaman"))
+          scene.vexx->play.Celebrate();
+      }});
   if (scene.firstValues)
     scene.reactions->Links().SetFirstValues(scene.firstValues);
   for (std::size_t i = 0; i < objects.size(); ++i)
@@ -1189,6 +1197,8 @@ void UpdateCreatures(Scene& scene, float passed, bool isJumpHeld) {
       reactions.Tell(object, trigger);
       trigger.kind = vexxed::CauseKind::KilledByVexx;
       reactions.Tell(object, trigger);
+      if (constexpr std::uint32_t kUsual = 32, kBoss = 64; (scene.links->objects[object].type->kinds & (kUsual | kBoss)) == kUsual)
+        reactions.Spawn(vexxed::LinkedLevel::kHealth, creature.position); // CCreature::HandleDeath
       break;
     case Kind::Gone: reactions.RemoveCreature(object); break;
     case Kind::Touched: break; // TODO: the cause Collided
@@ -1296,11 +1306,36 @@ void MoveVexx(Scene& scene, const vexxed::CameraControls& controls, float passed
     placed.places.push_back(play.Place());
 }
 
+constexpr char kGameValues[] = "data\\history\\game.hst";
+enum GameValue { kLives = 1, kHealth = 2, kShards = 7, kJars = 8, kHearts = 9 };
+
+// After MoveVexx: what it means for the saved values and the level if he has died, or has taken a heart
+void UpdateLife(Scene& scene) {
+  auto& play = scene.vexx->play;
+  auto& links = scene.reactions->Links();
+  const bool hasDied = play.TakeDeath();
+  if (hasDied) {
+    // TODO: without lives, the game is over and starts again with nothing.
+    const auto first = scene.firstValues ? scene.firstValues->find({kGameValues, kLives}) : vexxed::LevelLinks::SavedValues::const_iterator();
+    const int lives = links.Saved(kGameValues, kLives), full = scene.firstValues && first != scene.firstValues->end() ? first->second : 5;
+    links.SetSaved(kGameValues, kLives, lives > 1 ? lives - 1 : full);
+    scene.door = Scene::Door{}; // the same level again
+  }
+  links.SetSaved(kGameValues, kHealth, static_cast<int>(hasDied ? vexxed::Vexx::kMostHealth : play.Get().health));
+  for (const auto& change : play.Changes())
+    if (change.from == vexxed::Vexx::Action::Celebrate) {
+      // The original saves the game now, and goes to the hub. Its black screen would stay until then.
+      scene.flashes = {};
+      scene.flashes.Start({{}, 1, 0, 0, 1});
+    }
+}
+
 void UpdateReactions(Scene& scene, float passed, const Mtx& view) {
   const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Movement);
   std::optional<vexxed::LevelReactions::Vexx> vexx;
   if (scene.vexx && scene.vexxEffects)
-    vexx.emplace(vexxed::LevelReactions::Vexx{scene.vexx->play.Get(), scene.vexx->play.Place(), scene.vexxEffects->object});
+    vexx.emplace(vexxed::LevelReactions::Vexx{scene.vexx->play.Get(), scene.vexx->play.Place(), scene.vexxEffects->object,
+                                               &scene.levelCharacters[scene.vexx->number].character, &scene.vexxEffects->bones});
   scene.reactions->Update(passed, vexx ? &*vexx : nullptr, scene.sky.clock.Fraction());
   if (scene.reactions->Carried() && vexx) {
     scene.vexx->play.Carry(*scene.reactions->Carried());
@@ -1327,9 +1362,6 @@ void LoadSpots(vexxed::GameFiles& files, TextureCache& cache, Scene& scene) {
   scene.level.push_back({std::move(*model), std::move(textures), {}});
 }
 
-constexpr char kGameValues[] = "data\\history\\game.hst";
-enum GameValue { kLives = 1, kHealth = 2, kShards = 7, kJars = 8, kHearts = 9 };
-
 // The game's lists of saved values
 std::map<std::string, vexxed::SavedValueList> ReadSavedValueLists(vexxed::GameFiles& files) {
   std::map<std::string, vexxed::SavedValueList> lists;
@@ -1350,7 +1382,7 @@ void UpdateHud(Scene& scene, float passed) {
   vexxed::HudValues values;
   if (scene.reactions) {
     const auto saved = [&](int item) { return scene.reactions->Links().Saved(kGameValues, item); };
-    values = {saved(kHearts), saved(kJars), saved(kShards), saved(kLives)};
+    std::tie(values.hearts, values.jars, values.shards, values.lives) = std::tuple(saved(kHearts), saved(kJars), saved(kShards), saved(kLives));
   }
   values.health = vexx.health;
   if (const auto air = vexx.AirLeft())
@@ -1404,6 +1436,9 @@ bool LoadLevel(vexxed::GameFiles& files, const Options& options, const vexxed::L
   for (const auto& object : level->laterObjects)
     if (scene.links && shownLater[object.number])
       add(object, true);
+  const auto spares = scene.links && options.play ? scene.links->Spares() : std::vector<vexxed::Level::Object>();
+  for (const auto& object : spares)
+    add(object, true);
   std::vector<std::vector<std::size_t>> modelObjects, characterObjects; // the numbers of those in `scene`
   TextureCache cache;
   std::size_t objects = 0, characters = 0;
@@ -1470,6 +1505,8 @@ bool LoadLevel(vexxed::GameFiles& files, const Options& options, const vexxed::L
   if (options.play) {
     LoadVexxEffects(files, cache, scene);
     LoadCreatures(files, characterObjects, scene);
+    if (scene.reactions) // those that he had when he left the level before
+      scene.vexx->play.SetHealth(std::clamp(static_cast<float>(scene.reactions->Links().Saved(kGameValues, kHealth)), 1.0f, vexxed::Vexx::kMostHealth));
     if (!(scene.hud = vexxed::Hud::Load(files, error)))
       std::fprintf(stderr, "WARNING: The health is not shown: %s\n", error.c_str());
   }
@@ -1682,6 +1719,8 @@ void DrawScene(const Options& options, Scene& scene, long frame, float seconds, 
     MoveCharacters(scene, seconds);
     if (scene.creatures)
       PoseCreatures(scene, passed);
+    if (scene.reactions && scene.vexx && !scene.isFlying)
+      UpdateLife(scene);
     if (scene.reactions)
       UpdateReactions(scene, passed, view);
     {
@@ -1872,14 +1911,16 @@ vexxed::CameraControls BenchmarkControls(long frame) {
 // Loads the level behind a door, and changes the options to it. Returns nothing, and a message in `error`, if that fails.
 std::unique_ptr<Scene> GoThrough(const Scene::Door& door, Options& options, const Scene& before, std::string& error) {
   Options changed = options;
-  changed.level = door.level;
-  changed.entrance = door.entrance;
-  changed.from.reset();
+  if (!door.level.empty()) {
+    changed.level = door.level;
+    changed.entrance = door.entrance;
+    changed.from.reset();
+  }
   auto scene = std::make_unique<Scene>();
   scene->firstValues = before.firstValues;
   if (!LoadScene(changed, before.reactions ? before.reactions->Links().Saved() : vexxed::LevelLinks::SavedValues{}, *scene, error))
     return nullptr;
-  std::printf("Vexx goes to %s, entrance \"%s\"\n", door.level.c_str(), door.entrance.c_str());
+  std::printf("Vexx goes to %s, entrance \"%s\"\n", changed.level.c_str(), changed.entrance.c_str());
   std::fflush(stdout);
   scene->flashes.Start({{}, 1, 0, 0, 1}); // CJinxedLevel::Setup: the picture comes out of the dark
   scene->showsTimes = before.showsTimes;

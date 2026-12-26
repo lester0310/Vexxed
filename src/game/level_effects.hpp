@@ -50,6 +50,17 @@ struct LinkedLevel {
     float speed = 1;
     bool repeats = true;
   };
+  struct Ball { // a part of the shape of an object that is not a model, in its own space
+    std::array<float, 3> middle{};
+    float radius = 0;
+  };
+  // Where the saved values keep whether this has been collected: a file as in LevelLinks::SavedName, and a number in it
+  struct OwnValue {
+    std::string file;
+    int item = 0;
+  };
+  static constexpr std::uint32_t kPickup = 512; // of Type::kinds: Vexx takes it when he touches it
+
   struct Type {
     std::string file;
     std::string code;  // ACTOR_CODE: the kind of object, such as BoxRegion
@@ -61,6 +72,8 @@ struct LinkedLevel {
     bool isCharacter = false; // its model has a skeleton: hot points with a bone move with it
     float ground = 0;         // as in Level: the model of a character stands this much below its position
     std::vector<HotPoint> hotPoints;
+    std::vector<Ball> balls; // only of pickups
+    float gravity = 0;       // of the usual one. Only spares fall.
     TypeLinks links;
     std::optional<TextPart> creature; // all its settings, if its code starts with "Creature:"
     std::optional<TextPart> widget;   // the same for a text or picture of a menu: its code is "Widget"
@@ -85,6 +98,8 @@ struct LinkedLevel {
     std::optional<int> counters = {};      // how many it has, if that is not as in its type
     int group = 0; // that the event "Group." shows and hides together; 0: none
     std::uint32_t pathId = 0; // of the path that it follows from the start; 0: none
+    OwnValue own = {};
+    bool isSpare = false; // it is not there until the event "SpawnActor" needs one of its type
     std::optional<LevelLight> light = {}; // if it is one
     SpotShadow shadow = {};
   };
@@ -94,10 +109,13 @@ struct LinkedLevel {
   LevelFog fog; // at the start
 
   static constexpr std::size_t kNone = static_cast<std::size_t>(-1);
+  static constexpr char kHealth[] = "data\\actors\\pickups\\health\\health.atr"; // what a creature leaves behind
+  static std::string SpawnedFile(const LinkEvent& event); // the type of what "SpawnActor" makes
 
   // As Level::Load. Objects whose type is not on the disc are left out.
   static std::optional<LinkedLevel> Load(const std::string& name, const Level::ReadFile& read, std::string& error);
 
+  std::vector<Level::Object> Spares() const; // how those that have a model look
   std::size_t FindById(std::uint32_t id) const; // kNone if there is no such object
   // Null if there is no such path. Of several, the first counts.
   const LevelPath* FindPath(std::uint32_t id) const;

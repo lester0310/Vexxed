@@ -46,11 +46,15 @@ public:
     // The animation of an object strikes. `place`: that of the hot point which the event names
     std::function<void(std::size_t object, const LinkEvent&, const Matrix& place)> strike{};
     LevelLinks::Output* menus = nullptr; // gets what only menus can do; must stay where it is
+    std::function<void(float health)> heal{};              // Vexx
+    std::function<void(const std::string& mode)> changeVexx{}; // he shall do this
   };
   struct Vexx {
     const vexxed::Vexx& body;
     Matrix place; // Play::Place
     std::size_t object;
+    const Character* character; // how he looks, and his bones as they are now
+    const std::vector<Matrix>* bones;
   };
 
   explicit LevelReactions(Scene scene) : m_scene(std::move(scene)), m_links(m_scene.level, 1, std::move(m_scene.saved)) {}
@@ -90,6 +94,7 @@ public:
   void SetCreatureMode(std::size_t object, std::string_view mode) { m_links.SetCreatureMode(object, mode, *this); }
   void Tell(std::size_t object, const LinkTrigger& trigger) { m_links.Tell(object, trigger, *this); }
   void RemoveCreature(std::size_t object) { m_links.RemoveCreature(object, *this); }
+  void Spawn(const std::string& type, const Vector& position) { m_links.Spawn(type, position, *this); }
 
 private:
   struct Group { // objects that are drawn together
@@ -117,6 +122,16 @@ private:
   void PlaySound(std::size_t object, const LinkEvent& event) override;
   void StartFlash(std::size_t object, const LinkEvent& event) override;
   void Strike(std::size_t object, const LinkEvent& event) override;
+  void Heal(float health) override {
+    if (m_scene.heal)
+      m_scene.heal(health);
+  }
+  void ChangeVexx(const std::string& mode) override {
+    if (m_scene.changeVexx)
+      m_scene.changeVexx(mode);
+  }
+  std::optional<Bump> FindBump(const Vector& from, const Vector& way, float radius) override;
+  std::optional<Vector> FindHotPoint(std::size_t object, int hotPoint) override;
   void GoToLevel(const std::string& level, const std::string& entrance) override { m_scene.goToLevel(level, entrance); }
   bool ChangeLevels(const LevelLinks::LevelChange& change) override { return m_scene.menus && m_scene.menus->ChangeLevels(change); }
   void ChangeWidget(std::size_t object, const LinkEvent& event) override {
@@ -161,6 +176,8 @@ private:
   std::map<std::string, std::size_t> m_effectNumbers; // of the files
   std::vector<Effect> m_effects;                      // those that belong to an object
   LevelLinks::Visitor m_visitor;
+  const Character* m_vexxCharacter = nullptr; // only during Update
+  const std::vector<Matrix>* m_vexxBones = nullptr;
   LevelSounds* m_sounds = nullptr;
   std::optional<Matrix> m_carried;
   std::optional<std::size_t> m_held; // what Vexx holds on to, in SolidWorld::Objects()
