@@ -53,6 +53,12 @@ struct Showing {
   bool ShowsEffects() const { return !isHidden && !isInvisible; }
 };
 
+void Apply(const TextPart& settings, RegionSettings& region) {
+  region.density = Real(ReadNumber(settings, "density", region.density));
+  region.drag = Real(ReadNumber(settings, "drag", region.drag));
+  region.isOn = ReadNumber(settings, "turnon", region.isOn ? 1 : 0) != 0;
+}
+
 class Loader {
 public:
   Loader(LinkedLevel& level, const Level::ReadFile& read) : m_level(level), m_read(read) {}
@@ -62,6 +68,7 @@ public:
     std::vector<std::string> lists; // of objects that belong to it
     Vector scale{1, 1, 1};
     Showing showing;
+    RegionSettings region;
   };
   struct Origin {
     Vector position{}, degrees{}, scale{1, 1, 1};
@@ -104,8 +111,11 @@ private:
     LinkedLevel::Type& out = *type.shared;
     out.file = name;
     out.links = ReadTypeLinks(*file);
-    if (const TextPart* model = actor->Find("actor_mesh"))
-      out.isCharacter = CleanFileName(model->text).ends_with(".atf");
+    if (const TextPart* code = actor->Find("actor_code"))
+      out.code = code->text;
+    if (const TextPart* model = actor->Find("actor_mesh"); model && !model->text.empty())
+      out.model = FileName(model->text);
+    out.isCharacter = out.model.ends_with(".atf");
     out.ground = Real(ReadNumber(*actor, "grnd_y", 0));
     type.scale = ReadVector(*actor, "scale", type.scale);
     if (const TextPart* points = actor->Find("hotps"))
@@ -118,8 +128,10 @@ private:
     for (const TextPart& part : actor->parts) {
       if (part.name == "actorinstances" && !part.text.empty())
         type.lists.push_back(FileName(part.text));
-      else if (part.name == "actor_variables")
+      else if (part.name == "actor_variables") {
         type.showing.Apply(part);
+        Apply(part, type.region);
+      }
     }
     return type;
   }
@@ -146,8 +158,11 @@ private:
                                {place.scale[0] * type->scale[0], place.scale[1] * type->scale[1], place.scale[2] * type->scale[2]});
     object.links = ReadLinks(part);
     Showing showing = type->showing;
-    if (const TextPart* settings = part.Find("actor_variables"))
+    object.region = type->region;
+    if (const TextPart* settings = part.Find("actor_variables")) {
       showing.Apply(*settings);
+      Apply(*settings, object.region);
+    }
     object.showsEffects = showing.ShowsEffects();
     m_level.objects.push_back(std::move(object));
     if (depth == kMostLevels) {

@@ -19,10 +19,10 @@ const char* CameraInput::Help() {
 
 const char* CameraInput::PlayHelp() {
   return "Play as Vexx:\n"
-         "  Keyboard    W A S D move, Shift walks, Space jumps, E attacks, Q crouches, arrow keys turn the camera, R back to the start,\n"
+         "  Keyboard    W A S D move, Shift walks, Space jumps, E attacks and swims, Q crouches and dives, arrow keys turn the camera, R back to the start,\n"
          "              P fly through the level with the camera, or play again, V show the solid surfaces, F frame times\n"
          "  Mouse       hold a button and move it to turn the camera\n"
-         "  Controller  left stick moves, A jumps, B attacks, L crouches, right stick turns the camera, Y back to the start, Start flies or plays,\n"
+         "  Controller  left stick moves, A jumps, B attacks, L crouches and dives, R swims, right stick turns the camera, Y back to the start, Start flies or plays,\n"
          "              X solid surfaces\n";
 }
 
@@ -87,6 +87,7 @@ CameraControls CameraInput::Read() {
   controls.crouchHeld = m_held[SDL_SCANCODE_Q]; // Ctrl would clash with shortcuts of macOS
   controls.attack = m_attack;
   controls.attackHeld = m_held[SDL_SCANCODE_E];
+  controls.swim = controls.attackHeld ? 1.0f : 0.0f; // one key for both: he cannot attack in the water
   controls.slowly = controls.fast;
   m_mouseRight = m_mouseUp = m_wheel = 0;
   m_reset = m_walls = m_view = m_playing = m_times = m_jump = m_attack = false;
@@ -109,6 +110,7 @@ CameraControls CameraInput::Read() {
     controls.jumpHeld = controls.jumpHeld || (pad.button & PAD_BUTTON_A) != 0;
     controls.crouchHeld = controls.crouchHeld || (pad.button & PAD_TRIGGER_L) != 0 || pad.triggerLeft > kTrigger / 2;
     controls.attackHeld = controls.attackHeld || (pad.button & PAD_BUTTON_B) != 0;
+    controls.swim = std::max({controls.swim, std::min(pad.triggerRight / kTrigger, 1.0f), (pad.button & PAD_TRIGGER_R) != 0 ? 1.0f : 0.0f});
     buttons = pad.button;
   }
   const unsigned pressed = buttons & ~m_buttons;

@@ -37,15 +37,18 @@ void Play::Update(const VexxSettings& settings, const SolidWorld& world, const V
     m_vexx.Step(settings, world, now, m_camera.Yaw());
     if (m_vexx.action != before)
       m_changes.push_back({before, m_vexx.action, m_vexx.onGround});
-    m_camera.Step(world, m_vexx.position, m_vexx.velocity, {camera.turnRight, camera.turnUp, m_degreesRight, m_degreesUp});
+    m_camera.Step(world, m_vexx.position, m_vexx.velocity, {camera.turnRight, camera.turnUp, m_degreesRight, m_degreesUp},
+                  m_vexx.IsUnderWater() ? std::optional(m_vexx.Ahead()) : std::nullopt, m_vexx.IsAtSurface());
     m_jump = m_attack = false;
     m_degreesRight = m_degreesUp = 0;
-    if (m_vexx.position[1] < m_lowest)
+    if (m_vexx.position[1] < m_lowest || m_vexx.hasDrowned)
       Restart();
   }
 }
 
-Play::Moment Play::Now() const { return {m_vexx.position, m_camera.eye, m_camera.lookAt, m_vexx.yaw, m_vexx.lean}; }
+Play::Moment Play::Now() const {
+  return {m_vexx.position + Vector{0, m_vexx.bob, 0}, m_camera.eye, m_camera.lookAt, m_vexx.yaw, m_vexx.lean, m_vexx.bank};
+}
 
 Play::Moment Play::Between() const {
   const Moment now = Now();
@@ -53,7 +56,7 @@ Play::Moment Play::Between() const {
   const auto blend = [&](const Vector& from, const Vector& to) { return from + (to - from) * amount; };
   return {blend(m_last.position, now.position), blend(m_last.eye, now.eye), blend(m_last.lookAt, now.lookAt),
           m_last.yaw + std::remainder(now.yaw - m_last.yaw, 2 * 3.14159265f) * amount,
-          m_last.lean + (now.lean - m_last.lean) * amount};
+          m_last.lean + (now.lean - m_last.lean) * amount, m_last.bank + (now.bank - m_last.bank) * amount};
 }
 
 bool Play::IsCameraInside() const {
@@ -66,8 +69,11 @@ Matrix Play::Place() const {
   const float s = std::sin(moment.yaw), c = std::cos(moment.yaw);
   const auto& [x, y, z] = moment.position;
   const float ls = std::sin(moment.lean), lc = std::cos(moment.lean);
-  // He leans around the middle of his body, which is this much higher than the origin of the model.
-  const Matrix leaning = {{{1, 0, 0, 0}, {0, lc, -ls, -Vexx::kSole * lc}, {0, ls, lc, -Vexx::kSole * ls}}};
+  const float bs = std::sin(moment.bank), bc = std::cos(moment.bank);
+  // He leans around the middle of his body, which is this much higher than the origin of the model. First to the side
+  const Matrix leaning = {{{bc, -bs, 0, Vexx::kSole * bs},
+                           {lc * bs, lc * bc, -ls, -Vexx::kSole * lc * bc},
+                           {ls * bs, ls * bc, lc, -Vexx::kSole * ls * bc}}};
   return Multiply({{{c, 0, s, x}, {0, 1, 0, y}, {-s, 0, c, z}}}, leaning);
 }
 

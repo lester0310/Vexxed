@@ -36,7 +36,8 @@ bool PlaysOnce(Clip clip) {
   return clip == Clip::LandLight || clip == Clip::LandHard || clip == Clip::LandSplat || clip == Clip::WallJump ||
          clip == Clip::LedgeCatch || clip == Clip::PullUp || clip == Clip::LeapUpStart || clip == Clip::LeapUpCatch ||
          clip == Clip::LeapLeftStart || clip == Clip::LeapLeftCatch || clip == Clip::LeapRightStart || clip == Clip::LeapRightCatch ||
-         clip == Clip::PoleOnto || clip == Clip::PoleLand || (clip >= Clip::Slash1 && clip != Clip::ChargeHold && clip != Clip::Dive);
+         clip == Clip::PoleOnto || clip == Clip::PoleLand || clip == Clip::LeapToShore || clip == Clip::Drown ||
+         (clip >= Clip::Slash1 && clip <= Clip::DiveLand && clip != Clip::ChargeHold && clip != Clip::Dive);
 }
 
 bool IsAtLedge(Clip clip) {
@@ -104,7 +105,9 @@ const std::vector<Animation::Key>& VexxAnimator::Update(const Animations& animat
     m_pose = BlendPoses(TakePose(slow, m_time * slow.Length()), TakePose(fast, m_time * fast.Length()), walk.amount);
   } else {
     const float before = isNew ? m_time + kStart : m_time;
-    m_time += seconds * settings.Get(clip).speed;
+    // UnderwaterIdleAdvance: slower when he hardly moves
+    const float speed = clip == Clip::WaterIdle ? std::min(vector_math::Length(vexx.velocity) / settings.fastWaterSpeed + 0.4f, 1.0f) : 1;
+    m_time += seconds * settings.Get(clip).speed * speed;
     const Animation& animation = get(clip);
     // The jumps are a pose of only two pictures, over and over. Their sounds must not repeat 30 times a second. How the
     // original prevents that was not found.
@@ -121,6 +124,10 @@ const std::vector<Animation::Key>& VexxAnimator::Update(const Animations& animat
       m_pose[0].move[1] = animation.keys[0].move[1];
     if ((clip == Clip::Slash1 || clip == Clip::Slash2 || clip == Clip::Slash3) && !m_pose.empty())
       m_pose[0].move[2] = animation.keys[0].move[2];
+    if (clip == Clip::LeapToShore && !m_pose.empty()) {
+      m_pose[0].move[1] = animation.keys[0].move[1];
+      m_pose[0].move[2] = animation.keys[0].move[2];
+    }
   }
   constexpr float kReachTime = 0.1f;
   const auto holds = vexx.Holds();
@@ -168,6 +175,8 @@ void SetLedgeMoves(VexxSettings& settings, const Character& character, const Vex
   readWay(Clip::Slash1, settings.attack.slash1, 2, -1); // he looks towards smaller z
   readWay(Clip::Slash2, settings.attack.slash2, 2, -1);
   readWay(Clip::Slash3, settings.attack.slash3, 2, -1);
+  readWay(Clip::LeapToShore, settings.swim.leapUp);
+  readWay(Clip::LeapToShore, settings.swim.leapForward, 2, -1);
   for (const Clip clip : {Clip::ShimmyLeft, Clip::ShimmyRight}) {
     const Animation& animation = get(clip);
     if (animation.frames < 2 || character.bones.size() != animation.bones || animation.bones <= kArms[0].hand)

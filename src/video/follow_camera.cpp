@@ -18,6 +18,7 @@ constexpr float kStep = 1.0f / 60;
 constexpr float kNear = 3.2f, kWanted = FollowCamera::kDistance, kFar = 6;
 constexpr float kFastest = 0.5f; // part of the way in one step
 constexpr float kHeight = 1;     // above the target
+constexpr float kHeightAtSurface = 1.5f; // WaterSurfaceIdleSetup in fn_8016f20c.cpp
 
 float Blend(float from, float to, float amount) { return from + (to - from) * amount; }
 float Line(float x0, float y0, float x1, float y1, float x) { return y0 + (y1 - y0) * std::clamp((x - x0) / (x1 - x0), 0.0f, 1.0f); }
@@ -31,14 +32,15 @@ float FollowSpeed(float distance) {
   return Line(kWanted, 0, kFar, kFastest, distance);
 }
 
-// DesiredPositionVerticalBlendSpeed. `above`: how much higher than the target the camera is
-float HeightSpeed(float above, float distance, bool isMoving, bool isPlayer) {
+// DesiredPositionVerticalBlendSpeed. `above`: how much higher than the target the camera is. It must not stay below the
+// surface of the water.
+float HeightSpeed(float above, float distance, bool isMoving, bool isPlayer, bool isAtSurface) {
   constexpr float kSlow = 0.003f;
   if (isPlayer || distance < kWanted - 0.01f)
     return 0.1f;
   if (!isMoving)
     return kSlow;
-  return above > 0 ? Line(0, kSlow, 4, 0.05f, above) : Line(-2, kSlow, -3, 0.8f, above);
+  return above > 0 ? Line(0, kSlow, 4, 0.05f, above) : Line(isAtSurface ? 0.0f : -2.0f, kSlow, -3, 0.8f, above);
 }
 
 // Turns something around the vertical axis.
@@ -65,19 +67,23 @@ void FollowCamera::Start(const Vector& target, float yaw) {
 
 float FollowCamera::Yaw() const { return std::atan2(eye[0] - lookAt[0], eye[2] - lookAt[2]); }
 
-void FollowCamera::Step(const SolidWorld& world, const Vector& target, const Vector& velocity, const FollowControls& controls) {
+void FollowCamera::Step(const SolidWorld& world, const Vector& target, const Vector& velocity, const FollowControls& controls,
+                        const std::optional<Vector>& underWater, bool isAtSurface) {
   const float speed = Length(velocity);
 
   // Where it looks. UpdateCameraTrackingPosition and UpdateLookatYBlend
   constexpr float kRunSpeed = 6, kAhead = 2;
   const Vector way = Direction(velocity, {});
   const float towards = std::max(Dot(way, Direction(eye - target, {})), 0.0f);
-  m_ahead = m_ahead + (way * (kAhead * std::min(speed / kRunSpeed, 1.0f) * (1 - towards)) - m_ahead) * 0.025f;
+  if (underWater) // UseUnderwaterSwimCam in JinxedCamera.cpp: a little in front of him
+    m_ahead = m_ahead + (*underWater - m_ahead) * 0.1f;
+  else
+    m_ahead = m_ahead + (way * (kAhead * std::min(speed / kRunSpeed, 1.0f) * (1 - towards)) - m_ahead) * 0.025f;
   m_lookOffset = Blend(m_lookOffset, LookOffset(velocity[1]), 0.035f);
   const Vector view = Transform(LookFrom(eye, lookAt), target);
   // 1 is the top of the picture, -1 the bottom
   const float onScreen = view[2] < -0.1f ? view[1] / (-view[2] * std::tan(kFieldOfView / 2 * kRadians)) : 1;
-  float lookBlend = m_lookTime > 0 ? m_lookBlend : 0.01f;
+  float lookBlend = underWater ? 0.1f : m_lookTime > 0 ? m_lookBlend : 0.01f;
   if (onScreen >= 1 || onScreen <= -0.9f) {
     lookBlend = std::max(std::min(onScreen * onScreen * onScreen * onScreen * 0.5f, 1.0f), lookBlend);
     m_lookTime = 1;
@@ -93,13 +99,18 @@ void FollowCamera::Step(const SolidWorld& world, const Vector& target, const Vec
   const float up = controls.turnUp * kHeightSpeed * kStep + controls.degreesUp * kHeightForDegree;
   m_height = std::clamp(m_height - up, kLowest, kHighest); // to look up, it goes down
 
+  if (underWater) {
+    m_place = PlaceBehind(target, *underWater, controls);
+    return StayInFrontOfWalls(world, target, controls);
+  }
+  m_underWaterTurn = m_underWaterHeight = 0;
   // Where it goes. CalculateDesiredPosition
   Vector offset = {m_place[0] - target[0], 0, m_place[2] - target[2]};
   const float distance = Length(offset);
   offset = Direction(offset, {0, 0, 1});
-  m_heightBlend = Blend(m_heightBlend, HeightSpeed(m_place[1] - target[1], distance, speed > 0.1f, up != 0 || m_lift > 0), 0.1f);
+  m_heightBlend = Blend(m_heightBlend, HeightSpeed(m_place[1] - target[1], distance, speed > 0.1f, up != 0 || m_lift > 0, isAtSurface), 0.1f);
   Vector next = m_place + (Vector{target[0], m_place[1], target[2]} + offset * kWanted - m_place) * FollowSpeed(distance);
-  next[1] = Blend(m_place[1], target[1] + kHeight + m_height + m_lift, m_heightBlend);
+  next[1] = Blend(m_place[1], target[1] + (isAtSurface ? kHeightAtSurface : kHeight) + m_height + m_lift, m_heightBlend);
   // If he runs towards the camera, it goes out of his way. DoNextPosition
   constexpr float kPush = 0.1f;
   const Vector flat = Direction({velocity[0], 0, velocity[2]}, {});
@@ -114,7 +125,27 @@ void FollowCamera::Step(const SolidWorld& world, const Vector& target, const Vec
   m_turnSpeed = Blend(m_turnSpeed, controls.turnRight * kTurnSpeed, 0.75f);
   const float turn = -(m_turnSpeed * kStep + controls.degreesRight * kRadians); // to the right is towards smaller angles
   m_place = target + Turn(next - target, turn);
+  StayInFrontOfWalls(world, target, controls);
+}
 
+// CalculateDesiredPositionVectorRelativeToFocusActor: it goes around him to the place behind him, first quickly, then
+// more and more slowly.
+Vector FollowCamera::PlaceBehind(const Vector& target, const Vector& ahead, const FollowControls& controls) {
+  constexpr float kMostTurn = kPi / 2, kMostHeight = 1, kHeightForDegree = 0.06f, kBlend = 0.1f;
+  const float turnBlend = controls.turnRight != 0 ? 0.2f : 0.02f;
+  m_underWaterTurn = std::clamp(Blend(m_underWaterTurn, -controls.turnRight * kMostTurn, turnBlend) - controls.degreesRight * kRadians,
+                                -kMostTurn, kMostTurn);
+  m_underWaterHeight = std::clamp(Blend(m_underWaterHeight, -controls.turnUp * kMostHeight, kBlend) - controls.degreesUp * kHeightForDegree,
+                                  -kMostHeight, kMostHeight);
+  const Vector wanted = Turn(ahead * -1, m_underWaterTurn);
+  const Vector now = Direction(m_place - target, wanted);
+  const float cosine = std::clamp(Dot(now, wanted), -1.0f, 1.0f);
+  const float step = std::acos(cosine) * kBlend * std::min(1 - cosine, 1.0f) * std::sqrt(1 - cosine * cosine);
+  const Vector side = Direction(wanted - now * cosine, {0, 1, 0}); // at a right angle to where it is
+  return target + (now * std::cos(step) + side * std::sin(step)) * kWanted + Vector{0, m_underWaterHeight, 0};
+}
+
+void FollowCamera::StayInFrontOfWalls(const SolidWorld& world, const Vector& target, const FollowControls& controls) {
   // In front of the walls: closer at once, but farther away only little by little
   constexpr float kRadius = 0.25f; // more than the nearest thing that the camera shows
   constexpr float kAwaySpeed = 6;

@@ -141,6 +141,7 @@ nobody has run it there yet.
 | Jump | `Space` | `A` |
 | Crouch | `Q` | `L` |
 | Attack | `E` | `B` |
+| Swim | `E` | `R` |
 | Turn the camera | Arrow keys, or hold a mouse button and move | Right stick |
 | Back to the start | `R` | `Y` |
 | Fly with the camera, or play again | `P` | `Start` |
@@ -158,6 +159,9 @@ back and jump to drop.
 Some walls can be climbed: jump at one and he holds on. Move to climb, pull back to slide down, and jump with a direction
 to leap along the wall, or without one to leap off. Under bars he moves hand over hand, and jump lets go. He grabs a pole
 by coming near: climb up or down, turn around it, and jump off ([notes](docs/notes/climbing.md)).
+In water, press swim again and again to move at the surface, and crouch to dive. Under water, hold swim to go where he
+looks; the stick steers him like an airplane, so forward is down and back is up. Jump out at the surface, swim against a
+steep shore to leap onto it, or just walk out. After about a minute without air he drowns ([notes](docs/notes/swimming.md)).
 
 ### Flying through a level
 

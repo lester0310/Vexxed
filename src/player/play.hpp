@@ -36,7 +36,7 @@ public:
 private:
   struct Moment {
     Vector position{}, eye{}, lookAt{};
-    float yaw = 0, lean = 0;
+    float yaw = 0, lean = 0, bank = 0;
   };
   Moment Now() const;
   Moment Between() const;

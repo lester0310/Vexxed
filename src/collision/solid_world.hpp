@@ -4,6 +4,7 @@
 // stop only what comes from their front, and edges and corners count too.
 #pragma once
 
+#include "collision/water.hpp"
 #include "files/collision.hpp"
 #include "files/matrix.hpp"
 
@@ -79,6 +80,8 @@ public:
   };
   void SetPoles(std::vector<Pole> poles) { m_poles = std::move(poles); }
   const std::vector<Pole>& Poles() const { return m_poles; }
+  void SetWater(std::vector<Water> water) { m_water = std::move(water); }
+  const Water* FindWater(const std::array<float, 3>& point) const; // the water at this place, or null
 
   const std::vector<CollisionMesh>& Meshes() const { return m_meshes; }
   const std::vector<Object>& Objects() const { return m_objects; }
@@ -93,6 +96,7 @@ private:
 #endif
   std::vector<Object> m_objects;
   std::vector<Pole> m_poles;
+  std::vector<Water> m_water;
 };
 
 } // namespace vexxed

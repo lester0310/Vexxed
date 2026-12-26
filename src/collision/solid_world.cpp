@@ -318,6 +318,11 @@ void SolidWorld::Place(std::size_t mesh, const Matrix& place, float friction, st
   m_objects.push_back(object);
 }
 
+const Water* SolidWorld::FindWater(const Vector& point) const {
+  const auto found = std::find_if(m_water.begin(), m_water.end(), [&](const Water& water) { return water.Contains(point); });
+  return found != m_water.end() ? &*found : nullptr;
+}
+
 std::optional<Hit> SolidWorld::HitObject(const Object& object, const Vector& start, const Vector& movement, float radius) const {
   // Like the game, this uses the width for objects that are not equally large in all directions.
   const CollisionMesh& mesh = m_meshes[object.mesh];

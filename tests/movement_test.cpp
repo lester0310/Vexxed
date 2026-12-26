@@ -1046,7 +1046,9 @@ static void TestSettings() {
         "fslash1nocanceltime", "fslash2nocanceltime", "fslash3nocanceltime", "fslash2toregularslash3window", "fslash3altnocanceltime",
         "fpunch3altminchargetime", "fpunch3altmaxchargetime", "fmaxturnbetweenslashes", "fflarekickinitialyvelocity",
         "fmaxyveltocanceluppercut", "fcanceljumpinitialyvelocity", "fgroundblasthorzvelocityscale", "fgroundblastholdtime",
-        "fmintimebeforeswandiveallowed"})
+        "fmintimebeforeswandiveallowed", "mass", "drage", "fmaxwatersurfaceswimforce", "fsurfaceturnspeed", "fmaxunderwaterswimforce",
+        "fmaxhvelocityunderwaterswim", "funderwaterturnrate", "funderwatermaxturnrate", "funderwaterturnmaxbank", "funderwaterpitchblend",
+        "funderwatermaxpitchblend", "fminincidencetoleapfromwater", "fshoreleapfinalvelocitypush"})
     variables.parts.push_back({name, "", {7}, {}});
   for (const char* name : {"IDLE", "SNEAK", "WALK", "JOG", "RUN", "skid_to_stop", "JUMP", "double_jump", "dummy_jump_slowing",
                            "fall", "fall_panicked", "land_light", "land_hard", "land_splat", "CROUCH", "CROUCHED_SKID", "LONG_JUMP", "PULSE_JUMP", "wall_grab", "WALL_JUMP", "catch_to_shimmy", "LEDGE_HANG", "ledge_shimmy_left",
@@ -1058,7 +1060,8 @@ static void TestSettings() {
                            "pole_climb", "pole_climb_down_left", "pole_climb_down_right", "pole_climb_onto", "pole_land_on_top",
                            "POLE_SIT", "PUNCH1", "PUNCH2", "PUNCH3", "punch3_alt_charge", "punch3_alt_charge_hold", "punch3_alt",
                            "punch3_alt_full_charge", "uppercut_alt", "UPPERCUT", "FLARE_KICK", "ground_blast", "CANCEL_JUMP",
-                           "swan_dive", "land_dive"})
+                           "swan_dive", "land_dive", "surface_idle", "surface_swim", "underwater_idle", "underwater_swim", "dummy_swim_up",
+                           "dummy_swim_down", "leap_from_water_to_shore", "death_underwater_drowning"})
     modes.parts.push_back({"mode", name, {}, {{"anim", "", {}, {text("anim_file", std::string("Y:\\Data\\") + name + ".anm")}}}});
   // Sounds at two moments of an animation. Only the event 1 plays them.
   const auto sound = [&](double time, const char* file, double kind, double flags) {
