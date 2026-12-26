@@ -2247,7 +2247,8 @@ void PoseCreatures(Scene& scene, float passed) {
     const vexxed::Creature& creature = all.Get(i);
     const auto* const clip = creature.CurrentClip();
     const auto& state = scene.reactions->Links().Get(show.object);
-    const bool isFar = vexxed::vector_math::Length(vexxed::vector_math::operator-(creature.position, scene.vexx->play.Get().position)) > kFar;
+    // From another camera than his, they can be near although he is far away.
+    const bool isFar = !scene.path && !scene.isFlying && vexxed::vector_math::Length(vexxed::vector_math::operator-(creature.position, scene.vexx->play.Get().position)) > kFar;
     if (!clip || !state.IsActive() || (isFar && !show.pose.empty()))
       continue;
     const bool isNew = clip != show.clip;
