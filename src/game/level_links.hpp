@@ -110,6 +110,8 @@ public:
     virtual void Say(std::size_t, const std::string& /*message*/) {} // the event "Hey" to this object
     // The event "jcrespawn.": this creature becomes one of another type. If it is its own type, it is dead and comes back later. Change its type in LinkedLevel after the Update, then call Renew.
     virtual void Become(std::size_t, const std::shared_ptr<const LinkedLevel::Type>&) {}
+    // `kind`: see HarmKind. False: nothing can hurt him just now.
+    virtual bool HurtVexx(std::size_t /*by*/, float /*amount*/, HarmKind) { return false; }
     virtual void Heal(float) {}                   // Vexx
     virtual void ChangeVexx(const std::string& /*mode*/) {} // he shall do this
     // What an object with this radius hits on its way, and how far it comes, from 0 to 1
@@ -295,6 +297,17 @@ private:
   bool BringPlatformBack(const Platform& platform); // false: Vexx is in its place
   bool IsVexxInside(const Platform& platform) const;
   void UpdatePlatforms(float seconds);
+
+  // Objects that hurt Vexx: see level_harms.cpp
+  struct Harm {
+    std::size_t object;
+    const HarmSettings* settings;
+    std::size_t region = kNone; // in m_regions; kNone: something solid
+    float untilNext = 0;        // seconds until it can hurt again
+    bool isTouched = false;
+  };
+  void HurtVexx(Harm& harm, float amount);
+  void UpdateHarms(float seconds);
   void PushVexx(std::size_t self, const LinkParameters& values);
 
   void Handle(std::size_t object, const LinkTrigger& trigger);
@@ -403,6 +416,7 @@ private:
   Buttons m_buttons;
   Output::VexxOrder m_order; // since the last frame
   std::vector<Platform> m_platforms;
+  std::vector<Harm> m_harms;
   float m_fallSpeed = 0; // Vexx's speed upwards in the frame before
   std::size_t m_focus = kNone;
   int m_language = 2; // British

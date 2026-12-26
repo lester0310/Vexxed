@@ -342,6 +342,22 @@ own. **Inferred** here means: from the names, not from the code.
 | `PlayPG` | 1 | 0 | 0 | `A` 0 plays, 1 stops the performance `Name` |
 | `Shadow` | 1 | 0 | 0 | Limits of the shadows |
 
+## Things that hurt Vexx, and the end of the game
+
+The settings `ad_...` make an object hurt those who touch it: 47 levels have flames, steam, spikes, presses and boxes below the level.
+The rules come from `DamageBehaviour.cpp`, and `HandleDamage`, `SetupFireBounce` and `DeathAdvance` in `PlayerObject.cpp`. The port has them in
+`level_harms.cpp` and `vexx_hurts.cpp`. Nothing of this has been compared with the running original.
+
+- `ad_ty` are the kinds of objects that it hurts (8 is Vexx), `ad_td` the damage while they touch it, `ad_ed` the damage when they come into a region,
+  `ad_ti` 1 makes `ad_td` a damage per second, and `ad_rt` is the pause in seconds. Damage below 0 heals. The port hurts only Vexx: some of
+  these things hurt creatures too (`ad_ty` 32 and 40).
+- `ad_dk` is the kind: 0 he flinches, 2 a press that always kills, 6 lava and 7 fire set him on fire, 8 and 9 the depth below a level, 10 a shock.
+  1, 3, 4 and 5 (squashed, frozen, drowned, quicksand) only hurt here, and he dies as always. Presses and falls also hurt just after a hit.
+- **Fire** throws him up at a speed of 13 in a direction left to chance. TODO: the stick should steer him a little then.
+- **Falls**: the camera stays at the height where he began to die, and he gets smaller below it. After 1.5 seconds the level begins again.
+- **The last life**: he stays where he died, and the level `huds/gameover` opens over the picture. After 9 seconds it clears what was reached, but not the
+  saved games, and then the first screens of the game come. In the original, the links of Vexx open it 4 seconds after his death; the port does it at once.
+
 ## Platforms, pushes and the shaking picture
 
 These rules come from `PlatformBehaviour.cpp`, `ScreenShake.cpp` and `scene_particles_link_events_suite.cpp` of the original. The port has them in

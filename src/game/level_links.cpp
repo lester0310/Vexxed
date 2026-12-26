@@ -211,7 +211,9 @@ LevelLinks::LevelLinks(const LinkedLevel& level, std::uint32_t seed, SavedValues
     const auto shape = type.code == "BoxRegion" || type.code == "SplitRegion" ? Region::Shape::Box :
                        type.code == "SphereRegion" ? Region::Shape::Sphere : Region::Shape::Cylinder;
     if (shape != Region::Shape::Cylinder || type.code == "CylinderRegion") // TODO: ComplexRegion has the shape of its model
-      m_regions.push_back({i, shape, Invert(from.place).value_or(Matrix{}), has(CauseKind::Entered) || has(CauseKind::Exited), false, {}, {}});
+      m_regions.push_back({i, shape, Invert(from.place).value_or(Matrix{}), has(CauseKind::Entered) || has(CauseKind::Exited) || from.harm.HurtsVexx(), false, false, {}, {}});
+    if (from.harm.HurtsVexx())
+      m_harms.push_back({i, &from.harm, !m_regions.empty() && m_regions.back().object == i ? m_regions.size() - 1 : kNone});
   }
 }
 
@@ -241,7 +243,7 @@ std::set<std::string> LevelLinks::FindTextFiles(const LinkedLevel& level) {
 }
 
 bool LevelLinks::FeelsTouch(const LinkedLevel::Object& object) {
-  if (object.platform.DoesSomething())
+  if (object.platform.DoesSomething() || object.harm.HurtsVexx())
     return true;
   for (const LinkSet* links : {&object.links, &object.type->links.links})
     if (links->Has(CauseKind::Collided) || links->Has(CauseKind::EmbarkedBy) || links->Has(CauseKind::DisembarkedBy))
@@ -337,6 +339,7 @@ void LevelLinks::Update(float seconds, const Visitor* vexx, float day, Output& o
     UpdateTouches();
     m_fallSpeed = m_vexx.velocity[1];
     UpdatePlatforms(seconds);
+    UpdateHarms(seconds);
     TakePickups();
   }
   // Those that are added meanwhile stand at the end, and begin with the next frame.

@@ -56,6 +56,14 @@ void Play::JumpHigh(const VexxSettings& settings) {
     m_changesBetween.push_back({before, m_vexx.action, m_vexx.onGround});
 }
 
+bool Play::Harm(const VexxSettings& settings, const Vector& source, float damage, HarmKind kind, const std::function<float()>& chance) {
+  const Vexx::Action before = m_vexx.action;
+  const bool isHurt = m_vexx.Harm(settings, source, damage, kind, chance);
+  if (m_vexx.action != before)
+    m_changesBetween.push_back({before, m_vexx.action, m_vexx.onGround});
+  return isHurt;
+}
+
 void Play::Throw(const Vector& speed) {
   const Vexx::Action before = m_vexx.action;
   m_vexx.Throw(speed);
@@ -188,8 +196,10 @@ void Play::Update(const VexxSettings& settings, const SolidWorld& world, const V
     m_jump = m_attack = false;
     m_degreesRight = m_degreesUp = 0;
     if (m_vexx.position[1] < m_lowest || m_vexx.hasDrowned || m_vexx.hasDied) {
-      Restart();
-      m_hasDied = true;
+      m_hasDied = !m_isOver;
+      m_isOver = m_isLastLife;
+      if (!m_isLastLife)
+        Restart();
     }
   }
   m_stays = false;

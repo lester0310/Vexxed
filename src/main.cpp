@@ -129,6 +129,8 @@ bool HandleEvents(bool& paused, vexxed::CameraInput& input) {
 constexpr char kSplashScreen[] = "data/textures/frontend/splashscreen.tgax";
 constexpr char kSaveMenu[] = "data/levels/frontend/memorycard/ingamesave/ingamesave.atr";
 constexpr char kPauseMenu[] = "data/levels/frontend/pause_screen/pause_screen.atr";
+// After 10 seconds it clears what was reached, and goes to the start of the program.
+constexpr char kGameOver[] = "data/levels/huds/gameover/gameover.atr";
 constexpr char kFirstMenu[] = "data/levels/frontend/legalscreen/legalscreen.atr";
 constexpr char kFont[] = "data/fonts/jinx24font.fnt"; // the default font: the first one in the game's fontindex.txt
 
@@ -407,6 +409,8 @@ struct Scene {
   std::optional<Door> door; // Vexx has gone through it
   enum class Saving { No, Wanted, Now };
   Saving saving = Saving::No; // the game, after he has taken a heart
+  bool isGameOver = false;    // he has lost his last life
+  bool hasGameOver = false;   // there are menus that can show that
   vexxed::ScreenFlashes flashes;
   vexxed::ScreenShakes shakes;
   Sky sky;
@@ -786,6 +790,9 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
           play.Stay();
         if (order.push != vexxed::Vector{})
           play.Throw(order.push);
+      },
+      [&scene](std::size_t object, float amount, vexxed::HarmKind kind) {
+        return scene.vexx && scene.vexx->play.Harm(scene.vexx->settings, scene.reactions->Links().Get(object).position, amount, kind, [] { return AnyNumber(0, 1); });
       },
       [&scene](float health) {
         if (scene.vexx)
@@ -1585,15 +1592,17 @@ enum GameValue { kLives = 1, kHealth = 2, kShards = 7, kJars = 8, kHearts = 9 };
 void UpdateLife(Scene& scene) {
   auto& play = scene.vexx->play;
   auto& links = scene.reactions->Links();
+  play.SetLastLife(scene.hasGameOver && links.Saved(kGameValues, kLives) == 1);
   const bool hasDied = play.TakeDeath();
   if (hasDied) {
-    // TODO: without lives, the game is over and starts again with nothing.
     const auto first = scene.firstValues ? scene.firstValues->find({kGameValues, kLives}) : vexxed::LevelLinks::SavedValues::const_iterator();
     const int lives = links.Saved(kGameValues, kLives), full = scene.firstValues && first != scene.firstValues->end() ? first->second : 5;
-    links.SetSaved(kGameValues, kLives, lives > 1 ? lives - 1 : full);
-    scene.door = Scene::Door{}; // the same level again
+    scene.isGameOver = lives == 1 && scene.hasGameOver;
+    links.SetSaved(kGameValues, kLives, lives > 1 ? lives - 1 : scene.isGameOver ? 0 : full);
+    if (!scene.isGameOver)
+      scene.door = Scene::Door{}; // the same level again
   }
-  links.SetSaved(kGameValues, kHealth, static_cast<int>(hasDied ? vexxed::Vexx::kMostHealth : play.Get().health));
+  links.SetSaved(kGameValues, kHealth, static_cast<int>(hasDied && !scene.isGameOver ? vexxed::Vexx::kMostHealth : play.Get().health));
   for (const auto& change : play.Changes())
     if (change.from == vexxed::Vexx::Action::Celebrate)
       scene.saving = Scene::Saving::Wanted;
@@ -2482,6 +2491,9 @@ int main(int argc, char* argv[]) {
       if (!wasOpen && scene.vexx && scene.PlayerMovesVexx() && (pressed & (vexxed::MenuButton::kStart | vexxed::MenuButton::kPause)) != 0)
         menus->Open(kPauseMenu);
       KeepHeart(scene, menus);
+      scene.hasGameOver = true;
+      if (std::exchange(scene.isGameOver, false))
+        menus->Open(kGameOver);
       if (wasOpen || menus->IsOpen())
         input = {};
       input.changePlaying = false;

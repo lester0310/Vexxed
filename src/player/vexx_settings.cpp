@@ -184,6 +184,10 @@ std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file
       {"fbreakdecrease", settings.breakDecrease},
       {"fbreakdecreasetimeout", settings.breakDecreaseTime},
       {"fshockedtime", settings.shockedTime},
+      {"fmininitverticalspeed", settings.leastBurnRise},
+      {"fmaxinitverticalspeed", settings.mostBurnRise},
+      {"fmininithorizontalspeed", settings.leastBurnSpeed},
+      {"fmaxinithorizontalspeed", settings.mostBurnSpeed},
       {"hstime", settings.unhurtableTime},
       {"fflinchinitialzvelocity", settings.flinchSpeed},
       {"fflinchtimetodecelerate", settings.flinchTime},
@@ -243,7 +247,7 @@ std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file
       {Clip::Flinch, "flinch"},       {Clip::FlinchBackwards, "flinch_backwards"},
       {Clip::KnockedBack, "knocked_back"}, {Clip::KnockedBackLand, "knocked_back_land"},
       {Clip::GetUp, "knocked_back_getup"}, {Clip::Dangle, "dangle_idle"}, {Clip::Shocked, "shocked"}, {Clip::Struggle, "inhibitor_shake"},
-      {Clip::BreakFree, "inhibitor_break"}, {Clip::Die, "death"},
+      {Clip::BreakFree, "inhibitor_break"}, {Clip::Burn, "on_fire"}, {Clip::Die, "death"},
       {Clip::Celebrate, "activate_shaman"},
   };
   static_assert(sizeof(kModes) / sizeof(kModes[0]) == kClips);

@@ -108,6 +108,25 @@ static void TestStaying() {
   CHECK(play.Get().position != place);
 }
 
+// He falls out of the level. With his last life he does not come back.
+static void TestLastLife() {
+  const SolidWorld world;
+  const VexxSettings settings;
+  const auto fall = [&](Play& play) {
+    int deaths = 0;
+    for (int i = 0; i < 300; ++i) {
+      play.Update(settings, world, {}, {}, Vexx::kStep);
+      deaths += play.TakeDeath();
+    }
+    return deaths;
+  };
+  Play play({0, 0, 0}, 0, -10);
+  CHECK(fall(play) > 1 && play.Get().position[1] > -11);
+  Play last({0, 0, 0}, 0, -10);
+  last.SetLastLife(true);
+  CHECK(fall(last) == 1 && last.Get().position[1] < -10);
+}
+
 static void TestShapes() {
   Water box;
   box.place = PlaceObject({10, 0, 0}, {0, 90, 0}, {2, 4, 8});
@@ -296,6 +315,7 @@ static void TestCameraAtSurface() {
 int main() {
   TestShapes();
   TestStaying();
+  TestLastLife();
   TestFinding();
   TestSurface();
   TestDiving();

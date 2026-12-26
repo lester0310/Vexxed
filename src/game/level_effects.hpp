@@ -19,6 +19,7 @@
 #include "files/paths.hpp"
 #include "files/way_points.hpp"
 #include "game/level_fog.hpp"
+#include "game/harm.hpp"
 #include "game/platform.hpp"
 #include "game/level_lights.hpp"
 #include "game/shadows.hpp"
@@ -94,6 +95,7 @@ struct LinkedLevel {
     bool showsEffects = true;
     RegionSettings region{}; // only for regions
     PlatformSettings platform{};
+    HarmSettings harm{};
     float hiddenFor = 0; // seconds that it is hidden at first; below 0 until something shows it
     float heldFor = 0;   // seconds that it does not move at first; below 0 until something releases it
     bool isRendered = true, isSolid = true; // these settings; not whether it has a model or a shape
