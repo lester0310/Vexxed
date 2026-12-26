@@ -215,7 +215,7 @@ Tests with `C`, `V1`, `V2`:
 | `AnimEnd` | 6 | 14 | 0 | The animation is over |
 | `Damaged` | 9 | 7 | 0 | It lost health: `Types` of the other, `K` one of these kinds of damage, `nK` none of these; `HealthCondition` 0 always, 1 =, 2 not, 3 <, 4 <=, 5 >, 6 >= `HealthValue`, after the damage |
 | `ParentModeChange` | 13 | 3 | 0 | As `ModeChange`, for the object to which it belongs |
-| `PlUse` | 14 | 0 | 0 | The player used it |
+| `PlUse` | 14 | 0 | 0 | The player used it, see "Things that Vexx uses" |
 | `Jcntdwn` | 13 | 0 | 0 | A countdown is over: `N` its name |
 | `Spawned` | 11 | 0 | 0 | It made another object (`SpawnActor`): `Types`, `S`, `N` of the new one |
 | `Turned on` | 11 | 0 | 0 | It was turned on |
@@ -225,7 +225,7 @@ Tests with `C`, `V1`, `V2`:
 | `Dropped` | 3 | 1 | 0 | Somebody dropped it: `T`, `S`, `N` as `Types`, `S`, `N` |
 | `Contr` | 2 | 0 | 0 | Controllers plugged in or out: `C`, `Co` |
 | `Held` | 1 | 0 | 0 | Somebody holds it |
-| `KeySeq` | 1 | 0 | 0 | A secret sequence of buttons |
+| `KeySeq` | 1 | 0 | 0 | Its lock with buttons opens |
 | `Tod` | 0 | 1 | 0 | The time of day is `D`, `H`, `M`; below 0 fits all |
 | `Unspecified` | 1 | 0 | 0 | Not known to the game; never happens |
 
@@ -322,7 +322,7 @@ own. **Inferred** here means: from the names, not from the code.
 | `RmblAD` | 6 | 3 | 0 | `Actn` 0 on, 1 off (only in the options, value 17 of `Options.hst`), 2 ends it, 3 pause, 4 goes on |
 | `jlvl` | 4 | 2 | 0 | **Open** |
 | `XBOX:DASH` | 6 | 0 | 0 | Only for the Xbox. **Inferred** |
-| `KeySeq.` | 5 | 0 | 0 | Buttons of a secret sequence |
+| `KeySeq.` | 5 | 0 | 0 | Buttons for a lock, `S`. `A` bits: 1 add, 2 forget all, 4 these; 8, 16, 32 the same for what opens it |
 | `PostMB` | 4 | 1 | 0 | Picture effect: traces of motion; `al`. **Inferred** |
 | `Vel.` | 2 | 0 | 3 | Gives a speed `S` to a place |
 | `jcnstr` | 4 | 0 | 0 | What Vexx is allowed to do: bits that are switched on and off; bit 1 stands for all others |
@@ -533,3 +533,16 @@ The bouncers with yellow plates work with links alone (`Embarked by`, then `Forc
 | `gate_blast_start`, `walk`, `swan_dive`, `beast_...` | One level each, some of them never shown | Ignored |
 
 *Decision:* an unknown mode changes nothing, so that a forgotten link cannot hold him for ever.
+
+## Things that Vexx uses
+
+`ActivateNearbyInteractiveActor`: when the button for attacks is pressed while he stands, runs or crouches, the first object with bit 2 of `a_fl` counts that is on, less than 3 away and at
+most 45 degrees to the side. It gets the cause `PlUse`, and he does not strike. In the port `LevelLinks::Use`. Only `inside_leviathan` has such objects, four of them:
+
+- The three pirates (#64, #65, #80) answer with one of two texts, and with another one when the chest is open.
+- The treasure chest (#92) has a lock, `a_ks` = "A B X" (`KeyLock`). With the right three buttons it opens, and there is a heart in it. With wrong ones the screen is black for 8 seconds, and
+  he comes out of the blowhole of the whale at `lower_island`.
+
+The names of the buttons are those of another console: number 0x20, called B in the links, is **X** on the controller of the GameCube, and 0x80, called X, is **B**. The table
+`ControllerButtonCauseButtonToJoystickButtonMappings` with the buttons of `s_actions` (jump 0x1000, attack 0x2000) says so. So the solution is A, X, B there, and the space key, X and
+Backspace on the keyboard. **Open:** what hint the original gives, and which letters it shows.

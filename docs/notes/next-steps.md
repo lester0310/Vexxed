@@ -15,7 +15,7 @@ In the main checkout four files have changes that are not from this work: `docs/
 All seven findings are repaired: the bridge moves, Vexx is seen in the paintings, he lies on the slab in the first scene of the Hall of Heroes, the training doors
 show what is behind them, scenes hold him, the camera goes around him when he takes a heart, and he can stab an enemy again and again ([attacks.md](attacks.md)).
 
-Since then: the hour goes from level to level and opens the gates of the sundials ([sky.md](sky.md)), with full power the claws throw fire ([attacks.md](attacks.md)), pillows, drums and conveyor belts work, and Vexx pushes doors open ([links.md](links.md)).
+Since then: the hour goes from level to level and opens the gates of the sundials ([sky.md](sky.md)), with full power the claws throw fire ([attacks.md](attacks.md)), pillows, drums and conveyor belts work, Vexx pushes doors open, and he can use things: the chest in the Leviathan gives its heart now ([links.md](links.md)).
 
 ## Done in the second window
 
@@ -37,7 +37,8 @@ Since then: the hour goes from level to level and opens the gates of the sundial
 3. **The two hard small games** (`w5_minigame_tdrophar`, `w4_minigame_tosshard`) were not won yet. The fight in `w6_minigame_fighthar` is only a leftover of the
    original, without rules and without a way to it ([minigames.md](minigames.md)).
 4. **The claws' fire**: his right arm does not point at the target yet.
-5. **Links that do nothing yet**: `snd` (20), the camera for fights (`jfeat` 1 and 2).
+5. **Links that do nothing yet**: `snd` (20), the camera for fights (`jfeat` 1 and 2), `Display message` ("ROUND 5" of the Sumo), `MorphExpr`, `PostMB`, `PostSH`, `jcnstr`.
+   Each is used by one or two levels.
 6. **Bosses**: a fair win against the Sumo's fourth round and Yabu's first form; the bosses of the arenas are missing.
 7. **Powers**: look at the last scene (`powerup_finale`) after a won fight, and the end of slow time when the wings go.
 8. **The first start**: a window to choose the disc image, and taking the files out of it.
