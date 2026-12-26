@@ -30,7 +30,7 @@ show what is behind them, scenes hold him, the camera goes around him when he ta
 
 1. **Dragonsreach on foot**: the way up to the heart on the claw was not found, and the scripts did not finish the ways to the balloon and to the six jars.
    Then the next world in the same way: list its hearts, play each, repair what stops him.
-2. **What the sundials open**: the gates to the six `sundial` levels at their hours, and those levels.
+2. **The six sundial levels on foot**: their gates open and their hearts work ([sky.md](sky.md)), but the ways to the hearts were not walked.
 3. **The fight in `w6_minigame_fighthar`**, the last small game. The two hard ones (`w5_minigame_tdrophar`, `w4_minigame_tosshard`) were not won yet.
 4. **Full power of the claws**: the bars fill, but nothing happens when they are full.
 5. **Links that do nothing yet**: `snd` (20), the camera for fights (`jfeat` 1 and 2).
