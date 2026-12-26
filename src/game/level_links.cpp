@@ -473,7 +473,7 @@ void LevelLinks::UpdateTouches() {
     Handle(touch.object, trigger);
   }
   const auto carries = [&](std::size_t object) {
-    return object != kNone && (m_level.objects[object].type->kinds & kCarries) != 0 && m_objects[object].state.IsActive();
+    return object != kNone && (m_level.objects[object].kinds.value_or(m_level.objects[object].type->kinds) & kCarries) != 0 && m_objects[object].state.IsActive();
   };
   if (m_vexx.ground == m_ground)
     return;

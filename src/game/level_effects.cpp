@@ -190,7 +190,7 @@ private:
     type.light = LevelLight::OfKind(out.code);
     if (SameName(out.code, "Widget") || SameName(out.code, "Astani text"))
       out.widget = *actor;
-    if (const TextPart* settings = actor->Find("actor_variables"); settings && SameName(out.code, "CameraAttractor"))
+    if (const TextPart* settings = actor->Find("actor_variables"); settings && (SameName(out.code, "CameraAttractor") || SameName(out.code, "CameraCircle")))
       out.camera = *settings;
     if (const TextPart* settings = actor->Find("actor_variables"); settings && SameName(out.code, "Portal"))
       out.portal = *settings;
@@ -295,6 +295,8 @@ private:
         object.camera = *settings;
       if (type->shared->portal)
         object.portal = *settings;
+      if (settings->Find("type"))
+        object.kinds = static_cast<std::uint32_t>(std::clamp(ReadNumber(*settings, "type", 0), 0.0, 4294967295.0));
       object.group = static_cast<int>(std::clamp(ReadNumber(*settings, "a_gn", 0), 0.0, 255.0));
       if (settings->Find("counters"))
         object.counters = static_cast<int>(std::clamp(ReadNumber(*settings, "counters", 0), 0.0, 1000.0));

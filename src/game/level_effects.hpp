@@ -108,6 +108,7 @@ struct LinkedLevel {
     bool isSpare = false; // it is not there until the event "SpawnActor" needs one of its type
     std::optional<LevelLight> light = {}; // if it is one
     SpotShadow shadow = {};
+    std::optional<std::uint32_t> kinds = {}; // the bits of its own setting TYPE, instead of those of its type
   };
 
   std::vector<Object> objects; // the first one is the level itself
