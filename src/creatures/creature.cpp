@@ -775,6 +775,9 @@ void Creature::Take(const Blow& blow, const Prey& prey, Random& random, std::vec
   const auto kind = static_cast<std::size_t>(blow.kind);
   const bool isGuarding = IsGuarding() || m_safeFor > 0 || HasShell(blow.kind, prey);
   const float damage = isGuarding ? 0 : blow.damage * m_settings->damage[kind];
+  using enum AttackKind;
+  if (m_servant.isWeak && (blow.kind == Slash1 || blow.kind == Slash2 || blow.kind == Slash3 || blow.kind == Uppercut || blow.kind == Slam))
+    health = std::min(health, 1.0f);
   health -= damage;
   m_excitement = 1;
   m_ignoring = 0;

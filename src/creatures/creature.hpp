@@ -372,6 +372,7 @@ private:
   };
 
   struct Servant {
+    bool isWeak = false; // one slash is enough: those of his last form
     bool waits = true;   // until Yabu points at Vexx
     float startsIn = -1; // seconds
     Vector chest{};      // of Yabu

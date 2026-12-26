@@ -318,6 +318,7 @@ void Creature::Serve(const Creature& yabu) {
   m_ring = yabu.m_ring;
   m_home = m_ring.middle;
   m_servant.chest = yabu.Middle();
+  m_servant.isWeak = yabu.IsLastYabu();
   Calm(m_settings->species == Species::YabuWraith ? kWaits : kLegionWaits);
 }
 

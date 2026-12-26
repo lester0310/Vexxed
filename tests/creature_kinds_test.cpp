@@ -1013,6 +1013,19 @@ static void TestLastYabu() {
   CHECK(play.Count(Kind::Raises) == 1);
   CHECK(until(Mode::ThrowBig, 15) && play.Had(Mode::Point) && play.Had(Mode::Scream)); // nobody has come to help him here
 
+  // One slash is enough for the wraiths that he makes now.
+  const std::size_t wraith = play.all.Add(Wraith("Bosses: YabuShadowWraith"), {5, 0.5f, 5}, 0);
+  play.all.Serve(wraith, yabu);
+  Blow slash;
+  slash.kind = AttackKind::Slash1;
+  slash.damage = 1;
+  slash.radius = 1;
+  slash.from = slash.to = play.all.Get(wraith).position;
+  slash.number = 99;
+  play.all.Strike(slash);
+  play.Run(0.1f);
+  CHECK(play.all.Get(wraith).health <= 0);
+
   // The ball follows Vexx, and hurts him.
   play.events.clear();
   play.Run(4);
