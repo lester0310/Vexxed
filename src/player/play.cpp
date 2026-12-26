@@ -136,7 +136,8 @@ void Play::Update(const VexxSettings& settings, const SolidWorld& world, const V
     m_jump = m_attack = false;
     m_degreesRight = m_degreesUp = 0;
     if (m_vexx.position[1] < m_lowest || m_vexx.hasDrowned || m_vexx.hasDied) {
-      Restart();
+      if (!m_isLastLife)
+        Restart();
       m_hasDied = true;
     }
   }

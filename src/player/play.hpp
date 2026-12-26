@@ -26,8 +26,9 @@ public:
   void SetHealth(float health) { m_vexx.health = health; }
   void Celebrate();
   void JumpHigh(const VexxSettings& settings);
-  // Whether he has died since the last call. Then he is already back at his start.
+  // Whether he has died since the last call. Then he is already back at his start, except if it was his last life.
   bool TakeDeath() { return std::exchange(m_hasDied, false); }
+  void SetLastLife(bool isLast) { m_isLastLife = isLast; }
   void Push(const Vector& speed) { m_vexx.Push(speed); }
   // The ground under him, or what he holds on to, has moved like this, and takes him along, and the camera too.
   void Carry(const Matrix& change);
@@ -69,7 +70,7 @@ private:
   float m_waiting = 0; // time that is less than a step
   float m_seconds = 0; // that the last Update took
   Vector m_carried{};  // the way that he was carried since then
-  bool m_hasDied = false;
+  bool m_hasDied = false, m_isLastLife = false;
   bool m_attack = false, m_jump = false; // pressed, but there was no step yet
   float m_degreesRight = 0, m_degreesUp = 0;
 };

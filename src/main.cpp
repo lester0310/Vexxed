@@ -129,6 +129,7 @@ bool HandleEvents(bool& paused, vexxed::CameraInput& input) {
 }
 
 constexpr char kSplashScreen[] = "data/textures/frontend/splashscreen.tgax";
+constexpr char kGameOver[] = "data/levels/huds/gameover/gameover.atr"; // jinx.atr opens it when there are no lives
 constexpr char kSaveMenu[] = "data/levels/frontend/memorycard/ingamesave/ingamesave.atr";
 constexpr char kPauseMenu[] = "data/levels/frontend/pause_screen/pause_screen.atr";
 constexpr char kFirstMenu[] = "data/levels/frontend/legalscreen/legalscreen.atr";
@@ -403,7 +404,9 @@ struct Scene {
   };
   std::optional<Door> door; // Vexx has gone through it
   enum class Saving { No, Wanted, Now };
+  enum class Over { No, Wanted, Now }; // the game, because there are no lives
   Saving saving = Saving::No; // the game, after he has taken a heart
+  Over over = Over::No;
   vexxed::ScreenFlashes flashes;
   Sky sky;
   struct Spots { // below characters and objects
@@ -1386,9 +1389,16 @@ enum GameValue { kLives = 1, kHealth = 2, kShards = 7, kJars = 8, kHearts = 9 };
 void UpdateLife(Scene& scene) {
   auto& play = scene.vexx->play;
   auto& links = scene.reactions->Links();
+  const bool isLast = scene.menusOnTop && links.Saved(kGameValues, kLives) <= 1;
+  play.SetLastLife(isLast);
   const bool hasDied = play.TakeDeath();
-  if (hasDied) {
-    // TODO: without lives, the game is over and starts again with nothing.
+  if (hasDied && isLast) { // he stays where he is, and the menu does the rest
+    links.SetSaved(kGameValues, kLives, 0);
+    if (scene.over == Scene::Over::No)
+      scene.over = Scene::Over::Wanted;
+    return;
+  }
+  if (hasDied) { // without menus, he gets all lives again after the last one
     const auto first = scene.firstValues ? scene.firstValues->find({kGameValues, kLives}) : vexxed::LevelLinks::SavedValues::const_iterator();
     const int lives = links.Saved(kGameValues, kLives), full = scene.firstValues && first != scene.firstValues->end() ? first->second : 5;
     links.SetSaved(kGameValues, kLives, lives > 1 ? lives - 1 : full);
@@ -1400,9 +1410,13 @@ void UpdateLife(Scene& scene) {
       scene.saving = Scene::Saving::Wanted;
 }
 
-// Saves the game with the game's own menu; without menus, only the running game knows the heart. The original then goes to the hub,
+// Shows that the game is over. Or saves the game with the game's own menu; without menus, only the running game knows the heart. The original then goes to the hub,
 // so the links leave the picture black.
 void KeepHeart(Scene& scene, vexxed::Menus* menus) {
+  if (menus && scene.over == Scene::Over::Wanted) {
+    scene.over = Scene::Over::Now;
+    return menus->Open(kGameOver);
+  }
   if (scene.saving == Scene::Saving::No || (menus && menus->IsOpen()))
     return;
   if (menus && std::exchange(scene.saving, Scene::Saving::Now) == Scene::Saving::Wanted)
