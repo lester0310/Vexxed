@@ -191,7 +191,7 @@ Tests with `C`, `V1`, `V2`:
 | `Entered` | 1249 | 3 | 0 | Another object came into it: `Types` (any of these kinds, the bits of `TYPE`), `S` its type, `N` its name; empty or 0 fits all |
 | `Collided` | 820 | 99 | 0 | It touched another object: `Types`, `S`, `N`, and for the material that was hit `MAny` one of these bits, `MOnly` all of them, `MNever` none |
 | `Exited` | 639 | 12 | 0 | The other object left; as `Entered` |
-| `History` | 336 | 60 | 0 | A value of the saved game changed: item `HstF` and `Itm` (empty: that of the object), `Comp` and `Val` compare the new value; `IoS` 1 (usual): only if it is a new value |
+| `History` | 336 | 60 | 0 | A value of the saved game changed: item `HstF` and `Itm` (empty: that of the object), `Comp` and `Val` compare the new value. All saved values are also told when the level begins; `IoS` 1 (usual) ignores that |
 | `CoBu` | 381 | 13 | 0 | A button: `C` 0 pressed, 1 released, 2 held, 3 up; `Any` one of these, else `B`; `Down` and `Up` must be held or free. `APs`, `AGc` were not followed |
 | `Embarked by` | 368 | 20 | 0 | Another object stands on it now; as `Entered` |
 | `Timer expired` | 334 | 16 | 0 | Its timer is over (event `Timer`) |
@@ -301,7 +301,7 @@ own. **Inferred** here means: from the names, not from the code.
 | `Hold` | 72 | 1 | 0 | It does not go to other places for `P1F` seconds, below 0 until `Release`. The setting `Hold` does the same from the start |
 | `LtngTrig` | 36 | 26 | 3 | Lightning from the source to the target, hot points `ShpN`, `ThpN`; `pfn` particle of its trail; `TurnOn` 0 ends it |
 | `Release` | 55 | 1 | 0 | It is let go |
-| `jscase` | 49 | 3 | 0 | A special case of the code: number `sc`, `a` to `d`. 10 hides and 11 shows all objects with a depth from `a` to `b`; 13 and 14 let levels wait in memory. The others belong to the inventory |
+| `jscase` | 49 | 3 | 0 | A special case of the code: number `sc`, `a` to `d`. 10 hides and 11 shows all objects with a depth from `a` to `b`; 13 and 14 let levels wait in memory. 0, 3, 4 and 7 to 9 choose a world and a heart, see [hub.md](hub.md) |
 | `TimeWarp` | 50 | 0 | 0 | Changes how fast time runs: `D`, `C`, `O`. **Open:** which of them is speed, duration and transition |
 | `Reset` | 41 | 6 | 0 | The target is as at the start |
 | `RegSrng` | 46 | 0 | 0 | Springs between objects: `Id`, `Mass`, `Damping` |
