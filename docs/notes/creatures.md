@@ -11,7 +11,20 @@ port's code is in `src/creatures`. Numbers in brackets are the modes of the orig
 | Flymbee, also Stinger | 116 | the same; it flies |
 | Puggle | 115 | the same |
 | Hulk | 60 | the same |
-| ShadowMinion, ShadowCreep, HobbleTrod, Whisper, GooBeast, BlastBug, Krunk, bosses, ... | about 200 | still only stand there |
+| ShadowMinion | 54 | the same; it guards itself, and strikes or throws |
+| Flemblossom1, Flemblossom2 | 19 | the same; they spit |
+| ShadowCreep, ShadowWraith | 54 | the same; they leap |
+| GooBeast | 13 | the same, without its young ones |
+| Krunk | 12 | the same |
+| Moddax, YabuGuard | 8 of each | the same |
+| Whisper, Snicker | 17 and 2 | the same |
+| HobbleTrod | 31 | holds him; its lightning has no side branches |
+| BlastBug, Flopper | 13 of each | the same |
+| Sliph | 9 | the same, but its neck does not bend |
+| Shark | 5 | everything but turning its head |
+| BoulderDasher | 3 | everything |
+| Rex | 1 | hunts and swallows; his head does not turn |
+| the bosses, and people of the levels | ... | still only stand there |
 
 `CreatureSettings` reads their numbers from the `.atr` file, and those of a single creature from the `.ati` file of the level.
 
@@ -28,6 +41,59 @@ for which its settings give a time and an animation (`Setup`).
 - **Puggle:** runs to him and then charges past him. If it misses, it turns around in an arc.
 - **Flymbee:** stays 3.3 above his head, and comes down.
 - **Hulk:** becomes faster and faster, and strikes with its fist. This throws Vexx through the air.
+- **Shadow Minion:** its links give it one of five weapons (two swords, a torch, a mace, a throwing star) and one of three shields. It strikes from
+  2 to 2.5 away; one with a star keeps 7 away. After each attack, and when Vexx attacks close to it, it hides behind its shield for a second, and
+  nothing hurts it then. After it has hit him, it laughs, and waits until he can be hurt again. Both the events of its animation and the
+  weapon itself hurt.
+- **Flemblossom 1:** a plant that spits high into the air, so that the ball comes down where he stands, up to 12 away and 5 above it. **2** spits straight
+  ahead, 15 units a second, and only turns so far as its setting `cfb2yaw` says.
+- **Shadow Creep:** comes only while Vexx turns his back to it (60 degrees to each side), and leaps at him from 5 away. The leap always takes 0.65 s. If he looks, it becomes
+  slower and sinks into the ground; closer than 5 it hides completely, and nobody can hit it. It comes up again when he is 6 away. **Shadow Wraith:** the
+  same leap, but it never hides.
+- **Krunk:** scrapes the ground, runs at Vexx and 3.5 past him, and turns around at once if he is still in front of it; else it skids. Only its front hurts.
+- **Moddax:** stands before him and bites. Not only its body hurts then, but also its jaw, a ball that moves with a bone (`cols` of its type with a `bone`).
+- **Whisper** and **Snicker** (`creature_ghosts.cpp`): ghosts. For some seconds nobody sees them and nothing hits them. Then one appears 7 in front of Vexx, where the camera looks
+  (or 45 degrees beside it, if something is in the way), scares him, and flies through him. It hurts only while it attacks or while more than 40 % of it is seen, and only then he can
+  hit it. The Snicker first swoops, then follows him, and leaps when he is less than 2 away. The creature says a name ("Appear", "Vanish", "VanishFast", "VanishStunned"), and the
+  links of its type change how much is seen of it in some time (channel 17). *Changed:* the camera of the original also looks down; then the floor would nearly always be in the
+  way in the port, so it uses only the direction.
+- **HobbleTrod** (`creature_holders.cpp`): it does not hurt him. It comes to less than 4 from him and holds him with lightning (`Lightning`, and `ParticleWorld::DrawAlong`), and
+  then stays 3 to 5 away. It lets go when he is more than 10 away, in water, or, after a second, when something is between them, and it may take him again at once. The other half is
+  `Play::Hold`: his time runs at 30 % (`fInhibitedTimeScale`). Each time he pushes the stick to the other side counts 1, half a second without that takes 1 away; from 3 on he
+  struggles, and with more than 10 he is free, throws the creature back, and it leaves him alone for 3 s. *Changed:* his camera is also slower while he is held,
+  except when the player turns it. `Play::HeldPart` is there for the bar that the original shows.
+- **Flopper** (`creature_diggers.cpp`): in the ground, where nobody sees or hits it; an effect of its links makes the hill. From 3 away it dives at him out of the ground
+  (0.75 s, at its `smjd`), and right under him it comes up and throws him into the air. Then it looks around for a second: now he can hit it.
+- **Sliph** (`creature_diggers.cpp`): a worm in a hole. It hides for 4 to 10 s and then looks out for a moment. If it sees him, it comes out and bites: it has seven animations, one for
+  each distance up to 7.25. If its head (a ball at a bone, `CreatureSettings::parts`) comes closer than 2 to him, he hangs in its mouth (`Play::HangAt`, hot point `Mouth`), and 0.6 s later it
+  throws him away, which hurts. Afterwards, and when he hits it, it goes back into the hole. *Missing:* the original bends its neck to the place where he was.
+- **Shark** (`creature_swimmers.cpp`): it swims around its place, up and down too, and points its nose where it goes. It minds him only when he is in the water, and comes at 10 a second.
+  After a bite it swims on for 3 s, and leaves him alone for 4 s. It never leaves the water: that rule is the port's own.
+- **Blast Bug** (`creature_bugs.cpp`, `Creatures::PairBugs`): two that are less than 7 apart are joined by lightning until they are 9 apart or one is stunned. They run to him, and beside
+  each other they run apart. If he touches the lightning (less than 5 from its middle), he can do nothing for 1.5 s (`Play::Shock`), and then it hurts him. Alone, only its front hurts, and
+  he must hit it from behind, or from above with the ground blast. *Inferred:* how they run apart; the original has two more animations for that.
+- **Rex** (`creature_dog.cpp`): the dog in the castle. Nothing hurts him. The level tells him where Vexx is, with `Hey` events of its regions: `Floor` (he came to the floor, or has left it),
+  `Approach: Entered` and `Exited` (he is on a table where Rex can see him), `Jump: Entered` and `Exited` (at its edge), `start_patrol` and `intro_cinema` (wake up). He finds his way with the
+  way points of the level (`NAVDATA` in the `.ati` file, `src/files/way_points.hpp`). If nobody is there, he walks from point to point by chance. If Vexx is on a table, he goes
+  below it, barks every 3 to 5 s, and jumps every 2 to 3 s. If he is on the floor, Rex growls once and runs to him. Nearer than 10 he bites, and whoever is within 7.56 of his mouth loses a life at once.
+  A blow on the head stuns him, and so does Vexx when he falls on him, once in each hunt. Two seconds after Vexx has left the floor, Rex forgets him. He also moves while Vexx is far away.
+  *Changed:* on his way to a table he looks where he goes; the original also turns a little to Vexx.
+- **Boulder Dasher:** rolls to him. At a distance of 5 it jumps 3 high to the place where he is, and the shock wave of its landing hurts him within 4.5, if he stands on the ground: he must
+  jump. Then it lies on its back for 4 s, and only then the ground blast (`Pound`) hurts it. Any other blow only wakes it up.
+- **Goo Beast:** crawls after him until it touches him, and then leaves him alone for some seconds. In the original two small ones come out when it dies, and grow; that is missing.
+- **Yabu Guard:** guards itself with its axe, as the Shadow Minion does with its shield, and has two ways to strike. After the slow one (`csp` percent) the axe stays in the ground
+  for a moment. After a hit nothing hurts it for 2 s (`hstime`).
+
+`creature_kinds.cpp` `creature_brutes.cpp`, `creature_ghosts.cpp`, `creature_holders.cpp`, `creature_diggers.cpp`, `creature_bugs.cpp` and `creature_swimmers.cpp` have the rules of all kinds after the first four. `video/creature_things.cpp` shows what creatures hold, throw and spit: the links make it
+(`SpawnActor`) and throw it (`Vel.`), `MachConn` fixes it to the hand. `FlyingThings` lets it fly.
+
+### Day and night
+
+Most kinds have a second type for the night, with other colours and more health, such as `EvilShadowMinion.atr`. Between 21:30 and 3:30 a link of the type (`GoNight`, and
+`GoDay` back again, a few seconds after the start and then every 20 s) makes the creature small, starts a violet cloud, and `jcrespawn.` puts one of the other
+type where this one began. The flags of this event (`F`): 1 at its first place, 2 only when nobody looks, 4 only if it is another type.
+The port does this for all kinds that it knows. Without `R` the event lets a dead creature come back where it began: after `cmrt` seconds (mostly 180), as soon as the camera is at least 30 away and does not see the place
+(`BringBackCreatures` in `main.cpp`). `creic` says how often; -1 is always, and 0 never. *Changed:* what counts as seen is a little wider than the picture.
 
 ## 3. Being hit
 
@@ -48,9 +114,11 @@ loses a life and starts again at the beginning of the level. A creature that die
   These numbers are a guess.
 - What the flags `mf` of an animation mean. Here all of its way counts, but the height only for those that fly.
 - Obstacles in the air, for those that fly: they only slide along walls and keep away from the ground.
-- Creatures do not push each other. Their faces do not move. Those that died do not come back, except when the level is loaded again.
+- Creatures do not push each other. Their faces do not move. Only a Blast Bug's lightning joins two of them.
 - Missing: Vexx blinking after a hit. For his health on the screen, lives and hearts see [hud](hud.md).
-- Distances and times were not compared with the running original.
+- Missing: the other bosses (Yabu and those of the arenas), the turning head of Rex, the small ones of a Goo Beast, the bending neck of a Sliph and the turning head of a Shark, the side branches of the lightning.
+- The throwing star of a Shadow Minion was tested only with made-up numbers.
+- Nothing was compared with the running original: all kinds follow the decompiled code and the numbers in the files.
 
 ## 6. How it was tested
 
@@ -58,6 +126,9 @@ loses a life and starts again at the beginning of the level. A creature that die
 who stands in front of them and does nothing. 4 Hulks fell out of an unfinished level without a floor. Alone, 2 Podlings walked into water in world 3 and died,
 and 2 creatures came down more than 8 units; with Vexx there were 4 Podlings and a Puggle that died, and 3 that came down. All others stayed where they
 belong. Whether the original's creatures keep away from water is not known. A step of one creature takes about 0.001 milliseconds.
+
+The other kinds had the same test, one after the other (`tests/creature_kinds_test.cpp` has a small test for each). None died alone. A few stand in unfinished levels without a floor
+(`igloo_inside_bak`), and those fell. The test has no links, so it cannot show those attacks where an animation strikes: they were looked at in the levels.
 
 Two mistakes that this test and the clips showed:
 

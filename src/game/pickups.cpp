@@ -76,6 +76,10 @@ void LevelLinks::ForgetInstanceValues() {
 
 // -- Objects that appear ---------------------------------------------------------------------------------------------------
 
+bool LevelLinks::HasSpares(const std::string& type) const {
+  return std::any_of(m_spares.begin(), m_spares.end(), [&](std::size_t i) { return m_level.objects[i].type->file == type; });
+}
+
 std::size_t LevelLinks::Appear(const std::string& type, const Vector& position, const Vector& degrees, std::size_t maker) {
   const auto isRight = [&](std::size_t i) { return i != maker && m_level.objects[i].type->file == type; };
   auto found = std::find_if(m_spares.begin(), m_spares.end(), [&](std::size_t i) { return isRight(i) && m_objects[i].state.isRemoved; });
