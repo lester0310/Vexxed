@@ -11,7 +11,7 @@ sound with two channels and 32000 samples a second.
 
 | File | Length | Tracks | What it is |
 |---|---|---|---|
-| `Open-p.thp` | 45.08 s | 1 | Behind the title screen, with the logo |
+| `Open-p.thp` | 45.08 s | 1 | Golden signs that float behind the title screen; the logo is not in it |
 | `Attr-g-p.thp` | 60.04 s | 1 | Scenes of the game, when nobody presses a button at the title screen |
 | `Cine1-ep.thp` | 125.64 s | 5 | The story before a new game |
 | `Cine2-ep.thp` | 127.32 s | 5 | The story in the middle |
@@ -50,7 +50,7 @@ The links of the levels do it (see [links](links.md)). In the files in `data\lev
 
 | Level | Movie | When it has ended | When a button is pressed |
 |---|---|---|---|
-| `intro` | `Open-p.thp` | Nothing by itself, but a timer goes to `attractmode` after 45 s | Start: the title first comes at once, then on to `memorycard\initialspacecheck` |
+| `intro` | `Open-p.thp` | Nothing by itself, but a timer goes to `attractmode` after 45 s | Start: it seems that the title comes at once, and the next time it goes on to `memorycard\initialspacecheck` |
 | `attractmode` | `Attr-g-p.thp` | After 0.5 s to `intro` | Several, also Start: to `intro` |
 | `openingcinema` | `Cine1-ep.thp` | `world4\final\training\training_level` | Start: the same |
 | `midgamecinema` | `Cine2-ep.thp` | `world4\gate_beta` | Start: the same, after 0.28 s |
@@ -65,7 +65,7 @@ The links of the levels do it (see [links](links.md)). In the files in `data\lev
   it (`CVideoStreamLinkEvent::Apply`). The volume counts twice: `V` 0.5 is a quarter. All movies on the disc have 1.
 - The cause `VidStr` means: the movie has ended. A movie that `A` 1 stops counts as ended, too (`CStreamingVideoManager::Stop`), so
   the levels switch the button off or let it lead to the same place. An empty `VN` is any movie.
-- Each level names two movies: one for each television standard. The condition `lc_lang` chooses with `V`: 1 is NTSC (`.wmv`, left over
+- Each level names two movies: one for each television standard. The condition `lc_lang` chooses with `V`: 1 is NTSC (`.wmv`, probably left over
   from the Xbox version), 2 is PAL (`.thp`). `CHostInfo::VideoSignal` always says PAL here.
 - The button of the three stories is only Start: number 23 in `CoBu`, which `lbl_80262D7C` turns into the Start button.
 - In `intro` the movie lies behind the menu's objects, and an actor `IntroMoviePanel` stands in the level.
