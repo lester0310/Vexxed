@@ -399,6 +399,7 @@ struct Scene {
     const auto& state = reactions->Links().Get(vexxEffects->object);
     return !state.isRendered || state.opacity < 0.5f;
   }
+  float vexxFreeIn = 0;    // seconds until the player moves him again after the last fall of the Sumo; 0: not waiting
   std::optional<vexxed::Vector> vexxRunsTo; // a scene lets him run to this place
   bool PlayerMovesVexx() const { return (!reactions || reactions->Links().VexxListens()) && !(stage && stage->HasController()); }
   bool isFlying = false;    // the player moves the camera instead
@@ -1650,10 +1651,20 @@ void UpdateCreatures(Scene& scene, float passed, bool isJumpHeld) {
         reactions.Tell(ball, trigger);
       break;
     case Kind::Ended:
+      if (creature.Mode() == vexxed::CreatureMode::Knockout) {
+        // The links of the Sumo's last fall take the controller away and never give it back. Their scene lasts 5 s.
+        // TODO: what does it in the original was not found.
+        constexpr float kScene = 5;
+        scene.vexxFreeIn = std::max(kScene - creature.ModeTime(), 0.01f);
+      }
       trigger.kind = vexxed::CauseKind::AnimationEnded;
       reactions.Tell(object, trigger);
       break;
     }
+  }
+  if (scene.vexxFreeIn > 0 && (scene.vexxFreeIn -= passed) <= 0) {
+    scene.vexxFreeIn = 0;
+    reactions.Links().LetVexxListen();
   }
   if (shoved != vexxed::Vector{} && !play.Get().IsDying()) {
     constexpr float kBody = 0.3f;

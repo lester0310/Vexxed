@@ -157,6 +157,8 @@ loses a life and starts again at the beginning of the level. A creature that die
   *Inferred:* the wraiths of the end are gone one second after their leap; the original waits until they are transparent.
 - The monster: missing are the turning of its head to him and the shadow that shows where it comes down (`YabuShadow`).
 - After Yabu's death the level goes to `frontend\EndgameCinema`. That level has no starting point, so the port does not load it: the last picture stays.
+- After the last fall of the Sumo the links take the controller away and never give it back. The port gives it back when their scene ends, after 5 s (`vexxFreeIn` in `main.cpp`).
+  **Inferred:** what does it in the original was not found.
 - The heart that the Sumo leaves was seen, but not taken, and the way out to `Lower_Island` was not tried.
 - The fourth round of the Sumo, the monster and the last form were seen in the level only with a test program that gave Vexx health back; the last two also after skipping the forms before them.
 - Missing: the bosses of the arenas, the turning head of Rex, the small ones of a Goo Beast, the bending neck of a Sliph and the turning head of a Shark, the side branches of the lightning.
