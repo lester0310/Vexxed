@@ -1272,6 +1272,12 @@ Clip Vexx::CurrentClip(const VexxSettings& settings) const {
     return Clip::Burn;
   case Action::FakeRun:
     return Clip::FakeRun;
+  case Action::OpenDoors:
+    return Clip::OpenDoors;
+  case Action::Finale:
+    return Clip::Finale;
+  case Action::SceneCrouch:
+    return Clip::SceneCrouch;
   case Action::GetGlide:
     return Clip::GetGlide;
   case Action::GetStone:

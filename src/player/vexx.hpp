@@ -60,6 +60,7 @@ public:
     Struggle, BreakFree, // something holds him, and he gets free
     Burn,                // he has touched fire, and jumps
     FakeRun,             // links move him, for example through a door
+    OpenDoors, Finale, SceneCrouch, // poses that links ask for: he pushes a door open, and two of the last scene
     GetGlide, GetStone, GetSwim, // he gets a power, and has it when this is over
     Die,
     FallToDeath, // below the level
@@ -98,6 +99,9 @@ public:
   // Fire and falls, see HarmKind. `chance`: from 0 to 1. False: nothing happened to him
   bool Harm(const VexxSettings& settings, const Vector& source, float damage, HarmKind kind, const std::function<float()>& chance);
   void FakeRun(bool runs); // false: he stands still again
+  // "open_doors", "powerup_finale", "cinema_crouch", "land_splat", and "idle" to end them. Other modes do nothing here.
+  void Pose(std::string_view mode);
+  bool IsPosing() const { return action >= Action::OpenDoors && action <= Action::SceneCrouch; }
   // What a link lets him do: "get_stone_powerup" and the like, "lose_powerup", and "idle" or "fall" to end the first ones
   void ChangePower(std::string_view mode);
   // The small movements while he stands: links and scenes switch them off, and some belong to a world (the value 52 of game.hst).

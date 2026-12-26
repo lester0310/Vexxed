@@ -2,6 +2,7 @@
 // a creature's head. It follows HandleDamage, HandleFlinch and HandleKnocked in PlayerObject.cpp, and the functions named below.
 #include "vexx.hpp"
 
+#include "files/links.hpp"
 #include "player/vexx_body.hpp"
 
 #include <algorithm>
@@ -184,6 +185,27 @@ void Vexx::FakeRun(bool runs) {
   Change(onGround ? Action::Idle : Action::Fall);
 }
 
+void Vexx::Pose(std::string_view mode) {
+  if (IsDying() || IsSwimming() || action == Action::Celebrate)
+    return;
+  if (SameName(mode, "idle")) {
+    if (IsPosing())
+      Change(onGround ? Action::Idle : Action::Fall);
+    return;
+  }
+  const Action pose = SameName(mode, "open_doors") ? Action::OpenDoors
+                      : SameName(mode, "powerup_finale") ? Action::Finale
+                      : SameName(mode, "cinema_crouch") ? Action::SceneCrouch
+                      : SameName(mode, "land_splat") ? Action::LandSplat
+                                                     : Action::Idle;
+  if (pose == Action::Idle || pose == action)
+    return;
+  m_wall.reset();
+  velocity = {};
+  lean = bank = bob = 0;
+  Change(pose);
+}
+
 void Vexx::Shock() {
   if (IsSwimming() || IsDying())
     return;
@@ -261,6 +283,15 @@ void Vexx::Suffer(const VexxSettings& settings) {
     constexpr float kLongest = 2.5f;
     velocity[1] = onGround ? 0 : velocity[1] - gravity;
     if (m_actionTime > kLongest)
+      Change(onGround ? Action::Idle : Action::Fall);
+    break;
+  }
+  case Action::OpenDoors:
+  case Action::Finale:
+  case Action::SceneCrouch: { // a link ends the last two; the longest takes 8 seconds
+    constexpr float kLongest = 12;
+    velocity = {0, onGround ? 0 : velocity[1] - gravity, 0};
+    if (m_actionTime >= (action == Action::OpenDoors ? time : kLongest))
       Change(onGround ? Action::Idle : Action::Fall);
     break;
   }

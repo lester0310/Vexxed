@@ -280,6 +280,7 @@ std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file
       {Clip::KnockedBack, "knocked_back"}, {Clip::KnockedBackLand, "knocked_back_land"},
       {Clip::GetUp, "knocked_back_getup"}, {Clip::Dangle, "dangle_idle"}, {Clip::Shocked, "shocked"}, {Clip::Struggle, "inhibitor_shake"},
       {Clip::BreakFree, "inhibitor_break"}, {Clip::Burn, "on_fire"}, {Clip::FakeRun, "fake_run"},
+      {Clip::OpenDoors, "open_doors"}, {Clip::Finale, "powerup_finale"}, {Clip::SceneCrouch, "cinema_crouch"},
       {Clip::Balance, "sundial_idle"}, {Clip::BalanceRight, "sundial_turn_right"}, {Clip::BalanceLeft, "sundial_turn_left"},
       {Clip::GetGlide, "get_glide_powerup"}, {Clip::GetStone, "get_stone_powerup"}, {Clip::GetSwim, "get_swim_powerup"},
       {Clip::BurstLeap, "water_burst_leap"},

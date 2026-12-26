@@ -960,6 +960,7 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
           return;
         vexxed::Play& play = scene.vexx->play;
         play.ChangePower(mode);
+        play.Pose(mode);
         if (vexxed::SameName(mode, "activate_shaman"))
           play.Celebrate();
         else if (vexxed::SameName(mode, "pulse_jump")) // through a door above him
