@@ -1,0 +1,250 @@
+#include "sound_player.hpp"
+
+#include <algorithm>
+#include <bit>
+#include <cmath>
+#include <utility>
+
+namespace vexxed {
+namespace {
+
+constexpr int kMostLevels = 8; // of lists in lists
+
+bool Fits(const SoundInfo::Member& member, const std::vector<int>& values) {
+  for (std::size_t i = 0; i < member.values.size() && i < values.size(); ++i) {
+    if (member.values[i] != 0 && values[i] != 0 && member.values[i] != values[i])
+      return false;
+  }
+  return true;
+}
+
+bool IsList(const SoundInfo& info) {
+  using Type = SoundInfo::Type;
+  return info.type == Type::List || info.type == Type::Random || info.type == Type::FlatRandom || info.type == Type::Sequence;
+}
+
+} // namespace
+
+// GetCollisionMaterialTypeAndModifierSoundIndex in sounds_tail.cpp
+int GroundSound(std::uint32_t materials) { return std::bit_width(materials & 0xFFFF) + 1; }
+
+// QueueInstance and FillPlayingList in AudioInstance.cpp. If the members had different weights, the original would choose
+// one and then not play it. No list of the game has them; here the weights do what they should.
+std::vector<std::size_t> SoundChooser::Choose(const SoundInfo& list, const std::vector<int>& values, Random& random) {
+  using Type = SoundInfo::Type;
+  if (m_used.size() != list.members.size() || m_values != values) { // a new condition starts anew, as in SetVariance
+    m_used.assign(list.members.size(), false);
+    m_values = values;
+  }
+  std::vector<std::size_t> fitting;
+  for (std::size_t i = 0; i < list.members.size(); ++i) {
+    if (Fits(list.members[i], values))
+      fitting.push_back(i);
+  }
+  if (list.type == Type::List || fitting.empty())
+    return fitting;
+  if (list.type == Type::Sequence) {
+    const auto next = std::lower_bound(fitting.begin(), fitting.end(), m_next);
+    const std::size_t chosen = next == fitting.end() ? fitting.front() : *next;
+    m_next = chosen + 1;
+    return {chosen};
+  }
+  if (list.type == Type::FlatRandom) {
+    if (std::all_of(fitting.begin(), fitting.end(), [&](std::size_t i) { return m_used[i]; }))
+      m_used.assign(m_used.size(), false);
+    std::erase_if(fitting, [&](std::size_t i) { return m_used[i]; });
+  }
+  const auto weightOf = [&](std::size_t i) { return static_cast<std::uint64_t>(std::max(list.members[i].weight, 0)); };
+  std::uint64_t all = 0;
+  for (const std::size_t i : fitting)
+    all += weightOf(i);
+  std::size_t chosen = fitting.front();
+  if (all == 0) {
+    chosen = fitting[random() % fitting.size()];
+  } else {
+    std::uint64_t rest = random() % all;
+    for (const std::size_t i : fitting) {
+      chosen = i;
+      if (rest < weightOf(i))
+        break;
+      rest -= weightOf(i);
+    }
+  }
+  m_used[chosen] = true;
+  return {chosen};
+}
+
+SoundPlayer::SoundPlayer(Mixer& mixer, Source source, std::uint32_t seed)
+    : m_mixer(mixer), m_source(std::move(source)), m_random(seed) {}
+
+float SoundPlayer::Next(float low, float high) {
+  constexpr auto kRange = static_cast<float>(SoundChooser::Random::max() - SoundChooser::Random::min());
+  return low + (high - low) * (static_cast<float>(m_random() - SoundChooser::Random::min()) / kRange);
+}
+
+const SoundInfo* SoundPlayer::FindInfo(int number) {
+  auto found = m_infos.find(number);
+  if (found == m_infos.end())
+    found = m_infos.emplace(number, m_source.readInfo(number)).first;
+  return found->second ? &*found->second : nullptr;
+}
+
+std::shared_ptr<const Sound> SoundPlayer::FindSound(int number) {
+  constexpr std::size_t kLong = 1000000; // samples: 2 megabytes
+  if (const auto found = m_sounds.find(number); found != m_sounds.end())
+    return found->second;
+  if (const auto found = m_longSounds.find(number); found != m_longSounds.end()) {
+    if (auto sound = found->second.lock())
+      return sound;
+  }
+  auto read = m_source.readSound(number);
+  auto sound = read ? std::make_shared<const Sound>(std::move(*read)) : nullptr;
+  if (sound && sound->samples.size() > kLong)
+    m_longSounds[number] = sound;
+  else
+    m_sounds[number] = sound; // also remembers what is missing
+  return sound;
+}
+
+void SoundPlayer::Load(int number) {
+  std::vector<int> waiting{number}, done;
+  while (!waiting.empty()) {
+    const int next = waiting.back();
+    waiting.pop_back();
+    if (std::find(done.begin(), done.end(), next) != done.end())
+      continue;
+    done.push_back(next);
+    const SoundInfo* const info = FindInfo(next);
+    if (info && info->HasData())
+      FindSound(info->dataNumber);
+    else if (info && IsList(*info)) {
+      for (const auto& member : info->members)
+        waiting.push_back(member.number);
+    }
+  }
+}
+
+// StartPlayback in AudioInstance.cpp. If a sound has a variance, its own value with a random part replaces the one that a
+// list or the game gives to it. Then its own value is added once more by SetModulatorValue, so it counts twice. That
+// looks like a mistake, but the game sounds like this.
+SoundPlayer::Values SoundPlayer::Vary(const SoundInfo& info, Values values) {
+  if (info.volumeVariance != 0) {
+    values.volume = info.volume;
+    if (info.volumeVariance >= 0.02f)
+      values.volume = std::min(info.volume + Next(-0.5f, 0.5f) * info.volumeVariance, 1.0f);
+  }
+  if (info.pitchVariance != 0) {
+    values.pitch = info.pitch;
+    if (info.pitchVariance >= 2 && info.pitchStep > 1) {
+      const int steps = static_cast<int>(std::min(info.pitchVariance / info.pitchStep, 1000.0f)) + 1;
+      values.pitch += static_cast<float>(static_cast<int>(m_random() % static_cast<unsigned>(steps)) - steps / 2) * info.pitchStep;
+    }
+  }
+  if (info.balanceVariance != 0)
+    values.balance = info.balance + Next(-1, 1) * info.balanceVariance;
+  return {std::clamp(values.volume * info.volume, 0.0f, 1.0f), std::clamp(values.balance + info.balance, -1.0f, 1.0f),
+          values.pitch + info.pitch};
+}
+
+std::vector<int> SoundPlayer::ConditionsOf(const SoundInfo& list, const Options& options) const {
+  std::vector<int> values = list.conditionValues;
+  values.resize(list.conditions.size());
+  for (std::size_t i = 0; i < values.size(); ++i) {
+    if (const auto found = m_conditions.find(list.conditions[i]); found != m_conditions.end())
+      values[i] = found->second;
+    if (list.conditions[i] == static_cast<int>(SoundCondition::Ground) && options.ground != 0)
+      values[i] = options.ground;
+  }
+  return values;
+}
+
+// Starts one sound, or what a list chooses. `atStop`: only the members that play when their list stops
+void SoundPlayer::Add(Entry& entry, int number, const Values& given, int depth, bool atStop) {
+  const SoundInfo* const info = FindInfo(number);
+  if (!info || depth > kMostLevels)
+    return;
+  const Values values = Vary(*info, given);
+  if (info->HasData()) {
+    const auto sound = FindSound(info->dataNumber);
+    const Mixer::Voice voice = m_mixer.Play({sound, info->category, info->priority, values.volume * entry.volume, values.balance,
+                                             values.pitch, info->plays == 0, entry.options.fadeIn.value_or(info->fadeIn)});
+    if (voice != 0)
+      entry.voices.push_back({voice, values.volume, values.balance});
+    return;
+  }
+  if (!IsList(*info))
+    return;
+  const auto playsAtStop = [&](std::size_t member) {
+    const SoundInfo* const found = FindInfo(info->members[member].number);
+    return found && found->playsAtStop;
+  };
+  if (atStop) {
+    for (std::size_t i = 0; i < info->members.size(); ++i) {
+      if (playsAtStop(i))
+        Add(entry, info->members[i].number, values, depth + 1, false);
+    }
+    return;
+  }
+  for (const std::size_t i : m_choosers[number].Choose(*info, ConditionsOf(*info, entry.options), m_random)) {
+    if (!playsAtStop(i))
+      Add(entry, info->members[i].number, values, depth + 1, false);
+  }
+}
+
+void SoundPlayer::Begin(Entry& entry) {
+  Add(entry, entry.number, {entry.options.volume, entry.options.balance, entry.options.pitch}, 0, false);
+  const SoundInfo* const info = FindInfo(entry.number);
+  if (info && entry.repeats)
+    entry.wait = std::max(info->delay + Next(-0.5f, 0.5f) * info->delayVariance, 0.0f); // SetNextStart
+}
+
+SoundPlayer::Playing SoundPlayer::Play(int number, const Options& options) {
+  const SoundInfo* const info = FindInfo(number);
+  if (!info)
+    return 0;
+  Entry entry{number, options, 1, {}, IsList(*info) && info->plays == 0, info->delay > 0, 0, std::max(info->fadeOut, 0.0f)};
+  Begin(entry);
+  if (entry.voices.empty() && !entry.repeats)
+    return 0;
+  m_last = std::max(m_last + 1, 1u);
+  m_playing[m_last] = std::move(entry);
+  return m_last;
+}
+
+void SoundPlayer::Stop(Playing playing, std::optional<float> fade) {
+  const auto found = m_playing.find(playing);
+  if (found == m_playing.end())
+    return;
+  Entry entry = std::move(found->second);
+  m_playing.erase(found);
+  for (const Voice& voice : entry.voices)
+    m_mixer.Stop(voice.voice, fade.value_or(entry.fadeOut));
+  const SoundInfo* const info = FindInfo(entry.number);
+  if (info && IsList(*info))
+    Add(entry, entry.number, {entry.options.volume, entry.options.balance, entry.options.pitch}, 0, true);
+}
+
+void SoundPlayer::SetVolume(Playing playing, float volume) {
+  const auto found = m_playing.find(playing);
+  if (found == m_playing.end())
+    return;
+  found->second.volume = volume;
+  for (const Voice& voice : found->second.voices)
+    m_mixer.SetVolume(voice.voice, voice.volume * volume, voice.balance);
+}
+
+void SoundPlayer::Update(float passed) {
+  for (auto next = m_playing.begin(); next != m_playing.end();) {
+    Entry& entry = next->second;
+    std::erase_if(entry.voices, [&](const Voice& voice) { return !m_mixer.IsPlaying(voice.voice); });
+    if (entry.repeats) {
+      entry.wait -= passed;
+      if (entry.wait <= 0 && (entry.hasDelay || entry.voices.empty()))
+        Begin(entry);
+    }
+    next = entry.voices.empty() && !entry.repeats ? m_playing.erase(next) : std::next(next);
+  }
+  m_mixer.FreeEnded();
+}
+
+} // namespace vexxed

@@ -106,16 +106,21 @@ static void TestInfo() {
   Put(file, 0x18, 95, 4);
   Put(file, 0x1C, 0x3F000000, 4); // 0.5
   Put(file, 0x48, 1, 4);
+  Put(file, 0x2C, 0x41200000, 4); // 10
+  Put(file, 0x44, 0x3E800000, 4); // 0.25
   const auto sample = SoundInfo::Parse(file, error);
   CHECK(sample && sample->HasData() && sample->dataNumber == 1234 && sample->category == SoundInfo::Category::Effects);
   CHECK(sample && sample->volume == 0.5f && sample->priority == 95 && sample->plays == 1 && sample->isPlaced);
+  CHECK(sample && sample->pitchStep == 10 && sample->fadeIn == 0 && sample->fadeOut == 0.25f && !sample->playsAtStop);
 
   // A random list with one condition
   Bytes list(0x60 + 8 + 2 * 12, 0);
   Put(list, 4, 130, 4);
   Put(list, 0x4C, 2, 4);
   Put(list, 0x50, 1, 4);
+  Put(list, 0x54, 0x40A00000, 4); // 5
   Put(list, 0x60, 7, 4);
+  Put(list, 0x64, 11, 4);
   Put(list, 0x68, 11, 4);
   Put(list, 0x6C, 100, 4);
   Put(list, 0x70, 2, 4);
@@ -124,6 +129,7 @@ static void TestInfo() {
   Put(list, 0x7C, 3, 4);
   const auto random = SoundInfo::Parse(list, error);
   CHECK(random && !random->HasData() && random->members.size() == 2 && random->conditions == std::vector<int>{7});
+  CHECK(random && random->conditionValues == std::vector<int>{11} && random->delay == 5 && random->delayVariance == 0);
   CHECK(random && random->members[1].number == 12 && random->members[1].weight == 50 && random->members[1].values == std::vector<int>{3});
   for (std::size_t size = 0; size < list.size(); ++size)
     CHECK(!SoundInfo::Parse(Bytes(list.begin(), list.begin() + static_cast<std::ptrdiff_t>(size)), error));

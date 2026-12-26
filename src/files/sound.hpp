@@ -3,8 +3,10 @@
 // 0005581.mdf  describes a sound. All numbers are big-endian:
 //   s32 number of the sound that has the data, u32 type, u32 format (lowest byte: channels), u32 size of the data,
 //   u32 category, u32 flags, s32 priority, float volume, float volume variance, float pitch, float pitch variance,
-//   ... at 0x48 s32 how often it plays (0: until it is stopped).
-//   Lists have more: at 0x4C u32 count, at 0x50 u32 conditions, and from 0x60 on, for each condition, u32 number and
+//   float pitch step, float balance, float balance variance, ... at 0x40 float fade in, float fade out,
+//   s32 how often it plays (0: until it is stopped).
+//   Lists have more: at 0x4C u32 count, u32 conditions, float delay, float delay variance, and from 0x60 on, for each
+//   condition, u32 number and
 //   s32 value at the start, then for each member s32 number, s32 weight (only in random lists), and s32 value for each
 //   condition. A member can play if each of its values is 0 or the wanted one: like the sound of steps on wood.
 // 0005581.dsp  has the data. One channel: a header of 96 bytes, then the data. Several channels: 4 bytes, u16 block size,
@@ -45,11 +47,16 @@ struct SoundInfo {
   Type type = Type::None;
   Category category = Category::Other;
   int priority = 0;
-  float volume = 1, volumeVariance = 0; // a random part of the variance is added
-  float pitch = 0, pitchVariance = 0;
+  float volume = 1, volumeVariance = 0; // SoundPlayer tells how the variances are used
+  float pitch = 0, pitchVariance = 0, pitchStep = 0; // in cents: 1200 is an octave
+  float balance = 0, balanceVariance = 0;            // -1 left, 1 right
+  float fadeIn = 0, fadeOut = 0;                     // seconds
   int plays = 1; // 0: it repeats until it is stopped
   bool isPlaced = false; // it comes from a place in the level
+  bool playsAtStop = false; // as a member of a list: only when the list is stopped
   std::vector<int> conditions; // of a list: their numbers
+  std::vector<int> conditionValues; // the value of each at the start
+  float delay = 0, delayVariance = 0; // of a list that repeats: seconds from one start to the next one
   std::vector<Member> members;
 
   bool HasData() const { return type == Type::Sample || type == Type::Stream; }

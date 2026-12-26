@@ -1,5 +1,8 @@
 // Vexxed: program entry. Opens a window through Aurora and shows a picture from the player's disc.
 #include "animation/pose.hpp"
+#include "audio/mixer.hpp"
+#include "audio/sound_output.hpp"
+#include "audio/sound_player.hpp"
 #include "collision/solid_model.hpp"
 #include "collision/solid_world.hpp"
 #include "files/animation.hpp"
@@ -11,7 +14,9 @@
 #include "files/game_files.hpp"
 #include "files/game_text.hpp"
 #include "files/level.hpp"
+#include "files/level_music.hpp"
 #include "files/model.hpp"
+#include "files/sound.hpp"
 #include "files/texture.hpp"
 #include "input/camera_input.hpp"
 #include "player/play.hpp"
@@ -45,6 +50,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <random>
 #include <string>
 #include <utility>
 #include <vector>
@@ -105,6 +111,10 @@ struct Options {
   long line = 1;          // number of its first text to show
   std::string screenshot; // empty: none
   long frames = 0;        // 0: until the window is closed
+  std::string sound;      // a sound to play, by name or number
+  bool silent = false;
+
+  bool HasSound() const { return !silent && !benchmark && screenshot.empty(); }
 };
 
 bool ReadOptions(int argc, char* argv[], Options& options) {
@@ -115,8 +125,8 @@ bool ReadOptions(int argc, char* argv[], Options& options) {
       options.disc = name;
       continue;
     }
-    if (name == "--times") {
-      options.times = true;
+    if (name == "--times" || name == "--silent") {
+      (name == "--times" ? options.times : options.silent) = true;
       continue;
     }
     if (name == "--inside" || name == "--collision" || name == "--play" || name == "--benchmark") { // the ones without a value
@@ -146,6 +156,8 @@ bool ReadOptions(int argc, char* argv[], Options& options) {
       options.line = std::strtol(value, nullptr, 10);
     else if (name == "--screenshot")
       options.screenshot = value;
+    else if (name == "--sound")
+      options.sound = value;
     else
       return false;
     ++i;
@@ -153,7 +165,7 @@ bool ReadOptions(int argc, char* argv[], Options& options) {
   if (options.play && options.level.empty())
     return false;
   return !options.disc.empty() || (options.texture.empty() && options.text.empty() && options.model.empty() &&
-                                    options.level.empty());
+                                    options.level.empty() && options.sound.empty());
 }
 
 // What the window shows.
@@ -193,6 +205,20 @@ struct Scene {
   bool isFlying = false;    // the player moves the camera instead
   FrameTimes times;
   bool showsTimes = false;
+  struct Sounds {
+    std::unique_ptr<vexxed::GameDisc> disc; // sounds are read when they are needed
+    vexxed::SoundFiles files;
+    vexxed::Mixer mixer{vexxed::SoundOutput::kRate};
+    vexxed::SoundPlayer player;
+    std::optional<int> first; // to play at the start
+
+    Sounds(std::unique_ptr<vexxed::GameDisc> opened, vexxed::SoundFiles found)
+        : disc(std::move(opened)), files(std::move(found)),
+          player(mixer, {[this](int number) { return files.ReadInfo(number, error); }, [this](int number) { return files.ReadSound(number, error); }},
+                 std::random_device{}()) {}
+    std::string error; // of the last sound that could not be read
+  };
+  std::unique_ptr<Sounds> sounds; // null: the program is silent
 };
 
 std::optional<vexxed::Texture> LoadTexture(vexxed::GameFiles& files, const std::string& name, std::string& error) {
@@ -518,12 +544,34 @@ bool LoadLevel(vexxed::GameFiles& files, const Options& options, Scene& scene, s
   return true;
 }
 
-bool LoadScene(const Options& options, Scene& scene, std::string& error) {
-  const auto disc = vexxed::GameDisc::Open(options.disc, error);
-  auto archive = disc ? disc->OpenArchive(error) : std::nullopt;
-  if (!archive)
+// Finds the sound of the option --sound, or the music of the level when Vexx plays in it.
+bool LoadSounds(vexxed::GameFiles& files, std::unique_ptr<vexxed::GameDisc> disc, const Options& options, Scene& scene, std::string& error) {
+  auto soundFiles = vexxed::SoundFiles::Open(files.Main(), error);
+  if (!soundFiles)
     return false;
-  vexxed::GameFiles files(std::move(*archive));
+  auto sounds = std::make_unique<Scene::Sounds>(std::move(disc), std::move(*soundFiles));
+  if (!options.sound.empty()) {
+    const auto& names = sounds->files.Names();
+    const auto found = names.find(options.sound);
+    const bool isNumber = options.sound.find_first_not_of("0123456789") == std::string::npos;
+    const long number = found != names.end() ? found->second : isNumber ? std::strtol(options.sound.c_str(), nullptr, 10) : -1;
+    if (number < 0 || number > 9999999 || !sounds->files.Has(static_cast<int>(number))) {
+      error = "The game has no sound " + options.sound;
+      return false;
+    }
+    sounds->first = static_cast<int>(number);
+  } else if (options.play) {
+    sounds->first = vexxed::FindLevelMusic(
+        options.level, [&](const std::string& name, std::string& message) { return files.Read(name, message); },
+        [&](int number) { return sounds->files.ReadInfo(number, error); }, false);
+    if (!sounds->first)
+      std::printf("Music: this level does not start any by itself\n");
+  }
+  scene.sounds = std::move(sounds);
+  return true;
+}
+
+bool LoadPicture(vexxed::GameFiles& files, const Options& options, Scene& scene, std::string& error) {
   if (!options.model.empty())
     return LoadModel(files, options, scene, error);
   if (!options.level.empty())
@@ -532,6 +580,22 @@ bool LoadScene(const Options& options, Scene& scene, std::string& error) {
     return LoadText(files, options, scene, error);
   scene.picture = LoadTexture(files, options.texture.empty() ? kSplashScreen : options.texture, error);
   return scene.picture.has_value();
+}
+
+bool LoadScene(const Options& options, Scene& scene, std::string& error) {
+  auto disc = vexxed::GameDisc::Open(options.disc, error);
+  auto archive = disc ? disc->OpenArchive(error) : std::nullopt;
+  if (!archive)
+    return false;
+  vexxed::GameFiles files(std::move(*archive));
+  if (!LoadPicture(files, options, scene, error))
+    return false;
+  if (!options.HasSound() || (options.sound.empty() && !options.play) || LoadSounds(files, std::move(disc), options, scene, error))
+    return true;
+  if (!options.sound.empty())
+    return false;
+  std::fprintf(stderr, "WARNING: There is no sound: %s\n", error.c_str()); // the level can be played without it
+  return true;
 }
 
 float LevelSize(const Scene& scene) {
@@ -668,7 +732,7 @@ int main(int argc, char* argv[]) {
     std::fprintf(stderr, "Usage: vexxed [disc image] [--texture NAME | --text NAME [--line N] | --model NAME [--turn DEGREES]\n"
                          "              [--animation NAME [--time SECONDS]] | --level NAME [--play | --inside] [--collision]\n"
                          "              [--turn DEGREES] | --level NAME --benchmark] [--times]\n"
-                         "              [--screenshot FILE.bmp] [--frames N]\n"
+                         "              [--sound NAME] [--silent] [--screenshot FILE.bmp] [--frames N]\n"
                          "  --texture     show this texture instead of the splash screen\n"
                          "  --text        show the texts of this file, in the game's font\n"
                          "  --line        start with text number N\n"
@@ -682,6 +746,8 @@ int main(int argc, char* argv[]) {
                          "  --animation   move the model like this\n"
                          "  --time        start the movements at this moment\n"
                          "  --turn        start with the model or level turned this far\n"
+                         "  --sound       play this sound, by its name or number, instead of the level's music\n"
+                         "  --silent      play no sound; also without it, a benchmark and a screenshot are silent\n"
                          "  --screenshot  save the picture to a file, then close\n"
                          "  --frames      close after N frames\n");
     return 2;
@@ -717,6 +783,17 @@ int main(int argc, char* argv[]) {
   if (!options.screenshot.empty() || options.benchmark)
     AuroraSetDrawsBlocking(true); // otherwise the first frames can be empty
 
+  std::unique_ptr<vexxed::SoundOutput> output;
+  if (scene.sounds) {
+    if (!(output = vexxed::SoundOutput::Open(scene.sounds->mixer, error))) {
+      std::fprintf(stderr, "WARNING: There is no sound: %s\n", error.c_str());
+      scene.sounds.reset();
+    } else if (scene.sounds->first) {
+      const bool plays = scene.sounds->player.Play(*scene.sounds->first) != 0;
+      std::printf("Sound %d%s\n", *scene.sounds->first, plays ? "" : " cannot be played");
+    }
+  }
+
   vexxed::Screenshot screenshot;
   bool screenshotDone = options.screenshot.empty();
   bool paused = false;
@@ -732,6 +809,8 @@ int main(int argc, char* argv[]) {
     std::printf("%s", options.play ? vexxed::CameraInput::PlayHelp() : vexxed::CameraInput::Help());
   std::fflush(stdout);
   while (HandleEvents(paused, input)) {
+    if (scene.sounds)
+      scene.sounds->mixer.SetPaused(paused);
     if (paused) {
       lastFrame = std::chrono::steady_clock::now(); // a pause is not a slow frame
       continue;
@@ -748,6 +827,8 @@ int main(int argc, char* argv[]) {
     // After a pause, the camera must not jump.
     const float step = isStill ? (frames == 0 ? options.time : 0) : std::min(passed.count() - lastSeconds, 0.1f);
     lastSeconds = passed.count();
+    if (scene.sounds)
+      scene.sounds->player.Update(step);
     if (options.benchmark)
       DrawScene(options, scene, frames, static_cast<float>(frames) * kBenchmarkStep, BenchmarkControls(frames), kBenchmarkStep);
     else
@@ -786,6 +867,7 @@ int main(int argc, char* argv[]) {
                 static_cast<double>(drawingCalls) / static_cast<double>(std::max<std::size_t>(summary.frames, 1)),
                 FrameTimes::Table(summary).c_str());
   }
+  output.reset(); // before Aurora closes SDL
   std::printf("Closed after %ld frames\n", frames);
   aurora_shutdown();
   if (!options.screenshot.empty() && !screenshot.Saved()) {

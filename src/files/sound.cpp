@@ -89,7 +89,7 @@ std::optional<SoundInfo::Type> TypeOf(std::uint32_t number) {
 
 std::optional<SoundInfo> SoundInfo::Parse(const Bytes& file, std::string& error) {
   constexpr std::size_t kHeader = 24, kPlays = 0x48, kCount = 0x4C, kConditions = 0x50, kMembers = 0x60;
-  constexpr std::uint32_t kIsPlaced = 32;
+  constexpr std::uint32_t kIsPlaced = 32, kPlaysAtStop = 16;
   const auto fail = [&](const char* message) {
     error = message;
     return std::nullopt;
@@ -106,17 +106,29 @@ std::optional<SoundInfo> SoundInfo::Parse(const Bytes& file, std::string& error)
   info.type = *type;
   info.category = static_cast<Category>(category);
   info.isPlaced = (Big32(p + 20) & kIsPlaced) != 0;
+  info.playsAtStop = (Big32(p + 20) & kPlaysAtStop) != 0;
   if (info.type == Type::None || info.type == Type::Microphone)
     return info;
   if (file.size() < kPlays + 4)
     return fail("the description of the sound is too short");
   info.priority = Signed(Big32(p + 0x18));
-  info.volume = BigFloat(p + 0x1C);
-  info.volumeVariance = BigFloat(p + 0x20);
-  info.pitch = BigFloat(p + 0x24);
-  info.pitchVariance = BigFloat(p + 0x28);
+  bool areNumbers = true;
+  const auto read = [&](std::size_t at) {
+    const float value = BigFloat(p + at);
+    areNumbers = areNumbers && std::isfinite(value);
+    return value;
+  };
+  info.volume = read(0x1C);
+  info.volumeVariance = read(0x20);
+  info.pitch = read(0x24);
+  info.pitchVariance = read(0x28);
+  info.pitchStep = read(0x2C);
+  info.balance = read(0x30);
+  info.balanceVariance = read(0x34);
+  info.fadeIn = read(0x40);
+  info.fadeOut = read(0x44);
   info.plays = Signed(Big32(p + kPlays));
-  if (!std::isfinite(info.volume) || !std::isfinite(info.volumeVariance) || !std::isfinite(info.pitch) || !std::isfinite(info.pitchVariance))
+  if (!areNumbers)
     return fail("the volume or pitch of the sound is not a number");
   // The one sound of the type Segments, a piece of music in parts, has more data that is not understood yet.
   if (info.HasData() || info.type == Type::Segments)
@@ -133,8 +145,14 @@ std::optional<SoundInfo> SoundInfo::Parse(const Bytes& file, std::string& error)
   const std::size_t size = 4 * (1 + conditions + (hasWeights ? 1 : 0));
   if (kMembers + 8 * conditions + count * size > file.size())
     return fail("the list of sounds is too short");
-  for (std::size_t i = 0; i < conditions; ++i)
+  info.delay = read(0x54);
+  info.delayVariance = read(0x58);
+  if (!areNumbers)
+    return fail("the delay of the list is not a number");
+  for (std::size_t i = 0; i < conditions; ++i) {
     info.conditions.push_back(Signed(Big32(p + kMembers + 8 * i)));
+    info.conditionValues.push_back(Signed(Big32(p + kMembers + 8 * i + 4)));
+  }
   for (std::size_t i = 0; i < count; ++i) {
     const std::uint8_t* const member = p + kMembers + 8 * conditions + i * size;
     auto& added = info.members.emplace_back(Member{Signed(Big32(member)), hasWeights ? Signed(Big32(member + 4)) : 1, {}});
