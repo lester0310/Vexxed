@@ -104,6 +104,10 @@ Vexx also went once through the rift of each other door, 2 to 9, with a picture 
 - Nothing was compared with the running original. The size and speed of everything come from the code and the files.
 - **Certain:** the numbers of hearts, the tables of the riddles, the order of the saved values, when a rift is crossed.
 - **Inferred:** where he comes out of a rift if he goes through as through a door (1.2 metres in front of it).
+- `po_f` 1: the rift never opens by itself (`CPortal::IsAutomatic`). The seven in the first level are like that. Without this rule Vexx left the level
+  through its big door.
+- A heart opens the menu that saves the game 5.5 s after he takes it, and that leads to the hub. The last heart of the first level is removed
+  after 4.4 s, so its own links go on there: to the Hall of Heroes. The port asks for the hub only if the heart has asked for the menu.
 - A closed rift is not solid. He can walk through the rock into the small room behind it.
 - For about 0.3 seconds after a rift, the strip of ground under the camera can be missing, because the level behind the rift is left out.
 - The other level has no moving creatures, particles or shadows as long as he only looks into it.

@@ -1160,6 +1160,8 @@ void LevelLinks::ChangeLevel(const LinkParameters& parameters) {
   std::string level = CleanFileName(parameters.Text("ln"));
   if (const std::size_t root = level.find("data\\"); root != std::string::npos) // after "$\\"
     level.erase(0, root);
+  if (constexpr std::string_view kSave = "\\ingamesave.atr"; level.ends_with(kSave))
+    m_wantsSave = true;
   if (m_output->ChangeLevels({parameters.Bits("do"), parameters.Bits("f"), level, parameters.Text("en")}))
     return;
   if ((parameters.Bits("do") & (kReplace | kReplaceAll)) == 0 || level.empty())

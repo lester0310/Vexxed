@@ -170,6 +170,8 @@ public:
   void ChangeVexxMode(std::string_view from, std::string_view to, Output& output);
   // Whether the player moves Vexx. A scene can take the controller away from him, or let another object listen to it.
   bool VexxListens() const { return m_vexx.object == kNone || m_objects[m_vexx.object].listens; }
+  // A heart that he has taken opens the menu that saves the game. The one in the first level disappears before that. True once.
+  bool TakeSaveWish() { return std::exchange(m_wantsSave, false); }
   void LetVexxListen() { if (m_vexx.object != kNone) m_objects[m_vexx.object].listens = true; }
   std::size_t Focus() const { return m_focus; } // the widget that has it, or kNone
   int Saved(const std::string& file, int item) const { return History(file, item); }
@@ -343,6 +345,7 @@ private:
   void ChangeMode(std::size_t object, const LinkParameters& parameters);
   void ChangeHistory(std::size_t target, const LinkParameters& parameters);
   void ChangeLevel(const LinkParameters& parameters);
+  bool m_wantsSave = false;
   void ChangeChannel(std::size_t object, const LinkParameters& parameters);
   void MergeRegion(std::size_t source, std::size_t target, bool isHole);
   bool AdvanceChange(std::size_t object, Change& change, float seconds); // false: it is over

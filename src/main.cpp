@@ -1780,9 +1780,8 @@ void UpdateLife(Scene& scene) {
       scene.door = Scene::Door{}; // the same level again
   }
   links.SetSaved(kGameValues, kHealth, static_cast<int>(hasDied && !scene.isGameOver ? vexxed::Vexx::kMostHealth : play.Get().health));
-  for (const auto& change : play.Changes())
-    if (change.from == vexxed::Vexx::Action::Celebrate)
-      scene.saving = Scene::Saving::Wanted;
+  if (play.Get().action != vexxed::Vexx::Action::Celebrate && links.TakeSaveWish())
+    scene.saving = Scene::Saving::Wanted;
 }
 
 // Saves the game with the game's own menu; without menus, only the running game knows the heart. The original then goes to the hub,
