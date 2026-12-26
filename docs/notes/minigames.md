@@ -1,12 +1,16 @@
 # The small games
 
-Five levels in `data\\levels\\multiplayer` are small games against shadows of Vexx. He comes to them from the big worlds, and each has a heart.
+Four levels in `data\\levels\\multiplayer` are small games against shadows of Vexx. He comes to them from the big worlds, and each has a heart.
+A fifth one, `w6_minigame_fighthar`, is only a leftover: see below.
 
 | Level | Game | In the port |
 |---|---|---|
 | `w2_minigame_tdropeas`, `w5_minigame_tdrophar` | tiles that fall when somebody leaves them | works: `src/game/tile_game.hpp` |
 | `w1_minigame_tosseasy`, `w4_minigame_tosshard` | rings to collect in an arena | works: `src/game/ring_game.hpp` |
-| `w6_minigame_fighthar` | a fight | only the level and its clock |
+| `w6_minigame_fighthar` | a fight | nothing to do |
+
+**The fight was never finished.** Its referee has the class `MiniGame: RumbleReferee`, which the original program does not know, and no other level leads there. The files only
+have numbers for it (wind, and how far blows throw). So there are no rules to follow, and the port leaves it as it is.
 
 What they share (rounds, points, coming back after a fall) is in `src/game/mini_game.hpp`.
 

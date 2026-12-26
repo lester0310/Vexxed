@@ -221,7 +221,7 @@ goal = "One level can be played from start to finish."
   [[milestone.task]]
   title = "Health, hearts and lives"
   status = "doing"
-  note = "The display shows health, lives, air, hearts, soul jars, shards, the name of the world and the power of the claws. Vexx collects them, creatures leave health, a heart is saved and stays collected, and a death costs a life and gives the shards and soul jars of the level back (docs/notes/hud.md). Without lives, the game is over. Missing: what full power does; an extra life and the heart for 100 shards were not seen yet, and he does not blink after he was hurt."
+  note = "The display shows health, lives, air, hearts, soul jars, shards, the name of the world and the power of the claws. Vexx collects them, creatures leave health, a heart is saved and stays collected, and a death costs a life and gives the shards and soul jars of the level back (docs/notes/hud.md). Without lives, the game is over. With full power he lights his claws and throws fire (docs/notes/attacks.md). Missing: an extra life and the heart for 100 shards were not seen yet, and he does not blink after he was hurt."
 
   [[milestone.task]]
   title = "The hub, the choice of a heart, and the rifts"
@@ -270,7 +270,7 @@ goal = "The game can be finished, with sound, saves and movies."
   [[milestone.task]]
   title = "The small games"
   status = "doing"
-  note = "Two of the three kinds work: falling tiles (worlds 2 and 5) and rings (worlds 1 and 4). Up to three shadows of Vexx play against him, three rounds, then the heart. A script won the easy level of each. Not compared with the original yet. Missing: the fight of world 6 (docs/notes/minigames.md)."
+  note = "Both kinds that can be reached work: falling tiles (worlds 2 and 5) and rings (worlds 1 and 4). The fight in world 6 is a leftover of the original without rules or a way to it. Up to three shadows of Vexx play against him, three rounds, then the heart. A script won the easy level of each. Not compared with the original yet. Missing: the fight of world 6 (docs/notes/minigames.md)."
 
   [[milestone.task]]
   title = "Finish the game from start to end"

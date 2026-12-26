@@ -33,7 +33,8 @@ Since then: the hour goes from level to level and opens the gates of the sundial
 1. **Dragonsreach on foot**: the way up to the heart on the claw was not found, and the scripts did not finish the ways to the balloon and to the six jars.
    Then the next world in the same way: list its hearts, play each, repair what stops him.
 2. **The six sundial levels on foot**: their gates open and their hearts work ([sky.md](sky.md)), but the ways to the hearts were not walked.
-3. **The fight in `w6_minigame_fighthar`**, the last small game. The two hard ones (`w5_minigame_tdrophar`, `w4_minigame_tosshard`) were not won yet.
+3. **The two hard small games** (`w5_minigame_tdrophar`, `w4_minigame_tosshard`) were not won yet. The fight in `w6_minigame_fighthar` is only a leftover of the
+   original, without rules and without a way to it ([minigames.md](minigames.md)).
 4. **The claws' fire**: his right arm does not point at the target yet.
 5. **Links that do nothing yet**: `snd` (20), the camera for fights (`jfeat` 1 and 2).
 6. **Bosses**: a fair win against the Sumo's fourth round and Yabu's first form; the bosses of the arenas are missing.
