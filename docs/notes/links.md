@@ -1,0 +1,356 @@
+# Links: what reacts to what in a level
+
+Almost everything that reacts in the game is described in its files, by "links": a cause (`Setup`, `Time`, `Collided`, ...),
+conditions, and events (`Play sound`, `SpawnParticle`, `Remove`, ...).
+
+- **Read:** seen directly in the source of [Vexx Decompiled](https://github.com/lester0310/Vexx-Decompiled) (`src/game`), or
+  counted in the files of the disc.
+- **Inferred:** a conclusion, not proven.
+- **Open:** not known yet.
+
+Everything is "read" unless it is marked. Nothing was compared with the running game yet.
+
+## How effects start
+
+**An `.eff` or `.par` of a level or an object always starts by a link with the event `SpawnParticle`.** There is no field of an
+object that names an effect. The disc has 3270 such events.
+
+| Where the link is | Cause | Events |
+|---|---|---|
+| Animation (`link_lists` of an `.atr`) | `Time` | 1606 |
+| Object of a level (`.ati`) | `Name` 315, `Setup` 235, `Counter` 120, `Entered` 117, `JHit` 105, `Collided` 95, `Timer expired` 59, others | 1237 |
+| Type of object (`links` of an `.atr`), for all of its objects | `Setup` 103, `Name` 81, `Died` 58, `ModeChange` 45, `UpSt` 39, `Collided` 28, others | 427 |
+
+- **What is there from the start of a level** are the links with `Setup`: 338 events. Read both the `.ati` (the object itself)
+  and the `.atr` of its type. The level is an object too, so `links` in its own `.atr` count as well.
+- `Setup` comes once, when the object begins (`CActor::Begin`, `actor_collision_response.cpp`): first the object, then its
+  children. An object that is spawned later gets its own `Setup` then.
+- **Actor code** does not name effects. It sends the cause `Name` with a word, such as `HitGroundParticleSpawn` in `Flopper.cpp`,
+  and a link of the type starts the effect.
+- **Lightning** is the only exception found: the event `LtngTrig` (67) names a `.par` in `pfn`, and `lightning.cpp` starts it for
+  the trail (swoosh) of each branch.
+- **Particles** start others with the same event, in the links of their `.parx`; see the end of this section.
+
+The name is `$\Data\Particle\...` with `.eff` (2681) or `.par` (588). One event has no name and does nothing. A `.par` is started as an effect with this one
+particle and no emitter (`particle_container.cpp`, `SpawnParticle`).
+
+### Where it is placed
+
+`actor_grid_and_links.cpp`, `SpawnParticle`; the names of the parameters are in `scene_particles_link_events_suite.cpp`.
+
+The effect belongs to the target of the event (`eS` and `TargetId`, see below), not always to the object with the link: in
+`.ati` files 685 of 1237 go to another object. In a type or an animation it is mostly the object itself.
+
+| Parameter | Meaning |
+|---|---|
+| `HPX` | Number of the hot point, counted from 0, in `HotPs` of the **target's** `.atr`. Missing or -1: none |
+| `HPName` | Name of the hot point; only used if `HPX` is missing |
+| `FollowActor` | 1: it moves with the object or hot point. 0: it stays where it started |
+| `OffsetRelative` | 1: it takes the turn (and scale) of the object or hot point. 0: only the position, the axes stay those of the world |
+| `UseOffset` | 1: use the six numbers below. 0: ignore them (31 events have an offset that is not used) |
+| `OffsetX`, `Y`, `Z` | Meters |
+| `OffsetPitch`, `Yaw`, `Roll` | Degrees around x, y, z; applied in the order z, x, y |
+| `MimmicSource` | 1: afterwards take place, turn and scale of the source (8 times) |
+| `AddSourceVelocity` | 1: add the velocity of the source (7 times) |
+| `F` | 1: at the point of the last collision, without a turn, belonging to no object. 2: ends with the mode. 4: only for particles |
+| `AR` | What becomes of it when its object ends, see below |
+| `NN` | A name that is given to the object together with the effect (used once) |
+
+`O` is the matrix of the object, `H` that of the hot point, `T` the turn and `P` the move of the offset. Vectors are rows, so the
+left one is applied first.
+
+| `FollowActor` | `UseOffset` | `OffsetRelative` | No hot point | Hot point |
+|---|---|---|---|---|
+| 0 | 0 | 0 | position of `O` | position of `H` |
+| 0 | 0 | 1 | `O` | `H` |
+| 0 | 1 | 0 | `T`, at position of `O` + `P` | `H`; the offset is ignored |
+| 0 | 1 | 1 | `O T`, at position of `O` + `P` turned like `O` | the same; the hot point is ignored |
+| 1 | 0 | 0 | each frame: position of `O` | each frame: position of `H` |
+| 1 | 0 | 1 | each frame: `O` | each frame: `H` |
+| 1 | 1 | 0 | `T P`, then each frame position of `O` | does not make sense, see below |
+| 1 | 1 | 1 | `T P`, then each frame `O` | `T P`, then each frame `H` |
+
+- In the row 0, 1, 1 the turn comes after that of the object, so it is around the axes of the world. When it follows (1, 1, 1),
+  the turn comes first, around the axes of the object.
+- With `FollowActor` 1 and `AR` 1 (75 events) it is placed once like one that follows, and then let go. **Inferred:** it stays there.
+- Following with offset and hot point, but not relative, would add the position of the hot point twice. No event on the disc does it.
+- A hot point with a number that the type does not have gives the origin of the level. That is a mistake in the data, not a place.
+- After this comes the matrix of the effect's own first item, if it has one (`effect.cpp`, `Spawn`): item first, then this matrix.
+- **Hot points** ("dummies", `hot_points.cpp`): `HotPs` with `HotP` + name in the `.atr`; `Bone` is the number of the bone, `Link` only
+  its name, `Pos` the place. With a bone and a model that is animated, the matrix is that of the bone, and `Pos` is a place in the
+  model at rest that moves with the bone like a vertex (`GetHotPoint`, `EvaluateHotPoints`). Otherwise `Pos` is relative to the
+  object, with its scale and turn.
+
+### When it ends
+
+1. **By itself**, by the rules of `particles.md`: `total` of the emitter, `lifetime` of the particles. Many effects at the start
+   of a level never end.
+2. **With its object** (`EndFollowingParticles`). This happens to all effects that belong to the object, whether they follow or not,
+   when it is removed or its model is loaded anew, and by the event `ParR` with `A` 0 (42 times). `AR` decides:
+
+   | `AR` | Then | Events |
+   |---|---|---|
+   | 0 | The effect ends at once, with its particles | 2448 |
+   | 1 | Nothing. It never belonged to the object: it does not follow, even with `FollowActor` 1 | 720 |
+   | 2 | It stops following and emits nothing more; the particles that exist live on | 18 |
+   | 3 | It stops following, and goes on where it is | 84 |
+
+3. **With the mode**: with bit 2 of `F`, as soon as the object gets another mode (`SetMode`).
+4. **Hidden** objects (`Hide`, `Turn invisible`, too far away) keep their effects. They go on but are not drawn, until the object
+   is shown again (`SuppressParticles`). With `AR` 1 they are always drawn. The same is true from the start for objects with
+   `Invisible` or `Hide` in the `.ati`. The setting 64 in `A_SOFF` makes an object invisible too, but not its effects. Two creatures
+   (`Flopper.cpp`, `Sliph.cpp`) always show their effects.
+5. There is no event that ends one single effect.
+
+### Delays and repeats
+
+The event has the usual parameters of all events, which effects use often: `eD` seconds of delay (612 times), `eR` more than
+one start (166 times), `eF` only for some consoles. An `eF` that is not 0 needs bit 8 for the GameCube: 12 and 14 are for it, 1, 4 and 16 are not.
+
+### Effects that a particle starts
+
+The same event in a `.parx` (`Apply` for a particle, `scene_particles_link_events_suite.cpp`) has its own rules:
+
+- `FollowActor` 1: the matrix of the particle; 0: only its position. It is placed once, and does not follow the particle. `HPX`
+  and `OffsetRelative` are not used.
+- `UseOffset` adds the move in the axes of the world, then turns the whole matrix, its position too. The latter looks like a mistake.
+- `KillAfter` 1: the particle ends after it.
+- `F` 4: at the object that was hit, turned like the surface, and it then moves with that object.
+- It belongs to the same object as the particle, except with `AR` 1.
+
+## The files
+
+Counted with `vexxed-files <disc> links`; a type that is stored several times counts once, and what is only for other consoles is
+left out. (The numbers in the section above are of a first count, with the events for other consoles.)
+
+| | Objects (`.ati`) | Types (`.atr`) | Animations (in `.atr`) |
+|---|---|---|---|
+| Files or parts read | 17577 | 1542 | |
+| Links | 8823 | 1422 | 2480 |
+
+No file was unreadable. Left out: 13 links and 85 events for other consoles, 33 links without events and one cause without an event.
+Unknown: only `Unspecified` (one cause, 4 events), which the game does not know either.
+
+`src/files/links.hpp` describes how links are stored. Names are compared without regard to capital letters.
+
+## Rules for all links
+
+`link.cpp`, `link_cause.cpp`, `link_event.cpp`, `actor_grid_and_links.cpp` (`HandleCause`).
+
+**Causes**
+
+| Parameter | Meaning |
+|---|---|
+| `cM` | Only while the object is in this mode |
+| `cR` | Seconds until it can happen again; below 0: never again. The links with `Time` ignore it |
+| `cP` | Consoles, bits; 4 is the GameCube, 0 all |
+| `cC` | Conditions: 0 all must hold, 1 any, 2 none |
+
+- First come the links of the object, then those of its type. Among them, causes are tried in the order of the numbers of `CauseKind`, else
+  as in the file.
+- **`Time`** is counted in the unit of the animation. `Time` links without an animation use a clock of the object, which begins again after
+  `ANIM_TIME`.
+
+**Events**
+
+| Parameter | Meaning |
+|---|---|
+| `eS`, `TargetId`, `eA` | The target: 0 the object `TargetId` (0: itself), 1 the other object of the cause, 2 the player, 3 the camera, 4 the level, 5 the finger of this object, 6 of `TargetId`, 7 and 8 what they made last, 9 to 12 what they are fixed to, 13 to 17 the fingers of the level, 18 and 19 what is chosen in a menu now and before, 20 `TargetId`, its finger, the finger of that and so on, 21 all with the name `eA` |
+| `eE` | The source, in a similar way. Few events use it |
+| `eD`, `eX` | Delay, and how much it may differ. Below 0: frames of 1/60 second |
+| `eR` | How often it happens; below 0 for ever |
+| `eP` | Chance in percent. Above 0: at most one of these events of the link happens. Below 0: each decides alone |
+| `eL` | Only in this round of the animation; below 0 only in the first ones |
+| `eF` | Consoles, bits; 8 is the GameCube (**not** 4 as for causes), 0 all. Bit 1 is used nowhere |
+| `Mode` | Only while the object is in this mode |
+
+- Without a delay, all repeats fall together and it happens once. With a delay and repeats, the first time is at once. With
+  a delay alone, it is after the delay.
+- An event with a delay and `eP` below 0 can also happen at once, besides later. That looks like a mistake; the port does the same.
+- A **finger** is an object that another one points to; the event `Finger` sets it.
+- The number of an object is its `Id`. If two objects of a level have the same, the last one gets the events.
+
+**Conditions** have a target too (`lcT`, `TargetId`). If it does not exist, the condition is false for `cC` 0 and does not count otherwise.
+Tests with `C`, `V1`, `V2`:
+
+| `C` | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Whole numbers | = | not | < | <= | > | >= | `V1` or `V2` | neither | between | outside |
+| Others | = | not | < | <= | > | >= | between | outside | | |
+
+## Causes
+
+`predefined_link_causes.cpp`, `link_event_parameters.cpp`. "Bits" are sums of 1, 2, 4 and so on.
+
+| Cause | Objects | Types | Animations | Meaning |
+|---|---|---|---|---|
+| `Time` | 0 | 0 | 2480 | The time of the animation, or of the clock of the object, reaches `Time`. Frames of the animation file or seconds; see "Time" below |
+| `Setup` | 1857 | 260 | 0 | The object begins, once |
+| `Name` | 1278 | 321 | 0 | Somebody sends it the word `Name`: the event `Name.` or the code of an object |
+| `Entered` | 1249 | 3 | 0 | Another object came into it: `Types` (any of these kinds, the bits of `TYPE`), `S` its type, `N` its name; empty or 0 fits all |
+| `Collided` | 820 | 99 | 0 | It touched another object: `Types`, `S`, `N`, and for the material that was hit `MAny` one of these bits, `MOnly` all of them, `MNever` none |
+| `Exited` | 639 | 12 | 0 | The other object left; as `Entered` |
+| `History` | 336 | 60 | 0 | A value of the saved game changed: item `HstF` and `Itm` (empty: that of the object), `Comp` and `Val` compare the new value; `IoS` 1 (usual): only if it is a new value |
+| `CoBu` | 381 | 13 | 0 | A button: `C` 0 pressed, 1 released, 2 held, 3 up; `Any` one of these, else `B`; `Down` and `Up` must be held or free. `APs`, `AGc` were not followed |
+| `Embarked by` | 368 | 20 | 0 | Another object stands on it now; as `Entered` |
+| `Timer expired` | 334 | 16 | 0 | Its timer is over (event `Timer`) |
+| `Level.` | 200 | 76 | 0 | Something with the level itself: `An` one of these bits, `On` all of them. **Open:** the bits |
+| `ModeChange` | 41 | 207 | 0 | It does something else now: `Old`, `New`, names of `MODES`; empty fits all |
+| `Counter` | 217 | 0 | 0 | Its counter `N` got a value: `C` and `V` compare the new one, `OC` and `OV` the old one. 0 =, 1 not, 2 <, 3 <=, 4 >, 5 >=; without `C` it is 5 |
+| `Platform` | 194 | 0 | 0 | A platform that sinks: `C` 1 is down, 2 is up again |
+| `JHit` | 62 | 98 | 0 | Vexx hit it, or it was in the way (sent to Vexx then): `Atta` one of these attacks, `Kind` 1 with damage, 2 without, and 4 or 8, 16 or 32 in the same way for two other facts; all must fit. `Over` 2: other links of this kind do not happen (3 times) |
+| `PathArrive` | 153 | 3 | 0 | It reached a point of its path: `Node` from 1, 0 any, below 0 the last; `PN` name of the path |
+| `PathDepart` | 136 | 0 | 0 | It left a point of its path. `Node` is compared with the point that comes next |
+| `Died` | 53 | 55 | 0 | It has no health left |
+| `Focus` | 88 | 4 | 0 | A part of a menu: `C` 1 is chosen now, 2 no longer, 0 both |
+| `MemU` | 88 | 0 | 0 | Memory card: `C` which part, `S` how it ended. **Open:** the numbers |
+| `UpSt` | 12 | 63 | 0 | The game begins (`C` 1) or stops (2) to move it, by its distance |
+| `Vmsg` | 57 | 2 | 0 | A message for the player is over: `S` its number, always 0. **Inferred** |
+| `Taken` | 30 | 28 | 0 | Somebody took it |
+| `Todr` | 28 | 30 | 0 | The time of day enters or leaves a range: from `D`, `H`, `M` (below 0: every day, every hour) for `DC`, `HC`, `MC`; `C` bits for which changes |
+| `Was reset` | 42 | 16 | 0 | By the event `Reset` |
+| `Disembarked by` | 38 | 1 | 0 | Another object no longer stands on it; as `Entered` |
+| `Turned off` | 29 | 0 | 0 | It was turned off |
+| `AnimEnd` | 6 | 14 | 0 | The animation is over |
+| `Damaged` | 9 | 7 | 0 | It lost health: `Types` of the other, `K` one of these kinds of damage, `nK` none of these; `HealthCondition` 0 always, 1 =, 2 not, 3 <, 4 <=, 5 >, 6 >= `HealthValue`, after the damage |
+| `ParentModeChange` | 13 | 3 | 0 | As `ModeChange`, for the object to which it belongs |
+| `PlUse` | 14 | 0 | 0 | The player used it |
+| `Jcntdwn` | 13 | 0 | 0 | A countdown is over: `N` its name |
+| `Spawned` | 11 | 0 | 0 | It made another object (`SpawnActor`): `Types`, `S`, `N` of the new one |
+| `Turned on` | 11 | 0 | 0 | It was turned on |
+| `JCHit` | 0 | 6 | 0 | A creature hit Vexx, for both of them: `A`, `O`, `K` as `Atta`, `Over`, `Kind` |
+| `VidStr` | 6 | 0 | 0 | A film is over: `VN` its name |
+| `Sound` | 2 | 3 | 0 | A sound is over: `SC` its place, `LG`, `A`. **Inferred** |
+| `Dropped` | 3 | 1 | 0 | Somebody dropped it: `T`, `S`, `N` as `Types`, `S`, `N` |
+| `Contr` | 2 | 0 | 0 | Controllers plugged in or out: `C`, `Co` |
+| `Held` | 1 | 0 | 0 | Somebody holds it |
+| `KeySeq` | 1 | 0 | 0 | A secret sequence of buttons |
+| `Tod` | 0 | 1 | 0 | The time of day is `D`, `H`, `M`; below 0 fits all |
+| `Unspecified` | 1 | 0 | 0 | Not known to the game; never happens |
+
+## Conditions
+
+`predefined_link_conditionals.cpp`.
+
+| Condition | Objects | Types | Animations | Meaning |
+|---|---|---|---|---|
+| `lc_ch` | 872 | 48 | 0 | A channel `Ch` of the object, such as its place or a value of its own |
+| `lc_hist` | 570 | 154 | 0 | The item `H`, `N` of the saved game; bits 1 and 2 of `F`: `V1` and `V2` are numbers of counters |
+| `lc_count` | 237 | 6 | 0 | Its counter `N`; false if it has none |
+| `lc_mode` | 147 | 66 | 0 | What it does: `C` 0 is `M`, 1 is not `M` |
+| `lc_lang` | 105 | 1 | 0 | The language (`L`, bits) and the kind of television (`V`, bits): `C` 0 one of the languages, 1 none |
+| `lc_tod` | 0 | 44 | 0 | The time of day against `T1` and `T2`: `C` 0 between, 1 not between, 2 before `T1`, 3 before `T2`, 4 after `T2`, 5 after `T1`; also over midnight |
+| `lc_grnd` | 24 | 9 | 1 | What it stands on or touches: `An` one of these bits, `Al` all, `Ne` none. 1 on the ground. **Open:** 2, 4, 8 |
+| `lc_iv` | 3 | 9 | 0 | A number that the game keeps for this object while it runs |
+| `lc_level` | 0 | 4 | 0 | Bits `C` for the level `LN`: 1 is loaded, 2 is waiting, 4 is running, 8 a change is planned, 16 none is planned |
+| `lc_vsc` | 0 | 3 | 0 | Number of saved hearts, `V` which. **Inferred** |
+
+## Events
+
+`link_events_front.cpp`, `link_events_part2.cpp`, `link_events_tail.cpp`, `scene_particles_link_events_suite.cpp`,
+`post_effect_link_events.cpp`; those for Vexx (`j...`) are created in `cgameevent_createlinkevent.cpp` and are in small files of their
+own. **Inferred** here means: from the names, not from the code.
+
+| Event | Objects | Types | Animations | Meaning |
+|---|---|---|---|---|
+| `Play sound` | 5814 | 1265 | 1343 | See `sound.md` for `SoundFile`. `A` bits: 1 play, 2 stop, 4 pause, 8 go on, 16 forget, 32, 64, 128 change volume, pitch, side; 0x100, 0x200 silence the object and undo it; 0x400, 0x800 all sounds; 0x4000 stop all of the level. `LG` whose: 0 target, 1 level, 2 game. `SC` place in its list. `F` 1 at the contact, 2 by the material that was hit, 4 by that of the ground, 8 with `DV` as the distance. `FI`, `FO` fade in and out; `VV`, `PiP`, `PaP` volume, pitch, side in `VT`, `PiT`, `PaT`; `HPN` hot point, `OX`, `OY`, `OZ` offset |
+| `ChCh` | 7502 | 696 | 11 | Changes a channel (a number of the object: place, turn, size and so on) `TaCh`: `App` 0 set, 1 add, 2 multiply; `V` value, `RV` random part, `M` times this channel of the calculator, `Min`, `Max` only if `Min` is less. `T` 1: per second. `Time`: within so many seconds, by the curve `C` 0 even, 1 cosine, 2 square, 3 square from the end, 4 bouncing (`CvM` how much) |
+| `Name.` | 2924 | 232 | 150 | Sends the target the cause `Name` with `Name` |
+| `SpawnParticle` | 1237 | 421 | 1605 | See "How effects start" |
+| `Turn off` | 1590 | 2 | 0 | Its path, spin and counters stop; gives `Turned off` |
+| `Remove` | 1364 | 164 | 1 | The target ends and is removed |
+| `Turn on` | 1419 | 3 | 0 | The opposite; gives `Turned on` |
+| `Hist` | 1100 | 158 | 1 | Saved game: item `HstF`, `Itm`; `Fnc` 0 set to `Val`, 1 add, 2 set back (all, without an item); `F` 1 without the cause `History`, 2 only tell this level |
+| `Unhide` | 1212 | 10 | 0 | The opposite |
+| `Hide` | 1195 | 22 | 0 | It is neither moved nor drawn nor solid; `T` seconds, 0 for ever |
+| `CoCh` | 1008 | 67 | 0 | Connects channels of the source with those of the target (`MachineConnection`): the formula reads `ChA` times `A` and `ChB` times `B`, and changes `TaCh` within `Min` and `Max` for `T` seconds; `E1` to `E3` shape it. **Open:** its details |
+| `Controller` | 891 | 15 | 0 | Who controls it: `TAct` 0 and 1 player `CNum`, 2 nobody, 3 as before, 4 and 5 controllers off and on, 6 and 7 not in use, in use; `PAct` |
+| `Set` | 815 | 59 | 23 | Settings of the object: bits `On` and `Off`, as `A_SON`, `A_SOFF` |
+| `Focus.` | 683 | 6 | 0 | Menu: `A` 0 choose the target, 1 nothing, 2 to 5 go to a neighbor; `F` 2 around the edge, 4 one for each controller `CN` |
+| `Change mode` | 609 | 48 | 19 | It does `New`, if it now does `Old` or `Old` is empty; `New` empty: the usual one. `SpTa` 2 for the player. `UseP`: what the object does that moves it, or `DefM` |
+| `CounterE` | 643 | 21 | 0 | Counter `N` (0 all): `A` 1 set to `V`, 2 add, 3 between 0 and 1, 4 hold, 5 let go, 6 to 10 write it to channel 1 to 5 of the calculator, 11 to 15 read it from there |
+| `MachConn` | 559 | 57 | 12 | `A` 0 fixes the target to the source at the hot points `Shp` and `Thp` (`F` 1: with its turn), 1 takes it off |
+| `Timer` | 520 | 31 | 2 | `T` seconds: `A` 0 set, 1 stop, 2 longer, 3 shorter, 4 at least, 5 at most |
+| `Turn invisible` | 541 | 7 | 0 | Not drawn |
+| `Camera` | 500 | 33 | 4 | `Do` bits: 1 follow the target, 2 no longer, 4 distances `FR1` to `FR4`, 32 look at it, 64 no longer; `Wt`, `Pri` weight and priority; the others angles, field of view and times |
+| `SpawnActor` | 191 | 189 | 31 | Makes an object of the type `Actor`, called `Name`. `PKind` offset 0 in the world, 1 with the source, 2 is the place itself; `RKind` turn 0 with the source, 1 and 3 with the target, 2 alone; `VKind`, `VX`.. first speed; `F` 1 at the contact, 2 with the turn of the surface |
+| `Move` | 375 | 23 | 0 | `M` who and where to, `X`, `Y`, `Z`, `HP` hot point; at once, or in `T` seconds or with the speed `S` |
+| `Level` | 331 | 58 | 0 | `Do` bits: 2 go to level `LN` at the entry `EN`, 4 keep this one waiting, 0x8000 point to a level, 0x10000 clean up, others; `F` 1 saves |
+| `Wdgt.` | 345 | 10 | 0 | A part of a menu: text, size, font, colors, picture |
+| `Path` | 305 | 0 | 0 | `Do` bit 2: the path `New`; other bits: go to the point `Node` (from 1, -1 the last) |
+| `Screen shake` | 237 | 18 | 44 | `Time`, `InTime`, `OutTime`, `Magnitude`, `Freq`, kinds and directions; to `EdgeMagnitude` at `Radius` around the source, 0 everywhere |
+| `Screen flash` | 273 | 23 | 1 | `Red`, `Green`, `Blue`, `Alpha` for `Time`, with `FadeInTime`, `FadeOutTime`, within `Radius` (0 everywhere) |
+| `jhud` | 281 | 6 | 0 | The display: `A` bits 1 black bars for a scene (`BM` which), 2 without them, 4 the counters leave. **Open:** higher bits |
+| `DiscCh` | 238 | 29 | 0 | Ends such a connection: `Co`, `Ch` |
+| `MergeRegion` | 227 | 0 | 0 | The source becomes a part of the region of the target; `Type` |
+| `Rumble` | 132 | 25 | 46 | `Time`, `Ints` strength, `Rad`, `EMlt` part at the edge; `Who` 0 all near, 1 the source, 2 the last button |
+| `Turn visible` | 193 | 3 | 0 | Drawn again |
+| `Turn off collision` | 167 | 15 | 0 | Not solid |
+| `MorphExpr` | 5 | 2 | 164 | Facial expression `N`; the other parameters are its times and strength |
+| `jmsg` | 112 | 41 | 0 | A message for the player: the text itself or its number (`W_Tmf`, `W_Tmn`). **Inferred:** `vm_t` is the text, `T` the seconds |
+| `Calc.` | 85 | 64 | 0 | Runs the formula `F` with a history item, a counter `co` or a channel `ch` as `x`; the results stay in the calculator of the level |
+| `jatd` | 0 | 0 | 126 | The damage of an attack of Vexx, at the hot point of the event: `D`, `Radi`, `cType`, `Type`. **Open:** the parameters |
+| `Turn` | 96 | 16 | 0 | The same for turns |
+| `Finger` | 99 | 11 | 1 | `K` 0: the source points to the target, or the other way round with `F` 1; 1 to 5: the level does. `N`, `L`: an object of another level |
+| `Hey` | 65 | 12 | 15 | Calls the code of the target with the word `M` and the number `V`; `K` 1: about the object that the source points to |
+| `Damage` | 21 | 26 | 42 | `Damage` of the kinds `Kind`; `Who` 7 the target, 6 the source, 3 to 5 the other one of the collision, else all of `Types` in `Radius`, down to `EdgeDamage` |
+| `PostWW` | 86 | 2 | 0 | Picture effect: the view moves like under water; `A` bits 1 start, 2 stop; `rs`, `ws`. **Inferred** from the names, like the next ones |
+| `Turn on collision` | 79 | 6 | 0 | Solid again |
+| `jcrespawn.` | 0 | 82 | 0 | Vexx begins again: `F`, `R`. **Inferred** |
+| `Hold` | 72 | 1 | 0 | It is held; `P1F` seconds is **inferred** |
+| `LtngTrig` | 36 | 26 | 3 | Lightning from the source to the target, hot points `ShpN`, `ThpN`; `pfn` particle of its trail; `TurnOn` 0 ends it |
+| `Release` | 55 | 1 | 0 | It is let go |
+| `jscase` | 49 | 3 | 0 | A special case of the code: number `sc`, `a` to `d`. **Open** |
+| `TimeWarp` | 50 | 0 | 0 | Changes how fast time runs: `D`, `C`, `O`. **Open:** which of them is speed, duration and transition |
+| `Reset` | 41 | 6 | 0 | The target is as at the start |
+| `RegSrng` | 46 | 0 | 0 | Springs between objects: `Id`, `Mass`, `Damping` |
+| `PostRB` | 42 | 1 | 0 | Picture effect: blur to the outside. **Inferred** |
+| `ParR` | 7 | 35 | 0 | `A` 0: ends the effects of the target as if it were removed |
+| `MemU.` | 39 | 0 | 0 | Memory card: `A` what to do |
+| `Force impulse` | 32 | 4 | 1 | Pushes all of `Types` in `Rad` away from the source, or with `FrcX`, `FrcY`, `FrcZ` |
+| `jcntdwn.` | 29 | 5 | 0 | A countdown on the screen with the name `N` and `T` seconds. Bits: 1 start, 2 begin again, 4 more time, 8 end, 16 end all, 32 pause. **Inferred:** they are in `A` |
+| `jnote` | 0 | 0 | 32 | Sets one of four marks of Vexx: bits 1, 2, 4, 8. **Open:** what they do |
+| `jfeat` | 27 | 2 | 0 | `A` bits: 1 the fight camera on, 2 off, 8 no small movements while standing still, 4 (**inferred**) with them |
+| `Group.` | 27 | 0 | 0 | A part of the level (fragment) `G`: `A` 5 move, 10 not, 17 draw, 34 not, 128 unload |
+| `VidStr.` | 26 | 0 | 0 | Film `VN`: `A` 0 play, 1 stop |
+| `HistCopy` | 24 | 0 | 0 | Copies items `S1` to `S2` of `Sf` to `Tf`, from `T1` on |
+| `Snd` | 20 | 0 | 0 | Volume `V` of the kinds of sounds `C` (bits) |
+| `Mesh` | 14 | 0 | 0 | Another model: `Fi` |
+| `InstV.` | 3 | 9 | 0 | Sets the number of `lc_iv`. **Inferred** |
+| `Stop timer` | 10 | 0 | 0 | The timer ends without a cause |
+| `RmblAD` | 6 | 3 | 0 | Turns rumble on or off. **Inferred** |
+| `jlvl` | 4 | 2 | 0 | **Open** |
+| `XBOX:DASH` | 6 | 0 | 0 | Only for the Xbox. **Inferred** |
+| `KeySeq.` | 5 | 0 | 0 | Buttons of a secret sequence |
+| `PostMB` | 4 | 1 | 0 | Picture effect: traces of motion; `al`. **Inferred** |
+| `Vel.` | 2 | 0 | 3 | Gives a speed `S` to a place |
+| `jcnstr` | 4 | 0 | 0 | What Vexx is allowed to do: bits that are switched on and off; bit 1 stands for all others |
+| `jimpulse` | 0 | 0 | 4 | Pushes the source forward, `I` how much |
+| `jtimer` | 1 | 3 | 0 | The time under water, or a second timer of Vexx: as `Timer`, and 6 pause, 7 go on |
+| `Language.` | 4 | 0 | 0 | Changes the language to `L` |
+| `Mat` | 0 | 4 | 0 | Material `MN`: `A` 1 `Al` visible, 2 picture `fn` |
+| `SndMode` | 4 | 0 | 0 | `M` 0 mono, 1 stereo, 2 surround |
+| `Unspecified.` | 4 | 0 | 0 | Not known to the game; ignored |
+| `WidText.` | 4 | 0 | 0 | Words that replace others in a text |
+| `PostSH` | 3 | 0 | 0 | Picture effect: a hole that sucks everything in. **Inferred** |
+| `tod.` | 3 | 0 | 0 | Sets the time of day. **Inferred** |
+| `Display message` | 2 | 0 | 0 | A line of text |
+| `jacl` | 1 | 1 | 0 | Vexx cannot be steered in the air for `Time` seconds |
+| `jcmd` | 1 | 0 | 0 | A command to Vexx: walk to `X`, `Y`, `Z` and so on. **Inferred** |
+| `jlspawn` | 0 | 1 | 0 | Remembers this place; **inferred:** an object is made here when the level is loaded again |
+| `PlayPG` | 1 | 0 | 0 | `A` 0 plays, 1 stops the performance `Name` |
+| `Shadow` | 1 | 0 | 0 | Limits of the shadows |
+
+## In the port
+
+- **`src/files/links.hpp`** reads the links of an object or type. Unknown names are kept and counted, never an error.
+- **`src/game/link_runner.hpp`**: one `LinkRunner` for each object decides which links happen, and when. The game tells it the causes
+  (`Handle`, `Advance`, `AdvanceAnimation`) and gets the events (`LinkHost::Happen`). Delay, repeats, chance and mode are already
+  done then. The runner stops endless circles of events, which the original does not.
+- **`src/game/level_effects.hpp`**: `LinkedLevel` has the objects of a level with links and hot points. `SetupEffects` lists the
+  effects of its `Setup` links, `MakeEffects` those of one event of a `LinkRunner`, and `PlaceEffect` tells where they are.
+- `vexxed-files <disc> effects [part of a level's name]` shows them: in 107 levels 797 effects at the start, 123 different ones. 105 have conditions
+  (99 a value of the saved game), 148 are on a bone, 72 belong to an object that is not shown at first, and 17 repeat.
+
+**Open:** effects that begin at the start by a detour, such as `Setup`, then `Name.`, then `SpawnParticle`, are not in this list; only a
+running game finds them.
