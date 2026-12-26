@@ -53,6 +53,17 @@ constexpr struct {
     {CreatureMode::LookAround, "lookaround"},
     {CreatureMode::Jump, "jump"},
     {CreatureMode::HoldPosition, "holdposition"},
+    {CreatureMode::Peek, "peek"},
+    {CreatureMode::ComeOut, "exit"},
+    {CreatureMode::GoIn, "enter"},
+    {CreatureMode::Seize, "throw"},
+    {CreatureMode::Attack1, "attack1"},
+    {CreatureMode::Attack2, "attack2"},
+    {CreatureMode::Attack3, "attack3"},
+    {CreatureMode::Attack4, "attack4"},
+    {CreatureMode::Attack5, "attack5"},
+    {CreatureMode::Attack6, "attack6"},
+    {CreatureMode::Attack7, "attack7"},
 };
 
 // GetDefaultNudgeBackMultiplier and GetDefaultNudgeUpMultiplier in enemies_creature_mode_speeds.cpp
@@ -116,7 +127,9 @@ std::optional<Species> CreatureSettings::FindSpecies(std::string_view code) {
                   {"Creature: Snicker", Species::Snicker},
                   {"Creature: HobbleTrod", Species::HobbleTrod},
                   {"Creature: Flopper", Species::Flopper},
-                  {"Creature: BlastBug", Species::BlastBug}};
+                  {"Creature: BlastBug", Species::BlastBug},
+                  {"Creature: Sliph", Species::Sliph},
+                  {"Creature: Shark", Species::Shark}};
   for (const auto& one : kSpecies)
     if (SameName(one.code, code))
       return one.species;
@@ -156,8 +169,11 @@ std::optional<CreatureSettings> CreatureSettings::Read(const TextPart& actor, co
   out.health = std::max(numbers.Get("health", 1), 0.01f);
   out.gravity = numbers.Get("gravity", 1);
   out.flies = (static_cast<int>(numbers.Get("smtype")) & kFlies) != 0 || out.species == Species::Whisper || out.species == Species::Snicker;
+  out.swims = out.species == Species::Shark;
+  out.flies = out.flies || out.swims;
+  out.pitchSpeed = numbers.Get("pspeed");
   out.staysHome = (static_cast<int>(numbers.Get("cf")) & kStaysHome) != 0;
-  out.isRooted = out.species == Species::Flemblossom1 || out.species == Species::Flemblossom2;
+  out.isRooted = out.species == Species::Flemblossom1 || out.species == Species::Flemblossom2 || out.species == Species::Sliph;
   out.safeTime = numbers.Get("hstime");
   out.swingChance = numbers.Get("csp") / 100;
   out.axeWait = numbers.Get("gxwt");
@@ -168,6 +184,8 @@ std::optional<CreatureSettings> CreatureSettings::Read(const TextPart& actor, co
   out.sight = numbers.Growing("hva", "hvai");
   out.leash = numbers.Growing("led", "ledi");
   out.patrol = numbers.Growing("pad", "padi");
+  const float hidden = numbers.Get("bhdtm"), change = numbers.Get("rhdtm");
+  out.hidden = {std::max(hidden - change, 0.0f), 2 * change};
   out.patrolHeight = numbers.Get("pahd");
   out.excitedFor = std::max(numbers.Get("cadt"), 1.0f);
   out.idle = numbers.Seconds("cit", "citv");
@@ -221,7 +239,7 @@ std::optional<CreatureSettings> CreatureSettings::Read(const TextPart& actor, co
   if (const TextPart* const ground = actor.Find("grnd_y"))
     out.ground = static_cast<float>(ground->Number()) * scale;
   const TextPart* const shapes = actor.Find("cols");
-  if (out.species == Species::Moddax)
+  if (out.species == Species::Moddax || out.species == Species::Sliph || out.swims)
     for (const TextPart& shape : shapes ? shapes->parts : std::vector<TextPart>()) {
       const TextPart *const bone = shape.Find("bone"), *const place = shape.Find("pos"), *const size = shape.Find("size");
       if (!bone || bone->Number(-1) < 0 || !place || place->numbers.size() != 3 || !size)
@@ -231,8 +249,9 @@ std::optional<CreatureSettings> CreatureSettings::Read(const TextPart& actor, co
         part.place[i] = static_cast<float>(place->numbers[i]);
       out.parts.push_back(part);
     }
+  const auto isBody = [&](const TextPart& shape) { return !out.swims || (shape.Find("bone") && shape.Find("bone")->Number() < 0); };
   if (shapes)
-    if (const TextPart* const body = shapes->Find("coll")) {
+    if (const auto body = std::find_if(shapes->parts.begin(), shapes->parts.end(), isBody); body != shapes->parts.end()) {
       const TextPart *const place = body->Find("pos"), *const size = body->Find("size");
       for (std::size_t i = 0; place && place->numbers.size() == 3 && i < 3; ++i)
         out.middle[i] = static_cast<float>(place->numbers[i]) * scale;

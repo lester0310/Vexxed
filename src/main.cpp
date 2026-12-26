@@ -1221,6 +1221,11 @@ void UpdateThings(Scene& scene, float passed) {
       play.Hurt(scene.vexx->settings, hit.source, hit.damage);
   auto& [all, shows, attack, last, things, later, becoming] = *scene.creatures;
   for (std::size_t i = 0; i < shows.size(); ++i) {
+    if (all.Get(i).IsSeizing()) { // it has him in its mouth, by the head
+      constexpr float kHead = 0.45f;
+      const vexxed::Matrix mouth = scene.reactions->PlaceOfHotPoint(shows[i].object, "Mouth");
+      play.HangAt({mouth[0][3], mouth[1][3] - kHead, mouth[2][3]});
+    }
     if (all.Get(i).IsHolding() && !all.Get(i).IsGone())
       things->Strike(shows[i].object, *scene.reactions, {}, play.Get().position, passed);
     if (const std::size_t other = all.PartnerOf(i); other != vexxed::Creatures::kNone)
@@ -1338,6 +1343,7 @@ void UpdateCreatures(Scene& scene, float passed, bool isJumpHeld) {
       reactions.Tell(object, trigger);
       break;
     case Kind::Shocks: play.Shock(); break;
+    case Kind::Seizes: break; // see UpdateThings
     case Kind::Touched: break; // TODO: the cause Collided
     case Kind::Hurt:
       play.Hurt(settings, creature.position, event.amount, event.isThrown ? std::optional(event.push) : std::nullopt);

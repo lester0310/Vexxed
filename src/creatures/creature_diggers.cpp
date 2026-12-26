@@ -1,12 +1,14 @@
 // Flopper: it follows Vexx below the ground, and only a small hill is seen of it. Then it dives at him out of the ground, or
-// comes up right under him.
+// comes up right under him. Sliph: a worm in a hole that seizes him and throws him away.
 //
-// The rules follow Flopper.cpp of Vexx Decompiled. docs/notes/creatures.md describes them.
+// The rules follow Flopper.cpp and Sliph.cpp of Vexx Decompiled. docs/notes/creatures.md describes them.
 #include "creature.hpp"
 #include "creature_helpers.hpp"
 #include "flying_things.hpp"
 
+#include <algorithm>
 #include <cmath>
+#include <iterator>
 
 namespace vexxed {
 
@@ -87,6 +89,103 @@ bool Creature::AdvanceFlopper(Context& context) {
     return true;
   }
   default: return false;
+  }
+}
+
+// ----- Sliph: it lives in a hole, and has seven attacks, one for each distance -----
+
+namespace {
+
+constexpr float kThrowsAfter = 0.6f; // its links say "ThrowPlayer" at this moment of the animation
+
+bool IsBite(CreatureMode mode) { return mode >= CreatureMode::Attack1 && mode <= CreatureMode::Attack7; }
+
+} // namespace
+
+bool Creature::IsSeizing() const { return m_mode == CreatureMode::Seize && m_modeTime < kThrowsAfter; }
+
+Vector Creature::Head() const { return m_parts.empty() ? Middle() : position + Turned(m_parts.back()); }
+
+bool Creature::AdvanceSliph(Context& context) {
+  const Prey* const prey = context.prey;
+  const auto canSeize = [&] { // its head has arrived at him
+    constexpr float kReach = 2;
+    return prey && prey->canBeHurt && prey->isThere && Length(Head() - prey->position) < kReach;
+  };
+  if (m_mode == CreatureMode::Attack || IsBite(m_mode)) {
+    if (m_modeTime > 0.1f && canSeize()) {
+      Event event{Event::Kind::Says};
+      event.name = "AttachPlayer";
+      context.events.push_back(event);
+      Enter(CreatureMode::Seize, context);
+      context.events.push_back({Event::Kind::Seizes});
+      return true;
+    }
+  }
+  switch (m_mode) {
+  case CreatureMode::Hide:
+    m_isHidden = true;
+    if (prey && !Ignores(prey) && Sees(prey))
+      Enter(CreatureMode::ComeOut, context);
+    else if (m_modeTime >= m_left)
+      Enter(CreatureMode::Peek, context);
+    return true;
+  case CreatureMode::Peek:
+  case CreatureMode::ComeOut:
+  case CreatureMode::GoIn:
+    if (m_isOver)
+      Enter(m_mode == CreatureMode::Peek ? CreatureMode::GoIn : m_mode == CreatureMode::GoIn ? CreatureMode::Hide : CreatureMode::Idle, context);
+    return true;
+  case CreatureMode::Idle: {
+    constexpr float kReach = 7.25f, kAhead = 15 * kRadians;
+    if (!prey || Ignores(prey)) {
+      m_aim.reset();
+      if (m_isOver)
+        Enter(CreatureMode::GoIn, context);
+      return true;
+    }
+    m_aim = prey->position;
+    if (FlatDistance(prey->position, position) < kReach && std::fabs(AngleTo(prey->position)) < kAhead &&
+        !context.world->FindHit(Head(), prey->position - Head(), 0)) {
+      Enter(CreatureMode::Attack, context);
+      m_aim = prey->position; // where he is now
+    }
+    return true;
+  }
+  case CreatureMode::Attack:
+    if (m_modeTime > 0.2f) {
+      constexpr float kFarthest[] = {1.5f, 2.5f, 3.5f, 4.5f, 5.5f, 6};
+      const float distance = m_aim ? FlatDistance(*m_aim, position) : 0;
+      const auto number = std::upper_bound(std::begin(kFarthest), std::end(kFarthest), distance) - std::begin(kFarthest);
+      Enter(static_cast<CreatureMode>(static_cast<int>(CreatureMode::Attack1) + number), context);
+    }
+    return true;
+  case CreatureMode::Recover:
+    if (m_isOver)
+      Enter(CreatureMode::Idle, context);
+    return true;
+  case CreatureMode::Seize: {
+    const bool hasThrown = m_modeTime - kStep >= kThrowsAfter;
+    if (!hasThrown && m_modeTime >= kThrowsAfter && prey) {
+      Event hurt{Event::Kind::Hurt};
+      hurt.amount = m_settings->touchDamage;
+      hurt.isThrown = true;
+      hurt.push = Forward() * m_settings->throwsBack + Vector{0, m_settings->throwsUp, 0};
+      context.events.push_back(hurt);
+    }
+    if (m_isOver && hasThrown) {
+      Enter(CreatureMode::GoIn, context);
+      m_ignoring = Draw(context.random, m_settings->ignore);
+    }
+    return true;
+  }
+  case CreatureMode::Die: return false;
+  default:
+    if (!IsBite(m_mode))
+      Enter(CreatureMode::Hide, context);
+    else if (m_modeTime > 0.5f)
+      Enter(CreatureMode::Recover, context);
+    return true;
   }
 }
 

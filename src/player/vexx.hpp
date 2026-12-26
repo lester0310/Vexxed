@@ -49,6 +49,7 @@ public:
     SurfaceIdle, SurfaceSwim, WaterIdle, WaterSwim, WaterSwimUp, WaterSwimDown, // the last four are below the surface
     LeapToShore, Drown,
     Flinch, FlinchBackwards, KnockedBack, KnockedBackLand, GetUp, // something has hurt him
+    Dangle, // something holds him in the air
     Shocked,
     Struggle, BreakFree, // something holds him, and he gets free
     Die
@@ -73,6 +74,7 @@ public:
 
   // `source`: what hurts him, or `thrown`: the speed with which he flies away. For some time afterwards nothing hurts him again.
   void Hurt(const VexxSettings& settings, const Vector& source, float damage, const std::optional<Vector>& thrown = std::nullopt);
+  void HangAt(const Vector& place); // as long as this is called; then he falls
   void Shock(); // for some time he can do nothing
   void Struggle(bool isStrong); // against what holds him
   void BreakFree();

@@ -46,7 +46,9 @@ Creature::Creature(const CreatureSettings& settings, const Vector& place, float 
     : position(place), yaw(startYaw), health(settings.health), m_settings(&settings), m_home(place), m_homeYaw(startYaw) {
   Events none;
   Context context{nullptr, nullptr, random, none};
-  if (IsGhost())
+  if (m_settings->species == Species::Sliph)
+    Enter(CreatureMode::Hide, context);
+  else if (IsGhost())
     Enter(CreatureMode::Patrol, context);
   else
     EnterFirst({CreatureMode::Idle, CreatureMode::Patrol}, context);
@@ -125,6 +127,10 @@ void Creature::Enter(CreatureMode mode, Context& context) {
   case CreatureMode::Retreat: m_left = Draw(context.random, s.retreat); break;
   case CreatureMode::TurnAway: m_left = 0.5f; break;
   case CreatureMode::Charge: m_left = 5; break;
+  case CreatureMode::Hide:
+    if (s.species == Species::Sliph)
+      m_left = Draw(context.random, s.hidden);
+    break;
   default: m_left = -1; break;
   }
   const Vector start = position;
@@ -196,7 +202,7 @@ bool Creature::Sees(const Prey* prey) const {
 
 // IgnoreThisTarget: it does not leave its home for him, except if he is close.
 bool Creature::Ignores(const Prey* prey) const {
-  if (!prey || !prey->isThere || prey->isInWater || m_ignoring > 0)
+  if (!prey || !prey->isThere || prey->isInWater != m_settings->swims || m_ignoring > 0)
     return true;
   const float near = Length(prey->position - position), fromHome = Length(position - m_home);
   return IsOutside(prey->position, m_settings->leash) && near >= std::max(m_settings->attackDistance, 5.0f) && near >= fromHome / 2;
@@ -212,7 +218,7 @@ Vector Creature::PlaceToPatrol(Random& random) const {
 void Creature::FollowPrey(const Prey& prey) {
   constexpr float kAbove = 0.7f;
   m_aim = prey.position;
-  if (m_settings->flies)
+  if (m_settings->flies && !m_settings->swims)
     (*m_aim)[1] += kPreyTop + (m_mode == CreatureMode::Approach || m_mode == CreatureMode::Flank ? m_settings->attackHeight : kAbove);
 }
 
@@ -508,9 +514,12 @@ void Creature::Move(Context& context, const Vector& walk) {
     // It keeps away from the ground.
     if (const auto ground = world.FindHit(Middle(), {0, -(m_settings->groundDistance + radius), 0}, 0); ground && movement[1] < 0)
       movement[1] = 0;
+    const Vector wanted = movement;
+    if (m_settings->swims)
+      movement = StayInWater(world, movement);
     const Vector done = world.Slide(Middle(), movement, radius) - Middle();
     position = position + done;
-    if (IsGhost() && Length(done - movement) > Length(movement) * 0.3f)
+    if ((IsGhost() || m_settings->swims) && Length(done - wanted) > Length(wanted) * 0.3f)
       m_wasStopped = true;
     onGround = false;
     m_fallTime = 0;
@@ -602,7 +611,7 @@ void Creature::Touch(Context& context) {
   auto& events = context.events;
   events.push_back({Event::Kind::Touched});
   // He jumps on its head.
-  if (!IsGhost() && prey->position[1] + kPreyBottom > middle[1] + m_settings->radius * 0.5f) {
+  if (!IsGhost() && !m_settings->swims && prey->position[1] + kPreyBottom > middle[1] + m_settings->radius * 0.5f) {
     if (prey->canBounce) {
       m_squashedFor = 0.5f;
       events.push_back({Event::Kind::Bounced});
@@ -624,6 +633,8 @@ void Creature::Touch(Context& context) {
     events.push_back(hurt);
     if (m_isLeaping || m_settings->species == Species::Moddax || m_settings->species == Species::Flopper || isPaired)
       return;
+    if (m_settings->swims)
+      return SwimOn(context);
     velocity = velocity - away * m_settings->recoilsBack + Vector{0, m_settings->recoilsUp, 0};
     if (m_settings->Can(CreatureMode::Taunt))
       return Enter(CreatureMode::Taunt, context);
@@ -636,7 +647,7 @@ void Creature::Touch(Context& context) {
     Calm(std::max(Draw(context.random, m_settings->ignore), 2.0f));
     return EnterFirst({CreatureMode::Retreat, CreatureMode::Patrol}, context);
   }
-  if (IsGhost()) // it flies through him
+  if (IsGhost() || m_settings->swims) // it flies through him
     return;
   constexpr float kPush = 6;
   Event push{Event::Kind::Pushed};
@@ -678,6 +689,8 @@ void Creature::Step(const SolidWorld& world, const Prey* prey, Random& random, s
   const Vector walk = Walk(before) * (walksBack ? -1.0f : 1.0f) + std::exchange(m_carried, {});
   m_isOver = m_left < 0 ? m_clipEnded : m_modeTime >= m_left;
   Turn();
+  if (m_settings->swims)
+    PitchToAim();
   Move(context, walk);
   Advance(context);
   Touch(context);
@@ -704,7 +717,10 @@ void Creature::Take(const Blow& blow, const Prey& prey, Random& random, std::vec
   if (IsHarmless() || m_isHidden || (IsGhost() && !IsDangerousGhost()) || blow.number == m_lastBlow || blow.kind == AttackKind::None)
     return;
   const Vector middle = Middle();
-  if (Distance(middle, blow.from, blow.to) > blow.radius + m_settings->radius)
+  bool isHit = Distance(middle, blow.from, blow.to) <= blow.radius + m_settings->radius;
+  for (std::size_t i = 0; m_settings->species != Species::Moddax && !isHit && i < std::min(m_parts.size(), m_settings->parts.size()); ++i)
+    isHit = Distance(position + Turned(m_parts[i]), blow.from, blow.to) <= blow.radius + m_settings->parts[i].radius;
+  if (!isHit)
     return;
   m_lastBlow = blow.number;
   const auto kind = static_cast<std::size_t>(blow.kind);
@@ -749,6 +765,10 @@ void Creature::Take(const Blow& blow, const Prey& prey, Random& random, std::vec
   }
   if (health <= 0)
     return Enter(CreatureMode::Die, context);
+  if (m_settings->species == Species::Sliph)
+    return Enter(CreatureMode::GoIn, context);
+  if (m_settings->swims) // nothing stops it
+    return;
   EnterFirst({CreatureMode::Stunned, CreatureMode::Recover}, context);
 }
 

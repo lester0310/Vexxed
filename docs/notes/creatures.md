@@ -20,7 +20,9 @@ port's code is in `src/creatures`. Numbers in brackets are the modes of the orig
 | Whisper, Snicker | 17 and 2 | the same |
 | HobbleTrod | 31 | holds him; its lightning has no side branches |
 | BlastBug, Flopper | 13 of each | the same |
-| Sliph, Shark, BoulderDasher, bosses, ... | about 20 | still only stand there |
+| Sliph | 9 | the same, but its neck does not bend |
+| Shark | 5 | everything but turning its head |
+| BoulderDasher, bosses, ... | about 5 | still only stand there |
 
 `CreatureSettings` reads their numbers from the `.atr` file, and those of a single creature from the `.ati` file of the level.
 
@@ -60,6 +62,11 @@ for which its settings give a time and an animation (`Setup`).
   except when the player turns it. `Play::HeldPart` is there for the bar that the original shows.
 - **Flopper** (`creature_diggers.cpp`): in the ground, where nobody sees or hits it; an effect of its links makes the hill. From 3 away it dives at him out of the ground
   (0.75 s, at its `smjd`), and right under him it comes up and throws him into the air. Then it looks around for a second: now he can hit it.
+- **Sliph** (`creature_diggers.cpp`): a worm in a hole. It hides for 4 to 10 s and then looks out for a moment. If it sees him, it comes out and bites: it has seven animations, one for
+  each distance up to 7.25. If its head (a ball at a bone, `CreatureSettings::parts`) comes closer than 2 to him, he hangs in its mouth (`Play::HangAt`, hot point `Mouth`), and 0.6 s later it
+  throws him away, which hurts. Afterwards, and when he hits it, it goes back into the hole. *Missing:* the original bends its neck to the place where he was.
+- **Shark** (`creature_swimmers.cpp`): it swims around its place, up and down too, and points its nose where it goes. It minds him only when he is in the water, and comes at 10 a second.
+  After a bite it swims on for 3 s, and leaves him alone for 4 s. It never leaves the water: that rule is the port's own.
 - **Blast Bug** (`creature_bugs.cpp`, `Creatures::PairBugs`): two that are less than 7 apart are joined by lightning until they are 9 apart or one is stunned. They run to him, and beside
   each other they run apart. If he touches the lightning (less than 5 from its middle), he can do nothing for 1.5 s (`Play::Shock`), and then it hurts him. Alone, only its front hurts, and
   he must hit it from behind, or from above with the ground blast. *Inferred:* how they run apart; the original has two more animations for that.
@@ -67,7 +74,7 @@ for which its settings give a time and an animation (`Setup`).
 - **Yabu Guard:** guards itself with its axe, as the Shadow Minion does with its shield, and has two ways to strike. After the slow one (`csp` percent) the axe stays in the ground
   for a moment. After a hit nothing hurts it for 2 s (`hstime`).
 
-`creature_kinds.cpp` `creature_brutes.cpp`, `creature_ghosts.cpp`, `creature_holders.cpp`, `creature_diggers.cpp` and `creature_bugs.cpp` have the rules of all kinds after the first four. `video/creature_things.cpp` shows what creatures hold, throw and spit: the links make it
+`creature_kinds.cpp` `creature_brutes.cpp`, `creature_ghosts.cpp`, `creature_holders.cpp`, `creature_diggers.cpp`, `creature_bugs.cpp` and `creature_swimmers.cpp` have the rules of all kinds after the first four. `video/creature_things.cpp` shows what creatures hold, throw and spit: the links make it
 (`SpawnActor`) and throw it (`Vel.`), `MachConn` fixes it to the hand. `FlyingThings` lets it fly.
 
 ### Day and night

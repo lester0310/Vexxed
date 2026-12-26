@@ -23,6 +23,7 @@ public:
   void Hurt(const VexxSettings& settings, const Vector& source, float damage, const std::optional<Vector>& thrown = std::nullopt);
   void Bounce(const VexxSettings& settings, bool isHigh);
   void Shock();
+  void HangAt(const Vector& place);
   void Push(const Vector& speed) { m_vexx.Push(speed); }
   // Something holds him, or lets him go. Then he is slow, until he has turned the stick often enough.
   void Hold(bool isHeld);

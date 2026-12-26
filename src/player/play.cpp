@@ -62,6 +62,13 @@ void Play::Shock() {
   m_changesBetween.push_back({before, m_vexx.action, m_vexx.onGround});
 }
 
+void Play::HangAt(const Vector& place) {
+  const Vexx::Action before = m_vexx.action;
+  m_vexx.HangAt(place);
+  if (m_vexx.action != before)
+    m_changesBetween.push_back({before, m_vexx.action, m_vexx.onGround});
+}
+
 void Play::Hold(bool isHeld) {
   if (isHeld && !m_isHeld)
     m_struggle = m_sinceTurn = 0;

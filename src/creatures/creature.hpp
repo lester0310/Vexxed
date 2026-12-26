@@ -61,6 +61,7 @@ public:
       Hurt,    // Vexx; `amount`: the damage. If `isThrown`, he flies away with the speed `push`
       Bounced, // Vexx jumped on it
       Shocks,  // Vexx, who can do nothing for a while
+      Seizes,  // Vexx: he hangs at it until it hurts him
       Says,    // `name`: a cause for its links
       Pushed,  // Vexx, away from it
     };
@@ -103,7 +104,8 @@ public:
   bool IsGone() const { return m_isGone; }
   bool IsHarmless() const { return m_mode == CreatureMode::Die || m_isGone; }
   bool IsGhost() const;
-  bool Pitches() const { return m_settings->species == Species::Flopper; }
+  bool Pitches() const { return m_settings->species == Species::Flopper || m_settings->swims; }
+  bool IsSeizing() const; // he hangs at its hot point "Mouth"
   float ModeTime() const { return m_modeTime; }
   bool CanPair() const; // a Blast Bug with another one
   bool IsHolding() const { return m_heldFor >= 0; } // Vexx, with lightning
@@ -168,8 +170,14 @@ private:
   bool AdvanceMinion(Context& context);
   bool AdvanceFlemblossom(Context& context);
   bool AdvanceFlopper(Context& context); // creature_diggers.cpp
+  bool AdvanceSliph(Context& context);
+  Vector Head() const;
   void EnterFlopper();
   bool HasShell(AttackKind attack, const Prey& prey) const;
+  bool AdvanceShark(Context& context); // creature_swimmers.cpp
+  void SwimOn(Context& context);
+  void PitchToAim();
+  Vector StayInWater(const SolidWorld& world, Vector movement) const;
   bool AdvanceBug(Context& context); // creature_bugs.cpp
   bool AdvanceHobbleTrod(Context& context); // creature_holders.cpp
   bool HoldPrey(Context& context);

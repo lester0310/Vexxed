@@ -1189,7 +1189,7 @@ static void TestSettings() {
                            "punch3_alt_full_charge", "uppercut_alt", "UPPERCUT", "FLARE_KICK", "ground_blast", "CANCEL_JUMP",
                            "swan_dive", "land_dive", "surface_idle", "surface_swim", "underwater_idle", "underwater_swim", "dummy_swim_up",
                            "dummy_swim_down", "leap_from_water_to_shore", "death_underwater_drowning", "FLINCH", "flinch_backwards", "KNOCKED_BACK",
-                           "KNOCKED_BACK_LAND", "knocked_back_getup", "SHOCKED", "INHIBITOR_SHAKE", "inhibitor_break", "death"})
+                           "KNOCKED_BACK_LAND", "knocked_back_getup", "DANGLE_IDLE", "SHOCKED", "INHIBITOR_SHAKE", "inhibitor_break", "death"})
     modes.parts.push_back({"mode", name, {}, {{"anim", "", {}, {text("anim_file", std::string("Y:\\Data\\") + name + ".anm")}}}});
   // Sounds at two moments of an animation. Only the event 1 plays them.
   const auto sound = [&](double time, const char* file, double kind, double flags) {
@@ -1242,6 +1242,22 @@ static void TestCarry() {
 }
 
 // Something holds him: he is slow until he has turned the stick often enough.
+// A Sliph has him in its mouth.
+static void TestHanging() {
+  Try t = AtWall();
+  Vexx& vexx = t.vexx;
+  const Vector place = vexx.position;
+  for (int i = 0; i < 60; ++i) {
+    const Vector mouth = place + Vector{0, 1 + 0.01f * static_cast<float>(i), 3};
+    vexx.HangAt(mouth);
+    vexx.Step(t.settings, t.world, {}, 0);
+    CHECK(vexx.action == Vexx::Action::Dangle && std::fabs(vexx.position[1] - mouth[1]) < 0.01f);
+  }
+  for (int i = 0; i < 180; ++i)
+    vexx.Step(t.settings, t.world, {}, 0);
+  CHECK(vexx.action != Vexx::Action::Dangle && vexx.position[1] < place[1] + 0.5f);
+}
+
 static void TestHeld() {
   const Try t = AtWall();
   auto settings = t.settings;
@@ -1280,6 +1296,7 @@ static void TestHeld() {
 
 int main() {
   TestHeld();
+  TestHanging();
   TestCarry();
   TestCameraAtLedge();
   TestBackToClimb();

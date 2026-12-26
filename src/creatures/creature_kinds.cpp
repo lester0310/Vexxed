@@ -68,6 +68,8 @@ bool Creature::AdvanceOwn(Context& context) {
   case Species::Snicker: return AdvanceGhost(context);
   case Species::HobbleTrod: return AdvanceHobbleTrod(context);
   case Species::Flopper: return AdvanceFlopper(context);
+  case Species::Sliph: return AdvanceSliph(context);
+  case Species::Shark: return AdvanceShark(context);
   case Species::BlastBug: return AdvanceBug(context);
   case Species::Moddax: return AdvanceModdax(context);
   case Species::YabuGuard: return AdvanceGuard(context);
@@ -84,6 +86,7 @@ bool Creature::TurnsNow() const {
   case Species::ShadowWraith: return m_mode != CreatureMode::Attack;
   case Species::ShadowMinion: return m_mode != CreatureMode::SwingLow && m_mode != CreatureMode::SwingHigh;
   case Species::Krunk: return m_mode != CreatureMode::Recover;
+  case Species::Sliph: return m_mode == CreatureMode::Idle || m_mode == CreatureMode::ComeOut;
   case Species::YabuGuard: return m_mode != CreatureMode::Attack && m_mode != CreatureMode::SwingAxe && m_mode != CreatureMode::PullAxe;
   default: return true;
   }
@@ -116,7 +119,8 @@ bool Creature::IsGuarding() const {
 // The touch of a Podling or a Hulk does nothing: their animations strike. The Puggle must run at him.
 bool Creature::HurtsByTouch(const Prey& prey) const {
   switch (m_settings->species) {
-  case Species::Flymbee: return true;
+  case Species::Flymbee:
+  case Species::Shark: return true;
   case Species::Whisper:
   case Species::Snicker: return IsDangerousGhost();
   case Species::Flopper: return m_mode == CreatureMode::Dive || (m_mode == CreatureMode::Bump && m_modeTime > 0.15f);

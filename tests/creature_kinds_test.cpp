@@ -410,6 +410,72 @@ static void TestBlastBugs() {
   CHECK(other.all.Get(0).health == 2);
 }
 
+static void TestSliph() {
+  const auto settings = Brute("Creature: Sliph", {Value("bhdtm", 2), Value("rhdtm", 1), Value("catt", -1), Value("cipt", 4), Value("cpbu", 1.2), Value("cpbb", 1.2)},
+                              {ModeOf("hide", false), ModeOf("peek", true), ModeOf("exit", true), ModeOf("enter", true), ModeOf("throw", true), ModeOf("attack1", true),
+                               ModeOf("attack2", true), ModeOf("attack5", true)});
+  Play play(Floor(60));
+  play.all.Add(settings, {0, 0.5f, 0}, 0);
+  const Creature& one = play.all.Get(0);
+  play.prey.position = {0, Vexx::kSole, 15}; // behind it
+  play.Run(0.5f);
+  CHECK(one.Mode() == Mode::Hide && one.IsHidden());
+  play.Run(8);
+  CHECK(play.Had(Mode::Peek) && play.Had(Mode::GoIn) && !play.Had(Mode::ComeOut)); // it looks for him
+
+  play.prey.position = {0, Vexx::kSole, -5};
+  play.events.clear();
+  play.Run(10);
+  CHECK(play.Had(Mode::ComeOut) && play.Had(Mode::Attack5) && !play.Had(Mode::Attack1)); // as far as he is
+  CHECK(play.Count(Kind::Seizes) == 0 && play.Count(Kind::Hurt) == 0); // the ball of its body does not reach him
+  CHECK(Length(one.position - Vector{0, one.position[1], 0}) < 0.01f);
+
+  play.prey.position = {0, Vexx::kSole, -1.8f};
+  play.events.clear();
+  for (int i = 0; i < 600 && !one.IsSeizing(); ++i)
+    play.Run(1.0f / 60);
+  CHECK(one.IsSeizing() && play.Count(Kind::Seizes) == 1 && play.Count(Kind::Hurt) == 0);
+  play.Run(0.7f);
+  CHECK(!one.IsSeizing() && play.Count(Kind::Hurt) == 1);
+  play.Run(1.4f);
+  CHECK(play.Had(Mode::GoIn) && one.Mode() == Mode::Hide);
+}
+
+static void TestShark() {
+  auto settings = Brute("Creature: Shark", {Value("pahd", 4), Value("pspeed", 45), Value("fspeed", 3), Value("cmsi", 7), Value("crct", 3), Value("catt", 80), Value("cipt", 4), Value("creic", -1)}, {ModeOf("recover", false)});
+  CHECK(settings.swims && settings.flies);
+  Play play(Floor(60));
+  Water lake; // from the ground to 10 above it
+  lake.place = {{{100, 0, 0, 0}, {0, 20, 0, 0}, {0, 0, 100, 0}}};
+  play.world.SetWater({lake});
+  play.all.Add(settings, {0, 5, 0}, 0);
+  const Creature& one = play.all.Get(0);
+  play.prey.position = {0, 7, -14}; // on the shore
+  float highest = 0, lowest = 100;
+  for (int i = 0; i < 1800; ++i) {
+    play.Run(1.0f / 60);
+    highest = std::max(highest, one.position[1]);
+    lowest = std::min(lowest, one.position[1]);
+  }
+  CHECK(!play.Had(Mode::Attack) && play.Count(Kind::Hurt) == 0 && highest < 10 && highest > lowest + 1);
+  play.prey.isInWater = true;
+  for (int i = 0; i < 1200 && play.Count(Kind::Hurt) == 0; ++i)
+    play.Run(1.0f / 60);
+  CHECK(play.Had(Mode::Attack) && play.Count(Kind::Hurt) == 1 && one.Mode() == Mode::Recover);
+  play.Run(2.5f);
+  CHECK(one.Mode() == Mode::Recover && Length(one.position - play.prey.position) > 5);
+  play.Run(1);
+  CHECK(one.Mode() == Mode::Patrol);
+  Blow blow;
+  for (int i = 0; i < 3; ++i) {
+    blow.number = i + 1;
+    blow.from = blow.to = one.position;
+    play.all.Strike(blow);
+    play.Run(0.1f);
+  }
+  CHECK(one.IsGone() && play.Count(Kind::Died) == 1);
+}
+
 static void TestFlyingThings() {
   const SolidWorld world = Floor(60, true); // with a wall at z = -4
   Prey prey;
@@ -459,6 +525,8 @@ int main() {
   TestHobbleTrod();
   TestFlopper();
   TestBlastBugs();
+  TestSliph();
+  TestShark();
   TestFlyingThings();
   if (failures == 0)
     std::printf("All checks passed.\n");

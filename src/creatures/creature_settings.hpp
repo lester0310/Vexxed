@@ -24,7 +24,7 @@ enum class Species {
   // and creature_bugs.cpp.
   ShadowMinion, Flemblossom1, Flemblossom2, ShadowCreep, ShadowWraith,
   Krunk, Moddax, YabuGuard, GooBeast,
-  Whisper, Snicker, HobbleTrod, Flopper, BlastBug
+  Whisper, Snicker, HobbleTrod, Flopper, BlastBug, Sliph, Shark
 };
 
 // The values up to TurnAway are those of the original.
@@ -34,10 +34,11 @@ enum class CreatureMode {
   StunRecover,     // only Podlings
   Charge, Missed,  // only Puggles
   IdleLook, SwingLow, SwingHigh, Throw, IdleAttack, // only Shadow Minions
-  Sink, IdleSink, Hide, Rise1, Rise2,               // only Shadow Creeps
+  Sink, IdleSink, Hide, Rise1, Rise2,               // only Shadow Creeps; Hide: also Sliphs
   SwingAxe, PullAxe,                                // only Yabu Guards
   FadeAway, SwoopAttack,                            // only ghosts
   Dive, Bump, LookAround, Jump, HoldPosition,       // only Floppers
+  Peek, ComeOut, GoIn, Seize, Attack1, Attack2, Attack3, Attack4, Attack5, Attack6, Attack7, // only Sliphs
   Count
 };
 inline constexpr std::size_t kCreatureModes = static_cast<std::size_t>(CreatureMode::Count);
@@ -80,7 +81,9 @@ struct CreatureSettings {
   };
   std::vector<Part> parts; // besides the body; only of kinds that hurt, or are hurt, with them
   float health = 1, gravity = 1;
-  bool flies = false;
+  bool flies = false; // or swims
+  bool swims = false;
+  float pitchSpeed = 0;   // degrees a second, only of a Shark
   bool staysHome = false; // it stands there until it sees Vexx, and goes back afterwards
   bool isRooted = false;  // it never leaves its place
   float safeTime = 0;     // seconds in which nothing hurts it, after it was hit
@@ -94,6 +97,7 @@ struct CreatureSettings {
   float patrolHeight = 0;       // only ghosts
   float excitedFor = 1;         // seconds after it has lost Vexx
   Seconds idle, patrolling, alert, approach, evade, flank, attack, stunned, recover, taunt, retreat, ignore;
+  Seconds hidden; // in its hole, only of a Sliph
   float attackDistance = 0, attackHeight = 0; // height above his head, for those that fly
   float leapDistance = 0, leapHeight = 0;
   float evadeDistance = 0, flankDistance = 0, retreatDistance = 0;
