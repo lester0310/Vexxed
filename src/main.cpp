@@ -372,7 +372,9 @@ void LoadSolids(vexxed::GameFiles& files, const vexxed::Level& level, vexxed::So
         std::fprintf(stderr, "WARNING: %s is not solid: %s\n", solid.model.c_str(), error.c_str());
     }
     if (found->second) {
-      solids.Place(*found->second, solid.place);
+      // Some platforms have no friction at all in their settings. Vexx could not walk on them, so they count as normal
+      // until this is compared with the original game.
+      solids.Place(*found->second, solid.place, solid.friction > 0 ? solid.friction : 1);
       surfaces += solids.Meshes()[*found->second].faces.size();
     }
   }

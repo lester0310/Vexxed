@@ -123,6 +123,30 @@ static void TestRunning() {
   CHECK(Near(t.vexx.velocity[2], -6, 0.1f) && Near(t.Feet(), 0));
 }
 
+static void TestFriction() {
+  Builder level;
+  level.Floor(-200, 200, -200, 200, 0, 0);
+  level.mesh.frictions = {0.2f};
+  for (auto& face : level.mesh.faces)
+    face.flags |= 1; // the first material
+  Try t(level.Build(), {0, 0, 0});
+  // Five times slower to run and to stop
+  t.Run(0.65f, kRun);
+  CHECK(Near(t.vexx.velocity[0], 6 * 0.2f, 0.1f));
+  t.Run(4, kRun);
+  CHECK(Near(t.vexx.velocity[0], 6));
+  // Around a corner, he drifts on for a while.
+  t.Run(0.3f, {0.7f, 0.7f, false, false});
+  t.Run(0.3f, {1, 0, false, false});
+  CHECK(t.vexx.velocity[0] > 0.5f && t.vexx.velocity[2] > 0.5f && Near(t.Feet(), 0));
+  t.Run(4, {1, 0, false, false});
+  CHECK(Near(t.vexx.velocity[0], 0, 0.3f) && Near(t.vexx.velocity[2], 6)); // the last bit fades slowly
+  t.Run(0.5f, kStand);
+  CHECK(t.vexx.HorizontalSpeed() > 3);
+  t.Run(2, kStand);
+  CHECK(t.vexx.HorizontalSpeed() < 0.05f);
+}
+
 static void TestJumping() {
   Try t(Flat(), {0, 0, 0});
   t.Run(0.3f, kStand);
@@ -464,6 +488,7 @@ static void TestSettings() {
 
 int main() {
   TestRunning();
+  TestFriction();
   TestJumping();
   TestCrouching();
   TestObstacles();

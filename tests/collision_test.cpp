@@ -13,6 +13,9 @@
 #include <cstdio>
 #include <initializer_list>
 #include <random>
+#include <string>
+#include <utility>
+#include <vector>
 
 using namespace vexxed;
 using Vector = CollisionMesh::Vector;
@@ -47,6 +50,7 @@ struct Shape {
   // The top node has the parts 0 (small x, y, z) and 1 (large x); everything touches one of those or 2 more
   std::vector<std::vector<std::uint32_t>> nodes = {{0x20030000, 1, 2}, {2, 0}, {4, 0}};
   float size = 20;
+  std::string materials;
 
   Bytes Build() const {
     Bytes face = Data(faceCount), lists = Data(static_cast<std::uint32_t>(list.size())), tree = Data(static_cast<std::uint32_t>(nodes.size()));
@@ -61,7 +65,10 @@ struct Shape {
     }
     Builder file;
     const auto top = file.Add(0xFFFFFFFF, "FILE");
-    const auto group = file.Add(file.Add(top, "COLL"), "STAT");
+    const auto collision = file.Add(top, "COLL");
+    if (!materials.empty())
+      file.Add(collision, "MTRL", Text(materials));
+    const auto group = file.Add(collision, "STAT");
     file.Add(group, "Vect", corners);
     file.Add(group, "SBou", Data(0.f, size, 0.f, size, 0.f, size));
     file.Add(group, "Face", face);
@@ -110,6 +117,50 @@ static void TestReader() {
   CHECK(isBad([](Shape& s) { s.corners = Data(NAN, 0.f, 0.f); }));
   for (std::size_t size = 0; size < good.size(); ++size)
     CHECK(!CollisionMesh::Parse(Bytes(good.begin(), good.begin() + static_cast<std::ptrdiff_t>(size)), error));
+}
+
+static void TestFriction() {
+  std::string error;
+  const auto parse = [&](const std::string& materials) {
+    Shape shape;
+    shape.faces = {Face({0, 2, 1}, 1), Face({0, 3, 2}, 2), Face({1, 2, 5}, 4), Face({1, 5, 4})};
+    shape.materials = materials;
+    return CollisionMesh::Parse(shape.Build(), error);
+  };
+  const std::string ice = "*MATERIAL = \"Ice } *Friction = 5\"\r\n\t{\r\n\t\t*Types = 0\r\n\t\t*Friction = 0.2\r\n\t\t*Glow = 0.0\r\n\t}\r\n";
+  const std::string plain = "*Material=\"#2\"{*FRICTION=-1.0 *Flags=8}";
+  auto mesh = parse("\r\n" + ice + plain + "*MATERIAL = \"3\" { }\r\n" + std::string(1, '\0'));
+  CHECK(mesh && mesh->frictions == (std::vector<float>{0.2f, -1, -1}));
+  if (!mesh)
+    return;
+  CHECK(mesh->Friction(mesh->faces[0], 0.5f) == 0.2f);
+  CHECK(mesh->Friction(mesh->faces[1], 0.5f) == 0.5f); // the material leaves it to the object
+  CHECK(mesh->Friction(mesh->faces[2], 0.5f) == 0.5f); // there is no such material
+  CHECK(mesh->Friction(mesh->faces[3], 0.5f) == 0.5f); // no material
+  const auto none = parse("");
+  CHECK(none && none->frictions.empty() && none->Friction(none->faces[0], 0.5f) == 0.5f);
+  const auto zero = parse("*MATERIAL = \"1\" { *Friction = 0 }");
+  CHECK(zero && zero->Friction(zero->faces[0], 0.5f) == 0); // not the same as none given
+
+  // Damaged texts, also cut off at any place inside of a material
+  for (const char* bad : {"MATERIAL", "*Path = \"1\" { }", "*MATERIAL = \"1\" *Friction = 1.0", "*MATERIAL = \"1\" { *Friction = }",
+                          "*MATERIAL = \"1\" { *Friction = ice }", "*MATERIAL = \"1\" { *Friction = 1.0x }", "*MATERIAL = \"1\" { *Friction = nan }",
+                          "*MATERIAL = \"1\" { *Friction = 1e99 }", "*MATERIAL = \"1\" { *Friction 1.0 }", "*MATERIAL = \"1\" { } }"})
+    CHECK(!parse(bad) && !error.empty());
+  for (std::size_t size = 1; size < plain.size(); ++size)
+    CHECK(!parse(plain.substr(0, size)));
+
+  // In a level: the same mesh in the ground, and in an object with a friction of its own
+  SolidWorld world;
+  const std::size_t number = world.AddMesh(std::move(*mesh));
+  world.Place(number, kNoChange);
+  world.Place(number, PlaceObject({100, 0, 0}, {0, 0, 0}, {1, 1, 1}), 0.5f);
+  const auto friction = [&](float x, float z) {
+    const auto hit = world.FindHit({x, 5, z}, {0, -10, 0}, 1);
+    return hit ? hit->friction : -1;
+  };
+  CHECK(friction(7, 3) == 0.2f && friction(107, 3) == 0.2f);
+  CHECK(friction(3, 7) == 1 && friction(103, 7) == 0.5f);
 }
 
 static CollisionMesh Triangle(std::uint32_t flags) {
@@ -238,6 +289,7 @@ int main() {
   TestGameCode();
 #endif
   TestReader();
+  TestFriction();
   TestHits();
   TestCornerOrder();
   std::printf(failures == 0 ? "All tests passed\n" : "%d checks failed\n", failures);

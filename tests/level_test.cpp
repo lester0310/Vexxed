@@ -172,6 +172,21 @@ static void TestLevel() {
     CHECK(s[0].model == "data\\ground.mtf" && s[1].place[0][3] == 1 && s[2].place[0][3] == 2 && s[3].place[0][3] == 9);
   }
 
+  // The friction of objects: their own, none if they do not say, but that of the level if they belong to the world
+  const auto friction = [](float value) { return Part2(10, "FRICTION", Data(value)); };
+  disc["data\\crate.atr"] = Type("$\\Data\\crate.mtf", "", solid(1, 8, 0, friction(0.5f)));
+  disc["data\\level.ati"] = File({
+      Object("Y:\\Data\\wall.atr", 1, 0, 1), Object("Y:\\Data\\crate.atr", 2, 0, 1), Object("Y:\\Data\\crate.atr", 3, 0, 1, friction(0.75f)),
+      Object("Y:\\Data\\crate.atr", 4, 0, 1, Part2(8, "TYPE", {3})), Object("Y:\\Data\\crate.atr", 5, 0, 1, Part2(4, "ISWORLD", {1})),
+      Object("Y:\\Data\\crate.atr", 6, 0, 1, friction(std::numeric_limits<float>::quiet_NaN()))});
+  const auto rough = Level::Load("data\\level.atr", read, error);
+  CHECK(rough && rough->solids.size() == 7);
+  if (rough && rough->solids.size() == 7) {
+    const float expected[] = {1, 0, 0.5f, 0.75f, 1, 1, 0};
+    for (std::size_t i = 0; i < 7; ++i)
+      CHECK(rough->solids[i].friction == expected[i]);
+  }
+
   // All three turns: z first, then x, then y
   const auto turned = Transform(PlaceObject({0, 0, 0}, {90, 90, 90}, {1, 1, 1}), {1, 0, 0}); // x -> y -> z -> x
   CHECK(Near(turned[0], 1) && Near(turned[1], 0) && Near(turned[2], 0));

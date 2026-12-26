@@ -103,6 +103,7 @@ bool Vexx::StepUp(const SolidWorld& world, const Vector& movement) {
   onGround = true;
   m_ground = landing->normal;
   m_isSlippery = IsSlippery(*landing);
+  m_friction = landing->friction;
   m_edge = {};
   return true;
 }
@@ -138,6 +139,7 @@ void Vexx::Settle(const SolidWorld& world) {
   position[1] -= std::max(kStepHeight * floor->fraction - kGap, 0.0f);
   onGround = true;
   m_isSlippery = isSlippery;
+  m_friction = floor->friction;
   m_edge = isEdge ? Vector{floor->normal[0], 0, floor->normal[2]} : Vector{};
   // On an edge, he moves as on the surface that ends there.
   m_ground = isEdge && floor->surface[1] >= kWalkable ? floor->surface : floor->normal;
@@ -201,6 +203,7 @@ void Vexx::MoveInAir(const SolidWorld& world, Vector movement) {
       onGround = true;
       m_ground = hit->normal;
       m_isSlippery = isSlippery;
+      m_friction = hit->friction;
       m_edge = {};
       return;
     }
@@ -241,14 +244,23 @@ void Vexx::TurnTo(float step) {
     yaw = ModAngle(yaw + std::clamp(ModAngle(m_wantedYaw - yaw), -step, step));
 }
 
-// ReduceVelocity and Accelerate. The speed to the side is lost: he always runs where he looks.
+// ReduceVelocity and AccelerateToDesiredHorizontalVelocity
 void Vexx::Accelerate(const VexxSettings& settings, const Vector& direction, float wanted) {
   constexpr float kAfterLanding = 0.25f;
   const float speed = std::max(Dot(velocity, direction), 0.0f);
   // Right after landing he can change his speed quickly.
   const bool isQuick = m_sinceLanding < kAfterLanding && m_isPushed;
-  const float time = wanted > speed ? settings.speedUpTime : settings.slowDownTime * (isQuick ? 0.25f : 1);
-  velocity = direction * Approach(speed, wanted, settings.runSpeed / time * kStep);
+  const float slowDownTime = settings.slowDownTime * (isQuick ? 0.25f : 1);
+  const float grip = std::min(m_friction, 1.0f) * settings.runSpeed * kStep;
+  // On normal ground he always runs where he looks. On smooth ground he also keeps moving to the side for a while.
+  Vector drift{};
+  if (m_friction < 1) {
+    drift = velocity - direction * Dot(velocity, direction);
+    drift = drift - m_ground * Dot(drift, m_ground);
+    const float before = Length(velocity);
+    drift = drift * (before > 0 ? std::max(before - grip / slowDownTime, 0.0f) / before : 0);
+  }
+  velocity = direction * Approach(speed, wanted, grip / (wanted > speed ? settings.speedUpTime : slowDownTime)) + drift;
 }
 
 // AttemptToHandleCrouchButtonPress
@@ -487,6 +499,7 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
       onGround = m_isStuck = true;
       m_ground = {0, 1, 0};
       m_isSlippery = false;
+      m_friction = 1;
       m_fallTime = 0;
     }
     if (onGround)

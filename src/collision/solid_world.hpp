@@ -23,6 +23,8 @@ struct Hit {
   std::array<float, 3> normal; // away from where they touch, length 1
   std::array<float, 3> surface; // that of the triangle; different from `normal` at its edges and corners
   const CollisionMesh::Face* face;
+  // That of the material, or else of the object that was hit. 1 is normal, 0 is without any. Only SolidWorld sets it.
+  float friction = 1;
 };
 
 // The first hit of a ball that starts here and moves this far in a straight line. This is the port's own version.
@@ -40,7 +42,8 @@ public:
 
   // Returns the number of the mesh.
   std::size_t AddMesh(CollisionMesh mesh);
-  void Place(std::size_t mesh, const Matrix& place);
+  // `friction` is for the surfaces whose material has none of its own: Level::Solid has it.
+  void Place(std::size_t mesh, const Matrix& place, float friction = 1);
 
   std::optional<Hit> FindHit(const std::array<float, 3>& start, const std::array<float, 3>& movement, float radius) const;
 
@@ -51,6 +54,7 @@ public:
     std::size_t mesh;
     Matrix place, inverse;   // from the mesh to the level, and back
     float scale;
+    float friction;
     std::array<float, 3> low, high; // corners of the box around it, in the level
   };
   const std::vector<CollisionMesh>& Meshes() const { return m_meshes; }

@@ -4,6 +4,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
+#include <string>
 #include <string_view>
 
 namespace vexxed {
@@ -16,6 +18,84 @@ std::uint32_t Little(const std::uint8_t* p, std::size_t bytes) {
   for (std::size_t i = 0; i < bytes; ++i)
     value |= std::uint32_t{p[i]} << (8 * i);
   return value;
+}
+
+// Reads the words of the text that describes the materials. The rules follow CTextFile in text_file.cpp of Vexx Decompiled.
+class Words {
+public:
+  explicit Words(std::string_view text) : m_text(text.substr(0, text.find('\0'))) {}
+
+  enum class Kind { kEnd, kSymbol, kString, kWord, kDamaged };
+  // Symbols are * { } and =. The rest is a text in quotation marks, or a name or number.
+  Kind Next() {
+    m_at = std::min(m_text.find_first_not_of(" \t\r\n", m_at), m_text.size());
+    if (m_at == m_text.size())
+      return Kind::kEnd;
+    if (m_text[m_at] == '"') {
+      const std::size_t end = m_text.find('"', m_at + 1);
+      if (end == std::string_view::npos)
+        return Kind::kDamaged;
+      word = m_text.substr(m_at + 1, end - m_at - 1);
+      m_at = end + 1;
+      return Kind::kString;
+    }
+    constexpr std::string_view kSymbols = "*{}=";
+    const bool isSymbol = kSymbols.find(m_text[m_at]) != std::string_view::npos;
+    const std::size_t end = isSymbol ? m_at + 1 : std::min(m_text.find_first_of(" \t\r\n\"*{}=", m_at), m_text.size());
+    word = m_text.substr(m_at, end - m_at);
+    m_at = end;
+    return isSymbol ? Kind::kSymbol : Kind::kWord;
+  }
+  bool IsNext(std::string_view symbol) { return Next() == Kind::kSymbol && word == symbol; }
+
+  std::string_view word;
+
+private:
+  std::string_view m_text;
+  std::size_t m_at = 0;
+};
+
+// Names in the text are the same in small and in large letters.
+bool IsName(std::string_view word, std::string_view smallLetters) {
+  return std::equal(word.begin(), word.end(), smallLetters.begin(), smallLetters.end(),
+                    [](char a, char b) { return (a >= 'A' && a <= 'Z' ? a + 32 : a) == b; });
+}
+
+bool ReadFriction(std::string_view word, float& friction) {
+  const std::string text(word);
+  char* end = nullptr;
+  friction = std::strtof(text.c_str(), &end);
+  return !text.empty() && end == text.c_str() + text.size() && std::isfinite(friction);
+}
+
+// Reads the friction of each material, in the order of the file: the faces refer to them by number.
+bool ReadMaterials(const Part& part, CollisionMesh& mesh) {
+  using Kind = Words::Kind;
+  Words words({reinterpret_cast<const char*>(part.data), part.size});
+  for (;;) {
+    const Kind first = words.Next();
+    if (first == Kind::kEnd)
+      return true;
+    if (first != Kind::kSymbol || words.word != "*" || words.Next() != Kind::kWord || !IsName(words.word, "material") ||
+        !words.IsNext("=") || words.Next() != Kind::kString || !words.IsNext("{"))
+      return false;
+    float friction = -1;
+    for (;;) {
+      if (words.Next() != Kind::kSymbol)
+        return false;
+      if (words.word == "}")
+        break;
+      if (words.word != "*" || words.Next() != Kind::kWord)
+        return false;
+      const bool isFriction = IsName(words.word, "friction");
+      if (!words.IsNext("="))
+        return false;
+      const Kind value = words.Next();
+      if ((value != Kind::kWord && value != Kind::kString) || (isFriction && !ReadFriction(words.word, friction)))
+        return false;
+    }
+    mesh.frictions.push_back(friction);
+  }
 }
 
 // The number of the group STAT inside FILE > COLL, or -1
@@ -156,6 +236,9 @@ std::optional<CollisionMesh> CollisionMesh::Parse(const std::vector<std::uint8_t
       }
     }
   }
+  const Part* const materials = FindPart(*parts, (*parts)[static_cast<std::size_t>(shapes)].parent, "MTRL");
+  if (materials != nullptr && materials->size != 0 && !ReadMaterials(*materials, mesh))
+    return std::nullopt;
   const auto find = [&](std::string_view name) { return FindPart(*parts, shapes, name); };
   const Part* const box = find("SBou");
   const Part* const faces = find("Face");

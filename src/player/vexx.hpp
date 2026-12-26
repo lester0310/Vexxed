@@ -84,6 +84,7 @@ private:
 
   Vector m_ground{0, 1, 0}; // direction away from the ground
   bool m_isSlippery = false;
+  float m_friction = 1;     // of the ground: with less than 1, he needs longer to run, stop and turn
   bool m_isStuck = false;   // between surfaces that are too steep to stand on
   Vector m_edge{};          // to the side, if he stands on the edge of something
   float m_actionTime = 0;

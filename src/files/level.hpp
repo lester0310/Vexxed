@@ -7,9 +7,11 @@
 //         PLAY, 0 if it repeats. A level is a type too: its model is the ground.
 //   .ati  such a list: ACTOR for each object, with its type, POS, ROT (degrees), SCALE and settings.
 // Settings that decide what is solid: TYPE the kinds of an object, COLLIDES the kinds that it cannot pass,
-// TOUCHES and IGNORES those that it can, ISWORLD, and A_SOFF 128 for no collision at all.
+// TOUCHES and IGNORES those that it can, ISWORLD, and A_SOFF 128 for no collision at all. FRICTION is only for
+// objects that are not of kind 2, the world: those have the friction of the level.
 // The rules follow scene_level_management_suite.cpp, actor_type_list.cpp, and for solid objects
-// actor_hierarchy_behavior_suite.cpp and CollidesWith in actor_collision_response.hpp of Vexx Decompiled.
+// actor_hierarchy_behavior_suite.cpp and CollidesWith in actor_collision_response.hpp of Vexx Decompiled. For the
+// friction, CActor::Setup in actor_collision_response.cpp, basic_physics.cpp and level_fragments.cpp.
 #pragma once
 
 #include "matrix.hpp"
@@ -42,6 +44,7 @@ struct Level {
   struct Solid {
     std::string model; // the file; its shape is in CollisionMesh, if it has any
     Matrix place;
+    float friction = 1; // of the surfaces whose material has none of its own
   };
 
   std::vector<Solid> solids;   // the ground comes first

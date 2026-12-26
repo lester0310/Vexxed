@@ -12,8 +12,12 @@
 //         0xFF0000 which of the eight exist. Then the numbers of the children, or, for a node without
 //         children, u32: which part of FaLi it has (lower 24 bits). The count is in the lower 16 bits of the
 //         header and the upper 8 bits of that number.
+// Beside STAT there is an optional part MTRL: a text that describes the materials of the surfaces, one after the other:
+//   *MATERIAL = "name" { *Friction = -1.0 ... }
+// The other properties (damage, bounces and so on) are not read yet.
 // Unlike in the rest of the container, the numbers in Face, FaLi and OcNo are little-endian, except the counts
-// at the start. The rules follow the collision_octree files of Vexx Decompiled.
+// at the start. The rules follow the collision_octree files of Vexx Decompiled, and for the materials
+// also material.cpp, text_file_parser.cpp and text_file.cpp.
 #pragma once
 
 #include <array>
@@ -37,7 +41,7 @@ struct CollisionMesh {
     std::uint32_t flags;
 
     std::uint32_t Kinds() const { return flags >> 16 & 0xFF; }
-    std::size_t Material() const { return flags & 0xFFFF; }
+    std::size_t Material() const { return flags & 0xFFFF; } // counted from 1; 0 for none
     // Edges and corners where the surface continues in a way that nothing can get caught on them
     bool SkipsEdge(std::size_t i) const { return (flags & 0x40000000u >> i) != 0; }
     bool SkipsCorner(std::size_t i) const { return (flags & 0x08000000u >> i) != 0; }
@@ -52,6 +56,13 @@ struct CollisionMesh {
   std::vector<Face> faces;
   std::vector<std::uint32_t> faceLists;
   std::vector<Node> nodes; // the first one contains all others
+  std::vector<float> frictions; // of the materials; less than 0 if a material leaves it to the object
+
+  // The friction of this face's material, or `other`, that of the object, if the material does not say.
+  float Friction(const Face& face, float other) const {
+    const std::size_t number = face.Material();
+    return number > 0 && number <= frictions.size() && frictions[number - 1] >= 0 ? frictions[number - 1] : other;
+  }
 
   // Whether the model has any collision.
   static bool HasCollision(const std::vector<std::uint8_t>& file);

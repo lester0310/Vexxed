@@ -29,6 +29,7 @@ struct Settings {
   double opacity = 1;
   std::uint32_t kinds = 0, collides = 0, touches = 0, ignores = 0;
   bool hasCollision = true;
+  float friction = 0; // an object has none unless its settings say so
 
   void Apply(const TextPart& settings) {
     constexpr std::uint32_t kIsRendered = 64, kHasCollision = 128;
@@ -42,6 +43,8 @@ struct Settings {
         touches = bits(part);
       else if (part.name == "ignores")
         ignores = bits(part);
+      else if (part.name == "friction")
+        friction = std::isfinite(part.Number()) ? static_cast<float>(part.Number()) : 0;
       else if (part.name == "isworld" && part.Number() != 0) {
         kinds = 2;
         collides |= 1;
@@ -63,6 +66,8 @@ struct Settings {
     }
   }
   bool IsVisible() const { return isRendered && !isHidden && opacity > 0; }
+  // Objects of the kind 2 belong to the world. They have the friction of the level: that is 1 in all of the game's levels.
+  float Friction() const { return (kinds & 2) != 0 ? 1 : friction; }
   bool StopsVexx() const {
     // Vexx's own settings, from data\actors\jinx\jinx.atr
     constexpr std::uint32_t kVexx = 9, kVexxCollides = 3, kVexxTouches = 67072;
@@ -235,7 +240,7 @@ private:
                                         {place.scale[0] * type->scale[0], place.scale[1] * type->scale[1],
                                          place.scale[2] * type->scale[2]});
       if (settings.StopsVexx() && !type->isVexx)
-        m_level.solids.push_back({type->model, matrix});
+        m_level.solids.push_back({type->model, matrix, settings.Friction()});
       // The position of a character is in the middle of its body, but its model stands on height 0.
       if (type->model.ends_with(".atf"))
         matrix = Multiply(matrix, {{{1, 0, 0, 0}, {0, 1, 0, type->ground}, {0, 0, 1, 0}}});
@@ -287,7 +292,7 @@ std::optional<Level> Level::Load(const std::string& name, const ReadFile& read, 
     return std::nullopt;
   if (!type->model.empty()) {
     level.objects.push_back({type->model, kNoChange, {}, 1, true, false});
-    level.solids.push_back({type->model, kNoChange});
+    level.solids.push_back({type->model, kNoChange, 1});
   }
   for (const std::string& list : type->lists) {
     if (!loader.AddList(list, nullptr, 0, error))
