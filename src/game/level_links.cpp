@@ -178,6 +178,7 @@ LevelLinks::LevelLinks(const LinkedLevel& level, std::uint32_t seed, SavedValues
     state.isSolid = from.isSolid;
     state.showsEffects = from.showsEffects || from.hiddenFor != 0; // hidden ones show theirs together with the object
     state.mode = FirstMode(type);
+    state.isOn = !type.camera; // they wait until a link turns them on
     if (from.light)
       m_lights.emplace_back(i, *from.light);
     object.counters.assign(static_cast<std::size_t>(from.counters.value_or(type.counters)), 0);
@@ -219,6 +220,16 @@ std::vector<bool> LevelLinks::FindShownLater(const LinkedLevel& level) {
 
 std::vector<bool> LevelLinks::FindModeChanges(const LinkedLevel& level) {
   return FindEventTargets(level, [](const LinkEvent& event) { return event.kind == EventKind::ChangeMode; });
+}
+
+std::set<std::string> LevelLinks::FindTextFiles(const LinkedLevel& level) {
+  std::set<std::string> files;
+  ForEachEvent(level, [&](std::size_t, const LinkEvent& event) {
+    if (event.kind == EventKind::VexxMessage)
+      if (const std::string file = SavedName(event.parameters.Text("w_tmf")); !file.empty())
+        files.insert(file);
+  });
+  return files;
 }
 
 bool LevelLinks::FeelsTouch(const LinkedLevel::Object& object) {
@@ -270,6 +281,8 @@ LinkTrigger LevelLinks::TriggerByVexx(CauseKind kind) const {
 }
 
 void LevelLinks::Begin() {
+  if (m_vexx.object != kNone)
+    m_objects[m_vexx.object].listens = true;
   for (std::size_t i = 0; i < m_objects.size(); ++i)
     if (const LevelPath* path = m_level.FindPath(m_level.objects[i].pathId))
       StartPath(i, *path);
@@ -506,7 +519,11 @@ void LevelLinks::UpdateObject(std::size_t object, float seconds) {
     std::erase_if(one.motions, [&](Motion& motion) { return !AdvanceMotion(object, motion, seconds); });
   AdvanceDrives(object, seconds);
   Host host(*this, object);
+  m_advancing = object;
   one.runner.Advance(seconds, host);
+  m_advancing = kNone;
+  if (one.state.isRemoved)
+    one.runner.Clear();
   if (one.timer > 0 && !one.state.isRemoved && (one.timer -= seconds) <= 0) {
     one.timer = 0;
     Handle(object, CauseKind::TimerExpired);
@@ -682,8 +699,13 @@ void LevelLinks::Apply(std::size_t self, const LinkEvent& event, std::size_t tar
     return ChangeHistory(target, parameters);
   if (target == m_vexx.object && event.kind == EventKind::ChangeMode)
     return m_output->ChangeVexx(parameters.Text("new"));
-  if (target == m_vexx.object) // the others would take him away from the player
+  if (event.kind == EventKind::Camera || event.kind == EventKind::VexxMessage || event.kind == EventKind::Hud)
+    return m_output->Direct(target, event);
+  if (target == m_vexx.object) { // the others would take him away from the player
+    if (event.kind == EventKind::Set)
+      object.state.isRendered = (object.state.isRendered || (parameters.Bits("on") & kRendered) != 0) && (parameters.Bits("off") & kRendered) == 0;
     return;
+  }
 
   if (event.kind == EventKind::Group)
     return ChangeGroup(parameters, target);
@@ -779,7 +801,8 @@ void LevelLinks::ChangeState(std::size_t object, const State& next) {
 void LevelLinks::Remove(std::size_t object) {
   Object& one = m_objects[object];
   one.state.isRemoved = true;
-  one.runner.Clear();
+  if (m_advancing != object) // what else it has to do in this frame still happens, also if it removes itself
+    one.runner.Clear();
   one.changes.clear();
   one.timer = 0;
   one.drives.clear();

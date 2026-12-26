@@ -14,6 +14,7 @@ running original.
 
 - A number that grows flies to its place in 0.4 s. A new number of lives comes from the middle of the picture.
 - The last piece of health flashes. With 2 s of air left, the ring shakes.
+- While a scene shows its bars ([scenes](scenes.md)), everything moves out of the picture.
 - The positions are parts of the screen of the original. In a wide window they keep their size and stand at the left edge.
 - The original brightens the finished picture with the display on it, so the port does too (see [lights](lights.md)).
 
@@ -38,7 +39,7 @@ of the three balls of Vexx's body touches it, its links get the cause `Taken`. T
   not saved. The event `Hist` with `fnc` 14 forgets all of them, for example "Quit dream" in the pause menu.
 
 **After a heart** the original saves the game and goes to the hub, where the next heart is chosen. That menu does not work in the port
-yet. So the port saves with the game's own menu (`ingamesave`), and Vexx goes on in the same level.
+yet. So the port saves with the game's own menu (`ingamesave`), takes the bars and the turned camera away, and Vexx goes on in the same level.
 
 **When he dies**, he loses a life, and the level begins again with a health of 6.
 
@@ -72,8 +73,7 @@ a fall that costs a life. **Not seen:** an extra life, and 100 shards.
 - **Without lives** the original shows that the game is over. The port gives him 5 again.
 - Regions of the kind `DeathFall` do not kill; he dies when he falls out of the level.
 - The bar for the power of his claws (`game.hst` 96, 97) is not shown.
-- The black bars of film scenes should move the display out of the picture. `HudValues::isHidden` does this, but nothing sets it yet.
-- While he takes a heart: the lightning on his hands, the light of his glove, the turning camera and moving up and down by 0.2 m.
+- While he takes a heart: the lightning on his hands, the light of his glove, and moving up and down by 0.2 m.
 - He does not blink while nothing can hurt him.
 - Objects with the setting `A_ALP` below 1 are now drawn translucent, also those that have nothing to do with this. That should be right, but only
   a few were looked at.

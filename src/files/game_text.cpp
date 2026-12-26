@@ -75,6 +75,13 @@ std::string TranslateEscapeSequences(std::string_view text) {
   return result;
 }
 
+std::string TranslatedName(const std::string& file, int language) {
+  constexpr const char* kFolders[] = {"", "", "", "french", "german", "japanese", "spanish", "italian"};
+  const std::size_t slash = file.rfind('\\');
+  const std::string folder = kFolders[std::clamp(language, 0, 7)];
+  return folder.empty() || slash == std::string::npos ? file : file.substr(0, slash + 1) + folder + file.substr(slash);
+}
+
 std::optional<GameTexts> ParseTexts(const std::vector<std::uint8_t>& file, std::string& error) {
   const std::string_view all(reinterpret_cast<const char*>(file.data()), file.size());
   GameTexts texts;

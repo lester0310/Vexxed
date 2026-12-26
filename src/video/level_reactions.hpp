@@ -48,6 +48,7 @@ public:
     LevelLinks::Output* menus = nullptr; // gets what only menus can do; must stay where it is
     std::function<void(float health)> heal{};              // Vexx
     std::function<void(const std::string& mode)> changeVexx{}; // he shall do this
+    std::function<void(std::size_t object, const LinkEvent&)> direct{}; // see LevelLinks::Output
   };
   struct Vexx {
     const vexxed::Vexx& body;
@@ -152,6 +153,10 @@ private:
   void PlayMovie(std::size_t object, const std::string& name, float volume) override {
     if (m_scene.menus)
       m_scene.menus->PlayMovie(object, name, volume);
+  }
+  void Direct(std::size_t object, const LinkEvent& event) override {
+    if (m_scene.direct)
+      m_scene.direct(object, event);
   }
   void UseMemoryCard(std::size_t object, const LinkEvent& event) override {
     if (m_scene.menus)

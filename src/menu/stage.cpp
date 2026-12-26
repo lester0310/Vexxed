@@ -1,0 +1,153 @@
+#include "stage.hpp"
+
+#include "game/level_links.hpp"
+
+#include "video/picture.hpp"
+#include "video/text.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <string_view>
+
+namespace vexxed {
+namespace {
+
+constexpr char kPictures[] = "data\\textures\\onscreengraphics\\";
+
+} // namespace
+
+std::optional<Stage::Letters> Stage::LoadLetters(GameFiles& files, const std::string& name, std::string& error) {
+  const auto file = files.Read(name, error);
+  auto font = file ? Font::Parse(*file, error) : std::nullopt;
+  auto texture = font ? LoadPicture(files, font->textureName, error) : std::nullopt;
+  return texture ? std::optional(Letters{std::move(*font), std::move(*texture)}) : std::nullopt;
+}
+
+std::optional<Texture> Stage::LoadPicture(GameFiles& files, const std::string& name, std::string& error) {
+  const auto file = files.Read(name, error);
+  return file ? Texture::Parse(*file, error) : std::nullopt;
+}
+
+std::unique_ptr<Stage> Stage::Load(GameFiles& files, const std::set<std::string>& textFiles, int language, std::string& error) {
+  const std::string pictures = kPictures;
+  auto letters = LoadLetters(files, "data\\fonts\\jinx24font.fnt", error);
+  auto old = letters ? LoadLetters(files, "data\\fonts\\astaran24font.fnt", error) : std::nullopt;
+  auto box = old ? LoadPicture(files, pictures + "textbox.tgax", error) : std::nullopt;
+  auto bar = box ? LoadPicture(files, pictures + "letterboxpane.bmpx", error) : std::nullopt;
+  if (!bar)
+    return nullptr;
+  std::unique_ptr<Stage> stage(new Stage(std::move(*letters), std::move(*old), std::move(*box), std::move(*bar)));
+  for (std::size_t i = 0; i < stage->m_buttons.size(); ++i)
+    if (!(stage->m_buttons[i] = LoadPicture(files, pictures + "fonts\\button" + std::to_string(i + 1) + ".tgax", error)))
+      std::fprintf(stderr, "WARNING: The picture of button %zu is missing: %s\n", i + 1, error.c_str());
+  for (const std::string& file : textFiles)
+    for (const std::string& name : std::set<std::string, std::greater<>>{TranslatedName(file, language), file}) {
+      std::string problem;
+      const auto contents = files.Read(name, problem);
+      if (auto texts = contents ? ParseTexts(*contents, problem) : std::nullopt)
+        stage->m_texts[file].push_back(std::move(*texts));
+      else
+        std::fprintf(stderr, "WARNING: The texts %s cannot be read: %s\n", name.c_str(), problem.c_str());
+    }
+  return stage;
+}
+
+std::string Stage::FindText(const std::string& file, int number) const {
+  if (const auto languages = m_texts.find(file); languages != m_texts.end())
+    for (const GameTexts& texts : languages->second)
+      if (const auto found = texts.find(number); found != texts.end())
+        return found->second;
+  return {};
+}
+
+// CLinkEventToDisplayJinxMessage::Apply and CHudLinkEvent::Apply
+void Stage::Handle(std::size_t object, const LinkEvent& event) {
+  const LinkParameters& parameters = event.parameters;
+  if (event.kind == EventKind::Hud) {
+    const std::uint32_t actions = parameters.Bits("a");
+    m_wantsBars = (m_wantsBars || (actions & 1) != 0) && (actions & 2) == 0;
+    return;
+  }
+  if (event.kind != EventKind::VexxMessage)
+    return;
+  Message message;
+  message.seconds = static_cast<float>(std::clamp(parameters.Number("t"), -1.0, 1000.0));
+  if (message.seconds < 0)
+    return m_messages.Clear();
+  const std::string own = parameters.Text("vm_t");
+  if (!own.empty()) {
+    message.text = TranslateEscapeSequences(own);
+  } else if (const std::string file = LevelLinks::SavedName(parameters.Text("w_tmf")); !file.empty()) {
+    message.text = FindText(file, parameters.Integer("w_tmn"));
+  }
+  if (message.text.empty())
+    return;
+  const auto color = [&](std::string_view name) {
+    const std::uint32_t bits = parameters.Bits(name);
+    return Message::Color{static_cast<std::uint8_t>(bits), static_cast<std::uint8_t>(bits >> 8), static_cast<std::uint8_t>(bits >> 16)};
+  };
+  message.upper = color("vm_fc");
+  message.lower = parameters.Integer("vm_b") != 0 ? color("vm_bc") : message.upper;
+  message.listener = object;
+  message.needsButton = parameters.Integer("dctl") != 0;
+  message.isFast = parameters.Integer("fast") != 0;
+  message.canBeReplaced = parameters.Integer("intr") != 0;
+  message.hasPages = parameters.Integer("autp") != 0;
+  m_messages.Add(message);
+}
+
+std::vector<Messages::Told> Stage::Update(float seconds, const Messages::Buttons& buttons) {
+  constexpr float kBarTime = 1.1f;
+  m_bars = std::clamp(m_bars + (m_wantsBars ? seconds : -seconds) / kBarTime, 0.0f, 1.0f);
+  return m_messages.Update(seconds, buttons);
+}
+
+void Stage::Draw() const {
+  const float side = std::max((PictureShape() * kScreenHeight - kScreenWidth) / 2, 0.0f) + 1; // what a wide window shows more
+  if (m_bars > 0) { // CLetterBoxBars::Render
+    constexpr float kUpper = 0.21f * kScreenHeight, kLower = 0.26f * kScreenHeight, kBottom = 1.01f * kScreenHeight;
+    const float in = (1 - std::cos(m_bars * 3.14159265f)) / 2;
+    const auto draw = [&](float top, float height) { DrawPicture(m_bar, {-side, top, kScreenWidth + side, top + height}, {0, 0, 1, 1}, m_bars); };
+    draw((in - 1) * kUpper, kUpper);
+    draw(kBottom - in * kLower, kLower);
+  }
+  if (const float box = m_messages.Box(); box > 0) { // CDialogBackground::Render
+    constexpr float kMiddleX = 0.4f * kScreenWidth, kFrom = 1.3f * kScreenHeight, kTo = 0.863f * kScreenHeight;
+    const float width = static_cast<float>(m_box.width) * 1.3f, height = static_cast<float>(m_box.height) * 0.8f;
+    const float left = kMiddleX - width / 2, top = kFrom + (kTo - kFrom) * box - height / 2;
+    DrawPicture(m_box, {left, top, left + width, top + height});
+    if (left > -side) { // the box has no left end, because a 4:3 screen does not show it. A mirrored part goes on there.
+      const float more = left + side;
+      DrawPicture(m_box, {left - more, top, left, top + height}, {more / width, 0, 0, 1}, 1);
+    }
+  }
+  const Message* message = m_messages.Now();
+  if (!message)
+    return;
+  const float left = 0.25f * kScreenWidth, top = (1.2f + (0.78f - 1.2f) * m_messages.Slide()) * kScreenHeight;
+  const auto toColor = [](const Message::Color& color) { return Color{color[0], color[1], color[2], 255}; };
+  const auto drawButton = [&](std::size_t number, float middleX, float middleY) {
+    if (const auto& picture = m_buttons[number]) {
+      const float width = static_cast<float>(picture->width), height = static_cast<float>(picture->height);
+      DrawPicture(*picture, {middleX - width / 2, middleY - height / 2, middleX + width / 2, middleY + height / 2});
+    }
+  };
+  for (const Messages::Letter& letter : m_messages.Letters()) {
+    if (const int button = Messages::Letter::ButtonOf(letter.letter); button >= 0) {
+      const auto number = static_cast<std::size_t>(button);
+      if (const auto& picture = m_buttons[number])
+        drawButton(number, left + letter.x + static_cast<float>(picture->width) / 2, top + letter.y - 4 + static_cast<float>(picture->height) / 2);
+      continue;
+    }
+    const Letters& letters = letter.isOld ? m_oldLetters : m_letters;
+    PrintText(letters.font, letters.texture, std::string_view(&letter.letter, 1), left + letter.x, top + letter.y,
+              {letter.scale, toColor(message->upper), toColor(message->lower)});
+  }
+  constexpr std::size_t kA = 2;
+  if (m_messages.ShowsPrompt() && m_buttons[kA])
+    drawButton(kA, left + Messages::kWidth + static_cast<float>(m_buttons[kA]->width) / 2, top + Messages::kHeight / 2);
+}
+
+} // namespace vexxed
