@@ -18,7 +18,8 @@ enum class Clip {
   Idle, Sneak, Walk, Jog, Run, Skid, Crouch, CrouchedSkid, Jump, DoubleJump, LongJump, HighJump, JumpSlowing,
   WallGrab, WallJump, LedgeCatch, LedgeHang, ShimmyLeft, ShimmyRight, PullUp, Fall, Panic, LandLight, LandHard, LandSplat, Slide,
   ClimbIdle, ClimbUp, ClimbLeft, ClimbRight, ClimbSlide, LeapUpStart, LeapUp, LeapUpCatch, LeapLeftStart, LeapLeft, LeapLeftCatch,
-  LeapRightStart, LeapRight, LeapRightCatch, BarMove, BarHangLeft, BarHangRight, Count
+  LeapRightStart, LeapRight, LeapRightCatch, BarMove, BarHangLeft, BarHangRight,
+  PoleIdleLeft, PoleIdleRight, PoleClimb, PoleDownLeft, PoleDownRight, PoleOnto, PoleLand, PoleSit, Count
 };
 inline constexpr std::size_t kClips = static_cast<std::size_t>(Clip::Count);
 
@@ -42,6 +43,7 @@ struct ClimbMoves {
   static Arms Make(Vector left, Vector right, float height) {
     return {{left, right}, {Vector{-0.13f, height, 0}, Vector{0.13f, height, 0}}};
   }
+  std::vector<float> poleOnto = {0, 0.2f, 2.1f, 1.5f, 1.25f, 1.1f, 1.27f}; // how high he is on his way to the top of a pole
   std::vector<Arms> up = {Make({-0.34f, 0.42f, 0}, {0.54f, -0.23f, 0}, 0.2f), Make({-0.1f, -0.53f, 0}, {0.08f, 0.81f, 0}, 0.1f),
                           Make({-0.25f, -0.36f, 0}, {0.28f, 0.65f, 0}, 0.1f), Make({-0.12f, 0.82f, 0}, {0.16f, -0.5f, 0}, 0.1f),
                           Make({-0.34f, 0.42f, 0}, {0.54f, -0.23f, 0}, 0.2f)};
@@ -89,6 +91,9 @@ struct VexxSettings {
 
   float climbLeapUpSpeed = 10;     // up along a wall; straight up, the game makes it 1.7 times as fast
   float climbLeapSpeed = 10, climbLeapSideUpSpeed = 5; // to the side, and then up
+
+  float poleLeapUpSpeed = 11, poleLeapSpeed = 6;       // from the side of a pole
+  float poleTopLeapUpSpeed = 12, poleTopLeapSpeed = 6; // from its top
 
   LedgeMoves ledge;
   ClimbMoves climb;

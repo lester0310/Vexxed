@@ -35,14 +35,15 @@ Walk ChooseWalk(const VexxSettings& settings, float speed) {
 bool PlaysOnce(Clip clip) {
   return clip == Clip::LandLight || clip == Clip::LandHard || clip == Clip::LandSplat || clip == Clip::WallJump ||
          clip == Clip::LedgeCatch || clip == Clip::PullUp || clip == Clip::LeapUpStart || clip == Clip::LeapUpCatch ||
-         clip == Clip::LeapLeftStart || clip == Clip::LeapLeftCatch || clip == Clip::LeapRightStart || clip == Clip::LeapRightCatch;
+         clip == Clip::LeapLeftStart || clip == Clip::LeapLeftCatch || clip == Clip::LeapRightStart || clip == Clip::LeapRightCatch ||
+         clip == Clip::PoleOnto || clip == Clip::PoleLand;
 }
 
 bool IsAtLedge(Clip clip) {
   return clip == Clip::LedgeCatch || clip == Clip::LedgeHang || clip == Clip::ShimmyLeft || clip == Clip::ShimmyRight;
 }
 
-// All modes in which he climbs or moves along bars come last.
+// The modes in which he climbs walls or moves along bars come one after another.
 bool IsClimbing(Clip clip) { return clip >= Clip::ClimbIdle && clip <= Clip::BarHangRight; }
 
 // The bones of his arms
@@ -115,8 +116,8 @@ const std::vector<Animation::Key>& VexxAnimator::Update(const Animations& animat
     };
     m_shown = {clip, timeIn(before), timeIn(m_time)};
     m_pose = TakePose(animation, m_shown.now);
-    // This animation carries him up. Vexx::PullUp does that already.
-    if (clip == Clip::PullUp && !m_pose.empty())
+    // These animations carry him up. Vexx::PullUp and Vexx::ClimbOntoPole do that already.
+    if ((clip == Clip::PullUp || clip == Clip::PoleOnto) && !m_pose.empty())
       m_pose[0].move[1] = animation.keys[0].move[1];
   }
   constexpr float kReachTime = 0.1f;
@@ -151,12 +152,16 @@ void VexxAnimator::HoldLedge(const Character& character, const Vexx& vexx, const
 // skeleton as it is drawn; here they come from the same moment of the animation.
 void SetLedgeMoves(VexxSettings& settings, const Character& character, const VexxAnimator::Animations& animations) {
   const auto get = [&](Clip clip) -> const Animation& { return animations[static_cast<std::size_t>(clip)]; };
-  const Animation& pullUp = get(Clip::PullUp);
-  if (pullUp.frames > 1 && pullUp.bones > 0) {
-    settings.ledge.pullUp.clear();
-    for (std::size_t frame = 0; frame < pullUp.frames; ++frame)
-      settings.ledge.pullUp.push_back(pullUp.keys[frame * pullUp.bones].move[1] - pullUp.keys[0].move[1]);
-  }
+  const auto readRise = [&](Clip clip, std::vector<float>& heights) {
+    const Animation& animation = get(clip);
+    if (animation.frames < 2 || animation.bones == 0)
+      return;
+    heights.clear();
+    for (std::size_t frame = 0; frame < animation.frames; ++frame)
+      heights.push_back(animation.keys[frame * animation.bones].move[1] - animation.keys[0].move[1]);
+  };
+  readRise(Clip::PullUp, settings.ledge.pullUp);
+  readRise(Clip::PoleOnto, settings.climb.poleOnto);
   for (const Clip clip : {Clip::ShimmyLeft, Clip::ShimmyRight}) {
     const Animation& animation = get(clip);
     if (animation.frames < 2 || character.bones.size() != animation.bones || animation.bones <= kArms[0].hand)

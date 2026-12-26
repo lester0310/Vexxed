@@ -122,6 +122,10 @@ std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file
       {"fclimbleapupinitialyvelocity", settings.climbLeapUpSpeed},
       {"fclimbleapleftrightinitialxvelocity", settings.climbLeapSpeed},
       {"fclimbleapleftrightinitialyvelocity", settings.climbLeapSideUpSpeed},
+      {"fpoleclimbleapinitialyvelocity", settings.poleLeapUpSpeed},
+      {"fpoleclimbleapinitialzvelocity", settings.poleLeapSpeed},
+      {"fpolesitleapinitialyvelocity", settings.poleTopLeapUpSpeed},
+      {"fpolesitleapinitialzvelocity", settings.poleTopLeapSpeed},
   };
   for (const auto& [name, value] : kNumbers) {
     const TextPart* number = numbers->Find(name);
@@ -159,7 +163,11 @@ std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file
       {Clip::LeapLeftCatch, "dummy_climb_leap_left_catch"}, {Clip::LeapRightStart, "dummy_climb_leap_right_anticipation"},
       {Clip::LeapRight, "dummy_climb_leap_right_fall"}, {Clip::LeapRightCatch, "dummy_climb_leap_right_catch"},
       {Clip::BarMove, "monkeybar_forward"}, {Clip::BarHangLeft, "monkeybar_idle_left"},
-      {Clip::BarHangRight, "monkeybar_idle_right"},
+      {Clip::BarHangRight, "monkeybar_idle_right"}, {Clip::PoleIdleLeft, "pole_idle_left"},
+      {Clip::PoleIdleRight, "pole_idle_right"}, {Clip::PoleClimb, "pole_climb"},
+      {Clip::PoleDownLeft, "pole_climb_down_left"}, {Clip::PoleDownRight, "pole_climb_down_right"},
+      {Clip::PoleOnto, "pole_climb_onto"}, {Clip::PoleLand, "pole_land_on_top"},
+      {Clip::PoleSit, "pole_sit"},
   };
   static_assert(sizeof(kModes) / sizeof(kModes[0]) == kClips);
   for (const auto& [clip, name] : kModes) {

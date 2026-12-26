@@ -824,6 +824,85 @@ static void TestBars() {
   CHECK(t.vexx.onGround);
 }
 
+static void TestPoles() {
+  using Action = Vexx::Action;
+  // A pole from the ground to a height of 8. He runs to it from 3 away.
+  Builder level;
+  level.Floor(-100, 100, -100, 100, 0, 0);
+  Try t(level.Build(), {-3, 0, 0});
+  t.world.SetPoles({{{0, 4, 0}, 4}});
+  t.settings.Get(Clip::PoleOnto).length = 1.833f;
+  t.settings.Get(Clip::PoleLand).length = 0.867f;
+  for (int i = 0; i < 120 && t.vexx.action != Action::PoleIdle; ++i)
+    t.Run(Vexx::kStep, kRun);
+  CHECK(t.vexx.action == Action::PoleIdle && t.vexx.CurrentClip(t.settings) == Clip::PoleIdleLeft);
+  if (t.vexx.action != Action::PoleIdle)
+    return;
+  t.Run(1, kStand);
+  const float height = t.vexx.position[1];
+  CHECK(Near(t.vexx.position[0], -0.07f) && Near(t.vexx.yaw, kCamera) && height > 0.8f && height < 1.1f);
+
+  // Up, at 3 a second for two thirds of the time. When he stops, one of his hands is above the other.
+  Try up = t;
+  up.Run(1.5f, kRun);
+  CHECK(up.vexx.action == Action::PoleClimb && up.vexx.position[1] > height + 2 && up.vexx.position[1] < height + 4);
+  up.Run(0.5f, kStand);
+  CHECK(up.vexx.action == Action::PoleIdle && !up.vexx.Holds());
+  // Around it: half a turn in half a second
+  Try around = up;
+  around.Run(0.5f, {1, 0});
+  CHECK(around.vexx.action == Action::PoleIdle && Near(around.vexx.position[0], 0.07f) && Near(around.vexx.position[1], up.vexx.position[1]));
+  // Down to the ground: he turns around and steps away from it.
+  Try down = up;
+  down.Run(0.3f, {0, -1});
+  CHECK(down.vexx.action == Action::PoleSlide && Near(down.vexx.position[1], up.vexx.position[1] - 0.87f, 0.1f));
+  for (int i = 0; i < 240 && down.vexx.action == Action::PoleSlide; ++i)
+    down.Run(Vexx::kStep, {0, -1});
+  down.Run(1, kStand);
+  CHECK(down.vexx.action == Action::Idle && down.vexx.onGround && Near(down.Feet(), 0) && down.vexx.position[0] < -0.3f);
+
+  // Away from its side
+  Try leaps = up;
+  leaps.Run(0.1f, {0, 0, true, true});
+  CHECK(leaps.vexx.action == Action::PoleLeap && leaps.vexx.CurrentClip(leaps.settings) == Clip::Jump);
+  CHECK(leaps.vexx.velocity[0] < -4 && leaps.vexx.velocity[1] > 7 && std::cos(leaps.vexx.yaw - kCamera) < -0.99f);
+
+  // Up to the top: his animation carries him there, and he stays. From there he jumps where the stick points.
+  Try top = up;
+  bool wasOnWay = false;
+  top.Run(6, kRun, [&] { wasOnWay = wasOnWay || top.vexx.action == Action::PoleOnto; });
+  CHECK(wasOnWay && top.vexx.action == Action::PoleSit && top.vexx.CurrentClip(top.settings) == Clip::PoleSit && Near(top.Feet(), 8));
+  top.Run(2, kStand);
+  CHECK(top.vexx.action == Action::PoleSit && Near(top.vexx.position[0], 0) && Near(top.Feet(), 8));
+  top.Run(0.1f, {1, 0, true, true});
+  CHECK(top.vexx.action == Action::PoleLeap && top.vexx.velocity[2] > 4 && top.vexx.velocity[1] > 8);
+
+  // Whoever falls on its top lands there.
+  Try lands = t;
+  lands.vexx = {};
+  lands.vexx.position = {0.3f, 9.5f, 0};
+  lands.Run(0.5f, kStand);
+  CHECK(lands.vexx.action == Action::PoleSit && lands.vexx.CurrentClip(lands.settings) == Clip::PoleLand && Near(lands.Feet(), 8));
+
+  // One that ends in the air: he falls from its lower end. A ceiling stops him.
+  Builder other;
+  other.Floor(-100, 100, -100, 100, 0, 0);
+  other.Box(-2, 2, -2, 2, 7, 8);
+  Try ends = t;
+  ends.world = other.Build();
+  ends.world.SetPoles({{{0, 6, 0}, 3}});
+  ends.vexx = {};
+  ends.vexx.position = {-0.5f, 5, 0};
+  ends.Run(0.1f, kStand);
+  CHECK(ends.vexx.action == Action::PoleIdle);
+  Try below = ends;
+  below.Run(4, kRun);
+  CHECK(below.vexx.position[1] < 6.5f && below.vexx.position[1] > 5.5f && below.vexx.action != Action::PoleSit);
+  bool fell = false;
+  ends.Run(2, {0, -1}, [&] { fell = fell || ends.vexx.action == Action::Fall; });
+  CHECK(fell);
+}
+
 static void TestSettings() {
   const auto text = [](const char* name, const std::string& value) { return TextPart{name, value, {}, {}}; };
   TextPart variables{"actor_variables", "", {}, {}}, modes{"modes", "", {}, {}};
@@ -838,7 +917,8 @@ static void TestSettings() {
         "fbrakingscale", "fmaxspeed", "fwallgrabtime", "fwalljumpinitialyvelocity", "fwalljumpinitialzvelocity",
         "fturnratewhilejumping", "fwalljumpminvelocitytoexecute", "fwalljumpmaxyvelocity",
         "fwalljumpmaxallowedanglefromwallnormal", "fwalljumpafterstartingfalltimewindow", "fclimbleapupinitialyvelocity",
-        "fclimbleapleftrightinitialxvelocity", "fclimbleapleftrightinitialyvelocity"})
+        "fclimbleapleftrightinitialxvelocity", "fclimbleapleftrightinitialyvelocity", "fpoleclimbleapinitialyvelocity",
+        "fpoleclimbleapinitialzvelocity", "fpolesitleapinitialyvelocity", "fpolesitleapinitialzvelocity"})
     variables.parts.push_back({name, "", {7}, {}});
   for (const char* name : {"IDLE", "SNEAK", "WALK", "JOG", "RUN", "skid_to_stop", "JUMP", "double_jump", "dummy_jump_slowing",
                            "fall", "fall_panicked", "land_light", "land_hard", "land_splat", "CROUCH", "CROUCHED_SKID", "LONG_JUMP", "PULSE_JUMP", "wall_grab", "WALL_JUMP", "catch_to_shimmy", "LEDGE_HANG", "ledge_shimmy_left",
@@ -846,7 +926,9 @@ static void TestSettings() {
                            "dummy_climb_leap_up_anticipation", "dummy_climb_leap_up_fall", "dummy_climb_leap_up_catch",
                            "dummy_climb_leap_left_anticipation", "dummy_climb_leap_left_fall", "dummy_climb_leap_left_catch",
                            "dummy_climb_leap_right_anticipation", "dummy_climb_leap_right_fall", "dummy_climb_leap_right_catch",
-                           "monkeybar_forward", "monkeybar_idle_left", "monkeybar_idle_right"})
+                           "monkeybar_forward", "monkeybar_idle_left", "monkeybar_idle_right", "pole_idle_left", "pole_idle_right",
+                           "pole_climb", "pole_climb_down_left", "pole_climb_down_right", "pole_climb_onto", "pole_land_on_top",
+                           "POLE_SIT"})
     modes.parts.push_back({"mode", name, {}, {{"anim", "", {}, {text("anim_file", std::string("Y:\\Data\\") + name + ".anm")}}}});
   // Sounds at two moments of an animation. Only the event 1 plays them.
   const auto sound = [&](double time, const char* file, double kind, double flags) {
@@ -886,6 +968,7 @@ int main() {
   TestLedges();
   TestClimbing();
   TestBars();
+  TestPoles();
   TestSlopes();
   TestFalling();
   TestPlay();

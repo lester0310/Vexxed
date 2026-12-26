@@ -32,12 +32,12 @@ bool Vexx::StandsOnSlide() const { return m_isSlippery && m_ground[1] < std::cos
 
 bool Vexx::IsJumping() const {
   return action == Action::Jump || action == Action::DoubleJump || action == Action::LongJump || action == Action::HighJump ||
-         action == Action::WallJump || action == Action::ClimbLeap;
+         action == Action::WallJump || action == Action::ClimbLeap || action == Action::PoleLeap;
 }
 
 void Vexx::Change(Action next) {
   m_ranOffEdge = next == Action::Fall && !IsJumping() && action != Action::WallGrab && !IsHanging() && action != Action::PullUp &&
-                 !IsOnWall() && !IsOnBar();
+                 !IsOnWall() && !IsOnBar() && !IsOnPole();
   if ((IsOnWall() && action != Action::ClimbLeapStart && action != Action::ClimbCatch) || action == Action::BarHangLeft || action == Action::BarHangRight)
     m_climbDelay = 0.5f; // ClimbExit, ClimbDownExit and MonkeyBarIdleExit
   m_afterLongJump = (next == Action::Fall && action == Action::LongJump) ||
@@ -398,7 +398,7 @@ bool Vexx::CanGrabWall(const VexxSettings& settings, const SolidWorld& world, co
 // The other half of ShouldGrabWall: what does not depend on the wall. `upSpeed`: his speed before he touched it
 bool Vexx::MayGrabWalls(const VexxSettings& settings, float upSpeed) const {
   constexpr int kStepsBetweenWalls = 10;
-  return action != Action::HighJump && action != Action::ClimbLeap && !(IsFalling() && m_actionTime > settings.wallGrabFallTime) && m_isPushed &&
+  return action != Action::HighJump && action != Action::ClimbLeap && action != Action::PoleLeap && !(IsFalling() && m_actionTime > settings.wallGrabFallTime) && m_isPushed &&
          m_stepsWithoutWall >= kStepsBetweenWalls && std::fabs(upSpeed) <= settings.wallGrabMaxUpSpeed &&
          std::hypot(m_realVelocity[0], m_realVelocity[2]) >= settings.wallGrabMinSpeed;
 }
@@ -417,7 +417,7 @@ void Vexx::GrabWall(const Hit& hit) {
 bool Vexx::TryToGrab(const VexxSettings& settings, const SolidWorld& world, const Vector& before, float upSpeed) {
   const bool mayGrabWalls = MayGrabWalls(settings, upSpeed);
   const bool mayGrabLedges = velocity[1] <= 0 && m_grabDelay <= 0;
-  const bool mayClimb = action != Action::HighJump && action != Action::ClimbLeap && m_climbDelay <= 0;
+  const bool mayClimb = action != Action::HighJump && action != Action::ClimbLeap && action != Action::PoleLeap && m_climbDelay <= 0;
   if (!mayGrabWalls && !mayGrabLedges && !mayClimb)
     return false;
   if (mayClimb && m_wall && GrabToClimb(world, *m_wall))
@@ -595,11 +595,8 @@ void Vexx::MoveHand(const VexxSettings& settings, const SolidWorld& world) {
 
 // LedgePullupAdvance: his animation carries him.
 void Vexx::PullUp(const VexxSettings& settings) {
-  const auto& heights = settings.ledge.pullUp;
-  const float part = std::min(m_actionTime / settings.Get(Clip::PullUp).length, 1.0f);
-  const float at = part * static_cast<float>(heights.size() - 1);
-  const std::size_t first = std::min(static_cast<std::size_t>(at), heights.size() - 2);
-  position[1] = m_pullUpStart + heights[first] + (heights[first + 1] - heights[first]) * (at - static_cast<float>(first));
+  const float part = m_actionTime / settings.Get(Clip::PullUp).length;
+  position[1] = m_pullUpStart + At(settings.ledge.pullUp, part);
   if (part < 1)
     return;
   onGround = true;
@@ -681,6 +678,7 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
   m_grabDelay = std::max(m_grabDelay - kStep, 0.0f);
   m_climbDelay = std::max(m_climbDelay - kStep, 0.0f);
   m_barDelay = std::max(m_barDelay - kStep, 0.0f);
+  m_poleDelay = std::max(m_poleDelay - kStep, 0.0f);
   m_sinceJumpPressed = controls.jump ? 0 : m_sinceJumpPressed + kStep;
   const bool pressesCrouch = controls.crouchHeld && !m_crouchHeld;
   m_crouchHeld = controls.crouchHeld;
@@ -700,10 +698,14 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
   } else if (IsHanging()) {
     if (m_sinceJumpPressed <= kLatestWallJump)
       PressJumpAtLedge(world, controls);
+  } else if (IsOnPole()) {
+    if (m_sinceJumpPressed <= kLatestWallJump)
+      LeapFromPole(settings);
   } else if (onGround || (m_ranOffEdge && m_actionTime < kLateJumpTime)) {
     TryToJump(settings);
   }
 
+  GrabPole(world);
   const float yawChange = m_isPushed ? ModAngle(m_wantedYaw - yaw) : 0;
   const auto groundDirection = [&] { return Direction(Cross(m_ground, {std::cos(yaw), 0, -std::sin(yaw)}), Forward()); };
   switch (action) {
@@ -752,6 +754,7 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
   }
   case Action::Jump:
   case Action::DoubleJump:
+  case Action::PoleLeap:
     // The height of the other jumps does not depend on the button.
     if (!controls.jumpHeld && m_actionTime > 0)
       velocity[1] *= settings.releasedJump;
@@ -808,6 +811,13 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
   case Action::BarHangRight:
     HangOnBar(settings, world, controls);
     break;
+  case Action::PoleIdle:
+  case Action::PoleClimb:
+  case Action::PoleSlide:
+  case Action::PoleOnto:
+  case Action::PoleSit:
+    HoldPole(settings, world, controls);
+    break;
   case Action::LandHard:
   case Action::LandSplat:
     velocity = {};
@@ -835,7 +845,7 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
       TryToGrab(settings, world, before, upSpeed);
   } else if (action == Action::ClimbSlide) {
     MoveInAir(world, velocity * kStep);
-  } else if (action != Action::WallGrab && action != Action::PullUp && !IsHanging() && !IsOnWall() && !IsOnBar()) {
+  } else if (action != Action::WallGrab && action != Action::PullUp && !IsHanging() && !IsOnWall() && !IsOnBar() && !IsOnPole()) {
     if (Length(velocity) > 0.001f)
       m_isStuck = false;
     MoveOnGround(world, velocity * kStep);
@@ -891,9 +901,10 @@ Clip Vexx::CurrentClip(const VexxSettings& settings) const {
   case Action::DoubleJump:
   case Action::LongJump:
   case Action::WallJump:
+  case Action::PoleLeap:
     if (velocity[1] < settings.slowingSpeed)
       return Clip::JumpSlowing;
-    return action == Action::Jump         ? Clip::Jump
+    return action == Action::Jump || action == Action::PoleLeap ? Clip::Jump
            : action == Action::DoubleJump ? Clip::DoubleJump
            : action == Action::LongJump   ? Clip::LongJump
                                           : Clip::WallJump;
@@ -928,6 +939,16 @@ Clip Vexx::CurrentClip(const VexxSettings& settings) const {
     return Clip::BarHangLeft;
   case Action::BarHangRight:
     return Clip::BarHangRight;
+  case Action::PoleIdle:
+    return m_poleLeft ? Clip::PoleIdleLeft : Clip::PoleIdleRight;
+  case Action::PoleClimb:
+    return Clip::PoleClimb;
+  case Action::PoleSlide:
+    return m_poleLeft ? Clip::PoleDownLeft : Clip::PoleDownRight;
+  case Action::PoleOnto:
+    return Clip::PoleOnto;
+  case Action::PoleSit:
+    return m_landsOnPole ? Clip::PoleLand : Clip::PoleSit;
   }
   return Clip::Idle;
 }

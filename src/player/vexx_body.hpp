@@ -4,7 +4,10 @@
 #include "collision/solid_world.hpp"
 #include "files/vector.hpp"
 
+#include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <vector>
 
 namespace vexxed::vexx_body {
 
@@ -25,6 +28,12 @@ inline float YawOf(const Vector& direction) { return std::atan2(-direction[0], -
 inline Vector Turned(const Vector& v, float yaw) {
   const float s = std::sin(yaw), c = std::cos(yaw);
   return {c * v[0] + s * v[2], v[1], c * v[2] - s * v[0]};
+}
+// The value of a curve; `part` goes from 0 at its beginning to 1 at its end.
+inline float At(const std::vector<float>& curve, float part) {
+  const float at = std::clamp(part, 0.0f, 1.0f) * static_cast<float>(curve.size() - 1);
+  const std::size_t first = std::min(static_cast<std::size_t>(at), curve.size() - 2);
+  return curve[first] + (curve[first + 1] - curve[first]) * (at - static_cast<float>(first));
 }
 inline bool IsWall(const Hit& hit) { return std::fabs(hit.surface[1]) < kWalkable; } // SurfaceIsWall
 

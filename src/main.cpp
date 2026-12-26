@@ -21,6 +21,7 @@
 #include "files/texture.hpp"
 #include "input/camera_input.hpp"
 #include "player/play.hpp"
+#include "player/poles.hpp"
 #include "player/vexx_animator.hpp"
 #include "player/vexx_sounds.hpp"
 #include "player/vexx_settings.hpp"
@@ -651,6 +652,13 @@ bool LoadLevel(vexxed::GameFiles& files, const Options& options, Scene& scene, s
   }
   FindLevelBox(scene);
   LoadSolids(files, *level, scene.solids);
+  if (options.play) {
+    std::string problem;
+    if (const auto linked = vexxed::LinkedLevel::Load(options.level, read, problem))
+      scene.solids.SetPoles(vexxed::FindPoles(*linked, read));
+    else
+      std::fprintf(stderr, "WARNING: No poles: %s\n", problem.c_str());
+  }
   ShowSolids(scene, options.collision);
   scene.start = level->start;
   if ((options.inside || options.play) && !scene.start) {
