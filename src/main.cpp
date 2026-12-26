@@ -23,6 +23,7 @@
 #include "files/texture.hpp"
 #include "game/camera_shots.hpp"
 #include "game/picture_effects.hpp"
+#include "game/rumble.hpp"
 #include "game/screen_shake.hpp"
 #include "game/level_effects.hpp"
 #include "game/hit_flash.hpp"
@@ -460,6 +461,7 @@ struct Scene {
   bool hasGameOver = false;   // there are menus that can show that
   vexxed::ScreenFlashes flashes;
   vexxed::ScreenShakes shakes;
+  vexxed::Rumble rumble; // of the controller
   vexxed::LevelTime time;
   vexxed::Countdowns countdowns;
   vexxed::PictureEffects pictureEffects;
@@ -932,6 +934,10 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
           SetVexx(scene, event.parameters);
         else if (event.kind == vexxed::EventKind::ScreenShake)
           scene.shakes.Start(event.parameters, scene.reactions->Links().Get(object).position, AnyNumber);
+        else if (event.kind == vexxed::EventKind::Rumble)
+          scene.rumble.Start(event.parameters, scene.reactions->Links().Get(object).position, scene.vexx->play.Get().position);
+        else if (event.kind == vexxed::EventKind::RumbleActivate)
+          scene.rumble.Handle(event.parameters);
         else if (event.kind == vexxed::EventKind::Camera && scene.shots)
           scene.shots->Handle(event);
         else if (scene.stage)
@@ -1043,6 +1049,8 @@ public:
       return Strike(event.parameters);
     if (event.kind == vexxed::EventKind::ScreenShake)
       return m_scene.shakes.Start(event.parameters, m_scene.vexx->play.Get().position, AnyNumber);
+    if (event.kind == vexxed::EventKind::Rumble)
+      return m_scene.rumble.Start(event.parameters, {}, {});
     auto& effects = *m_scene.vexxEffects;
     for (const auto& start : vexxed::MakeEffects(*m_scene.links, effects.object, event)) {
       const auto number = effects.numbers.find(start.file);
@@ -2901,6 +2909,11 @@ void SetVolumes(const vexxed::LevelLinks::SavedValues& saved, vexxed::Mixer& mix
       mixer.SetVolume(category, static_cast<float>(found->second) / kFull);
 }
 
+bool AllowsRumble(const vexxed::LevelLinks::SavedValues& saved) {
+  const auto isOff = saved.find({"data\\history\\options.hst", 17}); // menuscreenone.atr
+  return isOff == saved.end() || isOff->second == 0;
+}
+
 // The camera behind the main menu: it stands where one attractor is, and looks at another one.
 void SetUpMenuCamera(const Scene& scene, Mtx view) {
   const auto find = [&](std::string_view name) -> std::optional<vexxed::Vector> {
@@ -3275,6 +3288,7 @@ int main(int argc, char* argv[]) {
       DrawScene(options, scene, levelFrames, options.time + (isStill ? 0 : now - levelStart), controls(), step);
     if (!menus)
       KeepHeart(scene, nullptr);
+    input.Rumble((!menus || (!menus->IsOpen() && AllowsRumble(menus->saved))) && scene.rumble.Update(step));
     if (scene.showsTimes)
       DrawTimes(scene.times);
     ++frames;
@@ -3385,6 +3399,7 @@ int main(int argc, char* argv[]) {
   }
   menuOutput.reset();
   output.reset(); // before Aurora closes SDL, and before its mixer is gone
+  input.Rumble(false);
   std::printf("Closed after %ld frames\n", frames);
   aurora_shutdown();
   if (!options.screenshot.empty() && !screenshot.Saved()) {
