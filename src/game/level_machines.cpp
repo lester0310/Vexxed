@@ -160,9 +160,10 @@ void LevelLinks::Connect(std::size_t source, std::size_t target, const LinkParam
   const State& state = m_objects[source].state;
   Drive drive{target, MachineFormula(parameters), state.position, state.degrees, m_objects[target].state.position};
   const int channel = drive.formula.TargetChannel();
-  const bool isKnown = (channel >= kX && channel <= kScale) || channel == kOpacity || IsIn(channel, kMoveX) || LevelFog::IsChannel(channel);
+  const bool isKnown = (channel >= kX && channel <= kScale) || channel == kOpacity || IsIn(channel, kMoveX) || LevelFog::IsChannel(channel) ||
+                       (LevelLight::IsChannel(channel) && LightOf(target)) || LevelTuning::IsChannel(channel);
   if (!isKnown || !ReadInput(source, drive, drive.formula.FirstChannel()) || !ReadInput(source, drive, drive.formula.SecondChannel()))
-    return; // not supported: speeds, sounds and light
+    return; // not supported: speeds and sounds
   m_objects[source].drives.push_back(std::move(drive));
   Work(source);
 }

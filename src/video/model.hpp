@@ -5,6 +5,7 @@
 #include "files/film.hpp"
 #include "files/matrix.hpp"
 #include "files/model.hpp"
+#include "game/level_lights.hpp"
 
 #include <dolphin/mtx.h>
 
@@ -24,6 +25,7 @@ struct PlacedModel {
   std::vector<Matrix> places;
   std::vector<float> opacities{}; // of each place; empty: all are 1
   bool hasFog = true;             // only for DrawBackdrops
+  LitKind lit = LitKind::Object;
 };
 
 // The same for a character. In all places it moves in the same way.
@@ -34,7 +36,7 @@ struct PlacedCharacter {
   std::vector<Matrix> places;
 };
 
-// Draws all of them that can be seen from a camera that has been set up. The same rules count.
+// Draws all of them that can be seen from a camera that has been set up, with the lights of SetLights. The same rules count.
 // `everything`: also what cannot be seen. Aurora prepares each material when it is drawn for the first time, and
 // this takes a moment. Use it for the first frame, so that nothing appears too late afterwards.
 void DrawModels(const std::vector<PlacedModel>& models, const std::vector<PlacedCharacter>& characters, const Mtx view,

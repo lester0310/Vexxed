@@ -91,9 +91,11 @@ void DrawPicture(const Texture& texture, const Rectangle& place) {
   GXEnd();
 }
 
-void DrawColor(const Vector& color, float strength) {
+namespace {
+
+// After SetUpFlatDrawing
+void FillScreen(const Vector& color, float strength) {
   const auto toByte = [](float part) { return static_cast<u8>(std::clamp(part, 0.0f, 1.0f) * 255); };
-  SetUpFlatDrawing();
   GXSetNumTexGens(0);
   GXSetNumTevStages(1);
   GXSetNumChans(1);
@@ -113,6 +115,23 @@ void DrawColor(const Vector& color, float strength) {
   GXPosition3f32(kScreenWidth + side, kScreenHeight, 0);
   GXPosition3f32(-side, kScreenHeight, 0);
   GXEnd();
+}
+
+} // namespace
+
+void Brighten(float factor) {
+  if (factor <= 1)
+    return;
+  // Adds a part of what is there to it.
+  const float part = std::min(factor - 1, 1.0f);
+  SetUpFlatDrawing();
+  GXSetBlendMode(GX_BM_BLEND, GX_BL_DSTCLR, GX_BL_ONE, GX_LO_CLEAR);
+  FillScreen({part, part, part}, 1);
+}
+
+void DrawColor(const Vector& color, float strength) {
+  SetUpFlatDrawing();
+  FillScreen(color, strength);
 }
 
 } // namespace vexxed

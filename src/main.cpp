@@ -39,6 +39,7 @@
 #include "video/fog.hpp"
 #include "video/frame_times.hpp"
 #include "video/level_reactions.hpp"
+#include "video/lights.hpp"
 #include "video/material.hpp"
 #include "video/model.hpp"
 #include "video/particle_effects.hpp"
@@ -925,8 +926,10 @@ void ShowSolids(Scene& scene, bool show) {
   if (!show)
     return;
   scene.solidModels.clear(); // some may have moved
-  for (const auto& mesh : scene.solids.Meshes())
+  for (const auto& mesh : scene.solids.Meshes()) {
     scene.solidModels.push_back({vexxed::MakeVisible(mesh), {}, {}});
+    scene.solidModels.back().lit = vexxed::LitKind::None;
+  }
   for (const auto& object : scene.solids.Objects())
     if (object.isSolid)
       scene.solidModels[object.mesh].places.push_back(object.place);
@@ -1314,6 +1317,9 @@ bool LoadLevel(vexxed::GameFiles& files, const Options& options, const vexxed::L
     auto textures = LoadTextures(files, model->textureNames, cache);
     objects += group.places.size();
     scene.level.push_back({std::move(*model), std::move(textures), std::move(group.places)});
+    // The ground is always the first object.
+    if (group.object->number == 0 || (scene.links && scene.links->objects[group.object->number].type->isWorld))
+      scene.level.back().lit = vexxed::LitKind::World;
     modelObjects.push_back(std::move(group.numbers));
   }
   if (scene.level.empty() && scene.levelCharacters.empty()) {
@@ -1503,6 +1509,8 @@ void DrawScene(const Options& options, Scene& scene, long frame, float seconds, 
     {
       const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Drawing);
       vexxed::SetFog(scene.reactions ? scene.reactions->Links().Fog() : scene.links ? scene.links->fog : vexxed::LevelFog());
+      if (scene.reactions)
+        vexxed::SetLights(scene.reactions->Links().Lights(), view);
       if (!scene.showsSolids) {
         DrawSky(scene.sky, view, passed);
         vexxed::UseFog(vexxed::FogUse::Usual);
@@ -1519,6 +1527,8 @@ void DrawScene(const Options& options, Scene& scene, long frame, float seconds, 
     for (const vexxed::ScreenFlash& flash : scene.flashes.Get())
       vexxed::DrawColor(flash.color, flash.StrengthFrom(CameraPosition(view)));
     scene.flashes.Update(passed);
+    if (scene.reactions && !scene.showsSolids)
+      vexxed::Brighten(scene.reactions->Links().Lights().Tuning().Factor());
   }
   if (scene.character) {
     if (scene.animation)

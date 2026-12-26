@@ -17,6 +17,7 @@
 #include "files/matrix.hpp"
 #include "files/paths.hpp"
 #include "game/level_fog.hpp"
+#include "game/level_lights.hpp"
 
 #include <array>
 #include <cstddef>
@@ -53,6 +54,7 @@ struct LinkedLevel {
     std::string code;  // ACTOR_CODE: the kind of object, such as BoxRegion
     std::string model; // name of the file; may be empty
     std::uint32_t kinds = 0; // the bits of its setting TYPE
+    bool isWorld = false;    // it belongs to the level, and is lit like it
     int counters = 0;        // how many it has
     std::vector<Mode> modes;
     bool isCharacter = false; // its model has a skeleton: hot points with a bone move with it
@@ -78,6 +80,7 @@ struct LinkedLevel {
     std::array<float, 3> position{}, degrees{}, scale{1, 1, 1};
     std::optional<TextPart> creature = {}; // the settings that only this creature has
     std::uint32_t pathId = 0; // of the path that it follows from the start; 0: none
+    std::optional<LevelLight> light = {}; // if it is one
   };
 
   std::vector<Object> objects; // the first one is the level itself

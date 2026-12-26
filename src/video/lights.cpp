@@ -1,0 +1,90 @@
+#include "lights.hpp"
+
+#include <dolphin/gx.h>
+#include <dolphin/mtx.h>
+
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
+#include <utility>
+
+namespace vexxed {
+namespace {
+
+LevelLights lights;
+Matrix toCamera = kNoChange;
+
+} // namespace
+
+void SetLights(LevelLights others, const Mtx camera) {
+  lights = std::move(others);
+  for (std::size_t row = 0; row < 3; ++row)
+    std::copy_n(camera[row], 4, toCamera[row].begin());
+}
+
+void SetLamp() {
+  LevelLight light;
+  light.kind = LevelLight::Kind::Sun;
+  light.color = {1, 1, 1};
+  light.strength = 0.7f;
+  LevelTuning bright; // because nothing makes this picture brighter later
+  bright.object = 1.5f;
+  bright.world = 1.2f;
+  LevelLights lamp(bright);
+  lamp.Add(light, {-5, 8, 10}, 1);
+  constexpr Mtx kCamera = {{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}};
+  SetLights(std::move(lamp), kCamera);
+}
+
+float LeastLight() { return lights.Tuning().leastLight; }
+
+LevelLights::Chosen ChooseLights(LitKind kind, const Matrix& place) {
+  return lights.Choose(kind, {place[0][3], place[1][3], place[2][3]});
+}
+
+void UseLights(LitKind kind, const LevelLights::Chosen& chosen) {
+  GXSetNumChans(1);
+  const GXColorSrc source = kind == LitKind::Character ? GX_SRC_REG : GX_SRC_VTX; // characters have no colours of their own
+  GXSetChanMatColor(GX_COLOR0A0, GXColor{255, 255, 255, 255});
+  GXSetChanCtrl(GX_ALPHA0, GX_FALSE, GX_SRC_REG, source, GX_LIGHT_NULL, GX_DF_NONE, GX_AF_NONE);
+  if (kind == LitKind::None) {
+    GXSetChanCtrl(GX_COLOR0, GX_FALSE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT_NULL, GX_DF_NONE, GX_AF_NONE);
+    return;
+  }
+  const auto ambient = lights.Ambient(kind);
+  GXSetChanAmbColor(GX_COLOR0A0, GXColor{ambient[0], ambient[1], ambient[2], 255});
+  u32 mask = 0;
+  for (std::size_t i = 0; i < chosen.count; ++i) {
+    const LevelLights::ForChip light = lights.Get(kind, chosen.numbers[i]);
+    const Vector position = Transform(toCamera, light.position);
+    GXLightObj object;
+    GXInitLightPos(&object, position[0], position[1], position[2]);
+    GXInitLightDir(&object, 0, -1, 0);
+    GXInitLightAttn(&object, 1, 0, 0, light.constant, light.linear, 0);
+    GXInitLightColor(&object, GXColor{light.color[0], light.color[1], light.color[2], 255});
+    const auto number = static_cast<GXLightID>(GX_LIGHT0 << i);
+    GXLoadLightObjImm(&object, number);
+    mask |= number;
+  }
+  // Without lights, the original also changes the diffuse function. That makes no difference, but Aurora would have to
+  // prepare the materials again.
+  GXSetChanCtrl(GX_COLOR0, GX_TRUE, GX_SRC_REG, source, mask, GX_DF_CLAMP, GX_AF_SPOT);
+}
+
+void LoadPlace(const Matrix& view, unsigned int number) {
+  Mtx place, turn;
+  std::array<float, 3> sizes{};
+  for (std::size_t i = 0; i < 3; ++i)
+    sizes[i] = std::sqrt(view[0][i] * view[0][i] + view[1][i] * view[1][i] + view[2][i] * view[2][i]);
+  for (std::size_t row = 0; row < 3; ++row) {
+    std::copy_n(view[row].data(), 4, place[row]);
+    // Divided twice: the directions on something flat turn the other way.
+    for (std::size_t i = 0; i < 3; ++i)
+      turn[row][i] = sizes[i] > 0 ? view[row][i] / (sizes[i] * sizes[i]) : 0;
+    turn[row][3] = 0;
+  }
+  GXLoadPosMtxImm(place, GX_PNMTX0 + number * 3);
+  GXLoadNrmMtxImm(turn, GX_PNMTX0 + number * 3);
+}
+
+} // namespace vexxed

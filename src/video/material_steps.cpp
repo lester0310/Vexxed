@@ -82,6 +82,7 @@ MaterialSteps PlanMaterial(const MaterialSet::Material& material, float opacity)
   const auto light = std::find_if(layers.begin(), layers.end(), [](const Layer& layer) { return layer.kind == Layer::kLight; });
   if (light != layers.end() && !IsGlow(layers[0].kind)) {
     plan.hasBakedLight = true;
+    add({Color::StoreLamps, Alpha::One});
     add({Color::StoreLight, Alpha::One, static_cast<int>(light - layers.begin())});
   }
 

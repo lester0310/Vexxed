@@ -95,6 +95,7 @@ public:
     RegionSettings region;
     PathSettings path;
     LevelFog fog;
+    std::optional<LevelLight> light;
   };
   struct Origin {
     Vector position{}, degrees{}, scale{1, 1, 1};
@@ -146,6 +147,7 @@ private:
       out.code = code->text;
     if (CleanFileName(out.code).starts_with("creature:"))
       out.creature = *actor;
+    type.light = LevelLight::OfKind(out.code);
     if (const TextPart* model = actor->Find("actor_mesh"); model && !model->text.empty())
       out.model = FileName(model->text);
     out.isCharacter = out.model.ends_with(".atf");
@@ -168,7 +170,11 @@ private:
         Apply(part, type.region);
         type.path.Apply(part);
         type.fog.Apply(part);
+        if (type.light)
+          type.light->Apply(part);
         out.kinds = static_cast<std::uint32_t>(std::clamp(ReadNumber(part, "type", 0), 0.0, 4294967295.0));
+        constexpr std::uint32_t kWorld = 2;
+        out.isWorld = (out.kinds & kWorld) != 0 || ReadNumber(part, "isworld", 0) != 0;
         out.counters = static_cast<int>(std::clamp(ReadNumber(part, "counters", 0), 0.0, 1000.0));
       }
     }
@@ -229,6 +235,9 @@ private:
       if (const TextPart* settings = part.Find("actor_variables"))
         m_level.fog.Apply(*settings);
     }
+    if ((object.light = type->light))
+      if (const TextPart* settings = part.Find("actor_variables"))
+        object.light->Apply(*settings);
     object.pathId = path.Id();
     object.heldFor = path.heldFor;
     object.showsEffects = showing.ShowsEffects();

@@ -1,5 +1,6 @@
 #include "material.hpp"
 
+#include "lights.hpp"
 #include "material_steps.hpp"
 #include "picture.hpp"
 
@@ -83,7 +84,8 @@ struct AlphaFormula {
 
 ColorFormula FormulaOf(Color color, GXTevColorArg light) {
   switch (color) {
-  case Color::StoreLight: return {GX_CC_ZERO, GX_CC_TEXC, GX_CC_RASC, GX_CC_ZERO};
+  case Color::StoreLamps: return {GX_CC_ZERO, GX_CC_ONE, GX_CC_HALF, GX_CC_RASC}; // taken away, not added
+  case Color::StoreLight: return {GX_CC_TEXC, GX_CC_ONE, GX_CC_KONST, GX_CC_C1};
   case Color::OnlyLight: return {GX_CC_ZERO, GX_CC_ZERO, GX_CC_ZERO, light};
   case Color::LitPicture: return {GX_CC_ZERO, GX_CC_TEXC, light, GX_CC_ZERO};
   case Color::Picture: return {GX_CC_ZERO, GX_CC_ZERO, GX_CC_ZERO, GX_CC_TEXC};
@@ -154,15 +156,17 @@ void SetUpMaterial(const MaterialSet::Material& material, const std::vector<Film
     const bool isMask = step.color == Color::StoreMask;
     const ColorFormula color = FormulaOf(step.color, light);
     GXSetTevColorIn(stage, color.a, color.b, color.c, color.d);
-    GXSetTevColorOp(stage, GX_TEV_ADD, GX_TB_ZERO, plan.hasBakedLight && NeedsLight(step.color) ? GX_CS_SCALE_2 : GX_CS_SCALE_1, GX_TRUE,
-                    step.color == Color::StoreLight ? GX_TEVREG1 : isMask ? GX_TEVREG0 : GX_TEVPREV);
+    const bool isLamps = step.color == Color::StoreLamps, isLight = step.color == Color::StoreLight;
+    const bool isDouble = isLamps || (plan.hasBakedLight && NeedsLight(step.color));
+    GXSetTevColorOp(stage, isLamps ? GX_TEV_SUB : GX_TEV_ADD, GX_TB_ZERO, isDouble ? GX_CS_SCALE_2 : GX_CS_SCALE_1,
+                    isLamps ? GX_FALSE : GX_TRUE, isLamps || isLight ? GX_TEVREG1 : isMask ? GX_TEVREG0 : GX_TEVPREV);
     const Alpha wanted = step.storesShine ? Alpha::Picture : step.alpha;
     const AlphaFormula alpha = FormulaOf(wanted);
     GXSetTevAlphaIn(stage, alpha.a, alpha.b, alpha.c, alpha.d);
     GXSetTevAlphaOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, step.storesShine ? GX_TEVREG0 : GX_TEVPREV);
 
     const bool usesModel = wanted == Alpha::Model || wanted == Alpha::ModelAndBefore;
-    const int ownPart = step.color == Color::Add || isMask || wanted == Alpha::Picture ? constants.Add(step.opacity) : -1;
+    const int ownPart = isLight ? constants.Add(LeastLight()) : step.color == Color::Add || isMask || wanted == Alpha::Picture ? constants.Add(step.opacity) : -1;
     GXSetTevKColorSel(stage, Constants::ForColor(ownPart));
     GXSetTevKAlphaSel(stage, Constants::ForAlpha(usesModel ? constants.Add(opacity) : wanted == Alpha::One ? -1 : ownPart));
   }
