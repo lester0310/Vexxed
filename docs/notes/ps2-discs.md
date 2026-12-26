@@ -24,7 +24,7 @@ They were opened with a preview build that takes converted files from a folder. 
 
 ## Only in the prototype
 
-557 files with a known name are on neither the final PS2 disc nor the GameCube disc. The most interesting:
+542 files with a known name are on neither the final PS2 disc nor the GameCube disc, also not under another name. The most interesting:
 
 - Two creatures that are on no other disc: **Snuffles** (`creatures\snuffles`, a normal and an evil one, which suck and blow) and **Tick Tok**
   (`creatures\tiktoks`, also in two versions), with models, animations and skins.
@@ -51,8 +51,9 @@ The files are the same as on the GameCube except for these differences:
 ## For Vexx Decompiled
 
 - The program of the prototype is the same file that the project already uses for names (same SHA-1), so there is nothing new in it.
-- Two of its sections are not used there yet: `.relmain` (815 KB of relocations: exactly which function uses which other
-  function and variable) and `.mwcats` (99 KB). They could confirm names where the comparison of code alone is not certain.
+- Two of its sections are not used there yet: `.relmain` (101,924 relocations: exactly which function uses which other
+  function and variable) and `.mwcats` (address and size of 11,894 functions; those of the libraries seem to be the ones that
+  it lacks). They could confirm names where the comparison of code alone is not certain.
 - The final PS2 program is closer in time to the GameCube one. Of 12,653 functions of the prototype, 3,279 are found in it at one
   place only and 5,551 at several places, when addresses are ignored; 3,823 changed or are gone. So names can be carried over to it,
   and it can help with functions that changed after November.
