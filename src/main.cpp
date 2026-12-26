@@ -1706,6 +1706,16 @@ private:
   std::shared_ptr<vexxed::GameDisc> disc;
 };
 
+// What the player has chosen in the options. The event "Snd" of that menu does the same in the original.
+void SetVolumes(const vexxed::LevelLinks::SavedValues& saved, vexxed::Mixer& mixer) {
+  using Category = vexxed::SoundInfo::Category;
+  constexpr float kFull = 2600;
+  constexpr std::pair<Category, int> kItems[] = {{Category::Effects, 7}, {Category::Boundary, 7}, {Category::Music, 8}, {Category::Speech, 11}};
+  for (const auto& [category, item] : kItems)
+    if (const auto found = saved.find({"data\\history\\options.hst", item}); found != saved.end())
+      mixer.SetVolume(category, static_cast<float>(found->second) / kFull);
+}
+
 // The camera behind the main menu: it stands where one attractor is, and looks at another one.
 void SetUpMenuCamera(const Scene& scene, Mtx view) {
   const auto find = [&](std::string_view name) -> std::optional<vexxed::Vector> {
@@ -1967,6 +1977,10 @@ int main(int argc, char* argv[]) {
       const bool wasOpen = menus->IsOpen();
       const std::uint32_t pressed = input.menu & ~menuPart->held;
       menuPart->Update(step, input.menu);
+      if (vexxed::Mixer* const mixer = scene.FindMixer())
+        SetVolumes(menus->saved, *mixer);
+      if (menuPart->sounds)
+        SetVolumes(menus->saved, menuPart->sounds->mixer);
       if (!wasOpen && scene.vexx && (pressed & (vexxed::MenuButton::kStart | vexxed::MenuButton::kPause)) != 0)
         menus->Open(kPauseMenu);
       if (wasOpen || menus->IsOpen())

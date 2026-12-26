@@ -229,8 +229,10 @@ void MenuScreen::DrawWidget(const Widget& widget) {
     DrawBox(ToVector(widget.background), widget.backgroundOpacity * state.opacity, {box.left, box.top, box.left + box.width, box.top + box.height});
   const Widgets::Writing writing = Write(widget);
   if (const Texture* picture = GetPicture(widget)) { // CWidget::RenderSprite
+    // With the number of a text, even one that does not exist, it always fills its place.
+    const bool fills = !widget.text.empty() || widget.textNumber != 0 || !widget.textFile.empty();
     const auto align = [&](int how, float start, float room, float size) {
-      const float wanted = writing.text.empty() ? static_cast<float>(how) : 0;
+      const int wanted = fills ? 0 : how;
       if (wanted == 0)
         return std::array{start, start + room};
       const float first = start + (how == 1 ? (room - size) / 2 : how == 3 ? room - size : 0);

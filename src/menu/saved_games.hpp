@@ -23,7 +23,8 @@ public:
   struct Answer {
     std::uint32_t action, result;
   };
-  static constexpr std::uint32_t kWorked = 4, kNoFile = 0x4000, kDamaged = 0x2000, kFailed = 0x40000;
+  // Bit 2 + the number of the error in GC_MemoryCard.cpp: 0 none, 16 no file, 23 bad data, 12 it cannot be written
+  static constexpr std::uint32_t kWorked = 1u << 2, kNoFile = 1u << 18, kDamaged = 1u << 25, kFailed = 1u << 14;
 
   // `lists`: the lists of values by the name of their file, such as "data\history\game.hst". `folder`: empty: saves live only as long
   // as this object
