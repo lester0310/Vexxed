@@ -1,18 +1,20 @@
 #include "camera_input.hpp"
 
+#include <SDL3/SDL_mouse.h>
+#include <aurora/aurora.h>
 #include <dolphin/pad.h>
 
 #include <algorithm>
 
 namespace vexxed {
 
-CameraInput::CameraInput() { PADInit(); }
+CameraInput::CameraInput(bool catchesMouse) : m_catchesMouse(catchesMouse) { PADInit(); }
 
 const char* CameraInput::Help() {
   return "Fly through the level:\n"
          "  Keyboard    W A S D move, E and Q up and down, arrow keys look around, Shift faster, R back to the start,\n"
          "              C walls stop the camera or not, V show the solid surfaces, F frame times\n"
-         "  Mouse       hold a button and move it to look around, wheel changes the speed\n"
+         "  Mouse       click into the window to look around, Escape frees the pointer, wheel changes the speed\n"
          "  Controller  left stick moves, right stick looks around, R and L up and down, A faster, Y back to the start,\n"
          "              B walls, X solid surfaces\n";
 }
@@ -21,9 +23,16 @@ const char* CameraInput::PlayHelp() {
   return "Play as Vexx:\n"
          "  Keyboard    W A S D move, Shift walks, Space jumps, E attacks and swims, Q crouches and dives, arrow keys turn the camera, R back to the start,\n"
          "              P fly through the level with the camera, or play again, V show the solid surfaces, F frame times\n"
-         "  Mouse       hold a button and move it to turn the camera\n"
+         "  Mouse       turns the camera; Escape frees the pointer, a click into the window catches it again\n"
          "  Controller  left stick moves, A jumps, B attacks, L crouches and dives, R swims, right stick turns the camera, Y back to the start, Start flies or plays,\n"
          "              X solid surfaces\n";
+}
+
+void CameraInput::CatchMouse(bool isCaught) {
+  if (isCaught == m_hasMouse || (isCaught && !m_catchesMouse))
+    return;
+  // If the system does not allow it, the camera can still be turned by dragging.
+  m_hasMouse = SDL_SetWindowRelativeMouseMode(aurora_get_window(), isCaught) && isCaught;
 }
 
 void CameraInput::Handle(const SDL_Event& event) {
@@ -33,6 +42,8 @@ void CameraInput::Handle(const SDL_Event& event) {
     if (event.key.repeat || (event.key.mod & (SDL_KMOD_GUI | SDL_KMOD_CTRL | SDL_KMOD_ALT)) != 0 ||
         event.key.scancode >= SDL_SCANCODE_COUNT)
       break;
+    if (event.key.scancode == SDL_SCANCODE_ESCAPE)
+      CatchMouse(false);
     m_held.set(event.key.scancode);
     m_reset = m_reset || event.key.scancode == SDL_SCANCODE_R;
     m_walls = m_walls || event.key.scancode == SDL_SCANCODE_C;
@@ -47,16 +58,20 @@ void CameraInput::Handle(const SDL_Event& event) {
       m_held.reset(event.key.scancode);
     break;
   case SDL_EVENT_MOUSE_MOTION:
-    if (event.motion.state != 0) {
+    if (m_hasMouse || event.motion.state != 0) {
       m_mouseRight += event.motion.xrel * kDegrees;
       m_mouseUp -= event.motion.yrel * kDegrees;
     }
+    break;
+  case SDL_EVENT_MOUSE_BUTTON_DOWN:
+    CatchMouse(true);
     break;
   case SDL_EVENT_MOUSE_WHEEL:
     m_wheel += event.wheel.y;
     break;
   case SDL_EVENT_WINDOW_FOCUS_LOST:
     m_held.reset();
+    CatchMouse(false);
     break;
   default:
     break;

@@ -143,10 +143,12 @@ nobody has run it there yet.
 | Crouch | `Q` | `L` |
 | Attack | `E` | `B` |
 | Swim | `E` | `R` |
-| Turn the camera | Arrow keys, or hold a mouse button and move | Right stick |
+| Turn the camera | Mouse, or the arrow keys | Right stick |
 | Back to the start | `R` | `Y` |
 | Fly with the camera, or play again | `P` | `Start` |
 | Show the solid surfaces, or the level | `V` | `X` |
+
+`Esc` sets the mouse pointer free, and a click into the window catches it again.
 
 Attack up to three times in a row for three slashes. Wait a little before the third, and it is a smash; hold the button
 and it is a strong one. Crouch and attack is an uppercut, and attack in the air is a kick upwards. Crouch in the air,
@@ -172,7 +174,7 @@ With `--level` alone, the camera turns slowly by itself until you move it:
 |---|---|---|
 | Move | `W` `A` `S` `D` | Left stick |
 | Up and down | `E` and `Q` | `R` and `L` |
-| Look around | Arrow keys, or hold a mouse button and move | Right stick |
+| Look around | Click, then move the mouse; or the arrow keys | Right stick |
 | Faster | `Shift`; the mouse wheel changes the normal speed | `A` |
 | Back to the start | `R` | `Y` |
 | Walls stop the camera, or not | `C` | `B` |

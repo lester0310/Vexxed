@@ -1426,7 +1426,11 @@ int main(int argc, char* argv[]) {
   const auto start = std::chrono::steady_clock::now();
   float lastSeconds = 0;
   auto lastFrame = start;
-  vexxed::CameraInput input;
+  // Not for pictures, recordings and tests: they do not listen to the player.
+  const bool isPlayed = !options.level.empty() && options.screenshot.empty() && !options.benchmark && !script && !recorder && options.frames == 0;
+  vexxed::CameraInput input(isPlayed);
+  if (options.play)
+    input.CatchMouse(true);
   if (options.play)
     std::printf("Hit test: %s\n", vexxed::SolidWorld::kHitTest);
   if (!options.level.empty() && options.screenshot.empty())

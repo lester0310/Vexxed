@@ -12,17 +12,23 @@ namespace vexxed {
 class CameraInput {
 public:
   // Call this after Aurora has started, and before the other functions.
-  CameraInput();
+  // `catchesMouse`: whether a click into the window catches the mouse, see CatchMouse
+  explicit CameraInput(bool catchesMouse);
 
   static const char* Help();
   static const char* PlayHelp();
 
   void Handle(const SDL_Event& event);
 
+  // The mouse turns the camera without a button, and its pointer is hidden. Escape or another window sets it free, and a click
+  // into the window catches it again.
+  void CatchMouse(bool isCaught);
+
   // What the player asks for at this moment. Call it once for each frame.
   CameraControls Read();
 
 private:
+  bool m_catchesMouse, m_hasMouse = false;
   std::bitset<SDL_SCANCODE_COUNT> m_held; // the keys, by their place on the keyboard
   float m_mouseRight = 0, m_mouseUp = 0;  // since the last frame, in degrees
   float m_wheel = 0;
