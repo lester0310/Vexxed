@@ -10,19 +10,21 @@ Everything that is finished is in the local main. Nothing was pushed. Each track
 | Worktree | Branch | State |
 |---|---|---|
 | `menus` | `port/menus` | the lead's; equal to main |
-| `enemies` | `port/bosses` | Sumo, and Yabu in three forms: **see below** |
-| `hud` | `port/powers` | stone, glide, swim suit: **see below** |
+| `enemies` | `port/bosses` | the Sumo, and Yabu in three forms: merged |
+| `hud` | `port/powers` | stone, wings and swimming: merged |
+
+No branch has unfinished work.
 
 In the main checkout four files have changes that are not from this work: `docs/notes/ps2-discs.md`, `src/files/tree_archive.cpp`, `src/files/tree_archive.hpp` and
 `tests/tree_archive_test.cpp`. No merge may touch them.
 
-## First in the next window
+## Done at the end of the first window
 
-1. Merge `port/bosses` and `port/powers`, if that has not been done: read the diff, merge main into the branch, build, test, look at pictures, then merge into main.
-2. Play the first level from start to finish again with the merged build (the script of clip `33-scenes/05-whole-first-level`), because both branches change Vexx.
-3. Record what looks different now.
+The powers and the bosses are merged. The first level was then played again from start to finish by a script, and that found two mistakes which no test had shown:
+Vexx fell out of the level through its big door, and its last heart led to the hub and not to the Hall of Heroes. Both are repaired and have tests.
+**So: play the first level again after each big merge** (the script of clip `33-scenes/06-whole-first-level-new-effects`).
 
-## Then, in this order
+## Next, in this order
 
 1. **Second world from start to finish.** The first level can be finished; nobody has tried another one as a whole. Take Dragonsreach: list its hearts, play each with a
    script, and repair what stops him.
@@ -30,7 +32,10 @@ In the main checkout four files have changes that are not from this work: `docs/
 3. **Rifts**: a closed one must be solid; a strip of ground is missing after one; the world behind it does not move.
 4. **The display**: the bar for the power of the claws, the name of a world when he enters it, the heart for 100 shards after a restart.
 5. **Links that do nothing yet**: `Rumble` (132 times), `RegSrng` (46, springs between objects), `jfeat` (27), `snd` (20), `Mesh` for other objects than Vexx (14).
-6. **Feel of the camera and the controller** with a real controller: only scripts have played so far.
+6. **Bosses**: a fair win against the Sumo's fourth round and Yabu's first form; the level `EndgameCinema` after Yabu's death has no starting point and is not
+   loaded, so the last picture stays; the other way out of the Sumo's level (to `Lower_Island`) was not tried; the bosses of the arenas are missing.
+7. **Powers**: the last scene (`powerup_finale`), and the end of slow time when the wings go.
+8. **Feel of the camera and the controller** with a real controller: only scripts have played so far.
 
 ## Needs the user
 
