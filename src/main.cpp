@@ -123,6 +123,7 @@ bool HandleEvents(bool& paused, vexxed::CameraInput& input) {
 }
 
 constexpr char kSplashScreen[] = "data/textures/frontend/splashscreen.tgax";
+constexpr char kSaveMenu[] = "data/levels/frontend/memorycard/ingamesave/ingamesave.atr";
 constexpr char kPauseMenu[] = "data/levels/frontend/pause_screen/pause_screen.atr";
 constexpr char kFirstMenu[] = "data/levels/frontend/legalscreen/legalscreen.atr";
 constexpr char kFont[] = "data/fonts/jinx24font.fnt"; // the default font: the first one in the game's fontindex.txt
@@ -377,6 +378,8 @@ struct Scene {
     std::string level, entrance;
   };
   std::optional<Door> door; // Vexx has gone through it
+  enum class Saving { No, Wanted, Now };
+  Saving saving = Saving::No; // the game, after he has taken a heart
   vexxed::ScreenFlashes flashes;
   Sky sky;
   struct Spots { // below characters and objects
@@ -1323,11 +1326,22 @@ void UpdateLife(Scene& scene) {
   }
   links.SetSaved(kGameValues, kHealth, static_cast<int>(hasDied ? vexxed::Vexx::kMostHealth : play.Get().health));
   for (const auto& change : play.Changes())
-    if (change.from == vexxed::Vexx::Action::Celebrate) {
-      // The original saves the game now, and goes to the hub. Its black screen would stay until then.
-      scene.flashes = {};
-      scene.flashes.Start({{}, 1, 0, 0, 1});
-    }
+    if (change.from == vexxed::Vexx::Action::Celebrate)
+      scene.saving = Scene::Saving::Wanted;
+}
+
+// Saves the game with the game's own menu; without menus, only the running game knows the heart. The original then goes to the hub,
+// so the links leave the picture black.
+// TODO: go there, when the menu for choosing the next heart works.
+void KeepHeart(Scene& scene, vexxed::Menus* menus) {
+  if (scene.saving == Scene::Saving::No || (menus && menus->IsOpen()))
+    return;
+  if (menus && std::exchange(scene.saving, Scene::Saving::Now) == Scene::Saving::Wanted)
+    return menus->Open(kSaveMenu);
+  scene.saving = Scene::Saving::No;
+  scene.reactions->LeaveHeart(scene.vexxEffects->object);
+  scene.flashes = {};
+  scene.flashes.Start({{}, 1, 0, 0, 1});
 }
 
 void UpdateReactions(Scene& scene, float passed, const Mtx& view) {
@@ -2132,6 +2146,7 @@ int main(int argc, char* argv[]) {
         SetVolumes(menus->saved, menuPart->sounds->mixer);
       if (!wasOpen && scene.vexx && (pressed & (vexxed::MenuButton::kStart | vexxed::MenuButton::kPause)) != 0)
         menus->Open(kPauseMenu);
+      KeepHeart(scene, menus);
       if (wasOpen || menus->IsOpen())
         input = {};
       input.changePlaying = false;
@@ -2147,6 +2162,8 @@ int main(int argc, char* argv[]) {
       DrawScene(options, scene, levelFrames, static_cast<float>(frames) * kBenchmarkStep, BenchmarkControls(frames), kBenchmarkStep);
     else
       DrawScene(options, scene, levelFrames, options.time + (isStill ? 0 : now - levelStart), controls(), step);
+    if (!menus)
+      KeepHeart(scene, nullptr);
     if (scene.showsTimes)
       DrawTimes(scene.times);
     ++frames;

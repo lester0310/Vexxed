@@ -156,6 +156,7 @@ public:
   void SetCreatureMode(std::size_t object, std::string_view mode, Output& output);
   void Tell(std::size_t object, const LinkTrigger& trigger, Output& output);
   void RemoveCreature(std::size_t object, Output& output);
+  void RemoveCollected(Output& output); // the pickups that Vexx has taken since the level began
   // An object of this type appears, if LinkedLevel::Load has kept some of it.
   void Spawn(const std::string& type, const Vector& position, Output& output);
 

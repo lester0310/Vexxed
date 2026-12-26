@@ -45,6 +45,14 @@ void LevelLinks::TakePickups() {
   }
 }
 
+void LevelLinks::RemoveCollected(Output& output) {
+  m_output = &output;
+  for (const std::size_t pickup : m_pickups)
+    if (const State& state = m_objects[pickup].state; state.IsActive() && !state.isSolid && IsCollected(pickup))
+      Remove(pickup);
+  m_output = nullptr;
+}
+
 std::pair<std::string, int> LevelLinks::ValueOf(std::size_t object, const std::string& file, int item) const {
   const auto& own = m_objects[object].own;
   return {SavedName(file.empty() ? own.file : file), file.empty() && item == 0 ? own.item : item};

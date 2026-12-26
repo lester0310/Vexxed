@@ -94,6 +94,10 @@ public:
   void SetCreatureMode(std::size_t object, std::string_view mode) { m_links.SetCreatureMode(object, mode, *this); }
   void Tell(std::size_t object, const LinkTrigger& trigger) { m_links.Tell(object, trigger, *this); }
   void RemoveCreature(std::size_t object) { m_links.RemoveCreature(object, *this); }
+  void LeaveHeart(std::size_t vexx) { // the hearts that Vexx has taken disappear, with the effects around him
+    m_links.RemoveCollected(*this);
+    EndEffects(vexx);
+  }
   void Spawn(const std::string& type, const Vector& position) { m_links.Spawn(type, position, *this); }
 
 private:
