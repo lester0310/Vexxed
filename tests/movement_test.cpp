@@ -884,6 +884,18 @@ static void TestPoles() {
   lands.Run(0.5f, kStand);
   CHECK(lands.vexx.action == Action::PoleSit && lands.vexx.CurrentClip(lands.settings) == Clip::PoleLand && Near(lands.Feet(), 8));
 
+  // Its lower end is in something steep: he gets off there, too.
+  Builder steep;
+  steep.Floor(-20, 20, -20, 20, 40, -40);
+  Try slips = t;
+  slips.world = steep.Build();
+  slips.world.SetPoles({{{0, 4, 0}, 4}});
+  slips.vexx = {};
+  slips.vexx.position = {0.5f, 4, 0};
+  bool letGo = false;
+  slips.Run(4, {0, -1}, [&] { letGo = letGo || slips.vexx.action == Action::Idle || slips.vexx.action == Action::Fall; });
+  CHECK(letGo);
+
   // One that ends in the air: he falls from its lower end. A ceiling stops him.
   Builder other;
   other.Floor(-100, 100, -100, 100, 0, 0);

@@ -129,9 +129,10 @@ void Vexx::MoveAlongPole(const SolidWorld& world) {
   const auto blocked = FindBodyHit(world, position, PlaceOnPole() - position);
   if (blocked) {
     m_poleHands = before;
-    if (!goesUp && blocked->isFoot && blocked->normal[1] >= kWalkable)
-      StepOffPole();
-    return;
+    if (goesUp)
+      return;
+    // HandleCollisionToActor in fn_801766c0.cpp: all that his feet touch is the ground, also if it is steep.
+    return blocked->isFoot ? StepOffPole() : Change(Action::Fall);
   }
   position = PlaceOnPole();
   if (!goesUp && m_poleHands == before)
