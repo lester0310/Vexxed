@@ -20,10 +20,12 @@ namespace vexxed {
 
 struct MaterialSet {
   // One use of a texture. Most materials have several: a picture, baked light, a reflection and so on.
+  // material_steps.hpp puts them together.
   struct Layer {
     // What the layer does. Other values exist: see render_stage.cpp of Vexx Decompiled.
     enum Kind : std::uint32_t { kPicture = 1, kPicture2 = 2, kLight = 3, kMask = 4, kMask2 = 5, kReflection = 6,
-                                kReflection2 = 7, kShinyPicture = 15, kReflection3 = 19, kGlow = 20 };
+                                kReflection2 = 7, kDetail = 10, kDetail2 = 11, kShinyPicture = 15, kReflection3 = 19,
+                                kGlow = 20, kGlow2 = 21 };
     int texture = -1; // number in `textureNames`, or -1
     int coordinates = 0; // which of the two sets of texture coordinates: 0 or 1
     std::uint32_t kind = kPicture;

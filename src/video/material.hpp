@@ -3,6 +3,7 @@
 
 #include "files/film.hpp"
 #include "files/materials.hpp"
+#include "files/matrix.hpp"
 #include "files/texture.hpp"
 
 #include <vector>
@@ -15,6 +16,9 @@ Texture WhiteTexture();
 // `textures` are those that the model names, in the same order. They must stay in memory until the frame
 // has been drawn. `seconds` chooses the picture of those that move. `opacity`: of the whole model
 void SetUpMaterial(const MaterialSet::Material& material, const std::vector<Film>& textures, float seconds, float opacity = 1);
+
+// Call this before the first model of a picture. `camera`: from the level to the camera
+void SetUpReflections(const Matrix& camera);
 
 // Call this after the last model, so that the materials do not change what is drawn next.
 void FinishMaterials();
