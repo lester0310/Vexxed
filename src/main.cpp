@@ -30,6 +30,7 @@
 #include "video/frame_times.hpp"
 #include "video/material.hpp"
 #include "video/model.hpp"
+#include "video/particle_effects.hpp"
 #include "video/picture.hpp"
 #include "video/screenshot.hpp"
 #include "video/text.hpp"
@@ -104,6 +105,7 @@ struct Options {
   std::string animation;  // moves the model
   std::string expression; // moves its face
   std::string level;      // a level to show instead of a picture
+  std::string effect;     // a particle effect to show instead of a picture
   bool collision = false; // show the solid surfaces
   bool play = false;      // move Vexx through the level
   bool benchmark = false; // measure a fixed run through the level
@@ -149,6 +151,8 @@ bool ReadOptions(int argc, char* argv[], Options& options) {
       options.model = value;
     else if (name == "--level")
       options.level = value;
+    else if (name == "--effect")
+      options.effect = value;
     else if (name == "--animation")
       options.animation = value;
     else if (name == "--expression")
@@ -169,7 +173,7 @@ bool ReadOptions(int argc, char* argv[], Options& options) {
   }
   if (options.play && options.level.empty())
     return false;
-  return !options.disc.empty() || (options.texture.empty() && options.text.empty() && options.model.empty() &&
+  return !options.disc.empty() || (options.texture.empty() && options.text.empty() && options.model.empty() && options.effect.empty() &&
                                     options.level.empty() && options.sound.empty());
 }
 
@@ -218,6 +222,13 @@ struct Scene {
   };
   std::optional<Vexx> vexx; // when the player moves him
   bool isFlying = false;    // the player moves the camera instead
+  std::unique_ptr<vexxed::ParticleEffects> effects; // null: there are none
+  struct Effect { // the one that is shown alone
+    std::size_t number;
+    vexxed::ParticleWorld::Handle handle;
+    vexxed::Vector low, high; // the box that the camera shows
+  };
+  std::optional<Effect> effect;
   FrameTimes times;
   bool showsTimes = false;
   struct Sounds {
@@ -372,6 +383,34 @@ bool LoadModel(vexxed::GameFiles& files, const Options& options, Scene& scene, s
   }
   TextureCache cache;
   scene.modelTextures = LoadTextures(files, scene.model ? scene.model->textureNames : scene.character->textureNames, cache);
+  return true;
+}
+
+vexxed::ParticleEffects::Files EffectFiles(vexxed::GameFiles& files, TextureCache& cache) {
+  return {[&files](const std::string& name, std::string& error) { return files.Read(name, error); },
+          [&files](const std::string& name, std::string& error) { return LoadTexture(files, name, error); },
+          [&files, &cache](const std::string& name, std::string& error) -> std::optional<vexxed::PlacedModel> {
+            const auto data = files.Read(name, error);
+            auto model = data ? vexxed::Model::Parse(*data, error) : std::nullopt;
+            if (!model)
+              return std::nullopt;
+            auto textures = LoadTextures(files, model->textureNames, cache);
+            return vexxed::PlacedModel{std::move(*model), std::move(textures), {}};
+          }};
+}
+
+bool LoadEffect(vexxed::GameFiles& files, const Options& options, Scene& scene, std::string& error) {
+  TextureCache cache;
+  scene.effects = std::make_unique<vexxed::ParticleEffects>();
+  const std::size_t number = scene.effects->Load(options.effect, EffectFiles(files, cache), error);
+  if (number == vexxed::ParticleLibrary::kNone)
+    return false;
+  const auto box = scene.effects->FindBox(number);
+  if (!box) {
+    error = "This effect shows nothing by itself.";
+    return false;
+  }
+  scene.effect = {number, 0, box->first, box->second};
   return true;
 }
 
@@ -659,6 +698,8 @@ bool LoadSounds(vexxed::GameFiles& files, std::unique_ptr<vexxed::GameDisc> disc
 bool LoadPicture(vexxed::GameFiles& files, const Options& options, Scene& scene, std::string& error) {
   if (!options.model.empty())
     return LoadModel(files, options, scene, error);
+  if (!options.effect.empty())
+    return LoadEffect(files, options, scene, error);
   if (!options.level.empty())
     return LoadLevel(files, options, scene, error);
   if (!options.text.empty())
@@ -768,6 +809,15 @@ void DrawScene(const Options& options, Scene& scene, long frame, float seconds, 
     // Turned by 180 degrees, because they face away from the camera
     vexxed::DrawCharacter(*scene.character, scene.characterVertices, scene.modelTextures, degrees + 180, seconds);
   }
+  if (scene.effect) {
+    auto& [number, handle, low, high] = *scene.effect;
+    if (!scene.effects->World().Exists(handle)) // again and again
+      handle = scene.effects->Start(number, vexxed::kNoChange);
+    Mtx view;
+    vexxed::SetUpCamera(low, high, degrees, view, 10);
+    scene.effects->Update(passed, view);
+    scene.effects->Draw(view, seconds, frame == 0);
+  }
   if (scene.picture) {
     // The splash screen is stored as a square and fills the whole screen.
     const vexxed::Rectangle screen{0, 0, vexxed::kScreenWidth, vexxed::kScreenHeight};
@@ -815,7 +865,8 @@ vexxed::CameraControls BenchmarkControls(long frame) {
 int main(int argc, char* argv[]) {
   Options options;
   if (!ReadOptions(argc, argv, options)) {
-    std::fprintf(stderr, "Usage: vexxed [disc image] [--texture NAME | --text NAME [--line N] | --model NAME [--turn DEGREES]\n"
+    std::fprintf(stderr, "Usage: vexxed [disc image] [--texture NAME | --text NAME [--line N] | --model NAME [--turn DEGREES] |\n"
+                         "              --effect NAME]\n"
                          "              [--animation NAME [--expression NAME] [--time SECONDS]] | --level NAME [--play | --inside] [--collision]\n"
                          "              [--turn DEGREES] | --level NAME --benchmark] [--times]\n"
                          "              [--sound NAME] [--silent] [--screenshot FILE.bmp] [--frames N]\n"
@@ -823,6 +874,7 @@ int main(int argc, char* argv[]) {
                          "  --text        show the texts of this file, in the game's font\n"
                          "  --line        start with text number N\n"
                          "  --model       show this 3D model, turning slowly\n"
+                         "  --effect      show this particle effect (.eff), again and again\n"
                          "  --level       show this level (.atr), turning slowly\n"
                          "  --collision   show what is solid in the level instead\n"
                          "  --play        move Vexx through the level\n"
