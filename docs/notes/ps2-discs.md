@@ -1,0 +1,58 @@
+# What the PlayStation 2 discs contain
+
+The GameCube disc lists several maps whose ground is not there. On 2026-12-25 three PS2 discs were searched for them. No file of
+a disc is part of this project. Everything below was read from the files; nothing was compared with a running PS2.
+
+| Disc | Program | Files | Names known |
+|---|---|---|---|
+| Prototype, 2 November 2002 | `XXXX_123.45`, with symbols | 11,095 | 9,311 |
+| Demo, 8 December 2002 | `VEXXDEMO.ELF`, no symbols | 2,819 | 2,752 |
+| Final European game, February 2003 | `SLES_504.81`, no symbols | 11,386 | 9,531 |
+
+## The lost maps
+
+| Map | GameCube | PS2 | In the port |
+|---|---|---|---|
+| `maproom` | list of objects only | complete ground on the final disc; 14 of its textures were not found on any disc | opens. The islands of the game stand in it as small models, white without those textures |
+| `pyramid_belowps2` | objects only | ground on the final disc | opens |
+| `temple_ps2`, `hallofheroes_ps2` | no (it has `temple`, `hallofheroes`) | prototype and final disc | open. One of the hall's paintings is a model with a skeleton, and those are not converted |
+| `ps2_demoscreen` | only the type | objects on the demo; its ground is empty | nothing to see: it consists of menu texts, which the port does not draw in levels |
+| `demolevel_features` | no | demo | opens: a picture with colour bars |
+| `igloo_inside_bak` | objects only | objects only | the walls are missing everywhere |
+
+They were opened with a preview build that takes converted files from a folder. The port itself reads only the GameCube disc.
+
+## Only in the prototype
+
+557 files with a known name are on neither the final PS2 disc nor the GameCube disc. The most interesting:
+
+- Two creatures that are on no other disc: **Snuffles** (`creatures\snuffles`, a normal and an evil one, which suck and blow) and **Tick Tok**
+  (`creatures\tiktoks`, also in two versions), with models, animations and skins.
+- A clock statue with a hammer (`devices\clockstatue`), a minigame `glassdome`, and switches and lights for a map room of world 5.
+
+## Formats
+
+The files are the same as on the GameCube except for these differences:
+
+- **Archives, compiled texts:** little-endian. The rules are otherwise those of `tree_archive.hpp` and `compiled_text.hpp`.
+- **Models (`.mtf`):** the parts of `part_file.hpp`, without the word `SWAP` in front, with each name written backwards. The
+  collision and the materials are the same. The visible shape is different: `PKTS` has packets for the vector unit (VIF codes),
+  and each `GEOM` says with `OFFS` and `SIZE` which are its own. A packet has a head, then three lists that share the memory in
+  steps of 3: texture coordinates (2 floats), normals (3 floats, 1.0) and positions (3 floats, slot). The lowest byte of each
+  number of a normal is the colour of the vertex. Then come triangles, 3 bytes each, that name **slots**. Slots keep their vertex
+  until another packet of the same `GEOM` replaces it, so a triangle may use vertices of an earlier packet. The triangles turn the
+  other way round than those of the GameCube.
+- **Textures (`.tgax`):** head of 32 bytes (u32 size of the pixels at 8, u32 size of the palette at 12, u16 width and height at 16,
+  number of levels at 31), then 4 bits for each pixel and a palette of 16 colours, or 8 bits and 256 colours. The pixels are in the order in which the
+  graphics chip stores them when they are sent as pixels of 32 bits. Alpha 128 is opaque.
+- **Models with a skeleton (`.atf`):** the skeleton and materials are the same; the skin (`SKIN`, `CTRL`, `PINF`, `CNKS`) is not
+  decoded yet.
+
+## For Vexx Decompiled
+
+- The program of the prototype is the same file that the project already uses for names (same SHA-1), so there is nothing new in it.
+- Two of its sections are not used there yet: `.relmain` (815 KB of relocations: exactly which function uses which other
+  function and variable) and `.mwcats` (99 KB). They could confirm names where the comparison of code alone is not certain.
+- The final PS2 program is closer in time to the GameCube one. Of 12,653 functions of the prototype, 3,279 are found in it at one
+  place only and 5,551 at several places, when addresses are ignored; 3,823 changed or are gone. So names can be carried over to it,
+  and it can help with functions that changed after November.
