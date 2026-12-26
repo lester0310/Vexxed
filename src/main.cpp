@@ -743,13 +743,6 @@ bool LoadLevel(vexxed::GameFiles& files, const Options& options, Scene& scene, s
   }
   FindLevelBox(scene);
   LoadSolids(files, *level, scene.solids);
-  if (options.play) {
-    std::string problem;
-    if (const auto linked = vexxed::LinkedLevel::Load(options.level, read, problem))
-      scene.solids.SetPoles(vexxed::FindPoles(*linked, read));
-    else
-      std::fprintf(stderr, "WARNING: No poles: %s\n", problem.c_str());
-  }
   ShowSolids(scene, options.collision);
   scene.start = level->start;
   if ((options.inside || options.play) && !scene.start) {
@@ -757,6 +750,8 @@ bool LoadLevel(vexxed::GameFiles& files, const Options& options, Scene& scene, s
     return false;
   }
   LoadLevelEffects(files, options, cache, scene);
+  if (options.play && scene.links)
+    scene.solids.SetPoles(vexxed::FindPoles(*scene.links, read));
   if (options.play && !LoadVexx(files, cache, scene, error))
     return false;
   std::printf("Level: %zu objects with %zu different models, %zu characters of %zu kinds. Not shown: %zu hidden objects\n",
