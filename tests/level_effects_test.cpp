@@ -167,9 +167,9 @@ static void TestBone() {
   character.bones.resize(1);
   const float half = std::sqrt(0.5f);
   character.bones[0].restTurn = {0, half, 0, half}; // 90 degrees around y
-  // At rest, the bone has the opposite turn. The body is moved by 5 upwards.
-  const Matrix place = PlaceHotPoint(type, 0, Moved(0, 0, 10), &character, {Moved(0, 5, 0)});
-  CHECK(Near(place, PlaceObject({1, 4, 10}, {0, -90, 0}, {1, 1, 1})));
+  character.bones[0].restMove = {-2, 0, 0};
+  // At rest, the bone is at x = 2 and has the opposite turn, so its x goes along z. The body is moved by 5 upwards, without a turn.
+  CHECK(Near(PlaceHotPoint(type, 0, Moved(0, 0, 10), &character, {Moved(0, 5, 0)}), Moved(2, 4, 11)));
   CHECK(Near(PlaceHotPoint(type, 0, Moved(0, 0, 10)), Moved(1, -1, 10)));
   CHECK(Near(PlaceHotPoint(type, 7, Moved(0, 0, 10)), kNoChange));
 }

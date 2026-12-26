@@ -41,6 +41,10 @@ These times and speeds come from `jinx.atr`; `VexxSettings` reads them.
 wait for a change of the mode, such as the light around his hands in a double jump. `LinkRunner` runs both. The effects
 sit at hot points, such as his hands and feet, and move with his bones. `ModeName` gives the names of the modes.
 
+A blow shows two things that belong together: the curved blade of the glove (`sword_glove.par`, a gray model at the hot points
+`glove_left` and `glove_right`, for 0.8 seconds), and a weak trail between the claws and the palm (`punch_01`, `swipe_2_l` and others),
+of which each part is gone after 0.075 seconds. The blade must stay on the glove, although its particle does not follow a parent.
+
 The jumps are a pose of only two pictures that repeats. Their effects start once, when the pose begins. **Open:** whether
 the original does exactly the same.
 

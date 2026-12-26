@@ -324,17 +324,19 @@ Matrix PlaceHotPoint(const LinkedLevel::Type& type, std::size_t hotPoint, const 
     SetPosition(local, point.position);
     return Multiply(object, local);
   }
-  // The position is that on the model at rest; it moves like a vertex that hangs on this bone alone.
+  // The position is measured from the bone, in the directions of the bone. The turn is how far the bone has turned since the
+  // model was at rest, not that of the bone itself.
   SetPosition(local, point.position);
   const auto bone = static_cast<std::size_t>(point.bone);
   if (character && bone < bones.size() && bone < character->bones.size()) {
-    const auto [x, y, z, w] = character->bones[bone].restTurn;
-    // The turn of the bone itself: without that of the rest. So this is the opposite of `restTurn`.
-    const Matrix back = {{{1 - 2 * (y * y + z * z), 2 * (x * y + z * w), 2 * (x * z - y * w), 0},
-                          {2 * (x * y - z * w), 1 - 2 * (x * x + z * z), 2 * (y * z + x * w), 0},
-                          {2 * (x * z + y * w), 2 * (y * z - x * w), 1 - 2 * (x * x + y * y), 0}}};
-    local = Multiply(bones[bone], back);
-    SetPosition(local, Transform(bones[bone], point.position));
+    const auto& [name, parent, offset, restTurn, restMove] = character->bones[bone];
+    const auto [x, y, z, w] = restTurn;
+    // From the bone to the model at rest: the opposite of what restTurn and restMove do
+    const Matrix back = {{{1 - 2 * (y * y + z * z), 2 * (x * y + z * w), 2 * (x * z - y * w), -restMove[0]},
+                          {2 * (x * y - z * w), 1 - 2 * (x * x + z * z), 2 * (y * z + x * w), -restMove[1]},
+                          {2 * (x * z + y * w), 2 * (y * z - x * w), 1 - 2 * (x * x + y * y), -restMove[2]}}};
+    local = bones[bone];
+    SetPosition(local, Transform(bones[bone], Transform(back, point.position)));
   }
   local[1][3] += type.ground;
   return Multiply(object, local);

@@ -13,7 +13,10 @@
 
 #include <array>
 #include <cstdint>
+#include <functional>
+#include <map>
 #include <optional>
+#include <string>
 #include <vector>
 
 namespace vexxed {
@@ -46,6 +49,7 @@ public:
   struct Model {
     std::size_t model; // in ParticleLibrary::Models()
     Matrix place;
+    float opacity;
   };
 
   using Handle = std::uint64_t; // 0: nothing
@@ -53,9 +57,13 @@ public:
   // The library must stay, but more can be loaded into it.
   explicit ParticleWorld(const ParticleLibrary& library, std::uint32_t seed = 1) : m_library(&library), m_chance(seed) {}
 
+  // Where a hot point of the object of an effect is now. Some trails lie between their particle and such a point.
+  using FindPoint = std::function<std::optional<Vector>(const std::string& name)>;
+
   // Starts an effect of the library. It ends by itself, or with End or Remove.
-  Handle Start(std::size_t effect, const Matrix& place);
-  void Move(Handle effect, const Matrix& place); // for those that follow something
+  // `follows`: its first particle goes with every Move, even if its own settings say that it does not follow its parent.
+  Handle Start(std::size_t effect, const Matrix& place, bool follows = false, FindPoint findPoint = {});
+  void Move(Handle effect, const Matrix& place);
   void End(Handle effect);    // emits nothing more; what exists lives on
   void Remove(Handle effect); // at once
   bool Exists(Handle effect) const { return Find(effect) != kNone; }
@@ -81,6 +89,7 @@ private:
     bool alive = false;
     bool placed = false;    // it has been moved at least once
     bool ending = false;    // waits for its children
+    bool follows = false;   // its parent, or the place of the effect
     bool paused = false;    // too far away or out of view: neither emits nor is drawn
     std::uint32_t version = 0; // to find out that a Handle is old
     std::size_t kind = 0, emitter = kNone;
@@ -114,9 +123,11 @@ private:
 
   std::size_t Find(Handle handle) const;
   Handle MakeHandle(std::size_t index) const { return static_cast<Handle>(m_live[index].version) << 32 | (index + 1); }
+  struct ActiveTrail;
   void UpdateTrails(float passed);
+  void UseFindPoint(ActiveTrail& trail, const FindPoint& findPoint) const;
   std::size_t Add(const ParticleLibrary::Effect::Item& item, std::size_t parent, int number, double born, const Matrix* place);
-  std::size_t StartEffect(std::size_t effect, std::size_t parent, int number, double born, const Matrix& place);
+  std::size_t StartEffect(std::size_t effect, std::size_t parent, int number, double born, const Matrix& place, bool follows = false);
   void Delete(std::size_t index); // with its children
   bool Kill(std::size_t index);   // or lets it wait for them; true if it is dead
   void Advance(std::size_t index, double now);
@@ -144,12 +155,14 @@ private:
   std::vector<Live> m_live;
   std::vector<std::size_t> m_free;
   std::vector<std::size_t> m_roots; // the effects, the oldest first
+  std::map<std::size_t, FindPoint> m_findPoints; // of those that have one
   std::vector<Quad> m_quads;
   // They stay for a moment when their particle is gone.
   struct ActiveTrail {
     Trail trail;
     std::size_t kind; // in ParticleLibrary::Trails()
     Handle particle;
+    FindPoint findPoint; // null: the trail needs no point, or has no object
   };
   std::vector<ActiveTrail> m_trails;
   std::vector<TrailQuad> m_trailQuads;

@@ -22,6 +22,7 @@ struct PlacedModel {
   Model model;
   std::vector<Film> textures;
   std::vector<Matrix> places;
+  std::vector<float> opacities{}; // of each place; empty: all are 1
 };
 
 // The same for a character. In all places it moves in the same way.

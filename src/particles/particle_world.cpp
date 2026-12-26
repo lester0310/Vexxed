@@ -52,10 +52,16 @@ std::size_t ParticleWorld::Find(Handle handle) const {
   return index;
 }
 
-ParticleWorld::Handle ParticleWorld::Start(std::size_t effect, const Matrix& place) {
-  const std::size_t root = StartEffect(effect, kNone, 0, m_now, place);
+ParticleWorld::Handle ParticleWorld::Start(std::size_t effect, const Matrix& place, bool follows, FindPoint findPoint) {
+  const std::size_t before = m_trails.size();
+  const std::size_t root = StartEffect(effect, kNone, 0, m_now, place, follows);
   if (root == kNone)
     return 0;
+  if (findPoint) {
+    for (std::size_t i = before; i < m_trails.size(); ++i) // those that began at once
+      UseFindPoint(m_trails[i], findPoint);
+    m_findPoints[root] = std::move(findPoint);
+  }
   m_roots.push_back(root);
   return MakeHandle(root);
 }
@@ -84,6 +90,7 @@ void ParticleWorld::Remove(Handle effect) {
   if (index == kNone)
     return;
   std::erase(m_roots, index);
+  m_findPoints.erase(index);
   Delete(index);
 }
 
@@ -148,6 +155,7 @@ std::size_t ParticleWorld::Add(const ParticleLibrary::Effect::Item& item, std::s
   }
   if (place != nullptr)
     live.local = Multiply(*place, live.local);
+  live.follows = settings.followsParent;
   live.timeScale = settings.speed + m_chance.Around(settings.randomSpeed);
   live.lifetime = settings.endsAfterLifetime ? settings.lifetime + m_chance.Around(settings.randomLifetime) : kEndless;
   live.scale = settings.scale;
@@ -203,7 +211,7 @@ std::size_t ParticleWorld::Add(const ParticleLibrary::Effect::Item& item, std::s
 }
 
 // The first particle of an effect is the parent of the others.
-std::size_t ParticleWorld::StartEffect(std::size_t effect, std::size_t parent, int number, double born, const Matrix& place) {
+std::size_t ParticleWorld::StartEffect(std::size_t effect, std::size_t parent, int number, double born, const Matrix& place, bool follows) {
   if (effect >= m_library->Effects().size() || (parent != kNone && m_live[parent].depth >= kDeepest))
     return kNone;
   const auto& [items, radius] = m_library->Effects()[effect];
@@ -215,6 +223,7 @@ std::size_t ParticleWorld::StartEffect(std::size_t effect, std::size_t parent, i
       if (root == kNone)
         return kNone;
       m_live[root].place = place;
+      m_live[root].follows |= follows;
       m_live[root].radius = radius;
     } else if (Add(item, root, others++, born, nullptr) == kNone) {
       break;
@@ -271,10 +280,16 @@ void ParticleWorld::Update(float passed, const Camera& camera) {
   std::erase_if(m_roots, [this](std::size_t root) {
     if (m_live[root].alive)
       return false;
+    m_findPoints.erase(root);
     Delete(root);
     return true;
   });
   UpdateTrails(passed);
+}
+
+void ParticleWorld::UseFindPoint(ActiveTrail& trail, const FindPoint& findPoint) const {
+  if (!m_library->Trails()[trail.kind].settings.hotPoint.empty())
+    trail.findPoint = findPoint;
 }
 
 void ParticleWorld::UpdateTrails(float passed) {
@@ -284,7 +299,8 @@ void ParticleWorld::UpdateTrails(float passed) {
       one.trail.Update(passed, nullptr);
     } else {
       const Live& live = m_live[index];
-      const Trail::Source source{vexxed::Move(live.base), live.roll, live.scale, std::nullopt};
+      const Trail::Source source{vexxed::Move(live.base), live.roll, live.scale,
+                                 one.findPoint ? one.findPoint(m_library->Trails()[one.kind].settings.hotPoint) : std::nullopt};
       one.trail.Update(passed, &source);
     }
     return one.trail.IsOver();
@@ -361,15 +377,21 @@ bool ParticleWorld::AdvanceSelf(std::size_t index, double now) {
   const bool wasPlaced = live.placed;
   if (!live.placed) {
     live.placed = true;
-    if (!settings.followsParent) // it stays where its parent is now
+    if (!live.follows) // it stays where its parent is now
       live.local = Multiply(ParentBase(live), live.local);
     if (settings.physics)
       StartPhysics(live, kind);
-    if (kind.trail != kNone)
-      m_trails.push_back({Trail(m_library->Trails()[kind.trail].settings, m_chance), kind.trail, MakeHandle(index)});
+    if (kind.trail != kNone) {
+      m_trails.push_back({Trail(m_library->Trails()[kind.trail].settings, m_chance), kind.trail, MakeHandle(index), {}});
+      std::size_t root = index;
+      while (m_live[root].parent != kNone)
+        root = m_live[root].parent;
+      if (const auto found = m_findPoints.find(root); found != m_findPoints.end())
+        UseFindPoint(m_trails.back(), found->second);
+    }
   }
   if (settings.align == Particle::Align::Collide) {
-    live.base = settings.followsParent ? Multiply(ParentBase(live), live.local) : live.local;
+    live.base = live.follows ? Multiply(ParentBase(live), live.local) : live.local;
   } else if (settings.physics) {
     Physics(live, kind);
   } else {
@@ -384,7 +406,7 @@ bool ParticleWorld::AdvanceSelf(std::size_t index, double now) {
     Matrix own = kind.turn[0] || kind.turn[1] || kind.turn[2] ? Turned(turn) : kNoChange;
     SetMove(own, move);
     live.base = Multiply(live.local, own);
-    if (settings.followsParent)
+    if (live.follows)
       live.base = Multiply(ParentBase(live), live.base);
     live.base[1][3] += live.gravity / 2 * live.time * live.time;
   }
@@ -466,7 +488,7 @@ void ParticleWorld::Physics(Live& live, const Kind& kind) {
   const bool seesTurn = settings.align != Particle::Align::Screen || live.firstChild != kNone || live.emitter != kNone;
   live.base = seesTurn ? Turned(live.turn) : kNoChange;
   SetMove(live.base, live.position);
-  if (settings.followsParent)
+  if (live.follows)
     live.base = Multiply(ParentBase(live), live.base);
 }
 
@@ -772,15 +794,17 @@ std::vector<ParticleWorld::Model> ParticleWorld::Models() {
   std::vector<Model> out;
   for (const Live& live : m_live) {
     const Kind& kind = m_library->Kinds()[live.kind];
-    if (!live.alive || !live.placed || live.ending || live.paused || kind.model == kNone || kind.settings.invisible || !IsShown(live, kind) ||
-        Alpha(live, kind) <= 0)
+    if (!live.alive || !live.placed || live.ending || live.paused || kind.model == kNone || kind.settings.invisible || !IsShown(live, kind))
+      continue;
+    const float opacity = Alpha(live, kind);
+    if (opacity <= 0)
       continue;
     Matrix place = Aligned(live, kind, live.base);
     for (auto& row : place) {
       for (std::size_t i = 0; i < 3; ++i)
         row[i] *= live.scale[i];
     }
-    out.push_back({kind.model, place});
+    out.push_back({kind.model, place, opacity});
   }
   return out;
 }

@@ -309,6 +309,54 @@ static void TestFollowing() {
   carried.world.Move(one, At(3, 0, 0));
   carried.Run(0.1f);
   CHECK(Near(carried.Middle()[0], 3));
+  // Whoever starts an effect can let it follow, whatever its own settings say.
+  Stage held;
+  held.files = stage.files;
+  const auto left = held.Start("moving");
+  const auto taken = held.world.Start(held.Load("moving"), kNoChange, true);
+  held.Run(1);
+  held.world.Move(left, At(0, 3, 0));
+  held.world.Move(taken, At(0, 5, 0));
+  held.Run(1);
+  CHECK(held.world.Quads().size() == 2);
+  float high = 0, sum = 0;
+  for (std::size_t i = 0; i < held.world.Quads().size(); ++i) {
+    high = std::max(high, held.Middle(i)[1]);
+    sum += held.Middle(i)[1];
+    CHECK(Near(held.Middle(i)[0], 2));
+  }
+  CHECK(Near(high, 5) && Near(sum, 5));
+}
+
+// A trail between a hand and another point of it is only as wide as the hand.
+static void TestPointOfTrail() {
+  Stage stage;
+  stage.files[kTrailFile] = "*SWOOSH = \"claw\"\n{\n*VERTS = 2\n*SHAPE = 1\n*SWIPE_TYPE = 1\n*HOTPOINT_NAME = \"palm\"\n*SAMPLE_FPS = 64\n"
+                            "*TIME_END_SEG = 1.0\n*SIZE_START = 1.0\n*SIZE_END = 1.0\n}\n";
+  std::string claw = Write(Settings{.invisible = true});
+  const std::string noTrail = "0.0, \"\" ";
+  const auto at = claw.find(noTrail, claw.find("\"\" 0.0, 0.0"));
+  CHECK(at != std::string::npos);
+  claw.replace(at, noTrail.size(), "0.0, \"claw\" ");
+  stage.Add("claw.parx", claw);
+  std::string asked;
+  Vector hand{};
+  const auto effect = stage.Load("claw");
+  CHECK(effect != ParticleLibrary::kNone);
+  const auto handle = stage.world.Start(effect, kNoChange, true, [&](const std::string& name) -> std::optional<Vector> {
+    asked = name;
+    return hand + Vector{0, 0.25f, 0};
+  });
+  for (int i = 0; i < 20; ++i) {
+    hand[0] += 0.1f;
+    stage.world.Move(handle, At(hand[0], 0, 0));
+    stage.Run(1.0f / 64);
+  }
+  CHECK(asked == "palm" && !stage.world.TrailQuads().empty());
+  for (const auto& quad : stage.world.TrailQuads()) {
+    for (const auto& corner : quad.quad.corners)
+      CHECK((Near(corner.place[1], 0) || Near(corner.place[1], 0.25f)) && Near(corner.place[2], 0));
+  }
 }
 
 static void TestOrder() {
@@ -378,6 +426,7 @@ int main() {
   TestPictures();
   TestEmitter();
   TestFollowing();
+  TestPointOfTrail();
   TestOrder();
   TestShapes();
   return failures == 0 ? 0 : 1;

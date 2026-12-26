@@ -277,6 +277,7 @@ struct Scene {
     std::vector<Playing> playing; // those that follow him
     vexxed::Clip clip = vexxed::Clip::Count;
     float charging = 0; // seconds
+    std::vector<vexxed::Matrix> bones{}; // as they are at this moment
   };
   std::optional<VexxEffects> vexxEffects;
   bool isFlying = false;    // the player moves the camera instead
@@ -629,7 +630,7 @@ void LoadVexxEffects(vexxed::GameFiles& files, TextureCache& cache, Scene& scene
 // Starts them at their moments, and lets them move with his bones.
 class VexxEffectHost : public vexxed::LinkHost {
 public:
-  VexxEffectHost(Scene& scene, const std::vector<vexxed::Matrix>& bones) : m_scene(scene), m_bones(bones) {}
+  explicit VexxEffectHost(Scene& scene) : m_scene(scene) {}
 
   void Update(float passed) {
     auto& effects = *m_scene.vexxEffects;
@@ -674,7 +675,7 @@ public:
       const auto number = effects.numbers.find(start.file);
       if (start.target != effects.object || number == effects.numbers.end() || number->second == vexxed::ParticleLibrary::kNone)
         continue;
-      const auto handle = m_scene.effects->Start(number->second, Place(start));
+      const auto handle = m_scene.effects->Start(number->second, Place(start), start.MustMove(), FindPoint());
       if (start.MustMove())
         effects.playing.push_back({start, handle});
     }
@@ -700,20 +701,35 @@ private:
     trigger.name = name;
     m_scene.vexxEffects->runner.Handle(trigger, *this);
   }
-  vexxed::Matrix Place(const vexxed::EffectStart& start) const {
-    const auto& type = *m_scene.links->objects[m_scene.vexxEffects->object].type;
+  static vexxed::Matrix PlaceVexx(const Scene& scene) {
     vexxed::Matrix down = vexxed::kNoChange;
-    down[1][3] = -type.ground; // the hot points are measured from his middle, and Play::Place from the ground
-    const auto object = vexxed::Multiply(m_scene.vexx->play.Place(), down);
+    down[1][3] = -scene.links->objects[scene.vexxEffects->object].type->ground; // the hot points are measured from his middle, and Play::Place from the ground
+    return vexxed::Multiply(scene.vexx->play.Place(), down);
+  }
+  static vexxed::Matrix PlacePoint(const Scene& scene, std::size_t hotPoint) {
+    return vexxed::PlaceHotPoint(*scene.links->objects[scene.vexxEffects->object].type, hotPoint, PlaceVexx(scene),
+                                 &scene.levelCharacters[scene.vexx->number].character, scene.vexxEffects->bones);
+  }
+  vexxed::Matrix Place(const vexxed::EffectStart& start) const {
+    const auto object = PlaceVexx(m_scene);
     if (start.hotPoint < 0)
       return vexxed::PlaceEffect(start, object, nullptr);
-    const auto point = vexxed::PlaceHotPoint(type, static_cast<std::size_t>(start.hotPoint), object,
-                                             &m_scene.levelCharacters[m_scene.vexx->number].character, m_bones);
+    const auto point = PlacePoint(m_scene, static_cast<std::size_t>(start.hotPoint));
     return vexxed::PlaceEffect(start, object, &point);
+  }
+  // It lives longer than this object, but not longer than the scene.
+  vexxed::ParticleWorld::FindPoint FindPoint() const {
+    return [&scene = m_scene](const std::string& name) -> std::optional<vexxed::Vector> {
+      const auto& points = scene.links->objects[scene.vexxEffects->object].type->hotPoints;
+      const auto found = std::find_if(points.begin(), points.end(), [&](const auto& point) { return vexxed::SameName(point.name, name); });
+      if (found == points.end())
+        return std::nullopt;
+      const vexxed::Matrix place = PlacePoint(scene, static_cast<std::size_t>(found - points.begin()));
+      return vexxed::Vector{place[0][3], place[1][3], place[2][3]};
+    };
   }
 
   Scene& m_scene;
-  const std::vector<vexxed::Matrix>& m_bones;
 };
 
 // Without a part of the sky, the level can still be shown.
@@ -774,7 +790,7 @@ vexxed::Matrix PlaceLevelEffect(const Scene& scene, const Scene::LevelEffect& ef
 void MoveLevelEffects(Scene& scene, float passed) {
   for (auto& effect : scene.levelEffects) {
     if (effect.wait >= 0 && (effect.wait -= passed) <= 0) {
-      effect.handle = scene.effects->Start(effect.number, PlaceLevelEffect(scene, effect));
+      effect.handle = scene.effects->Start(effect.number, PlaceLevelEffect(scene, effect), effect.start.MustMove());
       effect.wait = effect.repeats != 0 ? std::max(effect.start.delay, 1 / 60.0f) : -1;
       effect.repeats -= effect.repeats > 0 ? 1 : 0;
     } else if (effect.character && effect.start.MustMove()) {
@@ -802,7 +818,7 @@ void FindLevelBox(Scene& scene) {
       }
     }
   };
-  for (const auto& [model, textures, places] : scene.level) {
+  for (const auto& [model, textures, places, opacities] : scene.level) {
     if (isEmpty(model))
       continue;
     add(model, places);
@@ -922,8 +938,10 @@ void MoveVexx(Scene& scene, const vexxed::CameraControls& controls, float passed
     face->Update(faceClips[static_cast<std::size_t>(clip)], before, now, settings.Get(clip).length, passed);
   }
   vexxed::MoveVertices(placed.character, bones, placed.vertices, face ? &*face : nullptr);
-  if (scene.vexxEffects)
-    VexxEffectHost(scene, bones).Update(passed);
+  if (scene.vexxEffects) {
+    scene.vexxEffects->bones = std::move(bones);
+    VexxEffectHost(scene).Update(passed);
+  }
   placed.places.clear();
   if (!play.IsCameraInside())
     placed.places.push_back(play.Place());

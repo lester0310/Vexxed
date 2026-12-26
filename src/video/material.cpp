@@ -98,11 +98,11 @@ Texture WhiteTexture() {
 }
 
 // The steps and their formulas are those of render_stage.cpp in Vexx Decompiled.
-void SetUpMaterial(const MaterialSet::Material& material, const std::vector<Film>& textures, float seconds) {
+void SetUpMaterial(const MaterialSet::Material& material, const std::vector<Film>& textures, float seconds, float opacity) {
   GXSetCullMode(material.twoSided ? GX_CULL_NONE : GX_CULL_FRONT);
   if (material.blending == MaterialSet::Blending::Holes) {
     GXSetZCompLoc(GX_FALSE);
-    GXSetAlphaCompare(GX_GEQUAL, 128, GX_AOP_AND, GX_LEQUAL, 255);
+    GXSetAlphaCompare(GX_GEQUAL, static_cast<u8>(128 * std::clamp(opacity, 0.0f, 1.0f)), GX_AOP_AND, GX_LEQUAL, 255);
   } else {
     GXSetZCompLoc(GX_TRUE);
     GXSetAlphaCompare(GX_ALWAYS, 0, GX_AOP_AND, GX_ALWAYS, 0);
@@ -159,6 +159,11 @@ void SetUpMaterial(const MaterialSet::Material& material, const std::vector<Film
     layers = steps;
     GXSetTevOrder(static_cast<GXTevStageID>(steps), GX_TEXCOORD_NULL, GX_TEXMAP_NULL, GX_COLOR0A0);
     SetUpStep(steps++, {{GX_CC_ZERO, GX_CC_CPREV, light, GX_CC_ZERO}, {GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_APREV}, scale}, 1);
+  }
+  constexpr int kMostSteps = 4; // each has its own constant for the opacity
+  if (opacity < 1 && steps < kMostSteps) {
+    GXSetTevOrder(static_cast<GXTevStageID>(steps), GX_TEXCOORD_NULL, GX_TEXMAP_NULL, GX_COLOR_NULL);
+    SetUpStep(steps++, {{GX_CC_ZERO, GX_CC_ZERO, GX_CC_ZERO, GX_CC_CPREV}, {GX_CA_ZERO, GX_CA_APREV, GX_CA_KONST, GX_CA_ZERO}}, opacity);
   }
   GXSetNumTevStages(static_cast<u8>(steps));
   GXSetNumTexGens(static_cast<u8>(layers));

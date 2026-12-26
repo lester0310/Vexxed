@@ -51,6 +51,7 @@ void SetUpVertices(const Model::Vertices& vertices, bool hasPlaces) {
 struct View {
   Matrix matrix; // from the model to the camera
   ViewArea area;
+  float opacity = 1;
 };
 using Views = std::vector<View>;
 
@@ -106,15 +107,16 @@ void DrawStrips(const Model& model, const std::vector<Film>& textures, std::span
   }
   static std::vector<std::uint8_t> commands; // keeps its memory for the next time
   std::optional<std::size_t> material, vertices;
+  const float opacity = views[0].opacity; // only what is drawn alone can have one
   for (const Model::Strips& strips : model.strips) {
-    if ((model.materials[strips.material].blending == Model::Blending::Transparent) != transparent)
+    if ((opacity < 1 || model.materials[strips.material].blending == Model::Blending::Transparent) != transparent)
       continue;
     for (std::size_t i = 0; i < views.size(); ++i) {
       const View& view = views[i];
       if (!view.area.CanSee(strips.low, strips.high))
         continue;
       if (material != strips.material)
-        SetUpMaterial(model.materials[strips.material], textures, seconds);
+        SetUpMaterial(model.materials[strips.material], textures, seconds, opacity);
       if (vertices != strips.vertices)
         SetUpVertices(model.vertices[strips.vertices], isCopied);
       material = strips.material;
@@ -163,7 +165,7 @@ void DrawSortedTriangles(const Model& model, const std::vector<Film>& textures, 
     auto last = first;
     while (last != items.end() && last - first < kMostTriangles && last->triangle->material == material)
       ++last;
-    SetUpMaterial(model.materials[material], textures, seconds);
+    SetUpMaterial(model.materials[material], textures, seconds, place.opacity);
     GXSetCullMode(GX_CULL_NONE);
     GXBegin(GX_TRIANGLES, kFormat, static_cast<u16>((last - first) * 3));
     for (; first != last; ++first) {
@@ -191,6 +193,8 @@ void DrawAll(const std::vector<std::pair<const Model*, const std::vector<Film>*>
   GXInvalidateVtxCache(); // the vertices can have changed since the last frame
   SetUpFixedLight();
   GXSetZMode(GX_TRUE, GX_LEQUAL, GX_TRUE);
+  // Particles that shine could have been drawn before.
+  GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR);
   Views visible;
   for (std::size_t i = 0; i < models.size(); ++i) {
     const auto& [model, textures] = models[i];
@@ -198,7 +202,7 @@ void DrawAll(const std::vector<std::pair<const Model*, const std::vector<Film>*>
     const bool isCopied = views[i].size() > 1;
     visible.clear();
     std::copy_if(views[i].begin(), views[i].end(), std::back_inserter(visible), [&](const View& view) {
-      return std::any_of(model->strips.begin(), model->strips.end(),
+      return view.opacity >= 1 && std::any_of(model->strips.begin(), model->strips.end(),
                          [&](const auto& strips) { return view.area.CanSee(strips.low, strips.high); });
     });
     for (std::size_t first = 0; first < visible.size(); first += kMostPlaces) {
@@ -226,12 +230,12 @@ void DrawAll(const std::vector<std::pair<const Model*, const std::vector<Film>*>
     const bool hasTransparent = !model.triangles.empty() || std::any_of(model.strips.begin(), model.strips.end(), [&](const auto& strips) {
       return model.materials[strips.material].blending == Model::Blending::Transparent;
     });
-    if (!hasTransparent)
-      continue;
     const std::array<float, 3> middle = {(model.low[0] + model.high[0]) / 2, (model.low[1] + model.high[1]) / 2,
                                          (model.low[2] + model.high[2]) / 2};
-    for (const View& view : views[i])
-      items.push_back({Transform(view.matrix, middle)[2], i, &view});
+    for (const View& view : views[i]) {
+      if (hasTransparent || view.opacity < 1)
+        items.push_back({Transform(view.matrix, middle)[2], i, &view});
+    }
   }
   for (std::size_t i = 0; i < characters.size(); ++i) {
     const Character& character = characters[i].character;
@@ -280,12 +284,14 @@ void DrawModels(const std::vector<PlacedModel>& models, const std::vector<Placed
   const auto addViews = [&](const std::vector<Matrix>& places) -> Views& {
     Views& out = views.emplace_back();
     for (const Matrix& place : places)
-      out.push_back(everything ? View{Multiply(camera, place), ViewArea::Everything()} : MakeView(Multiply(camera, place)));
+      out.push_back(everything ? View{Multiply(camera, place), ViewArea::Everything(), 1} : MakeView(Multiply(camera, place)));
     return out;
   };
   for (const PlacedModel& placed : models) {
     list.emplace_back(&placed.model, &placed.textures);
-    addViews(placed.places); // DrawStrips finds out which pieces can be seen
+    Views& added = addViews(placed.places); // DrawStrips finds out which pieces can be seen
+    for (std::size_t i = 0; i < std::min(added.size(), placed.opacities.size()); ++i)
+      added[i].opacity = placed.opacities[i];
   }
   for (const PlacedCharacter& placed : characters) {
     // The box around the character as it is at this moment

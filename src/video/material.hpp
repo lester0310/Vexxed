@@ -13,8 +13,8 @@ namespace vexxed {
 Texture WhiteTexture();
 
 // `textures` are those that the model names, in the same order. They must stay in memory until the frame
-// has been drawn. `seconds` chooses the picture of those that move.
-void SetUpMaterial(const MaterialSet::Material& material, const std::vector<Film>& textures, float seconds);
+// has been drawn. `seconds` chooses the picture of those that move. `opacity`: of the whole model
+void SetUpMaterial(const MaterialSet::Material& material, const std::vector<Film>& textures, float seconds, float opacity = 1);
 
 // Call this after the last model, so that the materials do not change what is drawn next.
 void FinishMaterials();

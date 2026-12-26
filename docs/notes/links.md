@@ -77,8 +77,9 @@ left one is applied first.
 - A hot point with a number that the type does not have gives the origin of the level. That is a mistake in the data, not a place.
 - After this comes the matrix of the effect's own first item, if it has one (`effect.cpp`, `Spawn`): item first, then this matrix.
 - **Hot points** ("dummies", `hot_points.cpp`): `HotPs` with `HotP` + name in the `.atr`; `Bone` is the number of the bone, `Link` only
-  its name, `Pos` the place. With a bone and a model that is animated, the matrix is that of the bone, and `Pos` is a place in the
-  model at rest that moves with the bone like a vertex (`GetHotPoint`, `EvaluateHotPoints`). Otherwise `Pos` is relative to the
+  its name, `Pos` the place. With a bone and a model that is animated, `Pos` is measured from the bone, in the directions of the
+  bone. The turn is how far the bone has turned since the model was at rest (`GetHotPoint`, `EvaluateHotPoints`; the matrices of the
+  bones there are those that move the vertices). `end_blade_r` of Vexx shows it: it is 0.72 m from his glove, towards the hand. Otherwise `Pos` is relative to the
   object, with its scale and turn.
 
 ### When it ends

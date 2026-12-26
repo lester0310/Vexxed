@@ -168,10 +168,14 @@ void ParticleEffects::Draw(const Mtx view, float seconds, bool everything) {
   DrawTrails(view, everything);
   if (m_models.empty())
     return;
-  for (PlacedModel& model : m_models)
+  for (PlacedModel& model : m_models) {
     model.places.clear();
-  for (const auto& [model, place] : m_world.Models())
+    model.opacities.clear();
+  }
+  for (const auto& [model, place, opacity] : m_world.Models()) {
     m_models[model].places.push_back(place);
+    m_models[model].opacities.push_back(opacity);
+  }
   DrawModels(m_models, {}, view, seconds, everything);
 }
 

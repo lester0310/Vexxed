@@ -89,7 +89,10 @@ The disc uses 13 of the 22 shapes: point, circle, line, ball edge, rectangle (al
 - **Scale:** the formula if there is one, otherwise from `scale` to `endScale` over the lifetime. -1 keeps an axis as it is.
 - **Alpha:** the formula (0 to 1) times fade in, fade out and the fade of the parent.
 - **Collision:** only if one of the links has the cause `Collided`. The radius is `collisionRadius` times the third scale.
-- **Parent:** with `followsParent` the particle moves with its emitter, otherwise it stays where it appeared.
+- **Parent:** with `followsParent` the particle moves with its emitter, otherwise it stays where it appeared. The first particle of
+  an effect has no parent: it goes with its object if `FollowActor` says so, whatever `followsParent` is (`CParticle::Spawn`).
+- **Models** as particles, such as the blades of Vexx's gloves, use the blending of their own materials, not that of the particle,
+  and fade with the opacity of the particle (`Render3DDisplay`).
 
 ### Colors
 
@@ -188,8 +191,8 @@ text file, `data\swooshes\swooshes.swh`, and its values have names. 27 particles
   `SIZE_END`. With `FADE_ALL` the whole trail ends after `TIME_END_ALL`. When the particle is gone, the rest ends by itself.
 - **Texture:** `TYPE` 0 stretches it over the whole trail, 1 repeats it every `TEX_WIDTH` meters, 2 counts the pieces. `TEXTYPE` 2 has
   no texture. **Inferred:** it is repeated outside its edges.
-- **Hot points:** eight trails name one (`HOTPOINT_NAME`), and then lie between the particle and this point of its object. The
-  calculation knows this, but nothing gives it the point yet.
+- **Hot points:** eight trails name one (`HOTPOINT_NAME`), and then lie between the particle and this point of its object. Vexx's
+  blows use seven of them, from the claws to the palm. Without the point, such a trail would be meters wide.
 - They are drawn after the particles, without changing the depth, and the fog is black for all of them.
 
 ## In a level
