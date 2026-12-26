@@ -138,7 +138,7 @@ goal = "The game starts and shows its title screen and menus."
   [[milestone.task]]
   title = "Textures, materials and render stages"
   status = "doing"
-  note = "Fixed models are drawn with their textures and baked light, and characters move with their animations under a simple lamp. Moving textures such as water play. Missing: reflections, extra layers, sliding textures and the lights of the game."
+  note = "Fixed models are drawn with their textures and baked light, and characters move with their animations under a simple lamp. Moving textures such as water play, and reflections, masks and details are drawn. Missing: the lights of the game, shadows and fog. Not compared with the original yet."
 
   [[milestone.task]]
   title = "Controller and keyboard input"
