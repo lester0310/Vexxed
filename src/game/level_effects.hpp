@@ -95,7 +95,7 @@ struct LinkedLevel {
     std::map<std::string, std::string> expressions; // see ExpressionNames::Files
     std::optional<TextPart> creature; // all its settings, if its code starts with "Creature:" or "Bosses:"
     std::optional<TextPart> widget;   // the same for a text or picture of a menu: its code is "Widget". Also for what hands out texts, see text_iterator.hpp
-    std::optional<TextPart> camera;   // the same for what pulls the camera: "CameraAttractor", see camera_shots.hpp. "CameraCircle" and "CameraPath", too
+    std::optional<TextPart> camera;   // the same for what pulls the camera: "CameraAttractor", see camera_shots.hpp. "CameraCircle", "CameraPath" and "CameraVector", too
     std::optional<TextPart> portal;   // the same for "Portal", see portals.hpp
     std::optional<TextPart> referee;  // the same for that of the small game with rings, see ring_game.hpp
     Vector middle{}, size{};          // of the box around its model

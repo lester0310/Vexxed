@@ -60,6 +60,8 @@ CameraShots::CameraShots(const LinkedLevel& level) {
     one.toOff = static_cast<float>(Read(object, "timetoturnoff", 0));
     one.pullsTarget = Read(object, "affectstarget", 0) != 0;
     one.isCinematic = Read(object, "cinematicpriority", 0) != 0;
+    one.holdsPlayer = Read(object, "preventusercameracontrol", 1) != 0;
+    one.backAfter = static_cast<float>(Read(object, "turnbackoncountdown", 0));
     if ((one.isCircle = SameName(object.type->code, "CameraCircle"))) {
       one.radius = object.scale[0] / 2;
       one.above = static_cast<float>(Read(object, "playercameravertoffset", 0));
@@ -68,9 +70,13 @@ CameraShots::CameraShots(const LinkedLevel& level) {
     if (SameName(object.type->code, "CameraPath")) {
       if (Read(object, "behavior", 0) != 0)
         continue;
-      one.holdsPlayer = Read(object, "preventusercameracontrol", 1) != 0;
       if (const LevelPath* path = level.FindPath(object.pathId))
         one.path = path->WithLengthOne();
+    }
+    if (SameName(object.type->code, "CameraVector")) {
+      one.offset = Transform(object.place, {0, 0, -1}) - Transform(object.place, {});
+      one.hitsWalls = Read(object, "camcollisionwhileactive", 0) != 0;
+      one.pullsTarget = false; // as in the original, also with the setting
     }
     m_attractors.push_back(std::move(one));
   }
@@ -106,7 +112,7 @@ Vector CameraShots::Blend(bool ofTarget, const Vector& usual) const {
   for (const Attractor& one : m_attractors)
     if (one.pullsTarget == ofTarget && one.strength.Get() > 0) {
       const float strength = one.strength.Get();
-      const int priority = (ofTarget ? 1 : 2) + (one.isCinematic ? 1 : 0);
+      const int priority = one.offset ? 1 : (ofTarget ? 1 : 2) + (one.isCinematic ? 1 : 0);
       pulls.push_back({one.place, strength, priority});
     }
   std::array<float, 3> left{1, 1, 1}; // of the weaker kinds
@@ -164,7 +170,25 @@ void CameraShots::StepTarget(const Vector& wanted) {
   m_lastWanted = wanted;
 }
 
-std::optional<CameraShots::Shot> CameraShots::Update(float seconds, const LevelLinks& links, const Shot& usual) {
+void CameraShots::SetPlayerTurns(bool turns) {
+  m_playerTurned = m_playerTurns;
+  m_playerTurns = turns;
+}
+
+// TurnOn, and CameraBehaviorTurnOff
+void CameraShots::Switch(Attractor& one, bool isOn, bool& cutsEye, bool& cutsTarget) {
+  if (one.isOn == isOn)
+    return;
+  one.isOn = isOn;
+  const float time = isOn ? one.toStrongest : one.toOff;
+  one.strength.Go(isOn ? one.strongest : 0, time);
+  if (isOn ? time <= 0 : time < 0)
+    (one.pullsTarget ? cutsTarget : cutsEye) = true;
+  if (!isOn && time >= 0 && !one.pullsTarget && m_hasEye)
+    m_end = m_eye;
+}
+
+std::optional<CameraShots::Shot> CameraShots::Update(float seconds, const LevelLinks& links, const Shot& usual, const Surroundings& around) {
   constexpr float kNear = 0.05f; // from here on it is the usual camera again
   m_roll.Update(seconds);
   m_width.Update(seconds);
@@ -172,18 +196,33 @@ std::optional<CameraShots::Shot> CameraShots::Update(float seconds, const LevelL
   for (Attractor& one : m_attractors) {
     one.strength.Update(seconds);
     const LevelLinks::State& state = links.Get(one.object);
-    const bool isOn = state.isOn && !state.isRemoved;
-    if (!one.isCircle)
+    const bool wants = state.isOn && !state.isRemoved, wasOn = one.isOn;
+    // PutOnStandby, HandleUserControlEnds and UpdateStandbyState
+    if (std::exchange(one.wasOn, wants) != wants) {
+      one.waits = false;
+      one.back = 0;
+      Switch(one, wants, cutsEye, cutsTarget);
+    } else if (m_playerTurns && !m_playerTurned && one.isOn) {
+      one.waits = one.backAfter > 0;
+      Switch(one, false, cutsEye, cutsTarget);
+    } else if (!m_playerTurns && m_playerTurned && (one.waits || one.back > 0)) {
+      one.waits = false;
+      one.back = one.backAfter;
+    } else if (one.back > 0 && (one.back -= seconds) <= 0) {
+      Switch(one, true, cutsEye, cutsTarget);
+    }
+    if (one.offset) {
+      one.place = around.followed + *one.offset;
+      if (one.hitsWalls && one.isOn && around.world) {
+        constexpr float kRadius = 0.15f;
+        if (const auto wall = around.world->FindHit(around.followed, *one.offset, kRadius))
+          one.place = around.followed + *one.offset * wall->fraction;
+      }
+    } else if (!one.isCircle) {
       one.place = one.path ? one.path->Position(state.told) : state.position;
-    else if (isOn || one.strength.Get() > 0)
-      Circle(one, isOn && !one.isOn ? 0 : seconds, links, usual);
-    if (isOn == one.isOn)
-      continue;
-    one.isOn = isOn;
-    const float time = isOn ? one.toStrongest : one.toOff;
-    one.strength.Go(isOn ? one.strongest : 0, time);
-    if (isOn ? time <= 0 : time < 0)
-      (one.pullsTarget ? cutsTarget : cutsEye) = true;
+    } else if (one.isOn || one.strength.Get() > 0) {
+      Circle(one, one.isOn && !wasOn ? 0 : seconds, links, usual);
+    }
   }
   const auto pulls = [&](bool ofTarget) {
     return std::any_of(m_attractors.begin(), m_attractors.end(), [&](const Attractor& one) { return one.pullsTarget == ofTarget && one.strength.Get() > 0; });

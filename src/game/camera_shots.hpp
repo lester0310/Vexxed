@@ -9,12 +9,17 @@
 //   SCALE  the width of the circle                    PLAYERCAMERAVERTOFFSET  how far the camera is above him
 //   PLAYERCAMERAHORZOFFSET  by how many degrees it may be beside him
 // An object of the kind "CameraPath" is an attractor that moves along its path. A "LineMonitor" tells it how far, see sensors.hpp.
-//   PREVENTUSERCAMERACONTROL 0  the player can still turn the camera
 //   BEHAVIOR  0; the others (it moves by itself, or follows somebody) are not supported, and do nothing
-// Without graphics. The rules follow CameraBehavior.cpp, CameraPointAttractBehavior.cpp, CameraPathBehavior.cpp, CameraCircleBehavior.cpp and BlendedCamera.cpp of Vexx
+// An object of the kind "CameraVector" keeps the camera at the same distance and side of whom it follows: as deep as the object, behind it.
+// For all of them:
+//   PREVENTUSERCAMERACONTROL 0  the player can still turn the camera. Then they let go of it
+//   TURNBACKONCOUNTDOWN  so many seconds after he has turned it they take it again; 0 or less: they do not
+//   CAMCOLLISIONWHILEACTIVE 1  walls stop the camera (only "CameraVector")
+// Without graphics. The rules follow CameraBehavior.cpp, CameraPointAttractBehavior.cpp, CameraPathBehavior.cpp, CameraCircleBehavior.cpp, CameraVectorBehavior.cpp and BlendedCamera.cpp of Vexx
 // Decompiled. See docs/notes/scenes.md.
 #pragma once
 
+#include "collision/solid_world.hpp"
 #include "files/matrix.hpp"
 #include "files/vector.hpp"
 #include "game/level_effects.hpp"
@@ -22,6 +27,7 @@
 
 #include <cstddef>
 #include <optional>
+#include <utility>
 #include <vector>
 
 namespace vexxed {
@@ -51,8 +57,17 @@ public:
   explicit CameraShots(const LinkedLevel& level);
 
   void Handle(const LinkEvent& event); // "Camera"
+  // What the camera follows, and the walls. Without walls, nothing stops it
+  struct Surroundings {
+    Vector followed{};
+    const SolidWorld* world = nullptr;
+  };
   // Once a frame, after the links. `usual`: the camera without a scene. Nothing if that is all there is to show
-  std::optional<Shot> Update(float seconds, const LevelLinks& links, const Shot& usual);
+  std::optional<Shot> Update(float seconds, const LevelLinks& links, const Shot& usual, const Surroundings& around);
+  // Once a frame, before Update: whether the player turns the camera now
+  void SetPlayerTurns(bool turns);
+  // From here the usual camera goes on, because something has just let go of it. Only once
+  std::optional<Vector> TakeEnd() { return std::exchange(m_end, std::nullopt); }
   // Whether a scene has the camera, so that the player cannot turn it
   bool IsActive() const;
 
@@ -66,7 +81,13 @@ private:
     std::optional<LevelPath> path{}; // of the length 1
     float radius = 0, above = 0, mostBeside = 0; // of a circle; degrees
     float angle = 0; // where the camera is on it now, around the vertical axis
-    bool isOn = false;
+    std::optional<Vector> offset{}; // of a "CameraVector", from what the camera follows
+    bool hitsWalls = false;
+    float backAfter = 0; // seconds
+    bool wasOn = false;  // what the links wanted
+    bool isOn = false;   // also not while the player has the camera
+    bool waits = false;  // for the player to stop turning
+    float back = 0;      // until it takes the camera again; 0: it does not
     EasedValue strength{0};
     Vector place{}; // where it pulls to at this moment
   };
@@ -78,11 +99,14 @@ private:
 
   // `usual`: what the camera would do without attractors
   Vector Blend(bool ofTarget, const Vector& usual) const;
+  void Switch(Attractor& one, bool isOn, bool& cutsEye, bool& cutsTarget);
   void Circle(Attractor& one, float seconds, const LevelLinks& links, const Shot& usual) const;
   void StepEye(const Vector& wanted);
   void StepTarget(const Vector& wanted);
 
   std::vector<Attractor> m_attractors;
+  bool m_playerTurns = false, m_playerTurned = false; // now and in the frame before
+  std::optional<Vector> m_end;
   EasedValue m_roll{0}, m_width{kUsualWidth}; // degrees; `m_width`: from the left to the right of a 4:3 picture
   static const float kUsualWidth;
   bool m_hasEye = false, m_hasTarget = false; // they are not (or not yet again) where they usually are
