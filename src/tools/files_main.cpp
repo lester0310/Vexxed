@@ -19,9 +19,12 @@
 #include "files/sound.hpp"
 #include "files/texture.hpp"
 #include "game/level_effects.hpp"
+#include "movies/movie_picture.hpp"
+#include "movies/movies.hpp"
 #include "particles/particle_library.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -596,12 +599,65 @@ int SaveSound(const vexxed::SoundFiles& files, const std::string& name, const st
   return 0;
 }
 
+// Decodes all pictures and all sound.
+bool CheckMovie(vexxed::MovieFile& movie, std::string& error) {
+  const vexxed::MovieFile::Info about = movie.About();
+  vexxed::MoviePictureDecoder decoder;
+  vexxed::Texture picture;
+  std::vector<std::int16_t> samples;
+  std::uint64_t frames = 0;
+  std::chrono::steady_clock::duration time{};
+  while (movie.HasNext()) {
+    const auto part = movie.ReadNext(error);
+    const auto start = std::chrono::steady_clock::now();
+    if (!part || !decoder.Decode(part->pixels.data(), part->pixels.size(), about.width, about.height, picture, error))
+      return false;
+    time += std::chrono::steady_clock::now() - start;
+    for (const auto& track : part->sound) {
+      samples.clear();
+      if (!vexxed::DecodeMovieSound(track, about.channels, samples, error))
+        return false;
+      frames += samples.size() / 2;
+    }
+  }
+  if (frames != std::uint64_t{about.samples} * about.tracks) {
+    error = "the sound has another length than the movie says";
+    return false;
+  }
+  std::printf("            is complete; one picture takes %.2f ms\n", std::chrono::duration<double, std::milli>(time).count() / about.pictures);
+  return true;
+}
+
+// `text`: only movies with this text in their name. If it is "check", all movies are decoded, too.
+int ListMovies(const vexxed::GameDisc& disc, const std::string& text) {
+  const bool check = text == "check";
+  int damaged = 0;
+  for (const auto& [name, size] : vexxed::ListMovies(disc)) {
+    if (!check && name.find(text) == std::string::npos)
+      continue;
+    std::string error;
+    auto opened = disc.OpenFile(name);
+    auto movie = opened ? vexxed::MovieFile::Open(opened->read, opened->size, error) : std::nullopt;
+    if (movie) {
+      const auto& about = movie->About();
+      std::printf("%10u  %-28s %ux%u, %u pictures, %g a second, %.2f seconds; sound: %u channels, %u Hz, %.2f seconds, %u tracks\n", size, name.c_str(),
+                  about.width, about.height, about.pictures, static_cast<double>(about.picturesPerSecond), static_cast<double>(about.Seconds()),
+                  about.channels, about.rate, about.rate != 0 ? static_cast<double>(about.samples) / about.rate : 0.0, about.tracks);
+      if (!check || CheckMovie(*movie, error))
+        continue;
+    }
+    ++damaged;
+    std::printf("%s: %s\n", name.c_str(), error.empty() ? "cannot be read" : error.c_str());
+  }
+  return damaged == 0 ? 0 : 1;
+}
+
 } // namespace
 
 int main(int argc, char* argv[]) {
   const std::string command = argc > 2 ? argv[2] : "";
   const bool extract = command == "extract";
-  if ((command != "list" && command != "check" && command != "links" && command != "effects" && command != "models" && command != "animations" && command != "levels" && command != "sounds" && command != "sound" && !extract) ||
+  if ((command != "list" && command != "check" && command != "links" && command != "effects" && command != "models" && command != "animations" && command != "levels" && command != "sounds" && command != "sound" && command != "movies" && !extract) ||
       (extract && argc < 4) || (command == "sound" && argc < 5)) {
     std::fprintf(stderr, "Usage: vexxed-files <disc image> list [text]\n"
                          "       vexxed-files <disc image> check\n"
@@ -611,6 +667,7 @@ int main(int argc, char* argv[]) {
                          "       vexxed-files <disc image> links\n"
                          "       vexxed-files <disc image> effects [text]\n"
                          "       vexxed-files <disc image> sounds [text]\n"
+                         "       vexxed-files <disc image> movies [text | check]\n"
                          "       vexxed-files <disc image> sound <name or number> <file.wav>\n"
                          "       vexxed-files <disc image> extract <folder> [text]\n"
                          "text: only files with this text in their name\n");
@@ -621,6 +678,8 @@ int main(int argc, char* argv[]) {
   const auto disc = vexxed::GameDisc::Open(argv[1], error);
   if (!disc)
     return Fail(error);
+  if (command == "movies")
+    return ListMovies(*disc, argc > 3 ? argv[3] : "");
   auto archive = disc->OpenArchive(error);
   if (!archive)
     return Fail(error);
