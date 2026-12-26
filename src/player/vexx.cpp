@@ -548,6 +548,8 @@ void Vexx::PressJumpAtLedge(const SolidWorld& world, const VexxControls& control
     m_grabDelay = kDropDelay;
   } else if (CanPullUp(world)) {
     constexpr float kBelowHands = 0.7f;
+    m_hungAt = position;
+    m_pullUpPart = 0;
     position = m_hands.Middle() - Vector{0, kBelowHands, 0};
     m_pullUpStart = position[1];
     Change(Action::PullUp);
@@ -612,6 +614,8 @@ void Vexx::MoveHand(const VexxSettings& settings, const SolidWorld& world) {
 void Vexx::PullUp(const VexxSettings& settings) {
   const float part = m_actionTime / settings.Get(Clip::PullUp).length;
   position[1] = m_pullUpStart + At(settings.ledge.pullUp, part);
+  m_pullUpPart = std::min(part, 1.0f);
+  m_pullUpHeight = At(settings.ledge.pullUp, 1);
   if (part < 1)
     return;
   onGround = true;
@@ -619,6 +623,26 @@ void Vexx::PullUp(const VexxSettings& settings) {
   m_isSlippery = false;
   m_friction = 1;
   Change(m_crouchHeld ? Action::Crouch : Action::Idle);
+}
+
+std::optional<std::array<Vector, 2>> Vexx::PullUpEnds() const {
+  if (action != Action::PullUp)
+    return std::nullopt;
+  return std::array{m_hungAt, Vector{position[0], m_pullUpStart + m_pullUpHeight, position[2]}};
+}
+
+Vector Vexx::CameraTarget() const {
+  const auto ends = PullUpEnds();
+  if (!ends)
+    return position;
+  const auto smooth = [](float x) {
+    x = std::clamp(x, 0.0f, 1.0f);
+    return x * x * (3 - 2 * x);
+  };
+  constexpr float kUpUntil = 0.6f, kOverFrom = 0.4f;
+  const float up = smooth(m_pullUpPart / kUpUntil), over = smooth((m_pullUpPart - kOverFrom) / (1 - kOverFrom));
+  const Vector way = (*ends)[1] - (*ends)[0];
+  return (*ends)[0] + Vector{way[0] * over, way[1] * up, way[2] * over};
 }
 
 // LandFromFallMode

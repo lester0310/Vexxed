@@ -9,6 +9,7 @@
 #include "files/matrix.hpp"
 #include "files/vector.hpp"
 
+#include <array>
 #include <optional>
 
 namespace vexxed {
@@ -32,8 +33,11 @@ public:
   // One step of the game, a sixtieth of a second. `velocity`: that of the target. `ahead`: only under water, where it
   // looks. Then the camera stays right behind it, also if it goes up or down.
   // `isAtSurface`: it floats on water, and the camera must stay above that.
+  // `ends`: it climbs over an edge from the first to the second place. The camera does not come closer because of the edge
+  // as long as it sees one of them.
   void Step(const SolidWorld& world, const Vector& target, const Vector& velocity, const FollowControls& controls,
-            const std::optional<Vector>& ahead = {}, bool isAtSurface = false);
+            const std::optional<Vector>& ahead = {}, bool isAtSurface = false,
+            const std::optional<std::array<Vector, 2>>& ends = {});
 
   // The ground carries the target up or down, and the camera goes with it. The original camera does not, and is under the
   // floor of a fast lift.
@@ -44,7 +48,8 @@ public:
 
 private:
   Vector PlaceBehind(const Vector& target, const Vector& ahead, const FollowControls& controls);
-  void StayInFrontOfWalls(const SolidWorld& world, const Vector& target, const FollowControls& controls);
+  void StayInFrontOfWalls(const SolidWorld& world, const Vector& target, const FollowControls& controls,
+                          const std::optional<std::array<Vector, 2>>& ends);
 
   Vector m_place{};             // where it would be without walls
   float m_room = kDistance;     // how far from the target the walls let it be

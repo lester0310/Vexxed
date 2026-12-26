@@ -73,7 +73,8 @@ void FollowCamera::Rise(float height) {
 float FollowCamera::Yaw() const { return std::atan2(eye[0] - lookAt[0], eye[2] - lookAt[2]); }
 
 void FollowCamera::Step(const SolidWorld& world, const Vector& target, const Vector& velocity, const FollowControls& controls,
-                        const std::optional<Vector>& underWater, bool isAtSurface) {
+                        const std::optional<Vector>& underWater, bool isAtSurface,
+                        const std::optional<std::array<Vector, 2>>& ends) {
   const float speed = Length(velocity);
 
   // Where it looks. UpdateCameraTrackingPosition and UpdateLookatYBlend
@@ -106,7 +107,7 @@ void FollowCamera::Step(const SolidWorld& world, const Vector& target, const Vec
 
   if (underWater) {
     m_place = PlaceBehind(target, *underWater, controls);
-    return StayInFrontOfWalls(world, target, controls);
+    return StayInFrontOfWalls(world, target, controls, ends);
   }
   m_underWaterTurn = m_underWaterHeight = 0;
   // Where it goes. CalculateDesiredPosition
@@ -130,7 +131,7 @@ void FollowCamera::Step(const SolidWorld& world, const Vector& target, const Vec
   m_turnSpeed = Blend(m_turnSpeed, controls.turnRight * kTurnSpeed, 0.75f);
   const float turn = -(m_turnSpeed * kStep + controls.degreesRight * kRadians); // to the right is towards smaller angles
   m_place = target + Turn(next - target, turn);
-  StayInFrontOfWalls(world, target, controls);
+  StayInFrontOfWalls(world, target, controls, ends);
 }
 
 // CalculateDesiredPositionVectorRelativeToFocusActor: it goes around him to the place behind him, first quickly, then
@@ -150,15 +151,20 @@ Vector FollowCamera::PlaceBehind(const Vector& target, const Vector& ahead, cons
   return target + (now * std::cos(step) + side * std::sin(step)) * kWanted + Vector{0, m_underWaterHeight, 0};
 }
 
-void FollowCamera::StayInFrontOfWalls(const SolidWorld& world, const Vector& target, const FollowControls& controls) {
+void FollowCamera::StayInFrontOfWalls(const SolidWorld& world, const Vector& target, const FollowControls& controls,
+                                      const std::optional<std::array<Vector, 2>>& ends) {
   // In front of the walls: closer at once, but farther away only little by little
   constexpr float kRadius = 0.25f; // more than the nearest thing that the camera shows
   constexpr float kAwaySpeed = 6;
   // From his head, so that something low beside him is not in the way
-  const Vector head = target + Vector{0, 0.3f, 0};
+  constexpr Vector kHead = {0, 0.3f, 0};
+  const Vector head = target + kHead;
   const Vector movement = m_place - head;
   const float whole = Length(movement);
-  const auto hit = world.FindHit(head, movement, kRadius);
+  auto hit = world.FindHit(head, movement, kRadius);
+  const auto isSeen = [&](const Vector& end) { return !world.FindHit(end + kHead, m_place - end - kHead, kRadius); };
+  if (hit && ends && (isSeen((*ends)[0]) || isSeen((*ends)[1])))
+    hit.reset();
   const float room = hit ? whole * hit->fraction : whole;
   m_room = std::min(m_room + kAwaySpeed * kStep, room);
   eye = head + Direction(movement, {}) * m_room;

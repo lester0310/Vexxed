@@ -58,6 +58,30 @@ std::vector<VexxSound> ReadSounds(const TextPart* lists, const std::string& anim
   return sounds;
 }
 
+// The shot of the ground blast: its animation sets the channel 19 + 1, the speed upwards, at a certain moment.
+void ReadRecoil(const TextPart* lists, VexxSettings& settings) {
+  constexpr int kUpSpeed = 19;
+  if (!lists)
+    return;
+  for (const TextPart& list : lists->parts) {
+    if (list.name != "links" || FileName(list.text) != settings.Get(Clip::GroundBlast).file)
+      continue;
+    for (const TextPart& link : list.parts) {
+      const TextPart* const cause = link.Find("cause");
+      const TextPart* const events = link.Find("events");
+      if (!cause || !events || cause->text != "Time")
+        continue;
+      for (const TextPart& event : events->parts) {
+        const TextPart *const channel = event.Find("tach"), *const value = event.Find("v"), *const time = cause->Find("time");
+        if (event.text != "ChCh" || !channel || channel->Number() != kUpSpeed || !value || !time)
+          continue;
+        settings.blastShotTime = static_cast<float>(std::clamp(time->Number(), 0.0, 10.0));
+        settings.blastRecoil = static_cast<float>(std::clamp(value->Number(), 0.0, 100.0));
+      }
+    }
+  }
+}
+
 } // namespace
 
 std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file, std::string& error) {
@@ -230,6 +254,7 @@ std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file
     if (speed && speed->Number() > 0)
       settings.Get(clip).speed = static_cast<float>(speed->Number());
   }
+  ReadRecoil(actor->Find("link_lists"), settings);
   settings.Get(Clip::Run).speed = 1.15f; // from the code: UpdateWalkAnimPair in player_claw_spin.cpp
   return settings;
 }

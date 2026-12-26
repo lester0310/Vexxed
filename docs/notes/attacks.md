@@ -33,7 +33,9 @@ These times and speeds come from `jinx.atr`; `VexxSettings` reads them.
   this way from the animation and moves him with it, so that walls still stop him.
 - **Uppercut:** the animation carries him up as well, about 3.75.
 - **Kick:** 18 up, three times the gravity on the way up, no speed to the side at first.
-- **Ground blast:** he stops in the air for 0.33 s, then falls.
+- **Ground blast:** he stops in the air for 0.33 s and sinks a little. At 0.533 s he shoots down, and this pushes him up with a speed of 8; only
+  then he falls. The push is not in the code but in `jinx.atr`: a link of the animation sets the channel 20, his speed upwards (`ReadRecoil`).
+  **Missing:** the camera looks 1.5 lower meanwhile, and its picture gets wider.
 
 ## 3. His effects
 

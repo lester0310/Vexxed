@@ -55,8 +55,9 @@ void Play::Update(const VexxSettings& settings, const SolidWorld& world, const V
     m_vexx.Step(settings, world, now, m_camera.Yaw());
     if (m_vexx.action != before)
       m_changes.push_back({before, m_vexx.action, m_vexx.onGround});
-    m_camera.Step(world, m_vexx.position, m_vexx.velocity, {camera.turnRight, camera.turnUp, m_degreesRight, m_degreesUp},
-                  m_vexx.IsUnderWater() ? std::optional(m_vexx.Ahead()) : std::nullopt, m_vexx.IsAtSurface());
+    m_camera.Step(world, m_vexx.CameraTarget(), m_vexx.velocity, {camera.turnRight, camera.turnUp, m_degreesRight, m_degreesUp},
+                  m_vexx.IsUnderWater() ? std::optional(m_vexx.Ahead()) : std::nullopt, m_vexx.IsAtSurface(),
+                  m_vexx.PullUpEnds());
     m_jump = m_attack = false;
     m_degreesRight = m_degreesUp = 0;
     if (m_vexx.position[1] < m_lowest || m_vexx.hasDrowned)

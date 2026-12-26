@@ -201,13 +201,15 @@ void Vexx::AttackInAir(const VexxSettings& settings) {
     if (m_actionTime >= time)
       end();
     break;
-  case Action::GroundBlast: // GroundBlastAdvance: he stops in the air for a moment
+  case Action::GroundBlast: // GroundBlastAdvance: he stops in the air for a moment. Then he shoots down, which pushes him up.
     if (m_actionTime < settings.blastHoldTime) {
       const float slower = settings.blastSlowing * settings.blastSlowing;
       velocity = {velocity[0] * slower, 0, velocity[2] * slower};
     } else {
       velocity[1] -= gravity;
     }
+    if (m_actionTime >= settings.blastShotTime && m_actionTime - kStep < settings.blastShotTime)
+      velocity[1] = settings.blastRecoil;
     if (m_actionTime >= time)
       end();
     break;

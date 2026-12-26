@@ -65,6 +65,12 @@ public:
   // `cameraYaw`: the direction in which the camera looks, measured like `yaw`
   void Step(const VexxSettings& settings, const SolidWorld& world, const VexxControls& controls, float cameraYaw);
 
+  // What the camera follows: his middle. While he pulls himself up a ledge, his middle is inside the edge of the wall at first,
+  // so this goes up in front of the wall and then over the edge, to where he will stand.
+  Vector CameraTarget() const;
+  // Only then: where he hung, and where he will stand
+  std::optional<std::array<Vector, 2>> PullUpEnds() const;
+
   // Where his hands hold on to a ledge, or nothing
   const LedgeHands* Hands() const { return IsHanging() ? &m_hands : nullptr; }
 
@@ -257,6 +263,9 @@ private:
   float m_poleDelay = 0;        // how long he cannot grab a pole
   bool m_barKeepsYaw = false;   // he came from a wall
   float m_pullUpStart = 0;      // his height then
+  Vector m_hungAt{};            // where he hung before
+  float m_pullUpPart = 0;       // how much of it is done, from 0 to 1
+  float m_pullUpHeight = 0;     // how much higher he is at the end
   float m_pushBackTime = 0;     // how long he still moves backward, out from under something low
   float m_swimForce = 0, m_lastSwimForce = 0; // the second one: a step earlier
   std::array<Stroke, 5> m_strokes{};          // at the surface, their forces add up

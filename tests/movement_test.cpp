@@ -1004,6 +1004,12 @@ static void TestAttacks() {
   const float height = t.Feet();
   t.Run(0.25f, {0, 1, false, true, true});
   CHECK(t.vexx.action == Action::GroundBlast && Near(t.Feet(), height) && t.vexx.HorizontalSpeed() < 0.1f);
+  // Then he shoots down, which pushes him up, and falls only after that.
+  t.Run(0.29f, kStand);
+  const float atShot = t.Feet();
+  CHECK(t.vexx.velocity[1] <= 8 && t.vexx.velocity[1] > 6 && atShot < height && atShot > height - 0.8f);
+  t.Run(0.2f, kStand);
+  CHECK(!t.vexx.onGround && t.Feet() > atShot + 0.8f && t.Feet() > height);
   t.Run(2, kStand);
   CHECK(t.vexx.onGround && t.vexx.action == Action::Idle);
   // Over an edge, a slash ends and he falls.
@@ -1026,6 +1032,33 @@ static void TestAttacks() {
   CHECK(t.vexx.action == Action::DiveLand);
   t.Run(2.1f, kStand);
   CHECK(t.vexx.action == Action::Idle);
+}
+
+// The camera stays away from him while he pulls himself up a ledge.
+static void TestCameraAtLedge() {
+  Builder level;
+  level.Floor(-100, 100, -100, 100, 0, 0);
+  level.Box(0, 10, -3, 3, 0, 4.7f);
+  level.Box(0, 10, -3, 3, 4.7f, 5, CollisionMesh::Face::kLedge); // his head is below its lower side at first
+  const Try t(level.Build(), {-10, 0, 0});
+  auto settings = t.settings;
+  settings.Get(Clip::PullUp).length = 1;
+  Play play({-0.6f, 5.6f, 0}, kCamera, -100);
+  const auto run = [&](int steps, bool jump) {
+    float least = 100;
+    for (int i = 0; i < steps; ++i) {
+      play.Update(settings, t.world, {0, 0, jump && i == 0, false}, {}, Vexx::kStep);
+      least = std::min(least, Length(Transform(play.View(), play.Get().position)));
+    }
+    return least;
+  };
+  run(120, false);
+  CHECK(play.Get().action == Vexx::Action::LedgeHang);
+  const float least = run(100, true);
+  CHECK(play.Get().action == Vexx::Action::Idle && play.Get().position[1] > 5);
+  if (least < 3)
+    std::printf("the camera is only %.2f away\n", least);
+  CHECK(least >= 3);
 }
 
 static void TestSettings() {
@@ -1083,6 +1116,13 @@ static void TestSettings() {
     CHECK(sounds[0].number == 83 && sounds[0].time == 0.25f && !sounds[0].onGround);
     CHECK(sounds[1].number == 84 && sounds[1].slot == 2 && sounds[1].onGround && sounds[1].volume == 0.5f);
   }
+  // The moment and the speed of the recoil are in the links of the animation.
+  const TextPart recoil{"event", "ChCh", {}, {{"tach", "", {19}, {}}, {"v", "", {9}, {}}}};
+  auto shoots = actor;
+  shoots.parts[3].parts.push_back({"links", "Y:\\Data\\Ground_Blast.anm", {},
+                                   {{"link", "", {}, {{"cause", "Time", {}, {{"time", "", {0.5}, {}}}}, {"events", "", {}, {recoil}}}}}});
+  const auto withRecoil = VexxSettings::Read({shoots}, error);
+  CHECK(withRecoil && withRecoil->blastRecoil == 9 && withRecoil->blastShotTime == 0.5f && read && read->blastRecoil == 8);
   auto bad = actor;
   bad.parts[1].parts[3].numbers = {0};
   CHECK(!VexxSettings::Read({bad}, error) && error.find("fmaxhvelocityjog") != std::string::npos);
@@ -1109,6 +1149,7 @@ static void TestCarry() {
 
 int main() {
   TestCarry();
+  TestCameraAtLedge();
   TestRunning();
   TestFriction();
   TestJumping();

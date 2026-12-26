@@ -369,3 +369,10 @@ Tried with the random player of the port on all 73 levels: about 4,400 ledges gr
 - The meaning of jump flag 8, and of the settings that the pull-up switches off (0x20 and 0x40000).
 - What `fPullUpApplyNudgeTime` 0.1 does.
 - The delay of the attack after a drop (`unknown808` of the settings).
+
+## The camera at a ledge
+
+When he pulls himself up, his middle jumps to 0.7 below his hands, which is inside the edge of the wall (`LedgePullupSetup`). The camera of the
+port must see its target, and so it came as close as 0.2 at 71 of 1,184 ledges in three levels. Now it follows a point that goes up in front of the wall
+and then over the edge (`Vexx::CameraTarget`), and stays where it is as long as it sees where he hung or where he will stand. Then 6 are left, where a
+real wall is between them at the end.
