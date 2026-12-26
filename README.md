@@ -162,6 +162,8 @@ GameCube version (`GJXP51`). Put the image in `orig/`, which Git ignores.
 ./build/release/vexxed-files orig/rom.rvz models world2
 ./build/release/vexxed-files orig/rom.rvz animations jinx
 ./build/release/vexxed-files orig/rom.rvz levels
+./build/release/vexxed-files orig/rom.rvz sounds music
+./build/release/vexxed-files orig/rom.rvz sound MenuMusic menu.wav
 ./build/release/vexxed-files orig/rom.rvz extract orig/files data/text
 ```
 

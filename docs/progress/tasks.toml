@@ -123,7 +123,7 @@ goal = "The game loads its files from a disc image that the player chooses."
   [[milestone.task]]
   title = "Convert the byte order of each file type"
   status = "doing"
-  note = "Done: 2,832 textures, 11 moving textures, 6 fonts, 151 text files, all 1,306 fixed models, all 100 models with a skeleton, all animations, the ground, objects and characters of the levels, and the collision of all 1,305 fixed models. Next: facial expressions, particles and sounds."
+  note = "Done: 2,832 textures, 11 moving textures, 6 fonts, 151 text files, all 1,306 fixed models, all 100 models with a skeleton, all animations, the ground, objects and characters of the levels, the collision of all 1,305 fixed models, and all 4,793 sounds that are on the disc. Next: facial expressions and particles."
 
 [[milestone]]
 id = "title"
@@ -184,8 +184,8 @@ goal = "The game can be finished, with sound, saves and movies."
 
   [[milestone.task]]
   title = "Sound effects and music"
-  status = "todo"
-  note = "Needs a mixer of our own; no audio support was found in Aurora."
+  status = "doing"
+  note = "All sounds and music can be read, and saved as .wav files with vexxed-files. Missing: playing them in the game. That needs a mixer of our own; no audio support was found in Aurora."
 
   [[milestone.task]]
   title = "Save and load"

@@ -10,6 +10,7 @@
 #include "files/game_text.hpp"
 #include "files/level.hpp"
 #include "files/model.hpp"
+#include "files/sound.hpp"
 #include "files/texture.hpp"
 
 #include <algorithm>
@@ -227,17 +228,90 @@ int ListLevels(vexxed::GameFiles& files, const std::string& filter) {
   return 0;
 }
 
+// Reads all sounds, and lists those with this text in their name.
+int ListSounds(const vexxed::SoundFiles& files, const std::string& filter) {
+  constexpr const char* kTypes[] = {"sound", "stream", "list", "random", "random", "in turn", "parts", "settings", "-"};
+  const auto lower = [](std::string text) {
+    std::transform(text.begin(), text.end(), text.begin(), [](char c) { return c >= 'A' && c <= 'Z' ? static_cast<char>(c + 32) : c; });
+    return text;
+  };
+  std::map<int, std::string> names;
+  for (const auto& [name, number] : files.Names())
+    names.emplace(number, name);
+  constexpr int kMost = 10000; // AAA_MAXSOUNDS in sound.h is 7191
+  std::size_t count = 0, bad = 0, missing = 0;
+  std::string error;
+  for (int number = 0; number < kMost; ++number) {
+    const auto name = names.find(number);
+    if (!files.Has(number) || (!filter.empty() && (name == names.end() || lower(name->second).find(filter) == std::string::npos)))
+      continue;
+    const auto info = files.ReadInfo(number, error);
+    if (info && info->HasData() && !files.HasSound(info->dataNumber)) {
+      ++missing;
+      continue;
+    }
+    const auto sound = info && info->HasData() ? files.ReadSound(info->dataNumber, error) : std::nullopt;
+    if (!info || (info->HasData() && !sound)) {
+      std::fprintf(stderr, "sound %d cannot be read: %s\n", number, error.c_str());
+      ++bad;
+      continue;
+    }
+    if (info->type == vexxed::SoundInfo::Type::None)
+      continue;
+    ++count;
+    std::printf("%5d  %-8s", number, kTypes[static_cast<std::size_t>(info->type)]);
+    if (sound)
+      std::printf("  %7.2f s  %s", static_cast<double>(sound->Length()) / sound->rate, sound->channels > 1 ? "stereo" : "mono  ");
+    else
+      std::printf("  %7zu sounds   ", info->members.size());
+    std::printf("  %s\n", name == names.end() ? "" : name->second.c_str());
+  }
+  std::fprintf(stderr, "%zu sounds, %zu cannot be read, %zu are not on the disc\n", count, bad, missing);
+  return bad == 0 ? 0 : 1;
+}
+
+// Writes one sound as a .wav file, which other programs can play. `name`: its name or its number
+int SaveSound(const vexxed::SoundFiles& files, const std::string& name, const std::string& path) {
+  const auto found = files.Names().find(name);
+  int number = found != files.Names().end() ? found->second : -1;
+  if (number < 0 && !name.empty() && name.size() < 8 && name.find_first_not_of("0123456789") == std::string::npos)
+    number = std::stoi(name);
+  if (number < 0)
+    return Fail("There is no sound with the name " + name);
+  std::string error;
+  auto info = files.ReadInfo(number, error);
+  // Of a list, the first one
+  for (int depth = 0; info && !info->HasData() && !info->members.empty() && depth < 8; ++depth)
+    info = files.ReadInfo(info->members[0].number, error);
+  if (!info)
+    return Fail(error);
+  if (!info->HasData())
+    return Fail("This one has no sound of its own: " + name);
+  const auto sound = files.ReadSound(info->dataNumber, error);
+  if (!sound)
+    return Fail(error);
+  const auto data = sound->ToWave();
+  std::ofstream file(path, std::ios::binary);
+  file.write(reinterpret_cast<const char*>(data.data()), static_cast<std::streamsize>(data.size()));
+  if (!file.flush())
+    return Fail("Cannot write " + path);
+  return 0;
+}
+
 } // namespace
 
 int main(int argc, char* argv[]) {
   const std::string command = argc > 2 ? argv[2] : "";
   const bool extract = command == "extract";
-  if ((command != "list" && command != "check" && command != "models" && command != "animations" && command != "levels" && !extract) || (extract && argc < 4)) {
+  if ((command != "list" && command != "check" && command != "models" && command != "animations" && command != "levels" && command != "sounds" && command != "sound" && !extract) ||
+      (extract && argc < 4) || (command == "sound" && argc < 5)) {
     std::fprintf(stderr, "Usage: vexxed-files <disc image> list [text]\n"
                          "       vexxed-files <disc image> check\n"
                          "       vexxed-files <disc image> models [text]\n"
                          "       vexxed-files <disc image> animations [text]\n"
                          "       vexxed-files <disc image> levels [text]\n"
+                         "       vexxed-files <disc image> sounds [text]\n"
+                         "       vexxed-files <disc image> sound <name or number> <file.wav>\n"
                          "       vexxed-files <disc image> extract <folder> [text]\n"
                          "text: only files with this text in their name\n");
     return 2;
@@ -250,6 +324,12 @@ int main(int argc, char* argv[]) {
   auto archive = disc->OpenArchive(error);
   if (!archive)
     return Fail(error);
+  if (command == "sounds" || command == "sound") {
+    const auto sounds = vexxed::SoundFiles::Open(*archive, error);
+    if (!sounds)
+      return Fail(error);
+    return command == "sound" ? SaveSound(*sounds, argv[3], argv[4]) : ListSounds(*sounds, argc > 3 ? vexxed::CleanFileName(argv[3]) : "");
+  }
   vexxed::GameFiles files(std::move(*archive));
 
   if (command == "check")
