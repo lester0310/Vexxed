@@ -353,6 +353,7 @@ struct Scene {
     };
     std::map<std::string, Look> looks{};
     std::string look{}; // the file of the one that he has now
+    std::size_t wings = vexxed::LevelLinks::kNone; // the object
   };
   std::optional<Vexx> vexx; // when the player moves him
   // The effects of what he does, such as the light behind his claws, or dust when he lands
@@ -996,6 +997,13 @@ public:
   }
   std::string_view Mode() const override { return vexxed::ModeName(m_scene.vexx->play.Get().action); }
   float Random(float low, float high) override { return AnyNumber(low, high); }
+
+  // Where his hot point with this name is
+  static std::optional<vexxed::Matrix> PlaceNamed(const Scene& scene, std::string_view name) {
+    const auto& points = scene.links->objects[scene.vexxEffects->object].type->hotPoints;
+    const auto found = std::find_if(points.begin(), points.end(), [&](const auto& point) { return vexxed::SameName(point.name, name); });
+    return found == points.end() ? std::nullopt : std::optional(PlacePoint(scene, static_cast<std::size_t>(found - points.begin())));
+  }
 
 private:
   // CJinxAttackEvent and ApplyPlayerAttack in PlayerAttack.cpp: the blows of one attack follow each other, and what is between
@@ -1654,9 +1662,37 @@ void PoseCreatures(Scene& scene, float passed) {
   }
 }
 
+// The links of Vexx that belong to his modes make the wings, fix them to him, and take them away. They do what he does.
+void MoveWings(Scene& scene) {
+  constexpr char kWings[] = "data\\actors\\jinx\\powerups\\glidepowerup\\glidepowerup.atr";
+  if (!scene.vexxEffects || !scene.reactions)
+    return;
+  auto& wings = scene.vexx->wings;
+  auto& reactions = *scene.reactions;
+  const vexxed::Vexx& vexx = scene.vexx->play.Get();
+  const auto place = VexxEffectHost::PlaceNamed(scene, "GlideMount");
+  const bool hasWings = vexx.power == vexxed::Vexx::Power::Glide || vexx.action == vexxed::Vexx::Action::GetGlide;
+  if (hasWings && wings == vexxed::LevelLinks::kNone)
+    wings = reactions.Spawn(kWings, vexx.position);
+  if (wings == vexxed::LevelLinks::kNone || !place)
+    return;
+  if (!hasWings) {
+    vexxed::LinkTrigger trigger;
+    trigger.kind = vexxed::CauseKind::Name;
+    trigger.name = "RemoveGlidePowerup";
+    reactions.Tell(wings, trigger);
+    wings = vexxed::LevelLinks::kNone;
+    return;
+  }
+  reactions.MoveCreature(wings, {(*place)[0][3], (*place)[1][3], (*place)[2][3]}, vexxed::DegreesOf(*place), 1, false);
+  const std::string_view mode = vexx.IsGliding() ? vexxed::ModeName(vexx.action) : "idle";
+  if (!vexxed::SameName(reactions.Links().Get(wings).mode, mode))
+    reactions.SetCreatureMode(wings, mode);
+}
+
 // `passed`: seconds since the last frame
 void MoveVexx(Scene& scene, const vexxed::CameraControls& controls, float passed) {
-  auto& [settings, animations, animator, face, faceClips, number, play, isSwallowed, looks, look] = *scene.vexx;
+  auto& [settings, animations, animator, face, faceClips, number, play, isSwallowed, looks, look, wings] = *scene.vexx;
   if (controls.reset)
     play.Restart();
   if (scene.creatures)
@@ -1695,6 +1731,7 @@ void MoveVexx(Scene& scene, const vexxed::CameraControls& controls, float passed
     BringBackCreatures(scene, passed);
     UpdateCreatures(scene, passed, controls.jumpHeld);
   }
+  MoveWings(scene);
   placed.places.clear();
   if (!play.IsCameraInside())
     placed.places.push_back(play.Place());

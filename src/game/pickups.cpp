@@ -124,10 +124,11 @@ std::size_t LevelLinks::Appear(const std::string& type, const Vector& position, 
   return object;
 }
 
-void LevelLinks::Spawn(const std::string& type, const Vector& position, Output& output) {
+std::size_t LevelLinks::Spawn(const std::string& type, const Vector& position, Output& output) {
   m_output = &output;
-  Appear(type, position, {}, kNone);
+  const std::size_t made = Appear(type, position, {}, kNone);
   m_output = nullptr;
+  return made;
 }
 
 // CLinkEventToSpawnActor::Apply. The names of the new objects, hot points and speeds do not matter for those that are supported.

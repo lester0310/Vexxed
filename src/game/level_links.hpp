@@ -193,8 +193,8 @@ public:
   void Tell(std::size_t object, const LinkTrigger& trigger, Output& output);
   void RemoveCreature(std::size_t object, Output& output);
   void RemoveCollected(Output& output); // the pickups that Vexx has taken since the level began
-  // An object of this type appears, if LinkedLevel::Load has kept some of it.
-  void Spawn(const std::string& type, const Vector& position, Output& output);
+  // An object of this type appears, if LinkedLevel::Load has kept some of it. Returns its number, or kNone.
+  std::size_t Spawn(const std::string& type, const Vector& position, Output& output);
 
   const State& Get(std::size_t object) const { return m_objects[object].state; }
   const LevelFog& Fog() const { return m_fog; }

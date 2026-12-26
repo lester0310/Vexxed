@@ -6,8 +6,12 @@
 #include "files/links.hpp"
 #include "player/vexx_body.hpp"
 
+#include <algorithm>
+#include <cmath>
+
 namespace vexxed {
 
+using namespace vector_math;
 using namespace vexx_body;
 
 void Vexx::ChangePower(std::string_view mode) {
@@ -36,6 +40,45 @@ void Vexx::LosePower() {
     return;
   lean = bank = 0;
   Change(onGround ? Action::Idle : Action::Fall);
+}
+
+// ShouldBeginGliding and GlideSetup
+bool Vexx::StartGliding(const VexxSettings& settings, const SolidWorld& world) {
+  if (power != Power::Glide || world.FindHit(position, {0, -settings.glideClearance, 0}, 0))
+    return false;
+  m_glideSpeed = HorizontalSpeed();
+  Change(Action::Glide);
+  lean = bank = 0;
+  m_fallTime = 0;
+  return true;
+}
+
+// GlideAdvance: as in an airplane, forward is down and makes him faster, and backward is up and makes him slower.
+void Vexx::Glide(const VexxSettings& settings, const SolidWorld& world, const VexxControls& controls) {
+  constexpr float kPitchBlend = 0.05f, kBankBlend = 0.05f, kMostBank = 50 * kRadians, kUsualSpeed = 10;
+  const float steepest = settings.glideSteepest * kRadians;
+  const float forward = std::clamp(controls.forward, -1.0f, 1.0f), right = std::clamp(controls.right, -1.0f, 1.0f);
+  lean += ModAngle(-forward * steepest - lean) * kPitchBlend;
+  // CalculateGlidingVelocity
+  if (forward != 0)
+    m_glideSpeed += forward * settings.glideSpeedUp * kStep;
+  else if (m_glideSpeed < kUsualSpeed)
+    m_glideSpeed = std::min(m_glideSpeed + kStep, kUsualSpeed);
+  m_glideSpeed = std::clamp(m_glideSpeed, 0.0f, settings.glideSpeed);
+  const float before = velocity[1];
+  velocity = Ahead() * m_glideSpeed;
+  if (lean <= 0)
+    velocity[1] = std::min(settings.glideFallSpeed, velocity[1]);
+  else if (m_glideSpeed <= 0)
+    velocity[1] = std::max(before, settings.glideFallSpeed);
+  velocity[1] -= Weight(settings, world) / 2;
+  // CalculateGlidingTurning
+  yaw = ModAngle(yaw - right * settings.glideTurnSpeed * kRadians * kStep);
+  const float most = kMostBank * (1 - std::max(lean, 0.0f) / steepest);
+  bank += ((right == 0 ? 0 : std::copysign(most, -right)) - bank) * kBankBlend;
+  const Action next = lean < -steepest / 2 ? Action::GlideDive : lean > steepest / 2 ? Action::GlideBrake : Action::Glide;
+  if (next != action)
+    Change(next);
 }
 
 // SetModeData, and CRegion::ApplyTo for the water, which carries a part of him

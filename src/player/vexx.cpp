@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace vexxed {
 namespace {
@@ -48,9 +49,11 @@ void Vexx::Change(Action next) {
     m_slashSpeed = HorizontalSpeed();
   if (next == Action::Charge)
     m_wasReleased = false;
-  action = next;
-  if (next != Action::WallGrab && !IsSwimming())
+  const Action before = std::exchange(action, next);
+  if (next != Action::WallGrab && !IsSwimming() && !IsGliding())
     lean = 0;
+  if (before >= Action::Glide && before <= Action::GlideBrake && !IsGliding())
+    bank = 0;
   m_actionTime = 0;
   m_clipStart = 0;
   m_movingHand = -1;
@@ -890,6 +893,8 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
     if (velocity[1] <= -1)
       m_fallTime += kStep;
     // JumpAdvance: at the top of a jump he also reaches for what is ahead and above.
+    if (velocity[1] <= 0 && StartGliding(settings, world))
+      break;
     if (velocity[1] <= 0 && !IsFalling() && !GrabAhead(world))
       Change(action == Action::WallJump ? Action::WallJumpFall : Action::Fall);
     break;
@@ -958,6 +963,11 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
   case Action::Dive:
     AttackInAir(settings);
     break;
+  case Action::Glide:
+  case Action::GlideDive:
+  case Action::GlideBrake:
+    Glide(settings, world, controls);
+    break;
   default: // Swim does the rest.
     break;
   }
@@ -965,7 +975,20 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
   // What holds on to something has already moved.
   const Vector before = position;
   m_wall.reset();
-  if (IsJumping() || IsFalling()) {
+  if (IsGliding()) {
+    const Vector flight = velocity;
+    MoveInAir(world, velocity * kStep);
+    if (onGround) {
+      LosePower();
+    } else if (m_wall && !GrabToClimb(world, *m_wall) && Dot(Forward(), m_wall->normal) <= 0) { // HandleWallCollision
+      LosePower();
+      yaw = ModAngle(yaw + kPi);
+      constexpr float kBack = 5;
+      velocity = Direction(flight, {}) * -kBack;
+      velocity[1] = 0;
+      Change(Action::CancelJump);
+    }
+  } else if (IsJumping() || IsFalling()) {
     const float upSpeed = velocity[1];
     MoveInAir(world, velocity * kStep);
     // Stuck between steep surfaces: the game lets him stand there.

@@ -25,13 +25,20 @@ constexpr float kCamera = -kPi / 2; // it looks towards larger x
 using Action = Vexx::Action;
 using Power = Vexx::Power;
 
-// A floor at height 0, and water up to `depth` if it is not 0
-static SolidWorld Floor(float depth = 0) {
+// A floor at height 0, and water up to `depth` and a wall at `wall` if they are not 0
+static SolidWorld Floor(float depth = 0, float wall = 0) {
   CollisionMesh mesh;
   mesh.corners = {{-500, 0, -500}, {-500, 0, 500}, {500, 0, 500}, {500, 0, -500}};
   mesh.faces = {{{0, 1, 2}, {0, 1, 0}, 0}, {{0, 2, 3}, {0, 1, 0}, 0}};
   mesh.faceLists = {0, 1};
   mesh.nodes = {{{-1000, -1000, -1000}, {1000, 1000, 1000}, {}, 0, 2}};
+  if (wall > 0) { // at this x, towards him
+    mesh.corners.insert(mesh.corners.end(), {{wall, -10, -500}, {wall, -10, 500}, {wall, 400, 500}, {wall, 400, -500}});
+    mesh.faces.push_back({{4, 5, 6}, {-1, 0, 0}, 0});
+    mesh.faces.push_back({{4, 6, 7}, {-1, 0, 0}, 0});
+    mesh.faceLists = {0, 1, 2, 3};
+    mesh.nodes[0] = {{-1000, -1000, -1000}, {1000, 1000, 1000}, {}, 0, 4};
+  }
   SolidWorld world;
   world.Place(world.AddMesh(mesh), kNoChange);
   if (depth > 0) {
@@ -123,7 +130,41 @@ static void TestStoneInWater() {
   CHECK(t.vexx.IsUnderWater());
 }
 
+static void TestGliding() {
+  Try t(Floor(), 60);
+  t.vexx.power = Power::Glide;
+  t.Run(0.1f);
+  CHECK(t.vexx.action == Action::Glide);
+  t.Run(8);
+  CHECK(Near(t.vexx.HorizontalSpeed(), 8, 0.2f) && Near(t.vexx.velocity[1], -2.73f)); // one faster in each second
+  // Down he gets fast, and with that speed he can go up again.
+  t.Run(1, {0, 1});
+  CHECK(t.vexx.action == Action::GlideDive && t.vexx.lean < -1);
+  const float low = t.vexx.position[1];
+  t.Run(1, {0, -1});
+  CHECK(t.vexx.action == Action::GlideBrake && t.vexx.position[1] > low - 5 && t.vexx.velocity[1] > 0);
+  t.Run(1);
+  const float yaw = t.vexx.yaw;
+  t.Run(0.9f, {1, 0});
+  CHECK(Near(std::remainder(yaw - t.vexx.yaw, 2 * kPi), 90 * kPi / 180) && t.vexx.bank < -0.5f);
+  t.Run(20, {1, 0.1f}); // in circles
+  t.Run(1);
+  CHECK(t.vexx.onGround && t.vexx.power == Power::None && t.vexx.action == Action::Idle && t.vexx.lean == 0 && t.vexx.bank == 0);
+  // At a wall he loses them, and turns around.
+  Try wall(Floor(0, 10), 60);
+  wall.vexx.power = Power::Glide;
+  wall.Run(6);
+  CHECK(wall.vexx.power == Power::None && !wall.vexx.IsGliding() && std::fabs(std::remainder(wall.vexx.yaw - kCamera, 2 * kPi)) > 3);
+  CHECK(wall.vexx.lean == 0 && wall.vexx.position[0] < 9.9f);
+  // Close to the ground his wings do not help.
+  Try low2(Floor(), 1.5f);
+  low2.vexx.power = Power::Glide;
+  low2.Run(0.1f);
+  CHECK(low2.vexx.action == Action::Fall);
+}
+
 int main() {
+  TestGliding();
   TestGetting();
   TestStone();
   TestStoneInWater();

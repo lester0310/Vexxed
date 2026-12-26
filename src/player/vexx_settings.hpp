@@ -141,6 +141,9 @@ struct VexxSettings {
   float flinchSpeed = 8, flinchTime = 0.35f; // away from what hurt him, and how long until he stands
 
   float stoneGravity = 1.6f, stoneSpeed = 12, stoneSpeedUpTime = 2; // while he is made of stone; the first one is a factor
+  float glideSpeed = 40, glideSpeedUp = 24;                         // the fastest, and how much faster the stick makes him in a second
+  float glideSteepest = 80, glideTurnSpeed = 100;                   // degrees, and degrees per second
+  float glideFallSpeed = -2.5f, glideClearance = 3;                 // he falls at least this fast; and only glides this high above the ground
   float stoneSideControl = 0.25f, stoneDensity = 5;                 // how well he steers to the side in the air; the density of water is 1
 
   LedgeMoves ledge;

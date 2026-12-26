@@ -1201,8 +1201,10 @@ static void TestSettings() {
         "fmaxhvelocityunderwaterswim", "funderwaterturnrate", "funderwatermaxturnrate", "funderwaterturnmaxbank", "funderwaterpitchblend",
         "funderwatermaxpitchblend", "fminincidencetoleapfromwater", "fshoreleapfinalvelocitypush", "hstime", "fshockedtime", "fmininitverticalspeed", "fmaxinitverticalspeed", "fmininithorizontalspeed", "fmaxinithorizontalspeed", "finhibitedtimescale", "fbreakvalue",
         "fbreakvaluetobeginshakemode", "fbreakincrease", "fbreakdecrease", "fbreakdecreasetimeout", "fflinchinitialzvelocity", "fflinchtimetodecelerate",
-        "fstonegravityscale", "fstonemaxhvelocity", "fstoneacceleratetofullruntime", "fstonesideaircontattenuate", "fstonedensity"})
+        "fstonegravityscale", "fstonemaxhvelocity", "fstoneacceleratetofullruntime", "fstonesideaircontattenuate", "fstonedensity",
+        "fglidingmaximumforwardspeed", "fglidingforwardacceleration", "fglidingmaxpitch", "fglidingmaxturnrate", "fglidingmingroundclearance"})
     variables.parts.push_back({name, "", {7}, {}});
+  variables.parts.push_back({"fglidingminfallspeed", "", {-7}, {}});
   for (const char* name : {"IDLE", "SNEAK", "WALK", "JOG", "RUN", "skid_to_stop", "JUMP", "double_jump", "dummy_jump_slowing",
                            "fall", "fall_panicked", "land_light", "land_hard", "land_splat", "CROUCH", "CROUCHED_SKID", "LONG_JUMP", "PULSE_JUMP", "wall_grab", "WALL_JUMP", "catch_to_shimmy", "LEDGE_HANG", "ledge_shimmy_left",
                            "ledge_shimmy_right", "LEDGE_PULLUP", "SLOPE_SLIDE", "climb", "climb_idle", "climb_left", "climb_right", "climb_down",

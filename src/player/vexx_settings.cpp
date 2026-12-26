@@ -196,6 +196,11 @@ std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file
       {"fstoneacceleratetofullruntime", settings.stoneSpeedUpTime},
       {"fstonesideaircontattenuate", settings.stoneSideControl},
       {"fstonedensity", settings.stoneDensity},
+      {"fglidingmaximumforwardspeed", settings.glideSpeed},
+      {"fglidingforwardacceleration", settings.glideSpeedUp},
+      {"fglidingmaxpitch", settings.glideSteepest},
+      {"fglidingmaxturnrate", settings.glideTurnSpeed},
+      {"fglidingmingroundclearance", settings.glideClearance},
   };
   for (const auto& [name, value] : kNumbers) {
     const TextPart* number = numbers->Find(name);
@@ -207,6 +212,13 @@ std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file
     }
     value = static_cast<float>(read);
   }
+
+  const TextPart* const fallSpeed = numbers->Find("fglidingminfallspeed");
+  if (!fallSpeed || !(fallSpeed->Number() < 0) || !(fallSpeed->Number() > -1000)) {
+    error = "the settings of Vexx have no valid fglidingminfallspeed";
+    return std::nullopt;
+  }
+  settings.glideFallSpeed = static_cast<float>(fallSpeed->Number());
 
   constexpr struct {
     Clip clip;

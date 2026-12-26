@@ -246,6 +246,8 @@ private:
 
   // vexx_powers.cpp
   void LosePower();
+  bool StartGliding(const VexxSettings& settings, const SolidWorld& world); // if he has wings, and is high enough
+  void Glide(const VexxSettings& settings, const SolidWorld& world, const VexxControls& controls);
   bool IsStone() const { return power == Power::Stone; }
   bool IsGettingPower() const { return action >= Action::GetGlide && action <= Action::GetSwim; }
   float Weight(const VexxSettings& settings, const SolidWorld& world) const; // how much faster he falls in one step
@@ -348,6 +350,7 @@ private:
   float m_airTime = 0;          // under water, since he dived or was last hurt
   int m_airHits = 0;            // how often he was hurt because he had no air
   float m_unhurtable = 0;       // seconds
+  float m_glideSpeed = 0;       // forward
   Vector m_push{};              // speed, for the time m_pushTime
   float m_pushTime = 0;
   bool m_isBounce = false;      // his jump began on the head of a creature

@@ -91,6 +91,9 @@ bool Vexx::PressAttack(const VexxSettings& settings) {
   case Action::Fall:
   case Action::WallJump:
   case Action::WallJumpFall:
+  case Action::Glide:
+  case Action::GlideDive:
+  case Action::GlideBrake:
     return kick();
   case Action::Dive:
     if (!m_mayKick)
@@ -122,7 +125,7 @@ void Vexx::StartUppercut() {
 bool Vexx::StartGroundBlast(const SolidWorld& world) {
   constexpr float kClear = 0.4f, kLongJumpTime = 0.3f;
   const bool fits = action == Action::Jump || action == Action::DoubleJump || action == Action::Fall || action == Action::WallJump ||
-                    action == Action::WallJumpFall || action == Action::PoleLeap || action == Action::FlareKick ||
+                    action == Action::WallJumpFall || action == Action::PoleLeap || action == Action::FlareKick || IsGliding() ||
                     (action == Action::LongJump && m_actionTime >= kLongJumpTime);
   if (!fits || !m_mayBlast || onGround || world.FindHit(position - Vector{0, kSole, 0}, {0, -kClear, 0}, 0))
     return false;

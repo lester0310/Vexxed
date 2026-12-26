@@ -37,7 +37,28 @@ The event `Mesh` changes his model. The one of stone has the same bones, so all 
 reads the models that the links of the level name when the level begins. The rock that closes around him before is an object
 that the links make (`SpawnActor`, `RockShell.atr`); its animation starts when it appears.
 
+## Glide
+
+With wings he glides as soon as he falls, or at the top of a jump, if nothing is within 3 below him
+(`ShouldBeginGliding`, `fGlidingMinGroundClearance`). It works like an airplane (`GlideAdvance`):
+
+- The stick forward is down, up to 80 degrees, and makes him 24 faster in each second, up to 40. Backward is up, and slower
+  by as much. Without the stick he goes back to at least 10. With speed from a dive he can climb, but not for long.
+- Level or down, he sinks at least at 2.5. Half of his weight pulls him.
+- To the sides he turns by 100 degrees per second and lies on his side, up to 50 degrees.
+- More than 40 degrees down is the mode `glide_dive`, more than 40 up is `glide_brake`. The wings do the same.
+- An attack is the flare kick, after which he glides on; crouching is the ground blast.
+
+The wings are gone when he stands on the ground, touches water or a pole, or flies into a wall. From the wall he turns around and
+falls (`HandleWallCollision`). At the platform in Dragonsreach the countdown is 20 seconds: `--value game,71,1`.
+
+The wings are an object (`GlidePowerUp.atr`) that Vexx's own links make, fix to his hot point `GlideMount`, and remove. The port
+does not follow these links for him; `MoveWings` in `main.cpp` does the same, and tells the wings `RemoveGlidePowerup` at the end, so
+that their own links let them fade.
+
 ## Not compared, and missing
 
 - Nothing here has been compared with the running original.
+- The camera follows him in the air as in a jump. In a steep dive he gets far away from it.
+- TODO: when the wings go, the original also ends a slow time of the level (`LoseCurrentPowerup`).
 - TODO: `powerup_finale`, the mode of the last scene.
