@@ -218,7 +218,6 @@ private:
     float timer = 0;        // seconds; 0: it is off
     std::vector<int> counters;
     bool holdsCounters = false;
-    int instanceValue = 0;
     std::vector<Change> changes;
     PathFollower follower;
     std::vector<Drive> drives;
@@ -305,6 +304,11 @@ private:
   void TakePickups();
   bool IsTouched(std::size_t pickup) const; // by Vexx
   bool IsCollected(std::size_t pickup) const;
+  // A small number of each object that stays when Vexx leaves the level or dies, but is not saved, such as "he has taken it".
+  // They are kept between the saved values, with the file of the level as their file.
+  int InstanceValue(std::size_t object) const;
+  void SetInstanceValue(std::size_t object, int value);
+  void ForgetInstanceValues();
   std::pair<std::string, int> ValueOf(std::size_t object, const std::string& file, int item) const; // without them, its own
   void Spawn(std::size_t self, const LinkEvent& event, std::size_t target);
   std::size_t Appear(const std::string& type, const Vector& position, const Vector& degrees, std::size_t maker); // kNone: there is no spare

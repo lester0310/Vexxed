@@ -605,7 +605,7 @@ std::optional<bool> LevelLinks::Holds(std::size_t self, const LinkCondition& con
     case ConditionKind::TimeOfDay:
       return TestDay(values, m_minute < 0 ? static_cast<int>(m_day * kDayMinutes) : m_minute);
     case ConditionKind::InstanceValue:
-      return TestInteger(test, object.instanceValue, first, second);
+      return TestInteger(test, InstanceValue(self), first, second);
     case ConditionKind::Language:
       return HoldsForConsole(condition);
     default:
@@ -745,7 +745,7 @@ void LevelLinks::Apply(std::size_t self, const LinkEvent& event, std::size_t tar
       return MergeRegion(self, target, parameters.Integer("type") != 0);
     case EventKind::InstanceValue:
       if (parameters.Integer("a") == 0)
-        object.instanceValue = parameters.Integer("v");
+        SetInstanceValue(target, parameters.Integer("v"));
       return;
     default:
       return; // not supported
@@ -949,7 +949,10 @@ void LevelLinks::ChangeHistory(std::size_t target, const LinkParameters& paramet
     m_objects[target].own = {file, item};
     return;
   }
-  if (action == 2 && !file.empty())
+  constexpr int kReset = 2, kResetUnsaved = 14;
+  if (action == kResetUnsaved || (action == kReset && item == 0 && (file.empty() || file == "data\\history\\game.hst")))
+    ForgetInstanceValues(); // TODO: kResetUnsaved also resets the values that are not marked (save)
+  if (action == kReset && !file.empty())
     return ResetHistory(file, item, (parameters.Bits("f") & 1) != 0);
   if (file.empty() || item == 0)
     return;

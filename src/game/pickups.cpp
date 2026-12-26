@@ -58,6 +58,22 @@ std::pair<std::string, int> LevelLinks::ValueOf(std::size_t object, const std::s
   return {SavedName(file.empty() ? own.file : file), file.empty() && item == 0 ? own.item : item};
 }
 
+// CActorInstanceValues
+int LevelLinks::InstanceValue(std::size_t object) const {
+  return History(m_level.objects[0].type->file, static_cast<int>(m_level.objects[object].id));
+}
+
+void LevelLinks::SetInstanceValue(std::size_t object, int value) {
+  if (const auto id = static_cast<int>(m_level.objects[object].id); id != 0)
+    m_history[{SavedName(m_level.objects[0].type->file), id}] = value;
+}
+
+void LevelLinks::ForgetInstanceValues() {
+  for (auto& [key, value] : m_history)
+    if (key.first.ends_with(".atr"))
+      value = 0;
+}
+
 // -- Objects that appear ---------------------------------------------------------------------------------------------------
 
 std::size_t LevelLinks::Appear(const std::string& type, const Vector& position, const Vector& degrees, std::size_t maker) {
@@ -75,7 +91,6 @@ std::size_t LevelLinks::Appear(const std::string& type, const Vector& position, 
   Object& one = m_objects[object];
   one.runner = LinkRunner(&from.links, &from.type->links);
   std::fill(one.counters.begin(), one.counters.end(), 0);
-  one.instanceValue = 0;
   one.own = from.own;
   one.spawned = kNone;
   State next = one.state;

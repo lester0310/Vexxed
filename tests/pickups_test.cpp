@@ -108,6 +108,27 @@ static void TestStayingCollected() {
   CHECK(scene.log.sounds.size() == 1);
 }
 
+static void TestInstanceValues() {
+  Scene scene;
+  scene.level.objects[0].type = std::make_shared<LinkedLevel::Type>(LinkedLevel::Type{.file = "data\\levels\\a.atr"});
+  const TextPart isTaken = Event("lc_iv", {Value("c", 0), Value("v1", 1)});
+  scene.Add({LinkOf(Cause("Taken"), {Sound(), Event("InstV.", {Value("a", 0), Value("v", 1)}), Event("Remove")}),
+             LinkOf(Cause("Setup"), {isTaken, Event("Remove")})},
+            {0, 0, 0});
+  scene.Add({LinkOf(Cause("Name", {Words("name", "forget")}), {Event("Hist", {Words("hstf", ""), Value("fnc", 14)})}),
+             LinkOf(Cause("Setup"), {Event("Name.", {Value("targetid", 3), Words("name", "forget"), Value("ed", 1)})})}, {0, 0, 0}, 0);
+  scene.Start();
+  scene.Step(1 / 60.0f, 5);
+  CHECK(scene.log.sounds.size() == 1);
+  scene.Start(LevelLinks::SavedValues(scene.links->Saved())); // the same level again: it is not there any more
+  scene.Step(1 / 60.0f, 5);
+  CHECK(scene.log.sounds.size() == 1 && scene.links->Get(2).isRemoved);
+  scene.Step(0.5f, 3); // now this is forgotten
+  scene.Start(LevelLinks::SavedValues(scene.links->Saved()));
+  scene.Step(1 / 60.0f, 5);
+  CHECK(scene.log.sounds.size() == 2);
+}
+
 static void TestSpares() {
   Scene scene;
   const TextPart spawn = Event("SpawnActor", {Words("actor", "$\\Data\\Actors\\Shard.atr"), Value("offsety", 2), Value("rkind", 1)});
@@ -159,6 +180,7 @@ static void TestFallingHealth() {
 int main() {
   TestTakingOnce();
   TestStayingCollected();
+  TestInstanceValues();
   TestSpares();
   TestFallingHealth();
   if (failures == 0)
