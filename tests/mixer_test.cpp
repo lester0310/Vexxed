@@ -293,7 +293,26 @@ static void TestThreads() {
   CHECK(isValid.load());
 }
 
+// A sound at the left is as loud at the right if the player has chosen mono.
+static void TestMono() {
+  for (const bool isMono : {false, true}) {
+    Mixer mixer(kRate);
+    mixer.SetMono(isMono);
+    auto start = StartOf(Wave(300, 48000, kRate, 1), true);
+    start.balance = -1;
+    CHECK(mixer.Play(start) != 0);
+    const auto mix = Mix(mixer, 4800);
+    float left = 0, right = 0;
+    for (std::size_t i = 0; i + 1 < mix.size(); i += 2) {
+      left = std::max(left, std::abs(mix[i]));
+      right = std::max(right, std::abs(mix[i + 1]));
+    }
+    CHECK(left > 0.1f && (isMono ? left == right : right < left / 10));
+  }
+}
+
 int main() {
+  TestMono();
   TestGains();
   TestOneSound();
   TestSpeed();
