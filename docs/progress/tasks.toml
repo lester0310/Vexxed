@@ -226,7 +226,7 @@ goal = "One level can be played from start to finish."
   [[milestone.task]]
   title = "The hub, the choice of a heart, and the rifts"
   status = "doing"
-  note = "After a heart, Vexx goes to the Hall of Heroes, new doors open, the player chooses the next heart, and Vexx walks through the rift into its world and back without a break. The inventory shows all hearts (docs/notes/hub.md). Missing: the rifts of the doors 2 to 9 and the end with 60 hearts were not tried."
+  note = "After a heart, Vexx goes to the Hall of Heroes, new doors open, the player chooses the next heart, and Vexx walks through the rift into its world and back without a break. The inventory shows all hearts (docs/notes/hub.md). All nine rifts lead to their worlds. Missing: the end with 60 hearts was not tried."
 
   [[milestone.task]]
   title = "Suits and gliding"

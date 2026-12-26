@@ -81,7 +81,7 @@ left out. If the other level is not ready in time, he goes there as through a do
 | `src/game/heart_choice.cpp` | `CSpecialCaseLinkEvent` in `GameEvents.cpp`, `JinxedGame.cpp` |
 | `src/game/portals.cpp` | `Portal.cpp` |
 | `src/video/rift.cpp`, `src/files/model_cut.cpp` | the splitting planes of `Portal.cpp` |
-| `OpenRift`, `DrawBehind`, `GoThroughRift` and `UpdateLife` in `src/main.cpp` | `Portal.cpp`, `PlayerObject.cpp` |
+| `OpenRift`, `DrawBehind` and `GoThroughRift` in `src/main.cpp` | `Portal.cpp`, `PlayerObject.cpp` |
 | `FollowCamera::GoThrough` | (its camera follows by itself) |
 
 All of it is tested in `tests/hub_test.cpp` and `tests/pickups_test.cpp`, except the drawing.
@@ -95,7 +95,9 @@ With files of input and pictures: a new heart with saving, the scene in the hub,
 the next heart and cancelling at door 1; through the rift into the first world and back; "Quit Dream"; a heart that he already has; the inventory
 with two worlds; the last life. The background loading was tried three times in the running game, always without the dark moment.
 
-**Not seen:** the worlds behind the doors 2 to 9 through their rifts, and the thing in the middle with 60 hearts.
+Vexx also went once through the rift of each other door, 2 to 9, with a picture before and after. The way back was only tried in the first world.
+
+**Not seen:** the thing in the middle with 60 hearts.
 
 ## 7. Not certain, or missing
 
@@ -109,5 +111,9 @@ with two worlds; the last life. The background loading was tried three times in 
 - Vexx has no movements of his own for some modes of the scenes (`gate_blast_start`, `idle`, `lose_powerup`). He just stands there.
 - The display with the health stays visible under the menu for the hearts.
 - The text "world and name" that the original shows when he enters a world is missing (`AstaranLevelName`, spawned by `admin`).
+- The first picture with two levels prepares the materials of both. With all 2000 objects of the world behind door 7, that was more than Aurora can
+  hold, and the port stopped. Now two objects for each model are enough.
+- When he takes a heart, he turns towards it, but the camera of this scene only follows the heart. If he touches the heart from the other side, the
+  heart hides him.
 - Once, one of six programs that were started at the same moment waited for ever for a material (in Aurora, `find_pipeline_impl`). It did not happen
   again.
