@@ -37,8 +37,18 @@ All follow the camera and are drawn first, without depth, in this order. `ACTOR_
 - **Moving textures** (`CUVModifier::Update`): 303 layers on the disc move by themselves, such as water and portals: forward, backward,
   or as a wave (there and back is only used where the movement is switched off).
 
-## 4. Missing
+## 4. Sundials
 
-- The sundials do not change the time yet, and links do not react to it. The music is always that of the day.
+Seven worlds have one, and at certain hours something opens, such as the gate to a `sundial` level. All of it is in the links:
+
+- When Vexx steps on the button (`sundial_top_button.atr`), it takes the controller from him, moves him to its middle, and gives him the modes `sundial_idle`,
+  `sundial_turn_right` and `sundial_turn_left`. The button for jumping gives him the mode `jump` and the controller back.
+- A connection adds 0.002 times the stick (input 31) to the fraction of the day (channel 29), 60 times a second: a whole day takes 8.3 seconds. Others turn the button and
+  the pointer with the day.
+- Tried in Dragonsreach with a script. What opens at its hour was not looked at. In Timberdale the sundial comes after the introduction of 40 seconds.
+
+## 5. Missing
+
+- The music is always that of the day.
 - Clouds with `A_ALP` below 1 (one small game for several players) are drawn in full.
 - See fog.md for the fog.

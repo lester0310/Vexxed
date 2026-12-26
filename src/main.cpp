@@ -413,7 +413,8 @@ struct Scene {
   // Scenes that the links of the level play: they move the camera, show texts, and can take the controller away from the player.
   std::optional<vexxed::CameraShots> shots;
   std::unique_ptr<vexxed::Stage> stage; // null: without texts
-  std::uint32_t heldButtons = 0;        // in the last frame, for the links
+  std::uint32_t heldButtons = 0;        // in the last frame
+  std::uint32_t linkButtons = 0;        // the same for the links
   bool HidesVexx() const { // TODO: let him fade
     if (!vexxEffects || !reactions)
       return false;
@@ -916,6 +917,10 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
           play.Celebrate();
         else if (vexxed::SameName(mode, "pulse_jump")) // through a door above him
           play.JumpHigh(scene.vexx->settings);
+        else if (vexxed::SameName(mode, "jump"))
+          play.Jump(scene.vexx->settings);
+        else if (mode.size() > 8 && vexxed::SameName(mode.substr(0, 8), "sundial_"))
+          play.Balance(vexxed::SameName(mode, "sundial_turn_right") ? 1 : vexxed::SameName(mode, "sundial_turn_left") ? -1 : 0);
         else if (vexxed::SameName(mode, "fake_run") || vexxed::SameName(mode, "idle"))
           play.FakeRun(vexxed::SameName(mode, "fake_run"));
       },
@@ -2126,6 +2131,8 @@ void UpdateReactions(Scene& scene, float passed, const Mtx& view) {
     vexx.emplace(vexxed::LevelReactions::Vexx{scene.vexx->play.Get(), scene.vexx->play.Place(), scene.vexxEffects->object,
                                                &scene.levelCharacters[scene.vexx->number].character, &scene.vexxEffects->bones, CameraPosition(view)});
   scene.reactions->Update(passed, vexx ? &*vexx : nullptr, scene.sky.clock.Fraction());
+  if (const auto day = scene.reactions->Links().TakeDay()) // Vexx turns a sundial
+    scene.sky.clock.SetFraction(*day);
   if (scene.reactions->Carried() && vexx) {
     scene.vexx->play.Carry(*scene.reactions->Carried());
     for (auto& place : scene.levelCharacters[scene.vexx->number].places) // MoveVexx was before
@@ -2717,8 +2724,14 @@ void DrawScene(const Options& options, Scene& scene, long frame, float seconds, 
       vexxed::CameraControls own = scene.PlayerMovesVexx() ? controls : vexxed::CameraControls{};
       if (scene.shots && scene.shots->IsActive())
         own.turnRight = own.turnUp = own.degreesRight = own.degreesUp = 0;
-      if (scene.reactions)
-        scene.reactions->Links().SetButtons({controls.menu & ~scene.heldButtons, scene.heldButtons & ~controls.menu, controls.menu});
+      if (scene.reactions) {
+        // The keys that move Vexx are a stick for the links, too, for example on a sundial.
+        constexpr float kPushed = 0.5f;
+        const std::uint32_t buttons = controls.menu | (controls.right > kPushed ? vexxed::MenuButton::kStickRight : controls.right < -kPushed ? vexxed::MenuButton::kStickLeft : 0);
+        scene.reactions->Links().SetButtons({buttons & ~scene.linkButtons, scene.linkButtons & ~buttons, buttons});
+        scene.linkButtons = buttons;
+        scene.reactions->Links().SetStick(controls.right, controls.forward);
+      }
       if (scene.vexxRunsTo)
         RunVexx(scene, own);
       MoveVexx(scene, own, passed);

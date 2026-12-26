@@ -210,6 +210,29 @@ static void TestDrives() {
   CHECK(Near(scene.Get(1).position[0], 3) && scene.Get(1).position[2] > 25 && scene.Get(1).position[2] < 32);
 }
 
+// The button of a sundial has the controller: the stick turns the day, and the day turns the pointer.
+static void TestSundial() {
+  for (const int perSecond : {60, 30, 144}) {
+    Scene scene;
+    scene.Add({}, {AtStart({Event("Controller", {Value("targetid", 1), Value("tact", 1)}), Drive(0, 31, 0.002, 29, false), Drive(0, 36, 360, 8, true)})});
+    scene.Add({}, {AtStart({Drive(0, 31, 0.5, 29, false)})}); // nobody controls this one
+    scene.links = std::make_unique<LevelLinks>(scene.level);
+    scene.links->SetStick(1, 0);
+    float day = 0.5f;
+    for (int i = 0; i < 2 * perSecond; ++i) {
+      scene.links->Update(1 / static_cast<float>(perSecond), nullptr, day, scene.log);
+      day = scene.links->TakeDay().value_or(day);
+    }
+    CHECK(Near(day, 0.74f, 0.01f) && Near(std::remainder(scene.Get(1).degrees[1] - 0.74f * 360, 360.0f), 0, 4));
+    scene.links->SetStick(-1, 0);
+    for (int i = 0; i < 7 * perSecond; ++i) { // through midnight
+      scene.links->Update(1 / static_cast<float>(perSecond), nullptr, day, scene.log);
+      day = scene.links->TakeDay().value_or(day);
+    }
+    CHECK(Near(day, 0.9f, 0.01f));
+  }
+}
+
 static void TestFixed() {
   Scene scene;
   const auto weld = [](int to, int type, Parts more = {}) {
@@ -260,6 +283,7 @@ int main() {
   TestObjectOnPath();
   TestHeld();
   TestDrives();
+  TestSundial();
   TestFixed();
   TestMotions();
   return failures == 0 ? 0 : 1;

@@ -164,6 +164,10 @@ public:
   void Update(float seconds, const Visitor* vexx, float day, Output& output);
   // For the next Update. Only objects that listen to a controller feel them.
   void SetButtons(const Buttons& buttons) { m_buttons = buttons; }
+  // Where the player holds the stick, from -1 to 1. Only objects that have the controller feel it, such as a sundial.
+  void SetStick(float right, float forward) { m_stick = {right, forward}; }
+  // The part of the day from 0 to 1, if a link has changed it since the last time
+  std::optional<float> TakeDay() { return std::exchange(m_newDay, std::nullopt); }
   // Tells all objects, for example that a movie has ended (VideoStream)
   void TellAll(const LinkTrigger& trigger, Output& output);
   // The object has a new type, and begins again as if the level began.
@@ -453,6 +457,8 @@ private:
   std::array<float, 9> m_calculator{}; // M1 to M9
   std::minstd_rand m_random;
   int m_updates = 0;
+  std::array<float, 2> m_stick{};
+  std::optional<float> m_newDay;
   float m_day = 0.5f;
   int m_minute = -1; // of the day, at the last update
   std::size_t m_ground = kNone;

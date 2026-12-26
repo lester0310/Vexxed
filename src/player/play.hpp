@@ -28,6 +28,8 @@ public:
   void SetHealth(float health) { m_vexx.health = health; }
   void Celebrate();
   void JumpHigh(const VexxSettings& settings);
+  void Jump(const VexxSettings& settings);
+  void Balance(int side) { m_vexx.Balance(side); }
   void Throw(const Vector& speed);
   void FakeRun(bool runs);
   void Protect(bool isProtected) { m_vexx.Protect(isProtected); }

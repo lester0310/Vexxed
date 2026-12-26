@@ -23,7 +23,7 @@ enum class Clip {
   Slash1, Slash2, Slash3, Charge, ChargeHold, Smash, ChargedSmash, Launch, Uppercut, FlareKick, GroundBlast, CancelJump, Dive, DiveLand,
   SurfaceIdle, SurfaceSwim, WaterIdle, WaterSwim, WaterSwimUp, WaterSwimDown, LeapToShore,
   StoneRun, Glide, GlideDive, GlideBrake, Drown,
-  Flinch, FlinchBackwards, KnockedBack, KnockedBackLand, GetUp, Dangle, Shocked, Struggle, BreakFree, Burn, FakeRun, GetGlide, GetStone, GetSwim, BurstLeap, Die, Celebrate,
+  Flinch, FlinchBackwards, KnockedBack, KnockedBackLand, GetUp, Dangle, Shocked, Struggle, BreakFree, Burn, FakeRun, Balance, BalanceRight, BalanceLeft, GetGlide, GetStone, GetSwim, BurstLeap, Die, Celebrate,
   LookAround, ScratchEar, Startle, LookLeft, LookRight, LookAtClaws, Scout, Count // when he has stood still for a while
 };
 inline constexpr std::size_t kClips = static_cast<std::size_t>(Clip::Count);
