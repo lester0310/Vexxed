@@ -3,6 +3,7 @@
 #pragma once
 
 #include "files/compiled_text.hpp"
+#include "files/expression_names.hpp"
 
 #include <array>
 #include <cstddef>
@@ -66,11 +67,13 @@ struct VexxSettings {
   LedgeMoves ledge;
 
   std::string model;
+  std::optional<BlinkNames> blink;
   struct Animation {
     std::string file;
     float speed = 1;
     float length = 0.5f; // in seconds; whoever loads the file sets this
     std::vector<VexxSound> sounds; // sorted by time
+    ExpressionNames expressions;
   };
   std::array<Animation, kClips> clips;
   Animation& Get(Clip clip) { return clips[static_cast<std::size_t>(clip)]; }

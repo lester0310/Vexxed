@@ -97,6 +97,8 @@ struct Type {
   std::string animation;
   float animationSpeed = 1;
   bool repeats = true;
+  ExpressionNames expressions;
+  std::optional<BlinkNames> blink;
   Vector scale{1, 1, 1};
   float ground = 0; // height of the ground below the position of a character, less than 0
   bool isVexx = false;
@@ -106,7 +108,7 @@ struct Type {
 
 // Chooses the animation that a character shows at first. In the game this is up to the code of each kind of
 // character: nearly all begin with "idle", the flying ones with "patrol". The others show their first one.
-void ChooseAnimation(const TextPart& modes, Type& type) {
+void ChooseAnimation(const TextPart& actor, const TextPart& modes, Type& type) {
   const TextPart* best = nullptr;
   int bestRank = 0;
   for (const TextPart& mode : modes.parts) {
@@ -130,6 +132,7 @@ void ChooseAnimation(const TextPart& modes, Type& type) {
   if (!std::isfinite(type.animationSpeed) || type.animationSpeed < 0)
     type.animationSpeed = 1;
   type.repeats = !play || play->Number() == 0;
+  type.expressions = ExpressionNames::Read(actor, *best);
 }
 
 struct Origin {
@@ -192,7 +195,7 @@ private:
           type.isVexx = property.text == "Player";
           type.isHelper = IsHelper(property.text);
         } else if (property.name == "modes")
-          ChooseAnimation(property, type);
+          ChooseAnimation(part, property, type);
         else if (property.name == "scale" && !property.numbers.empty()) {
           for (std::size_t i = 0; i < 3; ++i) {
             const double size = property.numbers[property.numbers.size() == 3 ? i : 0];
@@ -204,6 +207,7 @@ private:
         else if (property.name == "actor_variables")
           type.settings.Apply(property);
       }
+      type.blink = BlinkNames::Read(part);
       return type;
     }
     error = "this file does not describe an object: " + name;
@@ -261,7 +265,8 @@ private:
       if (type->model.ends_with(".atf"))
         matrix = Multiply(matrix, {{{1, 0, 0, 0}, {0, 1, 0, type->ground}, {0, 0, 1, 0}}});
       if (settings.IsVisible() && !type->isSky && !type->isHelper)
-        m_level.objects.push_back({type->model, matrix, type->animation, type->animationSpeed, type->repeats, type->isVexx});
+        m_level.objects.push_back({type->model, matrix, type->animation, type->animationSpeed, type->repeats, type->isVexx,
+                                   type->expressions, type->blink});
       else
         ++m_level.hidden;
     }
@@ -307,7 +312,7 @@ std::optional<Level> Level::Load(const std::string& name, const ReadFile& read, 
   if (!type)
     return std::nullopt;
   if (!type->model.empty()) {
-    level.objects.push_back({type->model, kNoChange, {}, 1, true, false});
+    level.objects.push_back({type->model, kNoChange, {}, 1, true, false, {}, {}});
     level.solids.push_back({type->model, kNoChange, 1});
   }
   for (const std::string& list : type->lists) {

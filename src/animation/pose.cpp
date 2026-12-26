@@ -1,5 +1,6 @@
 #include "pose.hpp"
 
+#include "face.hpp"
 #include "files/vector.hpp"
 
 #include <algorithm>
@@ -40,10 +41,13 @@ Animation::Key Blend(const Animation::Key& a, const Animation::Key& b, float amo
 
 } // namespace
 
-std::vector<Animation::Key> TakePose(const Animation& animation, float seconds) {
+float TimeIn(const Animation& animation, float seconds) {
   const float length = animation.Length();
-  const float time = length > 0 ? std::fmod(std::max(seconds, 0.0f), length) : 0;
-  const float position = time * static_cast<float>(animation.framesPerSecond);
+  return length > 0 ? std::fmod(std::max(seconds, 0.0f), length) : 0;
+}
+
+std::vector<Animation::Key> TakePose(const Animation& animation, float seconds) {
+  const float position = TimeIn(animation, seconds) * static_cast<float>(animation.framesPerSecond);
   const std::size_t first = std::min(static_cast<std::size_t>(position), animation.frames - 1);
   const std::size_t second = std::min(first + 1, animation.frames - 1);
   std::vector<Animation::Key> pose(animation.bones);
@@ -157,8 +161,11 @@ void FindBox(const Character& character, const Animation& animation, std::array<
   }
 }
 
-void MoveVertices(const Character& character, const std::vector<Matrix>& bones, std::vector<Character::Vertex>& out) {
+void MoveVertices(const Character& character, const std::vector<Matrix>& bones, std::vector<Character::Vertex>& out,
+                  const Face* face) {
   out = character.vertices;
+  if (face)
+    face->Move(out);
   for (Character::Vertex& vertex : out) {
     Vector position{};
     for (std::size_t i = 0; i < 3; ++i) {

@@ -1,4 +1,5 @@
 // Vexxed: program entry. Opens a window through Aurora and shows a picture from the player's disc.
+#include "animation/face.hpp"
 #include "animation/pose.hpp"
 #include "audio/mixer.hpp"
 #include "audio/sound_output.hpp"
@@ -103,6 +104,7 @@ struct Options {
   std::string text;       // a text file to show instead of a picture
   std::string model;      // a model to show instead of a picture
   std::string animation;  // moves the model
+  std::string expression; // moves its face
   std::string level;      // a level to show instead of a picture
   std::string effect;     // a particle effect to show instead of a picture
   bool collision = false; // show the solid surfaces
@@ -154,6 +156,8 @@ bool ReadOptions(int argc, char* argv[], Options& options) {
       options.effect = value;
     else if (name == "--animation")
       options.animation = value;
+    else if (name == "--expression")
+      options.expression = value;
     else if (name == "--time")
       options.time = std::strtof(value, nullptr);
     else if (name == "--turn")
@@ -184,6 +188,13 @@ struct Scene {
   std::optional<vexxed::Character> character;
   std::vector<vexxed::Character::Vertex> characterVertices; // as they are at this moment
   std::optional<vexxed::Animation> animation;
+  struct Expressions { // of a character that has some
+    vexxed::Face face;
+    vexxed::FaceClip clip; // of its animation
+    float before = 0;      // time of the last frame, in the animation
+    float seconds = 0;     // the same, since the start
+  };
+  std::optional<Expressions> expressions;
   std::vector<vexxed::Film> modelTextures;
   std::vector<vexxed::PlacedModel> level; // the ground first
   vexxed::SolidWorld solids;
@@ -195,6 +206,7 @@ struct Scene {
     float speed;
     bool repeats;
     std::vector<vexxed::Matrix> bones; // as they are at this moment; empty without an animation
+    std::optional<Expressions> expressions;
   };
   std::vector<vexxed::PlacedCharacter> levelCharacters;
   std::vector<Movement> movements; // one for each of them
@@ -205,6 +217,8 @@ struct Scene {
     vexxed::VexxSettings settings;
     vexxed::VexxAnimator::Animations animations;
     vexxed::VexxAnimator animator;
+    std::optional<vexxed::Face> face;
+    std::array<vexxed::FaceClip, vexxed::kClips> faceClips;
     std::size_t number; // in `levelCharacters`
     vexxed::Play play;
   };
@@ -313,6 +327,44 @@ bool LoadText(vexxed::GameFiles& files, const Options& options, Scene& scene, st
   return true;
 }
 
+// `model`: its file. Returns nothing if it has no targets for expressions.
+std::optional<vexxed::Face> LoadFace(const std::string& name, const std::vector<std::uint8_t>& model) {
+  if (!vexxed::ExpressionTargets::HasTargets(model))
+    return std::nullopt;
+  std::string error;
+  auto targets = vexxed::ExpressionTargets::Parse(model, error);
+  if (!targets) {
+    std::fprintf(stderr, "WARNING: the face of %s does not move: %s\n", name.c_str(), error.c_str());
+    return std::nullopt;
+  }
+  return vexxed::Face(std::move(*targets));
+}
+
+vexxed::FaceClip LoadFaceClip(vexxed::GameFiles& files, const vexxed::Face& face, const vexxed::ExpressionNames& names) {
+  return vexxed::FaceClip::Load(
+      names, face.Targets(), [&](const std::string& name, std::string& error) { return files.Read(name, error); },
+      [](const std::string& message) { std::fprintf(stderr, "WARNING: an expression is missing: %s\n", message.c_str()); });
+}
+
+void LoadBlink(vexxed::GameFiles& files, vexxed::Face& face, const std::optional<vexxed::BlinkNames>& blink) {
+  if (!blink)
+    return;
+  const auto clip = LoadFaceClip(files, face, {{}, {blink->cue}});
+  if (!clip.cues.empty())
+    face.SetBlink(clip.cues[0], *blink);
+}
+
+// `time`: in the animation, `seconds`: since the start
+const vexxed::Face* MoveFace(std::optional<Scene::Expressions>& expressions, const vexxed::Animation& animation, float time, float seconds) {
+  if (!expressions)
+    return nullptr;
+  auto& [face, clip, before, lastSeconds] = *expressions;
+  face.Update(clip, before, time, animation.Length(), seconds - lastSeconds);
+  before = time;
+  lastSeconds = seconds;
+  return &face;
+}
+
 bool LoadModel(vexxed::GameFiles& files, const Options& options, Scene& scene, std::string& error) {
   const auto data = files.Read(options.model, error);
   if (!data)
@@ -332,6 +384,12 @@ bool LoadModel(vexxed::GameFiles& files, const Options& options, Scene& scene, s
     if (!scene.character || scene.character->bones.size() != scene.animation->bones) {
       error = "This animation belongs to another model: the number of bones is different.";
       return false;
+    }
+    if (!options.expression.empty()) {
+      if (auto face = LoadFace(options.model, *data)) {
+        auto clip = LoadFaceClip(files, *face, {options.expression, {}});
+        scene.expressions = Scene::Expressions{std::move(*face), std::move(clip)};
+      }
     }
     // The camera shows this box.
     vexxed::FindBox(*scene.character, *scene.animation, scene.character->low, scene.character->high);
@@ -369,9 +427,9 @@ bool LoadEffect(vexxed::GameFiles& files, const Options& options, Scene& scene, 
   return true;
 }
 
-void AddCharacter(vexxed::GameFiles& files, const vexxed::Level::Object& object, vexxed::Character character,
+void AddCharacter(vexxed::GameFiles& files, const vexxed::Level::Object& object, const std::vector<std::uint8_t>& model, vexxed::Character character,
                   std::vector<vexxed::Matrix> places, TextureCache& cache, Scene& scene) {
-  Scene::Movement movement{std::nullopt, object.animationSpeed, object.repeats, {}};
+  Scene::Movement movement{std::nullopt, object.animationSpeed, object.repeats, {}, std::nullopt};
   if (!object.animation.empty()) {
     std::string error;
     const auto data = files.Read(object.animation, error);
@@ -385,6 +443,13 @@ void AddCharacter(vexxed::GameFiles& files, const vexxed::Level::Object& object,
     else
       std::fprintf(stderr, "WARNING: %s does not move, %s: %s\n", object.model.c_str(), object.animation.c_str(), error.c_str());
   }
+  if (movement.animation && (!object.expressions.IsEmpty() || object.blink)) {
+    if (auto face = LoadFace(object.model, model)) {
+      LoadBlink(files, *face, object.blink);
+      auto clip = LoadFaceClip(files, *face, object.expressions);
+      movement.expressions = Scene::Expressions{std::move(*face), std::move(clip)};
+    }
+  }
   auto textures = LoadTextures(files, character.textureNames, cache);
   auto vertices = character.vertices;
   scene.levelCharacters.push_back({std::move(character), std::move(vertices), std::move(textures), std::move(places)});
@@ -395,14 +460,14 @@ void AddCharacter(vexxed::GameFiles& files, const vexxed::Level::Object& object,
 void MoveCharacters(Scene& scene, float seconds) {
   const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Animation);
   for (std::size_t i = 0; i < scene.levelCharacters.size(); ++i) {
-    auto& [animation, speed, repeats, bones] = scene.movements[i];
+    auto& [animation, speed, repeats, bones, expressions] = scene.movements[i];
     if (!animation)
       continue;
     // At exactly its length, the animation would start again.
-    const float time = repeats ? seconds * speed : std::min(seconds * speed, animation->Length() * 0.9999f);
+    const float time = repeats ? vexxed::TimeIn(*animation, seconds * speed) : std::min(seconds * speed, animation->Length() * 0.9999f);
     auto& placed = scene.levelCharacters[i];
     bones = vexxed::PoseBones(placed.character, *animation, time);
-    vexxed::MoveVertices(placed.character, bones, placed.vertices);
+    vexxed::MoveVertices(placed.character, bones, placed.vertices, MoveFace(expressions, *animation, time, seconds));
   }
 }
 
@@ -580,18 +645,25 @@ bool LoadVexx(vexxed::GameFiles& files, TextureCache& cache, Scene& scene, std::
     lowest = std::min(lowest, object.low[1]);
   constexpr float kBelow = 20; // he falls out of the level for a moment before he starts again
   constexpr float kRadians = 3.14159265f / 180;
+  auto face = LoadFace(settings->model, *modelData);
+  std::array<vexxed::FaceClip, vexxed::kClips> faceClips;
+  if (face) {
+    LoadBlink(files, *face, settings->blink);
+    for (std::size_t i = 0; i < faceClips.size(); ++i)
+      faceClips[i] = LoadFaceClip(files, *face, settings->clips[i].expressions);
+  }
   auto textures = LoadTextures(files, character->textureNames, cache);
   auto vertices = character->vertices;
-  scene.vexx = Scene::Vexx{std::move(*settings), std::move(animations), {}, scene.levelCharacters.size(),
+  scene.vexx = Scene::Vexx{std::move(*settings), std::move(animations), {}, std::move(face), std::move(faceClips), scene.levelCharacters.size(),
                            vexxed::Play(scene.start->position, scene.start->degrees * kRadians, lowest - kBelow)};
   scene.levelCharacters.push_back({std::move(*character), std::move(vertices), std::move(textures), {vexxed::kNoChange}});
-  scene.movements.push_back({std::nullopt, 1, true, {}}); // MoveVexx does it
+  scene.movements.push_back({std::nullopt, 1, true, {}, std::nullopt}); // MoveVexx does it
   return true;
 }
 
 // `passed`: seconds since the last frame
 void MoveVexx(Scene& scene, const vexxed::CameraControls& controls, float passed) {
-  auto& [settings, animations, animator, number, play] = *scene.vexx;
+  auto& [settings, animations, animator, face, faceClips, number, play] = *scene.vexx;
   if (controls.reset)
     play.Restart();
   // Keys are pressed fully or not at all. This is a speed between walking and jogging.
@@ -611,7 +683,11 @@ void MoveVexx(Scene& scene, const vexxed::CameraControls& controls, float passed
     scene.sounds->vexx.Update(play, animator, vexxed::VexxSounds::Output::To(scene.sounds->player));
   auto bones = vexxed::PoseBones(placed.character, pose);
   animator.HoldLedge(placed.character, play.Get(), play.Place(), bones);
-  vexxed::MoveVertices(placed.character, bones, placed.vertices);
+  if (face) {
+    const auto& [clip, before, now] = animator.GetShown();
+    face->Update(faceClips[static_cast<std::size_t>(clip)], before, now, settings.Get(clip).length, passed);
+  }
+  vexxed::MoveVertices(placed.character, bones, placed.vertices, face ? &*face : nullptr);
   placed.places.clear();
   if (!play.IsCameraInside())
     placed.places.push_back(play.Place());
@@ -648,7 +724,7 @@ bool LoadLevel(vexxed::GameFiles& files, const Options& options, Scene& scene, s
         continue;
       }
       characters += group.places.size();
-      AddCharacter(files, *group.object, std::move(*character), std::move(group.places), cache, scene);
+      AddCharacter(files, *group.object, *data, std::move(*character), std::move(group.places), cache, scene);
       continue;
     }
     auto model = data ? vexxed::Model::Parse(*data, error) : std::nullopt;
@@ -829,7 +905,8 @@ void DrawScene(const Options& options, Scene& scene, long frame, float seconds, 
   if (scene.character) {
     if (scene.animation)
       vexxed::MoveVertices(*scene.character, vexxed::PoseBones(*scene.character, *scene.animation, seconds),
-                           scene.characterVertices);
+                           scene.characterVertices,
+                           MoveFace(scene.expressions, *scene.animation, vexxed::TimeIn(*scene.animation, seconds), seconds));
     // Turned by 180 degrees, because they face away from the camera
     vexxed::DrawCharacter(*scene.character, scene.characterVertices, scene.modelTextures, degrees + 180, seconds);
   }
@@ -891,7 +968,7 @@ int main(int argc, char* argv[]) {
   if (!ReadOptions(argc, argv, options)) {
     std::fprintf(stderr, "Usage: vexxed [disc image] [--texture NAME | --text NAME [--line N] | --model NAME [--turn DEGREES] |\n"
                          "              --effect NAME]\n"
-                         "              [--animation NAME [--time SECONDS]] | --level NAME [--play | --inside] [--collision]\n"
+                         "              [--animation NAME [--expression NAME] [--time SECONDS]] | --level NAME [--play | --inside] [--collision]\n"
                          "              [--turn DEGREES] | --level NAME --benchmark] [--times]\n"
                          "              [--sound NAME] [--silent] [--screenshot FILE.bmp] [--frames N]\n"
                          "  --texture     show this texture instead of the splash screen\n"
@@ -906,6 +983,7 @@ int main(int argc, char* argv[]) {
                          "  --times       show what each part of a frame costs, like the key F\n"
                          "  --inside      look around from where Vexx stands\n"
                          "  --animation   move the model like this\n"
+                         "  --expression  move its face like this\n"
                          "  --time        start the movements at this moment\n"
                          "  --turn        start with the model or level turned this far\n"
                          "  --sound       play this sound, by its name or number, instead of the level's music\n"

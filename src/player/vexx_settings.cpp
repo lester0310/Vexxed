@@ -75,6 +75,7 @@ std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file
   }
   VexxSettings settings;
   settings.model = FileName(mesh->text);
+  settings.blink = BlinkNames::Read(*actor);
 
   const struct {
     const char* name;
@@ -151,11 +152,13 @@ std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file
   static_assert(sizeof(kModes) / sizeof(kModes[0]) == kClips);
   for (const auto& [clip, name] : kModes) {
     const TextPart* file = nullptr;
+    const TextPart* used = nullptr;
     const TextPart* speed = nullptr;
     for (const TextPart& mode : modes->parts) {
       const TextPart* animation = CleanFileName(mode.text) == name ? mode.Find("anim") : nullptr;
       if (animation && !file) {
         file = animation->Find("anim_file");
+        used = animation;
         speed = animation->Find("scal");
       }
     }
@@ -165,6 +168,7 @@ std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file
     }
     settings.Get(clip).file = FileName(file->text);
     settings.Get(clip).sounds = ReadSounds(actor->Find("link_lists"), settings.Get(clip).file);
+    settings.Get(clip).expressions = ExpressionNames::Read(*actor, *used);
     if (speed && speed->Number() > 0)
       settings.Get(clip).speed = static_cast<float>(speed->Number());
   }

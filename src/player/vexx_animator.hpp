@@ -24,6 +24,14 @@ public:
   // The sounds of the animations at the moments that the last Update passed
   const std::vector<VexxSound>& Sounds() const { return m_sounds; }
 
+  // The animation that he shows, or the stronger one of two that he walks with, and its time at the last Update before and
+  // now. For his face
+  struct Shown {
+    Clip clip = Clip::Idle;
+    float before = 0, now = 0; // in seconds
+  };
+  const Shown& GetShown() const { return m_shown; }
+
   // While he hangs on a ledge: moves his arms, so that his hands are there. `place`: that of his model in the level
   void HoldLedge(const Character& character, const Vexx& vexx, const Matrix& place, std::vector<Matrix>& bones) const;
 
@@ -34,6 +42,7 @@ private:
   void CollectSounds(const std::vector<VexxSound>& sounds, float before, float after, float length, bool isWalk);
 
   std::vector<VexxSound> m_sounds;
+  Shown m_shown;
   std::size_t m_lastFoot = kNoFoot;         // the sound of the last step
   static constexpr std::size_t kNoFoot = ~std::size_t{0};
   float m_hold = 0;                         // how much of the way his hands are on the ledge, from 0 to 1
