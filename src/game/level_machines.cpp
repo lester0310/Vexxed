@@ -301,7 +301,7 @@ void LevelLinks::ReadVexx() {
   Object& vexx = m_objects[m_vexx.object];
   const Matrix& place = m_vexx.place;
   vexx.state.position = m_vexx.middle;
-  vexx.state.degrees = {0, std::remainder(std::atan2(place[0][2], place[2][2]) * (180 / 3.14159265f) - 180, 360.0f), 0};
+  vexx.state.degrees = {0, std::remainder(std::atan2(place[0][2], place[2][2]) * (180 / 3.14159265f), 360.0f), 0};
   vexx.state.place = PlaceObject(vexx.state.position, vexx.state.degrees, kFullSize);
   for (const std::size_t other : vexx.carried)
     SetPlace(other);

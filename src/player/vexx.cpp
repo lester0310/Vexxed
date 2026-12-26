@@ -1165,6 +1165,8 @@ Clip Vexx::CurrentClip(const VexxSettings& settings) const {
     return Clip::BreakFree;
   case Action::Burn:
     return Clip::Burn;
+  case Action::FakeRun:
+    return Clip::FakeRun;
   case Action::Die:
     return Clip::Die;
   case Action::Celebrate:

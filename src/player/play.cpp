@@ -64,6 +64,13 @@ bool Play::Harm(const VexxSettings& settings, const Vector& source, float damage
   return isHurt;
 }
 
+void Play::FakeRun(bool runs) {
+  const Vexx::Action before = m_vexx.action;
+  m_vexx.FakeRun(runs);
+  if (m_vexx.action != before)
+    m_changesBetween.push_back({before, m_vexx.action, m_vexx.onGround});
+}
+
 void Play::Throw(const Vector& speed) {
   const Vexx::Action before = m_vexx.action;
   m_vexx.Throw(speed);

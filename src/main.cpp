@@ -778,7 +778,7 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
           return;
         vexxed::Play& play = scene.vexx->play;
         if (order.position || order.degrees)
-          play.Put(order.position.value_or(play.Get().position), order.degrees ? (*order.degrees + 180) * kRadians : play.Get().yaw);
+          play.Put(order.position.value_or(play.Get().position), order.degrees ? *order.degrees * kRadians : play.Get().yaw);
         const vexxed::Vector back = play.Get().Forward() * -1, up{0, 1, 0}, right = Cross(up, back);
         vexxed::Vector speed = play.Get().velocity;
         const vexxed::Vector axes[] = {right, up, back};
@@ -803,7 +803,8 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
           scene.vexx->play.Celebrate();
         else if (scene.vexx && vexxed::SameName(mode, "pulse_jump")) // through a door above him
           scene.vexx->play.JumpHigh(scene.vexx->settings);
-        // TODO: "fake_run", with which he runs into a door
+        else if (scene.vexx && (vexxed::SameName(mode, "fake_run") || vexxed::SameName(mode, "idle")))
+          scene.vexx->play.FakeRun(vexxed::SameName(mode, "fake_run"));
       },
       [&scene](std::size_t object, const vexxed::LinkEvent& event) {
         if (event.kind == vexxed::EventKind::ScreenShake)

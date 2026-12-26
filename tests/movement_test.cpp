@@ -108,6 +108,21 @@ static void TestGroundVanishes() {
   CHECK(!t.vexx.onGround && t.Feet() < -1);
 }
 
+// Links let him run through a door, and the stick does not steer him.
+static void TestFakeRun() {
+  Try t(Flat(), {0, 0, 0});
+  t.vexx.FakeRun(true);
+  t.vexx.velocity = {4, 0, 0};
+  t.Run(1, {-1, -1, true, false});
+  CHECK(t.vexx.action == Vexx::Action::FakeRun && t.vexx.onGround && Near(t.vexx.position[0], 4, 0.1f) && Near(t.vexx.position[2], 0));
+  t.vexx.FakeRun(false);
+  t.Run(0.2f, kStand);
+  CHECK(t.vexx.action == Vexx::Action::Idle && Near(t.vexx.position[0], 4, 0.1f));
+  t.vexx.FakeRun(true);
+  t.Run(2.7f, kStand);
+  CHECK(t.vexx.action == Vexx::Action::Idle); // nobody told him to stop
+}
+
 static void TestRunning() {
   Try t(Flat(), {0, 0, 0});
   CHECK(t.vexx.onGround && t.vexx.action == Vexx::Action::Idle && Near(t.Feet(), 0));
@@ -1199,7 +1214,7 @@ static void TestSettings() {
                            "punch3_alt_full_charge", "uppercut_alt", "UPPERCUT", "FLARE_KICK", "ground_blast", "CANCEL_JUMP",
                            "swan_dive", "land_dive", "surface_idle", "surface_swim", "underwater_idle", "underwater_swim", "dummy_swim_up",
                            "dummy_swim_down", "leap_from_water_to_shore", "death_underwater_drowning", "FLINCH", "flinch_backwards", "KNOCKED_BACK",
-                           "KNOCKED_BACK_LAND", "knocked_back_getup", "DANGLE_IDLE", "SHOCKED", "INHIBITOR_SHAKE", "inhibitor_break", "on_fire", "death", "activate_shaman"})
+                           "KNOCKED_BACK_LAND", "knocked_back_getup", "DANGLE_IDLE", "SHOCKED", "INHIBITOR_SHAKE", "inhibitor_break", "on_fire", "fake_run", "death", "activate_shaman"})
     modes.parts.push_back({"mode", name, {}, {{"anim", "", {}, {text("anim_file", std::string("Y:\\Data\\") + name + ".anm")}}}});
   // Sounds at two moments of an animation. Only the event 1 plays them.
   const auto sound = [&](double time, const char* file, double kind, double flags) {
@@ -1312,6 +1327,7 @@ int main() {
   TestBackToClimb();
   TestCameraAtClimb();
   TestGroundVanishes();
+  TestFakeRun();
   TestRunning();
   TestFriction();
   TestJumping();

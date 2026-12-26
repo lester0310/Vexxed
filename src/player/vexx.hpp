@@ -55,6 +55,7 @@ public:
     Shocked,
     Struggle, BreakFree, // something holds him, and he gets free
     Burn,                // he has touched fire, and jumps
+    FakeRun,             // links move him, for example through a door
     Die,
     FallToDeath, // below the level
     Celebrate // he has a new heart, and disappears
@@ -83,6 +84,7 @@ public:
   void HangAt(const Vector& place); // as long as this is called; then he falls
   // Fire and falls, see HarmKind. `chance`: from 0 to 1. False: nothing happened to him
   bool Harm(const VexxSettings& settings, const Vector& source, float damage, HarmKind kind, const std::function<float()>& chance);
+  void FakeRun(bool runs); // false: he stands still again
   void Shock(); // for some time he can do nothing
   void Struggle(bool isStrong); // against what holds him
   void BreakFree();

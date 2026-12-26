@@ -144,6 +144,19 @@ bool Vexx::Harm(const VexxSettings& settings, const Vector& source, float damage
   return true;
 }
 
+// The original has no code for this mode, only its animation. The speed comes from the links.
+void Vexx::FakeRun(bool runs) {
+  if (IsDying() || IsSwimming() || action == Action::Celebrate || runs == (action == Action::FakeRun))
+    return;
+  if (runs) {
+    m_wall.reset();
+    lean = bank = bob = 0;
+    return Change(Action::FakeRun);
+  }
+  velocity = {0, velocity[1], 0};
+  Change(onGround ? Action::Idle : Action::Fall);
+}
+
 void Vexx::Shock() {
   if (IsSwimming() || IsDying())
     return;
@@ -217,6 +230,13 @@ void Vexx::Suffer(const VexxSettings& settings) {
     if (onGround && m_actionTime > 0.1f)
       Change(Action::Idle);
     break;
+  case Action::FakeRun: { // nobody forgets him: the longest run in the levels takes 2 seconds
+    constexpr float kLongest = 2.5f;
+    velocity[1] = onGround ? 0 : velocity[1] - gravity;
+    if (m_actionTime > kLongest)
+      Change(onGround ? Action::Idle : Action::Fall);
+    break;
+  }
   case Action::FallToDeath: { // the camera stays where it is
     constexpr float kFallsFor = 1.5f;
     velocity[1] -= gravity;
