@@ -24,7 +24,7 @@ enum class Species {
   // and creature_bugs.cpp.
   ShadowMinion, Flemblossom1, Flemblossom2, ShadowCreep, ShadowWraith,
   Krunk, Moddax, YabuGuard, GooBeast,
-  Whisper, Snicker, HobbleTrod, Flopper, BlastBug, Sliph, Shark
+  Whisper, Snicker, HobbleTrod, Flopper, BlastBug, Sliph, Shark, BoulderDasher
 };
 
 // The values up to TurnAway are those of the original.
@@ -38,6 +38,7 @@ enum class CreatureMode {
   SwingAxe, PullAxe,                                // only Yabu Guards
   FadeAway, SwoopAttack,                            // only ghosts
   Dive, Bump, LookAround, Jump, HoldPosition,       // only Floppers
+  ReadyToJump, HitGround, Uncurl,                   // only Boulder Dashers
   Peek, ComeOut, GoIn, Seize, Attack1, Attack2, Attack3, Attack4, Attack5, Attack6, Attack7, // only Sliphs
   Count
 };

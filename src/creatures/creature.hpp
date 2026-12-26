@@ -174,6 +174,7 @@ private:
   Vector Head() const;
   void EnterFlopper();
   bool HasShell(AttackKind attack, const Prey& prey) const;
+  bool AdvanceDasher(Context& context); // creature_brutes.cpp
   bool AdvanceShark(Context& context); // creature_swimmers.cpp
   void SwimOn(Context& context);
   void PitchToAim();

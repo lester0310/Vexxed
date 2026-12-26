@@ -210,6 +210,20 @@ static void TestHistoryAndConditions() {
   CHECK(scene.log.sounds[2] == 1 && !scene.Get(1).IsActive());
 }
 
+// The shock wave of a Boulder Dasher hurts him only if he stands on the ground.
+static void TestGroundCondition() {
+  Scene scene;
+  const auto onGround = Event("lc_grnd", {Value("lcg", 1), Value("lct", 2), Value("an", 1)});
+  scene.Add({LinkOf(Heard("wave"), {onGround, Sound()}), LinkOf(Cause("Setup"), {NameTo(1, "wave"), Event("Timer", {Value("t", 0.5)})}),
+             LinkOf(Cause("Timer expired"), {NameTo(1, "wave")})});
+  scene.AddVexx();
+  scene.Step(0.05f, 6);
+  CHECK(scene.log.sounds[1] == 0);
+  scene.vexx.isOnGround = true;
+  scene.Step(0.05f, 8);
+  CHECK(scene.log.sounds[1] == 1);
+}
+
 static void TestChannels() {
   Scene scene;
   const auto change = [](int channel, double value, double time, int kind = 0, int curve = 0) {
@@ -295,6 +309,7 @@ int main() {
   TestTouches();
   TestCountersAndTimers();
   TestHistoryAndConditions();
+  TestGroundCondition();
   TestChannels();
   TestModes();
   TestReset();

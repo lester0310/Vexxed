@@ -55,7 +55,8 @@ public:
     std::size_t object = kNone;
     Vector middle{};
     Matrix place = kNoChange;
-    std::size_t ground = kNone; // on what he stands
+    std::size_t ground = kNone; // on which object he stands
+    bool isOnGround = false;    // on whatever it is
     std::vector<Touch> touches; // what his body touches, also the ground
   };
 

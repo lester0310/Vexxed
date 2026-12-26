@@ -70,6 +70,7 @@ bool Creature::AdvanceOwn(Context& context) {
   case Species::Flopper: return AdvanceFlopper(context);
   case Species::Sliph: return AdvanceSliph(context);
   case Species::Shark: return AdvanceShark(context);
+  case Species::BoulderDasher: return AdvanceDasher(context);
   case Species::BlastBug: return AdvanceBug(context);
   case Species::Moddax: return AdvanceModdax(context);
   case Species::YabuGuard: return AdvanceGuard(context);

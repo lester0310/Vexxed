@@ -22,7 +22,8 @@ port's code is in `src/creatures`. Numbers in brackets are the modes of the orig
 | BlastBug, Flopper | 13 of each | the same |
 | Sliph | 9 | the same, but its neck does not bend |
 | Shark | 5 | everything but turning its head |
-| BoulderDasher, bosses, ... | about 5 | still only stand there |
+| BoulderDasher | 3 | everything |
+| the bosses, and people of the levels | ... | still only stand there |
 
 `CreatureSettings` reads their numbers from the `.atr` file, and those of a single creature from the `.ati` file of the level.
 
@@ -70,6 +71,8 @@ for which its settings give a time and an animation (`Setup`).
 - **Blast Bug** (`creature_bugs.cpp`, `Creatures::PairBugs`): two that are less than 7 apart are joined by lightning until they are 9 apart or one is stunned. They run to him, and beside
   each other they run apart. If he touches the lightning (less than 5 from its middle), he can do nothing for 1.5 s (`Play::Shock`), and then it hurts him. Alone, only its front hurts, and
   he must hit it from behind, or from above with the ground blast. *Inferred:* how they run apart; the original has two more animations for that.
+- **Boulder Dasher:** rolls to him. At a distance of 5 it jumps 3 high to the place where he is, and the shock wave of its landing hurts him within 4.5, if he stands on the ground: he must
+  jump. Then it lies on its back for 4 s, and only then the ground blast (`Pound`) hurts it. Any other blow only wakes it up.
 - **Goo Beast:** crawls after him until it touches him, and then leaves him alone for some seconds. In the original two small ones come out when it dies, and grow; that is missing.
 - **Yabu Guard:** guards itself with its axe, as the Shadow Minion does with its shield, and has two ways to strike. After the slow one (`csp` percent) the axe stays in the ground
   for a moment. After a hit nothing hurts it for 2 s (`hstime`).

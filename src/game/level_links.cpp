@@ -627,6 +627,12 @@ std::optional<bool> LevelLinks::Holds(std::size_t self, const LinkCondition& con
       return TestInteger(test, object.instanceValue, first, second);
     case ConditionKind::Language:
       return HoldsForConsole(condition);
+    case ConditionKind::Ground: {
+      if (target != m_vexx.object) // of the others it is not known
+        return false;
+      const std::uint32_t touches = m_vexx.isOnGround ? 1 : 0, any = values.Bits("an"), all = values.Bits("al"); // the other bits are not known yet
+      return (any == 0 || (touches & any) != 0) && (touches & all) == all && (touches & values.Bits("ne")) == 0;
+    }
     default:
       return false; // not supported
   }

@@ -25,6 +25,8 @@ bool Creature::CanPair() const {
 
 // Only from behind, or from above, something hurts it.
 bool Creature::HasShell(AttackKind attack, const Prey& prey) const {
+  if (m_settings->species == Species::BoulderDasher) // only its belly is soft
+    return attack != AttackKind::Pound || (m_mode != CreatureMode::Uncurl && m_mode != CreatureMode::Stunned);
   return m_settings->species == Species::BlastBug && attack != AttackKind::Pound && std::fabs(AngleTo(prey.position)) < kPi / 2;
 }
 

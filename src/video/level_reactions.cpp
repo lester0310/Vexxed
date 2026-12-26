@@ -118,6 +118,7 @@ void LevelReactions::Animate(std::size_t character, std::string_view file, float
 void LevelReactions::FindTouches(const vexxed::Vexx& vexx, LevelLinks::Visitor& visitor) const {
   constexpr float kReach = 0.06f, kRadius = 0.3f, kBalls[] = {-0.32f, -0.02f, 0.26f}; // as in player/vexx_body.hpp
   constexpr float kNear = 1.5f;
+  visitor.isOnGround = vexx.onGround;
   const Vector ways[] = {{0, -kReach, 0}, vexx.Forward() * kReach, {0, kReach, 0}, Direction(vexx.velocity, {}) * kReach};
   for (const Solid& solid : m_solids) {
     if (!(solid.feelsTouch || solid.hasMoved) || !(solid.isGhost ? m_links.Get(solid.object).IsActive() : m_links.Get(solid.object).IsSolid()))

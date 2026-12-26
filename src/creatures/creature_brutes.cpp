@@ -141,4 +141,51 @@ bool Creature::AdvanceGuard(Context& context) {
   }
 }
 
+// ----- Boulder Dasher: it rolls to him, jumps, and lies on its back afterwards -----
+
+bool Creature::AdvanceDasher(Context& context) {
+  const Prey* const prey = context.prey;
+  switch (m_mode) {
+  case CreatureMode::Approach:
+    if (!prey || Ignores(prey) || m_isOver)
+      EnterFirst({CreatureMode::Return}, context);
+    else if (m_aim = prey->position; Length(prey->position - position) < m_settings->attackDistance)
+      Enter(CreatureMode::ReadyToJump, context);
+    return true;
+  case CreatureMode::ReadyToJump:
+    m_aim.reset();
+    if (m_isOver) {
+      Enter(CreatureMode::Attack, context);
+      // To where he is now, at the same height
+      const float gravity = kGravity * m_settings->gravity, up = std::sqrt(2 * gravity * m_settings->leapHeight);
+      const Vector way = prey ? Flat(prey->position - position) : Vector{};
+      velocity = way * (gravity / (2 * up)) + Vector{0, up, 0};
+      m_isLeaping = true;
+      onGround = false;
+    }
+    return true;
+  case CreatureMode::Attack:
+    if (onGround && m_modeTime > 0.1f) {
+      velocity = {};
+      Enter(CreatureMode::HitGround, context); // the links of this mode hurt him, if he stands on the ground
+    }
+    return true;
+  case CreatureMode::HitGround:
+  case CreatureMode::Uncurl:
+    m_aim.reset();
+    if (m_mode == CreatureMode::HitGround && m_modeTime > 0.1f)
+      Enter(CreatureMode::Uncurl, context);
+    else if (m_mode == CreatureMode::Uncurl && m_isOver)
+      Enter(CreatureMode::Stunned, context);
+    return true;
+  case CreatureMode::Recover:
+    if (m_isOver) {
+      Calm(Draw(context.random, m_settings->ignore));
+      EnterFirst({CreatureMode::Patrol}, context);
+    }
+    return true;
+  default: return false;
+  }
+}
+
 } // namespace vexxed

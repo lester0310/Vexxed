@@ -602,7 +602,7 @@ bool Creature::TouchesWithPart(const Vector& low, const Vector& high) const {
 // HandleCollisionWithPlayer
 void Creature::Touch(Context& context) {
   const Prey* const prey = context.prey;
-  if (!prey || !prey->isThere || IsHarmless() || m_isHidden || (IsGhost() && !IsDangerousGhost()))
+  if (!prey || !prey->isThere || IsHarmless() || m_isHidden || (IsGhost() && !IsDangerousGhost()) || (m_isLeaping && m_settings->species == Species::BoulderDasher))
     return;
   const Vector middle = Middle();
   const Vector low = prey->position + Vector{0, kPreyBottom + kPreyRadius, 0}, high = prey->position + Vector{0, kPreyTop - kPreyRadius, 0};
@@ -730,8 +730,14 @@ void Creature::Take(const Blow& blow, const Prey& prey, Random& random, std::vec
   m_excitement = 1;
   m_ignoring = 0;
   events.push_back({Event::Kind::Hit, CreatureMode::None, CreatureMode::None, blow.kind, damage});
-  if (isGuarding)
+  if (isGuarding) {
+    const bool isResting = m_mode == CreatureMode::Idle || m_mode == CreatureMode::Patrol || m_mode == CreatureMode::Return;
+    if (m_settings->species == Species::BoulderDasher && isResting) { // that wakes it up
+      Context context{nullptr, &prey, random, events};
+      Enter(CreatureMode::Approach, context);
+    }
     return;
+  }
   m_safeFor = m_settings->safeTime;
 
   const Vector ahead = {-std::sin(prey.yaw), 0, -std::cos(prey.yaw)};

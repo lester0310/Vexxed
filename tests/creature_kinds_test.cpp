@@ -476,6 +476,43 @@ static void TestShark() {
   CHECK(one.IsGone() && play.Count(Kind::Died) == 1);
 }
 
+static void TestBoulderDasher() {
+  auto settings = Brute("Creature: BoulderDasher", {Value("capt", 1000), Value("capd", 5), Value("catt", 100), Value("cipt", 4), Value("cstt", 4), Value("crct", -1), Value("smjh", 3), Value("gravity", 3.5)},
+                        {ModeOf("preparetojump", true), ModeOf("hitground", true), ModeOf("uncurl", true), ModeOf("recover", true)});
+  Play play(Floor(60));
+  play.all.Add(settings, {0, 0.5f, 0}, 0);
+  play.prey.position = {0, Vexx::kSole, -8};
+  const Creature& one = play.all.Get(0);
+  Blow blow;
+  const auto strike = [&](int number, AttackKind kind) {
+    blow.number = number;
+    blow.kind = kind;
+    blow.from = blow.to = one.position;
+    play.all.Strike(blow);
+    play.Run(1.0f / 60);
+  };
+  float highest = 0;
+  for (int i = 0; i < 600 && one.Mode() != Mode::HitGround; ++i) {
+    play.Run(1.0f / 60);
+    highest = std::max(highest, one.position[1]);
+  }
+  CHECK(play.Had(Mode::ReadyToJump) && highest > 3 && highest < 4);
+  CHECK(Length(one.position - play.prey.position) < 0.5f); // it falls on him
+  strike(1, AttackKind::Pound);
+  CHECK(one.health == 3); // not yet
+  play.prey.position = {0, Vexx::kSole, -14};
+  play.Run(1.5f);
+  CHECK(play.Had(Mode::Uncurl) && one.Mode() == Mode::Stunned);
+  strike(2, AttackKind::Slash1);
+  CHECK(one.health == 3 && one.Mode() == Mode::Stunned);
+  strike(3, AttackKind::Pound);
+  CHECK(one.health == 2);
+  play.Run(6);
+  CHECK(play.Had(Mode::Recover) && one.Mode() == Mode::Patrol); // and leaves him alone for a while
+  strike(4, AttackKind::Slash1);
+  CHECK(one.health == 2 && one.Mode() == Mode::Approach);
+}
+
 static void TestFlyingThings() {
   const SolidWorld world = Floor(60, true); // with a wall at z = -4
   Prey prey;
@@ -527,6 +564,7 @@ int main() {
   TestBlastBugs();
   TestSliph();
   TestShark();
+  TestBoulderDasher();
   TestFlyingThings();
   if (failures == 0)
     std::printf("All checks passed.\n");

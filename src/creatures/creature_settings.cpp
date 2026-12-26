@@ -53,6 +53,9 @@ constexpr struct {
     {CreatureMode::LookAround, "lookaround"},
     {CreatureMode::Jump, "jump"},
     {CreatureMode::HoldPosition, "holdposition"},
+    {CreatureMode::ReadyToJump, "preparetojump"},
+    {CreatureMode::HitGround, "hitground"},
+    {CreatureMode::Uncurl, "uncurl"},
     {CreatureMode::Peek, "peek"},
     {CreatureMode::ComeOut, "exit"},
     {CreatureMode::GoIn, "enter"},
@@ -129,7 +132,8 @@ std::optional<Species> CreatureSettings::FindSpecies(std::string_view code) {
                   {"Creature: Flopper", Species::Flopper},
                   {"Creature: BlastBug", Species::BlastBug},
                   {"Creature: Sliph", Species::Sliph},
-                  {"Creature: Shark", Species::Shark}};
+                  {"Creature: Shark", Species::Shark},
+                  {"Creature: BoulderDasher", Species::BoulderDasher}};
   for (const auto& one : kSpecies)
     if (SameName(one.code, code))
       return one.species;

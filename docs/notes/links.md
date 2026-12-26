@@ -241,7 +241,7 @@ Tests with `C`, `V1`, `V2`:
 | `lc_mode` | 147 | 66 | 0 | What it does: `C` 0 is `M`, 1 is not `M` |
 | `lc_lang` | 105 | 1 | 0 | The language (`L`, bits) and the kind of television (`V`, bits): `C` 0 one of the languages, 1 none |
 | `lc_tod` | 0 | 44 | 0 | The time of day against `T1` and `T2`: `C` 0 between, 1 not between, 2 before `T1`, 3 before `T2`, 4 after `T2`, 5 after `T1`; also over midnight |
-| `lc_grnd` | 24 | 9 | 1 | What it stands on or touches: `An` one of these bits, `Al` all, `Ne` none. 1 on the ground. **Open:** 2, 4, 8 |
+| `lc_grnd` | 24 | 9 | 1 | What it stands on or touches: `An` one of these bits, `Al` all, `Ne` none. 1 on the ground. **Open:** 2, 4, 8. The port knows it only of Vexx |
 | `lc_iv` | 3 | 9 | 0 | A number that the game keeps for this object while it runs |
 | `lc_level` | 0 | 4 | 0 | Bits `C` for the level `LN`: 1 is loaded, 2 is waiting, 4 is running, 8 a change is planned, 16 none is planned |
 | `lc_vsc` | 0 | 3 | 0 | Number of saved hearts, `V` which. **Inferred** |
