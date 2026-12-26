@@ -14,6 +14,7 @@
 // friction, CActor::Setup in actor_collision_response.cpp, basic_physics.cpp and level_fragments.cpp.
 #pragma once
 
+#include "expression_names.hpp"
 #include "matrix.hpp"
 
 #include <array>
@@ -34,6 +35,8 @@ struct Level {
     float animationSpeed = 1;
     bool repeats = true;      // or the animation stops at its end
     bool isVexx = false;
+    ExpressionNames expressions; // those of the animation
+    std::optional<BlinkNames> blink;
   };
   struct Start {
     std::array<float, 3> position;

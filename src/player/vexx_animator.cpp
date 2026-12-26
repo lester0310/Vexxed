@@ -97,6 +97,7 @@ const std::vector<Animation::Key>& VexxAnimator::Update(const Animations& animat
       const Clip louder = walk.amount < 0.5f ? walk.slow : walk.fast;
       const float itsLength = get(louder).Length();
       CollectSounds(settings.Get(louder).sounds, before * itsLength, after * itsLength, itsLength, true);
+      m_shown = {louder, std::max(before, 0.0f) * itsLength, m_time * itsLength};
     }
     m_pose = BlendPoses(TakePose(slow, m_time * slow.Length()), TakePose(fast, m_time * fast.Length()), walk.amount);
   } else {
@@ -108,7 +109,11 @@ const std::vector<Animation::Key>& VexxAnimator::Update(const Animations& animat
     const bool repeats = !PlaysOnce(clip) && animation.frames > 2;
     CollectSounds(settings.Get(clip).sounds, before, m_time, repeats ? animation.Length() : 1e6f, false);
     // At exactly its length, the animation would start again.
-    m_pose = TakePose(animation, PlaysOnce(clip) ? std::min(m_time, animation.Length() * 0.9999f) : m_time);
+    const auto timeIn = [&](float time) {
+      return PlaysOnce(clip) ? std::clamp(time, 0.0f, animation.Length() * 0.9999f) : TimeIn(animation, time);
+    };
+    m_shown = {clip, timeIn(before), timeIn(m_time)};
+    m_pose = TakePose(animation, m_shown.now);
     // This animation carries him up. Vexx::PullUp does that already.
     if (clip == Clip::PullUp && !m_pose.empty())
       m_pose[0].move[1] = animation.keys[0].move[1];
