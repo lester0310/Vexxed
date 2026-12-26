@@ -25,6 +25,12 @@
 
 namespace vexxed {
 
+// Regions are invisible parts of a level that do something to what is in them. Those with a density are water.
+struct RegionSettings {
+  float density = 0, drag = 0;
+  bool isOn = false;
+};
+
 struct LinkedLevel {
   struct HotPoint { // a place on an object, where effects can start
     std::string name;
@@ -34,6 +40,8 @@ struct LinkedLevel {
   };
   struct Type {
     std::string file;
+    std::string code;  // ACTOR_CODE: which kind of object it is for the game
+    std::string model; // name of the file; may be empty
     bool isCharacter = false; // its model has a skeleton: hot points with a bone move with it
     float ground = 0;         // as in Level: the model of a character stands this much below its position
     std::vector<HotPoint> hotPoints;
@@ -47,6 +55,7 @@ struct LinkedLevel {
     LinkSet links;            // of this object alone
     // False if the object is hidden or invisible at first. Its effects run, but are not drawn until it is shown.
     bool showsEffects = true;
+    RegionSettings region{}; // only for regions
   };
 
   std::vector<Object> objects; // the first one is the level itself
