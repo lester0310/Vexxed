@@ -18,7 +18,8 @@ port's code is in `src/creatures`. Numbers in brackets are the modes of the orig
 | Krunk | 12 | the same |
 | Moddax, YabuGuard | 8 of each | the same |
 | Whisper, Snicker | 17 and 2 | the same |
-| HobbleTrod, BlastBug, Flopper, Sliph, bosses, ... | about 65 | still only stand there |
+| HobbleTrod | 31 | holds him; its lightning has no side branches |
+| BlastBug, Flopper, Sliph, bosses, ... | about 45 | still only stand there |
 
 `CreatureSettings` reads their numbers from the `.atr` file, and those of a single creature from the `.ati` file of the level.
 
@@ -51,11 +52,16 @@ for which its settings give a time and an animation (`Setup`).
   hit it. The Snicker first swoops, then follows him, and leaps when he is less than 2 away. The creature says a name ("Appear", "Vanish", "VanishFast", "VanishStunned"), and the
   links of its type change how much is seen of it in some time (channel 17). *Changed:* the camera of the original also looks down; then the floor would nearly always be in the
   way in the port, so it uses only the direction.
+- **HobbleTrod** (`creature_holders.cpp`): it does not hurt him. It comes to less than 4 from him and holds him with lightning (`Lightning`, and `ParticleWorld::DrawAlong`), and
+  then stays 3 to 5 away. It lets go when he is more than 10 away, in water, or, after a second, when something is between them, and it may take him again at once. The other half is
+  `Play::Hold`: his time runs at 30 % (`fInhibitedTimeScale`). Each time he pushes the stick to the other side counts 1, half a second without that takes 1 away; from 3 on he
+  struggles, and with more than 10 he is free, throws the creature back, and it leaves him alone for 3 s. *Changed:* his camera is also slower while he is held,
+  except when the player turns it. `Play::HeldPart` is there for the bar that the original shows.
 - **Goo Beast:** crawls after him until it touches him, and then leaves him alone for some seconds. In the original two small ones come out when it dies, and grow; that is missing.
 - **Yabu Guard:** guards itself with its axe, as the Shadow Minion does with its shield, and has two ways to strike. After the slow one (`csp` percent) the axe stays in the ground
   for a moment. After a hit nothing hurts it for 2 s (`hstime`).
 
-`creature_kinds.cpp` `creature_brutes.cpp` and `creature_ghosts.cpp` have the rules of all kinds after the first four. `video/creature_things.cpp` shows what creatures hold, throw and spit: the links make it
+`creature_kinds.cpp` `creature_brutes.cpp`, `creature_ghosts.cpp` and `creature_holders.cpp` have the rules of all kinds after the first four. `video/creature_things.cpp` shows what creatures hold, throw and spit: the links make it
 (`SpawnActor`) and throw it (`Vel.`), `MachConn` fixes it to the hand. `FlyingThings` lets it fly.
 
 ### Day and night

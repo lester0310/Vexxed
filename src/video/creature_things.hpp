@@ -10,6 +10,7 @@
 #include "files/links.hpp"
 #include "files/matrix.hpp"
 #include "game/level_effects.hpp"
+#include "particles/lightning.hpp"
 #include "video/model.hpp"
 #include "video/particle_effects.hpp"
 
@@ -41,6 +42,8 @@ public:
   };
   void Spawn(const Owner& owner, const LinkEvent& event, const Matrix& place, const Vector& target);
   void Throw(const Owner& owner, const LinkEvent& event, const Vector& target);
+  // Lightning from a hot point of `object` to a place, as the event "LtngTrig" of its links says. For this frame
+  void Strike(std::size_t object, const LevelReactions& reactions, const Vector& target, float passed);
   void Drop(std::size_t object); // all that it holds is gone
 
   struct Hit { // on Vexx
@@ -76,7 +79,18 @@ private:
     std::size_t owner;
     std::vector<ParticleWorld::Handle> effects;
   };
+  struct Bolt {
+    std::size_t owner;
+    Lightning line;
+    bool isUsed = true;
+  };
+  struct BoltKind {
+    LightningSettings settings;
+    std::string from; // the hot point
+    std::size_t effect;
+  };
   void LoadFor(const LinkedLevel::Type& type, const ParticleEffects::Files& files);
+  void LoadBolt(const std::string& type, const LinkEvent& event, const ParticleEffects::Files& files);
   std::optional<Kind> Read(const std::string& name, const ParticleEffects::Files& files, std::string& error);
   void Fly(FlyingThing thing);
 
@@ -88,6 +102,8 @@ private:
   std::vector<Held> m_held;
   std::vector<Flight> m_flights;
   std::vector<Glow> m_glows;
+  std::map<std::string, BoltKind> m_boltKinds; // by the file of the type
+  std::vector<Bolt> m_bolts;
   FlyingThings m_flying;
   std::vector<Hit> m_hits;
 };

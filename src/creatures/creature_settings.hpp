@@ -20,10 +20,10 @@ namespace vexxed {
 
 enum class Species {
   Podling, Puggle, Flymbee, Hulk,
-  // See creature_kinds.cpp, creature_brutes.cpp and creature_ghosts.cpp.
+  // See creature_kinds.cpp, creature_brutes.cpp, creature_ghosts.cpp and creature_holders.cpp.
   ShadowMinion, Flemblossom1, Flemblossom2, ShadowCreep, ShadowWraith,
   Krunk, Moddax, YabuGuard, GooBeast,
-  Whisper, Snicker
+  Whisper, Snicker, HobbleTrod
 };
 
 // The values up to TurnAway are those of the original.

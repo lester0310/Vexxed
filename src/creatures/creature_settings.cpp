@@ -108,7 +108,8 @@ std::optional<Species> CreatureSettings::FindSpecies(std::string_view code) {
                   {"Creature: YabuGuard", Species::YabuGuard},
                   {"Creature: GooBeast", Species::GooBeast},
                   {"Creature: Whisper", Species::Whisper},
-                  {"Creature: Snicker", Species::Snicker}};
+                  {"Creature: Snicker", Species::Snicker},
+                  {"Creature: HobbleTrod", Species::HobbleTrod}};
   for (const auto& one : kSpecies)
     if (SameName(one.code, code))
       return one.species;

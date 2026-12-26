@@ -1,5 +1,6 @@
 #include "play.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <utility>
 
@@ -19,6 +20,7 @@ void Play::Restart() {
   m_carried = {};
   m_jump = m_attack = false;
   m_degreesRight = m_degreesUp = 0;
+  Hold(false);
 }
 
 void Play::Hurt(const VexxSettings& settings, const Vector& source, float damage, const std::optional<Vector>& thrown) {
@@ -54,8 +56,51 @@ void Play::Carry(const Matrix& change) {
   m_last.yaw += turned;
 }
 
+void Play::Hold(bool isHeld) {
+  if (isHeld && !m_isHeld)
+    m_struggle = m_sinceTurn = 0;
+  if (!isHeld && m_isHeld)
+    m_vexx.Struggle(false);
+  m_isHeld = isHeld;
+}
+
+// ManageInhibitedState
+void Play::Struggle(const VexxSettings& settings, const VexxControls& controls, float seconds) {
+  constexpr float kRest = 0.3f;
+  const Vector stick = {controls.right, controls.forward, 0};
+  const bool isPushed = Length(stick) >= kRest;
+  const bool hasTurned = isPushed && Dot(stick, m_stick) < 0;
+  if (isPushed)
+    m_stick = stick;
+  if (!m_isHeld)
+    return;
+  m_sinceTurn += seconds;
+  if (hasTurned) {
+    m_struggle += settings.breakIncrease;
+    m_sinceTurn = 0;
+  } else if (m_sinceTurn > settings.breakDecreaseTime) {
+    m_struggle = std::max(m_struggle - settings.breakDecrease, 0.0f);
+    m_sinceTurn = 0;
+  }
+  const Vexx::Action before = m_vexx.action;
+  if (m_struggle > settings.breakValue) {
+    m_breaksFree = true;
+    m_isHeld = false;
+    m_vexx.BreakFree();
+  } else {
+    m_vexx.Struggle(m_struggle > settings.struggleValue);
+  }
+  if (m_vexx.action != before)
+    m_changesBetween.push_back({before, m_vexx.action, m_vexx.onGround});
+}
+
 void Play::Update(const VexxSettings& settings, const SolidWorld& world, const VexxControls& controls,
                   const FollowControls& camera, float seconds) {
+  m_breaksFree = false;
+  Struggle(settings, controls, seconds);
+  // The original slows only him. Here the camera goes with his steps, and so only its turns by the stick are as fast as before.
+  m_timeScale = m_isHeld ? settings.heldTime : 1;
+  seconds *= m_timeScale;
   // The level moves after him, so this is from the frame before.
   m_vexx.carriedSpeed = m_seconds > 0 ? m_carried * (1 / m_seconds) : Vector{};
   m_carried = {};
@@ -77,7 +122,7 @@ void Play::Update(const VexxSettings& settings, const SolidWorld& world, const V
     m_vexx.Step(settings, world, now, m_camera.Yaw());
     if (m_vexx.action != before)
       m_changes.push_back({before, m_vexx.action, m_vexx.onGround});
-    m_camera.Step(world, m_vexx.CameraTarget(), m_vexx.velocity, {camera.turnRight, camera.turnUp, m_degreesRight, m_degreesUp},
+    m_camera.Step(world, m_vexx.CameraTarget(), m_vexx.velocity, {camera.turnRight / m_timeScale, camera.turnUp / m_timeScale, m_degreesRight, m_degreesUp},
                   m_vexx.IsUnderWater() ? std::optional(m_vexx.Ahead()) : std::nullopt, m_vexx.IsAtSurface(),
                   m_vexx.PullUpEnds(), m_vexx.ClimbedWall());
     m_jump = m_attack = false;

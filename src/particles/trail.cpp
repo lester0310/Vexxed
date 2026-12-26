@@ -25,6 +25,17 @@ Trail::Trail(const TrailSettings& settings, Chance& chance)
     : m_settings(&settings), m_opacity(settings.opacity),
       m_firstPicture(settings.startsAnywhere ? static_cast<int>(chance.Below(static_cast<std::uint32_t>(settings.pictures))) : 0), m_picture(m_firstPicture) {}
 
+Trail Trail::Along(const TrailSettings& settings, Chance& chance, std::span<const Vector> points) {
+  Trail trail(settings, chance);
+  for (const Vector& point : points)
+    trail.AddPoint(0, {point});
+  if (!points.empty())
+    trail.AddPoint(0, {points.back()}); // gives the last one its shape
+  for (Point& point : trail.m_points)
+    point.size = settings.startSize;
+  return trail;
+}
+
 void Trail::Update(float passed, const Source* source) {
   if (m_isOver)
     return;

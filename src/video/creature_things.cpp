@@ -108,10 +108,38 @@ std::optional<CreatureThings::Kind> CreatureThings::Read(const std::string& name
   return out;
 }
 
+void CreatureThings::LoadBolt(const std::string& type, const LinkEvent& event, const ParticleEffects::Files& files) {
+  const auto number = [&](const char* name, float usual) {
+    const auto value = static_cast<float>(event.parameters.Number(name));
+    return value > 0 ? value : usual;
+  };
+  std::string error;
+  const std::size_t effect = m_effects.Load(FileName(event.parameters.Text("pfn")), files, error);
+  if (effect == ParticleLibrary::kNone)
+    return;
+  const LightningSettings usual;
+  m_boltKinds[type] = {{number("sws", usual.wave), number("sv", usual.spread), number("sl", usual.length), number("slv", 0), static_cast<int>(number("mbf", 5))},
+                       event.parameters.Text("shpn"), effect};
+}
+
+void CreatureThings::Strike(std::size_t object, const LevelReactions& reactions, const Vector& target, float passed) {
+  const auto kind = m_boltKinds.find(m_level.objects[object].type->file);
+  if (kind == m_boltKinds.end())
+    return;
+  auto bolt = std::find_if(m_bolts.begin(), m_bolts.end(), [&](const Bolt& one) { return one.owner == object; });
+  if (bolt == m_bolts.end())
+    bolt = m_bolts.insert(m_bolts.end(), {object, Lightning(kind->second.settings, static_cast<std::uint32_t>(object + 1))});
+  bolt->isUsed = true;
+  bolt->line.Update(PlaceOf(reactions.PlaceOfHotPoint(object, kind->second.from)), target, passed);
+  m_effects.World().DrawAlong(kind->second.effect, bolt->line.Points());
+}
+
 void CreatureThings::LoadFor(const LinkedLevel::Type& type, const ParticleEffects::Files& files) {
   const auto look = [&](const LinkSet& links) {
     for (const Link& link : links.All())
       for (const LinkEvent& event : link.events) {
+        if (event.kind == EventKind::Lightning)
+          LoadBolt(type.file, event, files);
         if (event.kind != EventKind::SpawnActor)
           continue;
         const std::string name = FileName(event.parameters.Text("actor"));
@@ -212,6 +240,7 @@ void CreatureThings::Fly(FlyingThing thing) {
 const std::vector<CreatureThings::Hit>& CreatureThings::Update(float passed, const LevelReactions& reactions, const SolidWorld& solids, const Prey* prey,
                                                        const std::function<std::optional<Owner>(std::size_t object)>& findOwner) {
   m_hits.clear();
+  std::erase_if(m_bolts, [](Bolt& bolt) { return !std::exchange(bolt.isUsed, false); });
   for (const auto& [event, thing] : m_flying.Update(passed, solids, prey)) {
     if (event == FlyingThings::Event::Kind::HitVexx)
       m_hits.push_back({thing.owner, thing.position - thing.velocity, thing.damage});

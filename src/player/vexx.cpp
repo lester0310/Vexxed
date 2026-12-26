@@ -1146,6 +1146,10 @@ Clip Vexx::CurrentClip(const VexxSettings& settings) const {
     return Clip::KnockedBackLand;
   case Action::GetUp:
     return Clip::GetUp;
+  case Action::Struggle:
+    return Clip::Struggle;
+  case Action::BreakFree:
+    return Clip::BreakFree;
   case Action::Die:
     return Clip::Die;
   case Action::PoleSit:

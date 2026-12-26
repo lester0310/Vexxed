@@ -283,6 +283,7 @@ bool ParticleWorld::Kill(std::size_t index) {
 }
 
 void ParticleWorld::Update(float passed, const Camera& camera) {
+  m_lines = std::exchange(m_nextLines, {});
   m_camera = camera;
   m_now += passed;
   // Effects that start meanwhile are at the end.
@@ -325,14 +326,28 @@ const std::vector<ParticleWorld::TrailQuad>& ParticleWorld::TrailQuads() {
   for (const ActiveTrail& one : m_trails) {
     if (const std::size_t particle = Find(one.particle); particle != kNone && m_live[particle].hidden)
       continue;
-    const auto& [settings, firstPicture] = m_library->Trails()[one.kind];
-    m_onePart.clear();
-    one.trail.AddQuads(m_camera.position, m_onePart);
-    const std::size_t picture = firstPicture == kNone ? kNone : firstPicture + static_cast<std::size_t>(one.trail.Picture());
-    for (const Trail::Quad& quad : m_onePart)
-      m_trailQuads.push_back({quad, picture, settings.blend});
+    AddQuads(one.trail, one.kind);
   }
+  for (const auto& [trail, kind] : m_lines)
+    AddQuads(trail, kind);
   return m_trailQuads;
+}
+
+void ParticleWorld::AddQuads(const Trail& trail, std::size_t kind) {
+  const auto& [settings, firstPicture] = m_library->Trails()[kind];
+  m_onePart.clear();
+  trail.AddQuads(m_camera.position, m_onePart);
+  const std::size_t picture = firstPicture == kNone ? kNone : firstPicture + static_cast<std::size_t>(trail.Picture());
+  for (const Trail::Quad& quad : m_onePart)
+    m_trailQuads.push_back({quad, picture, settings.blend});
+}
+
+void ParticleWorld::DrawAlong(std::size_t effect, std::span<const Vector> points) {
+  if (effect >= m_library->Effects().size() || m_library->Effects()[effect].items.empty())
+    return;
+  const std::size_t kind = m_library->Kinds()[m_library->Effects()[effect].items[0].kind].trail;
+  if (kind != kNone)
+    m_nextLines.emplace_back(Trail::Along(m_library->Trails()[kind].settings, m_chance, points), kind);
 }
 
 bool ParticleWorld::CanSee(const Vector& middle, float radius) const {

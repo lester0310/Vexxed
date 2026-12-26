@@ -48,7 +48,9 @@ public:
     Uppercut, FlareKick, GroundBlast, CancelJump, Dive, DiveLand, // in the air; CancelJump ends an uppercut or a dive
     SurfaceIdle, SurfaceSwim, WaterIdle, WaterSwim, WaterSwimUp, WaterSwimDown, // the last four are below the surface
     LeapToShore, Drown,
-    Flinch, FlinchBackwards, KnockedBack, KnockedBackLand, GetUp, Die // something has hurt him
+    Flinch, FlinchBackwards, KnockedBack, KnockedBackLand, GetUp, // something has hurt him
+    Struggle, BreakFree, // something holds him, and he gets free
+    Die
   };
 
   Vector position{};
@@ -70,6 +72,8 @@ public:
 
   // `source`: what hurts him, or `thrown`: the speed with which he flies away. For some time afterwards nothing hurts him again.
   void Hurt(const VexxSettings& settings, const Vector& source, float damage, const std::optional<Vector>& thrown = std::nullopt);
+  void Struggle(bool isStrong); // against what holds him
+  void BreakFree();
   bool CanBeHurt() const;
   bool IsDying() const { return action == Action::Die || action == Action::Drown; }
   void Bounce(const VexxSettings& settings, bool isHigh); // off something that he fell on

@@ -1174,7 +1174,8 @@ static void TestSettings() {
         "fmaxyveltocanceluppercut", "fcanceljumpinitialyvelocity", "fgroundblasthorzvelocityscale", "fgroundblastholdtime",
         "fmintimebeforeswandiveallowed", "mass", "drage", "fmaxwatersurfaceswimforce", "fsurfaceturnspeed", "fmaxunderwaterswimforce",
         "fmaxhvelocityunderwaterswim", "funderwaterturnrate", "funderwatermaxturnrate", "funderwaterturnmaxbank", "funderwaterpitchblend",
-        "funderwatermaxpitchblend", "fminincidencetoleapfromwater", "fshoreleapfinalvelocitypush", "hstime", "fflinchinitialzvelocity", "fflinchtimetodecelerate"})
+        "funderwatermaxpitchblend", "fminincidencetoleapfromwater", "fshoreleapfinalvelocitypush", "hstime", "finhibitedtimescale", "fbreakvalue",
+        "fbreakvaluetobeginshakemode", "fbreakincrease", "fbreakdecrease", "fbreakdecreasetimeout", "fflinchinitialzvelocity", "fflinchtimetodecelerate"})
     variables.parts.push_back({name, "", {7}, {}});
   for (const char* name : {"IDLE", "SNEAK", "WALK", "JOG", "RUN", "skid_to_stop", "JUMP", "double_jump", "dummy_jump_slowing",
                            "fall", "fall_panicked", "land_light", "land_hard", "land_splat", "CROUCH", "CROUCHED_SKID", "LONG_JUMP", "PULSE_JUMP", "wall_grab", "WALL_JUMP", "catch_to_shimmy", "LEDGE_HANG", "ledge_shimmy_left",
@@ -1188,7 +1189,7 @@ static void TestSettings() {
                            "punch3_alt_full_charge", "uppercut_alt", "UPPERCUT", "FLARE_KICK", "ground_blast", "CANCEL_JUMP",
                            "swan_dive", "land_dive", "surface_idle", "surface_swim", "underwater_idle", "underwater_swim", "dummy_swim_up",
                            "dummy_swim_down", "leap_from_water_to_shore", "death_underwater_drowning", "FLINCH", "flinch_backwards", "KNOCKED_BACK",
-                           "KNOCKED_BACK_LAND", "knocked_back_getup", "death"})
+                           "KNOCKED_BACK_LAND", "knocked_back_getup", "INHIBITOR_SHAKE", "inhibitor_break", "death"})
     modes.parts.push_back({"mode", name, {}, {{"anim", "", {}, {text("anim_file", std::string("Y:\\Data\\") + name + ".anm")}}}});
   // Sounds at two moments of an animation. Only the event 1 plays them.
   const auto sound = [&](double time, const char* file, double kind, double flags) {
@@ -1240,7 +1241,45 @@ static void TestCarry() {
   CHECK(std::fabs(place[1][3] - (8 - Vexx::kSole)) < 0.001f && std::fabs(place[2][3] + 2) < 0.001f); // without a jump in between
 }
 
+// Something holds him: he is slow until he has turned the stick often enough.
+static void TestHeld() {
+  const Try t = AtWall();
+  auto settings = t.settings;
+  settings.Get(Clip::BreakFree).length = 0.5f;
+  Play play(t.vexx.position, 0, -100);
+  const auto run = [&](int steps, float right) {
+    bool isFree = false;
+    for (int i = 0; i < steps; ++i) {
+      play.Update(settings, t.world, {right, 0, false, false}, {}, Vexx::kStep);
+      isFree = isFree || play.BreaksFree();
+    }
+    return isFree;
+  };
+  run(30, 0);
+  CHECK(play.TimeScale() == 1);
+  play.Hold(true);
+  CHECK(!run(6, 1) && play.TimeScale() == settings.heldTime);
+  int turns = 0;
+  for (bool isFree = false; !isFree && turns < 30; ++turns) {
+    isFree = run(6, turns % 2 == 0 ? -1.0f : 1.0f);
+    CHECK(turns != 6 || play.Get().action == Vexx::Action::Struggle);
+  }
+  CHECK(turns == static_cast<int>(settings.breakValue) + 1);
+  CHECK(play.Get().action == Vexx::Action::BreakFree);
+  play.Hold(false);
+  run(60, 0);
+  CHECK(play.Get().action == Vexx::Action::Idle);
+
+  // Too slowly: he loses it again, and does not even struggle.
+  play.Hold(true);
+  bool isFree = false;
+  for (int i = 0; i < 30; ++i)
+    isFree = run(70, i % 2 == 0 ? -1.0f : 1.0f) || isFree;
+  CHECK(!isFree && play.Get().action != Vexx::Action::Struggle);
+}
+
 int main() {
+  TestHeld();
   TestCarry();
   TestCameraAtLedge();
   TestBackToClimb();

@@ -43,6 +43,8 @@ CreatureMode Creature::OwnMode(CreatureMode mode, Context& context) const {
 void Creature::EnterOwn(Context& context) {
   if (IsGhost())
     EnterGhost(context);
+  if (m_mode == CreatureMode::Die)
+    LetGo(context);
   if (m_settings->species == Species::Krunk && m_mode == CreatureMode::Attack && context.prey) { // it runs past him
     constexpr float kBeyond = 3.5f;
     const Vector to = context.prey->position;
@@ -62,6 +64,7 @@ bool Creature::AdvanceOwn(Context& context) {
   case Species::Krunk: return AdvanceKrunk(context);
   case Species::Whisper:
   case Species::Snicker: return AdvanceGhost(context);
+  case Species::HobbleTrod: return AdvanceHobbleTrod(context);
   case Species::Moddax: return AdvanceModdax(context);
   case Species::YabuGuard: return AdvanceGuard(context);
   case Species::GooBeast: return AdvanceGooBeast(context);
@@ -85,6 +88,7 @@ bool Creature::TurnsNow() const {
 bool Creature::MovesNow() const {
   switch (m_settings->species) {
   case Species::Krunk: return m_mode != CreatureMode::Alert && m_mode != CreatureMode::Recover;
+  case Species::HobbleTrod: return m_mode != CreatureMode::Evade;
   case Species::Moddax: return m_mode != CreatureMode::Alert && m_mode != CreatureMode::Attack;
   case Species::GooBeast:
   case Species::Whisper:

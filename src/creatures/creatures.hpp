@@ -43,6 +43,9 @@ public:
   void Carry(std::size_t creature, const Vector& way);
   void SetParts(std::size_t creature, std::vector<Vector> places) { m_creatures[creature].body.SetParts(std::move(places)); }
   void SetOpacity(std::size_t creature, float opacity) { m_creatures[creature].body.SetOpacity(opacity); }
+  bool IsAnyHolding() const {
+    return std::any_of(m_creatures.begin(), m_creatures.end(), [](const auto& one) { return one.body.IsHolding() && !one.body.IsGone(); });
+  }
   void SetTool(std::size_t creature, int tool) { m_creatures[creature].body.SetTool(tool); }
   void HasHit(std::size_t creature) { m_creatures[creature].body.HasHit(); }
 

@@ -524,6 +524,8 @@ void Creature::Move(Context& context, const Vector& walk) {
   const bool isCareful = walks && m_mode != CreatureMode::Attack && m_mode != CreatureMode::Return;
   const bool runsAttack = walks && m_mode == CreatureMode::Attack && m_settings->species == Species::Puggle;
   if (walks && IsAtCliff(world, walk)) {
+    if (m_settings->species == Species::HobbleTrod)
+      return Enter(CreatureMode::Idle, context);
     if (isCareful || runsAttack) {
       Calm(2.5f);
       return Enter(CreatureMode::Return, context);
@@ -662,7 +664,8 @@ void Creature::Step(const SolidWorld& world, const Prey* prey, Random& random, s
       m_clipTime = m_clip->repeats ? std::fmod(m_clipTime, std::max(m_clip->length, 0.001f)) : m_clip->length;
     }
   }
-  const Vector walk = Walk(before) + std::exchange(m_carried, {});
+  const bool walksBack = m_settings->species == Species::HobbleTrod && m_mode == CreatureMode::Evade;
+  const Vector walk = Walk(before) * (walksBack ? -1.0f : 1.0f) + std::exchange(m_carried, {});
   m_isOver = m_left < 0 ? m_clipEnded : m_modeTime >= m_left;
   Turn();
   Move(context, walk);

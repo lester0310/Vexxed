@@ -27,6 +27,7 @@ struct Prey {
   bool isInWater = false;
   bool isSneaking = false;
   bool canBounce = true; // on their heads: he falls
+  bool breaksFree = false; // from a HobbleTrod
   Vector view{0, 0, -1}; // where the camera looks, level
   int attack = 0;        // the number of his attack, while he attacks; else 0
 };
@@ -96,6 +97,7 @@ public:
   bool IsGone() const { return m_isGone; }
   bool IsHarmless() const { return m_mode == CreatureMode::Die || m_isGone; }
   bool IsGhost() const;
+  bool IsHolding() const { return m_heldFor >= 0; } // Vexx, with lightning
   bool IsHidden() const { return m_isHidden; } // nobody sees or hits it
   bool IsStriking() const { return m_mode == CreatureMode::SwingLow || m_mode == CreatureMode::SwingHigh; } // with what it holds
   Vector Middle() const { return vector_math::operator+(position, Turned(m_settings->middle)); } // of its body
@@ -156,6 +158,9 @@ private:
   bool AdvanceOwn(Context& context); // false: it does the same as all
   bool AdvanceMinion(Context& context);
   bool AdvanceFlemblossom(Context& context);
+  bool AdvanceHobbleTrod(Context& context); // creature_holders.cpp
+  bool HoldPrey(Context& context);
+  void LetGo(Context& context);
   bool AdvanceGhost(Context& context); // creature_ghosts.cpp
   void EnterGhost(Context& context);
   void AppearNear(Context& context);
@@ -205,6 +210,8 @@ private:
   float m_opacity = 1;
   bool m_wasStopped = false; // a ghost, by a wall
   bool m_isLunging = false;
+  float m_heldFor = -1; // seconds; less than 0: it does not hold him
+  bool m_isTired = false;
   bool m_isHidden = false;
   bool m_isLeaping = false;    // through the air, from its own strength: its animation does not carry it
   int m_tool = 0;

@@ -1219,6 +1219,9 @@ void UpdateThings(Scene& scene, float passed) {
   for (const auto& hit : scene.creatures->things->Update(passed, *scene.reactions, scene.solids, &prey, [&](std::size_t object) { return FindOwner(scene, object); }))
     if (play.Get().CanBeHurt() && !play.Get().IsDying())
       play.Hurt(scene.vexx->settings, hit.source, hit.damage);
+  for (std::size_t i = 0; i < scene.creatures->shows.size(); ++i)
+    if (scene.creatures->all.Get(i).IsHolding() && !scene.creatures->all.Get(i).IsGone())
+      scene.creatures->things->Strike(scene.creatures->shows[i].object, *scene.reactions, scene.vexx->play.Get().position, passed);
 }
 
 // An animation of a creature strikes: CDamageEvent, and CJinxAttackEvent with ctype 1
@@ -1306,6 +1309,7 @@ void UpdateCreatures(Scene& scene, float passed, bool isJumpHeld) {
   vexxed::Prey prey = VexxAsPrey(play.Get());
   const vexxed::Matrix view = play.View();
   prey.view = vexxed::vector_math::Direction({-view[2][0], 0, -view[2][2]}, prey.view);
+  prey.breaksFree = play.BreaksFree();
   prey.attack = IsAttack(play.Get().action) ? attack : 0;
   using Kind = vexxed::Creature::Event::Kind;
   bool hasBounced = false;
@@ -1412,6 +1416,8 @@ void MoveVexx(Scene& scene, const vexxed::CameraControls& controls, float passed
   auto& [settings, animations, animator, face, faceClips, number, play] = *scene.vexx;
   if (controls.reset)
     play.Restart();
+  if (scene.creatures)
+    play.Hold(scene.creatures->all.IsAnyHolding());
   // Keys are pressed fully or not at all. This is a speed between walking and jogging.
   const float strength = controls.slowly ? 0.75f : 1;
   // Two keys at once are not more than one.
@@ -1424,7 +1430,7 @@ void MoveVexx(Scene& scene, const vexxed::CameraControls& controls, float passed
   }
   const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Animation);
   auto& placed = scene.levelCharacters[number];
-  const auto& pose = animator.Update(animations, settings, play.Get(), passed);
+  const auto& pose = animator.Update(animations, settings, play.Get(), passed * play.TimeScale());
   if (scene.sounds)
     scene.sounds->vexx.Update(play, animator, vexxed::VexxSounds::Output::To(scene.sounds->player));
   auto bones = vexxed::PoseBones(placed.character, pose);

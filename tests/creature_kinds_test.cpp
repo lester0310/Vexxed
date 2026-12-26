@@ -304,6 +304,46 @@ static void TestGhosts() {
   }
 }
 
+static void TestHobbleTrod() {
+  auto settings = Brute("Creature: HobbleTrod", {Value("health", 1), Value("cipt", 3), Value("ccbu", 4.5), Value("ccbb", 5)}, {ModeOf("evade", false), ModeOf("stunnedfar", true)});
+  LetWalk(settings, {Mode::Evade}, 2);
+  Play play(Floor(60));
+  play.all.Add(settings, {0, 0.5f, 0}, 0);
+  play.prey.position = {0, Vexx::kSole, -8};
+  const Creature& one = play.all.Get(0);
+  play.Run(3);
+  CHECK(play.Had(Mode::Approach) && one.IsHolding() && play.all.IsAnyHolding() && play.Count(Kind::Says) == 1);
+  const auto distance = [&] { return Length(play.prey.position - one.position); };
+  CHECK(distance() > 2.8f && distance() < 4.5f);
+  play.prey.position = one.position + Vector{0, 0, -2}; // he comes near, so it goes back
+  play.Run(2);
+  CHECK(play.Had(Mode::Evade) && distance() > 3 && one.IsHolding());
+
+  play.prey.breaksFree = true;
+  play.Run(0.1f);
+  CHECK(!one.IsHolding() && one.Mode() == Mode::StunnedFar);
+  play.prey.breaksFree = false;
+  play.Run(1.5f);
+  play.prey.position = one.position + Vector{0, 0, -3};
+  play.Run(1);
+  CHECK(!one.IsHolding()); // it is tired
+  play.Run(4);
+  CHECK(one.IsHolding());
+  play.prey.position = one.position + Vector{0, 0, -12};
+  play.Run(0.1f);
+  CHECK(!one.IsHolding());
+
+  play.Run(4);
+  CHECK(one.IsHolding());
+  Blow blow;
+  blow.kind = AttackKind::Slash1;
+  blow.from = blow.to = one.position;
+  blow.number = 1;
+  play.all.Strike(blow);
+  play.Run(0.5f);
+  CHECK(!one.IsHolding() && !play.all.IsAnyHolding()); // dead
+}
+
 static void TestFlyingThings() {
   const SolidWorld world = Floor(60, true); // with a wall at z = -4
   Prey prey;
@@ -350,6 +390,7 @@ int main() {
   TestGooBeast();
   TestGuard();
   TestGhosts();
+  TestHobbleTrod();
   TestFlyingThings();
   if (failures == 0)
     std::printf("All checks passed.\n");
