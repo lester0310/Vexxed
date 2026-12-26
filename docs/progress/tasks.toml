@@ -270,7 +270,7 @@ goal = "The game can be finished, with sound, saves and movies."
   [[milestone.task]]
   title = "The small games"
   status = "doing"
-  note = "Both kinds that can be reached work: falling tiles (worlds 2 and 5) and rings (worlds 1 and 4). The fight in world 6 is a leftover of the original without rules or a way to it. Up to three shadows of Vexx play against him, three rounds, then the heart. A script won the easy level of each. Not compared with the original yet. Missing: the fight of world 6 (docs/notes/minigames.md)."
+  note = "Both kinds that can be reached work: falling tiles (worlds 2 and 5) and rings (worlds 1 and 4). The fight in world 6 is a leftover of the original without rules or a way to it. Up to three shadows of Vexx play against him, three rounds, then the heart. A script won the easy level of each. Not compared with the original yet. Missing: the two hard levels were not won yet (docs/notes/minigames.md)."
 
   [[milestone.task]]
   title = "Finish the game from start to end"
