@@ -107,6 +107,10 @@ constexpr struct {
     {CreatureMode::OnBack, "onback"},
     {CreatureMode::HitReaction, "hitreaction"},
     {CreatureMode::JumpTurn, "jumpturn"},
+    {CreatureMode::MissingAmulet, "missingamulet"},
+    {CreatureMode::SummonColumn, "summoncolumn"},
+    {CreatureMode::ThrowBig, "throwbig"},
+    {CreatureMode::DeathReaction, "deathreaction"},
 };
 
 // GetDefaultNudgeBackMultiplier and GetDefaultNudgeUpMultiplier in enemies_creature_mode_speeds.cpp
@@ -178,6 +182,7 @@ std::optional<Species> CreatureSettings::FindSpecies(std::string_view code) {
                   {"Bosses: Sumo2", Species::Sumo},
                   {"Bosses: NormalYabu1", Species::Yabu},
                   {"Bosses: MonsterYabu", Species::YabuMonster},
+                  {"Bosses: NormalYabu2", Species::LastYabu},
                   {"Bosses: YabuShadowWraith", Species::YabuWraith},
                   {"Bosses: YabuShadowWraith2", Species::YabuWraith2}};
   for (const auto& one : kSpecies)
@@ -224,7 +229,7 @@ std::optional<CreatureSettings> CreatureSettings::Read(const TextPart& actor, co
   out.pitchSpeed = numbers.Get("pspeed");
   out.staysHome = (static_cast<int>(numbers.Get("cf")) & kStaysHome) != 0;
   out.isRooted = out.species == Species::Flemblossom1 || out.species == Species::Flemblossom2 || out.species == Species::Sliph ||
-                 out.species == Species::Yabu;
+                 out.species == Species::Yabu || out.species == Species::LastYabu;
   out.returns = static_cast<int>(numbers.Get("creic"));
   out.returnsAfter = numbers.Get("cmrt");
   out.safeTime = numbers.Get("hstime");
@@ -320,7 +325,7 @@ std::optional<CreatureSettings> CreatureSettings::Read(const TextPart& actor, co
         const auto number = static_cast<std::size_t>(bone->Number());
         out.parts = {{number, middle, static_cast<float>(size->Number()) * scale / 2}, {number, {}, 0}};
       }
-  if (out.species == Species::YabuMonster) { // its head, and the medallion at its back
+  if (out.species == Species::YabuMonster || out.species == Species::LastYabu) { // its head, and the medallion at its back; or his right hand
     constexpr float kMedallionRadius = 1; // of its own type
     const auto add = [&](const char* list, const char* name, float radius) {
       const TextPart* const all = actor.Find(list);
@@ -331,8 +336,12 @@ std::optional<CreatureSettings> CreatureSettings::Read(const TextPart& actor, co
                                {static_cast<float>(place->numbers[0]), static_cast<float>(place->numbers[1]), static_cast<float>(place->numbers[2])},
                                size ? static_cast<float>(size->Number()) * scale / 2 : radius});
     };
-    add("cols", "BONE_HEAD", 0);
-    add("hotps", "Medallion", kMedallionRadius);
+    if (out.species == Species::LastYabu) {
+      add("hotps", "wrist_r", 0);
+    } else {
+      add("cols", "BONE_HEAD", 0);
+      add("hotps", "Medallion", kMedallionRadius);
+    }
   }
   const auto isBody = [&](const TextPart& shape) { return !(out.swims || out.species == Species::Yabu) || (shape.Find("bone") && shape.Find("bone")->Number() < 0); };
   if (shapes)

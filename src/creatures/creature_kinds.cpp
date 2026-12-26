@@ -53,6 +53,8 @@ void Creature::EnterOwn(CreatureMode before, Context& context) {
     EnterServant(context);
   if (IsMonster())
     EnterMonster(before, context);
+  if (IsLastYabu())
+    EnterLastYabu(context);
   if (m_mode == CreatureMode::Die)
     LetGo(context);
   if (m_settings->species == Species::Krunk && m_mode == CreatureMode::Attack && context.prey) { // it runs past him
@@ -83,6 +85,7 @@ bool Creature::AdvanceOwn(Context& context) {
   case Species::Sumo: return AdvanceSumo(context);
   case Species::Yabu: return AdvanceYabu(context);
   case Species::YabuMonster: return AdvanceMonster(context);
+  case Species::LastYabu: return AdvanceLastYabu(context);
   case Species::YabuWraith:
   case Species::YabuWraith2: return AdvanceServant(context);
   case Species::BlastBug: return AdvanceBug(context);

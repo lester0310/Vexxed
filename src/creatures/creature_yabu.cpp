@@ -416,7 +416,7 @@ bool Creature::AdvanceServant(Context& context) {
 // He counts those that live, and sends those that wait.
 void Creatures::LeadServants(const std::vector<std::size_t>& near) {
   for (const std::size_t i : near) {
-    if (!m_creatures[i].body.IsYabu())
+    if (!m_creatures[i].body.IsYabu() && !m_creatures[i].body.m_isAwake) // m_isAwake: his last form
       continue;
     auto& yabu = m_creatures[i].body.m_yabu;
     const bool mustSend = std::exchange(yabu.mustSend, false);

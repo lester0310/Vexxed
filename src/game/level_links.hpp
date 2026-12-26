@@ -195,6 +195,7 @@ public:
   void Conceal(std::size_t object, bool isHidden, Output& output); // the events "Hide" and "Unhide"
 
   const State& Get(std::size_t object) const { return m_objects[object].state; }
+  std::size_t SpawnedBy(std::size_t object) const { return m_objects[object].spawned; } // the last one, or kNone
   const std::vector<std::size_t>& CarriedBy(std::size_t object) const { return m_objects[object].carried; }
   const LevelFog& Fog() const { return m_fog; }
   LevelLights Lights() const;

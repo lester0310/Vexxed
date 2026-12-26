@@ -740,8 +740,13 @@ Vector Creature::PushWay(const Blow& blow, const Prey& prey) const {
 
 // HandlePlayerAttack
 void Creature::Take(const Blow& blow, const Prey& prey, Random& random, std::vector<Event>& events) {
-  if (IsHarmless() || m_isHidden || (IsGhost() && !IsDangerousGhost()) || blow.number == m_lastBlow || blow.kind == AttackKind::None)
+  if (IsHarmless() || (m_isHidden && !IsLastYabu()) || (IsGhost() && !IsDangerousGhost()) || blow.number == m_lastBlow || blow.kind == AttackKind::None)
     return;
+  if (IsLastYabu()) { // only his own fire hurts him
+    Context context{nullptr, &prey, random, events};
+    StrikeBall(blow, prey, context);
+    return;
+  }
   const Vector middle = Middle();
   bool isHit = Distance(middle, blow.from, blow.to) <= blow.radius + m_settings->radius;
   for (std::size_t i = 0; m_settings->species != Species::Moddax && !isHit && i < std::min(m_parts.size(), m_settings->parts.size()); ++i)

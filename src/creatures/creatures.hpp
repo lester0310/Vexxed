@@ -51,6 +51,7 @@ public:
   void Hear(std::size_t creature, std::string_view message, const Prey* prey) { m_creatures[creature].body.Hear(message, prey); }
   void SetRing(std::size_t creature, const Creature::Ring& ring) { m_creatures[creature].body.SetRing(ring); }
   // Yabu: the places where he can appear, and the wraiths that he makes, which must be told that they are his
+  void SetPillars(std::size_t creature, const std::array<Vector, Creature::kYabuPoints>& tops) { m_creatures[creature].body.SetPillars(tops); }
   void SetPoints(std::size_t creature, const std::array<Vector, Creature::kYabuPoints>& points) { m_creatures[creature].body.SetPoints(points); }
   void Serve(std::size_t creature, std::size_t yabu) { m_creatures[creature].body.Serve(m_creatures[yabu].body); }
   void SetWays(const WayPoints* ways); // for all that have been added; they must stay where they are

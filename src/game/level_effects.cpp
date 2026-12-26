@@ -372,6 +372,8 @@ int CountSpares(const std::string& file, int makers) {
     return 14;
   if (isIn("\\shadowwraith2\\"))
     return 20;
+  if (isIn("\\bigfireballs\\big1\\"))
+    return 2;
   if (isIn("\\monsteryabubigfireball\\")) // each flies for a moment
     return 3;
   if (isIn("\\smfireball\\") || isIn("\\crosshair\\") || isIn("\\firedamage\\"))
@@ -401,7 +403,7 @@ void AddSpares(LinkedLevel& level, Loader& loader) {
         look(timed.links, found->second);
       if (type.creature)
         found->second.insert(LinkedLevel::kHealth);
-      if (SameName(type.code, "Bosses: NormalYabu1"))
+      if (SameName(type.code, "Bosses: NormalYabu1") || SameName(type.code, "Bosses: NormalYabu2"))
         for (const std::string_view file : {Creature::kWraithFile, Creature::kLegionFile})
           found->second.emplace(file);
       if (SameName(type.code, "Bosses: MonsterYabu"))

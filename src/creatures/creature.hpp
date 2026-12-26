@@ -71,6 +71,8 @@ public:
       LostRound, // the Sumo, and he is ready for the next one
       Summons, // Yabu, a creature of the type `name`: at `push`, and it looks along `amount`
       Becomes, // Yabu, the monster: at `push`
+      Raises, Topples, // Yabu, the pillar number `amount`; or Vexx has struck his fire at it
+      Bursts,  // his ball of fire
       Spits,   // the monster, fire, which will be at `push` very soon
       Ended,   // its animation, the last one that it plays: the cause "AnimEnd"
     };
@@ -109,6 +111,10 @@ public:
   bool HasPoints() const { return m_yabu.hasPoints; }
   bool IsYabu() const { return m_settings->species == Species::Yabu; }
   bool IsMonster() const { return m_settings->species == Species::YabuMonster; }
+  bool IsLastYabu() const { return m_settings->species == Species::LastYabu; }
+  bool IsAwake() const { return m_isAwake; } // the last form, since the level has called him
+  void SetPillars(const std::array<Vector, kYabuPoints>& tops); // those of the last form
+  std::optional<Vector> BallOfFire() const { return m_last.ball == LastStand::Ball::None ? std::nullopt : std::optional(m_last.place); }
   bool IsServant() const; // one of his wraiths
   void Serve(const Creature& yabu); // at the beginning
   static constexpr std::string_view kWraithFile = "data\\actors\\creatures_boss_characters\\yabu\\yabu_in_game\\shadowwraith\\shadowwraith.atr";
@@ -242,6 +248,14 @@ private:
   Vector PlaceToReappear(Context& context) const;
   void SummonBeside(float side, Context& context);
   void SummonLegion(Context& context);
+  bool AdvanceLastYabu(Context& context); // creature_last_yabu.cpp
+  void HearLastOrder(std::string_view message);
+  void EnterLastYabu(Context& context);
+  void WatchAsLastYabu(Context& context);
+  bool HasPillars() const;
+  void BurstBall(Context& context);
+  void FlyBall(Context& context);
+  bool StrikeBall(const Blow& blow, const Prey& prey, Context& context);
   bool AdvanceMonster(Context& context); // creature_monster.cpp
   void EnterMonster(CreatureMode before, Context& context);
   void RestMonster(Random& random);
@@ -330,6 +344,20 @@ private:
     bool mustVanish = false, canTaunt = false, isBeaten = false;
   };
 
+  // What Yabu knows in his last form, besides Sorcerer
+  struct LastStand {
+    enum class Ball { None, InHand, Follows, Passes, Away, Back }; // Back: Vexx has struck it at its goal; Away: somewhere else
+    std::array<Vector, kYabuPoints> tops{};
+    std::array<bool, kYabuPoints> stands{};
+    std::size_t pillar = 1; // the one of now
+    Ball ball = Ball::None;
+    Vector place{}, before{}, goal{}; // of the ball
+    CreatureMode ordered = CreatureMode::None;
+    bool missesAmulet = true;  // until the fight begins
+    bool makesWraiths = true, waitsForWraiths = false;
+    bool mustRaise = false, isRaised = false, falls = false; // the pillar
+  };
+
   // What the monster knows
   struct Beast {
     CreatureMode previous = CreatureMode::None;
@@ -352,6 +380,8 @@ private:
   const CreatureSettings* m_settings;
   Sorcerer m_yabu;
   Beast m_beast;
+  LastStand m_last;
+  bool m_isAwake = false; // the last form of Yabu
   Servant m_servant;
   Ring m_ring;
   Wrestler m_sumo;

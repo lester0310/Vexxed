@@ -1398,13 +1398,18 @@ void TellAboutHit(Scene& scene, std::size_t object, const vexxed::Creatures::Eve
 // Yabu knows his places from the start, and the monster that he becomes is not there yet.
 void PrepareYabu(Scene& scene, std::size_t creature) {
   auto& all = scene.creatures->all;
-  std::array<vexxed::Vector, vexxed::Creature::kYabuPoints> points{};
-  for (std::size_t i = 0; i < points.size(); ++i)
-    if (const std::size_t point = FindObject(*scene.links, "ReappearPoint" + std::to_string(i + 1)); point != vexxed::LinkedLevel::kNone)
-      points[i] = scene.links->objects[point].position;
+  const auto find = [&](const std::string& name) {
+    std::array<vexxed::Vector, vexxed::Creature::kYabuPoints> points{};
+    for (std::size_t i = 0; i < points.size(); ++i)
+      if (const std::size_t point = FindObject(*scene.links, name + std::to_string(i + 1)); point != vexxed::LinkedLevel::kNone)
+        points[i] = scene.links->objects[point].position;
+    return points;
+  };
   if (const std::size_t citadel = FindObject(*scene.links, "CitadelBounds"); citadel != vexxed::LinkedLevel::kNone)
     all.SetRing(creature, {scene.links->objects[citadel].position, scene.links->objects[citadel].scale[0] / 2});
-  all.SetPoints(creature, points);
+  all.SetPoints(creature, find("ReappearPoint"));
+  if (all.Get(creature).IsLastYabu())
+    return all.SetPillars(creature, find("PillarPoint"));
   for (std::size_t i = 0; i < scene.links->objects.size(); ++i)
     if (const std::string& code = scene.links->objects[i].type->code; code == kMonsterYabu || code == kSecondYabu)
       scene.reactions->Conceal(i, true);
@@ -1499,8 +1504,10 @@ void UpdateCreatures(Scene& scene, float passed, bool isJumpHeld) {
       if (const std::size_t ring = FindObject(*scene.links, "RingBounds"); ring != vexxed::LinkedLevel::kNone)
         all.SetRing(i, {links.Get(ring).position, links.Get(ring).scale[0] / 2});
   for (std::size_t i = 0; i < shows.size(); ++i)
-    if (all.Get(i).IsYabu() && !all.Get(i).HasPoints())
+    if ((all.Get(i).IsYabu() || all.Get(i).IsLastYabu()) && !all.Get(i).HasPoints())
       PrepareYabu(scene, i);
+    else if (all.Get(i).IsAwake() && !all.Get(i).IsGone() && !links.Get(shows[i].object).IsActive())
+      reactions.Conceal(shows[i].object, false);
   vexxed::Prey prey = VexxAsPrey(play.Get());
   const vexxed::Matrix view = play.View();
   prey.view = vexxed::vector_math::Direction({-view[2][0], 0, -view[2][2]}, prey.view);
@@ -1564,6 +1571,21 @@ void UpdateCreatures(Scene& scene, float passed, bool isJumpHeld) {
     case Kind::Summons: SummonWraith(scene, event); break;
     case Kind::Becomes: ShowMonster(scene, event.creature, event.push); break;
     case Kind::Spits: SpitFire(scene, event); break;
+    case Kind::Raises:
+    case Kind::Topples: { // the links of the level do the rest
+      const std::string name = "pillar" + std::to_string(static_cast<int>(event.amount) + 1);
+      trigger.kind = event.kind == Kind::Raises ? vexxed::CauseKind::Name : vexxed::CauseKind::Died;
+      trigger.name = name;
+      if (const std::size_t pillar = FindObject(*scene.links, name); pillar != vexxed::LinkedLevel::kNone)
+        reactions.Tell(pillar, trigger);
+      break;
+    }
+    case Kind::Bursts:
+      trigger.kind = vexxed::CauseKind::Name;
+      trigger.name = "Explode";
+      if (const std::size_t ball = links.SpawnedBy(object); ball != vexxed::LinkedLevel::kNone)
+        reactions.Tell(ball, trigger);
+      break;
     case Kind::Ended:
       trigger.kind = vexxed::CauseKind::AnimationEnded;
       reactions.Tell(object, trigger);
@@ -1589,6 +1611,9 @@ void UpdateCreatures(Scene& scene, float passed, bool isJumpHeld) {
     if (all.Get(i).Pitches())
       degrees[0] = shown.pitch * kDegrees;
     reactions.MoveCreature(shows[i].object, shown.position, degrees, shown.height, all.Get(i).IsHidden());
+    if (const auto fire = all.Get(i).BallOfFire())
+      if (const std::size_t ball = links.SpawnedBy(shows[i].object); ball != vexxed::LinkedLevel::kNone)
+        reactions.MoveCreature(ball, *fire, {}, 1, false);
     shows[i].position = shown.position;
   }
 }
