@@ -313,6 +313,11 @@ void LevelLinks::Update(float seconds, const Visitor* vexx, float day, Output& o
   m_output = nullptr;
 }
 
+void LevelLinks::SetOpacity(std::size_t object, float opacity, Output& output) {
+  if (std::exchange(m_objects[object].state.opacity, opacity) != opacity)
+    output.ShowChange(object);
+}
+
 void LevelLinks::MoveCreature(std::size_t object, const Vector& position, const Vector& degrees, float height, bool isHiding, Output& output) {
   m_output = &output;
   State& state = m_objects[object].state;

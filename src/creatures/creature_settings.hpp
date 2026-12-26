@@ -20,9 +20,10 @@ namespace vexxed {
 
 enum class Species {
   Podling, Puggle, Flymbee, Hulk,
-  // See creature_kinds.cpp and creature_brutes.cpp.
+  // See creature_kinds.cpp, creature_brutes.cpp and creature_ghosts.cpp.
   ShadowMinion, Flemblossom1, Flemblossom2, ShadowCreep, ShadowWraith,
-  Krunk, Moddax, YabuGuard, GooBeast
+  Krunk, Moddax, YabuGuard, GooBeast,
+  Whisper, Snicker
 };
 
 // The values up to TurnAway are those of the original.
@@ -34,6 +35,7 @@ enum class CreatureMode {
   IdleLook, SwingLow, SwingHigh, Throw, IdleAttack, // only Shadow Minions
   Sink, IdleSink, Hide, Rise1, Rise2,               // only Shadow Creeps
   SwingAxe, PullAxe,                                // only Yabu Guards
+  FadeAway, SwoopAttack,                            // only ghosts
   Count
 };
 inline constexpr std::size_t kCreatureModes = static_cast<std::size_t>(CreatureMode::Count);
@@ -87,6 +89,7 @@ struct CreatureSettings {
   Growing moveSpeed, turnSpeed; // units and degrees a second
   Growing sight;                // degrees, all around it: half to each side
   Growing leash, patrol;        // how far it goes from where it began; 0: as far as it likes
+  float patrolHeight = 0;       // only ghosts
   float excitedFor = 1;         // seconds after it has lost Vexx
   Seconds idle, patrolling, alert, approach, evade, flank, attack, stunned, recover, taunt, retreat, ignore;
   float attackDistance = 0, attackHeight = 0; // height above his head, for those that fly

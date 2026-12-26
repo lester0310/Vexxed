@@ -148,6 +148,7 @@ public:
   void Animate(std::size_t object, std::string_view file, float from, float to, Output& output);
 
   // For creatures, which decide themselves what they do: see src/creatures.
+  void SetOpacity(std::size_t object, float opacity, Output& output);
   void MoveCreature(std::size_t object, const Vector& position, const Vector& degrees, float height, bool isHiding, Output& output);
   void SetCreatureMode(std::size_t object, std::string_view mode, Output& output);
   void Tell(std::size_t object, const LinkTrigger& trigger, Output& output);

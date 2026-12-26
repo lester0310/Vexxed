@@ -1297,7 +1297,15 @@ void UpdateCreatures(Scene& scene, float passed, bool isJumpHeld) {
 
   for (std::size_t i = 0; i < shows.size(); ++i)
     all.SetTool(i, links.Counter(shows[i].object, 1));
+  for (std::size_t i = 0; i < shows.size(); ++i)
+    if (all.Get(i).IsGhost()) {
+      if (all.Get(i).IsHidden())
+        reactions.SetOpacity(shows[i].object, 0);
+      all.SetOpacity(i, links.Get(shows[i].object).opacity);
+    }
   vexxed::Prey prey = VexxAsPrey(play.Get());
+  const vexxed::Matrix view = play.View();
+  prey.view = vexxed::vector_math::Direction({-view[2][0], 0, -view[2][2]}, prey.view);
   prey.attack = IsAttack(play.Get().action) ? attack : 0;
   using Kind = vexxed::Creature::Event::Kind;
   bool hasBounced = false;
@@ -1316,6 +1324,11 @@ void UpdateCreatures(Scene& scene, float passed, bool isJumpHeld) {
       reactions.Tell(object, trigger);
       break;
     case Kind::Gone: reactions.RemoveCreature(object); break;
+    case Kind::Says:
+      trigger.kind = vexxed::CauseKind::Name;
+      trigger.name = event.name;
+      reactions.Tell(object, trigger);
+      break;
     case Kind::Touched: break; // TODO: the cause Collided
     case Kind::Hurt:
       play.Hurt(settings, creature.position, event.amount, event.isThrown ? std::optional(event.push) : std::nullopt);

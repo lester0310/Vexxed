@@ -263,6 +263,47 @@ static void TestGuard() {
   CHECK(play.all.Get(one).Mode() == Mode::Evade);
 }
 
+// The links change how much is seen of a ghost; here the test does it.
+static void RunGhost(Play& play, float seconds, float& shown) {
+  for (int i = 0; i < std::lround(seconds * 60); ++i) {
+    float change = 0;
+    for (const auto& event : play.events)
+      if (event.kind == Kind::Says)
+        change = event.name == "Appear" ? 0.5f : -0.5f;
+    if (play.all.Get(0).IsHidden())
+      change = shown = 0;
+    play.all.SetOpacity(0, shown = std::clamp(shown + change / 60, 0.0f, 1.0f));
+    play.Run(1.0f / 60);
+  }
+}
+
+static void TestGhosts() {
+  for (const char* const code : {"Creature: Whisper", "Creature: Snicker"}) {
+    const auto settings = Brute(code, {Value("calt", -1), Value("catt", 5), Value("cpt", 1), Value("capd", 7), Value("cipt", 4), Value("fspeed", 4), Value("health", 1)},
+                                {ModeOf("fadeaway", false), ModeOf("swoopattack", true)});
+    Play play(Floor(60));
+    play.all.Add(settings, {20, 1, 0}, 0);
+    play.prey.position = {0, Vexx::kSole, 0};
+    play.prey.view = {1, 0, 0};
+    float shown = 0;
+    RunGhost(play, 0.5f, shown);
+    CHECK(play.all.Get(0).IsHidden());
+    Blow blow;
+    blow.from = blow.to = play.all.Get(0).position;
+    blow.number = 1;
+    play.all.Strike(blow);
+    CHECK(play.all.Get(0).health == 1); // nobody can hit what is not there
+
+    for (int i = 0; i < 300 && !play.Had(Mode::Alert); ++i)
+      RunGhost(play, 1.0f / 60, shown);
+    const Creature& ghost = play.all.Get(0);
+    CHECK(!ghost.IsHidden() && std::fabs(ghost.position[0] - 7) < 0.2f && std::fabs(ghost.position[2]) < 0.2f); // where the camera looks
+    RunGhost(play, 6, shown);
+    CHECK(play.Count(Kind::Hurt) == 1 && play.Had(Mode::FadeAway) && play.Count(Kind::Pushed) == 0);
+    CHECK(ghost.IsHidden() && ghost.Mode() == Mode::Patrol);
+  }
+}
+
 static void TestFlyingThings() {
   const SolidWorld world = Floor(60, true); // with a wall at z = -4
   Prey prey;
@@ -308,6 +349,7 @@ int main() {
   TestModdax();
   TestGooBeast();
   TestGuard();
+  TestGhosts();
   TestFlyingThings();
   if (failures == 0)
     std::printf("All checks passed.\n");

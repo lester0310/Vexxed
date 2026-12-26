@@ -87,6 +87,7 @@ public:
   void ShareSaved(const LevelLinks::SavedValues& values) { m_links.ShareSaved(values, *this); }
 
   // See LevelLinks.
+  void SetOpacity(std::size_t object, float opacity) { m_links.SetOpacity(object, opacity, *this); }
   void MoveCreature(std::size_t object, const Vector& position, const Vector& degrees, float height, bool isHiding) {
     m_links.MoveCreature(object, position, degrees, height, isHiding, *this);
   }

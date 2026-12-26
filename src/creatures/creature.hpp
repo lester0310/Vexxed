@@ -12,6 +12,7 @@
 #include <cstddef>
 #include <optional>
 #include <random>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -26,6 +27,7 @@ struct Prey {
   bool isInWater = false;
   bool isSneaking = false;
   bool canBounce = true; // on their heads: he falls
+  Vector view{0, 0, -1}; // where the camera looks, level
   int attack = 0;        // the number of his attack, while he attacks; else 0
 };
 
@@ -55,6 +57,7 @@ public:
       Touched, // Vexx
       Hurt,    // Vexx; `amount`: the damage. If `isThrown`, he flies away with the speed `push`
       Bounced, // Vexx jumped on it
+      Says,    // `name`: a cause for its links
       Pushed,  // Vexx, away from it
     };
     Kind kind;
@@ -63,6 +66,7 @@ public:
     float amount = 0;
     bool isThrown = false;
     Vector push{};
+    std::string_view name;
   };
 
   // `settings` must stay where it is. `yaw`: as that of Vexx
@@ -78,6 +82,7 @@ public:
   void EndCarry(); // at once, for one that does not step
   // Where its parts are, see CreatureSettings::parts: from its position, before it is turned
   void SetParts(std::vector<Vector> places) { m_parts = std::move(places); }
+  void SetOpacity(float opacity) { m_opacity = opacity; } // links change how much is seen of it
   void SetTool(int tool) { m_tool = tool; } // what it holds, see creature_kinds.cpp
 
   Vector position{};
@@ -90,6 +95,7 @@ public:
   CreatureMode Mode() const { return m_mode; }
   bool IsGone() const { return m_isGone; }
   bool IsHarmless() const { return m_mode == CreatureMode::Die || m_isGone; }
+  bool IsGhost() const;
   bool IsHidden() const { return m_isHidden; } // nobody sees or hits it
   bool IsStriking() const { return m_mode == CreatureMode::SwingLow || m_mode == CreatureMode::SwingHigh; } // with what it holds
   Vector Middle() const { return vector_math::operator+(position, Turned(m_settings->middle)); } // of its body
@@ -150,6 +156,10 @@ private:
   bool AdvanceOwn(Context& context); // false: it does the same as all
   bool AdvanceMinion(Context& context);
   bool AdvanceFlemblossom(Context& context);
+  bool AdvanceGhost(Context& context); // creature_ghosts.cpp
+  void EnterGhost(Context& context);
+  void AppearNear(Context& context);
+  bool IsDangerousGhost() const;
   bool AdvanceKrunk(Context& context);  // creature_brutes.cpp
   bool AdvanceModdax(Context& context);
   bool AdvanceGooBeast(Context& context);
@@ -192,6 +202,9 @@ private:
   int m_lastBlow = -1;
   std::vector<Vector> m_parts;
   float m_clipSpeed = 1;
+  float m_opacity = 1;
+  bool m_wasStopped = false; // a ghost, by a wall
+  bool m_isLunging = false;
   bool m_isHidden = false;
   bool m_isLeaping = false;    // through the air, from its own strength: its animation does not carry it
   int m_tool = 0;

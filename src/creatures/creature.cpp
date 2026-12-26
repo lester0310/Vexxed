@@ -46,7 +46,10 @@ Creature::Creature(const CreatureSettings& settings, const Vector& place, float 
     : position(place), yaw(startYaw), health(settings.health), m_settings(&settings), m_home(place), m_homeYaw(startYaw) {
   Events none;
   Context context{nullptr, nullptr, random, none};
-  EnterFirst({CreatureMode::Idle, CreatureMode::Patrol}, context);
+  if (IsGhost())
+    Enter(CreatureMode::Patrol, context);
+  else
+    EnterFirst({CreatureMode::Idle, CreatureMode::Patrol}, context);
   // They must not all move in step.
   if (m_clip)
     m_clipTime = Draw(random, 0, m_clip->length * 0.9f);
@@ -504,7 +507,10 @@ void Creature::Move(Context& context, const Vector& walk) {
     // It keeps away from the ground.
     if (const auto ground = world.FindHit(Middle(), {0, -(m_settings->groundDistance + radius), 0}, 0); ground && movement[1] < 0)
       movement[1] = 0;
-    position = position + (world.Slide(Middle(), movement, radius) - Middle());
+    const Vector done = world.Slide(Middle(), movement, radius) - Middle();
+    position = position + done;
+    if (IsGhost() && Length(done - movement) > Length(movement) * 0.3f)
+      m_wasStopped = true;
     onGround = false;
     m_fallTime = 0;
     return;
@@ -583,7 +589,7 @@ bool Creature::TouchesWithPart(const Vector& low, const Vector& high) const {
 // HandleCollisionWithPlayer
 void Creature::Touch(Context& context) {
   const Prey* const prey = context.prey;
-  if (!prey || !prey->isThere || IsHarmless() || m_isHidden)
+  if (!prey || !prey->isThere || IsHarmless() || m_isHidden || (IsGhost() && !IsDangerousGhost()))
     return;
   const Vector middle = Middle();
   const Vector low = prey->position + Vector{0, kPreyBottom + kPreyRadius, 0}, high = prey->position + Vector{0, kPreyTop - kPreyRadius, 0};
@@ -592,7 +598,7 @@ void Creature::Touch(Context& context) {
   auto& events = context.events;
   events.push_back({Event::Kind::Touched});
   // He jumps on its head.
-  if (prey->position[1] + kPreyBottom > middle[1] + m_settings->radius * 0.5f) {
+  if (!IsGhost() && prey->position[1] + kPreyBottom > middle[1] + m_settings->radius * 0.5f) {
     if (prey->canBounce) {
       m_squashedFor = 0.5f;
       events.push_back({Event::Kind::Bounced});
@@ -613,6 +619,8 @@ void Creature::Touch(Context& context) {
     velocity = velocity - away * m_settings->recoilsBack + Vector{0, m_settings->recoilsUp, 0};
     if (m_settings->Can(CreatureMode::Taunt))
       return Enter(CreatureMode::Taunt, context);
+    if (IsGhost())
+      return Enter(CreatureMode::FadeAway, context);
     if (m_settings->species == Species::Krunk) {
       Calm(Draw(context.random, m_settings->ignore));
       return Enter(CreatureMode::Recover, context);
@@ -620,6 +628,8 @@ void Creature::Touch(Context& context) {
     Calm(std::max(Draw(context.random, m_settings->ignore), 2.0f));
     return EnterFirst({CreatureMode::Retreat, CreatureMode::Patrol}, context);
   }
+  if (IsGhost()) // it flies through him
+    return;
   constexpr float kPush = 6;
   Event push{Event::Kind::Pushed};
   push.push = away * kPush;
@@ -678,7 +688,7 @@ void Creature::Step(const SolidWorld& world, const Prey* prey, Random& random, s
 
 // HandlePlayerAttack
 void Creature::Take(const Blow& blow, const Prey& prey, Random& random, std::vector<Event>& events) {
-  if (IsHarmless() || m_isHidden || blow.number == m_lastBlow || blow.kind == AttackKind::None)
+  if (IsHarmless() || m_isHidden || (IsGhost() && !IsDangerousGhost()) || blow.number == m_lastBlow || blow.kind == AttackKind::None)
     return;
   const Vector middle = Middle();
   if (Distance(middle, blow.from, blow.to) > blow.radius + m_settings->radius)

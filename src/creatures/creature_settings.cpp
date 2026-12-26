@@ -46,6 +46,8 @@ constexpr struct {
     {CreatureMode::Rise2, "rise2"},
     {CreatureMode::SwingAxe, "swingaxe"},
     {CreatureMode::PullAxe, "pullaxe"},
+    {CreatureMode::FadeAway, "fadeaway"},
+    {CreatureMode::SwoopAttack, "swoopattack"},
 };
 
 // GetDefaultNudgeBackMultiplier and GetDefaultNudgeUpMultiplier in enemies_creature_mode_speeds.cpp
@@ -104,7 +106,9 @@ std::optional<Species> CreatureSettings::FindSpecies(std::string_view code) {
                   {"Creature: Krunk", Species::Krunk},
                   {"Creature: Moddax", Species::Moddax},
                   {"Creature: YabuGuard", Species::YabuGuard},
-                  {"Creature: GooBeast", Species::GooBeast}};
+                  {"Creature: GooBeast", Species::GooBeast},
+                  {"Creature: Whisper", Species::Whisper},
+                  {"Creature: Snicker", Species::Snicker}};
   for (const auto& one : kSpecies)
     if (SameName(one.code, code))
       return one.species;
@@ -143,7 +147,7 @@ std::optional<CreatureSettings> CreatureSettings::Read(const TextPart& actor, co
   constexpr int kFlies = 0x80, kStaysHome = 8;
   out.health = std::max(numbers.Get("health", 1), 0.01f);
   out.gravity = numbers.Get("gravity", 1);
-  out.flies = (static_cast<int>(numbers.Get("smtype")) & kFlies) != 0;
+  out.flies = (static_cast<int>(numbers.Get("smtype")) & kFlies) != 0 || out.species == Species::Whisper || out.species == Species::Snicker;
   out.staysHome = (static_cast<int>(numbers.Get("cf")) & kStaysHome) != 0;
   out.isRooted = out.species == Species::Flemblossom1 || out.species == Species::Flemblossom2;
   out.safeTime = numbers.Get("hstime");
@@ -156,6 +160,7 @@ std::optional<CreatureSettings> CreatureSettings::Read(const TextPart& actor, co
   out.sight = numbers.Growing("hva", "hvai");
   out.leash = numbers.Growing("led", "ledi");
   out.patrol = numbers.Growing("pad", "padi");
+  out.patrolHeight = numbers.Get("pahd");
   out.excitedFor = std::max(numbers.Get("cadt"), 1.0f);
   out.idle = numbers.Seconds("cit", "citv");
   out.patrolling = numbers.Seconds("cpt", "cptv");

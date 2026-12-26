@@ -72,6 +72,10 @@ private:
     std::size_t number;
     std::vector<ParticleWorld::Handle> effects;
   };
+  struct Glow { // effects around a ghost, while it is seen
+    std::size_t owner;
+    std::vector<ParticleWorld::Handle> effects;
+  };
   void LoadFor(const LinkedLevel::Type& type, const ParticleEffects::Files& files);
   std::optional<Kind> Read(const std::string& name, const ParticleEffects::Files& files, std::string& error);
   void Fly(FlyingThing thing);
@@ -83,6 +87,7 @@ private:
   std::map<std::string, std::size_t> m_numbers; // of the files, in m_kinds
   std::vector<Held> m_held;
   std::vector<Flight> m_flights;
+  std::vector<Glow> m_glows;
   FlyingThings m_flying;
   std::vector<Hit> m_hits;
 };

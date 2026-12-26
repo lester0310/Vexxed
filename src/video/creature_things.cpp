@@ -153,6 +153,13 @@ void CreatureThings::Spawn(const Owner& owner, const LinkEvent& event, const Mat
     m_held.push_back({owner.object, found->second});
     return;
   }
+  if (owner.species == Species::Whisper || owner.species == Species::Snicker) {
+    Glow glow{owner.object, {}};
+    for (const std::size_t effect : kind.effects)
+      glow.effects.push_back(m_effects.Start(effect, At(owner.position), true));
+    m_glows.push_back(std::move(glow));
+    return;
+  }
   // HandleSpawnedActor of the Flemblossoms
   FlyingThing thing;
   thing.kind = found->second;
@@ -232,6 +239,16 @@ const std::vector<CreatureThings::Hit>& CreatureThings::Update(float passed, con
     if (const Kind& kind = m_kinds[thing.kind]; kind.model != kNone)
       m_models[kind.model].places.push_back(Multiply(PlaceStar(thing), Scaled(kind.scale)));
   }
+  std::erase_if(m_glows, [&](const Glow& glow) {
+    const auto owner = findOwner(glow.owner);
+    const bool isShown = owner && owner->isShown;
+    for (const auto effect : glow.effects)
+      if (isShown)
+        m_effects.World().Move(effect, WithoutScale(reactions.PlaceOfHotPoint(glow.owner, "Trail")));
+      else
+        m_effects.World().End(effect);
+    return !isShown;
+  });
   std::erase_if(m_held, [&](Held& held) {
     const auto owner = findOwner(held.owner);
     if (!owner)
