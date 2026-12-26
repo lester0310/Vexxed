@@ -50,8 +50,7 @@ The options hold the volumes from 0 to 2600: item 7 effects, 8 music, 11 speech.
 - Nothing here was compared with the running original yet. It follows the code of Vexx Decompiled and the files of the game.
 - It was tried with files of input (`--input`). Nobody has pressed the keys or a controller in the menus yet.
 - The inventory opens, but its row of hearts and the choice of a world do not work (`jscase` 0, 3, 4, 7, 8, 9, the events `Finger`).
-- The first level begins with 9 seconds of black. The original shows messages and moves the camera there (`jmsg`); the port does not yet,
-  and Start does not skip it.
+- The first level begins with 9 seconds of black, and then a scene. See [scenes.md](scenes.md).
 - The options menu sends the value divided by 2600, and the port takes it as it is, so 1300 is half. How loud that is in the original was not
   checked.
 - The played time is not saved. Saving from inside a level (`ingamesave`) is not tried.

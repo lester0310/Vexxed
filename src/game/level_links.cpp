@@ -500,7 +500,11 @@ void LevelLinks::UpdateObject(std::size_t object, float seconds) {
     std::erase_if(one.motions, [&](Motion& motion) { return !AdvanceMotion(object, motion, seconds); });
   AdvanceDrives(object, seconds);
   Host host(*this, object);
+  m_advancing = object;
   one.runner.Advance(seconds, host);
+  m_advancing = kNone;
+  if (one.state.isRemoved)
+    one.runner.Clear();
   if (one.timer > 0 && !one.state.isRemoved && (one.timer -= seconds) <= 0) {
     one.timer = 0;
     Handle(object, CauseKind::TimerExpired);
@@ -764,7 +768,8 @@ void LevelLinks::ChangeState(std::size_t object, const State& next) {
 void LevelLinks::Remove(std::size_t object) {
   Object& one = m_objects[object];
   one.state.isRemoved = true;
-  one.runner.Clear();
+  if (m_advancing != object) // what else it has to do in this frame still happens, also if it removes itself
+    one.runner.Clear();
   one.changes.clear();
   one.timer = 0;
   one.drives.clear();

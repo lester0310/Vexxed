@@ -123,7 +123,23 @@ static void TestController() {
   CHECK(film.links->VexxListens() && film.links->Get(1).isRendered);
 }
 
+// The first level skips its scene in this way: the object removes itself just before, in the list, it starts the lesson.
+static void TestLastWords() {
+  Film film;
+  film.vexx.object = 1;
+  film.Add();
+  film.Add({LinkOf(Cause("Setup"), {To("Remove", 2, 0.002f), To("Name.", 3, 0.001f, {Words("name", "lesson")}), To("Name.", 3, 1, {Words("name", "late")})})});
+  film.Add({LinkOf(Cause("Name", {Words("name", "lesson")}), {To("Turn invisible", 3, 0)}),
+            LinkOf(Cause("Name", {Words("name", "late")}), {To("Turn invisible", 4, 0)})});
+  film.Add();
+  film.Run(2);
+  CHECK(film.links->Get(2).isRemoved);
+  CHECK(!film.links->Get(3).isRendered); // in the same frame
+  CHECK(film.links->Get(4).isRendered);  // a second later it is gone
+}
+
 int main() {
+  TestLastWords();
   TestCuts();
   TestSlowly();
   TestController();

@@ -1593,6 +1593,7 @@ void UpdateStage(Scene& scene, const vexxed::CameraControls& controls, float pas
     namespace Button = MenuButton;
     const std::uint32_t pressed = controls.menu & ~scene.heldButtons;
     const int choice = (pressed & Button::kY) != 0 ? 1 : (pressed & Button::kX) != 0 ? 2 : (pressed & Button::kA) != 0 ? 3 : (pressed & Button::kB) != 0 ? 4 : 0;
+    const bool hadController = scene.stage->HasController();
     for (const Messages::Told& told : scene.stage->Update(passed, {(controls.menu & Button::kA) != 0, (pressed & Button::kA) != 0, choice})) {
       LinkTrigger trigger;
       trigger.kind = CauseKind::Message;
@@ -1602,6 +1603,8 @@ void UpdateStage(Scene& scene, const vexxed::CameraControls& controls, float pas
       else
         scene.reactions->TellAll(trigger);
     }
+    if (hadController && !scene.stage->HasController())
+      scene.reactions->Links().LetVexxListen(); // also if a scene had taken the controller away before the text
   }
   scene.heldButtons = controls.menu;
   if (scene.vexxEffects && !scene.reactions->Links().Get(scene.vexxEffects->object).isRendered)

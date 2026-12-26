@@ -128,6 +128,7 @@ public:
   void TellAll(const LinkTrigger& trigger, Output& output);
   // Whether the player moves Vexx. A scene can take the controller away from him, or let another object listen to it.
   bool VexxListens() const { return m_vexx.object == kNone || m_objects[m_vexx.object].listens; }
+  void LetVexxListen() { if (m_vexx.object != kNone) m_objects[m_vexx.object].listens = true; }
   std::size_t Focus() const { return m_focus; } // the widget that has it, or kNone
   int Saved(const std::string& file, int item) const { return History(file, item); }
   // The key of a file in SavedValues, without the start of a name such as "$\\Data\\History\\Game.hst"
@@ -309,6 +310,7 @@ private:
   std::vector<Object> m_objects;
   std::unordered_map<std::uint32_t, std::size_t> m_byId;
   std::vector<std::size_t> m_active;
+  std::size_t m_advancing = kNone; // whose waiting events happen now
   std::vector<Region> m_regions;
   std::vector<std::size_t> m_dayObjects, m_historyObjects, m_buttonObjects;
   Buttons m_buttons;

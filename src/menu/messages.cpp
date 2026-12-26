@@ -9,6 +9,8 @@ namespace vexxed {
 namespace {
 
 constexpr char kPause = 7, kNewLine = 10; // in the texts
+// A little less than the half second of the original, because links of "Vmsg" take the controller away again after 0.5.
+constexpr float kRestoreTime = 0.45f;
 constexpr int kVisibleLines = 3;          // that fit into the box
 constexpr float kLetterTime = 0.05f, kOldTime = 0.2f, kChangeTime = 0.4f;
 
@@ -28,7 +30,7 @@ void Messages::Add(const Message& message) { m_waiting.push_back(message); }
 void Messages::Clear() {
   m_waiting.clear();
   if (m_now && m_now->message.needsButton)
-    m_restoring = 0.5f;
+    m_restoring = kRestoreTime;
   m_now.reset();
 }
 
@@ -163,7 +165,7 @@ std::vector<Messages::Told> Messages::Update(float seconds, const Buttons& butto
     if (m_now->isOver || (m_now->message.canBeReplaced && !m_waiting.empty())) {
       told.push_back({m_now->message.listener, kOver});
       if (m_now->message.needsButton)
-        m_restoring = 0.5f;
+        m_restoring = kRestoreTime;
       m_now.reset();
     }
   }
