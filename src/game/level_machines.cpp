@@ -78,7 +78,7 @@ bool LevelLinks::Handles(std::size_t self, const LinkEvent& event, std::size_t t
     StartMotion(self, event, source, target);
   else if (event.kind == EventKind::MachineConnect && target == m_vexx.object && event.parameters.Integer("a") == 4) {
     Attach(source, target, event.parameters); // the source to him
-  } else if (source == m_vexx.object || target == m_vexx.object || m_objects[source].state.isRemoved)
+  } else if (target == m_vexx.object || m_objects[source].state.isRemoved || (source == m_vexx.object && event.kind == EventKind::MachineConnect))
     return true; // TODO: what carries him without being the ground
   else if (event.kind == EventKind::ConnectChannel)
     Connect(source, target, event.parameters);

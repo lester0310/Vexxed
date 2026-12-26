@@ -82,6 +82,18 @@ void Hud::Draw(const std::vector<Countdown>& countdowns) const {
   }
 }
 
+void Hud::Draw(const std::vector<Label>& labels) const {
+  for (const Label& one : labels) {
+    const std::string text = std::to_string(one.number);
+    float width = 0;
+    for (const char c : text)
+      width += m_font.Get(static_cast<unsigned char>(c)).width;
+    const float x = one.x - width / 2, y = one.y - m_font.LineHeight() / 2;
+    PrintText(m_font, m_letters, text, x + 2, y + 2, {1, {0, 0, 0, 255}, {0, 0, 0, 255}, 1});
+    PrintText(m_font, m_letters, text, x, y, {1, {255, 255, 255, 255}, {255, 255, 255, 255}, 1});
+  }
+}
+
 // All digits are equally far from each other, and white with a shadow.
 void Hud::DrawNumber(const HudItem& item, float side) const {
   const std::string text = std::to_string(item.number);

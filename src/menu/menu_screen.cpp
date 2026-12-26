@@ -57,6 +57,7 @@ std::unique_ptr<MenuScreen> MenuScreen::Load(const std::string& name, GameFiles&
       *self.m_level, self.m_models, self.m_characters, self.m_solids, self.m_effects, self.m_flashes,
       [&self](std::size_t character) -> const std::vector<Matrix>& { return self.m_movements[character].bones; }, [](std::size_t, const LinkedLevel::Mode&) {},
       [](const std::string&, const std::string&) {}, std::move(saved), [](std::size_t, const LinkEvent&, const Matrix&) {}, {}, {}, {}, {}, &self});
+  self.m_shown = {&*self.m_level, self.m_reactions.get()};
   self.Links().SetLanguage(language);
   for (std::size_t i = 0; i < self.m_characterObjects.size(); ++i)
     self.m_reactions->AddCharacters(i, self.m_characterObjects[i]);
@@ -80,6 +81,21 @@ std::unique_ptr<MenuScreen> MenuScreen::Load(const std::string& name, GameFiles&
       iterator.Apply(*object.widget);
     iterator.Start([&self](const std::string& file) { return self.NumbersOf(file); });
   }
+  return screen;
+}
+
+std::unique_ptr<MenuScreen> MenuScreen::ForLevel(const LinkedLevel& level, LevelReactions& reactions, GameFiles& files) {
+  const auto isScreen = [](const LinkedLevel::Object& object) { return SameName(object.type->code, "Widget: screen proxy"); };
+  if (std::none_of(level.objects.begin(), level.objects.end(), isScreen))
+    return nullptr;
+  std::unique_ptr<MenuScreen> screen(new MenuScreen("", files, {}));
+  MenuScreen& self = *screen;
+  self.m_shown = {&level, &reactions};
+  self.m_widgets.emplace(level, [&self](const Widget& widget) { return self.Write(widget); });
+  if (self.m_widgets->All().empty())
+    return nullptr;
+  self.LoadPictures();
+  self.m_files = nullptr; // they are only open while the level is loaded
   return screen;
 }
 
@@ -134,22 +150,29 @@ void MenuScreen::UseMemoryCard(std::size_t, const LinkEvent& event) { m_host.use
 void MenuScreen::LoadPictures() {
   for (const Widget& widget : m_widgets->All()) {
     GetPicture(widget);
+    GetText(widget.textFile, 0);
     GetLetters(widget.font);
     if (widget.isAstaran)
       GetLetters(kAstaranFont);
   }
-  for (const LinkedLevel::Object& object : m_level->objects)
+  const auto nameOf = [](const std::string& text) {
+    const std::string clean = CleanFileName(text);
+    return clean.substr(std::min(clean.find("data\\"), clean.size()));
+  };
+  for (const LinkedLevel::Object& object : m_shown.level->objects)
     for (const LinkSet* links : {&object.links, &object.type->links.links})
       for (const Link& link : links->All())
-        for (const LinkEvent& event : link.events)
-          if (event.kind == EventKind::Widget && !event.parameters.Text("w_bm").empty()) {
-            Widget changed;
-            LinkParameters only;
-            only.values.push_back({"w_bm", event.parameters.Text("w_bm"), 0});
-            const std::string clean = CleanFileName(event.parameters.Text("w_bm"));
-            changed.picture = clean.substr(std::min(clean.find("data\\"), clean.size()));
-            GetPicture(changed);
-          }
+        for (const LinkEvent& event : link.events) {
+          if (event.kind != EventKind::Widget)
+            continue;
+          Widget changed;
+          changed.picture = nameOf(event.parameters.Text("w_bm"));
+          GetPicture(changed);
+          if (const std::string file = nameOf(event.parameters.Text("w_tmf")); !file.empty())
+            GetText(file, 0);
+          if (const std::string font = nameOf(event.parameters.Text("w_fon")); !font.empty())
+            GetLetters(font);
+        }
 }
 
 // Only the hearts of the menus where the player chooses one are more than widgets. All of them look the same and beat together.
@@ -163,7 +186,7 @@ void MenuScreen::LoadModels(const ParticleEffects::Files& files) {
     const auto [place, isNew] = numbers.try_emplace(name, m_characters.size());
     if (isNew) {
       std::string error;
-      const auto file = m_files.Read(name, error);
+      const auto file = m_files->Read(name, error);
       auto character = file ? Character::Parse(*file, error) : std::nullopt;
       if (!character) {
         std::fprintf(stderr, "WARNING: %s is missing: %s\n", name.c_str(), error.c_str());
@@ -177,7 +200,7 @@ void MenuScreen::LoadModels(const ParticleEffects::Files& files) {
       Movement movement;
       if (!object.type->modes.empty()) {
         const LinkedLevel::Mode& mode = object.type->modes[0];
-        const auto animation = m_files.Read(mode.animation, error);
+        const auto animation = m_files->Read(mode.animation, error);
         movement.animation = animation ? Animation::Parse(*animation, error) : std::nullopt;
         if (movement.animation && movement.animation->bones != placed.character.bones.size())
           movement.animation.reset();
@@ -220,9 +243,9 @@ const Texture* MenuScreen::GetPicture(const Widget& widget) {
     return nullptr;
   const auto load = [&](const std::string& name) -> const Texture* {
     const auto [place, isNew] = m_pictures.try_emplace(name);
-    if (isNew && m_files.Has(name + "x")) { // .tga became .tgax on the disc
+    if (isNew && m_files && m_files->Has(name + "x")) { // .tga became .tgax on the disc
       std::string error;
-      const auto file = m_files.Read(name + "x", error);
+      const auto file = m_files->Read(name + "x", error);
       if (auto texture = file ? Texture::Parse(*file, error) : std::nullopt)
         place->second = std::make_unique<Texture>(std::move(*texture));
       else
@@ -231,7 +254,7 @@ const Texture* MenuScreen::GetPicture(const Widget& widget) {
     return place->second.get();
   };
   if (widget.isTranslated)
-    if (const Texture* translated = load(TranslatedName(widget.picture, m_reactions->Links().Language())))
+    if (const Texture* translated = load(TranslatedName(widget.picture, m_shown.reactions->Links().Language())))
       return translated;
   return load(widget.picture);
 }
@@ -239,11 +262,11 @@ const Texture* MenuScreen::GetPicture(const Widget& widget) {
 const MenuScreen::Letters* MenuScreen::GetLetters(const std::string& wanted) {
   const std::string name = wanted.empty() ? kUsualFont : wanted;
   const auto [place, isNew] = m_letters.try_emplace(name);
-  if (isNew) {
+  if (isNew && m_files) {
     std::string error;
-    const auto file = m_files.Read(name, error);
+    const auto file = m_files->Read(name, error);
     auto font = file ? Font::Parse(*file, error) : std::nullopt;
-    const auto picture = font ? m_files.Read(font->textureName, error) : std::nullopt;
+    const auto picture = font ? m_files->Read(font->textureName, error) : std::nullopt;
     auto texture = picture ? Texture::Parse(*picture, error) : std::nullopt;
     if (texture)
       place->second = std::make_unique<Letters>(Letters{std::move(*font), std::move(*texture)});
@@ -255,9 +278,9 @@ const MenuScreen::Letters* MenuScreen::GetLetters(const std::string& wanted) {
 
 const GameTexts& MenuScreen::GetTexts(const std::string& file) {
   const auto [place, isNew] = m_texts.try_emplace(file);
-  if (isNew && m_files.Has(file)) {
+  if (isNew && m_files && m_files->Has(file)) {
     std::string error;
-    const auto contents = m_files.Read(file, error);
+    const auto contents = m_files->Read(file, error);
     if (auto texts = contents ? ParseTexts(*contents, error) : std::nullopt)
       place->second = std::move(*texts);
     else
@@ -268,7 +291,7 @@ const GameTexts& MenuScreen::GetTexts(const std::string& file) {
 
 std::vector<int> MenuScreen::NumbersOf(const std::string& file) {
   GameTexts all = GetTexts(file);
-  const GameTexts& translated = GetTexts(TranslatedName(file, m_reactions->Links().Language()));
+  const GameTexts& translated = GetTexts(TranslatedName(file, m_shown.reactions->Links().Language()));
   all.insert(translated.begin(), translated.end());
   std::vector<int> numbers;
   for (const auto& text : all)
@@ -285,7 +308,7 @@ const std::string& MenuScreen::GetText(const std::string& file, int number) {
     const auto found = texts.find(number);
     return found == texts.end() ? nullptr : &found->second;
   };
-  const std::string* text = find(TranslatedName(file, m_reactions->Links().Language()));
+  const std::string* text = find(TranslatedName(file, m_shown.reactions->Links().Language()));
   if (!text)
     text = find(file);
   return text ? *text : kNothing;
@@ -294,7 +317,7 @@ const std::string& MenuScreen::GetText(const std::string& file, int number) {
 // CWidget::FinalText
 Widgets::Writing MenuScreen::Write(const Widget& widget) {
   Widgets::Writing out;
-  const LevelLinks& links = m_reactions->Links();
+  const LevelLinks& links = m_shown.reactions->Links();
   out.text = widget.text.empty() ? GetText(widget.textFile, widget.textNumber + (widget.valueNumber ? links.Saved(widget.valueFile, widget.valueNumber) : 0))
                                  : TranslateEscapeSequences(widget.text);
   if (widget.insertNumber)
@@ -311,6 +334,11 @@ void MenuScreen::Draw(float seconds, bool everything) {
   std::erase_if(order, [&](std::size_t i) { return !Links().Get(m_widgets->All()[i].object).IsDrawn(); });
   for (const std::size_t i : order)
     DrawPicture(m_widgets->All()[i]);
+  if (!m_reactions) { // the rest belongs to the level
+    for (const std::size_t i : order)
+      DrawText(m_widgets->All()[i]);
+    return;
+  }
   // The hearts and the effects are in the space of the level, of which the screen shows 64 x 48 units.
   constexpr float kHalfWidth = 32, kHalfHeight = 24, kFar = 200;
   Mtx44 projection;

@@ -7,7 +7,7 @@
 *A native port of **Vexx** for Windows, Linux and macOS*
 
 ![Status](https://img.shields.io/badge/Status-Early%20development-orange?style=flat-square)
-![Progress](https://img.shields.io/badge/Tasks%20done-18%20%2F%2049-d29922?style=flat-square)
+![Progress](https://img.shields.io/badge/Tasks%20done-18%20%2F%2050-d29922?style=flat-square)
 ![Playable](https://img.shields.io/badge/Playable-Not%20yet-d1242f?style=flat-square)
 ![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20Linux%20%7C%20macOS-6a5acd?style=flat-square)
 ![Language](https://img.shields.io/badge/Language-C%2B%2B20-00599c?style=flat-square&logo=cplusplus&logoColor=white)
@@ -254,7 +254,7 @@ Updated 2026-12-26, from [`tasks.toml`](docs/progress/tasks.toml):
 | 3 | Read the game's files | The game loads its files from a disc image that the player chooses. | 2 / 4 |
 | 4 | Title screen | The game starts and shows its title screen and menus. | 0 / 4 |
 | 5 | **First level playable** (now) | One level can be played from start to finish. | 6 / 16 |
-| 6 | The whole game | The game can be finished, with sound, saves and movies. | 0 / 5 |
+| 6 | The whole game | The game can be finished, with sound, saves and movies. | 0 / 6 |
 | 7 | Polish and release | Anyone can download it and play. | 0 / 5 |
 
 The port also depends on [Vexx Decompiled](https://github.com/lester0310/Vexx-Decompiled). On 2026-12-26, 98.9% of its code matched the original,

@@ -48,6 +48,10 @@ public:
   // The ground under him, or what he holds on to, has moved like this, and takes him along, and the camera too.
   void Carry(const Matrix& change);
 
+  // The camera of a scene looks in this direction, measured like Vexx::yaw. While it is there, the stick follows what the player sees.
+  void SetSceneYaw(const std::optional<float>& yaw) { m_sceneYaw = yaw; }
+  float SteeringYaw() const { return m_sceneYaw.value_or(m_camera.Yaw()); }
+
   // Links put him somewhere, or turn him (`yaw` in radians). Far away, the camera begins anew behind him.
   void Put(const Vector& position, float yaw);
   // He came through a rift, as he was in another level before: `through` leads from there to here. See FollowCamera::GoThrough
@@ -80,6 +84,7 @@ private:
   float m_startYaw, m_lowest;
   Vexx m_vexx;
   FollowCamera m_camera;
+  std::optional<float> m_sceneYaw;
   std::vector<Change> m_changes, m_changesBetween; // the second ones: not in an Update
   Moment m_last;
   float m_waiting = 0; // time that is less than a step
@@ -93,5 +98,7 @@ private:
   Vector m_stick{}; // where he pushed it last
   float m_degreesRight = 0, m_degreesUp = 0;
 };
+
+Matrix PlaceOf(const Vexx& vexx); // of the model, as Play::Place, for somebody whom no player moves
 
 } // namespace vexxed
