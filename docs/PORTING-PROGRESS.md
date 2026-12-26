@@ -21,7 +21,7 @@ with the running game yet.
 | Part | Original code | ✅ | 🟡 | ⬜ | ➖ |
 |---|---:|---:|---:|---:|---:|
 | [Vexx](#1-vexx) | 250 KB | 9 | 7 | 6 |  |
-| [Cameras](#2-cameras) | 65 KB | 4 | 3 | 2 |  |
+| [Cameras](#2-cameras) | 65 KB | 5 | 3 | 1 |  |
 | [Enemies](#3-enemies) | 175 KB | 8 | 4 |  | 1 |
 | [Bosses](#4-bosses) | 65 KB |  | 4 | 2 |  |
 | [Links: what reacts to what](#5-links-what-reacts-to-what) | 140 KB | 1 | 3 |  |  |
@@ -36,7 +36,7 @@ with the running game yet.
 | [Movies](#14-movies) | 20 KB | 1 |  |  |  |
 | [Reading the game's files](#15-reading-the-games-files) | 30 KB | 1 |  | 1 | 1 |
 | [Replaced, not ported](#16-replaced-not-ported) | 440 KB |  |  |  | 3 |
-| **Together** | | **41** | **49** | **17** | **6** |
+| **Together** | | **42** | **49** | **16** | **6** |
 
 "Original code" is the size of the compiled code, to show how heavy a part is. It is an estimate: about 210 KB of it belongs to functions
 without a clear name, which were counted with their neighbours. It is **not** a percentage of what is done, because the port is written
@@ -45,10 +45,10 @@ anew and does not follow the original function by function.
 ## The largest gaps
 
 1. **Comparing with the running original.** Nothing on this page is proven without it.
-2. **Cameras of the levels:** `CameraVector` (235 objects in 39 levels) does nothing yet, nor do 2 of the 20 `CameraPath` objects.
+2. **Cameras of the levels:** 2 of the 20 `CameraPath` objects do nothing yet, and the small games use the usual camera.
 3. **The first-person view**, on land and in water.
 4. **The boss of `mummyarena`**, and the small creatures that come out of a Goo Beast.
-5. **Machines and water:** rods, sliding along paths, platforms that tilt, currents, water that is turned on or off.
+5. **Machines and water:** the plates of the lighthouse that turn Vexx over to their other side, rods, sliding along paths, platforms that tilt, currents, water that is turned on or off.
 6. **Sounds:** the music of the night, music after an introduction, and the event that changes the volume of kinds of sounds.
 
 ## 1. Vexx
@@ -93,7 +93,7 @@ Notes: [attacks](notes/attacks.md), [climbing](notes/climbing.md), [walls and le
 | `CameraCircle` | ✅ | |
 | Event `Camera` | 🟡 | More things to keep in view |
 | Shot of the ground blast | 🟡 | How it starts in the original was not found |
-| `CameraVector`, a fixed offset | ⬜ | 235 objects in 39 levels |
+| `CameraVector`, a fixed offset | ✅ | 235 objects in 39 levels; seen in 20 places |
 | `CameraPath`, along a path | 🟡 | 18 of 20 objects. The two with `Behavior` 2 (`castle_interior`, `world3_ext`) follow somebody, which is missing |
 | Camera for fights (`jfeat` 1 and 2) | ✅ | On from the start; no level switches it |
 | Camera of the small games (`MiniGameCameraBehavior.cpp`) | ⬜ | The port uses the usual one |
