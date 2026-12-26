@@ -8,6 +8,8 @@ namespace vexxed {
 namespace {
 
 constexpr char kGame[] = "data\\history\\game.hst";
+constexpr char kFrontEnd[] = "data\\history\\frontend.hst";
+constexpr int kCanCancel = 17; // of the front end
 enum Item { kWorld = 52, kGate = 57, kOpenGate = 76, kWarp = 85, kHeartSelected = 103, kHeartChosen = 106 };
 
 } // namespace
@@ -33,6 +35,9 @@ bool Hub::Update(LevelLinks& links, const std::function<void(const LevelLinks::S
       links.SetSaved(hearts::kWorldsSeenFile, world, 1);
     return links.Saved(kGame, kWarp) != 0;
   }
+  // The menu for the hearts calculates this itself, but only if it hears of a new gate, and here it is opened after that. 0: he stands
+  // before the rift that is open, and cannot cancel.
+  links.SetSaved(kFrontEnd, kCanCancel, links.Saved(kGame, kGate) - links.Saved(kGame, kOpenGate));
   constexpr int kReady = 3; // the links of the start are done
   if (++m_updates == kReady) {
     auto values = links.Saved();
