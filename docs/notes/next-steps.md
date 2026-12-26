@@ -32,8 +32,7 @@ Vexx fell out of the level through its big door, and its last heart led to the h
 3. **Rifts**: a closed one must be solid; a strip of ground is missing after one; the world behind it does not move.
 4. **The display**: the bar for the power of the claws, the name of a world when he enters it, the heart for 100 shards after a restart.
 5. **Links that do nothing yet**: `Rumble` (132 times), `RegSrng` (46, springs between objects), `jfeat` (27), `snd` (20), `Mesh` for other objects than Vexx (14).
-6. **Bosses**: a fair win against the Sumo's fourth round and Yabu's first form; the level `EndgameCinema` after Yabu's death has no starting point and is not
-   loaded, so the last picture stays; the other way out of the Sumo's level (to `Lower_Island`) was not tried; the bosses of the arenas are missing.
+6. **Bosses**: a fair win against the Sumo's fourth round and Yabu's first form; the other way out of the Sumo's level (to `Lower_Island`) was not tried; the bosses of the arenas are missing.
 7. **Powers**: the last scene (`powerup_finale`), and the end of slow time when the wings go.
 8. **Feel of the camera and the controller** with a real controller: only scripts have played so far.
 

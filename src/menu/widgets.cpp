@@ -1,5 +1,7 @@
 #include "widgets.hpp"
 
+#include "text_iterator.hpp"
+
 #include "files/tree_archive.hpp"
 
 #include <algorithm>
@@ -90,7 +92,7 @@ Widgets::Widgets(const LinkedLevel& level, Write write) : m_level(level), m_writ
     const LinkedLevel::Object& object = level.objects[i];
     if (SameName(object.type->code, "Widget: screen proxy"))
       m_screen = i;
-    if (!object.type->widget)
+    if (!object.type->widget || TextIterator::IsOne(object.type->code))
       continue;
     Widget& widget = m_all.emplace_back();
     widget.object = i;
@@ -115,6 +117,14 @@ std::vector<std::size_t> Widgets::Order(const LevelLinks& links) const {
     return links.Get(m_all[a].object).position[2] < links.Get(m_all[b].object).position[2];
   });
   return order;
+}
+
+void Widgets::SetText(std::size_t object, const std::string& file, int number) {
+  if (const Widget* found = Find(object)) {
+    Widget& widget = m_all[static_cast<std::size_t>(found - m_all.data())];
+    widget.textFile = file;
+    widget.textNumber = number;
+  }
 }
 
 void Widgets::SetFocusable(std::size_t object, bool canHaveFocus) {

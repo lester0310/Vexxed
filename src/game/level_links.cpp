@@ -839,6 +839,14 @@ void LevelLinks::Apply(std::size_t self, const LinkEvent& event, std::size_t tar
     trigger.kind = CauseKind::Name;
     trigger.other = OtherOf(self);
     trigger.name = parameters.Text("name");
+    if (m_level.objects[target].type->widget)
+      if (const std::string answer = m_output->AskIterator(target, self, trigger.name); !answer.empty()) {
+        LinkTrigger back;
+        back.kind = CauseKind::Name;
+        back.other = OtherOf(target);
+        back.name = answer;
+        Handle(self, back);
+      }
     return Handle(target, trigger);
   }
   if (event.kind == EventKind::Hey)
@@ -1027,13 +1035,17 @@ void LevelLinks::ChangeGroup(const LinkParameters& parameters, std::size_t targe
 // CSpecialCaseLinkEvent::Apply in GameEvents.cpp. The pages of a menu lie behind each other: 10 hides those between two places, and
 // 11 shows them. 13 and 14 only keep levels in memory or free them, which the port does not need.
 // 0, 3, 4 and 7 to 9 choose a world and a heart: see heart_choice.cpp.
-// TODO: 5 moves the credits.
+// 5 gives the time to read a text of the credits.
 void LevelLinks::DoSpecialCase(const LinkParameters& parameters, std::size_t source, std::size_t target) {
-  enum { kHidePlaces = 10, kShowPlaces = 11 };
+  enum { kTimeToRead = 5, kHidePlaces = 10, kShowPlaces = 11 };
   const int number = parameters.Integer("sc");
   if (number == 0 || number == 3 || number == 4 || (number >= 7 && number <= 9)) {
     if (source != kNone)
       ChooseHeart(number, source, target);
+    return;
+  }
+  if (number == kTimeToRead && source != kNone) {
+    m_objects[source].timer += m_output->ReadingTime(target);
     return;
   }
   if (number != kHidePlaces && number != kShowPlaces)

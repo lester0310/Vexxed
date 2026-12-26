@@ -55,6 +55,13 @@ void Menus::Open(const std::string& level) {
   Load(CleanFileName(level), "");
 }
 
+void Menus::LeaveWorldFor(const std::string& level) {
+  CloseAll();
+  Open(level);
+  if (!m_wanted)
+    m_wanted = World{};
+}
+
 void Menus::Load(const std::string& level, const std::string& entrance) {
   std::string error;
   const auto read = [&](const std::string& name, std::string& message) { return m_files.Read(name, message); };

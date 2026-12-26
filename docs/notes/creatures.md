@@ -156,7 +156,7 @@ loses a life and starts again at the beginning of the level. A creature that die
 - Yabu: missing are the legs of a spider that grow out of him at the end.
   *Inferred:* the wraiths of the end are gone one second after their leap; the original waits until they are transparent.
 - The monster: missing are the turning of its head to him and the shadow that shows where it comes down (`YabuShadow`).
-- After Yabu's death the level goes to `frontend\EndgameCinema`. That level has no starting point, so the port does not load it: the last picture stays.
+- After Yabu's death the level goes to `frontend\EndgameCinema`: the last film and the credits, see [movies.md](movies.md).
 - After the last fall of the Sumo the links take the controller away and never give it back. The port gives it back when their scene ends, after 5 s (`vexxFreeIn` in `main.cpp`).
   **Inferred:** what does it in the original was not found.
 - The heart that the Sumo leaves leads back to the hub. His level's other way out, to `Lower_Island`, was not tried.

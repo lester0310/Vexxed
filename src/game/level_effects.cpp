@@ -222,7 +222,7 @@ private:
     if (const std::string kind = CleanFileName(out.code); kind.starts_with("creature:") || kind.starts_with("bosses:"))
       out.creature = *actor;
     type.light = LevelLight::OfKind(out.code);
-    if (SameName(out.code, "Widget") || SameName(out.code, "Astani text"))
+    if (SameName(out.code, "Widget") || SameName(out.code, "Astani text") || SameName(out.code, "Text Iterator"))
       out.widget = *actor;
     if (const TextPart* settings = actor->Find("actor_variables"); settings && (SameName(out.code, "CameraAttractor") || SameName(out.code, "CameraCircle")))
       out.camera = *settings;

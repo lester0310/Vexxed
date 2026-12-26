@@ -11,6 +11,7 @@
 #include "game/level_effects.hpp"
 #include "game/level_links.hpp"
 #include "game/screen_flash.hpp"
+#include "menu/text_iterator.hpp"
 #include "menu/widgets.hpp"
 #include "video/level_reactions.hpp"
 #include "video/particle_effects.hpp"
@@ -63,6 +64,8 @@ private:
   void ChangeWidget(std::size_t object, const LinkEvent& event) override;
   std::size_t FindFocus(std::size_t object, LevelLinks::FocusWay way, float tolerance, bool goesAround) override;
   void SetFocusable(std::size_t object, bool canHaveFocus) override { m_widgets->SetFocusable(object, canHaveFocus); }
+  std::string AskIterator(std::size_t object, std::size_t from, std::string_view name) override;
+  float ReadingTime(std::size_t widget) override;
   void PlayMovie(std::size_t object, const std::string& name, float volume) override;
   void UseMemoryCard(std::size_t object, const LinkEvent& event) override;
 
@@ -72,7 +75,9 @@ private:
   void ChangeLetters(float seconds);
   const Texture* GetPicture(const Widget& widget);
   const Letters* GetLetters(const std::string& name);
+  const GameTexts& GetTexts(const std::string& file);
   const std::string& GetText(const std::string& file, int number);
+  std::vector<int> NumbersOf(const std::string& file); // of its texts, also in the language of now
   Widgets::Writing Write(const Widget& widget);
   void DrawPicture(const Widget& widget);
   void DrawText(const Widget& widget);
@@ -87,6 +92,7 @@ private:
   std::map<std::string, std::unique_ptr<Texture>> m_pictures;
   std::map<std::string, std::unique_ptr<Letters>> m_letters;
   std::map<std::string, GameTexts> m_texts;
+  std::map<std::size_t, TextIterator> m_iterators; // by their object
   struct Movement {
     std::optional<Animation> animation;
     std::vector<Matrix> bones;

@@ -133,6 +133,9 @@ public:
     // The widget next to this one that can get the focus, or kNone. `goesAround`: after the last one comes the first
     virtual std::size_t FindFocus(std::size_t, FocusWay, float /*tolerance*/, bool /*goesAround*/) { return kNone; }
     virtual void SetFocusable(std::size_t, bool) {}
+    // This name reaches an object of a menu, from `from`. What comes back is a name for `from`; empty: nothing
+    virtual std::string AskIterator(std::size_t, std::size_t /*from*/, std::string_view /*name*/) { return {}; }
+    virtual float ReadingTime(std::size_t /*widget*/) { return 0; } // seconds for the text that it shows now
     // The movie with this name begins; empty: the one that plays ends
     virtual void PlayMovie(std::size_t, const std::string& /*name*/, float /*volume*/) {}
     virtual void UseMemoryCard(std::size_t, const LinkEvent&) {}

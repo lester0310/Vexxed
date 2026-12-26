@@ -83,7 +83,7 @@ struct LinkedLevel {
     float gravity = 0;       // of the usual one. Only spares fall.
     TypeLinks links;
     std::optional<TextPart> creature; // all its settings, if its code starts with "Creature:" or "Bosses:"
-    std::optional<TextPart> widget;   // the same for a text or picture of a menu: its code is "Widget"
+    std::optional<TextPart> widget;   // the same for a text or picture of a menu: its code is "Widget". Also for what hands out texts, see text_iterator.hpp
     std::optional<TextPart> camera;   // the same for what pulls the camera: "CameraAttractor", see camera_shots.hpp
     std::optional<TextPart> portal;   // the same for "Portal", see portals.hpp
     Vector middle{}, size{};          // of the box around its model

@@ -69,6 +69,17 @@ std::unique_ptr<MenuScreen> MenuScreen::Load(const std::string& name, GameFiles&
     self.m_reactions->SetSounds(&*self.m_sounds);
   }
   self.LoadPictures();
+  for (std::size_t i = 0; i < self.m_level->objects.size(); ++i) {
+    const LinkedLevel::Object& object = self.m_level->objects[i];
+    if (!TextIterator::IsOne(object.type->code) || !object.type->widget)
+      continue;
+    TextIterator& iterator = self.m_iterators[i];
+    if (const TextPart* settings = object.type->widget->Find("actor_variables"))
+      iterator.Apply(*settings);
+    if (object.widget)
+      iterator.Apply(*object.widget);
+    iterator.Start([&self](const std::string& file) { return self.NumbersOf(file); });
+  }
   return screen;
 }
 
@@ -97,6 +108,23 @@ void MenuScreen::ChangeWidget(std::size_t object, const LinkEvent& event) { m_wi
 std::size_t MenuScreen::FindFocus(std::size_t object, LevelLinks::FocusWay way, float tolerance, bool goesAround) {
   return m_widgets->FindFocus(object, way, tolerance, goesAround, Links());
 }
+std::string MenuScreen::AskIterator(std::size_t object, std::size_t from, std::string_view name) {
+  const auto found = m_iterators.find(object);
+  if (found == m_iterators.end())
+    return {};
+  const TextIterator::Answer answer = found->second.Hear(name, [this](const std::string& file) { return NumbersOf(file); });
+  if (answer.text != 0)
+    m_widgets->SetText(from, found->second.File(), answer.text);
+  return std::string(answer.tell);
+}
+
+// AdjustCreditTextTimer
+float MenuScreen::ReadingTime(std::size_t widget) {
+  constexpr float kLettersPerSecond = 20;
+  const Widget* const found = m_widgets->Find(widget);
+  return found ? static_cast<float>(Write(*found).text.size()) / kLettersPerSecond : 0;
+}
+
 void MenuScreen::PlayMovie(std::size_t, const std::string& name, float volume) { m_host.playMovie(*this, name, volume); }
 void MenuScreen::UseMemoryCard(std::size_t, const LinkEvent& event) { m_host.useMemoryCard(*this, event); }
 
@@ -225,22 +253,37 @@ const MenuScreen::Letters* MenuScreen::GetLetters(const std::string& wanted) {
   return place->second.get();
 }
 
+const GameTexts& MenuScreen::GetTexts(const std::string& file) {
+  const auto [place, isNew] = m_texts.try_emplace(file);
+  if (isNew && m_files.Has(file)) {
+    std::string error;
+    const auto contents = m_files.Read(file, error);
+    if (auto texts = contents ? ParseTexts(*contents, error) : std::nullopt)
+      place->second = std::move(*texts);
+    else
+      std::fprintf(stderr, "WARNING: The texts %s cannot be read: %s\n", file.c_str(), error.c_str());
+  }
+  return place->second;
+}
+
+std::vector<int> MenuScreen::NumbersOf(const std::string& file) {
+  GameTexts all = GetTexts(file);
+  const GameTexts& translated = GetTexts(TranslatedName(file, m_reactions->Links().Language()));
+  all.insert(translated.begin(), translated.end());
+  std::vector<int> numbers;
+  for (const auto& text : all)
+    numbers.push_back(text.first);
+  return numbers;
+}
+
 const std::string& MenuScreen::GetText(const std::string& file, int number) {
   static const std::string kNothing;
   if (file.empty())
     return kNothing;
   const auto find = [&](const std::string& name) -> const std::string* {
-    const auto [place, isNew] = m_texts.try_emplace(name);
-    if (isNew && m_files.Has(name)) {
-      std::string error;
-      const auto contents = m_files.Read(name, error);
-      if (auto texts = contents ? ParseTexts(*contents, error) : std::nullopt)
-        place->second = std::move(*texts);
-      else
-        std::fprintf(stderr, "WARNING: The texts %s cannot be read: %s\n", name.c_str(), error.c_str());
-    }
-    const auto found = place->second.find(number);
-    return found == place->second.end() ? nullptr : &found->second;
+    const GameTexts& texts = GetTexts(name);
+    const auto found = texts.find(number);
+    return found == texts.end() ? nullptr : &found->second;
   };
   const std::string* text = find(TranslatedName(file, m_reactions->Links().Language()));
   if (!text)
