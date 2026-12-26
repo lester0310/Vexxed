@@ -57,7 +57,8 @@ His splashes, bubbles and sounds start by themselves with the modes and animatio
 - **The swim suit** (216-219) and its leap out of the water (70).
 - **A kick** out of the leap to the shore.
 - **Swimming down looks odd:** the animation bends his back by about 100 degrees, and the body leans up to 80 degrees more.
-  The mode and the numbers are those of the original, but whether it looks like this there was not checked.
+  This follows the original: its table of modes gives 67 (down) the same update as normal swimming, and `jinx.atr` gives it
+  the animation `Jinx_Swim-kick-Down`. How it looks in the running game was not checked.
 - The order of push and slowing down within a step was chosen so that the speed is stable.
 - Small differences on purpose: he straightens up in some steps at the surface instead of at once, and the surface is
   found more exactly, because he trembled.
