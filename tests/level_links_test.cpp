@@ -325,6 +325,28 @@ static void TestReset() {
   CHECK(scene.log.sounds[1] == 1 && scene.Get(1).IsActive() && Near(scene.Get(1).position[0], 0));
 }
 
+// The Sumo is put back like this, with several events after the same delay. Its ring counts its size from what it was.
+static void TestResetGoesOn() {
+  Scene scene;
+  scene.Add({LinkOf(Heard("reset"), {Event("Reset", {Value("ed", 0.5)}), Event("Timer", {Value("ed", 0.5), Value("t", 0.5)})}),
+             LinkOf(Cause("Timer expired"), {Sound()})});
+  auto& ring = scene.Add({LinkOf(Cause("Setup"), {NameTo(1, "reset"), Event("ChCh", {Value("ed", 0.5), Value("tach", 15), Value("v", 0.5)})}),
+                          LinkOf(Cause("Exited"), {Sound()})}, "CylinderRegion");
+  ring.scale = {40, 40, 40};
+  ring.place = PlaceObject(ring.position, ring.degrees, ring.scale);
+  scene.AddVexx();
+  scene.vexx.middle = {15, 0, 0};
+  scene.Step(0.1f);
+  CHECK(scene.log.sounds[2] == 0);
+  for (int i = 0; i < 7; ++i)
+    scene.Step(0.1f);
+  CHECK(Near(scene.Get(2).scale[0], 20));
+  CHECK(scene.log.sounds[2] == 1 && scene.log.sounds[1] == 0);
+  for (int i = 0; i < 5; ++i)
+    scene.Step(0.1f);
+  CHECK(scene.log.sounds[1] == 1);
+}
+
 static void TestVexxIsSafe() {
   Scene scene;
   scene.Add({LinkOf(Cause("Entered"), {Event("Hide", {Value("es", 1)}), Event("Remove", {Value("es", 2)}), Event("Play sound", {Value("es", 2)})})},
@@ -375,6 +397,7 @@ int main() {
   TestChannels();
   TestModes();
   TestReset();
+  TestResetGoesOn();
   TestVexxIsSafe();
   if (failures == 0)
     std::printf("All tests passed\n");

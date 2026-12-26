@@ -593,6 +593,105 @@ static void TestRex() {
   CHECK(is(Mode::Patrol));
 }
 
+static CreatureSettings Sumo() {
+  return *CreatureSettings::Read(
+      Actor("Bosses: Sumo2",
+            {Value("ims", 4), Value("sak1", 3.8), Value("sak2", 3.5), Value("sak3", 4), Value("its", 40), Value("tsak1", 60), Value("tsak2", 75),
+             Value("tsak3", 120), Value("idas", 40), Value("dasafk", 25), Value("dasask", 25), Value("dasatk", 28), Value("btfl", 2),
+             Value("btfs", 60), Value("dapbbm", 2.5), Value("oasnbm", 2), Value("cpbb", 1.5), Value("cpbu", 0.5), Value("cnb_s1", 1), Value("cstt", 2),
+             Value("pad", 7), Value("smstep", 2)},
+            {ModeOf("idle", false), ModeOf("patrol", false), ModeOf("approach", false), ModeOf("attack", false), ModeOf("taunt", true),
+             ModeOf("preattack", true), ModeOf("stunned", false), ModeOf("bellybounce", true), ModeOf("comeon", true), ModeOf("flinch", true),
+             ModeOf("presummon", true), ModeOf("summonrock", true), ModeOf("throwrock", true), ModeOf("return", false), ModeOf("laugh", true),
+             ModeOf("edgegrab", true), ModeOf("knockout3", true)}),
+      nullptr, 1);
+}
+
+static void TestSumo() {
+  constexpr float kRadius = 20;
+  Play play(Floor(kRadius + 2)); // as in his level, the stone reaches a little further than the ring
+  const std::size_t one = play.all.Add(Sumo(), {0, 0.5f, 0}, 0);
+  const auto& sumo = play.all.Get(one);
+  play.all.SetRing(one, {{0, 0, 0}, kRadius});
+  const auto until = [&](Mode mode, float most) {
+    for (int i = 0; i < static_cast<int>(most * 60) && sumo.Mode() != mode; ++i)
+      play.Run(1.0f / 60);
+    return sumo.Mode() == mode;
+  };
+  int number = 0;
+  const auto strike = [&](float behind) { // stands so far behind him
+    play.prey.position = sumo.position + Vector{std::sin(sumo.yaw), 0, std::cos(sumo.yaw)} * behind;
+    play.prey.position[1] = Vexx::kSole;
+    play.prey.yaw = behind > 0 ? sumo.yaw : sumo.yaw + 3.14159f;
+    Blow blow;
+    blow.back = 3;
+    blow.from = blow.to = sumo.position;
+    blow.number = ++number;
+    play.all.Strike(blow);
+    play.Run(1.0f / 60);
+  };
+
+  play.prey.position = {0, Vexx::kSole, -15};
+  play.Run(3);
+  CHECK(sumo.Mode() == Mode::Idle); // the level must begin the round
+  for (int round = 0; round < 4; ++round) {
+    play.events.clear();
+    play.prey.position = {0, Vexx::kSole, -15};
+    play.all.Hear(one, "RoundStarted", &play.prey);
+    play.Run(0.1f);
+    CHECK(sumo.Mode() == Mode::Taunt);
+    CHECK(until(Mode::Approach, 2));
+    if (round == 0) { // from the front, he answers with his belly
+      play.prey.position = sumo.position + Vector{-std::sin(sumo.yaw), 0, -std::cos(sumo.yaw)} * 2.5f;
+      play.Run(0.1f);
+      CHECK(sumo.Mode() == Mode::BellyBounce);
+      play.prey.position = {0, Vexx::kSole, -15};
+      CHECK(until(Mode::Approach, 2));
+      strike(1.2f); // from behind it pushes him, but nothing else
+      CHECK(sumo.Mode() == Mode::Flinch && sumo.health == 1 && Length(sumo.velocity) > 5);
+    }
+    play.prey.position = {0, Vexx::kSole, -15};
+    CHECK(until(Mode::Attack, 12));
+    play.prey.position = {-15, Vexx::kSole, 0}; // he runs past him, and out of the ring
+    CHECK(until(Mode::Stunned, 2));
+    CHECK(Length(sumo.position) > kRadius && sumo.position[1] > -0.1f);
+    if (round == 1) { // too late: he comes back, and is as strong as before
+      CHECK(until(Mode::Taunt, 2.1f) && until(Mode::Approach, 2));
+      CHECK(until(Mode::Attack, 12));
+      play.prey.position = {15, Vexx::kSole, 0};
+      CHECK(until(Mode::Stunned, 3));
+    }
+    play.Run(1);
+    strike(-1.2f); // from the front nothing happens
+    CHECK(sumo.Mode() == Mode::Stunned);
+    strike(1.2f);
+    CHECK(sumo.Mode() == (round < 3 ? Mode::EdgeGrab : Mode::Knockout));
+    play.Run(5);
+    CHECK(play.Count(Kind::LostRound) == (round < 3 ? 1 : 0) && play.Count(Kind::Ended) == (round < 3 ? 0 : 1));
+    CHECK(play.Count(Kind::Died) == 0);
+    if (round < 3) { // the level puts him back
+      play.all.MoveTo(one, {0, 0.5f, 0});
+      play.all.Hear(one, Creature::kResetMessage, &play.prey);
+      play.Run(0.1f);
+      CHECK(sumo.Mode() == Mode::Idle);
+    }
+  }
+
+  // After a while he throws rocks, and he laughs when Vexx dies.
+  Play other(Floor(kRadius));
+  auto settings = Sumo();
+  settings.summonEvery = 1;
+  other.all.SetRing(other.all.Add(std::move(settings), {0, 0.5f, 0}, 0), {{0, 0, 0}, kRadius});
+  other.prey.position = {0, Vexx::kSole, -15};
+  other.all.Hear(0, "RoundStarted", &other.prey);
+  other.Run(20);
+  const auto thrown = std::count_if(other.events.begin(), other.events.end(), [](const auto& event) { return event.kind == Kind::ModeChange && event.to == Mode::ThrowRock; });
+  CHECK(other.Had(Mode::Presummon) && thrown >= 3);
+  other.prey.isThere = false;
+  other.Run(0.1f);
+  CHECK(other.all.Get(0).Mode() == Mode::Laugh);
+}
+
 static void TestFlyingThings() {
   const SolidWorld world = Floor(60, true); // with a wall at z = -4
   Prey prey;
@@ -647,6 +746,7 @@ int main() {
   TestBoulderDasher();
   TestWayPoints();
   TestRex();
+  TestSumo();
   TestFlyingThings();
   if (failures == 0)
     std::printf("All checks passed.\n");
