@@ -295,7 +295,7 @@ own. **Inferred** here means: from the names, not from the code.
 | `Finger` | 99 | 11 | 1 | `K` 0: the source points to the target, or the other way round with `F` 1; 1 to 5: the level does. `N`, `L`: an object of another level |
 | `Hey` | 65 | 12 | 15 | Calls the code of the target with the word `M` and the number `V`; `K` 1: about the object that the source points to. In the port only [Rex](creatures.md) listens |
 | `Damage` | 21 | 26 | 42 | `Damage` of the kinds `Kind`; `Who` 7 the target, 6 the source, 3 to 5 the other one of the collision, else all of `Types` in `Radius`, down to `EdgeDamage` |
-| `PostWW` | 86 | 2 | 0 | The picture under water: `A` bits 1 start, 2 stop; `C` the colour, red in the lowest byte. `rs` and `ws` change nothing, see [water.md]() |
+| `PostWW` | 86 | 2 | 0 | The picture under water: `A` bits 1 start, 2 stop; `C` the colour, red in the lowest byte. `rs` and `ws` change nothing, see [swimming.md](swimming.md) |
 | `Turn on collision` | 79 | 6 | 0 | Solid again |
 | `jcrespawn.` | 0 | 82 | 0 | A creature begins again, as another type if `R` names one: see [creatures.md](creatures.md), "Day and night" |
 | `Hold` | 72 | 1 | 0 | It does not go to other places for `P1F` seconds, below 0 until `Release`. The setting `Hold` does the same from the start |
