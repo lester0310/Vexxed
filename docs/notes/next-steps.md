@@ -10,6 +10,11 @@ Everything that is finished is in the local main, which builds and passes all 66
 In the main checkout four files have changes that are not from this work: `docs/notes/ps2-discs.md`, `src/files/tree_archive.cpp`, `src/files/tree_archive.hpp` and
 `tests/tree_archive_test.cpp`. No merge may touch them.
 
+## Done after the user played it on 2026-12-26
+
+All seven findings are repaired: the bridge moves, Vexx is seen in the paintings, he lies on the slab in the first scene of the Hall of Heroes, the training doors
+show what is behind them, scenes hold him, the camera goes around him when he takes a heart, and he can stab an enemy again and again ([attacks.md](attacks.md)).
+
 ## Done in the second window
 
 - All 74 levels in which Vexx can play start and run for ten seconds.
@@ -28,7 +33,7 @@ In the main checkout four files have changes that are not from this work: `docs/
 2. **What the sundials open**: the gates to the six `sundial` levels at their hours, and those levels.
 3. **The fight in `w6_minigame_fighthar`**, the last small game. The two hard ones (`w5_minigame_tdrophar`, `w4_minigame_tosshard`) were not won yet.
 4. **Full power of the claws**: the bars fill, but nothing happens when they are full.
-5. **Links that do nothing yet**: `RegSrng` (46, springs between objects), `snd` (20), the camera for fights (`jfeat` 1 and 2).
+5. **Links that do nothing yet**: `snd` (20), the camera for fights (`jfeat` 1 and 2).
 6. **Bosses**: a fair win against the Sumo's fourth round and Yabu's first form; the bosses of the arenas are missing.
 7. **Powers**: the last scene (`powerup_finale`), and the end of slow time when the wings go.
 8. **The first start**: a window to choose the disc image, and taking the files out of it.
