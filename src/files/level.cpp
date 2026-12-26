@@ -158,7 +158,7 @@ struct Origin {
 
 class Loader {
 public:
-  Loader(Level& level, const Level::ReadFile& read) : m_level(level), m_read(read) {}
+  Loader(Level& level, const Level::ReadFile& read, std::string entrance) : m_level(level), m_read(read), m_entranceName(std::move(entrance)) {}
 
   // Returns null if the type cannot be read.
   const Type* FindType(const std::string& name, std::string& error) {
@@ -179,8 +179,8 @@ public:
     return true;
   }
 
-  // Where Vexx stands in the level's list
-  const std::optional<Level::Start>& Vexx() const { return m_vexx; }
+  // Where he arrives, or else where he stands in the level's list
+  const std::optional<Level::Start>& Vexx() const { return m_entrance ? m_entrance : m_vexx; }
 
 private:
   const std::vector<TextPart>* ReadParts(const std::string& name, std::string& error) {
@@ -258,6 +258,9 @@ private:
         place.scale[i] *= origin->scale[i];
       }
     }
+    const TextPart* ownName = part.Find("name");
+    if (!m_entrance && !m_entranceName.empty() && ownName && ownName->text == m_entranceName)
+      m_entrance = Level::Start{place.position, place.degrees[1]};
     const std::string typeName = FileName(part.text);
     if (typeName.ends_with("\\jinxstartpoint.atr") && !m_level.start)
       m_level.start = Level::Start{place.position, place.degrees[1]};
@@ -312,7 +315,8 @@ private:
 
   Level& m_level;
   const Level::ReadFile& m_read;
-  std::optional<Level::Start> m_vexx;
+  std::optional<Level::Start> m_vexx, m_entrance;
+  std::string m_entranceName;
   std::size_t m_count = 0;
   std::map<std::string, std::optional<Type>> m_types;
   std::map<std::string, std::optional<std::vector<TextPart>>> m_files;
@@ -335,9 +339,9 @@ Matrix PlaceObject(const Vector& position, const Vector& degrees, const Vector& 
   return m;
 }
 
-std::optional<Level> Level::Load(const std::string& name, const ReadFile& read, std::string& error) {
+std::optional<Level> Level::Load(const std::string& name, const ReadFile& read, std::string& error, const std::string& entrance) {
   Level level;
-  Loader loader(level, read);
+  Loader loader(level, read, entrance);
   const Type* type = loader.FindType(CleanFileName(name), error);
   if (!type)
     return std::nullopt;

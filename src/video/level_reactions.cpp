@@ -80,6 +80,12 @@ void LevelReactions::PlaySound(std::size_t object, const LinkEvent& event) {
     m_sounds->Handle(object, event);
 }
 
+void LevelReactions::StartFlash(std::size_t object, const LinkEvent& event) {
+  const auto number = [&](const char* name) { return static_cast<float>(event.parameters.Number(name)); };
+  m_scene.flashes.Start({{number("red"), number("green"), number("blue")}, number("alpha"), number("fadeintime"), number("time"),
+                         number("fadeouttime"), number("radius"), m_links.Get(object).position});
+}
+
 void LevelReactions::Animate(std::size_t character, std::string_view file, float from, float to) {
   const auto group = std::find_if(m_groups.begin(), m_groups.end(), [&](const Group& one) { return one.isCharacter && one.index == character; });
   if (group == m_groups.end() || !m_scene.level.objects[group->objects[0]].type->links.FindAnimation(file))

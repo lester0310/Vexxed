@@ -162,7 +162,7 @@ private:
   std::size_t m_self;
 };
 
-LevelLinks::LevelLinks(const LinkedLevel& level, std::uint32_t seed) : m_level(level), m_random(seed) {
+LevelLinks::LevelLinks(const LinkedLevel& level, std::uint32_t seed, SavedValues saved) : m_level(level), m_history(std::move(saved)), m_random(seed) {
   m_objects.reserve(level.objects.size());
   for (std::size_t i = 0; i < level.objects.size(); ++i) {
     const LinkedLevel::Object& from = level.objects[i];
@@ -540,6 +540,8 @@ void LevelLinks::Happen(std::size_t self, const LinkEvent& event, std::uint32_t 
     return StartEffects(self, event, other);
   if (event.kind == EventKind::History)
     return ChangeHistory(event.parameters);
+  if (event.kind == EventKind::Level)
+    return ChangeLevel(event.parameters);
   for (const std::size_t target : FindTargets(event.target, event.id, event.targetName, self, other))
     if (!m_objects[target].state.isRemoved)
       Apply(self, event, target);
@@ -557,6 +559,8 @@ void LevelLinks::Apply(std::size_t self, const LinkEvent& event, std::size_t tar
   }
   if (event.kind == EventKind::PlaySound)
     return m_output->PlaySound(target, event);
+  if (event.kind == EventKind::ScreenFlash)
+    return m_output->StartFlash(target, event);
   if (target == m_vexx.object) // the others would take him away from the player
     return;
 
@@ -766,6 +770,16 @@ void LevelLinks::ChangeHistory(const LinkParameters& parameters) {
     return;
   for (const std::size_t object : m_historyObjects)
     Handle(object, trigger);
+}
+
+// CLinkEventToChangeLevel::Apply. The other actions load a level in the background, or lay a menu over this one.
+void LevelLinks::ChangeLevel(const LinkParameters& parameters) {
+  constexpr std::uint32_t kReplace = 1, kReplaceAll = 0x80;
+  const std::string level = CleanFileName(parameters.Text("ln")); // empty: back to the level below a menu
+  if ((parameters.Bits("do") & (kReplace | kReplaceAll)) == 0 || level.empty())
+    return;
+  const std::size_t root = level.find("data\\"); // after "$\\"
+  m_output->GoToLevel(root == std::string::npos ? level : level.substr(root), parameters.Text("en"));
 }
 
 // CRegion::Merge: the target becomes a part of the region with the link, or a hole in it.

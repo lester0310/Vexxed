@@ -2,6 +2,7 @@
 #pragma once
 
 #include "files/texture.hpp"
+#include "files/vector.hpp"
 
 namespace vexxed {
 
@@ -34,5 +35,8 @@ Rectangle FitOnScreen(const Texture& texture);
 
 // `texture` must stay in memory until the frame has been drawn.
 void DrawPicture(const Texture& texture, const Rectangle& place);
+
+// Covers the whole window. `color`: red, green and blue from 0 to 1. `strength`: 0 changes nothing, 1 leaves nothing else to see
+void DrawColor(const Vector& color, float strength);
 
 } // namespace vexxed

@@ -11,6 +11,7 @@
 #include "files/level.hpp"
 #include "game/level_effects.hpp"
 #include "game/level_links.hpp"
+#include "game/screen_flash.hpp"
 #include "player/vexx.hpp"
 #include "video/character.hpp"
 #include "video/model.hpp"
@@ -35,10 +36,13 @@ public:
     std::vector<PlacedCharacter>& characters;
     SolidWorld& solids;
     ParticleEffects& effects;
+    ScreenFlashes& flashes;
     // The bones of a character in `characters` as they are now; empty: at rest
     std::function<const std::vector<Matrix>&(std::size_t character)> bones;
     // It does something else from now on. Each object that can do this is alone in its place in `characters`.
     std::function<void(std::size_t character, const LinkedLevel::Mode&)> setMode;
+    std::function<void(const std::string& level, const std::string& entrance)> goToLevel; // see LevelLinks::Output
+    LevelLinks::SavedValues saved{};
   };
   struct Vexx {
     const vexxed::Vexx& body;
@@ -46,7 +50,7 @@ public:
     std::size_t object;
   };
 
-  explicit LevelReactions(Scene scene) : m_scene(std::move(scene)), m_links(m_scene.level) {}
+  explicit LevelReactions(Scene scene) : m_scene(std::move(scene)), m_links(m_scene.level, 1, std::move(m_scene.saved)) {}
 
   // `objects`: their numbers in the level. All of them look like this model. Also says where they are.
   void AddModels(std::size_t model, std::vector<std::size_t> objects) { Add({false, model, std::move(objects)}); }
@@ -96,6 +100,8 @@ private:
   void SetMode(std::size_t object, const LinkedLevel::Mode& mode) override;
   void StartEffect(const EffectStart& start) override;
   void PlaySound(std::size_t object, const LinkEvent& event) override;
+  void StartFlash(std::size_t object, const LinkEvent& event) override;
+  void GoToLevel(const std::string& level, const std::string& entrance) override { m_scene.goToLevel(level, entrance); }
 
   // Calls it for each event that can ever happen, also for those of the types.
   void ForEachEvent(const std::function<void(const LinkEvent&)>& use) const;

@@ -38,6 +38,9 @@ static Bytes Object(const std::string& type, float x, float yaw, float scale, co
   return Part2(2, "ACTOR", Join({Name(type), Part2(10, "POS", Data(x, 0.0f, 0.0f)), Part2(10, "ROT", Data(0.0f, yaw, 0.0f)),
                                  Part2(10, "SCALE", Data(scale, scale, scale)), Part2(1, "ACTOR_VARIABLES", settings)}));
 }
+static Bytes Entrance(const std::string& name, float x) {
+  return Part2(2, "ACTOR", Join({Name("Y:\\Data\\jinxstartpoint.atr"), TextOf("NAME", name), Part2(10, "POS", Data(x, 0.0f, 0.0f))}));
+}
 static Bytes Type(const std::string& model, const std::string& list = "", const Bytes& settings = {}, const std::string& code = "Actor") {
   Bytes contents = Join({Name("Y:\\Data\\x.atr"), TextOf("ACTOR_CODE", code)});
   if (!model.empty())
@@ -184,6 +187,14 @@ static void TestLevel() {
     const auto& s = walls->solids;
     CHECK(s[0].model == "data\\ground.mtf" && s[1].place[0][3] == 1 && s[2].place[0][3] == 2 && s[3].place[0][3] == 9);
   }
+
+  // Vexx arrives at the object with the name of the entrance, or else at the usual start
+  disc["data\\level.ati"] = File({Object("Y:\\Data\\jinxstartpoint.atr", 3, 45, 1), Entrance("Cellar", 4)});
+  const auto arrive = [&](const std::string& entrance) {
+    const auto found = Level::Load("data\\level.atr", read, error, entrance);
+    return found && found->start ? found->start->position[0] : -1;
+  };
+  CHECK(arrive("Cellar") == 4 && arrive("Attic") == 3 && arrive("") == 3);
 
   // The friction of objects: their own, none if they do not say, but that of the level if they belong to the world
   const auto friction = [](float value) { return Part2(10, "FRICTION", Data(value)); };

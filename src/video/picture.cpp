@@ -91,4 +91,28 @@ void DrawPicture(const Texture& texture, const Rectangle& place) {
   GXEnd();
 }
 
+void DrawColor(const Vector& color, float strength) {
+  const auto toByte = [](float part) { return static_cast<u8>(std::clamp(part, 0.0f, 1.0f) * 255); };
+  SetUpFlatDrawing();
+  GXSetNumTexGens(0);
+  GXSetNumTevStages(1);
+  GXSetNumChans(1);
+  GXSetChanCtrl(GX_COLOR0A0, GX_FALSE, GX_SRC_REG, GX_SRC_REG, GX_LIGHT_NULL, GX_DF_NONE, GX_AF_NONE);
+  GXSetChanMatColor(GX_COLOR0A0, GXColor{toByte(color[0]), toByte(color[1]), toByte(color[2]), toByte(strength)});
+  GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD_NULL, GX_TEXMAP_NULL, GX_COLOR0A0);
+  GXSetTevOp(GX_TEVSTAGE0, GX_PASSCLR);
+
+  GXClearVtxDesc();
+  GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
+  GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
+  // Also the sides of a wide window
+  const float side = kScreenWidth * (g_shape / kShape - 1) / 2 + 1;
+  GXBegin(GX_QUADS, GX_VTXFMT0, 4);
+  GXPosition3f32(-side, 0, 0);
+  GXPosition3f32(kScreenWidth + side, 0, 0);
+  GXPosition3f32(kScreenWidth + side, kScreenHeight, 0);
+  GXPosition3f32(-side, kScreenHeight, 0);
+  GXEnd();
+}
+
 } // namespace vexxed

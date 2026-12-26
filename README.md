@@ -119,6 +119,7 @@ nobody has run it there yet.
    | `--window W,H` | Size of the window. A wide one, such as `1280,720`, shows more at the sides |
    | `--height N` | Draws with this many lines, such as 2160 for 4K, whatever the size of the window |
    | `--from X,Y,Z,DEGREES` | Vexx starts with his feet here in the level |
+   | `--entrance NAME` | Vexx starts at the object with this name, as if he came from another level |
    | `--day SECONDS` | A whole day passes in this time |
    | `--input FILE` | Plays the input in this file ([notes](docs/notes/recording.md)) |
    | `--path FILE` | Flies the camera along the points in this file ([notes](docs/notes/recording.md)) |

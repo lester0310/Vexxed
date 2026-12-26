@@ -29,12 +29,16 @@ struct Log : LevelLinks::Output {
   std::map<std::size_t, int> sounds, shows, moves, removals;
   std::vector<std::string> modes;
   std::vector<EffectStart> effects;
+  std::vector<std::string> doors;
+  int flashes = 0;
   void ShowChange(std::size_t object) override { ++shows[object]; }
   void Move(std::size_t object) override { ++moves[object]; }
   void Remove(std::size_t object) override { ++removals[object]; }
   void SetMode(std::size_t, const LinkedLevel::Mode& mode) override { modes.push_back(mode.name); }
   void StartEffect(const EffectStart& start) override { effects.push_back(start); }
   void PlaySound(std::size_t object, const LinkEvent&) override { ++sounds[object]; }
+  void StartFlash(std::size_t, const LinkEvent&) override { ++flashes; }
+  void GoToLevel(const std::string& level, const std::string& entrance) override { doors.push_back(level + ">" + entrance); }
 };
 
 // A level whose objects have the numbers 1, 2, ... as names and Id
@@ -258,7 +262,33 @@ static void TestVexxIsSafe() {
   CHECK(scene.Get(2).IsActive() && scene.log.sounds[2] == 1);
 }
 
+static void TestDoors() {
+  const auto door = [](int action, const std::string& level) {
+    return Event("Level", {Value("do", action), Words("ln", level), Words("en", "Cellar")});
+  };
+  Scene scene;
+  scene.Add({LinkOf(Cause("Entered"), {Event("Hist", {Words("hstf", "$\\Data\\A.hst"), Value("itm", 3), Value("val", 7)}),
+                                       door(1, "$/Data/Levels/House\\House.atr"), Event("Screen flash")})}, "BoxRegion");
+  scene.AddVexx();
+  scene.vexx.middle = {9, 0, 0};
+  scene.Step();
+  CHECK(scene.log.doors.empty());
+  scene.vexx.middle = {0, 0, 0};
+  scene.Step(1 / 60.0f, 3); // he stays inside, but goes only once
+  CHECK(scene.log.doors == std::vector<std::string>({"data\\levels\\house\\house.atr>Cellar"}) && scene.log.flashes == 1);
+
+  // The next level knows what happened in this one
+  Scene next;
+  next.Add({LinkOf(Cause("Setup"), {Event("Hist", {Words("hstf", "$\\Data\\A.hst"), Value("itm", 3), Value("val", 1), Value("fnc", 1)}),
+                                   door(0x80, "a.atr"), door(0x10, "menu.atr"), door(0x40, "early.atr"), door(1, "")})});
+  next.links = std::make_unique<LevelLinks>(next.level, 1, scene.links->Saved());
+  next.Step();
+  CHECK(next.links->Saved().at({"$\\data\\a.hst", 3}) == 8);
+  CHECK(next.log.doors == std::vector<std::string>({"a.atr>Cellar"})); // menus and levels in the background are no doors
+}
+
 int main() {
+  TestDoors();
   TestSetupAndNames();
   TestRegions();
   TestHiddenRegion();

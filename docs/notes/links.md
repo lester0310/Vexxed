@@ -276,7 +276,7 @@ own. **Inferred** here means: from the names, not from the code.
 | `Camera` | 500 | 33 | 4 | `Do` bits: 1 follow the target, 2 no longer, 4 distances `FR1` to `FR4`, 32 look at it, 64 no longer; `Wt`, `Pri` weight and priority; the others angles, field of view and times |
 | `SpawnActor` | 191 | 189 | 31 | Makes an object of the type `Actor`, called `Name`. `PKind` offset 0 in the world, 1 with the source, 2 is the place itself; `RKind` turn 0 with the source, 1 and 3 with the target, 2 alone; `VKind`, `VX`.. first speed; `F` 1 at the contact, 2 with the turn of the surface |
 | `Move` | 375 | 23 | 0 | `M` who and where to, `X`, `Y`, `Z`, `HP` hot point; at once, or in `T` seconds or with the speed `S` |
-| `Level` | 331 | 58 | 0 | `Do` bits: 2 go to level `LN` at the entry `EN`, 4 keep this one waiting, 0x8000 point to a level, 0x10000 clean up, others; `F` 1 saves |
+| `Level` | 331 | 58 | 0 | `Do` bits: 1 go to level `LN` at the entry `EN`, 0x80 the same and leave all levels, 0x10 lay the level over this one (menus), 2 and 4 remember a level or this one for later, 0x40 load in the background, 0x8000 point to a level, 0x10000 clean up, others; `F` 1 saves |
 | `Wdgt.` | 345 | 10 | 0 | A part of a menu: text, size, font, colors, picture |
 | `Path` | 305 | 0 | 0 | `Do` bit 2: the path `New`; other bits: go to the point `Node` (from 1, -1 the last) |
 | `Screen shake` | 237 | 18 | 44 | `Time`, `InTime`, `OutTime`, `Magnitude`, `Freq`, kinds and directions; to `EdgeMagnitude` at `Radius` around the source, 0 everywhere |
@@ -364,7 +364,7 @@ own. **Inferred** here means: from the names, not from the code.
 |---|---|
 | Causes | `Setup`, `Level.` (only 512 and 1024), `UpSt` 1 (once), `Time`, `Entered`, `Exited`, `Collided`, `Embarked by`, `Disembarked by`, `Name`, `Timer expired`, `Counter`, `History`, `Todr`, `ModeChange`, `Turned on`, `Turned off`, `Was reset` |
 | Regions | Box, sphere, cylinder, and `MergeRegion` with parts and holes |
-| Events | `SpawnParticle`, `Play sound`, `Name.`, `Hide`, `Unhide`, `Turn visible`, `Turn invisible`, `Turn on collision` and off, `Set` (64 drawn, 128 solid), `Turn on`, `Turn off`, `Remove`, `Reset`, `Change mode`, `ChCh` (place, angles, spin, size, opacity), `CounterE`, `Timer`, `Stop timer`, `Hist`, `InstV.`, `MergeRegion` |
+| Events | `SpawnParticle`, `Play sound`, `Name.`, `Hide`, `Unhide`, `Turn visible`, `Turn invisible`, `Turn on collision` and off, `Set` (64 drawn, 128 solid), `Turn on`, `Turn off`, `Remove`, `Reset`, `Change mode`, `ChCh` (place, angles, spin, size, opacity), `CounterE`, `Timer`, `Stop timer`, `Hist`, `InstV.`, `MergeRegion`, `Level` (`Do` 1 and 0x80), `Screen flash` |
 | Conditions | History, counter, channel (`lc_ch`), mode, time of day, value of the instance |
 
 All others are ignored. Rules that were found on the way:
@@ -373,6 +373,16 @@ All others are ignored. Rules that were found on the way:
   the camera is there, 2048 another level is on top.
 - **A region** looks at one point, the position of Vexx. He first leaves the old ones and then enters the new ones. A region that is hidden
   or off does not notice him; when it comes back, he enters it again.
+- **Doors.** A door is usually an invisible box: `Entered` starts a `Screen flash` that turns the picture black, and half a second later
+  `Level`. `EN` is the name of an object in the new level, nearly always a `jinxstartpoint`: Vexx gets its place and angle
+  (`CPlayerObject::Setup`). If there is none with this name, he starts where he stands in the level. Then the picture comes out of
+  the dark within a second (`CJinxedLevel::Setup`). The port always uses black there; the original takes the colour of the level's
+  deity. On 2026-12-25, 123 pairs of level and entrance were tried: 106 open and Vexx stays there; 15 are menus and movies
+  without Vexx, and 2 levels (`upper_island` and a legal screen) are not on the disc. The port then keeps him where he is.
+- **What happened before** goes along to the next level: `LevelLinks::Saved`. Everything else of a level starts anew when he comes back.
+  **Open:** the original can keep a level in memory (`Do` 0x40 and 0x400), and then its objects may still be as he left them.
+- **`Screen flash`** (`screen_flash.cpp`): `FadeInTime`, `Time` at full strength, `FadeOutTime`. With a `Radius` it is weaker the farther
+  the camera is away. **Inferred:** that the colour is mixed in the normal way.
 - **The ground that moves takes Vexx along**, also when it turns: `Play::Carry`. **Inferred:** the original's code for this was not read.
 
 ### Uncertain
@@ -380,7 +390,7 @@ All others are ignored. Rules that were found on the way:
 - What Vexx touches is **inferred** from his three balls, moved a little down, ahead, up and along his way. The original tells it of each
   hit while he moves. So a touch that lasts less than a frame can be missed.
 - The mode in which a character begins is that of the first animation that is shown (idle, patrol or the first one).
-- A saved game does not exist yet: every history item begins with 0 when a level is loaded, so what was opened before is closed again.
+- A saved game does not exist yet: every history item begins with 0 when the program starts.
 - Only Vexx is a cause. Other characters do not walk, so they never enter a region or press a button.
 - `Play sound`: a paused sound starts anew. Changes of pitch and side, `V=` (nearly always 0), and the material at the contact
   are ignored, and so are pieces of music, because the port chooses the music of the level itself.
@@ -392,5 +402,5 @@ All others are ignored. Rules that were found on the way:
 - **`Path`, `Move`, `Turn`**: objects that follow a path. Needed: a reader for the paths of a level.
 - **Platforms that sink or tilt** under a weight (cause `Platform`), and platforms that push Vexx from the side or from below while he is
   not standing on them.
-- `ComplexRegion` (6), `SpawnActor`, `Level` (to another level), cameras, `Screen flash`, `Screen shake`, health and hits (`JHit`, `Died`),
+- `ComplexRegion` (6), `SpawnActor`, levels on top of others (menus), cameras, `Screen shake`, health and hits (`JHit`, `Died`),
   things that are picked up and carried, and the expressions of the new animation after `Change mode`.

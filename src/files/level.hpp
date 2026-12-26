@@ -77,14 +77,15 @@ struct Level {
   // What is not there at first, but links can show it or make it solid. Ghosts are always here.
   std::vector<Object> laterObjects;
   std::vector<Solid> laterSolids;
-  std::optional<Start> start;  // where Vexx stands, or else the first place where he can arrive
+  std::optional<Start> start;  // the entrance; or else where Vexx stands, or else the first place where he can arrive
   std::size_t hidden = 0;      // objects that the game shows only later, or never
   std::size_t unknown = 0;     // objects whose type is not on the disc
 
   using ReadFile = std::function<std::optional<std::vector<std::uint8_t>>(const std::string& name, std::string& error)>;
 
   // `name` is the level's .atr file. Returns nothing, and a message in `error`, if it cannot be read.
-  static std::optional<Level> Load(const std::string& name, const ReadFile& read, std::string& error);
+  // `entrance`: the name of the object where Vexx arrives. Without such an object it does not count, as in the game.
+  static std::optional<Level> Load(const std::string& name, const ReadFile& read, std::string& error, const std::string& entrance = {});
 };
 
 // The matrix of an object: first the size, then turns around z, x and y (in degrees), then the move.

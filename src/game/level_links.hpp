@@ -75,10 +75,18 @@ public:
     virtual void StartEffect(const EffectStart&) {} // the target is always known
     // The event "Play sound" for this target
     virtual void PlaySound(std::size_t, const LinkEvent&) {}
+    // The event "Screen flash" for this target
+    virtual void StartFlash(std::size_t, const LinkEvent&) {}
+    // Vexx goes to this level, at the object with the name `entrance`; if that is empty, to the start of the level.
+    virtual void GoToLevel(const std::string& /*level*/, const std::string& /*entrance*/) {}
   };
 
+  // Values of the saved game, by file and number. Those that are missing are 0.
+  using SavedValues = std::map<std::pair<std::string, int>, int>;
+
   // `level` must stay as it is. `seed`: for all that is left to chance
-  explicit LevelLinks(const LinkedLevel& level, std::uint32_t seed = 1);
+  // `saved`: what happened in the levels before, so that a door that was opened there stays open
+  explicit LevelLinks(const LinkedLevel& level, std::uint32_t seed = 1, SavedValues saved = {});
 
   // `vexx`: null if the level is only looked at. `day`: 0 is midnight, 0.5 noon
   void Update(float seconds, const Visitor* vexx, float day, Output& output);
@@ -86,6 +94,7 @@ public:
   void Animate(std::size_t object, std::string_view file, float from, float to, Output& output);
 
   const State& Get(std::size_t object) const { return m_objects[object].state; }
+  const SavedValues& Saved() const { return m_history; }
   std::size_t CountActive() const { return m_active.size(); } // objects that have something to do each frame
 
   // The objects that events can show, make solid or let do something else, although they are not or do not at first
@@ -154,6 +163,7 @@ private:
   void SetCounter(std::size_t object, std::size_t counter, int value);
   void ChangeMode(std::size_t object, const LinkParameters& parameters);
   void ChangeHistory(const LinkParameters& parameters);
+  void ChangeLevel(const LinkParameters& parameters);
   void ChangeChannel(std::size_t object, const LinkParameters& parameters);
   void MergeRegion(std::size_t source, std::size_t target, bool isHole);
   bool AdvanceChange(std::size_t object, Change& change, float seconds); // false: it is over
@@ -171,7 +181,7 @@ private:
   std::vector<std::size_t> m_active;
   std::vector<Region> m_regions;
   std::vector<std::size_t> m_dayObjects, m_historyObjects;
-  std::map<std::pair<std::string, int>, int> m_history; // values of the saved game; those that are missing are 0
+  SavedValues m_history;
   std::array<float, 5> m_calculator{};
   std::minstd_rand m_random;
   int m_updates = 0;
