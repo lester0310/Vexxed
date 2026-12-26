@@ -9,6 +9,7 @@
 #include "creatures/creature.hpp"
 #include "creatures/creature_settings.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <functional>
 #include <memory>
