@@ -12,6 +12,7 @@
 #include <cstddef>
 #include <functional>
 #include <memory>
+#include <utility>
 #include <vector>
 
 namespace vexxed {
@@ -26,32 +27,52 @@ public:
     Vector position{};
     float yaw = 0;
     float height = 1;
+    float pitch = 0; // radians, up
   };
 
   explicit Creatures(std::uint32_t seed = 1) : m_random(seed) {}
 
   // Returns its number.
   std::size_t Add(CreatureSettings settings, const Vector& position, float yaw);
+  // It becomes another one, for example at night.
+  void Replace(std::size_t creature, CreatureSettings settings, const Vector& position, float yaw);
   std::size_t Count() const { return m_creatures.size(); }
   const Creature& Get(std::size_t creature) const { return m_creatures[creature].body; }
   Shown Show(std::size_t creature) const;
   void MoveTo(std::size_t creature, const Vector& position);
   // A link of the level moved it by this much. Far away it is put there, else walls stop it.
   void Carry(std::size_t creature, const Vector& way);
+  void SetParts(std::size_t creature, std::vector<Vector> places) { m_creatures[creature].body.SetParts(std::move(places)); }
+  void SetOpacity(std::size_t creature, float opacity) { m_creatures[creature].body.SetOpacity(opacity); }
+  bool IsAnyHolding() const {
+    return std::any_of(m_creatures.begin(), m_creatures.end(), [](const auto& one) { return one.body.IsHolding() && !one.body.IsGone(); });
+  }
+  // A link says something to it. `prey`: Vexx, if he is there
+  void Hear(std::size_t creature, std::string_view message, const Prey* prey) { m_creatures[creature].body.Hear(message, prey); }
+  void SetWays(const WayPoints* ways); // for all that have been added; they must stay where they are
+  void SetTool(std::size_t creature, int tool) { m_creatures[creature].body.SetTool(tool); }
   void HasHit(std::size_t creature) { m_creatures[creature].body.HasHit(); }
 
   void Strike(const Blow& blow) { m_blows.push_back(blow); }
   // `prey`: null if Vexx is not there; then nothing moves. `isActive`: whether this creature is there now
   const std::vector<Event>& Update(float seconds, const SolidWorld& world, const Prey* prey, const std::function<bool(std::size_t)>& isActive);
 
+  static constexpr std::size_t kNone = static_cast<std::size_t>(-1);
+  // The other end of the lightning that begins at this creature, or kNone
+  std::size_t PartnerOf(std::size_t creature) const { return m_creatures[creature].leads ? m_creatures[creature].partner : kNone; }
+
 private:
   struct One {
     std::unique_ptr<const CreatureSettings> settings;
     Creature body;
     Shown last;
+    std::size_t partner = kNone; // of a Blast Bug, and which of them leads
+    bool leads = false;
   };
-  static Shown Now(const Creature& body) { return {body.position, body.yaw, body.height}; }
+  One Make(CreatureSettings settings, const Vector& position, float yaw);
+  static Shown Now(const Creature& body) { return {body.position, body.yaw, body.height, body.pitch}; }
   void Collect(std::size_t creature);
+  void PairBugs(const SolidWorld& world, const Prey& prey, const std::vector<std::size_t>& near); // creature_bugs.cpp
 
   std::vector<One> m_creatures;
   std::vector<Blow> m_blows;

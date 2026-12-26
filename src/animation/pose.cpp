@@ -103,6 +103,16 @@ Vector JointOf(const Character& character, const std::vector<Matrix>& bones, std
   return Transform(bones[bone], {-move[0], -move[1], -move[2]});
 }
 
+Vector PlaceOnBone(const Character& character, const std::vector<Matrix>& bones, std::size_t bone, const Vector& point) {
+  const auto& [name, parent, offset, restTurn, restMove] = character.bones[bone];
+  const auto [x, y, z, w] = restTurn;
+  // From the bone to the model at rest: the opposite of what restTurn and restMove do
+  const Matrix back = {{{1 - 2 * (y * y + z * z), 2 * (x * y + z * w), 2 * (x * z - y * w), -restMove[0]},
+                        {2 * (x * y - z * w), 1 - 2 * (x * x + z * z), 2 * (y * z + x * w), -restMove[1]},
+                        {2 * (x * z + y * w), 2 * (y * z - x * w), 1 - 2 * (x * x + y * y), -restMove[2]}}};
+  return Transform(bones[bone], Transform(back, point));
+}
+
 namespace {
 
 // How a bone lies: its joint, and where two of its axes go

@@ -241,7 +241,7 @@ Tests with `C`, `V1`, `V2`:
 | `lc_mode` | 147 | 66 | 0 | What it does: `C` 0 is `M`, 1 is not `M` |
 | `lc_lang` | 105 | 1 | 0 | The language (`L`, bits) and the kind of television (`V`, bits): `C` 0 one of the languages, 1 none |
 | `lc_tod` | 0 | 44 | 0 | The time of day against `T1` and `T2`: `C` 0 between, 1 not between, 2 before `T1`, 3 before `T2`, 4 after `T2`, 5 after `T1`; also over midnight |
-| `lc_grnd` | 24 | 9 | 1 | What it stands on or touches: `An` one of these bits, `Al` all, `Ne` none. 1 on the ground. **Open:** 2, 4, 8 |
+| `lc_grnd` | 24 | 9 | 1 | What it stands on or touches: `An` one of these bits, `Al` all, `Ne` none. 1 on the ground. **Open:** 2, 4, 8. The port knows it only of Vexx |
 | `lc_iv` | 3 | 9 | 0 | A number that the game keeps for this object while it runs |
 | `lc_level` | 0 | 4 | 0 | Bits `C` for the level `LN`: 1 is loaded, 2 is waiting, 4 is running, 8 a change is planned, 16 none is planned |
 | `lc_vsc` | 0 | 3 | 0 | Number of saved hearts, `V` which. **Inferred** |
@@ -293,11 +293,11 @@ own. **Inferred** here means: from the names, not from the code.
 | `jatd` | 0 | 0 | 126 | The damage of an attack of Vexx, at the hot point of the event: `D`, `Radi`, `cType`, `Type`. **Open:** the parameters |
 | `Turn` | 96 | 16 | 0 | The same for turns |
 | `Finger` | 99 | 11 | 1 | `K` 0: the source points to the target, or the other way round with `F` 1; 1 to 5: the level does. `N`, `L`: an object of another level |
-| `Hey` | 65 | 12 | 15 | Calls the code of the target with the word `M` and the number `V`; `K` 1: about the object that the source points to |
+| `Hey` | 65 | 12 | 15 | Calls the code of the target with the word `M` and the number `V`; `K` 1: about the object that the source points to. In the port only [Rex](creatures.md) listens |
 | `Damage` | 21 | 26 | 42 | `Damage` of the kinds `Kind`; `Who` 7 the target, 6 the source, 3 to 5 the other one of the collision, else all of `Types` in `Radius`, down to `EdgeDamage` |
 | `PostWW` | 86 | 2 | 0 | Picture effect: the view moves like under water; `A` bits 1 start, 2 stop; `rs`, `ws`. **Inferred** from the names, like the next ones |
 | `Turn on collision` | 79 | 6 | 0 | Solid again |
-| `jcrespawn.` | 0 | 82 | 0 | Vexx begins again: `F`, `R`. **Inferred** |
+| `jcrespawn.` | 0 | 82 | 0 | A creature begins again, as another type if `R` names one: see [creatures.md](creatures.md), "Day and night" |
 | `Hold` | 72 | 1 | 0 | It does not go to other places for `P1F` seconds, below 0 until `Release`. The setting `Hold` does the same from the start |
 | `LtngTrig` | 36 | 26 | 3 | Lightning from the source to the target, hot points `ShpN`, `ThpN`; `pfn` particle of its trail; `TurnOn` 0 ends it |
 | `Release` | 55 | 1 | 0 | It is let go |

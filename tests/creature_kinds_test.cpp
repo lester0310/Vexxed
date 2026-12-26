@@ -1,0 +1,654 @@
+// Checks what single kinds of creatures do in their own way, on a made-up floor. Needs no game files.
+#include "creature_builder.hpp"
+#include "creatures/flying_things.hpp"
+
+#include <cmath>
+#include <cstdio>
+
+static int failures = 0;
+#define CHECK(condition) \
+  do { if (!(condition)) { std::printf("FAILED %s:%d: %s\n", __FILE__, __LINE__, #condition); ++failures; } } while (false)
+static bool Near(float a, float b, float most = 0.02f) { return std::fabs(a - b) <= most; }
+
+// These modes carry it `speed` units ahead in a second.
+static void LetWalk(CreatureSettings& settings, std::initializer_list<Mode> modes, float speed) {
+  for (const Mode mode : modes)
+    for (auto& clip : settings.clips[static_cast<std::size_t>(mode)])
+      clip.way = {{0, 0, 0}, {0, 0, -speed}};
+}
+
+static CreatureSettings Minion() {
+  auto settings = CreatureSettings::Read(
+      Actor("Creature: ShadowMinion",
+            {Value("health", 4), Value("tspeed", 300), Value("hva", 180), Value("led", 40), Value("pad", 8), Value("cit", 1), Value("cpt", 10),
+             Value("cadt", 10), Value("capt", 60), Value("capd", 3), Value("catt", -1), Value("ctat", -1), Value("cstt", -1), Value("cevt", 1),
+             Value("cevp", 100), Value("cevd", 3), Value("cccdd", 3), Value("smstep", 0.5)},
+            {ModeOf("idle", false), ModeOf("patrol", false), ModeOf("approach", false), ModeOf("evade", false), ModeOf("swinglow", true),
+             ModeOf("swinghigh", true), ModeOf("throw", true), ModeOf("idleattack", false), ModeOf("idlelook", true), ModeOf("taunt", true),
+             ModeOf("stunned", true), ModeOf("die", true), ModeOf("return", false)}),
+      nullptr, 1);
+  LetWalk(*settings, {Mode::Approach}, 4);
+  return *settings;
+}
+
+static void TestMinion() {
+  Play play(Floor(60));
+  const std::size_t one = play.all.Add(Minion(), {0, 0.5f, 0}, 0);
+  play.all.SetTool(one, 1); // a sword
+  play.prey.position = {0, Vexx::kSole, -8};
+  play.Run(4);
+  CHECK(play.Had(Mode::Approach) && play.Had(Mode::SwingLow) && !play.Had(Mode::SwingHigh));
+  CHECK(play.Had(Mode::Evade)); // after a swing it hides behind its shield
+  CHECK(Length(play.all.Get(one).position - play.prey.position) < 3);
+
+  // While it does that, nothing hurts it.
+  for (int i = 0; i < 200 && play.all.Get(one).Mode() != Mode::Evade; ++i)
+    play.Run(1.0f / 60);
+  Blow blow;
+  blow.from = blow.to = play.all.Get(one).position;
+  blow.number = 1;
+  play.all.Strike(blow);
+  play.Run(0.1f);
+  CHECK(play.all.Get(one).health == 4 && play.all.Get(one).Mode() == Mode::Evade && play.Count(Kind::Hit) == 1);
+  for (int i = 0; i < 200 && !play.all.Get(one).IsStriking(); ++i)
+    play.Run(1.0f / 60);
+  blow.number = 2;
+  play.all.Strike(blow);
+  play.Run(0.1f);
+  CHECK(play.all.Get(one).health == 3 && play.all.Get(one).Mode() == Mode::Stunned);
+
+  // It waits as long as he cannot be hurt.
+  play.prey.canBeHurt = false;
+  play.Run(3);
+  CHECK(play.all.Get(one).Mode() == Mode::IdleAttack);
+  play.Run(3);
+  CHECK(play.all.Get(one).Mode() == Mode::IdleAttack);
+
+  // It sees an attack that is close, and guards itself.
+  Play other(Floor(60));
+  const std::size_t two = other.all.Add(Minion(), {0, 0.5f, 0}, 0);
+  other.all.SetTool(two, 3); // a torch, which is short
+  other.prey.position = {0, Vexx::kSole, -2.6f};
+  other.prey.attack = 1;
+  other.Run(0.1f);
+  CHECK(other.all.Get(two).Mode() == Mode::Evade);
+}
+
+static void TestStarThrower() {
+  Play play(Floor(60));
+  const std::size_t one = play.all.Add(Minion(), {0, 0.5f, 0}, 0);
+  play.all.SetTool(one, 5);
+  play.prey.position = {0, Vexx::kSole, -9};
+  play.Run(2);
+  CHECK(play.Had(Mode::Throw) && !play.Had(Mode::SwingLow));
+  CHECK(Length(play.all.Get(one).position - play.prey.position) > 5); // it stays away
+}
+
+static CreatureSettings Flemblossom(const char* code, float turnsWithin) {
+  return *CreatureSettings::Read(Actor(code,
+                                       {Value("health", 1), Value("tspeed", 180), Value("hva", 360), Value("led", 20), Value("cit", 100), Value("cadt", 4), Value("capd", 12),
+                                        Value("catt", -1), Value("cfb2yaw", turnsWithin)},
+                                       {ModeOf("idle", false), ModeOf("attack", true), ModeOf("die", true)}),
+                                 nullptr, 1);
+}
+
+static void TestFlemblossoms() {
+  Play play(Floor(60));
+  const std::size_t one = play.all.Add(Flemblossom("Creature: Flemblossom1", 0), {0, 3, 0}, 0);
+  play.prey.position = {0, 3, -14};
+  play.Run(1);
+  CHECK(!play.Had(Mode::Attack)); // too far
+  play.prey.position = {5, 3, 8};
+  play.Run(3.5f);
+  CHECK(play.Had(Mode::Attack));
+  CHECK(play.all.Get(one).position == Vector({0, 3, 0})); // it neither falls nor walks
+  play.prey.position = {0, 9, -3};
+  play.Run(2);
+  CHECK(play.all.Get(one).Mode() == Mode::Idle); // too high
+
+  // The other kind only turns a little.
+  Play other(Floor(60));
+  const std::size_t two = other.all.Add(Flemblossom("Creature: Flemblossom2", 45), {0, 1, 0}, 0);
+  other.prey.position = {-2, 1, -8};
+  other.Run(2);
+  CHECK(other.all.Get(two).Mode() == Mode::Attack && Near(other.all.Get(two).yaw, std::atan2(2.0f, 8.0f)));
+  other.prey.position = {-8, 1, -2};
+  other.Run(2);
+  CHECK(other.all.Get(two).Mode() == Mode::Idle);
+}
+
+static CreatureSettings Creep(const char* code, float approach = 0) { // the game gives a creep no time for it
+  auto settings = CreatureSettings::Read(
+      Actor(code,
+            {Value("health", 1), Value("gravity", 1.5), Value("tspeed", 180), Value("hva", 180), Value("led", 20), Value("pad", 20), Value("cit", 10), Value("cpt", 10),
+             Value("capt", approach), Value("catt", 10), Value("cipt", 1), Value("crct", -1), Value("ctpd", 1), Value("ctst", 1), Value("smstep", 0.5), Value("smjd", 5), Value("smjh", 0.35)},
+            {ModeOf("idle", false), ModeOf("patrol", false), ModeOf("approach", false), ModeOf("attack", false), ModeOf("sink", true), ModeOf("idlesink", false),
+             ModeOf("hide", true), ModeOf("rise1", true), ModeOf("rise2", true), ModeOf("recover", true), ModeOf("return", false), ModeOf("die", true)}),
+      nullptr, 1);
+  LetWalk(*settings, {Mode::Approach}, 3);
+  return *settings;
+}
+
+static void TestCreep() {
+  constexpr float kBack = 0, kFace = 3.14159265f; // it stands at z = 0, and he at -7
+  Play play(Floor(60));
+  const std::size_t one = play.all.Add(Creep("Creature: ShadowCreep"), {0, 0.5f, 0}, 0);
+  play.prey.position = {0, Vexx::kSole, -7};
+  play.prey.yaw = kBack;
+  play.Run(3);
+  CHECK(play.Had(Mode::Approach) && play.Had(Mode::Attack) && play.Count(Kind::Hurt) > 0);
+
+  // He looks at it: it hides in the ground, and nothing hits it there.
+  Play other(Floor(60));
+  const std::size_t two = other.all.Add(Creep("Creature: ShadowCreep"), {0, 0.5f, 0}, 0);
+  other.prey.position = {0, Vexx::kSole, -4};
+  other.prey.yaw = kFace;
+  other.Run(5);
+  CHECK(!other.Had(Mode::Attack) && other.Had(Mode::Sink) && other.all.Get(two).Mode() == Mode::Hide && other.all.Get(two).IsHidden());
+  Blow blow;
+  blow.from = blow.to = other.all.Get(two).position;
+  blow.number = 1;
+  other.all.Strike(blow);
+  other.Run(0.1f);
+  CHECK(other.all.Get(two).health == 1 && other.Count(Kind::Hit) == 0);
+  // He turns around, farther away: it comes up again.
+  other.prey.position[2] = -8;
+  other.prey.yaw = kBack;
+  other.Run(6);
+  CHECK(other.Had(Mode::Rise2) && other.Had(Mode::Rise1) && other.Count(Kind::Hurt) > 0);
+  CHECK(!other.all.Get(one).IsHidden());
+
+  // A Wraith does not care where he looks.
+  Play third(Floor(60));
+  third.all.Add(Creep("Creature: ShadowWraith", 10), {0, 0.5f, 0}, 0);
+  third.prey.position = {0, Vexx::kSole, -7};
+  third.prey.yaw = kFace;
+  third.Run(3);
+  CHECK(third.Had(Mode::Attack) && !third.Had(Mode::Sink) && third.Count(Kind::Hurt) > 0);
+}
+
+static CreatureSettings Brute(const char* code, Parts numbers, Parts modes = {}) {
+  for (const auto& [name, value] : std::initializer_list<std::pair<const char*, double>>{
+           {"health", 3}, {"tspeed", 180}, {"hva", 180}, {"led", 40}, {"pad", 10}, {"cit", 2}, {"cpt", 10}, {"capt", 30}, {"cadt", 10}, {"ctpd", 1}, {"ctst", 1}, {"smstep", 0.5}, {"cccdd", 2}})
+    numbers.push_back(Value(name, value));
+  for (const char* const name : {"idle", "patrol", "approach", "return"})
+    modes.push_back(ModeOf(name, false));
+  for (const char* const name : {"attack", "alert", "stunned", "die"})
+    modes.push_back(ModeOf(name, true));
+  auto settings = CreatureSettings::Read(Actor(code, std::move(numbers), std::move(modes)), nullptr, 1);
+  LetWalk(*settings, {Mode::Approach, Mode::Return}, 4);
+  return *settings;
+}
+
+static void TestKrunk() {
+  auto settings = Brute("Creature: Krunk", {Value("calt", -1), Value("catt", 4), Value("capd", 2), Value("cipt", 2), Value("cstt", 0.5), Value("crct", -1)}, {ModeOf("recover", true)});
+  LetWalk(settings, {Mode::Attack}, 8);
+  Play play(Floor(60));
+  const std::size_t one = play.all.Add(settings, {0, 0.5f, 0}, 0);
+  play.prey.position = {0, Vexx::kSole, -8};
+  play.Run(3.5f);
+  CHECK(play.Had(Mode::Alert) && play.Had(Mode::Attack) && play.Had(Mode::Recover) && play.Count(Kind::Hurt) == 1);
+
+  // It misses him: it runs on, and skids.
+  Play other(Floor(60));
+  other.all.Add(settings, {0, 0.5f, 0}, 0);
+  other.prey.position = {0, Vexx::kSole, -8};
+  for (int i = 0; i < 600 && !other.Had(Mode::Attack); ++i)
+    other.Run(1.0f / 60);
+  other.prey.position = {4, Vexx::kSole, -8};
+  other.Run(2);
+  CHECK(other.Had(Mode::Recover) && other.Count(Kind::Hurt) == 0 && other.all.Get(one).position[2] < -10);
+
+  // It does not even start while he cannot be hurt.
+  Play third(Floor(60));
+  third.all.Add(settings, {0, 0.5f, 0}, 0);
+  third.prey.position = {0, Vexx::kSole, -8};
+  third.prey.canBeHurt = false;
+  third.Run(5);
+  CHECK(!third.Had(Mode::Alert));
+}
+
+static void TestModdax() {
+  auto settings = Brute("Creature: Moddax", {Value("calt", -1), Value("catt", -1), Value("capd", 2), Value("cstt", 0.5)});
+  settings.parts.push_back({2, {}, 0.4f}); // its jaw
+  Play play(Floor(60));
+  const std::size_t one = play.all.Add(settings, {0, 0.5f, 0}, 0);
+  play.prey.position = {0, Vexx::kSole, -6};
+  play.Run(5);
+  CHECK(play.Had(Mode::Attack) && play.Count(Kind::Hurt) == 0); // it stands too far away to touch him with its body
+  play.all.SetParts(one, {{0, 0, -1.5f}});
+  play.Run(3);
+  CHECK(play.Count(Kind::Hurt) > 0);
+}
+
+static void TestGooBeast() {
+  auto settings = Brute("Creature: GooBeast", {Value("calt", -1), Value("catt", 30), Value("capd", 8), Value("cipt", 2.5)});
+  LetWalk(settings, {Mode::Attack}, 4);
+  settings.clips[static_cast<std::size_t>(Mode::Attack)][0].repeats = true;
+  Play play(Floor(60));
+  play.all.Add(settings, {0, 0.5f, 0}, 0);
+  play.prey.position = {0, Vexx::kSole, -10};
+  play.Run(6);
+  CHECK(play.Had(Mode::Attack) && play.Had(Mode::Patrol) && play.Count(Kind::Hurt) > 0);
+}
+
+static void TestGuard() {
+  auto settings = Brute("Creature: YabuGuard", {Value("catt", -1), Value("capd", 3.25), Value("cevt", 1.25), Value("cevp", 100), Value("cevd", 3), Value("cstt", -1), Value("crct", -1),
+                                               Value("csp", 100), Value("gxwt", 0.5), Value("hstime", 2)},
+                        {ModeOf("swingaxe", true), ModeOf("pullaxe", true), ModeOf("evade", false), ModeOf("recover", true)});
+  Play play(Floor(60));
+  const std::size_t one = play.all.Add(settings, {0, 0.5f, 0}, 0);
+  play.prey.position = {0, Vexx::kSole, -6};
+  play.Run(3.5f);
+  CHECK(play.Had(Mode::SwingAxe) && play.Had(Mode::PullAxe) && !play.Had(Mode::Attack));
+  play.prey.attack = 1;
+  for (int i = 0; i < 600 && play.all.Get(one).Mode() != Mode::Evade; ++i)
+    play.Run(1.0f / 60);
+  Blow blow;
+  blow.from = blow.to = play.all.Get(one).position;
+  const auto strike = [&](int number) {
+    blow.number = number;
+    play.all.Strike(blow);
+    play.Run(0.1f);
+  };
+  strike(1);
+  CHECK(play.all.Get(one).health == 3); // it guards itself
+  for (int i = 0; i < 600 && play.all.Get(one).Mode() != Mode::SwingAxe; ++i)
+    play.Run(1.0f / 60);
+  strike(2);
+  CHECK(play.all.Get(one).health == 2 && play.all.Get(one).Mode() == Mode::Stunned);
+  strike(3);
+  CHECK(play.all.Get(one).health == 2); // for 2 s nothing hurts it again
+  play.Run(0.5f);
+  CHECK(play.all.Get(one).Mode() == Mode::Evade);
+}
+
+// The links change how much is seen of a ghost; here the test does it.
+static void RunGhost(Play& play, float seconds, float& shown) {
+  for (int i = 0; i < std::lround(seconds * 60); ++i) {
+    float change = 0;
+    for (const auto& event : play.events)
+      if (event.kind == Kind::Says)
+        change = event.name == "Appear" ? 0.5f : -0.5f;
+    if (play.all.Get(0).IsHidden())
+      change = shown = 0;
+    play.all.SetOpacity(0, shown = std::clamp(shown + change / 60, 0.0f, 1.0f));
+    play.Run(1.0f / 60);
+  }
+}
+
+static void TestGhosts() {
+  for (const char* const code : {"Creature: Whisper", "Creature: Snicker"}) {
+    const auto settings = Brute(code, {Value("calt", -1), Value("catt", 5), Value("cpt", 1), Value("capd", 7), Value("cipt", 4), Value("fspeed", 4), Value("health", 1)},
+                                {ModeOf("fadeaway", false), ModeOf("swoopattack", true)});
+    Play play(Floor(60));
+    play.all.Add(settings, {20, 1, 0}, 0);
+    play.prey.position = {0, Vexx::kSole, 0};
+    play.prey.view = {1, 0, 0};
+    float shown = 0;
+    RunGhost(play, 0.5f, shown);
+    CHECK(play.all.Get(0).IsHidden());
+    Blow blow;
+    blow.from = blow.to = play.all.Get(0).position;
+    blow.number = 1;
+    play.all.Strike(blow);
+    CHECK(play.all.Get(0).health == 1); // nobody can hit what is not there
+
+    for (int i = 0; i < 300 && !play.Had(Mode::Alert); ++i)
+      RunGhost(play, 1.0f / 60, shown);
+    const Creature& ghost = play.all.Get(0);
+    CHECK(!ghost.IsHidden() && std::fabs(ghost.position[0] - 7) < 0.2f && std::fabs(ghost.position[2]) < 0.2f); // where the camera looks
+    RunGhost(play, 6, shown);
+    CHECK(play.Count(Kind::Hurt) == 1 && play.Had(Mode::FadeAway) && play.Count(Kind::Pushed) == 0);
+    CHECK(ghost.IsHidden() && ghost.Mode() == Mode::Patrol);
+  }
+}
+
+static void TestHobbleTrod() {
+  auto settings = Brute("Creature: HobbleTrod", {Value("health", 1), Value("cipt", 3), Value("ccbu", 4.5), Value("ccbb", 5)}, {ModeOf("evade", false), ModeOf("stunnedfar", true)});
+  LetWalk(settings, {Mode::Evade}, 2);
+  Play play(Floor(60));
+  play.all.Add(settings, {0, 0.5f, 0}, 0);
+  play.prey.position = {0, Vexx::kSole, -8};
+  const Creature& one = play.all.Get(0);
+  play.Run(3);
+  CHECK(play.Had(Mode::Approach) && one.IsHolding() && play.all.IsAnyHolding() && play.Count(Kind::Says) == 1);
+  const auto distance = [&] { return Length(play.prey.position - one.position); };
+  CHECK(distance() > 2.8f && distance() < 4.5f);
+  play.prey.position = one.position + Vector{0, 0, -2}; // he comes near, so it goes back
+  play.Run(2);
+  CHECK(play.Had(Mode::Evade) && distance() > 3 && one.IsHolding());
+
+  play.prey.breaksFree = true;
+  play.Run(0.1f);
+  CHECK(!one.IsHolding() && one.Mode() == Mode::StunnedFar);
+  play.prey.breaksFree = false;
+  play.Run(1.5f);
+  play.prey.position = one.position + Vector{0, 0, -3};
+  play.Run(1);
+  CHECK(!one.IsHolding()); // it is tired
+  play.Run(4);
+  CHECK(one.IsHolding());
+  play.prey.position = one.position + Vector{0, 0, -12};
+  play.Run(0.1f);
+  CHECK(!one.IsHolding());
+
+  play.Run(4);
+  CHECK(one.IsHolding());
+  Blow blow;
+  blow.kind = AttackKind::Slash1;
+  blow.from = blow.to = one.position;
+  blow.number = 1;
+  play.all.Strike(blow);
+  play.Run(0.5f);
+  CHECK(!one.IsHolding() && !play.all.IsAnyHolding()); // dead
+}
+
+static void TestFlopper() {
+  auto settings = Brute("Creature: Flopper", {Value("health", 1), Value("catt", 30), Value("capd", 5), Value("cipt", 0.5), Value("smjh", 1.3), Value("smjd", 3), Value("gravity", 3.5), Value("cpbu", 1.25)},
+                        {ModeOf("dive", true), ModeOf("bump", true), ModeOf("lookaround", true), ModeOf("jump", true), ModeOf("holdposition", false), ModeOf("stunnedhigh", true)});
+  LetWalk(settings, {Mode::Attack}, 4.5f);
+  Play play(Floor(60));
+  play.all.Add(settings, {0, 0.5f, 0}, 0);
+  play.prey.position = {0, Vexx::kSole, -8};
+  const Creature& one = play.all.Get(0);
+  for (int i = 0; i < 300 && one.Mode() != Mode::Dive; ++i) {
+    CHECK(one.IsHidden());
+    play.Run(1.0f / 60);
+  }
+  CHECK(one.Mode() == Mode::Dive && !one.IsHidden() && std::fabs(Length(play.prey.position - one.position) - 3) < 0.2f);
+  play.Run(0.1f);
+  CHECK(one.pitch > 0);
+  play.Run(0.5f);
+  CHECK(one.pitch < 0);
+  for (int i = 0; i < 60 && play.Count(Kind::Hurt) == 0; ++i)
+    play.Run(1.0f / 60);
+  CHECK(one.Mode() == Mode::Dive && play.Count(Kind::Hurt) == 1);
+  play.prey.canBeHurt = false;
+  play.Run(1);
+  CHECK(one.Mode() == Mode::HoldPosition && one.IsHidden() && play.Count(Kind::Says) == 1);
+  play.prey.canBeHurt = true; // now it comes up under him
+  play.Run(1.5f);
+  CHECK(play.Had(Mode::Bump) && play.Count(Kind::Hurt) == 2);
+}
+
+static void TestBlastBugs() {
+  const auto settings = Brute("Creature: BlastBug", {Value("catt", 3), Value("capt", 2), Value("capd", 0.25), Value("cipt", 2.5), Value("cstt", 1), Value("cpbu", 1), Value("cpbb", 1)}, {ModeOf("flank", true)});
+  Play play(Floor(60));
+  play.all.Add(settings, {-3, 0.5f, 0}, 0);
+  play.all.Add(settings, {3, 0.5f, 0}, 0);
+  play.all.Add(settings, {30, 0.5f, 0}, 0);
+  play.prey.position = {0, Vexx::kSole, -20};
+  play.prey.isThere = false;
+  play.Run(0.1f);
+  CHECK(play.all.PartnerOf(0) == 1 && play.all.PartnerOf(1) == Creatures::kNone && play.all.Get(1).isPaired && !play.all.Get(2).isPaired);
+  CHECK(play.Count(Kind::Says) == 1);
+
+  play.prey.isThere = true;
+  play.prey.position = (play.all.Get(0).position + play.all.Get(1).position) * 0.5f; // between them
+  play.Run(0.2f);
+  CHECK(play.Count(Kind::Shocks) == 1 && play.Count(Kind::Hurt) == 0 && play.all.Get(0).Mode() == Mode::Attack);
+  play.Run(1.5f);
+  CHECK(play.Count(Kind::Hurt) == 1);
+
+  // Its front has a shell.
+  Play other(Floor(60));
+  other.all.Add(settings, {0, 0.5f, 0}, 0);
+  other.prey.position = {0, Vexx::kSole, -2.5f};
+  other.prey.canBeHurt = false;
+  Blow blow;
+  const auto strike = [&](int number) {
+    blow.number = number;
+    blow.from = blow.to = other.all.Get(0).position;
+    other.all.Strike(blow);
+    other.Run(1.0f / 60);
+  };
+  strike(1);
+  CHECK(other.all.Get(0).health == 3);
+  other.prey.position = {0, Vexx::kSole, 2.5f};
+  strike(2);
+  CHECK(other.all.Get(0).health == 2);
+}
+
+static void TestSliph() {
+  const auto settings = Brute("Creature: Sliph", {Value("bhdtm", 2), Value("rhdtm", 1), Value("catt", -1), Value("cipt", 4), Value("cpbu", 1.2), Value("cpbb", 1.2)},
+                              {ModeOf("hide", false), ModeOf("peek", true), ModeOf("exit", true), ModeOf("enter", true), ModeOf("throw", true), ModeOf("attack1", true),
+                               ModeOf("attack2", true), ModeOf("attack5", true)});
+  Play play(Floor(60));
+  play.all.Add(settings, {0, 0.5f, 0}, 0);
+  const Creature& one = play.all.Get(0);
+  play.prey.position = {0, Vexx::kSole, 15}; // behind it
+  play.Run(0.5f);
+  CHECK(one.Mode() == Mode::Hide && one.IsHidden());
+  play.Run(8);
+  CHECK(play.Had(Mode::Peek) && play.Had(Mode::GoIn) && !play.Had(Mode::ComeOut)); // it looks for him
+
+  play.prey.position = {0, Vexx::kSole, -5};
+  play.events.clear();
+  play.Run(10);
+  CHECK(play.Had(Mode::ComeOut) && play.Had(Mode::Attack5) && !play.Had(Mode::Attack1)); // as far as he is
+  CHECK(play.Count(Kind::Seizes) == 0 && play.Count(Kind::Hurt) == 0); // the ball of its body does not reach him
+  CHECK(Length(one.position - Vector{0, one.position[1], 0}) < 0.01f);
+
+  play.prey.position = {0, Vexx::kSole, -1.8f};
+  play.events.clear();
+  for (int i = 0; i < 600 && !one.IsSeizing(); ++i)
+    play.Run(1.0f / 60);
+  CHECK(one.IsSeizing() && play.Count(Kind::Seizes) == 1 && play.Count(Kind::Hurt) == 0);
+  play.Run(0.7f);
+  CHECK(!one.IsSeizing() && play.Count(Kind::Hurt) == 1);
+  play.Run(1.4f);
+  CHECK(play.Had(Mode::GoIn) && one.Mode() == Mode::Hide);
+}
+
+static void TestShark() {
+  auto settings = Brute("Creature: Shark", {Value("pahd", 4), Value("pspeed", 45), Value("fspeed", 3), Value("cmsi", 7), Value("crct", 3), Value("catt", 80), Value("cipt", 4), Value("creic", -1)}, {ModeOf("recover", false)});
+  CHECK(settings.swims && settings.flies);
+  Play play(Floor(60));
+  Water lake; // from the ground to 10 above it
+  lake.place = {{{100, 0, 0, 0}, {0, 20, 0, 0}, {0, 0, 100, 0}}};
+  play.world.SetWater({lake});
+  play.all.Add(settings, {0, 5, 0}, 0);
+  const Creature& one = play.all.Get(0);
+  play.prey.position = {0, 7, -14}; // on the shore
+  float highest = 0, lowest = 100;
+  for (int i = 0; i < 1800; ++i) {
+    play.Run(1.0f / 60);
+    highest = std::max(highest, one.position[1]);
+    lowest = std::min(lowest, one.position[1]);
+  }
+  CHECK(!play.Had(Mode::Attack) && play.Count(Kind::Hurt) == 0 && highest < 10 && highest > lowest + 1);
+  play.prey.isInWater = true;
+  for (int i = 0; i < 1200 && play.Count(Kind::Hurt) == 0; ++i)
+    play.Run(1.0f / 60);
+  CHECK(play.Had(Mode::Attack) && play.Count(Kind::Hurt) == 1 && one.Mode() == Mode::Recover);
+  play.Run(2.5f);
+  CHECK(one.Mode() == Mode::Recover && Length(one.position - play.prey.position) > 5);
+  play.Run(1);
+  CHECK(one.Mode() == Mode::Patrol);
+  Blow blow;
+  for (int i = 0; i < 3; ++i) {
+    blow.number = i + 1;
+    blow.from = blow.to = one.position;
+    play.all.Strike(blow);
+    play.Run(0.1f);
+  }
+  CHECK(one.IsGone() && play.Count(Kind::Died) == 1);
+}
+
+static void TestBoulderDasher() {
+  auto settings = Brute("Creature: BoulderDasher", {Value("capt", 1000), Value("capd", 5), Value("catt", 100), Value("cipt", 4), Value("cstt", 4), Value("crct", -1), Value("smjh", 3), Value("gravity", 3.5)},
+                        {ModeOf("preparetojump", true), ModeOf("hitground", true), ModeOf("uncurl", true), ModeOf("recover", true)});
+  Play play(Floor(60));
+  play.all.Add(settings, {0, 0.5f, 0}, 0);
+  play.prey.position = {0, Vexx::kSole, -8};
+  const Creature& one = play.all.Get(0);
+  Blow blow;
+  const auto strike = [&](int number, AttackKind kind) {
+    blow.number = number;
+    blow.kind = kind;
+    blow.from = blow.to = one.position;
+    play.all.Strike(blow);
+    play.Run(1.0f / 60);
+  };
+  float highest = 0;
+  for (int i = 0; i < 600 && one.Mode() != Mode::HitGround; ++i) {
+    play.Run(1.0f / 60);
+    highest = std::max(highest, one.position[1]);
+  }
+  CHECK(play.Had(Mode::ReadyToJump) && highest > 3 && highest < 4);
+  CHECK(Length(one.position - play.prey.position) < 0.5f); // it falls on him
+  strike(1, AttackKind::Pound);
+  CHECK(one.health == 3); // not yet
+  play.prey.position = {0, Vexx::kSole, -14};
+  play.Run(1.5f);
+  CHECK(play.Had(Mode::Uncurl) && one.Mode() == Mode::Stunned);
+  strike(2, AttackKind::Slash1);
+  CHECK(one.health == 3 && one.Mode() == Mode::Stunned);
+  strike(3, AttackKind::Pound);
+  CHECK(one.health == 2);
+  play.Run(6);
+  CHECK(play.Had(Mode::Recover) && one.Mode() == Mode::Patrol); // and leaves him alone for a while
+  strike(4, AttackKind::Slash1);
+  CHECK(one.health == 2 && one.Mode() == Mode::Approach);
+}
+
+// Four points in a square, and one that is only next to the last
+static WayPoints Square() {
+  const auto point = [](int id, double x, double z) {
+    return Group("navnode", {Value("id", id), Value("tolerance", 2), {"pos", "", {x, 0, z}, {}}});
+  };
+  const auto link = [](int from, int to) { return Group("navlink", {Value("startnode", from), Value("endnode", to)}); };
+  return WayPoints::Read(Group("navdata", {Group("navnodes", {point(0, 0, 0), point(1, 20, 0), point(2, 20, -20), point(3, 0, -20), point(4, 0, -40)}),
+                                           Group("navlinks", {link(0, 1), link(1, 2), link(2, 3), link(3, 4), link(4, 9)})}));
+}
+
+static void TestWayPoints() {
+  const WayPoints ways = Square();
+  CHECK(ways.Nearest({18, 50, -3}) == 1 && ways.IsAt({19, 9, 1}, 1) && !ways.IsAt({17, 0, 0}, 1));
+  CHECK(ways.FindWay(0, 4) == (std::vector<std::size_t>{1, 2, 3, 4}) && ways.FindWay(2, 2).empty());
+  CHECK(ways[3].next.size() == 2 && WayPoints().Nearest({}) == WayPoints::kNone);
+}
+
+static void TestRex() {
+  auto settings = *CreatureSettings::Read(
+      Actor("Creature: Rex", {Value("health", 1), Value("tspeed", 360), Value("cmsi", 10), Value("cstt", -1)},
+            {ModeOf("idle", false), ModeOf("patrol", false), ModeOf("run", false), ModeOf("bark", true), ModeOf("growl", true), ModeOf("jump", true),
+             ModeOf("attack", true), ModeOf("stunned", true)}),
+      nullptr, 1);
+  LetWalk(settings, {Mode::Patrol}, 6);
+  settings.parts = {{0, {}, 1}, {0, {}, 0}};
+  const WayPoints ways = Square();
+  Play play(Floor(60));
+  const std::size_t rex = play.all.Add(settings, {0, 0.5f, 0}, 0);
+  play.all.SetWays(&ways);
+  play.all.SetParts(rex, {{0, 0, -3}, {0, 0, -3}});
+  const auto hear = [&](const char* message) { play.all.Hear(rex, message, &play.prey); };
+  const auto is = [&](Mode mode) { return play.all.Get(rex).Mode() == mode; };
+
+  play.prey.position = {0, 8, -40};
+  play.Run(3);
+  CHECK(is(Mode::Idle) && Near(play.all.Get(rex).position[2], 0)); // he sleeps
+
+  hear("start_patrol");
+  play.Run(5);
+  CHECK(is(Mode::Patrol) && play.all.Get(rex).position[0] > 15); // there is only one way
+
+  hear("Approach: Entered"); // Vexx is above the last point
+  play.Run(15);
+  CHECK(ways.IsAt(play.all.Get(rex).position, 4) && play.Had(Mode::Bark) && !play.Had(Mode::Jump));
+  hear("Approach: Exited");
+  hear("Jump: Entered");
+  play.Run(5);
+  CHECK(play.Had(Mode::Jump) && play.Count(Kind::Hurt) == 0);
+  hear("Jump: Exited");
+
+  play.prey.position = {0, Vexx::kSole, 0};
+  hear("Floor");
+  for (int i = 0; i < 1200 && play.Count(Kind::Hurt) == 0; ++i)
+    play.Run(1.0f / 60);
+  CHECK(play.Had(Mode::Growl) && play.Had(Mode::Run) && is(Mode::Attack));
+  const auto hurt = std::find_if(play.events.begin(), play.events.end(), [](const auto& event) { return event.kind == Kind::Hurt; });
+  CHECK(hurt != play.events.end() && hurt->amount > 100);
+  const auto count = play.Count(Kind::Hurt);
+  play.prey.isThere = false;
+  play.Run(2);
+  CHECK(is(Mode::Idle) && play.Count(Kind::Hurt) == count);
+
+  // Nothing hurts him. A blow on the head only stops him for a moment.
+  Blow blow;
+  blow.from = blow.to = play.all.Get(rex).position + Vector{-std::sin(play.all.Get(rex).yaw), 0, -std::cos(play.all.Get(rex).yaw)} * 3;
+  blow.number = 1;
+  blow.damage = 50;
+  play.all.Strike(blow);
+  play.Run(0.1f);
+  CHECK(is(Mode::Stunned) && play.all.Get(rex).health == 1);
+  play.prey.isThere = true;
+  play.Run(1.1f);
+  CHECK(!is(Mode::Stunned));
+
+  hear("Floor"); // Vexx has left it: he forgets him
+  play.prey.position = {0, 30, 0};
+  play.Run(3);
+  CHECK(is(Mode::Patrol));
+}
+
+static void TestFlyingThings() {
+  const SolidWorld world = Floor(60, true); // with a wall at z = -4
+  Prey prey;
+  prey.position = {0, Vexx::kSole, 20};
+  FlyingThings things;
+  FlyingThing thing;
+  thing.position = {0, 1, 0};
+  thing.gravity = 49;
+  thing.velocity = SpeedToReach({0, 0, 20}, 0.5f, 49);
+  things.Add(thing);
+  using Event = FlyingThings::Event::Kind;
+  std::vector<FlyingThings::Event> events;
+  const auto run = [&](float seconds) {
+    events.clear();
+    for (int i = 0; i < static_cast<int>(seconds * 60); ++i)
+      for (const auto& event : things.Update(1.0f / 60, world, &prey))
+        events.push_back(event);
+  };
+  run(0.4f);
+  CHECK(events.empty() && things.All().size() == 1);
+  run(0.2f);
+  CHECK(events.size() == 2 && events[0].kind == Event::HitVexx && events[1].kind == Event::Over && things.All().empty());
+
+  thing.gravity = 0;
+  thing.velocity = {0, 0, -10};
+  thing.staysInWall = 0.1f;
+  things.Add(thing);
+  run(1);
+  CHECK(events.size() == 2 && events[0].kind == Event::HitWall && events[1].kind == Event::Over && Near(events[1].thing.position[2], -3.9f, 0.05f));
+
+  // It must be 4 higher in the middle of its way.
+  const float up = SpeedToRise({0, 0, 10}, 4, 49);
+  CHECK(Near(up * up / (2 * 49), 4));
+  CHECK(DistanceToPrey(prey, prey.position + Vector{1, 0.2f, 0}) > 0.6f && DistanceToPrey(prey, prey.position) < 0);
+}
+
+int main() {
+  TestMinion();
+  TestStarThrower();
+  TestFlemblossoms();
+  TestCreep();
+  TestKrunk();
+  TestModdax();
+  TestGooBeast();
+  TestGuard();
+  TestGhosts();
+  TestHobbleTrod();
+  TestFlopper();
+  TestBlastBugs();
+  TestSliph();
+  TestShark();
+  TestBoulderDasher();
+  TestWayPoints();
+  TestRex();
+  TestFlyingThings();
+  if (failures == 0)
+    std::printf("All checks passed.\n");
+  return failures == 0 ? 0 : 1;
+}

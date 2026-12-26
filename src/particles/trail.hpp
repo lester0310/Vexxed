@@ -10,6 +10,7 @@
 #include <cstdint>
 #include <deque>
 #include <optional>
+#include <span>
 #include <vector>
 
 namespace vexxed {
@@ -35,6 +36,8 @@ public:
   // The settings must stay.
   Trail(const TrailSettings& settings, Chance& chance);
 
+  // All of it at once, for a line that is there only for one frame
+  static Trail Along(const TrailSettings& settings, Chance& chance, std::span<const Vector> points);
   // `source`: null when it is gone; the trail then ends by itself. `passed`: seconds
   void Update(float passed, const Source* source);
   bool IsOver() const { return m_isOver; }
