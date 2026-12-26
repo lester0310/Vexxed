@@ -204,7 +204,7 @@ Tests with `C`, `V1`, `V2`:
 | `PathDepart` | 136 | 0 | 0 | It left a point of its path. `Node` is compared with the point that comes next |
 | `Died` | 53 | 55 | 0 | It has no health left |
 | `Focus` | 88 | 4 | 0 | A part of a menu: `C` 1 is chosen now, 2 no longer, 0 both |
-| `MemU` | 88 | 0 | 0 | Memory card: `C` which part, `S` how it ended. **Open:** the numbers |
+| `MemU` | 88 | 0 | 0 | Memory card: `C` what was asked, `S` how it ended: see [menus](menus.md) |
 | `UpSt` | 12 | 63 | 0 | The game begins (`C` 1) or stops (2) to move it, by its distance |
 | `Vmsg` | 57 | 2 | 0 | A message for the player is over: `S` its number, always 0. **Inferred** |
 | `Taken` | 30 | 28 | 0 | Somebody took it |
@@ -301,7 +301,7 @@ own. **Inferred** here means: from the names, not from the code.
 | `Hold` | 72 | 1 | 0 | It does not go to other places for `P1F` seconds, below 0 until `Release`. The setting `Hold` does the same from the start |
 | `LtngTrig` | 36 | 26 | 3 | Lightning from the source to the target, hot points `ShpN`, `ThpN`; `pfn` particle of its trail; `TurnOn` 0 ends it |
 | `Release` | 55 | 1 | 0 | It is let go |
-| `jscase` | 49 | 3 | 0 | A special case of the code: number `sc`, `a` to `d`. **Open** |
+| `jscase` | 49 | 3 | 0 | A special case of the code: number `sc`, `a` to `d`. 10 hides and 11 shows all objects with a depth from `a` to `b`; 13 and 14 let levels wait in memory. The others belong to the inventory |
 | `TimeWarp` | 50 | 0 | 0 | Changes how fast time runs: `D`, `C`, `O`. **Open:** which of them is speed, duration and transition |
 | `Reset` | 41 | 6 | 0 | The target is as at the start |
 | `RegSrng` | 46 | 0 | 0 | Springs between objects: `Id`, `Mass`, `Damping` |
@@ -312,7 +312,7 @@ own. **Inferred** here means: from the names, not from the code.
 | `jcntdwn.` | 29 | 5 | 0 | A countdown on the screen with the name `N` and `T` seconds. Bits: 1 start, 2 begin again, 4 more time, 8 end, 16 end all, 32 pause. **Inferred:** they are in `A` |
 | `jnote` | 0 | 0 | 32 | Sets one of four marks of Vexx: bits 1, 2, 4, 8. **Open:** what they do |
 | `jfeat` | 27 | 2 | 0 | `A` bits: 1 the fight camera on, 2 off, 8 no small movements while standing still, 4 (**inferred**) with them |
-| `Group.` | 27 | 0 | 0 | A part of the level (fragment) `G`: `A` 5 move, 10 not, 17 draw, 34 not, 128 unload |
+| `Group.` | 27 | 0 | 0 | A part of the level (fragment) `G`: bits of `A`: 5 move, 10 not, 17 draw, 34 not, 128 unload |
 | `VidStr.` | 26 | 0 | 0 | Film `VN`: `A` 0 play, 1 stop |
 | `HistCopy` | 24 | 0 | 0 | Copies items `S1` to `S2` of `Sf` to `Tf`, from `T1` on |
 | `Snd` | 20 | 0 | 0 | Volume `V` of the kinds of sounds `C` (bits) |

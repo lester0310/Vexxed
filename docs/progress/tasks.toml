@@ -125,7 +125,7 @@ goal = "The game loads its files from a disc image that the player chooses."
   [[milestone.task]]
   title = "Convert the byte order of each file type"
   status = "doing"
-  note = "Done: 2,832 textures, 11 moving textures, 6 fonts, 151 text files, all 1,306 fixed models, all 100 models with a skeleton, all animations, the ground, objects and characters of the levels, the collision of all 1,305 fixed models, all 4,793 sounds that are on the disc, all particle effects, all 72 trails, all facial expressions, and the links that say what reacts to what in 17,577 objects. Missing: movies and saved games."
+  note = "Done: 2,832 textures, 11 moving textures, 6 fonts, 151 text files, all 1,306 fixed models, all 100 models with a skeleton, all animations, the ground, objects and characters of the levels, the collision of all 1,305 fixed models, all 4,793 sounds that are on the disc, all particle effects, all 72 trails, all facial expressions, and the links that say what reacts to what in 17,577 objects. The movies are read, too. Missing: the original's saved games on a memory card."
 
 [[milestone]]
 id = "title"
@@ -149,7 +149,8 @@ goal = "The game starts and shows its title screen and menus."
 
   [[milestone.task]]
   title = "Title screen and menus work"
-  status = "todo"
+  status = "doing"
+  note = "The port starts with the legal screen, title and main menu. New game, load, options, pause menu and quit work, tried with recorded input. Missing: the inventory's hearts and worlds. Not compared with the original yet."
 
 [[milestone]]
 id = "level"
@@ -238,15 +239,17 @@ goal = "The game can be finished, with sound, saves and movies."
   [[milestone.task]]
   title = "Sound effects and music"
   status = "doing"
-  note = "Vexxed has its own mixer. Levels play their music by day, and Vexx his steps, on 11 kinds of ground, and his voice, jumps, landings and slides. Objects of a level have sounds with distance and side. Missing: sounds of enemies, night music, music that follows an introduction, and volume settings."
+  note = "Vexxed has its own mixer. Levels play their music by day, and Vexx his steps, on 11 kinds of ground, and his voice, jumps, landings and slides. Objects of a level have sounds with distance and side. Missing: sounds of enemies, night music, and music that follows an introduction."
 
   [[milestone.task]]
   title = "Save and load"
-  status = "todo"
+  status = "doing"
+  note = "Four games and the options are saved in text files of the port and loaded from the menus. Missing: the played time, and saving inside a level is not tried."
 
   [[milestone.task]]
   title = "Movies"
-  status = "todo"
+  status = "doing"
+  note = "All five movies play with their sound in step, in five languages, can be skipped, and start where the menus ask for them. Not compared with the original yet."
 
   [[milestone.task]]
   title = "Every level loads"

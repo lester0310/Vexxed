@@ -95,7 +95,7 @@ nobody has run it there yet.
    ```
 
    Use the path of your own disc image, made from the European GameCube version (`GJXP51`). You should
-   see the game's splash screen. Without a disc image, the window is empty and dark blue.
+   see the legal screen, the title and the main menu, where a new game can be started ([notes](docs/notes/menus.md)). Without a disc image, the window is empty and dark blue.
 
    | Option | What it does |
    |---|---|
@@ -105,6 +105,8 @@ nobody has run it there yet.
    | `--level NAME` | Shows a level, turning slowly, such as `data/levels/world2/final/daggercrag/daggercrag.atr` |
    | `--hour H` | Shows the level of `--level` at this time of day, from 0 to 24 ([notes](docs/notes/sky.md)) |
    | `--play` | Lets you move Vexx through the level of `--level`, with its music |
+   | `--menu NAME` | Opens this menu instead of the beginning of the game; `-` opens none ([notes](docs/notes/menus.md)) |
+   | `--saves FOLDER` | Keeps the saved games in this folder |
    | `--sound NAME` | Plays this sound of the game, by name or number, instead of the music ([notes](docs/notes/sound.md)) |
    | `--movie NAME` | Plays a movie of the game, such as `Cine1`. Enter, Space or Start skips it ([notes](docs/notes/movies.md)) |
    | `--language NAME` | Of the speech in the movie: English, French, German, Italian or Spanish |
@@ -150,7 +152,7 @@ nobody has run it there yet.
 | Fly with the camera, or play again | `P` | `Start` |
 | Show the solid surfaces, or the level | `V` | `X` |
 
-`Esc` sets the mouse pointer free, and a click into the window catches it again.
+In a game that was started from the menus, `Esc`, `Enter` or `Start` opens the pause menu instead. `Esc` sets the mouse pointer free, and a click into the window catches it again.
 
 Attack up to three times in a row for three slashes. Wait a little before the third, and it is a smash; hold the button
 and it is a strong one. Crouch and attack is an uppercut, and attack in the air is a kick upwards. Crouch in the air,
@@ -214,6 +216,7 @@ The extracted files belong to the game's owners. Do not share them or add them t
 | `src/files/` | Reads the disc image, the game's `.tre` archives, textures, fonts, texts, models, animations, facial expressions, levels, collision, sounds, particle effects, trails, and the links that say what reacts to what |
 | `src/audio/` | Chooses, mixes and plays the sounds |
 | `src/movies/` | Reads and plays the movies |
+| `src/menu/` | Shows the menus, and saves and loads games |
 | `src/animation/` | Moves the bones, faces and vertices of the characters |
 | `src/particles/` | Moves the particles of an effect and the trails behind them |
 | `src/game/` | Runs the links of a level, and finds the effects it has from the start |

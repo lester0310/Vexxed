@@ -70,7 +70,7 @@ The links of the levels do it (see [links](links.md)). In the files in `data\lev
 - The button of the three stories is only Start: number 23 in `CoBu`, which `lbl_80262D7C` turns into the Start button.
 - In `intro` the movie lies behind the menu's objects, and an actor `IntroMoviePanel` stands in the level.
 
-In Vexxed, Enter and Space skip a movie, too. The levels do not play the movies yet: that needs these links, and the menus.
+In Vexxed, Enter and Space skip a movie, too. The [menus](menus.md) play them with these links.
 
 ## For the menus and the levels
 
