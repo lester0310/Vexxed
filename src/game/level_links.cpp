@@ -225,7 +225,7 @@ std::vector<bool> LevelLinks::FindShownLater(const LinkedLevel& level) {
            ((event.kind == EventKind::ChangeChannel || event.kind == EventKind::ConnectChannel) && event.parameters.Integer("tach") + 1 == kOpacity);
   });
   for (std::size_t i = 0; i < found.size(); ++i)
-    found[i] = found[i] || level.objects[i].hiddenFor > 0;
+    found[i] = found[i] || level.objects[i].hiddenFor > 0 || SameName(level.objects[i].type->code, "Bosses: NormalYabu2"); // he comes on his own
   return found;
 }
 

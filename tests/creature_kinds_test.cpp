@@ -950,6 +950,100 @@ static void TestMonster() {
   CHECK(play.Count(Kind::Died) == 1 && body().IsGone());
 }
 
+static void TestLastYabu() {
+  std::vector<TextPart> modes;
+  for (const char* const name : {"deathreaction", "die", "disappear", "idle", "idle2", "inhibitplayer", "missingamulet", "point", "reappear", "scream", "summoncolumn", "summonwraiths", "taunt",
+                                 "throwbig", "victory"}) {
+    const std::string_view mode = name;
+    modes.push_back(ModeOf(name, mode != "idle" && mode != "idle2" && mode != "victory"));
+  }
+  TextPart actor = Actor("Bosses: NormalYabu2", {Value("health", 1), Value("gravity", 0)}, std::move(modes));
+  actor.parts.push_back(Group("hotps", {Group("hotp", {Value("bone", 55), {"pos", "", {0, 0, 0}, {}}}, "wrist_r")}));
+  auto settings = CreatureSettings::Read(actor, nullptr, 1);
+  CHECK(settings && settings->species == Species::LastYabu && settings->parts.size() == 1);
+  for (auto& clip : settings->clips[static_cast<std::size_t>(Mode::ThrowBig)])
+    clip.length = 2.7f; // the ball leaves his hand after 1.37 s
+
+  Play play{Floor(30)};
+  const std::size_t yabu = play.all.Add(*settings, {18, 2, 0}, 1.5708f);
+  const auto body = [&]() -> const Creature& { return play.all.Get(yabu); };
+  const std::array<Vector, 6> tops = {{{17, 2, 0}, {8, 2, 15}, {-8, 2, 15}, {-17, 2, 0}, {-8, 2, -15}, {8, 2, -15}}};
+  play.all.SetRing(yabu, {{0, 0, 0}, 16.8f});
+  play.all.SetPillars(yabu, tops);
+  play.all.SetPoints(yabu, tops);
+  play.all.SetParts(yabu, {{0, 1, 0}});
+  play.prey.position = {0, Vexx::kSole, 0};
+  const auto until = [&](Mode mode, float most) {
+    for (int i = 0; i < static_cast<int>(most * 60) && body().Mode() != mode; ++i)
+      play.Run(1.0f / 60 + 0.0001f);
+    return body().Mode() == mode;
+  };
+  // Vexx looks at him, and strikes the ball when it is near.
+  std::uint32_t number = 100;
+  const auto strike = [&](AttackKind kind, float turned) {
+    for (int i = 0; i < 900; ++i) {
+      play.Run(1.0f / 60 + 0.0001f);
+      const auto ball = body().BallOfFire();
+      if (!ball || Length(*ball - play.prey.position) > 6 || body().Mode() == Mode::DeathReaction)
+        continue;
+      play.prey.yaw = std::atan2(-body().position[0], -body().position[2]) + turned;
+      Blow blow;
+      blow.kind = kind;
+      blow.damage = 1;
+      blow.radius = 5;
+      blow.from = blow.to = play.prey.position;
+      blow.number = ++number;
+      play.all.Strike(blow);
+      play.Run(1.0f / 60 + 0.0001f);
+      return true;
+    }
+    return false;
+  };
+
+  play.Run(5);
+  CHECK(body().Mode() == Mode::Idle && !body().IsAwake()); // the scene after the monster calls him
+  play.all.Hear(yabu, "Whatever", &play.prey);
+  CHECK(until(Mode::MissingAmulet, 5) && Near(body().position[0], 8) && until(Mode::Idle, 5));
+  play.Run(5);
+  CHECK(body().Mode() == Mode::Idle);
+  play.all.Hear(yabu, "Whatever2", &play.prey);
+  CHECK(until(Mode::SummonWraiths, 1) && until(Mode::SummonColumn, 5));
+  play.all.Hear(yabu, "RaisePillar", &play.prey);
+  play.Run(0.1f);
+  CHECK(play.Count(Kind::Raises) == 1);
+  CHECK(until(Mode::ThrowBig, 15) && play.Had(Mode::Point) && play.Had(Mode::Scream)); // nobody has come to help him here
+
+  // The ball follows Vexx, and hurts him.
+  play.events.clear();
+  play.Run(4);
+  CHECK(play.Count(Kind::Hurt) >= 1 && play.Count(Kind::Bursts) >= 1 && play.Count(Kind::Topples) == 0);
+
+  // Kicked it bursts; struck to the side it flies away; struck at the pillar it lets it fall.
+  play.prey.canBeHurt = false;
+  play.events.clear();
+  CHECK(strike(AttackKind::Kick, 0) && play.Count(Kind::Bursts) >= 1 && play.Count(Kind::Topples) == 0);
+  CHECK(strike(AttackKind::Slash1, 3.1416f));
+  play.Run(1);
+  CHECK(play.Count(Kind::Topples) == 0);
+  for (int fallen = 1; fallen <= 6; ++fallen) {
+    play.events.clear();
+    CHECK(strike(AttackKind::Slash1, 0));
+    play.Run(2);
+    CHECK(play.Count(Kind::Topples) == 1);
+    CHECK(body().Mode() == Mode::Idle2 && !body().BallOfFire()); // he waits until the level tells him that the pillar is gone
+    play.all.Hear(yabu, "mode: disappear", &play.prey);
+    CHECK(until(Mode::Reappear, 5));
+    CHECK(until(fallen < 6 ? Mode::SummonColumn : Mode::ThrowBig, 5));
+  }
+
+  // Without a pillar the ball hits him.
+  play.events.clear();
+  CHECK(strike(AttackKind::Slash1, 0));
+  CHECK(body().Mode() == Mode::DeathReaction && play.Count(Kind::Says) == 1);
+  play.Run(6);
+  CHECK(body().Mode() == Mode::Die && body().health <= 0 && play.Count(Kind::Died) == 1);
+}
+
 static void TestFlyingThings() {
   const SolidWorld world = Floor(60, true); // with a wall at z = -4
   Prey prey;
@@ -1007,6 +1101,7 @@ int main() {
   TestSumo();
   TestYabu();
   TestMonster();
+  TestLastYabu();
   TestFlyingThings();
   if (failures == 0)
     std::printf("All checks passed.\n");
