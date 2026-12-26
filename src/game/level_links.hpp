@@ -281,7 +281,8 @@ private:
   void Happen(std::size_t self, const LinkEvent& event, std::uint32_t other);
   void Apply(std::size_t self, const LinkEvent& event, std::size_t target);
   std::optional<bool> Holds(std::size_t self, const LinkCondition& condition, std::uint32_t other) const;
-  bool Accepts(const LinkCause& cause, const LinkTrigger& trigger) const;
+  bool Accepts(std::size_t object, const LinkCause& cause, const LinkTrigger& trigger) const;
+  void TellSaved();
 
   void StartEffects(std::size_t self, const LinkEvent& event, std::uint32_t other);
   void ChangeState(std::size_t object, const State& next); // tells the output what is different

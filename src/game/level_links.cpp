@@ -150,7 +150,7 @@ public:
   std::optional<bool> Holds(const LinkCondition& condition, std::uint32_t other) override {
     return m_links.Holds(m_self, condition, other);
   }
-  bool Accepts(const LinkCause& cause, const LinkTrigger& trigger) override { return m_links.Accepts(cause, trigger); }
+  bool Accepts(const LinkCause& cause, const LinkTrigger& trigger) override { return m_links.Accepts(m_self, cause, trigger); }
   std::string_view Mode() const override { return m_links.m_objects[m_self].state.mode; }
   int AnimationLoop() const override { return m_links.m_objects[m_self].loop; }
   float Random(float low, float high) override { return m_links.Random(low, high); }
@@ -294,6 +294,7 @@ void LevelLinks::Begin() {
   LinkTrigger setup;
   setup.kind = CauseKind::Setup;
   tell(setup);
+  TellSaved();
   // The original stops objects that are far away, and starts them again. Here they all always move, so they start only once.
   LinkTrigger started;
   started.kind = CauseKind::UpdateState;
@@ -301,6 +302,32 @@ void LevelLinks::Begin() {
   tell(started);
   for (std::size_t i = 0; i < m_objects.size(); ++i)
     Work(i); // also those with a clock, and those that are hidden only for some time
+}
+
+// CLevel::TriggerAllHistoryEvents: when a level begins, it hears all saved values. Here only those that somebody listens to
+void LevelLinks::TellSaved() {
+  std::set<SavedValues::key_type> values;
+  for (const std::size_t i : m_historyObjects) {
+    const LinkedLevel::Object& object = m_level.objects[i];
+    for (const LinkSet* links : {&object.links, &object.type->links.links}) {
+      const auto [first, end] = links->Range(CauseKind::History);
+      for (std::size_t link = first; link < end; ++link) {
+        const LinkParameters& cause = links->All()[link].cause.parameters;
+        values.insert(ValueOf(i, cause.Text("hstf"), cause.Integer("itm")));
+      }
+    }
+  }
+  for (const auto& [file, item] : values) {
+    LinkTrigger trigger;
+    trigger.kind = CauseKind::History;
+    trigger.name = file;
+    trigger.number = item;
+    trigger.value = trigger.previous = History(file, item);
+    trigger.isInitial = true;
+    for (const std::size_t object : m_historyObjects)
+      if (!m_level.objects[object].isSpare)
+        Handle(object, trigger);
+  }
 }
 
 void LevelLinks::Update(float seconds, const Visitor* vexx, float day, Output& output) {
@@ -551,11 +578,13 @@ void LevelLinks::UpdateObject(std::size_t object, float seconds) {
   }
 }
 
-bool LevelLinks::Accepts(const LinkCause& cause, const LinkTrigger& trigger) const {
+bool LevelLinks::Accepts(std::size_t object, const LinkCause& cause, const LinkTrigger& trigger) const {
   if (cause.kind == CauseKind::TimeOfDayRange)
     return DayRangeFits(cause.parameters, trigger.previous, trigger.value);
-  if (cause.kind == CauseKind::History)
-    return cause.parameters.Integer("itm") == trigger.number && SavedName(cause.parameters.Text("hstf")) == trigger.name;
+  if (cause.kind == CauseKind::History) {
+    const auto [file, item] = ValueOf(object, cause.parameters.Text("hstf"), cause.parameters.Integer("itm"));
+    return item == trigger.number && file == trigger.name;
+  }
   if (cause.kind == CauseKind::ControllerButton)
     return FitsButtons(cause.parameters);
   return true;

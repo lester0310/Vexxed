@@ -114,16 +114,15 @@ void LevelLinks::ShowHearts(int world, int heart, std::size_t text) {
   const auto write = [&](std::size_t widget, const char* file, int number) {
     LinkEvent event;
     event.kind = EventKind::Widget;
-    if (file)
-      event.parameters.values.push_back({"w_tmf", file, 0});
+    event.parameters.values.push_back({"w_tmf", file, 0});
     event.parameters.values.push_back({"w_tmn", "", static_cast<double>(number)});
     m_output->ChangeWidget(widget, event);
   };
   const hearts::Hint hint = hearts::HintFor(hearts::NumberOf(world, heart));
   write(text, hint.isInAddendum ? "$\\Data\\Text\\ADDENDUM.txm" : "$\\Data\\Text\\HeartHints.txm", hint.number);
-  constexpr int kFirstWorldName = 25; // in the texts of the title
+  constexpr int kFirstWorldName = 25; // in this file
   if (const std::size_t title = m_objects[text].finger; title != kNone)
-    write(title, nullptr, kFirstWorldName + world - 1);
+    write(title, "$\\Data\\Text\\Zones.txm", kFirstWorldName + world - 1);
 
   // They stand in the middle between the places of the first and the last one.
   const std::size_t first = FindByName("Heart1"), last = FindByName("Heart10");
