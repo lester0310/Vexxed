@@ -64,6 +64,22 @@ the original does exactly the same.
 
 A creature that was just hurt loses no more health for some time (`hstime`), but blows still push and stun it.
 
+## The fire of the claws (240, 210, 211)
+
+`CVexxFireBallMode` in `PlayerAttack.cpp`, in the port `ClawFire` and `UpdateClawFire`. The button is R on the controller (`0x80` in the table of his
+buttons, INFERRED from the crouch button L beside it, `0x20`), and `G` on the keyboard, which the port chose.
+
+- With full power (`game.hst` 96 has reached 97) the button lights the claws. He stands still for the length of the animation; then 98 is 1. Pressed again, it puts them out.
+- Burning costs 25 of the power in a second, and each ball 25 more. Without power the claws go out.
+- While they burn, attack throws a ball instead of the first slash, and in the air instead of the kick (10 up instead of 18). At most one in 0.25 s.
+- **Aim:** the nearest creature within 40, and 40 degrees to each side, up and down. He prefers those that were not among his last ten targets.
+- **Flight** (`CTracker`): 20 a second, straight to 0.3 above the target, in a small spiral that turns twice a second. It is gone after 4 s, or when it hits something.
+- It takes 3 health, for bosses nothing. It does not count as a blow of Vexx: it does not push or stun, and guarding and shells do not help.
+- His links make the flames (`gauntletcharged.atr`); as with the wings, the port does it itself. They stay in the next level, which the original may not do.
+- `AttemptToHandleMightyGauntlets` can also do a **great blast** (242) while he crouches, but only if a value of the game is not 0. It is set to 0 at two places and
+  to nothing else, so it cannot happen.
+- **Missing:** the right arm points at the target for 0.5 s (`ActualArmTrackEnemyCallBack`).
+
 ## 4. What is missing
 
 - **Hits.** The animations also say when and where an attack hurts (`jatd`). Four kinds of enemies are hit by it, see [creatures](creatures.md). Things cannot be broken yet.

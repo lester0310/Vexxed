@@ -134,6 +134,7 @@ struct LinkedLevel {
   std::map<std::string, std::shared_ptr<const Type>> laterTypes;
 
   static constexpr std::size_t kNone = static_cast<std::size_t>(-1);
+  static constexpr char kClawFire[] = "data\\actors\\devices\\vexxfireball\\vexxfireball.atr"; // Vexx throws it
   static constexpr char kHealth[] = "data\\actors\\pickups\\health\\health.atr"; // what a creature leaves behind
   static std::string RingFile(const Type& type); // of what the referee of the small game with rings throws; or empty
   static bool IsFire(const Type& type); // of Yabu, or of the monster that he becomes

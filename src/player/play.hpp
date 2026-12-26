@@ -29,6 +29,8 @@ public:
   void SetHealth(float health) { m_vexx.health = health; }
   void Celebrate();
   void SetTargets(std::vector<Vector> places) { m_vexx.SetTargets(std::move(places)); }
+  bool Ignite();
+  void SetBurning(bool isBurning) { m_vexx.SetBurning(isBurning); }
   void HasStruck(const Vector& enemy) { m_vexx.HasStruck(enemy); }
   void JumpHigh(const VexxSettings& settings);
   void Jump(const VexxSettings& settings);

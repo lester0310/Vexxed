@@ -418,6 +418,10 @@ int CountSpares(const std::string& file, int makers) {
     return 8;
   if (isIn("\\warpfireball\\")) // carries him along a path; it has no model, only links and effects
     return 1;
+  if (isIn("\\vexxfireball\\")) // each flies for up to 4 seconds
+    return 12;
+  if (isIn("\\gauntletcharged\\")) // the fire on both claws
+    return 2;
   if (isIn("\\jinx\\powerups\\")) // the rock that closes around him, and his wings
     return 1;
   if (isIn("\\heartcameraposition\\") || isIn("\\devices\\dummyactor\\")) // the camera that goes around Vexx when he takes a heart, and what turns it
@@ -454,6 +458,8 @@ void AddSpares(LinkedLevel& level, Loader& loader) {
       if (SameName(type.code, "Bosses: NormalYabu1") || SameName(type.code, "Bosses: NormalYabu2"))
         for (const std::string_view file : {Creature::kWraithFile, Creature::kLegionFile})
           found->second.emplace(file);
+      if (SameFileName(type.file, "data/actors/jinx/jinx.atr"))
+        found->second.emplace(LinkedLevel::kClawFire);
       if (SameName(type.code, "Bosses: MonsterYabu"))
         found->second.emplace(Creature::kFireballFile);
       if (const std::string rings = LinkedLevel::RingFile(type); !rings.empty())
