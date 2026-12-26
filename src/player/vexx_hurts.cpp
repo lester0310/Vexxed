@@ -107,6 +107,43 @@ void Vexx::HangAt(const Vector& place) {
   position = place;
 }
 
+// The part of HandleDamage that depends on the kind
+bool Vexx::Harm(const VexxSettings& settings, const Vector& source, float damage, HarmKind kind, const std::function<float()>& chance) {
+  if (IsDying() || action == Action::Celebrate || health <= 0)
+    return false;
+  const bool isFall = kind == HarmKind::Fall || kind == HarmKind::OtherFall;
+  // Against these, the moment after a hit does not help.
+  if (!isFall && kind != HarmKind::Squashed && kind != HarmKind::Crushed && kind != HarmKind::Quicksand && !CanBeHurt())
+    return false;
+  if (isFall && damage >= health) {
+    health = 0;
+    m_wall.reset();
+    onGround = false;
+    m_fallHeight = position[1];
+    velocity = {0, std::min(velocity[1], 0.0f), 0};
+    Change(Action::FallToDeath);
+    return true;
+  }
+  const bool burns = kind == HarmKind::Fire || kind == HarmKind::Lava;
+  if (kind == HarmKind::Crushed)
+    damage = health;
+  m_unhurtable = 0;
+  Hurt(settings, source, damage);
+  if (IsDying() || IsSwimming())
+    return true;
+  if (kind == HarmKind::Shock) {
+    Shock();
+  } else if (burns) { // SetupFireBounce
+    const auto between = [&](float low, float high) { return low + (high - low) * chance(); };
+    const float angle = chance() * 6.2831855f, speed = between(settings.leastBurnSpeed, settings.mostBurnSpeed);
+    m_wall.reset();
+    onGround = false;
+    velocity = {std::sin(angle) * -speed, between(settings.leastBurnRise, settings.mostBurnRise), std::cos(angle) * -speed};
+    Change(Action::Burn);
+  }
+  return true;
+}
+
 void Vexx::Shock() {
   if (IsSwimming() || IsDying())
     return;
@@ -175,6 +212,17 @@ void Vexx::Suffer(const VexxSettings& settings) {
     if ((action == Action::BreakFree && m_actionTime >= time) || (action == Action::Shocked && m_actionTime >= settings.shockedTime))
       Change(onGround ? Action::Idle : Action::Fall);
     break;
+  case Action::Burn: // OnFireAdvance. TODO: the stick steers him
+    velocity[1] -= gravity;
+    if (onGround && m_actionTime > 0.1f)
+      Change(Action::Idle);
+    break;
+  case Action::FallToDeath: { // the camera stays where it is
+    constexpr float kFallsFor = 1.5f;
+    velocity[1] -= gravity;
+    hasDied = m_actionTime >= kFallsFor;
+    break;
+  }
   case Action::GetUp:
     velocity = {};
     if (m_actionTime >= time)

@@ -787,6 +787,9 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
         if (order.push != vexxed::Vector{})
           play.Throw(order.push);
       },
+      [&scene](std::size_t object, float amount, vexxed::HarmKind kind) {
+        return scene.vexx && scene.vexx->play.Harm(scene.vexx->settings, scene.reactions->Links().Get(object).position, amount, kind, [] { return AnyNumber(0, 1); });
+      },
       [&scene](float health) {
         if (scene.vexx)
           scene.vexx->play.SetHealth(std::min(scene.vexx->play.Get().health + health, vexxed::Vexx::kMostHealth));

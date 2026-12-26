@@ -51,6 +51,7 @@ public:
     std::function<void(std::size_t object, const std::string& message)> say{};
     LevelLinks::Output* menus = nullptr; // gets what only menus can do; must stay where it is
     std::function<void(const LevelLinks::Output::VexxOrder&)> orderVexx{};
+    std::function<bool(std::size_t object, float amount, HarmKind)> hurtVexx{};
     std::function<void(float health)> heal{};              // Vexx
     std::function<void(const std::string& mode)> changeVexx{}; // he shall do this
     std::function<void(std::size_t object, const LinkEvent&)> direct{}; // see LevelLinks::Output
@@ -157,6 +158,7 @@ private:
     if (m_scene.throwIt)
       m_scene.throwIt(object, event);
   }
+  bool HurtVexx(std::size_t by, float amount, HarmKind kind) override { return m_scene.hurtVexx && m_scene.hurtVexx(by, amount, kind); }
   void Heal(float health) override {
     if (m_scene.heal)
       m_scene.heal(health);

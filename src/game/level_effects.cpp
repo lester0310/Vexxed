@@ -115,6 +115,7 @@ public:
     Showing showing;
     RegionSettings region;
     PlatformSettings platform;
+    HarmSettings harm;
     PathSettings path;
     LevelFog fog;
     std::optional<LevelLight> light;
@@ -249,6 +250,7 @@ private:
         type.showing.Apply(part);
         Apply(part, type.region);
         type.platform.Apply(part);
+        type.harm.Apply(part);
         Apply(part, type.own);
         out.gravity = Real(ReadNumber(part, "gravity", 0));
         type.path.Apply(part);
@@ -308,6 +310,7 @@ private:
     Showing showing = type->showing;
     object.region = type->region;
     object.platform = type->platform;
+    object.harm = type->harm;
     object.shadow = type->shadow;
     object.own = type->own;
     PathSettings path = type->path;
@@ -316,6 +319,7 @@ private:
       showing.Apply(*settings);
       Apply(*settings, object.region);
       object.platform.Apply(*settings);
+      object.harm.Apply(*settings);
       Apply(*settings, object.own);
       path.Apply(*settings);
       object.shadow.Apply(*settings);

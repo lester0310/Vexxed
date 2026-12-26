@@ -1,4 +1,4 @@
-// Tests of platforms that sink, throw Vexx, and fall, and of the shaking picture. Needs no game files.
+// Tests of platforms that sink, throw Vexx, and fall, of things that hurt him, and of the shaking picture. Needs no game files.
 #include "game/level_links.hpp"
 #include "game/screen_shake.hpp"
 #include "link_builder.hpp"
@@ -81,6 +81,15 @@ struct Log : LevelLinks::Output {
   std::vector<VexxOrder> orders;
   int shakes = 0;
   float ground = -1000;
+  std::vector<std::pair<float, HarmKind>> hits;
+  bool canBeHurt = true;
+  float healed = 0;
+  bool HurtVexx(std::size_t, float amount, HarmKind kind) override {
+    if (canBeHurt)
+      hits.push_back({amount, kind});
+    return canBeHurt;
+  }
+  void Heal(float health) override { healed += health; }
   std::optional<Bump> FindBump(const Vector& from, const Vector& way, float radius) override {
     return from[1] + way[1] - radius < ground ? std::optional(Bump{0, {0, 1, 0}, 0}) : std::nullopt;
   }
@@ -160,6 +169,72 @@ static void TestFalling() {
   CHECK(scene.Get().position[1] < -1 && scene.Get().position[1] > -3); // it lies on the ground
 }
 
+// A box of flames: it hurts at once, and then again after its pause. Something solid hurts when he touches it.
+static void TestHarm() {
+  Scene scene({});
+  scene.links.reset();
+  auto type = std::make_shared<LinkedLevel::Type>();
+  type->code = "BoxRegion";
+  scene.level.objects[0].type = type;
+  scene.level.objects[0].place = PlaceObject({0, 0, 0}, {}, {2, 2, 2});
+  scene.level.objects[0].harm.Apply(Group("actor_variables", {Value("ad_ty", 8), Value("ad_td", 1), Value("ad_rt", 1), Value("ad_dk", 7)}));
+  scene.level.objects[1].harm.Apply(Group("actor_variables", {Value("ad_ty", 40), Value("ad_td", 2)}));
+  CHECK(LevelLinks::FeelsTouch(scene.level.objects[1]));
+  scene.links = std::make_unique<LevelLinks>(scene.level);
+  auto& hits = scene.log.hits;
+  scene.Step(false, 3);
+  CHECK(hits.empty());
+  scene.vexx.middle = {0, 0, 0};
+  scene.Step(false, 5);
+  CHECK(hits.size() == 1 && Near(hits[0].first, 1) && hits[0].second == HarmKind::Fire);
+  scene.Step(false, 10);
+  CHECK(hits.size() == 2);
+  scene.vexx.middle = {0, 5, 0};
+  scene.Step(false, 15);
+  scene.log.canBeHurt = false;
+  scene.vexx.middle = {0, 0, 0};
+  scene.Step(false, 3);
+  CHECK(hits.size() == 2);
+  scene.log.canBeHurt = true; // then it does not wait for its pause
+  scene.Step(false);
+  CHECK(hits.size() == 3);
+  scene.vexx.middle = {0, 5, 0};
+  scene.vexx.touches = {{1, 1}};
+  scene.Step(false);
+  CHECK(hits.size() == 4 && Near(hits[3].first, 2) && hits[3].second == HarmKind::Usual);
+
+  HarmSettings heals;
+  heals.Apply(Group("actor_variables", {Value("ad_ty", 8), Value("ad_td", -3), Value("ad_dk", 99)}));
+  CHECK(heals.HurtsVexx() && heals.kind == HarmKind::Usual && !HarmSettings{}.HurtsVexx());
+}
+
+// What the kinds do with him
+static void TestKindsOfHarm() {
+  const VexxSettings settings;
+  const auto chance = [] { return 0.5f; };
+  Vexx vexx;
+  vexx.onGround = true;
+  CHECK(vexx.Harm(settings, {1, 0, 0}, 1, HarmKind::Usual, chance) && vexx.action == Vexx::Action::FlinchBackwards);
+  CHECK(!vexx.Harm(settings, {}, 1, HarmKind::Fire, chance)); // just after a hit he is safe
+  CHECK(vexx.Harm(settings, {}, 1000, HarmKind::Crushed, chance) && vexx.action == Vexx::Action::Die);
+  CHECK(!vexx.Harm(settings, {}, 1000, HarmKind::Fall, chance));
+
+  Vexx burning;
+  const float health = burning.health;
+  burning.onGround = true;
+  CHECK(burning.Harm(settings, {}, 1, HarmKind::Fire, chance) && burning.action == Vexx::Action::Burn);
+  CHECK(Near(burning.health, health - 1) && burning.velocity[1] == 13 && !burning.onGround);
+
+  Vexx falling;
+  falling.position = {0, 5, 0};
+  falling.velocity = {3, -9, 0};
+  CHECK(falling.Harm(settings, {}, 1000, HarmKind::Fall, chance) && falling.IsDying() && falling.velocity == Vector({0, -9, 0}));
+  const SolidWorld world;
+  for (int i = 0; i < 100 && !falling.hasDied; ++i)
+    falling.Step(settings, world, {}, 0);
+  CHECK(falling.hasDied && falling.position[1] < 0 && Near(falling.CameraTarget()[1], 5));
+}
+
 static void TestShaking() {
   const auto start = [](ScreenShakes& shakes, Parts parts) {
     const LinkSet links = ReadLinks(Group("actor", {LinkOf(Cause("Setup"), {Event("Screen shake", std::move(parts))})}));
@@ -186,6 +261,8 @@ int main() {
   TestSinking();
   TestBouncer();
   TestFalling();
+  TestHarm();
+  TestKindsOfHarm();
   TestShaking();
   std::printf(failures == 0 ? "All tests passed\n" : "%d checks failed\n", failures);
   return failures == 0 ? 0 : 1;
