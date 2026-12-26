@@ -178,6 +178,8 @@ std::optional<CreatureSettings> CreatureSettings::Read(const TextPart& actor, co
   out.pitchSpeed = numbers.Get("pspeed");
   out.staysHome = (static_cast<int>(numbers.Get("cf")) & kStaysHome) != 0;
   out.isRooted = out.species == Species::Flemblossom1 || out.species == Species::Flemblossom2 || out.species == Species::Sliph;
+  out.returns = static_cast<int>(numbers.Get("creic"));
+  out.returnsAfter = numbers.Get("cmrt");
   out.safeTime = numbers.Get("hstime");
   out.swingChance = numbers.Get("csp") / 100;
   out.axeWait = numbers.Get("gxwt");

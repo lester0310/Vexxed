@@ -85,7 +85,8 @@ for which its settings give a time and an animation (`Setup`).
 Most kinds have a second type for the night, with other colours and more health, such as `EvilShadowMinion.atr`. Between 21:30 and 3:30 a link of the type (`GoNight`, and
 `GoDay` back again, a few seconds after the start and then every 20 s) makes the creature small, starts a violet cloud, and `jcrespawn.` puts one of the other
 type where this one began. The flags of this event (`F`): 1 at its first place, 2 only when nobody looks, 4 only if it is another type.
-The port does this for all kinds that it knows. Without `R` the event lets a dead creature come back (after `cmrt` seconds); that is still missing.
+The port does this for all kinds that it knows. Without `R` the event lets a dead creature come back where it began: after `cmrt` seconds (mostly 180), as soon as the camera is at least 30 away and does not see the place
+(`BringBackCreatures` in `main.cpp`). `creic` says how often; -1 is always, and 0 never. *Changed:* what counts as seen is a little wider than the picture.
 
 ## 3. Being hit
 
@@ -106,9 +107,11 @@ and starts again at the beginning of the level.
   These numbers are a guess.
 - What the flags `mf` of an animation mean. Here all of its way counts, but the height only for those that fly.
 - Obstacles in the air, for those that fly: they only slide along walls and keep away from the ground.
-- Creatures do not push each other. Their faces do not move. Those that died do not come back, except when the level is loaded again.
+- Creatures do not push each other. Their faces do not move. Only a Blast Bug's lightning joins two of them.
 - Missing: hearts on the screen, collecting hearts, lives, and Vexx blinking after a hit.
-- Distances and times were not compared with the running original.
+- Missing: the boss Rex, the other bosses, the small ones of a Goo Beast, the bending neck of a Sliph and the turning head of a Shark, the side branches of the lightning.
+- The throwing star of a Shadow Minion was tested only with made-up numbers.
+- Nothing was compared with the running original: all kinds follow the decompiled code and the numbers in the files.
 
 ## 6. How it was tested
 
@@ -116,6 +119,9 @@ and starts again at the beginning of the level.
 who stands in front of them and does nothing. 4 Hulks fell out of an unfinished level without a floor. Alone, 2 Podlings walked into water in world 3 and died,
 and 2 creatures came down more than 8 units; with Vexx there were 4 Podlings and a Puggle that died, and 3 that came down. All others stayed where they
 belong. Whether the original's creatures keep away from water is not known. A step of one creature takes about 0.001 milliseconds.
+
+The other kinds had the same test, one after the other (`tests/creature_kinds_test.cpp` has a small test for each). None died alone. A few stand in unfinished levels without a floor
+(`igloo_inside_bak`), and those fell. The test has no links, so it cannot show those attacks where an animation strikes: they were looked at in the levels.
 
 Two mistakes that this test and the clips showed:
 

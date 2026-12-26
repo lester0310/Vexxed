@@ -346,6 +346,9 @@ void LevelLinks::Renew(std::size_t object, Output& output) {
   one.state.scale = from.scale;
   one.state.opacity = from.opacity;
   one.state.mode = FirstMode(*from.type);
+  one.state.isRemoved = one.state.isHiding = false;
+  one.state.isRendered = from.isRendered;
+  one.state.isSolid = from.isSolid;
   SetPlace(object);
   m_output->ShowChange(object);
   Handle(object, CauseKind::Setup);
@@ -712,7 +715,9 @@ void LevelLinks::Apply(std::size_t self, const LinkEvent& event, std::size_t tar
   State next = object.state;
   switch (event.kind) {
     case EventKind::RespawnGame:
-      if (const auto type = m_level.NextTypeOf(event); type && type != m_level.objects[target].type)
+      if (parameters.Text("r").empty())
+        m_output->Become(target, m_level.objects[target].type);
+      else if (const auto type = m_level.NextTypeOf(event); type && type != m_level.objects[target].type)
         m_output->Become(target, type);
       return;
     case EventKind::Hide: {

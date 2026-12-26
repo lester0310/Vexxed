@@ -348,6 +348,8 @@ struct Scene {
       std::vector<vexxed::Animation::Key> pose, old; // `old`: how it was when the animation changed
       float blended = 0;
       vexxed::Vector position{}; // where it was put last
+      std::optional<float> deadFor{}; // seconds, if it will come back
+      int returned = 0;               // so often it did
     };
     vexxed::Creatures all; // always the same chances, so that a recording can be repeated
     std::vector<Show> shows; // one for each in `all`
@@ -1150,10 +1152,12 @@ void ChangeCreatures(Scene& scene) {
   for (const auto& [object, type] : std::exchange(creatures.becoming, {})) {
     const auto show = std::find_if(creatures.shows.begin(), creatures.shows.end(), [&](const auto& one) { return one.object == object; });
     const auto later = creatures.later.find(type.get());
-    if (show == creatures.shows.end() || later == creatures.later.end())
+    if (show == creatures.shows.end() || (later == creatures.later.end() && type != scene.links->objects[object].type))
       continue;
     const auto number = static_cast<std::size_t>(show - creatures.shows.begin());
     auto& self = scene.links->objects[object];
+    if (type == self.type) // its links say so when it dies
+      show->deadFor = 0;
     if (creatures.all.Get(number).IsHarmless() || type == self.type)
       continue;
     const auto& [character, textures] = later->second;
@@ -1171,8 +1175,35 @@ void ChangeCreatures(Scene& scene) {
     placed.vertices = character.vertices;
     placed.textures = textures;
     scene.movements[show->character].bones.clear();
-    *show = {object, show->character, nullptr, 0, {}, {}, 0, self.position};
+    *show = {object, show->character, nullptr, 0, {}, {}, 0, self.position, std::nullopt, show->returned};
     scene.reactions->Renew(object);
+  }
+}
+
+// Dead creatures come back where they began, after a while and only when nobody looks there.
+void BringBackCreatures(Scene& scene, float passed) {
+  constexpr float kNearest = 30, kRadians = 3.14159265f / 180;
+  auto& creatures = *scene.creatures;
+  const vexxed::Matrix view = scene.vexx->play.View();
+  const auto isSeen = [&](const vexxed::Vector& place, float radius) {
+    const vexxed::Vector seen = vexxed::Transform(view, place);
+    const float depth = -seen[2] + radius, distance = std::hypot(seen[0], seen[2]);
+    return distance < kNearest || (depth > 0 && std::fabs(seen[0]) < depth * 1.5f + radius && std::fabs(seen[1]) < depth + radius); // a little more than the picture
+  };
+  for (std::size_t i = 0; i < creatures.shows.size(); ++i) {
+    auto& show = creatures.shows[i];
+    const auto& settings = creatures.all.Get(i).Settings();
+    if (!show.deadFor || !creatures.all.Get(i).IsGone() || (settings.returns >= 0 && show.returned >= settings.returns))
+      continue;
+    *show.deadFor += passed;
+    const auto& self = scene.links->objects[show.object];
+    if (*show.deadFor < settings.returnsAfter || isSeen(self.position, settings.radius * 2))
+      continue;
+    creatures.all.Replace(i, vexxed::CreatureSettings(settings), self.position, self.degrees[1] * kRadians);
+    creatures.things->Drop(show.object);
+    scene.movements[show.character].bones.clear();
+    show = {show.object, show.character, nullptr, 0, {}, {}, 0, self.position, std::nullopt, show.returned + 1};
+    scene.reactions->Renew(show.object);
   }
 }
 
@@ -1459,6 +1490,7 @@ void MoveVexx(Scene& scene, const vexxed::CameraControls& controls, float passed
   }
   if (scene.creatures) {
     ChangeCreatures(scene);
+    BringBackCreatures(scene, passed);
     UpdateCreatures(scene, passed, controls.jumpHeld);
   }
   placed.places.clear();

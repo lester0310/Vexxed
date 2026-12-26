@@ -99,7 +99,7 @@ public:
     // The events "SpawnActor" and "Vel." of this object: it makes something new, or throws what it holds.
     virtual void Spawn(std::size_t, const LinkEvent&) {}
     virtual void Throw(std::size_t, const LinkEvent&) {}
-    // The event "jcrespawn.": this creature becomes one of another type. Change its type in LinkedLevel after the Update, then call Renew.
+    // The event "jcrespawn.": this creature becomes one of another type. If it is its own type, it is dead and comes back later. Change its type in LinkedLevel after the Update, then call Renew.
     virtual void Become(std::size_t, const std::shared_ptr<const LinkedLevel::Type>&) {}
     // Vexx goes to this level, at the object with the name `entrance`; if that is empty, to the start of the level.
     virtual void GoToLevel(const std::string& /*level*/, const std::string& /*entrance*/) {}

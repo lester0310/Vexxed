@@ -87,6 +87,8 @@ struct CreatureSettings {
   float pitchSpeed = 0;   // degrees a second, only of a Shark
   bool staysHome = false; // it stands there until it sees Vexx, and goes back afterwards
   bool isRooted = false;  // it never leaves its place
+  int returns = 0;        // so often it comes back after its death; less than 0: always
+  float returnsAfter = 0; // seconds, or later: only when nobody looks
   float safeTime = 0;     // seconds in which nothing hurts it, after it was hit
   float swingChance = 0;  // of a Yabu Guard: from 0 to 1, that it takes its axe with both hands
   float axeWait = 0;      // and seconds until it pulls it out of the ground
