@@ -100,6 +100,7 @@ public:
   void BreakFree();
   bool CanBeHurt() const;
   void Protect(bool isProtected) { m_isProtected = isProtected; } // a link does this, for example in water that is too cold for others
+  float UnhurtableFor() const { return IsDying() ? 0 : m_unhurtable; } // seconds after a hit
   // He shows the heart that he has taken for some seconds, and nothing can happen to him. At the end he becomes very small.
   void Celebrate();
   void Throw(const Vector& speed); // something pushes him, such as a steam vent: this comes to his speed

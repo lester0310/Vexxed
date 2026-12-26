@@ -85,7 +85,7 @@ static void TestLevel() {
       Group("HotPs", "", {Group("HotP", "Side", {}), Group("HotP", "Top", {Num("Bone", {-1}), Num("Pos", {0, 0, 4})})}),
       Group("LINKS", "", {Setup(Spawn("type.eff", Join({Num("HPX", {1}), Num("FollowActor", {1}), Num("OffsetRelative", {1})})))})})});
   files["data\\box.atr"] = File('r', {Group("ACTOR", "", {Str("ACTOR_CODE", "Actor"), Str("ACTOR_MESH", "Y:\\Data\\box.mtf"),
-      Group("ACTOR_VARIABLES", "", {Num("TYPE", {257}), Num("COUNTERS", {3})}),
+      Group("ACTOR_VARIABLES", "", {Num("TYPE", {257}), Num("COUNTERS", {3}), Num("HEALTH", {2})}),
       Group("MODES", "", {Group("MODE", "Open", {Group("ANIM", "", {Str("ANIM_FILE", "Y:\\Data\\open.jan"), Num("PLAY", {1})})}), Group("MODE", "Shut", {})})})});
   files["data\\group.atr"] = File('r', {Group("ACTOR", "", {Str("ACTORINSTANCES", "Y:\\Data\\group.ati")})});
   files["data\\group.ati"] = File('i', {Group("ACTOR", "Y:\\Data\\box.atr", {Num("Pos", {3, 0, 0}), Setup(Spawn("inner.eff"))})});
@@ -115,7 +115,7 @@ static void TestLevel() {
   CHECK(effects[4].target == LinkedLevel::kNone && effects[4].targetKind == LinkTarget::Player);
   CHECK(!level->objects[2].showsEffects && level->objects[2].hiddenFor == -1 && level->objects[4].hiddenFor == 0);
   const auto& box = *level->objects[2].type;
-  CHECK(box.code == "Actor" && box.kinds == 257 && box.counters == 3 && box.modes.size() == 2);
+  CHECK(box.code == "Actor" && box.kinds == 257 && box.counters == 3 && box.health == 2 && box.modes.size() == 2);
   if (box.modes.size() == 2)
     CHECK(box.modes[0].name == "Open" && box.modes[0].animation == "data\\open.jan" && !box.modes[0].repeats && box.modes[1].animation.empty());
   CHECK(level->objects[4].position[0] == 106 && level->objects[4].scale[1] == 2);

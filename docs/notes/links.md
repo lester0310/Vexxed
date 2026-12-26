@@ -295,7 +295,7 @@ own. **Inferred** here means: from the names, not from the code.
 | `Finger` | 99 | 11 | 1 | `K` 0: the source points to the target, or the other way round with `F` 1; 1 to 5: the level does. `N`, `L`: an object of another level |
 | `Hey` | 65 | 12 | 15 | Calls the code of the target with the word `M` and the number `V`; `K` 1: about the object that the source points to. In the port only [Rex](creatures.md) listens |
 | `Damage` | 21 | 26 | 42 | `Damage` of the kinds `Kind`; `Who` 7 the target, 6 the source, 3 to 5 the other one of the collision, else all of `Types` in `Radius`, down to `EdgeDamage` |
-| `PostWW` | 86 | 2 | 0 | Picture effect: the view moves like under water; `A` bits 1 start, 2 stop; `rs`, `ws`. **Inferred** from the names, like the next ones |
+| `PostWW` | 86 | 2 | 0 | The picture under water: `A` bits 1 start, 2 stop; `C` the colour, red in the lowest byte. `rs` and `ws` change nothing, see [swimming.md](swimming.md) |
 | `Turn on collision` | 79 | 6 | 0 | Solid again |
 | `jcrespawn.` | 0 | 82 | 0 | A creature begins again, as another type if `R` names one: see [creatures.md](creatures.md), "Day and night" |
 | `Hold` | 72 | 1 | 0 | It does not go to other places for `P1F` seconds, below 0 until `Release`. The setting `Hold` does the same from the start |
@@ -305,7 +305,7 @@ own. **Inferred** here means: from the names, not from the code.
 | `TimeWarp` | 50 | 0 | 0 | Changes how fast time runs in the level: for `D` real seconds (below 0: until the next event, 0: as usual) with the speed `O`. `C` is the speed for the cameras. Texts, countdowns and the display keep the real time |
 | `Reset` | 41 | 6 | 0 | The target is as at the start |
 | `RegSrng` | 46 | 0 | 0 | Springs between objects: `Id`, `Mass`, `Damping` |
-| `PostRB` | 42 | 1 | 0 | Picture effect: blur to the outside. **Inferred** |
+| `PostRB` | 42 | 12 | 0 | The picture turns blurred and coloured, while a shattersphere tells something: `A` bits 1 start, 2 stop; `C` the colour |
 | `ParR` | 7 | 35 | 0 | `A` 0: ends the effects of the target as if it were removed |
 | `MemU.` | 39 | 0 | 0 | Memory card: `A` what to do |
 | `Force impulse` | 32 | 4 | 1 | Pushes all of `Types` in `Rad` away from the source, or with `FrcX`, `FrcY`, `FrcZ` |
@@ -349,6 +349,11 @@ Vexx's blows are balls that go from one point to another, and reach objects as t
 kicks, and 128 is the ground blast. Each attack counts once for each object. Shatterspheres, lids, windows and buttons work this way.
 
 - TODO: objects with health that is not a creature's: the causes `Damage` and `Died` do not come. Burning ropes need that.
+- `PostRB`: the finished picture is drawn eight times, turned by -3 to 2.25 degrees, each with an opacity of a quarter (`RadialBlurFullscreenEffectPS2.cpp`; the port's code
+  is in `src/video/picture_effects.cpp`). `PostMB` (4 times) and `PostSH` (3 times) are missing.
+- `Damaged` and `Died`: also for objects that are not creatures, if they have `health` and a link for one of the two. Each blow of Vexx takes its damage from it. Seen:
+  the four ropes in Rib City; after each one a block comes down, and the four are a staircase. Not seen: the two targets (`DummyEnemy.atr`) in `ac3`. Fire and
+  creatures do not damage objects yet, and the smallest damage that counts (`mindamage`) is not read.
 - `TimeWarp`: shatterspheres slow the level down to a tenth while they tell something. In the original each object has its kind of time: the usual, that
   of the cameras (`Camera.cpp`), or the real one (`VexxTextMessage.cpp`, `GameHUD.cpp`, `CountdownDisplay.cpp`). TODO: the camera behind Vexx still has the
   usual one here.

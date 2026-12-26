@@ -332,6 +332,11 @@ double LinkParameters::Number(std::string_view name, double other) const {
 }
 int LinkParameters::Integer(std::string_view name, int other) const { return Whole(Number(name, other)); }
 std::uint32_t LinkParameters::Bits(std::string_view name) const { return ToBits(Number(name)); }
+Vector LinkParameters::Color(std::string_view name) const {
+  const std::uint32_t bits = Bits(name);
+  const auto part = [&](int shift) { return static_cast<float>(bits >> shift & 255) / 255; };
+  return {part(0), part(8), part(16)};
+}
 const std::string& LinkParameters::Text(std::string_view name) const {
   static const std::string empty;
   const Value* value = Find(name);

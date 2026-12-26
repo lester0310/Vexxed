@@ -13,6 +13,7 @@
 // predefined_link_conditionals.cpp and link_event_parameters.cpp of Vexx Decompiled. See docs/notes/links.md.
 #pragma once
 
+#include "files/vector.hpp"
 #include "compiled_text.hpp"
 
 #include <cstddef>
@@ -77,6 +78,7 @@ class LinkParameters {
   double Number(std::string_view name, double other = 0) const;
   int Integer(std::string_view name, int other = 0) const;
   std::uint32_t Bits(std::string_view name) const;
+  Vector Color(std::string_view name) const; // red, green and blue from 0 to 1; red is in the lowest byte
   const std::string& Text(std::string_view name) const;
   bool Has(std::string_view name) const { return Find(name) != nullptr; }
 

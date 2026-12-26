@@ -83,7 +83,7 @@ public:
     Vector from{}, to{};
     float radius = 0;
     int attack = 0, number = 0;
-    bool hasDamage = true;
+    float damage = 0;
     std::uint32_t vexx = 0; // his id
   };
   void Feel(const ObjectBlow& strike);
@@ -138,6 +138,7 @@ private:
     bool hasMoved = false; // it may carry him
     bool feelsStrikes = false;
     int struck = 0; // the number of the last one
+    float health = 0; // of an object that is not a creature
   };
   struct Effect {
     EffectStart start;

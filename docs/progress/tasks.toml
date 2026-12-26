@@ -200,7 +200,7 @@ goal = "One level can be played from start to finish."
   [[milestone.task]]
   title = "Levels react to Vexx"
   status = "doing"
-  note = "Doors open, lifts and platforms follow their paths and carry him, machines turn, objects appear and vanish, and what was changed stays changed. Platforms sink under his weight, steam vents throw him up, and some platforms fall under him and come back later. Flames, spikes, presses and the depth below a level hurt him, and after the last life the game is over. Objects such as shatterspheres feel his blows, links can slow down time, and countdowns run on the screen. Missing: platforms that tilt, rods of machines, sliding along paths, currents, and water that is turned on or off."
+  note = "Doors open, lifts and platforms follow their paths and carry him, machines turn, objects appear and vanish, and what was changed stays changed. Platforms sink under his weight, steam vents throw him up, and some platforms fall under him and come back later. Flames, spikes, presses and the depth below a level hurt him, and after the last life the game is over. Objects such as shatterspheres feel his blows, links can slow down time, countdowns run on the screen, and the picture sways under water. Missing: platforms that tilt, rods of machines, sliding along paths, currents, and water that is turned on or off."
 
   [[milestone.task]]
   title = "Particles and effects"
@@ -229,7 +229,13 @@ goal = "One level can be played from start to finish."
   note = "After a heart, Vexx goes to the Hall of Heroes, new doors open, the player chooses the next heart, and Vexx walks through the rift into its world and back without a break. The inventory shows all hearts (docs/notes/hub.md). All nine rifts lead to their worlds. Missing: the end with 60 hearts was not tried."
 
   [[milestone.task]]
-  title = "Suits and gliding"
+  title = "Vexx's three powers: stone, wings and swimming"
+  status = "done"
+  done = "2026-12-26"
+  proof = "tests/powers_test.cpp passes; pictures of the port show stone and wings in Dragonsreach and swimming in the igloo. Not compared with the running original. See docs/notes/powers.md"
+
+  [[milestone.task]]
+  title = "Powers: the last scene (powerup_finale), and the end of slow time when the wings go"
   status = "todo"
 
   [[milestone.task]]
