@@ -22,6 +22,7 @@
 #include "files/sound.hpp"
 #include "files/texture.hpp"
 #include "game/camera_shots.hpp"
+#include "game/screen_shake.hpp"
 #include "game/level_effects.hpp"
 #include "game/link_runner.hpp"
 #include "game/sky.hpp"
@@ -128,6 +129,8 @@ bool HandleEvents(bool& paused, vexxed::CameraInput& input) {
 constexpr char kSplashScreen[] = "data/textures/frontend/splashscreen.tgax";
 constexpr char kSaveMenu[] = "data/levels/frontend/memorycard/ingamesave/ingamesave.atr";
 constexpr char kPauseMenu[] = "data/levels/frontend/pause_screen/pause_screen.atr";
+// After 10 seconds it clears what was reached, and goes to the start of the program.
+constexpr char kGameOver[] = "data/levels/huds/gameover/gameover.atr";
 constexpr char kFirstMenu[] = "data/levels/frontend/legalscreen/legalscreen.atr";
 constexpr char kFont[] = "data/fonts/jinx24font.fnt"; // the default font: the first one in the game's fontindex.txt
 
@@ -279,6 +282,8 @@ std::shared_ptr<vexxed::GameDisc> OpenDisc(const std::string& path, std::string&
   return disc;
 }
 
+float AnyNumber(float low, float high) { return low + (high - low) * static_cast<float>(std::rand()) / static_cast<float>(RAND_MAX); }
+
 struct Scene {
   std::optional<vexxed::Texture> picture;
   std::optional<vexxed::Font> font;
@@ -405,7 +410,10 @@ struct Scene {
   std::optional<Door> door; // Vexx has gone through it
   enum class Saving { No, Wanted, Now };
   Saving saving = Saving::No; // the game, after he has taken a heart
+  bool isGameOver = false;    // he has lost his last life
+  bool hasGameOver = false;   // there are menus that can show that
   vexxed::ScreenFlashes flashes;
+  vexxed::ScreenShakes shakes;
   Sky sky;
   struct Spots { // below characters and objects
     vexxed::SpotShadows all;
@@ -779,7 +787,7 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
           return;
         vexxed::Play& play = scene.vexx->play;
         if (order.position || order.degrees)
-          play.Put(order.position.value_or(play.Get().position), order.degrees ? (*order.degrees + 180) * kRadians : play.Get().yaw);
+          play.Put(order.position.value_or(play.Get().position), order.degrees ? *order.degrees * kRadians : play.Get().yaw);
         const vexxed::Vector back = play.Get().Forward() * -1, up{0, 1, 0}, right = Cross(up, back);
         vexxed::Vector speed = play.Get().velocity;
         const vexxed::Vector axes[] = {right, up, back};
@@ -787,24 +795,30 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
           if (order.speed[i])
             speed = speed + axes[i] * (*order.speed[i] - Dot(speed, axes[i]));
         play.SetSpeed(order.isHeld ? vexxed::Vector{} : speed);
+        if (order.isHeld)
+          play.Stay();
+        if (order.push != vexxed::Vector{})
+          play.Throw(order.push);
+      },
+      [&scene](std::size_t object, float amount, vexxed::HarmKind kind) {
+        return scene.vexx && scene.vexx->play.Harm(scene.vexx->settings, scene.reactions->Links().Get(object).position, amount, kind, [] { return AnyNumber(0, 1); });
       },
       [&scene](float health) {
         if (scene.vexx)
           scene.vexx->play.SetHealth(std::min(scene.vexx->play.Get().health + health, vexxed::Vexx::kMostHealth));
-      },
-      [&scene](std::size_t object, float damage) {
-        if (scene.vexx)
-          scene.vexx->play.Hurt(scene.vexx->settings, scene.reactions->Links().Get(object).position, damage);
       },
       [&scene](const std::string& mode) {
         if (scene.vexx && vexxed::SameName(mode, "activate_shaman"))
           scene.vexx->play.Celebrate();
         else if (scene.vexx && vexxed::SameName(mode, "pulse_jump")) // through a door above him
           scene.vexx->play.JumpHigh(scene.vexx->settings);
-        // TODO: "fake_run", with which he runs into a door
+        else if (scene.vexx && (vexxed::SameName(mode, "fake_run") || vexxed::SameName(mode, "idle")))
+          scene.vexx->play.FakeRun(vexxed::SameName(mode, "fake_run"));
       },
       [&scene](std::size_t object, const vexxed::LinkEvent& event) {
-        if (event.kind == vexxed::EventKind::Camera && scene.shots)
+        if (event.kind == vexxed::EventKind::ScreenShake)
+          scene.shakes.Start(event.parameters, scene.reactions->Links().Get(object).position, AnyNumber);
+        else if (event.kind == vexxed::EventKind::Camera && scene.shots)
           scene.shots->Handle(event);
         else if (scene.stage)
           scene.stage->Handle(object, event);
@@ -905,6 +919,8 @@ public:
       return Name(event.parameters.Text("name"));
     if (event.kind == vexxed::EventKind::VexxDamage)
       return Strike(event.parameters);
+    if (event.kind == vexxed::EventKind::ScreenShake)
+      return m_scene.shakes.Start(event.parameters, m_scene.vexx->play.Get().position, AnyNumber);
     auto& effects = *m_scene.vexxEffects;
     for (const auto& start : vexxed::MakeEffects(*m_scene.links, effects.object, event)) {
       const auto number = effects.numbers.find(start.file);
@@ -927,7 +943,7 @@ public:
     return StartsInNewGame({condition}, vexxed::LinkCause::Rule::All);
   }
   std::string_view Mode() const override { return vexxed::ModeName(m_scene.vexx->play.Get().action); }
-  float Random(float low, float high) override { return low + (high - low) * static_cast<float>(std::rand()) / static_cast<float>(RAND_MAX); }
+  float Random(float low, float high) override { return AnyNumber(low, high); }
 
 private:
   // CJinxAttackEvent and ApplyPlayerAttack in PlayerAttack.cpp: the blows of one attack follow each other, and what is between
@@ -1732,15 +1748,17 @@ void MoveVexx(Scene& scene, const vexxed::CameraControls& controls, float passed
 void UpdateLife(Scene& scene) {
   auto& play = scene.vexx->play;
   auto& links = scene.reactions->Links();
+  play.SetLastLife(scene.hasGameOver && links.Saved(kGameValues, kLives) == 1);
   const bool hasDied = play.TakeDeath();
   if (hasDied) {
-    // TODO: without lives, the game is over and starts again with nothing.
     const auto first = scene.firstValues ? scene.firstValues->find({kGameValues, kLives}) : vexxed::LevelLinks::SavedValues::const_iterator();
     const int lives = links.Saved(kGameValues, kLives), full = scene.firstValues && first != scene.firstValues->end() ? first->second : 5;
-    links.SetSaved(kGameValues, kLives, lives > 1 ? lives - 1 : full);
-    scene.door = Scene::Door{}; // the same level again
+    scene.isGameOver = lives == 1 && scene.hasGameOver;
+    links.SetSaved(kGameValues, kLives, lives > 1 ? lives - 1 : scene.isGameOver ? 0 : full);
+    if (!scene.isGameOver)
+      scene.door = Scene::Door{}; // the same level again
   }
-  links.SetSaved(kGameValues, kHealth, static_cast<int>(hasDied ? vexxed::Vexx::kMostHealth : play.Get().health));
+  links.SetSaved(kGameValues, kHealth, static_cast<int>(hasDied && !scene.isGameOver ? vexxed::Vexx::kMostHealth : play.Get().health));
   for (const auto& change : play.Changes())
     if (change.from == vexxed::Vexx::Action::Celebrate)
       scene.saving = Scene::Saving::Wanted;
@@ -1761,6 +1779,7 @@ void KeepHeart(Scene& scene, vexxed::Menus* menus) {
     scene.stage->RemoveBars();
   if (scene.shots)
     scene.shots.emplace(*scene.links); // the camera is as usual again
+  scene.shakes = {};
   scene.flashes = {};
   scene.flashes.Start({{}, 1, 0, 0, 1});
 }
@@ -2117,7 +2136,15 @@ void UpdateStage(Scene& scene, const vexxed::CameraControls& controls, float pas
   const Matrix usual = scene.vexx->play.View();
   const Vector ahead{-usual[2][0], -usual[2][1], -usual[2][2]};
   const Vector eye = FlyingCamera::FromView(usual, 1).eye;
-  const auto shot = scene.shots->Update(passed, scene.reactions->Links(), {eye, eye + ahead * Length(body.position - eye)});
+  const CameraShots::Shot own{eye, eye + ahead * Length(body.position - eye)};
+  auto shot = scene.shots->Update(passed, scene.reactions->Links(), own);
+  if (!scene.shakes.IsEmpty()) {
+    if (!shot)
+      shot = own;
+    const Matrix now = shot->View();
+    const auto [right, up] = scene.shakes.Update(passed, shot->eye, AnyNumber);
+    shot->lookAt = shot->lookAt + Vector{now[0][0], now[0][1], now[0][2]} * right + Vector{now[1][0], now[1][1], now[1][2]} * up;
+  }
   if (shot)
     SetUpInnerCamera(shot->View(), FarthestView(scene), view, shot->fieldOfView);
 }
@@ -2622,6 +2649,9 @@ int main(int argc, char* argv[]) {
       if (!wasOpen && scene.vexx && scene.PlayerMovesVexx() && (pressed & (vexxed::MenuButton::kStart | vexxed::MenuButton::kPause)) != 0)
         menus->Open(kPauseMenu);
       KeepHeart(scene, menus);
+      scene.hasGameOver = true;
+      if (std::exchange(scene.isGameOver, false))
+        menus->Open(kGameOver);
       if (wasOpen || menus->IsOpen())
         input = {};
       input.changePlaying = false;

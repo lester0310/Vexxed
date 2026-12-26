@@ -44,8 +44,9 @@ void LevelLinks::TakePickups() {
       if (!m_objects[pickup].state.IsSolid() || !IsTouched(pickup))
         continue;
       constexpr float kOfMonster = 2;
-      m_output->HurtVexx(pickup, type.touchDamage > 0 ? type.touchDamage : kOfMonster);
-      if (type.touchDamage <= 0) // that of the monster explodes
+      const HarmSettings& harm = m_level.objects[pickup].harm;
+      m_output->HurtVexx(pickup, harm.HurtsVexx() ? std::max(harm.touch, harm.entry) : kOfMonster, harm.kind);
+      if (!harm.HurtsVexx()) // that of the monster explodes
         Handle(pickup, TriggerByVexx(CauseKind::Collided));
       continue;
     }
@@ -200,6 +201,8 @@ void LevelLinks::Fly(std::size_t object, float seconds) {
   State& state = m_objects[object].state;
   state.speed[1] -= kGravity * m_objects[object].gravity * seconds;
   const Vector way = state.speed * seconds;
+  if (const Platform* platform = PlatformOf(object); platform && LandsPlatform(*platform, way))
+    return;
   const auto& balls = m_level.objects[object].type->balls;
   const auto bump = state.isSolid && !balls.empty() ? m_output->FindBump(state.position, way, balls[0].radius * state.scale[0]) : std::nullopt;
   state.position = state.position + way * (bump ? bump->part : 1);

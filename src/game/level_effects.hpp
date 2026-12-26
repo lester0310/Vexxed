@@ -19,6 +19,8 @@
 #include "files/paths.hpp"
 #include "files/way_points.hpp"
 #include "game/level_fog.hpp"
+#include "game/harm.hpp"
+#include "game/platform.hpp"
 #include "game/level_lights.hpp"
 #include "game/shadows.hpp"
 
@@ -78,7 +80,6 @@ struct LinkedLevel {
     std::vector<HotPoint> hotPoints;
     std::vector<Ball> balls; // only of pickups, and of Yabu's fire
     float gravity = 0;       // of the usual one. Only spares fall.
-    float touchDamage = 0;   // of a region: what Vexx loses in it
     TypeLinks links;
     std::optional<TextPart> creature; // all its settings, if its code starts with "Creature:" or "Bosses:"
     std::optional<TextPart> widget;   // the same for a text or picture of a menu: its code is "Widget"
@@ -93,6 +94,8 @@ struct LinkedLevel {
     // False if the object is hidden or invisible at first. Its effects run, but are not drawn until it is shown.
     bool showsEffects = true;
     RegionSettings region{}; // only for regions
+    PlatformSettings platform{};
+    HarmSettings harm{};
     float hiddenFor = 0; // seconds that it is hidden at first; below 0 until something shows it
     float heldFor = 0;   // seconds that it does not move at first; below 0 until something releases it
     bool isRendered = true, isSolid = true; // these settings; not whether it has a model or a shape

@@ -203,7 +203,7 @@ void Vexx::MoveOnGround(const SolidWorld& world, Vector movement) {
   Settle(world);
   // In a corner that is narrower than he is, the walls can keep him from touching the ground again.
   constexpr float kStayed = 0.01f;
-  if (!onGround && Length(m_edge) == 0 && Length(position - start) < kStayed) {
+  if (!onGround && Length(m_edge) == 0 && Length(position - start) < kStayed && FindBodyHit(world, start, {0, -kStepHeight, 0})) {
     position = start;
     onGround = true;
   }
@@ -648,6 +648,8 @@ std::optional<std::array<Vector, 2>> Vexx::PullUpEnds() const {
 }
 
 Vector Vexx::CameraTarget() const {
+  if (action == Action::FallToDeath)
+    return {position[0], m_fallHeight, position[2]};
   const auto ends = PullUpEnds();
   if (!ends)
     return position;
@@ -763,7 +765,7 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
     const Vector before = position;
     m_wall.reset();
     Suffer(settings);
-    if (onGround && action != Action::KnockedBack) {
+    if (onGround && action != Action::KnockedBack && action != Action::Burn && action != Action::FallToDeath) {
       velocity[1] = 0;
       MoveOnGround(world, velocity * kStep);
     } else {
@@ -773,7 +775,7 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
       if (onGround && action == Action::KnockedBack)
         Change(Action::KnockedBackLand);
     }
-    if (action != Action::Die && world.FindWater(position))
+    if (!IsDying() && world.FindWater(position))
       EnterWater(world, onGround);
     return EndStep(before);
   }
@@ -1060,6 +1062,7 @@ Clip Vexx::CurrentClip(const VexxSettings& settings) const {
            : action == Action::LongJump   ? Clip::LongJump
                                           : Clip::WallJump;
   case Action::Fall:
+  case Action::FallToDeath:
   case Action::WallJumpFall:
     return m_fallTime >= settings.panicTime && velocity[1] < -10 ? Clip::Panic : Clip::Fall;
   case Action::LandHard:
@@ -1160,6 +1163,10 @@ Clip Vexx::CurrentClip(const VexxSettings& settings) const {
     return Clip::Struggle;
   case Action::BreakFree:
     return Clip::BreakFree;
+  case Action::Burn:
+    return Clip::Burn;
+  case Action::FakeRun:
+    return Clip::FakeRun;
   case Action::Die:
     return Clip::Die;
   case Action::Celebrate:

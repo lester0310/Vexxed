@@ -115,6 +115,8 @@ public:
     Vector scale{1, 1, 1};
     Showing showing;
     RegionSettings region;
+    PlatformSettings platform;
+    HarmSettings harm;
     PathSettings path;
     LevelFog fog;
     std::optional<LevelLight> light;
@@ -188,6 +190,7 @@ public:
       object.type = type->shared;
       object.scale = type->scale;
       object.region = type->region;
+      object.harm = type->harm;
       object.shadow = type->shadow;
       object.own = type->own;
       object.opacity = type->showing.opacity;
@@ -230,6 +233,11 @@ private:
     if (const TextPart* modes = actor->Find("modes"))
       ReadModes(*modes, out.modes);
     type.scale = out.scale = ReadVector(*actor, "scale", type.scale);
+    if (const TextPart* bounds = actor->Find("actor_mesh_bounds"); bounds && bounds->numbers.size() >= 6)
+      for (std::size_t i = 0; i < 3; ++i) {
+        type.platform.middle[i] = Real(bounds->numbers[i]);
+        type.platform.size[i] = Real(bounds->numbers[i + 3]);
+      }
     if (const TextPart* points = actor->Find("hotps"))
       for (const TextPart& point : points->parts)
         if (point.name == "hotp") {
@@ -243,11 +251,10 @@ private:
       else if (part.name == "actor_variables") {
         type.showing.Apply(part);
         Apply(part, type.region);
+        type.platform.Apply(part);
+        type.harm.Apply(part);
         Apply(part, type.own);
         out.gravity = Real(ReadNumber(part, "gravity", 0));
-        constexpr int kVexx = 8;
-        if ((static_cast<int>(ReadNumber(part, "ad_ty", 0)) & kVexx) != 0)
-          out.touchDamage = Real(std::max(ReadNumber(part, "ad_td", 0), ReadNumber(part, "ad_ed", 0)));
         type.path.Apply(part);
         type.fog.Apply(part);
         type.shadow.Apply(part);
@@ -304,6 +311,8 @@ private:
     object.links = ReadLinks(part);
     Showing showing = type->showing;
     object.region = type->region;
+    object.platform = type->platform;
+    object.harm = type->harm;
     object.shadow = type->shadow;
     object.own = type->own;
     PathSettings path = type->path;
@@ -311,6 +320,8 @@ private:
     if (const TextPart* settings = part.Find("actor_variables")) {
       showing.Apply(*settings);
       Apply(*settings, object.region);
+      object.platform.Apply(*settings);
+      object.harm.Apply(*settings);
       Apply(*settings, object.own);
       path.Apply(*settings);
       object.shadow.Apply(*settings);

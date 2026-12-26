@@ -6,6 +6,7 @@
 // functions. Only the calculation, so that it can be tested without a window.
 #pragma once
 
+#include "game/harm.hpp"
 #include "collision/solid_world.hpp"
 #include "files/vector.hpp"
 #include "player/ledge_hands.hpp"
@@ -15,6 +16,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <optional>
 
 namespace vexxed {
@@ -52,7 +54,10 @@ public:
     Dangle, // something holds him in the air
     Shocked,
     Struggle, BreakFree, // something holds him, and he gets free
+    Burn,                // he has touched fire, and jumps
+    FakeRun,             // links move him, for example through a door
     Die,
+    FallToDeath, // below the level
     Celebrate // he has a new heart, and disappears
   };
 
@@ -77,6 +82,9 @@ public:
   // `source`: what hurts him, or `thrown`: the speed with which he flies away. For some time afterwards nothing hurts him again.
   void Hurt(const VexxSettings& settings, const Vector& source, float damage, const std::optional<Vector>& thrown = std::nullopt);
   void HangAt(const Vector& place); // as long as this is called; then he falls
+  // Fire and falls, see HarmKind. `chance`: from 0 to 1. False: nothing happened to him
+  bool Harm(const VexxSettings& settings, const Vector& source, float damage, HarmKind kind, const std::function<float()>& chance);
+  void FakeRun(bool runs); // false: he stands still again
   void Shock(); // for some time he can do nothing
   void Struggle(bool isStrong); // against what holds him
   void BreakFree();
@@ -84,9 +92,10 @@ public:
   bool CanBeHurt() const;
   // He shows the heart that he has taken for some seconds, and nothing can happen to him. At the end he becomes very small.
   void Celebrate();
+  void Throw(const Vector& speed); // something pushes him, such as a steam vent: this comes to his speed
   void JumpHigh(const VexxSettings& settings); // as after crouching, also if he does not stand
   float Size() const; // usually 1
-  bool IsDying() const { return action == Action::Die || action == Action::Drown; }
+  bool IsDying() const { return action == Action::Die || action == Action::FallToDeath || action == Action::Drown; }
   void Bounce(const VexxSettings& settings, bool isHigh); // off something that he fell on
   void Push(const Vector& speed); // for a moment, and only if nothing is in the way
   bool IsFallingDown() const { return !onGround && velocity[1] < 0 && (IsJumping() || IsFalling() || action == Action::FlareKick || action == Action::Dive || action == Action::CancelJump); }
@@ -222,7 +231,7 @@ private:
 
   // vexx_hurts.cpp
   void Suffer(const VexxSettings& settings);
-  bool IsSuffering() const { return action >= Action::Flinch && action <= Action::Die; }
+  bool IsSuffering() const { return action >= Action::Flinch && action <= Action::FallToDeath; }
   static constexpr float kWaitsDead = 1; // seconds
   static constexpr float kCelebrates = 5.5f; // until the game would be saved
 
@@ -314,6 +323,7 @@ private:
   float m_pullUpPart = 0;       // how much of it is done, from 0 to 1
   float m_pullUpHeight = 0;     // how much higher he is at the end
   float m_pushBackTime = 0;     // how long he still moves backward, out from under something low
+  float m_fallHeight = 0; // where he began to fall to his death
   float m_swimForce = 0, m_lastSwimForce = 0; // the second one: a step earlier
   std::array<Stroke, 5> m_strokes{};          // at the surface, their forces add up
   float m_sinceStroke = 1000;

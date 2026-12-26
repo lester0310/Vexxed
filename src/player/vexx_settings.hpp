@@ -22,7 +22,7 @@ enum class Clip {
   PoleIdleLeft, PoleIdleRight, PoleClimb, PoleDownLeft, PoleDownRight, PoleOnto, PoleLand, PoleSit,
   Slash1, Slash2, Slash3, Charge, ChargeHold, Smash, ChargedSmash, Launch, Uppercut, FlareKick, GroundBlast, CancelJump, Dive, DiveLand,
   SurfaceIdle, SurfaceSwim, WaterIdle, WaterSwim, WaterSwimUp, WaterSwimDown, LeapToShore, Drown,
-  Flinch, FlinchBackwards, KnockedBack, KnockedBackLand, GetUp, Dangle, Shocked, Struggle, BreakFree, Die, Celebrate, Count
+  Flinch, FlinchBackwards, KnockedBack, KnockedBackLand, GetUp, Dangle, Shocked, Struggle, BreakFree, Burn, FakeRun, Die, Celebrate, Count
 };
 inline constexpr std::size_t kClips = static_cast<std::size_t>(Clip::Count);
 
@@ -135,6 +135,7 @@ struct VexxSettings {
   // Without a turn for so many seconds he loses some of it again.
   float heldTime = 0.3f, breakValue = 10, struggleValue = 3, breakIncrease = 1, breakDecrease = 1, breakDecreaseTime = 0.5f;
   float shockedTime = 1.5f;
+  float leastBurnRise = 13, mostBurnRise = 13, leastBurnSpeed = 5, mostBurnSpeed = 10; // of the jump when he touches fire
   float unhurtableTime = 3;                // after he was hurt
   float flinchSpeed = 8, flinchTime = 0.35f; // away from what hurt him, and how long until he stands
 

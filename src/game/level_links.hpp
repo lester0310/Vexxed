@@ -13,6 +13,7 @@
 // docs/notes/links.md tells which causes and events work.
 #pragma once
 
+#include "game/platform.hpp"
 #include "files/matrix.hpp"
 #include "files/vector.hpp"
 #include "game/level_effects.hpp"
@@ -109,8 +110,9 @@ public:
     virtual void Say(std::size_t, const std::string& /*message*/) {} // the event "Hey" to this object
     // The event "jcrespawn.": this creature becomes one of another type. If it is its own type, it is dead and comes back later. Change its type in LinkedLevel after the Update, then call Renew.
     virtual void Become(std::size_t, const std::shared_ptr<const LinkedLevel::Type>&) {}
+    // `kind`: see HarmKind. False: nothing can hurt him just now.
+    virtual bool HurtVexx(std::size_t /*by*/, float /*amount*/, HarmKind) { return false; }
     virtual void Heal(float) {}                   // Vexx
-    virtual void HurtVexx(std::size_t, float /*damage*/) {} // this object does
     virtual void ChangeVexx(const std::string& /*mode*/) {} // he shall do this
     // What an object with this radius hits on its way, and how far it comes, from 0 to 1
     struct Bump {
@@ -140,7 +142,8 @@ public:
       std::optional<float> degrees;
       std::array<std::optional<float>, 3> speed; // to his right, up, and backwards
       bool isHeld = false;                       // he stays where he is, even in the air
-      bool IsEmpty() const { return !position && !degrees && !speed[0] && !speed[1] && !speed[2] && !isHeld; }
+      Vector push{};                             // a speed that comes to his own, such as from a steam vent
+      bool IsEmpty() const { return !position && !degrees && !speed[0] && !speed[1] && !speed[2] && !isHeld && push == Vector{}; }
     };
     virtual void OrderVexx(const VexxOrder&) {}
     // For scenes: the events "Camera", "jmsg" (a text) and "jhud" (bars above and below the picture)
@@ -280,6 +283,37 @@ private:
     std::vector<std::size_t> added, removed; // in m_regions: parts of it, and holes in it
   };
 
+  struct Platform {
+    std::size_t object;
+    const PlatformSettings* settings;
+    Sinker sinker;
+    float untilEntered = 0, untilLeft = 0; // seconds until it answers; 0: it does not wait
+  };
+
+  // Platforms: see level_platforms.cpp
+  Platform* PlatformOf(std::size_t object); // null if it does nothing
+  void EnterPlatform(std::size_t object);
+  void LeavePlatform(std::size_t object);
+  void AnswerEntering(Platform& platform);
+  void AnswerLeaving(Platform& platform);
+  void DropPlatform(const Platform& platform);
+  bool LandsPlatform(const Platform& platform, const Vector& way); // it falls this way, and something stops it
+  bool BringPlatformBack(const Platform& platform); // false: Vexx is in its place
+  bool IsVexxInside(const Platform& platform) const;
+  void UpdatePlatforms(float seconds);
+
+  // Objects that hurt Vexx: see level_harms.cpp
+  struct Harm {
+    std::size_t object;
+    const HarmSettings* settings;
+    std::size_t region = kNone; // in m_regions; kNone: something solid
+    float untilNext = 0;        // seconds until it can hurt again
+    bool isTouched = false;
+  };
+  void HurtVexx(Harm& harm, float amount);
+  void UpdateHarms(float seconds);
+  void PushVexx(std::size_t self, const LinkParameters& values);
+
   void Handle(std::size_t object, const LinkTrigger& trigger);
   void Handle(std::size_t object, CauseKind kind);
   LinkTrigger TriggerByVexx(CauseKind kind) const;
@@ -387,6 +421,9 @@ private:
   std::vector<std::size_t> m_dayObjects, m_historyObjects, m_buttonObjects;
   Buttons m_buttons;
   Output::VexxOrder m_order; // since the last frame
+  std::vector<Platform> m_platforms;
+  std::vector<Harm> m_harms;
+  float m_fallSpeed = 0; // Vexx's speed upwards in the frame before
   std::size_t m_focus = kNone;
   int m_language = 2; // British
   const SavedValues* m_firstValues = nullptr;

@@ -70,8 +70,7 @@ a fall that costs a life. **Not seen:** an extra life, and 100 shards.
 - **The way to the hub** after a heart, and the choice of the next one. A heart that he has already cannot be taken again.
 - `fnc` 14 also resets the values that are not marked `(save)`. The port only forgets the instance values.
 - The heart for 100 shards is lost if the level begins again before he takes it.
-- **Without lives** the original shows that the game is over. The port gives him 5 again.
-- Regions of the kind `DeathFall` do not kill; he dies when he falls out of the level.
+- **The last life**: see "Things that hurt Vexx" in [links](links.md).
 - The bar for the power of his claws (`game.hst` 96, 97) is not shown.
 - While he takes a heart: the lightning on his hands, the light of his glove, and moving up and down by 0.2 m.
 - He does not blink while nothing can hurt him.

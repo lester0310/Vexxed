@@ -195,6 +195,8 @@ LevelLinks::LevelLinks(const LinkedLevel& level, std::uint32_t seed, SavedValues
       object.gravity = type.creature ? 0 : type.gravity; // creatures fall on their own
       m_spares.push_back(i);
     }
+    if (from.platform.DoesSomething())
+      m_platforms.push_back({i, &from.platform, Sinker(from.platform)});
     if (!type.balls.empty())
       m_pickups.push_back(i);
     if (from.id != 0)
@@ -210,7 +212,9 @@ LevelLinks::LevelLinks(const LinkedLevel& level, std::uint32_t seed, SavedValues
     const auto shape = type.code == "BoxRegion" || type.code == "SplitRegion" ? Region::Shape::Box :
                        type.code == "SphereRegion" ? Region::Shape::Sphere : Region::Shape::Cylinder;
     if (shape != Region::Shape::Cylinder || type.code == "CylinderRegion") // TODO: ComplexRegion has the shape of its model
-      m_regions.push_back({i, shape, Invert(from.place).value_or(Matrix{}), has(CauseKind::Entered) || has(CauseKind::Exited) || (from.isSpare && type.touchDamage > 0), false, {}, {}, {}});
+      m_regions.push_back({i, shape, Invert(from.place).value_or(Matrix{}), has(CauseKind::Entered) || has(CauseKind::Exited) || from.harm.HurtsVexx(), false, false, {}, {}});
+    if (from.harm.HurtsVexx() && !(from.isSpare && !type.balls.empty())) // TakePickups looks after Yabu's fire
+      m_harms.push_back({i, &from.harm, !m_regions.empty() && m_regions.back().object == i ? m_regions.size() - 1 : kNone});
   }
 }
 
@@ -240,6 +244,8 @@ std::set<std::string> LevelLinks::FindTextFiles(const LinkedLevel& level) {
 }
 
 bool LevelLinks::FeelsTouch(const LinkedLevel::Object& object) {
+  if (object.platform.DoesSomething() || object.harm.HurtsVexx())
+    return true;
   for (const LinkSet* links : {&object.links, &object.type->links.links})
     if (links->Has(CauseKind::Collided) || links->Has(CauseKind::EmbarkedBy) || links->Has(CauseKind::DisembarkedBy))
       return true;
@@ -332,6 +338,9 @@ void LevelLinks::Update(float seconds, const Visitor* vexx, float day, Output& o
       ReadVexx();
     UpdateRegions();
     UpdateTouches();
+    m_fallSpeed = m_vexx.velocity[1];
+    UpdatePlatforms(seconds);
+    UpdateHarms(seconds);
     TakePickups();
   }
   // Those that are added meanwhile stand at the end, and begin with the next frame.
@@ -513,9 +522,6 @@ void LevelLinks::UpdateRegions() {
       Handle(region.object, TriggerByVexx(CauseKind::Exited));
   }
   for (const std::size_t object : entered) {
-    // TODO: all other regions that hurt, and again after a while
-    if (const float damage = m_level.objects[object].type->touchDamage; damage > 0 && m_level.objects[object].isSpare)
-      m_output->HurtVexx(object, damage);
     Handle(object, TriggerByVexx(CauseKind::Entered));
   }
 }
@@ -535,6 +541,10 @@ void LevelLinks::UpdateTouches() {
   if (m_vexx.ground == m_ground)
     return;
   const std::size_t before = std::exchange(m_ground, m_vexx.ground);
+  if (before != kNone)
+    LeavePlatform(before);
+  if (m_ground != kNone)
+    EnterPlatform(m_ground);
   if (carries(before))
     Handle(before, TriggerByVexx(CauseKind::DisembarkedBy));
   if (carries(m_ground))
@@ -767,6 +777,10 @@ void LevelLinks::Happen(std::size_t self, const LinkEvent& event, std::uint32_t 
     return m_output->Strike(self, event);
   if (event.kind == EventKind::SpawnActor && !HasSpares(LinkedLevel::SpawnedFile(event)))
     return m_output->Spawn(self, event);
+  if (event.kind == EventKind::ForceImpulse)
+    return PushVexx(self, event.parameters);
+  if (event.kind == EventKind::ScreenShake)
+    return m_output->Direct(self, event);
   if (event.kind == EventKind::Velocity)
     return m_output->Throw(self, event);
   for (const std::size_t target : FindTargets(event.target, event.id, event.targetName, self, other))

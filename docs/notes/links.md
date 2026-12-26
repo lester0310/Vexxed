@@ -342,6 +342,50 @@ own. **Inferred** here means: from the names, not from the code.
 | `PlayPG` | 1 | 0 | 0 | `A` 0 plays, 1 stops the performance `Name` |
 | `Shadow` | 1 | 0 | 0 | Limits of the shadows |
 
+## Running through doors
+
+The mode `fake_run` is only an animation: links give Vexx a speed backwards of -4 or -5 on channel 24, and the mode `idle` 1 to 2 seconds later.
+The port does not let the stick steer him then, and stops him after 2.5 seconds if no link does. That limit is a decision of the port: in the first
+level, somebody who walks through a door before it lets him in is told to run again in the next room, where nothing would stop him.
+
+The angle that links give Vexx is the one of other objects: at 0 he looks towards smaller z, as at the start of a level.
+
+## Things that hurt Vexx, and the end of the game
+
+The settings `ad_...` make an object hurt those who touch it: 47 levels have flames, steam, spikes, presses and boxes below the level.
+The rules come from `DamageBehaviour.cpp`, and `HandleDamage`, `SetupFireBounce` and `DeathAdvance` in `PlayerObject.cpp`. The port has them in
+`level_harms.cpp` and `vexx_hurts.cpp`. Nothing of this has been compared with the running original.
+
+- `ad_ty` are the kinds of objects that it hurts (8 is Vexx), `ad_td` the damage while they touch it, `ad_ed` the damage when they come into a region,
+  `ad_ti` 1 makes `ad_td` a damage per second, and `ad_rt` is the pause in seconds. Damage below 0 heals. The port hurts only Vexx: some of
+  these things hurt creatures too (`ad_ty` 32 and 40).
+- `ad_dk` is the kind: 0 he flinches, 2 a press that always kills, 6 lava and 7 fire set him on fire, 8 and 9 the depth below a level, 10 a shock.
+  1, 3, 4 and 5 (squashed, frozen, drowned, quicksand) only hurt here, and he dies as always. Presses and falls also hurt just after a hit.
+- **Fire** throws him up at a speed of 13 in a direction left to chance. TODO: the stick should steer him a little then.
+- **Falls**: the camera stays at the height where he began to die, and he gets smaller below it. After 1.5 seconds the level begins again.
+- **The last life**: he stays where he died, and the level `huds/gameover` opens over the picture. After 9 seconds it clears what was reached, but not the
+  saved games, and then the first screens of the game come. In the original, the links of Vexx open it 4 seconds after his death; the port does it at once.
+
+## Platforms, pushes and the shaking picture
+
+These rules come from `PlatformBehaviour.cpp`, `ScreenShake.cpp` and `scene_particles_link_events_suite.cpp` of the original. The port has them in
+`platform.cpp`, `level_platforms.cpp` and `screen_shake.cpp`. Nothing of this has been compared with the running original.
+
+- **Sinking.** `sagtype` 1 sinks evenly, 2 faster and faster; `maxsag` is the depth, `sagtime` the time for it. `sagmass` is the weight for the whole
+  depth, 0 any weight; Vexx weighs 25. With `oversag` it sinks deeper first and comes back a little. It returns after `sagrd` seconds
+  in the time `sagrt`; without `sagrt` it stays down. With `sagmins` it only sinks when he lands at least so fast.
+- **Steam vents and other bouncers** are such plates. The cause `Platform` with `C` 1 comes when it is all the way down, and its links are
+  `Screen shake`, `Force impulse` (23 to 25 upwards) and the mode `nudged_intentional`, in which the jump button changes nothing about his height.
+  He flies up about 11 units.
+- **Answers.** `embarks` is what it does when somebody steps on it: 1 starts on its path, 2 stops, 3 falls down, 4 comes back. `disembarks` when he leaves:
+  1 stops, 2 starts, 3 goes back to the start, 4 falls down, 5 comes back. `embarkdelay` and `disembarkdelay` are the seconds before that. It does not
+  come back while Vexx is in its place; then it tries again each 0.1 seconds. In the port, only the middle of
+  its lower side feels the ground, and it lies still there.
+- **Shaking** moves the point at which the camera looks, to the side (bit 1 of `ShakeDirections`) and up (bit 2). `ShakeType` 1 goes round, 0 to
+  and fro between limits that are left to chance. It gets weaker until `Time` is over. `InTime` and `OutTime` do nothing in the original either.
+- **Held** (`Hold`): Vexx stays exactly at his place, also when he swims. Before, he drifted on, and at the door under water of the first level he
+  came into the next box too early: the scene of the door was cut off, and its camera stayed on for the rest of the level.
+
 ## In the port
 
 - **`src/files/links.hpp`** reads the links of an object or type. Unknown names are kept and counted, never an error.
@@ -422,7 +466,7 @@ All others are ignored. Rules that were found on the way:
 - **Creatures that only links move do not bump into walls.** The enemies do, see [creatures](creatures.md). Schools of fish swim forward and turn at random, and in the original the walls of their
   tank keep them inside. In the port, some swim through them.
 - **Sliding along a path** (`SlidesOnPath`): such objects stand still.
-- **Platforms that sink or tilt** under a weight (cause `Platform`), and platforms that push Vexx from the side or from below while he is
+- **Platforms that tilt** under a weight, objects other than Vexx that make a platform sink or are pushed by `Force impulse`, and platforms that push Vexx from the side or from below while he is
   not standing on them.
-- `ComplexRegion` (6), `SpawnActor` with names, hot points and speeds (what works is in [hud](hud.md)), levels on top of others (menus), cameras, `Screen shake`, health and hits (`JHit`, `Died`),
+- `ComplexRegion` (6), `SpawnActor` with names, hot points and speeds (what works is in [hud](hud.md)), levels on top of others (menus), cameras, health and hits (`JHit`, `Died`),
   things that are picked up and carried, and the expressions of the new animation after `Change mode`.

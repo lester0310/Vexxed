@@ -1,6 +1,7 @@
 // Checks how the water of a level is found, and how Vexx swims in it, with things made here. Needs no game files.
 #include "player/find_water.hpp"
 #include "player/play.hpp"
+#include "player/play.hpp"
 #include "player/vexx.hpp"
 
 #include <algorithm>
@@ -86,6 +87,45 @@ struct Try {
   }
   bool IsAtSurface() const { return vexx.action == Action::SurfaceIdle || vexx.action == Action::SurfaceSwim; }
 };
+
+// A level can hold him, for example while a door opens. Then swimming does not bring him from his place.
+static void TestStaying() {
+  const SolidWorld world = Pool(10, false);
+  const VexxSettings settings;
+  Play play({0, -5, 0}, 0, -100);
+  const VexxControls controls = Try::Swim(-1);
+  for (int i = 0; i < 30; ++i)
+    play.Update(settings, world, controls, {}, Vexx::kStep);
+  CHECK(play.Get().IsUnderWater());
+  const Vector place = play.Get().position;
+  for (int i = 0; i < 30; ++i) {
+    play.Stay();
+    play.Update(settings, world, controls, {}, Vexx::kStep);
+  }
+  CHECK(play.Get().IsUnderWater() && play.Get().position == place);
+  for (int i = 0; i < 30; ++i)
+    play.Update(settings, world, controls, {}, Vexx::kStep);
+  CHECK(play.Get().position != place);
+}
+
+// He falls out of the level. With his last life he does not come back.
+static void TestLastLife() {
+  const SolidWorld world;
+  const VexxSettings settings;
+  const auto fall = [&](Play& play) {
+    int deaths = 0;
+    for (int i = 0; i < 300; ++i) {
+      play.Update(settings, world, {}, {}, Vexx::kStep);
+      deaths += play.TakeDeath();
+    }
+    return deaths;
+  };
+  Play play({0, 0, 0}, 0, -10);
+  CHECK(fall(play) > 1 && play.Get().position[1] > -11);
+  Play last({0, 0, 0}, 0, -10);
+  last.SetLastLife(true);
+  CHECK(fall(last) == 1 && last.Get().position[1] < -10);
+}
 
 static void TestShapes() {
   Water box;
@@ -274,6 +314,8 @@ static void TestCameraAtSurface() {
 
 int main() {
   TestShapes();
+  TestStaying();
+  TestLastLife();
   TestFinding();
   TestSurface();
   TestDiving();

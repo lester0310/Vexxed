@@ -98,7 +98,7 @@ goal = "The port has its own clean and fast version of the game's code, and it p
   [[milestone.task]]
   title = "Write the other parts of the game, one by one"
   status = "doing"
-  note = "Each part is written after the original, and compared with it where the original can run. Written so far: movement, camera, attacks, climbing, swimming, links, machines, particles, sounds, faces, the sky and four kinds of enemies."
+  note = "Each part is written after the original, and compared with it where the original can run. Written so far: movement, camera, attacks, climbing, swimming, links, machines, particles, sounds, faces, the sky, all ordinary enemies and the boss Rex."
 
 [[milestone]]
 id = "files"
@@ -200,12 +200,12 @@ goal = "One level can be played from start to finish."
   [[milestone.task]]
   title = "Levels react to Vexx"
   status = "doing"
-  note = "Doors open, lifts and platforms follow their paths and carry him, machines turn, objects appear and vanish, and what was changed stays changed. Missing: platforms that sink under his weight, rods of machines, sliding along paths, currents, and water that is turned on or off."
+  note = "Doors open, lifts and platforms follow their paths and carry him, machines turn, objects appear and vanish, and what was changed stays changed. Platforms sink under his weight, steam vents throw him up, and some platforms fall under him and come back later. Flames, spikes, presses and the depth below a level hurt him, and after the last life the game is over. Missing: platforms that tilt, rods of machines, sliding along paths, currents, and water that is turned on or off."
 
   [[milestone.task]]
   title = "Particles and effects"
   status = "doing"
-  note = "Particle effects and the trails behind fast things are calculated and drawn. Vexx's own effects start with his animations and actions, and links start those of a level. Missing: shaking of the picture and the controller."
+  note = "Particle effects and the trails behind fast things are calculated and drawn. Vexx's own effects start with his animations and actions, and links start those of a level. The picture shakes. Missing: shaking of the controller."
 
   [[milestone.task]]
   title = "Podlings, Puggles, Flymbees and Hulks fight"
@@ -215,8 +215,8 @@ goal = "One level can be played from start to finish."
 
   [[milestone.task]]
   title = "The other enemies and the bosses"
-  status = "todo"
-  note = "About ten other kinds still only stand there, and beaten enemies do not come back."
+  status = "doing"
+  note = "All ordinary enemies and the dog Rex decide themselves what they do. Some change at night, and beaten ones come back when nobody looks. Missing: the other bosses, the little ones of the Goo Beast, and heads that turn to Vexx."
 
   [[milestone.task]]
   title = "Health, hearts and lives"
