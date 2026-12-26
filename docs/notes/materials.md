@@ -52,7 +52,7 @@ Of 3,437 materials, 806 have kind 10 and 775 have reflections, also Vexx's glove
 ## 4. Uncertain or missing
 
 - Nothing was compared with the running original yet.
-- Shadows of the game (steps 22 and 23), and the waves of one special kind of water (`isShadowed`, which really
-  bends the picture) are missing.
+- The waves of one special kind of water (`isShadowed`, which really bends the picture) are missing. For shadows see
+  [shadows.md](shadows.md).
 - With holes in a material, the original cuts at an opacity of 160 of 255, the port at 128.
 - Some combinations that no visible model uses, such as three pictures after each other, are left out.
