@@ -14,6 +14,10 @@ stone send `fall` after 5.1 seconds. `lose_powerup` takes it away at once. In th
 Most places ask for a value of the saved game first, for example 69 for the stone in Dragonsreach. Without it, there is only a
 text. To try it: `--value game,69,1`.
 
+While he has a power, a saved value is 1: `game.hst` 49 for stone, 50 for swimming, 51 for the wings. The links of his modes `get_..._powerup`
+and `lose_..._powerup` set it, and the levels ask for it: the crystals around hearts break only when he runs into them as stone. The port
+has no `lose_..._powerup` modes, so `LosePowers` in `main.cpp` starts their links as soon as the power is gone.
+
 The original plays his usual animation of standing once after `lose_powerup`, before he can move. The port lets him move at
 once; the links of the stone do the same with the mode `idle`.
 

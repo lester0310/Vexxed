@@ -253,6 +253,25 @@ static void TestHistoryAndConditions() {
   CHECK(scene.log.sounds[2] == 1 && !scene.Get(1).IsActive());
 }
 
+// While he is made of stone, his own links keep a 1 in the saved game, and the crystal in Dragonsreach breaks when he runs into it.
+static void TestEventsOfHisModes() {
+  Scene scene;
+  scene.Add({LinkOf(Cause("Collided", {Value("types", 8)}),
+                    {Event("lc_hist", {Value("lcg", 1), Words("h", "$\\Data\\History\\Game.hst"), Value("n", 49), Value("v1", 1)}), Event("Remove")})});
+  scene.AddVexx();
+  scene.vexx.touches = {{1, 0}};
+  scene.Step(1 / 60.0f, 2);
+  CHECK(!scene.Get(1).isRemoved);
+  LinkEvent event;
+  event.kind = EventKind::History;
+  event.parameters = ReadLinks(Group("actor", {LinkOf(Cause("Setup"), {Event("Hist", {Words("hstf", "$\\Data\\History\\Game.hst"),
+                                                                                     Value("itm", 49), Value("val", 1)})})})).All()[0].events[0].parameters;
+  scene.links->HappenToVexx(event, scene.log);
+  CHECK(scene.links->Saved("data\\history\\game.hst", 49) == 1);
+  scene.Step();
+  CHECK(scene.Get(1).isRemoved);
+}
+
 // The shock wave of a Boulder Dasher hurts him only if he stands on the ground.
 static void TestGroundCondition() {
   Scene scene;
@@ -411,6 +430,7 @@ int main() {
   TestTouches();
   TestCountersAndTimers();
   TestHistoryAndConditions();
+  TestEventsOfHisModes();
   TestGroundCondition();
   TestComingBack();
   TestChannels();

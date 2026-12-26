@@ -357,6 +357,14 @@ void LevelLinks::ChangeVexxMode(std::string_view from, std::string_view to, Outp
   m_output = nullptr;
 }
 
+void LevelLinks::HappenToVexx(const LinkEvent& event, Output& output) {
+  if (m_vexx.object == kNone)
+    return;
+  m_output = &output;
+  Happen(m_vexx.object, event, 0);
+  m_output = nullptr;
+}
+
 void LevelLinks::Detach(std::size_t object) {
   Fixed& fixed = m_objects[object].fixed;
   if (fixed.to == kNone)
