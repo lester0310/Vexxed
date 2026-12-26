@@ -215,8 +215,18 @@ bool Vexx::StartGroundBlast(const SolidWorld& world) {
   return true;
 }
 
+// CPlayerObject::UpdateBattleCamTargets (this name in Vexx Decompiled is a guess): nothing to stand on is half a unit in front of him.
+bool Vexx::IsAtEdge(const SolidWorld& world) const {
+  constexpr float kAhead = 0.5f, kBelow = 1.5f;
+  const Vector ahead = Forward() * kAhead;
+  if (world.FindHit(position, ahead, 0))
+    return false;
+  const auto floor = world.FindHit(position + ahead, {0, -kBelow, 0}, 0);
+  return !floor || IsWall(*floor);
+}
+
 // PunchAttackAdvance, Punch3AltChargeAdvance and Punch3AltChargeHoldAdvance
-void Vexx::Slash(const VexxSettings& settings, bool attackHeld) {
+void Vexx::Slash(const VexxSettings& settings, const SolidWorld& world, bool attackHeld) {
   // He brakes with a quarter of the usual grip, and the animation carries him forward.
   constexpr float kGrip = 0.25f;
   m_slashSpeed = std::max(m_slashSpeed - kGrip * settings.runSpeed / settings.slowDownTime * kStep, 0.0f);
@@ -229,6 +239,11 @@ void Vexx::Slash(const VexxSettings& settings, bool attackHeld) {
                                                        : nullptr)
     carried = (At(*forward, m_actionTime / time) - At(*forward, (m_actionTime - kStep) / time)) / kStep;
   velocity = Direction(Cross(m_ground, {std::cos(yaw), 0, -std::sin(yaw)}), Forward()) * (m_slashSpeed + carried);
+  // The three slashes do not carry him over an edge.
+  if ((action == Action::Slash1 || action == Action::Slash2 || action == Action::Slash3) && IsAtEdge(world)) {
+    m_slashSpeed = 0;
+    velocity = {};
+  }
 
   m_wasReleased = m_wasReleased || !attackHeld;
   if (action == Action::Charge) {

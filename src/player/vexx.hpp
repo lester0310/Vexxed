@@ -264,7 +264,8 @@ private:
   void StartUppercut();
   void StartInAir(Action next, float upSpeed);
   bool StartGroundBlast(const SolidWorld& world);
-  void Slash(const VexxSettings& settings, bool attackHeld);
+  void Slash(const VexxSettings& settings, const SolidWorld& world, bool attackHeld);
+  bool IsAtEdge(const SolidWorld& world) const;
   void AttackInAir(const VexxSettings& settings);
   bool IsSlashing() const;
   bool IsAttackingInAir() const;

@@ -1083,6 +1083,19 @@ static void TestAttacks() {
   CHECK(t.vexx.action == Action::Slash3);
   t.Run(1.5f, kStand);
   CHECK(t.vexx.action == Action::Idle && t.vexx.onGround && Near(t.Feet(), 0));
+  // Before an edge he slashes without moving.
+  Builder plate;
+  plate.Floor(-100, 1, -100, 100, 0, 0);
+  Try near = make();
+  near.world = plate.Build();
+  near.vexx.position[0] = 0.8f;
+  near.Run(0.1f, kStand);
+  const float beforeEdge = near.vexx.position[0];
+  for (int i = 0; i < 6; ++i) {
+    tap(near);
+    near.Run(0.3f, kStand);
+  }
+  CHECK(near.vexx.onGround && Near(near.vexx.position[0], beforeEdge, 0.01f));
   // The stick ends a slash early.
   tap(t);
   t.Run(0.5f, kRun);
@@ -1148,14 +1161,17 @@ static void TestAttacks() {
   CHECK(!t.vexx.onGround && t.Feet() > atShot + 0.8f && t.Feet() > height);
   t.Run(2, kStand);
   CHECK(t.vexx.onGround && t.vexx.action == Action::Idle);
-  // Over an edge, a slash ends and he falls.
+  // If the ground vanishes, a slash ends and he falls.
   Builder level;
   level.Floor(-10, 0.05f, -10, 10, 0, 0);
   level.Floor(-100, 100, -100, 100, -8, -8);
   Try edge(level.Build(), {0, 0, 0});
   edge.settings.Get(Clip::Slash1).length = 0.78f;
   tap(edge);
-  edge.Run(0.7f, kStand);
+  edge.Run(0.2f, kStand);
+  CHECK(edge.vexx.onGround && edge.vexx.action == Action::Slash1);
+  edge.world.SetSolid(0, false);
+  edge.Run(0.3f, kStand);
   CHECK(!edge.vexx.onGround && edge.vexx.action == Action::Fall);
   // After a long fall he dives, and sticks in the ground.
   t = make(90);
