@@ -17,12 +17,14 @@ public:
 
   static const char* Help();
   static const char* PlayHelp();
+  static const char* MenuHelp();
 
   void Handle(const SDL_Event& event);
 
   // The mouse turns the camera without a button, and its pointer is hidden. Escape or another window sets it free, and a click
   // into the window catches it again.
   void CatchMouse(bool isCaught);
+  void AllowCatching(bool isAllowed) { m_catchesMouse = isAllowed; }
 
   // What the player asks for at this moment. Call it once for each frame.
   CameraControls Read();

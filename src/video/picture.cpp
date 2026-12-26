@@ -67,12 +67,27 @@ void UseTexture(const Texture& texture) {
   GXSetNumTevStages(1);
 }
 
-void DrawPicture(const Texture& texture, const Rectangle& place) {
+namespace {
+
+u8 ToByte(float part) { return static_cast<u8>(std::clamp(part, 0.0f, 1.0f) * 255); }
+
+// What is drawn next has this color, or makes a texture weaker with it.
+void UseColor(const Vector& color, float strength) {
+  GXSetNumChans(1);
+  GXSetChanCtrl(GX_COLOR0A0, GX_FALSE, GX_SRC_REG, GX_SRC_REG, GX_LIGHT_NULL, GX_DF_NONE, GX_AF_NONE);
+  GXSetChanMatColor(GX_COLOR0A0, GXColor{ToByte(color[0]), ToByte(color[1]), ToByte(color[2]), ToByte(strength)});
+}
+
+} // namespace
+
+void DrawPicture(const Texture& texture, const Rectangle& place) { DrawPicture(texture, place, {0, 0, 1, 1}, 1); }
+
+void DrawPicture(const Texture& texture, const Rectangle& place, const Rectangle& part, float opacity) {
   SetUpFlatDrawing();
   UseTexture(texture);
-  GXSetNumChans(0);
-  GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR_NULL);
-  GXSetTevOp(GX_TEVSTAGE0, GX_REPLACE);
+  UseColor({1, 1, 1}, opacity);
+  GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
+  GXSetTevOp(GX_TEVSTAGE0, GX_MODULATE);
 
   GXClearVtxDesc();
   GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
@@ -81,37 +96,38 @@ void DrawPicture(const Texture& texture, const Rectangle& place) {
   GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX0, GX_TEX_ST, GX_F32, 0);
   GXBegin(GX_QUADS, GX_VTXFMT0, 4);
   GXPosition3f32(place.left, place.top, 0);
-  GXTexCoord2f32(0, 0);
+  GXTexCoord2f32(part.left, part.top);
   GXPosition3f32(place.right, place.top, 0);
-  GXTexCoord2f32(1, 0);
+  GXTexCoord2f32(part.right, part.top);
   GXPosition3f32(place.right, place.bottom, 0);
-  GXTexCoord2f32(1, 1);
+  GXTexCoord2f32(part.right, part.bottom);
   GXPosition3f32(place.left, place.bottom, 0);
-  GXTexCoord2f32(0, 1);
+  GXTexCoord2f32(part.left, part.bottom);
   GXEnd();
 }
 
 void DrawColor(const Vector& color, float strength) {
-  const auto toByte = [](float part) { return static_cast<u8>(std::clamp(part, 0.0f, 1.0f) * 255); };
+  // Also the sides of a wide window
+  const float side = kScreenWidth * (g_shape / kShape - 1) / 2 + 1;
+  DrawBox(color, strength, {-side, 0, kScreenWidth + side, kScreenHeight});
+}
+
+void DrawBox(const Vector& color, float strength, const Rectangle& place) {
   SetUpFlatDrawing();
   GXSetNumTexGens(0);
   GXSetNumTevStages(1);
-  GXSetNumChans(1);
-  GXSetChanCtrl(GX_COLOR0A0, GX_FALSE, GX_SRC_REG, GX_SRC_REG, GX_LIGHT_NULL, GX_DF_NONE, GX_AF_NONE);
-  GXSetChanMatColor(GX_COLOR0A0, GXColor{toByte(color[0]), toByte(color[1]), toByte(color[2]), toByte(strength)});
+  UseColor(color, strength);
   GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD_NULL, GX_TEXMAP_NULL, GX_COLOR0A0);
   GXSetTevOp(GX_TEVSTAGE0, GX_PASSCLR);
 
   GXClearVtxDesc();
   GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
   GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
-  // Also the sides of a wide window
-  const float side = kScreenWidth * (g_shape / kShape - 1) / 2 + 1;
   GXBegin(GX_QUADS, GX_VTXFMT0, 4);
-  GXPosition3f32(-side, 0, 0);
-  GXPosition3f32(kScreenWidth + side, 0, 0);
-  GXPosition3f32(kScreenWidth + side, kScreenHeight, 0);
-  GXPosition3f32(-side, kScreenHeight, 0);
+  GXPosition3f32(place.left, place.top, 0);
+  GXPosition3f32(place.right, place.top, 0);
+  GXPosition3f32(place.right, place.bottom, 0);
+  GXPosition3f32(place.left, place.bottom, 0);
   GXEnd();
 }
 

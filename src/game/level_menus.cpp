@@ -1,0 +1,321 @@
+// What menus need of the links: buttons, the focus, the texts and pictures of widgets, languages and movies.
+//
+// The menus of the original are levels too. Their objects are widgets, and links say what each button does.
+// The rules follow CControllerButtonLinkCause in PredefinedLinkCauses.cpp, CLanguageLinkConditional in
+// predefined_link_conditionals.cpp, CFocusLinkEvent, CLinkEventToChangeController, CWidgetLinkEvent and
+// CVideoStreamLinkEvent in scene_particles_link_events_suite.cpp, and CLevel::SetFocus in level_tail.cpp of Vexx Decompiled.
+#include "level_links.hpp"
+
+#include "files/tree_archive.hpp"
+
+#include <algorithm>
+#include <array>
+#include <charconv>
+#include <cmath>
+#include <string_view>
+
+namespace vexxed {
+
+void LevelLinks::TellAll(const LinkTrigger& trigger, Output& output) {
+  m_output = &output;
+  HandleForAll(trigger);
+  m_output = nullptr;
+}
+
+void LevelLinks::SetSaved(const std::string& file, int item, int value) { m_history[{SavedName(file), item}] = value; }
+
+std::string LevelLinks::SavedName(const std::string& file) {
+  const std::string clean = CleanFileName(file);
+  const std::size_t root = clean.find("data\\");
+  return root == std::string::npos ? clean : clean.substr(root);
+}
+
+void LevelLinks::ShareSaved(const SavedValues& values, Output& output) {
+  if (values == m_history)
+    return;
+  m_output = &output;
+  for (const auto& [key, value] : values)
+    if (History(key.first, key.second) != value)
+      SetHistory(key.first, key.second, value, false);
+  m_output = nullptr;
+}
+
+// -- Buttons ---------------------------------------------------------------------------------------------------------------
+
+// All who listen at the beginning feel the buttons. Without this, one press would lead the focus through a whole menu.
+void LevelLinks::UpdateButtons() {
+  if ((m_buttons.pressed | m_buttons.released | m_buttons.held) == 0)
+    return;
+  std::vector<std::size_t> listeners;
+  std::copy_if(m_buttonObjects.begin(), m_buttonObjects.end(), std::back_inserter(listeners),
+               [&](std::size_t i) { return m_objects[i].listens && m_objects[i].state.IsActive(); });
+  for (const std::size_t object : listeners)
+    if (m_objects[object].state.IsActive())
+      Handle(object, CauseKind::ControllerButton);
+  m_buttons.pressed = m_buttons.released = 0;
+}
+
+bool LevelLinks::FitsButtons(const LinkParameters& cause) const {
+  const std::uint32_t down = cause.Bits("down"), up = cause.Bits("up");
+  if ((m_buttons.held & down) != down || (m_buttons.held & up) != 0)
+    return false;
+  // AGC is for the GameCube, ANY for all consoles. A single button B counts only without them.
+  std::uint32_t wanted = cause.Bits("agc") != 0 ? cause.Bits("agc") : cause.Bits("any");
+  if (wanted == 0)
+    wanted = 1u << std::clamp(cause.Integer("b"), 0, 24);
+  switch (cause.Integer("c")) {
+    case 0:
+      return (m_buttons.pressed & wanted) != 0;
+    case 1:
+      return (m_buttons.released & wanted) != 0;
+    case 2:
+      return (m_buttons.held & wanted) != 0;
+    case 3:
+      return (~m_buttons.held & wanted) != 0;
+    default:
+      return false;
+  }
+}
+
+std::optional<bool> LevelLinks::HoldsForConsole(const LinkCondition& condition) const {
+  constexpr std::uint32_t kPal = 2; // the television system of the European version
+  const std::uint32_t languages = condition.parameters.Bits("l"), systems = condition.parameters.Bits("v");
+  if (languages != 0 && ((languages >> (m_language - 1) & 1) != 0) != (condition.parameters.Integer("c") == 0))
+    return false;
+  return systems == 0 || (systems & kPal) != 0;
+}
+
+// -- Events ----------------------------------------------------------------------------------------------------------------
+
+bool LevelLinks::HandlesMenu(const LinkEvent& event, std::size_t target) {
+  const LinkParameters& parameters = event.parameters;
+  switch (event.kind) {
+    case EventKind::Focus:
+      ChangeFocus(target, parameters);
+      return true;
+    case EventKind::Controller:
+      ChangeController(target, parameters);
+      return true;
+    case EventKind::Widget:
+    case EventKind::WidgetText:
+      m_output->ChangeWidget(target, event);
+      return true;
+    case EventKind::Calculate:
+      Calculate(target, parameters);
+      return true;
+    case EventKind::Language:
+      if (const int language = parameters.Integer("l"); (parameters.Bits("a") & 1) != 0 && language >= 1 && language <= 7)
+        m_language = language;
+      return true;
+    case EventKind::VideoStream: {
+      const int action = parameters.Integer("a");
+      if (action == 0 || action == 1) // begin, or end
+        m_output->PlayMovie(target, action == 0 ? CleanFileName(parameters.Text("vn")) : std::string(),
+                            static_cast<float>(std::clamp(parameters.Number("v", 1), 0.0, 1.0)));
+      return true;
+    }
+    case EventKind::MemoryUnit:
+      m_output->UseMemoryCard(target, event);
+      return true;
+    default:
+      return false;
+  }
+}
+
+void LevelLinks::ChangeFocus(std::size_t target, const LinkParameters& parameters) {
+  enum Action { kTake, kLose, kUp, kDown, kLeft, kRight, kAllow, kForbid };
+  constexpr std::uint32_t kKeepsController = 1, kGoesAround = 2;
+  const int action = parameters.Integer("a");
+  const std::uint32_t options = parameters.Bits("f");
+  std::size_t next = m_focus;
+  if (action == kAllow || action == kForbid)
+    return m_output->SetFocusable(target, action == kAllow);
+  if (action == kTake)
+    next = target;
+  else if (action == kLose)
+    next = kNone;
+  else if (action >= kUp && action <= kRight) {
+    const std::size_t found = m_output->FindFocus(target, static_cast<FocusWay>(action - kUp),
+                                                  static_cast<float>(parameters.Number("mt")), (options & kGoesAround) != 0);
+    if (found == kNone)
+      return;
+    next = found;
+  }
+  if (next == m_focus)
+    return;
+  const std::size_t before = std::exchange(m_focus, next);
+  // The controller goes with the focus.
+  if (before != kNone && (options & kKeepsController) == 0 && std::exchange(m_objects[before].listens, false) && next != kNone)
+    m_objects[next].listens = true;
+  LinkTrigger trigger;
+  trigger.kind = CauseKind::Focus;
+  if (before != kNone) {
+    trigger.bits = 2;
+    trigger.other = OtherOf(next);
+    Handle(before, trigger);
+  }
+  if (next != kNone && m_focus == next) {
+    trigger.bits = 1;
+    trigger.other = OtherOf(before);
+    Handle(next, trigger);
+  }
+}
+
+// The port has one player with one controller, so which one does not matter.
+void LevelLinks::ChangeController(std::size_t target, const LinkParameters& parameters) {
+  switch (parameters.Integer("tact")) {
+    case 1: // this one
+    case 3: // the one before
+    case 9: // those that are used
+      m_objects[target].listens = true;
+      break;
+    case 2:
+      m_objects[target].listens = false;
+      break;
+    default:
+      break;
+  }
+}
+
+// CHistories::Copy: items S1 to S2 of the one file, to T1 and those behind it of the other
+void LevelLinks::CopyHistory(const LinkParameters& parameters) {
+  const std::string from = SavedName(parameters.Text("sf")), to = SavedName(parameters.Text("tf"));
+  const int first = parameters.Integer("s1"), last = std::min(parameters.Integer("s2"), first + 1000), target = parameters.Integer("t1");
+  if (from.empty() || to.empty())
+    return;
+  for (int item = first; item <= last; ++item)
+    SetHistory(to, target + item - first, History(from, item), false);
+}
+
+void LevelLinks::ResetHistory(const std::string& file, int item, bool isQuiet) {
+  const auto first = [&](int number) {
+    if (!m_firstValues)
+      return 0;
+    const auto found = m_firstValues->find({file, number});
+    return found == m_firstValues->end() ? 0 : found->second;
+  };
+  if (item != 0)
+    return SetHistory(file, item, first(item), isQuiet);
+  std::vector<int> items; // SetHistory may change the list
+  for (const auto& [key, value] : m_history)
+    if (key.first == file)
+      items.push_back(key.second);
+  if (m_firstValues)
+    for (const auto& [key, value] : *m_firstValues)
+      if (key.first == file && !m_history.contains(key))
+        items.push_back(key.second);
+  for (const int number : items)
+    SetHistory(file, number, first(number), isQuiet);
+}
+
+// CCalculatorLinkEvent: a formula such as "m2 = X+1-m1". It is short and seldom used, so it is read each time.
+namespace {
+
+class Calculation {
+public:
+  Calculation(std::string_view text, float x, const std::array<float, 9>& memory) : m_text(text), m_x(x), m_memory(memory) {}
+
+  // The number of the memory that gets the result, from 0, and the result; nothing if the text is not a formula
+  std::optional<std::pair<std::size_t, float>> Run() {
+    const auto place = Memory();
+    if (!place || !Take('='))
+      return std::nullopt;
+    const float result = Sum();
+    Skip();
+    if (m_isWrong || !m_text.empty() || !std::isfinite(result))
+      return std::nullopt;
+    return std::pair(*place, result);
+  }
+
+private:
+  void Skip() {
+    while (!m_text.empty() && m_text[0] == ' ')
+      m_text.remove_prefix(1);
+  }
+  bool Take(char wanted) {
+    Skip();
+    if (m_text.empty() || (m_text[0] | 0x20) != (wanted | 0x20)) // small or large
+      return false;
+    m_text.remove_prefix(1);
+    return true;
+  }
+  std::optional<std::size_t> Memory() {
+    if (!Take('m') || m_text.empty() || m_text[0] < '1' || m_text[0] > '9')
+      return std::nullopt;
+    const auto number = static_cast<std::size_t>(m_text[0] - '1');
+    m_text.remove_prefix(1);
+    return number;
+  }
+  float Sum() {
+    float sum = Product();
+    while (!m_isWrong) {
+      if (Take('+'))
+        sum += Product();
+      else if (Take('-'))
+        sum -= Product();
+      else
+        break;
+    }
+    return sum;
+  }
+  float Product() {
+    float product = Value();
+    while (!m_isWrong) {
+      if (Take('*'))
+        product *= Value();
+      else if (Take('/'))
+        product /= Value();
+      else
+        break;
+    }
+    return product;
+  }
+  float Value() {
+    if (++m_depth > 50)
+      m_isWrong = true;
+    if (m_isWrong)
+      return 0;
+    if (Take('-'))
+      return -Value();
+    if (Take('(')) {
+      const float sum = Sum();
+      m_isWrong = m_isWrong || !Take(')');
+      return sum;
+    }
+    if (Take('x'))
+      return m_x;
+    if (!m_text.empty() && (m_text[0] | 0x20) == 'm') {
+      const auto memory = Memory();
+      m_isWrong = m_isWrong || !memory;
+      return memory ? m_memory[*memory] : 0;
+    }
+    float number = 0;
+    const auto [end, error] = std::from_chars(m_text.data(), m_text.data() + m_text.size(), number);
+    m_isWrong = m_isWrong || error != std::errc{};
+    m_text.remove_prefix(static_cast<std::size_t>(end - m_text.data()));
+    return number;
+  }
+
+  std::string_view m_text;
+  float m_x;
+  const std::array<float, 9>& m_memory;
+  int m_depth = 0; // so many values were read
+  bool m_isWrong = false;
+};
+
+} // namespace
+
+void LevelLinks::Calculate(std::size_t target, const LinkParameters& parameters) {
+  float x = 0;
+  const int input = parameters.Integer("x"), counter = parameters.Integer("co");
+  if (input == 1)
+    x = static_cast<float>(History(parameters.Text("hf"), parameters.Integer("hi")));
+  else if (input == 2 && counter > 0 && static_cast<std::size_t>(counter) <= m_objects[target].counters.size())
+    x = static_cast<float>(m_objects[target].counters[static_cast<std::size_t>(counter - 1)]);
+  else if (input == 3)
+    x = ReadChannel(target, parameters.Integer("ch")).value_or(0.0f);
+  if (const auto result = Calculation(parameters.Text("f"), x, m_calculator).Run())
+    m_calculator[result->first] = result->second;
+}
+
+} // namespace vexxed

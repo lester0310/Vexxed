@@ -66,7 +66,7 @@ void LevelSounds::Handle(std::size_t object, const LinkEvent& event) {
   if (values.Number("fo") > 0)
     fadeOut = static_cast<float>(values.Number("fo"));
   const int number = NumberOf(event);
-  if (number != 0 && m_player.CategoryOf(number) == SoundInfo::Category::Music)
+  if (!m_playsMusic && number != 0 && m_player.CategoryOf(number) == SoundInfo::Category::Music)
     return; // FindLevelMusic already chose the music of the level
   const int slot = values.Integer("sc");
   const int whose = values.Integer("lg");
@@ -144,6 +144,11 @@ void LevelSounds::Update(const Listener& listener, const PlaceOf& placeOf) {
     }
   }
   std::erase_if(m_sounds, [](const Heard& heard) { return heard.playing == 0 && !heard.isWaiting && !heard.isPaused; });
+}
+
+void LevelSounds::EndLevel() {
+  constexpr float kFade = 0.3f; // seconds; not from the original
+  Forget([](const Heard& heard) { return heard.owner != Owner::Game; }, kFade);
 }
 
 void LevelSounds::Remove(std::size_t object) {

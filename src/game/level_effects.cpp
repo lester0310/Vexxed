@@ -145,6 +145,10 @@ private:
       out.code = code->text;
     if (CleanFileName(out.code).starts_with("creature:"))
       out.creature = *actor;
+    if (SameName(out.code, "Widget"))
+      out.widget = *actor;
+    if (SameName(out.code, "Widget"))
+      out.widget = *actor;
     if (const TextPart* model = actor->Find("actor_mesh"); model && !model->text.empty())
       out.model = FileName(model->text);
     out.isCharacter = out.model.ends_with(".atf");
@@ -221,6 +225,11 @@ private:
       path.Apply(*settings);
       if (type->shared->creature)
         object.creature = *settings;
+      if (type->shared->widget)
+        object.widget = *settings;
+      object.group = static_cast<int>(std::clamp(ReadNumber(*settings, "a_gn", 0), 0.0, 255.0));
+      if (settings->Find("counters"))
+        object.counters = static_cast<int>(std::clamp(ReadNumber(*settings, "counters", 0), 0.0, 1000.0));
     }
     object.pathId = path.Id();
     object.heldFor = path.heldFor;

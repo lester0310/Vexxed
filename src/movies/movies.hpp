@@ -17,8 +17,8 @@
 
 namespace vexxed {
 
-// The numbers of CHostInfo::DetermineLanguage in save_files_front.cpp of Vexx Decompiled
-enum class Language { English = 1, German = 3, French = 4, Spanish = 6, Italian = 7 };
+// The numbers of the original: see game_language_settings.cpp of Vexx Decompiled. There, 2 is British English and 5 Japanese.
+enum class Language { English = 1, French = 3, German = 4, Spanish = 6, Italian = 7 };
 
 // By its English name, such as "German", or nothing. Capital letters do not matter.
 std::optional<Language> FindLanguage(std::string_view name);
