@@ -200,7 +200,7 @@ goal = "One level can be played from start to finish."
   [[milestone.task]]
   title = "Levels react to Vexx"
   status = "doing"
-  note = "Doors open, lifts and platforms follow their paths and carry him, machines turn, objects appear and vanish, and what was changed stays changed. Platforms sink under his weight, steam vents throw him up, and some platforms fall under him and come back later. Flames, spikes, presses and the depth below a level hurt him, and after the last life the game is over. Missing: platforms that tilt, rods of machines, sliding along paths, currents, and water that is turned on or off."
+  note = "Doors open, lifts and platforms follow their paths and carry him, machines turn, objects appear and vanish, and what was changed stays changed. Platforms sink under his weight, steam vents throw him up, and some platforms fall under him and come back later. Flames, spikes, presses and the depth below a level hurt him, and after the last life the game is over. Objects such as shatterspheres feel his blows, and links can slow down time. Missing: platforms that tilt, rods of machines, sliding along paths, currents, and water that is turned on or off."
 
   [[milestone.task]]
   title = "Particles and effects"

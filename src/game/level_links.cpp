@@ -807,7 +807,7 @@ void LevelLinks::Happen(std::size_t self, const LinkEvent& event, std::uint32_t 
     return m_output->Spawn(self, event);
   if (event.kind == EventKind::ForceImpulse)
     return PushVexx(self, event.parameters);
-  if (event.kind == EventKind::ScreenShake)
+  if (event.kind == EventKind::ScreenShake || event.kind == EventKind::TimeWarp)
     return m_output->Direct(self, event);
   if (event.kind == EventKind::Velocity)
     return m_output->Throw(self, event);

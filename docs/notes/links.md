@@ -302,7 +302,7 @@ own. **Inferred** here means: from the names, not from the code.
 | `LtngTrig` | 36 | 26 | 3 | Lightning from the source to the target, hot points `ShpN`, `ThpN`; `pfn` particle of its trail; `TurnOn` 0 ends it |
 | `Release` | 55 | 1 | 0 | It is let go |
 | `jscase` | 49 | 3 | 0 | A special case of the code: number `sc`, `a` to `d`. 10 hides and 11 shows all objects with a depth from `a` to `b`; 13 and 14 let levels wait in memory. 0, 3, 4 and 7 to 9 choose a world and a heart, see [hub.md](hub.md) |
-| `TimeWarp` | 50 | 0 | 0 | Changes how fast time runs: `D`, `C`, `O`. **Open:** which of them is speed, duration and transition |
+| `TimeWarp` | 50 | 0 | 0 | Changes how fast time runs in the level: for `D` real seconds (below 0: until the next event, 0: as usual) with the speed `O`. `C` is the speed for a second group of objects. **Open:** which these are |
 | `Reset` | 41 | 6 | 0 | The target is as at the start |
 | `RegSrng` | 46 | 0 | 0 | Springs between objects: `Id`, `Mass`, `Damping` |
 | `PostRB` | 42 | 1 | 0 | Picture effect: blur to the outside. **Inferred** |
@@ -341,6 +341,18 @@ own. **Inferred** here means: from the names, not from the code.
 | `jlspawn` | 0 | 1 | 0 | Remembers this place; **inferred:** an object is made here when the level is loaded again |
 | `PlayPG` | 1 | 0 | 0 | `A` 0 plays, 1 stops the performance `Name` |
 | `Shadow` | 1 | 0 | 0 | Limits of the shadows |
+
+## Blows on objects, and slow time
+
+Vexx's blows are balls that go from one point to another, and reach objects as they reach creatures. An object feels them if it or its type has the cause
+`JHit`, and if it is solid. `Atta` has one bit for each kind of attack, the first for `Slash1` (see `AttackKind`): 111 are all slashes, the uppercut and the
+kicks, and 128 is the ground blast. Each attack counts once for each object. Shatterspheres, lids, windows and buttons work this way.
+
+- TODO: objects with health that is not a creature's: the causes `Damage` and `Died` do not come. Burning ropes need that.
+- `TimeWarp`: shatterspheres slow the level down to a tenth while they tell something. The texts, the bars, the flashes and the display keep the real time.
+  That is a decision of the port; in the original each object has its kind of time, and where that is set was not found.
+
+Nothing of this was compared with the running original.
 
 ## Running through doors
 
