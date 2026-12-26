@@ -2907,6 +2907,8 @@ void SetVolumes(const vexxed::LevelLinks::SavedValues& saved, vexxed::Mixer& mix
   for (const auto& [category, item] : kItems)
     if (const auto found = saved.find({"data\\history\\options.hst", item}); found != saved.end())
       mixer.SetVolume(category, static_cast<float>(found->second) / kFull);
+  const auto mode = saved.find({"data\\history\\options.hst", 15}); // 0 mono, 1 stereo, 2 surround: here the same as stereo
+  mixer.SetMono(mode != saved.end() && mode->second == 0);
 }
 
 bool AllowsRumble(const vexxed::LevelLinks::SavedValues& saved) {

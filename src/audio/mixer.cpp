@@ -277,6 +277,9 @@ void Mixer::Mix(float* out, std::size_t frames) noexcept {
     }
     if (!isStill) {
       m_queue.Mix(out, count, m_volumeNow);
+      if (m_isMono.load(std::memory_order_relaxed))
+        for (std::size_t i = 0; i < count; ++i)
+          out[2 * i] = out[2 * i + 1] = (out[2 * i] + out[2 * i + 1]) / 2;
       Limit(out, count);
     }
     out += 2 * count;
