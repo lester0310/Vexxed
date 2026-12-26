@@ -1,6 +1,6 @@
 // The camera that follows Vexx through a level.
 //
-// The rules follow CFreeFollowCameraBehavior in water_mesh_simulation.cpp of Vexx Decompiled. One thing is
+// The rules follow CFreeFollowCameraBehavior in FreeFollowCameraBehavior.cpp of Vexx Decompiled. One thing is
 // different: when a wall is between them, this camera moves in front of the wall at once. If it gets too close
 // to him, it rises and goes to a side with more room. The game goes around first and may lose sight of him. Only the calculation, so that it can be tested without a window.
 #pragma once
@@ -10,7 +10,9 @@
 #include "files/vector.hpp"
 
 #include <array>
+#include <cstddef>
 #include <optional>
+#include <vector>
 
 namespace vexxed {
 
@@ -22,16 +24,49 @@ struct FollowControls {
 class FollowCamera {
 public:
   static constexpr float kFieldOfView = 60; // degrees from the top to the bottom of the picture
-  static constexpr float kDistance = 4;      // from the target, if nothing is in the way
+  static constexpr float kDistance = 4;      // from the target, if nothing is in the way and no link asks for another one
+  // What links ask for instead of a number, to have the usual one
+  static constexpr float kUsual = -1;
+
+  // Closer than the first distance, it moves away fast; between the second and the third it stays; farther than the last, it follows fast.
+  using Distances = std::array<float, 4>;
+  static constexpr Distances kDistances = {3.2f, kDistance, kDistance, 6};
 
   Vector eye{};
   Vector lookAt{};
 
+  // Wishes of links (the event "Camera"). They stay when the camera begins anew.
+  void SetDistances(const Distances& distances);
+  // How high it is above the target: the middle of the two
+  void SetHeights(float below, float above) { m_wishes.below = below, m_wishes.above = above; }
+  // It stays this much farther away than usual, because there are enemies.
+  void SetMargin(float margin) { m_wishes.margin = margin; }
+  // It tries to show this object, too, as long as it is less than 10 away: it looks between it and the target, and goes back.
+  void Keep(std::size_t object, const Vector& position, bool isPulled);
+  void Release(std::size_t object);
+  // Tells where the kept objects are now. `find` gives a place for a number.
+  template <typename Find> void MoveKept(const Find& find) {
+    for (Kept& one : m_wishes.kept)
+      if (!one.isEnding)
+        one.position = find(one.object);
+  }
+  // It stands still, and only turns to the target.
+  void Stand(bool stands) { m_wishes.stands = stands; }
+  bool Stands() const { return m_wishes.stands; }
+  // It stays right behind the target, as under water: `offset` from it, seen from behind. The player can turn it by so many degrees.
+  struct Place {
+    Vector offset{0, 0, kDistance};
+    float blend = 0.1f, mostTurn = 90, mostHeight = 1;
+  };
+  void StayBehind(const std::optional<Place>& place) { m_wishes.behind = place; }
+  bool StaysBehind() const { return m_wishes.behind.has_value(); }
+  void TakeWishes(const FollowCamera& other) { m_wishes = other.m_wishes; }
+
   // Goes behind something that looks into this direction (radians, like Vexx::yaw).
   void Start(const Vector& target, float yaw);
 
-  // One step of the game, a sixtieth of a second. `velocity`: that of the target. `ahead`: only under water, where it
-  // looks. Then the camera stays right behind it, also if it goes up or down.
+  // One step of the game, a sixtieth of a second. `velocity`: that of the target. `ahead`: only under water or with StayBehind, where
+  // it looks. Then the camera stays right behind it, also if it goes up or down.
   // `isAtSurface`: it floats on water, and the camera must stay above that.
   // `ends`: it climbs over an edge from the first to the second place. The camera does not come closer because of the edge
   // as long as it sees one of them.
@@ -52,7 +87,24 @@ public:
   float Yaw() const;
 
 private:
-  Vector PlaceBehind(const Vector& target, const Vector& ahead, const FollowControls& controls);
+  struct Kept {
+    std::size_t object;
+    Vector position;
+    bool isPulled;
+    bool isEnding = false; // goes when the weight is nearly 0
+    float weight = 0;
+  };
+  struct Wishes {
+    Distances distances = kDistances;
+    float below = kUsual, above = kUsual, margin = 0;
+    std::vector<Kept> kept;
+    bool stands = false;
+    std::optional<Place> behind;
+  };
+  void FollowWishes(const Vector& target, bool isAtSurface);
+  float Wanted() const { return m_distances[1] + m_extra + m_margin; } // the distance from the target
+
+  Vector PlaceBehind(const Vector& target, const Vector& ahead, const Place& place, const FollowControls& controls);
   void StayInFrontOfWalls(const SolidWorld& world, const Vector& target, const FollowControls& controls,
                           const std::optional<std::array<Vector, 2>>& ends, const std::optional<float>& wallYaw);
 
@@ -61,6 +113,11 @@ private:
   struct Rift {
     Vector middle, front;
   };
+  Wishes m_wishes;
+  Distances m_distances = kDistances; // now: it goes to the wishes little by little
+  float m_margin = 0, m_middle = 1;   // the same; `m_middle`: how high above the target
+  Vector m_look{}, m_pull{};    // where it would look without kept objects, and what they add
+  float m_pullWeight = 0, m_extra = 0; // `m_extra`: how much farther away it is because of them
   std::optional<Rift> m_rift;   // that it still has to go through
   Vector m_place{};             // where it would be without walls
   float m_room = kDistance;     // how far from the target the walls let it be

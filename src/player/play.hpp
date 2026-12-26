@@ -65,6 +65,7 @@ public:
   // Links let the camera follow something else (0x20 of the event "Camera"), or stay where it looks now (0x40). Nothing: Vexx
   void SetFocus(const std::optional<Vector>& place) { m_focus = place; }
   void StopFollowing() { m_focus = m_vexx.CameraTarget(); }
+  FollowCamera& Camera() { return m_camera; } // for the wishes of links
 
   // Links put him somewhere, or turn him (`yaw` in radians). Far away, the camera begins anew behind him.
   void Put(const Vector& position, float yaw);

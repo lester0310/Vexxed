@@ -15,6 +15,7 @@ void Play::Restart() {
   m_vexx.position = m_start;
   m_vexx.yaw = m_startYaw;
   m_focus.reset();
+  m_camera.Stand(false);
   m_camera.Start(m_start, m_startYaw);
   m_last = Now();
   m_waiting = m_seconds = 0;
@@ -30,7 +31,7 @@ void Play::Put(const Vector& position, float yaw) {
   m_vexx.position = position;
   m_vexx.yaw = yaw;
   if (Length(way) > kFar) {
-    if (!m_focus)
+    if (!m_focus && !m_camera.Stands())
       m_camera.Start(position, yaw);
     m_last = Now();
     m_waiting = 0;
@@ -38,7 +39,7 @@ void Play::Put(const Vector& position, float yaw) {
   } else {
     m_last.position = m_last.position + way;
     m_last.yaw = yaw;
-    if (m_focus)
+    if (m_focus || m_camera.Stands())
       return;
     m_camera.Carry(way);
     m_last.eye = m_last.eye + way;
@@ -58,7 +59,9 @@ void Play::GoThrough(const Play& before, const Matrix& through, const Vector& mi
   m_vexx.yaw = turnYaw(before.m_vexx.yaw);
   m_vexx.velocity = turn(before.m_vexx.velocity);
   m_vexx.health = before.m_vexx.health;
+  const FollowCamera own = m_camera;
   m_camera = before.m_camera;
+  m_camera.TakeWishes(own); // of the links in this level
   m_camera.GoThrough(through, middle, front);
   m_last = Now();
   m_waiting = 0;
@@ -155,7 +158,7 @@ void Play::Carry(const Matrix& change) {
   m_vexx.CarryHands(change);
   const Vector movement = m_vexx.position - before;
   m_carried = m_carried + movement;
-  if (!m_focus) {
+  if (!m_focus && !m_camera.Stands()) {
     m_camera.Carry(movement);
     m_last.eye = m_last.eye + movement;
     m_last.lookAt = m_last.lookAt + movement;
@@ -258,8 +261,11 @@ void Play::Update(const VexxSettings& settings, const SolidWorld& world, const V
     }
     if (m_vexx.action != before)
       m_changes.push_back({before, m_vexx.action, m_vexx.onGround});
+    if (m_vexx.IsUnderWater()) // UseUnderwaterSwimCam, and its end, take the place of what a link wanted
+      m_camera.StayBehind(std::nullopt);
+    const auto ahead = m_focus ? std::nullopt : m_vexx.IsUnderWater() ? std::optional(m_vexx.Ahead()) : m_camera.StaysBehind() ? std::optional(m_vexx.Forward()) : std::nullopt;
     m_camera.Step(world, m_focus.value_or(m_vexx.CameraTarget()), m_focus ? Vector{} : m_vexx.velocity, {camera.turnRight / m_timeScale, camera.turnUp / m_timeScale, m_degreesRight, m_degreesUp},
-                  m_vexx.IsUnderWater() && !m_focus ? std::optional(m_vexx.Ahead()) : std::nullopt, m_vexx.IsAtSurface() && !m_focus,
+                  ahead, m_vexx.IsAtSurface() && !m_focus,
                   m_focus ? std::nullopt : m_vexx.PullUpEnds(), m_focus ? std::nullopt : m_vexx.ClimbedWall());
     m_jump = m_attack = false;
     m_degreesRight = m_degreesUp = 0;
