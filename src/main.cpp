@@ -462,6 +462,7 @@ struct Scene {
   Saving saving = Saving::No; // the game, after he has taken a heart
   bool isGameOver = false;    // he has lost his last life
   bool hadBars = false;       // the dark bars of a scene
+  float listensIn = 0;        // seconds until Vexx has the controller again after them; 0: not waiting
   bool knowsDeath = false;    // the links of Vexx have heard of his death
   bool hasGameOver = false;   // there are menus that can show that
   vexxed::ScreenFlashes flashes;
@@ -2555,6 +2556,15 @@ void SetUpLevelCamera(const Options& options, Scene& scene, float degrees, const
   }
 }
 
+// autospawnadministrator.atr: "LetterBoxOn" and "LetterBoxOff". The bars take the controller away from Vexx.
+void FollowBars(Scene& scene, bool hasBars) {
+  constexpr float kUntilListens = 0.5f;
+  scene.vexx->play.LetTwitch(!hasBars);
+  scene.listensIn = hasBars ? 0 : kUntilListens;
+  if (hasBars && scene.reactions)
+    scene.reactions->Links().LetVexxListen(false);
+}
+
 // The camera, texts and buttons of scenes, after the links. `view`: changed if a scene has the camera
 // `real` is the time for the player, who reads the texts at the usual speed when the level is slow.
 void UpdateStage(Scene& scene, const vexxed::CameraControls& controls, float passed, float real, Mtx view) {
@@ -2571,7 +2581,9 @@ void UpdateStage(Scene& scene, const vexxed::CameraControls& controls, float pas
       scene.vexx->play.SetWorld(world);
     }
     if (const bool hasBars = scene.stage->WantsBars(); std::exchange(scene.hadBars, hasBars) != hasBars)
-      scene.vexx->play.LetTwitch(!hasBars); // autospawnadministrator.atr: "LetterBoxOn" and "LetterBoxOff"
+      FollowBars(scene, hasBars);
+    if (scene.listensIn > 0 && (scene.listensIn -= passed) <= 0 && scene.reactions)
+      scene.reactions->Links().LetVexxListen();
     for (const Messages::Told& told : scene.stage->Update(real, {(controls.menu & Button::kA) != 0, (pressed & Button::kA) != 0, choice})) {
       LinkTrigger trigger;
       trigger.kind = CauseKind::Message;
@@ -2581,7 +2593,7 @@ void UpdateStage(Scene& scene, const vexxed::CameraControls& controls, float pas
       else
         scene.reactions->TellAll(trigger);
     }
-    if (hadController && !scene.stage->HasController())
+    if (hadController && !scene.stage->HasController() && !scene.stage->WantsBars())
       scene.reactions->Links().LetVexxListen(); // also if a scene had taken the controller away before the text
   }
   scene.heldButtons = controls.menu;

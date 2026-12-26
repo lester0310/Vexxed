@@ -411,6 +411,8 @@ int CountSpares(const std::string& file, int makers) {
     return 1;
   if (isIn("\\jinx\\powerups\\")) // the rock that closes around him, and his wings
     return 1;
+  if (isIn("\\heartcameraposition\\") || isIn("\\devices\\dummyactor\\")) // the camera that goes around Vexx when he takes a heart, and what turns it
+    return 1;
   if (isIn("\\pickups\\power\\")) // one for each blow; each is there for a moment
     return 8;
   if (isIn("\\multiplayer_ring\\")) // some lie there when the next 20 come, and blows shake more out of the players

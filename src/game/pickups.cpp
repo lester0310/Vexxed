@@ -144,29 +144,31 @@ std::size_t LevelLinks::Spawn(const std::string& type, const Vector& position, O
   return made;
 }
 
-// CLinkEventToSpawnActor::Apply. The names of the new objects, hot points and speeds do not matter for those that are supported.
+// CLinkEventToSpawnActor::Apply. Hot points and speeds do not matter for those that are supported.
 void LevelLinks::Spawn(std::size_t self, const LinkEvent& event, std::size_t target) {
   const LinkParameters& values = event.parameters;
   const auto read = [&](const char* x, const char* y, const char* z) {
     return Vector{static_cast<float>(values.Number(x)), static_cast<float>(values.Number(y)), static_cast<float>(values.Number(z))};
   };
+  const std::size_t from = FindSource(self, event, target, 0), source = from == kNone ? self : from;
   Vector position = PositionOf(target, true);
   const Vector offset = read("offsetx", "offsety", "offsetz");
   enum { kAdd, kAlongAxes, kAbsolute };
   if (const int kind = values.Integer("pkind"); kind == kAdd)
     position = position + offset;
   else if (kind == kAlongAxes)
-    position = position + Rotate(PlaceObject({}, m_objects[self].state.degrees, {1, 1, 1}), offset);
+    position = position + Rotate(PlaceObject({}, m_objects[source].state.degrees, {1, 1, 1}), offset);
   else if (kind == kAbsolute)
     position = offset;
   enum { kLikeSource, kNoTurn, kOwnTurn, kLikeTarget };
   Vector degrees = read("rotp", "roty", "rotr");
   if (const int kind = values.Integer("rkind"); kind == kLikeSource || kind == kLikeTarget)
-    degrees = degrees + m_objects[kind == kLikeSource ? self : target].state.degrees;
+    degrees = degrees + m_objects[kind == kLikeSource ? source : target].state.degrees;
   else if (kind != kOwnTurn)
     degrees = {};
   if (const std::size_t made = Appear(LinkedLevel::SpawnedFile(event), position, degrees, self); made != kNone) {
     m_objects[target].spawned = made;
+    m_objects[made].givenName = values.Text("name");
     if (SameName(m_level.objects[made].type->code, LinkedLevel::kFireball))
       DropOnVexx(made);
   }

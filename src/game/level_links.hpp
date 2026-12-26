@@ -181,7 +181,7 @@ public:
   bool VexxListens() const { return m_vexx.object == kNone || (m_objects[m_vexx.object].listens && !m_isVexxHidden); }
   // A heart that he has taken opens the menu that saves the game. The one in the first level disappears before that. True once.
   bool TakeSaveWish() { return std::exchange(m_wantsSave, false); }
-  void LetVexxListen() { if (m_vexx.object != kNone) m_objects[m_vexx.object].listens = true; }
+  void LetVexxListen(bool listens = true) { if (m_vexx.object != kNone) m_objects[m_vexx.object].listens = listens; }
   std::size_t Focus() const { return m_focus; } // the widget that has it, or kNone
   int Saved(const std::string& file, int item) const { return History(file, item); }
   // The key of a file in SavedValues, without the start of a name such as "$\\Data\\History\\Game.hst"
@@ -284,6 +284,7 @@ private:
     LinkedLevel::OwnValue own;
     float gravity = 0;
     std::size_t spawned = kNone; // the last object that it has made
+    std::string givenName;       // of the event that has made it
     std::size_t finger = kNone;  // the one to which it points: the event "Finger"
   };
   struct Region {

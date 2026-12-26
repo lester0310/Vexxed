@@ -800,8 +800,13 @@ std::vector<std::size_t> LevelLinks::FindTargets(LinkTarget target, std::uint32_
       const std::size_t maker = found == m_byId.end() ? self : found->second;
       return m_objects[maker].spawned == kNone ? std::vector<std::size_t>() : std::vector{m_objects[maker].spawned};
     }
-    case LinkTarget::Named:
-      return m_level.FindTargets(target, id, name, self);
+    case LinkTarget::Named: {
+      auto found = m_level.FindTargets(target, id, name, self);
+      for (const std::size_t spare : m_spares)
+        if (!name.empty() && !m_objects[spare].state.isRemoved && SameName(m_objects[spare].givenName, name))
+          found.push_back(spare);
+      return found;
+    }
     default:
       return {}; // the camera, and what was made by or is fixed to another object
   }
