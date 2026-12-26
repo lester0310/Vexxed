@@ -12,8 +12,9 @@ the benchmark. Vexx always runs the same way, without the limit of the screen, a
 | Part | What it is |
 |---|---|
 | Movement | Vexx and the camera, with everything they bump into |
-| Animation | Bones and vertices of the characters |
-| Drawing | The port's own drawing commands |
+| Animation | Bones, faces and vertices of the characters |
+| Effects | Particles and trails: moving and drawing them |
+| Drawing | The other drawing commands of the port |
 | Aurora | Aurora turns them into commands for the graphics card. This includes waiting for Aurora's own threads |
 | Waiting | For the graphics card and the screen. It is not the exact time of the graphics card |
 | All work | The frame without the waiting |

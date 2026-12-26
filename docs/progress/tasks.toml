@@ -123,7 +123,7 @@ goal = "The game loads its files from a disc image that the player chooses."
   [[milestone.task]]
   title = "Convert the byte order of each file type"
   status = "doing"
-  note = "Done: 2,832 textures, 11 moving textures, 6 fonts, 151 text files, all 1,306 fixed models, all 100 models with a skeleton, all animations, the ground, objects and characters of the levels, the collision of all 1,305 fixed models, all 4,793 sounds that are on the disc, all particle effects, and all facial expressions. Next: the trails behind moving things (swooshes.swh)."
+  note = "Done: 2,832 textures, 11 moving textures, 6 fonts, 151 text files, all 1,306 fixed models, all 100 models with a skeleton, all animations, the ground, objects and characters of the levels, the collision of all 1,305 fixed models, all 4,793 sounds that are on the disc, all particle effects, all 72 trails, all facial expressions, and the links that say what reacts to what in 17,577 objects. Missing: movies and saved games."
 
 [[milestone]]
 id = "title"
@@ -157,12 +157,12 @@ goal = "One level can be played from start to finish."
   [[milestone.task]]
   title = "A level loads and is drawn"
   status = "doing"
-  note = "vexxed --level draws the ground, the visible objects and the characters of 89 levels; 17 more are menus and displays that need the menu code. Missing: the sky's colour, lights, glowing effects, and loading through the game's own code."
+  note = "vexxed --level draws the ground, the visible objects and the characters of 89 levels; 17 more are menus and displays that need the menu code. Missing: the sky's colour, lights, and loading through the game's own code."
 
   [[milestone.task]]
   title = "Characters are animated"
   status = "doing"
-  note = "944 characters stand in the levels and play their first animation. Vexx changes smoothly between his. Facial expressions can be read. Missing: showing them, and the code that decides what each one does."
+  note = "944 characters stand in the levels and play their first animation. Vexx changes smoothly between his. Faces move: Vexx blinks and changes his expression with his animations, and other characters show the expressions of theirs. Missing: expressions started by a level, and the code that decides what each character does."
 
   [[milestone.task]]
   title = "Movement, camera and collision"
@@ -172,7 +172,7 @@ goal = "One level can be played from start to finish."
   [[milestone.task]]
   title = "Enemies, particles and effects"
   status = "doing"
-  note = "All files of the particle effects can be read. Missing: showing them, and the enemies."
+  note = "Particle effects and the trails behind fast things are calculated and drawn, and levels show those that they have from the start, such as the light of lanterns. Missing: effects that start later, such as Vexx's own, and the enemies."
 
   [[milestone.task]]
   title = "Compare the level with the original in Dolphin"
