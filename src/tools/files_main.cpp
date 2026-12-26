@@ -10,6 +10,7 @@
 #include "files/game_text.hpp"
 #include "files/level.hpp"
 #include "files/model.hpp"
+#include "files/particles.hpp"
 #include "files/sound.hpp"
 #include "files/texture.hpp"
 
@@ -68,6 +69,39 @@ std::size_t VisitInnerFiles(vexxed::GameFiles& files, Visit&& visit) {
   return damaged;
 }
 
+// Tries to read a file that describes particles, and looks for the files that it names.
+bool ReadableParticle(vexxed::GameFiles& files, const std::string& type, const Bytes& data, std::string& error) {
+  std::vector<std::string> needed;
+  if (type == ".eff") {
+    const auto effect = vexxed::ParticleEffect::Parse(data, error);
+    if (!effect)
+      return false;
+    for (const auto& item : effect->items) {
+      needed.push_back(vexxed::ParticleFile(item.particle));
+      if (!item.emitter.empty())
+        needed.push_back(vexxed::EmitterFile(item.emitter));
+    }
+  } else if (type == ".emi") {
+    const auto emitter = vexxed::ParticleEmitter::Parse(data, error);
+    if (!emitter)
+      return false;
+    needed.push_back(emitter->emitsParticle ? vexxed::ParticleFile(emitter->emits) : vexxed::EffectFile(emitter->emits));
+  } else {
+    const auto particle = vexxed::Particle::Parse(data, error);
+    if (!particle)
+      return false;
+    if (!particle->invisible) // only these have a picture or a model
+      needed.push_back(particle->isModel ? vexxed::ParticleModelFile(particle->texture) : vexxed::ParticleTextureFile(particle->texture, 1));
+  }
+  for (const std::string& name : needed) {
+    if (!files.Has(name)) {
+      error = "it needs a file that is missing: " + name;
+      return false;
+    }
+  }
+  return true;
+}
+
 // Tries to read a file of a type that Vexxed knows. Leaves a message in `error` if that fails.
 bool Readable(vexxed::GameFiles& files, const std::string& type, const Bytes& data, std::string& error) {
   if (type == ".tgax")
@@ -78,6 +112,8 @@ bool Readable(vexxed::GameFiles& files, const std::string& type, const Bytes& da
     return vexxed::ParseCompiledText(data, error).has_value();
   if (type == ".anm")
     return vexxed::Animation::Parse(data, error).has_value();
+  if (type == ".parx" || type == ".emi" || type == ".eff")
+    return ReadableParticle(files, type, data, error);
   std::vector<std::string> textures;
   if (type == ".mtf") {
     const auto model = vexxed::Model::Parse(data, error);
@@ -131,7 +167,7 @@ int Check(vexxed::GameFiles& files) {
   for (const auto& [name, entry] : files.Names()) {
     const std::string type = name.substr(std::min(name.rfind('.'), name.size()));
     if (type != ".tgax" && type != ".atlx" && type != ".fnt" && type != ".txm" && type != ".mtf" && type != ".atf" &&
-        type != ".anm" && type != ".atr" && type != ".ati")
+        type != ".anm" && type != ".atr" && type != ".ati" && type != ".parx" && type != ".emi" && type != ".eff")
       continue;
     if (const auto data = files.Main().Read(entry))
       count(name, type, *data);
@@ -139,6 +175,7 @@ int Check(vexxed::GameFiles& files) {
   std::printf("Readable: %zu textures, %zu moving textures, %zu fonts, %zu text files, %zu fixed models, %zu with a skeleton, "
               "%zu animations, %zu types of objects, %zu lists of objects\n", read[".tgax"], read[".atlx"], read[".fnt"], read[".txm"],
               read[".mtf"], read[".atf"], read[".anm"], read[".atr"], read[".ati"]);
+  std::printf("Readable: %zu particles, %zu emitters, %zu particle effects\n", read[".parx"], read[".emi"], read[".eff"]);
 
   // The inner archives do not give names, so only the types that show in the contents can be checked.
   read.clear();
@@ -152,12 +189,19 @@ int Check(vexxed::GameFiles& files) {
       solid += vexxed::CollisionMesh::HasCollision(data) ? 1 : 0;
     } else if (vexxed::Animation::IsAnimation(data))
       count("an animation of an inner archive", ".anm", data);
+    else if (vexxed::Particle::IsParticle(data))
+      count("a particle of an inner archive", ".parx", data);
+    else if (vexxed::ParticleEmitter::IsEmitter(data))
+      count("an emitter of an inner archive", ".emi", data);
+    else if (vexxed::ParticleEffect::IsEffect(data))
+      count("a particle effect of an inner archive", ".eff", data);
     else if (data.size() > 4 && data[0] == 1 && data[1] == 'a' && data[2] == 't' && (data[3] == 'r' || data[3] == 'i'))
       count("an object file of an inner archive", data[3] == 'r' ? ".atr" : ".ati", data);
   });
   std::printf("%zu inner archives with %zu different files, %zu damaged\n", files.Inner().size(), total + innerBad, innerBad);
   std::printf("Readable: %zu fixed models (%zu with collision), %zu with a skeleton, %zu animations, %zu types of objects\n", read[".mtf"],
               solid, read[".atf"], read[".anm"], read[".atr"]);
+  std::printf("Readable: %zu particles, %zu emitters, %zu particle effects\n", read[".parx"], read[".emi"], read[".eff"]);
   std::printf("Not readable: %zu\n", unreadable);
   return bad == 0 && innerBad == 0 && unreadable == 0 ? 0 : 1;
 }

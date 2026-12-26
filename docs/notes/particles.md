@@ -1,0 +1,169 @@
+# Particle effects
+
+How the original game makes, moves and draws smoke, sparks, fire and so on. Vexxed can read all of the files
+(`src/files/particles.hpp`), but it does not draw them yet. This note is for the part that will.
+
+- **Read:** seen directly in the source of [Vexx Decompiled](https://github.com/lester0310/Vexx-Decompiled) (`src/game`), and
+  it fits every file on the disc.
+- **Inferred:** a conclusion, not proven.
+- **Open:** not known yet.
+
+Everything is "read" unless it is marked. Nothing was compared with the running game yet.
+
+## The files
+
+They are plain text, not the compiled texts of the `.atr` files. The loader is `load_particle.cpp`, the words come from
+`text_file.cpp`.
+
+| File | What it is | Main archive | Inner archives |
+|---|---|---|---|
+| `.eff` | An effect: a list of particles, each with an emitter | 25 | 449 |
+| `.emi` | An emitter: where, when and how many particles appear | 42 | 782 |
+| `.parx` | A particle: how it looks, moves and ends | 75 | 1345 |
+
+The numbers for the inner archives are different files; most files are in several archives, and those of the main archive are there
+too. `vexxed-files <disc image> check` reads all of them, and finds every file that they name.
+
+| Named in the file | On the disc |
+|---|---|
+| Particle, emitter, effect | `data\particle\` + name + `.parx`, `.emi`, `.eff` |
+| Texture `smoke.tga` | `data\textures\particle\smoke001.tgax`, `smoke002.tgax` ... up to the first that is missing |
+| Model | `data\particle\meshes\` + name |
+| Particle in an event, `$\Data\Particle\a.par` | the same with an `x` at the end; an `.eff` is not changed |
+
+- `num.tga` is only a placeholder of invisible particles. The original loads no texture for an invisible particle.
+- An older file may end early: the original then uses standard values. On the disc this happens only for the last value of an
+  emitter (87 of 782) and the radius of an effect (321 of 449). Vexxed refuses all other files that end early.
+- The original takes the first choice when it does not know a word, such as an alignment. Vexxed refuses the file. No file on the
+  disc has such a word.
+
+## Effect
+
+- The first particle of the list is the root. The others are its children and follow it (`effect.cpp`).
+- An item without an emitter is one single particle.
+- An emitter emits a particle or a whole effect, so effects can be inside each other.
+
+## Emitter
+
+`emit_emit_step.cpp`, `emit_spawn_particle.cpp`, `emit_spawn_update.cpp`; the shapes are in the files `emit_shape_*.cpp`.
+
+1. `chanceOfNone` is tested once, when the emitter starts (`particle_system.cpp`, `Spawn`).
+2. The first particle comes after `firstDelay`, the next ones after `delay`, plus or minus `randomDelay`. The random part is chosen
+   again each time only with `newDelayEachTime`.
+3. A delay below 0.00001 emits everything at once, up to `total` or `alive`. If both are 0, nothing appears.
+4. Nothing appears while `alive` particles exist, while the camera is too near or too far, or while the emitter is out of view. The
+   last rule does not apply with `evenOutOfView`.
+5. Each particle appears with the probability `chance`. The value 0 means always.
+6. The place: a point of the shape, then `offset`, then the matrix of the emitter. `points` divides the shape into places, used in
+   order or, with `randomPoints`, in any order. With 0 points it is anywhere on the shape.
+7. `randomAngle` first turns everything by a random angle up to this value around Z, and by any angle around Y.
+
+`farthestSquared` is a squared distance. 0 becomes the square of 1.1 times the far end of the view, and -1 is no limit.
+
+The disc uses 13 of the 22 shapes: point, circle, line, ball edge, rectangle (also edge), ball, cylinder (also edge), box
+(also edge), conic and pyramid edge.
+
+## Particle: time and movement
+
+`particle.cpp`.
+
+- **Speed:** `speed` plus or minus `randomSpeed` is chosen once. The time for all formulas is the age times this speed, or the
+  result of `timeFormula`.
+- **Lifetime:** `lifetime` plus or minus `randomLifetime`, but only with `endsAfterLifetime`. Otherwise the particle stays.
+- **With physics** (1322 of 1345): the position changes by `v*dt + a*dt*dt/2`. The gravity is that of the level, or -9.81, times
+  `gravity` and `mass`, each with its random part. Then come `drag`, `maxVelocity` and the same for the rotation.
+- **Without physics:** the formulas for position and turn are used. They do nothing with physics.
+- **Scale:** the formula if there is one, otherwise from `scale` to `endScale` over the lifetime. -1 keeps an axis as it is.
+- **Alpha:** the formula (0 to 1) times fade in, fade out and the fade of the parent.
+- **Collision:** only if one of the links has the cause `Collided`. The radius is `collisionRadius` times the third scale.
+- **Parent:** with `followsParent` the particle moves with its emitter, otherwise it stays where it appeared.
+
+### Colors
+
+| `colorPick` | Color |
+|---|---|
+| None | White |
+| One | The first color |
+| Two | From the first to the second |
+| Three | First, second, third; the second is reached at `pulseMiddle` percent |
+| Four | From a random mix of the first two to a random mix of the last two |
+| Formula | `colorFormula`; no file on the disc uses it |
+
+`colorRamp` changes how fast it goes. Without a pulse, `renderPositionOnly` decides if the color follows the lifetime (207
+particles) or stays at one random place between the colors. The name of the switch is that of the original and does not fit this.
+
+### Formulas
+
+`particle_formula.cpp`. Variables: `t` and `tsec` time, `tr` part of the lifetime, `ttd` time left, `tmax`, `ei` number of the
+particle, `eir` the same from 0 to 1, `n` number of particles, `pi`, `e`, `rand`. Operators: `+ - * / % \ ^`, comparisons, `|`, `&`
+and `!`. Functions: `sqrt sqr rad sin cos tan asin acos atan log ln ceil floor round abs`. Angles are in degrees.
+
+The original has a function for the text of each known formula, and reads the text itself only for the others. In that reader
+`ceil` and `floor` are swapped and `rad` does nothing. Twelve uses on the disc are not in the list, such as `7*sin(180*t)`.
+**Open:** whether the game really evaluates those twelve.
+
+## Particle: drawing
+
+`particle.cpp`, `render_particle_table.cpp`, `quad_renderer.cpp`.
+
+- A particle is one rectangle with a texture: `scale[0]*scale[2]` wide and `scale[1]*scale[2]` high. Between `nearDistance` and
+  `farDistance` of the camera a factor from `nearScale` to `farScale` is added.
+- `anchor` is the point of the rectangle at the position of the particle. The turn around Z turns the rectangle.
+- 13 particles draw a model instead.
+- A texture can hold a grid of pictures (`sheetSide`). `play` and `picturesPerSecond` choose the picture. The original has a mistake
+  in the grid of 16 x 16: the tenth row has no height and the next one is too high (`part_def.cpp`).
+- The particle is not drawn nearer than `visibleNearSquared` or farther than `visibleFarSquared`.
+
+| `align` | Direction of the rectangle | On the disc |
+|---|---|---|
+| Screen, ScreenExact | To the camera | 1142, 0 |
+| Parent | That of its own matrix | 154 |
+| GlobalUp, GlobalDown | Flat on the ground, seen from above or below | 20, 2 |
+| GlobalY | Upright, turned to the camera around Y | 18 |
+| Collide | **Inferred:** flat on what it has hit | 7 |
+| Direction | Along the movement | 2 |
+| Position, ParentsAlign | Not used | 0 |
+
+Blending, read in `quad_renderer.cpp`. The original turns the fog to black for the last two.
+
+| `blend` | New color | On the disc |
+|---|---|---|
+| Normal | texture x alpha + picture x (1 - alpha) | 192 |
+| Add | texture x alpha + picture | 1153 |
+| Subtract | picture - texture | 0 |
+| Multiply, SaturateX2 | **Open:** `quad_renderer.cpp` has no case for them | 0 |
+
+Particles test the depth but do not write it. Both sides are drawn.
+
+Order (`particle_system.cpp`, `Render`): behind, middle, sorted, front; "second render" comes in a later step. Inside a group, the
+particles are drawn by texture, normal blending before adding, and the models after the rest. Only "sorted" goes from far to near,
+and only one particle on the disc uses it.
+
+## Simple particles
+
+372 particles have the switch `simple`. The original then uses a lighter code (`emit_simple.cpp`, `simple_particle.cpp`), which only
+knows the third scale, the first color, velocity, gravity, fading, the third end scale and the turn around Z. The alpha formula is
+calculated once. A port can treat them like the others, but then must ignore the rest of their values.
+
+## Links
+
+40 particles cause something: a cause (`Collided`, `Setup`, `Died`) and events (`SpawnParticle`, `Play sound`, `Remove`, `Damage`,
+`SpawnActor`, `ParticleB` and others). The reader keeps them with the names of the file, in `Particle::links`. The code is in
+`link.cpp` and is the same as for the objects of a level. `MAny`, `MOnly` and `MNever` of a collision are bits.
+**Inferred:** they choose the materials of the ground, because a slide has one link each for metal, dirt, ice and sand.
+
+## Trails
+
+27 particles name an entry of `data\swooshes\swooshes.swh`, which describes the ribbons behind fast things. It is one text file, and
+its values have names. The code is `swoosh_definition.cpp` and `swoosh.cpp`. **Vexxed does not read it yet.**
+
+## Limits of the original
+
+The original has a limit for all particles together. When it is reached, it removes others that are less important. `priority` 0 is
+the most important and 5 the least (`particle_system.cpp`, `KillForPriority`). A port does not need this, but busy scenes may then show more than the original.
+
+## Open
+
+- What `postEffect` (17 particles) does. No code that asks for it was found.
+- Whether `linearForces` and `nonlinearForces` do anything. No code that asks for them was found either.
+- How levels and objects start their effects. The events and object files name them, but this was not followed.
