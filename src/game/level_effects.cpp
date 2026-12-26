@@ -151,6 +151,8 @@ private:
     type.light = LevelLight::OfKind(out.code);
     if (SameName(out.code, "Widget"))
       out.widget = *actor;
+    if (const TextPart* settings = actor->Find("actor_variables"); settings && SameName(out.code, "CameraAttractor"))
+      out.camera = *settings;
     if (const TextPart* model = actor->Find("actor_mesh"); model && !model->text.empty())
       out.model = FileName(model->text);
     out.isCharacter = out.model.ends_with(".atf");
@@ -237,6 +239,8 @@ private:
         object.creature = *settings;
       if (type->shared->widget)
         object.widget = *settings;
+      if (type->shared->camera)
+        object.camera = *settings;
       object.group = static_cast<int>(std::clamp(ReadNumber(*settings, "a_gn", 0), 0.0, 255.0));
       if (settings->Find("counters"))
         object.counters = static_cast<int>(std::clamp(ReadNumber(*settings, "counters", 0), 0.0, 1000.0));

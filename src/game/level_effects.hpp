@@ -64,6 +64,7 @@ struct LinkedLevel {
     TypeLinks links;
     std::optional<TextPart> creature; // all its settings, if its code starts with "Creature:"
     std::optional<TextPart> widget;   // the same for a text or picture of a menu: its code is "Widget"
+    std::optional<TextPart> camera;   // the same for what pulls the camera: "CameraAttractor", see camera_shots.hpp
   };
   struct Object {
     std::uint32_t id = 0; // that links use for it; 0: none
@@ -82,6 +83,7 @@ struct LinkedLevel {
     std::array<float, 3> position{}, degrees{}, scale{1, 1, 1};
     std::optional<TextPart> creature = {}; // the settings that only this creature has
     std::optional<TextPart> widget = {};   // those that only this widget has
+    std::optional<TextPart> camera = {};
     std::optional<int> counters = {};      // how many it has, if that is not as in its type
     int group = 0; // that the event "Group." shows and hides together; 0: none
     std::uint32_t pathId = 0; // of the path that it follows from the start; 0: none

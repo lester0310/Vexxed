@@ -1,0 +1,199 @@
+#include "camera_shots.hpp"
+
+#include "files/tree_archive.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <string_view>
+
+namespace vexxed {
+namespace {
+
+using namespace vector_math;
+
+constexpr float kPi = 3.14159265f, kRadians = kPi / 180, kStep = 1 / 60.0f;
+
+double Read(const LinkedLevel::Object& object, const char* name, double other) {
+  for (const auto* settings : {&object.camera, &object.type->camera})
+    if (*settings)
+      if (const TextPart* part = (*settings)->Find(name); part && !part->numbers.empty() && std::isfinite(part->Number()))
+        return std::clamp(part->Number(), -1e6, 1e6);
+  return other;
+}
+
+float WidthToHeight(float degrees) { return 2 * std::atan(std::tan(degrees / 2 * kRadians) * 0.75f) / kRadians; }
+
+} // namespace
+
+const float CameraShots::kUsualWidth = 2 * std::atan(std::tan(30 * kRadians) / 0.75f) / kRadians;
+
+void EasedValue::Go(float to, float seconds) {
+  m_from = Get();
+  m_to = to;
+  m_duration = std::max(seconds, 0.0f);
+  m_time = 0;
+}
+
+float EasedValue::Get() const {
+  return m_time >= m_duration ? m_to : m_from + (m_to - m_from) * (1 - std::cos(m_time / m_duration * kPi)) / 2;
+}
+
+Matrix CameraShots::Shot::View() const {
+  const Vector back = Direction(eye - lookAt, {0, 0, 1});
+  const Vector side = Direction(Cross({0, 1, 0}, back), {1, 0, 0}), above = Cross(back, side);
+  const float s = std::sin(roll * kRadians), c = std::cos(roll * kRadians);
+  const Vector rows[] = {side * c + above * s, above * c - side * s, back};
+  Matrix view;
+  for (std::size_t i = 0; i < 3; ++i)
+    view[i] = {rows[i][0], rows[i][1], rows[i][2], -Dot(rows[i], eye)};
+  return view;
+}
+
+CameraShots::CameraShots(const LinkedLevel& level) {
+  for (std::size_t i = 0; i < level.objects.size(); ++i) {
+    const auto& object = level.objects[i];
+    if (!object.type->camera)
+      continue;
+    Attractor one{i};
+    one.strongest = std::clamp(static_cast<float>(Read(object, "maxstrength", 1)), 0.0f, 1.0f);
+    one.toStrongest = static_cast<float>(Read(object, "timetoreachmaxstrength", 0));
+    one.toOff = static_cast<float>(Read(object, "timetoturnoff", 0));
+    one.pullsTarget = Read(object, "affectstarget", 0) != 0;
+    one.isCinematic = Read(object, "cinematicpriority", 0) != 0;
+    m_attractors.push_back(one);
+  }
+}
+
+void CameraShots::Handle(const LinkEvent& event) {
+  constexpr std::uint32_t kWidth = 0x10, kRoll = 0x80, kUpright = 0x100;
+  const auto read = [&](std::string_view name, double other) {
+    const double value = event.parameters.Number(name, other);
+    return std::isfinite(value) ? static_cast<float>(std::clamp(value, -1e4, 1e4)) : 0.0f;
+  };
+  const std::uint32_t actions = event.parameters.Bits("do");
+  if ((actions & kWidth) != 0) {
+    const float width = read("tfv", 0);
+    m_width.Go(width == -1 ? kUsualWidth : std::clamp(width, 1.0f, 179.0f), read("fvct", 1));
+  }
+  if ((actions & kUpright) != 0) {
+    m_roll.Go(0, 0);
+  } else if ((actions & kRoll) != 0) {
+    const float now = std::remainder(m_roll.Get(), 360.0f), angle = read("rdt", 0);
+    m_roll.Go(now, 0);
+    m_roll.Go(event.parameters.Integer("rdr") == 0 ? now - angle : now + angle, read("rtm", 0));
+  }
+}
+
+bool CameraShots::IsActive() const {
+  return std::any_of(m_attractors.begin(), m_attractors.end(), [](const Attractor& one) { return one.strength.Get() > 0 || one.isOn; });
+}
+
+// GetNextPosition: each point moves the middle of all towards itself. Stronger kinds of points make the others weaker.
+Vector CameraShots::Blend(bool ofTarget, const Vector& usual, const LevelLinks& links) const {
+  std::vector<Pull> pulls{{usual, 1, 0}};
+  for (const Attractor& one : m_attractors)
+    if (one.pullsTarget == ofTarget && one.strength.Get() > 0) {
+      const float strength = one.strength.Get();
+      const int priority = one.isCinematic ? 2 : 1;
+      pulls.push_back({links.Get(one.object).position, strength, priority});
+    }
+  std::array<float, 2> left{1, 1}; // of the weaker kinds
+  for (const Pull& pull : pulls)
+    for (int weaker = 0; weaker < pull.priority; ++weaker)
+      left[static_cast<std::size_t>(weaker)] = 1 - pull.weight; // the last one counts, as in the original
+  for (Pull& pull : pulls)
+    if (pull.priority < 2)
+      pull.weight *= left[static_cast<std::size_t>(pull.priority)];
+  std::erase_if(pulls, [](const Pull& pull) { return pull.weight <= 0; });
+  if (pulls.empty())
+    return usual;
+  Vector middle{};
+  for (const Pull& pull : pulls)
+    middle = middle + pull.point * (1 / static_cast<float>(pulls.size()));
+  Vector result = middle;
+  for (const Pull& pull : pulls)
+    result = result + (pull.point - middle) * pull.weight;
+  return result;
+}
+
+// DoNextPosition: like something heavy on a spring
+void CameraShots::StepEye(const Vector& wanted) {
+  constexpr float kStiffness = 20;
+  const float damping = std::sqrt(kStiffness) * 1.1f;
+  m_speed = m_speed + ((wanted - m_eye) * kStiffness - m_speed * damping) * kStep;
+  m_eye = m_eye + m_speed * kStep;
+}
+
+// AverageRecentLookAtMovements: the faster the point moves, the closer the camera stays to it.
+void CameraShots::StepTarget(const Vector& wanted) {
+  constexpr float kFullSpeed = 3;
+  const Vector way = wanted - m_target;
+  const float part = std::clamp(Length(wanted - m_lastWanted) / kStep / kFullSpeed, 0.25f, 1.0f);
+  Vector step = (m_steps[0] + m_steps[1] + m_steps[2] + way) * (part / 4);
+  if (Length(step) > Length(way))
+    step = way;
+  m_steps[m_step++ % m_steps.size()] = step;
+  m_target = {m_target[0] + step[0], wanted[1], m_target[2] + step[2]};
+  m_lastWanted = wanted;
+}
+
+std::optional<CameraShots::Shot> CameraShots::Update(float seconds, const LevelLinks& links, const Shot& usual) {
+  constexpr float kNear = 0.05f; // from here on it is the usual camera again
+  m_roll.Update(seconds);
+  m_width.Update(seconds);
+  bool cutsEye = false, cutsTarget = false;
+  for (Attractor& one : m_attractors) {
+    one.strength.Update(seconds);
+    const LevelLinks::State& state = links.Get(one.object);
+    const bool isOn = state.isOn && !state.isRemoved;
+    if (isOn == one.isOn)
+      continue;
+    one.isOn = isOn;
+    const float time = isOn ? one.toStrongest : one.toOff;
+    one.strength.Go(isOn ? one.strongest : 0, time);
+    if (isOn ? time <= 0 : time < 0)
+      (one.pullsTarget ? cutsTarget : cutsEye) = true;
+  }
+  const auto pulls = [&](bool ofTarget) {
+    return std::any_of(m_attractors.begin(), m_attractors.end(), [&](const Attractor& one) { return one.pullsTarget == ofTarget && one.strength.Get() > 0; });
+  };
+  const bool pullsEye = pulls(false), pullsTarget = pulls(true);
+  if (pullsEye && !m_hasEye) {
+    m_eye = usual.eye;
+    m_speed = {};
+  }
+  if (pullsTarget && !m_hasTarget) {
+    m_target = m_lastWanted = usual.lookAt;
+    m_steps = {};
+  }
+  m_hasEye = m_hasEye || pullsEye;
+  m_hasTarget = m_hasTarget || pullsTarget;
+
+  const Vector eye = Blend(false, usual.eye, links), target = Blend(true, usual.lookAt, links);
+  if (cutsEye) {
+    m_eye = eye;
+    m_speed = {};
+  }
+  if (cutsTarget) {
+    m_target = m_lastWanted = target;
+    m_steps = {};
+  }
+  for (m_waiting = std::min(m_waiting + seconds, 0.25f); m_waiting >= kStep; m_waiting -= kStep) {
+    if (!cutsEye)
+      StepEye(eye);
+    if (!cutsTarget)
+      StepTarget(target);
+  }
+  m_hasEye = m_hasEye && (pullsEye || Length(m_eye - usual.eye) > kNear);
+  m_hasTarget = m_hasTarget && (pullsTarget || Length(m_target - usual.lookAt) > kNear);
+
+  Shot shot{m_hasEye ? m_eye : usual.eye, m_hasTarget ? m_target : usual.lookAt, m_roll.Get(), usual.fieldOfView};
+  const float width = m_width.Get();
+  if (std::fabs(width - kUsualWidth) > 0.01f)
+    shot.fieldOfView = WidthToHeight(width);
+  if (!m_hasEye && !m_hasTarget && std::fabs(shot.roll) < 0.01f && shot.fieldOfView == usual.fieldOfView)
+    return std::nullopt;
+  return shot;
+}
+
+} // namespace vexxed

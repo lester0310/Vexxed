@@ -16,21 +16,12 @@ namespace vexxed {
 namespace {
 
 constexpr char kUsualFont[] = "data\\fonts\\jinx24font.fnt";
-// The folders of the languages, see LevelLinks::Language
-constexpr const char* kLanguages[] = {"", "", "", "french", "german", "japanese", "spanish", "italian"};
 
 Vector ToVector(const Widget::Color& color) {
   return {static_cast<float>(color[0]) / 255, static_cast<float>(color[1]) / 255, static_cast<float>(color[2]) / 255};
 }
 Color ToColor(const Widget::Color& color, float opacity) {
   return {color[0], color[1], color[2], static_cast<std::uint8_t>(std::clamp(opacity, 0.0f, 1.0f) * 255.99f)};
-}
-
-// "data\text\menu.txm" becomes "data\text\german\menu.txm".
-std::string Translate(const std::string& file, int language) {
-  const std::size_t slash = file.rfind('\\');
-  const std::string folder = kLanguages[std::clamp(language, 0, 7)];
-  return folder.empty() || slash == std::string::npos ? file : file.substr(0, slash + 1) + folder + file.substr(slash);
 }
 
 // Puts numbers in the place of codes like %2i.
@@ -141,7 +132,7 @@ const Texture* MenuScreen::GetPicture(const Widget& widget) {
     return place->second.get();
   };
   if (widget.isTranslated)
-    if (const Texture* translated = load(Translate(widget.picture, m_reactions->Links().Language())))
+    if (const Texture* translated = load(TranslatedName(widget.picture, m_reactions->Links().Language())))
       return translated;
   return load(widget.picture);
 }
@@ -180,7 +171,7 @@ const std::string& MenuScreen::GetText(const std::string& file, int number) {
     const auto found = place->second.find(number);
     return found == place->second.end() ? nullptr : &found->second;
   };
-  const std::string* text = find(Translate(file, m_reactions->Links().Language()));
+  const std::string* text = find(TranslatedName(file, m_reactions->Links().Language()));
   if (!text)
     text = find(file);
   return text ? *text : kNothing;

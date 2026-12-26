@@ -18,6 +18,9 @@ using GameTexts = std::map<int, std::string>;
 // Turns \n, \t and codes such as &uuml; into single letters. A backslash before another letter is dropped.
 std::string TranslateEscapeSequences(std::string_view text);
 
+// The file in another language: "data\\text\\menu.txm" becomes "data\\text\\german\\menu.txm". See LevelLinks::Language.
+std::string TranslatedName(const std::string& file, int language);
+
 // Returns nothing, and a message in `error`, if a line is neither a key nor a value.
 std::optional<GameTexts> ParseTexts(const std::vector<std::uint8_t>& file, std::string& error);
 

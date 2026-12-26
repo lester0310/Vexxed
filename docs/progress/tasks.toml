@@ -195,7 +195,7 @@ goal = "One level can be played from start to finish."
   [[milestone.task]]
   title = "The camera follows Vexx"
   status = "doing"
-  note = "It follows him everywhere, stays out of walls, and turns with the mouse or stick. Missing: the special view of the ground blast, and cameras that a level places."
+  note = "It follows him everywhere, stays out of walls, and turns with the mouse or stick. Scenes of a level move it too, for example at the start of the first level. Missing: the special view of the ground blast."
 
   [[milestone.task]]
   title = "Levels react to Vexx"
