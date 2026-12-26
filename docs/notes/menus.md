@@ -17,6 +17,7 @@ button is pressed is said by the same [links](links.md) as in the other levels, 
 | `src/game/level_links/level_menus.*` | The causes and events that only menus use: focus, buttons, parts of a level |
 
 - A picture has its own size, scaled. But a widget with the number of a text, even one that does not exist, stretches it to its place.
+- All pictures are drawn first, from the back to the front, and then all texts (`CFont::PrintString` only collects them).
 - `Group.` shows and hides a part of a menu. A group whose number is in `a_gn` of an object is there from the start.
 - `jscase` 10 hides and 11 shows all objects with a depth from `a` to `b`: the pages of the pause menu and the inventory.
 - What a menu asks for after it has closed still happens. The pause menu opens the inventory that way.
