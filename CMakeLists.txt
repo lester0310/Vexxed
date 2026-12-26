@@ -28,7 +28,7 @@ endfunction()
 add_library(vexxed_archive STATIC
   src/animation/face.cpp src/animation/pose.cpp src/audio/level_sounds.cpp src/audio/mixer.cpp src/audio/sound_player.cpp src/audio/sound_queue.cpp src/collision/solid_model.cpp src/collision/solid_world.cpp src/collision/water.cpp
   src/creatures/creature.cpp src/creatures/creature_settings.cpp src/creatures/creatures.cpp
-  src/files/animation.cpp src/files/bit_curve.cpp src/files/character.cpp src/files/collision.cpp src/files/compiled_text.cpp src/files/expression.cpp src/files/expression_names.cpp src/files/film.cpp src/files/font.cpp src/files/game_files.cpp src/files/game_text.cpp src/files/level.cpp src/files/level_music.cpp src/files/links.cpp src/files/materials.cpp src/files/model.cpp src/files/part_file.cpp src/files/particles.cpp src/files/paths.cpp
+  src/files/animation.cpp src/files/bit_curve.cpp src/files/character.cpp src/files/collision.cpp src/files/compiled_text.cpp src/files/expression.cpp src/files/expression_names.cpp src/files/film.cpp src/files/font.cpp src/files/game_files.cpp src/files/game_text.cpp src/files/level.cpp src/files/level_music.cpp src/files/links.cpp src/files/materials.cpp src/files/model.cpp src/files/model_cut.cpp src/files/part_file.cpp src/files/particles.cpp src/files/paths.cpp
   src/files/saved_values.cpp src/files/sound.cpp src/files/texture.cpp src/files/trails.cpp src/files/tree_archive.cpp
   src/game/camera_shots.cpp src/game/heart_choice.cpp src/game/hub.cpp src/game/level_effects.cpp src/game/level_fog.cpp src/game/level_lights.cpp src/game/level_links.cpp src/game/level_machines.cpp src/game/level_menus.cpp src/game/link_runner.cpp src/game/machine_formula.cpp src/game/path_follower.cpp src/game/pickups.cpp src/game/portals.cpp src/game/screen_flash.cpp src/game/shadows.cpp src/game/sky.cpp src/game/spot_shadows.cpp src/input/input_script.cpp src/menu/hud_items.cpp src/menu/messages.cpp src/menu/saved_games.cpp src/menu/widgets.cpp
   src/movies/movie_file.cpp src/movies/movie_picture.cpp src/movies/movie_player.cpp
@@ -75,7 +75,7 @@ target_link_libraries(vexxed_disc PUBLIC vexxed_archive PRIVATE aurora::dvd)
 
 # The game
 add_executable(vexxed src/main.cpp src/audio/sound_output.cpp src/input/camera_input.cpp src/menu/hud.cpp src/menu/menu_screen.cpp src/menu/menus.cpp src/menu/stage.cpp src/movies/movie_screen.cpp src/video/camera.cpp src/video/character.cpp src/video/fog.cpp src/video/lights.cpp src/video/level_reactions.cpp src/video/material.cpp src/video/model.cpp src/video/shadow.cpp
-  src/video/particle_effects.cpp src/video/picture.cpp src/video/screenshot.cpp src/video/text.cpp)
+  src/video/particle_effects.cpp src/video/picture.cpp src/video/rift.cpp src/video/screenshot.cpp src/video/text.cpp)
 vexxed_target(vexxed)
 target_compile_definitions(vexxed PRIVATE VEXXED_VERSION="${PROJECT_VERSION}")
 target_link_libraries(vexxed PRIVATE vexxed_disc aurora::core aurora::gx aurora::main aurora::mtx aurora::pad aurora::vi)

@@ -15,6 +15,9 @@ public:
   // `view` leads from the model to the camera, which looks towards smaller z.
   ViewArea(float stretchX, float moveX, float stretchY, float moveY, const Matrix& view);
 
+  // Nothing outside of this plane can be seen either. As the camera sees it: its direction inwards, and how far the camera is inside.
+  void Limit(const std::array<float, 3>& inward, float distance, const Matrix& view);
+
   // No sides: everything can be seen.
   static ViewArea Everything() { return ViewArea(); }
 
@@ -29,7 +32,7 @@ private:
     std::array<float, 3> inward;
     float distance;
   };
-  std::array<Side, 4> m_sides{};
+  std::array<Side, 5> m_sides{}; // the last one is that of Limit
 };
 
 } // namespace vexxed

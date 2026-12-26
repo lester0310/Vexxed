@@ -22,6 +22,11 @@ const TextPart* FindSetting(const LinkedLevel::Object& object, const char* name)
   return own ? own : object.type->portal->Find(name);
 }
 
+float ReadDistance(const LinkedLevel::Object& object) {
+  const TextPart* const part = FindSetting(object, "po_t");
+  return part && std::isfinite(part->Number()) ? static_cast<float>(std::clamp(part->Number(), -1.0, 1e6)) : -1;
+}
+
 } // namespace
 
 Portals::Portals(const LinkedLevel& level) {
@@ -36,7 +41,7 @@ Portals::Portals(const LinkedLevel& level) {
     Vector half = object.type->size;
     for (float& side : half)
       side /= 2;
-    m_portals.push_back({i, {LevelName(to->text), name ? name->text : ""}, *toPortal, object.type->middle, half});
+    m_portals.push_back({i, {LevelName(to->text), name ? name->text : ""}, *toPortal, object.type->middle, half, ReadDistance(object)});
   }
 }
 
@@ -55,6 +60,47 @@ std::optional<Portals::Way> Portals::Update(const LevelLinks& links, const Vecto
     if (from[2] > 0 && to[2] <= 0 && from[2] - to[2] < kFarthest && !isBeside(0) && !isBeside(1))
       return portal.way;
   }
+  return std::nullopt;
+}
+
+// CPortal::ActorIsNear
+std::optional<Portals::Opening> Portals::FindOpening(const LevelLinks& links, const Vector& position) const {
+  const Portal* nearest = nullptr;
+  float least = 0;
+  for (const Portal& portal : m_portals) {
+    const LevelLinks::State& state = links.Get(portal.object);
+    const float distance = std::hypot(position[0] - state.position[0], position[2] - state.position[2]);
+    if (state.isOn && state.IsDrawn() && (portal.distance < 0 || distance <= portal.distance) && (!nearest || distance < least)) {
+      nearest = &portal;
+      least = distance;
+    }
+  }
+  if (!nearest)
+    return std::nullopt;
+  const Matrix& place = links.Get(nearest->object).place;
+  const Vector &m = nearest->middle, &h = nearest->half;
+  Opening opening{nearest->way, {}, place};
+  const float ways[4][2] = {{-1, -1}, {1, -1}, {1, 1}, {-1, 1}};
+  for (std::size_t i = 0; i < 4; ++i)
+    opening.corners[i] = Transform(place, {m[0] + ways[i][0] * h[0], m[1] + ways[i][1] * h[1], m[2]});
+  return opening;
+}
+
+// CPortal::BuildThroughMatrices
+std::optional<Matrix> Portals::Through(const Opening& opening, const LinkedLevel& other) {
+  Matrix place = opening.place; // without the size, which changes while it opens
+  for (std::size_t column = 0; column < 3; ++column) {
+    const float size = std::hypot(place[0][column], place[1][column], place[2][column]);
+    if (size <= 0)
+      return std::nullopt;
+    for (std::size_t row = 0; row < 3; ++row)
+      place[row][column] /= size;
+  }
+  const auto back = Invert(place);
+  const Matrix turn{{{-1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, -1, 0}}}; // what goes in at the front comes out at the front
+  for (const LinkedLevel::Object& object : other.objects)
+    if (back && object.name == opening.way.entrance && IsPortal(object))
+      return Multiply(PlaceObject(object.position, object.degrees, {1, 1, 1}), Multiply(turn, *back));
   return std::nullopt;
 }
 

@@ -34,6 +34,8 @@ public:
 
   // Links put him somewhere, or turn him (`yaw` in radians). Far away, the camera begins anew behind him.
   void Put(const Vector& position, float yaw);
+  // He came through a rift, as he was in another level before: `through` leads from there to here. See FollowCamera::GoThrough
+  void GoThrough(const Play& before, const Matrix& through, const Vector& middle, const Vector& front);
   void SetSpeed(const Vector& speed) { m_vexx.velocity = speed; }
 
   // What he began to do in the last Update, in order. There can be several, or none.

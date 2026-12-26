@@ -19,6 +19,16 @@ ViewArea::ViewArea(float stretchX, float moveX, float stretchY, float moveY, con
   }
 }
 
+void ViewArea::Limit(const std::array<float, 3>& inward, float distance, const Matrix& view) {
+  Side& side = m_sides.back();
+  side = {{}, distance};
+  for (std::size_t row = 0; row < 3; ++row) {
+    for (std::size_t column = 0; column < 3; ++column)
+      side.inward[column] += inward[row] * view[row][column];
+    side.distance += inward[row] * view[row][3];
+  }
+}
+
 bool ViewArea::CanSee(const std::array<float, 3>& low, const std::array<float, 3>& high) const {
   constexpr float kMargin = 0.01f; // for rounding; Vexx is about 1.5 high
   for (const Side& side : m_sides) {

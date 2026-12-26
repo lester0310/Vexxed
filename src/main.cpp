@@ -56,6 +56,7 @@
 #include "video/picture.hpp"
 #include "video/screenshot.hpp"
 #include "video/shadow.hpp"
+#include "video/rift.hpp"
 #include "video/text.hpp"
 
 #include <aurora/aurora.h>
@@ -80,6 +81,7 @@
 #include <map>
 #include <filesystem>
 #include <fstream>
+#include <future>
 #include <functional>
 #include <iterator>
 #include <memory>
@@ -439,6 +441,22 @@ struct Scene {
   vexxed::LevelLinks::Output* menusOnTop = nullptr; // for one in which Vexx plays: its links can open menus
   vexxed::Hub hub;
   std::optional<vexxed::Portals> portals;
+  // The level behind the rift that is open. It stands still until Vexx is there.
+  struct Behind {
+    vexxed::Portals::Way way;
+    std::unique_ptr<Options> options; // with this level
+    std::string error;
+    std::future<std::unique_ptr<Scene>> loading; // valid until it is there
+    std::unique_ptr<Scene> scene;                // null: it could not be opened
+    std::optional<vexxed::Matrix> through;       // from this level to it
+    std::optional<vexxed::RiftSurface> surface;  // of the other side
+    vexxed::RiftCut cut;
+    bool isNew = true;                           // it was not drawn yet
+  };
+  std::optional<vexxed::Portals::Opening> opening;
+  std::unique_ptr<Behind> behind;
+  std::optional<vexxed::RiftSurface> cameFrom; // until the camera is through too
+  vexxed::RiftCut cut;                          // for this time
 
   vexxed::Mixer* FindMixer() { return sounds ? &sounds->mixer : movie ? &movie->mixer : nullptr; }
 };
@@ -1405,6 +1423,7 @@ void KeepHeart(Scene& scene, vexxed::Menus* menus) {
 void FindWay(Scene& scene) {
   auto& links = scene.reactions->Links();
   const bool goesToHub = scene.hub.Update(links, [&](const auto& values) { scene.reactions->ShareSaved(values); });
+  scene.opening = scene.portals ? scene.portals->FindOpening(links, scene.vexx->play.Get().position) : std::nullopt;
   if (scene.door || scene.saving != Scene::Saving::No)
     return;
   if (goesToHub)
@@ -1813,6 +1832,51 @@ void DrawShadows(Scene& scene, const Mtx view) {
     vexxed::DrawShadow(shown, vexxed::AimShadow(*light, middle, size), view);
 }
 
+vexxed::Matrix ToMatrix(const Mtx view) {
+  vexxed::Matrix out;
+  for (std::size_t row = 0; row < 3; ++row)
+    std::copy_n(view[row], 4, out[row].data());
+  return out;
+}
+
+// Before the level itself, but after its shadows
+void DrawBehind(Scene& scene, Mtx view, float seconds) {
+  if (!scene.opening || !scene.behind || !scene.behind->scene || !scene.behind->through)
+    return;
+  if (scene.cameFrom) // the camera is still behind the rift, which can only be looked through from the front
+    return;
+  std::array<f32, 7> projection;
+  GXGetProjectionv(projection.data());
+  const float fieldOfView = 2 * std::atan(1 / projection[3]) * (180 / 3.14159265f);
+  const vexxed::Matrix camera = ToMatrix(view);
+  Scene& other = *scene.behind->scene;
+  vexxed::RiftView rift;
+  Mtx there;
+  if (!rift.Begin(scene.opening->corners, *scene.behind->through, camera, FarthestView(other), fieldOfView, there))
+    return;
+  MoveCharacters(other, seconds);
+  vexxed::SetFog(other.reactions ? other.reactions->Links().Fog() : vexxed::LevelFog());
+  if (other.reactions)
+    vexxed::SetLights(other.reactions->Links().Lights(), there);
+  DrawSky(other.sky, there, 0);
+  vexxed::UseFog(vexxed::FogUse::Usual);
+  if (other.vexx)
+    other.levelCharacters[other.vexx->number].places.clear(); // he is still here
+  if (std::exchange(scene.behind->isNew, false)) { // prepares all materials, but in a corner of the screen
+    std::array<u32, 4> scissor;
+    GXGetScissor(&scissor[0], &scissor[1], &scissor[2], &scissor[3]);
+    GXSetScissor(0, 0, 1, 1);
+    vexxed::DrawModels(other.level, other.levelCharacters, there, seconds, true);
+    GXSetScissor(scissor[0], scissor[1], scissor[2], scissor[3]);
+  }
+  scene.behind->cut.Swap(other.level);
+  vexxed::DrawModels(other.level, other.levelCharacters, there, seconds);
+  scene.behind->cut.Swap(other.level);
+  vexxed::UseFog(vexxed::FogUse::None);
+  rift.End(FarthestView(scene));
+  vexxed::SetUpInnerCamera(camera, FarthestView(scene), view, fieldOfView);
+}
+
 void DrawScene(const Options& options, Scene& scene, long frame, float seconds, const vexxed::CameraControls& controls,
                float passed) {
   if (scene.movie) {
@@ -1869,6 +1933,8 @@ void DrawScene(const Options& options, Scene& scene, long frame, float seconds, 
       UpdateStage(scene, controls, passed, view);
     {
       const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Drawing);
+      if (!scene.showsSolids)
+        DrawBehind(scene, view, seconds);
       vexxed::SetFog(scene.reactions ? scene.reactions->Links().Fog() : scene.links ? scene.links->fog : vexxed::LevelFog());
       if (scene.reactions)
         vexxed::SetLights(scene.reactions->Links().Lights(), view);
@@ -1877,7 +1943,14 @@ void DrawScene(const Options& options, Scene& scene, long frame, float seconds, 
         DrawSky(scene.sky, view, passed);
         vexxed::UseFog(vexxed::FogUse::Usual);
       }
-      vexxed::DrawModels(scene.showsSolids ? scene.solidModels : scene.level, scene.levelCharacters, view, seconds, frame == 0);
+      if (scene.cameFrom && !vexxed::LimitToFront(*scene.cameFrom, ToMatrix(view)))
+        scene.cameFrom.reset();
+      if (scene.cameFrom)
+        scene.cut.Swap(scene.level);
+      vexxed::DrawModels(scene.showsSolids ? scene.solidModels : scene.level, scene.levelCharacters, view, seconds, frame == 0 && !scene.cameFrom);
+      vexxed::LimitDrawing(std::nullopt);
+      if (scene.cameFrom)
+        scene.cut.Swap(scene.level);
     }
     if (scene.effects) {
       const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Effects);
@@ -2074,6 +2147,76 @@ std::unique_ptr<Scene> GoThrough(const Scene::Door& door, Options& options, cons
   scene->wallsStopCamera = before.wallsStopCamera;
   options = std::move(changed);
   return scene;
+}
+
+// Loads the level behind an open rift while the game goes on. `waits`: at once, so that a recording is always the same
+void OpenRift(Scene& scene, const Options& options, bool waits) {
+  auto& behind = scene.behind;
+  const bool isLoading = behind && behind->loading.valid();
+  if (isLoading && (waits || behind->loading.wait_for(std::chrono::seconds(0)) == std::future_status::ready)) {
+    behind->scene = behind->loading.get();
+    if (!behind->scene)
+      std::fprintf(stderr, "WARNING: Nothing is behind the rift, %s cannot be opened: %s\n", behind->way.level.c_str(), behind->error.c_str());
+  } else if (isLoading) {
+    return;
+  }
+  if (!scene.opening || !scene.reactions)
+    return;
+  const auto& way = scene.opening->way;
+  if (!behind || behind->way.level != way.level || behind->way.entrance != way.entrance) {
+    behind = std::make_unique<Scene::Behind>();
+    behind->way = way;
+    behind->options = std::make_unique<Options>(options);
+    behind->options->level = way.level;
+    behind->options->entrance = way.entrance;
+    behind->options->from.reset();
+    auto next = std::make_unique<Scene>();
+    next->firstValues = scene.firstValues;
+    next->menusOnTop = scene.menusOnTop;
+    behind->loading = std::async(std::launch::async, [next = std::move(next), &to = *behind->options, &error = behind->error,
+                                                      saved = scene.reactions->Links().Saved()]() mutable {
+      return LoadScene(to, saved, *next, error) ? std::move(next) : nullptr;
+    });
+    if (waits)
+      return OpenRift(scene, options, true);
+  }
+  if (behind->through || !behind->scene || !behind->scene->links || !(behind->through = vexxed::Portals::Through(*scene.opening, *behind->scene->links)))
+    return;
+  using namespace vexxed::vector_math;
+  const auto& [name, corners, place] = *scene.opening;
+  const vexxed::Vector middle = (corners[0] + corners[2]) * 0.5f, back{-place[0][2], -place[1][2], -place[2][2]};
+  const vexxed::Vector there = vexxed::Transform(*behind->through, middle), front = Direction(vexxed::Transform(*behind->through, middle + back) - there, {0, 0, 1});
+  behind->surface = vexxed::RiftSurface{there, front};
+  behind->cut = vexxed::RiftCut(behind->scene->level, *behind->surface);
+}
+
+// Goes through the rift without a break. Returns nothing if it must be done like a door.
+std::unique_ptr<Scene> GoThroughRift(const Scene::Door& door, Options& options, Scene& before) {
+  using namespace vexxed;
+  using namespace vector_math;
+  if (!before.behind || before.behind->way.level != door.level || before.behind->way.entrance != door.entrance)
+    return nullptr;
+  if (before.behind->loading.valid())
+    OpenRift(before, options, true);
+  Scene::Behind& behind = *before.behind;
+  if (!behind.scene || !behind.scene->vexx || !behind.scene->reactions || !behind.through)
+    return nullptr;
+  auto next = std::move(behind.scene);
+  options = std::move(*behind.options);
+
+  auto values = before.reactions->Links().Saved(); // they may have changed since it was loaded
+  next->hub.Prepare(options.level, values);
+  for (const auto& [key, value] : values)
+    next->reactions->Links().SetSaved(key.first, key.second, value);
+  next->vexx->play.GoThrough(before.vexx->play, *behind.through, behind.surface->middle, behind.surface->front);
+  next->cameFrom = behind.surface;
+  next->cut = std::move(behind.cut);
+  next->hud = std::move(before.hud); // it does not move in again
+  std::printf("Vexx goes through a rift to %s\n", options.level.c_str());
+  std::fflush(stdout);
+  next->showsTimes = before.showsTimes;
+  next->wallsStopCamera = before.wallsStopCamera;
+  return next;
 }
 
 } // namespace
@@ -2344,9 +2487,13 @@ int main(int argc, char* argv[]) {
     }
     if (options.benchmark && frames == kBenchmarkStart + static_cast<long>(FrameTimes::kKept))
       break;
+    if (scene.vexx && !options.benchmark && !isStill)
+      OpenRift(scene, options, hasFixedStep);
     if (scene.door && scene.vexx && !options.benchmark) {
       const Scene::Door door = *std::exchange(scene.door, std::nullopt);
-      if (auto next = GoThrough(door, options, scene, error)) {
+      if (auto next = GoThroughRift(door, options, scene)) {
+        enter(std::move(next));
+      } else if ((next = GoThrough(door, options, scene, error))) {
         enter(std::move(next));
       } else {
         std::fprintf(stderr, "WARNING: Vexx stays here, %s cannot be opened: %s\n", door.level.c_str(), error.c_str());

@@ -1,5 +1,6 @@
 #include "play.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <utility>
 
@@ -38,6 +39,25 @@ void Play::Put(const Vector& position, float yaw) {
     m_last.eye = m_last.eye + way;
     m_last.lookAt = m_last.lookAt + way;
   }
+}
+
+void Play::GoThrough(const Play& before, const Matrix& through, const Vector& middle, const Vector& front) {
+  const auto turn = [&](const Vector& way) { return Transform(through, way) - Transform(through, {}); };
+  const auto turnYaw = [&](float yaw) {
+    const Vector ahead = turn({std::sin(yaw), 0, std::cos(yaw)});
+    return std::atan2(ahead[0], ahead[2]);
+  };
+  Vector place = Transform(through, before.m_vexx.position);
+  place[1] = std::max(place[1], m_start[1]); // the ground may be a little higher here
+  m_vexx.position = place;
+  m_vexx.yaw = turnYaw(before.m_vexx.yaw);
+  m_vexx.velocity = turn(before.m_vexx.velocity);
+  m_vexx.health = before.m_vexx.health;
+  m_camera = before.m_camera;
+  m_camera.GoThrough(through, middle, front);
+  m_last = Now();
+  m_waiting = 0;
+  m_carried = {};
 }
 
 void Play::Hurt(const VexxSettings& settings, const Vector& source, float damage, const std::optional<Vector>& thrown) {
