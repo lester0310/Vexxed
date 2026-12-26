@@ -1,9 +1,12 @@
 // vexxed-files: list, check and extract the files of the player's own disc image.
+#include "animation/face.hpp"
+#include "animation/pose.hpp"
 #include "files/animation.hpp"
 #include "files/character.hpp"
 #include "files/collision.hpp"
 #include "files/compiled_text.hpp"
 #include "files/expression.hpp"
+#include "files/expression_names.hpp"
 #include "files/film.hpp"
 #include "files/font.hpp"
 #include "files/game_disc.hpp"
@@ -16,6 +19,7 @@
 #include "files/texture.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
@@ -152,6 +156,94 @@ bool Readable(vexxed::GameFiles& files, const std::string& type, const Bytes& da
   return true;
 }
 
+// Plays all animations with facial expressions, of all types of objects, and looks at every vertex in every picture.
+struct FaceCheck {
+  std::set<std::string> models, animations; // `animations`: with the model and the expressions
+  std::size_t pictures = 0, bad = 0;
+  float farthest = 0; // a vertex was moved, compared with the size of the model
+
+  void Fail(const std::string& name, const std::string& error) {
+    std::fprintf(stderr, "%s: %s\n", name.c_str(), error.c_str());
+    ++bad;
+  }
+
+  void AddType(vexxed::GameFiles& files, const Bytes& data) {
+    std::string error;
+    const auto parts = vexxed::ParseCompiledText(data, error);
+    if (!parts)
+      return; // already counted
+    for (const auto& actor : *parts) {
+      const auto* const modes = actor.Find("modes");
+      const auto* const mesh = actor.Find("actor_mesh");
+      if (!modes || !mesh)
+        continue;
+      for (const auto& mode : modes->parts) {
+        for (const auto& animation : mode.parts) {
+          const auto* const file = animation.name == "anim" ? animation.Find("anim_file") : nullptr;
+          const auto names = file ? vexxed::ExpressionNames::Read(actor, animation) : vexxed::ExpressionNames{};
+          if (!names.IsEmpty())
+            AddAnimation(files, FileName(mesh->text), FileName(file->text), names);
+        }
+      }
+    }
+  }
+
+private:
+  static std::string FileName(const std::string& name) {
+    const std::string clean = vexxed::CleanFileName(name);
+    const std::size_t root = clean.find("data\\");
+    return root == std::string::npos ? clean : clean.substr(root);
+  }
+
+  void AddAnimation(vexxed::GameFiles& files, const std::string& model, const std::string& name, const vexxed::ExpressionNames& names) {
+    std::string key = model + "|" + name + "|" + names.file;
+    for (const auto& cue : names.cues)
+      key += "|" + cue.file;
+    if (!animations.insert(key).second)
+      return;
+    std::string error;
+    const auto read = [&](const std::string& file, std::string& message) { return files.Read(file, message); };
+    const auto data = files.Read(model, error);
+    const auto character = data ? vexxed::Character::Parse(*data, error) : std::nullopt;
+    auto targets = character ? vexxed::ExpressionTargets::Parse(*data, error) : std::nullopt;
+    const auto animationData = files.Read(name, error);
+    const auto animation = animationData ? vexxed::Animation::Parse(*animationData, error) : std::nullopt;
+    if (!targets || !animation || animation->bones != character->bones.size())
+      return Fail(model + " with " + name, error.empty() ? "they do not belong together" : error);
+    for (const auto& target : targets->targets) {
+      for (const auto& move : target) {
+        if (move.vertex >= character->vertices.size())
+          return Fail(model, "a target has an impossible vertex");
+      }
+    }
+    models.insert(model);
+    vexxed::Face face(std::move(*targets));
+    const auto clip = vexxed::FaceClip::Load(names, face.Targets(), read, [&](const std::string& message) { Fail(model, message); });
+    float size = 0;
+    for (std::size_t i = 0; i < 3; ++i)
+      size = std::max(size, character->high[i] - character->low[i]);
+    std::vector<vexxed::Character::Vertex> rest, moved;
+    float before = 0, most = 0;
+    const float step = 1 / static_cast<float>(animation->framesPerSecond);
+    for (std::size_t frame = 0; frame < animation->frames; ++frame, ++pictures) {
+      const float time = vexxed::TimeIn(*animation, static_cast<float>(frame) * step);
+      face.Update(clip, before, time, animation->Length(), step);
+      before = time;
+      const auto bones = vexxed::PoseBones(*character, *animation, time);
+      vexxed::MoveVertices(*character, bones, rest);
+      vexxed::MoveVertices(*character, bones, moved, &face);
+      for (std::size_t i = 0; i < moved.size(); ++i) {
+        const auto &a = rest[i].position, &b = moved[i].position;
+        const float distance = std::hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+        most = std::isfinite(distance) ? std::max(most, distance / size) : 1e9f;
+      }
+    }
+    farthest = std::max(farthest, most);
+    if (most > 0.25f)
+      Fail(model + " with " + name, "a vertex of the face is far away");
+  }
+};
+
 int Check(vexxed::GameFiles& files) {
   std::size_t bad = 0;
   for (const auto& entry : files.Main().Entries())
@@ -161,9 +253,12 @@ int Check(vexxed::GameFiles& files) {
   std::map<std::string, std::size_t> read;
   std::size_t unreadable = 0, faces = 0;
   std::string error;
+  FaceCheck faceCheck;
   const auto count = [&](const std::string& name, const std::string& type, const Bytes& data) {
     if (Readable(files, type, data, error)) {
       ++read[type];
+      if (type == ".atr")
+        faceCheck.AddType(files, data);
       faces += type == ".atf" && vexxed::ExpressionTargets::HasTargets(data) ? 1 : 0;
     } else {
       std::fprintf(stderr, "%s: %s\n", name.c_str(), error.c_str());
@@ -214,8 +309,10 @@ int Check(vexxed::GameFiles& files) {
               solid, read[".atf"], read[".anm"], read[".atr"]);
   std::printf("Readable: %zu particles, %zu emitters, %zu particle effects\n", read[".parx"], read[".emi"], read[".eff"]);
   std::printf("Readable: %zu facial expressions, %zu models that can show them\n", read[".msf"], faces);
+  std::printf("Faces: %zu models with %zu animations, %zu pictures. No vertex moves more than %.0f%% of the size of its model. Wrong: %zu\n",
+              faceCheck.models.size(), faceCheck.animations.size(), faceCheck.pictures, 100 * static_cast<double>(faceCheck.farthest), faceCheck.bad);
   std::printf("Not readable: %zu\n", unreadable);
-  return bad == 0 && innerBad == 0 && unreadable == 0 ? 0 : 1;
+  return faceCheck.bad == 0 && bad == 0 && innerBad == 0 && unreadable == 0 ? 0 : 1;
 }
 
 // Lists the files with these endings. The names of files that exist only in the inner archives are not in the developers' list,
