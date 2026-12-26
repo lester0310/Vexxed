@@ -4,6 +4,7 @@
 #include "files/texture.hpp"
 #include "particles/particle_library.hpp"
 #include "particles/particle_world.hpp"
+#include "video/material.hpp"
 #include "video/model.hpp"
 
 #include <dolphin/mtx.h>
@@ -41,10 +42,13 @@ public:
   void Draw(const Mtx view, float seconds, bool everything);
 
 private:
+  void DrawTrails(const Mtx view, bool everything);
+
   ParticleLibrary m_library;
   ParticleWorld m_world{m_library};
   std::vector<Texture> m_pictures; // as in the library
   std::vector<PlacedModel> m_models;
+  Texture m_white = WhiteTexture();
 
 public:
   ParticleEffects() = default;

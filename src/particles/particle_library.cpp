@@ -4,6 +4,7 @@
 #include "particles/emitter_shape.hpp"
 
 #include <algorithm>
+#include <cstdio>
 #include <string_view>
 #include <utility>
 
@@ -160,18 +161,47 @@ std::size_t ParticleLibrary::LoadKind(const std::string& name, const ReadFile& r
     const int inTexture = std::max(parsed->sheetSide * parsed->sheetSide, 1);
     const int last = std::max(parsed->firstFrame + parsed->frames - 1, 0);
     const int count = std::min(last / inTexture + 1, 1000);
-    const std::string first = ParticleTextureFile(parsed->texture, 1);
-    const auto [found, isNew] = m_pictureNames.try_emplace(first + '*' + std::to_string(count), m_pictures.size());
-    if (isNew) {
-      for (int i = 1; i <= count; ++i)
-        m_pictures.push_back(ParticleTextureFile(parsed->texture, i));
-    }
-    kind.firstPicture = found->second;
+    kind.firstPicture = AddPictures(parsed->texture, count);
     kind.pictures = static_cast<std::size_t>(count);
   }
+  if (!parsed->swoosh.empty())
+    kind.trail = LoadTrail(parsed->swoosh, read);
   kind.settings = std::move(*parsed);
   m_kinds.push_back(std::move(kind));
   return m_kindNames[file] = m_kinds.size() - 1;
+}
+
+std::size_t ParticleLibrary::AddPictures(const std::string& name, int count) {
+  const auto [found, isNew] = m_pictureNames.try_emplace(ParticleTextureFile(name, 1) + '*' + std::to_string(count), m_pictures.size());
+  if (isNew) {
+    for (int i = 1; i <= count; ++i)
+      m_pictures.push_back(ParticleTextureFile(name, i));
+  }
+  return found->second;
+}
+
+// Without its trail, a particle can still be shown. The original does the same.
+std::size_t ParticleLibrary::LoadTrail(const std::string& name, const ReadFile& read) {
+  const auto [found, isNew] = m_trailNames.try_emplace(name, kNone);
+  if (!isNew)
+    return found->second;
+  if (!m_allTrails) {
+    std::string error;
+    const auto data = read(kTrailFile, error);
+    m_allTrails = data ? TrailSettings::Parse(*data, error) : std::nullopt;
+    if (!m_allTrails) {
+      std::fprintf(stderr, "WARNING: There are no trails: %s\n", error.c_str());
+      m_allTrails.emplace();
+    }
+  }
+  for (const TrailSettings& settings : *m_allTrails) {
+    if (settings.name == name) {
+      found->second = m_trails.size();
+      m_trails.push_back({settings, settings.hasTexture ? AddPictures(settings.texture, settings.pictures) : kNone});
+      break;
+    }
+  }
+  return found->second;
 }
 
 std::size_t ParticleLibrary::LoadEmitter(const std::string& name, const ReadFile& read, std::string& error) {

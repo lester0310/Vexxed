@@ -3,10 +3,12 @@
 
 #include "files/matrix.hpp"
 #include "files/particles.hpp"
+#include "files/trails.hpp"
 #include "particles/formula.hpp"
 
 #include <array>
 #include <cstdint>
+#include <deque>
 #include <functional>
 #include <map>
 #include <optional>
@@ -31,6 +33,11 @@ public:
     std::size_t firstPicture = kNone; // in Pictures()
     std::size_t pictures = 0;
     std::size_t model = kNone; // in Models()
+    std::size_t trail = kNone; // in Trails()
+  };
+  struct Trail {
+    TrailSettings settings;
+    std::size_t firstPicture = kNone; // in Pictures(); kNone: only colors
   };
   struct Emitter {
     ParticleEmitter settings;
@@ -54,19 +61,24 @@ public:
   const std::vector<Effect>& Effects() const { return m_effects; }
   const std::vector<Kind>& Kinds() const { return m_kinds; }
   const std::vector<Emitter>& Emitters() const { return m_emitters; }
+  const std::deque<Trail>& Trails() const { return m_trails; } // their places in the memory do not change
   // The files of the textures and models. Somebody else must read them.
   const std::vector<std::string>& Pictures() const { return m_pictures; }
   const std::vector<std::string>& Models() const { return m_models; }
 
 private:
   std::size_t LoadKind(const std::string& name, const ReadFile& read, std::string& error);
+  std::size_t LoadTrail(const std::string& name, const ReadFile& read);
+  std::size_t AddPictures(const std::string& name, int count);
   std::size_t LoadEmitter(const std::string& name, const ReadFile& read, std::string& error);
 
   std::vector<Effect> m_effects;
   std::vector<Kind> m_kinds;
   std::vector<Emitter> m_emitters;
+  std::deque<Trail> m_trails;
+  std::optional<std::vector<TrailSettings>> m_allTrails; // of the file, once it is needed
   std::vector<std::string> m_pictures, m_models;
-  std::map<std::string, std::size_t> m_effectNames, m_kindNames, m_emitterNames, m_pictureNames, m_modelNames;
+  std::map<std::string, std::size_t> m_effectNames, m_kindNames, m_emitterNames, m_pictureNames, m_modelNames, m_trailNames;
 };
 
 } // namespace vexxed

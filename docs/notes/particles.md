@@ -9,6 +9,7 @@ How the original game makes, moves and draws smoke, sparks, fire and so on, and 
 | `src/particles/emitter_shape.hpp` | Finds a place on the shape of an emitter |
 | `src/particles/particle_library.hpp` | Collects everything that an effect needs |
 | `src/particles/particle_world.hpp` | Emits, moves and ends the particles, and says what must be drawn |
+| `src/particles/trail.hpp` | The trails behind them |
 | `src/video/particle_effects.hpp` | Draws them |
 
 To look at one effect, again and again:
@@ -174,8 +175,22 @@ calculated once. A port can treat them like the others, but then must ignore the
 
 ## Trails
 
-27 particles name an entry of `data\swooshes\swooshes.swh`, which describes the ribbons behind fast things. It is one text file, and
-its values have names. The code is `swoosh_definition.cpp` and `swoosh.cpp`. **Vexxed does not read it yet.**
+Ribbons and tubes behind fast things ("swooshes"), `swoosh_definition.cpp`, `swoosh.cpp` and `ribbon_batch.cpp`. All 72 are in one
+text file, `data\swooshes\swooshes.swh`, and its values have names. 27 particles name one of them. Vexxed reads the file with
+`src/files/trails.hpp` and calculates the trails with `src/particles/trail.hpp`.
+
+- **Points:** the place of the particle is stored `SAMPLE_FPS` times a second. The number is rounded, so at 60 frames a second 20
+  become 30. With `USE_SPLINES` the way between them is a curve, and the trail is one point behind.
+- **Shape:** 0 is a tube with `VERTS` corners, 1 a ribbon. A ribbon with 4 or more corners is several ribbons through the same
+  middle. The newest point has no shape yet, because its direction is known only with the next one, so the trail ends a little behind.
+- `ALIGN_SCREEN` turns a ribbon with 2 corners to the camera. `SWIPE_TYPE` puts it on the right or left side of the way.
+- **End:** each point lives for `TIME_END_SEG` seconds and fades in the last `TIME_FADE_SEG` of them. The size goes from `SIZE_START` to
+  `SIZE_END`. With `FADE_ALL` the whole trail ends after `TIME_END_ALL`. When the particle is gone, the rest ends by itself.
+- **Texture:** `TYPE` 0 stretches it over the whole trail, 1 repeats it every `TEX_WIDTH` meters, 2 counts the pieces. `TEXTYPE` 2 has
+  no texture. **Inferred:** it is repeated outside its edges.
+- **Hot points:** eight trails name one (`HOTPOINT_NAME`), and then lie between the particle and this point of its object. The
+  calculation knows this, but nothing gives it the point yet.
+- They are drawn after the particles, without changing the depth, and the fog is black for all of them.
 
 ## Limits of the original
 
@@ -184,7 +199,7 @@ the most important and 5 the least (`particle_system.cpp`, `KillForPriority`). A
 
 ## Open
 
-- What Vexxed does not do yet: trails, links, the ghosts of a particle (no file uses them), the fog, and hitting something (`Collide`).
+- What Vexxed does not do yet: the links of particles, the ghosts of a particle (no file uses them), the fog, and hitting something (`Collide`).
 - Vexxed takes 60 frames a second for `previousStep`, which counts frames. **Inferred.**
 - Vexxed removes an invisible particle that has nothing more to do. The original keeps it until the level ends.
 - What `postEffect` (17 particles) does. No code that asks for it was found.

@@ -13,6 +13,7 @@ namespace vexxed {
 namespace {
 
 using Quad = ParticleWorld::Quad;
+constexpr std::size_t kMost = 16000; // in one drawing command: GXBegin counts the corners with 16 bits
 
 // Follows quad_renderer.cpp of Vexx Decompiled: the depth is compared but not changed, both sides are seen, and there is no light.
 void SetUpParticles(const Mtx view) {
@@ -42,6 +43,23 @@ void SetBlend(Particle::Blend blend) {
     GXSetBlendMode(GX_BM_SUBTRACT, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR);
   else // the original does not know the other two, and no file uses them
     GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, blend == Particle::Blend::Add ? GX_BL_ONE : GX_BL_INVSRCALPHA, GX_LO_CLEAR);
+}
+
+void SetBlend(TrailSettings::Blend blend) {
+  using Blend = TrailSettings::Blend;
+  SetBlend(blend == Blend::Subtract ? Particle::Blend::Subtract : blend == Blend::Add ? Particle::Blend::Add : Particle::Blend::Normal);
+}
+
+void DrawQuads(std::span<const ParticleWorld::TrailQuad> quads) {
+  GXBegin(GX_QUADS, GX_VTXFMT0, static_cast<u16>(quads.size() * 4));
+  for (const auto& one : quads) {
+    for (const Trail::Quad::Corner& corner : one.quad.corners) {
+      GXPosition3f32(corner.place[0], corner.place[1], corner.place[2]);
+      GXColor4u8(corner.color[0], corner.color[1], corner.color[2], corner.color[3]);
+      GXTexCoord2f32(corner.x, corner.y);
+    }
+  }
+  GXEnd();
 }
 
 void DrawQuads(std::span<const Quad> quads) {
@@ -99,6 +117,10 @@ std::optional<std::pair<Vector, Vector>> ParticleEffects::FindBox(std::size_t ef
     world.Update(1 / 30.0f, camera);
     for (const Quad& quad : world.Quads())
       std::for_each(quad.corners.begin(), quad.corners.end(), add);
+    for (const auto& trail : world.TrailQuads()) {
+      for (const auto& corner : trail.quad.corners)
+        add(corner.place);
+    }
     for (const auto& model : world.Models())
       add({model.place[0][3], model.place[1][3], model.place[2][3]});
   }
@@ -116,9 +138,11 @@ void ParticleEffects::Update(float passed, const Mtx view) {
     camera.position[i] = -(view[0][i] * view[0][3] + view[1][i] * view[1][3] + view[2][i] * view[2][3]);
   camera.area = ViewArea(projection[1], projection[2], projection[3], projection[4], camera.view);
   // Only the start at a later moment is longer than one frame.
-  constexpr float kLongest = 0.1f;
-  for (; passed > kLongest; passed -= 1 / 60.0f)
-    m_world.Update(1 / 60.0f, camera);
+  constexpr float kLongest = 0.1f, kStep = 1 / 60.0f;
+  if (passed > kLongest) {
+    for (; passed > kStep; passed -= kStep)
+      m_world.Update(kStep, camera);
+  }
   m_world.Update(passed, camera);
 }
 
@@ -131,17 +155,17 @@ void ParticleEffects::Draw(const Mtx view, float seconds, bool everything) {
       SetBlend(static_cast<Particle::Blend>(i % 3));
       UseTexture(m_pictures[i % m_pictures.size()], 0, false);
       const Quad nothing{};
-      DrawQuads({&nothing, 1});
+      DrawQuads(std::span(&nothing, 1));
     }
   }
-  constexpr std::size_t kMost = 16000; // GXBegin counts the corners with 16 bits
   for (std::size_t first = 0, end = 0; first < quads.size(); first = end) {
     for (end = first + 1; end < quads.size() && end - first < kMost && quads[end].picture == quads[first].picture && quads[end].blend == quads[first].blend;)
       ++end;
     SetBlend(quads[first].blend);
     UseTexture(m_pictures[quads[first].picture], 0, false);
-    DrawQuads({quads.data() + first, end - first});
+    DrawQuads(std::span(quads).subspan(first, end - first));
   }
+  DrawTrails(view, everything);
   if (m_models.empty())
     return;
   for (PlacedModel& model : m_models)
@@ -149,6 +173,30 @@ void ParticleEffects::Draw(const Mtx view, float seconds, bool everything) {
   for (const auto& [model, place] : m_world.Models())
     m_models[model].places.push_back(place);
   DrawModels(m_models, {}, view, seconds, everything);
+}
+
+void ParticleEffects::DrawTrails(const Mtx view, bool everything) {
+  const auto& quads = m_world.TrailQuads();
+  if (quads.empty() && !(everything && !m_library.Trails().empty()))
+    return;
+  SetUpParticles(view);
+  const auto use = [&](std::size_t picture, TrailSettings::Blend blend) {
+    SetBlend(blend);
+    UseTexture(picture == ParticleLibrary::kNone ? m_white : m_pictures[picture], 0, true);
+  };
+  if (everything) {
+    for (const auto& trail : m_library.Trails()) {
+      use(trail.firstPicture, trail.settings.blend);
+      const ParticleWorld::TrailQuad nothing{};
+      DrawQuads(std::span(&nothing, 1));
+    }
+  }
+  for (std::size_t first = 0, end = 0; first < quads.size(); first = end) {
+    for (end = first + 1; end < quads.size() && end - first < kMost && quads[end].picture == quads[first].picture && quads[end].blend == quads[first].blend;)
+      ++end;
+    use(quads[first].picture, quads[first].blend);
+    DrawQuads(std::span(quads).subspan(first, end - first));
+  }
 }
 
 } // namespace vexxed
