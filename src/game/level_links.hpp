@@ -290,7 +290,9 @@ private:
   void LeavePlatform(std::size_t object);
   void AnswerEntering(Platform& platform);
   void AnswerLeaving(Platform& platform);
-  void ShowPlatform(const Platform& platform, bool isShown);
+  void DropPlatform(const Platform& platform);
+  bool LandsPlatform(const Platform& platform, const Vector& way); // it falls this way, and something stops it
+  bool BringPlatformBack(const Platform& platform); // false: Vexx is in its place
   bool IsVexxInside(const Platform& platform) const;
   void UpdatePlatforms(float seconds);
   void PushVexx(std::size_t self, const LinkParameters& values);

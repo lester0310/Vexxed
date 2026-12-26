@@ -203,7 +203,7 @@ void Vexx::MoveOnGround(const SolidWorld& world, Vector movement) {
   Settle(world);
   // In a corner that is narrower than he is, the walls can keep him from touching the ground again.
   constexpr float kStayed = 0.01f;
-  if (!onGround && Length(m_edge) == 0 && Length(position - start) < kStayed) {
+  if (!onGround && Length(m_edge) == 0 && Length(position - start) < kStayed && FindBodyHit(world, start, {0, -kStepHeight, 0})) {
     position = start;
     onGround = true;
   }

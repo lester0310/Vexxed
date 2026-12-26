@@ -30,6 +30,7 @@ void PlatformSettings::Apply(const TextPart& settings) {
   whenLeft = static_cast<Left>(choose("disembarks", static_cast<int>(whenLeft), 5));
   read("embarkdelay", enteredDelay);
   read("disembarkdelay", leftDelay);
+  read("gravity", gravity);
   enteredBits = static_cast<std::uint32_t>(choose("ap_ec", static_cast<int>(enteredBits), 3));
   leftBits = static_cast<std::uint32_t>(choose("ap_dc", static_cast<int>(leftBits), 3));
 }

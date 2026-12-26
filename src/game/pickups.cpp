@@ -158,6 +158,8 @@ void LevelLinks::Fly(std::size_t object, float seconds) {
   State& state = m_objects[object].state;
   state.speed[1] -= kGravity * m_objects[object].gravity * seconds;
   const Vector way = state.speed * seconds;
+  if (const Platform* platform = PlatformOf(object); platform && LandsPlatform(*platform, way))
+    return;
   const auto& balls = m_level.objects[object].type->balls;
   const auto bump = state.isSolid && !balls.empty() ? m_output->FindBump(state.position, way, balls[0].radius * state.scale[0]) : std::nullopt;
   state.position = state.position + way * (bump ? bump->part : 1);

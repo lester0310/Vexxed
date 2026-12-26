@@ -98,6 +98,16 @@ static SolidWorld Flat() {
   return level.Build();
 }
 
+// The plate under him vanishes while he stands still.
+static void TestGroundVanishes() {
+  Try t(Flat(), {0, 0, 0});
+  t.Run(0.5f, kStand);
+  CHECK(t.vexx.onGround);
+  t.world.SetSolid(0, false);
+  t.Run(0.5f, kStand);
+  CHECK(!t.vexx.onGround && t.Feet() < -1);
+}
+
 static void TestRunning() {
   Try t(Flat(), {0, 0, 0});
   CHECK(t.vexx.onGround && t.vexx.action == Vexx::Action::Idle && Near(t.Feet(), 0));
@@ -1301,6 +1311,7 @@ int main() {
   TestCameraAtLedge();
   TestBackToClimb();
   TestCameraAtClimb();
+  TestGroundVanishes();
   TestRunning();
   TestFriction();
   TestJumping();
