@@ -75,6 +75,8 @@ public:
     Vector spin{}; // degrees a second
     Vector speed{}; // only of spares, see LinkedLevel::Object
     float opacity = 1;
+    float animationSpeed = 1; // times that of its mode
+    float told = 0; // the last number that a sensor told it, see sensors.hpp
     float hiddenFor = 0; // seconds; below 0 until something shows it
     float heldFor = 0;   // seconds in which it does not go to other places; below 0 until something releases it
     bool isRendered = true, showsEffects = true, isSolid = true, isRemoved = false;
@@ -346,6 +348,14 @@ private:
     float untilNext = 0; // seconds until it can push again
   };
   void UpdateBounces(float seconds);
+  struct Sensor {
+    std::size_t object;
+    const SensorSettings* settings;
+    float value = 0;
+    std::size_t listener = kNone;
+  };
+  void UpdateSensors();
+  Sensor* SensorOf(std::size_t object); // null if it is none
   void UpdateHarms(float seconds);
   void PushVexx(std::size_t self, const LinkParameters& values);
 
@@ -470,6 +480,7 @@ private:
   std::vector<Rope> m_ropes;
   std::vector<Harm> m_harms;
   std::vector<Bounce> m_bounces;
+  std::vector<Sensor> m_sensors;
   float m_fallSpeed = 0; // Vexx's speed upwards in the frame before
   std::size_t m_focus = kNone;
   std::array<std::size_t, 5> m_fingers{kNone, kNone, kNone, kNone, kNone}; // of the level

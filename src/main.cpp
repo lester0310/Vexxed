@@ -765,6 +765,8 @@ void MoveCharacters(Scene& scene, float seconds) {
       continue;
     if (scene.reactions && scene.reactions->Rests(i))
       started += passed;
+    else if (scene.reactions)
+      started += passed * (1 - scene.reactions->AnimationSpeed(i));
     // At exactly its length, the animation would start again.
     const float since = (seconds - started) * speed;
     const float time = repeats ? vexxed::TimeIn(*animation, since) : std::min(since, animation->Length() * 0.9999f);

@@ -126,6 +126,17 @@ bool LevelReactions::Rests(std::size_t character) const {
   return group != m_groups.end() && std::none_of(group->objects.begin(), group->objects.end(), [&](std::size_t object) { return m_links.Get(object).isUpdated; });
 }
 
+// Objects that look the same share one animation. It goes as fast as that of the one that a link has changed the most.
+float LevelReactions::AnimationSpeed(std::size_t character) const {
+  float speed = 1;
+  for (const Group& group : m_groups)
+    if (group.isCharacter && group.index == character)
+      for (const std::size_t object : group.objects)
+        if (const float one = m_links.Get(object).animationSpeed; std::fabs(one - 1) > std::fabs(speed - 1))
+          speed = one;
+  return speed;
+}
+
 void LevelReactions::Feel(const ObjectBlow& strike) {
   LinkTrigger trigger;
   trigger.kind = CauseKind::HitByVexx;

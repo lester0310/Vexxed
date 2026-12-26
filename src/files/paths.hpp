@@ -59,6 +59,7 @@ public:
   // The number of the part at this time. Waiting goes first, also where it takes no time.
   std::size_t FindPart(float time) const;
   Vector Position(float time) const;
+  LevelPath WithLengthOne() const; // the same way, but it takes 1 in all, and each part of it as much as it is long
   Matrix Turn(float time) const; // only the turn
   std::size_t ClosestPoint(const Vector& position) const;
   float ArriveTime(std::size_t point) const { return m_parts[2 * point].begin; } // the first time

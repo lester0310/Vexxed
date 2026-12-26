@@ -8,7 +8,10 @@
 // An object of the kind "CameraCircle" pulls the camera to a circle around itself, on the side where Vexx is:
 //   SCALE  the width of the circle                    PLAYERCAMERAVERTOFFSET  how far the camera is above him
 //   PLAYERCAMERAHORZOFFSET  by how many degrees it may be beside him
-// Without graphics. The rules follow CameraBehavior.cpp, CameraPointAttractBehavior.cpp, CameraCircleBehavior.cpp and BlendedCamera.cpp of Vexx
+// An object of the kind "CameraPath" is an attractor that moves along its path. A "LineMonitor" tells it how far, see sensors.hpp.
+//   PREVENTUSERCAMERACONTROL 0  the player can still turn the camera
+//   BEHAVIOR  0; the others (it moves by itself, or follows somebody) are not supported, and do nothing
+// Without graphics. The rules follow CameraBehavior.cpp, CameraPointAttractBehavior.cpp, CameraPathBehavior.cpp, CameraCircleBehavior.cpp and BlendedCamera.cpp of Vexx
 // Decompiled. See docs/notes/scenes.md.
 #pragma once
 
@@ -59,6 +62,8 @@ private:
     float strongest = 1, toStrongest = 0, toOff = 0;
     bool pullsTarget = false, isCinematic = false;
     bool isCircle = false;
+    bool holdsPlayer = true; // he cannot turn the camera meanwhile
+    std::optional<LevelPath> path{}; // of the length 1
     float radius = 0, above = 0, mostBeside = 0; // of a circle; degrees
     float angle = 0; // where the camera is on it now, around the vertical axis
     bool isOn = false;

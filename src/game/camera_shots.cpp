@@ -65,7 +65,14 @@ CameraShots::CameraShots(const LinkedLevel& level) {
       one.above = static_cast<float>(Read(object, "playercameravertoffset", 0));
       one.mostBeside = static_cast<float>(Read(object, "playercamerahorzoffset", 0));
     }
-    m_attractors.push_back(one);
+    if (SameName(object.type->code, "CameraPath")) {
+      if (Read(object, "behavior", 0) != 0)
+        continue;
+      one.holdsPlayer = Read(object, "preventusercameracontrol", 1) != 0;
+      if (const LevelPath* path = level.FindPath(object.pathId))
+        one.path = path->WithLengthOne();
+    }
+    m_attractors.push_back(std::move(one));
   }
 }
 
@@ -90,7 +97,7 @@ void CameraShots::Handle(const LinkEvent& event) {
 }
 
 bool CameraShots::IsActive() const {
-  return std::any_of(m_attractors.begin(), m_attractors.end(), [](const Attractor& one) { return one.strength.Get() > 0 || one.isOn; });
+  return std::any_of(m_attractors.begin(), m_attractors.end(), [](const Attractor& one) { return one.holdsPlayer && (one.strength.Get() > 0 || one.isOn); });
 }
 
 // GetNextPosition: each point moves the middle of all towards itself. Stronger kinds of points make the others weaker.
@@ -99,7 +106,7 @@ Vector CameraShots::Blend(bool ofTarget, const Vector& usual) const {
   for (const Attractor& one : m_attractors)
     if (one.pullsTarget == ofTarget && one.strength.Get() > 0) {
       const float strength = one.strength.Get();
-      const int priority = one.isCinematic ? 3 : one.isCircle ? 2 : 1;
+      const int priority = (ofTarget ? 1 : 2) + (one.isCinematic ? 1 : 0);
       pulls.push_back({one.place, strength, priority});
     }
   std::array<float, 3> left{1, 1, 1}; // of the weaker kinds
@@ -167,7 +174,7 @@ std::optional<CameraShots::Shot> CameraShots::Update(float seconds, const LevelL
     const LevelLinks::State& state = links.Get(one.object);
     const bool isOn = state.isOn && !state.isRemoved;
     if (!one.isCircle)
-      one.place = state.position;
+      one.place = one.path ? one.path->Position(state.told) : state.position;
     else if (isOn || one.strength.Get() > 0)
       Circle(one, isOn && !one.isOn ? 0 : seconds, links, usual);
     if (isOn == one.isOn)
