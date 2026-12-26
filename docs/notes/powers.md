@@ -93,4 +93,4 @@ To try it:
 - In the igloo the links also throw him into the water, with the modes `nudged_intentional` and `swan_dive`. The port does not know them as orders;
   there he falls into the water because the platform is missing.
 - TODO: when the wings go, the original also ends a slow time of the level (`LoseCurrentPowerup`).
-- TODO: `powerup_finale`, the mode of the last scene.
+- `powerup_finale`, the mode of the last scene, is a pose ([links.md](links.md)). It was not seen in the game yet.

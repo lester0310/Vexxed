@@ -519,3 +519,17 @@ The bouncers with yellow plates work with links alone (`Embarked by`, then `Forc
 - *Decision:* the pendulum uses the mode of a blow that throws him, because its links ask for `knocked_back` a moment later.
 - Surfaces in the collision files can have such settings, too. The port does not read them, and whether any level uses them was not looked at.
 - Only Vexx is thrown, not creatures.
+
+## Poses that links give Vexx
+
+`Change mode` for Vexx, counted in the archive texts of 74 levels. `Vexx::Pose` in `src/player/vexx_hurts.cpp` does the new ones.
+
+| Mode | Where | In the port |
+|---|---|---|
+| `open_doors` | `daggercrag`, `world3_ext` | He pushes a door open, and can move again when the animation is over. Walked in `world3_ext` only: in Dagger Crag a step before the door needs a jump |
+| `powerup_finale`, `cinema_crouch` | `endgamefinal` | He holds them until `idle` comes, at most 12 seconds. *Not seen in the game yet*: it takes a won fight against Yabu |
+| `land_splat` | Five levels, when he falls in from another one | He lies on the ground for a moment. *Not seen in the game yet* |
+| `nudged_intentional` | 15 levels | Nothing by itself: the impulse that comes with it already throws him |
+| `gate_blast_start`, `walk`, `swan_dive`, `beast_...` | One level each, some of them never shown | Ignored |
+
+*Decision:* an unknown mode changes nothing, so that a forgotten link cannot hold him for ever.
