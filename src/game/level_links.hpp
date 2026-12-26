@@ -110,6 +110,7 @@ public:
     // The event "jcrespawn.": this creature becomes one of another type. If it is its own type, it is dead and comes back later. Change its type in LinkedLevel after the Update, then call Renew.
     virtual void Become(std::size_t, const std::shared_ptr<const LinkedLevel::Type>&) {}
     virtual void Heal(float) {}                   // Vexx
+    virtual void HurtVexx(std::size_t, float /*damage*/) {} // this object does
     virtual void ChangeVexx(const std::string& /*mode*/) {} // he shall do this
     // What an object with this radius hits on its way, and how far it comes, from 0 to 1
     struct Bump {
@@ -310,6 +311,7 @@ private:
   void MergeRegion(std::size_t source, std::size_t target, bool isHole);
   bool AdvanceChange(std::size_t object, Change& change, float seconds); // false: it is over
   float GetChannel(std::size_t object, int channel) const;
+  Vector FullSize(std::size_t object) const; // what the size 1 means for it
   const LevelLight* LightOf(std::size_t object) const; // null if it is none
   void SetChannel(std::size_t object, int channel, float value);
   void AddToChannel(std::size_t object, int channel, float value, float low, float high);

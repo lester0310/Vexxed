@@ -49,6 +49,7 @@ public:
   }
   // A link says something to it. `prey`: Vexx, if he is there
   void Hear(std::size_t creature, std::string_view message, const Prey* prey) { m_creatures[creature].body.Hear(message, prey); }
+  void SetRing(std::size_t creature, const Creature::Ring& ring) { m_creatures[creature].body.SetRing(ring); }
   void SetWays(const WayPoints* ways); // for all that have been added; they must stay where they are
   void SetTool(std::size_t creature, int tool) { m_creatures[creature].body.SetTool(tool); }
   void HasHit(std::size_t creature) { m_creatures[creature].body.HasHit(); }

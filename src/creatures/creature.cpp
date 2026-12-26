@@ -439,7 +439,7 @@ Vector Creature::Walk(float before) const {
   }
   const bool wantsToMove = m_aim && MovesNow() && !IsStunned() && m_mode != CreatureMode::Die && m_mode != CreatureMode::Idle && m_mode != CreatureMode::Taunt &&
                            m_mode != CreatureMode::StunRecover;
-  const float speed = m_mode == CreatureMode::TurnAway ? 4 : m_settings->moveSpeed.At(m_excitement);
+  const float speed = m_mode == CreatureMode::TurnAway ? 4 : m_settings->species == Species::Sumo ? SumoSpeed() : m_settings->moveSpeed.At(m_excitement);
   if (wantsToMove && speed > 0) {
     Vector way = *m_aim - position;
     if (!m_settings->flies)
@@ -506,6 +506,11 @@ void Creature::Move(Context& context, const Vector& walk) {
     onGround = true;
     return;
   }
+  if (IsSumoFloating()) { // only his animation moves him
+    position = position + walk;
+    velocity = {};
+    return;
+  }
   const float radius = m_settings->radius;
   constexpr float kFlightFades = 10, kFriction = 1.5f;
   if (IsFlying()) {
@@ -533,10 +538,12 @@ void Creature::Move(Context& context, const Vector& walk) {
   // While it jumps at Vexx, it does not look where it goes.
   const bool isCareful = walks && m_mode != CreatureMode::Attack && m_mode != CreatureMode::Return;
   const bool runsAttack = walks && m_mode == CreatureMode::Attack && m_settings->species == Species::Puggle;
-  if (walks && m_settings->species != Species::Rex && IsAtCliff(world, walk)) {
+  const bool isSumo = m_settings->species == Species::Sumo;
+  const bool goesOver = m_settings->species == Species::Rex || (isSumo && (m_mode == CreatureMode::Attack || m_mode == CreatureMode::Flinch));
+  if (walks && !goesOver && IsAtCliff(world, walk)) {
     if (m_settings->species == Species::HobbleTrod)
       return Enter(CreatureMode::Idle, context);
-    if (isCareful || runsAttack) {
+    if (!isSumo && (isCareful || runsAttack)) {
       Calm(2.5f);
       return Enter(CreatureMode::Return, context);
     }
@@ -552,7 +559,7 @@ void Creature::Move(Context& context, const Vector& walk) {
     const bool isFree = MoveOnGround(world, side);
     m_blocked = isFree || !walks ? 0 : m_blocked + kStep;
     constexpr float kPatience = 0.15f;
-    const bool mayTurnAway = (m_mode != CreatureMode::Attack || m_settings->species == Species::GooBeast) && m_settings->species != Species::Flopper && m_settings->species != Species::Rex &&
+    const bool mayTurnAway = (m_mode != CreatureMode::Attack || m_settings->species == Species::GooBeast) && m_settings->species != Species::Flopper && m_settings->species != Species::Rex && !isSumo &&
                              !(isPaired && m_mode == CreatureMode::Flank);
     if (m_blocked > kPatience && m_mode != CreatureMode::TurnAway && mayTurnAway)
       TurnAway(context);
@@ -612,6 +619,8 @@ void Creature::Touch(Context& context) {
   events.push_back({Event::Kind::Touched});
   if (m_settings->species == Species::Rex)
     return TouchDog(context);
+  if (m_settings->species == Species::Sumo)
+    return TouchSumo(context);
   // He jumps on its head.
   if (!IsGhost() && !m_settings->swims && prey->position[1] + kPreyBottom > middle[1] + m_settings->radius * 0.5f) {
     if (prey->canBounce) {
@@ -704,7 +713,7 @@ void Creature::Step(const SolidWorld& world, const Prey* prey, Random& random, s
     const float most = m_settings->turnSpeed.usual * kRadians * kStep;
     yaw = ModAngle(yaw + std::clamp(ModAngle(m_homeYaw - yaw), -most, most));
   }
-  if (isLost && m_mode != CreatureMode::Die) {
+  if (isLost && m_mode != CreatureMode::Die && m_settings->species != Species::Sumo) {
     health = 0;
     Enter(CreatureMode::Die, context);
   }
@@ -712,6 +721,15 @@ void Creature::Step(const SolidWorld& world, const Prey* prey, Random& random, s
     m_hasDied = true;
     events.push_back({Event::Kind::Died});
   }
+}
+
+// BounceVictimBack
+Vector Creature::PushWay(const Blow& blow, const Prey& prey) const {
+  const Vector ahead = {-std::sin(prey.yaw), 0, -std::cos(prey.yaw)};
+  const Vector fromVexx = Direction(Flat(position - prey.position), ahead);
+  if (blow.way == Blow::Way::FromVexx || (blow.way == Blow::Way::ForwardAway && Dot(ahead, fromVexx) < 0))
+    return fromVexx;
+  return blow.way == Blow::Way::FromPoint ? Direction(Flat(Middle() - blow.to), ahead) : ahead;
 }
 
 // HandlePlayerAttack
@@ -733,6 +751,10 @@ void Creature::Take(const Blow& blow, const Prey& prey, Random& random, std::vec
     }
     return;
   }
+  if (m_settings->species == Species::Sumo) {
+    Context context{nullptr, &prey, random, events};
+    return TakeAsSumo(blow, prey, context);
+  }
   const auto kind = static_cast<std::size_t>(blow.kind);
   const bool isGuarding = IsGuarding() || m_safeFor > 0 || HasShell(blow.kind, prey);
   const float damage = isGuarding ? 0 : blow.damage * m_settings->damage[kind];
@@ -750,14 +772,7 @@ void Creature::Take(const Blow& blow, const Prey& prey, Random& random, std::vec
   }
   m_safeFor = m_settings->safeTime;
 
-  const Vector ahead = {-std::sin(prey.yaw), 0, -std::cos(prey.yaw)};
-  const Vector fromVexx = Direction(Flat(position - prey.position), ahead);
-  Vector way = ahead;
-  if (blow.way == Blow::Way::FromVexx || (blow.way == Blow::Way::ForwardAway && Dot(ahead, fromVexx) < 0))
-    way = fromVexx;
-  else if (blow.way == Blow::Way::FromPoint)
-    way = Direction(Flat(middle - blow.to), ahead);
-
+  const Vector way = PushWay(blow, prey);
   if (m_mode == CreatureMode::StunnedHigh) { // he keeps it in the air
     ++m_hits;
     velocity = way * std::min(static_cast<float>(m_hits) * 0.5f, 3.0f) + Vector{0, blow.up * m_settings->up[kind], 0};

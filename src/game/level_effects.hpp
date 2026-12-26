@@ -78,8 +78,9 @@ struct LinkedLevel {
     std::vector<HotPoint> hotPoints;
     std::vector<Ball> balls; // only of pickups
     float gravity = 0;       // of the usual one. Only spares fall.
+    float touchDamage = 0;   // of a region: what Vexx loses in it
     TypeLinks links;
-    std::optional<TextPart> creature; // all its settings, if its code starts with "Creature:"
+    std::optional<TextPart> creature; // all its settings, if its code starts with "Creature:" or "Bosses:"
     std::optional<TextPart> widget;   // the same for a text or picture of a menu: its code is "Widget"
     std::optional<TextPart> camera;   // the same for what pulls the camera: "CameraAttractor", see camera_shots.hpp
   };

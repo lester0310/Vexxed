@@ -70,6 +70,16 @@ constexpr struct {
     {CreatureMode::Run, "run"},
     {CreatureMode::Bark, "bark"},
     {CreatureMode::Growl, "growl"},
+    {CreatureMode::Flinch, "flinch"},
+    {CreatureMode::ComeOn, "comeon"},
+    {CreatureMode::PreAttack, "preattack"},
+    {CreatureMode::Presummon, "presummon"},
+    {CreatureMode::BellyBounce, "bellybounce"},
+    {CreatureMode::Laugh, "laugh"},
+    {CreatureMode::EdgeGrab, "edgegrab"},
+    {CreatureMode::SummonRock, "summonrock"},
+    {CreatureMode::ThrowRock, "throwrock"},
+    {CreatureMode::Knockout, "knockout3"},
 };
 
 // GetDefaultNudgeBackMultiplier and GetDefaultNudgeUpMultiplier in enemies_creature_mode_speeds.cpp
@@ -137,7 +147,8 @@ std::optional<Species> CreatureSettings::FindSpecies(std::string_view code) {
                   {"Creature: Sliph", Species::Sliph},
                   {"Creature: Shark", Species::Shark},
                   {"Creature: BoulderDasher", Species::BoulderDasher},
-                  {"Creature: Rex", Species::Rex}};
+                  {"Creature: Rex", Species::Rex},
+                  {"Bosses: Sumo2", Species::Sumo}};
   for (const auto& one : kSpecies)
     if (SameName(one.code, code))
       return one.species;
@@ -237,6 +248,16 @@ std::optional<CreatureSettings> CreatureSettings::Read(const TextPart& actor, co
   out.obstacleRadius = numbers.Get("coar");
   out.obstacleHeight = numbers.Get("coao");
   out.groundDistance = numbers.Get("cogo");
+
+  out.roundMoves = {numbers.Get("ims"), numbers.Get("sak1"), numbers.Get("sak2"), numbers.Get("sak3")};
+  out.roundTurns = {numbers.Get("its"), numbers.Get("tsak1"), numbers.Get("tsak2"), numbers.Get("tsak3")};
+  out.roundDashes = {numbers.Get("idas"), numbers.Get("dasafk"), numbers.Get("dasask"), numbers.Get("dasatk")};
+  out.dashEvery = numbers.Get("btfl");
+  out.dashVaries = numbers.Get("rtfl");
+  out.summonEvery = numbers.Get("btfs");
+  out.summonVaries = numbers.Get("rtfs");
+  out.dashThrows = numbers.Get("dapbbm", 1);
+  out.flinches = numbers.Get("oasnbm", 1);
 
   constexpr const char* kDamage[] = {"", "pdms1", "pdms2", "pdms3", "pdmu", "pdme", "pdmt", "pdmk", "pdmo", "pdmh", "pdms"};
   constexpr const char* kNudges[] = {"", "s1", "s2", "s3", "upp", "elb", "tac", "kick", "pou", "thr", "slam"};

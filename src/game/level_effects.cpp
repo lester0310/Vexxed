@@ -215,7 +215,7 @@ private:
     out.links = ReadTypeLinks(*file);
     if (const TextPart* code = actor->Find("actor_code"))
       out.code = code->text;
-    if (CleanFileName(out.code).starts_with("creature:"))
+    if (const std::string kind = CleanFileName(out.code); kind.starts_with("creature:") || kind.starts_with("bosses:"))
       out.creature = *actor;
     type.light = LevelLight::OfKind(out.code);
     if (SameName(out.code, "Widget"))
@@ -244,6 +244,9 @@ private:
         Apply(part, type.region);
         Apply(part, type.own);
         out.gravity = Real(ReadNumber(part, "gravity", 0));
+        constexpr int kVexx = 8;
+        if ((static_cast<int>(ReadNumber(part, "ad_ty", 0)) & kVexx) != 0)
+          out.touchDamage = Real(ReadNumber(part, "ad_td", 0));
         type.path.Apply(part);
         type.fog.Apply(part);
         type.shadow.Apply(part);
@@ -362,6 +365,8 @@ int CountSpares(const std::string& file, int makers) {
     return 12; // each is there for a second
   if (isIn("\\pickups\\health\\"))
     return 6;
+  if (isIn("\\level3\\sumo\\")) // the rocks of the Sumo: each flies for 3 seconds
+    return 2;
   constexpr int kMost = 128; // the first level makes 100 shards at once
   return isIn("\\pickups\\") || isIn("\\shardheartget\\") || isIn("\\shards_newdefaults\\") ? std::clamp(makers, 1, kMost) : 0;
 }

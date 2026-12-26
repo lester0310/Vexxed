@@ -45,6 +45,8 @@ void Creature::EnterOwn(Context& context) {
     EnterGhost(context);
   if (m_settings->species == Species::Flopper)
     EnterFlopper();
+  if (m_settings->species == Species::Sumo)
+    EnterSumo(context);
   if (m_mode == CreatureMode::Die)
     LetGo(context);
   if (m_settings->species == Species::Krunk && m_mode == CreatureMode::Attack && context.prey) { // it runs past him
@@ -72,6 +74,7 @@ bool Creature::AdvanceOwn(Context& context) {
   case Species::Shark: return AdvanceShark(context);
   case Species::BoulderDasher: return AdvanceDasher(context);
   case Species::Rex: return AdvanceDog(context);
+  case Species::Sumo: return AdvanceSumo(context);
   case Species::BlastBug: return AdvanceBug(context);
   case Species::Moddax: return AdvanceModdax(context);
   case Species::YabuGuard: return AdvanceGuard(context);
@@ -89,6 +92,7 @@ bool Creature::TurnsNow() const {
   case Species::ShadowMinion: return m_mode != CreatureMode::SwingLow && m_mode != CreatureMode::SwingHigh;
   case Species::Krunk: return m_mode != CreatureMode::Recover;
   case Species::Sliph: return m_mode == CreatureMode::Idle || m_mode == CreatureMode::ComeOut;
+  case Species::Sumo: return false; // see AdvanceSumo
   case Species::YabuGuard: return m_mode != CreatureMode::Attack && m_mode != CreatureMode::SwingAxe && m_mode != CreatureMode::PullAxe;
   default: return true;
   }
@@ -104,6 +108,7 @@ bool Creature::MovesNow() const {
   case Species::GooBeast:
   case Species::Whisper:
   case Species::Snicker: return m_mode != CreatureMode::Alert;
+  case Species::Sumo: return m_mode == CreatureMode::Approach || m_mode == CreatureMode::Patrol || m_mode == CreatureMode::Return || m_mode == CreatureMode::Attack;
   default: return true;
   }
 }

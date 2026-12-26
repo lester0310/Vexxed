@@ -21,10 +21,10 @@ namespace vexxed {
 enum class Species {
   Podling, Puggle, Flymbee, Hulk,
   // See creature_kinds.cpp, creature_brutes.cpp, creature_ghosts.cpp, creature_holders.cpp, creature_diggers.cpp,
-  // creature_bugs.cpp, creature_swimmers.cpp and creature_dog.cpp.
+  // creature_bugs.cpp, creature_swimmers.cpp, creature_dog.cpp and creature_sumo.cpp.
   ShadowMinion, Flemblossom1, Flemblossom2, ShadowCreep, ShadowWraith,
   Krunk, Moddax, YabuGuard, GooBeast,
-  Whisper, Snicker, HobbleTrod, Flopper, BlastBug, Sliph, Shark, BoulderDasher, Rex
+  Whisper, Snicker, HobbleTrod, Flopper, BlastBug, Sliph, Shark, BoulderDasher, Rex, Sumo
 };
 
 // The values up to TurnAway are those of the original.
@@ -41,6 +41,7 @@ enum class CreatureMode {
   ReadyToJump, HitGround, Uncurl,                   // only Boulder Dashers
   Peek, ComeOut, GoIn, Seize, Attack1, Attack2, Attack3, Attack4, Attack5, Attack6, Attack7, // only Sliphs
   Run, Bark, Growl,                                 // only Rex; Jump: also he
+  Flinch, ComeOn, PreAttack, Presummon, BellyBounce, Laugh, EdgeGrab, SummonRock, ThrowRock, Knockout, // only the Sumo
   Count
 };
 inline constexpr std::size_t kCreatureModes = static_cast<std::size_t>(CreatureMode::Count);
@@ -115,6 +116,10 @@ struct CreatureSettings {
   float cliffDepth = 0.5f;      // it does not walk where the ground is this much lower
   float approachRamp = 0, attackRamp = 0; // seconds until it is at its full speed
   float obstacleDistance = 0, obstacleRadius = 0, obstacleHeight = 0, groundDistance = 0; // what those that fly keep away from
+  // Only of the Sumo, who is faster in each round: units a second, degrees a second, and units a second when he dashes
+  std::array<float, 4> roundMoves{}, roundTurns{}, roundDashes{};
+  float dashEvery = 0, dashVaries = 0, summonEvery = 0, summonVaries = 0; // seconds
+  float dashThrows = 1, flinches = 1; // how much more he throws Vexx back in a dash, and blows push him from behind
   ByAttack damage{}, back{}, up{}; // how much each attack counts
   std::array<std::vector<Clip>, kCreatureModes> clips;
 

@@ -783,6 +783,10 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
         if (scene.vexx)
           scene.vexx->play.SetHealth(std::min(scene.vexx->play.Get().health + health, vexxed::Vexx::kMostHealth));
       },
+      [&scene](std::size_t object, float damage) {
+        if (scene.vexx)
+          scene.vexx->play.Hurt(scene.vexx->settings, scene.reactions->Links().Get(object).position, damage);
+      },
       [&scene](const std::string& mode) {
         if (scene.vexx && vexxed::SameName(mode, "activate_shaman"))
           scene.vexx->play.Celebrate();
@@ -1274,7 +1278,7 @@ void BringBackCreatures(Scene& scene, float passed) {
 
 vexxed::Prey VexxAsPrey(const vexxed::Vexx& vexx) {
   const bool isSneaking = vexx.action == vexxed::Vexx::Action::Move && vexx.averageSpeed < 2;
-  return {vexx.position, vexx.yaw, vexx.CanBeHurt(), !vexx.IsDying(), vexx.IsUnderWater() || vexx.IsAtSurface(), isSneaking, vexx.IsFallingDown(), 0};
+  return {vexx.position, vexx.yaw, vexx.CanBeHurt(), !vexx.IsDying(), vexx.IsUnderWater() || vexx.IsAtSurface(), isSneaking, vexx.IsHanging(), vexx.IsFallingDown(), 0};
 }
 
 std::optional<vexxed::CreatureThings::Owner> FindOwner(const Scene& scene, std::size_t object) {
@@ -1358,6 +1362,14 @@ void StrikeVexx(Scene& scene, std::size_t object, const vexxed::LinkEvent& event
   all.HasHit(creature);
 }
 
+constexpr char kGameValues[] = "data\\history\\game.hst";
+enum GameValue { kLives = 1, kHealth = 2, kShards = 7, kJars = 8, kHearts = 9, kSumoRound = 53, kSumoRoundsWon = 54 };
+
+std::size_t FindObject(const vexxed::LinkedLevel& level, std::string_view name) {
+  const auto found = std::find_if(level.objects.begin(), level.objects.end(), [&](const auto& object) { return vexxed::SameName(object.name, name); });
+  return found == level.objects.end() ? vexxed::LinkedLevel::kNone : static_cast<std::size_t>(found - level.objects.begin());
+}
+
 void TellAboutHit(Scene& scene, std::size_t object, const vexxed::Creatures::Event& event) {
   vexxed::LinkTrigger trigger;
   trigger.other = scene.links->objects[scene.vexxEffects->object].id;
@@ -1411,6 +1423,10 @@ void UpdateCreatures(Scene& scene, float passed, bool isJumpHeld) {
         reactions.SetOpacity(shows[i].object, 0);
       all.SetOpacity(i, links.Get(shows[i].object).opacity);
     }
+  for (std::size_t i = 0; i < shows.size(); ++i)
+    if (all.Get(i).Settings().species == vexxed::Species::Sumo)
+      if (const std::size_t ring = FindObject(*scene.links, "RingBounds"); ring != vexxed::LinkedLevel::kNone)
+        all.SetRing(i, {links.Get(ring).position, links.Get(ring).scale[0] / 2});
   vexxed::Prey prey = VexxAsPrey(play.Get());
   const vexxed::Matrix view = play.View();
   prey.view = vexxed::vector_math::Direction({-view[2][0], 0, -view[2][2]}, prey.view);
@@ -1456,6 +1472,17 @@ void UpdateCreatures(Scene& scene, float passed, bool isJumpHeld) {
       reactions.Tell(object, trigger);
       break;
     case Kind::Pushed: play.Push(event.push); break;
+    case Kind::LostRound: { // EndRound of CSumo
+      auto values = links.Saved();
+      ++values[{kGameValues, kSumoRoundsWon}];
+      ++values[{kGameValues, kSumoRound}];
+      reactions.ShareSaved(values);
+      break;
+    }
+    case Kind::Ended:
+      trigger.kind = vexxed::CauseKind::AnimationEnded;
+      reactions.Tell(object, trigger);
+      break;
     }
   }
   constexpr float kDegrees = 180 / 3.14159265f;
@@ -1565,9 +1592,6 @@ void MoveVexx(Scene& scene, const vexxed::CameraControls& controls, float passed
   if (!play.IsCameraInside())
     placed.places.push_back(play.Place());
 }
-
-constexpr char kGameValues[] = "data\\history\\game.hst";
-enum GameValue { kLives = 1, kHealth = 2, kShards = 7, kJars = 8, kHearts = 9 };
 
 // After MoveVexx: what it means for the saved values and the level if he has died, or has taken a heart
 void UpdateLife(Scene& scene) {

@@ -80,6 +80,7 @@ public:
   void Shock(); // for some time he can do nothing
   void Struggle(bool isStrong); // against what holds him
   void BreakFree();
+  bool IsHanging() const { return action == Action::LedgeHang || action == Action::ShimmyLeft || action == Action::ShimmyRight; }
   bool CanBeHurt() const;
   // He shows the heart that he has taken for some seconds, and nothing can happen to him. At the end he becomes very small.
   void Celebrate();
@@ -244,7 +245,6 @@ private:
   void EndStep(const Vector& before);
   bool StandsOnSlide() const;
   bool IsCrouched() const { return action == Action::Crouch || action == Action::CrouchedSkid; }
-  bool IsHanging() const { return action == Action::LedgeHang || action == Action::ShimmyLeft || action == Action::ShimmyRight; }
   bool IsOnWall() const {
     return action == Action::ClimbIdle || action == Action::ClimbUp || action == Action::ClimbLeft || action == Action::ClimbRight ||
            action == Action::ClimbSlide || action == Action::ClimbLeapStart || action == Action::ClimbCatch;

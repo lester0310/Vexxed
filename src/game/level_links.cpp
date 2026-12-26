@@ -503,8 +503,12 @@ void LevelLinks::UpdateRegions() {
     else if (m_objects[region.object].state.IsActive())
       Handle(region.object, TriggerByVexx(CauseKind::Exited));
   }
-  for (const std::size_t object : entered)
+  for (const std::size_t object : entered) {
+    // TODO: all other regions that hurt, and again after a while
+    if (const float damage = m_level.objects[object].type->touchDamage; damage > 0 && m_level.objects[object].isSpare)
+      m_output->HurtVexx(object, damage);
     Handle(object, TriggerByVexx(CauseKind::Entered));
+  }
 }
 
 // HandleCollisionToActor and HandleCarrierChange
@@ -631,7 +635,7 @@ std::optional<float> LevelLinks::ReadChannel(std::size_t object, int channel) co
   if (channel >= kInSpeedX && channel < kInSpeedX + 3)
     return state.speed[at(kInSpeedX)];
   if (channel >= kInScale && channel <= kInScaleX)
-    return state.scale[at(kInScale) % 3];
+    return state.scale[at(kInScale) % 3] / FullSize(object)[at(kInScale) % 3];
   if (channel == kInOpacity)
     return state.opacity;
   if (channel >= kInFogThickness && channel < kInFogThickness + 6)
@@ -725,6 +729,11 @@ std::vector<std::size_t> LevelLinks::FindTargets(LinkTarget target, std::uint32_
       return m_objects[self].carried.empty() ? std::vector<std::size_t>() : std::vector{m_objects[self].carried[0]};
     case LinkTarget::SpawnedByThis:
       return m_objects[self].spawned == kNone ? std::vector<std::size_t>() : std::vector{m_objects[self].spawned};
+    case LinkTarget::SpawnedByObject: {
+      const auto found = id == 0 ? m_byId.end() : m_byId.find(id);
+      const std::size_t maker = found == m_byId.end() ? self : found->second;
+      return m_objects[maker].spawned == kNone ? std::vector<std::size_t>() : std::vector{m_objects[maker].spawned};
+    }
     case LinkTarget::Named:
       return m_level.FindTargets(target, id, name, self);
     default:
@@ -896,7 +905,7 @@ void LevelLinks::Remove(std::size_t object) {
 void LevelLinks::Reset(std::size_t object) {
   Object& one = m_objects[object];
   const LinkedLevel::Object& from = m_level.objects[object];
-  one.runner.Clear();
+  one.runner.Recharge(); // events that wait still happen
   one.changes.clear();
   std::fill(one.counters.begin(), one.counters.end(), 0);
   one.state.position = from.position;
@@ -915,6 +924,8 @@ void LevelLinks::Reset(std::size_t object) {
   State next = one.state;
   next.hiddenFor = 0;
   ChangeState(object, next);
+  if (from.type->creature)
+    m_output->Say(object, "Reset"); // it must begin again, too
   Handle(object, CauseKind::WasReset);
 }
 
@@ -1147,6 +1158,13 @@ const LevelLight* LevelLinks::LightOf(std::size_t object) const {
   return found == m_lights.end() ? nullptr : &found->second;
 }
 
+// Setup of the regions: they take their size into their shape, and count from there. For all others it is 1.
+Vector LevelLinks::FullSize(std::size_t object) const {
+  const LinkedLevel::Object& one = m_level.objects[object];
+  const bool isRegion = one.type->code.ends_with("Region") && one.scale[0] != 0 && one.scale[1] != 0 && one.scale[2] != 0;
+  return isRegion ? one.scale : Vector{1, 1, 1};
+}
+
 float LevelLinks::GetChannel(std::size_t object, int channel) const {
   if (LevelFog::IsChannel(channel))
     return m_fog.Get(channel);
@@ -1167,7 +1185,7 @@ float LevelLinks::GetChannel(std::size_t object, int channel) const {
   if (channel >= kSpinX && channel < kSpinX + 3)
     return state.spin[at(kSpinX)];
   if (channel >= kScaleX && channel <= kScale)
-    return state.scale[at(kScaleX) % 3];
+    return state.scale[at(kScaleX) % 3] / FullSize(object)[at(kScaleX) % 3];
   if (channel >= kSpeedX && channel < kSpeedX + 3)
     return state.speed[at(kSpeedX)];
   return channel == kOpacity ? state.opacity : 0; // also the local ones, as in the original
@@ -1196,9 +1214,9 @@ void LevelLinks::SetChannel(std::size_t object, int channel, float value) {
   } else if (channel >= kAngleX && channel < kAngleX + 3)
     state.degrees[at(kAngleX)] = value;
   else if (channel >= kScaleX && channel < kScaleX + 3)
-    state.scale[at(kScaleX)] = value;
+    state.scale[at(kScaleX)] = value * FullSize(object)[at(kScaleX)];
   else if (channel == kScale)
-    state.scale = {value, value, value};
+    state.scale = FullSize(object) * value;
   else if (channel >= kSpinX && channel < kSpinX + 3) {
     state.spin[at(kSpinX)] = value;
     return Work(object);

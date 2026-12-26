@@ -27,6 +27,7 @@ struct Prey {
   bool isThere = true;   // false while he dies
   bool isInWater = false;
   bool isSneaking = false;
+  bool isHanging = false; // at a ledge
   bool canBounce = true; // on their heads: he falls
   bool breaksFree = false; // from a HobbleTrod
   Vector view{0, 0, -1}; // where the camera looks, level
@@ -65,6 +66,8 @@ public:
       Seizes,  // Vexx: he hangs at it until it hurts him
       Says,    // `name`: a cause for its links
       Pushed,  // Vexx, away from it
+      LostRound, // the Sumo, and he is ready for the next one
+      Ended,   // its animation, the last one that it plays: the cause "AnimEnd"
     };
     Kind kind;
     CreatureMode from = CreatureMode::None, to = CreatureMode::None;
@@ -89,7 +92,14 @@ public:
   // Where its parts are, see CreatureSettings::parts: from its position, before it is turned
   void SetParts(std::vector<Vector> places) { m_parts = std::move(places); }
   void SetOpacity(float opacity) { m_opacity = opacity; } // links change how much is seen of it
-  void Hear(std::string_view message, const Prey* prey); // the event "Hey" of a link; only Rex listens
+  void Hear(std::string_view message, const Prey* prey); // the event "Hey" of a link; only Rex and the Sumo listen
+  // A place to fight, such as the ring of the Sumo: a circle
+  struct Ring {
+    Vector middle{};
+    float radius = 0;
+  };
+  static constexpr std::string_view kResetMessage = "Reset"; // the event "Reset" of a link has put it back
+  void SetRing(const Ring& ring) { m_ring = ring; }
   void SetWays(const WayPoints* ways) { m_ways = ways; } // must stay where they are
   void SetTool(int tool) { m_tool = tool; } // what it holds, see creature_kinds.cpp
 
@@ -149,6 +159,7 @@ private:
   void Notice(Context& context);
   void Evade(Context& context);
   bool IsStunned() const;
+  Vector PushWay(const Blow& blow, const Prey& prey) const;
   bool IsFlying() const { return m_settings->flies && m_mode != CreatureMode::StunnedHigh && m_mode != CreatureMode::StunnedFar && m_mode != CreatureMode::Die; }
 
   bool Sees(const Prey* prey) const;
@@ -191,6 +202,20 @@ private:
   void WalkAround(Context& context);
   void Swallow(Context& context);
   void TouchDog(Context& context);
+  bool AdvanceSumo(Context& context); // creature_sumo.cpp
+  void HearRound(std::string_view message);
+  void BeginRound(Random& random);
+  void RestCall(Random& random);
+  void EnterSumo(Context& context);
+  float SumoSpeed() const;
+  bool IsSumoFloating() const;
+  void AdvanceSumoApproach(Context& context);
+  void SummonRocks(Context& context);
+  bool BounceWithBelly(Context& context);
+  bool LooksOverEdge(float margin) const;
+  float EdgeDistance(const Vector& place) const;
+  void TouchSumo(Context& context);
+  void TakeAsSumo(const Blow& blow, const Prey& prey, Context& context);
   bool AdvanceBug(Context& context); // creature_bugs.cpp
   bool AdvanceHobbleTrod(Context& context); // creature_holders.cpp
   bool HoldPrey(Context& context);
@@ -231,7 +256,23 @@ private:
     std::vector<std::size_t> way; // to the goal
   };
 
+  // What the Sumo knows. The first round begins with the message of the level.
+  struct Wrestler {
+    bool isFighting = false, mustBegin = false, mustReset = true, isInRing = true;
+    bool canFallOut = false;     // out of the ring: he dashes, or somebody has pushed him
+    bool approachesNext = false; // after his taunt; else he dashes
+    bool hasHit = false;         // Vexx, with his belly
+    int lost = 0;                // rounds
+    int rocks = 0, thrown = 0;   // in this attack
+    float dashIn = 0, summonIn = 0, callIn = 0, waited = 0; // seconds
+    Vector dash{};               // the way of his dash
+    std::optional<Vector> looksAt; // else he does not turn
+    float turnFactor = 1;
+  };
+
   const CreatureSettings* m_settings;
+  Ring m_ring;
+  Wrestler m_sumo;
   const WayPoints* m_ways = nullptr;
   Dog m_dog;
   CreatureMode m_mode = CreatureMode::None;
