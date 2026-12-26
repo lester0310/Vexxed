@@ -1,78 +1,12 @@
 #include "animation.hpp"
 
+#include "bit_curve.hpp"
 #include "part_file.hpp"
 
 #include <algorithm>
 #include <cmath>
 
 namespace vexxed {
-namespace {
-
-// Reads bits, the lowest of each byte first. After a read past the end, `good` is false.
-class BitReader {
-public:
-  BitReader(const std::uint8_t* data, std::size_t size) : m_data(data), m_bits(size * 8) {}
-
-  int Read(int count) {
-    if (static_cast<std::size_t>(count) > m_bits - m_at) {
-      good = false;
-      m_at = m_bits;
-      return 0;
-    }
-    int value = 0;
-    for (int i = 0; i < count; ++i, ++m_at)
-      value |= (m_data[m_at / 8] >> (m_at % 8) & 1) << i;
-    return value;
-  }
-  std::size_t Left() const { return m_bits - m_at; }
-
-  bool good = true;
-
-private:
-  const std::uint8_t* m_data;
-  std::size_t m_bits;
-  std::size_t m_at = 0;
-};
-
-// One number for each frame of a block. Stored are the start and the changes of the speed, with as few
-// bits as possible: 4 bits say how many bits each change has, and a change of "minus zero" ends the run.
-bool ReadCurve(BitReader& bits, std::vector<std::int16_t>& out) {
-  // The game calculates with s16, so the numbers wrap around.
-  auto value = static_cast<std::int16_t>(bits.Read(16));
-  std::int16_t speed = 0;
-  std::size_t frame = 0;
-  const auto add = [&](int change) {
-    speed = static_cast<std::int16_t>(speed + change);
-    value = static_cast<std::int16_t>(value + speed);
-    out[frame++] = value;
-  };
-  int width = bits.Read(4);
-  if (width == 0) {
-    while (frame < out.size() && bits.good)
-      add(bits.Read(16));
-    return bits.good;
-  }
-  while (true) {
-    const int sign = 1 << (width - 1);
-    while (true) {
-      const int change = bits.Read(width);
-      if (!bits.good)
-        return false;
-      if (change == sign)
-        break;
-      if (frame == out.size())
-        return false;
-      add(change & sign ? -(change & (sign - 1)) : change);
-    }
-    if (frame == out.size())
-      return true;
-    width = bits.Read(4);
-    if (width == 0)
-      return false;
-  }
-}
-
-} // namespace
 
 bool Animation::IsAnimation(const std::vector<std::uint8_t>& file) {
   std::string error;

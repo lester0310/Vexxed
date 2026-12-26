@@ -14,7 +14,7 @@
 //   DLST  u32 size, then triangle strips as commands for the graphics chip
 //   CNKS  u16 count, then s32 material, s32 size, s32 start in DLST for each piece
 // The vertices are stored as they are when the character is at rest. MORP, the changes for facial
-// expressions, is not read yet.
+// expressions, is in expression.hpp.
 // The rules follow skeleton.cpp and enemies_world_combat_tail.cpp of Vexx Decompiled.
 #pragma once
 

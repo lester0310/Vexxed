@@ -3,6 +3,7 @@
 #include "files/character.hpp"
 #include "files/collision.hpp"
 #include "files/compiled_text.hpp"
+#include "files/expression.hpp"
 #include "files/film.hpp"
 #include "files/font.hpp"
 #include "files/game_disc.hpp"
@@ -112,6 +113,8 @@ bool Readable(vexxed::GameFiles& files, const std::string& type, const Bytes& da
     return vexxed::ParseCompiledText(data, error).has_value();
   if (type == ".anm")
     return vexxed::Animation::Parse(data, error).has_value();
+  if (type == ".msf")
+    return vexxed::Expression::Parse(data, error).has_value();
   if (type == ".parx" || type == ".emi" || type == ".eff")
     return ReadableParticle(files, type, data, error);
   std::vector<std::string> textures;
@@ -125,6 +128,8 @@ bool Readable(vexxed::GameFiles& files, const std::string& type, const Bytes& da
   } else if (type == ".atf") {
     const auto character = vexxed::Character::Parse(data, error);
     if (!character)
+      return false;
+    if (vexxed::ExpressionTargets::HasTargets(data) && !vexxed::ExpressionTargets::Parse(data, error))
       return false;
     textures = character->textureNames;
   } else if (type == ".atlx") {
@@ -154,11 +159,12 @@ int Check(vexxed::GameFiles& files) {
   std::printf("%zu files, %zu damaged, %zu with a known name\n", files.Main().Entries().size(), bad, files.Names().size());
 
   std::map<std::string, std::size_t> read;
-  std::size_t unreadable = 0;
+  std::size_t unreadable = 0, faces = 0;
   std::string error;
   const auto count = [&](const std::string& name, const std::string& type, const Bytes& data) {
     if (Readable(files, type, data, error)) {
       ++read[type];
+      faces += type == ".atf" && vexxed::ExpressionTargets::HasTargets(data) ? 1 : 0;
     } else {
       std::fprintf(stderr, "%s: %s\n", name.c_str(), error.c_str());
       ++unreadable;
@@ -167,7 +173,8 @@ int Check(vexxed::GameFiles& files) {
   for (const auto& [name, entry] : files.Names()) {
     const std::string type = name.substr(std::min(name.rfind('.'), name.size()));
     if (type != ".tgax" && type != ".atlx" && type != ".fnt" && type != ".txm" && type != ".mtf" && type != ".atf" &&
-        type != ".anm" && type != ".atr" && type != ".ati" && type != ".parx" && type != ".emi" && type != ".eff")
+        type != ".anm" && type != ".atr" && type != ".ati" && type != ".parx" && type != ".emi" && type != ".eff" &&
+        type != ".msf")
       continue;
     if (const auto data = files.Main().Read(entry))
       count(name, type, *data);
@@ -176,9 +183,11 @@ int Check(vexxed::GameFiles& files) {
               "%zu animations, %zu types of objects, %zu lists of objects\n", read[".tgax"], read[".atlx"], read[".fnt"], read[".txm"],
               read[".mtf"], read[".atf"], read[".anm"], read[".atr"], read[".ati"]);
   std::printf("Readable: %zu particles, %zu emitters, %zu particle effects\n", read[".parx"], read[".emi"], read[".eff"]);
+  std::printf("Readable: %zu facial expressions, %zu models that can show them\n", read[".msf"], faces);
 
   // The inner archives do not give names, so only the types that show in the contents can be checked.
   read.clear();
+  faces = 0;
   std::size_t total = 0, solid = 0;
   const std::size_t innerBad = VisitInnerFiles(files, [&](const Bytes& data) {
     ++total;
@@ -189,6 +198,8 @@ int Check(vexxed::GameFiles& files) {
       solid += vexxed::CollisionMesh::HasCollision(data) ? 1 : 0;
     } else if (vexxed::Animation::IsAnimation(data))
       count("an animation of an inner archive", ".anm", data);
+    else if (vexxed::Expression::IsExpression(data))
+      count("a facial expression of an inner archive", ".msf", data);
     else if (vexxed::Particle::IsParticle(data))
       count("a particle of an inner archive", ".parx", data);
     else if (vexxed::ParticleEmitter::IsEmitter(data))
@@ -202,6 +213,7 @@ int Check(vexxed::GameFiles& files) {
   std::printf("Readable: %zu fixed models (%zu with collision), %zu with a skeleton, %zu animations, %zu types of objects\n", read[".mtf"],
               solid, read[".atf"], read[".anm"], read[".atr"]);
   std::printf("Readable: %zu particles, %zu emitters, %zu particle effects\n", read[".parx"], read[".emi"], read[".eff"]);
+  std::printf("Readable: %zu facial expressions, %zu models that can show them\n", read[".msf"], faces);
   std::printf("Not readable: %zu\n", unreadable);
   return bad == 0 && innerBad == 0 && unreadable == 0 ? 0 : 1;
 }
