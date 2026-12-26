@@ -140,6 +140,15 @@ void FollowCamera::GoThrough(const Matrix& through, const Vector& middle, const 
   m_rift = Rift{middle, front};
 }
 
+// ResetFollowCoordinates
+void FollowCamera::GoOnFrom(const Vector& place) {
+  if (m_wishes.stands)
+    return;
+  eye = m_place = place;
+  m_room = Length(place - lookAt);
+  m_rift.reset();
+}
+
 float FollowCamera::Yaw() const { return std::atan2(eye[0] - lookAt[0], eye[2] - lookAt[2]); }
 
 void FollowCamera::Step(const SolidWorld& world, const Vector& target, const Vector& velocity, const FollowControls& controls,

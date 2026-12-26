@@ -24,6 +24,8 @@ struct Film : LevelLinks::Output {
   std::unique_ptr<CameraShots> shots;
   std::optional<CameraShots::Shot> shot;
   CameraShots::Shot usual{{0, 0, 0}, {0, 0, 4}};
+  Vector followed{0, 0, 4};
+  const SolidWorld* world = nullptr;
   LevelLinks::Visitor vexx;
 
   void Direct(std::size_t, const LinkEvent& event) override {
@@ -56,7 +58,7 @@ struct Film : LevelLinks::Output {
     }
     for (int i = 0; i < std::lround(seconds * 60); ++i) {
       links->Update(1 / 60.0f, &vexx, 0.5f, *this);
-      shot = shots->Update(1 / 60.0f, *links, usual);
+      shot = shots->Update(1 / 60.0f, *links, usual, {followed, world});
     }
   }
 };
@@ -158,7 +160,89 @@ static void TestVexxMoves() {
   CHECK(!film.links->Get(3).isRendered);
 }
 
+// A camera that stays beside Vexx, five units away from him.
+static void AddVector(Film& film, Parts settings) {
+  film.AddAttractor({50, 50, 50}, std::move(settings));
+  LinkedLevel::Object& object = film.level.objects.back();
+  auto type = std::make_shared<LinkedLevel::Type>(*object.type);
+  type->code = "CameraVector";
+  object.type = type;
+  object.place = {{{0, 0, -5, 50}, {0, 1, 0, 50}, {1, 0, 0, 50}}};
+}
+
+static void TestVector() {
+  Film film;
+  film.vexx.object = 1;
+  film.Add();
+  AddVector(film, {Value("timetoturnoff", 1)});
+  film.Add({LinkOf(Cause("Setup"), {To("Turn on", 2, 0), To("Turn off", 2, 8)})});
+  film.Run(1);
+  CHECK(film.shot && film.shots->IsActive() && Near(film.shot->eye, {5, 0, 4}, 0.1f));
+  film.followed = {20, 3, 4}; // it goes with him
+  film.Run(5);
+  CHECK(film.shot && Near(film.shot->eye, {25, 3, 4}, 0.1f));
+  CHECK(film.shot && Near(film.shot->lookAt, film.usual.lookAt));
+  CHECK(!film.shots->TakeEnd());
+  film.Run(2.1f);
+  const auto end = film.shots->TakeEnd(); // the usual camera goes on from here
+  CHECK(end && Near(*end, {25, 3, 4}, 0.1f));
+  CHECK(!film.shots->TakeEnd());
+}
+
+static void TestPlayerTurns() {
+  Film film;
+  film.vexx.object = 1;
+  film.Add();
+  AddVector(film, {Value("preventusercameracontrol", 0), Value("turnbackoncountdown", 2), Value("timetoturnoff", 0)});
+  AddVector(film, {Value("preventusercameracontrol", 0), Value("timetoturnoff", 0)}); // does not come back
+  film.Add({LinkOf(Cause("Setup"), {To("Turn on", 2, 0), To("Turn off", 2, 20)}), LinkOf(Cause("Setup"), {To("Turn on", 3, 30)})});
+  const auto turn = [&](float seconds, bool turns) {
+    for (int i = 0; i < std::lround(seconds * 60); ++i) {
+      film.shots->SetPlayerTurns(turns);
+      film.Run(1 / 60.0f);
+    }
+  };
+  film.Run(1);
+  CHECK(film.shot && !film.shots->IsActive()); // he may turn it
+  turn(6, true);
+  CHECK(!film.shot);
+  turn(1.8f, false);
+  CHECK(!film.shot);
+  turn(1, false);
+  CHECK(film.shot);
+  turn(4, true);
+  turn(0.5f, false); // now it waits
+  turn(12, false);   // and the links have turned it off meanwhile
+  CHECK(!film.shot);
+  turn(6, false);
+  CHECK(film.shot);
+  turn(4, true);
+  turn(5, false);
+  CHECK(!film.shot);
+}
+
+static void TestWalls() {
+  Film film;
+  film.vexx.object = 1;
+  film.Add();
+  AddVector(film, {Value("camcollisionwhileactive", 1)});
+  film.Add({LinkOf(Cause("Setup"), {To("Turn on", 2, 0)})});
+  SolidWorld world;
+  CollisionMesh wall;
+  wall.corners = {{3, -9, -9}, {3, -9, 19}, {3, 19, 4}};
+  wall.faces.push_back({{0, 1, 2}, {-1, 0, 0}, 0});
+  wall.faceLists = {0};
+  wall.nodes = {{{3, -9, -9}, {3, 19, 19}, {}, 0, 1}};
+  world.Place(world.AddMesh(std::move(wall)), kNoChange);
+  film.world = &world;
+  film.Run(2);
+  CHECK(film.shot && film.shot->eye[0] > 2.5f && film.shot->eye[0] < 2.95f);
+}
+
 int main() {
+  TestVector();
+  TestPlayerTurns();
+  TestWalls();
   TestVexxMoves();
   TestLastWords();
   TestCuts();

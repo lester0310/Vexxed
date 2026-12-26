@@ -2957,7 +2957,10 @@ void UpdateStage(Scene& scene, const vexxed::CameraControls& controls, float pas
   const Vector ahead{-usual[2][0], -usual[2][1], -usual[2][2]};
   const Vector eye = FlyingCamera::FromView(usual, 1).eye;
   const CameraShots::Shot own{eye, eye + ahead * Length(body.position - eye)};
-  auto shot = scene.shots->Update(scene.time.ForCameras(), scene.reactions->Links(), own);
+  const Vector followed = scene.cameraFocus ? scene.reactions->Links().Get(*scene.cameraFocus).position : body.position;
+  auto shot = scene.shots->Update(scene.time.ForCameras(), scene.reactions->Links(), own, {followed, &scene.solids});
+  if (const auto end = scene.shots->TakeEnd())
+    scene.vexx->play.Camera().GoOnFrom(*end);
   PrepareCamera(scene);
   if (scene.cameraFocus)
     scene.vexx->play.SetFocus(scene.reactions->Links().Get(*scene.cameraFocus).position);
@@ -3196,6 +3199,8 @@ void DrawScene(const Options& options, Scene& scene, long frame, float seconds, 
       vexxed::CameraControls own = scene.PlayerMovesVexx() ? controls : vexxed::CameraControls{};
       if (scene.shots && scene.shots->IsActive())
         own.turnRight = own.turnUp = own.degreesRight = own.degreesUp = 0;
+      if (scene.shots)
+        scene.shots->SetPlayerTurns(own.turnRight != 0 || own.degreesRight != 0);
       if (scene.reactions) {
         // The keys that move Vexx are a stick for the links, too, for example on a sundial.
         constexpr float kPushed = 0.5f;

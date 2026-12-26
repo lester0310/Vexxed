@@ -240,7 +240,7 @@ private:
     type.sensor.kind = SameName(out.code, "ProximityMonitor") ? SensorSettings::Kind::Near : SameName(out.code, "LineMonitor") ? SensorSettings::Kind::Along : SensorSettings::Kind::None;
     if (SameName(out.code, "Widget") || SameName(out.code, "Astani text") || SameName(out.code, "Text Iterator"))
       out.widget = *actor;
-    if (const TextPart* settings = actor->Find("actor_variables"); settings && (SameName(out.code, "CameraAttractor") || SameName(out.code, "CameraCircle") || SameName(out.code, "CameraPath")))
+    if (const TextPart* settings = actor->Find("actor_variables"); settings && (SameName(out.code, "CameraAttractor") || SameName(out.code, "CameraCircle") || SameName(out.code, "CameraPath") || SameName(out.code, "CameraVector")))
       out.camera = *settings;
     if (const TextPart* settings = actor->Find("actor_variables"); settings && SameName(out.code, "Portal"))
       out.portal = *settings;
