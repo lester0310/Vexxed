@@ -1,6 +1,7 @@
 #include "level_links.hpp"
 
 #include "collision/solid_world.hpp"
+#include "creatures/creature.hpp"
 #include "files/tree_archive.hpp"
 
 #include <algorithm>
@@ -191,7 +192,7 @@ LevelLinks::LevelLinks(const LinkedLevel& level, std::uint32_t seed, SavedValues
     object.own = from.own;
     if (from.isSpare) {
       state.isRemoved = true;
-      object.gravity = type.gravity;
+      object.gravity = type.creature ? 0 : type.gravity; // creatures fall on their own
       m_spares.push_back(i);
     }
     if (!type.balls.empty())
@@ -209,7 +210,7 @@ LevelLinks::LevelLinks(const LinkedLevel& level, std::uint32_t seed, SavedValues
     const auto shape = type.code == "BoxRegion" || type.code == "SplitRegion" ? Region::Shape::Box :
                        type.code == "SphereRegion" ? Region::Shape::Sphere : Region::Shape::Cylinder;
     if (shape != Region::Shape::Cylinder || type.code == "CylinderRegion") // TODO: ComplexRegion has the shape of its model
-      m_regions.push_back({i, shape, Invert(from.place).value_or(Matrix{}), has(CauseKind::Entered) || has(CauseKind::Exited), false, {}, {}});
+      m_regions.push_back({i, shape, Invert(from.place).value_or(Matrix{}), has(CauseKind::Entered) || has(CauseKind::Exited) || (from.isSpare && type.touchDamage > 0), false, {}, {}});
   }
 }
 
@@ -363,6 +364,14 @@ void LevelLinks::MoveCreature(std::size_t object, const Vector& position, const 
   if (std::exchange(state.isHiding, isHiding) != isHiding)
     output.ShowChange(object);
   SetPlace(object);
+  m_output = nullptr;
+}
+
+void LevelLinks::Conceal(std::size_t object, bool isHidden, Output& output) {
+  m_output = &output;
+  State next = m_objects[object].state;
+  next.hiddenFor = isHidden ? -1.0f : 0.0f;
+  ChangeState(object, next);
   m_output = nullptr;
 }
 
@@ -727,6 +736,8 @@ std::vector<std::size_t> LevelLinks::FindTargets(LinkTarget target, std::uint32_
       return m_objects[self].fixed.to == kNone ? std::vector<std::size_t>() : std::vector{m_objects[self].fixed.to};
     case LinkTarget::DrivenByThis:
       return m_objects[self].carried.empty() ? std::vector<std::size_t>() : std::vector{m_objects[self].carried[0]};
+    case LinkTarget::FingerOfThis:
+      return m_objects[self].finger == kNone ? std::vector<std::size_t>() : std::vector{m_objects[self].finger};
     case LinkTarget::SpawnedByThis:
       return m_objects[self].spawned == kNone ? std::vector<std::size_t>() : std::vector{m_objects[self].spawned};
     case LinkTarget::SpawnedByObject: {
@@ -1054,6 +1065,8 @@ void LevelLinks::ChangeMode(std::size_t object, const LinkParameters& parameters
   m_objects[object].loop = 1;
   m_output->SetMode(object, *found);
   Handle(object, trigger);
+  if (m_level.objects[object].type->creature) // it knows itself what it does then
+    m_output->Say(object, std::string(Creature::kModeMessage) + found->name);
 }
 
 void LevelLinks::ChangeHistory(std::size_t target, const LinkParameters& parameters) {

@@ -380,6 +380,7 @@ struct Scene {
     const auto& state = reactions->Links().Get(vexxEffects->object);
     return !state.isRendered || state.opacity < 0.5f;
   }
+  std::optional<vexxed::Vector> vexxRunsTo; // a scene lets him run to this place
   bool PlayerMovesVexx() const { return (!reactions || reactions->Links().VexxListens()) && !(stage && stage->HasController()); }
   bool isFlying = false;    // the player moves the camera instead
   std::unique_ptr<vexxed::ParticleEffects> effects; // null: there are none
@@ -724,6 +725,11 @@ void StrikeVexx(Scene& scene, std::size_t object, const vexxed::LinkEvent& event
 void SpawnThing(Scene& scene, std::size_t object, const vexxed::LinkEvent& event, bool isThrown);
 vexxed::Prey VexxAsPrey(const vexxed::Vexx& vexx);
 
+std::size_t FindObject(const vexxed::LinkedLevel& level, std::string_view name) {
+  const auto found = std::find_if(level.objects.begin(), level.objects.end(), [&](const auto& object) { return vexxed::SameName(object.name, name); });
+  return found == level.objects.end() ? vexxed::LinkedLevel::kNone : static_cast<std::size_t>(found - level.objects.begin());
+}
+
 // Lets the objects of the level react: `objects` and `characters` are their numbers for each model and character. Without
 // this, the level can still be shown.
 void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vector<std::vector<std::size_t>>& objects,
@@ -757,6 +763,9 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
       [&scene](std::size_t object, const std::string& message) {
         if (!scene.creatures || !scene.vexx)
           return;
+        if (message == "MakePlayerRunAI") // to the region that begins the scene; this is its name
+          if (const std::size_t goal = FindObject(*scene.links, "Your Mom"); goal != vexxed::LinkedLevel::kNone)
+            scene.vexxRunsTo = scene.links->objects[goal].position;
         const vexxed::Prey prey = VexxAsPrey(scene.vexx->play.Get());
         for (std::size_t i = 0; i < scene.creatures->shows.size(); ++i)
           if (scene.creatures->shows[i].object == object)
@@ -1326,8 +1335,11 @@ void UpdateThings(Scene& scene, float passed) {
       const vexxed::Matrix mouth = scene.reactions->PlaceOfHotPoint(shows[i].object, "Mouth");
       play.HangAt({mouth[0][3], mouth[1][3] - kHead, mouth[2][3]});
     }
-    if (all.Get(i).IsHolding() && !all.Get(i).IsGone())
+    const bool isYabu = all.Get(i).IsYabu();
+    if (all.Get(i).IsHolding() && !all.Get(i).IsGone() && (!isYabu || all.Get(i).Mode() == vexxed::CreatureMode::Inhibit))
       things->Strike(shows[i].object, *scene.reactions, {}, play.Get().position, passed);
+    if (constexpr float kFirst = 0.833f; isYabu && all.Get(i).Mode() == vexxed::CreatureMode::Scream && all.Get(i).ClipTime() > kFirst)
+      things->Strike(shows[i].object, *scene.reactions, shows[i].object, {}, passed, true);
     if (const std::size_t other = all.PartnerOf(i); other != vexxed::Creatures::kNone)
       things->Strike(shows[i].object, *scene.reactions, shows[other].object, {}, passed);
   }
@@ -1365,10 +1377,8 @@ void StrikeVexx(Scene& scene, std::size_t object, const vexxed::LinkEvent& event
 constexpr char kGameValues[] = "data\\history\\game.hst";
 enum GameValue { kLives = 1, kHealth = 2, kShards = 7, kJars = 8, kHearts = 9, kSumoRound = 53, kSumoRoundsWon = 54 };
 
-std::size_t FindObject(const vexxed::LinkedLevel& level, std::string_view name) {
-  const auto found = std::find_if(level.objects.begin(), level.objects.end(), [&](const auto& object) { return vexxed::SameName(object.name, name); });
-  return found == level.objects.end() ? vexxed::LinkedLevel::kNone : static_cast<std::size_t>(found - level.objects.begin());
-}
+// The two later forms of Yabu
+constexpr char kMonsterYabu[] = "Bosses: MonsterYabu", kSecondYabu[] = "Bosses: NormalYabu2";
 
 void TellAboutHit(Scene& scene, std::size_t object, const vexxed::Creatures::Event& event) {
   vexxed::LinkTrigger trigger;
@@ -1383,6 +1393,48 @@ void TellAboutHit(Scene& scene, std::size_t object, const vexxed::Creatures::Eve
     trigger.health = health;
     scene.reactions->Tell(object, trigger);
   }
+}
+
+// Yabu knows his places from the start, and the monster that he becomes is not there yet.
+void PrepareYabu(Scene& scene, std::size_t creature) {
+  auto& all = scene.creatures->all;
+  std::array<vexxed::Vector, vexxed::Creature::kYabuPoints> points{};
+  for (std::size_t i = 0; i < points.size(); ++i)
+    if (const std::size_t point = FindObject(*scene.links, "ReappearPoint" + std::to_string(i + 1)); point != vexxed::LinkedLevel::kNone)
+      points[i] = scene.links->objects[point].position;
+  if (const std::size_t citadel = FindObject(*scene.links, "CitadelBounds"); citadel != vexxed::LinkedLevel::kNone)
+    all.SetRing(creature, {scene.links->objects[citadel].position, scene.links->objects[citadel].scale[0] / 2});
+  all.SetPoints(creature, points);
+  for (std::size_t i = 0; i < scene.links->objects.size(); ++i)
+    if (const std::string& code = scene.links->objects[i].type->code; code == kMonsterYabu || code == kSecondYabu)
+      scene.reactions->Conceal(i, true);
+}
+
+// One of the spare wraiths begins to live.
+void SummonWraith(Scene& scene, const vexxed::Creatures::Event& event) {
+  auto& [all, shows, attack, last, things, later, becoming] = *scene.creatures;
+  const std::size_t object = scene.reactions->Spawn(std::string(event.name), event.push);
+  const auto show = std::find_if(shows.begin(), shows.end(), [&](const auto& one) { return one.object == object; });
+  if (show == shows.end())
+    return;
+  const auto number = static_cast<std::size_t>(show - shows.begin());
+  all.Replace(number, vexxed::CreatureSettings(all.Get(number).Settings()), event.push, event.amount);
+  all.Serve(number, event.creature);
+  scene.movements[show->character].bones.clear();
+  *show = {object, show->character, nullptr, 0, {}, {}, 0, event.push, std::nullopt, 0};
+}
+
+// TransformIntoMonsterYabu
+void ShowMonster(Scene& scene, const vexxed::Vector& place) {
+  constexpr float kHeight = 2.75f, kDegrees = 180 / 3.14159265f;
+  const auto& objects = scene.links->objects;
+  const auto monster = std::find_if(objects.begin(), objects.end(), [](const auto& object) { return object.type->code == kMonsterYabu; });
+  if (monster == objects.end())
+    return;
+  const auto number = static_cast<std::size_t>(monster - objects.begin());
+  const vexxed::Vector out = {place[0], place[1] + kHeight, place[2]};
+  scene.reactions->Conceal(number, false);
+  scene.reactions->MoveCreature(number, out, {0, std::atan2(-out[0], -out[2]) * kDegrees, 0}, 1, false);
 }
 
 // `passed`: seconds since the last frame. After MoveVexx
@@ -1427,6 +1479,9 @@ void UpdateCreatures(Scene& scene, float passed, bool isJumpHeld) {
     if (all.Get(i).Settings().species == vexxed::Species::Sumo)
       if (const std::size_t ring = FindObject(*scene.links, "RingBounds"); ring != vexxed::LinkedLevel::kNone)
         all.SetRing(i, {links.Get(ring).position, links.Get(ring).scale[0] / 2});
+  for (std::size_t i = 0; i < shows.size(); ++i)
+    if (all.Get(i).IsYabu() && !all.Get(i).HasPoints())
+      PrepareYabu(scene, i);
   vexxed::Prey prey = VexxAsPrey(play.Get());
   const vexxed::Matrix view = play.View();
   prey.view = vexxed::vector_math::Direction({-view[2][0], 0, -view[2][2]}, prey.view);
@@ -1487,6 +1542,8 @@ void UpdateCreatures(Scene& scene, float passed, bool isJumpHeld) {
       reactions.ShareSaved(values);
       break;
     }
+    case Kind::Summons: SummonWraith(scene, event); break;
+    case Kind::Becomes: ShowMonster(scene, event.push); break;
     case Kind::Ended:
       trigger.kind = vexxed::CauseKind::AnimationEnded;
       reactions.Tell(object, trigger);
@@ -1565,6 +1622,22 @@ void PoseCreatures(Scene& scene, float passed) {
     scene.reactions->Animate(show.character, clip->file, isNew ? 0 : show.before, std::max(time, 0.0001f));
     show.before = time;
   }
+}
+
+// fn_8019BE10: he runs by himself, until he is there
+void RunVexx(Scene& scene, vexxed::CameraControls& controls) {
+  constexpr float kNear = 1;
+  using namespace vexxed::vector_math;
+  vexxed::Vector way = *scene.vexxRunsTo - scene.vexx->play.Get().position;
+  way[1] = 0;
+  controls = {};
+  if (Length(way) < kNear || scene.vexx->play.Get().IsDying())
+    return scene.vexxRunsTo.reset();
+  way = Direction(way, {});
+  const vexxed::Matrix view = scene.vexx->play.View();
+  const vexxed::Vector ahead = Direction({-view[2][0], 0, -view[2][2]}, {0, 0, -1});
+  controls.forward = Dot(way, ahead);
+  controls.right = Dot(way, {-ahead[2], 0, ahead[0]});
 }
 
 // `passed`: seconds since the last frame
@@ -2070,6 +2143,8 @@ void DrawScene(const Options& options, Scene& scene, long frame, float seconds, 
         own.turnRight = own.turnUp = own.degreesRight = own.degreesUp = 0;
       if (scene.reactions)
         scene.reactions->Links().SetButtons({controls.menu & ~scene.heldButtons, scene.heldButtons & ~controls.menu, controls.menu});
+      if (scene.vexxRunsTo)
+        RunVexx(scene, own);
       MoveVexx(scene, own, passed);
       vexxed::SetUpInnerCamera(scene.vexx->play.View(), FarthestView(scene), view);
     } else {

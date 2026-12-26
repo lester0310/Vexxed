@@ -24,7 +24,9 @@ port's code is in `src/creatures`. Numbers in brackets are the modes of the orig
 | Shark | 5 | everything but turning its head |
 | BoulderDasher | 3 | everything |
 | Rex | 1 | hunts and swallows; his head does not turn |
-| the bosses, and people of the levels | ... | still only stand there |
+| the boss Sumo | 1 | the whole fight, four rounds |
+| the boss Yabu, first form, and his shadow wraiths | 1 | the whole fight; then he becomes the monster |
+| the other bosses, and people of the levels | ... | still only stand there |
 
 `CreatureSettings` reads their numbers from the `.atr` file, and those of a single creature from the `.ati` file of the level.
 
@@ -78,13 +80,30 @@ for which its settings give a time and an animation (`Setup`).
   below it, barks every 3 to 5 s, and jumps every 2 to 3 s. If he is on the floor, Rex growls once and runs to him. Nearer than 10 he bites, and whoever is within 7.56 of his mouth loses a life at once.
   A blow on the head stuns him, and so does Vexx when he falls on him, once in each hunt. Two seconds after Vexx has left the floor, Rex forgets him. He also moves while Vexx is far away.
   *Changed:* on his way to a table he looks where he goes; the original also turns a little to Vexx.
+- **Sumo** (`creature_sumo.cpp`): the boss of the ring in world 4 (`Bosses: Sumo2`; no level uses `Sumo1`). Nothing hurts him: Vexx must let him run out of his ring. The level
+  begins each round with `Hey` "RoundStarted". He comes closer, and nearer than 4 he throws Vexx back with his belly. Every 7 s or so he calls him. Every 18 to 22 s he taunts,
+  takes aim and dashes: 40 units a second in the first round, then 25, 25 and 28. Every 5 to 15 s he lets 3 to 5 rocks come out of the ground and throws them, each for 2 damage. In each round he walks and turns
+  a little differently (`ims`, `sak1` to `sak3`, `its`, `tsak1` to `tsak3`). Near the edge he notices when Vexx is behind him. A blow from behind (more than 120 degrees) pushes him; one from the front does nothing.
+  Outside the ring he fights for his balance for 2 s. A blow from behind then ends the round; else he comes back. After rounds 1 to 3 (`edgegrab`) the links let the outer ring of stone
+  fall away (its radius goes from 22.1 to 17, 11.7 and 6.6) and put him back with `Reset` (`Creature::kResetMessage`). The fourth time (`knockout3`) he flies away, the end of this animation removes him, and the heart
+  appears in the middle. *Changed:* he is so heavy that Vexx is moved out of his body at once (`Kind::Shoved`), and what he carries is not solid for himself. "knocked_forward" is shown as a flinch.
+- **Yabu, first form** (`creature_yabu.cpp`, `Bosses: NormalYabu1`): he floats at one of six places (the objects `ReappearPoint1` to 6) and never walks. Nothing hurts him. The scene of the level gives him
+  his first orders (before it, `MakePlayerRunAI` lets Vexx run to the middle by himself) with `Change mode`; a creature hears this as a message (`Creature::kModeMessage`). He makes ten wraiths, five on each side, and points at Vexx, which sends them. While he watches them he claps once after each hit. When fewer
+  than 40 % of them live, he makes ten more, twice in the first round. When all are beaten he screams, disappears, and appears at the point farthest from Vexx or beside it. Then he throws fire four times, two throws each,
+  from another place each time. After that he makes wraiths three times, and also throws every 4 to 8 s while he watches. After the second scream he is beaten. Who comes closer than 10 is held as
+  by a HobbleTrod for 1.25 s, and Yabu disappears. At the end he appears at point 4, makes twenty wraiths around the middle (`SummonShadowLegion`) and takes them into himself while the scene of the
+  level runs. Then he is removed, and `MONSTERYABU` stands there 2.75 higher (`ShowMonster` in `main.cpp`). That second form does not fight yet, and neither does `DarkYabu2`, the third; both are hidden until then.
+- **His wraiths** (`Bosses: YabuShadowWraith`): they walk around within 18 of the middle and ignore Vexx for 4 to 6 s after they were sent or have leaped. Then they come and leap at him as a Shadow Wraith does. A blow does not stop
+  them. At the edge of the citadel they turn around, and if they would leap over it, they run past him instead (`flank`). They are spare objects of the level (`CountSpares`), 14 and 20 for the end.
+- **His fire** (`LevelLinks::DropOnVexx`): it appears 10 high within 4.5 of Vexx, waits 0.1 to 0.65 s and falls at 40 units a second. A sign on the ground shows where. It hurts, and so do the flames that
+  stay there for 6 s, but only when he comes into them (`ad_ed`).
 - **Boulder Dasher:** rolls to him. At a distance of 5 it jumps 3 high to the place where he is, and the shock wave of its landing hurts him within 4.5, if he stands on the ground: he must
   jump. Then it lies on its back for 4 s, and only then the ground blast (`Pound`) hurts it. Any other blow only wakes it up.
 - **Goo Beast:** crawls after him until it touches him, and then leaves him alone for some seconds. In the original two small ones come out when it dies, and grow; that is missing.
 - **Yabu Guard:** guards itself with its axe, as the Shadow Minion does with its shield, and has two ways to strike. After the slow one (`csp` percent) the axe stays in the ground
   for a moment. After a hit nothing hurts it for 2 s (`hstime`).
 
-`creature_kinds.cpp` `creature_brutes.cpp`, `creature_ghosts.cpp`, `creature_holders.cpp`, `creature_diggers.cpp`, `creature_bugs.cpp` and `creature_swimmers.cpp` have the rules of all kinds after the first four. `video/creature_things.cpp` shows what creatures hold, throw and spit: the links make it
+`creature_kinds.cpp` `creature_brutes.cpp`, `creature_ghosts.cpp`, `creature_holders.cpp`, `creature_diggers.cpp`, `creature_bugs.cpp`, `creature_swimmers.cpp`, `creature_dog.cpp`, `creature_sumo.cpp` and `creature_yabu.cpp` have the rules of all kinds after the first four. `video/creature_things.cpp` shows what creatures hold, throw and spit: the links make it
 (`SpawnActor`) and throw it (`Vel.`), `MachConn` fixes it to the hand. `FlyingThings` lets it fly.
 
 ### Day and night
@@ -116,7 +135,9 @@ loses a life and starts again at the beginning of the level. A creature that die
 - Obstacles in the air, for those that fly: they only slide along walls and keep away from the ground.
 - Creatures do not push each other. Their faces do not move. Only a Blast Bug's lightning joins two of them.
 - Missing: Vexx blinking after a hit. For his health on the screen, lives and hearts see [hud](hud.md).
-- Missing: the other bosses (Yabu and those of the arenas), the turning head of Rex, the small ones of a Goo Beast, the bending neck of a Sliph and the turning head of a Shark, the side branches of the lightning.
+- Yabu: missing are the legs of a spider that grow out of him at the end.
+  *Inferred:* the wraiths of the end are gone one second after their leap; the original waits until they are transparent.
+- Missing: the other bosses (the later forms of Yabu and those of the arenas), the turning head of Rex, the small ones of a Goo Beast, the bending neck of a Sliph and the turning head of a Shark, the side branches of the lightning.
 - The throwing star of a Shadow Minion was tested only with made-up numbers.
 - Nothing was compared with the running original: all kinds follow the decompiled code and the numbers in the files.
 

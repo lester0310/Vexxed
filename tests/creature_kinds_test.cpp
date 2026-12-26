@@ -10,6 +10,8 @@ static int failures = 0;
   do { if (!(condition)) { std::printf("FAILED %s:%d: %s\n", __FILE__, __LINE__, #condition); ++failures; } } while (false)
 static bool Near(float a, float b, float most = 0.02f) { return std::fabs(a - b) <= most; }
 
+static float FlatWay(const Vector& a, const Vector& b) { return std::hypot(a[0] - b[0], a[2] - b[2]); }
+
 // These modes carry it `speed` units ahead in a second.
 static void LetWalk(CreatureSettings& settings, std::initializer_list<Mode> modes, float speed) {
   for (const Mode mode : modes)
@@ -692,6 +694,172 @@ static void TestSumo() {
   CHECK(other.all.Get(0).Mode() == Mode::Laugh);
 }
 
+static CreatureSettings Yabu() {
+  return *CreatureSettings::Read(
+      Actor("Bosses: NormalYabu1", {Value("health", 1), Value("tspeed", 360), Value("ctat", 1.75)},
+            {ModeOf("idle", false), ModeOf("idle2", false), ModeOf("battleintro", true), ModeOf("disappear", true), ModeOf("reappear", true),
+             ModeOf("inhibitplayer", false), ModeOf("point", true), ModeOf("scream", true), ModeOf("summonwraiths", true), ModeOf("summonwraiths2", true),
+             ModeOf("summonwraithstoself", false), ModeOf("summonwraithstoself2", true), ModeOf("taunt", true), ModeOf("throwsmall", true), ModeOf("victory", true)}),
+      nullptr, 1);
+}
+
+static CreatureSettings Wraith(const char* code) {
+  return *CreatureSettings::Read(
+      Actor(code, {Value("health", 3), Value("tspeed", 180), Value("fspeed", 5), Value("pad", 18), Value("led", 50), Value("cipt", 4), Value("cipv", 2),
+                   Value("smjd", 5), Value("smjh", 0.35), Value("gravity", 1.5), Value("smstep", 0.5), Value("ctpd", 1), Value("ctst", 1), Value("hva", 180)},
+            {ModeOf("idle", false), ModeOf("patrol", false), ModeOf("approach", false), ModeOf("attack", false), ModeOf("flank", false), ModeOf("die", true)}),
+      nullptr, 1);
+}
+
+// Yabu and those that he makes; the test does what the links of his animations and the level do.
+struct YabuFight {
+  Play play{Floor(17)};
+  int blows = 0;
+  std::size_t yabu, seen = 0;
+
+  YabuFight() : yabu(play.all.Add(Yabu(), {15, 0.5f, 0}, 1.5708f)) {
+    play.all.SetRing(yabu, {{0, 0, 0}, 16.8f});
+    play.all.SetPoints(yabu, {{{17, 0, 0}, {6, 0, 14}, {-6, 0, 14}, {-17, 0, 0}, {-6, 0, -14}, {6, 0, -14}}});
+    play.prey.position = {-6, Vexx::kSole, 0};
+  }
+  const Creature& Boss() const { return play.all.Get(yabu); }
+  bool Is(Mode mode) const { return Boss().Mode() == mode; }
+  std::size_t Living() const {
+    std::size_t count = 0;
+    for (std::size_t i = 0; i < play.all.Count(); ++i)
+      count += play.all.Get(i).IsServant() && !play.all.Get(i).IsHarmless() ? 1 : 0;
+    return count;
+  }
+  void Say(const char* message) { play.all.Hear(yabu, message, &play.prey); }
+  void Run(float seconds) {
+    for (int i = 0; i < static_cast<int>(seconds * 60); ++i) {
+      play.Run(1.0f / 60);
+      for (; seen < play.events.size(); ++seen) {
+        const auto event = play.events[seen];
+        if (event.kind == Kind::Summons)
+          play.all.Serve(play.all.Add(Wraith(event.name == Creature::kWraithFile ? "Bosses: YabuShadowWraith" : "Bosses: YabuShadowWraith2"), event.push, event.amount), yabu);
+        if (event.kind != Kind::ModeChange || event.creature != yabu)
+          continue;
+        if (event.to == Mode::SummonWraiths) {
+          Say("SummonWraiths1");
+          Say("SummonWraiths2");
+        } else if (event.to == Mode::SummonWraiths2) {
+          Say("SummonShadowLegion");
+        } else if (event.to == Mode::Point) {
+          Say("GetVexx");
+        }
+      }
+    }
+  }
+  bool Until(Mode mode, float most) {
+    for (int i = 0; i < static_cast<int>(most * 60) && !Is(mode); ++i)
+      Run(1.0f / 60 + 0.001f);
+    return Is(mode);
+  }
+  void BeatAll() {
+    for (std::size_t i = 0; i < play.all.Count(); ++i) {
+      if (!play.all.Get(i).IsServant() || play.all.Get(i).IsHarmless())
+        continue;
+      Blow blow;
+      blow.damage = 3;
+      blow.radius = 0.1f;
+      blow.from = blow.to = play.all.Get(i).Middle();
+      blow.number = ++blows;
+      play.all.Strike(blow);
+    }
+    Run(0.1f);
+  }
+};
+
+static void TestYabu() {
+  YabuFight fight;
+  auto& play = fight.play;
+  CHECK(Near(fight.Boss().position[0], 17)); // at the first point
+  fight.Run(5);
+  CHECK(fight.Is(Mode::Idle) && fight.Living() == 0);
+  fight.Say("mode: battleintro");
+  fight.Run(1.2f);
+  CHECK(fight.Is(Mode::BattleIntro) && play.Count(Kind::Ended) >= 1);
+
+  fight.Say("mode: summonwraiths");
+  fight.Run(0.5f);
+  CHECK(fight.Is(Mode::SummonWraiths) && fight.Living() == 10);
+  play.prey.canBeHurt = false; // so that they leave him alone
+  CHECK(fight.Until(Mode::Idle2, 5));
+  fight.Run(8);
+  CHECK(fight.Living() == 10 && fight.Is(Mode::Idle2)); // they stay in the citadel, and he waits
+  play.prey.canBeHurt = true;
+  fight.Run(8);
+  CHECK(play.Count(Kind::Hurt) > 0);
+
+  // Two times ten, then he screams, and disappears.
+  fight.BeatAll();
+  CHECK(fight.Is(Mode::SummonWraiths) && fight.Living() == 10);
+  CHECK(fight.Until(Mode::Idle2, 5));
+  fight.BeatAll();
+  CHECK(fight.Living() == 0 && fight.Is(Mode::Scream));
+  CHECK(fight.Until(Mode::Reappear, 6) && Near(std::hypot(fight.Boss().position[0], fight.Boss().position[2]), 16, 1.5f));
+  CHECK(FlatWay(fight.Boss().position, play.prey.position) > 10);
+
+  // Four attacks with fire, two throws each, from another place each time
+  play.events.clear();
+  fight.seen = 0;
+  play.prey.position = {0, Vexx::kSole, 0};
+  CHECK(fight.Until(Mode::SummonWraiths, 40));
+  const auto changes = [&](Mode mode) {
+    return std::count_if(play.events.begin(), play.events.end(), [&](const auto& event) { return event.kind == Kind::ModeChange && event.creature == fight.yabu && event.to == mode; });
+  };
+  CHECK(changes(Mode::ThrowSmall) == 8 && changes(Mode::Disappear) == 4);
+
+  // Who comes too close is held, and Yabu goes away.
+  CHECK(fight.Until(Mode::Idle2, 5));
+  const Vector place = fight.Boss().position;
+  play.prey.position = {place[0] * 0.6f, Vexx::kSole, place[2] * 0.6f};
+  fight.Run(0.1f);
+  CHECK(fight.Is(Mode::Inhibit) && fight.Boss().IsHolding());
+  CHECK(fight.Until(Mode::Disappear, 1.5f) && fight.Until(Mode::Reappear, 3));
+  CHECK(FlatWay(fight.Boss().position, place) > 5 && fight.Boss().IsHolding());
+  play.prey.breaksFree = true;
+  fight.Run(0.05f);
+  play.prey.breaksFree = false;
+  CHECK(!fight.Boss().IsHolding());
+
+  // The second round is the last one, with three times ten.
+  play.prey.position = {0, Vexx::kSole, 0};
+  for (int i = 0; i < 400 && !fight.Boss().IsGone() && !play.Had(Mode::SummonWraiths2); ++i) {
+    fight.BeatAll();
+    fight.Run(0.2f);
+  }
+  const auto says = [&](std::string_view name) {
+    return std::count_if(play.events.begin(), play.events.end(), [&](const auto& event) { return event.kind == Kind::Says && event.name == name; });
+  };
+  CHECK(changes(Mode::Scream) == 1 && says("transform1") == 1 && changes(Mode::SummonWraiths) == 3);
+  CHECK(Near(fight.Boss().position[0], -17)); // at the fourth point
+  CHECK(fight.Until(Mode::SummonWraithsToSelf, 3) && fight.Living() == 20);
+  fight.Run(10);
+  CHECK(fight.Living() == 0 && says("BeginFade") == 20);
+  CHECK(fight.Is(Mode::SummonWraithsToSelf)); // the level goes on
+  fight.Say("mode: summonwraithstoself2");
+  fight.Run(1.2f);
+  CHECK(fight.Boss().IsGone() && play.Count(Kind::Becomes) == 1);
+
+  // The scene is skipped.
+  YabuFight skipped;
+  skipped.Say("mode: summonwraiths");
+  skipped.Run(0.5f);
+  skipped.Say("skipcut2");
+  skipped.Run(0.1f);
+  CHECK(skipped.Living() == 0 && skipped.Boss().IsGone() && skipped.play.Count(Kind::Becomes) == 1);
+
+  // When Vexx dies, he is glad.
+  YabuFight other;
+  other.Say("mode: summonwraiths");
+  other.Run(3);
+  other.play.prey.isThere = false;
+  other.Run(0.1f);
+  CHECK(other.Is(Mode::Victory));
+}
+
 static void TestFlyingThings() {
   const SolidWorld world = Floor(60, true); // with a wall at z = -4
   Prey prey;
@@ -747,6 +915,7 @@ int main() {
   TestWayPoints();
   TestRex();
   TestSumo();
+  TestYabu();
   TestFlyingThings();
   if (failures == 0)
     std::printf("All checks passed.\n");

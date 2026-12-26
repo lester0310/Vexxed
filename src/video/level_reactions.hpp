@@ -116,7 +116,8 @@ public:
     m_links.RemoveCollected(*this);
     EndEffects(vexx);
   }
-  void Spawn(const std::string& type, const Vector& position) { m_links.Spawn(type, position, *this); }
+  std::size_t Spawn(const std::string& type, const Vector& position) { return m_links.Spawn(type, position, *this); }
+  void Conceal(std::size_t object, bool isHidden) { m_links.Conceal(object, isHidden, *this); }
 
 private:
   struct Group { // objects that are drawn together

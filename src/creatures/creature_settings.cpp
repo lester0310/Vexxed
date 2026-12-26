@@ -80,6 +80,19 @@ constexpr struct {
     {CreatureMode::SummonRock, "summonrock"},
     {CreatureMode::ThrowRock, "throwrock"},
     {CreatureMode::Knockout, "knockout3"},
+    {CreatureMode::Inhibit, "inhibitplayer"},
+    {CreatureMode::SummonWraiths, "summonwraiths"},
+    {CreatureMode::SummonWraiths2, "summonwraiths2"},
+    {CreatureMode::Point, "point"},
+    {CreatureMode::Scream, "scream"},
+    {CreatureMode::Idle2, "idle2"},
+    {CreatureMode::Disappear, "disappear"},
+    {CreatureMode::Reappear, "reappear"},
+    {CreatureMode::Victory, "victory"},
+    {CreatureMode::BattleIntro, "battleintro"},
+    {CreatureMode::ThrowSmall, "throwsmall"},
+    {CreatureMode::SummonWraithsToSelf, "summonwraithstoself"},
+    {CreatureMode::SummonWraithsToSelf2, "summonwraithstoself2"},
 };
 
 // GetDefaultNudgeBackMultiplier and GetDefaultNudgeUpMultiplier in enemies_creature_mode_speeds.cpp
@@ -148,7 +161,10 @@ std::optional<Species> CreatureSettings::FindSpecies(std::string_view code) {
                   {"Creature: Shark", Species::Shark},
                   {"Creature: BoulderDasher", Species::BoulderDasher},
                   {"Creature: Rex", Species::Rex},
-                  {"Bosses: Sumo2", Species::Sumo}};
+                  {"Bosses: Sumo2", Species::Sumo},
+                  {"Bosses: NormalYabu1", Species::Yabu},
+                  {"Bosses: YabuShadowWraith", Species::YabuWraith},
+                  {"Bosses: YabuShadowWraith2", Species::YabuWraith2}};
   for (const auto& one : kSpecies)
     if (SameName(one.code, code))
       return one.species;
@@ -192,7 +208,8 @@ std::optional<CreatureSettings> CreatureSettings::Read(const TextPart& actor, co
   out.flies = out.flies || out.swims;
   out.pitchSpeed = numbers.Get("pspeed");
   out.staysHome = (static_cast<int>(numbers.Get("cf")) & kStaysHome) != 0;
-  out.isRooted = out.species == Species::Flemblossom1 || out.species == Species::Flemblossom2 || out.species == Species::Sliph;
+  out.isRooted = out.species == Species::Flemblossom1 || out.species == Species::Flemblossom2 || out.species == Species::Sliph ||
+                 out.species == Species::Yabu;
   out.returns = static_cast<int>(numbers.Get("creic"));
   out.returnsAfter = numbers.Get("cmrt");
   out.safeTime = numbers.Get("hstime");
@@ -288,7 +305,7 @@ std::optional<CreatureSettings> CreatureSettings::Read(const TextPart& actor, co
         const auto number = static_cast<std::size_t>(bone->Number());
         out.parts = {{number, middle, static_cast<float>(size->Number()) * scale / 2}, {number, {}, 0}};
       }
-  const auto isBody = [&](const TextPart& shape) { return !out.swims || (shape.Find("bone") && shape.Find("bone")->Number() < 0); };
+  const auto isBody = [&](const TextPart& shape) { return !(out.swims || out.species == Species::Yabu) || (shape.Find("bone") && shape.Find("bone")->Number() < 0); };
   if (shapes)
     if (const auto body = std::find_if(shapes->parts.begin(), shapes->parts.end(), isBody); body != shapes->parts.end()) {
       const TextPart *const place = body->Find("pos"), *const size = body->Find("size");

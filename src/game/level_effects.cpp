@@ -1,6 +1,7 @@
 #include "level_effects.hpp"
 
 #include "animation/pose.hpp"
+#include "creatures/creature.hpp"
 #include "files/tree_archive.hpp"
 
 #include <algorithm>
@@ -246,7 +247,7 @@ private:
         out.gravity = Real(ReadNumber(part, "gravity", 0));
         constexpr int kVexx = 8;
         if ((static_cast<int>(ReadNumber(part, "ad_ty", 0)) & kVexx) != 0)
-          out.touchDamage = Real(ReadNumber(part, "ad_td", 0));
+          out.touchDamage = Real(std::max(ReadNumber(part, "ad_td", 0), ReadNumber(part, "ad_ed", 0)));
         type.path.Apply(part);
         type.fog.Apply(part);
         type.shadow.Apply(part);
@@ -258,7 +259,7 @@ private:
         out.counters = static_cast<int>(std::clamp(ReadNumber(part, "counters", 0), 0.0, 1000.0));
       }
     }
-    if (const TextPart* shapes = actor->Find("cols"); shapes && (out.kinds & LinkedLevel::kPickup) != 0)
+    if (const TextPart* shapes = actor->Find("cols"); shapes && ((out.kinds & LinkedLevel::kPickup) != 0 || SameName(out.code, LinkedLevel::kFireball)))
       ReadBalls(*shapes, out.balls);
     return type;
   }
@@ -367,6 +368,12 @@ int CountSpares(const std::string& file, int makers) {
     return 6;
   if (isIn("\\level3\\sumo\\")) // the rocks of the Sumo: each flies for 3 seconds
     return 2;
+  if (isIn("\\shadowwraith\\")) // Yabu makes ten more when fewer than four are left
+    return 14;
+  if (isIn("\\shadowwraith2\\"))
+    return 20;
+  if (isIn("\\smfireball\\") || isIn("\\crosshair\\") || isIn("\\firedamage\\"))
+    return 8;
   constexpr int kMost = 128; // the first level makes 100 shards at once
   return isIn("\\pickups\\") || isIn("\\shardheartget\\") || isIn("\\shards_newdefaults\\") ? std::clamp(makers, 1, kMost) : 0;
 }
@@ -392,6 +399,9 @@ void AddSpares(LinkedLevel& level, Loader& loader) {
         look(timed.links, found->second);
       if (type.creature)
         found->second.insert(LinkedLevel::kHealth);
+      if (SameName(type.code, "Bosses: NormalYabu1"))
+        for (const std::string_view file : {Creature::kWraithFile, Creature::kLegionFile})
+          found->second.emplace(file);
     }
     Files files = found->second;
     look(level.objects[object].links, files);

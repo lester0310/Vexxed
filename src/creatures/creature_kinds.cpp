@@ -47,6 +47,10 @@ void Creature::EnterOwn(Context& context) {
     EnterFlopper();
   if (m_settings->species == Species::Sumo)
     EnterSumo(context);
+  if (IsYabu())
+    EnterYabu(context);
+  if (IsServant())
+    EnterServant(context);
   if (m_mode == CreatureMode::Die)
     LetGo(context);
   if (m_settings->species == Species::Krunk && m_mode == CreatureMode::Attack && context.prey) { // it runs past him
@@ -75,6 +79,9 @@ bool Creature::AdvanceOwn(Context& context) {
   case Species::BoulderDasher: return AdvanceDasher(context);
   case Species::Rex: return AdvanceDog(context);
   case Species::Sumo: return AdvanceSumo(context);
+  case Species::Yabu: return AdvanceYabu(context);
+  case Species::YabuWraith:
+  case Species::YabuWraith2: return AdvanceServant(context);
   case Species::BlastBug: return AdvanceBug(context);
   case Species::Moddax: return AdvanceModdax(context);
   case Species::YabuGuard: return AdvanceGuard(context);
@@ -88,7 +95,9 @@ bool Creature::TurnsNow() const {
   case Species::Podling:
   case Species::Hulk:
   case Species::ShadowCreep:
-  case Species::ShadowWraith: return m_mode != CreatureMode::Attack;
+  case Species::ShadowWraith:
+  case Species::YabuWraith:
+  case Species::YabuWraith2: return m_mode != CreatureMode::Attack;
   case Species::ShadowMinion: return m_mode != CreatureMode::SwingLow && m_mode != CreatureMode::SwingHigh;
   case Species::Krunk: return m_mode != CreatureMode::Recover;
   case Species::Sliph: return m_mode == CreatureMode::Idle || m_mode == CreatureMode::ComeOut;
@@ -137,6 +146,7 @@ bool Creature::HurtsByTouch(const Prey& prey) const {
   case Species::Puggle: return m_mode == CreatureMode::Attack || m_mode == CreatureMode::Charge;
   case Species::ShadowCreep:
   case Species::ShadowWraith:
+  case Species::YabuWraith:
   case Species::Moddax:
   case Species::GooBeast: return m_mode == CreatureMode::Attack;
   case Species::Krunk: return m_mode == CreatureMode::Attack && Dot(Direction(Flat(prey.position - position), Forward()), Forward()) >= 0.7f;

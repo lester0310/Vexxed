@@ -543,6 +543,8 @@ void Creature::Move(Context& context, const Vector& walk) {
   if (walks && !goesOver && IsAtCliff(world, walk)) {
     if (m_settings->species == Species::HobbleTrod)
       return Enter(CreatureMode::Idle, context);
+    if (IsServant())
+      return TurnBack(context);
     if (!isSumo && (isCareful || runsAttack)) {
       Calm(2.5f);
       return Enter(CreatureMode::Return, context);
@@ -751,6 +753,8 @@ void Creature::Take(const Blow& blow, const Prey& prey, Random& random, std::vec
     }
     return;
   }
+  if (IsYabu()) // nothing hurts him
+    return events.push_back({Event::Kind::Hit, CreatureMode::None, CreatureMode::None, blow.kind, 0});
   if (m_settings->species == Species::Sumo) {
     Context context{nullptr, &prey, random, events};
     return TakeAsSumo(blow, prey, context);
@@ -798,7 +802,7 @@ void Creature::Take(const Blow& blow, const Prey& prey, Random& random, std::vec
     return Enter(CreatureMode::Die, context);
   if (m_settings->species == Species::Sliph)
     return Enter(CreatureMode::GoIn, context);
-  if (m_settings->swims) // nothing stops it
+  if (m_settings->swims || IsServant()) // nothing stops it
     return;
   EnterFirst({CreatureMode::Stunned, CreatureMode::Recover}, context);
 }

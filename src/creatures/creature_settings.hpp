@@ -21,10 +21,11 @@ namespace vexxed {
 enum class Species {
   Podling, Puggle, Flymbee, Hulk,
   // See creature_kinds.cpp, creature_brutes.cpp, creature_ghosts.cpp, creature_holders.cpp, creature_diggers.cpp,
-  // creature_bugs.cpp, creature_swimmers.cpp, creature_dog.cpp and creature_sumo.cpp.
+  // creature_bugs.cpp, creature_swimmers.cpp, creature_dog.cpp, creature_sumo.cpp and creature_yabu.cpp.
   ShadowMinion, Flemblossom1, Flemblossom2, ShadowCreep, ShadowWraith,
   Krunk, Moddax, YabuGuard, GooBeast,
-  Whisper, Snicker, HobbleTrod, Flopper, BlastBug, Sliph, Shark, BoulderDasher, Rex, Sumo
+  Whisper, Snicker, HobbleTrod, Flopper, BlastBug, Sliph, Shark, BoulderDasher, Rex, Sumo,
+  Yabu, YabuWraith, YabuWraith2 // YabuWraith2: those that he takes into himself at the end
 };
 
 // The values up to TurnAway are those of the original.
@@ -42,6 +43,8 @@ enum class CreatureMode {
   Peek, ComeOut, GoIn, Seize, Attack1, Attack2, Attack3, Attack4, Attack5, Attack6, Attack7, // only Sliphs
   Run, Bark, Growl,                                 // only Rex; Jump: also he
   Flinch, ComeOn, PreAttack, Presummon, BellyBounce, Laugh, EdgeGrab, SummonRock, ThrowRock, Knockout, // only the Sumo
+  Inhibit, SummonWraiths, SummonWraiths2, Point, Scream, Idle2, Disappear, Reappear, Victory, BattleIntro, ThrowSmall, // only Yabu
+  SummonWraithsToSelf, SummonWraithsToSelf2,
   Count
 };
 inline constexpr std::size_t kCreatureModes = static_cast<std::size_t>(CreatureMode::Count);

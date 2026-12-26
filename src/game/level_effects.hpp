@@ -76,7 +76,7 @@ struct LinkedLevel {
     Vector scale{1, 1, 1};    // of all its objects, before their own
     float ground = 0;         // as in Level: the model of a character stands this much below its position
     std::vector<HotPoint> hotPoints;
-    std::vector<Ball> balls; // only of pickups
+    std::vector<Ball> balls; // only of pickups, and of Yabu's fire
     float gravity = 0;       // of the usual one. Only spares fall.
     float touchDamage = 0;   // of a region: what Vexx loses in it
     TypeLinks links;
@@ -121,6 +121,7 @@ struct LinkedLevel {
 
   static constexpr std::size_t kNone = static_cast<std::size_t>(-1);
   static constexpr char kHealth[] = "data\\actors\\pickups\\health\\health.atr"; // what a creature leaves behind
+  static constexpr char kFireball[] = "Bosses: YabuSmallFireball"; // the code of what Yabu lets fall on Vexx
   static std::string SpawnedFile(const LinkEvent& event); // the type of what "SpawnActor" makes
 
   // As Level::Load. Objects whose type is not on the disc are left out.

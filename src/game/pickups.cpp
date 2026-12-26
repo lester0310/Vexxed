@@ -39,6 +39,12 @@ void LevelLinks::TakePickups() {
   if (!m_vexx.canTake)
     return;
   for (const std::size_t pickup : m_pickups) {
+    const LinkedLevel::Type& type = *m_level.objects[pickup].type;
+    if ((type.kinds & LinkedLevel::kPickup) == 0) { // Yabu's fire
+      if (m_objects[pickup].state.IsSolid() && IsTouched(pickup))
+        m_output->HurtVexx(pickup, type.touchDamage);
+      continue;
+    }
     // TODO: a heart that he already has leads him back to the hub, where the menu for choosing the next one is missing.
     if (m_objects[pickup].state.IsSolid() && IsTouched(pickup) && !IsCollected(pickup))
       Handle(pickup, TriggerByVexx(CauseKind::Taken));
@@ -96,7 +102,7 @@ std::size_t LevelLinks::Appear(const std::string& type, const Vector& position, 
   one.runner = LinkRunner(&from.links, &from.type->links);
   std::fill(one.counters.begin(), one.counters.end(), 0);
   one.own = from.own;
-  one.spawned = kNone;
+  one.spawned = one.finger = kNone;
   State next = one.state;
   next.position = position;
   next.degrees = degrees;
@@ -120,10 +126,11 @@ std::size_t LevelLinks::Appear(const std::string& type, const Vector& position, 
   return object;
 }
 
-void LevelLinks::Spawn(const std::string& type, const Vector& position, Output& output) {
+std::size_t LevelLinks::Spawn(const std::string& type, const Vector& position, Output& output) {
   m_output = &output;
-  Appear(type, position, {}, kNone);
+  const std::size_t made = Appear(type, position, {}, kNone);
   m_output = nullptr;
+  return made;
 }
 
 // CLinkEventToSpawnActor::Apply. The names of the new objects, hot points and speeds do not matter for those that are supported.
@@ -147,8 +154,37 @@ void LevelLinks::Spawn(std::size_t self, const LinkEvent& event, std::size_t tar
     degrees = degrees + m_objects[kind == kLikeSource ? self : target].state.degrees;
   else if (kind != kOwnTurn)
     degrees = {};
-  if (const std::size_t made = Appear(LinkedLevel::SpawnedFile(event), position, degrees, self); made != kNone)
+  if (const std::size_t made = Appear(LinkedLevel::SpawnedFile(event), position, degrees, self); made != kNone) {
     m_objects[target].spawned = made;
+    if (SameName(m_level.objects[made].type->code, LinkedLevel::kFireball))
+      DropOnVexx(made);
+  }
+}
+
+// CYabuSmallFireball::Begin: it falls from high above a place near Vexx. Its own links have made a sign, which lies on the ground there.
+void LevelLinks::DropOnVexx(std::size_t fireball) {
+  constexpr float kNear = 4.5f, kHeight = 10, kSpeed = -40, kGround = 0.6f, kShortest = 0.1f, kLongest = 0.65f, kInside = 16;
+  const float angle = Random(0, 2 * 3.14159265f);
+  Vector place = m_vexx.middle + Vector{std::cos(angle) * Random(0, kNear), 0, std::sin(angle) * Random(0, kNear)};
+  const auto citadel = std::find_if(m_level.objects.begin(), m_level.objects.end(), [](const auto& object) { return SameName(object.name, "CitadelBounds"); });
+  if (citadel != m_level.objects.end()) {
+    const Vector way = Vector{place[0], 0, place[2]} - Vector{citadel->position[0], 0, citadel->position[2]};
+    if (Length(way) > citadel->scale[0] / 2)
+      place = citadel->position + Direction(way, {1, 0, 0}) * kInside;
+  }
+  Object& one = m_objects[fireball];
+  place[1] = kHeight;
+  one.state.position = place;
+  one.state.speed = {0, kSpeed, 0};
+  SetPlace(fireball);
+  one.finger = one.spawned;
+  if (one.spawned != kNone) {
+    m_objects[one.spawned].state.position = {place[0], kGround, place[2]};
+    SetPlace(one.spawned);
+  }
+  State next = one.state;
+  next.hiddenFor = Random(kShortest, kLongest);
+  ChangeState(fireball, next);
 }
 
 // It keeps all its speed when it hits something, because all that can fall now has the elasticity 1.

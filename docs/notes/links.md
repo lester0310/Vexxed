@@ -303,7 +303,7 @@ own. **Inferred** here means: from the names, not from the code.
 | `Release` | 55 | 1 | 0 | It is let go |
 | `jscase` | 49 | 3 | 0 | A special case of the code: number `sc`, `a` to `d`. 10 hides and 11 shows all objects with a depth from `a` to `b`; 13 and 14 let levels wait in memory. The others belong to the inventory |
 | `TimeWarp` | 50 | 0 | 0 | Changes how fast time runs: `D`, `C`, `O`. **Open:** which of them is speed, duration and transition |
-| `Reset` | 41 | 6 | 0 | The target is as at the start |
+| `Reset` | 41 | 6 | 0 | The target is as at the start, but events that wait still happen |
 | `RegSrng` | 46 | 0 | 0 | Springs between objects: `Id`, `Mass`, `Damping` |
 | `PostRB` | 42 | 1 | 0 | Picture effect: blur to the outside. **Inferred** |
 | `ParR` | 7 | 35 | 0 | `A` 0: ends the effects of the target as if it were removed |
@@ -409,6 +409,8 @@ All others are ignored. Rules that were found on the way:
   hit while he moves. So a touch that lasts less than a frame can be missed.
 - The mode in which a character begins is that of the first animation that is shown (idle, patrol or the first one).
 - Without `--saves` and without menus every history item begins with 0 when the program starts, see [menus](menus.md).
+- A finger (`Finger`) is known only for the fire of Yabu.
+- Regions hurt Vexx only if they appear while the game runs, such as flames and rocks, and only when he comes in (`ad_td`, `ad_ed`).
 - Only Vexx is a cause. Other characters do not walk, so they never enter a region or press a button.
 - `Play sound`: a paused sound starts anew. Changes of pitch and side, `V=` (nearly always 0), and the material at the contact
   are ignored, and so are pieces of music, because the port chooses the music of the level itself.

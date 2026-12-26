@@ -191,7 +191,8 @@ public:
   void RemoveCreature(std::size_t object, Output& output);
   void RemoveCollected(Output& output); // the pickups that Vexx has taken since the level began
   // An object of this type appears, if LinkedLevel::Load has kept some of it.
-  void Spawn(const std::string& type, const Vector& position, Output& output);
+  std::size_t Spawn(const std::string& type, const Vector& position, Output& output); // its number, or kNone
+  void Conceal(std::size_t object, bool isHidden, Output& output); // the events "Hide" and "Unhide"
 
   const State& Get(std::size_t object) const { return m_objects[object].state; }
   const std::vector<std::size_t>& CarriedBy(std::size_t object) const { return m_objects[object].carried; }
@@ -266,6 +267,7 @@ private:
     LinkedLevel::OwnValue own;
     float gravity = 0;
     std::size_t spawned = kNone; // the last object that it has made
+    std::size_t finger = kNone;  // TODO: only Yabu's fire has one, on its sign
   };
   struct Region {
     enum class Shape : std::uint8_t { Box, Sphere, Cylinder };
@@ -351,6 +353,7 @@ private:
   void ForgetInstanceValues();
   std::pair<std::string, int> ValueOf(std::size_t object, const std::string& file, int item) const; // without them, its own
   void Spawn(std::size_t self, const LinkEvent& event, std::size_t target);
+  void DropOnVexx(std::size_t fireball);
   bool HasSpares(const std::string& type) const; // whether there are objects that "SpawnActor" can use for this type
   std::size_t Appear(const std::string& type, const Vector& position, const Vector& degrees, std::size_t maker); // kNone: there is no spare
   void Fly(std::size_t object, float seconds);
