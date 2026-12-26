@@ -344,6 +344,72 @@ static void TestHobbleTrod() {
   CHECK(!one.IsHolding() && !play.all.IsAnyHolding()); // dead
 }
 
+static void TestFlopper() {
+  auto settings = Brute("Creature: Flopper", {Value("health", 1), Value("catt", 30), Value("capd", 5), Value("cipt", 0.5), Value("smjh", 1.3), Value("smjd", 3), Value("gravity", 3.5), Value("cpbu", 1.25)},
+                        {ModeOf("dive", true), ModeOf("bump", true), ModeOf("lookaround", true), ModeOf("jump", true), ModeOf("holdposition", false), ModeOf("stunnedhigh", true)});
+  LetWalk(settings, {Mode::Attack}, 4.5f);
+  Play play(Floor(60));
+  play.all.Add(settings, {0, 0.5f, 0}, 0);
+  play.prey.position = {0, Vexx::kSole, -8};
+  const Creature& one = play.all.Get(0);
+  for (int i = 0; i < 300 && one.Mode() != Mode::Dive; ++i) {
+    CHECK(one.IsHidden());
+    play.Run(1.0f / 60);
+  }
+  CHECK(one.Mode() == Mode::Dive && !one.IsHidden() && std::fabs(Length(play.prey.position - one.position) - 3) < 0.2f);
+  play.Run(0.1f);
+  CHECK(one.pitch > 0);
+  play.Run(0.5f);
+  CHECK(one.pitch < 0);
+  for (int i = 0; i < 60 && play.Count(Kind::Hurt) == 0; ++i)
+    play.Run(1.0f / 60);
+  CHECK(one.Mode() == Mode::Dive && play.Count(Kind::Hurt) == 1);
+  play.prey.canBeHurt = false;
+  play.Run(1);
+  CHECK(one.Mode() == Mode::HoldPosition && one.IsHidden() && play.Count(Kind::Says) == 1);
+  play.prey.canBeHurt = true; // now it comes up under him
+  play.Run(1.5f);
+  CHECK(play.Had(Mode::Bump) && play.Count(Kind::Hurt) == 2);
+}
+
+static void TestBlastBugs() {
+  const auto settings = Brute("Creature: BlastBug", {Value("catt", 3), Value("capt", 2), Value("capd", 0.25), Value("cipt", 2.5), Value("cstt", 1), Value("cpbu", 1), Value("cpbb", 1)}, {ModeOf("flank", true)});
+  Play play(Floor(60));
+  play.all.Add(settings, {-3, 0.5f, 0}, 0);
+  play.all.Add(settings, {3, 0.5f, 0}, 0);
+  play.all.Add(settings, {30, 0.5f, 0}, 0);
+  play.prey.position = {0, Vexx::kSole, -20};
+  play.prey.isThere = false;
+  play.Run(0.1f);
+  CHECK(play.all.PartnerOf(0) == 1 && play.all.PartnerOf(1) == Creatures::kNone && play.all.Get(1).isPaired && !play.all.Get(2).isPaired);
+  CHECK(play.Count(Kind::Says) == 1);
+
+  play.prey.isThere = true;
+  play.prey.position = (play.all.Get(0).position + play.all.Get(1).position) * 0.5f; // between them
+  play.Run(0.2f);
+  CHECK(play.Count(Kind::Shocks) == 1 && play.Count(Kind::Hurt) == 0 && play.all.Get(0).Mode() == Mode::Attack);
+  play.Run(1.5f);
+  CHECK(play.Count(Kind::Hurt) == 1);
+
+  // Its front has a shell.
+  Play other(Floor(60));
+  other.all.Add(settings, {0, 0.5f, 0}, 0);
+  other.prey.position = {0, Vexx::kSole, -2.5f};
+  other.prey.canBeHurt = false;
+  Blow blow;
+  const auto strike = [&](int number) {
+    blow.number = number;
+    blow.from = blow.to = other.all.Get(0).position;
+    other.all.Strike(blow);
+    other.Run(1.0f / 60);
+  };
+  strike(1);
+  CHECK(other.all.Get(0).health == 3);
+  other.prey.position = {0, Vexx::kSole, 2.5f};
+  strike(2);
+  CHECK(other.all.Get(0).health == 2);
+}
+
 static void TestFlyingThings() {
   const SolidWorld world = Floor(60, true); // with a wall at z = -4
   Prey prey;
@@ -391,6 +457,8 @@ int main() {
   TestGuard();
   TestGhosts();
   TestHobbleTrod();
+  TestFlopper();
+  TestBlastBugs();
   TestFlyingThings();
   if (failures == 0)
     std::printf("All checks passed.\n");

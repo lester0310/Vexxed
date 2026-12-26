@@ -55,6 +55,14 @@ void Vexx::Bounce(const VexxSettings& settings, bool isHigh) {
   m_sinceJumpPressed = 1000;
 }
 
+void Vexx::Shock() {
+  if (IsSwimming() || IsDying())
+    return;
+  m_wall.reset();
+  velocity = {0, std::min(velocity[1], 0.0f), 0};
+  Change(Action::Shocked);
+}
+
 // The modes INHIBITOR_SHAKE and INHIBITOR_BREAK
 void Vexx::Struggle(bool isStrong) {
   if (isStrong && !IsSuffering() && !IsSwimming()) {
@@ -103,10 +111,11 @@ void Vexx::Suffer(const VexxSettings& settings) {
     if (HorizontalSpeed() < 0.01f && m_actionTime >= time)
       Change(Action::GetUp);
     break;
+  case Action::Shocked:
   case Action::Struggle:
   case Action::BreakFree:
     velocity = {0, onGround ? 0 : velocity[1] - gravity, 0};
-    if (action == Action::BreakFree && m_actionTime >= time)
+    if ((action == Action::BreakFree && m_actionTime >= time) || (action == Action::Shocked && m_actionTime >= settings.shockedTime))
       Change(onGround ? Action::Idle : Action::Fall);
     break;
   case Action::GetUp:

@@ -163,8 +163,9 @@ void Creature::EnterFirst(std::initializer_list<CreatureMode> modes, Context& co
 void Creature::Calm(float seconds) { m_ignoring = std::max(m_ignoring, seconds); }
 
 void Creature::Notice(Context& context) {
-  if (m_settings->species == Species::Krunk && context.prey && !context.prey->canBeHurt)
-    return; // it waits
+  const bool waits = m_settings->species == Species::Krunk || (m_settings->species == Species::BlastBug && !isPaired);
+  if (waits && context.prey && !context.prey->canBeHurt)
+    return;
   m_excitement = 1;
   if (context.prey)
     FollowPrey(*context.prey);
@@ -236,7 +237,7 @@ void Creature::AdvanceApproach(Context& context) {
   if (s.Can(CreatureMode::Flank) && Happens(context.random, prey->canBeHurt ? s.flankChance * 0.5f : 1))
     return Enter(CreatureMode::Flank, context);
   if (!prey->canBeHurt && s.species != Species::ShadowMinion)
-    return; // it waits
+    return;
   EnterFirst({CreatureMode::Attack}, context);
 }
 
@@ -542,7 +543,8 @@ void Creature::Move(Context& context, const Vector& walk) {
     const bool isFree = MoveOnGround(world, side);
     m_blocked = isFree || !walks ? 0 : m_blocked + kStep;
     constexpr float kPatience = 0.15f;
-    const bool mayTurnAway = m_mode != CreatureMode::Attack || m_settings->species == Species::GooBeast;
+    const bool mayTurnAway = (m_mode != CreatureMode::Attack || m_settings->species == Species::GooBeast) && m_settings->species != Species::Flopper &&
+                             !(isPaired && m_mode == CreatureMode::Flank);
     if (m_blocked > kPatience && m_mode != CreatureMode::TurnAway && mayTurnAway)
       TurnAway(context);
   }
@@ -615,8 +617,12 @@ void Creature::Touch(Context& context) {
     hurt.amount = m_settings->touchDamage;
     hurt.isThrown = m_settings->throwsBack != 0 || m_settings->throwsUp != 0;
     hurt.push = away * m_settings->throwsBack + Vector{0, m_settings->throwsUp, 0};
+    if (m_settings->species == Species::Flopper) {
+      hurt.isThrown = m_mode == CreatureMode::Bump; // straight up
+      hurt.push = away * (m_settings->throwsBack * 0.01f) + Vector{0, m_settings->throwsUp * 1.5f, 0};
+    }
     events.push_back(hurt);
-    if (m_isLeaping || m_settings->species == Species::Moddax)
+    if (m_isLeaping || m_settings->species == Species::Moddax || m_settings->species == Species::Flopper || isPaired)
       return;
     velocity = velocity - away * m_settings->recoilsBack + Vector{0, m_settings->recoilsUp, 0};
     if (m_settings->Can(CreatureMode::Taunt))
@@ -665,6 +671,10 @@ void Creature::Step(const SolidWorld& world, const Prey* prey, Random& random, s
     }
   }
   const bool walksBack = m_settings->species == Species::HobbleTrod && m_mode == CreatureMode::Evade;
+  if (isPaired && m_mode == CreatureMode::Flank) { // the lightning becomes longer
+    constexpr float kAside = 4;
+    m_carried = m_carried + Direction(Flat(position - partner), Forward()) * (kAside * kStep);
+  }
   const Vector walk = Walk(before) * (walksBack ? -1.0f : 1.0f) + std::exchange(m_carried, {});
   m_isOver = m_left < 0 ? m_clipEnded : m_modeTime >= m_left;
   Turn();
@@ -698,7 +708,7 @@ void Creature::Take(const Blow& blow, const Prey& prey, Random& random, std::vec
     return;
   m_lastBlow = blow.number;
   const auto kind = static_cast<std::size_t>(blow.kind);
-  const bool isGuarding = IsGuarding() || m_safeFor > 0;
+  const bool isGuarding = IsGuarding() || m_safeFor > 0 || HasShell(blow.kind, prey);
   const float damage = isGuarding ? 0 : blow.damage * m_settings->damage[kind];
   health -= damage;
   m_excitement = 1;

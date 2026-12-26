@@ -42,8 +42,8 @@ public:
   };
   void Spawn(const Owner& owner, const LinkEvent& event, const Matrix& place, const Vector& target);
   void Throw(const Owner& owner, const LinkEvent& event, const Vector& target);
-  // Lightning from a hot point of `object` to a place, as the event "LtngTrig" of its links says. For this frame
-  void Strike(std::size_t object, const LevelReactions& reactions, const Vector& target, float passed);
+  // Lightning from a hot point of `object` to one of `to`, or, without it, to the place `target`, as the event "LtngTrig" of its links says. For this frame
+  void Strike(std::size_t object, const LevelReactions& reactions, std::optional<std::size_t> to, const Vector& target, float passed);
   void Drop(std::size_t object); // all that it holds is gone
 
   struct Hit { // on Vexx
@@ -86,7 +86,7 @@ private:
   };
   struct BoltKind {
     LightningSettings settings;
-    std::string from; // the hot point
+    std::string from, to; // the hot points
     std::size_t effect;
   };
   void LoadFor(const LinkedLevel::Type& type, const ParticleEffects::Files& files);

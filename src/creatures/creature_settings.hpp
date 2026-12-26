@@ -20,10 +20,11 @@ namespace vexxed {
 
 enum class Species {
   Podling, Puggle, Flymbee, Hulk,
-  // See creature_kinds.cpp, creature_brutes.cpp, creature_ghosts.cpp and creature_holders.cpp.
+  // See creature_kinds.cpp, creature_brutes.cpp, creature_ghosts.cpp, creature_holders.cpp, creature_diggers.cpp
+  // and creature_bugs.cpp.
   ShadowMinion, Flemblossom1, Flemblossom2, ShadowCreep, ShadowWraith,
   Krunk, Moddax, YabuGuard, GooBeast,
-  Whisper, Snicker, HobbleTrod
+  Whisper, Snicker, HobbleTrod, Flopper, BlastBug
 };
 
 // The values up to TurnAway are those of the original.
@@ -36,6 +37,7 @@ enum class CreatureMode {
   Sink, IdleSink, Hide, Rise1, Rise2,               // only Shadow Creeps
   SwingAxe, PullAxe,                                // only Yabu Guards
   FadeAway, SwoopAttack,                            // only ghosts
+  Dive, Bump, LookAround, Jump, HoldPosition,       // only Floppers
   Count
 };
 inline constexpr std::size_t kCreatureModes = static_cast<std::size_t>(CreatureMode::Count);

@@ -43,6 +43,8 @@ CreatureMode Creature::OwnMode(CreatureMode mode, Context& context) const {
 void Creature::EnterOwn(Context& context) {
   if (IsGhost())
     EnterGhost(context);
+  if (m_settings->species == Species::Flopper)
+    EnterFlopper();
   if (m_mode == CreatureMode::Die)
     LetGo(context);
   if (m_settings->species == Species::Krunk && m_mode == CreatureMode::Attack && context.prey) { // it runs past him
@@ -65,6 +67,8 @@ bool Creature::AdvanceOwn(Context& context) {
   case Species::Whisper:
   case Species::Snicker: return AdvanceGhost(context);
   case Species::HobbleTrod: return AdvanceHobbleTrod(context);
+  case Species::Flopper: return AdvanceFlopper(context);
+  case Species::BlastBug: return AdvanceBug(context);
   case Species::Moddax: return AdvanceModdax(context);
   case Species::YabuGuard: return AdvanceGuard(context);
   case Species::GooBeast: return AdvanceGooBeast(context);
@@ -89,6 +93,8 @@ bool Creature::MovesNow() const {
   switch (m_settings->species) {
   case Species::Krunk: return m_mode != CreatureMode::Alert && m_mode != CreatureMode::Recover;
   case Species::HobbleTrod: return m_mode != CreatureMode::Evade;
+  case Species::Flopper: return m_isHidden && m_mode != CreatureMode::HoldPosition;
+  case Species::BlastBug: return m_mode != CreatureMode::Flank && m_mode != CreatureMode::Attack;
   case Species::Moddax: return m_mode != CreatureMode::Alert && m_mode != CreatureMode::Attack;
   case Species::GooBeast:
   case Species::Whisper:
@@ -113,6 +119,8 @@ bool Creature::HurtsByTouch(const Prey& prey) const {
   case Species::Flymbee: return true;
   case Species::Whisper:
   case Species::Snicker: return IsDangerousGhost();
+  case Species::Flopper: return m_mode == CreatureMode::Dive || (m_mode == CreatureMode::Bump && m_modeTime > 0.15f);
+  case Species::BlastBug: return !IsStunned() && Dot(Direction(Flat(prey.position - position), Forward()), Forward()) > 0;
   case Species::Puggle: return m_mode == CreatureMode::Attack || m_mode == CreatureMode::Charge;
   case Species::ShadowCreep:
   case Species::ShadowWraith:

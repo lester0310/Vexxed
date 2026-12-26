@@ -19,7 +19,8 @@ port's code is in `src/creatures`. Numbers in brackets are the modes of the orig
 | Moddax, YabuGuard | 8 of each | the same |
 | Whisper, Snicker | 17 and 2 | the same |
 | HobbleTrod | 31 | holds him; its lightning has no side branches |
-| BlastBug, Flopper, Sliph, bosses, ... | about 45 | still only stand there |
+| BlastBug, Flopper | 13 of each | the same |
+| Sliph, Shark, BoulderDasher, bosses, ... | about 20 | still only stand there |
 
 `CreatureSettings` reads their numbers from the `.atr` file, and those of a single creature from the `.ati` file of the level.
 
@@ -57,11 +58,16 @@ for which its settings give a time and an animation (`Setup`).
   `Play::Hold`: his time runs at 30 % (`fInhibitedTimeScale`). Each time he pushes the stick to the other side counts 1, half a second without that takes 1 away; from 3 on he
   struggles, and with more than 10 he is free, throws the creature back, and it leaves him alone for 3 s. *Changed:* his camera is also slower while he is held,
   except when the player turns it. `Play::HeldPart` is there for the bar that the original shows.
+- **Flopper** (`creature_diggers.cpp`): in the ground, where nobody sees or hits it; an effect of its links makes the hill. From 3 away it dives at him out of the ground
+  (0.75 s, at its `smjd`), and right under him it comes up and throws him into the air. Then it looks around for a second: now he can hit it.
+- **Blast Bug** (`creature_bugs.cpp`, `Creatures::PairBugs`): two that are less than 7 apart are joined by lightning until they are 9 apart or one is stunned. They run to him, and beside
+  each other they run apart. If he touches the lightning (less than 5 from its middle), he can do nothing for 1.5 s (`Play::Shock`), and then it hurts him. Alone, only its front hurts, and
+  he must hit it from behind, or from above with the ground blast. *Inferred:* how they run apart; the original has two more animations for that.
 - **Goo Beast:** crawls after him until it touches him, and then leaves him alone for some seconds. In the original two small ones come out when it dies, and grow; that is missing.
 - **Yabu Guard:** guards itself with its axe, as the Shadow Minion does with its shield, and has two ways to strike. After the slow one (`csp` percent) the axe stays in the ground
   for a moment. After a hit nothing hurts it for 2 s (`hstime`).
 
-`creature_kinds.cpp` `creature_brutes.cpp`, `creature_ghosts.cpp` and `creature_holders.cpp` have the rules of all kinds after the first four. `video/creature_things.cpp` shows what creatures hold, throw and spit: the links make it
+`creature_kinds.cpp` `creature_brutes.cpp`, `creature_ghosts.cpp`, `creature_holders.cpp`, `creature_diggers.cpp` and `creature_bugs.cpp` have the rules of all kinds after the first four. `video/creature_things.cpp` shows what creatures hold, throw and spit: the links make it
 (`SpawnActor`) and throw it (`Vel.`), `MachConn` fixes it to the hand. `FlyingThings` lets it fly.
 
 ### Day and night

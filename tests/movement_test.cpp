@@ -1174,7 +1174,7 @@ static void TestSettings() {
         "fmaxyveltocanceluppercut", "fcanceljumpinitialyvelocity", "fgroundblasthorzvelocityscale", "fgroundblastholdtime",
         "fmintimebeforeswandiveallowed", "mass", "drage", "fmaxwatersurfaceswimforce", "fsurfaceturnspeed", "fmaxunderwaterswimforce",
         "fmaxhvelocityunderwaterswim", "funderwaterturnrate", "funderwatermaxturnrate", "funderwaterturnmaxbank", "funderwaterpitchblend",
-        "funderwatermaxpitchblend", "fminincidencetoleapfromwater", "fshoreleapfinalvelocitypush", "hstime", "finhibitedtimescale", "fbreakvalue",
+        "funderwatermaxpitchblend", "fminincidencetoleapfromwater", "fshoreleapfinalvelocitypush", "hstime", "fshockedtime", "finhibitedtimescale", "fbreakvalue",
         "fbreakvaluetobeginshakemode", "fbreakincrease", "fbreakdecrease", "fbreakdecreasetimeout", "fflinchinitialzvelocity", "fflinchtimetodecelerate"})
     variables.parts.push_back({name, "", {7}, {}});
   for (const char* name : {"IDLE", "SNEAK", "WALK", "JOG", "RUN", "skid_to_stop", "JUMP", "double_jump", "dummy_jump_slowing",
@@ -1189,7 +1189,7 @@ static void TestSettings() {
                            "punch3_alt_full_charge", "uppercut_alt", "UPPERCUT", "FLARE_KICK", "ground_blast", "CANCEL_JUMP",
                            "swan_dive", "land_dive", "surface_idle", "surface_swim", "underwater_idle", "underwater_swim", "dummy_swim_up",
                            "dummy_swim_down", "leap_from_water_to_shore", "death_underwater_drowning", "FLINCH", "flinch_backwards", "KNOCKED_BACK",
-                           "KNOCKED_BACK_LAND", "knocked_back_getup", "INHIBITOR_SHAKE", "inhibitor_break", "death"})
+                           "KNOCKED_BACK_LAND", "knocked_back_getup", "SHOCKED", "INHIBITOR_SHAKE", "inhibitor_break", "death"})
     modes.parts.push_back({"mode", name, {}, {{"anim", "", {}, {text("anim_file", std::string("Y:\\Data\\") + name + ".anm")}}}});
   // Sounds at two moments of an animation. Only the event 1 plays them.
   const auto sound = [&](double time, const char* file, double kind, double flags) {

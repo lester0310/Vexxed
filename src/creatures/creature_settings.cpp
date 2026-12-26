@@ -48,6 +48,11 @@ constexpr struct {
     {CreatureMode::PullAxe, "pullaxe"},
     {CreatureMode::FadeAway, "fadeaway"},
     {CreatureMode::SwoopAttack, "swoopattack"},
+    {CreatureMode::Dive, "dive"},
+    {CreatureMode::Bump, "bump"},
+    {CreatureMode::LookAround, "lookaround"},
+    {CreatureMode::Jump, "jump"},
+    {CreatureMode::HoldPosition, "holdposition"},
 };
 
 // GetDefaultNudgeBackMultiplier and GetDefaultNudgeUpMultiplier in enemies_creature_mode_speeds.cpp
@@ -109,7 +114,9 @@ std::optional<Species> CreatureSettings::FindSpecies(std::string_view code) {
                   {"Creature: GooBeast", Species::GooBeast},
                   {"Creature: Whisper", Species::Whisper},
                   {"Creature: Snicker", Species::Snicker},
-                  {"Creature: HobbleTrod", Species::HobbleTrod}};
+                  {"Creature: HobbleTrod", Species::HobbleTrod},
+                  {"Creature: Flopper", Species::Flopper},
+                  {"Creature: BlastBug", Species::BlastBug}};
   for (const auto& one : kSpecies)
     if (SameName(one.code, code))
       return one.species;

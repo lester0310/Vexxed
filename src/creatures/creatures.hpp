@@ -27,6 +27,7 @@ public:
     Vector position{};
     float yaw = 0;
     float height = 1;
+    float pitch = 0; // radians, up
   };
 
   explicit Creatures(std::uint32_t seed = 1) : m_random(seed) {}
@@ -53,15 +54,22 @@ public:
   // `prey`: null if Vexx is not there; then nothing moves. `isActive`: whether this creature is there now
   const std::vector<Event>& Update(float seconds, const SolidWorld& world, const Prey* prey, const std::function<bool(std::size_t)>& isActive);
 
+  static constexpr std::size_t kNone = static_cast<std::size_t>(-1);
+  // The other end of the lightning that begins at this creature, or kNone
+  std::size_t PartnerOf(std::size_t creature) const { return m_creatures[creature].leads ? m_creatures[creature].partner : kNone; }
+
 private:
   struct One {
     std::unique_ptr<const CreatureSettings> settings;
     Creature body;
     Shown last;
+    std::size_t partner = kNone; // of a Blast Bug, and which of them leads
+    bool leads = false;
   };
   One Make(CreatureSettings settings, const Vector& position, float yaw);
-  static Shown Now(const Creature& body) { return {body.position, body.yaw, body.height}; }
+  static Shown Now(const Creature& body) { return {body.position, body.yaw, body.height, body.pitch}; }
   void Collect(std::size_t creature);
+  void PairBugs(const SolidWorld& world, const Prey& prey, const std::vector<std::size_t>& near); // creature_bugs.cpp
 
   std::vector<One> m_creatures;
   std::vector<Blow> m_blows;

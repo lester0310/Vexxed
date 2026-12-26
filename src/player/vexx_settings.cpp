@@ -183,6 +183,7 @@ std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file
       {"fbreakincrease", settings.breakIncrease},
       {"fbreakdecrease", settings.breakDecrease},
       {"fbreakdecreasetimeout", settings.breakDecreaseTime},
+      {"fshockedtime", settings.shockedTime},
       {"hstime", settings.unhurtableTime},
       {"fflinchinitialzvelocity", settings.flinchSpeed},
       {"fflinchtimetodecelerate", settings.flinchTime},
@@ -241,7 +242,7 @@ std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file
       {Clip::LeapToShore, "leap_from_water_to_shore"}, {Clip::Drown, "death_underwater_drowning"},
       {Clip::Flinch, "flinch"},       {Clip::FlinchBackwards, "flinch_backwards"},
       {Clip::KnockedBack, "knocked_back"}, {Clip::KnockedBackLand, "knocked_back_land"},
-      {Clip::GetUp, "knocked_back_getup"}, {Clip::Struggle, "inhibitor_shake"},
+      {Clip::GetUp, "knocked_back_getup"}, {Clip::Shocked, "shocked"}, {Clip::Struggle, "inhibitor_shake"},
       {Clip::BreakFree, "inhibitor_break"}, {Clip::Die, "death"},
   };
   static_assert(sizeof(kModes) / sizeof(kModes[0]) == kClips);

@@ -1146,6 +1146,8 @@ Clip Vexx::CurrentClip(const VexxSettings& settings) const {
     return Clip::KnockedBackLand;
   case Action::GetUp:
     return Clip::GetUp;
+  case Action::Shocked:
+    return Clip::Shocked;
   case Action::Struggle:
     return Clip::Struggle;
   case Action::BreakFree:

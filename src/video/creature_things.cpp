@@ -119,10 +119,10 @@ void CreatureThings::LoadBolt(const std::string& type, const LinkEvent& event, c
     return;
   const LightningSettings usual;
   m_boltKinds[type] = {{number("sws", usual.wave), number("sv", usual.spread), number("sl", usual.length), number("slv", 0), static_cast<int>(number("mbf", 5))},
-                       event.parameters.Text("shpn"), effect};
+                       event.parameters.Text("shpn"), event.parameters.Text("thpn"), effect};
 }
 
-void CreatureThings::Strike(std::size_t object, const LevelReactions& reactions, const Vector& target, float passed) {
+void CreatureThings::Strike(std::size_t object, const LevelReactions& reactions, std::optional<std::size_t> to, const Vector& target, float passed) {
   const auto kind = m_boltKinds.find(m_level.objects[object].type->file);
   if (kind == m_boltKinds.end())
     return;
@@ -130,7 +130,7 @@ void CreatureThings::Strike(std::size_t object, const LevelReactions& reactions,
   if (bolt == m_bolts.end())
     bolt = m_bolts.insert(m_bolts.end(), {object, Lightning(kind->second.settings, static_cast<std::uint32_t>(object + 1))});
   bolt->isUsed = true;
-  bolt->line.Update(PlaceOf(reactions.PlaceOfHotPoint(object, kind->second.from)), target, passed);
+  bolt->line.Update(PlaceOf(reactions.PlaceOfHotPoint(object, kind->second.from)), to ? PlaceOf(reactions.PlaceOfHotPoint(*to, kind->second.to)) : target, passed);
   m_effects.World().DrawAlong(kind->second.effect, bolt->line.Points());
 }
 

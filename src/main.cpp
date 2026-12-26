@@ -1219,9 +1219,13 @@ void UpdateThings(Scene& scene, float passed) {
   for (const auto& hit : scene.creatures->things->Update(passed, *scene.reactions, scene.solids, &prey, [&](std::size_t object) { return FindOwner(scene, object); }))
     if (play.Get().CanBeHurt() && !play.Get().IsDying())
       play.Hurt(scene.vexx->settings, hit.source, hit.damage);
-  for (std::size_t i = 0; i < scene.creatures->shows.size(); ++i)
-    if (scene.creatures->all.Get(i).IsHolding() && !scene.creatures->all.Get(i).IsGone())
-      scene.creatures->things->Strike(scene.creatures->shows[i].object, *scene.reactions, scene.vexx->play.Get().position, passed);
+  auto& [all, shows, attack, last, things, later, becoming] = *scene.creatures;
+  for (std::size_t i = 0; i < shows.size(); ++i) {
+    if (all.Get(i).IsHolding() && !all.Get(i).IsGone())
+      things->Strike(shows[i].object, *scene.reactions, {}, play.Get().position, passed);
+    if (const std::size_t other = all.PartnerOf(i); other != vexxed::Creatures::kNone)
+      things->Strike(shows[i].object, *scene.reactions, shows[other].object, {}, passed);
+  }
 }
 
 // An animation of a creature strikes: CDamageEvent, and CJinxAttackEvent with ctype 1
@@ -1333,6 +1337,7 @@ void UpdateCreatures(Scene& scene, float passed, bool isJumpHeld) {
       trigger.name = event.name;
       reactions.Tell(object, trigger);
       break;
+    case Kind::Shocks: play.Shock(); break;
     case Kind::Touched: break; // TODO: the cause Collided
     case Kind::Hurt:
       play.Hurt(settings, creature.position, event.amount, event.isThrown ? std::optional(event.push) : std::nullopt);
@@ -1355,6 +1360,8 @@ void UpdateCreatures(Scene& scene, float passed, bool isJumpHeld) {
     const auto shown = all.Show(i);
     vexxed::Vector degrees = links.Get(shows[i].object).degrees;
     degrees[1] = shown.yaw * kDegrees;
+    if (all.Get(i).Pitches())
+      degrees[0] = shown.pitch * kDegrees;
     reactions.MoveCreature(shows[i].object, shown.position, degrees, shown.height, all.Get(i).IsHidden());
     shows[i].position = shown.position;
   }

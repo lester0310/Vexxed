@@ -11,7 +11,7 @@ Creatures::One Creatures::Make(CreatureSettings settings, const Vector& position
   auto kept = std::make_unique<const CreatureSettings>(std::move(settings));
   Creature body(*kept, position, yaw, m_random);
   const Shown now = Now(body);
-  return {std::move(kept), std::move(body), now};
+  return {std::move(kept), std::move(body), now, kNone, false};
 }
 
 std::size_t Creatures::Add(CreatureSettings settings, const Vector& position, float yaw) {
@@ -28,7 +28,8 @@ Creatures::Shown Creatures::Show(std::size_t creature) const {
   const Shown now = Now(one.body);
   const float amount = m_waiting / Creature::kStep;
   return {one.last.position + (now.position - one.last.position) * amount,
-          one.last.yaw + std::remainder(now.yaw - one.last.yaw, 2 * 3.14159265f) * amount, one.last.height + (now.height - one.last.height) * amount};
+          one.last.yaw + std::remainder(now.yaw - one.last.yaw, 2 * 3.14159265f) * amount, one.last.height + (now.height - one.last.height) * amount,
+          one.last.pitch + (now.pitch - one.last.pitch) * amount};
 }
 
 void Creatures::MoveTo(std::size_t creature, const Vector& position) {
@@ -77,6 +78,8 @@ const std::vector<Creatures::Event>& Creatures::Update(float seconds, const Soli
   m_waiting += seconds;
   while (m_waiting >= Creature::kStep) {
     m_waiting -= Creature::kStep;
+    if (prey)
+      PairBugs(world, *prey, near);
     for (const std::size_t i : near) {
       One& one = m_creatures[i];
       one.last = Now(one.body);

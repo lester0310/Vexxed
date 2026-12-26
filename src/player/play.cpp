@@ -56,6 +56,12 @@ void Play::Carry(const Matrix& change) {
   m_last.yaw += turned;
 }
 
+void Play::Shock() {
+  const Vexx::Action before = m_vexx.action;
+  m_vexx.Shock();
+  m_changesBetween.push_back({before, m_vexx.action, m_vexx.onGround});
+}
+
 void Play::Hold(bool isHeld) {
   if (isHeld && !m_isHeld)
     m_struggle = m_sinceTurn = 0;

@@ -45,6 +45,8 @@ struct Blow {
 };
 
 class Creature {
+  friend class Creatures;
+
 public:
   static constexpr float kStep = 1.0f / 60; // the game calculates this many times a second
   using Random = std::minstd_rand;
@@ -58,6 +60,7 @@ public:
       Touched, // Vexx
       Hurt,    // Vexx; `amount`: the damage. If `isThrown`, he flies away with the speed `push`
       Bounced, // Vexx jumped on it
+      Shocks,  // Vexx, who can do nothing for a while
       Says,    // `name`: a cause for its links
       Pushed,  // Vexx, away from it
     };
@@ -67,7 +70,7 @@ public:
     float amount = 0;
     bool isThrown = false;
     Vector push{};
-    std::string_view name;
+    std::string_view name{};
   };
 
   // `settings` must stay where it is. `yaw`: as that of Vexx
@@ -90,6 +93,9 @@ public:
   float yaw = 0;
   Vector velocity{}; // when it was pushed, or falls; not from walking
   float health = 1;
+  float pitch = 0; // radians, up
+  bool isPaired = false; // a Blast Bug, with another one, which is here:
+  Vector partner{};
   float height = 1;  // less than 1 while it is squashed
   bool onGround = false;
 
@@ -97,6 +103,9 @@ public:
   bool IsGone() const { return m_isGone; }
   bool IsHarmless() const { return m_mode == CreatureMode::Die || m_isGone; }
   bool IsGhost() const;
+  bool Pitches() const { return m_settings->species == Species::Flopper; }
+  float ModeTime() const { return m_modeTime; }
+  bool CanPair() const; // a Blast Bug with another one
   bool IsHolding() const { return m_heldFor >= 0; } // Vexx, with lightning
   bool IsHidden() const { return m_isHidden; } // nobody sees or hits it
   bool IsStriking() const { return m_mode == CreatureMode::SwingLow || m_mode == CreatureMode::SwingHigh; } // with what it holds
@@ -158,6 +167,10 @@ private:
   bool AdvanceOwn(Context& context); // false: it does the same as all
   bool AdvanceMinion(Context& context);
   bool AdvanceFlemblossom(Context& context);
+  bool AdvanceFlopper(Context& context); // creature_diggers.cpp
+  void EnterFlopper();
+  bool HasShell(AttackKind attack, const Prey& prey) const;
+  bool AdvanceBug(Context& context); // creature_bugs.cpp
   bool AdvanceHobbleTrod(Context& context); // creature_holders.cpp
   bool HoldPrey(Context& context);
   void LetGo(Context& context);
