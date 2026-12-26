@@ -111,6 +111,7 @@ nobody has run it there yet.
    | `--movie NAME` | Plays a movie of the game, such as `Cine1`. Enter, Space or Start skips it ([notes](docs/notes/movies.md)) |
    | `--language NAME` | Of the speech in the movie: English, French, German, Italian or Spanish |
    | `--silent` | Plays no sound |
+   | `--no-bars` | Hides the dark bars of scenes, for a video |
    | `--inside` | Looks around the level from where Vexx stands |
    | `--times` | Shows what each part of a frame costs, like the key F ([notes](docs/notes/frame-times.md)) |
    | `--benchmark` | Lets Vexx run a fixed way through the level of `--level`, and prints these times |

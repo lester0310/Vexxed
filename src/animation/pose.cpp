@@ -53,7 +53,7 @@ float TimeIn(const Animation& animation, float seconds) {
   return length > 0 ? std::fmod(std::max(seconds, 0.0f), length) : 0;
 }
 
-std::vector<Animation::Key> TakePose(const Animation& animation, float seconds) {
+std::vector<Animation::Key> TakePose(const Animation& animation, float seconds, std::uint32_t carried) {
   const float position = TimeIn(animation, seconds) * static_cast<float>(animation.framesPerSecond);
   const std::size_t first = std::min(static_cast<std::size_t>(position), animation.frames - 1);
   const std::size_t second = std::min(first + 1, animation.frames - 1);
@@ -62,9 +62,12 @@ std::vector<Animation::Key> TakePose(const Animation& animation, float seconds) 
     pose[i] = Blend(animation.keys[first * animation.bones + i], animation.keys[second * animation.bones + i],
                     position - static_cast<float>(first));
   if (!pose.empty()) {
-    // The height above the ground changes, the place on it stays that of the first frame.
+    // The height above the ground always changes. Where the object would be carried, its place stays that of the first frame.
     const Vector& start = animation.keys[0].move;
-    pose[0].move = {start[0], pose[0].move[1], start[2]};
+    if ((carried & 1) != 0)
+      pose[0].move[0] = start[0];
+    if ((carried & 4) != 0)
+      pose[0].move[2] = start[2];
   }
   return pose;
 }
@@ -101,8 +104,19 @@ std::vector<Matrix> PoseBones(const Character& character, const std::vector<Anim
   return pose;
 }
 
-std::vector<Matrix> PoseBones(const Character& character, const Animation& animation, float seconds) {
-  return PoseBones(character, TakePose(animation, seconds));
+Matrix BendAtRest(const Character& character, std::size_t bone, float angle) {
+  const float c = std::cos(angle), s = std::sin(angle);
+  const Matrix turn = {{{c, 0, s, 0}, {0, 1, 0, 0}, {-s, 0, c, 0}}};
+  const Matrix own = RestTurn(character.bones[bone]), parent = RestTurn(character.bones[static_cast<std::size_t>(character.bones[bone].parent)]);
+  Matrix back = kNoChange; // the other way around
+  for (std::size_t i = 0; i < 3; ++i)
+    for (std::size_t j = 0; j < 3; ++j)
+      back[i][j] = own[j][i];
+  return Multiply(turn, Multiply(parent, back));
+}
+
+std::vector<Matrix> PoseBones(const Character& character, const Animation& animation, float seconds, std::uint32_t carried) {
+  return PoseBones(character, TakePose(animation, seconds, carried));
 }
 
 Vector JointOf(const Character& character, const std::vector<Matrix>& bones, std::size_t bone) {

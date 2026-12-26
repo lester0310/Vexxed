@@ -117,6 +117,7 @@ struct Type {
   std::string animation;
   float animationSpeed = 1;
   bool repeats = true;
+  std::uint32_t carried = 4;
   ExpressionNames expressions;
   std::optional<BlinkNames> blink;
   Vector scale{1, 1, 1};
@@ -142,6 +143,9 @@ void ChooseAnimation(const TextPart& actor, const TextPart& modes, Type& type) {
     if (rank > bestRank) {
       best = animation;
       bestRank = rank;
+      const TextPart* properties = mode.Find("prop");
+      const TextPart* carried = properties ? properties->Find("mf") : nullptr;
+      type.carried = carried ? static_cast<std::uint32_t>(std::clamp(carried->Number(), 0.0, 255.0)) : 4;
     }
   }
   if (!best)
@@ -305,7 +309,7 @@ private:
         if (!isNeverDrawn && !type->backdrop)
           (settings.IsVisible() ? m_level.objects : m_level.laterObjects)
               .push_back({type->model, matrix, type->animation, type->animationSpeed, type->repeats, type->isVexx, type->expressions,
-                          type->blink, number});
+                          type->blink, number, type->carried});
       }
     }
     if (depth == kMostLevels) {

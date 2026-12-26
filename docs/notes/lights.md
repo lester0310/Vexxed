@@ -78,6 +78,8 @@ one more drawing call, for the brightness.
 ## 6. Not certain, or missing
 
 - Nothing was compared with the running original.
+- Snow in the sun is nearly white: 4 to 8 % of the picture by day in the snow levels. The code says so, with the factor of 1.64. Pictures of the game from 2003
+  show it softer, but nobody knows whether they were taken before this last step.
 - The same step of the original also mixes a little of the lines above and below into each one, against flickering on old
   televisions. The port leaves this out, so its picture is sharper.
 - In the original, menus and all that is written on the screen get 1.64 times as bright too, but movies do not. In the

@@ -316,6 +316,8 @@ private:
       if (part.name != "mode")
         continue;
       LinkedLevel::Mode& mode = out.emplace_back(LinkedLevel::Mode{part.text, {}});
+      if (const TextPart* properties = part.Find("prop"))
+        mode.carried = static_cast<std::uint32_t>(std::clamp(ReadNumber(*properties, "mf", mode.carried), 0.0, 255.0));
       const TextPart* animation = part.Find("anim");
       const TextPart* file = animation ? animation->Find("anim_file") : nullptr;
       if (!file || file->text.empty())
@@ -559,6 +561,7 @@ std::vector<Level::Object> LinkedLevel::Spares() const {
       object.animation = type.modes[0].animation;
       object.animationSpeed = type.modes[0].speed;
       object.repeats = type.modes[0].repeats;
+      object.carried = type.modes[0].carried;
     }
   }
   return spares;

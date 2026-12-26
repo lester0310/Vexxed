@@ -34,6 +34,7 @@ public:
   // The world he is in: the value 52 of game.hst. Its name is there for some seconds at the start of a level. (The link that shows it again
   // when the value changes is not for the GameCube.)
   void SetWorld(int world) { m_world = world; }
+  void HideBars() { m_showsBars = false; } // for a video: the scene goes on as usual, but without them
   void Draw() const;
 
 private:
@@ -56,7 +57,7 @@ private:
   Messages m_messages{m_letters.font, m_oldLetters.font};
   int m_world = 0;
   float m_seconds = 0; // since the start of the level
-  bool m_wantsBars = false;
+  bool m_wantsBars = false, m_showsBars = true;
   float m_bars = 0; // how far they have come in
 };
 

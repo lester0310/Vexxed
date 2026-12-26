@@ -374,6 +374,7 @@ void DrawBackdrops(const std::vector<PlacedModel>& models, const Mtx view, float
 
   GXInvalidateVtxCache();
   GXSetZMode(GX_TRUE, GX_LEQUAL, GX_FALSE);
+  GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR); // the last frame ended with another one
   const Matrix camera = ToMatrix(view);
   SetUpReflections(camera);
   for (const PlacedModel& placed : models) {

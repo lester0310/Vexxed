@@ -46,6 +46,8 @@ public:
   // `targets`: all that can be hit now
   const std::vector<Event>& Update(float seconds, const SolidWorld& world, std::span<const Target> targets);
   void Clear() { m_balls.clear(); }
+  // Where his arm points for a moment after he has thrown one; nothing if that is not in front of him
+  std::optional<Vector> Aim(const Vector& position, float yaw) const;
 
 private:
   std::size_t FindTarget(const Vector& position, float yaw, std::span<const Target> targets);
@@ -54,6 +56,8 @@ private:
   std::vector<Ball> m_balls;
   std::vector<Event> m_events;
   std::vector<std::size_t> m_lastTargets; // he prefers others
+  Vector m_aim{};
+  float m_aimTime = 0; // how long he still points there
   float m_used = 0;    // a part of one point
   float m_pause = 0;   // until the next ball
   float m_waiting = 0; // time that is less than a step

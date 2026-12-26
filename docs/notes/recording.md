@@ -20,6 +20,7 @@ last one, so slow computers and large pictures give smooth clips too.
 
   `src/input/input_script.hpp` lists the names. The same file always gives the same clip.
 - `--path` flies the camera. Each line is a moment, where the camera is, and where it looks at: `SECONDS X Y Z X Y Z`.
+- `--no-bars` hides the dark bars of scenes.
 - `--day 26` lets a whole day pass in 26 seconds.
 
 The clips show the game, so they do not belong in this repository.

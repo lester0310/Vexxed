@@ -31,7 +31,10 @@ int ClawFire::Burn(int power, float seconds) {
   m_used += seconds * kPerSecond;
   const float whole = std::floor(m_used);
   m_used -= whole;
-  return std::max(power - static_cast<int>(whole), 0);
+  const int left = std::max(power - static_cast<int>(whole), 0);
+  if (left == 0)
+    m_aimTime = 0;
+  return left;
 }
 
 // CTargetSearch: the nearest one in front of him, but rather one that was not a target lately
@@ -68,9 +71,21 @@ bool ClawFire::Throw(int power, const Vector& position, float yaw, std::span<con
   Ball& ball = m_balls.emplace_back();
   ball.target = FindTarget(position, yaw, targets);
   ball.velocity = Forward(yaw) * kSpeed;
+  constexpr float kPoints = 0.5f, kAhead = 10;
+  const auto target = std::find_if(targets.begin(), targets.end(), [&](const Target& one) { return one.creature == ball.target; });
+  m_aim = target != targets.end() ? target->position : position + Forward(yaw) * kAhead;
+  m_aimTime = kPoints;
   const Vector right = {std::cos(yaw), 0, -std::sin(yaw)};
   ball.position = position + right * -kLeft + Vector{0, kHigher, 0};
   return true;
+}
+
+std::optional<Vector> ClawFire::Aim(const Vector& position, float yaw) const {
+  constexpr float kAside = kPi / 3;
+  const Vector way = m_aim - position;
+  if (m_aimTime <= 0 || std::fabs(std::remainder(std::atan2(-way[0], -way[2]) - yaw, 2 * kPi)) > kAside)
+    return std::nullopt;
+  return m_aim;
 }
 
 // CTracker::Update: straight to its target, in a small spiral
@@ -102,6 +117,7 @@ std::optional<ClawFire::Event> ClawFire::Step(Ball& ball, const SolidWorld& worl
 const std::vector<ClawFire::Event>& ClawFire::Update(float seconds, const SolidWorld& world, std::span<const Target> targets) {
   m_events.clear();
   m_pause = std::max(m_pause - seconds, 0.0f);
+  m_aimTime = std::max(m_aimTime - seconds, 0.0f);
   m_waiting = m_balls.empty() ? 0 : m_waiting + seconds;
   while (m_waiting >= kStep) {
     m_waiting -= kStep;

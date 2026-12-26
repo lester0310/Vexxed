@@ -35,7 +35,9 @@ These times and speeds come from `jinx.atr`; `VexxSettings` reads them.
 - **Kick:** 18 up, three times the gravity on the way up, no speed to the side at first.
 - **Ground blast:** he stops in the air for 0.33 s and sinks a little. At 0.533 s he shoots down, and this pushes him up with a speed of 8; only
   then he falls. The push is not in the code but in `jinx.atr`: a link of the animation sets the channel 20, his speed upwards (`ReadRecoil`).
-  **Missing:** the camera looks 1.5 lower meanwhile, and its picture gets wider.
+  the camera looks 1.5 lower meanwhile (`DesiredLookAtYCoordinateOffset`), and its picture gets wider (the events of the animation).
+  The blast itself is a particle, `jinx\ground_blast\collision_sphere_explosion`, that starts at 0.567 s and flies down at 30 a second for 0.25 s.
+  Where it touches something, its links hit everything within 2.5 with a damage of 1 (`jatd`: 6 back, 3 up). `src/player/ground_blast.hpp` does this by hand.
 
 ## 3. His effects
 
@@ -78,7 +80,8 @@ buttons, INFERRED from the crouch button L beside it, `0x20`), and `G` on the ke
 - His links make the flames (`gauntletcharged.atr`); as with the wings, the port does it itself. They stay in the next level, which the original may not do.
 - `AttemptToHandleMightyGauntlets` can also do a **great blast** (242) while he crouches, but only if a value of the game is not 0. It is set to 0 at two places and
   to nothing else, so it cannot happen.
-- **Missing:** the right arm points at the target for 0.5 s (`ActualArmTrackEnemyCallBack`).
+- After each ball his left arm points at the target for 0.5 s, or straight ahead (`ActualArmTrackEnemyCallBack`, `VexxPosture::PointAt`), but never
+  more than 60 degrees to a side.
 
 - **At an edge** the three slashes do not carry him forward: if nothing to stand on is half a unit in front of him and up to 1.5 below, he slashes without moving
   (`UpdateBattleCamTargets`, a guessed name; only the modes 57 to 59 have the flag 0x40000).

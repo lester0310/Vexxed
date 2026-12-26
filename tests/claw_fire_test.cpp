@@ -80,7 +80,24 @@ static void TestFlight() {
   CHECK(events.size() == 1 && events[0].isOver && lost.Balls().empty());
 }
 
+static void TestAim() {
+  ClawFire fire;
+  CHECK(!fire.Aim({}, 0));
+  CHECK(fire.Throw(300, {}, 0, std::vector<Target>{At(3, 2, 1, -10)}));
+  const auto aim = fire.Aim({}, 0);
+  CHECK(aim && (*aim)[0] == 2 && (*aim)[1] == 1 && (*aim)[2] == -10);
+  CHECK(!fire.Aim({}, 1.5f)); // he has turned away
+  fire.Update(0.4f, {}, {});
+  CHECK(fire.Aim({}, 0));
+  fire.Update(0.2f, {}, {});
+  CHECK(!fire.Aim({}, 0));
+  CHECK(fire.Throw(300, {}, 0, {}));
+  CHECK(fire.Aim({}, 0) && (*fire.Aim({}, 0))[2] < -9); // straight ahead
+  CHECK(fire.Burn(1, 1) == 0 && !fire.Aim({}, 0)); // the fire has gone out
+}
+
 int main() {
+  TestAim();
   TestPower();
   TestTargets();
   TestFlight();

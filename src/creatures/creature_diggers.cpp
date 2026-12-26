@@ -106,6 +106,15 @@ bool Creature::IsSeizing() const { return m_mode == CreatureMode::Seize && m_mod
 
 Vector Creature::Head() const { return m_parts.empty() ? Middle() : position + Turned(m_parts.back()); }
 
+// HeadTrackCallBack
+std::optional<Creature::NeckBend> Creature::Neck() const {
+  constexpr float kMore[] = {-60, -75, -60, 60, 90, 180, 135}; // degrees
+  if (m_settings->species != Species::Sliph || !m_aim || (m_mode != CreatureMode::Attack && !IsBite(m_mode)))
+    return std::nullopt;
+  const auto bite = static_cast<int>(m_mode) - static_cast<int>(CreatureMode::Attack1);
+  return NeckBend{*m_aim, m_mode == CreatureMode::Attack ? 0 : kMore[bite] * kRadians};
+}
+
 bool Creature::AdvanceSliph(Context& context) {
   const Prey* const prey = context.prey;
   const auto canSeize = [&] { // its head has arrived at him

@@ -51,6 +51,7 @@
 #include "player/poles.hpp"
 #include "player/vexx_animator.hpp"
 #include "player/vexx_posture.hpp"
+#include "player/ground_blast.hpp"
 #include "player/vexx_sounds.hpp"
 #include "player/vexx_modes.hpp"
 #include "player/vexx_settings.hpp"
@@ -166,6 +167,7 @@ struct Options {
   std::string movie;      // a movie to play instead of a picture
   vexxed::Language language = vexxed::Language::English; // of its speech
   bool collision = false; // show the solid surfaces
+  bool noBars = false;    // for a video
   bool play = false;      // move Vexx through the level
   bool benchmark = false; // measure a fixed run through the level
   bool times = false;     // show what each part of a frame costs
@@ -204,8 +206,8 @@ bool ReadOptions(int argc, char* argv[], Options& options) {
       options.disc = name;
       continue;
     }
-    if (name == "--times" || name == "--silent") {
-      (name == "--times" ? options.times : options.silent) = true;
+    if (name == "--times" || name == "--silent" || name == "--no-bars") {
+      (name == "--times" ? options.times : name == "--silent" ? options.silent : options.noBars) = true;
       continue;
     }
     if (name == "--inside" || name == "--collision" || name == "--play" || name == "--benchmark") { // the ones without a value
@@ -343,6 +345,7 @@ struct Scene {
     std::string file = {}; // of the animation
     float started = 0;     // when it began, in seconds since the start of the level
     float before = 0;      // its time in the last frame
+    std::uint32_t carried = 4; // see TakePose
   };
   std::vector<vexxed::PlacedCharacter> levelCharacters;
   std::vector<Movement> movements; // one for each of them
@@ -389,6 +392,7 @@ struct Scene {
     int attack = 0;     // the number of his last one: each attack hits everybody once
     std::optional<vexxed::Blow> blow{}; // the last one of it
     std::vector<vexxed::Matrix> bones{}; // as they are at this moment
+    vexxed::GroundBlast blast{};
   };
   std::optional<VexxEffects> vexxEffects;
   std::unique_ptr<vexxed::Hud> hud; // his health and what he has; null: it is not shown
@@ -403,6 +407,7 @@ struct Scene {
       vexxed::Vector position{}; // where it was put last
       std::optional<float> deadFor{}; // seconds, if it will come back
       int returned = 0;               // so often it did
+      float neck = 0;                 // see BendNeck
     };
     vexxed::Creatures all; // always the same chances, so that a recording can be repeated
     std::vector<Show> shows; // one for each in `all`
@@ -728,7 +733,7 @@ bool LoadEffect(vexxed::GameFiles& files, const Options& options, Scene& scene, 
 
 void AddCharacter(vexxed::GameFiles& files, const vexxed::Level::Object& object, const std::vector<std::uint8_t>& model, vexxed::Character character,
                   std::vector<vexxed::Matrix> places, TextureCache& cache, Scene& scene) {
-  Scene::Movement movement{std::nullopt, object.animationSpeed, object.repeats, {}, std::nullopt, object.animation};
+  Scene::Movement movement{std::nullopt, object.animationSpeed, object.repeats, {}, std::nullopt, object.animation, 0, 0, object.carried};
   if (!object.animation.empty()) {
     std::string error;
     const auto data = files.Read(object.animation, error);
@@ -766,7 +771,7 @@ void MoveCharacters(Scene& scene, float seconds) {
   for (std::size_t i = 0; i < scene.levelCharacters.size(); ++i) {
     if (isCreature[i])
       continue;
-    auto& [animation, speed, repeats, bones, expressions, file, started, before] = scene.movements[i];
+    auto& [animation, speed, repeats, bones, expressions, file, started, before, carried] = scene.movements[i];
     if (!animation)
       continue;
     if (scene.reactions && scene.reactions->Rests(i))
@@ -777,7 +782,7 @@ void MoveCharacters(Scene& scene, float seconds) {
     const float since = (seconds - started) * speed;
     const float time = repeats ? vexxed::TimeIn(*animation, since) : std::min(since, animation->Length() * 0.9999f);
     auto& placed = scene.levelCharacters[i];
-    bones = vexxed::PoseBones(placed.character, *animation, time);
+    bones = vexxed::PoseBones(placed.character, *animation, time, carried);
     vexxed::MoveVertices(placed.character, bones, placed.vertices, MoveFace(expressions, *animation, time, seconds));
     if (scene.reactions)
       scene.reactions->Animate(i, file, std::exchange(before, time), time);
@@ -958,6 +963,7 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
     movement.animation = animation->second;
     movement.speed = mode.speed;
     movement.repeats = mode.repeats;
+    movement.carried = mode.carried;
     movement.expressions.reset(); // TODO: those of the new animation
     movement.file = mode.animation;
     movement.started = scene.seconds;
@@ -1084,6 +1090,10 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
   scene.reactions->LoadEffects(EffectFiles(files, cache));
 }
 
+// The shot of the ground blast, and what it shows where it hits. The port does not follow the links of particles; see player/ground_blast.hpp.
+const std::string kBlastShot = vexxed::CleanFileName("data\\particle\\jinx\\ground_blast\\collision_sphere_explosion.par");
+constexpr const char* kBlastEffects[] = {"data\\particle\\jinx\\ground_blast\\ekhitground.eff", "data\\particle\\jinx\\ground_blast\\poof_out_blast.eff"};
+
 // Reads the effects of what he does before they are needed, so that the game does not stop for a moment later.
 void LoadVexxEffects(vexxed::GameFiles& files, TextureCache& cache, Scene& scene) {
   if (!scene.links || !scene.effects)
@@ -1097,16 +1107,19 @@ void LoadVexxEffects(vexxed::GameFiles& files, TextureCache& cache, Scene& scene
   const auto number = static_cast<std::size_t>(found - objects.begin());
   Scene::VexxEffects out{number, vexxed::LinkRunner(nullptr, &found->type->links), {}, {}};
   const auto reader = EffectFiles(files, cache);
-  const auto load = [&](const vexxed::Link& link) {
-    for (const auto& event : link.events) {
-      for (const auto& start : vexxed::MakeEffects(*scene.links, number, event)) {
-        std::string error;
-        const auto [place, isNew] = out.numbers.try_emplace(start.file, vexxed::ParticleLibrary::kNone);
-        if (isNew && (place->second = scene.effects->Load(start.file, reader, error)) == vexxed::ParticleLibrary::kNone)
-          std::fprintf(stderr, "WARNING: The effect %s is missing: %s\n", start.file.c_str(), error.c_str());
-      }
-    }
+  const auto loadFile = [&](const std::string& file) {
+    std::string error;
+    const auto [place, isNew] = out.numbers.try_emplace(file, vexxed::ParticleLibrary::kNone);
+    if (isNew && (place->second = scene.effects->Load(file, reader, error)) == vexxed::ParticleLibrary::kNone)
+      std::fprintf(stderr, "WARNING: The effect %s is missing: %s\n", file.c_str(), error.c_str());
   };
+  const auto load = [&](const vexxed::Link& link) {
+    for (const auto& event : link.events)
+      for (const auto& start : vexxed::MakeEffects(*scene.links, number, event))
+        loadFile(start.file);
+  };
+  for (const char* const file : kBlastEffects)
+    loadFile(vexxed::CleanFileName(file));
   for (const auto& clip : scene.vexx->settings.clips) {
     if (const auto* const links = found->type->links.FindAnimation(clip.file))
       std::for_each(links->All().begin(), links->All().end(), load);
@@ -1212,6 +1225,10 @@ public:
       if (start.target != effects.object || number == effects.numbers.end() || number->second == vexxed::ParticleLibrary::kNone)
         continue;
       const auto handle = m_scene.effects->Start(number->second, Place(start), start.MustMove(), FindPoint());
+      if (start.file == kBlastShot) {
+        const vexxed::Matrix place = Place(start);
+        effects.blast.Start({place[0][3], place[1][3], place[2][3]});
+      }
       if (start.MustMove())
         effects.playing.push_back({start, handle});
     }
@@ -2020,25 +2037,34 @@ void SpitFire(Scene& scene, const vexxed::Creatures::Event& event) {
   scene.reactions->Spawn(std::string(vexxed::Creature::kFireballFile), from, (to - from) * (1 / kFlight));
 }
 
-// The shot of the ground blast. TODO: its own effect does this in the original; that was not found.
-void BlastGround(Scene& scene) {
-  const auto& settings = scene.vexx->settings;
-  if (const auto& [clip, before, now] = scene.vexx->animator.GetShown();
-      clip == vexxed::Clip::GroundBlast && before < settings.blastShotTime && now >= settings.blastShotTime) {
-    constexpr float kFar = 20, kRadius = 1, kUp = 6, kBack = 4;
-    const auto from = scene.vexx->play.Get().position;
-    const auto ground = scene.solids.FindHit(from, {0, -kFar, 0}, 0);
-    vexxed::Blow blow;
-    blow.kind = vexxed::AttackKind::Pound;
-    blow.way = vexxed::Blow::Way::FromPoint;
-    blow.radius = kRadius;
-    blow.back = kBack;
-    blow.up = kUp;
-    blow.from = from;
-    blow.to = {from[0], from[1] - kFar * (ground ? ground->fraction : 1), from[2]};
-    blow.number = scene.vexxEffects->attack;
-    StrikeAll(scene, blow);
-  }
+// The shot of the ground blast: what its particle does when it hits something
+void BlastGround(Scene& scene, float passed) {
+  std::vector<vexxed::GroundBlast::Target> targets;
+  if (scene.creatures)
+    for (std::size_t i = 0; i < scene.creatures->shows.size(); ++i)
+      if (const vexxed::Creature& creature = scene.creatures->all.Get(i);
+          !creature.IsHarmless() && !creature.IsHidden() && scene.reactions->Links().Get(scene.creatures->shows[i].object).IsActive())
+        targets.push_back({creature.Middle(), creature.Settings().radius});
+  auto& effects = *scene.vexxEffects;
+  const auto place = effects.blast.Update(passed, scene.solids, targets);
+  if (!place)
+    return;
+  vexxed::Blow blow;
+  blow.kind = vexxed::AttackKind::Pound;
+  blow.way = vexxed::Blow::Way::FromPoint;
+  blow.damage = vexxed::GroundBlast::kDamage;
+  blow.radius = vexxed::GroundBlast::kRadius;
+  blow.back = vexxed::GroundBlast::kBack;
+  blow.up = vexxed::GroundBlast::kUp;
+  blow.from = blow.to = *place;
+  blow.number = effects.attack;
+  StrikeAll(scene, blow);
+  vexxed::Matrix there = vexxed::kNoChange;
+  for (std::size_t axis = 0; axis < 3; ++axis)
+    there[axis][3] = (*place)[axis];
+  for (const char* const file : kBlastEffects)
+    if (const auto found = effects.numbers.find(vexxed::CleanFileName(file)); found != effects.numbers.end() && found->second != vexxed::ParticleLibrary::kNone)
+      scene.effects->Start(found->second, there);
 }
 
 // `passed`: seconds since the last frame. After MoveVexx
@@ -2196,6 +2222,20 @@ void UpdateCreatures(Scene& scene, float passed, bool isJumpHeld) {
   }
 }
 
+// HeadTrackCallBack in Sliph.cpp. `from`: where the neck begins, `parent`: the bone before it, `neck`: how far it is bent now
+void BendNeck(const vexxed::Character& character, const vexxed::Creature::NeckBend& bend, const vexxed::Vector& from, const vexxed::Matrix& parent,
+              float passed, float& neck, vexxed::Matrix& own) {
+  constexpr float kPi = 3.14159265f, kMost = kPi / 3, kEachStep = 0.9f; // of the way is left after a step
+  const auto up = [](const vexxed::Vector& way) { return std::atan2(way[1], std::hypot(way[0], way[2])); };
+  const auto before = static_cast<std::size_t>(character.bones[vexxed::Creature::kNeckBone].parent);
+  const float now = up(vexxed::Rotate(vexxed::Multiply(parent, vexxed::RestTurn(character.bones[before])), {0, 0, -1}));
+  const float wanted = std::clamp(std::remainder(up(vexxed::vector_math::operator-(bend.to, from)) - now, 2 * kPi), -kMost, kMost) + bend.more;
+  neck += std::remainder(wanted - neck, 2 * kPi) * (1 - std::pow(kEachStep, passed * 60));
+  const vexxed::Matrix bent = vexxed::BendAtRest(character, vexxed::Creature::kNeckBone, neck);
+  for (std::size_t i = 0; i < 3; ++i)
+    std::copy_n(bent[i].begin(), 3, own[i].begin());
+}
+
 // How the creatures look at this moment
 void PoseCreatures(Scene& scene, float passed) {
   const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Animation);
@@ -2229,7 +2269,20 @@ void PoseCreatures(Scene& scene, float passed) {
       show.pose = vexxed::BlendPoses(show.old, show.pose, show.blended / kBlendTime);
     auto& placed = scene.levelCharacters[show.character];
     auto& movement = scene.movements[show.character];
-    movement.bones = vexxed::PoseBones(placed.character, show.pose);
+    // Where a point of its model is in the level
+    const auto placeOf = [&](vexxed::Vector point) {
+      for (std::size_t axis = 0; axis < 3; ++axis)
+        point[axis] *= state.scale[axis];
+      point[1] += creature.Settings().ground;
+      return vexxed::vector_math::operator+(creature.position, creature.Turned(point));
+    };
+    const auto bend = creature.Neck();
+    if (!bend)
+      show.neck = 0;
+    movement.bones = vexxed::PoseBones(placed.character, show.pose, [&](std::size_t bone, const vexxed::Matrix& parent, vexxed::Matrix& own) {
+      if (bend && bone == vexxed::Creature::kNeckBone && placed.character.bones[bone].parent >= 0)
+        BendNeck(placed.character, *bend, placeOf({parent[0][3], parent[1][3], parent[2][3]}), parent, passed, show.neck, own);
+    });
     vexxed::MoveVertices(placed.character, movement.bones, placed.vertices); // TODO: its face
     if (const auto& parts = creature.Settings().parts; !parts.empty()) {
       std::vector<vexxed::Vector> places;
@@ -2421,6 +2474,7 @@ void MoveVexx(Scene& scene, const vexxed::CameraControls& controls, float passed
   if (scene.sounds)
     scene.sounds->vexx.Update(play, animator, vexxed::VexxSounds::Output::To(scene.sounds->player));
   const auto interest = scene.reactions ? vexxed::FindInterest(scene.reactions->Interests(), play.Get().position, play.Get().yaw, scene.solids) : std::nullopt;
+  posture.PointAt(fire.Aim(play.Get().position, play.Get().yaw));
   posture.Update(settings, play.Get(), animator.GetShown().clip, interest, passed * play.TimeScale());
   auto bones = posture.PoseBones(placed.character, pose, play.Place(), scene.solids);
   animator.HoldLedge(placed.character, play.Get(), play.Place(), bones);
@@ -2435,7 +2489,7 @@ void MoveVexx(Scene& scene, const vexxed::CameraControls& controls, float passed
     VexxEffectHost(scene).Update(passed);
   }
   if (scene.vexxEffects)
-    BlastGround(scene);
+    BlastGround(scene, passed);
   UpdateClawFire(scene, passed);
   UpdateGenerators(scene, passed);
   if (scene.creatures) {
@@ -2767,6 +2821,8 @@ bool LoadLevel(vexxed::GameFiles& files, const Options& options, const vexxed::L
       scene.shots.emplace(*scene.links);
     if (scene.reactions && !(scene.stage = vexxed::Stage::Load(files, vexxed::LevelLinks::FindTextFiles(*scene.links), scene.reactions->Links().Language(), error)))
       std::fprintf(stderr, "WARNING: The texts of scenes are missing: %s\n", error.c_str());
+    if (scene.stage && options.noBars)
+      scene.stage->HideBars();
   }
   std::printf("Level: %zu objects with %zu different models, %zu characters of %zu kinds. Not shown: %zu hidden objects\n",
               objects, scene.level.size(), characters, scene.levelCharacters.size(), level->hidden);
@@ -3087,6 +3143,12 @@ void DrawBehind(Scene& scene, Mtx view, float seconds) {
   GXGetProjectionv(projection.data());
   const float fieldOfView = 2 * std::atan(1 / projection[3]) * (180 / 3.14159265f);
   const vexxed::Matrix camera = ToMatrix(view);
+  // The same where he begins in front of a rift: the camera has no room but behind its surface.
+  using namespace vexxed::vector_math;
+  const vexxed::Vector& corner = scene.opening->corners[0];
+  const vexxed::Vector seen = vexxed::Transform(camera, corner);
+  if (Dot(vexxed::Transform(camera, corner + scene.opening->front) - seen, seen) >= 0)
+    return;
   Scene& other = *scene.behind->scene;
   vexxed::RiftView rift;
   Mtx there;
@@ -3568,7 +3630,7 @@ int main(int argc, char* argv[]) {
                          "              --effect NAME | --movie NAME [--language NAME] [--time SECONDS]]\n"
                          "              [--animation NAME [--expression NAME] [--time SECONDS]] | --level NAME [--play | --inside] [--collision]\n"
                          "              [--turn DEGREES] [--hour H] | --level NAME --benchmark] [--times]\n"
-                         "              [--sound NAME] [--silent] [--screenshot FILE.bmp] [--frames N]\n"
+                         "              [--sound NAME] [--silent] [--no-bars] [--screenshot FILE.bmp] [--frames N]\n"
                          "  --texture     show this texture instead of the splash screen\n"
                          "  --text        show the texts of this file, in the game's font\n"
                          "  --line        start with text number N\n"
@@ -3591,6 +3653,7 @@ int main(int argc, char* argv[]) {
                          "  --hour        the time of day in the level, from 0 to 24\n"
                          "  --sound       play this sound, by its name or number, instead of the level's music\n"
                          "  --silent      play no sound; also without it, a benchmark and a screenshot are silent\n"
+                         "  --no-bars     do not show the dark bars of scenes, for a video\n"
                          "  --screenshot  save the picture to a file, then close\n"
                          "  --frames      close after N frames\n"
                          "  --window      WIDTH,HEIGHT of the window; a wide one, such as 1280,720, shows more at the sides\n"

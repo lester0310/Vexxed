@@ -129,7 +129,7 @@ void Stage::DrawName(float side) const {
 void Stage::Draw() const {
   const float side = std::max((PictureShape() * kScreenHeight - kScreenWidth) / 2, 0.0f) + 1; // what a wide window shows more
   DrawName(side - 1);
-  if (m_bars > 0) { // CLetterBoxBars::Render
+  if (m_showsBars && m_bars > 0) { // CLetterBoxBars::Render
     constexpr float kUpper = 0.21f * kScreenHeight, kLower = 0.26f * kScreenHeight, kBottom = 1.01f * kScreenHeight;
     const float in = (1 - std::cos(m_bars * 3.14159265f)) / 2;
     const auto draw = [&](float top, float height) { DrawPicture(m_bar, {-side, top, kScreenWidth + side, top + height}, {0, 0, 1, 1}, m_bars); };

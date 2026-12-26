@@ -191,6 +191,16 @@ static void TestHiddenVexx() {
   CHECK(!scene.links->VexxListens());
   scene.Step(0.1f, 5);
   CHECK(scene.links->VexxListens());
+
+  // The setting HIDE does the same from the beginning.
+  Scene hidden;
+  hidden.Add({LinkOf(Cause("Setup"), {Event("Unhide", {Value("es", 2), Value("ed", 0.35)})})});
+  hidden.AddVexx();
+  hidden.level.objects.back().hiddenFor = -1;
+  hidden.Step();
+  CHECK(!hidden.links->VexxListens() && !hidden.Get(hidden.vexx.object).isRendered);
+  hidden.Step(0.1f, 5);
+  CHECK(hidden.links->VexxListens() && hidden.Get(hidden.vexx.object).IsDrawn());
 }
 
 static void TestTouches() {

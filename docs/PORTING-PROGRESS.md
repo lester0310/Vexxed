@@ -21,8 +21,8 @@ with the running game yet.
 | Part | Original code | ✅ | 🟡 | ⬜ | ➖ |
 |---|---:|---:|---:|---:|---:|
 | [Vexx](#1-vexx) | 250 KB | 10 | 7 | 5 |  |
-| [Cameras](#2-cameras) | 65 KB | 5 | 3 | 1 |  |
-| [Enemies](#3-enemies) | 175 KB | 8 | 4 |  | 1 |
+| [Cameras](#2-cameras) | 65 KB | 6 | 2 | 1 |  |
+| [Enemies](#3-enemies) | 175 KB | 9 | 4 |  | 1 |
 | [Bosses](#4-bosses) | 65 KB |  | 4 | 2 |  |
 | [Links: what reacts to what](#5-links-what-reacts-to-what) | 140 KB | 1 | 3 |  |  |
 | [Levels, objects and machines](#6-levels-objects-and-machines) | 325 KB | 5 | 9 | 2 |  |
@@ -36,7 +36,7 @@ with the running game yet.
 | [Movies](#14-movies) | 20 KB | 1 |  |  |  |
 | [Reading the game's files](#15-reading-the-games-files) | 30 KB | 1 |  | 1 | 1 |
 | [Replaced, not ported](#16-replaced-not-ported) | 440 KB |  |  |  | 3 |
-| **Together** | | **43** | **49** | **15** | **6** |
+| **Together** | | **45** | **48** | **15** | **6** |
 
 "Original code" is the size of the compiled code, to show how heavy a part is. It is an estimate: about 210 KB of it belongs to functions
 without a clear name, which were counted with their neighbours. It is **not** a percentage of what is done, because the port is written
@@ -65,7 +65,7 @@ anew and does not follow the original function by function.
 | Climbing walls, nets and bars | 🟡 | The attack button does not let go |
 | Poles | 🟡 | Poles that move; the attack button climbs from the top down to the side |
 | Swimming, diving, air, leap to the shore | 🟡 | Currents that push him |
-| Slashes, smash, uppercut, kick, dive, ground blast, stabs | 🟡 | Uppercut while running (its numbers are in no file); the size of the ground blast is a guess |
+| Slashes, smash, uppercut, kick, dive, ground blast, stabs | 🟡 | Uppercut while running (its numbers are in no file) |
 | Fire of the claws | 🟡 | The right arm does not point at the target |
 | Damage, flinching, being thrown, fire, dying, lives | 🟡 | Own animations for lava, quicksand and being pressed |
 | Something holds him: HobbleTrod, Sliph, Yabu | ✅ | |
@@ -92,7 +92,7 @@ Notes: [attacks](notes/attacks.md), [climbing](notes/climbing.md), [walls and le
 | Scenes: `CameraAttractor` | ✅ | |
 | `CameraCircle` | ✅ | |
 | Event `Camera` | 🟡 | More things to keep in view |
-| Shot of the ground blast | 🟡 | How it starts in the original was not found |
+| Shot of the ground blast | ✅ | |
 | `CameraVector`, a fixed offset | ✅ | 235 objects in 39 levels; seen in 20 places |
 | `CameraPath`, along a path | 🟡 | 18 of 20 objects. The two with `Behavior` 2 (`castle_interior`, `world3_ext`) follow somebody, which is missing |
 | Camera for fights (`jfeat` 1 and 2) | ✅ | On from the start; no level switches it |
@@ -115,7 +115,8 @@ Notes: [scenes](notes/scenes.md)
 | Whisper, Snicker | ✅ | |
 | Flopper, Blast Bug, Boulder Dasher | ✅ | |
 | HobbleTrod | 🟡 | Side branches of its lightning |
-| Sliph, Shark, Rex | 🟡 | The neck or head does not turn to Vexx |
+| Sliph | ✅ | |
+| Shark, Rex | 🟡 | The head does not turn to Vexx |
 | Goo Beast | 🟡 | The small ones that come out of it (`MiniGooBeast`) |
 | Generator, Shrieker | ✅ | Creatures that come out of nowhere, in 7 levels. The snowballs of the igloo fall, but Vexx cannot touch or carry them |
 | Flink, Snuffle, TikTok | ➖ | The code is there, but no level has one |

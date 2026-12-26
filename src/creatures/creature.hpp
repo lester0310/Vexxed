@@ -141,6 +141,13 @@ public:
   bool onGround = false;
 
   CreatureMode Mode() const { return m_mode; }
+  // While a Sliph bites, its neck bends up or down to the place where Vexx was.
+  struct NeckBend {
+    Vector to{};
+    float more = 0; // radians; this belongs to the animation
+  };
+  static constexpr std::size_t kNeckBone = 5;
+  std::optional<NeckBend> Neck() const;
   bool IsGone() const { return m_isGone; }
   bool IsStunned() const; // by Vexx, or flying from his blow
   bool IsHarmless() const { return m_mode == CreatureMode::Die || m_isGone; }
@@ -160,6 +167,7 @@ public:
   float ClipTime() const { return m_clipTime; }
   // The moment of the animation that is shown; different if it plays backwards
   float PoseTime() const { return m_clip && m_clip->isBackwards ? m_clip->length - m_clipTime : m_clipTime; }
+  Vector Turned(const Vector& v) const; // from its model to the level
 
 private:
   using Events = std::vector<Event>;
@@ -170,7 +178,6 @@ private:
     Events& events;
   };
 
-  Vector Turned(const Vector& v) const;
   Vector Forward() const;
   float Draw(Random& random, float low, float high) const;
   bool Happens(Random& random, float chance) const { return Draw(random, 0, 1) < chance; }

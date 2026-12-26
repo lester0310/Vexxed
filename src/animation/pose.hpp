@@ -8,6 +8,7 @@
 #include "files/matrix.hpp"
 
 #include <array>
+#include <cstdint>
 #include <functional>
 #include <vector>
 
@@ -18,14 +19,18 @@ class Face; // see face.hpp
 // What to do with each bone's vertices, which are stored at rest, at this moment of the animation. After
 // its end, the animation starts again. The character and the animation must have the same number of bones.
 // The ground is at height 0. The character stays in its place: where the animation walks to is up to the game.
-std::vector<Matrix> PoseBones(const Character& character, const Animation& animation, float seconds);
+// `carried`: see TakePose.
+constexpr std::uint32_t kStaysInPlace = 1 | 4;
+std::vector<Matrix> PoseBones(const Character& character, const Animation& animation, float seconds, std::uint32_t carried = kStaysInPlace);
 
 // Where a repeating animation is after so many seconds: from 0 to its length.
 float TimeIn(const Animation& animation, float seconds);
 
 // The same in steps, to go from one animation to another: how the bones are turned and moved at this moment, a
 // mixture of two of these (0 is all `a`, 1 is all `b`), and what that does with the vertices.
-std::vector<Animation::Key> TakePose(const Animation& animation, float seconds);
+// `carried`: along which axes (1: x, 4: z) the animation would move the object itself, so that they are not in the pose. This is the
+// setting MF of a mode (CActor::SetAnimation). The others are shown, as when someone jumps to another place in a scene.
+std::vector<Animation::Key> TakePose(const Animation& animation, float seconds, std::uint32_t carried = kStaysInPlace);
 std::vector<Animation::Key> BlendPoses(const std::vector<Animation::Key>& a, const std::vector<Animation::Key>& b, float amount);
 std::vector<Matrix> PoseBones(const Character& character, const std::vector<Animation::Key>& pose);
 
@@ -33,6 +38,8 @@ std::vector<Matrix> PoseBones(const Character& character, const std::vector<Anim
 // itself against its parent. Parents come first, so what is changed there moves the others too.
 using BoneChange = std::function<void(std::size_t number, const Matrix& parent, Matrix& bone)>;
 std::vector<Matrix> PoseBones(const Character& character, const std::vector<Animation::Key>& pose, const BoneChange& change);
+// For a neck: how the bone lies against its parent when it does not move, but is bent up or down by so many radians
+Matrix BendAtRest(const Character& character, std::size_t bone, float angle);
 Matrix RestTurn(const Character::Bone& bone); // from the model at rest to the bone, without the move
 
 // Where the joint is at which a bone begins. `bones`: what PoseBones returns

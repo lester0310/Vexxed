@@ -53,6 +53,8 @@ public:
   // It stands still, and only turns to the target.
   void Stand(bool stands) { m_wishes.stands = stands; }
   bool Stands() const { return m_wishes.stands; }
+  // It looks this much higher than usual, and goes there quickly; nothing: as usual.
+  void LookHigher(const std::optional<float>& height) { m_higher = height; }
   // It stays right behind the target, as under water: `offset` from it, seen from behind. The player can turn it by so many degrees.
   struct Place {
     Vector offset{0, 0, kDistance};
@@ -134,6 +136,7 @@ private:
   float m_lookTime = 0;         // how long it still looks up or down quickly
   Vector m_ahead{};             // looks a little to where the target goes
   float m_lookOffset = 0;
+  std::optional<float> m_higher;
   float m_sinceTurned = 1000;   // how long ago the player last moved it, in seconds
 };
 

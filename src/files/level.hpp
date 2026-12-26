@@ -39,6 +39,7 @@ struct Level {
     ExpressionNames expressions; // those of the animation
     std::optional<BlinkNames> blink;
     std::size_t number = 0; // the same as in LinkedLevel::objects
+    std::uint32_t carried = 4; // of the animation, see TakePose
   };
   // A part of the sky. It moves with the camera, and everything else is in front of it.
   struct Backdrop {

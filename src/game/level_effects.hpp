@@ -59,6 +59,7 @@ struct LinkedLevel {
     std::string animation; // the first one of it; the file
     float speed = 1;
     bool repeats = true;
+    std::uint32_t carried = 4; // see TakePose
   };
   struct Ball { // a part of the shape of an object that is not a model, in its own space
     std::array<float, 3> middle{};

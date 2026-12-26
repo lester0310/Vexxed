@@ -12,7 +12,7 @@ namespace {
 using namespace vector_math;
 
 constexpr float kPi = 3.14159265f, kRadians = kPi / 180;
-constexpr std::size_t kHips = 0, kBack = 1, kNeck = 3, kHead = 4, kEyes[2] = {9, 10}, kLeftFoot = 47, kRightFoot = 51, kBones = 54;
+constexpr std::size_t kHips = 0, kBack = 1, kNeck = 3, kHead = 4, kEyes[2] = {9, 10}, kArm = 29, kArmEnds = 32, kLeftFoot = 47, kRightFoot = 51, kBones = 54;
 
 float ModAngle(float angle) { return std::remainder(angle, 2 * kPi); }
 
@@ -187,6 +187,11 @@ std::vector<Matrix> VexxPosture::PoseBones(const Character& character, const std
     } else if ((number == kEyes[0] || number == kEyes[1]) && m_eyesRest) {
       // They look straight ahead, as in the model at rest.
       turnTo(Multiply(parent, Multiply(RestTurn(character.bones[kHead]), Back(RestTurn(character.bones[number])))));
+    } else if (number >= kArm && number <= kArmEnds && m_pointsAt) { // ActualArmTrackEnemyCallBack: from the shoulder to the hand
+      const Matrix now = Multiply(parent, bone);
+      const Vector way = *m_pointsAt - Transform(place, {now[0][3], now[1][3], now[2][3]});
+      const float up = std::atan2(way[1], std::hypot(way[0], way[2]));
+      turnTo(Multiply(toModel, TurnBy(kPi, std::atan2(way[0], way[2]) - kPi / 2, -up)));
     } else if ((number == kLeftFoot || number == kRightFoot) && m_slides) {
       const Matrix foot = number == kRightFoot ? TurnBy(62 * kRadians, -40 * kRadians, 56 * kRadians)
                                                : TurnBy(-118 * kRadians, 8 * kRadians, 36 * kRadians);

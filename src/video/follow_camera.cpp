@@ -165,7 +165,7 @@ void FollowCamera::Step(const SolidWorld& world, const Vector& target, const Vec
     m_ahead = m_ahead + (*underWater - m_ahead) * 0.1f;
   else
     m_ahead = m_ahead + (way * (kAhead * std::min(speed / kRunSpeed, 1.0f) * (1 - towards)) - m_ahead) * 0.025f;
-  m_lookOffset = Blend(m_lookOffset, LookOffset(velocity[1]), 0.035f);
+  m_lookOffset = Blend(m_lookOffset, m_higher.value_or(LookOffset(velocity[1])), m_higher ? 0.25f : 0.035f);
   const Vector view = Transform(LookFrom(eye, lookAt), target);
   // 1 is the top of the picture, -1 the bottom
   const float onScreen = view[2] < -0.1f ? view[1] / (-view[2] * std::tan(kFieldOfView / 2 * kRadians)) : 1;

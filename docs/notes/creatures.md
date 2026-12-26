@@ -20,7 +20,7 @@ port's code is in `src/creatures`. Numbers in brackets are the modes of the orig
 | Whisper, Snicker | 17 and 2 | the same |
 | HobbleTrod | 31 | holds him; its lightning has no side branches |
 | BlastBug, Flopper | 13 of each | the same |
-| Sliph | 9 | the same, but its neck does not bend |
+| Sliph | 9 | the same; its neck bends so that its head comes down on him |
 | Shark | 5 | everything but turning its head |
 | BoulderDasher | 3 | everything |
 | Rex | 1 | hunts and swallows; his head does not turn |
@@ -147,9 +147,9 @@ loses a life and starts again at the beginning of the level. A creature that die
 
 ## 5. Not certain, or missing
 
-- The **ground blast** hits everything in a ball of 1 along its way down. In the original its effect does this, and that was not found.
-  These numbers are a guess.
-- What the flags `mf` of an animation mean. Here all of its way counts, but the height only for those that fly.
+- The flags `mf` of a mode say what becomes of the way of its animation, for each axis (`CActor::SetAnimation`): 1, 2 and 4 carry the object along
+  x, y and z, and what is not carried is shown in the pose. 16, 32 and 64 leave the axis out. Without `mf` it is 4. The port follows this for the
+  objects of scenes (`TakePose`). For creatures all of the way still counts, but the height only for those that fly.
 - Obstacles in the air, for those that fly: they only slide along walls and keep away from the ground.
 - Creatures do not push each other. Their faces do not move. Only a Blast Bug's lightning joins two of them.
 - For his health on the screen, lives and hearts see [hud](hud.md).
@@ -161,7 +161,7 @@ loses a life and starts again at the beginning of the level. A creature that die
   **Inferred:** what does it in the original was not found.
 - The heart that the Sumo leaves leads back to the hub. His level's other way out, to `Lower_Island`, was not tried.
 - The fourth round of the Sumo, the monster and the last form were seen in the level only with a test program that gave Vexx health back; the last two also after skipping the forms before them.
-- Missing: the bosses of the arenas, the turning head of Rex, the small ones of a Goo Beast, the bending neck of a Sliph and the turning head of a Shark, the side branches of the lightning.
+- Missing: the bosses of the arenas, the turning heads of Rex and of a Shark, the small ones of a Goo Beast, the side branches of the lightning.
 - The throwing star of a Shadow Minion was tested only with made-up numbers.
 - Nothing was compared with the running original: all kinds follow the decompiled code and the numbers in the files.
 

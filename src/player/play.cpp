@@ -277,6 +277,8 @@ void Play::Update(const VexxSettings& settings, const SolidWorld& world, const V
     if (m_vexx.IsUnderWater()) // UseUnderwaterSwimCam, and its end, take the place of what a link wanted
       m_camera.StayBehind(std::nullopt);
     const auto ahead = m_focus ? std::nullopt : m_vexx.IsUnderWater() ? std::optional(m_vexx.Ahead()) : m_camera.StaysBehind() ? std::optional(m_vexx.Forward()) : std::nullopt;
+    constexpr float kBlast = -1.5f; // DesiredLookAtYCoordinateOffset
+    m_camera.LookHigher(m_vexx.action == Vexx::Action::GroundBlast ? std::optional(kBlast) : std::nullopt);
     m_camera.Step(world, m_focus.value_or(m_vexx.CameraTarget()), m_focus ? Vector{} : m_vexx.velocity, {camera.turnRight / m_timeScale, camera.turnUp / m_timeScale, m_degreesRight, m_degreesUp},
                   ahead, m_vexx.IsAtSurface() && !m_focus,
                   m_focus ? std::nullopt : m_vexx.PullUpEnds(), m_focus ? std::nullopt : m_vexx.ClimbedWall());

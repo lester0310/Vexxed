@@ -173,7 +173,26 @@ static void TestInterest() {
   CHECK(FindInterest({{{0, -1, -2}, 10, 0}}, eye, 0, world).has_value());
 }
 
+// His arm points from its shoulder to a place, wherever he stands and looks. The first axis of its bones goes along the arm.
+static void TestArm() {
+  const auto body = MakeBody();
+  const SolidWorld world;
+  const float s = std::sin(0.7f), c = std::cos(0.7f);
+  const Matrix place = {{{c, 0, s, 4}, {0, 1, 0, 2}, {-s, 0, c, -3}}};
+  VexxPosture posture;
+  const Vector aim = {9, 5, -12};
+  posture.PointAt(aim);
+  const auto bones = posture.PoseBones(body, MakePose(), place, world);
+  const auto joint = JointOf(body, bones, 29);
+  const Vector way = Direction(aim - Transform(place, {joint[0], joint[1], joint[2]}), {});
+  for (std::size_t bone = 29; bone <= 32; ++bone)
+    CHECK(Near(Rotate(place, Rotate(bones[bone], {1, 0, 0})), way));
+  posture.PointAt(std::nullopt);
+  CHECK(Near(Rotate(posture.PoseBones(body, MakePose(), place, world)[29], {1, 0, 0}), {1, 0, 0}));
+}
+
 int main() {
+  TestArm();
   TestSlope();
   TestFlat();
   TestCurve();

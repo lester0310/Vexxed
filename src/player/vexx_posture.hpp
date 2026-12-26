@@ -29,6 +29,9 @@ public:
   // `clip`: the animation that he shows. `interest`: what FindInterest has found. `seconds` since the last time
   void Update(const VexxSettings& settings, const Vexx& vexx, Clip clip, const std::optional<Vector>& interest, float seconds);
 
+  // His left arm points to this place in the level.
+  void PointAt(const std::optional<Vector>& place) { m_pointsAt = place; }
+
   // Like the function PoseBones, but with all this. `place`: that of his model in the level
   std::vector<Matrix> PoseBones(const Character& character, const std::vector<Animation::Key>& pose, const Matrix& place,
                                 const SolidWorld& solids) const;
@@ -43,6 +46,7 @@ private:
   bool m_slides = false;
   float m_slideLean = 0;     // radians, more than 0 is to the left
   float m_curveLean = 0;
+  std::optional<Vector> m_pointsAt;
   Vector m_velocity{};       // the last time
   Clip m_clip = Clip::Count;
   float m_clipTime = 0;

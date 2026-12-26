@@ -304,8 +304,14 @@ LinkTrigger LevelLinks::TriggerByVexx(CauseKind kind) const {
 }
 
 void LevelLinks::Begin() {
-  if (m_vexx.object != kNone)
+  if (m_vexx.object != kNone) {
     m_objects[m_vexx.object].listens = true;
+    // The last level begins without him, because a double plays his part in the first scene.
+    if (State& state = m_objects[m_vexx.object].state; std::exchange(state.hiddenFor, 0.0f) != 0) {
+      state.isRendered = state.showsEffects = false;
+      m_isVexxHidden = true;
+    }
+  }
   for (std::size_t i = 0; i < m_objects.size(); ++i)
     if (const LevelPath* path = m_level.FindPath(m_level.objects[i].pathId); path && !m_level.objects[i].type->camera) // see CameraShots
       StartPath(i, *path);
