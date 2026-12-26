@@ -326,6 +326,7 @@ struct Scene {
     std::array<vexxed::FaceClip, vexxed::kClips> faceClips;
     std::size_t number; // in `levelCharacters`
     vexxed::Play play;
+    bool isSwallowed = false; // by Rex, so that nobody sees him while he dies
   };
   std::optional<Vexx> vexx; // when the player moves him
   // The effects of what he does, such as the light behind his claws, or dust when he lands
@@ -721,6 +722,7 @@ std::vector<PlacedSolid> LoadSolids(vexxed::GameFiles& files, const vexxed::Leve
 
 void StrikeVexx(Scene& scene, std::size_t object, const vexxed::LinkEvent& event, const vexxed::Matrix& place);
 void SpawnThing(Scene& scene, std::size_t object, const vexxed::LinkEvent& event, bool isThrown);
+vexxed::Prey VexxAsPrey(const vexxed::Vexx& vexx);
 
 // Lets the objects of the level react: `objects` and `characters` are their numbers for each model and character. Without
 // this, the level can still be shown.
@@ -751,6 +753,14 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
       [&scene](std::size_t object, const std::shared_ptr<const vexxed::LinkedLevel::Type>& type) {
         if (scene.creatures)
           scene.creatures->becoming.emplace_back(object, type);
+      },
+      [&scene](std::size_t object, const std::string& message) {
+        if (!scene.creatures || !scene.vexx)
+          return;
+        const vexxed::Prey prey = VexxAsPrey(scene.vexx->play.Get());
+        for (std::size_t i = 0; i < scene.creatures->shows.size(); ++i)
+          if (scene.creatures->shows[i].object == object)
+            scene.creatures->all.Hear(i, message, &prey);
       },
       scene.menus,
       [&scene](const vexxed::LevelLinks::Output::VexxOrder& order) {
@@ -1177,6 +1187,7 @@ void LoadCreatures(vexxed::GameFiles& files, TextureCache& cache, const std::vec
   std::printf("Creatures: %zu that move\n", out.shows.size());
   if (out.shows.empty())
     return;
+  out.all.SetWays(&scene.links->ways);
   // What they can become: read once here, so that the game does not stop for a moment later.
   for (const auto& [name, type] : scene.links->laterTypes) {
     const auto data = files.Read(type->model, error);
@@ -1434,6 +1445,7 @@ void UpdateCreatures(Scene& scene, float passed, bool isJumpHeld) {
     case Kind::Touched: break; // TODO: the cause Collided
     case Kind::Hurt:
       play.Hurt(settings, creature.position, event.amount, event.isThrown ? std::optional(event.push) : std::nullopt);
+      scene.vexx->isSwallowed = creature.Settings().species == vexxed::Species::Rex;
       break;
     case Kind::Bounced:
       if (std::exchange(hasBounced, true))
@@ -1513,7 +1525,7 @@ void PoseCreatures(Scene& scene, float passed) {
 
 // `passed`: seconds since the last frame
 void MoveVexx(Scene& scene, const vexxed::CameraControls& controls, float passed) {
-  auto& [settings, animations, animator, face, faceClips, number, play] = *scene.vexx;
+  auto& [settings, animations, animator, face, faceClips, number, play, isSwallowed] = *scene.vexx;
   if (controls.reset)
     play.Restart();
   if (scene.creatures)
@@ -1937,7 +1949,8 @@ void UpdateStage(Scene& scene, const vexxed::CameraControls& controls, float pas
       scene.reactions->Links().LetVexxListen(); // also if a scene had taken the controller away before the text
   }
   scene.heldButtons = controls.menu;
-  if (scene.HidesVexx())
+  scene.vexx->isSwallowed = scene.vexx->isSwallowed && scene.vexx->play.Get().IsDying();
+  if (scene.HidesVexx() || scene.vexx->isSwallowed)
     scene.levelCharacters[scene.vexx->number].places.clear();
   if (!scene.shots)
     return;

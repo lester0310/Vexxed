@@ -48,6 +48,7 @@ public:
     // See LevelLinks::Output.
     std::function<void(std::size_t object, const LinkEvent&)> spawn{}, throwIt{};
     std::function<void(std::size_t object, const std::shared_ptr<const LinkedLevel::Type>&)> become{};
+    std::function<void(std::size_t object, const std::string& message)> say{};
     LevelLinks::Output* menus = nullptr; // gets what only menus can do; must stay where it is
     std::function<void(const LevelLinks::Output::VexxOrder&)> orderVexx{};
     std::function<void(float health)> heal{};              // Vexx
@@ -143,6 +144,10 @@ private:
   void Spawn(std::size_t object, const LinkEvent& event) override {
     if (m_scene.spawn)
       m_scene.spawn(object, event);
+  }
+  void Say(std::size_t object, const std::string& message) override {
+    if (m_scene.say)
+      m_scene.say(object, message);
   }
   void Become(std::size_t object, const std::shared_ptr<const LinkedLevel::Type>& type) override {
     if (m_scene.become)

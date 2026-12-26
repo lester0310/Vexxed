@@ -513,6 +513,86 @@ static void TestBoulderDasher() {
   CHECK(one.health == 2 && one.Mode() == Mode::Approach);
 }
 
+// Four points in a square, and one that is only next to the last
+static WayPoints Square() {
+  const auto point = [](int id, double x, double z) {
+    return Group("navnode", {Value("id", id), Value("tolerance", 2), {"pos", "", {x, 0, z}, {}}});
+  };
+  const auto link = [](int from, int to) { return Group("navlink", {Value("startnode", from), Value("endnode", to)}); };
+  return WayPoints::Read(Group("navdata", {Group("navnodes", {point(0, 0, 0), point(1, 20, 0), point(2, 20, -20), point(3, 0, -20), point(4, 0, -40)}),
+                                           Group("navlinks", {link(0, 1), link(1, 2), link(2, 3), link(3, 4), link(4, 9)})}));
+}
+
+static void TestWayPoints() {
+  const WayPoints ways = Square();
+  CHECK(ways.Nearest({18, 50, -3}) == 1 && ways.IsAt({19, 9, 1}, 1) && !ways.IsAt({17, 0, 0}, 1));
+  CHECK(ways.FindWay(0, 4) == (std::vector<std::size_t>{1, 2, 3, 4}) && ways.FindWay(2, 2).empty());
+  CHECK(ways[3].next.size() == 2 && WayPoints().Nearest({}) == WayPoints::kNone);
+}
+
+static void TestRex() {
+  auto settings = *CreatureSettings::Read(
+      Actor("Creature: Rex", {Value("health", 1), Value("tspeed", 360), Value("cmsi", 10), Value("cstt", -1)},
+            {ModeOf("idle", false), ModeOf("patrol", false), ModeOf("run", false), ModeOf("bark", true), ModeOf("growl", true), ModeOf("jump", true),
+             ModeOf("attack", true), ModeOf("stunned", true)}),
+      nullptr, 1);
+  LetWalk(settings, {Mode::Patrol}, 6);
+  settings.parts = {{0, {}, 1}, {0, {}, 0}};
+  const WayPoints ways = Square();
+  Play play(Floor(60));
+  const std::size_t rex = play.all.Add(settings, {0, 0.5f, 0}, 0);
+  play.all.SetWays(&ways);
+  play.all.SetParts(rex, {{0, 0, -3}, {0, 0, -3}});
+  const auto hear = [&](const char* message) { play.all.Hear(rex, message, &play.prey); };
+  const auto is = [&](Mode mode) { return play.all.Get(rex).Mode() == mode; };
+
+  play.prey.position = {0, 8, -40};
+  play.Run(3);
+  CHECK(is(Mode::Idle) && Near(play.all.Get(rex).position[2], 0)); // he sleeps
+
+  hear("start_patrol");
+  play.Run(5);
+  CHECK(is(Mode::Patrol) && play.all.Get(rex).position[0] > 15); // there is only one way
+
+  hear("Approach: Entered"); // Vexx is above the last point
+  play.Run(15);
+  CHECK(ways.IsAt(play.all.Get(rex).position, 4) && play.Had(Mode::Bark) && !play.Had(Mode::Jump));
+  hear("Approach: Exited");
+  hear("Jump: Entered");
+  play.Run(5);
+  CHECK(play.Had(Mode::Jump) && play.Count(Kind::Hurt) == 0);
+  hear("Jump: Exited");
+
+  play.prey.position = {0, Vexx::kSole, 0};
+  hear("Floor");
+  for (int i = 0; i < 1200 && play.Count(Kind::Hurt) == 0; ++i)
+    play.Run(1.0f / 60);
+  CHECK(play.Had(Mode::Growl) && play.Had(Mode::Run) && is(Mode::Attack));
+  const auto hurt = std::find_if(play.events.begin(), play.events.end(), [](const auto& event) { return event.kind == Kind::Hurt; });
+  CHECK(hurt != play.events.end() && hurt->amount > 100);
+  const auto count = play.Count(Kind::Hurt);
+  play.prey.isThere = false;
+  play.Run(2);
+  CHECK(is(Mode::Idle) && play.Count(Kind::Hurt) == count);
+
+  // Nothing hurts him. A blow on the head only stops him for a moment.
+  Blow blow;
+  blow.from = blow.to = play.all.Get(rex).position + Vector{-std::sin(play.all.Get(rex).yaw), 0, -std::cos(play.all.Get(rex).yaw)} * 3;
+  blow.number = 1;
+  blow.damage = 50;
+  play.all.Strike(blow);
+  play.Run(0.1f);
+  CHECK(is(Mode::Stunned) && play.all.Get(rex).health == 1);
+  play.prey.isThere = true;
+  play.Run(1.1f);
+  CHECK(!is(Mode::Stunned));
+
+  hear("Floor"); // Vexx has left it: he forgets him
+  play.prey.position = {0, 30, 0};
+  play.Run(3);
+  CHECK(is(Mode::Patrol));
+}
+
 static void TestFlyingThings() {
   const SolidWorld world = Floor(60, true); // with a wall at z = -4
   Prey prey;
@@ -565,6 +645,8 @@ int main() {
   TestSliph();
   TestShark();
   TestBoulderDasher();
+  TestWayPoints();
+  TestRex();
   TestFlyingThings();
   if (failures == 0)
     std::printf("All checks passed.\n");

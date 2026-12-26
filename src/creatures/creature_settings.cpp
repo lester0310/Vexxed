@@ -67,6 +67,9 @@ constexpr struct {
     {CreatureMode::Attack5, "attack5"},
     {CreatureMode::Attack6, "attack6"},
     {CreatureMode::Attack7, "attack7"},
+    {CreatureMode::Run, "run"},
+    {CreatureMode::Bark, "bark"},
+    {CreatureMode::Growl, "growl"},
 };
 
 // GetDefaultNudgeBackMultiplier and GetDefaultNudgeUpMultiplier in enemies_creature_mode_speeds.cpp
@@ -133,7 +136,8 @@ std::optional<Species> CreatureSettings::FindSpecies(std::string_view code) {
                   {"Creature: BlastBug", Species::BlastBug},
                   {"Creature: Sliph", Species::Sliph},
                   {"Creature: Shark", Species::Shark},
-                  {"Creature: BoulderDasher", Species::BoulderDasher}};
+                  {"Creature: BoulderDasher", Species::BoulderDasher},
+                  {"Creature: Rex", Species::Rex}};
   for (const auto& one : kSpecies)
     if (SameName(one.code, code))
       return one.species;
@@ -255,6 +259,14 @@ std::optional<CreatureSettings> CreatureSettings::Read(const TextPart& actor, co
         part.place[i] = static_cast<float>(place->numbers[i]);
       out.parts.push_back(part);
     }
+  if (out.species == Species::Rex) // his head, and his mouth: where the bone begins
+    for (const TextPart& shape : shapes ? shapes->parts : std::vector<TextPart>())
+      if (const TextPart *const bone = shape.Find("bone"), *const place = shape.Find("pos"), *const size = shape.Find("size");
+          SameName(shape.text, "HEAD") && bone && bone->Number(-1) >= 0 && place && place->numbers.size() == 3 && size) {
+        const Vector middle = {static_cast<float>(place->numbers[0]), static_cast<float>(place->numbers[1]), static_cast<float>(place->numbers[2])};
+        const auto number = static_cast<std::size_t>(bone->Number());
+        out.parts = {{number, middle, static_cast<float>(size->Number()) * scale / 2}, {number, {}, 0}};
+      }
   const auto isBody = [&](const TextPart& shape) { return !out.swims || (shape.Find("bone") && shape.Find("bone")->Number() < 0); };
   if (shapes)
     if (const auto body = std::find_if(shapes->parts.begin(), shapes->parts.end(), isBody); body != shapes->parts.end()) {

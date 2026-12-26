@@ -166,6 +166,10 @@ public:
           if (part.name == "path")
             if (auto path = LevelPath::Read(part))
               m_level.paths.push_back(std::move(*path));
+      if (list->second)
+        for (const TextPart& part : *list->second)
+          if (part.name == "navdata")
+            m_level.ways = WayPoints::Read(part);
     }
     if (!list->second)
       return false;

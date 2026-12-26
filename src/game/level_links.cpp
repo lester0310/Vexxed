@@ -764,6 +764,8 @@ void LevelLinks::Apply(std::size_t self, const LinkEvent& event, std::size_t tar
     trigger.name = parameters.Text("name");
     return Handle(target, trigger);
   }
+  if (event.kind == EventKind::Hey)
+    return m_output->Say(target, parameters.Text("m"));
   if (event.kind == EventKind::PlaySound)
     return m_output->PlaySound(target, event);
   if (event.kind == EventKind::ScreenFlash)

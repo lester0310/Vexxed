@@ -533,7 +533,7 @@ void Creature::Move(Context& context, const Vector& walk) {
   // While it jumps at Vexx, it does not look where it goes.
   const bool isCareful = walks && m_mode != CreatureMode::Attack && m_mode != CreatureMode::Return;
   const bool runsAttack = walks && m_mode == CreatureMode::Attack && m_settings->species == Species::Puggle;
-  if (walks && IsAtCliff(world, walk)) {
+  if (walks && m_settings->species != Species::Rex && IsAtCliff(world, walk)) {
     if (m_settings->species == Species::HobbleTrod)
       return Enter(CreatureMode::Idle, context);
     if (isCareful || runsAttack) {
@@ -552,7 +552,7 @@ void Creature::Move(Context& context, const Vector& walk) {
     const bool isFree = MoveOnGround(world, side);
     m_blocked = isFree || !walks ? 0 : m_blocked + kStep;
     constexpr float kPatience = 0.15f;
-    const bool mayTurnAway = (m_mode != CreatureMode::Attack || m_settings->species == Species::GooBeast) && m_settings->species != Species::Flopper &&
+    const bool mayTurnAway = (m_mode != CreatureMode::Attack || m_settings->species == Species::GooBeast) && m_settings->species != Species::Flopper && m_settings->species != Species::Rex &&
                              !(isPaired && m_mode == CreatureMode::Flank);
     if (m_blocked > kPatience && m_mode != CreatureMode::TurnAway && mayTurnAway)
       TurnAway(context);
@@ -610,6 +610,8 @@ void Creature::Touch(Context& context) {
     return;
   auto& events = context.events;
   events.push_back({Event::Kind::Touched});
+  if (m_settings->species == Species::Rex)
+    return TouchDog(context);
   // He jumps on its head.
   if (!IsGhost() && !m_settings->swims && prey->position[1] + kPreyBottom > middle[1] + m_settings->radius * 0.5f) {
     if (prey->canBounce) {
@@ -723,6 +725,14 @@ void Creature::Take(const Blow& blow, const Prey& prey, Random& random, std::vec
   if (!isHit)
     return;
   m_lastBlow = blow.number;
+  if (m_settings->species == Species::Rex) { // nothing hurts him, but he feels it on his head
+    events.push_back({Event::Kind::Hit, CreatureMode::None, CreatureMode::None, blow.kind, 0});
+    if (!m_parts.empty() && Distance(position + Turned(m_parts[0]), blow.from, blow.to) <= blow.radius + m_settings->parts[0].radius) {
+      Context context{nullptr, &prey, random, events};
+      Enter(CreatureMode::Stunned, context);
+    }
+    return;
+  }
   const auto kind = static_cast<std::size_t>(blow.kind);
   const bool isGuarding = IsGuarding() || m_safeFor > 0 || HasShell(blow.kind, prey);
   const float damage = isGuarding ? 0 : blow.damage * m_settings->damage[kind];

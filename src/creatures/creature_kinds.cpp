@@ -71,6 +71,7 @@ bool Creature::AdvanceOwn(Context& context) {
   case Species::Sliph: return AdvanceSliph(context);
   case Species::Shark: return AdvanceShark(context);
   case Species::BoulderDasher: return AdvanceDasher(context);
+  case Species::Rex: return AdvanceDog(context);
   case Species::BlastBug: return AdvanceBug(context);
   case Species::Moddax: return AdvanceModdax(context);
   case Species::YabuGuard: return AdvanceGuard(context);
@@ -110,6 +111,8 @@ bool Creature::MovesNow() const {
 bool Creature::StaysCalm() const {
   if (m_settings->species == Species::Snicker)
     return m_mode != CreatureMode::Attack && m_mode != CreatureMode::FadeAway;
+  if (m_settings->species == Species::Rex)
+    return m_mode != CreatureMode::Run;
   return m_settings->species == Species::Krunk && m_mode != CreatureMode::Alert && m_mode != CreatureMode::Approach && m_mode != CreatureMode::Attack;
 }
 

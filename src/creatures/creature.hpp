@@ -8,6 +8,7 @@
 #include "collision/solid_world.hpp"
 #include "creatures/creature_settings.hpp"
 #include "files/vector.hpp"
+#include "files/way_points.hpp"
 
 #include <cstddef>
 #include <optional>
@@ -88,6 +89,8 @@ public:
   // Where its parts are, see CreatureSettings::parts: from its position, before it is turned
   void SetParts(std::vector<Vector> places) { m_parts = std::move(places); }
   void SetOpacity(float opacity) { m_opacity = opacity; } // links change how much is seen of it
+  void Hear(std::string_view message, const Prey* prey); // the event "Hey" of a link; only Rex listens
+  void SetWays(const WayPoints* ways) { m_ways = ways; } // must stay where they are
   void SetTool(int tool) { m_tool = tool; } // what it holds, see creature_kinds.cpp
 
   Vector position{};
@@ -179,6 +182,15 @@ private:
   void SwimOn(Context& context);
   void PitchToAim();
   Vector StayInWater(const SolidWorld& world, Vector movement) const;
+  bool AdvanceDog(Context& context); // creature_dog.cpp
+  void TurnToPrey(const Prey& prey);
+  void FollowWay(std::size_t goal);
+  void BarkAtPrey(Context& context);
+  void JumpAtPrey(Context& context);
+  void HuntPrey(Context& context);
+  void WalkAround(Context& context);
+  void Swallow(Context& context);
+  void TouchDog(Context& context);
   bool AdvanceBug(Context& context); // creature_bugs.cpp
   bool AdvanceHobbleTrod(Context& context); // creature_holders.cpp
   bool HoldPrey(Context& context);
@@ -205,7 +217,23 @@ private:
   bool HasFreeWay(const Context& context, const Vector& to) const;
   bool SeesAttack(const Context& context, float reach); // Vexx begins one, close to it
 
+  // What Rex knows. The messages of the level change it.
+  struct Dog {
+    bool isAsleep = true, isInScene = false;
+    bool hunts = false, isOnFloor = false; // Vexx, on the floor
+    bool mustGrowl = false, hasGrowled = false;
+    bool isChasing = false, mustChase = false, canJump = false, isHeld = false;
+    bool canBeStunned = true;
+    float forgetsIn = -1; // seconds; less than 0: he does not
+    float barksIn = 3, jumpsIn = 2;
+    std::size_t next = WayPoints::kNone, last = WayPoints::kNone; // while he walks around
+    std::size_t goal = WayPoints::kNone;
+    std::vector<std::size_t> way; // to the goal
+  };
+
   const CreatureSettings* m_settings;
+  const WayPoints* m_ways = nullptr;
+  Dog m_dog;
   CreatureMode m_mode = CreatureMode::None;
   const CreatureSettings::Clip* m_clip = nullptr;
   float m_clipTime = 0;

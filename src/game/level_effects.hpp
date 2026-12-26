@@ -17,6 +17,7 @@
 #include "files/matrix.hpp"
 #include "files/vector.hpp"
 #include "files/paths.hpp"
+#include "files/way_points.hpp"
 #include "game/level_fog.hpp"
 #include "game/level_lights.hpp"
 #include "game/shadows.hpp"
@@ -112,6 +113,7 @@ struct LinkedLevel {
 
   std::vector<Object> objects; // the first one is the level itself
   std::vector<LevelPath> paths;
+  WayPoints ways;
   LevelFog fog; // at the start
   // Types that creatures can change into, such as those of the night, by file. See NextTypeOf.
   std::map<std::string, std::shared_ptr<const Type>> laterTypes;

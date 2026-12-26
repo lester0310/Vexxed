@@ -47,6 +47,9 @@ public:
   bool IsAnyHolding() const {
     return std::any_of(m_creatures.begin(), m_creatures.end(), [](const auto& one) { return one.body.IsHolding() && !one.body.IsGone(); });
   }
+  // A link says something to it. `prey`: Vexx, if he is there
+  void Hear(std::size_t creature, std::string_view message, const Prey* prey) { m_creatures[creature].body.Hear(message, prey); }
+  void SetWays(const WayPoints* ways); // for all that have been added; they must stay where they are
   void SetTool(std::size_t creature, int tool) { m_creatures[creature].body.SetTool(tool); }
   void HasHit(std::size_t creature) { m_creatures[creature].body.HasHit(); }
 

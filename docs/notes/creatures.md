@@ -23,6 +23,7 @@ port's code is in `src/creatures`. Numbers in brackets are the modes of the orig
 | Sliph | 9 | the same, but its neck does not bend |
 | Shark | 5 | everything but turning its head |
 | BoulderDasher | 3 | everything |
+| Rex | 1 | hunts and swallows; his head does not turn |
 | the bosses, and people of the levels | ... | still only stand there |
 
 `CreatureSettings` reads their numbers from the `.atr` file, and those of a single creature from the `.ati` file of the level.
@@ -71,6 +72,12 @@ for which its settings give a time and an animation (`Setup`).
 - **Blast Bug** (`creature_bugs.cpp`, `Creatures::PairBugs`): two that are less than 7 apart are joined by lightning until they are 9 apart or one is stunned. They run to him, and beside
   each other they run apart. If he touches the lightning (less than 5 from its middle), he can do nothing for 1.5 s (`Play::Shock`), and then it hurts him. Alone, only its front hurts, and
   he must hit it from behind, or from above with the ground blast. *Inferred:* how they run apart; the original has two more animations for that.
+- **Rex** (`creature_dog.cpp`): the dog in the castle. Nothing hurts him. The level tells him where Vexx is, with `Hey` events of its regions: `Floor` (he came to the floor, or has left it),
+  `Approach: Entered` and `Exited` (he is on a table where Rex can see him), `Jump: Entered` and `Exited` (at its edge), `start_patrol` and `intro_cinema` (wake up). He finds his way with the
+  way points of the level (`NAVDATA` in the `.ati` file, `src/files/way_points.hpp`). If nobody is there, he walks from point to point by chance. If Vexx is on a table, he goes
+  below it, barks every 3 to 5 s, and jumps every 2 to 3 s. If he is on the floor, Rex growls once and runs to him. Nearer than 10 he bites, and whoever is within 7.56 of his mouth loses a life at once.
+  A blow on the head stuns him, and so does Vexx when he falls on him, once in each hunt. Two seconds after Vexx has left the floor, Rex forgets him. He also moves while Vexx is far away.
+  *Changed:* on his way to a table he looks where he goes; the original also turns a little to Vexx.
 - **Boulder Dasher:** rolls to him. At a distance of 5 it jumps 3 high to the place where he is, and the shock wave of its landing hurts him within 4.5, if he stands on the ground: he must
   jump. Then it lies on its back for 4 s, and only then the ground blast (`Pound`) hurts it. Any other blow only wakes it up.
 - **Goo Beast:** crawls after him until it touches him, and then leaves him alone for some seconds. In the original two small ones come out when it dies, and grow; that is missing.
@@ -109,7 +116,7 @@ loses a life and starts again at the beginning of the level. A creature that die
 - Obstacles in the air, for those that fly: they only slide along walls and keep away from the ground.
 - Creatures do not push each other. Their faces do not move. Only a Blast Bug's lightning joins two of them.
 - Missing: Vexx blinking after a hit. For his health on the screen, lives and hearts see [hud](hud.md).
-- Missing: the boss Rex, the other bosses, the small ones of a Goo Beast, the bending neck of a Sliph and the turning head of a Shark, the side branches of the lightning.
+- Missing: the other bosses (Yabu and those of the arenas), the turning head of Rex, the small ones of a Goo Beast, the bending neck of a Sliph and the turning head of a Shark, the side branches of the lightning.
 - The throwing star of a Shadow Minion was tested only with made-up numbers.
 - Nothing was compared with the running original: all kinds follow the decompiled code and the numbers in the files.
 

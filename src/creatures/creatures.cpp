@@ -53,6 +53,11 @@ void Creatures::Collect(std::size_t creature) {
   m_new.clear();
 }
 
+void Creatures::SetWays(const WayPoints* ways) {
+  for (One& one : m_creatures)
+    one.body.SetWays(ways);
+}
+
 const std::vector<Creatures::Event>& Creatures::Update(float seconds, const SolidWorld& world, const Prey* prey,
                                                        const std::function<bool(std::size_t)>& isActive) {
   constexpr float kFar = 50, kHighest = 20; // the original looks only at the height
@@ -61,7 +66,7 @@ const std::vector<Creatures::Event>& Creatures::Update(float seconds, const Soli
   for (std::size_t i = 0; prey && i < m_creatures.size(); ++i) {
     One& one = m_creatures[i];
     const Vector way = prey->position - one.body.position;
-    const bool isNear = Length(way) < kFar && (one.settings->flies || std::fabs(way[1]) < kHighest);
+    const bool isNear = one.settings->species == Species::Rex || (Length(way) < kFar && (one.settings->flies || std::fabs(way[1]) < kHighest));
     if (!one.body.IsGone() && isNear && isActive(i)) {
       near.push_back(i);
     } else {
