@@ -43,7 +43,8 @@ const std::vector<Animation::Key>& VexxAnimator::Update(const Animations& animat
   if (clip != m_clip) {
     // From UpdateWalkAnimPair: he begins to walk slowly, but continues quickly after a fall.
     const bool fromAir = m_clip == Clip::Fall || m_clip == Clip::Panic;
-    m_blendTime = m_clip == Clip::Count ? 0 : clip == Clip::Run && !fromAir ? 0.5f : 0.2f;
+    const bool isSlow = (clip == Clip::Run && !fromAir) || (clip == Clip::Crouch && m_clip == Clip::CrouchedSkid);
+    m_blendTime = m_clip == Clip::Count ? 0 : isSlow ? 0.5f : 0.2f;
     m_blended = 0;
     m_old = m_pose;
     m_clip = clip;

@@ -7,7 +7,7 @@
 *A native port of **Vexx** for Windows, Linux and macOS*
 
 ![Status](https://img.shields.io/badge/Status-Early%20development-orange?style=flat-square)
-![Progress](https://img.shields.io/badge/Tasks%20done-11%20%2F%2038-d29922?style=flat-square)
+![Progress](https://img.shields.io/badge/Tasks%20done-12%20%2F%2038-d29922?style=flat-square)
 ![Playable](https://img.shields.io/badge/Playable-Not%20yet-d1242f?style=flat-square)
 ![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20Linux%20%7C%20macOS-6a5acd?style=flat-square)
 ![Language](https://img.shields.io/badge/Language-C%2B%2B20-00599c?style=flat-square&logo=cplusplus&logoColor=white)
@@ -126,12 +126,14 @@ nobody has run it there yet.
 | Move | `W` `A` `S` `D` | Left stick |
 | Walk slowly | `Shift` | Left stick, pushed a little |
 | Jump | `Space` | `A` |
+| Crouch | `Q` | `L` |
 | Turn the camera | Arrow keys, or hold a mouse button and move | Right stick |
 | Back to the start | `R` | `Y` |
 | Fly with the camera, or play again | `P` | `Start` |
 | Show the solid surfaces, or the level | `V` | `X` |
 
-Hold the jump button to jump higher. A second jump right after landing is higher still.
+Hold the jump button to jump higher. A second jump right after landing is higher still. While crouching, he jumps
+highest. To jump far, press crouch and jump while running.
 
 ### Flying through a level
 
@@ -202,7 +204,7 @@ Updated 2026-12-25, from [`tasks.toml`](docs/progress/tasks.toml):
 | # | Milestone | Goal | Tasks done |
 |---:|---|---|---:|
 | 1 | **Project setup** (now) | A window opens on Windows, Linux and macOS. | 5 / 7 |
-| 2 | Write the game code for modern computers | The port has its own clean and fast version of the game's code, and it plays like the original. | 4 / 8 |
+| 2 | Write the game code for modern computers | The port has its own clean and fast version of the game's code, and it plays like the original. | 5 / 8 |
 | 3 | Read the game's files | The game loads its files from a disc image that the player chooses. | 2 / 4 |
 | 4 | Title screen | The game starts and shows its title screen and menus. | 0 / 4 |
 | 5 | First level playable | One level can be played from start to finish. | 0 / 5 |

@@ -160,6 +160,85 @@ static void TestJumping() {
   CHECK(!t.vexx.onGround && t.vexx.velocity[0] > 5 && t.vexx.velocity[0] <= 6.001f);
 }
 
+static void TestCrouching() {
+  using Action = Vexx::Action;
+  constexpr VexxControls kCrouch{0, 0, false, false, true}, kCrouchRun{0, 1, false, false, true};
+  constexpr float kGravity = 2.85f * 9.8f;
+  Try t(Flat(), {0, 0, 0});
+  // He stays where he is, whatever the stick does, until the button is let go.
+  t.Run(0.5f, kCrouch);
+  CHECK(t.vexx.action == Action::Crouch && t.vexx.CurrentClip(t.settings) == Clip::Crouch);
+  t.Run(0.5f, kCrouchRun);
+  CHECK(t.vexx.action == Action::Crouch && Near(t.vexx.position[0], 0));
+  t.Run(0.05f, kStand);
+  CHECK(t.vexx.action == Action::Idle);
+  // The high jump does not depend on how long the button is held.
+  t.Run(0.1f, kCrouch);
+  t.Run(1, {0, 0, true, false, true});
+  CHECK(Near(t.highest, 15.5f * 15.5f / (2 * kGravity), 0.15f) && Near(t.vexx.position[0], 0));
+  t.Run(1, kStand);
+  CHECK(t.vexx.onGround && t.vexx.action == Action::Idle);
+
+  // While running: he skids, and then stays crouched.
+  t.Run(1, kRun);
+  t.Run(0.1f, kCrouch);
+  CHECK(t.vexx.action == Action::CrouchedSkid && t.vexx.CurrentClip(t.settings) == Clip::CrouchedSkid);
+  t.Run(0.5f, kCrouch);
+  CHECK(t.vexx.action == Action::Crouch && t.vexx.HorizontalSpeed() < 0.05f);
+
+  // The long jump: farther and lower
+  t.Run(1, kRun);
+  t.Run(Vexx::kStep, kCrouchRun);
+  t.highest = 0;
+  const float start = t.vexx.position[0];
+  t.Run(Vexx::kStep, {0, 1, true, true, true});
+  CHECK(t.vexx.action == Action::LongJump && Near(t.vexx.velocity[0], 11));
+  while (!t.vexx.onGround)
+    t.Run(Vexx::kStep, kCrouchRun);
+  CHECK(Near(t.highest, 10 * 10 / (2 * kGravity), 0.1f));
+  CHECK(Near(t.vexx.position[0] - start, 11 * 2 * 10 / kGravity, 0.5f));
+  // Not twice in a row: the next jump goes up.
+  CHECK(t.vexx.action == Action::CrouchedSkid);
+  t.Run(Vexx::kStep, {0, 1, true, true, true});
+  CHECK(t.vexx.action == Action::HighJump);
+
+  // Jumping a moment before crouching is the same.
+  Try early(Flat(), {0, 0, 0});
+  early.Run(1, kRun);
+  early.Run(0.05f, {0, 1, true, true, false});
+  CHECK(early.vexx.action == Action::Jump);
+  early.Run(Vexx::kStep, {0, 1, false, true, true});
+  CHECK(early.vexx.action == Action::LongJump);
+  // In the air, he can hardly steer it, and letting go does not stop it.
+  early.Run(0.25f, kStand);
+  CHECK(early.vexx.action == Action::LongJump && Near(early.vexx.velocity[0], 11));
+
+  // Skidding under something low: he is pushed out again, and does not stand up in it.
+  Builder low;
+  low.Floor(-50, 50, -50, 50, 0, 0);
+  low.Box(6, 20, -5, 5, 1.05f, 3);
+  Try s(low.Build(), {0, 0, 0});
+  while (s.vexx.position[0] < 5.3f)
+    s.Run(Vexx::kStep, kRun);
+  float farthest = 0;
+  s.Run(2, kCrouch, [&] { farthest = std::max(farthest, s.vexx.position[0]); });
+  CHECK(farthest > 5.8f && s.vexx.position[0] < farthest && s.vexx.action == Action::Crouch && Near(s.Feet(), 0));
+  s.Run(0.5f, kStand);
+  CHECK(s.vexx.action == Action::Idle && Near(s.Feet(), 0));
+
+  // Just after running off an edge, he can still jump, but not later.
+  Builder edge;
+  edge.Floor(-50, 0, -50, 50, 0, 0);
+  for (const float wait : {0.05f, 0.2f}) {
+    Try e(edge.Build(), {-3, 0, 0});
+    while (e.vexx.onGround)
+      e.Run(Vexx::kStep, kRun);
+    e.Run(wait, kRun);
+    e.Run(Vexx::kStep, {0, 1, true, true, false});
+    CHECK((e.vexx.action == Action::Jump) == (wait < 0.1f));
+  }
+}
+
 static void TestObstacles() {
   // A step that he can go up, and a wall that is too high
   Builder level;
@@ -358,15 +437,16 @@ static void TestSettings() {
   TextPart variables{"actor_variables", "", {}, {}}, modes{"modes", "", {}, {}};
   for (const char* name :
        {"fgravity", "fmaxhvelocitysneak", "fmaxhvelocitywalk", "fmaxhvelocityjog", "fmaxhvelocityrun", "fturnspeed",
-        "fturnratewhilejumping", "facceleratetofullruntime", "fdeceleratefromfullruntime", "fjumpinitialyvelocity",
-        "fdoublejumpinitialyvelocity", "fdoublejumptimethresholdtime", "fyvelocityscalejumpbuttreleased",
+        "facceleratetofullruntime", "fdeceleratefromfullruntime", "fjumpinitialyvelocity",
+        "fdoublejumpinitialyvelocity", "flongjumpinitialzvelocity", "flongjumpinitialyvelocity",
+        "fpulsejumpinitialyvelocity", "fsuppressgroundpoundtime", "fdoublejumptimethresholdtime", "fyvelocityscalejumpbuttreleased",
         "fupwardspeedtostartslowingtransition", "faircontrolacceleratetomaxtime", "ftimebeforelandingjumpregisterwindow",
         "ftimebeforepanicbegin", "ftimetoproducehardlanding", "ftimetoproducesplatlanding", "fslidingforcescale",
         "fslidingslopeforcescale", "fslidingautoturnrate", "fslidingturnspeed", "fcarvingscalea", "fcarvingscaleb",
         "fbrakingscale", "fmaxspeed"})
     variables.parts.push_back({name, "", {7}, {}});
   for (const char* name : {"IDLE", "SNEAK", "WALK", "JOG", "RUN", "skid_to_stop", "JUMP", "double_jump", "dummy_jump_slowing",
-                           "fall", "fall_panicked", "land_light", "land_hard", "land_splat", "SLOPE_SLIDE"})
+                           "fall", "fall_panicked", "land_light", "land_hard", "land_splat", "CROUCH", "CROUCHED_SKID", "LONG_JUMP", "PULSE_JUMP", "SLOPE_SLIDE"})
     modes.parts.push_back({"mode", name, {}, {{"anim", "", {}, {text("anim_file", std::string("Y:\\Data\\") + name + ".anm")}}}});
   const TextPart actor{"actor", "", {}, {text("actor_mesh", "$/\\Data\\Vexx.atf"), variables, modes}};
   std::string error;
@@ -385,6 +465,7 @@ static void TestSettings() {
 int main() {
   TestRunning();
   TestJumping();
+  TestCrouching();
   TestObstacles();
   TestSlopes();
   TestFalling();

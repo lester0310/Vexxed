@@ -34,7 +34,14 @@ Vector Vexx::Forward() const { return ForwardOf(yaw); }
 float Vexx::HorizontalSpeed() const { return std::hypot(velocity[0], velocity[2]); }
 bool Vexx::StandsOnSlide() const { return m_isSlippery && m_ground[1] < std::cos(5 * kRadians); }
 
+bool Vexx::IsJumping() const {
+  return action == Action::Jump || action == Action::DoubleJump || action == Action::LongJump || action == Action::HighJump;
+}
+
 void Vexx::Change(Action next) {
+  m_ranOffEdge = next == Action::Fall && !IsJumping();
+  m_afterLongJump = (next == Action::Fall && action == Action::LongJump) ||
+                    (next == Action::CrouchedSkid && (action == Action::LongJump || m_afterLongJump));
   action = next;
   m_actionTime = 0;
   m_landedSoftly = false;
@@ -45,11 +52,18 @@ void Vexx::Change(Action next) {
 std::optional<Vexx::BodyHit> Vexx::FindBodyHit(const SolidWorld& world, const Vector& from, const Vector& movement) const {
   std::optional<BodyHit> best;
   for (const float height : {kFeet, kMiddle, kHead}) {
+    if (height == kHead && IsCrouched())
+      continue;
     const auto hit = world.FindHit(from + Vector{0, height, 0}, movement, kRadius);
     if (hit && (!best || hit->fraction < best->fraction))
       best = BodyHit{*hit, height == kFeet};
   }
   return best;
+}
+
+// CanStandFromCrouch: whether there is room for his head.
+bool Vexx::CanStandUp(const SolidWorld& world) const {
+  return !world.FindHit(position + Vector{0, kMiddle, 0}, {0, kHead - kMiddle, 0}, kRadius);
 }
 
 // Goes to where he touches something, and leaves a small gap. Without it, he would get caught on what he only
@@ -204,6 +218,12 @@ void Vexx::MoveInAir(const SolidWorld& world, Vector movement) {
 
 // ----- What the player wants -----
 
+// CurrentRateOfDeceleration: also while falling, a long jump keeps its speed.
+float Vexx::TopSpeed(const VexxSettings& settings) const {
+  const bool isLong = action == Action::LongJump || (action == Action::Fall && m_afterLongJump);
+  return isLong ? settings.longJumpSpeed : settings.runSpeed;
+}
+
 void Vexx::ReadStick(const VexxSettings& settings, const VexxControls& controls, float cameraYaw) {
   constexpr float kRest = 0.3f, kSlowest = 0.5f, kFull = 0.95f;
   m_strength = std::min(std::hypot(controls.right, controls.forward), 1.0f);
@@ -213,7 +233,7 @@ void Vexx::ReadStick(const VexxSettings& settings, const VexxControls& controls,
   else
     m_wantedYaw = cameraYaw + std::atan2(-controls.right, controls.forward);
   // CalculateDesiredHorizontalVelocityScale
-  m_wantedSpeed = std::clamp((std::min(m_strength, kFull) - kSlowest) / (kFull - kSlowest), 0.0f, 1.0f) * settings.runSpeed;
+  m_wantedSpeed = std::clamp((std::min(m_strength, kFull) - kSlowest) / (kFull - kSlowest), 0.0f, 1.0f) * TopSpeed(settings);
 }
 
 void Vexx::TurnTo(float step) {
@@ -231,24 +251,54 @@ void Vexx::Accelerate(const VexxSettings& settings, const Vector& direction, flo
   velocity = direction * Approach(speed, wanted, settings.runSpeed / time * kStep);
 }
 
+// AttemptToHandleCrouchButtonPress
+void Vexx::PressCrouch(const VexxSettings& settings) {
+  constexpr float kMoving = 1;
+  if (action == Action::Idle) {
+    Change(Action::Crouch);
+  } else if (action == Action::Move || action == Action::Skid) {
+    Change(Action::CrouchedSkid);
+  } else if ((action == Action::Jump || action == Action::DoubleJump) && m_actionTime <= settings.lateCrouchTime) {
+    // Both buttons at almost the same time: it does not matter which one is first.
+    StartJump(settings, m_isPushed && HorizontalSpeed() > kMoving ? Action::LongJump : Action::HighJump);
+  }
+}
+
+// AttemptToHandlePulseJump. After a long jump, he cannot do the next one before he has stopped or stood up.
+Vexx::Action Vexx::CrouchedJump() const {
+  const bool isLong = m_isPushed && !m_afterLongJump && (action != Action::Crouch || HorizontalSpeed() > 0);
+  return isLong ? Action::LongJump : Action::HighJump;
+}
+
 bool Vexx::TryToJump(const VexxSettings& settings) {
   if (m_sinceJumpPressed > settings.earlyJumpTime)
     return false;
-  m_sinceJumpPressed = 1000;
-  if (m_sinceLanding < settings.doubleJumpTime && action != Action::Slide) {
+  if (action == Action::Fall)
+    StartJump(settings, m_crouchHeld ? Action::LongJump : m_sinceLanding < settings.doubleJumpTime ? Action::DoubleJump : Action::Jump);
+  else if (action != Action::Slide && (m_crouchHeld || action == Action::CrouchedSkid))
+    StartJump(settings, CrouchedJump());
+  else
+    StartJump(settings, m_sinceLanding < settings.doubleJumpTime && action != Action::Slide ? Action::DoubleJump : Action::Jump);
+  return true;
+}
+
+// JumpSetup, DoubleJumpSetup, LongJumpSetup and PulseJumpSetup
+void Vexx::StartJump(const VexxSettings& settings, Action jump) {
+  if (jump == Action::DoubleJump || jump == Action::LongJump) {
     // fn_8017A108: he turns at once, and keeps his speed.
     TurnTo(kPi);
-    velocity = Forward() * HorizontalSpeed();
-    velocity[1] = settings.doubleJumpSpeed;
-    Change(Action::DoubleJump);
-  } else {
-    velocity[1] = settings.jumpSpeed;
-    Change(Action::Jump);
+    velocity = Forward() * (jump == Action::LongJump ? settings.longJumpSpeed : HorizontalSpeed());
   }
+  velocity[1] = jump == Action::Jump         ? settings.jumpSpeed
+                : jump == Action::DoubleJump ? settings.doubleJumpSpeed
+                : jump == Action::LongJump   ? settings.longJumpUpSpeed
+                                             : settings.highJumpSpeed;
+  Change(jump);
   onGround = false;
   m_isStuck = false;
   m_fallTime = 0;
-  return true;
+  m_pushBackTime = 0;
+  m_sinceJumpPressed = 1000;
 }
 
 // CalculateAirborneMovement
@@ -259,11 +309,17 @@ void Vexx::ControlInAir(const VexxSettings& settings) {
   const float length = Length(change);
   if (length <= Length(now) / 50)
     return;
-  const float step = std::min(length, settings.runSpeed / settings.airControlTime * kStep);
-  Vector next = now + change * (step / length);
+  const float most = TopSpeed(settings);
+  const float step = std::min(length, most / settings.airControlTime * kStep);
+  // AirControlSideAttenuation and fn_8016A95C: a long jump goes on straight ahead, and can only be steered a little.
+  const bool isLong = action == Action::LongJump;
+  const float ahead = isLong ? 0 : 1, aside = isLong ? 0.7f : m_afterLongJump ? 0.25f : 1;
+  const Vector right = {std::cos(yaw), 0, -std::sin(yaw)};
+  const Vector push = change * (step / length);
+  Vector next = now + Forward() * (Dot(push, Forward()) * ahead) + right * (Dot(push, right) * aside);
   const float speed = Length(next);
-  if (speed > settings.runSpeed)
-    next = next * (settings.runSpeed / speed);
+  if (speed > most)
+    next = next * (most / speed);
   velocity = {next[0], velocity[1], next[2]};
 }
 
@@ -278,10 +334,14 @@ void Vexx::Land(const VexxSettings& settings) {
     velocity = {};
     return Change(fallTime >= settings.splatLandingTime ? Action::LandSplat : Action::LandHard);
   }
-  if (m_wantedSpeed > 0) {
+  if (m_wantedSpeed > 0)
     velocity = Forward() * std::min(HorizontalSpeed(), m_wantedSpeed);
-    return Change(Action::Move);
+  if (m_crouchHeld) {
+    velocity[1] = 0;
+    return Change(Action::CrouchedSkid);
   }
+  if (m_wantedSpeed > 0)
+    return Change(Action::Move);
   velocity[1] = 0;
   Change(Action::Idle);
   m_landedSoftly = true;
@@ -325,16 +385,25 @@ void Vexx::Slide(const VexxSettings& settings) {
 void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const VexxControls& controls, float cameraYaw) {
   constexpr float kFastSpeed = 3;                 // above it he needs a moment to stop
   constexpr float kTurnAround = 135 * kRadians;
+  constexpr float kLateJumpTime = 0.1f;           // fn_8017A524: after running off an edge, he can still jump
   const float turnStep = settings.turnSpeed * kRadians * kStep;
   ReadStick(settings, controls, cameraYaw);
   m_actionTime += kStep;
   m_sinceLanding += kStep;
   m_sinceJumpPressed = controls.jump ? 0 : m_sinceJumpPressed + kStep;
+  const bool pressesCrouch = controls.crouchHeld && !m_crouchHeld;
+  m_crouchHeld = controls.crouchHeld;
+  if (pressesCrouch)
+    PressCrouch(settings);
 
   if (action == Action::LandHard || action == Action::LandSplat) {
     if (m_actionTime >= settings.Get(action == Action::LandHard ? Clip::LandHard : Clip::LandSplat).length)
       Change(Action::Idle);
-  } else if (onGround) {
+  } else if (IsCrouched()) {
+    // The original jumps against a low ceiling, too. That could push him into it.
+    if (CanStandUp(world))
+      TryToJump(settings);
+  } else if (onGround || (m_ranOffEdge && m_actionTime < kLateJumpTime)) {
     TryToJump(settings);
   }
 
@@ -366,13 +435,33 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
     if (Length(velocity) < 0.03f)
       Change(m_wantedSpeed > 0 ? Action::Move : Action::Idle);
     break;
+  case Action::Crouch:
+  case Action::CrouchedSkid: {
+    // CrouchedIdleAdvance and CrouchedSkidAdvance. There is no crawling in the original.
+    constexpr float kPushSpeed = 2, kPushTime = 0.2f;
+    Accelerate(settings, action == Action::Crouch ? Direction(velocity, groundDirection()) : groundDirection(), 0);
+    const bool isStopped = Length(velocity) < 0.03f;
+    const bool canStandUp = CanStandUp(world);
+    m_pushBackTime -= kStep;
+    if (!canStandUp && (action == Action::CrouchedSkid || !m_crouchHeld))
+      m_pushBackTime = kPushTime;
+    else if (action == Action::Crouch && !m_crouchHeld)
+      Change(Action::Idle);
+    else if (action == Action::CrouchedSkid && isStopped)
+      Change(m_crouchHeld ? Action::Crouch : Action::Idle);
+    if (m_pushBackTime > 0)
+      velocity = groundDirection() * -kPushSpeed;
+    break;
+  }
   case Action::Jump:
   case Action::DoubleJump:
+    // The height of the other jumps does not depend on the button.
     if (!controls.jumpHeld && m_actionTime > 0)
       velocity[1] *= settings.releasedJump;
     [[fallthrough]];
+  case Action::LongJump:
+  case Action::HighJump:
   case Action::Fall:
-    TurnTo(settings.airTurnSpeed * kRadians * kStep);
     ControlInAir(settings);
     velocity[1] -= kWorldGravity * settings.gravity * kStep;
     if (velocity[1] <= -1)
@@ -390,7 +479,7 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
   }
 
   const Vector before = position;
-  if (action == Action::Jump || action == Action::DoubleJump || action == Action::Fall) {
+  if (IsJumping() || action == Action::Fall) {
     MoveInAir(world, velocity * kStep);
     // Stuck between steep surfaces: the game lets him stand there.
     constexpr float kStuckTime = 0.5f;
@@ -408,7 +497,7 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
     MoveOnGround(world, velocity * kStep);
     // Where only a part of his feet has something below it, he slips off.
     constexpr float kSlip = 0.02f, kHold = 0.025f;
-    if (onGround && action == Action::Idle && Length(m_edge) * kRadius > kHold) {
+    if (onGround && (action == Action::Idle || action == Action::Crouch) && Length(m_edge) * kRadius > kHold) {
       const Vector slip = Direction(m_edge, {}) * kSlip;
       if (!FindBodyHit(world, position, slip))
         position = position + slip;
@@ -436,11 +525,18 @@ Clip Vexx::CurrentClip(const VexxSettings& settings) const {
     return Clip::Run;
   case Action::Skid:
     return Clip::Skid;
+  case Action::Crouch:
+    return Clip::Crouch;
+  case Action::CrouchedSkid:
+    return m_crouchHeld && Length(velocity) < 2 ? Clip::Crouch : Clip::CrouchedSkid;
+  case Action::HighJump:
+    return Clip::HighJump;
   case Action::Jump:
   case Action::DoubleJump:
+  case Action::LongJump:
     if (velocity[1] < settings.slowingSpeed)
       return Clip::JumpSlowing;
-    return action == Action::Jump ? Clip::Jump : Clip::DoubleJump;
+    return action == Action::Jump ? Clip::Jump : action == Action::DoubleJump ? Clip::DoubleJump : Clip::LongJump;
   case Action::Fall:
     return m_fallTime >= settings.panicTime && velocity[1] < -10 ? Clip::Panic : Clip::Fall;
   case Action::LandHard:

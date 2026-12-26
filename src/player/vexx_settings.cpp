@@ -42,11 +42,14 @@ std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file
       {"fmaxhvelocityjog", settings.jogSpeed},
       {"fmaxhvelocityrun", settings.runSpeed},
       {"fturnspeed", settings.turnSpeed},
-      {"fturnratewhilejumping", settings.airTurnSpeed},
       {"facceleratetofullruntime", settings.speedUpTime},
       {"fdeceleratefromfullruntime", settings.slowDownTime},
       {"fjumpinitialyvelocity", settings.jumpSpeed},
       {"fdoublejumpinitialyvelocity", settings.doubleJumpSpeed},
+      {"flongjumpinitialzvelocity", settings.longJumpSpeed},
+      {"flongjumpinitialyvelocity", settings.longJumpUpSpeed},
+      {"fpulsejumpinitialyvelocity", settings.highJumpSpeed},
+      {"fsuppressgroundpoundtime", settings.lateCrouchTime},
       {"fdoublejumptimethresholdtime", settings.doubleJumpTime},
       {"fyvelocityscalejumpbuttreleased", settings.releasedJump},
       {"fupwardspeedtostartslowingtransition", settings.slowingSpeed},
@@ -86,7 +89,9 @@ std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file
       {Clip::JumpSlowing, "dummy_jump_slowing"}, {Clip::Fall, "fall"},
       {Clip::Panic, "fall_panicked"}, {Clip::LandLight, "land_light"},
       {Clip::LandHard, "land_hard"},  {Clip::LandSplat, "land_splat"},
-      {Clip::Slide, "slope_slide"},
+      {Clip::Slide, "slope_slide"},   {Clip::Crouch, "crouch"},
+      {Clip::CrouchedSkid, "crouched_skid"},     {Clip::LongJump, "long_jump"},
+      {Clip::HighJump, "pulse_jump"},
   };
   static_assert(sizeof(kModes) / sizeof(kModes[0]) == kClips);
   for (const auto& [clip, name] : kModes) {

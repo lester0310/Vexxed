@@ -12,16 +12,22 @@
 
 namespace vexxed {
 
-enum class Clip { Idle, Sneak, Walk, Jog, Run, Skid, Jump, DoubleJump, JumpSlowing, Fall, Panic, LandLight, LandHard, LandSplat, Slide, Count };
+enum class Clip {
+  Idle, Sneak, Walk, Jog, Run, Skid, Crouch, CrouchedSkid, Jump, DoubleJump, LongJump, HighJump, JumpSlowing,
+  Fall, Panic, LandLight, LandHard, LandSplat, Slide, Count
+};
 inline constexpr std::size_t kClips = static_cast<std::size_t>(Clip::Count);
 
 struct VexxSettings {
   // Units, seconds and degrees. The numbers here are those of the European version.
   float gravity = 2.85f; // times that of the world
   float sneakSpeed = 1.5f, walkSpeed = 3, jogSpeed = 4.5f, runSpeed = 6;
-  float turnSpeed = 1000, airTurnSpeed = 30;
+  float turnSpeed = 1000;
   float speedUpTime = 0.65f, slowDownTime = 0.3f; // between standing and running
   float jumpSpeed = 11, doubleJumpSpeed = 13;
+  float longJumpSpeed = 11, longJumpUpSpeed = 10; // forward and up
+  float highJumpSpeed = 15.5f;     // of the jump while crouching; the original calls it pulse jump
+  float lateCrouchTime = 0.1f;     // after a jump begins, crouching still changes it for this long
   float doubleJumpTime = 0.2f;     // after landing, a jump is a double jump for this long
   float releasedJump = 0.875f;     // slows down the way up, 60 times a second, when the button is not held
   float slowingSpeed = 5;          // of a jump that changes to the next animation

@@ -438,7 +438,8 @@ void MoveVexx(Scene& scene, const vexxed::CameraControls& controls, float passed
   const float length = std::max(std::hypot(controls.right, controls.forward), 1.0f) / strength;
   {
     const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Movement);
-    play.Update(settings, scene.solids, {controls.right / length, controls.forward / length, controls.jump, controls.jumpHeld},
+    play.Update(settings, scene.solids, {controls.right / length, controls.forward / length, controls.jump, controls.jumpHeld,
+                controls.crouchHeld},
                 {controls.turnRight, controls.turnUp, controls.degreesRight, controls.degreesUp}, passed);
   }
   const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Animation);

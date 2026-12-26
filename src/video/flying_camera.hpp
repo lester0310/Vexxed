@@ -21,6 +21,7 @@ struct CameraControls {
   bool changeTimes = false;                      // shows what each part of a frame costs, or hides it
   bool jump = false;                             // pressed just now
   bool jumpHeld = false;
+  bool crouchHeld = false;
   bool slowly = false;                           // walk instead of run, for keys, which have no half way
 
   // Whether the player wants to move the camera

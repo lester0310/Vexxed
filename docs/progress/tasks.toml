@@ -71,8 +71,9 @@ goal = "The port has its own clean and fast version of the game's code, and it p
 
   [[milestone.task]]
   title = "A test that compares the port with the original code"
-  status = "doing"
-  note = "tools/compare_speed.py compares the results and the speed of the hit test. The builds on GitHub for Windows and Linux are not checked yet."
+  status = "done"
+  done = "2026-12-25"
+  proof = "tools/compare_speed.py compares the results and the speed of the hit test, and the builds with the game's code pass on GitHub for Windows, Linux and macOS"
 
   [[milestone.task]]
   title = "Measure what each part of a frame costs"
@@ -166,7 +167,7 @@ goal = "One level can be played from start to finish."
   [[milestone.task]]
   title = "Movement, camera and collision"
   status = "doing"
-  note = "The solid surfaces of all levels are read, with a hit test that follows the game's own. Vexx walks, runs, jumps, falls, lands and slides on them with the game's own rules and numbers, and a camera follows him. Missing: crouching, long jumps, walls and ledges, swimming, gliding, attacks, the friction of materials, and the simple shapes around characters."
+  note = "The solid surfaces of all levels are read, with a hit test that follows the game's own. Vexx walks, runs, crouches, jumps (also far and high), falls, lands and slides on them with the game's own rules and numbers, and a camera follows him. Missing: walls and ledges, swimming, gliding, attacks, the friction of materials, and the simple shapes around characters."
 
   [[milestone.task]]
   title = "Enemies, particles and effects"

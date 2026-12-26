@@ -66,3 +66,6 @@ The old and the new version ran in turns, three times each. These are the middle
   3.1 million pixels, on thin edges. In two levels, the old version also differs from itself. In `sumo_midboss`, one of the
   pieces that change these pixels is completely behind the camera, so it was right to leave it out.
 - The first frame still draws everything, because Aurora prepares a material when it is drawn for the first time.
+- **The benchmark shows more gain than playing does.** On its fixed way, Vexx often faces a wall, and then little is
+  visible. With an open view of a level, there were 200 calls and 1.86 ms of work, still at the 120 frames a second of the
+  screen.

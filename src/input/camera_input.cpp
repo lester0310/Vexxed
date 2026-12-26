@@ -83,6 +83,7 @@ CameraControls CameraInput::Read() {
   controls.changeTimes = m_times;
   controls.jump = m_jump;
   controls.jumpHeld = m_held[SDL_SCANCODE_SPACE];
+  controls.crouchHeld = m_held[SDL_SCANCODE_Q]; // Ctrl would clash with shortcuts of macOS
   controls.slowly = controls.fast;
   m_mouseRight = m_mouseUp = m_wheel = 0;
   m_reset = m_walls = m_view = m_playing = m_times = m_jump = false;
@@ -103,6 +104,7 @@ CameraControls CameraInput::Read() {
     add(controls.turnUp, pad.substickY / kSubstick);
     controls.fast = controls.fast || (pad.button & PAD_BUTTON_A) != 0;
     controls.jumpHeld = controls.jumpHeld || (pad.button & PAD_BUTTON_A) != 0;
+    controls.crouchHeld = controls.crouchHeld || (pad.button & PAD_TRIGGER_L) != 0 || pad.triggerLeft > kTrigger / 2;
     buttons = pad.button;
   }
   const unsigned pressed = buttons & ~m_buttons;

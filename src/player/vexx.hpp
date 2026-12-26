@@ -1,4 +1,4 @@
-// How Vexx moves: he stands, walks, runs, jumps, falls, lands and slides on the solid surfaces of a level.
+// How Vexx moves: he stands, crouches, walks, runs, jumps, falls, lands and slides on the solid surfaces of a level.
 //
 // The rules follow the files of CPlayerObject and basic_physics.cpp of Vexx Decompiled; vexx.cpp names the
 // functions. Only the calculation, so that it can be tested without a window.
@@ -18,6 +18,7 @@ struct VexxControls {
   float right = 0, forward = 0; // the stick, from -1 to 1, as the player sees it
   bool jump = false;            // pressed just now
   bool jumpHeld = false;
+  bool crouchHeld = false;
 };
 
 class Vexx {
@@ -27,7 +28,7 @@ public:
   // His position is in the middle of his body. The ground is this much lower.
   static constexpr float kSole = 0.62f;
 
-  enum class Action { Idle, Move, Skid, Jump, DoubleJump, Fall, LandHard, LandSplat, Slide };
+  enum class Action { Idle, Move, Skid, Crouch, CrouchedSkid, Jump, DoubleJump, LongJump, HighJump, Fall, LandHard, LandSplat, Slide };
 
   Vector position{};
   Vector velocity{};
@@ -61,12 +62,19 @@ private:
   void ReadStick(const VexxSettings& settings, const VexxControls& controls, float cameraYaw);
   void TurnTo(float step);
   void Accelerate(const VexxSettings& settings, const Vector& direction, float wanted);
+  void PressCrouch(const VexxSettings& settings);
   bool TryToJump(const VexxSettings& settings);
+  void StartJump(const VexxSettings& settings, Action jump);
+  Action CrouchedJump() const;
   void Land(const VexxSettings& settings);
   void Slide(const VexxSettings& settings);
   void ControlInAir(const VexxSettings& settings);
 
   bool StandsOnSlide() const;
+  bool IsCrouched() const { return action == Action::Crouch || action == Action::CrouchedSkid; }
+  bool IsJumping() const;
+  bool CanStandUp(const SolidWorld& world) const;
+  float TopSpeed(const VexxSettings& settings) const;
 
   // The stick at this step
   bool m_isPushed = false;
@@ -83,6 +91,10 @@ private:
   float m_sinceLanding = 1000;
   float m_sinceJumpPressed = 1000;
   bool m_landedSoftly = false;
+  bool m_crouchHeld = false;
+  bool m_afterLongJump = false; // he falls, or skids after landing, at the end of a long jump
+  bool m_ranOffEdge = false;    // he falls without having jumped
+  float m_pushBackTime = 0;     // how long he still moves backward, out from under something low
   std::array<float, 25> m_speeds{};
   std::size_t m_nextSpeed = 0;
 };
