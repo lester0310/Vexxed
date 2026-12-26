@@ -103,7 +103,7 @@ for which its settings give a time and an animation (`Setup`).
   (`LaunchFireball`, `SpitFire` in `main.cpp`). Only one way hurts it. After a slap that has missed (`slapmiss`), a blow on its head stuns it. Then an uppercut or a kick on the medallion at its back throws it over (`hitinass`),
   and there the ground blast on the medallion takes 1 of its 5 health. When it stands again, it leaps out of sight and comes down on him 0.55 s later (within 6.5). The less health it has, the faster it is and the shorter it is
   helpless (`kWaves`): on its back from 6 s down to 0.75 s. With 2 health or 1 it can spit five times in a row. With the last one it only spits until it has leaped away for that. The rule for the medallion is in the port's class; in the original
-  the links of the medallion say it (`JHit` with the attacks 72 and 128). *Inferred:* the size of the medallion (radius 1), and how it walks around him.
+  the links of the medallion say it (`JHit` with the attacks 72 and 128), and the port ignores those two messages. *Inferred:* the size of the medallion (radius 1), and how it walks around him.
 - **Yabu, last form** (`creature_last_yabu.cpp`, `Bosses: NormalYabu2`, the object `DarkYabu2`): the scene after the monster calls him with the names `Whatever` and `Whatever2`. No link shows him, so `FindShownLater`
   loads him by his code. He appears at `PillarPoint2`, misses his amulet, makes ten wraiths, for whom one slash is enough now, and lifts his pillar (`RaisePillar`: the object `pillar2` hears its own name, and its links do the rest). When the wraiths are beaten he
   screams and throws a big ball of fire (it leaves his hand after 1.37 s, speed 37.5). It follows Vexx, flies straight on when it is nearer than 5, and bursts more than 30 from the middle. It takes 1 health. A kick or a ground blast only bursts it.
@@ -159,7 +159,7 @@ loses a life and starts again at the beginning of the level. A creature that die
 - After Yabu's death the level goes to `frontend\EndgameCinema`. That level has no starting point, so the port does not load it: the last picture stays.
 - After the last fall of the Sumo the links take the controller away and never give it back. The port gives it back when their scene ends, after 5 s (`vexxFreeIn` in `main.cpp`).
   **Inferred:** what does it in the original was not found.
-- The heart that the Sumo leaves was seen, but not taken, and the way out to `Lower_Island` was not tried.
+- The heart that the Sumo leaves leads back to the hub. His level's other way out, to `Lower_Island`, was not tried.
 - The fourth round of the Sumo, the monster and the last form were seen in the level only with a test program that gave Vexx health back; the last two also after skipping the forms before them.
 - Missing: the bosses of the arenas, the turning head of Rex, the small ones of a Goo Beast, the bending neck of a Sliph and the turning head of a Shark, the side branches of the lightning.
 - The throwing star of a Shadow Minion was tested only with made-up numbers.
