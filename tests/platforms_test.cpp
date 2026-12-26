@@ -265,7 +265,7 @@ static void TestLevelTime() {
   LevelTime time;
   CHECK(Near(time.Advance(0.5f), 0.5f) && !time.IsChanged());
   start(time, {Value("d", 1), Value("c", 1), Value("o", 0.1)});
-  CHECK(Near(time.Advance(0.5f), 0.05f) && time.IsChanged() && Near(time.Lost(), 0.45f));
+  CHECK(Near(time.Advance(0.5f), 0.05f) && Near(time.ForCameras(), 0.5f) && time.IsChanged() && Near(time.Lost(), 0.45f));
   time.Advance(0.5f); // the second is over, by the real time
   CHECK(!time.IsChanged() && Near(time.Advance(0.5f), 0.5f) && Near(time.Lost(), 0.9f));
   start(time, {Value("d", -1), Value("o", 0.5)}); // until the next one

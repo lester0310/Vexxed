@@ -32,6 +32,7 @@
 #include "game/spot_shadows.hpp"
 #include "input/camera_input.hpp"
 #include "input/input_script.hpp"
+#include "menu/countdowns.hpp"
 #include "menu/hud.hpp"
 #include "menu/menus.hpp"
 #include "menu/stage.hpp"
@@ -132,6 +133,7 @@ bool HandleEvents(bool& paused, vexxed::CameraInput& input) {
 }
 
 constexpr char kSplashScreen[] = "data/textures/frontend/splashscreen.tgax";
+constexpr int kTick = 5703; // the sound of a countdown: DefaultTimerSound in ResourceNames.cpp
 constexpr char kSaveMenu[] = "data/levels/frontend/memorycard/ingamesave/ingamesave.atr";
 constexpr char kPauseMenu[] = "data/levels/frontend/pause_screen/pause_screen.atr";
 // After 10 seconds it clears what was reached, and goes to the start of the program.
@@ -426,6 +428,7 @@ struct Scene {
   vexxed::ScreenFlashes flashes;
   vexxed::ScreenShakes shakes;
   vexxed::LevelTime time;
+  vexxed::Countdowns countdowns;
   Sky sky;
   struct Spots { // below characters and objects
     vexxed::SpotShadows all;
@@ -841,6 +844,8 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
       [&scene](std::size_t object, const vexxed::LinkEvent& event) {
         if (event.kind == vexxed::EventKind::TimeWarp)
           scene.time.Start(event.parameters);
+        else if (event.kind == vexxed::EventKind::Countdown)
+          scene.countdowns.Handle(object, event.parameters);
         else if (event.kind == vexxed::EventKind::ScreenShake)
           scene.shakes.Start(event.parameters, scene.reactions->Links().Get(object).position, AnyNumber);
         else if (event.kind == vexxed::EventKind::Camera && scene.shots)
@@ -1746,6 +1751,17 @@ void UpdateHud(Scene& scene, float passed) {
   values.isHidden = scene.stage && scene.stage->HasBars();
   scene.hud->Update(values, passed);
   scene.hud->Draw();
+
+  for (const auto& [owner, name] : scene.countdowns.Update(passed)) {
+    vexxed::LinkTrigger trigger;
+    trigger.kind = vexxed::CauseKind::Countdown;
+    trigger.name = name;
+    if (scene.reactions)
+      scene.reactions->Tell(owner, trigger);
+  }
+  if (scene.countdowns.TakeTick() && scene.sounds)
+    scene.sounds->player.Play(kTick);
+  scene.hud->Draw(scene.countdowns.Get());
 }
 
 // `saved`: from the levels before; empty: a new game
@@ -1905,6 +1921,7 @@ bool LoadSounds(vexxed::GameFiles& files, std::shared_ptr<vexxed::GameDisc> disc
     }
     sounds->first = static_cast<int>(number);
   } else if (options.HasMusic()) {
+    sounds->player.Load(kTick);
     sounds->first = vexxed::FindLevelMusic(
         options.level, [&](const std::string& name, std::string& message) { return files.Read(name, message); },
         [&](int number) { return sounds->files.ReadInfo(number, error); }, false);
@@ -2052,7 +2069,7 @@ void UpdateStage(Scene& scene, const vexxed::CameraControls& controls, float pas
   const Vector ahead{-usual[2][0], -usual[2][1], -usual[2][2]};
   const Vector eye = FlyingCamera::FromView(usual, 1).eye;
   const CameraShots::Shot own{eye, eye + ahead * Length(body.position - eye)};
-  auto shot = scene.shots->Update(passed, scene.reactions->Links(), own);
+  auto shot = scene.shots->Update(scene.time.ForCameras(), scene.reactions->Links(), own);
   if (!scene.shakes.IsEmpty()) {
     if (!shot)
       shot = own;
