@@ -93,7 +93,7 @@ if (VEXXED_GAME_CODE)
 endif ()
 
 enable_testing()
-foreach (test tree_archive texture film font game_text model character animation level flying_camera collision movement poles water frame_times view_area sound particles formula particle_world trail expression face mixer sound_player level_music vexx_sounds links link_runner level_effects level_links machines level_sounds screen_flash sky level_fog level_lights shadows input_script camera_path material_steps creatures hud_items pickups saved_games messages camera_shots level_menus widgets movie_picture movie_file movie_player movies sound_queue)
+foreach (test tree_archive texture film font game_text model character animation level flying_camera collision movement poles water frame_times view_area sound particles formula particle_world trail expression face mixer sound_player level_music vexx_sounds links link_runner level_effects level_links machines level_sounds screen_flash sky level_fog level_lights shadows input_script camera_path material_steps creatures hud_items pickups saved_games messages camera_shots level_menus hub widgets movie_picture movie_file movie_player movies sound_queue)
   add_executable(${test}_test tests/${test}_test.cpp)
   vexxed_target(${test}_test)
   target_link_libraries(${test}_test PRIVATE vexxed_archive)
