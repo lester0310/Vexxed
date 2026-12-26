@@ -175,8 +175,10 @@ public:
   int Counter(std::size_t object, int number) const; // its counter with this number, from 1, or 0 if it has none
   // Vexx begins to do something else. For the objects that links have fixed to him
   void ChangeVexxMode(std::string_view from, std::string_view to, Output& output);
-  // Whether the player moves Vexx. A scene can take the controller away from him, or let another object listen to it.
-  bool VexxListens() const { return m_vexx.object == kNone || m_objects[m_vexx.object].listens; }
+  // An event of the links that belong to his modes. They are followed where his animations are, and the level only does what concerns it.
+  void HappenToVexx(const LinkEvent& event, Output& output);
+  // Whether the player moves Vexx. A scene can take the controller away from him, let another object listen to it, or hide him.
+  bool VexxListens() const { return m_vexx.object == kNone || (m_objects[m_vexx.object].listens && !m_isVexxHidden); }
   // A heart that he has taken opens the menu that saves the game. The one in the first level disappears before that. True once.
   bool TakeSaveWish() { return std::exchange(m_wantsSave, false); }
   void LetVexxListen() { if (m_vexx.object != kNone) m_objects[m_vexx.object].listens = true; }
@@ -463,6 +465,7 @@ private:
   int m_minute = -1; // of the day, at the last update
   std::size_t m_ground = kNone;
   Visitor m_vexx; // kNone if he is not there
+  bool m_isVexxHidden = false; // by the event "Hide", until something shows him
   Output* m_output = nullptr; // only during a function
 };
 

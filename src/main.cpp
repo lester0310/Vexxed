@@ -1034,6 +1034,7 @@ public:
       if (m_scene.reactions)
         m_scene.reactions->ChangeVexxMode(change.previousName, change.name);
     }
+    LosePowers();
     // Punch3AltChargeHoldAdvance: once the smash will be strong
     const float charged = effects.charging;
     effects.charging = clip == vexxed::Clip::ChargeHold ? charged + passed : 0;
@@ -1056,6 +1057,11 @@ public:
       return m_scene.shakes.Start(event.parameters, m_scene.vexx->play.Get().position, AnyNumber);
     if (event.kind == vexxed::EventKind::Rumble)
       return m_scene.rumble.Start(event.parameters, {}, {});
+    if (event.kind == vexxed::EventKind::History || event.kind == vexxed::EventKind::Countdown) { // his powers have both
+      if (m_scene.reactions)
+        m_scene.reactions->HappenToVexx(event);
+      return;
+    }
     auto& effects = *m_scene.vexxEffects;
     for (const auto& start : vexxed::MakeEffects(*m_scene.links, effects.object, event)) {
       const auto number = effects.numbers.find(start.file);
@@ -1112,6 +1118,24 @@ private:
     blow.number = m_scene.vexxEffects->attack;
     StrikeAll(m_scene, blow);
     last = blow;
+  }
+  // The saved values 49 to 51 tell the level which power he has. The links that begin a power set them. Those of the modes in which it
+  // ends set them back; the port has no such modes, because he can move at once (LoseStonePowerupSetup and the others).
+  void LosePowers() {
+    using Vexx = vexxed::Vexx;
+    struct Kept { int item; Vexx::Power power; Vexx::Action begin; std::string_view end; };
+    static constexpr Kept kAll[] = {{49, Vexx::Power::Stone, Vexx::Action::GetStone, "lose_stone_powerup"},
+                                    {50, Vexx::Power::Swim, Vexx::Action::GetSwim, "lose_swim_powerup"},
+                                    {51, Vexx::Power::Glide, Vexx::Action::GetGlide, "lose_glide_powerup"}};
+    const Vexx& vexx = m_scene.vexx->play.Get();
+    for (const auto& [item, power, begin, end] : kAll) {
+      if (!m_scene.reactions || vexx.power == power || vexx.action == begin || m_scene.reactions->Links().Saved("data\\history\\game.hst", item) == 0)
+        continue;
+      vexxed::LinkTrigger change;
+      change.kind = vexxed::CauseKind::ModeChange;
+      change.name = end;
+      m_scene.vexxEffects->runner.Handle(change, *this);
+    }
   }
   void Name(std::string_view name) {
     vexxed::LinkTrigger trigger;
@@ -2099,7 +2123,8 @@ void KeepHeart(Scene& scene, vexxed::Menus* menus) {
   if (menus && std::exchange(scene.saving, Scene::Saving::Now) == Scene::Saving::Wanted)
     return menus->Open(kSaveMenu);
   scene.saving = Scene::Saving::No;
-  vexxed::Hub::Ask(scene.reactions->Links(), vexxed::Hub::Warp::WithHeart); // the links of the heart ask too, if the menu could save
+  if (!vexxed::Hub::AskWithHeart(scene.reactions->Links())) // the links of the heart ask too, if the menu could save
+    return; // a power
   scene.reactions->LeaveHeart(scene.vexxEffects->object);
   scene.reactions->Links().LetVexxListen();
   if (scene.stage)

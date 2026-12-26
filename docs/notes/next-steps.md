@@ -26,8 +26,9 @@ Vexx fell out of the level through its big door, and its last heart led to the h
 
 ## Next, in this order
 
-1. **Second world from start to finish.** The first level can be finished; nobody has tried another one as a whole. Take Dragonsreach: list its hearts, play each with a
-   script, and repair what stops him.
+1. **Second world from start to finish.** The first level can be finished; in Dragonsreach three of the four hearts can be
+   taken, most of them in parts so far ([dragonsreach.md](dragonsreach.md)). Missing: the way up to the claw with heart #19, and the ways on foot without
+   help. Then the next level in the same manner.
 2. **The two targets in `ac3`** (`DummyEnemy.atr`): he strikes at their place, and nothing happens. The ropes in Rib City work.
 3. **Rifts**: a closed one must be solid; a strip of ground is missing after one; the world behind it does not move.
 4. **The display**: the bar for the power of the claws, the name of a world when he enters it, the heart for 100 shards after a restart.

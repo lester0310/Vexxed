@@ -22,6 +22,7 @@ public:
   // The links ask for the hub like this. Values of the item kWarp
   enum class Warp { None, WithHeart, Alone };
   static void Ask(LevelLinks& links, Warp warp);
+  static bool AskWithHeart(LevelLinks& links); // only if he carries a new heart; returns whether he does
 
 private:
   bool m_isHub = false;
