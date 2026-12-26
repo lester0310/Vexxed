@@ -95,7 +95,7 @@ void LevelReactions::FindTouches(const vexxed::Vexx& vexx, LevelLinks::Visitor& 
   constexpr float kNear = 1.5f;
   const Vector ways[] = {{0, -kReach, 0}, vexx.Forward() * kReach, {0, kReach, 0}, Direction(vexx.velocity, {}) * kReach};
   for (const Solid& solid : m_solids) {
-    if (!solid.feelsTouch || !(solid.isGhost ? m_links.Get(solid.object).IsActive() : m_links.Get(solid.object).IsSolid()))
+    if (!(solid.feelsTouch || solid.hasMoved) || !(solid.isGhost ? m_links.Get(solid.object).IsActive() : m_links.Get(solid.object).IsSolid()))
       continue;
     const auto& box = m_scene.solids.Objects()[solid.solid];
     bool isNear = true;
@@ -113,13 +113,14 @@ void LevelReactions::FindTouches(const vexxed::Vexx& vexx, LevelLinks::Visitor& 
       for (const Vector& way : ways)
         if (!hit)
           hit = touch(height, way);
-    if (hit)
+    if (hit && solid.feelsTouch)
       visitor.touches.push_back({solid.object, hit->types});
   }
 }
 
 void LevelReactions::Update(float passed, const Vexx* vexx, float day) {
   m_visitor = {};
+  m_carried.reset();
   if (vexx) {
     m_visitor.object = vexx->object;
     m_visitor.middle = vexx->body.position;
@@ -172,8 +173,14 @@ void LevelReactions::ShowChange(std::size_t object) {
 void LevelReactions::Move(std::size_t object) {
   if (m_groupOf[object] != kNone)
     m_hasChanges = m_mustPlace[m_groupOf[object]] = true;
-  if (m_solidOf[object] != kNone)
-    m_scene.solids.Move(m_solids[m_solidOf[object]].solid, m_links.Get(object).place);
+  if (m_solidOf[object] != kNone) {
+    Solid& solid = m_solids[m_solidOf[object]];
+    const Matrix& place = m_links.Get(object).place;
+    if (object == m_visitor.ground)
+      m_carried = Multiply(Multiply(place, m_scene.solids.Objects()[solid.solid].inverse), m_carried.value_or(kNoChange));
+    solid.hasMoved = true;
+    m_scene.solids.Move(solid.solid, place);
+  }
   for (Effect& effect : m_effects)
     effect.isMoving = effect.isMoving || (effect.start.target == object && effect.start.MustMove());
 }

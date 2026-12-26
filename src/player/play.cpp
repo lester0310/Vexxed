@@ -19,6 +19,19 @@ void Play::Restart() {
   m_degreesRight = m_degreesUp = 0;
 }
 
+void Play::Carry(const Matrix& change) {
+  const Vector ahead = {std::sin(m_vexx.yaw), 0, std::cos(m_vexx.yaw)};
+  const float x = Dot({change[0][0], change[0][1], change[0][2]}, ahead), z = Dot({change[2][0], change[2][1], change[2][2]}, ahead);
+  const float turned = x == 0 && z == 0 ? 0 : std::remainder(std::atan2(x, z) - m_vexx.yaw, 2 * 3.14159265f);
+  for (Vector* const position : {&m_vexx.position, &m_last.position}) {
+    // His soles stand on the ground, and not his middle.
+    const Vector up = {0, Vexx::kSole, 0};
+    *position = Transform(change, *position - up) + up;
+  }
+  m_vexx.yaw += turned;
+  m_last.yaw += turned;
+}
+
 void Play::Update(const VexxSettings& settings, const SolidWorld& world, const VexxControls& controls,
                   const FollowControls& camera, float seconds) {
   m_waiting += seconds;

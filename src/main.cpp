@@ -925,6 +925,11 @@ void UpdateReactions(Scene& scene, float passed, const Mtx& view) {
   if (scene.vexx && scene.vexxEffects)
     vexx.emplace(vexxed::LevelReactions::Vexx{scene.vexx->play.Get(), scene.vexx->play.Place(), scene.vexxEffects->object});
   scene.reactions->Update(passed, vexx ? &*vexx : nullptr, scene.sky.clock.Fraction());
+  if (scene.reactions->Carried() && vexx) {
+    scene.vexx->play.Carry(*scene.reactions->Carried());
+    for (auto& place : scene.levelCharacters[scene.vexx->number].places) // MoveVexx was before
+      place = scene.vexx->play.Place();
+  }
   vexxed::Listener listener{{}, {view[0][0], view[0][1], view[0][2]}};
   for (std::size_t i = 0; i < 3; ++i) // where the camera is, or Vexx: GetListenerPosition in sounds_tail.cpp
     listener.position[i] = vexx ? vexx->body.position[i] : -(view[0][i] * view[0][3] + view[1][i] * view[1][3] + view[2][i] * view[2][3]);

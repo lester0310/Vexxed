@@ -61,6 +61,9 @@ public:
   // Before the frame is drawn. `day`: 0 is midnight, 0.5 noon
   void Update(float passed, const Vexx* vexx, float day);
 
+  // How the ground on which Vexx stands has moved in the last Update, or nothing if it has not
+  const std::optional<Matrix>& Carried() const { return m_carried; }
+
   // Without this, the level is silent. `sounds` must stay where it is.
   void SetSounds(LevelSounds* sounds) { m_sounds = sounds; }
   std::vector<int> SoundNumbers() const; // all that a link can play, to load them before
@@ -78,6 +81,7 @@ private:
   struct Solid {
     std::size_t object, solid;
     bool isGhost, feelsTouch;
+    bool hasMoved = false; // it may carry him
   };
   struct Effect {
     EffectStart start;
@@ -116,6 +120,7 @@ private:
   std::vector<Effect> m_effects;                      // those that belong to an object
   LevelLinks::Visitor m_visitor;
   LevelSounds* m_sounds = nullptr;
+  std::optional<Matrix> m_carried;
 };
 
 } // namespace vexxed

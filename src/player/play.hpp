@@ -18,6 +18,8 @@ public:
   void Update(const VexxSettings& settings, const SolidWorld& world, const VexxControls& controls,
               const FollowControls& camera, float seconds);
   void Restart();
+  // The ground under him has moved like this, and takes him along. The camera follows by itself.
+  void Carry(const Matrix& change);
 
   // What he began to do in the last Update, in order. There can be several, or none.
   struct Change {
