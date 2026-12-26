@@ -127,6 +127,18 @@ void LevelReactions::Feel(const ObjectBlow& strike) {
   trigger.other = strike.vexx;
   trigger.number = strike.attack;
   trigger.bits = strike.damage > 0 ? 1 : 2;
+  const auto tellDamage = [&](std::size_t object, float health) {
+    LinkTrigger damage = trigger;
+    damage.kind = CauseKind::Damaged;
+    damage.kinds = 9; // those of Vexx, from data\actors\jinx\jinx.atr
+    damage.health = health;
+    m_links.Tell(object, damage, *this);
+    damage.kind = CauseKind::Died;
+    if (health == 0)
+      m_links.Tell(object, damage, *this);
+  };
+  for (const auto& hit : m_targets.Strike(m_links, strike.from, strike.to, strike.radius, strike.number, strike.damage))
+    tellDamage(hit.object, hit.health);
   for (Solid& solid : m_solids) {
     if (!solid.feelsStrikes || solid.struck == strike.number)
       continue;
@@ -140,14 +152,7 @@ void LevelReactions::Feel(const ObjectBlow& strike) {
     if (solid.health <= 0 || strike.damage <= 0)
       continue;
     solid.health = std::max(solid.health - strike.damage, 0.0f);
-    LinkTrigger damage = trigger;
-    damage.kind = CauseKind::Damaged;
-    damage.kinds = 9; // those of Vexx, from data\actors\jinx\jinx.atr
-    damage.health = solid.health;
-    m_links.Tell(solid.object, damage, *this);
-    damage.kind = CauseKind::Died;
-    if (solid.health == 0)
-      m_links.Tell(solid.object, damage, *this);
+    tellDamage(solid.object, solid.health);
   }
 }
 

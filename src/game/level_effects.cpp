@@ -276,6 +276,8 @@ private:
     }
     if (const TextPart* shapes = actor->Find("cols"); shapes && ((out.kinds & LinkedLevel::kPickup) != 0 || LinkedLevel::IsFire(out)))
       ReadBalls(*shapes, out.balls);
+    else if (shapes && out.model.empty() && out.health > 0 && SameName(out.code, "Creature"))
+      ReadBalls(*shapes, out.targets);
     return type;
   }
 

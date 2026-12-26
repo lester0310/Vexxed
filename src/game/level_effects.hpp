@@ -80,6 +80,7 @@ struct LinkedLevel {
     float ground = 0;         // as in Level: the model of a character stands this much below its position
     std::vector<HotPoint> hotPoints;
     std::vector<Ball> balls; // only of pickups, and of Yabu's fire
+    std::vector<Ball> targets; // only of what has no model and feels blows, see blow_targets.hpp
     float gravity = 0;       // of the usual one. Only spares fall.
     TypeLinks links;
     std::optional<TextPart> creature; // all its settings, if its code starts with "Creature:" or "Bosses:"

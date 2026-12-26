@@ -9,6 +9,7 @@
 #include "audio/level_sounds.hpp"
 #include "collision/solid_world.hpp"
 #include "files/level.hpp"
+#include "game/blow_targets.hpp"
 #include "game/level_effects.hpp"
 #include "game/level_links.hpp"
 #include "game/screen_flash.hpp"
@@ -235,6 +236,7 @@ private:
   std::vector<Group> m_groups;
   std::vector<std::size_t> m_groupOf = std::vector<std::size_t>(m_scene.level.objects.size(), kNone); // of each object, in m_groups
   std::vector<std::size_t> m_solidOf = m_groupOf; // in m_solids
+  BlowTargets m_targets{m_scene.level};
   std::vector<Solid> m_solids;
   std::vector<bool> m_mustPlace; // groups whose places have changed
   bool m_hasChanges = false;

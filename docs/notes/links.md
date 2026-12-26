@@ -348,12 +348,16 @@ Vexx's blows are balls that go from one point to another, and reach objects as t
 `JHit`, and if it is solid. `Atta` has one bit for each kind of attack, the first for `Slash1` (see `AttackKind`): 111 are all slashes, the uppercut and the
 kicks, and 128 is the ground blast. Each attack counts once for each object. Shatterspheres, lids, windows and buttons work this way.
 
-- TODO: objects with health that is not a creature's: the causes `Damage` and `Died` do not come. Burning ropes need that.
 - `PostRB`: the finished picture is drawn eight times, turned by -3 to 2.25 degrees, each with an opacity of a quarter (`RadialBlurFullscreenEffectPS2.cpp`; the port's code
   is in `src/video/picture_effects.cpp`). `PostMB` (4 times) and `PostSH` (3 times) are missing.
 - `Damaged` and `Died`: also for objects that are not creatures, if they have `health` and a link for one of the two. Each blow of Vexx takes its damage from it. Seen:
-  the four ropes in Rib City; after each one a block comes down, and the four are a staircase. Not seen: the two targets (`DummyEnemy.atr`) in `ac3`. Fire and
+  the four ropes in Rib City; after each one a block comes down, and the four are a staircase. Fire and
   creatures do not damage objects yet, and the smallest damage that counts (`mindamage`) is not read.
+- The two targets (`DummyEnemy.atr`) in `ac3` are the eyes of the stone statue. They cannot be seen: they are creatures of the plain kind `Creature`
+  without a model, with health 1 and a ball with a radius of 1 m. The first blow on each lights the eye. After both, the mouth shows the wraith heart
+  of the statue (number 26). The port has them in `src/game/blow_targets.cpp`. Seen, with Vexx put in front of the eyes; the way up was not
+  tried. **Decision:** a target feels nothing more when its health is gone. The original would tell its links about more blows, until it is
+  removed, and one eye could count twice. That Vexx bounces off such an invisible creature is missing.
 - `TimeWarp`: shatterspheres slow the level down to a tenth while they tell something. In the original each object has its kind of time: the usual, that
   of the cameras (`Camera.cpp`), or the real one (`VexxTextMessage.cpp`, `GameHUD.cpp`, `CountdownDisplay.cpp`). TODO: the camera behind Vexx still has the
   usual one here.
