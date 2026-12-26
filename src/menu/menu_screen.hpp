@@ -3,6 +3,7 @@
 #pragma once
 
 #include "audio/level_sounds.hpp"
+#include "files/animation.hpp"
 #include "files/font.hpp"
 #include "files/game_files.hpp"
 #include "files/game_text.hpp"
@@ -66,12 +67,16 @@ private:
   void UseMemoryCard(std::size_t object, const LinkEvent& event) override;
 
   void LoadPictures();
+  void LoadModels(const ParticleEffects::Files& files);
+  void MoveCharacters(float seconds);
+  void ChangeLetters(float seconds);
   const Texture* GetPicture(const Widget& widget);
   const Letters* GetLetters(const std::string& name);
   const std::string& GetText(const std::string& file, int number);
   Widgets::Writing Write(const Widget& widget);
   void DrawPicture(const Widget& widget);
   void DrawText(const Widget& widget);
+  void DrawText(const Widget& widget, const std::string& font, float opacity);
 
   std::string m_name;
   GameFiles& m_files;
@@ -82,8 +87,21 @@ private:
   std::map<std::string, std::unique_ptr<Texture>> m_pictures;
   std::map<std::string, std::unique_ptr<Letters>> m_letters;
   std::map<std::string, GameTexts> m_texts;
+  struct Movement {
+    std::optional<Animation> animation;
+    std::vector<Matrix> bones;
+    float speed = 1, time = 0;
+  };
+  struct Translation { // of an Astaran text
+    std::string text;
+    float progress = 1;
+  };
+
   std::vector<PlacedModel> m_models; // there are none
-  std::vector<PlacedCharacter> m_characters;
+  std::vector<PlacedCharacter> m_characters; // the hearts
+  std::vector<std::vector<std::size_t>> m_characterObjects; // which objects look like each of them
+  std::vector<Movement> m_movements;         // of each of them
+  std::map<std::size_t, Translation> m_translations;
   SolidWorld m_solids;
   ParticleEffects m_effects;
   ScreenFlashes m_flashes;

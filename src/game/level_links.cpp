@@ -655,13 +655,29 @@ std::optional<bool> LevelLinks::Holds(std::size_t self, const LinkCondition& con
 
 std::vector<std::size_t> LevelLinks::FindTargets(LinkTarget target, std::uint32_t id, const std::string& name, std::size_t self,
                                                  std::uint32_t other) const {
+  const auto one = [](std::size_t object) { return object == kNone ? std::vector<std::size_t>() : std::vector{object}; };
+  const auto named = [&] {
+    const auto found = id == 0 ? m_byId.end() : m_byId.find(id);
+    return id == 0 ? self : found == m_byId.end() ? kNone : found->second;
+  };
   switch (target) {
     case LinkTarget::Object:
-    case LinkTarget::FingerChain: { // nothing has a finger yet
-      if (id == 0)
-        return {self};
-      const auto found = m_byId.find(id);
-      return found == m_byId.end() ? std::vector<std::size_t>() : std::vector{found->second};
+      return one(named());
+    case LinkTarget::FingerOfThis:
+      return one(m_objects[self].finger);
+    case LinkTarget::FingerOfObject:
+      return one(named() == kNone ? kNone : m_objects[named()].finger);
+    case LinkTarget::LevelFinger1:
+    case LinkTarget::LevelFinger2:
+    case LinkTarget::LevelFinger3:
+    case LinkTarget::LevelFinger4:
+    case LinkTarget::LevelFinger5:
+      return one(m_fingers[static_cast<std::size_t>(target) - static_cast<std::size_t>(LinkTarget::LevelFinger1)]);
+    case LinkTarget::FingerChain: {
+      std::vector<std::size_t> chain;
+      for (std::size_t next = named(); next != kNone && std::find(chain.begin(), chain.end(), next) == chain.end(); next = m_objects[next].finger)
+        chain.push_back(next);
+      return chain;
     }
     case LinkTarget::Other: // a cause without another object, such as Time, means the object itself
       return {other == 0 ? self : static_cast<std::size_t>(other - 1)};
@@ -678,7 +694,7 @@ std::vector<std::size_t> LevelLinks::FindTargets(LinkTarget target, std::uint32_
     case LinkTarget::Named:
       return m_level.FindTargets(target, id, name, self);
     default:
-      return {}; // fingers, and what was made or is fixed to something
+      return {}; // the camera, and what was made by or is fixed to another object
   }
 }
 
@@ -728,7 +744,9 @@ void LevelLinks::Apply(std::size_t self, const LinkEvent& event, std::size_t tar
   if (event.kind == EventKind::Group)
     return ChangeGroup(parameters, target);
   if (event.kind == EventKind::SpecialCase)
-    return DoSpecialCase(parameters);
+    return DoSpecialCase(parameters, FindSource(self, event, target, 0), target);
+  if (event.kind == EventKind::Finger)
+    return PointFinger(FindSource(self, event, target, 0), target, parameters);
 
   State next = object.state;
   switch (event.kind) {
@@ -882,10 +900,16 @@ void LevelLinks::ChangeGroup(const LinkParameters& parameters, std::size_t targe
 
 // CSpecialCaseLinkEvent::Apply in GameEvents.cpp. The pages of a menu lie behind each other: 10 hides those between two places, and
 // 11 shows them. 13 and 14 only keep levels in memory or free them, which the port does not need.
-// TODO: 0, 3, 4 and 7 to 9 choose a world and a heart in the inventory, 5 moves the credits.
-void LevelLinks::DoSpecialCase(const LinkParameters& parameters) {
+// 0, 3, 4 and 7 to 9 choose a world and a heart: see heart_choice.cpp.
+// TODO: 5 moves the credits.
+void LevelLinks::DoSpecialCase(const LinkParameters& parameters, std::size_t source, std::size_t target) {
   enum { kHidePlaces = 10, kShowPlaces = 11 };
   const int number = parameters.Integer("sc");
+  if (number == 0 || number == 3 || number == 4 || (number >= 7 && number <= 9)) {
+    if (source != kNone)
+      ChooseHeart(number, source, target);
+    return;
+  }
   if (number != kHidePlaces && number != kShowPlaces)
     return;
   const auto from = static_cast<float>(parameters.Number("a")), to = static_cast<float>(parameters.Number("b"));

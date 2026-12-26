@@ -1,6 +1,7 @@
 #include "menu_screen.hpp"
 
 #include "video/picture.hpp"
+#include "video/lights.hpp"
 #include "video/text.hpp"
 
 #include <dolphin/gx.h>
@@ -8,6 +9,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cmath>
 #include <cstdio>
 #include <set>
 #include <string_view>
@@ -15,7 +17,7 @@
 namespace vexxed {
 namespace {
 
-constexpr char kUsualFont[] = "data\\fonts\\jinx24font.fnt";
+constexpr char kUsualFont[] = "data\\fonts\\jinx24font.fnt", kAstaranFont[] = "data\\fonts\\astaran24font.fnt";
 
 Vector ToVector(const Widget::Color& color) {
   return {static_cast<float>(color[0]) / 255, static_cast<float>(color[1]) / 255, static_cast<float>(color[2]) / 255};
@@ -50,12 +52,14 @@ std::unique_ptr<MenuScreen> MenuScreen::Load(const std::string& name, GameFiles&
     return nullptr;
   MenuScreen& self = *screen;
   self.m_widgets.emplace(*self.m_level, [&self](const Widget& widget) { return self.Write(widget); });
-  static const std::vector<Matrix> kNoBones;
+  self.LoadModels(effectFiles);
   self.m_reactions = std::make_unique<LevelReactions>(LevelReactions::Scene{
       *self.m_level, self.m_models, self.m_characters, self.m_solids, self.m_effects, self.m_flashes,
-      [](std::size_t) -> const std::vector<Matrix>& { return kNoBones; }, [](std::size_t, const LinkedLevel::Mode&) {},
+      [&self](std::size_t character) -> const std::vector<Matrix>& { return self.m_movements[character].bones; }, [](std::size_t, const LinkedLevel::Mode&) {},
       [](const std::string&, const std::string&) {}, std::move(saved), [](std::size_t, const LinkEvent&, const Matrix&) {}, &self});
   self.Links().SetLanguage(language);
+  for (std::size_t i = 0; i < self.m_characterObjects.size(); ++i)
+    self.m_reactions->AddCharacters(i, self.m_characterObjects[i]);
   self.m_reactions->LoadEffects(effectFiles);
   if (sounds) {
     self.m_sounds.emplace(*sounds, true);
@@ -74,6 +78,8 @@ void MenuScreen::Update(float seconds, const LevelLinks::Buttons& buttons) {
   if (m_sounds)
     m_reactions->UpdateSounds({{0, 0, 0}, {1, 0, 0}});
   m_flashes.Update(seconds);
+  MoveCharacters(seconds);
+  ChangeLetters(seconds);
 }
 
 void MenuScreen::EndSounds() {
@@ -101,6 +107,8 @@ void MenuScreen::LoadPictures() {
   for (const Widget& widget : m_widgets->All()) {
     GetPicture(widget);
     GetLetters(widget.font);
+    if (widget.isAstaran)
+      GetLetters(kAstaranFont);
   }
   for (const LinkedLevel::Object& object : m_level->objects)
     for (const LinkSet* links : {&object.links, &object.type->links.links})
@@ -114,6 +122,69 @@ void MenuScreen::LoadPictures() {
             changed.picture = clean.substr(std::min(clean.find("data\\"), clean.size()));
             GetPicture(changed);
           }
+}
+
+// Only the hearts of the menus where the player chooses one are more than widgets. All of them look the same and beat together.
+void MenuScreen::LoadModels(const ParticleEffects::Files& files) {
+  std::map<std::string, std::size_t> numbers;
+  for (std::size_t i = 1; i < m_level->objects.size(); ++i) {
+    const LinkedLevel::Object& object = m_level->objects[i];
+    if (!object.type->isCharacter || object.type->widget)
+      continue;
+    const std::string& name = object.type->model;
+    const auto [place, isNew] = numbers.try_emplace(name, m_characters.size());
+    if (isNew) {
+      std::string error;
+      const auto file = m_files.Read(name, error);
+      auto character = file ? Character::Parse(*file, error) : std::nullopt;
+      if (!character) {
+        std::fprintf(stderr, "WARNING: %s is missing: %s\n", name.c_str(), error.c_str());
+        numbers.erase(place);
+        continue;
+      }
+      PlacedCharacter placed{std::move(*character), {}, {}, {}};
+      for (const std::string& texture : placed.character.textureNames)
+        placed.textures.push_back({{files.texture(texture, error).value_or(WhiteTexture())}, 0});
+      placed.vertices = placed.character.vertices;
+      Movement movement;
+      if (!object.type->modes.empty()) {
+        const LinkedLevel::Mode& mode = object.type->modes[0];
+        const auto animation = m_files.Read(mode.animation, error);
+        movement.animation = animation ? Animation::Parse(*animation, error) : std::nullopt;
+        if (movement.animation && movement.animation->bones != placed.character.bones.size())
+          movement.animation.reset();
+        movement.speed = mode.speed;
+      }
+      m_characters.push_back(std::move(placed));
+      m_movements.push_back(std::move(movement));
+      m_characterObjects.emplace_back();
+    }
+    m_characterObjects[place->second].push_back(i);
+  }
+}
+
+void MenuScreen::MoveCharacters(float seconds) {
+  for (std::size_t i = 0; i < m_characters.size(); ++i) {
+    Movement& movement = m_movements[i];
+    if (!movement.animation)
+      continue;
+    movement.time = std::fmod(movement.time + seconds * movement.speed, movement.animation->Length());
+    movement.bones = PoseBones(m_characters[i].character, *movement.animation, movement.time);
+    MoveVertices(m_characters[i].character, movement.bones, m_characters[i].vertices, nullptr);
+  }
+}
+
+// CAstaniTranslatingText::Update and Render
+void MenuScreen::ChangeLetters(float seconds) {
+  constexpr float kDuration = 0.77f;
+  for (const Widget& widget : m_widgets->All()) {
+    if (!widget.isAstaran)
+      continue;
+    Translation& translation = m_translations[widget.object];
+    translation.progress = std::min(translation.progress + seconds / kDuration, 1.0f);
+    if (std::string text = Write(widget).text; text != translation.text)
+      translation = {std::move(text), 0};
+  }
 }
 
 const Texture* MenuScreen::GetPicture(const Widget& widget) {
@@ -197,19 +268,27 @@ void MenuScreen::Draw(float seconds, bool everything) {
   std::erase_if(order, [&](std::size_t i) { return !Links().Get(m_widgets->All()[i].object).IsDrawn(); });
   for (const std::size_t i : order)
     DrawPicture(m_widgets->All()[i]);
-  // CFont::PrintString only collects the texts. They are drawn after all the pictures, so none ever covers a text.
-  for (const std::size_t i : order)
-    DrawText(m_widgets->All()[i]);
-
-  // The effects are in the space of the level, of which the screen shows 64 x 48 units.
+  // The hearts and the effects are in the space of the level, of which the screen shows 64 x 48 units.
   constexpr float kHalfWidth = 32, kHalfHeight = 24, kFar = 200;
   Mtx44 projection;
   const float half = kHalfHeight * PictureShape(), side = std::max(half, kHalfWidth);
   C_MTXOrtho(projection, kHalfHeight, -kHalfHeight, -side, side, 1, 2 * kFar);
-  GXSetProjection(projection, GX_ORTHOGRAPHIC);
-  GXSetViewport(0, 0, kScreenWidth, kScreenHeight, 0, 1);
-  GXSetScissor(0, 0, static_cast<u32>(kScreenWidth), static_cast<u32>(kScreenHeight));
   Mtx view = {{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, -kFar}};
+  const auto setUpCamera = [&] {
+    GXSetProjection(projection, GX_ORTHOGRAPHIC);
+    GXSetViewport(0, 0, kScreenWidth, kScreenHeight, 0, 1);
+    GXSetScissor(0, 0, static_cast<u32>(kScreenWidth), static_cast<u32>(kScreenHeight));
+  };
+  setUpCamera();
+  if (!m_characters.empty()) {
+    SetLights(Links().Lights(), view);
+    DrawModels({}, m_characters, view, 0, true); // everything: the camera has no depth, so nothing is outside
+  }
+  // CFont::PrintString only collects the texts. They are drawn after all the pictures, so none ever covers a text.
+  for (const std::size_t i : order)
+    DrawText(m_widgets->All()[i]);
+
+  setUpCamera();
   m_effects.Update(seconds, view);
   m_effects.Draw(view, 0, everything);
   for (const ScreenFlash& flash : m_flashes.Get())
@@ -239,14 +318,23 @@ void MenuScreen::DrawPicture(const Widget& widget) {
   }
 }
 
-// CWidget::RenderText
 void MenuScreen::DrawText(const Widget& widget) {
+  if (!widget.isAstaran)
+    return DrawText(widget, widget.font, Links().Get(widget.object).opacity);
+  const float progress = m_translations[widget.object].progress;
+  if (progress < 1)
+    DrawText(widget, kAstaranFont, 1 - progress);
+  if (progress > 0)
+    DrawText(widget, "", progress);
+}
+
+// CWidget::RenderText
+void MenuScreen::DrawText(const Widget& widget, const std::string& font, float opacity) {
   const Widgets::Writing writing = Write(widget);
-  if (!writing.font)
+  const Letters* letters = writing.text.empty() ? nullptr : GetLetters(font);
+  if (!letters)
     return;
   const Widget::Box box = m_widgets->Place(widget, Links());
-  const float opacity = Links().Get(widget.object).opacity;
-  const Letters* letters = GetLetters(widget.font);
   const auto [width, height] = Widgets::LetterSize(widget, Links());
   constexpr Widget::Color kWhite{255, 255, 255}, kUnset{};
   // Without a color below, the original takes white for all of it.
