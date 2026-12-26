@@ -287,6 +287,7 @@ private:
   bool FitsButtons(const LinkParameters& cause) const;
   std::optional<bool> HoldsForConsole(const LinkCondition& condition) const;
   void SetHistory(const std::string& file, int item, int value, bool isQuiet);
+  void DoSpecialCase(const LinkParameters& parameters);
   void ChangeGroup(const LinkParameters& parameters, std::size_t target);
   void ResetHistory(const std::string& file, int item, bool isQuiet); // item 0: the whole file
 

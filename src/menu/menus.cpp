@@ -102,8 +102,6 @@ void Menus::CloseAll() {
 void Menus::Change(const Request& request) {
   const auto& [actions, options, wanted, entrance] = request.change;
   const auto from = std::find_if(m_screens.begin(), m_screens.end(), [&](const auto& screen) { return screen.get() == request.from; });
-  if (request.from && from == m_screens.end())
-    return; // it was closed in the same moment
   if ((actions & kForget) != 0)
     m_pending.clear();
   if ((actions & kRemember) != 0 && !wanted.empty())
@@ -111,8 +109,10 @@ void Menus::Change(const Request& request) {
   if ((actions & kRememberThis) != 0 && request.from)
     m_pending.push_back(request.from->Name());
   if ((actions & kClose) != 0) {
-    if (from != m_screens.end() || !m_screens.empty())
-      Close(from != m_screens.end() ? static_cast<std::size_t>(from - m_screens.begin()) : m_screens.size() - 1);
+    if (from != m_screens.end())
+      Close(static_cast<std::size_t>(from - m_screens.begin()));
+    else if (!request.from && !m_screens.empty())
+      Close(m_screens.size() - 1);
   }
   if ((actions & (kReplace | kReplaceAll | kOnTop)) == 0)
     return;

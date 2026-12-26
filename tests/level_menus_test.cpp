@@ -96,6 +96,25 @@ static void TestGroups() {
   CHECK(menu.links->Get(2).IsDrawn() && menu.links->Get(3).IsDrawn() && menu.links->Get(3).isGroupRunning);
 }
 
+static void TestPages() {
+  Menu menu;
+  const auto page = [](int number, const std::string& name) {
+    return LinkOf(Cause("Name", {Words("name", name)}), {To("jscase", 1, {Value("sc", number), Value("a", 20), Value("b", 30)})});
+  };
+  menu.Add({page(10, "hide"), page(11, "show")});
+  menu.Add({}).position = {0, 0, 24};
+  menu.Add({}).position = {0, 0, 5};
+  menu.Step();
+  LinkTrigger name;
+  name.kind = CauseKind::Name;
+  name.name = "hide";
+  menu.links->TellAll(name, menu.log);
+  CHECK(!menu.links->Get(2).IsActive() && menu.links->Get(3).IsActive());
+  name.name = "show";
+  menu.links->TellAll(name, menu.log);
+  CHECK(menu.links->Get(2).IsActive());
+}
+
 static void TestMemoryCard() {
   Menu menu;
   const auto answer = [](int actions, int results) { return Cause("MemU", {Value("c", actions), Value("s", results)}); };
@@ -136,6 +155,7 @@ static void TestNewGame() {
 int main() {
   TestButtonsAndFocus();
   TestGroups();
+  TestPages();
   TestMemoryCard();
   TestNewGame();
   if (failures == 0)

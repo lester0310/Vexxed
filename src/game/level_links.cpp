@@ -643,6 +643,8 @@ void LevelLinks::Apply(std::size_t self, const LinkEvent& event, std::size_t tar
 
   if (event.kind == EventKind::Group)
     return ChangeGroup(parameters, target);
+  if (event.kind == EventKind::SpecialCase)
+    return DoSpecialCase(parameters);
 
   State next = object.state;
   switch (event.kind) {
@@ -788,6 +790,24 @@ void LevelLinks::ChangeGroup(const LinkParameters& parameters, std::size_t targe
       next.isGroupRunning = (actions & 128) == 0 && (actions & 5) != 0;
     if ((actions & (17 | 34 | 128)) != 0)
       next.isGroupShown = (actions & 128) == 0 && (actions & 17) != 0;
+    ChangeState(i, next);
+  }
+}
+
+// CSpecialCaseLinkEvent::Apply in GameEvents.cpp. The pages of a menu lie behind each other: 10 hides those between two places, and
+// 11 shows them. 13 and 14 only keep levels in memory or free them, which the port does not need.
+// TODO: 0, 3, 4 and 7 to 9 choose a world and a heart in the inventory, 5 moves the credits.
+void LevelLinks::DoSpecialCase(const LinkParameters& parameters) {
+  enum { kHidePlaces = 10, kShowPlaces = 11 };
+  const int number = parameters.Integer("sc");
+  if (number != kHidePlaces && number != kShowPlaces)
+    return;
+  const auto from = static_cast<float>(parameters.Number("a")), to = static_cast<float>(parameters.Number("b"));
+  for (std::size_t i = 0; i < m_objects.size(); ++i) {
+    State next = m_objects[i].state;
+    if (next.isRemoved || next.position[2] < from || next.position[2] > to || i == m_vexx.object)
+      continue;
+    next.hiddenFor = number == kHidePlaces ? -1.0f : 0.0f;
     ChangeState(i, next);
   }
 }
