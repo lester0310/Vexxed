@@ -143,7 +143,7 @@ static void TestTouches() {
   Scene scene;
   LinkedLevel::Type platform;
   platform.kinds = 257;
-  const Parts parts = {LinkOf(Cause("Collided", {Value("many", 4)}), {Event("CounterE", {Value("a", 2), Value("v", 1)})}),
+  const Parts parts = {LinkOf(Cause("Collided", {Value("many", 4)}), {Event("CounterE", {Value("a", 1), Value("v", 1)})}),
                        LinkOf(Cause("Embarked by"), {Sound()}), LinkOf(Cause("Disembarked by"), {Event("Turn invisible")})};
   platform.counters = 1;
   scene.Add(parts, "Actor", platform);
@@ -170,7 +170,7 @@ static void TestCountersAndTimers() {
   Scene scene;
   LinkedLevel::Type type;
   type.counters = 2;
-  const auto count = [](int action, int value) { return Event("CounterE", {Value("n", 2), Value("a", action), Value("v", value)}); };
+  const auto count = [](int action, int value) { return Event("CounterE", {Value("n", 2), Value("a", action - 1), Value("v", value)}); };
   const auto counted = [](int value) { return Cause("Counter", {Value("n", 2), Value("c", 0), Value("v", value)}); };
   scene.Add({LinkOf(Cause("Setup"), {count(1, 5)}), LinkOf(counted(5), {Event("Timer", {Value("t", 0.5)})}),
              LinkOf(Cause("Timer expired"), {count(2, 1), count(6, 0)}), LinkOf(counted(6), {Sound(), Event("Turn off")}),
@@ -283,7 +283,7 @@ static void TestDoors() {
                                    door(0x80, "a.atr"), door(0x10, "menu.atr"), door(0x40, "early.atr"), door(1, "")})});
   next.links = std::make_unique<LevelLinks>(next.level, 1, scene.links->Saved());
   next.Step();
-  CHECK(next.links->Saved().at({"$\\data\\a.hst", 3}) == 8);
+  CHECK(next.links->Saved().at({"data\\a.hst", 3}) == 8);
   CHECK(next.log.doors == std::vector<std::string>({"a.atr>Cellar"})); // menus and levels in the background are no doors
 }
 

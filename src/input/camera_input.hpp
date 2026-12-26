@@ -17,12 +17,14 @@ public:
 
   static const char* Help();
   static const char* PlayHelp();
+  static const char* MenuHelp();
 
   void Handle(const SDL_Event& event);
 
   // The mouse turns the camera without a button, and its pointer is hidden. Escape or another window sets it free, and a click
   // into the window catches it again.
   void CatchMouse(bool isCaught);
+  void AllowCatching(bool isAllowed) { m_catchesMouse = isAllowed; }
 
   // What the player asks for at this moment. Call it once for each frame.
   CameraControls Read();
@@ -32,7 +34,7 @@ private:
   std::bitset<SDL_SCANCODE_COUNT> m_held; // the keys, by their place on the keyboard
   float m_mouseRight = 0, m_mouseUp = 0;  // since the last frame, in degrees
   float m_wheel = 0;
-  bool m_reset = false, m_walls = false, m_view = false, m_playing = false, m_times = false, m_jump = false, m_attack = false; // pressed since the last frame
+  bool m_reset = false, m_walls = false, m_view = false, m_playing = false, m_times = false, m_jump = false, m_attack = false, m_confirm = false; // pressed since the last frame
   unsigned m_buttons = 0;                 // that were held on the controller in the last frame
 };
 

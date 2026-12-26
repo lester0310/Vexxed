@@ -4,6 +4,8 @@
 # status: "todo", "doing", "waiting" (needs something else first) or "done"
 #   waiting needs a note that says what it waits for
 #   done    needs a date (done = "YYYY-MM-DD") and a proof: how it was checked
+#
+# now = true marks the milestone that is worked on most. Without it, the first unfinished one counts as the current one.
 
 [[milestone]]
 id = "setup"
@@ -95,8 +97,8 @@ goal = "The port has its own clean and fast version of the game's code, and it p
 
   [[milestone.task]]
   title = "Write the other parts of the game, one by one"
-  status = "todo"
-  note = "Each part is written after the original, and compared with it where the original can run."
+  status = "doing"
+  note = "Each part is written after the original, and compared with it where the original can run. Written so far: movement, camera, attacks, climbing, swimming, links, machines, particles, sounds, faces, the sky and four kinds of enemies."
 
 [[milestone]]
 id = "files"
@@ -123,7 +125,7 @@ goal = "The game loads its files from a disc image that the player chooses."
   [[milestone.task]]
   title = "Convert the byte order of each file type"
   status = "doing"
-  note = "Done: 2,832 textures, 11 moving textures, 6 fonts, 151 text files, all 1,306 fixed models, all 100 models with a skeleton, all animations, the ground, objects and characters of the levels, the collision of all 1,305 fixed models, all 4,793 sounds that are on the disc, all particle effects, all 72 trails, all facial expressions, and the links that say what reacts to what in 17,577 objects. Missing: movies and saved games."
+  note = "Done: 2,832 textures, 11 moving textures, 6 fonts, 151 text files, all 1,306 fixed models, all 100 models with a skeleton, all animations, the ground, objects and characters of the levels, the collision of all 1,305 fixed models, all 4,793 sounds that are on the disc, all particle effects, all 72 trails, all facial expressions, and the links that say what reacts to what in 17,577 objects. The movies are read, too. Missing: the original's saved games on a memory card."
 
 [[milestone]]
 id = "title"
@@ -138,41 +140,92 @@ goal = "The game starts and shows its title screen and menus."
   [[milestone.task]]
   title = "Textures, materials and render stages"
   status = "doing"
-  note = "Fixed models are drawn with their textures and baked light, and characters move with their animations under a simple lamp. Moving textures such as water play, and reflections, masks and details are drawn. Missing: the lights of the game, shadows and fog. Not compared with the original yet."
+  note = "Fixed models are drawn with their textures and baked light, and characters move with their animations. The lights and the fog of each level work and change with the time of day, Vexx has a shadow in his shape, and others have round ones. Moving textures such as water play, and reflections, masks and details are drawn. Missing: menus and texts as bright as in the original, and the fog of portals. Not compared with the original yet."
 
   [[milestone.task]]
   title = "Controller and keyboard input"
   status = "doing"
-  note = "Keyboard, mouse and controller fly the camera through the levels. Missing: the controls of the game itself, and a way to change them."
+  note = "Vexx is played with keyboard and mouse or a controller, and the camera can also fly freely. Missing: a way to change the controls."
 
   [[milestone.task]]
   title = "Title screen and menus work"
-  status = "todo"
+  status = "doing"
+  note = "The port starts with the legal screen, title and main menu. New game, load, options, pause menu and quit work, tried with recorded input. Missing: the inventory's hearts and worlds. Not compared with the original yet."
 
 [[milestone]]
 id = "level"
 title = "First level playable"
+now = true
 goal = "One level can be played from start to finish."
 
   [[milestone.task]]
   title = "A level loads and is drawn"
   status = "doing"
-  note = "vexxed --level draws the ground, the visible objects and the characters of 89 levels; 17 more are menus and displays that need the menu code. Vexx goes from level to level through 106 entrances. The sky changes with the time of day, and water and clouds move. Missing: fog, lights, and loading through the game's own code."
+  note = "vexxed --level draws the ground, the visible objects and the characters of 89 levels; 17 more are menus and displays that need the menu code. Vexx goes from level to level through 106 entrances. The sky changes with the time of day, and water and clouds move. Missing: loading through the game's own code."
 
   [[milestone.task]]
   title = "Characters are animated"
   status = "doing"
-  note = "944 characters stand in the levels and play their first animation. Vexx changes smoothly between his. Faces move: Vexx blinks and changes his expression with his animations, and other characters show the expressions of theirs. The links of a level can change their animation. Missing: expressions started by a level, and the code that decides what each character does."
+  note = "944 characters stand in the levels and play their first animation. Vexx changes smoothly between his. Faces move: Vexx blinks and changes his expression with his animations, and other characters show the expressions of theirs. The links of a level can change their animation. Four kinds of enemies decide themselves what they do. Missing: the same for all other characters, and expressions started by a level."
 
   [[milestone.task]]
-  title = "Movement, camera and collision"
-  status = "doing"
-  note = "The solid surfaces of all levels are read, with a hit test that follows the game's own. Vexx walks, runs, crouches, jumps (also far, high and from wall to wall), hangs on ledges and pulls himself up, climbs walls, moves along bars, climbs the 124 poles of 29 levels, attacks in all his ways without the powers of his suits, swims at the surface and under water, dives, leaps to the shore, drowns without air, falls, lands and slides on them, with the friction of each material, with the game's own rules and numbers, and a camera follows him. Levels react to him: doors open, platforms and lifts carry him, and objects appear and vanish. Doors lead to the next level, and what was changed before stays changed. Lifts, wheels and platforms follow their paths or are moved by machines, and carry Vexx and the camera. Missing: platforms that sink under his weight, currents in water, water that is turned on or off, the swim suit, gliding, the hits of his attacks, and the simple shapes around characters."
+  title = "Vexx runs, jumps, hangs on ledges and climbs"
+  status = "done"
+  done = "2026-12-26"
+  proof = "tests/movement_test.cpp and tests/poles_test.cpp pass, and it was played in the levels: walls, nets, bars, the 124 poles of 29 levels, and the friction of each material. Not compared side by side with the original yet"
 
   [[milestone.task]]
-  title = "Enemies, particles and effects"
+  title = "Vexx swims and dives"
+  status = "done"
+  done = "2026-12-25"
+  proof = "tests/water_test.cpp passes, and it was played: at the surface, under water, leaping to the shore, and drowning without air. The swim suit belongs to the suits below"
+
+  [[milestone.task]]
+  title = "Vexx attacks"
+  status = "done"
+  done = "2026-12-26"
+  proof = "All attacks without a suit work, with their effects, and hit enemies: tests/movement_test.cpp and tests/creatures_test.cpp pass"
+
+  [[milestone.task]]
+  title = "Doors lead to the next level"
+  status = "done"
+  done = "2026-12-25"
+  proof = "123 pairs of level and entrance were tried: 106 open and Vexx stays there, and the other 17 are menus, movies or not on the disc"
+
+  [[milestone.task]]
+  title = "The camera follows Vexx"
   status = "doing"
-  note = "Particle effects and the trails behind fast things are calculated and drawn, and levels show those that they have from the start, such as the light of lanterns. Vexx's own effects start with his animations and actions, such as jumps and attacks, and links start those of a level later. Podlings, Puggles, Flymbees and Hulks walk around, attack Vexx and can be beaten, which are 452 creatures; he loses health and dies. Missing: about ten other kinds, bosses, and hearts on the screen."
+  note = "It follows him everywhere, stays out of walls, and turns with the mouse or stick. Missing: the special view of the ground blast, and cameras that a level places."
+
+  [[milestone.task]]
+  title = "Levels react to Vexx"
+  status = "doing"
+  note = "Doors open, lifts and platforms follow their paths and carry him, machines turn, objects appear and vanish, and what was changed stays changed. Missing: platforms that sink under his weight, rods of machines, sliding along paths, currents, and water that is turned on or off."
+
+  [[milestone.task]]
+  title = "Particles and effects"
+  status = "doing"
+  note = "Particle effects and the trails behind fast things are calculated and drawn. Vexx's own effects start with his animations and actions, and links start those of a level. Missing: shaking of the picture and the controller."
+
+  [[milestone.task]]
+  title = "Podlings, Puggles, Flymbees and Hulks fight"
+  status = "done"
+  done = "2026-12-26"
+  proof = "tests/creatures_test.cpp passes, and all 452 of them were run in all levels, alone and with Vexx near them (docs/notes/creatures.md)"
+
+  [[milestone.task]]
+  title = "The other enemies and the bosses"
+  status = "todo"
+  note = "About ten other kinds still only stand there, and beaten enemies do not come back."
+
+  [[milestone.task]]
+  title = "Health, hearts and lives"
+  status = "doing"
+  note = "Vexx has a health of 6, is hurt, dies and starts again. Missing: hearts on the screen, collecting them, and lives."
+
+  [[milestone.task]]
+  title = "Suits and gliding"
+  status = "todo"
 
   [[milestone.task]]
   title = "Compare the level with the original in Dolphin"
@@ -186,19 +239,22 @@ goal = "The game can be finished, with sound, saves and movies."
   [[milestone.task]]
   title = "Sound effects and music"
   status = "doing"
-  note = "Vexxed has its own mixer. Levels play their music by day, and Vexx his steps, on 11 kinds of ground, and his voice, jumps, landings and slides. Objects of a level have sounds with distance and side. Missing: sounds of enemies, night music, music that follows an introduction, and volume settings."
+  note = "Vexxed has its own mixer. Levels play their music by day, and Vexx his steps, on 11 kinds of ground, and his voice, jumps, landings and slides. Objects of a level have sounds with distance and side. Missing: sounds of enemies, night music, and music that follows an introduction."
 
   [[milestone.task]]
   title = "Save and load"
-  status = "todo"
+  status = "doing"
+  note = "Four games and the options are saved in text files of the port and loaded from the menus. Missing: the played time, and saving inside a level is not tried."
 
   [[milestone.task]]
   title = "Movies"
-  status = "todo"
+  status = "doing"
+  note = "All five movies play with their sound in step, in five languages, can be skipped, and start where the menus ask for them. Not compared with the original yet."
 
   [[milestone.task]]
   title = "Every level loads"
-  status = "todo"
+  status = "doing"
+  note = "89 levels are drawn, and 106 entrances lead to levels that can be played. 17 more are menus and displays that need the menu code."
 
   [[milestone.task]]
   title = "Finish the game from start to end"

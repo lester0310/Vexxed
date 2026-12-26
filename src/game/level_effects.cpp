@@ -149,6 +149,8 @@ private:
     if (CleanFileName(out.code).starts_with("creature:"))
       out.creature = *actor;
     type.light = LevelLight::OfKind(out.code);
+    if (SameName(out.code, "Widget"))
+      out.widget = *actor;
     if (const TextPart* model = actor->Find("actor_mesh"); model && !model->text.empty())
       out.model = FileName(model->text);
     out.isCharacter = out.model.ends_with(".atf");
@@ -233,6 +235,11 @@ private:
       object.shadow.Apply(*settings);
       if (type->shared->creature)
         object.creature = *settings;
+      if (type->shared->widget)
+        object.widget = *settings;
+      object.group = static_cast<int>(std::clamp(ReadNumber(*settings, "a_gn", 0), 0.0, 255.0));
+      if (settings->Find("counters"))
+        object.counters = static_cast<int>(std::clamp(ReadNumber(*settings, "counters", 0), 0.0, 1000.0));
     }
     if (type->shared->code == "Deity") {
       m_level.fog = type->fog;

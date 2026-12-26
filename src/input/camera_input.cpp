@@ -28,6 +28,12 @@ const char* CameraInput::PlayHelp() {
          "              X solid surfaces\n";
 }
 
+const char* CameraInput::MenuHelp() {
+  return "In the menus:\n"
+         "  Keyboard    arrow keys choose, Enter or Space selects, Escape or Backspace goes back; while playing, Escape or Enter pauses\n"
+         "  Controller  D-pad or left stick chooses, A selects, B goes back, Start begins and pauses\n";
+}
+
 void CameraInput::CatchMouse(bool isCaught) {
   if (isCaught == m_hasMouse || (isCaught && !m_catchesMouse))
     return;
@@ -51,6 +57,7 @@ void CameraInput::Handle(const SDL_Event& event) {
     m_playing = m_playing || event.key.scancode == SDL_SCANCODE_P;
     m_times = m_times || event.key.scancode == SDL_SCANCODE_F;
     m_jump = m_jump || event.key.scancode == SDL_SCANCODE_SPACE;
+    m_confirm = m_confirm || event.key.scancode == SDL_SCANCODE_RETURN || event.key.scancode == SDL_SCANCODE_KP_ENTER;
     m_attack = m_attack || event.key.scancode == SDL_SCANCODE_E;
     break;
   case SDL_EVENT_KEY_UP:
@@ -101,11 +108,25 @@ CameraControls CameraInput::Read() {
   controls.jumpHeld = m_held[SDL_SCANCODE_SPACE];
   controls.crouchHeld = m_held[SDL_SCANCODE_Q]; // Ctrl would clash with shortcuts of macOS
   controls.attack = m_attack;
+  controls.confirm = m_confirm || m_jump;
   controls.attackHeld = m_held[SDL_SCANCODE_E];
   controls.swim = controls.attackHeld ? 1.0f : 0.0f; // one key for both: he cannot attack in the water
   controls.slowly = controls.fast;
+  const auto hold = [&](bool isHeld, std::uint32_t button) { controls.menu |= isHeld ? button | MenuButton::kAny : 0; };
+  hold(m_held[SDL_SCANCODE_LEFT] || m_held[SDL_SCANCODE_A], MenuButton::kLeft);
+  hold(m_held[SDL_SCANCODE_RIGHT] || m_held[SDL_SCANCODE_D], MenuButton::kRight);
+  hold(m_held[SDL_SCANCODE_UP] || m_held[SDL_SCANCODE_W], MenuButton::kUp);
+  hold(m_held[SDL_SCANCODE_DOWN] || m_held[SDL_SCANCODE_S], MenuButton::kDown);
+  hold(m_held[SDL_SCANCODE_RETURN], MenuButton::kA | MenuButton::kStart);
+  hold(m_held[SDL_SCANCODE_SPACE], MenuButton::kA);
+  hold(m_held[SDL_SCANCODE_ESCAPE] || m_held[SDL_SCANCODE_BACKSPACE], MenuButton::kB | MenuButton::kBack);
+  hold(m_held[SDL_SCANCODE_ESCAPE], MenuButton::kPause);
+  hold(m_held[SDL_SCANCODE_X], MenuButton::kX);
+  hold(m_held[SDL_SCANCODE_Y], MenuButton::kY);
+  hold(m_held[SDL_SCANCODE_Q], MenuButton::kL);
+  hold(m_held[SDL_SCANCODE_E], MenuButton::kR);
   m_mouseRight = m_mouseUp = m_wheel = 0;
-  m_reset = m_walls = m_view = m_playing = m_times = m_jump = m_attack = false;
+  m_reset = m_walls = m_view = m_playing = m_times = m_jump = m_attack = m_confirm = false;
 
   PADStatus pads[PAD_CHANMAX];
   PADRead(pads);
@@ -127,6 +148,22 @@ CameraControls CameraInput::Read() {
     controls.attackHeld = controls.attackHeld || (pad.button & PAD_BUTTON_B) != 0;
     controls.swim = std::max({controls.swim, std::min(pad.triggerRight / kTrigger, 1.0f), (pad.button & PAD_TRIGGER_R) != 0 ? 1.0f : 0.0f});
     buttons = pad.button;
+    const auto press = [&](unsigned button, std::uint32_t menu) { hold((pad.button & button) != 0, menu); };
+    press(PAD_BUTTON_LEFT, MenuButton::kLeft);
+    press(PAD_BUTTON_RIGHT, MenuButton::kRight);
+    press(PAD_BUTTON_UP, MenuButton::kUp);
+    press(PAD_BUTTON_DOWN, MenuButton::kDown);
+    press(PAD_BUTTON_A, MenuButton::kA);
+    press(PAD_BUTTON_B, MenuButton::kB | MenuButton::kBack);
+    press(PAD_BUTTON_X, MenuButton::kX);
+    press(PAD_BUTTON_Y, MenuButton::kY);
+    press(PAD_BUTTON_START, MenuButton::kStart);
+    press(PAD_TRIGGER_L, MenuButton::kL);
+    press(PAD_TRIGGER_R, MenuButton::kR);
+    hold(pad.stickX < -kStick / 2, MenuButton::kStickLeft);
+    hold(pad.stickX > kStick / 2, MenuButton::kStickRight);
+    hold(pad.stickY > kStick / 2, MenuButton::kStickUp);
+    hold(pad.stickY < -kStick / 2, MenuButton::kStickDown);
   }
   const unsigned pressed = buttons & ~m_buttons;
   m_buttons = buttons;
@@ -134,6 +171,7 @@ CameraControls CameraInput::Read() {
   controls.changeWalls = controls.changeWalls || (pressed & PAD_BUTTON_B) != 0;
   controls.changeView = controls.changeView || (pressed & PAD_BUTTON_X) != 0;
   controls.changePlaying = controls.changePlaying || (pressed & PAD_BUTTON_START) != 0;
+  controls.confirm = controls.confirm || (pressed & PAD_BUTTON_START) != 0;
   controls.jump = controls.jump || (pressed & PAD_BUTTON_A) != 0;
   controls.attack = controls.attack || (pressed & PAD_BUTTON_B) != 0;
   return controls;

@@ -7,7 +7,7 @@
 *A native port of **Vexx** for Windows, Linux and macOS*
 
 ![Status](https://img.shields.io/badge/Status-Early%20development-orange?style=flat-square)
-![Progress](https://img.shields.io/badge/Tasks%20done-12%20%2F%2038-d29922?style=flat-square)
+![Progress](https://img.shields.io/badge/Tasks%20done-17%20%2F%2047-d29922?style=flat-square)
 ![Playable](https://img.shields.io/badge/Playable-Not%20yet-d1242f?style=flat-square)
 ![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20Linux%20%7C%20macOS-6a5acd?style=flat-square)
 ![Language](https://img.shields.io/badge/Language-C%2B%2B20-00599c?style=flat-square&logo=cplusplus&logoColor=white)
@@ -25,8 +25,8 @@
 </picture></a>
 
 > [!IMPORTANT]
-> **This is not the game yet.** You can run and jump through its levels as Vexx, with music, his sounds and glowing effects, but
-> doors, lifts and other objects react to him, and four kinds of enemies attack him, but the other enemies only stand there, and hearts cannot be collected. Those parts come later, once more of [Vexx Decompiled](https://github.com/lester0310/Vexx-Decompiled) is ready for it.
+> **This is not the game yet.** You can run and jump through its levels as Vexx, with music, his sounds and glowing effects.
+> Doors, lifts and other objects react to him, and four kinds of enemies attack him. But the other enemies only stand there, and hearts cannot be collected. Those parts come later, once more of [Vexx Decompiled](https://github.com/lester0310/Vexx-Decompiled) is ready for it.
 
 > [!NOTE]
 > This repository contains **no game assets**: no levels, models, textures, music or movies. To play, you
@@ -95,7 +95,7 @@ nobody has run it there yet.
    ```
 
    Use the path of your own disc image, made from the European GameCube version (`GJXP51`). You should
-   see the game's splash screen. Without a disc image, the window is empty and dark blue.
+   see the legal screen, the title and the main menu, where a new game can be started ([notes](docs/notes/menus.md)). Without a disc image, the window is empty and dark blue.
 
    | Option | What it does |
    |---|---|
@@ -105,7 +105,11 @@ nobody has run it there yet.
    | `--level NAME` | Shows a level, turning slowly, such as `data/levels/world2/final/daggercrag/daggercrag.atr` |
    | `--hour H` | Shows the level of `--level` at this time of day, from 0 to 24 ([notes](docs/notes/sky.md)) |
    | `--play` | Lets you move Vexx through the level of `--level`, with its music |
+   | `--menu NAME` | Opens this menu instead of the beginning of the game; `-` opens none ([notes](docs/notes/menus.md)) |
+   | `--saves FOLDER` | Keeps the saved games in this folder |
    | `--sound NAME` | Plays this sound of the game, by name or number, instead of the music ([notes](docs/notes/sound.md)) |
+   | `--movie NAME` | Plays a movie of the game, such as `Cine1`. Enter, Space or Start skips it ([notes](docs/notes/movies.md)) |
+   | `--language NAME` | Of the speech in the movie: English, French, German, Italian or Spanish |
    | `--silent` | Plays no sound |
    | `--inside` | Looks around the level from where Vexx stands |
    | `--times` | Shows what each part of a frame costs, like the key F ([notes](docs/notes/frame-times.md)) |
@@ -148,7 +152,7 @@ nobody has run it there yet.
 | Fly with the camera, or play again | `P` | `Start` |
 | Show the solid surfaces, or the level | `V` | `X` |
 
-`Esc` sets the mouse pointer free, and a click into the window catches it again.
+In a game that was started from the menus, `Esc`, `Enter` or `Start` opens the pause menu instead. `Esc` sets the mouse pointer free, and a click into the window catches it again.
 
 Attack up to three times in a row for three slashes. Wait a little before the third, and it is a smash; hold the button
 and it is a strong one. Crouch and attack is an uppercut, and attack in the air is a kick upwards. Crouch in the air,
@@ -198,6 +202,7 @@ GameCube version (`GJXP51`). Put the image in `orig/`, which Git ignores.
 ./build/release/vexxed-files orig/rom.rvz links
 ./build/release/vexxed-files orig/rom.rvz sounds music
 ./build/release/vexxed-files orig/rom.rvz sound MenuMusic menu.wav
+./build/release/vexxed-files orig/rom.rvz movies
 ./build/release/vexxed-files orig/rom.rvz extract orig/files data/text
 ```
 
@@ -210,6 +215,8 @@ The extracted files belong to the game's owners. Do not share them or add them t
 | `src/` | The port's own code |
 | `src/files/` | Reads the disc image, the game's `.tre` archives, textures, fonts, texts, models, animations, facial expressions, levels, collision, sounds, particle effects, trails, and the links that say what reacts to what |
 | `src/audio/` | Chooses, mixes and plays the sounds |
+| `src/movies/` | Reads and plays the movies |
+| `src/menu/` | Shows the menus, and saves and loads games |
 | `src/animation/` | Moves the bones, faces and vertices of the characters |
 | `src/particles/` | Moves the particles of an effect and the trails behind them |
 | `src/game/` | Runs the links of a level, and finds the effects it has from the start |
@@ -238,20 +245,20 @@ The extracted files belong to the game's owners. Do not share them or add them t
 </picture>
 
 <!-- progress:start (generated by tools/generate_dashboard.py; edits here are overwritten) -->
-Updated 2026-12-25, from [`tasks.toml`](docs/progress/tasks.toml):
+Updated 2026-12-26, from [`tasks.toml`](docs/progress/tasks.toml):
 
 | # | Milestone | Goal | Tasks done |
 |---:|---|---|---:|
-| 1 | **Project setup** (now) | A window opens on Windows, Linux and macOS. | 5 / 7 |
+| 1 | Project setup | A window opens on Windows, Linux and macOS. | 5 / 7 |
 | 2 | Write the game code for modern computers | The port has its own clean and fast version of the game's code, and it plays like the original. | 5 / 8 |
 | 3 | Read the game's files | The game loads its files from a disc image that the player chooses. | 2 / 4 |
 | 4 | Title screen | The game starts and shows its title screen and menus. | 0 / 4 |
-| 5 | First level playable | One level can be played from start to finish. | 0 / 5 |
+| 5 | **First level playable** (now) | One level can be played from start to finish. | 5 / 14 |
 | 6 | The whole game | The game can be finished, with sound, saves and movies. | 0 / 5 |
 | 7 | Polish and release | Anyone can download it and play. | 0 / 5 |
 
-The port also depends on [Vexx Decompiled](https://github.com/lester0310/Vexx-Decompiled). On 2026-12-25, 98.6% of its code matched the original,
-62.5% of its functions had a name, and 28.2% of the data was defined in the source.
+The port also depends on [Vexx Decompiled](https://github.com/lester0310/Vexx-Decompiled). On 2026-12-26, 98.9% of its code matched the original,
+80.3% of its functions had a name, and 36.9% of the data was defined in the source.
 <!-- progress:end -->
 
 The [progress dashboard](docs/dashboard.html) lists every task, with filters and a history that you can play back. Download the

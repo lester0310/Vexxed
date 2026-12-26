@@ -36,6 +36,10 @@ Rectangle FitOnScreen(const Texture& texture);
 // `texture` must stay in memory until the frame has been drawn.
 void DrawPicture(const Texture& texture, const Rectangle& place);
 
+// The same, but only a part of the picture (0, 0, 1, 1 is all of it), and less strong: `opacity` from 0 to 1.
+void DrawPicture(const Texture& texture, const Rectangle& place, const Rectangle& part, float opacity);
+// One color in a part of the screen. The numbers are as in DrawColor.
+void DrawBox(const Vector& color, float strength, const Rectangle& place);
 // Makes all that has been drawn so far brighter: 1 changes nothing, and more than 2 is not possible.
 void Brighten(float factor);
 

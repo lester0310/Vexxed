@@ -1,0 +1,50 @@
+// The port's saved games: what the menus ask of the memory card with the event "MemU.", done with files in a folder.
+//
+// The original stores the values with the mark "(save)" in the lists data\history\*.hst (see docs/notes/menus.md). The port stores the same
+// ones, but as text: each line is a file, the number of the value in it, and the value. There are four games and the options.
+// The rules follow CJinxedGame (AssignMemoryUnitData, HandleCheckAvailableSpaceComplete), CMascotSavedGame and
+// CMemoryUnitLinkEvent of Vexx Decompiled.
+#pragma once
+
+#include "files/saved_values.hpp"
+#include "game/level_links.hpp"
+
+#include <filesystem>
+#include <map>
+#include <optional>
+#include <string>
+
+namespace vexxed {
+
+class SavedGames {
+public:
+  using Values = LevelLinks::SavedValues;
+  // What the original answers with the cause "MemU": bits for what was asked, and for how it ended
+  struct Answer {
+    std::uint32_t action, result;
+  };
+  // Bit 2 + the number of the error in GC_MemoryCard.cpp: 0 none, 16 no file, 23 bad data, 12 it cannot be written
+  static constexpr std::uint32_t kWorked = 1u << 2, kNoFile = 1u << 18, kDamaged = 1u << 25, kFailed = 1u << 14;
+
+  // `lists`: the lists of values by the name of their file, such as "data\history\game.hst". `folder`: empty: saves live only as long
+  // as this object
+  SavedGames(std::map<std::string, SavedValueList> lists, std::filesystem::path folder);
+
+  Values FirstValues() const; // of a new game
+  // Does what the event asks, with the values of the running game. Returns nothing if the original does not answer.
+  std::optional<Answer> Handle(const LinkParameters& event, Values& values);
+
+private:
+  bool IsSaved(const std::string& name) const;
+  std::optional<std::string> ReadFile(const std::string& name) const;
+  bool WriteFile(const std::string& name, const std::string& text);
+  std::uint32_t Save(const std::string& name, const Values& values);
+  std::uint32_t Load(const std::string& name, Values& values) const;
+  int CountHearts(int game) const; // that Vexx has in it; -1 if there is no such game
+
+  std::map<std::string, SavedValueList> m_lists;
+  std::filesystem::path m_folder;
+  std::map<std::string, std::string> m_memory; // the files, without a folder
+};
+
+} // namespace vexxed

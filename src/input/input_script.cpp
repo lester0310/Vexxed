@@ -13,6 +13,7 @@ struct Control {
   float CameraControls::*number = nullptr;
   bool CameraControls::*held = nullptr;
   bool CameraControls::*pressed = nullptr;
+  std::uint32_t menu = 0;
 };
 constexpr Control kControls[] = {
     {"forward", &CameraControls::forward}, {"right", &CameraControls::right}, {"up", &CameraControls::up},
@@ -21,7 +22,12 @@ constexpr Control kControls[] = {
     {"swim", &CameraControls::swim},
     {"attack", nullptr, &CameraControls::attackHeld, &CameraControls::attack},
     {"slowly", nullptr, &CameraControls::slowly}, {"fast", nullptr, &CameraControls::fast},
-    {"solids", nullptr, nullptr, &CameraControls::changeView}};
+    {"confirm", nullptr, nullptr, &CameraControls::confirm},
+    {"solids", nullptr, nullptr, &CameraControls::changeView},
+    {"menuleft", nullptr, nullptr, nullptr, MenuButton::kLeft}, {"menuright", nullptr, nullptr, nullptr, MenuButton::kRight},
+    {"menuup", nullptr, nullptr, nullptr, MenuButton::kUp}, {"menudown", nullptr, nullptr, nullptr, MenuButton::kDown},
+    {"select", nullptr, nullptr, nullptr, MenuButton::kA}, {"back", nullptr, nullptr, nullptr, MenuButton::kB | MenuButton::kBack},
+    {"start", nullptr, nullptr, nullptr, MenuButton::kStart}, {"menux", nullptr, nullptr, nullptr, MenuButton::kX}};
 
 } // namespace
 
@@ -62,6 +68,8 @@ CameraControls InputScript::At(float before, float now) const {
       controls.*control.number = line.value;
     if (control.held)
       controls.*control.held = true;
+    if (control.menu != 0)
+      controls.menu |= control.menu | MenuButton::kAny;
     if (control.pressed && before < line.from)
       controls.*control.pressed = true;
   }

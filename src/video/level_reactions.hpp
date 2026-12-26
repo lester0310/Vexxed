@@ -45,6 +45,7 @@ public:
     LevelLinks::SavedValues saved{};
     // The animation of an object strikes. `place`: that of the hot point which the event names
     std::function<void(std::size_t object, const LinkEvent&, const Matrix& place)> strike{};
+    LevelLinks::Output* menus = nullptr; // gets what only menus can do; must stay where it is
   };
   struct Vexx {
     const vexxed::Vexx& body;
@@ -77,6 +78,10 @@ public:
   void UpdateSounds(const Listener& listener);
 
   const LevelLinks& Links() const { return m_links; }
+  // For menus. Nothing else may change through it while an Update runs.
+  LevelLinks& Links() { return m_links; }
+  void TellAll(const LinkTrigger& trigger) { m_links.TellAll(trigger, *this); }
+  void ShareSaved(const LevelLinks::SavedValues& values) { m_links.ShareSaved(values, *this); }
 
   // See LevelLinks.
   void MoveCreature(std::size_t object, const Vector& position, const Vector& degrees, float height) {
@@ -113,6 +118,26 @@ private:
   void StartFlash(std::size_t object, const LinkEvent& event) override;
   void Strike(std::size_t object, const LinkEvent& event) override;
   void GoToLevel(const std::string& level, const std::string& entrance) override { m_scene.goToLevel(level, entrance); }
+  bool ChangeLevels(const LevelLinks::LevelChange& change) override { return m_scene.menus && m_scene.menus->ChangeLevels(change); }
+  void ChangeWidget(std::size_t object, const LinkEvent& event) override {
+    if (m_scene.menus)
+      m_scene.menus->ChangeWidget(object, event);
+  }
+  std::size_t FindFocus(std::size_t object, LevelLinks::FocusWay way, float tolerance, bool goesAround) override {
+    return m_scene.menus ? m_scene.menus->FindFocus(object, way, tolerance, goesAround) : kNone;
+  }
+  void SetFocusable(std::size_t object, bool canHaveFocus) override {
+    if (m_scene.menus)
+      m_scene.menus->SetFocusable(object, canHaveFocus);
+  }
+  void PlayMovie(std::size_t object, const std::string& name, float volume) override {
+    if (m_scene.menus)
+      m_scene.menus->PlayMovie(object, name, volume);
+  }
+  void UseMemoryCard(std::size_t object, const LinkEvent& event) override {
+    if (m_scene.menus)
+      m_scene.menus->UseMemoryCard(object, event);
+  }
 
   // Calls it for each event that can ever happen, also for those of the types.
   void ForEachEvent(const std::function<void(const LinkEvent&)>& use) const;

@@ -18,6 +18,7 @@
 #include "files/level.hpp"
 #include "files/level_music.hpp"
 #include "files/model.hpp"
+#include "files/saved_values.hpp"
 #include "files/sound.hpp"
 #include "files/texture.hpp"
 #include "game/level_effects.hpp"
@@ -26,6 +27,9 @@
 #include "game/spot_shadows.hpp"
 #include "input/camera_input.hpp"
 #include "input/input_script.hpp"
+#include "menu/menus.hpp"
+#include "movies/movie_screen.hpp"
+#include "movies/movies.hpp"
 #include "player/find_water.hpp"
 #include "player/play.hpp"
 #include "player/poles.hpp"
@@ -58,6 +62,9 @@
 #include <dolphin/vi.h>
 #include <dolphin/gx/GXAurora.h>
 
+#include <SDL3/SDL_filesystem.h>
+#include <SDL3/SDL_stdinc.h>
+
 #include <algorithm>
 #include <array>
 #include <chrono>
@@ -66,6 +73,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <map>
+#include <filesystem>
 #include <fstream>
 #include <functional>
 #include <iterator>
@@ -114,6 +122,8 @@ bool HandleEvents(bool& paused, vexxed::CameraInput& input) {
 }
 
 constexpr char kSplashScreen[] = "data/textures/frontend/splashscreen.tgax";
+constexpr char kPauseMenu[] = "data/levels/frontend/pause_screen/pause_screen.atr";
+constexpr char kFirstMenu[] = "data/levels/frontend/legalscreen/legalscreen.atr";
 constexpr char kFont[] = "data/fonts/jinx24font.fnt"; // the default font: the first one in the game's fontindex.txt
 
 struct Options {
@@ -125,6 +135,8 @@ struct Options {
   std::string expression; // moves its face
   std::string level;      // a level to show instead of a picture
   std::string effect;     // a particle effect to show instead of a picture
+  std::string movie;      // a movie to play instead of a picture
+  vexxed::Language language = vexxed::Language::English; // of its speech
   bool collision = false; // show the solid surfaces
   bool play = false;      // move Vexx through the level
   bool benchmark = false; // measure a fixed run through the level
@@ -147,6 +159,8 @@ struct Options {
   std::string input;      // a file with the input, instead of the player
   std::optional<vexxed::Level::Start> from; // where Vexx starts, instead of the start of the level
   std::string entrance;   // the name of the object where he starts; empty: the start of the level
+  std::string saves;      // the folder of the saved games; empty: the usual one
+  std::string menu;       // a menu to open; "-": none. Without this and the options above, the game starts from its beginning
 
   bool HasSound() const { return !silent && !benchmark && screenshot.empty(); }
   // A level that is only looked at is quiet, but a clip of it has its music.
@@ -184,7 +198,14 @@ bool ReadOptions(int argc, char* argv[], Options& options) {
       options.level = value;
     else if (name == "--effect")
       options.effect = value;
-    else if (name == "--animation")
+    else if (name == "--movie")
+      options.movie = value;
+    else if (name == "--language") {
+      const auto language = vexxed::FindLanguage(value);
+      if (!language)
+        return false;
+      options.language = *language;
+    } else if (name == "--animation")
       options.animation = value;
     else if (name == "--expression")
       options.expression = value;
@@ -220,6 +241,10 @@ bool ReadOptions(int argc, char* argv[], Options& options) {
         return false;
     } else if (name == "--entrance")
       options.entrance = value;
+    else if (name == "--saves")
+      options.saves = value;
+    else if (name == "--menu")
+      options.menu = value;
     else if (name == "--sound")
       options.sound = value;
     else
@@ -228,11 +253,27 @@ bool ReadOptions(int argc, char* argv[], Options& options) {
   }
   if (options.play && options.level.empty())
     return false;
-  return !options.disc.empty() || (options.texture.empty() && options.text.empty() && options.model.empty() && options.effect.empty() &&
+  if (options.menu.empty() && !options.disc.empty() && options.texture.empty() && options.text.empty() && options.model.empty() &&
+      options.effect.empty() && options.movie.empty() && options.level.empty() && options.sound.empty())
+    options.menu = kFirstMenu;
+  if (options.menu == "-")
+    options.menu.clear();
+  return !options.disc.empty() || (options.texture.empty() && options.text.empty() && options.model.empty() && options.effect.empty() && options.movie.empty() &&
                                     options.level.empty() && options.sound.empty());
 }
 
 // What the window shows.
+// Only one disc can be open at a time, and closing any of them closes it for all. So levels, menus and movies share it.
+std::shared_ptr<vexxed::GameDisc> OpenDisc(const std::string& path, std::string& error) {
+  static std::weak_ptr<vexxed::GameDisc> open;
+  std::shared_ptr<vexxed::GameDisc> disc = open.lock();
+  if (!disc) {
+    disc = vexxed::GameDisc::Open(path, error);
+    open = disc;
+  }
+  return disc;
+}
+
 struct Scene {
   std::optional<vexxed::Texture> picture;
   std::optional<vexxed::Font> font;
@@ -344,7 +385,7 @@ struct Scene {
   FrameTimes times;
   bool showsTimes = false;
   struct Sounds {
-    std::unique_ptr<vexxed::GameDisc> disc; // sounds are read when they are needed
+    std::shared_ptr<vexxed::GameDisc> disc; // sounds are read when they are needed
     vexxed::SoundFiles files;
     vexxed::Mixer mixer{vexxed::SoundOutput::kRate};
     vexxed::SoundPlayer player;
@@ -352,14 +393,24 @@ struct Scene {
     vexxed::VexxSounds vexx;
     vexxed::LevelSounds level{player};
 
-    Sounds(std::unique_ptr<vexxed::GameDisc> opened, vexxed::SoundFiles found)
+    Sounds(std::shared_ptr<vexxed::GameDisc> opened, vexxed::SoundFiles found)
         : disc(std::move(opened)), files(std::move(found)),
           player(mixer, {[this](int number) { return files.ReadInfo(number, error); }, [this](int number) { return files.ReadSound(number, error); }},
                  std::random_device{}()) {}
     std::string error; // of the last sound that could not be read
   };
+  struct Movie {
+    std::shared_ptr<vexxed::GameDisc> disc; // it is read while it plays
+    vexxed::Mixer mixer{vexxed::SoundOutput::kRate};
+    std::unique_ptr<vexxed::MoviePlayer> player;
+  };
+  std::unique_ptr<Movie> movie;           // null: something else is shown
   std::optional<vexxed::CameraPath> path; // of the camera, for a video
   std::unique_ptr<Sounds> sounds; // null: the program is silent
+  const vexxed::LevelLinks::SavedValues* firstValues = nullptr; // of a new game; null: all 0
+  vexxed::LevelLinks::Output* menus = nullptr; // for a level that is a part of the menus
+
+  vexxed::Mixer* FindMixer() { return sounds ? &sounds->mixer : movie ? &movie->mixer : nullptr; }
 };
 
 std::optional<vexxed::Texture> LoadTexture(vexxed::GameFiles& files, const std::string& name, std::string& error) {
@@ -665,7 +716,10 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
       *scene.links, scene.level, scene.levelCharacters, scene.solids, *scene.effects, scene.flashes,
       [&scene](std::size_t character) -> const std::vector<vexxed::Matrix>& { return scene.movements[character].bones; }, setMode,
       [&scene](const std::string& level, const std::string& entrance) { scene.door = Scene::Door{level, entrance}; }, saved,
-      [&scene](std::size_t object, const vexxed::LinkEvent& event, const vexxed::Matrix& place) { StrikeVexx(scene, object, event, place); }});
+      [&scene](std::size_t object, const vexxed::LinkEvent& event, const vexxed::Matrix& place) { StrikeVexx(scene, object, event, place); },
+      scene.menus});
+  if (scene.firstValues)
+    scene.reactions->Links().SetFirstValues(scene.firstValues);
   for (std::size_t i = 0; i < objects.size(); ++i)
     scene.reactions->AddModels(i, objects[i]);
   for (std::size_t i = 0; i < characters.size(); ++i)
@@ -1384,7 +1438,7 @@ bool LoadLevel(vexxed::GameFiles& files, const Options& options, const vexxed::L
 }
 
 // Finds the sound of the option --sound, or the music of the level when Vexx plays in it.
-bool LoadSounds(vexxed::GameFiles& files, std::unique_ptr<vexxed::GameDisc> disc, const Options& options, Scene& scene, std::string& error) {
+bool LoadSounds(vexxed::GameFiles& files, std::shared_ptr<vexxed::GameDisc> disc, const Options& options, Scene& scene, std::string& error) {
   auto soundFiles = vexxed::SoundFiles::Open(files.Main(), error);
   if (!soundFiles)
     return false;
@@ -1415,6 +1469,8 @@ bool LoadSounds(vexxed::GameFiles& files, std::unique_ptr<vexxed::GameDisc> disc
       if (sounds->player.CategoryOf(number) != vexxed::SoundInfo::Category::Music)
         sounds->player.Load(number);
     }
+    if (scene.menus)
+      sounds->level.PlayMusic();
     scene.reactions->SetSounds(&sounds->level);
   }
   scene.sounds = std::move(sounds);
@@ -1434,16 +1490,29 @@ bool LoadPicture(vexxed::GameFiles& files, const Options& options, const vexxed:
   return scene.picture.has_value();
 }
 
+bool LoadMovie(const Options& options, std::shared_ptr<vexxed::GameDisc> disc, Scene& scene, std::string& error) {
+  auto movie = std::make_unique<Scene::Movie>();
+  movie->disc = std::move(disc);
+  movie->player = vexxed::OpenMovie(*movie->disc, options.movie, options.language, options.HasSound() ? &movie->mixer : nullptr, 1, error,
+                                    options.time);
+  if (!movie->player)
+    return false;
+  scene.movie = std::move(movie);
+  return true;
+}
+
 // `saved`: from the levels before
 bool LoadScene(const Options& options, const vexxed::LevelLinks::SavedValues& saved, Scene& scene, std::string& error) {
-  auto disc = vexxed::GameDisc::Open(options.disc, error);
+  auto disc = OpenDisc(options.disc, error);
+  if (disc && !options.movie.empty())
+    return LoadMovie(options, std::move(disc), scene, error);
   auto archive = disc ? disc->OpenArchive(error) : std::nullopt;
   if (!archive)
     return false;
   vexxed::GameFiles files(std::move(*archive));
   if (!LoadPicture(files, options, saved, scene, error))
     return false;
-  if (!options.HasSound() || (options.sound.empty() && !options.HasMusic()) || LoadSounds(files, std::move(disc), options, scene, error))
+  if (!options.HasSound() || (options.sound.empty() && !options.HasMusic() && !scene.menus) || LoadSounds(files, std::move(disc), options, scene, error))
     return true;
   if (!options.sound.empty())
     return false;
@@ -1459,6 +1528,8 @@ float LevelSize(const Scene& scene) {
 }
 
 float FarthestView(const Scene& scene) { return std::max(LevelSize(scene) * 8, 2000.0f); }
+
+void SetUpMenuCamera(const Scene& scene, Mtx view);
 
 // The camera turns slowly by itself until the player moves it. `passed`: seconds since the last frame.
 void SetUpLevelCamera(const Options& options, Scene& scene, float degrees, const vexxed::CameraControls& controls,
@@ -1531,6 +1602,13 @@ void DrawShadows(Scene& scene, const Mtx view) {
 
 void DrawScene(const Options& options, Scene& scene, long frame, float seconds, const vexxed::CameraControls& controls,
                float passed) {
+  if (scene.movie) {
+    if (controls.confirm)
+      scene.movie->player->Skip();
+    scene.movie->player->Update(options.screenshot.empty() ? passed : 0);
+    vexxed::DrawMovie(*scene.movie->player);
+    return;
+  }
   const float degrees = options.turn + std::fmod(static_cast<float>(frame) / 60 * options.turnSpeed, 360.0f);
   if (scene.model)
     vexxed::DrawModel(*scene.model, scene.modelTextures, degrees, seconds);
@@ -1556,6 +1634,8 @@ void DrawScene(const Options& options, Scene& scene, long frame, float seconds, 
     } else {
       SetUpLevelCamera(options, scene, degrees, controls, passed, view);
     }
+    if (scene.menus && scene.reactions)
+      SetUpMenuCamera(scene, view);
     if (scene.path)
       vexxed::SetUpInnerCamera(scene.path->At(seconds).View(), FarthestView(scene), view);
     MoveCharacters(scene, seconds);
@@ -1619,6 +1699,114 @@ void DrawScene(const Options& options, Scene& scene, long frame, float seconds, 
   }
 }
 
+// Where saved games are. Pictures, clips and tests must not change those of the player, so they save nothing unless --saves says where.
+std::filesystem::path SaveFolder(const Options& options) {
+  if (!options.saves.empty())
+    return options.saves;
+  if (!options.screenshot.empty() || !options.record.empty() || !options.input.empty() || options.frames != 0)
+    return {};
+  char* folder = SDL_GetPrefPath("Vexxed", "Vexxed");
+  const std::filesystem::path place = folder ? std::filesystem::path(folder) / "saves" : std::filesystem::path();
+  SDL_free(folder);
+  return place;
+}
+
+// The menus of the game, with their own files and sounds: they outlive the levels.
+struct MenuPart {
+  vexxed::GameFiles files;
+  TextureCache cache;
+  std::unique_ptr<Scene::Sounds> sounds; // null: silent
+  std::unique_ptr<vexxed::Menus> menus;
+  std::unique_ptr<vexxed::MoviePlayer> movie; // null: none plays
+  std::uint32_t held = 0; // buttons in the last frame
+
+  explicit MenuPart(vexxed::GameFiles opened) : files(std::move(opened)) {}
+
+  static std::unique_ptr<MenuPart> Open(const Options& options, std::string& error) {
+    auto disc = OpenDisc(options.disc, error);
+    auto archive = disc ? disc->OpenArchive(error) : std::nullopt;
+    if (!archive)
+      return nullptr;
+    auto part = std::make_unique<MenuPart>(vexxed::GameFiles(std::move(*archive)));
+    if (options.HasSound()) {
+      if (auto files = vexxed::SoundFiles::Open(part->files.Main(), error))
+        part->sounds = std::make_unique<Scene::Sounds>(nullptr, std::move(*files));
+      else
+        std::fprintf(stderr, "WARNING: The menus are silent: %s\n", error.c_str());
+    }
+    part->disc = std::move(disc);
+    std::map<std::string, vexxed::SavedValueList> lists;
+    for (const auto& [name, entry] : part->files.Names()) {
+      if (!name.starts_with("data\\history\\") || !name.ends_with(".hst"))
+        continue;
+      if (const auto file = part->files.Read(name, error))
+        lists.emplace(name, vexxed::ParseSavedValues(*file));
+      else
+        std::fprintf(stderr, "WARNING: %s is missing: %s\n", name.c_str(), error.c_str());
+    }
+    part->menus = std::make_unique<vexxed::Menus>(part->files, EffectFiles(part->files, part->cache), part->sounds ? &part->sounds->player : nullptr,
+                                                  vexxed::SavedGames(std::move(lists), SaveFolder(options)),
+                                                  vexxed::Menus::Program{[owner = part.get()](const std::string& name, float volume) { owner->PlayMovie(name, volume); }});
+    return part;
+  }
+
+  void PlayMovie(const std::string& name, float volume) { // an empty name stops it
+    movie.reset();
+    if (name.empty())
+      return;
+    std::string error;
+    movie = vexxed::OpenMovie(*disc, name, static_cast<vexxed::Language>(menus->language), sounds ? &sounds->mixer : nullptr, volume, error);
+    if (movie)
+      return;
+    std::fprintf(stderr, "WARNING: The movie %s is left out: %s\n", name.c_str(), error.c_str());
+    menus->EndMovie();
+  }
+
+  void Update(float seconds, std::uint32_t buttons) {
+    menus->Update(seconds, {buttons & ~held, held & ~buttons, buttons});
+    held = buttons;
+    if (!movie)
+      return;
+    movie->Update(seconds);
+    if (movie->Now() != vexxed::MoviePlayer::State::Playing) {
+      if (!movie->Error().empty())
+        std::fprintf(stderr, "WARNING: The movie ends early: %s\n", movie->Error().c_str());
+      movie.reset();
+      menus->EndMovie();
+    }
+  }
+
+private:
+  std::shared_ptr<vexxed::GameDisc> disc;
+};
+
+// What the player has chosen in the options. The event "Snd" of that menu does the same in the original.
+void SetVolumes(const vexxed::LevelLinks::SavedValues& saved, vexxed::Mixer& mixer) {
+  using Category = vexxed::SoundInfo::Category;
+  constexpr float kFull = 2600;
+  constexpr std::pair<Category, int> kItems[] = {{Category::Effects, 7}, {Category::Boundary, 7}, {Category::Music, 8}, {Category::Speech, 11}};
+  for (const auto& [category, item] : kItems)
+    if (const auto found = saved.find({"data\\history\\options.hst", item}); found != saved.end())
+      mixer.SetVolume(category, static_cast<float>(found->second) / kFull);
+}
+
+// The camera behind the main menu: it stands where one attractor is, and looks at another one.
+void SetUpMenuCamera(const Scene& scene, Mtx view) {
+  const auto find = [&](std::string_view name) -> std::optional<vexxed::Vector> {
+    const auto& objects = scene.links->objects;
+    const auto found = std::find_if(objects.begin(), objects.end(), [&](const auto& object) { return vexxed::SameName(object.name, std::string(name)); });
+    return found == objects.end() ? std::nullopt
+                                  : std::optional(scene.reactions->Links().Get(static_cast<std::size_t>(found - objects.begin())).position);
+  };
+  const auto eye = find("Vexx_position"), target = find("Vexx_target");
+  if (!eye || !target)
+    return;
+  const auto way = vexxed::vector_math::operator-(*target, *eye);
+  constexpr float kDegrees = 57.29578f;
+  const vexxed::FlyingCamera camera{*eye, std::atan2(way[0], way[2]) * kDegrees, std::atan2(way[1], std::hypot(way[0], way[2])) * kDegrees};
+  vexxed::SetUpInnerCamera(camera.View(), FarthestView(scene), view);
+}
+
 // What each part of a frame costs, on top of the picture.
 void DrawTimes(const FrameTimes& times) {
   const auto summary = times.Summarize(60);
@@ -1654,6 +1842,7 @@ std::unique_ptr<Scene> GoThrough(const Scene::Door& door, Options& options, cons
   changed.entrance = door.entrance;
   changed.from.reset();
   auto scene = std::make_unique<Scene>();
+  scene->firstValues = before.firstValues;
   if (!LoadScene(changed, before.reactions ? before.reactions->Links().Saved() : vexxed::LevelLinks::SavedValues{}, *scene, error))
     return nullptr;
   std::printf("Vexx goes to %s, entrance \"%s\"\n", door.level.c_str(), door.entrance.c_str());
@@ -1671,7 +1860,7 @@ int main(int argc, char* argv[]) {
   Options options;
   if (!ReadOptions(argc, argv, options)) {
     std::fprintf(stderr, "Usage: vexxed [disc image] [--texture NAME | --text NAME [--line N] | --model NAME [--turn DEGREES] |\n"
-                         "              --effect NAME]\n"
+                         "              --effect NAME | --movie NAME [--language NAME] [--time SECONDS]]\n"
                          "              [--animation NAME [--expression NAME] [--time SECONDS]] | --level NAME [--play | --inside] [--collision]\n"
                          "              [--turn DEGREES] [--hour H] | --level NAME --benchmark] [--times]\n"
                          "              [--sound NAME] [--silent] [--screenshot FILE.bmp] [--frames N]\n"
@@ -1680,6 +1869,8 @@ int main(int argc, char* argv[]) {
                          "  --line        start with text number N\n"
                          "  --model       show this 3D model, turning slowly\n"
                          "  --effect      show this particle effect (.eff), again and again\n"
+                         "  --movie       play this movie, for example Cine1; Enter, Space or Start skips it\n"
+                         "  --language    of the speech in the movie: English, French, German, Italian or Spanish\n"
                          "  --level       show this level (.atr), turning slowly\n"
                          "  --collision   show what is solid in the level instead\n"
                          "  --play        move Vexx through the level\n"
@@ -1702,6 +1893,8 @@ int main(int argc, char* argv[]) {
                          "  --from        start with his feet at X,Y,Z, turned by DEGREES, instead of the start of the level\n"
                          "  --entrance    start at the object with this name, as if he came from another level\n"
                          "  --path        fly the camera along the points of this file, see src/video/camera_path.hpp\n"
+                         "  --menu        open this menu (.atr) instead of the beginning of the game; - opens none\n"
+                         "  --saves       keep the saved games in this folder\n"
                          "  --input       read the input from this file, see src/input/input_script.hpp\n"
                          "  --record      write each frame to a file or named pipe, and the sound to FILE.wav, see src/video/screenshot.hpp\n");
     return 2;
@@ -1710,7 +1903,15 @@ int main(int argc, char* argv[]) {
   auto level = std::make_unique<Scene>(); // its parts point to each other, so it never moves
   level->showsTimes = options.times;
   std::string error;
-  if (!options.disc.empty() && !LoadScene(options, {}, *level, error)) {
+  std::unique_ptr<MenuPart> menuPart; // null: the program shows only what the options say
+  if (!options.menu.empty() && !(menuPart = MenuPart::Open(options, error))) {
+    std::fprintf(stderr, "ERROR: %s\n", error.c_str());
+    return 1;
+  }
+  vexxed::Menus* menus = menuPart ? menuPart->menus.get() : nullptr;
+  if (menus)
+    menus->Open(options.menu);
+  if (!options.disc.empty() && (!menus || !options.level.empty()) && !LoadScene(options, {}, *level, error)) {
     std::fprintf(stderr, "ERROR: %s\n", error.c_str());
     return 1;
   }
@@ -1731,7 +1932,7 @@ int main(int argc, char* argv[]) {
 
   AuroraConfig config{};
   config.appName = "Vexxed";
-  config.vsync = !options.benchmark && options.record.empty(); // the screen would limit the speed
+  config.vsync = !options.benchmark && options.record.empty() && options.screenshot.empty(); // the screen would limit the speed
   config.windowWidth = options.window[0];
   config.windowHeight = options.window[1];
   config.logCallback = LogMessage;
@@ -1756,20 +1957,24 @@ int main(int argc, char* argv[]) {
   std::unique_ptr<vexxed::SoundOutput> output;
   const auto startSound = [&](Scene& scene) {
     output.reset();
-    if (!scene.sounds)
+    vexxed::Mixer* const mixer = options.HasSound() ? scene.FindMixer() : nullptr;
+    if (!mixer)
       return;
-    if (options.record.empty() && !(output = vexxed::SoundOutput::Open(scene.sounds->mixer, error))) {
+    if (options.record.empty() && !(output = vexxed::SoundOutput::Open(*mixer, error))) {
       std::fprintf(stderr, "WARNING: There is no sound: %s\n", error.c_str());
       scene.sounds.reset();
-    } else if (scene.sounds->first) {
+    } else if (scene.sounds && scene.sounds->first) {
       const bool plays = scene.sounds->player.Play(*scene.sounds->first) != 0;
       std::printf("Sound %d%s\n", *scene.sounds->first, plays ? "" : " cannot be played");
     }
   };
   startSound(*level);
+  std::unique_ptr<vexxed::SoundOutput> menuOutput;
+  if (menuPart && menuPart->sounds && options.record.empty() && !(menuOutput = vexxed::SoundOutput::Open(menuPart->sounds->mixer, error)))
+    std::fprintf(stderr, "WARNING: The menus are silent: %s\n", error.c_str());
 
   std::optional<vexxed::Recorder> recorder;
-  std::vector<float> recordedSound(vexxed::SoundOutput::kRate / vexxed::Recorder::kFramesPerSecond * 2);
+  std::vector<float> recordedSound(vexxed::SoundOutput::kRate / vexxed::Recorder::kFramesPerSecond * 2), menuSound(recordedSound.size());
   if (!options.record.empty())
     recorder.emplace(options.record, vexxed::SoundOutput::kRate);
 
@@ -1782,12 +1987,14 @@ int main(int argc, char* argv[]) {
   float lastSeconds = 0;
   auto lastFrame = start;
   // Not for pictures, recordings and tests: they do not listen to the player.
-  const bool isPlayed = !options.level.empty() && options.screenshot.empty() && !options.benchmark && !script && !recorder && options.frames == 0;
+  const bool isPlayed = (!options.level.empty() || menus) && options.screenshot.empty() && !options.benchmark && !script && !recorder && options.frames == 0;
   vexxed::CameraInput input(isPlayed);
   if (options.play)
     input.CatchMouse(true);
   if (options.play)
     std::printf("Hit test: %s\n", vexxed::SolidWorld::kHitTest);
+  if (menus && options.screenshot.empty())
+    std::printf("%s", vexxed::CameraInput::MenuHelp());
   if (!options.level.empty() && options.screenshot.empty())
     std::printf("%s", options.play ? vexxed::CameraInput::PlayHelp() : vexxed::CameraInput::Help());
   std::fflush(stdout);
@@ -1795,10 +2002,20 @@ int main(int argc, char* argv[]) {
   constexpr long kFramesInFlight = 4;
   long levelFrames = 0;               // since the start of the level, like `levelStart`
   float levelStart = 0;
+  // Shows this level from now on. Loading it is not a slow frame.
+  const auto enter = [&](std::unique_ptr<Scene> next) {
+    startSound(*next);
+    levelBefore = std::exchange(level, std::move(next));
+    levelFrames = 0;
+    const std::chrono::duration<float> passed = std::chrono::steady_clock::now() - start;
+    levelStart = recorder ? static_cast<float>(frames) / vexxed::Recorder::kFramesPerSecond : passed.count();
+    lastSeconds = passed.count();
+    lastFrame = std::chrono::steady_clock::now();
+  };
   while (HandleEvents(paused, input)) {
     Scene& scene = *level;
-    if (scene.sounds)
-      scene.sounds->mixer.SetPaused(paused);
+    if (vexxed::Mixer* const mixer = scene.FindMixer())
+      mixer->SetPaused(paused);
     if (paused) {
       lastFrame = std::chrono::steady_clock::now(); // a pause is not a slow frame
       continue;
@@ -1809,21 +2026,49 @@ int main(int argc, char* argv[]) {
       if (!aurora_begin_frame())
         continue;
     }
-    GXSetCopyClear(GXColor{16, 24, 64, 255}, GX_MAX_Z24); // dark blue
+    const bool isBlack = menus && !scene.vexx; // behind the menus of the original
+    GXSetCopyClear(isBlack ? GXColor{0, 0, 0, 255} : GXColor{16, 24, 64, 255}, GX_MAX_Z24); // dark blue
     // A screenshot shows exactly the moment that --time says.
     const std::chrono::duration<float> passed = std::chrono::steady_clock::now() - start;
-    const bool isStill = !options.screenshot.empty();
+    const bool isStill = !options.screenshot.empty() && !menus; // menus must run until that moment
+    const bool hasFixedStep = recorder || (menus && !options.screenshot.empty());
     // After a pause, the camera must not jump.
     constexpr float kRecordedStep = 1.0f / vexxed::Recorder::kFramesPerSecond;
-    const float step = isStill ? (frames == 0 ? options.time : 0) : recorder ? kRecordedStep : std::min(passed.count() - lastSeconds, 0.1f);
-    const float now = recorder ? static_cast<float>(frames) * kRecordedStep : passed.count();
+    const float step = isStill ? (frames == 0 ? options.time : 0) : hasFixedStep ? kRecordedStep : std::min(passed.count() - lastSeconds, 0.1f);
+    const float now = hasFixedStep ? static_cast<float>(frames) * kRecordedStep : passed.count();
     const auto controls = [&] {
       return isStill ? vexxed::CameraControls{} : script ? script->At(frames == 0 ? -1 : now - step, now) : input.Read();
     };
     lastSeconds = passed.count();
     if (scene.sounds)
       scene.sounds->player.Update(step);
-    if (options.benchmark)
+    if (menuPart && menuPart->sounds) {
+      menuPart->sounds->mixer.SetPaused(false);
+      menuPart->sounds->player.Update(step);
+    }
+    if (menus) {
+      vexxed::CameraControls input = controls();
+      const bool wasOpen = menus->IsOpen();
+      const std::uint32_t pressed = input.menu & ~menuPart->held;
+      menuPart->Update(step, input.menu);
+      if (vexxed::Mixer* const mixer = scene.FindMixer())
+        SetVolumes(menus->saved, *mixer);
+      if (menuPart->sounds)
+        SetVolumes(menus->saved, menuPart->sounds->mixer);
+      if (!wasOpen && scene.vexx && (pressed & (vexxed::MenuButton::kStart | vexxed::MenuButton::kPause)) != 0)
+        menus->Open(kPauseMenu);
+      if (wasOpen || menus->IsOpen())
+        input = {};
+      input.changePlaying = false;
+      if (scene.menus && scene.reactions)
+        scene.reactions->ShareSaved(menus->saved);
+      DrawScene(options, scene, levelFrames, now - levelStart, input, menus->StopsWorld() ? 0 : step);
+      if (scene.reactions && !menus->IsOpen())
+        menus->saved = scene.reactions->Links().Saved();
+      if (menuPart->movie)
+        vexxed::DrawMovie(*menuPart->movie); // the menus lie over it
+      menus->Draw(step, levelFrames == 0);
+    } else if (options.benchmark)
       DrawScene(options, scene, levelFrames, static_cast<float>(frames) * kBenchmarkStep, BenchmarkControls(frames), kBenchmarkStep);
     else
       DrawScene(options, scene, levelFrames, options.time + (isStill ? 0 : now - levelStart), controls(), step);
@@ -1835,8 +2080,15 @@ int main(int argc, char* argv[]) {
     if (recorder) {
       if (frames > 2) // the first frame has not been cleared yet
         recorder->AddFrame();
-      if (scene.sounds)
-        scene.sounds->mixer.Mix(recordedSound.data(), recordedSound.size() / 2);
+      if (vexxed::Mixer* const mixer = scene.FindMixer())
+        mixer->Mix(recordedSound.data(), recordedSound.size() / 2);
+      else
+        std::fill(recordedSound.begin(), recordedSound.end(), 0.0f);
+      if (menuPart && menuPart->sounds) {
+        menuPart->sounds->mixer.Mix(menuSound.data(), menuSound.size() / 2);
+        for (std::size_t i = 0; i < recordedSound.size(); ++i)
+          recordedSound[i] = std::clamp(recordedSound[i] + menuSound[i], -1.0f, 1.0f);
+      }
       if (frames > 2)
         recorder->AddSound(recordedSound);
       recorder->Update();
@@ -1844,7 +2096,7 @@ int main(int argc, char* argv[]) {
     if (!screenshotDone) {
       if (screenshot.Requested())
         screenshotDone = screenshot.Finish(options.screenshot);
-      else if (frames > 2) // the first frame has not been cleared yet
+      else if (frames > 2 && (!menus || now >= options.time)) // the first frame has not been cleared yet
         screenshot.Request();
     }
     {
@@ -1864,15 +2116,39 @@ int main(int argc, char* argv[]) {
     if (scene.door && scene.vexx && !options.benchmark) {
       const Scene::Door door = *std::exchange(scene.door, std::nullopt);
       if (auto next = GoThrough(door, options, scene, error)) {
-        startSound(*next);
-        levelBefore = std::exchange(level, std::move(next));
-        levelFrames = 0;
-        levelStart = recorder ? static_cast<float>(frames) * kRecordedStep : std::chrono::duration<float>(std::chrono::steady_clock::now() - start).count();
-        lastSeconds = std::chrono::duration<float>(std::chrono::steady_clock::now() - start).count();
-        lastFrame = std::chrono::steady_clock::now(); // loading is not a slow frame
+        enter(std::move(next));
       } else {
         std::fprintf(stderr, "WARNING: Vexx stays here, %s cannot be opened: %s\n", door.level.c_str(), error.c_str());
       }
+    }
+    if (const auto world = menus ? menus->TakeWorld() : std::nullopt) {
+      const bool isPlace = !world->level.empty(), isBackground = world->level.find("\\frontend\\") != std::string::npos;
+      Options changed = options;
+      changed.level = world->level;
+      changed.entrance = world->entrance;
+      changed.from.reset();
+      changed.play = isPlace && !isBackground;
+      auto next = std::make_unique<Scene>();
+      next->firstValues = &menus->FirstValues();
+      if (isBackground)
+        next->menus = &menus->ForWorld();
+      if (isPlace && !LoadScene(changed, menus->saved, *next, error)) {
+        std::fprintf(stderr, "WARNING: %s cannot be opened: %s\n", world->level.c_str(), error.c_str());
+      } else {
+        std::printf("%s %s\n", isPlace ? "Level" : "No level", world->level.c_str());
+        std::fflush(stdout);
+        options = std::move(changed);
+        if (options.play)
+          next->flashes.Start({{}, 1, 0, 0, 1}); // as in GoThrough
+        input.AllowCatching(isPlayed && options.play);
+        input.CatchMouse(options.play);
+        enter(std::move(next));
+      }
+    }
+    if (scene.movie && scene.movie->player->Now() != vexxed::MoviePlayer::State::Playing) {
+      std::printf("The movie was %s after %.2f seconds. %s\n", scene.movie->player->Now() == vexxed::MoviePlayer::State::Skipped ? "skipped" : "shown",
+                  static_cast<double>(scene.movie->player->Seconds()), scene.movie->player->Error().c_str());
+      break;
     }
     if (frames == options.frames || (screenshotDone && !options.screenshot.empty()))
       break;
@@ -1892,6 +2168,7 @@ int main(int argc, char* argv[]) {
     }
     isRecorded = recorder->Close();
   }
+  menuOutput.reset();
   output.reset(); // before Aurora closes SDL, and before its mixer is gone
   std::printf("Closed after %ld frames\n", frames);
   aurora_shutdown();
