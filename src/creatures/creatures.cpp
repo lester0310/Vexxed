@@ -1,5 +1,6 @@
 #include "creatures.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <utility>
 
@@ -76,7 +77,12 @@ const std::vector<Creatures::Event>& Creatures::Update(float seconds, const Soli
   }
   for (const Blow& blow : m_blows)
     for (const std::size_t i : near) {
+      if (prey->isStabbing && i != m_struck)
+        continue;
       m_creatures[i].body.Take(blow, *prey, m_random, m_new);
+      if (const auto isSlash = [](const auto& event) { return event.kind == Creature::Event::Kind::Hit && event.attack == AttackKind::Slash1 && event.amount > 0; };
+          std::any_of(m_new.begin(), m_new.end(), isSlash))
+        m_struck = i;
       Collect(i);
     }
   m_blows.clear();

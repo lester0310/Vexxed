@@ -28,6 +28,8 @@ public:
   void HangAt(const Vector& place);
   void SetHealth(float health) { m_vexx.health = health; }
   void Celebrate();
+  void SetTargets(std::vector<Vector> places) { m_vexx.SetTargets(std::move(places)); }
+  void HasStruck(const Vector& enemy) { m_vexx.HasStruck(enemy); }
   void JumpHigh(const VexxSettings& settings);
   void Jump(const VexxSettings& settings);
   void Balance(int side) { m_vexx.Balance(side); }

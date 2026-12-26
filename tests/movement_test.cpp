@@ -988,6 +988,47 @@ static void TestAttacks() {
     controls.attack = controls.attackHeld = true;
     t.Run(Vexx::kStep, controls);
   };
+  // Stabs: he has struck an enemy with the first slash, and the player goes on pressing.
+  const auto stab = [&](float ahead, int presses) {
+    Try one = make();
+    for (const Clip clip : {Clip::StabLeft, Clip::StabRight})
+      one.settings.Get(clip).length = 0.3f;
+    one.settings.Get(Clip::LastStab).length = 1.2f;
+    tap(one);
+    one.Run(0.1f, kStand);
+    tap(one);
+    one.vexx.HasStruck(one.vexx.position + one.vexx.Forward() * ahead);
+    one.Run(0.07f, kStand);
+    int most = one.vexx.Stabs();
+    for (int i = 0; i < presses; ++i) {
+      tap(one);
+      one.Run(0.1f, kStand);
+      most = std::max(most, one.vexx.Stabs());
+    }
+    return std::pair(one, most);
+  };
+  CHECK(stab(1, 0).first.vexx.action == Action::Stab && stab(1, 0).first.vexx.CurrentClip(make().settings) == Clip::StabLeft);
+  CHECK(stab(2, 0).first.vexx.action == Action::Slash2 && stab(-1, 0).first.vexx.action == Action::Slash2);
+  auto [longer, stabs] = stab(1, 10);
+  CHECK(stabs >= 3 && stabs <= 5 && longer.vexx.action == Action::Stab);
+  longer.Run(0.7f, kStand);
+  CHECK(longer.vexx.action == Action::LastStab);
+  longer.Run(1.3f, kStand);
+  CHECK(longer.vexx.action == Action::Idle);
+  CHECK(stab(1, 60).second == 12); // not more, however long he presses
+
+  // The second slash turns to a creature that the first one has stunned, but not to one that is behind him.
+  const auto yawAfter = [&](float aside) {
+    Try one = make();
+    tap(one);
+    const float before = one.vexx.yaw;
+    one.vexx.SetTargets({one.vexx.position + Vector{-std::sin(before + aside), 0, -std::cos(before + aside)} * 2});
+    one.Run(0.2f, kStand);
+    tap(one);
+    return one.vexx.yaw - before;
+  };
+  CHECK(std::fabs(yawAfter(0.8f) - 0.8f) < 0.2f && yawAfter(2) == 0);
+
   // Three slashes. A press that comes too early waits. The first carries him a little forward.
   Try t = make();
   tap(t);
@@ -1236,7 +1277,7 @@ static void TestSettings() {
         "fglidingmaximumforwardspeed", "fglidingforwardacceleration", "fglidingmaxpitch", "fglidingmaxturnrate", "fglidingmingroundclearance",
         "fpowerupmaxunderwaterswimforce", "fpowerupunderwaterturnrate", "fpowerupunderwatermaxturnrate", "fpowerupunderwaterpitchblend",
         "fpowerupunderwatermaxpitchblend", "fwaterburstleapinitialyvelocity", "fburstleapnohorzvelocitypitch", "fmintimebetweenidletwitches",
-        "fmaxtimebetweenidletwitches", "fworldspecifictwitchpercentchance"})
+        "fmaxtimebetweenidletwitches", "fworldspecifictwitchpercentchance", "ffurybuttontimeout", "ffurypunchendholdtime"})
     variables.parts.push_back({name, "", {7}, {}});
   variables.parts.push_back({"fglidingminfallspeed", "", {-7}, {}});
   for (const char* name : {"IDLE", "SNEAK", "WALK", "JOG", "RUN", "skid_to_stop", "JUMP", "double_jump", "dummy_jump_slowing",
@@ -1251,7 +1292,7 @@ static void TestSettings() {
                            "punch3_alt_full_charge", "uppercut_alt", "UPPERCUT", "FLARE_KICK", "ground_blast", "CANCEL_JUMP",
                            "swan_dive", "land_dive", "surface_idle", "surface_swim", "underwater_idle", "underwater_swim", "dummy_swim_up",
                            "dummy_swim_down", "leap_from_water_to_shore", "death_underwater_drowning", "FLINCH", "flinch_backwards", "KNOCKED_BACK",
-                           "KNOCKED_BACK_LAND", "knocked_back_getup", "DANGLE_IDLE", "SHOCKED", "INHIBITOR_SHAKE", "inhibitor_break", "on_fire", "fake_run", "sundial_idle", "sundial_turn_right", "sundial_turn_left", "get_glide_powerup", "get_stone_powerup", "get_swim_powerup", "water_burst_leap", "stone_run", "glide", "glide_dive", "glide_brake", "death", "activate_shaman"})
+                           "KNOCKED_BACK_LAND", "knocked_back_getup", "DANGLE_IDLE", "SHOCKED", "INHIBITOR_SHAKE", "inhibitor_break", "on_fire", "fake_run", "sundial_idle", "sundial_turn_right", "sundial_turn_left", "fury_stab_left", "fury_stab_right", "fury_end", "get_glide_powerup", "get_stone_powerup", "get_swim_powerup", "water_burst_leap", "stone_run", "glide", "glide_dive", "glide_brake", "death", "activate_shaman"})
     modes.parts.push_back({"mode", name, {}, {{"anim", "", {}, {text("anim_file", std::string("Y:\\Data\\") + name + ".anm")}}}});
   // These have several animations.
   for (const char* name : {"idle_twitch", "idle_twitch_world1", "idle_twitch_world3"}) {

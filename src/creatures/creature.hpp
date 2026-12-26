@@ -32,6 +32,7 @@ struct Prey {
   bool canBounce = true; // on their heads: he falls
   bool breaksFree = false; // from a HobbleTrod
   Vector view{0, 0, -1}; // where the camera looks, level
+  bool isStabbing = false; // one stab after another: he holds the creature that he struck before, and strikes only this one
   int attack = 0;        // the number of his attack, while he attacks; else 0
 };
 
@@ -139,6 +140,7 @@ public:
 
   CreatureMode Mode() const { return m_mode; }
   bool IsGone() const { return m_isGone; }
+  bool IsStunned() const; // by Vexx, or flying from his blow
   bool IsHarmless() const { return m_mode == CreatureMode::Die || m_isGone; }
   bool IsGhost() const;
   bool Pitches() const { return m_settings->species == Species::Flopper || m_settings->swims; }
@@ -182,7 +184,6 @@ private:
   void Calm(float seconds); // it does not care about Vexx for so long
   void Notice(Context& context);
   void Evade(Context& context);
-  bool IsStunned() const;
   Vector PushWay(const Blow& blow, const Prey& prey) const;
   bool IsFlying() const { return m_settings->flies && m_mode != CreatureMode::StunnedHigh && m_mode != CreatureMode::StunnedFar && m_mode != CreatureMode::Die; }
 
@@ -407,6 +408,7 @@ private:
   float m_fallTime = 0;
   float m_blocked = 0;         // how long something has been in its way
   float m_lost = 0;            // how long it has been too far from home
+  float m_heldOn = 0;          // after its time in the combo of Vexx
   int m_hits = 0;              // while it is in the air
   int m_lastBlow = -1;
   std::vector<Vector> m_parts;

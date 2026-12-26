@@ -20,7 +20,7 @@ enum class Clip {
   ClimbIdle, ClimbUp, ClimbLeft, ClimbRight, ClimbSlide, LeapUpStart, LeapUp, LeapUpCatch, LeapLeftStart, LeapLeft, LeapLeftCatch,
   LeapRightStart, LeapRight, LeapRightCatch, BarMove, BarHangLeft, BarHangRight,
   PoleIdleLeft, PoleIdleRight, PoleClimb, PoleDownLeft, PoleDownRight, PoleOnto, PoleLand, PoleSit,
-  Slash1, Slash2, Slash3, Charge, ChargeHold, Smash, ChargedSmash, Launch, Uppercut, FlareKick, GroundBlast, CancelJump, Dive, DiveLand,
+  Slash1, Slash2, Slash3, Charge, ChargeHold, Smash, ChargedSmash, Launch, StabLeft, StabRight, LastStab, Uppercut, FlareKick, GroundBlast, CancelJump, Dive, DiveLand,
   SurfaceIdle, SurfaceSwim, WaterIdle, WaterSwim, WaterSwimUp, WaterSwimDown, LeapToShore,
   StoneRun, Glide, GlideDive, GlideBrake, Drown,
   Flinch, FlinchBackwards, KnockedBack, KnockedBackLand, GetUp, Dangle, Shocked, Struggle, BreakFree, Burn, FakeRun, Balance, BalanceRight, BalanceLeft, GetGlide, GetStone, GetSwim, BurstLeap, Die, Celebrate,
@@ -114,6 +114,9 @@ struct VexxSettings {
   float slash1Time = 0.18f, slash2Time = 0.26f, slash3Time = 0.9f, smashTime = 0.32f; // before the next attack can follow
   float slash3Window = 0.45f;      // later than this, the third one is a smash
   float leastCharge = 1, mostCharge = 1.5f; // seconds, for the strong smash
+  float stabTimeout = 0.2f;        // seconds without the button that end the stabs
+  float stabHold = 0.06f;          // after the animation of each
+  int mostStabs = 12;
   float slashTurn = 90;            // before each slash, at most
   float kickSpeed = 18;            // up
   float uppercutCancelSpeed = 5;   // slower than this he can jump out of it

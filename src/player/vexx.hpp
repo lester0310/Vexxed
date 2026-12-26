@@ -49,6 +49,7 @@ public:
     PoleIdle, PoleClimb, PoleSlide, PoleOnto, PoleSit, PoleLeap, // he sits on its top
     // Attacks. After two slashes a third one, or a smash that is stronger if the button is held.
     Slash1, Slash2, Slash3, Charge, ChargeHold, Smash, ChargedSmash, Launch,
+    Stab, LastStab, // one after another at an enemy, as long as the player presses fast enough
     Uppercut, FlareKick, GroundBlast, CancelJump, Dive, DiveLand, // in the air; CancelJump ends an uppercut or a dive
     SurfaceIdle, SurfaceSwim, WaterIdle, WaterSwim, WaterSwimUp, WaterSwimDown, // the last four are below the surface
     LeapToShore, Drown,
@@ -110,6 +111,10 @@ public:
   float UnhurtableFor() const { return IsDying() ? 0 : m_unhurtable; } // seconds after a hit
   // He shows the heart that he has taken for some seconds, and nothing can happen to him. At the end he becomes very small.
   void Celebrate();
+  // Where the stunned creatures are: his next slash goes to one of them
+  void SetTargets(std::vector<Vector> places) { m_targets = std::move(places); }
+  void HasStruck(const Vector& enemy) { m_struck = enemy; } // with a slash, and it still lives
+  int Stabs() const { return action == Action::Stab ? m_stabs : 0; }
   void Throw(const Vector& speed); // something pushes him, such as a steam vent: this comes to his speed
   void Jump(const VexxSettings& settings); // links let him jump off a sundial
   // He stands on the button of a sundial, and turns it to a side: 1 right, -1 left, 0 not now. It ends when he does something else.
@@ -241,6 +246,9 @@ private:
   // vexx_attacks.cpp
   static float ClipTime(const VexxSettings& settings, Clip clip); // seconds
   bool PressAttack(const VexxSettings& settings);
+  void FindTarget();
+  bool StartStabs(const VexxSettings& settings);
+  void Stab(const VexxSettings& settings);
   void StartSlash(const VexxSettings& settings, Action slash);
   void StartUppercut();
   void StartInAir(Action next, float upSpeed);
@@ -317,6 +325,14 @@ private:
   float m_sinceLanding = 1000;
   float m_sinceJumpPressed = 1000;
   float m_sinceAttackPressed = 1000, m_sinceCrouchPressed = 1000;
+  std::vector<Vector> m_targets;
+  std::optional<float> m_toTarget; // how far he turns before the next slash
+  float m_targetAge = 0;
+  std::optional<Vector> m_struck;  // the enemy that his first slash has hit
+  int m_stabs = 0;                 // since he began with them
+  float m_stabTime = 0;            // of this one
+  bool m_endsStabs = false;
+  float m_attackPause = 1000;      // since the button was pressed, also if that had an effect
   float m_slashSpeed = 0;       // what is left of his speed while he slashes
   bool m_wasReleased = false;   // the attack button, while he charges
   bool m_mayKick = true, m_mayBlast = true; // once in each jump

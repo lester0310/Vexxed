@@ -117,6 +117,7 @@ struct CreatureSettings {
   float touchDamage = 0, touchPause = 0;
   float throwsBack = 0, throwsUp = 0; // Vexx, when it hurts him
   float recoilsBack = 0, recoilsUp = 0; // itself
+  float heldHeight = -0.35f;    // while Vexx stabs it, above his middle
   float squashed = 1;           // its height when he jumps on it
   float cliffDepth = 0.5f;      // it does not walk where the ground is this much lower
   float approachRamp = 0, attackRamp = 0; // seconds until it is at its full speed

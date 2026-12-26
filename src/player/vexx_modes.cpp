@@ -51,6 +51,8 @@ std::string_view ModeName(Vexx::Action action) {
   case Action::Smash: return "punch3_alt";
   case Action::ChargedSmash: return "punch3_alt_full_charge";
   case Action::Launch: return "uppercut_alt";
+  case Action::Stab: return "fury";
+  case Action::LastStab: return "fury_end";
   case Action::Uppercut: return "uppercut";
   case Action::FlareKick: return "flare_kick";
   case Action::GroundBlast: return "ground_blast";

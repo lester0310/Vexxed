@@ -15,7 +15,8 @@ using namespace vexx_body;
 
 bool Vexx::IsSlashing() const {
   return action == Action::Slash1 || action == Action::Slash2 || action == Action::Slash3 || action == Action::Charge ||
-         action == Action::ChargeHold || action == Action::Smash || action == Action::ChargedSmash || action == Action::Launch;
+         action == Action::ChargeHold || action == Action::Smash || action == Action::ChargedSmash || action == Action::Launch || action == Action::Stab ||
+         action == Action::LastStab;
 }
 
 bool Vexx::IsAttackingInAir() const {
@@ -28,10 +29,30 @@ float Vexx::ClipTime(const VexxSettings& settings, Clip clip) {
   return animation.length / animation.speed;
 }
 
-// PunchAttackSetup: before each slash he can turn, but not all the way around.
+// ActivateAutoTargetSystem, after each attack
+void Vexx::FindTarget() {
+  constexpr float kFar = 5, kAside = kPi / 3;
+  m_toTarget.reset();
+  m_targetAge = 0;
+  float nearest = kFar;
+  for (const Vector& place : m_targets) {
+    const Vector way = place - position;
+    const float distance = Length(way), angle = ModAngle(std::atan2(-way[0], -way[2]) - yaw);
+    if (distance < nearest && std::fabs(angle) < kAside) {
+      nearest = distance;
+      m_toTarget = angle;
+    }
+  }
+}
+
+// PunchAttackSetup: before each slash he turns to his target. Without one the player can turn him, but not all the way around.
 void Vexx::StartSlash(const VexxSettings& settings, Action slash) {
-  TurnTo(settings.slashTurn * kRadians);
+  constexpr float kForgets = 1.5f;
   Change(slash);
+  if (m_toTarget && m_targetAge <= kForgets)
+    yaw = ModAngle(yaw + *m_toTarget);
+  else
+    TurnTo(settings.slashTurn * kRadians);
 }
 
 // Returns false if the button does nothing at this moment. Then it is tried again for a short time.
@@ -59,8 +80,15 @@ bool Vexx::PressAttack(const VexxSettings& settings) {
   case Action::CrouchedSkid:
     StartUppercut();
     return true;
+  case Action::Stab:
+  case Action::LastStab:
+    if (m_crouchHeld)
+      StartUppercut();
+    return m_crouchHeld;
   case Action::Slash1:
   case Action::Slash2:
+    if (StartStabs(settings))
+      return true;
     if (m_actionTime <= (action == Action::Slash1 ? settings.slash1Time : settings.slash2Time))
       return false;
     if (m_crouchHeld)
@@ -103,6 +131,44 @@ bool Vexx::PressAttack(const VexxSettings& settings) {
   default:
     return false;
   }
+}
+
+// He has struck an enemy with the first slash, and the player has pressed again before the second one can follow. The enemy hears of the
+// blow a frame later than in the original.
+bool Vexx::StartStabs(const VexxSettings& settings) {
+  constexpr float kNear = 1.75f, kAhead = 1.3089969f, kLater = 0.034f; // the angle is 75 degrees
+  if (action != Action::Slash1 || !m_struck || m_actionTime > settings.slash1Time + kLater)
+    return false;
+  const Vector way = *m_struck - position;
+  if (Length(way) >= kNear || std::fabs(ModAngle(std::atan2(-way[0], -way[2]) - yaw)) >= kAhead)
+    return false;
+  Change(Action::Stab);
+  m_stabs = 1;
+  m_stabTime = 0;
+  m_endsStabs = false;
+  return true;
+}
+
+// FuryAttackAdvance, and PunchAttackAdvance for the last one
+void Vexx::Stab(const VexxSettings& settings) {
+  constexpr float kGrip = 0.25f, kLunge = 15, kLungeTime = 0.1f;
+  m_slashSpeed = std::max(m_slashSpeed - kGrip * settings.runSpeed / settings.slowDownTime * kStep, 0.0f);
+  const float length = ClipTime(settings, CurrentClip(settings));
+  if (action == Action::LastStab) {
+    if (m_actionTime >= length)
+      return Change(Action::Idle);
+  } else {
+    m_endsStabs = m_endsStabs || m_attackPause > settings.stabTimeout || m_stabs >= settings.mostStabs;
+    m_stabTime += kStep;
+    if (m_stabTime >= length + settings.stabHold) {
+      if (m_endsStabs)
+        return Change(Action::LastStab);
+      ++m_stabs;
+      m_stabTime = 0;
+    }
+  }
+  const bool lunges = action == Action::Stab && m_stabs > 1 && m_stabTime < kLungeTime;
+  velocity = Direction(Cross(m_ground, {std::cos(yaw), 0, -std::sin(yaw)}), Forward()) * (lunges ? kLunge : m_slashSpeed);
 }
 
 void Vexx::StartInAir(Action next, float upSpeed) {

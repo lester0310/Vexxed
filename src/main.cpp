@@ -377,6 +377,7 @@ struct Scene {
     std::vector<Playing> playing; // those that follow him
     vexxed::Clip clip = vexxed::Clip::Count;
     float charging = 0; // seconds
+    int stabs = 0;      // see Vexx::Stabs
     int attack = 0;     // the number of his last one: each attack hits everybody once
     std::optional<vexxed::Blow> blow{}; // the last one of it
     std::vector<vexxed::Matrix> bones{}; // as they are at this moment
@@ -1030,6 +1031,10 @@ public:
     for (const auto& [start, handle] : effects.playing)
       world.Move(handle, Place(start));
     effects.runner.Advance(passed, *this);
+    if (const int stabs = play.Get().Stabs(); std::exchange(effects.stabs, stabs) != stabs && stabs > 1) { // each is an attack of its own
+      ++effects.attack;
+      effects.blow.reset();
+    }
     for (const auto& [from, to, onGround] : play.Changes()) {
       ++effects.attack;
       effects.blow.reset();
@@ -1747,6 +1752,8 @@ void TellAboutHit(Scene& scene, std::size_t object, const vexxed::Creatures::Eve
   trigger.bits = (event.amount > 0 ? kDamage : kNoDamage) | kCreature;
   scene.reactions->Tell(scene.vexxEffects->object, trigger); // CPlayerAttack tells both: the sparks, the sound and the power are his links
   scene.reactions->Tell(object, trigger);
+  if (event.amount > 0 && health > 0 && event.attack == vexxed::AttackKind::Slash1) // CPlayerObject::HandleCreatureAttacked
+    scene.vexx->play.HasStruck(scene.creatures->all.Get(event.creature).position);
   if (event.amount > 0) {
     trigger.kind = vexxed::CauseKind::Damaged;
     trigger.health = health;
@@ -1874,6 +1881,7 @@ void UpdateCreatures(Scene& scene, float passed, bool isJumpHeld) {
   const vexxed::Matrix view = play.View();
   prey.view = vexxed::vector_math::Direction({-view[2][0], 0, -view[2][2]}, prey.view);
   prey.breaksFree = play.BreaksFree();
+  prey.isStabbing = play.Get().action == vexxed::Vexx::Action::Stab || play.Get().action == vexxed::Vexx::Action::LastStab;
   prey.attack = IsAttack(play.Get().action) ? scene.vexxEffects->attack : 0;
   using Kind = vexxed::Creature::Event::Kind;
   bool hasBounced = false;
@@ -2090,8 +2098,15 @@ void MoveVexx(Scene& scene, const vexxed::CameraControls& controls, float passed
   auto& [settings, animations, animator, face, faceClips, number, play, isSwallowed, looks, look, wings] = *scene.vexx;
   if (controls.reset)
     play.Restart();
-  if (scene.creatures)
-    play.Hold(scene.creatures->all.IsAnyHolding());
+  if (scene.creatures) {
+    const auto& all = scene.creatures->all;
+    play.Hold(all.IsAnyHolding());
+    std::vector<vexxed::Vector> targets;
+    for (std::size_t i = 0; i < scene.creatures->shows.size(); ++i)
+      if (all.Get(i).IsStunned() && !all.Get(i).IsGone())
+        targets.push_back(all.Get(i).position);
+    play.SetTargets(std::move(targets));
+  }
   // Keys are pressed fully or not at all. This is a speed between walking and jogging.
   const float strength = controls.slowly ? 0.75f : 1;
   // Two keys at once are not more than one.

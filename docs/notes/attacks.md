@@ -50,11 +50,25 @@ of which each part is gone after 0.075 seconds. The blade must stay on the glove
 The jumps are a pose of only two pictures that repeats. Their effects start once, when the pose begins. **Open:** whether
 the original does exactly the same.
 
+## The stabs (Fury, 220-223)
+
+- They begin when the button is pressed again within 0.18 s of the first slash, and that slash has hurt a creature that is still alive, nearer than
+  1.75 and less than 75 degrees to the side. The left and the right hand take turns. Each stab lasts 0.11 s and 0.06 s more.
+- They go on as long as the button is pressed at least every 0.2 s, but for 12 stabs at most. Then comes the last one, which strikes like a third slash.
+- The creature (mode 11, `StunnedByFury`) is held 0.8 in front of him, and 0.35 (`cfapyo`) below his middle. Only it is struck. Even without health it
+  dies only after the last stab, once it has landed.
+- He can jump out of them, or kick up with the crouch button.
+
+**Slashes aim.** After each attack he remembers the nearest stunned creature within 5 and 60 degrees (`fMaxTargetRadius`, `fRange`). If the next slash comes within
+1.5 s, it turns him to it and not to the stick.
+
+A creature that was just hurt loses no more health for some time (`hstime`), but blows still push and stun it.
+
 ## 4. What is missing
 
 - **Hits.** The animations also say when and where an attack hurts (`jatd`). Four kinds of enemies are hit by it, see [creatures](creatures.md). Things cannot be broken yet.
   Shaking of the picture and of the controller is missing too.
-- **Fury** (220-223), which needs an enemy, and the attacks of his suits.
+- The attacks of his suits.
 - **The dash uppercut** (191), an uppercut while running. The code reads three numbers for its speed. No file of the game
   has them, and no code that sets them was found. The port does the normal uppercut instead.
 - None of this was compared with the running original game yet.
