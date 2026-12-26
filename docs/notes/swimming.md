@@ -1,0 +1,64 @@
+# Swimming
+
+How Vexx swims in the original, and how the port has it. File names are those of Vexx Decompiled, `src/game`. Numbers in
+brackets are the modes of the original.
+
+## 1. What is water
+
+Not the picture of the water, but an invisible region (`region.cpp`): a box, a cylinder, a sphere or a mesh. It is water
+if its `density` is more than 0 and it is turned on. A link `MergeRegion` (`link_events_part2.cpp`) adds a region to
+another one or cuts it out; then only the whole counts. `FindWater` reads these from the level, and `SolidWorld` answers
+whether a point is in water.
+
+## 2. What he does
+
+| Mode | How it begins | Port |
+|---|---|---|
+| surface, resting (63) | he walks in, or his head comes out of the water | `SurfaceIdle` |
+| surface, swimming (64) | the swim button | `SurfaceSwim` |
+| under water, resting (65) | he falls in, or his head goes under | `WaterIdle` |
+| under water, swimming (66) | the swim button | `WaterSwim` |
+| the same, down (67) or up (68) | the stick forward or back | `WaterSwimDown`, `WaterSwimUp` |
+| leap to the shore (72) | he swims against something steep | `LeapToShore` |
+| drowned (119) | no air and no health | `Drown` |
+
+**The button** is the right trigger, which knows how far it is pressed. The port also takes `E` on the keyboard.
+In the original, `B` at the surface starts a stroke, too, but its strength still comes from the trigger, so the port
+leaves that out.
+
+**At the surface** (`fn_8016f340.cpp`, `fn_8016f5fc.cpp`) he turns to the stick with 125 degrees per second. Each press
+is a stroke, at most one in 0.6 s (`player_water_current.cpp`): strong after 0.3 s, then weaker for 2.5 s, or for 1.5 s
+if the button is released. The middle of his body stays 0.25 below the surface, and he bobs by 0.08.
+
+**Under water** (`fn_8016f868.cpp`, `fn_8016fcc4.cpp`) the button pushes him where he looks. The stick turns him like an
+airplane: forward is down, back is up, at most 80 degrees; to the sides he turns and leans.
+
+**Out of the water:** jump at the surface (`player_ground_pound.cpp`), crouch at the surface to dive with 80 degrees
+(`player_carry_weight.cpp`), or swim to where the ground is so high that he can stand (`player_swim_drift.cpp`).
+Against a wall that is at least 30 degrees towards him and has room for 2 above him, he leaps (`player_swim_paddle.cpp`):
+the animation carries him about 3.7 up. If nothing is there, he falls back.
+
+**Speed** (`actor_collision_response.cpp`): he is as heavy as the water, so he does not sink. The water slows him down by
+the square of his speed. Under water he reaches about 8 per second.
+
+**Air** (`player_cliff_climb_up.cpp`, `player_portal_check.cpp`): 32 s until the first hit, then 16, 8, 4, 2 and 1. With
+six health he drowns after 63 s. The port has no health yet: it counts these hits, and starts again when he has drowned.
+
+**Camera:** under water it stays 4 behind him, also when he goes up or down (`UseUnderwaterSwimCam` in
+`JinxedCamera.cpp`). At the surface it is higher than on land, and comes up quickly if it is below him
+(`fn_8016f20c.cpp`).
+
+His splashes, bubbles and sounds start by themselves with the modes and animations, see [attacks.md](attacks.md).
+
+## 3. What is missing or uncertain
+
+- **Currents.** Some regions push him along a path, such as the rivers in `world3_ext`. The port's water stands still.
+- **Water that links turn on or off** while he plays. The port takes it as it is at the start.
+- **The swim suit** (216-219) and its leap out of the water (70).
+- **A kick** out of the leap to the shore.
+- **Swimming down looks odd:** the animation bends his back by about 100 degrees, and the body leans up to 80 degrees more.
+  The mode and the numbers are those of the original, but whether it looks like this there was not checked.
+- The order of push and slowing down within a step was chosen so that the speed is stable.
+- Small differences on purpose: he straightens up in some steps at the surface instead of at once, and the surface is
+  found more exactly, because he trembled.
+- None of this was compared with the running original game yet.
