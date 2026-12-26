@@ -94,6 +94,7 @@ void DrawCharacter(const Character& character, const std::vector<Character::Vert
   for (std::size_t row = 0; row < 3; ++row)
     std::copy_n(view[row], 4, matrix[row].data());
   GXInvalidateVtxCache(); // the vertices can have changed since the last frame
+  SetUpReflections(matrix);
   for (const bool transparent : {false, true})
     DrawCharacterParts(character, vertices, textures, {&matrix, 1}, transparent, seconds);
   FinishMaterials();

@@ -189,7 +189,8 @@ void SetUpFixedLight() {
 
 // `views`: those of the models, then those of the characters that can be seen
 void DrawAll(const std::vector<std::pair<const Model*, const std::vector<Film>*>>& models,
-             const std::vector<PlacedCharacter>& characters, const std::vector<Views>& views, float seconds) {
+             const std::vector<PlacedCharacter>& characters, const std::vector<Views>& views, const Matrix& camera, float seconds) {
+  SetUpReflections(camera);
   GXInvalidateVtxCache(); // the vertices can have changed since the last frame
   SetUpFixedLight();
   GXSetZMode(GX_TRUE, GX_LEQUAL, GX_TRUE);
@@ -273,7 +274,8 @@ Matrix ToMatrix(const Mtx view) {
 void DrawModel(const Model& model, const std::vector<Film>& textures, float degrees, float seconds) {
   Mtx view;
   SetUpCamera(model.low, model.high, degrees, view);
-  DrawAll({{&model, &textures}}, {}, {{MakeView(ToMatrix(view))}}, seconds);
+  const Matrix camera = ToMatrix(view);
+  DrawAll({{&model, &textures}}, {}, {{MakeView(camera)}}, camera, seconds);
 }
 
 void DrawModels(const std::vector<PlacedModel>& models, const std::vector<PlacedCharacter>& characters, const Mtx view,
@@ -306,7 +308,7 @@ void DrawModels(const std::vector<PlacedModel>& models, const std::vector<Placed
     }
     std::erase_if(addViews(placed.places), [&](const View& view) { return !view.area.CanSee(low, high); });
   }
-  DrawAll(list, characters, views, seconds);
+  DrawAll(list, characters, views, camera, seconds);
 }
 
 void DrawBackdrops(const std::vector<PlacedModel>& models, const Mtx view, float seconds) {
@@ -325,6 +327,7 @@ void DrawBackdrops(const std::vector<PlacedModel>& models, const Mtx view, float
   SetUpFixedLight();
   GXSetZMode(GX_TRUE, GX_LEQUAL, GX_FALSE);
   const Matrix camera = ToMatrix(view);
+  SetUpReflections(camera);
   for (const PlacedModel& placed : models) {
     for (const Matrix& place : placed.places) {
       const View one{Multiply(camera, place), ViewArea::Everything()};
