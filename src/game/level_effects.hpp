@@ -32,8 +32,18 @@ struct LinkedLevel {
     int bone = -1; // or below 0: it belongs to the object as a whole
     std::array<float, 3> position{};
   };
+  struct Mode { // something that an object can do
+    std::string name;
+    std::string animation; // the first one of it; the file
+    float speed = 1;
+    bool repeats = true;
+  };
   struct Type {
     std::string file;
+    std::string code; // the kind of object, such as BoxRegion
+    std::uint32_t kinds = 0; // the bits of its setting TYPE
+    int counters = 0;        // how many it has
+    std::vector<Mode> modes;
     bool isCharacter = false; // its model has a skeleton: hot points with a bone move with it
     float ground = 0;         // as in Level: the model of a character stands this much below its position
     std::vector<HotPoint> hotPoints;
@@ -47,6 +57,11 @@ struct LinkedLevel {
     LinkSet links;            // of this object alone
     // False if the object is hidden or invisible at first. Its effects run, but are not drawn until it is shown.
     bool showsEffects = true;
+    float hiddenFor = 0; // seconds that it is hidden at first; below 0 until something shows it
+    bool isRendered = true, isSolid = true; // these settings; not whether it has a model or a shape
+    float opacity = 1;
+    // What `place` is made of; angles in degrees
+    std::array<float, 3> position{}, degrees{}, scale{1, 1, 1};
   };
 
   std::vector<Object> objects; // the first one is the level itself

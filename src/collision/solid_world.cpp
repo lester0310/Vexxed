@@ -268,7 +268,8 @@ private:
   float m_limit = 1; // the best hit so far, or the whole movement
 };
 
-// Returns nothing if the object is flat.
+} // namespace
+
 std::optional<Matrix> Invert(const Matrix& m) {
   const Vector x = {m[0][0], m[1][0], m[2][0]}, y = {m[0][1], m[1][1], m[2][1]}, z = {m[0][2], m[1][2], m[2][2]};
   const float volume = Dot(x, Cross(y, z));
@@ -281,8 +282,6 @@ std::optional<Matrix> Invert(const Matrix& m) {
     out[i] = {rows[i][0], rows[i][1], rows[i][2], -Dot(rows[i], move)};
   return out;
 }
-
-} // namespace
 
 Vector EdgeOf(const CollisionMesh& mesh, const Face& face, std::size_t number) {
   return Direction(mesh.corners[face.corners[(number + 1) % 3]] - mesh.corners[face.corners[number]], {});

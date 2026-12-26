@@ -1,0 +1,898 @@
+#include "level_links.hpp"
+
+#include "collision/solid_world.hpp"
+#include "files/tree_archive.hpp"
+
+#include <algorithm>
+#include <charconv>
+#include <cmath>
+#include <utility>
+
+namespace vexxed {
+namespace {
+
+using namespace vector_math;
+
+constexpr float kPi = 3.14159265f;
+constexpr std::uint32_t kRendered = 64, kCollision = 128; // settings, as in A_SON and A_SOFF
+constexpr std::uint32_t kCarries = 256;                   // of TYPE: others can stand on it and move with it
+constexpr int kDayMinutes = 24 * 60;
+
+// CMachinePartFormula::OutputChannelType in machine_parts.hpp; each group stands for x, y and z
+enum Channel { kX = 1, kLocalX = 4, kAngleX = 7, kSpinX = 10, kScaleX = 13, kScale = 16, kOpacity = 18, kMoveX = 54 };
+
+std::uint32_t OtherOf(std::size_t object) { return static_cast<std::uint32_t>(object + 1); } // 0: nobody
+Vector ColumnOf(const Matrix& m, std::size_t i) { return Direction({m[0][i], m[1][i], m[2][i]}, {}); }
+
+// How far a movement is after a part of its time, as a part of the whole way: CChannelChangeBehaviour::Update
+float Curve(int curve, float time, float duration, float bounce) {
+  const float part = time / duration;
+  switch (curve) {
+    case 1:
+      return (1 - std::cos(part * kPi)) / 2;
+    case 2:
+      return part * part;
+    case 3:
+      return 1 - (part - 1) * (part - 1);
+    case 4: { // arrives after a tenth of the time, then swings around the end
+      const float fall = duration * 0.1f;
+      if (time <= fall)
+        return time <= 0 ? 0 : 1 - std::cos(time * (kPi / 2) / fall);
+      const float rest = duration - fall, speed = 5 * kPi / rest;
+      return 1 + std::sin(speed * (time - fall)) / speed * (bounce <= 0 ? 5 : bounce * 5) * (duration - time) / rest;
+    }
+    default:
+      return part;
+  }
+}
+
+// Minutes since midnight: 21, or T21:30
+int ReadTime(const LinkParameters& parameters, std::string_view name) {
+  const std::string& text = parameters.Text(name);
+  if (text.size() < 2 || (text[0] != 'T' && text[0] != 't'))
+    return static_cast<int>(parameters.Number(name) * 60);
+  int hours = 0, minutes = 0;
+  const char* const end = text.data() + text.size();
+  const auto [next, error] = std::from_chars(text.data() + 1, end, hours);
+  if (error == std::errc() && next < end)
+    std::from_chars(next + 1, end, minutes);
+  return hours * 60 + minutes;
+}
+
+bool IsBetween(int now, int first, int second) { // also over midnight
+  return first <= second ? now >= first && now <= second : now >= first || now <= second;
+}
+
+// CTimeOfDayLinkConditional
+bool TestDay(const LinkParameters& parameters, int now) {
+  const int first = ReadTime(parameters, "t1"), second = ReadTime(parameters, "t2");
+  switch (parameters.Integer("c")) {
+    case 0:
+      return IsBetween(now, first, second);
+    case 1:
+      return !IsBetween(now, first, second);
+    case 2:
+      return now < first;
+    case 3:
+      return now < first || IsBetween(now, first, second);
+    case 4:
+      return now > second;
+    case 5:
+      return now > second || IsBetween(now, first, second);
+    default:
+      return false;
+  }
+}
+
+// CTimeOfDayRangeLinkCause for ranges that come every day or every hour. Those of one certain day are not supported.
+bool DayRangeFits(const LinkParameters& parameters, int before, int now) {
+  const bool everyHour = parameters.Integer("h") < 0;
+  if (parameters.Integer("d") >= 0)
+    return false;
+  const int round = everyHour ? 60 : kDayMinutes;
+  const int start = parameters.Integer("m") + (everyHour ? 0 : 60 * parameters.Integer("h"));
+  const int end = (start + parameters.Integer("mc") + (everyHour ? 0 : 60 * parameters.Integer("hc"))) % round;
+  const auto isInside = [&](int minute) {
+    minute %= round;
+    return end < start ? minute < end || minute >= start : minute >= start && minute < end;
+  };
+  const bool is = isInside(now), was = before >= 0 && isInside(before);
+  const std::uint32_t change = before < 0 ? (is ? 65 : 130) : is == was ? 0 : is ? 5 : 10;
+  return (parameters.Bits("c") & change) != 0;
+}
+
+// What a character does at first; the same rule as for the animation that Level gives to it. INFERRED for the links.
+std::string_view FirstMode(const LinkedLevel::Type& type) {
+  const LinkedLevel::Mode* best = nullptr;
+  int bestRank = 0;
+  for (const auto& mode : type.modes) {
+    const int rank = mode.animation.empty() ? 0 : SameName(mode.name, "idle") ? 3 : SameName(mode.name, "patrol") ? 2 : 1;
+    if (rank > bestRank) {
+      best = &mode;
+      bestRank = rank;
+    }
+  }
+  return best && type.isCharacter ? std::string_view(best->name) : std::string_view();
+}
+
+template <class Use> void ForEachEvent(const LinkedLevel& level, const Use& use) {
+  for (std::size_t self = 0; self < level.objects.size(); ++self) {
+    const auto look = [&](const LinkSet& links) {
+      for (const Link& link : links.All())
+        for (const LinkEvent& event : link.events)
+          use(self, event);
+    };
+    look(level.objects[self].links);
+    look(level.objects[self].type->links.links);
+    for (const auto& timed : level.objects[self].type->links.timed)
+      look(timed.links);
+  }
+}
+
+template <class Fits> std::vector<bool> FindEventTargets(const LinkedLevel& level, const Fits& fits) {
+  std::vector<bool> found(level.objects.size());
+  ForEachEvent(level, [&](std::size_t self, const LinkEvent& event) {
+    if (!fits(event))
+      return;
+    for (const std::size_t target : level.FindTargets(event.target, event.id, event.targetName, self))
+      if (target < found.size())
+        found[target] = true;
+  });
+  return found;
+}
+
+} // namespace
+
+// What a runner of one object asks and tells. It exists only while the runner works.
+class LevelLinks::Host : public LinkHost {
+public:
+  Host(LevelLinks& links, std::size_t self) : m_links(links), m_self(self) {}
+
+  void Happen(const LinkEvent& event, std::uint32_t other) override { m_links.Happen(m_self, event, other); }
+  std::optional<bool> Holds(const LinkCondition& condition, std::uint32_t other) override {
+    return m_links.Holds(m_self, condition, other);
+  }
+  bool Accepts(const LinkCause& cause, const LinkTrigger& trigger) override { return m_links.Accepts(cause, trigger); }
+  std::string_view Mode() const override { return m_links.m_objects[m_self].state.mode; }
+  int AnimationLoop() const override { return m_links.m_objects[m_self].loop; }
+  float Random(float low, float high) override { return m_links.Random(low, high); }
+
+private:
+  LevelLinks& m_links;
+  std::size_t m_self;
+};
+
+LevelLinks::LevelLinks(const LinkedLevel& level, std::uint32_t seed) : m_level(level), m_random(seed) {
+  m_objects.reserve(level.objects.size());
+  for (std::size_t i = 0; i < level.objects.size(); ++i) {
+    const LinkedLevel::Object& from = level.objects[i];
+    const LinkedLevel::Type& type = *from.type;
+    Object& object = m_objects.emplace_back(LinkRunner(&from.links, &type.links));
+    State& state = object.state;
+    state.place = from.place;
+    state.position = from.position;
+    state.degrees = from.degrees;
+    state.scale = from.scale;
+    state.opacity = from.opacity;
+    state.hiddenFor = from.hiddenFor;
+    state.isRendered = from.isRendered;
+    state.isSolid = from.isSolid;
+    state.showsEffects = from.showsEffects || from.hiddenFor != 0; // hidden ones show theirs together with the object
+    state.mode = FirstMode(type);
+    object.counters.assign(static_cast<std::size_t>(type.counters), 0);
+    if (from.id != 0)
+      m_byId[from.id] = i; // the last one wins, as in LinkedLevel::FindById
+
+    const auto has = [&](CauseKind kind) { return object.runner.Has(kind); };
+    if (has(CauseKind::TimeOfDayRange))
+      m_dayObjects.push_back(i);
+    if (has(CauseKind::History))
+      m_historyObjects.push_back(i);
+    const auto shape = type.code == "BoxRegion" || type.code == "SplitRegion" ? Region::Shape::Box :
+                       type.code == "SphereRegion" ? Region::Shape::Sphere : Region::Shape::Cylinder;
+    if (shape != Region::Shape::Cylinder || type.code == "CylinderRegion") // TODO: ComplexRegion has the shape of its model
+      m_regions.push_back({i, shape, Invert(from.place).value_or(Matrix{}), has(CauseKind::Entered) || has(CauseKind::Exited), false, {}, {}});
+  }
+}
+
+std::vector<bool> LevelLinks::FindShownLater(const LinkedLevel& level) {
+  auto found = FindEventTargets(level, [](const LinkEvent& event) {
+    return event.kind == EventKind::Unhide || event.kind == EventKind::TurnVisible || event.kind == EventKind::TurnOnCollision ||
+           event.kind == EventKind::Reset || (event.kind == EventKind::Set && (event.parameters.Bits("on") & (kRendered | kCollision)) != 0) ||
+           (event.kind == EventKind::ChangeChannel && event.parameters.Integer("tach") + 1 == kOpacity);
+  });
+  for (std::size_t i = 0; i < found.size(); ++i)
+    found[i] = found[i] || level.objects[i].hiddenFor > 0;
+  return found;
+}
+
+std::vector<bool> LevelLinks::FindModeChanges(const LinkedLevel& level) {
+  return FindEventTargets(level, [](const LinkEvent& event) { return event.kind == EventKind::ChangeMode; });
+}
+
+bool LevelLinks::FeelsTouch(const LinkedLevel::Object& object) {
+  for (const LinkSet* links : {&object.links, &object.type->links.links})
+    if (links->Has(CauseKind::Collided) || links->Has(CauseKind::EmbarkedBy) || links->Has(CauseKind::DisembarkedBy))
+      return true;
+  return false;
+}
+
+float LevelLinks::Random(float low, float high) {
+  const float part = static_cast<float>(m_random() - std::minstd_rand::min()) /
+                     static_cast<float>(std::minstd_rand::max() - std::minstd_rand::min());
+  return low + (high - low) * part;
+}
+
+// -- Causes ----------------------------------------------------------------------------------------------------------------
+
+void LevelLinks::Handle(std::size_t object, const LinkTrigger& trigger) {
+  Object& target = m_objects[object];
+  if (target.state.isRemoved || !target.runner.Has(trigger.kind))
+    return;
+  Host host(*this, object);
+  target.runner.Handle(trigger, host);
+  Work(object);
+}
+
+void LevelLinks::Handle(std::size_t object, CauseKind kind) {
+  LinkTrigger trigger;
+  trigger.kind = kind;
+  Handle(object, trigger);
+}
+
+void LevelLinks::HandleForAll(const LinkTrigger& trigger) {
+  for (std::size_t i = 0; i < m_objects.size(); ++i)
+    Handle(i, trigger);
+}
+
+LinkTrigger LevelLinks::TriggerByVexx(CauseKind kind) const {
+  constexpr std::uint32_t kVexx = 9; // his kinds, from data\actors\jinx\jinx.atr
+  LinkTrigger trigger;
+  trigger.kind = kind;
+  trigger.kinds = kVexx;
+  if (m_vexx.object != kNone) {
+    trigger.other = OtherOf(m_vexx.object);
+    trigger.type = m_level.objects[m_vexx.object].type->file;
+    trigger.objectName = m_level.objects[m_vexx.object].name;
+  }
+  return trigger;
+}
+
+void LevelLinks::Begin() {
+  LinkTrigger setup;
+  setup.kind = CauseKind::Setup;
+  HandleForAll(setup);
+  // The original stops objects that are far away, and starts them again. Here they all always move, so they start only once.
+  LinkTrigger started;
+  started.kind = CauseKind::UpdateState;
+  started.bits = 1;
+  HandleForAll(started);
+  for (std::size_t i = 0; i < m_objects.size(); ++i)
+    Work(i); // also those with a clock, and those that are hidden only for some time
+}
+
+void LevelLinks::Update(float seconds, const Visitor* vexx, float day, Output& output) {
+  m_output = &output;
+  m_vexx = vexx ? *vexx : Visitor();
+  m_day = day;
+  if (m_updates == 0)
+    Begin();
+  if (vexx && (m_updates == 1 || m_updates == 2)) {
+    // CJinxedLevel::Update: the player is there, and a moment later the camera
+    LinkTrigger entered;
+    entered.kind = CauseKind::Level;
+    entered.bits = m_updates == 1 ? 512 : 1024;
+    HandleForAll(entered);
+  }
+  m_updates = std::min(m_updates + 1, 3);
+  UpdateDay();
+  if (vexx) {
+    UpdateRegions();
+    UpdateTouches();
+  }
+  // Those that are added meanwhile stand at the end, and begin with the next frame.
+  for (std::size_t i = 0, count = m_active.size(); i < count; ++i)
+    UpdateObject(m_active[i], seconds);
+  std::erase_if(m_active, [&](std::size_t i) {
+    m_objects[i].isWorking = !IsIdle(m_objects[i]);
+    return !m_objects[i].isWorking;
+  });
+  m_output = nullptr;
+}
+
+void LevelLinks::Animate(std::size_t object, std::string_view file, float from, float to, Output& output) {
+  Object& one = m_objects[object];
+  if (!one.state.IsActive())
+    return;
+  m_output = &output;
+  one.loop += to < from ? 1 : 0;
+  Host host(*this, object);
+  one.runner.AdvanceAnimation(file, from, to, host);
+  Work(object);
+  m_output = nullptr;
+}
+
+// CLevel::TriggerClockEvents: whenever the minute changes
+void LevelLinks::UpdateDay() {
+  const int minute = std::clamp(static_cast<int>(m_day * kDayMinutes), 0, kDayMinutes - 1);
+  if (minute == m_minute)
+    return;
+  const int before = std::exchange(m_minute, minute);
+  LinkTrigger trigger;
+  trigger.kind = CauseKind::TimeOfDayRange;
+  trigger.previous = before;
+  trigger.value = minute;
+  for (const std::size_t object : m_dayObjects)
+    Handle(object, trigger);
+}
+
+// CRegion::ContainsPoint. The shapes are 1 wide in their own space.
+bool LevelLinks::Contains(const Region& region, const Vector& point, int depth) const {
+  constexpr int kDeepest = 8;
+  const State& state = m_objects[region.object].state;
+  if (!state.isOn || !state.IsActive() || depth > kDeepest)
+    return false;
+  const auto contains = [&](std::size_t other) { return Contains(m_regions[other], point, depth + 1); };
+  if (std::any_of(region.removed.begin(), region.removed.end(), contains))
+    return false;
+  if (std::any_of(region.added.begin(), region.added.end(), contains))
+    return true;
+  const Vector local = Transform(region.inverse, point);
+  const auto isWithin = [&](std::size_t i) { return std::fabs(local[i]) <= 0.5f; };
+  switch (region.shape) {
+    case Region::Shape::Box:
+      return isWithin(0) && isWithin(1) && isWithin(2);
+    case Region::Shape::Sphere:
+      return Dot(local, local) <= 0.25f;
+    case Region::Shape::Cylinder:
+      return isWithin(1) && local[0] * local[0] + local[2] * local[2] <= 0.25f;
+  }
+  return false;
+}
+
+// CheckRegions: those that he left come first. A region that is hidden or removed says nothing any more.
+void LevelLinks::UpdateRegions() {
+  std::vector<std::size_t> entered;
+  for (std::size_t i = 0; i < m_regions.size(); ++i) {
+    Region& region = m_regions[i];
+    if (!region.isWatched || Contains(region, m_vexx.middle, 0) == region.isInside)
+      continue;
+    region.isInside = !region.isInside;
+    if (region.isInside)
+      entered.push_back(region.object);
+    else if (m_objects[region.object].state.IsActive())
+      Handle(region.object, TriggerByVexx(CauseKind::Exited));
+  }
+  for (const std::size_t object : entered)
+    Handle(object, TriggerByVexx(CauseKind::Entered));
+}
+
+// HandleCollisionToActor and HandleCarrierChange
+void LevelLinks::UpdateTouches() {
+  for (const Touch& touch : m_vexx.touches) {
+    if (!m_objects[touch.object].state.IsActive())
+      continue;
+    LinkTrigger trigger = TriggerByVexx(CauseKind::Collided);
+    trigger.bits = touch.types;
+    Handle(touch.object, trigger);
+  }
+  const auto carries = [&](std::size_t object) {
+    return object != kNone && (m_level.objects[object].type->kinds & kCarries) != 0 && m_objects[object].state.IsActive();
+  };
+  if (m_vexx.ground == m_ground)
+    return;
+  const std::size_t before = std::exchange(m_ground, m_vexx.ground);
+  if (carries(before))
+    Handle(before, TriggerByVexx(CauseKind::DisembarkedBy));
+  if (carries(m_ground))
+    Handle(m_ground, TriggerByVexx(CauseKind::EmbarkedBy));
+}
+
+void LevelLinks::Work(std::size_t object) {
+  Object& one = m_objects[object];
+  if (one.isWorking || IsIdle(one))
+    return;
+  one.isWorking = true;
+  m_active.push_back(object);
+}
+
+bool LevelLinks::IsIdle(const Object& object) const {
+  const State& state = object.state;
+  if (state.isRemoved || state.hiddenFor < 0) // hidden objects wait until somebody shows them
+    return true;
+  return state.hiddenFor == 0 && object.timer <= 0 && object.changes.empty() && object.runner.IsIdle() &&
+         (!state.isOn || state.spin == Vector{});
+}
+
+void LevelLinks::UpdateObject(std::size_t object, float seconds) {
+  Object& one = m_objects[object];
+  if (one.state.hiddenFor > 0) {
+    State next = one.state;
+    next.hiddenFor = std::max(next.hiddenFor - seconds, 0.0f);
+    ChangeState(object, next);
+  }
+  if (!one.state.IsActive())
+    return;
+  if (one.state.isOn && one.state.spin != Vector{}) {
+    one.state.degrees = one.state.degrees + one.state.spin * seconds;
+    SetPlace(object);
+  }
+  // Setting a channel causes nothing, so the list stays as it is.
+  std::erase_if(one.changes, [&](Change& change) { return !AdvanceChange(object, change, seconds); });
+  Host host(*this, object);
+  one.runner.Advance(seconds, host);
+  if (one.timer > 0 && !one.state.isRemoved && (one.timer -= seconds) <= 0) {
+    one.timer = 0;
+    Handle(object, CauseKind::TimerExpired);
+  }
+}
+
+bool LevelLinks::Accepts(const LinkCause& cause, const LinkTrigger& trigger) const {
+  if (cause.kind == CauseKind::TimeOfDayRange)
+    return DayRangeFits(cause.parameters, trigger.previous, trigger.value);
+  if (cause.kind == CauseKind::History)
+    return cause.parameters.Integer("itm") == trigger.number && SameFileName(cause.parameters.Text("hstf"), trigger.name);
+  return true;
+}
+
+// -- Conditions ------------------------------------------------------------------------------------------------------------
+
+int LevelLinks::History(const std::string& file, int item) const {
+  const auto found = m_history.find({CleanFileName(file), item});
+  return found == m_history.end() ? 0 : found->second; // as in a new game
+}
+
+std::optional<float> LevelLinks::ReadChannel(std::size_t object, int channel) const {
+  // CMachinePartFormula::InputChannelType
+  constexpr int kInX = 2, kInAngleX = 8, kInSpinX = 11, kInScale = 14, kInScaleX = 17, kInOpacity = 19, kInHasPassenger = 20,
+                kInFractionOfDay = 36, kInSignedAngleX = 54, kInWorldX = 62;
+  const State& state = m_objects[object].state;
+  const auto at = [&](int first) { return static_cast<std::size_t>(channel - first); };
+  if (channel == 0 || channel == 1)
+    return static_cast<float>(channel);
+  if (channel >= kInX && channel < kInX + 3)
+    return state.position[at(kInX)] - m_level.objects[object].position[at(kInX)];
+  if (channel >= kInAngleX && channel < kInAngleX + 3)
+    return std::remainder(state.degrees[at(kInAngleX)], 360.0f);
+  if (channel >= kInSpinX && channel < kInSpinX + 3)
+    return state.spin[at(kInSpinX)];
+  if (channel >= kInScale && channel <= kInScaleX)
+    return state.scale[at(kInScale) % 3];
+  if (channel == kInOpacity)
+    return state.opacity;
+  if (channel == kInHasPassenger)
+    return m_ground == object ? 1.0f : 0.0f;
+  if (channel == kInFractionOfDay)
+    return m_day;
+  if (channel >= kInSignedAngleX && channel < kInSignedAngleX + 3)
+    return std::remainder(state.degrees[at(kInSignedAngleX)], 360.0f);
+  if (channel >= kInWorldX && channel < kInWorldX + 3)
+    return state.position[at(kInWorldX)];
+  return std::nullopt;
+}
+
+std::optional<bool> LevelLinks::Holds(std::size_t self, const LinkCondition& condition, std::uint32_t other) const {
+  const auto targets = FindTargets(condition.target, condition.id, "", self, other);
+  if (targets.empty() || m_objects[targets[0]].state.isRemoved)
+    return std::nullopt;
+  const std::size_t target = targets[0];
+  const Object& object = m_objects[target];
+  const LinkParameters& values = condition.parameters;
+  const int test = values.Integer("c");
+  int first = values.Integer("v1"), second = values.Integer("v2");
+  const auto counter = [&](int number) {
+    const auto index = static_cast<std::size_t>(number - 1);
+    return number > 0 && index < object.counters.size() ? std::optional(object.counters[index]) : std::nullopt;
+  };
+  switch (condition.kind) {
+    case ConditionKind::History: {
+      const std::uint32_t uses = values.Bits("f"); // of the numbers of counters
+      const auto low = (uses & 1) != 0 ? counter(first) : first, high = (uses & 2) != 0 ? counter(second) : second;
+      return low && high && TestInteger(test, History(values.Text("h"), values.Integer("n")), *low, *high);
+    }
+    case ConditionKind::Counter: {
+      const auto value = counter(values.Integer("n"));
+      return value && TestInteger(test, *value, first, second);
+    }
+    case ConditionKind::Channel: {
+      const auto value = ReadChannel(target, values.Integer("ch"));
+      return value && target != m_vexx.object &&
+             TestFloat(test, *value, static_cast<float>(values.Number("v1")), static_cast<float>(values.Number("v2")));
+    }
+    case ConditionKind::Mode:
+      return SameName(values.Text("m"), object.state.mode) == (test == 0);
+    case ConditionKind::TimeOfDay:
+      return TestDay(values, m_minute < 0 ? static_cast<int>(m_day * kDayMinutes) : m_minute);
+    case ConditionKind::InstanceValue:
+      return TestInteger(test, object.instanceValue, first, second);
+    default:
+      return false; // not supported
+  }
+}
+
+// -- Events ----------------------------------------------------------------------------------------------------------------
+
+std::vector<std::size_t> LevelLinks::FindTargets(LinkTarget target, std::uint32_t id, const std::string& name, std::size_t self,
+                                                 std::uint32_t other) const {
+  switch (target) {
+    case LinkTarget::Object:
+    case LinkTarget::FingerChain: { // nothing has a finger yet
+      if (id == 0)
+        return {self};
+      const auto found = m_byId.find(id);
+      return found == m_byId.end() ? std::vector<std::size_t>() : std::vector{found->second};
+    }
+    case LinkTarget::Other: // a cause without another object, such as Time, means the object itself
+      return {other == 0 ? self : static_cast<std::size_t>(other - 1)};
+    case LinkTarget::Player:
+      return m_vexx.object == kNone ? std::vector<std::size_t>() : std::vector{m_vexx.object};
+    case LinkTarget::Deity:
+      return {0};
+    case LinkTarget::Named:
+      return m_level.FindTargets(target, id, name, self);
+    default:
+      return {}; // fingers, and what was made or is fixed to something
+  }
+}
+
+void LevelLinks::Happen(std::size_t self, const LinkEvent& event, std::uint32_t other) {
+  if (event.kind == EventKind::SpawnParticle)
+    return StartEffects(self, event, other);
+  if (event.kind == EventKind::History)
+    return ChangeHistory(event.parameters);
+  for (const std::size_t target : FindTargets(event.target, event.id, event.targetName, self, other))
+    if (!m_objects[target].state.isRemoved)
+      Apply(self, event, target);
+}
+
+void LevelLinks::Apply(std::size_t self, const LinkEvent& event, std::size_t target) {
+  const LinkParameters& parameters = event.parameters;
+  Object& object = m_objects[target];
+  if (event.kind == EventKind::Name) {
+    LinkTrigger trigger;
+    trigger.kind = CauseKind::Name;
+    trigger.other = OtherOf(self);
+    trigger.name = parameters.Text("name");
+    return Handle(target, trigger);
+  }
+  if (event.kind == EventKind::PlaySound)
+    return m_output->PlaySound(target, event);
+  if (target == m_vexx.object) // the others would take him away from the player
+    return;
+
+  State next = object.state;
+  switch (event.kind) {
+    case EventKind::Hide: {
+      const float seconds = static_cast<float>(parameters.Number("t"));
+      next.hiddenFor = seconds > 0 ? seconds : -1;
+      break;
+    }
+    case EventKind::Unhide:
+      next.hiddenFor = 0;
+      break;
+    case EventKind::TurnInvisible:
+    case EventKind::TurnVisible:
+      next.isRendered = next.showsEffects = event.kind == EventKind::TurnVisible;
+      break;
+    case EventKind::TurnOffCollision:
+    case EventKind::TurnOnCollision:
+      next.isSolid = event.kind == EventKind::TurnOnCollision;
+      break;
+    case EventKind::Set: {
+      const std::uint32_t on = parameters.Bits("on"), off = parameters.Bits("off");
+      next.isRendered = (next.isRendered || (on & kRendered) != 0) && (off & kRendered) == 0;
+      next.isSolid = (next.isSolid || (on & kCollision) != 0) && (off & kCollision) == 0;
+      break;
+    }
+    case EventKind::TurnOn:
+    case EventKind::TurnOff: {
+      const bool isOn = event.kind == EventKind::TurnOn;
+      object.holdsCounters = !isOn;
+      if (std::exchange(object.state.isOn, isOn) != isOn)
+        Handle(target, isOn ? CauseKind::TurnedOn : CauseKind::TurnedOff);
+      return Work(target);
+    }
+    case EventKind::Remove:
+      return Remove(target);
+    case EventKind::Reset:
+      return Reset(target);
+    case EventKind::Timer:
+      return SetTimer(target, parameters);
+    case EventKind::StopTimer:
+      object.timer = 0;
+      return;
+    case EventKind::Counter:
+      return ChangeCounter(target, parameters);
+    case EventKind::ChangeMode:
+      return ChangeMode(target, parameters);
+    case EventKind::ChangeChannel:
+      return ChangeChannel(target, parameters);
+    case EventKind::MergeRegion:
+      return MergeRegion(self, target, parameters.Integer("type") != 0);
+    case EventKind::InstanceValue:
+      if (parameters.Integer("a") == 0)
+        object.instanceValue = parameters.Integer("v");
+      return;
+    default:
+      return; // not supported
+  }
+  ChangeState(target, next);
+}
+
+void LevelLinks::StartEffects(std::size_t self, const LinkEvent& event, std::uint32_t other) {
+  for (EffectStart& start : MakeEffects(m_level, self, event)) {
+    if (start.target == kNone) { // only the running game knows it
+      const auto targets = FindTargets(event.target, event.id, event.targetName, self, other);
+      if (targets.empty())
+        continue;
+      start.target = targets[0];
+    }
+    if (!m_objects[start.target].state.isRemoved)
+      m_output->StartEffect(start);
+  }
+}
+
+void LevelLinks::ChangeState(std::size_t object, const State& next) {
+  State& state = m_objects[object].state;
+  const bool isDifferent = state.IsDrawn() != next.IsDrawn() || state.IsSolid() != next.IsSolid() || state.ShowsEffects() != next.ShowsEffects();
+  state = next;
+  Work(object); // it may have waited for this
+  if (isDifferent)
+    m_output->ShowChange(object);
+}
+
+void LevelLinks::Remove(std::size_t object) {
+  Object& one = m_objects[object];
+  one.state.isRemoved = true;
+  one.runner.Clear();
+  one.changes.clear();
+  one.timer = 0;
+  m_output->Remove(object);
+}
+
+void LevelLinks::Reset(std::size_t object) {
+  Object& one = m_objects[object];
+  const LinkedLevel::Object& from = m_level.objects[object];
+  one.runner.Clear();
+  one.changes.clear();
+  std::fill(one.counters.begin(), one.counters.end(), 0);
+  one.state.position = from.position;
+  one.state.degrees = from.degrees;
+  SetPlace(object);
+  State next = one.state;
+  next.hiddenFor = 0;
+  ChangeState(object, next);
+  Handle(object, CauseKind::WasReset);
+}
+
+void LevelLinks::SetTimer(std::size_t object, const LinkParameters& parameters) {
+  constexpr float kLeast = 0.0001f;
+  const float seconds = static_cast<float>(parameters.Number("t"));
+  float& timer = m_objects[object].timer;
+  switch (parameters.Integer("a")) {
+    case 0:
+      timer = std::max(seconds, kLeast);
+      break;
+    case 1:
+      timer = 0;
+      break;
+    case 2:
+      timer += seconds;
+      break;
+    case 3:
+      timer = std::max(timer - seconds, kLeast);
+      break;
+    case 4:
+      timer = std::max(timer, seconds);
+      break;
+    case 5:
+      timer = std::min(timer, seconds);
+      break;
+    default:
+      break;
+  }
+  Work(object);
+}
+
+void LevelLinks::SetCounter(std::size_t object, std::size_t counter, int value) {
+  Object& one = m_objects[object];
+  LinkTrigger trigger;
+  trigger.kind = CauseKind::Counter;
+  trigger.number = static_cast<int>(counter) + 1;
+  trigger.previous = one.counters[counter];
+  if (!one.holdsCounters)
+    one.counters[counter] = value;
+  trigger.value = one.counters[counter];
+  Handle(object, trigger);
+}
+
+// CActor's counters in counters.cpp: they are counted from 1, and 0 means all.
+void LevelLinks::ChangeCounter(std::size_t object, const LinkParameters& parameters) {
+  Object& one = m_objects[object];
+  const int number = parameters.Integer("n"), action = parameters.Integer("a"), value = parameters.Integer("v");
+  if (action == 4 || action == 5) { // TODO: a single one
+    one.holdsCounters = action == 4;
+    return;
+  }
+  for (std::size_t i = 0; i < one.counters.size(); ++i) {
+    if (number != 0 && static_cast<std::size_t>(number) != i + 1)
+      continue;
+    if (action == 1)
+      SetCounter(object, i, value);
+    else if (action == 2)
+      SetCounter(object, i, one.counters[i] + value);
+    else if (action == 3)
+      SetCounter(object, i, one.counters[i] == 0 ? 1 : 0);
+    else if (action >= 6 && action <= 10)
+      m_calculator[static_cast<std::size_t>(action - 6)] = static_cast<float>(one.counters[i]);
+    else if (action >= 11 && action <= 15)
+      SetCounter(object, i, static_cast<int>(std::lround(std::clamp(m_calculator[static_cast<std::size_t>(action - 11)], -1e9f, 1e9f))));
+  }
+}
+
+void LevelLinks::ChangeMode(std::size_t object, const LinkParameters& parameters) {
+  State& state = m_objects[object].state;
+  const std::string &old = parameters.Text("old"), &wanted = parameters.Text("new");
+  // The mode of what the object is fixed to (UseP) is not known, and an empty name would mean the usual mode.
+  if (parameters.Integer("usep") != 0 || parameters.Integer("spta") == 2 || (!old.empty() && !SameName(old, state.mode)))
+    return;
+  const auto& modes = m_level.objects[object].type->modes;
+  const auto found = std::find_if(modes.begin(), modes.end(), [&](const auto& mode) { return SameName(mode.name, wanted); });
+  if (found == modes.end() || SameName(found->name, state.mode))
+    return;
+  LinkTrigger trigger;
+  trigger.kind = CauseKind::ModeChange;
+  trigger.previousName = std::exchange(state.mode, found->name);
+  trigger.name = found->name;
+  m_objects[object].loop = 1;
+  m_output->SetMode(object, *found);
+  Handle(object, trigger);
+}
+
+void LevelLinks::ChangeHistory(const LinkParameters& parameters) {
+  const std::string file = CleanFileName(parameters.Text("hstf"));
+  const int item = parameters.Integer("itm"), change = parameters.Integer("val"), action = parameters.Integer("fnc");
+  if (file.empty() || item == 0) // the item of the object itself is not known
+    return;
+  int& value = m_history[{file, item}];
+  LinkTrigger trigger;
+  trigger.kind = CauseKind::History;
+  trigger.name = file;
+  trigger.number = item;
+  trigger.previous = value;
+  value = action == 0 ? change : action == 1 ? value + change : 0;
+  trigger.value = value;
+  if ((parameters.Bits("f") & 1) != 0)
+    return;
+  for (const std::size_t object : m_historyObjects)
+    Handle(object, trigger);
+}
+
+// CRegion::Merge: the target becomes a part of the region with the link, or a hole in it.
+void LevelLinks::MergeRegion(std::size_t source, std::size_t target, bool isHole) {
+  const auto find = [&](std::size_t object) {
+    return std::find_if(m_regions.begin(), m_regions.end(), [&](const Region& region) { return region.object == object; });
+  };
+  const auto from = find(source), to = find(target);
+  if (from == m_regions.end() || to == m_regions.end() || from == to)
+    return;
+  (isHole ? from->removed : from->added).push_back(static_cast<std::size_t>(to - m_regions.begin()));
+}
+
+// -- Channels --------------------------------------------------------------------------------------------------------------
+
+void LevelLinks::SetPlace(std::size_t object) {
+  State& state = m_objects[object].state;
+  state.place = PlaceObject(state.position, state.degrees, state.scale);
+  for (Region& region : m_regions)
+    if (region.object == object)
+      region.inverse = Invert(state.place).value_or(Matrix{});
+  m_output->Move(object);
+}
+
+float LevelLinks::GetChannel(const State& state, int channel) const {
+  const auto at = [&](int first) { return static_cast<std::size_t>(channel - first); };
+  if (channel >= kX && channel < kX + 3)
+    return state.position[at(kX)];
+  if (channel >= kMoveX && channel < kMoveX + 3)
+    return state.position[at(kMoveX)];
+  if (channel >= kAngleX && channel < kAngleX + 3)
+    return state.degrees[at(kAngleX)];
+  if (channel >= kSpinX && channel < kSpinX + 3)
+    return state.spin[at(kSpinX)];
+  if (channel >= kScaleX && channel <= kScale)
+    return state.scale[at(kScaleX) % 3];
+  return channel == kOpacity ? state.opacity : 0; // also the local ones, as in the original
+}
+
+void LevelLinks::SetChannel(std::size_t object, int channel, float value) {
+  State& state = m_objects[object].state;
+  const auto at = [&](int first) { return static_cast<std::size_t>(channel - first); };
+  if (channel >= kX && channel < kX + 3)
+    state.position[at(kX)] = value;
+  else if (channel >= kMoveX && channel < kMoveX + 3)
+    state.position[at(kMoveX)] = value;
+  else if (channel >= kLocalX && channel < kLocalX + 3) {
+    const Vector axis = ColumnOf(state.place, at(kLocalX));
+    state.position = state.position + axis * (value - Dot(state.position, axis));
+  } else if (channel >= kAngleX && channel < kAngleX + 3)
+    state.degrees[at(kAngleX)] = value;
+  else if (channel >= kScaleX && channel < kScaleX + 3)
+    state.scale[at(kScaleX)] = value;
+  else if (channel == kScale)
+    state.scale = {value, value, value};
+  else if (channel >= kSpinX && channel < kSpinX + 3) {
+    state.spin[at(kSpinX)] = value;
+    return Work(object);
+  } else if (channel == kOpacity) {
+    State next = state;
+    next.opacity = std::clamp(value, 0.0f, 1.0f);
+    return ChangeState(object, next);
+  } else {
+    return; // not supported
+  }
+  SetPlace(object);
+}
+
+void LevelLinks::AddToChannel(std::size_t object, int channel, float value, float low, float high) {
+  State& state = m_objects[object].state;
+  if (channel >= kLocalX && channel < kLocalX + 3) {
+    const Vector axis = ColumnOf(state.place, static_cast<std::size_t>(channel - kLocalX));
+    state.position = state.position + axis * value;
+    return SetPlace(object);
+  }
+  const float sum = GetChannel(state, channel) + value;
+  SetChannel(object, channel, low < high ? std::clamp(sum, low, high) : sum);
+}
+
+// CLinkEventToChangeChannel::Apply
+void LevelLinks::ChangeChannel(std::size_t object, const LinkParameters& parameters) {
+  constexpr int kBehindLast = 72;
+  const auto real = [&](std::string_view name) {
+    const double number = parameters.Number(name);
+    return std::isfinite(number) && std::fabs(number) < 1e6 ? static_cast<float>(number) : 0.0f;
+  };
+  Change change{parameters.Integer("tach") + 1, parameters.Integer("app"), parameters.Integer("c"), real("v"), real("min"),
+                real("max"), real("time"), real("cvm")};
+  if (change.channel < 1 || change.channel >= kBehindLast)
+    return;
+  if (const float range = real("rv"); range != 0)
+    change.value += Random(-range, range);
+  if (const int number = parameters.Integer("m"); number != 0)
+    change.value *= number > 0 && number <= 5 ? m_calculator[static_cast<std::size_t>(number - 1)] : 0;
+
+  const State& state = m_objects[object].state;
+  const float now = GetChannel(state, change.channel);
+  if (change.duration > 0) {
+    change.start = now;
+    m_objects[object].changes.push_back(change);
+    return Work(object);
+  }
+  const bool hasLimits = change.low < change.high;
+  const float value = parameters.Integer("t") != 0 ? change.value / 60 : change.value; // for each frame
+  if (change.kind == 1)
+    return AddToChannel(object, change.channel, value, change.low, change.high);
+  const float next = change.kind == 2 ? now * value : value;
+  SetChannel(object, change.channel, hasLimits ? std::clamp(next, change.low, change.high) : next);
+}
+
+bool LevelLinks::AdvanceChange(std::size_t object, Change& change, float seconds) {
+  constexpr float kAlmost = 0.001f;
+  change.time += seconds;
+  const bool isOver = change.duration - change.time <= kAlmost;
+  const float part = isOver ? 1 : Curve(change.curve, change.time, change.duration, change.bounce);
+  if (change.kind == 1) {
+    const float step = change.value * part - change.applied;
+    change.applied += step;
+    AddToChannel(object, change.channel, step, change.low, change.high);
+  } else if (change.kind == 2) { // in every frame, as in the original
+    SetChannel(object, change.channel, GetChannel(m_objects[object].state, change.channel) * change.value);
+  } else {
+    const bool isAngle = change.channel >= kAngleX && change.channel < kAngleX + 3;
+    const float way = isAngle ? std::remainder(change.value - change.start, 360.0f) : change.value - change.start; // the short way
+    SetChannel(object, change.channel, isOver ? change.value : change.start + way * part);
+  }
+  return !isOver;
+}
+
+} // namespace vexxed

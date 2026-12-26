@@ -40,17 +40,26 @@ double ReadNumber(const TextPart& part, const char* name, double other) {
 // Hidden and invisible objects do not show their effects. The setting A_SOFF 64 also makes an object invisible, but leaves
 // the effects.
 struct Showing {
-  bool isHidden = false, isInvisible = false;
+  float hiddenFor = 0;
+  bool isInvisible = false, isRendered = true, isSolid = true;
+  float opacity = 1;
 
   void Apply(const TextPart& settings) {
     for (const TextPart& part : settings.parts) {
       if (part.name == "hide")
-        isHidden = part.Number() != 0;
-      else if (part.name == "invisible")
+        hiddenFor = Real(part.Number());
+      else if (part.name == "invisible") {
         isInvisible = part.Number() != 0;
+        isRendered = !isInvisible;
+      } else if (part.name == "a_son" || part.name == "a_soff") {
+        const auto bits = static_cast<std::int64_t>(std::clamp(part.Number(), -4294967296.0, 4294967296.0));
+        isRendered = (bits & 64) != 0 ? part.name == "a_son" : isRendered;
+        isSolid = (bits & 128) != 0 ? part.name == "a_son" : isSolid;
+      } else if (part.name == "a_alp")
+        opacity = Real(part.Number());
     }
   }
-  bool ShowsEffects() const { return !isHidden && !isInvisible; }
+  bool ShowsEffects() const { return hiddenFor == 0 && !isInvisible; }
 };
 
 class Loader {
@@ -107,6 +116,10 @@ private:
     if (const TextPart* model = actor->Find("actor_mesh"))
       out.isCharacter = CleanFileName(model->text).ends_with(".atf");
     out.ground = Real(ReadNumber(*actor, "grnd_y", 0));
+    if (const TextPart* code = actor->Find("actor_code"))
+      out.code = code->text;
+    if (const TextPart* modes = actor->Find("modes"))
+      ReadModes(*modes, out.modes);
     type.scale = ReadVector(*actor, "scale", type.scale);
     if (const TextPart* points = actor->Find("hotps"))
       for (const TextPart& point : points->parts)
@@ -118,10 +131,28 @@ private:
     for (const TextPart& part : actor->parts) {
       if (part.name == "actorinstances" && !part.text.empty())
         type.lists.push_back(FileName(part.text));
-      else if (part.name == "actor_variables")
+      else if (part.name == "actor_variables") {
         type.showing.Apply(part);
+        out.kinds = static_cast<std::uint32_t>(std::clamp(ReadNumber(part, "type", 0), 0.0, 4294967295.0));
+        out.counters = static_cast<int>(std::clamp(ReadNumber(part, "counters", 0), 0.0, 1000.0));
+      }
     }
     return type;
+  }
+
+  static void ReadModes(const TextPart& modes, std::vector<LinkedLevel::Mode>& out) {
+    for (const TextPart& part : modes.parts) {
+      if (part.name != "mode")
+        continue;
+      LinkedLevel::Mode& mode = out.emplace_back(LinkedLevel::Mode{part.text, {}});
+      const TextPart* animation = part.Find("anim");
+      const TextPart* file = animation ? animation->Find("anim_file") : nullptr;
+      if (!file || file->text.empty())
+        continue;
+      mode.animation = FileName(file->text);
+      mode.speed = std::max(Real(ReadNumber(*animation, "scal", 1)), 0.0f);
+      mode.repeats = ReadNumber(*animation, "play", 0) == 0;
+    }
   }
 
   bool AddObject(const TextPart& part, const Origin* origin, int depth, std::string& error) {
@@ -142,13 +173,19 @@ private:
     if (const TextPart* name = part.Find("name"))
       object.name = name->text;
     object.type = type->shared;
-    object.place = PlaceObject(place.position, place.degrees,
-                               {place.scale[0] * type->scale[0], place.scale[1] * type->scale[1], place.scale[2] * type->scale[2]});
+    object.position = place.position;
+    object.degrees = place.degrees;
+    object.scale = {place.scale[0] * type->scale[0], place.scale[1] * type->scale[1], place.scale[2] * type->scale[2]};
+    object.place = PlaceObject(object.position, object.degrees, object.scale);
     object.links = ReadLinks(part);
     Showing showing = type->showing;
     if (const TextPart* settings = part.Find("actor_variables"))
       showing.Apply(*settings);
     object.showsEffects = showing.ShowsEffects();
+    object.hiddenFor = showing.hiddenFor;
+    object.isRendered = showing.isRendered;
+    object.isSolid = showing.isSolid;
+    object.opacity = showing.opacity;
     m_level.objects.push_back(std::move(object));
     if (depth == kMostLevels) {
       error = "the objects of this level contain each other";
@@ -181,7 +218,7 @@ std::optional<LinkedLevel> LinkedLevel::Load(const std::string& name, const Leve
   const Loader::Type* type = loader.FindType(CleanFileName(name), error);
   if (!type)
     return std::nullopt;
-  level.objects.push_back({0, "", type->shared, kNoChange, {}});
+  level.objects.emplace_back().type = type->shared;
   for (const std::string& list : type->lists)
     if (!loader.AddList(list, nullptr, 0, error))
       return std::nullopt;

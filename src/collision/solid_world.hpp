@@ -19,6 +19,9 @@ namespace vexxed {
 
 class GameHitTest;
 
+// The way back. Nothing if the matrix makes everything flat.
+std::optional<Matrix> Invert(const Matrix& m);
+
 struct Hit {
   float fraction;              // how much of the movement is possible, from 0 to 1
   std::array<float, 3> point;  // where they touch
