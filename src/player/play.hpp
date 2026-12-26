@@ -58,6 +58,9 @@ public:
   // The camera of a scene looks in this direction, measured like Vexx::yaw. While it is there, the stick follows what the player sees.
   void SetSceneYaw(const std::optional<float>& yaw) { m_sceneYaw = yaw; }
   float SteeringYaw() const { return m_sceneYaw.value_or(m_camera.Yaw()); }
+  // Links let the camera follow something else (0x20 of the event "Camera"), or stay where it looks now (0x40). Nothing: Vexx
+  void SetFocus(const std::optional<Vector>& place) { m_focus = place; }
+  void StopFollowing() { m_focus = m_vexx.CameraTarget(); }
 
   // Links put him somewhere, or turn him (`yaw` in radians). Far away, the camera begins anew behind him.
   void Put(const Vector& position, float yaw);
@@ -91,6 +94,7 @@ private:
   float m_startYaw, m_lowest;
   Vexx m_vexx;
   FollowCamera m_camera;
+  std::optional<Vector> m_focus;
   std::optional<float> m_sceneYaw;
   std::vector<Change> m_changes, m_changesBetween; // the second ones: not in an Update
   Moment m_last;

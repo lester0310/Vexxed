@@ -13,8 +13,8 @@
 namespace vexxed {
 namespace {
 
-// Only its depth counts.
-void DrawQuad(const std::array<Vector, 4>& corners) {
+// A shape without dents. Only its depth counts.
+void DrawShape(const std::vector<Vector>& corners) {
   GXSetNumTexGens(0);
   GXSetNumTevStages(1);
   GXSetNumChans(1);
@@ -25,7 +25,7 @@ void DrawQuad(const std::array<Vector, 4>& corners) {
   GXClearVtxDesc();
   GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
   GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
-  GXBegin(GX_QUADS, GX_VTXFMT0, 4);
+  GXBegin(GX_TRIANGLEFAN, GX_VTXFMT0, static_cast<u16>(corners.size()));
   for (const Vector& corner : corners)
     GXPosition3f32(corner[0], corner[1], corner[2]);
   GXEnd();
@@ -56,16 +56,17 @@ void RiftCut::Swap(std::vector<PlacedModel>& models) {
     cut.Swap(models[number].model);
 }
 
-bool RiftView::Begin(const std::array<Vector, 4>& corners, const Matrix& through, const Matrix& camera, float farthest, float fieldOfView, Mtx view) {
+bool RiftView::Begin(const std::vector<Vector>& corners, const Matrix& through, const Matrix& camera, float farthest, float fieldOfView, Mtx view) {
   constexpr float kNearest = 0.2f; // that of the usual camera
   const auto back = Invert(through);
   if (!back)
     return false;
   float nearest = farthest, most = 0;
-  for (std::size_t i = 0; i < 4; ++i) {
-    m_corners[i] = Transform(camera, corners[i]);
-    nearest = std::min(nearest, -m_corners[i][2]);
-    most = std::max(most, -m_corners[i][2]);
+  m_corners.clear();
+  for (const Vector& corner : corners) {
+    const Vector& seen = m_corners.emplace_back(Transform(camera, corner));
+    nearest = std::min(nearest, -seen[2]);
+    most = std::max(most, -seen[2]);
   }
   m_fieldOfView = fieldOfView;
   if (most <= kNearest)
@@ -95,7 +96,7 @@ bool RiftView::Begin(const std::array<Vector, 4>& corners, const Matrix& through
   SetUpInnerCamera(Multiply(camera, *back), farthest, view, fieldOfView, std::max(nearest, kNearest));
   GXSetScissor(static_cast<u32>(left), static_cast<u32>(top), static_cast<u32>(right - left), static_cast<u32>(bottom - top));
   using namespace vector_math;
-  Vector inward = Direction(Cross(m_corners[1] - m_corners[0], m_corners[3] - m_corners[0]), {0, 0, -1});
+  Vector inward = Direction(Cross(m_corners[1] - m_corners[0], m_corners[2] - m_corners[0]), {0, 0, -1});
   float distance = -Dot(inward, m_corners[0]);
   if (distance > 0) { // the camera is on the outer side
     inward = inward * -1;
@@ -110,18 +111,18 @@ void RiftView::End(float farthest) {
   KeepOpening(m_corners, farthest, m_fieldOfView);
 }
 
-void KeepOpening(std::array<Vector, 4> corners, float farthest, float fieldOfView) {
+void KeepOpening(const std::vector<Vector>& corners, float farthest, float fieldOfView) {
   std::array<u32, 4> scissor;
   GXGetScissor(&scissor[0], &scissor[1], &scissor[2], &scissor[3]);
   SetUpFlatDrawing();
   GXSetScissor(scissor[0], scissor[1], scissor[2], scissor[3]);
   GXSetColorUpdate(GX_FALSE);
   constexpr float kFarthest = -1; // of what SetUpFlatDrawing shows
-  DrawQuad({{{-2000, -2000, kFarthest}, {3000, -2000, kFarthest}, {3000, 3000, kFarthest}, {-2000, 3000, kFarthest}}});
+  DrawShape({{{-2000, -2000, kFarthest}, {3000, -2000, kFarthest}, {3000, 3000, kFarthest}, {-2000, 3000, kFarthest}}});
   Mtx view;
   SetUpInnerCamera(kNoChange, farthest, view, fieldOfView);
   GXSetScissor(scissor[0], scissor[1], scissor[2], scissor[3]);
-  DrawQuad(corners);
+  DrawShape(corners);
   GXSetColorUpdate(GX_TRUE);
 }
 

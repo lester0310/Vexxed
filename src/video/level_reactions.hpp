@@ -80,6 +80,8 @@ public:
 
   // `file`: the animation of this character. It went on from one time to another, in seconds.
   void Animate(std::size_t character, std::string_view file, float from, float to);
+  // Whether its animation stands still, because a link stops all objects that look like it
+  bool Rests(std::size_t character) const;
   // Vexx strikes: a ball goes from one point to another, and the objects in its way feel it that have links for this. Not
   // creatures: they have rules of their own. `attack`: AttackKind. `number`: each attack is felt only once.
   struct ObjectBlow {

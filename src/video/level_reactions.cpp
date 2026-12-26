@@ -121,6 +121,11 @@ void LevelReactions::Animate(std::size_t character, std::string_view file, float
     m_links.Animate(object, file, from, to, *this);
 }
 
+bool LevelReactions::Rests(std::size_t character) const {
+  const auto group = std::find_if(m_groups.begin(), m_groups.end(), [&](const Group& one) { return one.isCharacter && one.index == character; });
+  return group != m_groups.end() && std::none_of(group->objects.begin(), group->objects.end(), [&](std::size_t object) { return m_links.Get(object).isUpdated; });
+}
+
 void LevelReactions::Feel(const ObjectBlow& strike) {
   LinkTrigger trigger;
   trigger.kind = CauseKind::HitByVexx;

@@ -68,6 +68,7 @@
 #include "video/picture_effects.hpp"
 #include "video/screenshot.hpp"
 #include "video/shadow.hpp"
+#include "video/live_picture.hpp"
 #include "video/rift.hpp"
 #include "video/text.hpp"
 
@@ -509,6 +510,12 @@ struct Scene {
   vexxed::LevelLinks::Output* menusOnTop = nullptr; // for one in which Vexx plays: its links can open menus
   vexxed::Hub hub;
   std::optional<vexxed::Portals> portals;
+  std::optional<std::size_t> cameraFocus, steeringObject; // see HandleCamera
+  struct Painting { // shows another place of this level
+    std::size_t object, character; // `character`: in `levelCharacters`; they are cloths that move
+    float wide, high;          // degrees
+  };
+  std::vector<Painting> paintings;
   // The level behind the rift that is open. It stands still until Vexx is there.
   struct Behind {
     vexxed::Portals::Way way;
@@ -516,6 +523,7 @@ struct Scene {
     std::string error;
     std::future<std::unique_ptr<Scene>> loading; // valid until it is there
     std::unique_ptr<Scene> scene;                // null: it could not be opened
+    std::size_t object = 0;                      // the rift here; several can lead to the same place
     std::optional<vexxed::Matrix> through;       // from this level to it
     std::optional<vexxed::RiftSurface> surface;  // of the other side
     vexxed::RiftCut cut;
@@ -736,7 +744,7 @@ void AddCharacter(vexxed::GameFiles& files, const vexxed::Level::Object& object,
 // Moves the characters of the level to where they are at this moment.
 void MoveCharacters(Scene& scene, float seconds) {
   const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Animation);
-  scene.seconds = seconds;
+  const float passed = seconds - std::exchange(scene.seconds, seconds);
   std::vector<bool> isCreature(scene.levelCharacters.size()); // PoseCreatures moves them
   if (scene.creatures)
     for (const auto& show : scene.creatures->shows)
@@ -747,6 +755,8 @@ void MoveCharacters(Scene& scene, float seconds) {
     auto& [animation, speed, repeats, bones, expressions, file, started, before] = scene.movements[i];
     if (!animation)
       continue;
+    if (scene.reactions && scene.reactions->Rests(i))
+      started += passed;
     // At exactly its length, the animation would start again.
     const float since = (seconds - started) * speed;
     const float time = repeats ? vexxed::TimeIn(*animation, since) : std::min(since, animation->Length() * 0.9999f);
@@ -826,6 +836,27 @@ std::size_t FindObject(const vexxed::LinkedLevel& level, std::string_view name) 
 }
 
 void ChangeLook(Scene& scene, const std::string& model);
+
+// CLinkEventToChangeCamera: what the camera follows, and to which side the stick moves Vexx. The rest is in CameraShots.
+void HandleCamera(Scene& scene, std::size_t object, const vexxed::LinkEvent& event) {
+  constexpr std::uint32_t kFollow = 0x20, kStop = 0x40, kSteerBy = 0x400, kSteerAsUsual = 0x800;
+  scene.shots->Handle(event);
+  if (!scene.vexx || !scene.vexxEffects)
+    return;
+  const std::uint32_t actions = event.parameters.Bits("do");
+  if ((actions & (kFollow | kStop)) != 0) {
+    const bool followsOther = (actions & kFollow) != 0 && object != scene.vexxEffects->object;
+    scene.cameraFocus = followsOther ? std::optional(object) : std::nullopt;
+    if ((actions & kFollow) != 0)
+      scene.vexx->play.SetFocus(std::nullopt);
+    else
+      scene.vexx->play.StopFollowing();
+  }
+  if ((actions & kSteerBy) != 0)
+    scene.steeringObject = object;
+  else if ((actions & kSteerAsUsual) != 0)
+    scene.steeringObject.reset();
+}
 
 // Settings that a link gives him, as in CActor::PublicSettingType
 void SetVexx(Scene& scene, const vexxed::LinkParameters& parameters) {
@@ -950,7 +981,7 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
         else if (event.kind == vexxed::EventKind::RumbleActivate)
           scene.rumble.Handle(event.parameters);
         else if (event.kind == vexxed::EventKind::Camera && scene.shots)
-          scene.shots->Handle(event);
+          HandleCamera(scene, object, event);
         else if (scene.stage)
           scene.stage->Handle(object, event);
       }});
@@ -2294,6 +2325,26 @@ void UpdateHud(Scene& scene, float passed) {
     scene.hud->Draw(scene.smallGame->points);
 }
 
+// `characterObjects`: the numbers of the objects that look like each character
+void FindPaintings(const std::vector<std::vector<std::size_t>>& characterObjects, Scene& scene) {
+  for (std::size_t character = 0; character < characterObjects.size(); ++character) {
+    if (characterObjects[character].size() != 1)
+      continue;
+    const auto& object = scene.links->objects[characterObjects[character][0]];
+    if (!object.type->portal)
+      continue;
+    const auto number = [&](const char* name) {
+      const vexxed::TextPart* const part = object.portal ? object.portal->Find(name) : nullptr;
+      return part && std::isfinite(part->Number()) ? static_cast<float>(part->Number()) : 0;
+    };
+    if (const float wide = number("xfov"), high = number("yfov"); number("snapshot") != 0 && wide > 0 && high > 0 && wide < 170 && high < 170) {
+      for (vexxed::Film& film : scene.levelCharacters[character].textures)
+        film = vexxed::MakeLivePicture();
+      scene.paintings.push_back({characterObjects[character][0], character, wide, high});
+    }
+  }
+}
+
 // `saved`: from the levels before; empty: a new game
 bool LoadLevel(vexxed::GameFiles& files, const Options& options, const vexxed::LevelLinks::SavedValues& saved, Scene& scene, std::string& error) {
   const auto read = [&](const std::string& name, std::string& message) { return files.Read(name, message); };
@@ -2407,9 +2458,16 @@ bool LoadLevel(vexxed::GameFiles& files, const Options& options, const vexxed::L
     if (options.play) {
       scene.hub.Prepare(options.level, values);
       scene.portals.emplace(*scene.links);
+      scene.portals->TakeShapes(*scene.links, [&](const std::string& name) {
+        std::string message;
+        const auto data = files.Read(name, message);
+        return data && vexxed::Model::IsModel(*data) ? vexxed::Model::Parse(*data, message) : std::nullopt;
+      });
     }
     LoadReactions(files, cache, modelObjects, characterObjects, solids, values, scene);
   }
+  if (scene.links)
+    FindPaintings(characterObjects, scene);
   LoadSky(files, options, *level, cache, scene);
   if (scene.reactions)
     LoadSpots(files, cache, scene);
@@ -2623,7 +2681,14 @@ void UpdateStage(Scene& scene, const vexxed::CameraControls& controls, float pas
   const Vector eye = FlyingCamera::FromView(usual, 1).eye;
   const CameraShots::Shot own{eye, eye + ahead * Length(body.position - eye)};
   auto shot = scene.shots->Update(scene.time.ForCameras(), scene.reactions->Links(), own);
-  scene.vexx->play.SetSceneYaw(shot ? std::optional(std::atan2(shot->eye[0] - shot->lookAt[0], shot->eye[2] - shot->lookAt[2])) : std::nullopt);
+  if (scene.cameraFocus)
+    scene.vexx->play.SetFocus(scene.reactions->Links().Get(*scene.cameraFocus).position);
+  if (scene.steeringObject) {
+    const vexxed::Matrix& place = scene.reactions->Links().Get(*scene.steeringObject).place;
+    scene.vexx->play.SetSceneYaw(std::atan2(-place[0][2], -place[2][2])); // cameras look the other way than Vexx
+  } else {
+    scene.vexx->play.SetSceneYaw(shot ? std::optional(std::atan2(shot->eye[0] - shot->lookAt[0], shot->eye[2] - shot->lookAt[2])) : std::nullopt);
+  }
   if (!scene.shakes.IsEmpty()) {
     if (!shot)
       shot = own;
@@ -2698,6 +2763,39 @@ void PlacePoints(Scene& scene, const Mtx view) {
     add(game.GetShadow(i), game.GetShadow(i).body.position);
 }
 
+// What the paintings show, before the level is drawn. The usual camera must be set up again after it.
+bool DrawPaintings(Scene& scene, const vexxed::Matrix& camera, float seconds) {
+  constexpr float kFar = 60; // from here on it is too small to see anything in it
+  bool any = false;
+  for (const auto& [object, character, wide, high] : scene.paintings) {
+    const auto& links = scene.reactions->Links();
+    const auto& state = links.Get(object);
+    const std::size_t from = state.isOn && state.IsDrawn() ? links.FingerOf(object) : vexxed::LinkedLevel::kNone;
+    const vexxed::Vector place = vexxed::Transform(camera, state.position);
+    if (from == vexxed::LinkedLevel::kNone || place[2] > 0 || place[2] < -kFar)
+      continue;
+    constexpr vexxed::Matrix kTurn{{{-1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, -1, 0}}}; // cameras look the other way than Vexx
+    const auto eye = vexxed::Invert(vexxed::Multiply(links.Get(from).place, kTurn));
+    if (!eye)
+      continue;
+    Mtx view;
+    vexxed::BeginLivePicture(*eye, wide, high, view);
+    vexxed::SetFog(vexxed::LevelFog());
+    vexxed::UseFog(vexxed::FogUse::None);
+    vexxed::HideShadow();
+    vexxed::SetLights(links.Lights(), view);
+    auto& painting = scene.levelCharacters[character];
+    auto places = std::exchange(painting.places, {});
+    vexxed::DrawModels(scene.level, scene.levelCharacters, view, seconds);
+    painting.places = std::move(places);
+    if (scene.effects)
+      scene.effects->Draw(view, seconds, false);
+    vexxed::EndLivePicture(painting.textures);
+    any = true;
+  }
+  return any;
+}
+
 // Before the level itself, but after its shadows
 void DrawBehind(Scene& scene, Mtx view, float seconds) {
   if (!scene.opening || !scene.behind || !scene.behind->scene || !scene.behind->through)
@@ -2744,12 +2842,12 @@ void DrawLeft(Scene& scene, Mtx view, float seconds) {
   const float fieldOfView = 2 * std::atan(1 / projection[3]) * (180 / 3.14159265f);
   auto& [other, opening, through, cut] = *scene.left;
   const vexxed::Matrix here = ToMatrix(view), camera = vexxed::Multiply(here, through);
-  std::array<vexxed::Vector, 4> corners = opening.corners;
+  std::vector<vexxed::Vector> corners = opening.corners;
   for (vexxed::Vector& corner : corners)
     corner = vexxed::Transform(camera, corner);
   // So near, the opening is all around the picture, but its surface would be cut off by what the camera leaves out.
   constexpr float kNearest = 0.4f;
-  if (std::fabs(Dot(Direction(Cross(corners[1] - corners[0], corners[3] - corners[0]), {0, 0, 1}), corners[0])) < kNearest)
+  if (std::fabs(Dot(Direction(Cross(corners[1] - corners[0], corners[2] - corners[0]), {0, 0, 1}), corners[0])) < kNearest)
     return;
   vexxed::KeepOpening(corners, FarthestView(*other), fieldOfView);
   Mtx there;
@@ -2856,6 +2954,14 @@ void DrawScene(const Options& options, Scene& scene, long frame, float seconds, 
       UpdateStage(scene, controls, passed, real, view);
     {
       const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Drawing);
+      if (!scene.showsSolids && !scene.paintings.empty() && scene.reactions) {
+        std::array<f32, 7> projection;
+        GXGetProjectionv(projection.data());
+        const float fieldOfView = 2 * std::atan(1 / projection[3]) * (180 / 3.14159265f);
+        const vexxed::Matrix camera = ToMatrix(view);
+        if (DrawPaintings(scene, camera, seconds))
+          vexxed::SetUpInnerCamera(camera, FarthestView(scene), view, fieldOfView);
+      }
       if (!scene.showsSolids)
         DrawBehind(scene, view, seconds);
       vexxed::SetFog(scene.reactions ? scene.reactions->Links().Fog() : scene.links ? scene.links->fog : vexxed::LevelFog());
@@ -3125,11 +3231,12 @@ void OpenRift(Scene& scene, const Options& options, bool waits) {
     if (waits)
       return OpenRift(scene, options, true);
   }
+  if (std::exchange(behind->object, scene.opening->object) != scene.opening->object)
+    behind->through.reset();
   if (behind->through || !behind->scene || !behind->scene->links || !(behind->through = vexxed::Portals::Through(*scene.opening, *behind->scene->links)))
     return;
   using namespace vexxed::vector_math;
-  const auto& [name, corners, place] = *scene.opening;
-  const vexxed::Vector middle = (corners[0] + corners[2]) * 0.5f, back{-place[0][2], -place[1][2], -place[2][2]};
+  const vexxed::Vector middle = scene.opening->corners[0], back = scene.opening->front * -1; // any point of its surface
   const vexxed::Vector there = vexxed::Transform(*behind->through, middle), front = Direction(vexxed::Transform(*behind->through, middle + back) - there, {0, 0, 1});
   behind->surface = vexxed::RiftSurface{there, front};
   behind->cut = vexxed::RiftCut(behind->scene->level, *behind->surface);

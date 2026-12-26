@@ -1,4 +1,4 @@
-// The part of LevelLinks for what platforms do when Vexx stands on them, and for objects that push him.
+// The part of LevelLinks for what platforms and hanging bridges do when Vexx stands on them, and for objects that push him.
 #include "level_links.hpp"
 
 #include "files/matrix.hpp"
@@ -162,6 +162,30 @@ void LevelLinks::UpdatePlatforms(float seconds) {
       AnswerEntering(platform);
     if (platform.untilLeft > 0 && (platform.untilLeft -= seconds) <= 0)
       AnswerLeaving(platform);
+  }
+}
+
+// CLinkEventRegisterToSpringManager::Apply
+void LevelLinks::JoinRope(std::size_t plank, std::size_t rope, const LinkParameters& values) {
+  const auto found = std::find_if(m_ropes.begin(), m_ropes.end(), [&](const Rope& one) { return one.object == rope; });
+  if (found == m_ropes.end() || plank == kNone || plank == m_vexx.object)
+    return;
+  const auto number = [&](const char* name, double other) { return static_cast<float>(values.Number(name, other)); };
+  found->bridge.Join({plank, values.Integer("id"), number("mass", 1), number("damping", 0.4), m_objects[plank].state.position});
+}
+
+void LevelLinks::UpdateRopes(float seconds) {
+  for (auto& [object, bridge] : m_ropes) {
+    const float farthest = bridge.Settings().farthest;
+    if (m_objects[object].state.isRemoved || (farthest > 0 && Length(m_vexx.middle - m_objects[object].state.position) > farthest))
+      continue;
+    bridge.Update(seconds, m_ground);
+    for (std::size_t i = 0; i < bridge.Planks().size(); ++i) {
+      const std::size_t plank = bridge.Planks()[i].object;
+      m_objects[plank].state.position = bridge.Planks()[i].position;
+      m_objects[plank].state.degrees = bridge.Degrees(i);
+      SetPlace(plank);
+    }
   }
 }
 

@@ -55,12 +55,7 @@ ModelCut::ModelCut(const Model& model, const Matrix& place, const Vector& middle
       continue; // LimitDrawing leaves out what is completely behind
     const Model::Vertices& set = model.vertices[strips.vertices];
     const auto isBehind = [&](const std::uint8_t* vertex) {
-      const std::size_t index = Big16(vertex);
-      float in = distance;
-      for (std::size_t i = 0; i < 3; ++i)
-        in += inward[i] * (set.shortPositions ? static_cast<float>(static_cast<std::int16_t>(Big16(&set.positions[index * 6 + i * 2]))) / 512
-                                              : BigFloat(&set.positions[index * 12 + i * 4]));
-      return in <= 0;
+      return Dot(inward, set.Position(Big16(vertex))) + distance <= 0;
     };
     std::vector<std::uint8_t> kept; // only vertices, three for each triangle
     std::uint8_t format = 0;

@@ -44,7 +44,7 @@ double ReadNumber(const TextPart& part, const char* name, double other) {
 // the effects.
 struct Showing {
   float hiddenFor = 0;
-  bool isInvisible = false, isRendered = true, isSolid = true, isOn = true;
+  bool isInvisible = false, isRendered = true, isSolid = true, isOn = true, isUpdated = true;
   float opacity = 1;
 
   void Apply(const TextPart& settings) {
@@ -60,6 +60,7 @@ struct Showing {
         const auto bits = static_cast<std::int64_t>(std::clamp(part.Number(), -4294967296.0, 4294967296.0));
         isRendered = (bits & 64) != 0 ? part.name == "a_son" : isRendered;
         isSolid = (bits & 128) != 0 ? part.name == "a_son" : isSolid;
+        isUpdated = (bits & 16384) != 0 ? part.name != "a_son" : isUpdated; // this one forbids something
       } else if (part.name == "a_alp")
         opacity = Real(part.Number());
     }
@@ -116,6 +117,7 @@ public:
     Showing showing;
     RegionSettings region;
     PlatformSettings platform;
+    RopeSettings rope;
     HarmSettings harm;
     PathSettings path;
     LevelFog fog;
@@ -196,6 +198,7 @@ public:
       object.opacity = type->showing.opacity;
       object.isRendered = type->showing.isRendered;
       object.isSolid = type->showing.isSolid;
+      object.isUpdated = type->showing.isUpdated;
       object.showsEffects = type->showing.ShowsEffects();
       object.isSpare = true;
     }
@@ -261,6 +264,7 @@ private:
         type.showing.Apply(part);
         Apply(part, type.region);
         type.platform.Apply(part);
+        type.rope.Apply(part);
         type.harm.Apply(part);
         Apply(part, type.own);
         out.gravity = Real(ReadNumber(part, "gravity", 0));
@@ -324,6 +328,8 @@ private:
     Showing showing = type->showing;
     object.region = type->region;
     object.platform = type->platform;
+    if (SameName(object.type->code, "Spring Manager"))
+      object.rope = type->rope;
     object.harm = type->harm;
     object.shadow = type->shadow;
     object.own = type->own;
@@ -333,6 +339,8 @@ private:
       showing.Apply(*settings);
       Apply(*settings, object.region);
       object.platform.Apply(*settings);
+      if (object.rope)
+        object.rope->Apply(*settings);
       object.harm.Apply(*settings);
       Apply(*settings, object.own);
       path.Apply(*settings);
@@ -367,6 +375,7 @@ private:
     object.hiddenFor = showing.hiddenFor;
     object.isRendered = showing.isRendered;
     object.isSolid = showing.isSolid;
+    object.isUpdated = showing.isUpdated;
     object.isOn = showing.isOn;
     object.opacity = showing.opacity;
     m_level.objects.push_back(std::move(object));
