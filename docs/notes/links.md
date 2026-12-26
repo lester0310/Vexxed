@@ -342,6 +342,14 @@ own. **Inferred** here means: from the names, not from the code.
 | `PlayPG` | 1 | 0 | 0 | `A` 0 plays, 1 stops the performance `Name` |
 | `Shadow` | 1 | 0 | 0 | Limits of the shadows |
 
+## Running through doors
+
+The mode `fake_run` is only an animation: links give Vexx a speed backwards of -4 or -5 on channel 24, and the mode `idle` 1 to 2 seconds later.
+The port does not let the stick steer him then, and stops him after 2.5 seconds if no link does. That limit is a decision of the port: in the first
+level, somebody who walks through a door before it lets him in is told to run again in the next room, where nothing would stop him.
+
+The angle that links give Vexx is the one of other objects: at 0 he looks towards smaller z, as at the start of a level.
+
 ## Things that hurt Vexx, and the end of the game
 
 The settings `ad_...` make an object hurt those who touch it: 47 levels have flames, steam, spikes, presses and boxes below the level.
