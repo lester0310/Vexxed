@@ -50,7 +50,8 @@ public:
     // Attacks. After two slashes a third one, or a smash that is stronger if the button is held.
     Slash1, Slash2, Slash3, Charge, ChargeHold, Smash, ChargedSmash, Launch,
     Stab, LastStab, // one after another at an enemy, as long as the player presses fast enough
-    Uppercut, FlareKick, GroundBlast, CancelJump, Dive, DiveLand, // in the air; CancelJump ends an uppercut or a dive
+    ThrowFire, // from his burning claws, see ClawFire
+    Uppercut, FlareKick, ThrowFireInAir, GroundBlast, CancelJump, Dive, DiveLand, // in the air; CancelJump ends an uppercut or a dive
     SurfaceIdle, SurfaceSwim, WaterIdle, WaterSwim, WaterSwimUp, WaterSwimDown, // the last four are below the surface
     LeapToShore, Drown,
     Flinch, FlinchBackwards, KnockedBack, KnockedBackLand, GetUp, // something has hurt him
@@ -64,7 +65,8 @@ public:
     FallToDeath, // below the level
     Celebrate, // he has a new heart, and disappears
     Glide, GlideDive, GlideBrake, // on wings: straight ahead, down or up
-    BurstLeap // out of the water, if he swims with the power
+    BurstLeap, // out of the water, if he swims with the power
+    Ignite // his claws begin to burn
   };
   // What some places in the levels give him for a short time. See docs/notes/powers.md.
   enum class Power { None, Glide, Stone, Swim };
@@ -114,6 +116,8 @@ public:
   // Where the stunned creatures are: his next slash goes to one of them
   void SetTargets(std::vector<Vector> places) { m_targets = std::move(places); }
   void HasStruck(const Vector& enemy) { m_struck = enemy; } // with a slash, and it still lives
+  bool Ignite();                                         // his claws; false: he cannot now
+  void SetBurning(bool isBurning) { m_isBurning = isBurning; } // then he throws fire instead of slashing
   int Stabs() const { return action == Action::Stab ? m_stabs : 0; }
   void Throw(const Vector& speed); // something pushes him, such as a steam vent: this comes to his speed
   void Jump(const VexxSettings& settings); // links let him jump off a sundial
@@ -124,6 +128,7 @@ public:
   bool IsDying() const { return action == Action::Die || action == Action::FallToDeath || action == Action::Drown; }
   void Bounce(const VexxSettings& settings, bool isHigh); // off something that he fell on
   void Push(const Vector& speed); // for a moment, and only if nothing is in the way
+  void LockAirControl(float seconds) { m_lockedFor = seconds; } // until he lands, or for so long
   bool IsFallingDown() const { return !onGround && velocity[1] < 0 && (IsJumping() || IsFalling() || action == Action::FlareKick || action == Action::Dive || action == Action::CancelJump); }
 
   // What the camera follows: his middle. While he pulls himself up a ledge, his middle is inside the edge of the wall at first,
@@ -329,6 +334,7 @@ private:
   std::optional<float> m_toTarget; // how far he turns before the next slash
   float m_targetAge = 0;
   std::optional<Vector> m_struck;  // the enemy that his first slash has hit
+  bool m_isBurning = false;        // his claws
   int m_stabs = 0;                 // since he began with them
   float m_stabTime = 0;            // of this one
   bool m_endsStabs = false;
@@ -392,6 +398,7 @@ private:
   float m_glideSpeed = 0;       // forward
   Vector m_push{};              // speed, for the time m_pushTime
   float m_pushTime = 0;
+  float m_lockedFor = 0; // seconds in which he cannot steer in the air
   bool m_isBounce = false;      // his jump began on the head of a creature
   std::array<float, 25> m_speeds{};
   std::size_t m_nextSpeed = 0;

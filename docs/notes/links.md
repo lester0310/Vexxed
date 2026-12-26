@@ -498,3 +498,24 @@ All others are ignored. Rules that were found on the way:
   not standing on them.
 - `ComplexRegion` (6), `SpawnActor` with names, hot points and speeds (what works is in [hud](hud.md)), levels on top of others (menus), cameras, health and hits (`JHit`, `Died`),
   things that are picked up and carried, and the expressions of the new animation after `Change mode`.
+
+## Things that throw Vexx or carry him
+
+The bouncers with yellow plates work with links alone (`Embarked by`, then `Force impulse` 0.75 seconds later): who runs on is not thrown. Others have settings for it, `CBounceBehaviour` in
+`BounceBehaviour.cpp` of Vexx Decompiled. The port has them in `src/game/bounce.hpp` and `src/game/level_bounces.cpp`.
+
+| Object | Level | What it does |
+|---|---|---|
+| `pillow` (7) | `castle_interior` | adds 30 upwards |
+| `drumhead1`, `drumhead2` (3) | `piano_interior` | gives back 1.2 times his speed, at most 20. Three or four jumps on it reach that. Above #138 there is a heart |
+| `conveyor1`, `conveyor2`, `midlevelconveyor`, `toplevelconveyor` (5) | `mechhead_interior` | carry him with 3 along x or z |
+| `pendulum_test_invisi_ball` (3) | `catacombs` | throws him 30 away and 10 up, on his back |
+| rings (6) | `world6\final\level3` | he cannot steer in the air for a second |
+
+- `BounceKind`: 1 moves him, 2 changes his speed, 3 the same by his mass. `BounceAdjustX/Y/Z`: how much of his speed stays. `BounceX/Y/Z`: what comes to it. `BounceRelativeTo`: 0 the axes of
+  the level, 1 of the object, 2 of the surface (nothing uses it), 3 and 4 away from the object. A second set of all that has a 2 at the end.
+- `BounceNK` 1 is the mode `nudged_intentional`, 2 `nudged_unintentional`. `BounceNP`: so many seconds without control in the air. `Recharge`: seconds until it works again.
+- *Decision:* who only stands on a drum is not thrown. In the original the smallest fall might already grow from jump to jump.
+- *Decision:* the pendulum uses the mode of a blow that throws him, because its links ask for `knocked_back` a moment later.
+- Surfaces in the collision files can have such settings, too. The port does not read them, and whether any level uses them was not looked at.
+- Only Vexx is thrown, not creatures.

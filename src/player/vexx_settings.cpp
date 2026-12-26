@@ -268,6 +268,7 @@ std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file
       {Clip::ChargeHold, "punch3_alt_charge_hold"}, {Clip::Smash, "punch3_alt"},
       {Clip::ChargedSmash, "punch3_alt_full_charge"}, {Clip::Launch, "uppercut_alt"},
       {Clip::StabLeft, "fury_stab_left"}, {Clip::StabRight, "fury_stab_right"}, {Clip::LastStab, "fury_end"},
+      {Clip::ThrowFire, "fireball_ground"}, {Clip::ThrowFireInAir, "fireball_air"}, {Clip::Ignite, "ignite_gauntlets"},
       {Clip::Uppercut, "uppercut"},   {Clip::FlareKick, "flare_kick"},
       {Clip::GroundBlast, "ground_blast"}, {Clip::CancelJump, "cancel_jump"},
       {Clip::Dive, "swan_dive"},      {Clip::DiveLand, "land_dive"},

@@ -303,7 +303,50 @@ static void TestRopeBridge() {
   CHECK(std::fabs(height(2) - empty) < 0.01f); // it comes back
 }
 
+// A pillow adds speed, a drum gives back more than it gets, a belt carries, and a pendulum knocks him away.
+static void TestBounces() {
+  const auto bounce = [](Parts parts) {
+    BounceSettings settings;
+    settings.Apply(Group("actor_variables", std::move(parts)));
+    return settings;
+  };
+  const auto touch = [](const BounceSettings& settings, const Vector& fall, const Vector& now) {
+    Scene scene({});
+    scene.level.objects[1].bounce = settings;
+    scene.links = std::make_unique<LevelLinks>(scene.level);
+    CHECK(LevelLinks::FeelsTouch(scene.level.objects[1]));
+    scene.vexx.velocity = fall;
+    scene.Step(false);
+    CHECK(scene.log.orders.empty());
+    scene.vexx.velocity = now;
+    scene.vexx.touches = {{1, 0}};
+    scene.vexx.middle = {0, 0, 2};
+    scene.Step(true);
+    return scene.log.orders.empty() ? LevelLinks::Output::VexxOrder{} : scene.log.orders[0];
+  };
+  CHECK(!bounce({Value("bouncey", 30)}).PushesVexx() && !bounce({Value("bouncekind", 2), Value("bouncees", 16)}).PushesVexx());
+  const Parts same = {Value("bouncekind", 2), Value("bouncerelativeto", 1), Value("bounceadjustx", 1), Value("bounceadjustz", 1), Value("bouncenk", 1)};
+  Parts parts = same;
+  parts.push_back(Value("bounceadjusty", 1));
+  parts.push_back(Value("bouncey", 30));
+  const BounceSettings pillow = bounce(parts);
+  CHECK(Near(touch(pillow, {0, -10, 0}, {3, 0, 0}).push[1], 20) && Near(touch(pillow, {0, -10, 0}, {3, 0, 0}).push[0], 0));
+  CHECK(Near(touch(pillow, {}, {}).push[1], 30));
+  CHECK(touch(pillow, {}, {0, 5, 0}).IsEmpty()); // he jumps off
+  parts = same;
+  parts.push_back(Value("bounceadjusty", -1.2));
+  parts.push_back(Value("bouncemaxspeedy", 20));
+  const BounceSettings drum = bounce(parts);
+  CHECK(Near(touch(drum, {0, -10, 0}, {}).push[1], 12) && Near(touch(drum, {0, -19, 0}, {}).push[1], 20));
+  CHECK(touch(drum, {}, {}).IsEmpty()); // he stands on it
+  const auto belt = touch(bounce({Value("bouncekind", 1), Value("bouncerelativeto", 1), Value("bouncez", -3)}), {}, {});
+  CHECK(Near(belt.carry[2], -3) && belt.push == Vector{} && belt.lockTime == 0);
+  const auto pendulum = touch(bounce({Value("bouncekind", 2), Value("bouncerelativeto", 4), Value("bouncey", 10), Value("bouncez", 30), Value("bouncenk", 2), Value("bouncenp", 3)}), {}, {1, 0, 0});
+  CHECK(pendulum.knock && pendulum.push == Vector{} && Near((*pendulum.knock)[0], 0) && Near((*pendulum.knock)[1], 10) && Near((*pendulum.knock)[2], 30) && Near(pendulum.lockTime, 3));
+}
+
 int main() {
+  TestBounces();
   TestRopeBridge();
   TestSettings();
   TestSinking();

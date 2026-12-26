@@ -45,13 +45,13 @@ void Vexx::Change(Action next) {
     m_climbDelay = 0.5f; // ClimbExit, ClimbDownExit and MonkeyBarIdleExit
   m_afterLongJump = (next == Action::Fall && action == Action::LongJump) ||
                     (next == Action::CrouchedSkid && (action == Action::LongJump || m_afterLongJump));
-  if (next >= Action::Slash1 && next <= Action::LastStab && !IsSlashing())
+  if (next >= Action::Slash1 && next <= Action::ThrowFire && !IsSlashing())
     m_slashSpeed = HorizontalSpeed();
   if (next == Action::Slash1)
     m_struck.reset();
   if (next == Action::Charge)
     m_wasReleased = false;
-  if ((action >= Action::Slash1 && action <= Action::Launch && action != Action::Charge && action != Action::ChargeHold) ||
+  if ((action >= Action::Slash1 && action <= Action::Launch && action != Action::Charge && action != Action::ChargeHold) || action == Action::ThrowFire ||
       (action >= Action::Uppercut && action <= Action::GroundBlast))
     FindTarget();
   const Action before = std::exchange(action, next);
@@ -402,6 +402,9 @@ void Vexx::StartJump(const VexxSettings& settings, Action jump) {
 
 // CalculateAirborneMovement
 void Vexx::ControlInAir(const VexxSettings& settings) {
+  m_lockedFor = std::max(m_lockedFor - kStep, 0.0f);
+  if (m_lockedFor > 0)
+    return;
   // On the way back to a wall that moves, he counts from its speed.
   const bool isBeside = action == Action::ClimbLeap || (m_jumpedOffClimb && (action == Action::WallJump || action == Action::WallJumpFall));
   const Vector kept = isBeside ? Vector{m_keptSpeed[0], 0, m_keptSpeed[2]} : Vector{};
@@ -710,6 +713,7 @@ Vector Vexx::CameraTarget() const {
 
 // LandFromFallMode
 void Vexx::Land(const VexxSettings& settings) {
+  m_lockedFor = 0;
   const float fallTime = m_fallTime;
   const bool dives = action == Action::Dive;
   m_fallTime = 0;
@@ -833,9 +837,9 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
   if (m_sinceAttackPressed <= kLatestPress && PressAttack(settings))
     m_sinceAttackPressed = 1000;
 
-  if (action == Action::LandHard || action == Action::LandSplat || action == Action::DiveLand) {
+  if (action == Action::LandHard || action == Action::LandSplat || action == Action::DiveLand || action == Action::Ignite) {
     if (m_actionTime >= ClipTime(settings, CurrentClip(settings)))
-      Change(Action::Idle);
+      Change(onGround ? Action::Idle : Action::Fall);
   } else if (IsSlashing()) { // only together with crouching, but out of the stabs always
     if ((m_crouchHeld || action == Action::Stab || action == Action::LastStab) && action != Action::Charge && action != Action::ChargeHold && CanStandUp(world))
       TryToJump(settings);
@@ -986,6 +990,9 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
   case Action::DiveLand:
     velocity = {};
     break;
+  case Action::Ignite:
+    velocity = {0, onGround ? 0 : velocity[1] - Weight(settings, world), 0};
+    break;
   case Action::Slash1:
   case Action::Slash2:
   case Action::Slash3:
@@ -994,6 +1001,7 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
   case Action::Smash:
   case Action::ChargedSmash:
   case Action::Launch:
+  case Action::ThrowFire:
     Slash(settings, controls.attackHeld);
     break;
   case Action::Stab:
@@ -1002,6 +1010,7 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
     break;
   case Action::Uppercut:
   case Action::FlareKick:
+  case Action::ThrowFireInAir:
   case Action::GroundBlast:
   case Action::CancelJump:
   case Action::Dive:
@@ -1055,14 +1064,14 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
     MoveInAir(world, velocity * kStep);
     if (onGround)
       Land(settings);
-  } else if (action == Action::ClimbSlide) {
+  } else if (action == Action::ClimbSlide || (action == Action::Ignite && !onGround)) {
     MoveInAir(world, velocity * kStep);
   } else if (IsAttackingInAir()) {
     // While he bends his knees for the uppercut, he stays where he stands.
     if (action != Action::Uppercut || velocity[1] > 0 || !onGround)
       MoveInAir(world, velocity * kStep);
     // The kick goes on to its end, also on the ground.
-    if (onGround && action != Action::FlareKick && action != Action::Uppercut)
+    if (onGround && action != Action::FlareKick && action != Action::ThrowFireInAir && action != Action::Uppercut)
       Land(settings);
   } else if (action != Action::WallGrab && action != Action::PullUp && !IsHanging() && !IsOnWall() && !IsOnBar() && !IsOnPole()) {
     if (Length(velocity) > 0.001f)
@@ -1085,7 +1094,11 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
 
   if (m_pushTime > 0 && !IsHanging() && !IsOnWall() && !IsOnBar() && !IsOnPole() && action != Action::PullUp) {
     m_pushTime -= kStep;
-    if (!FindBodyHit(world, position, m_push * kStep))
+    if (onGround) {
+      const Vector own = velocity;
+      MoveOnGround(world, m_push * kStep);
+      velocity = own;
+    } else if (!FindBodyHit(world, position, m_push * kStep))
       position = position + m_push * kStep;
   }
 
@@ -1203,6 +1216,12 @@ Clip Vexx::CurrentClip(const VexxSettings& settings) const {
     return m_stabs % 2 == 1 ? Clip::StabLeft : Clip::StabRight;
   case Action::LastStab:
     return Clip::LastStab;
+  case Action::ThrowFire:
+    return Clip::ThrowFire;
+  case Action::ThrowFireInAir:
+    return Clip::ThrowFireInAir;
+  case Action::Ignite:
+    return Clip::Ignite;
   case Action::Uppercut:
     return Clip::Uppercut;
   case Action::FlareKick:

@@ -59,6 +59,7 @@ public:
   void HasHit(std::size_t creature) { m_creatures[creature].body.HasHit(); }
 
   void Strike(const Blow& blow) { m_blows.push_back(blow); }
+  void Burn(std::size_t creature, float damage) { m_burns.push_back({creature, damage}); }
   // `prey`: null if Vexx is not there; then nothing moves. `isActive`: whether this creature is there now
   const std::vector<Event>& Update(float seconds, const SolidWorld& world, const Prey* prey, const std::function<bool(std::size_t)>& isActive);
 
@@ -82,6 +83,11 @@ private:
 
   std::vector<One> m_creatures;
   std::vector<Blow> m_blows;
+  struct Burnt {
+    std::size_t creature;
+    float damage;
+  };
+  std::vector<Burnt> m_burns;
   std::size_t m_struck = kNone; // by the last first slash
   std::vector<Event> m_events;
   std::vector<Creature::Event> m_new;

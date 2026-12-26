@@ -4,11 +4,18 @@ Written on 2026-12-26 at the end of the second window of the night (6:17 to abou
 
 ## Where everything is
 
-Everything that is finished is in the local main, which builds and passes all 66 tests. Nothing was pushed, and no branch has unfinished work. The worktrees `menus`,
+Everything that is finished is in the local main, which builds and passes all 67 tests. Nothing was pushed, and no branch has unfinished work. The worktrees `menus`,
 `hud` and `enemies` in `.claude/worktrees` are merged.
 
 In the main checkout four files have changes that are not from this work: `docs/notes/ps2-discs.md`, `src/files/tree_archive.cpp`, `src/files/tree_archive.hpp` and
 `tests/tree_archive_test.cpp`. No merge may touch them.
+
+## Done after the user played it on 2026-12-26
+
+All seven findings are repaired: the bridge moves, Vexx is seen in the paintings, he lies on the slab in the first scene of the Hall of Heroes, the training doors
+show what is behind them, scenes hold him, the camera goes around him when he takes a heart, and he can stab an enemy again and again ([attacks.md](attacks.md)).
+
+Since then: the hour goes from level to level and opens the gates of the sundials ([sky.md](sky.md)), with full power the claws throw fire ([attacks.md](attacks.md)), and pillows, drums and conveyor belts work ([links.md](links.md)).
 
 ## Done in the second window
 
@@ -23,12 +30,14 @@ In the main checkout four files have changes that are not from this work: `docs/
 
 ## Next, in this order
 
-1. **Dragonsreach on foot**: the way up to the heart on the claw was not found, and the scripts did not finish the ways to the balloon and to the six jars.
-   Then the next world in the same way: list its hearts, play each, repair what stops him.
-2. **What the sundials open**: the gates to the six `sundial` levels at their hours, and those levels.
-3. **The fight in `w6_minigame_fighthar`**, the last small game. The two hard ones (`w5_minigame_tdrophar`, `w4_minigame_tosshard`) were not won yet.
-4. **Full power of the claws**: the bars fill, but nothing happens when they are full.
-5. **Links that do nothing yet**: `RegSrng` (46, springs between objects), `snd` (20), the camera for fights (`jfeat` 1 and 2).
+1. **Dragonsreach on foot**: the heart on the claw can be taken from the last signpost. Open are the way up to the warp pad and the ways to the balloon and to the six
+   jars ([dragonsreach.md](dragonsreach.md)). Then the next world in the same way: list its hearts, play each, repair what stops him. This finds what is missing: the
+   pillows and conveyor belts were found so.
+2. **The six sundial levels on foot**: their gates open and their hearts work ([sky.md](sky.md)), but the ways to the hearts were not walked.
+3. **The two hard small games** (`w5_minigame_tdrophar`, `w4_minigame_tosshard`) were not won yet. The fight in `w6_minigame_fighthar` is only a leftover of the
+   original, without rules and without a way to it ([minigames.md](minigames.md)).
+4. **The claws' fire**: his right arm does not point at the target yet.
+5. **Links that do nothing yet**: `snd` (20), the camera for fights (`jfeat` 1 and 2).
 6. **Bosses**: a fair win against the Sumo's fourth round and Yabu's first form; the bosses of the arenas are missing.
 7. **Powers**: the last scene (`powerup_finale`), and the end of slow time when the wings go.
 8. **The first start**: a window to choose the disc image, and taking the files out of it.

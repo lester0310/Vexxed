@@ -119,6 +119,7 @@ public:
     PlatformSettings platform;
     RopeSettings rope;
     HarmSettings harm;
+    BounceSettings bounce;
     PathSettings path;
     LevelFog fog;
     std::optional<LevelLight> light;
@@ -193,6 +194,7 @@ public:
       object.scale = type->scale;
       object.region = type->region;
       object.harm = type->harm;
+      object.bounce = type->bounce;
       object.shadow = type->shadow;
       object.own = type->own;
       object.opacity = type->showing.opacity;
@@ -266,6 +268,7 @@ private:
         type.platform.Apply(part);
         type.rope.Apply(part);
         type.harm.Apply(part);
+        type.bounce.Apply(part);
         Apply(part, type.own);
         out.gravity = Real(ReadNumber(part, "gravity", 0));
         type.path.Apply(part);
@@ -331,6 +334,7 @@ private:
     if (SameName(object.type->code, "Spring Manager"))
       object.rope = type->rope;
     object.harm = type->harm;
+    object.bounce = type->bounce;
     object.shadow = type->shadow;
     object.own = type->own;
     PathSettings path = type->path;
@@ -342,6 +346,7 @@ private:
       if (object.rope)
         object.rope->Apply(*settings);
       object.harm.Apply(*settings);
+      object.bounce.Apply(*settings);
       Apply(*settings, object.own);
       path.Apply(*settings);
       object.shadow.Apply(*settings);
@@ -418,6 +423,10 @@ int CountSpares(const std::string& file, int makers) {
     return 8;
   if (isIn("\\warpfireball\\")) // carries him along a path; it has no model, only links and effects
     return 1;
+  if (isIn("\\vexxfireball\\")) // each flies for up to 4 seconds
+    return 12;
+  if (isIn("\\gauntletcharged\\")) // the fire on both claws
+    return 2;
   if (isIn("\\jinx\\powerups\\")) // the rock that closes around him, and his wings
     return 1;
   if (isIn("\\heartcameraposition\\") || isIn("\\devices\\dummyactor\\")) // the camera that goes around Vexx when he takes a heart, and what turns it
@@ -454,6 +463,8 @@ void AddSpares(LinkedLevel& level, Loader& loader) {
       if (SameName(type.code, "Bosses: NormalYabu1") || SameName(type.code, "Bosses: NormalYabu2"))
         for (const std::string_view file : {Creature::kWraithFile, Creature::kLegionFile})
           found->second.emplace(file);
+      if (SameFileName(type.file, "data/actors/jinx/jinx.atr"))
+        found->second.emplace(LinkedLevel::kClawFire);
       if (SameName(type.code, "Bosses: MonsterYabu"))
         found->second.emplace(Creature::kFireballFile);
       if (const std::string rings = LinkedLevel::RingFile(type); !rings.empty())

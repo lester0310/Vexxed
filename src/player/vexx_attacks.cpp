@@ -16,11 +16,12 @@ using namespace vexx_body;
 bool Vexx::IsSlashing() const {
   return action == Action::Slash1 || action == Action::Slash2 || action == Action::Slash3 || action == Action::Charge ||
          action == Action::ChargeHold || action == Action::Smash || action == Action::ChargedSmash || action == Action::Launch || action == Action::Stab ||
-         action == Action::LastStab;
+         action == Action::LastStab || action == Action::ThrowFire;
 }
 
 bool Vexx::IsAttackingInAir() const {
-  return action == Action::Uppercut || action == Action::FlareKick || action == Action::GroundBlast || action == Action::CancelJump ||
+  return action == Action::Uppercut || action == Action::FlareKick || action == Action::ThrowFireInAir || action == Action::GroundBlast ||
+         action == Action::CancelJump ||
          action == Action::Dive;
 }
 
@@ -67,14 +68,18 @@ bool Vexx::PressAttack(const VexxSettings& settings) {
     }
     if (!m_mayKick)
       return false;
-    StartInAir(Action::FlareKick, settings.kickSpeed);
+    constexpr float kThrowSpeed = 10;
+    if (m_isBurning && action != Action::HighJump)
+      StartInAir(Action::ThrowFireInAir, kThrowSpeed);
+    else
+      StartInAir(Action::FlareKick, settings.kickSpeed);
     m_mayKick = false;
     return true;
   };
   switch (action) {
   case Action::Idle:
   case Action::Move:
-    StartSlash(settings, Action::Slash1);
+    StartSlash(settings, m_isBurning ? Action::ThrowFire : Action::Slash1);
     return true;
   case Action::Crouch:
   case Action::CrouchedSkid:
@@ -171,6 +176,16 @@ void Vexx::Stab(const VexxSettings& settings) {
   velocity = Direction(Cross(m_ground, {std::cos(yaw), 0, -std::sin(yaw)}), Forward()) * (lunges ? kLunge : m_slashSpeed);
 }
 
+// AttemptToHandleMightyGauntlets. The original can do it wherever he is, also on a wall or a pole. That was not tried.
+bool Vexx::Ignite() {
+  if (action == Action::Ignite || action == Action::Celebrate || IsSuffering() || IsSwimming() || IsStone() || IsGettingPower() || power == Power::Glide)
+    return false;
+  velocity = {};
+  lean = bank = 0;
+  Change(Action::Ignite);
+  return true;
+}
+
 void Vexx::StartInAir(Action next, float upSpeed) {
   Change(next);
   velocity[1] = upSpeed;
@@ -260,6 +275,7 @@ void Vexx::AttackInAir(const VexxSettings& settings) {
       end();
     break;
   }
+  case Action::ThrowFireInAir:
   case Action::FlareKick: // three times the gravity on the way up
     ControlInAir(settings);
     velocity[1] -= velocity[1] > 0 ? gravity * 3 : gravity;

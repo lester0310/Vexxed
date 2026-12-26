@@ -29,6 +29,8 @@ public:
   void SetHealth(float health) { m_vexx.health = health; }
   void Celebrate();
   void SetTargets(std::vector<Vector> places) { m_vexx.SetTargets(std::move(places)); }
+  bool Ignite();
+  void SetBurning(bool isBurning) { m_vexx.SetBurning(isBurning); }
   void HasStruck(const Vector& enemy) { m_vexx.HasStruck(enemy); }
   void JumpHigh(const VexxSettings& settings);
   void Jump(const VexxSettings& settings);
@@ -47,6 +49,7 @@ public:
   // Whether he has died since the last call. Then he is already back at his start.
   bool TakeDeath() { return std::exchange(m_hasDied, false); }
   void Push(const Vector& speed) { m_vexx.Push(speed); }
+  void LockAirControl(float seconds) { m_vexx.LockAirControl(seconds); }
   // Something holds him, or lets him go. Then he is slow, until he has turned the stick often enough.
   void Hold(bool isHeld);
   bool BreaksFree() const { return m_breaksFree; } // in the last Update

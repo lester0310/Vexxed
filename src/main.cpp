@@ -44,6 +44,7 @@
 #include "menu/stage.hpp"
 #include "movies/movie_screen.hpp"
 #include "movies/movies.hpp"
+#include "player/claw_fire.hpp"
 #include "player/find_water.hpp"
 #include "player/play.hpp"
 #include "player/poles.hpp"
@@ -239,9 +240,10 @@ bool ReadOptions(int argc, char* argv[], Options& options) {
       options.time = std::strtof(value, nullptr);
     else if (name == "--day")
       options.daySeconds = std::strtof(value, nullptr);
-    else if (name == "--hour")
+    else if (name == "--hour") {
       options.hour = std::strtof(value, nullptr);
-    else if (name == "--turn")
+      options.values.push_back({{"data\\history\\game.hst", 67}, static_cast<int>(*options.hour / 24 * 1000)}); // Vexx turns the clock to it
+    } else if (name == "--turn")
       options.turn = std::strtof(value, nullptr);
     else if (name == "--turn-speed")
       options.turnSpeed = std::strtof(value, nullptr);
@@ -364,6 +366,8 @@ struct Scene {
     std::map<std::string, Look> looks{};
     std::string look{}; // the file of the one that he has now
     std::size_t wings = vexxed::LevelLinks::kNone; // the object
+    vexxed::ClawFire fire{};
+    std::array<std::size_t, 2> burning{vexxed::LevelLinks::kNone, vexxed::LevelLinks::kNone}; // the objects on his claws
   };
   std::optional<Vexx> vexx; // when the player moves him
   // The effects of what he does, such as the light behind his claws, or dust when he lands
@@ -935,8 +939,14 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
         play.SetSpeed(order.isHeld ? vexxed::Vector{} : speed);
         if (order.isHeld)
           play.Stay();
-        if (order.push != vexxed::Vector{})
+        if (order.knock)
+          play.Knock(scene.vexx->settings, play.Get().position - *order.knock, order.knock);
+        else if (order.push != vexxed::Vector{})
           play.Throw(order.push);
+        if (order.carry != vexxed::Vector{})
+          play.Push(order.carry);
+        if (order.lockTime > 0)
+          play.LockAirControl(order.lockTime);
       },
       [&scene](std::size_t object, float amount, vexxed::HarmKind kind) {
         return scene.vexx && scene.vexx->play.Harm(scene.vexx->settings, scene.reactions->Links().Get(object).position, amount, kind, [] { return AnyNumber(0, 1); });
@@ -1768,7 +1778,7 @@ void StrikeVexx(Scene& scene, std::size_t object, const vexxed::LinkEvent& event
 }
 
 constexpr char kGameValues[] = "data\\history\\game.hst";
-enum GameValue { kLives = 1, kHealth = 2, kShards = 7, kJars = 8, kHearts = 9, kWorld = 52, kSumoRound = 53, kSumoRoundsWon = 54, kPower = 96, kMostPower = 97, kNewPower = 115 };
+enum GameValue { kLives = 1, kHealth = 2, kShards = 7, kJars = 8, kHearts = 9, kWorld = 52, kSumoRound = 53, kSumoRoundsWon = 54, kPower = 96, kMostPower = 97, kClawsBurn = 98, kNewPower = 115 };
 
 // The two later forms of Yabu
 constexpr char kMonsterYabu[] = "Bosses: MonsterYabu", kSecondYabu[] = "Bosses: NormalYabu2";
@@ -1931,6 +1941,11 @@ void UpdateCreatures(Scene& scene, float passed, bool isJumpHeld) {
     switch (event.kind) {
     case Kind::ModeChange: reactions.SetCreatureMode(object, vexxed::NameOf(event.to)); break;
     case Kind::Hit: TellAboutHit(scene, object, event); break;
+    case Kind::Burnt:
+      trigger.kind = vexxed::CauseKind::Damaged;
+      trigger.health = creature.health;
+      reactions.Tell(object, trigger);
+      break;
     case Kind::Died:
       trigger.kind = vexxed::CauseKind::Died;
       reactions.Tell(object, trigger);
@@ -2124,9 +2139,105 @@ void MoveWings(Scene& scene) {
     reactions.SetCreatureMode(wings, mode);
 }
 
+void LetClawsBurn(Scene& scene, bool burn) {
+  auto values = scene.reactions->Links().Saved();
+  values[{kGameValues, kClawsBurn}] = burn ? 1 : 0;
+  scene.reactions->ShareSaved(values);
+}
+
+// AttemptToHandleMightyGauntlets. The other thing that it can do, a great blast, never happens in the original: nothing sets the value that it asks for.
+void PressClaws(Scene& scene) {
+  if (!scene.reactions)
+    return;
+  const auto& links = scene.reactions->Links();
+  if (links.Saved(kGameValues, kClawsBurn) != 0)
+    LetClawsBurn(scene, false);
+  else if (links.Saved(kGameValues, kPower) >= links.Saved(kGameValues, kMostPower))
+    scene.vexx->play.Ignite();
+}
+
+// The balls that he throws, and the power that all this costs. After Play::Update
+void UpdateClawFire(Scene& scene, float passed) {
+  if (!scene.reactions)
+    return;
+  using Action = vexxed::Vexx::Action;
+  using vexxed::ClawFire;
+  constexpr std::uint32_t kUsual = 32; // creatures, but not bosses
+  ClawFire& fire = scene.vexx->fire;
+  const vexxed::Play& play = scene.vexx->play;
+  auto& reactions = *scene.reactions;
+  auto& links = reactions.Links();
+  std::vector<ClawFire::Target> targets;
+  if (scene.creatures)
+    for (std::size_t i = 0; i < scene.creatures->shows.size(); ++i) {
+      const vexxed::Creature& creature = scene.creatures->all.Get(i);
+      const std::size_t object = scene.creatures->shows[i].object;
+      if (!creature.IsHarmless() && !creature.IsHidden() && links.Get(object).IsActive() && (scene.links->objects[object].type->kinds & kUsual) != 0)
+        targets.push_back({i, creature.position, creature.Middle(), creature.Settings().radius});
+    }
+  for (const auto& [from, to, onGround] : play.Changes()) {
+    if (from == Action::Ignite && !play.Get().IsDying()) { // IgniteGauntletsExit: also if something disturbs him
+      fire.Light();
+      LetClawsBurn(scene, true);
+    }
+    // Out of a dive he only makes the movement.
+    const bool throws = to == Action::ThrowFire || (to == Action::ThrowFireInAir && from != Action::Dive);
+    const int power = links.Saved(kGameValues, kPower);
+    if (throws && fire.Throw(power, play.Get().position, play.Get().yaw, targets)) {
+      links.SetSaved(kGameValues, kPower, power - ClawFire::kCost);
+      fire.Balls().back().object = reactions.Spawn(vexxed::LinkedLevel::kClawFire, fire.Balls().back().position);
+    }
+  }
+  if (links.Saved(kGameValues, kClawsBurn) != 0) {
+    const int left = fire.Burn(links.Saved(kGameValues, kPower), passed);
+    links.SetSaved(kGameValues, kPower, left);
+    if (left == 0)
+      LetClawsBurn(scene, false);
+  }
+  const auto move = [&](const ClawFire::Ball& ball) {
+    if (ball.object != vexxed::LevelLinks::kNone)
+      reactions.MoveCreature(ball.object, ball.position, {}, 1, false);
+  };
+  for (const auto& [ball, creature, isOver] : fire.Update(passed, scene.solids, targets)) {
+    move(ball);
+    if (isOver || ball.object == vexxed::LevelLinks::kNone)
+      continue; // its own links remove it
+    vexxed::LinkTrigger trigger; // they make the explosion, too
+    trigger.kind = vexxed::CauseKind::Collided;
+    reactions.Tell(ball.object, trigger);
+    if (creature != ClawFire::kNone)
+      scene.creatures->all.Burn(creature, ClawFire::kDamage);
+  }
+  for (const auto& ball : fire.Balls())
+    move(ball);
+}
+
+// Like the wings, his links make the fire on his claws. It goes out by itself when the saved value changes.
+void MoveClawFlames(Scene& scene) {
+  constexpr char kFlames[] = "data\\actors\\jinx\\powerups\\gauntletcharged\\gauntletcharged.atr";
+  constexpr const char* kPoints[] = {"middle_hand_L", "middle_hand_R"};
+  if (!scene.vexxEffects || !scene.reactions)
+    return;
+  auto& reactions = *scene.reactions;
+  const bool burn = scene.vexx->play.Get().action == vexxed::Vexx::Action::Ignite || reactions.Links().Saved(kGameValues, kClawsBurn) != 0;
+  for (std::size_t i = 0; i < scene.vexx->burning.size(); ++i) {
+    std::size_t& flames = scene.vexx->burning[i];
+    const auto place = VexxEffectHost::PlaceNamed(scene, kPoints[i]);
+    if (!burn)
+      flames = vexxed::LevelLinks::kNone;
+    if (!burn || !place)
+      continue;
+    const vexxed::Vector position = {(*place)[0][3], (*place)[1][3], (*place)[2][3]};
+    if (flames == vexxed::LevelLinks::kNone)
+      flames = reactions.Spawn(kFlames, position);
+    if (flames != vexxed::LevelLinks::kNone)
+      reactions.MoveCreature(flames, position, vexxed::DegreesOf(*place), 1, false);
+  }
+}
+
 // `passed`: seconds since the last frame
 void MoveVexx(Scene& scene, const vexxed::CameraControls& controls, float passed) {
-  auto& [settings, animations, animator, face, faceClips, number, play, isSwallowed, looks, look, wings] = *scene.vexx;
+  auto& [settings, animations, animator, face, faceClips, number, play, isSwallowed, looks, look, wings, fire, burning] = *scene.vexx;
   if (controls.reset)
     play.Restart();
   if (scene.creatures) {
@@ -2138,6 +2249,9 @@ void MoveVexx(Scene& scene, const vexxed::CameraControls& controls, float passed
         targets.push_back(all.Get(i).position);
     play.SetTargets(std::move(targets));
   }
+  if (controls.claws)
+    PressClaws(scene);
+  play.SetBurning(scene.reactions && scene.reactions->Links().Saved(kGameValues, kClawsBurn) != 0);
   // Keys are pressed fully or not at all. This is a speed between walking and jogging.
   const float strength = controls.slowly ? 0.75f : 1;
   // Two keys at once are not more than one.
@@ -2167,12 +2281,14 @@ void MoveVexx(Scene& scene, const vexxed::CameraControls& controls, float passed
   }
   if (scene.vexxEffects)
     BlastGround(scene);
+  UpdateClawFire(scene, passed);
   if (scene.creatures) {
     ChangeCreatures(scene);
     BringBackCreatures(scene, passed);
     UpdateCreatures(scene, passed, controls.jumpHeld);
   }
   MoveWings(scene);
+  MoveClawFlames(scene);
   placed.places.clear();
   if (!play.IsCameraInside())
     placed.places.push_back(play.Place());

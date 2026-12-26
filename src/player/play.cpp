@@ -163,6 +163,14 @@ void Play::Shock() {
   m_changesBetween.push_back({before, m_vexx.action, m_vexx.onGround});
 }
 
+bool Play::Ignite() {
+  const Vexx::Action before = m_vexx.action;
+  if (!m_vexx.Ignite())
+    return false;
+  m_changesBetween.push_back({before, m_vexx.action, m_vexx.onGround});
+  return true;
+}
+
 void Play::HangAt(const Vector& place) {
   const Vexx::Action before = m_vexx.action;
   m_vexx.HangAt(place);

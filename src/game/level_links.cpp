@@ -218,6 +218,8 @@ LevelLinks::LevelLinks(const LinkedLevel& level, std::uint32_t seed, SavedValues
       m_regions.push_back({i, shape, Invert(from.place).value_or(Matrix{}), has(CauseKind::Entered) || has(CauseKind::Exited) || from.harm.HurtsVexx(), false, false, {}, {}});
     if (from.harm.HurtsVexx() && !(from.isSpare && !type.balls.empty())) // TakePickups looks after Yabu's fire
       m_harms.push_back({i, &from.harm, !m_regions.empty() && m_regions.back().object == i ? m_regions.size() - 1 : kNone});
+    if (from.bounce.PushesVexx())
+      m_bounces.push_back({i, &from.bounce});
   }
 }
 
@@ -247,7 +249,7 @@ std::set<std::string> LevelLinks::FindTextFiles(const LinkedLevel& level) {
 }
 
 bool LevelLinks::FeelsTouch(const LinkedLevel::Object& object) {
-  if (object.platform.DoesSomething() || object.harm.HurtsVexx())
+  if (object.platform.DoesSomething() || object.harm.HurtsVexx() || object.bounce.PushesVexx())
     return true;
   for (const LinkSet* links : {&object.links, &object.type->links.links})
     if (links->Has(CauseKind::Collided) || links->Has(CauseKind::EmbarkedBy) || links->Has(CauseKind::DisembarkedBy))
@@ -368,6 +370,7 @@ void LevelLinks::Update(float seconds, const Visitor* vexx, float day, Output& o
       ReadVexx();
     UpdateRegions();
     UpdateTouches();
+    UpdateBounces(seconds);
     m_fallSpeed = m_vexx.velocity[1];
     UpdatePlatforms(seconds);
     UpdateRopes(seconds);

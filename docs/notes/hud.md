@@ -82,8 +82,7 @@ rift. The bars with 150 and 300 points, and what a blow on a puggle adds. **Not 
 - `Fnc` 14 with the name of a file sets back only this file. The original always takes all of them, but it tells the hub about the chosen heart before
   that, and the port only afterwards.
 - **The last life**: see "Things that hurt Vexx" in [links](links.md).
-- **The power does nothing yet.** With full bars the original lets him ignite his claws, which then throw fire (`CVexxFireBallMode`), or do the great
-  blast. Several blows on a creature in the air give more and more points there; here each counts alone.
+- **The full power** lets him light his claws, see [attacks](attacks.md). Several blows on a creature in the air give more and more points there; here each counts alone.
 - While he takes a heart: the lightning on his hands, the light of his glove, and moving up and down by 0.2 m.
 - Objects with the setting `A_ALP` below 1 are now drawn translucent, also those that have nothing to do with this. That should be right, but only
   a few were looked at.

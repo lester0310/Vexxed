@@ -58,6 +58,7 @@ public:
   struct Event {
     enum class Kind {
       ModeChange,
+      Burnt,   // by a ball of fire; `amount` is the damage
       Hit,     // by Vexx; `attack`, and `amount` is the damage
       Died,    // it still plays its last animation
       Gone,    // that is over, too
@@ -92,6 +93,7 @@ public:
   // `prey`: null if there is nobody. What happened is added to `events`.
   void Step(const SolidWorld& world, const Prey* prey, Random& random, std::vector<Event>& events);
   void Take(const Blow& blow, const Prey& prey, Random& random, std::vector<Event>& events); // does nothing if it does not hit
+  void Burn(float damage, Random& random, std::vector<Event>& events); // it neither falls nor flies
   // One of the blows in its animations has hit Vexx.
   void HasHit() { m_hasHit = true; }
   void MoveTo(const Vector& place); // something else did that

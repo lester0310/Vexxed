@@ -147,6 +147,7 @@ nobody has run it there yet.
 | Crouch | `Q` | `L` |
 | Attack | `E` | `B` |
 | Swim | `E` | `R` |
+| Light the claws when the power is full, or put them out | `G` | `R` |
 | Turn the camera | Mouse, or the arrow keys | Right stick |
 | Back to the start | `R` | `Y` |
 | Fly with the camera, or play again | `P` | `Start` |

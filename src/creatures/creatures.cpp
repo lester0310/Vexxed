@@ -86,6 +86,12 @@ const std::vector<Creatures::Event>& Creatures::Update(float seconds, const Soli
       Collect(i);
     }
   m_blows.clear();
+  for (const auto& [creature, damage] : m_burns)
+    if (std::find(near.begin(), near.end(), creature) != near.end()) {
+      m_creatures[creature].body.Burn(damage, m_random, m_new);
+      Collect(creature);
+    }
+  m_burns.clear();
   m_waiting += seconds;
   while (m_waiting >= Creature::kStep) {
     m_waiting -= Creature::kStep;

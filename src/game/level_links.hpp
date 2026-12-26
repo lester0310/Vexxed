@@ -148,7 +148,10 @@ public:
       std::array<std::optional<float>, 3> speed; // to his right, up, and backwards
       bool isHeld = false;                       // he stays where he is, even in the air
       Vector push{};                             // a speed that comes to his own, such as from a steam vent
-      bool IsEmpty() const { return !position && !degrees && !speed[0] && !speed[1] && !speed[2] && !isHeld && push == Vector{}; }
+      Vector carry{};                            // it moves him along, but is not his own speed: a conveyor belt
+      std::optional<Vector> knock;               // throws him on his back with this speed
+      float lockTime = 0;                        // seconds in which he cannot steer in the air
+      bool IsEmpty() const { return !position && !degrees && !speed[0] && !speed[1] && !speed[2] && !isHeld && push == Vector{} && carry == Vector{} && !knock && lockTime == 0; }
     };
     virtual void OrderVexx(const VexxOrder&) {}
     // For scenes: the events "Camera", "jmsg" (a text) and "jhud" (bars above and below the picture)
@@ -334,6 +337,12 @@ private:
     bool isTouched = false;
   };
   void HurtVexx(Harm& harm, float amount);
+  struct Bounce {
+    std::size_t object;
+    const BounceSettings* settings;
+    float untilNext = 0; // seconds until it can push again
+  };
+  void UpdateBounces(float seconds);
   void UpdateHarms(float seconds);
   void PushVexx(std::size_t self, const LinkParameters& values);
 
@@ -457,6 +466,7 @@ private:
   std::vector<Platform> m_platforms;
   std::vector<Rope> m_ropes;
   std::vector<Harm> m_harms;
+  std::vector<Bounce> m_bounces;
   float m_fallSpeed = 0; // Vexx's speed upwards in the frame before
   std::size_t m_focus = kNone;
   std::array<std::size_t, 5> m_fingers{kNone, kNone, kNone, kNone, kNone}; // of the level

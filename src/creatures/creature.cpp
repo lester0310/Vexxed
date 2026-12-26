@@ -760,6 +760,17 @@ Vector Creature::PushWay(const Blow& blow, const Prey& prey) const {
   return blow.way == Blow::Way::FromPoint ? Direction(Flat(Middle() - blow.to), ahead) : ahead;
 }
 
+// CCreature::HandleDamage, by something that is not Vexx: what protects it from his blows does not count.
+void Creature::Burn(float damage, Random& random, std::vector<Event>& events) {
+  if (IsHarmless() || m_isHidden || (IsGhost() && !IsDangerousGhost()) || m_settings->species == Species::Rex)
+    return;
+  health -= damage;
+  events.push_back({Event::Kind::Burnt, CreatureMode::None, CreatureMode::None, AttackKind::None, damage});
+  Context context{nullptr, nullptr, random, events};
+  if (health <= 0)
+    Enter(CreatureMode::Die, context);
+}
+
 // HandlePlayerAttack
 void Creature::Take(const Blow& blow, const Prey& prey, Random& random, std::vector<Event>& events) {
   if (IsHarmless() || (m_isHidden && !IsLastYabu()) || (IsGhost() && !IsDangerousGhost()) || blow.number == m_lastBlow || blow.kind == AttackKind::None)
