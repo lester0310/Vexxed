@@ -46,13 +46,14 @@ void Limit(float& move, float place, float low, float high, float step) {
 
 } // namespace
 
-std::optional<std::array<Vector, 2>> Vexx::HandPlaces() const {
+std::optional<std::array<Vexx::Hold, 2>> Vexx::Holds() const {
   if (IsHanging())
-    return std::array{m_hands.Place(LedgeHands::kLeft), m_hands.Place(LedgeHands::kRight)};
+    return std::array{Hold{m_hands.Place(LedgeHands::kLeft), true}, Hold{m_hands.Place(LedgeHands::kRight), true}};
   if (IsOnBar())
-    return m_barHands;
+    return std::array{Hold{m_barHands[0], action != Action::BarHangRight && m_movingHand != 0},
+                      Hold{m_barHands[1], action != Action::BarHangLeft && m_movingHand != 1}};
   if (IsOnWall() && action != Action::ClimbSlide && action != Action::ClimbLeapStart)
-    return std::array{m_wallHands.Place(WallHands::kLeft), m_wallHands.Place(WallHands::kRight)};
+    return std::array{Hold{m_wallHands.Place(WallHands::kLeft), m_movingHand != 0}, Hold{m_wallHands.Place(WallHands::kRight), m_movingHand != 1}};
   return std::nullopt;
 }
 
@@ -243,6 +244,7 @@ void Vexx::MoveClimbingHand(const VexxSettings& settings, const SolidWorld& worl
   const auto& moves = clip == Clip::ClimbUp ? settings.climb.up : clip == Clip::ClimbLeft ? settings.climb.left : settings.climb.right;
   const ClimbMoves::Arms arms = ArmsAt(moves, time / length);
   const WallHands::Side side = ClimbingHand(time);
+  m_movingHand = side == WallHands::kLeft ? 0 : 1;
   const WallHands::Hand before = m_wallHands.Get(side);
   Vector move = ClimbingStep(before.place, arms.hands[side], side == WallHands::kLeft, stick);
   if (Length(move) > 0) {
@@ -454,6 +456,7 @@ void Vexx::MoveBarHand(const VexxSettings& settings, const SolidWorld& world, bo
   const auto& animation = settings.Get(Clip::BarMove);
   const float time = std::fmod(m_clipStart + m_actionTime * animation.speed, std::max(animation.length, kStep));
   const bool isLeft = time < kRightStart || time >= kLeftStart;
+  m_movingHand = isLeft ? 0 : 1;
   Vector& hand = m_barHands[isLeft ? 0 : 1];
   Vector next = Turned(hand - position, -yaw);
   next[1] = 0;

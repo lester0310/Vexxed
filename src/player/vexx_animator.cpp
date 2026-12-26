@@ -79,7 +79,8 @@ const std::vector<Animation::Key>& VexxAnimator::Update(const Animations& animat
     const bool fromAir = m_clip == Clip::Fall || m_clip == Clip::Panic;
     const bool isSlow = (clip == Clip::Run && !fromAir) || (clip == Clip::Crouch && m_clip == Clip::CrouchedSkid);
     const bool isAtOnce = m_clip == Clip::Count || (clip == Clip::WallJump && m_clip == Clip::WallGrab);
-    m_blendTime = isAtOnce ? 0 : clip == Clip::WallGrab ? 0.0667f : isSlow ? 0.5f : (IsAtLedge(clip) && IsAtLedge(m_clip)) || (IsClimbing(clip) && IsClimbing(m_clip)) ? 0.1667f : 0.2f;
+    const bool staysOn = (IsAtLedge(clip) && IsAtLedge(m_clip)) || (IsClimbing(clip) && IsClimbing(m_clip));
+    m_blendTime = isAtOnce ? 0 : clip == Clip::WallGrab ? 0.0667f : isSlow ? 0.5f : staysOn ? 0.1667f : 0.2f;
     m_blended = 0;
     m_old = m_pose;
     m_clip = clip;
@@ -119,7 +120,11 @@ const std::vector<Animation::Key>& VexxAnimator::Update(const Animations& animat
       m_pose[0].move[1] = animation.keys[0].move[1];
   }
   constexpr float kReachTime = 0.1f;
-  m_hold = vexx.HandPlaces() ? std::min(m_hold + seconds / kReachTime, 1.0f) : 0;
+  const auto holds = vexx.Holds();
+  for (std::size_t side = 0; side < m_hold.size(); ++side) {
+    const float change = seconds / kReachTime;
+    m_hold[side] = holds ? std::clamp(m_hold[side] + ((*holds)[side].isHolding ? change : -change), 0.0f, 1.0f) : 0;
+  }
   m_blended += seconds;
   if (m_blended < m_blendTime && !m_old.empty())
     m_pose = BlendPoses(m_old, m_pose, m_blended / m_blendTime);
@@ -129,16 +134,16 @@ const std::vector<Animation::Key>& VexxAnimator::Update(const Animations& animat
 // ClimbingArmIKResolve in player_climb_hands.cpp: the hands are in the animations only roughly where the ledge is.
 void VexxAnimator::HoldLedge(const Character& character, const Vexx& vexx, const Matrix& place, std::vector<Matrix>& bones) const {
   using namespace vector_math;
-  const auto hands = vexx.HandPlaces();
+  const auto hands = vexx.Holds();
   if (!hands || bones.size() <= kArms[0].hand)
     return;
   for (const auto side : {LedgeHands::kLeft, LedgeHands::kRight}) {
-    const Vector way = (*hands)[side] - Vector{place[0][3], place[1][3], place[2][3]};
+    const Vector way = (*hands)[side].place - Vector{place[0][3], place[1][3], place[2][3]};
     // The other way round: from the level to the model
     Vector target;
     for (std::size_t i = 0; i < 3; ++i)
       target[i] = place[0][i] * way[0] + place[1][i] * way[1] + place[2][i] * way[2];
-    Reach(character, bones, kArms[side], target, m_hold);
+    Reach(character, bones, kArms[side], target, m_hold[side]);
   }
 }
 

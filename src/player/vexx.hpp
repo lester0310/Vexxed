@@ -56,8 +56,13 @@ public:
   // Where his hands hold on to a ledge, or nothing
   const LedgeHands* Hands() const { return IsHanging() ? &m_hands : nullptr; }
 
-  // Where his left and his right hand hold on to anything: a ledge, a wall or a bar
-  std::optional<std::array<Vector, 2>> HandPlaces() const;
+  // Where his left and his right hand hold on to anything: a ledge, a wall or a bar. One that moves on, or that hangs
+  // down, does not hold.
+  struct Hold {
+    Vector place{};
+    bool isHolding = false;
+  };
+  std::optional<std::array<Hold, 2>> Holds() const;
 
   // What he looks like at this moment
   Clip CurrentClip(const VexxSettings& settings) const;
@@ -170,6 +175,7 @@ private:
   Vector m_belowHands{};        // from the middle of his hands to him, if he looks towards smaller z
   float m_grabDelay = 0;        // how long he cannot grab a ledge
   WallHands m_wallHands;
+  int m_movingHand = -1;        // on a wall or a bar: 0 is the left one, -1 none
   float m_climbDelay = 0;       // how long he cannot grab a wall to climb it
   float m_clipStart = 0;
   Vector m_leap{};              // the speed with which his leap along the wall starts

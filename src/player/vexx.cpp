@@ -47,6 +47,7 @@ void Vexx::Change(Action next) {
     lean = 0;
   m_actionTime = 0;
   m_clipStart = 0;
+  m_movingHand = -1;
   m_landedSoftly = false;
 }
 

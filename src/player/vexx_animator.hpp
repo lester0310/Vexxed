@@ -32,7 +32,8 @@ public:
   };
   const Shown& GetShown() const { return m_shown; }
 
-  // While he holds on to a ledge, a wall or a bar: moves his arms, so that his hands are there. `place`: that of his model in the level
+  // While he holds on to a ledge, a wall or a bar: moves his arms, so that his hands are there. `place`: that of his
+  // model in the level
   void HoldLedge(const Character& character, const Vexx& vexx, const Matrix& place, std::vector<Matrix>& bones) const;
 
 private:
@@ -45,7 +46,7 @@ private:
   Shown m_shown;
   std::size_t m_lastFoot = kNoFoot;         // the sound of the last step
   static constexpr std::size_t kNoFoot = ~std::size_t{0};
-  float m_hold = 0;                         // how much of the way his hands are where they hold on, from 0 to 1
+  std::array<float, 2> m_hold{};            // how much of the way his hands are where they hold on, from 0 to 1
   float m_blendTime = 0, m_blended = 0;     // how long the change takes, and how much of it is over
 };
 

@@ -41,14 +41,15 @@ struct Builder {
   void Floor(float x0, float x1, float z0, float z1, float y0, float y1, std::uint32_t kinds = 0) {
     Add({x0, y0, z0}, {x0, y0, z1}, {x1, y1, z1}, {x1, y1, z0}, kinds);
   }
-  // `kinds`: those of its top
-  void Box(float x0, float x1, float z0, float z1, float y0, float y1, std::uint32_t kinds = 0) {
+  // `kinds`: those of its top; `below`: those of its bottom
+  void Box(float x0, float x1, float z0, float z1, float y0, float y1, std::uint32_t kinds = 0, std::uint32_t sides = 0,
+           std::uint32_t below = 0) {
     Floor(x0, x1, z0, z1, y1, y1, kinds);
-    Add({x0, y0, z0}, {x1, y0, z0}, {x1, y0, z1}, {x0, y0, z1});
-    Add({x0, y0, z0}, {x0, y0, z1}, {x0, y1, z1}, {x0, y1, z0});
-    Add({x1, y0, z1}, {x1, y0, z0}, {x1, y1, z0}, {x1, y1, z1});
-    Add({x1, y0, z0}, {x0, y0, z0}, {x0, y1, z0}, {x1, y1, z0});
-    Add({x0, y0, z1}, {x1, y0, z1}, {x1, y1, z1}, {x0, y1, z1});
+    Add({x0, y0, z0}, {x1, y0, z0}, {x1, y0, z1}, {x0, y0, z1}, below);
+    Add({x0, y0, z0}, {x0, y0, z1}, {x0, y1, z1}, {x0, y1, z0}, sides);
+    Add({x1, y0, z1}, {x1, y0, z0}, {x1, y1, z0}, {x1, y1, z1}, sides);
+    Add({x1, y0, z0}, {x0, y0, z0}, {x0, y1, z0}, {x1, y1, z0}, sides);
+    Add({x0, y0, z1}, {x1, y0, z1}, {x1, y1, z1}, {x0, y1, z1}, sides);
   }
   SolidWorld Build() {
     CollisionMesh::Node node{{-1000, -1000, -1000}, {1000, 1000, 1000}, {}, 0, static_cast<std::uint32_t>(mesh.faces.size())};
@@ -665,6 +666,164 @@ static void TestAnimator() {
   CHECK(Near(height(0.1f), static_cast<float>(Clip::Run)));
 }
 
+// Vexx in front of a box, x from 0 to 10 and up to 10 high, whose sides he can climb. He jumps at it.
+static Try AtWall(std::uint32_t sides = CollisionMesh::Face::kClimbable, std::uint32_t top = 0, float ground = 0) {
+  Builder level;
+  level.Floor(-100, 100, -100, 100, ground, ground);
+  level.Box(0, 10, -5, 5, ground - 1, 10, top, sides);
+  Try t(level.Build(), {-1, 0, 0});
+  const std::pair<Clip, float> kLengths[] = {
+      {Clip::ClimbUp, 1.0f},          {Clip::ClimbLeft, 0.8f},      {Clip::ClimbRight, 0.8f},      {Clip::LeapUpStart, 0.333f},
+      {Clip::LeapLeftStart, 0.333f},  {Clip::LeapRightStart, 0.333f}, {Clip::LeapUpCatch, 1.0f},   {Clip::LeapLeftCatch, 1.567f},
+      {Clip::LeapRightCatch, 1.567f}, {Clip::ShimmyLeft, 0.8f},     {Clip::ShimmyRight, 0.8f},     {Clip::PullUp, 1.0f},
+      {Clip::BarMove, 1.333f}};
+  for (const auto& [clip, length] : kLengths)
+    t.settings.Get(clip).length = length;
+  t.settings.Get(Clip::ClimbUp).speed = 1.25f;
+  t.settings.Get(Clip::ClimbLeft).speed = t.settings.Get(Clip::ClimbRight).speed = 1.2f;
+  t.settings.Get(Clip::BarMove).speed = 1.5f;
+  return t;
+}
+// Jumps, and waits until he hangs on it.
+static void JumpAt(Try& t) {
+  t.Run(Vexx::kStep, {0, 1, true, true});
+  for (int i = 0; i < 90 && t.vexx.action != Vexx::Action::ClimbCatch && !(i > 5 && t.vexx.onGround); ++i)
+    t.Run(Vexx::kStep, {0, 1, false, true});
+}
+
+static void TestClimbing() {
+  using Action = Vexx::Action;
+  Try t = AtWall();
+  JumpAt(t);
+  CHECK(t.vexx.action == Action::ClimbCatch && t.vexx.CurrentClip(t.settings) == Clip::LeapUpCatch && t.vexx.Holds());
+  if (t.vexx.action != Action::ClimbCatch)
+    return;
+  // He waits there for as long as he likes, in front of the wall and looking at it.
+  t.Run(3, kStand);
+  const float height = t.vexx.position[1];
+  CHECK(t.vexx.action == Action::ClimbIdle && Near(t.vexx.position[0], -0.2f, 0.05f) && Near(t.vexx.yaw, kCamera));
+  const auto holds = t.vexx.Holds();
+  CHECK(holds && Near((*holds)[0].place[0], 0) && Near((*holds)[1].place[2] - (*holds)[0].place[2], 0.5f, 0.05f));
+  t.Run(1, kStand);
+  CHECK(Near(t.vexx.position[1], height, 0.001f));
+
+  // Up, and to both sides. His hands stay on the wall.
+  const auto onWall = [](const Try& at) {
+    const auto hands = at.vexx.Holds();
+    return !hands || (Near((*hands)[0].place[0], 0) && Near((*hands)[1].place[0], 0));
+  };
+  Try up = t;
+  up.Run(3, kRun, [&] { CHECK(onWall(up) && up.vexx.action == Action::ClimbUp); });
+  CHECK(up.vexx.position[1] > height + 1.5f && up.vexx.position[1] < height + 7 && Near(up.vexx.position[2], 0, 0.2f));
+  for (const float way : {-1.0f, 1.0f}) {
+    Try side = t;
+    side.Run(2, {way, 0}, [&] { CHECK(onWall(side)); });
+    CHECK(side.vexx.action == (way < 0 ? Action::ClimbLeft : Action::ClimbRight));
+    CHECK(side.vexx.position[2] * way > 0.8f && side.vexx.position[2] * way < 4 && Near(side.vexx.position[1], height, 0.5f));
+    // And on, around the corner of the box, where he looks along z.
+    side.Run(8, {way, 0});
+    CHECK(side.vexx.Holds() && side.vexx.position[0] > 0.5f && side.vexx.position[2] * way > 5.1f &&
+          Near(std::fabs(side.vexx.yaw), way < 0 ? kPi : 0, 0.05f));
+  }
+
+  // At the top there is nothing to hold on to, and he stays below it. A marked ledge there takes him over the edge.
+  up.Run(8, kRun);
+  CHECK(up.vexx.action == Action::ClimbUp && up.vexx.position[1] > 8.5f && up.vexx.position[1] < 10);
+  Try over = AtWall(CollisionMesh::Face::kClimbable, CollisionMesh::Face::kLedge);
+  JumpAt(over);
+  over.Run(12, kRun);
+  CHECK(over.vexx.action == Action::LedgeHang && Near(over.vexx.position[1], 9.5f, 0.05f));
+  Try stands = over;
+  stands.Run(1.5f, {0, 0, true});
+  CHECK(stands.vexx.onGround && Near(stands.Feet(), 10));
+  // Pulling back brings him from the ledge down onto the wall again.
+  over.Run(0.1f, {0, -1});
+  CHECK(over.vexx.action == Action::ClimbCatch);
+
+  // Down: he slides, and at the ground he turns around and stands. If the stick is let go, he holds on again.
+  Try slides = up;
+  slides.Run(1, {0, -1});
+  CHECK(slides.vexx.action == Action::ClimbSlide && slides.vexx.position[1] < up.vexx.position[1] - 3);
+  Try holdsOn = slides;
+  holdsOn.Run(0.2f, kStand);
+  CHECK(holdsOn.vexx.action == Action::ClimbCatch && holdsOn.vexx.position[1] > 2);
+  for (int i = 0; i < 300 && slides.vexx.action == Action::ClimbSlide; ++i)
+    slides.Run(Vexx::kStep, {0, -1});
+  CHECK(slides.vexx.action == Action::Idle && std::cos(slides.vexx.yaw - kCamera) < -0.99f);
+  slides.Run(0.5f, kStand);
+  CHECK(slides.vexx.onGround && Near(slides.Feet(), 0) && slides.vexx.position[0] < -0.29f);
+
+  // Leaps along the wall. He catches it when the button is not held.
+  Try leaps = t;
+  leaps.Run(0.2f, {0, 1, true});
+  CHECK(leaps.vexx.action == Action::ClimbLeapStart && leaps.vexx.CurrentClip(leaps.settings) == Clip::LeapUpStart);
+  Try taps = leaps; // let go at once, he catches it where he was
+  taps.Run(1.5f, kStand);
+  CHECK(taps.vexx.Holds() && Near(taps.vexx.position[1], height, 0.2f));
+  leaps.Run(0.5f, {0, 1, false, true});
+  leaps.Run(1, kStand);
+  CHECK(leaps.vexx.Holds() && leaps.vexx.position[1] > height + 0.8f && leaps.vexx.position[1] < 9.5f);
+  for (const float way : {-1.0f, 1.0f}) {
+    Try side = t;
+    side.Run(0.5f, {way, 0, true, true});
+    CHECK(side.vexx.action == Action::ClimbLeap && side.vexx.CurrentClip(side.settings) == (way < 0 ? Clip::LeapLeft : Clip::LeapRight));
+    side.Run(0.1f, {way, 0});
+    CHECK(side.vexx.action == Action::ClimbCatch && side.vexx.position[2] * way > 0.9f);
+  }
+  // Without a direction: away from the wall
+  Try away = t;
+  away.Run(0.2f, {0, 0, true});
+  CHECK(away.vexx.action == Action::WallJump && away.vexx.position[0] < -1 && std::cos(away.vexx.yaw - kCamera) < -0.99f);
+
+  // Only a marked wall, and not where he can stand
+  Try plain = AtWall(0);
+  JumpAt(plain);
+  CHECK(plain.vexx.action != Action::ClimbCatch);
+  Try walks = AtWall();
+  walks.Run(1, kRun);
+  CHECK(walks.vexx.onGround && Near(walks.Feet(), 0));
+}
+
+static void TestBars() {
+  using Action = Vexx::Action;
+  // A bar 1.6 wide and 6 long, 3 above the ground, with a wall that he can climb behind it
+  Builder level;
+  level.Floor(-100, 100, -100, 100, 0, 0);
+  level.Box(-1, 5, -0.8f, 0.8f, 3, 3.2f, 0, 0, CollisionMesh::Face::kMonkeyBar);
+  Try t = AtWall();
+  t.world = level.Build();
+  t.vexx = {};
+  t.vexx.position = {0, kSole + 0.01f, 0};
+  t.vexx.yaw = kCamera;
+  t.Run(0.1f, kStand);
+  t.Run(Vexx::kStep, {0, 0, true, true});
+  t.Run(0.8f, {0, 0, false, true});
+  CHECK(t.vexx.action == Action::BarHangLeft && Near(t.vexx.position[1], 2.2f));
+  t.Run(2, kStand);
+  CHECK(t.vexx.action == Action::BarHangLeft && t.vexx.CurrentClip(t.settings) == Clip::BarHangLeft && Near(t.vexx.position[1], 2.2f));
+  const auto holds = t.vexx.Holds();
+  CHECK(holds && (*holds)[0].isHolding && !(*holds)[1].isHolding && Near((*holds)[0].place[1], 3));
+
+  // Forward, one hand after the other, and then he hangs from one of them.
+  Try moves = t;
+  moves.Run(1, kRun, [&] { CHECK(moves.vexx.action == Action::BarMove && Near(moves.vexx.position[1], 2.2f, 0.05f)); });
+  CHECK(moves.vexx.position[0] > 0.8f && moves.vexx.position[0] < 4);
+  Try rests = moves;
+  rests.Run(0.5f, kStand);
+  CHECK((rests.vexx.action == Action::BarHangLeft || rests.vexx.action == Action::BarHangRight) && Near(rests.vexx.position[1], 2.2f, 0.05f));
+  // Back: he turns around at once.
+  Try back = moves;
+  back.Run(0.5f, {0, -1});
+  CHECK(back.vexx.action == Action::BarMove && back.vexx.position[0] < moves.vexx.position[0] && std::cos(back.vexx.yaw - kCamera) < -0.9f);
+  // At its end he stays. With the button he lets go.
+  moves.Run(5, kRun);
+  CHECK(moves.vexx.action == Action::BarMove && Near(moves.vexx.position[0], 5, 0.05f));
+  t.Run(0.1f, {0, 0, true});
+  CHECK(t.vexx.action == Action::Fall);
+  t.Run(1, kStand);
+  CHECK(t.vexx.onGround);
+}
+
 static void TestSettings() {
   const auto text = [](const char* name, const std::string& value) { return TextPart{name, value, {}, {}}; };
   TextPart variables{"actor_variables", "", {}, {}}, modes{"modes", "", {}, {}};
@@ -678,11 +837,16 @@ static void TestSettings() {
         "fslidingslopeforcescale", "fslidingautoturnrate", "fslidingturnspeed", "fcarvingscalea", "fcarvingscaleb",
         "fbrakingscale", "fmaxspeed", "fwallgrabtime", "fwalljumpinitialyvelocity", "fwalljumpinitialzvelocity",
         "fturnratewhilejumping", "fwalljumpminvelocitytoexecute", "fwalljumpmaxyvelocity",
-        "fwalljumpmaxallowedanglefromwallnormal", "fwalljumpafterstartingfalltimewindow"})
+        "fwalljumpmaxallowedanglefromwallnormal", "fwalljumpafterstartingfalltimewindow", "fclimbleapupinitialyvelocity",
+        "fclimbleapleftrightinitialxvelocity", "fclimbleapleftrightinitialyvelocity"})
     variables.parts.push_back({name, "", {7}, {}});
   for (const char* name : {"IDLE", "SNEAK", "WALK", "JOG", "RUN", "skid_to_stop", "JUMP", "double_jump", "dummy_jump_slowing",
                            "fall", "fall_panicked", "land_light", "land_hard", "land_splat", "CROUCH", "CROUCHED_SKID", "LONG_JUMP", "PULSE_JUMP", "wall_grab", "WALL_JUMP", "catch_to_shimmy", "LEDGE_HANG", "ledge_shimmy_left",
-                           "ledge_shimmy_right", "LEDGE_PULLUP", "SLOPE_SLIDE"})
+                           "ledge_shimmy_right", "LEDGE_PULLUP", "SLOPE_SLIDE", "climb", "climb_idle", "climb_left", "climb_right", "climb_down",
+                           "dummy_climb_leap_up_anticipation", "dummy_climb_leap_up_fall", "dummy_climb_leap_up_catch",
+                           "dummy_climb_leap_left_anticipation", "dummy_climb_leap_left_fall", "dummy_climb_leap_left_catch",
+                           "dummy_climb_leap_right_anticipation", "dummy_climb_leap_right_fall", "dummy_climb_leap_right_catch",
+                           "monkeybar_forward", "monkeybar_idle_left", "monkeybar_idle_right"})
     modes.parts.push_back({"mode", name, {}, {{"anim", "", {}, {text("anim_file", std::string("Y:\\Data\\") + name + ".anm")}}}});
   // Sounds at two moments of an animation. Only the event 1 plays them.
   const auto sound = [&](double time, const char* file, double kind, double flags) {
@@ -720,6 +884,8 @@ int main() {
   TestObstacles();
   TestWalls();
   TestLedges();
+  TestClimbing();
+  TestBars();
   TestSlopes();
   TestFalling();
   TestPlay();
