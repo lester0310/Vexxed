@@ -20,6 +20,8 @@ How Vexxed plays the sounds of the game, and what is still open. File formats ar
 - **Ground:** the material of a triangle (`*Types`), or else the object (`a_mt`), says what it is made of. One bit is one kind:
   2 dirt, 3 grass, 4 metal, 5 sand, 6 snow, 7 soft, 8 squish, 9 stone, 10 water, 11 wood, 12 ice. Ground without a kind makes
   no sound, because the lists have no entry for it. Mostly unused and test levels have much of it.
+- **Languages:** what is said is a list with the same words in five languages, and the condition 2 chooses one: 1 English, 3 French, 4 German, 6 Spanish, 7 Italian.
+  Without a number all of them speak at once; the port did that until 2026-12-26. It begins with English, and takes over what the menus choose. Nobody speaks British (2) or Japanese (5).
 - **Slots:** a new sound ends the last one in its slot. His voice is slot 2.
 
 ## Where the port is louder or quieter than the original

@@ -21,11 +21,11 @@ with the running game yet.
 | Part | Original code | ✅ | 🟡 | ⬜ | ➖ |
 |---|---:|---:|---:|---:|---:|
 | [Vexx](#1-vexx) | 250 KB | 9 | 7 | 6 |  |
-| [Cameras](#2-cameras) | 65 KB | 4 | 2 | 3 |  |
+| [Cameras](#2-cameras) | 65 KB | 4 | 3 | 2 |  |
 | [Enemies](#3-enemies) | 175 KB | 7 | 4 | 1 | 1 |
 | [Bosses](#4-bosses) | 65 KB |  | 4 | 2 |  |
 | [Links: what reacts to what](#5-links-what-reacts-to-what) | 140 KB | 1 | 3 |  |  |
-| [Levels, objects and machines](#6-levels-objects-and-machines) | 325 KB | 4 | 9 | 3 |  |
+| [Levels, objects and machines](#6-levels-objects-and-machines) | 325 KB | 5 | 9 | 2 |  |
 | [Collision](#7-collision) | 75 KB | 1 | 3 |  |  |
 | [Animation and faces](#8-animation-and-faces) | 135 KB | 3 |  | 1 |  |
 | [Particles and trails](#9-particles-and-trails) | 170 KB | 2 | 1 | 1 |  |
@@ -36,7 +36,7 @@ with the running game yet.
 | [Movies](#14-movies) | 20 KB | 1 |  |  |  |
 | [Reading the game's files](#15-reading-the-games-files) | 30 KB | 1 |  | 1 | 1 |
 | [Replaced, not ported](#16-replaced-not-ported) | 440 KB |  |  |  | 3 |
-| **Together** | | **39** | **48** | **20** | **6** |
+| **Together** | | **40** | **49** | **18** | **6** |
 
 "Original code" is the size of the compiled code, to show how heavy a part is. It is an estimate: about 210 KB of it belongs to functions
 without a clear name, which were counted with their neighbours. It is **not** a percentage of what is done, because the port is written
@@ -45,13 +45,12 @@ anew and does not follow the original function by function.
 ## The largest gaps
 
 1. **Comparing with the running original.** Nothing on this page is proven without it.
-2. **Cameras of the levels:** `CameraVector` (235 objects in 39 levels) and `CameraPath` (20 in 9) do nothing yet.
-3. **Monitors:** `ProximityMonitor` (85 objects in 53 levels) and `LineMonitor` (14 in 7) tell other objects how near Vexx is. The port ignores them.
-4. **Generators** that make new creatures now and then: 26 objects in 7 levels.
-5. **The first-person view**, on land and in water.
-6. **The boss of `mummyarena`**, and the small creatures that come out of a Goo Beast.
-7. **Machines and water:** rods, sliding along paths, platforms that tilt, currents, water that is turned on or off.
-8. **Sounds:** the music of the night, music after an introduction, and the event that changes the volume of kinds of sounds.
+2. **Cameras of the levels:** `CameraVector` (235 objects in 39 levels) does nothing yet, nor do 2 of the 20 `CameraPath` objects.
+3. **Generators** that make new creatures now and then: 26 objects in 7 levels.
+4. **The first-person view**, on land and in water.
+5. **The boss of `mummyarena`**, and the small creatures that come out of a Goo Beast.
+6. **Machines and water:** rods, sliding along paths, platforms that tilt, currents, water that is turned on or off.
+7. **Sounds:** the music of the night, music after an introduction, and the event that changes the volume of kinds of sounds.
 
 ## 1. Vexx
 
@@ -96,7 +95,7 @@ Notes: [attacks](notes/attacks.md), [climbing](notes/climbing.md), [walls and le
 | Event `Camera` | 🟡 | More things to keep in view |
 | Shot of the ground blast | 🟡 | How it starts in the original was not found |
 | `CameraVector`, a fixed offset | ⬜ | 235 objects in 39 levels |
-| `CameraPath`, along a path | ⬜ | 20 objects in 9 levels |
+| `CameraPath`, along a path | 🟡 | 18 of 20 objects. The two with `Behavior` 2 (`castle_interior`, `world3_ext`) follow somebody, which is missing |
 | Camera for fights (`jfeat` 1 and 2) | ✅ | On from the start; no level switches it |
 | Camera of the small games (`MiniGameCameraBehavior.cpp`) | ⬜ | The port uses the usual one |
 
@@ -184,7 +183,7 @@ every setting yet, see [links](notes/links.md).
 | Things that hurt: fire, spikes, presses, depth | 🟡 | Fire and creatures do not damage objects |
 | Time of day and sundials | ✅ | |
 | Hall of Heroes and the choice of a heart | 🟡 | The end with 60 hearts was not tried |
-| `ProximityMonitor`, `LineMonitor` | ⬜ | 85 objects in 53 levels, 14 in 7 |
+| `ProximityMonitor`, `LineMonitor` | ✅ | 85 objects in 53 levels, 14 in 7. The ring around Sumo's head, which three of them move, was not seen |
 | `WindShip` | ⬜ | One, in `world6` |
 | `Synchronized`, `CinemaDarby` | ⬜ | 3 objects that wait for sounds in the scenes with Darby. Not checked what is lost without them |
 

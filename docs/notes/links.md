@@ -468,6 +468,11 @@ All others are ignored. Rules that were found on the way:
   and back. If `StartAtClosestNode` is not 0 the object jumps onto the path, otherwise the path begins where the object stands.
 - **A connection** (`CoCh`) reads one or two channels of the source each frame, calculates `A` · first + `B` · second, shapes this, and sets the
   channel of the target or adds to it. So a wheel turns another one, or a clock moves a platform up and down.
+- **Sensors** measure where Vexx is, from 0 to 1: `src/game/sensors.hpp`. They wait until a link turns them on. `ProximityMonitor` (85) says how near he is to its
+  middle (its scale is the width; `MinRadius`, `IgnoreHeightDelta`, `Invert`), and a connection reads that as channel 45. 78 of them make a wraith heart beat faster:
+  0.8 times as fast as usual far away, and up to 5 times next to it (`TaCh` 16, the speed of the animation). `LineMonitor` (14) says how far he has come along its z axis,
+  and tells it the `CameraPath` that its own links turn on, see [scenes](scenes.md). Objects that look the same share one animation, so the one that is changed the most
+  decides for all. Creatures have animations of their own, which `TaCh` 16 does not change yet.
 - **Fixed objects** (`MachConn`) keep their place and turn beside the other one. Chains of them move together.
 - The original adds the values once a frame. The port takes this as 60 frames a second and scales them by the time, so that machines run
   equally fast with 30, 60 or 144 frames; changes of places and angles are used as they are.
