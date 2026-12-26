@@ -26,6 +26,8 @@ public:
 
   void Handle(std::size_t object, const LinkEvent& event); // "jmsg" and "jhud"
   std::vector<Messages::Told> Update(float seconds, const Messages::Buttons& buttons);
+  void RemoveBars() { m_wantsBars = false, m_bars = 0; } // at once
+  bool HasBars() const { return m_wantsBars || m_bars > 0; }
   bool HasController() const { return m_messages.HasController(); }
   void Draw() const;
 

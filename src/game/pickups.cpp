@@ -1,0 +1,172 @@
+// What Vexx can take (hearts, shards, soul jars, lives, health), and objects that appear while the game runs.
+//
+// A pickup is an object of the kind 512 with a ball around it. When one of the three balls of Vexx's body touches it, its links
+// get the cause "Taken", and they do all the rest: count it, make a sound, let it disappear.
+// Objects that appear are chosen from spares, which LinkedLevel::Load adds behind those of the level.
+// The rules follow HandleCollisionFromActor in actor_collision_response.cpp and CLinkEventToSpawnActor in
+// scene_particles_link_events_suite.cpp of Vexx Decompiled. See docs/notes/hud.md.
+#include "level_links.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <utility>
+
+namespace vexxed {
+
+using namespace vector_math;
+
+// -- Vexx takes something --------------------------------------------------------------------------------------------------
+
+bool LevelLinks::IsTouched(std::size_t pickup) const {
+  constexpr float kRadius = 0.3f, kHeights[] = {-0.32f, -0.02f, 0.26f}; // of his body, as in player/vexx_body.hpp
+  const State& state = m_objects[pickup].state;
+  for (const LinkedLevel::Ball& ball : m_level.objects[pickup].type->balls) {
+    const Vector way = m_vexx.middle - Transform(state.place, ball.middle);
+    const float reach = kRadius + ball.radius * std::max({state.scale[0], state.scale[1], state.scale[2]});
+    for (const float height : kHeights)
+      if (const Vector from = way + Vector{0, height, 0}; Dot(from, from) < reach * reach)
+        return true;
+  }
+  return false;
+}
+
+bool LevelLinks::IsCollected(std::size_t pickup) const {
+  const auto& [file, item] = m_objects[pickup].own;
+  return item != 0 && History(file, item) != 0;
+}
+
+void LevelLinks::TakePickups() {
+  if (!m_vexx.canTake)
+    return;
+  for (const std::size_t pickup : m_pickups) {
+    // TODO: a heart that he already has leads him back to the hub, where the menu for choosing the next one is missing.
+    if (m_objects[pickup].state.IsSolid() && IsTouched(pickup) && !IsCollected(pickup))
+      Handle(pickup, TriggerByVexx(CauseKind::Taken));
+  }
+}
+
+void LevelLinks::RemoveCollected(Output& output) {
+  m_output = &output;
+  for (const std::size_t pickup : m_pickups)
+    if (const State& state = m_objects[pickup].state; state.IsActive() && !state.isSolid && IsCollected(pickup))
+      Remove(pickup);
+  m_output = nullptr;
+}
+
+std::pair<std::string, int> LevelLinks::ValueOf(std::size_t object, const std::string& file, int item) const {
+  const auto& own = m_objects[object].own;
+  return {SavedName(file.empty() ? own.file : file), file.empty() && item == 0 ? own.item : item};
+}
+
+// CActorInstanceValues
+int LevelLinks::InstanceValue(std::size_t object) const {
+  return History(m_level.objects[0].type->file, static_cast<int>(m_level.objects[object].id));
+}
+
+void LevelLinks::SetInstanceValue(std::size_t object, int value) {
+  if (const auto id = static_cast<int>(m_level.objects[object].id); id != 0)
+    m_history[{SavedName(m_level.objects[0].type->file), id}] = value;
+}
+
+void LevelLinks::ForgetInstanceValues() {
+  for (auto& [key, value] : m_history)
+    if (key.first.ends_with(".atr"))
+      value = 0;
+}
+
+// -- Objects that appear ---------------------------------------------------------------------------------------------------
+
+std::size_t LevelLinks::Appear(const std::string& type, const Vector& position, const Vector& degrees, std::size_t maker) {
+  const auto isRight = [&](std::size_t i) { return i != maker && m_level.objects[i].type->file == type; };
+  auto found = std::find_if(m_spares.begin(), m_spares.end(), [&](std::size_t i) { return isRight(i) && m_objects[i].state.isRemoved; });
+  if (found == m_spares.end()) { // the one that has been there longest ends early
+    if ((found = std::find_if(m_spares.begin(), m_spares.end(), isRight)) == m_spares.end())
+      return kNone;
+    Remove(*found);
+  }
+  const std::size_t object = *found;
+  std::rotate(found, found + 1, m_spares.end());
+
+  const LinkedLevel::Object& from = m_level.objects[object];
+  Object& one = m_objects[object];
+  one.runner = LinkRunner(&from.links, &from.type->links);
+  std::fill(one.counters.begin(), one.counters.end(), 0);
+  one.own = from.own;
+  one.spawned = kNone;
+  State next = one.state;
+  next.position = position;
+  next.degrees = degrees;
+  next.scale = from.scale;
+  next.spin = next.speed = {};
+  next.opacity = from.opacity;
+  next.hiddenFor = 0;
+  next.isRendered = from.isRendered;
+  next.isSolid = from.isSolid;
+  one.state = next;
+  SetPlace(object);
+  next.place = one.state.place;
+  next.isRemoved = false;
+  ChangeState(object, next);
+  Handle(object, CauseKind::Setup);
+  LinkTrigger started;
+  started.kind = CauseKind::UpdateState;
+  started.bits = 1;
+  Handle(object, started);
+  Work(object);
+  return object;
+}
+
+void LevelLinks::Spawn(const std::string& type, const Vector& position, Output& output) {
+  m_output = &output;
+  Appear(type, position, {}, kNone);
+  m_output = nullptr;
+}
+
+// CLinkEventToSpawnActor::Apply. The names of the new objects, hot points and speeds do not matter for those that are supported.
+void LevelLinks::Spawn(std::size_t self, const LinkEvent& event, std::size_t target) {
+  const LinkParameters& values = event.parameters;
+  const auto read = [&](const char* x, const char* y, const char* z) {
+    return Vector{static_cast<float>(values.Number(x)), static_cast<float>(values.Number(y)), static_cast<float>(values.Number(z))};
+  };
+  Vector position = PositionOf(target, true);
+  const Vector offset = read("offsetx", "offsety", "offsetz");
+  enum { kAdd, kAlongAxes, kAbsolute };
+  if (const int kind = values.Integer("pkind"); kind == kAdd)
+    position = position + offset;
+  else if (kind == kAlongAxes)
+    position = position + Rotate(PlaceObject({}, m_objects[self].state.degrees, {1, 1, 1}), offset);
+  else if (kind == kAbsolute)
+    position = offset;
+  enum { kLikeSource, kNoTurn, kOwnTurn, kLikeTarget };
+  Vector degrees = read("rotp", "roty", "rotr");
+  if (const int kind = values.Integer("rkind"); kind == kLikeSource || kind == kLikeTarget)
+    degrees = degrees + m_objects[kind == kLikeSource ? self : target].state.degrees;
+  else if (kind != kOwnTurn)
+    degrees = {};
+  if (const std::size_t made = Appear(LinkedLevel::SpawnedFile(event), position, degrees, self); made != kNone)
+    m_objects[target].spawned = made;
+}
+
+// It keeps all its speed when it hits something, because all that can fall now has the elasticity 1.
+void LevelLinks::Fly(std::size_t object, float seconds) {
+  constexpr float kGravity = 9.8f;
+  constexpr std::uint32_t kWorld = 2; // the kind of the ground
+  State& state = m_objects[object].state;
+  state.speed[1] -= kGravity * m_objects[object].gravity * seconds;
+  const Vector way = state.speed * seconds;
+  const auto& balls = m_level.objects[object].type->balls;
+  const auto bump = state.isSolid && !balls.empty() ? m_output->FindBump(state.position, way, balls[0].radius * state.scale[0]) : std::nullopt;
+  state.position = state.position + way * (bump ? bump->part : 1);
+  if (bump && Dot(state.speed, bump->normal) < 0)
+    state.speed = state.speed - bump->normal * (2 * Dot(state.speed, bump->normal));
+  SetPlace(object);
+  if (!bump)
+    return;
+  LinkTrigger trigger;
+  trigger.kind = CauseKind::Collided;
+  trigger.kinds = kWorld;
+  trigger.bits = bump->types;
+  Handle(object, trigger);
+}
+
+} // namespace vexxed

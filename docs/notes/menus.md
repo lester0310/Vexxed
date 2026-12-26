@@ -53,5 +53,5 @@ The options hold the volumes from 0 to 2600: item 7 effects, 8 music, 11 speech.
 - The first level begins with 9 seconds of black, and then a scene. See [scenes.md](scenes.md).
 - The options menu sends the value divided by 2600, and the port takes it as it is, so 1300 is half. How loud that is in the original was not
   checked.
-- The played time is not saved. Saving from inside a level (`ingamesave`) is not tried.
+- The played time is not saved. Saving from inside a level (`ingamesave`) works after a wraith heart.
 - Stereo and mono, vibration and the brightness can be chosen, but change nothing.

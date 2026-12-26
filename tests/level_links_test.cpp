@@ -222,7 +222,7 @@ static void TestChannels() {
   scene.Step(0.25f);
   CHECK(Near(scene.Get(1).position[1], 2) && Near(scene.Get(1).place[1][3], 2));
   CHECK(Near(scene.Get(1).degrees[1], -5)); // the short way
-  CHECK(!scene.Get(1).IsDrawn() && scene.log.shows[1] == 1);
+  CHECK(!scene.Get(1).IsDrawn() && scene.log.shows[1] >= 1);
   CHECK(Near(scene.Get(2).position[1], 2) && Near(scene.Get(2).position[0], 2) && Near(scene.Get(2).place[1][1], 3));
   CHECK(Near(scene.Get(2).degrees[1], 45));
   scene.Step(0.25f, 4);

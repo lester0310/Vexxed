@@ -26,6 +26,7 @@ void FitToWindow() {
 }
 
 float PictureShape() { return g_shape; }
+float SideWidth() { return kScreenWidth * (g_shape / kShape - 1) / 2; }
 
 Rectangle FitOnScreen(const Texture& texture) {
   const float scale = std::min(kScreenWidth / texture.width, kScreenHeight / texture.height);
@@ -82,10 +83,10 @@ void UseColor(const Vector& color, float strength) {
 
 void DrawPicture(const Texture& texture, const Rectangle& place) { DrawPicture(texture, place, {0, 0, 1, 1}, 1); }
 
-void DrawPicture(const Texture& texture, const Rectangle& place, const Rectangle& part, float opacity) {
+void DrawPicture(const Texture& texture, const Rectangle& place, const Rectangle& part, float opacity, const Vector& color) {
   SetUpFlatDrawing();
   UseTexture(texture);
-  UseColor({1, 1, 1}, opacity);
+  UseColor(color, opacity);
   GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
   GXSetTevOp(GX_TEVSTAGE0, GX_MODULATE);
 
@@ -129,7 +130,7 @@ void FillBox(const Vector& color, float strength, const Rectangle& place) {
 
 // Also the sides of a wide window
 Rectangle WholeWindow() {
-  const float side = kScreenWidth * (g_shape / kShape - 1) / 2 + 1;
+  const float side = SideWidth() + 1;
   return {-side, 0, kScreenWidth + side, kScreenHeight};
 }
 

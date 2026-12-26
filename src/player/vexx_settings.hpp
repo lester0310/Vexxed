@@ -22,7 +22,7 @@ enum class Clip {
   PoleIdleLeft, PoleIdleRight, PoleClimb, PoleDownLeft, PoleDownRight, PoleOnto, PoleLand, PoleSit,
   Slash1, Slash2, Slash3, Charge, ChargeHold, Smash, ChargedSmash, Launch, Uppercut, FlareKick, GroundBlast, CancelJump, Dive, DiveLand,
   SurfaceIdle, SurfaceSwim, WaterIdle, WaterSwim, WaterSwimUp, WaterSwimDown, LeapToShore, Drown,
-  Flinch, FlinchBackwards, KnockedBack, KnockedBackLand, GetUp, Die, Count
+  Flinch, FlinchBackwards, KnockedBack, KnockedBackLand, GetUp, Die, Celebrate, Count
 };
 inline constexpr std::size_t kClips = static_cast<std::size_t>(Clip::Count);
 
