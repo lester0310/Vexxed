@@ -37,8 +37,8 @@ Since then: the hour goes from level to level and opens the gates of the sundial
 3. **The two hard small games** (`w5_minigame_tdrophar`, `w4_minigame_tosshard`) were not won yet. The fight in `w6_minigame_fighthar` is only a leftover of the
    original, without rules and without a way to it ([minigames.md](minigames.md)).
 4. **The claws' fire**: his right arm does not point at the target yet.
-5. **Links that do nothing yet**: `snd` (20), the camera for fights (`jfeat` 1 and 2), `Display message` ("ROUND 5" of the Sumo), `MorphExpr`, `PostMB`, `PostSH`, `jcnstr`.
-   Each is used by one or two levels.
+5. **Links that do nothing yet**: `snd` (loudness of the kinds of sounds), `Shadow`, `PlayPG`, `jtimer`. Each is used by one or two levels. `Display message`, `MorphExpr` and
+   `PostMB` were only seen with a test program that sends them: the Sumo's level shows them in his last rounds.
 6. **Bosses**: a fair win against the Sumo's fourth round and Yabu's first form; the bosses of the arenas are missing.
 7. **Powers**: look at the last scene (`powerup_finale`) after a won fight, and the end of slow time when the wings go.
 8. **The first start**: a window to choose the disc image, and taking the files out of it.

@@ -287,7 +287,7 @@ own. **Inferred** here means: from the names, not from the code.
 | `Rumble` | 132 | 25 | 46 | `Time`, `Ints` strength, `Rad`, `EMlt` part at the edge; `Who` 0 all near, 1 the source, 2 the last button. The motor is only on or off, so a weak one has pauses (`rumble.hpp`). **Open:** those of creatures and particles, and weaker in slow time. Felt by nobody yet: no controller was there |
 | `Turn visible` | 193 | 3 | 0 | Drawn again |
 | `Turn off collision` | 167 | 15 | 0 | Not solid |
-| `MorphExpr` | 5 | 2 | 164 | Facial expression `N`; the other parameters are its times and strength |
+| `MorphExpr` | 5 | 2 | 164 | Facial expression `N` of Vexx, with the strength `M`; `A`, `S`, `R`: it comes, stays and goes, in pictures of the expression |
 | `jmsg` | 112 | 41 | 0 | A message for the player: the text itself or its number (`W_Tmf`, `W_Tmn`). **Inferred:** `vm_t` is the text, `T` the seconds |
 | `Calc.` | 85 | 64 | 0 | Runs the formula `F` with a history item, a counter `co` or a channel `ch` as `x`; the results stay in the calculator of the level |
 | `jatd` | 0 | 0 | 126 | The damage of an attack of Vexx, at the hot point of the event: `D`, `Radi`, `cType`, `Type`. **Open:** the parameters |
@@ -311,7 +311,7 @@ own. **Inferred** here means: from the names, not from the code.
 | `Force impulse` | 32 | 4 | 1 | Pushes all of `Types` in `Rad` away from the source, or with `FrcX`, `FrcY`, `FrcZ` |
 | `jcntdwn.` | 29 | 5 | 0 | A countdown on the screen, see [hud.md](hud.md): `A` bits 1 start (also without `A`), 2 begin again, 4 more time, 8 end, 16 end all, 32 pause, 64 go on, 128 save the time. `N` name, `T` seconds, `K` 1 counts up, `D` and `DP` digits, `F` 1 minutes, 2 zeros in front |
 | `jnote` | 0 | 0 | 32 | Sets one of four marks of Vexx: bits 1, 2, 4, 8. **Open:** what they do |
-| `jfeat` | 27 | 2 | 0 | `A` bits: 1 the fight camera on, 2 off (both missing in the port), 4 small movements while standing still on, 8 off |
+| `jfeat` | 27 | 2 | 0 | `A` bits: 1 the fight camera on, 2 off (no level uses these two), 4 small movements while standing still on, 8 off |
 | `Group.` | 27 | 0 | 0 | A part of the level (fragment) `G`: bits of `A`: 5 move, 10 not, 17 draw, 34 not, 128 unload |
 | `VidStr.` | 26 | 0 | 0 | Film `VN`: `A` 0 play, 1 stop |
 | `HistCopy` | 24 | 0 | 0 | Copies items `S1` to `S2` of `Sf` to `Tf`, from `T1` on |
@@ -323,9 +323,9 @@ own. **Inferred** here means: from the names, not from the code.
 | `jlvl` | 4 | 2 | 0 | **Open** |
 | `XBOX:DASH` | 6 | 0 | 0 | Only for the Xbox. **Inferred** |
 | `KeySeq.` | 5 | 0 | 0 | Buttons for a lock, `S`. `A` bits: 1 add, 2 forget all, 4 these; 8, 16, 32 the same for what opens it |
-| `PostMB` | 4 | 1 | 0 | Picture effect: traces of motion; `al`. **Inferred** |
+| `PostMB` | 4 | 1 | 0 | Picture effect: traces of all that moves. `al`: how strong the last picture stays in the next one |
 | `Vel.` | 2 | 0 | 3 | Gives a speed `S` to a place |
-| `jcnstr` | 4 | 0 | 0 | What Vexx is allowed to do: bits that are switched on and off; bit 1 stands for all others |
+| `jcnstr` | 4 | 0 | 0 | What Vexx is allowed to do: `A` allows, `D` forbids. Bit 0: everything that the other one does not name. Bit 1 jump, 2 attack, 3 uppercut, 8 crouch, 14 claws |
 | `jimpulse` | 0 | 0 | 4 | Pushes the source forward, `I` how much |
 | `jtimer` | 1 | 3 | 0 | The time under water, or a second timer of Vexx: as `Timer`, and 6 pause, 7 go on |
 | `Language.` | 4 | 0 | 0 | Changes the language to `L` |
@@ -333,9 +333,9 @@ own. **Inferred** here means: from the names, not from the code.
 | `SndMode` | 4 | 0 | 0 | `M` 0 mono, 1 stereo, 2 surround |
 | `Unspecified.` | 4 | 0 | 0 | Not known to the game; ignored |
 | `WidText.` | 4 | 0 | 0 | Words that replace others in a text |
-| `PostSH` | 3 | 0 | 0 | Picture effect: a hole that sucks everything in. **Inferred** |
+| `PostSH` | 3 | 0 | 0 | Picture effect: a hole that sucks everything in. It draws nothing on the GameCube (`SuckHoleFullscreenEffect::Display`), nor in the port |
 | `tod.` | 3 | 0 | 0 | Sets the time of day. **Inferred** |
-| `Display message` | 2 | 0 | 0 | A line of text |
+| `Display message` | 2 | 0 | 0 | A line of `text` for `time` seconds at `scrx`, `scry` (parts of the screen); `horz`, `vert`: 0 its middle is there, 1 it begins, 2 it ends; `scale` |
 | `jacl` | 1 | 1 | 0 | Vexx cannot be steered in the air for `Time` seconds |
 | `jcmd` | 1 | 0 | 0 | A command to Vexx: walk to `X`, `Y`, `Z` and so on. **Inferred** |
 | `jlspawn` | 0 | 1 | 0 | Remembers this place; **inferred:** an object is made here when the level is loaded again |
@@ -346,8 +346,7 @@ own. **Inferred** here means: from the names, not from the code.
 
 If Vexx stands still for 10 to 15 seconds, he looks around, scratches his ear, or is startled (`BeginIdleTwitchAnim` in `PlayerObject.cpp`; `Vexx::Twitch` in the
 port). In half of the cases, the movement is one of the world he is in (`game.hst` 52, worlds 1 to 6), otherwise one of five for everywhere. `jfeat` switches them
-on and off. The links of `admin` do the same when a scene shows its bars and removes them, so the port does it with the bars. *Missing:* the camera for fights
-(`A` 1 and 2). Not compared with the running original.
+on and off. The links of `admin` do the same when a scene shows its bars and removes them, so the port does it with the bars. Not compared with the running original.
 
 ## Blows on objects, and slow time
 
@@ -356,7 +355,8 @@ Vexx's blows are balls that go from one point to another, and reach objects as t
 kicks, and 128 is the ground blast. Each attack counts once for each object. Shatterspheres, lids, windows and buttons work this way.
 
 - `PostRB`: the finished picture is drawn eight times, turned by -3 to 2.25 degrees, each with an opacity of a quarter (`RadialBlurFullscreenEffectPS2.cpp`; the port's code
-  is in `src/video/picture_effects.cpp`). `PostMB` (4 times) and `PostSH` (3 times) are missing.
+  is in `src/video/picture_effects.cpp`). `PostMB`: the last picture is drawn over the new one, and both together are the next last one. The original does it
+  once a frame; the port makes it as strong at each frame rate.
 - `Damaged` and `Died`: also for objects that are not creatures, if they have `health` and a link for one of the two. Each blow of Vexx takes its damage from it. Seen:
   the four ropes in Rib City; after each one a block comes down, and the four are a staircase. Fire and
   creatures do not damage objects yet, and the smallest damage that counts (`mindamage`) is not read.
@@ -473,6 +473,10 @@ All others are ignored. Rules that were found on the way:
   equally fast with 30, 60 or 144 frames; changes of places and angles are used as they are.
 - **The camera goes with the ground that carries Vexx**, or with what he holds on to (`FollowCamera::Carry`), as in `ManageCamera` of
   `PlayerObject.cpp`. The original does it gradually, the port at once: otherwise it was under the floor of the fast lift in the windmill.
+- **Levels say how far and how high the camera stands** (`Camera` with 4 and 8). The four distances `FR1` to `FR4` are for his ways to move, usually 3.2, 4, 4 and 6;
+  -1 means the usual one. 17 levels do it. 0x4000 lets it stand where it is, 0x8000 moves it again, and 0x10000 keeps it behind him with the values `fv3...`, 0x20000
+  ends that. `Do` 0x200 (`AYO`) is used by no level. Seen in twelve places; one of them, `castle_interior`, did not change, because Vexx stood outside of the region.
+- **The fight camera** is on from the start (`ManageBattleCam`): with an enemy within 11.5 units in each direction, the camera goes 1.5 units farther away.
 - On 2026-12-25 all 107 levels ran for a minute: 75 have moving objects, about 1,700 in all, none got lost, and the slowest level (`tower_3`) needs 0.03 ms a
   frame. **Not compared** side by side with the running original.
 
