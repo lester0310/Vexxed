@@ -202,9 +202,13 @@ Widgets::Writing MenuScreen::Write(const Widget& widget) {
 // -- Drawing ---------------------------------------------------------------------------------------------------------------
 
 void MenuScreen::Draw(float seconds, bool everything) {
-  for (const std::size_t i : m_widgets->Order(Links()))
-    if (Links().Get(m_widgets->All()[i].object).IsDrawn())
-      DrawWidget(m_widgets->All()[i]);
+  std::vector<std::size_t> order = m_widgets->Order(Links());
+  std::erase_if(order, [&](std::size_t i) { return !Links().Get(m_widgets->All()[i].object).IsDrawn(); });
+  for (const std::size_t i : order)
+    DrawPicture(m_widgets->All()[i]);
+  // CFont::PrintString only collects the texts. They are drawn after all the pictures, so none ever covers a text.
+  for (const std::size_t i : order)
+    DrawText(m_widgets->All()[i]);
 
   // The effects are in the space of the level, of which the screen shows 64 x 48 units.
   constexpr float kHalfWidth = 32, kHalfHeight = 24, kFar = 200;
@@ -222,12 +226,11 @@ void MenuScreen::Draw(float seconds, bool everything) {
 }
 
 // CWidget::Render
-void MenuScreen::DrawWidget(const Widget& widget) {
+void MenuScreen::DrawPicture(const Widget& widget) {
   const LevelLinks::State& state = Links().Get(widget.object);
   const Widget::Box box = m_widgets->Place(widget, Links());
   if (widget.backgroundOpacity > 0)
     DrawBox(ToVector(widget.background), widget.backgroundOpacity * state.opacity, {box.left, box.top, box.left + box.width, box.top + box.height});
-  const Widgets::Writing writing = Write(widget);
   if (const Texture* picture = GetPicture(widget)) { // CWidget::RenderSprite
     // With the number of a text, even one that does not exist, it always fills its place.
     const bool fills = !widget.text.empty() || widget.textNumber != 0 || !widget.textFile.empty();
@@ -241,14 +244,17 @@ void MenuScreen::DrawWidget(const Widget& widget) {
     const auto [left, right] = align(widget.alignX, box.left, box.width, static_cast<float>(picture->width) * state.scale[0]);
     const auto [top, bottom] = align(widget.alignY, box.top, box.height, static_cast<float>(picture->height) * state.scale[1]);
     const auto& cut = widget.cut;
-    DrawPicture(*picture, {left, top, right, bottom}, cut[0] != cut[2] ? Rectangle{cut[0], cut[1], cut[2], cut[3]} : Rectangle{0, 0, 1, 1}, state.opacity);
+    vexxed::DrawPicture(*picture, {left, top, right, bottom}, cut[0] != cut[2] ? Rectangle{cut[0], cut[1], cut[2], cut[3]} : Rectangle{0, 0, 1, 1}, state.opacity);
   }
-  if (writing.font)
-    DrawText(widget, box, writing, state.opacity);
 }
 
 // CWidget::RenderText
-void MenuScreen::DrawText(const Widget& widget, const Widget::Box& box, const Widgets::Writing& writing, float opacity) {
+void MenuScreen::DrawText(const Widget& widget) {
+  const Widgets::Writing writing = Write(widget);
+  if (!writing.font)
+    return;
+  const Widget::Box box = m_widgets->Place(widget, Links());
+  const float opacity = Links().Get(widget.object).opacity;
   const Letters* letters = GetLetters(widget.font);
   const auto [width, height] = Widgets::LetterSize(widget, Links());
   constexpr Widget::Color kWhite{255, 255, 255}, kUnset{};

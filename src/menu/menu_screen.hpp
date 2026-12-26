@@ -70,8 +70,8 @@ private:
   const Letters* GetLetters(const std::string& name);
   const std::string& GetText(const std::string& file, int number);
   Widgets::Writing Write(const Widget& widget);
-  void DrawWidget(const Widget& widget);
-  void DrawText(const Widget& widget, const Widget::Box& box, const Widgets::Writing& writing, float opacity);
+  void DrawPicture(const Widget& widget);
+  void DrawText(const Widget& widget);
 
   std::string m_name;
   GameFiles& m_files;
