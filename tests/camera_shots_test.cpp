@@ -189,6 +189,48 @@ static void TestVector() {
   CHECK(!film.shots->TakeEnd());
 }
 
+// A camera on a circle around the object 2, whom Vexx fights: always behind Vexx
+static void AddCircle(Film& film, Parts settings) {
+  film.vexx.object = 1;
+  film.Add();
+  film.AddAttractor({0, 0, 0}, std::move(settings));
+  LinkedLevel::Object& object = film.level.objects.back();
+  auto type = std::make_shared<LinkedLevel::Type>(*object.type);
+  type->code = "CameraCircle";
+  object.type = type;
+  object.scale = {20, 20, 20};
+  object.position = {0, 7, 0};
+  film.Add({LinkOf(Cause("Setup"), {To("Turn on", 2, 0)})});
+  film.usual = {{0, 1, 12}, {0, 1, 8}};
+  film.followed = {0, 1, 8};
+}
+
+static void TestCircle() {
+  Film ring; // as wide as the object
+  AddCircle(ring, {Value("playerverticaldifference", 3)});
+  ring.Run(2);
+  CHECK(ring.shot && Near(ring.shot->eye, {0, 4, 10}));
+  ring.followed = ring.usual.lookAt = {8, 1, 0};
+  ring.Run(4);
+  CHECK(ring.shot && Near(ring.shot->eye, {10, 4, 0}, 0.1f));
+
+  Film level; // it stays as high as the object, and may be 90 degrees beside him
+  AddCircle(level, {Value("playerverticaldifference", 3), Value("cameraylocked", 1), Value("maxyawdifference", 90)});
+  level.Run(2);
+  level.followed = level.usual.lookAt = {8, 1, 0};
+  level.Run(4);
+  CHECK(level.shot && Near(level.shot->eye, {0, 7, 10}, 0.1f));
+
+  Film behind; // it goes back with him
+  AddCircle(behind, {Value("playerverticaldifference", 2), Value("additionalradius", 6), Value("minimumradius", 12)});
+  behind.usual.lookAt = behind.followed = {0, 7, 20};
+  behind.Run(3);
+  CHECK(behind.shot && Near(behind.shot->eye, {0, 9, 26}, 0.1f));
+  behind.usual.lookAt = behind.followed = {0, 7, 1};
+  behind.Run(5);
+  CHECK(behind.shot && Near(behind.shot->eye, {0, 9, 12}, 0.1f)); // not nearer
+}
+
 static void TestPlayerTurns() {
   Film film;
   film.vexx.object = 1;
@@ -240,6 +282,7 @@ static void TestWalls() {
 }
 
 int main() {
+  TestCircle();
   TestVector();
   TestPlayerTurns();
   TestWalls();

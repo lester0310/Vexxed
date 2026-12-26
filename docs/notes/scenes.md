@@ -20,6 +20,10 @@ one of about 90 seconds. Then the lessons follow, each with a short scene of its
   `turnbackoncountdown` seconds after he has stopped, or never with 0 and -1. The links can turn it off or on meanwhile.
 - **When a camera of any kind lets go**, the usual one goes on from there (`ResetFollowCoordinates`), so nothing jumps and Vexx keeps his direction.
   Only `timetoturnoff` below 0 cuts back to where it was.
+- A `CameraCircle` (44 objects) keeps the camera on a circle around itself, on Vexx's side (`CameraCircleBehavior.cpp`): `playerverticaldifference` above him, or as high as the
+  object (`cameraylocked`), and at most `maxyawdifference` degrees beside him. With `additionalradius` the camera is that far behind him instead, and never nearer to the middle than
+  `minimumradius`. The fights with Yabu need this: their cameras are tied to him, so he and Vexx are both in the picture. `playercamerahorzoffset` and `playercameravertoffset`
+  are not for the circle, although its type sets them.
 - A `CameraPath` is such an object that moves along its path, as far as a `LineMonitor` tells it: 0 is the start, 1 the end, and each part of the path counts by its length.
   So the camera goes beside Vexx through a corridor with pistons. With `preventusercameracontrol` 0 the player can still turn the camera. `Behavior` 2 (two objects) is missing.
 - Several points share the camera: it is in their middle, and each one moves it to itself by its strength.

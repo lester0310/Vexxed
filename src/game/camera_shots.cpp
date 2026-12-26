@@ -64,8 +64,11 @@ CameraShots::CameraShots(const LinkedLevel& level) {
     one.backAfter = static_cast<float>(Read(object, "turnbackoncountdown", 0));
     if ((one.isCircle = SameName(object.type->code, "CameraCircle"))) {
       one.radius = object.scale[0] / 2;
-      one.above = static_cast<float>(Read(object, "playercameravertoffset", 0));
-      one.mostBeside = static_cast<float>(Read(object, "playercamerahorzoffset", 0));
+      one.above = static_cast<float>(Read(object, "playerverticaldifference", 0));
+      one.staysLevel = Read(object, "cameraylocked", 0) != 0;
+      one.mostBeside = static_cast<float>(Read(object, "maxyawdifference", 0));
+      one.behind = static_cast<float>(Read(object, "additionalradius", 0));
+      one.leastRadius = static_cast<float>(Read(object, "minimumradius", 0));
     }
     if (SameName(object.type->code, "CameraPath")) {
       if (Read(object, "behavior", 0) != 0)
@@ -135,18 +138,29 @@ Vector CameraShots::Blend(bool ofTarget, const Vector& usual) const {
 }
 
 // CCameraCircleBehavior::CalculateCurrentPosition. `seconds`: 0 when it begins: then it is where the camera has been
-void CameraShots::Circle(Attractor& one, float seconds, const LevelLinks& links, const Shot& usual) const {
+void CameraShots::Circle(Attractor& one, float seconds, const LevelLinks& links, const Shot& usual, const Vector& followed) const {
   constexpr float kFastest = 90, kSlowFrom = 15; // degrees per second; degrees
+  constexpr float kMostAside = 30, kNearRing = 5; // degrees; from here on the camera goes aside
   const Vector& middle = links.Get(one.object).position;
+  const Vector toTarget = (m_hasTarget ? m_target : usual.lookAt) - middle;
   const auto angleOf = [&](const Vector& point) { return std::atan2(point[0] - middle[0], point[2] - middle[2]) / kRadians; };
+  // Radius: the circle grows, so that the camera is always behind him
+  const float radius = one.behind > 0 ? std::max(Length(toTarget) + one.behind, one.leastRadius) : one.radius;
+  // MinYawOffset: if he is as far from the middle as the camera, it must not stand where he is
+  float aside = 0;
+  if (const float margin = std::min(kNearRing, one.behind); margin > 0) {
+    const float part = std::clamp(1 - std::fabs(radius - std::hypot(toTarget[0], toTarget[2])) / margin, 0.0f, 1.0f);
+    aside = std::min(kMostAside, one.mostBeside / kRadians) * part * part; // in the original, too, the setting counts as radians here
+  }
   if (seconds <= 0)
     one.angle = angleOf(m_hasEye ? m_eye : usual.eye);
-  const float beside = std::remainder(angleOf(usual.lookAt) - one.angle, 360.0f);
-  const float way = beside - std::clamp(beside, -one.mostBeside, one.mostBeside), size = std::fabs(way);
-  const float speed = size < kSlowFrom ? kFastest * (1 - std::cos(size / kSlowFrom * kPi)) / 2 : kFastest;
-  one.angle += std::copysign(std::min(speed * seconds, size), way);
+  const float beside = std::remainder(angleOf(followed) - one.angle, 360.0f), size = std::fabs(beside);
+  const float wanted = size > one.mostBeside ? one.mostBeside : std::max(size, aside);
+  const float way = beside - std::copysign(wanted, beside), left = std::fabs(way);
+  const float speed = left < kSlowFrom ? kFastest * (1 - std::cos(left / kSlowFrom * kPi)) / 2 : kFastest;
+  one.angle += one.isCinematic ? way : std::copysign(std::min(speed * seconds, left), way);
   const float angle = one.angle * kRadians;
-  one.place = {middle[0] + std::sin(angle) * one.radius, usual.lookAt[1] + one.above, middle[2] + std::cos(angle) * one.radius};
+  one.place = {middle[0] + std::sin(angle) * radius, one.staysLevel ? middle[1] : followed[1] + one.above, middle[2] + std::cos(angle) * radius};
 }
 
 // DoNextPosition: like something heavy on a spring
@@ -221,7 +235,7 @@ std::optional<CameraShots::Shot> CameraShots::Update(float seconds, const LevelL
     } else if (!one.isCircle) {
       one.place = one.path ? one.path->Position(state.told) : state.position;
     } else if (one.isOn || one.strength.Get() > 0) {
-      Circle(one, one.isOn && !wasOn ? 0 : seconds, links, usual);
+      Circle(one, one.isOn && !wasOn ? 0 : seconds, links, usual, around.followed);
     }
   }
   const auto pulls = [&](bool ofTarget) {

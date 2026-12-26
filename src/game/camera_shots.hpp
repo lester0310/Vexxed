@@ -6,8 +6,9 @@
 //   TIMETOREACHMAXSTRENGTH  seconds; 0 is a cut      TIMETOTURNOFF  the same at the end; below 0 is a cut
 //   CINEMATICPRIORITY  it is stronger than those without it
 // An object of the kind "CameraCircle" pulls the camera to a circle around itself, on the side where Vexx is:
-//   SCALE  the width of the circle                    PLAYERCAMERAVERTOFFSET  how far the camera is above him
-//   PLAYERCAMERAHORZOFFSET  by how many degrees it may be beside him
+//   SCALE  the width of the circle                    PLAYERVERTICALDIFFERENCE  how far the camera is above him
+//   MAXYAWDIFFERENCE  by how many degrees it may be beside him      CAMERAYLOCKED 1  it is as high as the object instead
+//   ADDITIONALRADIUS  above 0: the camera is so far behind him instead of on the circle; MINIMUMRADIUS: at least so far from the middle
 // An object of the kind "CameraPath" is an attractor that moves along its path. A "LineMonitor" tells it how far, see sensors.hpp.
 //   BEHAVIOR  0; the others (it moves by itself, or follows somebody) are not supported, and do nothing
 // An object of the kind "CameraVector" keeps the camera at the same distance and side of whom it follows: as deep as the object, behind it.
@@ -79,7 +80,8 @@ private:
     bool isCircle = false;
     bool holdsPlayer = true; // he cannot turn the camera meanwhile
     std::optional<LevelPath> path{}; // of the length 1
-    float radius = 0, above = 0, mostBeside = 0; // of a circle; degrees
+    float radius = 0, above = 0, mostBeside = 0, behind = 0, leastRadius = 0; // of a circle; `mostBeside`: degrees
+    bool staysLevel = false;
     float angle = 0; // where the camera is on it now, around the vertical axis
     std::optional<Vector> offset{}; // of a "CameraVector", from what the camera follows
     bool hitsWalls = false;
@@ -100,7 +102,7 @@ private:
   // `usual`: what the camera would do without attractors
   Vector Blend(bool ofTarget, const Vector& usual) const;
   void Switch(Attractor& one, bool isOn, bool& cutsEye, bool& cutsTarget);
-  void Circle(Attractor& one, float seconds, const LevelLinks& links, const Shot& usual) const;
+  void Circle(Attractor& one, float seconds, const LevelLinks& links, const Shot& usual, const Vector& followed) const;
   void StepEye(const Vector& wanted);
   void StepTarget(const Vector& wanted);
 
