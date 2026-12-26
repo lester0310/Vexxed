@@ -37,6 +37,13 @@ struct PlacedCharacter {
   std::vector<float> opacities{}; // as in PlacedModel
 };
 
+// From now on, DrawModels leaves out what is completely outside of a plane, or nothing again. As the camera sees it: see ViewArea::Limit
+struct DrawingLimit {
+  std::array<float, 3> inward;
+  float distance;
+};
+void LimitDrawing(const std::optional<DrawingLimit>& limit);
+
 // Draws all of them that can be seen from a camera that has been set up, with the lights of SetLights. The same rules count.
 // `everything`: also what cannot be seen. Aurora prepares each material when it is drawn for the first time, and
 // this takes a moment. Use it for the first frame, so that nothing appears too late afterwards.

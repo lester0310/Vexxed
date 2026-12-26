@@ -62,10 +62,15 @@ struct View {
 };
 using Views = std::vector<View>;
 
+std::optional<DrawingLimit> g_limit;
+
 View MakeView(const Matrix& matrix) {
   std::array<f32, 7> projection; // its kind, then the numbers of the camera that has been set up
   GXGetProjectionv(projection.data());
-  return {matrix, ViewArea(projection[1], projection[2], projection[3], projection[4], matrix), 1, {}};
+  View view{matrix, ViewArea(projection[1], projection[2], projection[3], projection[4], matrix), 1, {}};
+  if (g_limit)
+    view.area.Limit(g_limit->inward, g_limit->distance, matrix);
+  return view;
 }
 
 constexpr std::size_t kMostPlaces = 10; // that the graphics chip can hold at once
@@ -299,6 +304,8 @@ void DrawModel(const Model& model, const std::vector<Film>& textures, float degr
   DrawAll({{&model, &textures, lit}}, {}, {{place}}, camera, seconds);
 }
 
+void LimitDrawing(const std::optional<DrawingLimit>& limit) { g_limit = limit; }
+
 void DrawModels(const std::vector<PlacedModel>& models, const std::vector<PlacedCharacter>& characters, const Mtx view,
                 float seconds, bool everything) {
   const Matrix camera = ToMatrix(view);
@@ -307,7 +314,10 @@ void DrawModels(const std::vector<PlacedModel>& models, const std::vector<Placed
   const auto addViews = [&](const std::vector<Matrix>& places, const std::vector<float>& opacities, LitKind lit) -> Views& {
     Views& out = views.emplace_back();
     for (const Matrix& place : places) {
-      out.push_back(everything ? View{Multiply(camera, place), ViewArea::Everything()} : MakeView(Multiply(camera, place)));
+      // Two are enough to prepare a material, also for copies. All 2000 objects of a large level would be too much for Aurora if there is
+      // a second level in the same picture.
+      constexpr std::size_t kEnough = 2;
+      out.push_back(everything && out.size() < kEnough ? View{Multiply(camera, place), ViewArea::Everything()} : MakeView(Multiply(camera, place)));
       out.back().lights = ChooseLights(lit, place);
     }
     for (std::size_t i = 0; i < std::min(out.size(), opacities.size()); ++i)

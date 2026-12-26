@@ -1,5 +1,6 @@
 // Tests of platforms that sink, throw Vexx, and fall, of things that hurt him, and of the shaking picture. Needs no game files.
 #include "game/level_links.hpp"
+#include "game/level_time.hpp"
 #include "game/screen_shake.hpp"
 #include "link_builder.hpp"
 #include "player/play.hpp"
@@ -256,6 +257,25 @@ static void TestShaking() {
     CHECK(std::fabs(shakes.Update(1 / 60.0f, {}, random).right) <= 0.61f);
 }
 
+static void TestLevelTime() {
+  const auto start = [](LevelTime& time, Parts parts) {
+    const LinkSet links = ReadLinks(Group("actor", {LinkOf(Cause("Setup"), {Event("TimeWarp", std::move(parts))})}));
+    time.Start(links.All()[0].events[0].parameters);
+  };
+  LevelTime time;
+  CHECK(Near(time.Advance(0.5f), 0.5f) && !time.IsChanged());
+  start(time, {Value("d", 1), Value("c", 1), Value("o", 0.1)});
+  CHECK(Near(time.Advance(0.5f), 0.05f) && Near(time.ForCameras(), 0.5f) && time.IsChanged() && Near(time.Lost(), 0.45f));
+  time.Advance(0.5f); // the second is over, by the real time
+  CHECK(!time.IsChanged() && Near(time.Advance(0.5f), 0.5f) && Near(time.Lost(), 0.9f));
+  start(time, {Value("d", -1), Value("o", 0.5)}); // until the next one
+  for (int i = 0; i < 100; ++i)
+    time.Advance(1);
+  CHECK(Near(time.Advance(1), 0.5f));
+  start(time, {Value("c", 1), Value("o", 1)});
+  CHECK(Near(time.Advance(1), 1));
+}
+
 int main() {
   TestSettings();
   TestSinking();
@@ -264,6 +284,7 @@ int main() {
   TestHarm();
   TestKindsOfHarm();
   TestShaking();
+  TestLevelTime();
   std::printf(failures == 0 ? "All tests passed\n" : "%d checks failed\n", failures);
   return failures == 0 ? 0 : 1;
 }

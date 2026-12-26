@@ -1,6 +1,7 @@
 // Draws the display of the game over the level. HudItems says what is on it.
 #pragma once
 
+#include "menu/countdowns.hpp"
 #include "files/font.hpp"
 #include "files/game_files.hpp"
 #include "files/texture.hpp"
@@ -8,7 +9,9 @@
 
 #include <array>
 #include <memory>
+#include <optional>
 #include <string>
+#include <vector>
 
 namespace vexxed {
 
@@ -19,6 +22,7 @@ public:
 
   void Update(const HudValues& values, float seconds) { m_items.Update(values, seconds); }
   void Draw() const;
+  void Draw(const std::vector<Countdown>& countdowns) const;
 
 private:
   void DrawNumber(const HudItem& item, float side) const;
@@ -27,6 +31,7 @@ private:
   std::array<Texture, 6> m_pictures; // one for each HudItem::Kind before Number
   Font m_font;
   Texture m_letters;
+  std::optional<Texture> m_behindTime; // the picture behind a countdown
 };
 
 } // namespace vexxed

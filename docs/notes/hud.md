@@ -38,10 +38,10 @@ of the three balls of Vexx's body touches it, its links get the cause `Taken`. T
 - Shards, jars and lives have an "instance value" (`InstV.`, `lc_iv`), by level and `Id`. It stays when he dies or leaves the level, but is
   not saved. The event `Hist` with `fnc` 14 forgets all of them, for example "Quit dream" in the pause menu.
 
-**After a heart** the original saves the game and goes to the hub, where the next heart is chosen. That menu does not work in the port
-yet. So the port saves with the game's own menu (`ingamesave`), takes the bars and the turned camera away, and Vexx goes on in the same level.
+**After a heart** the game is saved with its own menu (`ingamesave`), and Vexx goes to the hub, where the next heart is chosen. See
+[hub.md](hub.md).
 
-**When he dies**, he loses a life, and the level begins again with a health of 6.
+**When he dies**, he loses a life, and the level begins again with a health of 6. After the last life, the game is over.
 
 ## 3. Objects that appear
 
@@ -67,7 +67,6 @@ a fall that costs a life. **Not seen:** an extra life, and 100 shards.
 ## 6. Not certain, or missing
 
 - Nothing was compared with the running original. How large and bright the display is, and how long everything takes, comes from the code.
-- **The way to the hub** after a heart, and the choice of the next one. A heart that he has already cannot be taken again.
 - `fnc` 14 also resets the values that are not marked `(save)`. The port only forgets the instance values.
 - The heart for 100 shards is lost if the level begins again before he takes it.
 - **The last life**: see "Things that hurt Vexx" in [links](links.md).
@@ -77,3 +76,12 @@ a fall that costs a life. **Not seen:** an extra life, and 100 shards.
 - Objects with the setting `A_ALP` below 1 are now drawn translucent, also those that have nothing to do with this. That should be right, but only
   a few were looked at.
 - If more than 12 lights fly at once, the first ones end early.
+
+## Countdowns
+
+`countdowns.cpp` has the rules of `CCountdownDisplay`: a picture slides in from the right in 0.9 seconds, the digits appear in 0.3 seconds, and then the time runs, in
+real seconds. Each new number is a little larger for 0.1 seconds, and ticks with the sound 5703. When the time is over, the object that started the clock
+hears the cause `Jcntdwn`. 16 levels have one: slides, buttons that open something for a short time, small games, and the places where Vexx gets a power.
+
+Seen in the port: the ice slide (45 seconds). That the time runs out was only tested in `countdowns_test.cpp`. Pictures and sounds other than the usual ones
+are not read; no level has others. Not compared with the running original.

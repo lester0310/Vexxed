@@ -45,6 +45,8 @@ public:
   std::optional<World> TakeWorld() { return std::exchange(m_wanted, std::nullopt); }
   // For the links of a world, so that they can open menus too
   LevelLinks::Output& ForWorld() { return m_forWorld; }
+  // The same for a world in which Vexx plays. He goes to other worlds without the menus, and only the front end can be on top of it.
+  LevelLinks::Output& ForPlay() { return m_forPlay; }
 
   // Once a frame, before Draw
   void Update(float seconds, const LevelLinks::Buttons& buttons);
@@ -63,6 +65,14 @@ private:
     explicit ForWorldOutput(Menus& menus) : m_menus(menus) {}
     bool ChangeLevels(const LevelLinks::LevelChange& change) override;
     void PlayMovie(std::size_t object, const std::string& name, float volume) override;
+
+  private:
+    Menus& m_menus;
+  };
+  class ForPlayOutput : public LevelLinks::Output {
+  public:
+    explicit ForPlayOutput(Menus& menus) : m_menus(menus) {}
+    bool ChangeLevels(const LevelLinks::LevelChange& change) override;
 
   private:
     Menus& m_menus;
@@ -87,6 +97,7 @@ private:
   std::vector<LinkEvent> m_cardEvents;
   const MenuScreen* m_movieFrom = nullptr; // the menu that started the movie
   ForWorldOutput m_forWorld{*this};
+  ForPlayOutput m_forPlay{*this};
   std::vector<std::unique_ptr<MenuScreen>> m_screens;
   std::vector<std::pair<std::unique_ptr<MenuScreen>, int>> m_closed; // the graphics may still need them for so many frames
   std::vector<Request> m_requests;

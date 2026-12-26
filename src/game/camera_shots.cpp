@@ -60,6 +60,11 @@ CameraShots::CameraShots(const LinkedLevel& level) {
     one.toOff = static_cast<float>(Read(object, "timetoturnoff", 0));
     one.pullsTarget = Read(object, "affectstarget", 0) != 0;
     one.isCinematic = Read(object, "cinematicpriority", 0) != 0;
+    if ((one.isCircle = SameName(object.type->code, "CameraCircle"))) {
+      one.radius = object.scale[0] / 2;
+      one.above = static_cast<float>(Read(object, "playercameravertoffset", 0));
+      one.mostBeside = static_cast<float>(Read(object, "playercamerahorzoffset", 0));
+    }
     m_attractors.push_back(one);
   }
 }
@@ -89,20 +94,20 @@ bool CameraShots::IsActive() const {
 }
 
 // GetNextPosition: each point moves the middle of all towards itself. Stronger kinds of points make the others weaker.
-Vector CameraShots::Blend(bool ofTarget, const Vector& usual, const LevelLinks& links) const {
+Vector CameraShots::Blend(bool ofTarget, const Vector& usual) const {
   std::vector<Pull> pulls{{usual, 1, 0}};
   for (const Attractor& one : m_attractors)
     if (one.pullsTarget == ofTarget && one.strength.Get() > 0) {
       const float strength = one.strength.Get();
-      const int priority = one.isCinematic ? 2 : 1;
-      pulls.push_back({links.Get(one.object).position, strength, priority});
+      const int priority = one.isCinematic ? 3 : one.isCircle ? 2 : 1;
+      pulls.push_back({one.place, strength, priority});
     }
-  std::array<float, 2> left{1, 1}; // of the weaker kinds
+  std::array<float, 3> left{1, 1, 1}; // of the weaker kinds
   for (const Pull& pull : pulls)
     for (int weaker = 0; weaker < pull.priority; ++weaker)
       left[static_cast<std::size_t>(weaker)] = 1 - pull.weight; // the last one counts, as in the original
   for (Pull& pull : pulls)
-    if (pull.priority < 2)
+    if (static_cast<std::size_t>(pull.priority) < left.size())
       pull.weight *= left[static_cast<std::size_t>(pull.priority)];
   std::erase_if(pulls, [](const Pull& pull) { return pull.weight <= 0; });
   if (pulls.empty())
@@ -114,6 +119,21 @@ Vector CameraShots::Blend(bool ofTarget, const Vector& usual, const LevelLinks& 
   for (const Pull& pull : pulls)
     result = result + (pull.point - middle) * pull.weight;
   return result;
+}
+
+// CCameraCircleBehavior::CalculateCurrentPosition. `seconds`: 0 when it begins: then it is where the camera has been
+void CameraShots::Circle(Attractor& one, float seconds, const LevelLinks& links, const Shot& usual) const {
+  constexpr float kFastest = 90, kSlowFrom = 15; // degrees per second; degrees
+  const Vector& middle = links.Get(one.object).position;
+  const auto angleOf = [&](const Vector& point) { return std::atan2(point[0] - middle[0], point[2] - middle[2]) / kRadians; };
+  if (seconds <= 0)
+    one.angle = angleOf(m_hasEye ? m_eye : usual.eye);
+  const float beside = std::remainder(angleOf(usual.lookAt) - one.angle, 360.0f);
+  const float way = beside - std::clamp(beside, -one.mostBeside, one.mostBeside), size = std::fabs(way);
+  const float speed = size < kSlowFrom ? kFastest * (1 - std::cos(size / kSlowFrom * kPi)) / 2 : kFastest;
+  one.angle += std::copysign(std::min(speed * seconds, size), way);
+  const float angle = one.angle * kRadians;
+  one.place = {middle[0] + std::sin(angle) * one.radius, usual.lookAt[1] + one.above, middle[2] + std::cos(angle) * one.radius};
 }
 
 // DoNextPosition: like something heavy on a spring
@@ -146,6 +166,10 @@ std::optional<CameraShots::Shot> CameraShots::Update(float seconds, const LevelL
     one.strength.Update(seconds);
     const LevelLinks::State& state = links.Get(one.object);
     const bool isOn = state.isOn && !state.isRemoved;
+    if (!one.isCircle)
+      one.place = state.position;
+    else if (isOn || one.strength.Get() > 0)
+      Circle(one, isOn && !one.isOn ? 0 : seconds, links, usual);
     if (isOn == one.isOn)
       continue;
     one.isOn = isOn;
@@ -169,7 +193,7 @@ std::optional<CameraShots::Shot> CameraShots::Update(float seconds, const LevelL
   m_hasEye = m_hasEye || pullsEye;
   m_hasTarget = m_hasTarget || pullsTarget;
 
-  const Vector eye = Blend(false, usual.eye, links), target = Blend(true, usual.lookAt, links);
+  const Vector eye = Blend(false, usual.eye), target = Blend(true, usual.lookAt);
   if (cutsEye) {
     m_eye = eye;
     m_speed = {};

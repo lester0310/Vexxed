@@ -191,7 +191,7 @@ Tests with `C`, `V1`, `V2`:
 | `Entered` | 1249 | 3 | 0 | Another object came into it: `Types` (any of these kinds, the bits of `TYPE`), `S` its type, `N` its name; empty or 0 fits all |
 | `Collided` | 820 | 99 | 0 | It touched another object: `Types`, `S`, `N`, and for the material that was hit `MAny` one of these bits, `MOnly` all of them, `MNever` none |
 | `Exited` | 639 | 12 | 0 | The other object left; as `Entered` |
-| `History` | 336 | 60 | 0 | A value of the saved game changed: item `HstF` and `Itm` (empty: that of the object), `Comp` and `Val` compare the new value; `IoS` 1 (usual): only if it is a new value |
+| `History` | 336 | 60 | 0 | A value of the saved game changed: item `HstF` and `Itm` (empty: that of the object), `Comp` and `Val` compare the new value. All saved values are also told when the level begins; `IoS` 1 (usual) ignores that |
 | `CoBu` | 381 | 13 | 0 | A button: `C` 0 pressed, 1 released, 2 held, 3 up; `Any` one of these, else `B`; `Down` and `Up` must be held or free. `APs`, `AGc` were not followed |
 | `Embarked by` | 368 | 20 | 0 | Another object stands on it now; as `Entered` |
 | `Timer expired` | 334 | 16 | 0 | Its timer is over (event `Timer`) |
@@ -301,15 +301,15 @@ own. **Inferred** here means: from the names, not from the code.
 | `Hold` | 72 | 1 | 0 | It does not go to other places for `P1F` seconds, below 0 until `Release`. The setting `Hold` does the same from the start |
 | `LtngTrig` | 36 | 26 | 3 | Lightning from the source to the target, hot points `ShpN`, `ThpN`; `pfn` particle of its trail; `TurnOn` 0 ends it |
 | `Release` | 55 | 1 | 0 | It is let go |
-| `jscase` | 49 | 3 | 0 | A special case of the code: number `sc`, `a` to `d`. 10 hides and 11 shows all objects with a depth from `a` to `b`; 13 and 14 let levels wait in memory. The others belong to the inventory |
-| `TimeWarp` | 50 | 0 | 0 | Changes how fast time runs: `D`, `C`, `O`. **Open:** which of them is speed, duration and transition |
+| `jscase` | 49 | 3 | 0 | A special case of the code: number `sc`, `a` to `d`. 10 hides and 11 shows all objects with a depth from `a` to `b`; 13 and 14 let levels wait in memory. 0, 3, 4 and 7 to 9 choose a world and a heart, see [hub.md](hub.md) |
+| `TimeWarp` | 50 | 0 | 0 | Changes how fast time runs in the level: for `D` real seconds (below 0: until the next event, 0: as usual) with the speed `O`. `C` is the speed for the cameras. Texts, countdowns and the display keep the real time |
 | `Reset` | 41 | 6 | 0 | The target is as at the start, but events that wait still happen |
 | `RegSrng` | 46 | 0 | 0 | Springs between objects: `Id`, `Mass`, `Damping` |
 | `PostRB` | 42 | 1 | 0 | Picture effect: blur to the outside. **Inferred** |
 | `ParR` | 7 | 35 | 0 | `A` 0: ends the effects of the target as if it were removed |
 | `MemU.` | 39 | 0 | 0 | Memory card: `A` what to do |
 | `Force impulse` | 32 | 4 | 1 | Pushes all of `Types` in `Rad` away from the source, or with `FrcX`, `FrcY`, `FrcZ` |
-| `jcntdwn.` | 29 | 5 | 0 | A countdown on the screen with the name `N` and `T` seconds. Bits: 1 start, 2 begin again, 4 more time, 8 end, 16 end all, 32 pause. **Inferred:** they are in `A` |
+| `jcntdwn.` | 29 | 5 | 0 | A countdown on the screen, see [hud.md](hud.md): `A` bits 1 start (also without `A`), 2 begin again, 4 more time, 8 end, 16 end all, 32 pause, 64 go on, 128 save the time. `N` name, `T` seconds, `K` 1 counts up, `D` and `DP` digits, `F` 1 minutes, 2 zeros in front |
 | `jnote` | 0 | 0 | 32 | Sets one of four marks of Vexx: bits 1, 2, 4, 8. **Open:** what they do |
 | `jfeat` | 27 | 2 | 0 | `A` bits: 1 the fight camera on, 2 off, 8 no small movements while standing still, 4 (**inferred**) with them |
 | `Group.` | 27 | 0 | 0 | A part of the level (fragment) `G`: bits of `A`: 5 move, 10 not, 17 draw, 34 not, 128 unload |
@@ -341,6 +341,19 @@ own. **Inferred** here means: from the names, not from the code.
 | `jlspawn` | 0 | 1 | 0 | Remembers this place; **inferred:** an object is made here when the level is loaded again |
 | `PlayPG` | 1 | 0 | 0 | `A` 0 plays, 1 stops the performance `Name` |
 | `Shadow` | 1 | 0 | 0 | Limits of the shadows |
+
+## Blows on objects, and slow time
+
+Vexx's blows are balls that go from one point to another, and reach objects as they reach creatures. An object feels them if it or its type has the cause
+`JHit`, and if it is solid. `Atta` has one bit for each kind of attack, the first for `Slash1` (see `AttackKind`): 111 are all slashes, the uppercut and the
+kicks, and 128 is the ground blast. Each attack counts once for each object. Shatterspheres, lids, windows and buttons work this way.
+
+- TODO: objects with health that is not a creature's: the causes `Damage` and `Died` do not come. Burning ropes need that.
+- `TimeWarp`: shatterspheres slow the level down to a tenth while they tell something. In the original each object has its kind of time: the usual, that
+  of the cameras (`Camera.cpp`), or the real one (`VexxTextMessage.cpp`, `GameHUD.cpp`, `CountdownDisplay.cpp`). TODO: the camera behind Vexx still has the
+  usual one here.
+
+Nothing of this was compared with the running original.
 
 ## Running through doors
 
@@ -453,7 +466,6 @@ All others are ignored. Rules that were found on the way:
   hit while he moves. So a touch that lasts less than a frame can be missed.
 - The mode in which a character begins is that of the first animation that is shown (idle, patrol or the first one).
 - Without `--saves` and without menus every history item begins with 0 when the program starts, see [menus](menus.md).
-- A finger (`Finger`) is known only for the fire of Yabu.
 - Yabu's falling fire hurts where its balls are, with the same settings (`TakePickups`).
 - Only Vexx is a cause. Other characters do not walk, so they never enter a region or press a button.
 - `Play sound`: a paused sound starts anew. Changes of pitch and side, `V=` (nearly always 0), and the material at the contact

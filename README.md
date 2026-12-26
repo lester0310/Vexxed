@@ -7,7 +7,7 @@
 *A native port of **Vexx** for Windows, Linux and macOS*
 
 ![Status](https://img.shields.io/badge/Status-Early%20development-orange?style=flat-square)
-![Progress](https://img.shields.io/badge/Tasks%20done-17%20%2F%2047-d29922?style=flat-square)
+![Progress](https://img.shields.io/badge/Tasks%20done-17%20%2F%2048-d29922?style=flat-square)
 ![Playable](https://img.shields.io/badge/Playable-Not%20yet-d1242f?style=flat-square)
 ![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20Linux%20%7C%20macOS-6a5acd?style=flat-square)
 ![Language](https://img.shields.io/badge/Language-C%2B%2B20-00599c?style=flat-square&logo=cplusplus&logoColor=white)
@@ -26,7 +26,7 @@
 
 > [!IMPORTANT]
 > **This is not the game yet.** You can run and jump through its levels as Vexx, with music, his sounds and glowing effects.
-> Doors, lifts and other objects react to him, and four kinds of enemies attack him. But the other enemies only stand there, and hearts cannot be collected. Those parts come later, once more of [Vexx Decompiled](https://github.com/lester0310/Vexx-Decompiled) is ready for it.
+> Doors, lifts and other objects react to him, and four kinds of enemies attack him. He collects hearts, and chooses the next one in the hub. But the other enemies only stand there. Those parts come later, once more of [Vexx Decompiled](https://github.com/lester0310/Vexx-Decompiled) is ready for it.
 
 > [!NOTE]
 > This repository contains **no game assets**: no levels, models, textures, music or movies. To play, you
@@ -253,7 +253,7 @@ Updated 2026-12-26, from [`tasks.toml`](docs/progress/tasks.toml):
 | 2 | Write the game code for modern computers | The port has its own clean and fast version of the game's code, and it plays like the original. | 5 / 8 |
 | 3 | Read the game's files | The game loads its files from a disc image that the player chooses. | 2 / 4 |
 | 4 | Title screen | The game starts and shows its title screen and menus. | 0 / 4 |
-| 5 | **First level playable** (now) | One level can be played from start to finish. | 5 / 14 |
+| 5 | **First level playable** (now) | One level can be played from start to finish. | 5 / 15 |
 | 6 | The whole game | The game can be finished, with sound, saves and movies. | 0 / 5 |
 | 7 | Polish and release | Anyone can download it and play. | 0 / 5 |
 

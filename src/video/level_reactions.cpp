@@ -21,6 +21,10 @@ void LevelReactions::Add(Group group) {
 void LevelReactions::AddSolid(std::size_t object, std::size_t solid, bool isGhost) {
   m_solidOf[object] = m_solids.size();
   m_solids.push_back({object, solid, isGhost, LevelLinks::FeelsTouch(m_scene.level.objects[object])});
+  const LinkedLevel::Object& own = m_scene.level.objects[object];
+  constexpr std::uint32_t kCreature = 32 | 64;
+  m_solids.back().feelsStrikes = LinkRunner(&own.links, own.type ? &own.type->links : nullptr).Has(CauseKind::HitByVexx) &&
+                                 !(own.type && (own.type->kinds & kCreature) != 0);
   m_scene.solids.SetSolid(solid, !isGhost && m_links.Get(object).IsSolid());
 }
 
@@ -111,6 +115,25 @@ void LevelReactions::Animate(std::size_t character, std::string_view file, float
     return;
   for (const std::size_t object : group->objects)
     m_links.Animate(object, file, from, to, *this);
+}
+
+void LevelReactions::Feel(const ObjectBlow& strike) {
+  LinkTrigger trigger;
+  trigger.kind = CauseKind::HitByVexx;
+  trigger.other = strike.vexx;
+  trigger.number = strike.attack;
+  trigger.bits = strike.hasDamage ? 1 : 2;
+  for (Solid& solid : m_solids) {
+    if (!solid.feelsStrikes || solid.struck == strike.number)
+      continue;
+    const auto& state = m_links.Get(solid.object);
+    if (!(solid.isGhost ? state.IsActive() : state.IsSolid()))
+      continue;
+    if (!m_scene.solids.TouchObject(solid.solid, strike.from, strike.to - strike.from, strike.radius))
+      continue;
+    solid.struck = strike.number;
+    m_links.Tell(solid.object, trigger, *this);
+  }
 }
 
 // What the body of Vexx touches: he consists of three balls, and pushes against the ground and against what is in front of

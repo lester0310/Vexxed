@@ -26,6 +26,8 @@ std::unique_ptr<Hud> Hud::Load(GameFiles& files, std::string& error) {
   if (!font || !read(font->textureName, hud->m_letters))
     return nullptr;
   hud->m_font = std::move(*font);
+  if (Texture picture; read("data\\textures\\onscreengraphics\\timerback.tgax", picture))
+    hud->m_behindTime = std::move(picture);
   return hud;
 }
 
@@ -43,6 +45,40 @@ void Hud::Draw() const {
     const float x = item.x * kScreenWidth - side, y = item.y * kScreenHeight;
     const float width = static_cast<float>(picture.width) * item.width / 2, height = static_cast<float>(picture.height) * item.height / 2;
     DrawPicture(picture, {x - width, y - height, x + width, y + height}, {0, 0, 1, 1}, item.opacity, item.color);
+  }
+}
+
+// CCountdownDisplay::RenderSprite and RenderText. At the right; all digits are equally far from each other, and nearer to a point.
+void Hud::Draw(const std::vector<Countdown>& countdowns) const {
+  const float side = SideWidth();
+  for (const Countdown& one : countdowns) {
+    if (m_behindTime) {
+      constexpr float kBottom = 0.92f, kOutside = 0.02f, kPi = 3.14159265f;
+      const float width = static_cast<float>(m_behindTime->width) * 1.25f, height = static_cast<float>(m_behindTime->height) * 1.2f;
+      const float shown = kScreenWidth + side - width, hidden = kScreenWidth * (1 + kOutside) + side + width;
+      const float x = hidden + (shown - hidden) * (1 - std::cos(one.slide * kPi)) / 2, y = kScreenHeight * kBottom - height;
+      if (one.slide > 0)
+        DrawPicture(*m_behindTime, {x, y, x + width, y + height}, {0, 0, 1, 1}, 1, {1, 1, 1});
+    }
+    if (one.opacity <= 0)
+      continue;
+    const auto opacity = static_cast<std::uint8_t>(std::clamp(one.opacity, 0.0f, 1.0f) * 255);
+    const float width = 1.8f * one.size, height = 2.2f * one.size;
+    const float digit = m_font.Get('3').width * width * 0.7f, point = m_font.Get('.').width * width;
+    const float right = kScreenWidth * 0.9f + side, top = kScreenHeight * 0.9f - m_font.LineHeight() * height;
+    const std::string text = one.Text();
+    for (const bool isShadow : {true, false}) {
+      TextStyle style{width, {255, 255, 255, opacity}, {255, 255, 255, opacity}, height};
+      if (isShadow)
+        style.upper = style.lower = {0, 0, 0, opacity};
+      float x = right;
+      for (std::size_t i = text.size(); i > 0; --i) {
+        const char c = text[i - 1];
+        x -= c == ':' ? point * 0.7f : c == '.' ? point * 0.5f : digit;
+        PrintText(m_font, m_letters, text.substr(i - 1, 1), x + (isShadow ? 2 * width : 0), top + (isShadow ? 2 * height : 0), style);
+        x -= c == ':' ? point * 0.35f : c == '.' ? point * 0.1f : 0;
+      }
+    }
   }
 }
 

@@ -271,7 +271,7 @@ private:
     LinkedLevel::OwnValue own;
     float gravity = 0;
     std::size_t spawned = kNone; // the last object that it has made
-    std::size_t finger = kNone;  // TODO: only Yabu's fire has one, on its sign
+    std::size_t finger = kNone;  // the one to which it points: the event "Finger"
   };
   struct Region {
     enum class Shape : std::uint8_t { Box, Sphere, Cylinder };
@@ -332,7 +332,8 @@ private:
   void Happen(std::size_t self, const LinkEvent& event, std::uint32_t other);
   void Apply(std::size_t self, const LinkEvent& event, std::size_t target);
   std::optional<bool> Holds(std::size_t self, const LinkCondition& condition, std::uint32_t other) const;
-  bool Accepts(const LinkCause& cause, const LinkTrigger& trigger) const;
+  bool Accepts(std::size_t object, const LinkCause& cause, const LinkTrigger& trigger) const;
+  void TellSaved();
 
   void StartEffects(std::size_t self, const LinkEvent& event, std::uint32_t other);
   void ChangeState(std::size_t object, const State& next); // tells the output what is different
@@ -393,6 +394,14 @@ private:
   std::size_t Appear(const std::string& type, const Vector& position, const Vector& degrees, std::size_t maker); // kNone: there is no spare
   void Fly(std::size_t object, float seconds);
 
+  // In heart_choice.cpp
+  void ChooseHeart(int action, std::size_t source, std::size_t target);
+  void ShowHearts(int world, int heart, std::size_t text);
+  bool PointAtHeart(int heart); // false: there is none in this menu
+  void PointFinger(std::size_t source, std::size_t target, const LinkParameters& parameters);
+  std::size_t FindByName(const std::string& name) const; // the first one, or kNone
+  void TellName(std::size_t object, const char* name);
+
   // In level_menus.cpp
   bool HandlesMenu(const LinkEvent& event, std::size_t target); // false: another event
   void ChangeFocus(std::size_t target, const LinkParameters& parameters);
@@ -403,7 +412,7 @@ private:
   bool FitsButtons(const LinkParameters& cause) const;
   std::optional<bool> HoldsForConsole(const LinkCondition& condition) const;
   void SetHistory(const std::string& file, int item, int value, bool isQuiet);
-  void DoSpecialCase(const LinkParameters& parameters);
+  void DoSpecialCase(const LinkParameters& parameters, std::size_t source, std::size_t target);
   void ChangeGroup(const LinkParameters& parameters, std::size_t target);
   void ResetHistory(const std::string& file, int item, bool isQuiet); // item 0: the whole file
 
@@ -425,6 +434,7 @@ private:
   std::vector<Harm> m_harms;
   float m_fallSpeed = 0; // Vexx's speed upwards in the frame before
   std::size_t m_focus = kNone;
+  std::array<std::size_t, 5> m_fingers{kNone, kNone, kNone, kNone, kNone}; // of the level
   int m_language = 2; // British
   const SavedValues* m_firstValues = nullptr;
   SavedValues m_history;

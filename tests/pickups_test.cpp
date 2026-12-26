@@ -94,18 +94,27 @@ static void TestTakingOnce() {
 
 static void TestStayingCollected() {
   Scene scene;
-  // Without a file and a number, the event means the value that belongs to the heart itself.
-  scene.Add({LinkOf(Cause("Taken"), {Sound(), Event("Solid", {Value("s", 0)}), Event("Hist", {Words("hstf", ""), Value("itm", 0), Value("val", 1)})})},
+  // Without a file and a number, the event means the value that belongs to the heart itself. As in wraithheart.atr: one link for the
+  // first time, and one for a heart that he already has, which leads him back to the hub.
+  const auto own = [](int comparison) { return Event("lc_hist", {Words("h", ""), Value("n", 0), Value("c", comparison), Value("v1", 0)}); };
+  scene.Add({LinkOf(Cause("Taken", {Value("cr", -1)}), {own(0), Sound(), Event("Solid", {Value("s", 0)}),
+                                                        Event("Hist", {Words("hstf", ""), Value("itm", 0), Value("val", 1), Value("ed", 0.05)})}),
+             LinkOf(Cause("Taken", {Value("cr", 10)}), {own(1), CountOne(85)})},
             {0, 0, 0}).own = {"data\\history\\hearts.hst", 5};
   scene.Start();
-  scene.Step(1 / 60.0f, 5);
+  scene.Step(1 / 60.0f, 2);
   CHECK(scene.log.sounds.size() == 1);
+  scene.vexx.middle = {9, 0, 0};
+  scene.Step(1 / 60.0f, 5);
   const LevelLinks::SavedValues saved = scene.links->Saved();
   CHECK(saved.count({"data\\history\\hearts.hst", 5}) == 1);
+  CHECK(scene.links->Saved("data\\history\\game.hst", 85) == 0);
 
   scene.Start(saved); // the level begins again
+  scene.vexx.middle = {0, 0, 0};
   scene.Step(1 / 60.0f, 5);
   CHECK(scene.log.sounds.size() == 1);
+  CHECK(scene.links->Saved("data\\history\\game.hst", 85) == 1);
 }
 
 static void TestInstanceValues() {

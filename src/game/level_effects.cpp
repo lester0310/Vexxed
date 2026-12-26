@@ -222,10 +222,17 @@ private:
     if (const std::string kind = CleanFileName(out.code); kind.starts_with("creature:") || kind.starts_with("bosses:"))
       out.creature = *actor;
     type.light = LevelLight::OfKind(out.code);
-    if (SameName(out.code, "Widget"))
+    if (SameName(out.code, "Widget") || SameName(out.code, "Astani text"))
       out.widget = *actor;
-    if (const TextPart* settings = actor->Find("actor_variables"); settings && SameName(out.code, "CameraAttractor"))
+    if (const TextPart* settings = actor->Find("actor_variables"); settings && (SameName(out.code, "CameraAttractor") || SameName(out.code, "CameraCircle")))
       out.camera = *settings;
+    if (const TextPart* settings = actor->Find("actor_variables"); settings && SameName(out.code, "Portal"))
+      out.portal = *settings;
+    if (const TextPart* box = actor->Find("actor_mesh_bounds"); box && box->numbers.size() >= 6)
+      for (std::size_t i = 0; i < 3; ++i) {
+        out.middle[i] = Real(box->numbers[i]);
+        out.size[i] = Real(box->numbers[i + 3]);
+      }
     if (const TextPart* model = actor->Find("actor_mesh"); model && !model->text.empty())
       out.model = FileName(model->text);
     out.isCharacter = out.model.ends_with(".atf");
@@ -331,6 +338,10 @@ private:
         object.widget = *settings;
       if (type->shared->camera)
         object.camera = *settings;
+      if (type->shared->portal)
+        object.portal = *settings;
+      if (settings->Find("type"))
+        object.kinds = static_cast<std::uint32_t>(std::clamp(ReadNumber(*settings, "type", 0), 0.0, 4294967295.0));
       object.group = static_cast<int>(std::clamp(ReadNumber(*settings, "a_gn", 0), 0.0, 255.0));
       if (settings->Find("counters"))
         object.counters = static_cast<int>(std::clamp(ReadNumber(*settings, "counters", 0), 0.0, 1000.0));

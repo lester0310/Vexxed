@@ -33,6 +33,19 @@ bool Menus::ForWorldOutput::ChangeLevels(const LevelLinks::LevelChange& change) 
   m_menus.m_requests.push_back({nullptr, change});
   return true;
 }
+// The other actions keep levels in memory, which nobody needs here.
+bool Menus::ForPlayOutput::ChangeLevels(const LevelLinks::LevelChange& change) {
+  const bool isFrontEnd = change.level.find("\\frontend\\") != std::string::npos;
+  if ((change.actions & (kReplace | kReplaceAll)) != 0 && !isFrontEnd)
+    return false; // Vexx goes there
+  if (isFrontEnd && (change.actions & (kReplace | kReplaceAll | kOnTop)) != 0) {
+    LevelLinks::LevelChange wanted = change;
+    if ((wanted.actions & kReplace) != 0)
+      wanted.actions |= kReplaceAll; // the world ends too
+    m_menus.m_requests.push_back({nullptr, wanted});
+  }
+  return true;
+}
 void Menus::ForWorldOutput::PlayMovie(std::size_t, const std::string& name, float volume) {
   m_menus.PlayMovie(nullptr, name, volume);
 }
@@ -68,6 +81,8 @@ void Menus::Load(const std::string& level, const std::string& entrance) {
   screen->Links().SetFirstValues(&m_firstValues);
   m_screens.push_back(std::move(screen));
   m_isNew = true;
+  m_screens.back()->Update(0, {}); // hides what must not be seen, before it is drawn for the first time
+  KeepSaved(*m_screens.back());
 }
 
 void Menus::KeepSaved(MenuScreen& screen) {
@@ -121,8 +136,11 @@ void Menus::Change(const Request& request) {
     level = m_pending.back();
     m_pending.pop_back();
   }
-  if (level.empty())
+  if (level.empty()) { // CJinxedGame: the menu on top ends even if nothing comes after it
+    if ((actions & kReplace) != 0 && from != m_screens.end())
+      Close(static_cast<std::size_t>(from - m_screens.begin()));
     return;
+  }
   if ((actions & kReplaceAll) != 0)
     CloseAll();
   else if ((actions & kReplace) != 0 && !m_screens.empty())

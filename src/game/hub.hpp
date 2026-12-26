@@ -1,0 +1,33 @@
+// What the hub ("gate_beta", between the worlds) and the game say to each other through saved values. The links of the hub do nearly
+// everything themselves; what is here is only what the original gets by keeping several levels in memory. See docs/notes/hub.md.
+#pragma once
+
+#include "game/level_links.hpp"
+
+#include <functional>
+#include <string>
+
+namespace vexxed {
+
+class Hub {
+public:
+  static constexpr char kLevel[] = "data\\levels\\world4\\gate_beta\\gate_beta.atr";
+  static bool Is(const std::string& level) { return level == kLevel; }
+
+  // Before a level is loaded with these values. The links of the hub must still hear some of them change, so they are kept back.
+  void Prepare(const std::string& level, LevelLinks::SavedValues& saved);
+  // Once a frame, after the links. Returns true if Vexx must go to the hub now. `share`: LevelReactions::ShareSaved
+  bool Update(LevelLinks& links, const std::function<void(const LevelLinks::SavedValues&)>& share);
+
+  // The links ask for the hub like this. Values of the item kWarp
+  enum class Warp { None, WithHeart, Alone };
+  static void Ask(LevelLinks& links, Warp warp);
+
+private:
+  bool m_isHub = false;
+  int m_updates = 0;
+  int m_warp = 0;     // how he comes here; 0: through a rift, or he was here at the start
+  bool m_isOpen = false; // a rift was open when he left
+};
+
+} // namespace vexxed

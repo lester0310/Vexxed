@@ -39,6 +39,7 @@ struct Widget {
   float backgroundOpacity = 0;
   int alignX = 0, alignY = 0;
   bool canHaveFocus = false, fromMiddle = false, isTranslated = false;
+  bool isAstaran = false; // a text appears in the letters of the Astarans first, and then turns into the usual ones
   std::array<float, 4> cut{}; // the part of the picture that is shown: left, top, right, bottom; all of it if left is right
 };
 
