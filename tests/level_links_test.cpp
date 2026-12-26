@@ -334,6 +334,24 @@ static void TestVexxIsSafe() {
   CHECK(scene.Get(2).IsActive() && scene.log.sounds[2] == 1);
 }
 
+// A heart opens the menu that saves the game, but not if it has been removed before.
+static void TestSaveWish() {
+  for (const bool isRemoved : {false, true}) {
+    Scene scene;
+    vexxed::TextPart save = Event("Level", {Value("ed", 0.5), Value("do", 16), Words("ln", "$/Data/Levels/frontend\\MemoryCard\\InGameSave\\InGameSave.atr")});
+    std::vector<vexxed::TextPart> events{save};
+    if (isRemoved)
+      events.push_back(Event("Remove", {Value("ed", 0.2)}));
+    scene.Add({LinkOf(Cause("Setup"), std::move(events))});
+    scene.Step();
+    CHECK(!scene.links->TakeSaveWish());
+    for (int i = 0; i < 60; ++i)
+      scene.Step();
+    CHECK(scene.links->TakeSaveWish() == !isRemoved);
+    CHECK(!scene.links->TakeSaveWish());
+  }
+}
+
 static void TestDoors() {
   const auto door = [](int action, const std::string& level) {
     return Event("Level", {Value("do", action), Words("ln", level), Words("en", "Cellar")});
@@ -360,6 +378,7 @@ static void TestDoors() {
 }
 
 int main() {
+  TestSaveWish();
   TestDoors();
   TestSetupAndNames();
   TestRegions();
