@@ -15,6 +15,7 @@ void Play::Restart() {
   m_vexx.position = m_start;
   m_vexx.yaw = m_startYaw;
   m_focus.reset();
+  m_allowed = kEverything;
   m_camera.Stand(false);
   m_camera.Start(m_start, m_startYaw);
   m_last = Now();
@@ -23,6 +24,16 @@ void Play::Restart() {
   m_jump = m_attack = false;
   m_degreesRight = m_degreesUp = 0;
   Hold(false);
+}
+
+// CVexxConstraintLinkEvent::Apply
+void Play::Allow(std::uint32_t allowed, std::uint32_t forbidden) {
+  if ((allowed & 1) != 0)
+    m_allowed = ~(forbidden >> 1) & kEverything;
+  else if ((forbidden & 1) != 0)
+    m_allowed = allowed >> 1;
+  else
+    m_allowed = (m_allowed | allowed >> 1) & ~(forbidden >> 1);
 }
 
 void Play::Put(const Vector& position, float yaw) {
@@ -240,8 +251,8 @@ void Play::Update(const VexxSettings& settings, const SolidWorld& world, const V
   m_waiting += seconds;
   m_changes = std::move(m_changesBetween);
   m_changesBetween.clear();
-  m_jump = m_jump || controls.jump;
-  m_attack = m_attack || controls.attack;
+  m_jump = m_jump || (controls.jump && May(Deed::Jump));
+  m_attack = m_attack || (controls.attack && May(Deed::Attack));
   m_degreesRight += camera.degreesRight;
   m_degreesUp += camera.degreesUp;
   while (m_waiting >= Vexx::kStep) {
@@ -250,6 +261,8 @@ void Play::Update(const VexxSettings& settings, const SolidWorld& world, const V
     VexxControls now = controls;
     now.jump = m_jump;
     now.attack = m_attack;
+    now.crouchHeld = now.crouchHeld && May(Deed::Crouch);
+    now.attackHeld = now.attackHeld && May(Deed::Attack);
     const Vexx::Action before = m_vexx.action;
     const Vector place = m_vexx.position;
     if (m_stays && m_vexx.IsUnderWater()) // links ask for the mode "underwater_idle" then

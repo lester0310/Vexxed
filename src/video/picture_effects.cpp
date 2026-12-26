@@ -11,13 +11,17 @@
 namespace vexxed {
 namespace {
 
-// What is drawn next, in triangles, shows the picture as it is now, multiplied by `color`.
-void UseFinishedPicture(const Vector& color, std::uint8_t opacity) {
-  constexpr auto kWidth = static_cast<u16>(kScreenWidth), kHeight = static_cast<u16>(kScreenHeight);
-  static std::uint8_t name; // Aurora only uses its address, as the name of the picture
+constexpr auto kWidth = static_cast<u16>(kScreenWidth), kHeight = static_cast<u16>(kScreenHeight);
+
+// Keeps the picture as it is now. Aurora only uses the address of `name`.
+void CopyPicture(std::uint8_t& name) {
   GXSetTexCopySrc(0, 0, kWidth, kHeight);
   GXSetTexCopyDst(kWidth, kHeight, GX_TF_RGBA8, GX_FALSE);
   GXCopyTex(&name, GX_FALSE);
+}
+
+// What is drawn next, in triangles, shows that picture, multiplied by `color`.
+void UsePicture(std::uint8_t& name, const Vector& color, std::uint8_t opacity) {
   GXTexObj picture;
   GXInitTexObj(&picture, &name, kWidth, kHeight, GX_TF_RGBA8, GX_CLAMP, GX_CLAMP, GX_FALSE);
   GXInitTexObjLOD(&picture, GX_LINEAR, GX_LINEAR, 0, 0, 0, GX_FALSE, GX_FALSE, GX_ANISO_1);
@@ -39,6 +43,37 @@ void UseFinishedPicture(const Vector& color, std::uint8_t opacity) {
   GXSetVtxDesc(GX_VA_TEX0, GX_DIRECT);
   GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
   GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX0, GX_TEX_ST, GX_F32, 0);
+}
+
+void UseFinishedPicture(const Vector& color, std::uint8_t opacity) {
+  static std::uint8_t name;
+  CopyPicture(name);
+  UsePicture(name, color, opacity);
+}
+
+// CMotionBlurFullscreenEffectPS2::Display: the last picture lies over the new one, and both together are the next last one.
+void DrawTraces(float strength, float passed) {
+  static std::uint8_t last;
+  static bool hasLast = false;
+  if (strength <= 0) {
+    hasLast = false;
+    return;
+  }
+  if (hasLast) {
+    const float opacity = std::pow(std::min(strength, 1.0f), passed * 60); // the same at each frame rate
+    UsePicture(last, {1, 1, 1}, static_cast<std::uint8_t>(opacity * 255));
+    const float side = SideWidth();
+    const auto point = [&](float right, float down) {
+      GXPosition3f32(right * (kScreenWidth + 2 * side) - side, down * kScreenHeight, 0);
+      GXTexCoord2f32(right, down);
+    };
+    GXBegin(GX_TRIANGLES, GX_VTXFMT0, 6);
+    point(0, 0), point(1, 0), point(1, 1);
+    point(0, 0), point(1, 1), point(0, 1);
+    GXEnd();
+  }
+  CopyPicture(last);
+  hasLast = true;
 }
 
 void DrawWaterWarp(const WaterWarp& warp) {
@@ -81,11 +116,12 @@ void DrawRadialBlur(const Vector& color) {
 
 } // namespace
 
-void DrawPictureEffects(const PictureEffects& effects) {
+void DrawPictureEffects(const PictureEffects& effects, float passed) {
   if (effects.Water().IsOn())
     DrawWaterWarp(effects.Water());
   if (effects.Blur())
     DrawRadialBlur(*effects.Blur());
+  DrawTraces(effects.Traces(), passed);
 }
 
 } // namespace vexxed

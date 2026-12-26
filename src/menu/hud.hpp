@@ -6,6 +6,7 @@
 #include "files/game_files.hpp"
 #include "files/texture.hpp"
 #include "menu/hud_items.hpp"
+#include "menu/screen_texts.hpp"
 
 #include <array>
 #include <memory>
@@ -28,6 +29,7 @@ public:
     float x, y; // of its middle, on the screen
   };
   void Draw(const std::vector<Label>& labels) const;
+  void Draw(const std::vector<ScreenText>& texts) const;
 
 private:
   void DrawNumber(const HudItem& item, float side) const;

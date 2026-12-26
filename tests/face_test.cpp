@@ -56,6 +56,10 @@ static void TestNames() {
   CHECK(ExpressionNames::Read(actor, Text("anim", "", {Text("anim_file", "Y:\\Data\\other.anm"), Text("morph_file", "")})).IsEmpty());
   CHECK(ExpressionNames::Read(Text("actor", ""), Text("anim", "")).IsEmpty());
 
+  const auto files = ExpressionNames::Files(actor);
+  CHECK(files.size() == 2 && files.contains("sad") && files.at("blink") == "data\\blink.msf");
+  CHECK(ExpressionNames::Files(Text("actor", "")).empty());
+
   const auto blink = BlinkNames::Read(actor);
   CHECK(blink && blink->cue.file == "data\\blink.msf" && blink->delay == 3 && blink->delayRange == 2 && blink->again == 7 && blink->againRange == 6);
   actor.parts[2].parts.erase(actor.parts[2].parts.begin()); // nothing starts it

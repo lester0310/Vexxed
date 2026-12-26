@@ -1,6 +1,7 @@
 // Tests what changes the finished picture.
 #include "game/picture_effects.hpp"
 #include "link_builder.hpp"
+#include "menu/screen_texts.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -42,8 +43,40 @@ static void TestEffects() {
   CHECK(effects.Water().IsOn() && !effects.Blur());
 }
 
+static void TestTraces() {
+  PictureEffects effects;
+  Tell(effects, "PostRB", {Value("a", 1), Value("c", 0)});
+  Tell(effects, "PostMB", {Value("a", 1), Value("al", 0.5)});
+  CHECK(effects.Traces() == 0.5f && !effects.Blur());
+  Tell(effects, "PostMB", {Value("a", 2), Value("al", 0.5)});
+  CHECK(effects.Traces() == 0);
+  Tell(effects, "PostMB", {Value("a", 1), Value("al", 0.1), Value("gf", 1)});
+  Tell(effects, "PostSH", {Value("a", 1)}); // shows nothing itself, but ends the others
+  CHECK(effects.Traces() == 0);
+}
+
+static void TestTexts() {
+  const auto show = [](ScreenTexts& texts, Parts parts) {
+    const LinkSet links = ReadLinks(Group("actor", {LinkOf(Cause("Entered"), {Event("Display message", std::move(parts))})}));
+    texts.Show(links.All()[0].events[0].parameters);
+  };
+  ScreenTexts texts;
+  show(texts, {Words("text", "ROUND 5"), Value("time", 2), Value("scrx", 0.5), Value("scry", 0.5), Value("scale", 2)});
+  show(texts, {Words("text", "right"), Value("horz", 2), Value("vert", 1)});
+  CHECK(texts.Get().size() == 2 && texts.Get()[0].text == "ROUND 5" && texts.Get()[0].partLeft == 0.5f && texts.Get()[0].size == 2);
+  CHECK(texts.Get()[1].partLeft == 1 && texts.Get()[1].partUp == 0 && texts.Get()[1].size == 1);
+  texts.Update(1.9f);
+  CHECK(texts.Get().size() == 2);
+  texts.Update(0.2f);
+  CHECK(texts.Get().size() == 1);
+  texts.Update(3); // five seconds, if the link does not say it
+  CHECK(texts.Get().empty());
+}
+
 int main() {
   TestEffects();
+  TestTraces();
+  TestTexts();
   WaterWarp warp;
   CHECK(!warp.IsOn());
   Tell(warp, {Value("a", 1), Value("c", 0xFF8000), Value("rs", 100)}); // the lowest byte is red

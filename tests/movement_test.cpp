@@ -1391,6 +1391,34 @@ static void TestCarry() {
   CHECK(std::fabs(place[1][3] - (8 - Vexx::kSole)) < 0.001f && std::fabs(place[2][3] + 2) < 0.001f); // without a jump in between
 }
 
+// Links forbid him to jump, and allow it again.
+static void TestAllow() {
+  const SolidWorld world = Flat();
+  const VexxSettings settings;
+  Play play({0, Vexx::kSole, 0}, 0, -100);
+  for (int i = 0; i < 30; ++i) // he lands
+    play.Update(settings, world, {}, {}, Vexx::kStep);
+  const auto jumps = [&] {
+    play.Update(settings, world, {0, 0, true, true}, {}, Vexx::kStep);
+    const bool out = !play.Get().onGround || play.Get().action == Vexx::Action::Jump;
+    for (int i = 0; i < 180; ++i)
+      play.Update(settings, world, {}, {}, Vexx::kStep);
+    return out;
+  };
+  CHECK(jumps());
+  play.Allow(0, 2);
+  CHECK(!jumps() && play.May(Play::Deed::Attack));
+  play.Allow(2, 0);
+  CHECK(jumps());
+  play.Allow(4, 1); // everything but attacks
+  CHECK(!jumps() && play.May(Play::Deed::Attack) && !play.May(Play::Deed::Crouch));
+  play.Allow(1, 0); // everything
+  CHECK(jumps() && play.May(Play::Deed::Crouch));
+  play.Allow(0, 2);
+  play.Restart();
+  CHECK(play.May(Play::Deed::Jump));
+}
+
 // While a scene has the camera, the stick goes by what the player sees, not by the camera behind him.
 static void TestSceneCamera() {
   const SolidWorld world = Flat();
@@ -1471,6 +1499,7 @@ int main() {
   TestGroundVanishes();
   TestFakeRun();
   TestPoses();
+  TestAllow();
   TestRunning();
   TestFriction();
   TestJumping();

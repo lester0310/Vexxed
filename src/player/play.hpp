@@ -6,6 +6,7 @@
 #include "player/vexx.hpp"
 #include "video/follow_camera.hpp"
 
+#include <cstdint>
 #include <optional>
 #include <utility>
 #include <vector>
@@ -67,6 +68,12 @@ public:
   void StopFollowing() { m_focus = m_vexx.CameraTarget(); }
   FollowCamera& Camera() { return m_camera; } // for the wishes of links
 
+  // Links forbid him to do something, and allow it again (the event "jcnstr"). In both, bit 0 stands for everything that the other one does
+  // not name, and the others for his actions: 1 << (1 + number).
+  enum class Deed { Jump = 0, Attack = 1, Crouch = 7, Claws = 13 }; // those that the port asks for
+  void Allow(std::uint32_t allowed, std::uint32_t forbidden);
+  bool May(Deed deed) const { return (m_allowed >> static_cast<int>(deed) & 1) != 0; }
+
   // Links put him somewhere, or turn him (`yaw` in radians). Far away, the camera begins anew behind him.
   void Put(const Vector& position, float yaw);
   // He came through a rift, as he was in another level before: `through` leads from there to here. See FollowCamera::GoThrough
@@ -110,6 +117,8 @@ private:
   bool m_attack = false, m_jump = false; // pressed, but there was no step yet
   void Struggle(const VexxSettings& settings, const VexxControls& controls, float seconds);
   bool m_isHeld = false, m_breaksFree = false, m_stays = false, m_isLastLife = false, m_isOver = false;
+  static constexpr std::uint32_t kEverything = 0x7FFFFFFF;
+  std::uint32_t m_allowed = kEverything;
   float m_struggle = 0, m_sinceTurn = 0, m_timeScale = 1;
   Vector m_stick{}; // where he pushed it last
   float m_degreesRight = 0, m_degreesUp = 0;
