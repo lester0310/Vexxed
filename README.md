@@ -177,7 +177,7 @@ The extracted files belong to the game's owners. Do not share them or add them t
 | Path | What it holds |
 |---|---|
 | `src/` | The port's own code |
-| `src/files/` | Reads the disc image, the game's `.tre` archives, textures, fonts, texts, models, animations, levels and collision |
+| `src/files/` | Reads the disc image, the game's `.tre` archives, textures, fonts, texts, models, animations, facial expressions, levels, collision, sounds and particle effects |
 | `src/animation/` | Moves the bones and vertices of the characters |
 | `src/collision/` | Finds out what is solid in a level and where something hits it |
 | `src/player/` | How Vexx moves, and which animations he shows |

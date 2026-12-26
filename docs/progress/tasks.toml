@@ -123,7 +123,7 @@ goal = "The game loads its files from a disc image that the player chooses."
   [[milestone.task]]
   title = "Convert the byte order of each file type"
   status = "doing"
-  note = "Done: 2,832 textures, 11 moving textures, 6 fonts, 151 text files, all 1,306 fixed models, all 100 models with a skeleton, all animations, the ground, objects and characters of the levels, the collision of all 1,305 fixed models, and all 4,793 sounds that are on the disc. Next: facial expressions and particles."
+  note = "Done: 2,832 textures, 11 moving textures, 6 fonts, 151 text files, all 1,306 fixed models, all 100 models with a skeleton, all animations, the ground, objects and characters of the levels, the collision of all 1,305 fixed models, all 4,793 sounds that are on the disc, all particle effects, and all facial expressions. Next: the trails behind moving things (swooshes.swh)."
 
 [[milestone]]
 id = "title"
@@ -162,7 +162,7 @@ goal = "One level can be played from start to finish."
   [[milestone.task]]
   title = "Characters are animated"
   status = "doing"
-  note = "944 characters stand in the levels and play their first animation. Vexx changes smoothly between his. Missing: facial expressions, and the code that decides what each one does."
+  note = "944 characters stand in the levels and play their first animation. Vexx changes smoothly between his. Facial expressions can be read. Missing: showing them, and the code that decides what each one does."
 
   [[milestone.task]]
   title = "Movement, camera and collision"
@@ -171,7 +171,8 @@ goal = "One level can be played from start to finish."
 
   [[milestone.task]]
   title = "Enemies, particles and effects"
-  status = "todo"
+  status = "doing"
+  note = "All files of the particle effects can be read. Missing: showing them, and the enemies."
 
   [[milestone.task]]
   title = "Compare the level with the original in Dolphin"
