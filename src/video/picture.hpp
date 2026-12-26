@@ -16,6 +16,8 @@ constexpr float kScreenHeight = 480.0f;
 void FitToWindow();
 // Width divided by height of what the camera shows: 4:3 or more.
 float PictureShape();
+// How much more a wide window shows at each side of the 4:3 part, in the units of the screen
+float SideWidth();
 
 struct Rectangle {
   float left, top, right, bottom;
@@ -36,8 +38,9 @@ Rectangle FitOnScreen(const Texture& texture);
 // `texture` must stay in memory until the frame has been drawn.
 void DrawPicture(const Texture& texture, const Rectangle& place);
 
-// The same, but only a part of the picture (0, 0, 1, 1 is all of it), and less strong: `opacity` from 0 to 1.
-void DrawPicture(const Texture& texture, const Rectangle& place, const Rectangle& part, float opacity);
+// The same, but only a part of the picture (0, 0, 1, 1 is all of it), and less strong: `opacity` from 0 to 1. The picture is
+// multiplied by `color`, red, green and blue from 0 to 1.
+void DrawPicture(const Texture& texture, const Rectangle& place, const Rectangle& part, float opacity, const Vector& color = {1, 1, 1});
 // One color in a part of the screen. The numbers are as in DrawColor.
 void DrawBox(const Vector& color, float strength, const Rectangle& place);
 

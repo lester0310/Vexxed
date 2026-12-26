@@ -26,6 +26,7 @@
 #include "game/sky.hpp"
 #include "input/camera_input.hpp"
 #include "input/input_script.hpp"
+#include "menu/hud.hpp"
 #include "menu/menus.hpp"
 #include "movies/movie_screen.hpp"
 #include "movies/movies.hpp"
@@ -334,6 +335,7 @@ struct Scene {
     std::vector<vexxed::Matrix> bones{}; // as they are at this moment
   };
   std::optional<VexxEffects> vexxEffects;
+  std::unique_ptr<vexxed::Hud> hud; // his health and what he has; null: it is not shown
   // The creatures that move and attack, while the player moves Vexx
   struct Creatures {
     struct Show {
@@ -1297,6 +1299,39 @@ void UpdateReactions(Scene& scene, float passed, const Mtx& view) {
   scene.reactions->UpdateSounds({vexx ? vexx->body.position : CameraPosition(view), {view[0][0], view[0][1], view[0][2]}});
 }
 
+constexpr char kGameValues[] = "data\\history\\game.hst";
+enum GameValue { kLives = 1, kHealth = 2, kShards = 7, kJars = 8, kHearts = 9 };
+
+// The game's lists of saved values
+std::map<std::string, vexxed::SavedValueList> ReadSavedValueLists(vexxed::GameFiles& files) {
+  std::map<std::string, vexxed::SavedValueList> lists;
+  std::string error;
+  for (const auto& [name, entry] : files.Names()) {
+    if (!name.starts_with("data\\history\\") || !name.ends_with(".hst"))
+      continue;
+    if (const auto file = files.Read(name, error))
+      lists.emplace(name, vexxed::ParseSavedValues(*file));
+    else
+      std::fprintf(stderr, "WARNING: %s is missing: %s\n", name.c_str(), error.c_str());
+  }
+  return lists;
+}
+
+void UpdateHud(Scene& scene, float passed) {
+  const auto& vexx = scene.vexx->play.Get();
+  vexxed::HudValues values;
+  if (scene.reactions) {
+    const auto saved = [&](int item) { return scene.reactions->Links().Saved(kGameValues, item); };
+    values = {saved(kHearts), saved(kJars), saved(kShards), saved(kLives)};
+  }
+  values.health = vexx.health;
+  if (const auto air = vexx.AirLeft())
+    values.air = {(*air)[0], (*air)[1]};
+  scene.hud->Update(values, passed);
+  scene.hud->Draw();
+}
+
+// `saved`: from the levels before; empty: a new game
 bool LoadLevel(vexxed::GameFiles& files, const Options& options, const vexxed::LevelLinks::SavedValues& saved, Scene& scene, std::string& error) {
   const auto read = [&](const std::string& name, std::string& message) { return files.Read(name, message); };
   const auto level = vexxed::Level::Load(options.level, read, error, options.entrance);
@@ -1386,8 +1421,12 @@ bool LoadLevel(vexxed::GameFiles& files, const Options& options, const vexxed::L
     error = "This level has no starting point, so it can only be shown from outside.";
     return false;
   }
+  if (!scene.firstValues) { // the menus are not there, which know them otherwise
+    static const auto kFirstValues = vexxed::SavedGames(ReadSavedValueLists(files), {}).FirstValues();
+    scene.firstValues = &kFirstValues;
+  }
   if (scene.links)
-    LoadReactions(files, cache, modelObjects, characterObjects, solids, saved, scene);
+    LoadReactions(files, cache, modelObjects, characterObjects, solids, saved.empty() ? *scene.firstValues : saved, scene);
   LoadSky(files, options, *level, cache, scene);
   if (options.play && scene.links) {
     scene.solids.SetPoles(vexxed::FindPoles(*scene.links, read));
@@ -1398,6 +1437,8 @@ bool LoadLevel(vexxed::GameFiles& files, const Options& options, const vexxed::L
   if (options.play) {
     LoadVexxEffects(files, cache, scene);
     LoadCreatures(files, characterObjects, scene);
+    if (!(scene.hud = vexxed::Hud::Load(files, error)))
+      std::fprintf(stderr, "WARNING: The health is not shown: %s\n", error.c_str());
   }
   std::printf("Level: %zu objects with %zu different models, %zu characters of %zu kinds. Not shown: %zu hidden objects\n",
               objects, scene.level.size(), characters, scene.levelCharacters.size(), level->hidden);
@@ -1590,6 +1631,8 @@ void DrawScene(const Options& options, Scene& scene, long frame, float seconds, 
       if (!scene.showsSolids)
         scene.effects->Draw(view, seconds, frame == 0);
     }
+    if (scene.hud && !scene.isFlying && !scene.path)
+      UpdateHud(scene, passed);
     for (const vexxed::ScreenFlash& flash : scene.flashes.Get())
       vexxed::DrawColor(flash.color, flash.StrengthFrom(CameraPosition(view)));
     scene.flashes.Update(passed);
@@ -1661,17 +1704,8 @@ struct MenuPart {
         std::fprintf(stderr, "WARNING: The menus are silent: %s\n", error.c_str());
     }
     part->disc = std::move(disc);
-    std::map<std::string, vexxed::SavedValueList> lists;
-    for (const auto& [name, entry] : part->files.Names()) {
-      if (!name.starts_with("data\\history\\") || !name.ends_with(".hst"))
-        continue;
-      if (const auto file = part->files.Read(name, error))
-        lists.emplace(name, vexxed::ParseSavedValues(*file));
-      else
-        std::fprintf(stderr, "WARNING: %s is missing: %s\n", name.c_str(), error.c_str());
-    }
     part->menus = std::make_unique<vexxed::Menus>(part->files, EffectFiles(part->files, part->cache), part->sounds ? &part->sounds->player : nullptr,
-                                                  vexxed::SavedGames(std::move(lists), SaveFolder(options)),
+                                                  vexxed::SavedGames(ReadSavedValueLists(part->files), SaveFolder(options)),
                                                   vexxed::Menus::Program{[owner = part.get()](const std::string& name, float volume) { owner->PlayMovie(name, volume); }});
     return part;
   }

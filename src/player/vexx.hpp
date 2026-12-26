@@ -112,6 +112,8 @@ public:
   float HorizontalSpeed() const;
   Vector Ahead() const; // where he looks, also up or down
   bool IsAtSurface() const { return action == Action::SurfaceIdle || action == Action::SurfaceSwim; }
+  // How long his air lasts until it hurts him, and how long it was at first, in seconds; nothing above the water
+  std::optional<std::array<float, 2>> AirLeft() const;
   bool IsUnderWater() const { return action >= Action::WaterIdle && action <= Action::WaterSwimDown; }
 
 private:
@@ -218,6 +220,7 @@ private:
   void SwimAtSurface(const VexxSettings& settings, const SolidWorld& world, float swim, bool isPressed);
   void DiveFromSurface(const VexxSettings& settings);
   void SwimUnderWater(const VexxSettings& settings, const SolidWorld& world, const VexxControls& controls);
+  float AirTime() const;
   void UseAir();
   bool LeapToShore(const VexxSettings& settings, const SolidWorld& world, const Hit& hit);
   void AdvanceLeapToShore(const VexxSettings& settings, const SolidWorld& world);

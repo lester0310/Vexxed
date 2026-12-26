@@ -204,16 +204,27 @@ void Vexx::SwimUnderWater(const VexxSettings& settings, const SolidWorld& world,
 }
 
 // player_cliff_climb_up.cpp and player_portal_check.cpp: the first time, his air lasts for 32 seconds. After each hit he
-// has half of the time until the next one. The port has no health yet, so it only counts the hits.
+// has half of the time until the next one.
 void Vexx::UseAir() {
-  constexpr float kAirTime = 32, kShortest = 1;
-  constexpr int kHealth = 6;
   m_airTime += kStep;
-  if (m_airTime < std::max(kAirTime / static_cast<float>(1 << m_airHits), kShortest))
+  if (m_airTime < AirTime())
     return;
   m_airTime = 0;
-  if (++m_airHits == kHealth)
+  ++m_airHits;
+  if (--health <= 0)
     Change(Action::Drown);
+}
+
+float Vexx::AirTime() const {
+  constexpr float kAirTime = 32, kShortest = 1;
+  constexpr int kMostHits = 5; // after them it does not get shorter
+  return std::max(kAirTime / static_cast<float>(1 << std::min(m_airHits, kMostHits)), kShortest);
+}
+
+std::optional<std::array<float, 2>> Vexx::AirLeft() const {
+  if (!IsUnderWater())
+    return std::nullopt;
+  return std::array{AirTime() - m_airTime, AirTime()};
 }
 
 // CheckForLeapingFromWaterToShore in player_swim_paddle.cpp: if he swims against something steep
