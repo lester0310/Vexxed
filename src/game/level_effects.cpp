@@ -96,6 +96,7 @@ public:
     PathSettings path;
     LevelFog fog;
     std::optional<LevelLight> light;
+    SpotShadow shadow;
   };
   struct Origin {
     Vector position{}, degrees{}, scale{1, 1, 1};
@@ -170,6 +171,7 @@ private:
         Apply(part, type.region);
         type.path.Apply(part);
         type.fog.Apply(part);
+        type.shadow.Apply(part);
         if (type.light)
           type.light->Apply(part);
         out.kinds = static_cast<std::uint32_t>(std::clamp(ReadNumber(part, "type", 0), 0.0, 4294967295.0));
@@ -221,12 +223,14 @@ private:
     object.links = ReadLinks(part);
     Showing showing = type->showing;
     object.region = type->region;
+    object.shadow = type->shadow;
     PathSettings path = type->path;
     path.Apply(part);
     if (const TextPart* settings = part.Find("actor_variables")) {
       showing.Apply(*settings);
       Apply(*settings, object.region);
       path.Apply(*settings);
+      object.shadow.Apply(*settings);
       if (type->shared->creature)
         object.creature = *settings;
     }

@@ -18,6 +18,7 @@
 #include "files/paths.hpp"
 #include "game/level_fog.hpp"
 #include "game/level_lights.hpp"
+#include "game/shadows.hpp"
 
 #include <array>
 #include <cstddef>
@@ -81,6 +82,7 @@ struct LinkedLevel {
     std::optional<TextPart> creature = {}; // the settings that only this creature has
     std::uint32_t pathId = 0; // of the path that it follows from the start; 0: none
     std::optional<LevelLight> light = {}; // if it is one
+    SpotShadow shadow = {};
   };
 
   std::vector<Object> objects; // the first one is the level itself

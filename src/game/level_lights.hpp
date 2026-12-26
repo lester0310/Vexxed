@@ -96,6 +96,9 @@ public:
   Chosen Choose(LitKind kind, const Vector& point) const;
   ForChip Get(LitKind kind, std::size_t number) const;
   std::array<std::uint8_t, 3> Ambient(LitKind kind) const; // the light that is everywhere
+  // Where the light seems to come from that throws a shadow at this point: the middle of all lights, and the stronger ones
+  // count more. Nothing if the level has no lights, not even some that are off.
+  std::optional<Vector> ShadowSource(const Vector& point) const;
   const LevelTuning& Tuning() const { return m_tuning; }
 
 private:
@@ -106,6 +109,7 @@ private:
   };
   LevelTuning m_tuning;
   std::vector<Placed> m_lights;
+  bool m_hasLights = false;
 };
 
 } // namespace vexxed

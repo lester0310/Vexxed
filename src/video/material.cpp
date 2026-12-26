@@ -3,6 +3,7 @@
 #include "lights.hpp"
 #include "material_steps.hpp"
 #include "picture.hpp"
+#include "shadow.hpp"
 
 #include <dolphin/gx.h>
 #include <dolphin/mtx.h>
@@ -72,6 +73,7 @@ private:
   std::array<u8, 16> m_parts{};
   int m_count = 0;
 };
+static_assert(MaterialSteps::kMost + 2 <= 16); // two for the shadow
 static_assert(MaterialSteps::kMost < 16); // the opacity of each step, and that of the model once
 
 // The result is d + a * (1 - c) + b * c.
@@ -120,6 +122,23 @@ AlphaFormula FormulaOf(Alpha alpha) {
 
 bool NeedsLight(Color color) { return color == Color::OnlyLight || color == Color::LitPicture || color == Color::ApplyLight; }
 
+// Steps 22 and 23: first how dark the shadow is, from its picture and its light, and then what is left of the colour.
+void AddShadow(int& steps, int& places) {
+  const auto dark = static_cast<GXTevStageID>(steps++), stage = static_cast<GXTevStageID>(steps++);
+  UseShadowPicture(places);
+  GXSetTevOrder(dark, static_cast<GXTexCoordID>(places), static_cast<GXTexMapID>(places), GX_COLOR1A1);
+  ++places;
+  GXSetTevColorIn(dark, GX_CC_ZERO, GX_CC_ZERO, GX_CC_ZERO, GX_CC_CPREV);
+  GXSetTevAlphaIn(dark, GX_CA_ZERO, GX_CA_RASA, GX_CA_TEXA, GX_CA_ZERO);
+  GXSetTevColorOp(dark, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+  GXSetTevAlphaOp(dark, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVREG2);
+  GXSetTevOrder(stage, GX_TEXCOORD_NULL, GX_TEXMAP_NULL, GX_COLOR0A0);
+  GXSetTevColorIn(stage, GX_CC_CPREV, GX_CC_ZERO, GX_CC_A2, GX_CC_ZERO);
+  GXSetTevAlphaIn(stage, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_APREV);
+  GXSetTevColorOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+  GXSetTevAlphaOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+}
+
 } // namespace
 
 Texture WhiteTexture() {
@@ -130,7 +149,8 @@ Texture WhiteTexture() {
 }
 
 // The formulas are those of render_stage.cpp in Vexx Decompiled.
-void SetUpMaterial(const MaterialSet::Material& material, const std::vector<Film>& textures, float seconds, float opacity) {
+void SetUpMaterial(const MaterialSet::Material& material, const std::vector<Film>& textures, float seconds, float opacity,
+                   bool isShadowed) {
   GXSetCullMode(material.twoSided ? GX_CULL_NONE : GX_CULL_FRONT);
   if (material.blending == MaterialSet::Blending::Holes) {
     GXSetZCompLoc(GX_FALSE);
@@ -171,6 +191,11 @@ void SetUpMaterial(const MaterialSet::Material& material, const std::vector<Film
     GXSetTevKAlphaSel(stage, Constants::ForAlpha(usesModel ? constants.Add(opacity) : wanted == Alpha::One ? -1 : ownPart));
   }
   constants.Load();
+  constexpr int kMostPlaces = 8; // of textures in the chip
+  isShadowed = isShadowed && places < kMostPlaces;
+  if (isShadowed)
+    AddShadow(number, places);
+  GXSetNumChans(isShadowed ? 2 : 1);
   GXSetNumTevStages(static_cast<u8>(number));
   GXSetNumTexGens(static_cast<u8>(places));
 }

@@ -54,6 +54,15 @@ void DrawCharacterParts(const Character& character, const std::vector<Character:
   }
 }
 
+void DrawCharacterOutline(const Character& character, const std::vector<Character::Vertex>& vertices, const Matrix& view) {
+  if (vertices.empty())
+    return;
+  SetUpVertices(character, vertices);
+  LoadPlace(view, 0);
+  for (const Character::Piece& piece : character.pieces)
+    GXCallDisplayList(piece.commands.data(), static_cast<u32>(piece.commands.size()));
+}
+
 void DrawCharacter(const Character& character, const std::vector<Character::Vertex>& vertices,
                    const std::vector<Film>& textures, float degrees, float seconds) {
   Mtx view;

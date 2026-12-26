@@ -22,4 +22,7 @@ void DrawCharacter(const Character& character, const std::vector<Character::Vert
 void DrawCharacterParts(const Character& character, const std::vector<Character::Vertex>& vertices,
                         const std::vector<Film>& textures, std::span<const Matrix> views, bool transparent, float seconds);
 
+// Draws all of its parts with what the chip has been set up for, without their materials.
+void DrawCharacterOutline(const Character& character, const std::vector<Character::Vertex>& vertices, const Matrix& view);
+
 } // namespace vexxed

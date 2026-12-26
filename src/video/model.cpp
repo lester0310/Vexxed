@@ -5,6 +5,7 @@
 #include "fog.hpp"
 #include "lights.hpp"
 #include "material.hpp"
+#include "shadow.hpp"
 #include "view_area.hpp"
 
 #include <dolphin/gx.h>
@@ -16,6 +17,7 @@
 #include <cstring>
 #include <iterator>
 #include <optional>
+#include <ranges>
 #include <span>
 #include <utility>
 
@@ -55,6 +57,8 @@ struct View {
   ViewArea area;
   float opacity = 1;
   LevelLights::Chosen lights{};
+  std::optional<ViewArea> shadow{}; // if Vexx's shadow can fall on it: what his light sees
+  Matrix place = kNoChange;         // from the model to the level, for the shadow
 };
 using Views = std::vector<View>;
 
@@ -103,6 +107,7 @@ void DrawStrips(const Model& model, const std::vector<Film>& textures, std::span
   }
   static std::vector<std::uint8_t> commands; // keeps its memory for the next time
   std::optional<std::size_t> material, vertices;
+  bool isShadowed = false;
   const float opacity = views[0].opacity; // only what is drawn alone can have one
   for (const Model::Strips& strips : model.strips) {
     if ((opacity < 1 || model.materials[strips.material].blending == Model::Blending::Transparent) != transparent)
@@ -111,8 +116,10 @@ void DrawStrips(const Model& model, const std::vector<Film>& textures, std::span
       const View& view = views[i];
       if (!view.area.CanSee(strips.low, strips.high))
         continue;
-      if (material != strips.material)
-        SetUpMaterial(model.materials[strips.material], textures, seconds, opacity);
+      const bool inShadow = view.shadow && view.shadow->CanSee(strips.low, strips.high);
+      if (material != strips.material || isShadowed != inShadow)
+        SetUpMaterial(model.materials[strips.material], textures, seconds, opacity, inShadow);
+      isShadowed = inShadow;
       if (vertices != strips.vertices)
         SetUpVertices(model.vertices[strips.vertices], isCopied);
       material = strips.material;
@@ -132,6 +139,7 @@ void DrawSortedTriangles(const Model& model, const std::vector<Film>& textures, 
   if (model.triangles.empty() || !place.area.CanSee(model.trianglesLow, model.trianglesHigh))
     return;
   const Matrix& view = place.matrix;
+  const bool isShadowed = place.shadow && place.shadow->CanSee(model.trianglesLow, model.trianglesHigh);
   LoadPlace(view, 0);
   struct Item {
     float depth;
@@ -161,7 +169,7 @@ void DrawSortedTriangles(const Model& model, const std::vector<Film>& textures, 
     auto last = first;
     while (last != items.end() && last - first < kMostTriangles && last->triangle->material == material)
       ++last;
-    SetUpMaterial(model.materials[material], textures, seconds, place.opacity);
+    SetUpMaterial(model.materials[material], textures, seconds, place.opacity, isShadowed);
     GXSetCullMode(GX_CULL_NONE);
     GXBegin(GX_TRIANGLES, kFormat, static_cast<u16>((last - first) * 3));
     for (; first != last; ++first) {
@@ -202,8 +210,13 @@ void DrawAll(const std::vector<Drawn>& models, const std::vector<PlacedCharacter
     });
     for (auto first = visible.begin(); first != visible.end();) {
       const LevelLights::Chosen lights = first->lights;
-      auto last = std::stable_partition(first, visible.end(), [&](const View& view) { return view.lights == lights; });
-      last = first + std::min<std::ptrdiff_t>(last - first, kMostPlaces);
+      auto last = first + 1;
+      if (first->shadow) { // the chip can only find the place in the shadow for one of them
+        LoadShadowPlace(first->place);
+      } else {
+        last = std::stable_partition(first, visible.end(), [&](const View& view) { return view.lights == lights && !view.shadow; });
+        last = first + std::min<std::ptrdiff_t>(last - first, kMostPlaces);
+      }
       UseLights(lit, lights);
       DrawStrips(*model, *textures, {first, last}, false, isCopied, seconds);
       first = last;
@@ -253,6 +266,8 @@ void DrawAll(const std::vector<Drawn>& models, const std::vector<PlacedCharacter
     }
     const auto& [model, textures, lit] = models[item.model];
     UseLights(lit, item.view->lights);
+    if (item.view->shadow)
+      LoadShadowPlace(item.view->place);
     GXSetZMode(GX_TRUE, GX_LEQUAL, GX_FALSE);
     DrawStrips(*model, *textures, {item.view, 1}, true, false, seconds);
     DrawSortedTriangles(*model, *textures, *item.view, seconds);
@@ -302,6 +317,12 @@ void DrawModels(const std::vector<PlacedModel>& models, const std::vector<Placed
     Views& added = addViews(placed.places, placed.lit); // DrawStrips finds out which pieces can be seen
     for (std::size_t i = 0; i < std::min(added.size(), placed.opacities.size()); ++i)
       added[i].opacity = placed.opacities[i];
+    for (std::size_t i = 0; i < added.size(); ++i) {
+      added[i].place = placed.places[i];
+      added[i].shadow = ShadowArea(placed.places[i]);
+      if (added[i].shadow && !added[i].shadow->CanSee(placed.model.low, placed.model.high))
+        added[i].shadow.reset();
+    }
   }
   for (const PlacedCharacter& placed : characters) {
     // The box around the character as it is at this moment
@@ -315,6 +336,16 @@ void DrawModels(const std::vector<PlacedModel>& models, const std::vector<Placed
       }
     }
     std::erase_if(addViews(placed.places, LitKind::Character), [&](const View& view) { return !view.area.CanSee(low, high); });
+  }
+  if (everything && ShadowArea(kNoChange)) { // also prepare the materials for the shadow, in a corner of the screen
+    std::array<u32, 4> scissor;
+    GXGetScissor(&scissor[0], &scissor[1], &scissor[2], &scissor[3]);
+    GXSetScissor(0, 0, 1, 1);
+    std::vector<Views> shadowed(views.begin(), views.begin() + static_cast<std::ptrdiff_t>(models.size()));
+    for (View& one : std::views::join(shadowed))
+      one.shadow = ViewArea::Everything();
+    DrawAll(list, {}, shadowed, camera, seconds);
+    GXSetScissor(scissor[0], scissor[1], scissor[2], scissor[3]);
   }
   DrawAll(list, characters, views, camera, seconds);
 }

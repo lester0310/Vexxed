@@ -30,7 +30,7 @@ add_library(vexxed_archive STATIC
   src/creatures/creature.cpp src/creatures/creature_settings.cpp src/creatures/creatures.cpp
   src/files/animation.cpp src/files/bit_curve.cpp src/files/character.cpp src/files/collision.cpp src/files/compiled_text.cpp src/files/expression.cpp src/files/expression_names.cpp src/files/film.cpp src/files/font.cpp src/files/game_files.cpp src/files/game_text.cpp src/files/level.cpp src/files/level_music.cpp src/files/links.cpp src/files/materials.cpp src/files/model.cpp src/files/part_file.cpp src/files/particles.cpp src/files/paths.cpp
   src/files/sound.cpp src/files/texture.cpp src/files/trails.cpp src/files/tree_archive.cpp
-  src/game/level_effects.cpp src/game/level_fog.cpp src/game/level_lights.cpp src/game/level_links.cpp src/game/level_machines.cpp src/game/link_runner.cpp src/game/machine_formula.cpp src/game/path_follower.cpp src/game/screen_flash.cpp src/game/sky.cpp src/input/input_script.cpp
+  src/game/level_effects.cpp src/game/level_fog.cpp src/game/level_lights.cpp src/game/level_links.cpp src/game/level_machines.cpp src/game/link_runner.cpp src/game/machine_formula.cpp src/game/path_follower.cpp src/game/screen_flash.cpp src/game/shadows.cpp src/game/sky.cpp src/game/spot_shadows.cpp src/input/input_script.cpp
   src/particles/emitter_shape.cpp src/particles/formula.cpp src/particles/particle_library.cpp src/particles/particle_world.cpp src/particles/trail.cpp
   src/player/play.cpp src/player/vexx.cpp src/player/vexx_climbing.cpp src/player/vexx_poles.cpp src/player/vexx_attacks.cpp src/player/vexx_hurts.cpp src/player/vexx_swimming.cpp src/player/find_water.cpp src/player/vexx_modes.cpp src/player/poles.cpp src/player/wall_hands.cpp src/player/vexx_animator.cpp src/player/ledge_hands.cpp src/player/vexx_settings.cpp src/player/vexx_sounds.cpp
   src/video/camera_path.cpp src/video/flying_camera.cpp src/video/follow_camera.cpp src/video/frame_times.cpp src/video/material_steps.cpp src/video/view_area.cpp)
@@ -73,7 +73,7 @@ vexxed_target(vexxed_disc)
 target_link_libraries(vexxed_disc PUBLIC vexxed_archive PRIVATE aurora::dvd)
 
 # The game
-add_executable(vexxed src/main.cpp src/audio/sound_output.cpp src/input/camera_input.cpp src/video/camera.cpp src/video/character.cpp src/video/fog.cpp src/video/lights.cpp src/video/level_reactions.cpp src/video/material.cpp src/video/model.cpp
+add_executable(vexxed src/main.cpp src/audio/sound_output.cpp src/input/camera_input.cpp src/video/camera.cpp src/video/character.cpp src/video/fog.cpp src/video/lights.cpp src/video/level_reactions.cpp src/video/material.cpp src/video/model.cpp src/video/shadow.cpp
   src/video/particle_effects.cpp src/video/picture.cpp src/video/screenshot.cpp src/video/text.cpp)
 vexxed_target(vexxed)
 target_compile_definitions(vexxed PRIVATE VEXXED_VERSION="${PROJECT_VERSION}")
@@ -92,7 +92,7 @@ if (VEXXED_GAME_CODE)
 endif ()
 
 enable_testing()
-foreach (test tree_archive texture film font game_text model character animation level flying_camera collision movement poles water frame_times view_area sound particles formula particle_world trail expression face mixer sound_player level_music vexx_sounds links link_runner level_effects level_links machines level_sounds screen_flash sky level_fog level_lights input_script camera_path material_steps creatures)
+foreach (test tree_archive texture film font game_text model character animation level flying_camera collision movement poles water frame_times view_area sound particles formula particle_world trail expression face mixer sound_player level_music vexx_sounds links link_runner level_effects level_links machines level_sounds screen_flash sky level_fog level_lights shadows input_script camera_path material_steps creatures)
   add_executable(${test}_test tests/${test}_test.cpp)
   vexxed_target(${test}_test)
   target_link_libraries(${test}_test PRIVATE vexxed_archive)

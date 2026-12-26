@@ -136,6 +136,7 @@ float LevelTuning::Factor() const {
 }
 
 void LevelLights::Add(const LevelLight& light, const Vector& position, float size, bool isOn) {
+  m_hasLights = true;
   if (isOn && m_lights.size() < std::numeric_limits<std::uint8_t>::max())
     m_lights.push_back({light, position, std::fabs(size) / 2});
 }
@@ -187,6 +188,32 @@ LevelLights::ForChip LevelLights::Get(LitKind kind, std::size_t number) const {
   const float fading = light.kind == LevelLight::Kind::Point ? 19 / reach : 0; // a 20th is left at the end
   // The original also adds the place of the object, which makes no difference that can be seen.
   return {isFar ? position * kFar : position, Bytes(color), constant, constant * fading};
+}
+
+// CLightManager::GetPrimaryLightNearPoint
+std::optional<Vector> LevelLights::ShadowSource(const Vector& point) const {
+  using namespace vector_math;
+  if (!m_hasLights)
+    return std::nullopt;
+  constexpr float kFar = 100;
+  Vector sum{};
+  float total = 0;
+  for (const auto& [light, position, reach] : m_lights) {
+    float weight = (light.color[0] + light.color[1] + light.color[2]) * light.strength;
+    if (light.kind == LevelLight::Kind::Point) {
+      const Vector away = position - point;
+      const float distance = std::max(Dot(away, away) - 1, 0.0f);
+      if (reach <= 0 || distance >= reach * reach)
+        continue;
+      const float t = 1 - distance / (reach * reach);
+      weight *= (((14.222f * t - 23.1111f) * t + 8.8888f) * t + 1) * t;
+    }
+    if (weight <= 0)
+      continue;
+    sum = sum + (light.kind == LevelLight::Kind::Directional ? position * kFar + point : position) * weight;
+    total += weight;
+  }
+  return total > 0 ? sum * (1 / total) : Vector{0, 100, 0};
 }
 
 // CPS2MaterialManager::ActivateLights
