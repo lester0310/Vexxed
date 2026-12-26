@@ -347,6 +347,9 @@ private:
         object.rope->Apply(*settings);
       object.harm.Apply(*settings);
       object.bounce.Apply(*settings);
+      object.lock.Apply(*settings);
+      constexpr std::uint32_t kUsable = 2;
+      object.isUsable = (static_cast<std::uint32_t>(std::clamp(ReadNumber(*settings, "a_fl", 0), 0.0, 4294967295.0)) & kUsable) != 0;
       Apply(*settings, object.own);
       path.Apply(*settings);
       object.shadow.Apply(*settings);

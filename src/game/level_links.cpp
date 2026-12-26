@@ -212,6 +212,9 @@ LevelLinks::LevelLinks(const LinkedLevel& level, std::uint32_t seed, SavedValues
       m_historyObjects.push_back(i);
     if (has(CauseKind::ControllerButton))
       m_buttonObjects.push_back(i);
+    if (from.isUsable)
+      m_usables.push_back(i);
+    object.lock = from.lock;
     const auto shape = type.code == "BoxRegion" || type.code == "SplitRegion" ? Region::Shape::Box :
                        type.code == "SphereRegion" ? Region::Shape::Sphere : Region::Shape::Cylinder;
     if (shape != Region::Shape::Cylinder || type.code == "CylinderRegion") // TODO: ComplexRegion has the shape of its model
@@ -941,6 +944,10 @@ void LevelLinks::Apply(std::size_t self, const LinkEvent& event, std::size_t tar
       return SetTimer(target, parameters);
     case EventKind::StopTimer:
       object.timer = 0;
+      return;
+    case EventKind::KeySequence:
+      if (object.lock.Change(parameters.Bits("a"), parameters.Text("s")))
+        Handle(target, CauseKind::KeySequence);
       return;
     case EventKind::Counter:
       return ChangeCounter(target, parameters);

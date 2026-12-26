@@ -182,6 +182,8 @@ public:
   void ChangeVexxMode(std::string_view from, std::string_view to, Output& output);
   // An event of the links that belong to his modes. They are followed where his animations are, and the level only does what concerns it.
   void HappenToVexx(const LinkEvent& event, Output& output);
+  // Vexx, who looks along `forward`, uses the thing before him. False: there is none
+  bool Use(const Vector& position, const Vector& forward, Output& output);
   // Whether the player moves Vexx. A scene can take the controller away from him, let another object listen to it, or hide him.
   bool VexxListens() const { return m_vexx.object == kNone || (m_objects[m_vexx.object].listens && !m_isVexxHidden); }
   // A heart that he has taken opens the menu that saves the game. The one in the first level disappears before that. True once.
@@ -287,6 +289,7 @@ private:
     std::vector<std::size_t> carried; // objects that are fixed to this one
     bool isPlacing = false;
     bool listens = false; // to a controller
+    KeyLock lock;
     LinkedLevel::OwnValue own;
     float gravity = 0;
     std::size_t spawned = kNone; // the last object that it has made
@@ -460,7 +463,7 @@ private:
   std::size_t m_advancing = kNone; // whose waiting events happen now
   std::vector<Region> m_regions;
   std::vector<std::size_t> m_pickups, m_spares;
-  std::vector<std::size_t> m_dayObjects, m_historyObjects, m_buttonObjects;
+  std::vector<std::size_t> m_dayObjects, m_historyObjects, m_buttonObjects, m_usables;
   Buttons m_buttons;
   Output::VexxOrder m_order; // since the last frame
   std::vector<Platform> m_platforms;

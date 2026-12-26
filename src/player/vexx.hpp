@@ -113,6 +113,8 @@ public:
   void BreakFree();
   bool IsHanging() const { return action == Action::LedgeHang || action == Action::ShimmyLeft || action == Action::ShimmyRight; }
   bool CanBeHurt() const;
+  // The button for attacks uses something instead, if it stands before him
+  bool CanUse() const { return onGround && (action == Action::Idle || action == Action::Move || action == Action::Crouch); }
   void Protect(bool isProtected) { m_isProtected = isProtected; } // a link does this, for example in water that is too cold for others
   float UnhurtableFor() const { return IsDying() ? 0 : m_unhurtable; } // seconds after a hit
   // He shows the heart that he has taken for some seconds, and nothing can happen to him. At the end he becomes very small.

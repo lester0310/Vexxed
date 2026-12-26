@@ -2253,6 +2253,7 @@ void MoveVexx(Scene& scene, const vexxed::CameraControls& controls, float passed
   if (controls.claws)
     PressClaws(scene);
   play.SetBurning(scene.reactions && scene.reactions->Links().Saved(kGameValues, kClawsBurn) != 0);
+  const bool uses = controls.attack && scene.reactions && scene.PlayerMovesVexx() && play.Get().CanUse() && scene.reactions->Use(play.Get().position, play.Get().Forward());
   // Keys are pressed fully or not at all. This is a speed between walking and jogging.
   const float strength = controls.slowly ? 0.75f : 1;
   // Two keys at once are not more than one.
@@ -2260,7 +2261,7 @@ void MoveVexx(Scene& scene, const vexxed::CameraControls& controls, float passed
   {
     const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Movement);
     play.Update(settings, scene.solids, {controls.right / length, controls.forward / length, controls.jump, controls.jumpHeld,
-                controls.crouchHeld, controls.attack, controls.attackHeld, controls.swim},
+                controls.crouchHeld, controls.attack && !uses, controls.attackHeld && !uses, controls.swim},
                 {controls.turnRight, controls.turnUp, controls.degreesRight, controls.degreesUp}, passed);
   }
   const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Animation);

@@ -77,6 +77,28 @@ static void TestButtonsAndFocus() {
   CHECK(menu.log.sounds[1] == 1 && menu.log.sounds[2] == 1 && menu.log.sounds[3] == 0); // the controller went along
 }
 
+// The chest in the Leviathan: Vexx uses it, and three buttons one after the other open it.
+static void TestLock() {
+  Menu menu;
+  const auto key = [](std::uint32_t button, const std::string& name) { return LinkOf(Pressed(button), {To("KeySeq.", 1, {Value("a", 1), Words("s", name)})}); };
+  LinkedLevel::Object& chest = menu.Add({LinkOf(Cause("PlUse"), {To("Controller", 1, {Value("tact", 1)})}), key(kA, "A"), key(kB, "B"),
+                                         LinkOf(Cause("KeySeq", {Value("c", 1)}), {To("Play sound", 1)})});
+  chest.isUsable = true;
+  chest.lock.Apply(Group("actor_variables", {Value("a_ksk", 1), Words("a_ks", "A B A")}));
+  chest.position = {0, 0, 5};
+  menu.Step(kA);
+  CHECK(!menu.links->Use({0, 0, 0}, {0, 0, 1}, menu.log));  // too far away
+  CHECK(!menu.links->Use({0, 0, 3}, {0, 0, -1}, menu.log)); // behind him
+  CHECK(menu.links->Use({0, 0, 3}, {0, 0, 1}, menu.log));
+  for (const std::uint32_t button : {kB, kA, kB})
+    menu.Step(button);
+  CHECK(menu.log.sounds[1] == 0);
+  menu.Step(kA);
+  CHECK(menu.log.sounds[1] == 1); // the last three count
+  menu.Step(kA);
+  CHECK(menu.log.sounds[1] == 1);
+}
+
 static void TestGroups() {
   Menu menu;
   menu.Add({LinkOf(Cause("Setup"), {To("Group.", 1, {Value("a", 32), Value("g", 20)}), To("Group.", 1, {Value("a", 2), Value("g", 30)})}),
@@ -155,6 +177,7 @@ static void TestNewGame() {
 int main() {
   TestButtonsAndFocus();
   TestGroups();
+  TestLock();
   TestPages();
   TestMemoryCard();
   TestNewGame();
