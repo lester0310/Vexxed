@@ -46,6 +46,7 @@ public:
     // The animation of an object strikes. `place`: that of the hot point which the event names
     std::function<void(std::size_t object, const LinkEvent&, const Matrix& place)> strike{};
     LevelLinks::Output* menus = nullptr; // gets what only menus can do; must stay where it is
+    std::function<void(const LevelLinks::Output::VexxOrder&)> orderVexx{};
     std::function<void(std::size_t object, const LinkEvent&)> direct{}; // see LevelLinks::Output
   };
   struct Vexx {
@@ -135,6 +136,10 @@ private:
   void PlayMovie(std::size_t object, const std::string& name, float volume) override {
     if (m_scene.menus)
       m_scene.menus->PlayMovie(object, name, volume);
+  }
+  void OrderVexx(const VexxOrder& order) override {
+    if (m_scene.orderVexx)
+      m_scene.orderVexx(order);
   }
   void Direct(std::size_t object, const LinkEvent& event) override {
     if (m_scene.direct)

@@ -19,6 +19,7 @@
 #include "game/machine_formula.hpp"
 #include "game/path_follower.hpp"
 
+#include <optional>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -56,6 +57,7 @@ public:
     std::size_t object = kNone;
     Vector middle{};
     Matrix place = kNoChange;
+    Vector velocity{};
     std::size_t ground = kNone; // on what he stands
     std::vector<Touch> touches; // what his body touches, also the ground
   };
@@ -109,6 +111,15 @@ public:
     // The movie with this name begins; empty: the one that plays ends
     virtual void PlayMovie(std::size_t, const std::string& /*name*/, float /*volume*/) {}
     virtual void UseMemoryCard(std::size_t, const LinkEvent&) {}
+    // Puts Vexx somewhere: after a fall, or through a door. `degrees` as for objects: 0 looks towards smaller z.
+    struct VexxOrder {
+      std::optional<Vector> position; // of his middle
+      std::optional<float> degrees;
+      std::array<std::optional<float>, 3> speed; // to his right, up, and backwards
+      bool isHeld = false;                       // he stays where he is, even in the air
+      bool IsEmpty() const { return !position && !degrees && !speed[0] && !speed[1] && !speed[2] && !isHeld; }
+    };
+    virtual void OrderVexx(const VexxOrder&) {}
     // For scenes: the events "Camera", "jmsg" (a text) and "jhud" (bars above and below the picture)
     virtual void Direct(std::size_t, const LinkEvent&) {}
   };
@@ -281,7 +292,8 @@ private:
   void Disconnect(std::size_t source, std::size_t target, const LinkParameters& parameters);
   void Attach(std::size_t source, std::size_t target, const LinkParameters& parameters);
   void Detach(std::size_t object);
-  void MoveVexx();
+  void ReadVexx(); // his place, before the links change it
+  void ApplyToVexx(const LinkEvent& event);
   void FollowOther(std::size_t object); // takes the place that belongs to it on the object to which it is fixed
   void AdvanceDrives(std::size_t object, float seconds);
   std::optional<MachineFormula::Input> ReadInput(std::size_t object, const Drive& drive, int channel) const;
@@ -317,6 +329,7 @@ private:
   std::vector<Region> m_regions;
   std::vector<std::size_t> m_dayObjects, m_historyObjects, m_buttonObjects;
   Buttons m_buttons;
+  Output::VexxOrder m_order; // since the last frame
   std::size_t m_focus = kNone;
   int m_language = 2; // British
   const SavedValues* m_firstValues = nullptr;

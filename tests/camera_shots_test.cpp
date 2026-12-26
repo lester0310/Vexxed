@@ -147,7 +147,7 @@ static void TestVexxMoves() {
             LinkOf(Cause("ParentModeChange", {Words("new", "pulse_jump")}), {To("Turn invisible", 3, 0)})});
   film.Add();
   film.Run(0.1f);
-  film.vexx.place[0][3] = 5;
+  film.vexx.place[0][3] = film.vexx.middle[0] = 5;
   film.Run(0.1f);
   CHECK(Near(film.links->Get(2).position, {5, 0, 0})); // it goes with him
   film.links->ChangeVexxMode("run", "jump", film);

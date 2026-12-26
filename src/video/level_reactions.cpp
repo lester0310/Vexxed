@@ -147,6 +147,7 @@ void LevelReactions::Update(float passed, const Vexx* vexx, float day) {
     m_visitor.object = vexx->object;
     m_visitor.middle = vexx->body.position;
     m_visitor.place = vexx->place;
+    m_visitor.velocity = vexx->body.velocity;
     FindTouches(vexx->body, m_visitor);
   }
   m_links.Update(passed, vexx ? &m_visitor : nullptr, day, *this);

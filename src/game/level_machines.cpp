@@ -77,7 +77,6 @@ bool LevelLinks::Handles(std::size_t self, const LinkEvent& event, std::size_t t
   if (event.kind == EventKind::Move || event.kind == EventKind::Turn)
     StartMotion(self, event, source, target);
   else if (event.kind == EventKind::MachineConnect && target == m_vexx.object && event.parameters.Integer("a") == 4) {
-    MoveVexx();
     Attach(source, target, event.parameters); // the source to him
   } else if (source == m_vexx.object || target == m_vexx.object || m_objects[source].state.isRemoved)
     return true; // TODO: what carries him without being the ground
@@ -295,14 +294,41 @@ void LevelLinks::Attach(std::size_t source, std::size_t target, const LinkParame
   from.carried.push_back(target);
 }
 
-// Sets his place, for what is fixed to him
-void LevelLinks::MoveVexx() {
+// His angles as those of an object, which looks towards smaller z
+void LevelLinks::ReadVexx() {
   Object& vexx = m_objects[m_vexx.object];
-  vexx.state.position = {m_vexx.place[0][3], m_vexx.place[1][3], m_vexx.place[2][3]};
-  vexx.state.degrees = DegreesOf(m_vexx.place);
-  vexx.state.place = m_vexx.place;
+  const Matrix& place = m_vexx.place;
+  vexx.state.position = m_vexx.middle;
+  vexx.state.degrees = {0, std::remainder(std::atan2(place[0][2], place[2][2]) * (180 / 3.14159265f) - 180, 360.0f), 0};
+  vexx.state.place = PlaceObject(vexx.state.position, vexx.state.degrees, kFullSize);
   for (const std::size_t other : vexx.carried)
     SetPlace(other);
+}
+
+// What links may do with him. All else would take him away from the player.
+void LevelLinks::ApplyToVexx(const LinkEvent& event) {
+  const LinkParameters& parameters = event.parameters;
+  State& state = m_objects[m_vexx.object].state;
+  constexpr std::uint32_t kRendered = 64;
+  switch (event.kind) {
+    case EventKind::Set:
+      state.isRendered = (state.isRendered || (parameters.Bits("on") & kRendered) != 0) && (parameters.Bits("off") & kRendered) == 0;
+      break;
+    case EventKind::Hold:
+      Hold(m_vexx.object, static_cast<float>(std::clamp(parameters.Number("p1f"), -1.0, 1e6)));
+      break;
+    case EventKind::Release:
+      Hold(m_vexx.object, 0);
+      break;
+    case EventKind::ChangeChannel: {
+      const int channel = parameters.Integer("tach") + 1;
+      if ((channel >= kX && channel < kLocalX + 3) || channel == kAngleX + 1 || channel == kOpacity || (channel >= kLocalSpeedX && channel < kLocalSpeedX + 3))
+        ChangeChannel(m_vexx.object, parameters);
+      break;
+    }
+    default:
+      break;
+  }
 }
 
 // CActor::HandleModeChange
@@ -351,8 +377,8 @@ void LevelLinks::StartMotion(std::size_t self, const LinkEvent& event, std::size
   const auto find = [&](int who) { return who == 1 ? source : who == 2 ? target : who == 3 ? self : who == 6 ? m_vexx.object : kNone; };
   const std::size_t object = find(parameters.Integer("m") + 1);
   const int kind = parameters.Integer("k");
-  // TODO: Vexx himself, those who get faster on their way (3), and the owners of objects
-  if (object == kNone || object == m_vexx.object || m_objects[object].state.isRemoved || kind < 0 || kind > 2)
+  // TODO: those who get faster on their way (3), and the owners of objects
+  if (object == kNone || m_objects[object].state.isRemoved || kind < 0 || kind > 2)
     return;
   Motion motion;
   motion.isTurn = event.kind == EventKind::Turn;

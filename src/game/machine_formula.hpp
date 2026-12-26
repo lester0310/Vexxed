@@ -17,7 +17,7 @@ namespace vexxed {
 
 // CMachinePartFormula::OutputChannelType in machine_parts.hpp; the numbers of TaCh + 1. Each X is followed by Y and Z.
 namespace output_channel {
-enum : int { kX = 1, kLocalX = 4, kAngleX = 7, kSpinX = 10, kScaleX = 13, kScale = 16, kOpacity = 18, kMoveX = 54 };
+enum : int { kX = 1, kLocalX = 4, kAngleX = 7, kSpinX = 10, kScaleX = 13, kScale = 16, kOpacity = 18, kLocalSpeedX = 22, kMoveX = 54 };
 }
 
 class MachineFormula {

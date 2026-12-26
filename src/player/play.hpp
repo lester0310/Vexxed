@@ -26,6 +26,10 @@ public:
   // The ground under him, or what he holds on to, has moved like this, and takes him along, and the camera too.
   void Carry(const Matrix& change);
 
+  // Links put him somewhere, or turn him (`yaw` in radians). Far away, the camera begins anew behind him.
+  void Put(const Vector& position, float yaw);
+  void SetSpeed(const Vector& speed) { m_vexx.velocity = speed; }
+
   // What he began to do in the last Update, in order. There can be several, or none.
   struct Change {
     Vexx::Action from, to;
