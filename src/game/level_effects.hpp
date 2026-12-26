@@ -79,6 +79,7 @@ struct LinkedLevel {
     std::optional<TextPart> creature = {}; // the settings that only this creature has
     std::optional<TextPart> widget = {};   // those that only this widget has
     std::optional<int> counters = {};      // how many it has, if that is not as in its type
+    int group = 0; // that the event "Group." shows and hides together; 0: none
     std::uint32_t pathId = 0; // of the path that it follows from the start; 0: none
   };
 

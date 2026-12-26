@@ -115,6 +115,11 @@ bool LinkRunner::Fits(const LinkCause& cause, const LinkTrigger& trigger, LinkHo
       fits = (any == 0 || (trigger.bits & any) != 0) && (trigger.bits & all) == all;
       break;
     }
+    case CauseKind::MemoryUnit: { // `bits`: what was done, `value`: how it ended
+      const std::uint32_t actions = cause.parameters.Bits("c"), results = cause.parameters.Bits("s");
+      fits = (actions == 0 || (actions & trigger.bits) != 0) && (results == 0 || (results & static_cast<std::uint32_t>(trigger.value)) != 0);
+      break;
+    }
     case CauseKind::Focus:
       fits = cause.parameters.Bits("c") == 0 || (cause.parameters.Bits("c") & trigger.bits) != 0;
       break;

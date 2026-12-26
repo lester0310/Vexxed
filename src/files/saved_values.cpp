@@ -20,9 +20,9 @@ std::optional<int> ReadNumber(std::string_view text) {
 
 } // namespace
 
-std::map<int, int> ParseSavedValues(const std::vector<std::uint8_t>& file) {
+SavedValueList ParseSavedValues(const std::vector<std::uint8_t>& file) {
   const std::string_view all(reinterpret_cast<const char*>(file.data()), file.size());
-  std::map<int, int> values;
+  SavedValueList values;
   std::optional<int> key;
   for (std::size_t start = 0; start < all.size();) {
     const std::size_t end = std::min(all.find('\n', start), all.size());
@@ -37,9 +37,11 @@ std::map<int, int> ParseSavedValues(const std::vector<std::uint8_t>& file) {
     if (name == "key") {
       key = ReadNumber(line.substr(equals + 1));
     } else if (name == "value" && key) {
-      const std::size_t open = line.rfind('<');
-      if (const auto value = open == std::string_view::npos ? std::nullopt : ReadNumber(line.substr(open + 1)); value && *value != 0)
-        values.emplace(*key, *value);
+      std::string text(line);
+      std::transform(text.begin(), text.end(), text.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+      const std::size_t open = text.rfind('<');
+      const auto first = open == std::string::npos ? std::nullopt : ReadNumber(std::string_view(text).substr(open + 1));
+      values[*key] = {first.value_or(0), text.find("(save)") != std::string::npos};
       key.reset();
     }
   }

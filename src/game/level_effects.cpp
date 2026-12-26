@@ -227,6 +227,7 @@ private:
         object.creature = *settings;
       if (type->shared->widget)
         object.widget = *settings;
+      object.group = static_cast<int>(std::clamp(ReadNumber(*settings, "a_gn", 0), 0.0, 255.0));
       if (settings->Find("counters"))
         object.counters = static_cast<int>(std::clamp(ReadNumber(*settings, "counters", 0), 0.0, 1000.0));
     }

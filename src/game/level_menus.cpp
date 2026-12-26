@@ -187,6 +187,27 @@ void LevelLinks::CopyHistory(const LinkParameters& parameters) {
     SetHistory(to, target + item - first, History(from, item), false);
 }
 
+void LevelLinks::ResetHistory(const std::string& file, int item, bool isQuiet) {
+  const auto first = [&](int number) {
+    if (!m_firstValues)
+      return 0;
+    const auto found = m_firstValues->find({file, number});
+    return found == m_firstValues->end() ? 0 : found->second;
+  };
+  if (item != 0)
+    return SetHistory(file, item, first(item), isQuiet);
+  std::vector<int> items; // SetHistory may change the list
+  for (const auto& [key, value] : m_history)
+    if (key.first == file)
+      items.push_back(key.second);
+  if (m_firstValues)
+    for (const auto& [key, value] : *m_firstValues)
+      if (key.first == file && !m_history.contains(key))
+        items.push_back(key.second);
+  for (const int number : items)
+    SetHistory(file, number, first(number), isQuiet);
+}
+
 // CCalculatorLinkEvent: a formula such as "m2 = X+1-m1". It is short and seldom used, so it is read each time.
 namespace {
 

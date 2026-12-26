@@ -15,8 +15,9 @@ constexpr int kFramesInFlight = 4;
 
 } // namespace
 
-Menus::Menus(GameFiles& files, ParticleEffects::Files effectFiles, SoundPlayer* sounds, Program program)
-    : m_files(files), m_effectFiles(std::move(effectFiles)), m_sounds(sounds), m_program(std::move(program)) {}
+Menus::Menus(GameFiles& files, ParticleEffects::Files effectFiles, SoundPlayer* sounds, SavedGames savedGames, Program program)
+    : saved(savedGames.FirstValues()), m_files(files), m_effectFiles(std::move(effectFiles)), m_sounds(sounds), m_program(std::move(program)),
+      m_savedGames(std::move(savedGames)), m_firstValues(saved) {}
 
 bool Menus::IsMenu(const LinkedLevel& level) {
   bool hasScreen = false;
@@ -62,10 +63,7 @@ void Menus::Load(const std::string& level, const std::string& entrance) {
     else if (!name.empty())
       m_movieEnded = true; // as if it were very short
   };
-  host.useMemoryCard = [this](MenuScreen& screen, const LinkEvent& event) {
-    if (m_program.useMemoryCard)
-      m_program.useMemoryCard(screen, event);
-  };
+  host.useMemoryCard = [this](MenuScreen&, const LinkEvent& event) { m_cardEvents.push_back(event); };
   auto screen = MenuScreen::Load(level, m_files, m_effectFiles, m_sounds, saved, language, std::move(host), error);
   if (!screen) {
     std::fprintf(stderr, "WARNING: The menu %s cannot be opened: %s\n", level.c_str(), error.c_str());
@@ -73,6 +71,7 @@ void Menus::Load(const std::string& level, const std::string& entrance) {
   }
   std::printf("Menu %s\n", level.c_str());
   std::fflush(stdout);
+  screen->Links().SetFirstValues(&m_firstValues);
   m_screens.push_back(std::move(screen));
   m_isNew = true;
 }
@@ -140,6 +139,18 @@ void Menus::Update(float seconds, const LevelLinks::Buttons& buttons) {
   if (!m_screens.empty()) {
     MenuScreen& top = *m_screens.back();
     top.ShareSaved(saved);
+    for (const LinkEvent& event : std::exchange(m_cardEvents, {})) { // of the last frame; a memory card also takes a moment
+      const auto answer = m_savedGames.Handle(event.parameters, saved);
+      top.ShareSaved(saved);
+      if (!answer)
+        continue;
+      LinkTrigger trigger;
+      trigger.kind = CauseKind::MemoryUnit;
+      trigger.bits = answer->action;
+      trigger.value = static_cast<int>(answer->result);
+      top.TellAll(trigger);
+      KeepSaved(top);
+    }
     top.Update(seconds, buttons);
     KeepSaved(top);
   }

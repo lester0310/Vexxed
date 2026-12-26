@@ -68,12 +68,13 @@ public:
     float hiddenFor = 0; // seconds; below 0 until something shows it
     float heldFor = 0;   // seconds in which it does not go to other places; below 0 until something releases it
     bool isRendered = true, showsEffects = true, isSolid = true, isRemoved = false;
+    bool isGroupShown = true, isGroupRunning = true;
     bool isOn = true;
     std::string_view mode; // what it does; empty: nothing special
 
     bool IsActive() const { return !isRemoved && hiddenFor == 0; }
-    bool IsDrawn() const { return IsActive() && isRendered && opacity > 0; }
-    bool ShowsEffects() const { return IsActive() && showsEffects; }
+    bool IsDrawn() const { return IsActive() && isRendered && isGroupShown && opacity > 0; }
+    bool ShowsEffects() const { return IsActive() && showsEffects && isGroupShown; }
     bool IsSolid() const { return IsActive() && isSolid; }
   };
 
@@ -132,6 +133,8 @@ public:
   // 1 American, 2 British, 3 French, 4 German, 5 Japanese, 6 Spanish, 7 Italian: game_language_settings.cpp
   int Language() const { return m_language; }
   void SetLanguage(int language) { m_language = language; }
+  // What the saved values are in a new game. They must stay where they are.
+  void SetFirstValues(const SavedValues* values) { m_firstValues = values; }
   // The animation of an object went on, in seconds. For those in LinkedLevel::Type::links.timed; call it after Update.
   void Animate(std::size_t object, std::string_view file, float from, float to, Output& output);
 
@@ -284,6 +287,8 @@ private:
   bool FitsButtons(const LinkParameters& cause) const;
   std::optional<bool> HoldsForConsole(const LinkCondition& condition) const;
   void SetHistory(const std::string& file, int item, int value, bool isQuiet);
+  void ChangeGroup(const LinkParameters& parameters, std::size_t target);
+  void ResetHistory(const std::string& file, int item, bool isQuiet); // item 0: the whole file
 
   bool Contains(const Region& region, const Vector& point, int depth) const;
   int History(const std::string& file, int item) const;
@@ -298,6 +303,7 @@ private:
   Buttons m_buttons;
   std::size_t m_focus = kNone;
   int m_language = 2; // British
+  const SavedValues* m_firstValues = nullptr;
   SavedValues m_history;
   std::array<float, 9> m_calculator{}; // M1 to M9
   std::minstd_rand m_random;

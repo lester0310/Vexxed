@@ -468,7 +468,7 @@ void LevelLinks::UpdateObject(std::size_t object, float seconds) {
     next.hiddenFor = std::max(next.hiddenFor - seconds, 0.0f);
     ChangeState(object, next);
   }
-  if (!one.state.IsActive())
+  if (!one.state.IsActive() || !one.state.isGroupRunning)
     return;
   if (one.state.heldFor > 0 && (one.state.heldFor -= seconds) <= 0)
     Hold(object, 0);
@@ -641,6 +641,9 @@ void LevelLinks::Apply(std::size_t self, const LinkEvent& event, std::size_t tar
   if (target == m_vexx.object) // the others would take him away from the player
     return;
 
+  if (event.kind == EventKind::Group)
+    return ChangeGroup(parameters, target);
+
   State next = object.state;
   switch (event.kind) {
     case EventKind::Hide: {
@@ -765,6 +768,30 @@ void LevelLinks::Reset(std::size_t object) {
   Handle(object, CauseKind::WasReset);
 }
 
+// CActorGroupLinkEvent. The original loads and frees models with it too, which the port does not need.
+// TODO: the groups of objects that a list of its own holds ("fragment") have a name instead of a number.
+void LevelLinks::ChangeGroup(const LinkParameters& parameters, std::size_t target) {
+  int group = parameters.Integer("g");
+  if (group == 0) { // then as text, or it is the name of the target
+    const std::string& text = parameters.Text("g");
+    const std::string& name = text.empty() ? m_level.objects[target].name : text;
+    const auto [end, error] = std::from_chars(name.data(), name.data() + name.size(), group);
+    if (error != std::errc() || end != name.data() + name.size() || group == 0)
+      return;
+  }
+  const std::uint32_t actions = parameters.Bits("a");
+  for (std::size_t i = 0; i < m_objects.size(); ++i) {
+    if (m_level.objects[i].group != group || m_objects[i].state.isRemoved)
+      continue;
+    State next = m_objects[i].state;
+    if ((actions & (5 | 10 | 128)) != 0)
+      next.isGroupRunning = (actions & 128) == 0 && (actions & 5) != 0;
+    if ((actions & (17 | 34 | 128)) != 0)
+      next.isGroupShown = (actions & 128) == 0 && (actions & 17) != 0;
+    ChangeState(i, next);
+  }
+}
+
 void LevelLinks::SetTimer(std::size_t object, const LinkParameters& parameters) {
   constexpr float kLeast = 0.0001f;
   const float seconds = static_cast<float>(parameters.Number("t"));
@@ -853,6 +880,8 @@ void LevelLinks::ChangeMode(std::size_t object, const LinkParameters& parameters
 void LevelLinks::ChangeHistory(const LinkParameters& parameters) {
   const std::string file = SavedName(parameters.Text("hstf"));
   const int item = parameters.Integer("itm"), change = parameters.Integer("val"), action = parameters.Integer("fnc");
+  if (action == 2 && !file.empty())
+    return ResetHistory(file, item, (parameters.Bits("f") & 1) != 0);
   if (file.empty() || item == 0) // the item of the object itself is not known
     return;
   const int value = History(file, item);
@@ -861,8 +890,8 @@ void LevelLinks::ChangeHistory(const LinkParameters& parameters) {
     m_calculator[static_cast<std::size_t>(action - 3)] = static_cast<float>(value);
   else if (action >= 8 && action <= 12)
     SetHistory(file, item, static_cast<int>(std::lround(std::clamp(m_calculator[static_cast<std::size_t>(action - 8)], -1e9f, 1e9f))), isQuiet);
-  else if (action <= 2) // TODO: 2 sets it to what it is in a new game
-    SetHistory(file, item, action == 0 ? change : action == 1 ? value + change : 0, isQuiet);
+  else if (action == 0 || action == 1)
+    SetHistory(file, item, action == 0 ? change : value + change, isQuiet);
 }
 
 void LevelLinks::SetHistory(const std::string& file, int item, int value, bool isQuiet) {

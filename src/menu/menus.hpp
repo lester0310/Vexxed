@@ -8,6 +8,7 @@
 #pragma once
 
 #include "menu/menu_screen.hpp"
+#include "menu/saved_games.hpp"
 
 #include <functional>
 #include <memory>
@@ -25,11 +26,10 @@ public:
   // What the program does for the menus. Any of them may be empty.
   struct Program {
     std::function<void(const std::string& name, float volume)> playMovie; // it must call EndMovie at its end; empty name: stop it
-    std::function<void(MenuScreen&, const LinkEvent&)> useMemoryCard;
   };
 
   // `files` and `sounds` must stay where they are. `sounds`: null if it is silent
-  Menus(GameFiles& files, ParticleEffects::Files effectFiles, SoundPlayer* sounds, Program program);
+  Menus(GameFiles& files, ParticleEffects::Files effectFiles, SoundPlayer* sounds, SavedGames savedGames, Program program);
 
   // Whether this level consists of widgets. Others are worlds, also the one behind the main menu.
   static bool IsMenu(const LinkedLevel& level);
@@ -54,6 +54,7 @@ public:
   // Of the whole game. The menus change them, and so do levels.
   LevelLinks::SavedValues saved;
   int language = 2; // see LevelLinks::Language
+  const LevelLinks::SavedValues& FirstValues() const { return m_firstValues; }
   const MenuScreen* Top() const { return m_screens.empty() ? nullptr : m_screens.back().get(); }
 
 private:
@@ -80,6 +81,9 @@ private:
   ParticleEffects::Files m_effectFiles;
   SoundPlayer* m_sounds;
   Program m_program;
+  SavedGames m_savedGames;
+  LevelLinks::SavedValues m_firstValues;
+  std::vector<LinkEvent> m_cardEvents;
   ForWorldOutput m_forWorld{*this};
   std::vector<std::unique_ptr<MenuScreen>> m_screens;
   std::vector<std::pair<std::unique_ptr<MenuScreen>, int>> m_closed; // the graphics may still need them for so many frames

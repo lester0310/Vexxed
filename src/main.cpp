@@ -56,6 +56,9 @@
 #include <dolphin/vi.h>
 #include <dolphin/gx/GXAurora.h>
 
+#include <SDL3/SDL_filesystem.h>
+#include <SDL3/SDL_stdinc.h>
+
 #include <algorithm>
 #include <array>
 #include <chrono>
@@ -64,6 +67,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <map>
+#include <filesystem>
 #include <fstream>
 #include <functional>
 #include <iterator>
@@ -147,6 +151,7 @@ struct Options {
   std::string input;      // a file with the input, instead of the player
   std::optional<vexxed::Level::Start> from; // where Vexx starts, instead of the start of the level
   std::string entrance;   // the name of the object where he starts; empty: the start of the level
+  std::string saves;      // the folder of the saved games; empty: the usual one
   std::string menu;       // a menu to open; "-": none. Without this and the options above, the game starts from its beginning
 
   bool HasSound() const { return !silent && !benchmark && screenshot.empty(); }
@@ -221,6 +226,8 @@ bool ReadOptions(int argc, char* argv[], Options& options) {
         return false;
     } else if (name == "--entrance")
       options.entrance = value;
+    else if (name == "--saves")
+      options.saves = value;
     else if (name == "--menu")
       options.menu = value;
     else if (name == "--sound")
@@ -363,6 +370,7 @@ struct Scene {
   };
   std::optional<vexxed::CameraPath> path; // of the camera, for a video
   std::unique_ptr<Sounds> sounds; // null: the program is silent
+  const vexxed::LevelLinks::SavedValues* firstValues = nullptr; // of a new game; null: all 0
   vexxed::LevelLinks::Output* menus = nullptr; // for a level that is a part of the menus
 };
 
@@ -671,6 +679,8 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
       [&scene](const std::string& level, const std::string& entrance) { scene.door = Scene::Door{level, entrance}; }, saved,
       [&scene](std::size_t object, const vexxed::LinkEvent& event, const vexxed::Matrix& place) { StrikeVexx(scene, object, event, place); },
       scene.menus});
+  if (scene.firstValues)
+    scene.reactions->Links().SetFirstValues(scene.firstValues);
   for (std::size_t i = 0; i < objects.size(); ++i)
     scene.reactions->AddModels(i, objects[i]);
   for (std::size_t i = 0; i < characters.size(); ++i)
@@ -1565,6 +1575,18 @@ void DrawScene(const Options& options, Scene& scene, long frame, float seconds, 
   }
 }
 
+// Where saved games are. Pictures, clips and tests must not change those of the player, so they save nothing unless --saves says where.
+std::filesystem::path SaveFolder(const Options& options) {
+  if (!options.saves.empty())
+    return options.saves;
+  if (!options.screenshot.empty() || !options.record.empty() || !options.input.empty() || options.frames != 0)
+    return {};
+  char* folder = SDL_GetPrefPath("Vexxed", "Vexxed");
+  const std::filesystem::path place = folder ? std::filesystem::path(folder) / "saves" : std::filesystem::path();
+  SDL_free(folder);
+  return place;
+}
+
 // The menus of the game, with their own files and sounds: they outlive the levels.
 struct MenuPart {
   vexxed::GameFiles files;
@@ -1588,16 +1610,17 @@ struct MenuPart {
         std::fprintf(stderr, "WARNING: The menus are silent: %s\n", error.c_str());
     }
     part->disc = std::move(disc);
-    part->menus = std::make_unique<vexxed::Menus>(part->files, EffectFiles(part->files, part->cache), part->sounds ? &part->sounds->player : nullptr,
-                                                  vexxed::Menus::Program{});
-    // A new game begins with these.
-    for (const char* name : {"data\\history\\options.hst", "data\\history\\frontend.hst", "data\\history\\game.hst", "data\\history\\memoryunit.hst"}) {
+    std::map<std::string, vexxed::SavedValueList> lists;
+    for (const auto& [name, entry] : part->files.Names()) {
+      if (!name.starts_with("data\\history\\") || !name.ends_with(".hst"))
+        continue;
       if (const auto file = part->files.Read(name, error))
-        for (const auto& [item, value] : vexxed::ParseSavedValues(*file))
-          part->menus->saved[{name, item}] = value;
+        lists.emplace(name, vexxed::ParseSavedValues(*file));
       else
-        std::fprintf(stderr, "WARNING: %s is missing: %s\n", name, error.c_str());
+        std::fprintf(stderr, "WARNING: %s is missing: %s\n", name.c_str(), error.c_str());
     }
+    part->menus = std::make_unique<vexxed::Menus>(part->files, EffectFiles(part->files, part->cache), part->sounds ? &part->sounds->player : nullptr,
+                                                  vexxed::SavedGames(std::move(lists), SaveFolder(options)), vexxed::Menus::Program{});
     return part;
   }
 
@@ -1662,6 +1685,7 @@ std::unique_ptr<Scene> GoThrough(const Scene::Door& door, Options& options, cons
   changed.entrance = door.entrance;
   changed.from.reset();
   auto scene = std::make_unique<Scene>();
+  scene->firstValues = before.firstValues;
   if (!LoadScene(changed, before.reactions ? before.reactions->Links().Saved() : vexxed::LevelLinks::SavedValues{}, *scene, error))
     return nullptr;
   std::printf("Vexx goes to %s, entrance \"%s\"\n", door.level.c_str(), door.entrance.c_str());
@@ -1711,6 +1735,7 @@ int main(int argc, char* argv[]) {
                          "  --entrance    start at the object with this name, as if he came from another level\n"
                          "  --path        fly the camera along the points of this file, see src/video/camera_path.hpp\n"
                          "  --menu        open this menu (.atr) instead of the beginning of the game; - opens none\n"
+                         "  --saves       keep the saved games in this folder\n"
                          "  --input       read the input from this file, see src/input/input_script.hpp\n"
                          "  --record      write each frame to a file or named pipe, and the sound to FILE.wav, see src/video/screenshot.hpp\n");
     return 2;
@@ -1938,6 +1963,7 @@ int main(int argc, char* argv[]) {
       changed.from.reset();
       changed.play = isPlace && !isBackground;
       auto next = std::make_unique<Scene>();
+      next->firstValues = &menus->FirstValues();
       if (isBackground)
         next->menus = &menus->ForWorld();
       if (isPlace && !LoadScene(changed, menus->saved, *next, error)) {

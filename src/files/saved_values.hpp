@@ -9,7 +9,13 @@
 
 namespace vexxed {
 
-// Only those that do not begin with 0. Lines that are not understood are left out.
-std::map<int, int> ParseSavedValues(const std::vector<std::uint8_t>& file);
+struct SavedValue {
+  int first = 0;        // in a new game
+  bool isSaved = false; // it has the mark "(save)": a saved game holds it
+};
+using SavedValueList = std::map<int, SavedValue>;
+
+// Lines that are not understood are left out.
+SavedValueList ParseSavedValues(const std::vector<std::uint8_t>& file);
 
 } // namespace vexxed
