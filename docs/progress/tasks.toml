@@ -76,8 +76,14 @@ goal = "The port has its own clean and fast version of the game's code, and it p
 
   [[milestone.task]]
   title = "Measure what each part of a frame costs"
+  status = "done"
+  done = "2026-12-25"
+  proof = "Key F shows the times while playing, and --benchmark measures a fixed run (docs/notes/frame-times.md)"
+
+  [[milestone.task]]
+  title = "Draw with fewer drawing calls"
   status = "todo"
-  note = "Movement, animation, drawing and so on. It shows which part is worth making faster."
+  note = "Drawing is about 90% of the work of a frame. Draw all copies of an object at once, and leave out what the camera does not see."
 
   [[milestone.task]]
   title = "A clean and fast hit test"

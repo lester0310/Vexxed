@@ -20,6 +20,7 @@
 #include "video/camera.hpp"
 #include "video/character.hpp"
 #include "video/flying_camera.hpp"
+#include "video/frame_times.hpp"
 #include "video/material.hpp"
 #include "video/model.hpp"
 #include "video/picture.hpp"
@@ -28,6 +29,8 @@
 
 #include <aurora/aurora.h>
 #include <aurora/event.h>
+#include <aurora/gfx.h>
+#include <aurora/imgui.h>
 #include <aurora/main.h>
 #include <dolphin/gx.h>
 #include <dolphin/gx/GXAurora.h>
@@ -47,6 +50,8 @@
 #include <vector>
 
 namespace {
+
+using vexxed::FrameTimes;
 
 void LogMessage(AuroraLogLevel level, const char* module, const char* message, unsigned int length) {
   static constexpr const char* kNames[] = {"debug", "info", "warning", "error", "fatal"};
@@ -92,6 +97,8 @@ struct Options {
   std::string level;      // a level to show instead of a picture
   bool collision = false; // show the solid surfaces
   bool play = false;      // move Vexx through the level
+  bool benchmark = false; // measure a fixed run through the level
+  bool times = false;     // show what each part of a frame costs
   bool inside = false;    // look at the level from where Vexx stands
   float time = 0;         // where the animation starts, in seconds
   float turn = 0;         // degrees that the model is turned at the start
@@ -108,8 +115,13 @@ bool ReadOptions(int argc, char* argv[], Options& options) {
       options.disc = name;
       continue;
     }
-    if (name == "--inside" || name == "--collision" || name == "--play") { // the ones without a value
-      (name == "--inside" ? options.inside : name == "--play" ? options.play : options.collision) = true;
+    if (name == "--times") {
+      options.times = true;
+      continue;
+    }
+    if (name == "--inside" || name == "--collision" || name == "--play" || name == "--benchmark") { // the ones without a value
+      (name == "--inside" ? options.inside : name == "--collision" ? options.collision : options.play) = true;
+      options.benchmark = options.benchmark || name == "--benchmark"; // Vexx runs, so this also plays
       continue;
     }
     if (value == nullptr)
@@ -179,6 +191,8 @@ struct Scene {
   };
   std::optional<Vexx> vexx; // when the player moves him
   bool isFlying = false;    // the player moves the camera instead
+  FrameTimes times;
+  bool showsTimes = false;
 };
 
 std::optional<vexxed::Texture> LoadTexture(vexxed::GameFiles& files, const std::string& name, std::string& error) {
@@ -299,6 +313,7 @@ void AddCharacter(vexxed::GameFiles& files, const vexxed::Level::Object& object,
 
 // Moves the characters of the level to where they are at this moment.
 void MoveCharacters(Scene& scene, float seconds) {
+  const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Animation);
   for (std::size_t i = 0; i < scene.levelCharacters.size(); ++i) {
     const auto& [animation, speed, repeats] = scene.movements[i];
     if (!animation)
@@ -421,8 +436,12 @@ void MoveVexx(Scene& scene, const vexxed::CameraControls& controls, float passed
   const float strength = controls.slowly ? 0.75f : 1;
   // Two keys at once are not more than one.
   const float length = std::max(std::hypot(controls.right, controls.forward), 1.0f) / strength;
-  play.Update(settings, scene.solids, {controls.right / length, controls.forward / length, controls.jump, controls.jumpHeld},
-              {controls.turnRight, controls.turnUp, controls.degreesRight, controls.degreesUp}, passed);
+  {
+    const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Movement);
+    play.Update(settings, scene.solids, {controls.right / length, controls.forward / length, controls.jump, controls.jumpHeld},
+                {controls.turnRight, controls.turnUp, controls.degreesRight, controls.degreesUp}, passed);
+  }
+  const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Animation);
   auto& placed = scene.levelCharacters[number];
   const auto& pose = animator.Update(animations, settings, play.Get(), passed);
   vexxed::MoveVertices(placed.character, vexxed::PoseBones(placed.character, pose), placed.vertices);
@@ -566,6 +585,8 @@ void DrawScene(const Options& options, Scene& scene, long frame, float seconds, 
       std::printf("Walls %s the camera\n", scene.wallsStopCamera ? "stop" : "do not stop");
       std::fflush(stdout);
     }
+    if (controls.changeTimes)
+      scene.showsTimes = !scene.showsTimes;
     if (controls.changeView)
       ShowSolids(scene, !scene.showsSolids);
     if (controls.changePlaying && scene.vexx) {
@@ -581,6 +602,7 @@ void DrawScene(const Options& options, Scene& scene, long frame, float seconds, 
       SetUpLevelCamera(options, scene, degrees, controls, passed, view);
     }
     MoveCharacters(scene, seconds);
+    const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Drawing);
     vexxed::DrawModels(scene.showsSolids ? scene.solidModels : scene.level, scene.levelCharacters, view, seconds);
   }
   if (scene.character) {
@@ -604,6 +626,34 @@ void DrawScene(const Options& options, Scene& scene, long frame, float seconds, 
   }
 }
 
+// What each part of a frame costs, on top of the picture.
+void DrawTimes(const FrameTimes& times) {
+  const auto summary = times.Summarize(60);
+  const AuroraStats& stats = *aurora_get_stats();
+  ImGui::SetNextWindowPos({10, 10});
+  ImGui::SetNextWindowBgAlpha(0.7f);
+  if (ImGui::Begin("Frame times", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_AlwaysAutoResize |
+                                               ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing)) {
+    ImGui::TextUnformatted(FrameTimes::Table(summary).c_str());
+    ImGui::Text("%.0f frames a second, %u drawing calls", summary.whole.average > 0 ? 1000 / summary.whole.average : 0,
+                stats.drawCallCount);
+  }
+  ImGui::End();
+}
+
+// The benchmark: Vexx always runs the same way, so that two measurements can be compared.
+constexpr long kBenchmarkStart = 120; // the first frames load textures and are not measured
+constexpr float kBenchmarkStep = 1 / 60.0f;
+
+vexxed::CameraControls BenchmarkControls(long frame) {
+  vexxed::CameraControls controls;
+  controls.forward = 1;
+  controls.turnRight = frame / 150 % 2 == 0 ? 0.4f : -0.4f;
+  controls.jump = frame % 90 == 45;
+  controls.jumpHeld = frame % 90 >= 45 && frame % 90 < 60;
+  return controls;
+}
+
 } // namespace
 
 int main(int argc, char* argv[]) {
@@ -611,7 +661,7 @@ int main(int argc, char* argv[]) {
   if (!ReadOptions(argc, argv, options)) {
     std::fprintf(stderr, "Usage: vexxed [disc image] [--texture NAME | --text NAME [--line N] | --model NAME [--turn DEGREES]\n"
                          "              [--animation NAME [--time SECONDS]] | --level NAME [--play | --inside] [--collision]\n"
-                         "              [--turn DEGREES]]\n"
+                         "              [--turn DEGREES] | --level NAME --benchmark] [--times]\n"
                          "              [--screenshot FILE.bmp] [--frames N]\n"
                          "  --texture     show this texture instead of the splash screen\n"
                          "  --text        show the texts of this file, in the game's font\n"
@@ -620,6 +670,8 @@ int main(int argc, char* argv[]) {
                          "  --level       show this level (.atr), turning slowly\n"
                          "  --collision   show what is solid in the level instead\n"
                          "  --play        move Vexx through the level\n"
+                         "  --benchmark   let Vexx run a fixed way as fast as possible, and print what each part of a frame costs\n"
+                         "  --times       show what each part of a frame costs, like the key F\n"
                          "  --inside      look around from where Vexx stands\n"
                          "  --animation   move the model like this\n"
                          "  --time        start the movements at this moment\n"
@@ -630,6 +682,7 @@ int main(int argc, char* argv[]) {
   }
 
   Scene scene;
+  scene.showsTimes = options.times;
   std::string error;
   if (!options.disc.empty() && !LoadScene(options, scene, error)) {
     std::fprintf(stderr, "ERROR: %s\n", error.c_str());
@@ -638,7 +691,7 @@ int main(int argc, char* argv[]) {
 
   AuroraConfig config{};
   config.appName = "Vexxed";
-  config.vsync = true;
+  config.vsync = !options.benchmark; // the screen would limit the speed
   config.windowWidth = 1024; // 4:3, and small enough for a laptop screen
   config.windowHeight = 768;
   config.logCallback = LogMessage;
@@ -655,7 +708,7 @@ int main(int argc, char* argv[]) {
   std::size_t fifoSpace = fifo.size();
   GXInit(std::align(32, kFifoSize, fifoStart, fifoSpace), kFifoSize);
 
-  if (!options.screenshot.empty())
+  if (!options.screenshot.empty() || options.benchmark)
     AuroraSetDrawsBlocking(true); // otherwise the first frames can be empty
 
   vexxed::Screenshot screenshot;
@@ -664,6 +717,7 @@ int main(int argc, char* argv[]) {
   long frames = 0;
   const auto start = std::chrono::steady_clock::now();
   float lastSeconds = 0;
+  auto lastFrame = start;
   vexxed::CameraInput input;
   if (options.play)
     std::printf("Hit test: %s\n", vexxed::SolidWorld::kHitTest);
@@ -671,8 +725,15 @@ int main(int argc, char* argv[]) {
     std::printf("%s", options.play ? vexxed::CameraInput::PlayHelp() : vexxed::CameraInput::Help());
   std::fflush(stdout);
   while (HandleEvents(paused, input)) {
-    if (paused || !aurora_begin_frame())
+    if (paused) {
+      lastFrame = std::chrono::steady_clock::now(); // a pause is not a slow frame
       continue;
+    }
+    {
+      const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Waiting);
+      if (!aurora_begin_frame())
+        continue;
+    }
     GXSetCopyClear(GXColor{16, 24, 64, 255}, GX_MAX_Z24); // dark blue
     // A screenshot shows exactly the moment that --time says.
     const std::chrono::duration<float> passed = std::chrono::steady_clock::now() - start;
@@ -680,8 +741,13 @@ int main(int argc, char* argv[]) {
     // After a pause, the camera must not jump.
     const float step = isStill ? (frames == 0 ? options.time : 0) : std::min(passed.count() - lastSeconds, 0.1f);
     lastSeconds = passed.count();
-    DrawScene(options, scene, frames, options.time + (isStill ? 0 : passed.count()),
-              isStill ? vexxed::CameraControls{} : input.Read(), step);
+    if (options.benchmark)
+      DrawScene(options, scene, frames, static_cast<float>(frames) * kBenchmarkStep, BenchmarkControls(frames), kBenchmarkStep);
+    else
+      DrawScene(options, scene, frames, options.time + (isStill ? 0 : passed.count()),
+                isStill ? vexxed::CameraControls{} : input.Read(), step);
+    if (scene.showsTimes)
+      DrawTimes(scene.times);
     ++frames;
     if (!screenshotDone) {
       if (screenshot.Requested())
@@ -689,11 +755,26 @@ int main(int argc, char* argv[]) {
       else if (frames > 2) // the first frame has not been cleared yet
         screenshot.Request();
     }
-    aurora_end_frame();
+    {
+      const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Graphics);
+      aurora_end_frame();
+    }
+    const auto end = std::chrono::steady_clock::now();
+    scene.times.EndFrame(end - lastFrame);
+    lastFrame = end;
+    if (options.benchmark && frames == kBenchmarkStart)
+      scene.times.Clear();
+    if (options.benchmark && frames == kBenchmarkStart + static_cast<long>(FrameTimes::kKept))
+      break;
     if (frames == options.frames || (screenshotDone && !options.screenshot.empty()))
       break;
   }
 
+  if (options.benchmark) {
+    const auto summary = scene.times.Summarize(FrameTimes::kKept);
+    std::printf("\nBenchmark: %zu frames, %u drawing calls in the last one\n%s\n", summary.frames, aurora_get_stats()->drawCallCount,
+                FrameTimes::Table(summary).c_str());
+  }
   std::printf("Closed after %ld frames\n", frames);
   aurora_shutdown();
   if (!options.screenshot.empty() && !screenshot.Saved()) {

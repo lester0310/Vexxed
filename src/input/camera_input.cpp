@@ -11,7 +11,7 @@ CameraInput::CameraInput() { PADInit(); }
 const char* CameraInput::Help() {
   return "Fly through the level:\n"
          "  Keyboard    W A S D move, E and Q up and down, arrow keys look around, Shift faster, R back to the start,\n"
-         "              C walls stop the camera or not, V show the solid surfaces\n"
+         "              C walls stop the camera or not, V show the solid surfaces, F frame times\n"
          "  Mouse       hold a button and move it to look around, wheel changes the speed\n"
          "  Controller  left stick moves, right stick looks around, R and L up and down, A faster, Y back to the start,\n"
          "              B walls, X solid surfaces\n";
@@ -20,7 +20,7 @@ const char* CameraInput::Help() {
 const char* CameraInput::PlayHelp() {
   return "Play as Vexx:\n"
          "  Keyboard    W A S D move, Shift walks, Space jumps, arrow keys turn the camera, R back to the start,\n"
-         "              P fly through the level with the camera, or play again, V show the solid surfaces\n"
+         "              P fly through the level with the camera, or play again, V show the solid surfaces, F frame times\n"
          "  Mouse       hold a button and move it to turn the camera\n"
          "  Controller  left stick moves, A jumps, right stick turns the camera, Y back to the start, Start flies or plays,\n"
          "              X solid surfaces\n";
@@ -38,6 +38,7 @@ void CameraInput::Handle(const SDL_Event& event) {
     m_walls = m_walls || event.key.scancode == SDL_SCANCODE_C;
     m_view = m_view || event.key.scancode == SDL_SCANCODE_V;
     m_playing = m_playing || event.key.scancode == SDL_SCANCODE_P;
+    m_times = m_times || event.key.scancode == SDL_SCANCODE_F;
     m_jump = m_jump || event.key.scancode == SDL_SCANCODE_SPACE;
     break;
   case SDL_EVENT_KEY_UP:
@@ -79,11 +80,12 @@ CameraControls CameraInput::Read() {
   controls.changeWalls = m_walls;
   controls.changeView = m_view;
   controls.changePlaying = m_playing;
+  controls.changeTimes = m_times;
   controls.jump = m_jump;
   controls.jumpHeld = m_held[SDL_SCANCODE_SPACE];
   controls.slowly = controls.fast;
   m_mouseRight = m_mouseUp = m_wheel = 0;
-  m_reset = m_walls = m_view = m_playing = m_jump = false;
+  m_reset = m_walls = m_view = m_playing = m_times = m_jump = false;
 
   PADStatus pads[PAD_CHANMAX];
   PADRead(pads);

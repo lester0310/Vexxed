@@ -18,6 +18,7 @@ struct CameraControls {
   bool changeWalls = false;                      // turns on or off that walls stop the camera
   bool changeView = false;                       // shows the solid surfaces, or again the level
   bool changePlaying = false;                    // from Vexx to the flying camera, and back
+  bool changeTimes = false;                      // shows what each part of a frame costs, or hides it
   bool jump = false;                             // pressed just now
   bool jumpHeld = false;
   bool slowly = false;                           // walk instead of run, for keys, which have no half way

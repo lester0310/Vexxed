@@ -7,7 +7,7 @@
 *A native port of **Vexx** for Windows, Linux and macOS*
 
 ![Status](https://img.shields.io/badge/Status-Early%20development-orange?style=flat-square)
-![Progress](https://img.shields.io/badge/Tasks%20done-9%20%2F%2037-d29922?style=flat-square)
+![Progress](https://img.shields.io/badge/Tasks%20done-10%20%2F%2038-d29922?style=flat-square)
 ![Playable](https://img.shields.io/badge/Playable-Not%20yet-d1242f?style=flat-square)
 ![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20Linux%20%7C%20macOS-6a5acd?style=flat-square)
 ![Language](https://img.shields.io/badge/Language-C%2B%2B20-00599c?style=flat-square&logo=cplusplus&logoColor=white)
@@ -105,6 +105,8 @@ nobody has run it there yet.
    | `--level NAME` | Shows a level, turning slowly, such as `data/levels/world2/final/daggercrag/daggercrag.atr` |
    | `--play` | Lets you move Vexx through the level of `--level` |
    | `--inside` | Looks around the level from where Vexx stands |
+   | `--times` | Shows what each part of a frame costs, like the key F ([notes](docs/notes/frame-times.md)) |
+   | `--benchmark` | Lets Vexx run a fixed way through the level of `--level`, and prints these times |
    | `--collision` | Shows what is solid in the level: green is flat, orange is steep, blue is seen from below, pink is slippery |
    | `--turn DEGREES` | Turns the model or level by this angle at the start |
    | `--animation NAME` | Moves the character of `--model`, such as `data/actors/jinx/animations/jinx_walk.anm` |
@@ -200,7 +202,7 @@ Updated 2026-12-25, from [`tasks.toml`](docs/progress/tasks.toml):
 | # | Milestone | Goal | Tasks done |
 |---:|---|---|---:|
 | 1 | **Project setup** (now) | A window opens on Windows, Linux and macOS. | 5 / 7 |
-| 2 | Write the game code for modern computers | The port has its own clean and fast version of the game's code, and it plays like the original. | 2 / 7 |
+| 2 | Write the game code for modern computers | The port has its own clean and fast version of the game's code, and it plays like the original. | 3 / 8 |
 | 3 | Read the game's files | The game loads its files from a disc image that the player chooses. | 2 / 4 |
 | 4 | Title screen | The game starts and shows its title screen and menus. | 0 / 4 |
 | 5 | First level playable | One level can be played from start to finish. | 0 / 5 |
