@@ -1094,7 +1094,11 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
 
   if (m_pushTime > 0 && !IsHanging() && !IsOnWall() && !IsOnBar() && !IsOnPole() && action != Action::PullUp) {
     m_pushTime -= kStep;
-    if (!FindBodyHit(world, position, m_push * kStep))
+    if (onGround) {
+      const Vector own = velocity;
+      MoveOnGround(world, m_push * kStep);
+      velocity = own;
+    } else if (!FindBodyHit(world, position, m_push * kStep))
       position = position + m_push * kStep;
   }
 

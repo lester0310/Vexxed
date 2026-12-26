@@ -194,7 +194,7 @@ public:
       object.scale = type->scale;
       object.region = type->region;
       object.harm = type->harm;
-    object.bounce = type->bounce;
+      object.bounce = type->bounce;
       object.shadow = type->shadow;
       object.own = type->own;
       object.opacity = type->showing.opacity;
@@ -334,6 +334,7 @@ private:
     if (SameName(object.type->code, "Spring Manager"))
       object.rope = type->rope;
     object.harm = type->harm;
+    object.bounce = type->bounce;
     object.shadow = type->shadow;
     object.own = type->own;
     PathSettings path = type->path;
