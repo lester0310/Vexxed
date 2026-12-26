@@ -178,8 +178,7 @@ static void TestShowingVexx() {
   scene.AddVexx();
   scene.Step();
   CHECK(!scene.Get(scene.vexx.object).isRendered);
-  for (int i = 0; i < 5; ++i)
-    scene.Step();
+  scene.Step(0.1f, 5);
   CHECK(scene.Get(scene.vexx.object).isRendered);
 }
 
