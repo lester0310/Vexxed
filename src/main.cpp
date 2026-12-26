@@ -496,12 +496,21 @@ struct Scene {
     std::optional<vexxed::Matrix> through;       // from this level to it
     std::optional<vexxed::RiftSurface> surface;  // of the other side
     vexxed::RiftCut cut;
+    vexxed::RiftCut cutHere;                     // of this level, without what is behind the rift
     bool isNew = true;                           // it was not drawn yet
+  };
+  // The level from which Vexx has come, as long as the camera is still in it: the picture is one of that level, with this one in the rift.
+  struct Left {
+    Scene* scene;
+    vexxed::Portals::Opening opening; // in it
+    vexxed::Matrix through;           // from it to this level
+    vexxed::RiftCut cut;              // of its models
   };
   std::optional<vexxed::Portals::Opening> opening;
   std::unique_ptr<Behind> behind;
   std::optional<vexxed::RiftSurface> cameFrom; // until the camera is through too
   vexxed::RiftCut cut;                          // for this time
+  std::optional<Left> left;                     // for this time
 
   vexxed::Mixer* FindMixer() { return sounds ? &sounds->mixer : movie ? &movie->mixer : nullptr; }
 };
@@ -2450,6 +2459,41 @@ void DrawBehind(Scene& scene, Mtx view, float seconds) {
   vexxed::SetUpInnerCamera(camera, FarthestView(scene), view, fieldOfView);
 }
 
+// The level from which he has come, around the picture of this one. It stands still.
+void DrawLeft(Scene& scene, Mtx view, float seconds) {
+  using namespace vexxed::vector_math;
+  std::array<f32, 7> projection;
+  GXGetProjectionv(projection.data());
+  const float fieldOfView = 2 * std::atan(1 / projection[3]) * (180 / 3.14159265f);
+  auto& [other, opening, through, cut] = *scene.left;
+  const vexxed::Matrix here = ToMatrix(view), camera = vexxed::Multiply(here, through);
+  std::array<vexxed::Vector, 4> corners = opening.corners;
+  for (vexxed::Vector& corner : corners)
+    corner = vexxed::Transform(camera, corner);
+  // So near, the opening is all around the picture, but its surface would be cut off by what the camera leaves out.
+  constexpr float kNearest = 0.4f;
+  if (std::fabs(Dot(Direction(Cross(corners[1] - corners[0], corners[3] - corners[0]), {0, 0, 1}), corners[0])) < kNearest)
+    return;
+  vexxed::KeepOpening(corners, FarthestView(*other), fieldOfView);
+  Mtx there;
+  vexxed::SetUpInnerCamera(camera, FarthestView(*other), there, fieldOfView);
+  vexxed::HideShadow();
+  if (other->reactions) {
+    vexxed::SetFog(other->reactions->Links().Fog());
+    vexxed::SetLights(other->reactions->Links().Lights(), there);
+  }
+  vexxed::UseFog(vexxed::FogUse::Usual);
+  if (other->vexx)
+    other->levelCharacters[other->vexx->number].places.clear(); // he is here
+  cut.Swap(other->level);
+  vexxed::DrawModels(other->level, other->levelCharacters, there, other->seconds);
+  cut.Swap(other->level);
+  if (other->effects)
+    other->effects->Draw(there, seconds, false);
+  vexxed::UseFog(vexxed::FogUse::None);
+  vexxed::SetUpInnerCamera(here, FarthestView(scene), view, fieldOfView);
+}
+
 // Vexx and the creatures flash after a hit.
 void ShowHits(Scene& scene, float passed) {
   auto& [looks, vexxFlash, flashes] = scene.hits;
@@ -2539,6 +2583,8 @@ void DrawScene(const Options& options, Scene& scene, long frame, float seconds, 
       }
       if (scene.cameFrom && !vexxed::LimitToFront(*scene.cameFrom, ToMatrix(view)))
         scene.cameFrom.reset();
+      if (!scene.cameFrom)
+        scene.left.reset();
       if (scene.cameFrom)
         scene.cut.Swap(scene.level);
       ShowHits(scene, passed);
@@ -2555,6 +2601,8 @@ void DrawScene(const Options& options, Scene& scene, long frame, float seconds, 
         scene.effects->Draw(view, seconds, frame == 0);
     }
     vexxed::UseFog(vexxed::FogUse::None);
+    if (scene.left && !scene.showsSolids)
+      DrawLeft(scene, view, seconds);
     scene.pictureEffects.Update(passed);
     if (!scene.showsSolids)
       vexxed::DrawPictureEffects(scene.pictureEffects);
@@ -2787,6 +2835,7 @@ void OpenRift(Scene& scene, const Options& options, bool waits) {
   const vexxed::Vector there = vexxed::Transform(*behind->through, middle), front = Direction(vexxed::Transform(*behind->through, middle + back) - there, {0, 0, 1});
   behind->surface = vexxed::RiftSurface{there, front};
   behind->cut = vexxed::RiftCut(behind->scene->level, *behind->surface);
+  behind->cutHere = vexxed::RiftCut(scene.level, {middle, back * -1});
 }
 
 // Goes through the rift without a break. Returns nothing if it must be done like a door.
@@ -2810,6 +2859,8 @@ std::unique_ptr<Scene> GoThroughRift(const Scene::Door& door, Options& options, 
   next->vexx->play.GoThrough(before.vexx->play, *behind.through, behind.surface->middle, behind.surface->front);
   next->cameFrom = behind.surface;
   next->cut = std::move(behind.cut);
+  if (before.opening && before.opening->way.level == door.level)
+    next->left = Scene::Left{&before, *before.opening, *behind.through, std::move(behind.cutHere)};
   next->hud = std::move(before.hud); // it does not move in again
   std::printf("Vexx goes through a rift to %s\n", options.level.c_str());
   std::fflush(stdout);
@@ -2971,11 +3022,13 @@ int main(int argc, char* argv[]) {
   std::unique_ptr<Scene> levelBefore; // the graphics may still need it for a moment
   constexpr long kFramesInFlight = 4;
   long levelFrames = 0;               // since the start of the level, like `levelStart`
+  long framesAlone = 0;               // since the level before was drawn for the last time
   float levelStart = 0;
   // Shows this level from now on. Loading it is not a slow frame.
   const auto enter = [&](std::unique_ptr<Scene> next) {
     startSound(*next);
     levelBefore = std::exchange(level, std::move(next));
+    framesAlone = 0;
     levelFrames = 0;
     const std::chrono::duration<float> passed = std::chrono::steady_clock::now() - start;
     levelStart = recorder ? static_cast<float>(frames) / vexxed::Recorder::kFramesPerSecond : passed.count();
@@ -3051,7 +3104,10 @@ int main(int argc, char* argv[]) {
     if (scene.showsTimes)
       DrawTimes(scene.times);
     ++frames;
-    if (++levelFrames > kFramesInFlight)
+    ++levelFrames;
+    if (scene.left)
+      framesAlone = 0;
+    else if (++framesAlone > kFramesInFlight)
       levelBefore.reset();
     if (recorder) {
       if (frames > 2) // the first frame has not been cleared yet

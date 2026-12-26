@@ -97,6 +97,8 @@ static void TestLevel() {
   disc["data\\clouds.atr"] = Type("$\\Data\\clouds.mtf", "", {}, "Clouds");
   disc["data\\sun.atr"] = Type("$\\Data\\sun.mtf", "", Join({Part2(10, "SunX", Data(10.0f)), Part2(10, "SuPi", Data(30.0f))}), "Sun");
   disc["data\\helper.atr"] = Type("$\\Data\\box.mtf", "", {}, "CameraVector");
+  disc["data\\rift.atr"] = Type("$\\Data\\surface.mtf", "", {}, "Portal"); // the game never draws its surface
+  disc["data\\tapestry.atr"] = Type("$\\Data\\cloth.mtf", "", Part2(8, "SNAPSHOT", {1}), "Portal");
   disc["data\\house.atr"] = Type("$\\Data\\house.mtf", "$\\Data\\house.ati");
   disc["data\\house.ati"] = File({Object("Y:\\Data\\tree.atr", 1, 0, 1)});
   disc["data\\level.ati"] = File({
@@ -107,12 +109,12 @@ static void TestLevel() {
       Object("Y:\\Data\\tree.atr", 0, 0, 1, Part2(10, "HIDE", Data(-1.0f))),
       Object("Y:\\Data\\tree.atr", 0, 0, 1, Part2(10, "A_ALP", Data(0.0f))),
       Object("Y:\\Data\\tree.atr", 0, 0, 1, Part2(4, "INVISIBLE", {1})),
-      Object("Y:\\Data\\house.atr", 10, 90, 2), Part2(1, "NAVDATA", {})});
+      Object("Y:\\Data\\house.atr", 10, 90, 2), Object("Y:\\Data\\rift.atr", 0, 0, 1), Object("Y:\\Data\\tapestry.atr", 0, 0, 1), Part2(1, "NAVDATA", {})});
   std::string error;
   const auto level = Level::Load("Data/level.atr", read, error);
   CHECK(level.has_value());
   if (level) {
-    CHECK(level->objects.size() == 5 && level->hidden == 5 && level->unknown == 1);
+    CHECK(level->objects.size() == 6 && level->hidden == 6 && level->objects.back().model == "data\\cloth.mtf" && level->unknown == 1);
     using Kind = Level::Backdrop::Kind;
     CHECK(level->backdrops.size() == 3);
     if (level->backdrops.size() == 3) { // in the order in which they are drawn

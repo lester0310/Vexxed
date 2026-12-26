@@ -42,6 +42,10 @@ private:
   std::vector<std::pair<std::size_t, ModelCut>> m_cuts;
 };
 
+// Keeps the picture in the opening, whose corners are as the camera sees them: from now on, its depth is as if a wall were there, and
+// everything else is as far away as possible. The camera must be set up again after it.
+void KeepOpening(std::array<Vector, 4> corners, float farthest, float fieldOfView);
+
 class RiftView {
 public:
   // `corners`: of the opening in this level, one after the other around it. `through`: from this level to the other one.

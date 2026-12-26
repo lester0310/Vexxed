@@ -66,12 +66,16 @@ The event `Finger` lets an object point at another one. The light flies to the h
 - Its front is its local +z. He is through when his middle passes the surface from the front.
 - What goes in at the front comes out at the front: target · half a turn · inverse of the source.
 
+The surface of a rift has a model of its own, a piece of rock, but the original never draws it: `CPortal::Update` ends with `SetRendered(0)`. What
+closes a rift in the hub is the stone gate with the number of the door, 0.7 m behind the surface. It belongs to the level and is always solid. When
+the rift is open, he is in the other level before he comes to the gate. In the port, the rock hid the gates at first, and Vexx seemed to walk into it.
+
 The original keeps both levels in memory. The port loads the other one in the background as soon as the rift opens. That level stands still until he
-is there. For the picture, the port draws the other level first, but only where the opening is on the screen. Then it writes the depth of the opening,
+is there. The original does the same: `SetUpdated(0)` when the rift opens, and `SetUpdated(1)` when he is through. For the picture, the port draws the other level first, but only where the opening is on the screen. Then it writes the depth of the opening,
 so that the level around it is drawn as usual.
 
-When he goes through, the camera is still 4 metres behind him. Until it is through as well, walls do not stop it, and everything behind the rift is
-left out. If the other level is not ready in time, he goes there as through a door, with a short dark moment.
+When he goes through, the camera is still 4 metres behind him. Until it is through as well, walls do not stop it, and the picture is still one of
+the level he has left, with the new one in the rift (`DrawLeft`). That level stays in memory for this time and stands still. If the other level is not ready in time, he goes there as through a door, with a short dark moment.
 
 ## 5. Where it is
 
@@ -81,7 +85,7 @@ left out. If the other level is not ready in time, he goes there as through a do
 | `src/game/heart_choice.cpp` | `CSpecialCaseLinkEvent` in `GameEvents.cpp`, `JinxedGame.cpp` |
 | `src/game/portals.cpp` | `Portal.cpp` |
 | `src/video/rift.cpp`, `src/files/model_cut.cpp` | the splitting planes of `Portal.cpp` |
-| `OpenRift`, `DrawBehind` and `GoThroughRift` in `src/main.cpp` | `Portal.cpp`, `PlayerObject.cpp` |
+| `OpenRift`, `DrawBehind`, `DrawLeft` and `GoThroughRift` in `src/main.cpp` | `Portal.cpp`, `PlayerObject.cpp` |
 | `FollowCamera::GoThrough` | (its camera follows by itself) |
 
 All of it is tested in `tests/hub_test.cpp` and `tests/pickups_test.cpp`, except the drawing.
@@ -108,9 +112,9 @@ Vexx also went once through the rift of each other door, 2 to 9, with a picture 
   through its big door.
 - A heart opens the menu that saves the game 5.5 s after he takes it, and that leads to the hub. The last heart of the first level is removed
   after 4.4 s, so its own links go on there: to the Hall of Heroes. The port asks for the hub only if the heart has asked for the menu.
-- A closed rift is not solid. He can walk through the rock into the small room behind it.
-- For about 0.3 seconds after a rift, the strip of ground under the camera can be missing, because the level behind the rift is left out.
-- The other level has no moving creatures, particles or shadows as long as he only looks into it.
+- The other level has no particles or shadows as long as he only looks into it. That nothing moves there is right.
+- The level he has left has no sky while the camera is still in it. In the two rifts that were tried, the frame of the door filled the picture.
+- In the last 0.4 m before the camera is through, only the new level is drawn.
 - Rifts without `PO_L`, which lead to another place in the same level, do nothing.
 - Vexx has no movements of his own for some modes of the scenes (`gate_blast_start`, `idle`, `lose_powerup`). He just stands there.
 - The display with the health stays visible under the menu for the hearts.

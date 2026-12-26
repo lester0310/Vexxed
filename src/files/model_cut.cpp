@@ -36,10 +36,9 @@ template <class Use> void ForEachTriangle(std::uint8_t kind, std::size_t count, 
 } // namespace
 
 ModelCut::ModelCut(const Model& model, const Matrix& place, const Vector& middle, const Vector& front) {
-  constexpr float kThick = 0.1f; // of the closed rift itself
   // How far a point of the model is in front of the plane
   Vector inward{};
-  float distance = -kThick;
+  float distance = 0;
   for (std::size_t row = 0; row < 3; ++row) {
     for (std::size_t column = 0; column < 3; ++column)
       inward[column] += front[row] * place[row][column];
