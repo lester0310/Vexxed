@@ -444,6 +444,7 @@ struct Scene {
   enum class Saving { No, Wanted, Now };
   Saving saving = Saving::No; // the game, after he has taken a heart
   bool isGameOver = false;    // he has lost his last life
+  bool knowsDeath = false;    // the links of Vexx have heard of his death
   bool hasGameOver = false;   // there are menus that can show that
   vexxed::ScreenFlashes flashes;
   vexxed::ScreenShakes shakes;
@@ -482,6 +483,7 @@ struct Scene {
   std::optional<vexxed::CameraPath> path; // of the camera, for a video
   std::unique_ptr<Sounds> sounds; // null: the program is silent
   const vexxed::LevelLinks::SavedValues* firstValues = nullptr; // of a new game; null: all 0
+  const vexxed::LevelLinks::SavedValues* passingValues = nullptr; // what his death sets back
   vexxed::LevelLinks::Output* menus = nullptr; // for a level that is a part of the menus
   vexxed::LevelLinks::Output* menusOnTop = nullptr; // for one in which Vexx plays: its links can open menus
   vexxed::Hub hub;
@@ -913,6 +915,7 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
       }});
   if (scene.firstValues)
     scene.reactions->Links().SetFirstValues(scene.firstValues);
+  scene.reactions->Links().SetPassingValues(scene.passingValues);
   for (std::size_t i = 0; i < objects.size(); ++i)
     scene.reactions->AddModels(i, objects[i]);
   for (std::size_t i = 0; i < characters.size(); ++i)
@@ -1945,7 +1948,15 @@ void UpdateLife(Scene& scene) {
   auto& play = scene.vexx->play;
   auto& links = scene.reactions->Links();
   play.SetLastLife(scene.hasGameOver && links.Saved(kGameValues, kLives) == 1);
-  const bool hasDied = play.TakeDeath();
+  const bool hasDied = play.TakeDeath(), isDead = hasDied || play.Get().IsDying();
+  // CPlayerObject::HandleDeath, at the start of his death. His links take his power, and set back what is neither saved nor lasting: the shards
+  // and soul jars that he has, and which of them he has taken from the level.
+  if (isDead && !std::exchange(scene.knowsDeath, true) && scene.vexxEffects) {
+    vexxed::LinkTrigger trigger;
+    trigger.kind = vexxed::CauseKind::Died;
+    scene.reactions->Tell(scene.vexxEffects->object, trigger);
+  }
+  scene.knowsDeath = isDead;
   if (hasDied) {
     const auto first = scene.firstValues ? scene.firstValues->find({kGameValues, kLives}) : vexxed::LevelLinks::SavedValues::const_iterator();
     const int lives = links.Saved(kGameValues, kLives), full = scene.firstValues && first != scene.firstValues->end() ? first->second : 5;
@@ -2165,8 +2176,10 @@ bool LoadLevel(vexxed::GameFiles& files, const Options& options, const vexxed::L
     return false;
   }
   if (!scene.firstValues) { // the menus are not there, which know them otherwise
-    static const auto kFirstValues = vexxed::SavedGames(ReadSavedValueLists(files), {}).FirstValues();
+    static const vexxed::SavedGames kGames(ReadSavedValueLists(files), {});
+    static const auto kFirstValues = kGames.FirstValues(), kPassingValues = kGames.PassingValues();
     scene.firstValues = &kFirstValues;
+    scene.passingValues = &kPassingValues;
   }
   if (scene.links) {
     auto values = saved.empty() ? *scene.firstValues : saved;
@@ -2784,6 +2797,7 @@ std::unique_ptr<Scene> GoThrough(const Scene::Door& door, Options& options, cons
   }
   auto scene = std::make_unique<Scene>();
   scene->firstValues = before.firstValues;
+  scene->passingValues = before.passingValues;
   scene->menusOnTop = before.menusOnTop;
   if (!LoadScene(changed, before.reactions ? before.reactions->Links().Saved() : vexxed::LevelLinks::SavedValues{}, *scene, error))
     return nullptr;
@@ -2819,6 +2833,7 @@ void OpenRift(Scene& scene, const Options& options, bool waits) {
     behind->options->from.reset();
     auto next = std::make_unique<Scene>();
     next->firstValues = scene.firstValues;
+    next->passingValues = scene.passingValues;
     next->menusOnTop = scene.menusOnTop;
     behind->loading = std::async(std::launch::async, [next = std::move(next), &to = *behind->options, &error = behind->error,
                                                       saved = scene.reactions->Links().Saved()]() mutable {
@@ -3168,6 +3183,7 @@ int main(int argc, char* argv[]) {
       changed.play = isPlace && !isBackground;
       auto next = std::make_unique<Scene>();
       next->firstValues = &menus->FirstValues();
+      next->passingValues = &menus->PassingValues();
       if (isBackground)
         next->menus = &menus->ForWorld();
       else

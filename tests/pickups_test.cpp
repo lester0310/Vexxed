@@ -153,7 +153,13 @@ static void TestInstanceValues() {
   scene.Start(LevelLinks::SavedValues(scene.links->Saved())); // the same level again: it is not there any more
   scene.Step(1 / 60.0f, 5);
   CHECK(scene.log.sounds.size() == 1 && scene.links->Get(2).isRemoved);
-  scene.Step(0.5f, 3); // now this is forgotten
+  const std::string game = "data\\history\\game.hst";
+  const LevelLinks::SavedValues passing{{{game, 7}, 0}, {{game, 53}, 1}};
+  scene.links->SetPassingValues(&passing);
+  for (const int item : {7, 9, 53})
+    scene.links->SetSaved(game, item, 100);
+  scene.Step(0.5f, 3); // now this is forgotten, and the shards with it, but not the hearts
+  CHECK(scene.links->Saved(game, 7) == 0 && scene.links->Saved(game, 9) == 100 && scene.links->Saved(game, 53) == 1);
   scene.Start(LevelLinks::SavedValues(scene.links->Saved()));
   scene.Step(1 / 60.0f, 5);
   CHECK(scene.log.sounds.size() == 2);

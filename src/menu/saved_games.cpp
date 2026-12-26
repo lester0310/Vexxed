@@ -52,6 +52,15 @@ SavedGames::Values SavedGames::FirstValues() const {
   return values;
 }
 
+SavedGames::Values SavedGames::PassingValues() const {
+  Values values;
+  for (const auto& [file, list] : m_lists)
+    for (const auto& [item, value] : list)
+      if (item != 0 && !value.isSaved && !value.isLasting) // 0 means the whole file
+        values[{file, item}] = value.first;
+  return values;
+}
+
 // Only these names, so that a link can never reach another file.
 bool SavedGames::IsSaved(const std::string& name) const {
   return name == "options" || (name.size() == 5 && name.starts_with("game") && name[4] >= '0' && name[4] < '0' + kGames);

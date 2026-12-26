@@ -41,7 +41,7 @@ SavedValueList ParseSavedValues(const std::vector<std::uint8_t>& file) {
       std::transform(text.begin(), text.end(), text.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
       const std::size_t open = text.rfind('<');
       const auto first = open == std::string::npos ? std::nullopt : ReadNumber(std::string_view(text).substr(open + 1));
-      values[*key] = {first.value_or(0), text.find("(save)") != std::string::npos};
+      values[*key] = {first.value_or(0), text.find("(save)") != std::string::npos, text.find("(persistent)") != std::string::npos};
       key.reset();
     }
   }
