@@ -313,12 +313,14 @@ void LevelLinks::Update(float seconds, const Visitor* vexx, float day, Output& o
   m_output = nullptr;
 }
 
-void LevelLinks::MoveCreature(std::size_t object, const Vector& position, const Vector& degrees, float height, Output& output) {
+void LevelLinks::MoveCreature(std::size_t object, const Vector& position, const Vector& degrees, float height, bool isHiding, Output& output) {
   m_output = &output;
   State& state = m_objects[object].state;
   state.position = position;
   state.degrees = degrees;
   state.scale[1] *= height / std::exchange(m_objects[object].squashed, height); // links can change its size, too
+  if (std::exchange(state.isHiding, isHiding) != isHiding)
+    output.ShowChange(object);
   SetPlace(object);
   m_output = nullptr;
 }

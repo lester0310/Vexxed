@@ -87,6 +87,7 @@ public:
   CreatureMode Mode() const { return m_mode; }
   bool IsGone() const { return m_isGone; }
   bool IsHarmless() const { return m_mode == CreatureMode::Die || m_isGone; }
+  bool IsHidden() const { return m_isHidden; } // nobody sees or hits it
   bool IsStriking() const { return m_mode == CreatureMode::SwingLow || m_mode == CreatureMode::SwingHigh; } // with what it holds
   Vector Middle() const { return vector_math::operator+(position, Turned(m_settings->middle)); } // of its body
   const CreatureSettings& Settings() const { return *m_settings; }
@@ -146,6 +147,9 @@ private:
   bool AdvanceOwn(Context& context); // false: it does the same as all
   bool AdvanceMinion(Context& context);
   bool AdvanceFlemblossom(Context& context);
+  bool AdvanceCreep(Context& context);  // ShadowCreep and ShadowWraith
+  void LandLeap(Context& context);
+  bool LeapAtPrey(Context& context);
   bool TurnsNow() const;
   bool IsGuarding() const; // blows do nothing to it
   bool HurtsByTouch() const;
@@ -174,6 +178,9 @@ private:
   float m_lost = 0;            // how long it has been too far from home
   int m_hits = 0;              // while it is in the air
   int m_lastBlow = -1;
+  float m_clipSpeed = 1;
+  bool m_isHidden = false;
+  bool m_isLeaping = false;    // through the air, from its own strength: its animation does not carry it
   int m_tool = 0;
   int m_seenAttack = 0;
   float m_homeYaw;

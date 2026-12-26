@@ -21,7 +21,7 @@ namespace vexxed {
 enum class Species {
   Podling, Puggle, Flymbee, Hulk,
   // See creature_kinds.cpp.
-  ShadowMinion, Flemblossom1, Flemblossom2
+  ShadowMinion, Flemblossom1, Flemblossom2, ShadowCreep, ShadowWraith
 };
 
 // The values up to TurnAway are those of the original.
@@ -31,6 +31,7 @@ enum class CreatureMode {
   StunRecover,     // only Podlings
   Charge, Missed,  // only Puggles
   IdleLook, SwingLow, SwingHigh, Throw, IdleAttack, // only Shadow Minions
+  Sink, IdleSink, Hide, Rise1, Rise2,               // only Shadow Creeps
   Count
 };
 inline constexpr std::size_t kCreatureModes = static_cast<std::size_t>(CreatureMode::Count);
@@ -78,6 +79,7 @@ struct CreatureSettings {
   float excitedFor = 1;         // seconds after it has lost Vexx
   Seconds idle, patrolling, alert, approach, evade, flank, attack, stunned, recover, taunt, retreat, ignore;
   float attackDistance = 0, attackHeight = 0; // height above his head, for those that fly
+  float leapDistance = 0, leapHeight = 0;
   float evadeDistance = 0, flankDistance = 0, retreatDistance = 0;
   float evadeChance = 0, flankChance = 0; // 0 to 1
   std::uint32_t evades = 0;       // a bit for each kind of attack; 0 means all

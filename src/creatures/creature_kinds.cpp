@@ -1,7 +1,8 @@
 // What each kind of creature does in its own way. See creature.cpp for what all of them have in common.
 //
-// The rules follow ShadowMinion.cpp and Flemblossom.cpp of Vexx Decompiled. docs/notes/creatures.md describes them.
+// The rules follow ShadowMinion.cpp, Flemblossom.cpp and ShadowCreep.cpp of Vexx Decompiled. docs/notes/creatures.md describes them.
 #include "creature.hpp"
+#include "flying_things.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -13,7 +14,7 @@ using namespace vector_math;
 
 namespace {
 
-constexpr float kPi = 3.14159265f, kRadians = kPi / 180;
+constexpr float kPi = 3.14159265f, kRadians = kPi / 180, kGravity = 9.8f;
 
 Vector Flat(const Vector& v) { return {v[0], 0, v[2]}; }
 float FlatDistance(const Vector& a, const Vector& b) { return Length(Flat(a - b)); }
@@ -47,6 +48,8 @@ bool Creature::AdvanceOwn(Context& context) {
   case Species::ShadowMinion: return AdvanceMinion(context);
   case Species::Flemblossom1:
   case Species::Flemblossom2: return AdvanceFlemblossom(context);
+  case Species::ShadowCreep:
+  case Species::ShadowWraith: return AdvanceCreep(context);
   default: return false;
   }
 }
@@ -54,7 +57,9 @@ bool Creature::AdvanceOwn(Context& context) {
 bool Creature::TurnsNow() const {
   switch (m_settings->species) {
   case Species::Podling:
-  case Species::Hulk: return m_mode != CreatureMode::Attack;
+  case Species::Hulk:
+  case Species::ShadowCreep:
+  case Species::ShadowWraith: return m_mode != CreatureMode::Attack;
   case Species::ShadowMinion: return m_mode != CreatureMode::SwingLow && m_mode != CreatureMode::SwingHigh;
   default: return true;
   }
@@ -67,6 +72,8 @@ bool Creature::HurtsByTouch() const {
   switch (m_settings->species) {
   case Species::Flymbee: return true;
   case Species::Puggle: return m_mode == CreatureMode::Attack || m_mode == CreatureMode::Charge;
+  case Species::ShadowCreep:
+  case Species::ShadowWraith: return m_mode == CreatureMode::Attack;
   default: return false;
   }
 }
@@ -173,6 +180,125 @@ bool Creature::AdvanceFlemblossom(Context& context) {
   else if (canAttack && (m_mode == CreatureMode::Idle || m_isOver))
     Enter(CreatureMode::Attack, context);
   return true;
+}
+
+// ----- Shadow Creep and Shadow Wraith: they leap at him. A creep only dares it behind his back; else it hides in the ground. -----
+
+// AttemptToAttackActor
+bool Creature::LeapAtPrey(Context& context) {
+  constexpr float kTime = 0.65f, kFlat = 2; // it does not leap up or down to him
+  const Vector to = context.prey->position;
+  if (FlatDistance(to, position) > m_settings->leapDistance || std::fabs(AngleTo(to)) > 22.5f * kRadians)
+    return false;
+  Enter(CreatureMode::Attack, context);
+  Vector way = to - position;
+  if (std::fabs(way[1]) > kFlat)
+    way[1] = m_settings->leapHeight;
+  velocity = SpeedToReach(way, kTime, kGravity * m_settings->gravity);
+  m_aim.reset();
+  m_isLeaping = true;
+  onGround = false;
+  return true;
+}
+
+void Creature::LandLeap(Context& context) {
+  velocity = {};
+  const Prey* const prey = context.prey;
+  const bool isCreep = m_settings->species == Species::ShadowCreep;
+  if (!prey || !prey->canBeHurt || !prey->isThere) { // it has hit him
+    Calm(Draw(context.random, m_settings->ignore));
+    return EnterFirst({isCreep ? CreatureMode::Idle : CreatureMode::Patrol}, context);
+  }
+  if (isCreep && std::fabs(AngleTo(prey->position)) <= 120 * kRadians) {
+    constexpr float kNear = 3;
+    if (FlatDistance(prey->position, position) > kNear)
+      return Enter(CreatureMode::Approach, context); // its settings give no time for this, but the original does it
+    Calm(1.5f);
+    return EnterFirst({CreatureMode::Sink}, context);
+  }
+  EnterFirst({CreatureMode::Recover, CreatureMode::Approach}, context);
+}
+
+bool Creature::AdvanceCreep(Context& context) {
+  const Prey* const prey = context.prey;
+  const bool isCreep = m_settings->species == Species::ShadowCreep;
+  if (m_mode == CreatureMode::Attack) {
+    if (onGround && m_modeTime > 0.1f)
+      LandLeap(context);
+    return true;
+  }
+  if (!prey || (!isCreep && m_mode != CreatureMode::Approach))
+    return false;
+  constexpr float kHideWithin = 5, kReappearBeyond = 6;
+  const Vector ahead = {-std::sin(prey->yaw), 0, -std::cos(prey->yaw)};
+  const bool isBehind = Dot(Direction(Flat(prey->position - position), ahead), ahead) >= 0.5f;
+  const bool dares = isBehind && Sees(prey);
+  const float distance = FlatDistance(prey->position, position);
+  const bool mustHide = m_ignoring > 0 || (distance < kHideWithin && !isBehind);
+  switch (m_mode) {
+  case CreatureMode::Approach:
+    if (IsOutside(position, m_settings->patrol) && Ignores(prey)) {
+      EnterFirst({CreatureMode::Return}, context);
+    } else if (!prey->canBeHurt || !prey->isThere) {
+      EnterFirst({isCreep ? CreatureMode::Idle : CreatureMode::Patrol}, context);
+    } else if (isCreep && !isBehind) { // he looks: it becomes slower, and sinks
+      if (m_clipSpeed <= 0 || distance < kReappearBeyond)
+        return Enter(CreatureMode::Sink, context), true;
+      m_clipSpeed = std::max(m_clipSpeed - 0.015f, 0.0f);
+      m_aim.reset();
+    } else {
+      m_clipSpeed = 1;
+      m_aim = prey->position;
+      LeapAtPrey(context);
+    }
+    return true;
+  case CreatureMode::Idle:
+    m_aim = prey->position;
+    if (prey->isThere && prey->canBeHurt) {
+      if (m_ignoring > 0 || (!Ignores(prey) && !isBehind))
+        EnterFirst({CreatureMode::Sink}, context);
+      else if (dares)
+        Enter(CreatureMode::Approach, context);
+    }
+    return true;
+  case CreatureMode::Sink:
+    m_aim = prey->position;
+    if (m_isOver)
+      EnterFirst({CreatureMode::IdleSink}, context);
+    return true;
+  case CreatureMode::IdleSink:
+    if (mustHide)
+      EnterFirst({CreatureMode::Hide}, context);
+    else if (!Sees(prey) || dares)
+      EnterFirst({CreatureMode::Rise1}, context);
+    return true;
+  case CreatureMode::Hide:
+    m_isHidden = m_isHidden || m_isOver;
+    if (m_isHidden && distance > kReappearBeyond && (!Sees(prey) || dares))
+      EnterFirst({CreatureMode::Rise2}, context);
+    return true;
+  case CreatureMode::Rise1:
+    if (mustHide)
+      EnterFirst({CreatureMode::Hide}, context);
+    else if (m_isOver)
+      EnterFirst({CreatureMode::Idle}, context);
+    return true;
+  case CreatureMode::Rise2:
+    if (m_isOver)
+      EnterFirst({CreatureMode::IdleSink}, context);
+    return true;
+  case CreatureMode::Recover:
+    if (m_isOver)
+      EnterFirst({CreatureMode::Idle}, context);
+    return true;
+  case CreatureMode::TurnAway:
+    if (m_isOver) {
+      Calm(Draw(context.random, m_settings->ignore));
+      EnterFirst({CreatureMode::Sink}, context);
+    }
+    return true;
+  default: return false;
+  }
 }
 
 } // namespace vexxed

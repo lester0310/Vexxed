@@ -1338,7 +1338,7 @@ void UpdateCreatures(Scene& scene, float passed, bool isJumpHeld) {
     const auto shown = all.Show(i);
     vexxed::Vector degrees = links.Get(shows[i].object).degrees;
     degrees[1] = shown.yaw * kDegrees;
-    reactions.MoveCreature(shows[i].object, shown.position, degrees, shown.height);
+    reactions.MoveCreature(shows[i].object, shown.position, degrees, shown.height, all.Get(i).IsHidden());
     shows[i].position = shown.position;
   }
 }

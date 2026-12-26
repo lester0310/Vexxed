@@ -117,6 +117,56 @@ static void TestFlemblossoms() {
   CHECK(other.all.Get(two).Mode() == Mode::Idle);
 }
 
+static CreatureSettings Creep(const char* code, float approach = 0) { // the game gives a creep no time for it
+  auto settings = CreatureSettings::Read(
+      Actor(code,
+            {Value("health", 1), Value("gravity", 1.5), Value("tspeed", 180), Value("hva", 180), Value("led", 20), Value("pad", 20), Value("cit", 10), Value("cpt", 10),
+             Value("capt", approach), Value("catt", 10), Value("cipt", 1), Value("crct", -1), Value("ctpd", 1), Value("ctst", 1), Value("smstep", 0.5), Value("smjd", 5), Value("smjh", 0.35)},
+            {ModeOf("idle", false), ModeOf("patrol", false), ModeOf("approach", false), ModeOf("attack", false), ModeOf("sink", true), ModeOf("idlesink", false),
+             ModeOf("hide", true), ModeOf("rise1", true), ModeOf("rise2", true), ModeOf("recover", true), ModeOf("return", false), ModeOf("die", true)}),
+      nullptr, 1);
+  LetWalk(*settings, {Mode::Approach}, 3);
+  return *settings;
+}
+
+static void TestCreep() {
+  constexpr float kBack = 0, kFace = 3.14159265f; // it stands at z = 0, and he at -7
+  Play play(Floor(60));
+  const std::size_t one = play.all.Add(Creep("Creature: ShadowCreep"), {0, 0.5f, 0}, 0);
+  play.prey.position = {0, Vexx::kSole, -7};
+  play.prey.yaw = kBack;
+  play.Run(3);
+  CHECK(play.Had(Mode::Approach) && play.Had(Mode::Attack) && play.Count(Kind::Hurt) > 0);
+
+  // He looks at it: it hides in the ground, and nothing hits it there.
+  Play other(Floor(60));
+  const std::size_t two = other.all.Add(Creep("Creature: ShadowCreep"), {0, 0.5f, 0}, 0);
+  other.prey.position = {0, Vexx::kSole, -4};
+  other.prey.yaw = kFace;
+  other.Run(5);
+  CHECK(!other.Had(Mode::Attack) && other.Had(Mode::Sink) && other.all.Get(two).Mode() == Mode::Hide && other.all.Get(two).IsHidden());
+  Blow blow;
+  blow.from = blow.to = other.all.Get(two).position;
+  blow.number = 1;
+  other.all.Strike(blow);
+  other.Run(0.1f);
+  CHECK(other.all.Get(two).health == 1 && other.Count(Kind::Hit) == 0);
+  // He turns around, farther away: it comes up again.
+  other.prey.position[2] = -8;
+  other.prey.yaw = kBack;
+  other.Run(6);
+  CHECK(other.Had(Mode::Rise2) && other.Had(Mode::Rise1) && other.Count(Kind::Hurt) > 0);
+  CHECK(!other.all.Get(one).IsHidden());
+
+  // A Wraith does not care where he looks.
+  Play third(Floor(60));
+  third.all.Add(Creep("Creature: ShadowWraith", 10), {0, 0.5f, 0}, 0);
+  third.prey.position = {0, Vexx::kSole, -7};
+  third.prey.yaw = kFace;
+  third.Run(3);
+  CHECK(third.Had(Mode::Attack) && !third.Had(Mode::Sink) && third.Count(Kind::Hurt) > 0);
+}
+
 static void TestFlyingThings() {
   const SolidWorld world = Floor(60, true); // with a wall at z = -4
   Prey prey;
@@ -157,6 +207,7 @@ int main() {
   TestMinion();
   TestStarThrower();
   TestFlemblossoms();
+  TestCreep();
   TestFlyingThings();
   if (failures == 0)
     std::printf("All checks passed.\n");

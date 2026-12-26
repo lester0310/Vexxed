@@ -104,7 +104,8 @@ void Creature::Enter(CreatureMode mode, Context& context) {
   m_modeTime = 0;
   m_isOver = m_clipEnded = false;
   m_blocked = 0;
-  m_hasHit = false;
+  m_hasHit = m_isHidden = m_isLeaping = false;
+  m_clipSpeed = 1;
   StartClip(context.random);
   const CreatureSettings& s = *m_settings;
   switch (mode) {
@@ -407,6 +408,8 @@ void Creature::Turn() {
 // HandleRootTranslate, and the speed of MoveTowardsTarget. `before`: the time of its animation then
 Vector Creature::Walk(float before) const {
   Vector walk{};
+  if (m_isLeaping)
+    return walk;
   if (m_clip && m_clip->length > 0) {
     const float from = before / m_clip->length, to = m_clipTime / m_clip->length;
     Vector step = At(m_clip->way, to) - At(m_clip->way, from);
@@ -568,7 +571,7 @@ void Creature::Move(Context& context, const Vector& walk) {
 // HandleCollisionWithPlayer
 void Creature::Touch(Context& context) {
   const Prey* const prey = context.prey;
-  if (!prey || !prey->isThere || IsHarmless())
+  if (!prey || !prey->isThere || IsHarmless() || m_isHidden)
     return;
   const Vector middle = Middle();
   const Vector low = prey->position + Vector{0, kPreyBottom + kPreyRadius, 0}, high = prey->position + Vector{0, kPreyTop - kPreyRadius, 0};
@@ -593,6 +596,8 @@ void Creature::Touch(Context& context) {
     hurt.isThrown = m_settings->throwsBack != 0 || m_settings->throwsUp != 0;
     hurt.push = away * m_settings->throwsBack + Vector{0, m_settings->throwsUp, 0};
     events.push_back(hurt);
+    if (m_isLeaping)
+      return;
     velocity = velocity - away * m_settings->recoilsBack + Vector{0, m_settings->recoilsUp, 0};
     if (m_settings->Can(CreatureMode::Taunt))
       return Enter(CreatureMode::Taunt, context);
@@ -622,7 +627,7 @@ void Creature::Step(const SolidWorld& world, const Prey* prey, Random& random, s
   const float before = m_clipTime;
   m_clipEnded = m_clip == nullptr;
   if (m_clip) {
-    m_clipTime += kStep * m_clip->speed;
+    m_clipTime += kStep * m_clip->speed * m_clipSpeed;
     if (m_clipTime >= m_clip->length) {
       m_clipEnded = true;
       m_clipTime = m_clip->repeats ? std::fmod(m_clipTime, std::max(m_clip->length, 0.001f)) : m_clip->length;
@@ -654,7 +659,7 @@ void Creature::Step(const SolidWorld& world, const Prey* prey, Random& random, s
 
 // HandlePlayerAttack
 void Creature::Take(const Blow& blow, const Prey& prey, Random& random, std::vector<Event>& events) {
-  if (IsHarmless() || blow.number == m_lastBlow || blow.kind == AttackKind::None)
+  if (IsHarmless() || m_isHidden || blow.number == m_lastBlow || blow.kind == AttackKind::None)
     return;
   const Vector middle = Middle();
   if (Distance(middle, blow.from, blow.to) > blow.radius + m_settings->radius)

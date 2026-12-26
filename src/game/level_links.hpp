@@ -68,12 +68,13 @@ public:
     float hiddenFor = 0; // seconds; below 0 until something shows it
     float heldFor = 0;   // seconds in which it does not go to other places; below 0 until something releases it
     bool isRendered = true, showsEffects = true, isSolid = true, isRemoved = false;
+    bool isHiding = false; // a creature that nobody sees
     bool isGroupShown = true, isGroupRunning = true;
     bool isOn = true;
     std::string_view mode; // what it does; empty: nothing special
 
     bool IsActive() const { return !isRemoved && hiddenFor == 0; }
-    bool IsDrawn() const { return IsActive() && isRendered && isGroupShown && opacity > 0; }
+    bool IsDrawn() const { return IsActive() && isRendered && !isHiding && isGroupShown && opacity > 0; }
     bool ShowsEffects() const { return IsActive() && showsEffects && isGroupShown; }
     bool IsSolid() const { return IsActive() && isSolid; }
   };
@@ -147,7 +148,7 @@ public:
   void Animate(std::size_t object, std::string_view file, float from, float to, Output& output);
 
   // For creatures, which decide themselves what they do: see src/creatures.
-  void MoveCreature(std::size_t object, const Vector& position, const Vector& degrees, float height, Output& output);
+  void MoveCreature(std::size_t object, const Vector& position, const Vector& degrees, float height, bool isHiding, Output& output);
   void SetCreatureMode(std::size_t object, std::string_view mode, Output& output);
   void Tell(std::size_t object, const LinkTrigger& trigger, Output& output);
   void RemoveCreature(std::size_t object, Output& output);

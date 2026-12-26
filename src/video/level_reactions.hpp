@@ -87,8 +87,8 @@ public:
   void ShareSaved(const LevelLinks::SavedValues& values) { m_links.ShareSaved(values, *this); }
 
   // See LevelLinks.
-  void MoveCreature(std::size_t object, const Vector& position, const Vector& degrees, float height) {
-    m_links.MoveCreature(object, position, degrees, height, *this);
+  void MoveCreature(std::size_t object, const Vector& position, const Vector& degrees, float height, bool isHiding) {
+    m_links.MoveCreature(object, position, degrees, height, isHiding, *this);
   }
   void SetCreatureMode(std::size_t object, std::string_view mode) { m_links.SetCreatureMode(object, mode, *this); }
   void Tell(std::size_t object, const LinkTrigger& trigger) { m_links.Tell(object, trigger, *this); }

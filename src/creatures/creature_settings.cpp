@@ -39,6 +39,11 @@ constexpr struct {
     {CreatureMode::SwingHigh, "swinghigh"},
     {CreatureMode::Throw, "throw"},
     {CreatureMode::IdleAttack, "idleattack"},
+    {CreatureMode::Sink, "sink"},
+    {CreatureMode::IdleSink, "idlesink"},
+    {CreatureMode::Hide, "hide"},
+    {CreatureMode::Rise1, "rise1"},
+    {CreatureMode::Rise2, "rise2"},
 };
 
 // GetDefaultNudgeBackMultiplier and GetDefaultNudgeUpMultiplier in enemies_creature_mode_speeds.cpp
@@ -91,7 +96,9 @@ std::optional<Species> CreatureSettings::FindSpecies(std::string_view code) {
                   {"Creature: Hulk", Species::Hulk},
                   {"Creature: ShadowMinion", Species::ShadowMinion},
                   {"Creature: Flemblossom1", Species::Flemblossom1},
-                  {"Creature: Flemblossom2", Species::Flemblossom2}};
+                  {"Creature: Flemblossom2", Species::Flemblossom2},
+                  {"Creature: ShadowCreep", Species::ShadowCreep},
+                  {"Creature: ShadowWraith", Species::ShadowWraith}};
   for (const auto& one : kSpecies)
     if (SameName(one.code, code))
       return one.species;
@@ -155,6 +162,8 @@ std::optional<CreatureSettings> CreatureSettings::Read(const TextPart& actor, co
   out.ignore = numbers.Seconds("cipt", "cipv");
   out.attackDistance = numbers.Get("capd");
   out.attackHeight = numbers.Get("caph");
+  out.leapDistance = numbers.Get("smjd");
+  out.leapHeight = numbers.Get("smjh");
   out.evadeDistance = numbers.Get("cevd");
   out.flankDistance = numbers.Get("cfld");
   out.retreatDistance = numbers.Get("crd");

@@ -13,7 +13,8 @@ port's code is in `src/creatures`. Numbers in brackets are the modes of the orig
 | Hulk | 60 | the same |
 | ShadowMinion | 54 | the same; it guards itself, and strikes or throws |
 | Flemblossom1, Flemblossom2 | 19 | the same; they spit |
-| ShadowCreep, HobbleTrod, Whisper, GooBeast, BlastBug, Krunk, bosses, ... | about 150 | still only stand there |
+| ShadowCreep, ShadowWraith | 54 | the same; they leap |
+| HobbleTrod, Whisper, GooBeast, BlastBug, Krunk, bosses, ... | about 100 | still only stand there |
 
 `CreatureSettings` reads their numbers from the `.atr` file, and those of a single creature from the `.ati` file of the level.
 
@@ -36,6 +37,9 @@ for which its settings give a time and an animation (`Setup`).
   weapon itself hurt.
 - **Flemblossom 1:** a plant that spits high into the air, so that the ball comes down where he stands, up to 12 away and 5 above it. **2** spits straight
   ahead, 15 units a second, and only turns so far as its setting `cfb2yaw` says.
+- **Shadow Creep:** comes only while Vexx turns his back to it (60 degrees to each side), and leaps at him from 5 away. The leap always takes 0.65 s. If he looks, it becomes
+  slower and sinks into the ground; closer than 5 it hides completely, and nobody can hit it. It comes up again when he is 6 away. **Shadow Wraith:** the
+  same leap, but it never hides.
 
 `creature_kinds.cpp` has the rules of all kinds after the first four. `video/creature_things.cpp` shows what creatures hold, throw and spit: the links make it
 (`SpawnActor`) and throw it (`Vel.`), `MachConn` fixes it to the hand. `FlyingThings` lets it fly.
