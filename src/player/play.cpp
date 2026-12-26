@@ -75,6 +75,13 @@ void Play::JumpHigh(const VexxSettings& settings) {
     m_changesBetween.push_back({before, m_vexx.action, m_vexx.onGround});
 }
 
+void Play::Jump(const VexxSettings& settings) {
+  const Vexx::Action before = m_vexx.action;
+  m_vexx.Jump(settings);
+  if (m_vexx.action != before)
+    m_changesBetween.push_back({before, m_vexx.action, m_vexx.onGround});
+}
+
 bool Play::Harm(const VexxSettings& settings, const Vector& source, float damage, HarmKind kind, const std::function<float()>& chance) {
   const Vexx::Action before = m_vexx.action;
   const bool isHurt = m_vexx.Harm(settings, source, damage, kind, chance);

@@ -667,7 +667,7 @@ int LevelLinks::History(const std::string& file, int item) const {
 std::optional<float> LevelLinks::ReadChannel(std::size_t object, int channel) const {
   // CMachinePartFormula::InputChannelType
   constexpr int kInX = 2, kInAngleX = 8, kInSpinX = 11, kInSpeedX = 22, kInScale = 14, kInScaleX = 17, kInOpacity = 19, kInHasPassenger = 20,
-                kInFractionOfDay = 36, kInFogThickness = 39, kOutFogThickness = 32,
+                kInStick = 31, kInFractionOfDay = 36, kInFogThickness = 39, kOutFogThickness = 32,
                 kInStrength = 45, kInBlue = 48, kOutStrength = 39,
                 kInTuningRed = 57, kInTuning = 71, kOutTuningRed = 49, kInSignedAngleX = 54, kInWorldX = 62;
   const State& state = m_objects[object].state;
@@ -698,6 +698,8 @@ std::optional<float> LevelLinks::ReadChannel(std::size_t object, int channel) co
     return m_ground == object ? 1.0f : 0.0f;
   if (channel == kInFractionOfDay)
     return m_day;
+  if (channel == kInStick || channel == kInStick + 1)
+    return m_objects[object].listens ? m_stick[at(kInStick)] : 0;
   if (channel >= kInSignedAngleX && channel < kInSignedAngleX + 3)
     return std::remainder(state.degrees[at(kInSignedAngleX)], 360.0f);
   if (channel >= kInWorldX && channel < kInWorldX + 3)
@@ -1273,6 +1275,8 @@ float LevelLinks::GetChannel(std::size_t object, int channel) const {
   }
   if (LevelTuning::IsChannel(channel))
     return m_tuning.Get(channel);
+  if (channel == kFractionOfDay)
+    return m_day;
   const State& state = m_objects[object].state;
   const auto at = [&](int first) { return static_cast<std::size_t>(channel - first); };
   if (channel >= kX && channel < kX + 3)
@@ -1301,6 +1305,11 @@ void LevelLinks::SetChannel(std::size_t object, int channel, float value) {
   }
   if (LevelTuning::IsChannel(channel))
     return m_tuning.Set(channel, value);
+  if (channel == kFractionOfDay) {
+    m_day = value - std::floor(value);
+    m_newDay = m_day;
+    return;
+  }
   State& state = m_objects[object].state;
   const auto at = [&](int first) { return static_cast<std::size_t>(channel - first); };
   if (channel >= kX && channel < kX + 3)

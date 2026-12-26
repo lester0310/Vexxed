@@ -67,6 +67,23 @@ static Bytes Spawn(const std::string& name, const Bytes& more = {}) {
   return Group("EVENT", "SpawnParticle", {Str("Name", "$\\Data\\Particle\\" + name), more});
 }
 
+// The ball of fire that carries Vexx has no model. It must wait in the level nevertheless.
+static void TestWarpFireball() {
+  const std::string name = "data\\actors\\devices\\warpfireball\\warpfireball.atr";
+  std::map<std::string, Bytes> files;
+  files["data\\l.atr"] = File('r', {Group("ACTOR", "", {Str("ACTORINSTANCES", "Y:\\Data\\l.ati")})});
+  files["data\\l.ati"] = File('i', {Group("ACTOR", "Y:\\Data\\pad.atr", {
+      Group("LINK", "", {Group("CAUSE", "Embarked by", {}), Group("EVENTS", "", {Group("EVENT", "SpawnActor", {Str("Actor", "Y:\\" + name)})})})})});
+  files["data\\pad.atr"] = File('r', {Group("ACTOR", "", {Str("ACTOR_CODE", "Actor")})});
+  files[name] = File('r', {Group("ACTOR", "", {Str("ACTOR_CODE", "Actor")})});
+  std::string error;
+  const auto level = LinkedLevel::Load("Data/l.atr", [&](const std::string& file, std::string&) -> std::optional<Bytes> {
+    const auto found = files.find(file);
+    return found == files.end() ? std::nullopt : std::optional(found->second);
+  }, error);
+  CHECK(level && level->objects.size() == 3 && level->objects[2].isSpare && level->objects[2].type->file == name);
+}
+
 static void TestLevel() {
   std::map<std::string, Bytes> files;
   files["data\\l.atr"] = File('r', {Group("ACTOR", "", {Str("ACTORINSTANCES", "Y:\\Data\\l.ati"), Group("LINKS", "", {Setup(Spawn("level.eff"))})})});
@@ -191,6 +208,7 @@ static void TestBone() {
 
 int main() {
   TestLevel();
+  TestWarpFireball();
   TestPlaces();
   TestBone();
   std::printf(failures == 0 ? "ok\n" : "%d failures\n", failures);

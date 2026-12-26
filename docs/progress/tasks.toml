@@ -275,7 +275,7 @@ goal = "The game can be finished, with sound, saves and movies."
   [[milestone.task]]
   title = "Finish the game from start to end"
   status = "doing"
-  note = "The first level can be played from the title screen to its exit: eight lessons, 100 shards, six soul jars and the wraith heart, then the Hall of Heroes with its scene. Tried by a helper that steers Vexx, not by hand."
+  note = "The first level can be played from the title screen to its exit: eight lessons, 100 shards, six soul jars and the wraith heart, then the Hall of Heroes with its scene. Tried by a helper that steers Vexx, not by hand. In the second world, all four hearts of Dragonsreach can be taken: one on foot with the stone power, two in parts, and one only when Vexx is put on the claw (docs/notes/dragonsreach.md)."
 
 [[milestone]]
 id = "release"

@@ -164,7 +164,7 @@ void LevelLinks::Connect(std::size_t source, std::size_t target, const LinkParam
   const State& state = m_objects[source].state;
   Drive drive{target, MachineFormula(parameters), state.position, state.degrees, m_objects[target].state.position};
   const int channel = drive.formula.TargetChannel();
-  const bool isKnown = (IsIn(channel, kSpeedX) && m_level.objects[target].isSpare) || (channel >= kX && channel <= kScale) || channel == kOpacity || IsIn(channel, kMoveX) || LevelFog::IsChannel(channel) ||
+  const bool isKnown = (IsIn(channel, kSpeedX) && m_level.objects[target].isSpare) || (channel >= kX && channel <= kScale) || channel == kOpacity || channel == kFractionOfDay || IsIn(channel, kMoveX) || LevelFog::IsChannel(channel) ||
                        (LevelLight::IsChannel(channel) && LightOf(target)) || LevelTuning::IsChannel(channel);
   if (!isKnown || !ReadInput(source, drive, drive.formula.FirstChannel()) || !ReadInput(source, drive, drive.formula.SecondChannel()))
     return; // not supported: speeds and sounds
@@ -320,10 +320,12 @@ void LevelLinks::ApplyToVexx(const LinkEvent& event) {
     case EventKind::Hide: // a scene shows someone else in his place. TODO: for some seconds
     case EventKind::Unhide:
       state.isRendered = state.showsEffects = event.kind == EventKind::Unhide;
+      m_isVexxHidden = !state.isRendered;
       break;
     case EventKind::TurnInvisible:
     case EventKind::TurnVisible:
       state.isRendered = state.showsEffects = event.kind == EventKind::TurnVisible;
+      m_isVexxHidden = m_isVexxHidden && !state.isRendered;
       break;
     case EventKind::Hold:
       Hold(m_vexx.object, static_cast<float>(std::clamp(parameters.Number("p1f"), -1.0, 1e6)));
@@ -354,6 +356,14 @@ void LevelLinks::ChangeVexxMode(std::string_view from, std::string_view to, Outp
   change.other = OtherOf(m_vexx.object);
   for (const std::size_t other : std::vector(m_objects[m_vexx.object].carried)) // a link may take some off
     Handle(other, change);
+  m_output = nullptr;
+}
+
+void LevelLinks::HappenToVexx(const LinkEvent& event, Output& output) {
+  if (m_vexx.object == kNone)
+    return;
+  m_output = &output;
+  Happen(m_vexx.object, event, 0);
   m_output = nullptr;
 }
 

@@ -14,6 +14,10 @@ stone send `fall` after 5.1 seconds. `lose_powerup` takes it away at once. In th
 Most places ask for a value of the saved game first, for example 69 for the stone in Dragonsreach. Without it, there is only a
 text. To try it: `--value game,69,1`.
 
+While he has a power, a saved value is 1: `game.hst` 49 for stone, 50 for swimming, 51 for the wings. The links of his modes `get_..._powerup`
+and `lose_..._powerup` set it, and the levels ask for it: the crystals around hearts break only when he runs into them as stone. The port
+has no `lose_..._powerup` modes, so `LosePowers` in `main.cpp` starts their links as soon as the power is gone.
+
 The original plays his usual animation of standing once after `lose_powerup`, before he can move. The port lets him move at
 once; the links of the stone do the same with the mode `idle`.
 
@@ -51,6 +55,9 @@ With wings he glides as soon as he falls, or at the top of a jump, if nothing is
 
 The wings are gone when he stands on the ground, touches water or a pole, or flies into a wall. From the wall he turns around and
 falls (`HandleWallCollision`). At the platform in Dragonsreach the countdown is 20 seconds: `--value game,71,1`.
+
+A power that he takes for the first time opens the menu that saves the game (`ingamesave`), like a heart. Only a heart then leads
+to the hub: value 56 of `game.hst` says that he carries a new one. The port once went to the hub after both.
 
 The wings are an object (`GlidePowerUp.atr`) that Vexx's own links make, fix to his hot point `GlideMount`, and remove. The port
 does not follow these links for him; `MoveWings` in `main.cpp` does the same, and tells the wings `RemoveGlidePowerup` at the end, so
