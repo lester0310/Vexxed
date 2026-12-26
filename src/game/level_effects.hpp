@@ -19,6 +19,7 @@
 #include "files/paths.hpp"
 #include "files/way_points.hpp"
 #include "game/generators.hpp"
+#include "game/sensors.hpp"
 #include "game/level_fog.hpp"
 #include "game/bounce.hpp"
 #include "game/harm.hpp"
@@ -94,7 +95,7 @@ struct LinkedLevel {
     std::map<std::string, std::string> expressions; // see ExpressionNames::Files
     std::optional<TextPart> creature; // all its settings, if its code starts with "Creature:" or "Bosses:"
     std::optional<TextPart> widget;   // the same for a text or picture of a menu: its code is "Widget". Also for what hands out texts, see text_iterator.hpp
-    std::optional<TextPart> camera;   // the same for what pulls the camera: "CameraAttractor", see camera_shots.hpp
+    std::optional<TextPart> camera;   // the same for what pulls the camera: "CameraAttractor", see camera_shots.hpp. "CameraCircle" and "CameraPath", too
     std::optional<TextPart> portal;   // the same for "Portal", see portals.hpp
     std::optional<TextPart> referee;  // the same for that of the small game with rings, see ring_game.hpp
     Vector middle{}, size{};          // of the box around its model
@@ -130,6 +131,7 @@ struct LinkedLevel {
     std::optional<float> health = {};      // the same for this
     std::optional<GeneratorSettings> generator = {}; // if it is one, see generators.hpp
     int group = 0; // that the event "Group." shows and hides together; 0: none
+    SensorSettings sensor{};
     std::uint32_t pathId = 0; // of the path that it follows from the start; 0: none
     OwnValue own = {};
     bool isSpare = false; // it is not there until the event "SpawnActor" or a generator needs one of its type

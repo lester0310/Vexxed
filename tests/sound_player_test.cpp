@@ -165,6 +165,37 @@ static void TestGround() {
   CHECK(world.player.Play(10, wood) == 0);
 }
 
+// A list has the same words in all languages. Only one of them may speak.
+static void TestLanguage() {
+  World world;
+  const std::vector<std::pair<int, int>> voices{{1, 1}, {2, 3}, {3, 4}, {4, 7}, {5, 6}}; // sound, language
+  std::vector<SoundInfo::Member> members;
+  for (const auto& [sound, language] : voices) {
+    world.Add(sound, sound * 1000);
+    members.push_back({sound, 100, {language}});
+  }
+  world.infos[10] = List(Type::List, members, true);
+  world.infos[10].conditions = {static_cast<int>(vexxed::SoundCondition::Language)};
+  const auto hear = [&] {
+    world.player.Play(10);
+    const float level = world.Mix(1000);
+    world.Mix(4800);
+    world.player.Update(0.1f);
+    return level;
+  };
+  world.player.Load(10);
+  CHECK(world.read == 1); // the others are not needed
+  CHECK(IsNear(hear(), 1000)); // English, although nobody has said so
+  for (const auto& [sound, language] : voices) {
+    world.player.SetLanguage(language);
+    CHECK(IsNear(hear(), static_cast<float>(sound * 1000)));
+  }
+  for (const int other : {2, 5, 0}) { // British, Japanese, none
+    world.player.SetLanguage(other);
+    CHECK(IsNear(hear(), 1000));
+  }
+}
+
 static void TestVariance() {
   World world;
   SoundInfo& info = world.Add(1, 10000);
@@ -247,6 +278,7 @@ int main() {
   TestChooser();
   TestPlaying();
   TestGround();
+  TestLanguage();
   TestVariance();
   TestRepeatingLists();
   TestDamagedLists();

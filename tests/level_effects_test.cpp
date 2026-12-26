@@ -167,6 +167,31 @@ static void TestLevel() {
   CHECK(!LinkedLevel::Load("data\\l.atr", read, error));
 }
 
+static void TestSensors() {
+  std::map<std::string, Bytes> files;
+  files["data\\l.atr"] = File('r', {Group("ACTOR", "", {Str("ACTORINSTANCES", "Y:\\Data\\l.ati")})});
+  files["data\\l.ati"] = File('i', {
+      Group("ACTOR", "Y:\\Data\\near.atr", {Num("Pos", {0, 0, 0})}),
+      Group("ACTOR", "Y:\\Data\\near.atr", {Num("Pos", {0, 0, 0}), Group("ACTOR_VARIABLES", "", {Num("IgnoreHeightDelta", {0}), Num("MinRadius", {20}), Num("Invert", {1})})}),
+      Group("ACTOR", "Y:\\Data\\line.atr", {Num("Pos", {0, 0, 0})})});
+  files["data\\near.atr"] = File('r', {Group("ACTOR", "", {Str("ACTOR_CODE", "ProximityMonitor"), Group("ACTOR_VARIABLES", "", {Num("IgnoreHeightDelta", {1})})})});
+  files["data\\line.atr"] = File('r', {Group("ACTOR", "", {Str("ACTOR_CODE", "LineMonitor")})});
+  const auto read = [&](const std::string& name, std::string&) -> std::optional<Bytes> {
+    const auto file = files.find(name);
+    return file == files.end() ? std::nullopt : std::optional(file->second);
+  };
+  std::string error;
+  const auto level = LinkedLevel::Load("Data/l.atr", read, error);
+  CHECK(level && level->objects.size() == 4);
+  if (!level || level->objects.size() != 4)
+    return;
+  using Kind = SensorSettings::Kind;
+  const SensorSettings &usual = level->objects[1].sensor, &own = level->objects[2].sensor;
+  CHECK(level->objects[0].sensor.kind == Kind::None && level->objects[3].sensor.kind == Kind::Along);
+  CHECK(usual.kind == Kind::Near && usual.ignoresHeight && !usual.isInverted && usual.leastRadius == 0);
+  CHECK(own.kind == Kind::Near && !own.ignoresHeight && own.isInverted && own.leastRadius == 20);
+}
+
 static void TestPlaces() {
   const Matrix object = PlaceObject({10, 0, 0}, {0, 90, 0}, {2, 2, 2});
   const Matrix point = Moved(5, 6, 7);
@@ -207,6 +232,7 @@ static void TestBone() {
 }
 
 int main() {
+  TestSensors();
   TestLevel();
   TestWarpFireball();
   TestPlaces();

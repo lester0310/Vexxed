@@ -186,7 +186,9 @@ LevelLinks::LevelLinks(const LinkedLevel& level, std::uint32_t seed, SavedValues
     state.isUpdated = from.isUpdated;
     state.showsEffects = from.showsEffects || from.hiddenFor != 0; // hidden ones show theirs together with the object
     state.mode = FirstMode(type);
-    state.isOn = from.isOn && !type.camera; // cameras always wait until a link turns them on
+    state.isOn = from.isOn && !type.camera && from.sensor.kind == SensorSettings::Kind::None; // cameras and sensors always wait until a link turns them on
+    if (from.sensor.kind != SensorSettings::Kind::None)
+      m_sensors.push_back({i, &from.sensor});
     if (from.light)
       m_lights.emplace_back(i, *from.light);
     object.counters.assign(CountersOf(from), 0);
@@ -305,7 +307,7 @@ void LevelLinks::Begin() {
   if (m_vexx.object != kNone)
     m_objects[m_vexx.object].listens = true;
   for (std::size_t i = 0; i < m_objects.size(); ++i)
-    if (const LevelPath* path = m_level.FindPath(m_level.objects[i].pathId))
+    if (const LevelPath* path = m_level.FindPath(m_level.objects[i].pathId); path && !m_level.objects[i].type->camera) // see CameraShots
       StartPath(i, *path);
   const auto tell = [&](const LinkTrigger& trigger) {
     for (std::size_t i = 0; i < m_objects.size(); ++i)
@@ -371,6 +373,7 @@ void LevelLinks::Update(float seconds, const Visitor* vexx, float day, Output& o
   if (vexx) {
     if (m_vexx.object != kNone && m_order.IsEmpty())
       ReadVexx();
+    UpdateSensors();
     UpdateRegions();
     UpdateTouches();
     UpdateBounces(seconds);
@@ -564,6 +567,28 @@ void LevelLinks::UpdateRegions() {
 }
 
 // HandleCollisionToActor and HandleCarrierChange
+void LevelLinks::UpdateSensors() {
+  if (m_vexx.object == kNone)
+    return;
+  for (Sensor& sensor : m_sensors) {
+    const State& state = m_objects[sensor.object].state;
+    if (!state.isOn || !state.IsActive() || !state.isUpdated)
+      continue;
+    if (sensor.settings->kind == SensorSettings::Kind::Near) {
+      sensor.value = MeasureNearness(*sensor.settings, state.position, state.scale[0], m_vexx.middle);
+      continue;
+    }
+    sensor.value = MeasureAlong(state.place, m_vexx.middle);
+    if (sensor.listener != kNone)
+      m_objects[sensor.listener].state.told = sensor.value;
+  }
+}
+
+LevelLinks::Sensor* LevelLinks::SensorOf(std::size_t object) {
+  const auto found = std::find_if(m_sensors.begin(), m_sensors.end(), [&](const Sensor& sensor) { return sensor.object == object; });
+  return found == m_sensors.end() ? nullptr : &*found;
+}
+
 void LevelLinks::UpdateTouches() {
   for (const Touch& touch : m_vexx.touches) {
     if (!m_objects[touch.object].state.IsSolid())
@@ -676,7 +701,7 @@ int LevelLinks::History(const std::string& file, int item) const {
 
 std::optional<float> LevelLinks::ReadChannel(std::size_t object, int channel) const {
   // CMachinePartFormula::InputChannelType
-  constexpr int kInX = 2, kInAngleX = 8, kInSpinX = 11, kInSpeedX = 22, kInScale = 14, kInScaleX = 17, kInOpacity = 19, kInHasPassenger = 20,
+  constexpr int kInX = 2, kInAngleX = 8, kInSpinX = 11, kInSpeedX = 22, kInScale = 14, kInScaleX = 17, kInAnimationSpeed = 18, kInOpacity = 19, kInHasPassenger = 20,
                 kInStick = 31, kInFractionOfDay = 36, kInFogThickness = 39, kOutFogThickness = 32,
                 kInStrength = 45, kInBlue = 48, kOutStrength = 39,
                 kInTuningRed = 57, kInTuning = 71, kOutTuningRed = 49, kInSignedAngleX = 54, kInWorldX = 62;
@@ -698,7 +723,13 @@ std::optional<float> LevelLinks::ReadChannel(std::size_t object, int channel) co
     return state.opacity;
   if (channel >= kInFogThickness && channel < kInFogThickness + 6)
     return m_fog.Get(channel - kInFogThickness + kOutFogThickness);
+  if (channel == kInAnimationSpeed)
+    return state.animationSpeed;
   if (channel >= kInStrength && channel <= kInBlue) {
+    if (channel == kInStrength)
+      for (const Sensor& sensor : m_sensors)
+        if (sensor.object == object)
+          return sensor.value;
     const LevelLight* light = LightOf(object);
     return light ? light->Get(channel - kInStrength + kOutStrength) : 0;
   }
@@ -947,6 +978,10 @@ void LevelLinks::Apply(std::size_t self, const LinkEvent& event, std::size_t tar
     case EventKind::TurnOff: {
       const bool isOn = event.kind == EventKind::TurnOn;
       object.holdsCounters = !isOn;
+      if (Sensor* sensor = SensorOf(self); sensor && isOn)
+        sensor->listener = target;
+      if (Sensor* sensor = SensorOf(target); sensor && !isOn && object.state.isOn && sensor->settings->kind == SensorSettings::Kind::Along)
+        *sensor = {target, sensor->settings};
       if (std::exchange(object.state.isOn, isOn) != isOn)
         Handle(target, isOn ? CauseKind::TurnedOn : CauseKind::TurnedOff);
       return Work(target);
@@ -1332,6 +1367,8 @@ float LevelLinks::GetChannel(std::size_t object, int channel) const {
     return state.scale[at(kScaleX) % 3] / FullSize(object)[at(kScaleX) % 3];
   if (channel >= kSpeedX && channel < kSpeedX + 3)
     return state.speed[at(kSpeedX)];
+  if (channel == kAnimationSpeed)
+    return state.animationSpeed;
   return channel == kOpacity ? state.opacity : 0; // also the local ones, as in the original
 }
 
@@ -1371,6 +1408,9 @@ void LevelLinks::SetChannel(std::size_t object, int channel, float value) {
     return Work(object);
   } else if (object == m_vexx.object && channel >= kLocalSpeedX && channel < kLocalSpeedX + 3) {
     m_order.speed[at(kLocalSpeedX)] = value;
+    return;
+  } else if (channel == kAnimationSpeed) {
+    state.animationSpeed = std::max(value, 0.0f);
     return;
   } else if (channel == kOpacity && object == m_vexx.object) {
     state.opacity = std::clamp(value, 0.0f, 1.0f);

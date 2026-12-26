@@ -74,6 +74,12 @@ void Apply(const TextPart& settings, RegionSettings& region) {
   region.isOn = ReadNumber(settings, "turnon", region.isOn ? 1 : 0) != 0;
 }
 
+void Apply(const TextPart& settings, SensorSettings& sensor) {
+  sensor.leastRadius = std::max(Real(ReadNumber(settings, "minradius", sensor.leastRadius)), 0.0f);
+  sensor.ignoresHeight = ReadNumber(settings, "ignoreheightdelta", sensor.ignoresHeight ? 1 : 0) != 0;
+  sensor.isInverted = ReadNumber(settings, "invert", sensor.isInverted ? 1 : 0) != 0;
+}
+
 // Objects that slide on their path when they are pushed are not supported, and stay where they are.
 struct PathSettings {
   std::uint32_t id = 0;
@@ -120,6 +126,7 @@ public:
     RopeSettings rope;
     HarmSettings harm;
     std::optional<GeneratorSettings> generator;
+    SensorSettings sensor;
     BounceSettings bounce;
     PathSettings path;
     LevelFog fog;
@@ -230,9 +237,10 @@ private:
     if (const std::string kind = CleanFileName(out.code); kind.starts_with("creature:") || kind.starts_with("bosses:"))
       out.creature = *actor;
     type.light = LevelLight::OfKind(out.code);
+    type.sensor.kind = SameName(out.code, "ProximityMonitor") ? SensorSettings::Kind::Near : SameName(out.code, "LineMonitor") ? SensorSettings::Kind::Along : SensorSettings::Kind::None;
     if (SameName(out.code, "Widget") || SameName(out.code, "Astani text") || SameName(out.code, "Text Iterator"))
       out.widget = *actor;
-    if (const TextPart* settings = actor->Find("actor_variables"); settings && (SameName(out.code, "CameraAttractor") || SameName(out.code, "CameraCircle")))
+    if (const TextPart* settings = actor->Find("actor_variables"); settings && (SameName(out.code, "CameraAttractor") || SameName(out.code, "CameraCircle") || SameName(out.code, "CameraPath")))
       out.camera = *settings;
     if (const TextPart* settings = actor->Find("actor_variables"); settings && SameName(out.code, "Portal"))
       out.portal = *settings;
@@ -271,6 +279,7 @@ private:
         type.platform.Apply(part);
         type.rope.Apply(part);
         type.harm.Apply(part);
+        Apply(part, type.sensor);
         type.bounce.Apply(part);
         Apply(part, type.own);
         out.gravity = Real(ReadNumber(part, "gravity", 0));
@@ -345,6 +354,7 @@ private:
     if (SameName(object.type->code, "Spring Manager"))
       object.rope = type->rope;
     object.harm = type->harm;
+    object.sensor = type->sensor;
     object.bounce = type->bounce;
     object.shadow = type->shadow;
     object.own = type->own;
@@ -358,6 +368,7 @@ private:
       if (object.rope)
         object.rope->Apply(*settings);
       object.harm.Apply(*settings);
+      Apply(*settings, object.sensor);
       object.bounce.Apply(*settings);
       if (object.generator)
         object.generator->Apply(*settings);

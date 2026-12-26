@@ -70,7 +70,7 @@ public:
   SoundPlayer(Mixer& mixer, Source source, std::uint32_t seed = 1);
 
   // Reads a sound, or all that a list can play, so that the first use does not wait for the disc.
-  // Not for music: long sounds are only kept while they play.
+  // Speech only in the language of the moment. Not for music: long sounds are only kept while they play.
   void Load(int number);
   // Of a list: that of its first sound
   SoundInfo::Category CategoryOf(int number);
@@ -82,6 +82,8 @@ public:
   // Changes all that belongs to it, compared with the volume it started with.
   void SetVolume(Playing playing, float volume);
   void SetPlace(Playing playing, const Place& place);
+  // The language of what is said from now on: see LevelLinks::Language. At first it is English.
+  void SetLanguage(int language);
   void SetCondition(SoundCondition condition, int value) { m_conditions[static_cast<int>(condition)] = value; }
 
   // Once a frame. `passed`: seconds since the last one
@@ -125,7 +127,7 @@ private:
   std::map<int, std::shared_ptr<const Sound>> m_sounds;
   std::map<int, std::weak_ptr<const Sound>> m_longSounds; // music takes much memory, and is kept only while it plays
   std::map<int, SoundChooser> m_choosers;
-  std::map<int, int> m_conditions;
+  std::map<int, int> m_conditions{{static_cast<int>(SoundCondition::Language), 1}};
   std::map<Playing, Entry> m_playing;
   Playing m_last = 0;
 };

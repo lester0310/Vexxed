@@ -120,6 +120,12 @@ SoundInfo::Category SoundPlayer::CategoryOf(int number) {
   return info ? info->category : SoundInfo::Category::Other;
 }
 
+// The voices are numbered 1 English, 3 French, 4 German, 6 Spanish and 7 Italian. Without a number, all of them would speak at once.
+void SoundPlayer::SetLanguage(int language) {
+  constexpr int kAmerican = 1, kBritish = 2, kJapanese = 5; // nobody speaks the last two
+  SetCondition(SoundCondition::Language, language < 1 || language == kBritish || language == kJapanese ? kAmerican : language);
+}
+
 void SoundPlayer::Load(int number) {
   std::vector<int> waiting{number}, done;
   while (!waiting.empty()) {
@@ -132,8 +138,12 @@ void SoundPlayer::Load(int number) {
     if (info && info->HasData())
       FindSound(info->dataNumber);
     else if (info && IsList(*info)) {
-      for (const auto& member : info->members)
-        waiting.push_back(member.number);
+      const auto language = std::find(info->conditions.begin(), info->conditions.end(), static_cast<int>(SoundCondition::Language)) - info->conditions.begin();
+      for (const auto& member : info->members) {
+        const int spoken = static_cast<std::size_t>(language) < member.values.size() ? member.values[static_cast<std::size_t>(language)] : 0;
+        if (spoken == 0 || spoken == m_conditions[static_cast<int>(SoundCondition::Language)])
+          waiting.push_back(member.number);
+      }
     }
   }
 }

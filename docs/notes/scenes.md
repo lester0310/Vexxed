@@ -13,6 +13,8 @@ one of about 90 seconds. Then the lessons follow, each with a short scene of its
   until `Turn on`, and `Turn off` ends it.
 - `timetoreachmaxstrength` is the time until it is there; 0 is a cut. `timetoturnoff` is the same for the end; below 0 is a cut.
 - `cinematicpriority` makes the others weaker, including the camera behind Vexx.
+- A `CameraPath` is such an object that moves along its path, as far as a `LineMonitor` tells it: 0 is the start, 1 the end, and each part of the path counts by its length.
+  So the camera goes beside Vexx through a corridor with pistons. With `preventusercameracontrol` 0 the player can still turn the camera. `Behavior` 2 (two objects) is missing.
 - Several points share the camera: it is in their middle, and each one moves it to itself by its strength.
 - The camera follows its place like a weight on a spring (20, damped by 1.1 times the root of 20). The point where it looks
   follows the mean of its last three steps. Walls do not stop it.

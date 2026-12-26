@@ -78,6 +78,7 @@ std::vector<int> LevelReactions::SoundNumbers() const {
 void LevelReactions::UpdateSounds(const Listener& listener) {
   if (!m_sounds)
     return;
+  m_sounds->SetLanguage(m_links.Language()); // a menu can change it
   m_sounds->Update(listener, [&](std::size_t object, const std::string& hotPoint) {
     const auto& points = m_scene.level.objects[object].type->hotPoints;
     const auto found = std::find_if(points.begin(), points.end(), [&](const auto& point) { return SameName(point.name, hotPoint); });
@@ -124,6 +125,17 @@ void LevelReactions::Animate(std::size_t character, std::string_view file, float
 bool LevelReactions::Rests(std::size_t character) const {
   const auto group = std::find_if(m_groups.begin(), m_groups.end(), [&](const Group& one) { return one.isCharacter && one.index == character; });
   return group != m_groups.end() && std::none_of(group->objects.begin(), group->objects.end(), [&](std::size_t object) { return m_links.Get(object).isUpdated; });
+}
+
+// Objects that look the same share one animation. It goes as fast as that of the one that a link has changed the most.
+float LevelReactions::AnimationSpeed(std::size_t character) const {
+  float speed = 1;
+  for (const Group& group : m_groups)
+    if (group.isCharacter && group.index == character)
+      for (const std::size_t object : group.objects)
+        if (const float one = m_links.Get(object).animationSpeed; std::fabs(one - 1) > std::fabs(speed - 1))
+          speed = one;
+  return speed;
 }
 
 void LevelReactions::Feel(const ObjectBlow& strike) {
