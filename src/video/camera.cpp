@@ -50,9 +50,9 @@ void SetUpCamera(const std::array<float, 3>& low, const std::array<float, 3>& hi
   Load(projection, view);
 }
 
-void SetUpInnerCamera(const Matrix& matrix, float farthest, Mtx view) {
+void SetUpInnerCamera(const Matrix& matrix, float farthest, Mtx view, float fieldOfView) {
   Mtx44 projection;
-  C_MTXPerspective(projection, 60, PictureShape(), 0.2f, farthest);
+  C_MTXPerspective(projection, fieldOfView, PictureShape(), 0.2f, farthest);
   for (std::size_t row = 0; row < 3; ++row)
     std::copy_n(matrix[row].data(), 4, view[row]);
   Load(projection, view);

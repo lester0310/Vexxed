@@ -123,6 +123,10 @@ std::uint32_t SavedGames::Load(const std::string& name, Values& values) const {
   if (!loaded)
     return kDamaged;
   const bool isOptions = name == "options";
+  if (!isOptions)
+    for (auto& [key, value] : values)
+      if (key.first.ends_with(".atr")) // LevelLinks::InstanceValue: what Vexx took in the game before
+        value = 0;
   // What is not in the file is as in a new game. Numbers that this version does not save are left out.
   for (const auto& [listName, list] : m_lists) {
     if (isOptions != (listName == kOptions))

@@ -163,6 +163,8 @@ void LevelLinks::ChangeFocus(std::size_t target, const LinkParameters& parameter
 
 // The port has one player with one controller, so which one does not matter.
 void LevelLinks::ChangeController(std::size_t target, const LinkParameters& parameters) {
+  if (const int forVexx = parameters.Integer("pact"); forVexx != 0 && m_vexx.object != kNone)
+    m_objects[m_vexx.object].listens = forVexx != 2; // 1 this one, 2 none, 3 the one before
   switch (parameters.Integer("tact")) {
     case 1: // this one
     case 3: // the one before

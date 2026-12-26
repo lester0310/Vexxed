@@ -75,6 +75,7 @@ std::string_view ModeName(Vexx::Action action) {
   case Action::Struggle: return "inhibitor_shake";
   case Action::BreakFree: return "inhibitor_break";
   case Action::Die: return "death";
+  case Action::Celebrate: return "activate_shaman";
   }
   return {};
 }

@@ -23,9 +23,42 @@ void Play::Restart() {
   Hold(false);
 }
 
+void Play::Put(const Vector& position, float yaw) {
+  constexpr float kFar = 2;
+  const Vector way = position - m_vexx.position;
+  m_vexx.position = position;
+  m_vexx.yaw = yaw;
+  if (Length(way) > kFar) {
+    m_camera.Start(position, yaw);
+    m_last = Now();
+    m_waiting = 0;
+    m_carried = {};
+  } else {
+    m_last.position = m_last.position + way;
+    m_last.yaw = yaw;
+    m_camera.Carry(way);
+    m_last.eye = m_last.eye + way;
+    m_last.lookAt = m_last.lookAt + way;
+  }
+}
+
 void Play::Hurt(const VexxSettings& settings, const Vector& source, float damage, const std::optional<Vector>& thrown) {
   const Vexx::Action before = m_vexx.action;
   m_vexx.Hurt(settings, source, damage, thrown);
+  if (m_vexx.action != before)
+    m_changesBetween.push_back({before, m_vexx.action, m_vexx.onGround});
+}
+
+void Play::JumpHigh(const VexxSettings& settings) {
+  const Vexx::Action before = m_vexx.action;
+  m_vexx.JumpHigh(settings);
+  if (m_vexx.action != before)
+    m_changesBetween.push_back({before, m_vexx.action, m_vexx.onGround});
+}
+
+void Play::Celebrate() {
+  const Vexx::Action before = m_vexx.action;
+  m_vexx.Celebrate();
   if (m_vexx.action != before)
     m_changesBetween.push_back({before, m_vexx.action, m_vexx.onGround});
 }
@@ -140,8 +173,10 @@ void Play::Update(const VexxSettings& settings, const SolidWorld& world, const V
                   m_vexx.PullUpEnds(), m_vexx.ClimbedWall());
     m_jump = m_attack = false;
     m_degreesRight = m_degreesUp = 0;
-    if (m_vexx.position[1] < m_lowest || m_vexx.hasDrowned || m_vexx.hasDied)
+    if (m_vexx.position[1] < m_lowest || m_vexx.hasDrowned || m_vexx.hasDied) {
       Restart();
+      m_hasDied = true;
+    }
   }
 }
 
@@ -173,7 +208,9 @@ Matrix Play::Place() const {
   const Matrix leaning = {{{bc, -bs, 0, Vexx::kSole * bs},
                            {lc * bs, lc * bc, -ls, -Vexx::kSole * lc * bc},
                            {ls * bs, ls * bc, lc, -Vexx::kSole * ls * bc}}};
-  return Multiply({{{c, 0, s, x}, {0, 1, 0, y}, {-s, 0, c, z}}}, leaning);
+  const Matrix place = Multiply({{{c, 0, s, x}, {0, 1, 0, y}, {-s, 0, c, z}}}, leaning);
+  const float size = m_vexx.Size(), up = Vexx::kSole * (1 - size);
+  return size == 1 ? place : Multiply(place, {{{size, 0, 0, 0}, {0, size, 0, up}, {0, 0, size, 0}}});
 }
 
 Matrix Play::View() const {

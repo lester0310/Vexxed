@@ -52,6 +52,17 @@ struct LinkedLevel {
     float speed = 1;
     bool repeats = true;
   };
+  struct Ball { // a part of the shape of an object that is not a model, in its own space
+    std::array<float, 3> middle{};
+    float radius = 0;
+  };
+  // Where the saved values keep whether this has been collected: a file as in LevelLinks::SavedName, and a number in it
+  struct OwnValue {
+    std::string file;
+    int item = 0;
+  };
+  static constexpr std::uint32_t kPickup = 512; // of Type::kinds: Vexx takes it when he touches it
+
   struct Type {
     std::string file;
     std::string code;  // ACTOR_CODE: the kind of object, such as BoxRegion
@@ -64,9 +75,12 @@ struct LinkedLevel {
     Vector scale{1, 1, 1};    // of all its objects, before their own
     float ground = 0;         // as in Level: the model of a character stands this much below its position
     std::vector<HotPoint> hotPoints;
+    std::vector<Ball> balls; // only of pickups
+    float gravity = 0;       // of the usual one. Only spares fall.
     TypeLinks links;
     std::optional<TextPart> creature; // all its settings, if its code starts with "Creature:"
     std::optional<TextPart> widget;   // the same for a text or picture of a menu: its code is "Widget"
+    std::optional<TextPart> camera;   // the same for what pulls the camera: "CameraAttractor", see camera_shots.hpp
   };
   struct Object {
     std::uint32_t id = 0; // that links use for it; 0: none
@@ -80,14 +94,18 @@ struct LinkedLevel {
     float hiddenFor = 0; // seconds that it is hidden at first; below 0 until something shows it
     float heldFor = 0;   // seconds that it does not move at first; below 0 until something releases it
     bool isRendered = true, isSolid = true; // these settings; not whether it has a model or a shape
+    bool isOn = true; // else it waits until something turns it on: a region then tells nobody who is inside
     float opacity = 1;
     // What `place` is made of; angles in degrees
     std::array<float, 3> position{}, degrees{}, scale{1, 1, 1};
     std::optional<TextPart> creature = {}; // the settings that only this creature has
     std::optional<TextPart> widget = {};   // those that only this widget has
+    std::optional<TextPart> camera = {};
     std::optional<int> counters = {};      // how many it has, if that is not as in its type
     int group = 0; // that the event "Group." shows and hides together; 0: none
     std::uint32_t pathId = 0; // of the path that it follows from the start; 0: none
+    OwnValue own = {};
+    bool isSpare = false; // it is not there until the event "SpawnActor" needs one of its type
     std::optional<LevelLight> light = {}; // if it is one
     SpotShadow shadow = {};
   };
@@ -99,12 +117,15 @@ struct LinkedLevel {
   std::map<std::string, std::shared_ptr<const Type>> laterTypes;
 
   static constexpr std::size_t kNone = static_cast<std::size_t>(-1);
+  static constexpr char kHealth[] = "data\\actors\\pickups\\health\\health.atr"; // what a creature leaves behind
+  static std::string SpawnedFile(const LinkEvent& event); // the type of what "SpawnActor" makes
 
   // As Level::Load. Objects whose type is not on the disc are left out.
   static std::optional<LinkedLevel> Load(const std::string& name, const Level::ReadFile& read, std::string& error);
 
   // The type that a creature becomes by this event, or null: "jcrespawn." with the name of a file
   std::shared_ptr<const Type> NextTypeOf(const LinkEvent& event) const;
+  std::vector<Level::Object> Spares() const; // how those that have a model look
   std::size_t FindById(std::uint32_t id) const; // kNone if there is no such object
   // Null if there is no such path. Of several, the first counts.
   const LevelPath* FindPath(std::uint32_t id) const;

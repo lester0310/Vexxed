@@ -42,7 +42,7 @@ the animation carries him about 3.7 up. If nothing is there, he falls back.
 the square of his speed. Under water he reaches about 8 per second.
 
 **Air** (`player_cliff_climb_up.cpp`, `player_portal_check.cpp`): 32 s until the first hit, then 16, 8, 4, 2 and 1. With
-six health he drowns after 63 s. The port has no health yet: it counts these hits, and starts again when he has drowned.
+six health he drowns after 63 s. The display shows the air as a bubble, see [hud](hud.md).
 
 **Camera:** under water it stays 4 behind him, also when he goes up or down (`UseUnderwaterSwimCam` in
 `JinxedCamera.cpp`). At the surface it is higher than on land, and comes up quickly if it is below him

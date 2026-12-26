@@ -98,8 +98,8 @@ If Vexx falls on a creature's head, he bounces off, higher with the jump button 
 
 ## 4. Vexx is hurt
 
-He has a health of 6. After a hit nothing can hurt him for 3 s (`hstime`). He flinches (105, 106), or a Hulk throws him (102 to 104). At 0 he dies
-and starts again at the beginning of the level.
+He has a health of 6. After a hit nothing can hurt him for 3 s (`hstime`). He flinches (105, 106), or a Hulk throws him (102 to 104). At 0 he dies,
+loses a life and starts again at the beginning of the level. A creature that dies leaves health behind.
 
 ## 5. Not certain, or missing
 
@@ -108,7 +108,7 @@ and starts again at the beginning of the level.
 - What the flags `mf` of an animation mean. Here all of its way counts, but the height only for those that fly.
 - Obstacles in the air, for those that fly: they only slide along walls and keep away from the ground.
 - Creatures do not push each other. Their faces do not move. Only a Blast Bug's lightning joins two of them.
-- Missing: hearts on the screen, collecting hearts, lives, and Vexx blinking after a hit.
+- Missing: Vexx blinking after a hit. For his health on the screen, lives and hearts see [hud](hud.md).
 - Missing: the boss Rex, the other bosses, the small ones of a Goo Beast, the bending neck of a Sliph and the turning head of a Shark, the side branches of the lightning.
 - The throwing star of a Shadow Minion was tested only with made-up numbers.
 - Nothing was compared with the running original: all kinds follow the decompiled code and the numbers in the files.

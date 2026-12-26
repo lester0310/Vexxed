@@ -17,6 +17,7 @@ void SetUpCamera(const std::array<float, 3>& low, const std::array<float, 3>& hi
 
 // Uses a matrix from the level to the camera, such as that of FlyingCamera, and also writes it to `view`.
 // Nothing is seen beyond `farthest`.
-void SetUpInnerCamera(const Matrix& matrix, float farthest, Mtx view);
+// `fieldOfView`: degrees from the top to the bottom of the picture
+void SetUpInnerCamera(const Matrix& matrix, float farthest, Mtx view, float fieldOfView = 60);
 
 } // namespace vexxed

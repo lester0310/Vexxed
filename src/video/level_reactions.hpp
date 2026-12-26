@@ -49,11 +49,18 @@ public:
     std::function<void(std::size_t object, const LinkEvent&)> spawn{}, throwIt{};
     std::function<void(std::size_t object, const std::shared_ptr<const LinkedLevel::Type>&)> become{};
     LevelLinks::Output* menus = nullptr; // gets what only menus can do; must stay where it is
+    std::function<void(const LevelLinks::Output::VexxOrder&)> orderVexx{};
+    std::function<void(float health)> heal{};              // Vexx
+    std::function<void(const std::string& mode)> changeVexx{}; // he shall do this
+    std::function<void(std::size_t object, const LinkEvent&)> direct{}; // see LevelLinks::Output
   };
   struct Vexx {
     const vexxed::Vexx& body;
     Matrix place; // Play::Place
     std::size_t object;
+    const Character* character; // how he looks, and his bones as they are now
+    const std::vector<Matrix>* bones;
+    Vector eye; // where the camera is
   };
 
   explicit LevelReactions(Scene scene) : m_scene(std::move(scene)), m_links(m_scene.level, 1, std::move(m_scene.saved)) {}
@@ -93,6 +100,7 @@ public:
   }
   void SetCreatureMode(std::size_t object, std::string_view mode) { m_links.SetCreatureMode(object, mode, *this); }
   void Tell(std::size_t object, const LinkTrigger& trigger) { m_links.Tell(object, trigger, *this); }
+  void ChangeVexxMode(std::string_view from, std::string_view to) { m_links.ChangeVexxMode(from, to, *this); }
   void RemoveCreature(std::size_t object) { m_links.RemoveCreature(object, *this); }
   void Renew(std::size_t object) {
     EndEffects(object);
@@ -100,6 +108,11 @@ public:
   }
   // Where the hot point with this name is now, or the object itself if it has none
   Matrix PlaceOfHotPoint(std::size_t object, std::string_view name) const;
+  void LeaveHeart(std::size_t vexx) { // the hearts that Vexx has taken disappear, with the effects around him
+    m_links.RemoveCollected(*this);
+    EndEffects(vexx);
+  }
+  void Spawn(const std::string& type, const Vector& position) { m_links.Spawn(type, position, *this); }
 
 private:
   struct Group { // objects that are drawn together
@@ -139,6 +152,16 @@ private:
     if (m_scene.throwIt)
       m_scene.throwIt(object, event);
   }
+  void Heal(float health) override {
+    if (m_scene.heal)
+      m_scene.heal(health);
+  }
+  void ChangeVexx(const std::string& mode) override {
+    if (m_scene.changeVexx)
+      m_scene.changeVexx(mode);
+  }
+  std::optional<Bump> FindBump(const Vector& from, const Vector& way, float radius) override;
+  std::optional<Vector> FindHotPoint(std::size_t object, int hotPoint) override;
   void GoToLevel(const std::string& level, const std::string& entrance) override { m_scene.goToLevel(level, entrance); }
   bool ChangeLevels(const LevelLinks::LevelChange& change) override { return m_scene.menus && m_scene.menus->ChangeLevels(change); }
   void ChangeWidget(std::size_t object, const LinkEvent& event) override {
@@ -155,6 +178,14 @@ private:
   void PlayMovie(std::size_t object, const std::string& name, float volume) override {
     if (m_scene.menus)
       m_scene.menus->PlayMovie(object, name, volume);
+  }
+  void OrderVexx(const VexxOrder& order) override {
+    if (m_scene.orderVexx)
+      m_scene.orderVexx(order);
+  }
+  void Direct(std::size_t object, const LinkEvent& event) override {
+    if (m_scene.direct)
+      m_scene.direct(object, event);
   }
   void UseMemoryCard(std::size_t object, const LinkEvent& event) override {
     if (m_scene.menus)
@@ -183,6 +214,8 @@ private:
   std::map<std::string, std::size_t> m_effectNumbers; // of the files
   std::vector<Effect> m_effects;                      // those that belong to an object
   LevelLinks::Visitor m_visitor;
+  const Character* m_vexxCharacter = nullptr; // only during Update
+  const std::vector<Matrix>* m_vexxBones = nullptr;
   LevelSounds* m_sounds = nullptr;
   std::optional<Matrix> m_carried;
   std::optional<std::size_t> m_held; // what Vexx holds on to, in SolidWorld::Objects()

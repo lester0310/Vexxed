@@ -7,6 +7,7 @@
 #include "video/follow_camera.hpp"
 
 #include <optional>
+#include <utility>
 #include <vector>
 
 namespace vexxed {
@@ -24,6 +25,11 @@ public:
   void Bounce(const VexxSettings& settings, bool isHigh);
   void Shock();
   void HangAt(const Vector& place);
+  void SetHealth(float health) { m_vexx.health = health; }
+  void Celebrate();
+  void JumpHigh(const VexxSettings& settings);
+  // Whether he has died since the last call. Then he is already back at his start.
+  bool TakeDeath() { return std::exchange(m_hasDied, false); }
   void Push(const Vector& speed) { m_vexx.Push(speed); }
   // Something holds him, or lets him go. Then he is slow, until he has turned the stick often enough.
   void Hold(bool isHeld);
@@ -32,6 +38,10 @@ public:
   float HeldPart(const VexxSettings& settings) const { return m_isHeld ? 1 - m_struggle / settings.breakValue : 0; } // 1 to 0
   // The ground under him, or what he holds on to, has moved like this, and takes him along, and the camera too.
   void Carry(const Matrix& change);
+
+  // Links put him somewhere, or turn him (`yaw` in radians). Far away, the camera begins anew behind him.
+  void Put(const Vector& position, float yaw);
+  void SetSpeed(const Vector& speed) { m_vexx.velocity = speed; }
 
   // What he began to do in the last Update, in order. There can be several, or none.
   struct Change {
@@ -64,6 +74,7 @@ private:
   float m_waiting = 0; // time that is less than a step
   float m_seconds = 0; // that the last Update took
   Vector m_carried{};  // the way that he was carried since then
+  bool m_hasDied = false;
   bool m_attack = false, m_jump = false; // pressed, but there was no step yet
   void Struggle(const VexxSettings& settings, const VexxControls& controls, float seconds);
   bool m_isHeld = false, m_breaksFree = false;

@@ -76,8 +76,10 @@ bool LevelLinks::Handles(std::size_t self, const LinkEvent& event, std::size_t t
     return true;
   if (event.kind == EventKind::Move || event.kind == EventKind::Turn)
     StartMotion(self, event, source, target);
-  else if (source == m_vexx.object || target == m_vexx.object || m_objects[source].state.isRemoved)
-    return true; // TODO: what Vexx carries, or what carries him without being the ground
+  else if (event.kind == EventKind::MachineConnect && target == m_vexx.object && event.parameters.Integer("a") == 4) {
+    Attach(source, target, event.parameters); // the source to him
+  } else if (source == m_vexx.object || target == m_vexx.object || m_objects[source].state.isRemoved)
+    return true; // TODO: what carries him without being the ground
   else if (event.kind == EventKind::ConnectChannel)
     Connect(source, target, event.parameters);
   else if (event.kind == EventKind::DisconnectChannel)
@@ -160,7 +162,7 @@ void LevelLinks::Connect(std::size_t source, std::size_t target, const LinkParam
   const State& state = m_objects[source].state;
   Drive drive{target, MachineFormula(parameters), state.position, state.degrees, m_objects[target].state.position};
   const int channel = drive.formula.TargetChannel();
-  const bool isKnown = (channel >= kX && channel <= kScale) || channel == kOpacity || IsIn(channel, kMoveX) || LevelFog::IsChannel(channel) ||
+  const bool isKnown = (IsIn(channel, kSpeedX) && m_level.objects[target].isSpare) || (channel >= kX && channel <= kScale) || channel == kOpacity || IsIn(channel, kMoveX) || LevelFog::IsChannel(channel) ||
                        (LevelLight::IsChannel(channel) && LightOf(target)) || LevelTuning::IsChannel(channel);
   if (!isKnown || !ReadInput(source, drive, drive.formula.FirstChannel()) || !ReadInput(source, drive, drive.formula.SecondChannel()))
     return; // not supported: speeds and sounds
@@ -292,6 +294,58 @@ void LevelLinks::Attach(std::size_t source, std::size_t target, const LinkParame
   from.carried.push_back(target);
 }
 
+// His angles as those of an object, which looks towards smaller z
+void LevelLinks::ReadVexx() {
+  Object& vexx = m_objects[m_vexx.object];
+  const Matrix& place = m_vexx.place;
+  vexx.state.position = m_vexx.middle;
+  vexx.state.degrees = {0, std::remainder(std::atan2(place[0][2], place[2][2]) * (180 / 3.14159265f) - 180, 360.0f), 0};
+  vexx.state.place = PlaceObject(vexx.state.position, vexx.state.degrees, kFullSize);
+  for (const std::size_t other : vexx.carried)
+    SetPlace(other);
+}
+
+// What links may do with him. All else would take him away from the player.
+void LevelLinks::ApplyToVexx(const LinkEvent& event) {
+  const LinkParameters& parameters = event.parameters;
+  State& state = m_objects[m_vexx.object].state;
+  constexpr std::uint32_t kRendered = 64;
+  switch (event.kind) {
+    case EventKind::Set:
+      state.isRendered = (state.isRendered || (parameters.Bits("on") & kRendered) != 0) && (parameters.Bits("off") & kRendered) == 0;
+      break;
+    case EventKind::Hold:
+      Hold(m_vexx.object, static_cast<float>(std::clamp(parameters.Number("p1f"), -1.0, 1e6)));
+      break;
+    case EventKind::Release:
+      Hold(m_vexx.object, 0);
+      break;
+    case EventKind::ChangeChannel: {
+      const int channel = parameters.Integer("tach") + 1;
+      if ((channel >= kX && channel < kLocalX + 3) || channel == kAngleX + 1 || channel == kOpacity || (channel >= kLocalSpeedX && channel < kLocalSpeedX + 3))
+        ChangeChannel(m_vexx.object, parameters);
+      break;
+    }
+    default:
+      break;
+  }
+}
+
+// CActor::HandleModeChange
+void LevelLinks::ChangeVexxMode(std::string_view from, std::string_view to, Output& output) {
+  if (m_vexx.object == kNone)
+    return;
+  m_output = &output;
+  LinkTrigger change;
+  change.kind = CauseKind::ParentModeChange;
+  change.previousName = from;
+  change.name = to;
+  change.other = OtherOf(m_vexx.object);
+  for (const std::size_t other : std::vector(m_objects[m_vexx.object].carried)) // a link may take some off
+    Handle(other, change);
+  m_output = nullptr;
+}
+
 void LevelLinks::Detach(std::size_t object) {
   Fixed& fixed = m_objects[object].fixed;
   if (fixed.to == kNone)
@@ -323,8 +377,8 @@ void LevelLinks::StartMotion(std::size_t self, const LinkEvent& event, std::size
   const auto find = [&](int who) { return who == 1 ? source : who == 2 ? target : who == 3 ? self : who == 6 ? m_vexx.object : kNone; };
   const std::size_t object = find(parameters.Integer("m") + 1);
   const int kind = parameters.Integer("k");
-  // TODO: Vexx himself, those who get faster on their way (3), and the owners of objects
-  if (object == kNone || object == m_vexx.object || m_objects[object].state.isRemoved || kind < 0 || kind > 2)
+  // TODO: the owners of objects
+  if (object == kNone || m_objects[object].state.isRemoved || kind < 0 || kind > 3)
     return;
   Motion motion;
   motion.isTurn = event.kind == EventKind::Turn;
@@ -353,6 +407,16 @@ void LevelLinks::StartMotion(std::size_t self, const LinkEvent& event, std::size
       state.position = motion.end;
     return SetPlace(object);
   }
+  if (motion.kind == Motion::Kind::SpeedUp) {
+    if (motion.isTurn || motion.duration <= 0 || !m_level.objects[object].isSpare) // TODO: those that only have a speed
+      return;
+    constexpr float kUsual = 5;
+    const float now = Length(state.speed), speed = motion.speed != 0 ? motion.speed : now > 0 ? now : kUsual;
+    motion.wanted = {0, motion.end[1] < state.position[1] ? -speed : speed, 0};
+    motion.untilWanted = motion.duration / 2;
+  } else if (!motion.isTurn) {
+    state.speed = {};
+  }
   auto& motions = m_objects[object].motions;
   std::erase_if(motions, [&](const Motion& old) { return old.isTurn == motion.isTurn; });
   motions.push_back(motion);
@@ -372,6 +436,8 @@ Vector LevelLinks::FindEnd(const Motion& motion) const {
       end[i] += motion.offset[i];
   }
   if (motion.hotPoint >= 0) {
+    if (const auto moving = m_output->FindHotPoint(motion.target, motion.hotPoint))
+      return *moving;
     const Matrix point = PlaceHotPoint(*m_level.objects[motion.target].type, static_cast<std::size_t>(motion.hotPoint), place);
     for (std::size_t i = 0; i < 3; ++i)
       end[i] += point[i][3] - place[i][3];
@@ -387,7 +453,8 @@ bool LevelLinks::AdvanceMotion(std::size_t object, Motion& motion, float seconds
   const float left = motion.duration - motion.time;
   bool isOver = motion.duration > 0 && left <= kAlmost;
   const bool follows = motion.kind == Motion::Kind::Follow;
-  if (follows && motion.target != kNone && !m_objects[motion.target].state.isRemoved)
+  const bool speedsUp = motion.kind == Motion::Kind::SpeedUp;
+  if ((follows || speedsUp) && motion.target != kNone && !m_objects[motion.target].state.isRemoved)
     motion.end = FindEnd(motion);
 
   if (motion.isTurn) {
@@ -399,7 +466,17 @@ bool LevelLinks::AdvanceMotion(std::size_t object, Motion& motion, float seconds
     return !isOver;
   }
   const Vector way = motion.end - state.position;
-  if (motion.speed != 0) {
+  if (speedsUp) { // Fly moves it. First it goes up or down, then with a curve to the end.
+    if (isOver) {
+      state.speed = {};
+      state.position = motion.end;
+    } else if (motion.untilWanted > 0) {
+      motion.untilWanted -= seconds;
+      state.speed = motion.untilWanted >= kAlmost ? state.speed + (motion.wanted - state.speed) * std::min(seconds / motion.untilWanted, 1.0f) : motion.wanted;
+    } else {
+      state.speed = state.speed + (way * (1 / left) - state.speed) * std::min(seconds / left, 1.0f);
+    }
+  } else if (motion.speed != 0) {
     const float length = Length(way);
     isOver = isOver || length <= motion.speed * seconds;
     state.position = isOver ? motion.end : state.position + way * (motion.speed * seconds / length);

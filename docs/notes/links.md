@@ -362,9 +362,9 @@ own. **Inferred** here means: from the names, not from the code.
 
 | | |
 |---|---|
-| Causes | `Setup`, `Level.` (only 512 and 1024), `UpSt` 1 (once), `Time`, `Entered`, `Exited`, `Collided`, `Embarked by`, `Disembarked by`, `Name`, `Timer expired`, `Counter`, `History`, `Todr`, `ModeChange`, `Turned on`, `Turned off`, `Was reset`, `PathArrive`, `PathDepart`, `Held`, `Released` |
+| Causes | `Setup`, `Level.` (only 512 and 1024), `UpSt` 1 (once), `Time`, `Entered`, `Exited`, `Collided`, `Embarked by`, `Disembarked by`, `Name`, `Timer expired`, `Counter`, `History`, `Todr`, `ModeChange`, `Turned on`, `Turned off`, `Was reset`, `PathArrive`, `PathDepart`, `Held`, `Released`, `CoBu`, `Vmsg` |
 | Regions | Box, sphere, cylinder, and `MergeRegion` with parts and holes |
-| Events | `SpawnParticle`, `Play sound`, `Name.`, `Hide`, `Unhide`, `Turn visible`, `Turn invisible`, `Turn on collision` and off, `Set` (64 drawn, 128 solid), `Turn on`, `Turn off`, `Remove`, `Reset`, `Change mode`, `ChCh` (place, angles, spin, size, opacity), `CounterE`, `Timer`, `Stop timer`, `Hist`, `InstV.`, `MergeRegion`, `Level` (`Do` 1 and 0x80), `Screen flash`, `Path`, `CoCh`, `DiscCh`, `MachConn` (without rods), `Move`, `Turn`, `Hold`, `Release` |
+| Events | `SpawnParticle`, `Play sound`, `Name.`, `Hide`, `Unhide`, `Turn visible`, `Turn invisible`, `Turn on collision` and off, `Set` (64 drawn, 128 solid), `Turn on`, `Turn off`, `Remove`, `Reset`, `Change mode`, `ChCh` (place, angles, spin, size, opacity), `CounterE`, `Timer`, `Stop timer`, `Hist`, `InstV.`, `MergeRegion`, `Level` (`Do` 1 and 0x80), `Screen flash`, `Path`, `CoCh`, `DiscCh`, `MachConn` (without rods), `Move`, `Turn`, `Hold`, `Release`, and those of [scenes](scenes.md): `Camera`, `jmsg`, `jhud`, `Controller` |
 | Conditions | History, counter, channel (`lc_ch`), mode, time of day, value of the instance |
 
 All others are ignored. Rules that were found on the way:
@@ -408,7 +408,7 @@ All others are ignored. Rules that were found on the way:
 - What Vexx touches is **inferred** from his three balls, moved a little down, ahead, up and along his way. The original tells it of each
   hit while he moves. So a touch that lasts less than a frame can be missed.
 - The mode in which a character begins is that of the first animation that is shown (idle, patrol or the first one).
-- A saved game does not exist yet: every history item begins with 0 when the program starts.
+- Without `--saves` and without menus every history item begins with 0 when the program starts, see [menus](menus.md).
 - Only Vexx is a cause. Other characters do not walk, so they never enter a region or press a button.
 - `Play sound`: a paused sound starts anew. Changes of pitch and side, `V=` (nearly always 0), and the material at the contact
   are ignored, and so are pieces of music, because the port chooses the music of the level itself.
@@ -422,5 +422,5 @@ All others are ignored. Rules that were found on the way:
 - **Sliding along a path** (`SlidesOnPath`): such objects stand still.
 - **Platforms that sink or tilt** under a weight (cause `Platform`), and platforms that push Vexx from the side or from below while he is
   not standing on them.
-- `ComplexRegion` (6), `SpawnActor`, levels on top of others (menus), cameras, `Screen shake`, health and hits (`JHit`, `Died`),
+- `ComplexRegion` (6), `SpawnActor` with names, hot points and speeds (what works is in [hud](hud.md)), levels on top of others (menus), cameras, `Screen shake`, health and hits (`JHit`, `Died`),
   things that are picked up and carried, and the expressions of the new animation after `Change mode`.

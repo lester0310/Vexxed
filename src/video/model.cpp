@@ -225,7 +225,7 @@ void DrawAll(const std::vector<Drawn>& models, const std::vector<PlacedCharacter
   for (std::size_t i = 0; i < characters.size(); ++i) {
     for (const View& view : views[models.size() + i]) {
       UseLights(LitKind::Character, view.lights);
-      DrawCharacterParts(characters[i].character, characters[i].vertices, characters[i].textures, {&view.matrix, 1}, false, seconds, characters[i].opacity);
+      DrawCharacterParts(characters[i].character, characters[i].vertices, characters[i].textures, {&view.matrix, 1}, false, seconds, view.opacity);
     }
   }
 
@@ -250,18 +250,18 @@ void DrawAll(const std::vector<Drawn>& models, const std::vector<PlacedCharacter
   }
   for (std::size_t i = 0; i < characters.size(); ++i) {
     const Character& character = characters[i].character;
-    if (characters[i].opacity >= 1 && std::none_of(character.materials.begin(), character.materials.end(),
-                     [](const auto& material) { return material.blending == Character::Blending::Transparent; }))
-      continue;
+    const bool hasTransparent = std::any_of(character.materials.begin(), character.materials.end(),
+                                            [](const auto& material) { return material.blending == Character::Blending::Transparent; });
     for (const View& view : views[models.size() + i])
-      items.push_back({view.matrix[2][3], models.size() + i, &view});
+      if (hasTransparent || view.opacity < 1)
+        items.push_back({view.matrix[2][3], models.size() + i, &view});
   }
   std::stable_sort(items.begin(), items.end(), [](const Item& a, const Item& b) { return a.depth < b.depth; });
   for (const Item& item : items) {
     if (item.model >= models.size()) {
       const PlacedCharacter& placed = characters[item.model - models.size()];
       UseLights(LitKind::Character, item.view->lights);
-      DrawCharacterParts(placed.character, placed.vertices, placed.textures, {&item.view->matrix, 1}, true, seconds, placed.opacity);
+      DrawCharacterParts(placed.character, placed.vertices, placed.textures, {&item.view->matrix, 1}, true, seconds, item.view->opacity);
       continue;
     }
     const auto& [model, textures, lit] = models[item.model];
@@ -304,19 +304,19 @@ void DrawModels(const std::vector<PlacedModel>& models, const std::vector<Placed
   const Matrix camera = ToMatrix(view);
   std::vector<Drawn> list;
   std::vector<Views> views;
-  const auto addViews = [&](const std::vector<Matrix>& places, LitKind lit) -> Views& {
+  const auto addViews = [&](const std::vector<Matrix>& places, const std::vector<float>& opacities, LitKind lit) -> Views& {
     Views& out = views.emplace_back();
     for (const Matrix& place : places) {
       out.push_back(everything ? View{Multiply(camera, place), ViewArea::Everything()} : MakeView(Multiply(camera, place)));
       out.back().lights = ChooseLights(lit, place);
     }
+    for (std::size_t i = 0; i < std::min(out.size(), opacities.size()); ++i)
+      out[i].opacity = opacities[i];
     return out;
   };
   for (const PlacedModel& placed : models) {
     list.push_back({&placed.model, &placed.textures, placed.lit});
-    Views& added = addViews(placed.places, placed.lit); // DrawStrips finds out which pieces can be seen
-    for (std::size_t i = 0; i < std::min(added.size(), placed.opacities.size()); ++i)
-      added[i].opacity = placed.opacities[i];
+    Views& added = addViews(placed.places, placed.opacities, placed.lit); // DrawStrips finds out which pieces can be seen
     for (std::size_t i = 0; i < added.size(); ++i) {
       added[i].place = placed.places[i];
       added[i].shadow = ShadowArea(placed.places[i]);
@@ -335,7 +335,7 @@ void DrawModels(const std::vector<PlacedModel>& models, const std::vector<Placed
         high[i] = std::max(high[i], vertex.position[i]);
       }
     }
-    std::erase_if(addViews(placed.places, LitKind::Character), [&](const View& view) { return !view.area.CanSee(low, high); });
+    std::erase_if(addViews(placed.places, placed.opacities, LitKind::Character), [&](const View& view) { return !view.area.CanSee(low, high); });
   }
   if (everything && ShadowArea(kNoChange)) { // also prepare the materials for the shadow, in a corner of the screen
     std::array<u32, 4> scissor;

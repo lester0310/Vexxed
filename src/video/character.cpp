@@ -37,7 +37,8 @@ void SetUpVertices(const Character& character, const std::vector<Character::Vert
 } // namespace
 
 void DrawCharacterParts(const Character& character, const std::vector<Character::Vertex>& vertices,
-                        const std::vector<Film>& textures, std::span<const Matrix> views, bool transparent, float seconds, float opacity) {
+                        const std::vector<Film>& textures, std::span<const Matrix> views, bool transparent, float seconds,
+                        float opacity) {
   if (vertices.empty() || views.empty())
     return;
   SetUpVertices(character, vertices);

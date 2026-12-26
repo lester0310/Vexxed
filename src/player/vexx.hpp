@@ -52,7 +52,8 @@ public:
     Dangle, // something holds him in the air
     Shocked,
     Struggle, BreakFree, // something holds him, and he gets free
-    Die
+    Die,
+    Celebrate // he has a new heart, and disappears
   };
 
   Vector position{};
@@ -62,7 +63,8 @@ public:
   float bank = 0; // radians; how far he lies on his side in the water. More than 0 is to the left.
   float bob = 0;  // how much higher he is shown, because of the waves
   bool hasDrowned = false, hasDied = false; // then he must start again
-  float health = 6;
+  static constexpr float kMostHealth = 6;
+  float health = kMostHealth;
   Action action = Action::Fall;
   bool onGround = false;
   std::uint32_t groundTypes = 0; // what the ground is made of on which he stands, or stood last: Hit::types
@@ -79,6 +81,10 @@ public:
   void Struggle(bool isStrong); // against what holds him
   void BreakFree();
   bool CanBeHurt() const;
+  // He shows the heart that he has taken for some seconds, and nothing can happen to him. At the end he becomes very small.
+  void Celebrate();
+  void JumpHigh(const VexxSettings& settings); // as after crouching, also if he does not stand
+  float Size() const; // usually 1
   bool IsDying() const { return action == Action::Die || action == Action::Drown; }
   void Bounce(const VexxSettings& settings, bool isHigh); // off something that he fell on
   void Push(const Vector& speed); // for a moment, and only if nothing is in the way
@@ -120,6 +126,8 @@ public:
   float HorizontalSpeed() const;
   Vector Ahead() const; // where he looks, also up or down
   bool IsAtSurface() const { return action == Action::SurfaceIdle || action == Action::SurfaceSwim; }
+  // How long his air lasts until it hurts him, and how long it was at first, in seconds; nothing above the water
+  std::optional<std::array<float, 2>> AirLeft() const;
   bool IsUnderWater() const { return action >= Action::WaterIdle && action <= Action::WaterSwimDown; }
 
 private:
@@ -215,6 +223,7 @@ private:
   void Suffer(const VexxSettings& settings);
   bool IsSuffering() const { return action >= Action::Flinch && action <= Action::Die; }
   static constexpr float kWaitsDead = 1; // seconds
+  static constexpr float kCelebrates = 5.5f; // until the game would be saved
 
   // vexx_swimming.cpp
   bool IsSwimming() const { return action >= Action::SurfaceIdle && action <= Action::Drown; }
@@ -226,6 +235,7 @@ private:
   void SwimAtSurface(const VexxSettings& settings, const SolidWorld& world, float swim, bool isPressed);
   void DiveFromSurface(const VexxSettings& settings);
   void SwimUnderWater(const VexxSettings& settings, const SolidWorld& world, const VexxControls& controls);
+  float AirTime() const;
   void UseAir();
   bool LeapToShore(const VexxSettings& settings, const SolidWorld& world, const Hit& hit);
   void AdvanceLeapToShore(const VexxSettings& settings, const SolidWorld& world);

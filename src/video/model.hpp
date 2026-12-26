@@ -34,7 +34,7 @@ struct PlacedCharacter {
   std::vector<Character::Vertex> vertices; // as they are at this moment
   std::vector<Film> textures;
   std::vector<Matrix> places;
-  float opacity = 1;
+  std::vector<float> opacities{}; // as in PlacedModel
 };
 
 // Draws all of them that can be seen from a camera that has been set up, with the lights of SetLights. The same rules count.

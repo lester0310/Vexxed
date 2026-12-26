@@ -153,6 +153,11 @@ void LevelReactions::Update(float passed, const Vexx* vexx, float day) {
     m_visitor.object = vexx->object;
     m_visitor.middle = vexx->body.position;
     m_visitor.place = vexx->place;
+    m_visitor.velocity = vexx->body.velocity;
+    m_visitor.eye = vexx->eye;
+    m_visitor.canTake = vexx->body.health > 0;
+    m_vexxCharacter = vexx->character;
+    m_vexxBones = vexx->bones;
     FindTouches(vexx->body, m_visitor);
   }
   m_links.Update(passed, vexx ? &m_visitor : nullptr, day, *this);
@@ -168,12 +173,16 @@ void LevelReactions::Update(float passed, const Vexx* vexx, float day) {
   for (const Effect& effect : m_effects)
     if (effect.isMoving)
       world.Move(effect.handle, PlaceOf(effect.start));
+  m_vexxCharacter = nullptr;
+  m_vexxBones = nullptr;
 }
 
 // Where the objects of the group are drawn
 void LevelReactions::Place(const Group& group) {
   auto& places = group.isCharacter ? m_scene.characters[group.index].places : m_scene.models[group.index].places;
+  auto& opacities = group.isCharacter ? m_scene.characters[group.index].opacities : m_scene.models[group.index].opacities;
   places.clear();
+  opacities.clear();
   for (const std::size_t object : group.objects) {
     const LevelLinks::State& state = m_links.Get(object);
     if (!state.IsDrawn())
@@ -182,8 +191,7 @@ void LevelReactions::Place(const Group& group) {
     Matrix down = kNoChange;
     down[1][3] = m_scene.level.objects[object].type->ground;
     places.push_back(group.isCharacter ? Multiply(state.place, down) : state.place);
-    if (group.isCharacter)
-      m_scene.characters[group.index].opacity = state.opacity;
+    opacities.push_back(state.opacity);
   }
 }
 
@@ -220,6 +228,18 @@ void LevelReactions::Remove(std::size_t object) {
   if (m_sounds)
     m_sounds->Remove(object);
   ShowChange(object);
+}
+
+std::optional<LevelLinks::Output::Bump> LevelReactions::FindBump(const Vector& from, const Vector& way, float radius) {
+  const auto hit = m_scene.solids.FindHit(from, way, radius);
+  return hit ? std::optional(Bump{hit->fraction, hit->normal, hit->types}) : std::nullopt;
+}
+
+std::optional<Vector> LevelReactions::FindHotPoint(std::size_t object, int hotPoint) {
+  if (object != m_visitor.object)
+    return std::nullopt;
+  const Matrix place = PlaceOfHotPoint(object, PlaceOf(object), hotPoint);
+  return Vector{place[0][3], place[1][3], place[2][3]};
 }
 
 // EndFollowingParticles. The effects that let their object go do not end with it, see EffectStart::AtEnd.
@@ -260,6 +280,8 @@ Matrix LevelReactions::PlaceOf(std::size_t object) const {
 }
 
 Matrix LevelReactions::PlaceOfHotPoint(std::size_t object, const Matrix& place, int hotPoint) const {
+  if (object == m_visitor.object && m_vexxCharacter)
+    return PlaceHotPoint(*m_scene.level.objects[object].type, static_cast<std::size_t>(hotPoint), place, m_vexxCharacter, *m_vexxBones);
   const std::size_t group = m_groupOf[object];
   const bool hasBones = group != kNone && m_groups[group].isCharacter && IsOnBone(object, hotPoint);
   const Character* const character = hasBones ? &m_scene.characters[m_groups[group].index].character : nullptr;
