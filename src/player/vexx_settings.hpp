@@ -3,6 +3,7 @@
 #pragma once
 
 #include "files/compiled_text.hpp"
+#include "files/vector.hpp"
 
 #include <array>
 #include <cstddef>
@@ -14,7 +15,9 @@ namespace vexxed {
 
 enum class Clip {
   Idle, Sneak, Walk, Jog, Run, Skid, Crouch, CrouchedSkid, Jump, DoubleJump, LongJump, HighJump, JumpSlowing,
-  WallGrab, WallJump, LedgeCatch, LedgeHang, ShimmyLeft, ShimmyRight, PullUp, Fall, Panic, LandLight, LandHard, LandSplat, Slide, Count
+  WallGrab, WallJump, LedgeCatch, LedgeHang, ShimmyLeft, ShimmyRight, PullUp, Fall, Panic, LandLight, LandHard, LandSplat, Slide,
+  ClimbIdle, ClimbUp, ClimbLeft, ClimbRight, ClimbSlide, LeapUpStart, LeapUp, LeapUpCatch, LeapLeftStart, LeapLeft, LeapLeftCatch,
+  LeapRightStart, LeapRight, LeapRightCatch, BarMove, BarHangLeft, BarHangRight, Count
 };
 inline constexpr std::size_t kClips = static_cast<std::size_t>(Clip::Count);
 
@@ -27,6 +30,26 @@ struct LedgeMoves {
   using Hands = std::vector<std::array<float, 2>>;
   Hands left = {{-0.25f, 0.2f}, {-0.1f, 0.3f}, {-0.3f, 0.55f}, {-0.55f, 0.65f}, {-0.45f, 0.6f}, {-0.4f, 0.25f}, {-0.25f, 0.2f}};
   Hands right = {{-0.2f, 0.25f}, {-0.3f, 0.1f}, {-0.55f, 0.3f}, {-0.65f, 0.55f}, {-0.6f, 0.45f}, {-0.25f, 0.4f}, {-0.2f, 0.25f}};
+};
+
+// How his arms move while he climbs a wall, from the same animations. All places are from the middle of his body, if he
+// looks towards smaller z; the first is that of the left arm. Also only roughly like those of the game.
+struct ClimbMoves {
+  struct Arms {
+    std::array<Vector, 2> hands, shoulders;
+  };
+  static Arms Make(Vector left, Vector right, float height) {
+    return {{left, right}, {Vector{-0.13f, height, 0}, Vector{0.13f, height, 0}}};
+  }
+  std::vector<Arms> up = {Make({-0.34f, 0.42f, 0}, {0.54f, -0.23f, 0}, 0.2f), Make({-0.1f, -0.53f, 0}, {0.08f, 0.81f, 0}, 0.1f),
+                          Make({-0.25f, -0.36f, 0}, {0.28f, 0.65f, 0}, 0.1f), Make({-0.12f, 0.82f, 0}, {0.16f, -0.5f, 0}, 0.1f),
+                          Make({-0.34f, 0.42f, 0}, {0.54f, -0.23f, 0}, 0.2f)};
+  std::vector<Arms> left = {Make({-0.25f, 0.72f, 0}, {0.19f, 0.7f, 0}, 0.2f), Make({-0.13f, 0.85f, 0}, {0.44f, 0.73f, 0}, 0.35f),
+                            Make({-0.56f, 0.75f, 0}, {0.67f, 0.72f, 0}, 0.5f), Make({-0.43f, 0.74f, 0}, {0.49f, 0.75f, 0}, 0.35f),
+                            Make({-0.25f, 0.72f, 0}, {0.19f, 0.7f, 0}, 0.2f)};
+  std::vector<Arms> right = {Make({-0.19f, 0.72f, 0}, {0.24f, 0.72f, 0}, 0.2f), Make({-0.47f, 0.75f, 0}, {0.15f, 0.86f, 0}, 0.35f),
+                             Make({-0.69f, 0.7f, 0}, {0.57f, 0.74f, 0}, 0.5f), Make({-0.5f, 0.75f, 0}, {0.44f, 0.76f, 0}, 0.35f),
+                             Make({-0.19f, 0.72f, 0}, {0.24f, 0.72f, 0}, 0.2f)};
 };
 
 // A sound that belongs to an animation or to something he does. The game calls this a link.
@@ -63,7 +86,11 @@ struct VexxSettings {
   float slideForce = 0.06f, slideSlopeForce = 0.05f, slideAutoTurn = 0.02f, slideTurn = 0.03f;
   float carvingA = 2, carvingB = 1.8f, braking = 0.95f, slideMostSpeed = 15;
 
+  float climbLeapUpSpeed = 10;     // up along a wall; straight up, the game makes it 1.7 times as fast
+  float climbLeapSpeed = 10, climbLeapSideUpSpeed = 5; // to the side, and then up
+
   LedgeMoves ledge;
+  ClimbMoves climb;
 
   std::string model;
   struct Animation {

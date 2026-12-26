@@ -34,12 +34,16 @@ Walk ChooseWalk(const VexxSettings& settings, float speed) {
 
 bool PlaysOnce(Clip clip) {
   return clip == Clip::LandLight || clip == Clip::LandHard || clip == Clip::LandSplat || clip == Clip::WallJump ||
-         clip == Clip::LedgeCatch || clip == Clip::PullUp;
+         clip == Clip::LedgeCatch || clip == Clip::PullUp || clip == Clip::LeapUpStart || clip == Clip::LeapUpCatch ||
+         clip == Clip::LeapLeftStart || clip == Clip::LeapLeftCatch || clip == Clip::LeapRightStart || clip == Clip::LeapRightCatch;
 }
 
 bool IsAtLedge(Clip clip) {
   return clip == Clip::LedgeCatch || clip == Clip::LedgeHang || clip == Clip::ShimmyLeft || clip == Clip::ShimmyRight;
 }
+
+// All modes in which he climbs or moves along bars come last.
+bool IsClimbing(Clip clip) { return clip >= Clip::ClimbIdle && clip <= Clip::BarHangRight; }
 
 // The bones of his arms
 constexpr Arm kArms[2] = {{29, 31, 34}, {16, 18, 21}};
@@ -75,11 +79,11 @@ const std::vector<Animation::Key>& VexxAnimator::Update(const Animations& animat
     const bool fromAir = m_clip == Clip::Fall || m_clip == Clip::Panic;
     const bool isSlow = (clip == Clip::Run && !fromAir) || (clip == Clip::Crouch && m_clip == Clip::CrouchedSkid);
     const bool isAtOnce = m_clip == Clip::Count || (clip == Clip::WallJump && m_clip == Clip::WallGrab);
-    m_blendTime = isAtOnce ? 0 : clip == Clip::WallGrab ? 0.0667f : isSlow ? 0.5f : IsAtLedge(clip) && IsAtLedge(m_clip) ? 0.1667f : 0.2f;
+    m_blendTime = isAtOnce ? 0 : clip == Clip::WallGrab ? 0.0667f : isSlow ? 0.5f : (IsAtLedge(clip) && IsAtLedge(m_clip)) || (IsClimbing(clip) && IsClimbing(m_clip)) ? 0.1667f : 0.2f;
     m_blended = 0;
     m_old = m_pose;
     m_clip = clip;
-    m_time = 0;
+    m_time = vexx.ClipStart();
     m_lastFoot = kNoFoot;
   }
   if (clip == Clip::Run) {
@@ -96,7 +100,7 @@ const std::vector<Animation::Key>& VexxAnimator::Update(const Animations& animat
     }
     m_pose = BlendPoses(TakePose(slow, m_time * slow.Length()), TakePose(fast, m_time * fast.Length()), walk.amount);
   } else {
-    const float before = isNew ? kStart : m_time;
+    const float before = isNew ? m_time + kStart : m_time;
     m_time += seconds * settings.Get(clip).speed;
     const Animation& animation = get(clip);
     // The jumps are a pose of only two pictures, over and over. Their sounds must not repeat 30 times a second. How the
@@ -110,7 +114,7 @@ const std::vector<Animation::Key>& VexxAnimator::Update(const Animations& animat
       m_pose[0].move[1] = animation.keys[0].move[1];
   }
   constexpr float kReachTime = 0.1f;
-  m_hold = vexx.Hands() ? std::min(m_hold + seconds / kReachTime, 1.0f) : 0;
+  m_hold = vexx.HandPlaces() ? std::min(m_hold + seconds / kReachTime, 1.0f) : 0;
   m_blended += seconds;
   if (m_blended < m_blendTime && !m_old.empty())
     m_pose = BlendPoses(m_old, m_pose, m_blended / m_blendTime);
@@ -120,11 +124,11 @@ const std::vector<Animation::Key>& VexxAnimator::Update(const Animations& animat
 // ClimbingArmIKResolve in player_climb_hands.cpp: the hands are in the animations only roughly where the ledge is.
 void VexxAnimator::HoldLedge(const Character& character, const Vexx& vexx, const Matrix& place, std::vector<Matrix>& bones) const {
   using namespace vector_math;
-  const LedgeHands* const hands = vexx.Hands();
-  if (hands == nullptr || bones.size() <= kArms[0].hand)
+  const auto hands = vexx.HandPlaces();
+  if (!hands || bones.size() <= kArms[0].hand)
     return;
   for (const auto side : {LedgeHands::kLeft, LedgeHands::kRight}) {
-    const Vector way = hands->Place(side) - Vector{place[0][3], place[1][3], place[2][3]};
+    const Vector way = (*hands)[side] - Vector{place[0][3], place[1][3], place[2][3]};
     // The other way round: from the level to the model
     Vector target;
     for (std::size_t i = 0; i < 3; ++i)
@@ -133,7 +137,8 @@ void VexxAnimator::HoldLedge(const Character& character, const Vexx& vexx, const
   }
 }
 
-// InitializeAClimbAnimationHandPositionsSlotForIK in player_climb_hands.cpp
+// InitializeAClimbAnimationHandPositionsSlotForIK in player_climb_hands.cpp. The original takes the shoulders from the
+// skeleton as it is drawn; here they come from the same moment of the animation.
 void SetLedgeMoves(VexxSettings& settings, const Character& character, const VexxAnimator::Animations& animations) {
   const auto get = [&](Clip clip) -> const Animation& { return animations[static_cast<std::size_t>(clip)]; };
   const Animation& pullUp = get(Clip::PullUp);
@@ -152,6 +157,28 @@ void SetLedgeMoves(VexxSettings& settings, const Character& character, const Vex
       const auto first = animation.keys.begin() + static_cast<std::ptrdiff_t>(frame * animation.bones);
       const auto bones = PoseBones(character, std::vector<Animation::Key>(first, first + static_cast<std::ptrdiff_t>(animation.bones)));
       hands.push_back({JointOf(character, bones, kArms[0].hand)[0], JointOf(character, bones, kArms[1].hand)[0]});
+    }
+  }
+  const struct {
+    Clip clip;
+    std::vector<ClimbMoves::Arms>& moves;
+  } kClimbs[] = {{Clip::ClimbUp, settings.climb.up}, {Clip::ClimbLeft, settings.climb.left}, {Clip::ClimbRight, settings.climb.right}};
+  for (const auto& [clip, moves] : kClimbs) {
+    const Animation& animation = get(clip);
+    if (animation.frames < 2 || character.bones.size() != animation.bones || animation.bones <= kArms[0].hand)
+      continue;
+    moves.clear();
+    for (std::size_t frame = 0; frame < animation.frames; ++frame) {
+      const auto first = animation.keys.begin() + static_cast<std::ptrdiff_t>(frame * animation.bones);
+      const auto bones = PoseBones(character, std::vector<Animation::Key>(first, first + static_cast<std::ptrdiff_t>(animation.bones)));
+      ClimbMoves::Arms arms;
+      for (std::size_t side = 0; side < 2; ++side) {
+        arms.hands[side] = JointOf(character, bones, kArms[side].hand);
+        arms.shoulders[side] = JointOf(character, bones, kArms[side].shoulder);
+        arms.hands[side][1] -= Vexx::kSole; // the model stands on height 0
+        arms.shoulders[side][1] -= Vexx::kSole;
+      }
+      moves.push_back(arms);
     }
   }
 }

@@ -118,6 +118,9 @@ std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file
       {"fcarvingscaleb", settings.carvingB},
       {"fbrakingscale", settings.braking},
       {"fmaxspeed", settings.slideMostSpeed},
+      {"fclimbleapupinitialyvelocity", settings.climbLeapUpSpeed},
+      {"fclimbleapleftrightinitialxvelocity", settings.climbLeapSpeed},
+      {"fclimbleapleftrightinitialyvelocity", settings.climbLeapSideUpSpeed},
   };
   for (const auto& [name, value] : kNumbers) {
     const TextPart* number = numbers->Find(name);
@@ -147,6 +150,15 @@ std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file
       {Clip::WallJump, "wall_jump"},  {Clip::LedgeCatch, "catch_to_shimmy"},
       {Clip::LedgeHang, "ledge_hang"}, {Clip::ShimmyLeft, "ledge_shimmy_left"},
       {Clip::ShimmyRight, "ledge_shimmy_right"}, {Clip::PullUp, "ledge_pullup"},
+      {Clip::ClimbIdle, "climb_idle"}, {Clip::ClimbUp, "climb"},
+      {Clip::ClimbLeft, "climb_left"}, {Clip::ClimbRight, "climb_right"},
+      {Clip::ClimbSlide, "climb_down"}, {Clip::LeapUpStart, "dummy_climb_leap_up_anticipation"},
+      {Clip::LeapUp, "dummy_climb_leap_up_fall"}, {Clip::LeapUpCatch, "dummy_climb_leap_up_catch"},
+      {Clip::LeapLeftStart, "dummy_climb_leap_left_anticipation"}, {Clip::LeapLeft, "dummy_climb_leap_left_fall"},
+      {Clip::LeapLeftCatch, "dummy_climb_leap_left_catch"}, {Clip::LeapRightStart, "dummy_climb_leap_right_anticipation"},
+      {Clip::LeapRight, "dummy_climb_leap_right_fall"}, {Clip::LeapRightCatch, "dummy_climb_leap_right_catch"},
+      {Clip::BarMove, "monkeybar_forward"}, {Clip::BarHangLeft, "monkeybar_idle_left"},
+      {Clip::BarHangRight, "monkeybar_idle_right"},
   };
   static_assert(sizeof(kModes) / sizeof(kModes[0]) == kClips);
   for (const auto& [clip, name] : kModes) {

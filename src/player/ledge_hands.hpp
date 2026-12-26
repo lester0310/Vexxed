@@ -17,6 +17,8 @@ public:
 
   // Looks for a hold near both of these places. `left` and `right`: as he sees them when he looks at the wall
   bool Grab(const SolidWorld& world, const Vector& left, const Vector& right);
+  // The same at the top of a wall in front of him, on which he climbs. `body` and `yaw`: where he is, and where he looks
+  bool GrabAbove(const SolidWorld& world, const Vector& body, float yaw);
   // Whether both hands still have a hold.
   bool Hold(const SolidWorld& world) const;
   // Moves a hand along the ledge, also around a corner. `distance`: more than 0 is to the right. If there is no hold,

@@ -70,6 +70,17 @@ bool LedgeHands::Grab(const SolidWorld& world, const Vector& left, const Vector&
   return FindHold(world, m_hands[kLeft]) && FindHold(world, m_hands[kRight]);
 }
 
+// GrabTest and DoProbe
+bool LedgeHands::GrabAbove(const SolidWorld& world, const Vector& body, float yaw) {
+  constexpr float kAside = 0.3f, kAbove = 0.3f, kAhead = 0.5f;
+  for (const Side side : {kLeft, kRight}) {
+    const Vector start = body + Turn({side == kLeft ? -kAside : kAside, kAbove, 0}, yaw);
+    if (!TryHold(world, m_hands[side], start, Turn({0, 0, -kAhead}, yaw)))
+      return false;
+  }
+  return true;
+}
+
 bool LedgeHands::Hold(const SolidWorld& world) const {
   return std::all_of(m_hands.begin(), m_hands.end(), [&](const Hand& hand) { return IsHold(world, hand.place); });
 }

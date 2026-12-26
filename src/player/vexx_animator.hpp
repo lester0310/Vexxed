@@ -24,7 +24,7 @@ public:
   // The sounds of the animations at the moments that the last Update passed
   const std::vector<VexxSound>& Sounds() const { return m_sounds; }
 
-  // While he hangs on a ledge: moves his arms, so that his hands are there. `place`: that of his model in the level
+  // While he holds on to a ledge, a wall or a bar: moves his arms, so that his hands are there. `place`: that of his model in the level
   void HoldLedge(const Character& character, const Vexx& vexx, const Matrix& place, std::vector<Matrix>& bones) const;
 
 private:
@@ -36,11 +36,11 @@ private:
   std::vector<VexxSound> m_sounds;
   std::size_t m_lastFoot = kNoFoot;         // the sound of the last step
   static constexpr std::size_t kNoFoot = ~std::size_t{0};
-  float m_hold = 0;                         // how much of the way his hands are on the ledge, from 0 to 1
+  float m_hold = 0;                         // how much of the way his hands are where they hold on, from 0 to 1
   float m_blendTime = 0, m_blended = 0;     // how long the change takes, and how much of it is over
 };
 
-// Finds out how his animations move him at a ledge.
+// Finds out how his animations move him at a ledge and on a wall that he climbs.
 void SetLedgeMoves(VexxSettings& settings, const Character& character, const VexxAnimator::Animations& animations);
 
 } // namespace vexxed

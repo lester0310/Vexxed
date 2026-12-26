@@ -29,7 +29,7 @@ add_library(vexxed_archive STATIC
   src/animation/pose.cpp src/audio/mixer.cpp src/audio/sound_player.cpp src/collision/solid_model.cpp src/collision/solid_world.cpp
   src/files/animation.cpp src/files/bit_curve.cpp src/files/character.cpp src/files/collision.cpp src/files/compiled_text.cpp src/files/expression.cpp src/files/film.cpp src/files/font.cpp src/files/game_files.cpp src/files/game_text.cpp src/files/level.cpp src/files/level_music.cpp src/files/materials.cpp src/files/model.cpp src/files/part_file.cpp src/files/particles.cpp
   src/files/sound.cpp src/files/texture.cpp src/files/tree_archive.cpp
-  src/player/play.cpp src/player/vexx.cpp src/player/vexx_animator.cpp src/player/ledge_hands.cpp src/player/vexx_settings.cpp src/player/vexx_sounds.cpp
+  src/player/play.cpp src/player/vexx.cpp src/player/vexx_climbing.cpp src/player/wall_hands.cpp src/player/vexx_animator.cpp src/player/ledge_hands.cpp src/player/vexx_settings.cpp src/player/vexx_sounds.cpp
   src/video/flying_camera.cpp src/video/follow_camera.cpp src/video/frame_times.cpp src/video/view_area.cpp)
 vexxed_target(vexxed_archive)
 
