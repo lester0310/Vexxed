@@ -314,6 +314,7 @@ struct Scene {
     vexxed::SoundPlayer player;
     std::optional<int> first; // to play at the start
     vexxed::VexxSounds vexx;
+    vexxed::LevelSounds level{player};
 
     Sounds(std::unique_ptr<vexxed::GameDisc> opened, vexxed::SoundFiles found)
         : disc(std::move(opened)), files(std::move(found)),
@@ -918,12 +919,16 @@ void MoveVexx(Scene& scene, const vexxed::CameraControls& controls, float passed
     placed.places.push_back(play.Place());
 }
 
-void UpdateReactions(Scene& scene, float passed) {
+void UpdateReactions(Scene& scene, float passed, const Mtx& view) {
   const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Movement);
   std::optional<vexxed::LevelReactions::Vexx> vexx;
   if (scene.vexx && scene.vexxEffects)
     vexx.emplace(vexxed::LevelReactions::Vexx{scene.vexx->play.Get(), scene.vexx->play.Place(), scene.vexxEffects->object});
   scene.reactions->Update(passed, vexx ? &*vexx : nullptr, scene.sky.clock.Fraction());
+  vexxed::Listener listener{{}, {view[0][0], view[0][1], view[0][2]}};
+  for (std::size_t i = 0; i < 3; ++i) // where the camera is, or Vexx: GetListenerPosition in sounds_tail.cpp
+    listener.position[i] = vexx ? vexx->body.position[i] : -(view[0][i] * view[0][3] + view[1][i] * view[1][3] + view[2][i] * view[2][3]);
+  scene.reactions->UpdateSounds(listener);
 }
 
 bool LoadLevel(vexxed::GameFiles& files, const Options& options, Scene& scene, std::string& error) {
@@ -1054,6 +1059,13 @@ bool LoadSounds(vexxed::GameFiles& files, std::unique_ptr<vexxed::GameDisc> disc
     for (const int number : vexxed::VexxSounds::Numbers(scene.vexx->settings))
       sounds->player.Load(number);
   }
+  if (scene.reactions && options.sound.empty()) {
+    for (const int number : scene.reactions->SoundNumbers()) {
+      if (sounds->player.CategoryOf(number) != vexxed::SoundInfo::Category::Music)
+        sounds->player.Load(number);
+    }
+    scene.reactions->SetSounds(&sounds->level);
+  }
   scene.sounds = std::move(sounds);
   return true;
 }
@@ -1164,7 +1176,7 @@ void DrawScene(const Options& options, Scene& scene, long frame, float seconds, 
       vexxed::SetUpInnerCamera(scene.path->At(seconds).View(), FarthestView(scene), view);
     MoveCharacters(scene, seconds);
     if (scene.reactions)
-      UpdateReactions(scene, passed);
+      UpdateReactions(scene, passed, view);
     {
       const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Drawing);
       if (!scene.showsSolids)

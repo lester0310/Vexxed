@@ -6,6 +6,7 @@
 #pragma once
 
 #include "animation/pose.hpp"
+#include "audio/level_sounds.hpp"
 #include "collision/solid_world.hpp"
 #include "files/level.hpp"
 #include "game/level_effects.hpp"
@@ -60,6 +61,12 @@ public:
   // Before the frame is drawn. `day`: 0 is midnight, 0.5 noon
   void Update(float passed, const Vexx* vexx, float day);
 
+  // Without this, the level is silent. `sounds` must stay where it is.
+  void SetSounds(LevelSounds* sounds) { m_sounds = sounds; }
+  std::vector<int> SoundNumbers() const; // all that a link can play, to load them before
+  // After Update
+  void UpdateSounds(const Listener& listener);
+
   const LevelLinks& Links() const { return m_links; }
 
 private:
@@ -84,10 +91,15 @@ private:
   void Remove(std::size_t object) override;
   void SetMode(std::size_t object, const LinkedLevel::Mode& mode) override;
   void StartEffect(const EffectStart& start) override;
+  void PlaySound(std::size_t object, const LinkEvent& event) override;
 
+  // Calls it for each event that can ever happen, also for those of the types.
+  void ForEachEvent(const std::function<void(const LinkEvent&)>& use) const;
   void Add(Group group);
   void Place(const Group& group);
-  bool IsOnBone(const EffectStart& start) const;
+  bool IsOnBone(std::size_t object, int hotPoint) const;
+  Matrix PlaceOf(std::size_t object) const;
+  Matrix PlaceOfHotPoint(std::size_t object, const Matrix& place, int hotPoint) const;
   Matrix PlaceOf(const EffectStart& start) const;
   void EndEffects(std::size_t object);
   void FindTouches(const vexxed::Vexx& vexx, LevelLinks::Visitor& visitor) const;
@@ -103,6 +115,7 @@ private:
   std::map<std::string, std::size_t> m_effectNumbers; // of the files
   std::vector<Effect> m_effects;                      // those that belong to an object
   LevelLinks::Visitor m_visitor;
+  LevelSounds* m_sounds = nullptr;
 };
 
 } // namespace vexxed

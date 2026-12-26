@@ -1,0 +1,140 @@
+// Tests of the sounds that links play at objects of a level, with sounds made here.
+#include "audio/level_sounds.hpp"
+#include "link_builder.hpp"
+
+#include <cmath>
+#include <cstdio>
+#include <string>
+#include <vector>
+
+using namespace vexxed;
+
+static int failures = 0;
+#define CHECK(condition) \
+  do { if (!(condition)) { std::printf("%s:%d: %s\n", __FILE__, __LINE__, #condition); ++failures; } } while (false)
+
+static bool Near(float a, float b) { return std::fabs(a - b) < 0.001f; }
+
+// All sounds are one second long. 5 is music, and 2 repeats.
+static SoundPlayer::Source Sounds() {
+  const auto readInfo = [](int number) {
+    SoundInfo info;
+    info.type = SoundInfo::Type::Sample;
+    info.dataNumber = number;
+    info.category = number == 5 ? SoundInfo::Category::Music : SoundInfo::Category::Effects;
+    info.plays = number == 2 ? 0 : 1;
+    info.isPlaced = true;
+    info.nearest = 2;
+    info.farthest = 10;
+    info.rolloff = 1;
+    return std::optional(info);
+  };
+  return {readInfo, [](int) { return std::optional(Sound{1, 1000, std::vector<std::int16_t>(1000, 10000)}); }};
+}
+
+struct Level {
+  Mixer mixer{1000};
+  SoundPlayer player{mixer, Sounds()};
+  LevelSounds sounds{player};
+  Listener listener{{0, 0, 0}, {1, 0, 0}};
+  Vector place = {5, 0, 0};
+
+  void Play(Parts values, std::size_t object = 1) {
+    Parts parts;
+    parts.push_back(LinkOf(Cause("Setup"), {Event("Play sound", std::move(values))}));
+    sounds.Handle(object, ReadLinks(Group("actor", std::move(parts))).All()[0].events[0]);
+  }
+  void Step(float seconds = 0) {
+    std::vector<float> out(static_cast<std::size_t>(seconds * 1000) * 2);
+    mixer.Mix(out.data(), out.size() / 2);
+    player.Update(seconds);
+    sounds.Update(listener, [this](std::size_t, const std::string&) { return place; });
+  }
+  std::size_t Playing() const { return mixer.CountPlaying(); }
+};
+
+static void TestDistance() {
+  SoundInfo info;
+  info.nearest = 2;
+  info.farthest = 10;
+  info.rolloff = 1;
+  CHECK((SoundPlayer::Place{100, 0}.VolumeOf(info)) == 1);
+  info.isPlaced = true;
+  CHECK((SoundPlayer::Place{2, 0}.VolumeOf(info)) == 1 && Near(SoundPlayer::Place{4, 0}.VolumeOf(info), 0.5f));
+  CHECK(Near(SoundPlayer::Place{10, 0}.VolumeOf(info), 0.2f) && Near(SoundPlayer::Place{100, 0}.VolumeOf(info), 0.2f));
+  const Listener listener{{1, 0, 0}, {0, 0, 1}};
+  const auto place = listener.Hear({1, 3, -4});
+  CHECK(Near(place.distance, 5) && Near(place.side, -0.8f) && listener.Hear({1, 0, 0}).side == 0);
+}
+
+static void TestStart() {
+  Level level;
+  level.Play({Words("soundfile", "S=1"), Value("a", 1), Value("dv", 6)});
+  level.Play({Words("soundfile", "S=5"), Value("a", 1), Value("dv", -1)}); // music
+  level.Play({Words("soundfile", "0"), Value("a", 1)});
+  CHECK(level.sounds.Count() == 1 && level.Playing() == 0);
+  level.place = {7, 0, 0};
+  level.Step();
+  CHECK(level.Playing() == 0); // it waits until he is near
+  level.place = {5, 0, 0};
+  level.Step();
+  CHECK(level.Playing() == 1);
+  level.place = {50, 0, 0};
+  level.Step(0.5f);
+  CHECK(level.Playing() == 1); // and then goes on
+  level.Step(0.6f);
+  level.Step();
+  CHECK(level.Playing() == 0 && level.sounds.Count() == 0);
+}
+
+static void TestNear() {
+  Level level;
+  level.Play({Words("soundfile", "S=2,V=0,0"), Value("a", 1), Value("dv", 6), Value("f", 8), Value("sc", 3)});
+  level.Step();
+  CHECK(level.Playing() == 1);
+  level.place = {7, 0, 0};
+  level.Step(0.1f);
+  CHECK(level.Playing() == 0 && level.sounds.Count() == 1);
+  level.place = {4, 0, 0};
+  level.Step(3);
+  CHECK(level.Playing() == 1);
+  // A stop needs only the slot, and only the right object has it.
+  level.Play({Words("soundfile", "0"), Value("a", 2), Value("sc", 3)}, 2);
+  level.Play({Words("soundfile", "0"), Value("a", 2), Value("sc", 4)});
+  CHECK(level.Playing() == 1);
+  level.Play({Words("soundfile", "0"), Value("a", 2), Value("sc", 3)});
+  level.Step();
+  CHECK(level.Playing() == 0 && level.sounds.Count() == 0);
+}
+
+static void TestSlots() {
+  Level level;
+  const auto play = [&](const char* sound, int slot, int owner = 0) {
+    level.Play({Words("soundfile", sound), Value("a", 1), Value("sc", slot), Value("lg", owner), Value("dv", -1)});
+    level.Step();
+  };
+  play("S=1", 1);
+  play("S=2", 1); // in the place of the first one
+  CHECK(level.Playing() == 1 && level.sounds.Count() == 1);
+  play("S=1", 0);
+  play("S=3", 0); // these are known by their numbers
+  CHECK(level.Playing() == 3);
+  play("S=2", 1, 1); // of the level
+  CHECK(level.Playing() == 4);
+  level.sounds.Remove(1);
+  level.Step();
+  CHECK(level.Playing() == 1 && level.sounds.Count() == 1);
+  level.Play({Words("soundfile", "0"), Value("a", 0x4000)});
+  level.Step();
+  CHECK(level.Playing() == 0 && level.sounds.Count() == 0);
+}
+
+int main() {
+  TestDistance();
+  TestStart();
+  TestNear();
+  TestSlots();
+  if (failures == 0)
+    std::printf("All tests passed\n");
+  return failures == 0 ? 0 : 1;
+}

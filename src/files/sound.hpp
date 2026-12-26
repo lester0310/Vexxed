@@ -5,6 +5,8 @@
 //   u32 category, u32 flags, s32 priority, float volume, float volume variance, float pitch, float pitch variance,
 //   float pitch step, float balance, float balance variance, ... at 0x40 float fade in, float fade out,
 //   s32 how often it plays (0: until it is stopped).
+//   Sounds with the flag 32 have a place: float nearest, float farthest and float rolloff at 0x70, 0x74 and 0x7C, or in a
+//   stream at 0x60, 0x64 and 0x6C.
 //   Lists have more: at 0x4C u32 count, u32 conditions, float delay, float delay variance, and from 0x60 on, for each
 //   condition, u32 number and
 //   s32 value at the start, then for each member s32 number, s32 weight (only in random lists), and s32 value for each
@@ -52,7 +54,8 @@ struct SoundInfo {
   float balance = 0, balanceVariance = 0;            // -1 left, 1 right
   float fadeIn = 0, fadeOut = 0;                     // seconds
   int plays = 1; // 0: it repeats until it is stopped
-  bool isPlaced = false; // it comes from a place in the level
+  bool isPlaced = false; // it comes from a place in the level, and is less loud farther away than `nearest`:
+  float nearest = 1, farthest = 1, rolloff = 0; // see SoundPlayer::Place
   bool playsAtStop = false; // as a member of a list: only when the list is stopped
   std::vector<int> conditions; // of a list: their numbers
   std::vector<int> conditionValues; // the value of each at the start

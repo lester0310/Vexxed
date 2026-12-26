@@ -74,6 +74,13 @@ std::vector<std::size_t> SoundChooser::Choose(const SoundInfo& list, const std::
   return {chosen};
 }
 
+float SoundPlayer::Place::VolumeOf(const SoundInfo& info) const {
+  if (!info.isPlaced || distance <= info.nearest)
+    return 1;
+  const float volume = 1 / (1 + info.rolloff / info.nearest * (std::min(distance, info.farthest) - info.nearest));
+  return volume < 0.00001f ? 0 : volume;
+}
+
 SoundPlayer::SoundPlayer(Mixer& mixer, Source source, std::uint32_t seed)
     : m_mixer(mixer), m_source(std::move(source)), m_random(seed) {}
 
@@ -104,6 +111,13 @@ std::shared_ptr<const Sound> SoundPlayer::FindSound(int number) {
   else
     m_sounds[number] = sound; // also remembers what is missing
   return sound;
+}
+
+SoundInfo::Category SoundPlayer::CategoryOf(int number) {
+  const SoundInfo* info = FindInfo(number);
+  for (int depth = 0; info && IsList(*info) && !info->members.empty() && depth < kMostLevels; ++depth)
+    info = FindInfo(info->members[0].number);
+  return info ? info->category : SoundInfo::Category::Other;
 }
 
 void SoundPlayer::Load(int number) {
@@ -166,10 +180,11 @@ void SoundPlayer::Add(Entry& entry, int number, const Values& given, int depth, 
   const Values values = Vary(*info, given);
   if (info->HasData()) {
     const auto sound = FindSound(info->dataNumber);
-    const Mixer::Voice voice = m_mixer.Play({sound, info->category, info->priority, values.volume * entry.volume, values.balance,
-                                             values.pitch, info->plays == 0, entry.options.fadeIn.value_or(info->fadeIn)});
-    if (voice != 0)
-      entry.voices.push_back({voice, values.volume, values.balance});
+    Voice voice{0, values.volume, values.balance, info};
+    voice.voice = m_mixer.Play({sound, info->category, info->priority, VolumeOf(entry, voice), BalanceOf(entry, voice), values.pitch,
+                                info->plays == 0, entry.options.fadeIn.value_or(info->fadeIn)});
+    if (voice.voice != 0)
+      entry.voices.push_back(voice);
     return;
   }
   if (!IsList(*info))
@@ -229,8 +244,29 @@ void SoundPlayer::SetVolume(Playing playing, float volume) {
   if (found == m_playing.end())
     return;
   found->second.volume = volume;
-  for (const Voice& voice : found->second.voices)
-    m_mixer.SetVolume(voice.voice, voice.volume * volume, voice.balance);
+  SetVolumes(found->second);
+}
+
+void SoundPlayer::SetPlace(Playing playing, const Place& place) {
+  const auto found = m_playing.find(playing);
+  if (found == m_playing.end())
+    return;
+  found->second.options.place = place;
+  SetVolumes(found->second);
+}
+
+float SoundPlayer::VolumeOf(const Entry& entry, const Voice& voice) {
+  return voice.volume * entry.volume * entry.options.place.VolumeOf(*voice.info);
+}
+
+// Cheap3DCalc3DEffects: something at one side is still heard with both ears.
+float SoundPlayer::BalanceOf(const Entry& entry, const Voice& voice) {
+  return voice.info->isPlaced ? std::clamp(voice.balance + entry.options.place.side * 0.5f, -1.0f, 1.0f) : voice.balance;
+}
+
+void SoundPlayer::SetVolumes(const Entry& entry) {
+  for (const Voice& voice : entry.voices)
+    m_mixer.SetVolume(voice.voice, VolumeOf(entry, voice), BalanceOf(entry, voice));
 }
 
 void SoundPlayer::Update(float passed) {

@@ -24,32 +24,60 @@ void LevelReactions::AddSolid(std::size_t object, std::size_t solid, bool isGhos
   m_scene.solids.SetSolid(solid, !isGhost && m_links.Get(object).IsSolid());
 }
 
-void LevelReactions::LoadEffects(const ParticleEffects::Files& files) {
+void LevelReactions::ForEachEvent(const std::function<void(const LinkEvent&)>& use) const {
   std::set<const LinkedLevel::Type*> known;
-  const auto load = [&](const LinkSet& links) {
-    for (const Link& link : links.All()) {
-      for (const LinkEvent& event : link.events) {
-        // The files do not depend on who starts the effect.
-        LinkEvent toItself = event;
-        toItself.target = LinkTarget::Object;
-        toItself.id = 0;
-        for (const EffectStart& start : MakeEffects(m_scene.level, 0, toItself)) {
-          const auto [place, isNew] = m_effectNumbers.try_emplace(start.file, ParticleLibrary::kNone);
-          std::string error;
-          if (isNew && (place->second = m_scene.effects.Load(start.file, files, error)) == ParticleLibrary::kNone)
-            std::fprintf(stderr, "WARNING: The effect %s is missing: %s\n", start.file.c_str(), error.c_str());
-        }
-      }
-    }
+  const auto look = [&](const LinkSet& links) {
+    for (const Link& link : links.All())
+      std::for_each(link.events.begin(), link.events.end(), use);
   };
   for (const auto& object : m_scene.level.objects) {
-    load(object.links);
+    look(object.links);
     if (!known.insert(object.type.get()).second)
       continue;
-    load(object.type->links.links);
+    look(object.type->links.links);
     for (const auto& timed : object.type->links.timed)
-      load(timed.links);
+      look(timed.links);
   }
+}
+
+void LevelReactions::LoadEffects(const ParticleEffects::Files& files) {
+  ForEachEvent([&](const LinkEvent& event) {
+    // The files do not depend on who starts the effect.
+    LinkEvent toItself = event;
+    toItself.target = LinkTarget::Object;
+    toItself.id = 0;
+    for (const EffectStart& start : MakeEffects(m_scene.level, 0, toItself)) {
+      const auto [place, isNew] = m_effectNumbers.try_emplace(start.file, ParticleLibrary::kNone);
+      std::string error;
+      if (isNew && (place->second = m_scene.effects.Load(start.file, files, error)) == ParticleLibrary::kNone)
+        std::fprintf(stderr, "WARNING: The effect %s is missing: %s\n", start.file.c_str(), error.c_str());
+    }
+  });
+}
+
+std::vector<int> LevelReactions::SoundNumbers() const {
+  std::set<int> numbers;
+  ForEachEvent([&](const LinkEvent& event) { numbers.insert(LevelSounds::NumberOf(event)); });
+  numbers.erase(0);
+  return {numbers.begin(), numbers.end()};
+}
+
+void LevelReactions::UpdateSounds(const Listener& listener) {
+  if (!m_sounds)
+    return;
+  m_sounds->Update(listener, [&](std::size_t object, const std::string& hotPoint) {
+    const auto& points = m_scene.level.objects[object].type->hotPoints;
+    const auto found = std::find_if(points.begin(), points.end(), [&](const auto& point) { return SameName(point.name, hotPoint); });
+    Matrix place = PlaceOf(object);
+    if (!hotPoint.empty() && found != points.end())
+      place = PlaceOfHotPoint(object, place, static_cast<int>(found - points.begin()));
+    return Vector{place[0][3], place[1][3], place[2][3]};
+  });
+}
+
+void LevelReactions::PlaySound(std::size_t object, const LinkEvent& event) {
+  if (m_sounds)
+    m_sounds->Handle(object, event);
 }
 
 void LevelReactions::Animate(std::size_t character, std::string_view file, float from, float to) {
@@ -152,6 +180,8 @@ void LevelReactions::Move(std::size_t object) {
 
 void LevelReactions::Remove(std::size_t object) {
   EndEffects(object);
+  if (m_sounds)
+    m_sounds->Remove(object);
   ShowChange(object);
 }
 
@@ -178,28 +208,34 @@ void LevelReactions::SetMode(std::size_t object, const LinkedLevel::Mode& mode) 
     m_scene.setMode(m_groups[group].index, mode);
 }
 
-bool LevelReactions::IsOnBone(const EffectStart& start) const {
-  const LinkedLevel::Type& type = *m_scene.level.objects[start.target].type;
-  const auto point = static_cast<std::size_t>(start.hotPoint);
-  return start.hotPoint >= 0 && type.isCharacter && point < type.hotPoints.size() && type.hotPoints[point].bone >= 0;
+bool LevelReactions::IsOnBone(std::size_t object, int hotPoint) const {
+  const LinkedLevel::Type& type = *m_scene.level.objects[object].type;
+  const auto point = static_cast<std::size_t>(hotPoint);
+  return hotPoint >= 0 && type.isCharacter && point < type.hotPoints.size() && type.hotPoints[point].bone >= 0;
+}
+
+Matrix LevelReactions::PlaceOf(std::size_t object) const {
+  if (object != m_visitor.object)
+    return m_links.Get(object).place;
+  Matrix up = kNoChange; // Play::Place is on the ground, and he is higher
+  up[1][3] = -m_scene.level.objects[object].type->ground;
+  return Multiply(m_visitor.place, up);
+}
+
+Matrix LevelReactions::PlaceOfHotPoint(std::size_t object, const Matrix& place, int hotPoint) const {
+  const std::size_t group = m_groupOf[object];
+  const bool hasBones = group != kNone && m_groups[group].isCharacter && IsOnBone(object, hotPoint);
+  const Character* const character = hasBones ? &m_scene.characters[m_groups[group].index].character : nullptr;
+  static const std::vector<Matrix> kAtRest;
+  return PlaceHotPoint(*m_scene.level.objects[object].type, static_cast<std::size_t>(hotPoint), place, character,
+                       character ? m_scene.bones(m_groups[group].index) : kAtRest);
 }
 
 Matrix LevelReactions::PlaceOf(const EffectStart& start) const {
-  const LinkedLevel::Type& type = *m_scene.level.objects[start.target].type;
-  Matrix object = m_links.Get(start.target).place;
-  if (start.target == m_visitor.object) { // Play::Place is on the ground, and he is higher
-    Matrix up = kNoChange;
-    up[1][3] = -type.ground;
-    object = Multiply(m_visitor.place, up);
-  }
+  const Matrix object = PlaceOf(start.target);
   if (start.hotPoint < 0)
     return PlaceEffect(start, object, nullptr);
-  const std::size_t group = m_groupOf[start.target];
-  const bool hasBones = group != kNone && m_groups[group].isCharacter && IsOnBone(start);
-  const Character* const character = hasBones ? &m_scene.characters[m_groups[group].index].character : nullptr;
-  static const std::vector<Matrix> kAtRest;
-  const Matrix point = PlaceHotPoint(type, static_cast<std::size_t>(start.hotPoint), object, character,
-                                     character ? m_scene.bones(m_groups[group].index) : kAtRest);
+  const Matrix point = PlaceOfHotPoint(start.target, object, start.hotPoint);
   return PlaceEffect(start, object, &point);
 }
 
@@ -215,7 +251,7 @@ void LevelReactions::StartEffect(const EffectStart& start) {
     m_scene.effects.World().Show(handle, false);
   const LevelLinks::State& state = m_links.Get(start.target);
   const bool hasMoved = state.place != m_scene.level.objects[start.target].place;
-  m_effects.push_back({start, handle, start.MustMove() && (isVexx || hasMoved || IsOnBone(start))});
+  m_effects.push_back({start, handle, start.MustMove() && (isVexx || hasMoved || IsOnBone(start.target, start.hotPoint))});
 }
 
 } // namespace vexxed
