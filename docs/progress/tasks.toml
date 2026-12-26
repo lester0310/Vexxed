@@ -98,7 +98,7 @@ goal = "The port has its own clean and fast version of the game's code, and it p
   [[milestone.task]]
   title = "Write the other parts of the game, one by one"
   status = "doing"
-  note = "Each part is written after the original, and compared with it where the original can run. Written so far: movement, camera, attacks, climbing, swimming, links, machines, particles, sounds, faces, the sky all ordinary enemies and the boss Rex."
+  note = "Each part is written after the original, and compared with it where the original can run. Written so far: movement, camera, attacks, climbing, swimming, links, machines, particles, sounds, faces, the sky, all ordinary enemies and the boss Rex."
 
 [[milestone]]
 id = "files"
