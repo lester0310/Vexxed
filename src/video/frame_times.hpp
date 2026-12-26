@@ -14,7 +14,8 @@ public:
   enum class Part {
     Movement,  // Vexx and the camera, with everything they bump into
     Animation, // bones and vertices of the characters
-    Drawing,   // the port's drawing commands
+    Effects,   // particles and trails: moving and drawing them
+    Drawing,   // the port's other drawing commands
     Graphics,  // Aurora turns them into commands for the graphics card
     Waiting,   // for the screen or the graphics card
     Count

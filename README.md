@@ -25,8 +25,8 @@
 </picture></a>
 
 > [!IMPORTANT]
-> **This is not the game yet.** You can run and jump through its levels as Vexx, with music and his sounds, but nothing in
-> them reacts to him: no enemies, no hearts. Those parts come later, once more of [Vexx Decompiled](https://github.com/lester0310/Vexx-Decompiled) is ready for it.
+> **This is not the game yet.** You can run and jump through its levels as Vexx, with music, his sounds and glowing effects, but
+> nothing in them reacts to him: no enemies, and hearts cannot be collected. Those parts come later, once more of [Vexx Decompiled](https://github.com/lester0310/Vexx-Decompiled) is ready for it.
 
 > [!NOTE]
 > This repository contains **no game assets**: no levels, models, textures, music or movies. To play, you
@@ -112,6 +112,8 @@ nobody has run it there yet.
    | `--collision` | Shows what is solid in the level: green is flat, orange is steep, blue is seen from below, pink is slippery |
    | `--turn DEGREES` | Turns the model or level by this angle at the start |
    | `--animation NAME` | Moves the character of `--model`, such as `data/actors/jinx/animations/jinx_walk.anm` |
+   | `--expression NAME` | Shows this facial expression on the character of `--model` ([notes](docs/notes/facial-expressions.md)) |
+   | `--effect NAME` | Shows a particle effect again and again, such as `glows/latern_glow.eff` ([notes](docs/notes/particles.md)) |
    | `--time SECONDS` | Starts the movements at this moment |
    | `--line N` | Starts with text number N |
    | `--screenshot FILE.bmp` | Saves the picture, then closes |
@@ -167,6 +169,8 @@ GameCube version (`GJXP51`). Put the image in `orig/`, which Git ignores.
 ./build/release/vexxed-files orig/rom.rvz models world2
 ./build/release/vexxed-files orig/rom.rvz animations jinx
 ./build/release/vexxed-files orig/rom.rvz levels
+./build/release/vexxed-files orig/rom.rvz effects ac1
+./build/release/vexxed-files orig/rom.rvz links
 ./build/release/vexxed-files orig/rom.rvz sounds music
 ./build/release/vexxed-files orig/rom.rvz sound MenuMusic menu.wav
 ./build/release/vexxed-files orig/rom.rvz extract orig/files data/text
@@ -179,13 +183,15 @@ The extracted files belong to the game's owners. Do not share them or add them t
 | Path | What it holds |
 |---|---|
 | `src/` | The port's own code |
-| `src/files/` | Reads the disc image, the game's `.tre` archives, textures, fonts, texts, models, animations, facial expressions, levels, collision, sounds and particle effects |
+| `src/files/` | Reads the disc image, the game's `.tre` archives, textures, fonts, texts, models, animations, facial expressions, levels, collision, sounds, particle effects, trails, and the links that say what reacts to what |
 | `src/audio/` | Chooses, mixes and plays the sounds |
-| `src/animation/` | Moves the bones and vertices of the characters |
+| `src/animation/` | Moves the bones, faces and vertices of the characters |
+| `src/particles/` | Moves the particles of an effect and the trails behind them |
+| `src/game/` | Runs the links of a level, and finds the effects it has from the start |
 | `src/collision/` | Finds out what is solid in a level and where something hits it |
 | `src/player/` | How Vexx moves, which animations he shows, and which sounds he makes |
 | `src/input/` | Reads the keyboard, the mouse and controllers |
-| `src/video/` | Draws pictures, text and models, and saves screenshots |
+| `src/video/` | Draws pictures, text, models and effects, and saves screenshots |
 | `src/tools/` | `vexxed-files`, the tool for looking at the game's files, and `vexxed-compare`, which runs the original code against the port |
 | `orig/` | Your own disc image (ignored by Git) |
 | `extern/aurora/` | Aurora, as a Git submodule |

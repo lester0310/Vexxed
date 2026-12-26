@@ -8,7 +8,7 @@
 namespace vexxed {
 
 const char* FrameTimes::Name(Part part) {
-  constexpr const char* kNames[kParts] = {"Movement", "Animation", "Drawing", "Aurora", "Waiting"};
+  constexpr const char* kNames[kParts] = {"Movement", "Animation", "Effects", "Drawing", "Aurora", "Waiting"};
   return kNames[static_cast<std::size_t>(part)];
 }
 

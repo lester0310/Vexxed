@@ -90,12 +90,13 @@ static void TestLevel() {
   disc["data\\region.atr"] = Type("");
   disc["data\\jinxstartpoint.atr"] = Type("");
   disc["data\\sky.atr"] = Type("$\\Data\\sky.mtf", "", {}, "SkyColorSphere");
+  disc["data\\helper.atr"] = Type("$\\Data\\box.mtf", "", {}, "CameraVector");
   disc["data\\house.atr"] = Type("$\\Data\\house.mtf", "$\\Data\\house.ati");
   disc["data\\house.ati"] = File({Object("Y:\\Data\\tree.atr", 1, 0, 1)});
   disc["data\\level.ati"] = File({
       Object("Y:\\Data\\tree.atr", 5, 90, 2), Object("Y:\\Data\\ghost.atr", 0, 0, 1), Object("Y:\\Data\\ghost.atr", 7, 0, 1, on),
       Object("Y:\\Data\\region.atr", 0, 0, 1), Object("Y:\\Data\\jinxstartpoint.atr", 3, 45, 1),
-      Object("Y:\\Data\\sky.atr", 0, 0, 1), Object("Y:\\Data\\gone.atr", 0, 0, 1),
+      Object("Y:\\Data\\sky.atr", 0, 0, 1), Object("Y:\\Data\\helper.atr", 0, 0, 1), Object("Y:\\Data\\gone.atr", 0, 0, 1),
       Object("Y:\\Data\\tree.atr", 0, 0, 1, Part2(10, "HIDE", Data(-1.0f))),
       Object("Y:\\Data\\tree.atr", 0, 0, 1, Part2(10, "A_ALP", Data(0.0f))),
       Object("Y:\\Data\\tree.atr", 0, 0, 1, Part2(4, "INVISIBLE", {1})),
@@ -104,7 +105,7 @@ static void TestLevel() {
   const auto level = Level::Load("Data/level.atr", read, error);
   CHECK(level.has_value());
   if (level) {
-    CHECK(level->objects.size() == 5 && level->hidden == 5 && level->unknown == 1);
+    CHECK(level->objects.size() == 5 && level->hidden == 6 && level->unknown == 1);
     CHECK(level->start && level->start->position[0] == 3 && level->start->degrees == 45);
   }
   if (level && level->objects.size() == 5) {

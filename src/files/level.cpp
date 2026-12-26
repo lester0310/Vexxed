@@ -3,8 +3,11 @@
 #include "compiled_text.hpp"
 #include "tree_archive.hpp"
 
+#include <algorithm>
 #include <cmath>
+#include <iterator>
 #include <map>
+#include <string_view>
 #include <utility>
 
 namespace vexxed {
@@ -79,6 +82,14 @@ struct Settings {
   }
 };
 
+// Kinds of objects (ACTOR_CODE) that switch off their own drawing when they start. Their models, such as yellow boxes, are for the
+// level editor. From the classes of the original: CCameraBehavior, CPlayerProximityMonitor, CDeity, CSpringManager, CTextIterator.
+bool IsHelper(std::string_view kind) {
+  constexpr std::string_view kKinds[] = {"CameraAttractor", "CameraCircle", "CameraPath", "CameraVector", "ProximityMonitor",
+                                         "LineMonitor", "Deity", "Spring Manager", "Text Iterator"};
+  return std::find(std::begin(kKinds), std::end(kKinds), kind) != std::end(kKinds);
+}
+
 struct Type {
   std::string model;
   std::vector<std::string> lists;
@@ -92,6 +103,7 @@ struct Type {
   float ground = 0; // height of the ground below the position of a character, less than 0
   bool isVexx = false;
   bool isSky = false; // a white ball around the level, which the game colours by the time of day
+  bool isHelper = false; // has a model for the level editor, but the game never draws it
 };
 
 // Chooses the animation that a character shows at first. In the game this is up to the code of each kind of
@@ -181,6 +193,7 @@ private:
         } else if (property.name == "actor_code") {
           type.isSky = property.text == "SkyColorSphere";
           type.isVexx = property.text == "Player";
+          type.isHelper = IsHelper(property.text);
         } else if (property.name == "modes")
           ChooseAnimation(part, property, type);
         else if (property.name == "scale" && !property.numbers.empty()) {
@@ -251,7 +264,7 @@ private:
       // The position of a character is in the middle of its body, but its model stands on height 0.
       if (type->model.ends_with(".atf"))
         matrix = Multiply(matrix, {{{1, 0, 0, 0}, {0, 1, 0, type->ground}, {0, 0, 1, 0}}});
-      if (settings.IsVisible() && !type->isSky)
+      if (settings.IsVisible() && !type->isSky && !type->isHelper)
         m_level.objects.push_back({type->model, matrix, type->animation, type->animationSpeed, type->repeats, type->isVexx,
                                    type->expressions, type->blink});
       else
