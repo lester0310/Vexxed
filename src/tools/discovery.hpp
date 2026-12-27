@@ -5,6 +5,7 @@
 
 #include <functional>
 #include <set>
+#include <stop_token>
 #include <string>
 #include <vector>
 
@@ -12,8 +13,23 @@ namespace vexxed {
 
 using VisitFile = std::function<void(const std::vector<std::uint8_t>&)>;
 
-std::size_t VisitInnerFiles(GameFiles& files, const VisitFile& visit);
-std::set<std::string> FindNames(GameFiles& files, const std::vector<std::string>& endings);
-int ListLevels(GameFiles& files, const std::string& filter);
+using ReportDamage = std::function<void(const std::string&)>;
+
+struct ScanOptions {
+  ReportDamage damaged;
+  VisitFile type; // object types (.atr) found while looking for names
+  std::stop_token stop;
+};
+
+std::size_t VisitInnerFiles(GameFiles& files, const VisitFile& visit, const ReportDamage& damaged, std::stop_token stop = {});
+std::set<std::string> FindNames(GameFiles& files, const std::vector<std::string>& endings, const ScanOptions& options = {});
+
+struct LevelInfo {
+  std::string name;
+  std::size_t objects = 0;
+  bool hasStart = false;
+  std::string error; // empty for a readable level
+};
+std::vector<LevelInfo> ListLevels(GameFiles& files, const std::string& filter, std::stop_token stop = {});
 
 } // namespace vexxed

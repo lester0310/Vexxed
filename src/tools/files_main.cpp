@@ -62,6 +62,10 @@ bool OutputPath(const std::filesystem::path& folder, const std::string& name, st
 
 using Bytes = std::vector<std::uint8_t>;
 
+void InnerDamage(const std::string& reason) {
+  std::fprintf(stderr, "a file of an inner archive: %s\n", reason.c_str());
+}
+
 // Tries to read a file that describes particles, and looks for the files that it names.
 bool ReadableParticle(vexxed::GameFiles& files, const std::string& type, const Bytes& data, std::string& error) {
   std::vector<std::string> needed;
@@ -295,7 +299,7 @@ int Check(vexxed::GameFiles& files) {
       count("a particle effect of an inner archive", ".eff", data);
     else if (data.size() > 4 && data[0] == 1 && data[1] == 'a' && data[2] == 't' && (data[3] == 'r' || data[3] == 'i'))
       count("an object file of an inner archive", data[3] == 'r' ? ".atr" : ".ati", data);
-  });
+  }, InnerDamage);
   std::printf("%zu inner archives with %zu different files, %zu damaged\n", files.Inner().size(), total + innerBad, innerBad);
   std::printf("Readable: %zu fixed models (%zu with collision), %zu with a skeleton, %zu animations, %zu types of objects\n", read[".mtf"],
               solid, read[".atf"], read[".anm"], read[".atr"]);
@@ -368,7 +372,7 @@ int CountLinks(vexxed::GameFiles& files) {
   VisitInnerFiles(files, [&](const Bytes& data) {
     if (data.size() > 4 && data[0] == 1 && data[1] == 'a' && data[2] == 't' && (data[3] == 'r' || data[3] == 'i'))
       read(data);
-  });
+  }, InnerDamage);
 
   std::printf("%zu objects, %zu types of objects, %zu files not readable\n", objects, types, unreadable);
   std::printf("Links: %zu of objects, %zu of types, %zu of animations\n", links.objects, links.types, links.animations);
@@ -450,8 +454,22 @@ int ListEffects(vexxed::GameFiles& files, const std::string& filter) {
   return 0;
 }
 
+int PrintLevels(vexxed::GameFiles& files, const std::string& filter) {
+  std::size_t count = 0;
+  for (const auto& level : vexxed::ListLevels(files, filter)) {
+    if (level.error.empty()) {
+      std::printf("%5zu objects%s  %s\n", level.objects, level.hasStart ? ", start" : "       ", level.name.c_str());
+      ++count;
+    } else {
+      std::fprintf(stderr, "%s cannot be read: %s\n", level.name.c_str(), level.error.c_str());
+    }
+  }
+  std::fprintf(stderr, "%zu levels. The ones with a start can be shown with --inside.\n", count);
+  return 0;
+}
+
 int ListNames(vexxed::GameFiles& files, const std::vector<std::string>& endings, const std::string& filter) {
-  const std::set<std::string> names = FindNames(files, endings);
+  const std::set<std::string> names = FindNames(files, endings, {InnerDamage, {}, {}});
   std::size_t count = 0;
   for (const std::string& name : names) {
     if (name.find(filter) == std::string::npos)
@@ -636,9 +654,9 @@ int main(int argc, char* argv[]) {
   if (command == "models")
     return ListNames(files, {".mtf", ".atf"}, argc > 3 ? vexxed::CleanFileName(argv[3]) : "");
   if (command == "gltf")
-    return vexxed::SaveGltf(files, argv[3], argv[4], {argv + 5, argv + argc}, [&] { return FindNames(files, {".anm"}); });
+    return vexxed::SaveGltf(files, argv[3], argv[4], {argv + 5, argv + argc}, [&] { return FindNames(files, {".anm"}, {InnerDamage, {}, {}}); });
   if (command == "levels")
-    return ListLevels(files, argc > 3 ? vexxed::CleanFileName(argv[3]) : "");
+    return PrintLevels(files, argc > 3 ? vexxed::CleanFileName(argv[3]) : "");
   if (command == "animations")
     return ListNames(files, {".anm"}, argc > 3 ? vexxed::CleanFileName(argv[3]) : "");
 

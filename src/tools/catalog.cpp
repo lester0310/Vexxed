@@ -1,0 +1,169 @@
+#include "catalog.hpp"
+
+#include "discovery.hpp"
+#include "files/animation.hpp"
+#include "files/character.hpp"
+#include "files/compiled_text.hpp"
+#include "files/model.hpp"
+
+#include <string_view>
+#include <utility>
+
+namespace vexxed {
+namespace {
+
+using Bytes = std::vector<std::uint8_t>;
+
+Category CategoryOf(const std::string& name, int& world) {
+  if (name.starts_with("data\\levels\\") && name.ends_with(".atr")) {
+    constexpr std::string_view prefix = "data\\levels\\world";
+    if (name.starts_with(prefix) && name.size() > prefix.size() + 1 && name[prefix.size() + 1] == '\\') {
+      const char number = name[prefix.size()];
+      if (number >= '1' && number <= '6') {
+        world = number - '0';
+        return Category::Worlds;
+      }
+    }
+    return Category::OtherLevels;
+  }
+  constexpr std::string_view actors = "data\\actors\\";
+  if (!name.starts_with(actors))
+    return Category::OtherModels;
+  const auto folder = std::string_view(name).substr(actors.size());
+  if (folder.starts_with("jinx\\"))
+    return Category::Vexx;
+  if (folder.starts_with("creatures_main_characters\\"))
+    return Category::MainCharacters;
+  if (folder.starts_with("creatures\\"))
+    return Category::Enemies;
+  if (folder.starts_with("creatures_boss_characters\\"))
+    return Category::Bosses;
+  if (folder.starts_with("cinema_actors\\"))
+    return Category::MovieCharacters;
+  return Category::Objects;
+}
+
+std::string FileName(const std::string& text) {
+  const std::string name = CleanFileName(text);
+  const auto root = name.find("data\\");
+  return root == std::string::npos ? name : name.substr(root);
+}
+
+void AddType(Catalog& catalog, const Bytes& data) {
+  std::string error;
+  const auto parts = ParseCompiledText(data, error);
+  if (!parts)
+    return;
+  for (const auto& actor : *parts) {
+    const auto* mesh = actor.Find("actor_mesh");
+    const auto* modes = actor.Find("modes");
+    if (!mesh || !modes)
+      continue;
+    const auto model = FileName(mesh->text);
+    if (!model.ends_with(".atf"))
+      continue;
+    for (const auto& mode : modes->parts) {
+      for (const auto& animation : mode.parts) {
+        const auto* file = animation.name == "anim" ? animation.Find("anim_file") : nullptr;
+        if (!file)
+          continue;
+        auto& expressions = catalog.types[model][FileName(file->text)];
+        if (expressions.IsEmpty())
+          expressions = ExpressionNames::Read(actor, animation);
+      }
+    }
+  }
+}
+
+void AddAnimation(Catalog& catalog, GameFiles& files, const std::string& name) {
+  auto& clip = catalog.animations.emplace_back();
+  clip.name = name;
+  const auto data = files.Read(name, clip.error);
+  if (const auto animation = data ? Animation::Parse(*data, clip.error) : std::nullopt) {
+    clip.bones = animation->bones;
+    clip.frames = animation->frames;
+    clip.framesPerSecond = animation->framesPerSecond;
+  }
+}
+
+} // namespace
+
+CatalogItem::CatalogItem(const std::string& path) : name(CleanFileName(path)), label(name.substr(name.rfind('\\') + 1)) {
+  category = CategoryOf(name, world);
+  // Corrections to the folder and known names. An empty label keeps the real file name.
+  struct Correction {
+    const char* name;
+    Category category;
+    const char* label;
+  };
+  static constexpr Correction corrections[] = {
+      {"data\\actors\\jinx\\jinx_model.atf", Category::Vexx, "Vexx"},
+      {"data\\actors\\cinema_actors\\cinema_vexx\\cinema_vexx_model.atf", Category::MovieCharacters, "Vexx (movies)"},
+  };
+  for (const auto& correction : corrections) {
+    if (name == correction.name) {
+      category = correction.category;
+      if (*correction.label)
+        label = correction.label;
+      break;
+    }
+  }
+}
+
+bool CatalogItem::Matches(const std::string& text) const {
+  const auto filter = CleanFileName(text);
+  return name.find(filter) != std::string::npos || CleanFileName(label).find(filter) != std::string::npos;
+}
+
+AnimationMatches Catalog::AnimationsFor(const CatalogItem& item) const {
+  AnimationMatches matches;
+  if (item.bones == 0 || !item.error.empty())
+    return matches;
+  const auto folder = item.name.substr(0, item.name.rfind('\\') + 1);
+  const auto type = types.find(item.name);
+  for (std::size_t i = 0; i < animations.size(); ++i) {
+    const auto& clip = animations[i];
+    if (clip.bones != item.bones || !clip.error.empty())
+      continue;
+    const bool named = type != types.end() && type->second.contains(clip.name);
+    if (named || (!folder.empty() && clip.name.starts_with(folder)))
+      matches.preferred.push_back(i);
+    else
+      matches.other.push_back(i);
+  }
+  return matches;
+}
+
+Catalog Catalog::Read(GameFiles& files, std::stop_token stop) {
+  Catalog catalog;
+  const auto warn = [&](const std::string& message) { catalog.warnings.push_back("A file of an inner archive: " + message); };
+  const auto type = [&](const Bytes& data) { AddType(catalog, data); };
+  const auto names = FindNames(files, {".mtf", ".atf", ".anm"}, {warn, type, stop});
+  for (const auto& name : names) {
+    if (stop.stop_requested())
+      return {};
+    if (name.ends_with(".anm")) {
+      AddAnimation(catalog, files, name);
+      continue;
+    }
+    auto& item = catalog.items.emplace_back(name);
+    if (const auto data = files.Read(name, item.error)) {
+      if (name.ends_with(".atf")) {
+        if (const auto character = Character::Parse(*data, item.error))
+          item.bones = character->bones.size();
+      } else {
+        Model::Parse(*data, item.error);
+      }
+    }
+  }
+  for (auto& level : ListLevels(files, {}, stop)) {
+    auto& item = catalog.items.emplace_back(level.name);
+    item.objects = level.objects;
+    item.error = std::move(level.error);
+  }
+  if (stop.stop_requested())
+    return {};
+  return catalog;
+}
+
+} // namespace vexxed
