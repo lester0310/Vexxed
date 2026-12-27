@@ -53,4 +53,40 @@ void Browser::Filter(const Catalog& catalog, const std::string& query) {
   }
 }
 
+std::string DefaultExportName(const CatalogItem& item) {
+  std::string base = item.label;
+  if (base.empty()) {
+    base = item.name;
+    const auto slash = base.find_last_of("/\\");
+    if (slash != std::string::npos)
+      base = base.substr(slash + 1);
+  }
+  for (const auto* ext : {".atf", ".mtf", ".atr", ".ATF", ".MTF", ".ATR"}) {
+    if (base.ends_with(ext)) {
+      base.resize(base.size() - 4);
+      break;
+    }
+  }
+  for (char& ch : base) {
+    if (ch == '/' || ch == '\\' || ch == ':' || ch == '*' || ch == '?' || ch == '"' || ch == '<' || ch == '>' || ch == '|')
+      ch = '_';
+  }
+  while (!base.empty() && (base.front() == ' ' || base.front() == '.'))
+    base.erase(base.begin());
+  while (!base.empty() && (base.back() == ' ' || base.back() == '.'))
+    base.pop_back();
+  if (base.empty())
+    base = "export";
+  return base + ".glb";
+}
+
+std::string EnsureGlbExtension(std::string path) {
+  if (path.size() >= 4) {
+    const auto tail = path.substr(path.size() - 4);
+    if (tail == ".glb" || tail == ".GLB" || tail == ".Glb")
+      return path;
+  }
+  return path + ".glb";
+}
+
 } // namespace vexxed::explorer

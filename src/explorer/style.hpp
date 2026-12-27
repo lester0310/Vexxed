@@ -15,7 +15,7 @@ constexpr ImU32 Amber = IM_COL32(246, 194, 107, 255), Red = IM_COL32(255, 133, 1
 
 enum Font { Body, Small, Bold, Title, Large };
 enum class Icon { Logo, Disc, Folder, Search, Grid, User, People, Enemy, Crown, Film, Cube, Globe, Layers, Boxes,
-                  Bone, Picture, Clip, Check, Warning, Right, Down, Close, Copy, None };
+                  Bone, Picture, Clip, Play, Pause, Stop, Loop, Export, Check, Warning, Right, Down, Close, Copy, None };
 
 void SetUpStyle(const AuroraWindowSize* size);
 float Scale();

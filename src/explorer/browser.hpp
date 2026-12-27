@@ -26,4 +26,7 @@ struct Browser {
   static Kind KindOf(const CatalogItem& item);
 };
 
+std::string DefaultExportName(const CatalogItem& item);
+std::string EnsureGlbExtension(std::string path);
+
 } // namespace vexxed::explorer

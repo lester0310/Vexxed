@@ -61,7 +61,18 @@ void Symbol(Icon icon, float x, float y, ImU32 color, float size) {
   case Icon::Picture:
     rect(2,3,18,17); circle(7,8,1.5f); line({p(4,17),p(12,9),p(18,15)}); break;
   case Icon::Clip:
+  case Icon::Play:
     line({p(5,3),p(16,10),p(5,17),p(5,3)}); break;
+  case Icon::Pause:
+    line({p(6,4),p(6,16)}); line({p(14,4),p(14,16)}); break;
+  case Icon::Stop:
+    rect(5,5,15,15); break;
+  case Icon::Loop:
+    line({p(4,9),p(4,6),p(7,4),p(14,4),p(16,6)}); line({p(13,2),p(16,6),p(12,7)});
+    line({p(16,11),p(16,14),p(13,16),p(6,16),p(4,14)}); line({p(7,18),p(4,14),p(8,13)}); break;
+  case Icon::Export:
+    line({p(10,13),p(10,3)}); line({p(6,7),p(10,3),p(14,7)});
+    line({p(3,12),p(3,17),p(17,17),p(17,12)}); break;
   case Icon::Check:
     circle(10,10,8); line({p(6,10),p(9,13),p(14,7)}); break;
   case Icon::Warning:

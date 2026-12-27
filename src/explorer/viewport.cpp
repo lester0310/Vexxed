@@ -6,9 +6,11 @@
 #include <aurora/gfx.h>
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
 
 namespace vexxed::explorer {
 namespace {
@@ -35,6 +37,16 @@ void Toggle(float& x, const char* name, Icon icon, bool& on, bool compact) {
   else if (hover || ImGui::IsItemFocused())
     ImGui::SetTooltip("%s", name);
   x += width + 6;
+}
+
+bool IconButton(const char* id, Icon icon, float x, float y, bool active, const char* tip) {
+  const bool clicked = Hit(id, x, y, 34, 34);
+  const bool hover = ImGui::IsItemHovered() || ImGui::IsItemFocused();
+  Box(x, y, 34, 34, active ? Selected : hover ? Line : Raised, 6);
+  Symbol(icon, x + 8, y + 8, active ? Blue : Text);
+  if (hover && tip)
+    ImGui::SetTooltip("%s", tip);
+  return clicked;
 }
 
 void Controls(Orbit& camera, float w, float h) {
@@ -74,6 +86,27 @@ void Controls(Orbit& camera, float w, float h) {
 
 } // namespace
 
+void Window::PlayClip(const std::string& animation) {
+  if (!m_disc || !m_requested || !m_preview || !m_preview->character)
+    return;
+  const auto& catalog = m_disc->catalog;
+  const auto& model = catalog.items[*m_requested].name;
+  m_clipError.clear();
+  m_loadingClip = animation;
+  ExpressionNames expressions;
+  if (const auto modelIt = catalog.types.find(model); modelIt != catalog.types.end()) {
+    if (const auto clipIt = modelIt->second.find(animation); clipIt != modelIt->second.end())
+      expressions = clipIt->second;
+  }
+  m_worker.LoadClip(model, animation, std::move(expressions));
+}
+
+void Window::StopClip() {
+  m_loadingClip.clear();
+  m_clipError.clear();
+  m_playback.Clear();
+}
+
 void Window::UpdatePreview() {
   const auto index = m_browser.selected;
   auto& items = m_disc->catalog.items;
@@ -84,30 +117,155 @@ void Window::UpdatePreview() {
     m_preview.reset();
     m_frame.reset();
     m_camera = {};
+    StopClip();
+    ResetExportClips();
   }
-  if (!index || m_preview)
+  if (!index)
     return;
   auto& item = items[*index];
-  if (!item.triangles || !item.error.empty() || Browser::KindOf(item) == Browser::Kind::Levels)
+  if (!m_preview) {
+    if (!item.triangles || !item.error.empty() || Browser::KindOf(item) == Browser::Kind::Levels)
+      return;
+    if (changed)
+      m_worker.LoadPreview(item.name);
+    m_preview = m_worker.TakePreview();
+    if (!m_preview)
+      return;
+    item.error = m_preview->error;
+    item.warning = m_preview->warning;
+    if (!item.error.empty() || !item.warning.empty()) {
+      const auto entry = item.name + "\n" + (item.error.empty() ? item.warning : item.error);
+      if (std::find(m_log.begin(), m_log.end(), entry) == m_log.end())
+        m_log.push_back(entry);
+    }
+    if (item.error.empty())
+      m_frame.emplace(m_preview->positions);
     return;
-  if (changed)
-    m_worker.LoadPreview(item.name);
-  m_preview = m_worker.TakePreview();
-  if (!m_preview)
-    return;
-  item.error = m_preview->error;
-  item.warning = m_preview->warning;
-  if (!item.error.empty() || !item.warning.empty()) {
-    const auto entry = item.name + "\n" + (item.error.empty() ? item.warning : item.error);
-    if (std::find(m_log.begin(), m_log.end(), entry) == m_log.end())
-      m_log.push_back(entry);
   }
-  if (item.error.empty())
-    m_frame.emplace(m_preview->positions);
+  if (!m_preview->character)
+    return;
+  if (auto clip = m_worker.TakeClip()) {
+    if (clip->model == item.name && clip->name == m_loadingClip) {
+      m_loadingClip.clear();
+      if (!clip->warning.empty()) {
+        const auto entry = clip->name + "\n" + clip->warning;
+        if (std::find(m_log.begin(), m_log.end(), entry) == m_log.end())
+          m_log.push_back(entry);
+      }
+      if (!clip->error.empty()) {
+        m_clipError = clip->error;
+        m_playback.Clear();
+      } else if (!m_playback.Start(*m_preview->character, m_preview->targets, std::move(*clip))) {
+        m_clipError = "This animation does not fit the model's skeleton.";
+        m_playback.Clear();
+      }
+    }
+  }
+  if (m_playback.Active())
+    m_playback.Advance(*m_preview->character, ImGui::GetIO().DeltaTime);
+}
+
+void Window::PlaybackBar(float w, float y) {
+  Box(0, y, w, 54, Panel);
+  Rule(y);
+  if (!m_loadingClip.empty()) {
+    Symbol(Icon::Clip, 18, y + 18, Blue);
+    Label(44, y + 18, "Loading " + FileName(m_loadingClip) + "...", Muted, Body, w - 150);
+    if (Button("Cancel", Icon::None, w - 98, y + 9, 84))
+      StopClip();
+    return;
+  }
+  if (!m_clipError.empty()) {
+    Symbol(Icon::Warning, 18, y + 18, Red);
+    Label(44, y + 18, m_clipError, Red, Body, w - 120);
+    if (Button("Close", Icon::None, w - 84, y + 9, 70))
+      m_clipError.clear();
+    return;
+  }
+  if (!m_playback.Active())
+    return;
+
+  const auto& io = ImGui::GetIO();
+  const bool shortcuts = !io.WantTextInput && !io.KeyCtrl && !io.KeySuper && !io.KeyAlt &&
+                         !ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel);
+  const auto togglePlay = [&] {
+    if (!m_playback.playing && !m_playback.loop && m_playback.Length() > 0 && m_playback.time >= m_playback.Length())
+      m_playback.Seek(*m_preview->character, m_preview->targets, 0.f);
+    m_playback.playing = !m_playback.playing;
+  };
+  if (shortcuts) {
+    if (ImGui::IsKeyPressed(ImGuiKey_Space))
+      togglePlay();
+    if (ImGui::IsKeyPressed(ImGuiKey_Comma) || ImGui::IsKeyPressed(ImGuiKey_LeftBracket))
+      m_playback.StepFrame(*m_preview->character, m_preview->targets, -1);
+    if (ImGui::IsKeyPressed(ImGuiKey_Period) || ImGui::IsKeyPressed(ImGuiKey_RightBracket))
+      m_playback.StepFrame(*m_preview->character, m_preview->targets, 1);
+  }
+
+  float x = 14;
+  if (IconButton("PlayPause", m_playback.playing ? Icon::Pause : Icon::Play, x, y + 10, m_playback.playing,
+                 m_playback.playing ? "Pause (Space)" : "Play (Space)"))
+    togglePlay();
+  x += 40;
+  if (IconButton("StopClip", Icon::Stop, x, y + 10, false, "Return to rest pose")) {
+    StopClip();
+    return;
+  }
+  x += 40;
+  if (IconButton("LoopClip", Icon::Loop, x, y + 10, m_playback.loop, "Loop animation"))
+    m_playback.loop = !m_playback.loop;
+  x += 40;
+
+  constexpr std::array<float, 4> kSpeeds = {0.25f, 0.5f, 1.f, 2.f};
+  char speedLabel[16];
+  std::snprintf(speedLabel, sizeof speedLabel, "%gx", m_playback.speed);
+  if (Hit("Speed", x, y + 10, 48, 34)) {
+    std::size_t next = 0;
+    for (std::size_t i = 0; i < kSpeeds.size(); ++i)
+      if (std::abs(m_playback.speed - kSpeeds[i]) < 0.01f)
+        next = (i + 1) % kSpeeds.size();
+    m_playback.speed = kSpeeds[next];
+  }
+  const bool speedHover = ImGui::IsItemHovered();
+  Box(x, y + 10, 48, 34, speedHover ? Line : Raised, 6);
+  Label(x + (48 - Measure(speedLabel, Bold)) / 2, y + 19, speedLabel, Text, Bold);
+  if (speedHover)
+    ImGui::SetTooltip("Playback speed (click to cycle)");
+  x += 58;
+
+  char readout[64];
+  const float length = m_playback.Length();
+  if (w >= 660)
+    std::snprintf(readout, sizeof readout, "%.2f / %.2f s  (%zu/%zu)", m_playback.time, length,
+                  m_playback.Frame() + 1, std::max<std::size_t>(1, m_playback.FrameCount()));
+  else
+    std::snprintf(readout, sizeof readout, "%.2f / %.2f s", m_playback.time, length);
+  const float readoutWidth = Measure(readout, Small) + 18;
+  const float sliderWidth = std::max(60.f, w - x - readoutWidth - 16);
+
+  At(x, y + 15);
+  ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, {6 * Scale(), 4 * Scale()});
+  ImGui::PushStyleColor(ImGuiCol_FrameBg, Base);
+  ImGui::PushStyleColor(ImGuiCol_FrameBgHovered, Raised);
+  ImGui::PushStyleColor(ImGuiCol_FrameBgActive, Raised);
+  ImGui::PushStyleColor(ImGuiCol_SliderGrab, Blue);
+  ImGui::PushStyleColor(ImGuiCol_SliderGrabActive, IM_COL32(146, 206, 255, 255));
+  ImGui::SetNextItemWidth(sliderWidth * Scale());
+  float t = m_playback.time;
+  if (ImGui::SliderFloat("##timeline", &t, 0.f, std::max(length, 0.001f), ""))
+    m_playback.Seek(*m_preview->character, m_preview->targets, t);
+  if (ImGui::IsItemHovered())
+    ImGui::SetTooltip("%s  ( , / . to step frames )", FileName(m_playback.name).c_str());
+  ImGui::PopStyleColor(5);
+  ImGui::PopStyleVar();
+
+  Right(w - 16, y + 20, readout, Muted, Small);
 }
 
 void Window::Viewport(float height) {
-  const float w = Width(), h = height - 100;
+  const bool hasBar = m_playback.Active() || !m_loadingClip.empty() || !m_clipError.empty();
+  const float barHeight = hasBar ? 54.f : 0.f;
+  const float w = Width(), h = height - 100 - barHeight;
   if (w <= 0 || h <= 0)
     return;
   if (!m_preview || !m_frame) {
@@ -154,12 +312,16 @@ void Window::Viewport(float height) {
   const explorer::Viewport viewport{start.x / display.x, start.y / display.y, w * Scale() / display.x,
                                     h * Scale() / display.y, w / h, m_wire, m_bones, m_background};
   m_preview->ShowTextures(m_textured);
-  viewport.Draw(*m_preview, *m_frame, m_camera, static_cast<float>(ImGui::GetTime()));
+  viewport.Draw(*m_preview, *m_frame, m_camera, static_cast<float>(ImGui::GetTime()),
+                m_playback.Active() ? &m_playback : nullptr);
   if (PreparingMaterials()) {
     Box(12, 70, 169, 32, Base, 6);
     Label(24, 79, "Preparing materials...", Muted);
   }
+  if (hasBar)
+    PlaybackBar(w, height - 42 - barHeight);
   Box(0, height - 42, w, 42, Base);
+  Rule(height - 42);
   Label(18, height - 27, compact ? "Drag to orbit   /   Shift to pan" : "Drag to orbit     /     Shift + drag to pan     /     Scroll to zoom",
         Muted, Small);
   Right(w - 17, height - 27, std::to_string(std::lround(m_camera.zoom * 100)) + "%", Text);

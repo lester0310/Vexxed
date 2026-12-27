@@ -38,6 +38,23 @@ void Window::Pick(bool folder) {
   }
 }
 
+void Window::PickExport() {
+  if (!m_disc || !m_browser.selected || m_exportPicker.valid() || !m_exportingPath.empty())
+    return;
+  const auto& item = m_disc->catalog.items[*m_browser.selected];
+  if (!item.error.empty())
+    return;
+  m_exportStatus.clear();
+  m_exportError.clear();
+  m_pendingExportItem = item.name;
+  m_pendingExportClips = item.bones ? m_exportClips : std::set<std::string>{};
+  auto choice = std::make_unique<std::promise<Choice>>();
+  m_exportPicker = choice->get_future();
+  static const SDL_DialogFileFilter kFilter{"glTF Binary (*.glb)", "glb"};
+  const std::string suggested = DefaultExportName(item);
+  SDL_ShowSaveFileDialog(Chosen, choice.release(), m_window, &kFilter, 1, suggested.c_str());
+}
+
 void Window::Open(std::string path) {
   if (path.empty())
     return;
@@ -49,6 +66,12 @@ void Window::Open(std::string path) {
   m_frame.reset();
   m_preview.reset();
   m_requested.reset();
+  StopClip();
+  m_exportItemIndex.reset();
+  m_exportClips.clear();
+  m_exportingPath.clear();
+  m_exportStatus.clear();
+  m_exportError.clear();
   m_disc.reset();
   m_log.clear();
   m_worker.Open(m_loading);
@@ -64,6 +87,36 @@ void Window::Update() {
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Vexxed Explorer", m_error.c_str(), m_window);
     } else {
       Open(std::move(choice.path));
+    }
+  }
+  if (m_exportPicker.valid() && m_exportPicker.wait_for(0s) == std::future_status::ready) {
+    auto choice = m_exportPicker.get();
+    if (!choice.error.empty()) {
+      m_exportError = std::move(choice.error);
+    } else if (!choice.path.empty() && m_disc) {
+      auto output = EnsureGlbExtension(std::move(choice.path));
+      m_exportingPath = output;
+      m_exportStatus.clear();
+      m_exportError.clear();
+      m_worker.Export(m_pendingExportItem, m_pendingExportClips, std::move(output));
+    }
+  }
+  if (auto exported = m_worker.TakeExport()) {
+    m_exportingPath.clear();
+    for (const auto& warning : exported->warnings) {
+      const auto entry = exported->item + "\n" + warning;
+      if (std::find(m_log.begin(), m_log.end(), entry) == m_log.end())
+        m_log.push_back(entry);
+    }
+    if (exported->cancelled) {
+      m_exportStatus = "Export cancelled";
+      m_exportError.clear();
+    } else if (!exported->error.empty()) {
+      m_exportError = std::move(exported->error);
+      m_exportStatus.clear();
+    } else {
+      m_exportStatus = "Exported " + FileName(exported->path);
+      m_exportError.clear();
     }
   }
   if (m_loading.empty())
@@ -187,19 +240,44 @@ void Window::Start(float height) {
 
 void Window::Footer(float y) {
   Rule(y);
-  Symbol(Icon::Check, 19, y + 12, Green, 17);
-  Label(44, y + 14, "Ready", Green, Small);
-  const auto& catalog = m_disc->catalog;
-  const auto levels = m_levels;
-  Label(109, y + 14, Count(catalog.items.size() - levels) + " models     /     " + Count(catalog.animations.size()) +
-        " animations     /     " + Count(levels - m_unreadable) + " readable levels", Muted, Small);
+  const float w = Width();
+  if (!m_exportingPath.empty()) {
+    const auto progress = m_worker.Progress();
+    const float fraction = progress.total > 0 ? std::clamp(static_cast<float>(progress.done) / progress.total, 0.f, 1.f) : 0.f;
+    const float rightEdge = m_log.empty() ? w - 18 : w - 138;
+    const float cancelX = rightEdge - 74;
+    const float barW = 150;
+    const float barX = cancelX - barW - 14;
+    Symbol(Icon::Export, 19, y + 12, Blue, 17);
+    const std::string text = (progress.stage.empty() ? "Exporting" : progress.stage) + " — " + FileName(m_exportingPath);
+    Label(44, y + 14, text, Text, Small, std::max(80.f, barX - 58));
+    Box(barX, y + 18, barW, 6, Raised, 3);
+    Box(barX, y + 18, std::max(6.f, barW * fraction), 6, Blue, 3);
+    if (Hit("Cancel export", cancelX, y + 7, 74, 28))
+      m_worker.CancelExport();
+    Box(cancelX, y + 7, 74, 28, ImGui::IsItemHovered() ? Line : Raised, 6);
+    Label(cancelX + (74 - Measure("Cancel", Small)) / 2, y + 14, "Cancel", Text, Small);
+  } else if (!m_exportError.empty()) {
+    Symbol(Icon::Warning, 19, y + 12, Red, 17);
+    Label(44, y + 14, m_exportError, Red, Small, w - 200);
+  } else if (!m_exportStatus.empty()) {
+    Symbol(Icon::Check, 19, y + 12, Green, 17);
+    Label(44, y + 14, m_exportStatus, Green, Small, w - 200);
+  } else {
+    Symbol(Icon::Check, 19, y + 12, Green, 17);
+    Label(44, y + 14, "Ready", Green, Small);
+    const auto& catalog = m_disc->catalog;
+    const auto levels = m_levels;
+    Label(109, y + 14, Count(catalog.items.size() - levels) + " models     /     " + Count(catalog.animations.size()) +
+          " animations     /     " + Count(levels - m_unreadable) + " readable levels", Muted, Small);
+  }
   if (!m_log.empty()) {
     const auto caption = Count(m_log.size()) + (m_log.size() == 1 ? " issue" : " issues");
-    if (Hit("Issues", Width() - 124, y + 5, 108, 31))
+    if (Hit("Issues", w - 124, y + 5, 108, 31))
       ImGui::OpenPopup("Disc issues");
-    Symbol(Icon::Warning, Width() - 115, y + 12, Amber, 16);
-    Label(Width() - 91, y + 14, caption, Amber, Small);
-    Symbol(Icon::Right, Width() - 36, y + 13, Amber, 14);
+    Symbol(Icon::Warning, w - 115, y + 12, Amber, 16);
+    Label(w - 91, y + 14, caption, Amber, Small);
+    Symbol(Icon::Right, w - 36, y + 13, Amber, 14);
     Log();
   }
 }
@@ -240,6 +318,8 @@ void Window::Draw() {
     Pick(true);
   if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_F, ImGuiInputFlags_RouteGlobal))
     m_focusSearch = true;
+  if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_E, ImGuiInputFlags_RouteGlobal))
+    PickExport();
   Box(0, 0, Width(), 64, Base);
   Header();
   if (!m_disc) {

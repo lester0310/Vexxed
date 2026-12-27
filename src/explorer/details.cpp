@@ -41,10 +41,47 @@ void FileRow(float& y, Icon icon, const std::string& name, const char* length = 
   y += 28;
 }
 
+bool Checkbox(const char* id, float x, float y, bool checked) {
+  const bool clicked = Hit(id, x, y, 22, 24);
+  const bool hover = ImGui::IsItemHovered();
+  auto* draw = ImGui::GetWindowDrawList();
+  const ImVec2 a = Point(x + 3, y + 4), b = Point(x + 19, y + 20);
+  if (checked) {
+    draw->AddRectFilled(a, b, Blue, 4 * Scale());
+    const ImVec2 tick[3] = {Point(x + 6, y + 12), Point(x + 10, y + 16), Point(x + 16, y + 8)};
+    draw->AddPolyline(tick, 3, Base, 0, 2.f * Scale());
+  } else {
+    draw->AddRectFilled(a, b, hover ? Raised : Base, 4 * Scale());
+    draw->AddRect(a, b, hover ? Blue : Line, 4 * Scale(), 0, 1.3f * Scale());
+  }
+  return clicked;
+}
+
+bool SmallLink(const char* id, const char* label, float x, float y) {
+  const float w = Measure(label, Small) + 8;
+  const bool clicked = Hit(id, x - 4, y - 3, w, 22);
+  Label(x, y, label, ImGui::IsItemHovered() ? Blue : Muted, Small);
+  return clicked;
+}
+
 } // namespace
+
+void Window::ResetExportClips() {
+  m_exportItemIndex = m_browser.selected;
+  m_exportClips.clear();
+  if (!m_disc || !m_browser.selected)
+    return;
+  const auto& catalog = m_disc->catalog;
+  for (const auto index : m_browser.clips.preferred) {
+    if (catalog.animations[index].error.empty())
+      m_exportClips.insert(catalog.animations[index].name);
+  }
+}
 
 void Window::Details(float) {
   const auto& catalog = m_disc->catalog;
+  if (m_exportItemIndex != m_browser.selected)
+    ResetExportClips();
   if (std::exchange(m_resetDetails, false)) {
     ImGui::SetScrollY(0);
     m_otherOpen = false;
@@ -80,6 +117,27 @@ void Window::Details(float) {
   Metric(21, y + 82, level ? "Objects" : "Bones", level ? item.objects : item.bones);
   Metric(w / 2 + 8, y + 82, "Textures", item.textures.size());
   y += 146;
+
+  if (item.triangles > 0 || level) {
+    const bool busy = !m_exportingPath.empty();
+    if (busy) {
+      Box(21, y, w - 42, 36, Raised, 6);
+      Label(21 + (w - 42 - Measure("Exporting...", Bold)) / 2, y + 10, "Exporting...", Muted, Bold);
+    } else if (Button("Export GLB...", Icon::Export, 21, y, w - 42, true)) {
+      PickExport();
+    }
+    if (!busy && ImGui::IsItemHovered())
+      ImGui::SetTooltip("Export as a glTF Binary (.glb) for Blender (Ctrl+E)");
+    y += 44;
+    if (item.bones) {
+      const auto n = m_exportClips.size();
+      const std::string caption = n == 0 ? "Rest pose only"
+                                         : "Includes " + Count(n) + (n == 1 ? " animation" : " animations");
+      Label(21, y, caption, Muted, Small, w - 42);
+      y += 24;
+    }
+  }
+
   if (level) {
     if (!item.warning.empty())
       y = Paragraph(y, item.warning, Amber);
@@ -92,21 +150,70 @@ void Window::Details(float) {
       FileRow(y, Icon::Picture, name);
     y += 10;
   }
-  const auto list = [&](const char* title, const std::vector<std::size_t>& indices, bool& open) {
+  const auto list = [&](const char* title, const char* idPrefix, const std::vector<std::size_t>& indices, bool& open) {
     if (!Section(y, title, indices.size(), open))
       return;
+    if (!indices.empty()) {
+      float lx = 21;
+      if (SmallLink((std::string(idPrefix) + "_all").c_str(), "Select all", lx, y)) {
+        for (const auto index : indices)
+          if (catalog.animations[index].error.empty())
+            m_exportClips.insert(catalog.animations[index].name);
+      }
+      lx += Measure("Select all", Small) + 16;
+      if (SmallLink((std::string(idPrefix) + "_none").c_str(), "Select none", lx, y)) {
+        for (const auto index : indices)
+          m_exportClips.erase(catalog.animations[index].name);
+      }
+      y += 24;
+    }
     for (const auto index : indices) {
       const auto& clip = catalog.animations[index];
+      const bool active = m_playback.Active() && m_playback.name == clip.name;
+      const bool loading = m_loadingClip == clip.name;
+      const bool checked = m_exportClips.contains(clip.name);
+      const bool valid = clip.error.empty();
       char length[32];
       std::snprintf(length, sizeof length, "%.2f s", static_cast<double>(clip.frames - 1) / clip.framesPerSecond);
-      FileRow(y, Icon::Clip, clip.name, length);
+
+      ImGui::PushID(static_cast<int>(index));
+      if (active || loading)
+        Box(12, y - 1, w - 24, 28, Selected, 6);
+      if (valid && Checkbox("##exp", 18, y + 1, checked)) {
+        if (checked)
+          m_exportClips.erase(clip.name);
+        else
+          m_exportClips.insert(clip.name);
+      }
+      if (ImGui::IsItemHovered())
+        ImGui::SetTooltip(checked ? "Included in GLB export" : "Excluded from GLB export");
+
+      if (Hit("##play", 44, y - 1, w - 58, 28)) {
+        if (active || loading)
+          StopClip();
+        else if (valid)
+          PlayClip(clip.name);
+      }
+      const bool hover = ImGui::IsItemHovered();
+      if (hover && !active && !loading)
+        Box(44, y - 1, w - 58, 28, Raised, 6);
+      Symbol(active && m_playback.playing ? Icon::Pause : Icon::Play, 49, y + 5,
+             active || loading ? Blue : valid ? (hover ? Blue : Muted) : Red, 15);
+      Label(71, y + 6, FileName(clip.name),
+            active || loading ? Blue : valid ? Text : Red, active ? Bold : Small, w - 142);
+      Right(w - 22, y + 6, length, active ? Blue : Muted);
+      if (hover)
+        ImGui::SetTooltip("%s\n%s", clip.name.c_str(),
+                          !valid ? clip.error.c_str() : active ? "Click to stop" : "Click to preview animation");
+      ImGui::PopID();
+      y += 28;
     }
     y += 10;
   };
   if (item.bones) {
-    list("Animations", m_browser.clips.preferred, m_clipsOpen);
+    list("Animations", "pref", m_browser.clips.preferred, m_clipsOpen);
     if (!m_browser.clips.other.empty())
-      list("Other compatible animations", m_browser.clips.other, m_otherOpen);
+      list("Other compatible animations", "other", m_browser.clips.other, m_otherOpen);
   }
   At(0, y);
   ImGui::Dummy({1, 12 * Scale()});

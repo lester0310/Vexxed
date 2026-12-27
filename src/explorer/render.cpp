@@ -36,11 +36,11 @@ void Lines(const Matrix& view, GXColor color, u8 width, bool depth) {
 
 void Point(const Vector& p) { GXPosition3f32(p[0], p[1], p[2]); }
 
-void Wireframe(const Preview& preview, Matrix view, float radius) {
+void Wireframe(const std::vector<Vector>& positions, const std::vector<std::array<std::size_t, 3>>& triangles,
+               Matrix view, float radius) {
   // Pull slightly forward so the visible edges pass the depth test.
   view[2][3] += radius * 0.003f;
   Lines(view, {100, 212, 255, 155}, 4, true);
-  const auto& triangles = preview.triangles;
   constexpr std::size_t kBatch = 2048;
   for (std::size_t start = 0; start < triangles.size(); start += kBatch) {
     const auto end = std::min(start + kBatch, triangles.size());
@@ -48,23 +48,22 @@ void Wireframe(const Preview& preview, Matrix view, float radius) {
     for (std::size_t i = start; i < end; ++i) {
       const auto& triangle = triangles[i];
       for (std::size_t corner = 0; corner < 3; ++corner) {
-        Point(preview.positions[triangle[corner]]);
-        Point(preview.positions[triangle[(corner + 1) % 3]]);
+        Point(positions[triangle[corner]]);
+        Point(positions[triangle[(corner + 1) % 3]]);
       }
     }
     GXEnd();
   }
 }
 
-void Skeleton(const Character& character, const Matrix& view) {
-  const std::vector<Matrix> rest(character.bones.size(), kNoChange);
+void Skeleton(const Character& character, const std::vector<Matrix>& pose, const Matrix& view) {
   Lines(view, {255, 196, 83, 255}, 13, false);
   for (std::size_t i = 0; i < character.bones.size(); ++i) {
     const int parent = character.bones[i].parent;
     if (parent >= 0) {
       GXBegin(GX_LINES, GX_VTXFMT0, 2);
-      Point(JointOf(character, rest, parent));
-      Point(JointOf(character, rest, i));
+      Point(JointOf(character, pose, parent));
+      Point(JointOf(character, pose, i));
       GXEnd();
     }
   }
@@ -72,7 +71,8 @@ void Skeleton(const Character& character, const Matrix& view) {
 
 } // namespace
 
-void Viewport::Draw(const Preview& preview, const Framing& framing, const Orbit& camera, float seconds) const {
+void Viewport::Draw(const Preview& preview, const Framing& framing, const Orbit& camera, float seconds,
+                    const Playback* playback) const {
   DrawColor(background, 1);
   GXSetViewport(x * kScreenWidth, y * kScreenHeight, width * kScreenWidth, height * kScreenHeight, 0, 1);
   GXSetScissor(static_cast<u32>(x * kScreenWidth), static_cast<u32>(y * kScreenHeight),
@@ -83,14 +83,20 @@ void Viewport::Draw(const Preview& preview, const Framing& framing, const Orbit&
   projection[1][2] = 2 * camera.panY;
   GXSetProjection(projection, GX_PERSPECTIVE);
   const auto view = camera.View(framing.center, framing.Distance());
+  const bool animated = playback && playback->Active() && preview.character;
   if (preview.model)
     DrawModel(*preview.model, preview.textures, view, seconds);
   if (preview.character)
-    DrawCharacter(*preview.character, preview.character->vertices, preview.textures, view, seconds);
+    DrawCharacter(*preview.character, animated ? playback->vertices : preview.character->vertices,
+                  preview.textures, view, seconds);
   if (wire)
-    Wireframe(preview, view, framing.radius);
-  if (bones && preview.character)
-    Skeleton(*preview.character, view);
+    Wireframe(animated ? playback->positions : preview.positions, preview.triangles, view, framing.radius);
+  if (bones && preview.character) {
+    if (animated)
+      Skeleton(*preview.character, playback->bones, view);
+    else
+      Skeleton(*preview.character, std::vector<Matrix>(preview.character->bones.size(), kNoChange), view);
+  }
   SetUpFlatDrawing();
 }
 

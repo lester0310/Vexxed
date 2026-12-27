@@ -1,7 +1,10 @@
 // The worker reads one model, its pictures and the geometry for the overlays.
 #pragma once
 
+#include "animation/face.hpp"
+#include "files/animation.hpp"
 #include "files/character.hpp"
+#include "files/expression.hpp"
 #include "files/film.hpp"
 #include "files/game_files.hpp"
 #include "files/matrix.hpp"
@@ -15,6 +18,7 @@ namespace vexxed::explorer {
 struct Preview {
   std::optional<Model> model;
   std::optional<Character> character;
+  std::optional<ExpressionTargets> targets;
   std::vector<Film> textures;
   std::vector<Vector> positions;
   std::vector<std::array<std::size_t, 3>> triangles;
@@ -26,6 +30,15 @@ struct Preview {
 private:
   bool m_textured = true;
   std::vector<MaterialSet::Material> m_alternate;
+};
+
+struct Clip {
+  std::string model, name, error, warning;
+  std::optional<Animation> animation;
+  FaceClip face;
+
+  static Clip Read(GameFiles& files, const std::string& model, const std::string& animation,
+                   const ExpressionTargets* targets, const ExpressionNames& expressions, std::stop_token stop = {});
 };
 
 struct Orbit {

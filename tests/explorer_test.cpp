@@ -1,4 +1,5 @@
 #include "explorer/browser.hpp"
+#include "explorer/playback.hpp"
 #include "explorer/preview.hpp"
 #include "tool_samples.hpp"
 
@@ -91,5 +92,80 @@ int main() {
   if (!b.results.empty())
     b.Select(catalog, b.results.front());
   CHECK(b.selected && catalog.items[*b.selected].label == "one.atf" && !b.clips.preferred.empty());
+
+  // Export filename helpers.
+  CatalogItem named("data\\actors\\vexx\\vexx.atf");
+  named.label = "Vexx: Hero / Test.atf";
+  CHECK(explorer::DefaultExportName(named) == "Vexx_ Hero _ Test.glb");
+  CHECK(explorer::EnsureGlbExtension("/tmp/vexx") == "/tmp/vexx.glb");
+  CHECK(explorer::EnsureGlbExtension("/tmp/vexx.glb") == "/tmp/vexx.glb");
+  CHECK(explorer::EnsureGlbExtension("/tmp/vexx.GLB") == "/tmp/vexx.GLB");
+
+  // Clip loading and playback (skeletal + facial expressions + looping/scrubbing/stepping).
+  auto clip = explorer::Clip::Read(files, "data\\actors\\creatures\\test\\one.atf",
+                                   "data\\actors\\creatures\\test\\animations\\idle.anm", nullptr, {});
+  CHECK(clip.error.empty() && clip.animation && clip.animation->bones == 1);
+  auto wrong = explorer::Clip::Read(files, "data\\actors\\creatures\\test\\one.atf",
+                                    "data\\actors\\creatures\\test\\wrong.anm", nullptr, {});
+  CHECK(wrong.error.empty() && wrong.animation && wrong.animation->bones == 2);
+  explorer::Playback playback;
+  CHECK(!playback.Start(*preview.character, std::nullopt, std::move(wrong)));
+  CHECK(!playback.Active());
+
+  // Multi-frame animation with a facial expression target moving vertex 0 by +2 on X at full weight.
+  ExpressionTargets targets;
+  targets.targets.push_back({{0, {2.f, 0.f, 0.f}}});
+  Animation multi;
+  multi.bones = 1;
+  multi.frames = 11;
+  multi.framesPerSecond = 10;
+  multi.keys.resize(11);
+  for (std::size_t f = 0; f < 11; ++f)
+    multi.keys[f].move = {0.f, static_cast<float>(f), 0.f};
+  FaceClip faceClip;
+  Expression expr;
+  expr.modelTargets = 1;
+  expr.frames = 11;
+  expr.framesPerSecond = 10;
+  expr.targets = {0};
+  expr.strengths.resize(11);
+  for (std::size_t f = 0; f < 11; ++f)
+    expr.strengths[f] = static_cast<float>(f) / 10.f;
+  faceClip.expression = std::move(expr);
+
+  explorer::Clip synthetic{"one.atf", "walk.anm", {}, {}, std::move(multi), std::move(faceClip)};
+  CHECK(playback.Start(*preview.character, targets, std::move(synthetic)));
+  CHECK(playback.Active() && playback.Frame() == 0 && playback.FrameCount() == 11);
+  CHECK(std::abs(playback.Length() - 1.0f) < 0.001f);
+  CHECK(playback.positions.size() == 3 && std::abs(playback.positions[0][0]) < 0.001f);
+
+  // Seek halfway: y moves by ~5, facial target weight is 0.5 -> x moves by +1.
+  playback.Seek(*preview.character, targets, 0.5f);
+  CHECK(playback.Frame() == 5);
+  CHECK(std::abs(playback.positions[0][0] - 1.0f) < 0.01f);
+  CHECK(std::abs(playback.positions[0][1] - 5.0f) < 0.01f);
+
+  // Step one frame forward and pause.
+  playback.StepFrame(*preview.character, targets, 1);
+  CHECK(!playback.playing && playback.Frame() == 6);
+  CHECK(std::abs(playback.positions[0][0] - 1.2f) < 0.01f);
+
+  // Non-looping advance clamps to end and stops.
+  playback.loop = false;
+  playback.playing = true;
+  playback.speed = 1.f;
+  for (int i = 0; i < 10; ++i)
+    playback.Advance(*preview.character, 0.1f);
+  CHECK(!playback.playing && std::abs(playback.time - 1.0f) < 0.001f && playback.Frame() == 10);
+  CHECK(std::abs(playback.positions[0][0] - 2.0f) < 0.01f);
+
+  // Looping advance wraps cleanly.
+  playback.loop = true;
+  playback.playing = true;
+  playback.Advance(*preview.character, 0.1f);
+  CHECK(playback.playing && playback.time < 0.2f);
+
+  playback.Clear();
+  CHECK(!playback.Active() && playback.positions.empty());
   return failures ? 1 : 0;
 }

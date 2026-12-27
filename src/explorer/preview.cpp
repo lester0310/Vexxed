@@ -58,6 +58,12 @@ Preview Preview::Read(GameFiles& files, const std::string& path, std::stop_token
     out.character = Character::Parse(*data, out.error);
     if (!out.character)
       return out;
+    if (ExpressionTargets::HasTargets(*data)) {
+      std::string targetError;
+      out.targets = ExpressionTargets::Parse(*data, targetError);
+      if (!out.targets && !targetError.empty())
+        out.warning = "Facial expressions unavailable: " + targetError;
+    }
     for (const auto& vertex : out.character->vertices)
       out.positions.push_back(vertex.position);
     for (const auto& piece : out.character->pieces)
@@ -86,6 +92,29 @@ Preview Preview::Read(GameFiles& files, const std::string& path, std::stop_token
       film = Film{{WhiteTexture()}, 0};
     }
     out.textures.push_back(std::move(*film));
+  }
+  return out;
+}
+
+Clip Clip::Read(GameFiles& files, const std::string& model, const std::string& animation,
+                const ExpressionTargets* targets, const ExpressionNames& expressions, std::stop_token stop) {
+  Clip out{model, animation, {}, {}, std::nullopt, {}};
+  const auto data = files.Read(animation, out.error);
+  if (!data || stop.stop_requested())
+    return out;
+  out.animation = Animation::Parse(*data, out.error);
+  if (!out.animation || stop.stop_requested())
+    return out;
+  if (targets && !expressions.IsEmpty()) {
+    const auto read = [&](const std::string& name, std::string& error) {
+      return stop.stop_requested() ? std::nullopt : files.Read(name, error);
+    };
+    const auto warn = [&](const std::string& message) {
+      if (!out.warning.empty())
+        out.warning += "\n";
+      out.warning += message;
+    };
+    out.face = FaceClip::Load(expressions, *targets, read, warn);
   }
   return out;
 }
