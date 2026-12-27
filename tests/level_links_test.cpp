@@ -91,6 +91,17 @@ struct Scene {
   const LevelLinks::State& Get(std::size_t object) const { return links->Get(object); }
 };
 
+static void TestSetSolid() {
+  Scene scene;
+  scene.Add({});
+  scene.Step();
+  scene.links->SetSolid(1, false, scene.log);
+  scene.links->SetSolid(1, false, scene.log); // nothing new
+  CHECK(!scene.Get(1).IsSolid() && scene.log.shows[1] == 1);
+  scene.links->SetSolid(1, true, scene.log);
+  CHECK(scene.Get(1).IsSolid() && scene.log.shows[1] == 2);
+}
+
 // Events that end the effects of an object, or change what Vexx can do
 static void TestSmallEvents() {
   Scene scene;
@@ -722,6 +733,7 @@ static void TestJoints() {
 
 int main() {
   TestEndsOfSounds();
+  TestSetSolid();
   TestSmallEvents();
   TestAnswerDuringEvent();
   TestJoints();

@@ -165,7 +165,7 @@ ported	252	Bosses::CSumo::AdvanceTauntMode	AdvanceTauntMode__Q26Bosses5CSumoFf	s
 ported	664	Bosses::CSumo::EnterStunnedMode	EnterStunnedMode__Q26Bosses5CSumoFv	src/creatures/creature_sumo.cpp
 ported	200	Bosses::CSumo1::Begin	Begin__Q26Bosses6CSumo1Fv	creatures/creature_first_sumo.cpp
 ported	204	Bosses::CSumo1::EnterModeAfterCollisionWithPlayer	EnterModeAfterCollisionWithPlayer__Q26Bosses6CSumo1FR6CActor	creatures/creature_first_sumo.cpp
-partly	1404	Bosses::CSumo1::HandleHey	HandleHey__Q26Bosses6CSumo1FR6CActorP6CActorPCcf	creatures/creature_first_sumo.cpp and main.cpp (HoldInHands): missing: the invisible ring "sumo_collision" lets Vexx through between two rounds
+ported	1404	Bosses::CSumo1::HandleHey	HandleHey__Q26Bosses6CSumo1FR6CActorP6CActorPCcf	creatures/creature_first_sumo.cpp and main.cpp (SetSumoBody, HoldInHands)
 ported	112	Bosses::CSumo1::IsSummoning	IsSummoning__Q26Bosses6CSumo1CFv	creatures/creature_first_sumo.cpp
 ported	360	Bosses::CSumo1::ApplySummonPlayerForce	ApplySummonPlayerForce__Q26Bosses6CSumo1CFv	creatures/creature_first_sumo.cpp
 ported	368	Bosses::CSumo1::AdvanceSummonPlayerMode	AdvanceSummonPlayerMode__Q26Bosses6CSumo1Ff	creatures/creature_first_sumo.cpp
@@ -291,10 +291,10 @@ ported	112	Bosses::CSumo1::AdvanceTossMode	AdvanceTossMode__Q26Bosses6CSumo1Ff	c
 ported	52	Bosses::CSumo1::ExitTossMode	ExitTossMode__Q26Bosses6CSumo1Fv	creatures/creature_first_sumo.cpp
 ported	172	Bosses::CSumo1::EnterSummonPlayerMode	EnterSummonPlayerMode__Q26Bosses6CSumo1Fv	creatures/creature_first_sumo.cpp
 ported	188	Bosses::CSumo1::ExitSummonPlayerMode	ExitSummonPlayerMode__Q26Bosses6CSumo1Fv	creatures/creature_first_sumo.cpp
-partly	124	Bosses::CSumo1::EnterKnockoutMode	EnterKnockoutMode__Q26Bosses6CSumo1Fv	creatures/creature_first_sumo.cpp: missing: the invisible ring "sumo_collision" lets Vexx through between two rounds
+ported	124	Bosses::CSumo1::EnterKnockoutMode	EnterKnockoutMode__Q26Bosses6CSumo1Fv	creatures/creature_first_sumo.cpp and main.cpp (SetSumoBody)
 ported	172	Bosses::CSumo1::AdvanceKnockoutMode	AdvanceKnockoutMode__Q26Bosses6CSumo1Ff	creatures/creature_first_sumo.cpp
 ported	36	Bosses::CSumo1::ExitKnockoutMode	ExitKnockoutMode__Q26Bosses6CSumo1Fv	creatures/creature_first_sumo.cpp
-partly	124	Bosses::CSumo1::EnterKnockout2Mode	EnterKnockout2Mode__Q26Bosses6CSumo1Fv	creatures/creature_first_sumo.cpp: missing: the invisible ring "sumo_collision" lets Vexx through between two rounds
+ported	124	Bosses::CSumo1::EnterKnockout2Mode	EnterKnockout2Mode__Q26Bosses6CSumo1Fv	creatures/creature_first_sumo.cpp and main.cpp (SetSumoBody)
 ported	172	Bosses::CSumo1::AdvanceKnockout2Mode	AdvanceKnockout2Mode__Q26Bosses6CSumo1Ff	creatures/creature_first_sumo.cpp
 ported	36	Bosses::CSumo1::ExitKnockout2Mode	ExitKnockout2Mode__Q26Bosses6CSumo1Fv	creatures/creature_first_sumo.cpp
 small	32	Bosses::CSumo2::EnterEdgeGrab	EnterEdgeGrab__Q26Bosses6CSumo2FR6CActor	

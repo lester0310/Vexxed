@@ -261,6 +261,7 @@ public:
   void MoveCreature(std::size_t object, const Vector& position, const Vector& degrees, float height, bool isHiding, Output& output);
   void SetCreatureMode(std::size_t object, std::string_view mode, Output& output);
   void Tell(std::size_t object, const LinkTrigger& trigger, Output& output);
+  void SetSolid(std::size_t object, bool isSolid, Output& output);
   // A blow of Vexx against the balls that he can kick. It goes from one point to another; each ball feels a `number` once.
   struct BallBlow {
     Vector from{}, to{};

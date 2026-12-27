@@ -80,6 +80,7 @@ public:
   void AddCharacters(std::size_t character, std::vector<std::size_t> objects) { Add({true, character, std::move(objects)}); }
   // `solid`: its number in SolidWorld. A ghost never stops anybody.
   void AddSolid(std::size_t object, std::size_t solid, bool isGhost);
+  void SetSolid(std::size_t object, bool isSolid) { m_links.SetSolid(object, isSolid, *this); }
   // The solid shapes that move with the bones of a character of the scene
   void PoseSolids(std::size_t character, std::vector<Matrix> bones);
   // For a creature that carries something solid, which stops only Vexx: while it moves itself, that must not be in its way.

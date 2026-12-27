@@ -1316,6 +1316,16 @@ void LevelLinks::StartEffects(std::size_t self, const LinkEvent& event, std::uin
   }
 }
 
+void LevelLinks::SetSolid(std::size_t object, bool isSolid, Output& output) {
+  if (m_objects[object].state.isRemoved)
+    return;
+  Output* const before = std::exchange(m_output, &output);
+  State next = m_objects[object].state;
+  next.isSolid = isSolid;
+  ChangeState(object, next);
+  m_output = before;
+}
+
 void LevelLinks::ChangeState(std::size_t object, const State& next) {
   State& state = m_objects[object].state;
   const bool isDifferent = state.IsDrawn() != next.IsDrawn() || state.IsSolid() != next.IsSolid() || state.ShowsEffects() != next.ShowsEffects() ||

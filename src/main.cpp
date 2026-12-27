@@ -919,6 +919,12 @@ std::size_t FindObject(const vexxed::LinkedLevel& level, std::string_view name) 
   return found == level.objects.end() ? vexxed::LinkedLevel::kNone : static_cast<std::size_t>(found - level.objects.begin());
 }
 
+// An invisible object that the first Sumo carries along stops Vexx, but not while he is knocked out: CSumo1::EnterKnockoutMode.
+void SetSumoBody(Scene& scene, bool isSolid) {
+  if (const std::size_t body = FindObject(*scene.links, "sumo_collision"); body != vexxed::LinkedLevel::kNone)
+    scene.reactions->SetSolid(body, isSolid);
+}
+
 void ChangeLook(Scene& scene, const std::string& model);
 
 // CLinkEventToChangeCamera: what the camera follows and from where, and to which side the stick moves Vexx. The rest is in CameraShots.
@@ -2447,6 +2453,8 @@ void UpdateCreatures(Scene& scene, float passed, bool isJumpHeld) {
     switch (event.kind) {
     case Kind::ModeChange:
       reactions.SetCreatureMode(object, vexxed::NameOf(event.to));
+      if (event.to == vexxed::CreatureMode::FirstKnockout || event.to == vexxed::CreatureMode::SecondKnockout)
+        SetSumoBody(scene, false);
       if (shows[event.creature].ball != vexxed::LinkedLevel::kNone)
         reactions.SetCreatureMode(shows[event.creature].ball, creature.Ball() ? vexxed::NameOf(event.to) : "");
       break;
@@ -2476,6 +2484,8 @@ void UpdateCreatures(Scene& scene, float passed, bool isJumpHeld) {
     case Kind::Says:
       trigger.kind = vexxed::CauseKind::Name;
       trigger.name = event.name;
+      if (event.name == "RestoreUserControl") // the first Sumo begins a round
+        SetSumoBody(scene, true);
       reactions.Tell(object, trigger);
       break;
     case Kind::BallSays:
@@ -4497,7 +4507,7 @@ int main(int argc, char* argv[]) {
   };
   // Not for pictures and recordings: these are the same every time.
   const auto loadingScreen = isPlayed ? ReadLoadingScreen(options, menuPart.get()) : nullptr;
-  bool isClosed = false; // while a level was loading
+  bool isSolid = false; // while a level was loading
   // Does this work, which loads a level, and shows the picture for it in the meantime. CJinxedGame::RenderLoadingScreen
   const auto waitFor = [&](int language, const auto& work) {
     if (!loadingScreen)
