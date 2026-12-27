@@ -221,4 +221,5 @@ the most important and 5 the least (`particle_system.cpp`, `KillForPriority`). A
 - Vexxed takes 60 frames a second for `previousStep`, which counts frames. **Inferred.**
 - Vexxed removes an invisible particle that has nothing more to do. The original keeps it until the level ends.
 - `postEffect` (17 particles) is hot air: the particle bends the picture behind it (`shimmer_effect_draw.cpp`). The port reads the switch, but draws a usual particle.
+  With an Xbox disc they are invisible, because it has some that fill the screen, such as `screeneffects\dreamy` in the training level.
 - Whether `linearForces` and `nonlinearForces` do anything. No code that asks for them was found either.

@@ -49,8 +49,9 @@ original game that is still open, file by file.
 
 > [!NOTE]
 > This repository contains **no game assets**: no levels, models, textures, music or movies. To play, you
-> will need your own, legally obtained copy of **Vexx** for the Nintendo GameCube. The first version
-> targets the European release (`GJXP51`), the one that Vexx Decompiled is based on.
+> will need your own, legally obtained copy of **Vexx**, for the Nintendo GameCube, PlayStation 2 or Xbox. The European
+> GameCube release (`GJXP51`), the one that Vexx Decompiled is based on, is the best tested, and the only one with movies so far:
+> see [which discs work](docs/notes/discs.md).
 
 **Vexxed** aims to bring **Vexx** (Acclaim Studios Austin, 2003) to modern computers as a real native
 program. It is not an emulator, and it does not run the GameCube code: the game is written again as clean and
@@ -113,7 +114,7 @@ nobody has run it there yet.
    ./build/release/vexxed orig/rom.rvz
    ```
 
-   Use the path of your own disc image, made from the European GameCube version (`GJXP51`). You should
+   Use the path of your own disc image ([which ones work](docs/notes/discs.md)). You should
    see the legal screen, the title and the main menu, where you can start a new game or load a saved one ([notes](docs/notes/menus.md)). Without a disc image, the window is empty and dark blue.
 
    | Option | What it does |
@@ -216,8 +217,8 @@ The keys count by their place on an American keyboard. The controller's buttons 
 
 ## Looking at the game's files
 
-`vexxed-files` lists, checks and extracts the files of your own disc image. It needs the European
-GameCube version (`GJXP51`). Put the image in `orig/`, which Git ignores.
+`vexxed-files` lists, checks and extracts the files of your own disc image, [of any console](docs/notes/discs.md). Put the
+image in `orig/`, which Git ignores. Files of the PlayStation 2 and Xbox come out in the form of the GameCube.
 
 ```bash
 ./build/release/vexxed-files orig/rom.rvz check

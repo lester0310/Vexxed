@@ -76,7 +76,7 @@ std::vector<CollisionMesh> LoadMeshes(vexxed::GameFiles& files) {
     for (const auto& entry : archive.Entries()) {
       if (!seen.insert(entry.dataCrc).second)
         continue;
-      const auto data = archive.Read(entry);
+      const auto data = files.ReadUnnamed(archive, entry, error);
       if (!data || vexxed::Model::HasSkeleton(*data) || !vexxed::Model::IsModel(*data) || !CollisionMesh::HasCollision(*data))
         continue;
       auto mesh = CollisionMesh::Parse(*data, error);

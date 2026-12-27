@@ -2,6 +2,7 @@
 //
 // The main archive holds one more archive for each part of the game (data\precachelists\autolists).
 // Most models and many textures exist only there. The same file is often in several of them.
+// Files of another console are translated when they are read: see other_consoles.hpp.
 #pragma once
 
 #include "tree_archive.hpp"
@@ -19,7 +20,8 @@ public:
   explicit GameFiles(TreeArchive archive);
 
   const TreeArchive& Main() const { return m_main; }
-  // The files of the main archive whose name is known. The developers left a list of them in it.
+  // The files of the main archive whose name is known. The developers left a list of them in it. On the PlayStation 2 there is none, so
+  // there the names come from the list of levels and from the lists of what each level needs.
   const std::map<std::string, TreeArchive::Entry>& Names() const { return m_names; }
   // The archives inside the main one. Opens them on first use.
   const std::vector<TreeArchive>& Inner();
@@ -27,6 +29,8 @@ public:
   bool Has(const std::string& name);
   // Returns nothing, and a message in `error`, if the file does not exist or is damaged.
   std::optional<std::vector<std::uint8_t>> Read(const std::string& name, std::string& error);
+  // A file of an inner archive, whose name is not known. An empty `error` means that the disc is damaged there.
+  std::optional<std::vector<std::uint8_t>> ReadUnnamed(const TreeArchive& archive, const TreeArchive::Entry& entry, std::string& error) const;
 
 private:
   TreeArchive m_main;

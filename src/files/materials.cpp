@@ -88,14 +88,14 @@ bool ReadMaterials(const std::vector<Part>& parts, MaterialSet& set) {
 
 bool CheckStrips(const std::vector<std::uint8_t>& commands, int vertexFormat, const std::size_t* limits, std::size_t lists) {
   constexpr std::uint8_t kNothing = 0;
-  const auto strip = static_cast<std::uint8_t>(0x98 | vertexFormat);
+  const auto strip = static_cast<std::uint8_t>(0x98 | vertexFormat), triangles = static_cast<std::uint8_t>(0x90 | vertexFormat);
   const std::size_t vertexSize = 2 * lists;
   for (std::size_t at = 0; at < commands.size();) {
     if (commands[at] == kNothing) {
       ++at;
       continue;
     }
-    if (commands[at] != strip || commands.size() - at < 3)
+    if ((commands[at] != strip && commands[at] != triangles) || commands.size() - at < 3)
       return false;
     const std::size_t count = Big16(&commands[at + 1]);
     at += 3;

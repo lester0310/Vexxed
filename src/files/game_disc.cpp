@@ -1,16 +1,21 @@
 #include "game_disc.hpp"
 
+#include "disc_folders.hpp"
+
 #include <aurora/dvd.h>
 #include <dolphin/dvd.h>
 
 #include <algorithm>
 #include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <string_view>
+#include <utility>
 
 namespace vexxed {
 namespace {
 
-constexpr char kGameId[] = "GJXP51";
-constexpr char kArchive[] = "/supertree0.tre";
+constexpr std::string_view kGameName = "GJX"; // the fourth letter is the region, and the last two are the publisher
 constexpr std::uint32_t kSector = 32; // the DVD library reads whole blocks of 32 bytes, into aligned memory
 constexpr std::uint32_t kChunk = 1024 * 1024;
 
@@ -69,50 +74,148 @@ struct GameDisc::File {
   }
 };
 
+struct GameDisc::Image {
+  std::ifstream file;
+  DiscFolders folders;
+
+  bool Read(std::uint64_t offset, void* out, std::size_t size) {
+    file.clear();
+    file.seekg(static_cast<std::streamoff>(offset));
+    file.read(static_cast<char*>(out), static_cast<std::streamsize>(size));
+    return static_cast<std::size_t>(file.gcount()) == size;
+  }
+};
+
 GameDisc::GameDisc() = default;
 
 GameDisc::~GameDisc() {
-  m_archive.reset();
-  aurora_dvd_close();
+  m_archives.clear();
+  if (!m_image)
+    aurora_dvd_close();
 }
 
+namespace {
+
+std::string RegionOf(char letter) {
+  switch (letter) {
+  case 'E': return "North America";
+  case 'P': return "Europe";
+  case 'J': return "Japan";
+  case 'D': return "Germany";
+  case 'F': return "France";
+  case 'S': return "Spain";
+  case 'I': return "Italy";
+  default: return "unknown region";
+  }
+}
+
+// From SYSTEM.CNF, with a line such as BOOT2 = cdrom0:\SLES_504.81;1
+std::string DescribePlayStation2(std::string_view settings) {
+  std::string_view program = settings.substr(0, settings.find(';'));
+  program.remove_prefix(std::min(program.find_last_of("\\:") + 1, program.size())); // npos + 1 is 0
+  const std::string region = program.starts_with("SLES") || program.starts_with("SCES")   ? "Europe"
+                             : program.starts_with("SLUS") || program.starts_with("SCUS") ? "North America"
+                             : program.starts_with("SLPM") || program.starts_with("SLPS") ? "Japan"
+                                                                                          : "early version";
+  return "PlayStation 2, " + region + " (" + std::string(program) + ")";
+}
+
+} // namespace
+
 std::unique_ptr<GameDisc> GameDisc::Open(const std::string& path, std::string& error) {
-  if (!aurora_dvd_open(path.c_str())) {
-    error = "This file cannot be opened as a GameCube disc image: " + path;
-    return nullptr;
-  }
-  DVDInit();
   std::unique_ptr<GameDisc> disc(new GameDisc);
-
-  const DVDDiskID* id = DVDGetCurrentDiskID();
-  const std::string found = std::string(id->gameName, sizeof(id->gameName)) + std::string(id->company, sizeof(id->company));
-  if (found != kGameId) {
-    error = "This disc is " + found + ". Vexxed needs the European GameCube version of Vexx, " + kGameId + ".";
+  std::vector<std::string> names;
+  auto image = std::make_shared<Image>();
+  image->file.open(std::filesystem::path(path), std::ios::binary);
+  if (!image->file) {
+    disc->m_image = std::move(image); // Aurora has nothing open
+    error = "This file cannot be opened: " + path;
     return nullptr;
   }
-
-  disc->m_archive = std::make_unique<File>();
-  if (!DVDOpen(kArchive, &disc->m_archive->info)) {
-    error = "The disc image is incomplete: supertree0.tre is missing.";
+  if (auto folders = DiscFolders::Read([&](std::uint64_t offset, void* out, std::size_t size) { return image->Read(offset, out, size); })) {
+    image->folders = std::move(*folders);
+    disc->m_console = image->folders.console;
+    disc->m_image = std::move(image);
+    if (disc->m_console == Console::Xbox) {
+      disc->m_description = "Xbox";
+      names = {"supertree0.tre", "supertree1.tre", "supertree2.tre"};
+    } else {
+      std::string settings;
+      if (const auto file = disc->OpenFile("SYSTEM.CNF"); file && file->size < 4096) {
+        settings.resize(file->size);
+        if (!file->read(0, settings.data(), file->size))
+          settings.clear();
+      }
+      disc->m_description = DescribePlayStation2(settings);
+      names = {"STREE0.TRE", "VEXX/STREE0.TRE"}; // the second is on discs with several demos
+    }
+  } else {
+    if (!aurora_dvd_open(path.c_str())) {
+      disc->m_image = std::move(image);
+      error = "This file cannot be opened as a disc image of the GameCube, PlayStation 2 or Xbox: " + path;
+      return nullptr;
+    }
+    DVDInit();
+    const DVDDiskID* id = DVDGetCurrentDiskID();
+    const std::string found = std::string(id->gameName, sizeof(id->gameName)) + std::string(id->company, sizeof(id->company));
+    if (!found.starts_with(kGameName)) {
+      error = "This disc is " + found + ". It is not Vexx, whose names begin with " + std::string(kGameName) + ".";
+      return nullptr;
+    }
+    disc->m_description = "GameCube, " + RegionOf(found[3]) + " (" + found + ")";
+    names = {"supertree0.tre"};
+  }
+  for (const std::string& name : names)
+    if (auto file = disc->OpenFile(name))
+      disc->m_archives.push_back(std::move(*file));
+  const std::size_t needed = disc->m_console == Console::Xbox ? names.size() : 1;
+  if (disc->m_archives.size() < needed) {
+    error = "This is not a disc of Vexx, or it is incomplete: " + names[0] + " is missing.";
     return nullptr;
   }
-  disc->m_archive->open = true;
   return disc;
 }
 
 std::optional<TreeArchive> GameDisc::OpenArchive(std::string& error) const {
-  File* file = m_archive.get();
-  return TreeArchive::Open([file](std::uint32_t offset, void* out, std::uint32_t size) { return file->Read(offset, out, size); },
-                           file->info.length, error);
+  std::vector<TreeArchive> archives;
+  for (const OpenedFile& file : m_archives) {
+    auto archive = TreeArchive::Open(file.read, file.size, error, m_console);
+    if (!archive)
+      return std::nullopt;
+    archives.push_back(std::move(*archive));
+  }
+  auto all = TreeArchive::Join(std::move(archives), error);
+  if (!all || m_console == Console::GameCube)
+    return all;
+  // The other consoles have some files beside the archive.
+  if (const auto levels = OpenFile("GAME.TXT"))
+    all->Add("game.txt", levels->read, levels->size);
+  if (const auto sounds = OpenFile("data/sound/sound0.tre"))
+    all->Add("data\\sound\\sound0.tre", sounds->read, sounds->size);
+  return all;
 }
 
 std::vector<GameDisc::FileName> GameDisc::ListFiles() const {
   std::vector<FileName> files;
+  if (m_image) {
+    for (const DiscFolders::File& file : m_image->folders.files)
+      files.push_back({file.name, file.size});
+    return files;
+  }
   AddFiles("/", 0, files);
   return files;
 }
 
 std::optional<GameDisc::OpenedFile> GameDisc::OpenFile(const std::string& name) const {
+  if (m_image) {
+    const DiscFolders::File* const found = m_image->folders.Find(name);
+    if (found == nullptr)
+      return std::nullopt;
+    return OpenedFile{[image = m_image, start = found->offset, size = found->size](std::uint32_t offset, void* out, std::uint32_t wanted) {
+                        return offset <= size && wanted <= size - offset && image->Read(start + offset, out, wanted);
+                      },
+                      found->size};
+  }
   const auto file = std::make_shared<File>();
   if (!DVDOpen(("/" + name).c_str(), &file->info))
     return std::nullopt;

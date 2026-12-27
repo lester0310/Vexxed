@@ -71,10 +71,13 @@ std::size_t VisitInnerFiles(vexxed::GameFiles& files, Visit&& visit) {
     for (const auto& entry : archive.Entries()) {
       if (!seen.emplace(entry.nameCrc, entry.dataCrc).second)
         continue;
-      if (const auto data = archive.Read(entry))
+      std::string error;
+      if (const auto data = files.ReadUnnamed(archive, entry, error)) {
         visit(*data);
-      else
+      } else {
         ++damaged;
+        std::fprintf(stderr, "a file of an inner archive: %s\n", error.empty() ? "damaged on the disc" : error.c_str());
+      }
     }
   }
   return damaged;
@@ -277,8 +280,12 @@ int Check(vexxed::GameFiles& files) {
         type != ".anm" && type != ".atr" && type != ".ati" && type != ".parx" && type != ".emi" && type != ".eff" &&
         type != ".msf")
       continue;
-    if (const auto data = files.Main().Read(entry))
+    if (const auto data = files.Read(name, error)) {
       count(name, type, *data);
+    } else {
+      std::fprintf(stderr, "%s: %s\n", name.c_str(), error.c_str());
+      ++unreadable;
+    }
   }
   std::printf("Readable: %zu textures, %zu moving textures, %zu fonts, %zu text files, %zu fixed models, %zu with a skeleton, "
               "%zu animations, %zu types of objects, %zu lists of objects\n", read[".tgax"], read[".atlx"], read[".fnt"], read[".txm"],
@@ -374,9 +381,10 @@ int CountLinks(vexxed::GameFiles& files) {
         count(timed.links, &Uses::animations);
     }
   };
+  std::string message;
   for (const auto& [name, entry] : files.Names())
     if (name.ends_with(".atr") || name.ends_with(".ati"))
-      if (const auto data = files.Main().Read(entry))
+      if (const auto data = files.Read(name, message))
         read(*data);
   VisitInnerFiles(files, [&](const Bytes& data) {
     if (data.size() > 4 && data[0] == 1 && data[1] == 'a' && data[2] == 't' && (data[3] == 'r' || data[3] == 'i'))
@@ -487,7 +495,8 @@ int ListNames(vexxed::GameFiles& files, const std::vector<std::string>& endings,
       search(data, ending);
   });
   for (const auto& [name, entry] : files.Names()) {
-    const auto data = name.ends_with(".atr") ? files.Main().Read(entry) : std::nullopt;
+    std::string message;
+    const auto data = name.ends_with(".atr") ? files.Read(name, message) : std::nullopt;
     for (const std::string& ending : endings) {
       if (data)
         search(*data, ending);
