@@ -280,6 +280,7 @@ game="$HOME/Library/Application Support/Vexxed/Vexxed/game"
 ./build/release/vexxed-files "$game" sounds music
 ./build/release/vexxed-files "$game" sound MenuMusic menu.wav
 ./build/release/vexxed-files "$game" extract orig/files data/text
+./build/release/vexxed-files "$game" gltf 'data\actors\jinx\jinx_model.atf' orig/vexx.glb jinx_run.anm jinx_idle-normal.anm
 ```
 
 On Windows, use PowerShell.
@@ -291,7 +292,8 @@ $game = Join-Path $env:APPDATA 'Vexxed\Vexxed\game'
 ```
 
 You can also substitute the path to your disc image, [of any console](docs/notes/discs.md), for the folder. The `extract` command exports loose
-files for inspection. To install the game, launch `vexxed` without a path.
+files for inspection. The `gltf` command saves a character with its bones and
+the named animations for Blender. To install the game, launch `vexxed` without a path.
 
 The extracted files belong to the game's owners. Do not share them or add them to this repository.
 

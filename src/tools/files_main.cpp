@@ -19,6 +19,7 @@
 #include "files/sound.hpp"
 #include "files/texture.hpp"
 #include "game/level_effects.hpp"
+#include "gltf.hpp"
 #include "movies/movie_picture.hpp"
 #include "movies/movies.hpp"
 #include "particles/particle_library.hpp"
@@ -473,7 +474,7 @@ int ListEffects(vexxed::GameFiles& files, const std::string& filter) {
 
 // Lists the files with these endings. The names of files that exist only in the inner archives are not in the developers' list,
 // but the files that describe the game's objects mention them.
-int ListNames(vexxed::GameFiles& files, const std::vector<std::string>& endings, const std::string& filter) {
+std::set<std::string> FindNames(vexxed::GameFiles& files, const std::vector<std::string>& endings) {
   std::set<std::string> names;
   const auto search = [&](const Bytes& data, std::string_view ending) {
     const auto same = [](std::uint8_t a, char b) { return (a >= 'A' && a <= 'Z' ? a + 32 : a) == b; };
@@ -508,9 +509,15 @@ int ListNames(vexxed::GameFiles& files, const std::vector<std::string>& endings,
         names.insert(name);
     }
   }
+  std::erase_if(names, [&](const std::string& name) { return !files.Has(name); });
+  return names;
+}
+
+int ListNames(vexxed::GameFiles& files, const std::vector<std::string>& endings, const std::string& filter) {
+  const std::set<std::string> names = FindNames(files, endings);
   std::size_t count = 0;
   for (const std::string& name : names) {
-    if (name.find(filter) == std::string::npos || !files.Has(name))
+    if (name.find(filter) == std::string::npos)
       continue;
     std::printf("%s\n", name.c_str());
     ++count;
@@ -661,13 +668,59 @@ int ListMovies(const vexxed::GameDisc& disc, const std::string& text) {
   return damaged == 0 ? 0 : 1;
 }
 
+// Saves a model with a skeleton for Blender, with each animation of the same bones that has one of the texts in its name.
+int SaveGltf(vexxed::GameFiles& files, const std::string& wanted, const char* path, const std::vector<std::string>& texts) {
+  std::string error;
+  const std::string model = vexxed::CleanFileName(wanted);
+  const auto data = files.Read(model, error);
+  const auto character = data ? vexxed::Character::Parse(*data, error) : std::nullopt;
+  if (!character)
+    return Fail(model + ": " + error);
+  std::optional<vexxed::ExpressionTargets> targets;
+  if (vexxed::ExpressionTargets::HasTargets(*data) && !(targets = vexxed::ExpressionTargets::Parse(*data, error)))
+    return Fail(model + ": " + error);
+  const std::size_t start = model.find_last_of('\\') + 1;
+  vexxed::GltfCharacter out{model.substr(start, model.find_last_of('.') - start), *character, targets ? &*targets : nullptr,
+                            vexxed::NameBones(model, character->bones.size()), {}, {}};
+  for (std::string name : character->textureNames) {
+    auto picture = files.Read(name, error);
+    if (name.ends_with(".atlx")) { // several pictures that take turns: the first one
+      const auto list = picture ? vexxed::FilmList::Parse(*picture, error) : std::nullopt;
+      picture = list && !list->names.empty() ? files.Read(list->names[0], error) : std::nullopt;
+    }
+    out.textures.push_back(picture ? vexxed::Texture::Parse(*picture, error) : std::nullopt);
+    if (!out.textures.back())
+      std::fprintf(stderr, "Without the picture %s: %s\n", name.c_str(), error.c_str());
+  }
+  for (const std::string& name : FindNames(files, {".anm"})) {
+    if (std::none_of(texts.begin(), texts.end(), [&](const std::string& text) { return name.find(text) != std::string::npos; }))
+      continue;
+    const auto file = files.Read(name, error);
+    auto animation = file ? vexxed::Animation::Parse(*file, error) : std::nullopt;
+    if (!animation)
+      return Fail(name + ": " + error);
+    if (animation->bones != character->bones.size())
+      continue; // of another model
+    const std::size_t at = name.find_last_of('\\') + 1;
+    std::printf("%s: %zu pictures, %d per second\n", name.c_str(), animation->frames, animation->framesPerSecond);
+    out.clips.push_back({name.substr(at, name.size() - 4 - at), std::move(*animation)});
+  }
+  const auto bytes = vexxed::MakeGltf(out);
+  std::ofstream file(path, std::ios::binary);
+  file.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+  if (!file.flush())
+    return Fail(std::string("Cannot write ") + path);
+  std::printf("%zu bones, %zu animations, %zu bytes\n", character->bones.size(), out.clips.size(), bytes.size());
+  return 0;
+}
+
 } // namespace
 
 int main(int argc, char* argv[]) {
   const std::string command = argc > 2 ? argv[2] : "";
   const bool extract = command == "extract";
-  if ((command != "list" && command != "check" && command != "links" && command != "effects" && command != "models" && command != "animations" && command != "levels" && command != "sounds" && command != "sound" && command != "movies" && !extract) ||
-      (extract && argc < 4) || (command == "sound" && argc < 5)) {
+  if ((command != "list" && command != "check" && command != "links" && command != "effects" && command != "models" && command != "animations" && command != "levels" && command != "sounds" && command != "sound" && command != "movies" && command != "gltf" && !extract) ||
+      (extract && argc < 4) || ((command == "sound" || command == "gltf") && argc < 5)) {
     std::fprintf(stderr, "Usage: vexxed-files <disc image or game folder> list [text]\n"
                          "       vexxed-files <disc image or game folder> check\n"
                          "       vexxed-files <disc image or game folder> models [text]\n"
@@ -679,6 +732,7 @@ int main(int argc, char* argv[]) {
                          "       vexxed-files <disc image or game folder> movies [text | check]\n"
                          "       vexxed-files <disc image or game folder> sound <name or number> <file.wav>\n"
                          "       vexxed-files <disc image or game folder> extract <folder> [text]\n"
+                         "       vexxed-files <disc image or game folder> gltf <model.atf> <file.glb> [text of an animation ...]\n"
                          "text: only files with this text in their name\n");
     return 2;
   }
@@ -708,6 +762,8 @@ int main(int argc, char* argv[]) {
     return ListEffects(files, argc > 3 ? vexxed::CleanFileName(argv[3]) : "");
   if (command == "models")
     return ListNames(files, {".mtf", ".atf"}, argc > 3 ? vexxed::CleanFileName(argv[3]) : "");
+  if (command == "gltf")
+    return SaveGltf(files, argv[3], argv[4], {argv + 5, argv + argc});
   if (command == "levels")
     return ListLevels(files, argc > 3 ? vexxed::CleanFileName(argv[3]) : "");
   if (command == "animations")
