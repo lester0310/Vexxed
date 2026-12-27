@@ -153,8 +153,8 @@ ported	612	CPlayerObject::TurnBodyInFirstPersonMode	TurnBodyInFirstPersonMode__1
 ported	696	CPlayerObject::FirstPersonAdvance	FirstPersonAdvance__13CPlayerObjectFR6CActorf	src/player/look_around.cpp
 partly	288	CPlayerObject::FirstPersonWaterSetup	FirstPersonWaterSetup__13CPlayerObjectFR6CActor	src/player/look_around.cpp; on the water he looks around as on land, not compared with the original and not tried in a level; not under water
 partly	804	CPlayerObject::FirstPersonWaterAdvance	FirstPersonWaterAdvance__13CPlayerObjectFR6CActorf	src/player/look_around.cpp; on the water he looks around as on land, not compared with the original and not tried in a level; not under water
-missing	320	CPlayerObject::FlySetup	FlySetup__13CPlayerObjectFR6CActor	fly mode, a cheat
-missing	1028	CPlayerObject::FlyAdvance	FlyAdvance__13CPlayerObjectFR6CActorf	fly mode, a cheat
+partly	320	CPlayerObject::FlySetup	FlySetup__13CPlayerObjectFR6CActor	vexx.cpp SetFlying; does not get him out of the water first
+partly	1028	CPlayerObject::FlyAdvance	FlyAdvance__13CPlayerObjectFR6CActorf	vexx.cpp Step; speed always 12, the original has 15, and 10 up and down; no turning of the camera with the height
 ported	1032	CPlayerObject::JumpAdvance	JumpAdvance__13CPlayerObjectFR6CActorf	src/player/vexx.cpp
 ported	296	CPlayerObject::FallAdvance	FallAdvance__13CPlayerObjectFR6CActorf	src/player/vexx.cpp
 ported	232	CPlayerObject::GlideSetup	GlideSetup__13CPlayerObjectFR6CActor	src/player/vexx_powers.cpp
@@ -398,7 +398,7 @@ ported	56	CPlayerObject::SkidSetup	SkidSetup__13CPlayerObjectFR6CActor	src/playe
 ported	48	CPlayerObject::SkidExit	SkidExit__13CPlayerObjectFR6CActor	src/player/vexx.cpp
 ported	100	CPlayerObject::FirstPersonExit	FirstPersonExit__13CPlayerObjectFR6CActor	src/player/play.cpp ToggleLook, src/player/vexx.cpp StartLooking
 partly	76	CPlayerObject::FirstPersonWaterExit	FirstPersonWaterExit__13CPlayerObjectFR6CActor	src/player/look_around.cpp; on the water he looks around as on land, not compared with the original and not tried in a level; not under water
-missing	144	CPlayerObject::FlyExit	FlyExit__13CPlayerObjectFR6CActor	fly mode, a cheat
+ported	144	CPlayerObject::FlyExit	FlyExit__13CPlayerObjectFR6CActor	vexx.cpp SetFlying
 ported	144	CPlayerObject::JumpSetup	JumpSetup__13CPlayerObjectFR6CActor	src/player/vexx.cpp
 ported	128	CPlayerObject::JumpExit	CPlayerObject::JumpExit	src/player/vexx.cpp
 ported	164	CPlayerObject::DoubleJumpSetup	DoubleJumpSetup__13CPlayerObjectFR6CActor	src/player/vexx.cpp
@@ -558,7 +558,7 @@ unneeded	72	CPlayerObject::SmartBombAdvance	SmartBombAdvance__13CPlayerObjectFR6
 unneeded	48	CPlayerObject::SmartBombExit	SmartBombExit__13CPlayerObjectFR6CActor	button 242 can never come: its value is always 0 (docs/notes/attacks.md)
 ported	104	CPlayerObject::PositionPlayerOnLedge	PositionPlayerOnLedge__13CPlayerObjectFv	src/player/vexx_climbing.cpp
 ported	68	CPlayerObject::IsFlinching	IsFlinching__13CPlayerObjectFv	src/player/vexx_hurts.cpp
-missing	176	CPlayerObject::HandleFlyModeJustStarted	HandleFlyModeJustStarted__13CPlayerObjectFff	fly mode, a cheat
+replaced	176	CPlayerObject::HandleFlyModeJustStarted	HandleFlyModeJustStarted__13CPlayerObjectFff	main.cpp: a cheat of the menu, which also works with full power
 ported	184	CPlayerObject::HandleJumpButtonPress	HandleJumpButtonPress__13CPlayerObjectFff	src/player/vexx.cpp
 small	8	CPlayerObject::HandleJumpButtonHold	HandleJumpButtonHold__13CPlayerObjectFff	
 ported	116	CPlayerObject::HandleActionButtonPress	HandleActionButtonPress__13CPlayerObjectFff	src/player/vexx.cpp

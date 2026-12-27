@@ -69,7 +69,7 @@ Because of them, some of [the 81 hearts](notes/hearts.md) cannot be reached yet.
 | Pressing against walls and looking around the corner | ⬜ | `GoToWallSneak`. At nearly every wall, when he walks slowly into it. No heart needs it, as far as is known |
 | Pushing against objects | 🟡 | A crate in `podling_garden` moves by its links. In the original it also gets his own speed; compare that, and how he turns while he pushes, with a console |
 | Sitting at a machine (`beast_...`, `breakout_lean_...`) | ✅ | The cannon of `world6` fires, and the stick in `castle_interior` moves the paddle of Breakout |
-| Fly mode, a cheat | ⬜ | See [cheats](notes/cheats-and-debug-modes.md) |
+| Fly mode, a cheat | 🟡 | Always flies at 12 m/s, the original at 15, and 10 up and down. See [cheats](notes/cheats-and-debug-modes.md) |
 
 Notes: [attacks](notes/attacks.md), [climbing](notes/climbing.md), [walls and ledges](notes/walls-and-ledges.md), [swimming](notes/swimming.md), [powers](notes/powers.md), [body](notes/posture.md)
 

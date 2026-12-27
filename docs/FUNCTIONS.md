@@ -37,7 +37,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 | Area | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
 | [Libraries and memory](progress/functions/libraries.tsv) |  |  |  |  | 2715 |
-| [Vexx](progress/functions/vexx.tsv) | 554 | 27 | 4 |  | 146 |
+| [Vexx](progress/functions/vexx.tsv) | 555 | 29 |  |  | 147 |
 | [Cameras](progress/functions/cameras.tsv) | 174 | 14 | 1 |  | 148 |
 | [Bosses](progress/functions/bosses.tsv) | 382 | 7 |  |  | 347 |
 | [Creatures](progress/functions/creatures.tsv) | 469 | 22 |  |  | 571 |
@@ -52,7 +52,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 | [Reading the game's files](progress/functions/files.tsv) |  |  |  |  | 184 |
 | [Drawing](progress/functions/drawing.tsv) | 234 | 33 |  |  | 640 |
 | [Levels, objects and machines](progress/functions/levels.tsv) | 562 | 147 |  |  | 684 |
-| **All 10,715 functions** | 3711 | 300 | 6 |  | 6698 |
+| **All 10,715 functions** | 3712 | 302 | 2 |  | 6699 |
 
 ### Vexx
 
@@ -60,7 +60,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `PlayerObject.cpp` | 452 | 18 | 4 |  | 97 |
+| `PlayerObject.cpp` | 453 | 20 |  |  | 98 |
 | `PlayerAttack.cpp` | 13 | 2 |  |  | 13 |
 | `BasicPhysics.cpp` | 4 | 3 |  |  |  |
 | `FloatingPhysics.cpp` |  | 3 |  |  |  |

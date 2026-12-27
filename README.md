@@ -6,9 +6,9 @@
 
 *A native port of **Vexx** for Windows, Linux and macOS*
 
-![Status](https://img.shields.io/badge/Status-Early%20development-orange?style=flat-square)
-![Progress](https://img.shields.io/badge/Tasks%20done-22%20%2F%2066-d29922?style=flat-square)
-![Playable](https://img.shields.io/badge/Playable-First%20level-d29922?style=flat-square)
+![Status](https://img.shields.io/badge/Status-In%20development-orange?style=flat-square)
+![Progress](https://img.shields.io/badge/Functions%20written-94.1%25-d29922?style=flat-square)
+![Playable](https://img.shields.io/badge/Playable-Much%20of%20the%20game-d29922?style=flat-square)
 ![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20Linux%20%7C%20macOS-6a5acd?style=flat-square)
 ![Language](https://img.shields.io/badge/Language-C%2B%2B20-00599c?style=flat-square&logo=cplusplus&logoColor=white)
 ![Build](https://img.shields.io/badge/Build-CMake-064f8c?style=flat-square&logo=cmake&logoColor=white)
@@ -21,7 +21,7 @@
 
 <a href="#progress"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/progress/phase-dark.svg">
-  <img src="docs/images/progress/phase-light.svg" alt="Current milestone of the port, and how many tasks are done" width="100%">
+  <img src="docs/images/progress/phase-light.svg" alt="Current milestone of the port, how many functions of the original game are written, and how many tasks are done" width="100%">
 </picture></a>
 
 <p align="center">
@@ -36,13 +36,15 @@
 
 | What works | What is still missing |
 |---|---|
-| Title, menus, options with graphics settings, inventory, saved games and all five movies | A window to choose the disc image, and a menu to change the controls |
-| Vexx's moves and attacks, the fire of his claws, and his three powers: stone, wings and swimming | Looking around from bars |
-| All ordinary enemies, the dog Rex, both Sumos, the Mummy and all three forms of Yabu | Nobody has won against the bosses without help yet |
+| Title, menus, options with graphics settings, inventory, saved games and all five movies | A window to choose the disc image |
+| Vexx's moves and attacks, the fire of his claws, and his three powers: stone, wings and swimming | Pressing himself against walls, and small details |
+| All ordinary enemies, the dog Rex, both Sumos, the Mummy and all three forms of Yabu | Moving faces. Nobody has won against the bosses without help yet |
 | Doors, lifts, machines, sundials, scenes, and nearly all cameras of the levels | Some machines, and objects that push each other |
 | The Hall of Heroes, where the next heart is chosen, and the rifts to all worlds | The end with 60 hearts was not tried |
 | Both kinds of small games, falling tiles and rings | The two hard ones were not won yet |
-| Music, sounds and speech in five languages; day and night, fog, shadows, particles | Music of the night |
+| Music, sounds and speech in five languages; day and night, fog, shadows, particles | Music of the night, of fights and of races |
+| Extras for PC: wide picture, up to 4K, bloom, no fixed frame rate, two controller layouts, camera settings, [mods](docs/notes/mods.md) and cheats | Choosing each button. [All extras](docs/notes/pc-port-features.md) |
+| The European GameCube disc | Discs for the PlayStation 2 and Xbox: levels, characters, menus and sounds work in a separate branch that is not merged yet, without movies |
 
 [What is ported, and what is not](docs/PORTING-PROGRESS.md) lists every part, and [the plan](docs/notes/next-steps.md) says what comes next: every function of the
 original game that is still open, file by file.
@@ -129,6 +131,9 @@ nobody has run it there yet.
    | `--sound NAME` | Plays this sound of the game, by name or number, instead of the music ([notes](docs/notes/sound.md)) |
    | `--movie NAME` | Plays a movie of the game, such as `Cine1`. Enter, Space or Start skips it ([notes](docs/notes/movies.md)) |
    | `--language NAME` | Of the menus, and of the speech in the movie: English, French, German, Italian or Spanish |
+   | `--mod FOLDER` | Uses the files in this folder instead of those on the disc. Can be given more than once ([notes](docs/notes/mods.md)) |
+   | `--no-mods` | Leaves out all mods |
+   | `--god`, `--fly` | Starts with this cheat: nothing hurts Vexx, or he may fly |
    | `--silent` | Plays no sound |
    | `--no-bars` | Hides the dark bars of scenes, for a video |
    | `--inside` | Looks around the level from where Vexx stands |
@@ -174,8 +179,14 @@ nobody has run it there yet.
 | Back to the start | `R` | `Y` |
 | Fly with the camera, or play again | `P` | `Start` |
 | Show the solid surfaces, or the level | `V` | |
+| Let Vexx fly, or land, when this cheat is on | `N` | `L` and `R` |
 
-In a game that was started from the menus, `Esc`, `Enter` or `Start` opens the pause menu, which also leads to the inventory. "Graphics" in the options, or `X` on a controller in the pause menu, opens the [graphics settings](docs/notes/graphics-settings.md). `Esc` sets the mouse pointer free, and a click into the window catches it again.
+In a game that was started from the menus, `Esc`, `Enter` or `Start` opens the pause menu, which also leads to the inventory. "Graphics" in the options, or `X` on a controller in the pause menu, opens the [graphics settings](docs/notes/graphics-settings.md). `L` and `R` (`Q` and `E`) go from there to the controls and the cheats.
+
+The table shows the GameCube layout. With the "Modern" layout in the controls, `X` attacks, `B` also crouches, `Y` looks around and `Z` goes back to the start. The same page sets the speed and direction of the camera, the dead zone of the sticks and the vibration.
+Cheats are off at every start and are never saved.
+
+`Esc` sets the mouse pointer free, and a click into the window catches it again.
 
 Attack up to three times in a row for three slashes. Wait a little before the third, and it is a smash; hold the button
 and it is a strong one. Crouch and attack is an uppercut, and attack in the air is a kick upwards. Crouch in the air,
@@ -291,7 +302,7 @@ Updated 2026-12-27, from [`tasks.toml`](docs/progress/tasks.toml):
 | 8 | Polish and release | Anyone can download it and play. | 0 / 5 |
 
 A task counts only when all of it is finished. The [list of functions](docs/FUNCTIONS.md) shows more. Of 5,173 functions of the original game that a port needs,
-**4,867 are written or replaced, 300 are partly written, 6 are missing, and 0 were not checked yet**.
+**4,869 are written or replaced, 302 are partly written, 2 are missing, and 0 were not checked yet**.
 
 The port also depends on [Vexx Decompiled](https://github.com/lester0310/Vexx-Decompiled). On 2026-12-27, 100% of its code matched the original,
 100% of its functions had a name, and 100% of the data was defined in the source.

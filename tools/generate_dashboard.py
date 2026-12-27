@@ -114,6 +114,11 @@ def count(tasks):
     return {state: sum(t["status"] == state for t in tasks) for state in STATES}
 
 
+def function_counts(parts):
+    """Of all functions that a port needs: [written or replaced, partly written, missing, not checked]"""
+    return [sum(p[i] for p in parts) for i in (1, 2, 3, 4)]
+
+
 def summarize(milestones):
     rows = []
     for m in milestones:
@@ -200,21 +205,34 @@ def picture(height, title, body, c):
                     p=rect(.5, .5, WIDTH - 1, height - 1, c["surface"], 14, ' stroke="{}"'.format(c["border"]))))
 
 
-def phase_picture(s, updated, c):
+def phase_picture(s, parts, updated, c):
+    """The large figure is the share of functions, because a task counts only when all of it is finished. Without a list, it is the share of tasks."""
     done, total, now = s["count"]["done"], s["total"], s["current"]
+    counts = function_counts(parts)
+    needed = sum(counts)
+    tasks = "{} of {} tasks of the whole port are completely done.".format(done, total)
+    if needed:
+        ready = shown(percent(counts[0], needed))
+        head = "{:,} of {:,} functions are written or replaced.".format(counts[0], needed)
+        shares = [(percent(n, needed), c[k]) for n, k in zip(counts, ("done", "doing", "waiting"))]
+        legend = [(counts[0], "Written or replaced", c["done"]), (counts[1], "Partly written", c["doing"]),
+                  (counts[2], "Missing", c["waiting"]), (counts[3], "Not checked", c["bar"])]
+    else:
+        ready, head = shown(percent(done, total)), tasks
+        shares = [(percent(s["count"][k], total), c[k]) for k in ("done", "doing", "waiting")]
+        legend = [(s["count"][k], STATES[k], c.get(k, c["bar"])) for k in STATES]
     label = "CURRENT MILESTONE" if now else "FINISHED"
     out = [rect(28, 24, 158, 24, c["soft"], 12), text(107, 40.5, label, 11, c["accent"], 700, "middle"),
            text(WIDTH - 28, 41, "Updated " + updated, 12, c["muted"], 400, "end"),
            text(28, 80, now["title"] if now else "Every milestone is done", 22, c["text"], 650),
-           text(28, 146, shown(percent(done, total)), 58, c["text"], 750),
-           text(222, 122, "{} of {} tasks of the whole port are done.".format(done, total), 16, c["text"], 600),
-           text(222, 145, "Now: " + now["goal"] if now else "The port is complete.", 15, c["muted"]),
-           bar(28, 166, WIDTH - 56, 18, [(percent(s["count"][k], total), c[k]) for k in ("done", "doing", "waiting")], c, "all")]
-    for i, state in enumerate(STATES):
-        x = 28 + i * 211
-        color = c.get(state, c["bar"])
-        out += ['<circle cx="{}" cy="207" r="4.5" fill="{}" stroke="{}"/>'.format(x + 5, color, c["muted"] if state == "todo" else color),
-                text(x + 16, 211.5, s["count"][state], 13, c["text"], 700), text(x + 22 + 8 * len(str(s["count"][state])), 211.5, STATES[state], 12, c["muted"])]
+           text(28, 146, ready, 58, c["text"], 750),
+           text(222, 122, head, 16, c["text"], 600),
+           text(222, 145, tasks if needed else "Now: " + now["goal"] if now else "The port is complete.", 15, c["muted"]),
+           bar(28, 166, WIDTH - 56, 18, shares, c, "all")]
+    for i, (n, label, color) in enumerate(legend):
+        x, value = 28 + i * 211, "{:,}".format(n)
+        out += ['<circle cx="{}" cy="207" r="4.5" fill="{}" stroke="{}"/>'.format(x + 5, color, c["muted"] if color == c["bar"] else color),
+                text(x + 16, 211.5, value, 13, c["text"], 700), text(x + 22 + 8 * len(value), 211.5, label, 12, c["muted"])]
     per_row = 4
     column = (WIDTH - 56 + 12) / per_row
     for i, r in enumerate(s["rows"]):
@@ -225,18 +243,25 @@ def phase_picture(s, updated, c):
                      c["accent"] if r["state"] == "current" else c["muted"], 700, "end"),
                 *(text(x, y + 40 + 15 * k, line, 12, c["muted"]) for k, line in enumerate(wrap(r["title"], 32)))]
     height = 240 + ((len(s["rows"]) + per_row - 1) // per_row) * 74
-    return picture(height, "{} of {} tasks of the port are done".format(done, total), out, c)
+    return picture(height, head + " " + tasks if needed else tasks, out, c)
 
 
-def milestones_picture(s, decomp, c):
+def milestones_picture(s, parts, decomp, c):
+    counts = function_counts(parts)
     out = [text(28, 42, "Milestones of the port", 17, c["text"], 700)]
     y = 74
     for i, r in enumerate(s["rows"]):
         value = percent(r["count"]["done"], r["total"])
+        label = "{} / {} tasks".format(r["count"]["done"], r["total"])
+        shares = [(percent(r["count"][k], r["total"]), c[k]) for k in ("done", "doing", "waiting")]
+        if any(t.get("area") for t in r["tasks"]):  # its tasks are the list of functions, which says more
+            value = percent(counts[0], sum(counts))
+            label = "{:,} / {:,} functions, {}".format(counts[0], sum(counts), label)
+            shares = [(percent(n, sum(counts)), c[k]) for n, k in zip(counts, ("done", "doing", "waiting"))]
         out += [text(28, y, "{}. {}".format(i + 1, r["title"]), 13, c["text"], 650 if r["state"] == "current" else 400),
-                text(WIDTH - 90, y, "{} / {} tasks".format(r["count"]["done"], r["total"]), 12, c["muted"], 400, "end"),
+                text(WIDTH - 90, y, label, 12, c["muted"], 400, "end"),
                 text(WIDTH - 28, y + 7, "{:.0f}%".format(value if value >= 100 else min(value, 99)), 14, c["text"], 700, "end"),
-                bar(28, y + 7, WIDTH - 118, 8, [(percent(r["count"][k], r["total"]), c[k]) for k in ("done", "doing", "waiting")], c, "m{}".format(i))]
+                bar(28, y + 7, WIDTH - 118, 8, shares, c, "m{}".format(i))]
         y += 36
     x = 28
     for state in ("done", "doing", "waiting"):
@@ -270,12 +295,15 @@ def readme_content(content, s, parts, decomp, updated):
     done, total = s["count"]["done"], s["total"]
     badge = "![Progress](https://img.shields.io/badge/Tasks%20done-{}%20%2F%20{}-{}?style=flat-square)".format(
         done, total, "2ea44f" if done == total else "d29922")
+    if parts:
+        counts = function_counts(parts)
+        badge = "![Progress](https://img.shields.io/badge/Functions%20written-{}25-{}?style=flat-square)".format(
+            shown(percent(counts[0], sum(counts))), "2ea44f" if counts[0] == sum(counts) else "d29922")
     lines = ["Updated {}, from [`tasks.toml`](docs/progress/tasks.toml):\n\n".format(updated), "| # | Milestone | Goal | Tasks done |\n|---:|---|---|---:|\n"]
     for i, r in enumerate(s["rows"]):
         title = "**{}** (now)".format(r["title"]) if r["state"] == "current" else r["title"]
         lines.append("| {} | {} | {} | {} / {} |\n".format(i + 1, title, r["goal"], r["count"]["done"], r["total"]))
     if parts:
-        counts = [sum(p[i] for p in parts) for i in (1, 2, 3, 4)]
         lines.append("\nA task counts only when all of it is finished. The [list of functions](docs/FUNCTIONS.md) shows more. Of {:,} functions of the original "
                      "game that a port needs,\n**{:,} are written or replaced, {:,} are partly written, {:,} are missing, and {:,} were not checked yet**.\n".format(
                          sum(counts), *counts))
@@ -292,7 +320,7 @@ def readme_content(content, s, parts, decomp, updated):
 def site_content(content, s, parts, updated):
     """The website with the figures of today, as text that search engines can read."""
     kinds = [("works", "are written or replaced"), ("partly", "are partly written"), ("missing", "are missing"), ("missing", "were not checked yet")]
-    counts = [sum(p[i] for p in parts) for i in (1, 2, 3, 4)]
+    counts = function_counts(parts)
     bars = "".join('<span class="{}" style="flex:{}"></span>'.format(key, n) for (key, _), n in zip(kinds, counts) if n)
     rows = "".join('<li><i class="{}"></i><b>{:,}</b> {}</li>'.format(key, n, label) for (key, label), n in zip(kinds, counts) if n)
     return replace_block(content, "progress", (
@@ -331,8 +359,8 @@ def build(root, now, decomp_folder=None):
     updated = max([history[-1]["time"][:10]] + ([decomp["date"]] if decomp else []) + [e["time"][:10] for e in speed])
     files[HISTORY] = "".join(json.dumps(h, ensure_ascii=False) + "\n" for h in history)
     for theme, c in THEMES.items():
-        files["{}/phase-{}.svg".format(IMAGES, theme)] = phase_picture(s, updated, c)
-        files["{}/milestones-{}.svg".format(IMAGES, theme)] = milestones_picture(s, decomp, c)
+        files["{}/phase-{}.svg".format(IMAGES, theme)] = phase_picture(s, parts, updated, c)
+        files["{}/milestones-{}.svg".format(IMAGES, theme)] = milestones_picture(s, parts, decomp, c)
     files[README] = readme_content((root / README).read_text(encoding="utf-8"), s, parts, decomp, updated)
     if parts and (root / SITE).is_file():
         files[SITE] = site_content((root / SITE).read_text(encoding="utf-8"), s, parts, updated)
