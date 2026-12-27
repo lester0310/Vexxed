@@ -116,7 +116,7 @@ nobody has run it there yet.
    ```
 
    Use the path of your own disc image, made from the European GameCube version (`GJXP51`). You should
-   see the legal screen, the title and the main menu, where you can start a new game or load a saved one ([notes](docs/notes/menus.md)). Without a disc image, the window is empty and dark blue.
+   see the legal screen, the title and the main menu, where you can start a new game or load a saved one ([notes](docs/notes/menus.md)). Instead of the image, Vexxed can use a folder with the game's files, and finds an installed one without a path ([notes](docs/notes/game-folder.md)). Without either, the window is empty and dark blue.
 
    | Option | What it does |
    |---|---|

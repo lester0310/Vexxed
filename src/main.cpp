@@ -220,6 +220,16 @@ struct Options {
   bool HasMusic() const { return (play && !isBackground) || (!record.empty() && !level.empty()); }
 };
 
+// The folder in which an installer puts the game's files, in UTF-8. Empty if they are not there. See docs/notes/game-folder.md.
+std::string InstalledGame() {
+  char* folder = SDL_GetPrefPath("Vexxed", "Vexxed"); // ends with a slash
+  const std::string place = folder ? std::string(folder) + "game" : std::string();
+  SDL_free(folder);
+  std::error_code problem;
+  const std::filesystem::path path(std::u8string(place.begin(), place.end()));
+  return !place.empty() && std::filesystem::is_regular_file(path / vexxed::GameDisc::kArchive, problem) ? place : std::string();
+}
+
 bool ReadOptions(int argc, char* argv[], Options& options) {
   for (int i = 1; i < argc; ++i) {
     const std::string name = argv[i];
@@ -318,6 +328,8 @@ bool ReadOptions(int argc, char* argv[], Options& options) {
       return false;
     ++i;
   }
+  if (options.disc.empty())
+    options.disc = InstalledGame();
   if (options.play && options.level.empty())
     return false;
   if (options.menu.empty() && !options.disc.empty() && options.texture.empty() && options.text.empty() && options.model.empty() &&
@@ -4429,11 +4441,12 @@ std::unique_ptr<Scene> GoThroughRift(const Scene::Door& door, Options& options, 
 int main(int argc, char* argv[]) {
   Options options;
   if (!ReadOptions(argc, argv, options)) {
-    std::fprintf(stderr, "Usage: vexxed [disc image] [--texture NAME | --text NAME [--line N] | --model NAME [--turn DEGREES] |\n"
+    std::fprintf(stderr, "Usage: vexxed [disc image or game folder] [--texture NAME | --text NAME [--line N] | --model NAME [--turn DEGREES] |\n"
                          "              --effect NAME | --movie NAME [--language NAME] [--time SECONDS]]\n"
                          "              [--animation NAME [--expression NAME] [--time SECONDS]] | --level NAME [--play | --inside] [--collision]\n"
                          "              [--turn DEGREES] [--hour H] | --level NAME --benchmark] [--times]\n"
                          "              [--sound NAME] [--silent] [--no-bars] [--screenshot FILE.bmp] [--frames N]\n"
+                         "  Without a disc image or folder, the installed game is used, if there is one.\n"
                          "  --texture     show this texture instead of the splash screen\n"
                          "  --text        show the texts of this file, in the game's font\n"
                          "  --line        start with text number N\n"

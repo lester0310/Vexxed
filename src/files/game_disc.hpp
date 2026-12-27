@@ -1,9 +1,10 @@
-// The player's disc image, read through Aurora.
+// The player's disc image, read through Aurora, or a folder with the files that an installer took from it. See docs/notes/game-folder.md.
 #pragma once
 
 #include "tree_archive.hpp"
 
 #include <cstdint>
+#include <filesystem>
 #include <memory>
 #include <optional>
 #include <string>
@@ -13,7 +14,10 @@ namespace vexxed {
 
 class GameDisc {
 public:
-  // Opens a disc image and checks that it is the European GameCube version of Vexx.
+  static constexpr char kArchive[] = "supertree0.tre";
+
+  // Opens a disc image and checks that it is the European GameCube version of Vexx. If `path`, in UTF-8, is a folder, its files are
+  // used instead.
   // Returns nothing, and a message for the player in `error`, if it is not. Only one disc can be open.
   static std::unique_ptr<GameDisc> Open(const std::string& path, std::string& error);
   ~GameDisc();
@@ -38,8 +42,11 @@ public:
 
 private:
   struct File;
+  struct FileOnDisc;
+  struct FileInFolder;
   GameDisc();
-  std::unique_ptr<File> m_archive;
+  std::filesystem::path m_folder; // empty: a disc image
+  std::shared_ptr<File> m_archive;
 };
 
 } // namespace vexxed
