@@ -146,7 +146,27 @@ static void TestEnd() {
   CHECK(level.sounds.Count() == 0 && level.sounds.TakeEnded().empty());
 }
 
+// An octave deeper, a sound takes twice as long.
+static void TestPitch() {
+  Level level;
+  level.Play({Words("soundfile", "S=1"), Value("a", 65), Value("dv", -1), Value("pit", 1), Value("pip", -1200)});
+  level.Step();
+  level.Step(1.5f);
+  CHECK(level.Playing() == 1);
+  level.Step(0.6f);
+  CHECK(level.Playing() == 0);
+
+  Level other;
+  other.Play({Words("soundfile", "S=1"), Value("a", 1), Value("dv", -1)});
+  other.Step();
+  other.Step(0.5f);
+  other.Play({Words("soundfile", "S=1"), Value("a", 64), Value("pip", 1200)}); // while it plays
+  other.Step(0.3f);
+  CHECK(other.Playing() == 0);
+}
+
 int main() {
+  TestPitch();
   TestEnd();
   TestDistance();
   TestStart();

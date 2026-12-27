@@ -46,13 +46,13 @@ read a second time, and all were right. That is a small sample, so expect some w
 | [Collision](progress/functions/collision.tsv) | 59 | 7 |  |  | 107 |
 | [Animation and faces](progress/functions/animation.tsv) | 43 | 3 | 1 | 1 | 65 |
 | [Particles and trails](progress/functions/particles.tsv) | 424 | 25 | 8 |  | 296 |
-| [Sound](progress/functions/sound.tsv) | 45 | 27 | 12 |  | 141 |
+| [Sound](progress/functions/sound.tsv) | 48 | 27 | 4 |  | 146 |
 | [Menus, display and saving](progress/functions/menus.tsv) | 124 | 10 | 6 |  | 342 |
 | [Movies](progress/functions/movies.tsv) | 4 |  | 2 | 10 | 32 |
 | [Reading the game's files](progress/functions/files.tsv) |  |  |  |  | 184 |
 | [Drawing](progress/functions/drawing.tsv) | 225 | 48 | 12 |  | 622 |
 | [Levels, objects and machines](progress/functions/levels.tsv) | 480 | 238 | 13 |  | 662 |
-| **All 10,715 functions** | 3465 | 541 | 110 | 17 | 6582 |
+| **All 10,715 functions** | 3468 | 541 | 102 | 17 | 6587 |
 
 ### Vexx
 
@@ -191,7 +191,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
 | `AudioInstance.cpp` | 8 | 8 | 1 |  | 18 |
-| `Sounds.cpp` | 28 | 16 | 9 |  | 12 |
+| `Sounds.cpp` | 31 | 16 | 1 |  | 17 |
 | `SoundInfo.cpp` |  | 1 |  |  | 3 |
 | `SoundManager.cpp` | 6 | 2 | 2 |  | 7 |
 

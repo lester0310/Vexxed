@@ -546,7 +546,7 @@ All others are ignored. Rules that were found on the way:
 - Without `--saves` and without menus every history item begins with 0 when the program starts, see [menus](menus.md).
 - Yabu's falling fire hurts where its balls are, with the same settings (`TakePickups`).
 - Only Vexx is a cause. Other characters do not walk, so they never enter a region or press a button.
-- `Play sound`: a paused sound starts anew. Changes of pitch and side, `V=` (nearly always 0), and the material at the contact
+- `Play sound`: a paused sound starts anew. Changes of pitch work (`Pip` in cents, `Pit` 1: not added to what it was; 105 sounds). Changes of side, silencing an object (nobody uses these two), `V=` (nearly always 0), and the material at the contact
   are ignored, and so are pieces of music, because the port chooses the music of the level itself.
 
 ### Rods of machines

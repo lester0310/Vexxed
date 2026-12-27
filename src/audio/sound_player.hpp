@@ -81,6 +81,7 @@ public:
   bool IsPlaying(Playing playing) const { return m_playing.contains(playing); }
   // Changes all that belongs to it, compared with the volume it started with.
   void SetVolume(Playing playing, float volume);
+  void SetPitch(Playing playing, float pitch); // in cents
   void SetPlace(Playing playing, const Place& place);
   // The language of what is said from now on: see LevelLinks::Language. At first it is English.
   void SetLanguage(int language);
@@ -95,7 +96,7 @@ private:
   };
   struct Voice {
     Mixer::Voice voice;
-    float volume, balance;
+    float volume, balance, pitch;
     const SoundInfo* info;
   };
   struct Entry {

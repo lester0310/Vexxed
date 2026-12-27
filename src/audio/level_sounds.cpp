@@ -12,7 +12,7 @@ using namespace vector_math;
 namespace {
 
 // What an event does, its parameter "a"
-constexpr std::uint32_t kPlay = 1, kStop = 2, kPause = 4, kResume = 8, kForget = 0x10, kVolume = 0x20, kStopAll = 0x4000;
+constexpr std::uint32_t kPlay = 1, kStop = 2, kPause = 4, kResume = 8, kForget = 0x10, kVolume = 0x20, kPitch = 0x40, kStopAll = 0x4000;
 // Where, its parameter "f"
 constexpr std::uint32_t kAtContact = 1, kOnGround = 4, kEndsFar = 8;
 constexpr float kNormalDistance = 20;
@@ -108,6 +108,12 @@ void LevelSounds::Handle(std::size_t object, const LinkEvent& event) {
     heard->volume = std::clamp(values.Integer("vt") == 1 ? volume : heard->volume + volume, 0.0f, 1.0f);
     m_player.SetVolume(heard->playing, heard->volume);
   }
+  if ((does & kPitch) != 0) { // CSounds::Pitch
+    constexpr float kMost = 4800;
+    const auto pitch = static_cast<float>(values.Number("pip"));
+    heard->pitch = std::clamp(values.Integer("pit") == 1 ? pitch : heard->pitch + pitch, -kMost, kMost);
+    m_player.SetPitch(heard->playing, heard->pitch);
+  }
   if ((does & kPlay) != 0) {
     heard->isWaiting = !heard->isPaused;
     if (const auto fadeIn = static_cast<float>(values.Number("fi")); fadeIn > 0)
@@ -141,6 +147,7 @@ void LevelSounds::Update(const Listener& listener, const PlaceOf& placeOf) {
       options.fadeIn = heard.fadeIn;
       options.place = place;
       options.volume = heard.volume;
+      options.pitch = heard.pitch;
       heard.playing = m_player.Play(heard.number, options);
     } else if (heard.playing != 0) {
       m_player.SetPlace(heard.playing, place);
