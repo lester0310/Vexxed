@@ -1,6 +1,7 @@
 // Moves Vexx and the camera with the keyboard, the mouse or a controller.
 #pragma once
 
+#include "input/controller_watch.hpp"
 #include "video/flying_camera.hpp"
 
 #include <SDL3/SDL_events.h>
@@ -34,6 +35,7 @@ public:
 
 private:
   bool m_rumbles = false;
+  ControllerWatch m_controller;
   bool m_catchesMouse, m_hasMouse = false;
   std::bitset<SDL_SCANCODE_COUNT> m_held; // the keys, by their place on the keyboard
   float m_mouseRight = 0, m_mouseUp = 0;  // since the last frame, in degrees

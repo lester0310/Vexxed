@@ -96,7 +96,7 @@ unneeded	140	FONT_RenderText	FONT_RenderText__FiiPCc	the small debug font, not t
 generated	44	_GLOBAL__I_GC_Font_cpp	_GLOBAL__I_GC_Font_cpp	
 generated	44	_GLOBAL__D_GC_Font_cpp	_GLOBAL__D_GC_Font_cpp	
 # GC_Input.cpp
-missing	288	INPUT_UpdateConnections	INPUT_UpdateConnections__Fv	notices that a controller was unplugged, so that the game can pause and warn
+replaced	288	INPUT_UpdateConnections	INPUT_UpdateConnections__Fv	input/controller_watch.hpp: opens the pause menu; no page that asks for the controller, because the keyboard works too
 partly	2928	INPUT_ReadPad	INPUT_ReadPad__Fi	src/input/camera_input.cpp; other dead zones: PADClampCircle instead of the limits of the game, L from half and not from 0.08
 ported	412	INPUT_UpdateRumble	INPUT_UpdateRumble__Fid	src/game/rumble.cpp
 replaced	268	INPUT_ApplyEvent	INPUT_ApplyEvent__FP11input_event	Aurora and SDL read the controllers; src/input/camera_input.cpp

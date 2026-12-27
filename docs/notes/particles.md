@@ -220,5 +220,6 @@ the most important and 5 the least (`particle_system.cpp`, `KillForPriority`). A
 - What Vexxed does not do yet: the ghosts of a particle (no file uses them) and the fog.
 - Vexxed takes 60 frames a second for `previousStep`, which counts frames. **Inferred.**
 - Vexxed removes an invisible particle that has nothing more to do. The original keeps it until the level ends.
-- `postEffect` (17 particles) is hot air: the particle bends the picture behind it (`shimmer_effect_draw.cpp`). The port reads the switch, but draws a usual particle.
+- `postEffect` (17 particles) is hot air: the particle bends the picture behind it (`shimmer_effect_draw.cpp`). The port reads the switch, but draws a usual particle. The console bends the picture with an indirect texture, which Aurora does not have.
+  A way for the port: draw each such particle as a small grid with a copy of the picture on it, and move the corners in the copy as the particle's texture says.
 - Whether `linearForces` and `nonlinearForces` do anything. No code that asks for them was found either.

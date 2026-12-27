@@ -776,7 +776,7 @@ replaced	256	CGame::SetGlobalRenderFlags	SetGlobalRenderFlags__5CGameFUi	video/ 
 replaced	232	CGame::RemovePathLead	RemovePathLead__5CGameFPc	files/game_files.cpp
 partly	272	CGame::FindLevelByFileName	FindLevelByFileName__5CGameCFPCc	main.cpp, menus.cpp; only menus lie on top of a level; an interior replaces the world instead of lying on it
 partly	436	CGame::UsePendingLevel	UsePendingLevel__5CGameFi	main.cpp, menus.cpp; only menus lie on top of a level; an interior replaces the world instead of lying on it
-missing	152	CGame::HandleChangeInConnectedControllers	HandleChangeInConnectedControllers__5CGameFUiUi	links that hear of controllers plugged in or out (cause Contr, 2 uses)
+replaced	152	CGame::HandleChangeInConnectedControllers	HandleChangeInConnectedControllers__5CGameFUiUi	input/controller_watch.hpp: opens the pause menu; no page that asks for the controller, because the keyboard works too
 small	8	CGame::AdjustMaterialType	AdjustMaterialType__5CGameCFUi	
 unneeded	76	CGame::LogWarning	LogWarning__5CGameFPCce	debug text; an empty function in the final game
 unneeded	76	CGame::ReportSeriousError	ReportSeriousError__5CGameFPCce	debug text; an empty function in the final game
@@ -950,14 +950,14 @@ replaced	436	CJinxedGame::CJinxedGame	__ct__11CJinxedGameFv	main.cpp
 generated	344	CJinxedGame::~CJinxedGame	__dt__11CJinxedGameFv	
 replaced	272	CJinxedGame::InitializeFileSystem	InitializeFileSystem__11CJinxedGameFv	main.cpp
 ported	1128	CJinxedGame::Begin	Begin__11CJinxedGameFP13CGameSettings	main.cpp, menu/saved_games.cpp
-missing	424	CJinxedGame::CheckForAndHandleControllersBeingUnplugged	CheckForAndHandleControllersBeingUnplugged__11CJinxedGameFv	a controller that is pulled out opens the pause menu or a warning
+replaced	424	CJinxedGame::CheckForAndHandleControllersBeingUnplugged	CheckForAndHandleControllersBeingUnplugged__11CJinxedGameFv	input/controller_watch.hpp: opens the pause menu; no page that asks for the controller, because the keyboard works too
 ported	304	CJinxedGame::RestartLevel	RestartLevel__11CJinxedGameFPCcPCc	main.cpp (Vexx is out of the level again)
 ported	240	CJinxedGame::AnyTextMessagesPending	AnyTextMessagesPending__11CJinxedGameFv	menu/messages.cpp
 partly	644	CJinxedGame::AssignMemoryUnitData	CJinxedGame::AssignMemoryUnitData	menu/saved_games.cpp writes own files; games of the original memory card cannot be read, no played time
 partly	416	CJinxedGame::HandleLoadDataComplete	HandleLoadDataComplete__11CJinxedGameFR15CMemoryUnitData	menu/saved_games.cpp writes own files; games of the original memory card cannot be read, no played time
 partly	624	CJinxedGame::HandleCheckAvailableSpaceComplete	HandleCheckAvailableSpaceComplete__11CJinxedGameFR15CMemoryUnitData	menu/saved_games.cpp writes own files; games of the original memory card cannot be read, no played time
 replaced	196	CJinxedGame::UpdateLoadingScreen	CJinxedGame::UpdateLoadingScreen	main.cpp loads in the background, or stands still for a moment; no picture while loading
-missing	484	CJinxedGame::HandleChangeInConnectedControllers	HandleChangeInConnectedControllers__11CJinxedGameFUiUi	a controller that is pulled out opens the pause menu or a warning
+replaced	484	CJinxedGame::HandleChangeInConnectedControllers	HandleChangeInConnectedControllers__11CJinxedGameFUiUi	input/controller_watch.hpp: opens the pause menu; no page that asks for the controller, because the keyboard works too
 ported	236	CJinxedGame::PauseScreenActive	PauseScreenActive__11CJinxedGameFv	menu/menus.cpp IsOpen
 replaced	364	CJinxedGame::ReplacementFont	ReplacementFont__11CJinxedGameCFPCcPc	files/font.cpp uses the game's usual font
 ported	360	CJinxedGame::HandleChangeInTopMostGameLevel	HandleChangeInTopMostGameLevel__11CJinxedGameFv	game/level_links.cpp: Leave

@@ -144,6 +144,9 @@ CameraControls CameraInput::Read() {
   PADRead(pads);
   PADClampCircle(pads); // leaves out the small movements of a stick at rest
   const PADStatus& pad = pads[0];
+  const bool usesPad = pad.button != 0 || pad.stickX != 0 || pad.stickY != 0 || pad.substickX != 0 || pad.substickY != 0;
+  if (m_controller.Update(pad.err != PAD_ERR_NO_CONTROLLER, pad.err == PAD_ERR_NONE && usesPad, m_held.any()))
+    controls.menu |= MenuButton::kPause;
   unsigned buttons = 0;
   if (pad.err == PAD_ERR_NONE) {
     // The largest numbers that PADClampCircle leaves

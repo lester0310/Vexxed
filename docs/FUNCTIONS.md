@@ -47,12 +47,12 @@ read a second time, and all were right. That is a small sample, so expect some w
 | [Animation and faces](progress/functions/animation.tsv) | 43 | 3 | 1 | 1 | 65 |
 | [Particles and trails](progress/functions/particles.tsv) | 424 | 25 | 8 |  | 296 |
 | [Sound](progress/functions/sound.tsv) | 45 | 27 | 12 |  | 141 |
-| [Menus, display and saving](progress/functions/menus.tsv) | 123 | 10 | 8 |  | 341 |
+| [Menus, display and saving](progress/functions/menus.tsv) | 123 | 10 | 7 |  | 342 |
 | [Movies](progress/functions/movies.tsv) | 4 |  | 2 | 10 | 32 |
 | [Reading the game's files](progress/functions/files.tsv) |  |  |  |  | 184 |
 | [Drawing](progress/functions/drawing.tsv) | 225 | 48 | 12 |  | 622 |
-| [Levels, objects and machines](progress/functions/levels.tsv) | 470 | 238 | 25 |  | 660 |
-| **All 10,715 functions** | 3450 | 541 | 139 | 17 | 6568 |
+| [Levels, objects and machines](progress/functions/levels.tsv) | 470 | 238 | 22 |  | 663 |
+| **All 10,715 functions** | 3450 | 541 | 135 | 17 | 6572 |
 
 ### Vexx
 
@@ -201,7 +201,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `GC_Input.cpp` | 5 | 1 | 3 |  | 13 |
+| `GC_Input.cpp` | 5 | 1 | 2 |  | 14 |
 | `Widget.cpp` | 25 | 2 |  |  | 25 |
 | `HealthMeter.cpp` | 9 | 1 |  |  | 5 |
 | `TextGroups.cpp` | 10 | 2 |  |  | 18 |
@@ -255,15 +255,15 @@ read a second time, and all were right. That is a small sample, so expect some w
 | `MachineConnection.cpp` | 5 | 13 | 2 |  | 1 |
 | `Level.cpp` | 65 | 25 |  |  | 82 |
 | `Region.cpp` | 21 | 6 |  |  | 6 |
-| `Game.cpp` | 21 | 31 | 2 |  | 72 |
+| `Game.cpp` | 21 | 31 | 1 |  | 73 |
 | `ActorTypeInfo.cpp` | 16 | 4 |  |  | 9 |
 | `MoveBehaviour.cpp` | 3 | 3 |  |  | 4 |
-| `JinxedGame.cpp` | 29 | 8 | 3 |  | 37 |
 | `BounceBehaviour.cpp` | 3 | 3 |  |  |  |
 | `JinxedLevel.cpp` | 1 | 7 |  |  | 10 |
 | `AutoSpin.cpp` |  | 4 |  |  | 1 |
 | `BasePath.cpp` | 15 | 1 | 1 |  | 8 |
 | `PlatformBehaviour.cpp` | 7 | 6 |  |  | 2 |
+| `JinxedGame.cpp` | 29 | 8 | 1 |  | 39 |
 | `PathFollower.cpp` | 23 | 2 | 1 |  | 14 |
 | `Prop.cpp` |  | 2 |  |  | 11 |
 | `LevelFragments.cpp` | 3 | 7 |  |  | 9 |

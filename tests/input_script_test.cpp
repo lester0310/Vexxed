@@ -1,4 +1,5 @@
 // Tests of input from a text.
+#include "input/controller_watch.hpp"
 #include "input/input_script.hpp"
 
 #include <cstdio>
@@ -24,6 +25,11 @@ int main() {
   CHECK(InputScript::Parse("  1 2 attack  ", error).has_value());
   for (const char* wrong : {"1 2", "1 2 fly", "2 1 jump", "1 2 forward 3", "1 2 forward x", "a b jump", "1 2 jump 1 1"})
     CHECK(!InputScript::Parse(wrong, error));
+  vexxed::ControllerWatch watch;
+  CHECK(!watch.Update(false, false, true) && !watch.Update(true, false, false) && !watch.Update(false, false, false)); // never used
+  CHECK(!watch.Update(true, true, false) && !watch.Update(true, false, false));
+  CHECK(watch.Update(false, false, false) && !watch.Update(false, false, false)); // gone, only once
+  CHECK(!watch.Update(true, true, false) && !watch.Update(true, false, true) && !watch.Update(false, false, false)); // the keyboard was used last
   std::printf(failures == 0 ? "All input script tests passed\n" : "%d checks failed\n", failures);
   return failures == 0 ? 0 : 1;
 }
