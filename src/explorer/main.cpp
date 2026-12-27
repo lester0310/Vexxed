@@ -47,9 +47,10 @@ void Run(SDL_Window* window, const char* path) {
 int main(int argc, char* argv[]) {
   AuroraConfig config{};
   config.appName = "Vexxed Explorer";
-  config.windowWidth = 1240;
-  config.windowHeight = 768;
+  config.windowWidth = 1340;
+  config.windowHeight = 810;
   config.windowPosX = config.windowPosY = -1;
+  config.msaa = 4;
   config.vsync = true;
   config.imGuiInitCallback = vexxed::explorer::SetUpStyle;
   config.logCallback = LogMessage;

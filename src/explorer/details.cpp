@@ -72,6 +72,8 @@ void Window::Details(float) {
     Paragraph(y + 10, item.error, Red);
     return;
   }
+  if (!level && !item.warning.empty())
+    y = Paragraph(y, item.warning, Amber);
   Rule(y);
   Metric(21, y + 19, "Triangles", item.triangles);
   Metric(w / 2 + 8, y + 19, "Vertices", item.vertices);

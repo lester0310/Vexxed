@@ -45,7 +45,10 @@ void Window::Open(std::string path) {
   m_loading = std::move(path);
   m_browser = {};
   m_query[0] = 0;
-  m_showWorlds = m_focusSearch = false;
+  m_focusSearch = false;
+  m_frame.reset();
+  m_preview.reset();
+  m_requested.reset();
   m_disc.reset();
   m_log.clear();
   m_worker.Open(m_loading);
@@ -227,6 +230,7 @@ void Window::Draw() {
   ImGui::SetNextWindowPos({0, 0});
   ImGui::SetNextWindowSize(size);
   ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {0, 0});
+  ImGui::SetNextWindowBgAlpha(m_disc ? 0.f : 1.f);
   ImGui::Begin("Explorer", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
                ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoBringToFrontOnFocus);
   ImGui::PopStyleVar();
@@ -236,28 +240,34 @@ void Window::Draw() {
     Pick(true);
   if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_F, ImGuiInputFlags_RouteGlobal))
     m_focusSearch = true;
+  Box(0, 0, Width(), 64, Base);
   Header();
   if (!m_disc) {
     Start(height);
   } else {
-    const float sidebar = 232, details = std::clamp(Width() * .29f, 304.f, 405.f);
+    const float sidebar = std::clamp(Width() * .24f, 284.f, 365.f);
+    const float details = std::clamp(Width() * .25f, 304.f, 405.f);
     const float body = height - 106, right = Width() - details;
     Box(0, 64, sidebar, body, Panel);
     Box(sidebar, 64, 1, body, Line);
     Box(right, 64, details, body, Panel);
     Box(right - 1, 64, 1, body, Line);
     At(0, 64);
-    ImGui::BeginChild("Categories", {sidebar * Scale(), body * Scale()});
-    Categories(body);
+    ImGui::BeginChild("Browser", {sidebar * Scale(), body * Scale()}, 0, ImGuiWindowFlags_NoScrollWithMouse);
+    Categories();
+    Results(body);
     ImGui::EndChild();
     At(sidebar + 1, 64);
-    ImGui::BeginChild("Browser", {(right - sidebar - 2) * Scale(), body * Scale()}, 0, ImGuiWindowFlags_NoScrollWithMouse);
-    Results(body);
+    ImGui::BeginChild("Preview", {(right - sidebar - 2) * Scale(), body * Scale()}, 0,
+                      ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
+    UpdatePreview();
+    Viewport(body);
     ImGui::EndChild();
     At(right, 64);
     ImGui::BeginChild("Inspector", {details * Scale(), body * Scale()});
     Details(body);
     ImGui::EndChild();
+    Box(0, height - 42, Width(), 42, Base);
     Footer(height - 42);
   }
   ImGui::End();

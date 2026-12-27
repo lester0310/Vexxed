@@ -145,7 +145,7 @@ target_link_libraries(vexxed-files PRIVATE vexxed_disc vexxed_tools)
 find_package(Threads REQUIRED)
 add_executable(vexxed-explorer
   src/explorer/main.cpp src/explorer/window.cpp src/explorer/worker.cpp src/explorer/browser.cpp
-  src/explorer/orbit.cpp src/explorer/preview.cpp
+  src/explorer/orbit.cpp src/explorer/preview.cpp src/explorer/viewport.cpp src/explorer/render.cpp
   src/explorer/style.cpp src/explorer/icons.cpp src/explorer/results.cpp src/explorer/details.cpp)
 vexxed_target(vexxed-explorer)
 target_link_libraries(vexxed-explorer PRIVATE vexxed_tools vexxed_scene aurora::main imgui Threads::Threads)
