@@ -137,6 +137,28 @@ static void TestFalling() {
   CHECK(place && std::fabs((*place)[1] - 5) < 0.01f);
 }
 
+// The third slash throws a shadow away, and one blow counts only once.
+static void TestBlow() {
+  Field field;
+  auto game = TileGame::Find(field.level, 0);
+  game->Hear("RoundStart");
+  field.Update(*game, 0.5f);
+  field.vexx.action = Vexx::Action::Slash3;
+  const Vector at = game->Shadows()[0].body.position;
+  vexxed::Blow blow;
+  blow.from = blow.to = at;
+  blow.radius = 0.5f;
+  blow.kind = vexxed::AttackKind::Slash3;
+  blow.number = 7;
+  field.vexx.position = {at[0], at[1], at[2] + 1};
+  game->Strike(blow);
+  field.Update(*game, Vexx::kStep);
+  CHECK(game->Shadows()[0].body.action == Vexx::Action::KnockedBack && game->Shadows()[1].body.action != Vexx::Action::KnockedBack);
+  field.Update(*game, 0.2f);
+  CHECK(game->Shadows()[0].body.position[1] > at[1] + 1);
+  CHECK(!game->TakeKnock()); // the shadows of this game do not strike back
+}
+
 // Who falls past a tile takes it with him, once and without a point.
 static void TestSide() {
   Field field;
@@ -153,6 +175,7 @@ static void TestSide() {
 
 int main() {
   TestSide();
+  TestBlow();
   TestShadows();
   TestRound();
   TestFalling();

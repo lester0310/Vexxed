@@ -82,7 +82,7 @@ ported	396	MiniGame::CMiniGameReferee::Begin	Begin__Q28MiniGame16CMiniGameRefere
 partly	536	MiniGame::CMiniGameReferee::Update	Update__Q28MiniGame16CMiniGameRefereeFf	mini_game.cpp: the original clears the time that Vexx is stunned (m_hitStunLeft) every frame; not found here
 ported	228	MiniGame::CMiniGameReferee::Render	Render__Q28MiniGame16CMiniGameRefereeFv	src/main.cpp PlacePoints
 ported	316	MiniGame::CMiniGameReferee::AssignRanks	AssignRanks__Q28MiniGame16CMiniGameRefereeFv	src/game/mini_game.cpp
-partly	1144	MiniGame::CMiniGameReferee::NotifyOfPlayerDamage	NotifyOfPlayerDamage__Q28MiniGame16CMiniGameRefereeFP13CPlayerObjectfiP6CActor	ring_game.cpp StrikeShadow and StrikeVexx: only in the ring game; with tiles, blows do nothing
+ported	1144	MiniGame::CMiniGameReferee::NotifyOfPlayerDamage	NotifyOfPlayerDamage__Q28MiniGame16CMiniGameRefereeFP13CPlayerObjectfiP6CActor	src/game/mini_game.cpp Feels, Answer; src/game/ring_game.cpp StrikeVexx
 ported	356	MiniGame::CMiniGameReferee::KnockPlayerBack	KnockPlayerBack__Q28MiniGame16CMiniGameRefereeCFP13CPlayerObjectPC6CActori	ring_game.cpp Throw: at most 30 m/s, and the third slash also along z
 ported	524	MiniGame::CRingsGameReferee::RenderTextOverActor	RenderTextOverActor__Q28MiniGame17CRingsGameRefereeFP6CActorPCc	src/main.cpp PlacePoints
 ported	256	MiniGame::CMiniGameReferee::Update	Update__Q38MiniGame16CMiniGameReferee15CStatePlayRoundFfP13CStateMachine	src/game/mini_game.cpp

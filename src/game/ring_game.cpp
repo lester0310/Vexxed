@@ -10,47 +10,9 @@ using namespace vector_math;
 
 namespace {
 constexpr float kPi = 3.14159265f, kStep = Vexx::kStep;
-constexpr float kRingRadius = 0.209f, kBody = 0.3f; // of a ring, and of the three balls that are the body of Vexx
-constexpr std::array kHeights{-0.32f, -0.02f, 0.26f};
+constexpr float kRingRadius = 0.209f;
 
-bool IsKnocked(Vexx::Action action) { return action == Vexx::Action::KnockedBack; }
 bool IsStunned(Vexx::Action action) { return action >= Vexx::Action::Flinch && action <= Vexx::Action::GetUp; }
-bool IsSlash(Vexx::Action action) { return action >= Vexx::Action::Slash1 && action <= Vexx::Action::Slash3; }
-
-// AttackModeToAttackStrLevel; 0: it does not fight back
-int StrengthOf(Vexx::Action action) { return IsSlash(action) ? 1 : action == Vexx::Action::Uppercut ? 2 : 0; }
-
-AttackKind KindOf(Vexx::Action action) {
-  using Action = Vexx::Action;
-  switch (action) {
-  case Action::Slash1: return AttackKind::Slash1;
-  case Action::Slash2: return AttackKind::Slash2;
-  case Action::Slash3: return AttackKind::Slash3;
-  case Action::Uppercut: return AttackKind::Uppercut;
-  case Action::FlareKick: return AttackKind::Kick;
-  default: return AttackKind::None;
-  }
-}
-
-bool TouchesBody(const Vector& body, const Vector& point, float radius) {
-  const float reach = kBody + radius;
-  return std::any_of(kHeights.begin(), kHeights.end(), [&](float height) {
-    const Vector way = point - body - Vector{0, height, 0};
-    return Dot(way, way) < reach * reach;
-  });
-}
-
-// Whether the one who is struck flinches, or `flies` away. False: nothing happens to him
-bool Moves(Vexx::Action attack, bool& flies) {
-  flies = attack == Vexx::Action::Slash3 || attack == Vexx::Action::Uppercut || attack == Vexx::Action::FlareKick;
-  return flies || attack == Vexx::Action::Slash1 || attack == Vexx::Action::Slash2;
-}
-
-Vector NearestOnWay(const Vector& from, const Vector& to, const Vector& point) {
-  const Vector way = to - from;
-  const float length = Dot(way, way);
-  return length > 0 ? from + way * std::clamp(Dot(point - from, way) / length, 0.0f, 1.0f) : from;
-}
 } // namespace
 
 // -- The arena -------------------------------------------------------------------------------------------------------------
@@ -104,9 +66,6 @@ std::optional<RingGame> RingGame::Find(const LinkedLevel& level, int rounds, std
   read("rvrg", game.m_ringSpeedRange);
   count("minringcount", game.m_fewest);
   count("waveringcount", game.m_wave);
-  read("knockupstrong", game.m_knockUp);
-  read("uppercutknockaway", game.m_uppercutKnock);
-  read("punch3knockaway", game.m_slashKnock);
   game.m_farthest = std::max(game.m_farthest, game.m_nearest);
   game.m_ringSpeedRange = std::max(game.m_ringSpeedRange, 0.0f);
 
@@ -236,59 +195,12 @@ void RingGame::Scatter(const Level& level, Player& player, const Vector& positio
 
 // -- Blows -----------------------------------------------------------------------------------------------------------------
 
-void RingGame::Follow(Fighter& fighter, const Vexx& body, int& attacks) {
-  fighter.time += kStep;
-  if (body.action == fighter.action)
-    return;
-  fighter.action = body.action;
-  fighter.time = 0;
-  fighter.attack = ++attacks;
-}
-
-// DetermineAttackResult. Two equal attacks count against both only if they began at almost the same time.
-RingGame::Outcome RingGame::Compare(const Fighter& struck, const Fighter& attacker) {
-  constexpr float kSameTime = 0.5f;
-  const int own = StrengthOf(struck.action), other = StrengthOf(attacker.action);
-  if (own == 0 || other == 0 || own < other)
-    return Outcome::Works;
-  if (own > other)
-    return Outcome::Defended;
-  return std::fabs(struck.time - attacker.time) < kSameTime ? Outcome::Both : Outcome::Works;
-}
-
-// KnockPlayerBack. The original scales the way of the third slash twice along x, and not at all along z.
-Vector RingGame::Throw(const Vexx& attacker, Vexx::Action attack) const {
-  constexpr float kWeak = 5, kFastest = 30; // the first one of the referee's type, the second one of Vexx
-  const Vector ahead = attacker.Forward();
-  if (attack == Vexx::Action::Slash1 || attack == Vexx::Action::Slash2)
-    return {ahead[0], kWeak, ahead[2]};
-  const float away = attack == Vexx::Action::Uppercut ? m_uppercutKnock : attack == Vexx::Action::Slash3 ? m_slashKnock : 1;
-  const Vector speed = {ahead[0] * away, m_knockUp, ahead[2] * away};
-  return speed * std::min(kFastest / std::max(Length(speed), 1.0f), 1.0f);
-}
-
-// NotifyOfPlayerDamage
 void RingGame::StrikeShadow(const VexxSettings& settings, const Level& level, Shadow& shadow, const Vexx& vexx, const Blow& blow) {
-  if (shadow.outFor >= 0 || shadow.struckBy == blow.number || !TouchesBody(shadow.body.position, NearestOnWay(blow.from, blow.to, shadow.body.position), blow.radius))
+  if (!Feels(shadow, blow))
     return;
-  shadow.struckBy = blow.number;
   Scatter(level, shadow, shadow.body.position, blow.kind);
-  if (IsKnocked(shadow.body.action))
-    return;
-  bool flies = false;
-  switch (Compare(shadow, m_fighter)) {
-  case Outcome::Both:
-    m_knock = Knock{shadow.body.position, Throw(shadow.body, shadow.action)};
-    shadow.body.Knock(settings, vexx.position, Throw(vexx, m_fighter.action));
-    break;
-  case Outcome::Defended: m_knock = Knock{shadow.body.position, std::nullopt}; return;
-  case Outcome::Works:
-    if (!Moves(m_fighter.action, flies))
-      return;
-    shadow.body.Knock(settings, vexx.position, flies ? std::optional(Throw(vexx, m_fighter.action)) : std::nullopt);
-    break;
-  }
-  shadow.presses.clear();
+  if (Answer(settings, shadow, vexx))
+    shadow.presses.clear();
 }
 
 // Here the blow is a ball in front of the shadow, and not one at each claw.

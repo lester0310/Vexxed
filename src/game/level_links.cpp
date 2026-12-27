@@ -1579,7 +1579,8 @@ void LevelLinks::ChangeCounter(std::size_t object, const LinkParameters& paramet
 void LevelLinks::ChangeMode(std::size_t object, const LinkParameters& parameters) {
   State& state = m_objects[object].state;
   const std::string &old = parameters.Text("old"), &wanted = parameters.Text("new");
-  // The mode of what the object is fixed to (UseP) is not known, and an empty name would mean the usual mode.
+  // UseP gives Vexx the mode of what holds him, if he has one with the same name. Only the Sumos have such modes, "idle" and "flinch", and
+  // they have let him go by then. An empty name would mean the usual mode.
   if (parameters.Integer("usep") != 0 || parameters.Integer("spta") == 2 || (!old.empty() && !SameName(old, state.mode)))
     return;
   const auto& modes = m_level.objects[object].type->modes;

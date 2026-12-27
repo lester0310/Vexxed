@@ -38,10 +38,10 @@ read a second time, and all were right. That is a small sample, so expect some w
 |---|---:|---:|---:|---:|---:|
 | [Libraries and memory](progress/functions/libraries.tsv) |  |  |  |  | 2715 |
 | [Vexx](progress/functions/vexx.tsv) | 554 | 27 | 4 |  | 146 |
-| [Cameras](progress/functions/cameras.tsv) | 174 | 15 | 1 |  | 147 |
+| [Cameras](progress/functions/cameras.tsv) | 174 | 14 | 1 |  | 148 |
 | [Bosses](progress/functions/bosses.tsv) | 382 | 7 |  |  | 347 |
 | [Creatures](progress/functions/creatures.tsv) | 469 | 22 |  |  | 571 |
-| [Small games](progress/functions/small-games.tsv) | 92 | 5 | 1 |  | 64 |
+| [Small games](progress/functions/small-games.tsv) | 93 | 4 | 1 |  | 64 |
 | [Links: what reacts to what](progress/functions/links.tsv) | 496 | 14 |  |  | 184 |
 | [Collision](progress/functions/collision.tsv) | 59 | 7 |  |  | 107 |
 | [Animation and faces](progress/functions/animation.tsv) | 44 | 2 |  |  | 67 |
@@ -52,7 +52,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 | [Reading the game's files](progress/functions/files.tsv) |  |  |  |  | 184 |
 | [Drawing](progress/functions/drawing.tsv) | 234 | 33 |  |  | 640 |
 | [Levels, objects and machines](progress/functions/levels.tsv) | 561 | 148 |  |  | 684 |
-| **All 10,715 functions** | 3709 | 303 | 6 |  | 6697 |
+| **All 10,715 functions** | 3710 | 301 | 6 |  | 6698 |
 
 ### Vexx
 
@@ -72,8 +72,8 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `FreeFollowCameraBehavior.cpp` | 37 | 5 |  |  | 21 |
 | `BlendedCamera.cpp` | 21 | 4 |  |  | 11 |
+| `FreeFollowCameraBehavior.cpp` | 37 | 4 |  |  | 22 |
 | `ThirdPersonCamera.cpp` | 13 | 2 |  |  | 7 |
 | `JinxedCamera.cpp` | 33 | 3 | 1 |  | 13 |
 | `CameraVectorBehavior.cpp` | 6 | 1 |  |  | 3 |
@@ -106,7 +106,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `Referee.cpp` | 23 | 2 | 1 |  | 19 |
+| `Referee.cpp` | 24 | 1 | 1 |  | 19 |
 | `FallAwayGameReferee.cpp` | 13 | 2 |  |  | 9 |
 | `RingsGameReferee.cpp` | 19 | 1 |  |  | 7 |
 

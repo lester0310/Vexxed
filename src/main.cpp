@@ -1305,8 +1305,8 @@ void StrikeAll(Scene& scene, const vexxed::Blow& blow) {
     scene.reactions->Feel({blow.from, blow.to, blow.radius, static_cast<int>(blow.kind), blow.number, blow.damage,
                            vexxed::LevelLinks::OtherOf(scene.vexxEffects->object), blow.back, blow.up, scene.vexx->play.Get().Forward(),
                            blow.way == vexxed::Blow::Way::FromPoint});
-  if (auto* rings = scene.smallGame ? std::get_if<vexxed::RingGame>(&scene.smallGame->kind) : nullptr)
-    rings->Strike(blow);
+  if (scene.smallGame)
+    scene.smallGame->Rules().Strike(blow);
 }
 
 // Starts them at their moments, and lets them move with his bones.
@@ -1728,8 +1728,6 @@ void UpdateRules(Scene& scene, vexxed::RingGame& game, float passed) {
     reactions.Tell(ring, trigger);
   };
   game.Update(vexx.settings, {scene.solids, appear, move, remove}, vexx.play.Get(), passed);
-  if (const auto knock = game.TakeKnock())
-    vexx.play.Knock(vexx.settings, knock->source, knock->thrown);
 }
 
 // After MoveVexx
@@ -1741,6 +1739,8 @@ void UpdateSmallGame(Scene& scene, float passed) {
   auto& reactions = *scene.reactions;
   std::visit([&](auto& rules) { UpdateRules(scene, rules, passed); }, kind);
   MiniGame& game = scene.smallGame->Rules();
+  if (const auto knock = game.TakeKnock())
+    vexx.play.Knock(vexx.settings, knock->source, knock->thrown);
   if (const auto place = game.TakeReturn())
     vexx.play.Put(*place, vexx.play.Get().yaw);
   else if (vexx.play.Get().position[1] < kDeep) // here he waits; he does not lose a life

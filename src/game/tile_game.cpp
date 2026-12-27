@@ -213,6 +213,19 @@ void TileGame::Step(const VexxSettings& settings, const Level& level, const Vexx
       level.leave(m_tiles[before].object);
   AdvanceRound();
 
+  int unused = 0; // the shadows never strike here
+  MiniGame::Follow(m_fighter, vexx, unused);
+  for (Shadow& shadow : m_shadows)
+    MiniGame::Follow(shadow, shadow.body, unused);
+  for (const Blow& blow : m_blows)
+    for (Shadow& shadow : m_shadows)
+      if (ShowsPoints() && Feels(shadow, blow) && Answer(settings, shadow, vexx)) { // he forgets where he wanted to go
+        shadow.goal = shadow.before = kNone;
+        shadow.speed = shadow.jumping = 0;
+        shadow.waiting = -1;
+      }
+  m_blows.clear();
+
   const auto wait = [&](Player& player, Footing& footing, const Vector& position) -> std::optional<Vector> {
     const auto place = ComesBack(player, IsOut(position)) ? Return(level) : std::nullopt;
     if (place) {

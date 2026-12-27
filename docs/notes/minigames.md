@@ -57,7 +57,7 @@ The rounds, points and texts are those of the falling tiles. The numbers below a
 - The original has a camera for small games that keeps all players in view (`MiniGameCameraBehavior.cpp`). Nobody ever sees it: the cameras of these four levels are
   always on, and win over it. So the port does not have it.
 - After the last round Vexx can move again when the heart appears.
-- Shadows and Vexx go through each other. With the tiles, blows between them do nothing. A tile that somebody touches only from the side does not fall because of a shadow.
+- Shadows and Vexx go through each other. Vexx can throw a shadow off the tiles with his claws, but with the tiles the shadows never strike. A tile that somebody touches only from the side does not fall because of a shadow.
 - The shadows throw no shadow, and make no sound.
 - Rings: in the original, a shadow looks at itself by mistake when it asks whether another one wants a ring, and the third slash throws along x only. Here both do what was meant.
 - Rings: `KnockupStrong` is 40, but Vexx can move no faster than 30 (`fMaxSpeed`), so a throw is cut to 30. That is *inferred*. Who is struck flies about 16 high, and often off the arena.
