@@ -19,6 +19,8 @@ struct HarmSettings {
   HarmKind kind = HarmKind::Usual;
 
   void Apply(const TextPart& settings); // actor_variables, first of the type and then of the object
+  static constexpr std::uint32_t kCreatures = 32;
+  bool HurtsCreatures() const { return (targets & kCreatures) != 0 && touch > 0; }
   bool HurtsVexx() const { return (targets & 8) != 0 && (touch != 0 || entry != 0); }
 };
 

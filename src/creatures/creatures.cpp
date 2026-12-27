@@ -163,6 +163,14 @@ const std::vector<Creatures::Event>& Creatures::Update(float seconds, const Soli
   return m_events;
 }
 
+void Creatures::Burn(std::size_t creature, float damage) {
+  const auto waiting = std::find_if(m_burns.begin(), m_burns.end(), [&](const Burnt& burnt) { return burnt.creature == creature; });
+  if (waiting != m_burns.end())
+    waiting->damage += damage;
+  else
+    m_burns.push_back({creature, damage});
+}
+
 void Creatures::Push(std::size_t creature, const Vector& speed) {
   Vector& velocity = m_creatures[creature].body.velocity;
   velocity = velocity + speed;

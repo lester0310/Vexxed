@@ -651,9 +651,9 @@ ported	48	CDamageBehaviour::CDamageBehaviour	__ct__16CDamageBehaviourFv	game/lev
 generated	40	CDamageBehaviour::~CDamageBehaviour	__dt__16CDamageBehaviourFv	
 ported	80	CDamageBehaviour::ParseProperty	ParseProperty__16CDamageBehaviourFR15CTextFileParser	game/level_harms.cpp
 ported	56	CDamageBehaviour::IsProperty	IsProperty__16CDamageBehaviourFRC15CTextFileParser	game/level_harms.cpp
-partly	184	CDamageBehaviour::ApplyEntryDamage	ApplyEntryDamage__16CDamageBehaviourFR6CActorR6CActor	game/level_harms.cpp hurts only Vexx; 41 settings also ask for creatures (kind 32), such as 22 in w4_sundial
-partly	204	CDamageBehaviour::Apply	Apply__16CDamageBehaviourFR6CActorR6CActorf	game/level_harms.cpp hurts only Vexx; 41 settings also ask for creatures (kind 32), such as 22 in w4_sundial
-partly	84	CDamageBehaviour::DoesDamageTo	DoesDamageTo__16CDamageBehaviourCFRC6CActor	game/level_harms.cpp hurts only Vexx; 41 settings also ask for creatures (kind 32), such as 22 in w4_sundial
+partly	184	CDamageBehaviour::ApplyEntryDamage	ApplyEntryDamage__16CDamageBehaviourFR6CActorR6CActor	game/level_harms.cpp; Vexx, and creatures in regions; missing: creatures that touch something solid (the Entrance_gear in clock_interior), and other objects
+partly	204	CDamageBehaviour::Apply	Apply__16CDamageBehaviourFR6CActorR6CActorf	game/level_harms.cpp; Vexx, and creatures in regions; missing: creatures that touch something solid (the Entrance_gear in clock_interior), and other objects
+partly	84	CDamageBehaviour::DoesDamageTo	DoesDamageTo__16CDamageBehaviourCFRC6CActor	game/level_harms.cpp; Vexx, and creatures in regions; missing: creatures that touch something solid (the Entrance_gear in clock_interior), and other objects
 # engine_level_runtime_tail.cpp
 generated	156	x_std::vector<Q25x_std23pair<P6CActor,P6CActor>,Q25x_std44allocator<Q25x_std23pair<P6CActor,P6CActor>>>::erase	erase__Q25x_std96vector<Q25x_std23pair<P6CActor,P6CActor>,Q25x_std44allocator<Q25x_std23pair<P6CActor,P6CActor>>>FPQ25x_std23pair<P6CActor,P6CActor>	
 generated	236	CActorList<9CBlastBug>::Erase	Erase__22CActorList<9CBlastBug>FPC9CBlastBug	

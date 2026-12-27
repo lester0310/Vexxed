@@ -445,6 +445,7 @@ private:
     bool isTouched = false;
   };
   void HurtVexx(Harm& harm, float amount);
+  void HurtCreatures(Harm& harm, float amount);
   struct Bounce {
     std::size_t object;
     const BounceSettings* settings;

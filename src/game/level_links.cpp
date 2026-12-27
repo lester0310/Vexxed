@@ -237,8 +237,9 @@ LevelLinks::LevelLinks(const LinkedLevel& level, std::uint32_t seed, SavedValues
                        type.code == "SphereRegion" ? Region::Shape::Sphere : Region::Shape::Cylinder;
     if (shape != Region::Shape::Cylinder || type.code == "CylinderRegion") // TODO: ComplexRegion has the shape of its model
       m_regions.push_back({i, shape, Invert(from.place).value_or(Matrix{}), has(CauseKind::Entered) || has(CauseKind::Exited) || from.harm.HurtsVexx(), false, false, {}, {}});
-    if (from.harm.HurtsVexx() && !(from.isSpare && !type.balls.empty())) // TakePickups looks after Yabu's fire
-      m_harms.push_back({i, &from.harm, !m_regions.empty() && m_regions.back().object == i ? m_regions.size() - 1 : kNone});
+    const bool isRegion = !m_regions.empty() && m_regions.back().object == i;
+    if ((from.harm.HurtsVexx() && !(from.isSpare && !type.balls.empty())) || (isRegion && from.harm.HurtsCreatures())) // TakePickups looks after Yabu's fire
+      m_harms.push_back({i, &from.harm, isRegion ? m_regions.size() - 1 : kNone});
     if (from.bounce.PushesVexx())
       m_bounces.push_back({i, &from.bounce});
   }

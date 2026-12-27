@@ -126,6 +126,8 @@ struct Log : LevelLinks::Output {
     return canBeHurt;
   }
   void Heal(float health) override { healed += health; }
+  std::vector<std::pair<std::size_t, float>> burns;
+  void HurtCreature(std::size_t object, float amount) override { burns.push_back({object, amount}); }
   std::optional<Bump> FindBump(std::size_t, const Vector& from, const Vector& way, float radius) override {
     return from[1] + way[1] - radius < ground ? std::optional(Bump{0, {0, 1, 0}, 0}) : std::nullopt;
   }
@@ -262,6 +264,28 @@ static void TestHarm() {
 }
 
 // A ball of fire has no surface, only a ball in its file. It moves, and grows with its object.
+// A region that hurts creatures, once a second. The first has nothing against Vexx, who is in it, too.
+static void TestHarmOfCreatures() {
+  for (const int targets : {32, 40}) {
+    Scene scene({});
+    scene.links.reset();
+    LinkedLevel::Type region, creature;
+    region.code = "BoxRegion";
+    creature.kinds = 32;
+    creature.creature.emplace();
+    scene.level.objects[0].type = std::make_shared<LinkedLevel::Type>(region);
+    scene.level.objects[0].scale = {4, 4, 4};
+    scene.level.objects[0].place = PlaceObject({}, {}, {4, 4, 4});
+    scene.level.objects[0].harm.Apply(Group("actor_variables", {Value("ad_ty", targets), Value("ad_td", 3), Value("ad_rt", 1)}));
+    scene.level.objects[1].type = std::make_shared<LinkedLevel::Type>(creature);
+    scene.vexx.middle = targets == 32 ? Vector{0, 0, 0} : Vector{0, 50, 0};
+    scene.links = std::make_unique<LevelLinks>(scene.level);
+    scene.Step(false, 15);
+    CHECK(scene.log.burns.size() == 2 && scene.log.burns[0] == std::pair(std::size_t{1}, 3.0f));
+    CHECK(scene.log.hits.empty());
+  }
+}
+
 static void TestHarmOfBalls() {
   Scene scene({});
   scene.links.reset();
@@ -549,6 +573,7 @@ int main() {
   TestRods();
   TestSpin();
   TestHarm();
+  TestHarmOfCreatures();
   TestHarmOfBalls();
   TestKindsOfHarm();
   TestShaking();
