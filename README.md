@@ -188,6 +188,7 @@ The first-run installer has been tested on macOS (Apple Silicon). Windows and Li
 | Show the solid surfaces, or the level | `V` | |
 | Let Vexx fly, or land, when this cheat is on | `N` | `L` and `R` |
 | Then up and down; fast | `Space` and `Q`; `Shift` | `R` and `L`; `B` |
+| Give Vexx the model of the movies, or his usual one | `J` | |
 
 In a game that was started from the menus, `Esc`, `Enter` or `Start` opens the pause menu, which also leads to the inventory. "Graphics" in the options, or `X` on a controller in the pause menu, opens the [graphics settings](docs/notes/graphics-settings.md). `L` and `R` (`Q` and `E`) go from there to the controls and the cheats.
 

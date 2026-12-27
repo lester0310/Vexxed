@@ -18,6 +18,7 @@
 #include "scene/small_game_part.hpp"
 #include "scene/stage_part.hpp"
 #include "scene/vexx_effects.hpp"
+#include "scene/vexx_looks.hpp"
 #include "scene/vexx_part.hpp"
 #include "video/camera.hpp"
 #include "video/material.hpp"
@@ -63,7 +64,6 @@ void SetSumoBody(Scene& scene, bool isSolid) {
     scene.reactions->SetSolid(body, isSolid);
 }
 
-void ChangeLook(Scene& scene, const std::string& model);
 
 // CLinkEventToChangeCamera: what the camera follows and from where, and to which side the stick moves Vexx. The rest is in CameraShots.
 void HandleCamera(Scene& scene, std::size_t object, const vexxed::LinkEvent& event) {

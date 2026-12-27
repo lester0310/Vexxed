@@ -23,7 +23,8 @@ const char* CameraInput::Help() {
 const char* CameraInput::PlayHelp() {
   return "Play as Vexx:\n"
          "  Keyboard    W A S D move, Shift walks, Space jumps, E attacks and swims, Q crouches and dives, arrow keys turn the camera, Tab puts it behind him, R back to the start,\n"
-         "              N toggles fly mode (when cheat is on), P fly through the level with the camera, or play again, V show the solid surfaces, F frame times\n"
+         "              N toggles fly mode (when cheat is on), P fly through the level with the camera, or play again, V show the solid surfaces, F frame times,\n"
+         "              J gives Vexx the model of the movies, or his usual one\n"
          "  Mouse       turns the camera; Escape frees the pointer, a click into the window catches it again\n"
          "  Controller  GameCube: left stick moves, A jumps, B attacks, L crouches/dives, R swims/claws/behind, X looks, Y resets, Start pauses/plays\n"
          "              Modern:   left stick moves, A jumps, X attacks, B/L crouches/dives, R swims/claws/behind, Y looks, Z resets, L+R fly mode (cheat), Start pauses/plays\n";
@@ -64,6 +65,7 @@ void CameraInput::Handle(const SDL_Event& event) {
     m_confirm = m_confirm || event.key.scancode == SDL_SCANCODE_RETURN || event.key.scancode == SDL_SCANCODE_KP_ENTER;
     m_attack = m_attack || event.key.scancode == SDL_SCANCODE_E;
     m_flyToggle = m_flyToggle || event.key.scancode == SDL_SCANCODE_N;
+    m_changeModel = m_changeModel || event.key.scancode == SDL_SCANCODE_J;
     m_toggleFullscreen = m_toggleFullscreen || event.key.scancode == SDL_SCANCODE_F10;
     break;
   case SDL_EVENT_KEY_UP:
@@ -130,6 +132,7 @@ CameraControls CameraInput::Read() {
   controls.flyUp = keys(SDL_SCANCODE_SPACE, SDL_SCANCODE_Q);
   controls.flyFast = controls.fast || m_held[SDL_SCANCODE_E];
   controls.flyByAxes = m_held[SDL_SCANCODE_C];
+  controls.changeModel = m_changeModel;
   controls.toggleFullscreen = m_toggleFullscreen;
   controls.confirm = m_confirm || m_jump;
   controls.attackHeld = m_held[SDL_SCANCODE_E];
@@ -149,7 +152,7 @@ CameraControls CameraInput::Read() {
   hold(m_held[SDL_SCANCODE_Q], MenuButton::kL);
   hold(m_held[SDL_SCANCODE_E], MenuButton::kR);
   m_mouseRight = m_mouseUp = m_wheel = 0;
-  m_reset = m_walls = m_view = m_playing = m_times = m_jump = m_attack = m_claws = m_look = m_behind = m_confirm = m_flyToggle = m_toggleFullscreen = false;
+  m_reset = m_walls = m_view = m_playing = m_times = m_jump = m_attack = m_claws = m_look = m_behind = m_confirm = m_flyToggle = m_changeModel = m_toggleFullscreen = false;
 
   PADStatus pads[PAD_CHANMAX];
   PADRead(pads);

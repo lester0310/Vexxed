@@ -553,7 +553,7 @@ ported	144	CLinkEventToDisplayMessage::Apply	Apply__26CLinkEventToDisplayMessage
 unneeded	152	CLinkEventToDisplayMessage::Apply	Apply__26CLinkEventToDisplayMessageCFP9CParticle	no particle of the game has this event
 ported	200	CLinkEventToDisplayMessage::ParseProperty	ParseProperty__26CLinkEventToDisplayMessageFR15CTextFileParser	src/files/links.cpp
 ported	88	CLinkEventToChangeMesh::CLinkEventToChangeMesh	__ct__22CLinkEventToChangeMeshFPCc	src/files/links.cpp
-ported	200	CLinkEventToChangeMesh::Apply	Apply__22CLinkEventToChangeMeshCFP6CActorP6CActorP6CActor	src/scene/vexx_part.cpp ChangeLook: for Vexx, the only one who uses it
+ported	200	CLinkEventToChangeMesh::Apply	Apply__22CLinkEventToChangeMeshCFP6CActorP6CActorP6CActor	src/scene/vexx_looks.cpp ChangeLook: for Vexx, the only one who uses it
 ported	108	CLinkEventToChangeMesh::ParseProperty	ParseProperty__22CLinkEventToChangeMeshFR15CTextFileParser	src/files/links.cpp
 ported	76	CLinkEventToChangeCounter::CLinkEventToChangeCounter	__ct__25CLinkEventToChangeCounterFv	src/files/links.cpp
 ported	152	CLinkEventToChangeCounter::ParseProperty	ParseProperty__25CLinkEventToChangeCounterFR15CTextFileParser	src/files/links.cpp

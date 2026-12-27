@@ -45,6 +45,13 @@ FaceClip FaceClip::Load(const ExpressionNames& names, const ExpressionTargets& t
 
 Face::Face(ExpressionTargets targets) : m_targets(std::move(targets)), m_strengths(m_targets.targets.size()) {}
 
+bool Face::ChangeTargets(ExpressionTargets targets) {
+  if (targets.targets.size() != m_targets.targets.size())
+    return false;
+  m_targets = std::move(targets);
+  return true;
+}
+
 float Face::Layer::Weight() const {
   if (time < fadeIn)
     return strength * time / fadeIn;

@@ -340,7 +340,7 @@ replaced	136	CActor::RemoveGridPlacements	RemoveGridPlacements__6CActorFv	std co
 ported	44	CActor::SetAnimationMultiplier	SetAnimationMultiplier__6CActorFfi	scene/characters.cpp, animation/pose.cpp, link_runner.cpp
 ported	56	CActor::AnimationMultiplier	AnimationMultiplier__6CActorCFv	scene/characters.cpp, animation/pose.cpp, link_runner.cpp
 unneeded	88	CActor::MaterialIndex	MaterialIndex__6CActorCFPCc	only for the event Mat, whose uses all show a material (A 1, Al 1) that is visible anyway; nobody stops a picture (A 2)
-ported	200	CActor::SetMaterialVisibility	SetMaterialVisibility__6CActorFif	scene/vexx_part.cpp ChangeLook; the event Mesh is used only for Vexx
+ported	200	CActor::SetMaterialVisibility	SetMaterialVisibility__6CActorFif	scene/vexx_looks.cpp ChangeLook; the event Mesh is used only for Vexx
 unneeded	84	CActor::SetMaterialPlayAndHoldAtFrame	SetMaterialPlayAndHoldAtFrame__6CActorFii	only for the event Mat, whose uses all show a material (A 1, Al 1) that is visible anyway; nobody stops a picture (A 2)
 small	12	CActor::Strength	Strength__6CActorCFv	
 small	4	CActor::SetStrength	SetStrength__6CActorFf	

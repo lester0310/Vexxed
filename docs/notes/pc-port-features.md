@@ -33,6 +33,7 @@ How **Vexxed** compares with common features added by mature GameCube and N64 de
 | **Cheats & QoL** | **Fly Mode (noclip, mode 27)** | Yes | **Done (`port/pc-features`)** | Leftover dev cheat; works even at full claw power (`L+R` or `N`) |
 | **Cheats & QoL** | **Brain-Dead Creatures** | Common | **Done (`port/pc-features`)** | Leftover dev flag (`m_AllCreaturesAreBrainDead`) |
 | **Cheats & QoL** | **Infinite Claw Power** | Common | **Done (`port/pc-features`)** | Keeps talon/claw charge full |
+| **Cheats & QoL** | **Cutscene model of Vexx in play** | Game-specific | Done | `J` switches between the usual model (2,007 triangles) and that of the movies (4,214), with the same animations and expressions; off at every start |
 | **Cheats & QoL** | Level select / warp menu | Yes | Future | Reconstruct removed PS2 debug level select |
 | **Cheats & QoL** | Autosave / instant load | Common | Future | Optional autosave on level exit / heart pickup |
 | **Cheats & QoL** | Cut-content "Mature Effects" toggle | Game-specific | Future | See `media/CUT-CONTENT-PROPOSAL.md` |

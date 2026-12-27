@@ -186,13 +186,15 @@ struct Scene {
     std::size_t number; // in `levelCharacters`
     Play play;
     bool isSwallowed = false; // by Rex, so that nobody sees him while he dies
-    // How links can let him look, by file: only the usual one has a face that moves.
+    // How he can look, by file: as links or the player want it, see vexx_looks.hpp
     struct Look {
       Character character;
       std::vector<Film> textures;
+      std::optional<ExpressionTargets> face; // null: it does not move
     };
     std::map<std::string, Look> looks{};
-    std::string look{}; // the file of the one that he has now
+    std::string look{};      // the file of the one that he has now
+    std::string linksLook{}; // the same, as the links want it
     std::size_t wings = LevelLinks::kNone; // the object
     ClawFire fire{};
     std::array<std::size_t, 2> burning{LevelLinks::kNone, LevelLinks::kNone}; // the objects on his claws

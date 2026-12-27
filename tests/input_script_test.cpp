@@ -21,6 +21,10 @@ int main() {
     CHECK(!held.jump && held.jumpHeld);
     CHECK(late.forward == 0 && late.right == 0 && late.crouchHeld);
   }
+  if (const auto model = InputScript::Parse("1 2 model", error); model)
+    CHECK(model->At(0.99f, 1).changeModel && !model->At(1, 1.01f).changeModel);
+  else
+    CHECK(false);
   CHECK(InputScript::Parse("", error).has_value());
   CHECK(InputScript::Parse("  1 2 attack  ", error).has_value());
   for (const char* wrong : {"1 2", "1 2 flies", "2 1 jump", "1 2 forward 3", "1 2 forward x", "a b jump", "1 2 jump 1 1"})

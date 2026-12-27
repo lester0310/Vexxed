@@ -362,13 +362,13 @@ ported	244	CPlayerObject::HandlePlayedSound	HandlePlayedSound__13CPlayerObjectFR
 ported	548	CPlayerObject::SetupPlayerShadowLightPosition	SetupPlayerShadowLightPosition__13CPlayerObjectFv	src/scene/draw_scene.cpp, src/game/spot_shadows.cpp
 generated	14612	__sinit_PlayerObject_cpp	__sinit_PlayerObject_cpp	
 small	12	CPlayerObject::dynamic_cast_info	dynamic_cast_info__13CPlayerObjectCFv	
-replaced	72	CPlayerObject::Make	Make__13CPlayerObjectFPCcPCcPCc	src/scene/vexx_part.cpp (ChangeLook); the port loads his looks itself
+replaced	72	CPlayerObject::Make	Make__13CPlayerObjectFPCcPCcPCc	src/scene/vexx_looks.cpp (ChangeLook); the port loads his looks itself
 small	12	CPlayerObject::ModeTable	ModeTable__13CPlayerObjectCFv	
 small	12	CPlayerObject::PrivateModeTable	PrivateModeTable__13CPlayerObjectFv	
 ported	116	CPlayerObject::DeleteWallClimbers	DeleteWallClimbers__13CPlayerObjectFv	src/player/wall_hands.cpp
 ported	52	CPlayerObject::Begin	Begin__13CPlayerObjectFv	src/player/vexx.cpp (Settle)
-replaced	120	CPlayerObject::HandleAllResourcesLoaded	HandleAllResourcesLoaded__13CPlayerObjectFP9CGeometry	src/scene/vexx_part.cpp (ChangeLook); the port loads his looks itself
-replaced	212	CPlayerObject::LoadGeometry	LoadGeometry__13CPlayerObjectFPCci	src/scene/vexx_part.cpp (ChangeLook); the port loads his looks itself
+replaced	120	CPlayerObject::HandleAllResourcesLoaded	HandleAllResourcesLoaded__13CPlayerObjectFP9CGeometry	src/scene/vexx_looks.cpp (ChangeLook); the port loads his looks itself
+replaced	212	CPlayerObject::LoadGeometry	LoadGeometry__13CPlayerObjectFPCci	src/scene/vexx_looks.cpp (ChangeLook); the port loads his looks itself
 replaced	96	CPlayerObject::SetPlayerNumber	SetPlayerNumber__13CPlayerObjectFi	src/game/ring_game.cpp
 replaced	64	CPlayerObject::InitializeInventory	InitializeInventory__13CPlayerObject	src/files/saved_values.cpp
 ported	108	CPlayerObject::HandleEntryIntoRegion	HandleEntryIntoRegion__13CPlayerObjectFR7CRegion	src/player/play.cpp, src/game/portals.cpp

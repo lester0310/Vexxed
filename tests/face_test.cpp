@@ -196,6 +196,29 @@ static void TestVertices() {
     CHECK(moved[i].normal == rest[i].normal);
 }
 
+// Another model with as many targets goes on with the same expressions; one with fewer is refused.
+static void TestChangeTargets() {
+  Character character;
+  character.bones.resize(1);
+  character.vertices.resize(3);
+  Face face(MakeTargets());
+  FaceClip clip;
+  clip.expression = MakeExpression({0.5f, 1});
+  face.Update(clip, 0, 0, 0, 0);
+  const auto strengths = face.Strengths();
+  ExpressionTargets fewer = MakeTargets(), other = MakeTargets();
+  fewer.targets.pop_back();
+  CHECK(!face.ChangeTargets(fewer) && face.Targets().targets.size() == strengths.size());
+  for (auto& target : other.targets)
+    target = {{2, {0, 1, 0}}}; // all of them move only the last vertex
+  CHECK(face.ChangeTargets(other) && face.Strengths() == strengths);
+  float sum = 0;
+  for (const float strength : strengths)
+    sum += strength;
+  face.Move(character.vertices);
+  CHECK(sum > 0 && Near(character.vertices[2].position[1], sum) && character.vertices[0].position == Vector{});
+}
+
 // Vexx's face follows the animation that he shows most.
 static void TestAnimator() {
   VexxAnimator::Animations animations;
@@ -228,6 +251,7 @@ int main() {
   TestBlink();
   TestLoad();
   TestVertices();
+  TestChangeTargets();
   std::printf(failures == 0 ? "All tests passed\n" : "%d checks failed\n", failures);
   return failures == 0 ? 0 : 1;
 }

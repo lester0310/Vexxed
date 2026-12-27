@@ -56,6 +56,9 @@ public:
 
   const ExpressionTargets& Targets() const { return m_targets; }
 
+  // Goes on with the same expressions on another model. Returns false, and changes nothing, if it has another number of targets.
+  bool ChangeTargets(ExpressionTargets targets);
+
   // `cue`: that of `names`
   void SetBlink(FaceClip::Cue cue, const BlinkNames& names);
 

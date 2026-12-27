@@ -10,8 +10,6 @@
 
 namespace vexxed {
 
-void ChangeLook(Scene& scene, const std::string& model);
-void LoadLooks(GameFiles& files, TextureCache& cache, Scene& scene);
 bool LoadVexx(GameFiles& files, TextureCache& cache, Scene& scene, std::string& error);
 void RunVexx(Scene& scene, CameraControls& controls, float passed);
 void MoveWings(Scene& scene);

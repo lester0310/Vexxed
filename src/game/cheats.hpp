@@ -10,6 +10,7 @@ struct Cheats {
   bool flyNow = false;             // direct live state for Fly mode when in a level
   bool brainDeadCreatures = false; // m_AllCreaturesAreBrainDead: creatures do not think or walk
   bool infinitePower = false;      // keeps talon/claw power charged at maximum
+  bool movieModel = false;         // Vexx looks as in the movies, see scene/vexx_looks.hpp. Not a cheat, but it is kept like them
 
   bool operator==(const Cheats&) const = default;
 };

@@ -151,6 +151,11 @@ void DrawScene(const Options& options, Scene& scene, long frame, float seconds, 
       std::printf("Walls %s the camera\n", scene.wallsStopCamera ? "stop" : "do not stop");
       std::fflush(stdout);
     }
+    if (controls.changeModel && scene.vexx && scene.cheats) { // also while a scene has the controller
+      scene.cheats->movieModel = !scene.cheats->movieModel;
+      std::printf("Vexx has %s model\n", scene.cheats->movieModel ? "the movies'" : "his usual");
+      std::fflush(stdout);
+    }
     if (controls.changeTimes)
       scene.showsTimes = !scene.showsTimes;
     if (controls.changeView || (controls.look && (!scene.vexx || scene.isFlying)))
