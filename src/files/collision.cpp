@@ -95,17 +95,30 @@ bool ReadMaterials(const Part& part, CollisionMesh& mesh) {
       if (words.word != "*" || words.Next() != Kind::kWord)
         return false;
       const bool isFriction = IsName(words.word, "friction"), isFlags = IsName(words.word, "flags"),
-                 isTypes = IsName(words.word, "types");
+                 isTypes = IsName(words.word, "types"), isDamage = IsName(words.word, "damage"), isDamagees = IsName(words.word, "damagees"),
+                 isDamageKind = IsName(words.word, "dk");
       if (!words.IsNext("="))
         return false;
       const Kind value = words.Next();
       if (value != Kind::kWord && value != Kind::kString)
         return false;
       float number = 0;
-      if ((isFriction || isFlags || isTypes) && !ReadNumber(words.word, number))
+      if ((isFriction || isFlags || isTypes || isDamage || isDamagees || isDamageKind) && !ReadNumber(words.word, number))
         return false;
       if (isFriction)
         material.friction = number;
+      if (isDamage)
+        material.damage = number;
+      if (isDamagees) {
+        if (number < 0 || number > 16777215)
+          return false;
+        material.damagees = static_cast<std::uint32_t>(number);
+      }
+      if (isDamageKind) {
+        if (number < 0 || number > 32)
+          return false;
+        material.damageKind = static_cast<int>(number);
+      }
       if (isFlags) {
         if (number < 0 || number > 65535)
           return false;

@@ -273,12 +273,12 @@ generated	52	x_std::find<PP6CLight,P6CLight>	find<PP6CLight,P6CLight>__5x_stdFPP
 generated	112	x_std::vector<P6CLight,Q25x_std19allocator<P6CLight>>::push_back	push_back__Q25x_std46vector<P6CLight,Q25x_std19allocator<P6CLight>>FRCP6CLight	
 generated	148	x_std::vector<P6CLight,Q25x_std19allocator<P6CLight>>::erase	erase__Q25x_std46vector<P6CLight,Q25x_std19allocator<P6CLight>>FPP6CLight	
 # Material.cpp
-partly	596	CMaterial::CreateByParsing	CreateByParsing__9CMaterialFR15CTextFileParser	src/files/collision.cpp; damage, bounces and glow of a surface are not read
+partly	596	CMaterial::CreateByParsing	CreateByParsing__9CMaterialFR15CTextFileParser	src/files/collision.cpp; the bounces of a surface are not read (3 materials)
 generated	116	CMaterial::~CMaterial	__dt__9CMaterialFv	
 replaced	132	CMaterial::CMaterial	__ct__9CMaterialFPCc	src/files/collision.cpp
-partly	80	CMaterial::ParseProperty	ParseProperty__9CMaterialFR15CTextFileParser	reads only friction, flags and types; not damage, damagees, Dk, Glow, m_sp
+ported	80	CMaterial::ParseProperty	ParseProperty__9CMaterialFR15CTextFileParser	src/files/collision.cpp ReadMaterials
 small	4	CMaterial::Apply1	Apply1__9CMaterialCFR6CActorR6CActor	
-unneeded	224	CMaterial::Apply2	Apply2__9CMaterialCFR6CActorR6CActor	no text of the game sets Damagees, so no surface hurts or heals
+ported	224	CMaterial::Apply2	Apply2__9CMaterialCFR6CActorR6CActor	src/video/level_reactions.cpp FindTouches and TouchByCreature, src/game/level_harms.cpp: lava, quicksand and electricity in 5 levels
 replaced	52	CMaterials::CMaterials	__ct__10CMaterialsFv	src/files/collision.cpp
 generated	144	CMaterials::~CMaterials	__dt__10CMaterialsFv	
 # material_params_8008459c.cpp

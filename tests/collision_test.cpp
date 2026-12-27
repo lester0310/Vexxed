@@ -144,7 +144,9 @@ static void TestFriction() {
   CHECK(mesh->Kinds(mesh->faces[1]) == (MeshFace::kSlippery | MeshFace::kNoWallGrab));
   const auto marks = parse("*MATERIAL = \"1\" { *Flags = 7 }");
   const auto stone = parse("*MATERIAL = \"1\" { *Types = 65664 }");
-  CHECK(stone && stone->materials[0].types == 65664 && marks && marks->materials[0].types == 0);
+  const auto lava = parse("*MATERIAL = \"1\" { *Damagees = 8 *Damage = 100000.0 *Dk = 6 }");
+  CHECK(lava && lava->materials[0].Hurts(8) && !lava->materials[0].Hurts(32) && lava->materials[0].damage == 100000 && lava->materials[0].damageKind == 6);
+  CHECK(stone && !stone->materials[0].Hurts(8) && stone->materials[0].types == 65664 && marks && marks->materials[0].types == 0);
   CHECK(marks && marks->Kinds(marks->faces[0]) == (MeshFace::kClimbable | MeshFace::kLedge | MeshFace::kMonkeyBar));
   CHECK(mesh->Friction(mesh->faces[0], 0.5f) == 0.2f);
   CHECK(mesh->Friction(mesh->faces[1], 0.5f) == 0.5f); // the material leaves it to the object

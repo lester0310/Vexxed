@@ -46,6 +46,13 @@ void LevelLinks::HurtCreatures(Harm& harm, float amount) {
 
 // In regions he is hurt when he comes in, and then all the time; by other things when he touches them.
 void LevelLinks::UpdateHarms(float seconds) {
+  if (m_vexx.burning) { // CMaterial::Apply2
+    const auto& [object, damage, kind] = *m_vexx.burning;
+    if (damage < 0)
+      m_output->Heal(-damage * seconds);
+    else
+      m_output->HurtVexx(object, damage * seconds, kind);
+  }
   for (Harm& harm : m_harms) {
     harm.untilNext = std::max(harm.untilNext - seconds, 0.0f);
     const State& state = m_objects[harm.object].state;

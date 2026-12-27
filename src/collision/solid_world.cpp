@@ -529,6 +529,7 @@ std::optional<Hit> SolidWorld::HitObject(const Object& object, const Vector& sta
   hit->isPushable = object.isPushable;
   hit->kinds = mesh.Kinds(*hit->face);
   const auto* const material = mesh.MaterialOf(*hit->face);
+  hit->material = material;
   hit->types = material != nullptr && material->types != 0 ? material->types : object.types; // SetSourceAndTargetInfo in collision.cpp
   return hit;
 }

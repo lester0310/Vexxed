@@ -66,6 +66,12 @@ public:
     std::size_t ground = kNone; // on which object he stands
     bool isOnGround = false;    // on whatever it is
     std::vector<Touch> touches; // what his body touches, also the ground
+    struct Burning { // a surface that hurts him, such as lava
+      std::size_t object;
+      float damage; // a second; below 0 it heals
+      HarmKind kind;
+    };
+    std::optional<Burning> burning{};
     std::optional<Vector> eye{}; // where the camera is, which some regions wait for
     std::array<float, 3> eyeDegrees{}; // and its direction, for what follows it
     float health = 1;

@@ -51,6 +51,11 @@ struct CollisionMesh {
     float friction = -1;     // less than 0 if the material leaves it to the object
     std::uint32_t kinds = 0; // the same as those of the faces
     std::uint32_t types = 0; // what it is made of, such as grass or stone: GroundSound in sound_player.hpp has the list
+    // It hurts who touches it, such as lava. CMaterial::Apply2
+    float damage = 0;           // a second; below 0 it heals
+    std::uint32_t damagees = 0; // the kinds of objects, bits of LinkedLevel::Type::kinds
+    int damageKind = 0;         // HarmKind
+    bool Hurts(std::uint32_t kinds) const { return damage != 0 && (damagees & kinds) != 0; }
   };
   // A box or a ball, which an object can have beside its triangles or instead of them. CCollisionPart in CollisionPart.cpp
   struct Shape {

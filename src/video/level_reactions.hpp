@@ -145,7 +145,7 @@ public:
   // Creatures that stand on something. `ground` is here the number in the solid world.
   void SetRiders(std::vector<LevelLinks::Rider> riders);
   // The body of a creature is here now. What it has begun to touch hears of it.
-  void TouchByCreature(std::size_t creature, const Vector& middle, float radius);
+  void TouchByCreature(std::size_t creature, const Vector& middle, float radius, float passed);
   void SetCreatureMode(std::size_t object, std::string_view mode) { m_links.SetCreatureMode(object, mode, *this); }
   void Tell(std::size_t object, const LinkTrigger& trigger) { m_links.Tell(object, trigger, *this); }
   void Leave(std::uint32_t bits) { m_links.Leave(bits, *this); } // LevelLinks::kLeaves…
@@ -185,6 +185,7 @@ private:
     int struck = 0; // the number of the last one
     float health = 0; // of an object that is not a creature
     bool feelsCreatures = false;
+    std::uint32_t hurts = 0; // the kinds of objects that one of its surfaces hurts
     std::vector<std::size_t> creatures{}; // those that touch it now
   };
   struct Bolt {

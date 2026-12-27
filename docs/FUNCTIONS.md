@@ -50,9 +50,9 @@ read a second time, and all were right. That is a small sample, so expect some w
 | [Menus, display and saving](progress/functions/menus.tsv) | 128 | 6 | 2 |  | 346 |
 | [Movies](progress/functions/movies.tsv) | 4 |  | 2 | 10 | 32 |
 | [Reading the game's files](progress/functions/files.tsv) |  |  |  |  | 184 |
-| [Drawing](progress/functions/drawing.tsv) | 230 | 36 |  |  | 641 |
+| [Drawing](progress/functions/drawing.tsv) | 232 | 35 |  |  | 640 |
 | [Levels, objects and machines](progress/functions/levels.tsv) | 558 | 151 |  |  | 684 |
-| **All 10,715 functions** | 3660 | 348 | 18 | 17 | 6672 |
+| **All 10,715 functions** | 3662 | 347 | 18 | 17 | 6671 |
 
 ### Vexx
 
@@ -209,7 +209,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 | `DynamicMeshBase.cpp` | 25 | 6 |  |  | 16 |
 | `static_mesh_resource.cpp` | 7 | 2 |  |  | 22 |
 | `MaterialManager.cpp` | 13 | 2 |  |  | 55 |
-| `Material.cpp` |  | 2 |  |  | 6 |
+| `Material.cpp` | 2 | 1 |  |  | 5 |
 | `Layer2.cpp` | 7 | 2 |  |  | 35 |
 | `GC_MaterialManager.cpp` | 7 | 2 |  |  | 14 |
 | `portal_renderer.cpp` | 3 | 1 |  |  | 10 |

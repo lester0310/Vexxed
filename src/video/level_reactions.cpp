@@ -49,6 +49,8 @@ void LevelReactions::AddSolid(std::size_t object, std::size_t solid, bool isGhos
   m_solids.push_back({object, solid, isGhost, LevelLinks::FeelsTouch(m_scene.level.objects[object])});
   const LinkedLevel::Object& own = m_scene.level.objects[object];
   m_solids.back().feelsCreatures = LevelLinks::FeelsCreatures(own);
+  for (const auto& material : m_scene.solids.Meshes()[m_scene.solids.Objects()[solid].mesh].materials)
+    m_solids.back().hurts |= material.damage != 0 ? material.damagees : 0;
   constexpr std::uint32_t kCreature = 32 | 64;
   if (own.type && !own.type->creature && (own.type->kinds & kCreature) == 0) {
     const LinkRunner links(&own.links, &own.type->links);
@@ -363,7 +365,12 @@ void LevelReactions::SetRiders(std::vector<LevelLinks::Rider> riders) {
 
 // The original tells it again with each step in which one moves into the other. Here a creature must let go first, or the thing must stop
 // being solid for a while, as blades do.
-void LevelReactions::TouchByCreature(std::size_t creature, const Vector& middle, float radius) {
+void LevelReactions::TouchByCreature(std::size_t creature, const Vector& middle, float radius, float passed) {
+  constexpr std::uint32_t kCreature = 32;
+  for (const Solid& solid : m_solids)
+    if ((solid.hurts & kCreature) != 0 && m_links.Get(solid.object).IsSolid() && m_links.Get(creature).IsSolid())
+      if (const auto hit = m_scene.solids.TouchObject(solid.solid, middle, {0, -0.05f, 0}, radius); hit && hit->material && hit->material->Hurts(kCreature))
+        HurtCreature(creature, hit->material->damage * passed);
   for (std::size_t i = 0; i < m_solids.size(); ++i) {
     if (!m_solids[i].feelsCreatures || m_solids[i].object == creature)
       continue;
@@ -389,7 +396,9 @@ void LevelReactions::FindTouches(const vexxed::Vexx& vexx, LevelLinks::Visitor& 
   visitor.isOnGround = vexx.onGround;
   const Vector ways[] = {{0, -kReach, 0}, vexx.Forward() * kReach, {0, kReach, 0}, Direction(vexx.velocity, {}) * kReach};
   for (const Solid& solid : m_solids) {
-    if (!(solid.feelsTouch || solid.hasMoved) || !m_links.Get(solid.object).IsSolid()) // also ghosts are only there while their collision is on
+    constexpr std::uint32_t kVexx = 8;
+    const bool mayBurn = (solid.hurts & kVexx) != 0 && !solid.isGhost;
+    if (!(solid.feelsTouch || solid.hasMoved || mayBurn) || !m_links.Get(solid.object).IsSolid()) // also ghosts are only there while their collision is on
       continue;
     const auto& box = m_scene.solids.Objects()[solid.solid];
     bool isNear = true;
@@ -403,10 +412,18 @@ void LevelReactions::FindTouches(const vexxed::Vexx& vexx, LevelLinks::Visitor& 
     std::optional<Hit> hit = touch(kBalls[0], ways[0]);
     if (hit && vexx.onGround && !solid.isGhost && hit->normal[1] > 0.5f)
       visitor.ground = solid.object;
+    const auto burn = [&](const std::optional<Hit>& by) {
+      if (mayBurn && by && by->material && by->material->Hurts(kVexx))
+        visitor.burning = {solid.object, by->material->damage, static_cast<HarmKind>(std::clamp(by->material->damageKind, 0, static_cast<int>(HarmKind::Shock)))};
+    };
+    burn(hit);
     for (const float height : kBalls)
       for (const Vector& way : ways)
-        if (!hit)
-          hit = touch(height, way);
+        if (!hit || (mayBurn && !visitor.burning)) {
+          const auto next = touch(height, way);
+          burn(next);
+          hit = hit ? hit : next;
+        }
     if (hit && solid.feelsTouch)
       visitor.touches.push_back({solid.object, hit->types});
   }
