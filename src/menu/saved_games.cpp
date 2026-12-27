@@ -15,7 +15,7 @@ constexpr char kHearts[] = "data\\history\\hearts.hst";
 constexpr char kTitle[] = "Vexxed saved game 1";
 constexpr int kGames = 4;
 // Numbers of memoryunit.hst
-constexpr int kFirstSlot = 2, kCurrentSlot = 10, kSavedGames = 11, kBlocksNeeded = 13, kOptionsExist = 16;
+constexpr int kFirstSlot = 2, kCurrentSlot = 10, kSavedGames = 11, kBlocksNeeded = 13; // 16 belongs to the menus alone
 constexpr int kHeartItems = 81, kFirstHeartCount = 20;
 constexpr int kLanguageItem = 6; // of the options: the original does not load it
 
@@ -40,8 +40,8 @@ std::optional<SavedGames::Values> Parse(const std::string& text) {
 
 } // namespace
 
-SavedGames::SavedGames(std::map<std::string, SavedValueList> lists, std::filesystem::path folder)
-    : m_lists(std::move(lists)), m_folder(std::move(folder)) {}
+SavedGames::SavedGames(std::map<std::string, SavedValueList> lists, std::filesystem::path folder, Console console)
+    : m_lists(std::move(lists)), m_folder(std::move(folder)), m_console(console) {}
 
 SavedGames::Values SavedGames::FirstValues() const {
   Values values;
@@ -185,8 +185,9 @@ std::optional<SavedGames::Answer> SavedGames::Handle(const LinkParameters& event
     games += exists;
   }
   values[{kCard, kSavedGames}] = games;
-  values[{kCard, kOptionsExist}] = ReadFile("options").has_value();
   values[{kCard, kBlocksNeeded}] = 0;
+  if (m_console == Console::Xbox && result != kWorked)
+    result = kXboxError;
   return Answer{1u << action, result};
 }
 

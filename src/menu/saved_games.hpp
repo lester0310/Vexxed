@@ -7,6 +7,7 @@
 #pragma once
 
 #include "files/saved_values.hpp"
+#include "files/console.hpp"
 #include "game/level_links.hpp"
 
 #include <filesystem>
@@ -25,10 +26,11 @@ public:
   };
   // Bit 2 + the number of the error in GC_MemoryCard.cpp: 0 none, 16 no file, 23 bad data, 12 it cannot be written
   static constexpr std::uint32_t kWorked = 1u << 2, kNoFile = 1u << 18, kDamaged = 1u << 25, kFailed = 1u << 14;
+  static constexpr std::uint32_t kXboxError = 1; // the menus of the Xbox know only this one
 
   // `lists`: the lists of values by the name of their file, such as "data\history\game.hst". `folder`: empty: saves live only as long
-  // as this object
-  SavedGames(std::map<std::string, SavedValueList> lists, std::filesystem::path folder);
+  // as this object. `console`: whose menus ask
+  SavedGames(std::map<std::string, SavedValueList> lists, std::filesystem::path folder, Console console = Console::GameCube);
 
   Values FirstValues() const; // of a new game
   Values PassingValues() const; // the first values of all that are neither saved nor lasting: what the death of Vexx sets back
@@ -45,6 +47,7 @@ private:
 
   std::map<std::string, SavedValueList> m_lists;
   std::filesystem::path m_folder;
+  Console m_console;
   std::map<std::string, std::string> m_memory; // the files, without a folder
 };
 

@@ -56,7 +56,7 @@ struct MaterialSet {
 // Returns false if the data is not valid. A model without materials is valid.
 bool ReadMaterials(const std::vector<Part>& parts, MaterialSet& set);
 
-// Checks that the commands for the graphics chip hold only triangle strips with this vertex format, and
+// Checks that the commands for the graphics chip hold only triangle strips and triangles with this vertex format, and
 // that every number in them is smaller than the limit of its list. The chip reads whatever they say.
 bool CheckStrips(const std::vector<std::uint8_t>& commands, int vertexFormat, const std::size_t* limits, std::size_t lists);
 

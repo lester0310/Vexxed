@@ -32,7 +32,8 @@ them.
 | `demolevel_features` | no | demo | opens: a picture with colour bars |
 | `igloo_inside_bak` | objects only | objects only | the walls are missing everywhere |
 
-They were opened with a preview build that takes converted files from a folder. The port itself reads only the GameCube disc.
+They were opened with a preview build that takes converted files from a folder. Since then the port
+reads the PS2 discs themselves: see [discs.md](discs.md).
 
 ## Only in the prototype
 
@@ -57,8 +58,22 @@ The files are the same as on the GameCube except for these differences:
 - **Textures (`.tgax`):** head of 32 bytes (u32 size of the pixels at 8, u32 size of the palette at 12, u16 width and height at 16,
   number of levels at 31), then 4 bits for each pixel and a palette of 16 colours, or 8 bits and 256 colours. The pixels are in the order in which the
   graphics chip stores them when they are sent as pixels of 32 bits. Alpha 128 is opaque.
-- **Models with a skeleton (`.atf`):** the skeleton and materials are the same; the skin (`SKIN`, `CTRL`, `PINF`, `CNKS`) is not
-  decoded yet.
+- **Triangles** of `.mtf` turn the other way round. On the demo only about half of them do, so the normals of their corners decide.
+- **Colours of vertices** have the same numbers as on the GameCube, but alpha 128 is opaque. The levels are darker or plainer than on
+  the GameCube, because they have no baked light in textures, only in these colours.
+- **Models with a skeleton (`.atf`):** the skeleton and materials are the same. The skin is made of shares, each for a few bones:
+  - `SKIN`: u32 number of blocks, then the blocks. `SINF` says where they are: a table of pairs (u16 count, u16 first block)
+    from 8 on, its size at 4, and at the end the offset of each block, counted from 16.
+  - A block: u16 number of shares, u16 first share, then the shares. A share: u32 VIF code (`0x6C......` begins a new group,
+    `0x99999999` continues the one before), u32 16, u32 number of vertices with one bone, u16 number with several, u16 `0x1234`.
+  - A vertex with one bone: f32 position x 3, u32 slot, u16 `0x80`, u16 bone * 4, normal. With several: u8 slot, u8 bone * 4 x 3,
+    position, u8 `0x80`, u8 weight x 3 (255 is 1), normal.
+  - `CTRL`: packets with the texture coordinates of a group in order, then triangles that name slots. They do not turn the other way
+    round, unlike those of `.mtf`. `CNKS`: u32 count, then 6 numbers: groups, first group, material, 0, and two for `SUBC`.
+  - The prototype of November has all vertices in the second form, with bones through `MTRX` and `SUBC`, and u32 `0x12345678`.
+  - `TDAT` 3.1 is the form of the GameCube. In 3.0 the unused number comes before the 3 floats.
+- **Sounds:** PS ADPCM with a `VAGp` head. The music is the same recording as on the GameCube.
+- **Movies (`.PSS`):** not decoded.
 
 ## For Vexx Decompiled
 

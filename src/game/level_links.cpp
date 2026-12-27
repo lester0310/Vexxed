@@ -1174,6 +1174,10 @@ void LevelLinks::Happen(std::size_t self, const LinkEvent& event, std::uint32_t 
     return ChangeHistory(self, event.parameters);
   if (event.kind == EventKind::HistoryCopy)
     return CopyHistory(event.parameters);
+  if (event.kind == EventKind::CheckSavedHearts) { // CJinxedGame::SetSaveGamesHeartsChecked. A menu of the Xbox waits for it
+    constexpr int kAreChecked = 19;
+    return SetHistory("data\\history\\memoryunit.hst", kAreChecked, 1, false);
+  }
   if (event.kind == EventKind::Level)
     return ChangeLevel(event.parameters);
   if (event.kind == EventKind::Damage && event.parameters.Number("damage") < 0)

@@ -91,6 +91,7 @@ int main() {
   };
   CHECK(borrow(12, 0x56531A03u) == 0);
   CHECK(borrow(16, 0x5A83176Au) == 0);
+  CHECK(borrow(12, 0x3184686Fu) == 0); // its name as the Xbox writes it
   CHECK(borrow(12, 0x56531A04u) == 1);
 
   CHECK(!Open({}, error));

@@ -1,0 +1,33 @@
+# Which discs work
+
+Vexxed opens the disc image that it is given, and finds out by itself what it is.
+
+| Disc | Works | Tested with |
+|---|---|---|
+| GameCube, Europe (`GJXP51`) | everything that is ported | the game itself. All other notes are about it |
+| GameCube, other regions (any `GJX...`) | should work: the same files are looked for | **not tested**, no such disc was at hand |
+| PlayStation 2 | levels, characters, menus, sounds; no movies | the final European disc and the demo of December 2002. The levels of the prototype of November 2002 can only be looked at: it lacks some of Vexx's animations |
+| Xbox | levels, characters, menus, sounds; no movies | the prototype of 15 January 2003. A final disc was **not tested** |
+
+The game plays by the rules of the European GameCube version with every disc, because only that code is known. Levels, objects and texts
+are those of the disc.
+
+## What is different
+
+- **Movies:** those of the PlayStation 2 (`.PSS`) and Xbox (`.xmv`) cannot be decoded yet. The game goes on without them.
+- **PlayStation 2:** plainer light. Its levels have no light in textures, and its pictures have fewer colours.
+- **Xbox:** a little darker (about a tenth), because the detail textures are not weighed as there.
+- **Xbox:** hot air does not bend the picture, see [particles.md](particles.md).
+- A few textures are missing on the discs themselves, such as some of `maproom`. What uses them is white.
+
+## How it works
+
+1. **The disc** (`src/files/game_disc.*`): GameCube images through Aurora; `disc_folders.*` reads the folders of the other two.
+2. **The archive** (`tree_archive.*`): little-endian on the others. The Xbox has three archives, which are joined, and files beside them.
+3. **The files** (`other_consoles*.cpp`, `other_sounds.cpp`): each is brought into the form of the GameCube when it is read, so nothing
+   else in Vexxed has to know about consoles. Links that are only for some consoles are marked as those of the GameCube when they are for
+   the console of the disc. The one exception is `saved_games.cpp`: the menus of the Xbox know only one number for all errors. The formats are described in `src/files/other_consoles.hpp` and
+   [ps2-discs.md](ps2-discs.md).
+
+Aurora has only a certain amount of memory for the vertices of one frame, and the program ends when that is full. So the pieces of
+models are cut by where they are, as on the GameCube, and what the camera cannot see is not sent.

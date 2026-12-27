@@ -223,4 +223,5 @@ the most important and 5 the least (`particle_system.cpp`, `KillForPriority`). A
 - `postEffect` (17 kinds of particles) bends the picture behind it: hot air, the rings and waves around Vexx in water, the ripple of his blows, drops. The original draws them on a gray picture and uses that as an indirect
   texture. Aurora has none, so the port draws each one as a grid of 16 by 16 cells with a copy of the picture (`src/particles/hot_air.hpp`). Not done: the fog on them, those that the original draws once more after the texts, and
   overlaps when more than 24 are seen at once. **Inferred:** red moves to the side and green up or down; almost all their textures are gray, where both are the same.
+  With an Xbox disc they are invisible, because it has some that fill the screen, such as `screeneffects\dreamy` in the training level.
 - Whether `linearForces` and `nonlinearForces` do anything. No code that asks for them was found either.

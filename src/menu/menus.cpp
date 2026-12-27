@@ -15,6 +15,7 @@ enum Action : std::uint32_t {
 };
 constexpr std::uint32_t kOthersGoOn = 2; // an option
 constexpr int kFramesInFlight = 4;
+constexpr float kCardTime = 0.1f; // seconds that a memory card needs at least. The menus set values while they wait for it.
 
 } // namespace
 
@@ -102,7 +103,7 @@ void Menus::Load(const std::string& level, const std::string& entrance) {
   MenuScreen::Host host;
   host.changeLevels = [this](MenuScreen& screen, const LevelLinks::LevelChange& change) { m_requests.push_back({&screen, change}); };
   host.playMovie = [this](MenuScreen& screen, const std::string& name, float volume) { PlayMovie(&screen, name, volume); };
-  host.useMemoryCard = [this](MenuScreen&, const LinkEvent& event) { m_cardEvents.push_back(event); };
+  host.useMemoryCard = [this](MenuScreen&, const LinkEvent& event) { m_cardEvents.emplace_back(event, kCardTime); };
   host.words = &m_words;
   auto screen = MenuScreen::Load(level, m_files, m_effectFiles, m_sounds, saved, language, std::move(host),
                                  [&](LinkedLevel& opened) { AddPortEntries(level, language, m_afterLanguage, opened); }, error);
@@ -212,7 +213,12 @@ void Menus::Update(float seconds, const LevelLinks::Buttons& buttons) {
   if (!m_screens.empty()) {
     MenuScreen& top = *m_screens.back();
     top.ShareSaved(saved);
-    for (const LinkEvent& event : std::exchange(m_cardEvents, {})) { // of the last frame; a memory card also takes a moment
+    for (auto& [event, time] : std::exchange(m_cardEvents, {})) {
+      time -= seconds;
+      if (time > 0) {
+        m_cardEvents.emplace_back(std::move(event), time);
+        continue;
+      }
       const auto answer = m_savedGames.Handle(event.parameters, saved);
       top.ShareSaved(saved);
       if (!answer)

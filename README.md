@@ -44,15 +44,16 @@
 | Both kinds of small games, falling tiles and rings | The two hard ones were not won yet |
 | Music, sounds and speech in five languages; day and night, fog, shadows, particles | Music of the night, of fights and of races |
 | Extras for PC: wide picture, up to 4K, bloom, no fixed frame rate, two controller layouts, camera settings, [mods](docs/notes/mods.md) and cheats | Choosing each button. [All extras](docs/notes/pc-port-features.md) |
-| The European GameCube disc | Other regions, PlayStation 2 and Xbox discs are unsupported |
+| The European GameCube disc. PlayStation 2 and Xbox discs open too, [with some differences](docs/notes/discs.md) | Movies of the PlayStation 2 and Xbox. GameCube discs of other regions were not tried |
 
 [What is ported, and what is not](docs/PORTING-PROGRESS.md) lists every part, and [the plan](docs/notes/next-steps.md) says what comes next: every function of the
 original game that is still open, file by file.
 
 > [!NOTE]
 > This repository contains **no game assets**: no levels, models, textures, music or movies. To play, you
-> will need your own, legally obtained copy of **Vexx** for the Nintendo GameCube. The first version
-> targets the European release (`GJXP51`), the one that Vexx Decompiled is based on.
+> will need your own, legally obtained copy of **Vexx**, for the Nintendo GameCube, PlayStation 2 or Xbox. The European
+> GameCube release (`GJXP51`), the one that Vexx Decompiled is based on, is the best tested, and the only one with movies so far:
+> see [which discs work](docs/notes/discs.md).
 
 **Vexxed** aims to bring **Vexx** (Acclaim Studios Austin, 2003) to modern computers as a real native
 program. It is not an emulator, and it does not run the GameCube code: the game is written again as clean and
@@ -121,7 +122,8 @@ The first-run installer has been tested on macOS (Apple Silicon). Windows and Li
 
    Vexxed checks the disc, installs the files and starts the game. On later launches the same command
    goes straight to the game. You can still pass a disc image or a game folder directly to bypass setup
-   for that run, for example `./build/release/vexxed orig/rom.rvz`.
+   for that run, for example `./build/release/vexxed orig/rom.rvz`. PlayStation 2 and Xbox discs work only
+   this way ([which ones work](docs/notes/discs.md)).
 
    | Option | What it does |
    |---|---|
@@ -288,7 +290,7 @@ $game = Join-Path $env:APPDATA 'Vexxed\Vexxed\game'
 .\build\release\vexxed-files.exe "$game" movies
 ```
 
-You can also substitute the path to your disc image for the folder. The `extract` command exports loose
+You can also substitute the path to your disc image, [of any console](docs/notes/discs.md), for the folder. The `extract` command exports loose
 files for inspection. To install the game, launch `vexxed` without a path.
 
 The extracted files belong to the game's owners. Do not share them or add them to this repository.

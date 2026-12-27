@@ -17,6 +17,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace vexxed {
@@ -112,7 +113,7 @@ private:
   Program m_program;
   SavedGames m_savedGames;
   LevelLinks::SavedValues m_firstValues, m_passingValues;
-  std::vector<LinkEvent> m_cardEvents;
+  std::vector<std::pair<LinkEvent, float>> m_cardEvents; // and how many seconds until the answer
   struct Offer {
     GraphicsSettings* settings;
     GraphicsSettings started;

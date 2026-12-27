@@ -18,6 +18,14 @@
 //   s16 the two samples before the first one
 // The positions count half bytes, of which the first two of every 16 are a scale.
 //
+// The other consoles have the same descriptions, but little-endian, and another kind of file with the data:
+// Xbox         0005581.wav  a WAV file with the coding 0x69: blocks of 36 bytes for each channel, with an s16 sample, u8 step, u8, and
+//              64 differences of 4 bits
+// PlayStation  0005581.vag  a head of 48 bytes, big-endian: "VAGp", u32, u32, u32 size, u32 samples a second; then blocks of 16 bytes:
+//              u8 filter and shift, u8 flags (7: the end), 28 differences of 4 bits. Several channels: as above, but the block size
+//              and the number of channels are little-endian
+// They do not say what repeats: then it is the whole sound.
+//
 // data\sound\sound.h, left by the developers, has the names. The rules follow audio_item_object.cpp, audio_driver.cpp and
 // audio_platform.cpp of Vexx Decompiled.
 #pragma once
@@ -79,6 +87,9 @@ struct Sound {
 
   // Decodes the whole sound. Returns nothing, and a message in `error`, if the data is not valid.
   static std::optional<Sound> Parse(const std::vector<std::uint8_t>& file, std::string& error);
+  // The same for the files of the other consoles
+  static std::optional<Sound> ParseXbox(const std::vector<std::uint8_t>& file, std::string& error);
+  static std::optional<Sound> ParsePlayStation2(const std::vector<std::uint8_t>& file, std::string& error);
   // A file that other programs can play
   std::vector<std::uint8_t> ToWave() const;
 };
@@ -102,6 +113,7 @@ public:
 private:
   explicit SoundFiles(TreeArchive archive) : m_archive(std::move(archive)) {}
   std::optional<std::vector<std::uint8_t>> Read(int number, const char* ending, std::string& error) const;
+  const char* DataEnding() const; // of the files with the data
 
   TreeArchive m_archive;
   std::map<std::string, int, std::less<>> m_names;

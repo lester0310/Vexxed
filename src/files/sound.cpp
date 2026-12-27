@@ -1,5 +1,6 @@
 #include "sound.hpp"
 
+#include "other_consoles.hpp"
 #include "part_file.hpp"
 
 #include <algorithm>
@@ -303,7 +304,11 @@ std::string FileNameOf(int number, const char* ending) {
 } // namespace
 
 bool SoundFiles::Has(int number) const { return m_archive.Find(FileNameOf(number, ".mdf")) != nullptr; }
-bool SoundFiles::HasSound(int number) const { return m_archive.Find(FileNameOf(number, ".dsp")) != nullptr; }
+const char* SoundFiles::DataEnding() const {
+  const Console console = m_archive.MadeFor();
+  return console == Console::Xbox ? ".wav" : console == Console::PlayStation2 ? ".vag" : ".dsp";
+}
+bool SoundFiles::HasSound(int number) const { return m_archive.Find(FileNameOf(number, DataEnding())) != nullptr; }
 
 std::optional<Bytes> SoundFiles::Read(int number, const char* ending, std::string& error) const {
   const TreeArchive::Entry* const entry = m_archive.Find(FileNameOf(number, ending));
@@ -314,13 +319,25 @@ std::optional<Bytes> SoundFiles::Read(int number, const char* ending, std::strin
 }
 
 std::optional<SoundInfo> SoundFiles::ReadInfo(int number, std::string& error) const {
-  const auto data = Read(number, ".mdf", error);
+  auto data = Read(number, ".mdf", error);
+  if (data)
+    data = ToGameCube(m_archive.MadeFor(), ".mdf", std::move(*data), error);
   return data ? SoundInfo::Parse(*data, error) : std::nullopt;
 }
 
 std::optional<Sound> SoundFiles::ReadSound(int number, std::string& error) const {
-  const auto data = Read(number, ".dsp", error);
-  return data ? Sound::Parse(*data, error) : std::nullopt;
+  const auto data = Read(number, DataEnding(), error);
+  if (!data)
+    return std::nullopt;
+  switch (m_archive.MadeFor()) {
+  case Console::Xbox:
+    return Sound::ParseXbox(*data, error);
+  case Console::PlayStation2:
+    return Sound::ParsePlayStation2(*data, error);
+  case Console::GameCube:
+    break;
+  }
+  return Sound::Parse(*data, error);
 }
 
 } // namespace vexxed
