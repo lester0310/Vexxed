@@ -38,21 +38,21 @@ read a second time, and all were right. That is a small sample, so expect some w
 |---|---:|---:|---:|---:|---:|
 | [Libraries and memory](progress/functions/libraries.tsv) |  |  |  |  | 2715 |
 | [Vexx](progress/functions/vexx.tsv) | 545 | 35 | 6 | 1 | 144 |
-| [Cameras](progress/functions/cameras.tsv) | 165 | 25 | 5 |  | 142 |
+| [Cameras](progress/functions/cameras.tsv) | 166 | 25 | 3 |  | 143 |
 | [Bosses](progress/functions/bosses.tsv) | 369 | 19 | 1 | 2 | 345 |
-| [Creatures](progress/functions/creatures.tsv) | 443 | 42 | 10 |  | 567 |
+| [Creatures](progress/functions/creatures.tsv) | 443 | 42 | 6 |  | 571 |
 | [Small games](progress/functions/small-games.tsv) | 82 | 13 | 4 | 3 | 60 |
 | [Links: what reacts to what](progress/functions/links.tsv) | 464 | 48 | 4 |  | 178 |
 | [Collision](progress/functions/collision.tsv) | 59 | 7 |  |  | 107 |
 | [Animation and faces](progress/functions/animation.tsv) | 43 | 3 | 1 | 1 | 65 |
-| [Particles and trails](progress/functions/particles.tsv) | 424 | 25 | 8 |  | 296 |
+| [Particles and trails](progress/functions/particles.tsv) | 424 | 25 | 7 |  | 297 |
 | [Sound](progress/functions/sound.tsv) | 48 | 27 | 4 |  | 146 |
 | [Menus, display and saving](progress/functions/menus.tsv) | 124 | 10 | 6 |  | 342 |
 | [Movies](progress/functions/movies.tsv) | 4 |  | 2 | 10 | 32 |
 | [Reading the game's files](progress/functions/files.tsv) |  |  |  |  | 184 |
 | [Drawing](progress/functions/drawing.tsv) | 225 | 48 | 11 |  | 623 |
 | [Levels, objects and machines](progress/functions/levels.tsv) | 482 | 242 | 5 |  | 664 |
-| **All 10,715 functions** | 3477 | 544 | 67 | 17 | 6610 |
+| **All 10,715 functions** | 3478 | 544 | 60 | 17 | 6616 |
 
 ### Vexx
 
@@ -73,7 +73,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `FreeFollowCameraBehavior.cpp` | 35 | 9 | 2 |  | 17 |
+| `FreeFollowCameraBehavior.cpp` | 36 | 9 |  |  | 18 |
 | `BlendedCamera.cpp` | 21 | 4 |  |  | 11 |
 | `ThirdPersonCamera.cpp` | 13 | 2 |  |  | 7 |
 | `JinxedCamera.cpp` | 29 | 6 | 3 |  | 12 |
@@ -100,9 +100,9 @@ read a second time, and all were right. That is a small sample, so expect some w
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
 | `Creature.cpp` | 113 | 23 |  |  | 120 |
-| `NavData.cpp` | 5 | 3 | 4 |  | 17 |
 | `Whisper.cpp` | 30 | 3 |  |  | 20 |
 | `Flymbee.cpp` | 10 | 4 | 3 |  | 24 |
+| `NavData.cpp` | 5 | 3 |  |  | 21 |
 | `HobbleTrod.cpp` | 11 | 1 |  |  | 7 |
 | `Sliph.cpp` | 28 | 1 |  |  | 64 |
 | `ShadowCreep.cpp` | 36 | 2 |  |  | 39 |
@@ -166,7 +166,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `Particle.cpp` | 39 | 8 | 5 |  | 20 |
+| `Particle.cpp` | 39 | 8 | 4 |  | 21 |
 | `Emit.cpp` | 31 | 4 | 1 |  | 12 |
 | `SwooshSystem.cpp` | 22 | 2 |  |  | 5 |
 | `ParticleSystem.cpp` | 5 | 1 |  |  | 20 |

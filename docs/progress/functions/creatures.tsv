@@ -599,17 +599,17 @@ generated	112	x_std::vector<P10CLinkEvent,Q25x_std24allocator<P10CLinkEvent>>::p
 # NavData.cpp
 partly	716	CNavData::DoAStarPathfind	DoAStarPathfind__8CNavDataFiP6CActor	shortest way is there; missing: dearer links and links that are closed. Only Rex and the ring game ask
 partly	260	CNavData::GoalDistEstimate	GoalDistEstimate__8CNavDataFP8CNavNode	shortest way is there; missing: dearer links and links that are closed. Only Rex and the ring game ask
-missing	320	CNavData::CanPathfindThruLink	CanPathfindThruLink__8CNavDataFiii	links that something blocks, one-way links and links that need a jump; the port takes all as open
+unneeded	320	CNavData::CanPathfindThruLink	CanPathfindThruLink__8CNavDataFiii	all 1005 links of the game are of the type 0: open both ways, never blocked
 replaced	196	CNavData::FillPathfindList	FillPathfindList__8CNavDataFPii	src/files/way_points.cpp (FindWay)
 ported	528	CNavData::CreateByParsing	CreateByParsing__8CNavDataFR15CTextFileParser	src/files/way_points.cpp
-missing	272	CNavData::TestLinkObstruction	TestLinkObstruction__8CNavDataCFP8CNavLinkP6CLevel	links that something blocks, one-way links and links that need a jump; the port takes all as open
-missing	480	CNavData::SetupNegotiatedLink	SetupNegotiatedLink__8CNavDataCFP8CNavLinkP6CLevel	links that something blocks, one-way links and links that need a jump; the port takes all as open
+unneeded	272	CNavData::TestLinkObstruction	TestLinkObstruction__8CNavDataCFP8CNavLinkP6CLevel	all 1005 links of the game are of the type 0: open both ways, never blocked
+unneeded	480	CNavData::SetupNegotiatedLink	SetupNegotiatedLink__8CNavDataCFP8CNavLinkP6CLevel	all 1005 links of the game are of the type 0: open both ways, never blocked
 generated	48	__sinit_NavData_cpp	__sinit_NavData_cpp	
 ported	108	CNavData::CNavData	__ct__8CNavDataFv	src/files/way_points.cpp
 generated	132	CNavData::~CNavData	__dt__8CNavDataFv	
 ported	76	CNavData::Init	Init__8CNavDataFv	src/files/way_points.cpp
 ported	188	CNavData::Setup	Setup__8CNavDataFP6CLevel	src/files/way_points.cpp
-missing	208	CNavData::Update	Update__8CNavDataFfP6CLevel	links that something blocks, one-way links and links that need a jump; the port takes all as open
+unneeded	208	CNavData::Update	Update__8CNavDataFfP6CLevel	all 1005 links of the game are of the type 0: open both ways, never blocked
 replaced	204	CNavData::ClearNodesAndLinks	ClearNodesAndLinks__8CNavDataFv	src/files/way_points.cpp (FindWay)
 replaced	36	CNavData::ClearGoalNodes	ClearGoalNodes__8CNavDataFv	src/files/way_points.cpp (FindWay)
 small	20	CNavData::GetNodeCount	GetNodeCount__8CNavDataCFv	

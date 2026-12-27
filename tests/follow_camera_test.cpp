@@ -157,7 +157,19 @@ static void TestAwayFromWalls() {
   CHECK(aside(true) < -0.05f && aside(true) > -2);
 }
 
+// The camera stands, and what pulls its look is a little farther away than itself, behind it. It does not turn around.
+static void TestNoFlip() {
+  FollowCamera camera;
+  camera.Start({}, 0);
+  camera.Stand(true);
+  camera.Keep(7, {0, 0, 5}, true);
+  camera.Keep(8, {0, 0, 5}, true);
+  Wait(camera, {}, 10);
+  CHECK(camera.lookAt[2] > 3.5f && camera.lookAt[2] < camera.eye[2]);
+}
+
 int main() {
+  TestNoFlip();
   TestTurnBehind();
   TestAwayFromWalls();
   TestDistances();

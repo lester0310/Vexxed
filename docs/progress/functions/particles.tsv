@@ -222,7 +222,7 @@ generated	44	_GLOBAL__D_PartDef_cpp	_GLOBAL__D_PartDef_cpp
 # Particle.cpp
 ported	136	CParticle::CParticle	__ct__9CParticleFv	src/particles/particle_world.cpp
 ported	240	CParticle::Delete	Delete__9CParticleFv	src/particles/particle_world.cpp
-missing	1220	CParticle::ClipToCollisionSurface	CParticle::ClipToCollisionSurface	takes away flat marks that hang over the edge of the ground or wall they are on
+unneeded	1220	CParticle::ClipToCollisionSurface	CParticle::ClipToCollisionSurface	only for SpawnParticle with F 4, which no text of the game has
 ported	188	CParticle::UpdateEffectiveTime	UpdateEffectiveTime__9CParticleFv	src/particles/particle_world.cpp
 ported	820	CParticle::UpdateAlpha	UpdateAlpha__9CParticleFv	src/particles/particle_world.cpp
 ported	1528	CParticle::UpdateColor	UpdateColor__9CParticleFv	src/particles/particle_world.cpp
@@ -237,7 +237,7 @@ ported	1052	CParticle::AdvanceBaseFollow	AdvanceBaseFollow__9CParticleFRiRC7matr
 ported	1228	CParticle::AdvanceBaseFollowActor	AdvanceBaseFollowActor__9CParticleFRi	src/particles/particle_world.cpp
 partly	712	CParticle::SetupAnimation	SetupAnimation__9CParticleFv	with a random start the port begins at any picture; the original divides it by the rate, so near the first
 ported	460	CParticle::UpdateAnimation	UpdateAnimation__9CParticleFv	src/particles/particle_world.cpp
-partly	2900	CParticle::Spawn	Spawn__9CParticleFRC14CSpawnParticle	the alignment with the surface that was hit and the links at the start (Setup) are missing
+partly	2900	CParticle::Spawn	Spawn__9CParticleFRC14CSpawnParticle	the links at the start (Setup) are missing; the alignment with a surface that was hit is only for F 4, which no text has
 ported	196	CParticle::CountSiblings	CountSiblings__9CParticleCFv	src/particles/particle_world.cpp
 unneeded	2160	CParticle::Place	Place__9CParticleFRC7vector3RC7radian3f	six pod racers set MimmicSource, on themselves: the effect has their place anyway
 unneeded	1592	CParticle::Setup_ParentAlign	Setup_ParentAlign__9CParticleFv	only for the alignment with a parent, which no file uses (notes/particles.md)
