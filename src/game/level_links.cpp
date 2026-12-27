@@ -970,7 +970,7 @@ int LevelLinks::History(const std::string& file, int item) const {
 
 std::optional<float> LevelLinks::ReadChannel(std::size_t object, int channel) const {
   // CMachinePartFormula::InputChannelType
-  constexpr int kInX = 2, kInAngleX = 8, kInSpinX = 11, kInSpeedX = 22, kInTurningX = 28, kInScale = 14, kInScaleX = 17, kInAnimationSpeed = 18, kInOpacity = 19, kInHasPassenger = 20,
+  constexpr int kInX = 2, kInLocalX = 5, kInAngleX = 8, kInSpinX = 11, kInSpeedX = 22, kInTurningX = 28, kInScale = 14, kInScaleX = 17, kInAnimationSpeed = 18, kInOpacity = 19, kInHasPassenger = 20,
                 kInStick = 31, kInFractionOfDay = 36, kInFogThickness = 39, kOutFogThickness = 32,
                 kInStrength = 45, kInSpeed = 53, kInLocalSpeedX = 25, kInFractionOfHour = 37, kInFractionOfMinute = 38, kInBlue = 48, kOutStrength = 39,
                 kInTuningRed = 57, kInTuning = 71, kOutTuningRed = 49, kInSignedAngleX = 54, kInWorldX = 62;
@@ -986,6 +986,8 @@ std::optional<float> LevelLinks::ReadChannel(std::size_t object, int channel) co
     return std::atan2(m_vexx.place[0][2], m_vexx.place[2][2]) * 180 / kPi;
   if (channel >= kInX && channel < kInX + 3)
     return state.position[at(kInX)] - m_level.objects[object].position[at(kInX)];
+  if (channel >= kInLocalX && channel < kInLocalX + 3) // how far it has moved along its own axis
+    return Dot(state.position - m_level.objects[object].position, ColumnOf(state.place, at(kInLocalX)));
   if (channel >= kInAngleX && channel < kInAngleX + 3)
     return std::remainder(state.degrees[at(kInAngleX)], 360.0f);
   if (channel >= kInSpinX && channel < kInSpinX + 3)

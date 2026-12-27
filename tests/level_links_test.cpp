@@ -300,6 +300,21 @@ static void TestAskingVexx() {
   CHECK(runs(ask(9, 6, 90, 270), {}, 2) && !runs(ask(9, 6, 90, 270), {}, 1) && runs(ask(9, 6, -90, 90), {}, -1) && !runs(ask(9, 6, -90, 90), {}, 3));
 }
 
+// A platform makes its sound when he steps on it, unless it is higher than at first.
+static void TestAskingWhereItIs() {
+  for (const float moved : {-1.0f, 1.0f}) {
+    Scene scene;
+    scene.Add({LinkOf(Cause("Entered", {Value("types", 8)}), {Event("lc_ch", {Value("lcg", 1), Value("ch", 6), Value("c", 3)}), Sound()}),
+               LinkOf(Cause("Setup"), {Event("ChCh", {Value("tach", 1), Value("v", moved), Value("app", 1)})})}, "BoxRegion").scale = {4, 4, 4};
+    scene.AddVexx();
+    scene.vexx.middle = {0, 0, 9};
+    scene.Step(0.1f, 3);
+    scene.vexx.middle = {};
+    scene.Step();
+    CHECK(scene.log.sounds[1] == (moved < 0 ? 1 : 0));
+  }
+}
+
 // The camera comes out of one water. Its links end what it looks like under water only if it is not in another one.
 static void TestCameraLeavesWater() {
   for (const bool isInOther : {false, true}) {
@@ -824,6 +839,7 @@ int main() {
   TestCameraInRegion();
   TestLake();
   TestAskingVexx();
+  TestAskingWhereItIs();
   TestCameraLeavesWater();
   TestShowingVexx();
   TestHiddenVexx();
