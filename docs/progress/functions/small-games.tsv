@@ -49,7 +49,7 @@ replaced	104	MiniGame::CFallAwayGameReferee::ParseProperty	ParseProperty__Q28Min
 ported	88	MiniGame::CFallAwayGameReferee::Begin	Begin__Q28MiniGame20CFallAwayGameRefereeFv	src/game/tile_game.cpp
 ported	36	MiniGame::CFallAwayGameReferee::HasActorFallenOutOfArena	HasActorFallenOutOfArena__Q28MiniGame20CFallAwayGameRefereeCFP6CActor	src/game/tile_game.cpp
 ported	40	MiniGame::CFallAwayGameReferee::SpawnAI	SpawnAI__Q28MiniGame20CFallAwayGameRefereeCFv	src/game/tile_game.cpp
-missing	80	MiniGame::CFallAwayGameReferee::ResetPlatforms	ResetPlatforms__Q38MiniGame20CFallAwayGameReferee14CFallAwayArenaFv	shows all tiles again when the round is over
+partly	80	MiniGame::CFallAwayGameReferee::ResetPlatforms	ResetPlatforms__Q38MiniGame20CFallAwayGameReferee14CFallAwayArenaFv	the tiles come back by themselves after their time, not all at once when the round is over
 ported	76	MiniGame::CFallAwayGameReferee::CFallAwayGameReferee	__ct__Q38MiniGame20CFallAwayGameReferee17CFallAwayPlatformFPCcPCcPCc	src/game/tile_game.cpp
 generated	48	MiniGame::CFallAwayGameReferee::~CFallAwayGameReferee	__dt__Q38MiniGame20CFallAwayGameReferee17CFallAwayPlatformFv	
 ported	184	MiniGame::CFallAwayGameReferee::HandleCollisionFromActor	HandleCollisionFromActor__Q38MiniGame20CFallAwayGameReferee17CFallAwayPlatformFR6CActorRC10CCollision	src/game/tile_game.cpp: TouchSides

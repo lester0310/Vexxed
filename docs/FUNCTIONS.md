@@ -41,18 +41,18 @@ read a second time, and all were right. That is a small sample, so expect some w
 | [Cameras](progress/functions/cameras.tsv) | 167 | 25 | 2 |  | 143 |
 | [Bosses](progress/functions/bosses.tsv) | 370 | 19 |  | 2 | 345 |
 | [Creatures](progress/functions/creatures.tsv) | 446 | 42 | 3 |  | 571 |
-| [Small games](progress/functions/small-games.tsv) | 82 | 13 | 4 | 3 | 60 |
+| [Small games](progress/functions/small-games.tsv) | 82 | 14 | 3 | 3 | 60 |
 | [Links: what reacts to what](progress/functions/links.tsv) | 464 | 48 | 4 |  | 178 |
 | [Collision](progress/functions/collision.tsv) | 59 | 7 |  |  | 107 |
-| [Animation and faces](progress/functions/animation.tsv) | 43 | 3 | 1 | 1 | 65 |
+| [Animation and faces](progress/functions/animation.tsv) | 43 | 3 |  | 1 | 66 |
 | [Particles and trails](progress/functions/particles.tsv) | 427 | 25 | 4 |  | 297 |
 | [Sound](progress/functions/sound.tsv) | 48 | 27 | 4 |  | 146 |
 | [Menus, display and saving](progress/functions/menus.tsv) | 124 | 10 | 3 |  | 345 |
 | [Movies](progress/functions/movies.tsv) | 4 |  | 2 | 10 | 32 |
 | [Reading the game's files](progress/functions/files.tsv) |  |  |  |  | 184 |
-| [Drawing](progress/functions/drawing.tsv) | 225 | 48 | 11 |  | 623 |
-| [Levels, objects and machines](progress/functions/levels.tsv) | 482 | 242 | 5 |  | 664 |
-| **All 10,715 functions** | 3486 | 544 | 49 | 17 | 6619 |
+| [Drawing](progress/functions/drawing.tsv) | 225 | 48 | 8 |  | 626 |
+| [Levels, objects and machines](progress/functions/levels.tsv) | 482 | 242 | 3 |  | 666 |
+| **All 10,715 functions** | 3486 | 545 | 42 | 17 | 6625 |
 
 ### Vexx
 
@@ -119,7 +119,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 | `Referee.cpp` | 21 | 4 | 1 |  | 19 |
 | `RingsGameReferee.cpp` | 16 | 4 | 1 |  | 6 |
 | `CountdownDisplay.cpp` | 13 | 2 | 1 |  | 3 |
-| `FallAwayGameReferee.cpp` | 11 | 3 | 1 | 3 | 6 |
+| `FallAwayGameReferee.cpp` | 11 | 4 |  | 3 | 6 |
 
 ### Links: what reacts to what
 
@@ -154,7 +154,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `AnimTimer.cpp` | 3 | 1 | 1 | 1 | 4 |
+| `AnimTimer.cpp` | 3 | 1 |  | 1 | 5 |
 | `Morph.cpp` | 8 | 1 |  |  | 6 |
 | `Anim.cpp` | 16 | 1 |  |  | 10 |
 
@@ -219,13 +219,13 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 ### Drawing
 
-45 of 60 files are finished.
+47 of 60 files are finished.
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
 | `Portal.cpp` | 12 | 19 |  |  | 40 |
 | `render_stage.cpp` | 2 | 1 |  |  |  |
-| `DynamicMeshBase.cpp` | 21 | 10 | 1 |  | 15 |
+| `DynamicMeshBase.cpp` | 21 | 10 |  |  | 16 |
 | `ShimmerEffectPS2.cpp` |  |  | 5 |  | 1 |
 | `static_mesh_resource.cpp` | 7 | 2 |  |  | 22 |
 | `AlphaManager.cpp` |  | 5 |  |  | 6 |
@@ -236,8 +236,6 @@ read a second time, and all were right. That is a small sample, so expect some w
 | `ShimmerEffect.cpp` |  |  | 2 |  | 1 |
 | `Layer2.cpp` | 7 | 2 |  |  | 35 |
 | `portal_renderer.cpp` | 3 | 1 |  |  | 10 |
-| `Materials.cpp` |  |  | 1 |  | 5 |
-| `StaticMeshBase.cpp` |  |  | 1 |  | 2 |
 
 ### Levels, objects and machines
 
@@ -245,7 +243,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `Actor.cpp` | 169 | 99 | 4 |  | 98 |
+| `Actor.cpp` | 169 | 99 | 2 |  | 100 |
 | `MachineConnection.cpp` | 7 | 13 |  |  | 1 |
 | `Level.cpp` | 65 | 25 |  |  | 82 |
 | `Region.cpp` | 21 | 6 |  |  | 6 |

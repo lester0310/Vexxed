@@ -339,9 +339,9 @@ replaced	176	CActor::SetRenderGridPlacement	SetRenderGridPlacement__6CActorFv	st
 replaced	136	CActor::RemoveGridPlacements	RemoveGridPlacements__6CActorFv	std containers and the port's own search
 ported	44	CActor::SetAnimationMultiplier	SetAnimationMultiplier__6CActorFfi	main.cpp StartAnimation, animation/pose.cpp, link_runner.cpp
 ported	56	CActor::AnimationMultiplier	AnimationMultiplier__6CActorCFv	main.cpp StartAnimation, animation/pose.cpp, link_runner.cpp
-missing	88	CActor::MaterialIndex	MaterialIndex__6CActorCFPCc	a material or texture stops at a chosen picture (events Mat and GTFr)
+unneeded	88	CActor::MaterialIndex	MaterialIndex__6CActorCFPCc	only for the event Mat, whose uses all show a material (A 1, Al 1) that is visible anyway; nobody stops a picture (A 2)
 partly	200	CActor::SetMaterialVisibility	SetMaterialVisibility__6CActorFif	the event Mesh changes only parts of Vexx; materials of other objects cannot be hidden by links
-missing	84	CActor::SetMaterialPlayAndHoldAtFrame	SetMaterialPlayAndHoldAtFrame__6CActorFii	a material or texture stops at a chosen picture (events Mat and GTFr)
+unneeded	84	CActor::SetMaterialPlayAndHoldAtFrame	SetMaterialPlayAndHoldAtFrame__6CActorFii	only for the event Mat, whose uses all show a material (A 1, Al 1) that is visible anyway; nobody stops a picture (A 2)
 small	12	CActor::Strength	Strength__6CActorCFv	
 small	4	CActor::SetStrength	SetStrength__6CActorFf	
 unneeded	116	CActor::Color	Color__6CActorCFv	always black, whatever the object

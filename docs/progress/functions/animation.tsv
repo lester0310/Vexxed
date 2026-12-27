@@ -53,7 +53,7 @@ generated	88	CAnimTimer::~CAnimTimer	__dt__10CAnimTimerFv
 replaced	116	CAnimTimer::Init	Init__10CAnimTimerFv	
 replaced	80	CAnimTimer::Clear	Clear__10CAnimTimerFv	
 unneeded	180	CAnimTimer::AddLink	AddLink__10CAnimTimerFP14CAnimLinkToken	animations that follow each other: no code of the game adds a link to a timer
-missing	24	CAnimTimer::LoopAtFrame	LoopAtFrame__10CAnimTimerFi	an animated texture shows one fixed picture (event Mat, 4 uses)
+unneeded	24	CAnimTimer::LoopAtFrame	LoopAtFrame__10CAnimTimerFi	only for the event Mat, whose uses all show a material (A 1, Al 1) that is visible anyway; nobody stops a picture (A 2)
 ported	144	CAnimTimer::UpdateDuration	UpdateDuration__10CAnimTimerFv	src/files/film.cpp
 unchecked	40	CAnimTimer::GetPrevFrame	GetPrevFrame__10CAnimTimerCFf	for a soft change between two pictures of a texture; not checked whether the game turns it on
 # HotPoints.cpp

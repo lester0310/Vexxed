@@ -96,7 +96,7 @@ ported	140	CDynamicMeshBase::InitializeBoneOverride	InitializeBoneOverride__16CD
 small	20	CDynamicMeshBase::DeactivateOverrideBone	DeactivateOverrideBone__16CDynamicMeshBaseCFi	
 small	20	CDynamicMeshBase::ActivateOverrideBone	ActivateOverrideBone__16CDynamicMeshBaseCFi	
 small	16	CDynamicMeshBase::IsOverrideBoneActive	IsOverrideBoneActive__16CDynamicMeshBaseCFi	
-missing	40	CDynamicMeshBase::GetLocalMaterialIndexByName	GetLocalMaterialIndexByName__16CDynamicMeshBaseCFPCc	finds a material by name for the event `Mat`
+unneeded	40	CDynamicMeshBase::GetLocalMaterialIndexByName	GetLocalMaterialIndexByName__16CDynamicMeshBaseCFPCc	only for the event Mat, whose uses all show a material (A 1, Al 1) that is visible anyway; nobody stops a picture (A 2)
 ported	148	CDynamicMeshBase::SetMorphLayerAnimation	SetMorphLayerAnimation__16CDynamicMeshBaseFRC20CMorphExpressionData	src/animation/face.cpp
 ported	140	CDynamicMeshBase::GetMorphSampleRate	GetMorphSampleRate__16CDynamicMeshBaseCFi	src/animation/face.cpp
 # Fog.cpp
@@ -357,7 +357,7 @@ small	4	CMaterialManager::PostActivate	PostActivate__16CMaterialManagerFv
 small	12	CMaterialManager::GetStaticDistortionWaterSUID	GetStaticDistortionWaterSUID__16CMaterialManagerFv	
 small	4	CMaterialManager::HandleEndOfFrame	HandleEndOfFrame__16CMaterialManagerFv	
 # Materials.cpp
-missing	60	CMaterialChanges::Find	Find__16CMaterialChangesFi	finds the changed look of a material of one actor (event `Mat`)
+unneeded	60	CMaterialChanges::Find	Find__16CMaterialChangesFi	only for the event Mat, whose uses all show a material (A 1, Al 1) that is visible anyway; nobody stops a picture (A 2)
 replaced	284	CMaterialList::AddMaterial	AddMaterial__13CMaterialListFPCci	src/files/materials.cpp
 replaced	64	CMaterialList::__ct	CMaterialList::__ct	src/files/materials.cpp
 generated	84	CMaterialList::~CMaterialList	__dt__13CMaterialListFv	
@@ -879,7 +879,7 @@ unneeded	48	CStaticMeshResource::HideSubspaces	HideSubspaces__19CStaticMeshResou
 # StaticMeshBase.cpp
 unneeded	300	CStaticMeshBase::SetMaterialVisibility	SetMaterialVisibility__15CStaticMeshBaseFif	only Podlings use Mat, to show a material that already shows
 replaced	68	CStaticMeshBase::CStaticMeshBase	__ct__15CStaticMeshBaseFP13CMeshResource	src/video/model.cpp
-missing	56	CStaticMeshBase::GetLocalMaterialIndexByName	GetLocalMaterialIndexByName__15CStaticMeshBaseCFPCc	finds a material by name for the event `Mat`
+unneeded	56	CStaticMeshBase::GetLocalMaterialIndexByName	GetLocalMaterialIndexByName__15CStaticMeshBaseCFPCc	only for the event Mat, whose uses all show a material (A 1, Al 1) that is visible anyway; nobody stops a picture (A 2)
 # SuckHoleFullscreenEffect.cpp
 unneeded	860	CSuckHoleFullscreenEffect::CSuckHoleFullscreenEffect	__ct__25CSuckHoleFullscreenEffectFff	its Display is empty on the GameCube: nothing can be seen
 unneeded	584	CSuckHoleFullscreenEffect::Reset	Reset__25CSuckHoleFullscreenEffectFv	its Display is empty on the GameCube: nothing can be seen
