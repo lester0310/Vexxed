@@ -38,11 +38,11 @@ read a second time, and all were right. That is a small sample, so expect some w
 |---|---:|---:|---:|---:|---:|
 | [Libraries and memory](progress/functions/libraries.tsv) |  |  |  |  | 2715 |
 | [Vexx](progress/functions/vexx.tsv) | 543 | 36 | 7 | 1 | 144 |
-| [Cameras](progress/functions/cameras.tsv) | 162 | 25 | 8 |  | 142 |
+| [Cameras](progress/functions/cameras.tsv) | 164 | 25 | 6 |  | 142 |
 | [Bosses](progress/functions/bosses.tsv) | 369 | 19 | 1 | 2 | 345 |
-| [Creatures](progress/functions/creatures.tsv) | 443 | 42 | 15 |  | 562 |
+| [Creatures](progress/functions/creatures.tsv) | 443 | 42 | 10 |  | 567 |
 | [Small games](progress/functions/small-games.tsv) | 80 | 13 | 6 | 3 | 60 |
-| [Links: what reacts to what](progress/functions/links.tsv) | 464 | 48 | 7 |  | 175 |
+| [Links: what reacts to what](progress/functions/links.tsv) | 464 | 48 | 4 |  | 178 |
 | [Collision](progress/functions/collision.tsv) | 59 | 7 |  |  | 107 |
 | [Animation and faces](progress/functions/animation.tsv) | 43 | 3 | 1 | 1 | 65 |
 | [Particles and trails](progress/functions/particles.tsv) | 424 | 25 | 8 |  | 296 |
@@ -52,7 +52,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 | [Reading the game's files](progress/functions/files.tsv) |  |  |  |  | 184 |
 | [Drawing](progress/functions/drawing.tsv) | 225 | 48 | 11 |  | 623 |
 | [Levels, objects and machines](progress/functions/levels.tsv) | 480 | 238 | 12 |  | 663 |
-| **All 10,715 functions** | 3468 | 541 | 88 | 17 | 6601 |
+| **All 10,715 functions** | 3470 | 541 | 78 | 17 | 6609 |
 
 ### Vexx
 
@@ -75,8 +75,8 @@ read a second time, and all were right. That is a small sample, so expect some w
 |---|---:|---:|---:|---:|---:|
 | `FreeFollowCameraBehavior.cpp` | 35 | 9 | 2 |  | 17 |
 | `BlendedCamera.cpp` | 21 | 4 |  |  | 11 |
-| `ThirdPersonCamera.cpp` | 11 | 2 | 2 |  | 7 |
 | `JinxedCamera.cpp` | 28 | 6 | 4 |  | 12 |
+| `ThirdPersonCamera.cpp` | 13 | 2 |  |  | 7 |
 | `CameraPathBehavior.cpp` | 8 | 2 |  |  | 3 |
 | `CameraVectorBehavior.cpp` | 6 | 1 |  |  | 3 |
 | `LetterBoxBars.cpp` | 4 | 1 |  |  | 4 |
@@ -95,16 +95,15 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 ### Creatures
 
-23 of 36 files are finished.
+24 of 36 files are finished.
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `Creature.cpp` | 113 | 23 | 1 |  | 119 |
+| `Creature.cpp` | 113 | 23 |  |  | 120 |
 | `NavData.cpp` | 5 | 3 | 4 |  | 17 |
 | `Whisper.cpp` | 30 | 3 |  |  | 20 |
 | `Flymbee.cpp` | 10 | 4 | 3 |  | 24 |
 | `HobbleTrod.cpp` | 11 | 1 |  |  | 7 |
-| `VexxAI.cpp` | 12 |  | 4 |  | 15 |
 | `Sliph.cpp` | 28 | 1 |  |  | 64 |
 | `ShadowCreep.cpp` | 36 | 2 |  |  | 39 |
 | `BlastBug.cpp` | 19 | 2 |  |  | 6 |
@@ -132,7 +131,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
 | `PredefinedLinkEvents.cpp` | 203 | 30 | 4 |  | 71 |
-| `GameEvents.cpp` | 34 | 6 | 3 |  | 18 |
+| `GameEvents.cpp` | 34 | 6 |  |  | 21 |
 | `PredefinedLinkConditionals.cpp` | 33 | 4 |  |  | 12 |
 | `LinkEvent.cpp` | 23 | 2 |  |  | 11 |
 | `PredefinedLinkCauses.cpp` | 94 | 2 |  |  | 20 |

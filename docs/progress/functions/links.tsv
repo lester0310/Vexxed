@@ -75,7 +75,7 @@ partly	352	CVexxCountdownLinkEvent::StartTimer	StartTimer__23CVexxCountdownLinkE
 partly	1140	CRespawnGameLinkEvent::Apply	Apply__21CRespawnGameLinkEventCFP6CActorP6CActorP6CActor	main.cpp ChangeCreatures: `F` (at the start, or only out of view) is ignored; only creatures come back
 partly	472	CHudLinkEvent::Apply	Apply__13CHudLinkEventCFP6CActorP6CActorP6CActor	stage.cpp shows the bars; not 4 (hides the counters), nor LetterBoxOn and Off for the links of `admin`
 ported	408	CSpawnOnLevelReloadLinkEvent::Apply	Apply__28CSpawnOnLevelReloadLinkEventCFP6CActorP6CActorP6CActor	game/pickups.cpp: LeaveBehind, BringBack
-missing	612	CCommandLinkEvent::Apply	Apply__17CCommandLinkEventCFP6CActorP6CActorP6CActor	jcmd (1 use): a creature or Vexx walks to a place
+unneeded	612	CCommandLinkEvent::Apply	Apply__17CCommandLinkEventCFP6CActorP6CActorP6CActor	jcmd is used once, for Rex (castle_interior): he forgets the place, is in the mode return for a frame, and goes on to Vexx by his own rules, as in the port
 generated	40	__sinit_GameEvents_cpp	__sinit_GameEvents_cpp	
 ported	68	CLinkEventToApplyJinxAttackDamage::CLinkEventToApplyJinxAttackDamage	__ct__33CLinkEventToApplyJinxAttackDamageFv	src/files/links.cpp
 ported	112	CLinkEventToApplyJinxAttackDamage::ParseProperty	ParseProperty__33CLinkEventToApplyJinxAttackDamageFR15CTextFileParser	src/files/links.cpp
@@ -112,8 +112,8 @@ ported	128	CSpawnOnLevelReloadLinkEvent::ParseProperty	ParseProperty__28CSpawnOn
 unneeded	60	CLinkEventToCheckSavedHearts::CLinkEventToCheckSavedHearts	__ct__28CLinkEventToCheckSavedHeartsFv	no level uses it (docs/notes/links.md)
 unneeded	40	CLinkEventToCheckSavedHearts::Apply	Apply__28CLinkEventToCheckSavedHeartsCFP6CActorP6CActorP6CActor	no level uses it (docs/notes/links.md)
 unneeded	92	CLinkEventToCheckSavedHearts::ParseProperty	ParseProperty__28CLinkEventToCheckSavedHeartsFR15CTextFileParser	no level uses it (docs/notes/links.md)
-missing	72	CCommandLinkEvent::CCommandLinkEvent	__ct__17CCommandLinkEventFv	jcmd (1 use): a creature or Vexx walks to a place
-missing	92	CCommandLinkEvent::ParseProperty	ParseProperty__17CCommandLinkEventFR15CTextFileParser	jcmd (1 use): a creature or Vexx walks to a place
+unneeded	72	CCommandLinkEvent::CCommandLinkEvent	__ct__17CCommandLinkEventFv	jcmd is used once, for Rex (castle_interior): he forgets the place, is in the mode return for a frame, and goes on to Vexx by his own rules, as in the port
+unneeded	92	CCommandLinkEvent::ParseProperty	ParseProperty__17CCommandLinkEventFR15CTextFileParser	jcmd is used once, for Rex (castle_interior): he forgets the place, is in the mode return for a frame, and goes on to Vexx by his own rules, as in the port
 replaced	60	CVexxLevelEvent::CVexxLevelEvent	__ct__15CVexxLevelEventFv	files only ask for new levels (1), and the port always loads them new
 replaced	128	CVexxLevelEvent::Apply	Apply__15CVexxLevelEventCFP6CActorP6CActorP6CActor	files only ask for new levels (1), and the port always loads them new
 replaced	92	CVexxLevelEvent::ParseProperty	ParseProperty__15CVexxLevelEventFR15CTextFileParser	files only ask for new levels (1), and the port always loads them new

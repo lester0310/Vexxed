@@ -259,7 +259,7 @@ partly	120	CCreature::CheckRetreatTarget	CheckRetreatTarget__9CCreatureFR6CActor
 partly	236	CCreature::ParseProperty	ParseProperty__9CCreatureFR15CTextFileParser	not read: vva, vvai, lear, pahdi, crdv, ctav, cmup, cmdp, cpsi; read but not used: carut, catut, coad, coar, coao
 replaced	76	CCreature::TargetPlayer	TargetPlayer__9CCreatureFP6CActor	Creature::m_aim, FollowPrey
 small	8	CCreature::CanCrossNavigationLink	CanCrossNavigationLink__9CCreatureCFRC8CNavLinki	
-missing	96	CCreature::CommandCreatureToPosition	CommandCreatureToPosition__9CCreatureFRC7vector3	the event jcmd sends a creature to a place (used once)
+unneeded	96	CCreature::CommandCreatureToPosition	CommandCreatureToPosition__9CCreatureFRC7vector3	jcmd is used once, for Rex (castle_interior): he forgets the place, is in the mode return for a frame, and goes on to Vexx by his own rules, as in the port
 ported	44	CCreature::TurningSpeed	TurningSpeed__9CCreatureCFv	src/creatures/creature.cpp
 ported	44	CCreature::PitchingSpeed	PitchingSpeed__9CCreatureCFv	src/creatures/creature_swimmers.cpp (PitchToAim)
 ported	44	CCreature::MovingSpeed	MovingSpeed__9CCreatureCFv	src/creatures/creature.cpp
@@ -1014,8 +1014,8 @@ ported	100	Trajectory::FindLaunchForTime	FindLaunchForTime__10TrajectoryFR7vecto
 ported	316	CBaseVexxAI::Update	Update__11CBaseVexxAIFf	src/game/ring_game.cpp (Think, ChooseWay, presses)
 ported	240	CBaseVexxAI::NavigateToTarget	NavigateToTarget__11CBaseVexxAIFRC7vector3	src/game/ring_game.cpp (Think, ChooseWay, presses)
 ported	724	CBaseVexxAI::Pathfind	Pathfind__11CBaseVexxAIFRC7vector3	src/game/ring_game.cpp (Think, ChooseWay, presses)
-missing	516	CVexxCinemaAI::Update	Update__13CVexxCinemaAIFf	Vexx walks by himself to a place that a link names (jcmd, used once)
-missing	220	CVexxCinemaAI::CVexxCinemaAI	__ct__13CVexxCinemaAIFv	Vexx walks by himself to a place that a link names (jcmd, used once)
+unneeded	516	CVexxCinemaAI::Update	Update__13CVexxCinemaAIFf	jcmd is used once, for Rex (castle_interior): he forgets the place, is in the mode return for a frame, and goes on to Vexx by his own rules, as in the port
+unneeded	220	CVexxCinemaAI::CVexxCinemaAI	__ct__13CVexxCinemaAIFv	jcmd is used once, for Rex (castle_interior): he forgets the place, is in the mode return for a frame, and goes on to Vexx by his own rules, as in the port
 ported	600	CVexxJumpingCinemaAI::Update	Update__20CVexxJumpingCinemaAIFf	main.cpp: RunVexx
 ported	212	CVexxJumpingCinemaAI::CVexxJumpingCinemaAI	__ct__20CVexxJumpingCinemaAIFv	src/main.cpp (MakePlayerRunAI)
 ported	1280	CVexxYabuCinemaAI::Update	Update__17CVexxYabuCinemaAIFf	main.cpp: RunVexx
@@ -1035,8 +1035,8 @@ ported	176	CBaseVexxAI::MoveTo	MoveTo__11CBaseVexxAIFRC7vector3	src/game/ring_ga
 ported	188	CBaseVexxAI::CBaseVexxAI	__ct__11CBaseVexxAIFUi	src/game/ring_game.cpp (Think, ChooseWay, presses)
 small	8	CBaseVexxAI::CanCrossNavigationLink	CanCrossNavigationLink__11CBaseVexxAICFRC8CNavLinki	
 generated	152	CVexxCinemaAI::~CVexxCinemaAI	__dt__13CVexxCinemaAIFv	
-missing	132	CVexxCinemaAI::MakeAI	MakeAI__13CVexxCinemaAIFP13CPlayerObjectP6CActor	Vexx walks by himself to a place that a link names (jcmd, used once)
-missing	148	CVexxCinemaAI::MakeAI	MakeAI__13CVexxCinemaAIFP13CPlayerObjectRC7vector3	Vexx walks by himself to a place that a link names (jcmd, used once)
+unneeded	132	CVexxCinemaAI::MakeAI	MakeAI__13CVexxCinemaAIFP13CPlayerObjectP6CActor	jcmd is used once, for Rex (castle_interior): he forgets the place, is in the mode return for a frame, and goes on to Vexx by his own rules, as in the port
+unneeded	148	CVexxCinemaAI::MakeAI	MakeAI__13CVexxCinemaAIFP13CPlayerObjectRC7vector3	jcmd is used once, for Rex (castle_interior): he forgets the place, is in the mode return for a frame, and goes on to Vexx by his own rules, as in the port
 generated	152	CVexxJumpingCinemaAI::~CVexxJumpingCinemaAI	__dt__20CVexxJumpingCinemaAIFv	
 ported	168	CVexxJumpingCinemaAI::MakeAI	MakeAI__20CVexxJumpingCinemaAIFP13CPlayerObjectP6CActor	src/main.cpp (MakePlayerRunAI)
 generated	152	CVexxYabuCinemaAI::~CVexxYabuCinemaAI	__dt__17CVexxYabuCinemaAIFv	

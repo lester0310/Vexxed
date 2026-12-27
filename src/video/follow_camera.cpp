@@ -138,6 +138,10 @@ void FollowCamera::GoThrough(const Matrix& through, const Vector& middle, const 
   m_ahead = Transform(through, m_ahead) - Transform(through, {});
   m_pull = {};
   m_rift = Rift{middle, front};
+  // SetupAdjustingForPortalSettlingState in ThirdPersonCamera.cpp. The original draws the side; here it is that where the camera is.
+  constexpr float kBeside = 0.7f, kInFront = 0.8f;
+  const Vector side = Direction(Cross({0, 1, 0}, front), {1, 0, 0});
+  m_settling = Settling{m_place, middle + front * kInFront + side * (Dot(m_place - middle, side) < 0 ? -kBeside : kBeside)};
 }
 
 // ResetFollowCoordinates
@@ -147,6 +151,7 @@ void FollowCamera::GoOnFrom(const Vector& place) {
   eye = m_place = place;
   m_room = Length(place - lookAt);
   m_rift.reset();
+  m_settling.reset();
 }
 
 float FollowCamera::Yaw() const { return std::atan2(eye[0] - lookAt[0], eye[2] - lookAt[2]); }
@@ -183,6 +188,18 @@ void FollowCamera::Step(const SolidWorld& world, const Vector& target, const Vec
   lookAt = m_look + m_pull;
   if (m_wishes.stands)
     return;
+  if (m_settling) { // AdvancePortalSettlingState
+    constexpr float kSettles = 0.9f;
+    m_settling->time += kStep;
+    const float part = (1 - std::cos(std::min(m_settling->time / kSettles, 1.0f) * kPi)) / 2;
+    eye = m_place = m_settling->from + (m_settling->to - m_settling->from) * part;
+    m_room = Length(eye - target);
+    if (part >= 1) {
+      m_settling.reset();
+      m_rift.reset();
+    }
+    return;
+  }
 
   // The height that the player wants. CalculateUserDesiredYOffset
   constexpr float kHeightSpeed = 10, kLowest = -3.3f, kHighest = 5, kHeightForDegree = 0.06f;

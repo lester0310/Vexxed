@@ -299,7 +299,7 @@ ported	192	CScreenShake::Initialize	Initialize__12CScreenShakeFfUiUiffffff	src/g
 # ThirdPersonCamera.cpp
 partly	1000	CThirdPersonCamera::SetPositionWhenFocusActorThroughPortal	SetPositionWhenFocusActorThroughPortal__18CThirdPersonCameraFf	original waits before the rift and flies through it (0.7 s and 0.6 s); port carries the camera with him
 ported	380	CThirdPersonCamera::HandlePortalCrossed	HandlePortalCrossed__18CThirdPersonCameraFP7CPortalP6CActor	FollowCamera::GoThrough and src/player/play.cpp
-missing	416	CThirdPersonCamera::AdvancePortalSettlingState	AdvancePortalSettlingState__18CThirdPersonCameraFf	after a rift the camera needs 0.9 s to come to its place behind him
+ported	416	CThirdPersonCamera::AdvancePortalSettlingState	AdvancePortalSettlingState__18CThirdPersonCameraFf	video/follow_camera.cpp: Step
 partly	496	CThirdPersonCamera::ActorCrossedPortal	ActorCrossedPortal__18CThirdPersonCameraFP6CActorP7CPortalP6CActor	going back at once through the rift, and other objects than Vexx
 ported	328	CThirdPersonCamera::FocusActorPosition	FocusActorPosition__18CThirdPersonCameraCFv	src/video/follow_camera.cpp
 ported	376	CThirdPersonCamera::FocusActorTrackingPosition	FocusActorTrackingPosition__18CThirdPersonCameraFv	src/video/follow_camera.cpp
@@ -317,7 +317,7 @@ ported	300	CThirdPersonCamera::SetFocusActor	SetFocusActor__18CThirdPersonCamera
 small	32	CThirdPersonCamera::Setup	Setup__18CThirdPersonCameraFv	
 ported	224	CThirdPersonCamera::Update	Update__18CThirdPersonCameraFf	src/video/follow_camera.cpp
 ported	80	CThirdPersonCamera::ResetFollowCoordinates	ResetFollowCoordinates__18CThirdPersonCameraFi	src/video/follow_camera.cpp
-missing	224	CThirdPersonCamera::SetupAdjustingForPortalSettlingState	SetupAdjustingForPortalSettlingState__18CThirdPersonCameraFRC6CActor	after a rift the camera needs 0.9 s to come to its place behind him
+ported	224	CThirdPersonCamera::SetupAdjustingForPortalSettlingState	SetupAdjustingForPortalSettlingState__18CThirdPersonCameraFRC6CActor	video/follow_camera.cpp: GoThrough; the side is not drawn by chance, but is that where the camera is
 ported	96	CThirdPersonCamera::UserTakingControlOfCamera	UserTakingControlOfCamera__18CThirdPersonCameraFv	src/video/follow_camera.cpp
 # view.cpp
 replaced	896	Clean	Clean	src/video/camera.cpp makes the view matrices

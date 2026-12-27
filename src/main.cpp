@@ -582,6 +582,7 @@ struct Scene {
     std::size_t object = 0;                      // the rift here; several can lead to the same place
     std::optional<vexxed::Matrix> through;       // from this level to it
     std::optional<vexxed::RiftSurface> surface;  // of the other side
+    vexxed::Vector place{}; // of the rift, in the other level
     vexxed::RiftCut cut;
     vexxed::RiftCut cutHere;                     // of this level, without what is behind the rift
     bool isNew = true;                           // it was not drawn yet
@@ -4211,6 +4212,8 @@ void OpenRift(Scene& scene, const Options& options, bool waits) {
   const vexxed::Vector middle = scene.opening->corners[0], back = scene.opening->front * -1; // any point of its surface
   const vexxed::Vector there = vexxed::Transform(*behind->through, middle), front = Direction(vexxed::Transform(*behind->through, middle + back) - there, {0, 0, 1});
   behind->surface = vexxed::RiftSurface{there, front};
+  const vexxed::Matrix& place = scene.opening->place;
+  behind->place = vexxed::Transform(*behind->through, {place[0][3], place[1][3], place[2][3]});
   behind->cut = vexxed::RiftCut(behind->scene->level, *behind->surface);
   behind->cutHere = vexxed::RiftCut(scene.level, {middle, back * -1});
 }
@@ -4235,7 +4238,7 @@ std::unique_ptr<Scene> GoThroughRift(const Scene::Door& door, Options& options, 
   next->hub.Prepare(options.level, values);
   for (const auto& [key, value] : values)
     next->reactions->Links().SetSaved(key.first, key.second, value);
-  next->vexx->play.GoThrough(before.vexx->play, *behind.through, behind.surface->middle, behind.surface->front);
+  next->vexx->play.GoThrough(before.vexx->play, *behind.through, behind.place, behind.surface->front);
   next->cameFrom = behind.surface;
   next->cut = std::move(behind.cut);
   if (before.opening && before.opening->way.level == door.level)

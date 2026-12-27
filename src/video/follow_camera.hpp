@@ -86,7 +86,7 @@ public:
   // platform would drag it to his side, and it would be under the floor of a fast lift.
   void Carry(const Vector& movement);
 
-  // The target has gone through a rift into another level, and the camera follows: `through` leads there. The rift is at `middle`,
+  // The target has gone through a rift into another level, and the camera follows: `through` leads there. The rift is at `middle`, the place of its object,
   // and `front` (length 1) is where the target came out. Walls behind the rift do not stop the camera on its way.
   void GoThrough(const Matrix& through, const Vector& middle, const Vector& front);
 
@@ -128,6 +128,11 @@ private:
   Vector m_look{}, m_pull{};    // where it would look without kept objects, and what they add
   float m_pullWeight = 0, m_extra = 0; // `m_extra`: how much farther away it is because of them
   std::optional<Rift> m_rift;   // that it still has to go through
+  struct Settling { // on its way to a place beside the rift
+    Vector from, to;
+    float time = 0; // seconds
+  };
+  std::optional<Settling> m_settling;
   Vector m_place{};             // where it would be without walls
   float m_room = kDistance;     // how far from the target the walls let it be
   float m_turnSpeed = 0;

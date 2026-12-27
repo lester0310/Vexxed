@@ -196,6 +196,9 @@ static void TestCameraInRift() {
   wall.Place(wall.AddMesh(mesh), kNoChange);
   camera.Step(wall, {100, 1, 0}, {}, {});
   CHECK(camera.eye[2] > 3);
+  for (int i = 1; i < 54; ++i)
+    camera.Step(wall, {100, 1, -4}, {}, {});
+  CHECK(std::fabs(std::fabs(camera.eye[0] - 100) - 0.7f) < 0.01f && std::fabs(camera.eye[2] + 0.3f) < 0.01f); // beside the rift
   FollowCamera other;
   other.Start({100, 1, 0}, 0);
   other.Step(wall, {100, 1, 0}, {}, {});
