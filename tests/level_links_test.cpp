@@ -315,6 +315,19 @@ static void TestAskingWhereItIs() {
   }
 }
 
+// A link can ask for the own value of another object.
+static void TestAskingAnother() {
+  Scene scene;
+  scene.Add({LinkOf(Cause("Entered", {Value("types", 8)}), {Event("lc_iv", {Value("targetid", 2), Value("lcg", 1), Value("c", 0), Value("v1", 7)}), Sound()})}, "BoxRegion");
+  scene.Add({LinkOf(Cause("Setup"), {Event("InstV.", {Value("v", 7)})})});
+  scene.AddVexx();
+  scene.vexx.middle = {0, 0, 9};
+  scene.Step(0.1f, 2);
+  scene.vexx.middle = {};
+  scene.Step();
+  CHECK(scene.log.sounds[1] == 1);
+}
+
 // The camera comes out of one water. Its links end what it looks like under water only if it is not in another one.
 static void TestCameraLeavesWater() {
   for (const bool isInOther : {false, true}) {
@@ -839,6 +852,7 @@ int main() {
   TestCameraInRegion();
   TestLake();
   TestAskingVexx();
+  TestAskingAnother();
   TestAskingWhereItIs();
   TestCameraLeavesWater();
   TestShowingVexx();

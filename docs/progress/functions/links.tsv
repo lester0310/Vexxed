@@ -353,7 +353,7 @@ unneeded	220	CControllerLinkConditional::IsTrue	IsTrue__26CControllerLinkConditi
 ported	252	MinutesInHHMM	MinutesInHHMM__FPCc	src/game/level_links.cpp
 ported	440	CTimeOfDayLinkConditional::ParseProperty	ParseProperty__25CTimeOfDayLinkConditionalFR15CTextFileParser	src/files/links.cpp
 ported	492	CTimeOfDayLinkConditional::IsTrue	IsTrue__25CTimeOfDayLinkConditionalCFR6CActorP6CActorP6CActor	src/game/level_links.cpp
-partly	476	CInstanceValueLinkConditional::IsTrue	IsTrue__29CInstanceValueLinkConditionalCFR6CActorP6CActorP6CActor	level_links.cpp Holds: asks the value of the object with the link, not of the target
+ported	476	CInstanceValueLinkConditional::IsTrue	IsTrue__29CInstanceValueLinkConditionalCFR6CActorP6CActorP6CActor	src/game/level_links.cpp Holds
 ported	556	CLevelLinkConditional::IsTrue	IsTrue__21CLevelLinkConditionalCFR6CActorP6CActorP6CActor	level_links.cpp Holds: whether the level is there, the only test that files ask for
 ported	40	CActorModeLinkConditional::Make	Make__25CActorModeLinkConditionalFv	src/files/links.cpp
 ported	40	CActorGroundLinkConditional::Make	Make__27CActorGroundLinkConditionalFv	src/files/links.cpp

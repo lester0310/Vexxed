@@ -1087,7 +1087,7 @@ std::optional<bool> LevelLinks::Holds(std::size_t self, const LinkCondition& con
     case ConditionKind::TimeOfDay:
       return TestDay(values, m_minute < 0 ? static_cast<int>(m_day * kDayMinutes) : m_minute);
     case ConditionKind::InstanceValue:
-      return TestInteger(test, InstanceValue(self), first, second);
+      return TestInteger(test, InstanceValue(target), first, second);
     case ConditionKind::Language:
       return HoldsForConsole(condition);
     case ConditionKind::Ground: {
