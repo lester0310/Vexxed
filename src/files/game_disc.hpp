@@ -14,6 +14,7 @@ namespace vexxed {
 
 class GameDisc {
 public:
+  static constexpr char kGameId[] = "GJXP51";
   static constexpr char kArchive[] = "supertree0.tre";
 
   // Opens a disc image and checks that it is the European GameCube version of Vexx. If `path`, in UTF-8, is a folder, its files are

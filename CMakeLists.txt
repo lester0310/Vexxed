@@ -75,12 +75,29 @@ add_library(vexxed_disc STATIC src/files/game_disc.cpp src/movies/movies.cpp)
 vexxed_target(vexxed_disc)
 target_link_libraries(vexxed_disc PUBLIC vexxed_archive PRIVATE aurora::dvd)
 
+# First-run setup uses the same nod and SDL libraries as the disc reader.
+add_library(vexxed_installer STATIC src/installer/installer.cpp)
+vexxed_target(vexxed_installer)
+target_link_libraries(vexxed_installer PRIVATE aurora::dvd)
+if (WIN32)
+  target_link_libraries(vexxed_installer PRIVATE bcrypt)
+elseif (NOT APPLE)
+  find_package(OpenSSL REQUIRED COMPONENTS Crypto)
+  target_link_libraries(vexxed_installer PRIVATE OpenSSL::Crypto)
+endif ()
+
+set(setup_art "${CMAKE_CURRENT_BINARY_DIR}/installer_art.cpp")
+add_custom_command(OUTPUT "${setup_art}"
+  COMMAND "${CMAKE_COMMAND}" "-Doutput=${setup_art}" -P "${CMAKE_CURRENT_SOURCE_DIR}/src/installer/embed.cmake"
+  DEPENDS src/installer/embed.cmake src/installer/gate.png src/installer/controls.png VERBATIM)
+
 # The game
 add_executable(vexxed src/main.cpp src/audio/sound_output.cpp src/input/camera_input.cpp src/menu/graphics_screen.cpp src/menu/hud.cpp src/menu/loading_screen.cpp src/menu/menu_screen.cpp src/menu/menus.cpp src/menu/stage.cpp src/movies/movie_screen.cpp src/video/camera.cpp src/video/character.cpp src/video/creature_things.cpp src/video/fog.cpp src/video/lights.cpp src/video/level_reactions.cpp src/video/material.cpp src/video/model.cpp src/video/shadow.cpp
   src/video/particle_effects.cpp src/video/picture.cpp src/video/picture_effects.cpp src/video/hit_looks.cpp src/video/live_picture.cpp src/video/rift.cpp src/video/screenshot.cpp src/video/text.cpp)
+target_sources(vexxed PRIVATE src/installer/screen.cpp "${setup_art}")
 vexxed_target(vexxed)
 target_compile_definitions(vexxed PRIVATE VEXXED_VERSION="${PROJECT_VERSION}")
-target_link_libraries(vexxed PRIVATE vexxed_disc aurora::core aurora::gx aurora::main aurora::mtx aurora::pad aurora::vi)
+target_link_libraries(vexxed PRIVATE vexxed_installer vexxed_disc aurora::core aurora::gx aurora::main aurora::mtx aurora::pad aurora::vi)
 
 # Lists, checks and extracts the files of a disc image
 add_executable(vexxed-files src/tools/files_main.cpp)
@@ -95,7 +112,7 @@ if (VEXXED_GAME_CODE)
 endif ()
 
 enable_testing()
-foreach (test game_folder hot_air performance transitions water_surface region_push sharp_words graphics_settings control_settings mods cheats countdowns rumble ring_game tile_game generators posture level_name hit_flash picture_effects platforms tree_archive texture film font game_text model character animation level flying_camera follow_camera collision movement powers claw_fire ground_blast poles water frame_times view_area sound particles formula particle_world trail expression face mixer sound_player level_music vexx_sounds links link_runner level_effects level_links machines level_sounds screen_flash sky level_fog level_lights shadows input_script camera_path material_steps creatures creature_kinds hud_items pickups saved_games settings messages camera_shots sensors level_menus hub widgets text_iterator movie_picture movie_file movie_player movies sound_queue)
+foreach (test installer game_folder hot_air performance transitions water_surface region_push sharp_words graphics_settings control_settings mods cheats countdowns rumble ring_game tile_game generators posture level_name hit_flash picture_effects platforms tree_archive texture film font game_text model character animation level flying_camera follow_camera collision movement powers claw_fire ground_blast poles water frame_times view_area sound particles formula particle_world trail expression face mixer sound_player level_music vexx_sounds links link_runner level_effects level_links machines level_sounds screen_flash sky level_fog level_lights shadows input_script camera_path material_steps creatures creature_kinds hud_items pickups saved_games settings messages camera_shots sensors level_menus hub widgets text_iterator movie_picture movie_file movie_player movies sound_queue)
   add_executable(${test}_test tests/${test}_test.cpp)
   vexxed_target(${test}_test)
   target_link_libraries(${test}_test PRIVATE vexxed_archive)
@@ -105,10 +122,11 @@ find_package(Threads REQUIRED)
 target_link_libraries(mixer_test PRIVATE Threads::Threads)
 target_link_libraries(movies_test PRIVATE vexxed_disc)
 target_link_libraries(game_folder_test PRIVATE vexxed_disc)
+target_link_libraries(installer_test PRIVATE vexxed_installer)
 
 # Windows: put Aurora's DLLs next to the programs
 if (WIN32)
-  set(programs vexxed vexxed-files)
+  set(programs vexxed vexxed-files installer_test)
   if (VEXXED_GAME_CODE)
     list(APPEND programs vexxed-compare)
   endif ()

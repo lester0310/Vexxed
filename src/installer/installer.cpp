@@ -1,0 +1,300 @@
+#include "installer.hpp"
+#include "release.hpp"
+#include "sha1.hpp"
+
+#include <SDL3/SDL_stdinc.h>
+#include <nod.h>
+
+#include <algorithm>
+#include <cstdio>
+#include <fstream>
+#include <memory>
+#include <stdexcept>
+#include <utility>
+#ifdef __linux__
+#include <fcntl.h>
+#endif
+
+namespace vexxed::installer {
+namespace fs = std::filesystem;
+namespace {
+
+using Bytes = std::vector<std::uint8_t>;
+using Handle = std::unique_ptr<NodHandle, decltype(&nod_free)>;
+constexpr std::uint32_t kChunk = 1024 * 1024;
+
+void Require(bool ok, const char* message) {
+  if (!ok)
+    throw std::runtime_error(message);
+}
+
+std::uint32_t Big32(const std::uint8_t* p) {
+  return std::uint32_t{p[0]} << 24 | std::uint32_t{p[1]} << 16 | std::uint32_t{p[2]} << 8 | p[3];
+}
+
+// We own only a directory we created ourselves. Do not replace a folder
+// installed by another process, even if it appeared during verification.
+struct Staging {
+  fs::path path;
+  explicit Staging(const fs::path& game) : path(game.parent_path() / "game.partial") {
+    Require(fs::create_directory(path), "An installation is already in progress. If it stopped, move game.partial aside and retry.");
+  }
+  ~Staging() {
+    std::error_code ignored;
+    if (!path.empty())
+      fs::remove_all(path, ignored);
+  }
+  void Publish(const fs::path& game) {
+#if defined(_WIN32)
+    const bool ok = MoveFileW(path.c_str(), game.c_str()) != 0;
+#elif defined(__APPLE__)
+    const bool ok = renamex_np(path.c_str(), game.c_str(), RENAME_EXCL) == 0;
+#else
+    const bool ok = renameat2(AT_FDCWD, path.c_str(), AT_FDCWD, game.c_str(), RENAME_NOREPLACE) == 0;
+#endif
+    Require(ok, "Cannot finish setup. Check permissions and whether a game folder already exists.");
+    path.clear();
+  }
+};
+
+Handle OpenFile(NodHandle* partition, const File& file) {
+  NodNodeKind kind{};
+  std::uint32_t size = 0;
+  const auto index = nod_partition_find_file(partition, file.path, &kind, &size);
+  NodHandle* raw = nullptr;
+  Require(index != NOD_FST_STOP && kind == NOD_NODE_KIND_FILE && size == file.size &&
+              nod_partition_open_file(partition, index, &raw) == NOD_RESULT_OK,
+          "A required file is missing or has the wrong size. Try a complete GJXP51 image.");
+  return Handle(raw, nod_free);
+}
+
+class Extraction {
+  const std::stop_token m_stop;
+  const std::function<void(Progress)>& m_report;
+  Bytes m_chunk = Bytes(kChunk);
+  Progress m_progress;
+  std::uint64_t m_done = 0;
+
+  void CheckStop() const {
+    if (m_stop.stop_requested())
+      throw std::runtime_error("Setup canceled.");
+  }
+
+  // Keep a single progress bar across hashing, copying and checking the staged files.
+  void Advance(Step step, std::uint32_t bytes, std::uint64_t total = kTotal) {
+    CheckStop();
+    m_done += bytes;
+    const int percent = step == Step::Disc ? int(35 * m_done / total)
+                      : step == Step::Verify ? 85 + int(15 * m_done / total)
+                                             : 35 + int(50 * m_done / total);
+    if (step != m_progress.step || percent != m_progress.percent) {
+      m_progress.step = step;
+      m_progress.percent = percent;
+      m_report(m_progress);
+    }
+  }
+
+  void Read(NodHandle* file, std::uint8_t* out, std::uint32_t size) const {
+    while (size) {
+      CheckStop();
+      const auto n = nod_read(file, out, size);
+      Require(n > 0, "Could not read the disc image. Check the file and try again.");
+      out += n;
+      size -= static_cast<std::uint32_t>(n);
+    }
+  }
+
+  void CheckDisc(NodHandle* disc) {
+    const auto size = nod_disc_size(disc);
+    Require(size && nod_seek(disc, 0, SEEK_SET) == 0, "Could not read the GameCube disc.");
+    Sha1 hash;
+    while (m_done < size) {
+      const auto n = static_cast<std::uint32_t>(std::min<std::uint64_t>(kChunk, size - m_done));
+      Read(disc, m_chunk.data(), n);
+      hash.Add(m_chunk.data(), n);
+      Advance(Step::Disc, n, size);
+    }
+    m_progress.mismatch = hash.Finish() != kDiscSha1;
+    m_report(m_progress);
+    m_done = 0;
+  }
+
+  void Copy(NodHandle* file, const fs::path& path, const File& spec, const Bytes& table) {
+    std::ofstream output;
+    output.exceptions(std::ios::failbit | std::ios::badbit);
+    output.open(path, std::ios::binary);
+    const Step step = spec.sha1 ? Step::Movies : Step::Archive;
+    std::uint32_t at = 0;
+    const auto write = [&](const std::uint8_t* data, std::uint32_t n) {
+      output.write(reinterpret_cast<const char*>(data), n);
+      at += n;
+      Advance(step, n);
+    };
+    const auto copyTo = [&](std::uint32_t end) {
+      while (at < end) {
+        const auto n = std::min(kChunk, end - at);
+        Read(file, m_chunk.data(), n);
+        write(m_chunk.data(), n);
+      }
+    };
+    if (step == Step::Archive) {
+      // The input is already past the validated table. Seek over the excluded
+      // bytes in the source, so they cannot reach even the temporary file.
+      write(table.data(), kTableSize);
+      copyTo(kSkip);
+      constexpr auto resume = kSkip + kSkipSize;
+      Require(nod_seek(file, resume, SEEK_SET) == resume, "Could not safely copy game data.");
+      std::fill_n(m_chunk.begin(), kSkipSize, 0);
+      write(m_chunk.data(), kSkipSize);
+    }
+    copyTo(spec.size);
+    output.close();
+  }
+
+  void Verify(const fs::path& root, const File& spec, const Bytes& table, const std::vector<TreeArchive::Entry>& entries) {
+    const auto path = root / spec.path;
+    Require(fs::file_size(path) == spec.size, "An installed file has the wrong size.");
+    std::ifstream input(path, std::ios::binary);
+    const auto scan = [&](std::uint32_t length, auto consume) {
+      while (length) {
+        const auto n = std::min(kChunk, length);
+        Require(bool(input.read(reinterpret_cast<char*>(m_chunk.data()), n)), "Cannot read the staged game files.");
+        consume(n);
+        Advance(Step::Verify, n);
+        length -= n;
+      }
+    };
+    if (spec.sha1) {
+      Sha1 hash;
+      scan(spec.size, [&](auto n) { hash.Add(m_chunk.data(), n); });
+      Require(hash.Finish() == spec.sha1, "A movie failed its SHA-1 check. Try another disc image.");
+      return;
+    }
+    scan(kTableSize, [&](auto) {
+      Require(std::equal(table.begin(), table.end(), m_chunk.begin()), "The archive table changed.");
+    });
+    for (const auto& entry : entries) {
+      std::uint32_t crc = 0;
+      scan(entry.length, [&](auto n) {
+        if (entry.IsPrivate())
+          Require(std::all_of(m_chunk.begin(), m_chunk.begin() + n, [](auto b) { return b == 0; }), "Game data failed verification.");
+        else
+          crc = SDL_crc32(crc, m_chunk.data(), n);
+      });
+      Require(entry.IsPrivate() || crc == entry.dataCrc, "A game file failed its CRC-32 check. Try another disc image.");
+    }
+  }
+
+public:
+  Extraction(std::stop_token stop, const std::function<void(Progress)>& report) : m_stop(stop), m_report(report) {}
+
+  void Run(const std::string& image, const fs::path& game) {
+    CheckStop();
+    constexpr auto wrongDisc = "Choose the European GameCube version of Vexx (GJXP51).";
+    NodHandle* raw = nullptr;
+    NodDiscOptions options{};
+    options.preloader_threads = 2;
+    Require(nod_disc_open(image.c_str(), &options, &raw) == NOD_RESULT_OK, wrongDisc);
+    Handle disc(raw, nod_free);
+    NodDiscHeader header{};
+    Require(nod_disc_header(disc.get(), &header) == NOD_RESULT_OK && Big32(header.gcn_magic) == 0xC2339F3D &&
+                std::string_view(header.game_id, sizeof(header.game_id)) == GameDisc::kGameId, wrongDisc);
+
+    Require(!fs::exists(game), "The game folder is incomplete. Move it aside before reinstalling. No files were replaced.");
+    Require(fs::space(game.parent_path()).available >= kTotal, "Free at least 1.17 GB and try again.");
+    Staging staging(game);
+    CheckDisc(disc.get());
+    raw = nullptr;
+    Require(nod_disc_open_partition_kind(disc.get(), NOD_PARTITION_KIND_DATA, nullptr, &raw) == NOD_RESULT_OK,
+            "The game partition could not be opened.");
+    Handle partition(raw, nod_free);
+    auto archive = OpenFile(partition.get(), kArchive);
+    Bytes table(kTableSize);
+    Read(archive.get(), table.data(), kTableSize);
+    const auto entries = ReadTable(table);
+
+    Copy(archive.get(), staging.path / kArchive.path, kArchive, table);
+    fs::create_directories(staging.path / "Data" / "Videos");
+    for (const auto& movie : kMovies) {
+      auto file = OpenFile(partition.get(), movie);
+      Copy(file.get(), staging.path / movie.path, movie, table);
+    }
+    m_done = 0;
+    Verify(staging.path, kArchive, table, entries);
+    for (const auto& movie : kMovies)
+      Verify(staging.path, movie, table, entries);
+    CheckStop();
+    staging.Publish(game);
+  }
+};
+} // namespace
+
+// TreeArchive deliberately hides the excluded entry, so read the raw table
+// before any output. Sort by offset for sequential verification.
+std::vector<TreeArchive::Entry> ReadTable(const Bytes& table) {
+  constexpr auto invalid = "The game archive does not match the supported GJXP51 layout.";
+  Require(table.size() == kTableSize && Big32(table.data()) == (kTableSize - 4) / 16, invalid);
+  std::vector<TreeArchive::Entry> entries;
+  for (std::size_t i = 4; i < table.size(); i += 16) {
+    const auto p = table.data() + i;
+    TreeArchive::Entry entry{Big32(p), Big32(p + 4), Big32(p + 8), Big32(p + 12)};
+    Require(entries.empty() || entries.back().nameCrc <= entry.nameCrc, invalid);
+    entries.push_back(entry);
+  }
+  std::sort(entries.begin(), entries.end(), [](const auto& a, const auto& b) {
+    return a.offset != b.offset ? a.offset < b.offset : a.length < b.length;
+  });
+  std::uint32_t pos = kTableSize;
+  unsigned matches = 0;
+  for (const auto& entry : entries) {
+    Require(entry.offset == pos && entry.length <= kArchive.size - pos, invalid);
+    if (entry.IsPrivate()) {
+      Require(entry.offset == kSkip && entry.length == kSkipSize, invalid);
+      ++matches;
+    }
+    pos += entry.length;
+  }
+  Require(pos == kArchive.size && matches == 1, invalid);
+  return entries;
+}
+
+// Startup checks only metadata, the table, and the zeroed range. The full
+// checksums were checked before publication and the game checks files on read.
+bool Installed(const fs::path& game) {
+  std::error_code ec;
+  const auto present = [&](const File& file) {
+    const auto path = game / file.path;
+    return fs::is_regular_file(path, ec) && fs::file_size(path, ec) == file.size;
+  };
+  if (!present(kArchive) || !std::all_of(kMovies.begin(), kMovies.end(), present))
+    return false;
+  std::ifstream archive(game / kArchive.path, std::ios::binary);
+  Bytes data(kTableSize);
+  if (!archive.read(reinterpret_cast<char*>(data.data()), kTableSize))
+    return false;
+  try {
+    ReadTable(data);
+  } catch (const std::runtime_error&) {
+    return false;
+  }
+  data.resize(kSkipSize);
+  archive.seekg(kSkip);
+  return archive.read(reinterpret_cast<char*>(data.data()), kSkipSize) &&
+         std::all_of(data.begin(), data.end(), [](auto b) { return b == 0; });
+}
+
+std::string Install(const std::string& image, const fs::path& game, std::stop_token stop,
+                    const std::function<void(Progress)>& report) {
+  try {
+    Extraction(stop, report).Run(image, game);
+    return {};
+  } catch (const fs::filesystem_error&) {
+    return "Check the permissions and available space in Vexxed's data folder.";
+  } catch (const std::ios_base::failure&) {
+    return "Could not write game data. Check free space and permissions.";
+  } catch (const std::exception& e) {
+    return e.what();
+  }
+}
+
+} // namespace vexxed::installer

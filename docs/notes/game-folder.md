@@ -1,13 +1,13 @@
 # The game's files for an installed Vexxed
 
-Vexxed reads the game from the player's own disc image, or from a folder with six files of it. An installer can make this folder, so the image is not
-needed afterwards. `src/files/game_disc.cpp` reads both.
+The first-run screen is part of `vexxed`. No launcher, downloaded game files or separate installation command is needed.
 
-## Which one is used
+## Startup
 
-1. The path on the command line: `vexxed "/path/to/image.rvz"` or `vexxed "/path/to/folder"`.
-2. Without a path, the folder `game` in Vexxed's data folder, if `supertree0.tre` is in it.
-3. Otherwise the window stays empty.
+1. An explicit image or folder path takes precedence and bypasses installation for this run.
+2. With no path, Vexxed checks the sizes of all six files, the archive table and the zeroed span in `game`.
+3. If the installation is missing or incomplete, Vexxed opens its disc picker. Select the image or drop it on the window.
+   Setup starts the game from the installed folder as soon as verification succeeds.
 
 | System | Folder |
 |---|---|
@@ -45,8 +45,18 @@ writes zeros over it:
 - Zeros go over `length` bytes from `offset`, counted from the start of the archive. The list and the size do not change. Vexxed skips this entry.
 - So the copy has another checksum than the original. To check it, compare the size, then the CRC-32 of every other file with the list.
 
-## Not certain, or missing
+## Setup and recovery
 
-- Vexxed does not check in a folder that the files are from the European version. The installer must check the disc.
-- Vexxed has no installer of its own, and `vexxed-files extract` makes loose files, not this folder.
-- Only tried on macOS, with a folder made as described here: the title, a level, a movie, and a level that loads behind a rift.
+The installer reads the GameCube magic and disc ID, checks free space, and streams the unpacked disc through nod for SHA-1.
+A disc hash mismatch warns the player but allows extraction. Wrong IDs, unexpected archive layouts, failed entry CRCs and
+incorrect movie checksums stop setup. The installer checks each staged file before it publishes the folder.
+
+Cancel returns to disc selection and removes only the staging directory created by this run. Setup never replaces an existing
+folder. If an interrupted install left a stale `game.partial`, first make sure no setup is running and move that directory aside.
+For an incomplete installation, move only `game` aside and restart Vexxed. Leave the neighboring saves, mods, words and settings alone.
+
+## Testing
+
+`installer_test` runs synthetic checks with CTest. To exercise cancellation, installation and detection with your own verified
+disc, run `./build/release/installer_test orig/rom.rvz`. It creates a temporary destination. The first-run window, launch from
+the installed folder and movie startup have been exercised on macOS with an RVZ. Windows and Linux still need runtime verification.

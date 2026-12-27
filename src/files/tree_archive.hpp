@@ -31,6 +31,9 @@ public:
     std::uint32_t length;
     std::uint32_t nameCrc;
     std::uint32_t dataCrc;
+
+    // The reader skips this entry and the installer must zero its span.
+    bool IsPrivate() const { return nameCrc == 0x56531A03u || dataCrc == 0x5A83176Au; }
   };
 
   // Reads `size` bytes at `offset`. Returns false if that is not possible.

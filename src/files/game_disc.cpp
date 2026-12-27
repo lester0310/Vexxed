@@ -13,7 +13,6 @@
 namespace vexxed {
 namespace {
 
-constexpr char kGameId[] = "GJXP51";
 constexpr std::uint32_t kSector = 32; // the DVD library reads whole blocks of 32 bytes, into aligned memory
 constexpr std::uint32_t kChunk = 1024 * 1024;
 
