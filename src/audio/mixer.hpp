@@ -55,6 +55,7 @@ public:
   void SetPitch(Voice voice, float pitch);
   void SetVolume(SoundInfo::Category category, float volume);
   void SetVolume(float volume); // of everything
+  void Hush(bool isHushed) { m_isHushed.store(isHushed, std::memory_order_relaxed); } // the same, but for the links of a level
   void SetPaused(bool isPaused) { m_isPaused.store(isPaused, std::memory_order_relaxed); }
   void SetMono(bool isMono) { m_isMono.store(isMono, std::memory_order_relaxed); } // the same sound left and right
   std::size_t CountPlaying() const;
@@ -107,7 +108,7 @@ private:
   std::array<Slot, kSlots> m_slots;
   std::array<std::atomic<float>, kCategories> m_volumes;
   std::atomic<float> m_volume{1};
-  std::atomic<bool> m_isPaused{false}, m_isMono{false};
+  std::atomic<bool> m_isHushed{false}, m_isPaused{false}, m_isMono{false};
   std::uint64_t m_started = 0; // by the game thread
   // Only for the audio thread
   std::array<float, kCategories> m_volumesNow;

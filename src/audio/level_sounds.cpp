@@ -12,7 +12,7 @@ using namespace vector_math;
 namespace {
 
 // What an event does, its parameter "a"
-constexpr std::uint32_t kPlay = 1, kStop = 2, kPause = 4, kResume = 8, kForget = 0x10, kVolume = 0x20, kPitch = 0x40, kStopAll = 0x4000;
+constexpr std::uint32_t kPlay = 1, kStop = 2, kPause = 4, kResume = 8, kForget = 0x10, kVolume = 0x20, kPitch = 0x40, kHushAll = 0x400, kGoOnAll = 0x800, kStopAll = 0x4000;
 // Where, its parameter "f"
 constexpr std::uint32_t kAtContact = 1, kOnGround = 4, kEndsFar = 8;
 constexpr float kNormalDistance = 20;
@@ -62,6 +62,8 @@ void LevelSounds::Handle(std::size_t object, const LinkEvent& event) {
   const LinkParameters& values = event.parameters;
   const std::uint32_t does = values.Has("a") ? values.Bits("a") : kPlay;
   const std::uint32_t where = values.Bits("f");
+  if ((does & (kHushAll | kGoOnAll)) != 0) // PauseAll and ResumeAll of CSoundManager
+    m_player.Hush((does & kHushAll) != 0);
   std::optional<float> fadeOut; // empty: as the sound says
   if (values.Number("fo") > 0)
     fadeOut = static_cast<float>(values.Number("fo"));
@@ -159,6 +161,7 @@ void LevelSounds::Update(const Listener& listener, const PlaceOf& placeOf) {
 void LevelSounds::EndLevel() {
   constexpr float kFade = 0.3f; // seconds; not from the original
   m_ended.clear();
+  m_player.Hush(false);
   Forget([](const Heard& heard) { return heard.owner != Owner::Game; }, kFade);
 }
 

@@ -163,8 +163,8 @@ partly	84	CSoundManager::PauseAudioObject	PauseAudioObject__13CSoundManagerFPv	s
 partly	84	CSoundManager::ResumeAudioObject	ResumeAudioObject__13CSoundManagerFPv	src/audio/level_sounds.cpp; the sound starts again from the beginning when it goes on
 ported	100	CSoundManager::StopAudioObject	CSoundManager::StopAudioObject	src/audio/sound_player.cpp
 ported	84	CSoundManager::FreeAudioObject	FreeAudioObject__13CSoundManagerFPv	src/audio/sound_player.cpp
-missing	88	CSoundManager::PauseAll	CSoundManager::PauseAll	the event Play sound with A 0x400 pauses all sounds of the game
-missing	88	CSoundManager::ResumeAll	CSoundManager::ResumeAll	the event Play sound with A 0x800 lets all sounds go on
+ported	88	CSoundManager::PauseAll	CSoundManager::PauseAll	audio/level_sounds.cpp: Handle
+ported	88	CSoundManager::ResumeAll	CSoundManager::ResumeAll	audio/level_sounds.cpp: Handle
 # Sounds.cpp
 ported	448	CSounds::LoadSound	LoadSound__7CSoundsFRC10CSoundInfoRPQ27CSounds10CSoundListii	src/audio/level_sounds.cpp
 ported	356	CSounds::LoadSound	LoadSound__7CSoundsFRC10CSoundInfoii	src/audio/level_sounds.cpp

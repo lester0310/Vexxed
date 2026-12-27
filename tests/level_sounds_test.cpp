@@ -165,7 +165,21 @@ static void TestPitch() {
   CHECK(other.Playing() == 0);
 }
 
+// All sounds stand still for a moment, and go on where they were.
+static void TestHush() {
+  Level level;
+  level.Play({Words("soundfile", "S=1"), Value("a", 1), Value("dv", -1)});
+  level.Step();
+  level.Play({Words("soundfile", "0"), Value("a", 1024)});
+  level.Step(3);
+  CHECK(level.Playing() == 1);
+  level.Play({Words("soundfile", "0"), Value("a", 2048)});
+  level.Step(1.1f);
+  CHECK(level.Playing() == 0);
+}
+
 int main() {
+  TestHush();
   TestPitch();
   TestEnd();
   TestDistance();

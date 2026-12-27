@@ -84,6 +84,7 @@ public:
   void SetPitch(Playing playing, float pitch); // in cents
   void SetPlace(Playing playing, const Place& place);
   // The language of what is said from now on: see LevelLinks::Language. At first it is English.
+  void Hush(bool isHushed) { m_mixer.Hush(isHushed); } // all sounds stand still
   void SetLanguage(int language);
   void SetCondition(SoundCondition condition, int value) { m_conditions[static_cast<int>(condition)] = value; }
 

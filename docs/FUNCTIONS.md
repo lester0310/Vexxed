@@ -46,13 +46,13 @@ read a second time, and all were right. That is a small sample, so expect some w
 | [Collision](progress/functions/collision.tsv) | 59 | 7 |  |  | 107 |
 | [Animation and faces](progress/functions/animation.tsv) | 43 | 3 |  | 1 | 66 |
 | [Particles and trails](progress/functions/particles.tsv) | 427 | 25 | 4 |  | 297 |
-| [Sound](progress/functions/sound.tsv) | 48 | 27 | 4 |  | 146 |
+| [Sound](progress/functions/sound.tsv) | 50 | 27 | 2 |  | 146 |
 | [Menus, display and saving](progress/functions/menus.tsv) | 124 | 10 | 3 |  | 345 |
 | [Movies](progress/functions/movies.tsv) | 4 |  | 2 | 10 | 32 |
 | [Reading the game's files](progress/functions/files.tsv) |  |  |  |  | 184 |
 | [Drawing](progress/functions/drawing.tsv) | 225 | 48 | 8 |  | 626 |
 | [Levels, objects and machines](progress/functions/levels.tsv) | 482 | 242 | 3 |  | 666 |
-| **All 10,715 functions** | 3486 | 545 | 42 | 17 | 6625 |
+| **All 10,715 functions** | 3488 | 545 | 40 | 17 | 6625 |
 
 ### Vexx
 
@@ -187,7 +187,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 | `AudioInstance.cpp` | 8 | 8 | 1 |  | 18 |
 | `Sounds.cpp` | 31 | 16 | 1 |  | 17 |
 | `SoundInfo.cpp` |  | 1 |  |  | 3 |
-| `SoundManager.cpp` | 6 | 2 | 2 |  | 7 |
+| `SoundManager.cpp` | 8 | 2 |  |  | 7 |
 
 ### Menus, display and saving
 

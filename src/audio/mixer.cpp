@@ -262,7 +262,7 @@ void Mixer::Mix(float* out, std::size_t frames) noexcept {
     const std::size_t count = std::min(frames, kPart);
     std::fill_n(out, 2 * count, 0.0f);
     const float part = std::min(static_cast<float>(count) / (kShortFade * static_cast<float>(m_rate)), 1.0f);
-    const bool isPaused = m_isPaused.load(std::memory_order_relaxed);
+    const bool isPaused = (m_isPaused.load(std::memory_order_relaxed) || m_isHushed.load(std::memory_order_relaxed));
     m_volumeNow = Approach(m_volumeNow, isPaused ? 0 : m_volume.load(std::memory_order_relaxed), part);
     for (std::size_t i = 0; i < kCategories; ++i)
       m_volumesNow[i] = Approach(m_volumesNow[i], m_volumes[i].load(std::memory_order_relaxed), part);
