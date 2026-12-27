@@ -1,11 +1,13 @@
 #include "catalog.hpp"
 
 #include "discovery.hpp"
+#include "triangles.hpp"
 #include "files/animation.hpp"
 #include "files/character.hpp"
 #include "files/compiled_text.hpp"
 #include "files/model.hpp"
 
+#include <set>
 #include <string_view>
 #include <utility>
 
@@ -86,6 +88,55 @@ void AddAnimation(Catalog& catalog, GameFiles& files, const std::string& name) {
   }
 }
 
+void InspectModel(GameFiles& files, CatalogItem& item) {
+  const auto data = files.Read(item.name, item.error);
+  if (!data)
+    return;
+  if (item.name.ends_with(".atf")) {
+    if (const auto character = Character::Parse(*data, item.error)) {
+      item.bones = character->bones.size();
+      item.vertices = character->vertices.size();
+      item.textures = character->textureNames;
+      for (const auto& piece : character->pieces)
+        item.triangles += ReadTriangles<std::array<std::uint16_t, 3>>(piece.commands).size();
+    }
+  } else if (const auto model = Model::Parse(*data, item.error)) {
+    item.textures = model->textureNames;
+    for (const auto& set : model->vertices)
+      item.vertices += set.Count();
+    item.vertices += 3 * model->triangles.size();
+    item.triangles = model->triangles.size();
+    for (const auto& strips : model->strips)
+      item.triangles += ReadTriangles<std::array<std::uint16_t, 5>>(strips.commands).size();
+  }
+}
+
+void AddLevels(Catalog& catalog, GameFiles& files, std::stop_token stop) {
+  std::map<std::string, std::size_t> models;
+  for (std::size_t i = 0; i < catalog.items.size(); ++i)
+    models.emplace(catalog.items[i].name, i);
+  for (auto& level : ListLevels(files, {}, stop)) {
+    if (stop.stop_requested())
+      return;
+    auto& item = catalog.items.emplace_back(level.name);
+    item.objects = level.objects;
+    item.error = std::move(level.error);
+    std::set<std::string> textures;
+    for (const auto& name : level.models) {
+      const auto found = models.find(name);
+      if (found == models.end() || !catalog.items[found->second].error.empty()) {
+        ++item.missingObjects;
+        continue;
+      }
+      const auto& model = catalog.items[found->second];
+      item.triangles += model.triangles;
+      item.vertices += model.vertices;
+      textures.insert(model.textures.begin(), model.textures.end());
+    }
+    item.textures.assign(textures.begin(), textures.end());
+  }
+}
+
 } // namespace
 
 CatalogItem::CatalogItem(const std::string& path) : name(CleanFileName(path)), label(name.substr(name.rfind('\\') + 1)) {
@@ -146,21 +197,9 @@ Catalog Catalog::Read(GameFiles& files, std::stop_token stop) {
       AddAnimation(catalog, files, name);
       continue;
     }
-    auto& item = catalog.items.emplace_back(name);
-    if (const auto data = files.Read(name, item.error)) {
-      if (name.ends_with(".atf")) {
-        if (const auto character = Character::Parse(*data, item.error))
-          item.bones = character->bones.size();
-      } else {
-        Model::Parse(*data, item.error);
-      }
-    }
+    InspectModel(files, catalog.items.emplace_back(name));
   }
-  for (auto& level : ListLevels(files, {}, stop)) {
-    auto& item = catalog.items.emplace_back(level.name);
-    item.objects = level.objects;
-    item.error = std::move(level.error);
-  }
+  AddLevels(catalog, files, stop);
   if (stop.stop_requested())
     return {};
   return catalog;

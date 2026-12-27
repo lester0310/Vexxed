@@ -19,6 +19,9 @@ struct CatalogItem {
   Category category = Category::OtherModels;
   int world = 0;
   std::size_t bones = 0, objects = 0;
+  std::size_t vertices = 0, triangles = 0; // source positions and non-degenerate triangles, per instance for levels
+  std::vector<std::string> textures;
+  std::size_t missingObjects = 0;
   std::string error;
 
   explicit CatalogItem(const std::string& path);

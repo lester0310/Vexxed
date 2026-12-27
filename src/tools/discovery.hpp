@@ -29,6 +29,7 @@ struct LevelInfo {
   std::size_t objects = 0;
   bool hasStart = false;
   std::string error; // empty for a readable level
+  std::vector<std::string> models{}; // one per visible object, including repeated models
 };
 std::vector<LevelInfo> ListLevels(GameFiles& files, const std::string& filter, std::stop_token stop = {});
 

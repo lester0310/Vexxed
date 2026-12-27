@@ -87,9 +87,11 @@ std::vector<LevelInfo> ListLevels(GameFiles& files, const std::string& filter, s
       continue;
     std::string error;
     const auto level = Level::Load(name, read, error);
-    if (level)
+    if (level) {
       levels.push_back({name, level->objects.size(), level->start.has_value(), {}});
-    else
+      for (const auto& object : level->objects)
+        levels.back().models.push_back(object.model);
+    } else
       levels.push_back({name, 0, false, error.empty() ? "cannot load level" : error});
   }
   return levels;

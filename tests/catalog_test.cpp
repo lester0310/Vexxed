@@ -42,6 +42,7 @@ static void TestScan() {
   if (character == catalog.items.end())
     return;
   CHECK(character->bones == 1 && character->error.empty());
+  CHECK(character->vertices == 3 && character->triangles == 1 && character->textures.empty());
   const auto matches = catalog.AnimationsFor(*character);
   CHECK(matches.preferred.size() == 2 && matches.other.size() == 1);
   if (matches.preferred.size() == 2 && matches.other.size() == 1) {
@@ -54,7 +55,7 @@ static void TestScan() {
   for (const auto& item : catalog.items) {
     CHECK(item.error.empty() != item.label.starts_with("broken"));
     if (item.label == "stage.atr")
-      CHECK(item.objects == 1 && item.world == 2);
+      CHECK(item.objects == 1 && item.world == 2 && item.triangles == 1 && item.vertices == 3 && item.missingObjects == 0);
     if (!item.bones)
       CHECK(catalog.AnimationsFor(item).preferred.empty() && catalog.AnimationsFor(item).other.empty());
   }
