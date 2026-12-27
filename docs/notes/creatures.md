@@ -25,6 +25,7 @@ port's code is in `src/creatures`. Numbers in brackets are the modes of the orig
 | BoulderDasher | 3 | everything |
 | Rex | 1 | hunts and swallows; his head does not turn |
 | the boss Sumo | 1 | the whole fight, four rounds |
+| the first Sumo, in Timberdale | 1 | the whole fight, three rounds |
 | the boss Yabu, first form, and his shadow wraiths | 1 | the whole fight; then he becomes the monster |
 | the monster, his second form | 1 | the whole fight; its head does not turn |
 | Yabu again, his last form | 1 | the whole fight, and the scene of his death |
@@ -92,7 +93,7 @@ for which its settings give a time and an animation (`Setup`).
   below it, barks every 3 to 5 s, and jumps every 2 to 3 s. If he is on the floor, Rex growls once and runs to him. Nearer than 10 he bites, and whoever is within 7.56 of his mouth loses a life at once.
   A blow on the head stuns him, and so does Vexx when he falls on him, once in each hunt. Two seconds after Vexx has left the floor, Rex forgets him. He also moves while Vexx is far away.
   *Changed:* on his way to a table he looks where he goes; the original also turns a little to Vexx.
-- **Sumo** (`creature_sumo.cpp`): the boss of the ring in world 4 (`Bosses: Sumo2`; `Sumo1` is another fight in `ac1`, which the port does not have yet). Nothing hurts him: Vexx must let him run out of his ring. The level
+- **Sumo** (`creature_sumo.cpp`): the boss of the ring in world 4 (`Bosses: Sumo2`; `Sumo1` in `ac1` is the next one). Nothing hurts him: Vexx must let him run out of his ring. The level
   begins each round with `Hey` "RoundStarted". He comes closer, and nearer than 4 he throws Vexx back with his belly. Every 7 s or so he calls him. Every 18 to 22 s he taunts,
   takes aim and dashes: 40 units a second in the first round, then 25, 25 and 28. Every 5 to 15 s he lets 3 to 5 rocks come out of the ground and throws them, each for 2 damage. In each round he walks and turns
   a little differently (`ims`, `sak1` to `sak3`, `its`, `tsak1` to `tsak3`). Near the edge he notices when Vexx is behind him. A blow from behind (more than 120 degrees) pushes him; one from the front does nothing.
@@ -100,6 +101,11 @@ for which its settings give a time and an animation (`Setup`).
   fall away (its radius goes from 22.1 to 17, 11.7 and 6.6) and put him back with `Reset` (`Creature::kResetMessage`). The fourth time (`knockout3`) he flies away, the end of this animation removes him, and the heart
   appears in the middle. *Changed:* he is so heavy that Vexx is moved out of his body at once (`Kind::Shoved`), and what he carries is not solid for himself. "knocked_forward" is shown as a flinch. While Vexx is not on the ring he walks around; the places are always on the ring that is left (*inferred*:
   the original takes them around his start, and with the smallest ring he stood at the edge for ever here).
+- **The first Sumo** (`creature_first_sumo.cpp`, `Bosses: Sumo1`): the same rules, but instead of throwing rocks he pulls Vexx to himself
+  (after 1.5 s, stronger and stronger, at most 3 s), picks him up, strikes him for 2.5 s and throws him over his back out of the ring.
+  Since the first blow Vexx can free himself by turning the stick, as from a HobbleTrod. During a round nothing hurts Vexx: only who leaves
+  the ring counts. Three lost rounds kill him, three won ones bring the heart down. The level's links show the rounds, the board and the
+  fades; the values 53 to 55 of `Game.hst` count. If Vexx dies, the fight begins at the first round.
 - **Yabu, first form** (`creature_yabu.cpp`, `Bosses: NormalYabu1`): he floats at one of six places (the objects `ReappearPoint1` to 6) and never walks. Nothing hurts him. The scene of the level gives him
   his first orders (before it, `MakePlayerRunAI` lets Vexx run to the middle by himself) with `Change mode`; a creature hears this as a message (`Creature::kModeMessage`). He makes ten wraiths, five on each side, and points at Vexx, which sends them. While he watches them he claps once after each hit. When fewer
   than 40 % of them live, he makes ten more, twice in the first round. When all are beaten he screams, disappears, and appears at the point farthest from Vexx or beside it. Then he throws fire four times, two throws each,

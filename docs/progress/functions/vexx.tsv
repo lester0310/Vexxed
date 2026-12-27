@@ -196,7 +196,7 @@ ported	264	CPlayerObject::SetupFireBounce	SetupFireBounce__13CPlayerObjectFv	src
 ported	588	CPlayerObject::OnFireAdvance	OnFireAdvance__13CPlayerObjectFR6CActorf	src/player/vexx_hurts.cpp Suffer; the number of bounces is always 1
 ported	280	CPlayerObject::ShockedAdvance	ShockedAdvance__13CPlayerObjectFR6CActorf	src/player/vexx_hurts.cpp
 ported	240	CPlayerObject::InhibitorShakeSetup	InhibitorShakeSetup__13CPlayerObjectFR6CActor	src/player/vexx_hurts.cpp
-missing	320	CPlayerObject::SumoGrabAdvance	SumoGrabAdvance__13CPlayerObjectFR6CActorf	the first Sumo (ac1) pulls, grabs and hits him
+ported	320	CPlayerObject::SumoGrabAdvance	SumoGrabAdvance__13CPlayerObjectFR6CActorf	player/play.cpp (Struggle, HoldInHands)
 partly	404	CPlayerObject::DangleAdvance	DangleAdvance__13CPlayerObjectFR6CActorf	he cannot shake himself free with the stick; it ends only when the holder lets go
 replaced	292	CPlayerObject::LosePowerupAdvance	LosePowerupAdvance__13CPlayerObjectFR6CActorf	player/vexx_powers.cpp (LosePower), main.cpp (LosePowers): these modes only show him standing, and he cannot move; in the port he can move at once
 ported	584	CPlayerObject::SkidToStopAdvance	SkidToStopAdvance__13CPlayerObjectFR6CActorf	src/player/vexx.cpp Step
@@ -515,7 +515,7 @@ small	4	CPlayerObject::ShockedExit	ShockedExit__13CPlayerObjectFR6CActor
 ported	100	CPlayerObject::InhibitorShakeAdvance	InhibitorShakeAdvance__13CPlayerObjectFR6CActorf	src/player/vexx_hurts.cpp
 ported	64	CPlayerObject::InhibitorShakeExit	InhibitorShakeExit__13CPlayerObjectFR6CActor	src/player/vexx_hurts.cpp
 small	4	CPlayerObject::InhibitorBreakExit	InhibitorBreakExit__13CPlayerObjectFR6CActor	
-missing	72	CPlayerObject::GrabbedBySumo	GrabbedBySumo__13CPlayerObjectFP6CActori	the first Sumo (ac1) pulls, grabs and hits him
+ported	72	CPlayerObject::GrabbedBySumo	GrabbedBySumo__13CPlayerObjectFP6CActori	player/play.cpp (HoldInHands)
 ported	120	CPlayerObject::BeginDangling	BeginDangling__13CPlayerObjectFP6CActori	src/player/vexx_hurts.cpp
 small	4	CPlayerObject::DangleSetup	DangleSetup__13CPlayerObjectFR6CActor	
 small	4	CPlayerObject::DangleExit	DangleExit__13CPlayerObjectFR6CActor	

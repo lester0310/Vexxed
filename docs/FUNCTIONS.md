@@ -37,9 +37,9 @@ read a second time, and all were right. That is a small sample, so expect some w
 | Area | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
 | [Libraries and memory](progress/functions/libraries.tsv) |  |  |  |  | 2715 |
-| [Vexx](progress/functions/vexx.tsv) | 540 | 36 | 14 | 1 | 140 |
+| [Vexx](progress/functions/vexx.tsv) | 542 | 36 | 12 | 1 | 140 |
 | [Cameras](progress/functions/cameras.tsv) | 158 | 25 | 28 |  | 126 |
-| [Bosses](progress/functions/bosses.tsv) | 289 | 22 | 85 | 2 | 338 |
+| [Bosses](progress/functions/bosses.tsv) | 322 | 21 | 51 | 2 | 340 |
 | [Creatures](progress/functions/creatures.tsv) | 419 | 44 | 49 |  | 550 |
 | [Small games](progress/functions/small-games.tsv) | 80 | 13 | 6 | 3 | 60 |
 | [Links: what reacts to what](progress/functions/links.tsv) | 456 | 48 | 30 |  | 160 |
@@ -52,7 +52,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 | [Reading the game's files](progress/functions/files.tsv) |  |  |  |  | 184 |
 | [Drawing](progress/functions/drawing.tsv) | 216 | 48 | 49 |  | 594 |
 | [Levels, objects and machines](progress/functions/levels.tsv) | 459 | 238 | 45 |  | 651 |
-| **All 10,715 functions** | 3302 | 546 | 352 | 17 | 6498 |
+| **All 10,715 functions** | 3337 | 545 | 316 | 17 | 6500 |
 
 ### Vexx
 
@@ -60,7 +60,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `PlayerObject.cpp` | 439 | 27 | 10 |  | 95 |
+| `PlayerObject.cpp` | 441 | 27 | 8 |  | 95 |
 | `PlayerAttack.cpp` | 13 | 2 |  |  | 13 |
 | `BasicPhysics.cpp` | 4 | 2 |  | 1 |  |
 | `AngularPhysics.cpp` | 5 | 1 |  |  | 1 |
@@ -90,9 +90,9 @@ read a second time, and all were right. That is a small sample, so expect some w
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
 | `Mummy.cpp` |  |  | 45 |  | 39 |
-| `Sumo.cpp` | 63 | 6 | 34 |  | 78 |
 | `Yabu.cpp` | 170 | 11 | 3 |  | 181 |
 | `Rex.cpp` | 22 | 1 | 2 |  | 17 |
+| `Sumo.cpp` | 96 | 5 |  |  | 80 |
 | `YabuGuard.cpp` | 21 | 4 |  |  | 16 |
 | `VexxDeity.cpp` |  |  |  | 2 | 2 |
 | `Hulk.cpp` | 10 |  | 1 |  | 4 |

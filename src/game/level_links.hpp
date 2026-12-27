@@ -67,6 +67,7 @@ public:
     std::vector<Touch> touches; // what his body touches, also the ground
     std::optional<Vector> eye{}; // where the camera is, which some regions wait for
     std::array<float, 3> eyeDegrees{}; // and its direction, for what follows it
+    float health = 1;
     bool canTake = false;       // he takes the pickups that he touches
     std::string mode;           // what he does, see ModeName
   };
@@ -165,8 +166,9 @@ public:
       Vector push{};                             // a speed that comes to his own, such as from a steam vent
       Vector carry{};                            // it moves him along, but is not his own speed: a conveyor belt
       std::optional<Vector> knock;               // throws him on his back with this speed
+      std::optional<float> health;               // 0 kills him
       float lockTime = 0;                        // seconds in which he cannot steer in the air
-      bool IsEmpty() const { return !position && !degrees && !speed[0] && !speed[1] && !speed[2] && !isHeld && push == Vector{} && carry == Vector{} && !knock && lockTime == 0; }
+      bool IsEmpty() const { return !position && !degrees && !speed[0] && !speed[1] && !speed[2] && !isHeld && !health && push == Vector{} && carry == Vector{} && !knock && lockTime == 0; }
     };
     virtual void OrderVexx(const VexxOrder&) {}
     // For scenes: the events "Camera", "jmsg" (a text) and "jhud" (bars above and below the picture)

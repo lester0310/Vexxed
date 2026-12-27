@@ -757,6 +757,121 @@ static void TestSumo() {
   }
 }
 
+// The first one pulls Vexx to himself, strikes him and throws him out of the ring.
+static void TestFirstSumo() {
+  const auto settings = *CreatureSettings::Read(
+      Actor("Bosses: Sumo1",
+            {Value("ims", 1), Value("sak1", 2), Value("sak2", 3), Value("its", 30), Value("tsak1", 60), Value("tsak2", 90), Value("idas", 25),
+             Value("dasafk", 25), Value("dasask", 25), Value("btfl", 60), Value("btfs", 1), Value("msat", 3), Value("bht", 2.5), Value("sf", -0.225),
+             Value("cpbb", 1.5), Value("cpbu", 0.5), Value("cstt", 2), Value("cnb_s1", 1), Value("smstep", 2)},
+            {ModeOf("idle", false), ModeOf("patrol", false), ModeOf("approach", false), ModeOf("attack", false), ModeOf("taunt", true),
+             ModeOf("preattack", true), ModeOf("stunned", false), ModeOf("bellybounce", true), ModeOf("comeon", true), ModeOf("flinch", true),
+             ModeOf("presummon", true), ModeOf("summonplayer", false), ModeOf("pickup", true), ModeOf("punch", false), ModeOf("toss", true),
+             ModeOf("return", false), ModeOf("laugh", true), ModeOf("knockout", true), ModeOf("knockout2", true), ModeOf("knockout3", true)}),
+      nullptr, 1);
+  struct Fight {
+    Play play{Floor(22)};
+    std::size_t one;
+    explicit Fight(const CreatureSettings& settings) : one(play.all.Add(settings, {0, 0.5f, 0}, 0)) {
+      play.all.SetRing(one, {{0, 0, 0}, 20});
+      play.prey.position = {0, Vexx::kSole, -12};
+    }
+    const Creature& Sumo() { return play.all.Get(one); }
+    void Hear(std::string_view message) { play.all.Hear(one, message, &play.prey); }
+    bool Until(Mode mode, float most) { // Vexx goes where he is pulled
+      for (int i = 0; i < static_cast<int>(most * 60) && Sumo().Mode() != mode; ++i) {
+        const std::size_t before = play.events.size();
+        play.Run(1.0f / 60);
+        for (std::size_t k = before; k < play.events.size(); ++k)
+          if (play.events[k].kind == Kind::Pulled)
+            play.prey.position = play.prey.position + play.events[k].push;
+      }
+      return Sumo().Mode() == mode;
+    }
+    long Says(std::string_view name) {
+      return std::count_if(play.events.begin(), play.events.end(), [&](const auto& event) { return event.name == name; });
+    }
+  };
+
+  for (const bool breaksFree : {false, true}) {
+    Fight fight(settings);
+    const auto& sumo = fight.Sumo();
+    fight.Hear("RoundStarted");
+    CHECK(fight.Until(Mode::SummonPrey, 10) && fight.Says("RestoreUserControl") == 1 && sumo.GuardsPrey());
+    fight.play.Run(1);
+    CHECK(!sumo.StopsPrey() && fight.play.Count(Kind::Pulled) == 0); // first he may still run away
+    CHECK(fight.Until(Mode::PickUp, 4) && sumo.HasInHands() && sumo.StopsPrey());
+    CHECK(fight.Until(Mode::Punch, 2) && !sumo.HasPunched());
+    fight.Hear("PunchedPlayer");
+    fight.play.Run(0.1f);
+    CHECK(sumo.HasPunched() && sumo.ShowsPunch());
+    if (breaksFree) {
+      fight.play.prey.breaksFree = true;
+      fight.play.Run(1.0f / 60);
+      fight.play.prey.breaksFree = false;
+      CHECK(sumo.Mode() == Mode::Taunt && !sumo.HasInHands() && !sumo.StopsPrey() && fight.Says("PlayerBrokeFree") == 1);
+      continue;
+    }
+    CHECK(fight.Until(Mode::Toss, 2.6f) && sumo.HasInHands());
+    fight.Hear("ReleasePlayer");
+    fight.play.Run(1.0f / 60);
+    const auto& tossed = std::find_if(fight.play.events.begin(), fight.play.events.end(), [](const auto& event) { return event.kind == Kind::Tossed; });
+    CHECK(tossed != fight.play.events.end() && tossed->push[1] == 15 && !sumo.HasInHands() && !sumo.StopsPrey());
+    CHECK(tossed != fight.play.events.end() && Dot(tossed->push, {std::sin(sumo.yaw), 0, std::cos(sumo.yaw)}) > 0); // behind him
+
+    for (int round = 0; round < 3; ++round) { // Vexx is out of the ring, three times
+      fight.Hear("SumoScore");
+      fight.play.Run(1.0f / 60);
+      CHECK(sumo.Mode() == Mode::Laugh && fight.Says(round == 0 ? "player_knockout1" : round == 1 ? "player_knockout2" : "player_knockout3") == 1);
+      CHECK(fight.Until(Mode::Idle, 3));
+      fight.Hear(Creature::kResetMessage);
+      fight.Hear("RoundStarted");
+      fight.play.Run(0.1f);
+    }
+    CHECK(fight.play.Count(Kind::WonRound) == 3);
+    CHECK(std::count_if(fight.play.events.begin(), fight.play.events.end(), [](const auto& event) { return event.kind == Kind::WonRound && event.amount == 1; }) == 1);
+    fight.play.prey.isThere = false;
+    fight.play.Run(0.1f);
+    CHECK(fight.play.Count(Kind::Restarts) == 1);
+  }
+
+  // He loses three rounds.
+  auto dashes = settings;
+  dashes.dashEvery = 1;
+  dashes.summonEvery = 60;
+  Fight fight(dashes);
+  const auto& sumo = fight.Sumo();
+  const Mode falls[] = {Mode::FirstKnockout, Mode::SecondKnockout, Mode::Knockout};
+  for (int round = 0; round < 3; ++round) {
+    fight.play.prey.position = {0, Vexx::kSole, -12};
+    fight.Hear("RoundStarted");
+    CHECK(fight.Until(Mode::Attack, 20));
+    fight.play.prey.position = {-12, Vexx::kSole, 0};
+    CHECK(fight.Until(Mode::Stunned, 3));
+    fight.play.Run(0.5f);
+    fight.play.prey.position = sumo.position + Vector{std::sin(sumo.yaw), 0, std::cos(sumo.yaw)} * 1.2f;
+    fight.play.prey.position[1] = Vexx::kSole;
+    fight.play.prey.yaw = sumo.yaw;
+    Blow blow;
+    blow.back = 3;
+    blow.from = blow.to = sumo.position;
+    blow.number = round + 1;
+    fight.play.all.Strike(blow);
+    fight.play.Run(1.0f / 60);
+    CHECK(sumo.Mode() == falls[round] && !sumo.GuardsPrey());
+    fight.play.Run(3);
+    CHECK(fight.play.Count(Kind::LostRound) == round + 1);
+    if (round < 2) {
+      CHECK(fight.Says(round == 0 ? "EndRound1" : "EndRound2") == 1);
+      fight.play.all.MoveTo(fight.one, {0, 0.5f, 0});
+      fight.Hear(Creature::kResetMessage);
+      fight.play.Run(0.1f);
+      CHECK(sumo.Mode() == Mode::Idle);
+    }
+  }
+  CHECK(fight.play.Count(Kind::Ended) == 1 && fight.Says("sumo_knockout1") == 1 && fight.Says("sumo_knockout3") == 1);
+}
+
 static CreatureSettings Yabu() {
   return *CreatureSettings::Read(
       Actor("Bosses: NormalYabu1", {Value("health", 1), Value("tspeed", 360), Value("ctat", 1.75)},
@@ -1199,6 +1314,7 @@ int main() {
   TestWalkOnWays();
   TestRex();
   TestSumo();
+  TestFirstSumo();
   TestYabu();
   TestMonster();
   TestLastYabu();

@@ -41,6 +41,11 @@ struct Log : LevelLinks::Output {
   void StartEffect(const EffectStart& start) override { effects.push_back(start); }
   void EndFollowing(std::size_t object) override { ended.push_back(object); }
   std::vector<std::size_t> ended;
+  std::vector<float> health; // that links gave Vexx
+  void OrderVexx(const VexxOrder& order) override {
+    if (order.health)
+      health.push_back(*order.health);
+  }
   std::vector<EventKind> directed;
   std::function<void(std::size_t)> onDirect;
   void Direct(std::size_t object, const LinkEvent& event) override {
@@ -488,6 +493,30 @@ static void TestResetGoesOn() {
   CHECK(scene.log.sounds[1] == 1);
 }
 
+// The Sumo in Timberdale begins another round only while Vexx lives, and kills him after the third one.
+static void TestVexxHealth() {
+  Scene scene;
+  scene.Add({LinkOf(Heard("ask"), {Event("lc_ch", {Value("lct", 2), Value("ch", 60), Value("c", 1)}), Sound()}),
+             LinkOf(Heard("kill"), {Event("ChCh", {Value("es", 2), Value("tach", 51), Value("v", 0)})})});
+  scene.AddVexx();
+  scene.Step();
+  LinkTrigger name;
+  name.kind = CauseKind::Name;
+  const auto tell = [&](const char* text) {
+    name.name = text;
+    scene.links->Tell(1, name, scene.log);
+    scene.Step();
+  };
+  tell("ask");
+  CHECK(scene.log.sounds[1] == 1 && scene.log.health.empty());
+  tell("kill");
+  CHECK(scene.log.health == std::vector<float>{0});
+  scene.vexx.health = 0;
+  scene.Step();
+  tell("ask");
+  CHECK(scene.log.sounds[1] == 1);
+}
+
 static void TestVexxIsSafe() {
   Scene scene;
   scene.Add({LinkOf(Cause("Entered"), {Event("Hide", {Value("es", 1)}), Event("Remove", {Value("es", 2)}), Event("Play sound", {Value("es", 2)})})},
@@ -703,6 +732,7 @@ int main() {
   TestReset();
   TestResetGoesOn();
   TestVexxIsSafe();
+  TestVexxHealth();
   if (failures == 0)
     std::printf("All tests passed\n");
   return failures == 0 ? 0 : 1;

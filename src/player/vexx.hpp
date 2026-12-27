@@ -61,6 +61,7 @@ public:
     LeapToShore, Drown,
     Flinch, FlinchBackwards, KnockedBack, KnockedBackLand, GetUp, // something has hurt him
     Dangle, // something holds him in the air
+    PickedUp, Punched, // in the hands of the first Sumo
     Shocked,
     Struggle, BreakFree, // something holds him, and he gets free
     WallKnockback,       // he has run into a wall
@@ -101,7 +102,8 @@ public:
   void Hurt(const VexxSettings& settings, const Vector& source, float damage, const std::optional<Vector>& thrown = std::nullopt);
   // The same in the small games: it costs no health, and the next blow counts at once.
   void Knock(const VexxSettings& settings, const Vector& source, const std::optional<Vector>& thrown = std::nullopt);
-  void HangAt(const Vector& place); // as long as this is called; then he falls
+  enum class Grip { Hangs, PickedUp, Punched };
+  void HangAt(const Vector& place, Grip grip = Grip::Hangs); // as long as this is called; then he falls
   // Fire and falls, see HarmKind. `chance`: from 0 to 1. False: nothing happened to him
   bool Harm(const VexxSettings& settings, const Vector& source, float damage, HarmKind kind, const std::function<float()>& chance);
   void FakeRun(bool runs); // false: he stands still again
@@ -132,6 +134,9 @@ public:
   bool Threw() const { return m_threw; } // when he let it go for the last time
   void LoseBurden();                     // it is gone
   bool CanUse() const { return onGround && (action == Action::Idle || action == Action::Move || action == Action::Crouch); }
+  void Guard(bool isGuarded) { m_isGuarded = isGuarded; }
+  void DropFromLedge() { if (IsHanging()) LetGo(0, 0); }
+  void Kill(const VexxSettings& settings); // a link says that he has no health any more
   void Protect(bool isProtected) { m_isProtected = isProtected; } // a link does this, for example in water that is too cold for others
   float UnhurtableFor() const { return IsDying() ? 0 : m_unhurtable; } // seconds after a hit
   // He shows the heart that he has taken for some seconds, and nothing can happen to him. At the end he becomes very small.
@@ -325,6 +330,7 @@ private:
   void HurtByFall(const VexxSettings& settings, float fallTime);
   bool RunsIntoWall(const VexxSettings& settings, const SolidWorld& world, const Vector& speed) const;
   void TakeDamage(const VexxSettings& settings, const Vector& source, float damage, const std::optional<Vector>& thrown);
+  bool IsDangling() const { return action == Action::Dangle || action == Action::PickedUp || action == Action::Punched; }
   bool IsSuffering() const { return action >= Action::Flinch && action <= Action::FallToDeath; }
   static constexpr float kWaitsDead = 1; // seconds
   static constexpr float kCelebrates = 5.5f; // until the game would be saved
@@ -467,6 +473,7 @@ private:
   float m_airWhole = 0;         // the time that a link has set, or 0
   int m_airHits = 0;            // how often he was hurt because he had no air
   float m_unhurtable = 0;       // seconds
+  bool m_isGuarded = false;     // by the fight with the first Sumo
   bool m_isProtected = false;   // by a link
   float m_glideSpeed = 0;       // forward
   Vector m_push{};              // speed, for the time m_pushTime

@@ -1057,6 +1057,10 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
           play.Push(order.carry);
         if (order.lockTime > 0)
           play.LockAirControl(order.lockTime);
+        if (order.health && *order.health <= 0)
+          play.Kill(scene.vexx->settings);
+        else if (order.health)
+          play.SetHealth(std::min(*order.health, vexxed::Vexx::kMostHealth));
       },
       [&scene](std::size_t object, float amount, vexxed::HarmKind kind) {
         return scene.vexx && scene.vexx->play.Harm(scene.vexx->settings, scene.reactions->Links().Get(object).position, amount, kind, [] { return AnyNumber(0, 1); });
@@ -1957,6 +1961,24 @@ vexxed::AttackKind KindOfAttack(vexxed::Vexx::Action action) {
   }
 }
 
+// The connection between the hot points of the first Sumo and of Vexx, whom he has picked up
+void HoldInHands(Scene& scene, std::size_t creature) {
+  constexpr float kReaches = 0.1f; // seconds, from his links
+  const auto& sumo = scene.creatures->all.Get(creature);
+  auto& play = scene.vexx->play;
+  const vexxed::Matrix hands = scene.reactions->PlaceOfHotPoint(scene.creatures->shows[creature].object, "PickupPlayer");
+  const vexxed::Vector place = play.Get().position;
+  vexxed::Vector goal = {hands[0][3], hands[1][3], hands[2][3]};
+  if (const auto head = scene.vexxEffects ? VexxEffectHost::PlaceNamed(scene, "stun_head") : std::nullopt)
+    for (std::size_t i = 0; i < 3; ++i)
+      goal[i] += place[i] - (*head)[i][3];
+  const bool isNew = sumo.Mode() == vexxed::CreatureMode::PickUp && sumo.ModeTime() < kReaches;
+  for (std::size_t i = 0; isNew && i < 3; ++i)
+    goal[i] = place[i] + (goal[i] - place[i]) * (sumo.ModeTime() / kReaches);
+  play.Face(sumo.yaw + 3.14159265f);
+  play.HangAt(goal, sumo.ShowsPunch() ? vexxed::Vexx::Grip::Punched : vexxed::Vexx::Grip::PickedUp);
+}
+
 // What the creatures hold and throw. After PoseCreatures
 void UpdateThings(Scene& scene, float passed) {
   auto& play = scene.vexx->play;
@@ -1966,6 +1988,8 @@ void UpdateThings(Scene& scene, float passed) {
       play.Hurt(scene.vexx->settings, hit.source, hit.damage);
   auto& [all, shows, things, later, becoming] = *scene.creatures;
   for (std::size_t i = 0; i < shows.size(); ++i) {
+    if (all.Get(i).HasInHands())
+      HoldInHands(scene, i);
     if (all.Get(i).IsSeizing()) { // it has him in its mouth, by the head
       constexpr float kHead = 0.45f;
       const vexxed::Matrix mouth = scene.reactions->PlaceOfHotPoint(shows[i].object, "Mouth");
@@ -2024,7 +2048,7 @@ void StrikeVexx(Scene& scene, std::size_t object, const vexxed::LinkEvent& event
 }
 
 constexpr char kGameValues[] = "data\\history\\game.hst";
-enum GameValue { kLives = 1, kHealth = 2, kShards = 7, kJars = 8, kHearts = 9, kWorld = 52, kSumoRound = 53, kSumoRoundsWon = 54, kPower = 96, kMostPower = 97, kClawsBurn = 98, kNewPower = 115 };
+enum GameValue { kLives = 1, kHealth = 2, kShards = 7, kJars = 8, kHearts = 9, kWorld = 52, kSumoRound = 53, kSumoRoundsWon = 54, kSumoRoundsLost = 55, kPower = 96, kMostPower = 97, kClawsBurn = 98, kNewPower = 115 };
 
 // The two later forms of Yabu
 constexpr char kMonsterYabu[] = "Bosses: MonsterYabu", kSecondYabu[] = "Bosses: NormalYabu2";
@@ -2229,6 +2253,7 @@ void UpdateCreatures(Scene& scene, float passed, bool isJumpHeld) {
       PrepareYabu(scene, i);
     else if (all.Get(i).IsAwake() && !all.Get(i).IsGone() && !links.Get(shows[i].object).IsActive())
       reactions.Conceal(shows[i].object, false);
+  play.Guard(false); // the creatures may still hurt him
   vexxed::Prey prey = VexxAsPrey(play.Get());
   const vexxed::Matrix view = play.View();
   prey.view = vexxed::vector_math::Direction({-view[2][0], 0, -view[2][2]}, prey.view);
@@ -2290,10 +2315,31 @@ void UpdateCreatures(Scene& scene, float passed, bool isJumpHeld) {
       break;
     case Kind::Pushed: play.Push(event.push); break;
     case Kind::Shoved: shoved = event.push; break;
+    case Kind::Pulled:
+      for (std::size_t axis = 0; axis < 3; ++axis)
+        shoved[axis] += event.push[axis];
+      break;
+    case Kind::Loosens: play.DropFromLedge(); break;
+    case Kind::Tossed: play.Knock(settings, creature.position, event.push); break;
+    case Kind::Scores:
+      trigger.kind = vexxed::CauseKind::Name;
+      trigger.name = event.name;
+      if (const std::size_t board = FindObject(*scene.links, "sumo interface history controller"); board != vexxed::LinkedLevel::kNone)
+        reactions.Tell(board, trigger);
+      break;
+    case Kind::Restarts: {
+      auto values = links.Saved();
+      values[{kGameValues, kSumoRound}] = 1;
+      values[{kGameValues, kSumoRoundsWon}] = values[{kGameValues, kSumoRoundsLost}] = 0;
+      reactions.ShareSaved(values);
+      break;
+    }
+    case Kind::WonRound:
     case Kind::LostRound: { // EndRound of CSumo
       auto values = links.Saved();
-      ++values[{kGameValues, kSumoRoundsWon}];
-      ++values[{kGameValues, kSumoRound}];
+      ++values[{kGameValues, event.kind == Kind::WonRound ? kSumoRoundsLost : kSumoRoundsWon}];
+      if (event.amount == 0) // it was not the last one
+        ++values[{kGameValues, kSumoRound}];
       reactions.ShareSaved(values);
       break;
     }
@@ -2340,10 +2386,16 @@ void UpdateCreatures(Scene& scene, float passed, bool isJumpHeld) {
     play.Carry(change);
   }
   setBurdens(true);
+  play.Guard(all.IsAnyGuarding());
   constexpr float kDegrees = 180 / 3.14159265f;
   for (std::size_t i = 0; i < shows.size(); ++i) {
     if (all.Get(i).IsGone())
       continue;
+    // One of the events above has put it somewhere else, such as the end of a round of the Sumo. It goes there with its next step.
+    if (const auto& position = links.Get(shows[i].object).position; position != shows[i].position) {
+      all.Carry(i, vexxed::vector_math::operator-(position, std::exchange(shows[i].position, position)));
+      continue;
+    }
     const auto shown = all.Show(i);
     vexxed::Vector degrees = links.Get(shows[i].object).degrees;
     degrees[1] = shown.yaw * kDegrees;
@@ -2584,6 +2636,8 @@ void MoveVexx(Scene& scene, const vexxed::CameraControls& controls, float passed
   if (scene.creatures) {
     const auto& all = scene.creatures->all;
     play.Hold(all.IsAnyHolding());
+    play.HoldInHands(all.HasAnyPunched());
+    play.Stop(all.IsAnyStopping());
     std::vector<vexxed::Vector> targets;
     for (std::size_t i = 0; i < scene.creatures->shows.size(); ++i)
       if (all.Get(i).IsStunned() && !all.Get(i).IsGone())

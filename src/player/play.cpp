@@ -24,6 +24,7 @@ void Play::Restart() {
   m_jump = m_attack = false;
   m_degreesRight = m_degreesUp = 0;
   Hold(false);
+  m_isInHands = m_isStopped = false;
   Freeze(false);
 }
 
@@ -137,6 +138,13 @@ void Play::ChangePower(std::string_view mode) {
     m_changesBetween.push_back({before, m_vexx.action, m_vexx.onGround});
 }
 
+void Play::Kill(const VexxSettings& settings) {
+  const Vexx::Action before = m_vexx.action;
+  m_vexx.Kill(settings);
+  if (m_vexx.action != before)
+    m_changesBetween.push_back({before, m_vexx.action, m_vexx.onGround});
+}
+
 void Play::Throw(const Vector& speed) {
   const Vexx::Action before = m_vexx.action;
   m_vexx.Throw(speed);
@@ -219,9 +227,9 @@ bool Play::Ignite() {
   return true;
 }
 
-void Play::HangAt(const Vector& place) {
+void Play::HangAt(const Vector& place, Vexx::Grip grip) {
   const Vexx::Action before = m_vexx.action;
-  m_vexx.HangAt(place);
+  m_vexx.HangAt(place, grip);
   if (m_vexx.action != before)
     m_changesBetween.push_back({before, m_vexx.action, m_vexx.onGround});
 }
@@ -234,6 +242,12 @@ void Play::Hold(bool isHeld) {
   m_isHeld = isHeld;
 }
 
+void Play::HoldInHands(bool isHeld) {
+  if (isHeld && !m_isInHands)
+    m_struggle = m_sinceTurn = 0;
+  m_isInHands = isHeld;
+}
+
 // ManageInhibitedState
 void Play::Struggle(const VexxSettings& settings, const VexxControls& controls, float seconds) {
   constexpr float kRest = 0.3f;
@@ -242,7 +256,7 @@ void Play::Struggle(const VexxSettings& settings, const VexxControls& controls, 
   const bool hasTurned = isPushed && Dot(stick, m_stick) < 0;
   if (isPushed)
     m_stick = stick;
-  if (!m_isHeld)
+  if (!m_isHeld && !m_isInHands)
     return;
   m_sinceTurn += seconds;
   if (hasTurned) {
@@ -253,7 +267,13 @@ void Play::Struggle(const VexxSettings& settings, const VexxControls& controls, 
     m_sinceTurn = 0;
   }
   const Vexx::Action before = m_vexx.action;
-  if (m_struggle > settings.breakValue) {
+  if (m_isInHands) { // SumoGrabAdvance
+    if (m_struggle <= settings.breakValue)
+      return;
+    m_breaksFree = true;
+    m_isInHands = false;
+    m_vexx.JumpHigh(settings);
+  } else if (m_struggle > settings.breakValue) {
     m_breaksFree = true;
     m_isHeld = false;
     m_vexx.BreakFree();
@@ -302,7 +322,7 @@ void Play::Update(const VexxSettings& settings, const SolidWorld& world, const V
     const Vector place = m_vexx.position;
     if (m_stays && m_vexx.IsUnderWater()) // links ask for the mode "underwater_idle" then
       now = {};
-    if (m_look.IsOn())
+    if (m_look.IsOn() || m_isStopped)
       now = {};
     m_vexx.SetPush(m_pushAt ? m_pushAt(m_vexx.position) : RegionPush{});
     m_vexx.Step(settings, world, now, SteeringYaw());

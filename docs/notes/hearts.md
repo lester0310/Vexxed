@@ -7,7 +7,7 @@ This page checks the result. What is built next comes from [the plan](next-steps
 | Mark | Meaning | Hearts |
 |---|---|---:|
 | ✅ | Taken in the port, from its start to its end | 1 |
-| ⛔ | Cannot be reached: something that it needs is missing | 4 |
+| ⛔ | Cannot be reached: something that it needs is missing | 3 |
 | 🔶 | Very likely cannot be reached: the way needs something that is missing, but nobody looked for a way around it | 1 |
 | ❓ | Must be tried: something on the way is missing, and there may be another way | 3 |
 | ⬜ | Nothing known is missing, but nobody has taken it in the port yet, or it was not written down | the others |
@@ -20,7 +20,7 @@ tried it with 60.
 | Heart | Name in the files | Level | | What is missing, or known |
 |---:|---|---|---|---|
 | 1 | On top of the Tree | `ac1` | ⬜ |  |
-| 2 | Encounter with a Sumo | `ac1` | ⛔ | The first Sumo, `Bosses: Sumo1` |
+| 2 | Encounter with a Sumo | `ac1` | ⬜ | The fight is there, and the heart comes down after three won rounds. To try: win them |
 | 3 | Whirling Rocks | `ac1` | ⬜ |  |
 | 4 | Into the Minaret | `minaret` | ⬜ |  |
 | 5 | Three Towers | `ac2_exterior_dry` | ⬜ | All three towers open now. The way inside was not tried |

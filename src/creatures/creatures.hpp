@@ -49,6 +49,15 @@ public:
   bool IsAnyHolding() const {
     return std::any_of(m_creatures.begin(), m_creatures.end(), [](const auto& one) { return one.body.IsHolding() && !one.body.IsGone(); });
   }
+  bool IsAnyStopping() const {
+    return std::any_of(m_creatures.begin(), m_creatures.end(), [](const auto& one) { return one.body.StopsPrey() && !one.body.IsGone(); });
+  }
+  bool HasAnyPunched() const {
+    return std::any_of(m_creatures.begin(), m_creatures.end(), [](const auto& one) { return one.body.HasPunched() && !one.body.IsGone(); });
+  }
+  bool IsAnyGuarding() const {
+    return std::any_of(m_creatures.begin(), m_creatures.end(), [](const auto& one) { return one.body.GuardsPrey() && !one.body.IsGone(); });
+  }
   // A link says something to it. `prey`: Vexx, if he is there
   void Hear(std::size_t creature, std::string_view message, const Prey* prey) { m_creatures[creature].body.Hear(message, prey); }
   void SetRing(std::size_t creature, const Creature::Ring& ring) { m_creatures[creature].body.SetRing(ring); }

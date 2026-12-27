@@ -1583,7 +1583,7 @@ static void TestSettings() {
                            "punch3_alt_full_charge", "uppercut_alt", "UPPERCUT", "FLARE_KICK", "ground_blast", "CANCEL_JUMP",
                            "swan_dive", "land_dive", "surface_idle", "surface_swim", "underwater_idle", "underwater_swim", "dummy_swim_up",
                            "dummy_swim_down", "leap_from_water_to_shore", "death_underwater_drowning", "FLINCH", "flinch_backwards", "KNOCKED_BACK",
-                           "KNOCKED_BACK_LAND", "knocked_back_getup", "DANGLE_IDLE", "SHOCKED", "INHIBITOR_SHAKE", "inhibitor_break", "on_fire", "fake_run", "open_doors", "gate_blast_start", "powerup_finale", "cinema_crouch", "sundial_idle", "sundial_turn_right", "sundial_turn_left", "fury_stab_left", "fury_stab_right", "fury_end", "fireball_ground", "fireball_air", "ignite_gauntlets", "get_glide_powerup", "get_stone_powerup", "get_swim_powerup", "water_burst_leap", "stone_run", "glide", "glide_dive", "glide_brake", "death", "death_squashed_or_crushed", "death_lava", "death_quicksand", "falling_dead", "landed_dead", "wall_knockback", "dummy_slope_lean_left", "dummy_slope_lean_right", "turn_knee_up", "turn_lower_knee", "turn_to_run_left", "turn_to_run_right", "wall_sneak_idle", "wall_sneak_move_left", "wall_sneak_move_right", "wall_sneak_peek_left", "wall_sneak_peek_right", "first_person", "fp_turn_left", "push", "lift_object", "idle_carrying_object", "walk_carrying_object", "jump_carrying_object", "fall_carrying_object", "throw_object", "throw_object_air", "activate_shaman"})
+                           "KNOCKED_BACK_LAND", "knocked_back_getup", "DANGLE_IDLE", "sumo_picked_up", "sumo_punched", "SHOCKED", "INHIBITOR_SHAKE", "inhibitor_break", "on_fire", "fake_run", "open_doors", "gate_blast_start", "powerup_finale", "cinema_crouch", "sundial_idle", "sundial_turn_right", "sundial_turn_left", "fury_stab_left", "fury_stab_right", "fury_end", "fireball_ground", "fireball_air", "ignite_gauntlets", "get_glide_powerup", "get_stone_powerup", "get_swim_powerup", "water_burst_leap", "stone_run", "glide", "glide_dive", "glide_brake", "death", "death_squashed_or_crushed", "death_lava", "death_quicksand", "falling_dead", "landed_dead", "wall_knockback", "dummy_slope_lean_left", "dummy_slope_lean_right", "turn_knee_up", "turn_lower_knee", "turn_to_run_left", "turn_to_run_right", "wall_sneak_idle", "wall_sneak_move_left", "wall_sneak_move_right", "wall_sneak_peek_left", "wall_sneak_peek_right", "first_person", "fp_turn_left", "push", "lift_object", "idle_carrying_object", "walk_carrying_object", "jump_carrying_object", "fall_carrying_object", "throw_object", "throw_object_air", "activate_shaman"})
     modes.parts.push_back({"mode", name, {}, {{"anim", "", {}, {text("anim_file", std::string("Y:\\Data\\") + name + ".anm")}}}});
   // These have several animations.
   for (const char* name : {"idle_twitch", "idle_twitch_world1", "idle_twitch_world3"}) {
@@ -1738,6 +1738,40 @@ static void TestHeld() {
   for (int i = 0; i < 30; ++i)
     isFree = run(70, i % 2 == 0 ? -1.0f : 1.0f) || isFree;
   CHECK(!isFree && play.Get().action != Vexx::Action::Struggle);
+
+  // In the hands of the first Sumo he is as fast as always, and jumps when he is free.
+  play.Hold(false);
+  run(60, 0);
+  play.HoldInHands(true);
+  play.Stop(true); // the stick does nothing else
+  const Vector held = play.Get().position;
+  CHECK(!run(6, 1) && play.TimeScale() == 1 && std::fabs(play.Get().position[0] - held[0]) < 0.01f);
+  isFree = false;
+  for (int i = 0; i < 30 && !isFree; ++i)
+    isFree = run(6, i % 2 == 0 ? -1.0f : 1.0f);
+  CHECK(isFree && play.Get().velocity[1] > 0);
+  play.HoldInHands(false);
+  play.Stop(false);
+  run(120, 0);
+  const Vector goal = play.Get().position + Vector{0, 1, 0};
+  play.HangAt(goal, Vexx::Grip::PickedUp);
+  CHECK(play.Get().action == Vexx::Action::PickedUp);
+  play.HangAt(goal, Vexx::Grip::Punched);
+  CHECK(play.Get().action == Vexx::Action::Punched && play.Get().position == goal);
+  run(120, 0);
+  CHECK(play.Get().action != Vexx::Action::PickedUp && play.Get().action != Vexx::Action::Punched);
+
+  // During that fight nothing hurts him.
+  play.Guard(true);
+  CHECK(!play.Get().CanBeHurt() && !play.Harm(settings, {}, 1, HarmKind::Fall, [] { return 0.5f; }));
+  play.Kill(settings);
+  CHECK(play.Get().health > 0);
+  play.Guard(false);
+  {
+    Play other(t.vexx.position, 0, -100);
+    other.Kill(settings);
+    CHECK(other.Get().IsDying() && other.Get().health == 0);
+  }
 
   // Ice around him: he does nothing at all until it bursts.
   play.Hold(false);

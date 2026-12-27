@@ -257,7 +257,7 @@ goal = "The port does everything that the original's code does, file by file."
   title = "Vexx"
   status = "doing"
   area = "vexx"
-  note = "PlayerObject.cpp, then PlayerAttack.cpp: the grip of the first Sumo and small things. Done: moving poles, blows where they belong, that last, and that walls and guards stop, looking around over his shoulder, carrying, throwing, pushing, falls that hurt, walls."
+  note = "PlayerObject.cpp, then PlayerAttack.cpp: small things. Done: moving poles, blows where they belong, that last, and that walls and guards stop, looking around over his shoulder, carrying, throwing, pushing, falls that hurt, walls."
 
   [[milestone.task]]
   title = "Links: what reacts to what"
@@ -281,7 +281,7 @@ goal = "The port does everything that the original's code does, file by file."
   title = "Bosses"
   status = "doing"
   area = "bosses"
-  note = "The Mummy and the first Sumo are missing; the others lack details."
+  note = "The Mummy is missing; the others lack details."
 
   [[milestone.task]]
   title = "Cameras"

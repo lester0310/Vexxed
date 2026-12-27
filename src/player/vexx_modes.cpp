@@ -76,6 +76,8 @@ std::string_view ModeName(Vexx::Action action) {
   case Action::KnockedBackLand: return "knocked_back_land";
   case Action::GetUp: return "knocked_back_getup";
   case Action::Dangle: return "dangle_idle";
+  case Action::PickedUp: return "sumo_picked_up";
+  case Action::Punched: return "sumo_punched";
   case Action::Shocked: return "shocked";
   case Action::Struggle: return "inhibitor_shake";
   case Action::BreakFree: return "inhibitor_break";

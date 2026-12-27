@@ -29,15 +29,22 @@ void Creature::HearRound(std::string_view message) {
     m_sumo.mustBegin = true;
   else if (message == kResetMessage)
     m_sumo.mustReset = true;
+  else if (message == "PunchedPlayer") // these two come from the animations of the first Sumo
+    m_sumo.mustPunch = true;
+  else if (message == "ReleasePlayer")
+    m_sumo.mustToss = true;
+  else if (message == "SumoScore")
+    m_sumo.hasScored = true;
 }
 
 // InitializeData: how often he has lost stays
 void Creature::BeginRound(Random& random) {
   const CreatureSettings& s = *m_settings;
-  const int lost = m_sumo.lost;
+  const int lost = m_sumo.lost, won = m_sumo.won;
   m_sumo = {};
   m_sumo.mustReset = false;
   m_sumo.lost = lost;
+  m_sumo.won = won;
   m_sumo.dashIn = s.dashEvery + Draw(random, -s.dashVaries, s.dashVaries);
   m_sumo.summonIn = s.summonEvery + Draw(random, -s.summonVaries, s.summonVaries);
   RestCall(random);
@@ -65,13 +72,19 @@ float Creature::SumoSpeed() const {
 
 // Out there, only his fight for balance keeps him up.
 bool Creature::IsSumoFloating() const {
-  return m_settings->species == Species::Sumo && (m_mode == CreatureMode::Stunned || m_mode == CreatureMode::EdgeGrab || m_mode == CreatureMode::Knockout);
+  return m_settings->species == Species::Sumo && (m_mode == CreatureMode::Stunned || IsKnockedOut());
+}
+
+bool Creature::IsKnockedOut() const {
+  return m_mode == CreatureMode::EdgeGrab || m_mode == CreatureMode::Knockout || m_mode == CreatureMode::FirstKnockout || m_mode == CreatureMode::SecondKnockout;
 }
 
 void Creature::EnterSumo(Context& context) {
   Wrestler& sumo = m_sumo;
   sumo.looksAt.reset();
   sumo.turnFactor = 1;
+  if (m_settings->grabs)
+    EnterFirstSumo(context);
   switch (m_mode) {
   case CreatureMode::Return: m_aim = m_ring.middle; break;
   case CreatureMode::Attack:
@@ -89,6 +102,8 @@ void Creature::EnterSumo(Context& context) {
   case CreatureMode::SummonRock: sumo.turnFactor = kFast; break;
   case CreatureMode::Presummon: velocity = {}; break;
   case CreatureMode::EdgeGrab:
+  case CreatureMode::FirstKnockout:
+  case CreatureMode::SecondKnockout:
   case CreatureMode::Knockout: ++sumo.lost; break;
   default: break;
   }
@@ -97,7 +112,7 @@ void Creature::EnterSumo(Context& context) {
 // DoBellyBounce
 bool Creature::BounceWithBelly(Context& context) {
   constexpr float kNear = 4;
-  const bool isBusy = m_mode == CreatureMode::BellyBounce || m_mode == CreatureMode::Presummon || m_mode == CreatureMode::SummonRock || m_mode == CreatureMode::ThrowRock;
+  const bool isBusy = m_mode == CreatureMode::BellyBounce || m_mode == CreatureMode::Presummon || m_mode == CreatureMode::SummonRock || m_mode == CreatureMode::ThrowRock || IsGrabbing() || !m_sumo.mayBounce;
   if (isBusy || std::fabs(AngleTo(context.prey->position)) >= 60 * kRadians || FlatDistance(position, context.prey->position) >= kNear || LooksOverEdge(-2))
     return false;
   Enter(CreatureMode::BellyBounce, context);
@@ -109,11 +124,11 @@ void Creature::SummonRocks(Context& context) { Enter(EdgeDistance(position) > -1
 
 void Creature::AdvanceSumoApproach(Context& context) {
   // By the rounds that he has lost: he notices that somebody is behind him while he is near the edge.
-  constexpr float kNotices[] = {0.5f, 1, 1, 1};
+  constexpr float kNotices[] = {0.5f, 1, 1, 1}, kFirstNotices[] = {0, 0.05f, 1, 1};
   constexpr float kPatience = 3;
   const float angle = std::fabs(AngleTo(context.prey->position));
   m_aim = m_sumo.looksAt = context.prey->position;
-  const bool notices = m_sumo.waited > kPatience || Happens(context.random, kNotices[std::clamp(m_sumo.lost, 0, 3)]);
+  const bool notices = m_sumo.waited > kPatience || Happens(context.random, (m_settings->grabs ? kFirstNotices : kNotices)[std::clamp(m_sumo.lost, 0, 3)]);
   if (notices && EdgeDistance(position) > -3.5f && angle > 90 * kRadians) {
     m_sumo.approachesNext = true;
     return Enter(CreatureMode::Taunt, context); // he turns around quickly
@@ -130,6 +145,7 @@ void Creature::AdvanceSumoApproach(Context& context) {
 
 bool Creature::AdvanceSumo(Context& context) {
   Wrestler& sumo = m_sumo;
+  sumo.stopsFor = std::max(sumo.stopsFor - kStep, 0.0f);
   if (!context.prey)
     return true;
   const Prey& prey = *context.prey;
@@ -143,9 +159,16 @@ bool Creature::AdvanceSumo(Context& context) {
   }
   if (std::exchange(sumo.mustBegin, false) && !sumo.isFighting && prey.isThere) {
     sumo.isFighting = sumo.approachesNext = true;
+    if (m_settings->grabs) {
+      Event restores{Event::Kind::Says};
+      restores.name = "RestoreUserControl";
+      context.events.push_back(restores);
+    }
     Enter(CreatureMode::Taunt, context);
   }
-  if (!prey.isThere && m_mode != CreatureMode::Idle && m_mode != CreatureMode::Laugh)
+  if (m_settings->grabs && AdvanceFirstSumo(context))
+    return true;
+  if (!m_settings->grabs && !prey.isThere && m_mode != CreatureMode::Idle && m_mode != CreatureMode::Laugh)
     Enter(CreatureMode::Laugh, context);
 
   const bool canFight = !prey.isHanging && EdgeDistance(prey.position) <= 1;
@@ -219,7 +242,9 @@ bool Creature::AdvanceSumo(Context& context) {
       Enter(CreatureMode::Idle, context);
     break;
   case CreatureMode::Presummon:
-    if (m_clipEnded) {
+    if (m_clipEnded && m_settings->grabs) {
+      Enter(CreatureMode::SummonPrey, context);
+    } else if (m_clipEnded) {
       sumo.thrown = 0;
       sumo.rocks = 2 + std::min(static_cast<int>(Draw(context.random, 0, 3)), 2);
       Enter(CreatureMode::SummonRock, context);
@@ -254,17 +279,21 @@ bool Creature::AdvanceSumo(Context& context) {
   if (const bool wasInRing = std::exchange(sumo.isInRing, EdgeDistance(position) < 0);
       wasInRing && !sumo.isInRing && sumo.canFallOut && !IsSumoFloating() && sumo.isFighting)
     Enter(CreatureMode::Stunned, context);
-  if (sumo.looksAt) {
-    const float most = m_settings->roundTurns[static_cast<std::size_t>(std::clamp(sumo.lost, 0, 3))] * sumo.turnFactor * kRadians * kStep;
-    yaw = std::remainder(yaw + std::clamp(AngleTo(*sumo.looksAt), -most, most), 2 * kPi);
-  }
+  TurnSumo();
   return true;
+}
+
+void Creature::TurnSumo() {
+  if (m_sumo.looksAt) {
+    const float most = m_settings->roundTurns[static_cast<std::size_t>(std::clamp(m_sumo.lost, 0, 3))] * m_sumo.turnFactor * kRadians * kStep;
+    yaw = std::remainder(yaw + std::clamp(AngleTo(*m_sumo.looksAt), -most, most), 2 * kPi);
+  }
 }
 
 // HandleCollisionWithPlayer: in a dash and with his belly he throws Vexx back.
 void Creature::TouchSumo(Context& context) {
   const Prey& prey = *context.prey;
-  if (m_mode == CreatureMode::EdgeGrab || m_mode == CreatureMode::Knockout)
+  if (IsKnockedOut() || m_sumo.hasPrey || m_mode == CreatureMode::Toss)
     return;
   const Vector away = Direction(Flat(prey.position - position), Forward());
   const bool isInFront = std::fabs(AngleTo(prey.position)) < 60 * kRadians;
@@ -273,6 +302,7 @@ void Creature::TouchSumo(Context& context) {
     Event hurt{Event::Kind::Hurt};
     hurt.amount = m_settings->touchDamage;
     hurt.isThrown = true;
+    m_sumo.stopsFor = 0.5f;
     hurt.push = away * (m_settings->throwsBack * (isDashing ? m_settings->dashThrows : 1)) + Vector{0, m_settings->throwsUp, 0};
     context.events.push_back(hurt);
   }
@@ -294,20 +324,21 @@ void Creature::TouchSumo(Context& context) {
 // HandleAttackFromPlayer: from behind a blow pushes him, or ends the round when he is out of the ring. From the front he answers it.
 void Creature::TakeAsSumo(const Blow& blow, const Prey& prey, Context& context) {
   context.events.push_back({Event::Kind::Hit, CreatureMode::None, CreatureMode::None, blow.kind, 0});
-  if (!m_sumo.isFighting || m_mode == CreatureMode::EdgeGrab || m_mode == CreatureMode::Knockout)
+  if (!m_sumo.isFighting || IsKnockedOut())
     return;
   RestCall(context.random);
-  constexpr int kRounds = 3;
+  const int rounds = m_settings->grabs ? 2 : 3;
+  const CreatureMode next = !m_settings->grabs ? CreatureMode::EdgeGrab : m_sumo.lost == 0 ? CreatureMode::FirstKnockout : CreatureMode::SecondKnockout;
   const bool isBehind = std::fabs(AngleTo(prey.position)) > 120 * kRadians;
   if (m_mode == CreatureMode::Stunned) {
     if (isBehind)
-      Enter(m_sumo.lost < kRounds ? CreatureMode::EdgeGrab : CreatureMode::Knockout, context);
+      Enter(m_sumo.lost < rounds ? next : CreatureMode::Knockout, context);
   } else if (blow.kind == AttackKind::Pound) { // the ground shakes, but not he
   } else if (!isBehind) {
     BounceWithBelly(context);
   } else if (!m_sumo.isInRing) {
     Enter(CreatureMode::Stunned, context);
-  } else if (m_mode != CreatureMode::SummonRock && m_mode != CreatureMode::ThrowRock) {
+  } else if (m_mode != CreatureMode::SummonRock && m_mode != CreatureMode::ThrowRock && !IsGrabbing()) {
     if (m_mode == CreatureMode::Presummon)
       m_sumo.summonIn = m_settings->summonEvery + Draw(context.random, -m_settings->summonVaries, m_settings->summonVaries);
     m_sumo.canFallOut = true;

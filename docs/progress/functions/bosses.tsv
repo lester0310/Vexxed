@@ -150,25 +150,25 @@ generated	44	_GLOBAL__I_Rex_cpp	_GLOBAL__I_Rex_cpp
 # Sumo.cpp
 ported	248	Bosses::CSumo::CSumo	__ct__Q26Bosses5CSumoFPCcPCcPCc	src/creatures/creature_sumo.cpp
 ported	376	Bosses::CSumo::InitializeData	InitializeData__Q26Bosses5CSumoFv	src/creatures/creature_sumo.cpp
-partly	688	Bosses::CSumo::Update	Update__Q26Bosses5CSumoFf	missing: Vexx can do nothing for 0.5 s after he was thrown back
-partly	256	Bosses::CSumo::End	End__Q26Bosses5CSumoFv	missing: the count of lost rounds (55), and all three counts go back to 0 when he goes
-partly	292	Bosses::CSumo::HandleCollisionWithPlayer	HandleCollisionWithPlayer__Q26Bosses5CSumoFR6CActorRC10CCollision	missing: Vexx can do nothing for 0.5 s after he was thrown back
+ported	688	Bosses::CSumo::Update	Update__Q26Bosses5CSumoFf	creatures/creature_sumo.cpp and Play::Stop
+partly	256	Bosses::CSumo::End	End__Q26Bosses5CSumoFv	missing: all three counts go back to 0 when he goes; the port sets them back when Vexx dies
+ported	292	Bosses::CSumo::HandleCollisionWithPlayer	HandleCollisionWithPlayer__Q26Bosses5CSumoFR6CActorRC10CCollision	creatures/creature_sumo.cpp (TouchSumo) and Play::Stop
 ported	660	Bosses::CSumo::HandleAttackFromPlayer	HandleAttackFromPlayer__Q26Bosses5CSumoFR13CPlayerObjectQ213CPlayerAttack16PlayerAttackTypeRf	src/creatures/creature_sumo.cpp
 partly	648	Bosses::CSumo::HandleHey	HandleHey__Q26Bosses5CSumoFR6CActorP6CActorPCcf	missing: the saved value 127, that Vexx has been in the ring
 ported	380	Bosses::CSumo::DoBellyBounce	DoBellyBounce__Q26Bosses5CSumoFv	src/creatures/creature_sumo.cpp
 ported	464	Bosses::CSumo::IsCloseToEdgeAndFacingAwayFromCenter	IsCloseToEdgeAndFacingAwayFromCenter__Q26Bosses5CSumoCFf	src/creatures/creature_sumo.cpp
-partly	248	Bosses::CSumo::EndRound	EndRound__Q26Bosses5CSumoFii	missing: the count of lost rounds (55), and all three counts go back to 0 when he goes
+ported	248	Bosses::CSumo::EndRound	EndRound__Q26Bosses5CSumoFii	main.cpp (LostRound, WonRound)
 ported	456	Bosses::CSumo::AdvanceApproachMode	AdvanceApproachMode__Q26Bosses5CSumoFf	src/creatures/creature_sumo.cpp
 ported	360	Bosses::CSumo::AdvancePatrolMode	AdvancePatrolMode__Q26Bosses5CSumoFf	src/creatures/creature_sumo.cpp
 ported	416	Bosses::CSumo::EnterAttackMode	EnterAttackMode__Q26Bosses5CSumoFv	src/creatures/creature_sumo.cpp
 ported	252	Bosses::CSumo::AdvanceTauntMode	AdvanceTauntMode__Q26Bosses5CSumoFf	src/creatures/creature_sumo.cpp
 ported	664	Bosses::CSumo::EnterStunnedMode	EnterStunnedMode__Q26Bosses5CSumoFv	src/creatures/creature_sumo.cpp
-missing	200	Bosses::CSumo1::Begin	Begin__Q26Bosses6CSumo1Fv	the Sumo of ac1 (three rounds): the score board of the ring
-missing	204	Bosses::CSumo1::EnterModeAfterCollisionWithPlayer	EnterModeAfterCollisionWithPlayer__Q26Bosses6CSumo1FR6CActor	the Sumo of ac1 (three rounds): the port has only Sumo2
-missing	1404	Bosses::CSumo1::HandleHey	HandleHey__Q26Bosses6CSumo1FR6CActorP6CActorPCcf	the Sumo of ac1 (three rounds): punches, throws, lost rounds and freed player come from messages of its links
-missing	112	Bosses::CSumo1::IsSummoning	IsSummoning__Q26Bosses6CSumo1CFv	the Sumo of ac1 (three rounds): the port has only Sumo2
-missing	360	Bosses::CSumo1::ApplySummonPlayerForce	ApplySummonPlayerForce__Q26Bosses6CSumo1CFv	the Sumo of ac1 (three rounds): he pulls Vexx to himself
-missing	368	Bosses::CSumo1::AdvanceSummonPlayerMode	AdvanceSummonPlayerMode__Q26Bosses6CSumo1Ff	the Sumo of ac1 (three rounds): he pulls Vexx to himself until he can grab him
+ported	200	Bosses::CSumo1::Begin	Begin__Q26Bosses6CSumo1Fv	creatures/creature_first_sumo.cpp
+ported	204	Bosses::CSumo1::EnterModeAfterCollisionWithPlayer	EnterModeAfterCollisionWithPlayer__Q26Bosses6CSumo1FR6CActor	creatures/creature_first_sumo.cpp
+partly	1404	Bosses::CSumo1::HandleHey	HandleHey__Q26Bosses6CSumo1FR6CActorP6CActorPCcf	creatures/creature_first_sumo.cpp and main.cpp (HoldInHands): missing: the invisible ring "sumo_collision" lets Vexx through between two rounds
+ported	112	Bosses::CSumo1::IsSummoning	IsSummoning__Q26Bosses6CSumo1CFv	creatures/creature_first_sumo.cpp
+ported	360	Bosses::CSumo1::ApplySummonPlayerForce	ApplySummonPlayerForce__Q26Bosses6CSumo1CFv	creatures/creature_first_sumo.cpp
+ported	368	Bosses::CSumo1::AdvanceSummonPlayerMode	AdvanceSummonPlayerMode__Q26Bosses6CSumo1Ff	creatures/creature_first_sumo.cpp
 ported	248	Bosses::CSumo2::Update	Update__Q26Bosses6CSumo2Ff	src/creatures/creature_sumo.cpp
 ported	320	Bosses::CSumo2::AssignMovementAttributes	AssignMovementAttributes__Q26Bosses6CSumo2Fv	src/creatures/creature_sumo.cpp
 generated	100	__sinit_Sumo_cpp	__sinit_Sumo_cpp	
@@ -236,7 +236,7 @@ small	32	Bosses::CSumo::EnterFlinchMode	EnterFlinchMode__Q26Bosses5CSumoFv
 ported	72	Bosses::CSumo::AdvanceFlinchMode	AdvanceFlinchMode__Q26Bosses5CSumoFf	src/creatures/creature_sumo.cpp
 small	4	Bosses::CSumo::ExitFlinchMode	ExitFlinchMode__Q26Bosses5CSumoFv	
 ported	108	Bosses::CSumo::EnterLaughMode	EnterLaughMode__Q26Bosses5CSumoFv	src/creatures/creature_sumo.cpp
-partly	156	Bosses::CSumo::AdvanceLaughMode	AdvanceLaughMode__Q26Bosses5CSumoFf	missing: the count of lost rounds (55), and all three counts go back to 0 when he goes
+ported	156	Bosses::CSumo::AdvanceLaughMode	AdvanceLaughMode__Q26Bosses5CSumoFf	creatures/creature_sumo.cpp and creature_first_sumo.cpp
 small	4	Bosses::CSumo::ExitLaughMode	ExitLaughMode__Q26Bosses5CSumoFv	
 small	32	Bosses::CSumo::EnterComeOnMode	EnterComeOnMode__Q26Bosses5CSumoFv	
 ported	72	Bosses::CSumo::AdvanceComeOnMode	AdvanceComeOnMode__Q26Bosses5CSumoFf	src/creatures/creature_sumo.cpp
@@ -266,37 +266,37 @@ small	32	Bosses::CSumo1::EnterSummonPlayer	EnterSummonPlayer__Q26Bosses6CSumo1FR
 small	32	Bosses::CSumo1::AdvanceSummonPlayer	AdvanceSummonPlayer__Q26Bosses6CSumo1FR6CActorf	
 small	32	Bosses::CSumo1::ExitSummonPlayer	ExitSummonPlayer__Q26Bosses6CSumo1FR6CActor	
 generated	128	Bosses::CSumo1::~CSumo1	__dt__Q26Bosses6CSumo1Fv	
-missing	164	Bosses::CSumo1::Make	Make__Q26Bosses6CSumo1FPCcPCcPCc	the Sumo of ac1 (three rounds): the port has only Sumo2
-missing	72	Bosses::CSumo1::InitializeData	InitializeData__Q26Bosses6CSumo1Fv	the Sumo of ac1 (three rounds): the port has only Sumo2
-missing	148	Bosses::CSumo1::ParseProperty	ParseProperty__Q26Bosses6CSumo1FR15CTextFileParser	the Sumo of ac1 (three rounds): the port has only Sumo2
+replaced	164	Bosses::CSumo1::Make	Make__Q26Bosses6CSumo1FPCcPCcPCc	creatures/creature_settings.cpp
+ported	72	Bosses::CSumo1::InitializeData	InitializeData__Q26Bosses6CSumo1Fv	creatures/creature_first_sumo.cpp
+replaced	148	Bosses::CSumo1::ParseProperty	ParseProperty__Q26Bosses6CSumo1FR15CTextFileParser	creatures/creature_settings.cpp
 small	12	Bosses::CSumo1::ModeTable	ModeTable__Q26Bosses6CSumo1CFv	
 small	12	Bosses::CSumo1::ModeHierarchy	ModeHierarchy__Q26Bosses6CSumo1CFv	
-missing	132	Bosses::CSumo1::Update	Update__Q26Bosses6CSumo1Ff	the Sumo of ac1 (three rounds): the port has only Sumo2
-missing	232	Bosses::CSumo1::HandleMessage	HandleMessage__Q26Bosses6CSumo1FP6CActoriPCvPCv	the Sumo of ac1 (three rounds): Vexx can struggle free from his hands
-missing	104	Bosses::CSumo1::BouncePlayer	BouncePlayer__Q26Bosses6CSumo1Fv	the Sumo of ac1 (three rounds): the port has only Sumo2
-missing	32	Bosses::CSumo1::IsKnockoutMode	IsKnockoutMode__Q26Bosses6CSumo1CFi	the Sumo of ac1 (three rounds): the port has only Sumo2
-missing	232	Bosses::CSumo1::CommonKnockoutSetup	CommonKnockoutSetup__Q26Bosses6CSumo1Fv	the Sumo of ac1 (three rounds): the port has only Sumo2
-missing	20	Bosses::CSumo1::HasSumoWon	HasSumoWon__Q26Bosses6CSumo1CFv	the Sumo of ac1 (three rounds): Vexx loses after three lost rounds
-missing	140	Bosses::CSumo1::SelectKnockoutAnim	SelectKnockoutAnim__Q26Bosses6CSumo1Fi	the Sumo of ac1 (three rounds): the port has only Sumo2
-missing	68	Bosses::CSumo1::DoSummonAttack	DoSummonAttack__Q26Bosses6CSumo1Fv	the Sumo of ac1 (three rounds): the port has only Sumo2
-missing	24	Bosses::CSumo1::ExitTauntMode	ExitTauntMode__Q26Bosses6CSumo1Fv	the Sumo of ac1 (three rounds): his belly throws Vexx back again after a taunt
-missing	180	Bosses::CSumo1::EnterPickupMode	EnterPickupMode__Q26Bosses6CSumo1Fv	the Sumo of ac1 (three rounds): he grabs Vexx and holds him
-missing	108	Bosses::CSumo1::AdvancePickupMode	AdvancePickupMode__Q26Bosses6CSumo1Ff	the Sumo of ac1 (three rounds): he grabs Vexx and holds him
+ported	132	Bosses::CSumo1::Update	Update__Q26Bosses6CSumo1Ff	creatures/creature_first_sumo.cpp
+ported	232	Bosses::CSumo1::HandleMessage	HandleMessage__Q26Bosses6CSumo1FP6CActoriPCvPCv	creatures/creature_first_sumo.cpp
+ported	104	Bosses::CSumo1::BouncePlayer	BouncePlayer__Q26Bosses6CSumo1Fv	creatures/creature_first_sumo.cpp
+ported	32	Bosses::CSumo1::IsKnockoutMode	IsKnockoutMode__Q26Bosses6CSumo1CFi	creatures/creature_first_sumo.cpp
+ported	232	Bosses::CSumo1::CommonKnockoutSetup	CommonKnockoutSetup__Q26Bosses6CSumo1Fv	creatures/creature_first_sumo.cpp
+ported	20	Bosses::CSumo1::HasSumoWon	HasSumoWon__Q26Bosses6CSumo1CFv	creatures/creature_first_sumo.cpp
+ported	140	Bosses::CSumo1::SelectKnockoutAnim	SelectKnockoutAnim__Q26Bosses6CSumo1Fi	creatures/creature_first_sumo.cpp
+ported	68	Bosses::CSumo1::DoSummonAttack	DoSummonAttack__Q26Bosses6CSumo1Fv	creatures/creature_first_sumo.cpp
+ported	24	Bosses::CSumo1::ExitTauntMode	ExitTauntMode__Q26Bosses6CSumo1Fv	creatures/creature_first_sumo.cpp
+ported	180	Bosses::CSumo1::EnterPickupMode	EnterPickupMode__Q26Bosses6CSumo1Fv	creatures/creature_first_sumo.cpp
+ported	108	Bosses::CSumo1::AdvancePickupMode	AdvancePickupMode__Q26Bosses6CSumo1Ff	creatures/creature_first_sumo.cpp
 small	4	Bosses::CSumo1::ExitPickupMode	ExitPickupMode__Q26Bosses6CSumo1Fv	
-missing	148	Bosses::CSumo1::EnterPunchMode	EnterPunchMode__Q26Bosses6CSumo1Fv	the Sumo of ac1 (three rounds): he punches the held Vexx
-missing	120	Bosses::CSumo1::AdvancePunchMode	AdvancePunchMode__Q26Bosses6CSumo1Ff	the Sumo of ac1 (three rounds): he punches the held Vexx
-missing	16	Bosses::CSumo1::ExitPunchMode	ExitPunchMode__Q26Bosses6CSumo1Fv	the Sumo of ac1 (three rounds): he punches the held Vexx
-missing	80	Bosses::CSumo1::EnterTossMode	EnterTossMode__Q26Bosses6CSumo1Fv	the Sumo of ac1 (three rounds): he throws the held Vexx away
-missing	112	Bosses::CSumo1::AdvanceTossMode	AdvanceTossMode__Q26Bosses6CSumo1Ff	the Sumo of ac1 (three rounds): he throws the held Vexx away
-missing	52	Bosses::CSumo1::ExitTossMode	ExitTossMode__Q26Bosses6CSumo1Fv	the Sumo of ac1 (three rounds): he throws the held Vexx away
-missing	172	Bosses::CSumo1::EnterSummonPlayerMode	EnterSummonPlayerMode__Q26Bosses6CSumo1Fv	the Sumo of ac1 (three rounds): he pulls Vexx to himself
-missing	188	Bosses::CSumo1::ExitSummonPlayerMode	ExitSummonPlayerMode__Q26Bosses6CSumo1Fv	the Sumo of ac1 (three rounds): the port has only Sumo2
-missing	124	Bosses::CSumo1::EnterKnockoutMode	EnterKnockoutMode__Q26Bosses6CSumo1Fv	the Sumo of ac1 (three rounds): the port has only Sumo2
-missing	172	Bosses::CSumo1::AdvanceKnockoutMode	AdvanceKnockoutMode__Q26Bosses6CSumo1Ff	the Sumo of ac1 (three rounds): he falls, the round ends, the picture fades
-missing	36	Bosses::CSumo1::ExitKnockoutMode	ExitKnockoutMode__Q26Bosses6CSumo1Fv	the Sumo of ac1 (three rounds): the port has only Sumo2
-missing	124	Bosses::CSumo1::EnterKnockout2Mode	EnterKnockout2Mode__Q26Bosses6CSumo1Fv	the Sumo of ac1 (three rounds): the port has only Sumo2
-missing	172	Bosses::CSumo1::AdvanceKnockout2Mode	AdvanceKnockout2Mode__Q26Bosses6CSumo1Ff	the Sumo of ac1 (three rounds): he falls the second time
-missing	36	Bosses::CSumo1::ExitKnockout2Mode	ExitKnockout2Mode__Q26Bosses6CSumo1Fv	the Sumo of ac1 (three rounds): the port has only Sumo2
+ported	148	Bosses::CSumo1::EnterPunchMode	EnterPunchMode__Q26Bosses6CSumo1Fv	creatures/creature_first_sumo.cpp
+ported	120	Bosses::CSumo1::AdvancePunchMode	AdvancePunchMode__Q26Bosses6CSumo1Ff	creatures/creature_first_sumo.cpp
+ported	16	Bosses::CSumo1::ExitPunchMode	ExitPunchMode__Q26Bosses6CSumo1Fv	creatures/creature_first_sumo.cpp
+ported	80	Bosses::CSumo1::EnterTossMode	EnterTossMode__Q26Bosses6CSumo1Fv	creatures/creature_first_sumo.cpp
+ported	112	Bosses::CSumo1::AdvanceTossMode	AdvanceTossMode__Q26Bosses6CSumo1Ff	creatures/creature_first_sumo.cpp
+ported	52	Bosses::CSumo1::ExitTossMode	ExitTossMode__Q26Bosses6CSumo1Fv	creatures/creature_first_sumo.cpp
+ported	172	Bosses::CSumo1::EnterSummonPlayerMode	EnterSummonPlayerMode__Q26Bosses6CSumo1Fv	creatures/creature_first_sumo.cpp
+ported	188	Bosses::CSumo1::ExitSummonPlayerMode	ExitSummonPlayerMode__Q26Bosses6CSumo1Fv	creatures/creature_first_sumo.cpp
+partly	124	Bosses::CSumo1::EnterKnockoutMode	EnterKnockoutMode__Q26Bosses6CSumo1Fv	creatures/creature_first_sumo.cpp: missing: the invisible ring "sumo_collision" lets Vexx through between two rounds
+ported	172	Bosses::CSumo1::AdvanceKnockoutMode	AdvanceKnockoutMode__Q26Bosses6CSumo1Ff	creatures/creature_first_sumo.cpp
+ported	36	Bosses::CSumo1::ExitKnockoutMode	ExitKnockoutMode__Q26Bosses6CSumo1Fv	creatures/creature_first_sumo.cpp
+partly	124	Bosses::CSumo1::EnterKnockout2Mode	EnterKnockout2Mode__Q26Bosses6CSumo1Fv	creatures/creature_first_sumo.cpp: missing: the invisible ring "sumo_collision" lets Vexx through between two rounds
+ported	172	Bosses::CSumo1::AdvanceKnockout2Mode	AdvanceKnockout2Mode__Q26Bosses6CSumo1Ff	creatures/creature_first_sumo.cpp
+ported	36	Bosses::CSumo1::ExitKnockout2Mode	ExitKnockout2Mode__Q26Bosses6CSumo1Fv	creatures/creature_first_sumo.cpp
 small	32	Bosses::CSumo2::EnterEdgeGrab	EnterEdgeGrab__Q26Bosses6CSumo2FR6CActor	
 small	32	Bosses::CSumo2::AdvanceEdgeGrab	AdvanceEdgeGrab__Q26Bosses6CSumo2FR6CActorf	
 small	32	Bosses::CSumo2::ExitEdgeGrab	ExitEdgeGrab__Q26Bosses6CSumo2FR6CActor	

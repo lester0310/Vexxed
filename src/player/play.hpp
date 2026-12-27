@@ -28,7 +28,12 @@ public:
   void Knock(const VexxSettings& settings, const Vector& source, const std::optional<Vector>& thrown);
   void Bounce(const VexxSettings& settings, bool isHigh);
   void Shock();
-  void HangAt(const Vector& place);
+  void HangAt(const Vector& place, Vexx::Grip grip = Vexx::Grip::Hangs);
+  void Face(float yaw) { m_vexx.yaw = yaw; }
+  void Guard(bool isGuarded) { m_vexx.Guard(isGuarded); } // nothing hurts him
+  void Stop(bool isStopped) { m_isStopped = isStopped; }  // the stick and the buttons do nothing, but he falls and flies on
+  void DropFromLedge() { m_vexx.DropFromLedge(); }
+  void Kill(const VexxSettings& settings);
   void SetHealth(float health) { m_vexx.health = health; }
   void Celebrate();
   void SetTargets(std::vector<Vector> places) { m_vexx.SetTargets(std::move(places)); }
@@ -64,6 +69,7 @@ public:
   void LockAirControl(float seconds) { m_vexx.LockAirControl(seconds); }
   // Something holds him, or lets him go. Then he is slow, until he has turned the stick often enough.
   void Hold(bool isHeld);
+  void HoldInHands(bool isHeld); // the same by hands, which do not make him slow
   void Freeze(bool isFrozen) { m_isFrozen = isFrozen; } // he does not move at all, not even his animation: a ball of ice has hit him
   bool IsHeld() const { return m_isHeld; }
   bool BreaksFree() const { return m_breaksFree; } // in the last Update
@@ -134,7 +140,7 @@ private:
   bool m_hasDied = false;
   bool m_attack = false, m_jump = false; // pressed, but there was no step yet
   void Struggle(const VexxSettings& settings, const VexxControls& controls, float seconds);
-  bool m_isFrozen = false, m_isHeld = false, m_breaksFree = false, m_stays = false, m_isLastLife = false, m_isOver = false;
+  bool m_isFrozen = false, m_isHeld = false, m_isInHands = false, m_isStopped = false, m_breaksFree = false, m_stays = false, m_isLastLife = false, m_isOver = false;
   static constexpr std::uint32_t kEverything = 0x7FFFFFFF;
   std::uint32_t m_allowed = kEverything;
   float m_struggle = 0, m_sinceTurn = 0, m_timeScale = 1;

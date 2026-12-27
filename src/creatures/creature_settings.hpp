@@ -43,6 +43,7 @@ enum class CreatureMode {
   Peek, ComeOut, GoIn, Seize, Attack1, Attack2, Attack3, Attack4, Attack5, Attack6, Attack7, // only Sliphs
   Run, Bark, Growl,                                 // only Rex; Jump: also he
   Flinch, ComeOn, PreAttack, Presummon, BellyBounce, Laugh, EdgeGrab, SummonRock, ThrowRock, Knockout, // only the Sumo
+  SummonPrey, PickUp, Punch, Toss, FirstKnockout, SecondKnockout, // only the first Sumo
   Inhibit, SummonWraiths, SummonWraiths2, Point, Scream, Idle2, Disappear, Reappear, Victory, BattleIntro, ThrowSmall, // only Yabu
   SummonWraithsToSelf, SummonWraithsToSelf2,
   Arise, AttackStab, AttackSlap, AttackJump, AttackLand, Inhale, FireBreathe, SlapHit, SlapMiss, HitInFace, HitInAss, OnBack, HitReaction, JumpTurn, // only the monster
@@ -125,6 +126,8 @@ struct CreatureSettings {
   float obstacleDistance = 0, obstacleRadius = 0, obstacleHeight = 0, groundDistance = 0; // what those that fly keep away from
   // Only of the Sumo, who is faster in each round: units a second, degrees a second, and units a second when he dashes
   std::array<float, 4> roundMoves{}, roundTurns{}, roundDashes{};
+  bool grabs = false;                        // the first Sumo, who does not throw rocks: he pulls Vexx to him
+  float pulls = 0, pullsFor = 0, punchesFor = 0; // how strongly he pulls; seconds
   float dashEvery = 0, dashVaries = 0, summonEvery = 0, summonVaries = 0; // seconds
   float dashThrows = 1, flinches = 1; // how much more he throws Vexx back in a dash, and blows push him from behind
   ByAttack damage{}, back{}, up{}; // how much each attack counts

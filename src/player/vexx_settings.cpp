@@ -289,7 +289,7 @@ std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file
       {Clip::LeapToShore, "leap_from_water_to_shore"}, {Clip::Drown, "death_underwater_drowning"},
       {Clip::Flinch, "flinch"},       {Clip::FlinchBackwards, "flinch_backwards"},
       {Clip::KnockedBack, "knocked_back"}, {Clip::KnockedBackLand, "knocked_back_land"},
-      {Clip::GetUp, "knocked_back_getup"}, {Clip::Dangle, "dangle_idle"}, {Clip::Shocked, "shocked"}, {Clip::Struggle, "inhibitor_shake"},
+      {Clip::GetUp, "knocked_back_getup"}, {Clip::Dangle, "dangle_idle"}, {Clip::PickedUp, "sumo_picked_up"}, {Clip::Punched, "sumo_punched"}, {Clip::Shocked, "shocked"}, {Clip::Struggle, "inhibitor_shake"},
       {Clip::BreakFree, "inhibitor_break"}, {Clip::Burn, "on_fire"}, {Clip::FakeRun, "fake_run"},
       {Clip::OpenDoors, "open_doors"}, {Clip::GateBlast, "gate_blast_start"}, {Clip::Finale, "powerup_finale"}, {Clip::SceneCrouch, "cinema_crouch"},
       {Clip::Balance, "sundial_idle"}, {Clip::BalanceRight, "sundial_turn_right"}, {Clip::BalanceLeft, "sundial_turn_left"},

@@ -15,7 +15,7 @@ using namespace vexx_body;
 
 bool Vexx::CanBeHurt() const {
   // The rock closes around him, or the wings grow, where he took the power. In the original, a hit throws him out of it.
-  return m_unhurtable <= 0 && !m_isProtected && !IsStone() && !IsGettingPower() && !IsDying() && health > 0 && action != Action::Celebrate;
+  return m_unhurtable <= 0 && !m_isProtected && !m_isGuarded && !IsStone() && !IsGettingPower() && !IsDying() && health > 0 && action != Action::Celebrate;
 }
 
 void Vexx::Celebrate() {
@@ -52,7 +52,7 @@ void Vexx::JumpHigh(const VexxSettings& settings) {
 
 // The mode NUDGED_INTENTIONAL: the jump button does not make him slower on his way up.
 void Vexx::Throw(const Vector& speed) {
-  if (IsDying() || action == Action::Celebrate || action == Action::Dangle || IsGettingPower())
+  if (IsDying() || action == Action::Celebrate || IsDangling() || IsGettingPower())
     return;
   const Vector now = velocity + speed;
   if (speed[1] > 0) {
@@ -70,7 +70,7 @@ void Vexx::Throw(const Vector& speed) {
 // flinch, because landing has its own animation.
 void Vexx::HurtByFall(const VexxSettings& settings, float fallTime) {
   constexpr float kLeastTime = 1, kMostDamage = 4;
-  if (fallTime < kLeastTime || velocity[1] >= settings.hurtingFallSpeed || m_isProtected || IsDying() || health <= 0)
+  if (fallTime < kLeastTime || velocity[1] >= settings.hurtingFallSpeed || m_isProtected || m_isGuarded || IsDying() || health <= 0)
     return;
   health -= std::floor(std::min(fallTime, kMostDamage));
   m_unhurtable = settings.unhurtableTime;
@@ -108,6 +108,11 @@ void Vexx::Hurt(const VexxSettings& settings, const Vector& source, float damage
   m_isInGame = false;
   if (CanBeHurt())
     TakeDamage(settings, source, damage, thrown);
+}
+
+void Vexx::Kill(const VexxSettings& settings) {
+  if (!IsDying() && health > 0 && action != Action::Celebrate && !m_isProtected && !m_isGuarded)
+    TakeDamage(settings, position, health, std::nullopt);
 }
 
 void Vexx::Knock(const VexxSettings& settings, const Vector& source, const std::optional<Vector>& thrown) {
@@ -171,14 +176,15 @@ void Vexx::Bounce(const VexxSettings& settings, bool isHigh) {
   m_sinceJumpPressed = 1000;
 }
 
-void Vexx::HangAt(const Vector& place) {
+void Vexx::HangAt(const Vector& place, Grip grip) {
   if (IsDying())
     return;
   m_wall.reset();
   velocity = {};
   onGround = false;
-  if (action != Action::Dangle)
-    Change(Action::Dangle);
+  const Action held = grip == Grip::PickedUp ? Action::PickedUp : grip == Grip::Punched ? Action::Punched : Action::Dangle;
+  if (action != held)
+    Change(held);
   m_actionTime = 0;
   position = place;
 }
@@ -186,6 +192,8 @@ void Vexx::HangAt(const Vector& place) {
 // The part of HandleDamage that depends on the kind
 bool Vexx::Harm(const VexxSettings& settings, const Vector& source, float damage, HarmKind kind, const std::function<float()>& chance) {
   if (IsDying() || action == Action::Celebrate || health <= 0)
+    return false;
+  if (m_isGuarded)
     return false;
   const bool isFall = kind == HarmKind::Fall || kind == HarmKind::OtherFall;
   // Against these, neither the moment after a hit helps, nor to be made of stone, nor the protection of a link, which ends.
@@ -357,6 +365,8 @@ void Vexx::Suffer(const VexxSettings& settings) {
       Change(Action::GetUp);
     break;
   case Action::Dangle:
+  case Action::PickedUp:
+  case Action::Punched:
     velocity = {};
     if (m_actionTime > 0.1f) // it is gone
       Change(Action::Fall);

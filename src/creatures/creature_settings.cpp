@@ -80,6 +80,12 @@ constexpr struct {
     {CreatureMode::SummonRock, "summonrock"},
     {CreatureMode::ThrowRock, "throwrock"},
     {CreatureMode::Knockout, "knockout3"},
+    {CreatureMode::SummonPrey, "summonplayer"},
+    {CreatureMode::PickUp, "pickup"},
+    {CreatureMode::Punch, "punch"},
+    {CreatureMode::Toss, "toss"},
+    {CreatureMode::FirstKnockout, "knockout"},
+    {CreatureMode::SecondKnockout, "knockout2"},
     {CreatureMode::Inhibit, "inhibitplayer"},
     {CreatureMode::SummonWraiths, "summonwraiths"},
     {CreatureMode::SummonWraiths2, "summonwraiths2"},
@@ -179,6 +185,7 @@ std::optional<Species> CreatureSettings::FindSpecies(std::string_view code) {
                   {"Creature: Shark", Species::Shark},
                   {"Creature: BoulderDasher", Species::BoulderDasher},
                   {"Creature: Rex", Species::Rex},
+                  {"Bosses: Sumo1", Species::Sumo},
                   {"Bosses: Sumo2", Species::Sumo},
                   {"Bosses: NormalYabu1", Species::Yabu},
                   {"Bosses: MonsterYabu", Species::YabuMonster},
@@ -293,6 +300,10 @@ std::optional<CreatureSettings> CreatureSettings::Read(const TextPart& actor, co
   out.roundMoves = {numbers.Get("ims"), numbers.Get("sak1"), numbers.Get("sak2"), numbers.Get("sak3")};
   out.roundTurns = {numbers.Get("its"), numbers.Get("tsak1"), numbers.Get("tsak2"), numbers.Get("tsak3")};
   out.roundDashes = {numbers.Get("idas"), numbers.Get("dasafk"), numbers.Get("dasask"), numbers.Get("dasatk")};
+  out.grabs = SameName(code->text, "Bosses: Sumo1");
+  out.pulls = numbers.Get("sf");
+  out.pullsFor = numbers.Get("msat");
+  out.punchesFor = numbers.Get("bht");
   out.dashEvery = numbers.Get("btfl");
   out.dashVaries = numbers.Get("rtfl");
   out.summonEvery = numbers.Get("btfs");

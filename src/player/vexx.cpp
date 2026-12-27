@@ -923,7 +923,7 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
     const Vector before = position;
     m_wall.reset();
     Suffer(settings);
-    if (!IsDying() && action != Action::Dangle)
+    if (!IsDying() && !IsDangling())
       FollowPush(settings, world);
     if (onGround && action != Action::KnockedBack && action != Action::Burn && action != Action::FallToDeath) {
       velocity[1] = 0;
@@ -934,7 +934,7 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
       MoveInAir(world, Way());
     } else {
       MoveInAir(world, Way());
-      if (velocity[1] <= -1 && !IsDying() && action != Action::Dangle)
+      if (velocity[1] <= -1 && !IsDying() && !IsDangling())
         m_fallTime += kStep;
       if (onGround) {
         HurtByFall(settings, std::exchange(m_fallTime, 0.0f));
@@ -1460,6 +1460,10 @@ Clip Vexx::CurrentClip(const VexxSettings& settings) const {
     return Clip::GetUp;
   case Action::Dangle:
     return Clip::Dangle;
+  case Action::PickedUp:
+    return Clip::PickedUp;
+  case Action::Punched:
+    return Clip::Punched;
   case Action::Shocked:
     return Clip::Shocked;
   case Action::Struggle:

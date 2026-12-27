@@ -19,6 +19,7 @@ constexpr float kPi = 3.14159265f;
 constexpr std::uint32_t kRendered = 64, kCollision = 128, kNeverUpdates = 16384, kCarriable = 0x100000; // settings, as in A_SON and A_SOFF
 constexpr std::uint32_t kCarries = 256;                   // of TYPE: others can stand on it and move with it
 constexpr int kDayMinutes = 24 * 60;
+constexpr int kInHealth = 60; // one of the channels of ReadChannel
 constexpr int kChooseOwn = 13; // FNC of the event "Hist": the value becomes the own one of the target
 
 Vector ColumnOf(const Matrix& m, std::size_t i) { return Direction({m[0][i], m[1][i], m[2][i]}, {}); }
@@ -828,6 +829,8 @@ std::optional<float> LevelLinks::ReadChannel(std::size_t object, int channel) co
   const auto at = [&](int first) { return static_cast<std::size_t>(channel - first); };
   if (channel == 0 || channel == 1)
     return static_cast<float>(channel);
+  if (object == m_vexx.object && channel == kInHealth)
+    return m_vexx.health;
   if (channel >= kInX && channel < kInX + 3)
     return state.position[at(kInX)] - m_level.objects[object].position[at(kInX)];
   if (channel >= kInAngleX && channel < kInAngleX + 3)
@@ -897,8 +900,7 @@ std::optional<bool> LevelLinks::Holds(std::size_t self, const LinkCondition& con
     }
     case ConditionKind::Channel: {
       const auto value = ReadChannel(target, values.Integer("ch"));
-      return value && target != m_vexx.object &&
-             TestFloat(test, *value, static_cast<float>(values.Number("v1")), static_cast<float>(values.Number("v2")));
+      return value && (target != m_vexx.object || values.Integer("ch") == kInHealth) && TestFloat(test, *value, static_cast<float>(values.Number("v1")), static_cast<float>(values.Number("v2")));
     }
     case ConditionKind::Mode:
       return SameName(values.Text("m"), target == m_vexx.object ? m_vexx.mode : object.state.mode) == (test == 0);
@@ -1572,6 +1574,9 @@ void LevelLinks::SetChannel(std::size_t object, int channel, float value) {
     return Work(object);
   } else if (object == m_vexx.object && channel >= kLocalSpeedX && channel < kLocalSpeedX + 3) {
     m_order.speed[at(kLocalSpeedX)] = value;
+    return;
+  } else if (object == m_vexx.object && channel == kHealth) {
+    m_order.health = value;
     return;
   } else if (channel == kAnimationSpeed) {
     state.animationSpeed = std::max(value, 0.0f);

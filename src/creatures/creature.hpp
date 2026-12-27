@@ -72,7 +72,13 @@ public:
       Says,    // `name`: a cause for its links
       Pushed,  // Vexx, away from it
       Shoved,  // the same, but at once and this far: it is too heavy to be stopped by him
-      LostRound, // the Sumo, and he is ready for the next one
+      LostRound, // the Sumo, and he is ready for the next one. `amount` 1: it was the last one
+      WonRound,  // the same
+      Scores,    // the first Sumo: `name` is a cause for the board of his ring
+      Pulled,    // Vexx, this far
+      Loosens,   // Vexx, from the ledge where he hangs
+      Tossed,    // Vexx, with the speed `push`
+      Restarts,  // the fight of the first Sumo, because Vexx has died
       Summons, // Yabu, a creature of the type `name`: at `push`, and it looks along `amount`
       Becomes, // Yabu, the monster: at `push`
       Raises, Topples, // Yabu, the pillar number `amount`; or Vexx has struck his fire at it
@@ -162,6 +168,11 @@ public:
   bool IsSeizing() const; // he hangs at its hot point "Mouth"
   float ModeTime() const { return m_modeTime; }
   bool CanPair() const; // a Blast Bug with another one
+  bool HasInHands() const { return m_sumo.hasPrey; } // the first Sumo, Vexx
+  bool HasPunched() const { return m_sumo.hasPrey && m_sumo.hasPunched; } // since then, he can free himself
+  bool ShowsPunch() const { return HasPunched() && m_sumo.sincePunch > 0.04f; } // false for a moment, so that the animation begins again
+  bool StopsPrey() const { return m_sumo.stopsFor > 0; } // Vexx can do nothing
+  bool GuardsPrey() const; // nothing but this creature hurts Vexx
   bool IsHolding() const { return m_heldFor >= 0; } // Vexx, with lightning
   bool IsHidden() const { return m_isHidden; } // nobody sees or hits it
   bool IsStriking() const { return m_mode == CreatureMode::SwingLow || m_mode == CreatureMode::SwingHigh; } // with what it holds
@@ -251,7 +262,12 @@ private:
   void BeginRound(Random& random);
   void RestCall(Random& random);
   void EnterSumo(Context& context);
+  bool AdvanceFirstSumo(Context& context); // creature_first_sumo.cpp
+  void EnterFirstSumo(Context& context);
+  bool IsGrabbing() const;
+  bool IsKnockedOut() const;
   float SumoSpeed() const;
+  void TurnSumo();
   bool IsSumoFloating() const;
   void AdvanceSumoApproach(Context& context);
   void SummonRocks(Context& context);
@@ -338,6 +354,11 @@ private:
     bool approachesNext = false; // after his taunt; else he dashes
     bool hasHit = false;         // Vexx, with his belly
     int lost = 0;                // rounds
+    // Only the first Sumo:
+    int won = 0;
+    bool hasPrey = false, hasPunched = false, mustPunch = false, mustToss = false, hasScored = false, mayBounce = true;
+    float stopsFor = 0;          // seconds in which Vexx can do nothing
+    float pulledFor = 0, sincePunch = 0;
     int rocks = 0, thrown = 0;   // in this attack
     float dashIn = 0, summonIn = 0, callIn = 0, waited = 0; // seconds
     Vector dash{};               // the way of his dash
