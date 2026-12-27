@@ -328,6 +328,7 @@ Found by playing the port.
 | 2026-12-26 | Wind, updrafts and currents pushed nobody, and the water of `waterhead_interior` did not rise | ✔ For Vexx, see [links](notes/links.md) |
 | 2026-12-27 | Found while porting: the two burning boulders in Timberdale stood still | ✔ They bounce along their paths, and hurt Vexx |
 | 2026-12-27 | Found while porting: a heart for 100 shards that Vexx left lying was gone at his next visit | ✔ |
+| 2026-12-27 | Found while porting: the engine in the mechanical head stood still, and tilted objects turned around the wrong axis | ✔ |
 
 ## How to keep this up to date
 

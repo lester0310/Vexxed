@@ -311,6 +311,12 @@ private:
     int point = -1;          // the hot point of the other where they meet
     Vector joint{};          // the point of this one that is there, in its own space
   };
+  struct Rod { // two parts of a machine that meet at a pin, see machine_rods.cpp
+    std::size_t from, to;
+    bool isWheelToRod, isPiston;
+    Vector sourcePin{}, targetPin{}; // where they meet, in the space of each
+    float length = 0;                // from pin to pin; 0: not yet measured
+  };
   struct Motion { // of the events "Move" and "Turn": CMoveBehaviour and CTurnBehaviour
     enum class Kind : std::uint8_t { Position, Start, Follow, SpeedUp }; // Start: where the target was at first
     bool isTurn = false;
@@ -511,6 +517,10 @@ private:
   float BallRadius(std::size_t object) const;
   void PushBalls();
   void SlideAlongPath(std::size_t object, float seconds);
+  void Spin(std::size_t object, const Vector& turn);
+  void AddRod(std::size_t source, std::size_t target, int sourcePoint, int targetPoint, int type);
+  void UpdateRods();
+  void PushRod(const Rod& wheel, Rod& rod);
   void TurnBall(std::size_t object, const Vector& speed, float seconds);
   bool IsTouched(std::size_t object, const std::vector<LinkedLevel::Ball>& balls) const; // by Vexx
   void AddTouchedBalls();
@@ -572,6 +582,7 @@ private:
   std::vector<Pusher> m_pushers;
   std::vector<Visit> m_visits;
   std::vector<Ball> m_balls;
+  std::vector<Rod> m_rods;
   std::vector<std::size_t> m_pickups, m_touchBalls, m_spares, m_atCamera;
   std::vector<std::size_t> m_soundObjects, m_dayObjects, m_historyObjects, m_buttonObjects, m_usables, m_carriables;
   std::size_t m_burden = kNone; // what Vexx carries
@@ -620,5 +631,9 @@ private:
   };
   Output* m_output = nullptr; // only during a function
 };
+
+// Where the pin of a driven wheel has to go, seen from the wheel, which turns around its Y axis. `start`: the other end of the rod. `pin`: where
+// it is now. `wheels`: from the driving wheel to this one. Nothing: there is no such place.
+std::optional<Vector> PlacePin(const Vector& start, const Vector& pin, float rodLength, bool isParallel, const Vector& wheels);
 
 } // namespace vexxed

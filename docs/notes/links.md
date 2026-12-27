@@ -549,6 +549,14 @@ All others are ignored. Rules that were found on the way:
 - `Play sound`: a paused sound starts anew. Changes of pitch and side, `V=` (nearly always 0), and the material at the contact
   are ignored, and so are pieces of music, because the port chooses the music of the level itself.
 
+### Rods of machines
+
+`MachConn` with `Type` 3 hangs a rod on a pin of a wheel, 4 lets the rod turn another wheel, and 5 lets it push a piston along the Y axis of the piston. Two machines have them: the engine
+in the mechanical head (`mechhead_interior`: a crankshaft, ten rods, seven other wheels and three pistons) and the rollers of the elevator in the city of ribs. In the port: `src/game/machine_rods.cpp`.
+
+The crankshaft lies on its side, and showed a mistake: what is solid, or has `RelRot`, turns around its own axes (`CActor::Turn`). The port added the spin to the angles, which is only the
+same for what stands upright.
+
 ### Boulders that bounce along a path
 
 Two burning boulders in Timberdale have `SlidesOnPath` and `FreePathY`. The path only says where they go over the ground, at `PathPush` (8) metres per second. They fall and bounce on
@@ -557,8 +565,7 @@ In the port: `LevelLinks::SlideAlongPath` in `src/game/kicked_balls.cpp`, after 
 
 ### Missing
 
-- **Rods** between wheels and pistons (`MachConn` with `Type` 3 to 5), channels
-  for sounds, lights, fog, speeds and the stick, and machines that hold or move Vexx himself.
+- Channels for sounds, lights, fog, speeds and the stick, and machines that hold or move Vexx himself.
 - **Creatures that only links move do not bump into walls.** The enemies do, see [creatures](creatures.md). Schools of fish swim forward and turn at random, and in the original the walls of their
   tank keep them inside. In the port, some swim through them.
 - **Sliding along a path in all directions** (`SlidesOnPath` without `FreePathY`): only the bouncers have it, and they have no path.

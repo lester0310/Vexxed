@@ -51,8 +51,8 @@ read a second time, and all were right. That is a small sample, so expect some w
 | [Movies](progress/functions/movies.tsv) | 4 |  | 2 | 10 | 32 |
 | [Reading the game's files](progress/functions/files.tsv) |  |  |  |  | 184 |
 | [Drawing](progress/functions/drawing.tsv) | 225 | 48 | 12 |  | 622 |
-| [Levels, objects and machines](progress/functions/levels.tsv) | 478 | 238 | 15 |  | 662 |
-| **All 10,715 functions** | 3462 | 541 | 113 | 17 | 6582 |
+| [Levels, objects and machines](progress/functions/levels.tsv) | 480 | 238 | 13 |  | 662 |
+| **All 10,715 functions** | 3464 | 541 | 111 | 17 | 6582 |
 
 ### Vexx
 
@@ -252,7 +252,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
 | `Actor.cpp` | 169 | 95 | 9 |  | 97 |
-| `MachineConnection.cpp` | 5 | 13 | 2 |  | 1 |
+| `MachineConnection.cpp` | 7 | 13 |  |  | 1 |
 | `Level.cpp` | 65 | 25 |  |  | 82 |
 | `Region.cpp` | 21 | 6 |  |  | 6 |
 | `Game.cpp` | 21 | 31 | 1 |  | 73 |

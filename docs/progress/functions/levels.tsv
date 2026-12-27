@@ -1258,8 +1258,8 @@ partly	7844	CMachinePartFormula::AddToChannel	AddToChannel__19CMachinePartFormul
 partly	524	CMachinePartFormula::Value	Value__19CMachinePartFormulaCFRC6CActorRC7vector3RC7radian3f	machine_formula.cpp; "only positive/negative changes" (App 3 and 4) are not known
 partly	1464	CMachineConnection::ConnectMachineParts	ConnectMachineParts__18CMachineConnectionFR6CActorR6CActoriiQ218CMachineConnection14ConnectionTypeRC19CMachinePartFormula	level_machines.cpp; rods (mechhead_interior, ribcity) do nothing
 partly	2148	CMachineConnection::ApplyWeldConnection	ApplyWeldConnection__18CMachineConnectionFv	level_machines.cpp FollowOther; the fixed object is placed without testing for walls
-missing	2000	CMachineConnection::ApplyWheelToRodToWheelConnection	ApplyWheelToRodToWheelConnection__18CMachineConnectionFv	a rod between two turning wheels
-missing	948	CMachineConnection::ApplyWheelToRodToPistonConnection	ApplyWheelToRodToPistonConnection__18CMachineConnectionFv	a rod between a wheel and a piston
+ported	2000	CMachineConnection::ApplyWheelToRodToWheelConnection	ApplyWheelToRodToWheelConnection__18CMachineConnectionFv	game/machine_rods.cpp
+ported	948	CMachineConnection::ApplyWheelToRodToPistonConnection	ApplyWheelToRodToPistonConnection__18CMachineConnectionFv	game/machine_rods.cpp
 partly	500	CMachineConnection::Update	Update__18CMachineConnectionFv	level_machines.cpp; rods (mechhead_interior, ribcity) do nothing
 generated	84	CMachineConnection::~CMachineConnection	__dt__18CMachineConnectionFv	
 ported	192	CMachinePartFormula::ParseProperty	ParseProperty__19CMachinePartFormulaFR15CTextFileParser	game/machine_formula.cpp, level_machines.cpp

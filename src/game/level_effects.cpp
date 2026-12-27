@@ -44,7 +44,7 @@ double ReadNumber(const TextPart& part, const char* name, double other) {
 // the effects.
 struct Showing {
   float hiddenFor = 0;
-  bool isInvisible = false, isRendered = true, isSolid = true, isOn = true, isUpdated = true, crushes = false;
+  bool isInvisible = false, isRendered = true, isSolid = true, isOn = true, isUpdated = true, crushes = false, spinsOnOwnAxes = false;
   float opacity = 1;
   Vector turnSeconds{}; // for one turn around each axis; 0: none
 
@@ -54,6 +54,8 @@ struct Showing {
         turnSeconds[static_cast<std::size_t>(part.name.back() - 'x')] = Real(part.Number());
       else if (part.name == "hide")
         hiddenFor = Real(part.Number());
+      else if (part.name == "relrot")
+        spinsOnOwnAxes = part.Number() != 0;
       else if (part.name == "turnon")
         isOn = part.Number() != 0;
       else if (part.name == "invisible") {
@@ -254,6 +256,7 @@ public:
       object.isSolid = type->showing.isSolid;
       object.isUpdated = type->showing.isUpdated;
       object.crushes = type->showing.crushes;
+      object.spinsOnOwnAxes = type->showing.spinsOnOwnAxes;
       object.spin = type->showing.Spin();
       object.showsEffects = type->showing.ShowsEffects();
       object.isSpare = true;
@@ -486,6 +489,7 @@ private:
     object.isSolid = showing.isSolid;
     object.isUpdated = showing.isUpdated;
     object.crushes = showing.crushes;
+    object.spinsOnOwnAxes = showing.spinsOnOwnAxes;
     object.spin = showing.Spin();
     object.isOn = showing.isOn;
     object.opacity = showing.opacity;

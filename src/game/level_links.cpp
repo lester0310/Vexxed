@@ -476,6 +476,7 @@ void LevelLinks::Update(float seconds, const Visitor* vexx, float day, Output& o
   // Those that are added meanwhile stand at the end, and begin with the next frame.
   for (std::size_t i = 0, count = m_active.size(); i < count; ++i)
     UpdateObject(m_active[i], seconds);
+  UpdateRods();
   std::erase_if(m_active, [&](std::size_t i) {
     m_objects[i].isWorking = !IsIdle(m_objects[i]);
     return !m_objects[i].isWorking;
@@ -792,7 +793,7 @@ void LevelLinks::UpdateObject(std::size_t object, float seconds) {
   if (!one.state.IsActive()) // because of what happens at a point of the path
     return;
   if (one.state.isOn && one.state.spin != Vector{}) {
-    one.state.degrees = one.state.degrees + one.state.spin * seconds;
+    Spin(object, one.state.spin * seconds);
     SetPlace(object);
   }
   if (one.slidePath) {
@@ -817,6 +818,17 @@ void LevelLinks::UpdateObject(std::size_t object, float seconds) {
     one.timer = 0;
     Handle(object, CauseKind::TimerExpired);
   }
+}
+
+// CActor::Turn: something solid, or with the setting RelRot, turns around its own axes. For all others, the angles in the level grow. This is
+// the same for what stands upright and turns around Y, and for turns around Z.
+void LevelLinks::Spin(std::size_t object, const Vector& turn) {
+  State& state = m_objects[object].state;
+  const bool isSame = turn[0] == 0 && (turn[1] == 0 || (state.degrees[0] == 0 && state.degrees[2] == 0));
+  if (isSame || (!state.isSolid && !m_level.objects[object].spinsOnOwnAxes))
+    state.degrees = state.degrees + turn;
+  else
+    state.degrees = DegreesOf(Multiply(PlaceObject({}, state.degrees, {1, 1, 1}), PlaceObject({}, turn, {1, 1, 1})));
 }
 
 bool LevelLinks::Accepts(std::size_t object, const LinkCause& cause, const LinkTrigger& trigger) const {

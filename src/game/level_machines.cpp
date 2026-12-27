@@ -277,7 +277,14 @@ void LevelLinks::Attach(std::size_t source, std::size_t target, const LinkParame
     std::swap(source, target);
   else if (action != 0)
     return;
-  // TODO: the rods between wheels
+  const auto find = [&](std::size_t object, const std::string& name) {
+    const auto& points = m_level.objects[object].type->hotPoints;
+    const auto found = std::find_if(points.begin(), points.end(), [&](const auto& point) { return SameName(point.name, name); });
+    return name.empty() || found == points.end() ? -1 : static_cast<int>(found - points.begin());
+  };
+  constexpr int kWheelToRod = 3, kRodToPiston = 5;
+  if (type >= kWheelToRod && type <= kRodToPiston)
+    return AddRod(source, target, find(source, parameters.Text("shp")), find(target, parameters.Text("thp")), type);
   if (type > 1)
     return;
   Object &from = m_objects[source], &to = m_objects[target];
@@ -294,11 +301,6 @@ void LevelLinks::Attach(std::size_t source, std::size_t target, const LinkParame
   // In this order, as in the original: it is exact if both stand in the same direction, or turn around the same axis.
   to.fixed.turn = Multiply(TurnOf(to.state.degrees), Opposite(TurnOf(from.state.degrees)));
   if (type == 0) { // only these meet in certain points
-    const auto find = [&](std::size_t object, const std::string& name) {
-      const auto& points = m_level.objects[object].type->hotPoints;
-      const auto found = std::find_if(points.begin(), points.end(), [&](const auto& point) { return SameName(point.name, name); });
-      return name.empty() || found == points.end() ? -1 : static_cast<int>(found - points.begin());
-    };
     const int own = find(target, parameters.Text("thp"));
     to.fixed.point = find(source, parameters.Text("shp"));
     if (own >= 0)
@@ -390,6 +392,7 @@ void LevelLinks::HappenToVexx(const LinkEvent& event, Output& output) {
 }
 
 void LevelLinks::Detach(std::size_t object) {
+  std::erase_if(m_rods, [&](const Rod& rod) { return rod.to == object; });
   Fixed& fixed = m_objects[object].fixed;
   if (fixed.to == kNone)
     return;

@@ -417,6 +417,67 @@ static void TestBounces() {
   CHECK(pendulum.knock && pendulum.push == Vector{} && Near((*pendulum.knock)[0], 0) && Near((*pendulum.knock)[1], 10) && Near((*pendulum.knock)[2], 30) && Near(pendulum.lockTime, 3));
 }
 
+// A wheel turns, its rod takes a second wheel along, and that one pushes a piston.
+static void TestRods() {
+  using namespace vector_math;
+  LinkedLevel level;
+  const auto add = [&](const Vector& position, const Vector& degrees, std::vector<Vector> points, std::vector<vexxed::TextPart> events) -> LinkedLevel::Object& {
+    LinkedLevel::Type type;
+    for (std::size_t i = 0; i < points.size(); ++i)
+      type.hotPoints.push_back({.name = i == 0 ? "A" : "B", .position = points[i]});
+    LinkedLevel::Object& object = level.objects.emplace_back();
+    object.type = std::make_shared<LinkedLevel::Type>(type);
+    object.id = static_cast<std::uint32_t>(level.objects.size());
+    object.position = position;
+    object.degrees = degrees;
+    object.scale = {1, 1, 1};
+    object.place = PlaceObject(position, degrees, {1, 1, 1});
+    if (!events.empty())
+      object.links = ReadLinks(Group("actor", {LinkOf(Cause("Setup"), std::move(events))}));
+    return object;
+  };
+  const auto connect = [](int to, int type, const char* own, const char* other) {
+    return Event("MachConn", {Value("targetid", to), Value("type", type), Words("shp", own), Words("thp", other)});
+  };
+  // All wheels lie flat: they turn around the vertical axis. The rods point to smaller z.
+  add({0, 0, 0}, {0, 0, 0}, {{1, 0, 0}}, {connect(2, 3, "A", "A")}).spin = {0, 90, 0};
+  add({1, 0, 0}, {0, 0, 0}, {{0, 0, 0}, {0, 0, -10}}, {connect(3, 4, "B", "A")});
+  add({0, 0, -10}, {0, 0, 0}, {{1, 0, 0}}, {});
+  Log log;
+  LevelLinks links(level);
+  float worst = 0, turned = 0;
+  for (int i = 0; i < 120; ++i) { // half a turn
+    links.Update(1 / 60.0f, nullptr, 0.5f, log);
+    const Vector a = Transform(links.Get(1).place, {0, 0, 0}), b = Transform(links.Get(0).place, {1, 0, 0});
+    worst = std::max(worst, Length(a - b));
+    turned += std::fabs(std::remainder(links.Get(0).degrees[1] - links.Get(2).degrees[1], 360.0f)) > 0.1f;
+  }
+  CHECK(worst < 0.001f && turned == 0);
+  CHECK(std::fabs(std::remainder(links.Get(2).degrees[1] - 180, 360.0f)) < 2);
+
+  // Without the turning alike: the nearer one of the two points at the right distance
+  const auto pin = PlacePin({0, 0, 5}, {1, 0, 1}, 4.5f, false, {0, 0, -5});
+  CHECK(pin && std::fabs(Length(*pin) - std::sqrt(2.0f)) < 0.001f && std::fabs(Length(*pin - Vector{0, 0, 5}) - 4.5f) < 0.001f && (*pin)[0] > 0);
+}
+
+// What is solid turns around its own axes.
+static void TestSpin() {
+  using namespace vector_math;
+  LinkedLevel level;
+  LinkedLevel::Object& object = level.objects.emplace_back();
+  object.type = std::make_shared<LinkedLevel::Type>();
+  object.degrees = {-90, 0, 0};
+  object.spin = {0, 90, 0};
+  object.place = PlaceObject({}, object.degrees, {1, 1, 1});
+  Log log;
+  LevelLinks links(level);
+  const Vector before = Rotate(links.Get(0).place, {0, 1, 0});
+  for (int i = 0; i < 60; ++i)
+    links.Update(1 / 60.0f, nullptr, 0.5f, log);
+  CHECK(Length(Rotate(links.Get(0).place, {0, 1, 0}) - before) < 0.001f);
+  CHECK(Length(Rotate(links.Get(0).place, {1, 0, 0}) - Rotate(object.place, {0, 0, -1})) < 0.01f);
+}
+
 // A boulder is driven along its path, bounces on the ground on the way, and begins again at the end.
 static void TestSlide() {
   LinkedLevel level;
@@ -467,6 +528,8 @@ int main() {
   TestBouncer();
   TestFalling();
   TestSlide();
+  TestRods();
+  TestSpin();
   TestHarm();
   TestHarmOfBalls();
   TestKindsOfHarm();
