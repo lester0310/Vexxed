@@ -116,8 +116,8 @@ small	24	INPUT_GetRumbleIntensity	INPUT_GetRumbleIntensity__Fi
 replaced	132	INPUT_QueueButtonEvent	INPUT_QueueButtonEvent__Fsii	Aurora and SDL read the controllers; src/input/camera_input.cpp
 replaced	108	INPUT_QueueStickEvent	INPUT_QueueStickEvent__Fssff	Aurora and SDL read the controllers; src/input/camera_input.cpp
 replaced	116	INPUT_QueueAnalogEvent	INPUT_QueueAnalogEvent__Fssf	Aurora and SDL read the controllers; src/input/camera_input.cpp
-missing	120	INPUT_QueueConnectEvent	INPUT_QueueConnectEvent__Fs	notices that a controller was unplugged, so that the game can pause and warn
-missing	120	INPUT_QueueDisconnectEvent	INPUT_QueueDisconnectEvent__Fs	notices that a controller was unplugged, so that the game can pause and warn
+replaced	120	INPUT_QueueConnectEvent	INPUT_QueueConnectEvent__Fs	SDL, and input/controller_watch.hpp
+replaced	120	INPUT_QueueDisconnectEvent	INPUT_QueueDisconnectEvent__Fs	SDL, and input/controller_watch.hpp
 # GC_MemoryCard.cpp
 unneeded	76	MC_PRINT	MC_PRINT__FUcPce	only for GameCube memory cards; the port saves files
 replaced	388	MC_ConstructManager	MC_ConstructManager__FP19GCMemoryUnitManagerPc	files instead of memory cards: src/menu/saved_games.cpp
@@ -253,7 +253,7 @@ replaced	552	CInputManager::Update	Update__13CInputManagerFv	Aurora and SDL read
 small	32	CInputManager::Install	Install__13CInputManagerFv	
 small	32	CInputManager::Remove	Remove__13CInputManagerFv	
 replaced	116	CInputManager::Reset	CInputManager::Reset	Aurora and SDL read the controllers; src/input/camera_input.cpp
-missing	52	CInputManager::HandleDeviceConnection	CInputManager::HandleDeviceConnection	notices that a controller was unplugged, so that the game can pause and warn
+replaced	52	CInputManager::HandleDeviceConnection	CInputManager::HandleDeviceConnection	input/controller_watch.hpp
 replaced	192	CInputManager::JoystickButtonValue	JoystickButtonValue__13CInputManagerFiUi	Aurora and SDL read the controllers; src/input/camera_input.cpp
 ported	172	CInputManager::RumblePlay	RumblePlay__13CInputManagerFiiff	src/game/rumble.cpp
 ported	60	CInputManager::RumbleStop	RumbleStop__13CInputManagerFi	src/game/rumble.cpp

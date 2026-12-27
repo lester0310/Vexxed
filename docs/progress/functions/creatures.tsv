@@ -486,14 +486,14 @@ small	12	CBaseGooBeast::ModeHierarchy	ModeHierarchy__13CBaseGooBeastCFv
 generated	48	CBaseGooBeast::~CBaseGooBeast	__dt__13CBaseGooBeastFv	
 ported	148	CBaseGooBeast::Setup	Setup__13CBaseGooBeastFv	src/creatures/creature_brutes.cpp
 ported	168	CBaseGooBeast::Update	Update__13CBaseGooBeastFf	src/creatures/creature_brutes.cpp
-missing	96	CBaseGooBeast::HandleAllResourcesLoaded	HandleAllResourcesLoaded__13CBaseGooBeastFP9CGeometry	its head turns to Vexx
+ported	96	CBaseGooBeast::HandleAllResourcesLoaded	HandleAllResourcesLoaded__13CBaseGooBeastFP9CGeometry	main.cpp: TurnHead
 ported	68	CBaseGooBeast::AdvanceDieMode	AdvanceDieMode__13CBaseGooBeastFf	src/creatures/creature_brutes.cpp
 small	12	CGooBeast::ModeTable	ModeTable__9CGooBeastCFv	
 small	12	CGooBeast::ModeHierarchy	ModeHierarchy__9CGooBeastCFv	
 generated	48	CGooBeast::~CGooBeast	__dt__9CGooBeastFv	
 ported	228	CGooBeast::Make	Make__9CGooBeastFPCcPCcPCc	src/creatures/creature_brutes.cpp
 ported	180	CGooBeast::Update	Update__9CGooBeastFf	src/creatures/creature_brutes.cpp
-missing	84	CGooBeast::CopyStateFrom	CGooBeast::CopyStateFrom	when it dies two small ones come out (at most 4 at a time)
+ported	84	CGooBeast::CopyStateFrom	CGooBeast::CopyStateFrom	creatures/creatures.cpp: TakeUnborn; main.cpp: BringGoo
 small	12	CMiniGooBeast::ModeTable	ModeTable__13CMiniGooBeastCFv	
 small	12	CMiniGooBeast::ModeHierarchy	ModeHierarchy__13CMiniGooBeastCFv	
 generated	48	CMiniGooBeast::~CMiniGooBeast	__dt__13CMiniGooBeastFv	
@@ -838,7 +838,7 @@ small	12	CShark::ModeHierarchy	ModeHierarchy__6CSharkCFv
 generated	48	CShark::~CShark	__dt__6CSharkFv	
 ported	148	CShark::Update	Update__6CSharkFf	src/creatures/creature_swimmers.cpp
 ported	104	CShark::ParseProperty	ParseProperty__6CSharkFR15CTextFileParser	src/creatures/creature_settings.cpp
-missing	100	CShark::HandleAllResourcesLoaded	HandleAllResourcesLoaded__6CSharkFP9CGeometry	its head turns to Vexx
+ported	100	CShark::HandleAllResourcesLoaded	HandleAllResourcesLoaded__6CSharkFP9CGeometry	main.cpp: TurnHead
 ported	76	CShark::HandleCollisionWithPlayer	HandleCollisionWithPlayer__6CSharkFR6CActorRC10CCollision	src/creatures/creature_swimmers.cpp
 ported	40	CShark::TurnOnCollisionWithPlayer	TurnOnCollisionWithPlayer__6CSharkFv	src/creatures/creature_swimmers.cpp
 small	32	CShark::TurnOffCollisionWithPlayer	TurnOffCollisionWithPlayer__6CSharkFf	

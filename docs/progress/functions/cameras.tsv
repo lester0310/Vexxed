@@ -221,7 +221,7 @@ ported	268	CJinxedCamera::HandlePortalCrossed	HandlePortalCrossed__13CJinxedCame
 ported	212	CJinxedCamera::UseUnderwaterSwimCam	UseUnderwaterSwimCam__13CJinxedCameraFi	src/video/follow_camera.cpp
 ported	256	CJinxedCamera::KeepOutOfWalls	KeepOutOfWalls__13CJinxedCameraFv	src/video/follow_camera.cpp
 generated	132	__sinit_JinxedCamera_cpp	__sinit_JinxedCamera_cpp	
-missing	36	CJinxedCamera::SetMicrophoneActor	SetMicrophoneActor__13CJinxedCameraFP6CActor	event Camera do 0x1000 and 0x2000: sounds are heard from another object
+ported	36	CJinxedCamera::SetMicrophoneActor	SetMicrophoneActor__13CJinxedCameraFP6CActor	game/level_links.cpp: HearsFrom
 small	12	CJinxedCamera::dynamic_cast_info	dynamic_cast_info__13CJinxedCameraCFv	
 ported	140	CJinxedCamera::CJinxedCamera	__ct__13CJinxedCameraFPCcPCcPCc	src/video/follow_camera.cpp
 generated	136	CJinxedCamera::~CJinxedCamera	__dt__13CJinxedCameraFv	

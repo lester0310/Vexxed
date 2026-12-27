@@ -301,6 +301,17 @@ static void TestWalls() {
   CHECK(film.shot && film.shot->eye[0] > 2.5f && film.shot->eye[0] < 2.95f);
 }
 
+// A scene listens where it looks, and then where Vexx is again.
+static void TestHearing() {
+  Film film;
+  film.Add({LinkOf(Cause("Setup"), {To("Camera", 2, 0, {Value("do", 0x1000)}), To("Camera", 2, 1, {Value("do", 0x2000)})})});
+  film.Add();
+  film.Run(0.5f);
+  CHECK(film.links->HearsFrom() == 2);
+  film.Run(1);
+  CHECK(film.links->HearsFrom() == LevelLinks::kNone);
+}
+
 // The camera slides around a ring until it is 4 metres from what it looks at.
 static void TestSlides() {
   using namespace vector_math;
@@ -338,6 +349,7 @@ int main() {
   TestSlowly();
   TestController();
   TestSlides();
+  TestHearing();
   std::printf(failures == 0 ? "All tests passed.\n" : "%d checks failed.\n", failures);
   return failures != 0;
 }

@@ -122,9 +122,12 @@ std::vector<int> LevelReactions::SoundNumbers() const {
   return {numbers.begin(), numbers.end()};
 }
 
-void LevelReactions::UpdateSounds(const Listener& listener) {
+void LevelReactions::UpdateSounds(const Listener& usual) {
   if (!m_sounds)
     return;
+  Listener listener = usual;
+  if (const std::size_t object = m_links.HearsFrom(); object != LevelLinks::kNone && object != m_visitor.object)
+    listener.position = m_links.Get(object).position;
   m_sounds->SetLanguage(m_links.Language()); // a menu can change it
   for (auto& [number, place] : m_soundingParticles)
     place = m_scene.effects.World().PlaceOf(number & ~kParticle).value_or(place);

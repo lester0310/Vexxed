@@ -1116,6 +1116,13 @@ void LevelLinks::Apply(std::size_t self, const LinkEvent& event, std::size_t tar
     return ChangeHistory(target, parameters);
   if (target == m_vexx.object && event.kind == EventKind::ChangeMode)
     return m_output->ChangeVexx(parameters.Text("new"));
+  if (event.kind == EventKind::Camera) { // SetMicrophoneActor in JinxedCamera.cpp
+    constexpr std::uint32_t kHearFrom = 0x1000, kHearAsUsual = 0x2000;
+    if ((parameters.Bits("do") & kHearFrom) != 0)
+      m_hearsFrom = target;
+    else if ((parameters.Bits("do") & kHearAsUsual) != 0)
+      m_hearsFrom = kNone;
+  }
   if (IsForScene(event.kind) || ((event.kind == EventKind::Mesh || event.kind == EventKind::MorphExpression) && target == m_vexx.object))
     return m_output->Direct(target, event);
   if (target == m_vexx.object)

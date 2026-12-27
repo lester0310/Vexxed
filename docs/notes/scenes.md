@@ -97,6 +97,7 @@ that step; without it his claws were inside the door.
 - **Inferred:** that a removed object finishes its frame. In the original it seems only to be marked.
 - `Camera` with 32 and 64: the camera follows the target, or stays where it looks (`Play::SetFocus`). 1024 and 2048: the stick moves Vexx as this
   target looks, or as usual. The paintings in the Hall of Heroes need all four: he walks in the painting while the camera stays in the hall.
+- `Do` 0x1000 lets the scene listen where the target is, and 0x2000 where Vexx is again. 43 scenes do it: a door that opens far away is heard from near.
 - Not done: more things to keep in view (1, 2), other distances (4, 8), 0x4000 and 0x8000, and a fixed direction (0x10000, 0x20000).
 - In the first scene of the hall, `Set on=16384` holds the animation of `Cinema_Vexx` for 4.17 s. Without this he was too early, and sank into the slab.
 - `jfeat` (what Vexx does while he waits) and `jhud` 4 (the counters leave for a moment) do nothing yet. While there are bars, the [display](hud.md) is hidden.

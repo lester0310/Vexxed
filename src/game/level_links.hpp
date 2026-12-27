@@ -270,6 +270,7 @@ public:
   void Conceal(std::size_t object, bool isHidden, Output& output); // the events "Hide" and "Unhide"
 
   const State& Get(std::size_t object) const { return m_objects[object].state; }
+  std::size_t HearsFrom() const { return m_hearsFrom; } // the object where a scene listens, or kNone: where Vexx is
   RegionPush PushAt(const Vector& point) const; // wind and currents for Vexx
   std::size_t FingerOf(std::size_t object) const { return m_objects[object].finger; } // to what it points; kNone
   std::size_t SpawnedBy(std::size_t object) const { return m_objects[object].spawned; } // the last one, or kNone
@@ -584,6 +585,7 @@ private:
   std::vector<Ball> m_balls;
   std::vector<Rod> m_rods;
   std::vector<std::size_t> m_pickups, m_touchBalls, m_spares, m_atCamera;
+  std::size_t m_hearsFrom = kNone;
   std::vector<std::size_t> m_soundObjects, m_dayObjects, m_historyObjects, m_buttonObjects, m_usables, m_carriables;
   std::size_t m_burden = kNone; // what Vexx carries
   Buttons m_buttons;

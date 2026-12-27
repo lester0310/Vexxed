@@ -136,7 +136,7 @@ small	12	CRex::ModeHierarchy	ModeHierarchy__4CRexCFv
 generated	80	CRex::~CRex	__dt__4CRexFv	
 ported	152	CRex::Setup	Setup__4CRexFv	src/creatures/creature_dog.cpp
 ported	104	CRex::ParseProperty	ParseProperty__4CRexFR15CTextFileParser	src/creatures/creature_settings.cpp
-missing	72	CRex::HandleAllResourcesLoaded	HandleAllResourcesLoaded__4CRexFP9CGeometry	its head turns to Vexx
+ported	72	CRex::HandleAllResourcesLoaded	HandleAllResourcesLoaded__4CRexFP9CGeometry	main.cpp: TurnHead
 ported	168	CRex::HandleCollisionWithPlayer	HandleCollisionWithPlayer__4CRexFR6CActorRC10CCollision	src/creatures/creature_dog.cpp
 ported	168	CRex::HandleDamage	HandleDamage__4CRexFR11CDamageInfoi	src/creatures/creature_dog.cpp
 small	4	CRex::HandleBeingHurt	HandleBeingHurt__4CRexFv	
