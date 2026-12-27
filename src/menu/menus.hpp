@@ -7,7 +7,7 @@
 // The rules follow CLinkEventToChangeLevel in link_events_part2.cpp and CGame in game_main_loop.cpp of Vexx Decompiled.
 #pragma once
 
-#include "menu/enhancements_page.hpp"
+#include "menu/graphics_screen.hpp"
 #include "menu/menu_screen.hpp"
 #include "menu/port_entries.hpp"
 #include "menu/saved_games.hpp"
@@ -33,6 +33,10 @@ public:
   // `files` and `sounds` must stay where they are. `sounds`: null if it is silent
   Menus(GameFiles& files, ParticleEffects::Files effectFiles, SoundPlayer* sounds, SavedGames savedGames, Program program);
 
+  // Without this, there is no page with graphics settings. `settings` must stay where they are; the program looks at them each frame.
+  void OfferGraphics(GraphicsSettings& settings, GraphicsPage::Choices choices);
+  bool ShowsGraphics() const { return m_graphics != nullptr; }
+
   // Whether this level consists of widgets. Others are worlds, also the one behind the main menu.
   static bool IsMenu(const LinkedLevel& level);
 
@@ -43,7 +47,7 @@ public:
   void CloseAll();
   // Vexx's level ends, and this one comes instead: the films in the middle and at the end of the game, and the credits
   void LeaveWorldFor(const std::string& level);
-  bool IsOpen() const { return !m_screens.empty() || m_isEnhancing; }
+  bool IsOpen() const { return !m_screens.empty(); }
   // Whether the world must stand still
   bool StopsWorld() const { return m_stopsWorld && IsOpen(); }
 
@@ -62,7 +66,7 @@ public:
   // Of the whole game. The menus change them, and so do levels.
   LevelLinks::SavedValues saved;
   int language = 2; // see LevelLinks::Language
-  Settings settings; // of the port. The menus change them.
+  int chosenLanguage = 0; // by the player, now or at an earlier start; 0: none yet
   const LevelLinks::SavedValues& FirstValues() const { return m_firstValues; }
   const LevelLinks::SavedValues& PassingValues() const { return m_passingValues; }
   const MenuScreen* Top() const { return m_screens.empty() ? nullptr : m_screens.back().get(); }
@@ -92,6 +96,8 @@ private:
 
   void Change(const Request& request);
   void Load(const std::string& level, const std::string& entrance);
+  void OpenGraphics();
+  bool IsPauseMenu() const;
   void Close(std::size_t number);
   void KeepSaved(MenuScreen& screen);
   void PlayMovie(const MenuScreen* from, const std::string& name, float volume);
@@ -103,13 +109,19 @@ private:
   SavedGames m_savedGames;
   LevelLinks::SavedValues m_firstValues, m_passingValues;
   std::vector<LinkEvent> m_cardEvents;
+  struct Offer {
+    GraphicsSettings* settings;
+    GraphicsSettings started;
+    GraphicsPage::Choices choices;
+  };
+  std::optional<Offer> m_offer;
+  std::unique_ptr<GraphicsScreen> m_graphics; // null: it is not open. It covers all menus, and they stand still.
+  std::pair<std::unique_ptr<GraphicsScreen>, int> m_closedGraphics; // as in m_closed
   const MenuScreen* m_movieFrom = nullptr; // the menu that started the movie
   ForWorldOutput m_forWorld{*this};
   ForPlayOutput m_forPlay{*this};
   std::vector<std::unique_ptr<MenuScreen>> m_screens;
   std::vector<std::pair<std::unique_ptr<MenuScreen>, int>> m_closed; // the graphics may still need them for so many frames
-  std::unique_ptr<EnhancementsPage> m_enhancements; // stays after it closes: the graphics may still need it
-  bool m_isEnhancing = false; // it is open
   std::string m_afterLanguage;
   std::vector<Request> m_requests;
   std::vector<std::string> m_pending;

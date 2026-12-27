@@ -15,6 +15,8 @@ struct PlacedCharacter;
 
 // Draws the picture. From then on, DrawModels lets the shadow fall on all models, until HideShadow. `camera`: from the
 // level to the camera. Call it before anything else of the frame is drawn, and then set up the camera.
+// The width and height of its picture: 240 in the original
+void SetShadowLines(int lines);
 void DrawShadow(const PlacedCharacter& character, const ShadowView& view, const Mtx camera);
 void HideShadow();
 

@@ -292,16 +292,17 @@ goal = "Anyone can download it and play."
   [[milestone.task]]
   title = "Widescreen"
   status = "doing"
-  note = "16:9 can be chosen in the options, under Enhancements.."
+  note = "A wide window shows more at both sides, and can be chosen in the options, under Graphics. The display and the menus stay in the 4:3 part."
 
   [[milestone.task]]
   title = "Higher frame rates"
-  status = "todo"
+  status = "doing"
+  note = "There is no limit unless the player chooses one, from 30 to 240. Missing: a check that everything moves the same at each rate."
 
   [[milestone.task]]
   title = "Settings menu and remappable controls"
   status = "doing"
-  note = "Language, wide picture and full screen can be chosen and are kept. Missing: choosing the keys."
+  note = "Language and graphics settings can be chosen and are kept. Missing: choosing the keys."
 
   [[milestone.task]]
   title = "Cheats: god mode, fly mode and level select"

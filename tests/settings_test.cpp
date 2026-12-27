@@ -1,6 +1,6 @@
 // Tests of the port's own settings, of the page that changes them, and of what the port adds to the game's menus.
-#include "menu/enhancements.hpp"
 #include "menu/port_entries.hpp"
+#include "menu/settings.hpp"
 #include "video/flying_camera.hpp"
 
 #include <algorithm>
@@ -47,24 +47,13 @@ static const LinkedLevel::Object* Find(const LinkedLevel& level, std::uint32_t i
 
 static void TestSettings() {
   CHECK(Settings::Parse("") == Settings{});
-  Settings changed{4, false, true};
+  Settings changed;
+  changed.language = 4;
+  changed.graphics.isWide = false;
+  changed.graphics.isFullscreen = true;
   CHECK(Settings::Parse(changed.Write()) == changed);
-  CHECK(Settings::Parse("language 99\nwide\nsomething 3\nfullscreen 1").isFullScreen);
+  CHECK(Settings::Parse("language 99\nwide\nsomething 3\nfullscreen 1").graphics.isFullscreen);
   CHECK(Settings::Parse("language 99").language == 0);
-}
-
-static void TestPage() {
-  using namespace MenuButton;
-  Enhancements page(2);
-  Settings settings;
-  using Answer = Enhancements::Answer;
-  CHECK(page.Press(0, settings) == Answer::Nothing);
-  CHECK(page.Press(kRight, settings) == Answer::Changed && !settings.isWide);
-  CHECK(page.Rows(settings)[0].now == 0);
-  CHECK(page.Press(kDown, settings) == Answer::Moved && page.Chosen() == 1);
-  CHECK(page.Press(kA, settings) == Answer::Changed && settings.isFullScreen && !settings.isWide);
-  CHECK(page.Press(kDown, settings) == Answer::Moved && page.Chosen() == 0); // around
-  CHECK(page.Press(kB, settings) == Answer::Closed);
 }
 
 static void TestOptions() {
@@ -78,16 +67,15 @@ static void TestOptions() {
   Add(level, 69, {names});
   AddPortEntries(kOptionsMenu, 2, "", level);
   const auto* const language = Find(level, 1001);
-  const auto* const own = Find(level, 1003);
-  CHECK(language && own && Find(level, 1002) && Find(level, 1004));
-  if (!language || !own)
+  CHECK(language && Find(level, 1002));
+  if (!language)
     return;
-  CHECK(own->position[1] < language->position[1] && language->position[1] < Find(level, 61)->position[1]);
+  CHECK(language->position[1] < Find(level, 61)->position[1]);
   const Link& open = language->links.All()[0];
   CHECK(open.events.size() == 2 && open.events[0].kind == EventKind::PlaySound && open.events[0].id == 1001);
   CHECK(open.events[1].kind == EventKind::Level && open.events[1].parameters.Text("ln") == kLanguageMenu);
   CHECK(language->links.All()[1].events[0].id == 1001);
-  CHECK(Find(level, 69)->links.All()[0].events.size() == 6);
+  CHECK(Find(level, 69)->links.All()[0].events.size() == 4);
   CHECK(Find(level, 61)->links.All()[0].events[0].id == 41); // this one stays as it was
 }
 
@@ -124,7 +112,6 @@ static void TestMainMenu() {
 
 int main() {
   TestSettings();
-  TestPage();
   TestOptions();
   TestLanguages();
   TestMainMenu();

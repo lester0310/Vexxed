@@ -278,7 +278,7 @@ Notes: [sound](notes/sound.md)
 | What | | Missing |
 |---|---|---|
 | Title, main menu, options, pause menu | ✅ | "Extras" is left out: it is an advertisement for another game, and its film is not on the European disc |
-| Languages, wide picture, full screen | ✅ | The port's own page "Enhancements". Full screen was not tried by hand |
+| Languages, graphics settings | ✅ | The port's own page "Graphics", see [graphics settings](notes/graphics-settings.md) |
 | Inventory | 🟡 | The diary of Reia was not looked at |
 | Texts in levels, five languages | ✅ | |
 | Health, air, lives, hearts, power, countdowns | 🟡 | Lives are not hidden while a text waits |
@@ -337,7 +337,7 @@ Found by playing the port.
 | 2026-12-26 | Vexx was missing in the main menu | ✔ |
 | 2026-12-26 | "Extras" could not be selected | ✔ Left out, see [menus](notes/menus.md) |
 | 2026-12-26 | No way to choose the language | ✔ |
-| 2026-12-26 | Only 4:3, and no page for enhancements in the options | ✔ |
+| 2026-12-26 | Only 4:3, and no page for enhancements in the options | ✔ The page is called "Graphics" |
 | 2026-12-26 | A hit pushed Vexx out of the rock while he became the lava one | ✔ |
 | 2026-12-26 | White light near the portal in Timberdale | ✔ The glow of the sun stood there, see [sky](notes/sky.md) |
 | 2026-12-26 | Vexx did not throw the power of a heart into the ring of the hub | ✔ |

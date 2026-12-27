@@ -1,5 +1,8 @@
 #include "menus.hpp"
 
+#include "menu/graphics_entry.hpp"
+#include "video/flying_camera.hpp"
+
 #include <algorithm>
 #include <cstdio>
 #include <utility>
@@ -56,6 +59,15 @@ void Menus::Open(const std::string& level) {
   Load(CleanFileName(level), "");
 }
 
+void Menus::OfferGraphics(GraphicsSettings& settings, GraphicsPage::Choices choices) { m_offer = {&settings, settings, std::move(choices)}; }
+
+void Menus::OpenGraphics() {
+  if (m_offer && !m_graphics)
+    m_graphics = GraphicsScreen::Load(m_files, m_sounds, GraphicsPage(*m_offer->settings, m_offer->choices, m_offer->started), language);
+}
+
+bool Menus::IsPauseMenu() const { return !m_screens.empty() && m_screens.back()->Name() == kPauseMenu; }
+
 void Menus::AskLanguage(const std::string& afterwards) {
   m_afterLanguage = afterwards;
   Open(kLanguageMenu);
@@ -69,13 +81,9 @@ void Menus::LeaveWorldFor(const std::string& level) {
 }
 
 void Menus::Load(const std::string& level, const std::string& entrance) {
+  if (level == kGraphicsPage)
+    return OpenGraphics();
   std::string error;
-  if (level == kEnhancements) {
-    m_enhancements = EnhancementsPage::Load(m_files, m_sounds, language, error);
-    if (!(m_isEnhancing = m_enhancements != nullptr))
-      std::fprintf(stderr, "WARNING: The enhancements cannot be shown: %s\n", error.c_str());
-    return;
-  }
   const auto read = [&](const std::string& name, std::string& message) { return m_files.Read(name, message); };
   const auto links = LinkedLevel::Load(level, read, error);
   if (!links) {
@@ -133,7 +141,6 @@ void Menus::Close(std::size_t number) {
 }
 
 void Menus::CloseAll() {
-  m_isEnhancing = false;
   while (!m_screens.empty())
     Close(m_screens.size() - 1);
 }
@@ -142,7 +149,7 @@ void Menus::Change(const Request& request) {
   const auto& [actions, options, wanted, entrance] = request.change;
   const auto from = std::find_if(m_screens.begin(), m_screens.end(), [&](const auto& screen) { return screen.get() == request.from; });
   if (request.from && request.from->Name() == kLanguageMenu)
-    settings.language = language; // the choice has been made
+    chosenLanguage = language; // the choice has been made
   if ((actions & kForget) != 0)
     m_pending.clear();
   if ((actions & kRemember) != 0 && !wanted.empty())
@@ -186,13 +193,17 @@ void Menus::Update(float seconds, const LevelLinks::Buttons& buttons) {
     trigger.kind = CauseKind::VideoStream;
     m_screens.back()->TellAll(trigger);
   }
-  if (m_isEnhancing) {
-    if (!m_enhancements->Update(buttons.pressed, settings)) {
-      m_isEnhancing = false;
-      Load(kOptionsMenu, "");
+  if (m_closedGraphics.first && --m_closedGraphics.second < 0)
+    m_closedGraphics.first.reset();
+  if (m_graphics) {
+    if (!m_graphics->Update(seconds, buttons)) {
+      m_closedGraphics = {std::move(m_graphics), kFramesInFlight};
+      m_isNew = true;
     }
     return;
   }
+  if (IsPauseMenu() && (buttons.pressed & MenuButton::kX) != 0)
+    return OpenGraphics();
   // Only the one on top feels the buttons, and those below stand still.
   if (!m_screens.empty()) {
     MenuScreen& top = *m_screens.back();
@@ -217,11 +228,11 @@ void Menus::Update(float seconds, const LevelLinks::Buttons& buttons) {
 }
 
 void Menus::Draw(float seconds, bool everything) {
+  if (m_graphics)
+    return m_graphics->Draw(seconds);
   const bool isNew = std::exchange(m_isNew, false);
   for (const auto& screen : m_screens)
     screen->Draw(seconds, everything || isNew);
-  if (m_isEnhancing)
-    m_enhancements->Draw(settings);
 }
 
 } // namespace vexxed

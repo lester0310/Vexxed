@@ -1,10 +1,12 @@
 #include "port_entries.hpp"
 
 #include "files/tree_archive.hpp"
-#include "menu/enhancements.hpp"
+#include "menu/graphics_entry.hpp"
+#include "menu/graphics_page.hpp"
 #include "video/flying_camera.hpp"
 
 #include <algorithm>
+#include <cstdio>
 #include <utility>
 
 namespace vexxed {
@@ -50,8 +52,7 @@ struct Entry {
   std::uint32_t id, brightId;
   float height;       // where it is, in the units of the menu
   std::string menu;   // that it opens
-  std::string picture; // with "-Dark.tga" and "-Light.tga"; or empty, and then
-  std::string text;
+  std::string picture; // with "-Dark.tga" and "-Light.tga"
 };
 
 constexpr std::uint32_t kDefault = 61, kDefaultBright = 48, kManager = 69; // objects of the options
@@ -67,21 +68,7 @@ void AddEntry(LinkedLevel& level, const Entry& entry) {
     object.name = entry.menu;
     object.place[1][3] += entry.height - object.position[1];
     object.position[1] = entry.height;
-    if (!entry.picture.empty()) {
-      SetWidget(object, "w_bm", "$/Data/Textures\\FrontEnd\\" + entry.picture + (isBright ? "-Light.tga" : "-Dark.tga"), 0);
-    } else {
-      constexpr float kSize = 0.95f;
-      constexpr double kPale = 0xffe8c8, kBlue = 0xd08830, kWhite = 0xffffff, kShade = 0x401800; // red is in the lowest byte
-      SetWidget(object, "w_bm", "", 0);
-      SetWidget(object, "w_t", entry.text, 0);
-      SetWidget(object, "w_fsx", "", kSize);
-      SetWidget(object, "w_fsy", "", kSize);
-      SetWidget(object, "w_fc", "", isBright ? kWhite : kPale);
-      SetWidget(object, "w_fbc", "", isBright ? kPale : kBlue);
-      SetWidget(object, "w_dsc", "", kShade);
-      SetWidget(object, "w_dsx", "", 2);
-      SetWidget(object, "w_dsy", "", 2);
-    }
+    SetWidget(object, "w_bm", "$/Data/Textures\\FrontEnd\\" + entry.picture + (isBright ? "-Light.tga" : "-Dark.tga"), 0);
     ChangeLinks(object, [&](Link& link) {
       for (LinkEvent& event : link.events)
         rename(event.id);
@@ -114,15 +101,16 @@ void AddEntry(LinkedLevel& level, const Entry& entry) {
     });
 }
 
-void ChangeOptions(LinkedLevel& level, int language) {
+void ChangeOptions(LinkedLevel& level) {
   constexpr std::pair<std::uint32_t, float> kHeights[] = {{kDefault, 5.4f}, {kDefaultBright, 5.4f}, {62, 11.1f}, {49, 11.1f}};
   for (const auto& [id, height] : kHeights) // closer together, for two more
     if (Object* const object = Find(level, id)) {
       object->place[1][3] += height - object->position[1];
       object->position[1] = height;
     }
-  AddEntry(level, {1001, 1002, -0.4f, kLanguageMenu, "Opt_Language", ""});
-  AddEntry(level, {1003, 1004, -6.2f, kEnhancements, "", TextsOfEnhancements(language).title});
+  AddEntry(level, {1001, 1002, -0.4f, kLanguageMenu, "Opt_Language"});
+  if (!AddGraphicsEntry(level, 11.6f))
+    std::fprintf(stderr, "WARNING: The options menu is not as expected, so the graphics settings are only in the pause menu\n");
 }
 
 void ChangeLanguages(LinkedLevel& level, int language, const std::string& after) {
@@ -191,9 +179,11 @@ void ChangeMainMenu(LinkedLevel& level) {
 
 void AddPortEntries(const std::string& name, int language, const std::string& afterLanguage, LinkedLevel& level) {
   if (SameFileName(name, kOptionsMenu))
-    ChangeOptions(level, language);
+    ChangeOptions(level);
   else if (SameFileName(name, kLanguageMenu))
     ChangeLanguages(level, language, afterLanguage.empty() ? kOptionsMenu : afterLanguage);
+  else if (SameFileName(name, kPauseMenu))
+    AddGraphicsHint(level, PageTitle(language));
   else if (SameFileName(name, kMainMenu))
     ChangeMainMenu(level);
 }

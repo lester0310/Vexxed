@@ -17,7 +17,7 @@
 namespace vexxed {
 namespace {
 
-constexpr u16 kSize = 480; // the original has 240, for a picture with 480 lines
+u16 g_size = 480; // the original has 240, for a picture with 480 lines
 constexpr u8 kGray = 153;  // of 255: the original writes 150, but only keeps 16 different values
 constexpr u32 kPlaceMatrix = GX_TEXMTX8;
 constexpr GXLightID kLamp = GX_LIGHT7; // the lights of the level are the first four
@@ -36,8 +36,8 @@ void SetUpOutline(const ShadowView& view) {
   projection[2][3] = -kFar * kNear / (kFar - kNear);
   projection[3][2] = -1;
   GXSetProjection(projection, GX_PERSPECTIVE);
-  GXSetViewport(0, 0, kSize, kSize, 0, 1);
-  GXSetScissor(4, 4, kSize - 8, kSize - 8); // the edge stays empty, because it is what is seen beside the picture
+  GXSetViewport(0, 0, g_size, g_size, 0, 1);
+  GXSetScissor(4, 4, g_size - 8, g_size - 8); // the edge stays empty, because it is what is seen beside the picture
 
   UseFog(FogUse::None);
   GXSetNumChans(0);
@@ -77,6 +77,8 @@ void SetUpLamp(const ShadowView& view, const Matrix& camera) {
 
 } // namespace
 
+void SetShadowLines(int lines) { g_size = static_cast<u16>(lines); }
+
 void DrawShadow(const PlacedCharacter& character, const ShadowView& view, const Mtx camera) {
   std::array<f32, 7> projection;
   std::array<f32, 6> viewport;
@@ -85,17 +87,17 @@ void DrawShadow(const PlacedCharacter& character, const ShadowView& view, const 
   GXGetViewportv(viewport.data());
   GXGetScissor(&scissor[0], &scissor[1], &scissor[2], &scissor[3]);
 
-  GXCreateFrameBuffer(kSize, kSize);
+  GXCreateFrameBuffer(g_size, g_size);
   SetUpOutline(view);
   GXInvalidateVtxCache();
   for (const Matrix& place : character.places)
     DrawCharacterOutline(character.character, character.vertices, Multiply(view.toLight, place));
   static std::uint8_t name; // Aurora only uses its address, as the name of the picture
-  GXSetTexCopySrc(0, 0, kSize, kSize);
-  GXSetTexCopyDst(kSize, kSize, GX_CTF_R8, GX_FALSE);
+  GXSetTexCopySrc(0, 0, g_size, g_size);
+  GXSetTexCopyDst(g_size, g_size, GX_CTF_R8, GX_FALSE);
   GXCopyTex(&name, GX_FALSE);
   GXRestoreFrameBuffer();
-  GXInitTexObj(&shadow.picture, &name, kSize, kSize, GX_TF_I8, GX_CLAMP, GX_CLAMP, GX_FALSE);
+  GXInitTexObj(&shadow.picture, &name, g_size, g_size, GX_TF_I8, GX_CLAMP, GX_CLAMP, GX_FALSE);
   GXInitTexObjLOD(&shadow.picture, GX_LINEAR, GX_LINEAR, 0, 0, 0, GX_FALSE, GX_FALSE, GX_ANISO_1);
 
   GXSetProjectionv(projection.data());

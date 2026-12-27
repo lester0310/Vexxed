@@ -13,17 +13,23 @@ namespace {
 
 constexpr float kShape = kScreenWidth / kScreenHeight;
 float g_shape = kShape;
+bool g_allowsWide = true;
+GXAnisotropy g_samples = GX_ANISO_1;
 
 } // namespace
 
-void FitToWindow(bool canBeWide) {
+void FitToWindow() {
   const AuroraWindowSize window = aurora_get_window_size();
   if (window.native_fb_width == 0 || window.native_fb_height == 0)
     return; // hidden
-  const float shape = canBeWide ? static_cast<float>(window.native_fb_width) / static_cast<float>(window.native_fb_height) : kShape;
-  AuroraSetViewportPolicy(shape > kShape ? AURORA_VIEWPORT_STRETCH : AURORA_VIEWPORT_FIT);
-  g_shape = std::max(shape, kShape);
+  const float shape = static_cast<float>(window.native_fb_width) / static_cast<float>(window.native_fb_height);
+  const bool isWide = g_allowsWide && shape > kShape;
+  AuroraSetViewportPolicy(isWide ? AURORA_VIEWPORT_STRETCH : AURORA_VIEWPORT_FIT);
+  g_shape = isWide ? shape : kShape;
 }
+
+void AllowWidePicture(bool isAllowed) { g_allowsWide = isAllowed; }
+void SetTextureSamples(int samples) { g_samples = samples >= 16 ? GX_ANISO_4 : samples >= 8 ? GX_ANISO_2 : GX_ANISO_1; } // Aurora: all, half, 1
 
 float PictureShape() { return g_shape; }
 float SideWidth() { return kScreenWidth * (g_shape / kShape - 1) / 2; }
@@ -57,7 +63,7 @@ void UseTexture(const Texture& texture, int place, bool repeat) {
                wrap, wrap, texture.levels > 1);
   if (texture.levels > 1)
     GXInitTexObjLOD(&object, GX_LIN_MIP_LIN, GX_LINEAR, 0, static_cast<float>(texture.levels - 1), 0, GX_FALSE, GX_FALSE,
-                    GX_ANISO_1);
+                    g_samples);
   GXLoadTexObj(&object, static_cast<GXTexMapID>(place));
 }
 
