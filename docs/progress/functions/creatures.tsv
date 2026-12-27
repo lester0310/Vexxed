@@ -158,7 +158,7 @@ ported	320	CCreature::AdvanceStunFarMode	AdvanceStunFarMode__9CCreatureFf	src/cr
 ported	236	CCreature::EnterStunHighMode	EnterStunHighMode__9CCreatureFv	src/creatures/creature.cpp
 ported	388	CCreature::AdvanceStunHighMode	AdvanceStunHighMode__9CCreatureFf	creatures/creature.cpp (AdvanceInAir)
 ported	548	CCreature::AdvanceStunFuryMode	AdvanceStunFuryMode__9CCreatureFf	src/creatures/creature.cpp
-partly	340	CCreature::EnterRetreatMode	EnterRetreatMode__9CCreatureFv	creatures/creature.cpp; no random part of the distance (crdv), which no file has
+ported	340	CCreature::EnterRetreatMode	EnterRetreatMode__9CCreatureFv	creatures/creature.cpp; the random part of the distance (crdv) is used by no file
 partly	428	CCreature::AdvanceRetreatMode	AdvanceRetreatMode__9CCreatureFf	creatures/creature.cpp; the region or circle of its home does not turn it around
 ported	508	CCreature::AdvanceReturnMode	AdvanceReturnMode__9CCreatureFf	src/creatures/creature.cpp
 ported	424	CCreature::RenderMatrix	RenderMatrix__9CCreatureCFR7matrix4	creatures/creature.cpp (Step), game/level_links.cpp (MoveCreature)
@@ -256,7 +256,7 @@ replaced	56	CCreature::DoDie	DoDie__9CCreatureFv	goes with the mode: Creature::E
 ported	152	CCreature::EnterEvadeOrNextBestMode	EnterEvadeOrNextBestMode__9CCreatureFv	src/creatures/creature.cpp
 ported	120	CCreature::CheckPatrolTarget	CheckPatrolTarget__9CCreatureFR6CActor	src/creatures/creature.cpp
 partly	120	CCreature::CheckRetreatTarget	CheckRetreatTarget__9CCreatureFR6CActor	creatures/creature.cpp; the region or circle of its home does not turn it around
-partly	236	CCreature::ParseProperty	ParseProperty__9CCreatureFR15CTextFileParser	not read: vva, vvai, lear, pahdi, crdv, ctav, cmup, cmdp, cpsi; read but not used: carut, catut, coad, coar, coao
+partly	236	CCreature::ParseProperty	ParseProperty__9CCreatureFR15CTextFileParser	creature_settings.cpp; not read: lear (3 uses), pahdi (2), cmup, cmdp (6 each) and cpsi (4); ctav and crdv are used by no file
 replaced	76	CCreature::TargetPlayer	TargetPlayer__9CCreatureFP6CActor	Creature::m_aim, FollowPrey
 small	8	CCreature::CanCrossNavigationLink	CanCrossNavigationLink__9CCreatureCFRC8CNavLinki	
 unneeded	96	CCreature::CommandCreatureToPosition	CommandCreatureToPosition__9CCreatureFRC7vector3	jcmd is used once, for Rex (castle_interior): he forgets the place, is in the mode return for a frame, and goes on to Vexx by his own rules, as in the port

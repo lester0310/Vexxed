@@ -16,8 +16,8 @@ replaced	940	AudioInstance::Destroy	Destroy__13AudioInstanceFb	SoundPlayer::Entr
 generated	252	AudioInstance::~AudioInstance	__dt__13AudioInstanceFv	
 ported	776	AudioInstance::Play	Play__13AudioInstanceFib	src/audio/sound_player.cpp
 partly	4040	AudioInstance::StartPlayback	StartPlayback__13AudioInstanceFb	src/audio/sound_player.cpp; not: the delay before a single sound, and lists of the types 135 and 138
-partly	536	AudioInstance::ResumePlayback	ResumePlayback__13AudioInstanceFv	src/audio/level_sounds.cpp; the sound starts again from the beginning when it goes on
-partly	496	AudioInstance::PausePlayback	PausePlayback__13AudioInstanceFv	src/audio/level_sounds.cpp; the sound starts again from the beginning when it goes on
+partly	536	AudioInstance::ResumePlayback	ResumePlayback__13AudioInstanceFv	src/audio/level_sounds.cpp; a paused sound starts from the beginning; only 2 links go on (panic_room, raining_level)
+partly	496	AudioInstance::PausePlayback	PausePlayback__13AudioInstanceFv	src/audio/level_sounds.cpp; a paused sound starts from the beginning; only 2 links go on (panic_room, raining_level)
 ported	808	AudioInstance::StopPlayback	StopPlayback__13AudioInstanceFfb	src/audio/sound_player.cpp
 ported	232	AudioInstance::PlayInstancesAtStop	PlayInstancesAtStop__13AudioInstanceFv	src/audio/sound_player.cpp
 replaced	772	AudioInstance::PurgePlaybackStatus	PurgePlaybackStatus__13AudioInstanceFv	SoundPlayer::Entry
@@ -159,8 +159,8 @@ ported	96	CSoundManager::Update	Update__13CSoundManagerFP5CGameP6CLevel	src/audi
 ported	104	CSoundManager::CleanupAfterLevelDeletion	CleanupAfterLevelDeletion__13CSoundManagerFv	src/audio/level_sounds.cpp
 ported	148	CSoundManager::LoadAudioObject	LoadAudioObject__13CSoundManagerFi	src/audio/sound_player.cpp
 ported	100	CSoundManager::PlayAudioObject	PlayAudioObject__13CSoundManagerFPvi	src/audio/sound_player.cpp
-partly	84	CSoundManager::PauseAudioObject	PauseAudioObject__13CSoundManagerFPv	src/audio/level_sounds.cpp; the sound starts again from the beginning when it goes on
-partly	84	CSoundManager::ResumeAudioObject	ResumeAudioObject__13CSoundManagerFPv	src/audio/level_sounds.cpp; the sound starts again from the beginning when it goes on
+partly	84	CSoundManager::PauseAudioObject	PauseAudioObject__13CSoundManagerFPv	src/audio/level_sounds.cpp; a paused sound starts from the beginning; only 2 links go on (panic_room, raining_level)
+partly	84	CSoundManager::ResumeAudioObject	ResumeAudioObject__13CSoundManagerFPv	src/audio/level_sounds.cpp; a paused sound starts from the beginning; only 2 links go on (panic_room, raining_level)
 ported	100	CSoundManager::StopAudioObject	CSoundManager::StopAudioObject	src/audio/sound_player.cpp
 ported	84	CSoundManager::FreeAudioObject	FreeAudioObject__13CSoundManagerFPv	src/audio/sound_player.cpp
 ported	88	CSoundManager::PauseAll	CSoundManager::PauseAll	audio/level_sounds.cpp: Handle
@@ -200,10 +200,10 @@ ported	108	CSounds::RemoveSound	RemoveSound__7CSoundsFif	src/audio/level_sounds.
 ported	124	CSounds::StopAndFreeSound	StopAndFreeSound__7CSoundsFRPQ27CSounds10CSoundListf	src/audio/level_sounds.cpp
 ported	168	CSounds::StopSound	StopSound__7CSoundsFRC10CSoundInfof	src/audio/level_sounds.cpp
 ported	168	CSounds::StopSound	StopSound__7CSoundsFif	src/audio/level_sounds.cpp
-partly	144	CSounds::PauseSound	PauseSound__7CSoundsFRC10CSoundInfo	src/audio/level_sounds.cpp; the sound starts again from the beginning when it goes on
-partly	144	CSounds::PauseSound	PauseSound__7CSoundsFi	src/audio/level_sounds.cpp; the sound starts again from the beginning when it goes on
-partly	144	CSounds::ResumeSound	ResumeSound__7CSoundsFRC10CSoundInfo	src/audio/level_sounds.cpp; the sound starts again from the beginning when it goes on
-partly	144	CSounds::ResumeSound	ResumeSound__7CSoundsFi	src/audio/level_sounds.cpp; the sound starts again from the beginning when it goes on
+partly	144	CSounds::PauseSound	PauseSound__7CSoundsFRC10CSoundInfo	src/audio/level_sounds.cpp; a paused sound starts from the beginning; only 2 links go on (panic_room, raining_level)
+partly	144	CSounds::PauseSound	PauseSound__7CSoundsFi	src/audio/level_sounds.cpp; a paused sound starts from the beginning; only 2 links go on (panic_room, raining_level)
+partly	144	CSounds::ResumeSound	ResumeSound__7CSoundsFRC10CSoundInfo	src/audio/level_sounds.cpp; a paused sound starts from the beginning; only 2 links go on (panic_room, raining_level)
+partly	144	CSounds::ResumeSound	ResumeSound__7CSoundsFi	src/audio/level_sounds.cpp; a paused sound starts from the beginning; only 2 links go on (panic_room, raining_level)
 partly	152	CSounds::ChangeVolume	ChangeVolume__7CSoundsFRC10CSoundInfofif	src/audio/level_sounds.cpp; at once, not over a time
 partly	152	CSounds::ChangeVolume	ChangeVolume__7CSoundsFifif	src/audio/level_sounds.cpp; at once, not over a time
 unneeded	152	CSounds::ChangePan	ChangePan__7CSoundsFRC10CSoundInfofif	no text of the game uses A 128, and Pat is always 0

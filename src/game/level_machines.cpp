@@ -359,7 +359,7 @@ void LevelLinks::ApplyToVexx(const LinkEvent& event) {
     case EventKind::ChangeChannel: {
       const int channel = parameters.Integer("tach") + 1;
       if ((channel >= kX && channel < kLocalX + 3) || channel == kAngleX + 1 || channel == kOpacity || channel == kFractionOfDay || channel == kHealth ||
-          (channel >= kLocalSpeedX && channel < kLocalSpeedX + 3))
+          (channel >= kSpeedX && channel < kLocalSpeedX + 3))
         ChangeChannel(m_vexx.object, parameters);
       break;
     }

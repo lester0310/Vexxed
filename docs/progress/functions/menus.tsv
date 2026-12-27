@@ -248,7 +248,7 @@ generated	40	x_std::vector<Q213CPlayerObject18PendingButtonPress,Q25x_std48alloc
 replaced	212	CJoystickHandler<13CPlayerObject,Q213CPlayerObject13ePlayerAction,i>::SetActions	SetActions__68CJoystickHandler<13CPlayerObject,Q213CPlayerObject13ePlayerAction,i>FPCQ268CJoystickHandler<13CPlayerObject,Q213CPlayerObject13ePlayerAction,i>7CActioni	src/input/camera_input.cpp and src/player/play.cpp read the buttons
 generated	156	x_std::vector<Q213CPlayerObject18PendingButtonPress,Q25x_std48allocator<Q213CPlayerObject18PendingButtonPress>>::erase	erase__Q25x_std104vector<Q213CPlayerObject18PendingButtonPress,Q25x_std48allocator<Q213CPlayerObject18PendingButtonPress>>FPQ213CPlayerObject18PendingButtonPress	
 # InputManager.cpp
-partly	292	CInputManager::ProcessInputEvents	CInputManager::ProcessInputEvents	Aurora connects controllers; no notice when one is unplugged
+ported	292	CInputManager::ProcessInputEvents	CInputManager::ProcessInputEvents	Aurora connects controllers; input/controller_watch.hpp notices when the one of the player is gone
 replaced	552	CInputManager::Update	Update__13CInputManagerFv	Aurora and SDL read the controllers; src/input/camera_input.cpp
 small	32	CInputManager::Install	Install__13CInputManagerFv	
 small	32	CInputManager::Remove	Remove__13CInputManagerFv	

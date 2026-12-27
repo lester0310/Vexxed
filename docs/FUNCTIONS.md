@@ -37,22 +37,22 @@ read a second time, and all were right. That is a small sample, so expect some w
 | Area | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
 | [Libraries and memory](progress/functions/libraries.tsv) |  |  |  |  | 2715 |
-| [Vexx](progress/functions/vexx.tsv) | 548 | 32 | 5 | 1 | 145 |
-| [Cameras](progress/functions/cameras.tsv) | 167 | 25 | 2 |  | 143 |
-| [Bosses](progress/functions/bosses.tsv) | 371 | 18 |  | 2 | 345 |
-| [Creatures](progress/functions/creatures.tsv) | 446 | 42 | 3 |  | 571 |
-| [Small games](progress/functions/small-games.tsv) | 85 | 11 | 3 | 3 | 60 |
-| [Links: what reacts to what](progress/functions/links.tsv) | 472 | 40 | 4 |  | 178 |
+| [Vexx](progress/functions/vexx.tsv) | 549 | 31 | 5 | 1 | 145 |
+| [Cameras](progress/functions/cameras.tsv) | 170 | 22 | 2 |  | 143 |
+| [Bosses](progress/functions/bosses.tsv) | 372 | 17 |  | 2 | 345 |
+| [Creatures](progress/functions/creatures.tsv) | 447 | 41 | 3 |  | 571 |
+| [Small games](progress/functions/small-games.tsv) | 88 | 8 | 3 | 3 | 60 |
+| [Links: what reacts to what](progress/functions/links.tsv) | 486 | 24 | 4 |  | 180 |
 | [Collision](progress/functions/collision.tsv) | 59 | 7 |  |  | 107 |
 | [Animation and faces](progress/functions/animation.tsv) | 43 | 3 |  | 1 | 66 |
-| [Particles and trails](progress/functions/particles.tsv) | 436 | 17 | 1 |  | 299 |
+| [Particles and trails](progress/functions/particles.tsv) | 438 | 15 | 1 |  | 299 |
 | [Sound](progress/functions/sound.tsv) | 54 | 24 | 1 |  | 146 |
-| [Menus, display and saving](progress/functions/menus.tsv) | 126 | 8 | 3 |  | 345 |
+| [Menus, display and saving](progress/functions/menus.tsv) | 127 | 7 | 3 |  | 345 |
 | [Movies](progress/functions/movies.tsv) | 4 |  | 2 | 10 | 32 |
 | [Reading the game's files](progress/functions/files.tsv) |  |  |  |  | 184 |
 | [Drawing](progress/functions/drawing.tsv) | 225 | 48 | 8 |  | 626 |
-| [Levels, objects and machines](progress/functions/levels.tsv) | 502 | 224 |  |  | 667 |
-| **All 10,715 functions** | 3538 | 499 | 32 | 17 | 6629 |
+| [Levels, objects and machines](progress/functions/levels.tsv) | 550 | 171 |  |  | 672 |
+| **All 10,715 functions** | 3612 | 418 | 32 | 17 | 6636 |
 
 ### Vexx
 
@@ -60,7 +60,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `PlayerObject.cpp` | 446 | 24 | 5 |  | 96 |
+| `PlayerObject.cpp` | 447 | 23 | 5 |  | 96 |
 | `PlayerAttack.cpp` | 13 | 2 |  |  | 13 |
 | `BasicPhysics.cpp` | 4 | 2 |  | 1 |  |
 | `FloatingPhysics.cpp` |  | 3 |  |  |  |
@@ -68,7 +68,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 ### Cameras
 
-10 of 17 files are finished.
+12 of 17 files are finished.
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
@@ -76,9 +76,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 | `BlendedCamera.cpp` | 21 | 4 |  |  | 11 |
 | `ThirdPersonCamera.cpp` | 13 | 2 |  |  | 7 |
 | `JinxedCamera.cpp` | 30 | 6 | 2 |  | 12 |
-| `CameraPathBehavior.cpp` | 8 | 2 |  |  | 3 |
 | `CameraVectorBehavior.cpp` | 6 | 1 |  |  | 3 |
-| `LetterBoxBars.cpp` | 4 | 1 |  |  | 4 |
 
 ### Bosses
 
@@ -86,7 +84,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `Yabu.cpp` | 174 | 10 |  |  | 181 |
+| `Yabu.cpp` | 175 | 9 |  |  | 181 |
 | `Sumo.cpp` | 97 | 4 |  |  | 80 |
 | `Rex.cpp` | 24 | 1 |  |  | 17 |
 | `VexxDeity.cpp` |  |  |  | 2 | 2 |
@@ -98,7 +96,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `Creature.cpp` | 113 | 23 |  |  | 120 |
+| `Creature.cpp` | 114 | 22 |  |  | 120 |
 | `Whisper.cpp` | 30 | 3 |  |  | 20 |
 | `Flymbee.cpp` | 10 | 4 | 3 |  | 24 |
 | `NavData.cpp` | 5 | 3 |  |  | 21 |
@@ -116,23 +114,21 @@ read a second time, and all were right. That is a small sample, so expect some w
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
 | `Referee.cpp` | 22 | 3 | 1 |  | 19 |
-| `CountdownDisplay.cpp` | 13 | 2 | 1 |  | 3 |
-| `FallAwayGameReferee.cpp` | 12 | 3 |  | 3 | 6 |
-| `RingsGameReferee.cpp` | 17 | 3 | 1 |  | 6 |
+| `FallAwayGameReferee.cpp` | 13 | 2 |  | 3 | 6 |
+| `RingsGameReferee.cpp` | 18 | 2 | 1 |  | 6 |
+| `CountdownDisplay.cpp` | 14 | 1 | 1 |  | 3 |
 
 ### Links: what reacts to what
 
-12 of 19 files are finished.
+14 of 19 files are finished.
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `PredefinedLinkEvents.cpp` | 208 | 25 | 4 |  | 71 |
-| `GameEvents.cpp` | 36 | 4 |  |  | 21 |
-| `PredefinedLinkConditionals.cpp` | 33 | 4 |  |  | 12 |
+| `PredefinedLinkEvents.cpp` | 216 | 17 | 4 |  | 71 |
 | `LinkEvent.cpp` | 23 | 2 |  |  | 11 |
-| `PredefinedLinkCauses.cpp` | 94 | 2 |  |  | 20 |
+| `PredefinedLinkConditionals.cpp` | 34 | 3 |  |  | 12 |
 | `GameCauses.cpp` | 12 | 1 |  |  | 4 |
-| `Counters.cpp` | 2 | 2 |  |  |  |
+| `GameEvents.cpp` | 39 | 1 |  |  | 21 |
 
 ### Collision
 
@@ -162,7 +158,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `Particle.cpp` | 45 | 6 |  |  | 21 |
+| `Particle.cpp` | 47 | 4 |  |  | 21 |
 | `Emit.cpp` | 32 | 2 |  |  | 14 |
 | `ParticleSystem.cpp` | 5 | 1 |  |  | 20 |
 | `SwooshSystem.cpp` | 23 | 1 |  |  | 5 |
@@ -187,7 +183,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 ### Menus, display and saving
 
-25 of 32 files are finished.
+26 of 32 files are finished.
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
@@ -195,7 +191,6 @@ read a second time, and all were right. That is a small sample, so expect some w
 | `HealthMeter.cpp` | 9 | 1 |  |  | 5 |
 | `TextGroups.cpp` | 10 | 2 |  |  | 18 |
 | `splash_screen.cpp` |  | 1 |  |  |  |
-| `InputManager.cpp` | 4 | 1 |  |  | 8 |
 | `MascotSavedGame.cpp` | 6 | 2 | 2 |  | 12 |
 | `GameControllers.cpp` | 4 |  | 1 |  | 12 |
 
@@ -234,28 +229,26 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 ### Levels, objects and machines
 
-46 of 68 files are finished.
+48 of 68 files are finished.
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `Actor.cpp` | 171 | 97 |  |  | 102 |
-| `Level.cpp` | 66 | 24 |  |  | 82 |
+| `Actor.cpp` | 201 | 65 |  |  | 104 |
+| `Level.cpp` | 68 | 22 |  |  | 82 |
 | `Region.cpp` | 21 | 6 |  |  | 6 |
 | `Game.cpp` | 22 | 31 |  |  | 73 |
-| `ActorTypeInfo.cpp` | 16 | 4 |  |  | 9 |
-| `MoveBehaviour.cpp` | 3 | 3 |  |  | 4 |
-| `MachineConnection.cpp` | 15 | 5 |  |  | 1 |
+| `ActorTypeInfo.cpp` | 17 | 3 |  |  | 9 |
 | `BounceBehaviour.cpp` | 3 | 3 |  |  |  |
 | `JinxedLevel.cpp` | 1 | 7 |  |  | 10 |
 | `PlatformBehaviour.cpp` | 7 | 6 |  |  | 2 |
-| `JinxedGame.cpp` | 30 | 8 |  |  | 39 |
+| `JinxedGame.cpp` | 31 | 7 |  |  | 39 |
+| `MachineConnection.cpp` | 19 | 1 |  |  | 1 |
 | `Prop.cpp` |  | 2 |  |  | 11 |
-| `LevelFragments.cpp` | 3 | 7 |  |  | 9 |
-| `engine_level_runtime_tail.cpp` |  | 3 |  |  | 56 |
 | `DamageBehaviour.cpp` | 3 | 3 |  |  | 1 |
+| `MoveBehaviour.cpp` | 5 | 1 |  |  | 4 |
 | `ActorDrawInfo.cpp` |  | 5 |  |  | 3 |
 | `ActorModeDetails.cpp` |  | 1 |  |  | 8 |
-| `GameMaterial.cpp` |  | 3 |  |  | 2 |
+| `LevelFragments.cpp` | 8 | 2 |  |  | 9 |
 | `ActorHealth.cpp` |  | 3 |  |  |  |
 | `ActorCreation.cpp` |  | 1 |  |  |  |
 | `ActorUpdateInfo.cpp` |  | 1 |  |  | 1 |

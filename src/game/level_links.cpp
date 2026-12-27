@@ -1670,7 +1670,7 @@ float LevelLinks::GetChannel(std::size_t object, int channel) const {
   if (channel >= kScaleX && channel <= kScale)
     return state.scale[at(kScaleX) % 3] / FullSize(object)[at(kScaleX) % 3];
   if (channel >= kSpeedX && channel < kSpeedX + 3)
-    return state.speed[at(kSpeedX)];
+    return object == m_vexx.object ? m_order.worldSpeed[at(kSpeedX)].value_or(m_vexx.velocity[at(kSpeedX)]) : state.speed[at(kSpeedX)];
   if (channel >= kVolume && channel < kPitch + 2)
     return m_output ? m_output->SoundValue(object, (channel - kVolume) % 2 + 1, channel >= kPitch) : 0;
   if (channel == kSpeed)
@@ -1716,6 +1716,9 @@ void LevelLinks::SetChannel(std::size_t object, int channel, float value) {
     return Work(object);
   } else if (object == m_vexx.object && channel >= kLocalSpeedX && channel < kLocalSpeedX + 3) {
     m_order.speed[at(kLocalSpeedX)] = value;
+    return;
+  } else if (object == m_vexx.object && channel >= kSpeedX && channel < kSpeedX + 3) {
+    m_order.worldSpeed[at(kSpeedX)] = value;
     return;
   } else if (channel >= kVolume && channel < kPitch + 2) {
     if (m_output)

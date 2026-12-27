@@ -1110,6 +1110,8 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
         for (std::size_t i = 0; i < 3; ++i)
           if (order.speed[i])
             speed = speed + axes[i] * (*order.speed[i] - Dot(speed, axes[i]));
+        for (std::size_t i = 0; i < 3; ++i)
+          speed[i] = order.worldSpeed[i].value_or(speed[i]);
         play.SetSpeed(order.isHeld ? vexxed::Vector{} : speed);
         if (order.isHeld)
           play.Stay();
@@ -1356,6 +1358,8 @@ public:
         m_scene.reactions->HappenToVexx(event);
       return;
     }
+    if (event.kind == vexxed::EventKind::ChangeChannel)
+      return ScaleSpeed(event.parameters);
     auto& effects = *m_scene.vexxEffects;
     for (const auto& start : vexxed::MakeEffects(*m_scene.links, effects.object, event)) {
       const auto number = effects.numbers.find(start.file);
@@ -1395,6 +1399,17 @@ public:
   }
 
 private:
+  // CLinkEventToChangeChannel: he loses a part of his speed over the ground whenever a fall ends. What the other links do to his speed
+  // in his attacks is in Vexx.
+  void ScaleSpeed(const vexxed::LinkParameters& values) {
+    constexpr int kMultiply = 2, kSpeedX = 18; // in the file, channels count from 0
+    const int axis = values.Integer("tach") - kSpeedX;
+    if (values.Integer("app") != kMultiply || axis < 0 || axis > 2 || values.Number("time") != 0)
+      return;
+    vexxed::Vector speed = m_scene.vexx->play.Get().velocity;
+    speed[static_cast<std::size_t>(axis)] *= static_cast<float>(values.Number("v"));
+    m_scene.vexx->play.SetSpeed(speed);
+  }
   // CJinxAttackEvent and ApplyPlayerAttack in PlayerAttack.cpp: the blows of one attack follow each other, and what is between
   // them is hit, too.
   void Strike(const vexxed::LinkParameters& values) {

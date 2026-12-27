@@ -506,7 +506,7 @@ small	32	Bosses::CNormalYabu1::ExitSummonWraiths2	ExitSummonWraiths2__Q26Bosses1
 generated	140	Bosses::CNormalYabu1::~CNormalYabu1	__dt__Q26Bosses12CNormalYabu1Fv	
 ported	96	Bosses::CNormalYabu1::Make	Make__Q26Bosses12CNormalYabu1FPCcPCcPCc	src/creatures/creature_yabu.cpp
 ported	192	Bosses::CNormalYabu1::ParseProperty	ParseProperty__Q26Bosses12CNormalYabu1FR15CTextFileParser	src/creatures/creature_settings.cpp
-partly	188	Bosses::CNormalYabu1::HandleSummonDefeat	HandleSummonDefeat__Q26Bosses12CNormalYabu1Fv	missing: Vexx runs to the middle by himself while Yabu changes
+ported	188	Bosses::CNormalYabu1::HandleSummonDefeat	HandleSummonDefeat__Q26Bosses12CNormalYabu1Fv	creature_yabu.cpp HandleSummonDefeat, and main.cpp lets Vexx run to the middle
 small	12	Bosses::CNormalYabu1::HandleEndOfSummonAttack	HandleEndOfSummonAttack__Q26Bosses12CNormalYabu1Fv	
 ported	84	Bosses::CNormalYabu1::CanInhibitPlayer	CanInhibitPlayer__Q26Bosses12CNormalYabu1CFv	src/creatures/creature_yabu.cpp
 small	4	Bosses::CNormalYabu1::EnterBattleIntroMode	EnterBattleIntroMode__Q26Bosses12CNormalYabu1Fv	

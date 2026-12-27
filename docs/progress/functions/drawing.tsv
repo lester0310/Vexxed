@@ -480,10 +480,10 @@ partly	236	CPortal::Initialize	Initialize__7CPortalFv	src/game/portals.cpp; no h
 partly	236	CPortal::Setup	Setup__7CPortalFv	src/game/portals.cpp; no height limits
 replaced	384	CPortal::PrePreRender	PrePreRender__7CPortalFR7CCameraUc	src/video/rift.cpp, src/main.cpp
 replaced	384	CPortal::PreRender	PreRender__7CPortalFR7CCameraUc	src/video/rift.cpp, src/main.cpp
-partly	264	CPortal::Render	Render__7CPortalFR7CCameraUc	src/video/rift.cpp; missing: mirrors, rifts inside a level, particles and shadows of the other level
+partly	264	CPortal::Render	Render__7CPortalFR7CCameraUc	src/video/rift.cpp; missing: particles and shadows of the other level, rifts inside a level; Mirror is used by no file
 unneeded	296	BuildMirrorMatrix	BuildMirrorMatrix__FR7matrix4RC7vector3RC7vector3	no file of the game has the property `Mirror` (all text files of all archives searched)
 ported	328	CPortal::ShouldRenderFrom	ShouldRenderFrom__7CPortalCFRC7CCamera	src/game/portals.cpp
-partly	7188	CPortal::Render	Render__7CPortalFR7CCamera	src/video/rift.cpp; missing: mirrors, rifts inside a level, particles and shadows of the other level
+partly	7188	CPortal::Render	Render__7CPortalFR7CCamera	src/video/rift.cpp; missing: particles and shadows of the other level, rifts inside a level; Mirror is used by no file
 ported	2720	CPortal::BuildThroughMatrices	BuildThroughMatrices__7CPortalFv	src/game/portals.cpp
 ported	372	CPortal::InFrontOfPortal	InFrontOfPortal__7CPortalFRC7vector3f	src/game/portals.cpp
 partly	296	CPortal::AddActorToMonitor	AddActorToMonitor__7CPortalFP6CActorf	src/game/portals.cpp; only Vexx and the camera, not other objects

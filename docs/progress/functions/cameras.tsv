@@ -107,9 +107,9 @@ ported	152	RadianBlend	RadianBlend__FffRffi	src/video/follow_camera.cpp
 ported	164	FloatCosBlend	FloatCosBlend__Fffff	src/game/camera_shots.cpp
 ported	60	CCosineInterpolation::Setup	Setup__20CCosineInterpolationFfff	src/game/camera_shots.cpp
 # CameraPathBehavior.cpp
-partly	220	CCameraPathBehavior::Setup	Setup__19CCameraPathBehaviorFv	only Behavior 0; cameras with Behavior 1 or 2 are skipped
+ported	220	CCameraPathBehavior::Setup	Setup__19CCameraPathBehaviorFv	camera_shots.cpp: Behavior 0 and 2; Behavior 1 is used by no file
 ported	464	CCameraPathBehavior::UpdateFOLLOW_ACTOR	CCameraPathBehavior::UpdateFOLLOW_ACTOR	game/camera_shots.cpp: Slide (used once: the cage in world3_ext)
-partly	784	CCameraPathBehavior::Update	Update__19CCameraPathBehaviorFf	camera_shots.cpp: Behavior 0 and 2; cameras with Behavior 1 are skipped
+ported	784	CCameraPathBehavior::Update	Update__19CCameraPathBehaviorFf	camera_shots.cpp: Behavior 0 and 2; Behavior 1 is used by no file
 small	12	CCameraPathBehavior::dynamic_cast_info	dynamic_cast_info__19CCameraPathBehaviorCFv	
 generated	48	CCameraPathBehavior::~CCameraPathBehavior	__dt__19CCameraPathBehaviorFv	
 ported	72	CCameraPathBehavior::Make	Make__19CCameraPathBehaviorFPCcPCcPCc	src/game/camera_shots.cpp
@@ -166,14 +166,14 @@ ported	316	CFreeFollowCameraBehavior::CalculatePosBlendFromActorCameraDistance	C
 ported	300	CFreeFollowCameraBehavior::PivotPointForSpin	PivotPointForSpin__25CFreeFollowCameraBehaviorCFv	src/video/follow_camera.cpp
 replaced	600	CFreeFollowCameraBehavior::TestForSpinBlocked	TestForSpinBlocked__25CFreeFollowCameraBehaviorCFf	video/follow_camera.cpp: for the button as in the original (TurnToWanted); when the player turns it, the camera comes closer instead of standing still
 ported	328	CFreeFollowCameraBehavior::MovementDueToYawChange	MovementDueToYawChange__25CFreeFollowCameraBehaviorFff	src/video/follow_camera.cpp
-partly	2548	CFreeFollowCameraBehavior::DoNextPosition	DoNextPosition__25CFreeFollowCameraBehaviorFf	no avoiding of terrain, no flight out of hidden places, no spring
+partly	2548	CFreeFollowCameraBehavior::DoNextPosition	DoNextPosition__25CFreeFollowCameraBehaviorFf	follow_camera.cpp, also AwayFromWalls; missing: the flight out of hidden places, the look-at spring
 partly	544	CFreeFollowCameraBehavior::AdjustMovementForOccludingGeometry	AdjustMovementForOccludingGeometry__25CFreeFollowCameraBehaviorF7vector3	port has its own rule (StayInFrontOfWalls): original corrects the movement so that he stays seen
 ported	504	CFreeFollowCameraBehavior::UpdateLookatYBlend	UpdateLookatYBlend__25CFreeFollowCameraBehaviorFf	src/video/follow_camera.cpp
 unneeded	636	CFreeFollowCameraBehavior::AverageNonAttenuatedActorsToFollow	AverageNonAttenuatedActorsToFollow__25CFreeFollowCameraBehaviorFv	only when the camera follows nobody; in the port it always follows Vexx, or a scene directs it
-partly	752	CFreeFollowCameraBehavior::CalculateCurrentDefaultLookatPosition	CalculateCurrentDefaultLookatPosition__25CFreeFollowCameraBehaviorFv	objects kept in view with tgta 0 do not pull the look-at point
+partly	752	CFreeFollowCameraBehavior::CalculateCurrentDefaultLookatPosition	CalculateCurrentDefaultLookatPosition__25CFreeFollowCameraBehaviorFv	things kept in view with tgta 0 do not pull the look-at point halfway to them: 84 of 93 uses, all WraithHearts
 partly	384	CFreeFollowCameraBehavior::HandleCollisionToActor	HandleCollisionToActor__25CFreeFollowCameraBehaviorFR6CActorR10CCollisionR18CCollisionResponse	camera stops in front of walls; no sliding along them
 ported	844	CFreeFollowCameraBehavior::UpdateYawSpeed	UpdateYawSpeed__25CFreeFollowCameraBehaviorFff	video/follow_camera.cpp (Step, TurnToWanted)
-partly	2288	CFreeFollowCameraBehavior::Update	Update__25CFreeFollowCameraBehaviorFf	no time of being hidden and no flight out of it, no guard against looking straight down
+partly	2288	CFreeFollowCameraBehavior::Update	Update__25CFreeFollowCameraBehaviorFf	follow_camera.cpp, with the guard against a flip; missing: the time of being hidden and the flight out of it
 ported	388	CFreeFollowCameraBehavior::AdjustLookatToAvoidCameraFlip	AdjustLookatToAvoidCameraFlip__25CFreeFollowCameraBehaviorFv	video/follow_camera.cpp: Step
 ported	228	CFreeFollowCameraBehavior::CalculateUserDesiredYOffset	CalculateUserDesiredYOffset__25CFreeFollowCameraBehaviorFv	src/video/follow_camera.cpp
 ported	1568	CFreeFollowCameraBehavior::CalculateDesiredPositionVectorRelativeToFocusActor	CalculateDesiredPositionVectorRelativeToFocusActor__25CFreeFollowCameraBehaviorFv	src/video/follow_camera.cpp
@@ -263,7 +263,7 @@ generated	44	_GLOBAL__D_JinxedCamera_cpp	_GLOBAL__D_JinxedCamera_cpp
 # JinxedCameraParameters.cpp
 ported	60	CJinxedCameraParameters::CJinxedCameraParameters	__ct__23CJinxedCameraParametersFv	src/main.cpp PrepareCamera
 # LetterBoxBars.cpp
-partly	316	CLetterBoxBars::CLetterBoxBars	__ct__14CLetterBoxBarsFPCc	src/menu/stage.cpp; jhud BM (another picture) is not used
+ported	316	CLetterBoxBars::CLetterBoxBars	__ct__14CLetterBoxBarsFPCc	src/menu/stage.cpp; jhud BM always names the usual picture
 ported	568	CLetterBoxBars::Render	Render__14CLetterBoxBarsFv	src/menu/stage.cpp
 generated	40	__sinit_LetterBoxBars_cpp	__sinit_LetterBoxBars_cpp	
 generated	48	CLetterBoxBars::~CLetterBoxBars	__dt__14CLetterBoxBarsFv	

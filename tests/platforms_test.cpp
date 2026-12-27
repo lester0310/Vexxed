@@ -417,6 +417,23 @@ static void TestBounces() {
   CHECK(pendulum.knock && pendulum.push == Vector{} && Near((*pendulum.knock)[0], 0) && Near((*pendulum.knock)[1], 10) && Near((*pendulum.knock)[2], 30) && Near(pendulum.lockTime, 3));
 }
 
+// Bouncer_Top: who steps on it stands still, or keeps a part of his speed.
+static void TestStop() {
+  const auto change = [](int channel, int way, double value) {
+    return Event("ChCh", {Value("targetid", 1), Value("es", 2), Value("tach", channel), Value("app", way), Value("v", value)});
+  };
+  Scene scene({}, {LinkOf(Cause("Embarked by", {Value("types", 8)}), {change(18, 0, 0), change(20, 2, 0.7)})});
+  scene.vexx.velocity = {3, -1, 5};
+  scene.Step(false);
+  CHECK(scene.log.orders.empty());
+  scene.Step(true);
+  CHECK(scene.log.orders.size() == 1);
+  if (scene.log.orders.empty())
+    return;
+  const auto& speed = scene.log.orders[0].worldSpeed;
+  CHECK(speed[0] == 0.0f && !speed[1] && speed[2] && Near(*speed[2], 3.5f));
+}
+
 // A wheel turns, its rod takes a second wheel along, and that one pushes a piston.
 static void TestRods() {
   using namespace vector_math;
@@ -520,6 +537,7 @@ static void TestSlide() {
 
 int main() {
   TestBounces();
+  TestStop();
   TestRopeBridge();
   TestSettings();
   TestSinking();

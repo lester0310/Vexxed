@@ -1,6 +1,6 @@
 # CountdownDisplay.cpp
 ported	216	CCountdownDisplay::CSlideInBehaviour::Update	Update__Q217CCountdownDisplay17CSlideInBehaviourFf	src/menu/countdowns.cpp
-partly	1056	CCountdownDisplay::CCountdownDisplay	__ct__17CCountdownDisplayFfPCcP6CActorfPCcPC10CSoundInfo	countdowns.cpp: always the usual picture and sound, not its own
+ported	1056	CCountdownDisplay::CCountdownDisplay	__ct__17CCountdownDisplayFfPCcP6CActorfPCcPC10CSoundInfo	countdowns.cpp; no level names another picture or sound than the usual ones
 ported	516	CCountdownDisplay::UpdateState	UpdateState__17CCountdownDisplayFf	src/menu/countdowns.cpp
 ported	976	CCountdownDisplay::BuildText	CCountdownDisplay::BuildText	src/menu/countdowns.cpp
 ported	1092	CCountdownDisplay::RenderText	RenderText__17CCountdownDisplayFPCc	src/menu/hud.cpp
@@ -49,7 +49,7 @@ replaced	104	MiniGame::CFallAwayGameReferee::ParseProperty	ParseProperty__Q28Min
 ported	88	MiniGame::CFallAwayGameReferee::Begin	Begin__Q28MiniGame20CFallAwayGameRefereeFv	src/game/tile_game.cpp
 ported	36	MiniGame::CFallAwayGameReferee::HasActorFallenOutOfArena	HasActorFallenOutOfArena__Q28MiniGame20CFallAwayGameRefereeCFP6CActor	src/game/tile_game.cpp
 ported	40	MiniGame::CFallAwayGameReferee::SpawnAI	SpawnAI__Q28MiniGame20CFallAwayGameRefereeCFv	src/game/tile_game.cpp
-partly	80	MiniGame::CFallAwayGameReferee::ResetPlatforms	ResetPlatforms__Q38MiniGame20CFallAwayGameReferee14CFallAwayArenaFv	the tiles come back by themselves after their time, not all at once when the round is over
+ported	80	MiniGame::CFallAwayGameReferee::ResetPlatforms	ResetPlatforms__Q38MiniGame20CFallAwayGameReferee14CFallAwayArenaFv	tile_game.cpp TakeReturningTiles: all tiles come back when the round is over
 ported	76	MiniGame::CFallAwayGameReferee::CFallAwayGameReferee	__ct__Q38MiniGame20CFallAwayGameReferee17CFallAwayPlatformFPCcPCcPCc	src/game/tile_game.cpp
 generated	48	MiniGame::CFallAwayGameReferee::~CFallAwayGameReferee	__dt__Q38MiniGame20CFallAwayGameReferee17CFallAwayPlatformFv	
 ported	184	MiniGame::CFallAwayGameReferee::HandleCollisionFromActor	HandleCollisionFromActor__Q38MiniGame20CFallAwayGameReferee17CFallAwayPlatformFR6CActorRC10CCollision	src/game/tile_game.cpp: TouchSides
@@ -152,7 +152,7 @@ generated	40	__sinit_RingsGameReferee_cpp	__sinit_RingsGameReferee_cpp
 ported	40	MiniGame::CRingsGameReferee::Make	Make__Q28MiniGame17CRingsGameRefereeFPCcPCcPCc	src/game/ring_game.cpp
 ported	72	MiniGame::CRingPickup::Make	Make__Q28MiniGame11CRingPickupFPCcPCcPCc	src/game/ring_game.cpp
 generated	144	MiniGame::CRingsGameReferee::~CRingsGameReferee	__dt__Q28MiniGame17CRingsGameRefereeFv	
-partly	104	MiniGame::CRingsGameReferee::ParseProperty	ParseProperty__Q28MiniGame17CRingsGameRefereeFR15CTextFileParser	ring_game.cpp Find: TimerBasedSpawn, MaxRingCount and SpawnInterval are not read
+ported	104	MiniGame::CRingsGameReferee::ParseProperty	ParseProperty__Q28MiniGame17CRingsGameRefereeFR15CTextFileParser	ring_game.cpp Find; TimerBasedSpawn is used by no file, so MaxRingCount and SpawnInterval have no effect
 ported	156	MiniGame::CRingsGameReferee::HasActorFallenOutOfArena	HasActorFallenOutOfArena__Q28MiniGame17CRingsGameRefereeCFP6CActor	src/game/ring_game.cpp
 ported	112	MiniGame::CRingsGameReferee::NotifyOfPlayerCollision	NotifyOfPlayerCollision__Q28MiniGame17CRingsGameRefereeFP13CPlayerObjectP6CActor	src/game/ring_game.cpp
 partly	176	MiniGame::CRingsGameReferee::HandleRingCollision	HandleRingCollision__Q28MiniGame17CRingsGameRefereeFP13CPlayerObjectP6CActor	ring_game.cpp: the points are not written to the saved values 30 to 33

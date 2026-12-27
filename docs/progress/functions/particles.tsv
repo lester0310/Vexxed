@@ -237,7 +237,7 @@ ported	1052	CParticle::AdvanceBaseFollow	AdvanceBaseFollow__9CParticleFRiRC7matr
 ported	1228	CParticle::AdvanceBaseFollowActor	AdvanceBaseFollowActor__9CParticleFRi	src/particles/particle_world.cpp
 partly	712	CParticle::SetupAnimation	SetupAnimation__9CParticleFv	with a random start the port begins at any picture; the original divides it by the rate, so near the first
 ported	460	CParticle::UpdateAnimation	UpdateAnimation__9CParticleFv	src/particles/particle_world.cpp
-partly	2900	CParticle::Spawn	Spawn__9CParticleFRC14CSpawnParticle	the links at the start (Setup) are missing; the alignment with a surface that was hit is only for F 4, which no text has
+ported	2900	CParticle::Spawn	Spawn__9CParticleFRC14CSpawnParticle	particle_world.cpp, with the links at the start; the alignment with a hit surface (F 4) is used by no link
 ported	196	CParticle::CountSiblings	CountSiblings__9CParticleCFv	src/particles/particle_world.cpp
 unneeded	2160	CParticle::Place	Place__9CParticleFRC7vector3RC7radian3f	six pod racers set MimmicSource, on themselves: the effect has their place anyway
 unneeded	1592	CParticle::Setup_ParentAlign	Setup_ParentAlign__9CParticleFv	only for the alignment with a parent, which no file uses (notes/particles.md)
@@ -266,7 +266,7 @@ ported	52	CParticle::Remove	Remove__9CParticleFv	src/particles/particle_world.cp
 small	4	CParticle::CheckRemove	CheckRemove__9CParticleFv	
 ported	144	CParticle::SetEmitIndex	SetEmitIndex__9CParticleFUi	src/particles/particle_world.cpp
 ported	92	CParticle::AddVelocity	CParticle::AddVelocity	particles/particle_world.cpp: Push
-partly	208	CParticle::SetIsAlive	SetIsAlive__9CParticleFi	the links of a particle that dies (cause Died) never run
+ported	208	CParticle::SetIsAlive	SetIsAlive__9CParticleFi	particles/particle_world.cpp runs the links for the cause Died
 ported	72	CParticle::TellSwooshWeDied	TellSwooshWeDied__9CParticleFv	src/particles/particle_world.cpp
 small	32	CParticle::Rotate2D	Rotate2D__9CParticleFffff	
 ported	200	CParticle::Align	Align__9CParticleFR7matrix4RC7matrix4	src/particles/particle_world.cpp

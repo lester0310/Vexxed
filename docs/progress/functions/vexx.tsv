@@ -197,7 +197,7 @@ ported	588	CPlayerObject::OnFireAdvance	OnFireAdvance__13CPlayerObjectFR6CActorf
 ported	280	CPlayerObject::ShockedAdvance	ShockedAdvance__13CPlayerObjectFR6CActorf	src/player/vexx_hurts.cpp
 ported	240	CPlayerObject::InhibitorShakeSetup	InhibitorShakeSetup__13CPlayerObjectFR6CActor	src/player/vexx_hurts.cpp
 ported	320	CPlayerObject::SumoGrabAdvance	SumoGrabAdvance__13CPlayerObjectFR6CActorf	player/play.cpp (Struggle, HoldInHands)
-partly	404	CPlayerObject::DangleAdvance	DangleAdvance__13CPlayerObjectFR6CActorf	he cannot shake himself free with the stick; it ends only when the holder lets go
+ported	404	CPlayerObject::DangleAdvance	DangleAdvance__13CPlayerObjectFR6CActorf	play.cpp BreaksFree: he shakes himself free with the stick; the creature that holds him then lets go
 replaced	292	CPlayerObject::LosePowerupAdvance	LosePowerupAdvance__13CPlayerObjectFR6CActorf	player/vexx_powers.cpp (LosePower), main.cpp (LosePowers): these modes only show him standing, and he cannot move; in the port he can move at once
 ported	584	CPlayerObject::SkidToStopAdvance	SkidToStopAdvance__13CPlayerObjectFR6CActorf	src/player/vexx.cpp Step
 ported	576	CPlayerObject::WallSneakMode	WallSneakMode__13CPlayerObjectCFRC10CCollision	src/player/vexx_sneaking.cpp WantedSneak
