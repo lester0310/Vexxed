@@ -450,7 +450,7 @@ void LevelReactions::Update(float passed, const Vexx* vexx, float day) {
     m_visitor.eyeDegrees = DegreesOf(vexx->eye);
     m_visitor.health = vexx->body.health;
     m_visitor.canTake = vexx->body.health > 0;
-    m_visitor.mode = ModeName(vexx->body.action);
+    m_visitor.mode = vexx->body.SeatMode().empty() ? ModeName(vexx->body.action) : vexx->body.SeatMode();
     m_vexxCharacter = vexx->character;
     m_vexxBones = vexx->bones;
     FindTouches(vexx->body, m_visitor);

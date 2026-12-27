@@ -352,6 +352,8 @@ void LevelLinks::Fly(std::size_t object, float seconds) {
     return Roll(object, way, type.fallRadius * state.scale[0], seconds);
   if (type.hitRadius > 0 && !type.goesOn)
     return Roll(object, way, type.hitRadius * state.scale[0], seconds);
+  if (type.flyRadius > 0 && !m_level.objects[object].isSpare)
+    return Roll(object, way, type.flyRadius * state.scale[0], seconds);
   const auto& balls = m_level.objects[object].type->balls;
   const auto bump = state.isSolid && !balls.empty() ? m_output->FindBump(object, state.position, way, balls[0].radius * state.scale[0]) : std::nullopt;
   state.position = state.position + way * (bump ? bump->part : 1);

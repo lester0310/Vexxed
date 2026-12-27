@@ -802,6 +802,36 @@ static void TestBouncing() {
   CHECK(vexx.position[0] < there[0] - 0.7f);
 }
 
+// On a seat he only does what links tell him. When he gets up, nothing is solid for him for a moment.
+static void TestSitting() {
+  const SolidWorld world = Flat();
+  const VexxSettings settings;
+  Play play({0, kSole, 0}, 0, -100);
+  const auto step = [&](const VexxControls& controls) { play.Update(settings, world, controls, {}, Vexx::kStep); };
+  VexxControls runs;
+  runs.forward = 1;
+  runs.jump = true;
+  play.Sit("beast_get_on");
+  for (int i = 0; i < 20; ++i) {
+    play.StaySeated();
+    step(runs);
+  }
+  CHECK(play.Get().SeatMode() == "beast_get_on" && Near(play.Get().position[2], 0) && play.Get().velocity == Vector{});
+  play.Sit("beast_idle");
+  play.StaySeated();
+  step({});
+  CHECK(play.Get().SeatMode() == "beast_idle");
+  play.JumpHigh(settings);
+  step({});
+  CHECK(play.Get().SeatMode().empty() && play.Get().action == Vexx::Action::HighJump && play.Get().position[1] > kSole);
+  Play other({0, kSole, 0}, 0, -100);
+  for (int i = 0; i < 60; ++i) {
+    other.PassThrough();
+    other.Update(settings, world, {}, {}, Vexx::kStep);
+  }
+  CHECK(other.Get().position[1] < kSole - 0.3f);
+}
+
 // The player looks around over his shoulder: his body follows the view, the view stays between its limits, and at the end the usual camera is back.
 static void TestLooking() {
   SolidWorld world = Flat();
@@ -1603,7 +1633,7 @@ static void TestSettings() {
     variables.parts.push_back({name, "", {7}, {}});
   variables.parts.push_back({"fglidingminfallspeed", "", {-7}, {}});
   variables.parts.push_back({"fminfallvelocitytotriggerdamage", "", {-7}, {}});
-  for (const char* name : {"IDLE", "SNEAK", "WALK", "JOG", "RUN", "skid_to_stop", "JUMP", "double_jump", "dummy_jump_slowing",
+  for (const char* name : {"breakout_lean_left", "breakout_lean_right", "beast_get_on", "beast_idle", "beast_bumpback", "IDLE", "SNEAK", "WALK", "JOG", "RUN", "skid_to_stop", "JUMP", "double_jump", "dummy_jump_slowing",
                            "fall", "fall_panicked", "land_light", "land_hard", "land_splat", "CROUCH", "CROUCHED_SKID", "LONG_JUMP", "PULSE_JUMP", "wall_grab", "WALL_JUMP", "catch_to_shimmy", "LEDGE_HANG", "ledge_shimmy_left",
                            "ledge_shimmy_right", "LEDGE_PULLUP", "SLOPE_SLIDE", "climb", "climb_idle", "climb_left", "climb_right", "climb_down",
                            "dummy_climb_leap_up_anticipation", "dummy_climb_leap_up_fall", "dummy_climb_leap_up_catch",
@@ -1886,6 +1916,7 @@ static void TestLookingFromBar() {
 }
 
 int main() {
+  TestSitting();
   TestPushes();
   TestHeld();
   TestHanging();

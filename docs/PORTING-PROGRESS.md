@@ -29,7 +29,7 @@ What a player misses most. This is not the order of the work: [the plan](notes/n
 1. ~~Solid boxes and balls~~: done on 2026-12-26. Benches, urns, torches, the blocks of Breakout and the falling platforms stop Vexx.
 2. **Objects that move each other:** things that only links or paths move go through walls, and only Vexx is pushed, carried, hurt or blown away.
 3. ~~Lifting, carrying, throwing and pushing~~ (done 2026-12-26)
-4. **Vexx at a machine:** the cannon of the ship and the stick of the Breakout game.
+4. ~~Vexx at a machine~~: done on 2026-12-27. He sits at the cannon of the ship and at the stick of the Breakout game.
 5. **Bosses:** all are there. Small things are open, see below.
 6. **Rods of machines, and sliding along paths.**
 7. ~~The button that turns the camera behind him~~ (done 2026-12-26: `Tab`, or `R` on a controller)
@@ -68,7 +68,7 @@ Because of them, some of [the 81 hearts](notes/hearts.md) cannot be reached yet.
 | Pressing his back against a wall | ✅ | He moves along it and looks around its corner |
 | Pressing against walls and looking around the corner | ⬜ | `GoToWallSneak`. At nearly every wall, when he walks slowly into it. No heart needs it, as far as is known |
 | Pushing against objects | 🟡 | A crate in `podling_garden` moves by its links. In the original it also gets his own speed; compare that, and how he turns while he pushes, with a console |
-| Sitting at a machine (`beast_...`, `breakout_lean_...`) | ⬜ | The cannon of `world6` and the stick in `castle_interior`. A heart hangs on each |
+| Sitting at a machine (`beast_...`, `breakout_lean_...`) | ✅ | The cannon of `world6` fires, and the stick in `castle_interior` moves the paddle of Breakout |
 | Fly mode, a cheat | ⬜ | See [cheats](notes/cheats-and-debug-modes.md) |
 
 Notes: [attacks](notes/attacks.md), [climbing](notes/climbing.md), [walls and ledges](notes/walls-and-ledges.md), [swimming](notes/swimming.md), [powers](notes/powers.md), [body](notes/posture.md)
@@ -159,7 +159,7 @@ every setting yet, see [links](notes/links.md).
 | Objects, types and what they stand on | ✅ | |
 | Going from level to level, saved values | 🟡 | A level always starts anew; the original can keep it in memory as it was, also below one that opens on top of it. The ways through the towers and the Escher cubes were not tried |
 | Regions: box, ball, cylinder | 🟡 | Wind, updrafts and currents push Vexx (192 regions in 22 levels), but not creatures and loose objects. Regions do not hurt creatures |
-| Loose objects: speed, bouncing, rolling | 🟡 | The football, cannon balls, boulders and pieces move. Missing: the ball of the Breakout game, the fish of `fish_pond`, and objects that push each other |
+| Loose objects: speed, bouncing, rolling | 🟡 | The football, cannon balls, boulders and pieces move. The ball of the Breakout game comes back from walls, paddle and blocks. Missing: objects that push each other |
 | `ComplexRegion` | 🟡 | 3 objects. Its real shape counts only for water |
 | Paths | 🟡 | Sliding along a path (`SlidesOnPath`) |
 | Machines that drive each other | 🟡 | Rods (`mechhead_interior`, `ribcity`), channels for sounds, and things that carry Vexx without being his ground |

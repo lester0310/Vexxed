@@ -1123,6 +1123,10 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
         play.SetSpeed(order.isHeld ? vexxed::Vector{} : speed);
         if (order.isHeld)
           play.Stay();
+        if (order.isSeated)
+          play.StaySeated();
+        if (order.passes)
+          play.PassThrough();
         if (order.knock)
           play.Knock(scene.vexx->settings, play.Get().position - *order.knock, order.knock);
         else if (order.push != vexxed::Vector{})
@@ -1169,6 +1173,7 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
         vexxed::Play& play = scene.vexx->play;
         play.ChangePower(mode);
         play.Pose(mode);
+        play.Sit(mode);
         if (vexxed::SameName(mode, "activate_shaman"))
           play.Celebrate();
         else if (vexxed::SameName(mode, "pulse_jump")) // through a door above him
@@ -3771,7 +3776,8 @@ void DrawScene(const Options& options, Scene& scene, long frame, float seconds, 
       if (scene.reactions) {
         // The keys that move Vexx are a stick for the links, too, for example on a sundial.
         constexpr float kPushed = 0.5f;
-        const std::uint32_t buttons = controls.menu | (controls.right > kPushed ? vexxed::MenuButton::kStickRight : controls.right < -kPushed ? vexxed::MenuButton::kStickLeft : 0);
+        const std::uint32_t buttons = controls.menu | (controls.right > kPushed ? vexxed::MenuButton::kStickRight : controls.right < -kPushed ? vexxed::MenuButton::kStickLeft : 0) |
+                                      (controls.attackHeld ? vexxed::MenuButton::kB | vexxed::MenuButton::kAny : 0); // it attacks on the console
         scene.reactions->Links().SetButtons({buttons & ~scene.linkButtons, scene.linkButtons & ~buttons, buttons});
         scene.linkButtons = buttons;
         scene.reactions->Links().SetStick(controls.right, controls.forward);

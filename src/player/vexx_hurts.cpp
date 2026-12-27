@@ -7,6 +7,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iterator>
+#include <utility>
 
 namespace vexxed {
 
@@ -40,6 +42,35 @@ void Vexx::Balance(int side) {
     Change(Action::Idle);
   m_balance = side == 0 ? Clip::Balance : side > 0 ? Clip::BalanceRight : Clip::BalanceLeft;
   m_twitch.reset();
+}
+
+constexpr std::pair<std::string_view, Clip> kSeats[] = {
+    {"sundial_idle", Clip::Balance}, {"breakout_lean_left", Clip::LeanLeft}, {"breakout_lean_right", Clip::LeanRight},
+    {"beast_get_on", Clip::GetOnCannon}, {"beast_idle", Clip::SitAtCannon}, {"beast_bumpback", Clip::CannonRecoil}};
+
+bool Vexx::Sit(std::string_view mode) {
+  const auto seat = std::find_if(std::begin(kSeats), std::end(kSeats), [&](const auto& one) { return SameName(one.first, mode); });
+  if (seat == std::end(kSeats) || IsDying())
+    return false;
+  m_seat = seat->second;
+  return true;
+}
+
+void Vexx::Rest() {
+  velocity = {};
+  lean = bank = bob = 0;
+  if (action != Action::Idle)
+    Change(Action::Idle);
+  onGround = true;
+  m_twitch.reset();
+  m_isSeated = true;
+  m_balance = m_seat ? m_seat : Clip::Balance;
+}
+
+std::string_view Vexx::SeatMode() const {
+  if (!m_isSeated || !m_seat)
+    return {};
+  return std::find_if(std::begin(kSeats), std::end(kSeats), [&](const auto& one) { return one.second == *m_seat; })->first;
 }
 
 void Vexx::JumpHigh(const VexxSettings& settings) {

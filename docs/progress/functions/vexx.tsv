@@ -120,7 +120,7 @@ ported	1484	CPlayerObject::Setup	Setup__13CPlayerObjectFv	src/player/vexx.cpp, v
 ported	168	CPlayerObject::InitializePoleActorList	InitializePoleActorList__13CPlayerObjectFv	src/player/poles.cpp
 ported	376	CPlayerObject::InitializeWallClimbers	InitializeWallClimbers__13CPlayerObjectFP6CLevel	src/player/wall_hands.cpp
 ported	120	CPlayerObject::SetCollisionPartsForMode	SetCollisionPartsForMode__13CPlayerObjectFUcUc	src/player/vexx.cpp, vexx_settings.cpp
-partly	1160	CPlayerObject::Render	Render__13CPlayerObjectFv	sitting on the seat of a machine is missing; the flashing is in src/game/hit_flash.hpp
+ported	1160	CPlayerObject::Render	Render__13CPlayerObjectFv	the seat is Vexx::Sit and LevelLinks::FollowOther; the flashing is in src/game/hit_flash.hpp
 ported	248	CPlayerObject::HandleExitFromRegion	HandleExitFromRegion__13CPlayerObjectFR7CRegion	src/player/play.cpp, src/game/portals.cpp
 ported	668	CPlayerObject::ManageCamera	ManageCamera__13CPlayerObjectFf	src/video/follow_camera.cpp
 ported	228	CPlayerObject::ManageBattleCam	ManageBattleCam__13CPlayerObjectFv	src/main.cpp (PrepareCamera, ChangeFeatures)

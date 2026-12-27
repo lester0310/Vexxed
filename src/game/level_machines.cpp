@@ -81,8 +81,10 @@ bool LevelLinks::Handles(std::size_t self, const LinkEvent& event, std::size_t t
     StartFlight(self, event, source, target);
   else if (event.kind == EventKind::MachineConnect && target == m_vexx.object && event.parameters.Integer("a") == 4) {
     Attach(source, target, event.parameters); // the source to him
+  } else if (event.kind == EventKind::MachineConnect && target == m_vexx.object && source != target && !m_level.objects[source].type->creature) {
+    Attach(source, target, event.parameters); // he sits on it. What creatures hold or swallow, their own code moves
   } else if (target == m_vexx.object || m_objects[source].state.isRemoved || (source == m_vexx.object && event.kind == EventKind::MachineConnect))
-    return true; // TODO: what carries him without being the ground
+    return true;
   else if (event.kind == EventKind::ConnectChannel)
     Connect(source, target, event.parameters);
   else if (event.kind == EventKind::DisconnectChannel)
@@ -337,10 +339,11 @@ void LevelLinks::ReadVexx() {
 void LevelLinks::ApplyToVexx(const LinkEvent& event) {
   const LinkParameters& parameters = event.parameters;
   State& state = m_objects[m_vexx.object].state;
-  constexpr std::uint32_t kRendered = 64;
+  constexpr std::uint32_t kRendered = 64, kCollision = 128;
   switch (event.kind) {
     case EventKind::Set:
       state.isRendered = (state.isRendered || (parameters.Bits("on") & kRendered) != 0) && (parameters.Bits("off") & kRendered) == 0;
+      state.isSolid = (state.isSolid || (parameters.Bits("on") & kCollision) != 0) && (parameters.Bits("off") & kCollision) == 0;
       m_output->Direct(m_vexx.object, event); // for what only he has
       break;
     case EventKind::Hide: // a scene shows someone else in his place. TODO: for some seconds

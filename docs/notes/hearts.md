@@ -7,9 +7,9 @@ This page checks the result. What is built next comes from [the plan](next-steps
 | Mark | Meaning | Hearts |
 |---|---|---:|
 | ✅ | Taken in the port, from its start to its end | 1 |
-| ⛔ | Cannot be reached: something that it needs is missing | 2 |
-| 🔶 | Very likely cannot be reached: the way needs something that is missing, but nobody looked for a way around it | 1 |
-| ❓ | Must be tried: something on the way is missing, and there may be another way | 3 |
+| ⛔ | Cannot be reached: something that it needs is missing | 1 |
+| 🔶 | Very likely cannot be reached: the way needs something that is missing, but nobody looked for a way around it | 0 |
+| ❓ | Must be tried: something on the way is missing, and there may be another way | 4 |
 | ⬜ | Nothing known is missing, but nobody has taken it in the port yet, or it was not written down | the others |
 
 The doors of the hub need 1, 2, 5, 11, 18, 26, 34, 42 and 50 hearts, and the ending needs 60. So the ending does not need all of them, but nobody has
@@ -62,7 +62,7 @@ tried it with 60.
 
 | Heart | Name in the files | Level | | What is missing, or known |
 |---:|---|---|---|---|
-| 29 | Breakout | `castle_interior` | ⛔ | A ball that moves by itself; objects that notice each other; Vexx at the stick |
+| 29 | Breakout | `castle_interior` | ⬜ | Both consoles on, then the stick: the 12 blocks were cleared in a test, and the heart came out |
 | 30 | Piano | `piano_interior` | ⬜ | Played on 2026-12-26: there is a clear way up to it without the updraft. The updraft works, but it throws him away and is not the way |
 | 31 | Clock Tower | `castle_interior` | ⬜ |  |
 | 32 | Down The Drain | `world3_ext` | ⬜ |  |
@@ -125,7 +125,7 @@ tried it with 60.
 | 69 | Floating Platforms | `world6` | ⬜ |  |
 | 70 | Labyrinth | `labyrinth_maze` | ⬜ |  |
 | 71 | Flight Under the Island | `world6` | ⬜ | The upward winds work. The flight was not tried |
-| 72 | Ship Cannons and Souljars | `world6` | 🔶 | Vexx at the cannon; objects that notice each other: its balls against ice walls |
+| 72 | Ship Cannons and Souljars | `world6` | ❓ | Vexx sits at the cannon and fires. Not tried: its balls against ice walls |
 | 73 | 100 shards |  | ⬜ |  |
 
 ## World 9

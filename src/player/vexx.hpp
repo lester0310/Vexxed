@@ -156,6 +156,12 @@ public:
   void Jump(const VexxSettings& settings); // links let him jump off a sundial
   // He stands on the button of a sundial, and turns it to a side: 1 right, -1 left, 0 not now. It ends when he does something else.
   void Balance(int side);
+  // A link has fixed him to an object: the stick of the Breakout game or the cannon of the airship. `Sit` says how he sits there, by the name
+  // of a mode; false if it is none for this. `Rest` takes the place of a step while he sits.
+  bool Sit(std::string_view mode);
+  void Rest();
+  void GetUpFromSeat() { m_isSeated = false, m_seat.reset(); }
+  std::string_view SeatMode() const; // empty while he does not sit
   void JumpHigh(const VexxSettings& settings); // as after crouching, also if he does not stand
   float Size() const; // usually 1
   bool IsDying() const { return (action >= Action::Die && action <= Action::FallToDeath) || action == Action::Drown; }
@@ -426,6 +432,8 @@ private:
   bool m_wasReleased = false;   // the attack button, while he charges
   bool m_mayKick = true, m_mayBlast = true; // once in each jump
   bool m_landedSoftly = false;
+  bool m_isSeated = false;
+  std::optional<Clip> m_seat; // how he sits, or will sit in a moment
   std::optional<Clip> m_balance; // instead of standing as usual
   std::optional<Clip> m_twitch; // a small movement while he stands
   float m_untilTwitch = -1;     // seconds until the next one; below 0: not chosen yet

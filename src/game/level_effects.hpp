@@ -90,6 +90,7 @@ struct LinkedLevel {
     float fallRadius = 0; // 0: it is no such thing
     // Of what an event makes and moves: the size of the ball that hits the world. 0: it goes through everything.
     float hitRadius = 0;
+    float flyRadius = 0;  // the same for an object of the level, which flies once a link gives it a speed, such as the ball of the Breakout game
     bool goesOn = false;  // it hears of what it hits, but nothing stops it
     float elasticity = 1; // this part of its speed it keeps when it hits something
     float friction = 0;

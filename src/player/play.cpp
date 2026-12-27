@@ -345,10 +345,13 @@ void Play::Update(const VexxSettings& settings, const SolidWorld& world, const V
     if (m_look.IsOn() || m_isStopped)
       now = {};
     m_vexx.SetPush(m_pushAt ? m_pushAt(m_vexx.position) : RegionPush{});
+    static const SolidWorld kNothing;
     if (m_performance)
       StepPerformance();
+    else if (m_sits && !m_vexx.IsDying())
+      m_vexx.Rest();
     else
-      m_vexx.Step(settings, world, now, SteeringYaw());
+      m_vexx.Step(settings, m_passes ? kNothing : world, now, SteeringYaw());
     if (m_stays && !m_vexx.IsDying()) {
       m_vexx.position = place;
       m_vexx.velocity = {};
@@ -384,7 +387,9 @@ void Play::Update(const VexxSettings& settings, const SolidWorld& world, const V
         Restart();
     }
   }
-  m_stays = false;
+  if (std::exchange(m_isSeated, m_sits) && !m_sits)
+    m_vexx.GetUpFromSeat();
+  m_stays = m_sits = m_passes = false;
 }
 
 Play::Moment Play::Now() const {

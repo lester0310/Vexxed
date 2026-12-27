@@ -570,7 +570,7 @@ In the port: `LevelLinks::SlideAlongPath` in `src/game/kicked_balls.cpp`, after 
 - **Sliding along a path in all directions** (`SlidesOnPath` without `FreePathY`): only the bouncers have it, and they have no path.
 - **Objects other than Vexx** that make a platform sink or tilt, or are pushed by `Force impulse`.
 - **Things that events should make.** The table in `CountSpares` (`level_effects.cpp`) lists what `SpawnActor` can make; for all else it does nothing. Still missing, for example:
-  wall blocks and their pieces (a new block comes later, and what an event makes cannot be solid yet), the balls of the cannon in `world6` (nobody can sit at it yet), the
+  wall blocks and their pieces (a new block comes later, and what an event makes cannot be solid yet), the balls of the cannon in `world6`, the
   bubbles with air (`breathing_sphere`), fragments of spirit stones, and the exploding rock in `world3`.
 - `ComplexRegion` (6), `SpawnActor` with names, hot points and speeds (what works is in [hud](hud.md)), levels on top of others (menus), cameras, health and hits (`JHit`, `Died`),
   things that are picked up and carried, and the expressions of the new animation after `Change mode`.
@@ -606,7 +606,7 @@ The bouncers with yellow plates work with links alone (`Embarked by`, then `Forc
 | `powerup_finale`, `cinema_crouch` | `endgamefinal` | He holds them until `idle` comes, at most 12 seconds. *Not seen in the game yet*: it takes a won fight against Yabu |
 | `land_splat` | Five levels, when he falls in from another one | He lies on the ground for a moment. *Not seen in the game yet* |
 | `nudged_intentional` | 15 levels | Nothing by itself: the impulse that comes with it already throws him |
-| `walk`, `swan_dive`, `beast_...` | One level each, some of them never shown | Ignored. The cannon of `world6` needs `beast_...` |
+| `walk`, `swan_dive`, `beast_...` | One level each, some of them never shown | `walk` and `swan_dive` are ignored. `beast_...` are the poses at the cannon of `world6` (`Vexx::Sit`) |
 
 *Decision:* an unknown mode changes nothing, so that a forgotten link cannot hold him for ever.
 

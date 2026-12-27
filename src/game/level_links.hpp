@@ -188,13 +188,15 @@ public:
       std::array<std::optional<float>, 3> speed; // to his right, up, and backwards
       std::array<std::optional<float>, 3> worldSpeed; // along x, y and z
       bool isHeld = false;                       // he stays where he is, even in the air
+      bool isSeated = false;                     // he is fixed to an object, and only does what links tell him
+      bool passes = false;                       // nothing is solid for him
       Vector push{};                             // a speed that comes to his own, such as from a steam vent
       Vector carry{};                            // it moves him along, but is not his own speed: a conveyor belt
       std::optional<Vector> knock;               // throws him on his back with this speed
       std::optional<float> health;               // 0 kills him
       std::optional<Flight> flight;              // he flies in an arc to a place
       float lockTime = 0;                        // seconds in which he cannot steer in the air
-      bool IsEmpty() const { return !position && !degrees && !speed[0] && !speed[1] && !speed[2] && !worldSpeed[0] && !worldSpeed[1] && !worldSpeed[2] && !isHeld && !health && push == Vector{} && carry == Vector{} && !knock && !flight && lockTime == 0; }
+      bool IsEmpty() const { return !position && !degrees && !speed[0] && !speed[1] && !speed[2] && !worldSpeed[0] && !worldSpeed[1] && !worldSpeed[2] && !isHeld && !isSeated && !passes && !health && push == Vector{} && carry == Vector{} && !knock && !flight && lockTime == 0; }
     };
     virtual void OrderVexx(const VexxOrder&) {}
     // For scenes: the events "Camera", "jmsg" (a text) and "jhud" (bars above and below the picture)

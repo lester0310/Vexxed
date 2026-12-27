@@ -37,6 +37,8 @@ struct Log : LevelLinks::Output {
   void HurtCreature(std::size_t object, float) override { hurtCreatures.push_back(object); }
   void Heal(float health) override { healed += health; }
   void ChangeVexx(const std::string& mode) override { modes.push_back(mode); }
+  VexxOrder order;
+  void OrderVexx(const VexxOrder& now) override { order = now; }
   std::optional<Bump> FindBump(std::size_t, const Vector& from, const Vector& way, float radius) override {
     if (from[1] + way[1] - radius > floor)
       return std::nullopt;
@@ -378,6 +380,50 @@ static void TestChangeStops() {
   }
 }
 
+// A ball without weight, as in the game with the blocks: links give it a speed, and it comes back from what it meets.
+static void TestFlyingBall() {
+  Scene scene;
+  auto& ball = scene.Add({LinkOf(Cause("Setup"), {Event("ChCh", {Value("tach", 19), Value("v", -5)})})}, {0, 5, 0}, 1);
+  auto type = std::make_shared<LinkedLevel::Type>(*ball.type);
+  type->flyRadius = 0.5f;
+  type->elasticity = 1;
+  ball.type = type;
+  const std::size_t number = scene.level.objects.size() - 1;
+  scene.log.floor = 1;
+  scene.Start();
+  scene.Step(1 / 60.0f, 30);
+  CHECK(std::fabs(scene.links->Get(number).position[1] - 2.5f) < 0.2f);
+  scene.Step(1 / 60.0f, 30);
+  CHECK(std::fabs(scene.links->Get(number).speed[1] - 5) < 0.01f && scene.links->Get(number).position[1] > 2.5f);
+}
+
+// Vexx sits on a cannon that moves, is not touched by it again, and gets off.
+static void TestSeat() {
+  Scene scene;
+  scene.Add({LinkOf(Cause("Collided", {Value("types", 8)}), {Sound(), Event("Set", {Value("es", 2), Value("off", 128)}), Event("MachConn", {Value("es", 2)})}),
+             LinkOf(Cause("Name", {Words("name", "Off")}), {Event("MachConn", {Value("es", 2), Value("a", 1)}), Event("Set", {Value("es", 2), Value("ed", 0.2), Value("on", 128)})}),
+             LinkOf(Cause("Setup"), {Event("ChCh", {Value("tach", 0), Value("app", 1), Value("v", 10), Value("time", 1)})})}, {0, 0, 0}, 1);
+  const std::size_t cannon = scene.level.objects.size() - 1;
+  scene.vexx.middle = {0, 1, 0};
+  scene.vexx.touches.push_back({cannon, 8});
+  scene.Start();
+  scene.Step(1 / 60.0f, 60);
+  CHECK(scene.log.sounds.size() == 1 && scene.log.order.isSeated && scene.log.order.passes);
+  CHECK(scene.log.order.position && std::fabs((*scene.log.order.position)[0] - scene.links->Get(cannon).position[0]) < 0.3f);
+  scene.vexx.touches.clear();
+  vexxed::LinkTrigger off;
+  off.kind = vexxed::CauseKind::Name;
+  off.name = "Off";
+  scene.links->Tell(cannon, off, scene.log);
+  scene.log.order = {};
+  scene.Step(1 / 60.0f, 2);
+  CHECK(!scene.log.order.isSeated && scene.log.order.passes);
+  scene.Step(1 / 60.0f, 20);
+  scene.log.order = {};
+  scene.Step();
+  CHECK(!scene.log.order.passes);
+}
+
 // The event "Damage" of an object that is no creature
 static void TestDamage() {
   Scene scene;
@@ -497,6 +543,8 @@ static void TestFallingHealth() {
 }
 
 int main() {
+  TestFlyingBall();
+  TestSeat();
   TestCarried();
   TestBalls();
   TestTakingOnce();

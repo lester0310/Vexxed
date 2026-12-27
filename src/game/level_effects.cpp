@@ -373,6 +373,9 @@ private:
       out.isBall = out.fallRadius > 0 && SameName(out.code, "Creature");
     } else if (shapes && !out.isCharacter && SameName(out.code, "Actor"))
       ReadBalls(*shapes, out.touchBalls);
+    constexpr std::uint32_t kObjects = 1;
+    if (!out.touchBalls.empty() && !out.model.empty() && (collides & kObjects) != 0)
+      out.flyRadius = out.touchBalls[0].radius;
     constexpr std::uint32_t kGround = 2;
     if (!out.touchBalls.empty() && ((collides | touches) & kGround) != 0) {
       out.hitRadius = out.touchBalls[0].radius;

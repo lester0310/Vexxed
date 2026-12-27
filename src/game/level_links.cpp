@@ -499,6 +499,17 @@ void LevelLinks::Update(float seconds, const Visitor* vexx, float day, Output& o
   });
   if (vexx && m_vexx.object != kNone) {
     m_order.isHeld = m_objects[m_vexx.object].state.heldFor != 0;
+    m_order.passes = !m_objects[m_vexx.object].state.isSolid;
+    if (const Object& self = m_objects[m_vexx.object]; self.fixed.to != kNone) {
+      if (!m_objects[self.fixed.to].state.isRemoved) {
+        FollowOther(m_vexx.object);
+        m_order.position = self.state.position;
+        m_order.degrees = self.state.degrees[1];
+        m_order.isSeated = true;
+      } else {
+        Detach(m_vexx.object);
+      }
+    }
     if (!m_order.IsEmpty())
       m_output->OrderVexx(m_order);
     m_order = {};
@@ -741,8 +752,10 @@ LevelLinks::Sensor* LevelLinks::SensorOf(std::size_t object) {
 }
 
 void LevelLinks::UpdateTouches() {
+  // Links can switch off his own touches, like those of the cannon, on which he sits.
+  const bool isTouching = m_vexx.object == kNone || m_objects[m_vexx.object].state.isSolid;
   for (const Touch& touch : m_vexx.touches) {
-    if (!m_objects[touch.object].state.IsSolid())
+    if (!isTouching || !m_objects[touch.object].state.IsSolid())
       continue;
     LinkTrigger trigger = TriggerByVexx(CauseKind::Collided);
     trigger.bits = touch.types;
@@ -821,7 +834,7 @@ void LevelLinks::UpdateObject(std::size_t object, float seconds) {
   if (one.slidePath) {
     if (one.state.isOn && one.state.heldFor == 0 && seconds > 0)
       SlideAlongPath(object, seconds);
-  } else if ((one.state.speed != Vector{} || one.gravity != 0) && !(m_level.objects[object].type->isBall && one.state.heldFor != 0))
+  } else if ((one.state.speed != Vector{} || one.gravity != 0) && !((m_level.objects[object].type->isBall || !m_level.objects[object].isSpare) && one.state.heldFor != 0))
     Fly(object, seconds);
   if (!one.state.IsActive())
     return;
@@ -1775,7 +1788,7 @@ void LevelLinks::SetChannel(std::size_t object, int channel, float value) {
   } else if (channel == kOpacity && object == m_vexx.object) {
     state.opacity = std::clamp(value, 0.0f, 1.0f);
     return;
-  } else if (channel >= kSpeedX && channel < kLocalSpeedX + 3 && m_level.objects[object].isSpare) {
+  } else if (channel >= kSpeedX && channel < kLocalSpeedX + 3 && (m_level.objects[object].isSpare || m_level.objects[object].type->flyRadius > 0)) {
     if (channel < kLocalSpeedX) {
       state.speed[at(kSpeedX)] = value;
     } else {

@@ -37,12 +37,12 @@ read a second time, and all were right. That is a small sample, so expect some w
 | Area | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
 | [Libraries and memory](progress/functions/libraries.tsv) |  |  |  |  | 2715 |
-| [Vexx](progress/functions/vexx.tsv) | 551 | 30 | 4 |  | 146 |
+| [Vexx](progress/functions/vexx.tsv) | 552 | 29 | 4 |  | 146 |
 | [Cameras](progress/functions/cameras.tsv) | 171 | 18 | 1 |  | 147 |
 | [Bosses](progress/functions/bosses.tsv) | 378 | 11 |  |  | 347 |
 | [Creatures](progress/functions/creatures.tsv) | 462 | 29 |  |  | 571 |
 | [Small games](progress/functions/small-games.tsv) | 90 | 7 | 1 |  | 64 |
-| [Links: what reacts to what](progress/functions/links.tsv) | 493 | 17 |  |  | 184 |
+| [Links: what reacts to what](progress/functions/links.tsv) | 494 | 16 |  |  | 184 |
 | [Collision](progress/functions/collision.tsv) | 59 | 7 |  |  | 107 |
 | [Animation and faces](progress/functions/animation.tsv) | 44 | 2 |  |  | 67 |
 | [Particles and trails](progress/functions/particles.tsv) | 445 | 6 |  |  | 302 |
@@ -52,7 +52,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 | [Reading the game's files](progress/functions/files.tsv) |  |  |  |  | 184 |
 | [Drawing](progress/functions/drawing.tsv) | 233 | 34 |  |  | 640 |
 | [Levels, objects and machines](progress/functions/levels.tsv) | 559 | 150 |  |  | 684 |
-| **All 10,715 functions** | 3679 | 333 | 6 |  | 6697 |
+| **All 10,715 functions** | 3681 | 331 | 6 |  | 6697 |
 
 ### Vexx
 
@@ -60,7 +60,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `PlayerObject.cpp` | 449 | 21 | 4 |  | 97 |
+| `PlayerObject.cpp` | 450 | 20 | 4 |  | 97 |
 | `PlayerAttack.cpp` | 13 | 2 |  |  | 13 |
 | `BasicPhysics.cpp` | 4 | 3 |  |  |  |
 | `FloatingPhysics.cpp` |  | 3 |  |  |  |
@@ -120,7 +120,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `PredefinedLinkEvents.cpp` | 222 | 11 |  |  | 75 |
+| `PredefinedLinkEvents.cpp` | 223 | 10 |  |  | 75 |
 | `LinkEvent.cpp` | 23 | 2 |  |  | 11 |
 | `PredefinedLinkConditionals.cpp` | 34 | 3 |  |  | 12 |
 | `GameEvents.cpp` | 39 | 1 |  |  | 21 |
