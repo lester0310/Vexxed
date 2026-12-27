@@ -503,6 +503,7 @@ struct Scene {
   };
   struct Door { // to another level; without a name, this one begins again
     std::string level, entrance;
+    bool isDeath = false;
   };
   std::optional<Door> door; // Vexx has gone through it
   enum class Saving { No, Wanted, Now };
@@ -2916,7 +2917,7 @@ void UpdateLife(Scene& scene) {
     scene.isGameOver = lives == 1 && scene.hasGameOver;
     links.SetSaved(kGameValues, kLives, lives > 1 ? lives - 1 : scene.isGameOver ? 0 : full);
     if (!scene.isGameOver)
-      scene.door = Scene::Door{}; // the same level again
+      scene.door = Scene::Door{"", "", true}; // the same level again, or see Hub::LevelAfterDeath
   }
   links.SetSaved(kGameValues, kHealth, static_cast<int>(hasDied && !scene.isGameOver ? vexxed::Vexx::kMostHealth : play.Get().health));
   if (play.Get().action != vexxed::Vexx::Action::Celebrate && links.TakeSaveWish())
@@ -4596,7 +4597,9 @@ int main(int argc, char* argv[]) {
     if (scene.vexx && !options.benchmark && !isStill)
       OpenRift(scene, options, hasFixedStep);
     if (scene.door && scene.vexx && !options.benchmark) {
-      const Scene::Door door = *std::exchange(scene.door, std::nullopt);
+      Scene::Door door = *std::exchange(scene.door, std::nullopt);
+      if (door.isDeath)
+        door.level = vexxed::Hub::LevelAfterDeath(options.level);
       if (menus && door.level.find("\\frontend\\") != std::string::npos) {
         menus->LeaveWorldFor(door.level);
       } else if (auto next = GoThroughRift(door, options, scene)) {

@@ -237,7 +237,14 @@ static void TestCut() {
   CHECK(ModelCut(model, place, {0, 0, -9}, {0, 0, 1}).IsEmpty()); // all of it is in front
 }
 
+static void TestAfterDeath() {
+  CHECK(Hub::LevelAfterDeath("data\\levels\\world5\\final\\level3\\escher_6\\escher_6.atr").ends_with("\\pyramid_below.atr"));
+  CHECK(Hub::LevelAfterDeath("data\\levels\\world5\\final\\level3\\escher_7\\escher_7.atr").empty());
+  CHECK(Hub::LevelAfterDeath(Hub::kLevel).empty());
+}
+
 int main() {
+  TestAfterDeath();
   TestHearts();
   TestSavedAtBeginning();
   TestHub();

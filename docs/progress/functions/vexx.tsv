@@ -191,7 +191,7 @@ ported	936	CPlayerObject::LiftActorAdvance	LiftActorAdvance__13CPlayerObjectFR6C
 ported	312	CPlayerObject::IdleCarryingActorAdvance	IdleCarryingActorAdvance__13CPlayerObjectFR6CActorf	src/player/vexx_carrying.cpp
 ported	352	CPlayerObject::WalkCarryingActorAdvance	WalkCarryingActorAdvance__13CPlayerObjectFR6CActorf	src/player/vexx_carrying.cpp
 ported	252	CPlayerObject::ThrowActorAdvance	ThrowActorAdvance__13CPlayerObjectFR6CActorf	src/player/vexx_carrying.cpp
-partly	1104	CPlayerObject::DeathAdvance	DeathAdvance__13CPlayerObjectFR6CActorf	src/player/vexx_hurts.cpp Suffer; dying in the escher levels does not go back to pyramid_below
+ported	1104	CPlayerObject::DeathAdvance	DeathAdvance__13CPlayerObjectFR6CActorf	src/player/vexx_hurts.cpp Suffer; main.cpp UpdateLife; game/hub.cpp LevelAfterDeath
 ported	264	CPlayerObject::SetupFireBounce	SetupFireBounce__13CPlayerObjectFv	src/player/vexx_hurts.cpp
 ported	588	CPlayerObject::OnFireAdvance	OnFireAdvance__13CPlayerObjectFR6CActorf	src/player/vexx_hurts.cpp Suffer; the number of bounces is always 1
 ported	280	CPlayerObject::ShockedAdvance	ShockedAdvance__13CPlayerObjectFR6CActorf	src/player/vexx_hurts.cpp
