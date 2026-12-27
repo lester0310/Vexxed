@@ -225,6 +225,14 @@ public:
   void SetLanguage(int language) { m_language = language; }
   // What the saved values are in a new game. They must stay where they are.
   void SetFirstValues(const SavedValues* values) { m_firstValues = values; }
+  // What Vexx has made in a level and left there, such as the heart for 100 shards: it lies there again when he comes back (the event
+  // "jlspawn"). The list must stay where it is, and belongs to one level.
+  struct LeftBehind {
+    std::string type;
+    Vector position{}, degrees{};
+    LinkedLevel::OwnValue own;
+  };
+  void SetLeftBehind(std::vector<LeftBehind>* left) { m_leftBehind = left; }
   // What the event "Hist" sets back when Vexx dies; see SavedGames::PassingValues
   void SetPassingValues(const SavedValues* values) { m_passingValues = values; }
   // The animation of an object went on, in seconds. For those in LinkedLevel::Type::links.timed; call it after Update.
@@ -455,6 +463,8 @@ private:
   void ChangeState(std::size_t object, const State& next); // tells the output what is different
   void SetPlace(std::size_t object);
   void Remove(std::size_t object);
+  void LeaveBehind(std::size_t object);
+  void BringBack();
   void Reset(std::size_t object);
   void SetTimer(std::size_t object, const LinkParameters& parameters);
   void ChangeCounter(std::size_t object, const LinkParameters& parameters);
@@ -578,6 +588,7 @@ private:
   std::array<std::size_t, 5> m_fingers{kNone, kNone, kNone, kNone, kNone}; // of the level
   int m_language = 2; // British
   const SavedValues* m_firstValues = nullptr;
+  std::vector<LeftBehind>* m_leftBehind = nullptr;
   const SavedValues* m_passingValues = nullptr;
   SavedValues m_history;
   LevelFog m_fog = m_level.fog;

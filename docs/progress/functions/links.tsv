@@ -59,7 +59,7 @@ ported	104	CVexxSpecialCaseLinkConditional::ParseProperty	ParseProperty__31CVexx
 # GameEvents.cpp
 ported	496	CLinkEventToApplyJinxAttackDamage::Apply	Apply__33CLinkEventToApplyJinxAttackDamageCFP6CActorP6CActorP6CActor	src/main.cpp Strike and StrikeVexx, src/game/blow_targets.cpp
 partly	464	CLinkEventToApplyJinxAttackDamage::Apply	Apply__33CLinkEventToApplyJinxAttackDamageCFP9CParticle	only the ground blast of Vexx, written by hand in src/player/ground_blast.cpp
-missing	260	CLinkEventToApplyJinxImpulse::Apply	Apply__28CLinkEventToApplyJinxImpulseCFP6CActorP6CActorP6CActor	jimpulse (4 uses): an animation pushes Vexx forward by `I`
+unneeded	260	CLinkEventToApplyJinxImpulse::Apply	Apply__28CLinkEventToApplyJinxImpulseCFP6CActorP6CActorP6CActor	jimpulse pushes him with a force of 10 or 12.5 for one frame: less than 0.01 m/s
 ported	220	CLinkEventToDisplayJinxMessage::Apply	Apply__30CLinkEventToDisplayJinxMessageCFP6CActorP6CActorP6CActor	src/menu/stage.cpp, src/menu/messages.cpp
 ported	396	CLinkEventToDisplayJinxMessage::ParseProperty	ParseProperty__30CLinkEventToDisplayJinxMessageFR15CTextFileParser	src/files/links.cpp
 partly	1256	CSpecialCaseLinkEvent::Apply	Apply__21CSpecialCaseLinkEventCFP6CActorP6CActorP6CActor	cases 0, 2 to 5 and 7 to 12 are there; not 1 (moved by a link)
@@ -74,13 +74,13 @@ partly	784	CVexxCountdownLinkEvent::Apply	Apply__23CVexxCountdownLinkEventCFP6CA
 partly	352	CVexxCountdownLinkEvent::StartTimer	StartTimer__23CVexxCountdownLinkEventCFR6CLevelP6CActor	src/menu/countdowns.cpp: its own picture (`BM`) and sound (`S`) are ignored, the usual ones are taken
 partly	1140	CRespawnGameLinkEvent::Apply	Apply__21CRespawnGameLinkEventCFP6CActorP6CActorP6CActor	main.cpp ChangeCreatures: `F` (at the start, or only out of view) is ignored; only creatures come back
 partly	472	CHudLinkEvent::Apply	Apply__13CHudLinkEventCFP6CActorP6CActorP6CActor	stage.cpp shows the bars; not 4 (hides the counters), nor LetterBoxOn and Off for the links of `admin`
-missing	408	CSpawnOnLevelReloadLinkEvent::Apply	Apply__28CSpawnOnLevelReloadLinkEventCFP6CActorP6CActorP6CActor	jlspawn (1 use): the heart for 100 shards is there again at the next visit if he did not take it
+ported	408	CSpawnOnLevelReloadLinkEvent::Apply	Apply__28CSpawnOnLevelReloadLinkEventCFP6CActorP6CActorP6CActor	game/pickups.cpp: LeaveBehind, BringBack
 missing	612	CCommandLinkEvent::Apply	Apply__17CCommandLinkEventCFP6CActorP6CActorP6CActor	jcmd (1 use): a creature or Vexx walks to a place
 generated	40	__sinit_GameEvents_cpp	__sinit_GameEvents_cpp	
 ported	68	CLinkEventToApplyJinxAttackDamage::CLinkEventToApplyJinxAttackDamage	__ct__33CLinkEventToApplyJinxAttackDamageFv	src/files/links.cpp
 ported	112	CLinkEventToApplyJinxAttackDamage::ParseProperty	ParseProperty__33CLinkEventToApplyJinxAttackDamageFR15CTextFileParser	src/files/links.cpp
-missing	60	CLinkEventToApplyJinxImpulse::CLinkEventToApplyJinxImpulse	__ct__28CLinkEventToApplyJinxImpulseFv	jimpulse (4 uses): an animation pushes Vexx forward by `I`
-missing	92	CLinkEventToApplyJinxImpulse::ParseProperty	ParseProperty__28CLinkEventToApplyJinxImpulseFR15CTextFileParser	jimpulse (4 uses): an animation pushes Vexx forward by `I`
+unneeded	60	CLinkEventToApplyJinxImpulse::CLinkEventToApplyJinxImpulse	__ct__28CLinkEventToApplyJinxImpulseFv	jimpulse pushes him with a force of 10 or 12.5 for one frame: less than 0.01 m/s
+unneeded	92	CLinkEventToApplyJinxImpulse::ParseProperty	ParseProperty__28CLinkEventToApplyJinxImpulseFR15CTextFileParser	jimpulse pushes him with a force of 10 or 12.5 for one frame: less than 0.01 m/s
 ported	120	CLinkEventToDisplayJinxMessage::CLinkEventToDisplayJinxMessage	__ct__30CLinkEventToDisplayJinxMessageFv	src/files/links.cpp
 ported	72	CLinkEventToLockoutJinxAirControl::CLinkEventToLockoutJinxAirControl	__ct__33CLinkEventToLockoutJinxAirControlFv	
 ported	92	CLinkEventToLockoutJinxAirControl::Apply	Apply__33CLinkEventToLockoutJinxAirControlCFP6CActorP6CActorP6CActor	
@@ -107,8 +107,8 @@ ported	92	CHudLinkEvent::ParseProperty	ParseProperty__13CHudLinkEventFR15CTextFi
 unneeded	60	CLinkEventXBOXDashboard::CLinkEventXBOXDashboard	__ct__23CLinkEventXBOXDashboardFv	only for the Xbox
 unneeded	44	CLinkEventXBOXDashboard::Apply	Apply__23CLinkEventXBOXDashboardCFP6CActorP6CActorP6CActor	only for the Xbox
 unneeded	92	CLinkEventXBOXDashboard::ParseProperty	ParseProperty__23CLinkEventXBOXDashboardFR15CTextFileParser	only for the Xbox
-missing	80	CSpawnOnLevelReloadLinkEvent::CSpawnOnLevelReloadLinkEvent	__ct__28CSpawnOnLevelReloadLinkEventFv	jlspawn (1 use): the heart for 100 shards is there again at the next visit if he did not take it
-missing	128	CSpawnOnLevelReloadLinkEvent::ParseProperty	ParseProperty__28CSpawnOnLevelReloadLinkEventFR15CTextFileParser	jlspawn (1 use): the heart for 100 shards is there again at the next visit if he did not take it
+ported	80	CSpawnOnLevelReloadLinkEvent::CSpawnOnLevelReloadLinkEvent	__ct__28CSpawnOnLevelReloadLinkEventFv	game/pickups.cpp: LeaveBehind, BringBack
+ported	128	CSpawnOnLevelReloadLinkEvent::ParseProperty	ParseProperty__28CSpawnOnLevelReloadLinkEventFR15CTextFileParser	game/pickups.cpp: LeaveBehind, BringBack
 unneeded	60	CLinkEventToCheckSavedHearts::CLinkEventToCheckSavedHearts	__ct__28CLinkEventToCheckSavedHeartsFv	no level uses it (docs/notes/links.md)
 unneeded	40	CLinkEventToCheckSavedHearts::Apply	Apply__28CLinkEventToCheckSavedHeartsCFP6CActorP6CActorP6CActor	no level uses it (docs/notes/links.md)
 unneeded	92	CLinkEventToCheckSavedHearts::ParseProperty	ParseProperty__28CLinkEventToCheckSavedHeartsFR15CTextFileParser	no level uses it (docs/notes/links.md)
@@ -234,7 +234,7 @@ ported	240	CPathNodeLinkCause::ConditionIsTrue	ConditionIsTrue__18CPathNodeLinkC
 ported	892	CControllerButtonLinkCause::ParseProperty	ParseProperty__26CControllerButtonLinkCauseFR15CTextFileParser	src/files/links.cpp
 ported	332	CControllerButtonLinkCause::ConditionIsTrue	ConditionIsTrue__26CControllerButtonLinkCauseCFRC9CJoystick	src/game/level_menus.cpp
 ported	512	CControllerButtonLinkCause::ConditionIsTrue	ConditionIsTrue__26CControllerButtonLinkCauseCFPC6CActorPC6CActorPCv	src/game/level_menus.cpp
-missing	1276	CControllerLinkCause::ConditionIsTrue	ConditionIsTrue__20CControllerLinkCauseCFPC6CActorPC6CActorPCv	a controller is plugged in or out (Contr, 2 uses): nobody sends it
+unneeded	1276	CControllerLinkCause::ConditionIsTrue	ConditionIsTrue__20CControllerLinkCauseCFPC6CActorPC6CActorPCv	Contr is only used on the page that asks for the controller, see input/controller_watch.hpp
 ported	228	CCollisionLinkCause::ParseProperty	ParseProperty__19CCollisionLinkCauseFR15CTextFileParser	src/files/links.cpp
 ported	380	CCollisionLinkCause::ConditionIsTrue	ConditionIsTrue__19CCollisionLinkCauseCFPC6CActorPC6CActorPCv	src/game/link_runner.cpp, src/video/level_reactions.cpp
 ported	388	CCollisionLinkCause::ConditionIsTrue	ConditionIsTrue__19CCollisionLinkCauseCFPC9CParticlePCv	game/link_runner.cpp (CollisionFits)
@@ -256,7 +256,7 @@ ported	44	CPathNodeLinkCause::MakeWithArrival	MakeWithArrival__18CPathNodeLinkCa
 ported	44	CPathNodeLinkCause::MakeWithDeparture	MakeWithDeparture__18CPathNodeLinkCauseFv	src/files/links.cpp
 unneeded	40	CPerformanceEndedLinkCause::Make	Make__26CPerformanceEndedLinkCauseFv	no level uses it (docs/notes/links.md)
 ported	40	CControllerButtonLinkCause::Make	Make__26CControllerButtonLinkCauseFv	src/files/links.cpp
-missing	40	CControllerLinkCause::Make	Make__20CControllerLinkCauseFv	a controller is plugged in or out (Contr, 2 uses): nobody sends it
+unneeded	40	CControllerLinkCause::Make	Make__20CControllerLinkCauseFv	Contr is only used on the page that asks for the controller, see input/controller_watch.hpp
 ported	40	CCollisionLinkCause::Make	Make__19CCollisionLinkCauseFv	src/files/links.cpp
 ported	40	CLevelLinkCause::Make	Make__15CLevelLinkCauseFv	src/files/links.cpp
 ported	40	CModeChangeLinkCause::Make	Make__20CModeChangeLinkCauseFv	src/files/links.cpp
@@ -297,10 +297,10 @@ unneeded	204	CPerformanceEndedLinkCause::ParseProperty	ParseProperty__26CPerform
 unneeded	116	CPerformanceEndedLinkCause::ConditionIsTrue	ConditionIsTrue__26CPerformanceEndedLinkCauseCFPC6CActorPC6CActorPCv	no level uses it (docs/notes/links.md)
 unneeded	92	CPerformanceEndedLinkCause::Trigger	Trigger__26CPerformanceEndedLinkCauseFR17CPerformanceGroupR6CActor	no level uses it (docs/notes/links.md)
 ported	84	CControllerButtonLinkCause::CControllerButtonLinkCause	__ct__26CControllerButtonLinkCauseFv	src/files/links.cpp
-missing	72	CControllerLinkCause::CControllerLinkCause	__ct__20CControllerLinkCauseFv	a controller is plugged in or out (Contr, 2 uses): nobody sends it
-missing	104	CControllerLinkCause::ParseProperty	ParseProperty__20CControllerLinkCauseFR15CTextFileParser	a controller is plugged in or out (Contr, 2 uses): nobody sends it
-small	32	CControllerLinkCause::CDetails::MakeAssignmentDetails	MakeAssignmentDetails__Q220CControllerLinkCause8CDetailsFi	
-small	16	CControllerLinkCause::CDetails::MakeConnectionDetails	MakeConnectionDetails__Q220CControllerLinkCause8CDetailsFUi	
+unneeded	72	CControllerLinkCause::CControllerLinkCause	__ct__20CControllerLinkCauseFv	Contr is only used on the page that asks for the controller, see input/controller_watch.hpp
+unneeded	104	CControllerLinkCause::ParseProperty	ParseProperty__20CControllerLinkCauseFR15CTextFileParser	Contr is only used on the page that asks for the controller, see input/controller_watch.hpp
+unneeded	32	CControllerLinkCause::CDetails::MakeAssignmentDetails	MakeAssignmentDetails__Q220CControllerLinkCause8CDetailsFi	Contr is only used on the page that asks for the controller, see input/controller_watch.hpp
+unneeded	16	CControllerLinkCause::CDetails::MakeConnectionDetails	MakeConnectionDetails__Q220CControllerLinkCause8CDetailsFUi	Contr is only used on the page that asks for the controller, see input/controller_watch.hpp
 ported	96	CCollisionLinkCause::CCollisionLinkCause	__ct__19CCollisionLinkCauseFv	src/files/links.cpp
 ported	72	CLevelLinkCause::CLevelLinkCause	__ct__15CLevelLinkCauseFv	src/files/links.cpp
 ported	104	CLevelLinkCause::ParseProperty	ParseProperty__15CLevelLinkCauseFR15CTextFileParser	src/files/links.cpp
@@ -506,7 +506,7 @@ ported	40	CVideoStreamLinkEvent::Make	Make__21CVideoStreamLinkEventFv	src/files/
 ported	40	CCalculatorLinkEvent::Make	Make__20CCalculatorLinkEventFv	src/files/links.cpp
 ported	40	CVelocityLinkEvent::Make	Make__18CVelocityLinkEventFv	src/files/links.cpp
 ported	40	CWidgetLinkEvent::Make	Make__16CWidgetLinkEventFv	src/files/links.cpp
-missing	40	CWidgetSubstitutionLinkEvent::Make	Make__28CWidgetSubstitutionLinkEventFv	WidText. (4 uses): words that replace others in the text of a widget
+unneeded	40	CWidgetSubstitutionLinkEvent::Make	Make__28CWidgetSubstitutionLinkEventFv	WidText. is only used in the messages about memory cards
 ported	40	CMemoryUnitLinkEvent::Make	Make__20CMemoryUnitLinkEventFv	src/files/links.cpp
 ported	40	CLanguageLinkEvent::Make	Make__18CLanguageLinkEventFv	src/files/links.cpp
 ported	40	CLinkEventToSetSoundMode::Make	Make__24CLinkEventToSetSoundModeFv	src/files/links.cpp
@@ -679,9 +679,9 @@ ported	96	CMemoryUnitLinkEvent::CMemoryUnitLinkEvent	__ct__20CMemoryUnitLinkEven
 replaced	44	CMemoryUnitLinkEvent::SetActions	SetActions__20CMemoryUnitLinkEventFQ220CMemoryUnitLinkEvent10ActionTypePCc	src/menu/menus.cpp
 replaced	48	CMemoryUnitLinkEvent::RemoveMemoryUnitCallbacks	RemoveMemoryUnitCallbacks__20CMemoryUnitLinkEventFP6CLevel	no memory card: an answer never comes too late
 ported	128	CMemoryUnitLinkEvent::ParseProperty	ParseProperty__20CMemoryUnitLinkEventFR15CTextFileParser	src/files/links.cpp
-missing	76	CWidgetSubstitutionLinkEvent::CWidgetSubstitutionLinkEvent	__ct__28CWidgetSubstitutionLinkEventFv	WidText. (4 uses): words that replace others in the text of a widget
-missing	304	CWidgetSubstitutionLinkEvent::Apply	Apply__28CWidgetSubstitutionLinkEventCFP6CActorP6CActorP6CActor	WidText. (4 uses): words that replace others in the text of a widget
-missing	112	CWidgetSubstitutionLinkEvent::ParseProperty	ParseProperty__28CWidgetSubstitutionLinkEventFR15CTextFileParser	WidText. (4 uses): words that replace others in the text of a widget
+unneeded	76	CWidgetSubstitutionLinkEvent::CWidgetSubstitutionLinkEvent	__ct__28CWidgetSubstitutionLinkEventFv	WidText. is only used in the messages about memory cards
+unneeded	304	CWidgetSubstitutionLinkEvent::Apply	Apply__28CWidgetSubstitutionLinkEventCFP6CActorP6CActorP6CActor	WidText. is only used in the messages about memory cards
+unneeded	112	CWidgetSubstitutionLinkEvent::ParseProperty	ParseProperty__28CWidgetSubstitutionLinkEventFR15CTextFileParser	WidText. is only used in the messages about memory cards
 ported	40	CLinkEventLightningStrike::Make	Make__25CLinkEventLightningStrikeFv	src/files/links.cpp
 ported	212	CLinkEventLightningStrike::CLinkEventLightningStrike	__ct__25CLinkEventLightningStrikeFv	src/files/links.cpp
 ported	92	CLinkEventLightningStrike::ParseProperty	ParseProperty__25CLinkEventLightningStrikeFR15CTextFileParser	src/files/links.cpp

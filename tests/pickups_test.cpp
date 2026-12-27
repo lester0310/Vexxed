@@ -274,6 +274,34 @@ static void TestSpares() {
   scene.links->Spawn("data\\nothing.atr", {8, 0, 0}, scene.log); // nothing happens
 }
 
+// The heart for 100 shards: he leaves it there, and it is there again at his next visit, until he takes it.
+static void TestLeftBehind() {
+  std::vector<LevelLinks::LeftBehind> left;
+  const auto visit = [&](bool makes, int saved) {
+    Scene scene;
+    const TextPart spawn = Event("SpawnActor", {Words("actor", "$\\Data\\Actors\\Shard.atr"), Value("offsety", 2), Value("rkind", 1)});
+    const TextPart name = Event("Hist", {Value("es", 7), Words("hstf", "$\\Data\\History\\Hearts.hst"), Value("itm", 10), Value("fnc", 13)});
+    scene.Add({LinkOf(Cause("Name", {Words("name", "more")}), {spawn, name, Event("jlspawn", {Value("es", 7)})})}, {5, 1, 0}, 0);
+    scene.Add({}, {0, 0, 0}, LinkedLevel::kPickup, kShard).isSpare = true;
+    scene.Start();
+    scene.links->SetLeftBehind(&left);
+    scene.links->SetSaved("data\\history\\hearts.hst", 10, saved);
+    scene.Step();
+    if (makes) {
+      CHECK(scene.links->Get(3).isRemoved);
+      LinkTrigger more;
+      more.kind = CauseKind::Name;
+      more.name = "more";
+      scene.links->Tell(2, more, scene.log);
+    }
+    return std::pair(!scene.links->Get(3).isRemoved, scene.links->Get(3).position);
+  };
+  visit(true, 0);
+  CHECK(left.size() == 1 && left[0].own.item == 10);
+  CHECK(visit(false, 0) == std::pair(true, Vector{5, 3, 0}));
+  CHECK(!visit(false, 1).first);
+}
+
 // A boulder that an event makes hurts Vexx, and a region below waits for the name that the event gave it.
 static void TestBoulder() {
   static const char kBoulder[] = "data\\actors\\boulder.atr";
@@ -396,6 +424,7 @@ int main() {
   TestStayingCollected();
   TestInstanceValues();
   TestSpares();
+  TestLeftBehind();
   TestBoulder();
   TestFallingHealth();
   if (failures == 0)

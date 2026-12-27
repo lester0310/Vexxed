@@ -401,6 +401,7 @@ void LevelLinks::Begin() {
   started.kind = CauseKind::UpdateState;
   started.bits = 1;
   tell(started);
+  BringBack();
   for (std::size_t i = 0; i < m_objects.size(); ++i)
     Work(i); // also those with a clock, and those that are hidden only for some time
 }
@@ -1092,6 +1093,8 @@ void LevelLinks::Apply(std::size_t self, const LinkEvent& event, std::size_t tar
     return parameters.Integer("a") == 0 ? m_output->EndFollowing(target) : void();
   if (event.kind == EventKind::SpawnActor)
     return Spawn(self, event, target);
+  if (event.kind == EventKind::SpawnOnReload)
+    return LeaveBehind(target);
   if (event.kind == EventKind::History)
     return ChangeHistory(target, parameters);
   if (target == m_vexx.object && event.kind == EventKind::ChangeMode)

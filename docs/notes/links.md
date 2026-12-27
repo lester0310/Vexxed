@@ -338,7 +338,7 @@ own. **Inferred** here means: from the names, not from the code.
 | `Display message` | 2 | 0 | 0 | A line of `text` for `time` seconds at `scrx`, `scry` (parts of the screen); `horz`, `vert`: 0 its middle is there, 1 it begins, 2 it ends; `scale` |
 | `jacl` | 1 | 1 | 0 | Vexx cannot be steered in the air for `Time` seconds |
 | `jcmd` | 1 | 0 | 0 | A command to Vexx: walk to `X`, `Y`, `Z` and so on. **Inferred** |
-| `jlspawn` | 0 | 1 | 0 | Remembers this place; **inferred:** an object is made here when the level is loaded again |
+| `jlspawn` | 0 | 1 | 0 | Remembers the heart for 100 shards, which Vexx has just made: it lies there again at his next visit, if he did not take it |
 | `PlayPG` | 1 | 0 | 0 | `A` 0 plays, 1 stops the performance `Name` |
 | `Shadow` | 1 | 0 | 0 | Limits of the shadows |
 

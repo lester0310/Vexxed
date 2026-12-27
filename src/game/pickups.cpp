@@ -203,6 +203,25 @@ void LevelLinks::Spawn(std::size_t self, const LinkEvent& event, std::size_t tar
   }
 }
 
+// CSpawnOnLevelReloadLinkEvent::Apply. The only level text that uses it names no type of its own, so it is always the target itself.
+void LevelLinks::LeaveBehind(std::size_t object) {
+  if (!m_leftBehind || !m_level.objects[object].isSpare)
+    return;
+  const Object& one = m_objects[object];
+  std::erase_if(*m_leftBehind, [&](const LeftBehind& left) { return left.own.file == one.own.file && left.own.item == one.own.item; });
+  m_leftBehind->push_back({m_level.objects[object].type->file, one.state.position, one.state.degrees, one.own});
+}
+
+// CLevelEntryTasks::Execute. Not what he has taken in the meantime.
+void LevelLinks::BringBack() {
+  if (!m_leftBehind)
+    return;
+  for (const LeftBehind& left : *m_leftBehind)
+    if (left.own.file.empty() || History(left.own.file, left.own.item) == 0)
+      if (const std::size_t made = Appear(left.type, left.position, left.degrees, kNone); made != kNone)
+        m_objects[made].own = left.own;
+}
+
 // CLinkEventToSpawnActor::ApplyVelocity
 Vector LevelLinks::FirstSpeed(const LinkEvent& event, std::size_t source, std::size_t target, std::size_t made) const {
   const LinkParameters& values = event.parameters;

@@ -159,6 +159,7 @@ constexpr int kTick = 5703; // the sound of a countdown: DefaultTimerSound in Re
 constexpr char kSaveMenu[] = "data/levels/frontend/memorycard/ingamesave/ingamesave.atr";
 // What the player has chosen. Pictures, clips and tests have the usual settings, unless --saves has others.
 vexxed::GraphicsSettings g_graphics;
+std::map<std::string, std::vector<vexxed::LevelLinks::LeftBehind>> g_leftBehind; // for each level, as long as a game is played
 
 constexpr char kPauseMenu[] = "data/levels/frontend/pause_screen/pause_screen.atr";
 // After 10 seconds it clears what was reached, and goes to the start of the program.
@@ -3204,6 +3205,8 @@ bool LoadLevel(vexxed::GameFiles& files, const Options& options, const vexxed::L
       });
     }
     LoadReactions(files, cache, modelObjects, characterObjects, solids, values, scene);
+    if (scene.reactions)
+      scene.reactions->Links().SetLeftBehind(&g_leftBehind[vexxed::CleanFileName(options.level)]);
   }
   if (scene.links)
     FindPaintings(characterObjects, scene);
@@ -4475,8 +4478,11 @@ int main(int argc, char* argv[]) {
     constexpr float kRecordedStep = 1.0f / vexxed::Recorder::kFramesPerSecond;
     const float step = isStill ? (frames == 0 ? options.time : 0) : hasFixedStep ? kRecordedStep : std::min(passed.count() - lastSeconds, 0.1f);
     const float now = hasFixedStep ? static_cast<float>(frames) * kRecordedStep : passed.count();
+    bool isUsed = false; // the player does something
     const auto controls = [&] {
-      return isStill ? vexxed::CameraControls{} : script ? script->At(frames == 0 ? -1 : now - step, now) : input.Read();
+      const auto read = isStill ? vexxed::CameraControls{} : script ? script->At(frames == 0 ? -1 : now - step, now) : input.Read();
+      isUsed = read.IsActive() || read.menu != 0;
+      return read;
     };
     lastSeconds = passed.count();
     if (scene.sounds)
@@ -4518,6 +4524,7 @@ int main(int argc, char* argv[]) {
       DrawScene(options, scene, levelFrames, options.time + (isStill ? 0 : now - levelStart), controls(), step);
     if (!menus)
       KeepHeart(scene, nullptr);
+    scene.rumble.Watch(isUsed, step);
     input.Rumble((!menus || (!menus->IsOpen() && AllowsRumble(menus->saved))) && scene.rumble.Update(step));
     const float brightness = static_cast<float>(g_graphics.brightness) / 100;
     vexxed::Brighten(brightness);
@@ -4594,6 +4601,9 @@ int main(int argc, char* argv[]) {
         menus->saved = scene.reactions->Links().Saved();
       }
       const bool isPlace = !world->level.empty(), isBackground = world->level.find("\\frontend\\") != std::string::npos;
+      if (isBackground) // the main menu: another game comes next. The old level still points to its list.
+        for (auto& [level, left] : g_leftBehind)
+          left.clear();
       Options changed = options;
       changed.level = world->level;
       changed.entrance = world->entrance;

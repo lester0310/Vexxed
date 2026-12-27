@@ -63,7 +63,7 @@ small	32	DebugSettings::CMaterialCostProfileSettings::Reset	Reset__Q213DebugSett
 replaced	76	LanguageOption::Update	Update__14LanguageOptionFv	LevelLinks::Language in src/game/level_links.cpp
 generated	44	_GLOBAL__I_game_language_settings_cpp	_GLOBAL__I_game_language_settings_cpp	
 # GameControllers.cpp
-missing	352	CGameControllers::Update	Update__16CGameControllersFf	rumbles get weaker when nobody has touched the controller for 2 s, and stop after 5 s
+ported	352	CGameControllers::Update	Update__16CGameControllersFf	game/rumble.hpp: Watch
 replaced	56	CGameControllers::CGameControllers	__ct__16CGameControllersFv	Aurora and SDL read the controllers; src/input/camera_input.cpp
 replaced	44	CGameControllers::NumberOfConnectedControllers	NumberOfConnectedControllers__16CGameControllersCFv	Aurora and SDL read the controllers; src/input/camera_input.cpp
 replaced	56	CGameControllers::SetUsed	SetUsed__16CGameControllersFii	Aurora and SDL read the controllers; src/input/camera_input.cpp

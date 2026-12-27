@@ -1015,7 +1015,7 @@ replaced	132	CJinxedGame::RenderLoadingScreen	CJinxedGame::RenderLoadingScreen	m
 replaced	56	CJinxedGame::DestroyLoadingScreen	DestroyLoadingScreen__11CJinxedGameFv	main.cpp loads in the background, or stands still for a moment; no picture while loading
 small	8	CJinxedGame::LevelDebugDisplayName	LevelDebugDisplayName__11CJinxedGameCFPCc	
 generated	4	CJinxedGame::PrepareLevelSelectionList	PrepareLevelSelectionList__11CJinxedGameFRQ25x_std80vector<Q25CGame15CPrelistedLevel,Q25x_std36allocator<Q25CGame15CPrelistedLevel>>	
-missing	96	CJinxedGame::SetLevelEntryTasks	SetLevelEntryTasks__11CJinxedGameFv	the list of what is made at the next visit (jlspawn)
+ported	96	CJinxedGame::SetLevelEntryTasks	SetLevelEntryTasks__11CJinxedGameFv	game/pickups.cpp: LeaveBehind, BringBack
 ported	64	CJinxedGame::CreateDeity	CreateDeity__11CJinxedGameFPCcPCcPCc	level_fog.cpp, level_lights.cpp
 small	20	CJinxedGame::HeartsInWorld	CJinxedGame::HeartsInWorld	
 small	24	CJinxedGame::AbsoluteHeartNumber	CJinxedGame::AbsoluteHeartNumber	
@@ -1216,13 +1216,13 @@ small	4	CLevel::PrepareForLevelLoad	PrepareForLevelLoad__6CLevelFP6CActorPCc
 small	8	CLevel::SetAllocatedBlocksBefore	SetAllocatedBlocksBefore__6CLevelFi	
 generated	44	_GLOBAL__I_scene_level_management_suite_cpp	_GLOBAL__I_scene_level_management_suite_cpp	
 # LevelEntryTasks.cpp
-missing	64	CLevelEntryTask::CLevelEntryTask	__ct__15CLevelEntryTaskFv	a task for the next visit of a level: the heart for 100 shards comes again if Vexx left without it (jlspawn)
+ported	64	CLevelEntryTask::CLevelEntryTask	__ct__15CLevelEntryTaskFv	game/pickups.cpp: LeaveBehind, BringBack
 generated	88	CLevelEntryTask::~CLevelEntryTask	__dt__15CLevelEntryTaskFv	
-missing	52	CLevelEntryTasks::CLevelEntryTasks	__ct__16CLevelEntryTasksFv	a task for the next visit of a level: the heart for 100 shards comes again if Vexx left without it (jlspawn)
+ported	52	CLevelEntryTasks::CLevelEntryTasks	__ct__16CLevelEntryTasksFv	game/pickups.cpp: LeaveBehind, BringBack
 generated	76	CLevelEntryTasks::~CLevelEntryTasks	__dt__16CLevelEntryTasksFv	
-missing	48	CLevelEntryTask::Add	Add__15CLevelEntryTasksFP15CLevelEntryTask	a task for the next visit of a level: the heart for 100 shards comes again if Vexx left without it (jlspawn)
-missing	168	CLevelEntryTask::Execute	CLevelEntryTask::Execute	a task for the next visit of a level: the heart for 100 shards comes again if Vexx left without it (jlspawn)
-missing	172	CLevelEntryTasks::Clear	Clear__16CLevelEntryTasksFv	a task for the next visit of a level: the heart for 100 shards comes again if Vexx left without it (jlspawn)
+ported	48	CLevelEntryTask::Add	Add__15CLevelEntryTasksFP15CLevelEntryTask	game/pickups.cpp: LeaveBehind, BringBack
+ported	168	CLevelEntryTask::Execute	CLevelEntryTask::Execute	game/pickups.cpp: LeaveBehind, BringBack
+ported	172	CLevelEntryTasks::Clear	Clear__16CLevelEntryTasksFv	game/pickups.cpp: LeaveBehind, BringBack
 # LevelFragments.cpp
 partly	212	CLevelFragment::Update	Update__14CLevelFragmentFv	level_links.cpp ChangeGroup; a group that is known by a name instead of a number does nothing
 ported	228	CLevelFragment::SetRendered	SetRendered__14CLevelFragmentFi	level_links.cpp ChangeGroup
