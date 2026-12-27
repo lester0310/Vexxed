@@ -668,10 +668,89 @@ int ListMovies(const vexxed::GameDisc& disc, const std::string& text) {
   return damaged == 0 ? 0 : 1;
 }
 
+std::vector<std::optional<vexxed::Texture>> ReadTextures(vexxed::GameFiles& files, const vexxed::MaterialSet& set) {
+  std::vector<std::optional<vexxed::Texture>> textures;
+  for (const std::string& name : set.textureNames) {
+    std::string error;
+    auto picture = files.Read(name, error);
+    if (name.ends_with(".atlx")) { // several pictures that take turns: the first one
+      const auto list = picture ? vexxed::FilmList::Parse(*picture, error) : std::nullopt;
+      picture = list && !list->names.empty() ? files.Read(list->names[0], error) : std::nullopt;
+    }
+    textures.push_back(picture ? vexxed::Texture::Parse(*picture, error) : std::nullopt);
+    if (!textures.back())
+      std::fprintf(stderr, "Without the picture %s: %s\n", name.c_str(), error.c_str());
+  }
+  return textures;
+}
+
+int WriteGltf(const Bytes& bytes, const char* path) {
+  std::ofstream file(path, std::ios::binary);
+  file.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+  return file.flush() ? 0 : Fail(std::string("Cannot write ") + path);
+}
+
+std::string FileStem(const std::string& name) {
+  const std::size_t start = name.find_last_of('\\') + 1;
+  return name.substr(start, name.find_last_of('.') - start);
+}
+
+// Saves a fixed model (.mtf), or a level (.atr) with the objects that are visible at first. Characters stand as at the start of their
+// animation. The sky is left out.
+int SaveLevelGltf(vexxed::GameFiles& files, const std::string& name, const char* path) {
+  std::string error;
+  std::vector<vexxed::Level::Object> objects;
+  if (name.ends_with(".mtf")) {
+    objects.push_back({name, vexxed::kNoChange, {}, 1, true, false, {}, {}});
+  } else {
+    auto level = vexxed::Level::Load(name, [&](const std::string& file, std::string& message) { return files.Read(file, message); }, error);
+    if (!level)
+      return Fail(name + ": " + error);
+    objects = std::move(level->objects);
+  }
+  std::vector<vexxed::GltfModel> models;
+  std::vector<vexxed::GltfPlace> places;
+  std::map<std::string, std::optional<std::size_t>> known;
+  for (const auto& object : objects) {
+    const auto [found, isNew] = known.emplace(object.model + "|" + object.animation, std::nullopt);
+    if (isNew) {
+      vexxed::GltfModel model{FileStem(object.model), {}, {}, {}};
+      const auto data = files.Read(object.model, error);
+      if (data && vexxed::Model::HasSkeleton(*data)) {
+        model.character = vexxed::Character::Parse(*data, error);
+        const auto clip = model.character && !object.animation.empty() ? files.Read(object.animation, error) : std::nullopt;
+        const auto animation = clip ? vexxed::Animation::Parse(*clip, error) : std::nullopt;
+        if (animation && animation->bones == model.character->bones.size()) {
+          std::vector<vexxed::Character::Vertex> moved;
+          vexxed::MoveVertices(*model.character, vexxed::PoseBones(*model.character, *animation, 0), moved);
+          model.character->vertices = std::move(moved);
+        }
+      } else if (data) {
+        model.model = vexxed::Model::Parse(*data, error);
+      }
+      if (model.model || model.character) {
+        model.textures = ReadTextures(files, model.model ? static_cast<const vexxed::MaterialSet&>(*model.model) : *model.character);
+        found->second = models.size();
+        models.push_back(std::move(model));
+      } else {
+        std::fprintf(stderr, "Without %s: %s\n", object.model.c_str(), error.c_str());
+      }
+    }
+    if (found->second)
+      places.push_back({*found->second, object.place});
+  }
+  if (places.empty())
+    return Fail(name + ": there is nothing to save");
+  std::printf("%zu models in %zu places\n", models.size(), places.size());
+  return WriteGltf(vexxed::MakeGltf(FileStem(name), models, places), path);
+}
+
 // Saves a model with a skeleton for Blender, with each animation of the same bones that has one of the texts in its name.
 int SaveGltf(vexxed::GameFiles& files, const std::string& wanted, const char* path, const std::vector<std::string>& texts) {
   std::string error;
   const std::string model = vexxed::CleanFileName(wanted);
+  if (!model.ends_with(".atf"))
+    return SaveLevelGltf(files, model, path);
   const auto data = files.Read(model, error);
   const auto character = data ? vexxed::Character::Parse(*data, error) : std::nullopt;
   if (!character)
@@ -679,21 +758,16 @@ int SaveGltf(vexxed::GameFiles& files, const std::string& wanted, const char* pa
   std::optional<vexxed::ExpressionTargets> targets;
   if (vexxed::ExpressionTargets::HasTargets(*data) && !(targets = vexxed::ExpressionTargets::Parse(*data, error)))
     return Fail(model + ": " + error);
-  const std::size_t start = model.find_last_of('\\') + 1;
-  vexxed::GltfCharacter out{model.substr(start, model.find_last_of('.') - start), *character, targets ? &*targets : nullptr,
+  vexxed::GltfCharacter out{FileStem(model), *character, targets ? &*targets : nullptr,
                             vexxed::NameBones(model, character->bones.size()), {}, {}};
-  for (std::string name : character->textureNames) {
-    auto picture = files.Read(name, error);
-    if (name.ends_with(".atlx")) { // several pictures that take turns: the first one
-      const auto list = picture ? vexxed::FilmList::Parse(*picture, error) : std::nullopt;
-      picture = list && !list->names.empty() ? files.Read(list->names[0], error) : std::nullopt;
-    }
-    out.textures.push_back(picture ? vexxed::Texture::Parse(*picture, error) : std::nullopt);
-    if (!out.textures.back())
-      std::fprintf(stderr, "Without the picture %s: %s\n", name.c_str(), error.c_str());
-  }
-  for (const std::string& name : FindNames(files, {".anm"})) {
-    if (std::none_of(texts.begin(), texts.end(), [&](const std::string& text) { return name.find(text) != std::string::npos; }))
+  out.textures = ReadTextures(files, *character);
+  // Not all names of a PlayStation 2 disc are known, so a whole name also counts when nothing on the disc lists it.
+  std::set<std::string> names = FindNames(files, {".anm"});
+  for (const std::string& text : texts)
+    if (const std::string name = vexxed::CleanFileName(text); name.ends_with(".anm") && files.Has(name))
+      names.insert(name);
+  for (const std::string& name : names) {
+    if (std::none_of(texts.begin(), texts.end(), [&](const std::string& text) { return name.find(vexxed::CleanFileName(text)) != std::string::npos; }))
       continue;
     const auto file = files.Read(name, error);
     auto animation = file ? vexxed::Animation::Parse(*file, error) : std::nullopt;
@@ -706,10 +780,8 @@ int SaveGltf(vexxed::GameFiles& files, const std::string& wanted, const char* pa
     out.clips.push_back({name.substr(at, name.size() - 4 - at), std::move(*animation)});
   }
   const auto bytes = vexxed::MakeGltf(out);
-  std::ofstream file(path, std::ios::binary);
-  file.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
-  if (!file.flush())
-    return Fail(std::string("Cannot write ") + path);
+  if (WriteGltf(bytes, path) != 0)
+    return 1;
   std::printf("%zu bones, %zu animations, %zu bytes\n", character->bones.size(), out.clips.size(), bytes.size());
   return 0;
 }
@@ -733,6 +805,7 @@ int main(int argc, char* argv[]) {
                          "       vexxed-files <disc image or game folder> sound <name or number> <file.wav>\n"
                          "       vexxed-files <disc image or game folder> extract <folder> [text]\n"
                          "       vexxed-files <disc image or game folder> gltf <model.atf> <file.glb> [text of an animation ...]\n"
+                         "       vexxed-files <disc image or game folder> gltf <model.mtf | level.atr> <file.glb>\n"
                          "text: only files with this text in their name\n");
     return 2;
   }

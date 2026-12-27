@@ -161,9 +161,10 @@ Vector TurnBy(const Turn& q, const Vector& v) {
   return v + side * q[3] + Cross(axis, side);
 }
 
-// The corners of the triangles in the commands for the graphics chip: numbers of a position, a normal and a texture coordinate.
-// Character::Parse has checked them.
+// The corners of the triangles in the commands for the graphics chip: numbers of a position, a normal and a texture coordinate; for
+// fixed models a position, a normal, a colour and two texture coordinates. The readers of the models have checked them.
 using Corner = std::array<std::uint16_t, 3>;
+template <typename Corner>
 std::vector<std::array<Corner, 3>> ReadTriangles(const Bytes& commands) {
   std::vector<std::array<Corner, 3>> out;
   for (std::size_t at = 0; at < commands.size();) {
@@ -191,9 +192,10 @@ std::vector<std::array<Corner, 3>> ReadTriangles(const Bytes& commands) {
 }
 
 // The materials in a simple form: the picture, or what glows. Reflections and details have no counterpart.
-std::string MakeMaterial(const Character& character, std::size_t number, const std::vector<int>& textureOf) {
-  using Layer = Character::Layer;
-  const Character::Material& material = character.materials[number];
+std::string MakeMaterial(const MaterialSet& set, std::size_t number, const std::vector<int>& textureOf, const std::string& name = "material",
+                         const std::string& more = {}) {
+  using Layer = MaterialSet::Layer;
+  const MaterialSet::Material& material = set.materials[number];
   std::string color, glow;
   for (const Layer& layer : material.layers) {
     if (layer.texture < 0 || textureOf[static_cast<std::size_t>(layer.texture)] < 0)
@@ -205,16 +207,100 @@ std::string MakeMaterial(const Character& character, std::size_t number, const s
     if (glow.empty() && isGlow) // the game shows the first one at half its brightness
       glow = ",\"emissiveTexture\":" + texture + ",\"emissiveFactor\":[0.5,0.5,0.5]";
   }
-  const char* mode = material.blending == Character::Blending::Holes         ? ",\"alphaMode\":\"MASK\""
-                     : material.blending == Character::Blending::Transparent ? ",\"alphaMode\":\"BLEND\""
+  const char* mode = material.blending == MaterialSet::Blending::Holes         ? ",\"alphaMode\":\"MASK\""
+                     : material.blending == MaterialSet::Blending::Transparent ? ",\"alphaMode\":\"BLEND\""
                                                                              : "";
-  return "{\"name\":\"material_" + std::to_string(number) + "\",\"pbrMetallicRoughness\":{\"metallicFactor\":0,\"roughnessFactor\":1" + color +
-         "}" + glow + mode + ",\"doubleSided\":" + (material.twoSided ? "true" : "false") + "}";
+  return "{\"name\":" + Quote(name + "_" + std::to_string(number)) + ",\"pbrMetallicRoughness\":{\"metallicFactor\":0,\"roughnessFactor\":1" + color +
+         "}" + glow + mode + ",\"doubleSided\":" + (material.twoSided ? "true" : "false") + more + "}";
 }
 
 std::string FileStem(const std::string& name) {
   const std::size_t start = name.find_last_of("\\/") + 1;
   return name.substr(start, name.find_last_of('.') - start);
+}
+
+// The two parts of the file: the text, and the numbers and pictures
+Bytes Pack(std::string json, const Bytes& data) {
+  json.resize((json.size() + 3) & ~std::size_t{3}, ' ');
+
+  Bytes out = {'g', 'l', 'T', 'F'};
+  PutLittle(out, 2);
+  PutLittle(out, static_cast<std::uint32_t>(12 + 8 + json.size() + 8 + data.size()));
+  PutLittle(out, static_cast<std::uint32_t>(json.size()));
+  PutLittle(out, 0x4E4F534A); // JSON
+  out.insert(out.end(), json.begin(), json.end());
+  PutLittle(out, static_cast<std::uint32_t>(data.size()));
+  PutLittle(out, 0x004E4942); // BIN
+  out.insert(out.end(), data.begin(), data.end());
+  return out;
+}
+
+// The corners of a level's shapes, which have more values than those of a character
+struct Shape {
+  std::vector<float> positions, normals;
+  std::array<std::vector<float>, 2> coordinates;
+  Bytes colors;
+  std::map<std::size_t, std::vector<std::uint32_t>> triangles; // by their material
+
+  std::uint32_t Add(const Vector& position, const Vector& normal, const std::uint8_t* color, const std::array<float, 2>& first,
+                    const std::array<float, 2>& second) {
+    const Vector direction = Direction(normal, {0, 1, 0});
+    positions.insert(positions.end(), position.begin(), position.end());
+    normals.insert(normals.end(), direction.begin(), direction.end());
+    colors.insert(colors.end(), color, color + 4);
+    coordinates[0].insert(coordinates[0].end(), first.begin(), first.end());
+    coordinates[1].insert(coordinates[1].end(), second.begin(), second.end());
+    return static_cast<std::uint32_t>(positions.size() / 3 - 1);
+  }
+};
+
+Shape MakeShape(const Character& character) {
+  constexpr std::uint8_t kWhite[4] = {255, 255, 255, 255};
+  Shape shape;
+  std::map<Corner, std::uint32_t> numbers;
+  for (const Character::Piece& piece : character.pieces)
+    for (const auto& triangle : ReadTriangles<Corner>(piece.commands))
+      for (const Corner& corner : triangle) {
+        const auto [found, isNew] = numbers.emplace(corner, 0);
+        if (isNew)
+          found->second = shape.Add(character.vertices[corner[0]].position, character.vertices[corner[1]].normal, kWhite,
+                                    character.coordinates[corner[2]], {});
+        shape.triangles[piece.material].push_back(found->second);
+      }
+  return shape;
+}
+
+Shape MakeShape(const Model& model) {
+  using ModelCorner = std::array<std::uint16_t, 5>;
+  Shape shape;
+  std::map<std::pair<std::size_t, ModelCorner>, std::uint32_t> numbers;
+  for (const Model::Strips& strips : model.strips) {
+    const Model::Vertices& set = model.vertices[strips.vertices];
+    const auto pair = [&](std::size_t which, std::size_t number) {
+      const Bytes& data = set.coordinates[which];
+      const auto one = [&](std::size_t i) {
+        return set.shortCoordinates[which] ? static_cast<float>(static_cast<std::int16_t>(Big16(&data[number * 4 + i * 2]))) / 512
+                                           : BigFloat(&data[number * 8 + i * 4]);
+      };
+      return std::array{one(0), one(1)};
+    };
+    for (const auto& triangle : ReadTriangles<ModelCorner>(strips.commands))
+      for (const ModelCorner& corner : triangle) {
+        const auto [found, isNew] = numbers.emplace(std::pair{strips.vertices, corner}, 0);
+        if (isNew) {
+          Vector normal;
+          for (std::size_t i = 0; i < 3; ++i)
+            normal[i] = static_cast<std::int8_t>(set.normals[std::size_t{corner[1]} * 3 + i]);
+          found->second = shape.Add(set.Position(corner[0]), normal, &set.colors[std::size_t{corner[2]} * 4], pair(0, corner[3]), pair(1, corner[4]));
+        }
+        shape.triangles[strips.material].push_back(found->second);
+      }
+  }
+  for (const Model::Triangle& triangle : model.triangles)
+    for (const auto& corner : triangle.corners)
+      shape.triangles[triangle.material].push_back(
+          shape.Add(corner.position, corner.normal, corner.color.data(), corner.coordinates[0], corner.coordinates[1]));
+  return shape;
 }
 
 } // namespace
@@ -242,7 +328,7 @@ std::vector<std::uint8_t> MakeGltf(const GltfCharacter& input) {
   std::vector<std::pair<std::size_t, std::vector<std::uint32_t>>> pieces; // material, corners of the triangles
   for (const Character::Piece& piece : character.pieces) {
     auto& [material, indices] = pieces.emplace_back(piece.material, std::vector<std::uint32_t>{});
-    for (const auto& triangle : ReadTriangles(piece.commands))
+    for (const auto& triangle : ReadTriangles<Corner>(piece.commands))
       for (const Corner& corner : triangle) {
         const auto [found, isNew] = numbers.emplace(corner, static_cast<std::uint32_t>(corners.size()));
         if (isNew)
@@ -385,18 +471,75 @@ std::vector<std::uint8_t> MakeGltf(const GltfCharacter& input) {
   if (textures.count > 0)
     json += ",\"samplers\":[{\"magFilter\":9729,\"minFilter\":9987,\"wrapS\":10497,\"wrapT\":10497}]";
   json += ",\"accessors\":" + file.accessors.All() + ",\"bufferViews\":" + file.views.All() + ",\"buffers\":[{\"byteLength\":" + std::to_string(file.data.size()) + "}]}";
-  json.resize((json.size() + 3) & ~std::size_t{3}, ' ');
+  return Pack(json, file.data);
+}
 
-  Bytes out = {'g', 'l', 'T', 'F'};
-  PutLittle(out, 2);
-  PutLittle(out, static_cast<std::uint32_t>(12 + 8 + json.size() + 8 + file.data.size()));
-  PutLittle(out, static_cast<std::uint32_t>(json.size()));
-  PutLittle(out, 0x4E4F534A); // JSON
-  out.insert(out.end(), json.begin(), json.end());
-  PutLittle(out, static_cast<std::uint32_t>(file.data.size()));
-  PutLittle(out, 0x004E4942); // BIN
-  out.insert(out.end(), file.data.begin(), file.data.end());
-  return out;
+std::vector<std::uint8_t> MakeGltf(const std::string& name, const std::vector<GltfModel>& models, const std::vector<GltfPlace>& places) {
+  File file;
+  List images, textures, materials, meshes;
+  std::map<std::string, int> known; // numbers of the pictures by their names
+  std::vector<int> meshOf;
+  for (const GltfModel& input : models) {
+    const MaterialSet& set = input.model ? static_cast<const MaterialSet&>(*input.model) : *input.character;
+    std::vector<int> textureOf;
+    for (std::size_t i = 0; i < set.textureNames.size(); ++i) {
+      const auto [found, isNew] = known.emplace(set.textureNames[i], -1);
+      if (isNew && i < input.textures.size() && input.textures[i]) {
+        const std::size_t image = images.Add("{\"name\":" + Quote(FileStem(set.textureNames[i])) + ",\"mimeType\":\"image/png\",\"bufferView\":" +
+                                             std::to_string(file.AddView(MakePng(*input.textures[i]))) + "}");
+        found->second = static_cast<int>(textures.Add("{\"source\":" + std::to_string(image) + ",\"sampler\":0}"));
+      }
+      textureOf.push_back(found->second);
+    }
+    const std::size_t firstMaterial = materials.count;
+    for (std::size_t i = 0; i < set.materials.size(); ++i) {
+      List layers;
+      for (const MaterialSet::Layer& layer : set.materials[i].layers)
+        layers.Add(Numbers(std::array{static_cast<float>(layer.kind), layer.texture < 0 ? -1.0f : static_cast<float>(textureOf[static_cast<std::size_t>(layer.texture)]),
+                                      static_cast<float>(layer.coordinates), layer.opacity, layer.scaleU, layer.scaleV}));
+      materials.Add(MakeMaterial(set, i, textureOf, input.name, ",\"extras\":{\"layers\":" + layers.All() + "}"));
+    }
+
+    const Shape shape = input.model ? MakeShape(*input.model) : MakeShape(*input.character);
+    if (shape.triangles.empty()) {
+      meshOf.push_back(-1);
+      continue;
+    }
+    const std::size_t colors = file.AddAccessor(file.AddView(shape.colors), 5121, shape.colors.size() / 4, "VEC4", ",\"normalized\":true");
+    const std::string attributes = "{\"POSITION\":" + std::to_string(file.AddFloats(shape.positions, 3, "VEC3", true)) +
+                                   ",\"NORMAL\":" + std::to_string(file.AddFloats(shape.normals, 3, "VEC3")) +
+                                   ",\"TEXCOORD_0\":" + std::to_string(file.AddFloats(shape.coordinates[0], 2, "VEC2")) +
+                                   ",\"TEXCOORD_1\":" + std::to_string(file.AddFloats(shape.coordinates[1], 2, "VEC2")) +
+                                   ",\"COLOR_0\":" + std::to_string(colors) + "}";
+    List primitives;
+    for (const auto& [material, indices] : shape.triangles)
+      primitives.Add("{\"attributes\":" + attributes + ",\"indices\":" + std::to_string(file.AddWhole(indices, 1, "SCALAR", 4)) +
+                     ",\"material\":" + std::to_string(firstMaterial + material) + "}");
+    meshOf.push_back(static_cast<int>(meshes.Add("{\"name\":" + Quote(input.name) + ",\"primitives\":" + primitives.All() + "}")));
+  }
+
+  List nodes, inside;
+  for (const GltfPlace& one : places) {
+    if (meshOf[one.model] < 0)
+      continue;
+    std::vector<float> matrix; // column by column
+    for (std::size_t column = 0; column < 4; ++column)
+      for (std::size_t row = 0; row < 4; ++row)
+        matrix.push_back(row < 3 ? one.place[row][column] : column == 3 ? 1.0f : 0.0f);
+    nodes.Add("{\"name\":" + Quote(models[one.model].name) + ",\"mesh\":" + std::to_string(meshOf[one.model]) + ",\"matrix\":" + Numbers(matrix) + "}");
+    inside.Add(std::to_string(inside.count));
+  }
+  const std::size_t root = nodes.Add("{\"name\":" + Quote(name) + ",\"children\":" + inside.All() + "}");
+  std::string json = "{\"asset\":{\"version\":\"2.0\",\"generator\":\"vexxed-files\"},\"scene\":0,\"scenes\":[{\"nodes\":[" + std::to_string(root) +
+                     "]}],\"nodes\":" + nodes.All();
+  for (const auto& [key, list] : {std::pair<const char*, const List&>{"meshes", meshes}, {"materials", materials}, {"images", images}, {"textures", textures}})
+    if (list.count > 0)
+      json += ",\"" + std::string(key) + "\":" + list.All();
+  if (textures.count > 0)
+    json += ",\"samplers\":[{\"magFilter\":9729,\"minFilter\":9987,\"wrapS\":10497,\"wrapT\":10497}]";
+  file.data.resize((file.data.size() + 3) & ~std::size_t{3});
+  json += ",\"accessors\":" + file.accessors.All() + ",\"bufferViews\":" + file.views.All() + ",\"buffers\":[{\"byteLength\":" + std::to_string(file.data.size()) + "}]}";
+  return Pack(json, file.data);
 }
 
 std::vector<std::string> NameBones(const std::string& model, std::size_t count) {

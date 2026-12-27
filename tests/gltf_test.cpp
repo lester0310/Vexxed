@@ -88,7 +88,50 @@ static Character MakeCharacter() {
   return character;
 }
 
+// A level with one fixed model in two places: a triangle in strips and another one that is stored by itself
+static void TestLevel() {
+  const auto number = [](Bytes& out, float value) {
+    const auto bits = std::bit_cast<std::uint32_t>(value);
+    for (int shift = 24; shift >= 0; shift -= 8)
+      out.push_back(static_cast<std::uint8_t>(bits >> shift));
+  };
+  Model model;
+  Model::Vertices& set = model.vertices.emplace_back();
+  for (const float value : {0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 3.0f, 0.0f})
+    number(set.positions, value);
+  set.normals = {0, 0, 64};
+  set.colors = {10, 20, 30, 40};
+  set.shortCoordinates[1] = true;
+  number(set.coordinates[0], 0.25f);
+  number(set.coordinates[0], 0.5f);
+  set.coordinates[1] = {2, 0, 0xFF, 0}; // 1 and -0.5
+  model.strips.emplace_back();
+  model.strips[0].commands = {0x98, 0, 3};
+  for (const std::uint8_t position : {0, 1, 2})
+    for (const std::uint8_t part : {position, std::uint8_t{0}, std::uint8_t{0}, std::uint8_t{0}, std::uint8_t{0}})
+      model.strips[0].commands.insert(model.strips[0].commands.end(), {0, part});
+  model.triangles.emplace_back();
+  model.triangles[0].corners[2].position = {7, 8, 9};
+  model.textureNames = {"data\\textures\\missing.tgax"};
+  model.materials.resize(1);
+  model.materials[0].layers.resize(1);
+  model.materials[0].layers[0].kind = MaterialSet::Layer::kLight;
+  model.materials[0].layers[0].texture = 0;
+  model.materials[0].layers[0].coordinates = 1;
+  Matrix moved = kNoChange;
+  moved[0][3] = 5;
+  const Glb file(MakeGltf("level", {{"wall", std::move(model), {}, {std::nullopt}}}, {{0, kNoChange}, {0, moved}}));
+  CHECK(file.Has("\"matrix\":[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]") && file.Has("\"matrix\":[1,0,0,0,0,1,0,0,0,0,1,0,5,0,0,1]"));
+  CHECK(file.Has("\"children\":[0,1]") && file.Has("\"scenes\":[{\"nodes\":[2]}]"));
+  const std::size_t positions = file.After("\"POSITION\":"), second = file.After("\"TEXCOORD_1\":"), indices = file.After("\"indices\":");
+  CHECK(file.Count(positions) == 6 && file.Count(indices) == 6 && file.Float(positions, 15) == 7 && file.Float(positions, 17) == 9);
+  CHECK(file.Float(second, 0) == 1 && file.Float(second, 1) == -0.5f && file.Float(file.After("\"TEXCOORD_0\":"), 1) == 0.5f);
+  CHECK(file.Float(file.After("\"NORMAL\":"), 2) == 1 && file.Whole(file.After("\"COLOR_0\":"), 0) == 0x281E140A);
+  CHECK(file.Has("\"extras\":{\"layers\":[[3,-1,1,1,1,1]]}")); // the picture could not be read
+}
+
 int main() {
+  TestLevel();
   const Character character = MakeCharacter();
   Texture red;
   red.width = red.height = 4;

@@ -1,10 +1,12 @@
 // Writes a character of the game as a binary glTF file (.glb), which Blender and other programs open: its shape, bones, weights,
-// facial expressions as shape keys, pictures and animations.
+// facial expressions as shape keys, pictures and animations. Or a level: its ground and the objects on it.
 #pragma once
 
 #include "files/animation.hpp"
 #include "files/character.hpp"
 #include "files/expression.hpp"
+#include "files/matrix.hpp"
+#include "files/model.hpp"
 #include "files/texture.hpp"
 
 #include <cstdint>
@@ -29,6 +31,23 @@ struct GltfCharacter {
 };
 
 std::vector<std::uint8_t> MakeGltf(const GltfCharacter& input);
+
+// A shape of a level, which can stand in several places. It has one of the two: a fixed model, or a character that does not move.
+struct GltfModel {
+  std::string name;
+  std::optional<Model> model;
+  std::optional<Character> character;
+  std::vector<std::optional<Texture>> textures; // as in GltfCharacter
+};
+struct GltfPlace {
+  std::size_t model = 0;
+  Matrix place = kNoChange;
+};
+
+// glTF knows only one picture for each material, and no baked light. The game's own layers are in the `extras` of each material:
+// "layers", a list of [kind, image or -1, texture coordinates, opacity, scale u, scale v], see MaterialSet::Layer. The colours of the
+// vertices are those of the game, where the opacity mixes the first two pictures.
+std::vector<std::uint8_t> MakeGltf(const std::string& name, const std::vector<GltfModel>& models, const std::vector<GltfPlace>& places);
 
 // The files of the game do not name Vexx's bones. These names follow from its hot points, such as "glove_left", and from where the
 // bones are. For any other model: bone_00 and so on.
