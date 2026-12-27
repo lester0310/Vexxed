@@ -51,8 +51,8 @@ read a second time, and all were right. That is a small sample, so expect some w
 | [Movies](progress/functions/movies.tsv) | 4 |  |  |  | 44 |
 | [Reading the game's files](progress/functions/files.tsv) |  |  |  |  | 184 |
 | [Drawing](progress/functions/drawing.tsv) | 234 | 33 |  |  | 640 |
-| [Levels, objects and machines](progress/functions/levels.tsv) | 561 | 148 |  |  | 684 |
-| **All 10,715 functions** | 3710 | 301 | 6 |  | 6698 |
+| [Levels, objects and machines](progress/functions/levels.tsv) | 562 | 147 |  |  | 684 |
+| **All 10,715 functions** | 3711 | 300 | 6 |  | 6698 |
 
 ### Vexx
 
@@ -197,7 +197,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 ### Levels, objects and machines
 
-49 of 68 files are finished.
+50 of 68 files are finished.
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
@@ -208,7 +208,6 @@ read a second time, and all were right. That is a small sample, so expect some w
 | `JinxedGame.cpp` | 31 | 7 |  |  | 39 |
 | `MachineConnection.cpp` | 19 | 1 |  |  | 1 |
 | `PlatformBehaviour.cpp` | 8 | 5 |  |  | 2 |
-| `ActorTypeInfo.cpp` | 19 | 1 |  |  | 9 |
 | `BounceBehaviour.cpp` | 4 | 2 |  |  |  |
 | `Region.cpp` | 23 | 4 |  |  | 6 |
 | `DamageBehaviour.cpp` | 3 | 3 |  |  | 1 |

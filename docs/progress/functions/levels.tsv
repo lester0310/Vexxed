@@ -544,7 +544,7 @@ replaced	260	CActorTypeInfo::RemoveReference	CActorTypeInfo::RemoveReference	cou
 replaced	216	CActorTypeInfo::LoadGeometry	LoadGeometry__14CActorTypeInfoFv	the port's own model loading
 ported	756	CActorTypeInfo::ParseVariables	CActorTypeInfo::ParseVariables	game/level_effects.cpp, files/level.cpp
 ported	596	CActorTypeInfo::ParseBounds	ParseBounds__14CActorTypeInfoFR15CTextFileParser	game/level_effects.cpp, files/level.cpp
-partly	1620	CActorTypeInfo::ParseAnimations	ParseAnimations__14CActorTypeInfoFR15CTextFileParser	level_effects.cpp ReadModes takes the first animation of a mode; choosing by FREQ only in creature code
+ported	1620	CActorTypeInfo::ParseAnimations	ParseAnimations__14CActorTypeInfoFR15CTextFileParser	level_effects.cpp ReadModes, creature_settings.cpp, vexx_settings.cpp; in the types looked at, only the idle mode of Cinema_Vexx has several animations, all with the same FREQ
 ported	384	CActorTypeInfo::ParseDefaultAnimationBlendValues	ParseDefaultAnimationBlendValues__14CActorTypeInfoFR15CTextFileParser	animation/transitions.cpp; used by vexx_animator.cpp and main.cpp PoseCreatures
 ported	1460	CActorTypeInfo::ParseTransitions	ParseTransitions__14CActorTypeInfoFR15CTextFileParser	animation/transitions.cpp; used by vexx_animator.cpp and main.cpp PoseCreatures
 ported	540	CActorTypeInfo::ParseMorphs	ParseMorphs__14CActorTypeInfoFR15CTextFileParser	files/expression_names.cpp, animation/face.cpp
