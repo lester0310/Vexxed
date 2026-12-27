@@ -597,7 +597,7 @@ generated	148	x_std::vector<P15CLinkEventState,Q25x_std29allocator<P15CLinkEvent
 generated	16	x_std::vector<P15CLinkEventState,Q25x_std29allocator<P15CLinkEventState>>::pop_back	pop_back__Q25x_std66vector<P15CLinkEventState,Q25x_std29allocator<P15CLinkEventState>>Fv	
 generated	112	x_std::vector<P10CLinkEvent,Q25x_std24allocator<P10CLinkEvent>>::push_back	push_back__Q25x_std56vector<P10CLinkEvent,Q25x_std24allocator<P10CLinkEvent>>FRCP10CLinkEvent	
 # NavData.cpp
-partly	716	CNavData::DoAStarPathfind	DoAStarPathfind__8CNavDataFiP6CActor	shortest way is there; missing: dearer links and links that are closed. Only Rex and the ring game ask
+ported	716	CNavData::DoAStarPathfind	DoAStarPathfind__8CNavDataFiP6CActor	the shortest way (Rex and the ring game ask); all links of the game are of type 0, so none is dearer or closed
 partly	260	CNavData::GoalDistEstimate	GoalDistEstimate__8CNavDataFP8CNavNode	shortest way is there; missing: dearer links and links that are closed. Only Rex and the ring game ask
 unneeded	320	CNavData::CanPathfindThruLink	CanPathfindThruLink__8CNavDataFiii	all 1005 links of the game are of the type 0: open both ways, never blocked
 replaced	196	CNavData::FillPathfindList	FillPathfindList__8CNavDataFPii	src/files/way_points.cpp (FindWay)

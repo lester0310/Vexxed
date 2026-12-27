@@ -40,19 +40,19 @@ read a second time, and all were right. That is a small sample, so expect some w
 | [Vexx](progress/functions/vexx.tsv) | 552 | 29 | 4 |  | 146 |
 | [Cameras](progress/functions/cameras.tsv) | 171 | 18 | 1 |  | 147 |
 | [Bosses](progress/functions/bosses.tsv) | 378 | 11 |  |  | 347 |
-| [Creatures](progress/functions/creatures.tsv) | 462 | 29 |  |  | 571 |
-| [Small games](progress/functions/small-games.tsv) | 90 | 7 | 1 |  | 64 |
+| [Creatures](progress/functions/creatures.tsv) | 463 | 28 |  |  | 571 |
+| [Small games](progress/functions/small-games.tsv) | 91 | 6 | 1 |  | 64 |
 | [Links: what reacts to what](progress/functions/links.tsv) | 494 | 16 |  |  | 184 |
 | [Collision](progress/functions/collision.tsv) | 59 | 7 |  |  | 107 |
 | [Animation and faces](progress/functions/animation.tsv) | 44 | 2 |  |  | 67 |
-| [Particles and trails](progress/functions/particles.tsv) | 445 | 6 |  |  | 302 |
-| [Sound](progress/functions/sound.tsv) | 62 | 16 |  |  | 147 |
+| [Particles and trails](progress/functions/particles.tsv) | 446 | 5 |  |  | 302 |
+| [Sound](progress/functions/sound.tsv) | 64 | 14 |  |  | 147 |
 | [Menus, display and saving](progress/functions/menus.tsv) | 128 | 6 |  |  | 348 |
 | [Movies](progress/functions/movies.tsv) | 4 |  |  |  | 44 |
 | [Reading the game's files](progress/functions/files.tsv) |  |  |  |  | 184 |
 | [Drawing](progress/functions/drawing.tsv) | 233 | 34 |  |  | 640 |
-| [Levels, objects and machines](progress/functions/levels.tsv) | 559 | 150 |  |  | 684 |
-| **All 10,715 functions** | 3681 | 331 | 6 |  | 6697 |
+| [Levels, objects and machines](progress/functions/levels.tsv) | 560 | 149 |  |  | 684 |
+| **All 10,715 functions** | 3687 | 325 | 6 |  | 6697 |
 
 ### Vexx
 
@@ -97,9 +97,9 @@ read a second time, and all were right. That is a small sample, so expect some w
 |---|---:|---:|---:|---:|---:|
 | `Creature.cpp` | 118 | 18 |  |  | 120 |
 | `Whisper.cpp` | 31 | 2 |  |  | 20 |
-| `NavData.cpp` | 5 | 3 |  |  | 21 |
 | `HobbleTrod.cpp` | 11 | 1 |  |  | 7 |
 | `Sliph.cpp` | 28 | 1 |  |  | 64 |
+| `NavData.cpp` | 6 | 2 |  |  | 21 |
 | `ShadowCreep.cpp` | 36 | 2 |  |  | 39 |
 | `BoulderDasher.cpp` | 22 | 1 |  |  | 19 |
 | `NavLink.cpp` | 3 | 1 |  |  | 8 |
@@ -110,7 +110,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `Referee.cpp` | 22 | 3 | 1 |  | 19 |
+| `Referee.cpp` | 23 | 2 | 1 |  | 19 |
 | `RingsGameReferee.cpp` | 18 | 2 |  |  | 7 |
 | `FallAwayGameReferee.cpp` | 13 | 2 |  |  | 9 |
 
@@ -148,25 +148,23 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 ### Particles and trails
 
-28 of 33 files are finished.
+29 of 33 files are finished.
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
 | `Particle.cpp` | 49 | 2 |  |  | 21 |
-| `SwooshSystem.cpp` | 23 | 1 |  |  | 5 |
 | `EmitSimple.cpp` | 5 | 1 |  |  | 7 |
 | `ParticleFormulaHandler.cpp` | 4 | 1 |  |  |  |
 | `Attachment.cpp` | 3 | 1 |  |  | 1 |
 
 ### Sound
 
-4 of 8 files are finished.
+5 of 8 files are finished.
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `AudioInstance.cpp` | 12 | 4 |  |  | 19 |
+| `AudioInstance.cpp` | 13 | 3 |  |  | 19 |
 | `Sounds.cpp` | 39 | 9 |  |  | 17 |
-| `SoundInfo.cpp` |  | 1 |  |  | 3 |
 | `SoundManager.cpp` | 8 | 2 |  |  | 7 |
 
 ### Menus, display and saving
@@ -208,7 +206,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `Actor.cpp` | 205 | 55 |  |  | 110 |
+| `Actor.cpp` | 206 | 54 |  |  | 110 |
 | `Level.cpp` | 68 | 18 |  |  | 86 |
 | `Game.cpp` | 22 | 31 |  |  | 73 |
 | `JinxedLevel.cpp` | 1 | 7 |  |  | 10 |

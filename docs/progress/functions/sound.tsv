@@ -15,7 +15,7 @@ replaced	644	AudioInstance::AudioInstance	__ct__13AudioInstanceFiPv	SoundPlayer:
 replaced	940	AudioInstance::Destroy	Destroy__13AudioInstanceFb	SoundPlayer::Entry
 generated	252	AudioInstance::~AudioInstance	__dt__13AudioInstanceFv	
 ported	776	AudioInstance::Play	Play__13AudioInstanceFib	src/audio/sound_player.cpp
-partly	4040	AudioInstance::StartPlayback	StartPlayback__13AudioInstanceFb	src/audio/sound_player.cpp; not: the delay before a single sound, and lists of the types 135 and 138
+ported	4040	AudioInstance::StartPlayback	StartPlayback__13AudioInstanceFb	src/audio/sound_player.cpp; no single sound of the game has a delay, and lists of the types 135 and 138 do nothing
 ported	536	AudioInstance::ResumePlayback	ResumePlayback__13AudioInstanceFv	src/audio/sound_player.cpp Hold; lists of the types 135 and 138 are not there: nothing plays the only one
 ported	496	AudioInstance::PausePlayback	PausePlayback__13AudioInstanceFv	src/audio/sound_player.cpp Hold; lists of the types 135 and 138 are not there: nothing plays the only one
 ported	808	AudioInstance::StopPlayback	StopPlayback__13AudioInstanceFfb	src/audio/sound_player.cpp
@@ -143,7 +143,7 @@ ported	68	CMicrophone::CMicrophone	__ct__11CMicrophoneFPCcPCcPCc	Listener in src
 generated	48	CMicrophone::~CMicrophone	__dt__11CMicrophoneFv	
 ported	68	CMicrophone::Initialize	Initialize__11CMicrophoneFv	Listener in src/audio/level_sounds.cpp
 # SoundInfo.cpp
-partly	408	CSoundInfo::Parse	CSoundInfo::Parse	src/audio/level_sounds.cpp NumberOf; V=condition,value is not read
+ported	408	CSoundInfo::Parse	CSoundInfo::Parse	src/audio/level_sounds.cpp NumberOf and ReadConditions
 replaced	80	CSoundInfo::CSoundInfo	__ct__10CSoundInfoFv	
 small	32	CSoundInfo::SetPosition	SetPosition__10CSoundInfoFRC7vector3	
 replaced	120	CSoundInfo::Copy	Copy__10CSoundInfoFRC10CSoundInfo	

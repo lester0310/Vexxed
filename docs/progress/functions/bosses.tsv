@@ -354,7 +354,7 @@ ported	664	Bosses::CNormalYabu1::Begin	Begin__Q36Bosses12CNormalYabu118CYabuSmal
 ported	316	Bosses::CNormalYabu1::CNormalYabu1	__ct__Q26Bosses12CNormalYabu1FPCcPCcPCc	src/creatures/creature_yabu.cpp
 ported	336	Bosses::CNormalYabu1::Begin	Begin__Q26Bosses12CNormalYabu1Fv	src/creatures/creature_yabu.cpp
 ported	292	Bosses::CNormalYabu1::Update	Update__Q26Bosses12CNormalYabu1Ff	src/creatures/creature_yabu.cpp
-partly	496	Bosses::CNormalYabu1::HandleHey	HandleHey__Q26Bosses12CNormalYabu1FR6CActorP6CActorPCcf	missing: the saved value 127 (the fight has begun); skipping a scene does not place Vexx
+partly	496	Bosses::CNormalYabu1::HandleHey	HandleHey__Q26Bosses12CNormalYabu1FR6CActorP6CActorPCcf	skipping a scene does not place Vexx
 ported	420	Bosses::CNormalYabu1::TransformIntoMonsterYabu	TransformIntoMonsterYabu__Q26Bosses12CNormalYabu1Fv	src/main.cpp (ShowMonster)
 ported	220	Bosses::CNormalYabu1::AdvanceReappearMode	AdvanceReappearMode__Q26Bosses12CNormalYabu1Ff	src/creatures/creature_yabu.cpp
 ported	1512	Bosses::CMonsterYabu::CMonsterYabu	__ct__Q26Bosses12CMonsterYabuFPCcPCcPCc	src/creatures/creature_monster.cpp

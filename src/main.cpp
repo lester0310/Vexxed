@@ -1649,6 +1649,9 @@ void LoadSmallGame(vexxed::GameFiles& files, TextureCache& cache, Scene& scene) 
   if (!scene.links || !scene.reactions || !scene.vexx)
     return;
   using vexxed::MiniGame;
+  constexpr char kSavedGame[] = "data\\history\\game.hst";
+  constexpr int kPlaysSmallGame = 128; // CMiniGameReferee::Begin: the pause menu does not let him warp away then
+  scene.reactions->Links().SetSaved(kSavedGame, kPlaysSmallGame, 0);
   const std::string values = MiniGame::kValues;
   const int rounds = scene.reactions->Links().Saved(values, MiniGame::kRounds);
   std::optional<Scene::SmallGame> game;
@@ -1668,6 +1671,7 @@ void LoadSmallGame(vexxed::GameFiles& files, TextureCache& cache, Scene& scene) 
     return;
   }
   scene.smallGame = std::move(game);
+  scene.reactions->Links().SetSaved(kSavedGame, kPlaysSmallGame, 1);
   scene.smallGame->animators.resize(scene.smallGame->Rules().CountShadows());
   scene.smallGame->postures.resize(scene.smallGame->animators.size());
   scene.smallGame->first = scene.levelCharacters.size();

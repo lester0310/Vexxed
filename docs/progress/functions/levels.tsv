@@ -52,7 +52,7 @@ partly	2408	CActor::Move	Move__6CActorFRC7vector3R10CCollisionR18CCollisionRespo
 partly	600	CActor::GetShoved	GetShoved__6CActorFRC7vector3P6CActorPC7vector3	main.cpp: only Vexx is shoved and crushed (Vexx::Shove), not creatures and objects
 partly	6652	CActor::Turn	Turn__6CActorFPC10quaternionPC7radian3P18CCollisionSubspaceiP10CCollisionPi	level_machines.cpp, platform.cpp; Vexx turns with it, but nothing stops an object that turns into something
 partly	1472	CActor::Scale	Scale__6CActorFRC7vector3iP10CCollision	the size changes, and Vexx is pushed out like out of all solid things; other objects are not
-partly	1576	CActor::CheckForSpecialRegionConsiderations	CheckForSpecialRegionConsiderations__6CActorFRC7vector3PCPC6CActorPCPC6CActor	vexx_swimming.cpp, creature.cpp; other objects do not float, sink or make splashes in water
+ported	1576	CActor::CheckForSpecialRegionConsiderations	CheckForSpecialRegionConsiderations__6CActorFRC7vector3PCPC6CActorPCPC6CActor	vexx_swimming.cpp, creature.cpp; objects float only with a density, and no loose object of the levels has one
 partly	532	EstimateDepth	EstimateDepth__FRC7vector3PCPC6CActorPCPC6CActor	vexx_swimming.cpp, creature.cpp; other objects do not float, sink or make splashes in water
 ported	1200	CActor::CheckRegions	CheckRegions__6CActorFR18CCollisionSubspace	level_links.cpp UpdateRegions, UpdateVisits; for all objects that ask for it
 ported	240	CActor::UpdateChildren	UpdateChildren__6CActorFf	game/level_links.cpp
@@ -63,7 +63,7 @@ ported	892	DrawShadowAsMesh	DrawShadowAsMesh__FRC6CActorP9CGeometryRC7vector3PC1
 ported	544	CActor::RenderShadow	RenderShadow__6CActorFf	game/shadows.cpp, spot_shadows.cpp
 ported	348	CActor::RenderMatrix	RenderMatrix__6CActorCFR7matrix4	game/shadows.cpp, spot_shadows.cpp
 replaced	272	CActor::RenderChildren	RenderChildren__6CActorFv	members of LevelLinks and of the level
-partly	6636	CActor::ParseProperty	ParseProperty__6CActorFR15CTextFileParser	level_effects.cpp, level_links.cpp; not read: a_ndd, a_mdd (fading by distance), a_rnf (5 uses of 2), MinDamage, au_f
+partly	6636	CActor::ParseProperty	ParseProperty__6CActorFR15CTextFileParser	level_effects.cpp, level_links.cpp; a_ndd, a_mdd (most things fade out 25 to 50 m away) are left out on purpose, they save the console time; not read: a_rnf (5 uses of 2), MinDamage, au_f
 partly	1448	CActor::FindPartCollisionToActor	FindPartCollisionToActor__6CActorCFR10CCollisioniiiRC6CActorRC7vector3	solid_world.cpp HitObject: Vexx, creatures and loose balls hit boxes and balls; moved objects do not hit others with theirs
 partly	612	CActor::FindClosestBlockingPartCollisionToActor	FindClosestBlockingPartCollisionToActor__6CActorCFR10CCollisionRC6CActorRC7vector3	solid_world.cpp HitObject: Vexx, creatures and loose balls hit boxes and balls; moved objects do not hit others with theirs
 ported	424	CActor::EndFollowingParticles	EndFollowingParticles__6CActorFv	src/video/level_reactions.cpp (EndEffects), by LevelLinks::Output::EndFollowing

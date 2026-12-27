@@ -1207,8 +1207,12 @@ void LevelLinks::Apply(std::size_t self, const LinkEvent& event, std::size_t tar
       }
     return Handle(target, trigger);
   }
-  if (event.kind == EventKind::Hey)
+  if (event.kind == EventKind::Hey) {
+    constexpr int kFightsBoss = 127; // CNormalYabu1::HandleHey; the links of the other bosses set it themselves
+    if (SameName(parameters.Text("m"), "BossFightTriggered"))
+      SetSaved("data\\history\\game.hst", kFightsBoss, 1);
     return m_output->Say(target, parameters.Text("m"));
+  }
   if (event.kind == EventKind::SoundProcess) { // CLinkEventToProcessSound: the camera dives, or comes out of the water
     const int source = parameters.Integer("fnc") - 1; // CEventValue: M1 to M5 of the calculator instead of `V`
     const bool isCalculated = source >= 0 && source < 5;

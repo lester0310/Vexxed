@@ -78,7 +78,7 @@ generated	44	_GLOBAL__I_JinxedMiniGameAI_cpp	_GLOBAL__I_JinxedMiniGameAI_cpp
 # Referee.cpp
 ported	244	MiniGame::CMiniGameReferee::CMiniGameReferee	__ct__Q28MiniGame16CMiniGameRefereeFUi	src/game/mini_game.cpp
 ported	1424	MiniGame::CMiniGameReferee::Setup	Setup__Q28MiniGame16CMiniGameRefereeFv	src/game/ring_game.cpp, src/game/tile_game.cpp Find
-partly	396	MiniGame::CMiniGameReferee::Begin	Begin__Q28MiniGame16CMiniGameRefereeFv	mini_game.cpp: does not set the value 128 of the game, "a small game runs"; controllers are not looked for
+ported	396	MiniGame::CMiniGameReferee::Begin	Begin__Q28MiniGame16CMiniGameRefereeFv	src/game/mini_game.cpp, src/main.cpp LoadSmallGame
 partly	536	MiniGame::CMiniGameReferee::Update	Update__Q28MiniGame16CMiniGameRefereeFf	mini_game.cpp: the original clears the time that Vexx is stunned (m_hitStunLeft) every frame; not found here
 ported	228	MiniGame::CMiniGameReferee::Render	Render__Q28MiniGame16CMiniGameRefereeFv	src/main.cpp PlacePoints
 ported	316	MiniGame::CMiniGameReferee::AssignRanks	AssignRanks__Q28MiniGame16CMiniGameRefereeFv	src/game/mini_game.cpp

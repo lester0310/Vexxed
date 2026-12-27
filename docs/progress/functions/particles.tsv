@@ -766,7 +766,7 @@ ported	400	CSwoosh::DropInNewPoint	DropInNewPoint__7CSwooshFfRC7vector3fRC7vecto
 ported	656	CSwoosh::DropInNewPoint2	DropInNewPoint2__7CSwooshFfRC7vector3fRC7vector3RC7vector3fRC7vector3	src/particles/trail.cpp
 ported	300	CSwoosh::Advance	Advance__7CSwooshFf	src/particles/trail.cpp
 ported	604	CSwoosh::InitShapes	InitShapes__7CSwooshFv	src/particles/trail.cpp
-partly	1472	CSwoosh::RotateShape	RotateShape__7CSwooshFR8CPosType	the original turns the shape only for angles above 0; the port also for those below
+ported	1472	CSwoosh::RotateShape	RotateShape__7CSwooshFR8CPosType	src/particles/trail.cpp
 ported	544	CSwoosh::AdvanceSegments	AdvanceSegments__7CSwooshFf	src/particles/trail.cpp
 ported	552	CSwoosh::Render	Render__7CSwooshFv	src/particles/trail.cpp
 ported	756	CSwoosh::RenderEdge	RenderEdge__7CSwooshFR18CRenderSwooshPointRC8CPosTypeRC8CPosTypeUii	src/particles/trail.cpp
