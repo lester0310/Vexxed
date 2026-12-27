@@ -676,6 +676,25 @@ static void TestCarriedHour() {
   CHECK(scene.day == 0.75f && scene.links->Saved("data\\game.hst", 67) == 750);
 }
 
+// Links hear when Vexx goes to another level, and when he comes out of a rift.
+static void TestLeaving() {
+  Scene scene;
+  const auto hear = [](int bits, int item) {
+    return LinkOf(Cause("Level.", {Value("an", bits)}), {Event("Hist", {Words("hstf", "$\\Data\\Game.hst"), Value("itm", item), Value("val", 1)})});
+  };
+  scene.Add({hear(2048, 1), hear(32, 2), hear(4, 3)});
+  scene.links = std::make_unique<LevelLinks>(scene.level);
+  scene.links->ComeOutOfRift();
+  for (int i = 0; i < 3; ++i)
+    scene.Step();
+  const auto saved = [&](int item) { return scene.links->Saved("data\\game.hst", item); };
+  CHECK(saved(1) == 0 && saved(2) == 0 && saved(3) == 1);
+  scene.links->Leave(LevelLinks::kLeaves, scene.log);
+  CHECK(saved(1) == 1 && saved(2) == 0);
+  scene.links->Leave(LevelLinks::kLeavesThroughRift, scene.log);
+  CHECK(saved(2) == 1);
+}
+
 // A medallion at the back of a monster, and a wheel that turns by itself
 static void TestJoints() {
   Scene scene;
@@ -710,6 +729,7 @@ int main() {
   TestFormulas();
   TestCombo();
   TestCarriedHour();
+  TestLeaving();
   TestVisits();
   TestDoors();
   TestSetupAndNames();

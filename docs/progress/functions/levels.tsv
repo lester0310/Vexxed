@@ -768,7 +768,7 @@ partly	264	CGame::RemoveDeadLevels	RemoveDeadLevels__5CGameFv	main.cpp keeps one
 partly	312	CGame::RemoveEmptyLevels	RemoveEmptyLevels__5CGameFv	main.cpp, menus.cpp; only menus lie on top of a level; an interior replaces the world instead of lying on it
 partly	952	CGame::Update	Update__5CGameFf	main.cpp updates level and menu; levels below do not run on (allowed by a flag in the original)
 replaced	548	CGame::DoUpdate	DoUpdate__5CGameFv	main.cpp
-missing	548	CGame::TriggerCausesForLevelsFinishedLoading	TriggerCausesForLevelsFinishedLoading__5CGameFv	tells links that a level is ready in memory (cause Level. 64)
+unneeded	548	CGame::TriggerCausesForLevelsFinishedLoading	TriggerCausesForLevelsFinishedLoading__5CGameFv	no level waits for the bits 64 and 128
 partly	344	CGame::RestartLevel	RestartLevel__5CGameFPCc	main.cpp GoToLevel; "begin this level again" goes through the usual loading, not checked for a chosen entrance
 replaced	396	CGame::Render	Render__5CGameFv	main.cpp
 replaced	552	CGame::GetDataFileName	GetDataFileName__5CGameCFPCcPc	files/game_files.cpp
@@ -960,7 +960,7 @@ replaced	196	CJinxedGame::UpdateLoadingScreen	CJinxedGame::UpdateLoadingScreen	m
 missing	484	CJinxedGame::HandleChangeInConnectedControllers	HandleChangeInConnectedControllers__11CJinxedGameFUiUi	a controller that is pulled out opens the pause menu or a warning
 ported	236	CJinxedGame::PauseScreenActive	PauseScreenActive__11CJinxedGameFv	menu/menus.cpp IsOpen
 replaced	364	CJinxedGame::ReplacementFont	ReplacementFont__11CJinxedGameCFPCcPc	files/font.cpp uses the game's usual font
-missing	360	CJinxedGame::HandleChangeInTopMostGameLevel	HandleChangeInTopMostGameLevel__11CJinxedGameFv	tells the worlds below that another level is in front now (cause Level. 2048)
+ported	360	CJinxedGame::HandleChangeInTopMostGameLevel	HandleChangeInTopMostGameLevel__11CJinxedGameFv	game/level_links.cpp: Leave
 replaced	300	CJinxedGame::RemoveAllGameLevelsExceptHub	RemoveAllGameLevelsExceptHub__11CJinxedGameFv	the port always loads levels new
 replaced	296	CJinxedGame::NextFrameResetAllGameLevelsExceptHub	NextFrameResetAllGameLevelsExceptHub__11CJinxedGameFv	the port always loads levels new
 replaced	336	CJinxedGame::ResetAllGameLevelsExceptHub	ResetAllGameLevelsExceptHub__11CJinxedGameFv	the port always loads levels new

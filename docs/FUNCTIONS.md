@@ -50,9 +50,9 @@ read a second time, and all were right. That is a small sample, so expect some w
 | [Menus, display and saving](progress/functions/menus.tsv) | 123 | 10 | 8 |  | 341 |
 | [Movies](progress/functions/movies.tsv) | 4 |  | 2 | 10 | 32 |
 | [Reading the game's files](progress/functions/files.tsv) |  |  |  |  | 184 |
-| [Drawing](progress/functions/drawing.tsv) | 224 | 48 | 13 |  | 622 |
-| [Levels, objects and machines](progress/functions/levels.tsv) | 469 | 238 | 27 |  | 659 |
-| **All 10,715 functions** | 3441 | 542 | 148 | 17 | 6567 |
+| [Drawing](progress/functions/drawing.tsv) | 225 | 48 | 12 |  | 622 |
+| [Levels, objects and machines](progress/functions/levels.tsv) | 470 | 238 | 25 |  | 660 |
+| **All 10,715 functions** | 3443 | 542 | 145 | 17 | 6568 |
 
 ### Vexx
 
@@ -229,7 +229,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `Portal.cpp` | 11 | 19 | 1 |  | 40 |
+| `Portal.cpp` | 12 | 19 |  |  | 40 |
 | `render_stage.cpp` | 2 | 1 |  |  |  |
 | `DynamicMeshBase.cpp` | 21 | 10 | 1 |  | 15 |
 | `ShimmerEffectPS2.cpp` |  |  | 5 |  | 1 |
@@ -255,10 +255,10 @@ read a second time, and all were right. That is a small sample, so expect some w
 | `MachineConnection.cpp` | 5 | 13 | 2 |  | 1 |
 | `Level.cpp` | 65 | 25 |  |  | 82 |
 | `Region.cpp` | 21 | 6 |  |  | 6 |
-| `Game.cpp` | 21 | 31 | 3 |  | 71 |
+| `Game.cpp` | 21 | 31 | 2 |  | 72 |
 | `ActorTypeInfo.cpp` | 16 | 4 |  |  | 9 |
 | `MoveBehaviour.cpp` | 3 | 3 |  |  | 4 |
-| `JinxedGame.cpp` | 28 | 8 | 4 |  | 37 |
+| `JinxedGame.cpp` | 29 | 8 | 3 |  | 37 |
 | `BounceBehaviour.cpp` | 3 | 3 |  |  |  |
 | `JinxedLevel.cpp` | 1 | 7 |  |  | 10 |
 | `AutoSpin.cpp` |  | 4 |  |  | 1 |

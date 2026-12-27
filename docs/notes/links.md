@@ -485,7 +485,7 @@ These rules come from `PlatformBehaviour.cpp`, `ScreenShake.cpp` and `scene_part
 
 | | |
 |---|---|
-| Causes | `Setup`, `Level.` (only 512 and 1024), `UpSt` 1 (once), `Time`, `Entered`, `Exited`, `Collided`, `Embarked by`, `Disembarked by`, `Name`, `Timer expired`, `Counter`, `History`, `Todr`, `Tod`, `Sound`, `ModeChange`, `Turned on`, `Turned off`, `Was reset`, `PathArrive`, `PathDepart`, `Held`, `Released`, `CoBu`, `Vmsg` |
+| Causes | `Setup`, `Level.` (not 64 and 128), `UpSt` 1 (once), `Time`, `Entered`, `Exited`, `Collided`, `Embarked by`, `Disembarked by`, `Name`, `Timer expired`, `Counter`, `History`, `Todr`, `Tod`, `Sound`, `ModeChange`, `Turned on`, `Turned off`, `Was reset`, `PathArrive`, `PathDepart`, `Held`, `Released`, `CoBu`, `Vmsg` |
 | Regions | Box, sphere, cylinder, and `MergeRegion` with parts and holes |
 | Events | `SpawnParticle`, `Play sound`, `Name.`, `Hide`, `Unhide`, `Turn visible`, `Turn invisible`, `Turn on collision` and off, `Set` (64 drawn, 128 solid), `Turn on`, `Turn off`, `Remove`, `Reset`, `Change mode`, `ChCh` (place, angles, spin, size, opacity), `CounterE`, `Timer`, `Stop timer`, `Hist`, `InstV.`, `MergeRegion`, `Level` (`Do` 1 and 0x80), `Screen flash`, `Path`, `CoCh`, `DiscCh`, `MachConn` (without rods), `Move`, `Turn`, `Hold`, `Release`, and those of [scenes](scenes.md): `Camera`, `jmsg`, `jhud`, `Controller` |
 | Conditions | History, counter, channel (`lc_ch`), mode, time of day, value of the instance |
@@ -493,7 +493,8 @@ These rules come from `PlatformBehaviour.cpp`, `ScreenShake.cpp` and `scene_part
 All others are ignored. Rules that were found on the way:
 
 - **`Level.`** bits (`jinxed_level.cpp`, `jinxed_game.cpp`): 64 it is loaded, 128 it waits in the background, 512 Vexx is there, 1024
-  the camera is there, 2048 another level is on top.
+  the camera is there, 2048 another level is on top. A rift: 8 Vexx has left through it, 16 the camera, 32 both; 1, 2 and 4 the same in the level where
+  he comes out.
 - **A region** looks at one point, the position of Vexx. He first leaves the old ones and then enters the new ones. A region that is hidden
   or off does not notice him; when it comes back, he enters it again.
 - **Doors.** A door is usually an invisible box: `Entered` starts a `Screen flash` that turns the picture black, and half a second later

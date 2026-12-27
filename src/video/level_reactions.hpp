@@ -140,6 +140,7 @@ public:
   }
   void SetCreatureMode(std::size_t object, std::string_view mode) { m_links.SetCreatureMode(object, mode, *this); }
   void Tell(std::size_t object, const LinkTrigger& trigger) { m_links.Tell(object, trigger, *this); }
+  void Leave(std::uint32_t bits) { m_links.Leave(bits, *this); } // LevelLinks::kLeaves…
   void ChangeVexxMode(std::string_view from, std::string_view to) { m_links.ChangeVexxMode(from, to, *this); }
   void HappenToVexx(const LinkEvent& event) { m_links.HappenToVexx(event, *this); }
   bool Use(const Vector& position, const Vector& forward) { return m_links.Use(position, forward, *this); }

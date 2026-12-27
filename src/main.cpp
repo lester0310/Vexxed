@@ -4097,7 +4097,9 @@ vexxed::CameraControls BenchmarkControls(long frame) {
 }
 
 // Loads the level behind a door, and changes the options to it. Returns nothing, and a message in `error`, if that fails.
-std::unique_ptr<Scene> GoThrough(const Scene::Door& door, Options& options, const Scene& before, std::string& error) {
+std::unique_ptr<Scene> GoThrough(const Scene::Door& door, Options& options, Scene& before, std::string& error) {
+  if (before.reactions)
+    before.reactions->Leave(vexxed::LevelLinks::kLeaves);
   Options changed = options;
   if (!door.level.empty()) {
     changed.level = door.level;
@@ -4196,6 +4198,8 @@ std::unique_ptr<Scene> GoThroughRift(const Scene::Door& door, Options& options, 
   auto next = std::move(behind.scene);
   options = std::move(*behind.options);
 
+  before.reactions->Leave(LevelLinks::kLeavesThroughRift);
+  next->reactions->Links().ComeOutOfRift();
   auto values = before.reactions->Links().Saved(); // they may have changed since it was loaded
   next->hub.Prepare(options.level, values);
   for (const auto& [key, value] : values)
@@ -4556,6 +4560,11 @@ int main(int argc, char* argv[]) {
       }
     }
     if (const auto world = menus ? menus->TakeWorld() : std::nullopt) {
+      if (scene.reactions && scene.vexx && !scene.menus) {
+        scene.reactions->ShareSaved(menus->saved);
+        scene.reactions->Leave(vexxed::LevelLinks::kLeaves);
+        menus->saved = scene.reactions->Links().Saved();
+      }
       const bool isPlace = !world->level.empty(), isBackground = world->level.find("\\frontend\\") != std::string::npos;
       Options changed = options;
       changed.level = world->level;

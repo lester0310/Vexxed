@@ -440,6 +440,12 @@ void LevelLinks::Update(float seconds, const Visitor* vexx, float day, Output& o
     entered.bits = m_updates == 1 ? 512 : 1024;
     HandleForAll(entered);
   }
+  if (m_updates == 1 && std::exchange(m_comesOutOfRift, false)) { // TriggerCausesDueToActorCrossing: Vexx, the camera, and both
+    LinkTrigger crossed;
+    crossed.kind = CauseKind::Level;
+    crossed.bits = 1 | 2 | 4;
+    HandleForAll(crossed);
+  }
   m_updates = std::min(m_updates + 1, 3);
   UpdateDay();
   UpdateButtons();
@@ -548,6 +554,14 @@ void LevelLinks::SetCreatureMode(std::size_t object, std::string_view mode, Outp
   m_objects[object].loop = 1;
   m_output->SetMode(object, *found);
   Handle(object, trigger);
+}
+
+// TriggerCausesDueToActorCrossing, HandleChangeInTopMostGameLevel
+void LevelLinks::Leave(std::uint32_t bits, Output& output) {
+  LinkTrigger left;
+  left.kind = CauseKind::Level;
+  left.bits = bits;
+  TellAll(left, output);
 }
 
 void LevelLinks::Tell(std::size_t object, const LinkTrigger& trigger, Output& output) {

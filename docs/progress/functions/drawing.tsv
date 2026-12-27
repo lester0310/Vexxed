@@ -489,7 +489,7 @@ ported	372	CPortal::InFrontOfPortal	InFrontOfPortal__7CPortalFRC7vector3f	src/ga
 partly	296	CPortal::AddActorToMonitor	AddActorToMonitor__7CPortalFP6CActorf	src/game/portals.cpp; only Vexx and the camera, not other objects
 partly	268	CPortal::UpdateNearbyActors	UpdateNearbyActors__7CPortalFf	src/game/portals.cpp; only Vexx and the camera, not other objects
 ported	1140	CPortal::MoveActorThroughPortal	MoveActorThroughPortal__7CPortalFP6CActor	GoThroughRift in src/main.cpp; for Vexx and the camera
-missing	296	CPortal::TriggerCausesDueToActorCrossing	TriggerCausesDueToActorCrossing__7CPortalFP6CActor	cause `Level.` for going through a portal (bits 8, 16, 32)
+ported	296	CPortal::TriggerCausesDueToActorCrossing	TriggerCausesDueToActorCrossing__7CPortalFP6CActor	game/level_links.cpp: Leave, ComeOutOfRift
 ported	1316	CPortalManagerHelper::Render	Render__20CPortalManagerHelperFR7CCamera	the nearest rift only: src/video/rift.cpp, src/main.cpp
 replaced	400	CPortalManagerHelper::RadixSort	RadixSort__20CPortalManagerHelperFRQ25x_std54vector<10SortObject,Q25x_std23allocator<10SortObject>>	the port only looks for the nearest rift
 small	12	CPortal::dynamic_cast_info	dynamic_cast_info__7CPortalCFv	

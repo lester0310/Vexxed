@@ -191,6 +191,11 @@ public:
   // Where the player holds the stick, from -1 to 1. Only objects that have the controller feel it, such as a sundial.
   void SetStick(float right, float forward) { m_stick = {right, forward}; }
   // The part of the day from 0 to 1, if a link has changed it since the last time
+  // Bits of the cause "Level.", besides those that Update sends by itself. Vexx is on his way to another level:
+  static constexpr std::uint32_t kLeaves = 2048, kLeavesThroughRift = 2048 | 8 | 16 | 32;
+  void Leave(std::uint32_t bits, Output& output);
+  // He has come out of a rift. The links hear it with the next Update.
+  void ComeOutOfRift() { m_comesOutOfRift = true; }
   std::optional<float> TakeDay() { return std::exchange(m_newDay, std::nullopt); }
   // Tells all objects, for example that a movie has ended (VideoStream)
   void TellAll(const LinkTrigger& trigger, Output& output);
@@ -578,6 +583,7 @@ private:
   std::array<float, 10> m_calculator{}; // M1 to M10
   std::minstd_rand m_random;
   int m_updates = 0;
+  bool m_comesOutOfRift = false;
   std::array<float, 2> m_stick{};
   std::optional<float> m_newDay;
   float m_day = 0.5f;
