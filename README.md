@@ -7,7 +7,7 @@
 *A native port of **Vexx** for Windows, Linux and macOS*
 
 ![Status](https://img.shields.io/badge/Status-Early%20development-orange?style=flat-square)
-![Progress](https://img.shields.io/badge/Tasks%20done-20%20%2F%2051-d29922?style=flat-square)
+![Progress](https://img.shields.io/badge/Tasks%20done-22%20%2F%2066-d29922?style=flat-square)
 ![Playable](https://img.shields.io/badge/Playable-First%20level-d29922?style=flat-square)
 ![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20Linux%20%7C%20macOS-6a5acd?style=flat-square)
 ![Language](https://img.shields.io/badge/Language-C%2B%2B20-00599c?style=flat-square&logo=cplusplus&logoColor=white)
@@ -37,14 +37,15 @@
 | What works | What is still missing |
 |---|---|
 | Title, menus, options with graphics settings, inventory, saved games and all five movies | A window to choose the disc image, and a menu to change the controls |
-| Vexx's moves and attacks, the fire of his claws, and his three powers: stone, wings and swimming | The first-person view, and carrying things |
-| All ordinary enemies, the dog Rex, the Sumo and all three forms of Yabu | The boss of the mummy arena. Nobody has won against the Sumo and Yabu without help yet |
-| Doors, lifts, machines, sundials, scenes, and nearly all cameras of the levels | Some machines, platforms that tilt, and currents in water |
+| Vexx's moves and attacks, the fire of his claws, and his three powers: stone, wings and swimming | The first-person view, carrying and pushing things |
+| All ordinary enemies, the dog Rex, the Sumo and all three forms of Yabu | The Mummy and the first Sumo. Nobody has won against the Sumo and Yabu without help yet |
+| Doors, lifts, machines, sundials, scenes, and nearly all cameras of the levels | Some machines, and solid objects with a simple shape, such as benches and urns |
 | The Hall of Heroes, where the next heart is chosen, and the rifts to all worlds | The end with 60 hearts was not tried |
 | Both kinds of small games, falling tiles and rings | The two hard ones were not won yet |
 | Music, sounds and speech in five languages; day and night, fog, shadows, particles | Music of the night |
 
-[What is ported, and what is not](docs/PORTING-PROGRESS.md) lists every part.
+[What is ported, and what is not](docs/PORTING-PROGRESS.md) lists every part, and [the plan](docs/notes/next-steps.md) says what comes next: every function of the
+original game that is still open, file by file.
 
 > [!NOTE]
 > This repository contains **no game assets**: no levels, models, textures, music or movies. To play, you
@@ -260,8 +261,10 @@ The extracted files belong to the game's owners. Do not share them or add them t
 | `docs/dashboard.html` | Progress dashboard (generated) |
 | `docs/progress/tasks.toml` | The port's milestones and tasks |
 | `docs/PORTING-PROGRESS.md` | What is ported from the original code and what is not, part by part |
-| `docs/notes/` | Findings and plans, such as the original's cheats and the first trial with the game's code |
-| `tools/` | Dashboard generator, a comparison of the speed of the original code and the port, and a count of the game code that compiles for 64-bit computers |
+| `docs/FUNCTIONS.md`, `docs/progress/functions/` | Every function of the original game, and what the port has of it |
+| `docs/notes/next-steps.md` | The plan: in which order the rest is ported |
+| `docs/notes/` | Findings, such as the original's cheats and the first trial with the game's code |
+| `tools/` | Dashboard generator, the list of functions, a comparison of the speed of the original code and the port, and a count of the game code that compiles for 64-bit computers |
 | `tests/` | Tests of the port and of the dashboard |
 | `.github/workflows/` | Automatic builds for Windows, Linux and macOS |
 
@@ -278,12 +281,13 @@ Updated 2026-12-27, from [`tasks.toml`](docs/progress/tasks.toml):
 | # | Milestone | Goal | Tasks done |
 |---:|---|---|---:|
 | 1 | Project setup | A window opens on Windows, Linux and macOS. | 5 / 7 |
-| 2 | Write the game code for modern computers | The port has its own clean and fast version of the game's code, and it plays like the original. | 5 / 8 |
+| 2 | Prepare the game code | The original code is complete, and what the port makes of it can be compared and measured. | 7 / 7 |
 | 3 | Read the game's files | The game loads its files from a disc image that the player chooses. | 2 / 4 |
 | 4 | Title screen | The game starts and shows its title screen and menus. | 0 / 4 |
-| 5 | **First level playable** (now) | One level can be played from start to finish. | 7 / 16 |
-| 6 | The whole game | The game can be finished, with sound, saves and movies. | 1 / 7 |
-| 7 | Polish and release | Anyone can download it and play. | 0 / 5 |
+| 5 | First level playable | One level can be played from start to finish. | 7 / 16 |
+| 6 | **Port every function** (now) | The port does everything that the original's code does, file by file. | 0 / 15 |
+| 7 | The whole game | The game can be finished, with sound, saves and movies. | 1 / 8 |
+| 8 | Polish and release | Anyone can download it and play. | 0 / 5 |
 
 A task counts only when all of it is finished. The [list of functions](docs/FUNCTIONS.md) shows more. Of 5,320 functions of the original game that a port needs,
 **4,155 are written or replaced, 645 are partly written, 503 are missing, and 17 were not checked yet**.

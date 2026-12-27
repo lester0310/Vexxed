@@ -58,6 +58,22 @@ class Dashboard(unittest.TestCase):
             if path.endswith(".svg"):
                 xml.dom.minidom.parseString(content)
 
+    def test_a_task_with_an_area(self):
+        root = self.project(GOOD.replace('title = "Later"', 'title = "Later"\n  area = "vexx"'))
+        rows = {"docs/progress/functions/vexx.tsv": "# Player.cpp\nported\t40\tA\tA\t\nmissing\t40\tB\tB\t\n"}
+        self.write(root, rows)
+        _, s = g.build(root, "2026-01-02")
+        self.assertEqual(s["rows"][1]["tasks"][0]["note"], "1 of 2 functions are written or replaced; 1 missing. the first")
+        done = (root / g.TASKS).read_text(encoding="utf-8").replace('status = "waiting"\n  note = "the first"', 'status = "done"\n  done = "2026-01-02"\n  proof = "x"')
+        (root / g.TASKS).write_text(done, encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "still has 1 open"):
+            g.build(root, "2026-01-02")
+        self.write(root, {"docs/progress/functions/vexx.tsv": "# Player.cpp\nported\t40\tA\tA\t\n"})
+        g.build(root, "2026-01-02")
+        self.write(root, {"docs/progress/functions/sound.tsv": "# Sound.cpp\nmissing\t40\tB\tB\t\n"})
+        with self.assertRaisesRegex(ValueError, "'sound' has open functions but no task"):
+            g.build(root, "2026-01-02")
+
     def test_counts_and_current_milestone(self):
         _, s = g.build(self.project(), "2026-01-02")
         self.assertEqual((s["count"]["done"], s["total"]), (1, 3))

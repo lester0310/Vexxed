@@ -4,6 +4,8 @@
 # status: "todo", "doing", "waiting" (needs something else first) or "done"
 #   waiting needs a note that says what it waits for
 #   done    needs a date (done = "YYYY-MM-DD") and a proof: how it was checked
+# area = "vexx" ties a task to one list in docs/progress/functions. Its figures are added to the note, and the task can be done only when
+#   nothing in that list is open. The order of the tasks with an area is the plan: docs/notes/next-steps.md
 #
 # now = true marks the milestone that is worked on most. Without it, the first unfinished one counts as the current one.
 
@@ -52,8 +54,8 @@ goal = "A window opens on Windows, Linux and macOS."
 
 [[milestone]]
 id = "source"
-title = "Write the game code for modern computers"
-goal = "The port has its own clean and fast version of the game's code, and it plays like the original."
+title = "Prepare the game code"
+goal = "The original code is complete, and what the port makes of it can be compared and measured."
 
   [[milestone.task]]
   title = "Decide how the code gets here from Vexx Decompiled"
@@ -63,13 +65,15 @@ goal = "The port has its own clean and fast version of the game's code, and it p
 
   [[milestone.task]]
   title = "Recover the data inside the program"
-  status = "waiting"
-  note = "Work in Vexx Decompiled; the figures are under Source code. The port needs the values that exist only in the retail file."
+  status = "done"
+  done = "2026-12-26"
+  proof = "Vexx Decompiled 690cd911: all 739,456 bytes of data and all 10,716 functions come from its source"
 
   [[milestone.task]]
-  title = "One shared definition for each class"
-  status = "waiting"
-  note = "Work in Vexx Decompiled (step 5a of its naming plan). It makes the original easier to follow, and more of it can run for comparisons."
+  title = "List every function of the original, and what the port has of it"
+  status = "done"
+  done = "2026-12-26"
+  proof = "docs/FUNCTIONS.md has all 10,715 functions with a mark, and tests/test_functions.py passes"
 
   [[milestone.task]]
   title = "A test that compares the port with the original code"
@@ -94,11 +98,6 @@ goal = "The port has its own clean and fast version of the game's code, and it p
   status = "done"
   done = "2026-12-25"
   proof = "Same results as the original code in 1,281,000 movements against 1,281 models of the disc, and 13% faster on an Apple M6 (tools/compare_speed.py)"
-
-  [[milestone.task]]
-  title = "Write the other parts of the game, one by one"
-  status = "doing"
-  note = "Each part is written after the original, and compared with it where the original can run. docs/PORTING-PROGRESS.md lists every part, what works and what is missing. The largest gaps: objects that move each other, carrying and pushing, and two bosses. Because of them, 6 of the 81 hearts cannot be reached, 2 very likely not, and 2 must be tried (docs/notes/hearts.md). Nothing was compared with the running original."
 
 [[milestone]]
 id = "files"
@@ -155,7 +154,6 @@ goal = "The game starts and shows its title screen and menus."
 [[milestone]]
 id = "level"
 title = "First level playable"
-now = true
 goal = "One level can be played from start to finish."
 
   [[milestone.task]]
@@ -244,6 +242,101 @@ goal = "One level can be played from start to finish."
   status = "todo"
 
 [[milestone]]
+id = "functions"
+title = "Port every function"
+now = true
+goal = "The port does everything that the original's code does, file by file."
+
+  [[milestone.task]]
+  title = "Collision"
+  status = "doing"
+  area = "collision"
+  note = "First, because Vexx, creatures, particles and thrown things all need it: solid boxes and balls, and what a moving object hits."
+
+  [[milestone.task]]
+  title = "Vexx"
+  status = "doing"
+  area = "vexx"
+  note = "PlayerObject.cpp, then PlayerAttack.cpp: carrying and throwing, pushing, moving poles, falls that hurt, walls that throw him back, the view through his eyes."
+
+  [[milestone.task]]
+  title = "Links: what reacts to what"
+  status = "doing"
+  area = "links"
+  note = "The events, causes and conditions that do nothing yet, and those that skip a setting."
+
+  [[milestone.task]]
+  title = "Levels, objects and machines"
+  status = "doing"
+  area = "levels"
+  note = "Actor.cpp, then MachineConnection.cpp and Level.cpp: moving objects that stop at walls and push others, rods, sliding along paths, levels that stay in memory."
+
+  [[milestone.task]]
+  title = "Creatures"
+  status = "doing"
+  area = "creatures"
+  note = "Creature.cpp first: ways along points, noticing Vexx from every side, dodging, and creatures that block each other."
+
+  [[milestone.task]]
+  title = "Bosses"
+  status = "doing"
+  area = "bosses"
+  note = "The Mummy and the first Sumo are missing; the others lack details."
+
+  [[milestone.task]]
+  title = "Cameras"
+  status = "doing"
+  area = "cameras"
+  note = "The button that turns the camera behind him, walls between it and Vexx, and the camera of the small games."
+
+  [[milestone.task]]
+  title = "Small games"
+  status = "doing"
+  area = "small-games"
+  note = "Mostly what the referee and the rings leave out."
+
+  [[milestone.task]]
+  title = "Particles and trails"
+  status = "doing"
+  area = "particles"
+  note = "Particles that hit the ground and bounce, their links, hot air, and side branches of lightning."
+
+  [[milestone.task]]
+  title = "Drawing"
+  status = "doing"
+  area = "drawing"
+  note = "Water that bends the picture, the order of transparent surfaces, rifts inside a level, and waves."
+
+  [[milestone.task]]
+  title = "Animation and faces"
+  status = "doing"
+  area = "animation"
+  note = "Small differences, and performances, which one level uses."
+
+  [[milestone.task]]
+  title = "Sound"
+  status = "doing"
+  area = "sound"
+  note = "Pitch and side that change while a sound plays, sounds that pause, and music that the game asks for."
+
+  [[milestone.task]]
+  title = "Menus, display and saving"
+  status = "doing"
+  area = "menus"
+  note = "The loading screen, the warning when a controller is unplugged, and the played time."
+
+  [[milestone.task]]
+  title = "Movies"
+  status = "doing"
+  area = "movies"
+  note = "Mostly functions that nobody has compared yet. All five movies play."
+
+  [[milestone.task]]
+  title = "Run more of the original code next to the port"
+  status = "todo"
+  note = "Only the hit test is compared so. 198 of 584 files of the original compile for this computer. About 480 classes and structures are described in more than one file, and those of a part must agree before it can run (docs/notes/game-code-trial.md)."
+
+[[milestone]]
 id = "complete"
 title = "The whole game"
 goal = "The game can be finished, with sound, saves and movies."
@@ -278,6 +371,11 @@ goal = "The game can be finished, with sound, saves and movies."
   title = "First-person view, and the last cameras"
   status = "todo"
   note = "The view through Vexx's eyes, on land and in water, the camera of the small games, and 2 of the 20 cameras that follow a path."
+
+  [[milestone.task]]
+  title = "Take all 81 hearts"
+  status = "todo"
+  note = "The last check of the ported functions, not a way to choose what to build. docs/notes/hearts.md lists them, and what is known to be in the way."
 
   [[milestone.task]]
   title = "Finish the game from start to end"

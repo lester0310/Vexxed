@@ -1,10 +1,10 @@
 # Every function of the original game
 
-This list says what the port has of the original's code, function by function. **It decides what is built next.** Playing, and the
-[81 hearts](notes/hearts.md), only check the result. [PORTING-PROGRESS.md](PORTING-PROGRESS.md) describes the same work the way a player sees it.
+This list says what the port has of the original's code, function by function. **It decides what is built next**, in the order of
+[the plan](notes/next-steps.md). Playing, and the [81 hearts](notes/hearts.md), only check the result. [PORTING-PROGRESS.md](PORTING-PROGRESS.md) describes the same work the way a player sees it.
 
 The functions come from the finished decompilation, Vexx Decompiled `690cd911` of 2026-12-26. The lists are text files, one for each area:
-[docs/progress/functions](progress/functions).
+[docs/progress/functions](progress/functions). They have 10,715 functions, one fewer than Vexx Decompiled counts: that one has no name of its own.
 
 | Mark | Meaning |
 |---|---|
@@ -29,6 +29,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 1. When a function is ported, change its mark and note in [docs/progress/functions](progress/functions).
 2. Run `python3 tools/list_functions.py`, then `python3 tools/generate_dashboard.py`.
 3. After a change in Vexx Decompiled, run `python3 tools/list_functions.py --decomp <folder>`. It reads names, files and sizes again, and keeps the marks.
+4. When an area has nothing open, set its task in [tasks.toml](progress/tasks.toml) to `done`. The dashboard refuses that earlier.
 
 ## Overview
 

@@ -1,51 +1,46 @@
-# Next steps
+# The plan
 
-Written on 2026-12-26 at the end of the second window of the night (6:17 to about 8:00).
+Since 26 December 2026. The original's code is complete in Vexx Decompiled, so the port no longer looks for what is missing by playing. **The
+[list of functions](../FUNCTIONS.md) decides what is built next**, one file of the original after another.
 
-## Where everything is
+## The order
 
-Everything that is finished is in the local main, which builds and passes all 67 tests. Nothing was pushed, and no branch has unfinished work. The worktrees `menus`,
-`hud` and `enemies` in `.claude/worktrees` are merged.
+| Step | Area | Why here |
+|---:|---|---|
+| 1 | Collision | Vexx, creatures, particles and thrown things all need it. It is small |
+| 2 | Vexx | The player notices his moves most. `PlayerObject.cpp` has the most open code of all files but `Actor.cpp` |
+| 3 | Links | They start nearly everything that happens in a level |
+| 4 | Levels, objects and machines | The largest area. It needs the collision and the links |
+| 5 | Creatures | They need ways and walls that work for others than Vexx |
+| 6 | Bosses | They are creatures with more rules. The Mummy and the first Sumo are missing |
+| 7 | Cameras | Can move forward if a step above needs one, such as the view through Vexx's eyes |
+| 8 | Small games | |
+| 9 | Particles and trails | They need the collision |
+| 10 | Drawing | |
+| 11 | Animation, sound, menus, movies | Little is open |
+| 12 | Comparing with the original | From now on for each file where it can be done, and at the end for the rest |
 
-In the main checkout four files have changes that are not from this work: `docs/notes/ps2-discs.md`, `src/files/tree_archive.cpp`, `src/files/tree_archive.hpp` and
-`tests/tree_archive_test.cpp`. No merge may touch them.
+The [dashboard](../dashboard.html) shows how much of each area is open.
 
-## Done after the user played it on 2026-12-26
+## How a file is ported
 
-All seven findings are repaired: the bridge moves, Vexx is seen in the paintings, he lies on the slab in the first scene of the Hall of Heroes, the training doors
-show what is behind them, scenes hold him, the camera goes around him when he takes a heart, and he can stab an enemy again and again ([attacks.md](attacks.md)).
+1. Read the whole file in Vexx Decompiled, in its newest version, and its rows in [progress/functions](../progress/functions).
+2. Write what is `partly` or `missing`, as clean and fast code of the port. The original's code is read, not copied.
+3. Look at the values in the game's files too: what no object uses can be marked `unneeded`, with the reason.
+4. Test it: with a test of its own, against the original's code where that can run, and in a level that uses it.
+5. Change the marks and notes, then run `python3 tools/list_functions.py` and `python3 tools/generate_dashboard.py`.
 
-Since then: the hour goes from level to level and opens the gates of the sundials ([sky.md](sky.md)), with full power the claws throw fire ([attacks.md](attacks.md)), pillows, drums and conveyor belts work, Vexx pushes doors open, and he can use things: the chest in the Leviathan gives its heart now ([links.md](links.md)).
+A file is finished when none of its functions is `partly`, `missing` or `unchecked`. An area is finished when all its files are.
 
-## Done in the second window
+## What checks the result
 
-- All 74 levels in which Vexx can play start and run for ten seconds.
-- Two kinds of small games: falling tiles and rings ([minigames.md](minigames.md)). The texts and pictures that levels show on the screen, such as the map of the ruins.
-- The stick follows the camera that is shown.
-- Dragonsreach: crystals break, the warp pads carry him, a new power does not end the level ([dragonsreach.md](dragonsreach.md)).
-- Rifts, the invisible targets in Timberdale, the name of the world, the power of the claws, small movements while he stands.
-- Sundials ([sky.md](sky.md)), the vibration of the controller, and the option for mono.
+- **Playing.** The [81 hearts](hearts.md) and a game from start to end show whether the parts work together. They do not choose the work.
+- **The running original.** Times, brightness and colours come from the code and the files, and nobody has compared them with the game itself yet.
+- **People with a real controller:** the vibration, and how hard the small games are.
 
-**Play the first level again after each big merge** (the script of clip `33-scenes/06-whole-first-level-new-effects`), and one small game.
+After a large change, play the first level from start to end again, and one small game.
 
-## Next, in this order
+## Outside of the list
 
-1. **Dragonsreach on foot**: the heart on the claw can be taken from the last signpost. Open are the way up to the warp pad and the ways to the balloon and to the six
-   jars ([dragonsreach.md](dragonsreach.md)). Then the next world in the same way: list its hearts, play each, repair what stops him. This finds what is missing: the
-   pillows and conveyor belts were found so.
-2. **The six sundial levels on foot**: their gates open and their hearts work ([sky.md](sky.md)), but the ways to the hearts were not walked.
-3. **The two hard small games** (`w5_minigame_tdrophar`, `w4_minigame_tosshard`) were not won yet. The fight in `w6_minigame_fighthar` is only a leftover of the
-   original, without rules and without a way to it ([minigames.md](minigames.md)).
-4. **The claws' fire**: his right arm does not point at the target yet.
-5. **Links that do nothing yet**: `snd` (loudness of the kinds of sounds), `Shadow`, `PlayPG`, `jtimer`. Each is used by one or two levels. `Display message`, `MorphExpr` and
-   `PostMB` were only seen with a test program that sends them: the Sumo's level shows them in his last rounds.
-6. **Bosses**: a fair win against the Sumo's fourth round and Yabu's first form; the bosses of the arenas are missing.
-7. **Powers**: look at the last scene (`powerup_finale`) after a won fight, and the end of slow time when the wings go.
-8. **The first start**: a window to choose the disc image, and taking the files out of it.
-
-## Needs the user
-
-- A look at the port next to the running original. Nothing was compared with it: times, brightness and colours come from the code and the files.
-- Playing with a real keyboard and a real controller, also for the vibration and for how hard the small games are.
-- Whether the name of the world may lie over the bars for the claws, as the files say.
-- Whether to push, and what to do with the four changed files.
+These belong to the port, not to the original: a window to choose the disc image and taking the files out of it, a menu for the controls, and downloads
+for the three systems. They are in the milestones of the dashboard.

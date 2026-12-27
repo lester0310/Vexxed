@@ -2,6 +2,7 @@
 
 Can every heart be reached in the port? The numbers and names are those of the game's own files; the levels are those with the heart in them.
 Checked on 2026-12-26 by reading the original's code, the port's code and the links of the levels, **not by playing**.
+This page checks the result. What is built next comes from [the plan](next-steps.md).
 
 | Mark | Meaning | Hearts |
 |---|---|---:|

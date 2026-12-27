@@ -3,13 +3,13 @@
 **The list that counts is [FUNCTIONS.md](FUNCTIONS.md)**, with every function of the original. This page describes the same work by what a player sees.
 
 This file follows the code of the original game, part by part: does the port have its own version, and what is still missing? The
-[dashboard](dashboard.html) shows the milestones; this is the detailed list behind the task "Write the other parts of the game".
+[dashboard](dashboard.html) shows the milestones, and [the plan](notes/next-steps.md) says in which order the rest is written.
 
-**The base is the finished decompilation**, Vexx Decompiled `690cd911` of 2026-12-26: all 10,716 functions are the same as in the GameCube game. What it
-leaves out belongs to the start of the console and to debuggers, and a port needs neither. So whatever is missing below can be read in the source.
+**The base is the finished decompilation**, Vexx Decompiled `690cd911` of 2026-12-26: all 10,716 functions are the same as in the GameCube game, and all
+of its data comes from the source. So whatever is missing below can be read there.
 
 Checked on 2026-12-26 by reading both projects and the links of the levels, against `dbb92e8f`; the marks were brought up to date with Vexxed `4526836`. The 33
-commits after `dbb92e8f` changed no behaviour that is known: they joined files and made the last functions exact. Not read, or only in small parts: most of `Collision*.cpp`, `Actor.cpp`, `Level.cpp`, `WaterMesh*.cpp`, `Swoosh*.cpp`, `Emit*.cpp`, `Material*.cpp`, `Shadow*.cpp`, `Anim*.cpp` and the drawing of portals.
+commits after `dbb92e8f` changed no behaviour that is known: they joined files and made the last functions exact. The files that were read only in small parts then were read for the list of functions, which has the details.
 
 | Mark | Meaning |
 |---|---|
@@ -24,22 +24,21 @@ with the running game yet.
 
 ## The largest gaps
 
-These keep Vexx from hearts. [The 81 hearts](notes/hearts.md) says which: 6 cannot be reached, 2 very likely not, and 2 must be tried.
+What a player misses most. This is not the order of the work: [the plan](notes/next-steps.md) goes through the original's code area by area.
 
-1. ~~Levels that open on top of another~~: done on 2026-12-26.
-2. **Objects that notice and move each other:** regions notice other objects, the football rolls into its goal, and what flies tells what it hits. Missing: the fish that chase Vexx, the ball of Breakout, and objects that push each other.
+1. **Solid boxes and balls:** 51 kinds of objects, such as benches, urns, torches and the falling platforms of the ending, stop nobody.
+2. **Objects that move each other:** things that only links or paths move go through walls, and only Vexx is pushed, carried, hurt or blown away.
 3. **Lifting, carrying, throwing and pushing.**
 4. **Vexx at a machine:** the cannon of the ship and the stick of the Breakout game.
 5. **Two bosses:** the first Sumo in `ac1`, and the Mummy.
-6. **Poles that move,** and the plates of the lighthouse. Wind, updrafts, currents and rising water work for Vexx, but do not push creatures and loose objects.
-
-These are noticed everywhere:
-
-7. **Reactions of particles:** dust and splashes under his feet, the fire of the Fuegore, the small Goo Beasts.
-8. **Moves and damage:** falls do not hurt, walls do not throw him back, claws go through walls, the first-person view, the button that turns the camera behind him.
-9. **Creatures see him from the front only;** in the original they notice him from every side.
+6. **Poles that move, rods of machines, and sliding along paths.**
+7. **Moves and damage:** falls do not hurt, walls do not throw him back, claws go through walls, the first-person view, the button that turns the camera behind him.
+8. **Creatures** see him from the front only, about 46 of them do not walk along their ways, and they do not block each other.
+9. **Particles** do not hit the ground or bounce, and those with links never run them: dust and splashes under his feet, the fire of the Fuegore.
 10. **Darby's explanations, the music of the night, of fights and of races,** and muffled sound under water.
 11. **Comparing with the running original.** Nothing on this page is proven without it.
+
+Because of them, some of [the 81 hearts](notes/hearts.md) cannot be reached yet.
 
 ## 1. Vexx
 

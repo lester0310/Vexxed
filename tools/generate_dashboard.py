@@ -31,7 +31,7 @@ README = "README.md"
 SITE = "docs/index.html"  # the page that GitHub Pages shows
 
 STATES = {"done": "Done", "doing": "In progress", "waiting": "Waiting", "todo": "To do"}
-FIELDS = {"title", "status", "note", "done", "proof"}
+FIELDS = {"title", "status", "note", "done", "proof", "area"}
 READINESS = [("code", "Code that matches the original", "bytes"), ("names", "Functions with a name", "functions"),
              ("data", "Data defined in the source", "bytes")]
 THEMES = {
@@ -87,6 +87,27 @@ def load_tasks(path):
     if problems:
         raise ValueError("{}:\n  {}".format(path, "\n  ".join(problems)))
     return milestones
+
+
+def add_areas(milestones, lists):
+    """A task with an area covers its part of the list of functions: the figures come first in its note, and it is done only when nothing is open."""
+    titles = {key: title for key, title, _ in list_functions.AREAS}
+    tasks = [t for m in milestones for t in m["task"] if "area" in t]
+    areas, problems = [t["area"] for t in tasks], []
+    for t in tasks:
+        if t["area"] not in titles or areas.count(t["area"]) > 1:
+            problems.append("{}: the area {!r} does not exist, or has two tasks".format(t["title"], t["area"]))
+            continue
+        ready, *rest = list_functions.work(lists[t["area"]])
+        if t["status"] == "done" and any(rest):
+            problems.append("{}: cannot be done, because the list of functions still has {} open".format(t["title"], sum(rest)))
+        still = ", ".join("{:,} {}".format(n, name) for n, name in zip(rest, ("partly written", "missing", "not checked")) if n)
+        figures = "{:,} of {:,} functions are written or replaced{}.".format(ready, ready + sum(rest), "; " + still if still else "")
+        t["note"] = " ".join([figures] + ([t["note"]] if t.get("note") else []))
+    if areas:
+        problems += ["the area {!r} has open functions but no task".format(key) for key in titles if key not in areas and any(list_functions.work(lists[key])[1:])]
+    if problems:
+        raise ValueError("{}:\n  {}".format(TASKS, "\n  ".join(problems)))
 
 
 def count(tasks):
@@ -295,7 +316,9 @@ def page(s, parts, decomp, history, speed, updated):
 
 def build(root, now, decomp_folder=None):
     """Returns {path: content} for everything that is generated. now is like 2026-12-25T15:05-06:00."""
-    s = summarize(load_tasks(root / TASKS))
+    milestones, lists = load_tasks(root / TASKS), list_functions.read_lists(root)
+    add_areas(milestones, lists)
+    s = summarize(milestones)
     files = {}
     decomp_path = root / DECOMP
     decomp = json.loads(decomp_path.read_text(encoding="utf-8")) if decomp_path.is_file() else None
@@ -304,7 +327,7 @@ def build(root, now, decomp_folder=None):
         files[DECOMP] = json.dumps(decomp) + "\n"
     history = add_to_history(read_history(root / HISTORY), s, now)
     speed = read_history(root / SPEED)
-    parts = list_functions.summary(list_functions.read_lists(root))
+    parts = list_functions.summary(lists)
     updated = max([history[-1]["time"][:10]] + ([decomp["date"]] if decomp else []) + [e["time"][:10] for e in speed])
     files[HISTORY] = "".join(json.dumps(h, ensure_ascii=False) + "\n" for h in history)
     for theme, c in THEMES.items():
