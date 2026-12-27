@@ -725,6 +725,24 @@ void Creature::Move(Context& context, const Vector& walk) {
   Fall(world, wanted);
 }
 
+// CActor::SetCarrier: whatever stands on something that moves goes with it.
+Vector Creature::RideGround(const SolidWorld& world) {
+  if (!onGround || !m_ground || m_ground->object >= world.Objects().size())
+    return {};
+  const auto& ground = world.Objects()[m_ground->object];
+  if (!ground.isSolid || ground.place == m_ground->place)
+    return {};
+  const Vector inside = Transform(m_ground->inverse, position), ahead = Transform(m_ground->inverse, position + Vector{std::sin(yaw), 0, std::cos(yaw)});
+  const Vector before = position;
+  position = Transform(ground.place, inside);
+  const Vector way = Transform(ground.place, ahead) - position;
+  if (way[0] != 0 || way[2] != 0)
+    yaw = std::atan2(way[0], way[2]);
+  m_ground->place = ground.place;
+  m_ground->inverse = ground.inverse;
+  return position - before;
+}
+
 // Down, or up. On the ground it follows slopes and small steps. `wanted`: how far it wanted to go to the side
 void Creature::Fall(const SolidWorld& world, float wanted) {
   constexpr float kFriction = 1.5f;
@@ -751,6 +769,7 @@ void Creature::Fall(const SolidWorld& world, float wanted) {
     position[1] -= drop - 0.002f;
     onGround = true;
     groundTypes = hit->types;
+    m_ground = {hit->object, world.Objects()[hit->object].place, world.Objects()[hit->object].inverse};
     velocity[1] = 0;
     m_fallTime = 0;
     velocity = Slower(velocity, kGravity * kFriction * kStep);

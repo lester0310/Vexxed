@@ -1,5 +1,6 @@
 // Checks what single kinds of creatures do in their own way, on a made-up floor. Needs no game files.
 #include "creature_builder.hpp"
+#include "files/level.hpp"
 #include "game/lasting_blows.hpp"
 #include "creatures/flying_things.hpp"
 
@@ -1448,6 +1449,24 @@ static void TestLastingBlows() {
   CHECK(strikes == 3 && !blows.LastWallCheck());
 }
 
+// Its ground moves up and to the side, and turns by a quarter.
+static void TestRide() {
+  auto settings = Brute("Creature: Moddax", {Value("capt", 1000), Value("gravity", 1)}, {});
+  Play play(Floor(60));
+  play.all.Add(settings, {3, 0.5f, 0}, 0);
+  play.prey.position = {0, Vexx::kSole, -30};
+  play.Run(1);
+  const Creature& one = play.all.Get(0);
+  const Vector before = one.position;
+  CHECK(one.onGround);
+  const float yaw = one.yaw;
+  play.world.Move(0, PlaceObject({5, 2, 0}, {0, 90, 0}, {1, 1, 1}));
+  play.Run(1.0f / 60);
+  const Vector wanted = Transform(PlaceObject({5, 2, 0}, {0, 90, 0}, {1, 1, 1}), before);
+  CHECK(Length(one.position - wanted) < 0.1f && one.onGround);
+  CHECK(std::fabs(std::fabs(std::remainder(one.yaw - yaw, 6.2831853f)) - 1.5707963f) < 0.15f);
+}
+
 int main() {
   TestLastingBlows();
   TestMinion();
@@ -1472,6 +1491,7 @@ int main() {
   TestWayPoints();
   TestWalkOnWays();
   TestRex();
+  TestRide();
   TestSumo();
   TestFirstSumo();
   TestMummy();

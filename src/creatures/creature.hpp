@@ -167,6 +167,9 @@ public:
   bool onGround = false;
   std::uint32_t groundTypes = 0; // what the ground is made of on which it stands, or stood last: Hit::types
 
+  // Moves it with the platform on which it stands, and returns the way.
+  Vector RideGround(const SolidWorld& world);
+
   CreatureMode Mode() const { return m_mode; }
   // While a Sliph bites, its neck bends up or down to the place where Vexx was.
   struct NeckBend {
@@ -498,6 +501,12 @@ private:
   float m_modeTime = 0;
   float m_left = -1;         // seconds of the mode; below 0: until its animation ends
   bool m_isOver = false;     // one of both
+
+  struct Ground {
+    std::size_t object;
+    Matrix place, inverse; // when it stood there last
+  };
+  std::optional<Ground> m_ground;
 
   Vector m_home;
   std::optional<Vector> m_aim; // where it wants to go, or looks

@@ -31,7 +31,7 @@ partly	1732	CActor::UpdateBasicPhysics	UpdateBasicPhysics__6CActorFR6CActorf	pic
 ported	476	CActor::UpdateGeometry	UpdateGeometry__6CActorFR6CActorf	main.cpp StartAnimation, animation/pose.cpp, link_runner.cpp
 ported	232	CActor::UpdateHideTime	UpdateHideTime__6CActorFf	level_links.cpp, level_effects.cpp (hold, hide, timer)
 ported	216	CActor::UpdateMode	UpdateMode__6CActorFf	level_links.cpp ChangeMode, level_effects.cpp ReadModes
-partly	336	CActor::ShouldBeCarriedBy	ShouldBeCarriedBy__6CActorCFRC6CActorRC10CCollision	only Vexx rides (level_links.cpp Embark); creatures and objects are not carried by platforms
+partly	336	CActor::ShouldBeCarriedBy	ShouldBeCarriedBy__6CActorCFRC6CActorRC10CCollision	Vexx rides (level_links.cpp Embark) and creatures too (Creature::RideGround); loose objects are not carried by platforms
 partly	2444	CActor::HandleCollisionToActor	HandleCollisionToActor__6CActorFR6CActorR10CCollisionR18CCollisionResponse	pickups.cpp, blow_targets.cpp; links hear of Vexx, his claw and flying things, not of two objects that touch
 partly	788	CActor::HandleCollisionFromActor	HandleCollisionFromActor__6CActorFR6CActorRC10CCollision	pickups.cpp, blow_targets.cpp; links hear of Vexx, his claw and flying things, not of two objects that touch
 ported	276	CActor::XAxisInWorld	XAxisInWorld__6CActorCFv	files/matrix.hpp, level_links.cpp SetPlace
@@ -89,8 +89,8 @@ ported	224	CActor::AddToCounter	AddToCounter__6CActorFii	level_links.cpp (counte
 ported	232	CActor::SetCounter	SetCounter__6CActorFii	level_links.cpp (counters)
 ported	228	CActor::ToggleCounter	ToggleCounter__6CActorFi	level_links.cpp (counters)
 ported	376	CActor::SetBehaviours	SetBehaviours__6CActorFv	game/level_links.cpp
-partly	184	CActor::AddPassenger	AddPassenger__6CActorFP6CActor	only Vexx rides (level_links.cpp Embark); creatures and objects are not carried by platforms
-partly	352	CActor::RemovePassenger	RemovePassenger__6CActorFP6CActor	only Vexx rides (level_links.cpp Embark); creatures and objects are not carried by platforms
+partly	184	CActor::AddPassenger	AddPassenger__6CActorFP6CActor	Vexx rides (level_links.cpp Embark) and creatures too (Creature::RideGround); loose objects are not carried by platforms
+partly	352	CActor::RemovePassenger	RemovePassenger__6CActorFP6CActor	Vexx rides (level_links.cpp Embark) and creatures too (Creature::RideGround); loose objects are not carried by platforms
 ported	376	CActor::SetDrivingMachinePart	SetDrivingMachinePart__6CActorFP6CActor	game/level_machines.cpp
 ported	292	CActor::AddChannelConnection	AddChannelConnection__6CActorFP18CMachineConnection	game/level_machines.cpp
 ported	2632	CActor::SpawnParticle	SpawnParticle__6CActorFPCcQ26CActor24ParticleRelationshipTypeiiiiRC7vector3RC7radian3iUi	level_links.cpp MakeEffects, StartEffect, video/particle_effects.cpp
@@ -262,12 +262,12 @@ ported	256	CActor::ModeInfo	ModeInfo__6CActorCFPCc	level_links.cpp ChangeMode, l
 unneeded	84	CActor::HoldCounter	HoldCounter__6CActorFi	a single counter is held or let go by no file; level_links.cpp ChangeCounter does it for all
 unneeded	84	CActor::ReleaseCounter	ReleaseCounter__6CActorFi	a single counter is held or let go by no file; level_links.cpp ChangeCounter does it for all
 ported	108	CActor::AddBehaviour	AddBehaviour__6CActorFP10CBehaviouri	game/level_links.cpp
-partly	184	CActor::SetCarrier	SetCarrier__6CActorFP6CActor	only Vexx rides (level_links.cpp Embark); creatures and objects are not carried by platforms
-partly	100	CActor::RemoveAllPassengers	RemoveAllPassengers__6CActorFv	only Vexx rides (level_links.cpp Embark); creatures and objects are not carried by platforms
+partly	184	CActor::SetCarrier	SetCarrier__6CActorFP6CActor	Vexx rides (level_links.cpp Embark) and creatures too (Creature::RideGround); loose objects are not carried by platforms
+partly	100	CActor::RemoveAllPassengers	RemoveAllPassengers__6CActorFv	Vexx rides (level_links.cpp Embark) and creatures too (Creature::RideGround); loose objects are not carried by platforms
 small	8	CActor::CheckForSpecialCarrier	CheckForSpecialCarrier__6CActorCFv	
-partly	140	CActor::HandleCarrierChange	HandleCarrierChange__6CActorFP6CActorP6CActor	only Vexx rides (level_links.cpp Embark); creatures and objects are not carried by platforms
-partly	156	CActor::HandlePassengerEmbarks	HandlePassengerEmbarks__6CActorFP6CActor	only Vexx rides (level_links.cpp Embark); creatures and objects are not carried by platforms
-partly	156	CActor::HandlePassengerDisembarks	HandlePassengerDisembarks__6CActorFP6CActor	only Vexx rides (level_links.cpp Embark); creatures and objects are not carried by platforms
+partly	140	CActor::HandleCarrierChange	HandleCarrierChange__6CActorFP6CActorP6CActor	Vexx rides (level_links.cpp Embark) and creatures too (Creature::RideGround); loose objects are not carried by platforms
+partly	156	CActor::HandlePassengerEmbarks	HandlePassengerEmbarks__6CActorFP6CActor	Vexx rides (level_links.cpp Embark) and creatures too (Creature::RideGround); loose objects are not carried by platforms
+partly	156	CActor::HandlePassengerDisembarks	HandlePassengerDisembarks__6CActorFP6CActor	Vexx rides (level_links.cpp Embark) and creatures too (Creature::RideGround); loose objects are not carried by platforms
 ported	44	CActor::DrivenMachinePartCount	DrivenMachinePartCount__6CActorCFv	game/level_machines.cpp
 ported	52	CActor::DrivenMachinePart	DrivenMachinePart__6CActorCFi	game/level_machines.cpp
 ported	120	CActor::AddDrivenMachinePart	AddDrivenMachinePart__6CActorFP18CMachineConnection	game/level_machines.cpp

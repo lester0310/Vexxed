@@ -107,6 +107,9 @@ const std::vector<Creatures::Event>& Creatures::Update(float seconds, const Soli
                                                        const std::function<bool(std::size_t)>& isActive) {
   constexpr float kFar = 50, kHighest = 20; // the original looks only at the height
   m_events.clear();
+  for (One& one : m_creatures)
+    if (!one.body.IsGone())
+      one.last.position = one.last.position + one.body.RideGround(world);
   std::vector<std::size_t> near;
   for (std::size_t i = 0; prey && i < m_creatures.size(); ++i) {
     One& one = m_creatures[i];
