@@ -542,26 +542,30 @@ static void TestFallingHealth() {
   CHECK(scene.log.healed == 1 && scene.links->Get(2).isRemoved);
 }
 
+// The build on GitHub shows the last of these lines if the program crashes.
+#define RUN(test) (std::printf("begins %s\n", #test), test())
+
 int main() {
-  TestFlyingBall();
-  TestSeat();
-  TestCarried();
-  TestBalls();
-  TestTakingOnce();
-  TestTrackingFire();
-  TestAtCamera();
-  TestDamage();
-  TestDamageOfAll();
-  TestChangeStops();
-  TestDamageOfWhatTouches();
-  TestPushOfCreatures();
-  TestTargets();
-  TestStayingCollected();
-  TestInstanceValues();
-  TestSpares();
-  TestLeftBehind();
-  TestBoulder();
-  TestFallingHealth();
+  std::setvbuf(stdout, nullptr, _IONBF, 0); // else a crash loses what was printed
+  RUN(TestFlyingBall);
+  RUN(TestSeat);
+  RUN(TestCarried);
+  RUN(TestBalls);
+  RUN(TestTakingOnce);
+  RUN(TestTrackingFire);
+  RUN(TestAtCamera);
+  RUN(TestDamage);
+  RUN(TestDamageOfAll);
+  RUN(TestChangeStops);
+  RUN(TestDamageOfWhatTouches);
+  RUN(TestPushOfCreatures);
+  RUN(TestTargets);
+  RUN(TestStayingCollected);
+  RUN(TestInstanceValues);
+  RUN(TestSpares);
+  RUN(TestLeftBehind);
+  RUN(TestBoulder);
+  RUN(TestFallingHealth);
   if (failures == 0)
     std::printf("All tests passed\n");
   return failures == 0 ? 0 : 1;

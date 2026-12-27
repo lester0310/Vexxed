@@ -63,7 +63,7 @@ jobs:
         shell: bash
         run: |
           touch build.log test.log
-          { grep -E 'error( [A-Z]+[0-9]+)?:|undefined (reference|symbol)' build.log || true; grep -E '_test\.cpp[:(][0-9]+|\*\*\*' test.log || true; } |
+          { grep -E 'error( [A-Z]+[0-9]+)?:|undefined (reference|symbol)' build.log || true; grep -E '_test\.cpp[:(][0-9]+|\*\*\*' test.log || true; grep '^begins ' test.log | tail -1 || true; } |
             head -10 | while IFS= read -r line; do echo "::error::$line"; done
 
   # The parts of the original game's code that work already: docs/notes/game-code-trial.md
@@ -110,5 +110,5 @@ jobs:
         shell: bash
         run: |
           touch build.log test.log
-          { grep -E 'error( [A-Z]+[0-9]+)?:|undefined (reference|symbol)' build.log || true; grep -E '_test\.cpp[:(][0-9]+|\*\*\*' test.log || true; } |
+          { grep -E 'error( [A-Z]+[0-9]+)?:|undefined (reference|symbol)' build.log || true; grep -E '_test\.cpp[:(][0-9]+|\*\*\*' test.log || true; grep '^begins ' test.log | tail -1 || true; } |
             head -10 | while IFS= read -r line; do echo "::error::$line"; done

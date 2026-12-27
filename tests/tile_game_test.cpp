@@ -1,5 +1,6 @@
 // Tests of the small game with falling tiles. Needs no game files.
 #include "game/tile_game.hpp"
+#include "files/matrix.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -21,6 +22,8 @@ struct Field {
   std::vector<double> away; // for each tile: until when
   double now = 0;
   int left = 0;
+  int unpaid = 0;  // tiles that fell without a point for a shadow,
+  int beside = 0;  // and how many of these had a shadow falling past their side
   Vexx vexx;
   VexxSettings settings;
 
@@ -58,8 +61,20 @@ struct Field {
     vexx.onGround = true;
   }
 
-  void Leave(std::size_t tile) {
+  void Leave(const TileGame& game, std::size_t tile) {
     ++left;
+    int points = 0;
+    bool falls = false;
+    for (const auto& shadow : game.Shadows()) {
+      const Vector way = vector_math::operator-(shadow.body.position, level.objects[tile].position);
+      points += shadow.points;
+      falls = falls || (!shadow.body.onGround && std::fabs(way[0]) < 1.6f && std::fabs(way[1]) < 0.3f && std::fabs(way[2]) < 1.6f);
+    }
+    if (points == m_points) {
+      ++unpaid;
+      beside += falls ? 1 : 0;
+    }
+    m_points = points;
     away[tile] = now + 4;
     solids.SetSolid(tile, false);
   }
@@ -69,13 +84,20 @@ struct Field {
       for (std::size_t i = 0; i < away.size(); ++i)
         if (away[i] <= now)
           solids.SetSolid(i, true);
-      game.Update(settings, {solids, [&](std::size_t i) { return away[i] <= now; }, [&](std::size_t i) { Leave(i); }}, vexx, Vexx::kStep);
+      game.Update(settings, {solids, [&](std::size_t i) { return away[i] <= now; }, [&](std::size_t i) { Leave(game, i); }}, vexx, Vexx::kStep);
     }
   }
+
+private:
+  int m_points = 0; // of all shadows, when the last tile fell
 };
 
-static void TestShadows() {
+// `nudge`: where they start differs by this. Their ways then differ too, as they do with other compilers.
+static void TestShadows(float nudge) {
   Field field;
+  for (auto& object : field.level.objects)
+    if (object.name.starts_with("VexxPoint"))
+      object.position[0] += nudge;
   CHECK(!TileGame::Find(LinkedLevel{}, 0));
   CHECK(TileGame::Find(field.level, 1)->Shadows().size() == 2 && TileGame::Find(field.level, 2)->Shadows().size() == 1);
   auto game = TileGame::Find(field.level, 0);
@@ -90,7 +112,8 @@ static void TestShadows() {
     CHECK(shadow.points > 3); // they go from tile to tile
     points += shadow.points;
   }
-  CHECK(points == field.left);
+  // Who falls past the side of a tile takes it with him without a point, see TouchSides.
+  CHECK(points + field.unpaid == field.left && field.beside == field.unpaid);
 }
 
 static void TestRound() {
@@ -176,7 +199,8 @@ static void TestSide() {
 int main() {
   TestSide();
   TestBlow();
-  TestShadows();
+  for (const float nudge : {0.0f, 0.0001f, 0.0003f, 0.001f})
+    TestShadows(nudge);
   TestRound();
   TestFalling();
   if (failures == 0)
