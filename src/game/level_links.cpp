@@ -217,7 +217,9 @@ LevelLinks::LevelLinks(const LinkedLevel& level, std::uint32_t seed, SavedValues
       m_byId[from.id] = i; // the last one wins, as in LinkedLevel::FindById
 
     const auto has = [&](CauseKind kind) { return object.runner.Has(kind); };
-    if (has(CauseKind::TimeOfDayRange))
+    if (has(CauseKind::Sound))
+      m_soundObjects.push_back(i);
+    if (has(CauseKind::TimeOfDayRange) || has(CauseKind::TimeOfDay))
       m_dayObjects.push_back(i);
     if (has(CauseKind::History))
       m_historyObjects.push_back(i);
@@ -569,6 +571,19 @@ void LevelLinks::Animate(std::size_t object, std::string_view file, float from, 
   Work(object);
 }
 
+// CSounds::Update: a sound came to its end. What belongs to the level or the game, all hear.
+void LevelLinks::EndSound(std::size_t object, int slot, int whose, Output& output) {
+  const OutputInUse inUse(*this, output);
+  LinkTrigger trigger;
+  trigger.kind = CauseKind::Sound;
+  trigger.number = slot;
+  trigger.value = whose;
+  if (whose == 0)
+    return Handle(object, trigger);
+  for (const std::size_t one : m_soundObjects)
+    Handle(one, trigger);
+}
+
 // CLevel::TriggerClockEvents: whenever the minute changes
 void LevelLinks::UpdateDay() {
   const int minute = std::clamp(static_cast<int>(m_day * kDayMinutes), 0, kDayMinutes - 1);
@@ -579,6 +594,9 @@ void LevelLinks::UpdateDay() {
   trigger.kind = CauseKind::TimeOfDayRange;
   trigger.previous = before;
   trigger.value = minute;
+  for (const std::size_t object : m_dayObjects)
+    Handle(object, trigger);
+  trigger.kind = CauseKind::TimeOfDay;
   for (const std::size_t object : m_dayObjects)
     Handle(object, trigger);
 }
@@ -780,6 +798,10 @@ void LevelLinks::UpdateObject(std::size_t object, float seconds) {
 bool LevelLinks::Accepts(std::size_t object, const LinkCause& cause, const LinkTrigger& trigger) const {
   if (cause.kind == CauseKind::TimeOfDayRange)
     return DayRangeFits(cause.parameters, trigger.previous, trigger.value);
+  if (cause.kind == CauseKind::TimeOfDay) { // below 0: always
+    const int hour = cause.parameters.Integer("h"), minute = cause.parameters.Integer("m");
+    return cause.parameters.Integer("d") < 0 && (hour < 0 || hour == trigger.value / 60) && (minute < 0 || minute == trigger.value % 60);
+  }
   if (cause.kind == CauseKind::History) {
     const auto [file, item] = ValueOf(object, cause.parameters.Text("hstf"), cause.parameters.Integer("itm"));
     return item == trigger.number && file == trigger.name;

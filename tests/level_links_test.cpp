@@ -350,6 +350,31 @@ static void TestHistoryAndConditions() {
   CHECK(scene.log.sounds[2] == 1 && !scene.Get(1).IsActive());
 }
 
+static void TestEndsOfSounds() {
+  Scene scene;
+  scene.Add({LinkOf(Cause("Sound", {Value("a", 0), Value("lg", 0), Value("sc", 0)}), {Sound()}),
+             LinkOf(Cause("Sound", {Value("a", 0), Value("lg", 1), Value("sc", 3)}), {Sound(2)}),
+             LinkOf(Cause("Tod", {Value("d", -1), Value("h", 20), Value("m", 29)}), {Sound(3)})});
+  scene.Add({});
+  scene.Add({});
+  scene.AddVexx();
+  scene.Step();
+  scene.links->EndSound(2, 1, 0, scene.log);
+  scene.links->EndSound(1, 2, 0, scene.log);
+  CHECK(scene.log.sounds[1] == 0);
+  scene.links->EndSound(1, 1, 0, scene.log);
+  CHECK(scene.log.sounds[1] == 1 && scene.log.sounds[2] == 0);
+  scene.links->EndSound(2, 4, 1, scene.log); // the level's: all hear it
+  CHECK(scene.log.sounds[2] == 1);
+  scene.day = (20 * 60 + 28.5f) / 1440;
+  scene.Step();
+  CHECK(scene.log.sounds[3] == 0);
+  scene.day = (20 * 60 + 29.5f) / 1440;
+  scene.Step();
+  scene.Step();
+  CHECK(scene.log.sounds[3] == 1);
+}
+
 // While he is made of stone, his own links keep a 1 in the saved game, and the crystal in Dragonsreach breaks when he runs into it.
 static void TestEventsOfHisModes() {
   Scene scene;
@@ -648,6 +673,7 @@ static void TestJoints() {
 }
 
 int main() {
+  TestEndsOfSounds();
   TestSmallEvents();
   TestAnswerDuringEvent();
   TestJoints();

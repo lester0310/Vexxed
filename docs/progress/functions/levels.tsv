@@ -961,9 +961,9 @@ missing	484	CJinxedGame::HandleChangeInConnectedControllers	HandleChangeInConnec
 ported	236	CJinxedGame::PauseScreenActive	PauseScreenActive__11CJinxedGameFv	menu/menus.cpp IsOpen
 replaced	364	CJinxedGame::ReplacementFont	ReplacementFont__11CJinxedGameCFPCcPc	files/font.cpp uses the game's usual font
 missing	360	CJinxedGame::HandleChangeInTopMostGameLevel	HandleChangeInTopMostGameLevel__11CJinxedGameFv	tells the worlds below that another level is in front now (cause Level. 2048)
-missing	300	CJinxedGame::RemoveAllGameLevelsExceptHub	RemoveAllGameLevelsExceptHub__11CJinxedGameFv	all worlds begin anew or leave memory (event jlvl 1 and 8)
-missing	296	CJinxedGame::NextFrameResetAllGameLevelsExceptHub	NextFrameResetAllGameLevelsExceptHub__11CJinxedGameFv	all worlds begin anew or leave memory (event jlvl 1 and 8)
-missing	336	CJinxedGame::ResetAllGameLevelsExceptHub	ResetAllGameLevelsExceptHub__11CJinxedGameFv	all worlds begin anew or leave memory (event jlvl 1 and 8)
+replaced	300	CJinxedGame::RemoveAllGameLevelsExceptHub	RemoveAllGameLevelsExceptHub__11CJinxedGameFv	the port always loads levels new
+replaced	296	CJinxedGame::NextFrameResetAllGameLevelsExceptHub	NextFrameResetAllGameLevelsExceptHub__11CJinxedGameFv	the port always loads levels new
+replaced	336	CJinxedGame::ResetAllGameLevelsExceptHub	ResetAllGameLevelsExceptHub__11CJinxedGameFv	the port always loads levels new
 generated	316	__sinit_JinxedGame_cpp	__sinit_JinxedGame_cpp	
 small	12	CJinxedGame::StartupLevelFileName	StartupLevelFileName__11CJinxedGameCFv	
 replaced	72	MakeGame	MakeGame	main.cpp

@@ -42,7 +42,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 | [Bosses](progress/functions/bosses.tsv) | 289 | 22 | 85 | 2 | 338 |
 | [Creatures](progress/functions/creatures.tsv) | 413 | 50 | 49 |  | 550 |
 | [Small games](progress/functions/small-games.tsv) | 80 | 13 | 6 | 3 | 60 |
-| [Links: what reacts to what](progress/functions/links.tsv) | 443 | 48 | 49 |  | 154 |
+| [Links: what reacts to what](progress/functions/links.tsv) | 456 | 48 | 30 |  | 160 |
 | [Collision](progress/functions/collision.tsv) | 59 | 7 |  |  | 107 |
 | [Animation and faces](progress/functions/animation.tsv) | 36 | 3 | 8 | 1 | 65 |
 | [Particles and trails](progress/functions/particles.tsv) | 421 | 25 | 13 |  | 294 |
@@ -51,8 +51,8 @@ read a second time, and all were right. That is a small sample, so expect some w
 | [Movies](progress/functions/movies.tsv) | 4 |  | 2 | 10 | 32 |
 | [Reading the game's files](progress/functions/files.tsv) |  |  |  |  | 184 |
 | [Drawing](progress/functions/drawing.tsv) | 216 | 48 | 49 |  | 594 |
-| [Levels, objects and machines](progress/functions/levels.tsv) | 459 | 238 | 48 |  | 648 |
-| **All 10,715 functions** | 3275 | 565 | 383 | 17 | 6475 |
+| [Levels, objects and machines](progress/functions/levels.tsv) | 459 | 238 | 45 |  | 651 |
+| **All 10,715 functions** | 3288 | 565 | 361 | 17 | 6484 |
 
 ### Vexx
 
@@ -140,11 +140,11 @@ read a second time, and all were right. That is a small sample, so expect some w
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
 | `PredefinedLinkEvents.cpp` | 198 | 30 | 17 |  | 63 |
-| `GameEvents.cpp` | 31 | 6 | 15 |  | 9 |
-| `PredefinedLinkCauses.cpp` | 86 | 2 | 12 |  | 16 |
-| `PredefinedLinkConditionals.cpp` | 30 | 4 | 3 |  | 12 |
+| `GameEvents.cpp` | 31 | 6 | 9 |  | 15 |
+| `PredefinedLinkCauses.cpp` | 94 | 2 | 4 |  | 16 |
+| `PredefinedLinkConditionals.cpp` | 33 | 4 |  |  | 12 |
 | `LinkEvent.cpp` | 23 | 2 |  |  | 11 |
-| `GameConditionals.cpp` |  | 1 | 2 |  |  |
+| `GameConditionals.cpp` | 2 | 1 |  |  |  |
 | `GameCauses.cpp` | 12 | 1 |  |  | 4 |
 | `Counters.cpp` | 2 | 2 |  |  |  |
 
@@ -271,9 +271,9 @@ read a second time, and all were right. That is a small sample, so expect some w
 | `Level.cpp` | 62 | 25 | 3 |  | 82 |
 | `Region.cpp` | 21 | 6 |  |  | 6 |
 | `Game.cpp` | 21 | 31 | 3 |  | 71 |
-| `JinxedGame.cpp` | 28 | 8 | 7 |  | 34 |
 | `ActorTypeInfo.cpp` | 16 | 4 |  |  | 9 |
 | `MoveBehaviour.cpp` | 3 | 3 |  |  | 4 |
+| `JinxedGame.cpp` | 28 | 8 | 4 |  | 37 |
 | `BounceBehaviour.cpp` | 3 | 3 |  |  |  |
 | `JinxedLevel.cpp` | 1 | 7 |  |  | 10 |
 | `AutoSpin.cpp` |  | 4 |  |  | 1 |

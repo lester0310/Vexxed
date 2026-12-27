@@ -138,6 +138,9 @@ void LevelReactions::UpdateSounds(const Listener& listener) {
       place = PlaceOfHotPoint(object, place, static_cast<int>(found - points.begin()));
     return Vector{place[0][3], place[1][3], place[2][3]};
   });
+  for (const LevelSounds::Ended& ended : m_sounds->TakeEnded())
+    if ((ended.object & kParticle) == 0 || ended.whose != 0)
+      m_links.EndSound(ended.object, ended.slot, ended.whose, *this);
   std::erase_if(m_soundingParticles, [&](const auto& one) { return !m_sounds->Has(one.first); });
 }
 

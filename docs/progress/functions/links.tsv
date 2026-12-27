@@ -54,8 +54,8 @@ ported	192	CVexxKilledCreature::ConditionIsTrue	ConditionIsTrue__19CVexxKilledCr
 generated	44	_GLOBAL__I_GameCauses_cpp	_GLOBAL__I_GameCauses_cpp	
 # GameConditionals.cpp
 partly	780	CVexxSpecialCaseLinkConditional::IsTrue	IsTrue__31CVexxSpecialCaseLinkConditionalCFR6CActorP6CActorP6CActor	level_links.cpp Holds: how often a creature was stunned; not the number of its copy, which no file asks for
-missing	88	CVexxSpecialCaseLinkConditional::CVexxSpecialCaseLinkConditional	__ct__31CVexxSpecialCaseLinkConditionalFv	lc_vsc (3): how often a creature came back or was stunned; the extra life for long combos needs it
-missing	104	CVexxSpecialCaseLinkConditional::ParseProperty	ParseProperty__31CVexxSpecialCaseLinkConditionalFR15CTextFileParser	lc_vsc (3): how often a creature came back or was stunned; the extra life for long combos needs it
+ported	88	CVexxSpecialCaseLinkConditional::CVexxSpecialCaseLinkConditional	__ct__31CVexxSpecialCaseLinkConditionalFv	game/level_links.cpp (Holds)
+ported	104	CVexxSpecialCaseLinkConditional::ParseProperty	ParseProperty__31CVexxSpecialCaseLinkConditionalFR15CTextFileParser	game/level_links.cpp (Holds)
 # GameEvents.cpp
 ported	496	CLinkEventToApplyJinxAttackDamage::Apply	Apply__33CLinkEventToApplyJinxAttackDamageCFP6CActorP6CActorP6CActor	src/main.cpp Strike and StrikeVexx, src/game/blow_targets.cpp
 partly	464	CLinkEventToApplyJinxAttackDamage::Apply	Apply__33CLinkEventToApplyJinxAttackDamageCFP9CParticle	only the ground blast of Vexx, written by hand in src/player/ground_blast.cpp
@@ -85,9 +85,9 @@ ported	120	CLinkEventToDisplayJinxMessage::CLinkEventToDisplayJinxMessage	__ct__
 ported	72	CLinkEventToLockoutJinxAirControl::CLinkEventToLockoutJinxAirControl	__ct__33CLinkEventToLockoutJinxAirControlFv	
 ported	92	CLinkEventToLockoutJinxAirControl::Apply	Apply__33CLinkEventToLockoutJinxAirControlCFP6CActorP6CActorP6CActor	
 ported	92	CLinkEventToLockoutJinxAirControl::ParseProperty	ParseProperty__33CLinkEventToLockoutJinxAirControlFR15CTextFileParser	
-missing	68	CJinxNotificationLinkEvent::CJinxNotificationLinkEvent	__ct__26CJinxNotificationLinkEventFv	jnote (32 uses): an animation says which hand moves while climbing, and sets two other marks
-missing	140	CJinxNotificationLinkEvent::Apply	Apply__26CJinxNotificationLinkEventCFP6CActorP6CActorP6CActor	jnote (32 uses): an animation says which hand moves while climbing, and sets two other marks
-missing	92	CJinxNotificationLinkEvent::ParseProperty	ParseProperty__26CJinxNotificationLinkEventFR15CTextFileParser	jnote (32 uses): an animation says which hand moves while climbing, and sets two other marks
+replaced	68	CJinxNotificationLinkEvent::CJinxNotificationLinkEvent	__ct__26CJinxNotificationLinkEventFv	player/vexx_climbing.cpp has the times of the animations; nothing reads the other two marks
+replaced	140	CJinxNotificationLinkEvent::Apply	Apply__26CJinxNotificationLinkEventCFP6CActorP6CActorP6CActor	player/vexx_climbing.cpp has the times of the animations; nothing reads the other two marks
+replaced	92	CJinxNotificationLinkEvent::ParseProperty	ParseProperty__26CJinxNotificationLinkEventFR15CTextFileParser	player/vexx_climbing.cpp has the times of the animations; nothing reads the other two marks
 ported	92	CSpecialCaseLinkEvent::CSpecialCaseLinkEvent	__ct__21CSpecialCaseLinkEventFv	src/files/links.cpp
 ported	92	CSpecialCaseLinkEvent::ParseProperty	ParseProperty__21CSpecialCaseLinkEventFR15CTextFileParser	src/files/links.cpp
 ported	84	CVexxTimerLinkEvent::CVexxTimerLinkEvent	__ct__19CVexxTimerLinkEventFv	Nothing in the game uses its second clock, so that one is left out
@@ -114,9 +114,9 @@ unneeded	40	CLinkEventToCheckSavedHearts::Apply	Apply__28CLinkEventToCheckSavedH
 unneeded	92	CLinkEventToCheckSavedHearts::ParseProperty	ParseProperty__28CLinkEventToCheckSavedHeartsFR15CTextFileParser	no level uses it (docs/notes/links.md)
 missing	72	CCommandLinkEvent::CCommandLinkEvent	__ct__17CCommandLinkEventFv	jcmd (1 use): a creature or Vexx walks to a place
 missing	92	CCommandLinkEvent::ParseProperty	ParseProperty__17CCommandLinkEventFR15CTextFileParser	jcmd (1 use): a creature or Vexx walks to a place
-missing	60	CVexxLevelEvent::CVexxLevelEvent	__ct__15CVexxLevelEventFv	jlvl (6 uses): all worlds begin anew; automatic portals off and on
-missing	128	CVexxLevelEvent::Apply	Apply__15CVexxLevelEventCFP6CActorP6CActorP6CActor	jlvl (6 uses): all worlds begin anew; automatic portals off and on
-missing	92	CVexxLevelEvent::ParseProperty	ParseProperty__15CVexxLevelEventFR15CTextFileParser	jlvl (6 uses): all worlds begin anew; automatic portals off and on
+replaced	60	CVexxLevelEvent::CVexxLevelEvent	__ct__15CVexxLevelEventFv	files only ask for new levels (1), and the port always loads them new
+replaced	128	CVexxLevelEvent::Apply	Apply__15CVexxLevelEventCFP6CActorP6CActorP6CActor	files only ask for new levels (1), and the port always loads them new
+replaced	92	CVexxLevelEvent::ParseProperty	ParseProperty__15CVexxLevelEventFR15CTextFileParser	files only ask for new levels (1), and the port always loads them new
 generated	44	_GLOBAL__I_GameEvents_cpp	_GLOBAL__I_GameEvents_cpp	
 # History.cpp
 ported	496	CHistoryItem::ParseProperty	ParseProperty__12CHistoryItemFR15CTextFileParserPCcPCc	src/game/level_links.cpp, src/game/level_menus.cpp
@@ -249,7 +249,7 @@ ported	228	CDropLinkCause::ParseProperty	ParseProperty__14CDropLinkCauseFR15CTex
 ported	212	CDropLinkCause::ConditionIsTrue	ConditionIsTrue__14CDropLinkCauseCFPC6CActorPC6CActorPCv	
 ported	40	CCounterValueLinkCause::Make	Make__22CCounterValueLinkCauseFv	src/files/links.cpp
 ported	40	CTimeLinkCause::Make	Make__14CTimeLinkCauseFv	src/files/links.cpp
-missing	40	CTimeOfDayLinkCause::Make	Make__19CTimeOfDayLinkCauseFv	the time of day is exactly `D`, `H`, `M` (Tod, 1 use): nobody sends it
+ported	40	CTimeOfDayLinkCause::Make	Make__19CTimeOfDayLinkCauseFv	game/level_links.cpp (UpdateDay, Accepts)
 ported	40	CTimeOfDayRangeLinkCause::Make	Make__24CTimeOfDayRangeLinkCauseFv	src/files/links.cpp
 ported	40	CHistoryItemValueLinkCause::Make	Make__26CHistoryItemValueLinkCauseFv	src/files/links.cpp
 ported	44	CPathNodeLinkCause::MakeWithArrival	MakeWithArrival__18CPathNodeLinkCauseFv	src/files/links.cpp
@@ -271,7 +271,7 @@ ported	44	CDropLinkCause::MakeForBeingDropped	MakeForBeingDropped__14CDropLinkCa
 ported	44	CDropLinkCause::MakeForDropping	MakeForDropping__14CDropLinkCauseFv	
 ported	40	CKeySequenceLinkCause::Make	Make__21CKeySequenceLinkCauseFv	src/files/links.cpp
 ported	40	CPlatformLinkCause::Make	Make__18CPlatformLinkCauseFv	src/files/links.cpp
-missing	40	CSoundLinkCause::Make	Make__15CSoundLinkCauseFv	a sound is over (Sound, 5 uses): nobody sends it
+ported	40	CSoundLinkCause::Make	Make__15CSoundLinkCauseFv	game/link_runner.cpp (Fits), game/level_links.cpp (EndSound), audio/level_sounds.cpp
 ported	40	CVideoStreamLinkCause::Make	Make__21CVideoStreamLinkCauseFv	src/files/links.cpp
 ported	40	CMemoryUnitCause::Make	Make__16CMemoryUnitCauseFv	src/files/links.cpp
 ported	40	CStatusChangeLinkCause::Make	Make__22CStatusChangeLinkCauseFv	src/files/links.cpp
@@ -283,9 +283,9 @@ unneeded	64	CActorKindLinkCause::ConditionIsTrue	ConditionIsTrue__19CActorKindLi
 ported	72	CTimeLinkCause::CTimeLinkCause	__ct__14CTimeLinkCauseFv	src/files/links.cpp
 ported	104	CTimeLinkCause::ParseProperty	ParseProperty__14CTimeLinkCauseFR15CTextFileParser	src/files/links.cpp
 ported	188	CTimeLinkCause::ConditionIsTrue	ConditionIsTrue__14CTimeLinkCauseCFPC6CActorPC6CActorPCv	src/game/link_runner.cpp
-missing	76	CTimeOfDayLinkCause::CTimeOfDayLinkCause	__ct__19CTimeOfDayLinkCauseFv	the time of day is exactly `D`, `H`, `M` (Tod, 1 use): nobody sends it
-missing	104	CTimeOfDayLinkCause::ParseProperty	ParseProperty__19CTimeOfDayLinkCauseFR15CTextFileParser	the time of day is exactly `D`, `H`, `M` (Tod, 1 use): nobody sends it
-missing	100	CTimeOfDayLinkCause::ConditionIsTrue	ConditionIsTrue__19CTimeOfDayLinkCauseCFPC6CActorPC6CActorPCv	the time of day is exactly `D`, `H`, `M` (Tod, 1 use): nobody sends it
+ported	76	CTimeOfDayLinkCause::CTimeOfDayLinkCause	__ct__19CTimeOfDayLinkCauseFv	game/level_links.cpp (UpdateDay, Accepts)
+ported	104	CTimeOfDayLinkCause::ParseProperty	ParseProperty__19CTimeOfDayLinkCauseFR15CTextFileParser	game/level_links.cpp (UpdateDay, Accepts)
+ported	100	CTimeOfDayLinkCause::ConditionIsTrue	ConditionIsTrue__19CTimeOfDayLinkCauseCFPC6CActorPC6CActorPCv	game/level_links.cpp (UpdateDay, Accepts)
 ported	96	CTimeOfDayRangeLinkCause::CTimeOfDayRangeLinkCause	__ct__24CTimeOfDayRangeLinkCauseFv	src/files/links.cpp
 ported	132	CTimeOfDayRangeLinkCause::ParseProperty	ParseProperty__24CTimeOfDayRangeLinkCauseFR15CTextFileParser	src/files/links.cpp
 ported	88	CHistoryItemValueLinkCause::CHistoryItemValueLinkCause	__ct__26CHistoryItemValueLinkCauseFv	src/files/links.cpp
@@ -328,9 +328,9 @@ small	8	CKeySequenceLinkCause::ConditionIsTrue	ConditionIsTrue__21CKeySequenceLi
 ported	68	CPlatformLinkCause::CPlatformLinkCause	__ct__18CPlatformLinkCauseFv	src/files/links.cpp
 ported	104	CPlatformLinkCause::ParseProperty	ParseProperty__18CPlatformLinkCauseFR15CTextFileParser	src/files/links.cpp
 small	32	CPlatformLinkCause::ConditionIsTrue	ConditionIsTrue__18CPlatformLinkCauseCFPC6CActorPC6CActorPCv	
-missing	80	CSoundLinkCause::CSoundLinkCause	__ct__15CSoundLinkCauseFv	a sound is over (Sound, 5 uses): nobody sends it
-missing	164	CSoundLinkCause::ParseProperty	ParseProperty__15CSoundLinkCauseFR15CTextFileParser	a sound is over (Sound, 5 uses): nobody sends it
-missing	72	CSoundLinkCause::ConditionIsTrue	ConditionIsTrue__15CSoundLinkCauseCFPC6CActorPC6CActorPCv	a sound is over (Sound, 5 uses): nobody sends it
+ported	80	CSoundLinkCause::CSoundLinkCause	__ct__15CSoundLinkCauseFv	game/link_runner.cpp (Fits), game/level_links.cpp (EndSound), audio/level_sounds.cpp
+ported	164	CSoundLinkCause::ParseProperty	ParseProperty__15CSoundLinkCauseFR15CTextFileParser	game/link_runner.cpp (Fits), game/level_links.cpp (EndSound), audio/level_sounds.cpp
+ported	72	CSoundLinkCause::ConditionIsTrue	ConditionIsTrue__15CSoundLinkCauseCFPC6CActorPC6CActorPCv	game/link_runner.cpp (Fits), game/level_links.cpp (EndSound), audio/level_sounds.cpp
 ported	72	CVideoStreamLinkCause::CVideoStreamLinkCause	__ct__21CVideoStreamLinkCauseFv	src/files/links.cpp
 ported	204	CVideoStreamLinkCause::ParseProperty	ParseProperty__21CVideoStreamLinkCauseFR15CTextFileParser	src/files/links.cpp
 ported	96	CVideoStreamLinkCause::ConditionIsTrue	ConditionIsTrue__21CVideoStreamLinkCauseCFPC6CActorPC6CActorPCv	src/menu/menus.cpp
@@ -366,7 +366,7 @@ unneeded	40	CSpecialValueLinkConditional::Make	Make__28CSpecialValueLinkConditio
 unneeded	40	CControllerLinkConditional::Make	Make__26CControllerLinkConditionalFv	no level uses it (docs/notes/links.md)
 ported	40	CTimeOfDayLinkConditional::Make	Make__25CTimeOfDayLinkConditionalFv	src/files/links.cpp
 ported	40	CLanguageLinkConditional::Make	Make__24CLanguageLinkConditionalFv	src/files/links.cpp
-missing	40	CLevelLinkConditional::Make	Make__21CLevelLinkConditionalFv	lc_level (4 uses): asks the state of a level; it is always false here
+ported	40	CLevelLinkConditional::Make	Make__21CLevelLinkConditionalFv	game/level_links.cpp (Holds)
 ported	80	CActorModeLinkConditional::CActorModeLinkConditional	__ct__25CActorModeLinkConditionalFv	src/files/links.cpp
 ported	104	CActorModeLinkConditional::ParseProperty	ParseProperty__25CActorModeLinkConditionalFR15CTextFileParser	src/files/links.cpp
 ported	144	CActorModeLinkConditional::IsTrue	IsTrue__25CActorModeLinkConditionalCFR6CActorP6CActorP6CActor	src/game/level_links.cpp
@@ -391,8 +391,8 @@ ported	104	CLanguageLinkConditional::ParseProperty	ParseProperty__24CLanguageLin
 ported	228	CLanguageLinkConditional::IsTrue	IsTrue__24CLanguageLinkConditionalCFR6CActorP6CActorP6CActor	src/game/level_links.cpp
 ported	76	CInstanceValueLinkConditional::CInstanceValueLinkConditional	__ct__29CInstanceValueLinkConditionalFv	src/files/links.cpp
 ported	104	CInstanceValueLinkConditional::ParseProperty	ParseProperty__29CInstanceValueLinkConditionalFR15CTextFileParser	src/files/links.cpp
-missing	80	CLevelLinkConditional::CLevelLinkConditional	__ct__21CLevelLinkConditionalFv	lc_level (4 uses): asks the state of a level; it is always false here
-missing	168	CLevelLinkConditional::ParseProperty	ParseProperty__21CLevelLinkConditionalFR15CTextFileParser	lc_level (4 uses): asks the state of a level; it is always false here
+ported	80	CLevelLinkConditional::CLevelLinkConditional	__ct__21CLevelLinkConditionalFv	game/level_links.cpp (Holds)
+ported	168	CLevelLinkConditional::ParseProperty	ParseProperty__21CLevelLinkConditionalFR15CTextFileParser	game/level_links.cpp (Holds)
 # PredefinedLinkEvents.cpp
 ported	420	CTimerLinkEvent::Apply	Apply__15CTimerLinkEventCFP6CActorP6CActorP6CActor	src/game/level_links.cpp
 ported	212	CLinkEventToPlaySound::CLinkEventToPlaySound	__ct__21CLinkEventToPlaySoundFv	src/files/links.cpp

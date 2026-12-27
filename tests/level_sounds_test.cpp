@@ -129,7 +129,25 @@ static void TestSlots() {
   CHECK(level.Playing() == 0 && level.sounds.Count() == 0);
 }
 
+static void TestEnd() {
+  Level level;
+  level.Play({Words("soundfile", "S=1"), Value("a", 1), Value("dv", -1), Value("sc", 4), Value("lg", 1)});
+  level.Play({Words("soundfile", "S=3"), Value("a", 1), Value("dv", -1)}); // nobody hears of one without a number
+  level.Step();
+  CHECK(level.sounds.TakeEnded().empty());
+  level.Step(1.1f);
+  level.Step();
+  const auto ended = level.sounds.TakeEnded();
+  CHECK(ended.size() == 1 && ended[0].slot == 4 && ended[0].whose == 1 && level.sounds.TakeEnded().empty());
+  level.Play({Words("soundfile", "S=1"), Value("a", 1), Value("dv", -1), Value("sc", 1)});
+  level.Step();
+  level.Play({Words("soundfile", "0"), Value("a", 2), Value("sc", 1)}); // stopped, which is no end
+  level.Step();
+  CHECK(level.sounds.Count() == 0 && level.sounds.TakeEnded().empty());
+}
+
 int main() {
+  TestEnd();
   TestDistance();
   TestStart();
   TestNear();

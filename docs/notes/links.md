@@ -221,7 +221,7 @@ Tests with `C`, `V1`, `V2`:
 | `Turned on` | 11 | 0 | 0 | It was turned on |
 | `JCHit` | 0 | 6 | 0 | A creature hit Vexx, for both of them: `A`, `O`, `K` as `Atta`, `Over`, `Kind` |
 | `VidStr` | 6 | 0 | 0 | A film is over: `VN` its name |
-| `Sound` | 2 | 3 | 0 | A sound is over: `SC` its place, `LG`, `A`. **Inferred** |
+| `Sound` | 2 | 3 | 0 | A sound came to its end: `SC` its place, counted from 0 (events count from 1), `LG` 0 the object, 1 the level (then all hear it), 2 the game. A sound that was stopped does not tell |
 | `Dropped` | 3 | 1 | 0 | Somebody dropped it: `T`, `S`, `N` as `Types`, `S`, `N` |
 | `Contr` | 2 | 0 | 0 | Controllers plugged in or out: `C`, `Co` |
 | `Held` | 1 | 0 | 0 | Somebody holds it |
@@ -310,7 +310,7 @@ own. **Inferred** here means: from the names, not from the code.
 | `MemU.` | 39 | 0 | 0 | Memory card: `A` what to do |
 | `Force impulse` | 32 | 4 | 1 | Pushes all of `Types` in `Rad` away from the source, or with `FrcX`, `FrcY`, `FrcZ` |
 | `jcntdwn.` | 29 | 5 | 0 | A countdown on the screen, see [hud.md](hud.md): `A` bits 1 start (also without `A`), 2 begin again, 4 more time, 8 end, 16 end all, 32 pause, 64 go on, 128 save the time. `N` name, `T` seconds, `K` 1 counts up, `D` and `DP` digits, `F` 1 minutes, 2 zeros in front |
-| `jnote` | 0 | 0 | 32 | Sets one of four marks of Vexx: bits 1, 2, 4, 8. **Open:** what they do |
+| `jnote` | 0 | 0 | 32 | While Vexx climbs: 1 his left hand moves now, 2 his right one. 4 and 8 set marks that nothing reads |
 | `jfeat` | 27 | 2 | 0 | `A` bits: 1 the fight camera on, 2 off (no level uses these two), 4 small movements while standing still on, 8 off |
 | `Group.` | 27 | 0 | 0 | A part of the level (fragment) `G`: bits of `A`: 5 move, 10 not, 17 draw, 34 not, 128 unload |
 | `VidStr.` | 26 | 0 | 0 | Film `VN`: `A` 0 play, 1 stop |
@@ -320,7 +320,7 @@ own. **Inferred** here means: from the names, not from the code.
 | `InstV.` | 3 | 9 | 0 | Sets the number of `lc_iv`. **Inferred** |
 | `Stop timer` | 10 | 0 | 0 | The timer ends without a cause |
 | `RmblAD` | 6 | 3 | 0 | `Actn` 0 on, 1 off (only in the options, value 17 of `Options.hst`), 2 ends it, 3 pause, 4 goes on |
-| `jlvl` | 4 | 2 | 0 | **Open** |
+| `jlvl` | 4 | 2 | 0 | `A`: 1 all levels but the hub begin anew, 2 and 4 automatic portals off and on, 8 all levels but the hub leave the memory. Files only have 1 |
 | `XBOX:DASH` | 6 | 0 | 0 | Only for the Xbox. **Inferred** |
 | `KeySeq.` | 5 | 0 | 0 | Buttons for a lock, `S`. `A` bits: 1 add, 2 forget all, 4 these; 8, 16, 32 the same for what opens it |
 | `PostMB` | 4 | 1 | 0 | Picture effect: traces of all that moves. `al`: how strong the last picture stays in the next one |
@@ -485,7 +485,7 @@ These rules come from `PlatformBehaviour.cpp`, `ScreenShake.cpp` and `scene_part
 
 | | |
 |---|---|
-| Causes | `Setup`, `Level.` (only 512 and 1024), `UpSt` 1 (once), `Time`, `Entered`, `Exited`, `Collided`, `Embarked by`, `Disembarked by`, `Name`, `Timer expired`, `Counter`, `History`, `Todr`, `ModeChange`, `Turned on`, `Turned off`, `Was reset`, `PathArrive`, `PathDepart`, `Held`, `Released`, `CoBu`, `Vmsg` |
+| Causes | `Setup`, `Level.` (only 512 and 1024), `UpSt` 1 (once), `Time`, `Entered`, `Exited`, `Collided`, `Embarked by`, `Disembarked by`, `Name`, `Timer expired`, `Counter`, `History`, `Todr`, `Tod`, `Sound`, `ModeChange`, `Turned on`, `Turned off`, `Was reset`, `PathArrive`, `PathDepart`, `Held`, `Released`, `CoBu`, `Vmsg` |
 | Regions | Box, sphere, cylinder, and `MergeRegion` with parts and holes |
 | Events | `SpawnParticle`, `Play sound`, `Name.`, `Hide`, `Unhide`, `Turn visible`, `Turn invisible`, `Turn on collision` and off, `Set` (64 drawn, 128 solid), `Turn on`, `Turn off`, `Remove`, `Reset`, `Change mode`, `ChCh` (place, angles, spin, size, opacity), `CounterE`, `Timer`, `Stop timer`, `Hist`, `InstV.`, `MergeRegion`, `Level` (`Do` 1 and 0x80), `Screen flash`, `Path`, `CoCh`, `DiscCh`, `MachConn` (without rods), `Move`, `Turn`, `Hold`, `Release`, and those of [scenes](scenes.md): `Camera`, `jmsg`, `jhud`, `Controller` |
 | Conditions | History, counter, channel (`lc_ch`), mode, time of day, value of the instance |

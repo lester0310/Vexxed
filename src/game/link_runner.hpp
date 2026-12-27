@@ -32,8 +32,9 @@ struct LinkTrigger {
   std::uint32_t bits = 0;
   // Counter, History: number of the item. Damaged: the kind of damage. HitByVexx, HitByCreature: the attack, from 1. Message:
   // its number. PathArrive: the node, from 1. PathDepart: the node that comes next.
+  // Sound: its place, from 1.
   int number = 0;
-  int value = 0;     // Counter, History: the new value. PathArrive, PathDepart: how many nodes the path has
+  int value = 0;     // Counter, History: the new value. PathArrive, PathDepart: how many nodes the path has. Sound: 0 it belongs to the object, 1 to the level, 2 to the game
   int previous = 0;  // Counter, History: the old value
   float health = 0;  // Damaged: after the damage
 

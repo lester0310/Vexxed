@@ -121,8 +121,11 @@ void LevelSounds::Handle(std::size_t object, const LinkEvent& event) {
 
 void LevelSounds::Update(const Listener& listener, const PlaceOf& placeOf) {
   for (Heard& heard : m_sounds) {
-    if (heard.playing != 0 && !m_player.IsPlaying(heard.playing))
+    if (heard.playing != 0 && !m_player.IsPlaying(heard.playing)) {
       heard.playing = 0;
+      if (heard.slot != 0 && !heard.isWaiting)
+        m_ended.push_back({static_cast<int>(heard.owner), heard.object, heard.slot});
+    }
     if (heard.playing == 0 && !heard.isWaiting)
       continue;
     if (heard.owner == Owner::Object || !std::exchange(heard.hasPlace, true))
@@ -148,6 +151,7 @@ void LevelSounds::Update(const Listener& listener, const PlaceOf& placeOf) {
 
 void LevelSounds::EndLevel() {
   constexpr float kFade = 0.3f; // seconds; not from the original
+  m_ended.clear();
   Forget([](const Heard& heard) { return heard.owner != Owner::Game; }, kFade);
 }
 

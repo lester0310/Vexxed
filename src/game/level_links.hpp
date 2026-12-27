@@ -222,6 +222,8 @@ public:
   void SetPassingValues(const SavedValues* values) { m_passingValues = values; }
   // The animation of an object went on, in seconds. For those in LinkedLevel::Type::links.timed; call it after Update.
   void Animate(std::size_t object, std::string_view file, float from, float to, Output& output);
+  // A sound in a numbered place came to its end. `whose`: 0 of the object, 1 of the level, 2 of the game
+  void EndSound(std::size_t object, int slot, int whose, Output& output);
 
   // The number of an object for LinkTrigger::other; 0: nobody
   static std::uint32_t OtherOf(std::size_t object) { return static_cast<std::uint32_t>(object + 1); }
@@ -551,7 +553,7 @@ private:
   std::vector<Visit> m_visits;
   std::vector<Ball> m_balls;
   std::vector<std::size_t> m_pickups, m_touchBalls, m_spares, m_atCamera;
-  std::vector<std::size_t> m_dayObjects, m_historyObjects, m_buttonObjects, m_usables, m_carriables;
+  std::vector<std::size_t> m_soundObjects, m_dayObjects, m_historyObjects, m_buttonObjects, m_usables, m_carriables;
   std::size_t m_burden = kNone; // what Vexx carries
   Buttons m_buttons;
   Output::VexxOrder m_order; // since the last frame

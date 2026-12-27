@@ -122,6 +122,9 @@ bool LinkRunner::Fits(const LinkCause& cause, const LinkTrigger& trigger, LinkHo
       fits = (!trigger.isInitial || cause.parameters.Integer("ios", 1) == 0) &&
              TestInteger(cause.parameters.Integer("comp"), trigger.value, cause.parameters.Integer("val"), 0);
       break;
+    case CauseKind::Sound: // the file counts the places from 0
+      fits = cause.parameters.Integer("a") == 0 && cause.parameters.Integer("sc") + 1 == trigger.number && cause.parameters.Integer("lg") == trigger.value;
+      break;
     case CauseKind::PathArrive:
     case CauseKind::PathDepart:
       fits = PathFits(cause, trigger);

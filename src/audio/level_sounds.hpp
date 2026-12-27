@@ -11,6 +11,7 @@
 #include <functional>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace vexxed {
@@ -42,6 +43,13 @@ public:
   // The level is gone. Only sounds that belong to the game go on.
   void EndLevel();
 
+  // Sounds in a numbered place that came to their end since the last call. The object or the whole level hears of it: the cause Sound
+  struct Ended {
+    int whose; // 0: an object, 1: the level, 2: the game
+    std::size_t object;
+    int slot;
+  };
+  std::vector<Ended> TakeEnded() { return std::exchange(m_ended, {}); }
   std::size_t Count() const { return m_sounds.size(); }
   bool Has(std::size_t object) const; // whether a sound stands at it
 
@@ -72,6 +80,7 @@ private:
   SoundPlayer& m_player;
   bool m_playsMusic;
   std::vector<Heard> m_sounds;
+  std::vector<Ended> m_ended;
 };
 
 } // namespace vexxed
