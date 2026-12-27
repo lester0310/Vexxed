@@ -33,7 +33,7 @@ What a player misses most. This is not the order of the work: [the plan](notes/n
 5. **Bosses:** all are there. Small things are open, see below.
 6. **Rods of machines, and sliding along paths.**
 7. ~~The button that turns the camera behind him~~ (done 2026-12-26: `Tab`, or `R` on a controller)
-8. **Creatures** have no second animations over the way they move, and no region as their home.
+8. **Creatures** have no region as their home.
 9. ~~Particles that hit the ground, bounce and run their links~~ (done 2026-12-26)
 10. **Darby's explanations, the music of the night, of fights and of races,** and muffled sound under water.
 11. **Comparing with the running original.** Nothing on this page is proven without it.

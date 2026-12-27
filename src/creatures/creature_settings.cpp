@@ -271,6 +271,15 @@ std::optional<CreatureSettings> CreatureSettings::Read(const TextPart& actor, co
   out.returns = static_cast<int>(numbers.Get("creic"));
   out.returnsAfter = numbers.Get("cmrt");
   out.growsAfter = numbers.Get("mgbrt");
+  if (out.species == Species::Flymbee) {
+    for (const char* name : {"flymbee_approach1", "wide_sine_approach_swing", "circling_approach"})
+      out.approaching.emplace_back().file = std::string("data\\actors\\creatures\\gestural_anims\\") + name + ".anm";
+    out.circlesFor = 1;
+  } else if (out.species == Species::Hulk) {
+    out.circlesFor = 1;
+  } else if (out.species == Species::Podling) {
+    out.circlesFor = 1.0f / 3;
+  }
   out.safeTime = numbers.Get("hstime");
   out.swingChance = numbers.Get("csp") / 100;
   out.axeWait = numbers.Get("gxwt");

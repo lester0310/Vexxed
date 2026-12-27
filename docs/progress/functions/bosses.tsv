@@ -11,7 +11,7 @@ small	12	CHulk::ModeTable	ModeTable__5CHulkCFv
 small	12	CHulk::ModeHierarchy	ModeHierarchy__5CHulkCFv	
 ported	72	CHulk::CHulk	__ct__5CHulkFPCcPCcPCc	src/creatures/creature.cpp
 generated	48	CHulk::~CHulk	__dt__5CHulkFv	
-missing	64	CHulk::ChooseEvadeAnimationOverlay	ChooseEvadeAnimationOverlay__5CHulkFv	other animations for going back
+ported	64	CHulk::ChooseEvadeAnimationOverlay	ChooseEvadeAnimationOverlay__5CHulkFv	creature.cpp (Creature::Step, m_flight, and circlesFor)
 ported	144	CHulk::Update	Update__5CHulkFf	src/creatures/creature.cpp
 ported	104	CHulk::ParseProperty	ParseProperty__5CHulkFR15CTextFileParser	src/creatures/creature_settings.cpp
 small	8	CHulk::BounceAndDamagePlayerOnCollision	BounceAndDamagePlayerOnCollision__5CHulkCFv	
@@ -584,7 +584,7 @@ generated	92	Bosses::CMonsterYabu::~CMonsterYabu	__dt__Q26Bosses12CMonsterYabuFv
 ported	72	Bosses::CMonsterYabu::Make	Make__Q26Bosses12CMonsterYabuFPCcPCcPCc	src/creatures/creature_monster.cpp
 ported	148	Bosses::CMonsterYabu::ParseProperty	ParseProperty__Q26Bosses12CMonsterYabuFR15CTextFileParser	src/creatures/creature_monster.cpp
 missing	92	Bosses::CMonsterYabu::HandleAllResourcesLoaded	HandleAllResourcesLoaded__Q26Bosses12CMonsterYabuFP9CGeometry	its head turns to Vexx
-partly	176	Bosses::CMonsterYabu::HandleEndOfAnimationOverlay	HandleEndOfAnimationOverlay__Q26Bosses12CMonsterYabuFv	how it walks around him is inferred; its sideways animation on top is missing
+ported	176	Bosses::CMonsterYabu::HandleEndOfAnimationOverlay	HandleEndOfAnimationOverlay__Q26Bosses12CMonsterYabuFv	creature_monster.cpp; the animation itself only turns, and the original does not use that
 small	8	Bosses::CMonsterYabu::BounceAndDamagePlayerOnCollision	BounceAndDamagePlayerOnCollision__Q26Bosses12CMonsterYabuCFv	
 partly	60	Bosses::CMonsterYabu::HandleCollisionWithPlayer	HandleCollisionWithPlayer__Q26Bosses12CMonsterYabuFR6CActorRC10CCollision	the port pushes him away, and lets him in when it is on its back; its push is inferred
 ported	48	Bosses::CMonsterYabu::IsAbleToLeaveStunModeToEnter	IsAbleToLeaveStunModeToEnter__Q26Bosses12CMonsterYabuCFi	src/creatures/creature_monster.cpp
@@ -718,7 +718,7 @@ generated	48	CYabuGuard::~CYabuGuard	__dt__10CYabuGuardFv
 ported	120	CYabuGuard::Make	Make__10CYabuGuardFPCcPCcPCc	src/creatures/creature_brutes.cpp
 ported	52	CYabuGuard::Setup	Setup__10CYabuGuardFv	src/creatures/creature_brutes.cpp
 ported	104	CYabuGuard::ParseProperty	ParseProperty__10CYabuGuardFR15CTextFileParser	src/creatures/creature_settings.cpp
-partly	64	CYabuGuard::ChooseFlankAnimationOverlay	ChooseFlankAnimationOverlay__10CYabuGuardFv	it goes around him, but without its two sideways animations
+unneeded	64	CYabuGuard::ChooseFlankAnimationOverlay	ChooseFlankAnimationOverlay__10CYabuGuardFv	the files give a Yabu Guard no time for flanking, so it never does it
 ported	68	CYabuGuard::ShouldIgnoreObstacleHandling	ShouldIgnoreObstacleHandling__10CYabuGuardCFv	src/creatures/creature_brutes.cpp
 ported	44	CYabuGuard::IsAbleToLeaveStunModeToEnter	IsAbleToLeaveStunModeToEnter__10CYabuGuardCFi	src/creatures/creature_brutes.cpp
 ported	60	CYabuGuard::HandleDamage	HandleDamage__10CYabuGuardFR11CDamageInfoi	src/creatures/creature_brutes.cpp

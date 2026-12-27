@@ -1758,7 +1758,7 @@ std::optional<vexxed::CreatureSettings> ReadCreature(vexxed::GameFiles* files, c
       if (other.type->creature && vexxed::SameFileName(other.type->file, vexxed::Creature::kBallFile))
         settings->ReadBall(*other.type->creature, other.type->scale[1]);
   std::string error;
-  for (auto& clips : settings->clips) {
+  const auto readAll = [&](std::vector<vexxed::CreatureSettings::Clip>& clips, std::size_t bones, const vexxed::Vector& scale) {
     std::erase_if(clips, [&](auto& clip) {
       auto found = scene.otherAnimations.find(clip.file);
       if (found == scene.otherAnimations.end()) {
@@ -1780,7 +1780,10 @@ std::optional<vexxed::CreatureSettings> ReadCreature(vexxed::GameFiles* files, c
       }
       return false;
     });
-  }
+  };
+  for (auto& clips : settings->clips)
+    readAll(clips, bones, scale);
+  readAll(settings->approaching, 1, {1, 1, 1});
   return settings;
 }
 

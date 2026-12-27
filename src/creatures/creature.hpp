@@ -478,6 +478,8 @@ private:
   bool m_isAwake = false; // the last form of Yabu
   Servant m_servant;
   float m_age = 0; // seconds, of a small Goo Beast
+  const CreatureSettings::Clip* m_flight = nullptr; // of `approaching`
+  float m_flightTime = 0;
   Ring m_ring;
   Wrestler m_sumo;
   Roller m_roller;

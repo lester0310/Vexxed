@@ -120,13 +120,19 @@ void Creature::Enter(CreatureMode mode, Context& context) {
   m_blocked = 0;
   m_hasHit = m_isHidden = m_isLeaping = false;
   m_clipSpeed = 1;
+  m_flight = nullptr;
+  m_flightTime = 0;
   StartClip(context.random);
   const CreatureSettings& s = *m_settings;
   switch (mode) {
   case CreatureMode::Idle: m_left = Draw(context.random, s.idle); break;
   case CreatureMode::Patrol: m_left = Draw(context.random, s.patrolling); break;
   case CreatureMode::Alert: m_left = Draw(context.random, s.alert); break;
-  case CreatureMode::Approach: m_left = Draw(context.random, s.approach); break;
+  case CreatureMode::Approach:
+    m_left = Draw(context.random, s.approach);
+    if (!s.approaching.empty())
+      m_flight = &s.approaching[context.random() % s.approaching.size()];
+    break;
   case CreatureMode::Attack:
     m_left = Draw(context.random, s.attack);
     ++m_attacks;
@@ -398,8 +404,10 @@ void Creature::Advance(Context& context) {
       const float push = std::min(flanks ? wanted * 0.9f - distance : 2.0f, kMostPush);
       velocity = Direction(away, Forward() * -1) * std::max(push, 0.0f) + Vector{0, velocity[1], 0};
     }
-    if (m_isOver)
-      EnterFirst({CreatureMode::Attack, CreatureMode::Return}, context);
+    if (s.circlesFor > 0 && m_modeTime >= s.circlesFor) // HandleEndOfAnimationOverlay
+      EnterFirst({CreatureMode::Approach, CreatureMode::Return}, context);
+    else if (m_isOver)
+      EnterFirst({flanks ? CreatureMode::Approach : CreatureMode::Attack, CreatureMode::Return}, context);
     break;
   }
   case CreatureMode::Taunt:
@@ -862,6 +870,12 @@ void Creature::Step(const SolidWorld& world, const Prey* prey, Random& random, s
   if (isPaired && m_mode == CreatureMode::Flank) { // the lightning becomes longer
     constexpr float kAside = 4;
     m_carried = m_carried + Direction(Flat(position - partner), Forward()) * (kAside * kStep);
+  }
+  if (m_flight && m_flight->length > 0) {
+    const float part = m_flightTime / m_flight->length;
+    m_flightTime = std::fmod(m_flightTime + kStep, m_flight->length);
+    const float next = m_flightTime / m_flight->length;
+    m_carried = m_carried + Turned(At(m_flight->way, next) - At(m_flight->way, part) + (next < part ? At(m_flight->way, 1) - At(m_flight->way, 0) : Vector{}));
   }
   FollowWay();
   const Vector walk = Walk(before) * (walksBack ? -1.0f : 1.0f) + std::exchange(m_carried, {});

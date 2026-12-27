@@ -235,6 +235,29 @@ static void TestGooBeast() {
   CHECK(play.Had(Mode::Attack) && play.Had(Mode::Patrol) && play.Count(Kind::Hurt) > 0);
 }
 
+static void TestFlightPath() {
+  auto settings = Brute("Creature: Flymbee", {Value("calt", -1), Value("catt", 30), Value("capd", 3), Value("cflt", 30), Value("cflp", 100), Value("fspeed", 1)},
+                        {ModeOf("flank", true)});
+  CHECK(settings.approaching.size() == 3 && settings.circlesFor == 1);
+  settings.flies = true;
+  for (auto& path : settings.approaching) { // up for a second, and down again
+    path.length = 2;
+    path.way = {{0, 0, 0}, {0, 1.5f, 0}, {0, 0, 0}};
+  }
+  Play play(Floor(60));
+  const std::size_t one = play.all.Add(settings, {0, 3, 0}, 0);
+  play.prey.position = {0, 3, -9};
+  float lowest = 100, highest = -100;
+  for (int i = 0; i < 240; ++i) {
+    play.Run(1.0f / 60);
+    if (play.all.Get(one).Mode() != Mode::Approach)
+      continue;
+    lowest = std::min(lowest, play.all.Get(one).position[1]);
+    highest = std::max(highest, play.all.Get(one).position[1]);
+  }
+  CHECK(play.Had(Mode::Approach) && highest - lowest > 1 && highest - lowest < 3);
+}
+
 static void TestSmallGoo() {
   using Brood = Creatures::Brood;
   auto big = Brute("Creature: GooBeast", {Value("calt", -1), Value("catt", 30), Value("capd", 8)}), small = Brute("Creature: MiniGooBeast", {Value("mgbrt", 7)});
@@ -1431,6 +1454,7 @@ int main() {
   TestModdax();
   TestGooBeast();
   TestSmallGoo();
+  TestFlightPath();
   TestGuard();
   TestGhosts();
   TestHobbleTrod();

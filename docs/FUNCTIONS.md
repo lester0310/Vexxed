@@ -39,8 +39,8 @@ read a second time, and all were right. That is a small sample, so expect some w
 | [Libraries and memory](progress/functions/libraries.tsv) |  |  |  |  | 2715 |
 | [Vexx](progress/functions/vexx.tsv) | 542 | 36 | 12 | 1 | 140 |
 | [Cameras](progress/functions/cameras.tsv) | 161 | 25 | 9 |  | 142 |
-| [Bosses](progress/functions/bosses.tsv) | 364 | 21 | 5 | 2 | 344 |
-| [Creatures](progress/functions/creatures.tsv) | 429 | 44 | 39 |  | 550 |
+| [Bosses](progress/functions/bosses.tsv) | 366 | 19 | 4 | 2 | 345 |
+| [Creatures](progress/functions/creatures.tsv) | 439 | 43 | 30 |  | 550 |
 | [Small games](progress/functions/small-games.tsv) | 80 | 13 | 6 | 3 | 60 |
 | [Links: what reacts to what](progress/functions/links.tsv) | 456 | 48 | 30 |  | 160 |
 | [Collision](progress/functions/collision.tsv) | 59 | 7 |  |  | 107 |
@@ -52,7 +52,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 | [Reading the game's files](progress/functions/files.tsv) |  |  |  |  | 184 |
 | [Drawing](progress/functions/drawing.tsv) | 216 | 48 | 49 |  | 594 |
 | [Levels, objects and machines](progress/functions/levels.tsv) | 459 | 238 | 45 |  | 651 |
-| **All 10,715 functions** | 3395 | 545 | 238 | 17 | 6520 |
+| **All 10,715 functions** | 3407 | 542 | 228 | 17 | 6521 |
 
 ### Vexx
 
@@ -84,37 +84,34 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 ### Bosses
 
-2 of 8 files are finished.
+3 of 8 files are finished.
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `Yabu.cpp` | 170 | 11 | 3 |  | 181 |
+| `Yabu.cpp` | 171 | 10 | 3 |  | 181 |
 | `Sumo.cpp` | 96 | 5 |  |  | 80 |
 | `Rex.cpp` | 23 | 1 | 1 |  | 17 |
-| `YabuGuard.cpp` | 21 | 4 |  |  | 16 |
 | `VexxDeity.cpp` |  |  |  | 2 | 2 |
-| `Hulk.cpp` | 10 |  | 1 |  | 4 |
+| `YabuGuard.cpp` | 21 | 3 |  |  | 17 |
 
 ### Creatures
 
-20 of 36 files are finished.
+22 of 36 files are finished.
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `Creature.cpp` | 109 | 23 | 5 |  | 119 |
+| `Creature.cpp` | 113 | 23 | 1 |  | 119 |
 | `VexxAI.cpp` | 8 | 1 | 7 |  | 15 |
 | `NavData.cpp` | 5 | 3 | 4 |  | 17 |
 | `Whisper.cpp` | 30 | 3 |  |  | 20 |
-| `Flymbee.cpp` | 8 | 4 | 5 |  | 24 |
+| `Flymbee.cpp` | 10 | 4 | 3 |  | 24 |
 | `CinemaDarby.cpp` |  |  | 12 |  | 6 |
 | `HobbleTrod.cpp` | 11 | 1 |  |  | 7 |
-| `BlastBug.cpp` | 18 | 3 |  |  | 6 |
 | `Sliph.cpp` | 28 | 1 |  |  | 64 |
 | `ShadowCreep.cpp` | 36 | 2 |  |  | 39 |
+| `BlastBug.cpp` | 19 | 2 |  |  | 6 |
 | `BoulderDasher.cpp` | 21 | 2 |  |  | 19 |
-| `CreatureAnimationOverlays.cpp` |  |  | 1 |  | 2 |
 | `GooBeast.cpp` | 14 |  | 2 |  | 9 |
-| `Podling.cpp` | 9 |  | 2 |  | 11 |
 | `Shark.cpp` | 11 |  | 1 |  | 5 |
 | `NavLink.cpp` | 3 | 1 |  |  | 8 |
 

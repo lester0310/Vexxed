@@ -16,7 +16,7 @@ ported	104	CBlastBug::ParseProperty	ParseProperty__9CBlastBugFR15CTextFileParser
 small	12	CBlastBug::ModeTable	ModeTable__9CBlastBugCFv	
 small	12	CBlastBug::ModeHierarchy	ModeHierarchy__9CBlastBugCFv	
 ported	156	CBlastBug::IsOutsideLeashRange	IsOutsideLeashRange__9CBlastBugCFv	src/creatures/creature_bugs.cpp
-partly	176	CBlastBug::HandleEndOfAnimationOverlay	HandleEndOfAnimationOverlay__9CBlastBugFv	its two sideways animations are missing; the port moves them apart at 4 a second
+ported	176	CBlastBug::HandleEndOfAnimationOverlay	HandleEndOfAnimationOverlay__9CBlastBugFv	creature_bugs.cpp; its two sideways animations only turn, and the original does not use that
 ported	136	CBlastBug::HandleAttackFromPlayer	HandleAttackFromPlayer__9CBlastBugFR13CPlayerObjectQ213CPlayerAttack16PlayerAttackTypeRf	src/creatures/creature_bugs.cpp
 ported	148	CBlastBug::BounceAndDamagePlayerOnCollision	BounceAndDamagePlayerOnCollision__9CBlastBugCFv	src/creatures/creature_bugs.cpp
 ported	72	CBlastBug::ShouldIgnoreObstacleHandling	ShouldIgnoreObstacleHandling__9CBlastBugCFv	src/creatures/creature_bugs.cpp
@@ -98,7 +98,7 @@ generated	268	CCreature::~CCreature	__dt__9CCreatureFv
 ported	2244	CCreature::Setup	Setup__9CCreatureFv	src/creatures/creature_settings.cpp, creature.cpp
 partly	276	CCreature::Begin	Begin__9CCreatureFv	missing: a creature with "lear" stays in the region where it begins, and not in a circle
 partly	760	CCreature::FlankTarget	FlankTarget__9CCreatureFv	it goes around him without the sideways animations; the port only keeps the distance
-missing	236	CCreature::HandleEndOfAnimationOverlay	HandleEndOfAnimationOverlay__9CCreatureFv	second animations for the way it moves (Flymbee, Podling, Blast Bug, Yabu Guard, the monster)
+ported	236	CCreature::HandleEndOfAnimationOverlay	HandleEndOfAnimationOverlay__9CCreatureFv	creature.cpp (Creature::Step, m_flight, and circlesFor)
 ported	592	CCreature::SetMode	CCreature::SetMode	src/creatures/creature.cpp (Enter, StartClip)
 partly	2668	CCreature::Update	Update__9CCreatureFf	missing: limited life time
 partly	776	CCreature::UpdateOutsideOfLeashBehavior	UpdateOutsideOfLeashBehavior__9CCreatureFf	20 s are there; missing: the two settings that switch it off, and the message DespawnLostCreature
@@ -231,7 +231,7 @@ ported	184	CCreature::HandleAllResourcesLoaded	HandleAllResourcesLoaded__9CCreat
 ported	320	CCreature::CliffCheckSphereCast	CliffCheckSphereCast__9CCreatureCFRC7vector3ffff	src/creatures/creature.cpp (IsAtCliff, Move)
 replaced	88	CCreature::HandleChangeInUpdateStatus	HandleChangeInUpdateStatus__9CCreatureFi	Creatures::Update asks each time who is active
 partly	164	CCreature::HasReachablePlayer	HasReachablePlayer__9CCreatureFv	the original asks only for the height; in the port those more than 50 away stand still
-missing	36	CCreature::HandleEndOfAnimationOverlayPlayList	HandleEndOfAnimationOverlayPlayList__9CCreatureFv	second animations for the way it moves (Flymbee, Podling, Blast Bug, Yabu Guard, the monster)
+ported	36	CCreature::HandleEndOfAnimationOverlayPlayList	HandleEndOfAnimationOverlayPlayList__9CCreatureFv	creature.cpp (Creature::Step, m_flight, and circlesFor)
 ported	48	CCreature::UpdateMode	CCreature::UpdateMode	src/creatures/creature.cpp (Enter, StartClip)
 ported	100	CCreature::PlayAnyModeAnimation	PlayAnyModeAnimation__9CCreatureFv	src/creatures/creature.cpp (Enter, StartClip)
 ported	36	CCreature::BounceAndDamagePlayerOnCollision	BounceAndDamagePlayerOnCollision__9CCreatureCFv	src/creatures/creature.cpp
@@ -319,10 +319,10 @@ small	4	CCreature::ExitTurnAwayFromObstacleMode	ExitTurnAwayFromObstacleMode__9C
 small	8	CCreature::ChooseEvadeAnimationOverlay	ChooseEvadeAnimationOverlay__9CCreatureFv	
 small	8	CCreature::ChooseFlankAnimationOverlay	ChooseFlankAnimationOverlay__9CCreatureFv	
 small	8	CCreature::ChooseApproachAnimationOverlay	ChooseApproachAnimationOverlay__9CCreatureFv	
-missing	68	CCreature::StopAnimationOverlay	StopAnimationOverlay__9CCreatureFv	second animations for the way it moves (Flymbee, Podling, Blast Bug, Yabu Guard, the monster)
+ported	68	CCreature::StopAnimationOverlay	StopAnimationOverlay__9CCreatureFv	creature.cpp (Creature::Step, m_flight, and circlesFor)
 small	12	CCreature::SetAnimationOverlayPlayListBegin	CCreature::SetAnimationOverlayPlayListBegin	
 small	28	CCreature::SetAnimationOverlayPlayListNext	SetAnimationOverlayPlayListNext__9CCreatureFPCQ226CCreatureAnimationOverlays13CPlayListItem	
-missing	224	CCreature::PlayAnimationOverlay	PlayAnimationOverlay__9CCreatureFQ226CCreatureAnimationOverlays6IdTypefQ24Anim9ePlayMode	second animations for the way it moves (Flymbee, Podling, Blast Bug, Yabu Guard, the monster)
+ported	224	CCreature::PlayAnimationOverlay	PlayAnimationOverlay__9CCreatureFQ226CCreatureAnimationOverlays6IdTypefQ24Anim9ePlayMode	creature.cpp (Creature::Step, m_flight, and circlesFor)
 small	8	CCreature::MovesTowardsTargetDuringAttack	MovesTowardsTargetDuringAttack__9CCreatureCFv	
 ported	108	CCreature::HandleRootTranslate	HandleRootTranslate__9CCreatureFRC7vector3	creatures/creature.cpp (Walk)
 ported	144	CCreature::RampUpMovementMultiplier	RampUpMovementMultiplier__9CCreatureFf	creatures/creature.cpp (Walk)
@@ -348,7 +348,7 @@ generated	44	_GLOBAL__I_Creature_cpp	_GLOBAL__I_Creature_cpp
 # CreatureAnimationOverlays.cpp
 small	12	CCreatureAnimationOverlays::CCreatureAnimationOverlays	__ct__26CCreatureAnimationOverlaysFv	
 generated	80	CCreatureAnimationOverlays::~CCreatureAnimationOverlays	__dt__26CCreatureAnimationOverlaysFv	
-missing	196	CCreatureAnimationOverlays::Start	Start__26CCreatureAnimationOverlaysFR16CSimpleAnimationQ226CCreatureAnimationOverlays6IdTypefQ24Anim9ePlayMode	plays a second animation for the way it moves on top of the one of the mode
+ported	196	CCreatureAnimationOverlays::Start	Start__26CCreatureAnimationOverlaysFR16CSimpleAnimationQ226CCreatureAnimationOverlays6IdTypefQ24Anim9ePlayMode	creature.cpp (Creature::Step, m_flight, and circlesFor)
 # crecentvictims_clear.cpp
 replaced	52	CRecentVictims::Clear	Clear__14CRecentVictims	the port counts the blows (Blow::number)
 # Flemblossom.cpp
@@ -440,8 +440,8 @@ generated	92	__sinit_Flymbee_cpp	__sinit_Flymbee_cpp
 ported	72	CFlymbee::Make	Make__8CFlymbeeFPCcPCcPCc	src/creatures/creature.cpp
 small	8	CFlymbee::MovesTowardsTargetDuringAttack	MovesTowardsTargetDuringAttack__8CFlymbeeCFv	
 unneeded	72	CFlink::Make	Make__6CFlinkFPCcPCcPCc	no level has a Flink (PORTING-PROGRESS.md, section 3)
-missing	64	CFlymbee::ChooseApproachAnimationOverlay	ChooseApproachAnimationOverlay__8CFlymbeeFv	other animations for flying forwards, sideways and back
-missing	64	CFlymbee::ChooseFlankAnimationOverlay	ChooseFlankAnimationOverlay__8CFlymbeeFv	other animations for flying forwards, sideways and back
+ported	64	CFlymbee::ChooseApproachAnimationOverlay	ChooseApproachAnimationOverlay__8CFlymbeeFv	creature.cpp (Creature::Step, m_flight, and circlesFor)
+ported	64	CFlymbee::ChooseFlankAnimationOverlay	ChooseFlankAnimationOverlay__8CFlymbeeFv	creature.cpp (Creature::Step, m_flight, and circlesFor)
 small	12	CFlymbee::ModeTable	ModeTable__8CFlymbeeCFv	
 small	12	CFlymbee::ModeHierarchy	ModeHierarchy__8CFlymbeeCFv	
 ported	88	CFlymbee::CFlymbee	__ct__8CFlymbeeFPCcPCcPCc	src/creatures/creature.cpp
@@ -664,8 +664,8 @@ small	32	CPodling::AdvanceStunRecover	AdvanceStunRecover__8CPodlingFR6CActorf
 small	32	CPodling::ExitStunRecover	ExitStunRecover__8CPodlingFR6CActor	
 ported	60	CPodling::CPodling	__ct__8CPodlingFPCcPCcPCc	src/creatures/creature.cpp
 generated	48	CPodling::~CPodling	__dt__8CPodlingFv	
-missing	64	CPodling::ChooseFlankAnimationOverlay	ChooseFlankAnimationOverlay__8CPodlingFv	other animations for going sideways and back
-missing	64	CPodling::ChooseEvadeAnimationOverlay	ChooseEvadeAnimationOverlay__8CPodlingFv	other animations for going sideways and back
+ported	64	CPodling::ChooseFlankAnimationOverlay	ChooseFlankAnimationOverlay__8CPodlingFv	creature.cpp (Creature::Step, m_flight, and circlesFor)
+ported	64	CPodling::ChooseEvadeAnimationOverlay	ChooseEvadeAnimationOverlay__8CPodlingFv	creature.cpp (Creature::Step, m_flight, and circlesFor)
 ported	236	CPodling::Update	Update__8CPodlingFf	src/creatures/creature.cpp
 ported	104	CPodling::ParseProperty	ParseProperty__8CPodlingFR15CTextFileParser	src/creatures/creature_settings.cpp
 ported	144	CPodling::EnterModeAfterCollisionWithPlayer	EnterModeAfterCollisionWithPlayer__8CPodlingFR6CActor	src/creatures/creature.cpp
