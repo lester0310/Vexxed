@@ -14,6 +14,8 @@ constexpr float kScreenHeight = 480.0f;
 // flat pictures and texts stay in the 4:3 part in the middle. A narrower one gets bars above and below. Call it before
 // each frame.
 void FitToWindow();
+// False: the picture is always 4:3, as in the original, with bars at the sides of a wide window
+void AllowWidePicture(bool isAllowed);
 // Width divided by height of what the camera shows: 4:3 or more.
 float PictureShape();
 // How much more a wide window shows at each side of the 4:3 part, in the units of the screen
@@ -25,6 +27,10 @@ struct Rectangle {
 
 // Makes the units of the screen above count for what is drawn next, on top of what is already there.
 void SetUpFlatDrawing();
+
+// How sharp textures with several sizes are when they are seen from the side: 1 as in the original, 8 or 16 samples.
+// Aurora must have started with the highest one.
+void SetTextureSamples(int samples);
 
 // Selects a texture. It must stay in memory until the frame has been drawn.
 void UseTexture(const Texture& texture);
@@ -43,7 +49,7 @@ void DrawPicture(const Texture& texture, const Rectangle& place);
 void DrawPicture(const Texture& texture, const Rectangle& place, const Rectangle& part, float opacity, const Vector& color = {1, 1, 1});
 // One color in a part of the screen. The numbers are as in DrawColor.
 void DrawBox(const Vector& color, float strength, const Rectangle& place);
-// Makes all that has been drawn so far brighter: 1 changes nothing, and more than 2 is not possible.
+// Makes all that has been drawn so far brighter: 1 changes nothing, and more than 2 is not possible. Less than 1 does nothing.
 void Brighten(float factor);
 
 // Covers the whole window. `color`: red, green and blue from 0 to 1. `strength`: 0 changes nothing, 1 leaves nothing else to see

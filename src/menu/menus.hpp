@@ -7,6 +7,7 @@
 // The rules follow CLinkEventToChangeLevel in link_events_part2.cpp and CGame in game_main_loop.cpp of Vexx Decompiled.
 #pragma once
 
+#include "menu/graphics_screen.hpp"
 #include "menu/menu_screen.hpp"
 #include "menu/saved_games.hpp"
 
@@ -30,6 +31,10 @@ public:
 
   // `files` and `sounds` must stay where they are. `sounds`: null if it is silent
   Menus(GameFiles& files, ParticleEffects::Files effectFiles, SoundPlayer* sounds, SavedGames savedGames, Program program);
+
+  // Without this, there is no page with graphics settings. `settings` must stay where they are; the program looks at them each frame.
+  void OfferGraphics(GraphicsSettings& settings, GraphicsPage::Choices choices);
+  bool ShowsGraphics() const { return m_graphics != nullptr; }
 
   // Whether this level consists of widgets. Others are worlds, also the one behind the main menu.
   static bool IsMenu(const LinkedLevel& level);
@@ -87,6 +92,8 @@ private:
 
   void Change(const Request& request);
   void Load(const std::string& level, const std::string& entrance);
+  void OpenGraphics();
+  bool IsPauseMenu() const;
   void Close(std::size_t number);
   void KeepSaved(MenuScreen& screen);
   void PlayMovie(const MenuScreen* from, const std::string& name, float volume);
@@ -98,6 +105,14 @@ private:
   SavedGames m_savedGames;
   LevelLinks::SavedValues m_firstValues, m_passingValues;
   std::vector<LinkEvent> m_cardEvents;
+  struct Offer {
+    GraphicsSettings* settings;
+    GraphicsSettings started;
+    GraphicsPage::Choices choices;
+  };
+  std::optional<Offer> m_offer;
+  std::unique_ptr<GraphicsScreen> m_graphics; // null: it is not open. It covers all menus, and they stand still.
+  std::pair<std::unique_ptr<GraphicsScreen>, int> m_closedGraphics; // as in m_closed
   const MenuScreen* m_movieFrom = nullptr; // the menu that started the movie
   ForWorldOutput m_forWorld{*this};
   ForPlayOutput m_forPlay{*this};

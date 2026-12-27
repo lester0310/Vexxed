@@ -116,12 +116,12 @@ void DrawRadialBlur(const Vector& color) {
 
 } // namespace
 
-void DrawPictureEffects(const PictureEffects& effects, float passed) {
+void DrawPictureEffects(const PictureEffects& effects, float passed, bool hasBlur) {
   if (effects.Water().IsOn())
     DrawWaterWarp(effects.Water());
-  if (effects.Blur())
+  if (hasBlur && effects.Blur())
     DrawRadialBlur(*effects.Blur());
-  DrawTraces(effects.Traces(), passed);
+  DrawTraces(hasBlur ? effects.Traces() : 0, passed);
 }
 
 } // namespace vexxed

@@ -39,6 +39,7 @@
 #include "input/camera_input.hpp"
 #include "input/input_script.hpp"
 #include "menu/countdowns.hpp"
+#include "menu/graphics_settings.hpp"
 #include "menu/hud.hpp"
 #include "menu/menu_screen.hpp"
 #include "menu/menus.hpp"
@@ -87,6 +88,7 @@
 
 #include <SDL3/SDL_filesystem.h>
 #include <SDL3/SDL_stdinc.h>
+#include <SDL3/SDL_video.h>
 
 #include <algorithm>
 #include <array>
@@ -105,6 +107,7 @@
 #include <optional>
 #include <random>
 #include <string>
+#include <thread>
 #include <tuple>
 #include <utility>
 #include <variant>
@@ -149,6 +152,9 @@ bool HandleEvents(bool& paused, vexxed::CameraInput& input) {
 constexpr char kSplashScreen[] = "data/textures/frontend/splashscreen.tgax";
 constexpr int kTick = 5703; // the sound of a countdown: DefaultTimerSound in ResourceNames.cpp
 constexpr char kSaveMenu[] = "data/levels/frontend/memorycard/ingamesave/ingamesave.atr";
+// What the player has chosen. Pictures, clips and tests have the usual settings, unless --saves has others.
+vexxed::GraphicsSettings g_graphics;
+
 constexpr char kPauseMenu[] = "data/levels/frontend/pause_screen/pause_screen.atr";
 // After 10 seconds it clears what was reached, and goes to the start of the program.
 constexpr char kGameOver[] = "data/levels/huds/gameover/gameover.atr";
@@ -182,8 +188,8 @@ struct Options {
   long frames = 0;        // 0: until the window is closed
   std::string sound;      // a sound to play, by name or number
   bool silent = false;
-  std::array<std::uint32_t, 2> window{1024, 768}; // 4:3, and small enough for a laptop screen
-  int height = 0;         // of the picture in pixels, also more than the window has; 0: that of the window
+  std::optional<std::array<std::uint32_t, 2>> window; // its size, instead of the one that the player has chosen
+  int height = 0;         // of the picture in pixels, also more than the window has; 0: what the player has chosen
   std::string record;     // where to write a clip; empty: none
   std::string path;       // a file with a flight of the camera
   std::string input;      // a file with the input, instead of the player
@@ -256,7 +262,8 @@ bool ReadOptions(int argc, char* argv[], Options& options) {
     else if (name == "--screenshot")
       options.screenshot = value;
     else if (name == "--window") {
-      if (std::sscanf(value, "%u,%u", &options.window[0], &options.window[1]) != 2 || options.window[0] == 0 || options.window[1] == 0)
+      auto& [width, height] = options.window.emplace();
+      if (std::sscanf(value, "%u,%u", &width, &height) != 2 || width == 0 || height == 0)
         return false;
     } else if (name == "--record")
       options.record = value;
@@ -1790,7 +1797,8 @@ void ChangeCreatures(Scene& scene) {
 bool IsInView(const vexxed::Matrix& view, const vexxed::Vector& place, float radius) {
   const vexxed::Vector seen = vexxed::Transform(view, place);
   const float depth = -seen[2] + radius;
-  return depth > 0 && std::fabs(seen[0]) < depth * 1.5f + radius && std::fabs(seen[1]) < depth + radius;
+  const float side = std::max(1.5f, std::tan(static_cast<float>(g_graphics.fieldOfView) / 2 * 3.14159265f / 180) * vexxed::PictureShape());
+  return depth > 0 && std::fabs(seen[0]) < depth * side + radius && std::fabs(seen[1]) < depth + radius;
 }
 
 // Dead creatures come back where they began, after a while and only when nobody looks there.
@@ -2240,7 +2248,7 @@ void BendNeck(const vexxed::Character& character, const vexxed::Creature::NeckBe
 // How the creatures look at this moment
 void PoseCreatures(Scene& scene, float passed) {
   const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Animation);
-  constexpr float kBlendTime = 0.2f, kFar = 70;
+  constexpr float kBlendTime = 0.2f;
   auto& [all, shows, things, later, becoming] = *scene.creatures;
   for (std::size_t i = 0; i < shows.size(); ++i) {
     auto& show = shows[i];
@@ -2248,7 +2256,7 @@ void PoseCreatures(Scene& scene, float passed) {
     const auto* const clip = creature.CurrentClip();
     const auto& state = scene.reactions->Links().Get(show.object);
     // From another camera than his, they can be near although he is far away.
-    const bool isFar = !scene.path && !scene.isFlying && vexxed::vector_math::Length(vexxed::vector_math::operator-(creature.position, scene.vexx->play.Get().position)) > kFar;
+    const bool isFar = !scene.path && !scene.isFlying && vexxed::vector_math::Length(vexxed::vector_math::operator-(creature.position, scene.vexx->play.Get().position)) > static_cast<float>(g_graphics.moveDistance);
     if (!clip || !state.IsActive() || (isFar && !show.pose.empty()))
       continue;
     const bool isNew = clip != show.clip;
@@ -3014,7 +3022,7 @@ void UpdateStage(Scene& scene, const vexxed::CameraControls& controls, float pas
   const Matrix usual = scene.vexx->play.View();
   const Vector ahead{-usual[2][0], -usual[2][1], -usual[2][2]};
   const Vector eye = FlyingCamera::FromView(usual, 1).eye;
-  const CameraShots::Shot own{eye, eye + ahead * Length(body.position - eye)};
+  const CameraShots::Shot own{eye, eye + ahead * Length(body.position - eye), 0, static_cast<float>(g_graphics.fieldOfView)};
   const Vector followed = scene.cameraFocus ? scene.reactions->Links().Get(*scene.cameraFocus).position : body.position;
   auto shot = scene.shots->Update(scene.time.ForCameras(), scene.reactions->Links(), own, {followed, &scene.solids});
   if (const auto end = scene.shots->TakeEnd())
@@ -3033,7 +3041,8 @@ void UpdateStage(Scene& scene, const vexxed::CameraControls& controls, float pas
       shot = own;
     const Matrix now = shot->View();
     const auto [right, up] = scene.shakes.Update(passed, shot->eye, AnyNumber);
-    shot->lookAt = shot->lookAt + Vector{now[0][0], now[0][1], now[0][2]} * right + Vector{now[1][0], now[1][1], now[1][2]} * up;
+    const float strength = static_cast<float>(g_graphics.shake) / 100;
+    shot->lookAt = shot->lookAt + (Vector{now[0][0], now[0][1], now[0][2]} * right + Vector{now[1][0], now[1][1], now[1][2]} * up) * strength;
   }
   if (shot)
     SetUpInnerCamera(shot->View(), FarthestView(scene), view, shot->fieldOfView);
@@ -3276,7 +3285,7 @@ void DrawScene(const Options& options, Scene& scene, long frame, float seconds, 
       if (scene.vexxRunsTo)
         RunVexx(scene, own);
       MoveVexx(scene, own, passed);
-      vexxed::SetUpInnerCamera(scene.vexx->play.View(), FarthestView(scene), view);
+      vexxed::SetUpInnerCamera(scene.vexx->play.View(), FarthestView(scene), view, static_cast<float>(g_graphics.fieldOfView));
     } else {
       SetUpLevelCamera(options, scene, degrees, controls, passed, view);
     }
@@ -3345,7 +3354,7 @@ void DrawScene(const Options& options, Scene& scene, long frame, float seconds, 
       DrawLeft(scene, view, seconds);
     scene.pictureEffects.Update(passed);
     if (!scene.showsSolids)
-      vexxed::DrawPictureEffects(scene.pictureEffects, real);
+      vexxed::DrawPictureEffects(scene.pictureEffects, real, g_graphics.hasBlur);
     if (scene.hud && !scene.isFlying && !scene.path)
       UpdateHud(scene, real);
     if (scene.widgets && !scene.isFlying && !scene.path && !scene.showsSolids)
@@ -3400,6 +3409,159 @@ std::filesystem::path SaveFolder(const Options& options) {
   SDL_free(folder);
   return place;
 }
+
+// Keeps the graphics settings in a file, and tells Aurora and the parts that draw what has changed.
+class GraphicsKeeper {
+public:
+  // Before Aurora starts. What the command line says counts for this time only.
+  explicit GraphicsKeeper(const Options& options) {
+    if (const std::filesystem::path folder = options.benchmark ? std::filesystem::path() : SaveFolder(options); !folder.empty())
+      m_file = folder / "graphics.txt";
+    if (std::ifstream file(m_file, std::ios::binary); file)
+      m_saved = vexxed::GraphicsSettings::Parse(std::string{std::istreambuf_iterator<char>(file), {}});
+    g_graphics = m_saved;
+    m_forcesWindow = options.window.has_value();
+    if (options.window) {
+      g_graphics.windowWidth = static_cast<int>((*options.window)[0]);
+      g_graphics.windowHeight = static_cast<int>((*options.window)[1]);
+      g_graphics.isFullscreen = false;
+    }
+    m_forcesLines = options.height > 0;
+    if (m_forcesLines)
+      g_graphics.lines = options.height;
+    m_forcesEdges = g_graphics.edgeSamples != 1 && (!options.screenshot.empty() || !options.record.empty());
+    if (m_forcesEdges) {
+      std::fprintf(stderr, "WARNING: Pictures and clips have no smooth edges: Aurora cannot read them back with anti-aliasing\n");
+      g_graphics.edgeSamples = 1;
+    }
+    m_first = g_graphics;
+  }
+
+  void Prepare(AuroraConfig& config) const {
+    config.vsync = config.vsync && g_graphics.waitsForScreen;
+    config.windowWidth = static_cast<std::uint32_t>(g_graphics.windowWidth);
+    config.windowHeight = static_cast<std::uint32_t>(g_graphics.windowHeight);
+    config.startFullscreen = g_graphics.isFullscreen;
+    config.msaa = static_cast<std::uint32_t>(g_graphics.edgeSamples);
+    config.maxTextureAnisotropy = 16; // each texture says how much of it, see SetTextureSamples
+    for (const auto& [backend, name] : kSystems)
+      if (g_graphics.system == name)
+        config.desiredBackend = backend;
+  }
+
+  // After Aurora has started
+  static vexxed::GraphicsPage::Choices FindChoices(SDL_Window* window) {
+    vexxed::GraphicsPage::Choices choices;
+    SDL_Rect room{};
+    if (window && SDL_GetDisplayUsableBounds(SDL_GetDisplayForWindow(window), &room))
+      for (const std::array<int, 2>& size : std::initializer_list<std::array<int, 2>>{{640, 480}, {960, 720}, {1024, 768}, {1280, 720}, {1280, 960}, {1600, 900}, {1600, 1200}, {1920, 1080}, {2560, 1080}, {2560, 1440}, {3440, 1440}, {3840, 2160}})
+        if (size[0] <= room.w && size[1] <= room.h)
+          choices.windows.push_back(size);
+    std::size_t count = 0;
+    const AuroraBackend* const found = aurora_get_available_backends(&count);
+    for (const auto& [backend, name] : kSystems)
+      if (std::find(found, found + count, backend) != found + count)
+        choices.systems.emplace_back(name);
+    if (choices.systems.size() > 1)
+      choices.systems.insert(choices.systems.begin(), "");
+    return choices;
+  }
+
+  // Each frame, before it begins. `choosing`: the page is open, so nothing is written yet
+  void Update(bool choosing) {
+    const vexxed::GraphicsSettings& now = g_graphics;
+    const auto isNew = [&](auto setting) { return !m_shown || (*m_shown).*setting != now.*setting; };
+    using Settings = vexxed::GraphicsSettings;
+    FollowWindow();
+    if (m_shown && isNew(&Settings::waitsForScreen))
+      aurora_enable_vsync(now.waitsForScreen);
+    if (m_shown && isNew(&Settings::isFullscreen)) {
+      VISetWindowFullscreen(now.isFullscreen);
+      m_windowChanged = std::chrono::steady_clock::now();
+    }
+    if (m_shown && !now.isFullscreen && (isNew(&Settings::windowWidth) || isNew(&Settings::windowHeight) || isNew(&Settings::isFullscreen))) {
+      VISetWindowSize(static_cast<std::uint32_t>(now.windowWidth), static_cast<std::uint32_t>(now.windowHeight));
+      VICenterWindow();
+      m_windowChanged = std::chrono::steady_clock::now();
+    }
+    if (isNew(&Settings::lines))
+      VISetFrameBufferScale(static_cast<float>(now.lines) / vexxed::kScreenHeight); // 0: as the window
+    aurora_set_resampler(static_cast<std::uint32_t>(now.lines) > aurora_get_window_size().native_fb_height ? SAMPLER_AREA : SAMPLER_BILINEAR);
+    vexxed::AllowWidePicture(now.isWide);
+    vexxed::SetTextureSamples(now.textureSamples);
+    vexxed::SetShadowLines(now.shadowLines);
+    m_shown = now;
+    if (std::exchange(m_wasChoosing, choosing) && !choosing)
+      Save();
+  }
+
+  // At the end, too: the player may have changed the size of the window with the mouse.
+  void Save() {
+    vexxed::GraphicsSettings wanted = g_graphics;
+    // What only the command line has said does not stay, unless the player has changed it since.
+    if (m_forcesWindow && wanted.windowWidth == m_first.windowWidth && wanted.windowHeight == m_first.windowHeight && !wanted.isFullscreen) {
+      wanted.windowWidth = m_saved.windowWidth;
+      wanted.windowHeight = m_saved.windowHeight;
+      wanted.isFullscreen = m_saved.isFullscreen;
+    }
+    if (m_forcesLines && wanted.lines == m_first.lines)
+      wanted.lines = m_saved.lines;
+    if (m_forcesEdges && wanted.edgeSamples == m_first.edgeSamples)
+      wanted.edgeSamples = m_saved.edgeSamples;
+    if (m_file.empty() || wanted == m_saved)
+      return;
+    std::error_code problem;
+    std::filesystem::create_directories(m_file.parent_path(), problem);
+    std::filesystem::path unfinished = m_file;
+    unfinished += ".new";
+    std::ofstream file(unfinished, std::ios::binary);
+    file << wanted.ToText();
+    file.close();
+    if (file)
+      std::filesystem::rename(unfinished, m_file, problem);
+    if (!file || problem) {
+      std::fprintf(stderr, "WARNING: The graphics settings cannot be saved in %s\n", m_file.string().c_str());
+      return;
+    }
+    m_saved = wanted;
+  }
+
+  // After each frame. Sleeping is not exact, so the last moment is spent awake.
+  void WaitForNextFrame() {
+    using Clock = std::chrono::steady_clock;
+    if (g_graphics.mostFrames == 0)
+      return;
+    const auto length = std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(1.0 / g_graphics.mostFrames));
+    m_nextFrame = std::max(m_nextFrame + length, Clock::now() - length); // after a slow frame, there is no hurry to catch up
+    std::this_thread::sleep_until(m_nextFrame - std::chrono::milliseconds(2));
+    while (Clock::now() < m_nextFrame)
+      std::this_thread::yield();
+  }
+
+private:
+  static constexpr std::pair<AuroraBackend, const char*> kSystems[] = {{BACKEND_D3D12, "d3d12"}, {BACKEND_D3D11, "d3d11"}, {BACKEND_METAL, "metal"},
+                                                                       {BACKEND_VULKAN, "vulkan"}, {BACKEND_OPENGL, "opengl"}, {BACKEND_OPENGLES, "opengles"}};
+
+  // The player can also use the buttons and edges of the window. It needs a moment to do what it is told.
+  void FollowWindow() {
+    if (!m_shown || !(*m_shown == g_graphics) || std::chrono::steady_clock::now() - m_windowChanged < std::chrono::seconds(2))
+      return;
+    const AuroraWindowSize size = aurora_get_window_size();
+    g_graphics.isFullscreen = VIGetWindowFullscreen();
+    if (!g_graphics.isFullscreen && size.width >= 320 && size.height >= 240) {
+      g_graphics.windowWidth = static_cast<int>(size.width);
+      g_graphics.windowHeight = static_cast<int>(size.height);
+    }
+    m_shown = g_graphics;
+  }
+
+  std::filesystem::path m_file; // empty: nothing is kept
+  vexxed::GraphicsSettings m_saved, m_first; // what is in the file, and what counted at the start
+  std::optional<vexxed::GraphicsSettings> m_shown; // what everybody has been told
+  std::chrono::steady_clock::time_point m_windowChanged = std::chrono::steady_clock::now(), m_nextFrame{};
+  bool m_wasChoosing = false;
+  bool m_forcesWindow = false, m_forcesLines = false, m_forcesEdges = false; // for this time only, see the constructor
+};
 
 // The menus of the game, with their own files and sounds: they outlive the levels.
 struct MenuPart {
@@ -3493,6 +3655,17 @@ void SetUpMenuCamera(const Scene& scene, Mtx view) {
   constexpr float kDegrees = 57.29578f;
   const vexxed::FlyingCamera camera{*eye, std::atan2(way[0], way[2]) * kDegrees, std::atan2(way[1], std::hypot(way[0], way[2])) * kDegrees};
   vexxed::SetUpInnerCamera(camera.View(), FarthestView(scene), view);
+}
+
+// Only how many pictures a second
+void DrawRate(const FrameTimes& times) {
+  const auto summary = times.Summarize(60);
+  ImGui::SetNextWindowPos({10, 10});
+  ImGui::SetNextWindowBgAlpha(0.6f);
+  if (ImGui::Begin("Frame rate", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_AlwaysAutoResize |
+                                              ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing))
+    ImGui::Text("%.0f FPS", summary.whole.average > 0 ? 1000 / summary.whole.average : 0);
+  ImGui::End();
 }
 
 // What each part of a frame costs, on top of the picture.
@@ -3639,7 +3812,7 @@ int main(int argc, char* argv[]) {
                          "  --model       show this 3D model, turning slowly\n"
                          "  --effect      show this particle effect (.eff), again and again\n"
                          "  --movie       play this movie, for example Cine1; Enter, Space or Start skips it\n"
-                         "  --language    of the speech in the movie: English, French, German, Italian or Spanish\n"
+                         "  --language    of the menus, and of the speech in a movie: English, French, German, Italian or Spanish\n"
                          "  --level       show this level (.atr), turning slowly\n"
                          "  --collision   show what is solid in the level instead\n"
                          "  --play        move Vexx through the level\n"
@@ -3683,6 +3856,8 @@ int main(int argc, char* argv[]) {
   if (menus)
     for (const auto& [key, value] : options.values)
       menus->saved[key] = value;
+  if (menus)
+    menus->language = static_cast<int>(options.language);
   if (menus && options.menu != "none")
     menus->Open(options.menu);
   if (menus)
@@ -3709,8 +3884,8 @@ int main(int argc, char* argv[]) {
   AuroraConfig config{};
   config.appName = "Vexxed";
   config.vsync = !options.benchmark && options.record.empty() && options.screenshot.empty(); // the screen would limit the speed
-  config.windowWidth = options.window[0];
-  config.windowHeight = options.window[1];
+  GraphicsKeeper graphics(options);
+  graphics.Prepare(config);
   config.logCallback = LogMessage;
   config.logLevel = LOG_INFO;
 
@@ -3725,8 +3900,8 @@ int main(int argc, char* argv[]) {
   std::size_t fifoSpace = fifo.size();
   GXInit(std::align(32, kFifoSize, fifoStart, fifoSpace), kFifoSize);
 
-  if (options.height > 0)
-    VISetFrameBufferScale(static_cast<float>(options.height) / vexxed::kScreenHeight);
+  if (menus)
+    menus->OfferGraphics(g_graphics, GraphicsKeeper::FindChoices(info.window));
   if (!options.screenshot.empty() || !options.record.empty() || options.benchmark)
     AuroraSetDrawsBlocking(true); // otherwise the first frames can be empty
 
@@ -3800,6 +3975,7 @@ int main(int argc, char* argv[]) {
     }
     {
       const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Waiting);
+      graphics.Update(menus && menus->ShowsGraphics());
       vexxed::FitToWindow();
       if (!aurora_begin_frame())
         continue;
@@ -3857,8 +4033,14 @@ int main(int argc, char* argv[]) {
     if (!menus)
       KeepHeart(scene, nullptr);
     input.Rumble((!menus || (!menus->IsOpen() && AllowsRumble(menus->saved))) && scene.rumble.Update(step));
-    if (scene.showsTimes)
+    const float brightness = static_cast<float>(g_graphics.brightness) / 100;
+    vexxed::Brighten(brightness);
+    if (brightness < 1)
+      vexxed::DrawColor({0, 0, 0}, 1 - brightness);
+    if (scene.showsTimes || g_graphics.shownNumbers == 2)
       DrawTimes(scene.times);
+    else if (g_graphics.shownNumbers == 1)
+      DrawRate(scene.times);
     ++frames;
     ++levelFrames;
     if (scene.left)
@@ -3890,6 +4072,10 @@ int main(int argc, char* argv[]) {
     {
       const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Graphics);
       aurora_end_frame();
+    }
+    {
+      const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Waiting);
+      graphics.WaitForNextFrame();
     }
     const auto end = std::chrono::steady_clock::now();
     scene.times.EndFrame(end - lastFrame);
@@ -3966,6 +4152,7 @@ int main(int argc, char* argv[]) {
     }
     isRecorded = recorder->Close();
   }
+  graphics.Save();
   menuOutput.reset();
   output.reset(); // before Aurora closes SDL, and before its mixer is gone
   input.Rumble(false);
