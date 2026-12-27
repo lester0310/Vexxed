@@ -131,10 +131,15 @@ elseif (APPLE)
   set_target_properties(vexxed PROPERTIES MACOSX_BUNDLE_ICON_FILE "vexxed.icns")
 endif ()
 
+# Disc queries and glTF export, independent of the window and renderer
+add_library(vexxed_tools STATIC src/tools/discovery.cpp src/tools/gltf.cpp src/tools/save_gltf.cpp)
+vexxed_target(vexxed_tools)
+target_link_libraries(vexxed_tools PUBLIC vexxed_archive)
+
 # Lists, checks and extracts the files of a disc image
-add_executable(vexxed-files src/tools/files_main.cpp src/tools/gltf.cpp src/tools/save_gltf.cpp)
+add_executable(vexxed-files src/tools/files_main.cpp)
 vexxed_target(vexxed-files)
-target_link_libraries(vexxed-files PRIVATE vexxed_disc)
+target_link_libraries(vexxed-files PRIVATE vexxed_disc vexxed_tools)
 
 # Compares the results and the speed of the original code and the port's version
 if (VEXXED_GAME_CODE)
@@ -152,7 +157,7 @@ foreach (test scene_helpers installer game_folder other_consoles hot_air perform
 endforeach ()
 find_package(Threads REQUIRED)
 target_link_libraries(mixer_test PRIVATE Threads::Threads)
-target_sources(gltf_test PRIVATE src/tools/gltf.cpp)
+target_link_libraries(gltf_test PRIVATE vexxed_tools)
 target_link_libraries(movies_test PRIVATE vexxed_disc)
 target_link_libraries(game_folder_test PRIVATE vexxed_disc)
 target_link_libraries(installer_test PRIVATE vexxed_installer)
