@@ -291,7 +291,8 @@ goal = "Anyone can download it and play."
 
   [[milestone.task]]
   title = "Widescreen"
-  status = "todo"
+  status = "doing"
+  note = "16:9 can be chosen in the options, under Enhancements.."
 
   [[milestone.task]]
   title = "Higher frame rates"
@@ -299,7 +300,8 @@ goal = "Anyone can download it and play."
 
   [[milestone.task]]
   title = "Settings menu and remappable controls"
-  status = "todo"
+  status = "doing"
+  note = "Language, wide picture and full screen can be chosen and are kept. Missing: choosing the keys."
 
   [[milestone.task]]
   title = "Cheats: god mode, fly mode and level select"

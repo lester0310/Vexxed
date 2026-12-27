@@ -6,7 +6,7 @@ Checked on 2026-12-26 by reading the original's code, the port's code and the li
 | Mark | Meaning | Hearts |
 |---|---|---:|
 | ✅ | Taken in the port, from its start to its end | 1 |
-| ⛔ | Cannot be reached: something that it needs is missing | 9 |
+| ⛔ | Cannot be reached: something that it needs is missing | 6 |
 | 🔶 | Very likely cannot be reached: the way needs something that is missing, but nobody looked for a way around it | 2 |
 | ❓ | Must be tried: something on the way is missing, and there may be another way | 6 |
 | ⬜ | Nothing known is missing, but nobody has taken it in the port yet, or it was not written down | the others |
@@ -22,8 +22,8 @@ tried it with 60.
 | 2 | Encounter with a Sumo | `ac1` | ⛔ | The first Sumo, `Bosses: Sumo1` |
 | 3 | Whirling Rocks | `ac1` | ⬜ |  |
 | 4 | Into the Minaret | `minaret` | ⬜ |  |
-| 5 | Three Towers | `ac2_exterior_dry` | ⛔ | Levels that open on top (`Level` with `Do` 16): the three towers |
-| 6 | Mysterious Soccerball | `ac1` | ⛔ | Objects that notice each other; a ball that rolls when it is hit |
+| 5 | Three Towers | `ac2_exterior_dry` | ⬜ | All three towers open now. The way inside was not tried |
+| 6 | Mysterious Soccerball | `ac1` | ⬜ | The ball can be kicked, and a goal shows the heart. The way from its place to the net was not tried |
 | 7 | Sundial World 1 | `sundial1` | ⬜ |  |
 | 8 | Lava Suit Run Timberdale | `ac1` | ⬜ |  |
 | 9 | Timberdale Souljars | `ac1` | ⬜ |  |
@@ -47,8 +47,8 @@ tried it with 60.
 
 | Heart | Name in the files | Level | | What is missing, or known |
 |---:|---|---|---|---|
-| 20 | 3 Stone Heads | `ac3` | ⛔ | Lifting and carrying; objects that notice each other |
-| 21 | Electric Fish | `fish_pond` | ⛔ | Objects that notice each other: three fish must leave a ring |
+| 20 | 3 Stone Heads | `ac3` | ⛔ | Lifting and carrying |
+| 21 | Electric Fish | `fish_pond` | ⛔ | The links that let the fish chase Vexx (`MachConn` with a target of its own, `Turn`); then they must leave a ring |
 | 22 | Lower Temple | `hiddencity` | ⬜ |  |
 | 23 | Upper Temple | `hiddencity` | ⬜ |  |
 | 24 | Inner Demon | `w4_minigame_tosshard` | ⬜ | Hard game, not won yet |
@@ -110,7 +110,7 @@ tried it with 60.
 | 60 | Black and White statues | `pyramid_below` | ⬜ |  |
 | 61 | Sundial World 5 | the sundial of world 5 | ⬜ |  |
 | 62 | Pumphouse minigame | `w5_minigame_tdrophar` | ⬜ | Hard game, not won yet |
-| 63 | Souljars in the Escher Cube | `pyramid_below` | ⛔ | Levels that open on top (`Level` with `Do` 16): the way back from the six cubes |
+| 63 | Souljars in the Escher Cube | `pyramid_below` | ⬜ | The first cube was finished, from its crystal to the way back; with six jars the heart appears. The ways through the cubes were not tried |
 | 64 | 100 shards |  | ⬜ |  |
 
 ## World 8
@@ -119,7 +119,7 @@ tried it with 60.
 |---:|---|---|---|---|
 | 65 | Windmill | `world6` | ⬜ |  |
 | 66 | Ice Slide | `world6` | ⬜ |  |
-| 67 | Igloo | `igloo_inside` | ⛔ | Lifting and throwing; objects that notice each other: snowballs against ice |
+| 67 | Igloo | `igloo_inside` | ⛔ | Lifting and throwing the snowballs |
 | 68 | Catacombs |  | ⬜ |  |
 | 69 | Floating Platforms | `world6` | ⬜ |  |
 | 70 | Labyrinth | `labyrinth_maze` | ⬜ |  |
