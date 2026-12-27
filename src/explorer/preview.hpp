@@ -10,10 +10,16 @@
 #include "files/matrix.hpp"
 #include "files/model.hpp"
 #include "files/vector.hpp"
+#include "video/model.hpp"
 
 #include <stop_token>
 
 namespace vexxed::explorer {
+
+struct WireMesh {
+  std::vector<Vector> positions;
+  std::vector<std::array<std::size_t, 3>> triangles;
+};
 
 struct Preview {
   std::optional<Model> model;
@@ -22,6 +28,11 @@ struct Preview {
   std::vector<Film> textures;
   std::vector<Vector> positions;
   std::vector<std::array<std::size_t, 3>> triangles;
+  bool isLevel = false;
+  std::vector<PlacedModel> levelModels;
+  std::vector<PlacedCharacter> levelCharacters;
+  std::vector<WireMesh> levelModelWire;
+  std::vector<WireMesh> levelCharacterWire;
   std::string error, warning;
 
   void ShowTextures(bool show);
@@ -30,6 +41,8 @@ struct Preview {
 private:
   bool m_textured = true;
   std::vector<MaterialSet::Material> m_alternate;
+  std::vector<std::vector<MaterialSet::Material>> m_levelModelAlt;
+  std::vector<std::vector<MaterialSet::Material>> m_levelCharacterAlt;
 };
 
 struct Clip {

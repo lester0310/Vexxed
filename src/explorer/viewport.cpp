@@ -49,7 +49,14 @@ bool IconButton(const char* id, Icon icon, float x, float y, bool active, const 
   return clicked;
 }
 
-void Controls(Orbit& camera, float w, float h) {
+Orbit DefaultCamera(bool isLevel) {
+  Orbit camera;
+  if (isLevel)
+    camera.pitch = 0.48f;
+  return camera;
+}
+
+void Controls(Orbit& camera, float w, float h, bool isLevel) {
   At(0, 58);
   ImGui::InvisibleButton("Orbit", {w * Scale(), h * Scale()}, ImGuiButtonFlags_MouseButtonLeft |
                          ImGuiButtonFlags_MouseButtonRight | ImGuiButtonFlags_MouseButtonMiddle | ImGuiButtonFlags_EnableNav);
@@ -57,7 +64,7 @@ void Controls(Orbit& camera, float w, float h) {
   if (ImGui::IsItemHovered()) {
     camera.Zoom(io.MouseWheel);
     if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
-      camera = {};
+      camera = DefaultCamera(isLevel);
   }
   if (ImGui::IsItemActive()) {
     const float dx = io.MouseDelta.x / Scale(), dy = io.MouseDelta.y / Scale();
@@ -81,7 +88,7 @@ void Controls(Orbit& camera, float w, float h) {
   }
   camera.Zoom(key(ImGuiKey_Equal) - key(ImGuiKey_Minus));
   if (key(ImGuiKey_R))
-    camera = {};
+    camera = DefaultCamera(isLevel);
 }
 
 } // namespace
@@ -124,7 +131,7 @@ void Window::UpdatePreview() {
     return;
   auto& item = items[*index];
   if (!m_preview) {
-    if (!item.triangles || !item.error.empty() || Browser::KindOf(item) == Browser::Kind::Levels)
+    if (!item.triangles || !item.error.empty())
       return;
     if (changed)
       m_worker.LoadPreview(item.name);
@@ -132,14 +139,17 @@ void Window::UpdatePreview() {
     if (!m_preview)
       return;
     item.error = m_preview->error;
-    item.warning = m_preview->warning;
-    if (!item.error.empty() || !item.warning.empty()) {
-      const auto entry = item.name + "\n" + (item.error.empty() ? item.warning : item.error);
+    if (!m_preview->warning.empty())
+      item.warning = m_preview->warning;
+    if (!item.error.empty() || !m_preview->warning.empty()) {
+      const auto entry = item.name + "\n" + (item.error.empty() ? m_preview->warning : item.error);
       if (std::find(m_log.begin(), m_log.end(), entry) == m_log.end())
         m_log.push_back(entry);
     }
-    if (item.error.empty())
+    if (item.error.empty()) {
       m_frame.emplace(m_preview->positions);
+      m_camera = DefaultCamera(m_preview->isLevel);
+    }
     return;
   }
   if (!m_preview->character)
@@ -274,8 +284,9 @@ void Window::Viewport(float height) {
     const bool bad = item && !item->error.empty();
     Box(0, 0, w, height, Base);
     Symbol(bad ? Icon::Warning : level ? Icon::Layers : Icon::Cube, w / 2 - 18, height / 2 - 43, bad ? Red : Muted, 36);
-    const char* text = bad ? "Preview unavailable" : !item ? "Select a model" :
-                       level ? "Level details only" : !item->triangles ? "This model has no triangles" : "Loading model...";
+    const char* text = bad ? "Preview unavailable" : !item ? "Select a model or level" :
+                       !item->triangles ? (level ? "This level has no triangles" : "This model has no triangles") :
+                       level ? "Loading level..." : "Loading model...";
     Label((w - Measure(text)) / 2, height / 2 + 10, text, Muted);
     return;
   }
@@ -303,10 +314,10 @@ void Window::Viewport(float height) {
   }
   ImGui::PopStyleVar();
   if (Button("Reset", Icon::None, w - 98, 11, 82))
-    m_camera = {};
+    m_camera = DefaultCamera(m_preview->isLevel);
   if (ImGui::IsItemHovered())
     ImGui::SetTooltip("Reset camera (R)");
-  Controls(m_camera, w, h);
+  Controls(m_camera, w, h, m_preview->isLevel);
   const auto display = ImGui::GetIO().DisplaySize;
   const auto start = Point(0, 58);
   const explorer::Viewport viewport{start.x / display.x, start.y / display.y, w * Scale() / display.x,

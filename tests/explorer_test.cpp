@@ -55,8 +55,20 @@ int main() {
   }
   for (const auto& triangle : preview.triangles)
     CHECK(triangle[0] == 0 && triangle[1] == 1 && triangle[2] == 2);
-  for (const auto* name : {"data\\broken.atf", "data\\broken.mtf", "data\\absent.mtf"})
+  for (const auto* name : {"data\\broken.atf", "data\\broken.mtf", "data\\absent.mtf", "data\\levels\\frontend\\broken.atr"})
     CHECK(!explorer::Preview::Read(files, name).error.empty());
+  auto levelPreview = explorer::Preview::Read(files, "data\\levels\\world2\\stage.atr");
+  CHECK(levelPreview.error.empty() && levelPreview.isLevel && !levelPreview.positions.empty());
+  CHECK(levelPreview.levelCharacters.size() == 1 && levelPreview.levelCharacters.front().places.size() == 1);
+  CHECK(levelPreview.levelCharacterWire.size() == 1 && levelPreview.levelCharacterWire.front().triangles.size() == 1);
+  {
+    auto& materials = levelPreview.levelCharacters.front().character.materials;
+    materials.emplace_back().layers.emplace_back().texture = 3;
+    levelPreview.ShowTextures(false);
+    CHECK(materials.back().layers.empty());
+    levelPreview.ShowTextures(true);
+    CHECK(materials.back().layers.size() == 1 && materials.back().layers.front().texture == 3);
+  }
   Browser b;
   b.Filter(catalog, "");
   CHECK(b.results.size() == 5 && b.kinds[0] == 5);

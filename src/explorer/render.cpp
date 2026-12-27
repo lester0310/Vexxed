@@ -83,6 +83,26 @@ void Viewport::Draw(const Preview& preview, const Framing& framing, const Orbit&
   projection[1][2] = 2 * camera.panY;
   GXSetProjection(projection, GX_PERSPECTIVE);
   const auto view = camera.View(framing.center, framing.Distance());
+  if (preview.isLevel) {
+    SetLamp();
+    Mtx mtx;
+    for (int row = 0; row < 3; ++row)
+      for (int col = 0; col < 4; ++col)
+        mtx[row][col] = view[row][col];
+    DrawModels(preview.levelModels, preview.levelCharacters, mtx, seconds);
+    if (wire) {
+      for (std::size_t i = 0; i < preview.levelModels.size(); ++i)
+        for (const auto& place : preview.levelModels[i].places)
+          Wireframe(preview.levelModelWire[i].positions, preview.levelModelWire[i].triangles,
+                    Multiply(view, place), framing.radius);
+      for (std::size_t i = 0; i < preview.levelCharacters.size(); ++i)
+        for (const auto& place : preview.levelCharacters[i].places)
+          Wireframe(preview.levelCharacterWire[i].positions, preview.levelCharacterWire[i].triangles,
+                    Multiply(view, place), framing.radius);
+    }
+    SetUpFlatDrawing();
+    return;
+  }
   const bool animated = playback && playback->Active() && preview.character;
   if (preview.model)
     DrawModel(*preview.model, preview.textures, view, seconds);
