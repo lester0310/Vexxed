@@ -47,23 +47,24 @@ if (VEXXED_GAME_CODE)
   endif ()
   set(game_dir "${VEXXED_DECOMP_DIR}/src/game")
   set(fixed "")
-  if (EXISTS "${game_dir}/collision_octree_face.hpp")
-    file(STRINGS "${game_dir}/collision_octree_face.hpp" fixed REGEX "KINDS_BYTE")
+  if (EXISTS "${game_dir}/collision_octree_parts.hpp" AND EXISTS "${game_dir}/CollisionOctree.cpp")
+    file(STRINGS "${game_dir}/collision_octree_parts.hpp" fixed REGEX "KINDS_BYTE")
   endif ()
   if (NOT fixed)
     message(FATAL_ERROR "${VEXXED_DECOMP_DIR} is missing, or too old: without its fixes for 64-bit computers the game's code gives wrong results")
   endif ()
   add_library(vexxed_game_code STATIC
-    ${game_dir}/collision.cpp ${game_dir}/collision_octree_leaf.cpp ${game_dir}/collision_octree_might_touch.cpp
-    ${game_dir}/collision_octree_query.cpp ${game_dir}/collision_octree_ray_collision.cpp
-    ${game_dir}/collision_octree_sphere_collision.cpp ${game_dir}/collision_octree_touches_ray.cpp ${game_dir}/intersection.cpp
+    ${game_dir}/Collision.cpp ${game_dir}/CollisionOctree.cpp ${game_dir}/Intersection.cpp
     src/game_code/stand_ins.cpp)
   target_include_directories(vexxed_game_code SYSTEM PUBLIC "${VEXXED_DECOMP_DIR}/src")
   set_target_properties(vexxed_game_code PROPERTIES CXX_STANDARD 98 CXX_EXTENSIONS ON)
   if (MSVC) # Clang that takes the options of Microsoft's compiler
-    target_compile_options(vexxed_game_code PRIVATE /w /clang:-fno-strict-aliasing)
+    target_compile_options(vexxed_game_code PRIVATE /w /Gy /Gw /clang:-fno-strict-aliasing)
+    target_link_options(vexxed_game_code INTERFACE /OPT:REF /INCREMENTAL:NO) # as below
   else ()
-    target_compile_options(vexxed_game_code PRIVATE -w -fno-exceptions -fno-strict-aliasing)
+    target_compile_options(vexxed_game_code PRIVATE -w -fno-exceptions -fno-strict-aliasing -ffunction-sections -fdata-sections)
+    # The files also read models from the disc, with classes that are not part of this. Nothing calls that, so the linker leaves it out.
+    target_link_options(vexxed_game_code INTERFACE $<IF:$<PLATFORM_ID:Darwin>,-Wl$<COMMA>-dead_strip,-Wl$<COMMA>--gc-sections>)
   endif ()
   target_sources(vexxed_archive PRIVATE src/game_code/hit_test.cpp)
   target_compile_definitions(vexxed_archive PUBLIC VEXXED_GAME_CODE)

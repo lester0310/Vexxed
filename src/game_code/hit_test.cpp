@@ -2,7 +2,7 @@
 
 #include "files/vector.hpp"
 
-#include "game/Q_CollisionOctree.hpp"
+#include "game/collision_octree.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -14,8 +14,6 @@ using Node = COneWayOctree<CCollisionOctreeNode>;
 // Functions of the game. Vexx Decompiled defines them under these names.
 extern "C" {
 void Enclose__Q212Intersection4CBoxFRC11CSphereCast(Intersection::CBox* box, const CSphereCast& cast);
-bool FindCollisionFromSphere__16CCollisionOctreeFR10CCollisionPC37COneWayOctree_20CCollisionOctreeNode_RC11CSphereCastRCQ212Intersection4CBox(
-    CCollision& collision, const Node* node, const CSphereCast& cast, const Intersection::CBox& box);
 }
 
 namespace vexxed {
@@ -61,24 +59,23 @@ GameHitTest::GameHitTest(const CollisionMesh& mesh) : m_tree(std::make_unique<Tr
   CollisionOctree::CFace* faces = m_tree->faces.Get();
   for (std::size_t i = 0; i < mesh.faces.size(); ++i) {
     for (std::size_t k = 0; k < 3; ++k)
-      faces[i].m_Vertices[k] = &m_tree->corners[mesh.faces[i].corners[k]];
-    faces[i].m_Normal = ToGame(mesh.faces[i].normal);
-    faces[i].m_Flags = static_cast<u16>(mesh.faces[i].flags >> 16);
-    faces[i].m_MaterialIndex = static_cast<u16>(mesh.faces[i].flags);
+      faces[i].m_vertices[k] = &m_tree->corners[mesh.faces[i].corners[k]];
+    faces[i].m_normal = ToGame(mesh.faces[i].normal);
+    faces[i].m_flags = mesh.faces[i].flags;
   }
   for (const std::uint32_t number : mesh.faceLists)
     m_tree->faceLists.push_back(&faces[number]);
   Node* nodes = m_tree->nodes.Get();
   for (std::size_t i = 0; i < mesh.nodes.size(); ++i) {
     const CollisionMesh::Node& from = mesh.nodes[i];
-    nodes[i].m_Bounds.m_Min = ToGame(from.low);
-    nodes[i].m_Bounds.m_Max = ToGame(from.high);
-    nodes[i].m_Value.m_FaceCount = static_cast<s32>(from.faces);
-    nodes[i].m_Value.m_FaceList = m_tree->faceLists.data() + from.firstFace;
-    nodes[i].m_Value.m_Flags = static_cast<u32>(from.children.size());
+    nodes[i].m_bounds.m_min = ToGame(from.low);
+    nodes[i].m_bounds.m_max = ToGame(from.high);
+    nodes[i].m_faceCount = static_cast<s32>(from.faces);
+    nodes[i].m_faces = m_tree->faceLists.data() + from.firstFace;
+    nodes[i].m_childCount = static_cast<int>(from.children.size());
     // The game skips empty places, so only the order of the children matters.
     for (std::size_t k = 0; k < std::min<std::size_t>(from.children.size(), 8); ++k)
-      nodes[i].m_Children[k] = &nodes[from.children[k]];
+      nodes[i].m_children[k] = &nodes[from.children[k]];
   }
 }
 
@@ -100,8 +97,7 @@ std::optional<Hit> GameHitTest::FindHit(const CollisionMesh& mesh, const std::ar
   alignas(CCollision) std::byte resultMemory[sizeof(CCollision)] = {};
   CCollision& result = *reinterpret_cast<CCollision*>(resultMemory);
   result.m_targetEdge = -1;
-  if (!FindCollisionFromSphere__16CCollisionOctreeFR10CCollisionPC37COneWayOctree_20CCollisionOctreeNode_RC11CSphereCastRCQ212Intersection4CBox(
-          result, m_tree->nodes.Get(), cast, box))
+  if (!CCollisionOctree::FindCollisionFromSphere(result, m_tree->nodes.Get(), cast, box))
     return std::nullopt;
   const auto number = reinterpret_cast<const CollisionOctree::CFace*>(result.m_face) - m_tree->faces.Get();
   const CollisionMesh::Face& face = mesh.faces[static_cast<std::size_t>(number)];

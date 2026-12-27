@@ -11,6 +11,10 @@ The trial used seven files: `collision`, `collision_octree_leaf`, `collision_oct
 Its own code only loaded the models, called the game's functions, and stood in for the square roots.
 The trial program is not in this repository.
 
+**Since 26 December 2026** the comparison uses the finished source, where each original file is one file again: `Collision.cpp`, `CollisionOctree.cpp`
+and `Intersection.cpp`. In 250,000 movements the results are still the same. The files also load models with classes that are not here; the linker
+leaves that out. The names of files below are those of the trial.
+
 ## What had to change
 
 | Problem | Where | How it shows |
@@ -31,7 +35,9 @@ The trial program is not in this repository.
 
 ## The rest of the code
 
-`python3 tools/check_game_code.py` counts what compiles for this computer:
+`python3 tools/check_game_code.py` counts what compiles for this computer. With the finished source it is 199 of 584 files (34%). That is fewer than in
+the trial because the files are whole now, and one place that does not fit stops a large file; 244 of them only need `operator new` with the size type of
+the computer. The figures of the trial:
 
 - **1,701 of 2,461 files (69%)** compile without a change. `TARGET_GC` must not be defined: it switches on checks that
   only fit the GameCube.

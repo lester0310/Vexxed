@@ -3,8 +3,11 @@
 This file follows the code of the original game, part by part: does the port have its own version, and what is still missing? The
 [dashboard](dashboard.html) shows the milestones; this is the detailed list behind the task "Write the other parts of the game".
 
-Checked on 2026-12-26 against Vexx Decompiled `dbb92e8f` and Vexxed `6c9344e`, by reading both and the links of the levels. Not read, or only in small
-parts: most of `Collision*.cpp`, `Actor.cpp`, `Level.cpp`, `WaterMesh*.cpp`, `Swoosh*.cpp`, `Emit*.cpp`, `Material*.cpp`, `Shadow*.cpp`, `Anim*.cpp` and the drawing of portals.
+**The base is the finished decompilation**, Vexx Decompiled `e5cb52b0` of 2026-12-26: all 10,713 functions are the same as in the GameCube game. What it
+leaves out belongs to the start of the console and to debuggers, and a port needs neither. So whatever is missing below can be read in the source.
+
+Checked on 2026-12-26 by reading both projects and the links of the levels, against `dbb92e8f`; the marks were brought up to date with Vexxed `4526836`. The 33
+commits after `dbb92e8f` changed no behaviour that is known: they joined files and made the last functions exact. Not read, or only in small parts: most of `Collision*.cpp`, `Actor.cpp`, `Level.cpp`, `WaterMesh*.cpp`, `Swoosh*.cpp`, `Emit*.cpp`, `Material*.cpp`, `Shadow*.cpp`, `Anim*.cpp` and the drawing of portals.
 
 | Mark | Meaning |
 |---|---|
@@ -26,7 +29,7 @@ with the running game yet.
 | [Enemies](#3-enemies) | 175 KB | 9 | 4 |  | 1 |
 | [Bosses](#4-bosses) | 65 KB |  | 4 | 2 |  |
 | [Links: what reacts to what](#5-links-what-reacts-to-what) | 140 KB |  | 4 |  |  |
-| [Levels, objects and machines](#6-levels-objects-and-machines) | 325 KB | 4 | 10 | 3 |  |
+| [Levels, objects and machines](#6-levels-objects-and-machines) | 325 KB | 4 | 11 | 2 |  |
 | [Collision](#7-collision) | 75 KB | 1 | 3 |  |  |
 | [Animation and faces](#8-animation-and-faces) | 135 KB | 3 |  | 1 |  |
 | [Particles and trails](#9-particles-and-trails) | 170 KB | 1 | 2 | 1 |  |
@@ -37,7 +40,7 @@ with the running game yet.
 | [Movies](#14-movies) | 20 KB | 1 |  |  |  |
 | [Reading the game's files](#15-reading-the-games-files) | 30 KB | 1 |  | 1 | 1 |
 | [Replaced, not ported](#16-replaced-not-ported) | 440 KB |  |  |  | 3 |
-| **Together** | | **41** | **53** | **17** | **6** |
+| **Together** | | **41** | **54** | **16** | **6** |
 
 "Original code" is the size of the compiled code, to show how heavy a part is. It is an estimate: about 210 KB of it belongs to functions
 without a clear name, which were counted with their neighbours. It is **not** a percentage of what is done, because the port is written
@@ -154,7 +157,7 @@ Notes: [creatures](notes/creatures.md), [generators](notes/generators.md)
 
 | What | | Missing |
 |---|---|---|
-| Reading and running links, with delays and repeats | 🟡 | `Entered`, `Exited` and `Collided` come only from Vexx, the camera and claw fire, not from other objects |
+| Reading and running links, with delays and repeats | 🟡 | `Entered` and `Exited` also come from other objects, `Collided` from Vexx, claw fire and what flies or rolls. Objects that only links or paths move do not collide |
 | Causes: 39 of 42 kinds | 🟡 | `Contr` (2 uses), `Sound` (5), `Tod` (1). Nobody sends `JCHit` (6), `Dropped` (4) and the values of `Level.` for portals and for levels in front |
 | Conditions: 8 of 10 kinds | 🟡 | `lc_level` (4), `lc_vsc` (3) |
 | Events: 73 of 85 kinds | 🟡 | The 12 kinds below, together 118 of 44,538 uses. The links of `admin` do not run. `Damage` does not reach creatures |
@@ -183,9 +186,9 @@ every setting yet, see [links](notes/links.md).
 | What | | Missing |
 |---|---|---|
 | Objects, types and what they stand on | ✅ | |
-| Going from level to level, saved values | 🟡 | A level always starts anew; the original can keep it in memory as it was. Levels that open on top of another: `tower_1` to `tower_3`, back from `escher_1` to `escher_6`, `gate_cinema` |
+| Going from level to level, saved values | 🟡 | A level always starts anew; the original can keep it in memory as it was, also below one that opens on top of it. The ways through the towers and the Escher cubes were not tried |
 | Regions: box, ball, cylinder | 🟡 | Wind, steam, currents: 190 regions in 22 levels push nobody. They do not hurt creatures |
-| Loose objects: speed, bouncing, rolling | ⬜ | The ball in `ac1`, the ball of the Breakout game, the fish of `fish_pond` |
+| Loose objects: speed, bouncing, rolling | 🟡 | The football, cannon balls, boulders and pieces move. Missing: the ball of the Breakout game, the fish of `fish_pond`, and objects that push each other |
 | `ComplexRegion` | 🟡 | 3 objects. Its real shape counts only for water |
 | Paths | 🟡 | Sliding along a path (`SlidesOnPath`) |
 | Machines that drive each other | 🟡 | Rods (`mechhead_interior`, `ribcity`), channels for sounds, and things that carry Vexx without being his ground |

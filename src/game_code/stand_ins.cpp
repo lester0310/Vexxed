@@ -1,5 +1,5 @@
 // What the game's code asks for and what is not part of this program yet. This file is C++98, like the game.
-#include "game/Q_CollisionOctree.hpp"
+#include "game/collision_octree.hpp"
 
 #include <math.h>
 #include <stdio.h>
@@ -16,40 +16,36 @@ extern "C" {
 float x_sqrt__Ff(float x) { return x <= 0.0f ? 0.0f : sqrtf(x); }
 float x_1oversqrt__Ff(float x) { return 1.0f / sqrtf(x == 0.0f ? 0.001f : x); }
 
-// The same function under the name that other files of the game use for it
-void Reset__10CCollisionFPCQ212Intersection8CContactPCQ210CCollision5CFace(CCollision* self, const void* contact, const void* face) {
-    self->Reset((const Intersection::CContact*)contact, (const CCollision::CFace*)face);
+// The separate copy of CCollision::Fraction
+float Distance__10CCollisionCFv(const CCollision* self) { return self->Fraction(); }
+
+// Intersection.cpp defines these under such names, and CollisionOctree.cpp asks for them as C++ functions.
+int MovingSphereCollidesWithPoint__12IntersectionFRQ212Intersection8CContactRC7vector3RC7vector3fRC7vector3(
+    Intersection::CContact& contact, const vector3& start, const vector3& movement, float radius, const vector3& point);
+int MovingSphereCollidesWithLine__12IntersectionFRQ212Intersection23CSphereToSegmentContactRC7vector3RC7vector3fRC7vector3RC7vector3(
+    Intersection::CSphereToSegmentContact& contact, const vector3& start, const vector3& movement, float radius, const vector3& a, const vector3& b);
+void Enclose__Q212Intersection4CBoxFRC11CSphereCast(Intersection::CBox* box, const CSphereCast& cast);
 }
-float fn_802256B8(const CCollision* self) { return self->Fraction(); }
-
-// Constants of collision.cpp that the original keeps in another place
-extern const float lbl_8026DDD0 = 0.0001f;
-extern const float lbl_8026DDD4 = 1.0f;
-extern const float lbl_8026DDD8 = 1.0f;
-
-// Kinds of faces that do not collide. The game uses this under two names, but the port sets neither.
-unsigned char lbl_802A6478;
-
-// Counters of the tests, which only the original's debug screens show
-int lbl_802A6488, lbl_802A648C, lbl_802A6490, lbl_802A6494, lbl_802A6498, lbl_802A649C;
-int m_DebugCountForFixedSphereCollidesWithLine__12Intersection;
-int m_DebugCountForMovingPointCollidesWithSphere__12Intersection;
-int m_DebugCountForMovingSphereCollidesWithConvexPolygon__12Intersection;
-int m_DebugCountForMovingSphereCollidesWithLine__12Intersection;
-int m_DebugCountForMovingSphereCollidesWithPoint__12Intersection;
+namespace Intersection {
+bool MovingSphereCollidesWithPoint(CContact& contact, const vector3& start, const vector3& movement, float radius, const vector3& point) {
+    return MovingSphereCollidesWithPoint__12IntersectionFRQ212Intersection8CContactRC7vector3RC7vector3fRC7vector3(contact, start, movement, radius, point) != 0;
 }
-namespace CollisionOctree {
-s32 m_DebugCountForSphereLeafCheck;
-s32 m_DebugCountForEarlyOutSphereLeafCheck;
-s32 m_DebugCountForRayLeafCheck;
-s32 m_DebugCountForEarlyOutRayLeafCheck;
-s32 m_DebugCountForRayCastInLeaf;
-s32 m_DebugCountForSphereCastInLeaf;
+bool MovingSphereCollidesWithLine(CSphereToSegmentContact& contact, const vector3& start, const vector3& movement, float radius, const vector3& a, const vector3& b) {
+    return MovingSphereCollidesWithLine__12IntersectionFRQ212Intersection23CSphereToSegmentContactRC7vector3RC7vector3fRC7vector3RC7vector3(
+               contact, start, movement, radius, a, b) != 0;
+}
+void CBox::Enclose(const CSphereCast& cast) { Enclose__Q212Intersection4CBoxFRC11CSphereCast(this, cast); }
 }
 
-namespace x_std {
-template <class T> const T& max(const T& x, const T& y) { return x < y ? y : x; }
-template const float& max(const float&, const float&);
+// The lines that the original draws for its programmers. CollisionOctree.cpp makes a list of them when the program starts, and nothing here uses it.
+namespace Rendering {
+class CBufferedLineSegmentVertexes {
+public:
+    CBufferedLineSegmentVertexes();
+    ~CBufferedLineSegmentVertexes();
+};
+CBufferedLineSegmentVertexes::CBufferedLineSegmentVertexes() {}
+CBufferedLineSegmentVertexes::~CBufferedLineSegmentVertexes() {}
 }
 
 // Parts of CCollision that need actors

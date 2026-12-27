@@ -286,7 +286,7 @@ Updated 2026-12-27, from [`tasks.toml`](docs/progress/tasks.toml):
 | 7 | Polish and release | Anyone can download it and play. | 0 / 5 |
 
 A task counts only when all of it is finished. The [detailed list](docs/PORTING-PROGRESS.md) shows more: of 111 parts of the original game,
-**41 work, 53 work but still miss something, and 17 are not written yet**.
+**41 work, 54 work but still miss something, and 16 are not written yet**.
 
 The port also depends on [Vexx Decompiled](https://github.com/lester0310/Vexx-Decompiled). On 2026-12-27, 99.6% of its code matched the original,
 99.6% of its functions had a name, and 99.3% of the data was defined in the source.
