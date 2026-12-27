@@ -43,7 +43,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 | [Creatures](progress/functions/creatures.tsv) | 392 | 70 | 50 |  | 550 |
 | [Small games](progress/functions/small-games.tsv) | 80 | 13 | 6 | 3 | 60 |
 | [Links: what reacts to what](progress/functions/links.tsv) | 404 | 52 | 92 |  | 146 |
-| [Collision](progress/functions/collision.tsv) | 41 | 24 | 6 |  | 102 |
+| [Collision](progress/functions/collision.tsv) | 59 | 7 |  |  | 107 |
 | [Animation and faces](progress/functions/animation.tsv) | 36 | 3 | 8 | 1 | 65 |
 | [Particles and trails](progress/functions/particles.tsv) | 419 | 24 | 16 |  | 294 |
 | [Sound](progress/functions/sound.tsv) | 44 | 27 | 13 |  | 141 |
@@ -52,7 +52,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 | [Reading the game's files](progress/functions/files.tsv) |  |  |  |  | 184 |
 | [Drawing](progress/functions/drawing.tsv) | 216 | 48 | 49 |  | 594 |
 | [Levels, objects and machines](progress/functions/levels.tsv) | 459 | 237 | 49 |  | 648 |
-| **All 10,715 functions** | 3090 | 645 | 503 | 17 | 6460 |
+| **All 10,715 functions** | 3108 | 628 | 497 | 17 | 6465 |
 
 ### Vexx
 
@@ -152,18 +152,14 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 ### Collision
 
-7 of 16 files are finished.
+11 of 16 files are finished.
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `CollisionGeometry.cpp` | 3 | 9 |  |  | 6 |
-| `Intersection.cpp` | 3 | 1 | 4 |  | 7 |
-| `BoxCollisionPart.cpp` | 1 | 5 | 1 |  | 2 |
 | `CollisionOctree.cpp` | 17 | 2 |  |  | 15 |
-| `CollisionPart.cpp` | 2 | 2 |  |  | 5 |
-| `SphereCollisionPart.cpp` | 3 | 1 | 1 |  | 5 |
 | `Collision.cpp` | 7 | 2 |  |  | 3 |
 | `CollisionSubspace.cpp` |  | 1 |  |  | 1 |
+| `CollisionGeometry.cpp` | 7 | 1 |  |  | 10 |
 | `OctreeCollisionPart.cpp` | 4 | 1 |  |  | 4 |
 
 ### Animation and faces

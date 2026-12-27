@@ -1,5 +1,7 @@
 #include "solid_model.hpp"
 
+#include "files/vector.hpp"
+
 #include <algorithm>
 #include <array>
 #include <bit>
@@ -11,6 +13,7 @@
 namespace vexxed {
 namespace {
 
+using namespace vector_math;
 using Bytes = std::vector<std::uint8_t>;
 
 void Put16(Bytes& out, std::size_t value) {
@@ -32,9 +35,43 @@ std::array<std::uint8_t, 4> Color(const CollisionMesh& mesh, const CollisionMesh
           static_cast<std::uint8_t>(color[2] * light), 255};
 }
 
-} // namespace
+// A box as it is, and a ball as eight triangles. Those that move with a bone are left out.
+CollisionMesh WithShapes(CollisionMesh mesh) {
+  const auto add = [&](const Vector& a, const Vector& b, const Vector& c) {
+    const auto first = static_cast<std::uint32_t>(mesh.corners.size());
+    mesh.corners.insert(mesh.corners.end(), {a, b, c});
+    mesh.faces.push_back({{first, first + 1, first + 2}, Direction(Cross(b - a, c - a), {0, 1, 0}), 0});
+  };
+  for (const auto& shape : mesh.shapes) {
+    if (shape.bone >= 0)
+      continue;
+    const auto corner = [&](float x, float y, float z) { return shape.middle + Vector{x * shape.half[0], y * shape.half[1], z * shape.half[2]}; };
+    for (const float way : {-1.0f, 1.0f})
+      for (std::size_t axis = 0; axis < 3; ++axis) {
+        const auto place = [&](float along, float a, float b) { // the three axes in turn, so that they look outwards
+          Vector v;
+          v[axis] = along;
+          v[(axis + 1) % 3] = a * way;
+          v[(axis + 2) % 3] = b;
+          return corner(v[0], v[1], v[2]);
+        };
+        if (shape.kind == CollisionMesh::Shape::Kind::Box) {
+          add(place(way, -1, -1), place(way, 1, -1), place(way, 1, 1));
+          add(place(way, -1, -1), place(way, 1, 1), place(way, -1, 1));
+        }
+      }
+    if (shape.kind == CollisionMesh::Shape::Kind::Ball)
+      for (const float x : {-1.0f, 1.0f})
+        for (const float y : {-1.0f, 1.0f})
+          for (const float z : {-1.0f, 1.0f}) {
+            const Vector a = corner(x, 0, 0), b = corner(0, y, 0), c = corner(0, 0, z);
+            x * y * z > 0 ? add(a, b, c) : add(a, c, b);
+          }
+  }
+  return mesh;
+}
 
-Model MakeVisible(const CollisionMesh& mesh) {
+Model MakeModel(const CollisionMesh& mesh) {
   constexpr std::size_t kMostFaces = 65535 / 3; // for each set of vertices, because their numbers have 16 bits
   constexpr std::uint8_t kTriangles = 0x90;     // GX_TRIANGLES
   Model model;
@@ -78,5 +115,9 @@ Model MakeVisible(const CollisionMesh& mesh) {
   }
   return model;
 }
+
+} // namespace
+
+Model MakeVisible(const CollisionMesh& mesh) { return MakeModel(mesh.shapes.empty() ? mesh : WithShapes(mesh)); }
 
 } // namespace vexxed

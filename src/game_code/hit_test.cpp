@@ -14,6 +14,15 @@ using Node = COneWayOctree<CCollisionOctreeNode>;
 // Functions of the game. Vexx Decompiled defines them under these names.
 extern "C" {
 void Enclose__Q212Intersection4CBoxFRC11CSphereCast(Intersection::CBox* box, const CSphereCast& cast);
+#define VEXXED_SIDE(axis) \
+  int MovingSphereCollidesWithAxisAlignedBoxFace##axis##__12IntersectionFRQ212Intersection8CContactRC7vector3RC7vector3RC7vector3f( \
+      float* contact, const vector3& start, const vector3& movement, const vector3& half, float radius)
+VEXXED_SIDE(X);
+VEXXED_SIDE(Y);
+VEXXED_SIDE(Z);
+#undef VEXXED_SIDE
+int MovingPointCollidesWithSphere__12IntersectionFRQ212Intersection23CSphereToSegmentContactRC7vector3RC7vector3RC7vector3f(
+    float* contact, const vector3& point, const vector3& movement, const vector3& center, float radius);
 }
 
 namespace vexxed {
@@ -43,6 +52,40 @@ private:
 };
 
 } // namespace
+
+std::optional<Hit> FindGameBoxHit(const std::array<float, 3>& half, const std::array<float, 3>& start, const std::array<float, 3>& movement, float radius) {
+  constexpr decltype(&MovingSphereCollidesWithAxisAlignedBoxFaceX__12IntersectionFRQ212Intersection8CContactRC7vector3RC7vector3RC7vector3f) kSides[] = {
+      MovingSphereCollidesWithAxisAlignedBoxFaceX__12IntersectionFRQ212Intersection8CContactRC7vector3RC7vector3RC7vector3f,
+      MovingSphereCollidesWithAxisAlignedBoxFaceY__12IntersectionFRQ212Intersection8CContactRC7vector3RC7vector3RC7vector3f,
+      MovingSphereCollidesWithAxisAlignedBoxFaceZ__12IntersectionFRQ212Intersection8CContactRC7vector3RC7vector3RC7vector3f};
+  for (std::size_t axis = 0; axis < 3; ++axis) {
+    if (movement[axis] == 0)
+      continue;
+    const float way = movement[axis] < 0 ? 1.0f : -1.0f;
+    auto from = start, by = movement;
+    from[axis] *= way;
+    by[axis] *= way;
+    float contact[16] = {}; // the part of the movement comes first
+    if (!kSides[axis](contact, ToGame(from), ToGame(by), ToGame(half), radius))
+      continue;
+    Hit hit{};
+    hit.fraction = contact[0];
+    hit.normal[axis] = way;
+    return hit;
+  }
+  return std::nullopt;
+}
+
+std::optional<Hit> FindGameBallHit(float own, const std::array<float, 3>& start, const std::array<float, 3>& movement, float radius) {
+  float contact[16] = {};
+  if (!MovingPointCollidesWithSphere__12IntersectionFRQ212Intersection23CSphereToSegmentContactRC7vector3RC7vector3RC7vector3f(
+          contact, ToGame(start), ToGame(movement), ToGame({}), own + radius) ||
+      vector_math::Dot(movement, start) >= -0.0001f) // IsMovingInto in SphereCollisionPart.cpp
+    return std::nullopt;
+  Hit hit{};
+  hit.fraction = contact[0];
+  return hit;
+}
 
 struct GameHitTest::Tree {
   explicit Tree(const CollisionMesh& m) : faces(m.faces.size()), nodes(m.nodes.size()) {}

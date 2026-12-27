@@ -792,6 +792,8 @@ void MoveCharacters(Scene& scene, float seconds) {
     const float time = repeats ? vexxed::TimeIn(*animation, since) : std::min(since, animation->Length() * 0.9999f);
     auto& placed = scene.levelCharacters[i];
     bones = vexxed::PoseBones(placed.character, *animation, time, carried);
+    if (scene.reactions)
+      scene.reactions->PoseSolids(i, bones);
     vexxed::MoveVertices(placed.character, bones, placed.vertices, MoveFace(expressions, *animation, time, seconds));
     if (scene.reactions)
       scene.reactions->Animate(i, file, std::exchange(before, time), time);
@@ -821,16 +823,23 @@ struct PlacedSolid {
 std::vector<PlacedSolid> LoadSolids(vexxed::GameFiles& files, const vexxed::Level& level, const std::function<bool(const vexxed::Level::Solid&)>& isWanted,
                                     vexxed::SolidWorld& solids) {
   std::vector<PlacedSolid> placed;
-  std::map<std::string, std::optional<std::size_t>> meshes;
+  std::map<std::pair<std::string, const void*>, std::optional<std::size_t>> meshes;
   std::size_t surfaces = 0;
   const auto place = [&](const vexxed::Level::Solid& solid, bool isLater) {
-    const auto [found, isNew] = meshes.try_emplace(solid.model);
+    const auto [found, isNew] = meshes.try_emplace({solid.model, solid.shapes.get()});
     if (isNew) {
       std::string error;
-      const auto data = files.Read(solid.model, error);
-      if (!data || !vexxed::CollisionMesh::HasCollision(*data))
-        return; // the game stops at these with simple shapes, or not at all
-      auto mesh = vexxed::CollisionMesh::Parse(*data, error);
+      const auto data = solid.hasSurface ? files.Read(solid.model, error) : std::nullopt;
+      std::optional<vexxed::CollisionMesh> mesh;
+      if (data && vexxed::CollisionMesh::HasCollision(*data))
+        mesh = vexxed::CollisionMesh::Parse(*data, error);
+      else if (!solid.shapes)
+        return;
+      if (solid.shapes) {
+        if (!mesh)
+          mesh.emplace();
+        mesh->shapes = *solid.shapes;
+      }
       if (mesh)
         found->second = solids.AddMesh(std::move(*mesh));
       else

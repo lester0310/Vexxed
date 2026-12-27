@@ -39,7 +39,7 @@
 | Title, menus, options with graphics settings, inventory, saved games and all five movies | A window to choose the disc image, and a menu to change the controls |
 | Vexx's moves and attacks, the fire of his claws, and his three powers: stone, wings and swimming | The first-person view, carrying and pushing things |
 | All ordinary enemies, the dog Rex, the Sumo and all three forms of Yabu | The Mummy and the first Sumo. Nobody has won against the Sumo and Yabu without help yet |
-| Doors, lifts, machines, sundials, scenes, and nearly all cameras of the levels | Some machines, and solid objects with a simple shape, such as benches and urns |
+| Doors, lifts, machines, sundials, scenes, and nearly all cameras of the levels | Some machines, and objects that push each other |
 | The Hall of Heroes, where the next heart is chosen, and the rifts to all worlds | The end with 60 hearts was not tried |
 | Both kinds of small games, falling tiles and rings | The two hard ones were not won yet |
 | Music, sounds and speech in five languages; day and night, fog, shadows, particles | Music of the night |
@@ -289,8 +289,8 @@ Updated 2026-12-27, from [`tasks.toml`](docs/progress/tasks.toml):
 | 7 | The whole game | The game can be finished, with sound, saves and movies. | 1 / 8 |
 | 8 | Polish and release | Anyone can download it and play. | 0 / 5 |
 
-A task counts only when all of it is finished. The [list of functions](docs/FUNCTIONS.md) shows more. Of 5,320 functions of the original game that a port needs,
-**4,155 are written or replaced, 645 are partly written, 503 are missing, and 17 were not checked yet**.
+A task counts only when all of it is finished. The [list of functions](docs/FUNCTIONS.md) shows more. Of 5,317 functions of the original game that a port needs,
+**4,175 are written or replaced, 628 are partly written, 497 are missing, and 17 were not checked yet**.
 
 The port also depends on [Vexx Decompiled](https://github.com/lester0310/Vexx-Decompiled). On 2026-12-27, 100% of its code matched the original,
 100% of its functions had a name, and 100% of the data was defined in the source.

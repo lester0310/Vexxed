@@ -26,7 +26,7 @@ with the running game yet.
 
 What a player misses most. This is not the order of the work: [the plan](notes/next-steps.md) goes through the original's code area by area.
 
-1. **Solid boxes and balls:** 51 kinds of objects, such as benches, urns, torches and the falling platforms of the ending, stop nobody.
+1. ~~Solid boxes and balls~~: done on 2026-12-26. Benches, urns, torches, the blocks of Breakout and the falling platforms stop Vexx.
 2. **Objects that move each other:** things that only links or paths move go through walls, and only Vexx is pushed, carried, hurt or blown away.
 3. **Lifting, carrying, throwing and pushing.**
 4. **Vexx at a machine:** the cannon of the ship and the stick of the Breakout game.
@@ -187,7 +187,7 @@ Notes: [links](notes/links.md), [hub](notes/hub.md), [scenes](notes/scenes.md)
 | What | | Missing |
 |---|---|---|
 | Hit test with models | ✅ | Compared with the original code: same results |
-| Objects whose shape is a ball, box or cylinder and not a model | 🟡 | Only pickups, targets, creatures and regions have one. 51 kinds of placed objects have such shapes (`cols` in their files), among them benches, urns, torches, palms, the blocks and the paddle of Breakout, and the six falling platforms of the ending |
+| Objects whose shape is a ball or a box and not a model | ✅ | Compared with the original code: same results. Shapes on bones move with them, but do not carry him |
 | Levels with moving objects | 🟡 | Objects that only links move go through walls, such as schools of fish |
 | Water regions | ✅ | Its water rises in `waterhead_interior`, the only place where water moves |
 

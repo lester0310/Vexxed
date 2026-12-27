@@ -39,14 +39,14 @@ generated	96	CActorRenderGrids::ListFarPortalRenderingActors	ListFarPortalRender
 generated	148	CActorRenderGrids::ListOverlayActors	ListOverlayActors__17CActorRenderGridsCFR22CQuickVector<P6CActor>	
 # BoxCollisionPart.cpp
 unneeded	764	RenderBoxWireFrame	RenderBoxWireFrame__FRC7vector3RC7vector35color	wire frames for developers
-missing	1148	CBoxCollisionPart::FindCollision	FindCollision__17CBoxCollisionPartCFR10CCollisionRC7vector3RC7vector3f	a solid box that stops others, for example benches, urns, Breakout blocks, the falling platforms of the ending
-partly	468	CBoxCollisionPart::SignedDistanceToBoundary	SignedDistanceToBoundary__17CBoxCollisionPartCFRC7vector3	only round arenas are measured (EdgeDistance in creature_sumo.cpp), not boxes
-partly	252	CBoxCollisionPart::FindIntersectionWithSphere	FindIntersectionWithSphere__17CBoxCollisionPartCFR7vector3RC7vector3f	not for solid objects; only regions, water, creatures, targets, pickups have it; use by solid ones not checked
-partly	88	CBoxCollisionPart::CBoxCollisionPart	__ct__17CBoxCollisionPartFv	not for solid objects; only regions, water, creatures, targets, pickups have it; use by solid ones not checked
-partly	80	CBoxCollisionPart::SetRadius	SetRadius__17CBoxCollisionPartFv	not for solid objects; only regions, water, creatures, targets, pickups have it; use by solid ones not checked
+ported	1148	CBoxCollisionPart::FindCollision	FindCollision__17CBoxCollisionPartCFR10CCollisionRC7vector3RC7vector3f	src/collision/solid_world.cpp HitBox; compared with the original: same results
+ported	468	CBoxCollisionPart::SignedDistanceToBoundary	SignedDistanceToBoundary__17CBoxCollisionPartCFRC7vector3	src/collision/solid_world.cpp DistanceTo
+ported	252	CBoxCollisionPart::FindIntersectionWithSphere	FindIntersectionWithSphere__17CBoxCollisionPartCFR7vector3RC7vector3f	src/collision/solid_world.cpp DistanceTo and Overlaps
+ported	88	CBoxCollisionPart::CBoxCollisionPart	__ct__17CBoxCollisionPartFv	src/files/level.cpp ReadShapes
+replaced	80	CBoxCollisionPart::SetRadius	SetRadius__17CBoxCollisionPartFv	src/collision/solid_world.cpp FindBox uses a box around the object
 ported	172	CBoxCollisionPart::ContainsPoint	ContainsPoint__17CBoxCollisionPartCFRC7vector3	src/collision/water.cpp, src/game/level_links.cpp
 unneeded	120	CBoxCollisionPart::Render	Render__17CBoxCollisionPartCF5color	wire frames for developers
-partly	164	CBoxCollisionPart::TestIntersectionWithSphere	TestIntersectionWithSphere__17CBoxCollisionPartCFRC7vector3f	not for solid objects; only regions, water, creatures, targets, pickups have it; use by solid ones not checked
+ported	164	CBoxCollisionPart::TestIntersectionWithSphere	TestIntersectionWithSphere__17CBoxCollisionPartCFRC7vector3f	src/collision/solid_world.cpp DistanceTo and Overlaps
 # Collision.cpp
 partly	164	CCollision::GetBouncedMovement	GetBouncedMovement__10CCollisionCFR7vector3	src/game/pickups.cpp and vexx_hurts.cpp have own bounces; no general mirroring of the way that is left
 partly	212	CCollision::BouncedMovement	BouncedMovement__10CCollisionCFv	src/game/pickups.cpp and vexx_hurts.cpp have own bounces; no general mirroring of the way that is left
@@ -61,9 +61,9 @@ ported	56	CCollision::GetLeftOverMovement	GetLeftOverMovement__10CCollisionCFR7v
 ported	84	CCollision::UnitTangent	UnitTangent__10CCollisionCFv	Slide in src/collision/solid_world.cpp
 ported	100	CCollision::FaceNormal	FaceNormal__10CCollisionCFv	Hit in src/collision/solid_world.cpp
 # CollisionGeometry.cpp
-partly	248	CCollisionGeometry::AddBoxPart	AddBoxPart__18CCollisionGeometryFRC7vector3	src/collision/water.hpp, level_links.hpp; ellipsoids are balls or missing
-partly	2448	CCollisionGeometry::FindClosestBlockingCollisionFromSphere	FindClosestBlockingCollisionFromSphere__18CCollisionGeometryCFR10CCollisionRC6CActorRC7vector3RC7vector3f	src/collision/solid_world.cpp for models; boxes, balls and cylinders do not stop anybody
-partly	2460	CCollisionGeometry::FindClosestBlockingCollisionFromSphere	FindClosestBlockingCollisionFromSphere__18CCollisionGeometryCFR10CCollisionRC6CActorRC7vector3RC7vector3fUi	src/collision/solid_world.cpp for models; boxes, balls and cylinders do not stop anybody
+ported	248	CCollisionGeometry::AddBoxPart	AddBoxPart__18CCollisionGeometryFRC7vector3	src/files/level.cpp ReadShapes, src/collision/water.hpp, level_links.hpp
+ported	2448	CCollisionGeometry::FindClosestBlockingCollisionFromSphere	FindClosestBlockingCollisionFromSphere__18CCollisionGeometryCFR10CCollisionRC6CActorRC7vector3RC7vector3f	src/collision/solid_world.cpp HitObject
+ported	2460	CCollisionGeometry::FindClosestBlockingCollisionFromSphere	FindClosestBlockingCollisionFromSphere__18CCollisionGeometryCFR10CCollisionRC6CActorRC7vector3RC7vector3fUi	src/collision/solid_world.cpp HitObject
 partly	280	CCollisionGeometry::SignedDistanceToBoundary	SignedDistanceToBoundary__18CCollisionGeometryCFRC7vector3	only round arenas (EdgeDistance in creature_sumo.cpp), not other shapes
 ported	1756	CCollisionGeometry::ClosestPartWhichIntersectsSphere	ClosestPartWhichIntersectsSphere__18CCollisionGeometryCFR7vector3RC7vector3fRC6CActorUi	Overlaps in solid_world.cpp; balls of creatures and targets: blow_targets.cpp
 replaced	68	CCollisionGeometry::CCollisionGeometry	__ct__18CCollisionGeometryFv	src/collision/solid_world.cpp
@@ -72,11 +72,11 @@ replaced	196	CCollisionGeometry::SetRadius	SetRadius__18CCollisionGeometryFv	src
 replaced	128	CCollisionGeometry::Clear	Clear__18CCollisionGeometryFv	src/collision/solid_world.cpp
 replaced	76	CCollisionGeometry::RemovePart	RemovePart__18CCollisionGeometryFi	src/collision/solid_world.cpp
 replaced	132	CCollisionGeometry::AddPart	AddPart__18CCollisionGeometryFP14CCollisionPart	src/collision/solid_world.cpp
-partly	188	CCollisionGeometry::AddSpherePart	AddSpherePart__18CCollisionGeometryFf	src/collision/water.hpp, level_links.hpp; ellipsoids are balls or missing
-partly	240	CCollisionGeometry::AddSphereParts	AddSphereParts__18CCollisionGeometryFif	src/collision/water.hpp, level_links.hpp; ellipsoids are balls or missing
-partly	160	CCollisionGeometry::AddEllipsoidPart	AddEllipsoidPart__18CCollisionGeometryFRC7vector3	src/collision/water.hpp, level_links.hpp; ellipsoids are balls or missing
-partly	60	CCollisionGeometry::AddCylinderPart	AddCylinderPart__18CCollisionGeometryFRC7vector3	src/collision/water.hpp, level_links.hpp; ellipsoids are balls or missing
-partly	236	CCollisionGeometry::AddCylinderPart	AddCylinderPart__18CCollisionGeometryFRC7vector3RC7vector3	src/collision/water.hpp, level_links.hpp; ellipsoids are balls or missing
+ported	188	CCollisionGeometry::AddSpherePart	AddSpherePart__18CCollisionGeometryFf	src/files/level.cpp ReadShapes
+replaced	240	CCollisionGeometry::AddSphereParts	AddSphereParts__18CCollisionGeometryFif	only the cameras use it; theirs is a ball with a radius in src/video/follow_camera.cpp
+unneeded	160	CCollisionGeometry::AddEllipsoidPart	AddEllipsoidPart__18CCollisionGeometryFRC7vector3	nothing in the game calls it
+unneeded	60	CCollisionGeometry::AddCylinderPart	AddCylinderPart__18CCollisionGeometryFRC7vector3	nothing in the game calls it; cylinders of regions come from CPartInfo::New
+unneeded	236	CCollisionGeometry::AddCylinderPart	AddCylinderPart__18CCollisionGeometryFRC7vector3RC7vector3	nothing in the game calls it; cylinders of regions come from CPartInfo::New
 ported	240	CCollisionGeometry::ContainsPoint	ContainsPoint__18CCollisionGeometryCFRC7vector3	src/collision/water.cpp, src/game/level_links.cpp
 ported	80	CCollisionGeometry::SetAllActive	SetAllActive__18CCollisionGeometryFi	SetSolid in src/collision/solid_world.hpp
 # CollisionOctree.cpp
@@ -115,8 +115,8 @@ partly	44	SignedDistanceToBoundary__C16CCollisionOctreeRC7vector3	SignedDistance
 generated	44	_GLOBAL__I_CollisionOctree_cpp	_GLOBAL__I_CollisionOctree_cpp	
 generated	44	_GLOBAL__D_CollisionOctree_cpp	_GLOBAL__D_CollisionOctree_cpp	
 # CollisionPart.cpp
-partly	528	CCollisionPart::CPartInfo::ParseProperty	ParseProperty__Q214CCollisionPart9CPartInfoFR15CTextFileParser	shapes (`cols`) are read for creatures, pickups and what creatures hold, not for solid objects
-partly	500	CCollisionPart::CPartInfo::New	New__Q214CCollisionPart9CPartInfoCFv	shapes (`cols`) are read for creatures, pickups and what creatures hold, not for solid objects
+ported	528	CCollisionPart::CPartInfo::ParseProperty	ParseProperty__Q214CCollisionPart9CPartInfoFR15CTextFileParser	src/files/level.cpp ReadShapes
+ported	500	CCollisionPart::CPartInfo::New	New__Q214CCollisionPart9CPartInfoCFv	src/files/level.cpp ReadShapes; cylinders only for regions, no solid object has one
 small	8	CCollisionPart::SetRadius	SetRadius__14CCollisionPartFf	
 replaced	92	CCollisionPart::CPartInfo::CPartInfo	__ct__Q214CCollisionPart9CPartInfoFv	
 replaced	156	CCollisionPart::CCollisionPart	__ct__14CCollisionPartFQ214CCollisionPart8KindType	
@@ -145,11 +145,11 @@ small	8	CCylinderCollisionPart::FindIntersectionWithSphere	FindIntersectionWithS
 ported	800	Intersection::MovingSphereCollidesWithPoint	MovingSphereCollidesWithPoint__12IntersectionFRQ212Intersection8CContactRC7vector3RC7vector3fRC7vector3	src/collision/solid_world.cpp
 ported	636	Intersection::FixedSphereCollidesWithLine	FixedSphereCollidesWithLine__12IntersectionFRQ212Intersection23CSphereToSegmentContactRC7vector3fRC7vector3RC7vector3	src/collision/solid_world.cpp
 ported	1916	Intersection::MovingSphereCollidesWithLine	MovingSphereCollidesWithLine__12IntersectionFRQ212Intersection23CSphereToSegmentContactRC7vector3RC7vector3fRC7vector3RC7vector3	src/collision/solid_world.cpp
-missing	748	Intersection::MovingSphereCollidesWithAxisAlignedEdge	MovingSphereCollidesWithAxisAlignedEdge__12IntersectionFRQ212Intersection8CContactRC7vector3RC7vector3RC7vector3ffRC7vector3RC7vector3f	a round thing that hits a solid box; not known which solid objects need it
-partly	952	Intersection::MovingPointCollidesWithSphere	MovingPointCollidesWithSphere__12IntersectionFRQ212Intersection23CSphereToSegmentContactRC7vector3RC7vector3RC7vector3f	touches of balls are tested at the place, not along the way (pickups.cpp)
-missing	1204	Intersection::MovingSphereCollidesWithAxisAlignedBoxFaceZ	MovingSphereCollidesWithAxisAlignedBoxFaceZ__12IntersectionFRQ212Intersection8CContactRC7vector3RC7vector3RC7vector3f	a round thing that hits a solid box; not known which solid objects need it
-missing	1116	Intersection::MovingSphereCollidesWithAxisAlignedBoxFaceY	MovingSphereCollidesWithAxisAlignedBoxFaceY__12IntersectionFRQ212Intersection8CContactRC7vector3RC7vector3RC7vector3f	a round thing that hits a solid box; not known which solid objects need it
-missing	1212	Intersection::MovingSphereCollidesWithAxisAlignedBoxFaceX	MovingSphereCollidesWithAxisAlignedBoxFaceX__12IntersectionFRQ212Intersection8CContactRC7vector3RC7vector3RC7vector3f	a round thing that hits a solid box; not known which solid objects need it
+ported	748	Intersection::MovingSphereCollidesWithAxisAlignedEdge	MovingSphereCollidesWithAxisAlignedEdge__12IntersectionFRQ212Intersection8CContactRC7vector3RC7vector3RC7vector3ffRC7vector3RC7vector3f	src/collision/solid_world.cpp HitSide; compared with the original: same results
+ported	952	Intersection::MovingPointCollidesWithSphere	MovingPointCollidesWithSphere__12IntersectionFRQ212Intersection23CSphereToSegmentContactRC7vector3RC7vector3RC7vector3f	src/collision/solid_world.cpp HitBall; compared with the original: same results
+ported	1204	Intersection::MovingSphereCollidesWithAxisAlignedBoxFaceZ	MovingSphereCollidesWithAxisAlignedBoxFaceZ__12IntersectionFRQ212Intersection8CContactRC7vector3RC7vector3RC7vector3f	src/collision/solid_world.cpp HitSide; compared with the original: same results
+ported	1116	Intersection::MovingSphereCollidesWithAxisAlignedBoxFaceY	MovingSphereCollidesWithAxisAlignedBoxFaceY__12IntersectionFRQ212Intersection8CContactRC7vector3RC7vector3RC7vector3f	src/collision/solid_world.cpp HitSide; compared with the original: same results
+ported	1212	Intersection::MovingSphereCollidesWithAxisAlignedBoxFaceX	MovingSphereCollidesWithAxisAlignedBoxFaceX__12IntersectionFRQ212Intersection8CContactRC7vector3RC7vector3RC7vector3f	src/collision/solid_world.cpp HitSide; compared with the original: same results
 replaced	296	Intersection::CBox::Enclose	Enclose__Q212Intersection4CBoxFRC11CSphereCast	src/collision/solid_world.cpp
 replaced	252	Intersection::AreColliding	AreColliding__12IntersectionFRCQ212Intersection4CBoxRC6sphere	src/collision/solid_world.cpp
 replaced	104	CCollision::GetSourcePosition	GetSourcePosition__10CCollisionCFR7vector3	src/collision/solid_world.cpp
@@ -170,12 +170,12 @@ ported	160	COctreeCollisionPart::FindIntersectionWithSphere	FindIntersectionWith
 # sphere.cpp
 small	28	sphere::Zero	Zero__6sphereFv	
 # SphereCollisionPart.cpp
-missing	284	CSphereCollisionPart::FindCollision	FindCollision__20CSphereCollisionPartCFR10CCollisionRC7vector3RC7vector3f	a solid ball that stops others, for example torches, fish and the ball of Breakout
+ported	284	CSphereCollisionPart::FindCollision	FindCollision__20CSphereCollisionPartCFR10CCollisionRC7vector3RC7vector3f	src/collision/solid_world.cpp HitBall; compared with the original: same results
 replaced	96	CSphereCollisionPart::CSphereCollisionPart	__ct__20CSphereCollisionPartFv	
 replaced	88	CSphereCollisionPart::SetRadius	SetRadius__20CSphereCollisionPartFv	
 small	24	CSphereCollisionPart::SetRadius	SetRadius__20CSphereCollisionPartFf	
 replaced	80	CSphereCollisionPart::SetRadius	SetRadius__20CSphereCollisionPartFRC7vector3	
-partly	100	CSphereCollisionPart::SignedDistanceToBoundary	SignedDistanceToBoundary__20CSphereCollisionPartCFRC7vector3	only round arenas (EdgeDistance in creature_sumo.cpp)
+ported	100	CSphereCollisionPart::SignedDistanceToBoundary	SignedDistanceToBoundary__20CSphereCollisionPartCFRC7vector3	src/collision/solid_world.cpp DistanceTo
 ported	140	CSphereCollisionPart::ContainsPoint	ContainsPoint__20CSphereCollisionPartCFRC7vector3	src/collision/water.cpp, src/game/level_links.cpp; no ellipsoids
 unneeded	84	CSphereCollisionPart::Render	Render__20CSphereCollisionPartCF5color	wire frames for developers
 ported	56	CSphereCollisionPart::TestIntersectionWithSphere	TestIntersectionWithSphere__20CSphereCollisionPartCFRC7vector3f	balls of creatures and targets: src/game/blow_targets.cpp

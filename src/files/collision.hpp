@@ -52,6 +52,14 @@ struct CollisionMesh {
     std::uint32_t kinds = 0; // the same as those of the faces
     std::uint32_t types = 0; // what it is made of, such as grass or stone: GroundSound in sound_player.hpp has the list
   };
+  // A box or a ball, which an object can have beside its triangles or instead of them. CCollisionPart in CollisionPart.cpp
+  struct Shape {
+    enum class Kind { Box, Ball };
+    Kind kind = Kind::Box;
+    Vector middle{}, half{}; // of a ball, all three are its radius
+    int bone = -1;           // that it moves with; `middle` is seen from there
+    bool isSolid = true;     // or else it is only felt
+  };
   struct Node {
     Vector low{}, high{};
     std::vector<std::uint32_t> children; // always after the node itself
@@ -63,6 +71,7 @@ struct CollisionMesh {
   std::vector<std::uint32_t> faceLists;
   std::vector<Node> nodes; // the first one contains all others
   std::vector<Material> materials;
+  std::vector<Shape> shapes;
 
   // The friction of this face's material, or `other`, that of the object, if the material does not say.
   float Friction(const Face& face, float other) const {

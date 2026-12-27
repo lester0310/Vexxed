@@ -26,7 +26,7 @@ struct Nothing : LevelLinks::Output {
   void Remove(std::size_t) override {}
   void SetMode(std::size_t, const LinkedLevel::Mode&) override {}
   void StartEffect(const EffectStart&) override {}
-  std::optional<Bump> FindBump(const Vector& from, const Vector& way, float radius) override {
+  std::optional<Bump> FindBump(std::size_t, const Vector& from, const Vector& way, float radius) override {
     const float low = from[1] - radius - floor;
     if (way[1] >= 0 || low + way[1] > 0)
       return std::nullopt;

@@ -127,7 +127,7 @@ public:
       std::uint32_t types = 0; // of the surface
       std::size_t object = kNone; // to which it belongs, if that is an object of the level
     };
-    virtual std::optional<Bump> FindBump(const Vector& /*from*/, const Vector& /*way*/, float /*radius*/) { return std::nullopt; }
+    virtual std::optional<Bump> FindBump(std::size_t /*object*/, const Vector& /*from*/, const Vector& /*way*/, float /*radius*/) { return std::nullopt; }
     virtual std::optional<Vector> FindHotPoint(std::size_t, int) { return std::nullopt; } // if it moves with his bones
     // A point of `fixed.to` as it is now, on its bone. Else it is taken as if the object were at rest.
     virtual std::optional<Matrix> PlacePoint(std::size_t, int) { return std::nullopt; }

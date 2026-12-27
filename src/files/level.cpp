@@ -112,6 +112,8 @@ std::optional<Level::Backdrop::Kind> FindBackdrop(std::string_view kind) {
 
 struct Type {
   std::string model;
+  std::shared_ptr<const std::vector<CollisionMesh::Shape>> shapes;
+  bool hasSurface = true;
   std::vector<std::string> lists;
   Settings settings;
   std::string animation;
@@ -127,6 +129,49 @@ struct Type {
   bool isHelper = false; // has a model for the level editor, but the game never draws it
   bool isPortal = false; // its model is only the surface of the opening. The game never draws it either (CPortal::Update), except for a picture
 };
+
+// CActorTypeInfo::ParseCollisionParts, CPartInfo::New, and AddComplexCollisionGeometry in Actor.cpp: the triangles of the model count only
+// without such shapes, or if one of them stands for the model. Cylinders exist too, but no solid object has one.
+void ReadShapes(const TextPart& parts, Type& type) {
+  constexpr int kOnlyFelt = 2, kIsModel = 4;
+  std::vector<CollisionMesh::Shape> shapes;
+  bool hasModel = false;
+  for (const TextPart& part : parts.parts) {
+    const TextPart *const kind = part.Find("type"), *const more = part.Find("prps");
+    if (part.name != "coll" || !kind || kind->text.size() != 1)
+      continue;
+    const auto number = [&](const char* name, double other) {
+      const TextPart* const own = part.Find(name) || !more ? part.Find(name) : more->Find(name);
+      return own ? static_cast<int>(std::clamp(own->Number(), -1.0, 65535.0)) : static_cast<int>(other);
+    };
+    const int flags = number("flag", 0);
+    if ((flags & kIsModel) != 0) {
+      hasModel = true;
+      continue;
+    }
+    CollisionMesh::Shape shape;
+    const char letter = kind->text[0];
+    if (letter != 'S' && letter != 's' && letter != 'B' && letter != 'b')
+      continue;
+    shape.kind = letter == 'S' || letter == 's' ? CollisionMesh::Shape::Kind::Ball : CollisionMesh::Shape::Kind::Box;
+    const auto read = [&](const char* name, Vector& out) {
+      if (const TextPart* const own = part.Find(name); own && own->numbers.size() == 3)
+        for (std::size_t i = 0; i < 3; ++i)
+          out[i] = std::isfinite(own->numbers[i]) ? static_cast<float>(own->numbers[i]) : 0;
+    };
+    read("pos", shape.middle);
+    read("size", shape.half);
+    for (std::size_t i = 3; i-- > 0;) // backwards, because all of a ball come from the first
+      shape.half[i] = shape.half[shape.kind == CollisionMesh::Shape::Kind::Ball ? 0 : i] / 2;
+    shape.bone = number("bone", -1);
+    shape.isSolid = (flags & kOnlyFelt) == 0;
+    shapes.push_back(shape);
+  }
+  if (shapes.empty())
+    return;
+  type.hasSurface = hasModel;
+  type.shapes = std::make_shared<const std::vector<CollisionMesh::Shape>>(std::move(shapes));
+}
 
 // Chooses the animation that a character shows at first. In the game this is up to the code of each kind of
 // character: nearly all begin with "idle", the flying ones with "patrol". The others show their first one.
@@ -222,6 +267,8 @@ private:
           type.isPortal = property.text == "Portal";
         } else if (property.name == "modes")
           ChooseAnimation(part, property, type);
+        else if (property.name == "cols")
+          ReadShapes(property, type);
         else if (property.name == "scale" && !property.numbers.empty()) {
           for (std::size_t i = 0; i < 3; ++i) {
             const double size = property.numbers[property.numbers.size() == 3 ? i : 0];
@@ -294,6 +341,12 @@ private:
         const bool isGhost = !settings.CanStopVexx();
         (settings.IsSolid() && !isGhost ? m_level.solids : m_level.laterSolids)
             .push_back({type->model, matrix, settings.Friction(), settings.types, number, isGhost});
+        constexpr std::uint32_t kCreature = 32 | 64; // these have shapes of their own, see creature_settings.cpp
+        if (type->shapes && (settings.kinds & kCreature) == 0) {
+          auto& solid = (settings.IsSolid() && !isGhost ? m_level.solids : m_level.laterSolids).back();
+          solid.shapes = type->shapes;
+          solid.hasSurface = type->hasSurface;
+        }
       }
       // The position of a character is in the middle of its body, but its model stands on height 0.
       if (type->model.ends_with(".atf"))

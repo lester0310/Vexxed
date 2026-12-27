@@ -67,7 +67,7 @@ void LevelLinks::PushBalls() {
       Handle(ball.object, TriggerByVexx(CauseKind::Collided));
     if (state.heldFor == 0) { // out of his body, but not into a wall
       const Vector way = normal * (reach - Length(between));
-      const auto bump = m_output->FindBump(state.position, way, BallRadius(ball.object));
+      const auto bump = m_output->FindBump(ball.object, state.position, way, BallRadius(ball.object));
       state.position = state.position + way * (bump ? bump->part : 1);
       SetPlace(ball.object);
     }

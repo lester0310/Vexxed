@@ -15,6 +15,7 @@
 // friction, CActor::Setup in actor_collision_response.cpp, basic_physics.cpp and level_fragments.cpp.
 #pragma once
 
+#include "collision.hpp"
 #include "expression_names.hpp"
 #include "matrix.hpp"
 
@@ -22,6 +23,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <memory>
 #include <optional>
 #include <string>
 #include <vector>
@@ -71,6 +73,8 @@ struct Level {
     std::uint32_t types = 0; // the same for what they are made of: CollisionMesh::Material::types
     std::size_t number = 0;  // the same as in LinkedLevel::objects
     bool isGhost = false;    // Vexx touches it, but it never stops him
+    std::shared_ptr<const std::vector<CollisionMesh::Shape>> shapes{}; // boxes and balls of its type, or null
+    bool hasSurface = true;  // or else only the shapes count, and not the triangles of the model
   };
 
   std::vector<Solid> solids;   // the ground comes first

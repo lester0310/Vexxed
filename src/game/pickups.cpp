@@ -257,7 +257,7 @@ void LevelLinks::Roll(std::size_t object, Vector way, float radius, float second
   std::uint32_t types = 0;
   std::size_t other = kNone;
   for (int i = 0; i < 3 && Length(way) > 0; ++i) {
-    const auto bump = state.isSolid ? m_output->FindBump(state.position, way, radius) : std::nullopt;
+    const auto bump = state.isSolid ? m_output->FindBump(object, state.position, way, radius) : std::nullopt;
     state.position = state.position + way * (bump ? bump->part : 1);
     if (!bump)
       break;
@@ -284,7 +284,7 @@ bool LevelLinks::HitOnTheWay(std::size_t object, const Vector& before) {
   const LinkedLevel::Type& type = *m_level.objects[object].type;
   State& state = m_objects[object].state;
   Vector way = state.position - before;
-  const auto bump = state.isSolid ? m_output->FindBump(before, way, type.hitRadius * state.scale[0]) : std::nullopt;
+  const auto bump = state.isSolid ? m_output->FindBump(object, before, way, type.hitRadius * state.scale[0]) : std::nullopt;
   if (bump && !type.goesOn) { // it slides on along the wall
     const Vector left = way * (1 - bump->part);
     state.position = before + way * bump->part + left - bump->normal * std::min(Dot(left, bump->normal), 0.0f);
@@ -309,7 +309,7 @@ void LevelLinks::Fly(std::size_t object, float seconds) {
   if (type.hitRadius > 0 && !type.goesOn)
     return Roll(object, way, type.hitRadius * state.scale[0], seconds);
   const auto& balls = m_level.objects[object].type->balls;
-  const auto bump = state.isSolid && !balls.empty() ? m_output->FindBump(state.position, way, balls[0].radius * state.scale[0]) : std::nullopt;
+  const auto bump = state.isSolid && !balls.empty() ? m_output->FindBump(object, state.position, way, balls[0].radius * state.scale[0]) : std::nullopt;
   state.position = state.position + way * (bump ? bump->part : 1);
   if (bump && Dot(state.speed, bump->normal) < 0)
     state.speed = state.speed - bump->normal * (2 * Dot(state.speed, bump->normal));

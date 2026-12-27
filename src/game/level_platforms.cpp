@@ -63,7 +63,7 @@ bool LevelLinks::LandsPlatform(const Platform& platform, const Vector& way) {
   const PlatformSettings& settings = *platform.settings;
   Object& one = m_objects[platform.object];
   const Vector low = Transform(one.state.place, {settings.middle[0], settings.middle[1] - settings.size[1] / 2, settings.middle[2]});
-  if (!one.state.isSolid || !m_output->FindBump(low - Vector{0, kRadius + kGap, 0}, way, kRadius))
+  if (!one.state.isSolid || !m_output->FindBump(platform.object, low - Vector{0, kRadius + kGap, 0}, way, kRadius))
     return false;
   one.state.speed = {};
   one.gravity = 0;

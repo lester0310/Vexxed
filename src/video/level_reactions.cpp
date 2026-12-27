@@ -50,6 +50,20 @@ void LevelReactions::AddSolid(std::size_t object, std::size_t solid, bool isGhos
   m_scene.solids.SetSolid(solid, !isGhost && m_links.Get(object).IsSolid());
 }
 
+void LevelReactions::PoseSolids(std::size_t character, std::vector<Matrix> bones) {
+  const auto group = std::find_if(m_groups.begin(), m_groups.end(), [&](const Group& one) { return one.isCharacter && one.index == character; });
+  if (group == m_groups.end())
+    return;
+  const auto hasBones = [&](std::size_t object) { return m_solidOf[object] != kNone && m_scene.solids.HasBones(m_solids[m_solidOf[object]].solid); };
+  if (std::none_of(group->objects.begin(), group->objects.end(), hasBones))
+    return;
+  for (Matrix& bone : bones) // as in Place()
+    bone[1][3] += m_scene.level.objects[group->objects[0]].type->ground;
+  for (const std::size_t object : group->objects)
+    if (hasBones(object))
+      m_scene.solids.Pose(m_solids[m_solidOf[object]].solid, bones);
+}
+
 void LevelReactions::ForEachEvent(const std::function<void(const LinkEvent&)>& use) const {
   std::set<const LinkedLevel::Type*> known;
   const auto look = [&](const LinkSet& links) {
@@ -346,8 +360,9 @@ void LevelReactions::Remove(std::size_t object) {
   ShowChange(object);
 }
 
-std::optional<LevelLinks::Output::Bump> LevelReactions::FindBump(const Vector& from, const Vector& way, float radius) {
-  const auto hit = m_scene.solids.FindHit(from, way, radius);
+std::optional<LevelLinks::Output::Bump> LevelReactions::FindBump(std::size_t object, const Vector& from, const Vector& way, float radius) {
+  const std::size_t own = m_solidOf[object];
+  const auto hit = m_scene.solids.FindHit(from, way, radius, own != kNone ? m_solids[own].solid : SolidWorld::kNone);
   if (!hit)
     return std::nullopt;
   const auto solid = std::find_if(m_solids.begin(), m_solids.end(), [&](const Solid& one) { return one.solid == hit->object; });

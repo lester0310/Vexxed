@@ -31,7 +31,7 @@ struct Log : LevelLinks::Output {
   bool HurtVexx(std::size_t, float, HarmKind) override { ++hurts; return true; }
   void Heal(float health) override { healed += health; }
   void ChangeVexx(const std::string& mode) override { modes.push_back(mode); }
-  std::optional<Bump> FindBump(const Vector& from, const Vector& way, float radius) override {
+  std::optional<Bump> FindBump(std::size_t, const Vector& from, const Vector& way, float radius) override {
     if (from[1] + way[1] - radius > floor)
       return std::nullopt;
     return Bump{0, {0, 1, 0}, 1, floorObject};

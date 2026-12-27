@@ -126,7 +126,7 @@ struct Log : LevelLinks::Output {
     return canBeHurt;
   }
   void Heal(float health) override { healed += health; }
-  std::optional<Bump> FindBump(const Vector& from, const Vector& way, float radius) override {
+  std::optional<Bump> FindBump(std::size_t, const Vector& from, const Vector& way, float radius) override {
     return from[1] + way[1] - radius < ground ? std::optional(Bump{0, {0, 1, 0}, 0}) : std::nullopt;
   }
   void OrderVexx(const VexxOrder& order) override { orders.push_back(order); }

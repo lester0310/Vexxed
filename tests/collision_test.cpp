@@ -197,6 +197,79 @@ static CollisionMesh Triangle(std::uint32_t flags) {
   return mesh;
 }
 
+static void TestShapes() {
+  using Shape = CollisionMesh::Shape;
+  const Shape ball{Shape::Kind::Ball, {10, 0, 0}, {2, 2, 2}}, box{Shape::Kind::Box, {0, 5, 0}, {1, 2, 3}};
+  auto hit = FindHit(ball, {4, 0, 0}, {10, 0, 0}, 1);
+  CHECK(hit && Near(hit->fraction, 0.3f) && Near(hit->normal, {-1, 0, 0}) && Near(hit->point, {8, 0, 0}));
+  CHECK(!FindHit(ball, {4, 3.1f, 0}, {10, 0, 0}, 1));                          // past it
+  hit = FindHit(ball, {8.5f, 0, 0}, {1, 0, 0}, 1);                             // already inside: it stops who goes on, and lets go who leaves
+  CHECK(hit && hit->fraction == 0 && !FindHit(ball, {8.5f, 0, 0}, {-1, 0, 0}, 1));
+  for (std::size_t axis = 0; axis < 3; ++axis)
+    for (const float way : {-1.0f, 1.0f}) {
+      Vector start = box.middle, movement{}, normal{};
+      start[axis] += way * (box.half[axis] + 5);
+      movement[axis] = way * -8;
+      normal[axis] = way;
+      hit = FindHit(box, start, movement, 1);
+      CHECK(hit && Near(hit->fraction, 0.5f) && Near(hit->normal, normal));
+      CHECK(!FindHit(box, start, {-movement[0], -movement[1], -movement[2]}, 1));
+    }
+  // Its edges are round for a ball, but have the direction of the side.
+  hit = FindHit(box, {1.6f, 10, 0}, {0, -5, 0}, 1);
+  CHECK(hit && Near(hit->fraction, 0.44f) && Near(hit->normal, {0, 1, 0}) && Near(hit->point, {1, 7, 0}));
+  CHECK(!FindHit(box, {2.1f, 10, 0}, {0, -5, 0}, 1));
+  CHECK(FindHit(box, {0, 10, 3.6f}, {0, -5, 0}, 1) && !FindHit(box, {0, 10, -3.6f}, {0, -5, 0}, 1)); // the mistake of the original
+  CHECK(Near(DistanceTo(ball, {10, 5, 0}), 3) && Near(DistanceTo(ball, {10, 1, 0}), -1));
+  CHECK(Near(DistanceTo(box, {4, 11, 0}), 5) && Near(DistanceTo(box, {0.5f, 5, 0}), -0.5f));
+
+  // As objects of a level: turned and scaled, one that is only felt, and one that moves with a bone
+  SolidWorld world;
+  CollisionMesh mesh;
+  mesh.shapes = {box};
+  const auto first = world.Place(world.AddMesh(mesh), PlaceObject({100, 0, 0}, {0, 90, 0}, {2, 2, 2}), 0.5f, 4);
+  hit = world.FindHit({100, 30, 5}, {0, -20, 0}, 1); // the long side of the box goes along x now
+  CHECK(first && !hit);
+  hit = world.FindHit({105, 30, 0}, {0, -20, 0}, 1);
+  CHECK(hit && Near(hit->fraction, 0.75f) && hit->friction == 0.5f && hit->types == 4 && world.Overlaps(*first, {105, 14.5f, 0}, 1));
+  CHECK(!world.FindHit({105, 30, 0}, {0, -20, 0}, 1, *first));
+  mesh.shapes = {ball};
+  mesh.shapes[0].isSolid = false;
+  const auto felt = world.Place(world.AddMesh(mesh), kNoChange);
+  CHECK(felt && !world.FindHit({4, 0, 0}, {10, 0, 0}, 1) && world.TouchObject(*felt, {4, 0, 0}, {10, 0, 0}, 1));
+  mesh.shapes[0] = ball;
+  mesh.shapes[0].bone = 1;
+  const auto posed = world.Place(world.AddMesh(mesh), kNoChange);
+  CHECK(posed && world.HasBones(*posed) && !world.HasBones(*felt) && !world.FindHit({4, 0, 0}, {10, 0, 0}, 1));
+  world.Pose(*posed, {kNoChange, PlaceObject({0, 50, 0}, {0, 180, 0}, {1, 1, 1})});
+  hit = world.FindHit({-4, 50, 0}, {-10, 0, 0}, 1);
+  CHECK(hit && Near(hit->fraction, 0.3f) && Near(hit->normal, {1, 0, 0}));
+}
+
+#ifdef VEXXED_GAME_CODE
+// The shapes against the original code, with random movements near them
+static void TestShapesAgainstTheGame() {
+  std::mt19937 random(1);
+  const auto draw = [&](float low, float high) { return std::uniform_real_distribution<float>(low, high)(random); };
+  int hits = 0, different = 0;
+  for (int i = 0; i < 400000; ++i) {
+    const bool isBox = i % 2 == 0;
+    CollisionMesh::Shape shape{isBox ? CollisionMesh::Shape::Kind::Box : CollisionMesh::Shape::Kind::Ball, {}, {draw(0.2f, 3), draw(0.2f, 3), draw(0.2f, 3)}};
+    const Vector start = {draw(-5, 5), draw(-5, 5), draw(-5, 5)};
+    Vector movement = {draw(-3, 3), draw(-3, 3), draw(-3, 3)};
+    if (i % 5 == 0) // straight along one axis, like a fall
+      movement[static_cast<std::size_t>(i % 3)] = movement[static_cast<std::size_t>((i + 1) % 3)] = 0;
+    const float radius = draw(0.05f, 1);
+    const auto port = FindHit(shape, start, movement, radius);
+    const auto game = isBox ? FindGameBoxHit(shape.half, start, movement, radius) : FindGameBallHit(shape.half[0], start, movement, radius);
+    hits += game.has_value();
+    different += port.has_value() != game.has_value() || (port && (std::fabs(port->fraction - game->fraction) > 0.001f || (isBox && port->normal != game->normal)));
+  }
+  std::printf("Shapes: %d hits, %d different from the original\n", hits, different);
+  CHECK(hits > 20000 && different <= 20); // rounding, where a ball just touches
+}
+#endif
+
 static void TestHits() {
   std::string error;
   auto parsed = CollisionMesh::Parse(Shape().Build(), error);
@@ -349,6 +422,10 @@ int main() {
   TestReader();
   TestFriction();
   TestHits();
+  TestShapes();
+#ifdef VEXXED_GAME_CODE
+  TestShapesAgainstTheGame();
+#endif
   TestChanges();
   TestCornerOrder();
   std::printf(failures == 0 ? "All tests passed\n" : "%d checks failed\n", failures);

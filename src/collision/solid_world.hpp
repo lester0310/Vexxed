@@ -41,6 +41,12 @@ struct Hit {
 // Where an edge of a triangle goes, length 1. Edge 0 is from corner 0 to corner 1.
 std::array<float, 3> EdgeOf(const CollisionMesh& mesh, const CollisionMesh::Face& face, std::size_t number);
 
+// The same for a box or a ball. They have no surface of their own: `face` is an empty one without a material.
+std::optional<Hit> FindHit(const CollisionMesh::Shape& shape, const std::array<float, 3>& start, const std::array<float, 3>& movement, float radius);
+
+// How far a point is outside of a box or a ball. Inside, it is less than 0.
+float DistanceTo(const CollisionMesh::Shape& shape, const std::array<float, 3>& point);
+
 // The first hit of a ball that starts here and moves this far in a straight line. This is the port's own version.
 std::optional<Hit> FindHit(const CollisionMesh& mesh, const std::array<float, 3>& start,
                            const std::array<float, 3>& movement, float radius);
@@ -66,10 +72,15 @@ public:
   // Returns its number in Objects(), or nothing if it is flat or empty.
   std::optional<std::size_t> Place(std::size_t mesh, const Matrix& place, float friction = 1, std::uint32_t types = 0);
   void Move(std::size_t object, const Matrix& place);
+  // Where the bones of the object are, seen from it, for the shapes that move with them. Before that they are nowhere.
+  bool HasBones(std::size_t object) const { return !m_objects[object].bones.empty(); }
+  void Pose(std::size_t object, const std::vector<Matrix>& bones);
   // Whether it stops anybody. TouchObject also finds those that do not.
   void SetSolid(std::size_t object, bool isSolid) { m_objects[object].isSolid = isSolid; }
 
-  std::optional<Hit> FindHit(const std::array<float, 3>& start, const std::array<float, 3>& movement, float radius) const;
+  static constexpr std::size_t kNone = static_cast<std::size_t>(-1);
+  // `except` is an object that does not count, such as the one that moves.
+  std::optional<Hit> FindHit(const std::array<float, 3>& start, const std::array<float, 3>& movement, float radius, std::size_t except = kNone) const;
 
   // The first hit with each object. For something that only feels what is there, but is not stopped.
   std::vector<Hit> FindTouches(const std::array<float, 3>& start, const std::array<float, 3>& movement, float radius) const;
@@ -90,6 +101,8 @@ public:
     std::uint32_t types;
     std::array<float, 3> low, high; // corners of the box around it, in the level
     bool isSolid = true;
+    // For each shape of the mesh, if one of them moves with a bone: from the bone to the object, and back
+    std::vector<std::pair<Matrix, std::optional<Matrix>>> bones{};
   };
   void SetPoles(std::vector<Pole> poles) { m_poles = std::move(poles); }
   const std::vector<Pole>& Poles() const { return m_poles; }
@@ -103,7 +116,7 @@ public:
 private:
   void FindBox(Object& object) const;
   std::optional<Hit> HitObject(const Object& object, const std::array<float, 3>& start,
-                               const std::array<float, 3>& movement, float radius) const;
+                               const std::array<float, 3>& movement, float radius, bool alsoFelt) const;
 
   std::vector<CollisionMesh> m_meshes;
 #ifdef VEXXED_GAME_CODE

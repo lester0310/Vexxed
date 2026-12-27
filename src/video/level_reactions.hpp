@@ -74,6 +74,8 @@ public:
   void AddCharacters(std::size_t character, std::vector<std::size_t> objects) { Add({true, character, std::move(objects)}); }
   // `solid`: its number in SolidWorld. A ghost never stops anybody.
   void AddSolid(std::size_t object, std::size_t solid, bool isGhost);
+  // The solid shapes that move with the bones of a character of the scene
+  void PoseSolids(std::size_t character, std::vector<Matrix> bones);
   // For a creature that carries something solid, which stops only Vexx: while it moves itself, that must not be in its way.
   void SetBurdenSolid(std::size_t carrier, bool isSolid);
   // Reads all effects that a link can start. The game would stop for a moment if it did that later.
@@ -205,7 +207,7 @@ private:
     if (m_scene.changeVexx)
       m_scene.changeVexx(mode);
   }
-  std::optional<Bump> FindBump(const Vector& from, const Vector& way, float radius) override;
+  std::optional<Bump> FindBump(std::size_t object, const Vector& from, const Vector& way, float radius) override;
   std::optional<Vector> FindHotPoint(std::size_t object, int hotPoint) override;
   std::optional<Matrix> PlacePoint(std::size_t object, int hotPoint) override;
   void GoToLevel(const std::string& level, const std::string& entrance) override { m_scene.goToLevel(level, entrance); }

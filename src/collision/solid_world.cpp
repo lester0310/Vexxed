@@ -287,7 +287,90 @@ private:
   float m_limit = 1; // the best hit so far, or the whole movement
 };
 
+const Face kNoFace{{}, {0, 1, 0}, 0};
+
+// CSphereCollisionPart::FindCollision: a ball that moves towards the middle of the other one
+std::optional<Hit> HitBall(const CollisionMesh::Shape& shape, const Ball& ball) {
+  const float radius = shape.half[0];
+  const auto touch = TouchPoint({ball.start, ball.movement, ball.radius + radius}, {});
+  if (!touch || (Dot(ball.movement, ball.movement) > 0 && Dot(ball.movement, ball.start) >= -0.0001f))
+    return std::nullopt;
+  return Hit{touch->fraction, touch->normal * radius, touch->normal, touch->normal, &kNoFace};
+}
+
+// Intersection::MovingSphereCollidesWithAxisAlignedBoxFaceX, ...Y and ...Z: the side of the box that looks along `axis`, where `way`
+// is 1 or -1. The box is around the origin. Its edges and corners have the direction of the side, too.
+std::optional<Hit> HitSide(const Vector& half, const Ball& ball, std::size_t axis, float way) {
+  const float before = ball.start[axis] * way - half[axis], speed = ball.movement[axis] * way;
+  if (speed >= 0 || before < 0 || before + speed >= ball.radius)
+    return std::nullopt;
+  Vector normal{};
+  normal[axis] = way;
+  const float fraction = before <= ball.radius ? 0 : (ball.radius - before) / speed;
+  Vector place = ball.start + ball.movement * fraction;
+  place[axis] = half[axis] * way;
+  const std::size_t sides[] = {(axis + 1) % 3, (axis + 2) % 3};
+  const auto outside = [&](std::size_t side) { return std::fabs(place[side]) - half[side]; };
+  if (outside(sides[0]) <= 0 && outside(sides[1]) <= 0)
+    return Hit{fraction, place, normal, normal, &kNoFace};
+  if (outside(sides[0]) > ball.radius || outside(sides[1]) > ball.radius)
+    return std::nullopt;
+  // The two nearest edges. The original has a mistake at the top and the bottom: at -z it tests the edge at +z, so nobody stands on that edge.
+  const std::size_t second = axis == 1 ? 0 : axis == 2 ? 1 : 2, first = 3 - axis - second;
+  for (const std::size_t side : {first, second}) {
+    const std::size_t along = 3 - axis - side;
+    Vector from = place, to;
+    from[side] = place[side] < 0 && !(axis == 1 && side == 2) ? -half[side] : half[side];
+    from[along] = -half[along];
+    to = from;
+    to[along] = half[along];
+    const auto line = TouchLine(ball, from, to);
+    if (!line)
+      continue;
+    std::optional<Touch> touch = *line;
+    if (line->place < 0 || line->place > 1)
+      touch = line->mayTouchEnds ? TouchPoint(ball, line->place < 0 ? from : to) : std::nullopt;
+    if (touch)
+      return Hit{touch->fraction, touch->point, normal, normal, &kNoFace};
+  }
+  return std::nullopt;
+}
+
+// CBoxCollisionPart::FindCollision: the first of x, y and z that is hit counts, not the nearest.
+std::optional<Hit> HitBox(const CollisionMesh::Shape& shape, Ball ball) {
+  if (ball.radius == 0)
+    ball.radius = 0.01f;
+  for (std::size_t axis = 0; axis < 3; ++axis)
+    if (ball.movement[axis] != 0)
+      if (const auto hit = HitSide(shape.half, ball, axis, ball.movement[axis] < 0 ? 1.0f : -1.0f))
+        return hit;
+  return std::nullopt;
+}
+
 } // namespace
+
+std::optional<Hit> FindHit(const CollisionMesh::Shape& shape, const Vector& start, const Vector& movement, float radius) {
+  const Ball ball{start - shape.middle, movement, radius};
+  auto hit = shape.kind == CollisionMesh::Shape::Kind::Ball ? HitBall(shape, ball) : HitBox(shape, ball);
+  if (hit)
+    hit->point = hit->point + shape.middle;
+  return hit;
+}
+
+// SignedDistanceToBoundary of CBoxCollisionPart and CSphereCollisionPart
+float DistanceTo(const CollisionMesh::Shape& shape, const Vector& point) {
+  const Vector way = point - shape.middle;
+  if (shape.kind == CollisionMesh::Shape::Kind::Ball)
+    return std::sqrt(Dot(way, way)) - shape.half[0];
+  Vector outside;
+  float deepest = std::numeric_limits<float>::lowest();
+  for (std::size_t i = 0; i < 3; ++i) {
+    const float distance = std::fabs(way[i]) - shape.half[i];
+    deepest = std::max(deepest, distance);
+    outside[i] = std::max(distance, 0.0f);
+  }
+  return deepest <= 0 ? deepest : std::sqrt(Dot(outside, outside));
+}
 
 std::optional<Matrix> Invert(const Matrix& m) {
   const Vector x = {m[0][0], m[1][0], m[2][0]}, y = {m[0][1], m[1][1], m[2][1]}, z = {m[0][2], m[1][2], m[2][2]};
@@ -313,7 +396,7 @@ std::optional<Hit> FindHit(const CollisionMesh& mesh, const Vector& start, const
 
 std::size_t SolidWorld::AddMesh(CollisionMesh mesh) {
 #ifdef VEXXED_GAME_CODE
-  m_hitTests.push_back(std::make_shared<GameHitTest>(mesh));
+  m_hitTests.push_back(mesh.nodes.empty() ? nullptr : std::make_shared<GameHitTest>(mesh));
 #endif
   m_meshes.push_back(std::move(mesh));
   return m_meshes.size() - 1;
@@ -321,9 +404,13 @@ std::size_t SolidWorld::AddMesh(CollisionMesh mesh) {
 
 std::optional<std::size_t> SolidWorld::Place(std::size_t mesh, const Matrix& place, float friction, std::uint32_t types) {
   const auto inverse = Invert(place);
-  if (!inverse || m_meshes[mesh].corners.empty())
+  const auto& shapes = m_meshes[mesh].shapes;
+  if (!inverse || (m_meshes[mesh].corners.empty() && shapes.empty()))
     return std::nullopt;
   Object object{mesh, place, *inverse, std::hypot(place[0][0], place[1][0], place[2][0]), friction, types, {}, {}};
+  if (std::any_of(shapes.begin(), shapes.end(), [](const auto& shape) { return shape.bone >= 0; }))
+    for (const auto& shape : shapes)
+      object.bones.emplace_back(kNoChange, shape.bone < 0 ? std::optional(kNoChange) : std::nullopt);
   FindBox(object);
   m_objects.push_back(object);
   return m_objects.size() - 1;
@@ -340,14 +427,36 @@ void SolidWorld::Move(std::size_t number, const Matrix& place) {
   FindBox(object);
 }
 
+void SolidWorld::Pose(std::size_t number, const std::vector<Matrix>& bones) {
+  Object& object = m_objects[number];
+  const auto& shapes = m_meshes[object.mesh].shapes;
+  for (std::size_t i = 0; i < object.bones.size(); ++i)
+    if (const int bone = shapes[i].bone; bone >= 0 && static_cast<std::size_t>(bone) < bones.size())
+      object.bones[i] = {bones[static_cast<std::size_t>(bone)], Invert(bones[static_cast<std::size_t>(bone)])};
+  FindBox(object);
+}
+
 void SolidWorld::FindBox(Object& object) const {
-  const auto& corners = m_meshes[object.mesh].corners;
-  object.low = object.high = Transform(object.place, corners[0]);
-  for (const Vector& corner : corners) {
+  constexpr float kFar = std::numeric_limits<float>::max();
+  object.low = {kFar, kFar, kFar};
+  object.high = {-kFar, -kFar, -kFar};
+  const auto add = [&](const Vector& corner) {
     const Vector point = Transform(object.place, corner);
     for (std::size_t i = 0; i < 3; ++i) {
       object.low[i] = std::min(object.low[i], point[i]);
       object.high[i] = std::max(object.high[i], point[i]);
+    }
+  };
+  const CollisionMesh& mesh = m_meshes[object.mesh];
+  std::for_each(mesh.corners.begin(), mesh.corners.end(), add);
+  for (std::size_t i = 0; i < mesh.shapes.size(); ++i) {
+    if (!object.bones.empty() && !object.bones[i].second)
+      continue;
+    for (int corner = 0; corner < 8; ++corner) {
+      Vector point = mesh.shapes[i].middle;
+      for (std::size_t axis = 0; axis < 3; ++axis)
+        point[axis] += (corner >> axis & 1) != 0 ? mesh.shapes[i].half[axis] : -mesh.shapes[i].half[axis];
+      add(object.bones.empty() ? point : Transform(object.bones[i].first, point));
     }
   }
 }
@@ -362,15 +471,34 @@ const Water* SolidWorld::FindWater(const Vector& point) const {
   return found != m_water.end() ? &*found : nullptr;
 }
 
-std::optional<Hit> SolidWorld::HitObject(const Object& object, const Vector& start, const Vector& movement, float radius) const {
+std::optional<Hit> SolidWorld::HitObject(const Object& object, const Vector& start, const Vector& movement, float radius, bool alsoFelt) const {
   // Like the game, this uses the width for objects that are not equally large in all directions.
   const CollisionMesh& mesh = m_meshes[object.mesh];
   const Vector from = Transform(object.inverse, start), way = Rotate(object.inverse, movement);
 #ifdef VEXXED_GAME_CODE
-  auto hit = m_hitTests[object.mesh]->FindHit(mesh, from, way, radius / object.scale);
+  const auto& test = m_hitTests[object.mesh];
+  auto hit = test ? test->FindHit(mesh, from, way, radius / object.scale) : std::nullopt;
 #else
   auto hit = vexxed::FindHit(mesh, from, way, radius / object.scale);
 #endif
+  // CCollisionGeometry::FindClosestBlockingCollisionFromSphere
+  for (std::size_t i = 0; i < mesh.shapes.size(); ++i) {
+    const auto& shape = mesh.shapes[i];
+    if (!shape.isSolid && !alsoFelt)
+      continue;
+    std::optional<Hit> other;
+    if (shape.bone < 0) {
+      other = vexxed::FindHit(shape, from, way, radius / object.scale);
+    } else if (const auto& [bone, back] = object.bones[i]; back) {
+      other = vexxed::FindHit(shape, Transform(*back, from), Rotate(*back, way), radius / object.scale);
+      if (other) {
+        other->point = Transform(bone, other->point);
+        other->normal = other->surface = Direction(Rotate(bone, other->normal), {0, 1, 0});
+      }
+    }
+    if (other && (!hit || other->fraction < hit->fraction))
+      hit = other;
+  }
   if (!hit)
     return hit;
   hit->point = Transform(object.place, hit->point);
@@ -386,14 +514,14 @@ std::optional<Hit> SolidWorld::HitObject(const Object& object, const Vector& sta
   return hit;
 }
 
-std::optional<Hit> SolidWorld::FindHit(const Vector& start, const Vector& movement, float radius) const {
+std::optional<Hit> SolidWorld::FindHit(const Vector& start, const Vector& movement, float radius, std::size_t except) const {
   std::optional<Hit> best;
   const Ball ball{start, movement, radius};
   const Path path(ball);
   for (const Object& object : m_objects) {
-    if (!object.isSolid || !path.Meets(object.low, object.high, best ? best->fraction : 1))
+    if (!object.isSolid || &object - m_objects.data() == static_cast<std::ptrdiff_t>(except) || !path.Meets(object.low, object.high, best ? best->fraction : 1))
       continue;
-    const auto hit = HitObject(object, start, movement, radius);
+    const auto hit = HitObject(object, start, movement, radius, false);
     if (hit && (!best || hit->fraction < best->fraction))
       best = hit;
   }
@@ -408,7 +536,7 @@ std::vector<Hit> SolidWorld::FindTouches(const Vector& start, const Vector& move
   for (const Object& object : m_objects) {
     if (!object.isSolid || !path.Meets(object.low, object.high, 1))
       continue;
-    if (const auto hit = HitObject(object, start, movement, radius))
+    if (const auto hit = HitObject(object, start, movement, radius, false))
       touches.push_back(*hit);
   }
   return touches;
@@ -417,7 +545,7 @@ std::vector<Hit> SolidWorld::FindTouches(const Vector& start, const Vector& move
 std::optional<Hit> SolidWorld::TouchObject(std::size_t number, const Vector& start, const Vector& movement, float radius) const {
   const Object& object = m_objects[number];
   const Ball ball{start, movement, radius};
-  return Path(ball).Meets(object.low, object.high, 1) ? HitObject(object, start, movement, radius) : std::nullopt;
+  return Path(ball).Meets(object.low, object.high, 1) ? HitObject(object, start, movement, radius, true) : std::nullopt;
 }
 
 // CActor::ClosestPartWhichIntersectsSphere
@@ -428,6 +556,11 @@ bool SolidWorld::Overlaps(std::size_t number, const Vector& middle, float radius
   if (!path.Meets(object.low, object.high, 1))
     return false;
   const CollisionMesh& mesh = m_meshes[object.mesh];
+  const Vector inside = Transform(object.inverse, middle);
+  for (std::size_t i = 0; i < mesh.shapes.size(); ++i)
+    if ((object.bones.empty() || object.bones[i].second) &&
+        DistanceTo(mesh.shapes[i], object.bones.empty() ? inside : Transform(*object.bones[i].second, inside)) < radius / object.scale)
+      return true;
   return std::any_of(mesh.faces.begin(), mesh.faces.end(), [&](const Face& face) {
     const auto corner = [&](std::size_t i) { return Transform(object.place, mesh.corners[face.corners[i]]); };
     return Distance2(middle, corner(0), corner(1), corner(2)) < radius * radius;

@@ -11,6 +11,11 @@
 
 namespace vexxed {
 
+// The first of the sides x, y and z of a box around the origin that a ball hits, in the order of CBoxCollisionPart::FindCollision, and a round
+// shape with this radius around the origin. Only the fraction and, for the box, the normal are filled in.
+std::optional<Hit> FindGameBoxHit(const std::array<float, 3>& half, const std::array<float, 3>& start, const std::array<float, 3>& movement, float radius);
+std::optional<Hit> FindGameBallHit(float own, const std::array<float, 3>& start, const std::array<float, 3>& movement, float radius);
+
 class GameHitTest {
 public:
   explicit GameHitTest(const CollisionMesh& mesh);
