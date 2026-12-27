@@ -461,7 +461,8 @@ private:
   float BallRadius(std::size_t object) const;
   void PushBalls();
   void TurnBall(std::size_t object, float seconds);
-  bool IsTouched(std::size_t pickup) const; // by Vexx
+  bool IsTouched(std::size_t object, const std::vector<LinkedLevel::Ball>& balls) const; // by Vexx
+  void AddTouchedBalls();
   bool IsCollected(std::size_t pickup) const;
   // A small number of each object that stays when Vexx leaves the level or dies, but is not saved, such as "he has taken it".
   // They are kept between the saved values, with the file of the level as their file.
@@ -511,7 +512,7 @@ private:
   std::vector<Region> m_regions;
   std::vector<Visit> m_visits;
   std::vector<Ball> m_balls;
-  std::vector<std::size_t> m_pickups, m_spares;
+  std::vector<std::size_t> m_pickups, m_touchBalls, m_spares;
   std::vector<std::size_t> m_dayObjects, m_historyObjects, m_buttonObjects, m_usables;
   Buttons m_buttons;
   Output::VexxOrder m_order; // since the last frame

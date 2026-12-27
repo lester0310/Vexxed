@@ -87,6 +87,7 @@ struct LinkedLevel {
     float ground = 0;         // as in Level: the model of a character stands this much below its position
     std::vector<HotPoint> hotPoints;
     std::vector<Ball> balls; // only of pickups, and of Yabu's fire
+    std::vector<Ball> touchBalls; // where Vexx touches something without a model, such as a ball of fire
     // Of what falls and rolls, and is neither a creature nor something that Vexx takes, such as a snowball
     float fallRadius = 0; // 0: it is no such thing
     float elasticity = 1; // this part of its speed it keeps when it hits something
