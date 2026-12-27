@@ -326,6 +326,7 @@ std::shared_ptr<vexxed::GameDisc> OpenDisc(const std::string& path, std::string&
 float AnyNumber(float low, float high) { return low + (high - low) * static_cast<float>(std::rand()) / static_cast<float>(RAND_MAX); }
 
 struct Scene {
+  std::map<std::string, vexxed::Performance> performances; // by file
   std::optional<vexxed::Texture> picture;
   std::optional<vexxed::Font> font;
   std::optional<vexxed::Texture> fontTexture;
@@ -999,12 +1000,47 @@ void PrepareCamera(Scene& scene) {
   play.Camera().MoveKept([&](std::size_t object) { return links.Get(object).position; });
 }
 
+// The event names a file with "$\\" in front of the folder "data".
+std::string PerformanceName(const vexxed::LinkParameters& parameters) {
+  std::string name = vexxed::CleanFileName(parameters.Text("name"));
+  if (const std::size_t root = name.find("data\\"); root != std::string::npos)
+    name.erase(0, root);
+  return name;
+}
+
+// The recordings that links can start. When they do, the files of the game are closed again.
+void LoadPerformances(vexxed::GameFiles& files, Scene& scene) {
+  for (const auto& object : scene.links->objects)
+    for (const auto& link : object.links.All())
+      for (const auto& event : link.events) {
+        if (event.kind != vexxed::EventKind::PlayPerformance || event.parameters.Integer("a") != 0)
+          continue;
+        const std::string name = PerformanceName(event.parameters);
+        std::string error;
+        const auto file = files.Read(name, error);
+        if (auto performance = file ? vexxed::Performance::Parse(*file, error) : std::nullopt)
+          scene.performances[name] = std::move(*performance);
+        else
+          std::fprintf(stderr, "WARNING: %s is missing: %s\n", name.c_str(), error.c_str());
+      }
+}
+
+// PlayPerformanceGroup and StopPerformanceGroup. The game uses one performance, and in it only Vexx moves: his first way out of the Hall of Heroes.
+void Perform(Scene& scene, const vexxed::LinkParameters& parameters) {
+  if (!scene.vexx)
+    return;
+  const auto found = scene.performances.find(PerformanceName(parameters));
+  const bool starts = parameters.Integer("a") == 0 && found != scene.performances.end();
+  scene.vexx->play.Perform(starts ? std::optional(found->second) : std::nullopt);
+}
+
 // Lets the objects of the level react: `objects` and `characters` are their numbers for each model and character. Without
 // this, the level can still be shown.
 void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vector<std::vector<std::size_t>>& objects,
                    const std::vector<std::vector<std::size_t>>& characters, const std::vector<PlacedSolid>& solids,
                    const vexxed::LevelLinks::SavedValues& saved, Scene& scene) {
   scene.effects = std::make_unique<vexxed::ParticleEffects>();
+  LoadPerformances(files, scene);
   const auto setMode = [&scene](std::size_t character, const vexxed::LinkedLevel::Mode& mode) {
     const auto animation = scene.otherAnimations.find(mode.animation);
     auto& movement = scene.movements[character];
@@ -1126,6 +1162,8 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
           ChangeLook(scene, event.parameters.Text("fi"));
         else if (event.kind == vexxed::EventKind::Set)
           SetVexx(scene, event.parameters);
+        else if (event.kind == vexxed::EventKind::PlayPerformance)
+          Perform(scene, event.parameters);
         else if (event.kind == vexxed::EventKind::ScreenShake)
           scene.shakes.Start(event.parameters, scene.reactions->Links().Get(object).position, AnyNumber);
         else if (event.kind == vexxed::EventKind::Rumble)

@@ -9,6 +9,7 @@ The animations know nothing about the ground or about what is near him. The orig
 | 1, back | Turns back by the same angle, so that he stays upright. Leans into curves, up to 20 degrees | Always, but not while he slides |
 | 0, hips | Leans to where the player steers, up to 35 degrees | While he slides |
 | 47 and 51, feet | Lie flat on the ground, which is felt below each foot | While he slides |
+| 45 and 49, legs | Bend up to 70 degrees, so that they do not go into the wall: a ball of 0.2 goes from 0.7 behind him to his middle, 0.3 lower | While he holds on to something |
 | 3 and 4, neck and head | Turn to something interesting | In the animations whose setting `mf` contains 8 |
 | 9 and 10, eyes | Look straight ahead from the head | In the same animations |
 

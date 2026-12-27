@@ -2,7 +2,7 @@
 generated	292	Anim::CSkeleton::~CSkeleton	__dt__Q24Anim9CSkeletonFv	
 ported	716	Anim::CSkeleton::GetBindMatrix	GetBindMatrix__Q24Anim9CSkeletonCFiR7matrix4	src/animation/pose.cpp
 ported	1036	Anim::CSkeleton::Load	Load__Q24Anim9CSkeletonFR3Iff	src/files/animation.cpp
-missing	464	Anim::CSkeleton::BuildDummySkeleton	BuildDummySkeleton__Q24Anim9CSkeletonFRC10quaternion	belongs to the paths laid over the movement of creatures (flank, evade, approach); the port has none
+ported	464	Anim::CSkeleton::BuildDummySkeleton	BuildDummySkeleton__Q24Anim9CSkeletonFRC10quaternion	src/creatures/creature.cpp (m_flight, circlesFor)
 ported	2380	Anim::CSkeleton::EvaluateLocalRoot	EvaluateLocalRoot__Q24Anim9CSkeletonCFR7vector3R10quaternioniPPCQ24Anim15CSkeletonStreamPPCQ24Anim11CStreamDataPQ24Anim16CEvaluatedStreamPQ24Anim16CEvaluatedStreamf	src/animation/pose.cpp
 ported	6996	Anim::CSkeleton::Evaluate	Evaluate__Q24Anim9CSkeletonCFP7matrix4RC7matrix4iPPCQ24Anim15CSkeletonStreamPPCQ24Anim11CStreamDataPQ24Anim16CEvaluatedStreamPQ24Anim16CEvaluatedStreamfPQ24Anim13CBoneOverride	src/animation/pose.cpp
 replaced	2336	Anim::CSkeleton::EvaluateZeroPose	EvaluateZeroPose__Q24Anim9CSkeletonCFP7matrix4RC7matrix4	a model without an animation is drawn as it is stored
@@ -90,15 +90,15 @@ unneeded	52	CRealTimeProfiler::Install	CRealTimeProfiler::Install	a profiler tha
 unneeded	56	CRealTimeProfiler::Remove	CRealTimeProfiler::Remove	a profiler that does nothing
 ported	388	CSchizoRotation::BuildAngles	BuildAngles__15CSchizoRotationFRC10quaternion	src/files/level.cpp DegreesOf
 # SimpleAnimations.cpp
-missing	160	CSimpleAnimation::CSimpleAnimation	__ct__16CSimpleAnimationFv	the paths laid over the movement of creatures (flank, evade, approach); the port has none
-missing	504	CSimpleAnimation::Setup	Setup__16CSimpleAnimationFPCQ24Anim9CSkeletonPCQ24Anim15CSkeletonStreamfQ24Anim9ePlayMode	the paths laid over the movement of creatures (flank, evade, approach); the port has none
-missing	716	CSimpleAnimation::Update	CSimpleAnimation::Update	flank, evade and approach paths of Flymbee, Flink, Hulk, Podling, Yabu guard, blast bug, added to their movement
-missing	280	CSimpleAnimations::Start	Start__17CSimpleAnimationsFiR16CSimpleAnimationfQ24Anim9ePlayMode	the paths laid over the movement of creatures (flank, evade, approach); the port has none
+ported	160	CSimpleAnimation::CSimpleAnimation	__ct__16CSimpleAnimationFv	src/creatures/creature.cpp (m_flight, circlesFor)
+ported	504	CSimpleAnimation::Setup	Setup__16CSimpleAnimationFPCQ24Anim9CSkeletonPCQ24Anim15CSkeletonStreamfQ24Anim9ePlayMode	src/creatures/creature.cpp (m_flight, circlesFor)
+ported	716	CSimpleAnimation::Update	CSimpleAnimation::Update	src/creatures/creature.cpp (m_flight, circlesFor)
+ported	280	CSimpleAnimations::Start	Start__17CSimpleAnimationsFiR16CSimpleAnimationfQ24Anim9ePlayMode	src/creatures/creature.cpp (m_flight, circlesFor)
 generated	68	__sinit_SimpleAnimations_cpp	__sinit_SimpleAnimations_cpp	
 generated	40	CSimpleAnimation::~CSimpleAnimation	__dt__16CSimpleAnimationFv	
-missing	124	CSimpleAnimations::CSimpleAnimations	__ct__17CSimpleAnimationsFv	the paths laid over the movement of creatures (flank, evade, approach); the port has none
+ported	124	CSimpleAnimations::CSimpleAnimations	__ct__17CSimpleAnimationsFv	src/creatures/creature.cpp (m_flight, circlesFor)
 generated	196	CSimpleAnimations::~CSimpleAnimations	__dt__17CSimpleAnimationsFv	
-missing	212	CSimpleAnimations::Add	Add__17CSimpleAnimationsFiPCc	the paths laid over the movement of creatures (flank, evade, approach); the port has none
+ported	212	CSimpleAnimations::Add	Add__17CSimpleAnimationsFiPCc	src/creatures/creature.cpp (m_flight, circlesFor)
 replaced	40	CSimpleAnimations::Reserve	CSimpleAnimations::Reserve	
 replaced	72	CSimpleAnimations::CAnimationInfo::CAnimationInfo	__ct__Q217CSimpleAnimations14CAnimationInfoFPCc	
 generated	44	_GLOBAL__I_SimpleAnimations_cpp	_GLOBAL__I_SimpleAnimations_cpp	

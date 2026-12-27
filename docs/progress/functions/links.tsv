@@ -410,7 +410,7 @@ ported	304	CLinkEventToSpawnActor::DoAdditionalSpawnedActorSetup	DoAdditionalSpa
 partly	600	CLinkEventToSpawnActor::ApplyVelocity	ApplyVelocity__22CLinkEventToSpawnActorCFR7vector3PC6CActorPC6CActorPC6CActor	pickups.cpp FirstSpeed: not kind 4, which no file has
 ported	460	CLinkEventToSpawnActor::ApplyRotation	ApplyRotation__22CLinkEventToSpawnActorCFR7radian3PC6CActorPC6CActor	src/game/pickups.cpp
 partly	844	CLinkEventToSpawnActor::Apply	Apply__22CLinkEventToSpawnActorCFP6CActorP6CActorP6CActor	pickups.cpp, main.cpp SpawnThing: only the types in CountSpares and what creatures throw; no hot point, no contact (`F` 1)
-missing	676	CLinkEventToSpawnActor::Apply	Apply__22CLinkEventToSpawnActorCFP9CParticle	only one drop makes an object, the small Goo Beast; comes with that creature
+ported	676	CLinkEventToSpawnActor::Apply	Apply__22CLinkEventToSpawnActorCFP9CParticle	src/video/creature_things.cpp and BringGoo in main.cpp
 ported	172	CLinkEventToSpawnParticle::CLinkEventToSpawnParticle	__ct__25CLinkEventToSpawnParticleFv	src/files/links.cpp
 partly	724	CLinkEventToSpawnParticle::Apply	Apply__25CLinkEventToSpawnParticleCFP6CActorP6CActorP6CActor	level_effects.cpp, level_reactions.cpp: MimicSource, AddSourceVelocity and the nickname `NN` are ignored
 ported	2932	CLinkEventToSpawnParticle::Apply	Apply__25CLinkEventToSpawnParticleCFP9CParticle	particles/particle_world.cpp (StartFromLink)
@@ -482,7 +482,7 @@ unneeded	40	CLinkEventToSetHotPoint::Make	Make__23CLinkEventToSetHotPointFv	no l
 unneeded	40	CLinkEventToChangeTexture::Make	Make__25CLinkEventToChangeTextureFv	no level uses it (docs/notes/links.md)
 ported	40	CCopyHistoryLinkEvent::Make	Make__21CCopyHistoryLinkEventFv	src/files/links.cpp
 unneeded	40	CLinkEventToGotoAnimationFrame::Make	Make__30CLinkEventToGotoAnimationFrameFv	no level uses it (docs/notes/links.md)
-missing	40	CPerformanceGroupLinkEvent::Make	Make__26CPerformanceGroupLinkEventFv	PlayPG (1 use): plays a performance of several actors
+ported	40	CPerformanceGroupLinkEvent::Make	Make__26CPerformanceGroupLinkEventFv	player/play.cpp
 ported	40	CLinkEventToFinger::Make	Make__18CLinkEventToFingerFv	src/files/links.cpp
 ported	40	CLinkEventToNotify::Make	Make__18CLinkEventToNotifyFv	src/files/links.cpp
 ported	40	CLinkEventToChangePath::Make	Make__22CLinkEventToChangePathFv	src/files/links.cpp
@@ -610,10 +610,10 @@ ported	164	CCopyHistoryLinkEvent::ParseProperty	ParseProperty__21CCopyHistoryLin
 unneeded	72	CLinkEventToGotoAnimationFrame::CLinkEventToGotoAnimationFrame	__ct__30CLinkEventToGotoAnimationFrameFv	no level uses it (docs/notes/links.md)
 unneeded	56	CLinkEventToGotoAnimationFrame::Apply	Apply__30CLinkEventToGotoAnimationFrameCFP6CActorP6CActorP6CActor	no level uses it (docs/notes/links.md)
 unneeded	92	CLinkEventToGotoAnimationFrame::ParseProperty	ParseProperty__30CLinkEventToGotoAnimationFrameFR15CTextFileParser	no level uses it (docs/notes/links.md)
-missing	80	CPerformanceGroupLinkEvent::CPerformanceGroupLinkEvent	__ct__26CPerformanceGroupLinkEventFv	PlayPG (1 use): plays a performance of several actors
+ported	80	CPerformanceGroupLinkEvent::CPerformanceGroupLinkEvent	__ct__26CPerformanceGroupLinkEventFv	player/play.cpp
 generated	112	CPerformanceGroupLinkEvent::~CPerformanceGroupLinkEvent	__dt__26CPerformanceGroupLinkEventFv	
-missing	148	CPerformanceGroupLinkEvent::Apply	Apply__26CPerformanceGroupLinkEventCFP6CActorP6CActorP6CActor	PlayPG (1 use): plays a performance of several actors
-missing	92	CPerformanceGroupLinkEvent::ParseProperty	ParseProperty__26CPerformanceGroupLinkEventFR15CTextFileParser	PlayPG (1 use): plays a performance of several actors
+ported	148	CPerformanceGroupLinkEvent::Apply	Apply__26CPerformanceGroupLinkEventCFP6CActorP6CActorP6CActor	player/play.cpp
+ported	92	CPerformanceGroupLinkEvent::ParseProperty	ParseProperty__26CPerformanceGroupLinkEventFR15CTextFileParser	player/play.cpp
 ported	88	CLinkEventToFinger::CLinkEventToFinger	__ct__18CLinkEventToFingerFv	src/files/links.cpp
 generated	136	CLinkEventToFinger::~CLinkEventToFinger	__dt__18CLinkEventToFingerFv	
 ported	156	CLinkEventToFinger::ParseProperty	ParseProperty__18CLinkEventToFingerFR15CTextFileParser	src/files/links.cpp

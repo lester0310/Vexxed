@@ -1097,7 +1097,7 @@ partly	528	CLevel::DamageActorsWithinRadiusOfParticle	DamageActorsWithinRadiusOf
 ported	456	CLevel::ActivateRumble	ActivateRumble__6CLevelFffffRC7vector3	game/rumble.cpp
 ported	148	CLevel::TriggerHistoryEvents	TriggerHistoryEvents__6CLevelFPCv	level_links.cpp TellSaved, SetHistory
 ported	336	CLevel::TriggerAllHistoryEvents	TriggerAllHistoryEvents__6CLevelFv	level_links.cpp TellSaved, SetHistory
-missing	236	CLevel::PlayPerformanceGroup	PlayPerformanceGroup__6CLevelFPCc	plays or stops a performance (event PlayPG, 1 use)
+ported	236	CLevel::PlayPerformanceGroup	PlayPerformanceGroup__6CLevelFPCc	player/play.cpp, files/performance.cpp
 ported	640	CLevel::SetClockFractionOfDay	SetClockFractionOfDay__6CLevelFf	level_links.cpp UpdateDay, game/sky.cpp
 ported	184	CLevel::TriggerClockEvents	TriggerClockEvents__6CLevelFPC17CGeneralClockTime	level_links.cpp UpdateDay, game/sky.cpp
 replaced	256	CLevel::UpdateExpensiveTasks	UpdateExpensiveTasks__6CLevelFf	the port loads everything of a level at once
@@ -1146,7 +1146,7 @@ partly	80	CLevel::DoNotUpdateActor	DoNotUpdateActor__6CLevelFR6CActor	level_link
 ported	64	CLevel::UpdateSounds	UpdateSounds__6CLevelFf	audio/level_sounds.cpp
 partly	84	CLevel::UpdateNavigationData	UpdateNavigationData__6CLevelFf	files/way_points.cpp; used by Vexx's rivals in the ring game; creatures do not walk along them
 ported	36	CLevel::UpdateFog	UpdateFog__6CLevelFf	video/fog.cpp, game/level_fog.cpp
-missing	36	CLevel::UpdatePerformanceGroups	UpdatePerformanceGroups__6CLevelFf	plays or stops a performance (event PlayPG, 1 use)
+ported	36	CLevel::UpdatePerformanceGroups	UpdatePerformanceGroups__6CLevelFf	player/play.cpp, files/performance.cpp
 partly	116	CLevel::UpdateClock	UpdateClock__6CLevelFf	level_links.cpp; clock runs, but its speed cannot be changed by a link (channel 28)
 ported	180	CLevel::CleanUp	CleanUp__6CLevelFv	files/level.cpp, level_effects.cpp Loader
 replaced	100	CLevel::RenderProps	RenderProps__6CLevelFP7CCamera	video/camera.cpp, main.cpp
@@ -1182,7 +1182,7 @@ small	24	CLevel::PlayerCount	PlayerCount__6CLevelCFv
 ported	56	CLevel::Player	Player__6CLevelCFi	files/level.cpp, level_effects.cpp Loader
 ported	80	CLevel::ParseProperty	ParseProperty__6CLevelFR15CTextFileParser	files/level.cpp, level_effects.cpp Loader
 ported	88	CLevel::SetDeity	SetDeity__6CLevelFP6CDeity	files/level.cpp, level_effects.cpp Loader
-missing	160	CLevel::StopPerformanceGroup	StopPerformanceGroup__6CLevelFPCc	plays or stops a performance (event PlayPG, 1 use)
+ported	160	CLevel::StopPerformanceGroup	StopPerformanceGroup__6CLevelFPCc	player/play.cpp, files/performance.cpp
 ported	52	CLevel::IsEmpty	IsEmpty__6CLevelCFv	files/level.cpp, level_effects.cpp Loader
 small	16	CLevel::ActivateTimeWarp	ActivateTimeWarp__6CLevelFfff	
 ported	56	CLevel::SetClock	CLevel::SetClock	level_links.cpp UpdateDay, game/sky.cpp

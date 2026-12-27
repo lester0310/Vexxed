@@ -117,6 +117,23 @@ bool Play::Harm(const VexxSettings& settings, const Vector& source, float damage
   return isHurt;
 }
 
+void Play::Perform(std::optional<Performance> performance) {
+  m_performance = std::move(performance);
+  m_performed = 0;
+  if (m_performance)
+    Put(m_performance->moments[0].position, m_performance->moments[0].yaw);
+}
+
+// CPerformance::AdvancePlaying
+void Play::StepPerformance() {
+  constexpr int kIdle = 1; // 2 to 5: sneaks, walks, jogs and runs. The speed shows which one, as always
+  m_performed += Vexx::kStep;
+  const Performance::Moment now = m_performance->At(m_performed);
+  m_vexx.Perform(now.position, now.yaw, now.mode > kIdle);
+  if (m_performed >= m_performance->Length())
+    m_performance.reset();
+}
+
 void Play::FakeRun(bool runs) {
   const Vexx::Action before = m_vexx.action;
   m_vexx.FakeRun(runs);
@@ -325,7 +342,10 @@ void Play::Update(const VexxSettings& settings, const SolidWorld& world, const V
     if (m_look.IsOn() || m_isStopped)
       now = {};
     m_vexx.SetPush(m_pushAt ? m_pushAt(m_vexx.position) : RegionPush{});
-    m_vexx.Step(settings, world, now, SteeringYaw());
+    if (m_performance)
+      StepPerformance();
+    else
+      m_vexx.Step(settings, world, now, SteeringYaw());
     if (m_stays && !m_vexx.IsDying()) {
       m_vexx.position = place;
       m_vexx.velocity = {};

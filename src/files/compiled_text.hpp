@@ -5,7 +5,7 @@
 //   size: none, u8, u16 or u32; u16 count, if there is one
 //   u8 length of the name, the name, 0
 //   the contents: `size` bytes
-// Types: 1 a group of parts; 2 the same, but with a text in front (u8 length, the text, 0); 4 and 5 s8, 6 s16,
+// Types: 3 any bytes; 1 a group of parts; 2 the same, but with a text in front (u8 length, the text, 0); 4 and 5 s8, 6 s16,
 // 7 s32, 8 u8, 9 u16, 10 f32, each a list; 11 text.
 // The rules follow compiled_text_part.cpp of Vexx Decompiled.
 #pragma once

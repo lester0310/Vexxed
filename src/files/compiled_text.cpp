@@ -64,6 +64,9 @@ bool ReadParts(const std::uint8_t* at, const std::uint8_t* end, int level, std::
       if (!ReadParts(at, next, level + 1, part.parts))
         return false;
       break;
+    case 3: // any bytes
+      part.text.assign(at, next);
+      break;
     case 4:
     case 5:
       numbers(1, [](const std::uint8_t* p) { return static_cast<std::int8_t>(p[0]); });

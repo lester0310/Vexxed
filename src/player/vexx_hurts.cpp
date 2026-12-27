@@ -237,6 +237,21 @@ bool Vexx::Harm(const VexxSettings& settings, const Vector& source, float damage
   return true;
 }
 
+// CPerformance::Blend: nothing else moves him, not even his weight.
+void Vexx::Perform(const Vector& place, float newYaw, bool walks) {
+  const Vector before = position;
+  position = place;
+  yaw = newYaw;
+  velocity = (place - before) * (1 / kStep);
+  onGround = true;
+  m_wall.reset();
+  lean = bank = bob = 0;
+  if (action != (walks ? Action::Move : Action::Idle))
+    Change(walks ? Action::Move : Action::Idle);
+  m_actionTime += kStep;
+  EndStep(before);
+}
+
 // The original has no code for this mode, only its animation. The speed comes from the links.
 void Vexx::FakeRun(bool runs) {
   if (IsDying() || IsSwimming() || action == Action::Celebrate || runs == (action == Action::FakeRun))

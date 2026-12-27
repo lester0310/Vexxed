@@ -311,7 +311,7 @@ goal = "The port does everything that the original's code does, file by file."
   title = "Animation and faces"
   status = "doing"
   area = "animation"
-  note = "Small differences, and performances, which one level uses."
+  note = "Small differences."
 
   [[milestone.task]]
   title = "Sound"

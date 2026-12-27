@@ -1,4 +1,5 @@
 // Tests of what Vexx's body does on top of his animations, with a skeleton made here.
+#include "player/play.hpp"
 #include "player/vexx_posture.hpp"
 
 #include <cmath>
@@ -191,7 +192,39 @@ static void TestArm() {
   CHECK(Near(Rotate(posture.PoseBones(body, MakePose(), place, world)[29], {1, 0, 0}), {1, 0, 0}));
 }
 
+// He hangs in front of a wall: the nearer it is, the more his legs bend.
+static void TestLegs() {
+  const auto body = MakeBody();
+  const auto settings = MakeSettings();
+  const auto bendAt = [&](float distance, Vexx::Action action) {
+    CollisionMesh mesh;
+    Vexx vexx;
+    vexx.position = {0, 5, 0};
+    vexx.action = action;
+    const Vector ahead = vexx.Forward(), right = Cross(ahead, {0, 1, 0});
+    const Vector middle = vexx.position + ahead * distance;
+    mesh.corners = {middle - right * 9 - Vector{0, 9, 0}, middle + right * 9 - Vector{0, 9, 0}, middle + right * 9 + Vector{0, 9, 0}, middle - right * 9 + Vector{0, 9, 0}};
+    const Vector normal = ahead * -1;
+    mesh.faces = {{{0, 1, 2}, normal, 0}, {{0, 2, 3}, normal, 0}};
+    mesh.faceLists = {0, 1};
+    mesh.nodes = {{{-1000, -1000, -1000}, {1000, 1000, 1000}, {}, 0, 2}};
+    SolidWorld world;
+    world.Place(world.AddMesh(mesh), kNoChange);
+    VexxPosture posture;
+    posture.Update(settings, vexx, Clip::Idle, std::nullopt, 1.0f / 60);
+    const auto bones = posture.PoseBones(body, MakePose(), PlaceOf(vexx), world);
+    const Vector left = Rotate(bones[45], {1, 0, 0}), other = Rotate(bones[49], {1, 0, 0});
+    CHECK(Near(left, other));
+    return std::atan2(-left[2], left[0]) / kRadians;
+  };
+  const float far = bendAt(0.1f, Vexx::Action::LedgeHang), close = bendAt(-0.2f, Vexx::Action::LedgeHang);
+  CHECK(far > 1 && close > far + 10 && close < 70);
+  CHECK(std::fabs(bendAt(2, Vexx::Action::LedgeHang)) < 0.01f);
+  CHECK(std::fabs(bendAt(-0.2f, Vexx::Action::Fall)) < 0.01f);
+}
+
 int main() {
+  TestLegs();
   TestArm();
   TestSlope();
   TestFlat();

@@ -146,7 +146,7 @@ every setting yet, see [links](notes/links.md).
 | `Snd` | 20 | Volume of kinds of sounds |
 | `jimpulse` | 4 | Pushes the source forward |
 | `Mat` | 4 | Changes a material |
-| `jcmd`, `jlspawn`, `PlayPG`, `Shadow` | 1 each | Walk to a place, make an object on the next visit, play a performance, limits of shadows |
+| `jcmd`, `jlspawn`, `Shadow` | 1 each | Walk to a place, make an object on the next visit, limits of shadows |
 
 `MorphExpr` works for animations and when a level starts it for Vexx. No level does it for another object. `PostSH` draws nothing in the original for the GameCube.
 
@@ -196,7 +196,7 @@ Notes: [links](notes/links.md), [hub](notes/hub.md), [scenes](notes/scenes.md)
 | Skeletons, animations, smooth changes | ✅ | |
 | Hands that hold on to things | ✅ | |
 | Faces and blinking | ✅ | |
-| Performances (`PlayPG`) | ⬜ | Used once on the disc |
+| Performances (`PlayPG`) | ✅ | Used once on the disc: Vexx runs out of the Hall of Heroes when he sees Timberdale for the first time |
 
 Notes: [facial expressions](notes/facial-expressions.md)
 

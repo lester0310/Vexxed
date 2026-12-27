@@ -37,22 +37,22 @@ read a second time, and all were right. That is a small sample, so expect some w
 | Area | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
 | [Libraries and memory](progress/functions/libraries.tsv) |  |  |  |  | 2715 |
-| [Vexx](progress/functions/vexx.tsv) | 542 | 36 | 8 | 1 | 144 |
+| [Vexx](progress/functions/vexx.tsv) | 543 | 36 | 7 | 1 | 144 |
 | [Cameras](progress/functions/cameras.tsv) | 161 | 25 | 9 |  | 142 |
 | [Bosses](progress/functions/bosses.tsv) | 366 | 19 | 4 | 2 | 345 |
 | [Creatures](progress/functions/creatures.tsv) | 439 | 43 | 30 |  | 550 |
 | [Small games](progress/functions/small-games.tsv) | 80 | 13 | 6 | 3 | 60 |
-| [Links: what reacts to what](progress/functions/links.tsv) | 456 | 48 | 30 |  | 160 |
+| [Links: what reacts to what](progress/functions/links.tsv) | 461 | 48 | 25 |  | 160 |
 | [Collision](progress/functions/collision.tsv) | 59 | 7 |  |  | 107 |
-| [Animation and faces](progress/functions/animation.tsv) | 36 | 3 | 8 | 1 | 65 |
+| [Animation and faces](progress/functions/animation.tsv) | 43 | 3 | 1 | 1 | 65 |
 | [Particles and trails](progress/functions/particles.tsv) | 424 | 25 | 10 |  | 294 |
 | [Sound](progress/functions/sound.tsv) | 45 | 27 | 12 |  | 141 |
 | [Menus, display and saving](progress/functions/menus.tsv) | 120 | 10 | 11 |  | 341 |
 | [Movies](progress/functions/movies.tsv) | 4 |  | 2 | 10 | 32 |
 | [Reading the game's files](progress/functions/files.tsv) |  |  |  |  | 184 |
 | [Drawing](progress/functions/drawing.tsv) | 224 | 48 | 16 |  | 619 |
-| [Levels, objects and machines](progress/functions/levels.tsv) | 466 | 238 | 30 |  | 659 |
-| **All 10,715 functions** | 3422 | 542 | 176 | 17 | 6558 |
+| [Levels, objects and machines](progress/functions/levels.tsv) | 469 | 238 | 27 |  | 659 |
+| **All 10,715 functions** | 3438 | 542 | 160 | 17 | 6558 |
 
 ### Vexx
 
@@ -60,7 +60,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `PlayerObject.cpp` | 441 | 27 | 8 |  | 95 |
+| `PlayerObject.cpp` | 442 | 27 | 7 |  | 95 |
 | `PlayerAttack.cpp` | 13 | 2 |  |  | 13 |
 | `BasicPhysics.cpp` | 4 | 2 |  | 1 |  |
 | `AngularPhysics.cpp` | 5 | 1 |  |  | 1 |
@@ -132,7 +132,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `PredefinedLinkEvents.cpp` | 198 | 30 | 17 |  | 63 |
+| `PredefinedLinkEvents.cpp` | 203 | 30 | 12 |  | 63 |
 | `GameEvents.cpp` | 31 | 6 | 9 |  | 15 |
 | `PredefinedLinkCauses.cpp` | 94 | 2 | 4 |  | 16 |
 | `PredefinedLinkConditionals.cpp` | 33 | 4 |  |  | 12 |
@@ -155,14 +155,13 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 ### Animation and faces
 
-7 of 11 files are finished.
+8 of 11 files are finished.
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `SimpleAnimations.cpp` |  |  | 6 |  | 6 |
-| `Anim.cpp` | 15 | 1 | 1 |  | 10 |
 | `AnimTimer.cpp` | 3 | 1 | 1 | 1 | 4 |
 | `Morph.cpp` | 8 | 1 |  |  | 6 |
+| `Anim.cpp` | 16 | 1 |  |  | 10 |
 
 ### Particles and trails
 
@@ -256,7 +255,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 |---|---:|---:|---:|---:|---:|
 | `Actor.cpp` | 169 | 95 | 9 |  | 97 |
 | `MachineConnection.cpp` | 5 | 13 | 2 |  | 1 |
-| `Level.cpp` | 62 | 25 | 3 |  | 82 |
+| `Level.cpp` | 65 | 25 |  |  | 82 |
 | `Region.cpp` | 21 | 6 |  |  | 6 |
 | `Game.cpp` | 21 | 31 | 3 |  | 71 |
 | `ActorTypeInfo.cpp` | 16 | 4 |  |  | 9 |

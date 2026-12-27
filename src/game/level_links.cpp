@@ -1027,6 +1027,7 @@ static bool IsForScene(EventKind kind) {
     case EventKind::DisplayMessage:
     case EventKind::Hud:
     case EventKind::MotionBlur:
+    case EventKind::PlayPerformance:
     case EventKind::RadialBlur:
     case EventKind::SuckHole:
     case EventKind::VexxAirControlLock:

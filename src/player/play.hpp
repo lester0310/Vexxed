@@ -3,6 +3,7 @@
 #pragma once
 
 #include "collision/solid_world.hpp"
+#include "files/performance.hpp"
 #include "player/look_around.hpp"
 #include "player/vexx.hpp"
 #include "video/follow_camera.hpp"
@@ -51,6 +52,9 @@ public:
   void Balance(int side) { m_vexx.Balance(side); }
   void Throw(const Vector& speed);
   void FakeRun(bool runs);
+  // From now on he does what was recorded, to its end; nothing: he is free again.
+  void Perform(std::optional<Performance> performance);
+  bool IsPerforming() const { return m_performance.has_value(); }
   void Pose(std::string_view mode);
   void Protect(bool isProtected) { m_vexx.Protect(isProtected); }
   void ChangePower(std::string_view mode);
@@ -144,6 +148,9 @@ private:
   static constexpr std::uint32_t kEverything = 0x7FFFFFFF;
   std::uint32_t m_allowed = kEverything;
   float m_struggle = 0, m_sinceTurn = 0, m_timeScale = 1;
+  std::optional<Performance> m_performance;
+  float m_performed = 0; // seconds
+  void StepPerformance();
   Vector m_stick{}; // where he pushed it last
   float m_degreesRight = 0, m_degreesUp = 0;
 };

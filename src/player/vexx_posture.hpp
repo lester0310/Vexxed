@@ -1,5 +1,5 @@
 // What Vexx's body does on top of his animations: his legs stand on uneven ground, his back leans into curves, his feet
-// lie flat while he slides, and he looks at things that are worth it. See docs/notes/posture.md.
+// lie flat while he slides, his legs bend out of the wall that he climbs, and he looks at things that are worth it. See docs/notes/posture.md.
 #pragma once
 
 #include "animation/pose.hpp"
@@ -47,6 +47,10 @@ private:
   float m_slideLean = 0;     // radians, more than 0 is to the left
   float m_curveLean = 0;
   std::optional<Vector> m_pointsAt;
+  struct Probe {
+    Vector from, way;
+  };
+  std::optional<Probe> m_legs; // while he holds on to something: finds the wall in front of his legs
   Vector m_velocity{};       // the last time
   Clip m_clip = Clip::Count;
   float m_clipTime = 0;

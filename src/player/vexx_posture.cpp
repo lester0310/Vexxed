@@ -1,5 +1,5 @@
 // The rules follow PlayerObject.cpp of Vexx Decompiled: UpdateLeaning, ActualLeaningRootBoneCallBack,
-// ActualLeaningSpineBoneCallBack, FootTrackingBoneCallBack, HeadTrackCallBack and IdentityBoneCallBack; and InterestManager.cpp.
+// ActualLeaningSpineBoneCallBack, FootTrackingBoneCallBack, ClimbingLegsBoneCallBack, HeadTrackCallBack and IdentityBoneCallBack; and InterestManager.cpp.
 #include "player/vexx_posture.hpp"
 
 #include <algorithm>
@@ -12,7 +12,7 @@ namespace {
 using namespace vector_math;
 
 constexpr float kPi = 3.14159265f, kRadians = kPi / 180;
-constexpr std::size_t kHips = 0, kBack = 1, kNeck = 3, kHead = 4, kEyes[2] = {9, 10}, kArm = 29, kArmEnds = 32, kLeftFoot = 47, kRightFoot = 51, kBones = 54;
+constexpr std::size_t kHips = 0, kBack = 1, kNeck = 3, kHead = 4, kEyes[2] = {9, 10}, kArm = 29, kArmEnds = 32, kLeftLeg = 45, kLeftFoot = 47, kRightLeg = 49, kRightFoot = 51, kBones = 54;
 
 float ModAngle(float angle) { return std::remainder(angle, 2 * kPi); }
 
@@ -94,6 +94,12 @@ void VexxPosture::Update(const VexxSettings& settings, const Vexx& vexx, Clip cl
   const Vector ground = vexx.onGround ? vexx.Ground() : Vector{0, 1, 0};
   m_ground = Direction(m_ground + (ground - m_ground) * PartIn(m_slides ? 0.13f : 0.26f, seconds), {0, 1, 0});
 
+  // The wall that he holds on to
+  constexpr float kFromBehind = 0.7f, kLow = 0.3f;
+  m_legs.reset();
+  if (vexx.Holds())
+    m_legs = Probe{vexx.position - vexx.Forward() * kFromBehind - Vector{0, kLow, 0}, vexx.Forward() * kFromBehind};
+
   // Curves
   constexpr float kMostLean = 20 * kRadians, kStanding = 0.1f;
   float lean = 0;
@@ -150,6 +156,9 @@ std::vector<Matrix> VexxPosture::PoseBones(const Character& character, const std
   // The same turn, seen from the model
   const auto toGround = flat ? std::optional(Multiply(toModel, Multiply(*flat, Back(toModel)))) : std::nullopt;
   const float looks = 1 - std::cos(m_looks * kPi / 2);
+  constexpr float kLegs = 0.2f, kMostBend = 70 * kRadians; // the thickness of his legs
+  const auto wall = m_legs ? solids.FindHit(m_legs->from, m_legs->way, kLegs) : std::nullopt;
+  const float bend = wall ? (1 - wall->fraction) * kMostBend : 0;
 
   const auto lookAt = [&](const Angles& angles, const Limits& limits, const Matrix& now) {
     const float down = std::clamp(angles.down, limits.up, limits.down), left = std::clamp(angles.left, -limits.side, limits.side);
@@ -192,6 +201,8 @@ std::vector<Matrix> VexxPosture::PoseBones(const Character& character, const std
       const Vector way = *m_pointsAt - Transform(place, {now[0][3], now[1][3], now[2][3]});
       const float up = std::atan2(way[1], std::hypot(way[0], way[2]));
       turnTo(Multiply(toModel, TurnBy(kPi, std::atan2(way[0], way[2]) - kPi / 2, -up)));
+    } else if ((number == kLeftLeg || number == kRightLeg) && bend > 0) {
+      bone = Multiply(bone, TurnAround({0, 1, 0}, bend));
     } else if ((number == kLeftFoot || number == kRightFoot) && m_slides) {
       const Matrix foot = number == kRightFoot ? TurnBy(62 * kRadians, -40 * kRadians, 56 * kRadians)
                                                : TurnBy(-118 * kRadians, 8 * kRadians, 36 * kRadians);
