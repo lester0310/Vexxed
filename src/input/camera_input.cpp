@@ -22,10 +22,10 @@ const char* CameraInput::Help() {
 
 const char* CameraInput::PlayHelp() {
   return "Play as Vexx:\n"
-         "  Keyboard    W A S D move, Shift walks, Space jumps, E attacks and swims, Q crouches and dives, arrow keys turn the camera, R back to the start,\n"
+         "  Keyboard    W A S D move, Shift walks, Space jumps, E attacks and swims, Q crouches and dives, arrow keys turn the camera, Tab puts it behind him, R back to the start,\n"
          "              P fly through the level with the camera, or play again, V show the solid surfaces, F frame times\n"
          "  Mouse       turns the camera; Escape frees the pointer, a click into the window catches it again\n"
-         "  Controller  left stick moves, A jumps, B attacks, L crouches and dives, R swims, right stick turns the camera, Y back to the start, Start flies or plays,\n"
+         "  Controller  left stick moves, A jumps, B attacks, L crouches and dives, R swims and puts the camera behind him, right stick turns the camera, Y back to the start, Start flies or plays,\n"
          "              X solid surfaces\n";
 }
 
@@ -59,6 +59,7 @@ void CameraInput::Handle(const SDL_Event& event) {
     m_times = m_times || event.key.scancode == SDL_SCANCODE_F;
     m_look = m_look || event.key.scancode == SDL_SCANCODE_Z;
     m_claws = m_claws || event.key.scancode == SDL_SCANCODE_G;
+    m_behind = m_behind || event.key.scancode == SDL_SCANCODE_TAB;
     m_jump = m_jump || event.key.scancode == SDL_SCANCODE_SPACE;
     m_confirm = m_confirm || event.key.scancode == SDL_SCANCODE_RETURN || event.key.scancode == SDL_SCANCODE_KP_ENTER;
     m_attack = m_attack || event.key.scancode == SDL_SCANCODE_E;
@@ -118,6 +119,7 @@ CameraControls CameraInput::Read() {
   controls.crouchHeld = m_held[SDL_SCANCODE_Q]; // Ctrl would clash with shortcuts of macOS
   controls.attack = m_attack;
   controls.claws = m_claws;
+  controls.goBehind = m_behind;
   controls.confirm = m_confirm || m_jump;
   controls.attackHeld = m_held[SDL_SCANCODE_E];
   controls.swim = controls.attackHeld ? 1.0f : 0.0f; // one key for both: he cannot attack in the water
@@ -136,7 +138,7 @@ CameraControls CameraInput::Read() {
   hold(m_held[SDL_SCANCODE_Q], MenuButton::kL);
   hold(m_held[SDL_SCANCODE_E], MenuButton::kR);
   m_mouseRight = m_mouseUp = m_wheel = 0;
-  m_reset = m_walls = m_view = m_playing = m_times = m_jump = m_attack = m_claws = m_look = m_confirm = false;
+  m_reset = m_walls = m_view = m_playing = m_times = m_jump = m_attack = m_claws = m_look = m_behind = m_confirm = false;
 
   PADStatus pads[PAD_CHANMAX];
   PADRead(pads);
@@ -185,6 +187,7 @@ CameraControls CameraInput::Read() {
   controls.jump = controls.jump || (pressed & PAD_BUTTON_A) != 0;
   controls.attack = controls.attack || (pressed & PAD_BUTTON_B) != 0;
   controls.claws = controls.claws || (pressed & PAD_TRIGGER_R) != 0;
+  controls.goBehind = controls.goBehind || (pressed & PAD_TRIGGER_R) != 0; // the same button in the original, too
   return controls;
 }
 

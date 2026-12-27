@@ -115,7 +115,51 @@ static void TestBehind() {
   CHECK(IsNear(camera.eye[0], -1.5f, 0.2f) && IsNear(camera.eye[1], 0.4f, 0.4f) && IsNear(camera.eye[2], 0, 0.4f));
 }
 
+static float YawOf(const FollowCamera& camera, const Vector& target) {
+  return std::atan2(camera.eye[0] - target[0], camera.eye[2] - target[2]);
+}
+
+static void TestTurnBehind() {
+  FollowCamera camera;
+  camera.Start({}, 0);
+  camera.TurnBehind(2.5f);
+  Wait(camera, {}, 0.1f);
+  CHECK(YawOf(camera, {}) > 0.02f && YawOf(camera, {}) < 1.5f);
+  Wait(camera, {}, 1.5f);
+  CHECK(IsNear(YawOf(camera, {}), 2.5f, 0.1f));
+  camera.TurnBehind(0); // the player has another wish
+  camera.Step(kEmpty, {}, {}, {0, 0, 5, 0});
+  const float yaw = YawOf(camera, {});
+  Wait(camera, {}, 1);
+  CHECK(IsNear(YawOf(camera, {}), yaw, 0.3f));
+}
+
+// He stands beside a long wall. The camera behind him goes a little to the free side, and not without a wall.
+static void TestAwayFromWalls() {
+  const auto aside = [](bool hasWall) {
+    CollisionMesh mesh;
+    mesh.corners = {{0.7f, -20, -20}, {0.7f, -20, 20}, {0.7f, 20, 20}, {0.7f, 20, -20}};
+    mesh.faces.push_back({{0, 1, 2}, {-1, 0, 0}, 0});
+    mesh.faces.push_back({{0, 2, 3}, {-1, 0, 0}, 0});
+    CollisionMesh::Node node{{-1000, -1000, -1000}, {1000, 1000, 1000}, {}, 0, 2};
+    mesh.faceLists = {0, 1};
+    mesh.nodes.push_back(node);
+    SolidWorld world;
+    if (hasWall)
+      world.Place(world.AddMesh(std::move(mesh)), {{{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}}});
+    FollowCamera camera;
+    camera.Start({}, 0);
+    for (int i = 0; i < 120; ++i)
+      camera.Step(world, {}, {}, {});
+    return camera.eye[0];
+  };
+  CHECK(std::fabs(aside(false)) < 0.01f);
+  CHECK(aside(true) < -0.05f && aside(true) > -2);
+}
+
 int main() {
+  TestTurnBehind();
+  TestAwayFromWalls();
   TestDistances();
   TestHeights();
   TestMargin();

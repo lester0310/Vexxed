@@ -37,6 +37,7 @@ public:
   void Lift();
   // The player looks around over his shoulder, or ends that. He must stand still, or lie on the water.
   void ToggleLook();
+  void TurnCameraBehind() { m_turnsBehind = true; } // with the next step
   bool IsLooking() const { return m_look.IsOn(); }
   void LoseBurden() { m_vexx.LoseBurden(); }
   void HasStruck(const Vector& enemy) { m_vexx.HasStruck(enemy); }
@@ -120,6 +121,7 @@ private:
   Vexx m_vexx;
   FollowCamera m_camera;
   LookAround m_look;
+  bool m_turnsBehind = false;
   std::function<RegionPush(const Vector&)> m_pushAt;
   std::optional<Vector> m_focus;
   std::optional<float> m_sceneYaw;

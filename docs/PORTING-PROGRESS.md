@@ -32,7 +32,7 @@ What a player misses most. This is not the order of the work: [the plan](notes/n
 4. **Vexx at a machine:** the cannon of the ship and the stick of the Breakout game.
 5. **Two bosses:** the first Sumo in `ac1`, and the Mummy.
 6. **Rods of machines, and sliding along paths.**
-7. **Moves and damage:** the button that turns the camera behind him.
+7. ~~The button that turns the camera behind him~~ (done 2026-12-26: `Tab`, or `R` on a controller)
 8. **Creatures** have no second animations over the way they move, and no region as their home.
 9. ~~Particles that hit the ground, bounce and run their links~~ (done 2026-12-26)
 10. **Darby's explanations, the music of the night, of fights and of races,** and muffled sound under water.
@@ -79,7 +79,7 @@ Notes: [attacks](notes/attacks.md), [climbing](notes/climbing.md), [walls and le
 
 | What | | Missing |
 |---|---|---|
-| The camera behind Vexx, also climbing and under water | 🟡 | The button that turns it behind him |
+| The camera behind Vexx, also climbing and under water | 🟡 | Flying out of hidden places, and waiting in front of a rift |
 | Scenes: `CameraAttractor` | ✅ | |
 | `CameraCircle` | ✅ | |
 | Event `Camera` | 🟡 | More things to keep in view |
@@ -134,18 +134,16 @@ Notes: [creatures](notes/creatures.md), [generators](notes/generators.md)
 | What | | Missing |
 |---|---|---|
 | Reading and running links, with delays and repeats | 🟡 | `Entered` and `Exited` also come from other objects, `Collided` from Vexx, claw fire and what flies or rolls. Objects that only links or paths move do not collide |
-| Causes: 39 of 42 kinds | 🟡 | `Contr` (2 uses), `Sound` (5), `Tod` (1). Nobody sends the values of `Level.` for portals and for levels in front |
+| Causes: 41 of 42 kinds | 🟡 | `Contr` (2 uses). Nobody sends the values of `Level.` for portals and for levels in front |
 | Conditions: 10 kinds | ✅ | |
-| Events: 76 of 85 kinds | 🟡 | The 9 kinds below, together 70 of 44,538 uses. The links of `admin` do not run. `Damage` does not reach creatures |
+| Events: 78 of 85 kinds | 🟡 | The 7 kinds below, together 32 of 44,538 uses. The links of `admin` do not run. `Damage` does not reach creatures |
 
 "Kinds" are those on the disc that the GameCube game knows. A kind counts as soon as the port does something with it; some do not have
 every setting yet, see [links](notes/links.md).
 
 | Event without code | Uses | What it does |
 |---|---:|---|
-| `jnote` | 32 | Sets one of four marks of Vexx |
 | `Snd` | 20 | Volume of kinds of sounds |
-| `jlvl` | 6 | 1: all worlds begin anew; 2 and 4: automatic portals off and on; 8: takes the worlds out of memory |
 | `jimpulse` | 4 | Pushes the source forward |
 | `Mat` | 4 | Changes a material |
 | `jcmd`, `jlspawn`, `PlayPG`, `Shadow` | 1 each | Walk to a place, make an object on the next visit, play a performance, limits of shadows |

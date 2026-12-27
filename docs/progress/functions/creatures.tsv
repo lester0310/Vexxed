@@ -968,15 +968,15 @@ replaced	520	CSpaceProbe::MoveAsFarAsPossibleBy	MoveAsFarAsPossibleBy__11CSpaceP
 replaced	136	CSpaceProbe::CSpaceProbe	__ct__11CSpaceProbeFPC6CLevelfiRC7vector3RC7vector3RC7vector3	the port casts balls with SolidWorld::FindHit (src/player/wall_hands.cpp)
 replaced	272	CSpaceProbe::WarpBy	WarpBy__11CSpaceProbeFfff	the port casts balls with SolidWorld::FindHit (src/player/wall_hands.cpp)
 # TerrainAvoidanceCone.cpp
-partly	1716	CTerrainAvoidanceCone::GenerateLocalBasePoints	GenerateLocalBasePoints__21CTerrainAvoidanceConeFv	the port turns the camera only when it is too close; missing: five rays that push it gently away before
-partly	632	CTerrainAvoidanceCone::BasePointsToWorldCoords	BasePointsToWorldCoords__21CTerrainAvoidanceConeFv	the port turns the camera only when it is too close; missing: five rays that push it gently away before
-partly	1248	CTerrainAvoidanceCone::SideCasts	SideCasts__21CTerrainAvoidanceConeFR7vector3	the port turns the camera only when it is too close; missing: five rays that push it gently away before
-partly	64	CTerrainAvoidanceCone::CTerrainAvoidanceCone	__ct__21CTerrainAvoidanceConeFv	the port turns the camera only when it is too close; missing: five rays that push it gently away before
-partly	108	CTerrainAvoidanceCone::Initialize	Initialize__21CTerrainAvoidanceConeFv	the port turns the camera only when it is too close; missing: five rays that push it gently away before
+ported	1716	CTerrainAvoidanceCone::GenerateLocalBasePoints	GenerateLocalBasePoints__21CTerrainAvoidanceConeFv	video/follow_camera.cpp (AwayFromWalls)
+ported	632	CTerrainAvoidanceCone::BasePointsToWorldCoords	BasePointsToWorldCoords__21CTerrainAvoidanceConeFv	video/follow_camera.cpp (AwayFromWalls)
+ported	1248	CTerrainAvoidanceCone::SideCasts	SideCasts__21CTerrainAvoidanceConeFR7vector3	video/follow_camera.cpp (AwayFromWalls)
+ported	64	CTerrainAvoidanceCone::CTerrainAvoidanceCone	__ct__21CTerrainAvoidanceConeFv	video/follow_camera.cpp (AwayFromWalls)
+ported	108	CTerrainAvoidanceCone::Initialize	Initialize__21CTerrainAvoidanceConeFv	video/follow_camera.cpp (AwayFromWalls)
 small	8	CTerrainAvoidanceCone::SetBaseRadius	SetBaseRadius__21CTerrainAvoidanceConeFf	
 small	8	CTerrainAvoidanceCone::SetApexRadius	SetApexRadius__21CTerrainAvoidanceConeFf	
 small	20	CTerrainAvoidanceCone::SetParameters	SetParameters__21CTerrainAvoidanceConeFfiii	
-partly	156	CTerrainAvoidanceCone::GetAverageBasePoint	GetAverageBasePoint__21CTerrainAvoidanceConeFR7vector3	the port turns the camera only when it is too close; missing: five rays that push it gently away before
+ported	156	CTerrainAvoidanceCone::GetAverageBasePoint	GetAverageBasePoint__21CTerrainAvoidanceConeFR7vector3	video/follow_camera.cpp (AwayFromWalls)
 # TikTok.cpp
 unneeded	256	CTikTok::Update	Update__7CTikTokFf	no level has a TikTok (PORTING-PROGRESS.md, section 3)
 unneeded	312	CTikTok::HandleCollisionWithPlayer	HandleCollisionWithPlayer__7CTikTokFR6CActorRC10CCollision	no level has a TikTok (PORTING-PROGRESS.md, section 3)

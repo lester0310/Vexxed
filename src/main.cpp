@@ -2595,6 +2595,8 @@ void MoveVexx(Scene& scene, const vexxed::CameraControls& controls, float passed
   play.SetBurning(scene.reactions && scene.reactions->Links().Saved(kGameValues, kClawsBurn) != 0);
   if (controls.look && scene.PlayerMovesVexx() && !scene.smallGame)
     play.ToggleLook();
+  if (controls.goBehind && scene.PlayerMovesVexx())
+    play.TurnCameraBehind();
   const bool lifts = !play.IsLooking() && controls.attack && scene.reactions && scene.PlayerMovesVexx() && play.Get().CanLift() && scene.reactions->Lift(play.Get().position, play.Get().yaw);
   if (lifts)
     play.Lift();

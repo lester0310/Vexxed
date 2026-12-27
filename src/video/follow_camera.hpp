@@ -53,6 +53,8 @@ public:
   // It stands still, and only turns to the target.
   void Stand(bool stands) { m_wishes.stands = stands; }
   bool Stands() const { return m_wishes.stands; }
+  // It turns until it is behind something that looks into this direction, unless a wall stops it or the player turns it.
+  void TurnBehind(float yaw) { m_wantedYaw = yaw; }
   // It looks this much higher than usual, and goes there quickly; nothing: as usual.
   void LookHigher(const std::optional<float>& height) { m_higher = height; }
   // It stays right behind the target, as under water: `offset` from it, seen from behind. The player can turn it by so many degrees.
@@ -109,6 +111,8 @@ private:
   void FollowWishes(const Vector& target, bool isAtSurface);
   float Wanted() const { return m_distances[1] + m_extra + m_margin; } // the distance from the target
 
+  float TurnToWanted(const SolidWorld& world, const Vector& target);
+  Vector AwayFromWalls(const SolidWorld& world, const Vector& target, const Vector& velocity, const Vector& place) const;
   Vector PlaceBehind(const Vector& target, const Vector& ahead, const Place& place, const FollowControls& controls);
   void StayInFrontOfWalls(const SolidWorld& world, const Vector& target, const FollowControls& controls,
                           const std::optional<std::array<Vector, 2>>& ends, const std::optional<float>& wallYaw);
@@ -127,6 +131,8 @@ private:
   Vector m_place{};             // where it would be without walls
   float m_room = kDistance;     // how far from the target the walls let it be
   float m_turnSpeed = 0;
+  std::optional<float> m_wantedYaw; // see TurnBehind
+  float m_verticalSpeed = 0;        // of the target, one step ago
   float m_height = 0;           // how much higher or lower the player wants it
   float m_underWaterTurn = 0, m_underWaterHeight = 0; // how far the player has moved it there
   float m_side = 1;             // to which side it last went around a wall

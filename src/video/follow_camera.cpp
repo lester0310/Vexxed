@@ -174,8 +174,9 @@ void FollowCamera::Step(const SolidWorld& world, const Vector& target, const Vec
     lookBlend = std::max(std::min(onScreen * onScreen * onScreen * onScreen * 0.5f, 1.0f), lookBlend);
     m_lookTime = 1;
   } else if (std::fabs(velocity[1]) < 0.001f) {
-    m_lookTime -= kStep;
+    m_lookTime = m_verticalSpeed < -1 ? 0 : m_lookTime - kStep; // FocusActorLanded: at once
   }
+  m_verticalSpeed = velocity[1];
   m_lookBlend = Blend(m_lookBlend, lookBlend, 0.03f);
   const Vector ahead = m_ahead * (m_room / Wanted()); // close to him, it would look past him
   m_look = {target[0] + ahead[0], Blend(m_look[1], target[1] + ahead[1] + m_lookOffset, m_lookBlend), target[2] + ahead[2]};
@@ -219,17 +220,63 @@ void FollowCamera::Step(const SolidWorld& world, const Vector& target, const Vec
   const float beside = Dot(across, flat);
   // Straight ahead, it has no side to go to; choosing one again and again would shake the picture.
   const float side = std::fabs(beside) < 0.05f ? 0.0f : beside > 0 ? -1.0f : 1.0f;
+  if (!wallYaw && !ends)
+    next = next + AwayFromWalls(world, target, velocity, next);
   if (!wallYaw)
     next = next + across * (side * kPush * std::max(Dot(offset, flat), 0.0f));
 
   // Around him, as the player wants. UpdateYawSpeed
   constexpr float kTurnSpeed = 160 * kRadians;
-  m_turnSpeed = Blend(m_turnSpeed, controls.turnRight * kTurnSpeed, 0.75f);
+  if (controls.turnRight != 0 || controls.degreesRight != 0 || wallYaw)
+    m_wantedYaw.reset();
+  if (m_wantedYaw)
+    m_turnSpeed = TurnToWanted(world, target);
+  else
+    m_turnSpeed = Blend(m_turnSpeed, controls.turnRight * kTurnSpeed, 0.75f);
   const float turn = -(m_turnSpeed * kStep + controls.degreesRight * kRadians); // to the right is towards smaller angles
   m_place = target + Turn(next - target, turn);
   if (wallYaw)
     GoBehindClimber(world, target, *wallYaw, controls);
   StayInFrontOfWalls(world, target, controls, ends, wallYaw);
+}
+
+// UpdateYawSpeed with a wanted direction, and TestForSpinBlocked. The original leaves the player no say until it is there.
+float FollowCamera::TurnToWanted(const SolidWorld& world, const Vector& target) {
+  constexpr float kFastest = 8.72664642f, kThere = 0.05f, kSlower = kPi / 2, kLookAhead = 0.25f, kRadius = 0.15f;
+  const Vector offset = m_place - target;
+  const float left = std::remainder(*m_wantedYaw - std::atan2(offset[0], offset[2]), 2 * kPi);
+  if (std::fabs(left) < kThere) {
+    m_wantedYaw.reset();
+    return 0;
+  }
+  const bool isClose = std::fabs(left) < kSlower;
+  const float speed = std::copysign(isClose ? kFastest * (1 - std::cos(kPi * std::fabs(left) / kSlower)) / 2 : kFastest, left);
+  const auto isBlocked = [&](float angle) { return world.FindHit(target, Turn(eye - target, angle), kRadius).has_value(); };
+  if (isBlocked(speed * kLookAhead) && isBlocked(speed * kLookAhead * 2))
+    m_wantedYaw.reset();
+  // to the right is towards smaller angles
+  return Blend(m_turnSpeed, -speed, isClose ? 1 : 0.15f);
+}
+
+// CalculateTerrainAvoidanceHintVector and CTerrainAvoidanceCone: five rays from around him to a ring around the place of the camera. Those
+// that hit something count less, so the average is on the side that is free.
+Vector FollowCamera::AwayFromWalls(const SolidWorld& world, const Vector& target, const Vector& velocity, const Vector& place) const {
+  constexpr int kRays = 5;
+  constexpr float kPart = 0.25f, kNarrow = 0.35f, kRunSpeed = 6;
+  const float radius = 0.85f + std::min(Length(velocity) / kRunSpeed, 1.0f) * 0.65f;
+  const Vector axis = Direction(place - target, {0, 0, 1});
+  const Vector side = Direction(Vector{axis[2], 0, -axis[0]}, {1, 0, 0}), up = Cross(axis, side);
+  Vector sum{};
+  int hits = 0;
+  for (int i = 0; i < kRays; ++i) {
+    const float angle = 2 * kPi * static_cast<float>(i) / kRays;
+    const Vector spoke = (side * std::cos(angle) + up * std::sin(angle)) * radius;
+    const Vector from = target + Direction(place + spoke - target, axis) * (radius * kNarrow);
+    const auto hit = world.FindHit(from, place + spoke - from, 0);
+    hits += hit ? 1 : 0;
+    sum = sum + spoke * (hit ? hit->fraction : 1);
+  }
+  return hits == kRays ? Vector{} : sum * kPart; // everywhere: there is no better side
 }
 
 // Not in the original, whose camera stays at his side. But up, left and right are those of the wall, so the player should

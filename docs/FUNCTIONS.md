@@ -38,9 +38,9 @@ read a second time, and all were right. That is a small sample, so expect some w
 |---|---:|---:|---:|---:|---:|
 | [Libraries and memory](progress/functions/libraries.tsv) |  |  |  |  | 2715 |
 | [Vexx](progress/functions/vexx.tsv) | 539 | 49 | 15 | 1 | 127 |
-| [Cameras](progress/functions/cameras.tsv) | 151 | 25 | 36 |  | 125 |
+| [Cameras](progress/functions/cameras.tsv) | 158 | 25 | 28 |  | 126 |
 | [Bosses](progress/functions/bosses.tsv) | 289 | 22 | 85 | 2 | 338 |
-| [Creatures](progress/functions/creatures.tsv) | 413 | 50 | 49 |  | 550 |
+| [Creatures](progress/functions/creatures.tsv) | 419 | 44 | 49 |  | 550 |
 | [Small games](progress/functions/small-games.tsv) | 80 | 13 | 6 | 3 | 60 |
 | [Links: what reacts to what](progress/functions/links.tsv) | 456 | 48 | 30 |  | 160 |
 | [Collision](progress/functions/collision.tsv) | 59 | 7 |  |  | 107 |
@@ -52,7 +52,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 | [Reading the game's files](progress/functions/files.tsv) |  |  |  |  | 184 |
 | [Drawing](progress/functions/drawing.tsv) | 216 | 48 | 49 |  | 594 |
 | [Levels, objects and machines](progress/functions/levels.tsv) | 459 | 238 | 45 |  | 651 |
-| **All 10,715 functions** | 3288 | 565 | 361 | 17 | 6484 |
+| **All 10,715 functions** | 3301 | 559 | 353 | 17 | 6485 |
 
 ### Vexx
 
@@ -74,10 +74,10 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `FreeFollowCameraBehavior.cpp` | 30 | 9 | 8 |  | 16 |
+| `FreeFollowCameraBehavior.cpp` | 35 | 9 | 2 |  | 17 |
 | `MiniGameCameraBehavior.cpp` |  |  | 16 |  | 2 |
 | `BlendedCamera.cpp` | 21 | 4 |  |  | 11 |
-| `JinxedCamera.cpp` | 23 | 6 | 9 |  | 12 |
+| `JinxedCamera.cpp` | 25 | 6 | 7 |  | 12 |
 | `ThirdPersonCamera.cpp` | 11 | 2 | 2 |  | 7 |
 | `CameraPathBehavior.cpp` | 7 | 2 | 1 |  | 3 |
 | `CameraVectorBehavior.cpp` | 6 | 1 |  |  | 3 |
@@ -99,13 +99,12 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 ### Creatures
 
-19 of 36 files are finished.
+20 of 36 files are finished.
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
 | `Creature.cpp` | 109 | 23 | 5 |  | 119 |
 | `GooBeast.cpp` | 5 |  | 11 |  | 9 |
-| `TerrainAvoidanceCone.cpp` |  | 6 |  |  | 3 |
 | `VexxAI.cpp` | 8 | 1 | 7 |  | 15 |
 | `Shark.cpp` | 10 |  | 2 |  | 5 |
 | `NavData.cpp` | 5 | 3 | 4 |  | 17 |

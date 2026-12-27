@@ -170,6 +170,7 @@ nobody has run it there yet.
 | Swim | `E` | `R` |
 | Light the claws when the power is full, or put them out | `G` | `R` |
 | Turn the camera | Mouse, or the arrow keys | Right stick |
+| Put the camera behind Vexx | `Tab` | `R` |
 | Back to the start | `R` | `Y` |
 | Fly with the camera, or play again | `P` | `Start` |
 | Show the solid surfaces, or the level | `V` | |
@@ -290,7 +291,7 @@ Updated 2026-12-27, from [`tasks.toml`](docs/progress/tasks.toml):
 | 8 | Polish and release | Anyone can download it and play. | 0 / 5 |
 
 A task counts only when all of it is finished. The [list of functions](docs/FUNCTIONS.md) shows more. Of 5,311 functions of the original game that a port needs,
-**4,368 are written or replaced, 565 are partly written, 361 are missing, and 17 were not checked yet**.
+**4,382 are written or replaced, 559 are partly written, 353 are missing, and 17 were not checked yet**.
 
 The port also depends on [Vexx Decompiled](https://github.com/lester0310/Vexx-Decompiled). On 2026-12-27, 100% of its code matched the original,
 100% of its functions had a name, and 100% of the data was defined in the source.

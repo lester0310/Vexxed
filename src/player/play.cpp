@@ -288,6 +288,8 @@ void Play::Update(const VexxSettings& settings, const SolidWorld& world, const V
   m_attack = m_attack || (controls.attack && May(Deed::Attack));
   m_degreesRight += camera.degreesRight;
   m_degreesUp += camera.degreesUp;
+  if (std::exchange(m_turnsBehind, false) && !m_look.IsOn() && !m_focus)
+    m_camera.TurnBehind(m_vexx.yaw);
   while (m_waiting >= Vexx::kStep) {
     m_waiting -= Vexx::kStep;
     m_last = Now();
