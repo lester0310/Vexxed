@@ -346,6 +346,28 @@ static void TestCrouching() {
   }
 }
 
+// Something moves against him. Only where he has no room can it crush him.
+static void TestShove() {
+  Builder level;
+  level.Floor(-50, 50, -50, 50, 0, 0);
+  level.Box(3, 5, -5, 5, 0, 0.3f);
+  level.Box(5, 7, -5, 5, 0, 3);
+  Try t(level.Build(), {0, 0, 0});
+  t.Run(0.1f, kStand);
+  CHECK(!t.vexx.Shove(t.world, {0.5f, 0, 0}) && Near(t.vexx.position[0], 0.5f) && Near(t.Feet(), 0));
+  CHECK(!t.vexx.Shove(t.world, {0, 0.5f, 0}) && Near(t.Feet(), 0.5f));
+  t.Run(1, kStand);
+  CHECK(t.vexx.onGround && t.vexx.Shove(t.world, {0, -0.2f, 0}) && Near(t.Feet(), 0)); // against the ground
+  CHECK(!t.vexx.Shove(t.world, {0, -0.02f, 0}) && t.vexx.Shove(t.world, {0, -0.02f, 0})); // slowly: only both together are enough
+  for (int i = 0; i < 30; ++i)
+    CHECK(!t.vexx.Shove(t.world, {0.1f, 0, 0}));
+  CHECK(Near(t.vexx.position[0], 3.5f, 0.05f) && Near(t.Feet(), 0.3f)); // up the step
+  bool isStuck = false;
+  for (int i = 0; i < 20; ++i)
+    isStuck = t.vexx.Shove(t.world, {0.1f, 0, 0}) || isStuck;
+  CHECK(isStuck && Near(t.vexx.position[0], 4.7f)); // the wall
+}
+
 static void TestObstacles() {
   // A step that he can go up, and a wall that is too high
   Builder level;
@@ -1526,6 +1548,7 @@ int main() {
   TestCrouching();
   TestTwitches();
   TestObstacles();
+  TestShove();
   TestWalls();
   TestLedges();
   TestClimbing();

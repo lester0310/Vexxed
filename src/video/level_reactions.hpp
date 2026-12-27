@@ -103,6 +103,13 @@ public:
   // How the ground on which Vexx stands, or what he holds on to, has moved in the last Update, or nothing if it has not
   const std::optional<Matrix>& Carried() const { return m_carried; }
 
+  // What has moved against Vexx in the last Update, and how far it wants to take him
+  struct Shove {
+    std::size_t object;
+    Vector way;
+  };
+  const std::vector<Shove>& Shoves() const { return m_shoves; }
+
   // Without this, the level is silent. `sounds` must stay where it is.
   void SetSounds(LevelSounds* sounds) { m_sounds = sounds; }
   // The texts and pictures on the screen of a level where Vexx plays. Must stay where it is
@@ -166,6 +173,7 @@ private:
 
   void ShowChange(std::size_t object) override;
   void Move(std::size_t object) override;
+  void ShoveVexx(const Solid& solid, const Matrix& place); // before it moves there
   void Remove(std::size_t object) override;
   void SetMode(std::size_t object, const LinkedLevel::Mode& mode) override;
   void StartEffect(const EffectStart& start) override;
@@ -264,6 +272,7 @@ private:
   const std::vector<Matrix>* m_vexxBones = nullptr;
   LevelSounds* m_sounds = nullptr;
   std::optional<Matrix> m_carried;
+  std::vector<Shove> m_shoves;
   std::optional<std::size_t> m_held; // what Vexx holds on to, in SolidWorld::Objects()
 };
 
