@@ -56,13 +56,13 @@ void SetUpFlatDrawing() {
   GXSetCullMode(GX_CULL_NONE);
 }
 
-void UseTexture(const Texture& texture, int place, bool repeat) {
+void UseTexture(const Texture& texture, int place, bool repeat, float sharper) {
   const GXTexWrapMode wrap = repeat ? GX_REPEAT : GX_CLAMP;
   GXTexObj object;
   GXInitTexObj(&object, texture.pixels.data(), texture.width, texture.height, static_cast<GXTexFmt>(texture.format),
                wrap, wrap, texture.levels > 1);
   if (texture.levels > 1)
-    GXInitTexObjLOD(&object, GX_LIN_MIP_LIN, GX_LINEAR, 0, static_cast<float>(texture.levels - 1), 0, GX_FALSE, GX_FALSE,
+    GXInitTexObjLOD(&object, GX_LIN_MIP_LIN, GX_LINEAR, 0, static_cast<float>(texture.levels - 1), -sharper, GX_FALSE, GX_FALSE,
                     g_samples);
   GXLoadTexObj(&object, static_cast<GXTexMapID>(place));
 }

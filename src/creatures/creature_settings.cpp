@@ -270,6 +270,8 @@ std::optional<CreatureSettings> CreatureSettings::Read(const TextPart& actor, co
                  out.species == Species::Yabu || out.species == Species::LastYabu;
   out.returns = static_cast<int>(numbers.Get("creic"));
   out.returnsAfter = numbers.Get("cmrt");
+  if (out.returnsAfter <= 0) // CCreatureRespawner
+    out.returnsAfter = 40;
   out.growsAfter = numbers.Get("mgbrt");
   if (out.species == Species::Flymbee) {
     for (const char* name : {"flymbee_approach1", "wide_sine_approach_swing", "circling_approach"})

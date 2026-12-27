@@ -2,7 +2,7 @@
 ported	128	CAttachment::Render	Render__11CAttachmentFv	src/game/level_machines.cpp FollowOther
 ported	92	CAttachment::Make	Make__11CAttachmentFPCcPCcPCc	src/game/level_machines.cpp
 ported	408	CCreatureRespawner::Update	Update__18CCreatureRespawnerFf	src/main.cpp BringBackCreatures
-partly	144	CCreatureRespawner::CCreatureRespawner	__ct__18CCreatureRespawnerFP6CActorf	a creature without its own time (cmrt) waits 40 seconds; in the port it does not wait
+ported	144	CCreatureRespawner::CCreatureRespawner	__ct__18CCreatureRespawnerFP6CActorf	src/creatures/creature_settings.cpp, src/main.cpp
 generated	116	CCreatureRespawner::~CCreatureRespawner	__dt__18CCreatureRespawnerFv	
 # Effect.cpp
 ported	1784	CEffect::Spawn	Spawn__7CEffectFP15CParticleSystemfiRC7matrix4P9CParticleUiPC18CSpawnParticleVars	src/particles/particle_world.cpp

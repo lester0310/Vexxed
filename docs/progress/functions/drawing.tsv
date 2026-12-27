@@ -135,7 +135,7 @@ replaced	76	CPS2Material::CreateRenderStage	CreateRenderStage__12CPS2MaterialFv	
 unneeded	284	CPS2Material::Load	Load__12CPS2MaterialFR3IffiiPCi9mesh_type	it marks materials with "_diswater" in the name, and no model of the disc has one (1383 of 1400 models have names; all were read)
 generated	80	CPS2Material::~CPS2Material	__dt__12CPS2MaterialFv	
 ported	144	CPS2Material::Activate	Activate__12CPS2MaterialFifPC10CAnimTimer	src/video/material.cpp
-partly	144	CPS2Material::SetAlphaTest	SetAlphaTest__12CPS2MaterialFUc	holes are cut at an opacity of 160 of 255; port cuts at 128
+ported	144	CPS2Material::SetAlphaTest	SetAlphaTest__12CPS2MaterialFUc	src/video/material.cpp SetUpMaterial
 replaced	128	CPS2MaterialManager::CPS2MaterialManager	__ct__19CPS2MaterialManagerFv	src/video/material.cpp
 generated	160	CPS2MaterialManager::~CPS2MaterialManager	__dt__19CPS2MaterialManagerFv	
 replaced	84	CPS2MaterialManager::CreateNewTexture	CreateNewTexture__19CPS2MaterialManagerFP13CMeshResource	src/video/material.cpp

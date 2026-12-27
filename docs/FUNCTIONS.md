@@ -39,20 +39,20 @@ read a second time, and all were right. That is a small sample, so expect some w
 | [Libraries and memory](progress/functions/libraries.tsv) |  |  |  |  | 2715 |
 | [Vexx](progress/functions/vexx.tsv) | 552 | 29 | 4 |  | 146 |
 | [Cameras](progress/functions/cameras.tsv) | 171 | 18 | 1 |  | 147 |
-| [Bosses](progress/functions/bosses.tsv) | 381 | 8 |  |  | 347 |
+| [Bosses](progress/functions/bosses.tsv) | 382 | 7 |  |  | 347 |
 | [Creatures](progress/functions/creatures.tsv) | 469 | 22 |  |  | 571 |
-| [Small games](progress/functions/small-games.tsv) | 91 | 6 | 1 |  | 64 |
+| [Small games](progress/functions/small-games.tsv) | 92 | 5 | 1 |  | 64 |
 | [Links: what reacts to what](progress/functions/links.tsv) | 494 | 16 |  |  | 184 |
 | [Collision](progress/functions/collision.tsv) | 59 | 7 |  |  | 107 |
 | [Animation and faces](progress/functions/animation.tsv) | 44 | 2 |  |  | 67 |
-| [Particles and trails](progress/functions/particles.tsv) | 446 | 5 |  |  | 302 |
+| [Particles and trails](progress/functions/particles.tsv) | 447 | 4 |  |  | 302 |
 | [Sound](progress/functions/sound.tsv) | 65 | 13 |  |  | 147 |
 | [Menus, display and saving](progress/functions/menus.tsv) | 128 | 6 |  |  | 348 |
 | [Movies](progress/functions/movies.tsv) | 4 |  |  |  | 44 |
 | [Reading the game's files](progress/functions/files.tsv) |  |  |  |  | 184 |
-| [Drawing](progress/functions/drawing.tsv) | 233 | 34 |  |  | 640 |
+| [Drawing](progress/functions/drawing.tsv) | 234 | 33 |  |  | 640 |
 | [Levels, objects and machines](progress/functions/levels.tsv) | 560 | 149 |  |  | 684 |
-| **All 10,715 functions** | 3697 | 315 | 6 |  | 6697 |
+| **All 10,715 functions** | 3701 | 311 | 6 |  | 6697 |
 
 ### Vexx
 
@@ -84,7 +84,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `Yabu.cpp` | 178 | 6 |  |  | 181 |
+| `Yabu.cpp` | 179 | 5 |  |  | 181 |
 | `Sumo.cpp` | 100 | 1 |  |  | 80 |
 | `YabuGuard.cpp` | 23 | 1 |  |  | 17 |
 
@@ -107,8 +107,8 @@ read a second time, and all were right. That is a small sample, so expect some w
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
 | `Referee.cpp` | 23 | 2 | 1 |  | 19 |
-| `RingsGameReferee.cpp` | 18 | 2 |  |  | 7 |
 | `FallAwayGameReferee.cpp` | 13 | 2 |  |  | 9 |
+| `RingsGameReferee.cpp` | 19 | 1 |  |  | 7 |
 
 ### Links: what reacts to what
 
@@ -144,14 +144,13 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 ### Particles and trails
 
-29 of 33 files are finished.
+30 of 33 files are finished.
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
 | `Particle.cpp` | 49 | 2 |  |  | 21 |
 | `EmitSimple.cpp` | 5 | 1 |  |  | 7 |
 | `ParticleFormulaHandler.cpp` | 4 | 1 |  |  |  |
-| `Attachment.cpp` | 3 | 1 |  |  | 1 |
 
 ### Sound
 
@@ -193,7 +192,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 | `static_mesh_resource.cpp` | 7 | 2 |  |  | 22 |
 | `MaterialManager.cpp` | 13 | 2 |  |  | 55 |
 | `Layer2.cpp` | 7 | 2 |  |  | 35 |
-| `GC_MaterialManager.cpp` | 7 | 2 |  |  | 14 |
+| `GC_MaterialManager.cpp` | 8 | 1 |  |  | 14 |
 | `portal_renderer.cpp` | 3 | 1 |  |  | 10 |
 
 ### Levels, objects and machines

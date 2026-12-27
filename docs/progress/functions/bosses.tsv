@@ -591,7 +591,7 @@ ported	48	Bosses::CMonsterYabu::IsAbleToLeaveStunModeToEnter	IsAbleToLeaveStunMo
 ported	216	Bosses::CMonsterYabu::AttemptSlapAttack	AttemptSlapAttack__Q26Bosses12CMonsterYabuFf	src/creatures/creature_monster.cpp
 ported	180	Bosses::CMonsterYabu::AttemptStabAttack	AttemptStabAttack__Q26Bosses12CMonsterYabuFv	src/creatures/creature_monster.cpp
 ported	68	Bosses::CMonsterYabu::TurningSpeed	TurningSpeed__Q26Bosses12CMonsterYabuCFv	src/creatures/creature_monster.cpp
-partly	52	Bosses::CMonsterYabu::MovingSpeed	MovingSpeed__Q26Bosses12CMonsterYabuCFv	5.5 a second in the original; the port takes the speed of its settings and has 3.5 only while it goes around
+ported	52	Bosses::CMonsterYabu::MovingSpeed	MovingSpeed__Q26Bosses12CMonsterYabuCFv	src/creatures/creature_monster.cpp; its settings also say 5.5
 small	32	Bosses::CMonsterYabu::EnterIdleMode	EnterIdleMode__Q26Bosses12CMonsterYabuFv	
 small	4	Bosses::CMonsterYabu::AdvanceIdleMode	AdvanceIdleMode__Q26Bosses12CMonsterYabuFf	
 small	4	Bosses::CMonsterYabu::ExitIdleMode	ExitIdleMode__Q26Bosses12CMonsterYabuFv	
