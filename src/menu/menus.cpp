@@ -59,11 +59,14 @@ void Menus::Open(const std::string& level) {
   Load(CleanFileName(level), "");
 }
 
-void Menus::OfferGraphics(GraphicsSettings& settings, GraphicsPage::Choices choices) { m_offer = {&settings, settings, std::move(choices)}; }
+void Menus::OfferGraphics(GraphicsSettings& settings, GraphicsPage::Choices choices, ControlSettings* controls, Cheats* cheats) {
+  m_offer = {&settings, settings, std::move(choices), controls, cheats};
+}
 
 void Menus::OpenGraphics() {
   if (m_offer && !m_graphics)
-    m_graphics = GraphicsScreen::Load(m_files, m_sounds, m_words, GraphicsPage(*m_offer->settings, m_offer->choices, m_offer->started), language);
+    m_graphics = GraphicsScreen::Load(m_files, m_sounds, m_words, GraphicsPage(*m_offer->settings, m_offer->choices, m_offer->started), language,
+                                      m_offer->controls, m_offer->cheats);
 }
 
 bool Menus::IsPauseMenu() const { return !m_screens.empty() && m_screens.back()->Name() == kPauseMenu; }

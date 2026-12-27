@@ -79,6 +79,24 @@ void Vexx::LetTwitch(bool on) {
   m_untilTwitch = -1;
 }
 
+void Vexx::SetFlying(bool on) {
+  if (on) {
+    if (IsDying() || action == Action::Celebrate)
+      return;
+    velocity = {};
+    onGround = false;
+    lean = bank = bob = 0;
+    m_wall.reset();
+    m_fallTime = 0;
+    Change(Action::Fly);
+  } else if (action == Action::Fly) {
+    velocity = {};
+    onGround = false;
+    m_fallTime = 0;
+    Change(Action::Fall);
+  }
+}
+
 // BeginIdleTwitchAnim and GetRandomIdleTwitchAnimMode
 void Vexx::Twitch(const VexxSettings& settings) {
   constexpr Clip kUsual[] = {Clip::LookAround, Clip::ScratchEar, Clip::Startle, Clip::LookLeft, Clip::LookRight};
@@ -908,6 +926,21 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
   m_attackPause = controls.attack ? 0 : m_attackPause + kStep;
   if (onGround || IsHanging() || IsOnWall() || IsOnBar() || IsOnPole() || action == Action::WallGrab)
     m_mayKick = m_mayBlast = true;
+  if (action == Action::Fly) {
+    const Vector before = position;
+    constexpr float kFlySpeed = 12.0f;
+    const float speed = controls.flyFast ? kFlySpeed * 4.0f : kFlySpeed;
+    const Vector forward = ForwardOf(cameraYaw);
+    const Vector right{std::cos(cameraYaw), 0, -std::sin(cameraYaw)};
+    const Vector move = right * controls.right + forward * controls.forward;
+    velocity = {move[0] * speed, controls.flyUp * speed, move[2] * speed};
+    position = position + velocity * kStep;
+    if (std::hypot(move[0], move[2]) > 0.05f)
+      yaw = std::atan2(-move[0], -move[2]);
+    onGround = false;
+    m_fallTime = 0;
+    return EndStep(before);
+  }
   if (IsSwimming()) {
     const Vector before = position;
     Swim(settings, world, controls);
@@ -1358,6 +1391,8 @@ Clip Vexx::CurrentClip(const VexxSettings& settings) const {
   case Action::FallToDeath:
   case Action::WallJumpFall:
     return m_fallTime >= settings.panicTime && velocity[1] < -10 ? Clip::Panic : Clip::Fall;
+  case Action::Fly:
+    return Clip::Glide;
   case Action::LandHard:
     return Clip::LandHard;
   case Action::LandSplat:

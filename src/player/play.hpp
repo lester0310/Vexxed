@@ -31,6 +31,9 @@ public:
   void HangAt(const Vector& place, Vexx::Grip grip = Vexx::Grip::Hangs);
   void Face(float yaw) { m_vexx.yaw = yaw; }
   void Guard(bool isGuarded) { m_vexx.Guard(isGuarded); } // nothing hurts him
+  void SetInvincible(bool on) { m_vexx.isInvincible = on; }
+  void SetFlying(bool on) { m_vexx.SetFlying(on); }
+  bool IsFlying() const { return m_vexx.IsFlying(); }
   void Stop(bool isStopped) { m_isStopped = isStopped; }  // the stick and the buttons do nothing, but he falls and flies on
   void DropFromLedge() { m_vexx.DropFromLedge(); }
   void Kill(const VexxSettings& settings);

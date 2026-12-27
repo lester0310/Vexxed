@@ -114,14 +114,74 @@ void DrawRadialBlur(const Vector& color) {
   GXEnd();
 }
 
+// Soft additive highlight bloom: squares the scene color via TEV so dark regions contribute little
+// and bright lights/claws/hearts/sky glow outward across 8 offset taps (4 inner cardinal + 4 outer diagonal).
+void DrawBloom(int level) {
+  if (level <= 0)
+    return;
+  static std::uint8_t name;
+  CopyPicture(name);
+  GXTexObj picture;
+  GXInitTexObj(&picture, &name, kWidth, kHeight, GX_TF_RGBA8, GX_CLAMP, GX_CLAMP, GX_FALSE);
+  GXInitTexObjLOD(&picture, GX_LINEAR, GX_LINEAR, 0, 0, 0, GX_FALSE, GX_FALSE, GX_ANISO_1);
+
+  SetUpFlatDrawing();
+  GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_ONE, GX_LO_CLEAR);
+  GXLoadTexObj(&picture, GX_TEXMAP0);
+  GXSetNumTexGens(1);
+  GXSetTexCoordGen(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_IDENTITY);
+  GXSetNumChans(1);
+  GXSetChanCtrl(GX_COLOR0A0, GX_FALSE, GX_SRC_REG, GX_SRC_REG, GX_LIGHT_NULL, GX_DF_NONE, GX_AF_NONE);
+  const u8 opacity = level >= 2 ? 32 : 18;
+  GXSetChanMatColor(GX_COLOR0A0, GXColor{255, 255, 255, opacity});
+
+  // Stage 0: highlight extraction (TEX * TEX), alpha = 1
+  GXSetNumTevStages(2);
+  GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR_NULL);
+  GXSetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_TEXC, GX_CC_TEXC, GX_CC_ZERO);
+  GXSetTevAlphaIn(GX_TEVSTAGE0, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO);
+  GXSetTevColorOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+  GXSetTevAlphaOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+  // Stage 1: pass squared color, scale alpha by mat color opacity
+  GXSetTevOrder(GX_TEVSTAGE1, GX_TEXCOORD_NULL, GX_TEXMAP_NULL, GX_COLOR0A0);
+  GXSetTevColorIn(GX_TEVSTAGE1, GX_CC_ZERO, GX_CC_ZERO, GX_CC_ZERO, GX_CC_CPREV);
+  GXSetTevAlphaIn(GX_TEVSTAGE1, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_RASA);
+  GXSetTevColorOp(GX_TEVSTAGE1, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+  GXSetTevAlphaOp(GX_TEVSTAGE1, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+
+  GXClearVtxDesc();
+  GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
+  GXSetVtxDesc(GX_VA_TEX0, GX_DIRECT);
+  GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
+  GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX0, GX_TEX_ST, GX_F32, 0);
+
+  const float inner = level >= 2 ? 0.008f : 0.005f;
+  const float outer = level >= 2 ? 0.014f : 0.009f;
+  const float offsets[8][2] = {{inner, 0}, {-inner, 0}, {0, inner}, {0, -inner},
+                               {outer, outer}, {-outer, outer}, {outer, -outer}, {-outer, -outer}};
+  const float side = SideWidth(), width = kScreenWidth + 2 * side;
+  GXBegin(GX_TRIANGLES, GX_VTXFMT0, 8 * 6);
+  for (const auto& [du, dv] : offsets) {
+    const auto point = [&](float right, float down) {
+      GXPosition3f32(right * width - side, down * kScreenHeight, 0);
+      GXTexCoord2f32(right + du, down + dv);
+    };
+    point(0, 0), point(1, 0), point(1, 1);
+    point(0, 0), point(1, 1), point(0, 1);
+  }
+  GXEnd();
+  GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR);
+}
+
 } // namespace
 
-void DrawPictureEffects(const PictureEffects& effects, float passed, bool hasBlur) {
+void DrawPictureEffects(const PictureEffects& effects, float passed, bool hasBlur, int bloom) {
   if (effects.Water().IsOn())
     DrawWaterWarp(effects.Water());
   if (hasBlur && effects.Blur())
     DrawRadialBlur(*effects.Blur());
   DrawTraces(hasBlur ? effects.Traces() : 0, passed);
+  DrawBloom(bloom);
 }
 
 } // namespace vexxed

@@ -32,6 +32,8 @@ struct VexxControls {
   bool attack = false; // pressed just now
   bool attackHeld = false;
   float swim = 0; // how far the button is pressed that moves him in the water, from 0 to 1
+  float flyUp = 0;    // vertical movement in Fly mode (-1 down, +1 up)
+  bool flyFast = false; // 4x speed in Fly mode
 };
 
 class Vexx {
@@ -74,7 +76,8 @@ public:
     Celebrate, // he has a new heart, and disappears
     Glide, GlideDive, GlideBrake, // on wings: straight ahead, down or up
     BurstLeap, // out of the water, if he swims with the power
-    Ignite // his claws begin to burn
+    Ignite, // his claws begin to burn
+    Fly // dev noclip fly mode cheat (ignores gravity and walls)
   };
   // What some places in the levels give him for a short time. See docs/notes/powers.md.
   enum class Power { None, Glide, Stone, Swim };
@@ -91,6 +94,7 @@ public:
   Action action = Action::Fall;
   Power power = Power::None;
   bool onGround = false;
+  bool isInvincible = false; // God mode cheat (m_bPlayerIsInvincible)
   std::uint32_t groundTypes = 0; // what the ground is made of on which he stands, or stood last: Hit::types
   Vector carriedSpeed{};  // how fast the ground, or what he holds on to, moves him now
   float averageSpeed = 0; // over the last 25 steps; decides between sneaking, walking and running
@@ -116,6 +120,8 @@ public:
   void LetTwitch(bool on);
   void SetWorld(int world) { m_world = world; }
   bool IsGliding() const { return action >= Action::Glide && action <= Action::GlideBrake; }
+  bool IsFlying() const { return action == Action::Fly; }
+  void SetFlying(bool on);
   void Shock(); // for some time he can do nothing
   void Struggle(bool isStrong); // against what holds him
   void BreakFree();

@@ -7,6 +7,7 @@
 #include "tree_archive.hpp"
 
 #include <cstdint>
+#include <filesystem>
 #include <map>
 #include <optional>
 #include <string>
@@ -17,6 +18,10 @@ namespace vexxed {
 class GameFiles {
 public:
   explicit GameFiles(TreeArchive archive);
+
+  // Registers a loose-file mod overlay directory. Later folders take priority over earlier ones and over the disc.
+  void AddModFolder(const std::filesystem::path& folder);
+  const std::vector<std::filesystem::path>& ModFolders() const { return m_modFolders; }
 
   const TreeArchive& Main() const { return m_main; }
   // The files of the main archive whose name is known. The developers left a list of them in it.
@@ -32,6 +37,7 @@ private:
   TreeArchive m_main;
   std::map<std::string, TreeArchive::Entry> m_names;
   std::optional<std::vector<TreeArchive>> m_inner;
+  std::vector<std::filesystem::path> m_modFolders;
 };
 
 } // namespace vexxed

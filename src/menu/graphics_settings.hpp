@@ -26,6 +26,7 @@ struct GraphicsSettings {
   int moveDistance = 70;   // creatures farther away than this stand still, but only to look at
   int fieldOfView = 60;    // degrees from the top to the bottom of the picture, when Vexx is followed
   int brightness = 100;    // percent
+  int bloom = 0;           // 0 off, 1 low, 2 high
   bool hasBlur = true;     // the traces and the blur of a few moments
   int shake = 100;         // percent
   int shownNumbers = 0;    // 0 none, 1 the pictures a second, 2 also what each part of them costs
@@ -53,5 +54,6 @@ constexpr std::array kEdgeChoices{1, 4};
 constexpr std::array kTextureChoices{1, 8, 16};
 constexpr std::array kShadowChoices{240, 480, 960, 1920};
 constexpr std::array kDistanceChoices{70, 140, 1000};
+constexpr std::array kBloomChoices{0, 1, 2};
 
 } // namespace vexxed

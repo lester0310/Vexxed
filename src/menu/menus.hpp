@@ -35,7 +35,7 @@ public:
   Menus(GameFiles& files, ParticleEffects::Files effectFiles, SoundPlayer* sounds, SavedGames savedGames, Program program);
 
   // Without this, there is no page with graphics settings. `settings` must stay where they are; the program looks at them each frame.
-  void OfferGraphics(GraphicsSettings& settings, GraphicsPage::Choices choices);
+  void OfferGraphics(GraphicsSettings& settings, GraphicsPage::Choices choices, ControlSettings* controls = nullptr, Cheats* cheats = nullptr);
   bool ShowsGraphics() const { return m_graphics != nullptr; }
 
   // Without this, the enlarged words are made again at each start, see SharpWords.
@@ -117,6 +117,8 @@ private:
     GraphicsSettings* settings;
     GraphicsSettings started;
     GraphicsPage::Choices choices;
+    ControlSettings* controls = nullptr;
+    Cheats* cheats = nullptr;
   };
   std::optional<Offer> m_offer;
   std::unique_ptr<GraphicsScreen> m_graphics; // null: it is not open. It covers all menus, and they stand still.

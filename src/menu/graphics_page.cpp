@@ -46,6 +46,7 @@ std::vector<int> GraphicsPage::ValuesOf(GraphicsRow row) const {
     case GraphicsRow::Distance: return ToList(kDistanceChoices);
     case GraphicsRow::Field: return Steps(50, 90, 5);
     case GraphicsRow::Brightness: return Steps(50, 150, 5);
+    case GraphicsRow::Bloom: return ToList(kBloomChoices);
     case GraphicsRow::Shake: return Steps(0, 100, 25);
     case GraphicsRow::Numbers: return Steps(0, 2, 1);
     case GraphicsRow::System: return Steps(0, static_cast<int>(m_choices.systems.size()) - 1, 1);
@@ -70,6 +71,7 @@ int GraphicsPage::Get(GraphicsRow row) const {
     case GraphicsRow::Distance: return now.moveDistance;
     case GraphicsRow::Field: return now.fieldOfView;
     case GraphicsRow::Brightness: return now.brightness;
+    case GraphicsRow::Bloom: return now.bloom;
     case GraphicsRow::Blur: return now.hasBlur;
     case GraphicsRow::Shake: return now.shake;
     case GraphicsRow::Numbers: return now.shownNumbers;
@@ -101,6 +103,7 @@ void GraphicsPage::Set(GraphicsRow row, int value) {
     case GraphicsRow::Distance: now.moveDistance = value; break;
     case GraphicsRow::Field: now.fieldOfView = value; break;
     case GraphicsRow::Brightness: now.brightness = value; break;
+    case GraphicsRow::Bloom: now.bloom = value; break;
     case GraphicsRow::Blur: now.hasBlur = value != 0; break;
     case GraphicsRow::Shake: now.shake = value; break;
     case GraphicsRow::Numbers: now.shownNumbers = value; break;

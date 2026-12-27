@@ -116,6 +116,7 @@ std::string_view ModeName(Vexx::Action action) {
   case Action::BurstLeap: return "water_burst_leap";
   case Action::GlideDive: return "glide_dive";
   case Action::GlideBrake: return "glide_brake";
+  case Action::Fly: return "fly";
   }
   return {};
 }

@@ -26,6 +26,7 @@ template <typename Settings, typename Visit> void ForAll(Settings& settings, con
   visit("move-distance", settings.moveDistance, oneOf(kDistanceChoices));
   visit("field-of-view", settings.fieldOfView, between(50, 90));
   visit("brightness", settings.brightness, between(50, 150));
+  visit("bloom", settings.bloom, oneOf(kBloomChoices));
   visit("blur", settings.hasBlur, isYesOrNo);
   visit("shake", settings.shake, between(0, 100));
   visit("numbers", settings.shownNumbers, between(0, 2));

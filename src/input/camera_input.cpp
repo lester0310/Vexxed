@@ -23,10 +23,10 @@ const char* CameraInput::Help() {
 const char* CameraInput::PlayHelp() {
   return "Play as Vexx:\n"
          "  Keyboard    W A S D move, Shift walks, Space jumps, E attacks and swims, Q crouches and dives, arrow keys turn the camera, Tab puts it behind him, R back to the start,\n"
-         "              P fly through the level with the camera, or play again, V show the solid surfaces, F frame times\n"
+         "              N toggles fly mode (when cheat is on), P fly through the level with the camera, or play again, V show the solid surfaces, F frame times\n"
          "  Mouse       turns the camera; Escape frees the pointer, a click into the window catches it again\n"
-         "  Controller  left stick moves, A jumps, B attacks, L crouches and dives, R swims and puts the camera behind him, right stick turns the camera, Y back to the start, Start flies or plays,\n"
-         "              X solid surfaces\n";
+         "  Controller  GameCube: left stick moves, A jumps, B attacks, L crouches/dives, R swims/claws/behind, X looks, Y resets, Start pauses/plays\n"
+         "              Modern:   left stick moves, A jumps, X attacks, B/L crouches/dives, R swims/claws/behind, Y looks, Z resets, L+R fly mode (cheat), Start pauses/plays\n";
 }
 
 const char* CameraInput::MenuHelp() {
@@ -63,6 +63,7 @@ void CameraInput::Handle(const SDL_Event& event) {
     m_jump = m_jump || event.key.scancode == SDL_SCANCODE_SPACE;
     m_confirm = m_confirm || event.key.scancode == SDL_SCANCODE_RETURN || event.key.scancode == SDL_SCANCODE_KP_ENTER;
     m_attack = m_attack || event.key.scancode == SDL_SCANCODE_E;
+    m_flyToggle = m_flyToggle || event.key.scancode == SDL_SCANCODE_N;
     break;
   case SDL_EVENT_KEY_UP:
     if (event.key.scancode < SDL_SCANCODE_COUNT)
@@ -90,8 +91,9 @@ void CameraInput::Handle(const SDL_Event& event) {
 }
 
 void CameraInput::Rumble(bool isOn) {
-  if (std::exchange(m_rumbles, isOn) != isOn)
-    PADControlMotor(0, isOn ? PAD_MOTOR_RUMBLE : PAD_MOTOR_STOP_HARD);
+  const bool wanted = isOn && m_settings.controllerRumble;
+  if (std::exchange(m_rumbles, wanted) != wanted)
+    PADControlMotor(m_padChannel, wanted ? PAD_MOTOR_RUMBLE : PAD_MOTOR_STOP_HARD);
 }
 
 CameraControls CameraInput::Read() {
@@ -105,8 +107,11 @@ CameraControls CameraInput::Read() {
   controls.turnRight = keys(SDL_SCANCODE_RIGHT, SDL_SCANCODE_LEFT);
   controls.turnUp = keys(SDL_SCANCODE_UP, SDL_SCANCODE_DOWN);
   controls.fast = m_held[SDL_SCANCODE_LSHIFT] || m_held[SDL_SCANCODE_RSHIFT];
-  controls.degreesRight = m_mouseRight;
-  controls.degreesUp = m_mouseUp;
+  const float sens = static_cast<float>(m_settings.cameraSensitivity) / 100.0f;
+  const float signX = m_settings.invertCameraX ? -1.0f : 1.0f;
+  const float signY = m_settings.invertCameraY ? -1.0f : 1.0f;
+  controls.degreesRight = m_mouseRight * sens * signX;
+  controls.degreesUp = m_mouseUp * sens * signY;
   controls.speedSteps = m_wheel;
   controls.reset = m_reset;
   controls.changeWalls = m_walls;
@@ -120,6 +125,7 @@ CameraControls CameraInput::Read() {
   controls.attack = m_attack;
   controls.claws = m_claws;
   controls.goBehind = m_behind;
+  controls.flyToggle = m_flyToggle;
   controls.confirm = m_confirm || m_jump;
   controls.attackHeld = m_held[SDL_SCANCODE_E];
   controls.swim = controls.attackHeld ? 1.0f : 0.0f; // one key for both: he cannot attack in the water
@@ -138,27 +144,51 @@ CameraControls CameraInput::Read() {
   hold(m_held[SDL_SCANCODE_Q], MenuButton::kL);
   hold(m_held[SDL_SCANCODE_E], MenuButton::kR);
   m_mouseRight = m_mouseUp = m_wheel = 0;
-  m_reset = m_walls = m_view = m_playing = m_times = m_jump = m_attack = m_claws = m_look = m_behind = m_confirm = false;
+  m_reset = m_walls = m_view = m_playing = m_times = m_jump = m_attack = m_claws = m_look = m_behind = m_confirm = m_flyToggle = false;
 
   PADStatus pads[PAD_CHANMAX];
   PADRead(pads);
   PADClampCircle(pads); // leaves out the small movements of a stick at rest
-  const PADStatus& pad = pads[0];
+  int activeChannel = -1;
+  for (int i = 0; i < PAD_CHANMAX; ++i) {
+    if (pads[i].err == PAD_ERR_NONE) {
+      activeChannel = i;
+      break;
+    }
+  }
   unsigned buttons = 0;
-  if (pad.err == PAD_ERR_NONE) {
+  bool lrNow = false;
+  if (activeChannel >= 0) {
+    if (activeChannel != m_padChannel) {
+      if (m_rumbles) {
+        PADControlMotor(m_padChannel, PAD_MOTOR_STOP_HARD);
+        PADControlMotor(activeChannel, PAD_MOTOR_RUMBLE);
+      }
+      m_padChannel = activeChannel;
+    }
+    const PADStatus& pad = pads[activeChannel];
     // The largest numbers that PADClampCircle leaves
     constexpr float kStick = 56, kSubstick = 44, kTrigger = 150;
     const auto add = [](float& control, float value) { control = std::clamp(control + value, -1.0f, 1.0f); };
-    add(controls.forward, pad.stickY / kStick);
-    add(controls.right, pad.stickX / kStick);
+    const float lx = RescaleStickAxis(pad.stickX, kStick, m_settings.stickDeadzone);
+    const float ly = RescaleStickAxis(pad.stickY, kStick, m_settings.stickDeadzone);
+    const float rx = RescaleStickAxis(pad.substickX, kSubstick, m_settings.stickDeadzone);
+    const float ry = RescaleStickAxis(pad.substickY, kSubstick, m_settings.stickDeadzone);
+    add(controls.forward, ly);
+    add(controls.right, lx);
     add(controls.up, (pad.triggerRight - pad.triggerLeft) / kTrigger);
-    add(controls.turnRight, pad.substickX / kSubstick);
-    add(controls.turnUp, pad.substickY / kSubstick);
+    controls.turnRight = std::clamp(controls.turnRight + rx * sens * signX, -2.0f, 2.0f);
+    controls.turnUp = std::clamp(controls.turnUp + ry * sens * signY, -2.0f, 2.0f);
+    const bool modern = m_settings.controllerLayout == 1;
+    const unsigned attackBtn = modern ? PAD_BUTTON_X : PAD_BUTTON_B;
+    const bool crouchBtn = (pad.button & PAD_TRIGGER_L) != 0 || pad.triggerLeft > kTrigger / 2 || (modern && (pad.button & PAD_BUTTON_B) != 0);
     controls.fast = controls.fast || (pad.button & PAD_BUTTON_A) != 0;
     controls.jumpHeld = controls.jumpHeld || (pad.button & PAD_BUTTON_A) != 0;
-    controls.crouchHeld = controls.crouchHeld || (pad.button & PAD_TRIGGER_L) != 0 || pad.triggerLeft > kTrigger / 2;
-    controls.attackHeld = controls.attackHeld || (pad.button & PAD_BUTTON_B) != 0;
+    controls.crouchHeld = controls.crouchHeld || crouchBtn;
+    controls.attackHeld = controls.attackHeld || (pad.button & attackBtn) != 0;
     controls.swim = std::max({controls.swim, std::min(pad.triggerRight / kTrigger, 1.0f), (pad.button & PAD_TRIGGER_R) != 0 ? 1.0f : 0.0f});
+    lrNow = ((pad.button & PAD_TRIGGER_L) != 0 || pad.triggerLeft > kTrigger / 2) &&
+            ((pad.button & PAD_TRIGGER_R) != 0 || pad.triggerRight > kTrigger / 2);
     buttons = pad.button;
     const auto press = [&](unsigned button, std::uint32_t menu) { hold((pad.button & button) != 0, menu); };
     press(PAD_BUTTON_LEFT, MenuButton::kLeft);
@@ -172,22 +202,26 @@ CameraControls CameraInput::Read() {
     press(PAD_BUTTON_START, MenuButton::kStart);
     press(PAD_TRIGGER_L, MenuButton::kL);
     press(PAD_TRIGGER_R, MenuButton::kR);
-    hold(pad.stickX < -kStick / 2, MenuButton::kStickLeft);
-    hold(pad.stickX > kStick / 2, MenuButton::kStickRight);
-    hold(pad.stickY > kStick / 2, MenuButton::kStickUp);
-    hold(pad.stickY < -kStick / 2, MenuButton::kStickDown);
+    hold(lx < -0.5f, MenuButton::kStickLeft);
+    hold(lx > 0.5f, MenuButton::kStickRight);
+    hold(ly > 0.5f, MenuButton::kStickUp);
+    hold(ly < -0.5f, MenuButton::kStickDown);
   }
   const unsigned pressed = buttons & ~m_buttons;
   m_buttons = buttons;
-  controls.reset = controls.reset || (pressed & PAD_BUTTON_Y) != 0;
+  const bool modern = m_settings.controllerLayout == 1;
+  controls.reset = controls.reset || (pressed & (modern ? PAD_TRIGGER_Z : PAD_BUTTON_Y)) != 0;
   controls.changeWalls = controls.changeWalls || (pressed & PAD_BUTTON_B) != 0;
-  controls.look = controls.look || (pressed & PAD_BUTTON_X) != 0;
+  controls.look = controls.look || (pressed & (modern ? PAD_BUTTON_Y : PAD_BUTTON_X)) != 0;
   controls.changePlaying = controls.changePlaying || (pressed & PAD_BUTTON_START) != 0;
   controls.confirm = controls.confirm || (pressed & PAD_BUTTON_START) != 0;
   controls.jump = controls.jump || (pressed & PAD_BUTTON_A) != 0;
-  controls.attack = controls.attack || (pressed & PAD_BUTTON_B) != 0;
+  controls.attack = controls.attack || (pressed & (modern ? PAD_BUTTON_X : PAD_BUTTON_B)) != 0;
   controls.claws = controls.claws || (pressed & PAD_TRIGGER_R) != 0;
   controls.goBehind = controls.goBehind || (pressed & PAD_TRIGGER_R) != 0; // the same button in the original, too
+  if (lrNow && !m_lrHeld)
+    controls.flyToggle = true;
+  m_lrHeld = lrNow;
   return controls;
 }
 

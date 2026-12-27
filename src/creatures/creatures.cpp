@@ -139,6 +139,8 @@ const std::vector<Creatures::Event>& Creatures::Update(float seconds, const Soli
   m_waiting += seconds;
   while (m_waiting >= Creature::kStep) {
     m_waiting -= Creature::kStep;
+    if (m_brainDead)
+      continue;
     if (prey)
       PairBugs(world, *prey, near);
     LeadServants(near);

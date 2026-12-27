@@ -9,6 +9,7 @@ namespace vexxed {
 Settings Settings::Parse(const std::string& text) {
   Settings out;
   out.graphics = GraphicsSettings::Parse(text);
+  out.controls = ControlSettings::Parse(text);
   std::istringstream lines(text);
   std::string line;
   while (std::getline(lines, line)) {
@@ -21,7 +22,7 @@ Settings Settings::Parse(const std::string& text) {
   return out;
 }
 
-std::string Settings::Write() const { return "language " + std::to_string(language) + "\n" + graphics.ToText(); }
+std::string Settings::Write() const { return "language " + std::to_string(language) + "\n" + graphics.ToText() + controls.ToText(); }
 
 Settings Settings::Load(const std::filesystem::path& file) {
   std::ifstream in(file, std::ios::binary);

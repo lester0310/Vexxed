@@ -1,0 +1,68 @@
+// In-game Controls and Cheats tabs shown alongside Graphics in GraphicsScreen. Without graphics.
+#pragma once
+
+#include "game/cheats.hpp"
+#include "game/level_links.hpp"
+#include "menu/control_settings.hpp"
+
+#include <string>
+#include <vector>
+
+namespace vexxed {
+
+struct PortPageHappened {
+  bool moved = false, changed = false, closed = false;
+};
+
+enum class ControlsRow { Sensitivity, InvertX, InvertY, Deadzone, Rumble, Layout, Defaults };
+
+class ControlsPage {
+public:
+  explicit ControlsPage(ControlSettings& settings);
+
+  PortPageHappened Update(float seconds, const LevelLinks::Buttons& buttons);
+  const std::vector<ControlsRow>& Rows() const { return m_rows; }
+  ControlsRow Focus() const { return m_rows[m_focus]; }
+  std::string ValueOf(ControlsRow row, int language) const;
+  bool CanStep(ControlsRow row, int way) const;
+
+private:
+  int Get(ControlsRow row) const;
+  void Set(ControlsRow row, int value);
+  std::vector<int> ValuesOf(ControlsRow row) const;
+  bool Step(int way, bool goesAround);
+
+  ControlSettings& m_settings;
+  std::vector<ControlsRow> m_rows;
+  std::size_t m_focus = 0;
+  float m_repeatsIn = 0;
+};
+
+enum class CheatsRow { GodMode, FlyMode, FlyNow, BrainDead, InfinitePower, DisableAll };
+
+class CheatsPage {
+public:
+  explicit CheatsPage(Cheats& cheats);
+
+  PortPageHappened Update(float seconds, const LevelLinks::Buttons& buttons);
+  const std::vector<CheatsRow>& Rows() const { return m_rows; }
+  CheatsRow Focus() const { return m_rows[m_focus]; }
+  std::string ValueOf(CheatsRow row, int language) const;
+  bool CanStep(CheatsRow row, int way) const;
+
+private:
+  Cheats& m_cheats;
+  std::vector<CheatsRow> m_rows;
+  std::size_t m_focus = 0;
+  float m_repeatsIn = 0;
+};
+
+std::string NameOf(ControlsRow row, int language);
+std::string ExplanationOf(ControlsRow row, int language);
+std::string ControlsTitle(int language);
+
+std::string NameOf(CheatsRow row, int language);
+std::string ExplanationOf(CheatsRow row, int language);
+std::string CheatsTitle(int language);
+
+} // namespace vexxed

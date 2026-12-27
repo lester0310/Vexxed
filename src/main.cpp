@@ -18,10 +18,12 @@
 #include "files/level.hpp"
 #include "files/level_music.hpp"
 #include "files/model.hpp"
+#include "files/mods.hpp"
 #include "files/saved_values.hpp"
 #include "files/sound.hpp"
 #include "files/texture.hpp"
 #include "game/camera_shots.hpp"
+#include "game/cheats.hpp"
 #include "game/picture_effects.hpp"
 #include "game/rumble.hpp"
 #include "game/screen_shake.hpp"
@@ -40,6 +42,7 @@
 #include "input/camera_input.hpp"
 #include "input/input_script.hpp"
 #include "menu/countdowns.hpp"
+#include "menu/control_settings.hpp"
 #include "menu/settings.hpp"
 #include "menu/hud.hpp"
 #include "menu/menu_screen.hpp"
@@ -156,6 +159,8 @@ constexpr int kTick = 5703; // the sound of a countdown: DefaultTimerSound in Re
 constexpr char kSaveMenu[] = "data/levels/frontend/memorycard/ingamesave/ingamesave.atr";
 // What the player has chosen. Pictures, clips and tests have the usual settings, unless --saves has others.
 vexxed::GraphicsSettings g_graphics;
+vexxed::ControlSettings g_controls;
+vexxed::Cheats g_cheats;
 
 constexpr char kPauseMenu[] = "data/levels/frontend/pause_screen/pause_screen.atr";
 // After 10 seconds it clears what was reached, and goes to the start of the program.
@@ -199,6 +204,10 @@ struct Options {
   std::optional<vexxed::Level::Start> from; // where Vexx starts, instead of the start of the level
   std::string entrance;   // the name of the object where he starts; empty: the start of the level
   std::string saves;      // the folder of the saved games; empty: the usual one
+  std::vector<std::string> mods; // extra mod overlay folders passed via --mod
+  bool noMods = false;    // disables loading mods for this run
+  bool god = false;       // starts with God mode cheat on
+  bool fly = false;       // starts with Fly mode cheat unlocked
   std::vector<std::pair<vexxed::LevelLinks::SavedValues::key_type, int>> values; // of the running game, at the start
   std::string menu;       // a menu to open; "-": none; "none": they can be opened, but none is. Without this and the options above, the game starts from its beginning
 
@@ -217,6 +226,10 @@ bool ReadOptions(int argc, char* argv[], Options& options) {
     }
     if (name == "--times" || name == "--silent" || name == "--no-bars") {
       (name == "--times" ? options.times : name == "--silent" ? options.silent : options.noBars) = true;
+      continue;
+    }
+    if (name == "--no-mods" || name == "--god" || name == "--fly") {
+      (name == "--no-mods" ? options.noMods : name == "--god" ? options.god : options.fly) = true;
       continue;
     }
     if (name == "--inside" || name == "--collision" || name == "--play" || name == "--benchmark") { // the ones without a value
@@ -285,6 +298,8 @@ bool ReadOptions(int argc, char* argv[], Options& options) {
       options.entrance = value;
     else if (name == "--saves")
       options.saves = value;
+    else if (name == "--mod")
+      options.mods.emplace_back(value);
     else if (name == "--value") {
       const std::string text = value;
       const std::size_t last = text.rfind(','), first = last == std::string::npos || last == 0 ? std::string::npos : text.rfind(',', last - 1);
@@ -2331,6 +2346,7 @@ void UpdateCreatures(Scene& scene, float passed, bool isJumpHeld) {
         reactions.SetBurdenSolid(shows[i].object, areSolid);
   };
   setBurdens(false);
+  all.SetBrainDead(g_cheats.brainDeadCreatures);
   for (const auto& event : all.Update(passed, scene.solids, &prey, [&](std::size_t i) { return links.Get(shows[i].object).IsActive(); })) {
     const std::size_t object = shows[event.creature].object;
     const vexxed::Creature& creature = all.Get(event.creature);
@@ -2685,7 +2701,7 @@ void UpdateClawFire(Scene& scene, float passed) {
       fire.Balls().back().object = reactions.Spawn(vexxed::LinkedLevel::kClawFire, fire.Balls().back().position);
     }
   }
-  if (links.Saved(kGameValues, kClawsBurn) != 0) {
+  if (links.Saved(kGameValues, kClawsBurn) != 0 && !g_cheats.infinitePower) {
     const int left = fire.Burn(links.Saved(kGameValues, kPower), passed);
     links.SetSaved(kGameValues, kPower, left);
     if (left == 0)
@@ -2763,11 +2779,25 @@ void MoveVexx(Scene& scene, const vexxed::CameraControls& controls, float passed
   const float strength = controls.slowly ? 0.75f : 1;
   // Two keys at once are not more than one.
   const float length = std::max(std::hypot(controls.right, controls.forward), 1.0f) / strength;
+  if (g_cheats.infinitePower && scene.reactions) {
+    auto& links = scene.reactions->Links();
+    if (const int most = links.Saved(kGameValues, kMostPower); most > 0)
+      links.SetSaved(kGameValues, kPower, most);
+  }
+  play.SetInvincible(g_cheats.godMode);
+  if (g_cheats.flyMode && controls.flyToggle && scene.PlayerMovesVexx())
+    g_cheats.flyNow = !g_cheats.flyNow;
+  if (play.IsFlying() != g_cheats.flyNow) {
+    play.SetFlying(g_cheats.flyNow);
+    g_cheats.flyNow = play.IsFlying();
+  }
+  const float flyUp = std::clamp(controls.up + (controls.jumpHeld ? 1.0f : 0.0f) - (controls.crouchHeld ? 1.0f : 0.0f), -1.0f, 1.0f);
+  const bool flyFast = controls.fast || controls.attackHeld;
   {
     const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Movement);
     play.SetPushes([&](const vexxed::Vector& place) { return scene.reactions ? scene.reactions->Links().PushAt(place) : vexxed::RegionPush{}; });
     play.Update(settings, scene.solids, {controls.right / length, controls.forward / length, controls.jump, controls.jumpHeld,
-                controls.crouchHeld, controls.attack && !uses, controls.attackHeld && !uses, controls.swim},
+                controls.crouchHeld, controls.attack && !uses, controls.attackHeld && !uses, controls.swim, flyUp, flyFast},
                 {controls.turnRight, controls.turnUp, controls.degreesRight, controls.degreesUp}, passed);
   }
   const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Animation);
@@ -3217,6 +3247,28 @@ bool LoadMovie(const Options& options, std::shared_ptr<vexxed::GameDisc> disc, S
   return true;
 }
 
+std::filesystem::path SaveFolder(const Options& options);
+
+void AttachMods(const Options& options, vexxed::GameFiles& files, bool log) {
+  if (options.noMods || options.benchmark)
+    return;
+  if (const std::filesystem::path folder = SaveFolder(options); !folder.empty()) {
+    for (const vexxed::ModInfo& mod : vexxed::DiscoverMods(folder.parent_path() / "mods")) {
+      files.AddModFolder(mod.root);
+      if (log)
+        std::printf("Loaded mod: %s (%s)\n", mod.name.c_str(), mod.root.string().c_str());
+    }
+  }
+  for (const std::string& path : options.mods) {
+    const vexxed::ModInfo mod = vexxed::ReadModInfo(path);
+    if (!mod.enabled)
+      continue;
+    files.AddModFolder(mod.root);
+    if (log)
+      std::printf("Loaded mod: %s (%s)\n", mod.name.c_str(), mod.root.string().c_str());
+  }
+}
+
 // `saved`: from the levels before
 bool LoadScene(const Options& options, const vexxed::LevelLinks::SavedValues& saved, Scene& scene, std::string& error) {
   auto disc = OpenDisc(options.disc, error);
@@ -3226,6 +3278,9 @@ bool LoadScene(const Options& options, const vexxed::LevelLinks::SavedValues& sa
   if (!archive)
     return false;
   vexxed::GameFiles files(std::move(*archive));
+  static bool loggedMods = false;
+  AttachMods(options, files, !loggedMods);
+  loggedMods = true;
   if (!LoadPicture(files, options, saved, scene, error))
     return false;
   if (!options.HasSound() || (options.sound.empty() && !options.HasMusic() && !scene.menus) || LoadSounds(files, std::move(disc), options, scene, error))
@@ -3668,7 +3723,7 @@ void DrawScene(const Options& options, Scene& scene, long frame, float seconds, 
       DrawLeft(scene, view, seconds);
     scene.pictureEffects.Update(passed);
     if (!scene.showsSolids)
-      vexxed::DrawPictureEffects(scene.pictureEffects, real, g_graphics.hasBlur);
+      vexxed::DrawPictureEffects(scene.pictureEffects, real, g_graphics.hasBlur, g_graphics.bloom);
     if (scene.hud && !scene.isFlying && !scene.path)
       UpdateHud(scene, real);
     if (scene.widgets && !scene.isFlying && !scene.path && !scene.showsSolids)
@@ -3737,6 +3792,7 @@ public:
       m_saved = vexxed::Settings::Load(m_file);
     language = m_saved.language;
     g_graphics = m_saved.graphics;
+    g_controls = m_saved.controls;
     m_forcesWindow = m_forcesWindow || options.window;
     if (m_forcesWindow) {
       const auto [width, height] = options.window.value_or(std::array<std::uint32_t, 2>{1024, 768});
@@ -3817,7 +3873,7 @@ public:
 
   // At the end, too: the player may have changed the size of the window with the mouse.
   void Save() {
-    vexxed::Settings settings{language, g_graphics};
+    vexxed::Settings settings{language, g_graphics, g_controls};
     vexxed::GraphicsSettings& wanted = settings.graphics;
     const vexxed::GraphicsSettings& before = m_saved.graphics;
     // What only the command line has said does not stay, unless the player has changed it since.
@@ -3907,6 +3963,7 @@ struct MenuPart {
     if (!archive)
       return nullptr;
     auto part = std::make_unique<MenuPart>(vexxed::GameFiles(std::move(*archive)));
+    AttachMods(options, part->files, false);
     if (options.HasSound()) {
       if (auto files = vexxed::SoundFiles::Open(part->files.Main(), error))
         part->sounds = std::make_unique<Scene::Sounds>(nullptr, std::move(*files));
@@ -4168,6 +4225,10 @@ int main(int argc, char* argv[]) {
                          "  --menu        open this menu (.atr) instead of the beginning of the game; - opens none, and with none the pause menu still works\n"
                          "  --value       NAME,ITEM,VALUE: start with this saved value, for example game,9,1 for one heart; may be given several times\n"
                          "  --saves       keep the saved games in this folder\n"
+                         "  --mod         add a loose-file mod overlay folder (repeatable)\n"
+                         "  --no-mods     do not load any mods for this run\n"
+                         "  --god         start with God mode enabled\n"
+                         "  --fly         start with Fly mode unlocked (press L+R or N)\n"
                          "  --input       read the input from this file, see src/input/input_script.hpp\n"
                          "  --record      write each frame to a file or named pipe, and the sound to FILE.wav, see src/video/screenshot.hpp\n");
     return 2;
@@ -4183,6 +4244,8 @@ int main(int argc, char* argv[]) {
   }
   vexxed::Menus* menus = menuPart ? menuPart->menus.get() : nullptr;
   SettingsKeeper settings(options);
+  g_cheats.godMode = options.god;
+  g_cheats.flyMode = options.fly;
   if (menus) {
     menus->chosenLanguage = settings.language;
     if (options.language)
@@ -4239,7 +4302,7 @@ int main(int argc, char* argv[]) {
   GXInit(std::align(32, kFifoSize, fifoStart, fifoSpace), kFifoSize);
 
   if (menus)
-    menus->OfferGraphics(g_graphics, SettingsKeeper::FindChoices(info.window));
+    menus->OfferGraphics(g_graphics, SettingsKeeper::FindChoices(info.window), &g_controls, &g_cheats);
   if (!options.screenshot.empty() || !options.record.empty() || options.benchmark)
     AuroraSetDrawsBlocking(true); // otherwise the first frames can be empty
 
@@ -4329,6 +4392,7 @@ int main(int argc, char* argv[]) {
     const float step = isStill ? (frames == 0 ? options.time : 0) : hasFixedStep ? kRecordedStep : std::min(passed.count() - lastSeconds, 0.1f);
     const float now = hasFixedStep ? static_cast<float>(frames) * kRecordedStep : passed.count();
     const auto controls = [&] {
+      input.SetSettings(g_controls);
       return isStill ? vexxed::CameraControls{} : script ? script->At(frames == 0 ? -1 : now - step, now) : input.Read();
     };
     lastSeconds = passed.count();

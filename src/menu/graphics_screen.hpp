@@ -7,6 +7,7 @@
 #include "files/game_text.hpp"
 #include "files/texture.hpp"
 #include "menu/graphics_page.hpp"
+#include "menu/port_pages.hpp"
 #include "menu/sharp_words.hpp"
 
 #include <memory>
@@ -17,7 +18,8 @@ namespace vexxed {
 class GraphicsScreen {
 public:
   // Null if the font of the game is missing. `sounds`: null if it is silent; it must stay where it is.
-  static std::unique_ptr<GraphicsScreen> Load(GameFiles& files, SoundPlayer* sounds, SharpWords& words, GraphicsPage page, int language);
+  static std::unique_ptr<GraphicsScreen> Load(GameFiles& files, SoundPlayer* sounds, SharpWords& words, GraphicsPage page, int language,
+                                              ControlSettings* controls = nullptr, Cheats* cheats = nullptr);
 
   // Once a frame. False: the player has closed it.
   bool Update(float seconds, const LevelLinks::Buttons& buttons);
@@ -25,9 +27,20 @@ public:
   void Draw(float seconds);
 
 private:
-  GraphicsScreen(GraphicsPage page, int language) : m_page(std::move(page)), m_language(language) {}
+  GraphicsScreen(GraphicsPage page, int language, ControlSettings* controls, Cheats* cheats)
+      : m_page(std::move(page)), m_language(language) {
+    if (controls)
+      m_controls.emplace(*controls);
+    if (cheats)
+      m_cheats.emplace(*cheats);
+  }
+
+  int TabCount() const { return 1 + (m_controls ? 1 : 0) + (m_cheats ? 1 : 0); }
 
   GraphicsPage m_page;
+  std::optional<ControlsPage> m_controls;
+  std::optional<CheatsPage> m_cheats;
+  int m_tab = 0; // 0 Graphics, 1 Controls, 2 Cheats
   int m_language;
   SoundPlayer* m_sounds = nullptr;
   Font m_font;

@@ -63,6 +63,8 @@ constexpr RowWords kRows[] = {
       "Gradi dall'alto al basso dell'immagine. L'originale ha 60."}},
     {{"Brightness", "Luminosit&eacute;", "Helligkeit", "Brillo", "Luminosit&agrave;"},
      {"Of the whole picture.", "De toute l'image.", "Des ganzen Bildes.", "De toda la imagen.", "Di tutta l'immagine."}},
+    {{"Bloom", "Halo lumineux", "Bloom", "Resplandor", "Bloom"},
+     {"Soft glow around bright areas.", "Lueur douce autour des zones claires.", "Weicher Schein um helle Stellen.", "Brillo suave en las zonas claras.", "Bagliore morbido sulle zone chiare."}},
     {{"Motion blur", "Flou", "Unsch&auml;rfe", "Desenfoque", "Sfocatura"},
      {"The blur and the traces of a few moments.", "Le flou et les tra&icirc;n&eacute;es de quelques moments.", "Die Unsch&auml;rfe und die Spuren in manchen Momenten.",
       "El desenfoque y las estelas de algunos momentos.", "La sfocatura e le scie di alcuni momenti."}},
@@ -92,6 +94,7 @@ constexpr Words kQualityNames[] = {{"Original", "Original", "Original", "Origina
                                    {"Custom", "Personnalis&eacute;e", "Eigene", "Personalizada", "Personale"}};
 constexpr Words kDistances[] = {{"Normal", "Normale", "Normal", "Normal", "Normale"}, {"Far", "Loin", "Weit", "Lejos", "Lontano"}, {"Everything", "Tout", "Alles", "Todo", "Tutto"}};
 constexpr Words kNumbers[] = {kOff, kOn, {"Details", "D&eacute;tails", "Details", "Detalles", "Dettagli"}};
+constexpr Words kBloomNames[] = {kOff, {"Low", "Basse", "Niedrig", "Bajo", "Basso"}, {"High", "Haute", "Hoch", "Alto", "Alto"}};
 
 std::string SystemName(const std::string& system, int language) {
   constexpr const char* kNames[][2] = {{"d3d11", "Direct3D 11"}, {"d3d12", "Direct3D 12"}, {"metal", "Metal"}, {"vulkan", "Vulkan"}, {"opengl", "OpenGL"}, {"opengles", "OpenGL ES"}};
@@ -126,6 +129,7 @@ std::string GraphicsPage::ValueOf(GraphicsRow row, int language) const {
     case GraphicsRow::Distance: return Pick(kDistances[now.moveDistance <= 70 ? 0 : now.moveDistance <= 140 ? 1 : 2], language);
     case GraphicsRow::Field: return std::to_string(now.fieldOfView);
     case GraphicsRow::Brightness: return std::to_string(now.brightness) + "%";
+    case GraphicsRow::Bloom: return Pick(kBloomNames[now.bloom], language);
     case GraphicsRow::Shake: return now.shake == 0 ? Pick(kOff, language) : std::to_string(now.shake) + "%";
     case GraphicsRow::Numbers: return Pick(kNumbers[now.shownNumbers], language);
     case GraphicsRow::System: return SystemName(now.system, language);

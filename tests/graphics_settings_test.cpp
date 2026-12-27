@@ -25,11 +25,12 @@ static void TestFile() {
   all.mostFrames = 144;
   all.edgeSamples = 4;
   all.fieldOfView = 75;
+  all.bloom = 2;
   all.hasBlur = false;
   all.system = "vulkan";
   CHECK(GraphicsSettings::Parse(all.ToText()) == all);
   // What is not allowed stays as usual, and the rest counts.
-  GraphicsSettings read = GraphicsSettings::Parse("lines 7\nbrightness 900\nedge-samples 3\nshake x\nunknown 1\n\nvsync\nfield-of-view 80\r\nmost-frames 99999999999999\nblur 0");
+  GraphicsSettings read = GraphicsSettings::Parse("lines 7\nbrightness 900\nbloom 5\nedge-samples 3\nshake x\nunknown 1\n\nvsync\nfield-of-view 80\r\nmost-frames 99999999999999\nblur 0");
   CHECK(read.fieldOfView == 80 && !read.hasBlur);
   read.fieldOfView = usual.fieldOfView;
   read.hasBlur = true;

@@ -20,6 +20,7 @@ game, so each change can be seen at once.
 | Detail distance | 70, 140, everything | How far away creatures still move their bodies |
 | Field of view | 50 to 90 degrees | Only while the camera follows Vexx; scenes with a width of their own keep it |
 | Brightness | 50 to 150 % | |
+| Bloom | Off, Low, High | Soft glow around bright areas (claws, hearts, fire, sky). Off by default |
 | Motion blur | Off, On | The traces and the blur of a few moments |
 | Screen shake | 0 to 100 % | |
 | Show frame rate | Off, On, Details | Details is the table of [frame-times.md](frame-times.md) |
@@ -53,4 +54,6 @@ With the usual settings, a frame costs the same as before. Ultra (3840 x 2160, 4
 - Aurora only offers 4x, not 2x or 8x.
 - On a Mac there is only Metal, so the row "Graphics system" was never seen or tried. Windows and Linux were not tried at all.
 - Motion blur, shake and detail distance were not looked at in the moments where they matter.
-- There is no bloom, no ambient occlusion and no HDR, because the port has no such effects.
+- **Bloom** is implemented as an optional additive GX TEV post-process pass (`DrawBloom` in `src/video/picture_effects.cpp`), off by default so vanilla visuals and benchmarks stay unchanged.
+- **HDR output** is currently blocked upstream in Aurora (`extern/aurora/lib/webgpu/gpu.cpp`): `g_efbFormat` is hardcoded to `wgpu::TextureFormat::RGBA8Unorm` and surface configuration only selects `RGBA8Unorm` or `BGRA8Unorm`. True 10-bit/FP16 HDR requires Aurora to expose an `RGBA16Float` EFB, an HDR swapchain format (scRGB / PQ / Metal extended linear sRGB), and a tonemapping resolve pass.
+- There is no ambient occlusion, because the port uses the GameCube GX fixed-function pipeline.

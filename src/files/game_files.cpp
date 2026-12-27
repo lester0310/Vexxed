@@ -1,5 +1,9 @@
 #include "game_files.hpp"
 
+#include "mods.hpp"
+
+#include <fstream>
+#include <iterator>
 #include <string_view>
 #include <utility>
 
@@ -38,6 +42,11 @@ std::map<std::string, TreeArchive::Entry> ReadNames(const TreeArchive& archive) 
 
 GameFiles::GameFiles(TreeArchive archive) : m_main(std::move(archive)), m_names(ReadNames(m_main)) {}
 
+void GameFiles::AddModFolder(const std::filesystem::path& folder) {
+  if (!folder.empty())
+    m_modFolders.push_back(folder);
+}
+
 const std::vector<TreeArchive>& GameFiles::Inner() {
   if (!m_inner) {
     m_inner.emplace();
@@ -54,6 +63,13 @@ const std::vector<TreeArchive>& GameFiles::Inner() {
 }
 
 bool GameFiles::Has(const std::string& name) {
+  for (auto it = m_modFolders.rbegin(); it != m_modFolders.rend(); ++it) {
+    if (const auto path = ResolveModPath(*it, name)) {
+      std::error_code ec;
+      if (std::filesystem::is_regular_file(*path, ec))
+        return true;
+    }
+  }
   if (m_main.Find(name) != nullptr)
     return true;
   for (const TreeArchive& archive : Inner()) {
@@ -64,6 +80,19 @@ bool GameFiles::Has(const std::string& name) {
 }
 
 std::optional<std::vector<std::uint8_t>> GameFiles::Read(const std::string& name, std::string& error) {
+  for (auto it = m_modFolders.rbegin(); it != m_modFolders.rend(); ++it) {
+    if (const auto path = ResolveModPath(*it, name)) {
+      std::error_code ec;
+      if (std::filesystem::is_regular_file(*path, ec)) {
+        std::ifstream in(*path, std::ios::binary);
+        if (!in) {
+          error = "This mod file cannot be read: " + path->string();
+          return std::nullopt;
+        }
+        return std::vector<std::uint8_t>(std::istreambuf_iterator<char>(in), {});
+      }
+    }
+  }
   const TreeArchive* found = m_main.Find(name) ? &m_main : nullptr;
   if (found == nullptr) {
     for (const TreeArchive& archive : Inner()) {

@@ -44,7 +44,11 @@ The camera of `vexxed --level` already uses R and L for up and down, but A for 4
 
 ## What to do in the port
 
-1. **God mode and fly mode:** one switch each for the two variables, once the game's own player code runs.
+1. **God mode, Fly mode, Brain-dead creatures & Infinite claw power (done on branch `port/pc-features`):**
+   - Implemented in `src/game/cheats.hpp`, `src/player/vexx.hpp/.cpp`, `src/player/vexx_hurts.cpp`, `src/player/vexx_modes.cpp`, and `src/creatures/creatures.hpp/.cpp`.
+   - Accessible in-game via the **Cheats** tab (press **L / R** in **Options → Graphics** or **Pause → X**) or via CLI flags `--god` and `--fly`.
+   - Never saved to `settings.txt` or `Game.hst`. Fly mode works even at full claw power (`L+R` on controller, `N` on keyboard, or direct **Fly now** toggle).
+   - Covered by `tests/cheats_test.cpp`.
 2. **Level select:** needs a new menu. The one of the PS2 version showed levels, player states, frames per second and more.
 3. **Bungie-head and Balloon-head:** new code. What they should look like is a guess.
-4. **First step for each:** set the variable, in Dolphin or in the port, and see if it does what the code says.
+4. **Live verification:** test each toggle in-game against enemies, falls, and walls.
