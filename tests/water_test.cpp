@@ -278,6 +278,27 @@ static void TestShore() {
   CHECK(wall.vexx.onGround && wall.vexx.position[0] > 10 && wall.vexx.position[1] > 0.5f);
 }
 
+// Links change how long his air lasts.
+static void TestAirOfLinks() {
+  Try t(Pool(12, false), {0, -6, 0});
+  t.Run(2, {});
+  const auto left = [&] { return t.vexx.AirLeft().value_or(std::array<float, 2>{})[0]; };
+  CHECK(Near(left(), 30, 0.1f));
+  t.vexx.ChangeAir(6, 0); // the clock stands
+  t.Run(5, {});
+  CHECK(Near(left(), 30, 0.1f));
+  t.vexx.ChangeAir(7, 0);
+  t.Run(1, {});
+  CHECK(Near(left(), 29, 0.1f));
+  t.vexx.ChangeAir(2, 10);
+  CHECK(Near(left(), 39, 0.1f));
+  t.vexx.ChangeAir(5, 1);
+  CHECK(Near(left(), 1, 0.1f));
+  const float before = t.vexx.health;
+  t.Run(1.2f, {});
+  CHECK(t.vexx.health == before - 1 && Near(left(), 16, 0.4f)); // as usual again
+}
+
 static void TestAir() {
   Try t(Pool(12, false), {0, -6, 0});
   t.Run(62, {});
@@ -354,6 +375,7 @@ static void TestCurrent() {
 }
 
 int main() {
+  TestAirOfLinks();
   TestMovingWater();
   TestCurrent();
   TestShapes();

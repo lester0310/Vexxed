@@ -36,12 +36,12 @@ replaced	116	CProperty::FindEnumeration	FindEnumeration__9CPropertyFPCcPCQ29CPro
 replaced	112	CTextFileParser::FindProperty	FindProperty__15CTextFileParserCFPC9CProperty	src/files/compiled_text.cpp: settings are found by name
 # GameCauses.cpp
 partly	624	CHitByVexxCause::ConditionIsTrue	ConditionIsTrue__15CHitByVexxCauseCFPC6CActorPC6CActorPCv	link_runner.cpp HitFits: `Over` is ignored (3 uses), and the bits 8, 16, 32 of `Kind` are never told
-missing	372	CHitByCreatureCause::ConditionIsTrue	ConditionIsTrue__19CHitByCreatureCauseCFPC6CActorPC6CActorPCv	a creature hit Vexx (JCHit, 6 uses): the test is there, but nobody sends the cause
+ported	372	CHitByCreatureCause::ConditionIsTrue	ConditionIsTrue__19CHitByCreatureCauseCFPC6CActorPC6CActorPCv	
 generated	40	__sinit_GameCauses_cpp	__sinit_GameCauses_cpp	
 ported	76	CHitByVexxCause::CHitByVexxCause	__ct__15CHitByVexxCauseFv	src/files/links.cpp
 ported	92	CHitByVexxCause::ParseProperty	ParseProperty__15CHitByVexxCauseFR15CTextFileParser	src/files/links.cpp
-missing	76	CHitByCreatureCause::CHitByCreatureCause	__ct__19CHitByCreatureCauseFv	a creature hit Vexx (JCHit, 6 uses): the test is there, but nobody sends the cause
-missing	92	CHitByCreatureCause::ParseProperty	ParseProperty__19CHitByCreatureCauseFR15CTextFileParser	a creature hit Vexx (JCHit, 6 uses): the test is there, but nobody sends the cause
+ported	76	CHitByCreatureCause::CHitByCreatureCause	__ct__19CHitByCreatureCauseFv	
+ported	92	CHitByCreatureCause::ParseProperty	ParseProperty__19CHitByCreatureCauseFR15CTextFileParser	
 ported	72	CVexxCountdownLinkCause::CVexxCountdownLinkCause	__ct__23CVexxCountdownLinkCauseFv	src/files/links.cpp
 ported	92	CVexxCountdownLinkCause::ParseProperty	ParseProperty__23CVexxCountdownLinkCauseFR15CTextFileParser	src/files/links.cpp
 ported	80	CVexxCountdownLinkCause::ConditionIsTrue	ConditionIsTrue__23CVexxCountdownLinkCauseCFPC6CActorPC6CActorPCv	src/game/link_runner.cpp
@@ -69,7 +69,7 @@ ported	492	CSpecialCaseLinkEvent::DetermineNextOrPreviousAvailableWorld	Determin
 ported	936	CSpecialCaseLinkEvent::FindHeart	FindHeart__21CSpecialCaseLinkEventCFR6CActorQ221CSpecialCaseLinkEvent13FindHeartType	src/game/heart_choice.cpp
 unneeded	320	CSpecialCaseLinkEvent::PutLevelsOnStandby	PutLevelsOnStandby__21CSpecialCaseLinkEventCFv	only frees memory: the port keeps no levels
 ported	280	CSpecialCaseLinkEvent::AdjustCreditTextTimer	AdjustCreditTextTimer__21CSpecialCaseLinkEventCFR6CActorR6CActor	src/game/level_links.cpp
-missing	512	CVexxTimerLinkEvent::Apply	Apply__19CVexxTimerLinkEventCFP6CActorP6CActorP6CActor	jtimer (4 uses): sets, adds or pauses the time of his air under water, or a second timer
+ported	512	CVexxTimerLinkEvent::Apply	Apply__19CVexxTimerLinkEventCFP6CActorP6CActorP6CActor	Nothing in the game uses its second clock, so that one is left out
 partly	784	CVexxCountdownLinkEvent::Apply	Apply__23CVexxCountdownLinkEventCFP6CActorP6CActorP6CActor	src/menu/countdowns.cpp: 128, which saves the time, is not done; the notes say that no level uses it
 partly	352	CVexxCountdownLinkEvent::StartTimer	StartTimer__23CVexxCountdownLinkEventCFR6CLevelP6CActor	src/menu/countdowns.cpp: its own picture (`BM`) and sound (`S`) are ignored, the usual ones are taken
 partly	1140	CRespawnGameLinkEvent::Apply	Apply__21CRespawnGameLinkEventCFP6CActorP6CActorP6CActor	main.cpp ChangeCreatures: `F` (at the start, or only out of view) is ignored; only creatures come back
@@ -82,16 +82,16 @@ ported	112	CLinkEventToApplyJinxAttackDamage::ParseProperty	ParseProperty__33CLi
 missing	60	CLinkEventToApplyJinxImpulse::CLinkEventToApplyJinxImpulse	__ct__28CLinkEventToApplyJinxImpulseFv	jimpulse (4 uses): an animation pushes Vexx forward by `I`
 missing	92	CLinkEventToApplyJinxImpulse::ParseProperty	ParseProperty__28CLinkEventToApplyJinxImpulseFR15CTextFileParser	jimpulse (4 uses): an animation pushes Vexx forward by `I`
 ported	120	CLinkEventToDisplayJinxMessage::CLinkEventToDisplayJinxMessage	__ct__30CLinkEventToDisplayJinxMessageFv	src/files/links.cpp
-missing	72	CLinkEventToLockoutJinxAirControl::CLinkEventToLockoutJinxAirControl	__ct__33CLinkEventToLockoutJinxAirControlFv	jacl (2 uses): Vexx cannot be steered in the air for `Time` seconds
-missing	92	CLinkEventToLockoutJinxAirControl::Apply	Apply__33CLinkEventToLockoutJinxAirControlCFP6CActorP6CActorP6CActor	jacl (2 uses): Vexx cannot be steered in the air for `Time` seconds
-missing	92	CLinkEventToLockoutJinxAirControl::ParseProperty	ParseProperty__33CLinkEventToLockoutJinxAirControlFR15CTextFileParser	jacl (2 uses): Vexx cannot be steered in the air for `Time` seconds
+ported	72	CLinkEventToLockoutJinxAirControl::CLinkEventToLockoutJinxAirControl	__ct__33CLinkEventToLockoutJinxAirControlFv	
+ported	92	CLinkEventToLockoutJinxAirControl::Apply	Apply__33CLinkEventToLockoutJinxAirControlCFP6CActorP6CActorP6CActor	
+ported	92	CLinkEventToLockoutJinxAirControl::ParseProperty	ParseProperty__33CLinkEventToLockoutJinxAirControlFR15CTextFileParser	
 missing	68	CJinxNotificationLinkEvent::CJinxNotificationLinkEvent	__ct__26CJinxNotificationLinkEventFv	jnote (32 uses): an animation says which hand moves while climbing, and sets two other marks
 missing	140	CJinxNotificationLinkEvent::Apply	Apply__26CJinxNotificationLinkEventCFP6CActorP6CActorP6CActor	jnote (32 uses): an animation says which hand moves while climbing, and sets two other marks
 missing	92	CJinxNotificationLinkEvent::ParseProperty	ParseProperty__26CJinxNotificationLinkEventFR15CTextFileParser	jnote (32 uses): an animation says which hand moves while climbing, and sets two other marks
 ported	92	CSpecialCaseLinkEvent::CSpecialCaseLinkEvent	__ct__21CSpecialCaseLinkEventFv	src/files/links.cpp
 ported	92	CSpecialCaseLinkEvent::ParseProperty	ParseProperty__21CSpecialCaseLinkEventFR15CTextFileParser	src/files/links.cpp
-missing	84	CVexxTimerLinkEvent::CVexxTimerLinkEvent	__ct__19CVexxTimerLinkEventFv	jtimer (4 uses): sets, adds or pauses the time of his air under water, or a second timer
-missing	92	CVexxTimerLinkEvent::ParseProperty	ParseProperty__19CVexxTimerLinkEventFR15CTextFileParser	jtimer (4 uses): sets, adds or pauses the time of his air under water, or a second timer
+ported	84	CVexxTimerLinkEvent::CVexxTimerLinkEvent	__ct__19CVexxTimerLinkEventFv	Nothing in the game uses its second clock, so that one is left out
+ported	92	CVexxTimerLinkEvent::ParseProperty	ParseProperty__19CVexxTimerLinkEventFR15CTextFileParser	Nothing in the game uses its second clock, so that one is left out
 ported	136	CVexxCountdownLinkEvent::CVexxCountdownLinkEvent	__ct__23CVexxCountdownLinkEventFv	src/files/links.cpp
 ported	252	CVexxCountdownLinkEvent::ParseProperty	ParseProperty__23CVexxCountdownLinkEventFR15CTextFileParser	src/files/links.cpp
 ported	72	CVexxConstraintLinkEvent::CVexxConstraintLinkEvent	__ct__24CVexxConstraintLinkEventFv	src/files/links.cpp
@@ -245,8 +245,8 @@ ported	228	CEmbarkationLinkCause::ParseProperty	ParseProperty__21CEmbarkationLin
 ported	220	CEmbarkationLinkCause::ConditionIsTrue	ConditionIsTrue__21CEmbarkationLinkCauseCFPC6CActorPC6CActorPCv	src/game/link_runner.cpp
 ported	228	CActorSpawnedLinkCause::ParseProperty	ParseProperty__22CActorSpawnedLinkCauseFR15CTextFileParser	src/files/links.cpp
 ported	240	CActorSpawnedLinkCause::ConditionIsTrue	ConditionIsTrue__22CActorSpawnedLinkCauseCFPC6CActorPC6CActorPCv	src/game/link_runner.cpp
-missing	228	CDropLinkCause::ParseProperty	ParseProperty__14CDropLinkCauseFR15CTextFileParser	somebody dropped it (Dropped, 4 uses): nobody sends it, because carrying is missing
-missing	212	CDropLinkCause::ConditionIsTrue	ConditionIsTrue__14CDropLinkCauseCFPC6CActorPC6CActorPCv	somebody dropped it (Dropped, 4 uses): nobody sends it, because carrying is missing
+ported	228	CDropLinkCause::ParseProperty	ParseProperty__14CDropLinkCauseFR15CTextFileParser	
+ported	212	CDropLinkCause::ConditionIsTrue	ConditionIsTrue__14CDropLinkCauseCFPC6CActorPC6CActorPCv	
 ported	40	CCounterValueLinkCause::Make	Make__22CCounterValueLinkCauseFv	src/files/links.cpp
 ported	40	CTimeLinkCause::Make	Make__14CTimeLinkCauseFv	src/files/links.cpp
 missing	40	CTimeOfDayLinkCause::Make	Make__19CTimeOfDayLinkCauseFv	the time of day is exactly `D`, `H`, `M` (Tod, 1 use): nobody sends it
@@ -267,8 +267,8 @@ ported	40	CRegionEntryOrExitLinkCause::Make	Make__27CRegionEntryOrExitLinkCauseF
 ported	40	CEmbarkationLinkCause::Make	Make__21CEmbarkationLinkCauseFv	src/files/links.cpp
 ported	40	CFocusLinkCause::Make	Make__15CFocusLinkCauseFv	src/files/links.cpp
 ported	40	CActorSpawnedLinkCause::Make	Make__22CActorSpawnedLinkCauseFv	src/files/links.cpp
-missing	44	CDropLinkCause::MakeForBeingDropped	MakeForBeingDropped__14CDropLinkCauseFv	somebody dropped it (Dropped, 4 uses): nobody sends it, because carrying is missing
-missing	44	CDropLinkCause::MakeForDropping	MakeForDropping__14CDropLinkCauseFv	somebody dropped it (Dropped, 4 uses): nobody sends it, because carrying is missing
+ported	44	CDropLinkCause::MakeForBeingDropped	MakeForBeingDropped__14CDropLinkCauseFv	
+ported	44	CDropLinkCause::MakeForDropping	MakeForDropping__14CDropLinkCauseFv	
 ported	40	CKeySequenceLinkCause::Make	Make__21CKeySequenceLinkCauseFv	src/files/links.cpp
 ported	40	CPlatformLinkCause::Make	Make__18CPlatformLinkCauseFv	src/files/links.cpp
 missing	40	CSoundLinkCause::Make	Make__15CSoundLinkCauseFv	a sound is over (Sound, 5 uses): nobody sends it
@@ -321,7 +321,7 @@ ported	68	CFocusLinkCause::CFocusLinkCause	__ct__15CFocusLinkCauseFv	src/files/l
 ported	104	CFocusLinkCause::ParseProperty	ParseProperty__15CFocusLinkCauseFR15CTextFileParser	src/files/links.cpp
 ported	88	CFocusLinkCause::ConditionIsTrue	ConditionIsTrue__15CFocusLinkCauseCFPC6CActorPC6CActorPCv	src/game/level_menus.cpp
 ported	84	CActorSpawnedLinkCause::CActorSpawnedLinkCause	__ct__22CActorSpawnedLinkCauseFv	src/files/links.cpp
-missing	92	CDropLinkCause::CDropLinkCause	__ct__14CDropLinkCauseFi	somebody dropped it (Dropped, 4 uses): nobody sends it, because carrying is missing
+ported	92	CDropLinkCause::CDropLinkCause	__ct__14CDropLinkCauseFi	
 ported	68	CKeySequenceLinkCause::CKeySequenceLinkCause	__ct__21CKeySequenceLinkCauseFv	src/files/links.cpp
 ported	128	CKeySequenceLinkCause::ParseProperty	ParseProperty__21CKeySequenceLinkCauseFR15CTextFileParser	src/files/links.cpp
 small	8	CKeySequenceLinkCause::ConditionIsTrue	ConditionIsTrue__21CKeySequenceLinkCauseCFPC6CActorPC6CActorPCv	
@@ -511,7 +511,7 @@ ported	40	CMemoryUnitLinkEvent::Make	Make__20CMemoryUnitLinkEventFv	src/files/li
 ported	40	CLanguageLinkEvent::Make	Make__18CLanguageLinkEventFv	src/files/links.cpp
 ported	40	CLinkEventToSetSoundMode::Make	Make__24CLinkEventToSetSoundModeFv	src/files/links.cpp
 ported	40	CLinkEventMorphExpression::Make	Make__25CLinkEventMorphExpressionFv	src/files/links.cpp
-missing	40	CFollowingParticlesLinkEvent::Make	Make__28CFollowingParticlesLinkEventFv	ParR (42 uses): ends the effects that follow an object
+ported	40	CFollowingParticlesLinkEvent::Make	Make__28CFollowingParticlesLinkEventFv	
 ported	84	CLinkEventToCallFunction::CLinkEventToCallFunction	__ct__24CLinkEventToCallFunctionFM6CActorFPCvPv_v	src/files/links.cpp
 ported	84	CLinkEventToCallFunction::CLinkEventToCallFunction	__ct__24CLinkEventToCallFunctionFM6CActorFPCvPvf_v	src/files/links.cpp
 small	28	CLinkEventToCallFunction::Initialize	Initialize__24CLinkEventToCallFunctionFv	
@@ -698,9 +698,9 @@ ported	148	CLinkEventMorphExpression::CLinkEventMorphExpression	__ct__25CLinkEve
 unneeded	76	CTextLinkEvent::CTextLinkEvent	__ct__14CTextLinkEventFv	no level uses it (docs/notes/links.md)
 unneeded	120	CTextLinkEvent::Apply	Apply__14CTextLinkEventCFP6CActorP6CActorP6CActor	no level uses it (docs/notes/links.md)
 unneeded	128	CTextLinkEvent::ParseProperty	ParseProperty__14CTextLinkEventFR15CTextFileParser	no level uses it (docs/notes/links.md)
-missing	68	CFollowingParticlesLinkEvent::CFollowingParticlesLinkEvent	__ct__28CFollowingParticlesLinkEventFv	ParR (42 uses): ends the effects that follow an object
-missing	48	CFollowingParticlesLinkEvent::Apply	Apply__28CFollowingParticlesLinkEventCFP6CActorP6CActorP6CActor	ParR (42 uses): ends the effects that follow an object
-missing	92	CFollowingParticlesLinkEvent::ParseProperty	ParseProperty__28CFollowingParticlesLinkEventFR15CTextFileParser	ParR (42 uses): ends the effects that follow an object
+ported	68	CFollowingParticlesLinkEvent::CFollowingParticlesLinkEvent	__ct__28CFollowingParticlesLinkEventFv	
+ported	48	CFollowingParticlesLinkEvent::Apply	Apply__28CFollowingParticlesLinkEventCFP6CActorP6CActorP6CActor	
+ported	92	CFollowingParticlesLinkEvent::ParseProperty	ParseProperty__28CFollowingParticlesLinkEventFR15CTextFileParser	
 generated	44	_GLOBAL__I_PredefinedLinkEvents_cpp	_GLOBAL__I_PredefinedLinkEvents_cpp	
 # TimeEvents.cpp
 ported	104	CTimeEvents::CTimeEvents	__ct__11CTimeEventsFP19CAnimationLinksList	src/game/link_runner.cpp

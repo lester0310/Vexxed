@@ -306,7 +306,7 @@ ported	1224	CPlayerObject::UpdateCameraTrackingPosition	UpdateCameraTrackingPosi
 ported	284	CPlayerObject::GetBlendedCamera	GetBlendedCamera__13CPlayerObjectFv	src/video/follow_camera.cpp
 ported	280	CPlayerObject::HandleKnocked	HandleKnocked__13CPlayerObjectFv	src/player/vexx_hurts.cpp
 ported	2564	CPlayerObject::Initialize	Initialize__13CPlayerObjectFv	src/player/vexx.cpp, vexx_settings.cpp
-partly	256	CPlayerObject::SetDrowningTimer	SetDrowningTimer__13CPlayerObjectFf	the air works; the event `jtimer` that sets or stops it is missing
+ported	256	CPlayerObject::SetDrowningTimer	SetDrowningTimer__13CPlayerObjectFf	src/player/vexx_swimming.cpp
 partly	1436	CPlayerObject::HandlePortalCrossed	HandlePortalCrossed__13CPlayerObjectFP7CPortalP6CActor	goes through (Play::GoThrough), but does not slow to 0.4 and walk on by himself; power and claws are not kept
 partly	188	CPlayerObject::RunningDownhill	RunningDownhill__13CPlayerObjectCFv	the camera does not follow the slope more slowly or higher when he runs up or down
 ported	244	CPlayerObject::GetRandomIdleTwitchAnimMode	GetRandomIdleTwitchAnimMode__13CPlayerObjectFv	src/player/vexx_animator.cpp
@@ -628,7 +628,7 @@ ported	132	CPlayerObject::StartCrushResponse	StartCrushResponse__13CPlayerObject
 ported	120	CPlayerObject::UpdateCrushResponse	UpdateCrushResponse__13CPlayerObjectFf	src/player/vexx_hurts.cpp
 partly	176	CPlayerObject::ShouldCollideWith	ShouldCollideWith__13CPlayerObjectCFRC6CActor	no small-game rule; the object that crushes him is not ignored afterwards
 ported	56	CPlayerObject::ModeAfterSkidComplete	ModeAfterSkidComplete__13CPlayerObjectFv	src/player/vexx.cpp
-partly	40	CPlayerObject::PauseDrowningTimer	PauseDrowningTimer__13CPlayerObjectFi	the air works; the event `jtimer` that sets or stops it is missing
+ported	40	CPlayerObject::PauseDrowningTimer	PauseDrowningTimer__13CPlayerObjectFi	src/player/vexx_swimming.cpp
 ported	72	CPlayerObject::HandleImpendingPortalCrossing	HandleImpendingPortalCrossing__13CPlayerObjectFP7CPortal	src/player/play.cpp, src/game/portals.cpp
 partly	172	CPlayerObject::RunningUphill	RunningUphill__13CPlayerObjectCFv	the camera does not follow the slope more slowly or higher when he runs up or down
 ported	40	CPlayerObject::TwitchIdleAnimsOn	TwitchIdleAnimsOn__13CPlayerObjectFv	src/player/vexx_animator.cpp

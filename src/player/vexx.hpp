@@ -198,6 +198,9 @@ public:
   float HorizontalSpeed() const;
   Vector Ahead() const; // where he looks, also up or down
   bool IsAtSurface() const { return action == Action::SurfaceIdle || action == Action::SurfaceSwim; }
+  // CVexxTimerLinkEvent, for his air: 0 sets the time to `seconds`, 1 to nothing, 2 adds, 3 takes away, 4 at least, 5 at most, 6 stops the
+  // clock, 7 lets it go on.
+  void ChangeAir(int action, float seconds);
   // How long his air lasts until it hurts him, and how long it was at first, in seconds; nothing above the water
   std::optional<std::array<float, 2>> AirLeft() const;
   bool IsUnderWater() const { return action >= Action::WaterIdle && action <= Action::WaterSwimDown; }
@@ -460,6 +463,8 @@ private:
   bool m_swimHeld = false;
   float m_bobAngle = 0;
   float m_airTime = 0;          // under water, since he dived or was last hurt
+  bool m_airStands = false;     // the clock does not go on
+  float m_airWhole = 0;         // the time that a link has set, or 0
   int m_airHits = 0;            // how often he was hurt because he had no air
   float m_unhurtable = 0;       // seconds
   bool m_isProtected = false;   // by a link

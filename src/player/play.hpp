@@ -59,6 +59,7 @@ public:
   bool TakeDeath() { return std::exchange(m_hasDied, false); }
   void Push(const Vector& speed) { m_vexx.Push(speed); }
   void BounceBack(const std::optional<Vector>& from) { m_vexx.BounceBack(from); }
+  void ChangeAir(int change, float seconds) { m_vexx.ChangeAir(change, seconds); }
   void LockAirControl(float seconds) { m_vexx.LockAirControl(seconds); }
   // Something holds him, or lets him go. Then he is slow, until he has turned the stick often enough.
   void Hold(bool isHeld);

@@ -219,18 +219,42 @@ void Vexx::UseAir() {
     m_airTime = 0;
     return;
   }
-  m_airTime += kStep;
+  m_airTime += m_airStands ? 0 : kStep;
   if (m_airTime < AirTime())
     return;
-  m_airTime = 0;
+  m_airTime = m_airWhole = 0;
   ++m_airHits;
   if (--health <= 0)
     Change(Action::Drown);
 }
 
+void Vexx::ChangeAir(int change, float seconds) {
+  const float left = AirTime() - m_airTime;
+  float next = left;
+  switch (change) {
+  case 0: next = seconds; break;
+  case 1: next = 0; break;
+  case 2: next = left + seconds; break;
+  case 3: next = std::max(left - seconds, 0.0001f); break;
+  case 4: next = std::max(left, seconds); break;
+  case 5: next = std::min(left, seconds); break;
+  case 6: m_airStands = true; return;
+  case 7: m_airStands = false; return;
+  default: return;
+  }
+  if (!IsUnderWater()) // SetDrowningTimer
+    return;
+  constexpr float kUsual = 32;
+  next = next <= 0 ? kUsual : next;
+  m_airWhole = std::max(AirTime(), next);
+  m_airTime = m_airWhole - next;
+}
+
 float Vexx::AirTime() const {
   constexpr float kAirTime = 32, kShortest = 1;
   constexpr int kMostHits = 5; // after them it does not get shorter
+  if (m_airWhole > 0)
+    return m_airWhole;
   return std::max(kAirTime / static_cast<float>(1 << std::min(m_airHits, kMostHits)), kShortest);
 }
 

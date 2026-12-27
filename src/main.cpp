@@ -867,6 +867,7 @@ std::vector<PlacedSolid> LoadSolids(vexxed::GameFiles& files, const vexxed::Leve
   return placed;
 }
 
+// An animation of a creature strikes: CDamageEvent, and CJinxAttackEvent with ctype 1
 void StrikeVexx(Scene& scene, std::size_t object, const vexxed::LinkEvent& event, const vexxed::Matrix& place);
 void SpawnThing(Scene& scene, std::size_t object, const vexxed::LinkEvent& event, bool isThrown);
 vexxed::Prey VexxAsPrey(const vexxed::Vexx& vexx);
@@ -1083,6 +1084,12 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
         else if (event.kind == vexxed::EventKind::VexxConstraint) {
           if (scene.vexx)
             scene.vexx->play.Allow(event.parameters.Bits("a"), event.parameters.Bits("d"));
+        } else if (event.kind == vexxed::EventKind::VexxAirControlLock) {
+          if (scene.vexx)
+            scene.vexx->play.LockAirControl(static_cast<float>(event.parameters.Number("time")));
+        } else if (event.kind == vexxed::EventKind::VexxTimer) {
+          if (scene.vexx && event.parameters.Integer("k") == 1) // nothing in the game uses its second clock
+            scene.vexx->play.ChangeAir(event.parameters.Integer("a"), static_cast<float>(event.parameters.Number("t")));
         } else if (event.kind == vexxed::EventKind::VexxFeatures)
           ChangeFeatures(scene, event.parameters.Bits("a"));
         else if (event.kind == vexxed::EventKind::Mesh)
@@ -1942,7 +1949,20 @@ void UpdateThings(Scene& scene, float passed) {
   }
 }
 
-// An animation of a creature strikes: CDamageEvent, and CJinxAttackEvent with ctype 1
+// CPlayerAttack::ApplyCreatureAttack: he is hurt, and the links of the creature make the sparks for that.
+void HurtByCreature(Scene& scene, std::size_t object, float damage, const std::optional<vexxed::Vector>& thrown) {
+  auto& play = scene.vexx->play;
+  const float before = play.Get().health;
+  play.Hurt(scene.vexx->settings, scene.reactions->Links().Get(object).position, damage, thrown);
+  vexxed::LinkTrigger trigger;
+  trigger.kind = vexxed::CauseKind::HitByCreature;
+  trigger.other = scene.links->objects[scene.vexxEffects->object].id;
+  constexpr std::uint32_t kDamage = 1, kNoDamage = 2;
+  trigger.bits = play.Get().health < before ? kDamage : kNoDamage;
+  trigger.number = 1; // CPlayerAttack::kDefaultAttack
+  scene.reactions->Tell(object, trigger);
+}
+
 void StrikeVexx(Scene& scene, std::size_t object, const vexxed::LinkEvent& event, const vexxed::Matrix& place) {
   if (!scene.creatures || !scene.vexx)
     return;
@@ -1967,7 +1987,7 @@ void StrikeVexx(Scene& scene, std::size_t object, const vexxed::LinkEvent& event
     const float x = vexx.position[0] - from[0], z = vexx.position[2] - from[2], length = std::max(std::hypot(x, z), 0.01f);
     thrown = vexxed::Vector{x / length * settings.throwsBack, settings.throwsUp, z / length * settings.throwsBack};
   }
-  scene.vexx->play.Hurt(scene.vexx->settings, all.Get(creature).position, damage, thrown);
+  HurtByCreature(scene, object, damage, thrown);
   all.HasHit(creature);
 }
 
@@ -2223,7 +2243,7 @@ void UpdateCreatures(Scene& scene, float passed, bool isJumpHeld) {
     case Kind::Seizes: break; // see UpdateThings
     case Kind::Touched: break; // TODO: the cause Collided
     case Kind::Hurt:
-      play.Hurt(settings, creature.position, event.amount, event.isThrown ? std::optional(event.push) : std::nullopt);
+      HurtByCreature(scene, object, event.amount, event.isThrown ? std::optional(event.push) : std::nullopt);
       scene.vexx->isSwallowed = creature.Settings().species == vexxed::Species::Rex;
       break;
     case Kind::Bounced:

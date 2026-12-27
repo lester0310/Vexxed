@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <map>
 #include <memory>
+#include <functional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -36,6 +37,15 @@ struct Log : LevelLinks::Output {
   void Remove(std::size_t object) override { ++removals[object]; }
   void SetMode(std::size_t, const LinkedLevel::Mode& mode) override { modes.push_back(mode.name); }
   void StartEffect(const EffectStart& start) override { effects.push_back(start); }
+  void EndFollowing(std::size_t object) override { ended.push_back(object); }
+  std::vector<std::size_t> ended;
+  std::vector<EventKind> directed;
+  std::function<void(std::size_t)> onDirect;
+  void Direct(std::size_t object, const LinkEvent& event) override {
+    directed.push_back(event.kind);
+    if (onDirect)
+      onDirect(object);
+  }
   void PlaySound(std::size_t object, const LinkEvent&) override { ++sounds[object]; }
   void StartFlash(std::size_t, const LinkEvent&) override { ++flashes; }
   std::vector<std::size_t> becoming;
@@ -73,6 +83,30 @@ struct Scene {
   }
   const LevelLinks::State& Get(std::size_t object) const { return links->Get(object); }
 };
+
+// Events that end the effects of an object, or change what Vexx can do
+static void TestSmallEvents() {
+  Scene scene;
+  scene.AddVexx();
+  scene.Add({LinkOf(Cause("Setup"), {Event("ParR", {Value("a", 0)}), Event("jacl", {Value("time", 3)}), Event("jtimer", {Value("k", 1), Value("a", 6)})})});
+  scene.Step();
+  CHECK(scene.log.ended == std::vector<std::size_t>{2});
+  CHECK((scene.log.directed == std::vector{EventKind::VexxAirControlLock, EventKind::VexxTimer}));
+}
+
+// What an event orders tells the links something at once, as when a creature hits Vexx: those that wait still go on
+static void TestAnswerDuringEvent() {
+  Scene scene;
+  scene.Add({LinkOf(Cause("Setup"), {Event("jacl", {Value("time", 3)}), Event("ParR", {Value("a", 0)})})});
+  scene.log.onDirect = [&](std::size_t object) {
+    LinkTrigger trigger;
+    trigger.kind = CauseKind::HitByCreature;
+    scene.links->Tell(object, trigger, scene.log);
+  };
+  scene.Step();
+  CHECK(scene.log.directed.size() == 1);
+  CHECK(scene.log.ended == std::vector<std::size_t>{1});
+}
 
 static void TestSetupAndNames() {
   Scene scene;
@@ -573,6 +607,8 @@ static void TestJoints() {
 }
 
 int main() {
+  TestSmallEvents();
+  TestAnswerDuringEvent();
   TestJoints();
   TestSaveWish();
   TestCarriedHour();

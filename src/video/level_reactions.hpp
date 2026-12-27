@@ -186,6 +186,7 @@ private:
   void Remove(std::size_t object) override;
   void SetMode(std::size_t object, const LinkedLevel::Mode& mode) override;
   void StartEffect(const EffectStart& start) override;
+  void EndFollowing(std::size_t object) override { EndEffects(object); }
   void PlaySound(std::size_t object, const LinkEvent& event) override;
   void StartFlash(std::size_t object, const LinkEvent& event) override;
   void Strike(std::size_t object, const LinkEvent& event) override;

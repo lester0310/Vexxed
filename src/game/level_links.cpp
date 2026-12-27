@@ -424,7 +424,7 @@ void LevelLinks::TellSaved() {
 }
 
 void LevelLinks::Update(float seconds, const Visitor* vexx, float day, Output& output) {
-  m_output = &output;
+  const OutputInUse inUse(*this, output);
   m_vexx = vexx ? *vexx : Visitor();
   m_day = day;
   if (m_updates == 0)
@@ -471,7 +471,6 @@ void LevelLinks::Update(float seconds, const Visitor* vexx, float day, Output& o
       m_output->OrderVexx(m_order);
     m_order = {};
   }
-  m_output = nullptr;
 }
 
 void LevelLinks::SetOpacity(std::size_t object, float opacity, Output& output) {
@@ -480,7 +479,7 @@ void LevelLinks::SetOpacity(std::size_t object, float opacity, Output& output) {
 }
 
 void LevelLinks::MoveCreature(std::size_t object, const Vector& position, const Vector& degrees, float height, bool isHiding, Output& output) {
-  m_output = &output;
+  const OutputInUse inUse(*this, output);
   State& state = m_objects[object].state;
   state.position = position;
   state.degrees = degrees;
@@ -488,19 +487,17 @@ void LevelLinks::MoveCreature(std::size_t object, const Vector& position, const 
   if (std::exchange(state.isHiding, isHiding) != isHiding)
     output.ShowChange(object);
   SetPlace(object);
-  m_output = nullptr;
 }
 
 void LevelLinks::Conceal(std::size_t object, bool isHidden, Output& output) {
-  m_output = &output;
+  const OutputInUse inUse(*this, output);
   State next = m_objects[object].state;
   next.hiddenFor = isHidden ? -1.0f : 0.0f;
   ChangeState(object, next);
-  m_output = nullptr;
 }
 
 void LevelLinks::Renew(std::size_t object, Output& output) {
-  m_output = &output;
+  const OutputInUse inUse(*this, output);
   Object& one = m_objects[object];
   const LinkedLevel::Object& from = m_level.objects[object];
   one.runner = LinkRunner(&from.links, &from.type->links);
@@ -522,7 +519,6 @@ void LevelLinks::Renew(std::size_t object, Output& output) {
   m_output->ShowChange(object);
   Handle(object, CauseKind::Setup);
   Work(object);
-  m_output = nullptr;
 }
 
 int LevelLinks::Counter(std::size_t object, int number) const {
@@ -536,7 +532,7 @@ void LevelLinks::SetCreatureMode(std::size_t object, std::string_view mode, Outp
   const auto found = std::find_if(modes.begin(), modes.end(), [&](const auto& one) { return SameName(one.name, mode); });
   if (found == modes.end())
     return;
-  m_output = &output;
+  const OutputInUse inUse(*this, output);
   LinkTrigger trigger;
   trigger.kind = CauseKind::ModeChange;
   trigger.previousName = std::exchange(m_objects[object].state.mode, found->name);
@@ -544,32 +540,28 @@ void LevelLinks::SetCreatureMode(std::size_t object, std::string_view mode, Outp
   m_objects[object].loop = 1;
   m_output->SetMode(object, *found);
   Handle(object, trigger);
-  m_output = nullptr;
 }
 
 void LevelLinks::Tell(std::size_t object, const LinkTrigger& trigger, Output& output) {
-  m_output = &output;
+  const OutputInUse inUse(*this, output);
   Handle(object, trigger);
-  m_output = nullptr;
 }
 
 void LevelLinks::RemoveCreature(std::size_t object, Output& output) {
-  m_output = &output;
+  const OutputInUse inUse(*this, output);
   if (!m_objects[object].state.isRemoved)
     Remove(object);
-  m_output = nullptr;
 }
 
 void LevelLinks::Animate(std::size_t object, std::string_view file, float from, float to, Output& output) {
   Object& one = m_objects[object];
   if (!one.state.IsActive())
     return;
-  m_output = &output;
+  const OutputInUse inUse(*this, output);
   one.loop += to < from ? 1 : 0;
   Host host(*this, object);
   one.runner.AdvanceAnimation(file, from, to, host);
   Work(object);
-  m_output = nullptr;
 }
 
 // CLevel::TriggerClockEvents: whenever the minute changes
@@ -999,9 +991,11 @@ static bool IsForScene(EventKind kind) {
     case EventKind::MotionBlur:
     case EventKind::RadialBlur:
     case EventKind::SuckHole:
+    case EventKind::VexxAirControlLock:
     case EventKind::VexxConstraint:
     case EventKind::VexxFeatures:
     case EventKind::VexxMessage:
+    case EventKind::VexxTimer:
     case EventKind::WaterWarp:
       return true;
     default:
@@ -1033,6 +1027,8 @@ void LevelLinks::Apply(std::size_t self, const LinkEvent& event, std::size_t tar
     return m_output->PlaySound(target, event);
   if (event.kind == EventKind::ScreenFlash)
     return m_output->StartFlash(target, event);
+  if (event.kind == EventKind::ParticlesRelease) // CFollowingParticlesLinkEvent: 0 is the only thing that it can do
+    return parameters.Integer("a") == 0 ? m_output->EndFollowing(target) : void();
   if (event.kind == EventKind::SpawnActor)
     return Spawn(self, event, target);
   if (event.kind == EventKind::History)

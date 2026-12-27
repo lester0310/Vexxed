@@ -106,6 +106,7 @@ public:
     virtual void Remove(std::size_t) {} // for ever, with its effects and sounds
     virtual void SetMode(std::size_t, const LinkedLevel::Mode&) {}
     virtual void StartEffect(const EffectStart&) {} // the target is always known
+    virtual void EndFollowing(std::size_t) {}       // the effects that belong to this object
     // The event "Play sound" for this target
     virtual void PlaySound(std::size_t, const LinkEvent&) {}
     // The event "Screen flash" for this target
@@ -573,6 +574,19 @@ private:
   std::size_t m_ground = kNone;
   Visitor m_vexx; // kNone if he is not there
   bool m_isVexxHidden = false; // by the event "Hide", until something shows him
+  // What a link orders can lead to another call from outside before the first one is over: a creature strikes with its
+  // animation, and is told that it hit Vexx. So each call leaves the output as it found it.
+  class OutputInUse {
+  public:
+    OutputInUse(LevelLinks& links, Output& output) : m_links(links), m_before(std::exchange(links.m_output, &output)) {}
+    ~OutputInUse() { m_links.m_output = m_before; }
+    OutputInUse(const OutputInUse&) = delete;
+    OutputInUse& operator=(const OutputInUse&) = delete;
+
+  private:
+    LevelLinks& m_links;
+    Output* m_before;
+  };
   Output* m_output = nullptr; // only during a function
 };
 

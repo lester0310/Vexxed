@@ -37,12 +37,12 @@ read a second time, and all were right. That is a small sample, so expect some w
 | Area | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
 | [Libraries and memory](progress/functions/libraries.tsv) |  |  |  |  | 2715 |
-| [Vexx](progress/functions/vexx.tsv) | 537 | 51 | 15 | 1 | 127 |
+| [Vexx](progress/functions/vexx.tsv) | 539 | 49 | 15 | 1 | 127 |
 | [Cameras](progress/functions/cameras.tsv) | 151 | 25 | 36 |  | 125 |
 | [Bosses](progress/functions/bosses.tsv) | 289 | 22 | 85 | 2 | 338 |
 | [Creatures](progress/functions/creatures.tsv) | 392 | 70 | 50 |  | 550 |
 | [Small games](progress/functions/small-games.tsv) | 80 | 13 | 6 | 3 | 60 |
-| [Links: what reacts to what](progress/functions/links.tsv) | 404 | 52 | 92 |  | 146 |
+| [Links: what reacts to what](progress/functions/links.tsv) | 422 | 52 | 74 |  | 146 |
 | [Collision](progress/functions/collision.tsv) | 59 | 7 |  |  | 107 |
 | [Animation and faces](progress/functions/animation.tsv) | 36 | 3 | 8 | 1 | 65 |
 | [Particles and trails](progress/functions/particles.tsv) | 419 | 24 | 16 |  | 294 |
@@ -52,7 +52,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 | [Reading the game's files](progress/functions/files.tsv) |  |  |  |  | 184 |
 | [Drawing](progress/functions/drawing.tsv) | 216 | 48 | 49 |  | 594 |
 | [Levels, objects and machines](progress/functions/levels.tsv) | 459 | 237 | 49 |  | 648 |
-| **All 10,715 functions** | 3209 | 590 | 432 | 17 | 6467 |
+| **All 10,715 functions** | 3229 | 588 | 414 | 17 | 6467 |
 
 ### Vexx
 
@@ -60,7 +60,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `PlayerObject.cpp` | 436 | 42 | 11 |  | 82 |
+| `PlayerObject.cpp` | 438 | 40 | 11 |  | 82 |
 | `PlayerAttack.cpp` | 13 | 2 |  |  | 13 |
 | `BasicPhysics.cpp` | 4 | 2 |  | 1 |  |
 | `AngularPhysics.cpp` | 5 | 1 |  |  | 1 |
@@ -139,14 +139,14 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `PredefinedLinkEvents.cpp` | 189 | 29 | 35 |  | 55 |
-| `GameEvents.cpp` | 25 | 6 | 21 |  | 9 |
+| `PredefinedLinkEvents.cpp` | 193 | 29 | 31 |  | 55 |
+| `GameEvents.cpp` | 31 | 6 | 15 |  | 9 |
 | `Calculator.cpp` | 1 | 7 | 6 |  | 3 |
-| `PredefinedLinkCauses.cpp` | 80 | 2 | 18 |  | 16 |
+| `PredefinedLinkCauses.cpp` | 85 | 2 | 13 |  | 16 |
 | `PredefinedLinkConditionals.cpp` | 30 | 3 | 4 |  | 12 |
 | `LinkEvent.cpp` | 22 | 2 | 1 |  | 11 |
-| `GameCauses.cpp` | 9 | 1 | 3 |  | 4 |
 | `GameConditionals.cpp` |  |  | 3 |  |  |
+| `GameCauses.cpp` | 12 | 1 |  |  | 4 |
 | `Counters.cpp` | 2 | 2 |  |  |  |
 | `Link.cpp` | 8 |  | 1 |  | 4 |
 

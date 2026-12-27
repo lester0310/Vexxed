@@ -134,23 +134,20 @@ Notes: [creatures](notes/creatures.md), [generators](notes/generators.md)
 | What | | Missing |
 |---|---|---|
 | Reading and running links, with delays and repeats | 🟡 | `Entered` and `Exited` also come from other objects, `Collided` from Vexx, claw fire and what flies or rolls. Objects that only links or paths move do not collide |
-| Causes: 39 of 42 kinds | 🟡 | `Contr` (2 uses), `Sound` (5), `Tod` (1). Nobody sends `JCHit` (6), `Dropped` (4) and the values of `Level.` for portals and for levels in front |
+| Causes: 39 of 42 kinds | 🟡 | `Contr` (2 uses), `Sound` (5), `Tod` (1). Nobody sends the values of `Level.` for portals and for levels in front |
 | Conditions: 8 of 10 kinds | 🟡 | `lc_level` (4), `lc_vsc` (3) |
-| Events: 73 of 85 kinds | 🟡 | The 12 kinds below, together 118 of 44,538 uses. The links of `admin` do not run. `Damage` does not reach creatures |
+| Events: 76 of 85 kinds | 🟡 | The 9 kinds below, together 70 of 44,538 uses. The links of `admin` do not run. `Damage` does not reach creatures |
 
 "Kinds" are those on the disc that the GameCube game knows. A kind counts as soon as the port does something with it; some do not have
 every setting yet, see [links](notes/links.md).
 
 | Event without code | Uses | What it does |
 |---|---:|---|
-| `ParR` | 42 | Ends the effects of an object |
 | `jnote` | 32 | Sets one of four marks of Vexx |
 | `Snd` | 20 | Volume of kinds of sounds |
 | `jlvl` | 6 | 1: all worlds begin anew; 2 and 4: automatic portals off and on; 8: takes the worlds out of memory |
 | `jimpulse` | 4 | Pushes the source forward |
-| `jtimer` | 4 | The time under water |
 | `Mat` | 4 | Changes a material |
-| `jacl` | 2 | Vexx cannot be steered in the air |
 | `jcmd`, `jlspawn`, `PlayPG`, `Shadow` | 1 each | Walk to a place, make an object on the next visit, play a performance, limits of shadows |
 
 `MorphExpr` works for animations and when a level starts it for Vexx. No level does it for another object. `PostSH` draws nothing in the original for the GameCube.
@@ -214,7 +211,7 @@ Notes: [facial expressions](notes/facial-expressions.md)
 | Particle effects and their formulas | 🟡 | The links of 42 particles are read but never run: dust and splashes under his feet, drips, damage, sounds. Hot air that bends the picture (17 particles) |
 | Trails | ✅ | |
 | Lightning | 🟡 | Side branches |
-| Ending the effects of an object (`ParR`) | ⬜ | 42 uses |
+| Ending the effects of an object (`ParR`) | ✅ | 42 uses, most of them lamps that change with the hour |
 
 Notes: [particles](notes/particles.md)
 
