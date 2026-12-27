@@ -17,11 +17,12 @@ public:
   struct Level {
     const SolidWorld& solids;
     std::function<bool(std::size_t tile)> isThere;
-    std::function<void(std::size_t tile)> leave; // a shadow leaves it
+    std::function<void(std::size_t tile)> leave; // a shadow leaves it, or somebody touches its side
   };
   struct Footing {
     std::size_t tile = kNone;   // the number of the one below him, in `Tiles`
     std::size_t ground = kNone; // the one on which he stands
+    std::size_t beside = kNone; // the one whose side he touches
   };
   struct Shadow : MiniGame::Shadow, Footing {
     std::size_t goal = kNone, before = kNone; // tiles
@@ -53,6 +54,7 @@ private:
   std::size_t FindNearest(const Vector& position, const Level& level) const;
   std::size_t FindNext(const Shadow& shadow, const Level& level, bool& jumps) const;
   void Follow(Player& player, Footing& footing, const Vexx& body);
+  void TouchSides(const Level& level, Footing& footing, const Vexx& body) const;
   std::optional<Vector> Return(const Level& level);
   void Think(Shadow& shadow, const Level& level);
   void JumpTo(Shadow& shadow, std::size_t tile);

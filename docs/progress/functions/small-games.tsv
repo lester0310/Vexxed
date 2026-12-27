@@ -52,7 +52,7 @@ ported	40	MiniGame::CFallAwayGameReferee::SpawnAI	SpawnAI__Q28MiniGame20CFallAwa
 missing	80	MiniGame::CFallAwayGameReferee::ResetPlatforms	ResetPlatforms__Q38MiniGame20CFallAwayGameReferee14CFallAwayArenaFv	shows all tiles again when the round is over
 ported	76	MiniGame::CFallAwayGameReferee::CFallAwayGameReferee	__ct__Q38MiniGame20CFallAwayGameReferee17CFallAwayPlatformFPCcPCcPCc	src/game/tile_game.cpp
 generated	48	MiniGame::CFallAwayGameReferee::~CFallAwayGameReferee	__dt__Q38MiniGame20CFallAwayGameReferee17CFallAwayPlatformFv	
-missing	184	MiniGame::CFallAwayGameReferee::HandleCollisionFromActor	HandleCollisionFromActor__Q38MiniGame20CFallAwayGameReferee17CFallAwayPlatformFR6CActorRC10CCollision	a tile falls, without a point, when somebody touches it from the side (less than 0.3 in height)
+ported	184	MiniGame::CFallAwayGameReferee::HandleCollisionFromActor	HandleCollisionFromActor__Q38MiniGame20CFallAwayGameReferee17CFallAwayPlatformFR6CActorRC10CCollision	src/game/tile_game.cpp: TouchSides
 partly	184	MiniGame::CFallAwayGameReferee::HandlePassengerDisembarks	HandlePassengerDisembarks__Q38MiniGame20CFallAwayGameReferee17CFallAwayPlatformFP6CActor	tile_game.cpp Follow gives the point; a tile kept free for who comes back is only for the moment of the return
 partly	60	MiniGame::CFallAwayGameReferee::HandlePassengerEmbarks	HandlePassengerEmbarks__Q38MiniGame20CFallAwayGameReferee17CFallAwayPlatformFP6CActor	tile_game.cpp: a tile is not kept for a player until he lands on it
 unchecked	60	MiniGame::CTriggeredPlatform::CTriggeredPlatform	__ct__Q28MiniGame18CTriggeredPlatformFPCcPCcPCc	open: whether an arena has a `TriggeredPlatform`; after a touch from the side, players fall through it
@@ -60,7 +60,7 @@ generated	48	MiniGame::CTriggeredPlatform::~CTriggeredPlatform	__dt__Q28MiniGame
 unchecked	120	MiniGame::CTriggeredPlatform::HandleCollisionFromActor	HandleCollisionFromActor__Q28MiniGame18CTriggeredPlatformFR6CActorRC10CCollision	open: whether an arena has a `TriggeredPlatform`; after a touch from the side, players fall through it
 generated	44	_GLOBAL__I_FallAwayGameReferee_cpp	_GLOBAL__I_FallAwayGameReferee_cpp	
 # JinxedMiniGameAI.cpp
-missing	252	MiniGame::CJinxedMiniGameAI::GetUpFromStun	GetUpFromStun__Q28MiniGame17CJinxedMiniGameAIFv	a shadow that lies on the ground gets up early by striking (chance 1 of 30 a frame, after 0.45 s)
+ported	252	MiniGame::CJinxedMiniGameAI::GetUpFromStun	GetUpFromStun__Q28MiniGame17CJinxedMiniGameAIFv	src/game/ring_game.cpp: Step; player/vexx_hurts.cpp: KickOutOfBlow
 generated	40	__sinit_JinxedMiniGameAI_cpp	__sinit_JinxedMiniGameAI_cpp	
 generated	48	MiniGame::CJinxedMiniGameAI::~CJinxedMiniGameAI	__dt__Q28MiniGame17CJinxedMiniGameAIFv	
 ported	56	MiniGame::CJinxedMiniGameAI::Setup	Setup__Q28MiniGame17CJinxedMiniGameAIFv	src/game/mini_game.cpp

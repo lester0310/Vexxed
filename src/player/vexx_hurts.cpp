@@ -135,6 +135,13 @@ bool Vexx::JumpOutOfBlow(const VexxSettings& settings) {
   return true;
 }
 
+bool Vexx::CanKickOutOfBlow() const {
+  constexpr float kShortest = 0.45f;
+  return action >= Action::Flinch && action <= Action::GetUp && m_actionTime > kShortest;
+}
+
+void Vexx::KickOutOfBlow(const VexxSettings& settings) { StartInAir(Action::FlareKick, settings.kickSpeed); }
+
 void Vexx::TakeDamage(const VexxSettings& settings, const Vector& source, float damage, const std::optional<Vector>& thrown) {
   health -= std::ceil(damage);
   m_unhurtable = settings.unhurtableTime;

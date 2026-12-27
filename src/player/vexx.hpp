@@ -102,6 +102,9 @@ public:
   void Hurt(const VexxSettings& settings, const Vector& source, float damage, const std::optional<Vector>& thrown = std::nullopt);
   // The same in the small games: it costs no health, and the next blow counts at once.
   void Knock(const VexxSettings& settings, const Vector& source, const std::optional<Vector>& thrown = std::nullopt);
+  // A shadow in a small game gets out of a blow with a kick, wherever it lies, once it has felt it for this long: GetUpFromStun
+  bool CanKickOutOfBlow() const;
+  void KickOutOfBlow(const VexxSettings& settings);
   enum class Grip { Hangs, PickedUp, Punched };
   void HangAt(const Vector& place, Grip grip = Grip::Hangs); // as long as this is called; then he falls
   // Fire and falls, see HarmKind. `chance`: from 0 to 1. False: nothing happened to him

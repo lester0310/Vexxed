@@ -481,6 +481,9 @@ void RingGame::Step(const VexxSettings& settings, const Level& level, const Vexx
       continue; // far below
     VexxControls controls;
     if (ShowsPoints() && shadow.outFor < 0) {
+      constexpr int kFrames = 30; // one chance in so many
+      if (shadow.body.CanKickOutOfBlow() && std::uniform_int_distribution<int>(1, kFrames)(m_random) == 1)
+        shadow.body.KickOutOfBlow(settings);
       Think(shadow, vexx);
       controls = PressButtons(shadow);
     }

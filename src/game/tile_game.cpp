@@ -1,6 +1,7 @@
 #include "tile_game.hpp"
 
 #include "files/matrix.hpp"
+#include "player/vexx_body.hpp"
 
 #include <algorithm>
 #include <array>
@@ -176,6 +177,20 @@ void TileGame::Follow(Player& player, Footing& footing, const Vexx& body) {
   footing.ground = ground;
 }
 
+// CFallAwayPlatform::HandleCollisionFromActor: whoever falls past a tile and touches its side takes it with him, without a point.
+void TileGame::TouchSides(const Level& level, Footing& footing, const Vexx& body) const {
+  constexpr float kReach = 1 + vexx_body::kRadius + 0.02f, kLevel = 0.3f;
+  const auto touches = [&](const Tile& tile) {
+    const Vector way = body.position - tile.position;
+    return std::fabs(way[0]) < kReach && std::fabs(way[2]) < kReach && std::fabs(way[1]) < kLevel && level.isThere(tile.object);
+  };
+  const auto found = std::find_if(m_tiles.begin(), m_tiles.end(), touches);
+  const std::size_t now = found == m_tiles.end() ? kNone : static_cast<std::size_t>(found - m_tiles.begin());
+  if (now != kNone && now != footing.beside)
+    level.leave(found->object);
+  footing.beside = now;
+}
+
 // Above a tile that nobody uses. Nothing if there is none now
 std::optional<Vector> TileGame::Return(const Level& level) {
   const auto found = std::find_if(m_tiles.begin(), m_tiles.end(), [&](const Tile& tile) { return tile.users == 0 && level.isThere(tile.object); });
@@ -189,6 +204,9 @@ void TileGame::Step(const VexxSettings& settings, const Level& level, const Vexx
   for (Tile& tile : m_tiles)
     tile.users = 0;
   Follow(m_vexx, m_footing, vexx);
+  TouchSides(level, m_footing, vexx);
+  for (Shadow& shadow : m_shadows)
+    TouchSides(level, shadow, shadow.body);
   for (Shadow& shadow : m_shadows)
     if (const std::size_t before = shadow.ground; Follow(shadow, shadow, shadow.body), before != kNone && shadow.ground != before && ShowsPoints())
       level.leave(m_tiles[before].object);

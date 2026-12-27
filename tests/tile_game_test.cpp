@@ -135,7 +135,22 @@ static void TestFalling() {
   CHECK(place && std::fabs((*place)[1] - 5) < 0.01f);
 }
 
+// Who falls past a tile takes it with him, once and without a point.
+static void TestSide() {
+  Field field;
+  auto game = TileGame::Find(field.level, 0);
+  game->Hear("RoundStart");
+  field.vexx.position = {-1.2f, 1.5f, 6}; // beside the edge of the field
+  field.vexx.onGround = false;
+  field.Update(*game, 0.05f);
+  CHECK(field.left == 0);
+  field.vexx.position[1] = 0.1f;
+  field.Update(*game, 0.05f);
+  CHECK(field.left == 1 && field.away[3] > 0 && game->Points().points == 0);
+}
+
 int main() {
+  TestSide();
   TestShadows();
   TestRound();
   TestFalling();

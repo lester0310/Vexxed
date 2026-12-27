@@ -37,9 +37,9 @@ partly	788	CActor::HandleCollisionFromActor	HandleCollisionFromActor__6CActorFR6
 ported	276	CActor::XAxisInWorld	XAxisInWorld__6CActorCFv	files/matrix.hpp, level_links.cpp SetPlace
 ported	276	CActor::YAxisInWorld	YAxisInWorld__6CActorCFv	files/matrix.hpp, level_links.cpp SetPlace
 ported	276	CActor::ZAxisInWorld	ZAxisInWorld__6CActorCFv	files/matrix.hpp, level_links.cpp SetPlace
-missing	1832	CActor::Nudge	Nudge__6CActorFR6CActorRC10CCollisioni	objects do not push each other out of the way; only Vexx is pushed out of solid things
+partly	1832	CActor::Nudge	Nudge__6CActorFR6CActorRC10CCollisioni	Vexx is pushed out of solid things and kicks balls (kicked_balls.cpp); loose objects do not push each other
 partly	2300	CActor::ResolveCollisionToSpinningObject	ResolveCollisionToSpinningObject__6CActorFR6CActorR6CActorRC7vector3RC7vector3i	game/tilting.cpp Tilter::Hit: only Vexx who lands on it, not a push from the side or by creatures
-missing	1976	CActor::ResolveCollisionFromSpinningObject	ResolveCollisionFromSpinningObject__6CActorFR6CActorR6CActorRC7vector3RC7vector3i	turning objects push others away from their side
+partly	1976	CActor::ResolveCollisionFromSpinningObject	ResolveCollisionFromSpinningObject__6CActorFR6CActorR6CActorRC7vector3RC7vector3i	Vexx only loses the speed that goes into the object (his elasticity is 0), as in the port; other loose objects do not bounce off turning ones
 partly	196	CActor::BounceBack	BounceBack__6CActorFR6CActorRC10CCollision	pickups.cpp Fly and Roll: loose things only; no pushes by regions, no friction of the ground
 ported	300	CActor::HandleEntryByActor	HandleEntryByActor__6CActorFR6CActor	level_links.cpp UpdateRegions, UpdateVisits; for all objects that ask for it
 partly	188	CActor::UseStep	UseStep__6CActorFi	vexx.cpp and creature.cpp walk with steps and slopes; objects moved by links go through walls
@@ -51,7 +51,7 @@ partly	300	CActor::Move	Move__6CActorFR18CCollisionSubspace	vexx.cpp and creatur
 partly	2408	CActor::Move	Move__6CActorFRC7vector3R10CCollisionR18CCollisionResponseP18CCollisionSubspace	vexx.cpp and creature.cpp walk with steps and slopes; objects moved by links go through walls
 partly	600	CActor::GetShoved	GetShoved__6CActorFRC7vector3P6CActorPC7vector3	main.cpp: only Vexx is shoved and crushed (Vexx::Shove), not creatures and objects
 partly	6652	CActor::Turn	Turn__6CActorFPC10quaternionPC7radian3P18CCollisionSubspaceiP10CCollisionPi	level_machines.cpp, platform.cpp; Vexx turns with it, but nothing stops an object that turns into something
-missing	1472	CActor::Scale	Scale__6CActorFRC7vector3iP10CCollision	an object that grows pushes away what is near; in the port only its size changes
+partly	1472	CActor::Scale	Scale__6CActorFRC7vector3iP10CCollision	the size changes, and Vexx is pushed out like out of all solid things; other objects are not
 partly	1576	CActor::CheckForSpecialRegionConsiderations	CheckForSpecialRegionConsiderations__6CActorFRC7vector3PCPC6CActorPCPC6CActor	vexx_swimming.cpp, creature.cpp; other objects do not float, sink or make splashes in water
 partly	532	EstimateDepth	EstimateDepth__FRC7vector3PCPC6CActorPCPC6CActor	vexx_swimming.cpp, creature.cpp; other objects do not float, sink or make splashes in water
 ported	1200	CActor::CheckRegions	CheckRegions__6CActorFR18CCollisionSubspace	level_links.cpp UpdateRegions, UpdateVisits; for all objects that ask for it
@@ -217,7 +217,7 @@ ported	116	CActor::SetRendered	SetRendered__6CActorFi	game/level_links.cpp
 replaced	44	__tcf_0_Actor_cpp	__tcf_0_Actor_cpp	std containers and the port's own drawing order
 partly	256	CActor::FindClosestBlockingCollisionFromSphere	FindClosestBlockingCollisionFromSphere__6CActorCFR10CCollisionRC7vector3RC7vector3f	pickups.cpp, creatures: balls only; boxes and cylinders of objects are not solid
 partly	260	CActor::FindClosestBlockingCollisionFromSphere	FindClosestBlockingCollisionFromSphere__6CActorCFR10CCollisionRC7vector3RC7vector3fUi	pickups.cpp, creatures: balls only; boxes and cylinders of objects are not solid
-missing	176	CActor::HandleScaleCollisions	HandleScaleCollisions__6CActorFRC7vector3iPC6CActor	an object that grows pushes away what is near; in the port only its size changes
+partly	176	CActor::HandleScaleCollisions	HandleScaleCollisions__6CActorFRC7vector3iPC6CActor	Vexx is pushed out; other objects are not
 partly	264	CActor::ClosestPartWhichIntersectsSphere	ClosestPartWhichIntersectsSphere__6CActorCFR7vector3RC7vector3fUi	pickups.cpp, creatures: balls only; boxes and cylinders of objects are not solid
 small	32	CActor::SendMessageTo	SendMessageTo__6CActorFP6CActoriPCvPCv	
 replaced	72	CActor::SendMessageFrom	SendMessageFrom__6CActorFP6CActorP6CActoriPCvPCv	members of LevelLinks and of the level
@@ -843,7 +843,7 @@ ported	68	CGame::HistoryItemValue	HistoryItemValue__5CGameFUi	level_links.cpp, f
 ported	72	CGame::TotalSavedHistoryItems	TotalSavedHistoryItems__5CGameFv	level_links.cpp, files/saved_values.cpp
 ported	260	CGame::TriggerLinks	TriggerLinks__5CGameFsP6CActorPCv	game/level_links.cpp TriggerBy, HandleForAll
 ported	256	CGame::TriggerHistoryLinksInLevels	TriggerHistoryLinksInLevels__5CGameFUiiP6CLevel	level_links.cpp, files/saved_values.cpp
-missing	140	CGame::TriggerAllUniversalSoundLinks	TriggerAllUniversalSoundLinks__5CGameFv	links that start with any sound that plays (cause Sound, 5 uses)
+ported	140	CGame::TriggerAllUniversalSoundLinks	TriggerAllUniversalSoundLinks__5CGameFv	level_links.cpp: EndSound
 small	8	CGame::ShouldActorUpdate	ShouldActorUpdate__5CGameFP6CLevelP6CActor	
 partly	216	CGame::PushPendingLevel	PushPendingLevel__5CGameFPCcii	main.cpp, menus.cpp; only menus lie on top of a level; an interior replaces the world instead of lying on it
 partly	36	CGame::ClearPendingLevels	ClearPendingLevels__5CGameFv	main.cpp, menus.cpp; only menus lie on top of a level; an interior replaces the world instead of lying on it
@@ -1456,6 +1456,6 @@ generated	104	CWaterActor::~CWaterActor	__dt__11CWaterActorFv
 ported	104	CWaterActor::ParseProperty	ParseProperty__11CWaterActorFR15CTextFileParser	src/game/water_surface.cpp and files/level.cpp
 # WindShip.cpp
 generated	40	__sinit_WindShip_cpp	__sinit_WindShip_cpp	
-missing	144	CWindShip::Update	Update__9CWindShipFf	the ship in world6 goes up to 3 times as fast while a button is held
-missing	92	CWindShip::Make	Make__9CWindShipFPCcPCcPCc	the ship in world6 goes up to 3 times as fast while a button is held
+ported	144	CWindShip::Update	Update__9CWindShipFf	game/level_links.cpp: UpdateObject
+replaced	92	CWindShip::Make	Make__9CWindShipFPCcPCcPCc	an object like all others, see UpdateObject in game/level_links.cpp
 generated	44	_GLOBAL__I_WindShip_cpp	_GLOBAL__I_WindShip_cpp	
