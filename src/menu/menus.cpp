@@ -55,6 +55,11 @@ void Menus::Open(const std::string& level) {
   Load(CleanFileName(level), "");
 }
 
+void Menus::AskLanguage(const std::string& afterwards) {
+  m_afterLanguage = afterwards;
+  Open(kLanguageMenu);
+}
+
 void Menus::LeaveWorldFor(const std::string& level) {
   CloseAll();
   Open(level);
@@ -64,6 +69,12 @@ void Menus::LeaveWorldFor(const std::string& level) {
 
 void Menus::Load(const std::string& level, const std::string& entrance) {
   std::string error;
+  if (level == kEnhancements) {
+    m_enhancements = EnhancementsPage::Load(m_files, m_sounds, language, error);
+    if (!(m_isEnhancing = m_enhancements != nullptr))
+      std::fprintf(stderr, "WARNING: The enhancements cannot be shown: %s\n", error.c_str());
+    return;
+  }
   const auto read = [&](const std::string& name, std::string& message) { return m_files.Read(name, message); };
   const auto links = LinkedLevel::Load(level, read, error);
   if (!links) {
@@ -74,11 +85,14 @@ void Menus::Load(const std::string& level, const std::string& entrance) {
     m_wanted = World{level, entrance};
     return;
   }
+  if (level == kOptionsMenu)
+    m_afterLanguage.clear(); // from now on, the choice of a language leads back to here
   MenuScreen::Host host;
   host.changeLevels = [this](MenuScreen& screen, const LevelLinks::LevelChange& change) { m_requests.push_back({&screen, change}); };
   host.playMovie = [this](MenuScreen& screen, const std::string& name, float volume) { PlayMovie(&screen, name, volume); };
   host.useMemoryCard = [this](MenuScreen&, const LinkEvent& event) { m_cardEvents.push_back(event); };
-  auto screen = MenuScreen::Load(level, m_files, m_effectFiles, m_sounds, saved, language, std::move(host), error);
+  auto screen = MenuScreen::Load(level, m_files, m_effectFiles, m_sounds, saved, language, std::move(host),
+                                 [&](LinkedLevel& opened) { AddPortEntries(level, language, m_afterLanguage, opened); }, error);
   if (!screen) {
     std::fprintf(stderr, "WARNING: The menu %s cannot be opened: %s\n", level.c_str(), error.c_str());
     return;
@@ -118,6 +132,7 @@ void Menus::Close(std::size_t number) {
 }
 
 void Menus::CloseAll() {
+  m_isEnhancing = false;
   while (!m_screens.empty())
     Close(m_screens.size() - 1);
 }
@@ -125,6 +140,8 @@ void Menus::CloseAll() {
 void Menus::Change(const Request& request) {
   const auto& [actions, options, wanted, entrance] = request.change;
   const auto from = std::find_if(m_screens.begin(), m_screens.end(), [&](const auto& screen) { return screen.get() == request.from; });
+  if (request.from && request.from->Name() == kLanguageMenu)
+    settings.language = language; // the choice has been made
   if ((actions & kForget) != 0)
     m_pending.clear();
   if ((actions & kRemember) != 0 && !wanted.empty())
@@ -168,6 +185,13 @@ void Menus::Update(float seconds, const LevelLinks::Buttons& buttons) {
     trigger.kind = CauseKind::VideoStream;
     m_screens.back()->TellAll(trigger);
   }
+  if (m_isEnhancing) {
+    if (!m_enhancements->Update(buttons.pressed, settings)) {
+      m_isEnhancing = false;
+      Load(kOptionsMenu, "");
+    }
+    return;
+  }
   // Only the one on top feels the buttons, and those below stand still.
   if (!m_screens.empty()) {
     MenuScreen& top = *m_screens.back();
@@ -195,6 +219,8 @@ void Menus::Draw(float seconds, bool everything) {
   const bool isNew = std::exchange(m_isNew, false);
   for (const auto& screen : m_screens)
     screen->Draw(seconds, everything || isNew);
+  if (m_isEnhancing)
+    m_enhancements->Draw(settings);
 }
 
 } // namespace vexxed

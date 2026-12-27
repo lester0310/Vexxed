@@ -33,9 +33,12 @@ public:
     std::function<void(MenuScreen&, const LinkEvent&)> useMemoryCard;
   };
 
+  // Changes the level before the menu opens. May be empty
+  using Prepare = std::function<void(LinkedLevel&)>;
+
   // `name`: as in the archive. `files` and `sounds` must stay where they are. `sounds`: null if it is silent
   static std::unique_ptr<MenuScreen> Load(const std::string& name, GameFiles& files, const ParticleEffects::Files& effectFiles, SoundPlayer* sounds,
-                                          LevelLinks::SavedValues saved, int language, Host host, std::string& error);
+                                          LevelLinks::SavedValues saved, int language, Host host, const Prepare& prepare, std::string& error);
 
   // Only the texts and pictures of a level where Vexx plays, on top of it. Null if it has none. `level` and `reactions` must stay
   // where they are; `reactions` tells it what changes, see LevelReactions::SetWidgets. Call Draw, but not Update.

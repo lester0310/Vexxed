@@ -87,6 +87,7 @@
 
 #include <SDL3/SDL_filesystem.h>
 #include <SDL3/SDL_stdinc.h>
+#include <SDL3/SDL_locale.h>
 
 #include <algorithm>
 #include <array>
@@ -184,6 +185,7 @@ struct Options {
   std::string sound;      // a sound to play, by name or number
   bool silent = false;
   std::array<std::uint32_t, 2> window{1024, 768}; // 4:3, and small enough for a laptop screen
+  bool hasWindow = false; // the option says how large it is
   int height = 0;         // of the picture in pixels, also more than the window has; 0: that of the window
   std::string record;     // where to write a clip; empty: none
   std::string path;       // a file with a flight of the camera
@@ -259,6 +261,7 @@ bool ReadOptions(int argc, char* argv[], Options& options) {
     else if (name == "--window") {
       if (std::sscanf(value, "%u,%u", &options.window[0], &options.window[1]) != 2 || options.window[0] == 0 || options.window[1] == 0)
         return false;
+      options.hasWindow = true;
     } else if (name == "--record")
       options.record = value;
     else if (name == "--height") {
@@ -3404,6 +3407,53 @@ std::filesystem::path SaveFolder(const Options& options) {
   return place;
 }
 
+// What the player has chosen for the port, in the window. Without a file: only the first values, and nothing is kept.
+class UsedSettings {
+public:
+  static constexpr std::array<std::uint32_t, 2> kWide{1280, 720}, kNarrow{1024, 768};
+
+  UsedSettings(std::filesystem::path file, bool canChangeWindow) : m_file(std::move(file)), m_canChangeWindow(canChangeWindow) {
+    if (!m_file.empty())
+      m_now = vexxed::Settings::Load(m_file);
+  }
+  const vexxed::Settings& Now() const { return m_now; }
+  std::array<std::uint32_t, 2> WindowSize() const { return m_now.isWide ? kWide : kNarrow; }
+
+  void Begin() const { // once the window is there
+    if (m_canChangeWindow && m_now.isFullScreen)
+      SDL_SetWindowFullscreen(aurora_get_window(), true);
+  }
+  void Change(const vexxed::Settings& wanted) {
+    if (wanted == m_now)
+      return;
+    const vexxed::Settings before = std::exchange(m_now, wanted);
+    if (m_canChangeWindow && m_now.isFullScreen != before.isFullScreen)
+      SDL_SetWindowFullscreen(aurora_get_window(), m_now.isFullScreen);
+    if (m_canChangeWindow && !m_now.isFullScreen && m_now.isWide != before.isWide)
+      SDL_SetWindowSize(aurora_get_window(), static_cast<int>(WindowSize()[0]), static_cast<int>(WindowSize()[1]));
+    if (!m_file.empty() && !m_now.Save(m_file))
+      std::fprintf(stderr, "WARNING: The settings cannot be saved in %s\n", m_file.string().c_str());
+  }
+
+private:
+  vexxed::Settings m_now;
+  std::filesystem::path m_file;
+  bool m_canChangeWindow;
+};
+
+// That of the computer, if the game has it: see LevelLinks::Language
+int SystemLanguage() {
+  constexpr std::pair<std::string_view, int> kLanguages[] = {{"en", 2}, {"fr", 3}, {"de", 4}, {"es", 6}, {"it", 7}};
+  int out = 2;
+  if (SDL_Locale** const locales = SDL_GetPreferredLocales(nullptr)) {
+    for (const auto& [name, number] : kLanguages)
+      if (locales[0] && locales[0]->language && name == locales[0]->language)
+        out = number;
+    SDL_free(locales);
+  }
+  return out;
+}
+
 // The menus of the game, with their own files and sounds: they outlive the levels.
 struct MenuPart {
   vexxed::GameFiles files;
@@ -3683,10 +3733,24 @@ int main(int argc, char* argv[]) {
     return 1;
   }
   vexxed::Menus* menus = menuPart ? menuPart->menus.get() : nullptr;
+  const bool isShown = options.screenshot.empty() && options.record.empty() && !options.benchmark;
+  const std::filesystem::path saveFolder = SaveFolder(options);
+  UsedSettings settings(saveFolder.empty() ? saveFolder : saveFolder.parent_path() / "settings.txt", isShown);
+  if (menus) {
+    menus->settings = settings.Now();
+    if (menus->settings.language != 0)
+      menus->language = menus->settings.language;
+    else if (!saveFolder.empty())
+      menus->language = SystemLanguage();
+  }
+  if (!saveFolder.empty() && !options.hasWindow)
+    options.window = settings.WindowSize();
   if (menus)
     for (const auto& [key, value] : options.values)
       menus->saved[key] = value;
-  if (menus && options.menu != "none")
+  if (menus && options.menu == kFirstMenu && !saveFolder.empty() && settings.Now().language == 0)
+    menus->AskLanguage(vexxed::CleanFileName(kFirstMenu)); // the first start
+  else if (menus && options.menu != "none")
     menus->Open(options.menu);
   if (menus)
     level->menusOnTop = &menus->ForPlay();
@@ -3732,6 +3796,8 @@ int main(int argc, char* argv[]) {
     VISetFrameBufferScale(static_cast<float>(options.height) / vexxed::kScreenHeight);
   if (!options.screenshot.empty() || !options.record.empty() || options.benchmark)
     AuroraSetDrawsBlocking(true); // otherwise the first frames can be empty
+
+  settings.Begin();
 
   std::unique_ptr<vexxed::SoundOutput> output;
   const auto startSound = [&](Scene& scene) {
@@ -3803,7 +3869,7 @@ int main(int argc, char* argv[]) {
     }
     {
       const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Waiting);
-      vexxed::FitToWindow();
+      vexxed::FitToWindow(settings.Now().isWide);
       if (!aurora_begin_frame())
         continue;
     }
@@ -3832,6 +3898,7 @@ int main(int argc, char* argv[]) {
       const bool wasOpen = menus->IsOpen();
       const std::uint32_t pressed = input.menu & ~menuPart->held;
       menuPart->Update(step, input.menu);
+      settings.Change(menus->settings);
       if (vexxed::Mixer* const mixer = scene.FindMixer())
         SetVolumes(menus->saved, *mixer);
       if (menuPart->sounds)

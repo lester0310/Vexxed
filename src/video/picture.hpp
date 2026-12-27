@@ -12,8 +12,8 @@ constexpr float kScreenHeight = 480.0f;
 
 // Fits the picture to the window. A wider window than 4:3 shows more of the level at both sides, without stretching;
 // flat pictures and texts stay in the 4:3 part in the middle. A narrower one gets bars above and below. Call it before
-// each frame.
-void FitToWindow();
+// each frame. `canBeWide`: false keeps the picture 4:3, with bars at the sides of a wide window
+void FitToWindow(bool canBeWide = true);
 // Width divided by height of what the camera shows: 4:3 or more.
 float PictureShape();
 // How much more a wide window shows at each side of the 4:3 part, in the units of the screen

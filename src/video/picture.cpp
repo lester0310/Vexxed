@@ -16,11 +16,11 @@ float g_shape = kShape;
 
 } // namespace
 
-void FitToWindow() {
+void FitToWindow(bool canBeWide) {
   const AuroraWindowSize window = aurora_get_window_size();
   if (window.native_fb_width == 0 || window.native_fb_height == 0)
     return; // hidden
-  const float shape = static_cast<float>(window.native_fb_width) / static_cast<float>(window.native_fb_height);
+  const float shape = canBeWide ? static_cast<float>(window.native_fb_width) / static_cast<float>(window.native_fb_height) : kShape;
   AuroraSetViewportPolicy(shape > kShape ? AURORA_VIEWPORT_STRETCH : AURORA_VIEWPORT_FIT);
   g_shape = std::max(shape, kShape);
 }

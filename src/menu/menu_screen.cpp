@@ -45,11 +45,13 @@ std::string FillIn(const std::string& text, int number) {
 } // namespace
 
 std::unique_ptr<MenuScreen> MenuScreen::Load(const std::string& name, GameFiles& files, const ParticleEffects::Files& effectFiles, SoundPlayer* sounds,
-                                             LevelLinks::SavedValues saved, int language, Host host, std::string& error) {
+                                             LevelLinks::SavedValues saved, int language, Host host, const Prepare& prepare, std::string& error) {
   std::unique_ptr<MenuScreen> screen(new MenuScreen(name, files, std::move(host)));
   screen->m_level = LinkedLevel::Load(name, [&](const std::string& file, std::string& message) { return files.Read(file, message); }, error);
   if (!screen->m_level)
     return nullptr;
+  if (prepare)
+    prepare(*screen->m_level);
   MenuScreen& self = *screen;
   self.m_widgets.emplace(*self.m_level, [&self](const Widget& widget) { return self.Write(widget); });
   self.LoadModels(effectFiles);
