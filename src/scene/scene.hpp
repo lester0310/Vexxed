@@ -325,6 +325,8 @@ struct Scene {
     Mixer mixer{SoundOutput::kRate};
     SoundPlayer player;
     std::optional<int> first; // to play at the start
+    std::optional<int> dayMusic, nightMusic;
+    bool isNightMusic = false;
     VexxSounds vexx;
     LevelSounds level{player};
 

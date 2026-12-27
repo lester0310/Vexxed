@@ -298,6 +298,21 @@ void Mixer::Mix(float* out, std::size_t frames) noexcept {
       if (m_isMono.load(std::memory_order_relaxed))
         for (std::size_t i = 0; i < count; ++i)
           out[2 * i] = out[2 * i + 1] = (out[2 * i] + out[2 * i + 1]) / 2;
+      const float wetPart = std::min(static_cast<float>(count) / (0.015f * static_cast<float>(m_rate)), 1.0f);
+      m_underwaterNow = Approach(m_underwaterNow, m_isUnderwater.load(std::memory_order_relaxed) ? 1.0f : 0.0f, wetPart);
+      if (m_underwaterNow > 0) {
+        constexpr float kCutoffHz = 750.0f;
+        const float alpha = 1.0f - std::exp(-2.0f * kPi * kCutoffHz / static_cast<float>(m_rate));
+        for (std::size_t i = 0; i < count; ++i) {
+          for (std::size_t side = 0; side < 2; ++side) {
+            const float dry = out[2 * i + side];
+            m_lowPass[side] += (dry - m_lowPass[side]) * alpha;
+            out[2 * i + side] = dry + (m_lowPass[side] - dry) * m_underwaterNow;
+          }
+        }
+      } else {
+        m_lowPass = {};
+      }
       Limit(out, count);
     }
     out += 2 * count;

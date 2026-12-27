@@ -292,9 +292,10 @@ goal = "The port does everything that the original's code does, file by file."
 
   [[milestone.task]]
   title = "Small games"
-  status = "doing"
+  status = "done"
+  done = "2026-12-27"
   area = "small-games"
-  note = "Mostly what the referee and the rings leave out."
+  proof = "All functions in small-games.tsv are ported; tests/tile_game_test.cpp and tests/ring_game_test.cpp pass"
 
   [[milestone.task]]
   title = "Particles and trails"
@@ -316,9 +317,10 @@ goal = "The port does everything that the original's code does, file by file."
 
   [[milestone.task]]
   title = "Sound"
-  status = "doing"
+  status = "done"
+  done = "2026-12-27"
   area = "sound"
-  note = "Pitch and side that change while a sound plays, sounds that pause, and music that the game asks for."
+  proof = "All functions in sound.tsv are ported; tests/mixer_test.cpp, tests/sound_player_test.cpp, tests/level_sounds_test.cpp and tests/level_music_test.cpp pass"
 
   [[milestone.task]]
   title = "Menus, display and saving"
@@ -345,7 +347,7 @@ goal = "The game can be finished, with sound, saves and movies."
   [[milestone.task]]
   title = "Sound effects and music"
   status = "doing"
-  note = "Vexxed has its own mixer. Levels play their music by day, Vexx his steps on 11 kinds of ground and his voice, and objects and enemies the sounds that links ask for, with distance and side. Speech plays in the chosen language only. Missing: sounds of enemies that the code plays, night music, and music that follows an introduction."
+  note = "Vexxed has its own mixer with underwater low-pass muffling. Levels crossfade between day and night music and play link-triggered music for fights and races, Vexx plays his steps on 11 kinds of ground (with surface modifiers) and his voice, and objects and enemies play the sounds that links ask for, with distance, panning, pause/resume in place, and smooth volume/balance ramps. Speech plays in the chosen language only. Missing: sounds of enemies that the code plays, and music that follows an introduction."
 
   [[milestone.task]]
   title = "Save and load"

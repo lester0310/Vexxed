@@ -23,11 +23,13 @@
 namespace vexxed {
 
 // The conditions that the game's lists have
-enum class SoundCondition { Ground = 0, Language = 2, MusicPart = 3 };
+enum class SoundCondition { Ground = 0, GroundModifier = 1, Language = 2, MusicPart = 3 };
 
 // What a list needs to know about the ground: 2 dirt, 3 grass, 4 metal, 5 sand, 6 snow, 7 soft, 8 squish, 9 stone,
 // 10 water, 11 wood, 12 ice, and 1 if the ground has no kind. `materials`: the lower 16 bits of a triangle's material.
 int GroundSound(std::uint32_t materials);
+// The second sound index from GetCollisionMaterialTypeAndModifierSoundIndex: the upper 16 bits of a triangle's material.
+int GroundModifier(std::uint32_t materials);
 
 // Chooses the members of a list, and remembers which were used.
 class SoundChooser {
@@ -62,7 +64,8 @@ public:
     float volume = 1;  // 0 to 1
     float balance = 0; // -1 left, 1 right
     float pitch = 0;   // in cents
-    int ground = 0;    // from GroundSound; 0: what the list says
+    int ground = 0;         // from GroundSound; 0: what the list says
+    int groundModifier = 0; // from GroundModifier; 0: what the list says
     std::vector<std::pair<int, int>> conditions = {}; // a number of SoundCondition, or another one, and its value
     std::optional<float> fadeIn; // seconds; empty: what the sound says
     Place place = {};
@@ -81,8 +84,10 @@ public:
   void Stop(Playing playing) { Stop(playing, std::nullopt); }        // fades out as the sound says
   void Stop(Playing playing, std::optional<float> fade);             // in so many seconds
   bool IsPlaying(Playing playing) const { return m_playing.contains(playing); }
-  // Changes all that belongs to it, compared with the volume it started with.
-  void SetVolume(Playing playing, float volume);
+  // Changes all that belongs to it, compared with the volume it started with. If `duration > 0`, ramps over that many seconds.
+  void SetVolume(Playing playing, float volume, float duration = 0);
+  // Shifts the balance (-1 left, 1 right) of all voices belonging to it. If `duration > 0`, ramps over that many seconds.
+  void SetBalance(Playing playing, float balance, float duration = 0);
   void SetPitch(Playing playing, float pitch); // in cents
   void SetPlace(Playing playing, const Place& place);
   void Hold(Playing playing, bool isHeld); // PausePlayback and ResumePlayback
@@ -104,10 +109,17 @@ private:
     float volume, balance, pitch;
     const SoundInfo* info;
   };
+  struct Ramp {
+    float target = 0;
+    float remaining = 0; // seconds; <= 0: inactive
+  };
   struct Entry {
     int number;
     Options options;
-    float volume = 1; // from SetVolume
+    float volume = 1;  // from SetVolume
+    float balance = 0; // from SetBalance
+    Ramp volumeRamp{};
+    Ramp balanceRamp{};
     std::vector<Voice> voices;
     bool repeats = false;    // a list that chooses again
     bool hasDelay = false;   // a new start waits for the time and not for the last one's end

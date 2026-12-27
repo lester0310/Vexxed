@@ -60,6 +60,7 @@ public:
   std::optional<Result> TakeResult() { return std::exchange(m_result, std::nullopt); }
   Next TakeNext() { return std::exchange(m_next, Next::Nothing); }
   std::optional<Knock> TakeKnock() { return std::exchange(m_knock, std::nullopt); }
+  std::optional<Vector> TakePush() { return std::exchange(m_push, std::nullopt); }     // player-to-player collision push for Vexx
   std::optional<Vector> TakeReturn() { return std::exchange(m_return, std::nullopt); } // Vexx comes back here
 
   std::size_t Referee() const { return m_referee; }
@@ -98,6 +99,8 @@ protected:
   bool IsOver() const { return m_time > 30; }
   void AdvanceRound();                         // for one step
   bool ComesBack(Player& player, bool isOut);  // the same; true if he has waited long enough
+  // CMiniGameReferee::NoCollisionWith: living players collide and separate; fallen/dead players do not collide.
+  void SeparatePlayers(const SolidWorld& solids, const Vector& vexxPosition, const std::vector<Shadow*>& shadows);
   // Calls `step` for each step in this time
   template <typename Step> void Repeat(float seconds, const Step& step) {
     constexpr float kMost = 0.1f; // after a pause
@@ -111,6 +114,7 @@ protected:
   Fighter m_fighter; // Vexx
   std::vector<Blow> m_blows;
   std::optional<Knock> m_knock;
+  std::optional<Vector> m_push;
 
 private:
   void EndRound();

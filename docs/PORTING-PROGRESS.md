@@ -35,7 +35,7 @@ What a player misses most. This is not the order of the work: [the plan](notes/n
 7. ~~The button that turns the camera behind him~~ (done 2026-12-26: `Tab`, or `R` on a controller)
 8. **Creatures** have no region as their home.
 9. ~~Particles that hit the ground, bounce and run their links~~ (done 2026-12-26)
-10. **The music of the night, of fights and of races,** and muffled sound under water.
+10. ~~The music of the night, of fights and of races, and muffled sound under water~~: done on 2026-12-27. Day/night music crossfades with the time of day, link-triggered music plays for fights/races, and the mixer muffles audio under water.
 11. **Comparing with the running original.** Nothing on this page is proven without it.
 
 Because of them, some of [the 81 hearts](notes/hearts.md) cannot be reached yet.
@@ -240,10 +240,10 @@ Notes: [materials](notes/materials.md), [lights](notes/lights.md), [fog](notes/f
 | What | | Missing |
 |---|---|---|
 | Mixer, distance and side, mono and stereo | ✅ | "Surround" sounds like stereo |
-| Sounds of Vexx and of objects | 🟡 | Muffled sound under water; the kind of ground in a link (`V`). Changes of pitch and side while a sound plays |
+| Sounds of Vexx and of objects | ✅ | Muffled sound under water, ground material modifiers, pause/resume in place, and smooth volume, pitch and balance changes while playing |
 | Sounds of enemies | 🟡 | Those that the code plays, not the links |
-| Music | 🟡 | The music of the night; music that links start: fights, races, victories |
-| Volumes | 🟡 | Event `Snd` |
+| Music | ✅ | Day and night music crossfade with the time of day, plus link-triggered music for fights, races and victories |
+| Volumes | ✅ | Options volumes and `Snd` events |
 
 Notes: [sound](notes/sound.md)
 

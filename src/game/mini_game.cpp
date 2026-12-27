@@ -1,5 +1,7 @@
 #include "mini_game.hpp"
 
+#include "player/vexx_body.hpp"
+
 #include <array>
 #include <cmath>
 
@@ -72,6 +74,65 @@ bool MiniGame::ComesBack(Player& player, bool isOut) {
     return false;
   player.outFor = std::max(player.outFor, 0.0f) + Vexx::kStep;
   return player.outFor >= kReturnsAfter;
+}
+
+void MiniGame::SeparatePlayers(const SolidWorld& solids, const Vector& vexxPosition, const std::vector<Shadow*>& shadows) {
+  constexpr float kMinDist = 2 * kBody;
+  constexpr float kHeight = 1.2f;
+  const auto pushApart = [&](const Vector& a, const Vector& b, const Vector& velB, Vector& outA, Vector& outB) {
+    if (std::fabs(a[1] - b[1]) >= kHeight)
+      return false;
+    const float dx = b[0] - a[0], dz = b[2] - a[2];
+    const float dist = std::hypot(dx, dz);
+    if (dist >= kMinDist)
+      return false;
+    const float nx = dist > 1e-4f ? dx / dist : 1.0f;
+    const float nz = dist > 1e-4f ? dz / dist : 0.0f;
+    const float half = (kMinDist - dist) * 0.5f;
+    float px = nx * half, pz = nz * half;
+    // Break exact 1D head-on collinearity so moving players slide around each other rather than deadlocking.
+    const float speed = std::hypot(velB[0], velB[2]);
+    if (speed > 1e-3f && velB[0] * nx + velB[2] * nz < 0 && std::fabs(velB[0] * nz - velB[2] * nx) < 0.05f * speed) {
+      px += -nz * (0.15f * half);
+      pz += nx * (0.15f * half);
+    }
+    outA[0] -= px;
+    outA[2] -= pz;
+    outB[0] += px;
+    outB[2] += pz;
+    return true;
+  };
+
+  Vector vexxPush{};
+  bool pushedVexx = false;
+  for (std::size_t i = 0; i < shadows.size(); ++i) {
+    Shadow& a = *shadows[i];
+    if (a.outFor >= 0) // dead/fallen player does not collide
+      continue;
+    if (m_vexx.outFor < 0) {
+      Vector shadowDelta{};
+      if (pushApart(vexxPosition, a.body.position, a.body.velocity, vexxPush, shadowDelta)) {
+        pushedVexx = true;
+        a.body.Shove(solids, shadowDelta);
+      }
+    }
+    for (std::size_t j = i + 1; j < shadows.size(); ++j) {
+      Shadow& b = *shadows[j];
+      if (b.outFor >= 0)
+        continue;
+      Vector deltaA{}, deltaB{};
+      if (pushApart(a.body.position, b.body.position, b.body.velocity, deltaA, deltaB)) {
+        a.body.Shove(solids, deltaA);
+        b.body.Shove(solids, deltaB);
+      }
+    }
+  }
+  if (pushedVexx) {
+    if (m_push)
+      *m_push = *m_push + vexxPush;
+    else
+      m_push = vexxPush;
+  }
 }
 
 // -- Blows -----------------------------------------------------------------------------------------------------------------

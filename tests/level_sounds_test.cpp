@@ -229,7 +229,29 @@ static void TestGround() {
   CHECK(count(kStone, "S=1,V=0,0") == 1 && count(std::nullopt, "S=1,V=0,0") == 0); // in the air
 }
 
+static void TestPanAndDynamicMusic() {
+  // Pan action (0x80) shifts a playing sound's balance.
+  Level level;
+  level.Play({Words("soundfile", "S=2"), Value("a", 1), Value("sc", 1), Value("dv", -1)});
+  level.Step();
+  level.Play({Words("soundfile", "S=2"), Value("a", 128), Value("sc", 1), Value("pat", 1), Value("pap", 1)});
+  level.Step(0.05f);
+  CHECK(level.Playing() == 1);
+
+  // Initial music is not double-started by a duplicate Setup link, and ambient music switches cleanly.
+  Level music;
+  music.sounds.PlayMusic();
+  const auto first = music.player.Play(5);
+  music.sounds.SetInitialMusic(5, first);
+  music.Play({Words("soundfile", "S=5"), Value("a", 1), Value("dv", -1)});
+  music.Step();
+  CHECK(music.Playing() == 1);
+  music.sounds.SwitchAmbientMusic(5);
+  CHECK(music.Playing() == 1);
+}
+
 int main() {
+  TestPanAndDynamicMusic();
   TestGround();
   TestValues();
   TestPause();

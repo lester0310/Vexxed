@@ -167,15 +167,27 @@ void TileGame::Think(Shadow& shadow, const Level& level) {
   }
 }
 
-// The tile below him, and a point if he has just left one
-void TileGame::Follow(Player& player, Footing& footing, const Vexx& body) {
+// The tile below him, and a point if he has just left one. Returns true if the left tile should fall.
+bool TileGame::Follow(std::size_t playerIndex, Player& player, Footing& footing, const Vexx& body) {
   footing.tile = FindBelow(body.position);
   if (footing.tile != kNone)
     ++m_tiles[footing.tile].users;
   const std::size_t ground = body.onGround ? footing.tile : kNone;
-  if (footing.ground != kNone && ground != footing.ground && ShowsPoints())
-    ++player.points;
+  // CFallAwayPlatform::HandlePassengerEmbarks: once the returning player lands, clear his reservation.
+  if (ground != kNone)
+    for (Tile& tile : m_tiles)
+      if (tile.reservedFor == playerIndex)
+        tile.reservedFor.reset();
+  bool shouldLeave = false;
+  if (footing.ground != kNone && ground != footing.ground && ShowsPoints()) {
+    // CFallAwayPlatform::HandlePassengerDisembarks: a tile kept for a returning player does not fall or score.
+    if (!m_tiles[footing.ground].reservedFor) {
+      ++player.points;
+      shouldLeave = true;
+    }
+  }
   footing.ground = ground;
+  return shouldLeave;
 }
 
 // CFallAwayPlatform::HandleCollisionFromActor: whoever falls past a tile and touches its side takes it with him, without a point.
@@ -183,7 +195,7 @@ void TileGame::TouchSides(const Level& level, Footing& footing, const Vexx& body
   constexpr float kReach = 1 + vexx_body::kRadius + 0.02f, kLevel = 0.3f;
   const auto touches = [&](const Tile& tile) {
     const Vector way = body.position - tile.position;
-    return std::fabs(way[0]) < kReach && std::fabs(way[2]) < kReach && std::fabs(way[1]) < kLevel && level.isThere(tile.object);
+    return !tile.reservedFor && std::fabs(way[0]) < kReach && std::fabs(way[2]) < kReach && std::fabs(way[1]) < kLevel && level.isThere(tile.object);
   };
   const auto found = std::find_if(m_tiles.begin(), m_tiles.end(), touches);
   const std::size_t now = found == m_tiles.end() ? kNone : static_cast<std::size_t>(found - m_tiles.begin());
@@ -192,25 +204,34 @@ void TileGame::TouchSides(const Level& level, Footing& footing, const Vexx& body
   footing.beside = now;
 }
 
-// Above a tile that nobody uses. Nothing if there is none now
-std::optional<Vector> TileGame::Return(const Level& level) {
-  const auto found = std::find_if(m_tiles.begin(), m_tiles.end(), [&](const Tile& tile) { return tile.users == 0 && level.isThere(tile.object); });
+// Above a tile that nobody uses and is not reserved for another returning player. Nothing if there is none now.
+std::optional<Vector> TileGame::Return(const Level& level, std::size_t playerIndex) {
+  for (Tile& tile : m_tiles)
+    if (tile.reservedFor == playerIndex)
+      tile.reservedFor.reset();
+  const auto found = std::find_if(m_tiles.begin(), m_tiles.end(), [&](const Tile& tile) {
+    return tile.users == 0 && !tile.reservedFor && level.isThere(tile.object);
+  });
   if (found == m_tiles.end())
     return std::nullopt;
   ++found->users;
+  found->reservedFor = playerIndex;
   return found->position + Vector{0, kReturnsAbove, 0};
 }
 
 void TileGame::Step(const VexxSettings& settings, const Level& level, const Vexx& vexx) {
   for (Tile& tile : m_tiles)
     tile.users = 0;
-  Follow(m_vexx, m_footing, vexx);
+  Follow(0, m_vexx, m_footing, vexx);
   TouchSides(level, m_footing, vexx);
   for (Shadow& shadow : m_shadows)
     TouchSides(level, shadow, shadow.body);
-  for (Shadow& shadow : m_shadows)
-    if (const std::size_t before = shadow.ground; Follow(shadow, shadow, shadow.body), before != kNone && shadow.ground != before && ShowsPoints())
+  for (std::size_t i = 0; i < m_shadows.size(); ++i) {
+    Shadow& shadow = m_shadows[i];
+    const std::size_t before = shadow.ground;
+    if (Follow(i + 1, shadow, shadow, shadow.body))
       level.leave(m_tiles[before].object);
+  }
   AdvanceRound();
 
   int unused = 0; // the shadows never strike here
@@ -226,18 +247,19 @@ void TileGame::Step(const VexxSettings& settings, const Level& level, const Vexx
       }
   m_blows.clear();
 
-  const auto wait = [&](Player& player, Footing& footing, const Vector& position) -> std::optional<Vector> {
-    const auto place = ComesBack(player, IsOut(position)) ? Return(level) : std::nullopt;
+  const auto wait = [&](std::size_t playerIndex, Player& player, Footing& footing, const Vector& position) -> std::optional<Vector> {
+    const auto place = ComesBack(player, IsOut(position)) ? Return(level, playerIndex) : std::nullopt;
     if (place) {
       player.outFor = -1;
       footing = {};
     }
     return place;
   };
-  if (const auto place = wait(m_vexx, m_footing, vexx.position))
+  if (const auto place = wait(0, m_vexx, m_footing, vexx.position))
     m_return = place;
-  for (Shadow& shadow : m_shadows) {
-    if (const auto place = wait(shadow, shadow, shadow.body.position)) {
+  for (std::size_t i = 0; i < m_shadows.size(); ++i) {
+    Shadow& shadow = m_shadows[i];
+    if (const auto place = wait(i + 1, shadow, shadow, shadow.body.position)) {
       const float yaw = shadow.body.yaw;
       shadow.body = Vexx();
       shadow.body.position = *place;
@@ -258,13 +280,20 @@ void TileGame::Step(const VexxSettings& settings, const Level& level, const Vexx
     const float yaw = shadow.goal != kNone ? YawTo(shadow.body.position, m_tiles[shadow.goal].position) : shadow.body.yaw;
     shadow.body.Step(settings, level.solids, controls, yaw);
   }
+  std::vector<MiniGame::Shadow*> players;
+  players.reserve(m_shadows.size());
+  for (Shadow& shadow : m_shadows)
+    players.push_back(&shadow);
+  SeparatePlayers(level.solids, vexx.position, players);
 }
 
 std::vector<std::size_t> TileGame::TakeReturningTiles() {
   std::vector<std::size_t> objects;
   if (IsOver() && !std::exchange(m_haveReturned, true))
-    for (const Tile& tile : m_tiles)
+    for (Tile& tile : m_tiles) {
+      tile.reservedFor.reset();
       objects.push_back(tile.object);
+    }
   return objects;
 }
 

@@ -53,8 +53,8 @@ ported	80	MiniGame::CFallAwayGameReferee::ResetPlatforms	ResetPlatforms__Q38Mini
 ported	76	MiniGame::CFallAwayGameReferee::CFallAwayGameReferee	__ct__Q38MiniGame20CFallAwayGameReferee17CFallAwayPlatformFPCcPCcPCc	src/game/tile_game.cpp
 generated	48	MiniGame::CFallAwayGameReferee::~CFallAwayGameReferee	__dt__Q38MiniGame20CFallAwayGameReferee17CFallAwayPlatformFv	
 ported	184	MiniGame::CFallAwayGameReferee::HandleCollisionFromActor	HandleCollisionFromActor__Q38MiniGame20CFallAwayGameReferee17CFallAwayPlatformFR6CActorRC10CCollision	src/game/tile_game.cpp: TouchSides
-partly	184	MiniGame::CFallAwayGameReferee::HandlePassengerDisembarks	HandlePassengerDisembarks__Q38MiniGame20CFallAwayGameReferee17CFallAwayPlatformFP6CActor	tile_game.cpp Follow gives the point; a tile kept free for who comes back is only for the moment of the return
-partly	60	MiniGame::CFallAwayGameReferee::HandlePassengerEmbarks	HandlePassengerEmbarks__Q38MiniGame20CFallAwayGameReferee17CFallAwayPlatformFP6CActor	tile_game.cpp: a tile is not kept for a player until he lands on it
+ported	184	MiniGame::CFallAwayGameReferee::HandlePassengerDisembarks	HandlePassengerDisembarks__Q38MiniGame20CFallAwayGameReferee17CFallAwayPlatformFP6CActor	src/game/tile_game.cpp Follow; a tile reserved for a returning player does not fall or score
+ported	60	MiniGame::CFallAwayGameReferee::HandlePassengerEmbarks	HandlePassengerEmbarks__Q38MiniGame20CFallAwayGameReferee17CFallAwayPlatformFP6CActor	src/game/tile_game.cpp Follow; clears the tile reservation when the returning player lands
 unneeded	60	MiniGame::CTriggeredPlatform::CTriggeredPlatform	__ct__Q28MiniGame18CTriggeredPlatformFPCcPCcPCc	its type game2_fallingplatforms.atr is in no level
 generated	48	MiniGame::CTriggeredPlatform::~CTriggeredPlatform	__dt__Q28MiniGame18CTriggeredPlatformFv	
 unneeded	120	MiniGame::CTriggeredPlatform::HandleCollisionFromActor	HandleCollisionFromActor__Q28MiniGame18CTriggeredPlatformFR6CActorRC10CCollision	its type game2_fallingplatforms.atr is in no level
@@ -79,7 +79,7 @@ generated	44	_GLOBAL__I_JinxedMiniGameAI_cpp	_GLOBAL__I_JinxedMiniGameAI_cpp
 ported	244	MiniGame::CMiniGameReferee::CMiniGameReferee	__ct__Q28MiniGame16CMiniGameRefereeFUi	src/game/mini_game.cpp
 ported	1424	MiniGame::CMiniGameReferee::Setup	Setup__Q28MiniGame16CMiniGameRefereeFv	src/game/ring_game.cpp, src/game/tile_game.cpp Find
 ported	396	MiniGame::CMiniGameReferee::Begin	Begin__Q28MiniGame16CMiniGameRefereeFv	src/game/mini_game.cpp, src/scene/small_game_part.cpp LoadSmallGame
-partly	536	MiniGame::CMiniGameReferee::Update	Update__Q28MiniGame16CMiniGameRefereeFf	mini_game.cpp: the original clears the time that Vexx is stunned (m_hitStunLeft) every frame; not found here
+ported	536	MiniGame::CMiniGameReferee::Update	Update__Q28MiniGame16CMiniGameRefereeFf	src/game/mini_game.cpp and src/scene/small_game_part.cpp; clears Vexx hit-stun every frame
 ported	228	MiniGame::CMiniGameReferee::Render	Render__Q28MiniGame16CMiniGameRefereeFv	src/scene/draw_scene.cpp PlacePoints
 ported	316	MiniGame::CMiniGameReferee::AssignRanks	AssignRanks__Q28MiniGame16CMiniGameRefereeFv	src/game/mini_game.cpp
 ported	1144	MiniGame::CMiniGameReferee::NotifyOfPlayerDamage	NotifyOfPlayerDamage__Q28MiniGame16CMiniGameRefereeFP13CPlayerObjectfiP6CActor	src/game/mini_game.cpp Feels, Answer; src/game/ring_game.cpp StrikeVexx
@@ -101,7 +101,7 @@ ported	120	MiniGame::CMiniGameReferee::GameIsOver	GameIsOver__Q28MiniGame16CMini
 ported	128	MiniGame::CMiniGameReferee::RespawnPlayer	RespawnPlayer__Q28MiniGame16CMiniGameRefereeFP13CPlayerObject	src/game/ring_game.cpp, src/game/tile_game.cpp
 unneeded	84	MiniGame::CMiniGameReferee::NotifyOfPlayerCollision	NotifyOfPlayerCollision__Q28MiniGame16CMiniGameRefereeFP13CPlayerObjectP6CActor	only calls a function of the opponent that is empty
 small	8	MiniGame::CMiniGameReferee::NotifyOfActionButtonPress	NotifyOfActionButtonPress__Q28MiniGame16CMiniGameRefereeFP13CPlayerObject	
-missing	92	MiniGame::CMiniGameReferee::NoCollisionWith	NoCollisionWith__Q28MiniGame16CMiniGameRefereeCFPC13CPlayerObjectPC6CActor	players collide with each other; here shadows and Vexx go through each other
+ported	92	MiniGame::CMiniGameReferee::NoCollisionWith	NoCollisionWith__Q28MiniGame16CMiniGameRefereeCFPC13CPlayerObjectPC6CActor	src/game/mini_game.cpp SeparatePlayers; living players separate on contact while fallen players do not collide
 unneeded	84	MiniGame::CMiniGameReferee::NotifyOfAttackToOtherPlayer	NotifyOfAttackToOtherPlayer__Q28MiniGame16CMiniGameRefereeFP13CPlayerObjectfiP13CPlayerObject	only calls a function of the opponent that is empty
 small	12	MiniGame::CMiniGameReferee::DamageMultiplier	DamageMultiplier__Q28MiniGame16CMiniGameRefereeCFPC6CActor	
 ported	144	MiniGame::CMiniGameReferee::TakeAwayControlWhileFalling	TakeAwayControlWhileFalling__Q28MiniGame16CMiniGameRefereeFP13CPlayerObject	src/game/ring_game.cpp, src/game/tile_game.cpp
@@ -157,7 +157,7 @@ ported	156	MiniGame::CRingsGameReferee::HasActorFallenOutOfArena	HasActorFallenO
 ported	112	MiniGame::CRingsGameReferee::NotifyOfPlayerCollision	NotifyOfPlayerCollision__Q28MiniGame17CRingsGameRefereeFP13CPlayerObjectP6CActor	src/game/ring_game.cpp
 ported	176	MiniGame::CRingsGameReferee::HandleRingCollision	HandleRingCollision__Q28MiniGame17CRingsGameRefereeFP13CPlayerObjectP6CActor	src/game/ring_game.cpp; nothing reads the saved values 30 to 33, so they are not written
 ported	192	MiniGame::CRingsGameReferee::ScatterPlayerRings	ScatterPlayerRings__Q28MiniGame17CRingsGameRefereeFP13CPlayerObjectf	src/game/ring_game.cpp
-partly	172	MiniGame::CRingsGameReferee::PlayerLosesRings	PlayerLosesRings__Q28MiniGame17CRingsGameRefereeFP13CPlayerObjecti	ring_game.cpp: the points are not written to the saved values 30 to 33
+ported	172	MiniGame::CRingsGameReferee::PlayerLosesRings	PlayerLosesRings__Q28MiniGame17CRingsGameRefereeFP13CPlayerObjecti	src/game/ring_game.cpp and src/scene/small_game_part.cpp; writes player scores to multiplayer.hst values 30 to 33
 ported	48	MiniGame::CRingsGameReferee::GetRingClosestToPlayer	GetRingClosestToPlayer__Q28MiniGame17CRingsGameRefereeFP13CPlayerObject	src/game/ring_game.cpp
 small	24	MiniGame::CRingsGameReferee::GetGoal	GetGoal__Q28MiniGame17CRingsGameRefereeFP13CStateMachine	
 small	24	MiniGame::CRingsGameReferee::SetGoal	SetGoal__Q28MiniGame17CRingsGameRefereeFP13CStateMachineP6CActor	

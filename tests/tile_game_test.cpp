@@ -196,7 +196,76 @@ static void TestSide() {
   CHECK(field.left == 1 && field.away[63] > 0 && game->Points().points == 0);
 }
 
+// A tile reserved for a returning player does not fall or score until that player lands on it,
+// and living players separate on contact while fallen players do not collide.
+static void TestReservedTileAndCollision() {
+  Field field;
+  auto game = TileGame::Find(field.level, 0);
+  game->Hear("RoundStart");
+  // Put Vexx right next to a living shadow: they should push apart.
+  const Vector shadowPos = game->Shadows()[0].body.position;
+  field.vexx.position = {shadowPos[0] + 0.05f, shadowPos[1], shadowPos[2]};
+  field.vexx.onGround = true;
+  field.Update(*game, Vexx::kStep);
+  const auto push = game->TakePush();
+  CHECK(push.has_value() && std::hypot((*push)[0], (*push)[2]) > 0.05f);
+
+  // Drop Vexx so he becomes fallen/dead (outFor >= 0), then place him next to a shadow: no collision.
+  field.vexx.position = {6, -3, 6};
+  field.vexx.onGround = false;
+  field.Update(*game, 0.2f);
+  CHECK(game->HoldsVexx());
+  (void)game->TakePush();
+  field.vexx.position = game->Shadows()[0].body.position;
+  field.Update(*game, Vexx::kStep);
+  CHECK(!game->TakePush().has_value());
+
+  // Wait until Vexx respawns above a reserved tile.
+  field.vexx.position = {6, -3, 6};
+  field.Update(*game, 3.0f);
+  const auto returned = game->TakeReturn();
+  CHECK(returned.has_value());
+
+  // Verify a tile reserved for a returning shadow does not score when another player leaves it,
+  // and does score again once that returning shadow lands on it.
+  Field narrow;
+  std::fill(narrow.away.begin(), narrow.away.end(), 1000.0);
+  for (std::size_t i = 0; i < narrow.away.size(); ++i)
+    narrow.solids.SetSolid(i, false);
+  const std::size_t tileA = 3 * kSide + 3, tileB = 4 * kSide + 3; // {6,0,6} and {8,0,6}
+  narrow.away[tileA] = narrow.away[tileB] = 0;
+  narrow.solids.SetSolid(tileA, true);
+  narrow.solids.SetSolid(tileB, true);
+  auto single = TileGame::Find(narrow.level, 2); // 1 shadow at {0,0,0} which falls immediately
+  single->Hear("RoundStart");
+  bool respawned = false;
+  for (int step = 0; step < 300 && !respawned; ++step) {
+    narrow.Update(*single, Vexx::kStep);
+    respawned = single->Shadows()[0].body.position[1] > 3.0f;
+  }
+  CHECK(respawned);
+  // Shadow is airborne above tileB ({8,0,6}); Vexx steps from tileA -> tileB -> tileA.
+  const int before = single->Points().points;
+  narrow.vexx.position = {8, Vexx::kSole, 6};
+  narrow.Update(*single, Vexx::kStep); // leaves tileA (+1)
+  CHECK(single->Points().points == before + 1);
+  narrow.vexx.position = {6, Vexx::kSole, 6};
+  narrow.Update(*single, Vexx::kStep); // leaves reserved tileB (+0)
+  CHECK(single->Points().points == before + 1);
+  // Wait for shadow to land on tileB (clears reservation), then Vexx leaves tileB and scores.
+  for (int step = 0; step < 120 && !single->Shadows()[0].body.onGround; ++step)
+    narrow.Update(*single, Vexx::kStep);
+  CHECK(single->Shadows()[0].body.onGround);
+  const int afterLand = single->Points().points;
+  narrow.vexx.position = {8, Vexx::kSole, 6};
+  narrow.Update(*single, Vexx::kStep); // leaves tileA (+1)
+  narrow.vexx.position = {6, Vexx::kSole, 6};
+  narrow.Update(*single, Vexx::kStep); // leaves unreserved tileB (+1)
+  CHECK(single->Points().points == afterLand + 2);
+}
+
 int main() {
+  TestReservedTileAndCollision();
   TestSide();
   TestBlow();
   for (const float nudge : {0.0f, 0.0001f, 0.0003f, 0.001f})

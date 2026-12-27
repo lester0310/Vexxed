@@ -60,6 +60,7 @@ public:
   void Hush(bool isHushed) { m_isHushed.store(isHushed, std::memory_order_relaxed); } // the same, but for the links of a level
   void SetPaused(bool isPaused) { m_isPaused.store(isPaused, std::memory_order_relaxed); }
   void SetMono(bool isMono) { m_isMono.store(isMono, std::memory_order_relaxed); } // the same sound left and right
+  void SetUnderwater(bool isUnderwater) { m_isUnderwater.store(isUnderwater, std::memory_order_relaxed); } // muffles high frequencies
   std::size_t CountPlaying() const;
   void FreeEnded(); // forgets the sounds of voices that have ended
   // For sound that is made while it plays, such as that of a movie. There is only one.
@@ -111,11 +112,13 @@ private:
   std::array<Slot, kSlots> m_slots;
   std::array<std::atomic<float>, kCategories> m_volumes, m_levelVolumes;
   std::atomic<float> m_volume{1};
-  std::atomic<bool> m_isHushed{false}, m_isPaused{false}, m_isMono{false};
+  std::atomic<bool> m_isHushed{false}, m_isPaused{false}, m_isMono{false}, m_isUnderwater{false};
   std::uint64_t m_started = 0; // by the game thread
   // Only for the audio thread
   std::array<float, kCategories> m_volumesNow;
   float m_volumeNow = 1;
+  float m_underwaterNow = 0;
+  std::array<float, 2> m_lowPass{};
   float m_limit = 1;
 };
 

@@ -7,7 +7,7 @@
 *A native port of **Vexx** for Windows, Linux and macOS*
 
 ![Status](https://img.shields.io/badge/Status-In%20development-orange?style=flat-square)
-![Progress](https://img.shields.io/badge/Functions%20written-94.2%25-d29922?style=flat-square)
+![Progress](https://img.shields.io/badge/Functions%20written-94.5%25-d29922?style=flat-square)
 ![Playable](https://img.shields.io/badge/Playable-Much%20of%20the%20game-d29922?style=flat-square)
 ![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20Linux%20%7C%20macOS-6a5acd?style=flat-square)
 ![Language](https://img.shields.io/badge/Language-C%2B%2B20-00599c?style=flat-square&logo=cplusplus&logoColor=white)
@@ -352,12 +352,12 @@ Updated 2026-12-27, from [`tasks.toml`](docs/progress/tasks.toml):
 | 3 | Read the game's files | The game loads its files from a disc image that the player chooses. | 3 / 4 |
 | 4 | Title screen | The game starts and shows its title screen and menus. | 0 / 4 |
 | 5 | First level playable | One level can be played from start to finish. | 7 / 16 |
-| 6 | **Port every function** (now) | The port does everything that the original's code does, file by file. | 0 / 15 |
+| 6 | **Port every function** (now) | The port does everything that the original's code does, file by file. | 2 / 15 |
 | 7 | The whole game | The game can be finished, with sound, saves and movies. | 1 / 8 |
 | 8 | Polish and release | Anyone can download it and play. | 0 / 5 |
 
 A task counts only when all of it is finished. The [list of functions](docs/FUNCTIONS.md) shows more. Of 5,174 functions of the original game that a port needs,
-**4,872 are written or replaced, 300 are partly written, 2 are missing, and 0 were not checked yet**.
+**4,890 are written or replaced, 283 are partly written, 1 are missing, and 0 were not checked yet**.
 
 The port also depends on [Vexx Decompiled](https://github.com/lester0310/Vexx-Decompiled). On 2026-12-27, 100% of its code matched the original,
 100% of its functions had a name, and 100% of the data was defined in the source.

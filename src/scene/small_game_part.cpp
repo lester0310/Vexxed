@@ -110,12 +110,20 @@ void SmallGamePart::Update(Scene& scene, float passed) {
   auto& reactions = *scene.reactions;
   std::visit([&](auto& rules) { UpdateRules(scene, rules, passed); }, kind);
   MiniGame& game = m_game->Rules();
+  vexx.play.ClearHitStun(); // CMiniGameReferee::Update
   if (const auto knock = game.TakeKnock())
     vexx.play.Knock(vexx.settings, knock->source, knock->thrown);
+  if (const auto push = game.TakePush())
+    vexx.play.Shove(scene.solids, *push);
   if (const auto place = game.TakeReturn())
     vexx.play.Put(*place, vexx.play.Get().yaw);
   else if (vexx.play.Get().position[1] < kDeep) // here he waits; he does not lose a life
     vexx.play.Stay();
+  // CRingsGameReferee::PlayerLosesRings / Update: keep player scores in multiplayer.hst items 30..33.
+  const std::string file = MiniGame::kValues;
+  reactions.Links().SetSaved(file, 30, game.Points().points);
+  for (std::size_t i = 0; i < game.CountShadows() && i < 3; ++i)
+    reactions.Links().SetSaved(file, 31 + static_cast<int>(i), game.GetShadow(i).points);
   for (std::size_t i = 0; i < animators.size(); ++i) {
     const auto& shadow = game.GetShadow(i);
     auto& placed = scene.levelCharacters[first + i];
@@ -132,7 +140,6 @@ void SmallGamePart::Update(Scene& scene, float passed) {
   if (const std::size_t disc = FindObject(*scene.links, "VEXXCURSOR"); disc != LinkedLevel::kNone && reactions.Links().Get(disc).IsActive() != game.ShowsDisc())
     reactions.Conceal(disc, !game.ShowsDisc());
 
-  const std::string file = MiniGame::kValues;
   const auto restart = [&](int rounds) { reactions.Links().SetSaved(file, MiniGame::kRounds, rounds); };
   if (const auto result = game.TakeResult()) {
     std::printf("Round over: %s after %d points\n", result->isBest ? "won" : result->isLast ? "lost" : "not won", game.Points().points);

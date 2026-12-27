@@ -401,6 +401,11 @@ void RingGame::Step(const VexxSettings& settings, const Level& level, const Vexx
     }
     shadow.body.Step(settings, level.solids, controls, controls.forward > 0 ? YawTo(shadow.body.position, shadow.goal) : shadow.body.yaw);
   }
+  std::vector<MiniGame::Shadow*> players;
+  players.reserve(m_shadows.size());
+  for (Shadow& shadow : m_shadows)
+    players.push_back(&shadow);
+  SeparatePlayers(level.solids, vexx.position, players);
 }
 
 void RingGame::Update(const VexxSettings& settings, const Level& level, const Vexx& vexx, float seconds) {

@@ -41,18 +41,18 @@ read a second time, and all were right. That is a small sample, so expect some w
 | [Cameras](progress/functions/cameras.tsv) | 174 | 14 | 1 |  | 148 |
 | [Bosses](progress/functions/bosses.tsv) | 382 | 7 |  |  | 347 |
 | [Creatures](progress/functions/creatures.tsv) | 469 | 22 |  |  | 571 |
-| [Small games](progress/functions/small-games.tsv) | 93 | 4 | 1 |  | 64 |
+| [Small games](progress/functions/small-games.tsv) | 98 |  |  |  | 64 |
 | [Links: what reacts to what](progress/functions/links.tsv) | 496 | 14 |  |  | 184 |
 | [Collision](progress/functions/collision.tsv) | 59 | 7 |  |  | 107 |
 | [Animation and faces](progress/functions/animation.tsv) | 44 | 2 |  |  | 67 |
 | [Particles and trails](progress/functions/particles.tsv) | 447 | 4 |  |  | 302 |
-| [Sound](progress/functions/sound.tsv) | 65 | 13 |  |  | 147 |
+| [Sound](progress/functions/sound.tsv) | 78 |  |  |  | 147 |
 | [Menus, display and saving](progress/functions/menus.tsv) | 128 | 6 |  |  | 348 |
 | [Movies](progress/functions/movies.tsv) | 4 |  |  |  | 44 |
 | [Reading the game's files](progress/functions/files.tsv) |  |  |  |  | 184 |
 | [Drawing](progress/functions/drawing.tsv) | 234 | 33 |  |  | 640 |
 | [Levels, objects and machines](progress/functions/levels.tsv) | 563 | 147 |  |  | 683 |
-| **All 10,715 functions** | 3715 | 300 | 2 |  | 6698 |
+| **All 10,715 functions** | 3733 | 283 | 1 |  | 6698 |
 
 ### Vexx
 
@@ -102,13 +102,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 ### Small games
 
-4 of 7 files are finished.
-
-| File with something to do | ported | partly | missing | not checked | nothing to port |
-|---|---:|---:|---:|---:|---:|
-| `Referee.cpp` | 24 | 1 | 1 |  | 19 |
-| `FallAwayGameReferee.cpp` | 13 | 2 |  |  | 9 |
-| `RingsGameReferee.cpp` | 19 | 1 |  |  | 7 |
+7 of 7 files are finished.
 
 ### Links: what reacts to what
 
@@ -154,13 +148,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 ### Sound
 
-5 of 8 files are finished.
-
-| File with something to do | ported | partly | missing | not checked | nothing to port |
-|---|---:|---:|---:|---:|---:|
-| `AudioInstance.cpp` | 13 | 3 |  |  | 19 |
-| `Sounds.cpp` | 40 | 8 |  |  | 17 |
-| `SoundManager.cpp` | 8 | 2 |  |  | 7 |
+8 of 8 files are finished.
 
 ### Menus, display and saving
 

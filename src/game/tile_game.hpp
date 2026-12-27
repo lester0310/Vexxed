@@ -49,16 +49,17 @@ private:
     std::size_t object;
     Vector position;
     std::vector<std::size_t> neighbors;
-    int users = 0; // players above it
+    int users = 0;                            // players above it
+    std::optional<std::size_t> reservedFor{}; // m_guest: 0 for Vexx, 1..N for shadows; cleared when that player lands on it
   };
 
   bool IsOut(const Vector& position) const { return position[1] < m_height - 2; }
   std::size_t FindBelow(const Vector& position) const;
   std::size_t FindNearest(const Vector& position, const Level& level) const;
   std::size_t FindNext(const Shadow& shadow, const Level& level, bool& jumps) const;
-  void Follow(Player& player, Footing& footing, const Vexx& body);
+  bool Follow(std::size_t playerIndex, Player& player, Footing& footing, const Vexx& body);
   void TouchSides(const Level& level, Footing& footing, const Vexx& body) const;
-  std::optional<Vector> Return(const Level& level);
+  std::optional<Vector> Return(const Level& level, std::size_t playerIndex);
   void Think(Shadow& shadow, const Level& level);
   void JumpTo(Shadow& shadow, std::size_t tile);
   void Step(const VexxSettings& settings, const Level& level, const Vexx& vexx);

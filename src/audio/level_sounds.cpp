@@ -13,7 +13,7 @@ namespace {
 
 // What an event does, its parameter "a"
 constexpr float kMostPitch = 4800; // cents
-constexpr std::uint32_t kPlay = 1, kStop = 2, kPause = 4, kResume = 8, kForget = 0x10, kVolume = 0x20, kPitch = 0x40, kHushAll = 0x400, kGoOnAll = 0x800, kStopAll = 0x4000;
+constexpr std::uint32_t kPlay = 1, kStop = 2, kPause = 4, kResume = 8, kForget = 0x10, kVolume = 0x20, kPitch = 0x40, kPan = 0x80, kHushAll = 0x400, kGoOnAll = 0x800, kStopAll = 0x4000;
 // Where, its parameter "f"
 constexpr std::uint32_t kAtContact = 1, kOnGround = 4, kEndsFar = 8;
 constexpr float kNormalDistance = 20;
@@ -90,6 +90,33 @@ void LevelSounds::Set(std::size_t object, int slot, bool isPitch, float value) {
   }
 }
 
+void LevelSounds::SetVolume(std::size_t object, int slot, float volume, float duration) {
+  Heard* heard = Find(Owner::Object, object, slot, 0);
+  if (!heard || !std::isfinite(volume))
+    return;
+  heard->volume = std::clamp(volume, 0.0f, 1.0f);
+  m_player.SetVolume(heard->playing, heard->volume, duration);
+}
+
+void LevelSounds::SetInitialMusic(int number, SoundPlayer::Playing playing) {
+  m_musicNumber = playing != 0 ? number : 0;
+  m_music = playing;
+  m_hasOverrideMusic = false;
+}
+
+void LevelSounds::SwitchAmbientMusic(int number, float fade) {
+  if (m_hasOverrideMusic || number == 0)
+    return;
+  if (number == m_musicNumber && m_player.IsPlaying(m_music))
+    return;
+  if (m_music != 0)
+    m_player.Stop(m_music, fade);
+  SoundPlayer::Options options;
+  options.fadeIn = fade;
+  m_music = m_player.Play(number, options);
+  m_musicNumber = m_music != 0 ? number : 0;
+}
+
 void LevelSounds::Handle(std::size_t object, const LinkEvent& event) {
   const LinkParameters& values = event.parameters;
   const std::uint32_t does = values.Has("a") ? values.Bits("a") : kPlay;
@@ -100,24 +127,33 @@ void LevelSounds::Handle(std::size_t object, const LinkEvent& event) {
   if (values.Number("fo") > 0)
     fadeOut = static_cast<float>(values.Number("fo"));
   const int number = NumberOf(event);
-  if (!m_playsMusic && number != 0 && m_player.CategoryOf(number) == SoundInfo::Category::Music)
+  const bool isMusic = number != 0 && m_player.CategoryOf(number) == SoundInfo::Category::Music;
+  if (!m_playsMusic && isMusic)
     return; // FindLevelMusic already chose the music of the level
+  if (isMusic && (does & kPlay) != 0 && number == m_musicNumber && m_player.IsPlaying(m_music))
+    return; // already playing this track (avoid double-starting initial level music)
   const int slot = values.Integer("sc");
   const int whose = values.Integer("lg");
   const Owner owner = whose == 1 ? Owner::Level : whose == 2 ? Owner::Game : Owner::Object;
   if ((does & kStopAll) != 0)
     Forget([](const Heard& heard) { return heard.owner != Owner::Game; }, 0.0f);
 
-  int ground = 0;
+  int ground = 0, groundModifier = 0;
   if ((does & kPlay) != 0 && (where & kOnGround) != 0 && m_groundOf) { // CActor::GetInformationAboutSoundToBePlayed
     const auto types = m_groundOf(object);
     if (!types)
       return;
     ground = GroundSound(*types);
+    groundModifier = (*types >> 16) != 0 ? GroundModifier(*types) : 0;
   }
 
   Heard* heard = Find(owner, object, slot, number);
   if ((does & kPlay) != 0 && number != 0) {
+    if (isMusic && m_music != 0 && m_player.IsPlaying(m_music)) {
+      m_player.Stop(m_music, 0.5f);
+      m_music = 0;
+      m_musicNumber = 0;
+    }
     if (heard && heard->number != number) { // LoadSound: another sound in the same place ends the old one at once
       Stop(*heard, 0.0f);
       *heard = {};
@@ -128,8 +164,10 @@ void LevelSounds::Handle(std::size_t object, const LinkEvent& event) {
     heard->object = object;
     heard->slot = slot;
     heard->number = number;
+    heard->isMusic = isMusic;
     heard->hotPoint = values.Text("hpn");
     heard->ground = ground;
+    heard->groundModifier = groundModifier;
     heard->conditions = ReadConditions(values.Text("soundfile"));
     heard->offset = {};
     if ((where & (kAtContact | kOnGround)) == 0)
@@ -162,6 +200,11 @@ void LevelSounds::Handle(std::size_t object, const LinkEvent& event) {
     heard->pitch = std::clamp(values.Integer("pit") == 1 ? pitch : heard->pitch + pitch, -kMostPitch, kMostPitch);
     m_player.SetPitch(heard->playing, heard->pitch);
   }
+  if ((does & kPan) != 0) { // CSounds::Pan
+    const auto pan = static_cast<float>(values.Number("pap"));
+    heard->balance = std::clamp(values.Integer("pat") == 1 ? pan : heard->balance + pan, -1.0f, 1.0f);
+    m_player.SetBalance(heard->playing, heard->balance);
+  }
   if ((does & kPlay) != 0) {
     heard->isWaiting = !heard->isPaused;
     if (const auto fadeIn = static_cast<float>(values.Number("fi")); fadeIn > 0)
@@ -176,6 +219,11 @@ void LevelSounds::Handle(std::size_t object, const LinkEvent& event) {
 void LevelSounds::Update(const Listener& listener, const PlaceOf& placeOf) {
   for (Heard& heard : m_sounds) {
     if (heard.playing != 0 && !m_player.IsPlaying(heard.playing)) {
+      if (heard.isMusic && heard.playing == m_music) {
+        m_music = 0;
+        m_musicNumber = 0;
+        m_hasOverrideMusic = false;
+      }
       heard.playing = 0;
       if (heard.slot != 0 && !heard.isWaiting)
         m_ended.push_back({static_cast<int>(heard.owner), heard.object, heard.slot});
@@ -195,10 +243,17 @@ void LevelSounds::Update(const Listener& listener, const PlaceOf& placeOf) {
       options.fadeIn = heard.fadeIn;
       options.place = place;
       options.volume = heard.volume;
+      options.balance = heard.balance;
       options.pitch = heard.pitch;
       options.ground = heard.ground;
+      options.groundModifier = heard.groundModifier;
       options.conditions = heard.conditions;
       heard.playing = m_player.Play(heard.number, options);
+      if (heard.isMusic && heard.playing != 0) {
+        m_music = heard.playing;
+        m_musicNumber = heard.number;
+        m_hasOverrideMusic = true;
+      }
     } else if (heard.playing != 0) {
       m_player.SetPlace(heard.playing, place);
     }
@@ -210,6 +265,12 @@ void LevelSounds::EndLevel() {
   constexpr float kFade = 0.3f; // seconds; not from the original
   m_ended.clear();
   m_player.Hush(false);
+  if (m_music != 0) {
+    m_player.Stop(m_music, kFade);
+    m_music = 0;
+    m_musicNumber = 0;
+    m_hasOverrideMusic = false;
+  }
   for (std::size_t i = 0; i < Mixer::kCategories; ++i)
     m_player.SetLevelVolume(i, 1);
   Forget([](const Heard& heard) { return heard.owner != Owner::Game; }, kFade);

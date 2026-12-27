@@ -398,6 +398,16 @@ void UpdateReactions(Scene& scene, float passed, const Mtx& view) {
     if (scene.vexx->play.Shove(scene.solids, way) && scene.links->objects[object].crushes) // HandleBeingCrushed
       scene.vexx->play.Harm(scene.vexx->settings, scene.vexx->play.Get().position, 1, vexxed::HarmKind::Crushed, [] { return AnyNumber(0, 1); });
   // Where the camera is, or Vexx: GetListenerPosition in sounds_tail.cpp
+  if (scene.sounds) {
+    scene.sounds->mixer.SetUnderwater(scene.solids.FindWater(CameraPosition(view)) != nullptr);
+    const float hour = scene.sky.DayFraction() * 24.0f;
+    const bool isNight = hour >= 21.5f || hour < 3.5f;
+    if (isNight != scene.sounds->isNightMusic) {
+      scene.sounds->isNightMusic = isNight;
+      if (const auto target = isNight ? scene.sounds->nightMusic : scene.sounds->dayMusic)
+        scene.sounds->level.SwitchAmbientMusic(*target);
+    }
+  }
   scene.reactions->UpdateSounds({vexx ? vexx->body.position : CameraPosition(view), {view[0][0], view[0][1], view[0][2]}});
 }
 

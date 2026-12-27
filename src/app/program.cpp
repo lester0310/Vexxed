@@ -441,8 +441,10 @@ int RunProgram(int argc, char* argv[]) {
       std::fprintf(stderr, "WARNING: There is no sound: %s\n", error.c_str());
       scene.sounds.reset();
     } else if (scene.sounds && scene.sounds->first) {
-      const bool plays = scene.sounds->player.Play(*scene.sounds->first) != 0;
-      std::printf("Sound %d%s\n", *scene.sounds->first, plays ? "" : " cannot be played");
+      const auto playing = scene.sounds->player.Play(*scene.sounds->first);
+      if (playing != 0 && scene.sounds->player.CategoryOf(*scene.sounds->first) == vexxed::SoundInfo::Category::Music)
+        scene.sounds->level.SetInitialMusic(*scene.sounds->first, playing);
+      std::printf("Sound %d%s\n", *scene.sounds->first, playing != 0 ? "" : " cannot be played");
     }
   };
   startSound(*level);

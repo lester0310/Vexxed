@@ -280,9 +280,13 @@ bool LoadSounds(vexxed::GameFiles& files, std::shared_ptr<vexxed::GameDisc> disc
     sounds->first = static_cast<int>(number);
   } else if (hasMusic) {
     sounds->player.Load(kTick);
-    sounds->first = vexxed::FindLevelMusic(
-        level, [&](const std::string& name, std::string& message) { return files.Read(name, message); },
-        [&](int number) { return sounds->files.ReadInfo(number, error); }, false);
+    const auto read = [&](const std::string& name, std::string& message) { return files.Read(name, message); };
+    const auto info = [&](int number) { return sounds->files.ReadInfo(number, error); };
+    sounds->dayMusic = vexxed::FindLevelMusic(level, read, info, false);
+    sounds->nightMusic = vexxed::FindLevelMusic(level, read, info, true);
+    const float hour = scene.sky.DayFraction() * 24.0f;
+    sounds->isNightMusic = hour >= 21.5f || hour < 3.5f;
+    sounds->first = sounds->isNightMusic && sounds->nightMusic ? sounds->nightMusic : sounds->dayMusic;
     if (!sounds->first)
       std::printf("Music: this level does not start any by itself\n");
   }
@@ -295,8 +299,7 @@ bool LoadSounds(vexxed::GameFiles& files, std::shared_ptr<vexxed::GameDisc> disc
       if (sounds->player.CategoryOf(number) != vexxed::SoundInfo::Category::Music)
         sounds->player.Load(number);
     }
-    if (scene.menus)
-      sounds->level.PlayMusic();
+    sounds->level.PlayMusic();
     sounds->level.SetGround([&scene](std::size_t object) -> std::optional<std::uint32_t> {
       if (scene.creatures)
         for (std::size_t i = 0; i < scene.creatures->shows.size(); ++i)

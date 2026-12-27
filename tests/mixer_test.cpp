@@ -318,7 +318,37 @@ static void TestMono() {
   }
 }
 
+static void TestUnderwater() {
+  // High-frequency alternating signal is heavily attenuated underwater, while a dry mix preserves it.
+  auto makeHigh = [] {
+    std::vector<std::int16_t> samples(4800);
+    for (std::size_t i = 0; i < samples.size(); ++i)
+      samples[i] = i % 2 == 0 ? 16000 : -16000;
+    return std::make_shared<const Sound>(Sound{1, kRate, std::move(samples), true, 0, 4800});
+  };
+  Mixer dry(kRate), wet(kRate);
+  wet.SetUnderwater(true);
+  CHECK(dry.Play(StartOf(makeHigh(), true)) != 0);
+  CHECK(wet.Play(StartOf(makeHigh(), true)) != 0);
+  const auto dryMix = Mix(dry, 9600);
+  const auto wetMix = Mix(wet, 9600);
+  float dryPeak = 0, wetPeak = 0;
+  for (std::size_t i = dryMix.size() * 3 / 4; i < dryMix.size(); i += 2) {
+    dryPeak = std::max(dryPeak, std::abs(dryMix[i]));
+    wetPeak = std::max(wetPeak, std::abs(wetMix[i]));
+  }
+  CHECK(dryPeak > 0.2f && wetPeak < dryPeak * 0.25f);
+  // Coming back out of the water restores full high-frequency output.
+  wet.SetUnderwater(false);
+  const auto recovered = Mix(wet, 9600);
+  float backPeak = 0;
+  for (std::size_t i = recovered.size() * 3 / 4; i < recovered.size(); i += 2)
+    backPeak = std::max(backPeak, std::abs(recovered[i]));
+  CHECK(backPeak > dryPeak * 0.9f);
+}
+
 int main() {
+  TestUnderwater();
   TestMono();
   TestGains();
   TestOneSound();

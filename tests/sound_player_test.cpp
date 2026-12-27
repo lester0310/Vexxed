@@ -274,7 +274,32 @@ static void TestDamagedLists() {
   world.player.Load(1);
 }
 
+static void TestRampsAndModifiers() {
+  CHECK(vexxed::GroundModifier(0) == 1 && vexxed::GroundModifier(1u << 16) == 2 && vexxed::GroundModifier(1u << 20) == 6);
+
+  // Volume and balance ramp smoothly across Update calls.
+  World world;
+  world.Add(1, 20000).plays = 0;
+  world.infos[1].balance = 0;
+  const auto playing = world.player.Play(1);
+  world.player.SetVolume(playing, 0.2f, 1.0f);
+  world.player.Update(0.5f);
+  const float mid = world.Mix(256);
+  world.player.Update(0.5f);
+  const float end = world.Mix(256);
+  // Center balance mono gain is cos(pi/4) ~= 0.7071.
+  CHECK(mid > end && end > 0 && std::abs(mid - 20000 * 0.6f * 0.7071f) < 250 && std::abs(end - 20000 * 0.2f * 0.7071f) < 250);
+
+  // Balance shifts audio to the right channel.
+  world.player.SetBalance(playing, 1.0f);
+  std::vector<float> stereo(1024);
+  world.mixer.Mix(stereo.data(), 512);
+  world.mixer.Mix(stereo.data(), 512);
+  CHECK(std::abs(stereo[1022]) < 0.001f && std::abs(stereo[1023]) > 0.05f);
+}
+
 int main() {
+  TestRampsAndModifiers();
   TestChooser();
   TestPlaying();
   TestGround();

@@ -152,6 +152,7 @@ public:
   void Kill(const VexxSettings& settings); // a link says that he has no health any more
   void Protect(bool isProtected) { m_isProtected = isProtected; } // a link does this, for example in water that is too cold for others
   float UnhurtableFor() const { return IsDying() ? 0 : m_unhurtable; } // seconds after a hit
+  void ClearHitStun() { m_unhurtable = 0; }                            // CMiniGameReferee::Update
   // He shows the heart that he has taken for some seconds, and nothing can happen to him. At the end he becomes very small.
   void Celebrate();
   // Where the stunned creatures are: his next slash goes to one of them

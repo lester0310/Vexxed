@@ -181,7 +181,30 @@ static void TestFalling() {
   CHECK(place && std::fabs((*place)[2] + 15) < 0.01f && (*place)[1] > 5); // above his start
 }
 
+static void TestCollision() {
+  Arena arena;
+  auto game = RingGame::Find(arena.level, 0);
+  game->Hear("RoundStart");
+  arena.Update(*game, 0.1f);
+  // Living Vexx and living shadow separate when overlapping.
+  const Vector shadowPos = game->Shadows()[0].body.position;
+  arena.vexx.position = {shadowPos[0] + 0.05f, shadowPos[1], shadowPos[2]};
+  arena.Update(*game, Vexx::kStep);
+  const auto push = game->TakePush();
+  CHECK(push.has_value() && std::hypot((*push)[0], (*push)[2]) > 0.05f);
+
+  // Fallen/dead Vexx does not collide with living shadows.
+  arena.vexx.position = {0, -3, 0};
+  arena.Update(*game, 0.2f);
+  CHECK(game->HoldsVexx());
+  (void)game->TakePush();
+  arena.vexx.position = game->Shadows()[0].body.position;
+  arena.Update(*game, Vexx::kStep);
+  CHECK(!game->TakePush().has_value());
+}
+
 int main() {
+  TestCollision();
   TestRings();
   TestTaking();
   TestBlows();

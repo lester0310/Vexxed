@@ -29,6 +29,8 @@ public:
   // `playsMusic`: events also start music. Otherwise FindLevelMusic does that.
   explicit LevelSounds(SoundPlayer& player, bool playsMusic = false) : m_player(player), m_playsMusic(playsMusic) {}
   void PlayMusic() { m_playsMusic = true; }
+  void SetInitialMusic(int number, SoundPlayer::Playing playing);
+  void SwitchAmbientMusic(int number, float fade = 0.5f);
   void SetCategory(std::size_t category, float volume) { m_player.SetLevelVolume(category, volume); }
   void SetLanguage(int language) { m_player.SetLanguage(language); }
 
@@ -45,6 +47,7 @@ public:
   // CSounds::GetVolume, GetPitch and ChangeVolume, ChangePitch for a sound of an object with a number
   float Value(std::size_t object, int slot, bool isPitch);
   void Set(std::size_t object, int slot, bool isPitch, float value);
+  void SetVolume(std::size_t object, int slot, float volume, float duration);
   using PlaceOf = std::function<Vector(std::size_t object, const std::string& hotPoint)>;
   // Once a frame, after all events
   void Update(const Listener& listener, const PlaceOf& placeOf);
@@ -78,7 +81,10 @@ private:
     std::optional<float> fadeIn;
     float pitch = 0;
     float volume = 1;
-    int ground = 0;       // from GroundSound
+    float balance = 0;
+    int ground = 0;         // from GroundSound
+    int groundModifier = 0; // from GroundModifier
+    bool isMusic = false;
     std::vector<std::pair<int, int>> conditions; // for its list
     bool hasPlace = false; // that of an owner that is not an object stays the same
     Vector place{};
@@ -91,6 +97,9 @@ private:
 
   SoundPlayer& m_player;
   bool m_playsMusic;
+  int m_musicNumber = 0;
+  SoundPlayer::Playing m_music = 0;
+  bool m_hasOverrideMusic = false;
   GroundOf m_groundOf;
   std::vector<Heard> m_sounds;
   std::vector<Ended> m_ended;

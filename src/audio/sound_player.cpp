@@ -25,8 +25,9 @@ bool IsList(const SoundInfo& info) {
 
 } // namespace
 
-// GetCollisionMaterialTypeAndModifierSoundIndex in sounds_tail.cpp
+// GetCollisionMaterialTypeAndModifierSoundIndex in Sounds.cpp
 int GroundSound(std::uint32_t materials) { return std::bit_width(materials & 0xFFFF) + 1; }
+int GroundModifier(std::uint32_t materials) { return std::bit_width(materials >> 16) + 1; }
 
 // QueueInstance and FillPlayingList in AudioInstance.cpp. If the members had different weights, the original would choose
 // one and then not play it. No list of the game has them; here the weights do what they should.
@@ -176,6 +177,8 @@ std::vector<int> SoundPlayer::ConditionsOf(const SoundInfo& list, const Options&
   for (std::size_t i = 0; i < values.size(); ++i) {
     if (const auto found = m_conditions.find(list.conditions[i]); found != m_conditions.end())
       values[i] = found->second;
+    if (list.conditions[i] == static_cast<int>(SoundCondition::GroundModifier) && options.groundModifier != 0)
+      values[i] = options.groundModifier;
     for (const auto& [condition, value] : options.conditions)
       if (condition == list.conditions[i])
         values[i] = value;
@@ -230,7 +233,7 @@ SoundPlayer::Playing SoundPlayer::Play(int number, const Options& options) {
   const SoundInfo* const info = FindInfo(number);
   if (!info)
     return 0;
-  Entry entry{number, options, 1, {}, IsList(*info) && info->plays == 0, info->delay > 0, 0, std::max(info->fadeOut, 0.0f)};
+  Entry entry{number, options, 1, 0, {}, {}, {}, IsList(*info) && info->plays == 0, info->delay > 0, 0, std::max(info->fadeOut, 0.0f)};
   Begin(entry);
   if (entry.voices.empty() && !entry.repeats)
     return 0;
@@ -252,11 +255,31 @@ void SoundPlayer::Stop(Playing playing, std::optional<float> fade) {
     Add(entry, entry.number, {entry.options.volume, entry.options.balance, 0}, 0, true);
 }
 
-void SoundPlayer::SetVolume(Playing playing, float volume) {
+void SoundPlayer::SetVolume(Playing playing, float volume, float duration) {
   const auto found = m_playing.find(playing);
   if (found == m_playing.end())
     return;
+  volume = std::clamp(volume, 0.0f, 1.0f);
+  if (duration > 0) {
+    found->second.volumeRamp = {volume, duration};
+    return;
+  }
+  found->second.volumeRamp.remaining = 0;
   found->second.volume = volume;
+  SetVolumes(found->second);
+}
+
+void SoundPlayer::SetBalance(Playing playing, float balance, float duration) {
+  const auto found = m_playing.find(playing);
+  if (found == m_playing.end())
+    return;
+  balance = std::clamp(balance, -1.0f, 1.0f);
+  if (duration > 0) {
+    found->second.balanceRamp = {balance, duration};
+    return;
+  }
+  found->second.balanceRamp.remaining = 0;
+  found->second.balance = balance;
   SetVolumes(found->second);
 }
 
@@ -293,7 +316,8 @@ float SoundPlayer::VolumeOf(const Entry& entry, const Voice& voice) {
 
 // Cheap3DCalc3DEffects: something at one side is still heard with both ears.
 float SoundPlayer::BalanceOf(const Entry& entry, const Voice& voice) {
-  return voice.info->isPlaced ? std::clamp(voice.balance + entry.options.place.side * 0.5f, -1.0f, 1.0f) : voice.balance;
+  const float placed = voice.info->isPlaced ? entry.options.place.side * 0.5f : 0;
+  return std::clamp(voice.balance + entry.balance + placed, -1.0f, 1.0f);
 }
 
 void SoundPlayer::SetVolumes(const Entry& entry) {
@@ -302,9 +326,27 @@ void SoundPlayer::SetVolumes(const Entry& entry) {
 }
 
 void SoundPlayer::Update(float passed) {
+  const auto advanceRamp = [&](float& value, Ramp& ramp) {
+    if (ramp.remaining <= 0)
+      return false;
+    if (passed >= ramp.remaining) {
+      value = ramp.target;
+      ramp.remaining = 0;
+    } else if (passed > 0) {
+      value += (ramp.target - value) * (passed / ramp.remaining);
+      ramp.remaining -= passed;
+    }
+    return true;
+  };
   for (auto next = m_playing.begin(); next != m_playing.end();) {
     Entry& entry = next->second;
     std::erase_if(entry.voices, [&](const Voice& voice) { return !m_mixer.IsPlaying(voice.voice); });
+    if (!entry.isHeld) {
+      const bool volChanged = advanceRamp(entry.volume, entry.volumeRamp);
+      const bool balChanged = advanceRamp(entry.balance, entry.balanceRamp);
+      if (volChanged || balChanged)
+        SetVolumes(entry);
+    }
     if (entry.repeats && !entry.isHeld) {
       entry.wait -= passed;
       if (entry.wait <= 0 && (entry.hasDelay || entry.voices.empty()))
