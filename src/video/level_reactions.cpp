@@ -453,7 +453,9 @@ void LevelReactions::Update(float passed, const Vexx* vexx, float day) {
     m_visitor.mode = vexx->body.SeatMode().empty() ? ModeName(vexx->body.action) : vexx->body.SeatMode();
     m_vexxCharacter = vexx->character;
     m_vexxBones = vexx->bones;
-    FindTouches(vexx->body, m_visitor);
+    m_visitor.passes = vexx->body.IsFlying();
+    if (!m_visitor.passes)
+      FindTouches(vexx->body, m_visitor);
   }
   m_links.Update(passed, vexx ? &m_visitor : nullptr, day, *this);
   for (std::size_t i = 0; m_hasChanges && i < m_groups.size(); ++i) {

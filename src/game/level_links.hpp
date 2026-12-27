@@ -82,6 +82,7 @@ public:
     std::optional<Vector> eye{}; // where the camera is, which some regions wait for
     std::array<float, 3> eyeDegrees{}; // and its direction, for what follows it
     float health = 1;
+    bool passes = false;        // he flies: he touches nothing, and regions do not notice him
     bool canTake = false;       // he takes the pickups that he touches
     std::string mode;           // what he does, see ModeName
   };

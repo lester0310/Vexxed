@@ -369,7 +369,42 @@ static void TestFlyAround() {
   CHECK(play.all.Get(0).position[1] > 1.3f); // it was too close to the ground
 }
 
+// The cheats, as creatures feel them
+static void TestCheats() {
+  const auto settings = CreatureSettings::Read(Actor("Creature: Flymbee", {Value("smtype", 384), Value("ctpd", 1), Value("ctst", 1), Value("cit", 1)}, {ModeOf("idle", false)}), nullptr, 1);
+  const auto hurts = [&](auto change) {
+    Play play(Floor(60));
+    play.all.Add(*settings, {0, 0.7f, 0}, 0);
+    play.prey.position = {0.6f, Vexx::kSole, 0};
+    change(play);
+    play.Run(0.1f);
+    return play.Count(Kind::Hurt);
+  };
+  CHECK(hurts([](Play&) {}) == 1);
+  CHECK(hurts([](Play& play) { play.prey.isInvincible = true; }) == 0);
+  CHECK(hurts([](Play& play) { play.prey.passes = true; }) == 0);
+  CHECK(hurts([](Play& play) { play.all.SetBrainDead(true); }) == 1); // its touch still hurts
+
+  // Without a brain it falls and is hit, but does not walk or see him.
+  Play play(Floor(60));
+  play.all.SetBrainDead(true);
+  const std::size_t one = play.all.Add(Podling(), {0, 2, 0}, 0);
+  play.prey.position = {0, Vexx::kSole, -3};
+  play.Run(3);
+  const Creature& body = play.all.Get(one);
+  CHECK(body.onGround && Near(body.position[1], 0.5f, 0.05f) && Near(body.position[0], 0, 0.01f) && Near(body.position[2], 0, 0.01f));
+  CHECK(!play.Had(Mode::Alert) && !play.Had(Mode::Approach) && !play.Had(Mode::Attack));
+  Blow blow;
+  blow.from = blow.to = body.position;
+  blow.damage = 100;
+  blow.number = 1;
+  play.all.Strike(blow);
+  play.Run(5);
+  CHECK(play.Count(Kind::Died) == 1 && !play.all.Get(one).IsGone()); // what it does never ends
+}
+
 int main() {
+  TestCheats();
   TestFlyAround();
   TestKeepApart();
   TestSenses();

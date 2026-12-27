@@ -20,14 +20,15 @@ The game that was sold never turns any of these on, and no secret button code wa
 
 ## God mode
 
-`HandleDamage` of the player ignores all damage while the variable is not 0. Creatures and the blast bug read it too.
-Prefer the variable to the item of `Game.hst`: it covers more places and does not change a saved game. Falls, and
-other ways to die that do not go through `HandleDamage`, were not looked at.
+While the variable is not 0, `HandleDamage` of the player ignores damage of the kinds usual, frozen, drowned, lava, fire and shock. **Falls,
+squashing, crushing and quicksand still hurt or kill him**: these kinds skip the test. Creatures do not know about the cheat: they go on attacking,
+but their touch does not throw him, and Blast Bugs do not catch him in their lightning. Prefer the variable to the item of `Game.hst`: it
+does not change a saved game.
 
 ## Fly mode
 
-It is mode 27 of the player (`FlySetup`, `FlyAdvance`, `FlyExit`). It turns off collision and stepping, and the player takes no
-damage in it.
+It is mode 27 of the player (`FlySetup`, `FlyAdvance`, `FlyExit`). He flies at 15 m/s, and up and down at 10. Nothing touches him, he takes
+nothing, and regions do not notice him, not even water. The fire on his claws goes out, and the camera rises and sinks with him.
 
 | Input | Effect |
 |---|---|
@@ -35,10 +36,12 @@ damage in it.
 | Stick | Move |
 | R / L | Up / down |
 | B held | 4 times the speed |
-| A held | Move along the axes of the world |
+| A held | Move along the axes of the world. Forward is +z, and he looks to -z, so he flies backwards |
 
 **It does nothing with full power:** `HandleFlyModeJustStarted` stops if `VexxPowerLevel` is not smaller than `VexxPowerLimit`.
-The port should leave out this condition, or explain it to the player.
+The port leaves out this condition, because the shortcut would seem broken.
+
+On the keyboard: `N`, Space and `Q`, `Shift` or `E`, and `C`. **Only in the port he has the wings of the glide power** while he flies.
 
 The camera of `vexxed --level` already uses R and L for up and down, but A for 4 times the speed.
 
@@ -49,6 +52,9 @@ The camera of `vexxed --level` already uses R and L for up and down, but A for 4
    - Accessible in-game via the **Cheats** tab (press **L / R** in **Options → Graphics** or **Pause → X**) or via CLI flags `--god` and `--fly`.
    - Never saved to `settings.txt` or `Game.hst`. Fly mode works even at full claw power (`L+R` on controller, `N` on keyboard, or direct **Fly now** toggle).
    - Covered by `tests/cheats_test.cpp`.
+   - "Infinite power" is new; the original has nothing like it.
+   - Creatures without a brain do not think, turn or walk. They still move on the spot, fall, take blows and hurt by touch. What they do never ends, so
+     one that dies stays where it is.
 2. **Level select:** needs a new menu. The one of the PS2 version showed levels, player states, frames per second and more.
 3. **Bungie-head and Balloon-head:** new code. What they should look like is a guess.
 4. **Live verification:** test each toggle in-game against enemies, falls, and walls.

@@ -143,15 +143,17 @@ const std::vector<Creatures::Event>& Creatures::Update(float seconds, const Soli
   m_waiting += seconds;
   while (m_waiting >= Creature::kStep) {
     m_waiting -= Creature::kStep;
-    if (m_brainDead)
-      continue;
-    if (prey)
+    if (prey && !m_brainDead)
       PairBugs(world, *prey, near);
-    LeadServants(near);
+    if (!m_brainDead)
+      LeadServants(near);
     for (const std::size_t i : near) {
       One& one = m_creatures[i];
       one.last = Now(one.body);
-      one.body.Step(world, prey, m_random, m_new);
+      if (m_brainDead)
+        one.body.Rest(world, prey, m_random, m_new);
+      else
+        one.body.Step(world, prey, m_random, m_new);
       Collect(i);
     }
     for (std::size_t a = 0; a < near.size(); ++a)

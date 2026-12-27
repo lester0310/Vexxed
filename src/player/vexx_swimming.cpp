@@ -224,7 +224,7 @@ void Vexx::UseAir() {
     return;
   m_airTime = m_airWhole = 0;
   ++m_airHits;
-  if (--health <= 0)
+  if (!isInvincible && --health <= 0)
     Change(Action::Drown);
 }
 

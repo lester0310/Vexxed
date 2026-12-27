@@ -83,7 +83,7 @@ public:
   // Harm that is no blow: his fire, or an event of the level
   void Burn(std::size_t creature, float damage);
   void Push(std::size_t creature, const Vector& speed);
-  // Brain-dead cheat (m_AllCreaturesAreBrainDead): creatures stand idle but still take blows.
+  // Brain-dead cheat (m_AllCreaturesAreBrainDead): they do not think or walk, but still move on the spot, fall, take blows and hurt by touch.
   void SetBrainDead(bool on) { m_brainDead = on; }
   // `prey`: null if Vexx is not there; then nothing moves. `isActive`: whether this creature is there now
   const std::vector<Event>& Update(float seconds, const SolidWorld& world, const Prey* prey, const std::function<bool(std::size_t)>& isActive);

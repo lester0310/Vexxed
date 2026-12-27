@@ -707,6 +707,8 @@ void LevelLinks::UpdateRegions() {
         Handle(region.object, trigger);
     }
   }
+  if (m_vexx.passes)
+    return;
   std::vector<std::size_t> entered;
   for (std::size_t i = 0; i < m_regions.size(); ++i) {
     Region& region = m_regions[i];

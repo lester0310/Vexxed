@@ -179,6 +179,8 @@ static void TestRegions() {
   CHECK(isInside(3, {31.9f, 0, 0}) && !isInside(3, {31.5f, 1.5f, 0}));
   CHECK(isInside(4, {51.9f, 0.9f, 0}) && !isInside(4, {51.5f, 0, 1.5f}) && !isInside(4, {50, 1.1f, 0}));
   CHECK(isInside(5, {69.5f, 0, 0}) && isInside(5, {80, 0, 0}) && !isInside(5, {70.5f, 0, 0})); // with a part and a hole
+  scene.vexx.passes = true; // he flies: no region notices him
+  CHECK(!isInside(2, {10, 0, 3.9f}));
 }
 
 static void TestPushingRegions() {

@@ -374,7 +374,9 @@ void Play::Update(const VexxSettings& settings, const SolidWorld& world, const V
       m_camera.StayBehind(std::nullopt);
     const auto ahead = m_focus ? std::nullopt : m_vexx.IsUnderWater() ? std::optional(m_vexx.Ahead()) : m_camera.StaysBehind() ? std::optional(m_vexx.Forward()) : std::nullopt;
     constexpr float kBlast = -1.5f; // DesiredLookAtYCoordinateOffset
-    m_camera.LookHigher(m_vexx.action == Vexx::Action::GroundBlast ? std::optional(kBlast) : std::nullopt);
+    m_camera.LookHigher(m_vexx.IsFlying() ? std::optional(0.0f) : m_vexx.action == Vexx::Action::GroundBlast ? std::optional(kBlast) : std::nullopt);
+    if (m_vexx.IsFlying() && !m_focus && !m_camera.Stands()) // AddFollowAdditionalMovement: it rises and sinks with him
+      m_camera.Carry({0, m_vexx.position[1] - place[1], 0});
     if (m_focus) {
       m_camera.Walks(false);
     } else { // RunningUphill and RunningDownhill

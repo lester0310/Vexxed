@@ -25,6 +25,7 @@ constexpr Control kControls[] = {
     {"slowly", nullptr, &CameraControls::slowly}, {"fast", nullptr, &CameraControls::fast},
     {"confirm", nullptr, nullptr, &CameraControls::confirm},
     {"look", nullptr, nullptr, &CameraControls::look}, {"behind", nullptr, nullptr, &CameraControls::goBehind}, {"solids", nullptr, nullptr, &CameraControls::changeView},
+    {"flyup", &CameraControls::flyUp}, {"flyfast", nullptr, &CameraControls::flyFast}, {"flyaxes", nullptr, &CameraControls::flyByAxes}, {"fly", nullptr, nullptr, &CameraControls::flyToggle},
     {"menuleft", nullptr, nullptr, nullptr, MenuButton::kLeft}, {"menuright", nullptr, nullptr, nullptr, MenuButton::kRight},
     {"menuup", nullptr, nullptr, nullptr, MenuButton::kUp}, {"menudown", nullptr, nullptr, nullptr, MenuButton::kDown},
     {"select", nullptr, nullptr, nullptr, MenuButton::kA}, {"back", nullptr, nullptr, nullptr, MenuButton::kB | MenuButton::kBack},

@@ -17,7 +17,11 @@ using namespace vexx_body;
 
 bool Vexx::CanBeHurt() const {
   // The rock closes around him, or the wings grow, where he took the power. In the original, a hit throws him out of it.
-  return !isInvincible && m_unhurtable <= 0 && !m_isProtected && !m_isGuarded && !IsStone() && !IsGettingPower() && !IsDying() && !IsFlying() && health > 0 && action != Action::Celebrate;
+  return !isInvincible && !IsFlying() && !SeemsHurt();
+}
+
+bool Vexx::SeemsHurt() const {
+  return m_unhurtable > 0 || m_isProtected || m_isGuarded || IsStone() || IsGettingPower() || IsDying() || health <= 0 || action == Action::Celebrate;
 }
 
 void Vexx::Celebrate() {
@@ -101,7 +105,7 @@ void Vexx::Throw(const Vector& speed) {
 // flinch, because landing has its own animation.
 void Vexx::HurtByFall(const VexxSettings& settings, float fallTime) {
   constexpr float kLeastTime = 1, kMostDamage = 4;
-  if (isInvincible || IsFlying() || fallTime < kLeastTime || velocity[1] >= settings.hurtingFallSpeed || m_isProtected || m_isGuarded || IsDying() || health <= 0)
+  if (fallTime < kLeastTime || velocity[1] >= settings.hurtingFallSpeed || m_isProtected || m_isGuarded || IsDying() || health <= 0)
     return;
   health -= std::floor(std::min(fallTime, kMostDamage));
   m_unhurtable = settings.unhurtableTime;
@@ -142,7 +146,7 @@ void Vexx::Hurt(const VexxSettings& settings, const Vector& source, float damage
 }
 
 void Vexx::Kill(const VexxSettings& settings) {
-  if (!isInvincible && !IsDying() && health > 0 && action != Action::Celebrate && !m_isProtected && !m_isGuarded)
+  if (!IsDying() && health > 0 && action != Action::Celebrate && !m_isProtected && !m_isGuarded)
     TakeDamage(settings, position, health, std::nullopt);
 }
 
@@ -229,12 +233,12 @@ void Vexx::HangAt(const Vector& place, Grip grip) {
 
 // The part of HandleDamage that depends on the kind
 bool Vexx::Harm(const VexxSettings& settings, const Vector& source, float damage, HarmKind kind, const std::function<float()>& chance) {
-  if (isInvincible || IsFlying() || IsDying() || action == Action::Celebrate || health <= 0)
+  if (IsFlying() || IsDying() || action == Action::Celebrate || health <= 0)
     return false;
   if (m_isGuarded)
     return false;
   const bool isFall = kind == HarmKind::Fall || kind == HarmKind::OtherFall;
-  // Against these, neither the moment after a hit helps, nor to be made of stone, nor the protection of a link, which ends.
+  // Against these, neither the moment after a hit helps, nor the cheat, nor to be made of stone, nor the protection of a link, which ends.
   if (isFall || kind == HarmKind::Squashed || kind == HarmKind::Crushed || kind == HarmKind::Quicksand)
     m_isProtected = false;
   else if (!CanBeHurt())

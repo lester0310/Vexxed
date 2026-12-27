@@ -126,6 +126,9 @@ CameraControls CameraInput::Read() {
   controls.claws = m_claws;
   controls.goBehind = m_behind;
   controls.flyToggle = m_flyToggle;
+  controls.flyUp = keys(SDL_SCANCODE_SPACE, SDL_SCANCODE_Q);
+  controls.flyFast = controls.fast || m_held[SDL_SCANCODE_E];
+  controls.flyByAxes = m_held[SDL_SCANCODE_C];
   controls.confirm = m_confirm || m_jump;
   controls.attackHeld = m_held[SDL_SCANCODE_E];
   controls.swim = controls.attackHeld ? 1.0f : 0.0f; // one key for both: he cannot attack in the water
@@ -195,8 +198,12 @@ CameraControls CameraInput::Read() {
     controls.crouchHeld = controls.crouchHeld || crouchBtn;
     controls.attackHeld = controls.attackHeld || (pad.button & attackBtn) != 0;
     controls.swim = std::max({controls.swim, std::min(pad.triggerRight / kTrigger, 1.0f), (pad.button & PAD_TRIGGER_R) != 0 ? 1.0f : 0.0f});
-    lrNow = ((pad.button & PAD_TRIGGER_L) != 0 || pad.triggerLeft > kTrigger / 2) &&
-            ((pad.button & PAD_TRIGGER_R) != 0 || pad.triggerRight > kTrigger / 2);
+    const bool isLeft = (pad.button & PAD_TRIGGER_L) != 0 || pad.triggerLeft > kTrigger / 2, isRight = (pad.button & PAD_TRIGGER_R) != 0 || pad.triggerRight > kTrigger / 2;
+    lrNow = isLeft && isRight;
+    if (isLeft || isRight) // s_actions 5 and 6: with both, up counts
+      controls.flyUp = isRight ? 1.0f : -1.0f;
+    controls.flyFast = controls.flyFast || (pad.button & attackBtn) != 0;
+    controls.flyByAxes = controls.flyByAxes || (pad.button & PAD_BUTTON_A) != 0;
     buttons = pad.button;
     const auto press = [&](unsigned button, std::uint32_t menu) { hold((pad.button & button) != 0, menu); };
     press(PAD_BUTTON_LEFT, MenuButton::kLeft);

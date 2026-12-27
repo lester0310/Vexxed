@@ -19,6 +19,8 @@ using namespace vector_math;
 
 bool LevelLinks::IsTouched(std::size_t object, const std::vector<LinkedLevel::Ball>& balls) const {
   constexpr float kRadius = 0.3f, kHeights[] = {-0.32f, -0.02f, 0.26f}; // of his body, as in player/vexx_body.hpp
+  if (m_vexx.passes)
+    return false;
   const State& state = m_objects[object].state;
   for (const LinkedLevel::Ball& ball : balls) {
     const Vector way = m_vexx.middle - Transform(state.place, ball.middle);

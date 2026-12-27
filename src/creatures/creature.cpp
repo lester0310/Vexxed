@@ -840,6 +840,8 @@ bool Creature::TouchesWithPart(const Vector& low, const Vector& high) const {
 // HandleCollisionWithPlayer
 void Creature::Touch(Context& context) {
   const Prey* const prey = context.prey;
+  if (prey && prey->passes)
+    return;
   if (prey && IsRolling())
     return TouchWithBall(context);
   if (IsMummy() && PassesPrey())
@@ -889,12 +891,14 @@ void Creature::Touch(Context& context) {
       hurt.isThrown = m_mode == CreatureMode::Bump; // straight up
       hurt.push = away * (m_settings->throwsBack * 0.01f) + Vector{0, m_settings->throwsUp * 1.5f, 0};
     }
-    events.push_back(hurt);
+    if (!prey->isInvincible)
+      events.push_back(hurt);
     if (m_isLeaping || m_settings->species == Species::Moddax || m_settings->species == Species::Flopper || m_settings->species == Species::BoulderDasher || isPaired)
       return;
     if (m_settings->swims)
       return SwimOn(context);
-    velocity = velocity - away * m_settings->recoilsBack + Vector{0, m_settings->recoilsUp, 0};
+    if (!prey->isInvincible) // BounceAndDamage
+      velocity = velocity - away * m_settings->recoilsBack + Vector{0, m_settings->recoilsUp, 0};
     if (m_settings->Can(CreatureMode::Taunt))
       return Enter(CreatureMode::Taunt, context);
     if (IsGhost())
@@ -914,6 +918,48 @@ void Creature::Touch(Context& context) {
   events.push_back(push);
 }
 
+float Creature::AdvanceClip() {
+  constexpr float kSquashTime = 0.5f;
+  height = 1 - (1 - m_settings->squashed) * (1 - std::cos(2 * kPi * m_squashedFor / kSquashTime)) / 2; // RenderMatrix
+  const float before = m_clipTime;
+  m_clipEnded = m_clip == nullptr;
+  if (m_clip) {
+    m_clipTime += kStep * m_clip->speed * m_clipSpeed;
+    if (m_clipTime >= m_clip->length) {
+      m_clipEnded = true;
+      m_clipTime = m_clip->repeats ? std::fmod(m_clipTime, std::max(m_clip->length, 0.001f)) : m_clip->length;
+    }
+  }
+  return before;
+}
+
+void Creature::NoticeDeath(std::vector<Event>& events) {
+  if (health <= 0 && !m_hasDied && m_mode == CreatureMode::Die) {
+    m_hasDied = true;
+    events.push_back({Event::Kind::Died});
+  }
+}
+
+// m_AllCreaturesAreBrainDead: UpdateMode, the looking for Vexx, and all turning and walking are left out. It still falls, moves on the spot,
+// is hit, and hurts him when he touches it. What it was doing never ends, so one that dies stays where it is.
+void Creature::Rest(const SolidWorld& world, const Prey* prey, Random& random, std::vector<Event>& events) {
+  if (m_isGone)
+    return;
+  Context context{&world, prey, random, events};
+  if ((IsMummy() || m_settings->species == Species::BlastBug) && m_mode != CreatureMode::Idle && m_mode != CreatureMode::Die)
+    Enter(CreatureMode::Idle, context);
+  if (IsMummy())
+    return NoticeDeath(events);
+  m_touchPause = Toward0(m_touchPause, kStep);
+  m_safeFor = Toward0(m_safeFor, kStep);
+  m_squashedFor = Toward0(m_squashedFor, kStep);
+  AdvanceClip();
+  m_carried = {};
+  Move(context, {});
+  Touch(context);
+  NoticeDeath(events);
+}
+
 void Creature::Step(const SolidWorld& world, const Prey* prey, Random& random, std::vector<Event>& events) {
   if (m_isGone)
     return;
@@ -928,18 +974,7 @@ void Creature::Step(const SolidWorld& world, const Prey* prey, Random& random, s
     m_excitement = 1;
   if (StaysCalm())
     m_excitement = 0;
-  constexpr float kSquashTime = 0.5f;
-  height = 1 - (1 - m_settings->squashed) * (1 - std::cos(2 * kPi * m_squashedFor / kSquashTime)) / 2; // RenderMatrix
-
-  const float before = m_clipTime;
-  m_clipEnded = m_clip == nullptr;
-  if (m_clip) {
-    m_clipTime += kStep * m_clip->speed * m_clipSpeed;
-    if (m_clipTime >= m_clip->length) {
-      m_clipEnded = true;
-      m_clipTime = m_clip->repeats ? std::fmod(m_clipTime, std::max(m_clip->length, 0.001f)) : m_clip->length;
-    }
-  }
+  const float before = AdvanceClip();
   const bool walksBack = m_settings->species == Species::HobbleTrod && m_mode == CreatureMode::Evade;
   if (isPaired && m_mode == CreatureMode::Flank) { // the lightning becomes longer
     constexpr float kAside = 4;
@@ -972,10 +1007,7 @@ void Creature::Step(const SolidWorld& world, const Prey* prey, Random& random, s
     health = 0;
     Enter(CreatureMode::Die, context);
   }
-  if (health <= 0 && !m_hasDied && m_mode == CreatureMode::Die) {
-    m_hasDied = true;
-    events.push_back({Event::Kind::Died});
-  }
+  NoticeDeath(events);
 }
 
 // BounceVictimBack

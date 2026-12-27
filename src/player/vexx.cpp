@@ -79,6 +79,26 @@ void Vexx::LetTwitch(bool on) {
   m_untilTwitch = -1;
 }
 
+// FlyAdvance
+void Vexx::Fly(const VexxSettings& settings, const VexxControls& controls, float cameraYaw) {
+  constexpr float kUpSpeed = 10, kFast = 4; // fFlyVerticalVelocity
+  ReadStick(settings, controls, cameraYaw);
+  const float times = controls.flyFast ? kFast : 1;
+  if (m_isPushed)
+    yaw = ModAngle(m_wantedYaw); // at once
+  velocity = Forward() * (m_wantedSpeed * times);
+  if (controls.flyByAxes) { // forward is along z, and so he flies backwards
+    yaw = 0;
+    const float speed = m_isPushed ? TopSpeed(settings) * times : 0;
+    velocity = {controls.right * speed, 0, controls.forward * speed};
+  }
+  velocity[1] = controls.flyUp * kUpSpeed * times;
+  position = position + velocity * kStep;
+  onGround = false;
+  m_fallTime = 0;
+}
+
+// FlySetup and FlyExit
 void Vexx::SetFlying(bool on) {
   if (on) {
     if (IsDying() || action == Action::Celebrate)
@@ -322,6 +342,9 @@ void Vexx::MoveInAir(const SolidWorld& world, Vector movement) {
 float Vexx::TopSpeed(const VexxSettings& settings) const {
   if (action == Action::ClimbLeap)
     return settings.climbLeapSpeed;
+  constexpr float kFlySpeed = 15; // fMaxHVelocityFly
+  if (action == Action::Fly)
+    return kFlySpeed;
   if (action == Action::Push)
     return settings.pushSpeed;
   if (action >= Action::Lift && action <= Action::Throw)
@@ -932,17 +955,7 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
     m_mayKick = m_mayBlast = true;
   if (action == Action::Fly) {
     const Vector before = position;
-    constexpr float kFlySpeed = 12.0f;
-    const float speed = controls.flyFast ? kFlySpeed * 4.0f : kFlySpeed;
-    const Vector forward = ForwardOf(cameraYaw);
-    const Vector right{std::cos(cameraYaw), 0, -std::sin(cameraYaw)};
-    const Vector move = right * controls.right + forward * controls.forward;
-    velocity = {move[0] * speed, controls.flyUp * speed, move[2] * speed};
-    position = position + velocity * kStep;
-    if (std::hypot(move[0], move[2]) > 0.05f)
-      yaw = std::atan2(-move[0], -move[2]);
-    onGround = false;
-    m_fallTime = 0;
+    Fly(settings, controls, cameraYaw);
     return EndStep(before);
   }
   if (IsSwimming()) {

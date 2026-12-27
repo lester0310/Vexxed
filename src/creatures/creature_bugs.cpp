@@ -122,7 +122,7 @@ void Creatures::PairBugs(const SolidWorld& world, const Prey& prey, const std::v
       }
       continue;
     }
-    if (!prey.isThere || !prey.canBeHurt)
+    if (!prey.isThere || !prey.canBeHurt || prey.isInvincible || prey.passes)
       continue;
     // Is he in the lightning?
     const float along = std::clamp(Dot(prey.position - a.position, way) / std::max(Dot(way, way), 0.01f), 0.0f, 1.0f);

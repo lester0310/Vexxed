@@ -26,6 +26,8 @@ struct Prey {
   float yaw = 0;
   bool canBeHurt = true; // false for some time after he was hurt
   bool isThere = true;   // false while he dies
+  bool isInvincible = false; // a cheat: their touch neither hurts nor throws him. They do not know it
+  bool passes = false;       // a cheat: he flies through them
   bool isInWater = false;
   bool isSneaking = false;
   bool isHanging = false; // at a ledge
@@ -103,6 +105,7 @@ public:
   Creature(const CreatureSettings& settings, const Vector& position, float yaw, Random& random);
 
   // `prey`: null if there is nobody. What happened is added to `events`.
+  void Rest(const SolidWorld& world, const Prey* prey, Random& random, std::vector<Event>& events); // instead of Step, when it does not think
   void Step(const SolidWorld& world, const Prey* prey, Random& random, std::vector<Event>& events);
   void Take(const Blow& blow, const Prey& prey, Random& random, std::vector<Event>& events); // does nothing if it does not hit
   void Burn(float damage, Random& random, std::vector<Event>& events); // it neither falls nor flies
@@ -232,6 +235,8 @@ private:
   float Draw(Random& random, const CreatureSettings::Seconds& seconds) const;
 
   void Enter(CreatureMode mode, Context& context);
+  float AdvanceClip(); // returns the time before
+  void NoticeDeath(std::vector<Event>& events);
   void EnterFirst(std::initializer_list<CreatureMode> modes, Context& context); // the first one that it can, or else Idle
   void StartClip(Random& random);
   void Advance(Context& context);

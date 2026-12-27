@@ -23,13 +23,17 @@ static void TestGodMode() {
   vexx.Hurt(settings, {1, 5, 0}, 3);
   CHECK(vexx.health == Vexx::kMostHealth && !vexx.IsDying());
 
-  vexx.Kill(settings);
+  CHECK(!vexx.SeemsHurt()); // creatures do not know, and go on attacking
+  for (const HarmKind kind : {HarmKind::Usual, HarmKind::Frozen, HarmKind::Drowned, HarmKind::Lava, HarmKind::Fire, HarmKind::Shock})
+    CHECK(!vexx.Harm(settings, {0, 5, 0}, 10, kind, [] { return 0.5f; }));
   CHECK(vexx.health == Vexx::kMostHealth && !vexx.IsDying());
-
-  CHECK(!vexx.Harm(settings, {0, 5, 0}, 10, HarmKind::Fall, [] { return 0.5f; }));
-  CHECK(!vexx.Harm(settings, {0, 5, 0}, 10, HarmKind::Crushed, [] { return 0.5f; }));
-  CHECK(!vexx.Harm(settings, {0, 5, 0}, 10, HarmKind::Lava, [] { return 0.5f; }));
-  CHECK(vexx.health == Vexx::kMostHealth && !vexx.IsDying());
+  // HandleDamage lets these through
+  for (const HarmKind kind : {HarmKind::Squashed, HarmKind::Crushed, HarmKind::Quicksand, HarmKind::Fall, HarmKind::OtherFall}) {
+    Vexx other;
+    other.health = Vexx::kMostHealth;
+    other.isInvincible = true;
+    CHECK(other.Harm(settings, {0, 5, 0}, 10, kind, [] { return 0.5f; }) && other.health <= 0);
+  }
 
   // Turning off restores normal damage
   vexx.isInvincible = false;
@@ -53,9 +57,9 @@ static void TestFlyMode() {
   const Vector start = vexx.position;
   for (int i = 0; i < 60; ++i)
     vexx.Step(settings, world, controls, 0);
-  // 1 second at 12 u/s forward (-z) and up (+y), no gravity
-  CHECK(std::fabs(vexx.position[2] - (start[2] - 12.0f)) < 0.2f);
-  CHECK(std::fabs(vexx.position[1] - (start[1] + 12.0f)) < 0.2f);
+  // A second: 15 m forward (-z) and 10 up, no gravity
+  CHECK(std::fabs(vexx.position[2] - (start[2] - 15.0f)) < 0.01f);
+  CHECK(std::fabs(vexx.position[1] - (start[1] + 10.0f)) < 0.01f);
 
   // Fast mode = 4x speed
   controls.flyFast = true;
@@ -63,7 +67,19 @@ static void TestFlyMode() {
   const float beforeZ = vexx.position[2];
   for (int i = 0; i < 60; ++i)
     vexx.Step(settings, world, controls, 0);
-  CHECK(std::fabs(vexx.position[2] - (beforeZ - 48.0f)) < 0.5f);
+  CHECK(std::fabs(vexx.position[2] - (beforeZ - 60.0f)) < 0.1f);
+
+  // Along the axes of the world: forward is +z, wherever the camera looks. A stick that is pushed a little does nothing.
+  controls.flyFast = false;
+  controls.flyByAxes = true;
+  const float beforeAxes = vexx.position[2];
+  for (int i = 0; i < 60; ++i)
+    vexx.Step(settings, world, controls, 1);
+  CHECK(std::fabs(vexx.position[2] - (beforeAxes + 15.0f)) < 0.1f && vexx.yaw == 0);
+  controls.flyByAxes = false;
+  controls.forward = 0.4f;
+  vexx.Step(settings, world, controls, 0);
+  CHECK(vexx.velocity[2] == 0);
 
   vexx.SetFlying(false);
   CHECK(!vexx.IsFlying() && vexx.action == Vexx::Action::Fall);

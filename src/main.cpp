@@ -2074,7 +2074,10 @@ void BringBackCreatures(Scene& scene, float passed) {
 
 vexxed::Prey VexxAsPrey(const vexxed::Vexx& vexx) {
   const bool isSneaking = vexx.action == vexxed::Vexx::Action::Move && vexx.averageSpeed < 2;
-  return {vexx.position, vexx.yaw, vexx.CanBeHurt(), !vexx.IsDying(), vexx.IsUnderWater() || vexx.IsAtSurface(), isSneaking, vexx.IsHanging(), vexx.IsFallingDown(), 0};
+  vexxed::Prey prey{vexx.position, vexx.yaw, !vexx.SeemsHurt(), !vexx.IsDying(), vexx.IsUnderWater() || vexx.IsAtSurface(), isSneaking, vexx.IsHanging(), vexx.IsFallingDown(), 0};
+  prey.isInvincible = vexx.isInvincible;
+  prey.passes = vexx.IsFlying();
+  return prey;
 }
 
 std::optional<vexxed::CreatureThings::Owner> FindOwner(const Scene& scene, std::size_t object) {
@@ -2792,6 +2795,7 @@ void RunVexx(Scene& scene, vexxed::CameraControls& controls, float passed) {
 }
 
 // The links of Vexx that belong to his modes make the wings, fix them to him, and take them away. They do what he does.
+// With the cheat he has them too. In the original he flies without.
 void MoveWings(Scene& scene) {
   constexpr char kWings[] = "data\\actors\\jinx\\powerups\\glidepowerup\\glidepowerup.atr";
   if (!scene.vexxEffects || !scene.reactions)
@@ -2800,7 +2804,7 @@ void MoveWings(Scene& scene) {
   auto& reactions = *scene.reactions;
   const vexxed::Vexx& vexx = scene.vexx->play.Get();
   const auto place = VexxEffectHost::PlaceNamed(scene, "GlideMount");
-  const bool hasWings = vexx.power == vexxed::Vexx::Power::Glide || vexx.action == vexxed::Vexx::Action::GetGlide;
+  const bool hasWings = vexx.IsFlying() || vexx.power == vexxed::Vexx::Power::Glide || vexx.action == vexxed::Vexx::Action::GetGlide;
   if (hasWings && wings == vexxed::LevelLinks::kNone)
     wings = reactions.Spawn(kWings, vexx.position);
   if (wings == vexxed::LevelLinks::kNone || !place)
@@ -2814,7 +2818,7 @@ void MoveWings(Scene& scene) {
     return;
   }
   reactions.MoveCreature(wings, {(*place)[0][3], (*place)[1][3], (*place)[2][3]}, vexxed::DegreesOf(*place), 1, false);
-  const std::string_view mode = vexx.IsGliding() ? vexxed::ModeName(vexx.action) : "idle";
+  const std::string_view mode = vexx.IsFlying() ? "glide" : vexx.IsGliding() ? vexxed::ModeName(vexx.action) : "idle";
   if (!vexxed::SameName(reactions.Links().Get(wings).mode, mode))
     reactions.SetCreatureMode(wings, mode);
 }
@@ -2827,7 +2831,7 @@ void LetClawsBurn(Scene& scene, bool burn) {
 
 // AttemptToHandleMightyGauntlets. The other thing that it can do, a great blast, never happens in the original: nothing sets the value that it asks for.
 void PressClaws(Scene& scene) {
-  if (!scene.reactions)
+  if (!scene.reactions || scene.vexx->play.IsFlying())
     return;
   const auto& links = scene.reactions->Links();
   if (links.Saved(kGameValues, kClawsBurn) != 0)
@@ -2943,7 +2947,7 @@ void MoveVexx(Scene& scene, const vexxed::CameraControls& controls, float passed
     play.Lift();
   const bool uses = lifts || (controls.attack && scene.reactions && scene.PlayerMovesVexx() && play.Get().CanUse() && scene.reactions->Use(play.Get().position, play.Get().Forward()));
   // Keys are pressed fully or not at all. This is a speed between walking and jogging.
-  const float strength = controls.slowly ? 0.75f : 1;
+  const float strength = controls.slowly && !play.IsFlying() ? 0.75f : 1;
   // Two keys at once are not more than one.
   const float length = std::max(std::hypot(controls.right, controls.forward), 1.0f) / strength;
   if (g_cheats.infinitePower && scene.reactions) {
@@ -2957,14 +2961,14 @@ void MoveVexx(Scene& scene, const vexxed::CameraControls& controls, float passed
   if (play.IsFlying() != g_cheats.flyNow) {
     play.SetFlying(g_cheats.flyNow);
     g_cheats.flyNow = play.IsFlying();
+    if (g_cheats.flyNow && scene.reactions && scene.reactions->Links().Saved(kGameValues, kClawsBurn) != 0) // FlySetup
+      LetClawsBurn(scene, false);
   }
-  const float flyUp = std::clamp(controls.up + (controls.jumpHeld ? 1.0f : 0.0f) - (controls.crouchHeld ? 1.0f : 0.0f), -1.0f, 1.0f);
-  const bool flyFast = controls.fast || controls.attackHeld;
   {
     const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Movement);
     play.SetPushes([&](const vexxed::Vector& place) { return scene.reactions ? scene.reactions->Links().PushAt(place) : vexxed::RegionPush{}; });
     play.Update(settings, scene.solids, {controls.right / length, controls.forward / length, controls.jump, controls.jumpHeld,
-                controls.crouchHeld, controls.attack && !uses, controls.attackHeld && !uses, controls.swim, flyUp, flyFast},
+                controls.crouchHeld, controls.attack && !uses, controls.attackHeld && !uses, controls.swim, controls.flyUp, controls.flyFast, controls.flyByAxes},
                 {controls.turnRight, controls.turnUp, controls.degreesRight, controls.degreesUp}, passed);
   }
   const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Animation);

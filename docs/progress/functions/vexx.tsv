@@ -153,8 +153,8 @@ ported	612	CPlayerObject::TurnBodyInFirstPersonMode	TurnBodyInFirstPersonMode__1
 ported	696	CPlayerObject::FirstPersonAdvance	FirstPersonAdvance__13CPlayerObjectFR6CActorf	src/player/look_around.cpp
 partly	288	CPlayerObject::FirstPersonWaterSetup	FirstPersonWaterSetup__13CPlayerObjectFR6CActor	src/player/look_around.cpp; on the water he looks around as on land, not compared with the original and not tried in a level; not under water
 partly	804	CPlayerObject::FirstPersonWaterAdvance	FirstPersonWaterAdvance__13CPlayerObjectFR6CActorf	src/player/look_around.cpp; on the water he looks around as on land, not compared with the original and not tried in a level; not under water
-partly	320	CPlayerObject::FlySetup	FlySetup__13CPlayerObjectFR6CActor	vexx.cpp SetFlying; does not get him out of the water first
-partly	1028	CPlayerObject::FlyAdvance	FlyAdvance__13CPlayerObjectFR6CActorf	vexx.cpp Step; speed always 12, the original has 15, and 10 up and down; no turning of the camera with the height
+ported	320	CPlayerObject::FlySetup	FlySetup__13CPlayerObjectFR6CActor	vexx.cpp SetFlying; main.cpp puts out the fire on his claws
+ported	1028	CPlayerObject::FlyAdvance	FlyAdvance__13CPlayerObjectFR6CActorf	vexx.cpp Fly
 ported	1032	CPlayerObject::JumpAdvance	JumpAdvance__13CPlayerObjectFR6CActorf	src/player/vexx.cpp
 ported	296	CPlayerObject::FallAdvance	FallAdvance__13CPlayerObjectFR6CActorf	src/player/vexx.cpp
 ported	232	CPlayerObject::GlideSetup	GlideSetup__13CPlayerObjectFR6CActor	src/player/vexx_powers.cpp

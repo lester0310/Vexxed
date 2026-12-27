@@ -32,8 +32,9 @@ struct VexxControls {
   bool attack = false; // pressed just now
   bool attackHeld = false;
   float swim = 0; // how far the button is pressed that moves him in the water, from 0 to 1
-  float flyUp = 0;    // vertical movement in Fly mode (-1 down, +1 up)
-  bool flyFast = false; // 4x speed in Fly mode
+  // Only while he flies, the cheat: up is 1 and down is -1; four times as fast; along the axes of the world instead of where he looks
+  float flyUp = 0;
+  bool flyFast = false, flyByAxes = false;
 };
 
 class Vexx {
@@ -77,7 +78,7 @@ public:
     Glide, GlideDive, GlideBrake, // on wings: straight ahead, down or up
     BurstLeap, // out of the water, if he swims with the power
     Ignite, // his claws begin to burn
-    Fly // dev noclip fly mode cheat (ignores gravity and walls)
+    Fly // a cheat of the original: through walls, and nothing touches him
   };
   // What some places in the levels give him for a short time. See docs/notes/powers.md.
   enum class Power { None, Glide, Stone, Swim };
@@ -94,7 +95,7 @@ public:
   Action action = Action::Fall;
   Power power = Power::None;
   bool onGround = false;
-  bool isInvincible = false; // God mode cheat (m_bPlayerIsInvincible)
+  bool isInvincible = false; // m_bPlayerIsInvincible, a cheat: only falls, crushing and quicksand hurt him
   std::uint32_t groundTypes = 0; // what the ground is made of on which he stands, or stood last: Hit::types
   Vector carriedSpeed{};  // how fast the ground, or what he holds on to, moves him now
   float averageSpeed = 0; // over the last 25 steps; decides between sneaking, walking and running
@@ -131,6 +132,7 @@ public:
   void BreakFree();
   bool IsHanging() const { return action == Action::LedgeHang || action == Action::ShimmyLeft || action == Action::ShimmyRight; }
   bool CanBeHurt() const;
+  bool SeemsHurt() const; // creatures leave him alone for a moment after a hit. They do not know about cheats
   // The button for attacks uses something instead, if it stands before him
   bool HangsStill() const { return action == Action::BarHangLeft || action == Action::BarHangRight; } // from a bar
   bool CanLook() const { return (action == Action::LookAround && onGround) || action == Action::SurfaceIdle || HangsStill(); }
@@ -357,6 +359,7 @@ private:
   // vexx_powers.cpp
   void LosePower();
   void Twitch(const VexxSettings& settings);
+  void Fly(const VexxSettings& settings, const VexxControls& controls, float cameraYaw);
   bool StartGliding(const VexxSettings& settings, const SolidWorld& world); // if he has wings, and is high enough
   void BeginGliding(); // GlideSetup
   void Glide(const VexxSettings& settings, const SolidWorld& world, const VexxControls& controls);

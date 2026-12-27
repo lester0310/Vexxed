@@ -52,8 +52,8 @@ constexpr RowWords kControlRows[] = {
 
 constexpr RowWords kCheatRows[] = {
     {{"God mode", "Invincible", "Gottmodus", "Modo dios", "Invincibile"},
-     {"Ignores all damage, falls and death.", "Ignore les d&eacute;g&acirc;ts, chutes et la mort.", "Ignoriert Schaden, St&uuml;rze und Tod.",
-      "Ignora todo da&ntilde;o, ca&iacute;das y muerte.", "Ignora tutti i danni, cadute e morte."}},
+     {"Enemies, fire and lava do no harm. Falls and crushing do.", "Ennemis, feu et lave sans effet. Pas les chutes.", "Gegner, Feuer und Lava schaden nicht. St&uuml;rze schon.",
+      "Enemigos, fuego y lava no hieren. Las ca&iacute;das s&iacute;.", "Nemici, fuoco e lava innocui. Le cadute no."}},
     {{"Fly mode (L+R / N)", "Vol (L+R / N)", "Flugmodus (L+R / N)", "Volar (L+R / N)", "Volo (L+R / N)"},
      {"Unlocks the hidden fly cheat. Press L+R or N while playing.", "D&eacute;bloque le vol cach&eacute;. L+R ou N en jeu.",
       "Aktiviert den Flug-Cheat. Im Spiel L+R oder N dr&uuml;cken.", "Activa el vuelo oculto. Pulsa L+R o N al jugar.",
