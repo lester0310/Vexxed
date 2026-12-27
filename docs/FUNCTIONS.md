@@ -51,8 +51,8 @@ read a second time, and all were right. That is a small sample, so expect some w
 | [Movies](progress/functions/movies.tsv) | 4 |  | 2 | 10 | 32 |
 | [Reading the game's files](progress/functions/files.tsv) |  |  |  |  | 184 |
 | [Drawing](progress/functions/drawing.tsv) | 225 | 48 | 12 |  | 622 |
-| [Levels, objects and machines](progress/functions/levels.tsv) | 470 | 238 | 22 |  | 663 |
-| **All 10,715 functions** | 3450 | 541 | 135 | 17 | 6572 |
+| [Levels, objects and machines](progress/functions/levels.tsv) | 472 | 238 | 21 |  | 662 |
+| **All 10,715 functions** | 3452 | 541 | 134 | 17 | 6571 |
 
 ### Vexx
 
@@ -261,10 +261,9 @@ read a second time, and all were right. That is a small sample, so expect some w
 | `BounceBehaviour.cpp` | 3 | 3 |  |  |  |
 | `JinxedLevel.cpp` | 1 | 7 |  |  | 10 |
 | `AutoSpin.cpp` |  | 4 |  |  | 1 |
-| `BasePath.cpp` | 15 | 1 | 1 |  | 8 |
+| `BasePath.cpp` | 16 | 1 | 1 |  | 7 |
 | `PlatformBehaviour.cpp` | 7 | 6 |  |  | 2 |
 | `JinxedGame.cpp` | 29 | 8 | 1 |  | 39 |
-| `PathFollower.cpp` | 23 | 2 | 1 |  | 14 |
 | `Prop.cpp` |  | 2 |  |  | 11 |
 | `LevelFragments.cpp` | 3 | 7 |  |  | 9 |
 | `engine_level_runtime_tail.cpp` |  | 3 |  |  | 56 |
@@ -273,6 +272,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 | `ActorDrawInfo.cpp` |  | 5 |  |  | 3 |
 | `ActorModeDetails.cpp` |  | 1 |  |  | 8 |
 | `GameMaterial.cpp` |  | 3 |  |  | 2 |
+| `PathFollower.cpp` | 24 | 2 |  |  | 14 |
 | `WindShip.cpp` |  |  | 2 |  | 2 |
 | `ActorHealth.cpp` |  | 3 |  |  |  |
 | `ActorCreation.cpp` |  | 1 |  |  |  |

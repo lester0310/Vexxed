@@ -119,16 +119,20 @@ void Apply(const TextPart& settings, SensorSettings& sensor) {
   sensor.isInverted = ReadNumber(settings, "invert", sensor.isInverted ? 1 : 0) != 0;
 }
 
-// Objects that slide on their path when they are pushed are not supported, and stay where they are.
+// Objects that slide on their path in all directions (SlidesOnPath without FreePathY) are not supported: only bouncers have it, without a path.
 struct PathSettings {
   std::uint32_t id = 0;
   float heldFor = 0;
-  bool slides = false;
+  bool slides = false, isHeightFree = false;
+  LinkedLevel::PathSlide slide;
 
   void Apply(const TextPart& settings) {
     if (const double number = ReadNumber(settings, "pathid", 0); number > 0 && number < 4294967296.0)
       id = static_cast<std::uint32_t>(number);
     slides = ReadNumber(settings, "slidesonpath", slides ? 1 : 0) != 0;
+    isHeightFree = ReadNumber(settings, "freepathy", isHeightFree ? 1 : 0) != 0;
+    slide.push = Real(ReadNumber(settings, "pathpush", slide.push));
+    slide.warpsBack = ReadNumber(settings, "pathslidewarpsback", slide.warpsBack ? 1 : 0) != 0;
     heldFor = Real(ReadNumber(settings, "hold", heldFor));
   }
   std::uint32_t Id() const { return slides ? 0 : id; }
@@ -471,6 +475,10 @@ private:
       if (const TextPart* settings = part.Find("actor_variables"))
         object.light->Apply(*settings);
     object.pathId = path.Id(); // CRegion::SetupPath: for a current, this is its way, and it stays where it is
+    if (path.slides && path.isHeightFree && type->shared->fallRadius > 0) {
+      object.slide = path.slide;
+      object.slide.pathId = path.id;
+    }
     object.heldFor = path.heldFor;
     object.showsEffects = showing.ShowsEffects();
     object.hiddenFor = showing.hiddenFor;

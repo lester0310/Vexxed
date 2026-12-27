@@ -275,7 +275,7 @@ void LevelLinks::Roll(std::size_t object, Vector way, float radius, float second
   constexpr float kGravity = 9.8f;
   State& state = m_objects[object].state;
   if (type.isBall)
-    TurnBall(object, seconds);
+    TurnBall(object, state.speed, seconds);
   float hardest = 0; // how fast it went into what it hit
   std::uint32_t types = 0;
   std::size_t other = kNone;

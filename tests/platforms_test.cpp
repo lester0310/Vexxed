@@ -417,6 +417,46 @@ static void TestBounces() {
   CHECK(pendulum.knock && pendulum.push == Vector{} && Near((*pendulum.knock)[0], 0) && Near((*pendulum.knock)[1], 10) && Near((*pendulum.knock)[2], 30) && Near(pendulum.lockTime, 3));
 }
 
+// A boulder is driven along its path, bounces on the ground on the way, and begins again at the end.
+static void TestSlide() {
+  LinkedLevel level;
+  LinkedLevel::Type type;
+  type.gravity = 1.5f;
+  type.elasticity = 0.6f;
+  type.friction = 1;
+  type.fallRadius = 1;
+  LinkedLevel::Object& boulder = level.objects.emplace_back();
+  boulder.type = std::make_shared<LinkedLevel::Type>(type);
+  boulder.position = {0, 5, 0};
+  boulder.place = PlaceObject(boulder.position, {}, {1, 1, 1});
+  boulder.slide = {7, 8, true};
+  LevelPath::Point from, to;
+  from.position = {0, 5, 0};
+  to.position = {20, 5, 0}; // higher than the boulder will be: that does not matter
+  to.duration = 1;
+  level.paths.push_back(LevelPath("", 7, LevelPath::Type::Once, true, false, {from, to}));
+  Log log;
+  log.ground = 0;
+  LevelLinks links(level);
+  const Vector& at = links.Get(0).position;
+  int bounces = 0;
+  bool wasFalling = false, isBack = false;
+  float lowest = 100, last = 0;
+  for (int i = 0; i < 180; ++i) { // three seconds
+    links.Update(1 / 60.0f, nullptr, 0.5f, log);
+    const bool falls = links.Get(0).speed[1] < 0;
+    bounces += wasFalling && !falls;
+    wasFalling = falls;
+    lowest = std::min(lowest, at[1]);
+    CHECK(at[2] == 0);
+    if (i == 59)
+      CHECK(std::fabs(at[0] - 8) < 1);
+    isBack |= at[0] < last;
+    last = at[0];
+  }
+  CHECK(bounces >= 2 && lowest >= 0.9f && isBack);
+}
+
 int main() {
   TestBounces();
   TestRopeBridge();
@@ -426,6 +466,7 @@ int main() {
   TestSeesaw();
   TestBouncer();
   TestFalling();
+  TestSlide();
   TestHarm();
   TestHarmOfBalls();
   TestKindsOfHarm();

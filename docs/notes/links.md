@@ -549,13 +549,19 @@ All others are ignored. Rules that were found on the way:
 - `Play sound`: a paused sound starts anew. Changes of pitch and side, `V=` (nearly always 0), and the material at the contact
   are ignored, and so are pieces of music, because the port chooses the music of the level itself.
 
+### Boulders that bounce along a path
+
+Two burning boulders in Timberdale have `SlidesOnPath` and `FreePathY`. The path only says where they go over the ground, at `PathPush` (8) metres per second. They fall and bounce on
+their own, so a boulder that rolls over an edge drops into the depth. At the end of the path, or when they reach the water, they begin again (`PathSlideWarpsBack`).
+In the port: `LevelLinks::SlideAlongPath` in `src/game/kicked_balls.cpp`, after `AdvanceMovementAlongSlidingPath` in `PathFollower.cpp`.
+
 ### Missing
 
 - **Rods** between wheels and pistons (`MachConn` with `Type` 3 to 5), channels
   for sounds, lights, fog, speeds and the stick, and machines that hold or move Vexx himself.
 - **Creatures that only links move do not bump into walls.** The enemies do, see [creatures](creatures.md). Schools of fish swim forward and turn at random, and in the original the walls of their
   tank keep them inside. In the port, some swim through them.
-- **Sliding along a path** (`SlidesOnPath`): such objects stand still.
+- **Sliding along a path in all directions** (`SlidesOnPath` without `FreePathY`): only the bouncers have it, and they have no path.
 - **Objects other than Vexx** that make a platform sink or tilt, or are pushed by `Force impulse`.
 - **Things that events should make.** The table in `CountSpares` (`level_effects.cpp`) lists what `SpawnActor` can make; for all else it does nothing. Still missing, for example:
   wall blocks and their pieces (a new block comes later, and what an event makes cannot be solid yet), the balls of the cannon in `world6` (nobody can sit at it yet), the

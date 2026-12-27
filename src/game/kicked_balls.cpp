@@ -76,9 +76,9 @@ void LevelLinks::PushBalls() {
 }
 
 // It turns as it rolls over the ground.
-void LevelLinks::TurnBall(std::size_t object, float seconds) {
+void LevelLinks::TurnBall(std::size_t object, const Vector& velocity, float seconds) {
   State& state = m_objects[object].state;
-  const Vector axis = Cross({0, 1, 0}, state.speed);
+  const Vector axis = Cross({0, 1, 0}, velocity);
   const float speed = Length(axis);
   if (speed < 0.01f)
     return;
@@ -92,6 +92,49 @@ void LevelLinks::TurnBall(std::size_t object, float seconds) {
       turn[row][column] = turned[row];
   }
   state.degrees = DegreesOf(turn);
+}
+
+// AdvanceMovementAlongSlidingPath in PathFollower.cpp, for a path that does not say how high it is: a boulder that is driven along it, and
+// falls and bounces on its own.
+void LevelLinks::SlideAlongPath(std::size_t object, float seconds) {
+  constexpr float kGravity = 9.8f, kShort = 0.05f; // metres, to find the direction of the path
+  const LinkedLevel::PathSlide& slide = m_level.objects[object].slide;
+  Object& one = m_objects[object];
+  State& state = one.state;
+  const LevelPath& path = *one.slidePath;
+  const auto direction = [&](float at) {
+    const Vector way = path.Position(std::min(at + kShort, path.Length())) - path.Position(std::max(at - kShort, 0.0f));
+    return Direction({way[0], 0, way[2]}, {});
+  };
+  const auto keepToPath = [&] { // of its speed over the ground, only what goes along the path stays
+    const Vector along = direction(one.slid);
+    const float up = state.speed[1];
+    state.speed = along * Dot(state.speed, along);
+    state.speed[1] = up;
+  };
+  state.speed[1] -= kGravity * m_level.objects[object].type->gravity * seconds;
+  keepToPath();
+  const float wanted = one.slid + (slide.push + Dot(state.speed, direction(one.slid))) * seconds;
+  const float next = std::clamp(wanted, 0.0f, path.Length());
+  const Vector before = state.position, to = path.Position(next);
+  const Vector way = {to[0] - before[0], state.speed[1] * seconds, to[2] - before[2]};
+  Roll(object, way, BallRadius(object), seconds);
+  if (!state.IsActive() || state.position == m_level.objects[object].position) // its links have taken it away, or back
+    return;
+  const Vector flat = {way[0], 0, way[2]};
+  const float part = Dot(flat, flat) > 0 ? std::clamp(Dot(state.position - before, flat) / Dot(flat, flat), 0.0f, 1.0f) : 1;
+  one.slid += (next - one.slid) * part;
+  TurnBall(object, (state.position - before) * (1 / seconds), seconds);
+  if (part == 1 && next != wanted) {
+    state.speed[0] = state.speed[2] = 0; // PathEndBounce is 0
+    if (next > 0 && slide.warpsBack) {
+      one.slid = 0;
+      state.position = path.Position(0);
+      state.speed = {}; // Start
+    }
+  }
+  keepToPath();
+  SetPlace(object);
 }
 
 } // namespace vexxed

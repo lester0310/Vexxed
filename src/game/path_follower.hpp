@@ -5,8 +5,8 @@
 //   const auto reached = follower.Advance(seconds); // once a frame, as long as IsMoving
 //   position = follower.Position();
 //
-// The rules follow path_followers.cpp of Vexx Decompiled. Objects that slide on a path when they are pushed (the setting
-// SLIDESONPATH, 26 objects) are not supported: they stay where they are.
+// The rules follow path_followers.cpp of Vexx Decompiled. Boulders that
+// fall and bounce along a path are in kicked_balls.cpp.
 #pragma once
 
 #include "files/paths.hpp"

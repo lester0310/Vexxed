@@ -326,6 +326,7 @@ Found by playing the port.
 | 2026-12-26 | No boulders fell down the two climbing walls in Timberdale | ✔ |
 | 2026-12-26 | Other things that events should make were missing: balls of fire and ice that follow Vexx, cannon balls of the ghost ship, asteroids, pieces of boulders and windows, rain, snow and sand before the camera | ✔ Some are still missing, see [links](notes/links.md) |
 | 2026-12-26 | Wind, updrafts and currents pushed nobody, and the water of `waterhead_interior` did not rise | ✔ For Vexx, see [links](notes/links.md) |
+| 2026-12-27 | Found while porting: the two burning boulders in Timberdale stood still | ✔ They bounce along their paths, and hurt Vexx |
 
 ## How to keep this up to date
 

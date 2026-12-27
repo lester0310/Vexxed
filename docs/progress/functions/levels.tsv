@@ -592,7 +592,7 @@ ported	908	CBasePath::UnitTangent	UnitTangent__9CBasePathCFf	game/region_push.cp
 ported	576	CBasePath::NormalizeToUnitySeparation	NormalizeToUnitySeparation__9CBasePathFv	files/paths.cpp, game/path_follower.cpp
 ported	468	CBasePath::Unitize	Unitize__9CBasePathFv	files/paths.cpp, game/path_follower.cpp
 ported	392	CBasePath::ApproximateSplineDistanceToNextNode	ApproximateSplineDistanceToNextNode__9CBasePathCFii	files/paths.cpp, game/path_follower.cpp
-unneeded	372	CBasePath::NormalizeByDistance	NormalizeByDistance__9CBasePathFv	only for paths with NORMALIZE, which files/paths.hpp says the GameCube game does not use
+ported	372	CBasePath::NormalizeByDistance	NormalizeByDistance__9CBasePathFv	files/paths.cpp
 unneeded	372	CBasePath::NormalizeBySpeed	NormalizeBySpeed__9CBasePathFv	only for paths with NORMALIZE, which files/paths.hpp says the GameCube game does not use
 ported	596	CPath::CreateByParsing	CreateByParsing__5CPathFR15CTextFileParser	files/paths.cpp, game/path_follower.cpp
 ported	152	CPaths::PathWithName	PathWithName__6CPathsCFPCc	files/paths.cpp, game/path_follower.cpp
@@ -1300,7 +1300,7 @@ ported	288	CPathFollower::CheckAdvanceTime	CheckAdvanceTime__13CPathFollowerFf	g
 ported	748	FindToAndFromNodes	FindToAndFromNodes__FRiRiRC5CPathif	game/path_follower.cpp, level_machines.cpp
 ported	248	CPrecisePathFollower::Advance	Advance__20CPrecisePathFollowerFf	game/path_follower.cpp, level_machines.cpp
 ported	608	CPrecisePathFollower::Start	Start__20CPrecisePathFollowerFR6CActor	game/path_follower.cpp, level_machines.cpp
-missing	1872	CPrecisePathFollower::AdvanceMovementAlongSlidingPath	AdvanceMovementAlongSlidingPath__20CPrecisePathFollowerFR6CActorfPC7vector3	an object that is pushed slides along its path; in the port it stands still
+ported	1872	CPrecisePathFollower::AdvanceMovementAlongSlidingPath	AdvanceMovementAlongSlidingPath__20CPrecisePathFollowerFR6CActorfPC7vector3	game/kicked_balls.cpp
 ported	808	CPrecisePathFollower::AdvanceMovementAlongLiteralPath	AdvanceMovementAlongLiteralPath__20CPrecisePathFollowerFR6CActorfPC7vector3	game/path_follower.cpp, level_machines.cpp
 small	8	CPathFollower::ResetSoon	ResetSoon__13CPathFollowerCFv	
 small	4	CPathFollower::SetResetSoon	SetResetSoon__13CPathFollowerFi	

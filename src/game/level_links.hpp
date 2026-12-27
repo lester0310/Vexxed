@@ -330,6 +330,8 @@ private:
     bool holdsCounters = false;
     std::vector<Change> changes;
     PathFollower follower;
+    std::optional<LevelPath> slidePath; // by its length, see LinkedLevel::PathSlide
+    float slid = 0;                     // metres along it
     std::vector<Drive> drives;
     std::vector<Motion> motions;
     Fixed fixed;
@@ -498,7 +500,8 @@ private:
   void TakePickups();
   float BallRadius(std::size_t object) const;
   void PushBalls();
-  void TurnBall(std::size_t object, float seconds);
+  void SlideAlongPath(std::size_t object, float seconds);
+  void TurnBall(std::size_t object, const Vector& speed, float seconds);
   bool IsTouched(std::size_t object, const std::vector<LinkedLevel::Ball>& balls) const; // by Vexx
   void AddTouchedBalls();
   bool IsCollected(std::size_t pickup) const;

@@ -382,6 +382,11 @@ void LevelLinks::Begin() {
   for (std::size_t i = 0; i < m_objects.size(); ++i)
     if (const LevelPath* path = m_level.FindPath(m_level.objects[i].pathId); path && m_level.objects[i].region.path.effect == RegionSettings::Effect::None && !SameName(m_level.objects[i].type->code, "CameraPath")) // see CameraShots
       StartPath(i, *path);
+  for (std::size_t i = 0; i < m_objects.size(); ++i)
+    if (const LevelPath* path = m_level.FindPath(m_level.objects[i].slide.pathId)) {
+      m_objects[i].slidePath = path->ByDistance();
+      Work(i);
+    }
   const auto tell = [&](const LinkTrigger& trigger) {
     for (std::size_t i = 0; i < m_objects.size(); ++i)
       if (!m_level.objects[i].isSpare) // they hear it when they appear, which may be right now
@@ -768,7 +773,7 @@ bool LevelLinks::IsIdle(const Object& object) const {
   const bool isHeld = state.heldFor < 0;
   return state.hiddenFor == 0 && state.heldFor <= 0 && object.timer <= 0 && object.changes.empty() && object.runner.IsIdle() &&
          object.drives.empty() && (isHeld || object.motions.empty()) &&
-         state.speed == Vector{} && object.gravity == 0 && (!state.isOn || (state.spin == Vector{} && (isHeld || !object.follower.IsMoving())));
+         state.speed == Vector{} && object.gravity == 0 && !object.slidePath && (!state.isOn || (state.spin == Vector{} && (isHeld || !object.follower.IsMoving())));
 }
 
 void LevelLinks::UpdateObject(std::size_t object, float seconds) {
@@ -789,7 +794,10 @@ void LevelLinks::UpdateObject(std::size_t object, float seconds) {
     one.state.degrees = one.state.degrees + one.state.spin * seconds;
     SetPlace(object);
   }
-  if ((one.state.speed != Vector{} || one.gravity != 0) && !(m_level.objects[object].type->isBall && one.state.heldFor != 0))
+  if (one.slidePath) {
+    if (one.state.isOn && one.state.heldFor == 0 && seconds > 0)
+      SlideAlongPath(object, seconds);
+  } else if ((one.state.speed != Vector{} || one.gravity != 0) && !(m_level.objects[object].type->isBall && one.state.heldFor != 0))
     Fly(object, seconds);
   if (!one.state.IsActive())
     return;
@@ -1232,6 +1240,7 @@ void LevelLinks::Reset(std::size_t object) {
     tilting->tilter.Stop();
   one.motions.clear();
   SetPlace(object);
+  one.slid = 0;
   if (one.follower.Path()) {
     one.follower.Reset();
     PlaceOnPath(object);

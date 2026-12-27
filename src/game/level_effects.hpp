@@ -105,6 +105,13 @@ struct LinkedLevel {
     std::optional<TextPart> referee;  // the same for that of the small game with rings, see ring_game.hpp
     Vector middle{}, size{};          // of the box around its model
   };
+  // It is not carried along its path: it falls and bounces on the ground, and only its way over the ground follows the path (SlidesOnPath
+  // with FreePathY). The two burning boulders in Timberdale do this.
+  struct PathSlide {
+    std::uint32_t pathId = 0; // 0: it does not
+    float push = 0;           // metres per second
+    bool warpsBack = false;   // from the end to the start
+  };
   struct Object {
     std::uint32_t id = 0; // that links use for it; 0: none
     std::string name;
@@ -143,6 +150,7 @@ struct LinkedLevel {
     int group = 0; // that the event "Group." shows and hides together; 0: none
     SensorSettings sensor{};
     std::uint32_t pathId = 0; // of the path that it follows from the start; 0: none
+    PathSlide slide = {};
     OwnValue own = {};
     bool isSpare = false; // it is not there until the event "SpawnActor" or a generator needs one of its type
     std::shared_ptr<const Type> spareType = {}; // what it was at first, if it is a spare: the night can change `type`

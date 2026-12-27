@@ -166,10 +166,10 @@ LevelPath::Spot LevelPath::Find(float time) const {
 }
 
 // Unitize: measures each curve in a few straight steps
-LevelPath LevelPath::WithLengthOne() const {
+LevelPath LevelPath::ByDistance() const {
   constexpr int kSteps = 4;
   std::vector<Point> points = m_points;
-  float total = points[0].duration = 0;
+  points[0].duration = 0;
   for (std::size_t i = 1; i < points.size(); ++i) {
     const auto& [start, linear, square, cubic] = m_curves[i - 1];
     Vector last = start;
@@ -180,8 +180,15 @@ LevelPath LevelPath::WithLengthOne() const {
       points[i].duration += vector_math::Length(next - last);
       last = next;
     }
-    total += points[i].duration;
   }
+  return LevelPath(m_name, m_id, m_type, m_isAbsolute, m_turns, std::move(points));
+}
+
+LevelPath LevelPath::WithLengthOne() const {
+  std::vector<Point> points = ByDistance().m_points;
+  float total = 0;
+  for (const Point& point : points)
+    total += point.duration;
   if (total > 0)
     for (Point& point : points)
       point.duration /= total;
