@@ -360,6 +360,24 @@ static void TestTrackingFire() {
   CHECK(scene.links->Get(3).isRemoved && scene.log.sounds.size() == 1);
 }
 
+// What a link moves stops at the ground, as fish do, and hears of it. Without a ball it goes through.
+static void TestChangeStops() {
+  for (const float radius : {0.5f, 0.0f}) {
+    Scene scene;
+    auto& fish = scene.Add({LinkOf(Cause("Setup"), {Event("ChCh", {Value("tach", 1), Value("app", 1), Value("v", -10), Value("time", 1)})}),
+                            LinkOf(Cause("Collided", {Value("types", 2)}), {Sound()})}, {0, 10, 0}, 0);
+    auto type = std::make_shared<LinkedLevel::Type>(*fish.type);
+    type->hitRadius = radius;
+    fish.type = type;
+    const std::size_t number = scene.level.objects.size() - 1;
+    scene.log.floor = 6;
+    scene.Start();
+    scene.Step(1 / 60.0f, 90);
+    const float height = scene.links->Get(number).position[1];
+    CHECK(radius > 0 ? std::fabs(height - 6.5f) < 0.2f && !scene.log.sounds.empty() : std::fabs(height) < 0.1f && scene.log.sounds.empty());
+  }
+}
+
 // The event "Damage" of an object that is no creature
 static void TestDamage() {
   Scene scene;
@@ -486,6 +504,7 @@ int main() {
   TestAtCamera();
   TestDamage();
   TestDamageOfAll();
+  TestChangeStops();
   TestDamageOfWhatTouches();
   TestPushOfCreatures();
   TestTargets();

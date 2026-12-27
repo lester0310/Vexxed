@@ -328,8 +328,10 @@ bool LevelLinks::HitOnTheWay(std::size_t object, const Vector& before) {
   Vector way = state.position - before;
   const auto bump = state.isSolid ? m_output->FindBump(object, before, way, type.hitRadius * state.scale[0]) : std::nullopt;
   if (bump && !type.goesOn) { // it slides on along the wall
-    const Vector left = way * (1 - bump->part);
-    state.position = before + way * bump->part + left - bump->normal * std::min(Dot(left, bump->normal), 0.0f);
+    const Vector left = way * (1 - bump->part), contact = before + way * bump->part;
+    const Vector along = left - bump->normal * std::min(Dot(left, bump->normal), 0.0f);
+    const auto corner = m_output->FindBump(object, contact, along, type.hitRadius * state.scale[0]);
+    state.position = contact + along * (corner ? corner->part : 1);
   }
   SetPlace(object);
   if (bump)

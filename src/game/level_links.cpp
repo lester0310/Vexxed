@@ -826,7 +826,11 @@ void LevelLinks::UpdateObject(std::size_t object, float seconds) {
   if (!one.state.IsActive())
     return;
   // Setting a channel causes nothing, so the list stays as it is.
+  const Vector unchanged = one.state.position;
   std::erase_if(one.changes, [&](Change& change) { return !AdvanceChange(object, change, seconds); });
+  // SetMovementTowards: what a link moves this way does not go through walls, such as fish.
+  if (m_level.objects[object].type->hitRadius > 0 && one.state.position != unchanged && !HitOnTheWay(object, unchanged))
+    return;
   if (one.state.heldFor == 0)
     std::erase_if(one.motions, [&](Motion& motion) { return !AdvanceMotion(object, motion, seconds); });
   if (one.faces && one.state.isOn && one.state.heldFor == 0)

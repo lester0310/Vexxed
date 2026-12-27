@@ -566,8 +566,7 @@ In the port: `LevelLinks::SlideAlongPath` in `src/game/kicked_balls.cpp`, after 
 ### Missing
 
 - Channels for sounds, lights, fog, speeds and the stick, and machines that hold or move Vexx himself.
-- **Creatures that only links move do not bump into walls.** The enemies do, see [creatures](creatures.md). Schools of fish swim forward and turn at random, and in the original the walls of their
-  tank keep them inside. In the port, some swim through them.
+- **Objects without a collision ball that links move** go through walls. Those with one (`hitRadius`), such as the schools of fish in the towers, stop at walls and hear of it.
 - **Sliding along a path in all directions** (`SlidesOnPath` without `FreePathY`): only the bouncers have it, and they have no path.
 - **Objects other than Vexx** that make a platform sink or tilt, or are pushed by `Force impulse`.
 - **Things that events should make.** The table in `CountSpares` (`level_effects.cpp`) lists what `SpawnActor` can make; for all else it does nothing. Still missing, for example:

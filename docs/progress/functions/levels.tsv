@@ -32,7 +32,7 @@ ported	476	CActor::UpdateGeometry	UpdateGeometry__6CActorFR6CActorf	main.cpp Sta
 ported	232	CActor::UpdateHideTime	UpdateHideTime__6CActorFf	level_links.cpp, level_effects.cpp (hold, hide, timer)
 ported	216	CActor::UpdateMode	UpdateMode__6CActorFf	level_links.cpp ChangeMode, level_effects.cpp ReadModes
 partly	336	CActor::ShouldBeCarriedBy	ShouldBeCarriedBy__6CActorCFRC6CActorRC10CCollision	Vexx rides (level_links.cpp Embark) and creatures too (Creature::RideGround); loose objects are not carried by platforms
-partly	2444	CActor::HandleCollisionToActor	HandleCollisionToActor__6CActorFR6CActorR10CCollisionR18CCollisionResponse	pickups.cpp, blow_targets.cpp; links hear of Vexx, his claw and flying things, not of two objects that touch
+partly	2444	CActor::HandleCollisionToActor	HandleCollisionToActor__6CActorFR6CActorR10CCollisionR18CCollisionResponse	pickups.cpp, blow_targets.cpp, level_reactions.cpp TouchByCreature; links hear of Vexx, his claw, creatures and flying things, not of two other objects that touch
 partly	788	CActor::HandleCollisionFromActor	HandleCollisionFromActor__6CActorFR6CActorRC10CCollision	pickups.cpp, blow_targets.cpp; links hear of Vexx, his claw and flying things, not of two objects that touch
 ported	276	CActor::XAxisInWorld	XAxisInWorld__6CActorCFv	files/matrix.hpp, level_links.cpp SetPlace
 ported	276	CActor::YAxisInWorld	YAxisInWorld__6CActorCFv	files/matrix.hpp, level_links.cpp SetPlace
@@ -42,13 +42,13 @@ partly	2300	CActor::ResolveCollisionToSpinningObject	ResolveCollisionToSpinningO
 partly	1976	CActor::ResolveCollisionFromSpinningObject	ResolveCollisionFromSpinningObject__6CActorFR6CActorR6CActorRC7vector3RC7vector3i	Vexx only loses the speed that goes into the object (his elasticity is 0), as in the port; other loose objects do not bounce off turning ones
 partly	196	CActor::BounceBack	BounceBack__6CActorFR6CActorRC10CCollision	pickups.cpp Fly and Roll: loose things only; the friction comes from the weight, not from the push
 ported	300	CActor::HandleEntryByActor	HandleEntryByActor__6CActorFR6CActor	level_links.cpp UpdateRegions, UpdateVisits; for all objects that ask for it
-partly	188	CActor::UseStep	UseStep__6CActorFi	vexx.cpp and creature.cpp walk with steps and slopes; objects moved by links go through walls
-partly	236	CActor::UseGroundInfo	UseGroundInfo__6CActorFi	vexx.cpp and creature.cpp walk with steps and slopes; objects moved by links go through walls
-partly	388	CActor::HandleFailedStep	HandleFailedStep__6CActorFiRC10CCollisionR7vector3	vexx.cpp and creature.cpp walk with steps and slopes; objects moved by links go through walls
-partly	3476	CActor::MoveWithStepping	MoveWithStepping__6CActorFR18CCollisionSubspace	vexx.cpp and creature.cpp walk with steps and slopes; objects moved by links go through walls
-partly	1756	CActor::MoveWithoutStepping	MoveWithoutStepping__6CActorFR18CCollisionSubspace	vexx.cpp and creature.cpp walk with steps and slopes; objects moved by links go through walls
-partly	300	CActor::Move	Move__6CActorFR18CCollisionSubspace	vexx.cpp and creature.cpp walk with steps and slopes; objects moved by links go through walls
-partly	2408	CActor::Move	Move__6CActorFRC7vector3R10CCollisionR18CCollisionResponseP18CCollisionSubspace	vexx.cpp and creature.cpp walk with steps and slopes; objects moved by links go through walls
+partly	188	CActor::UseStep	UseStep__6CActorFi	vexx.cpp and creature.cpp walk with steps and slopes; objects moved by links stop at walls if their shape is a ball (pickups.cpp HitOnTheWay), others go through
+partly	236	CActor::UseGroundInfo	UseGroundInfo__6CActorFi	vexx.cpp and creature.cpp walk with steps and slopes; objects moved by links stop at walls if their shape is a ball (pickups.cpp HitOnTheWay), others go through
+partly	388	CActor::HandleFailedStep	HandleFailedStep__6CActorFiRC10CCollisionR7vector3	vexx.cpp and creature.cpp walk with steps and slopes; objects moved by links stop at walls if their shape is a ball (pickups.cpp HitOnTheWay), others go through
+partly	3476	CActor::MoveWithStepping	MoveWithStepping__6CActorFR18CCollisionSubspace	vexx.cpp and creature.cpp walk with steps and slopes; objects moved by links stop at walls if their shape is a ball (pickups.cpp HitOnTheWay), others go through
+partly	1756	CActor::MoveWithoutStepping	MoveWithoutStepping__6CActorFR18CCollisionSubspace	vexx.cpp and creature.cpp walk with steps and slopes; objects moved by links stop at walls if their shape is a ball (pickups.cpp HitOnTheWay), others go through
+partly	300	CActor::Move	Move__6CActorFR18CCollisionSubspace	vexx.cpp and creature.cpp walk with steps and slopes; objects moved by links stop at walls if their shape is a ball (pickups.cpp HitOnTheWay), others go through
+partly	2408	CActor::Move	Move__6CActorFRC7vector3R10CCollisionR18CCollisionResponseP18CCollisionSubspace	vexx.cpp and creature.cpp walk with steps and slopes; objects moved by links stop at walls if their shape is a ball (pickups.cpp HitOnTheWay), others go through
 partly	600	CActor::GetShoved	GetShoved__6CActorFRC7vector3P6CActorPC7vector3	main.cpp: only Vexx is shoved and crushed (Vexx::Shove), not creatures and objects
 partly	6652	CActor::Turn	Turn__6CActorFPC10quaternionPC7radian3P18CCollisionSubspaceiP10CCollisionPi	level_machines.cpp, platform.cpp; Vexx turns with it, but nothing stops an object that turns into something
 partly	1472	CActor::Scale	Scale__6CActorFRC7vector3iP10CCollision	the size changes, and Vexx is pushed out like out of all solid things; other objects are not
@@ -119,7 +119,7 @@ ported	580	CActor::NetRotation	NetRotation__6CActorCFv	files/matrix.hpp, level_l
 ported	252	CActor::SetCollides	SetCollides__6CActorFi	game/level_links.cpp
 replaced	148	CActor::RefreshWorldSphere	RefreshWorldSphere__6CActorFv	the port works out the ball when it needs it
 ported	240	CActor::RefreshCollisionGeometry	RefreshCollisionGeometry__6CActorFv	collision/solid_world.cpp: Move and Pose put the shapes where the object is, SetSolid switches them off
-partly	348	CActor::SetMovementTowards	SetMovementTowards__6CActorFRC7vector3	vexx.cpp and creature.cpp walk with steps and slopes; objects moved by links go through walls
+partly	348	CActor::SetMovementTowards	SetMovementTowards__6CActorFRC7vector3	vexx.cpp and creature.cpp walk with steps and slopes; objects moved by links stop at walls if their shape is a ball (pickups.cpp HitOnTheWay), others go through
 ported	496	CActor::TurnTo	TurnTo__6CActorFRC7radian3	files/matrix.hpp, level_links.cpp SetPlace
 ported	300	CActor::TurnTo	TurnTo__6CActorFRC10quaternion	files/matrix.hpp, level_links.cpp SetPlace
 ported	320	CActor::AddTimers	AddTimers__6CActorFv	level_links.cpp, level_effects.cpp (hold, hide, timer)
@@ -209,7 +209,7 @@ ported	56	CActor::RightwardInWorld	RightwardInWorld__6CActorCFv	files/matrix.hpp
 ported	56	CActor::LeftwardInWorld	LeftwardInWorld__6CActorCFv	files/matrix.hpp, level_links.cpp SetPlace
 ported	56	CActor::UpwardInWorld	UpwardInWorld__6CActorCFv	files/matrix.hpp, level_links.cpp SetPlace
 ported	80	CActor::HandleExitByActor	HandleExitByActor__6CActorFR6CActor	level_links.cpp UpdateRegions, UpdateVisits; for all objects that ask for it
-partly	80	CActor::Move	Move__6CActorFRC7vector3P18CCollisionSubspacei	vexx.cpp and creature.cpp walk with steps and slopes; objects moved by links go through walls
+partly	80	CActor::Move	Move__6CActorFRC7vector3P18CCollisionSubspacei	vexx.cpp and creature.cpp walk with steps and slopes; objects moved by links stop at walls if their shape is a ball (pickups.cpp HitOnTheWay), others go through
 small	28	CActor::ClearShove	ClearShove__6CActorFv	
 small	4	CActor::HandleBeingCrushed	HandleBeingCrushed__6CActorFP6CActor	
 small	4	CActor::HandleCrushingOther	HandleCrushingOther__6CActorFR6CActor	
