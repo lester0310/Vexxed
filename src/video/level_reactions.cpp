@@ -229,6 +229,7 @@ void LevelReactions::Update(float passed, const Vexx* vexx, float day) {
   m_links.FollowPoints(*this); // the creatures have moved since the last time
   m_visitor = {};
   m_carried.reset();
+  m_shoves.clear();
   m_held.reset();
   if (vexx) {
     m_held = vexx->body.HeldObject();
@@ -298,6 +299,27 @@ void LevelReactions::ShowChange(std::size_t object) {
       m_scene.effects.World().Show(effect.handle, state.ShowsEffects());
 }
 
+// MoveWithoutStepping: what is heavier than all others takes him along. Seen from the object, he moves against it.
+void LevelReactions::ShoveVexx(const Solid& solid, const Matrix& place) {
+  constexpr float kRadius = 0.3f, kBalls[] = {-0.32f, -0.02f, 0.26f}; // as in player/vexx_body.hpp
+  constexpr float kFarthest = 3, kGap = 0.01f; // more is no movement: it begins again somewhere else
+  if (m_visitor.object == kNone || solid.isGhost || !m_links.Get(solid.object).IsSolid() || m_links.Get(m_visitor.object).heldFor != 0)
+    return;
+  const Matrix back = Multiply(m_scene.solids.Objects()[solid.solid].place, Invert(place).value_or(kNoChange));
+  const Matrix ahead = Multiply(place, m_scene.solids.Objects()[solid.solid].inverse);
+  std::optional<Hit> first;
+  for (const float height : kBalls) {
+    const Vector ball = m_visitor.middle + Vector{0, height, 0}, way = Transform(back, ball) - ball;
+    if (Dot(way, way) > kFarthest * kFarthest)
+      return;
+    const auto hit = m_scene.solids.TouchObject(solid.solid, ball, way, kRadius);
+    if (hit && (!first || hit->fraction < first->fraction))
+      first = hit;
+  }
+  if (first)
+    m_shoves.push_back({solid.object, (Transform(ahead, first->point) - first->point) * (1 - first->fraction) + first->normal * kGap});
+}
+
 void LevelReactions::Move(std::size_t object) {
   if (m_groupOf[object] != kNone)
     m_hasChanges = m_mustPlace[m_groupOf[object]] = true;
@@ -306,6 +328,8 @@ void LevelReactions::Move(std::size_t object) {
     const Matrix& place = m_links.Get(object).place;
     if (object == m_visitor.ground || solid.solid == m_held)
       m_carried = Multiply(Multiply(place, m_scene.solids.Objects()[solid.solid].inverse), m_carried.value_or(kNoChange));
+    else
+      ShoveVexx(solid, place);
     solid.hasMoved = true;
     m_scene.solids.Move(solid.solid, place);
   }

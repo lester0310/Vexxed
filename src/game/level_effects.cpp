@@ -44,7 +44,7 @@ double ReadNumber(const TextPart& part, const char* name, double other) {
 // the effects.
 struct Showing {
   float hiddenFor = 0;
-  bool isInvisible = false, isRendered = true, isSolid = true, isOn = true, isUpdated = true;
+  bool isInvisible = false, isRendered = true, isSolid = true, isOn = true, isUpdated = true, crushes = false;
   float opacity = 1;
   Vector turnSeconds{}; // for one turn around each axis; 0: none
 
@@ -64,6 +64,7 @@ struct Showing {
         isRendered = (bits & 64) != 0 ? part.name == "a_son" : isRendered;
         isSolid = (bits & 128) != 0 ? part.name == "a_son" : isSolid;
         isUpdated = (bits & 16384) != 0 ? part.name != "a_son" : isUpdated; // this one forbids something
+        crushes = (bits & 2048) != 0 ? part.name == "a_son" : crushes;
       } else if (part.name == "a_alp")
         opacity = Real(part.Number());
     }
@@ -218,6 +219,7 @@ public:
       object.isRendered = type->showing.isRendered;
       object.isSolid = type->showing.isSolid;
       object.isUpdated = type->showing.isUpdated;
+      object.crushes = type->showing.crushes;
       object.spin = type->showing.Spin();
       object.showsEffects = type->showing.ShowsEffects();
       object.isSpare = true;
@@ -428,6 +430,7 @@ private:
     object.isRendered = showing.isRendered;
     object.isSolid = showing.isSolid;
     object.isUpdated = showing.isUpdated;
+    object.crushes = showing.crushes;
     object.spin = showing.Spin();
     object.isOn = showing.isOn;
     object.opacity = showing.opacity;

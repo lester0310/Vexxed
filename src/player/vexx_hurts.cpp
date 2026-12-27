@@ -240,6 +240,32 @@ void Vexx::Push(const Vector& speed) {
   m_pushTime = kTime;
 }
 
+// GetShoved in actor_hierarchy_behavior_suite.cpp, and AdvanceBase in actor_collision_response.cpp
+bool Vexx::Shove(const SolidWorld& world, const Vector& way) {
+  constexpr float kLeast = 0.0316f, kMost = 1, kFree = 0.8f; // of the way: less, and he is crushed
+  if (IsDying() || health <= 0)
+    return false;
+  m_shove = m_shove + way;
+  if (!FindBodyHit(world, position, m_shove)) {
+    position = position + m_shove;
+    m_shove = {};
+    return false;
+  }
+  if (Length(m_shove) < kLeast)
+    return false;
+  const Vector direction = Direction(m_shove, {}), start = position, speed = velocity;
+  const float length = std::min(Length(m_shove), kMost);
+  const auto wall = m_wall;
+  m_shove = {};
+  if (onGround && std::fabs(direction[1]) < kWalkable)
+    MoveOnGround(world, direction * length); // also up a step
+  else
+    MoveInAir(world, direction * length);
+  velocity = speed;
+  m_wall = wall;
+  return Dot(position - start, direction) < length * kFree;
+}
+
 // FlinchAdvance, KnockedBackAdvance, KnockedBackLandAdvance, KnockedBackGetupAdvance and DeathAdvance
 void Vexx::Suffer(const VexxSettings& settings) {
   const float gravity = kGravity * settings.gravity * (IsStone() ? settings.stoneGravity : 1) * kStep;

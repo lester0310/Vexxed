@@ -59,6 +59,8 @@ public:
   float HeldPart(const VexxSettings& settings) const { return m_isHeld ? 1 - m_struggle / settings.breakValue : 0; } // 1 to 0
   // The ground under him, or what he holds on to, has moved like this, and takes him along, and the camera too.
   void Carry(const Matrix& change);
+  bool Shove(const SolidWorld& world, const Vector& way); // Vexx::Shove
+  void EndShove() { m_vexx.EndShove(); }
 
   // The camera of a scene looks in this direction, measured like Vexx::yaw. While it is there, the stick follows what the player sees.
   void SetSceneYaw(const std::optional<float>& yaw) { m_sceneYaw = yaw; }

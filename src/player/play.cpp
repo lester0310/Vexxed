@@ -178,6 +178,13 @@ void Play::Carry(const Matrix& change) {
   m_last.yaw += turned;
 }
 
+bool Play::Shove(const SolidWorld& world, const Vector& way) {
+  const Vector before = m_vexx.position;
+  const bool isStuck = m_vexx.Shove(world, way);
+  m_last.position = m_last.position + (m_vexx.position - before);
+  return isStuck;
+}
+
 void Play::Shock() {
   const Vexx::Action before = m_vexx.action;
   m_vexx.Shock();

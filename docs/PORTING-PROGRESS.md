@@ -343,7 +343,8 @@ Found by playing the port.
 | 2026-12-26 | Vexx did not throw the power of a heart into the ring of the hub | ✔ |
 | 2026-12-26 | A black heart behind the hearts to choose from | ✔ |
 | 2026-12-26 | Once, the door to a new world stayed closed and Vexx could not move | Not found: it worked in every try since, see [hub](notes/hub.md) |
-| 2026-12-26 | The burning rocks in Dragonreach did not hurt Vexx | ✔ Also in three other levels, see [links](notes/links.md) |
+| 2026-12-26 | The falling blocks in Dragonreach went through Vexx | ✔ All moving objects shove him now, and 19 can crush him, see [links](notes/links.md) |
+| 2026-12-26 | Found on the way: burning rocks in four levels did not hurt Vexx | ✔ |
 
 ## How to keep this up to date
 

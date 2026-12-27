@@ -427,6 +427,10 @@ These rules come from `PlatformBehaviour.cpp`, `ScreenShake.cpp` and `scene_part
   1 stops, 2 starts, 3 goes back to the start, 4 falls down, 5 comes back. `embarkdelay` and `disembarkdelay` are the seconds before that. It does not
   come back while Vexx is in its place; then it tries again each 0.1 seconds. In the port, only the middle of
   its lower side feels the ground, and it lies still there.
+- **Shoves.** What moves against Vexx takes him along (`GetShoved`, and the end of `AdvanceBase` in `actor_collision_response.cpp`). He slides along walls and
+  goes up steps. If he gets less than 80 % of the way, and the object has the bit 2048 in `a_son`, it crushes him, which always kills. 19 objects
+  in 10 levels have it: two blocks in Dragonreach, and smashers in the mechhead, the waterhead, the piano, both minarets and others. Only the
+  block in Dragonreach was tried in the running port. In `LevelReactions::ShoveVexx` and `Vexx::Shove`. TODO: creatures are not shoved.
 - **Shaking** moves the point at which the camera looks, to the side (bit 1 of `ShakeDirections`) and up (bit 2). `ShakeType` 1 goes round, 0 to
   and fro between limits that are left to chance. It gets weaker until `Time` is over. `InTime` and `OutTime` do nothing in the original either.
 - **Held** (`Hold`): Vexx stays exactly at his place, also when he swims. Before, he drifted on, and at the door under water of the first level he
