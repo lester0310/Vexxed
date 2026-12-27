@@ -22,7 +22,7 @@ struct TextPart {
   std::string text;
   std::vector<double> numbers;
   std::vector<TextPart> parts;
-  std::vector<std::string> texts; // of a part that is a list of texts
+  std::vector<std::string> texts{}; // of a part that is a list of texts
 
   // The first part with this name, or null.
   const TextPart* Find(const char* wanted) const;

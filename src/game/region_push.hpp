@@ -35,9 +35,9 @@ struct RegionSettings {
   std::uint32_t types = 0; // what it is made of, for the sounds on a pole: CollisionMesh::Material::types
   std::uint32_t appliesTo = 1; // the kinds of objects, 1 are all
   // Straight ahead, and for each axis: towards it, towards the plane across it, or around it. Less than 0 is the other way.
-  Field linear, axial, planar, circular;
-  Point point; // towards its middle
-  Along path;
+  Field linear{}, axial{}, planar{}, circular{};
+  Point point{}; // towards its middle
+  Along path{};
 
   bool Pushes() const {
     return linear.effect != Effect::None || axial.effect != Effect::None || planar.effect != Effect::None || circular.effect != Effect::None ||
