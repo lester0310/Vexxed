@@ -257,7 +257,7 @@ goal = "The port does everything that the original's code does, file by file."
   title = "Vexx"
   status = "doing"
   area = "vexx"
-  note = "PlayerObject.cpp, then PlayerAttack.cpp: carrying and throwing, pushing, moving poles, falls that hurt, walls that throw him back, the view through his eyes."
+  note = "PlayerObject.cpp, then PlayerAttack.cpp: moving poles, blows that walls and guards stop, the view through his eyes. Done: carrying, throwing, pushing, falls that hurt, walls."
 
   [[milestone.task]]
   title = "Links: what reacts to what"

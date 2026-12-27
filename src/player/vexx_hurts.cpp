@@ -85,7 +85,7 @@ bool Vexx::RunsIntoWall(const VexxSettings& settings, const SolidWorld& world, c
   constexpr int kStepsWithoutWall = 10;
   constexpr float kRounding = 0.01f, kAhead = 0.25f, kAbove = 0.05f;
   const bool walks = action == Action::Idle || action == Action::Move || action == Action::Skid || action == Action::Crouch || action == Action::CrouchedSkid;
-  if (!walks || !m_wall || m_stepsWithoutWall <= kStepsWithoutWall || (m_wall->kinds & CollisionMesh::Face::kNoWallGrab) != 0 ||
+  if (!walks || !m_wall || m_wall->isPushable || m_stepsWithoutWall <= kStepsWithoutWall || (m_wall->kinds & CollisionMesh::Face::kNoWallGrab) != 0 ||
       Length(speed) < settings.knockbackMinSpeed - kRounding)
     return false;
   const Vector away = Direction({m_wall->normal[0], 0, m_wall->normal[2]}, {});

@@ -37,7 +37,7 @@
 | What works | What is still missing |
 |---|---|
 | Title, menus, options with graphics settings, inventory, saved games and all five movies | A window to choose the disc image, and a menu to change the controls |
-| Vexx's moves and attacks, the fire of his claws, and his three powers: stone, wings and swimming | The first-person view, carrying and pushing things |
+| Vexx's moves and attacks, the fire of his claws, and his three powers: stone, wings and swimming | The first-person view |
 | All ordinary enemies, the dog Rex, the Sumo and all three forms of Yabu | The Mummy and the first Sumo. Nobody has won against the Sumo and Yabu without help yet |
 | Doors, lifts, machines, sundials, scenes, and nearly all cameras of the levels | Some machines, and objects that push each other |
 | The Hall of Heroes, where the next heart is chosen, and the rifts to all worlds | The end with 60 hearts was not tried |
@@ -290,7 +290,7 @@ Updated 2026-12-27, from [`tasks.toml`](docs/progress/tasks.toml):
 | 8 | Polish and release | Anyone can download it and play. | 0 / 5 |
 
 A task counts only when all of it is finished. The [list of functions](docs/FUNCTIONS.md) shows more. Of 5,317 functions of the original game that a port needs,
-**4,220 are written or replaced, 601 are partly written, 479 are missing, and 17 were not checked yet**.
+**4,252 are written or replaced, 600 are partly written, 448 are missing, and 17 were not checked yet**.
 
 The port also depends on [Vexx Decompiled](https://github.com/lester0310/Vexx-Decompiled). On 2026-12-27, 100% of its code matched the original,
 100% of its functions had a name, and 100% of the data was defined in the source.

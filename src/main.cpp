@@ -2070,6 +2070,20 @@ void SpitFire(Scene& scene, const vexxed::Creatures::Event& event) {
   scene.reactions->Spawn(std::string(vexxed::Creature::kFireballFile), from, (to - from) * (1 / kFlight));
 }
 
+// What Vexx carries goes with his hands. See src/game/carried_things.cpp
+void CarryBurden(Scene& scene, float passed) {
+  if (!scene.reactions)
+    return;
+  auto& play = scene.vexx->play;
+  const vexxed::Vexx& vexx = play.Get();
+  if (!vexx.Carries())
+    return scene.reactions->DropBurden(vexx.position, vexx.yaw, vexx.Threw());
+  if (!scene.reactions->Links().HasBurden())
+    return play.LoseBurden();
+  const bool isLifting = vexx.action == vexxed::Vexx::Action::Lift;
+  scene.reactions->MoveBurden(vexx.position, vexx.yaw, vexx.ActionTime(), isLifting ? std::nullopt : VexxEffectHost::PlaceNamed(scene, "CarryingObject"), passed);
+}
+
 // The shot of the ground blast: what its particle does when it hits something
 void BlastGround(Scene& scene, float passed) {
   std::vector<vexxed::GroundBlast::Target> targets;
@@ -2492,7 +2506,10 @@ void MoveVexx(Scene& scene, const vexxed::CameraControls& controls, float passed
   if (controls.claws && play.May(vexxed::Play::Deed::Claws))
     PressClaws(scene);
   play.SetBurning(scene.reactions && scene.reactions->Links().Saved(kGameValues, kClawsBurn) != 0);
-  const bool uses = controls.attack && scene.reactions && scene.PlayerMovesVexx() && play.Get().CanUse() && scene.reactions->Use(play.Get().position, play.Get().Forward());
+  const bool lifts = controls.attack && scene.reactions && scene.PlayerMovesVexx() && play.Get().CanLift() && scene.reactions->Lift(play.Get().position, play.Get().yaw);
+  if (lifts)
+    play.Lift();
+  const bool uses = lifts || (controls.attack && scene.reactions && scene.PlayerMovesVexx() && play.Get().CanUse() && scene.reactions->Use(play.Get().position, play.Get().Forward()));
   // Keys are pressed fully or not at all. This is a speed between walking and jogging.
   const float strength = controls.slowly ? 0.75f : 1;
   // Two keys at once are not more than one.
@@ -2523,6 +2540,7 @@ void MoveVexx(Scene& scene, const vexxed::CameraControls& controls, float passed
   if (scene.vexxEffects) {
     scene.vexxEffects->bones = std::move(bones);
     VexxEffectHost(scene).Update(passed);
+    CarryBurden(scene, passed);
   }
   if (scene.vexxEffects)
     BlastGround(scene, passed);

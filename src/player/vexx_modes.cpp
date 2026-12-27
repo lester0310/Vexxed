@@ -98,6 +98,14 @@ std::string_view ModeName(Vexx::Action action) {
   case Action::WallSneakRight: return "wall_sneak_move_right";
   case Action::WallPeekLeft: return "wall_sneak_peek_left";
   case Action::WallPeekRight: return "wall_sneak_peek_right";
+  case Action::Push: return "push";
+  case Action::Lift: return "lift_object";
+  case Action::CarryIdle: return "idle_carrying_object";
+  case Action::CarryWalk: return "walk_carrying_object";
+  case Action::CarryJump: return "jump_carrying_object";
+  case Action::CarryFall: return "fall_carrying_object";
+  case Action::Throw: return "throw_object";
+  case Action::ThrowInAir: return "throw_object_air";
   case Action::WallKnockback: return "wall_knockback";
   case Action::FallToDeath: return "death_fall";
   case Action::Celebrate: return "activate_shaman";

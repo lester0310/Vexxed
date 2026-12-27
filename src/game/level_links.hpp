@@ -68,6 +68,7 @@ public:
     std::optional<Vector> eye{}; // where the camera is, which some regions wait for
     std::array<float, 3> eyeDegrees{}; // and its direction, for what follows it
     bool canTake = false;       // he takes the pickups that he touches
+    std::string mode;           // what he does, see ModeName
   };
 
   // How an object is now
@@ -86,6 +87,7 @@ public:
     bool isGroupShown = true;
     bool isUpdated = true; // else it stands still, also its animation
     bool isOn = true;
+    bool mayBeCarried = true; // the setting 0x100000, for things that Vexx can lift
     std::string_view mode; // what it does; empty: nothing special
 
     bool IsActive() const { return !isRemoved && hiddenFor == 0; }
@@ -229,6 +231,12 @@ public:
     Vector forward{0, 0, 1};
     bool isFromPoint = false; // it pushes away from `to`, not forward
   };
+  // See carried_things.cpp. Lift: he takes something in front of him, if there is anything. `hands`: where it is between his hands; without
+  // them he is still lifting it, for this long.
+  bool Lift(const Vector& position, float yaw, Output& output);
+  bool HasBurden() const;
+  void MoveBurden(const Vector& position, float yaw, float liftTime, const std::optional<Matrix>& hands, float seconds, Output& output);
+  void DropBurden(const Vector& position, float yaw, bool isThrown, Output& output);
   void StrikeBalls(const BallBlow& blow, const LinkTrigger& trigger, Output& output);
   void RemoveCreature(std::size_t object, Output& output);
   void RemoveCollected(Output& output); // the pickups that Vexx has taken since the level began
@@ -535,7 +543,8 @@ private:
   std::vector<Visit> m_visits;
   std::vector<Ball> m_balls;
   std::vector<std::size_t> m_pickups, m_touchBalls, m_spares, m_atCamera;
-  std::vector<std::size_t> m_dayObjects, m_historyObjects, m_buttonObjects, m_usables;
+  std::vector<std::size_t> m_dayObjects, m_historyObjects, m_buttonObjects, m_usables, m_carriables;
+  std::size_t m_burden = kNone; // what Vexx carries
   Buttons m_buttons;
   Output::VexxOrder m_order; // since the last frame
   std::vector<Platform> m_platforms;

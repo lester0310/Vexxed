@@ -508,6 +508,7 @@ std::optional<Hit> SolidWorld::HitObject(const Object& object, const Vector& sta
   hit->object = static_cast<std::size_t>(&object - m_objects.data());
   // Like CPlayerObject::SetGround in handlefootspherecollision_13cplayerobjectfrc10ccollisionf.cpp of Vexx Decompiled
   hit->friction = mesh.Friction(*hit->face, object.friction);
+  hit->isPushable = object.isPushable;
   hit->kinds = mesh.Kinds(*hit->face);
   const auto* const material = mesh.MaterialOf(*hit->face);
   hit->types = material != nullptr && material->types != 0 ? material->types : object.types; // SetSourceAndTargetInfo in collision.cpp

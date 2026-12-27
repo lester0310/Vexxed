@@ -1,5 +1,7 @@
 #include "level_reactions.hpp"
 
+#include "player/vexx_modes.hpp"
+
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -48,6 +50,9 @@ void LevelReactions::AddSolid(std::size_t object, std::size_t solid, bool isGhos
     m_solids.back().feelsStrikes = links.Has(CauseKind::HitByVexx) || m_solids.back().health > 0;
   }
   m_scene.solids.SetSolid(solid, !isGhost && m_links.Get(object).IsSolid());
+  constexpr std::uint32_t kPushable = 4;
+  if (const auto& one = m_scene.level.objects[object]; (one.flags.value_or(one.type->flags) & kPushable) != 0)
+    m_scene.solids.SetPushable(solid);
 }
 
 void LevelReactions::PoseSolids(std::size_t character, std::vector<Matrix> bones) {
@@ -254,6 +259,7 @@ void LevelReactions::Update(float passed, const Vexx* vexx, float day) {
     m_visitor.eye = Vector{vexx->eye[0][3], vexx->eye[1][3], vexx->eye[2][3]};
     m_visitor.eyeDegrees = DegreesOf(vexx->eye);
     m_visitor.canTake = vexx->body.health > 0;
+    m_visitor.mode = ModeName(vexx->body.action);
     m_vexxCharacter = vexx->character;
     m_vexxBones = vexx->bones;
     FindTouches(vexx->body, m_visitor);

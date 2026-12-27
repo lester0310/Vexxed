@@ -76,6 +76,7 @@ struct LinkedLevel {
     bool isWorld = false;    // it belongs to the level, and is lit like it
     int counters = 0;        // how many it has
     float health = 0;        // 0: nothing can damage it
+    std::uint32_t flags = 0; // A_FL: 1 Vexx can carry it, 2 he can use it, 4 he can push it
     float interest = 0;      // so near, Vexx looks at it. 0: never
     std::vector<Mode> modes;
     bool isCharacter = false; // its model has a skeleton: hot points with a bone move with it
@@ -119,6 +120,7 @@ struct LinkedLevel {
     HarmSettings harm{};
     BounceSettings bounce{};
     KeyLock lock{};
+    std::optional<std::uint32_t> flags = {}; // its own A_FL, instead of that of its type
     bool isUsable = false; // Vexx uses it with the button for attacks
     float hiddenFor = 0; // seconds that it is hidden at first; below 0 until something shows it
     float heldFor = 0;   // seconds that it does not move at first; below 0 until something releases it

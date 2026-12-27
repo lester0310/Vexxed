@@ -36,6 +36,7 @@ struct Hit {
   std::uint32_t kinds = 0; // those of the triangle and its material: CollisionMesh::Face::Kind. Only SolidWorld sets them.
   std::uint32_t types = 0; // what the surface is made of, also from the material or the object: CollisionMesh::Material::types. Only SolidWorld sets them.
   std::size_t object = 0;  // its number in SolidWorld::Objects()
+  bool isPushable = false; // Vexx can push what was hit
 };
 
 // Where an edge of a triangle goes, length 1. Edge 0 is from corner 0 to corner 1.
@@ -77,6 +78,7 @@ public:
   void Pose(std::size_t object, const std::vector<Matrix>& bones);
   // Whether it stops anybody. TouchObject also finds those that do not.
   void SetSolid(std::size_t object, bool isSolid) { m_objects[object].isSolid = isSolid; }
+  void SetPushable(std::size_t object) { m_objects[object].isPushable = true; }
 
   static constexpr std::size_t kNone = static_cast<std::size_t>(-1);
   // `except` is an object that does not count, such as the one that moves.
@@ -101,6 +103,7 @@ public:
     std::uint32_t types;
     std::array<float, 3> low, high; // corners of the box around it, in the level
     bool isSolid = true;
+    bool isPushable = false; // Vexx can push it
     // For each shape of the mesh, if one of them moves with a bone: from the bone to the object, and back
     std::vector<std::pair<Matrix, std::optional<Matrix>>> bones{};
   };

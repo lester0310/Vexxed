@@ -36,7 +36,7 @@ bool PlaysOnce(Clip clip) {
   return clip == Clip::LandLight || clip == Clip::LandHard || clip == Clip::LandSplat || clip == Clip::WallJump ||
          clip == Clip::LedgeCatch || clip == Clip::PullUp || clip == Clip::LeapUpStart || clip == Clip::LeapUpCatch ||
          clip == Clip::LeapLeftStart || clip == Clip::LeapLeftCatch || clip == Clip::LeapRightStart || clip == Clip::LeapRightCatch ||
-         clip == Clip::PoleOnto || clip == Clip::PoleLand || clip == Clip::LeapToShore || (clip >= Clip::Drown && !(clip >= Clip::WallSneak && clip <= Clip::WallSneakRight) && clip != Clip::DieInAir && clip != Clip::SlideLeanLeft && clip != Clip::SlideLeanRight) ||
+         clip == Clip::PoleOnto || clip == Clip::PoleLand || clip == Clip::LeapToShore || (clip >= Clip::Drown && !(clip >= Clip::WallSneak && clip <= Clip::WallSneakRight) && !(clip >= Clip::Push && clip <= Clip::CarryFall) && clip != Clip::DieInAir && clip != Clip::SlideLeanLeft && clip != Clip::SlideLeanRight) ||
          (clip >= Clip::Slash1 && clip <= Clip::DiveLand && clip != Clip::ChargeHold && clip != Clip::Dive);
 }
 
@@ -106,7 +106,8 @@ const std::vector<Animation::Key>& VexxAnimator::Update(const Animations& animat
   } else {
     const float before = isNew ? m_time + kStart : m_time;
     // UnderwaterIdleAdvance: slower when he hardly moves
-    const float speed = clip == Clip::WaterIdle ? std::min(vector_math::Length(vexx.velocity) / settings.fastWaterSpeed + 0.4f, 1.0f) : 1;
+    const float speed = clip == Clip::WaterIdle ? std::min(vector_math::Length(vexx.velocity) / settings.fastWaterSpeed + 0.4f, 1.0f)
+                        : clip == Clip::CarryWalk ? std::min(vexx.HorizontalSpeed() / settings.carrySpeed, 1.0f) : 1;
     m_time += seconds * settings.Get(clip).speed * speed;
     const Animation& animation = get(clip);
     // The jumps are a pose of only two pictures, over and over. Their sounds must not repeat 30 times a second. How the

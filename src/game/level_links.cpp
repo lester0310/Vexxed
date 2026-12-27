@@ -16,7 +16,7 @@ using namespace vector_math;
 using namespace output_channel;
 
 constexpr float kPi = 3.14159265f;
-constexpr std::uint32_t kRendered = 64, kCollision = 128, kNeverUpdates = 16384; // settings, as in A_SON and A_SOFF
+constexpr std::uint32_t kRendered = 64, kCollision = 128, kNeverUpdates = 16384, kCarriable = 0x100000; // settings, as in A_SON and A_SOFF
 constexpr std::uint32_t kCarries = 256;                   // of TYPE: others can stand on it and move with it
 constexpr int kDayMinutes = 24 * 60;
 constexpr int kChooseOwn = 13; // FNC of the event "Hist": the value becomes the own one of the target
@@ -225,6 +225,9 @@ LevelLinks::LevelLinks(const LinkedLevel& level, std::uint32_t seed, SavedValues
       m_buttonObjects.push_back(i);
     if (from.isUsable)
       m_usables.push_back(i);
+    constexpr std::uint32_t kCanBeCarried = 1;
+    if ((from.flags.value_or(type.flags) & kCanBeCarried) != 0)
+      m_carriables.push_back(i);
     object.lock = from.lock;
     const auto shape = type.code == "BoxRegion" || type.code == "SplitRegion" ? Region::Shape::Box :
                        type.code == "SphereRegion" ? Region::Shape::Sphere : Region::Shape::Cylinder;
@@ -879,7 +882,7 @@ std::optional<bool> LevelLinks::Holds(std::size_t self, const LinkCondition& con
              TestFloat(test, *value, static_cast<float>(values.Number("v1")), static_cast<float>(values.Number("v2")));
     }
     case ConditionKind::Mode:
-      return SameName(values.Text("m"), object.state.mode) == (test == 0);
+      return SameName(values.Text("m"), target == m_vexx.object ? m_vexx.mode : object.state.mode) == (test == 0);
     case ConditionKind::TimeOfDay:
       return TestDay(values, m_minute < 0 ? static_cast<int>(m_day * kDayMinutes) : m_minute);
     case ConditionKind::InstanceValue:
@@ -1078,6 +1081,7 @@ void LevelLinks::Apply(std::size_t self, const LinkEvent& event, std::size_t tar
       const std::uint32_t on = parameters.Bits("on"), off = parameters.Bits("off");
       next.isRendered = (next.isRendered || (on & kRendered) != 0) && (off & kRendered) == 0;
       next.isSolid = (next.isSolid || (on & kCollision) != 0) && (off & kCollision) == 0;
+      next.mayBeCarried = (next.mayBeCarried || (on & kCarriable) != 0) && (off & kCarriable) == 0;
       next.isUpdated = (next.isUpdated && (on & kNeverUpdates) == 0) || (off & kNeverUpdates) != 0;
       break;
     }

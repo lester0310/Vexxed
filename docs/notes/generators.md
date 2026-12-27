@@ -44,6 +44,6 @@ They did nothing in the port because of two mistakes, which are repaired:
 
 - What generators make is kept from the start of the level (as for `SpawnActor`), at most 64 of one kind. A new one never takes the place of one that lives.
 - `AU_D` says how far away Vexx may be before a generator stands still. For those without it the port takes 50, as for creatures. The value of the original was not found.
-- Snowballs fall, keep a fifth of their speed when they hit something, and slide until friction stops them. They do not turn, and Vexx can neither carry nor touch them yet. In the original one
+- Snowballs fall, keep a fifth of their speed when they hit something, and slide until friction stops them. They do not turn, and Vexx can lift, carry and throw them (`src/game/carried_things.cpp`). In the original one
   more setting (bit 2 of `A_SOFF`) belongs to them, whose meaning is not known.
 - Nothing was compared with the running original.

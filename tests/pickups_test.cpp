@@ -94,6 +94,41 @@ static void TestTargets() {
   CHECK(second.size() == 1 && second[0].health == 0 && strike({10, 1, 0}, {10, 1, 0}, 3).empty());
 }
 
+// Vexx takes the nearest thing in front of him that may be carried, holds it over his head, and throws it away.
+static void TestCarried() {
+  Scene scene;
+  LinkedLevel::Type type;
+  type.fallRadius = 0.5f;
+  type.gravity = 1;
+  type.friction = 10;
+  type.elasticity = 0.125f;
+  type.flags = 1;
+  const auto head = std::make_shared<LinkedLevel::Type>(type);
+  scene.Add({LinkOf(Cause("Taken"), {Sound()}), LinkOf(Cause("Dropped", {Value("t", 8)}), {Event("Set", {Value("off", 0x100000)})})}, {0, 0.5f, -2}).type = head;
+  scene.Add({}, {1.5f, 0.5f, -2}).type = head; // more to the side
+  scene.log.floor = 0;
+  scene.Start();
+  const Vector vexx = {0, 0.7f, 0}; // he looks towards smaller z
+  CHECK(!scene.links->Lift(vexx, 3.14f, scene.log) && !scene.links->Lift({0, 0.7f, 5}, 0, scene.log));
+  CHECK(scene.links->Lift(vexx, 0, scene.log) && scene.links->HasBurden() && scene.log.sounds.size() == 1);
+  const auto& now = scene.links->Get(2);
+  CHECK(!now.IsSolid());
+  scene.links->MoveBurden(vexx, 0, 0.2f, std::nullopt, 1 / 60.0f, scene.log);
+  CHECK(now.position == Vector({0, 0.5f, -2})); // his hands are not there yet
+  for (int i = 0; i < 60; ++i)
+    scene.links->MoveBurden(vexx, 0, static_cast<float>(i) / 60, std::nullopt, 1 / 60.0f, scene.log);
+  CHECK(now.position[1] > 1.3f && now.position[2] > -0.6f);
+  vexxed::Matrix hands = vexxed::kNoChange;
+  hands[1][3] = 3;
+  scene.links->MoveBurden(vexx, 0, 0, hands, 1 / 60.0f, scene.log);
+  CHECK(now.position == Vector({0, 3, 0}));
+  scene.links->DropBurden(vexx, 0, true, scene.log);
+  CHECK(!scene.links->HasBurden() && now.IsSolid() && now.speed[2] < -5.9f && now.speed[1] > 2.9f);
+  scene.Step(1 / 60.0f, 300);
+  CHECK(now.position[2] < -3 && now.position[1] < 0.6f && std::fabs(now.speed[2]) < 0.01f);
+  CHECK(!now.mayBeCarried && !scene.links->Lift({0, 0.7f, now.position[2] + 1}, 0, scene.log)); // its link has forbidden it
+}
+
 // A ball lies still until Vexx strikes it or runs into it. Then it rolls, and comes to rest.
 static void TestBalls() {
   Scene scene;
@@ -351,6 +386,7 @@ static void TestFallingHealth() {
 }
 
 int main() {
+  TestCarried();
   TestBalls();
   TestTakingOnce();
   TestTrackingFire();

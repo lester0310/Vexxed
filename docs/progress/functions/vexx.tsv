@@ -146,7 +146,7 @@ ported	396	CPlayerObject::WalkAdvance	WalkAdvance__13CPlayerObjectFR6CActorf	src
 ported	612	CPlayerObject::JogAdvance	JogAdvance__13CPlayerObjectFR6CActorf	src/player/vexx.cpp
 ported	756	CPlayerObject::RunAdvance	RunAdvance__13CPlayerObjectFR6CActorf	src/player/vexx.cpp
 ported	320	CPlayerObject::StoneRunAdvance	StoneRunAdvance__13CPlayerObjectFR6CActorf	src/player/vexx_powers.cpp
-missing	512	CPlayerObject::PushAdvance	PushAdvance__13CPlayerObjectFR6CActorf	pushes heavy objects by walking against them (podling_garden)
+partly	512	CPlayerObject::PushAdvance	PushAdvance__13CPlayerObjectFR6CActorf	src/player/vexx_carrying.cpp; only links move what he pushes, not his own speed
 ported	292	CPlayerObject::SkidAdvance	SkidAdvance__13CPlayerObjectFR6CActorf	src/player/vexx.cpp
 missing	332	CPlayerObject::FirstPersonSetup	FirstPersonSetup__13CPlayerObjectFR6CActor	first-person view: looks around with the stick, on land and in water
 missing	612	CPlayerObject::TurnBodyInFirstPersonMode	TurnBodyInFirstPersonMode__13CPlayerObjectFf	first-person view: looks around with the stick, on land and in water
@@ -187,10 +187,10 @@ ported	436	CPlayerObject::PoleSitAdvance	PoleSitAdvance__13CPlayerObjectFR6CActo
 ported	392	CPlayerObject::PoleSitLeapSetup	PoleSitLeapSetup__13CPlayerObjectFR6CActor	src/player/vexx_poles.cpp
 ported	524	CPlayerObject::WallJumpFallAdvance	WallJumpFallAdvance__13CPlayerObjectFR6CActorf	src/player/vexx.cpp
 ported	196	CPlayerObject::FlareKickSetup	FlareKickSetup__13CPlayerObjectFR6CActor	src/player/vexx_attacks.cpp
-missing	936	CPlayerObject::LiftActorAdvance	LiftActorAdvance__13CPlayerObjectFR6CActorf	lifts, carries and throws objects (heads in ac3, snowballs in igloo_inside)
-missing	312	CPlayerObject::IdleCarryingActorAdvance	IdleCarryingActorAdvance__13CPlayerObjectFR6CActorf	lifts, carries and throws objects (heads in ac3, snowballs in igloo_inside)
-missing	352	CPlayerObject::WalkCarryingActorAdvance	WalkCarryingActorAdvance__13CPlayerObjectFR6CActorf	lifts, carries and throws objects (heads in ac3, snowballs in igloo_inside)
-missing	252	CPlayerObject::ThrowActorAdvance	ThrowActorAdvance__13CPlayerObjectFR6CActorf	lifts, carries and throws objects (heads in ac3, snowballs in igloo_inside)
+ported	936	CPlayerObject::LiftActorAdvance	LiftActorAdvance__13CPlayerObjectFR6CActorf	src/game/carried_things.cpp
+ported	312	CPlayerObject::IdleCarryingActorAdvance	IdleCarryingActorAdvance__13CPlayerObjectFR6CActorf	src/player/vexx_carrying.cpp
+ported	352	CPlayerObject::WalkCarryingActorAdvance	WalkCarryingActorAdvance__13CPlayerObjectFR6CActorf	src/player/vexx_carrying.cpp
+ported	252	CPlayerObject::ThrowActorAdvance	ThrowActorAdvance__13CPlayerObjectFR6CActorf	src/player/vexx_carrying.cpp
 partly	1104	CPlayerObject::DeathAdvance	DeathAdvance__13CPlayerObjectFR6CActorf	src/player/vexx_hurts.cpp Suffer; dying in the escher levels does not go back to pyramid_below
 ported	264	CPlayerObject::SetupFireBounce	SetupFireBounce__13CPlayerObjectFv	src/player/vexx_hurts.cpp
 ported	588	CPlayerObject::OnFireAdvance	OnFireAdvance__13CPlayerObjectFR6CActorf	src/player/vexx_hurts.cpp Suffer; the number of bounces is always 1
@@ -218,7 +218,7 @@ ported	384	CPlayerObject::BounceBack	BounceBack__13CPlayerObjectFR6CActorRC10CCo
 partly	1576	CPlayerObject::HandleDamage	HandleDamage__13CPlayerObjectFR11CDamageInfoi	own animations for kinds of damage are missing
 partly	368	CPlayerObject::HandleKnockedBackSphereCollision	HandleKnockedBackSphereCollision__13CPlayerObjectFR6CActorR10CCollisionR18CCollisionResponse	dying when he lands after being thrown is simplified
 ported	812	CPlayerObject::HandleFlinch	HandleFlinch__13CPlayerObjectFRC7vector3	src/player/vexx_hurts.cpp
-partly	2356	CPlayerObject::HandleCollisionToActor	HandleCollisionToActor__13CPlayerObjectFR6CActorR10CCollisionR18CCollisionResponse	touching walls, ground and harm works; no pushing, no small-game rule
+partly	2356	CPlayerObject::HandleCollisionToActor	HandleCollisionToActor__13CPlayerObjectFR6CActorR10CCollisionR18CCollisionResponse	touching walls, ground, harm and pushing works; no small-game rule
 partly	272	CPlayerObject::NonFootSphereHittingGround	NonFootSphereHittingGround__13CPlayerObjectCFRC10CCollision	his middle or head on the ground does not end a cancel jump
 partly	296	CPlayerObject::HandleCollisionFromActor	HandleCollisionFromActor__13CPlayerObjectFR6CActorRC10CCollision	standing on a cannon ball that rolls under him and the small-game rule are missing
 ported	352	CPlayerObject::HandleJoystickMovementAxes	HandleJoystickMovementAxes__13CPlayerObjectFff	src/player/vexx.cpp
@@ -245,7 +245,7 @@ ported	720	CPlayerObject::GrabPole	GrabPole__13CPlayerObjectFP6CActor	src/player
 ported	380	CPlayerObject::PositionBetweenHandsOnPole	PositionBetweenHandsOnPole__13CPlayerObjectCFv	src/player/vexx_poles.cpp
 ported	396	CPlayerObject::AttemptCliffGrab	AttemptCliffGrab__13CPlayerObjectFv	src/player/vexx_climbing.cpp
 ported	352	CPlayerObject::PlayerFacingWall	PlayerFacingWall__13CPlayerObjectCFRC7vector3RCf	src/player/vexx.cpp
-missing	232	CPlayerObject::BeginPushing	BeginPushing__13CPlayerObjectFRC10CCollisionP6CActor	pushes heavy objects by walking against them (podling_garden)
+partly	232	CPlayerObject::BeginPushing	BeginPushing__13CPlayerObjectFRC10CCollisionP6CActor	src/player/vexx_carrying.cpp; only links move what he pushes, not his own speed
 ported	592	CPlayerObject::WallJumpFacing	WallJumpFacing__13CPlayerObjectCF7vector3	src/player/vexx.cpp
 partly	1120	CPlayerObject::KeepOnPoleWhileClimbingIt	KeepOnPoleWhileClimbingIt__13CPlayerObjectFv	poles that move, turn or are switched off: he stays where they were at first
 ported	484	CPlayerObject::TurnPlayerToDesiredYawAndMaintainVelocityInDirectionOfTravel	TurnPlayerToDesiredYawAndMaintainVelocityInDirectionOfTravel__13CPlayerObjectFf	src/player/vexx.cpp
@@ -268,19 +268,19 @@ ported	1192	CPlayerObject::ShouldGrabWall	ShouldGrabWall__13CPlayerObjectCFRC10C
 ported	1096	CPlayerObject::ShouldGoToWallSneak	ShouldGoToWallSneak__13CPlayerObjectCFR10CCollisionRC6CActor	src/player/vexx_sneaking.cpp StartSneaking
 ported	308	CPlayerObject::GoToWallSneak	GoToWallSneak__13CPlayerObjectFRC10CCollision	src/player/vexx_sneaking.cpp StartSneaking
 ported	788	CPlayerObject::ShouldDoWallKnockback	ShouldDoWallKnockback__13CPlayerObjectCFRC10CCollisionRC6CActor	src/player/vexx_hurts.cpp RunsIntoWall
-missing	228	CPlayerObject::ShouldBeginPushing	ShouldBeginPushing__13CPlayerObjectCFRC10CCollisionRC6CActor	pushes heavy objects by walking against them (podling_garden)
-partly	1252	CPlayerObject::HandleWallCollision	HandleWallCollision__13CPlayerObjectFRC10CCollisionR6CActor	src/player/vexx.cpp Step; no pushing of objects
+ported	228	CPlayerObject::ShouldBeginPushing	ShouldBeginPushing__13CPlayerObjectCFRC10CCollisionRC6CActor	src/player/vexx_carrying.cpp
+ported	1252	CPlayerObject::HandleWallCollision	HandleWallCollision__13CPlayerObjectFRC10CCollisionR6CActor	src/player/vexx.cpp Step
 ported	104	CPlayerObject::InGroundWalkingMode	InGroundWalkingMode__13CPlayerObjectCFv	src/player/vexx.cpp
-missing	320	CPlayerObject::PickUpNearbyCarryableActor	PickUpNearbyCarryableActor__13CPlayerObjectFv	lifts, carries and throws objects (heads in ac3, snowballs in igloo_inside)
-missing	272	CPlayerObject::CanCarryActor	CanCarryActor__13CPlayerObjectFRC6CActor	lifts, carries and throws objects (heads in ac3, snowballs in igloo_inside)
-missing	372	CPlayerObject::LiftActor	LiftActor__13CPlayerObjectFP6CActor	lifts, carries and throws objects (heads in ac3, snowballs in igloo_inside)
-missing	392	CPlayerObject::SetCarriedActorPositionRotation	SetCarriedActorPositionRotation__13CPlayerObjectFv	lifts, carries and throws objects (heads in ac3, snowballs in igloo_inside)
-missing	468	CPlayerObject::ThrowCarriedActor	ThrowCarriedActor__13CPlayerObjectFv	lifts, carries and throws objects (heads in ac3, snowballs in igloo_inside)
-missing	372	CPlayerObject::DropCarriedActor	DropCarriedActor__13CPlayerObjectFv	lifts, carries and throws objects (heads in ac3, snowballs in igloo_inside)
+ported	320	CPlayerObject::PickUpNearbyCarryableActor	PickUpNearbyCarryableActor__13CPlayerObjectFv	src/game/carried_things.cpp
+ported	272	CPlayerObject::CanCarryActor	CanCarryActor__13CPlayerObjectFRC6CActor	src/game/carried_things.cpp
+ported	372	CPlayerObject::LiftActor	LiftActor__13CPlayerObjectFP6CActor	src/game/carried_things.cpp
+ported	392	CPlayerObject::SetCarriedActorPositionRotation	SetCarriedActorPositionRotation__13CPlayerObjectFv	src/game/carried_things.cpp
+ported	468	CPlayerObject::ThrowCarriedActor	ThrowCarriedActor__13CPlayerObjectFv	src/game/carried_things.cpp
+ported	372	CPlayerObject::DropCarriedActor	DropCarriedActor__13CPlayerObjectFv	src/game/carried_things.cpp
 ported	224	CPlayerObject::ActivateNearbyInteractiveActor	ActivateNearbyInteractiveActor__13CPlayerObjectFv	src/game/level_menus.cpp (Use), Vexx::CanUse
 ported	1108	CPlayerObject::ActivateAutoTargetSystem	ActivateAutoTargetSystem__13CPlayerObjectFv	src/main.cpp (Strike)
 ported	1016	CPlayerObject::ManageInhibitedState	ManageInhibitedState__13CPlayerObjectFf	src/player/vexx_hurts.cpp
-missing	460	CPlayerObject::GetLiftActorPositionForTime	GetLiftActorPositionForTime__13CPlayerObjectFf	lifts, carries and throws objects (heads in ac3, snowballs in igloo_inside)
+ported	460	CPlayerObject::GetLiftActorPositionForTime	GetLiftActorPositionForTime__13CPlayerObjectFf	src/game/carried_things.cpp
 ported	1088	CPlayerObject::CanPullupFromLedge	CanPullupFromLedge__13CPlayerObjectFv	src/player/vexx_climbing.cpp
 ported	332	CPlayerObject::LedgeHangLetGoAndFall	LedgeHangLetGoAndFall__13CPlayerObjectFv	src/player/vexx.cpp LetGo, vexx_attacks.cpp PressAttack
 ported	404	CPlayerObject::CurrentRateOfDeceleration	CurrentRateOfDeceleration__13CPlayerObjectCFv	src/player/vexx.cpp TopSpeed
@@ -292,9 +292,9 @@ ported	540	CPlayerObject::AttemptToHandleUppercut	AttemptToHandleUppercut__13CPl
 ported	564	CPlayerObject::AttemptToHandlePulseJump	AttemptToHandlePulseJump__13CPlayerObjectFv	src/player/vexx.cpp CrouchedJump, vexx_poles.cpp LeapFromPole
 ported	264	CPlayerObject::CanIgniteGauntlets	CanIgniteGauntlets__13CPlayerObjectCFv	src/player/vexx_attacks.cpp
 ported	232	CPlayerObject::AttemptToHandleMightyGauntlets	AttemptToHandleMightyGauntlets__13CPlayerObject	src/player/vexx_attacks.cpp
-partly	2096	CPlayerObject::AttemptToHandleActionButtonPress	AttemptToHandleActionButtonPress__13CPlayerObjectFv	src/player/vexx_attacks.cpp PressAttack; lifting and throwing are missing
+ported	2096	CPlayerObject::AttemptToHandleActionButtonPress	AttemptToHandleActionButtonPress__13CPlayerObjectFv	src/player/vexx_attacks.cpp PressAttack, src/main.cpp
 ported	248	CPlayerObject::AttemptToHandleSwingAgain	AttemptToHandleSwingAgain__13CPlayerObjectFv	src/player/vexx_attacks.cpp
-partly	1616	CPlayerObject::AttemptToHandleJumpButtonPress	AttemptToHandleJumpButtonPress__13CPlayerObjectFv	src/player/vexx.cpp Step; jumping while he carries something is missing
+ported	1616	CPlayerObject::AttemptToHandleJumpButtonPress	AttemptToHandleJumpButtonPress__13CPlayerObjectFv	src/player/vexx.cpp Step
 partly	176	CPlayerObject::LoseCurrentPowerup	LoseCurrentPowerup__13CPlayerObjectFv	slow time does not end when the wings go
 ported	180	CPlayerObject::GivePowerup	GivePowerup__13CPlayerObjectFQ213CPlayerObject17PlayerPowerupType	src/player/vexx_powers.cpp
 ported	1632	CPlayerObject::UpdateWalkAnimPair	UpdateWalkAnimPair__13CPlayerObjectFv	src/player/vexx_animator.cpp
@@ -389,8 +389,8 @@ ported	100	CPlayerObject::RunSetup	RunSetup__13CPlayerObjectFR6CActor	src/player
 ported	48	CPlayerObject::RunExit	RunExit__13CPlayerObjectFR6CActor	src/player/vexx.cpp
 ported	48	CPlayerObject::StoneRunSetup	StoneRunSetup__13CPlayerObjectFR6CActor	src/player/vexx_powers.cpp
 ported	48	CPlayerObject::StoneRunExit	StoneRunExit__13CPlayerObjectFR6CActor	src/player/vexx_powers.cpp
-missing	48	CPlayerObject::PushSetup	PushSetup__13CPlayerObjectFR6CActor	pushes heavy objects by walking against them (podling_garden)
-missing	68	CPlayerObject::PushExit	PushExit__13CPlayerObjectFR6CActor	pushes heavy objects by walking against them (podling_garden)
+ported	48	CPlayerObject::PushSetup	PushSetup__13CPlayerObjectFR6CActor	src/player/vexx_carrying.cpp
+ported	68	CPlayerObject::PushExit	PushExit__13CPlayerObjectFR6CActor	src/player/vexx_carrying.cpp
 ported	48	CPlayerObject::CrouchedIdleSetup	CrouchedIdleSetup__13CPlayerObjectFR6CActor	src/player/vexx.cpp
 ported	160	CPlayerObject::CrouchedIdleAdvance	CrouchedIdleAdvance__13CPlayerObjectFR6CActorf	src/player/vexx.cpp
 ported	56	CPlayerObject::CrouchedIdleExit	CrouchedIdleExit__13CPlayerObjectFR6CActor	src/player/vexx.cpp
@@ -476,18 +476,18 @@ ported	124	CPlayerObject::KnockedBackGetupAdvance	KnockedBackGetupAdvance__13CPl
 ported	48	CPlayerObject::FlinchSetup	FlinchSetup__13CPlayerObjectFR6CActor	src/player/vexx_hurts.cpp
 ported	96	CPlayerObject::FlinchAdvance	FlinchAdvance__13CPlayerObjectFR6CActorf	src/player/vexx_hurts.cpp
 ported	48	CPlayerObject::FlinchExit	FlinchExit__13CPlayerObjectFR6CActor	src/player/vexx_hurts.cpp
-missing	4	CPlayerObject::LiftActorSetup	LiftActorSetup__13CPlayerObjectFR6CActor	lifts, carries and throws objects
-missing	4	CPlayerObject::LiftActorExit	LiftActorExit__13CPlayerObjectFR6CActor	lifts, carries and throws objects
-missing	48	CPlayerObject::IdleCarryingActorSetup	IdleCarryingActorSetup__13CPlayerObjectFR6CActor	lifts, carries and throws objects (heads in ac3, snowballs in igloo_inside)
-missing	48	CPlayerObject::IdleCarryingActorExit	IdleCarryingActorExit__13CPlayerObjectFR6CActor	lifts, carries and throws objects (heads in ac3, snowballs in igloo_inside)
-missing	48	CPlayerObject::WalkCarryingActorSetup	WalkCarryingActorSetup__13CPlayerObjectFR6CActor	lifts, carries and throws objects (heads in ac3, snowballs in igloo_inside)
-missing	48	CPlayerObject::WalkCarryingActorExit	WalkCarryingActorExit__13CPlayerObjectFR6CActor	lifts, carries and throws objects (heads in ac3, snowballs in igloo_inside)
-missing	76	CPlayerObject::JumpCarryingActorSetup	JumpCarryingActorSetup__13CPlayerObjectFR6CActor	lifts, carries and throws objects (heads in ac3, snowballs in igloo_inside)
-missing	112	CPlayerObject::JumpCarryingActorAdvance	JumpCarryingActorAdvance__13CPlayerObjectFR6CActorf	lifts, carries and throws objects (heads in ac3, snowballs in igloo_inside)
-missing	4	CPlayerObject::FallCarryingActorSetup	FallCarryingActorSetup__13CPlayerObjectFR6CActor	lifts, carries and throws objects
-missing	112	CPlayerObject::FallCarryingActorAdvance	FallCarryingActorAdvance__13CPlayerObjectFR6CActorf	lifts, carries and throws objects (heads in ac3, snowballs in igloo_inside)
-missing	4	CPlayerObject::ThrowActorSetup	ThrowActorSetup__13CPlayerObjectFR6CActor	lifts, carries and throws objects
-missing	4	CPlayerObject::ThrowActorExit	ThrowActorExit__13CPlayerObjectFR6CActor	lifts, carries and throws objects
+ported	4	CPlayerObject::LiftActorSetup	LiftActorSetup__13CPlayerObjectFR6CActor	src/player/vexx_carrying.cpp
+ported	4	CPlayerObject::LiftActorExit	LiftActorExit__13CPlayerObjectFR6CActor	src/player/vexx_carrying.cpp
+ported	48	CPlayerObject::IdleCarryingActorSetup	IdleCarryingActorSetup__13CPlayerObjectFR6CActor	src/player/vexx_carrying.cpp
+ported	48	CPlayerObject::IdleCarryingActorExit	IdleCarryingActorExit__13CPlayerObjectFR6CActor	src/player/vexx_carrying.cpp
+ported	48	CPlayerObject::WalkCarryingActorSetup	WalkCarryingActorSetup__13CPlayerObjectFR6CActor	src/player/vexx_carrying.cpp
+ported	48	CPlayerObject::WalkCarryingActorExit	WalkCarryingActorExit__13CPlayerObjectFR6CActor	src/player/vexx_carrying.cpp
+ported	76	CPlayerObject::JumpCarryingActorSetup	JumpCarryingActorSetup__13CPlayerObjectFR6CActor	src/player/vexx.cpp Step and StartJump
+ported	112	CPlayerObject::JumpCarryingActorAdvance	JumpCarryingActorAdvance__13CPlayerObjectFR6CActorf	src/player/vexx.cpp Step and StartJump
+ported	4	CPlayerObject::FallCarryingActorSetup	FallCarryingActorSetup__13CPlayerObjectFR6CActor	src/player/vexx.cpp Step and StartJump
+ported	112	CPlayerObject::FallCarryingActorAdvance	FallCarryingActorAdvance__13CPlayerObjectFR6CActorf	src/player/vexx.cpp Step and StartJump
+ported	4	CPlayerObject::ThrowActorSetup	ThrowActorSetup__13CPlayerObjectFR6CActor	src/player/vexx_carrying.cpp
+ported	4	CPlayerObject::ThrowActorExit	ThrowActorExit__13CPlayerObjectFR6CActor	src/player/vexx_carrying.cpp
 ported	180	CPlayerObject::WallKnockbackSetup	WallKnockbackSetup__13CPlayerObjectFR6CActor	src/player/vexx.cpp Step, vexx_hurts.cpp Suffer
 ported	156	CPlayerObject::WallKnockbackAdvance	WallKnockbackAdvance__13CPlayerObjectFR6CActorf	src/player/vexx.cpp Step, vexx_hurts.cpp Suffer
 ported	48	CPlayerObject::WallKnockbackExit	WallKnockbackExit__13CPlayerObjectFR6CActor	src/player/vexx.cpp Step, vexx_hurts.cpp Suffer
@@ -596,7 +596,7 @@ small	12	CPlayerObject::HandleEndOfAnimation	HandleEndOfAnimation__13CPlayerObje
 small	8	CPlayerObject::Noise	Noise__13CPlayerObjectCFv	
 small	8	CPlayerObject::SetNoise	SetNoise__13CPlayerObjectFf	
 unneeded	64	CPlayerObject::AddNoise	CPlayerObject::AddNoise	materials and modes add to this value, but nothing in the source reads it
-missing	112	CPlayerObject::CheckForCarriedActorDisappearing	CheckForCarriedActorDisappearing__13CPlayerObjectFv	lifts, carries and throws objects (heads in ac3, snowballs in igloo_inside)
+ported	112	CPlayerObject::CheckForCarriedActorDisappearing	CheckForCarriedActorDisappearing__13CPlayerObjectFv	src/player/vexx_carrying.cpp
 ported	200	CPlayerObject::ActorProximityAllowsActivation	ActorProximityAllowsActivation__13CPlayerObjectCFRC6CActor	src/game/level_menus.cpp (Use), Vexx::CanUse
 ported	120	CPlayerObject::StartAttack	StartAttack__13CPlayerObjectFQ213CPlayerAttack16PlayerAttackType	src/main.cpp (Strike)
 small	12	CPlayerObject::EndAttack	CPlayerObject::EndAttack	
@@ -604,7 +604,7 @@ partly	196	CPlayerObject::HandleMessage	HandleMessage__13CPlayerObjectFP6CActori
 ported	44	CPlayerObject::SetGravityEffect	SetGravityEffect__13CPlayerObjectFf	src/player/vexx.cpp, vexx_settings.cpp
 ported	116	CPlayerObject::ContactWithInhibitor	ContactWithInhibitor__13CPlayerObjectFP6CActor	src/player/vexx_hurts.cpp
 ported	184	CPlayerObject::UpdateInhibitorBreakValue	UpdateInhibitorBreakValue__13CPlayerObjectFfi	src/player/vexx_hurts.cpp
-missing	208	CPlayerObject::GetLiftActorRotationForTime	GetLiftActorRotationForTime__13CPlayerObjectFf	lifts, carries and throws objects (heads in ac3, snowballs in igloo_inside)
+ported	208	CPlayerObject::GetLiftActorRotationForTime	GetLiftActorRotationForTime__13CPlayerObjectFf	src/game/carried_things.cpp
 small	16	CPlayerObject::UpdateTimeSinceLastLanding	UpdateTimeSinceLastLanding__13CPlayerObjectFf	
 replaced	44	CPlayerObject::HealthInHistory	HealthInHistory__13CPlayerObject	src/files/saved_values.cpp
 replaced	68	CPlayerObject::SetHealthInHistory	SetHealthInHistory__13CPlayerObjecti	src/files/saved_values.cpp
@@ -693,7 +693,7 @@ ported	56	CPlayerWallKnockbackParameters::CPlayerWallKnockbackParameters	__ct__3
 ported	44	CPlayerWallSneakParameters::CPlayerWallSneakParameters	__ct__26CPlayerWallSneakParametersFv	src/player/vexx_sneaking.cpp, constants
 small	32	CPlayerFlinchParameters::CPlayerFlinchParameters	__ct__23CPlayerFlinchParametersFv	
 ported	68	CPlayerClimbingParameters::CPlayerClimbingParameters	__ct__25CPlayerClimbingParametersFv	src/player/vexx_settings.cpp
-missing	56	CPlayerCarryingActorParameters::CPlayerCarryingActorParameters	__ct__30CPlayerCarryingActorParametersFv	numbers for carrying things
+ported	56	CPlayerCarryingActorParameters::CPlayerCarryingActorParameters	__ct__30CPlayerCarryingActorParametersFv	src/player/vexx_settings.hpp
 ported	48	CPlayerPoleClimbingParameters::CPlayerPoleClimbingParameters	__ct__29CPlayerPoleClimbingParametersFv	src/player/vexx_settings.cpp
 small	32	CPlayerFlyingParameters::CPlayerFlyingParameters	__ct__23CPlayerFlyingParametersFv	
 ported	132	CPlayerGroundMovementParameters::CPlayerGroundMovementParameters	__ct__31CPlayerGroundMovementParametersFv	src/player/vexx_settings.cpp

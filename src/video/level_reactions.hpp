@@ -138,6 +138,11 @@ public:
   void ChangeVexxMode(std::string_view from, std::string_view to) { m_links.ChangeVexxMode(from, to, *this); }
   void HappenToVexx(const LinkEvent& event) { m_links.HappenToVexx(event, *this); }
   bool Use(const Vector& position, const Vector& forward) { return m_links.Use(position, forward, *this); }
+  bool Lift(const Vector& position, float yaw) { return m_links.Lift(position, yaw, *this); }
+  void MoveBurden(const Vector& position, float yaw, float liftTime, const std::optional<Matrix>& hands, float seconds) {
+    m_links.MoveBurden(position, yaw, liftTime, hands, seconds, *this);
+  }
+  void DropBurden(const Vector& position, float yaw, bool isThrown) { m_links.DropBurden(position, yaw, isThrown, *this); }
   void RemoveCreature(std::size_t object) { m_links.RemoveCreature(object, *this); }
   void Renew(std::size_t object) {
     EndEffects(object);

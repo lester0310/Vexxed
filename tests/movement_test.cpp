@@ -734,6 +734,68 @@ static void TestSneaking() {
   CHECK(t.vexx.action == Vexx::Action::Move && t.vexx.position[0] < 4);
 }
 
+// He lifts something, walks and jumps with it, and throws it. On a slide or when something hits him, he drops it.
+static void TestCarrying() {
+  using Action = Vexx::Action;
+  Builder level;
+  level.Floor(-100, 100, -100, 100, 0, 0);
+  level.Box(12, 14, -20, 20, 0, 5);
+  Try t(level.Build(), {0, 0, 0});
+  t.settings.carrySpeed = 5.5f; // as in jinx.atr
+  CHECK(t.vexx.CanLift());
+  t.vexx.Lift();
+  CHECK(t.vexx.Carries() && !t.vexx.CanLift());
+  t.Run(3, {});
+  CHECK(t.vexx.action == Action::CarryIdle && t.vexx.Carries());
+  t.Run(1, kRun);
+  CHECK(t.vexx.action == Action::CarryWalk && Near(t.vexx.HorizontalSpeed(), 5.5f, 0.05f));
+  t.highest = 0;
+  t.Run(0.2f, {0, 1, true, true});
+  CHECK(t.vexx.action == Action::CarryJump && t.vexx.Carries());
+  t.Run(2, kRun); // into the wall, which he neither grabs nor leans against
+  CHECK(t.vexx.Carries() && t.vexx.onGround && t.vexx.action == Action::CarryWalk && t.highest > 1);
+  VexxControls attack{};
+  attack.attack = true;
+  t.Run(0.2f, attack);
+  CHECK(t.vexx.action == Action::Throw && t.vexx.Carries());
+  t.Run(0.2f, {});
+  CHECK(!t.vexx.Carries() && t.vexx.Threw());
+  t.Run(3, {});
+  CHECK(t.vexx.action == Action::Idle);
+  // In the air it flies at once.
+  t.vexx.Lift();
+  t.Run(3, {});
+  t.Run(0.2f, {0, 0, true, true});
+  t.Run(0.05f, attack);
+  CHECK(!t.vexx.Carries() && t.vexx.Threw() && t.vexx.action == Action::ThrowInAir);
+  t.Run(3, {});
+  CHECK(t.vexx.action == Action::Idle && t.vexx.onGround);
+  // It is gone, or he is hurt.
+  t.vexx.Lift();
+  t.Run(3, {});
+  t.vexx.LoseBurden();
+  CHECK(t.vexx.action == Action::Idle && !t.vexx.Carries());
+  t.vexx.Lift();
+  t.vexx.Hurt(t.settings, t.vexx.position + Vector{1, 0, 0}, 1);
+  t.Run(0.05f, {});
+  CHECK(!t.vexx.Carries() && !t.vexx.Threw());
+}
+
+// Against a wall that can be pushed he pushes, until the stick lets go. It does not throw him back.
+static void TestPushing() {
+  Builder level;
+  level.Floor(-100, 100, -100, 100, 0, 0);
+  level.Box(5, 6, -5, 5, 0, 5);
+  SolidWorld world = level.Build();
+  for (std::size_t i = 0; i < world.Objects().size(); ++i)
+    world.SetPushable(i);
+  Try t(std::move(world), {0, 0, 0});
+  t.Run(2, kRun);
+  CHECK(t.vexx.action == Vexx::Action::Push && Near(t.vexx.position[0], 5 - 0.3f, 0.02f));
+  t.Run(0.5f, {});
+  CHECK(t.vexx.action == Vexx::Action::Idle);
+}
+
 // Crouching and attacking while he runs: he dashes ahead into the uppercut.
 static void TestDash() {
   Try t(Flat(), {0, 0, 0});
@@ -1400,7 +1462,7 @@ static void TestSettings() {
   const auto text = [](const char* name, const std::string& value) { return TextPart{name, value, {}, {}}; };
   TextPart variables{"actor_variables", "", {}, {}}, modes{"modes", "", {}, {}};
   for (const char* name :
-       {"fgravity", "fmaxhvelocitysneak", "fmaxhvelocitywalk", "fmaxhvelocityjog", "fmaxhvelocityrun", "fturnspeed",
+       {"fgravity", "fmaxhvelocitysneak", "fmaxhvelocitywalk", "fmaxhvelocityjog", "fmaxhvelocityrun", "fmaxhvelocitywalkingcarryingactor", "fjumpcarryingactorinitialyvelocity", "fturnspeed",
         "facceleratetofullruntime", "fdeceleratefromfullruntime", "fjumpinitialyvelocity",
         "fdoublejumpinitialyvelocity", "flongjumpinitialzvelocity", "flongjumpinitialyvelocity",
         "fpulsejumpinitialyvelocity", "fsuppressgroundpoundtime", "fdoublejumptimethresholdtime", "fyvelocityscalejumpbuttreleased",
@@ -1439,7 +1501,7 @@ static void TestSettings() {
                            "punch3_alt_full_charge", "uppercut_alt", "UPPERCUT", "FLARE_KICK", "ground_blast", "CANCEL_JUMP",
                            "swan_dive", "land_dive", "surface_idle", "surface_swim", "underwater_idle", "underwater_swim", "dummy_swim_up",
                            "dummy_swim_down", "leap_from_water_to_shore", "death_underwater_drowning", "FLINCH", "flinch_backwards", "KNOCKED_BACK",
-                           "KNOCKED_BACK_LAND", "knocked_back_getup", "DANGLE_IDLE", "SHOCKED", "INHIBITOR_SHAKE", "inhibitor_break", "on_fire", "fake_run", "open_doors", "gate_blast_start", "powerup_finale", "cinema_crouch", "sundial_idle", "sundial_turn_right", "sundial_turn_left", "fury_stab_left", "fury_stab_right", "fury_end", "fireball_ground", "fireball_air", "ignite_gauntlets", "get_glide_powerup", "get_stone_powerup", "get_swim_powerup", "water_burst_leap", "stone_run", "glide", "glide_dive", "glide_brake", "death", "death_squashed_or_crushed", "death_lava", "death_quicksand", "falling_dead", "landed_dead", "wall_knockback", "dummy_slope_lean_left", "dummy_slope_lean_right", "turn_knee_up", "turn_lower_knee", "turn_to_run_left", "turn_to_run_right", "wall_sneak_idle", "wall_sneak_move_left", "wall_sneak_move_right", "wall_sneak_peek_left", "wall_sneak_peek_right", "activate_shaman"})
+                           "KNOCKED_BACK_LAND", "knocked_back_getup", "DANGLE_IDLE", "SHOCKED", "INHIBITOR_SHAKE", "inhibitor_break", "on_fire", "fake_run", "open_doors", "gate_blast_start", "powerup_finale", "cinema_crouch", "sundial_idle", "sundial_turn_right", "sundial_turn_left", "fury_stab_left", "fury_stab_right", "fury_end", "fireball_ground", "fireball_air", "ignite_gauntlets", "get_glide_powerup", "get_stone_powerup", "get_swim_powerup", "water_burst_leap", "stone_run", "glide", "glide_dive", "glide_brake", "death", "death_squashed_or_crushed", "death_lava", "death_quicksand", "falling_dead", "landed_dead", "wall_knockback", "dummy_slope_lean_left", "dummy_slope_lean_right", "turn_knee_up", "turn_lower_knee", "turn_to_run_left", "turn_to_run_right", "wall_sneak_idle", "wall_sneak_move_left", "wall_sneak_move_right", "wall_sneak_peek_left", "wall_sneak_peek_right", "push", "lift_object", "idle_carrying_object", "walk_carrying_object", "jump_carrying_object", "fall_carrying_object", "throw_object", "throw_object_air", "activate_shaman"})
     modes.parts.push_back({"mode", name, {}, {{"anim", "", {}, {text("anim_file", std::string("Y:\\Data\\") + name + ".anm")}}}});
   // These have several animations.
   for (const char* name : {"idle_twitch", "idle_twitch_world1", "idle_twitch_world3"}) {
@@ -1676,6 +1738,8 @@ int main() {
   TestFalling();
   TestBumps();
   TestSneaking();
+  TestCarrying();
+  TestPushing();
   TestDash();
   TestPlay();
   TestAnimator();

@@ -338,6 +338,7 @@ private:
         if (type.light)
           type.light->Apply(part);
         out.kinds = static_cast<std::uint32_t>(std::clamp(ReadNumber(part, "type", 0), 0.0, 4294967295.0));
+        out.flags = static_cast<std::uint32_t>(std::clamp(ReadNumber(part, "a_fl", 0), 0.0, 4294967295.0));
         constexpr std::uint32_t kWorld = 2;
         collides = static_cast<std::uint32_t>(std::clamp(ReadNumber(part, "collides", 0), 0.0, 4294967295.0));
         touches = static_cast<std::uint32_t>(std::clamp(ReadNumber(part, "touches", 0), 0.0, 4294967295.0));
@@ -435,7 +436,9 @@ private:
         object.generator->Apply(*settings);
       object.lock.Apply(*settings);
       constexpr std::uint32_t kUsable = 2;
-      object.isUsable = (static_cast<std::uint32_t>(std::clamp(ReadNumber(*settings, "a_fl", 0), 0.0, 4294967295.0)) & kUsable) != 0;
+      if (const double flags = ReadNumber(*settings, "a_fl", -1); flags >= 0)
+        object.flags = static_cast<std::uint32_t>(std::min(flags, 4294967295.0));
+      object.isUsable = (object.flags.value_or(0) & kUsable) != 0;
       Apply(*settings, object.own);
       path.Apply(*settings);
       object.shadow.Apply(*settings);

@@ -32,13 +32,13 @@ bool Vexx::StandsOnSlide() const { return m_isSlippery && m_ground[1] < std::cos
 
 bool Vexx::IsJumping() const {
   return action == Action::Jump || action == Action::DoubleJump || action == Action::LongJump || action == Action::HighJump ||
-         action == Action::WallJump || action == Action::ClimbLeap || action == Action::PoleLeap;
+         action == Action::WallJump || action == Action::ClimbLeap || action == Action::PoleLeap || action == Action::CarryJump;
 }
 
 void Vexx::Change(Action next) {
   if (IsGettingPower()) // GetStonePowerupExit and the others: also if something disturbs him
     power = action == Action::GetGlide ? Power::Glide : action == Action::GetStone ? Power::Stone : Power::Swim;
-  m_ranOffEdge = next == Action::Fall && !IsJumping() && action != Action::WallGrab && !IsHanging() && action != Action::PullUp &&
+  m_ranOffEdge = (next == Action::Fall || next == Action::CarryFall) && !IsJumping() && action != Action::WallGrab && !IsHanging() && action != Action::PullUp &&
                  !IsOnWall() && !IsOnBar() && !IsOnPole();
   if ((IsOnWall() && action != Action::ClimbLeapStart && action != Action::ClimbCatch) || action == Action::BarHangLeft || action == Action::BarHangRight)
     m_climbDelay = 0.5f; // ClimbExit, ClimbDownExit and MonkeyBarIdleExit
@@ -300,6 +300,10 @@ void Vexx::MoveInAir(const SolidWorld& world, Vector movement) {
 float Vexx::TopSpeed(const VexxSettings& settings) const {
   if (action == Action::ClimbLeap)
     return settings.climbLeapSpeed;
+  if (action == Action::Push)
+    return settings.pushSpeed;
+  if (action >= Action::Lift && action <= Action::Throw)
+    return settings.carrySpeed;
   if (IsStone() && !IsJumping()) // CurrentRateOfDeceleration: when he jumps, he is not faster than usual
     return settings.stoneSpeed;
   const bool isLong = action == Action::LongJump || (action == Action::Fall && m_afterLongJump);
@@ -369,8 +373,12 @@ Vexx::Action Vexx::CrouchedJump() const {
 }
 
 bool Vexx::TryToJump(const VexxSettings& settings) {
-  if (m_sinceJumpPressed > settings.earlyJumpTime)
+  if (m_sinceJumpPressed > settings.earlyJumpTime || action == Action::Lift || action == Action::Throw || action == Action::Push)
     return false;
+  if (m_carries) {
+    StartJump(settings, Action::CarryJump);
+    return true;
+  }
   if (IsStone())
     StartJump(settings, Action::Jump); // he is too heavy for the others
   else if (action == Action::Fall)
@@ -398,6 +406,7 @@ void Vexx::StartJump(const VexxSettings& settings, Action jump) {
   }
   velocity[1] = jump == Action::Jump         ? settings.jumpSpeed
                 : jump == Action::DoubleJump ? settings.doubleJumpSpeed
+                : jump == Action::CarryJump  ? settings.carryJumpSpeed
                 : jump == Action::LongJump   ? settings.longJumpUpSpeed
                 : jump == Action::WallJump   ? settings.wallJumpUpSpeed
                                              : settings.highJumpSpeed;
@@ -736,6 +745,10 @@ void Vexx::Land(const VexxSettings& settings) {
     return;
   if (StandsOnSlide())
     return StartSlide();
+  if (m_carries) {
+    velocity[1] = 0;
+    return Change(m_wantedSpeed > 0 ? Action::CarryWalk : Action::CarryIdle);
+  }
   if (dives) {
     velocity = {};
     return Change(Action::DiveLand);
@@ -968,7 +981,8 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
     TryToJump(settings);
   }
 
-  GrabPole(world);
+  if (!m_carries)
+    GrabPole(world);
   const float yawChange = m_isPushed ? ModAngle(m_wantedYaw - yaw) : 0;
   const auto groundDirection = [&] { return Direction(Cross(m_ground, {std::cos(yaw), 0, -std::sin(yaw)}), Forward()); };
   switch (action) {
@@ -1001,6 +1015,17 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
     Accelerate(settings, groundDirection(), m_wantedSpeed);
     if (m_wantedSpeed == 0)
       Change(Action::Idle);
+    break;
+  case Action::Push:
+    Push(settings);
+    break;
+  case Action::CarryIdle:
+  case Action::CarryWalk:
+    TurnTo(turnStep);
+    [[fallthrough]];
+  case Action::Lift:
+  case Action::Throw:
+    Carry(settings, groundDirection());
     break;
   case Action::WallSneak:
   case Action::WallSneakLeft:
@@ -1047,6 +1072,9 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
     [[fallthrough]];
   case Action::LongJump:
   case Action::HighJump:
+  case Action::CarryJump:
+  case Action::CarryFall:
+  case Action::ThrowInAir:
   case Action::Fall:
   case Action::WallJump:
   case Action::WallJumpFall:
@@ -1058,6 +1086,13 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
     if (velocity[1] <= -1)
       m_fallTime += kStep;
     // JumpAdvance: at the top of a jump he also reaches for what is ahead and above.
+    if (action == Action::ThrowInAir && m_actionTime >= ClipTime(settings, Clip::ThrowInAir))
+      Change(Action::Fall);
+    if (m_carries || action == Action::ThrowInAir) {
+      if (velocity[1] <= 0 && !IsFalling())
+        Change(Action::CarryFall);
+      break;
+    }
     if (velocity[1] <= 0 && StartGliding(settings, world))
       break;
     if (velocity[1] <= 0 && !IsFalling() && !GrabAhead(world))
@@ -1183,7 +1218,7 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
     }
     if (onGround)
       Land(settings);
-    else
+    else if (!m_carries && action != Action::ThrowInAir)
       TryToGrab(settings, world, before, upSpeed);
   } else if (action == Action::BurstLeap) {
     MoveInAir(world, Way());
@@ -1213,7 +1248,7 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
       Change(Action::WallKnockback);
       return EndStep(before);
     }
-    if (onGround && StartSneaking(world))
+    if (onGround && (StartPushing(settings) || StartSneaking(world)))
       return EndStep(before);
     // Where only a part of his feet has something below it, he slips off.
     constexpr float kSlip = 0.02f, kHold = 0.025f;
@@ -1226,7 +1261,7 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
     constexpr float kRunsUp = 2;
     const bool runsUp = action == Action::Move && Length(velocity) > kRunsUp && Dot(Forward(), m_ground) < 0;
     if (!onGround)
-      Change(Action::Fall);
+      Change(m_carries ? Action::CarryFall : Action::Fall);
     else if (StandsOnSlide() && action != Action::Slide && !runsUp)
       StartSlide();
     else if (!StandsOnSlide() && action == Action::Slide)
@@ -1251,6 +1286,7 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
 }
 
 void Vexx::EndStep(const Vector& before) {
+  DropWhenBusy();
   m_stepsWithoutWall = m_wall ? 0 : m_stepsWithoutWall + 1;
   m_realVelocity = (position - before) * (1 / kStep);
   m_speeds[m_nextSpeed] = std::hypot(m_realVelocity[0], m_realVelocity[2]);
@@ -1439,6 +1475,22 @@ Clip Vexx::CurrentClip(const VexxSettings& settings) const {
     return Clip::GlideBrake;
   case Action::Die:
     return Clip::Die;
+  case Action::Push:
+    return Clip::Push;
+  case Action::Lift:
+    return Clip::Lift;
+  case Action::CarryIdle:
+    return Clip::CarryIdle;
+  case Action::CarryWalk:
+    return Clip::CarryWalk;
+  case Action::CarryJump:
+    return Clip::CarryJump;
+  case Action::CarryFall:
+    return Clip::CarryFall;
+  case Action::Throw:
+    return Clip::Throw;
+  case Action::ThrowInAir:
+    return Clip::ThrowInAir;
   case Action::WallSneak:
     return Clip::WallSneak;
   case Action::WallSneakLeft:

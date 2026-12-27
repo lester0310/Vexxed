@@ -144,6 +144,12 @@ void Play::Throw(const Vector& speed) {
     m_changesBetween.push_back({before, m_vexx.action, m_vexx.onGround});
 }
 
+void Play::Lift() {
+  const Vexx::Action before = m_vexx.action;
+  m_vexx.Lift();
+  m_changesBetween.push_back({before, m_vexx.action, m_vexx.onGround});
+}
+
 void Play::Celebrate() {
   const Vexx::Action before = m_vexx.action;
   m_vexx.Celebrate();

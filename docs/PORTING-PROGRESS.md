@@ -28,7 +28,7 @@ What a player misses most. This is not the order of the work: [the plan](notes/n
 
 1. ~~Solid boxes and balls~~: done on 2026-12-26. Benches, urns, torches, the blocks of Breakout and the falling platforms stop Vexx.
 2. **Objects that move each other:** things that only links or paths move go through walls, and only Vexx is pushed, carried, hurt or blown away.
-3. **Lifting, carrying, throwing and pushing.**
+3. ~~Lifting, carrying, throwing and pushing~~ (done 2026-12-26)
 4. **Vexx at a machine:** the cannon of the ship and the stick of the Breakout game.
 5. **Two bosses:** the first Sumo in `ac1`, and the Mummy.
 6. **Poles that move, rods of machines, and sliding along paths.**
@@ -64,9 +64,10 @@ Because of them, some of [the 81 hearts](notes/hearts.md) cannot be reached yet.
 | Turning a sundial | ✅ | |
 | Leaning into curves, feet on uneven ground, head that turns to things | ✅ | |
 | First-person view | ⬜ | `FirstPersonAdvance`, `FirstPersonWaterAdvance` |
-| Lifting, carrying and throwing things | ⬜ | Needed for two hearts: three heads in `ac3`, snowballs in `igloo_inside` |
+| Lifting, carrying and throwing things | ✅ | Seen with a stone head in `ac3`. The snowballs in `igloo_inside` have the same setting, but were not tried |
+| Pressing his back against a wall | ✅ | He moves along it and looks around its corner |
 | Pressing against walls and looking around the corner | ⬜ | `GoToWallSneak`. At nearly every wall, when he walks slowly into it. No heart needs it, as far as is known |
-| Pushing against objects | ⬜ | `BeginPushing`. Only in `podling_garden`, where a heart very likely needs it |
+| Pushing against objects | 🟡 | A crate in `podling_garden` moves by its links. In the original it also gets his own speed; compare that, and how he turns while he pushes, with a console |
 | Sitting at a machine (`beast_...`, `breakout_lean_...`) | ⬜ | The cannon of `world6` and the stick in `castle_interior`. A heart hangs on each |
 | Fly mode, a cheat | ⬜ | See [cheats](notes/cheats-and-debug-modes.md) |
 
@@ -108,7 +109,7 @@ Notes: [scenes](notes/scenes.md)
 | Sliph | ✅ | |
 | Shark, Rex | 🟡 | The head does not turn to Vexx |
 | Goo Beast | 🟡 | The small ones that come out of it (`MiniGooBeast`) |
-| Generator, Shrieker | ✅ | Creatures that come out of nowhere, in 7 levels. The snowballs of the igloo fall, but Vexx cannot carry them, see [Vexx](#1-vexx) |
+| Generator, Shrieker | ✅ | Creatures that come out of nowhere, in 7 levels. The snowballs of the igloo fall, and Vexx can carry them, see [Vexx](#1-vexx) |
 | Flink, Snuffle, TikTok | ➖ | The code is there, but no level has one |
 
 Notes: [creatures](notes/creatures.md), [generators](notes/generators.md)

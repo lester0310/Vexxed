@@ -45,6 +45,8 @@ public:
     Idle, Move, Skid, Crouch, CrouchedSkid, Jump, DoubleJump, LongJump, HighJump, WallGrab, WallJump, WallJumpFall,
     LedgeHang, ShimmyLeft, ShimmyRight, PullUp, Fall, LandHard, LandSplat, Slide,
     WallSneak, WallSneakLeft, WallSneakRight, WallPeekLeft, WallPeekRight, // his back is to a wall, and he looks around its corner
+    Push,                // something heavy
+    Lift, CarryIdle, CarryWalk, CarryJump, CarryFall, Throw, ThrowInAir, // he carries something
     // On a wall that he can climb. A leap goes along the wall.
     ClimbIdle, ClimbUp, ClimbLeft, ClimbRight, ClimbSlide, ClimbLeapStart, ClimbLeap, ClimbCatch,
     BarMove, BarHangLeft, BarHangRight, // below a surface that is marked as a monkey bar, or by one hand
@@ -117,6 +119,13 @@ public:
   bool IsHanging() const { return action == Action::LedgeHang || action == Action::ShimmyLeft || action == Action::ShimmyRight; }
   bool CanBeHurt() const;
   // The button for attacks uses something instead, if it stands before him
+  // He lifts something that is in front of him. Later he lets it go, and maybe throws it.
+  bool CanLift() const;
+  void Lift();
+  bool Carries() const { return m_carries; }
+  float ActionTime() const { return m_actionTime; } // seconds since he began what he does now
+  bool Threw() const { return m_threw; } // when he let it go for the last time
+  void LoseBurden();                     // it is gone
   bool CanUse() const { return onGround && (action == Action::Idle || action == Action::Move || action == Action::Crouch); }
   void Protect(bool isProtected) { m_isProtected = isProtected; } // a link does this, for example in water that is too cold for others
   float UnhurtableFor() const { return IsDying() ? 0 : m_unhurtable; } // seconds after a hit
@@ -235,6 +244,15 @@ private:
   void LetGo(float back, float up);
   void PullUp(const VexxSettings& settings);
 
+  // vexx_carrying.cpp
+  void DropWhenBusy();
+  bool PressThrow();
+  void Carry(const VexxSettings& settings, const Vector& ahead);
+  bool StartPushing(const VexxSettings& settings);
+  void Push(const VexxSettings& settings);
+  Vector m_pushWay{};
+  bool m_carries = false, m_threw = false;
+
   // vexx_sneaking.cpp
   bool IsSneaking() const { return action >= Action::WallSneak && action <= Action::WallPeekRight; }
   bool StartSneaking(const SolidWorld& world);
@@ -342,7 +360,7 @@ private:
            action == Action::PoleSit;
   }
   bool IsJumping() const;
-  bool IsFalling() const { return action == Action::Fall || action == Action::WallJumpFall; }
+  bool IsFalling() const { return action == Action::Fall || action == Action::WallJumpFall || action == Action::CarryFall || action == Action::ThrowInAir; }
   bool CanStandUp(const SolidWorld& world) const;
   float TopSpeed(const VexxSettings& settings) const;
 

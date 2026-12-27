@@ -58,6 +58,8 @@ void Vexx::StartSlash(const VexxSettings& settings, Action slash) {
 
 // Returns false if the button does nothing at this moment. Then it is tried again for a short time.
 bool Vexx::PressAttack(const VexxSettings& settings) {
+  if (m_carries || action == Action::Throw || action == Action::ThrowInAir)
+    return PressThrow();
   if (IsStone())
     return false;
   constexpr float kHighJumpTime = 0.15f; // before he can kick out of a high jump

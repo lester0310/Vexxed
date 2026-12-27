@@ -27,7 +27,7 @@ Vector Flat(const Vector& v) { return Direction({v[0], 0, v[2]}, {}); }
 bool Vexx::StartSneaking(const SolidWorld& world) {
   constexpr float kStraight = 10 * kRadians, kReach = 0.75f, kLeast = 75 * kRadians;
   const bool walks = action == Action::Idle || action == Action::Move || action == Action::Crouch || action == Action::CrouchedSkid;
-  if (!walks || !m_wall || !m_isPushed || IsStone() || (m_wall->kinds & CollisionMesh::Face::kNoWallGrab) != 0 ||
+  if (!walks || !m_wall || m_wall->isPushable || !m_isPushed || IsStone() || (m_wall->kinds & CollisionMesh::Face::kNoWallGrab) != 0 ||
       -Dot(Forward(), Flat(m_wall->normal)) < std::cos(kStraight))
     return false;
   const auto wall = FindWall(world, position, Forward() * kReach);
