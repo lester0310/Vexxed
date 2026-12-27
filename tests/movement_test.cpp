@@ -781,6 +781,51 @@ static void TestCarrying() {
   CHECK(!t.vexx.Carries() && !t.vexx.Threw());
 }
 
+// The player looks around over his shoulder: his body follows the view, the view stays between its limits, and at the end the usual camera is back.
+static void TestLooking() {
+  SolidWorld world = Flat();
+  VexxSettings settings;
+  vexxed::Play play({0, kSole + 0.01f, 0}, 0, -100);
+  const auto run = [&](float seconds, const VexxControls& controls) {
+    for (int i = 0; i < static_cast<int>(seconds * 60); ++i)
+      play.Update(settings, world, controls, {}, Vexx::kStep);
+  };
+  run(0.5f, {});
+  play.ToggleLook();
+  CHECK(play.IsLooking() && play.Get().action == Vexx::Action::LookAround);
+  run(1, {});
+  vexxed::Matrix view = play.View();
+  const auto eye = [&] { // where the camera is, from its view
+    view = play.View();
+    Vector place{};
+    for (std::size_t i = 0; i < 3; ++i)
+      for (std::size_t j = 0; j < 3; ++j)
+        place[i] -= view[j][i] * view[j][3];
+    return place;
+  };
+  const Vector before = eye();
+  CHECK(Near(before[0], 0.75f, 0.02f) && Near(before[1] - play.Get().position[1], 0.8f, 0.02f) && Near(before[2], 1.5f, 0.02f));
+  run(1, {1, 0, false, false}); // the stick turns the view, and does not move him
+  run(1, {});
+  CHECK(Near(play.Get().yaw, -kPi / 2, 0.02f) && Near(play.Get().position[0], 0) && Near(play.Get().position[2], 0));
+  run(2, {0, 1, false, false});
+  const float up = -play.View()[2][1]; // the direction of the view, upwards
+  CHECK(up > 0.9f);
+  play.ToggleLook();
+  run(1, {});
+  CHECK(!play.IsLooking() && play.Get().action == Vexx::Action::Idle);
+  const Vector after = eye(); // he looks along +x, and so the usual camera is at -x
+  CHECK(after[0] < -2 && std::fabs(after[2]) < 0.5f);
+  run(1, kRun);
+  play.ToggleLook(); // not while he runs
+  CHECK(!play.IsLooking());
+  run(1, {});
+  play.ToggleLook();
+  play.Hurt(settings, {0, 0, 0}, 1); // something happens to him
+  run(0.1f, {});
+  CHECK(!play.IsLooking() && play.Get().action != Vexx::Action::LookAround);
+}
+
 // Against a wall that can be pushed he pushes, until the stick lets go. It does not throw him back.
 static void TestPushing() {
   Builder level;
@@ -1501,7 +1546,7 @@ static void TestSettings() {
                            "punch3_alt_full_charge", "uppercut_alt", "UPPERCUT", "FLARE_KICK", "ground_blast", "CANCEL_JUMP",
                            "swan_dive", "land_dive", "surface_idle", "surface_swim", "underwater_idle", "underwater_swim", "dummy_swim_up",
                            "dummy_swim_down", "leap_from_water_to_shore", "death_underwater_drowning", "FLINCH", "flinch_backwards", "KNOCKED_BACK",
-                           "KNOCKED_BACK_LAND", "knocked_back_getup", "DANGLE_IDLE", "SHOCKED", "INHIBITOR_SHAKE", "inhibitor_break", "on_fire", "fake_run", "open_doors", "gate_blast_start", "powerup_finale", "cinema_crouch", "sundial_idle", "sundial_turn_right", "sundial_turn_left", "fury_stab_left", "fury_stab_right", "fury_end", "fireball_ground", "fireball_air", "ignite_gauntlets", "get_glide_powerup", "get_stone_powerup", "get_swim_powerup", "water_burst_leap", "stone_run", "glide", "glide_dive", "glide_brake", "death", "death_squashed_or_crushed", "death_lava", "death_quicksand", "falling_dead", "landed_dead", "wall_knockback", "dummy_slope_lean_left", "dummy_slope_lean_right", "turn_knee_up", "turn_lower_knee", "turn_to_run_left", "turn_to_run_right", "wall_sneak_idle", "wall_sneak_move_left", "wall_sneak_move_right", "wall_sneak_peek_left", "wall_sneak_peek_right", "push", "lift_object", "idle_carrying_object", "walk_carrying_object", "jump_carrying_object", "fall_carrying_object", "throw_object", "throw_object_air", "activate_shaman"})
+                           "KNOCKED_BACK_LAND", "knocked_back_getup", "DANGLE_IDLE", "SHOCKED", "INHIBITOR_SHAKE", "inhibitor_break", "on_fire", "fake_run", "open_doors", "gate_blast_start", "powerup_finale", "cinema_crouch", "sundial_idle", "sundial_turn_right", "sundial_turn_left", "fury_stab_left", "fury_stab_right", "fury_end", "fireball_ground", "fireball_air", "ignite_gauntlets", "get_glide_powerup", "get_stone_powerup", "get_swim_powerup", "water_burst_leap", "stone_run", "glide", "glide_dive", "glide_brake", "death", "death_squashed_or_crushed", "death_lava", "death_quicksand", "falling_dead", "landed_dead", "wall_knockback", "dummy_slope_lean_left", "dummy_slope_lean_right", "turn_knee_up", "turn_lower_knee", "turn_to_run_left", "turn_to_run_right", "wall_sneak_idle", "wall_sneak_move_left", "wall_sneak_move_right", "wall_sneak_peek_left", "wall_sneak_peek_right", "first_person", "fp_turn_left", "push", "lift_object", "idle_carrying_object", "walk_carrying_object", "jump_carrying_object", "fall_carrying_object", "throw_object", "throw_object_air", "activate_shaman"})
     modes.parts.push_back({"mode", name, {}, {{"anim", "", {}, {text("anim_file", std::string("Y:\\Data\\") + name + ".anm")}}}});
   // These have several animations.
   for (const char* name : {"idle_twitch", "idle_twitch_world1", "idle_twitch_world3"}) {
@@ -1740,6 +1785,7 @@ int main() {
   TestSneaking();
   TestCarrying();
   TestPushing();
+  TestLooking();
   TestDash();
   TestPlay();
   TestAnimator();

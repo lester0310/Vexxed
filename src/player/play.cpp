@@ -144,6 +144,19 @@ void Play::Throw(const Vector& speed) {
     m_changesBetween.push_back({before, m_vexx.action, m_vexx.onGround});
 }
 
+void Play::ToggleLook() {
+  if (m_look.IsOn())
+    return m_look.End();
+  if (m_focus || m_sceneYaw || m_stays || m_isFrozen)
+    return;
+  const Vexx::Action before = m_vexx.action;
+  if (!m_vexx.StartLooking())
+    return;
+  m_look.Start(m_vexx.yaw, m_camera.eye, m_camera.lookAt);
+  if (m_vexx.action != before)
+    m_changesBetween.push_back({before, m_vexx.action, m_vexx.onGround});
+}
+
 void Play::Lift() {
   const Vexx::Action before = m_vexx.action;
   m_vexx.Lift();
@@ -287,11 +300,25 @@ void Play::Update(const VexxSettings& settings, const SolidWorld& world, const V
     const Vector place = m_vexx.position;
     if (m_stays && m_vexx.IsUnderWater()) // links ask for the mode "underwater_idle" then
       now = {};
+    if (m_look.IsOn())
+      now = {};
     m_vexx.SetPush(m_pushAt ? m_pushAt(m_vexx.position) : RegionPush{});
     m_vexx.Step(settings, world, now, SteeringYaw());
     if (m_stays && !m_vexx.IsDying()) {
       m_vexx.position = place;
       m_vexx.velocity = {};
+    }
+    const bool looked = m_look.IsOn();
+    if (looked && (!m_vexx.CanLook() || m_focus || m_sceneYaw))
+      m_look.Stop();
+    LookAround::Turn turn;
+    if (looked)
+      turn = {std::clamp(controls.right + camera.turnRight, -1.0f, 1.0f), std::clamp(controls.forward + camera.turnUp, -1.0f, 1.0f), m_degreesRight, m_degreesUp};
+    m_vexx.yaw = m_look.Step(world, m_vexx.position, m_vexx.yaw, turn);
+    m_vexx.TurnsWhileLooking(m_look.IsOn() && m_look.TurnsBody());
+    if (looked && !m_look.IsOn()) {
+      m_vexx.EndLooking();
+      m_camera.Start(m_vexx.CameraTarget(), m_vexx.yaw); // behind him
     }
     if (m_vexx.action != before)
       m_changes.push_back({before, m_vexx.action, m_vexx.onGround});
@@ -316,7 +343,9 @@ void Play::Update(const VexxSettings& settings, const SolidWorld& world, const V
 }
 
 Play::Moment Play::Now() const {
-  return {m_vexx.position + Vector{0, m_vexx.bob, 0}, m_camera.eye, m_camera.lookAt, m_vexx.yaw, m_vexx.lean, m_vexx.bank};
+  Vector eye = m_camera.eye, lookAt = m_camera.lookAt;
+  m_look.Blend(eye, lookAt);
+  return {m_vexx.position + Vector{0, m_vexx.bob, 0}, eye, lookAt, m_vexx.yaw, m_vexx.lean, m_vexx.bank};
 }
 
 Play::Moment Play::Between() const {

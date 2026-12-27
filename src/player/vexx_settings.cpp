@@ -303,7 +303,7 @@ std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file
       {Clip::TurnLeft, "turn_to_run_left"}, {Clip::TurnRight, "turn_to_run_right"},
       {Clip::WallSneak, "wall_sneak_idle"}, {Clip::WallSneakLeft, "wall_sneak_move_left"}, {Clip::WallSneakRight, "wall_sneak_move_right"},
       {Clip::WallPeekLeft, "wall_sneak_peek_left"}, {Clip::WallPeekRight, "wall_sneak_peek_right"},
-      {Clip::Push, "push"}, {Clip::CarryIdle, "idle_carrying_object"}, {Clip::CarryWalk, "walk_carrying_object"},
+      {Clip::LookOver, "first_person"}, {Clip::LookTurn, "fp_turn_left"}, {Clip::Push, "push"}, {Clip::CarryIdle, "idle_carrying_object"}, {Clip::CarryWalk, "walk_carrying_object"},
       {Clip::CarryJump, "jump_carrying_object"}, {Clip::CarryFall, "fall_carrying_object"}, {Clip::Lift, "lift_object"},
       {Clip::Throw, "throw_object"}, {Clip::ThrowInAir, "throw_object_air"},
       {Clip::Celebrate, "activate_shaman"},

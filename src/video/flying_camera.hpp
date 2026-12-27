@@ -25,6 +25,7 @@ struct CameraControls {
   bool crouchHeld = false;
   bool attack = false;                           // pressed just now
   bool attackHeld = false;
+  bool look = false;                             // pressed just now: looks around over his shoulder, or ends that
   bool claws = false;                            // pressed just now: lights them, or puts them out
   bool confirm = false; // Enter, Space or Start, to skip a movie
   float swim = 0;                                // how far the button is pressed, from 0 to 1

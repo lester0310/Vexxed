@@ -45,6 +45,7 @@ public:
     Idle, Move, Skid, Crouch, CrouchedSkid, Jump, DoubleJump, LongJump, HighJump, WallGrab, WallJump, WallJumpFall,
     LedgeHang, ShimmyLeft, ShimmyRight, PullUp, Fall, LandHard, LandSplat, Slide,
     WallSneak, WallSneakLeft, WallSneakRight, WallPeekLeft, WallPeekRight, // his back is to a wall, and he looks around its corner
+    LookAround,          // the player looks over his shoulder, see look_around.hpp
     Push,                // something heavy
     Lift, CarryIdle, CarryWalk, CarryJump, CarryFall, Throw, ThrowInAir, // he carries something
     // On a wall that he can climb. A leap goes along the wall.
@@ -119,6 +120,10 @@ public:
   bool IsHanging() const { return action == Action::LedgeHang || action == Action::ShimmyLeft || action == Action::ShimmyRight; }
   bool CanBeHurt() const;
   // The button for attacks uses something instead, if it stands before him
+  bool CanLook() const { return (action == Action::LookAround && onGround) || action == Action::SurfaceIdle; }
+  bool StartLooking();
+  void EndLooking() { if (action == Action::LookAround) Change(Action::Idle); }
+  void TurnsWhileLooking(bool turns) { m_turnsWhileLooking = turns; }
   // He lifts something that is in front of him. Later he lets it go, and maybe throws it.
   bool CanLift() const;
   void Lift();
@@ -397,6 +402,7 @@ private:
   bool m_slidesBackwards = false;
   float m_noCarving = 0;        // seconds, after he slid backwards
   Vector m_sneakWall{};         // the direction away from the wall behind him
+  bool m_turnsWhileLooking = false;
   bool m_isInGame = false;      // the last blow was one of a small game, and there he cannot jump out of it as soon
   std::optional<float> m_dash;  // his speed when he began to dash into an uppercut
   bool m_wasReleased = false;   // the attack button, while he charges

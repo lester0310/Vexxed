@@ -23,7 +23,7 @@ enum class Clip {
   Slash1, Slash2, Slash3, Charge, ChargeHold, Smash, ChargedSmash, Launch, StabLeft, StabRight, LastStab, ThrowFire, ThrowFireInAir, Ignite, Uppercut, FlareKick, GroundBlast, CancelJump, Dive, DiveLand,
   SurfaceIdle, SurfaceSwim, WaterIdle, WaterSwim, WaterSwimUp, WaterSwimDown, LeapToShore,
   StoneRun, Glide, GlideDive, GlideBrake, Drown,
-  Flinch, FlinchBackwards, KnockedBack, KnockedBackLand, GetUp, Dangle, Shocked, Struggle, BreakFree, Burn, FakeRun, OpenDoors, GateBlast, Finale, SceneCrouch, Balance, BalanceRight, BalanceLeft, GetGlide, GetStone, GetSwim, BurstLeap, Die, DieSquashed, DieLava, DieQuicksand, DieInAir, LandDead, Celebrate, WallKnockback, SlideLeanLeft, SlideLeanRight, TurnKneeUp, TurnLowerKnee, TurnLeft, TurnRight, WallSneak, WallSneakLeft, WallSneakRight, WallPeekLeft, WallPeekRight, Push, CarryIdle, CarryWalk, CarryJump, CarryFall, Lift, Throw, ThrowInAir,
+  Flinch, FlinchBackwards, KnockedBack, KnockedBackLand, GetUp, Dangle, Shocked, Struggle, BreakFree, Burn, FakeRun, OpenDoors, GateBlast, Finale, SceneCrouch, Balance, BalanceRight, BalanceLeft, GetGlide, GetStone, GetSwim, BurstLeap, Die, DieSquashed, DieLava, DieQuicksand, DieInAir, LandDead, Celebrate, WallKnockback, SlideLeanLeft, SlideLeanRight, TurnKneeUp, TurnLowerKnee, TurnLeft, TurnRight, WallSneak, WallSneakLeft, WallSneakRight, WallPeekLeft, WallPeekRight, LookOver, LookTurn, Push, CarryIdle, CarryWalk, CarryJump, CarryFall, Lift, Throw, ThrowInAir,
   LookAround, ScratchEar, Startle, LookLeft, LookRight, LookAtClaws, Scout, Count // when he has stood still for a while
 };
 inline constexpr std::size_t kClips = static_cast<std::size_t>(Clip::Count);

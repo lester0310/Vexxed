@@ -352,6 +352,17 @@ void Vexx::Accelerate(const VexxSettings& settings, const Vector& direction, flo
   velocity = direction * Approach(speed, wanted, grip / (wanted <= speed ? slowDownTime : IsStone() ? settings.stoneSpeedUpTime : settings.speedUpTime)) + drift;
 }
 
+// CanGoToFirstPersonMode
+bool Vexx::StartLooking() {
+  if (action == Action::SurfaceIdle)
+    return true;
+  if (action != Action::Idle || !onGround)
+    return false;
+  velocity = {};
+  Change(Action::LookAround);
+  return true;
+}
+
 // AttemptToHandleCrouchButtonPress
 void Vexx::PressCrouch(const VexxSettings& settings) {
   constexpr float kMoving = 1;
@@ -1016,6 +1027,9 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
     if (m_wantedSpeed == 0)
       Change(Action::Idle);
     break;
+  case Action::LookAround:
+    Accelerate(settings, Direction(velocity, groundDirection()), 0);
+    break;
   case Action::Push:
     Push(settings);
     break;
@@ -1475,6 +1489,8 @@ Clip Vexx::CurrentClip(const VexxSettings& settings) const {
     return Clip::GlideBrake;
   case Action::Die:
     return Clip::Die;
+  case Action::LookAround:
+    return m_turnsWhileLooking ? Clip::LookTurn : Clip::LookOver;
   case Action::Push:
     return Clip::Push;
   case Action::Lift:

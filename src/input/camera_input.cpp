@@ -57,6 +57,7 @@ void CameraInput::Handle(const SDL_Event& event) {
     m_view = m_view || event.key.scancode == SDL_SCANCODE_V;
     m_playing = m_playing || event.key.scancode == SDL_SCANCODE_P;
     m_times = m_times || event.key.scancode == SDL_SCANCODE_F;
+    m_look = m_look || event.key.scancode == SDL_SCANCODE_Z;
     m_claws = m_claws || event.key.scancode == SDL_SCANCODE_G;
     m_jump = m_jump || event.key.scancode == SDL_SCANCODE_SPACE;
     m_confirm = m_confirm || event.key.scancode == SDL_SCANCODE_RETURN || event.key.scancode == SDL_SCANCODE_KP_ENTER;
@@ -109,6 +110,7 @@ CameraControls CameraInput::Read() {
   controls.reset = m_reset;
   controls.changeWalls = m_walls;
   controls.changeView = m_view;
+  controls.look = m_look;
   controls.changePlaying = m_playing;
   controls.changeTimes = m_times;
   controls.jump = m_jump;
@@ -134,7 +136,7 @@ CameraControls CameraInput::Read() {
   hold(m_held[SDL_SCANCODE_Q], MenuButton::kL);
   hold(m_held[SDL_SCANCODE_E], MenuButton::kR);
   m_mouseRight = m_mouseUp = m_wheel = 0;
-  m_reset = m_walls = m_view = m_playing = m_times = m_jump = m_attack = m_claws = m_confirm = false;
+  m_reset = m_walls = m_view = m_playing = m_times = m_jump = m_attack = m_claws = m_look = m_confirm = false;
 
   PADStatus pads[PAD_CHANMAX];
   PADRead(pads);
@@ -177,7 +179,7 @@ CameraControls CameraInput::Read() {
   m_buttons = buttons;
   controls.reset = controls.reset || (pressed & PAD_BUTTON_Y) != 0;
   controls.changeWalls = controls.changeWalls || (pressed & PAD_BUTTON_B) != 0;
-  controls.changeView = controls.changeView || (pressed & PAD_BUTTON_X) != 0;
+  controls.look = controls.look || (pressed & PAD_BUTTON_X) != 0;
   controls.changePlaying = controls.changePlaying || (pressed & PAD_BUTTON_START) != 0;
   controls.confirm = controls.confirm || (pressed & PAD_BUTTON_START) != 0;
   controls.jump = controls.jump || (pressed & PAD_BUTTON_A) != 0;

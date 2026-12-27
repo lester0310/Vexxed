@@ -32,7 +32,7 @@ What a player misses most. This is not the order of the work: [the plan](notes/n
 4. **Vexx at a machine:** the cannon of the ship and the stick of the Breakout game.
 5. **Two bosses:** the first Sumo in `ac1`, and the Mummy.
 6. **Poles that move, rods of machines, and sliding along paths.**
-7. **Moves and damage:** claws go through walls, the first-person view, the button that turns the camera behind him.
+7. **Moves and damage:** claws go through walls, the button that turns the camera behind him.
 8. **Creatures** see him from the front only, about 46 of them do not walk along their ways, and they do not block each other.
 9. **Particles** do not hit the ground or bounce, and those with links never run them: dust and splashes under his feet, the fire of the Fuegore.
 10. **Darby's explanations, the music of the night, of fights and of races,** and muffled sound under water.
@@ -63,7 +63,7 @@ Because of them, some of [the 81 hearts](notes/hearts.md) cannot be reached yet.
 | Pushing doors open, using things, locks with buttons | ✅ | |
 | Turning a sundial | ✅ | |
 | Leaning into curves, feet on uneven ground, head that turns to things | ✅ | |
-| First-person view | ⬜ | `FirstPersonAdvance`, `FirstPersonWaterAdvance` |
+| First-person view | 🟡 | `Z`, or `X` on a controller: the camera looks over his shoulder. Works on land; on the water it was not tried. His chest does not turn with it |
 | Lifting, carrying and throwing things | ✅ | Seen with a stone head in `ac3`. The snowballs in `igloo_inside` have the same setting, but were not tried |
 | Pressing his back against a wall | ✅ | He moves along it and looks around its corner |
 | Pressing against walls and looking around the corner | ⬜ | `GoToWallSneak`. At nearly every wall, when he walks slowly into it. No heart needs it, as far as is known |

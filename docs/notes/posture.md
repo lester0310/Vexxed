@@ -38,5 +38,5 @@ He does not look while he begins to walk or run (for one second), nor in small m
 - The original measures the ground as the mean of five frames. The port leaves this out, because he follows slowly anyway.
 - His head goes to its direction in equal steps of time, also when there are more or fewer than 60 frames in a second.
 - Shadows in the small games move like him, but look at nothing.
-- The first-person view also turns his chest. The port has no such view yet.
+- The first-person view also turns his chest. The port has the view (`src/player/look_around.cpp`), but does not turn his chest there.
 - Nothing was compared with the running original.

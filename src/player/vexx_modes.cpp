@@ -98,6 +98,7 @@ std::string_view ModeName(Vexx::Action action) {
   case Action::WallSneakRight: return "wall_sneak_move_right";
   case Action::WallPeekLeft: return "wall_sneak_peek_left";
   case Action::WallPeekRight: return "wall_sneak_peek_right";
+  case Action::LookAround: return "first_person";
   case Action::Push: return "push";
   case Action::Lift: return "lift_object";
   case Action::CarryIdle: return "idle_carrying_object";

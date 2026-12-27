@@ -2506,7 +2506,9 @@ void MoveVexx(Scene& scene, const vexxed::CameraControls& controls, float passed
   if (controls.claws && play.May(vexxed::Play::Deed::Claws))
     PressClaws(scene);
   play.SetBurning(scene.reactions && scene.reactions->Links().Saved(kGameValues, kClawsBurn) != 0);
-  const bool lifts = controls.attack && scene.reactions && scene.PlayerMovesVexx() && play.Get().CanLift() && scene.reactions->Lift(play.Get().position, play.Get().yaw);
+  if (controls.look && scene.PlayerMovesVexx() && !scene.smallGame)
+    play.ToggleLook();
+  const bool lifts = !play.IsLooking() && controls.attack && scene.reactions && scene.PlayerMovesVexx() && play.Get().CanLift() && scene.reactions->Lift(play.Get().position, play.Get().yaw);
   if (lifts)
     play.Lift();
   const bool uses = lifts || (controls.attack && scene.reactions && scene.PlayerMovesVexx() && play.Get().CanUse() && scene.reactions->Use(play.Get().position, play.Get().Forward()));
@@ -3312,7 +3314,7 @@ void DrawScene(const Options& options, Scene& scene, long frame, float seconds, 
     }
     if (controls.changeTimes)
       scene.showsTimes = !scene.showsTimes;
-    if (controls.changeView)
+    if (controls.changeView || (controls.look && (!scene.vexx || scene.isFlying)))
       ShowSolids(scene, !scene.showsSolids);
     if (controls.changePlaying && scene.vexx) {
       scene.isFlying = !scene.isFlying;

@@ -3,6 +3,7 @@
 #pragma once
 
 #include "collision/solid_world.hpp"
+#include "player/look_around.hpp"
 #include "player/vexx.hpp"
 #include "video/follow_camera.hpp"
 
@@ -34,6 +35,9 @@ public:
   bool Ignite();
   void SetBurning(bool isBurning) { m_vexx.SetBurning(isBurning); }
   void Lift();
+  // The player looks around over his shoulder, or ends that. He must stand still, or lie on the water.
+  void ToggleLook();
+  bool IsLooking() const { return m_look.IsOn(); }
   void LoseBurden() { m_vexx.LoseBurden(); }
   void HasStruck(const Vector& enemy) { m_vexx.HasStruck(enemy); }
   void JumpHigh(const VexxSettings& settings);
@@ -113,6 +117,7 @@ private:
   float m_startYaw, m_lowest;
   Vexx m_vexx;
   FollowCamera m_camera;
+  LookAround m_look;
   std::function<RegionPush(const Vector&)> m_pushAt;
   std::optional<Vector> m_focus;
   std::optional<float> m_sceneYaw;

@@ -148,11 +148,11 @@ ported	756	CPlayerObject::RunAdvance	RunAdvance__13CPlayerObjectFR6CActorf	src/p
 ported	320	CPlayerObject::StoneRunAdvance	StoneRunAdvance__13CPlayerObjectFR6CActorf	src/player/vexx_powers.cpp
 partly	512	CPlayerObject::PushAdvance	PushAdvance__13CPlayerObjectFR6CActorf	src/player/vexx_carrying.cpp; only links move what he pushes, not his own speed
 ported	292	CPlayerObject::SkidAdvance	SkidAdvance__13CPlayerObjectFR6CActorf	src/player/vexx.cpp
-missing	332	CPlayerObject::FirstPersonSetup	FirstPersonSetup__13CPlayerObjectFR6CActor	first-person view: looks around with the stick, on land and in water
-missing	612	CPlayerObject::TurnBodyInFirstPersonMode	TurnBodyInFirstPersonMode__13CPlayerObjectFf	first-person view: looks around with the stick, on land and in water
-missing	696	CPlayerObject::FirstPersonAdvance	FirstPersonAdvance__13CPlayerObjectFR6CActorf	first-person view: looks around with the stick, on land and in water
-missing	288	CPlayerObject::FirstPersonWaterSetup	FirstPersonWaterSetup__13CPlayerObjectFR6CActor	first-person view: looks around with the stick, on land and in water
-missing	804	CPlayerObject::FirstPersonWaterAdvance	FirstPersonWaterAdvance__13CPlayerObjectFR6CActorf	first-person view: looks around with the stick, on land and in water
+ported	332	CPlayerObject::FirstPersonSetup	FirstPersonSetup__13CPlayerObjectFR6CActor	src/player/look_around.cpp
+ported	612	CPlayerObject::TurnBodyInFirstPersonMode	TurnBodyInFirstPersonMode__13CPlayerObjectFf	src/player/look_around.cpp
+ported	696	CPlayerObject::FirstPersonAdvance	FirstPersonAdvance__13CPlayerObjectFR6CActorf	src/player/look_around.cpp
+partly	288	CPlayerObject::FirstPersonWaterSetup	FirstPersonWaterSetup__13CPlayerObjectFR6CActor	src/player/look_around.cpp; on the water he looks around as on land, not compared with the original and not tried in a level; not under water
+partly	804	CPlayerObject::FirstPersonWaterAdvance	FirstPersonWaterAdvance__13CPlayerObjectFR6CActorf	src/player/look_around.cpp; on the water he looks around as on land, not compared with the original and not tried in a level; not under water
 missing	320	CPlayerObject::FlySetup	FlySetup__13CPlayerObjectFR6CActor	fly mode, a cheat
 missing	1028	CPlayerObject::FlyAdvance	FlyAdvance__13CPlayerObjectFR6CActorf	fly mode, a cheat
 ported	1032	CPlayerObject::JumpAdvance	JumpAdvance__13CPlayerObjectFR6CActorf	src/player/vexx.cpp
@@ -223,10 +223,10 @@ partly	272	CPlayerObject::NonFootSphereHittingGround	NonFootSphereHittingGround_
 partly	296	CPlayerObject::HandleCollisionFromActor	HandleCollisionFromActor__13CPlayerObjectFR6CActorRC10CCollision	standing on a cannon ball that rolls under him and the small-game rule are missing
 ported	352	CPlayerObject::HandleJoystickMovementAxes	HandleJoystickMovementAxes__13CPlayerObjectFff	src/player/vexx.cpp
 ported	772	CPlayerObject::AttemptToHandleCrouchButtonPress	AttemptToHandleCrouchButtonPress__13CPlayerObjectFv	src/player/vexx.cpp PressCrouch, vexx_attacks.cpp StartGroundBlast
-missing	320	CPlayerObject::CanGoToFirstPersonMode	CanGoToFirstPersonMode__13CPlayerObjectFv	first-person view: looks around with the stick, on land and in water
-missing	1328	CPlayerObject::UpdateFPCameraPosition	UpdateFPCameraPosition__13CPlayerObjectFv	first-person view: looks around with the stick, on land and in water
-missing	296	CPlayerObject::BeginFirstPerson	BeginFirstPerson__13CPlayerObjectFv	first-person view: looks around with the stick, on land and in water
-missing	180	CPlayerObject::FirstPersonOn	FirstPersonOn__13CPlayerObjectFv	first-person view: looks around with the stick, on land and in water
+ported	320	CPlayerObject::CanGoToFirstPersonMode	CanGoToFirstPersonMode__13CPlayerObjectFv	src/player/play.cpp ToggleLook, src/player/vexx.cpp StartLooking
+ported	1328	CPlayerObject::UpdateFPCameraPosition	UpdateFPCameraPosition__13CPlayerObjectFv	src/player/look_around.cpp
+partly	296	CPlayerObject::BeginFirstPerson	BeginFirstPerson__13CPlayerObjectFv	src/player/look_around.cpp; on the water he looks around as on land, not compared with the original and not tried in a level; not under water
+ported	180	CPlayerObject::FirstPersonOn	FirstPersonOn__13CPlayerObjectFv	src/player/play.cpp ToggleLook, src/player/vexx.cpp StartLooking
 ported	288	CPlayerObject::UpdateBattleCamDistance	UpdateBattleCamDistance__13CPlayerObjectFv	src/main.cpp (PrepareCamera, ChangeFeatures)
 partly	348	CPlayerObject::HandleDeath	HandleDeath__13CPlayerObjectFv	src/player/vexx_hurts.cpp Harm; frozen in the water looks like drowning
 ported	192	CPlayerObject::IsPoleClimbing	IsPoleClimbing__13CPlayerObjectCFv	src/player/vexx_poles.cpp
@@ -396,8 +396,8 @@ ported	160	CPlayerObject::CrouchedIdleAdvance	CrouchedIdleAdvance__13CPlayerObje
 ported	56	CPlayerObject::CrouchedIdleExit	CrouchedIdleExit__13CPlayerObjectFR6CActor	src/player/vexx.cpp
 ported	56	CPlayerObject::SkidSetup	SkidSetup__13CPlayerObjectFR6CActor	src/player/vexx.cpp
 ported	48	CPlayerObject::SkidExit	SkidExit__13CPlayerObjectFR6CActor	src/player/vexx.cpp
-missing	100	CPlayerObject::FirstPersonExit	FirstPersonExit__13CPlayerObjectFR6CActor	first-person view: looks around with the stick, on land and in water
-missing	76	CPlayerObject::FirstPersonWaterExit	FirstPersonWaterExit__13CPlayerObjectFR6CActor	first-person view: looks around with the stick, on land and in water
+ported	100	CPlayerObject::FirstPersonExit	FirstPersonExit__13CPlayerObjectFR6CActor	src/player/play.cpp ToggleLook, src/player/vexx.cpp StartLooking
+partly	76	CPlayerObject::FirstPersonWaterExit	FirstPersonWaterExit__13CPlayerObjectFR6CActor	src/player/look_around.cpp; on the water he looks around as on land, not compared with the original and not tried in a level; not under water
 missing	144	CPlayerObject::FlyExit	FlyExit__13CPlayerObjectFR6CActor	fly mode, a cheat
 ported	144	CPlayerObject::JumpSetup	JumpSetup__13CPlayerObjectFR6CActor	src/player/vexx.cpp
 ported	128	CPlayerObject::JumpExit	CPlayerObject::JumpExit	src/player/vexx.cpp
@@ -564,8 +564,8 @@ small	8	CPlayerObject::HandleJumpButtonHold	HandleJumpButtonHold__13CPlayerObjec
 ported	116	CPlayerObject::HandleActionButtonPress	HandleActionButtonPress__13CPlayerObjectFff	src/player/vexx.cpp
 ported	36	CPlayerObject::HandleCrouchButtonPress	HandleCrouchButtonPress__13CPlayerObjectFff	src/player/vexx.cpp
 ported	36	CPlayerObject::HandleMightyGauntletsButtonPress	HandleMightyGauntletsButtonPress__13CPlayerObjectFff	src/player/vexx_attacks.cpp
-missing	144	CPlayerObject::HandleFirstPersonToggle	HandleFirstPersonToggle__13CPlayerObject	first-person view: looks around with the stick, on land and in water
-missing	12	CPlayerObject::FirstPersonOff	FirstPersonOff__13CPlayerObject	first-person view
+ported	144	CPlayerObject::HandleFirstPersonToggle	HandleFirstPersonToggle__13CPlayerObject	src/player/play.cpp ToggleLook, src/player/vexx.cpp StartLooking
+ported	12	CPlayerObject::FirstPersonOff	FirstPersonOff__13CPlayerObject	src/player/play.cpp ToggleLook, src/player/vexx.cpp StartLooking
 small	12	CPlayerObject::BattleCamOn	BattleCamOn__13CPlayerObject	
 ported	64	CPlayerObject::BattleCamOff	BattleCamOff__13CPlayerObjectFv	src/main.cpp (PrepareCamera, ChangeFeatures)
 small	8	CPlayerObject::Summarize	Summarize__13CPlayerObjectCFPci	
@@ -681,7 +681,7 @@ ported	100	CPlayerObject::UpdateFootTracking	UpdateFootTracking__13CPlayerObject
 ported	140	CPlayerObject::SetVelocityOverride	SetVelocityOverride__13CPlayerObjectFRC7vector3fi	src/player/vexx.cpp
 ported	60	CPlayerObject::GetVelocityOverrideRemaining	GetVelocityOverrideRemaining__13CPlayerObjectCFv	src/player/vexx.cpp
 ported	136	CPlayerObject::ShouldBeCarriedBy	ShouldBeCarriedBy__13CPlayerObjectCFRC6CActorRC10CCollision	src/video/level_reactions.cpp, Vexx::HeldObject
-missing	112	CPlayerObject::CanPickUp	CanPickUp__13CPlayerObjectCFRC6CActor	lifts, carries and throws objects (heads in ac3, snowballs in igloo_inside)
+ported	112	CPlayerObject::CanPickUp	CanPickUp__13CPlayerObjectCFRC6CActor	src/player/vexx_carrying.cpp CanLift
 generated	44	_GLOBAL__I_PlayerObject_cpp	_GLOBAL__I_PlayerObject_cpp	
 generated	44	_GLOBAL__D_PlayerObject_cpp	_GLOBAL__D_PlayerObject_cpp	
 # PlayerParms.cpp
@@ -701,7 +701,7 @@ ported	136	CPlayerFallingParameters::CPlayerFallingParameters	__ct__24CPlayerFal
 ported	184	CPlayerPowerupParameters::CPlayerPowerupParameters	__ct__24CPlayerPowerupParametersFv	src/player/vexx_settings.hpp
 ported	140	CPlayerSlopeSlideParameters::CPlayerSlopeSlideParameters	__ct__27CPlayerSlopeSlideParametersFv	src/player/vexx_settings.cpp
 ported	44	CPlayerAirControlParameters::CPlayerAirControlParameters	__ct__27CPlayerAirControlParametersFv	src/player/vexx_settings.cpp
-missing	60	CPlayerFirstPersonParameters::CPlayerFirstPersonParameters	__ct__28CPlayerFirstPersonParametersFv	numbers for the first-person view
+partly	60	CPlayerFirstPersonParameters::CPlayerFirstPersonParameters	__ct__28CPlayerFirstPersonParametersFv	src/player/look_around.cpp; the limits and speeds are fixed numbers, not read
 ported	44	CPlayerAutoTargetingParameters::CPlayerAutoTargetingParameters	__ct__30CPlayerAutoTargetingParametersFv	src/main.cpp (targets of the stabs)
 ported	48	CPlayerFireBouncingParameters::CPlayerFireBouncingParameters	__ct__29CPlayerFireBouncingParametersFv	src/player/vexx_settings.cpp
 ported	44	CPlayerIdleTwitchParameters::CPlayerIdleTwitchParameters	__ct__27CPlayerIdleTwitchParametersFv	src/player/vexx_settings.cpp
