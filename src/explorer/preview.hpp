@@ -19,6 +19,7 @@ namespace vexxed::explorer {
 struct WireMesh {
   std::vector<Vector> positions;
   std::vector<std::array<std::size_t, 3>> triangles;
+  std::vector<std::array<std::size_t, 2>> edges;
 };
 
 struct Preview {
@@ -28,6 +29,7 @@ struct Preview {
   std::vector<Film> textures;
   std::vector<Vector> positions;
   std::vector<std::array<std::size_t, 3>> triangles;
+  std::vector<std::array<std::size_t, 2>> edges;
   bool isLevel = false;
   std::vector<PlacedModel> levelModels;
   std::vector<PlacedCharacter> levelCharacters;

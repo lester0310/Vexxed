@@ -46,6 +46,25 @@ void AddCharacterMesh(std::vector<Vector>& positions, std::vector<std::array<std
     AddStrips<3>(triangles, piece.commands, 0);
 }
 
+std::vector<std::array<std::size_t, 2>> BuildEdges(const std::vector<std::array<std::size_t, 3>>& triangles,
+                                                   std::size_t vertexCount) {
+  std::vector<std::array<std::size_t, 2>> edges;
+  edges.reserve(triangles.size() * 3);
+  for (const auto& tri : triangles) {
+    for (std::size_t c = 0; c < 3; ++c) {
+      std::size_t a = tri[c], b = tri[(c + 1) % 3];
+      if (a >= vertexCount || b >= vertexCount || a == b)
+        continue;
+      if (a > b)
+        std::swap(a, b);
+      edges.push_back({a, b});
+    }
+  }
+  std::sort(edges.begin(), edges.end());
+  edges.erase(std::unique(edges.begin(), edges.end()), edges.end());
+  return edges;
+}
+
 bool AllFinite(const std::vector<Vector>& positions) {
   for (const auto& point : positions)
     for (const float n : point)
@@ -156,6 +175,7 @@ Preview ReadLevel(GameFiles& files, const std::string& path, std::stop_token sto
           WireMesh wire;
           AddCharacterMesh(wire.positions, wire.triangles, *character, vertices);
           if (AllFinite(wire.positions)) {
+            wire.edges = BuildEdges(wire.triangles, wire.positions.size());
             std::vector<Film> textures;
             if (!LoadTextures(files, character->textureNames, textureCache, textures, out.warning, stop))
               return {};
@@ -170,6 +190,7 @@ Preview ReadLevel(GameFiles& files, const std::string& path, std::stop_token sto
           WireMesh wire;
           AddFixed(wire.positions, wire.triangles, *model);
           if (AllFinite(wire.positions)) {
+            wire.edges = BuildEdges(wire.triangles, wire.positions.size());
             std::vector<Film> textures;
             if (!LoadTextures(files, model->textureNames, textureCache, textures, out.warning, stop))
               return {};
@@ -257,6 +278,7 @@ Preview Preview::Read(GameFiles& files, const std::string& path, std::stop_token
     out.error = "This model has an invalid vertex position.";
     return out;
   }
+  out.edges = BuildEdges(out.triangles, out.positions.size());
   std::map<std::string, Film> cache;
   if (!LoadTextures(files, out.model ? out.model->textureNames : out.character->textureNames, cache, out.textures,
                     out.warning, stop))

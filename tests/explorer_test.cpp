@@ -48,7 +48,7 @@ int main() {
   const auto catalog = Catalog::Read(files);
   auto preview = explorer::Preview::Read(files, "data\\actors\\creatures\\test\\one.atf");
   CHECK(preview.error.empty() && preview.character && !preview.model);
-  CHECK(preview.positions.size() == 3 && preview.triangles.size() == 1);
+  CHECK(preview.positions.size() == 3 && preview.triangles.size() == 1 && preview.edges.size() == 3);
   if (preview.character) {
     auto& materials = preview.character->materials;
     materials.emplace_back().layers.emplace_back().texture = 7;
@@ -65,7 +65,8 @@ int main() {
   auto levelPreview = explorer::Preview::Read(files, "data\\levels\\world2\\stage.atr");
   CHECK(levelPreview.error.empty() && levelPreview.isLevel && !levelPreview.positions.empty());
   CHECK(levelPreview.levelCharacters.size() == 1 && levelPreview.levelCharacters.front().places.size() == 1);
-  CHECK(levelPreview.levelCharacterWire.size() == 1 && levelPreview.levelCharacterWire.front().triangles.size() == 1);
+  CHECK(levelPreview.levelCharacterWire.size() == 1 && levelPreview.levelCharacterWire.front().triangles.size() == 1 &&
+        levelPreview.levelCharacterWire.front().edges.size() == 3);
   {
     auto& materials = levelPreview.levelCharacters.front().character.materials;
     materials.emplace_back().layers.emplace_back().texture = 3;
