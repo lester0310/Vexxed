@@ -101,6 +101,7 @@ class LinkRunner {
     float time; // below 0: for ever
   };
 
+  bool IsOverruled(const LinkCause& cause) const;
   bool Fits(const LinkCause& cause, const LinkTrigger& trigger, LinkHost& host) const;
   bool ConditionsHold(const Link& link, std::uint32_t other, LinkHost& host) const;
   bool IsBlocked(const LinkCause& cause) const;

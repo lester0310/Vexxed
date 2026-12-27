@@ -35,8 +35,8 @@ small	28	CEventCounter::Reset	Reset__13CEventCounterFv
 replaced	116	CProperty::FindEnumeration	FindEnumeration__9CPropertyFPCcPCQ29CProperty12CEnumeration	src/files/compiled_text.cpp: settings are found by name
 replaced	112	CTextFileParser::FindProperty	FindProperty__15CTextFileParserCFPC9CProperty	src/files/compiled_text.cpp: settings are found by name
 # GameCauses.cpp
-partly	624	CHitByVexxCause::ConditionIsTrue	ConditionIsTrue__15CHitByVexxCauseCFPC6CActorPC6CActorPCv	link_runner.cpp HitFits: `Over` is ignored (3 uses), and the bits 8, 16, 32 of `Kind` are never told
-ported	372	CHitByCreatureCause::ConditionIsTrue	ConditionIsTrue__19CHitByCreatureCauseCFPC6CActorPC6CActorPCv	
+ported	624	CHitByVexxCause::ConditionIsTrue	ConditionIsTrue__15CHitByVexxCauseCFPC6CActorPC6CActorPCv	link_runner.cpp HitFits, IsOverruled
+ported	372	CHitByCreatureCause::ConditionIsTrue	ConditionIsTrue__19CHitByCreatureCauseCFPC6CActorPC6CActorPCv	link_runner.cpp HitFits, IsOverruled
 generated	40	__sinit_GameCauses_cpp	__sinit_GameCauses_cpp	
 ported	76	CHitByVexxCause::CHitByVexxCause	__ct__15CHitByVexxCauseFv	src/files/links.cpp
 ported	92	CHitByVexxCause::ParseProperty	ParseProperty__15CHitByVexxCauseFR15CTextFileParser	src/files/links.cpp
