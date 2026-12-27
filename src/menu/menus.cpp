@@ -100,6 +100,7 @@ void Menus::Load(const std::string& level, const std::string& entrance) {
   host.changeLevels = [this](MenuScreen& screen, const LevelLinks::LevelChange& change) { m_requests.push_back({&screen, change}); };
   host.playMovie = [this](MenuScreen& screen, const std::string& name, float volume) { PlayMovie(&screen, name, volume); };
   host.useMemoryCard = [this](MenuScreen&, const LinkEvent& event) { m_cardEvents.push_back(event); };
+  host.words = &m_words;
   auto screen = MenuScreen::Load(level, m_files, m_effectFiles, m_sounds, saved, language, std::move(host),
                                  [&](LinkedLevel& opened) { AddPortEntries(level, language, m_afterLanguage, opened); }, error);
   if (!screen) {

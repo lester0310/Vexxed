@@ -120,6 +120,7 @@ private:
   const MenuScreen* m_movieFrom = nullptr; // the menu that started the movie
   ForWorldOutput m_forWorld{*this};
   ForPlayOutput m_forPlay{*this};
+  SharpWords m_words;
   std::vector<std::unique_ptr<MenuScreen>> m_screens;
   std::vector<std::pair<std::unique_ptr<MenuScreen>, int>> m_closed; // the graphics may still need them for so many frames
   std::string m_afterLanguage;

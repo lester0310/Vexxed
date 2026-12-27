@@ -37,7 +37,8 @@ void SetUpOutline(const ShadowView& view) {
   projection[3][2] = -1;
   GXSetProjection(projection, GX_PERSPECTIVE);
   GXSetViewport(0, 0, g_size, g_size, 0, 1);
-  GXSetScissor(4, 4, g_size - 8, g_size - 8); // the edge stays empty, because it is what is seen beside the picture
+  // The edge stays empty, because it is what is seen beside the picture. GXSetScissor only knows places up to 1705.
+  GXSetScissorRender(4, 4, g_size - 8u, g_size - 8u);
 
   UseFog(FogUse::None);
   GXSetNumChans(0);

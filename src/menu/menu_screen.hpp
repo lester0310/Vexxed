@@ -12,6 +12,7 @@
 #include "game/level_links.hpp"
 #include "game/screen_flash.hpp"
 #include "menu/text_iterator.hpp"
+#include "menu/sharp_words.hpp"
 #include "menu/widgets.hpp"
 #include "video/level_reactions.hpp"
 #include "video/particle_effects.hpp"
@@ -31,6 +32,7 @@ public:
     std::function<void(MenuScreen&, const LevelLinks::LevelChange&)> changeLevels;
     std::function<void(MenuScreen&, const std::string& name, float volume)> playMovie; // empty name: the movie ends
     std::function<void(MenuScreen&, const LinkEvent&)> useMemoryCard;
+    SharpWords* words = nullptr; // enlarges the small pictures of words, if there
   };
 
   // Changes the level before the menu opens. May be empty
