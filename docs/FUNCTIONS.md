@@ -40,19 +40,19 @@ read a second time, and all were right. That is a small sample, so expect some w
 | [Vexx](progress/functions/vexx.tsv) | 550 | 30 | 5 | 1 | 145 |
 | [Cameras](progress/functions/cameras.tsv) | 171 | 21 | 2 |  | 143 |
 | [Bosses](progress/functions/bosses.tsv) | 373 | 16 |  | 2 | 345 |
-| [Creatures](progress/functions/creatures.tsv) | 452 | 36 | 3 |  | 571 |
+| [Creatures](progress/functions/creatures.tsv) | 453 | 35 | 3 |  | 571 |
 | [Small games](progress/functions/small-games.tsv) | 88 | 8 | 3 | 3 | 60 |
 | [Links: what reacts to what](progress/functions/links.tsv) | 486 | 24 | 4 |  | 180 |
 | [Collision](progress/functions/collision.tsv) | 59 | 7 |  |  | 107 |
 | [Animation and faces](progress/functions/animation.tsv) | 43 | 3 |  | 1 | 66 |
 | [Particles and trails](progress/functions/particles.tsv) | 438 | 14 | 1 |  | 300 |
 | [Sound](progress/functions/sound.tsv) | 58 | 20 | 1 |  | 146 |
-| [Menus, display and saving](progress/functions/menus.tsv) | 127 | 7 | 3 |  | 345 |
+| [Menus, display and saving](progress/functions/menus.tsv) | 128 | 6 | 3 |  | 345 |
 | [Movies](progress/functions/movies.tsv) | 4 |  | 2 | 10 | 32 |
 | [Reading the game's files](progress/functions/files.tsv) |  |  |  |  | 184 |
 | [Drawing](progress/functions/drawing.tsv) | 229 | 42 | 8 |  | 628 |
 | [Levels, objects and machines](progress/functions/levels.tsv) | 557 | 152 |  |  | 684 |
-| **All 10,715 functions** | 3635 | 380 | 32 | 17 | 6651 |
+| **All 10,715 functions** | 3637 | 378 | 32 | 17 | 6651 |
 
 ### Vexx
 
@@ -103,7 +103,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 | `HobbleTrod.cpp` | 11 | 1 |  |  | 7 |
 | `Sliph.cpp` | 28 | 1 |  |  | 64 |
 | `ShadowCreep.cpp` | 36 | 2 |  |  | 39 |
-| `BoulderDasher.cpp` | 21 | 2 |  |  | 19 |
+| `BoulderDasher.cpp` | 22 | 1 |  |  | 19 |
 | `NavLink.cpp` | 3 | 1 |  |  | 8 |
 
 ### Small games
@@ -181,12 +181,11 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 ### Menus, display and saving
 
-26 of 32 files are finished.
+27 of 32 files are finished.
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
 | `GC_Input.cpp` | 5 | 1 |  |  | 16 |
-| `HealthMeter.cpp` | 9 | 1 |  |  | 5 |
 | `TextGroups.cpp` | 10 | 2 |  |  | 18 |
 | `splash_screen.cpp` |  | 1 |  |  |  |
 | `MascotSavedGame.cpp` | 6 | 2 | 2 |  | 12 |

@@ -201,7 +201,7 @@ ported	120	CHealthMeter::CHealthMeter	__ct__12CHealthMeterFv	src/menu/hud_items.
 ported	576	CHealthMeter::Initialize	Initialize__12CHealthMeterFv	src/menu/hud_items.cpp
 ported	320	CHealthMeter::LoadTextures	LoadTextures__12CHealthMeterFv	src/menu/hud.cpp
 ported	1740	CHealthMeter::Update	Update__12CHealthMeterFf	src/menu/hud_items.cpp
-partly	1544	CHealthMeter::Render	Render__12CHealthMeterFv	the number of lives is not hidden while a message waits
+ported	1544	CHealthMeter::Render	Render__12CHealthMeterFv	menu/hud_items.cpp
 ported	504	CHealthMeter::UpdateBubbles	UpdateBubbles__12CHealthMeterFf	src/menu/hud_items.cpp
 ported	724	CHealthMeter::StartNewBubble	StartNewBubble__12CHealthMeterFv	src/menu/hud_items.cpp
 ported	636	CHealthMeter::RenderNumber	RenderNumber__12CHealthMeterCFPCcPC6CLevelfffff	src/menu/hud.cpp

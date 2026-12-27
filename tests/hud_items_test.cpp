@@ -43,6 +43,18 @@ static void TestPlaces() {
   CHECK(Near(numbers[2].x, 0.29f) && Near(numbers[2].width, 1) && Near(numbers[2].opacity, 1));
 }
 
+static void TestMessage() {
+  HudItems items;
+  HudValues values = Usual();
+  items.Update(values, 1);
+  values.hasMessage = true;
+  items.Update(values, 1);
+  CHECK(Find(items, Kind::Number)[3].opacity == 0 && Near(Find(items, Kind::Number)[0].opacity, 1));
+  values.hasMessage = false;
+  items.Update(values, 0.5f);
+  CHECK(Near(Find(items, Kind::Number)[3].opacity, 0.5f));
+}
+
 static void TestNumberFlies() {
   HudItems items;
   HudValues values = Usual();
@@ -149,6 +161,7 @@ static void TestPower() {
 
 int main() {
   TestPlaces();
+  TestMessage();
   TestNumberFlies();
   TestHealth();
   TestHides();

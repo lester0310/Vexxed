@@ -162,6 +162,7 @@ bool Creature::HurtsByTouch(const Prey& prey) const {
   case Species::YabuWraith:
   case Species::Moddax:
   case Species::GooBeast: return m_mode == CreatureMode::Attack;
+  case Species::BoulderDasher: return m_mode == CreatureMode::HitGround;
   case Species::Krunk: return m_mode == CreatureMode::Attack && Dot(Direction(Flat(prey.position - position), Forward()), Forward()) >= 0.7f;
   default: return false;
   }

@@ -569,8 +569,8 @@ static void TestShark() {
   CHECK(one.IsGone() && play.Count(Kind::Died) == 1);
 }
 
-static void TestBoulderDasher() {
-  auto settings = Brute("Creature: BoulderDasher", {Value("capt", 1000), Value("capd", 5), Value("catt", 100), Value("cipt", 4), Value("cstt", 4), Value("crct", -1), Value("smjh", 3), Value("gravity", 3.5)},
+static void TestBoulderDasher(double damage, int hurts) {
+  auto settings = Brute("Creature: BoulderDasher", {Value("capt", 1000), Value("capd", 5), Value("catt", 100), Value("cipt", 4), Value("cstt", 4), Value("crct", -1), Value("smjh", 3), Value("gravity", 3.5), Value("ctpd", damage)},
                         {ModeOf("preparetojump", true), ModeOf("hitground", true), ModeOf("uncurl", true), ModeOf("recover", true)});
   Play play(Floor(60));
   play.all.Add(settings, {0, 0.5f, 0}, 0);
@@ -591,6 +591,7 @@ static void TestBoulderDasher() {
   }
   CHECK(play.Had(Mode::ReadyToJump) && highest > 3 && highest < 4);
   CHECK(Length(one.position - play.prey.position) < 0.5f); // it falls on him
+  CHECK(play.Count(Kind::Hurt) == hurts && one.Mode() == Mode::HitGround); // and hurts him with its body, not only with the shock
   strike(1, AttackKind::Pound);
   CHECK(one.health == 3); // not yet
   play.prey.position = {0, Vexx::kSole, -14};
@@ -1466,7 +1467,8 @@ int main() {
   TestSliph();
   TestStone();
   TestShark();
-  TestBoulderDasher();
+  TestBoulderDasher(0, 0);
+  TestBoulderDasher(1, 1);
   TestWayPoints();
   TestWalkOnWays();
   TestRex();

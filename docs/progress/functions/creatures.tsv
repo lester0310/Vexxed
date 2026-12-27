@@ -48,7 +48,7 @@ ported	60	CBoulderDasher::Setup	Setup__14CBoulderDasherFv	src/creatures/creature
 ported	144	CBoulderDasher::Update	Update__14CBoulderDasherFf	src/creatures/creature_brutes.cpp
 ported	60	CBoulderDasher::DetectAndTargetPlayer	DetectAndTargetPlayer__14CBoulderDasherFv	src/creatures/creature_brutes.cpp
 ported	104	CBoulderDasher::ParseProperty	ParseProperty__14CBoulderDasherFR15CTextFileParser	src/creatures/creature_settings.cpp
-partly	36	CBoulderDasher::BounceAndDamagePlayerOnCollision	BounceAndDamagePlayerOnCollision__14CBoulderDasherCFv	touching it while it hits the ground hurts Vexx in the original; the port has only the shock wave
+ported	36	CBoulderDasher::BounceAndDamagePlayerOnCollision	BounceAndDamagePlayerOnCollision__14CBoulderDasherCFv	creature_kinds.cpp HurtsByTouch
 small	4	CBoulderDasher::EnterModeAfterCollisionWithPlayer	EnterModeAfterCollisionWithPlayer__14CBoulderDasherFR6CActor	
 ported	68	CBoulderDasher::ShouldIgnoreObstacleHandling	ShouldIgnoreObstacleHandling__14CBoulderDasherCFv	src/creatures/creature_brutes.cpp
 small	4	CBoulderDasher::HandleBeingHurt	HandleBeingHurt__14CBoulderDasherFv	

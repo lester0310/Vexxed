@@ -3051,6 +3051,7 @@ std::map<std::string, vexxed::SavedValueList> ReadSavedValueLists(vexxed::GameFi
 void UpdateHud(Scene& scene, float passed) {
   const auto& vexx = scene.vexx->play.Get();
   vexxed::HudValues values;
+  values.hasMessage = scene.stage && scene.stage->HasMessage();
   if (scene.reactions) {
     const auto saved = [&](int item) { return scene.reactions->Links().Saved(kGameValues, item); };
     std::tie(values.hearts, values.jars, values.shards, values.lives) = std::tuple(saved(kHearts), saved(kJars), saved(kShards), saved(kLives));

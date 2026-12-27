@@ -823,7 +823,7 @@ void Creature::Touch(Context& context) {
       hurt.push = away * (m_settings->throwsBack * 0.01f) + Vector{0, m_settings->throwsUp * 1.5f, 0};
     }
     events.push_back(hurt);
-    if (m_isLeaping || m_settings->species == Species::Moddax || m_settings->species == Species::Flopper || isPaired)
+    if (m_isLeaping || m_settings->species == Species::Moddax || m_settings->species == Species::Flopper || m_settings->species == Species::BoulderDasher || isPaired)
       return;
     if (m_settings->swims)
       return SwimOn(context);

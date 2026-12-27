@@ -31,6 +31,7 @@ public:
   bool WantsBars() const { return m_wantsBars; } // not while they move out
   bool HasBars() const { return m_wantsBars || m_bars > 0; }
   bool HasController() const { return m_messages.HasController(); }
+  bool HasMessage() const { return m_messages.Now() != nullptr; }
   // The world he is in: the value 52 of game.hst. Its name is there for some seconds at the start of a level. (The link that shows it again
   // when the value changes is not for the GameCube.)
   void SetWorld(int world) { m_world = world; }

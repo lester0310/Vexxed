@@ -26,6 +26,7 @@ struct HudValues {
   int power = 0, mostPower = 0; // of his claws: a bar for each 100
   int newPower = 0;             // since the last update; `power` has it already
   std::optional<Air> air; // only under water
+  bool hasMessage = false; // the number of lives makes room for it
   bool isHidden = false;  // everything moves out of the picture, for example for a film scene
 };
 

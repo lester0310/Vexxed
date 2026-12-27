@@ -129,7 +129,7 @@ void HudItems::UpdateHealth(const HudValues& values, float seconds) {
 
   m_livesChanged = std::min((values.lives != m_lives ? 0 : m_livesChanged) + seconds / kFlight, 1.0f);
   m_lives = values.lives;
-  m_livesOpacity = std::min(m_livesOpacity + seconds, 1.0f);
+  m_livesOpacity = values.hasMessage ? 0 : std::min(m_livesOpacity + seconds, 1.0f);
   const float size = Ease(8, 0.9f, m_livesChanged);
   m_items.push_back({HudItem::Kind::Number, Ease(0.25f, x + 0.01501f, m_livesChanged), Ease(0.45f, y - 0.06241f, m_livesChanged), size, size,
                      {1, 1, 1}, Ease(0, 1, m_livesChanged) * m_livesOpacity, values.lives});
