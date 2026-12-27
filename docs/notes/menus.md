@@ -45,6 +45,15 @@ of the error in `GC_MemoryCard.cpp`: 4 it worked, 0x40000 there is no file, 0x20
 
 The options hold the volumes from 0 to 2600: item 7 effects, 8 music, 11 speech. They work at once in the menus and in the level.
 
+## Languages, and the page "Graphics"
+
+The GameCube tells the original its language, so its menus never ask. But the disc has a menu with five flags, which nothing opens. The port shows it at the first
+start, with the language of the computer chosen, and from the entry "Language" in the options.
+
+"Graphics" in the options, or X in the pause menu, opens the port's own page, see [graphics-settings.md](graphics-settings.md). The choices are in `settings.txt`, next to the folder `saves`.
+
+"Extras" is left out. It holds nothing but the advertisement for another game, whose film (`LOW_2.wmv`) is not on the European disc, and the menu of the original cannot reach it either.
+
 ## Not certain, or missing
 
 - Nothing here was compared with the running original yet. It follows the code of Vexx Decompiled and the files of the game.

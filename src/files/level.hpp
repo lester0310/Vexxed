@@ -56,6 +56,7 @@ struct Level {
     Matrix place; // for WithOffset, its position is that from the camera; for the others, it does not count
     std::array<float, 3> turnSeconds{}; // for one turn around each axis; 0: none
     Orbit orbit;
+    std::size_t number = 0; // the same as in LinkedLevel::objects
   };
   struct Start {
     std::array<float, 3> position;

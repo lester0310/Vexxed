@@ -32,12 +32,12 @@ with the running game yet.
 | [Particles and trails](#9-particles-and-trails) | 170 KB | 1 | 2 | 1 |  |
 | [Drawing](#10-drawing) | 220 KB | 3 | 5 | 1 |  |
 | [Sound](#11-sound) | 110 KB | 1 | 4 |  |  |
-| [Menus, display and saving](#12-menus-display-and-saving) | 130 KB | 2 | 4 | 1 |  |
+| [Menus, display and saving](#12-menus-display-and-saving) | 130 KB | 3 | 4 | 1 |  |
 | [Small games](#13-small-games) | 35 KB |  | 2 |  | 1 |
 | [Movies](#14-movies) | 20 KB | 1 |  |  |  |
 | [Reading the game's files](#15-reading-the-games-files) | 30 KB | 1 |  | 1 | 1 |
 | [Replaced, not ported](#16-replaced-not-ported) | 440 KB |  |  |  | 3 |
-| **Together** | | **40** | **53** | **17** | **6** |
+| **Together** | | **41** | **53** | **17** | **6** |
 
 "Original code" is the size of the compiled code, to show how heavy a part is. It is an estimate: about 210 KB of it belongs to functions
 without a clear name, which were counted with their neighbours. It is **not** a percentage of what is done, because the port is written
@@ -45,10 +45,10 @@ anew and does not follow the original function by function.
 
 ## The largest gaps
 
-These keep Vexx from hearts. [The 81 hearts](notes/hearts.md) says which: 9 cannot be reached, 2 very likely not, and 6 must be tried.
+These keep Vexx from hearts. [The 81 hearts](notes/hearts.md) says which: 6 cannot be reached, 2 very likely not, and 6 must be tried.
 
-1. **Levels that open on top of another** (`Level` with `Do` 16): the three towers, the way back from the Escher cubes, and the scene at 26 hearts.
-2. **Objects that notice and move each other:** a ball in its goal, fish that leave a ring, a snowball against ice. Today only Vexx, the camera and the fire of his claws touch things.
+1. ~~Levels that open on top of another~~: done on 2026-12-26.
+2. **Objects that notice and move each other:** regions notice other objects, the football rolls into its goal, and what flies tells what it hits. Missing: the fish that chase Vexx, the ball of Breakout, and objects that push each other.
 3. **Lifting, carrying, throwing and pushing.**
 4. **Vexx at a machine:** the cannon of the ship and the stick of the Breakout game.
 5. **Two bosses:** the first Sumo in `ac1`, and the Mummy.
@@ -157,7 +157,7 @@ Notes: [creatures](notes/creatures.md), [generators](notes/generators.md)
 | Reading and running links, with delays and repeats | 🟡 | `Entered`, `Exited` and `Collided` come only from Vexx, the camera and claw fire, not from other objects |
 | Causes: 39 of 42 kinds | 🟡 | `Contr` (2 uses), `Sound` (5), `Tod` (1). Nobody sends `JCHit` (6), `Dropped` (4) and the values of `Level.` for portals and for levels in front |
 | Conditions: 8 of 10 kinds | 🟡 | `lc_level` (4), `lc_vsc` (3) |
-| Events: 73 of 85 kinds | 🟡 | The 12 kinds below, together 118 of 44,538 uses. `Level` with `Do` 16 does nothing outside of menus. The links of `admin` do not run. `Damage` does not reach creatures |
+| Events: 73 of 85 kinds | 🟡 | The 12 kinds below, together 118 of 44,538 uses. The links of `admin` do not run. `Damage` does not reach creatures |
 
 "Kinds" are those on the disc that the GameCube game knows. A kind counts as soon as the port does something with it; some do not have
 every setting yet, see [links](notes/links.md).
@@ -184,7 +184,7 @@ every setting yet, see [links](notes/links.md).
 |---|---|---|
 | Objects, types and what they stand on | ✅ | |
 | Going from level to level, saved values | 🟡 | A level always starts anew; the original can keep it in memory as it was. Levels that open on top of another: `tower_1` to `tower_3`, back from `escher_1` to `escher_6`, `gate_cinema` |
-| Regions: box, ball, cylinder | 🟡 | They notice only Vexx and the camera. Wind, steam, currents: 190 regions in 22 levels push nobody. They do not hurt creatures |
+| Regions: box, ball, cylinder | 🟡 | Wind, steam, currents: 190 regions in 22 levels push nobody. They do not hurt creatures |
 | Loose objects: speed, bouncing, rolling | ⬜ | The ball in `ac1`, the ball of the Breakout game, the fish of `fish_pond` |
 | `ComplexRegion` | 🟡 | 3 objects. Its real shape counts only for water |
 | Paths | 🟡 | Sliding along a path (`SlidesOnPath`) |
@@ -277,7 +277,8 @@ Notes: [sound](notes/sound.md)
 
 | What | | Missing |
 |---|---|---|
-| Title, main menu, options, pause menu | ✅ | |
+| Title, main menu, options, pause menu | ✅ | "Extras" is left out: it is an advertisement for another game, and its film is not on the European disc |
+| Languages, graphics settings | ✅ | The port's own page "Graphics", see [graphics settings](notes/graphics-settings.md) |
 | Inventory | 🟡 | The diary of Reia was not looked at |
 | Texts in levels, five languages | ✅ | |
 | Health, air, lives, hearts, power, countdowns | 🟡 | Lives are not hidden while a text waits |
@@ -326,6 +327,22 @@ Notes: [movies](notes/movies.md)
 | Nintendo's libraries (`sdk_*`): graphics, pads, disc, memory card | ➖ | Aurora and SDL |
 | Memory, lists, texts (`x_*`, `crt_*`) | ➖ | Standard C++ |
 | Drivers for the GameCube (`GC_*`) | ➖ | Aurora, SDL and files of the port |
+
+## Reported bugs
+
+Found by playing the port.
+
+| Reported | What | |
+|---|---|---|
+| 2026-12-26 | Vexx was missing in the main menu | ✔ |
+| 2026-12-26 | "Extras" could not be selected | ✔ Left out, see [menus](notes/menus.md) |
+| 2026-12-26 | No way to choose the language | ✔ |
+| 2026-12-26 | Only 4:3, and no page for enhancements in the options | ✔ The page is called "Graphics" |
+| 2026-12-26 | A hit pushed Vexx out of the rock while he became the lava one | ✔ |
+| 2026-12-26 | White light near the portal in Timberdale | ✔ The glow of the sun stood there, see [sky](notes/sky.md) |
+| 2026-12-26 | Vexx did not throw the power of a heart into the ring of the hub | ✔ |
+| 2026-12-26 | A black heart behind the hearts to choose from | ✔ |
+| 2026-12-26 | Once, the door to a new world stayed closed and Vexx could not move | Not found: it worked in every try since, see [hub](notes/hub.md) |
 
 ## How to keep this up to date
 

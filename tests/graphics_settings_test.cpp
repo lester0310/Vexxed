@@ -102,13 +102,13 @@ static void TestEntry() {
   const auto pressed = [] { return Cause("CoBu", {Value("agc", 0x40)}); };
   LinkedLevel level;
   level.objects.emplace_back().type = std::make_shared<LinkedLevel::Type>();
-  CHECK(!AddGraphicsEntry(level) && level.objects.size() == 1);
+  CHECK(!AddGraphicsEntry(level, 6.5f) && level.objects.size() == 1);
   Add(level, 5, "$/Data/Textures\\FrontEnd\\Opt_Default-Dark.tga", 4, {LinkOf(pressed(), {To("Unhide", 9)}), LinkOf(Cause("Focus", {Value("c", 1)}), {To("ChCh", 6)})});
   Add(level, 6, "$/Data/Textures\\FrontEnd\\Opt_Default-Light.tga", 4, {});
   Add(level, 7, "$/Data/Textures\\FrontEnd\\Opt_SaveOptions-Dark.tga", -12,
       {LinkOf(pressed(), {To("Name.", 3, {Words("name", "fade out")}), To("Level", 7, {Value("do", 1), Words("ln", "$/Data/Levels/SaveOptions\\SaveOptions.atr")})})});
   Add(level, 8, "", 0, {LinkOf(Cause("Name", {Words("name", "slide all")}), {To("Name.", 5, {Words("name", "slide")}), To("Name.", 7, {Words("name", "slide")})})});
-  CHECK(AddGraphicsEntry(level) && level.objects.size() == 7);
+  CHECK(AddGraphicsEntry(level, 6.5f) && level.objects.size() == 7);
   const LinkedLevel::Object& entry = level.objects[5];
   const LinkedLevel::Object& glow = level.objects[6];
   CHECK(entry.id == 9 && glow.id == 10 && entry.position[1] < 0 && entry.place[1][3] == entry.position[1]);

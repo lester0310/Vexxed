@@ -9,6 +9,7 @@
 
 #include "menu/graphics_screen.hpp"
 #include "menu/menu_screen.hpp"
+#include "menu/port_entries.hpp"
 #include "menu/saved_games.hpp"
 
 #include <functional>
@@ -41,6 +42,8 @@ public:
 
   // Opens a menu on top of the others. Asks for a world if it is one.
   void Open(const std::string& level);
+  // The screen with the flags, and then this menu
+  void AskLanguage(const std::string& afterwards);
   void CloseAll();
   // Vexx's level ends, and this one comes instead: the films in the middle and at the end of the game, and the credits
   void LeaveWorldFor(const std::string& level);
@@ -63,6 +66,7 @@ public:
   // Of the whole game. The menus change them, and so do levels.
   LevelLinks::SavedValues saved;
   int language = 2; // see LevelLinks::Language
+  int chosenLanguage = 0; // by the player, now or at an earlier start; 0: none yet
   const LevelLinks::SavedValues& FirstValues() const { return m_firstValues; }
   const LevelLinks::SavedValues& PassingValues() const { return m_passingValues; }
   const MenuScreen* Top() const { return m_screens.empty() ? nullptr : m_screens.back().get(); }
@@ -118,6 +122,7 @@ private:
   ForPlayOutput m_forPlay{*this};
   std::vector<std::unique_ptr<MenuScreen>> m_screens;
   std::vector<std::pair<std::unique_ptr<MenuScreen>, int>> m_closed; // the graphics may still need them for so many frames
+  std::string m_afterLanguage;
   std::vector<Request> m_requests;
   std::vector<std::string> m_pending;
   std::optional<World> m_wanted;

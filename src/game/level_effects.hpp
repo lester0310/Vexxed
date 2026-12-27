@@ -91,6 +91,8 @@ struct LinkedLevel {
     float fallRadius = 0; // 0: it is no such thing
     float elasticity = 1; // this part of its speed it keeps when it hits something
     float friction = 0;
+    float mass = 1;
+    bool isBall = false; // Vexx can kick it, see kicked_balls.cpp
     std::vector<Ball> targets; // only of what has no model and feels blows, see blow_targets.hpp
     float gravity = 0;       // of the usual one. Only spares fall.
     TypeLinks links;

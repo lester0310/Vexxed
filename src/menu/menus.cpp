@@ -36,10 +36,11 @@ bool Menus::ForWorldOutput::ChangeLevels(const LevelLinks::LevelChange& change) 
   m_menus.m_requests.push_back({nullptr, change});
   return true;
 }
-// The other actions keep levels in memory, which nobody needs here.
+// The other actions only keep levels in memory.
 bool Menus::ForPlayOutput::ChangeLevels(const LevelLinks::LevelChange& change) {
-  const bool isFrontEnd = change.level.find("\\frontend\\") != std::string::npos;
-  if ((change.actions & (kReplace | kReplaceAll)) != 0 && !isFrontEnd)
+  const bool isBreakout = change.level.ends_with("\\breakoutgameoverscreen.atr"); // it lies over the game
+  const bool isFrontEnd = change.level.find("\\frontend\\") != std::string::npos || isBreakout;
+  if ((change.actions & (kReplace | kReplaceAll | kOnTop)) != 0 && !isFrontEnd)
     return false; // Vexx goes there
   if (isFrontEnd && (change.actions & (kReplace | kReplaceAll | kOnTop)) != 0) {
     LevelLinks::LevelChange wanted = change;
@@ -65,7 +66,12 @@ void Menus::OpenGraphics() {
     m_graphics = GraphicsScreen::Load(m_files, m_sounds, GraphicsPage(*m_offer->settings, m_offer->choices, m_offer->started), language);
 }
 
-bool Menus::IsPauseMenu() const { return !m_screens.empty() && m_screens.back()->Name() == kPausePage; }
+bool Menus::IsPauseMenu() const { return !m_screens.empty() && m_screens.back()->Name() == kPauseMenu; }
+
+void Menus::AskLanguage(const std::string& afterwards) {
+  m_afterLanguage = afterwards;
+  Open(kLanguageMenu);
+}
 
 void Menus::LeaveWorldFor(const std::string& level) {
   CloseAll();
@@ -88,11 +94,14 @@ void Menus::Load(const std::string& level, const std::string& entrance) {
     m_wanted = World{level, entrance};
     return;
   }
+  if (level == kOptionsMenu)
+    m_afterLanguage.clear(); // from now on, the choice of a language leads back to here
   MenuScreen::Host host;
   host.changeLevels = [this](MenuScreen& screen, const LevelLinks::LevelChange& change) { m_requests.push_back({&screen, change}); };
   host.playMovie = [this](MenuScreen& screen, const std::string& name, float volume) { PlayMovie(&screen, name, volume); };
   host.useMemoryCard = [this](MenuScreen&, const LinkEvent& event) { m_cardEvents.push_back(event); };
-  auto screen = MenuScreen::Load(level, m_files, m_effectFiles, m_sounds, saved, language, std::move(host), error);
+  auto screen = MenuScreen::Load(level, m_files, m_effectFiles, m_sounds, saved, language, std::move(host),
+                                 [&](LinkedLevel& opened) { AddPortEntries(level, language, m_afterLanguage, opened); }, error);
   if (!screen) {
     std::fprintf(stderr, "WARNING: The menu %s cannot be opened: %s\n", level.c_str(), error.c_str());
     return;
@@ -139,6 +148,8 @@ void Menus::CloseAll() {
 void Menus::Change(const Request& request) {
   const auto& [actions, options, wanted, entrance] = request.change;
   const auto from = std::find_if(m_screens.begin(), m_screens.end(), [&](const auto& screen) { return screen.get() == request.from; });
+  if (request.from && request.from->Name() == kLanguageMenu)
+    chosenLanguage = language; // the choice has been made
   if ((actions & kForget) != 0)
     m_pending.clear();
   if ((actions & kRemember) != 0 && !wanted.empty())

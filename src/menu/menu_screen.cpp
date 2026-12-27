@@ -47,15 +47,13 @@ std::string FillIn(const std::string& text, int number) {
 } // namespace
 
 std::unique_ptr<MenuScreen> MenuScreen::Load(const std::string& name, GameFiles& files, const ParticleEffects::Files& effectFiles, SoundPlayer* sounds,
-                                             LevelLinks::SavedValues saved, int language, Host host, std::string& error) {
+                                             LevelLinks::SavedValues saved, int language, Host host, const Prepare& prepare, std::string& error) {
   std::unique_ptr<MenuScreen> screen(new MenuScreen(name, files, std::move(host)));
   screen->m_level = LinkedLevel::Load(name, [&](const std::string& file, std::string& message) { return files.Read(file, message); }, error);
   if (!screen->m_level)
     return nullptr;
-  if (name == kOptionsMenu && !AddGraphicsEntry(*screen->m_level))
-    std::fprintf(stderr, "WARNING: The options menu is not as expected, so the graphics settings are only in the pause menu\n");
-  if (name == kPausePage)
-    AddGraphicsHint(*screen->m_level, PageTitle(language));
+  if (prepare)
+    prepare(*screen->m_level);
   MenuScreen& self = *screen;
   self.m_widgets.emplace(*self.m_level, [&self](const Widget& widget) { return self.Write(widget); });
   self.LoadModels(effectFiles);
@@ -347,36 +345,29 @@ Widgets::Writing MenuScreen::Write(const Widget& widget) {
 void MenuScreen::Draw(float seconds, bool everything) {
   std::vector<std::size_t> order = m_widgets->Order(Links());
   std::erase_if(order, [&](std::size_t i) { return !Links().Get(m_widgets->All()[i].object).IsDrawn(); });
-  for (const std::size_t i : order)
-    DrawPicture(m_widgets->All()[i]);
-  if (!m_reactions) { // the rest belongs to the level
-    for (const std::size_t i : order)
-      DrawText(m_widgets->All()[i]);
-    return;
-  }
-  // The hearts and the effects are in the space of the level, of which the screen shows 64 x 48 units.
-  constexpr float kHalfWidth = 32, kHalfHeight = 24, kFar = 200;
-  Mtx44 projection;
-  const float half = kHalfHeight * PictureShape(), side = std::max(half, kHalfWidth);
-  C_MTXOrtho(projection, kHalfHeight, -kHalfHeight, -side, side, 1, 2 * kFar);
-  Mtx view = {{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, -kFar}};
-  const auto setUpCamera = [&] {
+  // As in CLevel::Render: first the objects of the level and the effects, then the pictures. So a glow lies behind a picture.
+  if (m_reactions) { // else they belong to the level
+    // They are in the space of the level, of which the screen shows 64 x 48 units.
+    constexpr float kHalfWidth = 32, kHalfHeight = 24, kFar = 200;
+    Mtx44 projection;
+    const float half = kHalfHeight * PictureShape(), side = std::max(half, kHalfWidth);
+    C_MTXOrtho(projection, kHalfHeight, -kHalfHeight, -side, side, 1, 2 * kFar);
+    Mtx view = {{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, -kFar}};
     GXSetProjection(projection, GX_ORTHOGRAPHIC);
     GXSetViewport(0, 0, kScreenWidth, kScreenHeight, 0, 1);
     GXSetScissor(0, 0, static_cast<u32>(kScreenWidth), static_cast<u32>(kScreenHeight));
-  };
-  setUpCamera();
-  if (!m_characters.empty()) {
-    SetLights(Links().Lights(), view);
-    DrawModels({}, m_characters, view, 0, true); // everything: the camera has no depth, so nothing is outside
+    if (!m_characters.empty()) {
+      SetLights(Links().Lights(), view);
+      DrawModels({}, m_characters, view, 0, true); // everything: the camera has no depth, so nothing is outside
+    }
+    m_effects.Update(seconds, view);
+    m_effects.Draw(view, 0, everything);
   }
+  for (const std::size_t i : order)
+    DrawPicture(m_widgets->All()[i]);
   // CFont::PrintString only collects the texts. They are drawn after all the pictures, so none ever covers a text.
   for (const std::size_t i : order)
     DrawText(m_widgets->All()[i]);
-
-  setUpCamera();
-  m_effects.Update(seconds, view);
-  m_effects.Draw(view, 0, everything);
   for (const ScreenFlash& flash : m_flashes.Get())
     DrawColor(flash.color, flash.StrengthFrom({}));
 }

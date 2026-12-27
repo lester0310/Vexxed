@@ -199,6 +199,10 @@ LevelLinks::LevelLinks(const LinkedLevel& level, std::uint32_t seed, SavedValues
       object.gravity = type.creature || SameName(type.code, LinkedLevel::kRing) ? 0 : type.gravity; // creatures and rings fall on their own
       m_spares.push_back(i);
     }
+    if (type.isBall) {
+      object.gravity = type.gravity;
+      m_balls.push_back({i});
+    }
     if (from.platform.DoesSomething())
       m_platforms.push_back({i, &from.platform, Sinker(from.platform)});
     if (from.rope)
@@ -226,6 +230,29 @@ LevelLinks::LevelLinks(const LinkedLevel& level, std::uint32_t seed, SavedValues
       m_harms.push_back({i, &from.harm, !m_regions.empty() && m_regions.back().object == i ? m_regions.size() - 1 : kNone});
     if (from.bounce.PushesVexx())
       m_bounces.push_back({i, &from.bounce});
+  }
+  FindVisits();
+}
+
+// Which regions wait for which objects. Most links ask for Vexx or the camera; the others name an object, its type or its kinds.
+void LevelLinks::FindVisits() {
+  constexpr std::uint32_t kVexxOrCamera = 0x1008;
+  for (std::size_t r = 0; r < m_regions.size(); ++r) {
+    std::vector<const LinkCause*> causes;
+    for (const Link& link : m_level.objects[m_regions[r].object].links.All()) {
+      const LinkCause& cause = link.cause;
+      const std::uint32_t kinds = cause.parameters.Bits("types") & ~kVexxOrCamera;
+      if ((cause.kind == CauseKind::Entered || cause.kind == CauseKind::Exited) &&
+          (kinds != 0 || !cause.parameters.Text("s").empty() || !cause.parameters.Text("n").empty()))
+        causes.push_back(&cause);
+    }
+    if (causes.empty())
+      continue;
+    for (std::size_t i = 0; i < m_objects.size(); ++i) {
+      const LinkTrigger trigger = TriggerBy(i, CauseKind::Entered); // UpdateVisits leaves out Vexx
+      if (std::any_of(causes.begin(), causes.end(), [&](const LinkCause* cause) { return OtherFits(*cause, trigger); }))
+        m_visits.push_back({r, i});
+    }
   }
 }
 
@@ -291,6 +318,17 @@ void LevelLinks::HandleForAll(const LinkTrigger& trigger) {
     Handle(i, trigger);
 }
 
+LinkTrigger LevelLinks::TriggerBy(std::size_t object, CauseKind kind) const {
+  const LinkedLevel::Object& other = m_level.objects[object];
+  LinkTrigger trigger;
+  trigger.kind = kind;
+  trigger.kinds = other.kinds.value_or(other.type->kinds);
+  trigger.other = OtherOf(object);
+  trigger.type = other.type->file;
+  trigger.objectName = other.name;
+  return trigger;
+}
+
 LinkTrigger LevelLinks::TriggerByVexx(CauseKind kind) const {
   constexpr std::uint32_t kVexx = 9; // his kinds, from data\actors\jinx\jinx.atr
   LinkTrigger trigger;
@@ -314,7 +352,7 @@ void LevelLinks::Begin() {
     }
   }
   for (std::size_t i = 0; i < m_objects.size(); ++i)
-    if (const LevelPath* path = m_level.FindPath(m_level.objects[i].pathId); path && !m_level.objects[i].type->camera) // see CameraShots
+    if (const LevelPath* path = m_level.FindPath(m_level.objects[i].pathId); path && !SameName(m_level.objects[i].type->code, "CameraPath")) // see CameraShots
       StartPath(i, *path);
   const auto tell = [&](const LinkTrigger& trigger) {
     for (std::size_t i = 0; i < m_objects.size(); ++i)
@@ -382,6 +420,7 @@ void LevelLinks::Update(float seconds, const Visitor* vexx, float day, Output& o
       ReadVexx();
     UpdateSensors();
     UpdateRegions();
+    UpdateVisits();
     UpdateTouches();
     UpdateBounces(seconds);
     m_fallSpeed = m_vexx.velocity[1];
@@ -389,6 +428,7 @@ void LevelLinks::Update(float seconds, const Visitor* vexx, float day, Output& o
     UpdateRopes(seconds);
     UpdateHarms(seconds);
     TakePickups();
+    PushBalls();
   }
   // Those that are added meanwhile stand at the end, and begin with the next frame.
   for (std::size_t i = 0, count = m_active.size(); i < count; ++i)
@@ -573,6 +613,21 @@ void LevelLinks::UpdateRegions() {
   }
 }
 
+// CActor::CheckRegions for all others: it tests the place of the object itself, not its middle.
+void LevelLinks::UpdateVisits() {
+  for (std::size_t i = 0; i < m_visits.size(); ++i) {
+    Visit& visit = m_visits[i];
+    if (visit.object == m_vexx.object || !m_objects[visit.object].state.IsActive())
+      continue;
+    const Region& region = m_regions[visit.region];
+    if (Contains(region, m_objects[visit.object].state.position, 0) == visit.isInside)
+      continue;
+    visit.isInside = !visit.isInside;
+    if (visit.isInside || m_objects[region.object].state.IsActive())
+      Handle(region.object, TriggerBy(visit.object, visit.isInside ? CauseKind::Entered : CauseKind::Exited));
+  }
+}
+
 // HandleCollisionToActor and HandleCarrierChange
 void LevelLinks::UpdateSensors() {
   if (m_vexx.object == kNone)
@@ -666,7 +721,7 @@ void LevelLinks::UpdateObject(std::size_t object, float seconds) {
     one.state.degrees = one.state.degrees + one.state.spin * seconds;
     SetPlace(object);
   }
-  if (one.state.speed != Vector{} || one.gravity != 0)
+  if ((one.state.speed != Vector{} || one.gravity != 0) && !(m_level.objects[object].type->isBall && one.state.heldFor != 0))
     Fly(object, seconds);
   if (!one.state.IsActive())
     return;
@@ -1074,6 +1129,7 @@ void LevelLinks::Reset(std::size_t object) {
   std::fill(one.counters.begin(), one.counters.end(), 0);
   one.state.position = from.position;
   one.state.degrees = from.degrees;
+  one.state.speed = {};
   one.motions.clear();
   SetPlace(object);
   if (one.follower.Path()) {
@@ -1286,8 +1342,17 @@ void LevelLinks::ChangeLevel(const LinkParameters& parameters) {
     m_wantsSave = true;
   if (m_output->ChangeLevels({parameters.Bits("do"), parameters.Bits("f"), level, parameters.Text("en")}))
     return;
-  if ((parameters.Bits("do") & (kReplace | kReplaceAll)) == 0 || level.empty())
+  if (level.empty())
     return;
+  if ((parameters.Bits("do") & (kReplace | kReplaceAll)) == 0) {
+    // The original keeps the levels around an interior in memory, and opens the interior on top of them. For Vexx that is the same as a door.
+    // The links of the portals in world 5 only prepare a level like this, and he comes there through the portal. The hub "opens" itself.
+    constexpr std::uint32_t kOnTop = 0x10, kOnlyPrepared = 0x140;
+    const bool isSelf = !m_level.objects.empty() && SameFileName(m_level.objects[0].type->file, level);
+    if ((parameters.Bits("do") & kOnTop) == 0 || (parameters.Bits("f") & kOnlyPrepared) != 0 || isSelf || level.find("\\huds\\") != std::string::npos ||
+        level.find("\\frontend\\") != std::string::npos)
+      return;
+  }
   m_output->GoToLevel(level, parameters.Text("en"));
 }
 

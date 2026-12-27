@@ -172,6 +172,7 @@ void LevelReactions::Feel(const ObjectBlow& strike) {
     if (health == 0)
       m_links.Tell(object, damage, *this);
   };
+  m_links.StrikeBalls({strike.from, strike.to, strike.radius, strike.number, strike.back, strike.up, strike.forward, strike.isFromPoint}, trigger, *this);
   for (const auto& hit : m_targets.Strike(m_links, strike.from, strike.to, strike.radius, strike.number, strike.damage))
     tellDamage(hit.object, hit.health);
   for (Solid& solid : m_solids) {
@@ -180,7 +181,9 @@ void LevelReactions::Feel(const ObjectBlow& strike) {
     const auto& state = m_links.Get(solid.object);
     if (!(solid.isGhost ? state.IsActive() : state.IsSolid()))
       continue;
-    if (!m_scene.solids.TouchObject(solid.solid, strike.from, strike.to - strike.from, strike.radius))
+    // CPlayerAttack::ApplyPlayerAttack: a blow that rests, like the ground blast, hits all that its ball reaches.
+    if (strike.from == strike.to ? !m_scene.solids.Overlaps(solid.solid, strike.to, strike.radius)
+                                 : !m_scene.solids.TouchObject(solid.solid, strike.from, strike.to - strike.from, strike.radius))
       continue;
     solid.struck = strike.number;
     m_links.Tell(solid.object, trigger, *this);
@@ -319,7 +322,10 @@ void LevelReactions::Remove(std::size_t object) {
 
 std::optional<LevelLinks::Output::Bump> LevelReactions::FindBump(const Vector& from, const Vector& way, float radius) {
   const auto hit = m_scene.solids.FindHit(from, way, radius);
-  return hit ? std::optional(Bump{hit->fraction, hit->normal, hit->types}) : std::nullopt;
+  if (!hit)
+    return std::nullopt;
+  const auto solid = std::find_if(m_solids.begin(), m_solids.end(), [&](const Solid& one) { return one.solid == hit->object; });
+  return Bump{hit->fraction, hit->normal, hit->types, solid == m_solids.end() ? kNone : solid->object};
 }
 
 std::optional<Vector> LevelReactions::FindHotPoint(std::size_t object, int hotPoint) {

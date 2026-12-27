@@ -295,6 +295,7 @@ private:
         out.gravity = Real(ReadNumber(part, "gravity", 0));
         out.elasticity = std::clamp(Real(ReadNumber(part, "elasticity", 1)), 0.0f, 1.0f);
         out.friction = std::max(Real(ReadNumber(part, "friction", 0)), 0.0f);
+        out.mass = std::max(Real(ReadNumber(part, "mass", 1)), 0.01f);
         if (SameName(out.code, GeneratorSettings::kCode))
           type.generator.emplace().Apply(part);
         type.path.Apply(part);
@@ -317,6 +318,7 @@ private:
     else if (std::vector<LinkedLevel::Ball> balls; shapes && !out.model.empty() && !out.isCharacter && out.gravity > 0 && out.elasticity < 1) {
       ReadBalls(*shapes, balls);
       out.fallRadius = balls.empty() ? 0 : balls[0].radius;
+      out.isBall = out.fallRadius > 0 && SameName(out.code, "Creature");
     }
     return type;
   }

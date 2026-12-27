@@ -23,6 +23,8 @@ std::string_view FromData(std::string_view file) {
   return file;
 }
 
+} // namespace
+
 bool OtherFits(const LinkCause& cause, const LinkTrigger& trigger) {
   const LinkParameters& parameters = cause.parameters;
   const bool isDrop = cause.kind == CauseKind::Drop || cause.kind == CauseKind::Dropped;
@@ -32,6 +34,8 @@ bool OtherFits(const LinkCause& cause, const LinkTrigger& trigger) {
   const std::string& type = parameters.Text("s");
   return (type.empty() || SameFileName(FromData(type), FromData(trigger.type))) && TextFits(parameters.Text("n"), trigger.objectName);
 }
+
+namespace {
 
 bool PathFits(const LinkCause& cause, const LinkTrigger& trigger) {
   const int node = cause.parameters.Integer("node");

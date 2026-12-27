@@ -15,13 +15,11 @@
 
 namespace vexxed {
 
-constexpr std::string_view kOptionsMenu = "data\\levels\\frontend\\options\\options.atr";
 constexpr std::string_view kGraphicsPage = "port\\graphics"; // what the entry asks for with the event "Level"
 
-// False, and nothing changes, if the menu is not as expected.
-bool AddGraphicsEntry(LinkedLevel& options);
+// `lower`: so far below "Default", in the units of the menu. False, and nothing changes, if the menu is not as expected.
+bool AddGraphicsEntry(LinkedLevel& options, float lower);
 
-constexpr std::string_view kPausePage = "data\\levels\\frontend\\pause_screen\\pause_screen.atr";
 // Shows the button X and `word` at the bottom of the pause menu, between "Select" and "Back". Menus opens the page.
 bool AddGraphicsHint(LinkedLevel& pause, const std::string& word);
 

@@ -354,6 +354,20 @@ Vexx's blows are balls that go from one point to another, and reach objects as t
 `JHit`, and if it is solid. `Atta` has one bit for each kind of attack, the first for `Slash1` (see `AttackKind`): 111 are all slashes, the uppercut and the
 kicks, and 128 is the ground blast. Each attack counts once for each object. Shatterspheres, lids, windows and buttons work this way.
 
+A blow that rests, like the ground blast, hits everything that its ball reaches, from any side (`CPlayerAttack::ApplyPlayerAttack`); the port has
+`SolidWorld::Overlaps` for it. Before, it found no object at all, and the crystals around the jars in the six Escher rooms did not break.
+
+**Regions and other objects:** `Entered` and `Exited` can ask for an object by its name (`N`), its type (`S`) or its kinds (`Types`). The port watches only the
+objects that a link asks for (`LevelLinks::FindVisits`), and tests the place of the object, as `CActor::CheckRegions` does. Causes that ask for nobody hear only Vexx and the camera.
+
+**The football in Timberdale** is a creature of the plain kind with a model (`src/game/kicked_balls.cpp`). Vexx's blows give it their speeds, and it rolls like a snowball.
+Kicks were tried from two sides; the way to the goal was not played, but a ball that was put in front of the net goes in and shows the heart (number 6).
+**Decision:** how his body pushes it, and that it turns as it rolls, are the port's own.
+
+**Levels on top of others** (`Level` with `Do` 16): the original keeps the outer level in memory and opens the interior on top. The port goes there as through
+a door. Used by the three towers of world 4, the ways out of the Escher rooms, and the last scene in the hub with 26 hearts. Not a door: what lies over the game
+(`huds`, `frontend`), a level that opens itself (the hub), and what the portals of world 5 only prepare (`F` with 0x100 or 0x40).
+
 - `PostRB`: the finished picture is drawn eight times, turned by -3 to 2.25 degrees, each with an opacity of a quarter (`RadialBlurFullscreenEffectPS2.cpp`; the port's code
   is in `src/video/picture_effects.cpp`). `PostMB`: the last picture is drawn over the new one, and both together are the next last one. The original does it
   once a frame; the port makes it as strong at each frame rate.
@@ -541,7 +555,7 @@ The bouncers with yellow plates work with links alone (`Embarked by`, then `Forc
 | `powerup_finale`, `cinema_crouch` | `endgamefinal` | He holds them until `idle` comes, at most 12 seconds. *Not seen in the game yet*: it takes a won fight against Yabu |
 | `land_splat` | Five levels, when he falls in from another one | He lies on the ground for a moment. *Not seen in the game yet* |
 | `nudged_intentional` | 15 levels | Nothing by itself: the impulse that comes with it already throws him |
-| `gate_blast_start`, `walk`, `swan_dive`, `beast_...` | One level each, some of them never shown | Ignored. The cannon of `world6` needs `beast_...` |
+| `walk`, `swan_dive`, `beast_...` | One level each, some of them never shown | Ignored. The cannon of `world6` needs `beast_...` |
 
 *Decision:* an unknown mode changes nothing, so that a forgotten link cannot hold him for ever.
 

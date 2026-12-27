@@ -11,7 +11,6 @@ namespace vexxed {
 namespace {
 
 constexpr std::string_view kFolder = "port\\";
-constexpr float kLower = 6.514f; // each entry of the menu is this much below the one before
 
 const TextPart* PictureOf(const LinkedLevel::Object& object) {
   const TextPart* const settings = object.widget ? object.widget->Find("w_bm") : nullptr;
@@ -95,7 +94,7 @@ const char* WordIn(std::string_view name) {
 
 } // namespace
 
-bool AddGraphicsEntry(LinkedLevel& options) {
+bool AddGraphicsEntry(LinkedLevel& options, float lower) {
   std::size_t entry = LinkedLevel::kNone, glow = entry, last = entry;
   std::uint32_t highest = 0;
   for (std::size_t i = 0; i < options.objects.size(); ++i) {
@@ -163,8 +162,8 @@ bool AddGraphicsEntry(LinkedLevel& options) {
     LinkedLevel::Object copy = options.objects[from];
     copy.id = ids.at(copy.id);
     copy.name = from == entry ? "Graphics" : "Graphics Highlight";
-    copy.position[1] -= kLower;
-    copy.place[1][3] -= kLower;
+    copy.position[1] -= lower;
+    copy.place[1][3] -= lower;
     SetPicture(*copy.widget, std::string(kFolder) + (from == entry ? "graphics-dark.tga" : "graphics-light.tga"));
     std::vector<Link> links = copy.links.All();
     std::erase_if(links, [](const Link& link) { // what "Default" does when it is chosen

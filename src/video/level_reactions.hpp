@@ -92,6 +92,9 @@ public:
     int attack = 0, number = 0;
     float damage = 0;
     std::uint32_t vexx = 0; // his id
+    float back = 0, up = 0; // speeds that it gives
+    Vector forward{};       // where he looks
+    bool isFromPoint = false; // it pushes away from `to`
   };
   void Feel(const ObjectBlow& strike);
   // Before the frame is drawn. `day`: 0 is midnight, 0.5 noon

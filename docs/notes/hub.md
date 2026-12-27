@@ -125,7 +125,9 @@ Vexx also went once through the rift of each other door, 2 to 9, with a picture 
 - The level he has left has no sky while the camera is still in it. In the two rifts that were tried, the frame of the door filled the picture.
 - In the last 0.4 m before the camera is through, only the new level is drawn.
 - Rifts without `PO_L`, which lead to another place in the same level, do nothing.
-- Vexx has no movements of his own for some modes of the scenes (`gate_blast_start`, `idle`, `lose_powerup`). He just stands there.
+- After a new heart, Vexx throws its power into the ring (`gate_blast_start`). The links of that animation make the light on his claws and the beam.
+- He has no movements of his own for the modes `idle` and `lose_powerup` of the scenes. He just stands there.
+- **Seen once by the player, not found:** after choosing a heart for a new world, the rift stayed closed and he could not move. It did not happen again, also not with the same saved game.
 - The display with the health stays visible under the menu for the hearts.
 - The first picture with two levels prepares the materials of both. With all 2000 objects of the world behind door 7, that was more than Aurora can
   hold, and the port stopped. Now two objects for each model are enough.

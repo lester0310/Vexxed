@@ -32,6 +32,8 @@ All follow the camera and are drawn first, without depth, in this order. `ACTOR_
 - **Sun and moon** (`fn_801aac70.cpp`, `fn_801aaf68.cpp`): they go around an ellipse with the radii `SunX` and `SunZ`, tilted by `SuPi`,
   `SuYa`, `SuRo`. `SunO` is the time for one round in seconds, or 0 for one day; `SunT` is where it starts. The size is
   1000 / distance on that ellipse, so with large radii they look very small.
+- The object of a sun is really there, 500 from the camera, and its links give it a glow (`solar_glow.par`) that follows it. In the port the glow
+  first stayed where the object stands in the level: in `ac1` beside the rift, where it made everything white.
 - `SpinX`, `SpinY`, `SpinZ` are seconds for one turn. The port uses them only for the sky so far.
 
 ## 3. Layers of materials

@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <utility>
 
 namespace vexxed {
@@ -227,6 +228,24 @@ private:
   Vector m_inverse;
 };
 
+// How far a point is from a triangle, squared: from its inside, or from the nearest edge.
+float Distance2(const Vector& point, const Vector& a, const Vector& b, const Vector& c) {
+  const Vector corners[3] = {a, b, c};
+  const Vector normal = Cross(b - a, c - a);
+  const float normal2 = Dot(normal, normal);
+  bool isAbove = normal2 > 0;
+  float best = std::numeric_limits<float>::max();
+  for (std::size_t i = 0; i < 3; ++i) {
+    const Vector edge = corners[(i + 1) % 3] - corners[i], way = point - corners[i];
+    isAbove = isAbove && Dot(Cross(normal, edge), way) >= 0;
+    const float length2 = Dot(edge, edge);
+    const Vector rest = way - edge * (length2 > 0 ? std::clamp(Dot(way, edge) / length2, 0.0f, 1.0f) : 0);
+    best = std::min(best, Dot(rest, rest));
+  }
+  const float height = Dot(point - a, normal);
+  return isAbove ? height * height / normal2 : best;
+}
+
 // Looks for the first hit in the tree of a mesh.
 class Search {
 public:
@@ -394,6 +413,20 @@ std::optional<Hit> SolidWorld::TouchObject(std::size_t number, const Vector& sta
   const Object& object = m_objects[number];
   const Ball ball{start, movement, radius};
   return Path(ball).Meets(object.low, object.high, 1) ? HitObject(object, start, movement, radius) : std::nullopt;
+}
+
+// CActor::ClosestPartWhichIntersectsSphere
+bool SolidWorld::Overlaps(std::size_t number, const Vector& middle, float radius) const {
+  const Object& object = m_objects[number];
+  const Ball ball{middle, {}, radius};
+  const Path path(ball);
+  if (!path.Meets(object.low, object.high, 1))
+    return false;
+  const CollisionMesh& mesh = m_meshes[object.mesh];
+  return std::any_of(mesh.faces.begin(), mesh.faces.end(), [&](const Face& face) {
+    const auto corner = [&](std::size_t i) { return Transform(object.place, mesh.corners[face.corners[i]]); };
+    return Distance2(middle, corner(0), corner(1), corner(2)) < radius * radius;
+  });
 }
 
 Vector SolidWorld::Slide(Vector start, Vector movement, float radius) const {

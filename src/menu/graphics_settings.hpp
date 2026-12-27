@@ -1,6 +1,6 @@
-// The graphics settings of the port, and the file that keeps them between two starts. The original has none of them. Without graphics.
+// The graphics settings of the port. The original has none of them. Settings keeps them in a file. Without graphics.
 //
-// The file is a text with a line for each setting: its name, a space, its value. What is not known or not allowed is left out, so a
+// In the file there is a line for each: its name, a space, its value. What is not known or not allowed is left out, so a
 // damaged file, or one of another version, can only bring back what is usual.
 #pragma once
 
@@ -15,7 +15,7 @@ namespace vexxed {
 
 struct GraphicsSettings {
   bool isFullscreen = false;
-  int windowWidth = 1024, windowHeight = 768;
+  int windowWidth = 1280, windowHeight = 720;
   bool isWide = true;      // a wide window shows more at both sides; else the picture is always 4:3, with bars
   int lines = 0;           // that are drawn, whatever the size of the window; 0: as many as it has
   int mostFrames = 0;      // a second; 0: no limit

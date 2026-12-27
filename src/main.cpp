@@ -39,7 +39,7 @@
 #include "input/camera_input.hpp"
 #include "input/input_script.hpp"
 #include "menu/countdowns.hpp"
-#include "menu/graphics_settings.hpp"
+#include "menu/settings.hpp"
 #include "menu/hud.hpp"
 #include "menu/menu_screen.hpp"
 #include "menu/menus.hpp"
@@ -88,6 +88,7 @@
 
 #include <SDL3/SDL_filesystem.h>
 #include <SDL3/SDL_stdinc.h>
+#include <SDL3/SDL_locale.h>
 #include <SDL3/SDL_video.h>
 
 #include <algorithm>
@@ -171,10 +172,11 @@ struct Options {
   std::string level;      // a level to show instead of a picture
   std::string effect;     // a particle effect to show instead of a picture
   std::string movie;      // a movie to play instead of a picture
-  vexxed::Language language = vexxed::Language::English; // of its speech
+  std::optional<vexxed::Language> language; // of the menus and of its speech, instead of the one that the player has chosen
   bool collision = false; // show the solid surfaces
   bool noBars = false;    // for a video
   bool play = false;      // move Vexx through the level
+  bool isBackground = false; // of the main menu: Vexx is there, but nobody moves him
   bool benchmark = false; // measure a fixed run through the level
   bool times = false;     // show what each part of a frame costs
   bool inside = false;    // look at the level from where Vexx stands
@@ -201,7 +203,7 @@ struct Options {
 
   bool HasSound() const { return !silent && !benchmark && screenshot.empty(); }
   // A level that is only looked at is quiet, but a clip of it has its music.
-  bool HasMusic() const { return play || (!record.empty() && !level.empty()); }
+  bool HasMusic() const { return (play && !isBackground) || (!record.empty() && !level.empty()); }
 };
 
 bool ReadOptions(int argc, char* argv[], Options& options) {
@@ -1158,7 +1160,8 @@ void StrikeAll(Scene& scene, const vexxed::Blow& blow) {
     scene.creatures->all.Strike(blow);
   if (scene.reactions)
     scene.reactions->Feel({blow.from, blow.to, blow.radius, static_cast<int>(blow.kind), blow.number, blow.damage,
-                           scene.links->objects[scene.vexxEffects->object].id});
+                           scene.links->objects[scene.vexxEffects->object].id, blow.back, blow.up, scene.vexx->play.Get().Forward(),
+                           blow.way == vexxed::Blow::Way::FromPoint});
   if (auto* rings = scene.smallGame ? std::get_if<vexxed::RingGame>(&scene.smallGame->kind) : nullptr)
     rings->Strike(blow);
 }
@@ -1391,6 +1394,16 @@ void DrawSky(Scene::Sky& sky, const Mtx view, float passed) {
       layers[1].opacity = vexxed::StarStrength(day);
   }
   vexxed::DrawBackdrops(sky.models, view, sky.seconds);
+}
+
+// CSun::UpdatePosition: the sun of the links is where one sees it, and takes its glow along.
+void MoveSuns(Scene& scene, const Mtx view) {
+  for (const auto& backdrop : scene.sky.backdrops) {
+    if (backdrop.kind != vexxed::Level::Backdrop::Kind::Sun)
+      continue;
+    const vexxed::Matrix place = vexxed::PlaceBackdrop(backdrop, CameraPosition(view), scene.sky.clock.Fraction(), scene.sky.seconds);
+    scene.reactions->MoveCreature(backdrop.number, {place[0][3], place[1][3], place[2][3]}, {}, 1, false);
+  }
 }
 
 // The box around the ground. Some levels have an empty ground: then the box around all objects.
@@ -2821,6 +2834,8 @@ bool LoadLevel(vexxed::GameFiles& files, const Options& options, const vexxed::L
     if (scene.reactions)
       scene.generators.emplace(*scene.links);
     LoadSmallGame(files, cache, scene);
+  }
+  if (options.play && !options.isBackground) {
     if (scene.reactions && (scene.widgets = vexxed::MenuScreen::ForLevel(*scene.links, *scene.reactions, files)))
       scene.reactions->SetWidgets(&scene.widgets->ForLinks());
     if (scene.reactions) // those that he had when he left the level before
@@ -2897,7 +2912,7 @@ bool LoadPicture(vexxed::GameFiles& files, const Options& options, const vexxed:
 bool LoadMovie(const Options& options, std::shared_ptr<vexxed::GameDisc> disc, Scene& scene, std::string& error) {
   auto movie = std::make_unique<Scene::Movie>();
   movie->disc = std::move(disc);
-  movie->player = vexxed::OpenMovie(*movie->disc, options.movie, options.language, options.HasSound() ? &movie->mixer : nullptr, 1, error,
+  movie->player = vexxed::OpenMovie(*movie->disc, options.movie, options.language.value_or(vexxed::Language::English), options.HasSound() ? &movie->mixer : nullptr, 1, error,
                                     options.time);
   if (!movie->player)
     return false;
@@ -3298,15 +3313,17 @@ void DrawScene(const Options& options, Scene& scene, long frame, float seconds, 
       PoseCreatures(scene, passed);
     if (scene.smallGame && !scene.isFlying)
       UpdateSmallGame(scene, passed);
-    if (scene.reactions && scene.vexx && !scene.isFlying)
+    if (scene.reactions && scene.vexx && !scene.menus && !scene.isFlying)
       UpdateLife(scene);
-    if (scene.reactions)
+    if (scene.reactions) {
+      MoveSuns(scene, view);
       UpdateReactions(scene, passed, view);
-    if (scene.reactions && scene.vexx)
+    }
+    if (scene.reactions && scene.vexx && !scene.menus)
       FindWay(scene);
     if (scene.creatures)
       UpdateThings(scene, passed);
-    if (scene.reactions && scene.vexx && !scene.isFlying && !scene.path)
+    if (scene.reactions && scene.vexx && !scene.menus && !scene.isFlying && !scene.path)
       UpdateStage(scene, controls, passed, real, view);
     {
       const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Drawing);
@@ -3410,20 +3427,24 @@ std::filesystem::path SaveFolder(const Options& options) {
   return place;
 }
 
-// Keeps the graphics settings in a file, and tells Aurora and the parts that draw what has changed.
-class GraphicsKeeper {
+// Keeps what the player has chosen for the port in a file, and tells Aurora and the parts that draw what has changed.
+class SettingsKeeper {
 public:
   // Before Aurora starts. What the command line says counts for this time only.
-  explicit GraphicsKeeper(const Options& options) {
+  explicit SettingsKeeper(const Options& options) {
     if (const std::filesystem::path folder = options.benchmark ? std::filesystem::path() : SaveFolder(options); !folder.empty())
-      m_file = folder / "graphics.txt";
-    if (std::ifstream file(m_file, std::ios::binary); file)
-      m_saved = vexxed::GraphicsSettings::Parse(std::string{std::istreambuf_iterator<char>(file), {}});
-    g_graphics = m_saved;
-    m_forcesWindow = options.window.has_value();
-    if (options.window) {
-      g_graphics.windowWidth = static_cast<int>((*options.window)[0]);
-      g_graphics.windowHeight = static_cast<int>((*options.window)[1]);
+      m_file = folder.parent_path() / "settings.txt";
+    else
+      m_forcesWindow = true; // pictures and measurements always have the same size
+    if (!m_file.empty())
+      m_saved = vexxed::Settings::Load(m_file);
+    language = m_saved.language;
+    g_graphics = m_saved.graphics;
+    m_forcesWindow = m_forcesWindow || options.window;
+    if (m_forcesWindow) {
+      const auto [width, height] = options.window.value_or(std::array<std::uint32_t, 2>{1024, 768});
+      g_graphics.windowWidth = static_cast<int>(width);
+      g_graphics.windowHeight = static_cast<int>(height);
       g_graphics.isFullscreen = false;
     }
     m_forcesLines = options.height > 0;
@@ -3436,6 +3457,8 @@ public:
     }
     m_first = g_graphics;
   }
+
+  bool HasFile() const { return !m_file.empty(); }
 
   void Prepare(AuroraConfig& config) const {
     config.vsync = config.vsync && g_graphics.waitsForScreen;
@@ -3491,39 +3514,30 @@ public:
     vexxed::SetTextureSamples(now.textureSamples);
     vexxed::SetShadowLines(now.shadowLines);
     m_shown = now;
-    if (std::exchange(m_wasChoosing, choosing) && !choosing)
+    if ((std::exchange(m_wasChoosing, choosing) && !choosing) || language != m_saved.language)
       Save();
   }
 
   // At the end, too: the player may have changed the size of the window with the mouse.
   void Save() {
-    vexxed::GraphicsSettings wanted = g_graphics;
+    vexxed::Settings settings{language, g_graphics};
+    vexxed::GraphicsSettings& wanted = settings.graphics;
+    const vexxed::GraphicsSettings& before = m_saved.graphics;
     // What only the command line has said does not stay, unless the player has changed it since.
     if (m_forcesWindow && wanted.windowWidth == m_first.windowWidth && wanted.windowHeight == m_first.windowHeight && !wanted.isFullscreen) {
-      wanted.windowWidth = m_saved.windowWidth;
-      wanted.windowHeight = m_saved.windowHeight;
-      wanted.isFullscreen = m_saved.isFullscreen;
+      wanted.windowWidth = before.windowWidth;
+      wanted.windowHeight = before.windowHeight;
+      wanted.isFullscreen = before.isFullscreen;
     }
     if (m_forcesLines && wanted.lines == m_first.lines)
-      wanted.lines = m_saved.lines;
+      wanted.lines = before.lines;
     if (m_forcesEdges && wanted.edgeSamples == m_first.edgeSamples)
-      wanted.edgeSamples = m_saved.edgeSamples;
-    if (m_file.empty() || wanted == m_saved)
+      wanted.edgeSamples = before.edgeSamples;
+    if (settings == m_saved)
       return;
-    std::error_code problem;
-    std::filesystem::create_directories(m_file.parent_path(), problem);
-    std::filesystem::path unfinished = m_file;
-    unfinished += ".new";
-    std::ofstream file(unfinished, std::ios::binary);
-    file << wanted.ToText();
-    file.close();
-    if (file)
-      std::filesystem::rename(unfinished, m_file, problem);
-    if (!file || problem) {
-      std::fprintf(stderr, "WARNING: The graphics settings cannot be saved in %s\n", m_file.string().c_str());
-      return;
-    }
-    m_saved = wanted;
+    m_saved = settings; // also if it fails, so it tries only once
+    if (!m_file.empty() && !settings.Save(m_file))
+      std::fprintf(stderr, "WARNING: The settings cannot be saved in %s\n", m_file.string().c_str());
   }
 
   // After each frame. Sleeping is not exact, so the last moment is spent awake.
@@ -3537,6 +3551,8 @@ public:
     while (Clock::now() < m_nextFrame)
       std::this_thread::yield();
   }
+
+  int language = 0; // see Menus::chosenLanguage
 
 private:
   static constexpr std::pair<AuroraBackend, const char*> kSystems[] = {{BACKEND_D3D12, "d3d12"}, {BACKEND_D3D11, "d3d11"}, {BACKEND_METAL, "metal"},
@@ -3556,12 +3572,26 @@ private:
   }
 
   std::filesystem::path m_file; // empty: nothing is kept
-  vexxed::GraphicsSettings m_saved, m_first; // what is in the file, and what counted at the start
+  vexxed::Settings m_saved;          // what is in the file
+  vexxed::GraphicsSettings m_first;  // what counted at the start
   std::optional<vexxed::GraphicsSettings> m_shown; // what everybody has been told
   std::chrono::steady_clock::time_point m_windowChanged = std::chrono::steady_clock::now(), m_nextFrame{};
   bool m_wasChoosing = false;
   bool m_forcesWindow = false, m_forcesLines = false, m_forcesEdges = false; // for this time only, see the constructor
 };
+
+// That of the computer, if the game has it: see LevelLinks::Language
+int SystemLanguage() {
+  constexpr std::pair<std::string_view, int> kLanguages[] = {{"en", 2}, {"fr", 3}, {"de", 4}, {"es", 6}, {"it", 7}};
+  int out = 2;
+  if (SDL_Locale** const locales = SDL_GetPreferredLocales(nullptr)) {
+    for (const auto& [name, number] : kLanguages)
+      if (locales[0] && locales[0]->language && name == locales[0]->language)
+        out = number;
+    SDL_free(locales);
+  }
+  return out;
+}
 
 // The menus of the game, with their own files and sounds: they outlive the levels.
 struct MenuPart {
@@ -3853,12 +3883,22 @@ int main(int argc, char* argv[]) {
     return 1;
   }
   vexxed::Menus* menus = menuPart ? menuPart->menus.get() : nullptr;
+  SettingsKeeper settings(options);
+  if (menus) {
+    menus->chosenLanguage = settings.language;
+    if (options.language)
+      menus->language = static_cast<int>(*options.language);
+    else if (settings.language != 0)
+      menus->language = settings.language;
+    else if (settings.HasFile())
+      menus->language = SystemLanguage();
+  }
   if (menus)
     for (const auto& [key, value] : options.values)
       menus->saved[key] = value;
-  if (menus)
-    menus->language = static_cast<int>(options.language);
-  if (menus && options.menu != "none")
+  if (menus && options.menu == kFirstMenu && settings.HasFile() && settings.language == 0 && !options.language)
+    menus->AskLanguage(vexxed::CleanFileName(kFirstMenu)); // the first start
+  else if (menus && options.menu != "none")
     menus->Open(options.menu);
   if (menus)
     level->menusOnTop = &menus->ForPlay();
@@ -3884,8 +3924,7 @@ int main(int argc, char* argv[]) {
   AuroraConfig config{};
   config.appName = "Vexxed";
   config.vsync = !options.benchmark && options.record.empty() && options.screenshot.empty(); // the screen would limit the speed
-  GraphicsKeeper graphics(options);
-  graphics.Prepare(config);
+  settings.Prepare(config);
   config.logCallback = LogMessage;
   config.logLevel = LOG_INFO;
 
@@ -3901,7 +3940,7 @@ int main(int argc, char* argv[]) {
   GXInit(std::align(32, kFifoSize, fifoStart, fifoSpace), kFifoSize);
 
   if (menus)
-    menus->OfferGraphics(g_graphics, GraphicsKeeper::FindChoices(info.window));
+    menus->OfferGraphics(g_graphics, SettingsKeeper::FindChoices(info.window));
   if (!options.screenshot.empty() || !options.record.empty() || options.benchmark)
     AuroraSetDrawsBlocking(true); // otherwise the first frames can be empty
 
@@ -3975,12 +4014,12 @@ int main(int argc, char* argv[]) {
     }
     {
       const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Waiting);
-      graphics.Update(menus && menus->ShowsGraphics());
+      settings.Update(menus && menus->ShowsGraphics());
       vexxed::FitToWindow();
       if (!aurora_begin_frame())
         continue;
     }
-    const bool isBlack = menus && !scene.vexx; // behind the menus of the original
+    const bool isBlack = menus && (!scene.vexx || scene.menus); // behind the menus of the original
     GXSetCopyClear(isBlack ? GXColor{0, 0, 0, 255} : GXColor{16, 24, 64, 255}, GX_MAX_Z24); // dark blue
     // A screenshot shows exactly the moment that --time says.
     const std::chrono::duration<float> passed = std::chrono::steady_clock::now() - start;
@@ -4005,11 +4044,12 @@ int main(int argc, char* argv[]) {
       const bool wasOpen = menus->IsOpen();
       const std::uint32_t pressed = input.menu & ~menuPart->held;
       menuPart->Update(step, input.menu);
+      settings.language = menus->chosenLanguage;
       if (vexxed::Mixer* const mixer = scene.FindMixer())
         SetVolumes(menus->saved, *mixer);
       if (menuPart->sounds)
         SetVolumes(menus->saved, menuPart->sounds->mixer);
-      if (!wasOpen && scene.vexx && scene.PlayerMovesVexx() && (pressed & (vexxed::MenuButton::kStart | vexxed::MenuButton::kPause)) != 0)
+      if (!wasOpen && scene.vexx && !scene.menus && scene.PlayerMovesVexx() && (pressed & (vexxed::MenuButton::kStart | vexxed::MenuButton::kPause)) != 0)
         menus->Open(kPauseMenu);
       KeepHeart(scene, menus);
       scene.hasGameOver = true;
@@ -4021,7 +4061,7 @@ int main(int argc, char* argv[]) {
       if (scene.reactions && (scene.menus || (scene.vexx && wasOpen))) // what the menus have changed
         scene.reactions->ShareSaved(menus->saved);
       DrawScene(options, scene, levelFrames, now - levelStart, input, menus->StopsWorld() ? 0 : step);
-      if (scene.reactions && (!menus->IsOpen() || scene.vexx))
+      if (scene.reactions && (!menus->IsOpen() || (scene.vexx && !scene.menus)))
         menus->saved = scene.reactions->Links().Saved();
       if (menuPart->movie)
         vexxed::DrawMovie(*menuPart->movie); // the menus lie over it
@@ -4075,7 +4115,7 @@ int main(int argc, char* argv[]) {
     }
     {
       const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Waiting);
-      graphics.WaitForNextFrame();
+      settings.WaitForNextFrame();
     }
     const auto end = std::chrono::steady_clock::now();
     scene.times.EndFrame(end - lastFrame);
@@ -4107,7 +4147,8 @@ int main(int argc, char* argv[]) {
       changed.level = world->level;
       changed.entrance = world->entrance;
       changed.from.reset();
-      changed.play = isPlace && !isBackground;
+      changed.play = isPlace;
+      changed.isBackground = isBackground;
       auto next = std::make_unique<Scene>();
       next->firstValues = &menus->FirstValues();
       next->passingValues = &menus->PassingValues();
@@ -4122,10 +4163,11 @@ int main(int argc, char* argv[]) {
         std::printf("%s %s\n", isPlace ? "Level" : "No level", world->level.c_str());
         std::fflush(stdout);
         options = std::move(changed);
-        if (options.play)
+        const bool isGame = options.play && !options.isBackground;
+        if (isGame)
           next->flashes.Start({{}, 1, 0, 0, 1}); // as in GoThrough
-        input.AllowCatching(isPlayed && options.play);
-        input.CatchMouse(options.play);
+        input.AllowCatching(isPlayed && isGame);
+        input.CatchMouse(isGame);
         enter(std::move(next));
       }
     }
@@ -4152,7 +4194,7 @@ int main(int argc, char* argv[]) {
     }
     isRecorded = recorder->Close();
   }
-  graphics.Save();
+  settings.Save();
   menuOutput.reset();
   output.reset(); // before Aurora closes SDL, and before its mixer is gone
   input.Rumble(false);
