@@ -541,7 +541,7 @@ The bouncers with yellow plates work with links alone (`Embarked by`, then `Forc
 | `powerup_finale`, `cinema_crouch` | `endgamefinal` | He holds them until `idle` comes, at most 12 seconds. *Not seen in the game yet*: it takes a won fight against Yabu |
 | `land_splat` | Five levels, when he falls in from another one | He lies on the ground for a moment. *Not seen in the game yet* |
 | `nudged_intentional` | 15 levels | Nothing by itself: the impulse that comes with it already throws him |
-| `gate_blast_start`, `walk`, `swan_dive`, `beast_...` | One level each, some of them never shown | Ignored. The cannon of `world6` needs `beast_...` |
+| `walk`, `swan_dive`, `beast_...` | One level each, some of them never shown | Ignored. The cannon of `world6` needs `beast_...` |
 
 *Decision:* an unknown mode changes nothing, so that a forgotten link cannot hold him for ever.
 

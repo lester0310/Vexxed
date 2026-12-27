@@ -13,7 +13,10 @@ namespace vexxed {
 using namespace vector_math;
 using namespace vexx_body;
 
-bool Vexx::CanBeHurt() const { return m_unhurtable <= 0 && !m_isProtected && !IsStone() && !IsDying() && health > 0 && action != Action::Celebrate; }
+bool Vexx::CanBeHurt() const {
+  // The rock closes around him, or the wings grow, where he took the power. In the original, a hit throws him out of it.
+  return m_unhurtable <= 0 && !m_isProtected && !IsStone() && !IsGettingPower() && !IsDying() && health > 0 && action != Action::Celebrate;
+}
 
 void Vexx::Celebrate() {
   if (IsDying() || action == Action::Celebrate)
@@ -49,7 +52,7 @@ void Vexx::JumpHigh(const VexxSettings& settings) {
 
 // The mode NUDGED_INTENTIONAL: the jump button does not make him slower on his way up.
 void Vexx::Throw(const Vector& speed) {
-  if (IsDying() || action == Action::Celebrate || action == Action::Dangle)
+  if (IsDying() || action == Action::Celebrate || action == Action::Dangle || IsGettingPower())
     return;
   const Vector now = velocity + speed;
   if (speed[1] > 0) {
@@ -77,7 +80,7 @@ void Vexx::Hurt(const VexxSettings& settings, const Vector& source, float damage
 }
 
 void Vexx::Knock(const VexxSettings& settings, const Vector& source, const std::optional<Vector>& thrown) {
-  if (IsDying() || IsSwimming() || health <= 0 || action == Action::Celebrate)
+  if (IsDying() || IsSwimming() || health <= 0 || action == Action::Celebrate || IsGettingPower())
     return;
   TakeDamage(settings, source, 0, thrown);
   m_unhurtable = 0;
@@ -194,6 +197,7 @@ void Vexx::Pose(std::string_view mode) {
     return;
   }
   const Action pose = SameName(mode, "open_doors") ? Action::OpenDoors
+                      : SameName(mode, "gate_blast_start") ? Action::GateBlast
                       : SameName(mode, "powerup_finale") ? Action::Finale
                       : SameName(mode, "cinema_crouch") ? Action::SceneCrouch
                       : SameName(mode, "land_splat") ? Action::LandSplat
@@ -287,8 +291,9 @@ void Vexx::Suffer(const VexxSettings& settings) {
     break;
   }
   case Action::OpenDoors:
+  case Action::GateBlast:
   case Action::Finale:
-  case Action::SceneCrouch: { // a link ends the last two; the longest takes 8 seconds
+  case Action::SceneCrouch: { // a link ends the others; the longest takes 8 seconds
     constexpr float kLongest = 12;
     velocity = {0, onGround ? 0 : velocity[1] - gravity, 0};
     if (m_actionTime >= (action == Action::OpenDoors ? time : kLongest))

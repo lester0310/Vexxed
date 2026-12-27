@@ -34,6 +34,8 @@ once; the links of the stone do the same with the mode `idle`.
 - He cannot attack, and does not hold on to ledges. Nothing in the code forbids walls, poles and bars, so the port allows them.
 - What he touches dies, except bosses.
 - Nothing hurts him, except what also hurts just after another hit: being pressed, quicksand and falls (`HandleDamage`).
+- While the rock closes around him, or while he gets another power, nothing hurts or moves him in the port. In the original a hit throws him out of
+  the rock, which goes on without him.
 - Water does not carry him (`EnterWater`): he walks on the ground below, without needing air. His density is 5, so the water takes a fifth
   of his weight. When the power ends there, he swims.
 - Above the usual speed he has an animation of his own, `stone_run`.

@@ -78,6 +78,11 @@ static void TestGetting() {
   CHECK(t.vexx.action == Action::Idle && t.vexx.power == Power::None);
   t.vexx.ChangePower("get_stone_powerup");
   CHECK(t.vexx.action == Action::GetStone && ModeName(t.vexx.action) == "get_stone_powerup");
+  // Nothing throws him out of the rock that closes around him.
+  t.vexx.Hurt(t.settings, {1, 0, 0}, 1);
+  t.vexx.Knock(t.settings, {1, 0, 0}, Vector{5, 5, 0});
+  t.vexx.Throw({5, 5, 0});
+  CHECK(!t.vexx.Harm(t.settings, {1, 0, 0}, 1, HarmKind::Fire, [] { return 0.5f; }) && t.vexx.health == Vexx::kMostHealth);
   t.Run(1.9f, {0, 1});
   CHECK(t.vexx.action == Action::GetStone && t.vexx.power == Power::None && Near(t.vexx.position[0], 0));
   t.Run(0.3f);

@@ -82,6 +82,7 @@ std::string_view ModeName(Vexx::Action action) {
   case Action::Burn: return "on_fire";
   case Action::FakeRun: return "fake_run";
   case Action::OpenDoors: return "open_doors";
+  case Action::GateBlast: return "gate_blast_start";
   case Action::Finale: return "powerup_finale";
   case Action::SceneCrouch: return "cinema_crouch";
   case Action::GetGlide: return "get_glide_powerup";

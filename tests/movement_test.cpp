@@ -136,6 +136,10 @@ static void TestPoses() {
   CHECK(t.vexx.action == Vexx::Action::Finale);
   t.vexx.Pose("idle");
   CHECK(t.vexx.action == Vexx::Action::Idle);
+  t.vexx.Pose("gate_blast_start");
+  CHECK(t.vexx.action == Vexx::Action::GateBlast);
+  t.vexx.Pose("idle");
+  CHECK(t.vexx.action == Vexx::Action::Idle);
   t.vexx.Pose("cinema_crouch");
   t.Run(13, kStand);
   CHECK(t.vexx.action == Vexx::Action::Idle); // nobody told him to stop
@@ -274,7 +278,7 @@ static void TestCrouching() {
   t.Run(0.5f, kCrouchRun);
   CHECK(t.vexx.action == Action::Crouch && Near(t.vexx.position[0], 0));
   t.Run(0.05f, kStand);
-  CHECK(t.vexx.action == Action::Idle);
+  CHECK(t.vexx.action == Vexx::Action::Idle);
   // The high jump does not depend on how long the button is held.
   t.Run(0.1f, kCrouch);
   t.Run(1, {0, 0, true, false, true});
@@ -1183,7 +1187,7 @@ static void TestAttacks() {
     t.Run(Vexx::kStep, kStand);
   CHECK(t.vexx.action == Action::DiveLand);
   t.Run(2.1f, kStand);
-  CHECK(t.vexx.action == Action::Idle);
+  CHECK(t.vexx.action == Vexx::Action::Idle);
 }
 
 // He jumps off a wall that he climbs. The player can bring him back to it, holds the button too long, or the wall moves.
@@ -1347,7 +1351,7 @@ static void TestSettings() {
                            "punch3_alt_full_charge", "uppercut_alt", "UPPERCUT", "FLARE_KICK", "ground_blast", "CANCEL_JUMP",
                            "swan_dive", "land_dive", "surface_idle", "surface_swim", "underwater_idle", "underwater_swim", "dummy_swim_up",
                            "dummy_swim_down", "leap_from_water_to_shore", "death_underwater_drowning", "FLINCH", "flinch_backwards", "KNOCKED_BACK",
-                           "KNOCKED_BACK_LAND", "knocked_back_getup", "DANGLE_IDLE", "SHOCKED", "INHIBITOR_SHAKE", "inhibitor_break", "on_fire", "fake_run", "open_doors", "powerup_finale", "cinema_crouch", "sundial_idle", "sundial_turn_right", "sundial_turn_left", "fury_stab_left", "fury_stab_right", "fury_end", "fireball_ground", "fireball_air", "ignite_gauntlets", "get_glide_powerup", "get_stone_powerup", "get_swim_powerup", "water_burst_leap", "stone_run", "glide", "glide_dive", "glide_brake", "death", "activate_shaman"})
+                           "KNOCKED_BACK_LAND", "knocked_back_getup", "DANGLE_IDLE", "SHOCKED", "INHIBITOR_SHAKE", "inhibitor_break", "on_fire", "fake_run", "open_doors", "gate_blast_start", "powerup_finale", "cinema_crouch", "sundial_idle", "sundial_turn_right", "sundial_turn_left", "fury_stab_left", "fury_stab_right", "fury_end", "fireball_ground", "fireball_air", "ignite_gauntlets", "get_glide_powerup", "get_stone_powerup", "get_swim_powerup", "water_burst_leap", "stone_run", "glide", "glide_dive", "glide_brake", "death", "activate_shaman"})
     modes.parts.push_back({"mode", name, {}, {{"anim", "", {}, {text("anim_file", std::string("Y:\\Data\\") + name + ".anm")}}}});
   // These have several animations.
   for (const char* name : {"idle_twitch", "idle_twitch_world1", "idle_twitch_world3"}) {
