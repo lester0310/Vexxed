@@ -429,10 +429,10 @@ ported	92	CFlopper::EnterStunHighMode	EnterStunHighMode__8CFlopperFv	src/creatur
 ported	100	CFlopper::ExitStunHighMode	ExitStunHighMode__8CFlopperFv	src/creatures/creature_diggers.cpp
 generated	44	_GLOBAL__I_Flopper_cpp	_GLOBAL__I_Flopper_cpp	
 # Flymbee.cpp
-partly	644	CFlymbee::AdvanceApproachMode	AdvanceApproachMode__8CFlymbeeFf	it circles when Vexx looks at it, at most about twice; the port decides by chance only, and lacks the animations
+ported	644	CFlymbee::AdvanceApproachMode	AdvanceApproachMode__8CFlymbeeFf	creature_kinds.cpp AdvanceFlymbee
 ported	348	CFlymbee::AdvanceAttackMode	AdvanceAttackMode__8CFlymbeeFf	src/creatures/creature.cpp
-partly	560	CFlymbee::AdvanceFlankMode	AdvanceFlankMode__8CFlymbeeFf	it circles when Vexx looks at it, at most about twice; the port decides by chance only, and lacks the animations
-partly	492	CFlymbee::AdvanceEvadeMode	AdvanceEvadeMode__8CFlymbeeFf	it flies back and 3.25 up when he strikes; in the port it does not see his blows
+ported	560	CFlymbee::AdvanceFlankMode	AdvanceFlankMode__8CFlymbeeFf	creature_kinds.cpp AdvanceFlymbee
+ported	492	CFlymbee::AdvanceEvadeMode	AdvanceEvadeMode__8CFlymbeeFf	creature_kinds.cpp AdvanceFlymbee
 unneeded	164	CFlink::DetectAndTargetPlayer	DetectAndTargetPlayer__6CFlinkFv	no level has a Flink (PORTING-PROGRESS.md, section 3)
 unneeded	372	CFlink::EnterAttackMode	EnterAttackMode__6CFlinkFv	no level has a Flink (PORTING-PROGRESS.md, section 3)
 unneeded	1144	CFlink::AdvanceAttackMode	AdvanceAttackMode__6CFlinkFf	no level has a Flink (PORTING-PROGRESS.md, section 3)
@@ -453,10 +453,10 @@ small	8	CFlymbee::EnterFlankOrNextBestMode	EnterFlankOrNextBestMode__8CFlymbeeFv
 ported	72	CFlymbee::EnterApproachOrNextBestMode	EnterApproachOrNextBestMode__8CFlymbeeFv	src/creatures/creature.cpp
 small	4	CFlymbee::EnterModeAfterCollisionWithPlayer	EnterModeAfterCollisionWithPlayer__8CFlymbeeFR6CActor	
 ported	72	CFlymbee::SetMode	SetMode__8CFlymbeeFi	src/creatures/creature.cpp
-partly	72	CFlymbee::EnterApproachMode	EnterApproachMode__8CFlymbeeFv	it circles when Vexx looks at it, at most about twice; the port decides by chance only, and lacks the animations
-missing	48	CFlymbee::ExitApproachMode	CFlymbee::ExitApproachMode	other animations for flying forwards, sideways and back
-missing	52	CFlymbee::ExitFlankMode	ExitFlankMode__8CFlymbeeFv	other animations for flying forwards, sideways and back
-missing	40	CFlymbee::ExitEvadeMode	ExitEvadeMode__8CFlymbeeFv	other animations for flying forwards, sideways and back
+ported	72	CFlymbee::EnterApproachMode	EnterApproachMode__8CFlymbeeFv	creature_kinds.cpp AdvanceFlymbee
+ported	48	CFlymbee::ExitApproachMode	CFlymbee::ExitApproachMode	creature_kinds.cpp AdvanceFlymbee
+ported	52	CFlymbee::ExitFlankMode	ExitFlankMode__8CFlymbeeFv	creature_kinds.cpp AdvanceFlymbee
+ported	40	CFlymbee::ExitEvadeMode	ExitEvadeMode__8CFlymbeeFv	creature_kinds.cpp AdvanceFlymbee
 small	12	CFlink::ModeTable	ModeTable__6CFlinkCFv	
 small	12	CFlink::ModeHierarchy	ModeHierarchy__6CFlinkCFv	
 unneeded	116	CFlink::CFlink	__ct__6CFlinkFPCcPCcPCc	no level has a Flink (PORTING-PROGRESS.md, section 3)

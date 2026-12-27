@@ -40,9 +40,9 @@ read a second time, and all were right. That is a small sample, so expect some w
 | [Vexx](progress/functions/vexx.tsv) | 551 | 29 | 4 | 1 | 146 |
 | [Cameras](progress/functions/cameras.tsv) | 171 | 18 | 2 |  | 146 |
 | [Bosses](progress/functions/bosses.tsv) | 378 | 11 |  | 2 | 345 |
-| [Creatures](progress/functions/creatures.tsv) | 455 | 33 | 3 |  | 571 |
+| [Creatures](progress/functions/creatures.tsv) | 462 | 29 |  |  | 571 |
 | [Small games](progress/functions/small-games.tsv) | 90 | 7 | 1 | 3 | 61 |
-| [Links: what reacts to what](progress/functions/links.tsv) | 491 | 19 | 4 |  | 180 |
+| [Links: what reacts to what](progress/functions/links.tsv) | 492 | 18 | 4 |  | 180 |
 | [Collision](progress/functions/collision.tsv) | 59 | 7 |  |  | 107 |
 | [Animation and faces](progress/functions/animation.tsv) | 43 | 3 |  | 1 | 66 |
 | [Particles and trails](progress/functions/particles.tsv) | 440 | 12 |  |  | 301 |
@@ -52,7 +52,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 | [Reading the game's files](progress/functions/files.tsv) |  |  |  |  | 184 |
 | [Drawing](progress/functions/drawing.tsv) | 233 | 34 |  |  | 640 |
 | [Levels, objects and machines](progress/functions/levels.tsv) | 558 | 151 |  |  | 684 |
-| **All 10,715 functions** | 3663 | 346 | 18 | 17 | 6671 |
+| **All 10,715 functions** | 3671 | 341 | 15 | 17 | 6671 |
 
 ### Vexx
 
@@ -92,12 +92,11 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 ### Creatures
 
-27 of 36 files are finished.
+28 of 36 files are finished.
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
 | `Creature.cpp` | 118 | 18 |  |  | 120 |
-| `Flymbee.cpp` | 10 | 4 | 3 |  | 24 |
 | `Whisper.cpp` | 31 | 2 |  |  | 20 |
 | `NavData.cpp` | 5 | 3 |  |  | 21 |
 | `HobbleTrod.cpp` | 11 | 1 |  |  | 7 |
@@ -122,7 +121,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `PredefinedLinkEvents.cpp` | 220 | 13 | 4 |  | 71 |
+| `PredefinedLinkEvents.cpp` | 221 | 12 | 4 |  | 71 |
 | `LinkEvent.cpp` | 23 | 2 |  |  | 11 |
 | `PredefinedLinkConditionals.cpp` | 34 | 3 |  |  | 12 |
 | `GameEvents.cpp` | 39 | 1 |  |  | 21 |

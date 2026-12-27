@@ -115,6 +115,9 @@ void Creature::Enter(CreatureMode mode, Context& context) {
   else if (!counts(before))
     m_stunCount = 1;
   m_mode = mode;
+  if (mode != CreatureMode::Flank && (mode != CreatureMode::Approach || before != CreatureMode::Flank))
+    m_circles = 0;
+  m_attacksNext = false;
   m_modeTime = 0;
   m_isOver = m_clipEnded = false;
   m_blocked = 0;
@@ -144,7 +147,7 @@ void Creature::Enter(CreatureMode mode, Context& context) {
     break;
   case CreatureMode::Flank:
     m_left = Draw(context.random, s.flank);
-    m_circlesShortly = s.circlesFor > 0;
+    m_circlesShortly = s.circlesFor > 0 && s.species != Species::Flymbee; // it cannot go from there to Approach
     break;
   case CreatureMode::StunnedByFury: m_clipSpeed = 2; [[fallthrough]];
   case CreatureMode::Stunned: m_left = Draw(context.random, s.stunned); break;
@@ -320,8 +323,6 @@ void Creature::AdvanceAttack(Context& context) {
     return Enter(CreatureMode::Taunt, context);
   if (m_hasHit)
     Calm(2);
-  if (s.species == Species::Flymbee)
-    return EnterFirst({CreatureMode::Patrol}, context);
   EnterFirst({CreatureMode::Recover, CreatureMode::Retreat, CreatureMode::Return}, context);
 }
 

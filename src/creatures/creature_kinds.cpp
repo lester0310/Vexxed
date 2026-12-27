@@ -96,6 +96,89 @@ bool Creature::AdvanceOwn(Context& context) {
   case Species::YabuGuard: return AdvanceGuard(context);
   case Species::GooBeast: return AdvanceGooBeast(context);
   case Species::MiniGooBeast: return AdvanceSmallGoo(context);
+  case Species::Flymbee: return AdvanceFlymbee(context);
+  default: return false;
+  }
+}
+
+// CFlymbee: it comes when Vexx does not look at it. If he does, it goes around him, but at most twice.
+bool Creature::AdvanceFlymbee(Context& context) {
+  const Prey* const prey = context.prey;
+  const bool canFollow = prey && !Ignores(prey);
+  const auto isSeen = [&] {
+    constexpr float kLooks = 0.70710678f; // the cosine of 45 degrees
+    return Dot(Direction(Flat(position - prey->position), {}), {-std::sin(prey->yaw), 0, -std::cos(prey->yaw)}) > kLooks;
+  };
+  const auto attack = [&] { // EnterAttackOrNextBestMode
+    if (prey->canBeHurt)
+      return EnterFirst({IsInReach(context) ? CreatureMode::Attack : CreatureMode::Approach}, context);
+    if (m_settings->Can(CreatureMode::Taunt))
+      return Enter(CreatureMode::Taunt, context);
+    Calm(2);
+    EnterFirst({CreatureMode::Idle}, context);
+  };
+  const auto circle = [&](int count) {
+    Enter(CreatureMode::Flank, context);
+    m_circles = count;
+  };
+  switch (m_mode) {
+  case CreatureMode::Approach: {
+    if (!canFollow) {
+      EnterFirst({CreatureMode::Patrol, CreatureMode::Return}, context);
+      return true;
+    }
+    FollowPrey(*prey);
+    if (!IsInReach(context))
+      return true;
+    constexpr float kLonger = 1;
+    const bool isReady = m_circles == 0 || m_modeTime > kLonger; // it has just gone around him
+    if (isSeen()) {
+      if (isReady)
+        circle(1);
+    } else if (isReady && Happens(context.random, 0.5f)) {
+      circle(1);
+      m_attacksNext = true;
+    } else {
+      attack();
+    }
+    return true;
+  }
+  case CreatureMode::Flank:
+    if (!canFollow || !m_isOver)
+      return false;
+    if (std::exchange(m_attacksNext, false))
+      attack();
+    else if (m_circles <= 1 && isSeen())
+      circle(2);
+    else if (IsInReach(context))
+      attack();
+    else
+      Enter(CreatureMode::Approach, context);
+    return true;
+  case CreatureMode::Evade: { // back and up, until it is high enough
+    constexpr float kHigher = 3.25f, kFast = 5;
+    if (!canFollow)
+      return false;
+    if (m_isOver)
+      Enter(CreatureMode::Approach, context);
+    else if (!prey->canBeHurt && m_settings->Can(CreatureMode::Taunt))
+      Enter(CreatureMode::Taunt, context);
+    else if (m_aim && std::fabs(position[1] - prey->position[1]) < kHigher)
+      velocity = Forward() * -kFast + Vector{0, kFast, 0};
+    else {
+      velocity = {};
+      m_aim.reset();
+    }
+    return true;
+  }
+  case CreatureMode::Attack:
+    if (prey && !Ignores(prey))
+      FollowPrey(*prey);
+    if (m_hasHit)
+      Calm(Draw(context.random, m_settings->ignore));
+    if (m_isOver)
+      EnterFirst({CreatureMode::Patrol}, context);
+    return true;
   default: return false;
   }
 }
@@ -103,6 +186,7 @@ bool Creature::AdvanceOwn(Context& context) {
 bool Creature::TurnsNow() const {
   switch (m_settings->species) {
   case Species::Podling:
+  case Species::Flymbee:
   case Species::Hulk:
   case Species::ShadowCreep:
   case Species::ShadowWraith:
@@ -120,6 +204,7 @@ bool Creature::TurnsNow() const {
 
 bool Creature::MovesNow() const {
   switch (m_settings->species) {
+  case Species::Flymbee: return m_mode != CreatureMode::Attack;
   case Species::Krunk: return m_mode != CreatureMode::Alert && m_mode != CreatureMode::Recover;
   case Species::HobbleTrod: return m_mode != CreatureMode::Evade;
   case Species::YabuMonster: return m_mode == CreatureMode::Approach;

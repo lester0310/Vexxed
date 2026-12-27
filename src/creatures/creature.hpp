@@ -365,6 +365,7 @@ private:
   bool AdvanceModdax(Context& context);
   bool AdvanceGooBeast(Context& context);
   bool AdvanceSmallGoo(Context& context);
+  bool AdvanceFlymbee(Context& context);
   bool AdvanceGuard(Context& context);
   void RestGuard(Context& context);
   bool AdvanceCreep(Context& context);  // ShadowCreep and ShadowWraith
@@ -527,6 +528,8 @@ private:
   float m_lost = 0;            // how long it has been too far from home
   float m_heldOn = 0;          // after its time in the combo of Vexx
   int m_stunCount = 0;
+  int m_circles = 0;          // of a Flymbee: how often it has gone around Vexx one after the other
+  bool m_attacksNext = false; // then it attacks at once
   int m_attacks = 0, m_taunts = 0; // since it last had nothing to do
   int m_lastBlow = -1;
   std::vector<Vector> m_parts;
