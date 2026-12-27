@@ -53,7 +53,7 @@ small	32	CVexxKilledCreature::ParseProperty	ParseProperty__19CVexxKilledCreature
 ported	192	CVexxKilledCreature::ConditionIsTrue	ConditionIsTrue__19CVexxKilledCreatureCFPC6CActorPC6CActorPCv	src/main.cpp KilledByVexx; no level uses it
 generated	44	_GLOBAL__I_GameCauses_cpp	_GLOBAL__I_GameCauses_cpp	
 # GameConditionals.cpp
-partly	780	CVexxSpecialCaseLinkConditional::IsTrue	IsTrue__31CVexxSpecialCaseLinkConditionalCFR6CActorP6CActorP6CActor	level_links.cpp Holds: how often a creature was stunned; not the number of its copy, which no file asks for
+ported	780	CVexxSpecialCaseLinkConditional::IsTrue	IsTrue__31CVexxSpecialCaseLinkConditionalCFR6CActorP6CActorP6CActor	level_links.cpp Holds; the number of its copy is asked by no file
 ported	88	CVexxSpecialCaseLinkConditional::CVexxSpecialCaseLinkConditional	__ct__31CVexxSpecialCaseLinkConditionalFv	game/level_links.cpp (Holds)
 ported	104	CVexxSpecialCaseLinkConditional::ParseProperty	ParseProperty__31CVexxSpecialCaseLinkConditionalFR15CTextFileParser	game/level_links.cpp (Holds)
 # GameEvents.cpp
@@ -70,9 +70,9 @@ ported	936	CSpecialCaseLinkEvent::FindHeart	FindHeart__21CSpecialCaseLinkEventCF
 unneeded	320	CSpecialCaseLinkEvent::PutLevelsOnStandby	PutLevelsOnStandby__21CSpecialCaseLinkEventCFv	only frees memory: the port keeps no levels
 ported	280	CSpecialCaseLinkEvent::AdjustCreditTextTimer	AdjustCreditTextTimer__21CSpecialCaseLinkEventCFR6CActorR6CActor	src/game/level_links.cpp
 ported	512	CVexxTimerLinkEvent::Apply	Apply__19CVexxTimerLinkEventCFP6CActorP6CActorP6CActor	Nothing in the game uses its second clock, so that one is left out
-partly	784	CVexxCountdownLinkEvent::Apply	Apply__23CVexxCountdownLinkEventCFP6CActorP6CActorP6CActor	src/menu/countdowns.cpp: 128, which saves the time, is not done; the notes say that no level uses it
+ported	784	CVexxCountdownLinkEvent::Apply	Apply__23CVexxCountdownLinkEventCFP6CActorP6CActorP6CActor	src/menu/countdowns.cpp; 128, which saves the time, is used by no level
 partly	352	CVexxCountdownLinkEvent::StartTimer	StartTimer__23CVexxCountdownLinkEventCFR6CLevelP6CActor	src/menu/countdowns.cpp: its own picture (`BM`) and sound (`S`) are ignored, the usual ones are taken
-partly	1140	CRespawnGameLinkEvent::Apply	Apply__21CRespawnGameLinkEventCFP6CActorP6CActorP6CActor	main.cpp ChangeCreatures: `F` (at the start, or only out of view) is ignored; only creatures come back
+ported	1140	CRespawnGameLinkEvent::Apply	Apply__21CRespawnGameLinkEventCFP6CActorP6CActorP6CActor	main.cpp ChangeCreatures; files only have F 3 (dead: later, at the start) and 4 (day and night: at once, where it is)
 partly	472	CHudLinkEvent::Apply	Apply__13CHudLinkEventCFP6CActorP6CActorP6CActor	stage.cpp shows the bars; not 4 (hides the counters), nor LetterBoxOn and Off for the links of `admin`
 ported	408	CSpawnOnLevelReloadLinkEvent::Apply	Apply__28CSpawnOnLevelReloadLinkEventCFP6CActorP6CActorP6CActor	game/pickups.cpp: LeaveBehind, BringBack
 unneeded	612	CCommandLinkEvent::Apply	Apply__17CCommandLinkEventCFP6CActorP6CActorP6CActor	jcmd is used once, for Rex (castle_interior): he forgets the place, is in the mode return for a frame, and goes on to Vexx by his own rules, as in the port
@@ -417,8 +417,8 @@ ported	2932	CLinkEventToSpawnParticle::Apply	Apply__25CLinkEventToSpawnParticleC
 unneeded	256	CLinkEventToRumble::Apply	Apply__18CLinkEventToRumbleCFP9CParticle	no particle of the game has this event
 ported	292	CLinkEventToActivateRumbles::Apply	Apply__27CLinkEventToActivateRumblesCFP6CActorP6CActorP6CActor	src/game/rumble.cpp
 partly	960	CLinkEventToDamage::Apply	Apply__18CLinkEventToDamageCFP6CActorP6CActorP6CActor	game/level_links.cpp Damage: hurts Vexx and creatures, near or in the whole level; not what is hit by blades (`Who` 3 to 5)
-partly	924	CLinkEventToDamage::Apply	Apply__18CLinkEventToDamageCFP9CParticle	only thrown things of creatures hurt Vexx when they hit (creature_things.cpp); other particles do not
-partly	1448	CLinkEventToForceImpulse::Apply	Apply__24CLinkEventToForceImpulseCFP6CActorP6CLevelRC7vector3	level_platforms.cpp PushVexx: pushes only Vexx, not creatures or loose objects
+ported	924	CLinkEventToDamage::Apply	Apply__18CLinkEventToDamageCFP9CParticle	creature_things.cpp: only the balls of the Flemblossoms have it
+ported	1448	CLinkEventToForceImpulse::Apply	Apply__24CLinkEventToForceImpulseCFP6CActorP6CLevelRC7vector3	game/level_platforms.cpp PushAround: Vexx and creatures; the files push nothing else
 ported	1004	CLinkEventToChangeHistoryItem::Apply	Apply__29CLinkEventToChangeHistoryItemCFP6CActorP6CActorP6CActor	src/game/level_links.cpp ChangeHistory
 unneeded	388	CLinkEventToChangeHistoryItem::Apply	Apply__29CLinkEventToChangeHistoryItemCFP9CParticle	no particle of the game has this event
 ported	244	CCopyHistoryLinkEvent::Apply	Apply__21CCopyHistoryLinkEventCFP6CActorP6CActorP6CActor	src/game/level_menus.cpp
@@ -594,7 +594,7 @@ ported	128	CLinkEventToFlashScreen::Apply	Apply__23CLinkEventToFlashScreenCFP6CA
 ported	160	CLinkEventToFlashScreen::Apply	Apply__23CLinkEventToFlashScreenCFP9CParticle	video/level_reactions.cpp (Cause)
 ported	92	CLinkEventToFlashScreen::ParseProperty	ParseProperty__23CLinkEventToFlashScreenFR15CTextFileParser	src/files/links.cpp
 ported	128	CLinkEventToForceImpulse::CLinkEventToForceImpulse	__ct__24CLinkEventToForceImpulseFv	src/files/links.cpp
-partly	100	CLinkEventToForceImpulse::Apply	Apply__24CLinkEventToForceImpulseCFP6CActorP6CActorP6CActor	level_platforms.cpp PushVexx: pushes only Vexx, not creatures or loose objects
+ported	100	CLinkEventToForceImpulse::Apply	Apply__24CLinkEventToForceImpulseCFP6CActorP6CActorP6CActor	game/level_platforms.cpp PushAround: Vexx and creatures; the files push nothing else
 unneeded	136	CLinkEventToForceImpulse::Apply	Apply__24CLinkEventToForceImpulseCFP9CParticle	no particle of the game has this event
 ported	92	CLinkEventToForceImpulse::ParseProperty	ParseProperty__24CLinkEventToForceImpulseFR15CTextFileParser	src/files/links.cpp
 unneeded	72	CLinkEventToSetHotPoint::CLinkEventToSetHotPoint	__ct__23CLinkEventToSetHotPointFv	no level uses it (docs/notes/links.md)

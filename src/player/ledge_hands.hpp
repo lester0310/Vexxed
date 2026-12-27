@@ -31,6 +31,7 @@ public:
   float Yaw(float yaw) const;
 
   std::size_t Object() const { return m_hands[kLeft].object; } // to which they hold on, in SolidWorld::Objects()
+  std::uint32_t Types() const { return m_hands[kLeft].types; } // what that is made of: Hit::types
   // It has moved like this.
   void Carry(const Matrix& change);
 
@@ -39,6 +40,7 @@ private:
     Vector place{};
     float away = 0; // the direction away from the wall, as an angle: 0 is larger z, a quarter turn is larger x
     std::size_t object = 0;
+    std::uint32_t types = 0; // Hit::types
   };
   static bool FindHold(const SolidWorld& world, Hand& hand);
   static bool TryHold(const SolidWorld& world, Hand& hand, const Vector& start, const Vector& movement);

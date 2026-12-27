@@ -1121,7 +1121,7 @@ void LevelLinks::Happen(std::size_t self, const LinkEvent& event, std::uint32_t 
   if (event.kind == EventKind::SpawnActor && event.target == LinkTarget::Camera)
     return SpawnAtCamera(self, event);
   if (event.kind == EventKind::ForceImpulse)
-    return PushVexx(self, event.parameters);
+    return PushAround(self, event.parameters);
   if (event.kind == EventKind::ScreenShake || event.kind == EventKind::TimeWarp || event.kind == EventKind::Rumble || event.kind == EventKind::RumbleActivate)
     return m_output->Direct(self, event);
   if (event.kind == EventKind::Velocity)

@@ -587,7 +587,7 @@ ported	56	CAutoSpin::IsProperty	IsProperty__9CAutoSpinFRC15CTextFileParser	game/
 # BasePath.cpp
 ported	1296	CBasePath::CalculateSplineCoefficients	CalculateSplineCoefficients__9CBasePathCFv	files/paths.cpp, game/path_follower.cpp
 ported	276	CBasePath::CalculateTimes	CalculateTimes__9CBasePathFv	files/paths.cpp, game/path_follower.cpp
-partly	2900	CBasePath::GetSplinePosition	GetSplinePosition__9CBasePathCFfP7vector3P10quaternionP7vector3	files/paths.cpp; the sizes of the points (UseScale) are not used
+ported	2900	CBasePath::GetSplinePosition	GetSplinePosition__9CBasePathCFfP7vector3P10quaternionP7vector3	files/paths.cpp; UseScale is 0 in all files
 ported	908	CBasePath::UnitTangent	UnitTangent__9CBasePathCFf	game/region_push.cpp
 ported	576	CBasePath::NormalizeToUnitySeparation	NormalizeToUnitySeparation__9CBasePathFv	files/paths.cpp, game/path_follower.cpp
 ported	468	CBasePath::Unitize	Unitize__9CBasePathFv	files/paths.cpp, game/path_follower.cpp
@@ -1092,7 +1092,7 @@ partly	1028	CLevel::HandleMoveCollision	HandleMoveCollision__6CLevelFR6CActorR6C
 partly	716	CLevel::FindClosestBlockingCollisionFromSphere	FindClosestBlockingCollisionFromSphere__6CLevelCFR10CCollisionPC6CActoriRC7vector3RC7vector3f	solid_world.cpp; objects do not hit each other, except loose things (FindBump)
 partly	524	CLevel::FindClosestBlockingCollisionFromSphere	FindClosestBlockingCollisionFromSphere__6CLevelCFR10CCollisionRC18CCollisionSubspacePC6CActoriRC7vector3RC7vector3f	solid_world.cpp; objects do not hit each other, except loose things (FindBump)
 partly	724	CLevel::FindClosestBlockingCollisionFromSphere	FindClosestBlockingCollisionFromSphere__6CLevelCFR10CCollisionPC6CActoriRC7vector3RC7vector3fUi	solid_world.cpp; objects do not hit each other, except loose things (FindBump)
-partly	632	CLevel::DamageActorsWithinRadiusOfActor	DamageActorsWithinRadiusOfActor__6CLevelFPC6CActorRCfRCfRCfRCiiiiiPC6CActor	the events Damage in a radius reach Vexx only; creatures and objects are not hurt
+ported	632	CLevel::DamageActorsWithinRadiusOfActor	DamageActorsWithinRadiusOfActor__6CLevelFPC6CActorRCfRCfRCfRCiiiiiPC6CActor	game/level_links.cpp Damage
 partly	528	CLevel::DamageActorsWithinRadiusOfParticle	DamageActorsWithinRadiusOfParticle__6CLevelFPC9CParticleRCfRCfRCfRCiiiiPC6CActor	only the balls of Flemblossoms use it: video/creature_things.cpp; they hurt Vexx only
 ported	456	CLevel::ActivateRumble	ActivateRumble__6CLevelFffffRC7vector3	game/rumble.cpp
 ported	148	CLevel::TriggerHistoryEvents	TriggerHistoryEvents__6CLevelFPCv	level_links.cpp TellSaved, SetHistory

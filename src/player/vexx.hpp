@@ -186,6 +186,8 @@ public:
   // Where the wall is that he climbs, as a direction like `yaw`. Also while he jumps off it, because he may want to go back.
   std::optional<float> ClimbedWall() const;
 
+  // What his sounds are about: what he holds on to, or else the ground. Hit::types
+  std::uint32_t TouchedTypes() const;
   // Where his hands hold on to a ledge, or nothing
   const LedgeHands* Hands() const { return IsHanging() ? &m_hands : nullptr; }
 
@@ -453,6 +455,7 @@ private:
   int m_leapSide = 0;           // -1 to the left, 1 to the right, 0 up or down
   std::array<Vector, 2> m_barHands{}; // where they hold on to the bar
   std::size_t m_bar = 0;        // the object that it belongs to
+  std::uint32_t m_barTypes = 0, m_wallTypes = 0; // Hit::types; that of the last wall that he touched
   float m_barDelay = 0;         // how long he cannot grab a bar
   float m_barLost = 0, m_barBlocked = 0; // how long his hand found no hold, and he could not move
   Pole m_pole{};

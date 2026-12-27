@@ -1137,6 +1137,14 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
         if (show != shows.end())
           scene.creatures->all.Burn(static_cast<std::size_t>(show - shows.begin()), amount);
       },
+      [&scene](std::size_t object, const vexxed::Vector& speed) {
+        if (!scene.creatures)
+          return;
+        const auto& shows = scene.creatures->shows;
+        const auto show = std::find_if(shows.begin(), shows.end(), [&](const auto& one) { return one.object == object; });
+        if (show != shows.end())
+          scene.creatures->all.Push(static_cast<std::size_t>(show - shows.begin()), speed);
+      },
       [&scene](float health) {
         if (scene.vexx)
           scene.vexx->play.SetHealth(std::min(scene.vexx->play.Get().health + health, vexxed::Vexx::kMostHealth));

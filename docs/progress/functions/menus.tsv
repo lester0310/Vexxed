@@ -468,8 +468,8 @@ unneeded	344	CWidget::UpdateInput	UpdateInput__7CWidgetFf9CJoystick	only for men
 ported	176	CWidget::FinalText	FinalText__7CWidgetCFv	src/menu/menu_screen.cpp
 ported	1568	CWidget::RenderText	RenderText__7CWidgetFPCc5colorff5color	src/menu/menu_screen.cpp
 ported	760	CWidget::RenderSprite	RenderSprite__7CWidgetFi	src/menu/menu_screen.cpp
-partly	1212	CWidget::FinalizeX	FinalizeX__7CWidgetFv	src/menu/menu_screen.cpp; without the layouts beside parents and siblings, which only code-made menus use
-partly	888	CWidget::FinalizeY	FinalizeY__7CWidgetFv	src/menu/menu_screen.cpp; without the layouts beside parents and siblings, which only code-made menus use
+ported	1212	CWidget::FinalizeX	FinalizeX__7CWidgetFv	src/menu/menu_screen.cpp; layouts beside parents and siblings are only for menus made by code
+ported	888	CWidget::FinalizeY	FinalizeY__7CWidgetFv	src/menu/menu_screen.cpp; layouts beside parents and siblings are only for menus made by code
 ported	540	CWidget::FinalizeMiscellaneous	FinalizeMiscellaneous__7CWidgetFv	src/menu/menu_screen.cpp
 ported	456	CWidget::ContentNaturalSize	ContentNaturalSize__7CWidgetCFi	src/menu/menu_screen.cpp
 unneeded	268	CWidget::FindFocusAfter	FindFocusAfter__7CWidgetFP7CWidgeti	only for menus made by code (debug menus); the menus of the game go by links

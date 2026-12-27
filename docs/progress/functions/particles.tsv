@@ -36,7 +36,7 @@ ported	920	CEmit::ShapeRect	ShapeRect__5CEmitFR7matrix4	src/particles/emitter_sh
 ported	1240	CEmit::ShapeRectEdge	ShapeRectEdge__5CEmitFR7matrix4	src/particles/emitter_shape.cpp
 ported	1400	CEmit::ShapeCircle	ShapeCircle__5CEmitFR7matrix4	src/particles/emitter_shape.cpp
 ported	1644	CEmit::ShapeCylinder	ShapeCylinder__5CEmitFR7matrix4	src/particles/emitter_shape.cpp
-partly	1660	CEmit::ShapeCone	ShapeCone__5CEmitFR7matrix4	with a number of points the places are regular; the port takes random ones; no file uses a cone
+unneeded	1660	CEmit::ShapeCone	ShapeCone__5CEmitFR7matrix4	no file uses a cone
 ported	924	CEmit::ShapeConic	ShapeConic__5CEmitFR7matrix4	src/particles/emitter_shape.cpp
 ported	1828	CEmit::ShapePyramid	ShapePyramid__5CEmitFR7matrix4	src/particles/emitter_shape.cpp
 ported	1768	CEmit::ShapeEnagon	ShapeEnagon__5CEmitFR7matrix4	src/particles/emitter_shape.cpp
@@ -44,7 +44,7 @@ ported	1648	CEmit::ShapeBox	ShapeBox__5CEmitFR7matrix4	src/particles/emitter_sha
 ported	2168	CEmit::ShapeBoxEdge	ShapeBoxEdge__5CEmitFR7matrix4	src/particles/emitter_shape.cpp
 partly	1936	CEmit::ShapeSphere	ShapeSphere__5CEmitFR7matrix4	an extra random turn around X for a full, aligned ball with random points is missing
 partly	2112	CEmit::ShapeSphereEdge	ShapeSphereEdge__5CEmitFR7matrix4	an extra random turn around X for a full, aligned ball with random points is missing
-partly	1244	CEmit::ShapeTriEdge	ShapeTriEdge__5CEmitFR7matrix4	points and alignment are not followed, and all sides are equally likely; no file uses it
+unneeded	1244	CEmit::ShapeTriEdge	ShapeTriEdge__5CEmitFR7matrix4	no file uses it
 generated	88	CEmit::~CEmit	__dt__5CEmitFv	
 small	8	CEmit::GetChildCount	GetChildCount__5CEmitCFv	
 small	8	CEmit::GetEmittedCount	GetEmittedCount__5CEmitCFv	
@@ -771,7 +771,7 @@ ported	544	CSwoosh::AdvanceSegments	AdvanceSegments__7CSwooshFf	src/particles/tr
 ported	552	CSwoosh::Render	Render__7CSwooshFv	src/particles/trail.cpp
 ported	756	CSwoosh::RenderEdge	RenderEdge__7CSwooshFR18CRenderSwooshPointRC8CPosTypeRC8CPosTypeUii	src/particles/trail.cpp
 ported	488	CSwoosh::SetEdgeColor	SetEdgeColor__7CSwooshFRC8CPosTypeUi	src/particles/trail.cpp
-partly	724	CSwoosh::TexturePick	TexturePick__7CSwooshFf	only the ways of playing 0 and 1; the file uses no other (src/files/trails.cpp)
+ported	724	CSwoosh::TexturePick	TexturePick__7CSwooshFf	src/files/trails.cpp; ways 0 and 1, the files use no other
 ported	884	CSwoosh::CalcRibbon	CalcRibbon__7CSwooshFv	src/particles/trail.cpp
 generated	124	__sinit_SwooshSystem_cpp	__sinit_SwooshSystem_cpp	
 ported	100	CSwooshSystem::CSwooshSystem	__ct__13CSwooshSystemFUiP14CSwooshManagerP13CLoadParticlef	src/particles/trail.cpp

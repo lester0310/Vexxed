@@ -987,6 +987,25 @@ static void JumpAt(Try& t) {
     t.Run(Vexx::kStep, {0, 1, false, true});
 }
 
+// On a wall, his sounds are those of the wall, and on the ground those of the ground.
+static void TestTouchedTypes() {
+  constexpr std::uint32_t kGround = 1, kWall = 8;
+  Try t = AtWall();
+  Builder level;
+  level.mesh.materials = {{-1, 0, kGround}, {-1, 0, kWall}};
+  level.Floor(-100, 100, -100, 100, 0, 0);
+  const std::size_t first = level.mesh.faces.size();
+  level.Box(0, 10, -5, 5, -1, 10, 0, CollisionMesh::Face::kClimbable);
+  for (std::size_t i = 0; i < level.mesh.faces.size(); ++i)
+    level.mesh.faces[i].flags |= i < first ? 1 : 2;
+  t.world = level.Build();
+  t.Run(0.2f, kStand);
+  CHECK(t.vexx.onGround && t.vexx.TouchedTypes() == kGround);
+  JumpAt(t);
+  t.Run(3, kStand);
+  CHECK(t.vexx.action == Vexx::Action::ClimbIdle && t.vexx.TouchedTypes() == kWall && t.vexx.groundTypes == kGround);
+}
+
 static void TestClimbing() {
   using Action = Vexx::Action;
   Try t = AtWall();
@@ -1876,6 +1895,7 @@ int main() {
   TestWalls();
   TestLedges();
   TestClimbing();
+  TestTouchedTypes();
   TestBars();
   TestPoles();
   TestAttacks();

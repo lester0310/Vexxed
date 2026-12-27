@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstdio>
 #include <memory>
+#include <map>
 #include <optional>
 #include <string>
 #include <utility>
@@ -31,6 +32,8 @@ struct Log : LevelLinks::Output {
   HarmKind lastKind = HarmKind::Usual;
   std::vector<std::size_t> hurtCreatures;
   bool HurtVexx(std::size_t, float, HarmKind kind) override { ++hurts; lastKind = kind; return true; }
+  std::map<std::size_t, Vector> pushes;
+  void PushCreature(std::size_t object, const Vector& speed) override { pushes[object] = speed; }
   void HurtCreature(std::size_t object, float) override { hurtCreatures.push_back(object); }
   void Heal(float health) override { healed += health; }
   void ChangeVexx(const std::string& mode) override { modes.push_back(mode); }
@@ -385,6 +388,26 @@ static void TestDamageOfAll() {
   CHECK(scene.log.hurtCreatures.size() == 1);
 }
 
+// As when a Boulder Dasher lands
+static void TestPushOfCreatures() {
+  Scene scene;
+  scene.Add({LinkOf(Cause("Setup"), {Event("Force impulse", {Value("types", 32), Value("frcx", 5), Value("frcy", 5), Value("frcz", 0), Value("rad", 4),
+                                                             Value("cntr", 1), Value("edge", 0), Value("vdir", 1)})})}, {500, 0, 0}, 0);
+  for (const float x : {502.0f, 510.0f}) {
+    auto& one = scene.Add({}, {x, 0, 0}, 32, "data\\actors\\puggle.atr");
+    auto type = std::make_shared<LinkedLevel::Type>(*one.type);
+    type->creature.emplace();
+    one.type = type;
+  }
+  scene.Start();
+  scene.Step();
+  CHECK(scene.log.pushes.size() == 1);
+  if (!scene.log.pushes.empty()) {
+    const Vector speed = scene.log.pushes.begin()->second;
+    CHECK(std::fabs(speed[0] - 3.75f) < 0.001f && std::fabs(speed[1] - 3.75f) < 0.001f);
+  }
+}
+
 // Rain stays before the camera until something with its name removes it.
 static void TestAtCamera() {
   static const char kRain[] = "data\\actors\\rain.atr";
@@ -443,6 +466,7 @@ int main() {
   TestAtCamera();
   TestDamage();
   TestDamageOfAll();
+  TestPushOfCreatures();
   TestTargets();
   TestStayingCollected();
   TestInstanceValues();

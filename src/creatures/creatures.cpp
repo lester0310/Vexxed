@@ -160,4 +160,9 @@ const std::vector<Creatures::Event>& Creatures::Update(float seconds, const Soli
   return m_events;
 }
 
+void Creatures::Push(std::size_t creature, const Vector& speed) {
+  Vector& velocity = m_creatures[creature].body.velocity;
+  velocity = velocity + speed;
+}
+
 } // namespace vexxed

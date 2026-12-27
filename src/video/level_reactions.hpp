@@ -56,6 +56,7 @@ public:
     std::function<void(const LevelLinks::Output::VexxOrder&)> orderVexx{};
     std::function<bool(std::size_t object, float amount, HarmKind)> hurtVexx{};
     std::function<void(std::size_t object, float amount)> hurtCreature{};
+    std::function<void(std::size_t object, const Vector& speed)> pushCreature{};
     std::function<void(float health)> heal{};              // Vexx
     std::function<void(const std::string& mode)> changeVexx{}; // he shall do this
     std::function<void(std::size_t object, const LinkEvent&)> direct{}; // see LevelLinks::Output
@@ -239,6 +240,10 @@ private:
   void HurtCreature(std::size_t object, float amount) override {
     if (m_scene.hurtCreature)
       m_scene.hurtCreature(object, amount);
+  }
+  void PushCreature(std::size_t object, const Vector& speed) override {
+    if (m_scene.pushCreature)
+      m_scene.pushCreature(object, speed);
   }
   void Heal(float health) override {
     if (m_scene.heal)

@@ -230,8 +230,10 @@ void Vexx::MoveOnGround(const SolidWorld& world, Vector movement) {
       position = position + movement;
       break;
     }
-    if (IsWall(*hit))
+    if (IsWall(*hit)) {
       m_wall = hit;
+      m_wallTypes = hit->types;
+    }
     if (StepUp(world, movement))
       return;
     GoTo(world, *hit, movement);
@@ -269,8 +271,10 @@ void Vexx::MoveInAir(const SolidWorld& world, Vector movement) {
       position = position + movement;
       return;
     }
-    if (IsWall(*hit))
+    if (IsWall(*hit)) {
       m_wall = hit;
+      m_wallTypes = hit->types;
+    }
     GoTo(world, *hit, movement);
     const bool isSlippery = IsSlippery(*hit);
     if (hit->isFoot && velocity[1] <= 0 && (hit->normal[1] >= kWalkable || (isSlippery && hit->normal[1] > 0.2f))) {
@@ -1542,6 +1546,18 @@ Clip Vexx::CurrentClip(const VexxSettings& settings) const {
     return m_landsOnPole ? Clip::PoleLand : Clip::PoleSit;
   }
   return Clip::Idle;
+}
+
+// CPlayerObject::GetInformationAboutSoundToBePlayed. While he only hangs on a ledge, it is still the ground.
+std::uint32_t Vexx::TouchedTypes() const {
+  if (action == Action::PullUp)
+    return m_hands.Types();
+  if (action == Action::WallGrab || action == Action::WallJump)
+    return m_wallTypes;
+  if (IsOnBar())
+    return m_barTypes;
+  const bool isOnWall = IsOnWall() && action != Action::ClimbLeapStart;
+  return isOnWall ? m_wallHands.Get(WallHands::kLeft).types : groundTypes;
 }
 
 } // namespace vexxed

@@ -66,7 +66,7 @@ void VexxSounds::Start(const VexxSound& sound, std::uint32_t groundTypes, const 
 }
 
 void VexxSounds::Update(const Play& play, const VexxAnimator& animator, const Output& output) {
-  const std::uint32_t ground = play.Get().groundTypes;
+  const std::uint32_t ground = play.Get().TouchedTypes();
   m_isHeld = play.IsHeld();
   for (const auto& [from, to, onGround] : play.Changes()) {
     if (IsFalling(from) && onGround)

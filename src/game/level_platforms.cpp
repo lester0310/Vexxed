@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 
 namespace vexxed {
 
@@ -232,32 +233,43 @@ void LevelLinks::UpdateRopes(float seconds) {
   }
 }
 
-// CLinkEventToForceImpulse::Apply, only for Vexx: objects of the level are not pushed.
-void LevelLinks::PushVexx(std::size_t self, const LinkParameters& values) {
+// CLinkEventToForceImpulse::Apply: for Vexx and creatures. No level pushes anything else.
+void LevelLinks::PushAround(std::size_t self, const LinkParameters& values) {
   constexpr std::uint32_t kVexx = 8;
   constexpr int kMoves = 1, kByMass = 2;
   const std::uint32_t types = values.Bits("types");
   const int kind = values.Integer("kind");
-  if (m_vexx.object == kNone || self == m_vexx.object || (types != 0 && (types & kVexx) == 0) || kind == kMoves)
+  if (kind == kMoves)
     return;
   const auto number = [&](const char* name, double other) { return static_cast<float>(values.Number(name, other)); };
-  Vector ahead = m_vexx.middle - m_objects[self].state.position;
   const float radius = number("rad", 0);
-  float strength = number("cntr", 1);
-  if (radius != 0) {
-    const float part = Dot(ahead, ahead) / (radius * radius);
-    if (part > 1)
-      return;
-    strength += (number("edge", 0) - strength) * part;
+  const auto pushAt = [&](const Vector& place) -> std::optional<Vector> {
+    Vector ahead = place - m_objects[self].state.position;
+    float strength = number("cntr", 1);
+    if (radius != 0) {
+      const float part = Dot(ahead, ahead) / (radius * radius);
+      if (part > 1)
+        return std::nullopt;
+      strength += (number("edge", 0) - strength) * part;
+    }
+    if (values.Integer("vdir") == 1)
+      ahead[1] = 0;
+    ahead = Direction(ahead, {1, 0, 0});
+    const Vector side = Direction(Cross(ahead, {0, 1, 0}), {1, 0, 0}), up = Direction(Cross(side, ahead), {0, 1, 0});
+    return (ahead * number("frcx", 10) + up * number("frcy", 10) + side * number("frcz", 0)) * strength;
+  };
+  if (m_vexx.object != kNone && self != m_vexx.object && (types == 0 || (types & kVexx) != 0))
+    if (const auto push = pushAt(m_vexx.middle))
+      m_order.push = m_order.push + (kind == kByMass ? *push * (100 / kVexxMass) : *push);
+  if (kind != 0)
+    return;
+  for (std::size_t i = 0; i < m_objects.size(); ++i) {
+    const auto& type = *m_level.objects[i].type;
+    if (i == self || !type.creature || !m_objects[i].state.IsActive() || (types != 0 && (types & type.kinds) == 0))
+      continue;
+    if (const auto push = pushAt(m_objects[i].state.position))
+      m_output->PushCreature(i, *push);
   }
-  if (values.Integer("vdir") == 1)
-    ahead[1] = 0;
-  ahead = Direction(ahead, {1, 0, 0});
-  const Vector side = Direction(Cross(ahead, {0, 1, 0}), {1, 0, 0}), up = Direction(Cross(side, ahead), {0, 1, 0});
-  Vector push = (ahead * number("frcx", 10) + up * number("frcy", 10) + side * number("frcz", 0)) * strength;
-  if (kind == kByMass)
-    push = push * (100 / kVexxMass);
-  m_order.push = m_order.push + push;
 }
 
 } // namespace vexxed

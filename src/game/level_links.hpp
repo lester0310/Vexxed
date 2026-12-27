@@ -113,6 +113,7 @@ public:
     // The volume (0 to 1) or the pitch (in cents) of the sound of this object with the number `slot`; 0 if there is none
     virtual float SoundValue(std::size_t, int /*slot*/, bool /*isPitch*/) { return 0; }
     virtual void SetSound(std::size_t, int /*slot*/, bool /*isPitch*/, float) {}
+    virtual void PushCreature(std::size_t, const Vector& /*speed*/) {}
     // Lightning goes from the hot point `shpn` of one object to `thpn` of the other, or that which begins at `to` ends (without `turnon`).
     virtual void Lighten(std::size_t /*from*/, std::size_t /*to*/, const LinkEvent&) {}
     virtual void SetSoundCategory(std::size_t, float /*volume*/) {} // for all sounds of a kind, see SoundInfo::Category
@@ -451,7 +452,7 @@ private:
   void UpdateSensors();
   Sensor* SensorOf(std::size_t object); // null if it is none
   void UpdateHarms(float seconds);
-  void PushVexx(std::size_t self, const LinkParameters& values);
+  void PushAround(std::size_t self, const LinkParameters& values);
 
   void Handle(std::size_t object, const LinkTrigger& trigger);
   void Handle(std::size_t object, CauseKind kind);

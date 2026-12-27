@@ -1,6 +1,6 @@
 # AngularPhysics.cpp
 ported	192	CAngularPhysics::CAngularPhysics	__ct__15CAngularPhysicsFv	src/game/tilting.cpp
-partly	1792	CAngularPhysics::Update	Update__15CAngularPhysicsFRC7radian3f	src/game/tilting.cpp; a spring below 0 is not done (the port says that no level has one)
+ported	1792	CAngularPhysics::Update	Update__15CAngularPhysicsFRC7radian3f	src/game/tilting.cpp; no level has a spring below 0
 ported	184	CAngularPhysics::CorrectSpeed	CorrectSpeed__15CAngularPhysicsFv	src/game/tilting.cpp
 ported	56	CAngularPhysics::IsProperty	IsProperty__15CAngularPhysicsFRC15CTextFileParser	src/game/tilting.cpp
 ported	172	CAngularPhysics::IsEmpty	IsEmpty__15CAngularPhysicsCFv	src/game/tilting.cpp
@@ -215,7 +215,7 @@ ported	564	CPlayerObject::GetClimbState	GetClimbState__13CPlayerObjectFv	src/pla
 ported	544	CPlayerObject::GrabCliff	GrabCliff__13CPlayerObjectFP6CActorRC10CCollision	src/player/vexx_climbing.cpp
 ported	264	CPlayerObject::MoveActiveHandClimbing	CPlayerObject::MoveActiveHandClimbing	src/player/vexx_climbing.cpp
 ported	384	CPlayerObject::BounceBack	BounceBack__13CPlayerObjectFR6CActorRC10CCollision	src/player/vexx_climbing.cpp
-partly	1576	CPlayerObject::HandleDamage	HandleDamage__13CPlayerObjectFR11CDamageInfoi	own animations for kinds of damage are missing
+ported	1576	CPlayerObject::HandleDamage	HandleDamage__13CPlayerObjectFR11CDamageInfoi	player/vexx_hurts.cpp Harm, TakeDamage; no animation has the name of the frozen death
 partly	368	CPlayerObject::HandleKnockedBackSphereCollision	HandleKnockedBackSphereCollision__13CPlayerObjectFR6CActorR10CCollisionR18CCollisionResponse	dying when he lands after being thrown is simplified
 ported	812	CPlayerObject::HandleFlinch	HandleFlinch__13CPlayerObjectFRC7vector3	src/player/vexx_hurts.cpp
 partly	2356	CPlayerObject::HandleCollisionToActor	HandleCollisionToActor__13CPlayerObjectFR6CActorR10CCollisionR18CCollisionResponse	touching walls, ground, harm and pushing works; no small-game rule
@@ -311,7 +311,7 @@ partly	1436	CPlayerObject::HandlePortalCrossed	HandlePortalCrossed__13CPlayerObj
 partly	188	CPlayerObject::RunningDownhill	RunningDownhill__13CPlayerObjectCFv	the camera does not follow the slope more slowly or higher when he runs up or down
 ported	244	CPlayerObject::GetRandomIdleTwitchAnimMode	GetRandomIdleTwitchAnimMode__13CPlayerObjectFv	src/player/vexx_animator.cpp
 ported	516	CPlayerObject::ClearanceForGroundBlast	ClearanceForGroundBlast__13CPlayerObjectCFv	src/player/vexx_attacks.cpp
-partly	704	CPlayerObject::GetInformationAboutSoundToBePlayed	GetInformationAboutSoundToBePlayed__13CPlayerObjectCFRUiR7vector3RC10CSoundInfo	sounds follow the ground, not the wall, ledge or pole that he holds
+partly	704	CPlayerObject::GetInformationAboutSoundToBePlayed	GetInformationAboutSoundToBePlayed__13CPlayerObjectCFRUiR7vector3RC10CSoundInfo	player/vexx.cpp TouchedTypes; on a pole it is still the ground
 ported	248	CPlayerObject::PointIsWithinSameFluidRegionAsPlayer	PointIsWithinSameFluidRegionAsPlayer__13CPlayerObjectCFRC7vector3	src/player/find_water.cpp, src/collision/water.cpp
 ported	652	CPlayerObject::ApproximateNearbyWaterSurface	ApproximateNearbyWaterSurface__13CPlayerObjectCFRfRCf	src/player/vexx_swimming.cpp
 ported	316	CPlayerObject::SnapToNearbyGround	SnapToNearbyGround__13CPlayerObjectFv	src/player/vexx.cpp (Settle)

@@ -429,6 +429,7 @@ bool Vexx::GrabBar(const SolidWorld& world) {
     return false;
   m_barHands = {leftBar->point, rightBar->point};
   m_bar = leftBar->object;
+  m_barTypes = leftBar->types;
   Change(Action::BarHangLeft);
   velocity = {};
   m_fallTime = 0;
@@ -504,6 +505,7 @@ void Vexx::MoveBarHand(const VexxSettings& settings, const SolidWorld& world, bo
   if (const auto bar = FindBar(world, position + Turned(limited, yaw), kReach)) {
     hand = bar->point;
     m_bar = bar->object;
+    m_barTypes = bar->types;
     m_barLost = 0;
   } else {
     // The bar ends. Ahead there may be a wall that he can climb.
