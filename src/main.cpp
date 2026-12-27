@@ -417,6 +417,7 @@ struct Scene {
     struct Show {
       std::size_t object = 0, character = 0; // in `links` and in `levelCharacters`
       const vexxed::CreatureSettings::Clip* clip = nullptr;
+      vexxed::Transition transition; // to this clip
       float before = 0; // its time in the last frame
       std::vector<vexxed::Animation::Key> pose, old; // `old`: how it was when the animation changed
       float blended = 0;
@@ -1987,7 +1988,7 @@ void ChangeCreatures(Scene& scene) {
       creatures.all.LetDieForever(number);
     creatures.things->Drop(object);
     scene.movements[show->character].bones.clear();
-    *show = {object, show->character, nullptr, 0, {}, {}, 0, self.position, std::nullopt, show->returned};
+    *show = {object, show->character, nullptr, {}, 0, {}, {}, 0, self.position, std::nullopt, show->returned};
     scene.reactions->Renew(object);
   }
 }
@@ -2021,7 +2022,7 @@ void BringBackCreatures(Scene& scene, float passed) {
     creatures.all.Replace(i, vexxed::CreatureSettings(settings), self.position, self.degrees[1] * kRadians);
     creatures.things->Drop(show.object);
     scene.movements[show.character].bones.clear();
-    show = {show.object, show.character, nullptr, 0, {}, {}, 0, self.position, std::nullopt, show.returned + 1};
+    show = {show.object, show.character, nullptr, {}, 0, {}, {}, 0, self.position, std::nullopt, show.returned + 1};
     scene.reactions->Renew(show.object);
   }
 }
@@ -2245,7 +2246,7 @@ std::optional<std::size_t> BringToLife(Scene& scene, std::size_t object, const v
   const auto number = static_cast<std::size_t>(show - shows.begin());
   all.Replace(number, vexxed::CreatureSettings(all.Get(number).Settings()), place, yaw);
   scene.movements[show->character].bones.clear();
-  *show = {object, show->character, nullptr, 0, {}, {}, 0, place, std::nullopt, 0};
+  *show = {object, show->character, nullptr, {}, 0, {}, {}, 0, place, std::nullopt, 0};
   return number;
 }
 
@@ -2630,7 +2631,6 @@ void TurnHead(const vexxed::Character& character, const vexxed::Creature::HeadTu
 // How the creatures look at this moment
 void PoseCreatures(Scene& scene, float passed) {
   const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Animation);
-  constexpr float kBlendTime = 0.2f;
   auto& [all, shows, things, later, becoming] = *scene.creatures;
   for (std::size_t i = 0; i < shows.size(); ++i) {
     auto& show = shows[i];
@@ -2646,6 +2646,7 @@ void PoseCreatures(Scene& scene, float passed) {
       const bool isHit = creature.Mode() == vexxed::CreatureMode::Stunned || creature.Mode() == vexxed::CreatureMode::StunnedHigh;
       show.old = isHit ? std::vector<vexxed::Animation::Key>() : std::move(show.pose);
       show.blended = 0;
+      show.transition = creature.Settings().transitions.Between(show.clip ? show.clip->mode : "", clip->mode);
       show.clip = clip;
     }
     const vexxed::Animation& animation = scene.otherAnimations.at(clip->file);
@@ -2657,8 +2658,8 @@ void PoseCreatures(Scene& scene, float passed) {
     if (creature.Settings().flies)
       show.pose[0].move[1] = animation.keys[0].move[1];
     show.blended += passed;
-    if (show.blended < kBlendTime && !show.old.empty())
-      show.pose = vexxed::BlendPoses(show.old, show.pose, show.blended / kBlendTime);
+    if (!show.transition.IsOver(show.blended) && !show.old.empty())
+      show.pose = vexxed::BlendPoses(show.old, show.pose, show.transition.Amount(show.blended));
     auto& placed = scene.levelCharacters[show.character];
     auto& movement = scene.movements[show.character];
     // Where a point of its model is in the level

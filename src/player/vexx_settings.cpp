@@ -100,6 +100,7 @@ std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file
   VexxSettings settings;
   settings.model = FileName(mesh->text);
   settings.blink = BlinkNames::Read(*actor);
+  settings.transitions = Transitions::Read(*actor);
 
   const struct {
     const char* name;

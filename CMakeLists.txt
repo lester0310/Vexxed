@@ -26,7 +26,7 @@ endfunction()
 
 # Reading the game's files
 add_library(vexxed_archive STATIC
-  src/animation/face.cpp src/animation/pose.cpp src/audio/level_sounds.cpp src/audio/mixer.cpp src/audio/sound_player.cpp src/audio/sound_queue.cpp src/collision/solid_model.cpp src/collision/solid_world.cpp src/collision/water.cpp
+  src/animation/face.cpp src/animation/pose.cpp src/animation/transitions.cpp src/audio/level_sounds.cpp src/audio/mixer.cpp src/audio/sound_player.cpp src/audio/sound_queue.cpp src/collision/solid_model.cpp src/collision/solid_world.cpp src/collision/water.cpp
   src/creatures/creature.cpp src/creatures/creature_settings.cpp src/creatures/creatures.cpp src/creatures/creature_kinds.cpp src/creatures/creature_brutes.cpp src/creatures/creature_ghosts.cpp src/creatures/creature_holders.cpp src/creatures/creature_diggers.cpp src/creatures/creature_bugs.cpp src/creatures/creature_swimmers.cpp src/creatures/creature_dog.cpp src/creatures/creature_sumo.cpp src/creatures/creature_first_sumo.cpp src/creatures/creature_mummy.cpp src/creatures/creature_yabu.cpp src/creatures/creature_monster.cpp src/creatures/creature_last_yabu.cpp
   src/creatures/flying_things.cpp
   src/files/animation.cpp src/files/bit_curve.cpp src/files/character.cpp src/files/collision.cpp src/files/compiled_text.cpp src/files/expression.cpp src/files/expression_names.cpp src/files/film.cpp src/files/font.cpp src/files/game_files.cpp src/files/game_text.cpp src/files/level.cpp src/files/level_music.cpp src/files/links.cpp src/files/materials.cpp src/files/model.cpp src/files/model_cut.cpp src/files/part_file.cpp src/files/particles.cpp src/files/paths.cpp src/files/performance.cpp
@@ -95,7 +95,7 @@ if (VEXXED_GAME_CODE)
 endif ()
 
 enable_testing()
-foreach (test performance water_surface region_push sharp_words graphics_settings countdowns rumble ring_game tile_game generators posture level_name hit_flash picture_effects platforms tree_archive texture film font game_text model character animation level flying_camera follow_camera collision movement powers claw_fire ground_blast poles water frame_times view_area sound particles formula particle_world trail expression face mixer sound_player level_music vexx_sounds links link_runner level_effects level_links machines level_sounds screen_flash sky level_fog level_lights shadows input_script camera_path material_steps creatures creature_kinds hud_items pickups saved_games settings messages camera_shots sensors level_menus hub widgets text_iterator movie_picture movie_file movie_player movies sound_queue)
+foreach (test performance transitions water_surface region_push sharp_words graphics_settings countdowns rumble ring_game tile_game generators posture level_name hit_flash picture_effects platforms tree_archive texture film font game_text model character animation level flying_camera follow_camera collision movement powers claw_fire ground_blast poles water frame_times view_area sound particles formula particle_world trail expression face mixer sound_player level_music vexx_sounds links link_runner level_effects level_links machines level_sounds screen_flash sky level_fog level_lights shadows input_script camera_path material_steps creatures creature_kinds hud_items pickups saved_games settings messages camera_shots sensors level_menus hub widgets text_iterator movie_picture movie_file movie_player movies sound_queue)
   add_executable(${test}_test tests/${test}_test.cpp)
   vexxed_target(${test}_test)
   target_link_libraries(${test}_test PRIVATE vexxed_archive)

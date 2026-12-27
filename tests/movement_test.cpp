@@ -944,6 +944,8 @@ static void TestAnimator() {
   for (std::size_t i = 0; i < kClips; ++i)
     animations[i] = Made(static_cast<float>(i), 11);
   VexxSettings settings;
+  const auto value = [](const char* name, double number) { return vexxed::TextPart{name, "", {number}, {}}; };
+  settings.transitions = vexxed::Transitions::Read({"actor", "", {}, {{"deft", "", {}, {value("blnd", 4), value("time", 0.2)}}}}); // as in his file
   VexxAnimator animator;
   Vexx vexx;
   vexx.action = Vexx::Action::Idle;

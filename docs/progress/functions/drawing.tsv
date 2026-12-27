@@ -87,11 +87,11 @@ ported	216	CDynamicMeshBase::SetAnimationPair	SetAnimationPair__16CDynamicMeshBa
 ported	272	CDynamicMeshBase::SetAnimationPairDelta	SetAnimationPairDelta__16CDynamicMeshBaseFf	src/player/vexx_animator.cpp (walk, jog, run)
 partly	196	CDynamicMeshBase::GetTranslationMasks	GetTranslationMasks__16CDynamicMeshBaseFUiR7vector3R7vector3	only x and z can be taken out of the pose (`carried`), not the height or the separate keep masks
 ported	196	CDynamicMeshBase::EvaluateHotPoints	EvaluateHotPoints__16CDynamicMeshBaseFRC7matrix4PC7matrix4	PlaceOnBone in src/animation/pose.cpp
-partly	76	CDynamicMeshBase::GetBlendEval	GetBlendEval__16CDynamicMeshBaseCFQ25CMesh10eBlendType	port blends poses evenly; curves with slow start or end are missing
+ported	76	CDynamicMeshBase::GetBlendEval	GetBlendEval__16CDynamicMeshBaseCFQ25CMesh10eBlendType	animation/transitions.cpp; used by vexx_animator.cpp and main.cpp PoseCreatures
 small	4	CDynamicMeshBase::BlendEvalLinear	BlendEvalLinear__16CDynamicMeshBaseFf	
-partly	56	CDynamicMeshBase::BlendEvalAccel	BlendEvalAccel__16CDynamicMeshBaseFf	port blends poses evenly; curves with slow start or end are missing
-partly	44	CDynamicMeshBase::BlendEvalDecel	BlendEvalDecel__16CDynamicMeshBaseFf	port blends poses evenly; curves with slow start or end are missing
-partly	80	CDynamicMeshBase::BlendEvalSlowInOut	BlendEvalSlowInOut__16CDynamicMeshBaseFf	port blends poses evenly; curves with slow start or end are missing
+ported	56	CDynamicMeshBase::BlendEvalAccel	BlendEvalAccel__16CDynamicMeshBaseFf	animation/transitions.cpp; used by vexx_animator.cpp and main.cpp PoseCreatures
+ported	44	CDynamicMeshBase::BlendEvalDecel	BlendEvalDecel__16CDynamicMeshBaseFf	animation/transitions.cpp; used by vexx_animator.cpp and main.cpp PoseCreatures
+ported	80	CDynamicMeshBase::BlendEvalSlowInOut	BlendEvalSlowInOut__16CDynamicMeshBaseFf	animation/transitions.cpp; used by vexx_animator.cpp and main.cpp PoseCreatures
 ported	140	CDynamicMeshBase::InitializeBoneOverride	InitializeBoneOverride__16CDynamicMeshBaseCFiPFPC7matrix4PC7matrix4RC7vector3iPv_RC7matrix4Pvi	BoneChange in src/animation/pose.cpp
 small	20	CDynamicMeshBase::DeactivateOverrideBone	DeactivateOverrideBone__16CDynamicMeshBaseCFi	
 small	20	CDynamicMeshBase::ActivateOverrideBone	ActivateOverrideBone__16CDynamicMeshBaseCFi	
@@ -729,7 +729,7 @@ unneeded	76	Rendering::CBufferedLineSegmentVertexes::Render	Rendering::CBuffered
 unneeded	176	Rendering::CBufferedLineSegmentVertexes::Add	Add__Q29Rendering28CBufferedLineSegmentVertexesFfff5color	wire frames for developers
 unneeded	112	Rendering::RenderLines	RenderLines__9RenderingFiPC7vector3PC5colori	wire frames for developers
 # RenderOptimizer.cpp
-partly	528	CSquareRenderGrid::RenderProps	RenderProps__17CSquareRenderGridCFR7CCamera	only the view is tested (src/video/view_area.cpp); small things are also drawn from far away
+replaced	528	CSquareRenderGrid::RenderProps	RenderProps__17CSquareRenderGridCFR7CCamera	on purpose: the port draws everything at any distance, a PC has the time for it
 replaced	840	CSquareRenderGrids::CSquareRenderGrids	__ct__18CSquareRenderGridsFRC7vector3RC7vector3f	src/video/view_area.cpp
 generated	296	CRenderOptimizer::~CRenderOptimizer	__dt__16CRenderOptimizerFv	
 replaced	708	CRenderOptimizer::SetLevel	SetLevel__16CRenderOptimizerFP6CLevel	src/video/view_area.cpp
@@ -737,7 +737,7 @@ replaced	360	CRenderOptimizer::AddProp	AddProp__16CRenderOptimizerFR5CPropRPCv	s
 replaced	128	CSquareRenderGrids::GridForRadius	GridForRadius__18CSquareRenderGridsCFf	src/video/view_area.cpp
 small	20	CRenderOptimizer::CRenderOptimizer	__ct__16CRenderOptimizerFv	
 replaced	108	CRenderOptimizer::RemoveProp	RemoveProp__16CRenderOptimizerFR5CPropRPCv	src/video/view_area.cpp
-partly	112	CRenderOptimizer::RenderProps	RenderProps__16CRenderOptimizerCFR7CCamera	only the view is tested (src/video/view_area.cpp); small things are also drawn from far away
+replaced	112	CRenderOptimizer::RenderProps	RenderProps__16CRenderOptimizerCFR7CCamera	on purpose: the port draws everything at any distance, a PC has the time for it
 # ScreenFlash.cpp
 ported	292	CScreenFlash::Update	Update__12CScreenFlashFf	src/game/screen_flash.cpp
 ported	796	CScreenFlash::Render	Render__12CScreenFlashFv	src/game/screen_flash.cpp

@@ -92,6 +92,9 @@ static void TestKeep() {
   camera.Release(7);
   Wait(camera, {}, 5);
   CHECK(IsNear(camera.lookAt[0], 0) && IsNear(Flat(camera.eye), 4));
+  camera.Keep(8, {30, 0, 0}, false); // also from far away
+  Wait(camera, {}, 5);
+  CHECK(IsNear(camera.lookAt[0], 15, 0.1f));
 }
 
 static void TestStanding() {

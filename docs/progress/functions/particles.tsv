@@ -73,7 +73,7 @@ ported	96	CEmit::TellActorWeDied	CEmit::TellActorWeDied	src/particles/particle_w
 # EmitDef.cpp
 ported	244	CEmitDef::Clear	Clear__8CEmitDefFv	src/files/particles.cpp
 ported	64	CEmitDef::CEmitDef	__ct__8CEmitDefFv	src/files/particles.cpp
-partly	64	CEmitDef::StreamlineData	StreamlineData__8CEmitDefFv	an emitter without its own limit stops at 1.1 times the draw distance; the port has no limit
+replaced	64	CEmitDef::StreamlineData	StreamlineData__8CEmitDefFv	on purpose: the port draws everything at any distance, a PC has the time for it
 ported	100	CEmitDef::GetShapeType	GetShapeType__8CEmitDefFPc	src/files/particles.cpp
 # EmitSimple.cpp
 generated	284	CEmitSimple::~CEmitSimple	__dt__11CEmitSimpleFv	

@@ -106,6 +106,7 @@ void FollowCamera::FollowWishes(const Vector& target, bool isAtSurface) {
   constexpr float kNothing = 0.001f;
   std::erase_if(kept, [](const Kept& one) { return one.isEnding && one.weight < kNothing; });
   Vector pull{};
+  m_shared = {};
   int pulled = 0;
   for (Kept& one : kept) {
     constexpr float kSeen = 10, kFull = 0.4f * kSeen, kComing = 0.03f, kGoing = 0.1f;
@@ -115,6 +116,8 @@ void FollowCamera::FollowWishes(const Vector& target, bool isAtSurface) {
     if (one.isPulled) {
       pull = pull + way * (one.weight * 0.5f);
       ++pulled;
+    } else { // CalculateCurrentDefaultLookatPosition
+      m_shared = m_shared + way * (one.weight * 0.5f);
     }
   }
   if (pulled > 1)
@@ -184,7 +187,8 @@ void FollowCamera::Step(const SolidWorld& world, const Vector& target, const Vec
   m_verticalSpeed = velocity[1];
   m_lookBlend = Blend(m_lookBlend, lookBlend, 0.03f);
   const Vector ahead = m_ahead * (m_room / Wanted()); // close to him, it would look past him
-  m_look = {target[0] + ahead[0], Blend(m_look[1], target[1] + ahead[1] + m_lookOffset, m_lookBlend), target[2] + ahead[2]};
+  const Vector middle = target + m_shared + ahead;
+  m_look = {middle[0], Blend(m_look[1], middle[1] + m_lookOffset, m_lookBlend), middle[2]};
   // AdjustLookatToAvoidCameraFlip: things that pull the look never turn the camera around while he is still in front of it.
   const Vector looked = lookAt - eye, before = {looked[0], 0, looked[2]};
   const Vector wantedLook = m_look + m_pull;

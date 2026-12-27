@@ -420,6 +420,7 @@ std::optional<CreatureSettings> CreatureSettings::Read(const TextPart& actor, co
     }
   }
 
+  out.transitions = Transitions::Read(actor);
   for (const TextPart& mode : modes->parts) {
     const CreatureMode number = mode.name == "mode" ? FindCreatureMode(mode.text) : CreatureMode::None;
     if (number == CreatureMode::None)
@@ -434,7 +435,7 @@ std::optional<CreatureSettings> CreatureSettings::Read(const TextPart& actor, co
       };
       const float speed = get("scal", 1);
       const int play = static_cast<int>(get("play", 0)); // 0 again and again, 1 once, 3 once and backwards
-      out.clips[static_cast<std::size_t>(number)].push_back({FileName(file->text), speed > 0 ? speed : 1, play == 0, play == 3, std::max(get("freq", 100), 0.0f), 1, {}});
+      out.clips[static_cast<std::size_t>(number)].push_back({FileName(file->text), speed > 0 ? speed : 1, play == 0, play == 3, std::max(get("freq", 100), 0.0f), mode.text, 1, {}});
     }
   }
   return out;

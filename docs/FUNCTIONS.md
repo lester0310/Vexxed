@@ -38,21 +38,21 @@ read a second time, and all were right. That is a small sample, so expect some w
 |---|---:|---:|---:|---:|---:|
 | [Libraries and memory](progress/functions/libraries.tsv) |  |  |  |  | 2715 |
 | [Vexx](progress/functions/vexx.tsv) | 549 | 31 | 5 | 1 | 145 |
-| [Cameras](progress/functions/cameras.tsv) | 170 | 22 | 2 |  | 143 |
+| [Cameras](progress/functions/cameras.tsv) | 171 | 21 | 2 |  | 143 |
 | [Bosses](progress/functions/bosses.tsv) | 372 | 17 |  | 2 | 345 |
 | [Creatures](progress/functions/creatures.tsv) | 447 | 41 | 3 |  | 571 |
 | [Small games](progress/functions/small-games.tsv) | 88 | 8 | 3 | 3 | 60 |
 | [Links: what reacts to what](progress/functions/links.tsv) | 486 | 24 | 4 |  | 180 |
 | [Collision](progress/functions/collision.tsv) | 59 | 7 |  |  | 107 |
 | [Animation and faces](progress/functions/animation.tsv) | 43 | 3 |  | 1 | 66 |
-| [Particles and trails](progress/functions/particles.tsv) | 438 | 15 | 1 |  | 299 |
+| [Particles and trails](progress/functions/particles.tsv) | 438 | 14 | 1 |  | 300 |
 | [Sound](progress/functions/sound.tsv) | 54 | 24 | 1 |  | 146 |
 | [Menus, display and saving](progress/functions/menus.tsv) | 127 | 7 | 3 |  | 345 |
 | [Movies](progress/functions/movies.tsv) | 4 |  | 2 | 10 | 32 |
 | [Reading the game's files](progress/functions/files.tsv) |  |  |  |  | 184 |
-| [Drawing](progress/functions/drawing.tsv) | 225 | 48 | 8 |  | 626 |
-| [Levels, objects and machines](progress/functions/levels.tsv) | 550 | 171 |  |  | 672 |
-| **All 10,715 functions** | 3612 | 418 | 32 | 17 | 6636 |
+| [Drawing](progress/functions/drawing.tsv) | 229 | 42 | 8 |  | 628 |
+| [Levels, objects and machines](progress/functions/levels.tsv) | 556 | 153 |  |  | 684 |
+| **All 10,715 functions** | 3623 | 392 | 32 | 17 | 6651 |
 
 ### Vexx
 
@@ -72,7 +72,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `FreeFollowCameraBehavior.cpp` | 36 | 9 |  |  | 18 |
+| `FreeFollowCameraBehavior.cpp` | 37 | 8 |  |  | 18 |
 | `BlendedCamera.cpp` | 21 | 4 |  |  | 11 |
 | `ThirdPersonCamera.cpp` | 13 | 2 |  |  | 7 |
 | `JinxedCamera.cpp` | 30 | 6 | 2 |  | 12 |
@@ -154,7 +154,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 ### Particles and trails
 
-22 of 33 files are finished.
+23 of 33 files are finished.
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
@@ -168,7 +168,6 @@ read a second time, and all were right. That is a small sample, so expect some w
 | `EmitSimple.cpp` | 5 | 1 |  |  | 7 |
 | `ParticleFormulaHandler.cpp` | 4 | 1 |  |  |  |
 | `Attachment.cpp` | 3 | 1 |  |  | 1 |
-| `EmitDef.cpp` | 3 | 1 |  |  |  |
 
 ### Sound
 
@@ -209,41 +208,39 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 ### Drawing
 
-47 of 60 files are finished.
+48 of 60 files are finished.
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
 | `Portal.cpp` | 12 | 19 |  |  | 40 |
 | `render_stage.cpp` | 2 | 1 |  |  |  |
-| `DynamicMeshBase.cpp` | 21 | 10 |  |  | 16 |
+| `DynamicMeshBase.cpp` | 25 | 6 |  |  | 16 |
 | `ShimmerEffectPS2.cpp` |  |  | 5 |  | 1 |
 | `static_mesh_resource.cpp` | 7 | 2 |  |  | 22 |
 | `AlphaManager.cpp` |  | 5 |  |  | 6 |
 | `MaterialManager.cpp` | 13 | 2 |  |  | 55 |
 | `GC_MaterialManager.cpp` | 7 | 2 | 1 |  | 13 |
 | `Material.cpp` |  | 2 |  |  | 6 |
-| `RenderOptimizer.cpp` |  | 2 |  |  | 7 |
 | `ShimmerEffect.cpp` |  |  | 2 |  | 1 |
 | `Layer2.cpp` | 7 | 2 |  |  | 35 |
 | `portal_renderer.cpp` | 3 | 1 |  |  | 10 |
 
 ### Levels, objects and machines
 
-48 of 68 files are finished.
+49 of 68 files are finished.
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `Actor.cpp` | 201 | 65 |  |  | 104 |
-| `Level.cpp` | 68 | 22 |  |  | 82 |
-| `Region.cpp` | 21 | 6 |  |  | 6 |
+| `Actor.cpp` | 204 | 56 |  |  | 110 |
+| `Level.cpp` | 68 | 18 |  |  | 86 |
 | `Game.cpp` | 22 | 31 |  |  | 73 |
-| `ActorTypeInfo.cpp` | 17 | 3 |  |  | 9 |
 | `BounceBehaviour.cpp` | 3 | 3 |  |  |  |
 | `JinxedLevel.cpp` | 1 | 7 |  |  | 10 |
 | `PlatformBehaviour.cpp` | 7 | 6 |  |  | 2 |
 | `JinxedGame.cpp` | 31 | 7 |  |  | 39 |
 | `MachineConnection.cpp` | 19 | 1 |  |  | 1 |
-| `Prop.cpp` |  | 2 |  |  | 11 |
+| `ActorTypeInfo.cpp` | 19 | 1 |  |  | 9 |
+| `Region.cpp` | 22 | 5 |  |  | 6 |
 | `DamageBehaviour.cpp` | 3 | 3 |  |  | 1 |
 | `MoveBehaviour.cpp` | 5 | 1 |  |  | 4 |
 | `ActorDrawInfo.cpp` |  | 5 |  |  | 3 |

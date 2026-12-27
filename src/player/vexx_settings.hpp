@@ -2,6 +2,7 @@
 // data\actors\jinx\jinx.atr.
 #pragma once
 
+#include "animation/transitions.hpp"
 #include "files/compiled_text.hpp"
 #include "files/expression_names.hpp"
 #include "files/vector.hpp"
@@ -179,6 +180,7 @@ struct VexxSettings {
     bool turnsHead = false; // he may look at things while it plays
   };
   std::array<Animation, kClips> clips;
+  Transitions transitions; // from one animation to the next
   Animation& Get(Clip clip) { return clips[static_cast<std::size_t>(clip)]; }
   const Animation& Get(Clip clip) const { return clips[static_cast<std::size_t>(clip)]; }
 

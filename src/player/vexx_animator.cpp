@@ -1,6 +1,7 @@
 #include "vexx_animator.hpp"
 
 #include "animation/pose.hpp"
+#include "player/vexx_modes.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -32,6 +33,16 @@ Walk ChooseWalk(const VexxSettings& settings, float speed) {
   return {Clip::Run, Clip::Run, 0, settings.Get(Clip::Run).speed};
 }
 
+// The original has a mode for each of these speeds, the port only one.
+std::string_view WalkName(const Walk& walk) {
+  switch (walk.amount < 0.5f ? walk.slow : walk.fast) {
+  case Clip::Sneak: return "sneak";
+  case Clip::Walk: return "walk";
+  case Clip::Jog: return "jog";
+  default: return "run";
+  }
+}
+
 bool PlaysOnce(Clip clip) {
   return clip == Clip::LandLight || clip == Clip::LandHard || clip == Clip::LandSplat || clip == Clip::WallJump ||
          clip == Clip::LedgeCatch || clip == Clip::PullUp || clip == Clip::LeapUpStart || clip == Clip::LeapUpCatch ||
@@ -39,13 +50,6 @@ bool PlaysOnce(Clip clip) {
          clip == Clip::PoleOnto || clip == Clip::PoleLand || clip == Clip::LeapToShore || (clip >= Clip::Drown && !(clip >= Clip::WallSneak && clip <= Clip::WallSneakRight) && !(clip >= Clip::LookOver && clip <= Clip::CarryFall) && clip != Clip::DieInAir && clip != Clip::SlideLeanLeft && clip != Clip::SlideLeanRight) ||
          (clip >= Clip::Slash1 && clip <= Clip::DiveLand && clip != Clip::ChargeHold && clip != Clip::Dive);
 }
-
-bool IsAtLedge(Clip clip) {
-  return clip == Clip::LedgeCatch || clip == Clip::LedgeHang || clip == Clip::ShimmyLeft || clip == Clip::ShimmyRight;
-}
-
-// The modes in which he climbs walls or moves along bars come one after another.
-bool IsClimbing(Clip clip) { return clip >= Clip::ClimbIdle && clip <= Clip::BarHangRight; }
 
 // The bones of his arms
 constexpr Arm kArms[2] = {{29, 30, 31, 32, 34, -1}, {16, 17, 18, 19, 21, 1}};
@@ -80,17 +84,20 @@ const std::vector<Animation::Key>& VexxAnimator::Update(const Animations& animat
     // From UpdateWalkAnimPair: he begins to walk slowly, but continues quickly after a fall.
     const bool fromAir = m_clip == Clip::Fall || m_clip == Clip::Panic;
     const bool isSlow = (clip == Clip::Run && !fromAir) || (clip == Clip::Crouch && m_clip == Clip::CrouchedSkid);
-    const bool isAtOnce = m_clip == Clip::Count || (clip == Clip::WallJump && m_clip == Clip::WallGrab);
-    const bool staysOn = (IsAtLedge(clip) && IsAtLedge(m_clip)) || (IsClimbing(clip) && IsClimbing(m_clip));
-    m_blendTime = isAtOnce ? 0 : clip == Clip::WallGrab ? 0.0667f : isSlow ? 0.5f : staysOn ? 0.1667f : 0.2f;
+    const std::string_view mode = clip == Clip::Run ? WalkName(ChooseWalk(settings, vexx.averageSpeed)) : ModeName(vexx.action);
+    m_transition = m_clip == Clip::Count ? Transition{} : settings.transitions.Between(m_mode, mode);
+    if (isSlow && m_transition.curve != Transition::Curve::AtOnce)
+      m_transition.seconds = 0.5f;
     m_blended = 0;
     m_old = m_pose;
     m_clip = clip;
     m_time = vexx.ClipStart();
     m_lastFoot = kNoFoot;
   }
+  m_mode = ModeName(vexx.action);
   if (clip == Clip::Run) {
     const Walk walk = ChooseWalk(settings, vexx.averageSpeed);
+    m_mode = WalkName(walk);
     const Animation &slow = get(walk.slow), &fast = get(walk.fast);
     const float length = slow.Length() + walk.amount * (fast.Length() - slow.Length());
     // Both animations are at the same part of the step.
@@ -141,8 +148,8 @@ const std::vector<Animation::Key>& VexxAnimator::Update(const Animations& animat
     m_hold[side] = holds ? std::clamp(m_hold[side] + ((*holds)[side].isHolding ? change : -change), 0.0f, 1.0f) : 0;
   }
   m_blended += seconds;
-  if (m_blended < m_blendTime && !m_old.empty())
-    m_pose = BlendPoses(m_old, m_pose, m_blended / m_blendTime);
+  if (!m_transition.IsOver(m_blended) && !m_old.empty())
+    m_pose = BlendPoses(m_old, m_pose, m_transition.Amount(m_blended));
   return m_pose;
 }
 

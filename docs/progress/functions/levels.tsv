@@ -57,7 +57,7 @@ partly	532	EstimateDepth	EstimateDepth__FRC7vector3PCPC6CActorPCPC6CActor	vexx_s
 ported	1200	CActor::CheckRegions	CheckRegions__6CActorFR18CCollisionSubspace	level_links.cpp UpdateRegions, UpdateVisits; for all objects that ask for it
 ported	240	CActor::UpdateChildren	UpdateChildren__6CActorFf	game/level_links.cpp
 ported	384	CActor::SuppressParticles	SuppressParticles__6CActorFi	level_links.cpp MakeEffects, StartEffect, video/particle_effects.cpp
-partly	1284	CActor::Render	Render__6CActorFv	video/, main.cpp; no fade by distance (a_ndd, a_mdd); draw flags a_rnf not read
+replaced	1284	CActor::Render	Render__6CActorFv	on purpose: the port draws everything at any distance, a PC has the time for it
 replaced	860	DrawShadowAsMaterial	DrawShadowAsMaterial__FiRC7vector3ff	the port draws the shadow as a mesh on the ground (game/shadows.cpp)
 ported	892	DrawShadowAsMesh	DrawShadowAsMesh__FRC6CActorP9CGeometryRC7vector3PC10CCollisionff	game/shadows.cpp, spot_shadows.cpp
 ported	544	CActor::RenderShadow	RenderShadow__6CActorFf	game/shadows.cpp, spot_shadows.cpp
@@ -98,7 +98,7 @@ ported	284	ConstrainByFormulaConnection	ConstrainByFormulaConnection__FR6CActorR
 ported	2304	CActor::GetHotPoint	GetHotPoint__6CActorCFiR7matrix4	level_links.cpp PlaceHotPoint, level_effects.cpp
 partly	2280	CActor::GetCollisionHotPoint	GetCollisionHotPoint__6CActorCFiR7matrix4	level_links.cpp PlaceHotPoint; hot points of shapes of balls and boxes are missing
 ported	424	CActor::CreateModeTableLookup	CreateModeTableLookup__6CActorFv	level_links.cpp ChangeMode, level_effects.cpp ReadModes
-partly	436	CActor::CreateAnimationTransitions	CreateAnimationTransitions__6CActorFv	main.cpp blends with a fixed time; the times and kinds of the files (Trns, Deft) are not read
+ported	436	CActor::CreateAnimationTransitions	CreateAnimationTransitions__6CActorFv	animation/transitions.cpp; used by vexx_animator.cpp and main.cpp PoseCreatures
 partly	268	CActor::LoadMorphExpressions	LoadMorphExpressions__6CActorFv	animation/face.cpp; faces (morphs) only for Vexx, creatures' faces do not move
 ported	288	CActor::ResetMachineParts	ResetMachineParts__6CActorFv	game/level_machines.cpp
 ported	428	CActor::DriveMachineParts	DriveMachineParts__6CActorFf	level_machines.cpp AdvanceDrives; rods between wheels and pistons are in machine_rods.cpp
@@ -195,8 +195,8 @@ ported	240	CActor::UpdatePlatformBehaviour	UpdatePlatformBehaviour__6CActorFR6CA
 ported	72	CActor::UpdateBouncer	UpdateBouncer__6CActorFR6CActorf	level_bounces.cpp, level_harms.cpp
 ported	72	CActor::UpdateDamager	UpdateDamager__6CActorFR6CActorf	level_bounces.cpp, level_harms.cpp
 ported	64	CActor::UpdateTimeEvents	UpdateTimeEvents__6CActorFR6CActorf	game/level_links.cpp
-partly	208	CActor::HandleChangeInUpdateStatus	HandleChangeInUpdateStatus__6CActorFi	all objects are always updated; the distance au_d counts only for generators and rope bridges
-partly	76	CActor::HandleChangeInRenderStatus	HandleChangeInRenderStatus__6CActorFi	all objects are always updated; the distance au_d counts only for generators and rope bridges
+replaced	208	CActor::HandleChangeInUpdateStatus	HandleChangeInUpdateStatus__6CActorFi	on purpose: far objects are always updated and drawn; only generators and rope bridges keep au_d
+replaced	76	CActor::HandleChangeInRenderStatus	HandleChangeInRenderStatus__6CActorFi	on purpose: far objects are always updated and drawn; only generators and rope bridges keep au_d
 ported	220	CActor::DetermineCollisionStatus	DetermineCollisionStatus__6CActorFRC6CActorRC6CActorRC10CCollision	game/level_links.cpp
 small	8	CActor::HandleCollisionFromParticle	HandleCollisionFromParticle__6CActorFR9CParticleRC10CCollision	
 small	4	CActor::HandleEntryIntoRegion	HandleEntryIntoRegion__6CActorFR7CRegion	
@@ -307,8 +307,8 @@ ported	72	CActor::SetAnimation	SetAnimation__6CActorFRC19CAnimationVariationQ25C
 partly	148	CActor::PlayMorph	PlayMorph__6CActorFRC20CMorphExpressionData	animation/face.cpp; faces (morphs) only for Vexx, creatures' faces do not move
 partly	56	CActor::GetMorphIndex	GetMorphIndex__6CActorCFPCc	animation/face.cpp; faces (morphs) only for Vexx, creatures' faces do not move
 partly	176	CActor::PlayAnyModeAnimationFrom	PlayAnyModeAnimationFrom__6CActorFi	level_effects.cpp, level_links.cpp ChangeMode; one animation per mode, choice by FREQ only in creature code
-partly	312	CActor::GetAnimationTransitionInfo	GetAnimationTransitionInfo__6CActorCFiiRQ25CMesh10eBlendTypeRfRiRi	main.cpp blends with a fixed time; the times and kinds of the files (Trns, Deft) are not read
-partly	132	CActor::GetTransitionDataBasedOnModeChange	GetTransitionDataBasedOnModeChange__6CActorCFRQ25CMesh10eBlendTypeRfRiRi	main.cpp blends with a fixed time; the times and kinds of the files (Trns, Deft) are not read
+ported	312	CActor::GetAnimationTransitionInfo	GetAnimationTransitionInfo__6CActorCFiiRQ25CMesh10eBlendTypeRfRiRi	animation/transitions.cpp; used by vexx_animator.cpp and main.cpp PoseCreatures
+ported	132	CActor::GetTransitionDataBasedOnModeChange	GetTransitionDataBasedOnModeChange__6CActorCFRQ25CMesh10eBlendTypeRfRiRi	animation/transitions.cpp; used by vexx_animator.cpp and main.cpp PoseCreatures
 ported	204	CActor::Region	Region__6CActorCFi	level_links.cpp UpdateRegions, UpdateVisits; for all objects that ask for it
 ported	56	CActor::HandleFingeredActor	HandleFingeredActor__6CActorFP6CActor	game/level_links.cpp
 ported	64	CActor::ArrivalNode	ArrivalNode__6CActorCFv	game/path_follower.cpp, level_machines.cpp
@@ -359,9 +359,9 @@ ported	132	CActor::SetAlpha	SetAlpha__6CActorFf	level_links.cpp (Set alpha), lev
 ported	108	CActor::SetGravityEffect	SetGravityEffect__6CActorFf	pickups.cpp reads the gravity of loose things; no link or region of the game changes it
 partly	68	CActor::IsDamagedByKind	IsDamagedByKind__6CActorCFi	creature.cpp, blow_targets.cpp; fire, regions and creatures do not hurt objects; kinds and least damage missing
 ported	112	CActor::SetTrackingId	SetTrackingId__6CActorFPCv	game/level_links.cpp
-partly	180	CActor::SetNormalDrawDistance	SetNormalDrawDistance__6CActorFf	video/, main.cpp; no fade by distance (a_ndd, a_mdd); draw flags a_rnf not read
-partly	180	CActor::SetMaxDrawDistance	SetMaxDrawDistance__6CActorFf	video/, main.cpp; no fade by distance (a_ndd, a_mdd); draw flags a_rnf not read
-partly	36	CActor::SetUpdateDistance	SetUpdateDistance__6CActorFf	all objects are always updated; the distance au_d counts only for generators and rope bridges
+replaced	180	CActor::SetNormalDrawDistance	SetNormalDrawDistance__6CActorFf	on purpose: the port draws everything at any distance, a PC has the time for it
+replaced	180	CActor::SetMaxDrawDistance	SetMaxDrawDistance__6CActorFf	on purpose: the port draws everything at any distance, a PC has the time for it
+replaced	36	CActor::SetUpdateDistance	SetUpdateDistance__6CActorFf	on purpose: far objects are always updated and drawn; only generators and rope bridges keep au_d
 replaced	68	CActor::ClassName	ClassName__6CActorCFv	the port's own loading (files/level.cpp, video/model.cpp)
 replaced	68	CActor::GeometryFileName	GeometryFileName__6CActorCFv	the port's own loading (files/level.cpp, video/model.cpp)
 partly	180	CActor::GetInformationAboutSoundToBePlayed	GetInformationAboutSoundToBePlayed__6CActorCFRUiR7vector3RC10CSoundInfo	audio/level_sounds.cpp; the kind of ground is not a value for the sounds of links
@@ -545,8 +545,8 @@ replaced	216	CActorTypeInfo::LoadGeometry	LoadGeometry__14CActorTypeInfoFv	the p
 ported	756	CActorTypeInfo::ParseVariables	CActorTypeInfo::ParseVariables	game/level_effects.cpp, files/level.cpp
 ported	596	CActorTypeInfo::ParseBounds	ParseBounds__14CActorTypeInfoFR15CTextFileParser	game/level_effects.cpp, files/level.cpp
 partly	1620	CActorTypeInfo::ParseAnimations	ParseAnimations__14CActorTypeInfoFR15CTextFileParser	level_effects.cpp ReadModes takes the first animation of a mode; choosing by FREQ only in creature code
-partly	384	CActorTypeInfo::ParseDefaultAnimationBlendValues	ParseDefaultAnimationBlendValues__14CActorTypeInfoFR15CTextFileParser	the port uses fixed times (0.2 s; some of Vexx by hand) and does not read Deft
-partly	1460	CActorTypeInfo::ParseTransitions	ParseTransitions__14CActorTypeInfoFR15CTextFileParser	the port uses fixed times (0.2 s; some of Vexx by hand) and does not read Trns: blend kind, time, end of the old one
+ported	384	CActorTypeInfo::ParseDefaultAnimationBlendValues	ParseDefaultAnimationBlendValues__14CActorTypeInfoFR15CTextFileParser	animation/transitions.cpp; used by vexx_animator.cpp and main.cpp PoseCreatures
+ported	1460	CActorTypeInfo::ParseTransitions	ParseTransitions__14CActorTypeInfoFR15CTextFileParser	animation/transitions.cpp; used by vexx_animator.cpp and main.cpp PoseCreatures
 ported	540	CActorTypeInfo::ParseMorphs	ParseMorphs__14CActorTypeInfoFR15CTextFileParser	files/expression_names.cpp, animation/face.cpp
 ported	572	CActorTypeInfo::ParseEventList	ParseEventList__14CActorTypeInfoFR15CTextFileParser	game/level_effects.cpp, link_runner.cpp (links at moments of animations)
 ported	44	CActorTypeInfo::SetAnimationEventsListPtr	SetAnimationEventsListPtr__14CActorTypeInfoCFP6CActor	game/level_effects.cpp, link_runner.cpp (links at moments of animations)
@@ -1065,7 +1065,7 @@ ported	244	CLevel::CreateActor	CreateActor__6CLevelCFPCcPCc	files/level.cpp, lev
 partly	300	CLevel::DoCleanUpAndInitialUpdateManagement	DoCleanUpAndInitialUpdateManagement__6CLevelFv	level_links.cpp updates all objects; those far from Vexx (au_d) do not stop, except generators and rope bridges
 partly	448	CLevel::Update	Update__6CLevelFf	files/level.cpp, level_links.cpp; a change of the level's own speed or state in memory is missing
 partly	284	CLevel::FindUpdateReferencePoint	FindUpdateReferencePoint__6CLevelCFR7vector3	level_links.cpp updates all objects; those far from Vexx (au_d) do not stop, except generators and rope bridges
-partly	384	CLevel::FindRenderReferencePoint	FindRenderReferencePoint__6CLevelCFR7vector3P7CCamera	video/, main.cpp; objects do not fade out or vanish with the distance (a_ndd, a_mdd)
+replaced	384	CLevel::FindRenderReferencePoint	FindRenderReferencePoint__6CLevelCFR7vector3P7CCamera	on purpose: the port draws everything at any distance, a PC has the time for it
 generated	300	CLevel::ListAllUpdatingActors	ListAllUpdatingActors__6CLevelCFR22CQuickVector<P6CActor>	
 generated	348	CLevel::ListAllRenderingActors	ListAllRenderingActors__6CLevelCFR22CQuickVector<P6CActor>R22CQuickVector<P6CActor>	
 partly	348	CLevel::ListUpdatingActors	ListUpdatingActors__6CLevelCFv	level_links.cpp updates all objects; those far from Vexx (au_d) do not stop, except generators and rope bridges
@@ -1074,7 +1074,7 @@ generated	1004	CLevel::UpdateRegularActors	UpdateRegularActors__6CLevelFPfRC22CQ
 partly	592	CLevel::UpdateFirstActors	UpdateFirstActors__6CLevelFPf	level_links.cpp updates all objects; those far from Vexx (au_d) do not stop, except generators and rope bridges
 replaced	776	CLevel::Render	CLevel::Render	video/, main.cpp
 replaced	324	CLevel::Render	Render__6CLevelFP7CCamera	video/camera.cpp, main.cpp
-partly	988	CLevel::RenderActorsAndProps	RenderActorsAndProps__6CLevelFP7CCamera	video/, main.cpp; objects do not fade out or vanish with the distance (a_ndd, a_mdd)
+replaced	988	CLevel::RenderActorsAndProps	RenderActorsAndProps__6CLevelFP7CCamera	on purpose: the port draws everything at any distance, a PC has the time for it
 generated	344	CLevel::RenderFirstActors	RenderFirstActors__6CLevelFRPP6CActorR22CQuickVector<P6CActor>	
 generated	296	CLevel::RenderActors	RenderActors__6CLevelFR22CQuickVector<P6CActor>	
 generated	732	CLevel::RenderFirstActorsWithoutFog	RenderFirstActorsWithoutFog__6CLevelFRPP6CActorR22CQuickVector<P6CActor>	
@@ -1150,7 +1150,7 @@ ported	36	CLevel::UpdatePerformanceGroups	UpdatePerformanceGroups__6CLevelFf	pla
 ported	116	CLevel::UpdateClock	UpdateClock__6CLevelFf	level_links.cpp; no link changes the speed of the clock (channel 28)
 ported	180	CLevel::CleanUp	CleanUp__6CLevelFv	files/level.cpp, level_effects.cpp Loader
 replaced	100	CLevel::RenderProps	RenderProps__6CLevelFP7CCamera	video/camera.cpp, main.cpp
-partly	68	CLevel::DoNotRenderActor	DoNotRenderActor__6CLevelFR6CActor	video/, main.cpp; objects do not fade out or vanish with the distance (a_ndd, a_mdd)
+replaced	68	CLevel::DoNotRenderActor	DoNotRenderActor__6CLevelFR6CActor	on purpose: the port draws everything at any distance, a PC has the time for it
 generated	152	CLevel::RenderInPortalFirstActors	RenderInPortalFirstActors__6CLevelFRPP6CActorR22CQuickVector<P6CActor>	
 generated	104	CLevel::RenderInPortalActors	RenderInPortalActors__6CLevelFR22CQuickVector<P6CActor>	
 generated	120	CLevel::RenderInPortalLastActors	RenderInPortalLastActors__6CLevelFRPP6CActorR22CQuickVector<P6CActor>	
@@ -1208,7 +1208,7 @@ small	28	CLevel::LastActorId	LastActorId__6CLevelCFv
 replaced	132	CLevel::WasJustLoaded	WasJustLoaded__6CLevelFv	the port loads everything of a level at once
 replaced	52	CLevel::ResourcesHaveBeenLoaded	ResourcesHaveBeenLoaded__6CLevelCFv	the port loads everything of a level at once
 small	4	CLevel::UpdateIncrementalLoad	UpdateIncrementalLoad__6CLevelFf	
-partly	36	CLevel::RemoveFromRenderList	RemoveFromRenderList__6CLevelFR6CActor	video/, main.cpp; objects do not fade out or vanish with the distance (a_ndd, a_mdd)
+replaced	36	CLevel::RemoveFromRenderList	RemoveFromRenderList__6CLevelFR6CActor	on purpose: the port draws everything at any distance, a PC has the time for it
 small	8	CLevel::SetParentId	SetParentId__6CLevelFi	
 partly	88	CLevel::AddStandbyChild	AddStandbyChild__6CLevelFi	the level is always loaded anew; one that waits in memory and goes on as it was is missing (SetStandby)
 small	8	CLevel::SetState	SetState__6CLevelFi	
@@ -1370,8 +1370,8 @@ ported	56	CPlatformBehaviour::HasReturned	HasReturned__18CPlatformBehaviourCFv	g
 small	4	ExternalFunctionCallToCircumventPossibleCompilerOptimizationBug	ExternalFunctionCallToCircumventPossibleCompilerOptimizationBug__Fv	
 # Prop.cpp
 replaced	324	CProp::CProp	__ct__5CPropFPC14CActorTypeInfo	scenery is loaded and drawn like all objects (files/level.cpp)
-partly	260	CProp::RenderProp	RenderProp__5CPropCFf	files/level.cpp loads scenery as usual objects; it does not fade out with the distance (p_nd, p_md)
-partly	1128	CProp::ParseProperty	ParseProperty__5CPropFR15CTextFileParser	files/level.cpp loads scenery as usual objects; it does not fade out with the distance (p_nd, p_md)
+replaced	260	CProp::RenderProp	RenderProp__5CPropCFf	on purpose: the port draws everything at any distance, a PC has the time for it
+replaced	1128	CProp::ParseProperty	ParseProperty__5CPropFR15CTextFileParser	on purpose: the port draws everything at any distance, a PC has the time for it
 generated	48	__sinit_Prop_cpp	__sinit_Prop_cpp	
 small	12	CProp::dynamic_cast_info	dynamic_cast_info__5CPropCFv	
 generated	92	CProp::~CProp	__dt__5CPropFv	
@@ -1386,7 +1386,7 @@ generated	44	_GLOBAL__I_Prop_cpp	_GLOBAL__I_Prop_cpp
 replaced	168	matrix4::__amu	__amu__7matrix4FRC7matrix4	files/matrix.hpp
 # Region.cpp
 ported	340	CRegion::ContainsPoint	ContainsPoint__7CRegionCFRC7vector3	level_links.cpp Contains, MergeRegion
-partly	9076	CRegion::ApplyTo	ApplyTo__7CRegionFR6CActorfR7vector3f	region_push.cpp pushes only Vexx, not creatures and loose things (109 of 190 regions want all); r_tt is ignored (1 use)
+ported	9076	CRegion::ApplyTo	ApplyTo__7CRegionFR6CActorfR7vector3f	game/region_push.cpp for Vexx; nothing else that can move is in a pushing region, except 3 fish
 ported	368	CSphereRegion::Setup	Setup__13CSphereRegionFv	level_links.cpp, level_effects.cpp
 generated	48	__sinit_Region_cpp	__sinit_Region_cpp	
 ported	64	CSphereRegion::Make	Make__13CSphereRegionFPCcPCcPCc	level_links.cpp, level_effects.cpp

@@ -170,7 +170,7 @@ partly	2548	CFreeFollowCameraBehavior::DoNextPosition	DoNextPosition__25CFreeFol
 partly	544	CFreeFollowCameraBehavior::AdjustMovementForOccludingGeometry	AdjustMovementForOccludingGeometry__25CFreeFollowCameraBehaviorF7vector3	port has its own rule (StayInFrontOfWalls): original corrects the movement so that he stays seen
 ported	504	CFreeFollowCameraBehavior::UpdateLookatYBlend	UpdateLookatYBlend__25CFreeFollowCameraBehaviorFf	src/video/follow_camera.cpp
 unneeded	636	CFreeFollowCameraBehavior::AverageNonAttenuatedActorsToFollow	AverageNonAttenuatedActorsToFollow__25CFreeFollowCameraBehaviorFv	only when the camera follows nobody; in the port it always follows Vexx, or a scene directs it
-partly	752	CFreeFollowCameraBehavior::CalculateCurrentDefaultLookatPosition	CalculateCurrentDefaultLookatPosition__25CFreeFollowCameraBehaviorFv	things kept in view with tgta 0 do not pull the look-at point halfway to them: 84 of 93 uses, all WraithHearts
+ported	752	CFreeFollowCameraBehavior::CalculateCurrentDefaultLookatPosition	CalculateCurrentDefaultLookatPosition__25CFreeFollowCameraBehaviorFv	follow_camera.cpp FollowWishes and Update
 partly	384	CFreeFollowCameraBehavior::HandleCollisionToActor	HandleCollisionToActor__25CFreeFollowCameraBehaviorFR6CActorR10CCollisionR18CCollisionResponse	camera stops in front of walls; no sliding along them
 ported	844	CFreeFollowCameraBehavior::UpdateYawSpeed	UpdateYawSpeed__25CFreeFollowCameraBehaviorFff	video/follow_camera.cpp (Step, TurnToWanted)
 partly	2288	CFreeFollowCameraBehavior::Update	Update__25CFreeFollowCameraBehaviorFf	follow_camera.cpp, with the guard against a flip; missing: the time of being hidden and the flight out of it

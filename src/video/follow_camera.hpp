@@ -125,6 +125,7 @@ private:
   Wishes m_wishes;
   Distances m_distances = kDistances; // now: it goes to the wishes little by little
   float m_margin = 0, m_middle = 1;   // the same; `m_middle`: how high above the target
+  Vector m_shared{};            // from him to the middle between him and what counts as much as he: a heart that he takes
   Vector m_look{}, m_pull{};    // where it would look without kept objects, and what they add
   float m_pullWeight = 0, m_extra = 0; // `m_extra`: how much farther away it is because of them
   std::optional<Rift> m_rift;   // that it still has to go through
