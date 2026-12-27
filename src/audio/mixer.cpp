@@ -50,6 +50,8 @@ Mixer::Gains Mixer::FindGains(float volume, float balance, bool isStereo) {
 Mixer::Mixer(std::uint32_t rate) : m_rate(std::max(rate, 1u)), m_queue(m_rate) {
   for (auto& volume : m_volumes)
     volume.store(1, std::memory_order_relaxed);
+  for (auto& volume : m_levelVolumes)
+    volume.store(1, std::memory_order_relaxed);
   m_volumesNow.fill(1);
 }
 
@@ -150,6 +152,10 @@ void Mixer::SetPitch(Voice voice, float pitch) {
 
 void Mixer::SetVolume(SoundInfo::Category category, float volume) {
   m_volumes[std::min(static_cast<std::size_t>(category), kCategories - 1)].store(Valid(volume, 0, 1, 1), std::memory_order_relaxed);
+}
+void Mixer::SetLevelVolume(std::size_t category, float volume) {
+  if (category < kCategories)
+    m_levelVolumes[category].store(Valid(volume, 0, 1, 1), std::memory_order_relaxed);
 }
 void Mixer::SetVolume(float volume) { m_volume.store(Valid(volume, 0, 1, 1), std::memory_order_relaxed); }
 
@@ -265,7 +271,7 @@ void Mixer::Mix(float* out, std::size_t frames) noexcept {
     const bool isPaused = (m_isPaused.load(std::memory_order_relaxed) || m_isHushed.load(std::memory_order_relaxed));
     m_volumeNow = Approach(m_volumeNow, isPaused ? 0 : m_volume.load(std::memory_order_relaxed), part);
     for (std::size_t i = 0; i < kCategories; ++i)
-      m_volumesNow[i] = Approach(m_volumesNow[i], m_volumes[i].load(std::memory_order_relaxed), part);
+      m_volumesNow[i] = Approach(m_volumesNow[i], m_volumes[i].load(std::memory_order_relaxed) * m_levelVolumes[i].load(std::memory_order_relaxed), part);
     const bool isStill = isPaused && m_volumeNow == 0;
     for (Slot& slot : m_slots) {
       if (!slot.isPlaying.load(std::memory_order_acquire))

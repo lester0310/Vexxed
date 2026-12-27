@@ -434,7 +434,7 @@ ported	1360	CFocusLinkEvent::Apply	Apply__15CFocusLinkEventCFP6CActorP6CActorP6C
 partly	316	CLinkEventToMove::Apply	Apply__16CLinkEventToMoveCFP6CActorP6CActorP6CActor	level_machines.cpp: the owner of an object (4, 5) is never found
 partly	1636	CVelocityLinkEvent::Apply	Apply__18CVelocityLinkEventCFP6CActorP6CActorP6CActor	creature_things.cpp Throw: only what a creature holds flies to Vexx; `Do`, `S`, the kinds and other goals are ignored
 unneeded	276	CLinkEventToChangeFog::Apply	Apply__21CLinkEventToChangeFogCFP6CActorP6CActorP6CActor	no level uses it (docs/notes/links.md)
-partly	372	CLinkEventToProcessSound::Apply	Apply__24CLinkEventToProcessSoundCFP6CActorP6CActorP6CActor	main.cpp SetVolumes does it for the options only, not for other links
+ported	372	CLinkEventToProcessSound::Apply	Apply__24CLinkEventToProcessSoundCFP6CActorP6CActorP6CActor	game/level_links.cpp Happen; audio/mixer.cpp SetLevelVolume; main.cpp SetVolumes for the options
 ported	348	CLinkEventToChangeKeySequence::Apply	Apply__29CLinkEventToChangeKeySequenceCFP6CActorP6CActorP6CActor	src/game/key_lock.cpp
 partly	360	CVideoStreamLinkEvent::Apply	Apply__21CVideoStreamLinkEventCFP6CActorP6CActorP6CActor	level_menus.cpp, menus.cpp: begins and stops a film; no pause (2) and going on
 ported	368	CCalculatorLinkEvent::Apply	Apply__20CCalculatorLinkEventCFP6CActorP6CActorP6CActor	src/game/level_menus.cpp

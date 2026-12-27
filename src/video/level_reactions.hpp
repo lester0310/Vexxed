@@ -199,6 +199,10 @@ private:
   void StartEffect(const EffectStart& start) override;
   void EndFollowing(std::size_t object) override { EndEffects(object); }
   void PlaySound(std::size_t object, const LinkEvent& event) override;
+  void SetSoundCategory(std::size_t category, float volume) override {
+    if (m_sounds && m_visitor.object != LevelLinks::kNone) // in a menu it is the option, which SetVolumes in main.cpp reads
+      m_sounds->SetCategory(category, volume);
+  }
   float SoundValue(std::size_t object, int slot, bool isPitch) override { return m_sounds ? m_sounds->Value(object, slot, isPitch) : 0; }
   void SetSound(std::size_t object, int slot, bool isPitch, float value) override {
     if (m_sounds)

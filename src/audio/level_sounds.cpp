@@ -180,6 +180,8 @@ void LevelSounds::EndLevel() {
   constexpr float kFade = 0.3f; // seconds; not from the original
   m_ended.clear();
   m_player.Hush(false);
+  for (std::size_t i = 0; i < Mixer::kCategories; ++i)
+    m_player.SetLevelVolume(i, 1);
   Forget([](const Heard& heard) { return heard.owner != Owner::Game; }, kFade);
 }
 

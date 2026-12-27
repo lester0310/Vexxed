@@ -1174,6 +1174,16 @@ void LevelLinks::Apply(std::size_t self, const LinkEvent& event, std::size_t tar
   }
   if (event.kind == EventKind::Hey)
     return m_output->Say(target, parameters.Text("m"));
+  if (event.kind == EventKind::SoundProcess) { // CLinkEventToProcessSound: the camera dives, or comes out of the water
+    const int source = parameters.Integer("fnc") - 1; // CEventValue: M1 to M5 of the calculator instead of `V`
+    const bool isCalculated = source >= 0 && source < 5;
+    const float volume = isCalculated ? m_calculator[static_cast<std::size_t>(source)] : static_cast<float>(parameters.Number("v"));
+    constexpr std::size_t kKinds = 6;
+    for (std::size_t i = 0; i < kKinds; ++i)
+      if ((parameters.Bits("c") >> i & 1) != 0)
+        m_output->SetSoundCategory(i, volume);
+    return;
+  }
   if (event.kind == EventKind::PlaySound)
     return m_output->PlaySound(target, event);
   if (event.kind == EventKind::ScreenFlash)

@@ -28,6 +28,7 @@ public:
   // `playsMusic`: events also start music. Otherwise FindLevelMusic does that.
   explicit LevelSounds(SoundPlayer& player, bool playsMusic = false) : m_player(player), m_playsMusic(playsMusic) {}
   void PlayMusic() { m_playsMusic = true; }
+  void SetCategory(std::size_t category, float volume) { m_player.SetLevelVolume(category, volume); }
   void SetLanguage(int language) { m_player.SetLanguage(language); }
 
   // The number of the sound that an event plays; 0: none

@@ -112,6 +112,8 @@ struct Log : LevelLinks::Output {
   std::map<std::size_t, int> sounds, moves;
   void Move(std::size_t object) override { ++moves[object]; }
   void PlaySound(std::size_t object, const LinkEvent&) override { ++sounds[object]; }
+  std::map<std::size_t, float> kinds;
+  void SetSoundCategory(std::size_t category, float volume) override { kinds[category] = volume; }
   std::map<std::pair<int, bool>, float> values{{{1, false}, 1.0f}, {{1, true}, 0.0f}}; // of the sound 1: its volume and its pitch
   float SoundValue(std::size_t, int slot, bool isPitch) override { return values[{slot, isPitch}]; }
   void SetSound(std::size_t, int slot, bool isPitch, float value) override { values[{slot, isPitch}] = value; }
@@ -211,6 +213,14 @@ static void TestSoundOfSpeed() {
     scene.Step();
   }
   CHECK(Near(volume(), 0.6f, 0.01f) && Near(pitch(), 300, 2)); // 6 metres a second
+}
+
+static void TestKindsOfSounds() {
+  Scene scene;
+  scene.Add({}, {AtStart({Event("Calc.", {Words("f", "m4 = .1")}), Event("Snd", {Value("c", 0x18), Value("v", 1), Value("fnc", 4)}),
+                          Event("Snd", {Value("c", 2), Value("v", 0.5)})})});
+  scene.Step(2);
+  CHECK(scene.log.kinds.size() == 3 && Near(scene.log.kinds[3], 0.1f) && Near(scene.log.kinds[4], 0.1f) && Near(scene.log.kinds[1], 0.5f));
 }
 
 static void TestHeld() {
@@ -327,6 +337,7 @@ int main() {
   TestObjectOnPath();
   TestFacing();
   TestSoundOfSpeed();
+  TestKindsOfSounds();
   TestHeld();
   TestDrives();
   TestSundial();
