@@ -322,7 +322,10 @@ void LevelReactions::Remove(std::size_t object) {
 
 std::optional<LevelLinks::Output::Bump> LevelReactions::FindBump(const Vector& from, const Vector& way, float radius) {
   const auto hit = m_scene.solids.FindHit(from, way, radius);
-  return hit ? std::optional(Bump{hit->fraction, hit->normal, hit->types}) : std::nullopt;
+  if (!hit)
+    return std::nullopt;
+  const auto solid = std::find_if(m_solids.begin(), m_solids.end(), [&](const Solid& one) { return one.solid == hit->object; });
+  return Bump{hit->fraction, hit->normal, hit->types, solid == m_solids.end() ? kNone : solid->object};
 }
 
 std::optional<Vector> LevelReactions::FindHotPoint(std::size_t object, int hotPoint) {

@@ -123,6 +123,7 @@ public:
       float part = 1;
       Vector normal{};
       std::uint32_t types = 0; // of the surface
+      std::size_t object = kNone; // to which it belongs, if that is an object of the level
     };
     virtual std::optional<Bump> FindBump(const Vector& /*from*/, const Vector& /*way*/, float /*radius*/) { return std::nullopt; }
     virtual std::optional<Vector> FindHotPoint(std::size_t, int) { return std::nullopt; } // if it moves with his bones
@@ -473,6 +474,7 @@ private:
   bool HasSpares(const std::string& type) const; // whether there are objects that "SpawnActor" can use for this type
   std::size_t Appear(const std::string& type, const Vector& position, const Vector& degrees, std::size_t maker); // kNone: there is no spare
   void Fly(std::size_t object, float seconds);
+  void Collide(std::size_t object, std::size_t other, std::uint32_t types); // tells both. `other`: see Bump::object
   void Roll(std::size_t object, Vector way, float radius, float seconds);
 
   // In heart_choice.cpp

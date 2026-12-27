@@ -25,13 +25,14 @@ struct Log : LevelLinks::Output {
   float healed = 0;
   std::vector<std::string> modes; // of Vexx
   float floor = -1000;            // the height of the ground
+  std::size_t floorObject = LevelLinks::kNone;
   void PlaySound(std::size_t object, const LinkEvent&) override { sounds.push_back(object); }
   void Heal(float health) override { healed += health; }
   void ChangeVexx(const std::string& mode) override { modes.push_back(mode); }
   std::optional<Bump> FindBump(const Vector& from, const Vector& way, float radius) override {
     if (from[1] + way[1] - radius > floor)
       return std::nullopt;
-    return Bump{0, {0, 1, 0}, 1};
+    return Bump{0, {0, 1, 0}, 1, floorObject};
   }
 };
 
@@ -104,6 +105,8 @@ static void TestBalls() {
   LinkedLevel::Object& ball = scene.Add({LinkOf(Cause("JHit"), {Sound(), Event("Release")}), LinkOf(Cause("Collided", {Value("types", 1)}), {Event("Release")})}, {10, 0.4f, 0});
   ball.type = std::make_shared<LinkedLevel::Type>(type);
   ball.heldFor = -1;
+  ball.name = "Ball";
+  scene.Add({LinkOf(Cause("Collided", {Words("n", "ball")}), {Sound()})}, {50, 0, 0}, 0);
   scene.log.floor = 0;
   scene.Start();
   scene.Step(1 / 60.0f, 60);
@@ -123,6 +126,13 @@ static void TestBalls() {
   scene.Step(1 / 60.0f, 600);
   const float rest = now.position[0];
   CHECK(rest > 12 && rest < 30 && now.position[1] < 0.45f && vector_math::Length({now.speed[0], 0, now.speed[2]}) < 0.01f);
+
+  // What it falls on hears about it, if that is an object.
+  scene.log.sounds.clear();
+  scene.log.floorObject = 3;
+  scene.Step();
+  CHECK(scene.log.sounds == std::vector<std::size_t>({3}));
+  scene.log.floorObject = LevelLinks::kNone;
 
   scene.vexx.middle = {rest - 0.5f, 0.5f, 0};
   scene.vexx.velocity = {8, 0, 0};
