@@ -24,6 +24,12 @@
   <img src="docs/images/progress/phase-light.svg" alt="Current milestone of the port, and how many tasks are done" width="100%">
 </picture></a>
 
+<p align="center">
+  <a href="https://youtu.be/BOLLAWdfNJ8"><img src="docs/images/trailer.jpg" alt="Watch the trailer of Vexxed on YouTube: Vexx stands ready to fight, next to the logo of the game." width="70%"></a>
+  <br>
+  <b><a href="https://youtu.be/BOLLAWdfNJ8">Watch the trailer on YouTube</a></b> (55 seconds, 4K, with quick cuts and flashing lights)
+</p>
+
 > [!IMPORTANT]
 > **The game is not finished, but much of it can be played.** The first level works from the title screen to its exit, and all 74 levels that
 > Vexx can enter start and run. Expect mistakes: nothing was compared side by side with the running original yet, and nobody has played the port to the end.
