@@ -88,6 +88,11 @@ Vector Throw(const BounceSettings::Push& push, const Vector& speed, const std::a
 
 // HandleCollisionFromActor
 void LevelLinks::UpdateBounces(float seconds) {
+  if (m_vexx.belt) { // that of a material. Decision: only sideways. The skins of the drums have one upwards, too, but their objects throw him.
+    const auto axes = FindAxes(BounceSettings::Axes::Object, m_objects[m_vexx.belt->object].state.place, {});
+    for (std::size_t i = 0; i < 3; ++i)
+      m_order.carry = m_order.carry + axes[i] * m_vexx.belt->speed[i];
+  }
   constexpr float kResting = -1; // Decision: who only stands on a drum is not thrown again and again.
   for (Bounce& bounce : m_bounces) {
     bounce.untilNext = std::max(bounce.untilNext - seconds, 0.0f);

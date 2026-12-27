@@ -72,6 +72,11 @@ public:
       HarmKind kind;
     };
     std::optional<Burning> burning{};
+    struct Belt { // a surface that carries him
+      std::size_t object;
+      Vector speed; // along the axes of the object
+    };
+    std::optional<Belt> belt{};
     std::optional<Vector> eye{}; // where the camera is, which some regions wait for
     std::array<float, 3> eyeDegrees{}; // and its direction, for what follows it
     float health = 1;

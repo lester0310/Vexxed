@@ -50,7 +50,10 @@ void LevelReactions::AddSolid(std::size_t object, std::size_t solid, bool isGhos
   const LinkedLevel::Object& own = m_scene.level.objects[object];
   m_solids.back().feelsCreatures = LevelLinks::FeelsCreatures(own);
   for (const auto& material : m_scene.solids.Meshes()[m_scene.solids.Objects()[solid].mesh].materials)
-    m_solids.back().hurts |= material.damage != 0 ? material.damagees : 0;
+    if (material.damage != 0)
+      m_solids.back().hurts |= material.damagees;
+    else if (material.carries[0] != 0 || material.carries[2] != 0)
+      m_solids.back().carries = true;
   constexpr std::uint32_t kCreature = 32 | 64;
   if (own.type && !own.type->creature && (own.type->kinds & kCreature) == 0) {
     const LinkRunner links(&own.links, &own.type->links);
@@ -398,7 +401,7 @@ void LevelReactions::FindTouches(const vexxed::Vexx& vexx, LevelLinks::Visitor& 
   for (const Solid& solid : m_solids) {
     constexpr std::uint32_t kVexx = 8;
     const bool mayBurn = (solid.hurts & kVexx) != 0 && !solid.isGhost;
-    if (!(solid.feelsTouch || solid.hasMoved || mayBurn) || !m_links.Get(solid.object).IsSolid()) // also ghosts are only there while their collision is on
+    if (!(solid.feelsTouch || solid.hasMoved || mayBurn || solid.carries) || !m_links.Get(solid.object).IsSolid()) // also ghosts are only there while their collision is on
       continue;
     const auto& box = m_scene.solids.Objects()[solid.solid];
     bool isNear = true;
@@ -417,6 +420,8 @@ void LevelReactions::FindTouches(const vexxed::Vexx& vexx, LevelLinks::Visitor& 
         visitor.burning = {solid.object, by->material->damage, static_cast<HarmKind>(std::clamp(by->material->damageKind, 0, static_cast<int>(HarmKind::Shock)))};
     };
     burn(hit);
+    if (hit && solid.carries && hit->material && Length(hit->material->carries) > 0)
+      visitor.belt = {solid.object, {hit->material->carries[0], 0, hit->material->carries[2]}};
     for (const float height : kBalls)
       for (const Vector& way : ways)
         if (!hit || (mayBurn && !visitor.burning)) {

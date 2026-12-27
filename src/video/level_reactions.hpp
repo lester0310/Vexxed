@@ -186,6 +186,7 @@ private:
     float health = 0; // of an object that is not a creature
     bool feelsCreatures = false;
     std::uint32_t hurts = 0; // the kinds of objects that one of its surfaces hurts
+    bool carries = false;    // one of them is a belt
     std::vector<std::size_t> creatures{}; // those that touch it now
   };
   struct Bolt {

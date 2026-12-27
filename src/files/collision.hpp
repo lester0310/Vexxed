@@ -55,6 +55,7 @@ struct CollisionMesh {
     float damage = 0;           // a second; below 0 it heals
     std::uint32_t damagees = 0; // the kinds of objects, bits of LinkedLevel::Type::kinds
     int damageKind = 0;         // HarmKind
+    Vector carries{}; // so fast it moves Vexx along the axes of its object, such as the belt of a conveyor
     bool Hurts(std::uint32_t kinds) const { return damage != 0 && (damagees & kinds) != 0; }
   };
   // A box or a ball, which an object can have beside its triangles or instead of them. CCollisionPart in CollisionPart.cpp

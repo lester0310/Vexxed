@@ -273,7 +273,7 @@ generated	52	x_std::find<PP6CLight,P6CLight>	find<PP6CLight,P6CLight>__5x_stdFPP
 generated	112	x_std::vector<P6CLight,Q25x_std19allocator<P6CLight>>::push_back	push_back__Q25x_std46vector<P6CLight,Q25x_std19allocator<P6CLight>>FRCP6CLight	
 generated	148	x_std::vector<P6CLight,Q25x_std19allocator<P6CLight>>::erase	erase__Q25x_std46vector<P6CLight,Q25x_std19allocator<P6CLight>>FPP6CLight	
 # Material.cpp
-partly	596	CMaterial::CreateByParsing	CreateByParsing__9CMaterialFR15CTextFileParser	src/files/collision.cpp; the bounces of a surface are not read (3 materials)
+ported	596	CMaterial::CreateByParsing	CreateByParsing__9CMaterialFR15CTextFileParser	src/files/collision.cpp ReadMaterials
 generated	116	CMaterial::~CMaterial	__dt__9CMaterialFv	
 replaced	132	CMaterial::CMaterial	__ct__9CMaterialFPCc	src/files/collision.cpp
 ported	80	CMaterial::ParseProperty	ParseProperty__9CMaterialFR15CTextFileParser	src/files/collision.cpp ReadMaterials
