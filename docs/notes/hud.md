@@ -18,6 +18,9 @@ running original.
 - The last piece of health flashes. With 2 s of air left, the ring shakes.
 - **The power.** Each blow that hurts a creature gives 3 points: 2 from the light `Power.atr`, which the links of Vexx make, and 1 that flies to the
   bars as a number (`game.hst` 115). A number below the bars adds these up and disappears after 3 s. When all bars are full, they flash.
+- **Combos.** While a creature cannot move because of his blows, more blows add (blows on this creature)² × (creatures that cannot move) points
+  to `game.hst` 115, and each light is worth as much as the sum. The number goes back to 0 when all of them can move again. With 2000 points an
+  extra life jumps out of the creature.
 - **The name** appears in the letters of the Astarans, which grow to their height in 0.5 s. After 2 s the usual letters take their place, and after 5 s
   they go too. On the GameCube this happens only when a level begins, not when the number changes. The name covers part of the bars, because
   both have nearly the same height in the files and in the code. *Not certain* that it looks like this in the original.
@@ -82,7 +85,7 @@ rift. The bars with 150 and 300 points, and what a blow on a puggle adds. **Not 
 - `Fnc` 14 with the name of a file sets back only this file. The original always takes all of them, but it tells the hub about the chosen heart before
   that, and the port only afterwards.
 - **The last life**: see "Things that hurt Vexx" in [links](links.md).
-- **The full power** lets him light his claws, see [attacks](attacks.md). Several blows on a creature in the air give more and more points there; here each counts alone.
+- **The full power** lets him light his claws, see [attacks](attacks.md). Combos fill it faster.
 - While he takes a heart: the lightning on his hands, the light of his glove, and moving up and down by 0.2 m.
 - Objects with the setting `A_ALP` below 1 are now drawn translucent, also those that have nothing to do with this. That should be right, but only
   a few were looked at.

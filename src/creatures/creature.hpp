@@ -151,6 +151,7 @@ public:
   std::optional<NeckBend> Neck() const;
   bool IsGone() const { return m_isGone; }
   bool IsStunned() const; // by Vexx, or flying from his blow
+  int StunCount() const { return m_stunCount; } // blows of Vexx since it could last do what it wants
   bool IsHarmless() const { return m_mode == CreatureMode::Die || m_isGone; }
   bool IsGhost() const;
   bool Pitches() const { return m_settings->species == Species::Flopper || m_settings->swims; }
@@ -420,7 +421,7 @@ private:
   float m_blocked = 0;         // how long something has been in its way
   float m_lost = 0;            // how long it has been too far from home
   float m_heldOn = 0;          // after its time in the combo of Vexx
-  int m_hits = 0;              // while it is in the air
+  int m_stunCount = 0;
   int m_lastBlow = -1;
   std::vector<Vector> m_parts;
   float m_clipSpeed = 1;

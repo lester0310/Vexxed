@@ -495,6 +495,7 @@ struct Scene {
   vexxed::ScreenFlashes flashes;
   vexxed::ScreenShakes shakes;
   vexxed::Rumble rumble; // of the controller
+  int collectedPower = 0; // the points of the combo that are in the power of his claws already
   vexxed::LevelTime time;
   vexxed::Countdowns countdowns;
   vexxed::ScreenTexts texts;
@@ -872,6 +873,17 @@ void StrikeVexx(Scene& scene, std::size_t object, const vexxed::LinkEvent& event
 void SpawnThing(Scene& scene, std::size_t object, const vexxed::LinkEvent& event, bool isThrown);
 vexxed::Prey VexxAsPrey(const vexxed::Vexx& vexx);
 
+vexxed::LevelLinks::Output::Stuns CountStuns(const Scene& scene, std::size_t object) {
+  vexxed::LevelLinks::Output::Stuns stuns;
+  for (std::size_t i = 0; scene.creatures && i < scene.creatures->shows.size(); ++i) {
+    const vexxed::Creature& creature = scene.creatures->all.Get(i);
+    stuns.creatures += creature.IsStunned() ? 1 : 0;
+    if (scene.creatures->shows[i].object == object)
+      stuns.ofThis = creature.StunCount();
+  }
+  return stuns;
+}
+
 std::size_t FindObject(const vexxed::LinkedLevel& level, std::string_view name) {
   const auto found = std::find_if(level.objects.begin(), level.objects.end(), [&](const auto& object) { return vexxed::SameName(object.name, name); });
   return found == level.objects.end() ? vexxed::LinkedLevel::kNone : static_cast<std::size_t>(found - level.objects.begin());
@@ -1106,7 +1118,8 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
           HandleCamera(scene, object, event);
         else if (scene.stage)
           scene.stage->Handle(object, event);
-      }});
+      },
+      [&scene](std::size_t object) { return CountStuns(scene, object); }});
   if (scene.firstValues)
     scene.reactions->Links().SetFirstValues(scene.firstValues);
   scene.reactions->Links().SetPassingValues(scene.passingValues);
@@ -1181,7 +1194,7 @@ void StrikeAll(Scene& scene, const vexxed::Blow& blow) {
     scene.creatures->all.Strike(blow);
   if (scene.reactions)
     scene.reactions->Feel({blow.from, blow.to, blow.radius, static_cast<int>(blow.kind), blow.number, blow.damage,
-                           scene.links->objects[scene.vexxEffects->object].id, blow.back, blow.up, scene.vexx->play.Get().Forward(),
+                           vexxed::LevelLinks::OtherOf(scene.vexxEffects->object), blow.back, blow.up, scene.vexx->play.Get().Forward(),
                            blow.way == vexxed::Blow::Way::FromPoint});
   if (auto* rings = scene.smallGame ? std::get_if<vexxed::RingGame>(&scene.smallGame->kind) : nullptr)
     rings->Strike(blow);
@@ -1957,7 +1970,7 @@ void HurtByCreature(Scene& scene, std::size_t object, float damage, const std::o
   play.Hurt(scene.vexx->settings, scene.reactions->Links().Get(object).position, damage, thrown);
   vexxed::LinkTrigger trigger;
   trigger.kind = vexxed::CauseKind::HitByCreature;
-  trigger.other = scene.links->objects[scene.vexxEffects->object].id;
+  trigger.other = vexxed::LevelLinks::OtherOf(scene.vexxEffects->object);
   constexpr std::uint32_t kDamage = 1, kNoDamage = 2;
   trigger.bits = play.Get().health < before ? kDamage : kNoDamage;
   trigger.number = 1; // CPlayerAttack::kDefaultAttack
@@ -2000,13 +2013,14 @@ constexpr char kMonsterYabu[] = "Bosses: MonsterYabu", kSecondYabu[] = "Bosses: 
 
 void TellAboutHit(Scene& scene, std::size_t object, const vexxed::Creatures::Event& event) {
   vexxed::LinkTrigger trigger;
-  trigger.other = scene.links->objects[scene.vexxEffects->object].id;
+  trigger.other = vexxed::LevelLinks::OtherOf(object);
   trigger.number = static_cast<int>(event.attack);
   const float health = scene.creatures->all.Get(event.creature).health;
   trigger.kind = vexxed::CauseKind::HitByVexx;
   constexpr std::uint32_t kDamage = 1, kNoDamage = 2, kCreature = 4;
   trigger.bits = (event.amount > 0 ? kDamage : kNoDamage) | kCreature;
   scene.reactions->Tell(scene.vexxEffects->object, trigger); // CPlayerAttack tells both: the sparks, the sound and the power are his links
+  trigger.other = vexxed::LevelLinks::OtherOf(scene.vexxEffects->object);
   scene.reactions->Tell(object, trigger);
   if (event.amount > 0 && health > 0 && event.attack == vexxed::AttackKind::Slash1) // CPlayerObject::HandleCreatureAttacked
     scene.vexx->play.HasStruck(scene.creatures->all.Get(event.creature).position);
@@ -2086,7 +2100,7 @@ void UpdateGenerators(Scene& scene, float passed) {
       scene.creatures->all.LetDieForever(*creature);
     vexxed::LinkTrigger spawned;
     spawned.kind = vexxed::CauseKind::Spawned;
-    spawned.other = scene.links->objects[generator].id;
+    spawned.other = vexxed::LevelLinks::OtherOf(generator);
     reactions.Tell(generator, spawned);
     return object;
   });
@@ -2217,7 +2231,7 @@ void UpdateCreatures(Scene& scene, float passed, bool isJumpHeld) {
     const std::size_t object = shows[event.creature].object;
     const vexxed::Creature& creature = all.Get(event.creature);
     vexxed::LinkTrigger trigger;
-    trigger.other = scene.links->objects[scene.vexxEffects->object].id;
+    trigger.other = vexxed::LevelLinks::OtherOf(scene.vexxEffects->object);
     switch (event.kind) {
     case Kind::ModeChange: reactions.SetCreatureMode(object, vexxed::NameOf(event.to)); break;
     case Kind::Hit: TellAboutHit(scene, object, event); break;
@@ -2738,13 +2752,17 @@ void UpdateHud(Scene& scene, float passed) {
     std::tie(values.hearts, values.jars, values.shards, values.lives) = std::tuple(saved(kHearts), saved(kJars), saved(kShards), saved(kLives));
   }
   if (scene.reactions) {
-    // CPowerBar::Update. The original collects the new power for as long as creatures are kept in the air; the port does not know that.
+    // CPowerBar::Update. The points of a combo add up for as long as a creature cannot move because of his blows.
     auto& links = scene.reactions->Links();
     values.mostPower = links.Saved(kGameValues, kMostPower);
-    values.newPower = std::max(links.Saved(kGameValues, kNewPower), 0);
+    const int collected = links.Saved(kGameValues, kNewPower);
+    values.newPower = std::max(collected - std::exchange(scene.collectedPower, collected), 0);
     values.power = std::min(links.Saved(kGameValues, kPower) + values.newPower, values.mostPower);
     links.SetSaved(kGameValues, kPower, values.power);
-    links.SetSaved(kGameValues, kNewPower, 0);
+    if (collected > 0 && CountStuns(scene, vexxed::LinkedLevel::kNone).creatures == 0) {
+      links.SetSaved(kGameValues, kNewPower, 0);
+      scene.collectedPower = 0;
+    }
   }
   values.health = vexx.health;
   if (const auto air = vexx.AirLeft())

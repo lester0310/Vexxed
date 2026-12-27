@@ -57,6 +57,7 @@ public:
     std::function<void(float health)> heal{};              // Vexx
     std::function<void(const std::string& mode)> changeVexx{}; // he shall do this
     std::function<void(std::size_t object, const LinkEvent&)> direct{}; // see LevelLinks::Output
+    std::function<LevelLinks::Output::Stuns(std::size_t object)> countStuns{};
   };
   struct Vexx {
     const vexxed::Vexx& body;
@@ -93,7 +94,7 @@ public:
     float radius = 0;
     int attack = 0, number = 0;
     float damage = 0;
-    std::uint32_t vexx = 0; // his id
+    std::uint32_t vexx = 0; // LevelLinks::OtherOf him
     float back = 0, up = 0; // speeds that it gives
     Vector forward{};       // where he looks
     bool isFromPoint = false; // it pushes away from `to`
@@ -252,6 +253,7 @@ private:
   std::string AskIterator(std::size_t object, std::size_t from, std::string_view name) override {
     return m_scene.menus ? m_scene.menus->AskIterator(object, from, name) : std::string();
   }
+  LevelLinks::Output::Stuns CountStuns(std::size_t object) override { return m_scene.countStuns ? m_scene.countStuns(object) : LevelLinks::Output::Stuns{}; }
   float ReadingTime(std::size_t widget) override { return m_scene.menus ? m_scene.menus->ReadingTime(widget) : 0; }
   void UseMemoryCard(std::size_t object, const LinkEvent& event) override {
     if (m_scene.menus)

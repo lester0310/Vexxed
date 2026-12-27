@@ -244,7 +244,7 @@ Tests with `C`, `V1`, `V2`:
 | `lc_grnd` | 24 | 9 | 1 | What it stands on or touches: `An` one of these bits, `Al` all, `Ne` none. 1 on the ground. **Open:** 2, 4, 8. The port knows it only of Vexx |
 | `lc_iv` | 3 | 9 | 0 | A number that the game keeps for this object while it runs |
 | `lc_level` | 0 | 4 | 0 | Bits `C` for the level `LN`: 1 is loaded, 2 is waiting, 4 is running, 8 a change is planned, 16 none is planned |
-| `lc_vsc` | 0 | 3 | 0 | How often a creature was stunned (`GameConditionals.cpp`), for the rewards of a combo |
+| `lc_vsc` | 0 | 3 | 0 | How often a creature was stunned (`GameConditionals.cpp`), for the rewards of a combo: `V` 2 the blows since it could last move. `C` is 0 not nothing, 1 nothing, then the usual tests |
 
 ## Events
 
@@ -289,7 +289,7 @@ own. **Inferred** here means: from the names, not from the code.
 | `Turn off collision` | 167 | 15 | 0 | Not solid |
 | `MorphExpr` | 5 | 2 | 164 | Facial expression `N` of Vexx, with the strength `M`; `A`, `S`, `R`: it comes, stays and goes, in pictures of the expression |
 | `jmsg` | 112 | 41 | 0 | A message for the player: the text itself or its number (`W_Tmf`, `W_Tmn`). **Inferred:** `vm_t` is the text, `T` the seconds |
-| `Calc.` | 85 | 64 | 0 | Runs the formula `F` with a history item, a counter `co` or a channel `ch` as `x`; the results stay in the calculator of the level |
+| `Calc.` | 85 | 64 | 0 | Runs the formula `F` with a history item, a counter `co` or a channel `ch` as `x`; the results stay in the calculator of the level. Formulas know `m1` to `m10`, `min`, `max`, `%`, comparisons, `and`, `or`, and commas |
 | `jatd` | 0 | 0 | 126 | The damage of an attack of Vexx, at the hot point of the event: `D`, `Radi`, `cType`, `Type`. **Open:** the parameters |
 | `Turn` | 96 | 16 | 0 | The same for turns |
 | `Finger` | 99 | 11 | 1 | `K` 0: the source points to the target, or the other way round with `F` 1; 1 to 5: the level does. `N`, `L`: an object of another level |

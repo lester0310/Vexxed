@@ -887,6 +887,15 @@ std::optional<bool> LevelLinks::Holds(std::size_t self, const LinkCondition& con
       const std::uint32_t touches = m_vexx.isOnGround ? 1 : 0, any = values.Bits("an"), all = values.Bits("al"); // the other bits are not known yet
       return (any == 0 || (touches & any) != 0) && (touches & all) == all && (touches & values.Bits("ne")) == 0;
     }
+    case ConditionKind::SavedCount: { // CVexxSpecialCaseLinkConditional: 0 is the number of a copy, which no file asks for
+      constexpr int kStuns = 2;
+      const int count = values.Integer("v") == kStuns && m_output ? m_output->CountStuns(target).ofThis : 0;
+      if (test < 2) // unlike in the other conditions
+        return (count != 0) == (test == 0);
+      return TestFloat(test - 2, static_cast<float>(count), static_cast<float>(values.Number("v1")), static_cast<float>(values.Number("v2")));
+    }
+    case ConditionKind::Level: // CLevelLinkConditional: only 1, which asks whether it is there. The port has one level at a time.
+      return test == 1 && !m_level.objects.empty() && m_level.objects[0].type && SameFileName(m_level.objects[0].type->file, values.Text("ln"));
     default:
       return false; // not supported
   }
@@ -1223,9 +1232,10 @@ void LevelLinks::ChangeGroup(const LinkParameters& parameters, std::size_t targe
 // CSpecialCaseLinkEvent::Apply in GameEvents.cpp. The pages of a menu lie behind each other: 10 hides those between two places, and
 // 11 shows them. 13 and 14 only keep levels in memory or free them, which the port does not need.
 // 0, 3, 4 and 7 to 9 choose a world and a heart: see heart_choice.cpp.
-// 5 gives the time to read a text of the credits.
+// 5 gives the time to read a text of the credits. 2 and 12 count how often Vexx has hit this creature in a row, and how many he holds up
+// so, for the points of his combos.
 void LevelLinks::DoSpecialCase(const LinkParameters& parameters, std::size_t source, std::size_t target) {
-  enum { kTimeToRead = 5, kHidePlaces = 10, kShowPlaces = 11 };
+  enum { kStunsOfThis = 2, kTimeToRead = 5, kHidePlaces = 10, kShowPlaces = 11, kStunned = 12 };
   const int number = parameters.Integer("sc");
   if (number == 0 || number == 3 || number == 4 || (number >= 7 && number <= 9)) {
     if (source != kNone)
@@ -1234,6 +1244,13 @@ void LevelLinks::DoSpecialCase(const LinkParameters& parameters, std::size_t sou
   }
   if (number == kTimeToRead && source != kNone) {
     m_objects[source].timer += m_output->ReadingTime(target);
+    return;
+  }
+  if (number == kStunsOfThis || number == kStunned) {
+    const auto place = static_cast<std::size_t>(std::max(parameters.Integer("a"), 0)) - 1;
+    const Output::Stuns stuns = m_output->CountStuns(target);
+    if (place < m_calculator.size())
+      m_calculator[place] = static_cast<float>(number == kStunsOfThis ? stuns.ofThis : stuns.creatures);
     return;
   }
   if (number != kHidePlaces && number != kShowPlaces)

@@ -153,7 +153,7 @@ std::optional<ParticleWorld::Contact> LevelReactions::FindContact(const Vector& 
   ParticleWorld::Contact contact;
   const auto describe = [&](std::size_t object) {
     const LinkedLevel::Object& one = m_scene.level.objects[object];
-    contact.trigger.other = one.id;
+    contact.trigger.other = LevelLinks::OtherOf(object);
     constexpr std::uint32_t kLevel = 3; // CActor::Setup gives it to the level itself
     contact.trigger.kinds = object == 0 ? kLevel : one.kinds.value_or(one.type ? one.type->kinds : 0);
     if (one.type)

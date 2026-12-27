@@ -318,7 +318,7 @@ replaced	128	CMascotSavedGame::SetSaveGamesHeartsCollected	SetSaveGamesHeartsCol
 replaced	88	CMascotSavedGame::GetSaveGamesHeartsCollected	CMascotSavedGame::GetSaveGamesHeartsCollected	the port counts the hearts of all saved games at once: SavedGames::CountHearts
 # PowerBar.cpp
 ported	476	CPowerBar::CPowerBar	__ct__9CPowerBarFPCcPCc	src/menu/hud_items.cpp
-partly	1128	CPowerBar::Update	Update__9CPowerBarFf	new power is added at once; the original collects it while creatures are kept in the air
+ported	1128	CPowerBar::Update	Update__9CPowerBarFf	main.cpp UpdateHud, src/menu/hud_items.cpp
 ported	1360	CPowerBar::Render	Render__9CPowerBarFv	src/menu/hud.cpp
 ported	696	CPowerBar::RenderCounterValueAsText	RenderCounterValueAsText__9CPowerBarFPCcPC7CCamerafffff	src/menu/hud.cpp
 generated	40	__sinit_PowerBar_cpp	__sinit_PowerBar_cpp	

@@ -32,6 +32,8 @@ struct Log : LevelLinks::Output {
   std::vector<EffectStart> effects;
   std::vector<std::string> doors;
   int flashes = 0;
+  Stuns stuns;
+  Stuns CountStuns(std::size_t) override { return stuns; }
   void ShowChange(std::size_t object) override { ++shows[object]; }
   void Move(std::size_t object) override { ++moves[object]; }
   void Remove(std::size_t object) override { ++removals[object]; }
@@ -551,6 +553,45 @@ static void TestDoors() {
   CHECK(tower.log.doors == std::vector<std::string>({"tower.atr>Cellar"}));
 }
 
+// Formulas, and the points of a combo
+static void TestFormulas() {
+  const auto calculate = [](const std::string& text, float x) { // m5 afterwards
+    Scene scene;
+    scene.Add({LinkOf(Cause("Setup"), {Event("Calc.", {Words("f", "m5 = -1"), Value("x", 0)}), Event("Hist", {Words("hstf", "in.hst"), Value("itm", 1), Value("val", x)}),
+                                       Event("Calc.", {Words("f", text), Value("x", 1), Words("hf", "in.hst"), Value("hi", 1)}),
+                                       Event("Hist", {Words("hstf", "out.hst"), Value("itm", 1), Value("fnc", 12)})})});
+    scene.Step();
+    return scene.links->Saved("out.hst", 1);
+  };
+  CHECK(calculate("m5 = max( min( X , 35 ) , -70 )", 90) == 35 && calculate("m5 = max( min( X , 35 ) , -70 )", -90) == -70);
+  CHECK(calculate("m5 = MAX(1, x, 3) % 4", 6) == 2 && calculate("m5=+2-1*3", 0) == -1 && calculate("m5 = (x - 1) * (x - 1)", 5) == 16);
+  CHECK(calculate("m1 = m10 = 4, m5 = m1 + m10", 0) == 8 && calculate("m5 = x > 3 and x <= 5", 5) == 1 && calculate("m5 = x == 1 or x != 5", 5) == 0);
+  for (const char* wrong : {"m5 = 1 and 1 or 1", "m5 = min(1", "m5 = 2 +", "m5 = minx", "9", "m5 = 1 2", "m5 = 1 / 0", "m0 = 1", ""})
+    CHECK(calculate(wrong, 1) == -1 || std::string(wrong) == "9");
+  CHECK(calculate("m5 = " + std::string(1000, '('), 1) == -1);
+}
+
+static void TestCombo() {
+  Scene scene;
+  scene.Add({LinkOf(Cause("Name", {Words("name", "Hit")}),
+                    {Event("lc_vsc", {Value("v", 2), Value("c", 7), Value("v1", 1)}), Event("jscase", {Value("sc", 2), Value("a", 2)}),
+                     Event("jscase", {Value("sc", 12), Value("a", 3)}), Event("Calc.", {Words("f", "m2 = m2 * m2 * m3")}),
+                     Event("Calc.", {Words("f", "m2 = m2 + X"), Value("x", 1), Words("hf", "game.hst"), Value("hi", 115)}),
+                     Event("Hist", {Words("hstf", "game.hst"), Value("itm", 115), Value("fnc", 9)})})});
+  scene.Step();
+  LinkTrigger hit;
+  hit.kind = CauseKind::Name;
+  hit.name = "Hit";
+  const auto strike = [&](int count, int creatures) {
+    scene.log.stuns = {count, creatures};
+    scene.links->Tell(1, hit, scene.log);
+    return scene.links->Saved("game.hst", 115);
+  };
+  CHECK(strike(0, 1) == 0);
+  CHECK(strike(1, 1) == 1);
+  CHECK(strike(3, 2) == 19);
+}
+
 // The links of Vexx's own type take the hour from level to level, in the saved value 67.
 static void TestCarriedHour() {
   Scene scene;
@@ -611,6 +652,8 @@ int main() {
   TestAnswerDuringEvent();
   TestJoints();
   TestSaveWish();
+  TestFormulas();
+  TestCombo();
   TestCarriedHour();
   TestVisits();
   TestDoors();

@@ -135,7 +135,7 @@ Notes: [creatures](notes/creatures.md), [generators](notes/generators.md)
 |---|---|---|
 | Reading and running links, with delays and repeats | 🟡 | `Entered` and `Exited` also come from other objects, `Collided` from Vexx, claw fire and what flies or rolls. Objects that only links or paths move do not collide |
 | Causes: 39 of 42 kinds | 🟡 | `Contr` (2 uses), `Sound` (5), `Tod` (1). Nobody sends the values of `Level.` for portals and for levels in front |
-| Conditions: 8 of 10 kinds | 🟡 | `lc_level` (4), `lc_vsc` (3) |
+| Conditions: 10 kinds | ✅ | |
 | Events: 76 of 85 kinds | 🟡 | The 9 kinds below, together 70 of 44,538 uses. The links of `admin` do not run. `Damage` does not reach creatures |
 
 "Kinds" are those on the disc that the GameCube game knows. A kind counts as soon as the port does something with it; some do not have
@@ -168,7 +168,7 @@ every setting yet, see [links](notes/links.md).
 | Platforms that sink, fall, tilt or roll | 🟡 | Turning one by running against its side; other weights than Vexx |
 | Hanging bridges | ✅ | |
 | Pillows, drums, conveyor belts, steam | 🟡 | The same settings in the collision files |
-| Pickups: hearts, shards, soul jars, health, lives | 🟡 | The heart for 100 shards is lost if he leaves before he takes it (`jlspawn`). The extra life for long combos cannot come |
+| Pickups: hearts, shards, soul jars, health, lives | 🟡 | The heart for 100 shards is lost if he leaves before he takes it (`jlspawn`). |
 | Things that hurt: fire, spikes, presses, depth | 🟡 | Fire and creatures do not damage objects |
 | Time of day and sundials | ✅ | |
 | Hall of Heroes and the choice of a heart | 🟡 | The end with 60 hearts was not tried |

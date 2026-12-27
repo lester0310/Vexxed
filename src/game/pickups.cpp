@@ -151,7 +151,7 @@ std::size_t LevelLinks::Spawn(const std::string& type, const Vector& position, O
   return made;
 }
 
-// CLinkEventToSpawnActor::Apply. Hot points and speeds do not matter for those that are supported.
+// CLinkEventToSpawnActor::Apply. Hot points do not matter for those that are supported.
 // The same with the camera as the target: rain, snow and sand stay before it.
 void LevelLinks::SpawnAtCamera(std::size_t self, const LinkEvent& event) {
   const std::size_t made = Appear(LinkedLevel::SpawnedFile(event), m_vexx.eye.value_or(Vector{}), m_vexx.eyeDegrees, self);
@@ -197,8 +197,31 @@ void LevelLinks::Spawn(std::size_t self, const LinkEvent& event, std::size_t tar
   if (const std::size_t made = Appear(LinkedLevel::SpawnedFile(event), position, degrees, self); made != kNone) {
     m_objects[target].spawned = made;
     m_objects[made].givenName = values.Text("name");
+    m_objects[made].state.speed = FirstSpeed(event, source, target, made);
     if (SameName(m_level.objects[made].type->code, LinkedLevel::kFireball))
       DropOnVexx(made);
+  }
+}
+
+// CLinkEventToSpawnActor::ApplyVelocity
+Vector LevelLinks::FirstSpeed(const LinkEvent& event, std::size_t source, std::size_t target, std::size_t made) const {
+  const LinkParameters& values = event.parameters;
+  const Vector speed = {static_cast<float>(values.Number("vx")), static_cast<float>(values.Number("vy")), static_cast<float>(values.Number("vz"))};
+  const auto turned = [&](std::size_t object, const Vector& way) { return Rotate(PlaceObject({}, m_objects[object].state.degrees, {1, 1, 1}), way); };
+  enum { kAsIs, kAsSource, kAsMade, kOfTarget };
+  switch (values.Integer("vkind")) {
+    case kAsIs:
+      return speed;
+    case kAsSource:
+      return turned(source, speed);
+    case kAsMade:
+      return turned(made, speed);
+    case kOfTarget: { // so many times its speed. No file has this, nor 4, the same but turned with the new object.
+      const Vector& other = m_objects[target].state.speed;
+      return {other[0] * speed[0], other[1] * speed[1], other[2] * speed[2]};
+    }
+    default:
+      return {};
   }
 }
 

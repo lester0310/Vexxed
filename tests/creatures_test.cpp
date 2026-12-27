@@ -158,6 +158,7 @@ static void TestHits() {
   play.all.Strike(blow); // the same attack
   play.Run(1.0f / 60);
   CHECK(play.Count(Kind::Hit) == 1 && Near(body.health, 2));
+  CHECK(play.all.Get(0).StunCount() == 1);
   CHECK(play.Had(Mode::Stunned) && body.velocity[2] < 0 && body.velocity[1] > 0);
   // A miss
   blow.number = 2;

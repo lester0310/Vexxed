@@ -42,17 +42,17 @@ read a second time, and all were right. That is a small sample, so expect some w
 | [Bosses](progress/functions/bosses.tsv) | 289 | 22 | 85 | 2 | 338 |
 | [Creatures](progress/functions/creatures.tsv) | 392 | 70 | 50 |  | 550 |
 | [Small games](progress/functions/small-games.tsv) | 80 | 13 | 6 | 3 | 60 |
-| [Links: what reacts to what](progress/functions/links.tsv) | 430 | 52 | 58 |  | 154 |
+| [Links: what reacts to what](progress/functions/links.tsv) | 443 | 48 | 49 |  | 154 |
 | [Collision](progress/functions/collision.tsv) | 59 | 7 |  |  | 107 |
 | [Animation and faces](progress/functions/animation.tsv) | 36 | 3 | 8 | 1 | 65 |
 | [Particles and trails](progress/functions/particles.tsv) | 421 | 25 | 13 |  | 294 |
 | [Sound](progress/functions/sound.tsv) | 45 | 27 | 12 |  | 141 |
-| [Menus, display and saving](progress/functions/menus.tsv) | 119 | 11 | 11 |  | 341 |
+| [Menus, display and saving](progress/functions/menus.tsv) | 120 | 10 | 11 |  | 341 |
 | [Movies](progress/functions/movies.tsv) | 4 |  | 2 | 10 | 32 |
 | [Reading the game's files](progress/functions/files.tsv) |  |  |  |  | 184 |
 | [Drawing](progress/functions/drawing.tsv) | 216 | 48 | 49 |  | 594 |
 | [Levels, objects and machines](progress/functions/levels.tsv) | 459 | 238 | 48 |  | 648 |
-| **All 10,715 functions** | 3240 | 590 | 393 | 17 | 6475 |
+| **All 10,715 functions** | 3254 | 585 | 384 | 17 | 6475 |
 
 ### Vexx
 
@@ -135,17 +135,16 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 ### Links: what reacts to what
 
-10 of 19 files are finished.
+11 of 19 files are finished.
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `PredefinedLinkEvents.cpp` | 198 | 29 | 18 |  | 63 |
+| `PredefinedLinkEvents.cpp` | 198 | 30 | 17 |  | 63 |
 | `GameEvents.cpp` | 31 | 6 | 15 |  | 9 |
-| `Calculator.cpp` | 1 | 7 | 6 |  | 3 |
 | `PredefinedLinkCauses.cpp` | 86 | 2 | 12 |  | 16 |
-| `PredefinedLinkConditionals.cpp` | 30 | 3 | 4 |  | 12 |
+| `PredefinedLinkConditionals.cpp` | 30 | 4 | 3 |  | 12 |
 | `LinkEvent.cpp` | 23 | 2 |  |  | 11 |
-| `GameConditionals.cpp` |  |  | 3 |  |  |
+| `GameConditionals.cpp` |  | 1 | 2 |  |  |
 | `GameCauses.cpp` | 12 | 1 |  |  | 4 |
 | `Counters.cpp` | 2 | 2 |  |  |  |
 
@@ -206,7 +205,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 ### Menus, display and saving
 
-22 of 32 files are finished.
+23 of 32 files are finished.
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
@@ -214,7 +213,6 @@ read a second time, and all were right. That is a small sample, so expect some w
 | `Widget.cpp` | 25 | 2 |  |  | 25 |
 | `LoadingScreen.cpp` |  |  | 3 |  | 1 |
 | `HealthMeter.cpp` | 9 | 1 |  |  | 5 |
-| `PowerBar.cpp` | 6 | 1 |  |  | 3 |
 | `TextGroups.cpp` | 10 | 2 |  |  | 18 |
 | `GameControllers.cpp` | 3 |  | 2 |  | 12 |
 | `splash_screen.cpp` |  | 1 |  |  |  |

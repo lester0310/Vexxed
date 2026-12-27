@@ -147,6 +147,11 @@ public:
     virtual void SetFocusable(std::size_t, bool) {}
     // This name reaches an object of a menu, from `from`. What comes back is a name for `from`; empty: nothing
     virtual std::string AskIterator(std::size_t, std::size_t /*from*/, std::string_view /*name*/) { return {}; }
+    // How often Vexx has hit this creature since it could last move, and how many creatures cannot move now because of him
+    struct Stuns {
+      int ofThis = 0, creatures = 0;
+    };
+    virtual Stuns CountStuns(std::size_t) { return {}; }
     virtual float ReadingTime(std::size_t /*widget*/) { return 0; } // seconds for the text that it shows now
     // The movie with this name begins; empty: the one that plays ends
     virtual void PlayMovie(std::size_t, const std::string& /*name*/, float /*volume*/) {}
@@ -218,6 +223,8 @@ public:
   // The animation of an object went on, in seconds. For those in LinkedLevel::Type::links.timed; call it after Update.
   void Animate(std::size_t object, std::string_view file, float from, float to, Output& output);
 
+  // The number of an object for LinkTrigger::other; 0: nobody
+  static std::uint32_t OtherOf(std::size_t object) { return static_cast<std::uint32_t>(object + 1); }
   // For creatures, which decide themselves what they do: see src/creatures.
   void SetOpacity(std::size_t object, float opacity, Output& output);
   void MoveCreature(std::size_t object, const Vector& position, const Vector& degrees, float height, bool isHiding, Output& output);
@@ -267,7 +274,6 @@ private:
   class Host;
   friend class Host;
 
-  static std::uint32_t OtherOf(std::size_t object) { return static_cast<std::uint32_t>(object + 1); } // 0: nobody
 
   struct Change { // of a channel, over some time: CChannelChangeBehaviour
     int channel, kind, curve;
@@ -517,6 +523,7 @@ private:
   void ChangeFocus(std::size_t target, const LinkParameters& parameters);
   void ChangeController(std::size_t target, const LinkParameters& parameters);
   void CopyHistory(const LinkParameters& parameters);
+  Vector FirstSpeed(const LinkEvent& event, std::size_t source, std::size_t target, std::size_t made) const;
   void Calculate(std::size_t target, const LinkParameters& parameters);
   void UpdateButtons();
   bool FitsButtons(const LinkParameters& cause) const;
@@ -564,7 +571,7 @@ private:
   LevelFog m_fog = m_level.fog;
   std::vector<std::pair<std::size_t, LevelLight>> m_lights; // with their objects
   LevelTuning m_tuning;
-  std::array<float, 9> m_calculator{}; // M1 to M9
+  std::array<float, 10> m_calculator{}; // M1 to M10
   std::minstd_rand m_random;
   int m_updates = 0;
   std::array<float, 2> m_stick{};

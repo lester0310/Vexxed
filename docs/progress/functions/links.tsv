@@ -1,21 +1,21 @@
 # Calculator.cpp
-missing	300	ParseWord	ParseWord__FRPCcPCc	reads the words min, max, and, or, which the port does not know
-partly	184	ParseMemory	ParseMemory__FRPCc	level_menus.cpp: no memory M10
-missing	532	ParseFunctionMin	ParseFunctionMin__FR13CParsingState	min(...): level_menus.cpp does not know it; then the formula does nothing. Not checked whether a level uses it
-missing	532	ParseFunctionMax	ParseFunctionMax__FR13CParsingState	max(...): level_menus.cpp does not know it; then the formula does nothing. Not checked whether a level uses it
-missing	256	ParseFunction	ParseFunction__FR13CParsingState	min and max: level_menus.cpp does not know it; then the formula does nothing. Not checked whether a level uses it
-partly	848	ParsePrimary	ParsePrimary__FR13CParsingState	level_menus.cpp: numbers, x, memories and parentheses; no functions
-partly	368	ParseUnary	ParseUnary__FR13CParsingState	level_menus.cpp: a plus sign in front makes the formula invalid
-partly	472	ParseMultiply	ParseMultiply__FR13CParsingState	level_menus.cpp: no remainder (%)
+ported	300	ParseWord	ParseWord__FRPCcPCc	game/level_menus.cpp (Calculation)
+ported	184	ParseMemory	ParseMemory__FRPCc	game/level_menus.cpp (Calculation)
+ported	532	ParseFunctionMin	ParseFunctionMin__FR13CParsingState	game/level_menus.cpp (Calculation)
+ported	532	ParseFunctionMax	ParseFunctionMax__FR13CParsingState	game/level_menus.cpp (Calculation)
+ported	256	ParseFunction	ParseFunction__FR13CParsingState	game/level_menus.cpp (Calculation)
+ported	848	ParsePrimary	ParsePrimary__FR13CParsingState	game/level_menus.cpp (Calculation)
+ported	368	ParseUnary	ParseUnary__FR13CParsingState	game/level_menus.cpp (Calculation)
+ported	472	ParseMultiply	ParseMultiply__FR13CParsingState	game/level_menus.cpp (Calculation)
 ported	428	ParseAdditive	ParseAdditive__FR13CParsingState	src/game/level_menus.cpp
-missing	252	ParseRelational	ParseRelational__FR13CParsingState	< > == !=: level_menus.cpp does not know it; then the formula does nothing. Not checked whether a level uses it
-missing	784	ParseConditional	ParseConditional__FR13CParsingState	comparisons with and, or: level_menus.cpp does not know it; then the formula does nothing. Not checked whether a level uses it
-partly	340	ParseAssignment	ParseAssignment__FR13CParsingState	level_menus.cpp: only `mN = ...` once, not inside another formula
+ported	252	ParseRelational	ParseRelational__FR13CParsingState	game/level_menus.cpp (Calculation)
+ported	784	ParseConditional	ParseConditional__FR13CParsingState	game/level_menus.cpp (Calculation)
+ported	340	ParseAssignment	ParseAssignment__FR13CParsingState	game/level_menus.cpp (Calculation)
 replaced	572	CCalculator::CCompiledCalculation::AddOpcodesAndConstants	CCalculator::CCompiledCalculation::AddOpcodesAndConstants	the formula is read each time: src/game/level_menus.cpp
-partly	1364	CCalculator::Calculate	Calculate__11CCalculatorFRCQ211CCalculator20CCompiledCalculationf	level_menus.cpp: + - * / only; no %, min, max, comparisons, and, or
+ported	1364	CCalculator::Calculate	Calculate__11CCalculatorFRCQ211CCalculator20CCompiledCalculationf	game/level_menus.cpp (Calculation)
 replaced	68	CCalculator::CCalculator	__ct__11CCalculatorFv	the formula is read each time: src/game/level_menus.cpp
 generated	40	CCalculator::~CCalculator	__dt__11CCalculatorFv	
-partly	248	ParseExpression	ParseExpression__FR13CParsingState	level_menus.cpp: one formula, not several with commas
+ported	248	ParseExpression	ParseExpression__FR13CParsingState	game/level_menus.cpp (Calculation)
 # cgamecause_createcause.cpp
 ported	284	CGameCause::CreateCause	CreateCause__10CGameCausePCc	src/files/links.cpp
 # cgameconditional_createlinkconditional.cpp
@@ -53,7 +53,7 @@ small	32	CVexxKilledCreature::ParseProperty	ParseProperty__19CVexxKilledCreature
 ported	192	CVexxKilledCreature::ConditionIsTrue	ConditionIsTrue__19CVexxKilledCreatureCFPC6CActorPC6CActorPCv	src/main.cpp KilledByVexx; no level uses it
 generated	44	_GLOBAL__I_GameCauses_cpp	_GLOBAL__I_GameCauses_cpp	
 # GameConditionals.cpp
-missing	780	CVexxSpecialCaseLinkConditional::IsTrue	IsTrue__31CVexxSpecialCaseLinkConditionalCFR6CActorP6CActorP6CActor	lc_vsc (3): how often a creature came back or was stunned; the extra life for long combos needs it
+partly	780	CVexxSpecialCaseLinkConditional::IsTrue	IsTrue__31CVexxSpecialCaseLinkConditionalCFR6CActorP6CActorP6CActor	level_links.cpp Holds: how often a creature was stunned; not the number of its copy, which no file asks for
 missing	88	CVexxSpecialCaseLinkConditional::CVexxSpecialCaseLinkConditional	__ct__31CVexxSpecialCaseLinkConditionalFv	lc_vsc (3): how often a creature came back or was stunned; the extra life for long combos needs it
 missing	104	CVexxSpecialCaseLinkConditional::ParseProperty	ParseProperty__31CVexxSpecialCaseLinkConditionalFR15CTextFileParser	lc_vsc (3): how often a creature came back or was stunned; the extra life for long combos needs it
 # GameEvents.cpp
@@ -62,7 +62,7 @@ partly	464	CLinkEventToApplyJinxAttackDamage::Apply	Apply__33CLinkEventToApplyJi
 missing	260	CLinkEventToApplyJinxImpulse::Apply	Apply__28CLinkEventToApplyJinxImpulseCFP6CActorP6CActorP6CActor	jimpulse (4 uses): an animation pushes Vexx forward by `I`
 ported	220	CLinkEventToDisplayJinxMessage::Apply	Apply__30CLinkEventToDisplayJinxMessageCFP6CActorP6CActorP6CActor	src/menu/stage.cpp, src/menu/messages.cpp
 ported	396	CLinkEventToDisplayJinxMessage::ParseProperty	ParseProperty__30CLinkEventToDisplayJinxMessageFR15CTextFileParser	src/files/links.cpp
-partly	1256	CSpecialCaseLinkEvent::Apply	Apply__21CSpecialCaseLinkEventCFP6CActorP6CActorP6CActor	cases 0, 3 to 5 and 7 to 11 are there; not 1 (moved by a link), 2 and 12 (count of stuns for combos)
+partly	1256	CSpecialCaseLinkEvent::Apply	Apply__21CSpecialCaseLinkEventCFP6CActorP6CActorP6CActor	cases 0, 2 to 5 and 7 to 12 are there; not 1 (moved by a link)
 ported	404	NotifyHeartActors	NotifyHeartActors__FR6CLevelPCcPCciif	src/game/heart_choice.cpp
 ported	1208	CSpecialCaseLinkEvent::DeterminePauseMenuHintText	DeterminePauseMenuHintText__21CSpecialCaseLinkEventCFP6CActorP6CActor	src/game/heart_choice.cpp
 ported	492	CSpecialCaseLinkEvent::DetermineNextOrPreviousAvailableWorld	DetermineNextOrPreviousAvailableWorld__21CSpecialCaseLinkEventCFR6CActori	src/game/heart_choice.cpp
@@ -354,7 +354,7 @@ ported	252	MinutesInHHMM	MinutesInHHMM__FPCc	src/game/level_links.cpp
 ported	440	CTimeOfDayLinkConditional::ParseProperty	ParseProperty__25CTimeOfDayLinkConditionalFR15CTextFileParser	src/files/links.cpp
 ported	492	CTimeOfDayLinkConditional::IsTrue	IsTrue__25CTimeOfDayLinkConditionalCFR6CActorP6CActorP6CActor	src/game/level_links.cpp
 partly	476	CInstanceValueLinkConditional::IsTrue	IsTrue__29CInstanceValueLinkConditionalCFR6CActorP6CActorP6CActor	level_links.cpp Holds: asks the value of the object with the link, not of the target
-missing	556	CLevelLinkConditional::IsTrue	IsTrue__21CLevelLinkConditionalCFR6CActorP6CActorP6CActor	lc_level (4 uses): asks the state of a level; it is always false here
+partly	556	CLevelLinkConditional::IsTrue	IsTrue__21CLevelLinkConditionalCFR6CActorP6CActorP6CActor	level_links.cpp Holds: only whether the level is there, the one thing that files ask
 ported	40	CActorModeLinkConditional::Make	Make__25CActorModeLinkConditionalFv	src/files/links.cpp
 ported	40	CActorGroundLinkConditional::Make	Make__27CActorGroundLinkConditionalFv	src/files/links.cpp
 ported	40	CActorChannelLinkConditional::Make	Make__28CActorChannelLinkConditionalFv	src/files/links.cpp
@@ -407,7 +407,7 @@ ported	608	CLinkEventToDisconnectChannels::Apply	Apply__30CLinkEventToDisconnect
 partly	632	CLinkEventToAttach::Apply	Apply__18CLinkEventToAttachCFP6CActorP6CActorP6CActor	level_machines.cpp: rods between wheels (types 3 to 5) and fixing Vexx to something are missing
 partly	552	CLinkEventToChangeChannel::Apply	Apply__25CLinkEventToChangeChannelCFP6CActorP6CActorP6CActor	level_links.cpp ChangeChannel: some channels are not known, such as sound
 ported	304	CLinkEventToSpawnActor::DoAdditionalSpawnedActorSetup	DoAdditionalSpawnedActorSetup__22CLinkEventToSpawnActorCFP6CActorPC6CActorPC6CActor	src/game/pickups.cpp
-missing	600	CLinkEventToSpawnActor::ApplyVelocity	ApplyVelocity__22CLinkEventToSpawnActorCFR7vector3PC6CActorPC6CActorPC6CActor	the first speed of a new object (`VKind`, `VX`, `VY`, `VZ`) is not given to it
+partly	600	CLinkEventToSpawnActor::ApplyVelocity	ApplyVelocity__22CLinkEventToSpawnActorCFR7vector3PC6CActorPC6CActorPC6CActor	pickups.cpp FirstSpeed: not kind 4, which no file has
 ported	460	CLinkEventToSpawnActor::ApplyRotation	ApplyRotation__22CLinkEventToSpawnActorCFR7radian3PC6CActorPC6CActor	src/game/pickups.cpp
 partly	844	CLinkEventToSpawnActor::Apply	Apply__22CLinkEventToSpawnActorCFP6CActorP6CActorP6CActor	pickups.cpp, main.cpp SpawnThing: only the types in CountSpares and what creatures throw; no hot point, no contact (`F` 1)
 missing	676	CLinkEventToSpawnActor::Apply	Apply__22CLinkEventToSpawnActorCFP9CParticle	only one drop makes an object, the small Goo Beast; comes with that creature

@@ -232,50 +232,116 @@ void LevelLinks::ResetHistory(const std::string& file, int item, bool isQuiet) {
     SetHistory(file, number, first(number), isQuiet);
 }
 
-// CCalculatorLinkEvent: a formula such as "m2 = X+1-m1". It is short and seldom used, so it is read each time.
+// CCalculatorLinkEvent and Calculator.cpp: formulas such as "m2 = max( min( X , 35 ) , -70 )", several with commas between them. They are
+// short and seldom used, so they are read each time.
 namespace {
 
 class Calculation {
 public:
-  Calculation(std::string_view text, float x, const std::array<float, 9>& memory) : m_text(text), m_x(x), m_memory(memory) {}
+  using Memory = std::array<float, 10>;
+  Calculation(std::string_view text, float x, const Memory& memory) : m_text(text), m_x(x), m_memory(memory) {}
 
-  // The number of the memory that gets the result, from 0, and the result; nothing if the text is not a formula
-  std::optional<std::pair<std::size_t, float>> Run() {
-    const auto place = Memory();
-    if (!place || !Take('='))
-      return std::nullopt;
-    const float result = Sum();
+  // The memory afterwards; nothing if the text is not a formula
+  std::optional<Memory> Run() {
+    Several();
     Skip();
-    if (m_isWrong || !m_text.empty() || !std::isfinite(result))
-      return std::nullopt;
-    return std::pair(*place, result);
+    const bool isRight = !m_isWrong && m_text.empty() && std::all_of(m_memory.begin(), m_memory.end(), [](float value) { return std::isfinite(value); });
+    return isRight ? std::optional(m_memory) : std::nullopt;
   }
 
 private:
+  static char Small(char c) { return c >= 'A' && c <= 'Z' ? static_cast<char>(c + 32) : c; }
+  static bool IsDigit(char c) { return c >= '0' && c <= '9'; }
   void Skip() {
     while (!m_text.empty() && m_text[0] == ' ')
       m_text.remove_prefix(1);
   }
-  bool Take(char wanted) {
+  bool Take(std::string_view wanted) { // small or large letters
     Skip();
-    if (m_text.empty() || (m_text[0] | 0x20) != (wanted | 0x20)) // small or large
+    if (m_text.size() < wanted.size() || !std::equal(wanted.begin(), wanted.end(), m_text.begin(), [](char a, char b) { return a == Small(b); }))
       return false;
-    m_text.remove_prefix(1);
+    m_text.remove_prefix(wanted.size());
     return true;
   }
-  std::optional<std::size_t> Memory() {
-    if (!Take('m') || m_text.empty() || m_text[0] < '1' || m_text[0] > '9')
+  bool TakeWord(std::string_view word) {
+    const std::string_view before = m_text;
+    if (Take(word) && (m_text.empty() || !(IsDigit(m_text[0]) || m_text[0] == '_' || (Small(m_text[0]) >= 'a' && Small(m_text[0]) <= 'z'))))
+      return true;
+    m_text = before;
+    return false;
+  }
+  std::optional<std::size_t> Place() { // m1 to m10, from 0
+    const std::string_view before = m_text;
+    if (!Take("m") || m_text.empty() || m_text[0] < '1' || m_text[0] > '9') {
+      m_text = before;
       return std::nullopt;
-    const auto number = static_cast<std::size_t>(m_text[0] - '1');
+    }
+    const auto number = static_cast<std::size_t>(m_text[0] - '0');
     m_text.remove_prefix(1);
-    return number;
+    if (number == 1 && !m_text.empty() && m_text[0] == '0') {
+      m_text.remove_prefix(1);
+      return 9;
+    }
+    return number - 1;
+  }
+
+  float Several() {
+    float value = Assignment();
+    while (!m_isWrong && Take(","))
+      value = Assignment();
+    return value;
+  }
+  float Assignment() {
+    const std::string_view before = m_text;
+    if (const auto place = Place(); place && !Take("==") && Take("=")) {
+      const float value = Deeper() ? Assignment() : 0;
+      return m_memory[*place] = value;
+    }
+    m_text = before;
+    return Condition();
+  }
+  float Condition() { // "and" and "or" cannot be mixed without parentheses
+    float value = Relation();
+    bool hasAnd = false, hasOr = false;
+    while (!m_isWrong) {
+      const bool isAnd = TakeWord("and");
+      if (!isAnd && !TakeWord("or"))
+        break;
+      (isAnd ? hasAnd : hasOr) = true;
+      const float other = Relation();
+      value = (isAnd ? value != 0 && other != 0 : value != 0 || other != 0) ? 1.0f : 0.0f;
+    }
+    m_isWrong = m_isWrong || (hasAnd && hasOr);
+    return value;
+  }
+  float Relation() {
+    float value = Sum();
+    while (!m_isWrong) {
+      bool holds = false;
+      if (Take("=="))
+        holds = value == Sum();
+      else if (Take("!="))
+        holds = value != Sum();
+      else if (Take("<="))
+        holds = value <= Sum();
+      else if (Take(">="))
+        holds = value >= Sum();
+      else if (Take("<"))
+        holds = value < Sum();
+      else if (Take(">"))
+        holds = value > Sum();
+      else
+        break;
+      value = holds ? 1.0f : 0.0f;
+    }
+    return value;
   }
   float Sum() {
     float sum = Product();
     while (!m_isWrong) {
-      if (Take('+'))
+      if (Take("+"))
         sum += Product();
-      else if (Take('-'))
+      else if (Take("-"))
         sum -= Product();
       else
         break;
@@ -283,46 +349,63 @@ private:
     return sum;
   }
   float Product() {
-    float product = Value();
+    float product = Signed();
     while (!m_isWrong) {
-      if (Take('*'))
-        product *= Value();
-      else if (Take('/'))
-        product /= Value();
+      if (Take("*"))
+        product *= Signed();
+      else if (Take("/"))
+        product /= Signed();
+      else if (Take("%"))
+        product = std::fmod(std::trunc(product), std::trunc(Signed()));
       else
         break;
     }
     return product;
   }
-  float Value() {
-    if (++m_depth > 50)
-      m_isWrong = true;
-    if (m_isWrong)
-      return 0;
-    if (Take('-'))
+  float Signed() {
+    if (Take("-"))
       return -Value();
-    if (Take('(')) {
-      const float sum = Sum();
-      m_isWrong = m_isWrong || !Take(')');
-      return sum;
+    Take("+");
+    return Value();
+  }
+  float Value() {
+    if (!Deeper())
+      return 0;
+    if (Take("("))
+      return Closed(Several());
+    const bool isLeast = TakeWord("min");
+    if (isLeast || TakeWord("max")) {
+      m_isWrong = m_isWrong || !Take("(");
+      float value = Assignment();
+      while (!m_isWrong && Take(",")) {
+        const float other = Assignment();
+        value = isLeast ? std::min(value, other) : std::max(value, other);
+      }
+      return Closed(value);
     }
-    if (Take('x'))
+    if (const auto place = Place())
+      return m_memory[*place];
+    if (Take("x"))
       return m_x;
-    if (!m_text.empty() && (m_text[0] | 0x20) == 'm') {
-      const auto memory = Memory();
-      m_isWrong = m_isWrong || !memory;
-      return memory ? m_memory[*memory] : 0;
-    }
     float number = 0;
-    const auto [end, error] = std::from_chars(m_text.data(), m_text.data() + m_text.size(), number);
-    m_isWrong = m_isWrong || error != std::errc{};
+    const auto [end, error] = std::from_chars(m_text.data(), m_text.data() + m_text.size(), number, std::chars_format::fixed);
+    m_isWrong = m_isWrong || error != std::errc{} || m_text[0] == '-';
     m_text.remove_prefix(static_cast<std::size_t>(end - m_text.data()));
     return number;
+  }
+  float Closed(float value) {
+    m_isWrong = m_isWrong || !Take(")");
+    return value;
+  }
+  bool Deeper() { // so that a broken file cannot use all memory
+    constexpr int kMost = 50;
+    m_isWrong = m_isWrong || ++m_depth > kMost;
+    return !m_isWrong;
   }
 
   std::string_view m_text;
   float m_x;
-  const std::array<float, 9>& m_memory;
+  Memory m_memory;
   int m_depth = 0; // so many values were read
   bool m_isWrong = false;
 };
@@ -339,7 +422,7 @@ void LevelLinks::Calculate(std::size_t target, const LinkParameters& parameters)
   else if (input == 3)
     x = ReadChannel(target, parameters.Integer("ch")).value_or(0.0f);
   if (const auto result = Calculation(parameters.Text("f"), x, m_calculator).Run())
-    m_calculator[result->first] = result->second;
+    m_calculator = *result;
 }
 
 } // namespace vexxed

@@ -106,6 +106,14 @@ void Creature::StartClip(Random& random) {
 
 void Creature::Enter(CreatureMode mode, Context& context) {
   const CreatureMode before = m_mode;
+  // CCreature::SetMode and EnterStunnedMode
+  const auto counts = [](CreatureMode one) { return one == CreatureMode::Stunned || one == CreatureMode::StunnedFar || one == CreatureMode::StunnedHigh; };
+  if (!counts(mode))
+    m_stunCount = 0;
+  else if (mode == CreatureMode::Stunned)
+    ++m_stunCount;
+  else if (!counts(before))
+    m_stunCount = 1;
   m_mode = mode;
   m_modeTime = 0;
   m_isOver = m_clipEnded = false;
@@ -153,7 +161,7 @@ void Creature::Enter(CreatureMode mode, Context& context) {
   case CreatureMode::Idle:
   case CreatureMode::Die: m_aim.reset(); break;
   case CreatureMode::StunnedFar:
-  case CreatureMode::StunnedHigh: m_hits = 1; m_aim.reset(); break;
+  case CreatureMode::StunnedHigh: m_aim.reset(); break;
   case CreatureMode::Stunned:
   case CreatureMode::StunnedByFury: m_heldOn = 0; m_aim.reset(); break;
   default: break;
@@ -841,28 +849,39 @@ void Creature::Take(const Blow& blow, const Prey& prey, Random& random, std::vec
   if (damage > 0)
     m_safeFor = m_settings->safeTime;
 
+  const bool isHeld = prey.isStabbing && blow.kind == Slash1, isLight = blow.kind == Slash1 || blow.kind == Slash2;
+  const bool wasInAir = m_mode == CreatureMode::StunnedFar || m_mode == CreatureMode::StunnedHigh;
+  if (wasInAir)
+    ++m_stunCount;
+  if (wasInAir && isLight && m_settings->Can(CreatureMode::Stunned)) // SetMode(0) forgets the count, though the mode stays
+    m_stunCount = 0;
+  CreatureMode next = CreatureMode::Stunned;
+  if (blow.kind == Uppercut || blow.kind == Kick || blow.kind == Slam)
+    next = CreatureMode::StunnedHigh;
+  else if (blow.kind == Slash3 || blow.kind == Elbow || blow.kind == Pound || (wasInAir && !isHeld))
+    next = CreatureMode::StunnedFar;
+  // CPlayerAttack::BounceVictimBack. What rises gets a little faster with each blow.
   const Vector way = PushWay(blow, prey);
-  const bool isHeld = prey.isStabbing && blow.kind == Slash1;
-  if (m_mode == CreatureMode::StunnedHigh && !isHeld) { // he keeps it in the air
-    ++m_hits;
-    velocity = way * std::min(static_cast<float>(m_hits) * 0.5f, 3.0f) + Vector{0, blow.up * m_settings->up[kind], 0};
-    m_modeTime = 0;
+  const Vector up = {0, blow.up * m_settings->up[kind], 0};
+  const auto rise = [&] {
+    velocity = way * std::min(static_cast<float>(m_stunCount + 1) * 0.5f, 3.0f) + up;
     onGround = false;
-    return;
+  };
+  if (m_mode == CreatureMode::StunnedHigh && !isHeld && (next == CreatureMode::StunnedHigh || !m_settings->Can(next))) { // he keeps it in the air
+    m_modeTime = 0;
+    return rise();
   }
-  velocity = way * (blow.back * m_settings->back[kind]) + Vector{0, blow.up * m_settings->up[kind], 0};
+  velocity = way * (blow.back * m_settings->back[kind]) + up;
   yaw = std::atan2(way[0], way[2]); // it looks at who hit it
 
-  CreatureMode next = CreatureMode::Stunned;
-  if (blow.kind == AttackKind::Uppercut || blow.kind == AttackKind::Kick || blow.kind == AttackKind::Slam)
-    next = CreatureMode::StunnedHigh;
-  else if (blow.kind == AttackKind::Slash3 || blow.kind == AttackKind::Elbow || blow.kind == AttackKind::Pound || (m_mode == CreatureMode::StunnedFar && !prey.isStabbing))
-    next = CreatureMode::StunnedFar;
   Context context{nullptr, &prey, random, events};
   if (m_settings->Can(next) && next != CreatureMode::Stunned) {
     if (velocity[1] > 0)
       onGround = false;
-    return Enter(next, context);
+    Enter(next, context);
+    if (next == CreatureMode::StunnedHigh)
+      rise();
+    return;
   }
   if (isHeld && m_settings->Can(CreatureMode::Stunned)) // IgnoreDeath: it dies after the last stab
     return Enter(CreatureMode::StunnedByFury, context);
