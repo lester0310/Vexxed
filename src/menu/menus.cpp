@@ -33,10 +33,11 @@ bool Menus::ForWorldOutput::ChangeLevels(const LevelLinks::LevelChange& change) 
   m_menus.m_requests.push_back({nullptr, change});
   return true;
 }
-// The other actions keep levels in memory, which nobody needs here.
+// The other actions only keep levels in memory.
 bool Menus::ForPlayOutput::ChangeLevels(const LevelLinks::LevelChange& change) {
-  const bool isFrontEnd = change.level.find("\\frontend\\") != std::string::npos;
-  if ((change.actions & (kReplace | kReplaceAll)) != 0 && !isFrontEnd)
+  const bool isBreakout = change.level.ends_with("\\breakoutgameoverscreen.atr"); // it lies over the game
+  const bool isFrontEnd = change.level.find("\\frontend\\") != std::string::npos || isBreakout;
+  if ((change.actions & (kReplace | kReplaceAll | kOnTop)) != 0 && !isFrontEnd)
     return false; // Vexx goes there
   if (isFrontEnd && (change.actions & (kReplace | kReplaceAll | kOnTop)) != 0) {
     LevelLinks::LevelChange wanted = change;

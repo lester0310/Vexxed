@@ -1286,8 +1286,17 @@ void LevelLinks::ChangeLevel(const LinkParameters& parameters) {
     m_wantsSave = true;
   if (m_output->ChangeLevels({parameters.Bits("do"), parameters.Bits("f"), level, parameters.Text("en")}))
     return;
-  if ((parameters.Bits("do") & (kReplace | kReplaceAll)) == 0 || level.empty())
+  if (level.empty())
     return;
+  if ((parameters.Bits("do") & (kReplace | kReplaceAll)) == 0) {
+    // The original keeps the levels around an interior in memory, and opens the interior on top of them. For Vexx that is the same as a door.
+    // The links of the portals in world 5 only prepare a level like this, and he comes there through the portal. The hub "opens" itself.
+    constexpr std::uint32_t kOnTop = 0x10, kOnlyPrepared = 0x140;
+    const bool isSelf = !m_level.objects.empty() && SameFileName(m_level.objects[0].type->file, level);
+    if ((parameters.Bits("do") & kOnTop) == 0 || (parameters.Bits("f") & kOnlyPrepared) != 0 || isSelf || level.find("\\huds\\") != std::string::npos ||
+        level.find("\\frontend\\") != std::string::npos)
+      return;
+  }
   m_output->GoToLevel(level, parameters.Text("en"));
 }
 

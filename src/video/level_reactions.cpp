@@ -180,7 +180,9 @@ void LevelReactions::Feel(const ObjectBlow& strike) {
     const auto& state = m_links.Get(solid.object);
     if (!(solid.isGhost ? state.IsActive() : state.IsSolid()))
       continue;
-    if (!m_scene.solids.TouchObject(solid.solid, strike.from, strike.to - strike.from, strike.radius))
+    // CPlayerAttack::ApplyPlayerAttack: a blow that rests, like the ground blast, hits all that its ball reaches.
+    if (strike.from == strike.to ? !m_scene.solids.Overlaps(solid.solid, strike.to, strike.radius)
+                                 : !m_scene.solids.TouchObject(solid.solid, strike.from, strike.to - strike.from, strike.radius))
       continue;
     solid.struck = strike.number;
     m_links.Tell(solid.object, trigger, *this);

@@ -447,11 +447,21 @@ static void TestDoors() {
   // The next level knows what happened in this one
   Scene next;
   next.Add({LinkOf(Cause("Setup"), {Event("Hist", {Words("hstf", "$\\Data\\A.hst"), Value("itm", 3), Value("val", 1), Value("fnc", 1)}),
-                                   door(0x80, "a.atr"), door(0x10, "menu.atr"), door(0x40, "early.atr"), door(1, "")})});
+                                   door(0x80, "a.atr"), door(0x10, "Data\\Levels\\frontend\\menu.atr"), door(0x40, "early.atr"), door(1, "")})});
   next.links = std::make_unique<LevelLinks>(next.level, 1, scene.links->Saved());
   next.Step();
   CHECK(next.links->Saved().at({"data\\a.hst", 3}) == 8);
   CHECK(next.log.doors == std::vector<std::string>({"a.atr>Cellar"})); // menus and levels in the background are no doors
+
+  // On top of the others: an interior is a door, but not the level itself, what lies over the game, or what a portal only prepares.
+  Scene tower;
+  const auto prepared = [](int options) {
+    return Event("Level", {Value("do", 16), Value("f", options), Words("ln", "portal.atr")});
+  };
+  tower.Add({LinkOf(Cause("Setup"), {door(0x10, "$/Data/Levels/huds\\gameover\\gameover.atr"), prepared(1472), prepared(288), prepared(256),
+                                     door(0x2000, "tower.atr"), door(0x10, "tower.atr")})});
+  tower.Step();
+  CHECK(tower.log.doors == std::vector<std::string>({"tower.atr>Cellar"}));
 }
 
 // The links of Vexx's own type take the hour from level to level, in the saved value 67.

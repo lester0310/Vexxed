@@ -277,6 +277,9 @@ static void TestChanges() {
   CHECK(low > -1 && low < 1);
   world.SetSolid(0, false);
   CHECK(height() == -100 && world.TouchObject(0, start, down, 0.5f).has_value() && !world.TouchObject(0, start, {0, -1, 0}, 0.5f));
+  // At rest, a ball reaches the triangle from both sides and beyond its edges, but only as far as its radius.
+  CHECK(world.Overlaps(0, {5, 0, 2}, 1) && world.Overlaps(0, {5, 0.5f, 2}, 1) && world.Overlaps(0, {5, -0.5f, 2}, 1));
+  CHECK(!world.Overlaps(0, {5, 1.5f, 2}, 1) && !world.Overlaps(0, {5, -1.5f, 2}, 1) && !world.Overlaps(0, {5, 0, 200}, 1));
   world.SetSolid(0, true);
   world.Move(0, up);
   CHECK(Near(height(), low + 5));

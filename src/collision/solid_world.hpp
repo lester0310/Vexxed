@@ -74,6 +74,9 @@ public:
   // The first hit with each object. For something that only feels what is there, but is not stopped.
   std::vector<Hit> FindTouches(const std::array<float, 3>& start, const std::array<float, 3>& movement, float radius) const;
 
+  // Whether a ball that does not move reaches its surface, from any side.
+  bool Overlaps(std::size_t object, const std::array<float, 3>& middle, float radius) const;
+
   std::optional<Hit> TouchObject(std::size_t object, const std::array<float, 3>& start, const std::array<float, 3>& movement, float radius) const;
 
   // Where the ball ends when it slides along what it hits.
