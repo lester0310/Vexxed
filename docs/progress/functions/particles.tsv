@@ -42,8 +42,8 @@ ported	1828	CEmit::ShapePyramid	ShapePyramid__5CEmitFR7matrix4	src/particles/emi
 ported	1768	CEmit::ShapeEnagon	ShapeEnagon__5CEmitFR7matrix4	src/particles/emitter_shape.cpp
 ported	1648	CEmit::ShapeBox	ShapeBox__5CEmitFR7matrix4	src/particles/emitter_shape.cpp
 ported	2168	CEmit::ShapeBoxEdge	ShapeBoxEdge__5CEmitFR7matrix4	src/particles/emitter_shape.cpp
-partly	1936	CEmit::ShapeSphere	ShapeSphere__5CEmitFR7matrix4	an extra random turn around X for a full, aligned ball with random points is missing
-partly	2112	CEmit::ShapeSphereEdge	ShapeSphereEdge__5CEmitFR7matrix4	an extra random turn around X for a full, aligned ball with random points is missing
+ported	1936	CEmit::ShapeSphere	ShapeSphere__5CEmitFR7matrix4	emitter_shape.cpp
+ported	2112	CEmit::ShapeSphereEdge	ShapeSphereEdge__5CEmitFR7matrix4	emitter_shape.cpp
 unneeded	1244	CEmit::ShapeTriEdge	ShapeTriEdge__5CEmitFR7matrix4	no file uses it
 generated	88	CEmit::~CEmit	__dt__5CEmitFv	
 small	8	CEmit::GetChildCount	GetChildCount__5CEmitCFv	
@@ -235,7 +235,7 @@ partly	2612	CParticle::BouncePhysics	BouncePhysics__9CParticleFPC10CCollisionffR
 ported	1184	CParticle::AdvanceBaseNotFollow	AdvanceBaseNotFollow__9CParticleFRi	src/particles/particle_world.cpp
 ported	1052	CParticle::AdvanceBaseFollow	AdvanceBaseFollow__9CParticleFRiRC7matrix4	src/particles/particle_world.cpp
 ported	1228	CParticle::AdvanceBaseFollowActor	AdvanceBaseFollowActor__9CParticleFRi	src/particles/particle_world.cpp
-partly	712	CParticle::SetupAnimation	SetupAnimation__9CParticleFv	with a random start the port begins at any picture; the original divides it by the rate, so near the first
+ported	712	CParticle::SetupAnimation	SetupAnimation__9CParticleFv	particle_world.cpp
 ported	460	CParticle::UpdateAnimation	UpdateAnimation__9CParticleFv	src/particles/particle_world.cpp
 ported	2900	CParticle::Spawn	Spawn__9CParticleFRC14CSpawnParticle	particle_world.cpp, with the links at the start; the alignment with a hit surface (F 4) is used by no link
 ported	196	CParticle::CountSiblings	CountSiblings__9CParticleCFv	src/particles/particle_world.cpp
@@ -246,7 +246,7 @@ ported	3904	CParticle::Advance	Advance__9CParticleFf	particles/particle_world.cp
 ported	608	CParticle::CollideNonBounce	CollideNonBounce__9CParticleFv	particles/particle_world.cpp: Touch
 ported	344	CParticle::KillButWaitForChildren	KillButWaitForChildren__9CParticleFv	src/particles/particle_world.cpp
 ported	472	CParticle::Direction	Direction__9CParticleFR7vector3	creature_brutes.cpp and creatures.cpp (Goo Beast)
-partly	1724	CParticle::Render	Render__9CParticleFv	of the copies at earlier places the newest is not drawn
+ported	1724	CParticle::Render	Render__9CParticleFv	particle_world.cpp UpdateQuads
 generated	56	__sinit_Particle_cpp	__sinit_Particle_cpp	
 small	8	CParticle::SetGameSpecificData	SetGameSpecificData__9CParticleFUi	
 ported	40	CParticle::SetRenderDisabled	SetRenderDisabled__9CParticleFi	src/particles/particle_world.cpp
@@ -621,7 +621,7 @@ replaced	388	CParticleSystem::CParticleSystem	__ct__15CParticleSystemFv	the cons
 generated	576	CParticleSystem::~CParticleSystem	__dt__15CParticleSystemFv	
 replaced	472	CParticleSystem::Initialise	Initialise__15CParticleSystemFP10CEffectSysP13CSwooshSystemP13CLoadParticleP20CRenderParticleTableP6CLevelfUiUi	the console memory limit; the port keeps standard lists
 ported	272	CParticleSystem::Advance	Advance__15CParticleSystemFv	src/particles/particle_world.cpp
-partly	2008	CParticleSystem::Spawn	Spawn__15CParticleSystemFRC14CSpawnParticle	the limit by priority is missing: in crowded places the original shows fewer effects
+replaced	2008	CParticleSystem::Spawn	Spawn__15CParticleSystemFRC14CSpawnParticle	particle_world.cpp; the limits by priority protected the small memory of the console, so the port shows all effects
 unneeded	484	CParticleSystem::KillForPriority	KillForPriority__15CParticleSystemFiii	makes room for more important particles when the console memory is full
 replaced	496	CParticleSystem::GetLeftRightCullPlanes	GetLeftRightCullPlanes__15CParticleSystemFfR7vector4R7vector4	src/video/view_area.cpp
 replaced	496	CParticleSystem::GetTopBottomCullPlanes	GetTopBottomCullPlanes__15CParticleSystemFfR7vector4R7vector4	src/video/view_area.cpp
@@ -686,7 +686,7 @@ replaced	56	CRenderSwooshTable::AddOk	AddOk__18CRenderSwooshTableFv	src/video/pa
 # simple_particle.cpp
 ported	2976	CEmitSimple::InitializeSimpleParticle	InitializeSimpleParticle__11CEmitSimpleFP15CSimpleParticleP8CPartDeffiPC7matrix4	src/particles/particle_world.cpp
 ported	68	KillSimpleParticle	KillSimpleParticle	src/particles/particle_world.cpp
-partly	1452	UpdateSimpleParticle	UpdateSimpleParticle__FP11CEmitSimpleP15CSimpleParticleP8CPartDeff	pictures change only if the texture is a sheet of several; the port always changes them
+ported	1452	UpdateSimpleParticle	UpdateSimpleParticle__FP11CEmitSimpleP15CSimpleParticleP8CPartDeff	particle_world.cpp; Simplify in particle_library.cpp
 ported	2104	RenderSimpleParticle	RenderSimpleParticle__FP11CEmitSimpleP15CSimpleParticleP8CPartDef	src/particles/particle_world.cpp
 # SimpleParticle.cpp
 small	20	CSimpleParticle::CSimpleParticle	__ct__15CSimpleParticleFv	

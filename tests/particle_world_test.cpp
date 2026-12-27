@@ -406,6 +406,28 @@ static void TestShapes() {
   }
 }
 
+// Chosen points of a whole ball turn once more: the only point of this ball is its lower end otherwise.
+static void TestTurnedBall() {
+  Chance chance;
+  for (const auto shape : {ParticleEmitter::Shape::Ball, ParticleEmitter::Shape::BallEdge}) {
+    for (const bool chosen : {false, true}) {
+      ParticleEmitter emitter;
+      emitter.shape = shape;
+      emitter.points = 1;
+      emitter.alignToShape = true;
+      emitter.randomPoints = chosen;
+      emitter.shapeSize = {2, 6.2831855f, 0, 0};
+      bool turns = false;
+      for (std::uint32_t i = 0; i < 20; ++i) {
+        const Matrix place = PlaceOnShape(emitter, i, chance);
+        CHECK(Near(Length({place[0][3], place[1][3], place[2][3]}), 2));
+        turns = turns || std::abs(place[2][3]) > 0.5f;
+      }
+      CHECK(turns == chosen);
+    }
+  }
+}
+
 static void TestChance() {
   Chance chance;
   float sum = 0, low = 1, high = 0;
@@ -557,5 +579,6 @@ int main() {
   TestPointOfTrail();
   TestOrder();
   TestShapes();
+  TestTurnedBall();
   return failures == 0 ? 0 : 1;
 }

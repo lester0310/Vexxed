@@ -250,6 +250,12 @@ std::size_t ParticleWorld::Add(const ParticleLibrary::Effect::Item& item, std::s
     live.backwards = live.picturesPerSecond < 0;
     live.picturesPerSecond = std::abs(live.picturesPerSecond);
   }
+  // The original takes the random picture for a time. So at 15 pictures a second, it begins near the first. The lighter kind of
+  // particle does not do so, but it stays at one picture if each has its own file (UpdateSimpleParticle).
+  if (!settings.simple)
+    live.pictureStart /= std::max(live.picturesPerSecond, 0.0001f);
+  else if (settings.sheetSide <= 1)
+    live.picturesPerSecond = 0;
   live.shownPicture = settings.firstFrame;
 
   if (item.emitter != kNone) {
@@ -1009,8 +1015,8 @@ const std::vector<ParticleWorld::Quad>& ParticleWorld::Quads() {
     const auto [red, green, blue] = Color(live, kind);
     const Particle::Color color = {red, green, blue, alpha};
     AddQuad(live, kind, live.base, color);
-    for (std::size_t i = 1; i < live.earlier.size(); ++i)
-      AddQuad(live, kind, live.earlier[i], color);
+    for (const Matrix& earlier : live.earlier)
+      AddQuad(live, kind, earlier, color);
   }
   std::stable_sort(m_quads.begin(), m_quads.end(), [](const Quad& a, const Quad& b) {
     const auto far = [](const Quad& quad) { return quad.order == Particle::DrawOrder::Sorted ? -quad.distance : 0; };

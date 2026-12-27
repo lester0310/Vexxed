@@ -625,7 +625,7 @@ ported	128	CBehaviours::Clear	Clear__11CBehavioursFv	game/level_machines.cpp (mo
 ported	208	CBehaviours::Update	Update__11CBehavioursFf	game/level_machines.cpp (motions of an object)
 # BounceBehaviour.cpp
 ported	132	CBounceBehaviour::CBounceBehaviour	__ct__16CBounceBehaviourFv	game/level_bounces.cpp
-partly	2548	CBounceBehaviour::Apply	Apply__16CBounceBehaviourCFR6CActorR6CActorRC10CCollisionRCQ216CBounceBehaviour8CDetails	game/level_bounces.cpp; only Vexx is thrown, as all BouncEes settings ask (8); the bounces in collision files are missing
+ported	2548	CBounceBehaviour::Apply	Apply__16CBounceBehaviourCFR6CActorR6CActorRC10CCollisionRCQ216CBounceBehaviour8CDetails	game/level_bounces.cpp and UpdateBounces of level_reactions.cpp for the belts in collision files; only Vexx is thrown, as all BouncEes settings ask (8)
 partly	312	CBounceBehaviour::Bounce	Bounce__16CBounceBehaviourCFR6CActorR6CActorRC10CCollision	game/level_bounces.cpp; only Vexx is thrown, as all BouncEes settings ask (8); the bounces in collision files are missing
 partly	320	CBounceBehaviour::Bounce	Bounce__16CBounceBehaviourFR6CActorR6CActorRC10CCollision	game/level_bounces.cpp; only Vexx is thrown, as all BouncEes settings ask (8); the bounces in collision files are missing
 ported	80	CBounceBehaviour::ParseProperty	ParseProperty__16CBounceBehaviourFR15CTextFileParser	game/level_bounces.cpp
