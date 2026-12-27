@@ -1644,6 +1644,16 @@ std::string LookName(const std::string& model) {
   return root != std::string::npos ? clean.substr(root) : "data\\" + clean;
 }
 
+// Lakes have links, too: for the camera that dives, and for rocks that fall into them.
+void GiveShapes(vexxed::LevelLinks& links, const std::vector<vexxed::Water>& water) {
+  for (const vexxed::Water& one : water) {
+    if (one.mesh)
+      links.SetRegionMesh(one.object, one.mesh);
+    GiveShapes(links, one.added);
+    GiveShapes(links, one.removed);
+  }
+}
+
 // The small game, if this level is one
 void LoadSmallGame(vexxed::GameFiles& files, TextureCache& cache, Scene& scene) {
   if (!scene.links || !scene.reactions || !scene.vexx)
@@ -3303,7 +3313,10 @@ bool LoadLevel(vexxed::GameFiles& files, const Options& options, const vexxed::L
         scene.solids.MovePole(pole.object, state.place);
         scene.solids.SetPole(pole.object, state.IsActive());
       }
-    scene.solids.SetWater(vexxed::FindWater(*scene.links, read));
+    auto water = vexxed::FindWater(*scene.links, read);
+    if (scene.reactions)
+      GiveShapes(scene.reactions->Links(), water);
+    scene.solids.SetWater(std::move(water));
   }
   if (options.play && !LoadVexx(files, cache, scene, error))
     return false;

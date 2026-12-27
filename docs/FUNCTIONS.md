@@ -37,7 +37,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 | Area | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
 | [Libraries and memory](progress/functions/libraries.tsv) |  |  |  |  | 2715 |
-| [Vexx](progress/functions/vexx.tsv) | 553 | 28 | 4 |  | 146 |
+| [Vexx](progress/functions/vexx.tsv) | 554 | 27 | 4 |  | 146 |
 | [Cameras](progress/functions/cameras.tsv) | 174 | 15 | 1 |  | 147 |
 | [Bosses](progress/functions/bosses.tsv) | 382 | 7 |  |  | 347 |
 | [Creatures](progress/functions/creatures.tsv) | 469 | 22 |  |  | 571 |
@@ -51,8 +51,8 @@ read a second time, and all were right. That is a small sample, so expect some w
 | [Movies](progress/functions/movies.tsv) | 4 |  |  |  | 44 |
 | [Reading the game's files](progress/functions/files.tsv) |  |  |  |  | 184 |
 | [Drawing](progress/functions/drawing.tsv) | 234 | 33 |  |  | 640 |
-| [Levels, objects and machines](progress/functions/levels.tsv) | 560 | 149 |  |  | 684 |
-| **All 10,715 functions** | 3705 | 307 | 6 |  | 6697 |
+| [Levels, objects and machines](progress/functions/levels.tsv) | 561 | 148 |  |  | 684 |
+| **All 10,715 functions** | 3707 | 305 | 6 |  | 6697 |
 
 ### Vexx
 
@@ -60,7 +60,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `PlayerObject.cpp` | 451 | 19 | 4 |  | 97 |
+| `PlayerObject.cpp` | 452 | 18 | 4 |  | 97 |
 | `PlayerAttack.cpp` | 13 | 2 |  |  | 13 |
 | `BasicPhysics.cpp` | 4 | 3 |  |  |  |
 | `FloatingPhysics.cpp` |  | 3 |  |  |  |
@@ -210,7 +210,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 | `PlatformBehaviour.cpp` | 8 | 5 |  |  | 2 |
 | `ActorTypeInfo.cpp` | 19 | 1 |  |  | 9 |
 | `BounceBehaviour.cpp` | 4 | 2 |  |  |  |
-| `Region.cpp` | 22 | 5 |  |  | 6 |
+| `Region.cpp` | 23 | 4 |  |  | 6 |
 | `DamageBehaviour.cpp` | 3 | 3 |  |  | 1 |
 | `MoveBehaviour.cpp` | 5 | 1 |  |  | 4 |
 | `ActorDrawInfo.cpp` |  | 5 |  |  | 3 |

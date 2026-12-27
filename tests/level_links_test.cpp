@@ -248,6 +248,36 @@ static void TestCameraInRegion() {
   CHECK(scene.log.sounds[1] == 1 && !scene.Get(1).IsDrawn());
 }
 
+// A lake has the shape of its mesh. The camera dives into it, and a rock falls into it.
+static void TestLake() {
+  auto lake = std::make_shared<CollisionMesh>(); // a surface at height 0, and a bottom at -2 that is seen from below
+  const auto add = [&](const std::array<Vector, 4>& corners, const Vector& normal) {
+    const auto first = static_cast<std::uint32_t>(lake->corners.size());
+    lake->corners.insert(lake->corners.end(), corners.begin(), corners.end());
+    for (const std::array<std::uint32_t, 3>& face : {std::array{first, first + 1, first + 2}, std::array{first, first + 2, first + 3}}) {
+      lake->faceLists.push_back(static_cast<std::uint32_t>(lake->faces.size()));
+      lake->faces.push_back({face, normal, 0});
+    }
+  };
+  add({Vector{-1, 0, -1}, Vector{-1, 0, 1}, Vector{1, 0, 1}, Vector{1, 0, -1}}, {0, 1, 0});
+  add({Vector{-1, -2, -1}, Vector{1, -2, -1}, Vector{1, -2, 1}, Vector{-1, -2, 1}}, {0, -1, 0});
+  lake->nodes = {{{-1, -2, -1}, {1, 0, 1}, {}, 0, static_cast<std::uint32_t>(lake->faces.size())}};
+
+  Scene scene;
+  scene.Add({LinkOf(Cause("Entered", {Value("types", 0x1000)}), {Sound()}), LinkOf(Cause("Exited", {Value("types", 0x1000)}), {Event("Turn invisible")})}, "ComplexRegion");
+  scene.AddVexx();
+  scene.vexx.eye = Vector{0, -1, 0};
+  scene.Step();
+  CHECK(scene.log.sounds[1] == 0); // nobody has given its shape yet
+  scene.links->SetRegionMesh(1, lake);
+  scene.Step();
+  scene.Step();
+  CHECK(scene.log.sounds[1] == 1 && scene.Get(1).IsDrawn());
+  scene.vexx.eye = Vector{0, 0.4f, 0}; // a box would still have it
+  scene.Step();
+  CHECK(scene.log.sounds[1] == 1 && !scene.Get(1).IsDrawn());
+}
+
 // Scenes with a double of Vexx hide him, and show him at their end.
 static void TestShowingVexx() {
   Scene scene;
@@ -750,6 +780,7 @@ int main() {
   TestPushingRegions();
   TestRegionThatIsOff();
   TestCameraInRegion();
+  TestLake();
   TestShowingVexx();
   TestHiddenVexx();
   TestTouches();

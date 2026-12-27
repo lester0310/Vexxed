@@ -13,6 +13,7 @@
 // docs/notes/links.md tells which causes and events work.
 #pragma once
 
+#include "files/collision.hpp"
 #include "game/platform.hpp"
 #include "game/tilting.hpp"
 #include "game/rope_bridge.hpp"
@@ -29,6 +30,7 @@
 #include <cstdint>
 #include <functional>
 #include <map>
+#include <memory>
 #include <random>
 #include <set>
 #include <string>
@@ -247,6 +249,8 @@ public:
   static std::string SavedName(const std::string& file);
   // Takes over what another level has changed, and tells the objects
   void ShareSaved(const SavedValues& values, Output& output);
+  // The shape of a ComplexRegion, such as a lake, is in a file. Until this gives it, nothing is inside.
+  void SetRegionMesh(std::size_t object, std::shared_ptr<const CollisionMesh> mesh);
   void SetSaved(const std::string& file, int item, int value); // without telling anybody
   // 1 American, 2 British, 3 French, 4 German, 5 Japanese, 6 Spanish, 7 Italian: game_language_settings.cpp
   int Language() const { return m_language; }
@@ -402,7 +406,7 @@ private:
     std::size_t finger = kNone;  // the one to which it points: the event "Finger"
   };
   struct Region {
-    enum class Shape : std::uint8_t { Box, Sphere, Cylinder };
+    enum class Shape : std::uint8_t { Box, Sphere, Cylinder, Mesh };
     std::size_t object;
     Shape shape;
     Matrix inverse = kNoChange;
@@ -410,6 +414,7 @@ private:
     bool isInside = false, hasCamera = false;
     std::vector<std::size_t> added, removed; // in m_regions: parts of it, and holes in it
     bool isPart = false; // of another one, which does everything for it
+    std::shared_ptr<const CollisionMesh> mesh = nullptr; // see SetRegionMesh
   };
 
   struct Ball {

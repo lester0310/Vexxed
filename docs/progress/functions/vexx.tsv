@@ -630,7 +630,7 @@ partly	176	CPlayerObject::ShouldCollideWith	ShouldCollideWith__13CPlayerObjectCF
 ported	56	CPlayerObject::ModeAfterSkidComplete	ModeAfterSkidComplete__13CPlayerObjectFv	src/player/vexx.cpp
 ported	40	CPlayerObject::PauseDrowningTimer	PauseDrowningTimer__13CPlayerObjectFi	src/player/vexx_swimming.cpp
 ported	72	CPlayerObject::HandleImpendingPortalCrossing	HandleImpendingPortalCrossing__13CPlayerObjectFP7CPortal	src/player/play.cpp, src/game/portals.cpp
-partly	172	CPlayerObject::RunningUphill	RunningUphill__13CPlayerObjectCFv	the camera does not follow the slope more slowly or higher when he runs up or down
+ported	172	CPlayerObject::RunningUphill	RunningUphill__13CPlayerObjectCFv	src/player/play.cpp, src/video/follow_camera.cpp Walks
 ported	40	CPlayerObject::TwitchIdleAnimsOn	TwitchIdleAnimsOn__13CPlayerObjectFv	src/player/vexx_animator.cpp
 small	12	CPlayerObject::TwitchIdleAnimsOff	TwitchIdleAnimsOff__13CPlayerObjectFv	
 ported	56	CPlayerObject::SetTwitchAnimTimer	SetTwitchAnimTimer__13CPlayerObjectFv	src/player/vexx_animator.cpp

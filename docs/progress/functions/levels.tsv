@@ -1392,7 +1392,7 @@ generated	48	__sinit_Region_cpp	__sinit_Region_cpp
 ported	64	CSphereRegion::Make	Make__13CSphereRegionFPCcPCcPCc	level_links.cpp, level_effects.cpp
 ported	64	CBoxRegion::Make	Make__10CBoxRegionFPCcPCcPCc	level_links.cpp, level_effects.cpp
 ported	64	CCylinderRegion::Make	Make__15CCylinderRegionFPCcPCcPCc	level_links.cpp, level_effects.cpp
-partly	72	CComplexRegion::Make	Make__14CComplexRegionFPCcPCcPCc	its shape counts only for water; two lakes in c1 also have links for entering, and there the port takes a box
+ported	72	CComplexRegion::Make	Make__14CComplexRegionFPCcPCcPCc	src/player/find_water.cpp, src/game/level_links.cpp SetRegionMesh
 ported	64	CSplitRegion::Make	Make__12CSplitRegionFPCcPCcPCc	level_links.cpp, level_effects.cpp
 generated	108	CRegion::~CRegion	__dt__7CRegionFv	
 ported	152	CRegion::Initialize	Initialize__7CRegionFv	level_links.cpp, level_effects.cpp

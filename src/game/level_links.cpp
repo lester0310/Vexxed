@@ -1,6 +1,7 @@
 #include "level_links.hpp"
 
 #include "collision/solid_world.hpp"
+#include "collision/water.hpp"
 #include "creatures/creature.hpp"
 #include "files/tree_archive.hpp"
 
@@ -234,8 +235,9 @@ LevelLinks::LevelLinks(const LinkedLevel& level, std::uint32_t seed, SavedValues
       m_carriables.push_back(i);
     object.lock = from.lock;
     const auto shape = type.code == "BoxRegion" || type.code == "SplitRegion" ? Region::Shape::Box :
-                       type.code == "SphereRegion" ? Region::Shape::Sphere : Region::Shape::Cylinder;
-    if (shape != Region::Shape::Cylinder || type.code == "CylinderRegion") // TODO: ComplexRegion has the shape of its model
+                       type.code == "SphereRegion" ? Region::Shape::Sphere :
+                       type.code == "ComplexRegion" ? Region::Shape::Mesh : Region::Shape::Cylinder;
+    if (shape != Region::Shape::Cylinder || type.code == "CylinderRegion")
       m_regions.push_back({i, shape, Invert(from.place).value_or(Matrix{}), has(CauseKind::Entered) || has(CauseKind::Exited) || from.harm.HurtsVexx(), false, false, {}, {}});
     const bool isRegion = !m_regions.empty() && m_regions.back().object == i;
     if ((from.harm.HurtsVexx() && !(from.isSpare && !type.balls.empty())) || (isRegion && from.harm.HurtsCreatures())) // TakePickups looks after Yabu's fire
@@ -650,6 +652,12 @@ void LevelLinks::UpdateDay() {
     Handle(object, trigger);
 }
 
+void LevelLinks::SetRegionMesh(std::size_t object, std::shared_ptr<const CollisionMesh> mesh) {
+  for (Region& region : m_regions)
+    if (region.object == object && region.shape == Region::Shape::Mesh)
+      region.mesh = mesh;
+}
+
 // CRegion::ContainsPoint. The shapes are 1 wide in their own space.
 bool LevelLinks::Contains(const Region& region, const Vector& point, int depth) const {
   constexpr int kDeepest = 8;
@@ -670,6 +678,8 @@ bool LevelLinks::Contains(const Region& region, const Vector& point, int depth) 
       return Dot(local, local) <= 0.25f;
     case Region::Shape::Cylinder:
       return isWithin(1) && local[0] * local[0] + local[2] * local[2] <= 0.25f;
+    case Region::Shape::Mesh:
+      return region.mesh && IsInMesh(*region.mesh, local);
   }
   return false;
 }
