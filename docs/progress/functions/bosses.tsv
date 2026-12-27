@@ -154,7 +154,7 @@ ported	688	Bosses::CSumo::Update	Update__Q26Bosses5CSumoFf	creatures/creature_su
 partly	256	Bosses::CSumo::End	End__Q26Bosses5CSumoFv	missing: all three counts go back to 0 when he goes; the port sets them back when Vexx dies
 ported	292	Bosses::CSumo::HandleCollisionWithPlayer	HandleCollisionWithPlayer__Q26Bosses5CSumoFR6CActorRC10CCollision	creatures/creature_sumo.cpp (TouchSumo) and Play::Stop
 ported	660	Bosses::CSumo::HandleAttackFromPlayer	HandleAttackFromPlayer__Q26Bosses5CSumoFR13CPlayerObjectQ213CPlayerAttack16PlayerAttackTypeRf	src/creatures/creature_sumo.cpp
-partly	648	Bosses::CSumo::HandleHey	HandleHey__Q26Bosses5CSumoFR6CActorP6CActorPCcf	missing: the saved value 127, that Vexx has been in the ring
+ported	648	Bosses::CSumo::HandleHey	HandleHey__Q26Bosses5CSumoFR6CActorP6CActorPCcf	creature_first_sumo.cpp and the other Sumo; the saved value 127 is never read by any link
 ported	380	Bosses::CSumo::DoBellyBounce	DoBellyBounce__Q26Bosses5CSumoFv	src/creatures/creature_sumo.cpp
 ported	464	Bosses::CSumo::IsCloseToEdgeAndFacingAwayFromCenter	IsCloseToEdgeAndFacingAwayFromCenter__Q26Bosses5CSumoCFf	src/creatures/creature_sumo.cpp
 ported	248	Bosses::CSumo::EndRound	EndRound__Q26Bosses5CSumoFii	main.cpp (LostRound, WonRound)

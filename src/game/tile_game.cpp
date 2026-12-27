@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <utility>
 
 namespace vexxed {
 
@@ -244,6 +245,14 @@ void TileGame::Step(const VexxSettings& settings, const Level& level, const Vexx
     const float yaw = shadow.goal != kNone ? YawTo(shadow.body.position, m_tiles[shadow.goal].position) : shadow.body.yaw;
     shadow.body.Step(settings, level.solids, controls, yaw);
   }
+}
+
+std::vector<std::size_t> TileGame::TakeReturningTiles() {
+  std::vector<std::size_t> objects;
+  if (IsOver() && !std::exchange(m_haveReturned, true))
+    for (const Tile& tile : m_tiles)
+      objects.push_back(tile.object);
+  return objects;
 }
 
 void TileGame::Update(const VexxSettings& settings, const Level& level, const Vexx& vexx, float seconds) {

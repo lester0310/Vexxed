@@ -37,6 +37,9 @@ public:
   // `vexx`: the player
   void Update(const VexxSettings& settings, const Level& level, const Vexx& vexx, float seconds);
 
+  // All tiles, once, when the round is over: they are there again.
+  std::vector<std::size_t> TakeReturningTiles();
+
   std::size_t CountShadows() const override { return m_shadows.size(); }
   const Shadow& GetShadow(std::size_t number) const override { return m_shadows[number]; }
   const std::vector<Shadow>& Shadows() const { return m_shadows; }
@@ -61,6 +64,7 @@ private:
   void Step(const VexxSettings& settings, const Level& level, const Vexx& vexx);
 
   std::vector<Tile> m_tiles;
+  bool m_haveReturned = false;
   float m_height = 0; // of the tiles
   Footing m_footing;  // of Vexx
   std::vector<Shadow> m_shadows;

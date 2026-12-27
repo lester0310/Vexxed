@@ -1655,6 +1655,11 @@ void UpdateRules(Scene& scene, vexxed::TileGame& game, float passed) {
     reactions.Tell(tile, trigger);
   };
   game.Update(scene.vexx->settings, {scene.solids, [&](std::size_t tile) { return reactions.Links().Get(tile).IsActive(); }, leave}, scene.vexx->play.Get(), passed);
+  const auto returning = game.TakeReturningTiles();
+  for (const std::size_t tile : returning)
+    reactions.Conceal(tile, false);
+  if (const std::size_t harm = FindObject(*scene.links, "region"); !returning.empty() && harm != vexxed::LinkedLevel::kNone)
+    reactions.Conceal(harm, true); // nothing hurts him any more
 }
 
 void UpdateRules(Scene& scene, vexxed::RingGame& game, float passed) {
@@ -1705,6 +1710,10 @@ void UpdateSmallGame(Scene& scene, float passed) {
     vexxed::MoveVertices(placed.character, bones, placed.vertices, nullptr);
     placed.places = {place};
   }
+
+  // It would show where he falls.
+  if (const std::size_t disc = FindObject(*scene.links, "VEXXCURSOR"); disc != vexxed::LinkedLevel::kNone && reactions.Links().Get(disc).IsActive() != game.ShowsDisc())
+    reactions.Conceal(disc, !game.ShowsDisc());
 
   const std::string file = MiniGame::kValues;
   const auto restart = [&](int rounds) { reactions.Links().SetSaved(file, MiniGame::kRounds, rounds); };

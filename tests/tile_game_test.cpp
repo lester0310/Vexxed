@@ -97,7 +97,9 @@ static void TestRound() {
   Field field;
   auto game = TileGame::Find(field.level, 0);
   game->Hear("RoundStart");
+  CHECK(game->TakeReturningTiles().empty() && game->ShowsDisc());
   field.Update(*game, 31);
+  CHECK(!game->TakeReturningTiles().empty() && game->TakeReturningTiles().empty() && !game->ShowsDisc()); // once
   const auto result = game->TakeResult();
   CHECK(result && result->isLast && !result->isBest && result->rounds == 0 && !game->TakeResult()); // Vexx has never moved
   CHECK(game->HoldsVexx());

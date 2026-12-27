@@ -39,9 +39,9 @@ read a second time, and all were right. That is a small sample, so expect some w
 | [Libraries and memory](progress/functions/libraries.tsv) |  |  |  |  | 2715 |
 | [Vexx](progress/functions/vexx.tsv) | 548 | 32 | 5 | 1 | 145 |
 | [Cameras](progress/functions/cameras.tsv) | 167 | 25 | 2 |  | 143 |
-| [Bosses](progress/functions/bosses.tsv) | 370 | 19 |  | 2 | 345 |
+| [Bosses](progress/functions/bosses.tsv) | 371 | 18 |  | 2 | 345 |
 | [Creatures](progress/functions/creatures.tsv) | 446 | 42 | 3 |  | 571 |
-| [Small games](progress/functions/small-games.tsv) | 82 | 14 | 3 | 3 | 60 |
+| [Small games](progress/functions/small-games.tsv) | 85 | 11 | 3 | 3 | 60 |
 | [Links: what reacts to what](progress/functions/links.tsv) | 472 | 40 | 4 |  | 178 |
 | [Collision](progress/functions/collision.tsv) | 59 | 7 |  |  | 107 |
 | [Animation and faces](progress/functions/animation.tsv) | 43 | 3 |  | 1 | 66 |
@@ -52,7 +52,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 | [Reading the game's files](progress/functions/files.tsv) |  |  |  |  | 184 |
 | [Drawing](progress/functions/drawing.tsv) | 225 | 48 | 8 |  | 626 |
 | [Levels, objects and machines](progress/functions/levels.tsv) | 502 | 224 |  |  | 667 |
-| **All 10,715 functions** | 3534 | 503 | 32 | 17 | 6629 |
+| **All 10,715 functions** | 3538 | 499 | 32 | 17 | 6629 |
 
 ### Vexx
 
@@ -86,8 +86,8 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `Sumo.cpp` | 96 | 5 |  |  | 80 |
 | `Yabu.cpp` | 174 | 10 |  |  | 181 |
+| `Sumo.cpp` | 97 | 4 |  |  | 80 |
 | `Rex.cpp` | 24 | 1 |  |  | 17 |
 | `VexxDeity.cpp` |  |  |  | 2 | 2 |
 | `YabuGuard.cpp` | 21 | 3 |  |  | 17 |
@@ -115,10 +115,10 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `Referee.cpp` | 21 | 4 | 1 |  | 19 |
-| `RingsGameReferee.cpp` | 16 | 4 | 1 |  | 6 |
+| `Referee.cpp` | 22 | 3 | 1 |  | 19 |
 | `CountdownDisplay.cpp` | 13 | 2 | 1 |  | 3 |
-| `FallAwayGameReferee.cpp` | 11 | 4 |  | 3 | 6 |
+| `FallAwayGameReferee.cpp` | 12 | 3 |  | 3 | 6 |
+| `RingsGameReferee.cpp` | 17 | 3 | 1 |  | 6 |
 
 ### Links: what reacts to what
 

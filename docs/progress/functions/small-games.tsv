@@ -35,7 +35,7 @@ small	4	MiniGame::CFallAwayGameAI::Exit	Exit__Q38MiniGame15CFallAwayGameAI17CSta
 small	20	MiniGame::CFallAwayGameAI::Reset	Reset__Q38MiniGame15CFallAwayGameAI17CStateChaseTargetFv	
 generated	44	_GLOBAL__I_FallAwayGameAI_cpp	_GLOBAL__I_FallAwayGameAI_cpp	
 # FallAwayGameReferee.cpp
-partly	648	MiniGame::CFallAwayGameReferee::Update	Update__Q28MiniGame20CFallAwayGameRefereeFf	tile_game.cpp: the tiles do not appear again and the disc below Vexx is not hidden when the round is over or he is out
+ported	648	MiniGame::CFallAwayGameReferee::Update	Update__Q28MiniGame20CFallAwayGameRefereeFf	tile_game.cpp, main.cpp UpdateRules
 ported	284	MiniGame::CFallAwayGameReferee::RespawnPlayer	RespawnPlayer__Q28MiniGame20CFallAwayGameRefereeFP13CPlayerObject	src/game/tile_game.cpp
 ported	460	MiniGame::CFallAwayGameReferee::CFallAwayGameReferee	__ct__Q38MiniGame20CFallAwayGameReferee14CFallAwayArenaFP6CLevel	src/game/tile_game.cpp
 ported	480	MiniGame::CFallAwayGameReferee::Update	Update__Q38MiniGame20CFallAwayGameReferee14CFallAwayArenaFf	tile_game.cpp FindBelow: by distance instead of a hit test
@@ -86,7 +86,7 @@ partly	1144	MiniGame::CMiniGameReferee::NotifyOfPlayerDamage	NotifyOfPlayerDamag
 ported	356	MiniGame::CMiniGameReferee::KnockPlayerBack	KnockPlayerBack__Q28MiniGame16CMiniGameRefereeCFP13CPlayerObjectPC6CActori	ring_game.cpp Throw: at most 30 m/s, and the third slash also along z
 ported	524	MiniGame::CRingsGameReferee::RenderTextOverActor	RenderTextOverActor__Q28MiniGame17CRingsGameRefereeFP6CActorPCc	src/main.cpp PlacePoints
 ported	256	MiniGame::CMiniGameReferee::Update	Update__Q38MiniGame16CMiniGameReferee15CStatePlayRoundFfP13CStateMachine	src/game/mini_game.cpp
-partly	704	MiniGame::CMiniGameReferee::Setup	Setup__Q38MiniGame16CMiniGameReferee14CStateEndRoundFP13CStateMachine	mini_game.cpp, main.cpp UpdateSmallGame: the disc below Vexx is not hidden
+ported	704	MiniGame::CMiniGameReferee::Setup	Setup__Q38MiniGame16CMiniGameReferee14CStateEndRoundFP13CStateMachine	mini_game.cpp, main.cpp UpdateSmallGame
 ported	340	MiniGame::CMiniGameReferee::Update	Update__Q38MiniGame16CMiniGameReferee14CStateEndRoundFfP13CStateMachine	src/game/mini_game.cpp, src/main.cpp
 generated	40	__sinit_Referee_cpp	__sinit_Referee_cpp	
 generated	48	MiniGame::CMiniGameReferee::~CMiniGameReferee	__dt__Q38MiniGame16CMiniGameReferee13CStateEndGameFv	
@@ -142,7 +142,7 @@ generated	44	_GLOBAL__I_RingsGameAI_cpp	_GLOBAL__I_RingsGameAI_cpp
 # RingsGameReferee.cpp
 ported	524	MiniGame::CRingsGameReferee::CRingsGameReferee	__ct__Q28MiniGame17CRingsGameRefereeFv	src/game/ring_game.cpp
 ported	488	MiniGame::CRingsGameReferee::Setup	Setup__Q28MiniGame17CRingsGameRefereeFv	src/game/ring_game.cpp
-partly	936	MiniGame::CRingsGameReferee::Update	Update__Q28MiniGame17CRingsGameRefereeFf	ring_game.cpp: rings only come in waves, not one by one by time (`TimerBasedSpawn`); the disc below Vexx stays
+ported	936	MiniGame::CRingsGameReferee::Update	Update__Q28MiniGame17CRingsGameRefereeFf	ring_game.cpp; TimerBasedSpawn is used by no file
 ported	244	MiniGame::CRingsGameReferee::CheckOutOfBoundRings	CheckOutOfBoundRings__Q28MiniGame17CRingsGameRefereeFv	src/game/ring_game.cpp
 ported	584	MiniGame::CRingsGameReferee::SpawnRing	SpawnRing__Q28MiniGame17CRingsGameRefereeFP6CActor	src/game/ring_game.cpp
 ported	352	MiniGame::CRingsGameReferee::NotifyOfPlayerDamage	NotifyOfPlayerDamage__Q28MiniGame17CRingsGameRefereeFP13CPlayerObjectfiP6CActor	src/game/ring_game.cpp

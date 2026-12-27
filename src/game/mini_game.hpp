@@ -48,6 +48,7 @@ public:
 
   std::size_t Referee() const { return m_referee; }
   bool HoldsVexx() const { return !m_isPlaying || (IsOver() && !m_isFinished) || m_vexx.outFor >= 0; }
+  bool ShowsDisc() const { return !IsOver() && m_vexx.outFor < 0; } // under Vexx
   bool ShowsPoints() const { return m_isPlaying && !IsOver(); }
   const Player& Points() const { return m_vexx; }
 
