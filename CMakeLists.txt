@@ -1,13 +1,14 @@
 cmake_minimum_required(VERSION 3.25)
 project(vexxed VERSION 0.1.0 LANGUAGES C CXX)
 
-if (NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/extern/aurora/CMakeLists.txt")
+set(VEXXED_AURORA_DIR "${CMAKE_CURRENT_SOURCE_DIR}/extern/aurora" CACHE PATH "Folder of Aurora")
+if (NOT EXISTS "${VEXXED_AURORA_DIR}/CMakeLists.txt")
   message(FATAL_ERROR "Aurora is missing. Run: git submodule update --init --recursive")
 endif ()
 
 # Aurora: GameCube SDK replacement (graphics, window, input, disc, saves)
 set(AURORA_ENABLE_TESTS OFF CACHE BOOL "Enable tests" FORCE)
-add_subdirectory(extern/aurora EXCLUDE_FROM_ALL)
+add_subdirectory("${VEXXED_AURORA_DIR}" extern/aurora EXCLUDE_FROM_ALL)
 
 # Aurora's core uses these two parts but does not declare it, so programs that use only
 # the core or the disc code would not link
