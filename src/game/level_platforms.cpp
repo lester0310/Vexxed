@@ -125,7 +125,7 @@ void LevelLinks::AnswerLeaving(Platform& platform) {
   }
 }
 
-// fn_80112290: a platform does not come back to where he is.
+// CPlatformBehaviour::ThereIsRoomForActor: a platform does not come back to where he is.
 bool LevelLinks::IsVexxInside(const Platform& platform) const {
   constexpr float kRadius = 0.45f;
   const Matrix& place = m_level.objects[platform.object].place;

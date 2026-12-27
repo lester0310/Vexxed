@@ -85,7 +85,7 @@ bool LedgeHands::Hold(const SolidWorld& world) const {
   return std::all_of(m_hands.begin(), m_hands.end(), [&](const Hand& hand) { return IsHold(world, hand.place); });
 }
 
-// fn_801EA1A4
+// CShimmyProbe::Move
 bool LedgeHands::Move(const SolidWorld& world, Side side, float distance, const Vector& body, float yaw) {
   constexpr float kLongestReach = 1, kSharpest = 80 * kPi / 180, kClose = 0.4f, kOwnSide = 0.05f;
   const Hand before = m_hands[side];
@@ -117,7 +117,7 @@ void LedgeHands::Carry(const Matrix& change) {
   }
 }
 
-// fn_80174920
+// OrientPlayerOnLedge
 float LedgeHands::Yaw(float yaw) const {
   constexpr float kShortest = 0.1f;
   const Vector way = Place(kRight) - Place(kLeft);

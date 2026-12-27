@@ -1,6 +1,6 @@
-// The attacks of Vexx. They follow AttemptToHandleActionButtonPress in player_claw_slash.cpp, AttemptToHandleUppercut in
-// player_attack_combo1.cpp, AttemptToHandleCrouchButtonPress in fn_8017738c.cpp and the functions named below. They
-// only move him: whom he hits is in src/creatures.
+// The attacks of Vexx. They follow AttemptToHandleActionButtonPress, AttemptToHandleUppercut,
+// AttemptToHandleCrouchButtonPress and the functions named below, all in PlayerObject.cpp of Vexx Decompiled. They only
+// move him: whom he hits is in src/creatures.
 #include "vexx.hpp"
 
 #include "player/vexx_body.hpp"
@@ -202,7 +202,7 @@ void Vexx::StartUppercut() {
   velocity = {};
 }
 
-// AttemptToHandleCrouchButtonPress and fn_801982B8: only if nothing is right below him. Once in each jump
+// AttemptToHandleCrouchButtonPress and CanGroundBlast: only if nothing is right below him. Once in each jump
 bool Vexx::StartGroundBlast(const SolidWorld& world) {
   constexpr float kClear = 0.4f, kLongJumpTime = 0.3f;
   const bool fits = action == Action::Jump || action == Action::DoubleJump || action == Action::Fall || action == Action::WallJump ||

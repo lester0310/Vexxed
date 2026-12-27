@@ -27,9 +27,9 @@ All follow the camera and are drawn first, without depth, in this order. `ACTOR_
 | `Sun` | a flat picture: a sun or a moon | 500 away, facing the camera |
 | `Clouds` | layers of clouds, also mountains in the training level | its position in the level is that from the camera |
 
-- **Colours** (`fn_801aa780.cpp`): the first texture has the colours of a day from left to right. It moves by the part of the day
+- **Colours** (`CSkyColorSphere::Update`): the first texture has the colours of a day from left to right. It moves by the part of the day
   + 0.5. The second one, if there is one, is the stars: strength 1 from 22:00 to 4:00, 0 from 7:00 to 19:00.
-- **Sun and moon** (`fn_801aac70.cpp`, `fn_801aaf68.cpp`): they go around an ellipse with the radii `SunX` and `SunZ`, tilted by `SuPi`,
+- **Sun and moon** (`CSun::Update`, `CSun::UpdatePosition`): they go around an ellipse with the radii `SunX` and `SunZ`, tilted by `SuPi`,
   `SuYa`, `SuRo`. `SunO` is the time for one round in seconds, or 0 for one day; `SunT` is where it starts. The size is
   1000 / distance on that ellipse, so with large radii they look very small.
 - The object of a sun is really there, 500 from the camera, and its links give it a glow (`solar_glow.par`) that follows it. In the port the glow

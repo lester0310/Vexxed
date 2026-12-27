@@ -9,7 +9,8 @@ How sure each point is:
 - **(inferred)**: follows from what was read, or rests on a guessed name or meaning.
 - **(open)**: not determined.
 
-File names are those in `extern/vexx-decompiled/src/game/`. Many names there are historical and misleading.
+Function names without a file belong to `CPlayerObject`, in `extern/vexx-decompiled/src/game/PlayerObject.cpp`. Some file names below are older than the finished
+decompilation, where nearly all of this is in `PlayerObject.cpp` and `PlayerClimb.cpp`.
 Units: distances in level units, speeds per second, angles in degrees unless noted.
 
 ## In short
@@ -29,14 +30,14 @@ Monkey bars (51-53) and poles are other systems: see [climbing.md](climbing.md).
 - 60 steps per second. Gravity 9.8 x 2.85 = 27.93.
 - Forward is local -z. The body centre is 0.62 above the soles.
 - Stick: `m_stickX` > 0 is right. **`m_stickY` < 0 is forward or up, > 0 is pulled back or down**
-  (`fn_8017722c.cpp`, `HandleJoystickMovementAxes`, dead zone 0.3).
+  (`HandleJoystickMovementAxes`, dead zone 0.3).
 - A button press waits up to **0.3 s** (`fPLAYER_BUTTON_PRESS_DECAY_TIME`) until a mode uses it
-  (`fn_8017fe1c.cpp`, `UpdatePendingButtonPresses`). Only the oldest waiting press is tried in each step. So A pressed
+  (`UpdatePendingButtonPresses`). Only the oldest waiting press is tried in each step. So A pressed
   shortly before he touches a wall also makes the wall jump, unless something used it first (inferred).
 
 ### His collision balls
 
-`fn_80167990.cpp` (`InitializeCollisionSpheres`), `fn_80199978.cpp`, `fn_8017fa6c.cpp` (`SetCollisionForMode`).
+`InitializeCollisionSpheres`, `SetCollisionForMode`, and the values in `PlayerParms.cpp`.
 
 | Ball | Centre from the body centre | Radius | Solid |
 |---|---|---:|---|
@@ -57,7 +58,7 @@ In modes 38-40, 42-47 and 49 only the head ball is on, with radius 0.21. Modes 4
 | Slippery | 0x10 | 8 |
 | No wall grab | 0x20 | - |
 
-Either mark is enough (`fn_80199054.cpp`, `IsCollisionClimbable`, and the ledge test below).
+Either mark is enough (`IsCollisionClimbable`, and the ledge test below).
 
 **The collision material is not the material that is drawn.** It is a text list in the part `MTRL` in
 FILE > COLL, beside STAT, with lines such as `*Flags = 2` (`collision_octree_load.cpp`, `material.cpp`).
@@ -90,11 +91,11 @@ for 0.12 s.
 
 ### What happens on a contact
 
-`fn_801766c0.cpp`, `HandleCollisionToActor`:
+`HandleCollisionToActor`:
 
 1. Every contact sets `unknown2824` to 0.05 and ends any loss of air control.
-2. If |normal y| < 0.7071 (45 degrees; `fn_80197078.cpp`, `SurfaceIsWall`), it is a wall. Then
-   `HandleWallCollision` runs (`fn_8017da74.cpp`): first climbable wall, then wall grab, then other things.
+2. If |normal y| < 0.7071 (45 degrees; `SurfaceIsWall`), it is a wall. Then
+   `HandleWallCollision` runs: first climbable wall, then wall grab, then other things.
    This also runs for the grab ball.
 3. If that did nothing, the grab ball touched an **edge** (`m_targetEdge` >= 0), and he is not in 38-41: `GrabLedge`.
 
@@ -109,7 +110,7 @@ the body touches. The four rays below also have length 0.75. This should be meas
 
 ### When he grabs
 
-`fn_8017cc58.cpp`, `ShouldGrabWall`. All must be true:
+`ShouldGrabWall`. All must be true:
 
 | Condition | Value | Setting |
 |---|---|---|
@@ -123,10 +124,10 @@ the body touches. The four rays below also have length 0.75. This should be meas
 | Updates in a row without a body ball at a wall | >= 10 | `unknown2464` > 9, counted in `player_ledge_grab.cpp`, `Update` |
 | Slope of the wall | \|normal y\| < 0.7071 | test 2 above |
 | Marks | not 0x20, not climbable | |
-| Four rays of 0.75 into the wall, along its real slope | all hit | `fn_8017c96c.cpp`, `FeelAboutForWallGrabSuitability` |
+| Four rays of 0.75 into the wall, along its real slope | all hit | `FeelAboutForWallGrabSuitability` |
 | Stick direction . flat normal | <= 0 | |
 | Velocity . normal | < 0 | |
-| Angle between forward and the wall | <= 60 | `fWallJumpMaxAllowedAngleFromWallNormal`; `fn_80179810.cpp` |
+| Angle between forward and the wall | <= 60 | `fWallJumpMaxAllowedAngleFromWallNormal`; `PlayerFacingWall` |
 
 The rays start at centre + (0, 0.26, 0), 0.3 to the right, 0.3 to the left, and centre + (0, -0.32, 0).
 So narrow posts and low walls do not work.
@@ -136,21 +137,21 @@ So narrow posts and low walls do not work.
 
 ### While he holds
 
-- `fn_8017c76c.cpp`, `GrabWall`: velocity becomes 0. He turns to face the wall and leans with its slope. He is not moved.
+- `GrabWall`: velocity becomes 0. He turns to face the wall and leans with its slope. He is not moved.
   His old forward direction and the flat normal are kept for the jump. Mode 82.
-- Gravity 0 (`fn_8018f87c.cpp`). He does not slide.
-- After **0.25 s** (`fWallGrabTime`) he falls: mode 30 (`fn_80194c30.cpp`, `WallGrabAdvance`).
+- Gravity 0 (mode 82 in the table of modes in `PlayerObject.cpp`). He does not slide.
+- After **0.25 s** (`fWallGrabTime`) he falls: mode 30 (`WallGrabAdvance`).
 - A makes the wall jump. Crouch and attack do nothing.
-- After falling off, the late jump of a normal fall is not allowed (`fn_8017a524.cpp`).
+- After falling off, the late jump of a normal fall is not allowed (`AttemptAirJump`, a name from Vexx Decompiled).
 
 ### The jump
 
-- Direction (`fn_80179a58.cpp`, `WallJumpFacing`): mirror the old forward direction f at the flat normal n:
+- Direction (`WallJumpFacing`): mirror the old forward direction f at the flat normal n:
   r = f - 2(f.n)n. He jumps **halfway between n and r**. The stick does not matter. With the 60 degree limit, this is at
   most about 30 degrees from the normal.
-- Speeds (`fn_80194ca0.cpp`, `WallJumpSetup`): **12 up** and **6 forward**
+- Speeds (`WallJumpSetup`): **12 up** and **6 forward**
   (`fWallJumpInitialYVelocity`, `fWallJumpInitialZVelocity`).
-- Jump flags 0x24 (`fn_8016d960.cpp`, `JumpAdvance`):
+- Jump flags 0x24 (`JumpAdvance`):
 
 | Flag | Meaning | Normal jump (0x0F) | Wall jump (0x24) |
 |---:|---|---|---|
@@ -161,10 +162,10 @@ So narrow posts and low walls do not work.
 | 32 | The stick turns him | no | **yes** |
 
 - Steering: he turns towards the stick at **30 degrees per second** (`fTurnRateWhileJumping`). The horizontal
-  velocity turns with him and keeps its size (`fn_8017a108.cpp`). If the stick points into the wall he left, the turn is
+  velocity turns with him and keeps its size (`TurnPlayerToDesiredYawAndMaintainVelocityInDirectionOfTravel`). If the stick points into the wall he left, the turn is
   multiplied by (1 - |stick . normal|).
 - Below 5 upward, the slowing animation starts (172). At the top he tries a climbable wall, then mode 84.
-- Mode 84 (`fn_801719e0.cpp`, `WallJumpFallAdvance`): same turning, no air control. The velocity follows only if
+- Mode 84 (`WallJumpFallAdvance`): same turning, no air control. The velocity follows only if
   `unknown2824` is exactly 0. A wall contact sets it to 0.05, and only air control or landing changes it. So after a
   wall jump **the body turns but the path does not** (inferred).
 - In 84, A does nothing. Attack works. Crouch starts the ground pound (56) if allowed.
@@ -184,7 +185,7 @@ The start is when he slows to 5 upward. The end is the top of the jump plus 0.12
 
 ### When he grabs
 
-`fn_80174ca4.cpp`, `GrabLedge`. The grab ball touched an edge, and:
+`GrabLedge`. The grab ball touched an edge, and:
 
 1. He does not move up: vertical speed <= 0.
 2. The grab delay is over (`m_grabDelay`), and he is not in the stone form (power-up 2).
@@ -210,10 +211,10 @@ The hand's place is kept relative to the object, so moving ledges work.
 
 ### Where he is placed
 
-- He faces the wall, at a right angle to the line between the hands (`fn_80174920.cpp`). With hands closer than 0.1 the
+- He faces the wall, at a right angle to the line between the hands (`OrientPlayerOnLedge`). With hands closer than 0.1 the
   direction does not change.
-- Place = middle of the hands + an offset turned with him (`fn_8017416c.cpp`). z > 0 is away from the wall.
-  The offset moves 10% of the way to its target in each update (`fn_801895c8.cpp`).
+- Place = middle of the hands + an offset turned with him (`GetPositionBetweenGrabbers`). z > 0 is away from the wall.
+  The offset moves 10% of the way to its target in each update (`BlendRelativeHandMidpoint`).
 
 | State | Target offset (x, y, z) |
 |---|---|
@@ -226,16 +227,16 @@ The hand's place is kept relative to the object, so moving ledges work.
 
 ### Hanging (38)
 
-`player_suit_transform.cpp`, `LedgeHangAdvance`; `fn_80198c60.cpp`.
+`LedgeHangSetup`, `LedgeHangAdvance`.
 
 - For the first 0.25 s nothing else happens. The buttons below are handled elsewhere, so A works at once (inferred).
 - Then in each step both hands are tested again: ball radius 0.1, from 0.2 above, 0.4 down, ledge mark, normal y > 0.2.
   If that fails, or he can stand here, he lets go: mode 30 with 5 backward and 5 up. (The code reads three numbers; that
   all are 5 is inferred. `input_event_bindings.cpp`.)
-- He moves to his place: 0.25 back, sideways, forward again, with collisions. If blocked, he stays (`fn_801746a0.cpp`).
+- He moves to his place: 0.25 back, sideways, forward again, with collisions. If blocked, he stays (`MovePlayerWhileShimmyingOrClimbing`).
 - After 0.3 s: hands more than 1.43 apart, or one more than 1.0 from the centre: falls, 4 backward
   (`player_climb_update.cpp`, `CheckHandsAreNotTooFarApart`).
-- Touching another object: falls, 1 backward (`fn_801766c0.cpp`).
+- Touching another object: falls, 1 backward (`HandleCollisionToActor`).
 
 ### Controls while hanging or shimmying (38, 39, 40)
 
@@ -243,24 +244,24 @@ The hand's place is kept relative to the object, so moving ledges work.
 |---|---|---|
 | Stick left or right, at least 0.5 | Shimmy: 39 left, 40 right | `LedgeHangAdvance` |
 | Stick back, more than 0.5 (only in 38) | If a climbable wall is within 0.5 ahead: climbs down onto it | `LedgeHangAdvance` |
-| **A** (action 0) | **Pulls up** (41) if there is room, otherwise nothing | `player_ground_pound.cpp`, `fn_8017f34c.cpp` |
-| **A with the stick back**, more than 0.3 | **Drops**: 0.3 back, a little speed (0.1) back, mode 30, grab delay **0.5 s** | `fn_8017f78c.cpp` |
+| **A** (action 0) | **Pulls up** (41) if there is room, otherwise nothing | `AttemptToHandleJumpButtonPress`, `CanPullupFromLedge` |
+| **A with the stick back**, more than 0.3 | **Drops**: 0.3 back, a little speed (0.1) back, mode 30, grab delay **0.5 s** | `LedgeHangLetGoAndFall` |
 | Attack (action 1), after 0.75 s | The same drop | `player_claw_slash.cpp` |
-| L (action 7) | Nothing | `fn_8017738c.cpp` |
+| L (action 7) | Nothing | `AttemptToHandleCrouchButtonPress` |
 
 **He cannot jump away from a ledge.** Action 3 (A while L is held) is only made on the ground or in mode 80
-(`fn_80196814.cpp`); while hanging, A is always action 0. Action 1 has the button mask 0x2000. Which button that is was
+(`HandleJumpButtonPress`); while hanging, A is always action 0. Action 1 has the button mask 0x2000. Which button that is was
 not checked (probably B).
 
 ### Shimmying (39, 40)
 
 `player_death_sequence.cpp` (right), `player_shadow_energy.cpp` (left), `player_heart_absorb.cpp` (both),
-`enemies_wallclimber.cpp` (`fn_801EA1A4`).
+`CShimmyProbe::Move` in `ClimberProbe.cpp`.
 
 - **There is no speed setting. The animation moves the hands**, and the body follows their middle.
 - `player_climb_hands.cpp` takes 100 samples of each hand from the clip (bone 34 left, 21 right), times 1.1.
   Only one hand moves at a time, only in the direction of travel.
-- Notes in the clip say which hand moves (`fn_80163270.cpp`, `CJinxNotificationLinkEvent`: note 1 = hand 0, note 2 =
+- Notes in the clip say which hand moves (`CJinxNotificationLinkEvent::Apply` in `GameEvents.cpp`: note 1 = hand 0, note 2 =
   hand 1). Hand 0 is the left one (inferred).
 
 | Clip | Notes (time in the clip) |
@@ -278,9 +279,9 @@ not checked (probably B).
 
 ### Pulling up (41)
 
-`fn_8016e2c8.cpp`, `fn_8016e51c.cpp`, `fn_80193fe8.cpp`.
+`LedgePullupSetup`, `LedgePullupAdvance`, `LedgePullupExit`.
 
-- Room is tested with a ball of radius 0.15 (`fn_8017f34c.cpp`): from the centre 1.6 up; from 0.8 up and 0.3 forward
+- Room is tested with a ball of radius 0.15 (`CanPullupFromLedge`): from the centre 1.6 up; from 0.8 up and 0.3 forward
   another 0.8 up; from 0.9 up 0.4 forward.
 - He starts at the middle of the hands, 0.7 lower. Velocity stays 0. The movement inside the clip carries him (inferred
   from `mf 7` of this mode).

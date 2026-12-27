@@ -2326,7 +2326,7 @@ void PoseCreatures(Scene& scene, float passed) {
   }
 }
 
-// fn_8019BE10: he runs by himself, until he is there
+// CVexxJumpingCinemaAI::MakeAI: he runs by himself, until he is there
 void RunVexx(Scene& scene, vexxed::CameraControls& controls) {
   constexpr float kNear = 1;
   using namespace vexxed::vector_math;

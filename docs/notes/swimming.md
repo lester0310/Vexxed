@@ -26,11 +26,11 @@ whether a point is in water.
 In the original, `B` at the surface starts a stroke, too, but its strength still comes from the trigger, so the port
 leaves that out.
 
-**At the surface** (`fn_8016f340.cpp`, `fn_8016f5fc.cpp`) he turns to the stick with 125 degrees per second. Each press
+**At the surface** (`WaterSurfaceIdleAdvance`, `WaterSurfaceSwimAdvance`) he turns to the stick with 125 degrees per second. Each press
 is a stroke, at most one in 0.6 s (`player_water_current.cpp`): strong after 0.3 s, then weaker for 2.5 s, or for 1.5 s
 if the button is released. The middle of his body stays 0.25 below the surface, and he bobs by 0.08.
 
-**Under water** (`fn_8016f868.cpp`, `fn_8016fcc4.cpp`) the button pushes him where he looks. The stick turns him like an
+**Under water** (`UnderwaterIdleAdvance`, `UnderwaterSwimAdvance`) the button pushes him where he looks. The stick turns him like an
 airplane: forward is down, back is up, at most 80 degrees; to the sides he turns and leans.
 
 **Out of the water:** jump at the surface (`player_ground_pound.cpp`), crouch at the surface to dive with 80 degrees
@@ -46,7 +46,7 @@ six health he drowns after 63 s. The display shows the air as a bubble, see [hud
 
 **Camera:** under water it stays 4 behind him, also when he goes up or down (`UseUnderwaterSwimCam` in
 `JinxedCamera.cpp`). At the surface it is higher than on land, and comes up quickly if it is below him
-(`fn_8016f20c.cpp`).
+(`WaterSurfaceIdleSetup`).
 
 His splashes, bubbles and sounds start by themselves with the modes and animations, see [attacks.md](attacks.md).
 

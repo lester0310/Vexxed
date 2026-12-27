@@ -104,7 +104,7 @@ std::optional<Vexx::BodyHit> Vexx::FindBodyHit(const SolidWorld& world, const Ve
   constexpr float kHoldingRadius = 0.21f;
   const bool isHolding = IsHanging() || IsOnWall();
   std::optional<BodyHit> best;
-  // In the water he lies on his stomach, and under water a larger ball protects his head. fn_8017fa6c.cpp
+  // In the water he lies on his stomach, and under water a larger ball protects his head: SetCollisionForMode
   if (IsSwimming() && action != Action::LeapToShore) {
     constexpr float kHeadRadius = 0.525f;
     for (const float height : {kFeet, kMiddle, kHead}) {
@@ -374,7 +374,7 @@ bool Vexx::TryToJump(const VexxSettings& settings) {
 // JumpSetup, DoubleJumpSetup, LongJumpSetup, PulseJumpSetup and WallJumpSetup
 void Vexx::StartJump(const VexxSettings& settings, Action jump) {
   if (jump == Action::DoubleJump || jump == Action::LongJump) {
-    // fn_8017A108: he turns at once, and keeps his speed.
+    // TurnPlayerToDesiredYawAndMaintainVelocityInDirectionOfTravel: he turns at once, and keeps his speed.
     TurnTo(kPi);
     velocity = Forward() * (jump == Action::LongJump ? settings.longJumpSpeed : HorizontalSpeed());
   }
@@ -419,7 +419,7 @@ void Vexx::ControlInAir(const VexxSettings& settings) {
   constexpr float kBackToClimb = 2.5f;
   const bool isBack = isBeside && action != Action::ClimbLeap && Dot(wanted, m_wallNormal) < 0;
   const float step = std::min(length, most / settings.airControlTime * kStep * (isBack ? kBackToClimb : 1));
-  // AirControlSideAttenuation and fn_8016A95C: a long jump goes on straight ahead, and can only be steered a little.
+  // AirControlSideAttenuation and AirControlAttenuation: a long jump goes on straight ahead, and can only be steered a little.
   const bool isLong = action == Action::LongJump;
   const float ahead = isLong ? 0 : 1, aside = isLong ? 0.7f : m_afterLongJump ? 0.25f : IsStone() ? settings.stoneSideControl : 1;
   const Vector right = {std::cos(yaw), 0, -std::sin(yaw)};
@@ -592,7 +592,7 @@ void Vexx::LetGo(float back, float up) {
   velocity = Forward() * -back + Vector{0, up, 0};
 }
 
-// fn_8017F34C: whether there is room above the ledge.
+// CanPullupFromLedge: whether there is room above the ledge.
 bool Vexx::CanPullUp(const SolidWorld& world) const {
   constexpr float kThin = 0.15f;
   const Vector ahead = Forward();
@@ -601,7 +601,7 @@ bool Vexx::CanPullUp(const SolidWorld& world) const {
          !world.FindHit(position + Vector{0, 0.9f, 0}, ahead * 0.4f, kThin);
 }
 
-// AttemptToHandleJumpButtonPress, fn_8017F78C and LedgePullupSetup
+// AttemptToHandleJumpButtonPress, LedgeHangLetGoAndFall and LedgePullupSetup
 void Vexx::PressJumpAtLedge(const SolidWorld& world, const VexxControls& controls) {
   constexpr float kPulledBack = 0.3f, kDropBack = 0.3f, kDropSpeed = 0.1f, kDropDelay = 0.5f;
   if (controls.forward < -kPulledBack) {
@@ -741,7 +741,7 @@ void Vexx::Land(const VexxSettings& settings) {
   m_landedSoftly = true;
 }
 
-// SlopeSlideAdvanceNormal in fn_8018a40c.cpp: like on a snowboard. He turns slowly, and his speed follows.
+// SlopeSlideAdvanceNormal: like on a snowboard. He turns slowly, and his speed follows.
 void Vexx::Slide(const VexxSettings& settings) {
   constexpr float kQuarter = kPi / 2;
   const float change = m_isPushed ? ModAngle(m_wantedYaw - yaw) : 0;
@@ -808,7 +808,7 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
   constexpr float kTurnAround = 135 * kRadians;
   constexpr float kLatestPress = 0.3f;            // fPLAYER_BUTTON_PRESS_DECAY_TIME: how long a pressed button waits
   constexpr float kLatestWallJump = kLatestPress; // also at ledges
-  constexpr float kLateJumpTime = 0.1f;           // fn_8017A524: after running off an edge, he can still jump
+  constexpr float kLateJumpTime = 0.1f;           // AttemptAirJump: after running off an edge, he can still jump
   const float turnStep = settings.turnSpeed * kRadians * kStep;
   // While he leaps along a wall, the stick is as he sees the wall, and not as the camera does.
   ReadStick(settings, controls, action == Action::ClimbLeap ? yaw : cameraYaw);

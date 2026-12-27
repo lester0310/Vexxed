@@ -88,7 +88,7 @@ void Vexx::CarryHands(const Matrix& change) {
 
 // ----- Grabbing -----
 
-// GrabCliff in fn_80175754.cpp. It does not matter how fast he is, or where he looks.
+// GrabCliff. It does not matter how fast he is, or where he looks.
 bool Vexx::GrabToClimb(const SolidWorld& world, const Hit& hit) {
   constexpr float kAside = 0.25f;
   if (m_climbDelay > 0 || CanStandAt(world, position))
@@ -114,7 +114,7 @@ bool Vexx::GrabToClimb(const SolidWorld& world, const Hit& hit) {
   return true;
 }
 
-// AttemptCliffGrab in fn_80179684.cpp: straight ahead, and if nothing is there, from there ahead and up
+// AttemptCliffGrab: straight ahead, and if nothing is there, from there ahead and up
 bool Vexx::GrabAhead(const SolidWorld& world) {
   constexpr float kReach = 0.6f, kThin = 0.1f;
   const Vector head = position + Vector{0, kHead, 0}, ahead = Forward() * kReach;
@@ -306,7 +306,7 @@ bool Vexx::LeapFromWall(const VexxSettings& settings, const VexxControls& contro
   const int upward = controls.forward >= kDirection ? 1 : controls.forward <= -kDirection ? -1 : 0;
   m_sinceJumpPressed = 1000;
   if (aside == 0 && upward == 0) {
-    // fn_80198f9c.cpp: he turns around, and jumps straight away from the wall.
+    // ClimbLeapAway: he turns around, and jumps straight away from the wall.
     constexpr float kDelay = 0.2f;
     m_wallNormal = Forward() * -1;
     m_wallForward = Forward();
@@ -328,7 +328,7 @@ bool Vexx::LeapFromWall(const VexxSettings& settings, const VexxControls& contro
   return true;
 }
 
-// LeapFindAndHugWall in fn_801892ec.cpp: the wall pulls him.
+// LeapFindAndHugWall: the wall pulls him.
 bool Vexx::PullToWall(const SolidWorld& world) {
   constexpr float kReach = 1.6f, kThin = 0.2f, kPull = 2;
   const Vector ahead = Forward() * kReach;
@@ -354,7 +354,7 @@ void Vexx::SlideDownWall(const SolidWorld& world, const VexxControls& controls) 
   }
 }
 
-// ClimbLeapAnticipateAdvance in fn_80198e40.cpp and ClimbLeapFallAdvance in fn_80189048.cpp. He catches the wall when
+// ClimbLeapAnticipateAdvance and ClimbLeapFallAdvance. He catches the wall when
 // the button is no longer held, or at the top of the leap.
 void Vexx::LeapAlongWall(const VexxSettings& settings, const SolidWorld& world, const VexxControls& controls) {
   constexpr float kFirstWait = 0.7f, kWait = 0.3f;
@@ -387,7 +387,7 @@ void Vexx::LeapAlongWall(const VexxSettings& settings, const SolidWorld& world, 
   StepOffWall(world);
 }
 
-// ClimbLeapCatchAdvance in fn_80189190.cpp
+// ClimbLeapCatchAdvance
 void Vexx::CatchWall(const VexxSettings& settings, const SolidWorld& world, const VexxControls& controls) {
   constexpr float kStickTime = 0.5f;
   const float jumpTime = m_leapSide == 0 ? 0.1667f : 0.2333f; // from a note in the animations
@@ -418,7 +418,7 @@ std::optional<Hit> FindBar(const SolidWorld& world, const Vector& from, float re
 
 } // namespace
 
-// CanIGrabAWall in player_climb_update.cpp, which is about bars, and MonkeyBarIdleSetup in fn_8019912c.cpp
+// CPlayerClimb::CanIGrabAWall, which is about bars, and MonkeyBarIdleSetup
 bool Vexx::GrabBar(const SolidWorld& world) {
   constexpr float kAside = 0.15f;
   if (m_barDelay > 0)
@@ -462,7 +462,7 @@ void Vexx::HangOnBar(const VexxSettings& settings, const SolidWorld& world, cons
     m_sinceJumpPressed = 1000;
     return LetGoOfBar();
   }
-  // SetMonkeyBarClimbingMode in player_climb_bar_input.cpp, and MonkeyBarForwardSetup in fn_80189668.cpp
+  // CPlayerClimb::SetMonkeyBarClimbingMode, and MonkeyBarForwardSetup
   const bool isPushed = m_isPushed && std::max(std::fabs(controls.right), std::fabs(controls.forward)) > kPushed;
   if (action != Action::BarMove) {
     if (!isPushed)

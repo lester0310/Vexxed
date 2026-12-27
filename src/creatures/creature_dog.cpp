@@ -63,7 +63,7 @@ void Creature::TurnToPrey(const Prey& prey) {
   yaw += std::clamp(AngleTo(prey.position), -most, most);
 }
 
-// fn_801D96C4: a step on the way to this point. He looks for a new way when the point is another one.
+// CRex::Navigate: a step on the way to this point. He looks for a new way when the point is another one.
 void Creature::FollowWay(std::size_t goal) {
   constexpr float kPart = 0.4f; // of the angle, in each step
   Dog& dog = m_dog;

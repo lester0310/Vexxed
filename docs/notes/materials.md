@@ -37,12 +37,14 @@ Of 3,437 materials, 806 have kind 10 and 775 have reflections, also Vexx's glove
 
 | File of Vexx Decompiled | What |
 |---|---|
-| `render_stage.cpp`, `fn_801FD0C8` | Order of the layers, places in the pictures |
-| `render_stage.cpp`, `fn_801FC4FC` | Formula of each step |
+| `render_stage.cpp`, `CPS2RenderStage::Activate` | Order of the layers, places in the pictures |
+| `render_stage.cpp`, `SetupTevStage`* | Formula of each step |
 | `level_tail.cpp`, `view_orientation_matrices.cpp` | The matrix of the camera. Its first row points to the left of the picture |
-| `ps2_material_and_shadow_managers.cpp`, `fn_801FF7B8` | Shows that: it changes the sign of x and z for the chip |
+| `GC_MaterialManager.cpp`, `CPS2MaterialManager::GetLightViewMatrix`* | Shows that: it changes the sign of x and z for the chip |
 | `static_mesh_resource.cpp`, `enemies_world_combat_tail.cpp` | The directions of fixed models and of characters |
 | `game_language_settings.cpp` | All kinds of layers are switched on at the start |
+
+\* The name is from Vexx Decompiled, not from the original developers.
 
 ## 3. Speed
 

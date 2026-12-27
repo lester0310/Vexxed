@@ -18,7 +18,7 @@ sound with two channels and 32000 samples a second.
 | `Cine3-ep.thp` | 109.04 s | 5 | The end |
 
 - The tracks are the languages: 0 English, 1 German, 2 French, 3 Italian, 4 Spanish. The original writes this order into its
-  settings in `CJinxedGame::Begin`, and always takes track 0 if the file name has `ATTR` or `OPEN` in it (`fn_8024EE1C`).
+  settings in `CJinxedGame::Begin`, and always takes track 0 if the file name has `ATTR` or `OPEN` in it (`CVexxGameSettings::Value`, a name from Vexx Decompiled).
 - The sound is 0.04 to 0.11 seconds longer than the pictures. Both programs end with the pictures.
 - The pictures differ from JPEG files in two ways: there is no zero after a byte 0xFF, and where the header tells of marks between
   the rows, only the rest of a byte is left out. `Cine2-ep.thp` does not even have that.

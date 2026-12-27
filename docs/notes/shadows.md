@@ -40,7 +40,7 @@ The model `creatureshadow.mtf`, 2 cm above the ground. Settings of an object or 
 | `AimShadow` in `src/game/shadows.cpp`, with `tests/shadows_test.cpp` | `SetupShadowCamera` in `camera_behavior_follow.cpp` |
 | `LevelLights::ShadowSource` | `GetPrimaryLightNearPoint` in `Light.cpp` |
 | `src/video/shadow.cpp` | `CPS2ShadowManager` in `ps2_material_and_shadow_managers.cpp` |
-| `AddShadow` in `src/video/material.cpp` | Steps 22 and 23 of `fn_801FC4FC` in `render_stage.cpp` |
+| `AddShadow` in `src/video/material.cpp` | Steps 22 and 23 of `SetupTevStage` (a name from Vexx Decompiled) in `render_stage.cpp` |
 | `SpotShadow`, `src/game/spot_shadows.cpp` | `CActor::RenderShadow` in `actor_hierarchy_behavior_suite.cpp`, `ActorShadow.cpp` |
 
 The picture has 480 points in each direction, and the original's 240, because the port has a sharper screen. The player can choose from 240 to 1920, see [graphics-settings.md](graphics-settings.md). `GXSetScissor` only knows places up to 1705, so the largest one needs Aurora's `GXSetScissorRender`.

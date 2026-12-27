@@ -13,13 +13,13 @@ All speeds that start a leap come from `jinx.atr`. The other numbers are constan
 
 ## 1. Walls
 
-**Grab** (`fn_80175754.cpp`, `GrabCliff`). Not if he can stand there: solid ground less than 0.9 below that is not climbable
+**Grab** (`GrabCliff`). Not if he can stand there: solid ground less than 0.9 below that is not climbable
 itself. The touch must be inside of a triangle, not on its edge. His hands go 0.25 to each side if there is room. Speed
 and direction do not matter. It happens
 
 - when his body or the ball around his hands (radius 0.75) touches a wall in the air, but not in a high jump
-  (`fn_8017da74.cpp`), before the wall grab is tried;
-- at the top of every jump, if something is 0.6 ahead of him, or from there 0.6 ahead and up (`fn_80179684.cpp`);
+  (`HandleWallCollision`), before the wall grab is tried;
+- at the top of every jump, if something is 0.6 ahead of him, or from there 0.6 ahead and up (`AttemptCliffGrab`);
 - when he hangs on a ledge and the stick is pulled back.
 
 **A hand moves** (`wall_climber.cpp`, `CWallClimber`). It is a ball of radius 0.1. It goes around an inner corner of at
@@ -43,7 +43,7 @@ from its shoulder. Notes in the animations tell which.
 | Down, also to a side | 0 or 10 | 0 |
 | Not pushed | turns around and jumps off as from a wall: 12 up, 6 away | |
 
-The settings for a diagonal leap (6 and 10, 4 and 10) are not used. In the air the wall pulls him (`fn_801892ec.cpp`). He
+The settings for a diagonal leap (6 and 10, 4 and 10) are not used. In the air the wall pulls him (`LeapFindAndHugWall`). He
 catches it as soon as the button is not held, so a short press brings him back to where he was.
 
 **Delays** until the next grab: 0.1 s after a jump starts, 0.5 s after climbing, 0.2 s after jumping off. A try at the top of
@@ -66,7 +66,7 @@ a jump, or while leaping, does not wait for them.
   No object has a TYPE of its own with this bit, so reading it from the types is enough (`vexxed::FindPoles`).
 - **Grab** (`player_swim_boost.cpp`, `player_water_leap.cpp`): being less than 0.75 away is enough, on the ground 0.25.
   From above its top he lands on it.
-- **Move** (`fn_801706d0.cpp`, `fn_80170d80.cpp`, `fn_80170988.cpp`): both hands together at 3 per second, with two short
+- **Move** (`PoleIdleAdvance`, `PoleClimbAdvance`, `PoleDownAdvance`): both hands together at 3 per second, with two short
   rests in the animation on the way up. The stick to a side turns him around the pole, 360 degrees per second.
 - **Top**: an animation carries him up, and he sits (76, 80). **Bottom**: at the ground he turns around and steps away; if
   the pole ends in the air, he falls.

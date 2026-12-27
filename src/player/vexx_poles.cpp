@@ -81,7 +81,7 @@ void Vexx::TurnAroundPole(const VexxControls& controls) {
 void Vexx::HoldPole(const VexxSettings& settings, const SolidWorld& world, const VexxControls& controls) {
   if (action == Action::PoleOnto)
     return ClimbOntoPole(settings);
-  if (action == Action::PoleSit) { // PoleSitAdvance in fn_801716a4.cpp
+  if (action == Action::PoleSit) { // PoleSitAdvance
     if (m_landsOnPole && m_actionTime >= settings.Get(Clip::PoleLand).length)
       m_landsOnPole = false;
     return TurnTo(kTurn * kStep);
@@ -92,7 +92,7 @@ void Vexx::HoldPole(const VexxSettings& settings, const SolidWorld& world, const
   if (m_actionTime < kFirstTime)
     return;
   const bool goesUp = controls.forward > kPushed, goesDown = controls.forward < -kPushed;
-  if (action == Action::PoleIdle) { // PoleIdleAdvance in fn_801706d0.cpp
+  if (action == Action::PoleIdle) { // PoleIdleAdvance
     if (goesDown)
       return Change(Action::PoleSlide);
     TurnAroundPole(controls);
@@ -111,7 +111,7 @@ void Vexx::HoldPole(const VexxSettings& settings, const SolidWorld& world, const
     Change(Action::PoleIdle);
 }
 
-// PoleClimbAdvance, PoleDownAdvance and MoveActiveHandPoleClimbing in fn_80170d80.cpp, fn_80170988.cpp and fn_801710f0.cpp
+// PoleClimbAdvance, PoleDownAdvance and MoveActiveHandPoleClimbing
 void Vexx::MoveAlongPole(const SolidWorld& world) {
   constexpr float kSpeed = 3, kAtTop = 0.05f;
   const bool goesUp = action == Action::PoleClimb;
@@ -133,7 +133,7 @@ void Vexx::MoveAlongPole(const SolidWorld& world) {
     m_poleHands = before;
     if (goesUp)
       return;
-    // HandleCollisionToActor in fn_801766c0.cpp: all that his feet touch is the ground, also if it is steep.
+    // HandleCollisionToActor: all that his feet touch is the ground, also if it is steep.
     return blocked->isFoot ? StepOffPole() : Change(Action::Fall);
   }
   position = PlaceOnPole();
@@ -173,7 +173,7 @@ void Vexx::ClimbOntoPole(const VexxSettings& settings) {
   position = PlaceOnTop();
 }
 
-// AttemptToHandleJumpButtonPress, PoleClimbLeapSetup in fn_80194b78.cpp and PoleSitLeapSetup in fn_80171858.cpp
+// AttemptToHandleJumpButtonPress, PoleClimbLeapSetup and PoleSitLeapSetup
 void Vexx::LeapFromPole(const VexxSettings& settings) {
   constexpr float kDelay = 0.25f;
   if (action == Action::PoleSlide)

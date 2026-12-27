@@ -1,6 +1,5 @@
-// Vexx in the water. The files of Vexx Decompiled: EnterWater in player_water_buoyancy.cpp, ExitWater in
-// player_water_exit.cpp, WaterSurfaceIdleAdvance in fn_8016f340.cpp, WaterSurfaceSwimAdvance in fn_8016f5fc.cpp,
-// UnderwaterIdleAdvance in fn_8016f868.cpp, UnderwaterSwimAdvance in fn_8016fcc4.cpp, and those named below.
+// Vexx in the water. It follows EnterWater, ExitWater, WaterSurfaceIdleAdvance, WaterSurfaceSwimAdvance, UnderwaterIdleAdvance,
+// UnderwaterSwimAdvance and the functions named below, all in PlayerObject.cpp of Vexx Decompiled.
 // See docs/notes/swimming.md.
 #include "vexx.hpp"
 
@@ -46,7 +45,7 @@ std::optional<float> FindSurface(const SolidWorld& world, const Vector& place, f
 // Where he looks, also up or down
 Vector Vexx::Ahead() const { return Turned({0, std::sin(lean), -std::cos(lean)}, yaw); }
 
-// fn_80196C74
+// HeadOutOfTheWater, the other way around
 bool Vexx::IsHeadInWater(const SolidWorld& world) const {
   constexpr float kTop = 0.35f;
   return world.FindWater(position + Turned({0, std::cos(lean) * kTop, std::sin(lean) * kTop}, yaw)) != nullptr;
@@ -101,8 +100,7 @@ bool Vexx::StandUpInWater(const SolidWorld& world) {
   return true;
 }
 
-// AddSwing in player_claw_slash.cpp and fn_80178398 in player_water_current.cpp: each press is a stroke. It gets
-// strong quickly, and then weaker for a long time.
+// AddSwing and UpdateSwimStroke: each press is a stroke. It gets strong quickly, and then weaker for a long time.
 void Vexx::UpdateStrokes(const VexxSettings& settings, float swim, bool isPressed) {
   constexpr float kPause = 0.6f, kRise = 0.3f, kHold = 0.25f, kFall = 2.5f, kFallReleased = 1.5f, kSoft = 0.4f;
   m_sinceStroke += kStep;
@@ -136,7 +134,7 @@ void Vexx::UpdateStrokes(const VexxSettings& settings, float swim, bool isPresse
 }
 
 void Vexx::SwimAtSurface(const VexxSettings& settings, const SolidWorld& world, float swim, bool isPressed) {
-  constexpr float kBobSpeed = 144 * kRadians, kBobHeight = 0.08f; // AdvanceSwimBob in fn_80198590.cpp
+  constexpr float kBobSpeed = 144 * kRadians, kBobHeight = 0.08f; // AdvanceSwimBob
   constexpr float kRange = 1, kLevel = 0.7f; // the last one: he straightens up a little more slowly than in the original
   lean *= kLevel;
   bank *= kLevel;

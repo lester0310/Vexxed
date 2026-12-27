@@ -60,12 +60,14 @@ name such as `GC Exterior Corrector` does it, so the developers made these corre
 
 | Port | Original |
 |---|---|
-| `src/game/level_lights.cpp`, with `tests/level_lights_test.cpp` | `GetPointLightsNearPoint` in `Light.cpp`, `fn_801FEF00` and `fn_801FF44C` in `ps2_material_and_shadow_managers.cpp` |
+| `src/game/level_lights.cpp`, with `tests/level_lights_test.cpp` | `GetPointLightsNearPoint` in `Light.cpp`, `CPS2MaterialManager::BuildLights`* and `ActivateLights`* in `GC_MaterialManager.cpp` |
 | `LevelTuning` | `material_params_8008459c.cpp`. The first values are from there, not from `game_language_settings.cpp` |
-| `src/video/lights.cpp` | `fn_801FF44C` |
-| `StoreLamps`, `StoreLight` in `src/video/material.cpp` | Modes 6 and 7 of `fn_801FC4FC` in `render_stage.cpp` |
+| `src/video/lights.cpp` | `CPS2MaterialManager::ActivateLights`* |
+| `StoreLamps`, `StoreLight` in `src/video/material.cpp` | Modes 6 and 7 of `SetupTevStage`* in `render_stage.cpp` |
 | `Brighten` in `src/video/picture.cpp` | `VIDEO_PageFlip` in `GC_Video.cpp` |
 | Channels in `LevelLinks` | `MachineConnection.cpp` |
+
+\* The name is from Vexx Decompiled, not from the original developers.
 
 Models that are shown alone, without a level, get a lamp to the upper left of the camera.
 

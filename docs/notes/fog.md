@@ -39,9 +39,11 @@ running original.
 | Port | Original |
 |---|---|
 | `src/game/level_fog.cpp`, with `tests/level_fog_test.cpp` | `Fog.cpp`, `CPS2FogManager::SetRange` in `ps2_fog_manager.cpp` |
-| `src/video/fog.cpp` | `fn_80013E98` in `engine_states.cpp`, the table of kinds in `snapshot_effect.cpp` |
+| `src/video/fog.cpp` | `ENG_ApplyFog`* in `engine_states.cpp`, the table of kinds in `snapshot_effect.cpp` |
 | `LevelLinks::SetChannel` | `MachineConnection.cpp` |
-| Who has fog: `DrawScene` in `src/main.cpp`, `DrawBackdrops` | `fn_8004BF88` in `scene_level_management_suite.cpp`, `quad_renderer.cpp`, `SwooshRender.cpp` |
+| Who has fog: `DrawScene` in `src/main.cpp`, `DrawBackdrops` | `CLevel::RenderFirstActorsWithoutFog`* in `Level.cpp`, `quad_renderer.cpp`, `SwooshRender.cpp` |
+
+\* The name is from Vexx Decompiled, not from the original developers.
 
 ## 4. Not certain, or missing
 
