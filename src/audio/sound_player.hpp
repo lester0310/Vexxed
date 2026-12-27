@@ -85,6 +85,7 @@ public:
   void SetVolume(Playing playing, float volume);
   void SetPitch(Playing playing, float pitch); // in cents
   void SetPlace(Playing playing, const Place& place);
+  void Hold(Playing playing, bool isHeld); // PausePlayback and ResumePlayback
   // The language of what is said from now on: see LevelLinks::Language. At first it is English.
   void SetLevelVolume(std::size_t category, float volume) { m_mixer.SetLevelVolume(category, volume); }
   void Hush(bool isHushed) { m_mixer.Hush(isHushed); } // all sounds stand still
@@ -112,6 +113,7 @@ private:
     bool hasDelay = false;   // a new start waits for the time and not for the last one's end
     float wait = 0;          // seconds until the next start
     float fadeOut = 0;
+    bool isHeld = false;
   };
 
   static float VolumeOf(const Entry& entry, const Voice& voice);

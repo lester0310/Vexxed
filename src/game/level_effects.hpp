@@ -213,6 +213,7 @@ struct EffectStart {
   bool usesOffset = false;
   std::array<float, 3> offset{}, degrees{};
   AtEnd atEnd = AtEnd::Remove;
+  bool isAtSource = false;   // MimmicSource: it belongs to the target, but it is placed as the source is, with its size along z
   bool takesSpeed = false;   // it begins with the speed of its object
   bool endsWithMode = false; // removed when the target does something else
   bool atContact = false;    // at the point of a collision; the target does not matter then

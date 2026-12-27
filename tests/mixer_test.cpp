@@ -207,8 +207,15 @@ static void TestPause() {
   mixer.SetPaused(false);
   mix = Mix(mixer, 4800);
   CHECK(mix[2 * 4799] > before && mix[2 * 4799] < 0.5f); // it went on where it was
-  mixer.SetPaused(true);
-  Mix(mixer, 48000);
+  mixer.Hold(voice, true); // the same for this one only
+  const float held = mix[2 * 4799];
+  mix = Mix(mixer, 48000);
+  CHECK(LargestStep(mix, held) < 0.02f && mix[2 * 47999] == 0 && mixer.IsPlaying(voice));
+  mixer.Hold(voice, false);
+  mix = Mix(mixer, 480);
+  CHECK(mix[2 * 479] > held && mix[2 * 479] < held + 0.05f);
+  mixer.Hold(voice, true);
+  Mix(mixer, 64);
   mixer.Stop(voice);
   Mix(mixer, 64);
   mixer.FreeEnded();

@@ -42,17 +42,17 @@ read a second time, and all were right. That is a small sample, so expect some w
 | [Bosses](progress/functions/bosses.tsv) | 378 | 11 |  | 2 | 345 |
 | [Creatures](progress/functions/creatures.tsv) | 455 | 33 | 3 |  | 571 |
 | [Small games](progress/functions/small-games.tsv) | 90 | 7 | 1 | 3 | 61 |
-| [Links: what reacts to what](progress/functions/links.tsv) | 488 | 22 | 4 |  | 180 |
+| [Links: what reacts to what](progress/functions/links.tsv) | 490 | 20 | 4 |  | 180 |
 | [Collision](progress/functions/collision.tsv) | 59 | 7 |  |  | 107 |
 | [Animation and faces](progress/functions/animation.tsv) | 43 | 3 |  | 1 | 66 |
 | [Particles and trails](progress/functions/particles.tsv) | 440 | 12 |  |  | 301 |
-| [Sound](progress/functions/sound.tsv) | 60 | 18 |  |  | 147 |
+| [Sound](progress/functions/sound.tsv) | 62 | 16 |  |  | 147 |
 | [Menus, display and saving](progress/functions/menus.tsv) | 128 | 6 | 2 |  | 346 |
 | [Movies](progress/functions/movies.tsv) | 4 |  | 2 | 10 | 32 |
 | [Reading the game's files](progress/functions/files.tsv) |  |  |  |  | 184 |
 | [Drawing](progress/functions/drawing.tsv) | 230 | 36 |  |  | 641 |
 | [Levels, objects and machines](progress/functions/levels.tsv) | 558 | 151 |  |  | 684 |
-| **All 10,715 functions** | 3655 | 353 | 18 | 17 | 6672 |
+| **All 10,715 functions** | 3659 | 349 | 18 | 17 | 6672 |
 
 ### Vexx
 
@@ -122,7 +122,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `PredefinedLinkEvents.cpp` | 218 | 15 | 4 |  | 71 |
+| `PredefinedLinkEvents.cpp` | 220 | 13 | 4 |  | 71 |
 | `LinkEvent.cpp` | 23 | 2 |  |  | 11 |
 | `PredefinedLinkConditionals.cpp` | 34 | 3 |  |  | 12 |
 | `GameCauses.cpp` | 12 | 1 |  |  | 4 |
@@ -171,7 +171,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `AudioInstance.cpp` | 10 | 6 |  |  | 19 |
+| `AudioInstance.cpp` | 12 | 4 |  |  | 19 |
 | `Sounds.cpp` | 39 | 9 |  |  | 17 |
 | `SoundInfo.cpp` |  | 1 |  |  | 3 |
 | `SoundManager.cpp` | 8 | 2 |  |  | 7 |

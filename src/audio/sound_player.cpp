@@ -270,6 +270,15 @@ void SoundPlayer::SetPitch(Playing playing, float pitch) {
     m_mixer.SetPitch(voice.voice, voice.pitch + pitch);
 }
 
+void SoundPlayer::Hold(Playing playing, bool isHeld) {
+  const auto found = m_playing.find(playing);
+  if (found == m_playing.end())
+    return;
+  found->second.isHeld = isHeld;
+  for (const Voice& voice : found->second.voices)
+    m_mixer.Hold(voice.voice, isHeld);
+}
+
 void SoundPlayer::SetPlace(Playing playing, const Place& place) {
   const auto found = m_playing.find(playing);
   if (found == m_playing.end())
@@ -296,7 +305,7 @@ void SoundPlayer::Update(float passed) {
   for (auto next = m_playing.begin(); next != m_playing.end();) {
     Entry& entry = next->second;
     std::erase_if(entry.voices, [&](const Voice& voice) { return !m_mixer.IsPlaying(voice.voice); });
-    if (entry.repeats) {
+    if (entry.repeats && !entry.isHeld) {
       entry.wait -= passed;
       if (entry.wait <= 0 && (entry.hasDelay || entry.voices.empty()))
         Begin(entry);

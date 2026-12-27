@@ -141,12 +141,17 @@ void LevelSounds::Handle(std::size_t object, const LinkEvent& event) {
   }
   if (!heard)
     return;
-  if ((does & (kStop | kPause)) != 0)
+  if ((does & kStop) != 0)
     Stop(*heard, fadeOut);
+  if ((does & kPause) != 0) {
+    m_player.Hold(heard->playing, true);
+    heard->isWaiting = false;
+  }
   heard->isPaused = (does & kPause) != 0 || (heard->isPaused && (does & (kStop | kResume)) == 0);
-  // The sound cannot go on in the middle, so it starts again.
-  if ((does & kResume) != 0 && heard->playing == 0)
-    heard->isWaiting = true;
+  if ((does & kResume) != 0) {
+    m_player.Hold(heard->playing, false);
+    heard->isWaiting = heard->isWaiting || heard->playing == 0;
+  }
   if ((does & kVolume) != 0) {
     const auto volume = static_cast<float>(values.Number("vv"));
     heard->volume = std::clamp(values.Integer("vt") == 1 ? volume : heard->volume + volume, 0.0f, 1.0f);
@@ -181,7 +186,7 @@ void LevelSounds::Update(const Listener& listener, const PlaceOf& placeOf) {
       heard.place = placeOf(heard.object, heard.hotPoint) + heard.offset;
     const SoundPlayer::Place place = listener.Hear(heard.place);
     const bool isNear = heard.farthest <= 0 || place.distance <= heard.farthest; // IsSoundWithinDistance
-    if (heard.playing != 0 && !isNear && heard.endsFar) {
+    if (heard.playing != 0 && !isNear && heard.endsFar && !heard.isPaused) {
       Stop(heard, std::nullopt);
       heard.isWaiting = true;
     } else if (heard.isWaiting && isNear) {

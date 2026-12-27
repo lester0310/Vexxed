@@ -111,6 +111,7 @@ Mixer::Voice Mixer::Play(const Start& start) {
   slot->right.store(gains.right, std::memory_order_relaxed);
   slot->speed.store(SpeedOf(*start.sound, start.pitch), std::memory_order_relaxed);
   slot->stopFade.store(-1, std::memory_order_relaxed);
+  slot->isHeld.store(false, std::memory_order_relaxed);
   slot->sound = start.sound;
   slot->category = std::min(static_cast<std::size_t>(start.category), kCategories - 1);
   slot->repeats = start.repeats || start.sound->repeats;
@@ -145,6 +146,11 @@ void Mixer::SetVolume(Voice voice, float volume, float balance) {
   }
 }
 
+void Mixer::Hold(Voice voice, bool isHeld) {
+  if (Slot* const slot = Find(voice))
+    slot->isHeld.store(isHeld, std::memory_order_relaxed);
+}
+
 void Mixer::SetPitch(Voice voice, float pitch) {
   if (Slot* const slot = Find(voice))
     slot->speed.store(SpeedOf(*slot->sound, pitch), std::memory_order_relaxed);
@@ -177,11 +183,17 @@ void Mixer::MixSlot(Slot& slot, float* out, std::size_t frames, float volume) no
 
   // The volume at the end of this part
   const float stopFade = slot.stopFade.load(std::memory_order_acquire);
+  const bool isHeld = slot.isHeld.load(std::memory_order_relaxed);
+  if (isHeld && (slot.isNew || (slot.now.left == 0 && slot.now.right == 0))) { // silent already
+    if (stopFade >= 0)
+      slot.isPlaying.store(false, std::memory_order_release);
+    return;
+  }
   if (stopFade >= 0)
     slot.fade = std::max(slot.fade - seconds / std::max(stopFade, kShortFade), 0.0f);
   else if (slot.fade < 1)
     slot.fade = std::min(slot.fade + seconds / slot.fadeIn, 1.0f);
-  const float loud = volume * slot.fade * (1 / 32768.0f);
+  const float loud = isHeld ? 0 : volume * slot.fade * (1 / 32768.0f); // in one part, so that it does not click
   const Gains wanted{slot.left.load(std::memory_order_relaxed) * loud, slot.right.load(std::memory_order_relaxed) * loud};
   if (slot.isNew) {
     slot.now = slot.fadeIn > 0 ? Gains{0, 0} : wanted; // the beginning of a sound stays as sharp as it is

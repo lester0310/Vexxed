@@ -184,6 +184,25 @@ static void TestValues() {
   CHECK(level.sounds.Value(3, 2, false) == 0 && level.sounds.Value(4, 1, false) == 0);
 }
 
+// One sound waits, and goes on with the rest of its second.
+static void TestPause() {
+  Level level;
+  const auto tell = [&](int does) {
+    level.Play({Words("soundfile", "S=1"), Value("a", does), Value("sc", 1), Value("dv", -1)});
+    level.Step();
+  };
+  tell(1);
+  level.Step(0.7f);
+  tell(4);
+  level.Step(3);
+  CHECK(level.Playing() == 1);
+  tell(8);
+  level.Step(0.2f);
+  CHECK(level.Playing() == 1);
+  level.Step(0.2f);
+  CHECK(level.Playing() == 0);
+}
+
 // All sounds stand still for a moment, and go on where they were.
 static void TestHush() {
   Level level;
@@ -213,6 +232,7 @@ static void TestGround() {
 int main() {
   TestGround();
   TestValues();
+  TestPause();
   TestHush();
   TestPitch();
   TestEnd();

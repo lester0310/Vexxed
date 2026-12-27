@@ -16,8 +16,8 @@ replaced	940	AudioInstance::Destroy	Destroy__13AudioInstanceFb	SoundPlayer::Entr
 generated	252	AudioInstance::~AudioInstance	__dt__13AudioInstanceFv	
 ported	776	AudioInstance::Play	Play__13AudioInstanceFib	src/audio/sound_player.cpp
 partly	4040	AudioInstance::StartPlayback	StartPlayback__13AudioInstanceFb	src/audio/sound_player.cpp; not: the delay before a single sound, and lists of the types 135 and 138
-partly	536	AudioInstance::ResumePlayback	ResumePlayback__13AudioInstanceFv	src/audio/level_sounds.cpp; a paused sound starts from the beginning; only 2 links go on (panic_room, raining_level)
-partly	496	AudioInstance::PausePlayback	PausePlayback__13AudioInstanceFv	src/audio/level_sounds.cpp; a paused sound starts from the beginning; only 2 links go on (panic_room, raining_level)
+ported	536	AudioInstance::ResumePlayback	ResumePlayback__13AudioInstanceFv	src/audio/sound_player.cpp Hold; lists of the types 135 and 138 are not there: nothing plays the only one
+ported	496	AudioInstance::PausePlayback	PausePlayback__13AudioInstanceFv	src/audio/sound_player.cpp Hold; lists of the types 135 and 138 are not there: nothing plays the only one
 ported	808	AudioInstance::StopPlayback	StopPlayback__13AudioInstanceFfb	src/audio/sound_player.cpp
 ported	232	AudioInstance::PlayInstancesAtStop	PlayInstancesAtStop__13AudioInstanceFv	src/audio/sound_player.cpp
 replaced	772	AudioInstance::PurgePlaybackStatus	PurgePlaybackStatus__13AudioInstanceFv	SoundPlayer::Entry

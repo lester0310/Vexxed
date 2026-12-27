@@ -615,6 +615,10 @@ Matrix LevelReactions::PlaceOfHotPoint(std::size_t object, std::string_view name
 }
 
 Matrix LevelReactions::PlaceOf(const EffectStart& start) const {
+  if (start.isAtSource && start.source < m_scene.level.objects.size()) {
+    const LevelLinks::State& source = m_links.Get(start.source);
+    return PlaceObject(source.position, source.degrees, {source.scale[2], source.scale[2], source.scale[2]});
+  }
   const Matrix object = PlaceOf(start.target);
   if (start.hotPoint < 0)
     return PlaceEffect(start, object, nullptr);
