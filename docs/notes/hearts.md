@@ -62,7 +62,7 @@ tried it with 60.
 | Heart | Name in the files | Level | | What is missing, or known |
 |---:|---|---|---|---|
 | 29 | Breakout | `castle_interior` | ⛔ | A ball that moves by itself; objects that notice each other; Vexx at the stick |
-| 30 | Piano | `piano_interior` | ⬜ | The updraft works and carries him to height 39. The heart is at height 70; the rest of the way was not tried |
+| 30 | Piano | `piano_interior` | ⬜ | Played on 2026-12-26: there is a clear way up to it without the updraft. The updraft works, but it throws him away and is not the way |
 | 31 | Clock Tower | `castle_interior` | ⬜ |  |
 | 32 | Down The Drain | `world3_ext` | ⬜ |  |
 | 33 | Inside the Box | `castle_interior` | ⬜ |  |
