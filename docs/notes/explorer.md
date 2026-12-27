@@ -54,7 +54,7 @@ python3 tools/package_explorer.py --build-dir build/release --out-dir build/pack
 `tools/package_explorer.py` builds:
 
 - **macOS:** `Vexxed Explorer.app` bundle (with bundled non-system dylibs and ad-hoc signature) packed into `.zip` and `.dmg`
-- **Windows:** `Vexxed-Explorer-Windows-x64.zip` with `vexxed-explorer.exe` and runtime DLLs
-- **Linux:** `Vexxed-Explorer-Linux-x64.tar.gz` with `vexxed-explorer`, desktop entry, icons, and `install.sh`
+- **Windows:** `Vexxed-Explorer-Windows-x64.zip` with `vexxed-explorer.exe`, runtime DLLs, and MSVC CRT DLLs
+- **Linux:** `Vexxed-Explorer-Linux-x86_64.AppImage` (when `appimagetool` is installed) and `Vexxed-Explorer-Linux-x64.tar.gz` with desktop entry, icons, and `install.sh`
 
 The `.github/workflows/package-explorer.yml` workflow automates packaging across all three platforms on manual dispatch or `explorer-v*` tags.
