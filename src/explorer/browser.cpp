@@ -2,9 +2,90 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstdio>
 #include <set>
 
 namespace vexxed::explorer {
+
+std::string FormatSize(std::uint64_t bytes) {
+  if (bytes == 0)
+    return "";
+  char buf[32];
+  if (bytes >= 1024ull * 1024ull * 1024ull)
+    std::snprintf(buf, sizeof buf, "%.2f GB", static_cast<double>(bytes) / (1024.0 * 1024.0 * 1024.0));
+  else if (bytes >= 1024ull * 1024ull)
+    std::snprintf(buf, sizeof buf, "%.1f MB", static_cast<double>(bytes) / (1024.0 * 1024.0));
+  else if (bytes >= 1024ull)
+    std::snprintf(buf, sizeof buf, "%.1f KB", static_cast<double>(bytes) / 1024.0);
+  else
+    std::snprintf(buf, sizeof buf, "%llu B", static_cast<unsigned long long>(bytes));
+  return buf;
+}
+
+DiscMetadata DiscMetadata::Build(Console console, const std::string& description, bool isFolder,
+                                 std::uint64_t sizeBytes, std::size_t archiveFiles, std::size_t namedFiles) {
+  DiscMetadata meta;
+  meta.console = console;
+  meta.description = description;
+  meta.source = isFolder ? "Game folder" : "Disc image";
+  meta.sizeBytes = sizeBytes;
+  meta.archiveFiles = archiveFiles;
+  meta.namedFiles = namedFiles;
+
+  const auto open = description.find('(');
+  const auto close = open != std::string::npos ? description.find(')', open + 1) : std::string::npos;
+  if (open != std::string::npos && close != std::string::npos && close > open + 1)
+    meta.code = description.substr(open + 1, close - open - 1);
+
+  const auto has = [&](const char* word) { return description.find(word) != std::string::npos; };
+  std::string shortRegion;
+  if (has("Europe")) {
+    meta.region = "Europe";
+    shortRegion = "EU";
+  } else if (has("North America")) {
+    meta.region = "North America";
+    shortRegion = "US";
+  } else if (has("Japan")) {
+    meta.region = "Japan";
+    shortRegion = "JP";
+  } else if (has("Germany")) {
+    meta.region = "Germany";
+    shortRegion = "DE";
+  } else if (has("France")) {
+    meta.region = "France";
+    shortRegion = "FR";
+  } else if (has("Spain")) {
+    meta.region = "Spain";
+    shortRegion = "ES";
+  } else if (has("Italy")) {
+    meta.region = "Italy";
+    shortRegion = "IT";
+  } else if (has("demo")) {
+    meta.region = "Demo";
+    shortRegion = "Demo";
+  } else if (has("early version")) {
+    meta.region = "Early / Prototype";
+    shortRegion = "Proto";
+  } else {
+    meta.region = isFolder ? "Extracted folder" : "Unknown / Prototype";
+  }
+
+  switch (console) {
+  case Console::GameCube:
+    meta.platform = "GameCube";
+    meta.badge = !shortRegion.empty() ? "GameCube " + shortRegion : (isFolder ? "GameCube Folder" : "GameCube ROM");
+    break;
+  case Console::PlayStation2:
+    meta.platform = "PlayStation 2";
+    meta.badge = !shortRegion.empty() ? "PS2 " + shortRegion : (isFolder ? "PS2 Folder" : "PS2 ROM");
+    break;
+  case Console::Xbox:
+    meta.platform = "Xbox";
+    meta.badge = !shortRegion.empty() ? "Xbox " + shortRegion : (isFolder ? "Xbox Folder" : "Xbox ROM");
+    break;
+  }
+  return meta;
+}
 
 Browser::Kind Browser::KindOf(const CatalogItem& item) {
   if (item.name.ends_with(".atr"))

@@ -257,6 +257,23 @@ int main() {
     fs::remove_all(tmpDir, ec);
   }
 
+  // Disc metadata badge and formatting.
+  {
+    const auto gc = explorer::DiscMetadata::Build(Console::GameCube, "GameCube, Europe (GJXP51)", false, 938495428ull, 4216, 4216);
+    CHECK(gc.badge == "GameCube EU" && gc.platform == "GameCube" && gc.region == "Europe" && gc.code == "GJXP51");
+    CHECK(explorer::FormatSize(gc.sizeBytes) == "895.0 MB");
+
+    const auto xbox = explorer::DiscMetadata::Build(Console::Xbox, "Xbox", false, 1641676800ull, 11304, 11060);
+    CHECK(xbox.badge == "Xbox ROM" && xbox.platform == "Xbox" && xbox.source == "Disc image");
+    CHECK(explorer::FormatSize(xbox.sizeBytes) == "1.53 GB");
+
+    const auto ps2 = explorer::DiscMetadata::Build(Console::PlayStation2, "PlayStation 2, early version (XXXX_123.45)", false, 2147352576ull, 11095, 9311);
+    CHECK(ps2.badge == "PS2 Proto" && ps2.platform == "PlayStation 2" && ps2.code == "XXXX_123.45");
+
+    const auto demo = explorer::DiscMetadata::Build(Console::PlayStation2, "PlayStation 2, demo (VEXXDEMO.ELF)", false, 172064768ull, 2819, 2752);
+    CHECK(demo.badge == "PS2 Demo" && demo.region == "Demo");
+  }
+
   // Rapid export + immediate cancel must NEVER hang or lose the export completion result.
   {
     explorer::Worker worker;

@@ -3,6 +3,8 @@
 #include "mods.hpp"
 #include "other_consoles.hpp"
 
+#include <algorithm>
+#include <array>
 #include <fstream>
 #include <iterator>
 #include <string_view>
@@ -78,6 +80,47 @@ Names FindNames(const TreeArchive& archive) {
                                  "messagelevel", "multiplayer", "multirings", "options", "reiajournal", "savefile", "settings", "tests", "world1", "world2",
                                  "world3", "world4", "world5", "world6"})
     AddName(archive, std::string("data\\history\\") + list + ".hst", names);
+
+  // Preview and prototype discs restrict game.txt to a handful of levels even when the archive still holds the rest of the game.
+  // Scan precache lists (*PF) and compiled actor/level texts (\x01atr, \x01ati) in offset order to recover all remaining names.
+  std::vector<const TreeArchive::Entry*> sorted;
+  sorted.reserve(archive.Entries().size());
+  for (const auto& entry : archive.Entries())
+    if (entry.length >= 4 && entry.length <= 2u * 1024u * 1024u)
+      sorted.push_back(&entry);
+  std::sort(sorted.begin(), sorted.end(), [](const auto* a, const auto* b) { return a->offset < b->offset; });
+
+  const auto isPathChar = [](std::uint8_t c) { return c >= 32 && c < 127 && c != '"' && c != '<' && c != '>'; };
+  const auto lowerAscii = [](std::uint8_t c) -> char { return static_cast<char>(c >= 'A' && c <= 'Z' ? c + 32 : c); };
+
+  for (const auto* entry : sorted) {
+    std::array<std::uint8_t, 4> head{};
+    if (!archive.Peek(*entry, head.data(), 4))
+      continue;
+    const bool isCompiled = head[0] == 1 && head[1] == 'a' && head[2] == 't' && (head[3] == 'r' || head[3] == 'i');
+    const bool isPrecache = head[0] == '*' && head[1] == 'P' && head[2] == 'F' &&
+                            (head[3] == ' ' || head[3] == '=' || head[3] == '\r' || head[3] == '\n' || head[3] == '\t');
+    if (!isCompiled && !isPrecache)
+      continue;
+    const auto data = archive.Read(*entry);
+    if (!data)
+      continue;
+    for (std::size_t i = 0; i + 5 < data->size(); ++i) {
+      if (lowerAscii((*data)[i]) != 'd' || lowerAscii((*data)[i + 1]) != 'a' || lowerAscii((*data)[i + 2]) != 't' ||
+          lowerAscii((*data)[i + 3]) != 'a' || ((*data)[i + 4] != '\\' && (*data)[i + 4] != '/'))
+        continue;
+      std::size_t end = i + 5;
+      while (end < data->size() && end - i < 240 && isPathChar((*data)[end]))
+        ++end;
+      if (end <= i + 5)
+        continue;
+      const std::string candidate =
+          CleanFileName(std::string_view(reinterpret_cast<const char*>(data->data() + i), end - i));
+      if (AddName(archive, candidate, names) && candidate.starts_with("data\\levels\\") && candidate.ends_with(".atr"))
+        addLevel(candidate);
+      i = end;
+    }
+  }
   return names;
 }
 

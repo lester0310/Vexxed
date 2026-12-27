@@ -1,15 +1,35 @@
 // Selection and filtering do not depend on ImGui. Indices always refer to the original catalog.
 #pragma once
 
+#include "files/console.hpp"
 #include "tools/catalog.hpp"
 
 #include <array>
+#include <cstdint>
 #include <optional>
 #include <set>
 #include <string>
 #include <vector>
 
 namespace vexxed::explorer {
+
+struct DiscMetadata {
+  Console console = Console::GameCube;
+  std::string badge;       // e.g. "GameCube EU", "Xbox ROM", "PS2 Proto"
+  std::string platform;    // "GameCube", "PlayStation 2", "Xbox"
+  std::string region;      // "Europe", "North America", "Early / Prototype", ...
+  std::string code;        // e.g. "GJXP51", "SLES_504.81", "XXXX_123.45"
+  std::string source;      // "Disc image" or "Game folder"
+  std::string description; // full human-readable description
+  std::uint64_t sizeBytes = 0;
+  std::size_t archiveFiles = 0;
+  std::size_t namedFiles = 0;
+
+  static DiscMetadata Build(Console console, const std::string& description, bool isFolder,
+                            std::uint64_t sizeBytes, std::size_t archiveFiles, std::size_t namedFiles);
+};
+
+std::string FormatSize(std::uint64_t bytes);
 
 struct PlannedExport {
   std::size_t index = 0;

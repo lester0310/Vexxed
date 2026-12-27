@@ -33,6 +33,7 @@ private:
   void SaveSettings();
   void Update();
   void Header();
+  void MetadataPopup();
   void Start(float height);
   void Footer(float y);
   void Filter();

@@ -124,6 +124,8 @@ void Window::Open(std::string path) {
   m_exportError.clear();
   m_disc.reset();
   m_log.clear();
+  if (m_window)
+    SDL_SetWindowTitle(m_window, "Vexxed Explorer");
   m_worker.Open(m_loading);
 }
 
@@ -238,6 +240,10 @@ void Window::Update() {
     return;
   }
   m_disc = std::move(result);
+  if (m_window) {
+    const std::string title = "Vexxed Explorer — " + FileName(m_disc->path) + " [" + m_disc->metadata.badge + "]";
+    SDL_SetWindowTitle(m_window, title.c_str());
+  }
   m_settings.AddRecent(m_disc->path);
   SaveSettings();
   const auto& catalog = m_disc->catalog;
@@ -259,17 +265,86 @@ void Window::Update() {
   Filter();
 }
 
+void Window::MetadataPopup() {
+  if (!m_disc)
+    return;
+  const auto& meta = m_disc->metadata;
+  const auto& catalog = m_disc->catalog;
+  ImGui::SetNextWindowSize({480 * Scale(), 0});
+  ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {18 * Scale(), 16 * Scale()});
+  ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, {8 * Scale(), 8 * Scale()});
+  if (ImGui::BeginPopup("Disc metadata")) {
+    ImGui::TextUnformatted("Disc metadata");
+    ImGui::Separator();
+    const auto row = [](const char* key, const std::string& value) {
+      if (value.empty())
+        return;
+      ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(Muted), "%-14s", key);
+      ImGui::SameLine();
+      ImGui::TextWrapped("%s", value.c_str());
+    };
+    row("Badge", meta.badge);
+    row("Platform", meta.platform);
+    row("Region/Build", meta.region);
+    row("ID / Program", meta.code);
+    row("Source", meta.source);
+    if (meta.sizeBytes > 0)
+      row("Image size", FormatSize(meta.sizeBytes));
+    row("Archive files", Count(meta.archiveFiles) + " total (" + Count(meta.namedFiles) + " named)");
+    row("Catalog", Count(catalog.items.size() - m_levels) + " models, " + Count(catalog.animations.size()) +
+                       " animations, " + Count(m_levels - m_unreadable) + " readable levels");
+    row("Path", m_disc->path);
+    ImGui::Separator();
+    if (ImGui::Button("Copy path"))
+      ImGui::SetClipboardText(m_disc->path.c_str());
+    ImGui::SameLine();
+    if (ImGui::Button("Close"))
+      ImGui::CloseCurrentPopup();
+    ImGui::EndPopup();
+  }
+  ImGui::PopStyleVar(2);
+}
+
 void Window::Header() {
   const float w = Width();
   Symbol(Icon::Logo, 21, 17, Blue, 31);
   Label(62, 21, "Vexxed Explorer", Text, Title);
   if (m_disc) {
+    const auto& meta = m_disc->metadata;
     Box(253, 18, 1, 28, Line);
+    const float infoMaxW = std::max(140.f, w - 500.f);
+    if (Hit("Disc info", 268, 8, infoMaxW, 48))
+      ImGui::OpenPopup("Disc metadata");
+    if (ImGui::IsItemHovered()) {
+      Box(268, 8, infoMaxW, 48, Raised, 6);
+      ImGui::SetTooltip("Click for full disc metadata\n%s", m_disc->path.c_str());
+    }
     Symbol(Icon::Disc, 277, 22, Muted, 20);
-    Label(308, 15, FileName(m_disc->path), Text, Bold, w - 590);
-    Label(308, 35, m_disc->description, Muted, Small, w - 590);
-    if (ImGui::IsMouseHoveringRect(Point(270, 10), Point(w - 280, 54)))
-      ImGui::SetTooltip("%s", m_disc->path.c_str());
+
+    // Platform/region metadata badge pill right beside the filename.
+    const ImU32 badgeBg = meta.console == Console::Xbox           ? IM_COL32(28, 72, 54, 255)
+                          : meta.console == Console::PlayStation2 ? IM_COL32(32, 62, 108, 255)
+                                                                  : IM_COL32(58, 46, 98, 255);
+    const ImU32 badgeFg = meta.console == Console::Xbox           ? Green
+                          : meta.console == Console::PlayStation2 ? Blue
+                                                                  : IM_COL32(196, 172, 255, 255);
+    const float badgeW = Measure(meta.badge, Small) + 18;
+    const std::string file = FileName(m_disc->path);
+    const float nameMaxW = std::max(60.f, infoMaxW - badgeW - 60);
+    const float nameW = std::min(Measure(file, Bold), nameMaxW);
+    Label(308, 13, file, Text, Bold, nameMaxW);
+    const float badgeX = 308 + nameW + 10;
+    Box(badgeX, 11, badgeW, 21, badgeBg, 5);
+    Label(badgeX + 9, 15, meta.badge, badgeFg, Small);
+
+    std::string sub = m_disc->description;
+    if (meta.sizeBytes > 0)
+      sub += "  ·  " + FormatSize(meta.sizeBytes);
+    if (meta.archiveFiles > 0)
+      sub += "  ·  " + Count(meta.archiveFiles) + " files";
+    Label(308, 36, sub, Muted, Small, infoMaxW - 50);
+    MetadataPopup();
+
     if (Button("Open disc", Icon::Disc, w - 200, 14, 130, true))
       Pick(false);
     Hint("Open a disc image");

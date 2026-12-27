@@ -1,6 +1,7 @@
 // One owner for the disc and the archives. Only completed catalogs, previews, clips and exports cross to the UI.
 #pragma once
 
+#include "browser.hpp"
 #include "preview.hpp"
 #include "tools/catalog.hpp"
 
@@ -18,6 +19,7 @@ namespace vexxed::explorer {
 
 struct OpenResult {
   std::string path, description, error;
+  DiscMetadata metadata;
   Catalog catalog;
 };
 

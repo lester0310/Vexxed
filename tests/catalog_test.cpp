@@ -72,6 +72,28 @@ static void TestScan() {
   std::stop_source stop;
   stop.request_stop();
   CHECK(Catalog::Read(files, stop.get_token()).items.empty());
+
+  // Prototype/preview disc without tempfiles.txt and without the boss listed in game.txt:
+  // GameFiles must still recover the boss from precache lists (*PF) and compiled texts (\x01atr).
+  {
+    TreeArchive archive;
+    const auto add = [&](const std::string& name, const Bytes& bytes) {
+      archive.Add(name, [bytes](std::uint32_t at, void* out, std::uint32_t size) {
+        if (at > bytes.size() || size > bytes.size() - at)
+          return false;
+        std::memcpy(out, bytes.data() + at, size);
+        return true;
+      }, static_cast<std::uint32_t>(bytes.size()));
+    };
+    const std::string yabu = "data\\actors\\creatures_boss_characters\\yabu\\yabu-in-game_model.atf";
+    add(yabu, samples::Character());
+    add("data\\precachelists\\autolists\\boss.pcl", Text("*PF = \r\n{\r\n\t*PR = \"y:\\" + yabu + "\"\r\n}\r\n"));
+    GameFiles proto(std::move(archive));
+    const auto protoCatalog = Catalog::Read(proto);
+    const auto found = std::find_if(protoCatalog.items.begin(), protoCatalog.items.end(),
+                                    [&](const auto& item) { return item.name == yabu; });
+    CHECK(found != protoCatalog.items.end() && found->category == Category::Bosses);
+  }
 }
 
 int main() {

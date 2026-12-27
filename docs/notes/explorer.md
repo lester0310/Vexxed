@@ -6,8 +6,10 @@
 
 - **GameCube** disc images (`.iso`, `.gcm`, `.rvz`, `.ciso`, `.wbfs`, `.gcz`)
 - **PlayStation 2** disc images (`.iso`, `.bin`)
-- **Xbox** disc images (`.iso`, `.xiso`)
-- **Extracted game folders** containing `supertree0.tre` (including the folder created by Vexxed's first-run setup)
+- **Xbox** disc images (`.iso`, `.xiso`, `.bin`)
+- **Extracted game folders** for GameCube (`supertree0.tre`), Xbox (`supertree0–2.tre`), or PlayStation 2 (`STREE0.TRE`)
+
+Once opened, the top bar and window title display a platform/region metadata badge (for example `GameCube EU`, `Xbox ROM`, `PS2 Proto`, or `PS2 EU`), file size, and archive counts. Click the badge or disc summary in the header to open the full **Disc metadata** popover.
 
 Open a disc with **Open disc** (`Cmd+O` / `Ctrl+O`), **Open game folder** (`Cmd+Shift+O` / `Ctrl+Shift+O`), drag-and-drop onto the window, or pass a path on the command line:
 

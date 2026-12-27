@@ -220,13 +220,22 @@ void Worker::Run() {
       disc.reset();
       cachedModel.clear();
       cachedTargets.reset();
-      OpenResult result{openPath, {}, {}, {}};
+      OpenResult result{openPath, {}, {}, {}, {}};
       try {
         disc = GameDisc::Open(result.path, result.error);
         if (disc && !stop.stop_requested()) {
           if (auto archive = disc->OpenArchive(result.error)) {
             result.description = disc->Description();
+            const std::size_t archiveFiles = archive->Entries().size();
             files.emplace(std::move(*archive));
+            const std::size_t namedFiles = files->Names().size();
+            std::error_code ec;
+            const auto fsPath = Utf8Path(result.path);
+            const bool isFolder = std::filesystem::is_directory(fsPath, ec);
+            const std::uint64_t sizeBytes =
+                !isFolder && std::filesystem::is_regular_file(fsPath, ec) ? std::filesystem::file_size(fsPath, ec) : 0;
+            result.metadata =
+                DiscMetadata::Build(disc->MadeFor(), result.description, isFolder, sizeBytes, archiveFiles, namedFiles);
             result.catalog = Catalog::Read(*files, stop);
           }
         }
