@@ -60,7 +60,9 @@ if (VEXXED_GAME_CODE)
   set_target_properties(vexxed_game_code PROPERTIES CXX_STANDARD 98 CXX_EXTENSIONS ON)
   if (MSVC) # Clang that takes the options of Microsoft's compiler
     target_compile_options(vexxed_game_code PRIVATE /w /Gy /Gw /clang:-fno-strict-aliasing)
-    target_link_options(vexxed_game_code INTERFACE /OPT:REF /INCREMENTAL:NO) # as below
+    # As below. But this linker asks for the missing names before it leaves the code out, so it has to accept them.
+    # A name that is really needed still fails on Linux.
+    target_link_options(vexxed_game_code INTERFACE /OPT:REF /INCREMENTAL:NO /FORCE:UNRESOLVED)
   else ()
     target_compile_options(vexxed_game_code PRIVATE -w -fno-exceptions -fno-strict-aliasing -ffunction-sections -fdata-sections)
     # The files also read models from the disc, with classes that are not part of this. Nothing calls that, so the linker leaves it out.
