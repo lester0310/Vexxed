@@ -315,7 +315,7 @@ partly	704	CPlayerObject::GetInformationAboutSoundToBePlayed	GetInformationAbout
 ported	248	CPlayerObject::PointIsWithinSameFluidRegionAsPlayer	PointIsWithinSameFluidRegionAsPlayer__13CPlayerObjectCFRC7vector3	src/player/find_water.cpp, src/collision/water.cpp
 ported	652	CPlayerObject::ApproximateNearbyWaterSurface	ApproximateNearbyWaterSurface__13CPlayerObjectCFRfRCf	src/player/vexx_swimming.cpp
 ported	316	CPlayerObject::SnapToNearbyGround	SnapToNearbyGround__13CPlayerObjectFv	src/player/vexx.cpp (Settle)
-missing	200	CPlayerObject::ManageSinkingIntoGroundState	ManageSinkingIntoGroundState__13CPlayerObjectFv	his feet sink a little (0.05) into soft ground
+unneeded	200	CPlayerObject::ManageSinkingIntoGroundState	ManageSinkingIntoGroundState__13CPlayerObjectFv	no surface in the 68 levels has the bit 0x80 (soft ground); counted in the game
 ported	424	CPlayerObject::DiveFromWaterSurface	DiveFromWaterSurface__13CPlayerObjectFv	src/player/vexx_swimming.cpp
 ported	956	CPlayerObject::InitializeBoneOverrides	InitializeBoneOverrides__13CPlayerObjectFv	src/player/vexx_posture.cpp
 ported	288	CPlayerObject::UpdateHeadTracking	UpdateHeadTracking__13CPlayerObjectFf	src/player/vexx_posture.cpp

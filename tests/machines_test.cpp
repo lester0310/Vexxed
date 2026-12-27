@@ -169,6 +169,28 @@ static void TestObjectOnPath() {
   CHECK(Near(scene.Get(1).position, there, 0.4f));
 }
 
+// A manta ray turns its nose to where it swims, and leans while it turns.
+static void TestFacing() {
+  Scene scene;
+  scene.level.paths.emplace_back("up", 5, Type::Once, true, false, std::vector{At(0, 0, 0), At(40, 10, 10)});
+  scene.level.paths.emplace_back("still", 6, Type::Once, true, false, std::vector{At(0, 0, 0), At(0, 0, 10)});
+  for (const std::uint32_t path : {5u, 6u}) {
+    LinkedLevel::Object& ray = scene.Add({});
+    ray.pathId = path;
+    ray.isSolid = false;
+    ray.facing.Apply(Group("actor_variables", {Value("spinay", 100), Value("spinaxt", 1), Value("spinax", 100), Value("spinaxl", 10), Value("spinazt", 1),
+                                               Value("spinaz", 50), Value("spinazf", 1), Value("spinazl", 45)}));
+  }
+  scene.Step(30);
+  const Vector turning = scene.Get(1).degrees;
+  CHECK(turning[1] < -40 && turning[1] > -60 && turning[2] < -15 && turning[2] > -30);
+  CHECK(Near(turning[0], 10, 0.1f)); // the path goes up by 14 degrees
+  scene.Step(300);
+  const Vector straight = scene.Get(1).degrees;
+  CHECK(Near(straight[1], -90, 3) && Near(straight[2], 0, 1) && Near(straight[0], 10, 0.1f));
+  CHECK(Near(scene.Get(2).degrees, {0, 0, 0}));
+}
+
 static void TestHeld() {
   Scene scene; // held for 1 s at first, later until it is released
   scene.level.paths.emplace_back("lift", 5, Type::Loop, true, false, std::vector{At(0, 0, 4), At(40, 0, 4)});
@@ -281,6 +303,7 @@ int main() {
   TestReading();
   TestFollower();
   TestObjectOnPath();
+  TestFacing();
   TestHeld();
   TestDrives();
   TestSundial();

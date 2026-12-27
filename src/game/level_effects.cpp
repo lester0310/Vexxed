@@ -169,6 +169,7 @@ public:
     RegionSettings region;
     PlatformSettings platform;
     TiltSettings tilt;
+    FacingSettings facing;
     RopeSettings rope;
     HarmSettings harm;
     std::optional<GeneratorSettings> generator;
@@ -247,6 +248,7 @@ public:
       object.type = type->shared;
       object.scale = type->scale;
       object.region = type->region;
+      object.facing = type->facing;
       object.harm = type->harm;
       object.bounce = type->bounce;
       object.shadow = type->shadow;
@@ -328,6 +330,7 @@ private:
         Apply(part, type.region);
         type.platform.Apply(part);
         type.tilt.Apply(part);
+        type.facing.Apply(part);
         type.rope.Apply(part);
         type.harm.Apply(part);
         Apply(part, type.sensor);
@@ -421,6 +424,7 @@ private:
     object.region = type->region;
     object.platform = type->platform;
     object.tilt = type->tilt;
+    object.facing = type->facing;
     if (SameName(object.type->code, "Spring Manager"))
       object.rope = type->rope;
     object.harm = type->harm;
@@ -436,6 +440,7 @@ private:
       Apply(*settings, object.region);
       object.platform.Apply(*settings);
       object.tilt.Apply(*settings);
+      object.facing.Apply(*settings);
       if (object.rope)
         object.rope->Apply(*settings);
       object.harm.Apply(*settings);

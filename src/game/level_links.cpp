@@ -179,6 +179,7 @@ LevelLinks::LevelLinks(const LinkedLevel& level, std::uint32_t seed, SavedValues
     state.position = from.position;
     state.degrees = from.degrees;
     state.spin = from.spin;
+    object.faces = from.facing.IsOn();
     state.scale = type.widget ? Vector{1, 1, 1} : from.scale; // CWidget::Begin: that of a widget is its size on the screen
     state.opacity = from.opacity;
     state.hiddenFor = from.hiddenFor;
@@ -775,7 +776,7 @@ bool LevelLinks::IsIdle(const Object& object) const {
   const bool isHeld = state.heldFor < 0;
   return state.hiddenFor == 0 && state.heldFor <= 0 && object.timer <= 0 && object.changes.empty() && object.runner.IsIdle() &&
          object.drives.empty() && (isHeld || object.motions.empty()) &&
-         state.speed == Vector{} && object.gravity == 0 && !object.slidePath && (!state.isOn || (state.spin == Vector{} && (isHeld || !object.follower.IsMoving())));
+         !object.faces && state.speed == Vector{} && object.gravity == 0 && !object.slidePath && (!state.isOn || (state.spin == Vector{} && (isHeld || !object.follower.IsMoving())));
 }
 
 void LevelLinks::UpdateObject(std::size_t object, float seconds) {
@@ -794,6 +795,7 @@ void LevelLinks::UpdateObject(std::size_t object, float seconds) {
   constexpr float kFaster = 3;
   if (one.listens && (m_buttons.held & kFasterButton) != 0 && SameName(m_level.objects[object].type->code, "WindShip"))
     seconds *= kFaster;
+  const Vector before = one.state.position;
   AdvancePath(object, seconds);
   if (!one.state.IsActive()) // because of what happens at a point of the path
     return;
@@ -812,6 +814,8 @@ void LevelLinks::UpdateObject(std::size_t object, float seconds) {
   std::erase_if(one.changes, [&](Change& change) { return !AdvanceChange(object, change, seconds); });
   if (one.state.heldFor == 0)
     std::erase_if(one.motions, [&](Motion& motion) { return !AdvanceMotion(object, motion, seconds); });
+  if (one.faces && one.state.isOn && one.state.heldFor == 0)
+    Face(object, one.state.position - before, seconds);
   AdvanceDrives(object, seconds);
   Host host(*this, object);
   m_advancing = object;
@@ -823,6 +827,19 @@ void LevelLinks::UpdateObject(std::size_t object, float seconds) {
     one.timer = 0;
     Handle(object, CauseKind::TimerExpired);
   }
+}
+
+void LevelLinks::Face(std::size_t object, const Vector& movement, float seconds) {
+  Object& one = m_objects[object];
+  const FacingSettings& facing = m_level.objects[object].facing;
+  const Vector& degrees = one.state.degrees;
+  const Vector old = degrees;
+  Spin(object, {0, facing.Yaw(movement, degrees[1], seconds), 0});
+  Spin(object, {facing.Pitch(movement, degrees[0], seconds), 0, 0});
+  Spin(object, {0, 0, facing.Roll(std::remainder(degrees[1] - one.faced.value_or(old[1]), 360.0f), degrees[2], seconds)});
+  one.faced = degrees[1];
+  if (degrees != old)
+    SetPlace(object);
 }
 
 // CActor::Turn: something solid, or with the setting RelRot, turns around its own axes. For all others, the angles in the level grow. This is

@@ -347,7 +347,7 @@ small	4	CActor::SetStrength	SetStrength__6CActorFf
 unneeded	116	CActor::Color	Color__6CActorCFv	always black, whatever the object
 small	4	CActor::SetColor	SetColor__6CActorFRC7fcolor3	
 small	24	CActor::Bounds	Bounds__6CActorCFv	
-missing	120	CActor::AddTumblingPhysics	AddTumblingPhysics__6CActorFv	tumbling in the air (Tumble)
+replaced	120	CActor::AddTumblingPhysics	AddTumblingPhysics__6CActorFv	only for balls that roll: game/kicked_balls.cpp
 partly	68	CActor::AddPhysics	AddPhysics__6CActorFv	pickups.cpp Fly; only for things that events make, not for any object with physics or floating
 replaced	92	CActor::AddAssociates	AddAssociates__6CActorFv	std containers and the port's own drawing order
 replaced	92	CActor::AddSpecialties	AddSpecialties__6CActorFv	std containers and the port's own drawing order
@@ -579,11 +579,11 @@ generated	44	_GLOBAL__I_ActorTypeList_cpp	_GLOBAL__I_ActorTypeList_cpp
 small	28	CActorUpdateInfo::CActorUpdateInfo	__ct__16CActorUpdateInfoFv	
 partly	112	CActorUpdateInfo::ParseProperty	ParseProperty__16CActorUpdateInfoFR15CTextFileParser	not read: au_f, au_a (when and how near an object moves); in the port all objects always move
 # AutoSpin.cpp
-partly	2752	CAutoSpin::Update	Update__9CAutoSpinFR6CActorfRC7vector3	only kicked balls roll (game/kicked_balls.cpp); SpinAY/AX/AZ missing: turning toward the movement, lying on slopes, leaning
-partly	80	CAutoSpin::CAutoSpin	__ct__9CAutoSpinFv	only kicked balls roll (game/kicked_balls.cpp); SpinAY/AX/AZ missing: turning toward the movement, lying on slopes, leaning
-generated	40	CAutoSpin::~CAutoSpin	__dt__9CAutoSpinFv	
-partly	148	CAutoSpin::ParseProperty	ParseProperty__9CAutoSpinFR15CTextFileParser	only kicked balls roll (game/kicked_balls.cpp); SpinAY/AX/AZ missing: turning toward the movement, lying on slopes, leaning
-partly	56	CAutoSpin::IsProperty	IsProperty__9CAutoSpinFRC15CTextFileParser	only kicked balls roll (game/kicked_balls.cpp); SpinAY/AX/AZ missing: turning toward the movement, lying on slopes, leaning
+ported	2752	CAutoSpin::Update	Update__9CAutoSpinFR6CActorfRC7vector3	game/facing.hpp turns objects to their movement and leans them; game/kicked_balls.cpp rolls the balls
+ported	80	CAutoSpin::CAutoSpin	__ct__9CAutoSpinFv	game/facing.hpp turns objects to their movement and leans them; game/kicked_balls.cpp rolls the balls
+ported	40	CAutoSpin::~CAutoSpin	__dt__9CAutoSpinFv	game/facing.hpp turns objects to their movement and leans them; game/kicked_balls.cpp rolls the balls
+ported	148	CAutoSpin::ParseProperty	ParseProperty__9CAutoSpinFR15CTextFileParser	game/facing.hpp turns objects to their movement and leans them; game/kicked_balls.cpp rolls the balls
+ported	56	CAutoSpin::IsProperty	IsProperty__9CAutoSpinFRC15CTextFileParser	game/facing.hpp turns objects to their movement and leans them; game/kicked_balls.cpp rolls the balls
 # BasePath.cpp
 ported	1296	CBasePath::CalculateSplineCoefficients	CalculateSplineCoefficients__9CBasePathCFv	files/paths.cpp, game/path_follower.cpp
 ported	276	CBasePath::CalculateTimes	CalculateTimes__9CBasePathFv	files/paths.cpp, game/path_follower.cpp
@@ -602,7 +602,7 @@ small	24	CBasePath::GetCount	GetCount__9CBasePathCFv
 small	16	CBasePath::GetPoint	CBasePath::GetPoint	
 small	8	CBasePath::GetType	GetType__9CBasePathCFv	
 ported	240	CBasePath::ClosestNodeIndex	ClosestNodeIndex__9CBasePathCFRC7vector3	files/paths.cpp, game/path_follower.cpp
-missing	132	CBasePath::IsReturning	IsReturning__9CBasePathCFf	tells which way along the path, only used by things that slide on a path
+ported	132	CBasePath::IsReturning	IsReturning__9CBasePathCFf	game/path_follower.cpp
 ported	112	CPath::CPath	__ct__5CPathFv	files/paths.cpp, game/path_follower.cpp
 generated	120	CPath::~CPath	__dt__5CPathFv	
 ported	80	CPathFollower::GetNextPosition	GetNextPosition__13CPathFollowerCFfP7vector3P10quaternionP7vector3	files/paths.cpp, game/path_follower.cpp

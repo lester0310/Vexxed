@@ -341,6 +341,8 @@ private:
     int loop = 1;           // which round of its animation it is
     float timer = 0;        // seconds; 0: it is off
     std::vector<int> counters;
+    bool faces = false; // it turns to where it moves
+    std::optional<float> faced; // its yaw when FacingSettings turned it last
     float squashed = 1; // the height that MoveCreature gave it
     bool holdsCounters = false;
     std::vector<Change> changes;
@@ -497,6 +499,7 @@ private:
   void ChangePath(std::size_t object, const LinkParameters& parameters);
   void PlaceOnPath(std::size_t object);
   void AdvancePath(std::size_t object, float seconds);
+  void Face(std::size_t object, const Vector& movement, float seconds); // see FacingSettings
   void Connect(std::size_t source, std::size_t target, const LinkParameters& parameters);
   void Disconnect(std::size_t source, std::size_t target, const LinkParameters& parameters);
   void Attach(std::size_t source, std::size_t target, const LinkParameters& parameters);

@@ -289,8 +289,8 @@ ported	36	CParticle::GetTrackingId	GetTrackingId__9CParticleCFv	creature_brutes.
 ported	48	CParticle::SetTrackingId	CParticle::SetTrackingId	creature_brutes.cpp and creatures.cpp (Goo Beast)
 ported	56	CParticle::GetRoot	GetRoot__9CParticleCFv	src/particles/particle_world.cpp
 ported	2316	CParticle::RenderOne	RenderOne__9CParticleFR7matrix4	src/particles/particle_world.cpp
-missing	120	CParticle::LoadSound	LoadSound__9CParticleFRC10CSoundInfoi	a link gives a particle a sound that moves with it
-missing	68	CParticle::SetSounds	SetSounds__9CParticleFP7CSounds	the sounds of a particle
+ported	120	CParticle::LoadSound	LoadSound__9CParticleFRC10CSoundInfoi	video/level_reactions.cpp: m_soundingParticles
+ported	68	CParticle::SetSounds	SetSounds__9CParticleFP7CSounds	video/level_reactions.cpp: m_soundingParticles
 generated	44	_GLOBAL__I_Particle_cpp	_GLOBAL__I_Particle_cpp	
 # particle_effects_simulation.cpp
 small	4	CheckDVDResult	CheckDVDResult__FRCi	

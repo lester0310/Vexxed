@@ -26,6 +26,7 @@
 #include "game/key_lock.hpp"
 #include "game/platform.hpp"
 #include "game/region_push.hpp"
+#include "game/facing.hpp"
 #include "game/tilting.hpp"
 #include "game/rope_bridge.hpp"
 #include "game/level_lights.hpp"
@@ -123,6 +124,7 @@ struct LinkedLevel {
     RegionSettings region{}; // only for regions
     PlatformSettings platform{};
     TiltSettings tilt{};
+    FacingSettings facing{};
     std::optional<RopeSettings> rope = {}; // of a "Spring Manager"
     HarmSettings harm{};
     BounceSettings bounce{};
