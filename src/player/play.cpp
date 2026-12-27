@@ -70,7 +70,10 @@ void Play::GoThrough(const Play& before, const Matrix& through, const Vector& mi
   place[1] = std::max(place[1], m_start[1]); // the ground may be a little higher here
   m_vexx.position = place;
   m_vexx.yaw = turnYaw(before.m_vexx.yaw);
+  constexpr float kSlower = 0.4f; // CPlayerObject::HandlePortalCrossed
   m_vexx.velocity = turn(before.m_vexx.velocity);
+  m_vexx.velocity[0] *= kSlower;
+  m_vexx.velocity[2] *= kSlower;
   m_vexx.health = before.m_vexx.health;
   const FollowCamera own = m_camera;
   m_camera = before.m_camera;
@@ -117,6 +120,23 @@ bool Play::Harm(const VexxSettings& settings, const Vector& source, float damage
   return isHurt;
 }
 
+void Play::Perform(std::optional<Performance> performance) {
+  m_performance = std::move(performance);
+  m_performed = 0;
+  if (m_performance)
+    Put(m_performance->moments[0].position, m_performance->moments[0].yaw);
+}
+
+// CPerformance::AdvancePlaying
+void Play::StepPerformance() {
+  constexpr int kIdle = 1; // 2 to 5: sneaks, walks, jogs and runs. The speed shows which one, as always
+  m_performed += Vexx::kStep;
+  const Performance::Moment now = m_performance->At(m_performed);
+  m_vexx.Perform(now.position, now.yaw, now.mode > kIdle);
+  if (m_performed >= m_performance->Length())
+    m_performance.reset();
+}
+
 void Play::FakeRun(bool runs) {
   const Vexx::Action before = m_vexx.action;
   m_vexx.FakeRun(runs);
@@ -160,7 +180,7 @@ void Play::ToggleLook() {
   const Vexx::Action before = m_vexx.action;
   if (!m_vexx.StartLooking())
     return;
-  m_look.Start(m_vexx.yaw, m_camera.eye, m_camera.lookAt);
+  m_look.Start(m_vexx.yaw, m_camera.eye, m_camera.lookAt, !m_vexx.HangsStill() ? 0 : m_vexx.action == Vexx::Action::BarHangRight ? -1 : 1);
   if (m_vexx.action != before)
     m_changesBetween.push_back({before, m_vexx.action, m_vexx.onGround});
 }
@@ -325,7 +345,13 @@ void Play::Update(const VexxSettings& settings, const SolidWorld& world, const V
     if (m_look.IsOn() || m_isStopped)
       now = {};
     m_vexx.SetPush(m_pushAt ? m_pushAt(m_vexx.position) : RegionPush{});
-    m_vexx.Step(settings, world, now, SteeringYaw());
+    static const SolidWorld kNothing;
+    if (m_performance)
+      StepPerformance();
+    else if (m_sits && !m_vexx.IsDying())
+      m_vexx.Rest();
+    else
+      m_vexx.Step(settings, m_passes ? kNothing : world, now, SteeringYaw());
     if (m_stays && !m_vexx.IsDying()) {
       m_vexx.position = place;
       m_vexx.velocity = {};
@@ -349,6 +375,19 @@ void Play::Update(const VexxSettings& settings, const SolidWorld& world, const V
     const auto ahead = m_focus ? std::nullopt : m_vexx.IsUnderWater() ? std::optional(m_vexx.Ahead()) : m_camera.StaysBehind() ? std::optional(m_vexx.Forward()) : std::nullopt;
     constexpr float kBlast = -1.5f; // DesiredLookAtYCoordinateOffset
     m_camera.LookHigher(m_vexx.action == Vexx::Action::GroundBlast ? std::optional(kBlast) : std::nullopt);
+    if (m_focus) {
+      m_camera.Walks(false);
+    } else { // RunningUphill and RunningDownhill
+      const Vector flat = {m_vexx.velocity[0], 0, m_vexx.velocity[2]};
+      const Vector ground = m_vexx.Ground();
+      float slope = 0;
+      if (m_vexx.onGround && Dot(flat, flat) > 0.01f && ground[1] > 0.1f) {
+        const float climb = -Dot(ground, Direction(flat, {})) / ground[1];
+        constexpr float kSteep = 0.70710678f; // of a slope of 45 degrees
+        slope = climb / std::sqrt(1 + climb * climb) / kSteep;
+      }
+      m_camera.Walks(m_vexx.onGround, slope, m_vexx.position[1] - place[1], std::min(Length(flat) * settings.slowDownTime / settings.runSpeed, 1.0f));
+    }
     m_camera.Step(world, m_focus.value_or(m_vexx.CameraTarget()), m_focus ? Vector{} : m_vexx.velocity, {camera.turnRight / m_timeScale, camera.turnUp / m_timeScale, m_degreesRight, m_degreesUp},
                   ahead, m_vexx.IsAtSurface() && !m_focus,
                   m_focus ? std::nullopt : m_vexx.PullUpEnds(), m_focus ? std::nullopt : m_vexx.ClimbedWall());
@@ -361,7 +400,9 @@ void Play::Update(const VexxSettings& settings, const SolidWorld& world, const V
         Restart();
     }
   }
-  m_stays = false;
+  if (std::exchange(m_isSeated, m_sits) && !m_sits)
+    m_vexx.GetUpFromSeat();
+  m_stays = m_sits = m_passes = false;
 }
 
 Play::Moment Play::Now() const {

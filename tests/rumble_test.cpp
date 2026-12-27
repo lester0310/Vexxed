@@ -41,6 +41,22 @@ int main() {
   both.Start(Values(0.1, 9), {}, {}); // the weaker one is not felt
   CHECK(Share(both) > 0.9f && Share(both) > 0.9f && Share(both) < 0.2f);
 
+  Rumble idle; // nobody has touched the controller for some seconds
+  idle.Watch(false, 1.9f);
+  idle.Start(Values(1, 2), {}, {});
+  CHECK(Share(idle) > 0.95f);
+  idle.Stop();
+  idle.Watch(false, 2.5f);
+  idle.Start(Values(1, 2), {}, {});
+  CHECK(Share(idle) < 0.4f);
+  idle.Stop();
+  idle.Watch(false, 1);
+  idle.Start(Values(1, 2), {}, {});
+  CHECK(Share(idle) == 0);
+  idle.Watch(true, 1);
+  idle.Start(Values(1, 2), {}, {});
+  CHECK(Share(idle) > 0.95f);
+
   LinkParameters stop;
   stop.values = {{"actn", "", 2}};
   Rumble killed = start(Values(1, 2));

@@ -23,7 +23,8 @@ void Rumble::Start(const LinkParameters& values, const Vector& position, const V
     if (edge != 1)
       strength = (1 - edge) * part + edge; // the original forgets the strength here, too
   }
-  strength = std::min(strength, 1.0f);
+  constexpr float kIdle = 2, kAsleep = 5;
+  strength = std::min(strength * std::clamp((kAsleep - m_idle) / (kAsleep - kIdle), 0.0f, 1.0f), 1.0f);
   if (strength <= 0 || strength < m_strength)
     return;
   if (m_strength <= 0)

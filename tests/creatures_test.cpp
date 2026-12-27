@@ -205,6 +205,32 @@ static void TestTouch() {
   CHECK(other.Count(Kind::Hurt) == 1);
 }
 
+// A Flymbee never attacks somebody who looks at it before it has gone around him. From behind it often attacks at once.
+static void TestCircles() {
+  int firstAttacks[2] = {};
+  for (const bool looks : {false, true})
+    for (std::uint32_t seed = 1; seed <= 20; ++seed) {
+      const auto settings = CreatureSettings::Read(Actor("Creature: Flymbee", {Value("smtype", 384), Value("ctpd", 1), Value("ctst", 1), Value("ctap", 1), Value("capt", 30), Value("cpt", 10), Value("led", 40), Value("pad", 10), Value("cit", 0.1), Value("catt", 30),
+          Value("cflt", 0.5), Value("fspeed", 4), Value("tspeed", 360), Value("capd", 3), Value("vva", 360)}, {ModeOf("idle", false), ModeOf("approach", true), ModeOf("attack", false)}), nullptr, 1);
+      CHECK(settings.has_value());
+      Play play(Floor(60));
+      play.all.Add(*settings, {0, 2, 0}, 0);
+      play.prey.position = {0, Vexx::kSole, -8};
+      play.prey.yaw = looks ? 3.1415927f : 0; // it is at +z of him
+      for (std::uint32_t i = 0; i < seed; ++i) // far away; they only make other numbers come
+        play.all.Add(Podling(), {25, 0.5f, 25}, 0);
+      const Creature& one = play.all.Get(0);
+      CreatureMode before = one.Mode();
+      for (int i = 0; i < 1200 && one.Mode() != CreatureMode::Flank && one.Mode() != CreatureMode::Attack; ++i) {
+        before = one.Mode();
+        play.Run(1.0f / 60);
+      }
+      CHECK(before == CreatureMode::Approach);
+      firstAttacks[looks] += one.Mode() == CreatureMode::Attack;
+    }
+  CHECK(firstAttacks[1] == 0 && firstAttacks[0] > 3 && firstAttacks[0] < 17);
+}
+
 // It does not walk off its floor, or through a wall.
 static void TestPlaces() {
   Play island(Floor(3));
@@ -353,6 +379,7 @@ int main() {
   TestCarry();
   TestHits();
   TestTouch();
+  TestCircles();
   TestPlaces();
   TestVexx();
   if (failures == 0)

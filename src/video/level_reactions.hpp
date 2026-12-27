@@ -13,6 +13,7 @@
 #include "game/level_effects.hpp"
 #include "game/level_links.hpp"
 #include "game/screen_flash.hpp"
+#include "particles/lightning.hpp"
 #include "player/vexx.hpp"
 #include "player/vexx_posture.hpp"
 #include "video/character.hpp"
@@ -54,6 +55,8 @@ public:
     LevelLinks::Output* menus = nullptr; // gets what only menus can do; must stay where it is
     std::function<void(const LevelLinks::Output::VexxOrder&)> orderVexx{};
     std::function<bool(std::size_t object, float amount, HarmKind)> hurtVexx{};
+    std::function<void(std::size_t object, float amount)> hurtCreature{};
+    std::function<void(std::size_t object, const Vector& speed)> pushCreature{};
     std::function<void(float health)> heal{};              // Vexx
     std::function<void(const std::string& mode)> changeVexx{}; // he shall do this
     std::function<void(std::size_t object, const LinkEvent&)> direct{}; // see LevelLinks::Output
@@ -77,6 +80,7 @@ public:
   void AddCharacters(std::size_t character, std::vector<std::size_t> objects) { Add({true, character, std::move(objects)}); }
   // `solid`: its number in SolidWorld. A ghost never stops anybody.
   void AddSolid(std::size_t object, std::size_t solid, bool isGhost);
+  void SetSolid(std::size_t object, bool isSolid) { m_links.SetSolid(object, isSolid, *this); }
   // The solid shapes that move with the bones of a character of the scene
   void PoseSolids(std::size_t character, std::vector<Matrix> bones);
   // For a creature that carries something solid, which stops only Vexx: while it moves itself, that must not be in its way.
@@ -138,8 +142,13 @@ public:
   void MoveCreature(std::size_t object, const Vector& position, const Vector& degrees, float height, bool isHiding) {
     m_links.MoveCreature(object, position, degrees, height, isHiding, *this);
   }
+  // Creatures that stand on something. `ground` is here the number in the solid world.
+  void SetRiders(std::vector<LevelLinks::Rider> riders);
+  // The body of a creature is here now. What it has begun to touch hears of it.
+  void TouchByCreature(std::size_t creature, const Vector& middle, float radius, float passed);
   void SetCreatureMode(std::size_t object, std::string_view mode) { m_links.SetCreatureMode(object, mode, *this); }
   void Tell(std::size_t object, const LinkTrigger& trigger) { m_links.Tell(object, trigger, *this); }
+  void Leave(std::uint32_t bits) { m_links.Leave(bits, *this); } // LevelLinks::kLeaves…
   void ChangeVexxMode(std::string_view from, std::string_view to) { m_links.ChangeVexxMode(from, to, *this); }
   void HappenToVexx(const LinkEvent& event) { m_links.HappenToVexx(event, *this); }
   bool Use(const Vector& position, const Vector& forward) { return m_links.Use(position, forward, *this); }
@@ -175,6 +184,16 @@ private:
     bool feelsStrikes = false;
     int struck = 0; // the number of the last one
     float health = 0; // of an object that is not a creature
+    bool feelsCreatures = false;
+    std::uint32_t hurts = 0; // the kinds of objects that one of its surfaces hurts
+    bool carries = false;    // one of them is a belt
+    std::vector<std::size_t> creatures{}; // those that touch it now
+  };
+  struct Bolt {
+    std::size_t from, to;
+    std::string fromPoint, toPoint;
+    std::size_t effect;
+    Lightning line;
   };
   struct Effect {
     EffectStart start;
@@ -184,6 +203,7 @@ private:
   static constexpr std::size_t kNone = LinkedLevel::kNone;
 
   // The links of particles
+  Vector VelocityOf(std::size_t object) override;
   std::optional<ParticleWorld::Contact> FindContact(const Vector& start, const Vector& way, float radius, std::size_t owner) override;
   void Cause(const LinkEvent& event, ParticleWorld::Handle particle, const Vector& place, std::size_t owner) override;
   void StartFlash(const LinkEvent& event, const Vector& place);
@@ -196,6 +216,17 @@ private:
   void StartEffect(const EffectStart& start) override;
   void EndFollowing(std::size_t object) override { EndEffects(object); }
   void PlaySound(std::size_t object, const LinkEvent& event) override;
+  void Lighten(std::size_t from, std::size_t to, const LinkEvent& event) override;
+  void DrawBolts(float passed);
+  void SetSoundCategory(std::size_t category, float volume) override {
+    if (m_sounds && m_visitor.object != LevelLinks::kNone) // in a menu it is the option, which SetVolumes in main.cpp reads
+      m_sounds->SetCategory(category, volume);
+  }
+  float SoundValue(std::size_t object, int slot, bool isPitch) override { return m_sounds ? m_sounds->Value(object, slot, isPitch) : 0; }
+  void SetSound(std::size_t object, int slot, bool isPitch, float value) override {
+    if (m_sounds)
+      m_sounds->Set(object, slot, isPitch, value);
+  }
   void StartFlash(std::size_t object, const LinkEvent& event) override;
   void Strike(std::size_t object, const LinkEvent& event) override;
   void Spawn(std::size_t object, const LinkEvent& event) override {
@@ -215,6 +246,14 @@ private:
       m_scene.throwIt(object, event);
   }
   bool HurtVexx(std::size_t by, float amount, HarmKind kind) override { return m_scene.hurtVexx && m_scene.hurtVexx(by, amount, kind); }
+  void HurtCreature(std::size_t object, float amount) override {
+    if (m_scene.hurtCreature)
+      m_scene.hurtCreature(object, amount);
+  }
+  void PushCreature(std::size_t object, const Vector& speed) override {
+    if (m_scene.pushCreature)
+      m_scene.pushCreature(object, speed);
+  }
   void Heal(float health) override {
     if (m_scene.heal)
       m_scene.heal(health);
@@ -286,6 +325,7 @@ private:
   bool m_hasChanges = false;
   std::map<std::string, std::size_t> m_effectNumbers; // of the files
   std::vector<Effect> m_effects;                      // those that belong to an object
+  std::vector<Bolt> m_bolts;
   LevelLinks::Visitor m_visitor;
   const Character* m_vexxCharacter = nullptr; // only during Update
   const std::vector<Matrix>* m_vexxBones = nullptr;

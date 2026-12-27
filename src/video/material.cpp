@@ -23,10 +23,10 @@ using Alpha = MaterialStep::Alpha;
 constexpr u32 kReflectionMatrix = GX_TEXMTX9;
 
 // Gives the layer the texture place with this number.
-void SetUpLayer(const Layer& layer, const std::vector<Film>& textures, float seconds, int place, bool isReflection) {
+void SetUpLayer(const Layer& layer, const std::vector<Film>& textures, float seconds, int place, bool isReflection, float sharper) {
   static const Texture kWhite = WhiteTexture();
   const bool known = layer.texture >= 0 && static_cast<std::size_t>(layer.texture) < textures.size();
-  UseTexture(known ? textures[static_cast<std::size_t>(layer.texture)].At(seconds) : kWhite, place, true);
+  UseTexture(known ? textures[static_cast<std::size_t>(layer.texture)].At(seconds) : kWhite, place, true, sharper);
   const auto coordinates = static_cast<GXTexCoordID>(place);
   if (isReflection) {
     GXSetTexCoordGen(coordinates, GX_TG_MTX2x4, GX_TG_NRM, kReflectionMatrix);
@@ -154,12 +154,14 @@ void SetUpMaterial(const MaterialSet::Material& material, const std::vector<Film
   GXSetCullMode(material.twoSided ? GX_CULL_NONE : GX_CULL_FRONT);
   if (material.blending == MaterialSet::Blending::Holes) {
     GXSetZCompLoc(GX_FALSE);
-    GXSetAlphaCompare(GX_GEQUAL, static_cast<u8>(128 * std::clamp(opacity, 0.0f, 1.0f)), GX_AOP_AND, GX_LEQUAL, 255);
+    constexpr float kOpaque = 160; // CPS2MaterialManager::SetMaterialAlpha
+    GXSetAlphaCompare(GX_GEQUAL, static_cast<u8>(kOpaque * std::clamp(opacity, 0.0f, 1.0f)), GX_AOP_AND, GX_LEQUAL, 255);
   } else {
     GXSetZCompLoc(GX_TRUE);
     GXSetAlphaCompare(GX_ALWAYS, 0, GX_AOP_AND, GX_ALWAYS, 0);
   }
 
+  const float sharper = material.blending == MaterialSet::Blending::Holes ? 2.5f : 0; // else, leaves far away would become thin
   const MaterialSteps plan = PlanMaterial(material, opacity);
   const GXTevColorArg light = plan.hasBakedLight ? GX_CC_C1 : GX_CC_RASC;
   Constants constants;
@@ -167,7 +169,7 @@ void SetUpMaterial(const MaterialSet::Material& material, const std::vector<Film
   for (const MaterialStep& step : plan) {
     const auto stage = static_cast<GXTevStageID>(number++);
     if (step.layer >= 0) {
-      SetUpLayer(material.layers[static_cast<std::size_t>(step.layer)], textures, seconds, places, step.isReflection);
+      SetUpLayer(material.layers[static_cast<std::size_t>(step.layer)], textures, seconds, places, step.isReflection, sharper);
       GXSetTevOrder(stage, static_cast<GXTexCoordID>(places), static_cast<GXTexMapID>(places), GX_COLOR0A0);
       ++places;
     } else {

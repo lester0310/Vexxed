@@ -40,6 +40,18 @@ A file is finished when none of its functions is `partly`, `missing` or `uncheck
 
 After a large change, play the first level from start to end again, and one small game.
 
+## What the files use
+
+On 27 December 2026 the files of all 68 levels and the four small games were compared with what the port reads:
+
+- **Links.** Every cause, condition, event and channel that they use is handled, or has no effect in the original either: "Mat", "Shadow", the lights
+  of the kind "Static Light Ambient" (their function is empty on the GameCube), "jlvl" (the port always loads levels new). One thing is left out: the
+  jewel `Sigil_7` in the igloo does not hop when the level begins.
+- **Settings of objects.** The port reads all that the original uses, but for the distances at which things fade out (`a_ndd`, `a_mdd`, `p_nd`, `p_md`),
+  which are left out on purpose. Some settings are not read by the original: `tad`, the speeds of the chandelier, `hva`, `vid`.
+
+So what is still open is not in the files, but in how exactly the rules work: see the notes of the functions that are `partly` there.
+
 ## Outside of the list
 
 These belong to the port, not to the original: a window to choose the disc image and taking the files out of it, a menu for the controls, and downloads

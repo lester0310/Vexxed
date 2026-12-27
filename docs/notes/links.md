@@ -338,7 +338,7 @@ own. **Inferred** here means: from the names, not from the code.
 | `Display message` | 2 | 0 | 0 | A line of `text` for `time` seconds at `scrx`, `scry` (parts of the screen); `horz`, `vert`: 0 its middle is there, 1 it begins, 2 it ends; `scale` |
 | `jacl` | 1 | 1 | 0 | Vexx cannot be steered in the air for `Time` seconds |
 | `jcmd` | 1 | 0 | 0 | A command to Vexx: walk to `X`, `Y`, `Z` and so on. **Inferred** |
-| `jlspawn` | 0 | 1 | 0 | Remembers this place; **inferred:** an object is made here when the level is loaded again |
+| `jlspawn` | 0 | 1 | 0 | Remembers the heart for 100 shards, which Vexx has just made: it lies there again at his next visit, if he did not take it |
 | `PlayPG` | 1 | 0 | 0 | `A` 0 plays, 1 stops the performance `Name` |
 | `Shadow` | 1 | 0 | 0 | Limits of the shadows |
 
@@ -485,7 +485,7 @@ These rules come from `PlatformBehaviour.cpp`, `ScreenShake.cpp` and `scene_part
 
 | | |
 |---|---|
-| Causes | `Setup`, `Level.` (only 512 and 1024), `UpSt` 1 (once), `Time`, `Entered`, `Exited`, `Collided`, `Embarked by`, `Disembarked by`, `Name`, `Timer expired`, `Counter`, `History`, `Todr`, `Tod`, `Sound`, `ModeChange`, `Turned on`, `Turned off`, `Was reset`, `PathArrive`, `PathDepart`, `Held`, `Released`, `CoBu`, `Vmsg` |
+| Causes | `Setup`, `Level.` (not 64 and 128), `UpSt` 1 (once), `Time`, `Entered`, `Exited`, `Collided`, `Embarked by`, `Disembarked by`, `Name`, `Timer expired`, `Counter`, `History`, `Todr`, `Tod`, `Sound`, `ModeChange`, `Turned on`, `Turned off`, `Was reset`, `PathArrive`, `PathDepart`, `Held`, `Released`, `CoBu`, `Vmsg` |
 | Regions | Box, sphere, cylinder, and `MergeRegion` with parts and holes |
 | Events | `SpawnParticle`, `Play sound`, `Name.`, `Hide`, `Unhide`, `Turn visible`, `Turn invisible`, `Turn on collision` and off, `Set` (64 drawn, 128 solid), `Turn on`, `Turn off`, `Remove`, `Reset`, `Change mode`, `ChCh` (place, angles, spin, size, opacity), `CounterE`, `Timer`, `Stop timer`, `Hist`, `InstV.`, `MergeRegion`, `Level` (`Do` 1 and 0x80), `Screen flash`, `Path`, `CoCh`, `DiscCh`, `MachConn` (without rods), `Move`, `Turn`, `Hold`, `Release`, and those of [scenes](scenes.md): `Camera`, `jmsg`, `jhud`, `Controller` |
 | Conditions | History, counter, channel (`lc_ch`), mode, time of day, value of the instance |
@@ -493,7 +493,8 @@ These rules come from `PlatformBehaviour.cpp`, `ScreenShake.cpp` and `scene_part
 All others are ignored. Rules that were found on the way:
 
 - **`Level.`** bits (`jinxed_level.cpp`, `jinxed_game.cpp`): 64 it is loaded, 128 it waits in the background, 512 Vexx is there, 1024
-  the camera is there, 2048 another level is on top.
+  the camera is there, 2048 another level is on top. A rift: 8 Vexx has left through it, 16 the camera, 32 both; 1, 2 and 4 the same in the level where
+  he comes out.
 - **A region** looks at one point, the position of Vexx. He first leaves the old ones and then enters the new ones. A region that is hidden
   or off does not notice him; when it comes back, he enters it again.
 - **Doors.** A door is usually an invisible box: `Entered` starts a `Screen flash` that turns the picture black, and half a second later
@@ -545,19 +546,31 @@ All others are ignored. Rules that were found on the way:
 - Without `--saves` and without menus every history item begins with 0 when the program starts, see [menus](menus.md).
 - Yabu's falling fire hurts where its balls are, with the same settings (`TakePickups`).
 - Only Vexx is a cause. Other characters do not walk, so they never enter a region or press a button.
-- `Play sound`: a paused sound starts anew. Changes of pitch and side, `V=` (nearly always 0), and the material at the contact
+- `Play sound`: a paused sound starts anew. Changes of pitch work (`Pip` in cents, `Pit` 1: not added to what it was; 105 sounds). Changes of side, silencing an object (nobody uses these two), `V=` (nearly always 0), and the material at the contact
   are ignored, and so are pieces of music, because the port chooses the music of the level itself.
+
+### Rods of machines
+
+`MachConn` with `Type` 3 hangs a rod on a pin of a wheel, 4 lets the rod turn another wheel, and 5 lets it push a piston along the Y axis of the piston. Two machines have them: the engine
+in the mechanical head (`mechhead_interior`: a crankshaft, ten rods, seven other wheels and three pistons) and the rollers of the elevator in the city of ribs. In the port: `src/game/machine_rods.cpp`.
+
+The crankshaft lies on its side, and showed a mistake: what is solid, or has `RelRot`, turns around its own axes (`CActor::Turn`). The port added the spin to the angles, which is only the
+same for what stands upright.
+
+### Boulders that bounce along a path
+
+Two burning boulders in Timberdale have `SlidesOnPath` and `FreePathY`. The path only says where they go over the ground, at `PathPush` (8) metres per second. They fall and bounce on
+their own, so a boulder that rolls over an edge drops into the depth. At the end of the path, or when they reach the water, they begin again (`PathSlideWarpsBack`).
+In the port: `LevelLinks::SlideAlongPath` in `src/game/kicked_balls.cpp`, after `AdvanceMovementAlongSlidingPath` in `PathFollower.cpp`.
 
 ### Missing
 
-- **Rods** between wheels and pistons (`MachConn` with `Type` 3 to 5), channels
-  for sounds, lights, fog, speeds and the stick, and machines that hold or move Vexx himself.
-- **Creatures that only links move do not bump into walls.** The enemies do, see [creatures](creatures.md). Schools of fish swim forward and turn at random, and in the original the walls of their
-  tank keep them inside. In the port, some swim through them.
-- **Sliding along a path** (`SlidesOnPath`): such objects stand still.
+- Channels for sounds, lights, fog, speeds and the stick, and machines that hold or move Vexx himself.
+- **Objects without a collision ball that links move** go through walls. Those with one (`hitRadius`), such as the schools of fish in the towers, stop at walls and hear of it.
+- **Sliding along a path in all directions** (`SlidesOnPath` without `FreePathY`): only the bouncers have it, and they have no path.
 - **Objects other than Vexx** that make a platform sink or tilt, or are pushed by `Force impulse`.
 - **Things that events should make.** The table in `CountSpares` (`level_effects.cpp`) lists what `SpawnActor` can make; for all else it does nothing. Still missing, for example:
-  wall blocks and their pieces (a new block comes later, and what an event makes cannot be solid yet), the balls of the cannon in `world6` (nobody can sit at it yet), the
+  wall blocks and their pieces (a new block comes later, and what an event makes cannot be solid yet), the balls of the cannon in `world6`, the
   bubbles with air (`breathing_sphere`), fragments of spirit stones, and the exploding rock in `world3`.
 - `ComplexRegion` (6), `SpawnActor` with names, hot points and speeds (what works is in [hud](hud.md)), levels on top of others (menus), cameras, health and hits (`JHit`, `Died`),
   things that are picked up and carried, and the expressions of the new animation after `Change mode`.
@@ -593,7 +606,7 @@ The bouncers with yellow plates work with links alone (`Embarked by`, then `Forc
 | `powerup_finale`, `cinema_crouch` | `endgamefinal` | He holds them until `idle` comes, at most 12 seconds. *Not seen in the game yet*: it takes a won fight against Yabu |
 | `land_splat` | Five levels, when he falls in from another one | He lies on the ground for a moment. *Not seen in the game yet* |
 | `nudged_intentional` | 15 levels | Nothing by itself: the impulse that comes with it already throws him |
-| `walk`, `swan_dive`, `beast_...` | One level each, some of them never shown | Ignored. The cannon of `world6` needs `beast_...` |
+| `walk`, `swan_dive`, `beast_...` | One level each, some of them never shown | `walk` and `swan_dive` are ignored. `beast_...` are the poses at the cannon of `world6` (`Vexx::Sit`) |
 
 *Decision:* an unknown mode changes nothing, so that a forgotten link cannot hold him for ever.
 

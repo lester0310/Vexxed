@@ -21,11 +21,12 @@ Vector Turned(const Vector& v, float pitch, float yaw) {
 
 } // namespace
 
-void LookAround::Start(float yaw, const Vector& eye, const Vector& lookAt) {
+void LookAround::Start(float yaw, const Vector& eye, const Vector& lookAt, int barSide) {
   *this = {};
   m_isOn = true;
   m_yaw = m_bodyYaw = yaw;
   m_eye = eye;
+  m_barSide = barSide;
   m_lookAt = lookAt;
 }
 
@@ -40,13 +41,20 @@ float LookAround::Step(const SolidWorld& world, const Vector& position, float ya
   }
   m_part = std::min(m_part + Vexx::kStep / kBlendTime, 1.0f);
   // CPlayerLookParameters. The lowest is from there; the highest is a number of its own in the code.
-  constexpr float kYawRate = 90, kPitchRate = 120, kLowest = -60, kHighest = 85, kFarthest = 90;
+  constexpr float kYawRate = 90, kPitchRate = 120, kLowest = -60, kLowestOnBar = -80, kHighest = 85, kFarthest = 90;
   m_yaw += yaw - m_bodyYaw; // the ground has turned him
   if (!m_isEnding) {
     m_yaw = ModAngle(m_yaw - (turn.right * kYawRate * Vexx::kStep + turn.degreesRight) * kRadians);
     m_pitch += (turn.up * kPitchRate * Vexx::kStep + turn.degreesUp) * kRadians;
   }
-  m_pitch = std::clamp(m_pitch, kLowest * kRadians, kHighest * kRadians);
+  m_pitch = std::clamp(m_pitch, (m_barSide != 0 ? kLowestOnBar : kLowest) * kRadians, kHighest * kRadians);
+  if (m_barSide != 0) { // MonkeyBarLook: his whole body turns with the view
+    m_bodyYaw = m_yaw;
+    Follow(world, position);
+    if (m_isEnding)
+      Stop();
+    return m_yaw;
+  }
   // His body begins to follow when the view is 5 degrees away, and goes on until it is there.
   constexpr float kBegins = 5 * kRadians, kSlowest = 15 * kRadians, kFastest = 180 * kRadians, kChange = 0.1f, kThere = kRadians;
   const float change = ModAngle(m_yaw - yaw);
@@ -65,14 +73,16 @@ float LookAround::Step(const SolidWorld& world, const Vector& position, float ya
 }
 
 void LookAround::Follow(const SolidWorld& world, const Vector& position) {
-  constexpr float kHeight = 0.8f, kBehind = 1.5f, kAside = 0.75f, kRadius = 0.2f, kFollows = 0.2f;
-  const Vector aside = RightOf(m_yaw) * kAside, head = position + Vector{0, kHeight, 0};
-  Vector eye = position + Turned({0, kHeight, kBehind}, m_pitch, m_yaw) + aside;
+  const float height = m_barSide != 0 ? 0.7f : 0.8f;
+  constexpr float kBehind = 1.5f, kAside = 0.75f, kRadius = 0.2f, kFollows = 0.2f;
+  const Vector aside = RightOf(m_yaw) * (m_barSide < 0 ? -kAside : kAside), head = position + Vector{0, height, 0};
+  Vector eye = position + Turned({0, height, kBehind}, m_pitch, m_yaw) + aside;
   Vector lookAt = head + Turned({0, 0, -1}, m_pitch, m_yaw);
   // Where there is no room, he sees it with his own eyes.
-  if (world.FindHit(head, eye - head, kRadius) || world.FindWater(eye))
-    eye = head;
-  else
+  const bool isNarrow = world.FindHit(head, eye - head, kRadius) || world.FindWater(eye);
+  if (isNarrow)
+    eye = m_barSide != 0 ? head + aside : head;
+  if (!isNarrow || m_barSide != 0)
     lookAt = lookAt + aside;
   const Vector moved = m_part > Vexx::kStep * 3 ? position - m_position : Vector{};
   m_position = position;

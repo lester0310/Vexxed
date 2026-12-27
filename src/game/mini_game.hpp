@@ -4,6 +4,7 @@
 // Vexx Decompiled. See docs/notes/minigames.md.
 #pragma once
 
+#include "creatures/creature.hpp"
 #include "game/level_links.hpp"
 #include "player/vexx.hpp"
 
@@ -11,6 +12,7 @@
 #include <optional>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 namespace vexxed {
 
@@ -24,9 +26,20 @@ public:
     int points = 0;
     float outFor = -1; // seconds since he fell; below 0: he plays
   };
-  struct Shadow : Player {
+  // What a player does with his claws and feet
+  struct Fighter {
+    Vexx::Action action = Vexx::Action::Idle;
+    float time = 0;      // since it began
+    int attack = 0;      // its number
+    int struckBy = 0;    // the number of the last blow that he has felt
+  };
+  struct Shadow : Player, Fighter {
     Vexx body;
     float speed = 0; // how far he pushes the stick
+  };
+  struct Knock { // Vexx is struck
+    Vector source{};
+    std::optional<Vector> thrown{};
   };
   struct Result {
     bool isBest = false, isLast = false; // the most points, also with others; nobody may have less
@@ -41,13 +54,17 @@ public:
 
   void Hear(std::string_view message); // the event "Hey" to the referee
 
+  void Strike(const Blow& blow) { m_blows.push_back(blow); } // of Vexx, for the next Update
+
   // Each of them once
   std::optional<Result> TakeResult() { return std::exchange(m_result, std::nullopt); }
   Next TakeNext() { return std::exchange(m_next, Next::Nothing); }
+  std::optional<Knock> TakeKnock() { return std::exchange(m_knock, std::nullopt); }
   std::optional<Vector> TakeReturn() { return std::exchange(m_return, std::nullopt); } // Vexx comes back here
 
   std::size_t Referee() const { return m_referee; }
   bool HoldsVexx() const { return !m_isPlaying || (IsOver() && !m_isFinished) || m_vexx.outFor >= 0; }
+  bool ShowsDisc() const { return !IsOver() && m_vexx.outFor < 0; } // under Vexx
   bool ShowsPoints() const { return m_isPlaying && !IsOver(); }
   const Player& Points() const { return m_vexx; }
 
@@ -65,6 +82,18 @@ protected:
   MiniGame& operator=(const MiniGame&) = default;
   MiniGame& operator=(MiniGame&&) = default;
 
+  enum class Outcome { Both, Defended, Works }; // of a blow: both are struck, or only the one who strikes, or the other one
+  static bool IsSlash(Vexx::Action action);
+  static bool IsKnocked(Vexx::Action action);
+  static AttackKind KindOf(Vexx::Action action);
+  static bool TouchesBody(const Vector& body, const Vector& point, float radius);
+  static bool Moves(Vexx::Action attack, bool& flies); // whether the one who is struck flinches, or `flies` away. False: nothing happens to him
+  static void Follow(Fighter& fighter, const Vexx& body, int& attacks);
+  static Outcome Compare(const Fighter& struck, const Fighter& attacker);
+  static Vector Throw(const Vexx& attacker, Vexx::Action attack); // the speed that it gives
+  static bool Feels(Shadow& shadow, const Blow& blow);            // it touches him, and it is a new one
+  bool Answer(const VexxSettings& settings, Shadow& shadow, const Vexx& vexx); // to a blow of Vexx. True: the shadow is thrown or flinches
+
   int StartingShadows(int rounds) { return 3 - (m_rounds = std::clamp(rounds, 0, 2)); }
   bool IsOver() const { return m_time > 30; }
   void AdvanceRound();                         // for one step
@@ -79,6 +108,9 @@ protected:
   std::size_t m_referee = kNone;
   Player m_vexx;
   std::optional<Vector> m_return;
+  Fighter m_fighter; // Vexx
+  std::vector<Blow> m_blows;
+  std::optional<Knock> m_knock;
 
 private:
   void EndRound();

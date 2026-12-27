@@ -106,6 +106,7 @@ void FollowCamera::FollowWishes(const Vector& target, bool isAtSurface) {
   constexpr float kNothing = 0.001f;
   std::erase_if(kept, [](const Kept& one) { return one.isEnding && one.weight < kNothing; });
   Vector pull{};
+  m_shared = {};
   int pulled = 0;
   for (Kept& one : kept) {
     constexpr float kSeen = 10, kFull = 0.4f * kSeen, kComing = 0.03f, kGoing = 0.1f;
@@ -115,6 +116,8 @@ void FollowCamera::FollowWishes(const Vector& target, bool isAtSurface) {
     if (one.isPulled) {
       pull = pull + way * (one.weight * 0.5f);
       ++pulled;
+    } else { // CalculateCurrentDefaultLookatPosition
+      m_shared = m_shared + way * (one.weight * 0.5f);
     }
   }
   if (pulled > 1)
@@ -138,6 +141,10 @@ void FollowCamera::GoThrough(const Matrix& through, const Vector& middle, const 
   m_ahead = Transform(through, m_ahead) - Transform(through, {});
   m_pull = {};
   m_rift = Rift{middle, front};
+  // SetupAdjustingForPortalSettlingState in ThirdPersonCamera.cpp. The original draws the side; here it is that where the camera is.
+  constexpr float kBeside = 0.7f, kInFront = 0.8f;
+  const Vector side = Direction(Cross({0, 1, 0}, front), {1, 0, 0});
+  m_settling = Settling{m_place, middle + front * kInFront + side * (Dot(m_place - middle, side) < 0 ? -kBeside : kBeside)};
 }
 
 // ResetFollowCoordinates
@@ -147,6 +154,7 @@ void FollowCamera::GoOnFrom(const Vector& place) {
   eye = m_place = place;
   m_room = Length(place - lookAt);
   m_rift.reset();
+  m_settling.reset();
 }
 
 float FollowCamera::Yaw() const { return std::atan2(eye[0] - lookAt[0], eye[2] - lookAt[2]); }
@@ -161,10 +169,12 @@ void FollowCamera::Step(const SolidWorld& world, const Vector& target, const Vec
   constexpr float kRunSpeed = 6, kAhead = 2;
   const Vector way = Direction(velocity, {});
   const float towards = std::max(Dot(way, Direction(eye - target, {})), 0.0f);
+  const bool isOnSlope = std::fabs(m_slope) > 0.1f && !isAtSurface;
+  const float level = isOnSlope ? std::max(1 - std::fabs(m_slope), 0.0f) : 1;
   if (underWater) // UseUnderwaterSwimCam in JinxedCamera.cpp: a little in front of him
     m_ahead = m_ahead + (*underWater - m_ahead) * 0.1f;
   else
-    m_ahead = m_ahead + (way * (kAhead * std::min(speed / kRunSpeed, 1.0f) * (1 - towards)) - m_ahead) * 0.025f;
+    m_ahead = m_ahead + (way * (kAhead * std::min(speed / kRunSpeed, 1.0f) * (1 - towards) * level) - m_ahead) * 0.025f;
   m_lookOffset = Blend(m_lookOffset, m_higher.value_or(LookOffset(velocity[1])), m_higher ? 0.25f : 0.035f);
   const Vector view = Transform(LookFrom(eye, lookAt), target);
   // 1 is the top of the picture, -1 the bottom
@@ -176,13 +186,37 @@ void FollowCamera::Step(const SolidWorld& world, const Vector& target, const Vec
   } else if (std::fabs(velocity[1]) < 0.001f) {
     m_lookTime = m_verticalSpeed < -1 ? 0 : m_lookTime - kStep; // FocusActorLanded: at once
   }
+  const bool goesAlong = isOnSlope && std::fabs(m_turnSpeed) < 0.001f; // not while the player turns it
+  if (goesAlong)
+    lookBlend = 0.5f;
   m_verticalSpeed = velocity[1];
   m_lookBlend = Blend(m_lookBlend, lookBlend, 0.03f);
-  const Vector ahead = m_ahead * (m_room / Wanted()); // close to him, it would look past him
-  m_look = {target[0] + ahead[0], Blend(m_look[1], target[1] + ahead[1] + m_lookOffset, m_lookBlend), target[2] + ahead[2]};
-  lookAt = m_look + m_pull;
+  Vector ahead = m_ahead * (m_room / Wanted()); // close to him, it would look past him
+  if (!underWater) // CPlayerObject::CameraTrackingPosition
+    ahead[1] = 0;
+  const Vector middle = target + m_shared + ahead;
+  constexpr float kOverHim = 0.75f;
+  m_overHim = Blend(m_overHim, m_isOnGround ? kOverHim : 0, 0.1f);
+  m_look = {middle[0], Blend(m_look[1], middle[1] + m_lookOffset + m_overHim, m_lookBlend), middle[2]};
+  // AdjustLookatToAvoidCameraFlip: things that pull the look never turn the camera around while he is still in front of it.
+  const Vector looked = lookAt - eye, before = {looked[0], 0, looked[2]};
+  const Vector wantedLook = m_look + m_pull;
+  if (Dot(before, wantedLook - eye) >= 0 || Dot(before, target - eye) <= 0)
+    lookAt = wantedLook;
   if (m_wishes.stands)
     return;
+  if (m_settling) { // AdvancePortalSettlingState
+    constexpr float kSettles = 0.9f;
+    m_settling->time += kStep;
+    const float part = (1 - std::cos(std::min(m_settling->time / kSettles, 1.0f) * kPi)) / 2;
+    eye = m_place = m_settling->from + (m_settling->to - m_settling->from) * part;
+    m_room = Length(eye - target);
+    if (part >= 1) {
+      m_settling.reset();
+      m_rift.reset();
+    }
+    return;
+  }
 
   // The height that the player wants. CalculateUserDesiredYOffset
   constexpr float kHeightSpeed = 10, kLowest = -3.3f, kHighest = 5, kHeightForDegree = 0.06f;
@@ -194,6 +228,13 @@ void FollowCamera::Step(const SolidWorld& world, const Vector& target, const Vec
     return StayInFrontOfWalls(world, target, controls, ends, wallYaw);
   }
   m_underWaterTurn = m_underWaterHeight = 0;
+  // On a slope it rises and sinks with him, and downhill it goes higher, to show what is below.
+  constexpr float kDownhill = 0.2f, kHighEnough = 5;
+  const float drift = m_drift;
+  float added = goesAlong ? m_rise : 0;
+  if (m_slope < 0 && std::fabs(m_turnSpeed) < 0.001f && eye[1] - target[1] < kHighEnough)
+    added -= kDownhill * m_pace * m_slope;
+  m_drift = Blend(m_drift, added, 0.1f);
   // Where it goes. CalculateDesiredPosition
   const bool hasKept = !m_wishes.kept.empty();
   const Vector followed = hasKept ? lookAt : target;
@@ -212,7 +253,7 @@ void FollowCamera::Step(const SolidWorld& world, const Vector& target, const Vec
   constexpr float kClimbingBlend = 0.08f; // while he climbs, his speed is 0, and the camera would stay below him
   if (wallYaw)
     m_heightBlend = kClimbingBlend;
-  next[1] = Blend(m_place[1], followed[1] + m_middle + m_height + m_lift, m_heightBlend);
+  next[1] = Blend(m_place[1], followed[1] + m_middle + m_height + m_lift, m_heightBlend) + drift;
   // If he runs towards the camera, it goes out of his way. DoNextPosition
   constexpr float kPush = 0.1f;
   const Vector flat = Direction({velocity[0], 0, velocity[2]}, {});

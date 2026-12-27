@@ -802,6 +802,36 @@ static void TestBouncing() {
   CHECK(vexx.position[0] < there[0] - 0.7f);
 }
 
+// On a seat he only does what links tell him. When he gets up, nothing is solid for him for a moment.
+static void TestSitting() {
+  const SolidWorld world = Flat();
+  const VexxSettings settings;
+  Play play({0, kSole, 0}, 0, -100);
+  const auto step = [&](const VexxControls& controls) { play.Update(settings, world, controls, {}, Vexx::kStep); };
+  VexxControls runs;
+  runs.forward = 1;
+  runs.jump = true;
+  play.Sit("beast_get_on");
+  for (int i = 0; i < 20; ++i) {
+    play.StaySeated();
+    step(runs);
+  }
+  CHECK(play.Get().SeatMode() == "beast_get_on" && Near(play.Get().position[2], 0) && play.Get().velocity == Vector{});
+  play.Sit("beast_idle");
+  play.StaySeated();
+  step({});
+  CHECK(play.Get().SeatMode() == "beast_idle");
+  play.JumpHigh(settings);
+  step({});
+  CHECK(play.Get().SeatMode().empty() && play.Get().action == Vexx::Action::HighJump && play.Get().position[1] > kSole);
+  Play other({0, kSole, 0}, 0, -100);
+  for (int i = 0; i < 60; ++i) {
+    other.PassThrough();
+    other.Update(settings, world, {}, {}, Vexx::kStep);
+  }
+  CHECK(other.Get().position[1] < kSole - 0.3f);
+}
+
 // The player looks around over his shoulder: his body follows the view, the view stays between its limits, and at the end the usual camera is back.
 static void TestLooking() {
   SolidWorld world = Flat();
@@ -944,6 +974,8 @@ static void TestAnimator() {
   for (std::size_t i = 0; i < kClips; ++i)
     animations[i] = Made(static_cast<float>(i), 11);
   VexxSettings settings;
+  const auto value = [](const char* name, double number) { return vexxed::TextPart{name, "", {number}, {}}; };
+  settings.transitions = vexxed::Transitions::Read({"actor", "", {}, {{"deft", "", {}, {value("blnd", 4), value("time", 0.2)}}}}); // as in his file
   VexxAnimator animator;
   Vexx vexx;
   vexx.action = Vexx::Action::Idle;
@@ -985,6 +1017,25 @@ static void JumpAt(Try& t) {
   t.Run(Vexx::kStep, {0, 1, true, true});
   for (int i = 0; i < 90 && t.vexx.action != Vexx::Action::ClimbCatch && !(i > 5 && t.vexx.onGround); ++i)
     t.Run(Vexx::kStep, {0, 1, false, true});
+}
+
+// On a wall, his sounds are those of the wall, and on the ground those of the ground.
+static void TestTouchedTypes() {
+  constexpr std::uint32_t kGround = 1, kWall = 8;
+  Try t = AtWall();
+  Builder level;
+  level.mesh.materials = {{-1, 0, kGround}, {-1, 0, kWall}};
+  level.Floor(-100, 100, -100, 100, 0, 0);
+  const std::size_t first = level.mesh.faces.size();
+  level.Box(0, 10, -5, 5, -1, 10, 0, CollisionMesh::Face::kClimbable);
+  for (std::size_t i = 0; i < level.mesh.faces.size(); ++i)
+    level.mesh.faces[i].flags |= i < first ? 1 : 2;
+  t.world = level.Build();
+  t.Run(0.2f, kStand);
+  CHECK(t.vexx.onGround && t.vexx.TouchedTypes() == kGround);
+  JumpAt(t);
+  t.Run(3, kStand);
+  CHECK(t.vexx.action == Vexx::Action::ClimbIdle && t.vexx.TouchedTypes() == kWall && t.vexx.groundTypes == kGround);
 }
 
 static void TestClimbing() {
@@ -1137,6 +1188,17 @@ static void TestPoles() {
   t.Run(1, kStand);
   const float height = t.vexx.position[1];
   CHECK(Near(t.vexx.position[0], -0.07f) && Near(t.vexx.yaw, kCamera) && height > 0.8f && height < 1.1f);
+  {
+    Try sounds = t;
+    constexpr std::uint32_t kMetal = 4;
+    Pole metal{{0, 4, 0}, 4};
+    metal.types = kMetal;
+    sounds.world.SetPoles({metal});
+    CHECK(sounds.vexx.TouchedTypes() == sounds.vexx.groundTypes);
+    for (int i = 0; i < 60 && sounds.vexx.action != Action::PoleClimb; ++i)
+      sounds.Run(Vexx::kStep, kRun);
+    CHECK(sounds.vexx.action == Action::PoleClimb && sounds.vexx.TouchedTypes() == kMetal);
+  }
 
   // The pole moves and turns, and takes him along. When it is gone, he falls.
   Try rides = t;
@@ -1571,7 +1633,7 @@ static void TestSettings() {
     variables.parts.push_back({name, "", {7}, {}});
   variables.parts.push_back({"fglidingminfallspeed", "", {-7}, {}});
   variables.parts.push_back({"fminfallvelocitytotriggerdamage", "", {-7}, {}});
-  for (const char* name : {"IDLE", "SNEAK", "WALK", "JOG", "RUN", "skid_to_stop", "JUMP", "double_jump", "dummy_jump_slowing",
+  for (const char* name : {"breakout_lean_left", "breakout_lean_right", "beast_get_on", "beast_idle", "beast_bumpback", "IDLE", "SNEAK", "WALK", "JOG", "RUN", "skid_to_stop", "JUMP", "double_jump", "dummy_jump_slowing",
                            "fall", "fall_panicked", "land_light", "land_hard", "land_splat", "CROUCH", "CROUCHED_SKID", "LONG_JUMP", "PULSE_JUMP", "wall_grab", "WALL_JUMP", "catch_to_shimmy", "LEDGE_HANG", "ledge_shimmy_left",
                            "ledge_shimmy_right", "LEDGE_PULLUP", "SLOPE_SLIDE", "climb", "climb_idle", "climb_left", "climb_right", "climb_down",
                            "dummy_climb_leap_up_anticipation", "dummy_climb_leap_up_fall", "dummy_climb_leap_up_catch",
@@ -1824,7 +1886,37 @@ static void TestPushes() {
   CHECK(wall.vexx.onGround && wall.vexx.position[0] > 3 && wall.vexx.position[0] < 5);
 }
 
+// He hangs from a bar by one hand, and can look around too. He turns with the view, and lets go only when the player wants it.
+static void TestLookingFromBar() {
+  using Action = Vexx::Action;
+  Builder level;
+  level.Floor(-100, 100, -100, 100, 0, 0);
+  level.Box(-1, 5, -0.8f, 0.8f, 3, 3.2f, 0, 0, CollisionMesh::Face::kMonkeyBar);
+  Try t = AtWall();
+  t.world = level.Build();
+  vexxed::Play play({0, kSole + 0.01f, 0}, kCamera, -100);
+  const auto run = [&](float seconds, const VexxControls& controls) {
+    for (int i = 0; i < std::lround(seconds * 60); ++i)
+      play.Update(t.settings, t.world, controls, {}, Vexx::kStep);
+  };
+  run(0.1f, kStand);
+  run(Vexx::kStep, {0, 0, true, true});
+  run(1, {0, 0, false, true});
+  CHECK(play.Get().action == Action::BarHangLeft);
+  const Vector before = play.Get().position;
+  const float yaw = play.Get().yaw;
+  play.ToggleLook();
+  CHECK(play.IsLooking());
+  run(0.5f, {1, 0, false, false});
+  CHECK(play.IsLooking() && play.Get().HangsStill() && Near(std::remainder(play.Get().yaw - yaw, 2 * kPi), -kPi / 4, 0.03f));
+  CHECK(Near(play.Get().position[1], before[1], 0.05f));
+  play.ToggleLook();
+  run(0.1f, kStand);
+  CHECK(!play.IsLooking() && play.Get().HangsStill());
+}
+
 int main() {
+  TestSitting();
   TestPushes();
   TestHeld();
   TestHanging();
@@ -1847,6 +1939,7 @@ int main() {
   TestWalls();
   TestLedges();
   TestClimbing();
+  TestTouchedTypes();
   TestBars();
   TestPoles();
   TestAttacks();
@@ -1857,6 +1950,7 @@ int main() {
   TestCarrying();
   TestPushing();
   TestLooking();
+  TestLookingFromBar();
   TestBouncing();
   TestDash();
   TestPlay();

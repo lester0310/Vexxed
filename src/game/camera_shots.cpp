@@ -76,10 +76,16 @@ CameraShots::CameraShots(const LinkedLevel& level) {
       one.leastRadius = static_cast<float>(Read(object, "minimumradius", 0));
     }
     if (SameName(object.type->code, "CameraPath")) {
-      if (Read(object, "behavior", 0) != 0)
+      constexpr int kOwnWay = 0, kFollows = 2;
+      const int behavior = static_cast<int>(Read(object, "behavior", 0));
+      if (behavior != kOwnWay && behavior != kFollows)
         continue;
-      if (const LevelPath* path = level.FindPath(object.pathId))
-        one.path = path->WithLengthOne();
+      one.slides = behavior == kFollows;
+      if (const LevelPath* path = level.FindPath(one.slides ? object.slide.pathId : object.pathId)) {
+        one.path = one.slides ? path->ByDistance() : path->WithLengthOne();
+        if (one.slides)
+          one.along = one.path->ArriveTime(path->IsAbsolute() ? path->ClosestPoint(object.position) : 0);
+      }
     }
     if (SameName(object.type->code, "CameraVector")) {
       one.offset = Transform(object.place, {0, 0, -1}) - Transform(object.place, {});
@@ -142,6 +148,18 @@ Vector CameraShots::Blend(bool ofTarget, const Vector& usual) const {
   for (const Pull& pull : pulls)
     result = result + (pull.point - middle) * pull.weight;
   return result;
+}
+
+// CCameraPathBehavior::UpdateFOLLOW_ACTOR, and AdvanceMovementAlongSlidingPath in PathFollower.cpp: only the speed along the path counts.
+void CameraShots::Slide(Attractor& one, float seconds, const Vector& lookAt) {
+  constexpr float kNear = 4, kFar = 6, kBackwards = -7.5f, kFastest = 10; // metres, and metres per second
+  constexpr float kShort = 0.05f;
+  const LevelPath& path = *one.path;
+  const Vector now = path.Position(one.along), to = {lookAt[0] - now[0], 0, lookAt[2] - now[2]};
+  const float distance = Length(to);
+  const float speed = distance < kNear ? kBackwards : std::min((distance - kNear) / (kFar - kNear), 1.0f) * kFastest;
+  const Vector along = Direction(path.Position(path.Wrap(one.along + kShort)) - path.Position(path.Wrap(one.along - kShort)), {});
+  one.along = path.Wrap(one.along + Dot(Direction(to, {}), along) * speed * seconds);
 }
 
 // CCameraBehavior::SuggestedPosition: on the line from the object through Vexx, and above it
@@ -251,6 +269,10 @@ std::optional<CameraShots::Shot> CameraShots::Update(float seconds, const LevelL
         if (const auto wall = around.world->FindHit(around.followed, *one.offset, kRadius))
           one.place = around.followed + *one.offset * wall->fraction;
       }
+    } else if (one.slides && one.path) {
+      if (one.isOn || one.strength.Get() > 0)
+        Slide(one, seconds, m_hasTarget ? m_target : usual.lookAt);
+      one.place = one.path->Position(one.along);
     } else if (!one.isCircle) {
       one.place = one.path ? one.path->Position(state.told) : state.position;
     } else if (one.isOn || one.strength.Get() > 0) {

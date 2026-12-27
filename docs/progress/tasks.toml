@@ -305,13 +305,13 @@ goal = "The port does everything that the original's code does, file by file."
   title = "Drawing"
   status = "doing"
   area = "drawing"
-  note = "Water that bends the picture, the order of transparent surfaces, rifts inside a level, and waves."
+  note = "Water that bends the picture, the order of transparent surfaces, and rifts inside a level."
 
   [[milestone.task]]
   title = "Animation and faces"
   status = "doing"
   area = "animation"
-  note = "Small differences, and performances, which one level uses."
+  note = "Small differences."
 
   [[milestone.task]]
   title = "Sound"

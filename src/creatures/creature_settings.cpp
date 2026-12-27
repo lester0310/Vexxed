@@ -270,7 +270,18 @@ std::optional<CreatureSettings> CreatureSettings::Read(const TextPart& actor, co
                  out.species == Species::Yabu || out.species == Species::LastYabu;
   out.returns = static_cast<int>(numbers.Get("creic"));
   out.returnsAfter = numbers.Get("cmrt");
+  if (out.returnsAfter <= 0) // CCreatureRespawner
+    out.returnsAfter = 40;
   out.growsAfter = numbers.Get("mgbrt");
+  if (out.species == Species::Flymbee) {
+    for (const char* name : {"flymbee_approach1", "wide_sine_approach_swing", "circling_approach"})
+      out.approaching.emplace_back().file = std::string("data\\actors\\creatures\\gestural_anims\\") + name + ".anm";
+    out.circlesFor = 1;
+  } else if (out.species == Species::Hulk) {
+    out.circlesFor = 1;
+  } else if (out.species == Species::Podling) {
+    out.circlesFor = 1.0f / 3;
+  }
   out.safeTime = numbers.Get("hstime");
   out.swingChance = numbers.Get("csp") / 100;
   out.axeWait = numbers.Get("gxwt");
@@ -411,6 +422,7 @@ std::optional<CreatureSettings> CreatureSettings::Read(const TextPart& actor, co
     }
   }
 
+  out.transitions = Transitions::Read(actor);
   for (const TextPart& mode : modes->parts) {
     const CreatureMode number = mode.name == "mode" ? FindCreatureMode(mode.text) : CreatureMode::None;
     if (number == CreatureMode::None)
@@ -425,7 +437,7 @@ std::optional<CreatureSettings> CreatureSettings::Read(const TextPart& actor, co
       };
       const float speed = get("scal", 1);
       const int play = static_cast<int>(get("play", 0)); // 0 again and again, 1 once, 3 once and backwards
-      out.clips[static_cast<std::size_t>(number)].push_back({FileName(file->text), speed > 0 ? speed : 1, play == 0, play == 3, std::max(get("freq", 100), 0.0f), 1, {}});
+      out.clips[static_cast<std::size_t>(number)].push_back({FileName(file->text), speed > 0 ? speed : 1, play == 0, play == 3, std::max(get("freq", 100), 0.0f), mode.text, 1, {}});
     }
   }
   return out;

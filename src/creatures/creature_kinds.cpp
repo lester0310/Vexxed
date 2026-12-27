@@ -96,6 +96,89 @@ bool Creature::AdvanceOwn(Context& context) {
   case Species::YabuGuard: return AdvanceGuard(context);
   case Species::GooBeast: return AdvanceGooBeast(context);
   case Species::MiniGooBeast: return AdvanceSmallGoo(context);
+  case Species::Flymbee: return AdvanceFlymbee(context);
+  default: return false;
+  }
+}
+
+// CFlymbee: it comes when Vexx does not look at it. If he does, it goes around him, but at most twice.
+bool Creature::AdvanceFlymbee(Context& context) {
+  const Prey* const prey = context.prey;
+  const bool canFollow = prey && !Ignores(prey);
+  const auto isSeen = [&] {
+    constexpr float kLooks = 0.70710678f; // the cosine of 45 degrees
+    return Dot(Direction(Flat(position - prey->position), {}), {-std::sin(prey->yaw), 0, -std::cos(prey->yaw)}) > kLooks;
+  };
+  const auto attack = [&] { // EnterAttackOrNextBestMode
+    if (prey->canBeHurt)
+      return EnterFirst({IsInReach(context) ? CreatureMode::Attack : CreatureMode::Approach}, context);
+    if (m_settings->Can(CreatureMode::Taunt))
+      return Enter(CreatureMode::Taunt, context);
+    Calm(2);
+    EnterFirst({CreatureMode::Idle}, context);
+  };
+  const auto circle = [&](int count) {
+    Enter(CreatureMode::Flank, context);
+    m_circles = count;
+  };
+  switch (m_mode) {
+  case CreatureMode::Approach: {
+    if (!canFollow) {
+      EnterFirst({CreatureMode::Patrol, CreatureMode::Return}, context);
+      return true;
+    }
+    FollowPrey(*prey);
+    if (!IsInReach(context))
+      return true;
+    constexpr float kLonger = 1;
+    const bool isReady = m_circles == 0 || m_modeTime > kLonger; // it has just gone around him
+    if (isSeen()) {
+      if (isReady)
+        circle(1);
+    } else if (isReady && Happens(context.random, 0.5f)) {
+      circle(1);
+      m_attacksNext = true;
+    } else {
+      attack();
+    }
+    return true;
+  }
+  case CreatureMode::Flank:
+    if (!canFollow || !m_isOver)
+      return false;
+    if (std::exchange(m_attacksNext, false))
+      attack();
+    else if (m_circles <= 1 && isSeen())
+      circle(2);
+    else if (IsInReach(context))
+      attack();
+    else
+      Enter(CreatureMode::Approach, context);
+    return true;
+  case CreatureMode::Evade: { // back and up, until it is high enough
+    constexpr float kHigher = 3.25f, kFast = 5;
+    if (!canFollow)
+      return false;
+    if (m_isOver)
+      Enter(CreatureMode::Approach, context);
+    else if (!prey->canBeHurt && m_settings->Can(CreatureMode::Taunt))
+      Enter(CreatureMode::Taunt, context);
+    else if (m_aim && std::fabs(position[1] - prey->position[1]) < kHigher)
+      velocity = Forward() * -kFast + Vector{0, kFast, 0};
+    else {
+      velocity = {};
+      m_aim.reset();
+    }
+    return true;
+  }
+  case CreatureMode::Attack:
+    if (prey && !Ignores(prey))
+      FollowPrey(*prey);
+    if (m_hasHit)
+      Calm(Draw(context.random, m_settings->ignore));
+    if (m_isOver)
+      EnterFirst({CreatureMode::Patrol}, context);
+    return true;
   default: return false;
   }
 }
@@ -103,11 +186,12 @@ bool Creature::AdvanceOwn(Context& context) {
 bool Creature::TurnsNow() const {
   switch (m_settings->species) {
   case Species::Podling:
+  case Species::Flymbee:
   case Species::Hulk:
-  case Species::ShadowCreep:
   case Species::ShadowWraith:
   case Species::YabuWraith:
   case Species::YabuWraith2: return m_mode != CreatureMode::Attack;
+  case Species::ShadowCreep: return m_mode != CreatureMode::Attack && !m_looksAway;
   case Species::ShadowMinion: return m_mode != CreatureMode::SwingLow && m_mode != CreatureMode::SwingHigh;
   case Species::Krunk: return m_mode != CreatureMode::Recover;
   case Species::Sliph: return m_mode == CreatureMode::Idle || m_mode == CreatureMode::ComeOut;
@@ -120,6 +204,7 @@ bool Creature::TurnsNow() const {
 
 bool Creature::MovesNow() const {
   switch (m_settings->species) {
+  case Species::Flymbee: return m_mode != CreatureMode::Attack;
   case Species::Krunk: return m_mode != CreatureMode::Alert && m_mode != CreatureMode::Recover;
   case Species::HobbleTrod: return m_mode != CreatureMode::Evade;
   case Species::YabuMonster: return m_mode == CreatureMode::Approach;
@@ -162,6 +247,7 @@ bool Creature::HurtsByTouch(const Prey& prey) const {
   case Species::YabuWraith:
   case Species::Moddax:
   case Species::GooBeast: return m_mode == CreatureMode::Attack;
+  case Species::BoulderDasher: return m_mode == CreatureMode::HitGround;
   case Species::Krunk: return m_mode == CreatureMode::Attack && Dot(Direction(Flat(prey.position - position), Forward()), Forward()) >= 0.7f;
   default: return false;
   }
@@ -275,6 +361,11 @@ bool Creature::AdvanceFlemblossom(Context& context) {
 
 // ----- Shadow Creep and Shadow Wraith: they leap at him. A creep only dares it behind his back; else it hides in the ground. -----
 
+bool Creature::LeapsAtPrey() const {
+  const Species kind = m_settings->species;
+  return kind == Species::ShadowCreep || kind == Species::ShadowWraith || kind == Species::YabuWraith || kind == Species::YabuWraith2;
+}
+
 // AttemptToAttackActor
 bool Creature::LeapAtPrey(Context& context) {
   constexpr float kTime = 0.65f, kFlat = 2; // it does not leap up or down to him
@@ -297,6 +388,7 @@ void Creature::LandLeap(Context& context) {
   const Prey* const prey = context.prey;
   const bool isCreep = m_settings->species == Species::ShadowCreep;
   if (!prey || !prey->canBeHurt || !prey->isThere) { // it has hit him
+    m_looksAway = isCreep; // until it has hidden
     Calm(Draw(context.random, m_settings->ignore));
     return EnterFirst({isCreep ? CreatureMode::Idle : CreatureMode::Patrol}, context);
   }
@@ -314,6 +406,10 @@ bool Creature::AdvanceCreep(Context& context) {
   const Prey* const prey = context.prey;
   const bool isCreep = m_settings->species == Species::ShadowCreep;
   if (m_mode == CreatureMode::Attack) {
+    // CBaseShadowWraith::AdvanceAttackMode: its body follows the curve of the leap
+    const float flat = Length(Flat(velocity)), before = velocity[1] + kGravity * m_settings->gravity * kStep;
+    if (m_isLeaping && !onGround)
+      pitch += std::clamp(std::atan2(velocity[1], flat) - std::atan2(before, flat), -kStep, kStep);
     if (onGround && m_modeTime > 0.1f)
       LandLeap(context);
     return true;

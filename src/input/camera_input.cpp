@@ -156,6 +156,14 @@ CameraControls CameraInput::Read() {
       break;
     }
   }
+  const bool hasPad = activeChannel >= 0;
+  bool usesPad = false;
+  if (hasPad) {
+    const PADStatus& p = pads[activeChannel];
+    usesPad = p.button != 0 || p.stickX != 0 || p.stickY != 0 || p.substickX != 0 || p.substickY != 0;
+  }
+  if (m_controller.Update(hasPad, hasPad && usesPad, m_held.any()))
+    controls.menu |= MenuButton::kPause;
   unsigned buttons = 0;
   bool lrNow = false;
   if (activeChannel >= 0) {

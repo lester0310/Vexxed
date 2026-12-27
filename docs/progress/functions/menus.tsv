@@ -63,7 +63,7 @@ small	32	DebugSettings::CMaterialCostProfileSettings::Reset	Reset__Q213DebugSett
 replaced	76	LanguageOption::Update	Update__14LanguageOptionFv	LevelLinks::Language in src/game/level_links.cpp
 generated	44	_GLOBAL__I_game_language_settings_cpp	_GLOBAL__I_game_language_settings_cpp	
 # GameControllers.cpp
-missing	352	CGameControllers::Update	Update__16CGameControllersFf	rumbles get weaker when nobody has touched the controller for 2 s, and stop after 5 s
+ported	352	CGameControllers::Update	Update__16CGameControllersFf	game/rumble.hpp: Watch
 replaced	56	CGameControllers::CGameControllers	__ct__16CGameControllersFv	Aurora and SDL read the controllers; src/input/camera_input.cpp
 replaced	44	CGameControllers::NumberOfConnectedControllers	NumberOfConnectedControllers__16CGameControllersCFv	Aurora and SDL read the controllers; src/input/camera_input.cpp
 replaced	56	CGameControllers::SetUsed	SetUsed__16CGameControllersFii	Aurora and SDL read the controllers; src/input/camera_input.cpp
@@ -79,7 +79,7 @@ ported	84	CGameControllers::PauseAllRumbles	PauseAllRumbles__16CGameControllersF
 ported	84	CGameControllers::ResumeAllRumbles	ResumeAllRumbles__16CGameControllersFv	src/game/rumble.cpp
 ported	84	CGameControllers::KillAllRumbles	KillAllRumbles__16CGameControllersFv	src/game/rumble.cpp
 replaced	64	CGameControllers::FindController	FindController__16CGameControllersFUi	Aurora and SDL read the controllers; src/input/camera_input.cpp
-missing	56	CGameControllers::SetRumbleIntensity	SetRumbleIntensity__16CGameControllersFf	a strength for all rumbles, which a channel of a link can change
+unneeded	56	CGameControllers::SetRumbleIntensity	SetRumbleIntensity__16CGameControllersFf	always 1: the settings say so, and no link of a level uses the channel 53 (tach 52)
 # GameSettings.cpp
 unneeded	216	CGameSettings::CGameSettings	__ct__13CGameSettingsFv	settings of the host and of debugging with fixed values; the port writes the used ones into its code
 generated	52	CGameSettings::~CGameSettings	__dt__13CGameSettingsFv	
@@ -96,7 +96,7 @@ unneeded	140	FONT_RenderText	FONT_RenderText__FiiPCc	the small debug font, not t
 generated	44	_GLOBAL__I_GC_Font_cpp	_GLOBAL__I_GC_Font_cpp	
 generated	44	_GLOBAL__D_GC_Font_cpp	_GLOBAL__D_GC_Font_cpp	
 # GC_Input.cpp
-missing	288	INPUT_UpdateConnections	INPUT_UpdateConnections__Fv	notices that a controller was unplugged, so that the game can pause and warn
+replaced	288	INPUT_UpdateConnections	INPUT_UpdateConnections__Fv	input/controller_watch.hpp: opens the pause menu; no page that asks for the controller, because the keyboard works too
 partly	2928	INPUT_ReadPad	INPUT_ReadPad__Fi	src/input/camera_input.cpp; other dead zones: PADClampCircle instead of the limits of the game, L from half and not from 0.08
 ported	412	INPUT_UpdateRumble	INPUT_UpdateRumble__Fid	src/game/rumble.cpp
 replaced	268	INPUT_ApplyEvent	INPUT_ApplyEvent__FP11input_event	Aurora and SDL read the controllers; src/input/camera_input.cpp
@@ -116,8 +116,8 @@ small	24	INPUT_GetRumbleIntensity	INPUT_GetRumbleIntensity__Fi
 replaced	132	INPUT_QueueButtonEvent	INPUT_QueueButtonEvent__Fsii	Aurora and SDL read the controllers; src/input/camera_input.cpp
 replaced	108	INPUT_QueueStickEvent	INPUT_QueueStickEvent__Fssff	Aurora and SDL read the controllers; src/input/camera_input.cpp
 replaced	116	INPUT_QueueAnalogEvent	INPUT_QueueAnalogEvent__Fssf	Aurora and SDL read the controllers; src/input/camera_input.cpp
-missing	120	INPUT_QueueConnectEvent	INPUT_QueueConnectEvent__Fs	notices that a controller was unplugged, so that the game can pause and warn
-missing	120	INPUT_QueueDisconnectEvent	INPUT_QueueDisconnectEvent__Fs	notices that a controller was unplugged, so that the game can pause and warn
+replaced	120	INPUT_QueueConnectEvent	INPUT_QueueConnectEvent__Fs	SDL, and input/controller_watch.hpp
+replaced	120	INPUT_QueueDisconnectEvent	INPUT_QueueDisconnectEvent__Fs	SDL, and input/controller_watch.hpp
 # GC_MemoryCard.cpp
 unneeded	76	MC_PRINT	MC_PRINT__FUcPce	only for GameCube memory cards; the port saves files
 replaced	388	MC_ConstructManager	MC_ConstructManager__FP19GCMemoryUnitManagerPc	files instead of memory cards: src/menu/saved_games.cpp
@@ -201,7 +201,7 @@ ported	120	CHealthMeter::CHealthMeter	__ct__12CHealthMeterFv	src/menu/hud_items.
 ported	576	CHealthMeter::Initialize	Initialize__12CHealthMeterFv	src/menu/hud_items.cpp
 ported	320	CHealthMeter::LoadTextures	LoadTextures__12CHealthMeterFv	src/menu/hud.cpp
 ported	1740	CHealthMeter::Update	Update__12CHealthMeterFf	src/menu/hud_items.cpp
-partly	1544	CHealthMeter::Render	Render__12CHealthMeterFv	the number of lives is not hidden while a message waits
+ported	1544	CHealthMeter::Render	Render__12CHealthMeterFv	menu/hud_items.cpp
 ported	504	CHealthMeter::UpdateBubbles	UpdateBubbles__12CHealthMeterFf	src/menu/hud_items.cpp
 ported	724	CHealthMeter::StartNewBubble	StartNewBubble__12CHealthMeterFv	src/menu/hud_items.cpp
 ported	636	CHealthMeter::RenderNumber	RenderNumber__12CHealthMeterCFPCcPC6CLevelfffff	src/menu/hud.cpp
@@ -248,12 +248,12 @@ generated	40	x_std::vector<Q213CPlayerObject18PendingButtonPress,Q25x_std48alloc
 replaced	212	CJoystickHandler<13CPlayerObject,Q213CPlayerObject13ePlayerAction,i>::SetActions	SetActions__68CJoystickHandler<13CPlayerObject,Q213CPlayerObject13ePlayerAction,i>FPCQ268CJoystickHandler<13CPlayerObject,Q213CPlayerObject13ePlayerAction,i>7CActioni	src/input/camera_input.cpp and src/player/play.cpp read the buttons
 generated	156	x_std::vector<Q213CPlayerObject18PendingButtonPress,Q25x_std48allocator<Q213CPlayerObject18PendingButtonPress>>::erase	erase__Q25x_std104vector<Q213CPlayerObject18PendingButtonPress,Q25x_std48allocator<Q213CPlayerObject18PendingButtonPress>>FPQ213CPlayerObject18PendingButtonPress	
 # InputManager.cpp
-partly	292	CInputManager::ProcessInputEvents	CInputManager::ProcessInputEvents	Aurora connects controllers; no notice when one is unplugged
+ported	292	CInputManager::ProcessInputEvents	CInputManager::ProcessInputEvents	Aurora connects controllers; input/controller_watch.hpp notices when the one of the player is gone
 replaced	552	CInputManager::Update	Update__13CInputManagerFv	Aurora and SDL read the controllers; src/input/camera_input.cpp
 small	32	CInputManager::Install	Install__13CInputManagerFv	
 small	32	CInputManager::Remove	Remove__13CInputManagerFv	
 replaced	116	CInputManager::Reset	CInputManager::Reset	Aurora and SDL read the controllers; src/input/camera_input.cpp
-missing	52	CInputManager::HandleDeviceConnection	CInputManager::HandleDeviceConnection	notices that a controller was unplugged, so that the game can pause and warn
+replaced	52	CInputManager::HandleDeviceConnection	CInputManager::HandleDeviceConnection	input/controller_watch.hpp
 replaced	192	CInputManager::JoystickButtonValue	JoystickButtonValue__13CInputManagerFiUi	Aurora and SDL read the controllers; src/input/camera_input.cpp
 ported	172	CInputManager::RumblePlay	RumblePlay__13CInputManagerFiiff	src/game/rumble.cpp
 ported	60	CInputManager::RumbleStop	RumbleStop__13CInputManagerFi	src/game/rumble.cpp
@@ -289,10 +289,10 @@ generated	48	CHeartCounter::~CHeartCounter	__dt__13CHeartCounterFv
 ported	40	CHeartCounter::ValueToShow	ValueToShow__13CHeartCounter	src/menu/hud_items.cpp
 generated	44	_GLOBAL__I_InventoryCounters_cpp	_GLOBAL__I_InventoryCounters_cpp	
 # LoadingScreen.cpp
-missing	536	CLoadingScreen::CLoadingScreen	__ct__14CLoadingScreenFv	picture while a level loads: logo, eight turning dots and the word Loading in five languages
-missing	1176	CLoadingScreen::Render	Render__14CLoadingScreenFv	picture while a level loads: logo, eight turning dots and the word Loading in five languages
+ported	536	CLoadingScreen::CLoadingScreen	__ct__14CLoadingScreenFv	menu/loading_screen.cpp
+ported	1176	CLoadingScreen::Render	Render__14CLoadingScreenFv	menu/loading_screen.cpp
 generated	168	CLoadingScreen::~CLoadingScreen	__dt__14CLoadingScreenFv	
-missing	48	CLoadingScreen::DefaultMemberData	DefaultMemberData__14CLoadingScreenFv	picture while a level loads: logo, eight turning dots and the word Loading in five languages
+ported	48	CLoadingScreen::DefaultMemberData	DefaultMemberData__14CLoadingScreenFv	menu/loading_screen.cpp
 # MascotSavedGame.cpp
 ported	332	CMascotSavedGame::SaveHistory	SaveHistory__16CMascotSavedGameFv	src/menu/saved_games.cpp
 ported	440	CMascotSavedGame::LoadHistory	LoadHistory__16CMascotSavedGameFv	src/menu/saved_games.cpp
@@ -309,8 +309,8 @@ partly	140	CMascotSavedGame::ProcessSavedGameBuffer	ProcessSavedGameBuffer__16CM
 small	20	CMascotSavedGame::Initialize	CMascotSavedGame::Initialize	
 small	8	CMascotSavedGame::SavedGameBuffer	CMascotSavedGame::SavedGameBuffer	
 small	8	CMascotSavedGame::OptionsSaveBuffer	CMascotSavedGame::OptionsSaveBuffer	
-missing	12	CMascotSavedGame::GetSavedGameTime	GetSavedGameTime__16CMascotSavedGameFv	the played time of a saved game
-missing	12	CMascotSavedGame::SetSavedGameTime	SetSavedGameTime__16CMascotSavedGameFf	the played time of a saved game
+unneeded	12	CMascotSavedGame::GetSavedGameTime	GetSavedGameTime__16CMascotSavedGameFv	the game never counts or shows this time; it stays 0
+unneeded	12	CMascotSavedGame::SetSavedGameTime	SetSavedGameTime__16CMascotSavedGameFf	the game never counts or shows this time; it stays 0
 small	12	CMascotSavedGame::SetSavedHeartsCollected	CMascotSavedGame::SetSavedHeartsCollected	
 replaced	84	CMascotSavedGame::ClearSavedGameStream	ClearSavedGameStream__16CMascotSavedGameFv	
 replaced	228	CMascotSavedGame::SetUpNextCheckSaveGameHeartsCollected	CMascotSavedGame::SetUpNextCheckSaveGameHeartsCollected	the port counts the hearts of all saved games at once: SavedGames::CountHearts
@@ -468,8 +468,8 @@ unneeded	344	CWidget::UpdateInput	UpdateInput__7CWidgetFf9CJoystick	only for men
 ported	176	CWidget::FinalText	FinalText__7CWidgetCFv	src/menu/menu_screen.cpp
 ported	1568	CWidget::RenderText	RenderText__7CWidgetFPCc5colorff5color	src/menu/menu_screen.cpp
 ported	760	CWidget::RenderSprite	RenderSprite__7CWidgetFi	src/menu/menu_screen.cpp
-partly	1212	CWidget::FinalizeX	FinalizeX__7CWidgetFv	src/menu/menu_screen.cpp; without the layouts beside parents and siblings, which only code-made menus use
-partly	888	CWidget::FinalizeY	FinalizeY__7CWidgetFv	src/menu/menu_screen.cpp; without the layouts beside parents and siblings, which only code-made menus use
+ported	1212	CWidget::FinalizeX	FinalizeX__7CWidgetFv	src/menu/menu_screen.cpp; layouts beside parents and siblings are only for menus made by code
+ported	888	CWidget::FinalizeY	FinalizeY__7CWidgetFv	src/menu/menu_screen.cpp; layouts beside parents and siblings are only for menus made by code
 ported	540	CWidget::FinalizeMiscellaneous	FinalizeMiscellaneous__7CWidgetFv	src/menu/menu_screen.cpp
 ported	456	CWidget::ContentNaturalSize	ContentNaturalSize__7CWidgetCFi	src/menu/menu_screen.cpp
 unneeded	268	CWidget::FindFocusAfter	FindFocusAfter__7CWidgetFP7CWidgeti	only for menus made by code (debug menus); the menus of the game go by links

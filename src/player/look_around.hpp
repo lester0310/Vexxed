@@ -1,4 +1,4 @@
-// The player looks around over Vexx's shoulder, while he stands still. It follows FirstPersonAdvance, TurnBodyInFirstPersonMode and
+// The player looks around over Vexx's shoulder, while he stands still or hangs from a bar. It follows FirstPersonAdvance, MonkeyBarLook, TurnBodyInFirstPersonMode and
 // UpdateFPCameraPosition in PlayerObject.cpp of Vexx Decompiled, and FirstPersonOn and FirstPersonOff in JinxedCamera.cpp.
 #pragma once
 
@@ -16,7 +16,8 @@ public:
     float degreesRight = 0, degreesUp = 0; // at once, from the mouse
   };
 
-  void Start(float yaw, const Vector& eye, const Vector& lookAt);
+  // `barSide`: he hangs from a bar, and the view is at his right (1) or left (-1)
+  void Start(float yaw, const Vector& eye, const Vector& lookAt, int barSide = 0);
   void End() { m_isEnding = m_isOn; }
   void Stop() { m_isOn = m_isEnding = false; } // at once, because something happens to him
   bool IsOn() const { return m_isOn; }
@@ -33,6 +34,7 @@ private:
   void Follow(const SolidWorld& world, const Vector& position);
 
   bool m_isOn = false, m_isEnding = false, m_isTurning = false;
+  int m_barSide = 0;
   float m_yaw = 0, m_pitch = 0, m_bodyYaw = 0, m_turnSpeed = 0;
   float m_part = 0; // 0: all of the usual camera, 1: all of this one
   Vector m_eye{}, m_lookAt{}, m_position{};

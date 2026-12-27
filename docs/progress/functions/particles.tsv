@@ -2,7 +2,7 @@
 ported	128	CAttachment::Render	Render__11CAttachmentFv	src/game/level_machines.cpp FollowOther
 ported	92	CAttachment::Make	Make__11CAttachmentFPCcPCcPCc	src/game/level_machines.cpp
 ported	408	CCreatureRespawner::Update	Update__18CCreatureRespawnerFf	src/main.cpp BringBackCreatures
-partly	144	CCreatureRespawner::CCreatureRespawner	__ct__18CCreatureRespawnerFP6CActorf	a creature without its own time (cmrt) waits 40 seconds; in the port it does not wait
+ported	144	CCreatureRespawner::CCreatureRespawner	__ct__18CCreatureRespawnerFP6CActorf	src/creatures/creature_settings.cpp, src/main.cpp
 generated	116	CCreatureRespawner::~CCreatureRespawner	__dt__18CCreatureRespawnerFv	
 # Effect.cpp
 ported	1784	CEffect::Spawn	Spawn__7CEffectFP15CParticleSystemfiRC7matrix4P9CParticleUiPC18CSpawnParticleVars	src/particles/particle_world.cpp
@@ -36,15 +36,15 @@ ported	920	CEmit::ShapeRect	ShapeRect__5CEmitFR7matrix4	src/particles/emitter_sh
 ported	1240	CEmit::ShapeRectEdge	ShapeRectEdge__5CEmitFR7matrix4	src/particles/emitter_shape.cpp
 ported	1400	CEmit::ShapeCircle	ShapeCircle__5CEmitFR7matrix4	src/particles/emitter_shape.cpp
 ported	1644	CEmit::ShapeCylinder	ShapeCylinder__5CEmitFR7matrix4	src/particles/emitter_shape.cpp
-partly	1660	CEmit::ShapeCone	ShapeCone__5CEmitFR7matrix4	with a number of points the places are regular; the port takes random ones; no file uses a cone
+unneeded	1660	CEmit::ShapeCone	ShapeCone__5CEmitFR7matrix4	no file uses a cone
 ported	924	CEmit::ShapeConic	ShapeConic__5CEmitFR7matrix4	src/particles/emitter_shape.cpp
 ported	1828	CEmit::ShapePyramid	ShapePyramid__5CEmitFR7matrix4	src/particles/emitter_shape.cpp
 ported	1768	CEmit::ShapeEnagon	ShapeEnagon__5CEmitFR7matrix4	src/particles/emitter_shape.cpp
 ported	1648	CEmit::ShapeBox	ShapeBox__5CEmitFR7matrix4	src/particles/emitter_shape.cpp
 ported	2168	CEmit::ShapeBoxEdge	ShapeBoxEdge__5CEmitFR7matrix4	src/particles/emitter_shape.cpp
-partly	1936	CEmit::ShapeSphere	ShapeSphere__5CEmitFR7matrix4	an extra random turn around X for a full, aligned ball with random points is missing
-partly	2112	CEmit::ShapeSphereEdge	ShapeSphereEdge__5CEmitFR7matrix4	an extra random turn around X for a full, aligned ball with random points is missing
-partly	1244	CEmit::ShapeTriEdge	ShapeTriEdge__5CEmitFR7matrix4	points and alignment are not followed, and all sides are equally likely; no file uses it
+ported	1936	CEmit::ShapeSphere	ShapeSphere__5CEmitFR7matrix4	emitter_shape.cpp
+ported	2112	CEmit::ShapeSphereEdge	ShapeSphereEdge__5CEmitFR7matrix4	emitter_shape.cpp
+unneeded	1244	CEmit::ShapeTriEdge	ShapeTriEdge__5CEmitFR7matrix4	no file uses it
 generated	88	CEmit::~CEmit	__dt__5CEmitFv	
 small	8	CEmit::GetChildCount	GetChildCount__5CEmitCFv	
 small	8	CEmit::GetEmittedCount	GetEmittedCount__5CEmitCFv	
@@ -57,8 +57,8 @@ small	4	CEmit::DePro_UpdateDebugAndProfileInfo	DePro_UpdateDebugAndProfileInfo__
 small	8	CEmit::DePro_GetTypeOfParticle	DePro_GetTypeOfParticle__5CEmitFv	
 unneeded	128	CEmit::CountParticles	CountParticles__5CEmitFPiPiPiPi	counts for debugging
 small	4	CEmit::Validate	Validate__5CEmitFv	
-missing	84	CEmit::AddVelocity	AddVelocity__5CEmitFRC7vector3	event setting: the effect takes over the speed of its source
-missing	108	CEmit::Place	Place__5CEmitFRC7vector3RC7radian3f	event setting MimmicSource (8 uses): the effect takes over place, turn and scale of the source
+ported	84	CEmit::AddVelocity	AddVelocity__5CEmitFRC7vector3	particles/particle_world.cpp: Push
+unneeded	108	CEmit::Place	Place__5CEmitFRC7vector3RC7radian3f	six pod racers set MimmicSource, on themselves: the effect has their place anyway
 unneeded	96	CEmit::SetGameSpecificData	SetGameSpecificData__5CEmitFUi	only handed on; nothing reads the number
 ported	116	CEmit::DelayEmission	DelayEmission__5CEmitFf	src/particles/particle_world.cpp
 replaced	48	__tcf_0_Emit_cpp	__tcf_0_Emit_cpp	C++ static objects
@@ -73,7 +73,7 @@ ported	96	CEmit::TellActorWeDied	CEmit::TellActorWeDied	src/particles/particle_w
 # EmitDef.cpp
 ported	244	CEmitDef::Clear	Clear__8CEmitDefFv	src/files/particles.cpp
 ported	64	CEmitDef::CEmitDef	__ct__8CEmitDefFv	src/files/particles.cpp
-partly	64	CEmitDef::StreamlineData	StreamlineData__8CEmitDefFv	an emitter without its own limit stops at 1.1 times the draw distance; the port has no limit
+replaced	64	CEmitDef::StreamlineData	StreamlineData__8CEmitDefFv	on purpose: the port draws everything at any distance, a PC has the time for it
 ported	100	CEmitDef::GetShapeType	GetShapeType__8CEmitDefFPc	src/files/particles.cpp
 # EmitSimple.cpp
 generated	284	CEmitSimple::~CEmitSimple	__dt__11CEmitSimpleFv	
@@ -93,7 +93,7 @@ ported	168	CEmitSimple::RenderSimples	RenderSimples__11CEmitSimpleFv	src/particl
 generated	68	x_std::vector<Q310CLightning7CBranch11CBranchNode,Q25x_std46allocator<Q310CLightning7CBranch11CBranchNode>>::clear	clear__Q25x_std100vector<Q310CLightning7CBranch11CBranchNode,Q25x_std46allocator<Q310CLightning7CBranch11CBranchNode>>Fv	
 generated	376	x_std::vector<Q310CLightning7CBranch11CBranchNode,Q25x_std46allocator<Q310CLightning7CBranch11CBranchNode>>::reserve	reserve__Q25x_std100vector<Q310CLightning7CBranch11CBranchNode,Q25x_std46allocator<Q310CLightning7CBranch11CBranchNode>>FUi	
 generated	1560	x_std::vector<Q310CLightning7CBranch11CBranchNode,Q25x_std46allocator<Q310CLightning7CBranch11CBranchNode>>::insert	insert__Q25x_std100vector<Q310CLightning7CBranch11CBranchNode,Q25x_std46allocator<Q310CLightning7CBranch11CBranchNode>>FUiUiPCQ310CLightning7CBranch11CBranchNode	
-partly	228	CLightning::CBranch::CBranch	__ct__Q210CLightning7CBranchFRCQ210CLightning7CBranch	side branches of a bolt are missing
+ported	228	CLightning::CBranch::CBranch	__ct__Q210CLightning7CBranchFRCQ210CLightning7CBranch	particles/lightning.cpp
 generated	192	x_std::list<P10CLightning,Q25x_std24allocator<P10CLightning>>::remove	remove__Q25x_std54list<P10CLightning,Q25x_std24allocator<P10CLightning>>FRCP10CLightning	
 generated	16	x_std::list<Q210CLightning7CBranch,Q25x_std33allocator>CFv::empty	empty__Q25x_std72list<Q210CLightning7CBranch,Q25x_std33allocator>CFv	
 generated	260	x_std::vector<Q310CLightning7CBranch11CBranchNode,Q25x_std46allocator<Q310CLightning7CBranch11CBranchNode>>::vector	__ct__Q25x_std100vector<Q310CLightning7CBranch11CBranchNode,Q25x_std46allocator<Q310CLightning7CBranch11CBranchNode>>FUiRCQ310CLightning7CBranch11CBranchNodeRCQ25x_std46allocator<Q310CLightning7CBranch11CBranchNode>	
@@ -164,10 +164,10 @@ replaced	184	__ml	__ml__FRC10quaternionRC10quaternion	src/files/matrix.hpp
 # LightningBolt.cpp
 ported	384	CLightning::CLightning	__ct__10CLightningFPCcPCcPCc	src/particles/lightning.cpp
 ported	840	CLightning::Update	CLightning::Update	src/particles/lightning.cpp
-partly	1732	CLightning::UpdateBranch	UpdateBranch__10CLightningFRQ210CLightning7CBranch	side branches are missing (5% chance at each node, up to 3)
+ported	1732	CLightning::UpdateBranch	UpdateBranch__10CLightningFRQ210CLightning7CBranch	particles/lightning.cpp
 ported	448	CLightning::SwooshifyBranch	SwooshifyBranch__10CLightningFfRQ210CLightning7CBranch	src/particles/lightning.cpp
 generated	308	__sinit_LightningBolt_cpp	__sinit_LightningBolt_cpp	
-partly	76	CLightning::CBranch::CBranch	__ct__Q310CLightning7CBranch11CBranchNodeFv	belongs to UpdateBranch: side branches are missing
+ported	76	CLightning::CBranch::CBranch	__ct__Q310CLightning7CBranch11CBranchNodeFv	particles/lightning.cpp
 generated	152	CLightning::~CLightning	__dt__10CLightningFv	
 ported	72	CLightning::Make	Make__10CLightningFPCcPCcPCc	src/video/creature_things.cpp
 replaced	104	CLightning::ParseProperty	ParseProperty__10CLightningFR15CTextFileParser	it has no own settings
@@ -222,31 +222,31 @@ generated	44	_GLOBAL__D_PartDef_cpp	_GLOBAL__D_PartDef_cpp
 # Particle.cpp
 ported	136	CParticle::CParticle	__ct__9CParticleFv	src/particles/particle_world.cpp
 ported	240	CParticle::Delete	Delete__9CParticleFv	src/particles/particle_world.cpp
-missing	1220	CParticle::ClipToCollisionSurface	CParticle::ClipToCollisionSurface	takes away flat marks that hang over the edge of the ground or wall they are on
+unneeded	1220	CParticle::ClipToCollisionSurface	CParticle::ClipToCollisionSurface	only for SpawnParticle with F 4, which no text of the game has
 ported	188	CParticle::UpdateEffectiveTime	UpdateEffectiveTime__9CParticleFv	src/particles/particle_world.cpp
 ported	820	CParticle::UpdateAlpha	UpdateAlpha__9CParticleFv	src/particles/particle_world.cpp
 ported	1528	CParticle::UpdateColor	UpdateColor__9CParticleFv	src/particles/particle_world.cpp
 ported	860	CParticle::AdvanceColorSingle	AdvanceColorSingle__9CParticleFfiii	src/particles/particle_world.cpp
 ported	972	CParticle::UpdateScale	UpdateScale__9CParticleFv	src/particles/particle_world.cpp
-partly	4092	CParticle::AdvancePhysics	AdvancePhysics__9CParticleFfPC7matrix4PC7vector3	collisions are missing, and new particles do not take over the speed of their object
+ported	4092	CParticle::AdvancePhysics	AdvancePhysics__9CParticleFfPC7matrix4PC7vector3	particles/particle_world.cpp: Physics, StartPhysics, Collide
 ported	1200	CParticle::SetNewPhyPos	SetNewPhyPos__9CParticleFf	particles/particle_world.cpp (Physics, Collide)
 ported	256	CParticle::BounceEvent	BounceEvent__9CParticleFPC10CCollisionff	particles/particle_world.cpp (Trigger)
 partly	2612	CParticle::BouncePhysics	BouncePhysics__9CParticleFPC10CCollisionffRf	particles/particle_world.cpp; a bounce inside one frame is simpler
 ported	1184	CParticle::AdvanceBaseNotFollow	AdvanceBaseNotFollow__9CParticleFRi	src/particles/particle_world.cpp
 ported	1052	CParticle::AdvanceBaseFollow	AdvanceBaseFollow__9CParticleFRiRC7matrix4	src/particles/particle_world.cpp
 ported	1228	CParticle::AdvanceBaseFollowActor	AdvanceBaseFollowActor__9CParticleFRi	src/particles/particle_world.cpp
-partly	712	CParticle::SetupAnimation	SetupAnimation__9CParticleFv	with a random start the port begins at any picture; the original divides it by the rate, so near the first
+ported	712	CParticle::SetupAnimation	SetupAnimation__9CParticleFv	particle_world.cpp
 ported	460	CParticle::UpdateAnimation	UpdateAnimation__9CParticleFv	src/particles/particle_world.cpp
-partly	2900	CParticle::Spawn	Spawn__9CParticleFRC14CSpawnParticle	the alignment with the surface that was hit and the links at the start (Setup) are missing
+ported	2900	CParticle::Spawn	Spawn__9CParticleFRC14CSpawnParticle	particle_world.cpp, with the links at the start; the alignment with a hit surface (F 4) is used by no link
 ported	196	CParticle::CountSiblings	CountSiblings__9CParticleCFv	src/particles/particle_world.cpp
-missing	2160	CParticle::Place	Place__9CParticleFRC7vector3RC7radian3f	event setting MimmicSource (8 uses): the effect takes over place, turn and scale of the source
+unneeded	2160	CParticle::Place	Place__9CParticleFRC7vector3RC7radian3f	six pod racers set MimmicSource, on themselves: the effect has their place anyway
 unneeded	1592	CParticle::Setup_ParentAlign	Setup_ParentAlign__9CParticleFv	only for the alignment with a parent, which no file uses (notes/particles.md)
 ported	1620	CParticle::AlignDirection	AlignDirection__9CParticleFv	src/particles/particle_world.cpp
-partly	3904	CParticle::Advance	Advance__9CParticleFf	the links (Setup, Collided), the sounds of particles and collisions are missing
-missing	608	CParticle::CollideNonBounce	CollideNonBounce__9CParticleFv	particles without physics do not hit anything yet
+ported	3904	CParticle::Advance	Advance__9CParticleFf	particles/particle_world.cpp: Advance, Touch, Trigger
+ported	608	CParticle::CollideNonBounce	CollideNonBounce__9CParticleFv	particles/particle_world.cpp: Touch
 ported	344	CParticle::KillButWaitForChildren	KillButWaitForChildren__9CParticleFv	src/particles/particle_world.cpp
 ported	472	CParticle::Direction	Direction__9CParticleFR7vector3	creature_brutes.cpp and creatures.cpp (Goo Beast)
-partly	1724	CParticle::Render	Render__9CParticleFv	of the copies at earlier places the newest is not drawn
+ported	1724	CParticle::Render	Render__9CParticleFv	particle_world.cpp UpdateQuads
 generated	56	__sinit_Particle_cpp	__sinit_Particle_cpp	
 small	8	CParticle::SetGameSpecificData	SetGameSpecificData__9CParticleFUi	
 ported	40	CParticle::SetRenderDisabled	SetRenderDisabled__9CParticleFi	src/particles/particle_world.cpp
@@ -265,8 +265,8 @@ ported	1216	CParticle::ApplyFormulas	ApplyFormulas__9CParticleFP8CPartDefR7matri
 ported	52	CParticle::Remove	Remove__9CParticleFv	src/particles/particle_world.cpp
 small	4	CParticle::CheckRemove	CheckRemove__9CParticleFv	
 ported	144	CParticle::SetEmitIndex	SetEmitIndex__9CParticleFUi	src/particles/particle_world.cpp
-missing	92	CParticle::AddVelocity	CParticle::AddVelocity	event setting: the effect takes over the speed of its source
-partly	208	CParticle::SetIsAlive	SetIsAlive__9CParticleFi	the links of a particle that dies (cause Died) never run
+ported	92	CParticle::AddVelocity	CParticle::AddVelocity	particles/particle_world.cpp: Push
+ported	208	CParticle::SetIsAlive	SetIsAlive__9CParticleFi	particles/particle_world.cpp runs the links for the cause Died
 ported	72	CParticle::TellSwooshWeDied	TellSwooshWeDied__9CParticleFv	src/particles/particle_world.cpp
 small	32	CParticle::Rotate2D	Rotate2D__9CParticleFffff	
 ported	200	CParticle::Align	Align__9CParticleFR7matrix4RC7matrix4	src/particles/particle_world.cpp
@@ -289,8 +289,8 @@ ported	36	CParticle::GetTrackingId	GetTrackingId__9CParticleCFv	creature_brutes.
 ported	48	CParticle::SetTrackingId	CParticle::SetTrackingId	creature_brutes.cpp and creatures.cpp (Goo Beast)
 ported	56	CParticle::GetRoot	GetRoot__9CParticleCFv	src/particles/particle_world.cpp
 ported	2316	CParticle::RenderOne	RenderOne__9CParticleFR7matrix4	src/particles/particle_world.cpp
-missing	120	CParticle::LoadSound	LoadSound__9CParticleFRC10CSoundInfoi	a link gives a particle a sound that moves with it
-missing	68	CParticle::SetSounds	SetSounds__9CParticleFP7CSounds	the sounds of a particle
+ported	120	CParticle::LoadSound	LoadSound__9CParticleFRC10CSoundInfoi	video/level_reactions.cpp: m_soundingParticles
+ported	68	CParticle::SetSounds	SetSounds__9CParticleFP7CSounds	video/level_reactions.cpp: m_soundingParticles
 generated	44	_GLOBAL__I_Particle_cpp	_GLOBAL__I_Particle_cpp	
 # particle_effects_simulation.cpp
 small	4	CheckDVDResult	CheckDVDResult__FRCi	
@@ -599,17 +599,17 @@ small	12	Formula_1o0	Formula_1o0__Fv
 ported	544	ParticleFollow	ParticleFollow__FPC18CSpawnParticleVarsR7vector3R7matrix4	src/video/level_reactions.cpp moves the effects
 ported	44	ParticleAddToActor	ParticleAddToActor__FP5CEmitP6CActor	src/video/level_reactions.cpp moves the effects
 ported	44	ParticleTellActorWeDied	ParticleTellActorWeDied	src/video/level_reactions.cpp moves the effects
-missing	64	ParticleGetActorVelocity	ParticleGetActorVelocity	new particles take over the speed of the object that they belong to
+ported	64	ParticleGetActorVelocity	ParticleGetActorVelocity	video/level_reactions.cpp: VelocityOf
 # ParticleContainer.cpp
 generated	396	CParticleContainer::~CParticleContainer	__dt__18CParticleContainerFv	
 replaced	660	CParticleContainer::EnableParticleSystem	CParticleContainer::EnableParticleSystem	the console memory limit; the port keeps standard lists
 replaced	296	CParticleContainer::InitializeParticleSystem	InitializeParticleSystem__18CParticleContainerFv	the console memory limit; the port keeps standard lists
 ported	264	CParticleContainer::Render	CParticleContainer::Render	src/video/particle_effects.cpp
-partly	980	CParticleContainer::SpawnParticle	SpawnParticle__18CParticleContainerFPCciRC7matrix4PC18CSpawnParticleVars	particles of hot air should go to the effect that bends the picture
+ported	980	CParticleContainer::SpawnParticle	SpawnParticle__18CParticleContainerFPCciRC7matrix4PC18CSpawnParticleVars	src/particles/particle_world.cpp; those that bend the picture: hot_air.cpp
 replaced	44	CParticleContainer::CParticleContainer	__ct__18CParticleContainerFP6CLevel	the console memory limit; the port keeps standard lists
 ported	148	CParticleContainer::Update	CParticleContainer::Update	src/video/particle_effects.cpp
 ported	224	CParticleContainer::SpawnParticle	SpawnParticle__18CParticleContainerFPCvPCcRC7vector3	src/video/particle_effects.cpp
-missing	124	CParticleContainer::Shimmer	Shimmer__18CParticleContainerFv	hot air: 17 particles bend the picture behind them
+replaced	124	CParticleContainer::Shimmer	Shimmer__18CParticleContainerFv	src/particles/hot_air.cpp, drawn by src/video/particle_effects.cpp DrawHotAir
 # ParticleFormulaHandler.cpp
 partly	264	CParticleFormulaHandler::GetFunctionAddress	GetFunctionAddress__23CParticleFormulaHandlerFPCc	the original leaves out about 12 formulas that are not in its table; the port evaluates them
 ported	2080	CParticleFormulaHandler::Evaluate	Evaluate__23CParticleFormulaHandlerFPCcPi	src/particles/formula.cpp
@@ -621,7 +621,7 @@ replaced	388	CParticleSystem::CParticleSystem	__ct__15CParticleSystemFv	the cons
 generated	576	CParticleSystem::~CParticleSystem	__dt__15CParticleSystemFv	
 replaced	472	CParticleSystem::Initialise	Initialise__15CParticleSystemFP10CEffectSysP13CSwooshSystemP13CLoadParticleP20CRenderParticleTableP6CLevelfUiUi	the console memory limit; the port keeps standard lists
 ported	272	CParticleSystem::Advance	Advance__15CParticleSystemFv	src/particles/particle_world.cpp
-partly	2008	CParticleSystem::Spawn	Spawn__15CParticleSystemFRC14CSpawnParticle	the limit by priority is missing: in crowded places the original shows fewer effects
+replaced	2008	CParticleSystem::Spawn	Spawn__15CParticleSystemFRC14CSpawnParticle	particle_world.cpp; the limits by priority protected the small memory of the console, so the port shows all effects
 unneeded	484	CParticleSystem::KillForPriority	KillForPriority__15CParticleSystemFiii	makes room for more important particles when the console memory is full
 replaced	496	CParticleSystem::GetLeftRightCullPlanes	GetLeftRightCullPlanes__15CParticleSystemFfR7vector4R7vector4	src/video/view_area.cpp
 replaced	496	CParticleSystem::GetTopBottomCullPlanes	GetTopBottomCullPlanes__15CParticleSystemFfR7vector4R7vector4	src/video/view_area.cpp
@@ -686,7 +686,7 @@ replaced	56	CRenderSwooshTable::AddOk	AddOk__18CRenderSwooshTableFv	src/video/pa
 # simple_particle.cpp
 ported	2976	CEmitSimple::InitializeSimpleParticle	InitializeSimpleParticle__11CEmitSimpleFP15CSimpleParticleP8CPartDeffiPC7matrix4	src/particles/particle_world.cpp
 ported	68	KillSimpleParticle	KillSimpleParticle	src/particles/particle_world.cpp
-partly	1452	UpdateSimpleParticle	UpdateSimpleParticle__FP11CEmitSimpleP15CSimpleParticleP8CPartDeff	pictures change only if the texture is a sheet of several; the port always changes them
+ported	1452	UpdateSimpleParticle	UpdateSimpleParticle__FP11CEmitSimpleP15CSimpleParticleP8CPartDeff	particle_world.cpp; Simplify in particle_library.cpp
 ported	2104	RenderSimpleParticle	RenderSimpleParticle__FP11CEmitSimpleP15CSimpleParticleP8CPartDef	src/particles/particle_world.cpp
 # SimpleParticle.cpp
 small	20	CSimpleParticle::CSimpleParticle	__ct__15CSimpleParticleFv	
@@ -705,7 +705,7 @@ generated	156	x_std::list<PQ214CSpringManager16CRegisteredActor,Q25x_std48alloca
 # SpringManager.cpp
 ported	580	CSpringManager::SetupSprings	SetupSprings__14CSpringManagerFv	src/game/rope_bridge.cpp
 ported	1068	CSpringManager::ApplyForcesToActors	ApplyForcesToActors__14CSpringManagerFv	src/game/rope_bridge.cpp
-partly	728	CSpringManager::ApplyPassengerForcesToSprings	ApplyPassengerForcesToSprings__14CSpringManagerFv	only Vexx pushes a plank down; in the original everybody who stands on it does
+ported	728	CSpringManager::ApplyPassengerForcesToSprings	ApplyPassengerForcesToSprings__14CSpringManagerFv	src/game/rope_bridge.cpp Step
 ported	72	CSpringManager::Make	Make__14CSpringManagerFPCcPCcPCc	src/game/rope_bridge.cpp
 ported	88	CSpringManager::CSpringManager	__ct__14CSpringManagerFPCcPCcPCc	src/game/rope_bridge.cpp
 generated	196	CSpringManager::~CSpringManager	__dt__14CSpringManagerFv	
@@ -766,12 +766,12 @@ ported	400	CSwoosh::DropInNewPoint	DropInNewPoint__7CSwooshFfRC7vector3fRC7vecto
 ported	656	CSwoosh::DropInNewPoint2	DropInNewPoint2__7CSwooshFfRC7vector3fRC7vector3RC7vector3fRC7vector3	src/particles/trail.cpp
 ported	300	CSwoosh::Advance	Advance__7CSwooshFf	src/particles/trail.cpp
 ported	604	CSwoosh::InitShapes	InitShapes__7CSwooshFv	src/particles/trail.cpp
-partly	1472	CSwoosh::RotateShape	RotateShape__7CSwooshFR8CPosType	the original turns the shape only for angles above 0; the port also for those below
+ported	1472	CSwoosh::RotateShape	RotateShape__7CSwooshFR8CPosType	src/particles/trail.cpp
 ported	544	CSwoosh::AdvanceSegments	AdvanceSegments__7CSwooshFf	src/particles/trail.cpp
 ported	552	CSwoosh::Render	Render__7CSwooshFv	src/particles/trail.cpp
 ported	756	CSwoosh::RenderEdge	RenderEdge__7CSwooshFR18CRenderSwooshPointRC8CPosTypeRC8CPosTypeUii	src/particles/trail.cpp
 ported	488	CSwoosh::SetEdgeColor	SetEdgeColor__7CSwooshFRC8CPosTypeUi	src/particles/trail.cpp
-partly	724	CSwoosh::TexturePick	TexturePick__7CSwooshFf	only the ways of playing 0 and 1; the file uses no other (src/files/trails.cpp)
+ported	724	CSwoosh::TexturePick	TexturePick__7CSwooshFf	src/files/trails.cpp; ways 0 and 1, the files use no other
 ported	884	CSwoosh::CalcRibbon	CalcRibbon__7CSwooshFv	src/particles/trail.cpp
 generated	124	__sinit_SwooshSystem_cpp	__sinit_SwooshSystem_cpp	
 ported	100	CSwooshSystem::CSwooshSystem	__ct__13CSwooshSystemFUiP14CSwooshManagerP13CLoadParticlef	src/particles/trail.cpp

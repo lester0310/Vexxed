@@ -4,7 +4,7 @@ ported	324	CBlastBug::DetectAndTargetPlayer	DetectAndTargetPlayer__9CBlastBugFv	
 ported	644	CBlastBug::AttemptToFormCircuit	AttemptToFormCircuit__9CBlastBugFv	src/creatures/creature_bugs.cpp
 ported	400	CBlastBug::LightningCollidedWithPlayer	LightningCollidedWithPlayer__9CBlastBugCFv	src/creatures/creature_bugs.cpp
 ported	336	CBlastBug::AdvanceApproachMode	AdvanceApproachMode__9CBlastBugFf	src/creatures/creature_bugs.cpp
-partly	280	CBlastBug::EnterFlankMode	EnterFlankMode__9CBlastBugFv	its two sideways animations are missing; the port moves them apart at 4 a second
+ported	280	CBlastBug::EnterFlankMode	EnterFlankMode__9CBlastBugFv	creatures/creature.cpp; its sideways animations only turn it, which the original does not use; they end the circling (circlesFor)
 ported	364	CBlastBug::AdvanceAttackMode	AdvanceAttackMode__9CBlastBugFf	src/creatures/creature_bugs.cpp
 generated	128	__sinit_BlastBug_cpp	__sinit_BlastBug_cpp	
 generated	104	CBlastBug::~CBlastBug	__dt__9CBlastBugFv	
@@ -16,14 +16,14 @@ ported	104	CBlastBug::ParseProperty	ParseProperty__9CBlastBugFR15CTextFileParser
 small	12	CBlastBug::ModeTable	ModeTable__9CBlastBugCFv	
 small	12	CBlastBug::ModeHierarchy	ModeHierarchy__9CBlastBugCFv	
 ported	156	CBlastBug::IsOutsideLeashRange	IsOutsideLeashRange__9CBlastBugCFv	src/creatures/creature_bugs.cpp
-partly	176	CBlastBug::HandleEndOfAnimationOverlay	HandleEndOfAnimationOverlay__9CBlastBugFv	its two sideways animations are missing; the port moves them apart at 4 a second
+ported	176	CBlastBug::HandleEndOfAnimationOverlay	HandleEndOfAnimationOverlay__9CBlastBugFv	creature_bugs.cpp; its two sideways animations only turn, and the original does not use that
 ported	136	CBlastBug::HandleAttackFromPlayer	HandleAttackFromPlayer__9CBlastBugFR13CPlayerObjectQ213CPlayerAttack16PlayerAttackTypeRf	src/creatures/creature_bugs.cpp
 ported	148	CBlastBug::BounceAndDamagePlayerOnCollision	BounceAndDamagePlayerOnCollision__9CBlastBugCFv	src/creatures/creature_bugs.cpp
 ported	72	CBlastBug::ShouldIgnoreObstacleHandling	ShouldIgnoreObstacleHandling__9CBlastBugCFv	src/creatures/creature_bugs.cpp
 ported	140	CBlastBug::BreakFromBuddy	BreakFromBuddy__9CBlastBugFv	src/creatures/creature_bugs.cpp (PairBugs)
 small	8	CBlastBug::EnterFlankOrNextBestMode	EnterFlankOrNextBestMode__9CBlastBugFv	
 ported	72	CBlastBug::EnterAttackOrNextBestMode	EnterAttackOrNextBestMode__9CBlastBugFv	src/creatures/creature_bugs.cpp
-partly	120	CBlastBug::AdvanceFlankMode	AdvanceFlankMode__9CBlastBugFf	its two sideways animations are missing; the port moves them apart at 4 a second
+ported	120	CBlastBug::AdvanceFlankMode	AdvanceFlankMode__9CBlastBugFf	creatures/creature.cpp; its sideways animations only turn it, which the original does not use; they end the circling (circlesFor)
 ported	60	CBlastBug::EnterDieMode	EnterDieMode__9CBlastBugFv	src/creatures/creature_bugs.cpp
 generated	44	_GLOBAL__I_BlastBug_cpp	_GLOBAL__I_BlastBug_cpp	
 # BoulderDasher.cpp
@@ -48,7 +48,7 @@ ported	60	CBoulderDasher::Setup	Setup__14CBoulderDasherFv	src/creatures/creature
 ported	144	CBoulderDasher::Update	Update__14CBoulderDasherFf	src/creatures/creature_brutes.cpp
 ported	60	CBoulderDasher::DetectAndTargetPlayer	DetectAndTargetPlayer__14CBoulderDasherFv	src/creatures/creature_brutes.cpp
 ported	104	CBoulderDasher::ParseProperty	ParseProperty__14CBoulderDasherFR15CTextFileParser	src/creatures/creature_settings.cpp
-partly	36	CBoulderDasher::BounceAndDamagePlayerOnCollision	BounceAndDamagePlayerOnCollision__14CBoulderDasherCFv	touching it while it hits the ground hurts Vexx in the original; the port has only the shock wave
+ported	36	CBoulderDasher::BounceAndDamagePlayerOnCollision	BounceAndDamagePlayerOnCollision__14CBoulderDasherCFv	creature_kinds.cpp HurtsByTouch
 small	4	CBoulderDasher::EnterModeAfterCollisionWithPlayer	EnterModeAfterCollisionWithPlayer__14CBoulderDasherFR6CActor	
 ported	68	CBoulderDasher::ShouldIgnoreObstacleHandling	ShouldIgnoreObstacleHandling__14CBoulderDasherCFv	src/creatures/creature_brutes.cpp
 small	4	CBoulderDasher::HandleBeingHurt	HandleBeingHurt__14CBoulderDasherFv	
@@ -71,23 +71,23 @@ ported	72	CBoulderDasher::AdvanceRecoverMode	AdvanceRecoverMode__14CBoulderDashe
 ported	152	CBoulderDasher::ExitRecoverMode	ExitRecoverMode__14CBoulderDasherFv	src/creatures/creature_brutes.cpp
 # CinemaDarby.cpp
 generated	80	CSynchronized::~CSynchronized	__dt__13CSynchronizedFv	
-missing	108	CSynchronized::Make	Make__13CSynchronizedFPCcPCcPCc	Darby's animations wait for his spoken words and run as long as they last (ac1, hallofheroes, hub)
+unneeded	108	CSynchronized::Make	Make__13CSynchronizedFPCcPCcPCc	his gestures stand still only until his speech (slot 5) has begun to stream from the disc; here it begins at once
 small	12	CSynchronized::Initialize	Initialize__13CSynchronizedFv	
-missing	32	CSynchronized::SetMode	SetMode__13CSynchronizedFii	Darby's animations wait for his spoken words and run as long as they last (ac1, hallofheroes, hub)
-missing	104	CSynchronized::ParseProperty	ParseProperty__13CSynchronizedFR15CTextFileParser	Darby's animations wait for his spoken words and run as long as they last (ac1, hallofheroes, hub)
-missing	228	CSynchronized::Update	Update__13CSynchronizedFf	Darby's animations wait for his spoken words and run as long as they last (ac1, hallofheroes, hub)
+unneeded	32	CSynchronized::SetMode	SetMode__13CSynchronizedFii	his gestures stand still only until his speech (slot 5) has begun to stream from the disc; here it begins at once
+unneeded	104	CSynchronized::ParseProperty	ParseProperty__13CSynchronizedFR15CTextFileParser	his gestures stand still only until his speech (slot 5) has begun to stream from the disc; here it begins at once
+unneeded	228	CSynchronized::Update	Update__13CSynchronizedFf	his gestures stand still only until his speech (slot 5) has begun to stream from the disc; here it begins at once
 generated	48	CCinemaDarby::~CCinemaDarby	__dt__12CCinemaDarbyFv	
-missing	100	CCinemaDarby::Make	Make__12CCinemaDarbyFPCcPCcPCc	Darby's animations wait for his spoken words and run as long as they last (ac1, hallofheroes, hub)
+unneeded	100	CCinemaDarby::Make	Make__12CCinemaDarbyFPCcPCcPCc	his gestures stand still only until his speech (slot 5) has begun to stream from the disc; here it begins at once
 small	12	CCinemaDarby::Initialize	Initialize__12CCinemaDarbyFv	
-missing	32	CCinemaDarby::SetMode	SetMode__12CCinemaDarbyFii	Darby's animations wait for his spoken words and run as long as they last (ac1, hallofheroes, hub)
-missing	104	CCinemaDarby::ParseProperty	ParseProperty__12CCinemaDarbyFR15CTextFileParser	Darby's animations wait for his spoken words and run as long as they last (ac1, hallofheroes, hub)
-missing	200	CCinemaDarby::Update	Update__12CCinemaDarbyFf	Darby's animations wait for his spoken words and run as long as they last (ac1, hallofheroes, hub)
-missing	48	CCinemaDarby::HandlePlayedSound	HandlePlayedSound__12CCinemaDarbyFRC10CSoundInfoiii	Darby's animations wait for his spoken words and run as long as they last (ac1, hallofheroes, hub)
+unneeded	32	CCinemaDarby::SetMode	SetMode__12CCinemaDarbyFii	his gestures stand still only until his speech (slot 5) has begun to stream from the disc; here it begins at once
+unneeded	104	CCinemaDarby::ParseProperty	ParseProperty__12CCinemaDarbyFR15CTextFileParser	his gestures stand still only until his speech (slot 5) has begun to stream from the disc; here it begins at once
+unneeded	200	CCinemaDarby::Update	Update__12CCinemaDarbyFf	his gestures stand still only until his speech (slot 5) has begun to stream from the disc; here it begins at once
+unneeded	48	CCinemaDarby::HandlePlayedSound	HandlePlayedSound__12CCinemaDarbyFRC10CSoundInfoiii	his gestures stand still only until his speech (slot 5) has begun to stream from the disc; here it begins at once
 generated	48	CAutoAdmin::~CAutoAdmin	__dt__10CAutoAdminFv	
-missing	100	CAutoAdmin::Make	Make__10CAutoAdminFPCcPCcPCc	Darby's animations wait for his spoken words and run as long as they last (ac1, hallofheroes, hub)
+unneeded	100	CAutoAdmin::Make	Make__10CAutoAdminFPCcPCcPCc	his gestures stand still only until his speech (slot 5) has begun to stream from the disc; here it begins at once
 small	4	CAutoAdmin::Initialize	Initialize__10CAutoAdminFv	
-missing	104	CAutoAdmin::ParseProperty	ParseProperty__10CAutoAdminFR15CTextFileParser	Darby's animations wait for his spoken words and run as long as they last (ac1, hallofheroes, hub)
-missing	152	CAutoAdmin::HandlePlayedSound	HandlePlayedSound__10CAutoAdminFRC10CSoundInfoiii	Darby's animations wait for his spoken words and run as long as they last (ac1, hallofheroes, hub)
+unneeded	104	CAutoAdmin::ParseProperty	ParseProperty__10CAutoAdminFR15CTextFileParser	his gestures stand still only until his speech (slot 5) has begun to stream from the disc; here it begins at once
+unneeded	152	CAutoAdmin::HandlePlayedSound	HandlePlayedSound__10CAutoAdminFRC10CSoundInfoiii	his gestures stand still only until his speech (slot 5) has begun to stream from the disc; here it begins at once
 # Creature.cpp
 ported	180	@unnamed@Creature_cpp@::GetDefaultNudgeBackMultiplier	GetDefaultNudgeBackMultiplier__22@unnamed@Creature_cpp@FQ213CPlayerAttack16PlayerAttackType	src/creatures/creature_settings.cpp (kUsualBack, kUsualUp)
 ported	168	@unnamed@Creature_cpp@::GetDefaultNudgeUpMultiplier	GetDefaultNudgeUpMultiplier__22@unnamed@Creature_cpp@FQ213CPlayerAttack16PlayerAttackType	src/creatures/creature_settings.cpp (kUsualBack, kUsualUp)
@@ -97,8 +97,8 @@ ported	192	CCreature::CCreature	__ct__9CCreatureFPCcPCcPCc	src/creatures/creatur
 generated	268	CCreature::~CCreature	__dt__9CCreatureFv	
 ported	2244	CCreature::Setup	Setup__9CCreatureFv	src/creatures/creature_settings.cpp, creature.cpp
 partly	276	CCreature::Begin	Begin__9CCreatureFv	missing: a creature with "lear" stays in the region where it begins, and not in a circle
-partly	760	CCreature::FlankTarget	FlankTarget__9CCreatureFv	it goes around him without the sideways animations; the port only keeps the distance
-missing	236	CCreature::HandleEndOfAnimationOverlay	HandleEndOfAnimationOverlay__9CCreatureFv	second animations for the way it moves (Flymbee, Podling, Blast Bug, Yabu Guard, the monster)
+ported	760	CCreature::FlankTarget	FlankTarget__9CCreatureFv	creatures/creature.cpp; its sideways animations only turn it, which the original does not use; they end the circling (circlesFor)
+ported	236	CCreature::HandleEndOfAnimationOverlay	HandleEndOfAnimationOverlay__9CCreatureFv	creature.cpp (Creature::Step, m_flight, and circlesFor)
 ported	592	CCreature::SetMode	CCreature::SetMode	src/creatures/creature.cpp (Enter, StartClip)
 partly	2668	CCreature::Update	Update__9CCreatureFf	missing: limited life time
 partly	776	CCreature::UpdateOutsideOfLeashBehavior	UpdateOutsideOfLeashBehavior__9CCreatureFf	20 s are there; missing: the two settings that switch it off, and the message DespawnLostCreature
@@ -121,7 +121,7 @@ ported	412	CCreature::DetectPlayerAttack	DetectPlayerAttack__9CCreatureFv	creatu
 ported	512	CCreature::TurnTowardsTarget	TurnTowardsTarget__9CCreatureFf	src/creatures/creature.cpp
 ported	628	CCreature::PitchTowardsTarget	PitchTowardsTarget__9CCreatureFf	src/creatures/creature_swimmers.cpp (PitchToAim)
 ported	296	CCreature::TurnTowardsPlayer	TurnTowardsPlayer__9CCreatureFf	src/creatures/creature_dog.cpp (TurnToPrey)
-partly	1168	CCreature::MoveTowardsTarget	MoveTowardsTarget__9CCreatureFf	most kinds move only when they face the target, or always forwards; the port goes straight to it
+ported	1168	CCreature::MoveTowardsTarget	MoveTowardsTarget__9CCreatureFf	src/creatures/creature.cpp Walk, GoesAhead and MustTurnFirst
 ported	392	CCreature::NavigateToTarget	NavigateToTarget__9CCreatureFv	creatures/creature.cpp (FollowWay)
 ported	388	CCreature::HowWellPlayerIsSeen	HowWellPlayerIsSeen__9CCreatureFv	creatures/creature.cpp (Sees)
 ported	436	CCreature::TargetIsWithinAttackRange	TargetIsWithinAttackRange__9CCreatureCFf	src/creatures/creature.cpp
@@ -147,10 +147,10 @@ ported	216	CCreature::EnterAlertMode	EnterAlertMode__9CCreatureFv	src/creatures/
 ported	228	CCreature::EnterPatrolMode	EnterPatrolMode__9CCreatureFv	src/creatures/creature.cpp
 ported	344	CCreature::AdvancePatrolMode	AdvancePatrolMode__9CCreatureFf	src/creatures/creature.cpp
 ported	348	CCreature::EnterApproachMode	EnterApproachMode__9CCreatureFv	creatures/creature.cpp
-partly	668	CCreature::EnterEvadeMode	EnterEvadeMode__9CCreatureFv	the port pushes it back once; the original walks to the distance, with its own animations
-partly	760	CCreature::AdvanceEvadeMode	AdvanceEvadeMode__9CCreatureFf	the port pushes it back once; the original walks to the distance, with its own animations
-partly	252	CCreature::EnterFlankMode	EnterFlankMode__9CCreatureFv	it goes around him without the sideways animations; the port only keeps the distance
-partly	260	CCreature::AdvanceFlankMode	AdvanceFlankMode__9CCreatureFf	it goes around him without the sideways animations; the port only keeps the distance
+partly	668	CCreature::EnterEvadeMode	EnterEvadeMode__9CCreatureFv	it keeps its distance (creature.cpp, Evade), but the strength of the push differs a little from the original
+partly	760	CCreature::AdvanceEvadeMode	AdvanceEvadeMode__9CCreatureFf	it keeps its distance (creature.cpp, Evade), but the strength of the push differs a little from the original
+ported	252	CCreature::EnterFlankMode	EnterFlankMode__9CCreatureFv	creatures/creature.cpp; its sideways animations only turn it, which the original does not use; they end the circling (circlesFor)
+ported	260	CCreature::AdvanceFlankMode	AdvanceFlankMode__9CCreatureFf	creatures/creature.cpp; its sideways animations only turn it, which the original does not use; they end the circling (circlesFor)
 ported	332	CCreature::EnterAttackMode	EnterAttackMode__9CCreatureFv	creatures/creature.cpp
 ported	528	CCreature::AdvanceAttackMode	AdvanceAttackMode__9CCreatureFf	src/creatures/creature.cpp
 ported	308	CCreature::CommonStunSetup	CommonStunSetup__9CCreatureFv	src/creatures/creature.cpp (Take, Burn)
@@ -158,7 +158,7 @@ ported	320	CCreature::AdvanceStunFarMode	AdvanceStunFarMode__9CCreatureFf	src/cr
 ported	236	CCreature::EnterStunHighMode	EnterStunHighMode__9CCreatureFv	src/creatures/creature.cpp
 ported	388	CCreature::AdvanceStunHighMode	AdvanceStunHighMode__9CCreatureFf	creatures/creature.cpp (AdvanceInAir)
 ported	548	CCreature::AdvanceStunFuryMode	AdvanceStunFuryMode__9CCreatureFf	src/creatures/creature.cpp
-partly	340	CCreature::EnterRetreatMode	EnterRetreatMode__9CCreatureFv	creatures/creature.cpp; no random part of the distance (crdv), which no file has
+ported	340	CCreature::EnterRetreatMode	EnterRetreatMode__9CCreatureFv	creatures/creature.cpp; the random part of the distance (crdv) is used by no file
 partly	428	CCreature::AdvanceRetreatMode	AdvanceRetreatMode__9CCreatureFf	creatures/creature.cpp; the region or circle of its home does not turn it around
 ported	508	CCreature::AdvanceReturnMode	AdvanceReturnMode__9CCreatureFf	src/creatures/creature.cpp
 ported	424	CCreature::RenderMatrix	RenderMatrix__9CCreatureCFR7matrix4	creatures/creature.cpp (Step), game/level_links.cpp (MoveCreature)
@@ -231,7 +231,7 @@ ported	184	CCreature::HandleAllResourcesLoaded	HandleAllResourcesLoaded__9CCreat
 ported	320	CCreature::CliffCheckSphereCast	CliffCheckSphereCast__9CCreatureCFRC7vector3ffff	src/creatures/creature.cpp (IsAtCliff, Move)
 replaced	88	CCreature::HandleChangeInUpdateStatus	HandleChangeInUpdateStatus__9CCreatureFi	Creatures::Update asks each time who is active
 partly	164	CCreature::HasReachablePlayer	HasReachablePlayer__9CCreatureFv	the original asks only for the height; in the port those more than 50 away stand still
-missing	36	CCreature::HandleEndOfAnimationOverlayPlayList	HandleEndOfAnimationOverlayPlayList__9CCreatureFv	second animations for the way it moves (Flymbee, Podling, Blast Bug, Yabu Guard, the monster)
+ported	36	CCreature::HandleEndOfAnimationOverlayPlayList	HandleEndOfAnimationOverlayPlayList__9CCreatureFv	creature.cpp (Creature::Step, m_flight, and circlesFor)
 ported	48	CCreature::UpdateMode	CCreature::UpdateMode	src/creatures/creature.cpp (Enter, StartClip)
 ported	100	CCreature::PlayAnyModeAnimation	PlayAnyModeAnimation__9CCreatureFv	src/creatures/creature.cpp (Enter, StartClip)
 ported	36	CCreature::BounceAndDamagePlayerOnCollision	BounceAndDamagePlayerOnCollision__9CCreatureCFv	src/creatures/creature.cpp
@@ -256,10 +256,10 @@ replaced	56	CCreature::DoDie	DoDie__9CCreatureFv	goes with the mode: Creature::E
 ported	152	CCreature::EnterEvadeOrNextBestMode	EnterEvadeOrNextBestMode__9CCreatureFv	src/creatures/creature.cpp
 ported	120	CCreature::CheckPatrolTarget	CheckPatrolTarget__9CCreatureFR6CActor	src/creatures/creature.cpp
 partly	120	CCreature::CheckRetreatTarget	CheckRetreatTarget__9CCreatureFR6CActor	creatures/creature.cpp; the region or circle of its home does not turn it around
-partly	236	CCreature::ParseProperty	ParseProperty__9CCreatureFR15CTextFileParser	not read: vva, vvai, lear, pahdi, crdv, ctav, cmup, cmdp, cpsi; read but not used: carut, catut, coad, coar, coao
+partly	236	CCreature::ParseProperty	ParseProperty__9CCreatureFR15CTextFileParser	creature_settings.cpp; not read: lear (3 uses), pahdi (2), cmup, cmdp (6 each) and cpsi (4); ctav and crdv are used by no file
 replaced	76	CCreature::TargetPlayer	TargetPlayer__9CCreatureFP6CActor	Creature::m_aim, FollowPrey
 small	8	CCreature::CanCrossNavigationLink	CanCrossNavigationLink__9CCreatureCFRC8CNavLinki	
-missing	96	CCreature::CommandCreatureToPosition	CommandCreatureToPosition__9CCreatureFRC7vector3	the event jcmd sends a creature to a place (used once)
+unneeded	96	CCreature::CommandCreatureToPosition	CommandCreatureToPosition__9CCreatureFRC7vector3	jcmd is used once, for Rex (castle_interior): he forgets the place, is in the mode return for a frame, and goes on to Vexx by his own rules, as in the port
 ported	44	CCreature::TurningSpeed	TurningSpeed__9CCreatureCFv	src/creatures/creature.cpp
 ported	44	CCreature::PitchingSpeed	PitchingSpeed__9CCreatureCFv	src/creatures/creature_swimmers.cpp (PitchToAim)
 ported	44	CCreature::MovingSpeed	MovingSpeed__9CCreatureCFv	src/creatures/creature.cpp
@@ -314,15 +314,15 @@ unneeded	52	CCreature::EnterTumbleMode	EnterTumbleMode__9CCreatureFv	dead code: 
 unneeded	52	CCreature::AdvanceTumbleMode	AdvanceTumbleMode__9CCreatureFf	dead code: no mode table calls them
 unneeded	52	CCreature::ExitTumbleMode	ExitTumbleMode__9CCreatureFv	dead code: no mode table calls them
 small	4	CCreature::EnterTurnAwayFromObstacleMode	EnterTurnAwayFromObstacleMode__9CCreatureFv	
-partly	164	CCreature::AdvanceTurnAwayFromObstacleMode	AdvanceTurnAwayFromObstacleMode__9CCreatureFf	afterwards the original goes for Vexx again; the port patrols
+ported	164	CCreature::AdvanceTurnAwayFromObstacleMode	AdvanceTurnAwayFromObstacleMode__9CCreatureFf	src/creatures/creature.cpp
 small	4	CCreature::ExitTurnAwayFromObstacleMode	ExitTurnAwayFromObstacleMode__9CCreatureFv	
 small	8	CCreature::ChooseEvadeAnimationOverlay	ChooseEvadeAnimationOverlay__9CCreatureFv	
 small	8	CCreature::ChooseFlankAnimationOverlay	ChooseFlankAnimationOverlay__9CCreatureFv	
 small	8	CCreature::ChooseApproachAnimationOverlay	ChooseApproachAnimationOverlay__9CCreatureFv	
-missing	68	CCreature::StopAnimationOverlay	StopAnimationOverlay__9CCreatureFv	second animations for the way it moves (Flymbee, Podling, Blast Bug, Yabu Guard, the monster)
+ported	68	CCreature::StopAnimationOverlay	StopAnimationOverlay__9CCreatureFv	creature.cpp (Creature::Step, m_flight, and circlesFor)
 small	12	CCreature::SetAnimationOverlayPlayListBegin	CCreature::SetAnimationOverlayPlayListBegin	
 small	28	CCreature::SetAnimationOverlayPlayListNext	SetAnimationOverlayPlayListNext__9CCreatureFPCQ226CCreatureAnimationOverlays13CPlayListItem	
-missing	224	CCreature::PlayAnimationOverlay	PlayAnimationOverlay__9CCreatureFQ226CCreatureAnimationOverlays6IdTypefQ24Anim9ePlayMode	second animations for the way it moves (Flymbee, Podling, Blast Bug, Yabu Guard, the monster)
+ported	224	CCreature::PlayAnimationOverlay	PlayAnimationOverlay__9CCreatureFQ226CCreatureAnimationOverlays6IdTypefQ24Anim9ePlayMode	creature.cpp (Creature::Step, m_flight, and circlesFor)
 small	8	CCreature::MovesTowardsTargetDuringAttack	MovesTowardsTargetDuringAttack__9CCreatureCFv	
 ported	108	CCreature::HandleRootTranslate	HandleRootTranslate__9CCreatureFRC7vector3	creatures/creature.cpp (Walk)
 ported	144	CCreature::RampUpMovementMultiplier	RampUpMovementMultiplier__9CCreatureFf	creatures/creature.cpp (Walk)
@@ -348,7 +348,7 @@ generated	44	_GLOBAL__I_Creature_cpp	_GLOBAL__I_Creature_cpp
 # CreatureAnimationOverlays.cpp
 small	12	CCreatureAnimationOverlays::CCreatureAnimationOverlays	__ct__26CCreatureAnimationOverlaysFv	
 generated	80	CCreatureAnimationOverlays::~CCreatureAnimationOverlays	__dt__26CCreatureAnimationOverlaysFv	
-missing	196	CCreatureAnimationOverlays::Start	Start__26CCreatureAnimationOverlaysFR16CSimpleAnimationQ226CCreatureAnimationOverlays6IdTypefQ24Anim9ePlayMode	plays a second animation for the way it moves on top of the one of the mode
+ported	196	CCreatureAnimationOverlays::Start	Start__26CCreatureAnimationOverlaysFR16CSimpleAnimationQ226CCreatureAnimationOverlays6IdTypefQ24Anim9ePlayMode	creature.cpp (Creature::Step, m_flight, and circlesFor)
 # crecentvictims_clear.cpp
 replaced	52	CRecentVictims::Clear	Clear__14CRecentVictims	the port counts the blows (Blow::number)
 # Flemblossom.cpp
@@ -429,10 +429,10 @@ ported	92	CFlopper::EnterStunHighMode	EnterStunHighMode__8CFlopperFv	src/creatur
 ported	100	CFlopper::ExitStunHighMode	ExitStunHighMode__8CFlopperFv	src/creatures/creature_diggers.cpp
 generated	44	_GLOBAL__I_Flopper_cpp	_GLOBAL__I_Flopper_cpp	
 # Flymbee.cpp
-partly	644	CFlymbee::AdvanceApproachMode	AdvanceApproachMode__8CFlymbeeFf	it circles when Vexx looks at it, at most about twice; the port decides by chance only, and lacks the animations
+ported	644	CFlymbee::AdvanceApproachMode	AdvanceApproachMode__8CFlymbeeFf	creature_kinds.cpp AdvanceFlymbee
 ported	348	CFlymbee::AdvanceAttackMode	AdvanceAttackMode__8CFlymbeeFf	src/creatures/creature.cpp
-partly	560	CFlymbee::AdvanceFlankMode	AdvanceFlankMode__8CFlymbeeFf	it circles when Vexx looks at it, at most about twice; the port decides by chance only, and lacks the animations
-partly	492	CFlymbee::AdvanceEvadeMode	AdvanceEvadeMode__8CFlymbeeFf	it flies back and 3.25 up when he strikes; in the port it does not see his blows
+ported	560	CFlymbee::AdvanceFlankMode	AdvanceFlankMode__8CFlymbeeFf	creature_kinds.cpp AdvanceFlymbee
+ported	492	CFlymbee::AdvanceEvadeMode	AdvanceEvadeMode__8CFlymbeeFf	creature_kinds.cpp AdvanceFlymbee
 unneeded	164	CFlink::DetectAndTargetPlayer	DetectAndTargetPlayer__6CFlinkFv	no level has a Flink (PORTING-PROGRESS.md, section 3)
 unneeded	372	CFlink::EnterAttackMode	EnterAttackMode__6CFlinkFv	no level has a Flink (PORTING-PROGRESS.md, section 3)
 unneeded	1144	CFlink::AdvanceAttackMode	AdvanceAttackMode__6CFlinkFf	no level has a Flink (PORTING-PROGRESS.md, section 3)
@@ -440,8 +440,8 @@ generated	92	__sinit_Flymbee_cpp	__sinit_Flymbee_cpp
 ported	72	CFlymbee::Make	Make__8CFlymbeeFPCcPCcPCc	src/creatures/creature.cpp
 small	8	CFlymbee::MovesTowardsTargetDuringAttack	MovesTowardsTargetDuringAttack__8CFlymbeeCFv	
 unneeded	72	CFlink::Make	Make__6CFlinkFPCcPCcPCc	no level has a Flink (PORTING-PROGRESS.md, section 3)
-missing	64	CFlymbee::ChooseApproachAnimationOverlay	ChooseApproachAnimationOverlay__8CFlymbeeFv	other animations for flying forwards, sideways and back
-missing	64	CFlymbee::ChooseFlankAnimationOverlay	ChooseFlankAnimationOverlay__8CFlymbeeFv	other animations for flying forwards, sideways and back
+ported	64	CFlymbee::ChooseApproachAnimationOverlay	ChooseApproachAnimationOverlay__8CFlymbeeFv	creature.cpp (Creature::Step, m_flight, and circlesFor)
+ported	64	CFlymbee::ChooseFlankAnimationOverlay	ChooseFlankAnimationOverlay__8CFlymbeeFv	creature.cpp (Creature::Step, m_flight, and circlesFor)
 small	12	CFlymbee::ModeTable	ModeTable__8CFlymbeeCFv	
 small	12	CFlymbee::ModeHierarchy	ModeHierarchy__8CFlymbeeCFv	
 ported	88	CFlymbee::CFlymbee	__ct__8CFlymbeeFPCcPCcPCc	src/creatures/creature.cpp
@@ -453,10 +453,10 @@ small	8	CFlymbee::EnterFlankOrNextBestMode	EnterFlankOrNextBestMode__8CFlymbeeFv
 ported	72	CFlymbee::EnterApproachOrNextBestMode	EnterApproachOrNextBestMode__8CFlymbeeFv	src/creatures/creature.cpp
 small	4	CFlymbee::EnterModeAfterCollisionWithPlayer	EnterModeAfterCollisionWithPlayer__8CFlymbeeFR6CActor	
 ported	72	CFlymbee::SetMode	SetMode__8CFlymbeeFi	src/creatures/creature.cpp
-partly	72	CFlymbee::EnterApproachMode	EnterApproachMode__8CFlymbeeFv	it circles when Vexx looks at it, at most about twice; the port decides by chance only, and lacks the animations
-missing	48	CFlymbee::ExitApproachMode	CFlymbee::ExitApproachMode	other animations for flying forwards, sideways and back
-missing	52	CFlymbee::ExitFlankMode	ExitFlankMode__8CFlymbeeFv	other animations for flying forwards, sideways and back
-missing	40	CFlymbee::ExitEvadeMode	ExitEvadeMode__8CFlymbeeFv	other animations for flying forwards, sideways and back
+ported	72	CFlymbee::EnterApproachMode	EnterApproachMode__8CFlymbeeFv	creature_kinds.cpp AdvanceFlymbee
+ported	48	CFlymbee::ExitApproachMode	CFlymbee::ExitApproachMode	creature_kinds.cpp AdvanceFlymbee
+ported	52	CFlymbee::ExitFlankMode	ExitFlankMode__8CFlymbeeFv	creature_kinds.cpp AdvanceFlymbee
+ported	40	CFlymbee::ExitEvadeMode	ExitEvadeMode__8CFlymbeeFv	creature_kinds.cpp AdvanceFlymbee
 small	12	CFlink::ModeTable	ModeTable__6CFlinkCFv	
 small	12	CFlink::ModeHierarchy	ModeHierarchy__6CFlinkCFv	
 unneeded	116	CFlink::CFlink	__ct__6CFlinkFPCcPCcPCc	no level has a Flink (PORTING-PROGRESS.md, section 3)
@@ -486,14 +486,14 @@ small	12	CBaseGooBeast::ModeHierarchy	ModeHierarchy__13CBaseGooBeastCFv
 generated	48	CBaseGooBeast::~CBaseGooBeast	__dt__13CBaseGooBeastFv	
 ported	148	CBaseGooBeast::Setup	Setup__13CBaseGooBeastFv	src/creatures/creature_brutes.cpp
 ported	168	CBaseGooBeast::Update	Update__13CBaseGooBeastFf	src/creatures/creature_brutes.cpp
-missing	96	CBaseGooBeast::HandleAllResourcesLoaded	HandleAllResourcesLoaded__13CBaseGooBeastFP9CGeometry	its head turns to Vexx
+ported	96	CBaseGooBeast::HandleAllResourcesLoaded	HandleAllResourcesLoaded__13CBaseGooBeastFP9CGeometry	main.cpp: TurnHead
 ported	68	CBaseGooBeast::AdvanceDieMode	AdvanceDieMode__13CBaseGooBeastFf	src/creatures/creature_brutes.cpp
 small	12	CGooBeast::ModeTable	ModeTable__9CGooBeastCFv	
 small	12	CGooBeast::ModeHierarchy	ModeHierarchy__9CGooBeastCFv	
 generated	48	CGooBeast::~CGooBeast	__dt__9CGooBeastFv	
 ported	228	CGooBeast::Make	Make__9CGooBeastFPCcPCcPCc	src/creatures/creature_brutes.cpp
 ported	180	CGooBeast::Update	Update__9CGooBeastFf	src/creatures/creature_brutes.cpp
-missing	84	CGooBeast::CopyStateFrom	CGooBeast::CopyStateFrom	when it dies two small ones come out (at most 4 at a time)
+ported	84	CGooBeast::CopyStateFrom	CGooBeast::CopyStateFrom	creatures/creatures.cpp: TakeUnborn; main.cpp: BringGoo
 small	12	CMiniGooBeast::ModeTable	ModeTable__13CMiniGooBeastCFv	
 small	12	CMiniGooBeast::ModeHierarchy	ModeHierarchy__13CMiniGooBeastCFv	
 generated	48	CMiniGooBeast::~CMiniGooBeast	__dt__13CMiniGooBeastFv	
@@ -597,19 +597,19 @@ generated	148	x_std::vector<P15CLinkEventState,Q25x_std29allocator<P15CLinkEvent
 generated	16	x_std::vector<P15CLinkEventState,Q25x_std29allocator<P15CLinkEventState>>::pop_back	pop_back__Q25x_std66vector<P15CLinkEventState,Q25x_std29allocator<P15CLinkEventState>>Fv	
 generated	112	x_std::vector<P10CLinkEvent,Q25x_std24allocator<P10CLinkEvent>>::push_back	push_back__Q25x_std56vector<P10CLinkEvent,Q25x_std24allocator<P10CLinkEvent>>FRCP10CLinkEvent	
 # NavData.cpp
-partly	716	CNavData::DoAStarPathfind	DoAStarPathfind__8CNavDataFiP6CActor	shortest way is there; missing: dearer links and links that are closed. Only Rex and the ring game ask
-partly	260	CNavData::GoalDistEstimate	GoalDistEstimate__8CNavDataFP8CNavNode	shortest way is there; missing: dearer links and links that are closed. Only Rex and the ring game ask
-missing	320	CNavData::CanPathfindThruLink	CanPathfindThruLink__8CNavDataFiii	links that something blocks, one-way links and links that need a jump; the port takes all as open
+ported	716	CNavData::DoAStarPathfind	DoAStarPathfind__8CNavDataFiP6CActor	the shortest way (Rex and the ring game ask); all links of the game are of type 0, so none is dearer or closed
+ported	260	CNavData::GoalDistEstimate	GoalDistEstimate__8CNavDataFP8CNavNode	src/creatures way points: the shortest way; all links are of type 0, so none is dearer or closed
+unneeded	320	CNavData::CanPathfindThruLink	CanPathfindThruLink__8CNavDataFiii	all 1005 links of the game are of the type 0: open both ways, never blocked
 replaced	196	CNavData::FillPathfindList	FillPathfindList__8CNavDataFPii	src/files/way_points.cpp (FindWay)
 ported	528	CNavData::CreateByParsing	CreateByParsing__8CNavDataFR15CTextFileParser	src/files/way_points.cpp
-missing	272	CNavData::TestLinkObstruction	TestLinkObstruction__8CNavDataCFP8CNavLinkP6CLevel	links that something blocks, one-way links and links that need a jump; the port takes all as open
-missing	480	CNavData::SetupNegotiatedLink	SetupNegotiatedLink__8CNavDataCFP8CNavLinkP6CLevel	links that something blocks, one-way links and links that need a jump; the port takes all as open
+unneeded	272	CNavData::TestLinkObstruction	TestLinkObstruction__8CNavDataCFP8CNavLinkP6CLevel	all 1005 links of the game are of the type 0: open both ways, never blocked
+unneeded	480	CNavData::SetupNegotiatedLink	SetupNegotiatedLink__8CNavDataCFP8CNavLinkP6CLevel	all 1005 links of the game are of the type 0: open both ways, never blocked
 generated	48	__sinit_NavData_cpp	__sinit_NavData_cpp	
 ported	108	CNavData::CNavData	__ct__8CNavDataFv	src/files/way_points.cpp
 generated	132	CNavData::~CNavData	__dt__8CNavDataFv	
 ported	76	CNavData::Init	Init__8CNavDataFv	src/files/way_points.cpp
 ported	188	CNavData::Setup	Setup__8CNavDataFP6CLevel	src/files/way_points.cpp
-missing	208	CNavData::Update	Update__8CNavDataFfP6CLevel	links that something blocks, one-way links and links that need a jump; the port takes all as open
+unneeded	208	CNavData::Update	Update__8CNavDataFfP6CLevel	all 1005 links of the game are of the type 0: open both ways, never blocked
 replaced	204	CNavData::ClearNodesAndLinks	ClearNodesAndLinks__8CNavDataFv	src/files/way_points.cpp (FindWay)
 replaced	36	CNavData::ClearGoalNodes	ClearGoalNodes__8CNavDataFv	src/files/way_points.cpp (FindWay)
 small	20	CNavData::GetNodeCount	GetNodeCount__8CNavDataCFv	
@@ -638,7 +638,7 @@ generated	84	CNavLink::~CNavLink	__dt__8CNavLinkFv
 ported	64	CNavLink::Initialize	CNavLink::Initialize	src/files/way_points.cpp
 small	8	CNavLink::SetType	CNavLink::SetType	
 small	12	CNavLink::SetNodes	CNavLink::SetNodes	
-partly	80	CNavLink::ParseProperty	ParseProperty__8CNavLinkFR15CTextFileParser	the type of a link is not read
+ported	80	CNavLink::ParseProperty	ParseProperty__8CNavLinkFR15CTextFileParser	the port reads no type, as all links of the game are of type 0
 # NavNode.cpp
 ported	536	CNavNode::CreateByParsing	CreateByParsing__8CNavNodeFR15CTextFileParser	src/files/way_points.cpp
 ported	60	CNavNode::CNavNode	__ct__8CNavNodeFv	src/files/way_points.cpp
@@ -664,8 +664,8 @@ small	32	CPodling::AdvanceStunRecover	AdvanceStunRecover__8CPodlingFR6CActorf
 small	32	CPodling::ExitStunRecover	ExitStunRecover__8CPodlingFR6CActor	
 ported	60	CPodling::CPodling	__ct__8CPodlingFPCcPCcPCc	src/creatures/creature.cpp
 generated	48	CPodling::~CPodling	__dt__8CPodlingFv	
-missing	64	CPodling::ChooseFlankAnimationOverlay	ChooseFlankAnimationOverlay__8CPodlingFv	other animations for going sideways and back
-missing	64	CPodling::ChooseEvadeAnimationOverlay	ChooseEvadeAnimationOverlay__8CPodlingFv	other animations for going sideways and back
+ported	64	CPodling::ChooseFlankAnimationOverlay	ChooseFlankAnimationOverlay__8CPodlingFv	creature.cpp (Creature::Step, m_flight, and circlesFor)
+ported	64	CPodling::ChooseEvadeAnimationOverlay	ChooseEvadeAnimationOverlay__8CPodlingFv	creature.cpp (Creature::Step, m_flight, and circlesFor)
 ported	236	CPodling::Update	Update__8CPodlingFf	src/creatures/creature.cpp
 ported	104	CPodling::ParseProperty	ParseProperty__8CPodlingFR15CTextFileParser	src/creatures/creature_settings.cpp
 ported	144	CPodling::EnterModeAfterCollisionWithPlayer	EnterModeAfterCollisionWithPlayer__8CPodlingFR6CActor	src/creatures/creature.cpp
@@ -699,7 +699,7 @@ generated	84	CRecentVictims::~CRecentVictims	__dt__14CRecentVictimsFv
 ported	356	CBaseShadowWraith::HandleCollisionToActor	HandleCollisionToActor__17CBaseShadowWraithFR6CActorR10CCollisionR18CCollisionResponse	src/creatures/creature_kinds.cpp
 ported	548	CBaseShadowWraith::AttemptToAttackActor	AttemptToAttackActor__17CBaseShadowWraithFP6CActor	src/creatures/creature_kinds.cpp
 ported	464	CBaseShadowWraith::EnterAttackMode	EnterAttackMode__17CBaseShadowWraithFv	src/creatures/creature_kinds.cpp
-partly	372	CBaseShadowWraith::AdvanceAttackMode	AdvanceAttackMode__17CBaseShadowWraithFf	its body does not tilt along the way of its leap
+ported	372	CBaseShadowWraith::AdvanceAttackMode	AdvanceAttackMode__17CBaseShadowWraithFf	src/creatures/creature_kinds.cpp AdvanceCreep
 ported	228	CShadowWraith::Update	Update__13CShadowWraithFf	src/creatures/creature_kinds.cpp
 ported	288	CShadowWraith::AdvanceApproachMode	AdvanceApproachMode__13CShadowWraithFf	src/creatures/creature_kinds.cpp
 ported	284	CShadowCreep::DoRecover	DoRecover__12CShadowCreepFv	src/creatures/creature_kinds.cpp
@@ -749,7 +749,7 @@ generated	48	CShadowCreep::~CShadowCreep	__dt__12CShadowCreepFv
 ported	180	CShadowCreep::Make	Make__12CShadowCreepFPCcPCcPCc	src/creatures/creature_kinds.cpp
 ported	148	CShadowCreep::ParseProperty	ParseProperty__12CShadowCreepFR15CTextFileParser	src/creatures/creature_settings.cpp
 ported	144	CShadowCreep::Update	Update__12CShadowCreepFf	src/creatures/creature_kinds.cpp
-partly	56	CShadowCreep::TurnTowardsTarget	TurnTowardsTarget__12CShadowCreepFf	after a hit it does not turn to him until it has hidden; in the port it does
+ported	56	CShadowCreep::TurnTowardsTarget	TurnTowardsTarget__12CShadowCreepFf	src/creatures/creature_kinds.cpp TurnsNow
 ported	72	CShadowCreep::HandleAttackFromPlayer	HandleAttackFromPlayer__12CShadowCreepFR13CPlayerObjectQ213CPlayerAttack16PlayerAttackTypeRf	src/creatures/creature_kinds.cpp
 small	28	CShadowCreep::TurnOnCollisionWithPlayer	TurnOnCollisionWithPlayer__12CShadowCreepFv	
 small	28	CShadowCreep::TurnOffCollisionWithPlayer	TurnOffCollisionWithPlayer__12CShadowCreepFf	
@@ -838,7 +838,7 @@ small	12	CShark::ModeHierarchy	ModeHierarchy__6CSharkCFv
 generated	48	CShark::~CShark	__dt__6CSharkFv	
 ported	148	CShark::Update	Update__6CSharkFf	src/creatures/creature_swimmers.cpp
 ported	104	CShark::ParseProperty	ParseProperty__6CSharkFR15CTextFileParser	src/creatures/creature_settings.cpp
-missing	100	CShark::HandleAllResourcesLoaded	HandleAllResourcesLoaded__6CSharkFP9CGeometry	its head turns to Vexx
+ported	100	CShark::HandleAllResourcesLoaded	HandleAllResourcesLoaded__6CSharkFP9CGeometry	main.cpp: TurnHead
 ported	76	CShark::HandleCollisionWithPlayer	HandleCollisionWithPlayer__6CSharkFR6CActorRC10CCollision	src/creatures/creature_swimmers.cpp
 ported	40	CShark::TurnOnCollisionWithPlayer	TurnOnCollisionWithPlayer__6CSharkFv	src/creatures/creature_swimmers.cpp
 small	32	CShark::TurnOffCollisionWithPlayer	TurnOffCollisionWithPlayer__6CSharkFf	
@@ -848,7 +848,7 @@ ported	84	CShark::AdvanceRecoverMode	AdvanceRecoverMode__6CSharkFf	src/creatures
 ported	52	CShark::AdvanceDieMode	AdvanceDieMode__6CSharkFf	src/creatures/creature_swimmers.cpp
 # Sliph.cpp
 ported	644	CSliph::Update	Update__6CSliphFf	src/creatures/creature_diggers.cpp
-partly	536	CSliph::HandleHey	HandleHey__6CSliphFR6CActorP6CActorPCcf	the animation says when it catches and throws him; the port throws 0.6 s after the bite
+ported	536	CSliph::HandleHey	HandleHey__6CSliphFR6CActorP6CActorPCcf	src/creatures/creature_diggers.cpp; the links of its throwing animation say ThrowPlayer after 0.6 s
 ported	2432	CSliph::HeadTrackCallBack	HeadTrackCallBack__6CSliphFPC7matrix4PC7matrix4RC7vector3iPv	src/main.cpp (BendNeck)
 ported	288	CSliph::DetectAndTargetPlayer	DetectAndTargetPlayer__6CSliphFv	src/creatures/creature_diggers.cpp
 ported	384	CSliph::DoAttack	DoAttack__6CSliphFv	src/creatures/creature_diggers.cpp
@@ -1014,12 +1014,12 @@ ported	100	Trajectory::FindLaunchForTime	FindLaunchForTime__10TrajectoryFR7vecto
 ported	316	CBaseVexxAI::Update	Update__11CBaseVexxAIFf	src/game/ring_game.cpp (Think, ChooseWay, presses)
 ported	240	CBaseVexxAI::NavigateToTarget	NavigateToTarget__11CBaseVexxAIFRC7vector3	src/game/ring_game.cpp (Think, ChooseWay, presses)
 ported	724	CBaseVexxAI::Pathfind	Pathfind__11CBaseVexxAIFRC7vector3	src/game/ring_game.cpp (Think, ChooseWay, presses)
-missing	516	CVexxCinemaAI::Update	Update__13CVexxCinemaAIFf	Vexx walks by himself to a place that a link names (jcmd, used once)
-missing	220	CVexxCinemaAI::CVexxCinemaAI	__ct__13CVexxCinemaAIFv	Vexx walks by himself to a place that a link names (jcmd, used once)
-partly	600	CVexxJumpingCinemaAI::Update	Update__20CVexxJumpingCinemaAIFf	src/main.cpp (RunVexx); missing: he jumps when he comes no closer
+unneeded	516	CVexxCinemaAI::Update	Update__13CVexxCinemaAIFf	jcmd is used once, for Rex (castle_interior): he forgets the place, is in the mode return for a frame, and goes on to Vexx by his own rules, as in the port
+unneeded	220	CVexxCinemaAI::CVexxCinemaAI	__ct__13CVexxCinemaAIFv	jcmd is used once, for Rex (castle_interior): he forgets the place, is in the mode return for a frame, and goes on to Vexx by his own rules, as in the port
+ported	600	CVexxJumpingCinemaAI::Update	Update__20CVexxJumpingCinemaAIFf	main.cpp: RunVexx
 ported	212	CVexxJumpingCinemaAI::CVexxJumpingCinemaAI	__ct__20CVexxJumpingCinemaAIFv	src/main.cpp (MakePlayerRunAI)
-missing	1280	CVexxYabuCinemaAI::Update	Update__17CVexxYabuCinemaAIFf	when Yabu is beaten Vexx runs to the middle, stops and looks to where the monster will come
-missing	216	CVexxYabuCinemaAI::CVexxYabuCinemaAI	__ct__17CVexxYabuCinemaAIFv	when Yabu is beaten Vexx runs to the middle, stops and looks to where the monster will come
+ported	1280	CVexxYabuCinemaAI::Update	Update__17CVexxYabuCinemaAIFf	main.cpp: RunVexx
+ported	216	CVexxYabuCinemaAI::CVexxYabuCinemaAI	__ct__17CVexxYabuCinemaAIFv	main.cpp: RunVexx
 generated	40	__sinit_VexxAI_cpp	__sinit_VexxAI_cpp	
 generated	116	CStateMachine::~CStateMachine	__dt__13CStateMachineFv	
 replaced	152	CStateMachine::Update	Update__13CStateMachineFf	src/game/ring_game.cpp (Think)
@@ -1035,18 +1035,18 @@ ported	176	CBaseVexxAI::MoveTo	MoveTo__11CBaseVexxAIFRC7vector3	src/game/ring_ga
 ported	188	CBaseVexxAI::CBaseVexxAI	__ct__11CBaseVexxAIFUi	src/game/ring_game.cpp (Think, ChooseWay, presses)
 small	8	CBaseVexxAI::CanCrossNavigationLink	CanCrossNavigationLink__11CBaseVexxAICFRC8CNavLinki	
 generated	152	CVexxCinemaAI::~CVexxCinemaAI	__dt__13CVexxCinemaAIFv	
-missing	132	CVexxCinemaAI::MakeAI	MakeAI__13CVexxCinemaAIFP13CPlayerObjectP6CActor	Vexx walks by himself to a place that a link names (jcmd, used once)
-missing	148	CVexxCinemaAI::MakeAI	MakeAI__13CVexxCinemaAIFP13CPlayerObjectRC7vector3	Vexx walks by himself to a place that a link names (jcmd, used once)
+unneeded	132	CVexxCinemaAI::MakeAI	MakeAI__13CVexxCinemaAIFP13CPlayerObjectP6CActor	jcmd is used once, for Rex (castle_interior): he forgets the place, is in the mode return for a frame, and goes on to Vexx by his own rules, as in the port
+unneeded	148	CVexxCinemaAI::MakeAI	MakeAI__13CVexxCinemaAIFP13CPlayerObjectRC7vector3	jcmd is used once, for Rex (castle_interior): he forgets the place, is in the mode return for a frame, and goes on to Vexx by his own rules, as in the port
 generated	152	CVexxJumpingCinemaAI::~CVexxJumpingCinemaAI	__dt__20CVexxJumpingCinemaAIFv	
 ported	168	CVexxJumpingCinemaAI::MakeAI	MakeAI__20CVexxJumpingCinemaAIFP13CPlayerObjectP6CActor	src/main.cpp (MakePlayerRunAI)
 generated	152	CVexxYabuCinemaAI::~CVexxYabuCinemaAI	__dt__17CVexxYabuCinemaAIFv	
-missing	168	CVexxYabuCinemaAI::MakeAI	MakeAI__17CVexxYabuCinemaAIFP13CPlayerObjectP6CActor	when Yabu is beaten Vexx runs to the middle, stops and looks to where the monster will come
+ported	168	CVexxYabuCinemaAI::MakeAI	MakeAI__17CVexxYabuCinemaAIFP13CPlayerObjectP6CActor	main.cpp: RunVexx
 generated	44	_GLOBAL__I_VexxAI_cpp	_GLOBAL__I_VexxAI_cpp	
 # Whisper.cpp
 partly	980	CGhost::AdvancePatrolMode	AdvancePatrolMode__6CGhostFf	the port keeps the direction level; the original also looks up and down with the camera
 ported	252	CGhost::EnterFadeAwayMode	CGhost::EnterFadeAwayMode	src/creatures/creature_ghosts.cpp
 ported	208	CWhisper::EnterAttackMode	EnterAttackMode__8CWhisperFv	src/creatures/creature_ghosts.cpp
-partly	1076	CSnicker::Update	Update__8CSnickerFf	missing: a Snicker leans to the side in its curves
+ported	1076	CSnicker::Update	Update__8CSnickerFf	creatures/creature_ghosts.cpp AdvanceGhost
 ported	164	CSnicker::BounceAndDamagePlayerOnCollision	BounceAndDamagePlayerOnCollision__8CSnickerCFv	src/creatures/creature_ghosts.cpp
 ported	720	CSnicker::AdvanceAttackMode	AdvanceAttackMode__8CSnickerFf	src/creatures/creature_ghosts.cpp
 partly	232	CSnicker::ExitFadeAwayMode	ExitFadeAwayMode__8CSnickerFv	missing: a Snicker leans to the side in its curves

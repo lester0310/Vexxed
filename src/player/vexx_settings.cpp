@@ -100,6 +100,7 @@ std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file
   VexxSettings settings;
   settings.model = FileName(mesh->text);
   settings.blink = BlinkNames::Read(*actor);
+  settings.transitions = Transitions::Read(*actor);
 
   const struct {
     const char* name;
@@ -293,6 +294,8 @@ std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file
       {Clip::BreakFree, "inhibitor_break"}, {Clip::Burn, "on_fire"}, {Clip::FakeRun, "fake_run"},
       {Clip::OpenDoors, "open_doors"}, {Clip::GateBlast, "gate_blast_start"}, {Clip::Finale, "powerup_finale"}, {Clip::SceneCrouch, "cinema_crouch"},
       {Clip::Balance, "sundial_idle"}, {Clip::BalanceRight, "sundial_turn_right"}, {Clip::BalanceLeft, "sundial_turn_left"},
+      {Clip::LeanLeft, "breakout_lean_left"}, {Clip::LeanRight, "breakout_lean_right"},
+      {Clip::GetOnCannon, "beast_get_on"}, {Clip::SitAtCannon, "beast_idle"}, {Clip::CannonRecoil, "beast_bumpback"},
       {Clip::GetGlide, "get_glide_powerup"}, {Clip::GetStone, "get_stone_powerup"}, {Clip::GetSwim, "get_swim_powerup"},
       {Clip::BurstLeap, "water_burst_leap"},
       {Clip::StoneRun, "stone_run"},  {Clip::Glide, "glide"}, {Clip::GlideDive, "glide_dive"}, {Clip::GlideBrake, "glide_brake"}, {Clip::Die, "death"},

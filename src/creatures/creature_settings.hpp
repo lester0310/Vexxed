@@ -5,6 +5,7 @@
 // names follow ParseProperty of CCreature in creature_class.hpp of Vexx Decompiled. See docs/notes/creatures.md.
 #pragma once
 
+#include "animation/transitions.hpp"
 #include "files/compiled_text.hpp"
 #include "files/vector.hpp"
 
@@ -74,10 +75,16 @@ struct CreatureSettings {
     bool repeats = true;
     bool isBackwards = false;
     float chance = 100;
+    std::string mode; // the name in the file
     // Whoever loads the file sets the rest.
     float length = 1;         // seconds
     std::vector<Vector> way;  // where the animation carries it, at equal times; in the space of the creature
   };
+  Transitions transitions; // from one animation to the next
+  // Animations of nothing, which only move the creature while it does something else: CCreatureAnimationOverlays. Most only turn, and the original
+  // does not use that; but it stops going around Vexx when they end.
+  std::vector<Clip> approaching; // a Flymbee: one of them by chance, again and again
+  float circlesFor = 0;          // seconds; 0: without such an animation
   using ByAttack = std::array<float, static_cast<std::size_t>(AttackKind::Count)>;
 
   Species species = Species::Podling;

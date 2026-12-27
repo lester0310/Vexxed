@@ -2,6 +2,7 @@
 // data\actors\jinx\jinx.atr.
 #pragma once
 
+#include "animation/transitions.hpp"
 #include "files/compiled_text.hpp"
 #include "files/expression_names.hpp"
 #include "files/vector.hpp"
@@ -23,7 +24,7 @@ enum class Clip {
   Slash1, Slash2, Slash3, Charge, ChargeHold, Smash, ChargedSmash, Launch, StabLeft, StabRight, LastStab, ThrowFire, ThrowFireInAir, Ignite, Uppercut, FlareKick, GroundBlast, CancelJump, Dive, DiveLand,
   SurfaceIdle, SurfaceSwim, WaterIdle, WaterSwim, WaterSwimUp, WaterSwimDown, LeapToShore,
   StoneRun, Glide, GlideDive, GlideBrake, Drown,
-  Flinch, FlinchBackwards, KnockedBack, KnockedBackLand, GetUp, Dangle, PickedUp, Punched, Shocked, Struggle, BreakFree, Burn, FakeRun, OpenDoors, GateBlast, Finale, SceneCrouch, Balance, BalanceRight, BalanceLeft, GetGlide, GetStone, GetSwim, BurstLeap, Die, DieSquashed, DieLava, DieQuicksand, DieInAir, LandDead, Celebrate, WallKnockback, SlideLeanLeft, SlideLeanRight, TurnKneeUp, TurnLowerKnee, TurnLeft, TurnRight, WallSneak, WallSneakLeft, WallSneakRight, WallPeekLeft, WallPeekRight, LookOver, LookTurn, Push, CarryIdle, CarryWalk, CarryJump, CarryFall, Lift, Throw, ThrowInAir,
+  Flinch, FlinchBackwards, KnockedBack, KnockedBackLand, GetUp, Dangle, PickedUp, Punched, Shocked, Struggle, BreakFree, Burn, FakeRun, OpenDoors, GateBlast, Finale, SceneCrouch, Balance, BalanceRight, BalanceLeft, LeanLeft, LeanRight, GetOnCannon, SitAtCannon, CannonRecoil, GetGlide, GetStone, GetSwim, BurstLeap, Die, DieSquashed, DieLava, DieQuicksand, DieInAir, LandDead, Celebrate, WallKnockback, SlideLeanLeft, SlideLeanRight, TurnKneeUp, TurnLowerKnee, TurnLeft, TurnRight, WallSneak, WallSneakLeft, WallSneakRight, WallPeekLeft, WallPeekRight, LookOver, LookTurn, Push, CarryIdle, CarryWalk, CarryJump, CarryFall, Lift, Throw, ThrowInAir,
   LookAround, ScratchEar, Startle, LookLeft, LookRight, LookAtClaws, Scout, Count // when he has stood still for a while
 };
 inline constexpr std::size_t kClips = static_cast<std::size_t>(Clip::Count);
@@ -179,6 +180,7 @@ struct VexxSettings {
     bool turnsHead = false; // he may look at things while it plays
   };
   std::array<Animation, kClips> clips;
+  Transitions transitions; // from one animation to the next
   Animation& Get(Clip clip) { return clips[static_cast<std::size_t>(clip)]; }
   const Animation& Get(Clip clip) const { return clips[static_cast<std::size_t>(clip)]; }
 

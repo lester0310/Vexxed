@@ -39,6 +39,14 @@ Spot OnBall(float radius, float down, float around, bool aligned) {
   return {{side * std::sin(around), radius * std::cos(down), side * std::cos(around)}, kNoChange};
 }
 
+// ShapeSphere and ShapeSphereEdge: chosen points of a whole ball turn once more
+Spot TurnedBall(const Spot& spot, const ParticleEmitter& emitter, Chance& chance) {
+  if (!emitter.alignToShape || !emitter.randomPoints || std::abs(emitter.shapeSize[1] - 2 * kPi) >= 0.0001f)
+    return spot;
+  const Matrix turn = AroundX(chance.Between(0, kPi));
+  return {Rotate(turn, spot.place), Multiply(turn, spot.turn)};
+}
+
 bool IsPole(float angle) { return std::abs(angle) < 0.0001f || std::abs(std::abs(angle) - kPi) < 0.0001f; }
 
 // The edge of a ball, divided into rings from one end to the other
@@ -219,13 +227,13 @@ Spot Find(const ParticleEmitter& emitter, std::uint32_t number, Chance& chance) 
   }
   case Shape::Ball:
     if (points > 0)
-      return BallPoint(radius, arc, points, index, aligned);
+      return TurnedBall(BallPoint(radius, arc, points, index, aligned), emitter, chance);
     {
       const float u = chance.Unit();
-      return OnBall(radius * (1 - u * u * u), randomAngle, chance.Between(0, kPi), aligned);
+      return TurnedBall(OnBall(radius * (1 - u * u * u), randomAngle, chance.Between(0, kPi), aligned), emitter, chance);
     }
   case Shape::BallEdge:
-    return points > 0 ? BallEdgePoint(radius, arc, points, index, aligned) : OnBall(radius, randomAngle, chance.Between(0, kPi), aligned);
+    return TurnedBall(points > 0 ? BallEdgePoint(radius, arc, points, index, aligned) : OnBall(radius, randomAngle, chance.Between(0, kPi), aligned), emitter, chance);
   case Shape::Box:
   case Shape::BoxEdge: {
     Spot spot;

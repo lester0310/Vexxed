@@ -28,7 +28,7 @@ one of about 90 seconds. Then the lessons follow, each with a short scene of its
   `playercameravertoffset` above 0 it goes so far behind Vexx, on the line from the object through him, and so far above that line. So the fight with the Sumo (8 and 4.5) is seen
   from close behind Vexx, with the Sumo in front of him. Walls stop it. About 20 objects in 11 levels set both or one of them; without it the camera stayed where it was, far away.
 - A `CameraPath` is such an object that moves along its path, as far as a `LineMonitor` tells it: 0 is the start, 1 the end, and each part of the path counts by its length.
-  So the camera goes beside Vexx through a corridor with pistons. With `preventusercameracontrol` 0 the player can still turn the camera. `Behavior` 2 (two objects) is missing.
+  So the camera goes beside Vexx through a corridor with pistons. With `preventusercameracontrol` 0 the player can still turn the camera. With `Behavior` 2 the object slides along its path by itself, and keeps 4 to 6 metres from Vexx: around the cage with a heart in `world3_ext` (in `castle_interior` it has no path, and stays).
 - Several points share the camera: it is in their middle, and each one moves it to itself by its strength.
 - The camera follows its place like a weight on a spring (20, damped by 1.1 times the root of 20). The point where it looks
   follows the mean of its last three steps. Walls do not stop it.
@@ -97,6 +97,7 @@ that step; without it his claws were inside the door.
 - **Inferred:** that a removed object finishes its frame. In the original it seems only to be marked.
 - `Camera` with 32 and 64: the camera follows the target, or stays where it looks (`Play::SetFocus`). 1024 and 2048: the stick moves Vexx as this
   target looks, or as usual. The paintings in the Hall of Heroes need all four: he walks in the painting while the camera stays in the hall.
+- `Do` 0x1000 lets the scene listen where the target is, and 0x2000 where Vexx is again. 43 scenes do it: a door that opens far away is heard from near.
 - Not done: more things to keep in view (1, 2), other distances (4, 8), 0x4000 and 0x8000, and a fixed direction (0x10000, 0x20000).
 - In the first scene of the hall, `Set on=16384` holds the animation of `Cinema_Vexx` for 4.17 s. Without this he was too early, and sank into the slab.
 - `jfeat` (what Vexx does while he waits) and `jhud` 4 (the counters leave for a moment) do nothing yet. While there are bars, the [display](hud.md) is hidden.

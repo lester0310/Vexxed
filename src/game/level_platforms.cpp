@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 
 namespace vexxed {
 
@@ -139,6 +140,15 @@ bool LevelLinks::IsVexxInside(const Platform& platform) const {
   return true;
 }
 
+// FirstPassenger and NextPassenger
+void LevelLinks::ForEachRider(std::size_t ground, const std::function<void(const Vector& place, float mass)>& act) const {
+  if (ground == m_ground && ground != kNone)
+    act(m_vexx.middle, kVexxMass);
+  for (const Rider& rider : m_riders)
+    if (rider.ground == ground && !m_objects[rider.creature].state.isRemoved)
+      act(rider.position, m_level.objects[rider.creature].type->mass);
+}
+
 void LevelLinks::UpdatePlatforms(float seconds) {
   for (std::size_t i = 0; i < m_platforms.size(); ++i) {
     Platform& platform = m_platforms[i];
@@ -149,7 +159,9 @@ void LevelLinks::UpdatePlatforms(float seconds) {
     if (state.IsActive()) {
       const bool wasDown = platform.sinker.IsDown(), wasUp = platform.sinker.IsUp();
       const float before = platform.sinker.Depth();
-      platform.sinker.Update(m_ground == object ? kVexxMass : 0, seconds);
+      float all = 0;
+      ForEachRider(object, [&](const Vector&, float mass) { all += mass; });
+      platform.sinker.Update(all, seconds);
       if (const float moved = platform.sinker.Depth() - before; moved != 0) {
         state.position[1] -= moved;
         SetPlace(object);
@@ -185,20 +197,24 @@ void LevelLinks::LandOnTilting(Tilting& one) {
   one.tilter.Hit(kVexxMass, levers, m_fallSpeed);
 }
 
-// CActor::Update: his weight pulls at the point where he stands.
+// CActor::Update: the weight of all who stand there pulls at the points where they are.
 void LevelLinks::UpdateTilting(float seconds) {
   constexpr float kGravity = 9.8f;
   for (Tilting& one : m_tilting) {
     State& state = m_objects[one.object].state;
-    const bool isUnderVexx = m_ground == one.object;
-    if (!state.IsActive() || !state.isUpdated || !state.isOn || state.heldFor != 0 || (!isUnderVexx && one.tilter.IsAtRest(state.degrees)))
+    if (!state.IsActive() || !state.isUpdated || !state.isOn || state.heldFor != 0)
       continue;
-    Vector torque{};
-    if (isUnderVexx) {
-      const Vector turning = Cross(m_vexx.middle - state.position, {0, -kGravity * kVexxMass, 0});
-      for (std::size_t axis = 0; axis < 3; ++axis)
-        torque[axis] = Dot(AxisOf(state.place, axis), turning);
-    }
+    Vector turning{};
+    bool isFree = true;
+    ForEachRider(one.object, [&](const Vector& place, float mass) {
+      isFree = false;
+      turning = turning + Cross(place - state.position, {0, -kGravity * mass, 0});
+    });
+    if (isFree && one.tilter.IsAtRest(state.degrees))
+      continue;
+    Vector torque;
+    for (std::size_t axis = 0; axis < 3; ++axis)
+      torque[axis] = Dot(AxisOf(state.place, axis), turning);
     const Vector turn = one.tilter.Update(state.degrees, torque, seconds);
     if (turn == Vector{})
       continue;
@@ -218,11 +234,14 @@ void LevelLinks::JoinRope(std::size_t plank, std::size_t rope, const LinkParamet
 }
 
 void LevelLinks::UpdateRopes(float seconds) {
+  std::vector<std::size_t> grounds{m_ground};
+  for (const Rider& rider : m_riders)
+    grounds.push_back(rider.ground);
   for (auto& [object, bridge] : m_ropes) {
     const float farthest = bridge.Settings().farthest;
     if (m_objects[object].state.isRemoved || (farthest > 0 && Length(m_vexx.middle - m_objects[object].state.position) > farthest))
       continue;
-    bridge.Update(seconds, m_ground);
+    bridge.Update(seconds, grounds);
     for (std::size_t i = 0; i < bridge.Planks().size(); ++i) {
       const std::size_t plank = bridge.Planks()[i].object;
       m_objects[plank].state.position = bridge.Planks()[i].position;
@@ -232,32 +251,43 @@ void LevelLinks::UpdateRopes(float seconds) {
   }
 }
 
-// CLinkEventToForceImpulse::Apply, only for Vexx: objects of the level are not pushed.
-void LevelLinks::PushVexx(std::size_t self, const LinkParameters& values) {
+// CLinkEventToForceImpulse::Apply: for Vexx and creatures. No level pushes anything else.
+void LevelLinks::PushAround(std::size_t self, const LinkParameters& values) {
   constexpr std::uint32_t kVexx = 8;
   constexpr int kMoves = 1, kByMass = 2;
   const std::uint32_t types = values.Bits("types");
   const int kind = values.Integer("kind");
-  if (m_vexx.object == kNone || self == m_vexx.object || (types != 0 && (types & kVexx) == 0) || kind == kMoves)
+  if (kind == kMoves)
     return;
   const auto number = [&](const char* name, double other) { return static_cast<float>(values.Number(name, other)); };
-  Vector ahead = m_vexx.middle - m_objects[self].state.position;
   const float radius = number("rad", 0);
-  float strength = number("cntr", 1);
-  if (radius != 0) {
-    const float part = Dot(ahead, ahead) / (radius * radius);
-    if (part > 1)
-      return;
-    strength += (number("edge", 0) - strength) * part;
+  const auto pushAt = [&](const Vector& place) -> std::optional<Vector> {
+    Vector ahead = place - m_objects[self].state.position;
+    float strength = number("cntr", 1);
+    if (radius != 0) {
+      const float part = Dot(ahead, ahead) / (radius * radius);
+      if (part > 1)
+        return std::nullopt;
+      strength += (number("edge", 0) - strength) * part;
+    }
+    if (values.Integer("vdir") == 1)
+      ahead[1] = 0;
+    ahead = Direction(ahead, {1, 0, 0});
+    const Vector side = Direction(Cross(ahead, {0, 1, 0}), {1, 0, 0}), up = Direction(Cross(side, ahead), {0, 1, 0});
+    return (ahead * number("frcx", 10) + up * number("frcy", 10) + side * number("frcz", 0)) * strength;
+  };
+  if (m_vexx.object != kNone && self != m_vexx.object && (types == 0 || (types & kVexx) != 0))
+    if (const auto push = pushAt(m_vexx.middle))
+      m_order.push = m_order.push + (kind == kByMass ? *push * (100 / kVexxMass) : *push);
+  if (kind != 0)
+    return;
+  for (std::size_t i = 0; i < m_objects.size(); ++i) {
+    const auto& type = *m_level.objects[i].type;
+    if (i == self || !type.creature || !m_objects[i].state.IsActive() || (types != 0 && (types & type.kinds) == 0))
+      continue;
+    if (const auto push = pushAt(m_objects[i].state.position))
+      m_output->PushCreature(i, *push);
   }
-  if (values.Integer("vdir") == 1)
-    ahead[1] = 0;
-  ahead = Direction(ahead, {1, 0, 0});
-  const Vector side = Direction(Cross(ahead, {0, 1, 0}), {1, 0, 0}), up = Direction(Cross(side, ahead), {0, 1, 0});
-  Vector push = (ahead * number("frcx", 10) + up * number("frcy", 10) + side * number("frcz", 0)) * strength;
-  if (kind == kByMass)
-    push = push * (100 / kVexxMass);
-  m_order.push = m_order.push + push;
 }
 
 } // namespace vexxed

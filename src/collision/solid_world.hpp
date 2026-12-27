@@ -37,6 +37,7 @@ struct Hit {
   std::uint32_t types = 0; // what the surface is made of, also from the material or the object: CollisionMesh::Material::types. Only SolidWorld sets them.
   std::size_t object = 0;  // its number in SolidWorld::Objects()
   bool isPushable = false; // Vexx can push what was hit
+  const CollisionMesh::Material* material = nullptr; // may be missing. Only SolidWorld sets it.
 };
 
 // Where an edge of a triangle goes, length 1. Edge 0 is from corner 0 to corner 1.
@@ -59,6 +60,7 @@ struct Pole {
   float yaw = 0;  // radians
   std::size_t object = static_cast<std::size_t>(-1); // its number in the level
   bool isActive = true; // else nobody can hold it
+  std::uint32_t types = 0; // what it is made of, as in Hit
 
   void Put(const Matrix& place); // PoleTopExtent and PoleBottomExtent: its size is its length
 };

@@ -46,7 +46,7 @@ bool LedgeHands::TryHold(const SolidWorld& world, Hand& hand, const Vector& star
   // In the original, he takes this hold, and lets go of it again in the next moment.
   if (!IsHold(world, ledge->point))
     return false;
-  hand = {ledge->point, away, ledge->object};
+  hand = {ledge->point, away, ledge->object, ledge->types};
   return true;
 }
 

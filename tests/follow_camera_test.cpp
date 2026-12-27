@@ -92,6 +92,9 @@ static void TestKeep() {
   camera.Release(7);
   Wait(camera, {}, 5);
   CHECK(IsNear(camera.lookAt[0], 0) && IsNear(Flat(camera.eye), 4));
+  camera.Keep(8, {30, 0, 0}, false); // also from far away
+  Wait(camera, {}, 5);
+  CHECK(IsNear(camera.lookAt[0], 15, 0.1f));
 }
 
 static void TestStanding() {
@@ -157,7 +160,49 @@ static void TestAwayFromWalls() {
   CHECK(aside(true) < -0.05f && aside(true) > -2);
 }
 
+// The camera stands, and what pulls its look is a little farther away than itself, behind it. It does not turn around.
+static void TestNoFlip() {
+  FollowCamera camera;
+  camera.Start({}, 0);
+  camera.Stand(true);
+  camera.Keep(7, {0, 0, 5}, true);
+  camera.Keep(8, {0, 0, 5}, true);
+  Wait(camera, {}, 10);
+  CHECK(camera.lookAt[2] > 3.5f && camera.lookAt[2] < camera.eye[2]);
+}
+
+static void TestSlopes() {
+  FollowCamera camera;
+  camera.Start({}, 0);
+  camera.Walks(true);
+  Wait(camera, {}, 20);
+  CHECK(IsNear(camera.lookAt[1], 0.75f)); // over him while he stands
+  camera.Walks(false);
+  Wait(camera, {}, 20);
+  CHECK(IsNear(camera.lookAt[1], 0));
+
+  // He runs up a slope, and down one, away from it: 3 seconds with 6 a second.
+  const auto run = [](float slope, float turn) {
+    FollowCamera behind;
+    behind.Start({}, 0);
+    Vector him{};
+    const Vector velocity = {0, 6 * slope, -6};
+    for (int i = 0; i < 180; ++i) {
+      him = him + velocity * (1 / 60.0f);
+      behind.Walks(true, slope, velocity[1] / 60, 0.3f);
+      behind.Step(kEmpty, him, velocity, {turn, 0});
+    }
+    return std::array<float, 2>{behind.eye[1] - him[1], behind.lookAt[1] - him[1]};
+  };
+  const auto level = run(0, 0), up = run(0.5f, 0), down = run(-0.5f, 0);
+  CHECK(IsNear(up[0], level[0], 0.6f) && IsNear(up[1], 0.75f, 0.3f));
+  CHECK(down[0] > level[0] + 0.5f && down[0] < 6 && IsNear(down[1], 0.75f, 0.3f)); // higher, to see what is below
+  CHECK(run(0.5f, 0.3f)[0] < up[0] - 0.3f); // not while the player turns it
+}
+
 int main() {
+  TestSlopes();
+  TestNoFlip();
   TestTurnBehind();
   TestAwayFromWalls();
   TestDistances();

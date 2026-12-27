@@ -58,3 +58,15 @@ Of 3,437 materials, 806 have kind 10 and 775 have reflections, also Vexx's glove
   [shadows.md](shadows.md).
 - With holes in a material, the original cuts at an opacity of 160 of 255, the port at 128.
 - Some combinations that no visible model uses, such as three pictures after each other, are left out.
+
+## Waves on water
+
+Five objects of the game have the code `Water`. Their model is only a flat square with the material; the game makes a surface of patches of 16 by 16 squares, and each patch shows the whole
+picture. A patch is left out if there is no ground below its middle, except beside another one. Every second point goes up and down with its own phase, and the points between
+follow. The waves are only 1 to 9 cm high; what one sees is the light, because the original calculates the slopes as if they were much higher. A wave where something touches the water was
+planned, but on the GameCube that function is empty. See `src/game/water_surface.hpp`.
+
+## Kinds of objects that no file uses
+
+All text files of all archives of the disc were searched, with names that are known to be used as a check: `Screen slash`, `PlayerProxy`, `Hud proxy`, `AsteroidBelt`, `CentralIsland`,
+`Meteor`, `OuterIsland` and the property `Mirror` of a portal are never used, so the port leaves them out.

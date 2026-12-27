@@ -84,8 +84,11 @@ for which its settings give a time and an animation (`Setup`).
 - **Sliph** (`creature_diggers.cpp`): a worm in a hole. It hides for 4 to 10 s and then looks out for a moment. If it sees him, it comes out and bites: it has seven animations, one for
   each distance up to 7.25. If its head (a ball at a bone, `CreatureSettings::parts`) comes closer than 2 to him, he hangs in its mouth (`Play::HangAt`, hot point `Mouth`), and 0.6 s later it
   throws him away, which hurts. Afterwards, and when he hits it, it goes back into the hole. *Missing:* the original bends its neck to the place where he was.
+- **Gestures** (`CCreatureAnimationOverlays`): 19 animations of nothing, which only move the creature. Most only turn, and the original does not use the turn; so they only say how long a
+  creature goes around Vexx or away from him before it approaches again: 1 second for a Flymbee and mostly for a Hulk, 1/3 for a Podling. The three for an approaching Flymbee do more: it rises and
+  sinks by up to 1.5 m on its way.
 - **Heads that turn** (`Creature::HeadAim`, `TurnHead` in `main.cpp`): the head of a Goo Beast (big or small) and of Rex looks at Vexx, up to 50 degrees up or down and 60 aside, and that of a
-  Shark to where it swims, up to 10 and 35. Each step it goes a tenth of the way. Rex does it only while he patrols, growls or runs.
+  Shark to where it swims, up to 10 and 35. That of the monster Yabu looks at Vexx, up to 20 and 60. Each step it goes a tenth of the way. Rex does it only while he patrols, growls or runs.
 - **Shark** (`creature_swimmers.cpp`): it swims around its place, up and down too, and points its nose where it goes. It minds him only when he is in the water, and comes at 10 a second.
   After a bite it swims on for 3 s, and leaves him alone for 4 s. It never leaves the water: that rule is the port's own.
 - **Blast Bug** (`creature_bugs.cpp`, `Creatures::PairBugs`): two that are less than 7 apart are joined by lightning until they are 9 apart or one is stunned. They run to him, and beside

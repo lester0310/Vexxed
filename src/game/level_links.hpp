@@ -13,6 +13,7 @@
 // docs/notes/links.md tells which causes and events work.
 #pragma once
 
+#include "files/collision.hpp"
 #include "game/platform.hpp"
 #include "game/tilting.hpp"
 #include "game/rope_bridge.hpp"
@@ -27,7 +28,9 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <map>
+#include <memory>
 #include <random>
 #include <set>
 #include <string>
@@ -65,6 +68,17 @@ public:
     std::size_t ground = kNone; // on which object he stands
     bool isOnGround = false;    // on whatever it is
     std::vector<Touch> touches; // what his body touches, also the ground
+    struct Burning { // a surface that hurts him, such as lava
+      std::size_t object;
+      float damage; // a second; below 0 it heals
+      HarmKind kind;
+    };
+    std::optional<Burning> burning{};
+    struct Belt { // a surface that carries him
+      std::size_t object;
+      Vector speed; // along the axes of the object
+    };
+    std::optional<Belt> belt{};
     std::optional<Vector> eye{}; // where the camera is, which some regions wait for
     std::array<float, 3> eyeDegrees{}; // and its direction, for what follows it
     float health = 1;
@@ -110,6 +124,13 @@ public:
     virtual void EndFollowing(std::size_t) {}       // the effects that belong to this object
     // The event "Play sound" for this target
     virtual void PlaySound(std::size_t, const LinkEvent&) {}
+    // The volume (0 to 1) or the pitch (in cents) of the sound of this object with the number `slot`; 0 if there is none
+    virtual float SoundValue(std::size_t, int /*slot*/, bool /*isPitch*/) { return 0; }
+    virtual void SetSound(std::size_t, int /*slot*/, bool /*isPitch*/, float) {}
+    virtual void PushCreature(std::size_t, const Vector& /*speed*/) {}
+    // Lightning goes from the hot point `shpn` of one object to `thpn` of the other, or that which begins at `to` ends (without `turnon`).
+    virtual void Lighten(std::size_t /*from*/, std::size_t /*to*/, const LinkEvent&) {}
+    virtual void SetSoundCategory(std::size_t, float /*volume*/) {} // for all sounds of a kind, see SoundInfo::Category
     // The event "Screen flash" for this target
     virtual void StartFlash(std::size_t, const LinkEvent&) {}
     // The events "jatd" and "Damage" of this object: its animation strikes at this moment.
@@ -122,6 +143,7 @@ public:
     virtual void Become(std::size_t, const std::shared_ptr<const LinkedLevel::Type>&) {}
     // `kind`: see HarmKind. False: nothing can hurt him just now.
     virtual bool HurtVexx(std::size_t /*by*/, float /*amount*/, HarmKind) { return false; }
+    virtual void HurtCreature(std::size_t, float /*amount*/) {}
     virtual void Heal(float) {}                   // Vexx
     virtual void ChangeVexx(const std::string& /*mode*/) {} // he shall do this
     // What an object with this radius hits on its way, and how far it comes, from 0 to 1
@@ -158,17 +180,25 @@ public:
     virtual void PlayMovie(std::size_t, const std::string& /*name*/, float /*volume*/) {}
     virtual void UseMemoryCard(std::size_t, const LinkEvent&) {}
     // Puts Vexx somewhere: after a fall, or through a door. `degrees` as for objects: 0 looks towards smaller z.
+    struct Flight {
+      Vector to{};
+      float seconds = 0;
+    };
     struct VexxOrder {
       std::optional<Vector> position; // of his middle
       std::optional<float> degrees;
       std::array<std::optional<float>, 3> speed; // to his right, up, and backwards
+      std::array<std::optional<float>, 3> worldSpeed; // along x, y and z
       bool isHeld = false;                       // he stays where he is, even in the air
+      bool isSeated = false;                     // he is fixed to an object, and only does what links tell him
+      bool passes = false;                       // nothing is solid for him
       Vector push{};                             // a speed that comes to his own, such as from a steam vent
       Vector carry{};                            // it moves him along, but is not his own speed: a conveyor belt
       std::optional<Vector> knock;               // throws him on his back with this speed
       std::optional<float> health;               // 0 kills him
+      std::optional<Flight> flight;              // he flies in an arc to a place
       float lockTime = 0;                        // seconds in which he cannot steer in the air
-      bool IsEmpty() const { return !position && !degrees && !speed[0] && !speed[1] && !speed[2] && !isHeld && !health && push == Vector{} && carry == Vector{} && !knock && lockTime == 0; }
+      bool IsEmpty() const { return !position && !degrees && !speed[0] && !speed[1] && !speed[2] && !worldSpeed[0] && !worldSpeed[1] && !worldSpeed[2] && !isHeld && !isSeated && !passes && !health && push == Vector{} && carry == Vector{} && !knock && !flight && lockTime == 0; }
     };
     virtual void OrderVexx(const VexxOrder&) {}
     // For scenes: the events "Camera", "jmsg" (a text) and "jhud" (bars above and below the picture)
@@ -191,6 +221,11 @@ public:
   // Where the player holds the stick, from -1 to 1. Only objects that have the controller feel it, such as a sundial.
   void SetStick(float right, float forward) { m_stick = {right, forward}; }
   // The part of the day from 0 to 1, if a link has changed it since the last time
+  // Bits of the cause "Level.", besides those that Update sends by itself. Vexx is on his way to another level:
+  static constexpr std::uint32_t kLeaves = 2048, kLeavesThroughRift = 2048 | 8 | 16 | 32;
+  void Leave(std::uint32_t bits, Output& output);
+  // He has come out of a rift. The links hear it with the next Update.
+  void ComeOutOfRift() { m_comesOutOfRift = true; }
   std::optional<float> TakeDay() { return std::exchange(m_newDay, std::nullopt); }
   // Tells all objects, for example that a movie has ended (VideoStream)
   void TellAll(const LinkTrigger& trigger, Output& output);
@@ -214,12 +249,27 @@ public:
   static std::string SavedName(const std::string& file);
   // Takes over what another level has changed, and tells the objects
   void ShareSaved(const SavedValues& values, Output& output);
+  // The shape of a ComplexRegion, such as a lake, is in a file. Until this gives it, nothing is inside.
+  void SetRegionMesh(std::size_t object, std::shared_ptr<const CollisionMesh> mesh);
+  // Tells whether a place is in water. Links ask it for the camera, for example before they end what it looks like under water.
+  void SetWaterTest(std::function<bool(const Vector&)> isWater) { m_isWater = std::move(isWater); }
+  // What something touches, as CActorGroundLinkConditional sees it: 1 the ground, 4 water, 8 only a film of water
+  static std::uint32_t Touches(bool isOnGround, const Vector& place, const std::function<bool(const Vector&)>& isWater);
+  static bool TouchFits(const LinkParameters& values, std::uint32_t touches);
   void SetSaved(const std::string& file, int item, int value); // without telling anybody
   // 1 American, 2 British, 3 French, 4 German, 5 Japanese, 6 Spanish, 7 Italian: game_language_settings.cpp
   int Language() const { return m_language; }
   void SetLanguage(int language) { m_language = language; }
   // What the saved values are in a new game. They must stay where they are.
   void SetFirstValues(const SavedValues* values) { m_firstValues = values; }
+  // What Vexx has made in a level and left there, such as the heart for 100 shards: it lies there again when he comes back (the event
+  // "jlspawn"). The list must stay where it is, and belongs to one level.
+  struct LeftBehind {
+    std::string type;
+    Vector position{}, degrees{};
+    LinkedLevel::OwnValue own;
+  };
+  void SetLeftBehind(std::vector<LeftBehind>* left) { m_leftBehind = left; }
   // What the event "Hist" sets back when Vexx dies; see SavedGames::PassingValues
   void SetPassingValues(const SavedValues* values) { m_passingValues = values; }
   // The animation of an object went on, in seconds. For those in LinkedLevel::Type::links.timed; call it after Update.
@@ -234,6 +284,13 @@ public:
   void MoveCreature(std::size_t object, const Vector& position, const Vector& degrees, float height, bool isHiding, Output& output);
   void SetCreatureMode(std::size_t object, std::string_view mode, Output& output);
   void Tell(std::size_t object, const LinkTrigger& trigger, Output& output);
+  void SetSolid(std::size_t object, bool isSolid, Output& output);
+  struct Rider { // a creature that stands on something
+    std::size_t creature, ground;
+    Vector position;
+  };
+  void SetRiders(std::vector<Rider> riders) { m_riders = std::move(riders); }
+  void TellTouch(std::size_t object, std::size_t creature, Output& output); // a creature touches it
   // A blow of Vexx against the balls that he can kick. It goes from one point to another; each ball feels a `number` once.
   struct BallBlow {
     Vector from{}, to{};
@@ -257,6 +314,7 @@ public:
   void Conceal(std::size_t object, bool isHidden, Output& output); // the events "Hide" and "Unhide"
 
   const State& Get(std::size_t object) const { return m_objects[object].state; }
+  std::size_t HearsFrom() const { return m_hearsFrom; } // the object where a scene listens, or kNone: where Vexx is
   RegionPush PushAt(const Vector& point) const; // wind and currents for Vexx
   std::size_t FingerOf(std::size_t object) const { return m_objects[object].finger; } // to what it points; kNone
   std::size_t SpawnedBy(std::size_t object) const { return m_objects[object].spawned; } // the last one, or kNone
@@ -273,6 +331,7 @@ public:
   static std::set<std::string> FindTextFiles(const LinkedLevel& level);
   // Whether touching the object can do anything
   static bool FeelsTouch(const LinkedLevel::Object& object);
+  static bool FeelsCreatures(const LinkedLevel::Object& object); // when they touch it
 
 private:
   class Host;
@@ -298,6 +357,12 @@ private:
     int point = -1;          // the hot point of the other where they meet
     Vector joint{};          // the point of this one that is there, in its own space
   };
+  struct Rod { // two parts of a machine that meet at a pin, see machine_rods.cpp
+    std::size_t from, to;
+    bool isWheelToRod, isPiston;
+    Vector sourcePin{}, targetPin{}; // where they meet, in the space of each
+    float length = 0;                // from pin to pin; 0: not yet measured
+  };
   struct Motion { // of the events "Move" and "Turn": CMoveBehaviour and CTurnBehaviour
     enum class Kind : std::uint8_t { Position, Start, Follow, SpeedUp }; // Start: where the target was at first
     bool isTurn = false;
@@ -312,6 +377,7 @@ private:
     Vector wanted{};       // SpeedUp: the speed that it gets first,
     float untilWanted = 0; // and when
     bool isStopped = false; // by what it hits
+    float gravity = 0;      // it flies in an arc: the event "Vel."
   };
   struct Object {
     explicit Object(LinkRunner links) : runner(std::move(links)) {}
@@ -321,10 +387,16 @@ private:
     int loop = 1;           // which round of its animation it is
     float timer = 0;        // seconds; 0: it is off
     std::vector<int> counters;
+    std::optional<Vector> walked; // where a creature was in the last step, and
+    float walkSpeed = 0;          // how fast it went, once somebody asks
+    bool faces = false; // it turns to where it moves
+    std::optional<float> faced; // its yaw when FacingSettings turned it last
     float squashed = 1; // the height that MoveCreature gave it
     bool holdsCounters = false;
     std::vector<Change> changes;
     PathFollower follower;
+    std::optional<LevelPath> slidePath; // by its length, see LinkedLevel::PathSlide
+    float slid = 0;                     // metres along it
     std::vector<Drive> drives;
     std::vector<Motion> motions;
     Fixed fixed;
@@ -338,8 +410,9 @@ private:
     std::string givenName;       // of the event that has made it
     std::size_t finger = kNone;  // the one to which it points: the event "Finger"
   };
+  std::function<bool(const Vector&)> m_isWater;
   struct Region {
-    enum class Shape : std::uint8_t { Box, Sphere, Cylinder };
+    enum class Shape : std::uint8_t { Box, Sphere, Cylinder, Mesh };
     std::size_t object;
     Shape shape;
     Matrix inverse = kNoChange;
@@ -347,6 +420,7 @@ private:
     bool isInside = false, hasCamera = false;
     std::vector<std::size_t> added, removed; // in m_regions: parts of it, and holes in it
     bool isPart = false; // of another one, which does everything for it
+    std::shared_ptr<const CollisionMesh> mesh = nullptr; // see SetRegionMesh
   };
 
   struct Ball {
@@ -375,6 +449,7 @@ private:
   // Platforms: see level_platforms.cpp
   Tilting* TiltingOf(std::size_t object); // null if weight does not turn it
   const Tilting* TiltingOf(std::size_t object) const { return const_cast<LevelLinks*>(this)->TiltingOf(object); }
+  void ForEachRider(std::size_t ground, const std::function<void(const Vector& place, float mass)>& act) const; // Vexx, too
   void LandOnTilting(Tilting& one);
   void UpdateTilting(float seconds);
   Platform* PlatformOf(std::size_t object); // null if it does nothing
@@ -403,6 +478,7 @@ private:
     bool isTouched = false;
   };
   void HurtVexx(Harm& harm, float amount);
+  void HurtCreatures(Harm& harm, float amount);
   struct Bounce {
     std::size_t object;
     const BounceSettings* settings;
@@ -418,7 +494,7 @@ private:
   void UpdateSensors();
   Sensor* SensorOf(std::size_t object); // null if it is none
   void UpdateHarms(float seconds);
-  void PushVexx(std::size_t self, const LinkParameters& values);
+  void PushAround(std::size_t self, const LinkParameters& values);
 
   void Handle(std::size_t object, const LinkTrigger& trigger);
   void Handle(std::size_t object, CauseKind kind);
@@ -448,6 +524,8 @@ private:
   void ChangeState(std::size_t object, const State& next); // tells the output what is different
   void SetPlace(std::size_t object);
   void Remove(std::size_t object);
+  void LeaveBehind(std::size_t object);
+  void BringBack();
   void Reset(std::size_t object);
   void SetTimer(std::size_t object, const LinkParameters& parameters);
   void ChangeCounter(std::size_t object, const LinkParameters& parameters);
@@ -473,6 +551,9 @@ private:
   void ChangePath(std::size_t object, const LinkParameters& parameters);
   void PlaceOnPath(std::size_t object);
   void AdvancePath(std::size_t object, float seconds);
+  void Damage(std::size_t self, const LinkEvent& event, std::uint32_t other); // an event of something that is no creature
+  float SpeedOf(std::size_t object) const; // metres a second
+  void Face(std::size_t object, const Vector& movement, float seconds); // see FacingSettings
   void Connect(std::size_t source, std::size_t target, const LinkParameters& parameters);
   void Disconnect(std::size_t source, std::size_t target, const LinkParameters& parameters);
   void Attach(std::size_t source, std::size_t target, const LinkParameters& parameters);
@@ -485,6 +566,8 @@ private:
   std::optional<MachineFormula::Input> ReadInput(std::size_t object, const Drive& drive, int channel) const;
   void WriteOutput(const Drive& drive, float value);
   void StartMotion(std::size_t self, const LinkEvent& event, std::size_t source, std::size_t target);
+  void StartFlight(std::size_t self, const LinkEvent& event, std::size_t source, std::size_t target);
+  std::size_t SelectObject(int which, std::size_t self, std::size_t source, std::size_t target) const;
   Vector FindEnd(const Motion& motion) const; // the point where it moves or looks
   bool AdvanceMotion(std::size_t object, Motion& motion, float seconds); // false: it is over
   Vector PositionOf(std::size_t object) const;
@@ -493,7 +576,13 @@ private:
   void TakePickups();
   float BallRadius(std::size_t object) const;
   void PushBalls();
-  void TurnBall(std::size_t object, float seconds);
+  void SlideAlongPath(std::size_t object, float seconds);
+  void SlideOnWire(std::size_t object, float seconds);
+  void Spin(std::size_t object, const Vector& turn);
+  void AddRod(std::size_t source, std::size_t target, int sourcePoint, int targetPoint, int type);
+  void UpdateRods();
+  void PushRod(const Rod& wheel, Rod& rod);
+  void TurnBall(std::size_t object, const Vector& speed, float seconds);
   bool IsTouched(std::size_t object, const std::vector<LinkedLevel::Ball>& balls) const; // by Vexx
   void AddTouchedBalls();
   bool IsCollected(std::size_t pickup) const;
@@ -554,7 +643,9 @@ private:
   std::vector<Pusher> m_pushers;
   std::vector<Visit> m_visits;
   std::vector<Ball> m_balls;
+  std::vector<Rod> m_rods;
   std::vector<std::size_t> m_pickups, m_touchBalls, m_spares, m_atCamera;
+  std::size_t m_hearsFrom = kNone;
   std::vector<std::size_t> m_soundObjects, m_dayObjects, m_historyObjects, m_buttonObjects, m_usables, m_carriables;
   std::size_t m_burden = kNone; // what Vexx carries
   Buttons m_buttons;
@@ -570,6 +661,7 @@ private:
   std::array<std::size_t, 5> m_fingers{kNone, kNone, kNone, kNone, kNone}; // of the level
   int m_language = 2; // British
   const SavedValues* m_firstValues = nullptr;
+  std::vector<LeftBehind>* m_leftBehind = nullptr;
   const SavedValues* m_passingValues = nullptr;
   SavedValues m_history;
   LevelFog m_fog = m_level.fog;
@@ -578,11 +670,13 @@ private:
   std::array<float, 10> m_calculator{}; // M1 to M10
   std::minstd_rand m_random;
   int m_updates = 0;
+  bool m_comesOutOfRift = false;
   std::array<float, 2> m_stick{};
   std::optional<float> m_newDay;
   float m_day = 0.5f;
   int m_minute = -1; // of the day, at the last update
   std::size_t m_ground = kNone;
+  std::vector<Rider> m_riders;
   Visitor m_vexx; // kNone if he is not there
   bool m_isVexxHidden = false; // by the event "Hide", until something shows him
   // What a link orders can lead to another call from outside before the first one is over: a creature strikes with its
@@ -600,5 +694,9 @@ private:
   };
   Output* m_output = nullptr; // only during a function
 };
+
+// Where the pin of a driven wheel has to go, seen from the wheel, which turns around its Y axis. `start`: the other end of the rod. `pin`: where
+// it is now. `wheels`: from the driving wheel to this one. Nothing: there is no such place.
+std::optional<Vector> PlacePin(const Vector& start, const Vector& pin, float rodLength, bool isParallel, const Vector& wheels);
 
 } // namespace vexxed

@@ -12,7 +12,7 @@
 //   MAXYAWDIFFERENCE  by how many degrees it may be beside him      CAMERAYLOCKED 1  it is as high as the object instead
 //   ADDITIONALRADIUS  above 0: the camera is so far behind him instead of on the circle; MINIMUMRADIUS: at least so far from the middle
 // An object of the kind "CameraPath" is an attractor that moves along its path. A "LineMonitor" tells it how far, see sensors.hpp.
-//   BEHAVIOR  0; the others (it moves by itself, or follows somebody) are not supported, and do nothing
+//   BEHAVIOR  0, or 2: it slides along the path by itself, and keeps 4 to 6 metres from the point where the camera looks. 1 is not used
 // An object of the kind "CameraVector" keeps the camera at the same distance and side of whom it follows: as deep as the object, behind it.
 // For all of them:
 //   PREVENTUSERCAMERACONTROL 0  the player can still turn the camera. Then they let go of it
@@ -81,7 +81,9 @@ private:
     bool pullsTarget = false, isCinematic = false;
     bool isCircle = false;
     bool holdsPlayer = true; // he cannot turn the camera meanwhile
-    std::optional<LevelPath> path{}; // of the length 1
+    std::optional<LevelPath> path{}; // of the length 1, or by distance if it slides
+    bool slides = false;
+    float along = 0; // metres
     float radius = 0, above = 0, mostBeside = 0, behind = 0, leastRadius = 0; // of a circle; `mostBeside`: degrees
     bool staysLevel = false;
     float angle = 0; // where the camera is on it now, around the vertical axis
@@ -107,6 +109,7 @@ private:
   Vector Blend(bool ofTarget, const Vector& usual) const;
   void Switch(Attractor& one, bool isOn, bool& cutsEye, bool& cutsTarget);
   void Circle(Attractor& one, float seconds, const LevelLinks& links, const Shot& usual, const Vector& followed) const;
+  static void Slide(Attractor& one, float seconds, const Vector& lookAt);
   static Vector BehindVexx(const Attractor& one, const Surroundings& around);
   void StepEye(const Vector& wanted);
   void StepTarget(const Vector& wanted);

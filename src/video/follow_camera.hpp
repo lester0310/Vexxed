@@ -69,6 +69,10 @@ public:
   // Goes behind something that looks into this direction (radians, like Vexx::yaw).
   void Start(const Vector& target, float yaw);
 
+  // How the target walks in this step. `slope`: 1 goes up a slope of 45 degrees, -1 goes down one. `rise`: how much higher it is than before.
+  // `pace`: from 0 to 1, how fast it goes. The camera then rises and sinks with it. ManageCamera and UpdateCameraTrackingYCoordinate
+  void Walks(bool isOnGround, float slope = 0, float rise = 0, float pace = 0) { m_isOnGround = isOnGround, m_slope = slope, m_rise = rise, m_pace = pace; }
+
   // One step of the game, a sixtieth of a second. `velocity`: that of the target. `ahead`: only under water or with StayBehind, where
   // it looks. Then the camera stays right behind it, also if it goes up or down.
   // `isAtSurface`: it floats on water, and the camera must stay above that.
@@ -86,7 +90,7 @@ public:
   // platform would drag it to his side, and it would be under the floor of a fast lift.
   void Carry(const Vector& movement);
 
-  // The target has gone through a rift into another level, and the camera follows: `through` leads there. The rift is at `middle`,
+  // The target has gone through a rift into another level, and the camera follows: `through` leads there. The rift is at `middle`, the place of its object,
   // and `front` (length 1) is where the target came out. Walls behind the rift do not stop the camera on its way.
   void GoThrough(const Matrix& through, const Vector& middle, const Vector& front);
 
@@ -125,9 +129,15 @@ private:
   Wishes m_wishes;
   Distances m_distances = kDistances; // now: it goes to the wishes little by little
   float m_margin = 0, m_middle = 1;   // the same; `m_middle`: how high above the target
+  Vector m_shared{};            // from him to the middle between him and what counts as much as he: a heart that he takes
   Vector m_look{}, m_pull{};    // where it would look without kept objects, and what they add
   float m_pullWeight = 0, m_extra = 0; // `m_extra`: how much farther away it is because of them
   std::optional<Rift> m_rift;   // that it still has to go through
+  struct Settling { // on its way to a place beside the rift
+    Vector from, to;
+    float time = 0; // seconds
+  };
+  std::optional<Settling> m_settling;
   Vector m_place{};             // where it would be without walls
   float m_room = kDistance;     // how far from the target the walls let it be
   float m_turnSpeed = 0;
@@ -142,6 +152,10 @@ private:
   float m_lookTime = 0;         // how long it still looks up or down quickly
   Vector m_ahead{};             // looks a little to where the target goes
   float m_lookOffset = 0;
+  bool m_isOnGround = false;    // see Walks
+  float m_slope = 0, m_rise = 0, m_pace = 0;
+  float m_overHim = 0;          // it looks a little over him while he stands or walks
+  float m_drift = 0;            // how much it rises or sinks in each step because of a slope
   std::optional<float> m_higher;
   float m_sinceTurned = 1000;   // how long ago the player last moved it, in seconds
 };

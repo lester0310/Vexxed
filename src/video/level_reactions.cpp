@@ -48,6 +48,12 @@ void LevelReactions::AddSolid(std::size_t object, std::size_t solid, bool isGhos
   m_solidOf[object] = m_solids.size();
   m_solids.push_back({object, solid, isGhost, LevelLinks::FeelsTouch(m_scene.level.objects[object])});
   const LinkedLevel::Object& own = m_scene.level.objects[object];
+  m_solids.back().feelsCreatures = LevelLinks::FeelsCreatures(own);
+  for (const auto& material : m_scene.solids.Meshes()[m_scene.solids.Objects()[solid].mesh].materials)
+    if (material.damage != 0)
+      m_solids.back().hurts |= material.damagees;
+    else if (material.carries[0] != 0 || material.carries[2] != 0)
+      m_solids.back().carries = true;
   constexpr std::uint32_t kCreature = 32 | 64;
   if (own.type && !own.type->creature && (own.type->kinds & kCreature) == 0) {
     const LinkRunner links(&own.links, &own.type->links);
@@ -97,18 +103,61 @@ void LevelReactions::ForEachEvent(const std::function<void(const LinkEvent&)>& u
 }
 
 void LevelReactions::LoadEffects(const ParticleEffects::Files& files) {
+  const auto load = [&](const std::string& file) {
+    const auto [place, isNew] = m_effectNumbers.try_emplace(file, ParticleLibrary::kNone);
+    std::string error;
+    if (isNew && (place->second = m_scene.effects.Load(file, files, error)) == ParticleLibrary::kNone)
+      std::fprintf(stderr, "WARNING: The effect %s is missing: %s\n", file.c_str(), error.c_str());
+  };
   ForEachEvent([&](const LinkEvent& event) {
     // The files do not depend on who starts the effect.
     LinkEvent toItself = event;
     toItself.target = LinkTarget::Object;
     toItself.id = 0;
-    for (const EffectStart& start : MakeEffects(m_scene.level, 0, toItself)) {
-      const auto [place, isNew] = m_effectNumbers.try_emplace(start.file, ParticleLibrary::kNone);
-      std::string error;
-      if (isNew && (place->second = m_scene.effects.Load(start.file, files, error)) == ParticleLibrary::kNone)
-        std::fprintf(stderr, "WARNING: The effect %s is missing: %s\n", start.file.c_str(), error.c_str());
-    }
+    for (const EffectStart& start : MakeEffects(m_scene.level, 0, toItself))
+      load(start.file);
+    if (event.kind == EventKind::Lightning && event.parameters.Integer("turnon") != 0)
+      load(CleanFileName(event.parameters.Text("pfn")));
   });
+}
+
+// CLinkEventLightningStrike::Apply. Creatures make their own, see CreatureThings.
+void LevelReactions::Lighten(std::size_t from, std::size_t to, const LinkEvent& event) {
+  const LinkParameters& parameters = event.parameters;
+  if (parameters.Integer("turnon") == 0)
+    return void(std::erase_if(m_bolts, [&](const Bolt& bolt) { return bolt.from == to; }));
+  const auto effect = m_effectNumbers.find(CleanFileName(parameters.Text("pfn")));
+  if (m_scene.level.objects[from].type->creature || effect == m_effectNumbers.end() || effect->second == ParticleLibrary::kNone)
+    return;
+  LightningSettings settings;
+  settings.wave = static_cast<float>(parameters.Number("sws"));
+  settings.spread = static_cast<float>(parameters.Number("sv"));
+  settings.length = static_cast<float>(parameters.Number("sl"));
+  settings.lengthSpread = static_cast<float>(parameters.Number("slv"));
+  settings.leastSteps = parameters.Integer("mbf");
+  settings.lifetime = parameters.Integer("lt");
+  settings.hasBranches = parameters.Integer("sb") != 0;
+  settings.leastBranchLifetime = parameters.Integer("minsbl");
+  settings.mostBranchLifetime = parameters.Integer("maxsbl");
+  settings.leastBranchPieces = parameters.Integer("minsbns");
+  settings.mostBranchPieces = parameters.Integer("maxsbns");
+  const auto seed = static_cast<std::uint32_t>(from * 31 + m_bolts.size() + 1);
+  m_bolts.push_back({from, to, parameters.Text("shpn"), parameters.Text("thpn"), effect->second, Lightning(settings, seed)});
+}
+
+void LevelReactions::DrawBolts(float passed) {
+  const auto placeOf = [&](std::size_t object, const std::string& point) {
+    const Matrix place = PlaceOfHotPoint(object, point);
+    return Vector{place[0][3], place[1][3], place[2][3]};
+  };
+  std::erase_if(m_bolts, [&](const Bolt& bolt) { return bolt.line.IsOver() || m_links.Get(bolt.from).isRemoved || m_links.Get(bolt.to).isRemoved; });
+  ParticleWorld& world = m_scene.effects.World();
+  for (Bolt& bolt : m_bolts) {
+    bolt.line.Update(placeOf(bolt.from, bolt.fromPoint), placeOf(bolt.to, bolt.toPoint), passed);
+    world.DrawAlong(bolt.effect, bolt.line.Points());
+    for (const auto& branch : bolt.line.Branches())
+      world.DrawAlong(bolt.effect, branch.points);
+  }
 }
 
 std::vector<int> LevelReactions::SoundNumbers() const {
@@ -122,9 +171,12 @@ std::vector<int> LevelReactions::SoundNumbers() const {
   return {numbers.begin(), numbers.end()};
 }
 
-void LevelReactions::UpdateSounds(const Listener& listener) {
+void LevelReactions::UpdateSounds(const Listener& usual) {
   if (!m_sounds)
     return;
+  Listener listener = usual;
+  if (const std::size_t object = m_links.HearsFrom(); object != LevelLinks::kNone && object != m_visitor.object)
+    listener.position = m_links.Get(object).position;
   m_sounds->SetLanguage(m_links.Language()); // a menu can change it
   for (auto& [number, place] : m_soundingParticles)
     place = m_scene.effects.World().PlaceOf(number & ~kParticle).value_or(place);
@@ -305,6 +357,40 @@ void LevelReactions::Feel(const ObjectBlow& strike) {
   }
 }
 
+void LevelReactions::SetRiders(std::vector<LevelLinks::Rider> riders) {
+  for (LevelLinks::Rider& rider : riders) {
+    const auto solid = std::find_if(m_solids.begin(), m_solids.end(), [&](const Solid& one) { return one.solid == rider.ground; });
+    rider.ground = solid == m_solids.end() ? kNone : solid->object;
+  }
+  std::erase_if(riders, [](const LevelLinks::Rider& rider) { return rider.ground == kNone; });
+  m_links.SetRiders(std::move(riders));
+}
+
+// The original tells it again with each step in which one moves into the other. Here a creature must let go first, or the thing must stop
+// being solid for a while, as blades do.
+void LevelReactions::TouchByCreature(std::size_t creature, const Vector& middle, float radius, float passed) {
+  constexpr std::uint32_t kCreature = 32;
+  for (const Solid& solid : m_solids)
+    if ((solid.hurts & kCreature) != 0 && m_links.Get(solid.object).IsSolid() && m_links.Get(creature).IsSolid())
+      if (const auto hit = m_scene.solids.TouchObject(solid.solid, middle, {0, -0.05f, 0}, radius); hit && hit->material && hit->material->Hurts(kCreature))
+        HurtCreature(creature, hit->material->damage * passed);
+  for (std::size_t i = 0; i < m_solids.size(); ++i) {
+    if (!m_solids[i].feelsCreatures || m_solids[i].object == creature)
+      continue;
+    const auto& state = m_links.Get(m_solids[i].object);
+    const bool touches = (m_solids[i].isGhost ? state.IsActive() : state.IsSolid()) && m_links.Get(creature).IsSolid() &&
+                         m_scene.solids.Overlaps(m_solids[i].solid, middle, radius);
+    auto& known = m_solids[i].creatures;
+    const auto found = std::find(known.begin(), known.end(), creature);
+    if (!touches && found != known.end())
+      known.erase(found);
+    if (!touches || found != known.end())
+      continue;
+    known.push_back(creature);
+    m_links.TellTouch(m_solids[i].object, creature, *this);
+  }
+}
+
 // What the body of Vexx touches: he consists of three balls, and pushes against the ground and against what is in front of
 // him. Only objects with links for this are asked.
 void LevelReactions::FindTouches(const vexxed::Vexx& vexx, LevelLinks::Visitor& visitor) const {
@@ -313,7 +399,9 @@ void LevelReactions::FindTouches(const vexxed::Vexx& vexx, LevelLinks::Visitor& 
   visitor.isOnGround = vexx.onGround;
   const Vector ways[] = {{0, -kReach, 0}, vexx.Forward() * kReach, {0, kReach, 0}, Direction(vexx.velocity, {}) * kReach};
   for (const Solid& solid : m_solids) {
-    if (!(solid.feelsTouch || solid.hasMoved) || !m_links.Get(solid.object).IsSolid()) // also ghosts are only there while their collision is on
+    constexpr std::uint32_t kVexx = 8;
+    const bool mayBurn = (solid.hurts & kVexx) != 0 && !solid.isGhost;
+    if (!(solid.feelsTouch || solid.hasMoved || mayBurn || solid.carries) || !m_links.Get(solid.object).IsSolid()) // also ghosts are only there while their collision is on
       continue;
     const auto& box = m_scene.solids.Objects()[solid.solid];
     bool isNear = true;
@@ -327,10 +415,20 @@ void LevelReactions::FindTouches(const vexxed::Vexx& vexx, LevelLinks::Visitor& 
     std::optional<Hit> hit = touch(kBalls[0], ways[0]);
     if (hit && vexx.onGround && !solid.isGhost && hit->normal[1] > 0.5f)
       visitor.ground = solid.object;
+    const auto burn = [&](const std::optional<Hit>& by) {
+      if (mayBurn && by && by->material && by->material->Hurts(kVexx))
+        visitor.burning = {solid.object, by->material->damage, static_cast<HarmKind>(std::clamp(by->material->damageKind, 0, static_cast<int>(HarmKind::Shock)))};
+    };
+    burn(hit);
+    if (hit && solid.carries && hit->material && Length(hit->material->carries) > 0)
+      visitor.belt = {solid.object, {hit->material->carries[0], 0, hit->material->carries[2]}};
     for (const float height : kBalls)
       for (const Vector& way : ways)
-        if (!hit)
-          hit = touch(height, way);
+        if (!hit || (mayBurn && !visitor.burning)) {
+          const auto next = touch(height, way);
+          burn(next);
+          hit = hit ? hit : next;
+        }
     if (hit && solid.feelsTouch)
       visitor.touches.push_back({solid.object, hit->types});
   }
@@ -352,7 +450,7 @@ void LevelReactions::Update(float passed, const Vexx* vexx, float day) {
     m_visitor.eyeDegrees = DegreesOf(vexx->eye);
     m_visitor.health = vexx->body.health;
     m_visitor.canTake = vexx->body.health > 0;
-    m_visitor.mode = ModeName(vexx->body.action);
+    m_visitor.mode = vexx->body.SeatMode().empty() ? ModeName(vexx->body.action) : vexx->body.SeatMode();
     m_vexxCharacter = vexx->character;
     m_vexxBones = vexx->bones;
     FindTouches(vexx->body, m_visitor);
@@ -370,6 +468,7 @@ void LevelReactions::Update(float passed, const Vexx* vexx, float day) {
   for (const Effect& effect : m_effects)
     if (effect.isMoving)
       world.Move(effect.handle, PlaceOf(effect.start));
+  DrawBolts(passed);
   m_vexxCharacter = nullptr;
   m_vexxBones = nullptr;
 }
@@ -538,6 +637,10 @@ Matrix LevelReactions::PlaceOfHotPoint(std::size_t object, std::string_view name
 }
 
 Matrix LevelReactions::PlaceOf(const EffectStart& start) const {
+  if (start.isAtSource && start.source < m_scene.level.objects.size()) {
+    const LevelLinks::State& source = m_links.Get(start.source);
+    return PlaceObject(source.position, source.degrees, {source.scale[2], source.scale[2], source.scale[2]});
+  }
   const Matrix object = PlaceOf(start.target);
   if (start.hotPoint < 0)
     return PlaceEffect(start, object, nullptr);
@@ -545,11 +648,17 @@ Matrix LevelReactions::PlaceOf(const EffectStart& start) const {
   return PlaceEffect(start, object, &point);
 }
 
+Vector LevelReactions::VelocityOf(std::size_t object) {
+  return object == m_visitor.object ? m_visitor.velocity : object < m_scene.level.objects.size() ? m_links.Get(object).speed : Vector{};
+}
+
 void LevelReactions::StartEffect(const EffectStart& start) {
   const auto number = m_effectNumbers.find(start.file);
   if (number == m_effectNumbers.end() || number->second == ParticleLibrary::kNone)
     return;
   const auto handle = m_scene.effects.Start(number->second, PlaceOf(start), start.MustMove(), {}, start.target);
+  if (start.takesSpeed)
+    m_scene.effects.World().Push(handle, VelocityOf(start.target));
   if (start.atEnd == EffectStart::AtEnd::Nothing) // it never belongs to the object
     return;
   const bool isVexx = start.target == m_visitor.object;

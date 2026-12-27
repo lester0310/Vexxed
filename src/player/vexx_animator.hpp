@@ -8,6 +8,7 @@
 #include "player/vexx_settings.hpp"
 
 #include <array>
+#include <string_view>
 #include <vector>
 
 namespace vexxed {
@@ -47,7 +48,9 @@ private:
   std::size_t m_lastFoot = kNoFoot;         // the sound of the last step
   static constexpr std::size_t kNoFoot = ~std::size_t{0};
   std::array<float, 2> m_hold{};            // how much of the way his hands are where they hold on, from 0 to 1
-  float m_blendTime = 0, m_blended = 0;     // how long the change takes, and how much of it is over
+  std::string_view m_mode;                  // of the animation, as the game files name it
+  Transition m_transition;                  // from the last animation to this one
+  float m_blended = 0;                      // how many seconds of the change are over
 };
 
 // Finds out how his animations move him at a ledge and on a wall that he climbs.

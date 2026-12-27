@@ -48,6 +48,7 @@ int main() {
   const auto add = [&](const std::shared_ptr<const LinkedLevel::Type>& type, float x, float length) {
     LinkedLevel::Object object;
     object.type = type;
+    object.region.types = 4;
     object.place = PlaceObject({x, 5, 7}, {0, 30, 0}, {1, length, 1});
     level.objects.push_back(object);
   };
@@ -64,6 +65,7 @@ int main() {
   reads = 0;
   const auto poles = FindPoles(level, read);
   CHECK(poles.size() == 2 && reads == 3); // each type once
+  CHECK(!poles.empty() && poles[0].types == 4);
   if (poles.size() == 2) {
     CHECK(poles[0].middle[0] == 2 && poles[0].middle[1] == 5 && poles[0].middle[2] == 7 && std::fabs(poles[0].half - 3) < 0.001f);
     CHECK(poles[1].middle[0] == 4 && std::fabs(poles[1].half - 4.5f) < 0.001f);

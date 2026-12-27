@@ -30,13 +30,6 @@ public:
     bool isThrown = false; // out of a player: nobody can take it before it has touched the ground
     bool rests = false;
   };
-  // What a player does with his claws and feet
-  struct Fighter {
-    Vexx::Action action = Vexx::Action::Idle;
-    float time = 0;      // since it began
-    int attack = 0;      // its number
-    int struckBy = 0;    // the number of the last blow that he has felt
-  };
   enum class Button { Jump, LongJump, Crouch, Attack, Kick };
   struct Press { // of a button; the next one waits until this time is over
     Button button;
@@ -44,7 +37,7 @@ public:
     float time = 0;
     bool isDone = false;
   };
-  struct Shadow : MiniGame::Shadow, Fighter {
+  struct Shadow : MiniGame::Shadow {
     Vector home{};                         // above it he comes back
     std::size_t ring = kNone;              // the object of the nearest one that no other shadow wants
     Vector goal{};
@@ -53,19 +46,12 @@ public:
     std::vector<Press> presses{};
     bool fightsVexx = false;
   };
-  struct Knock { // Vexx is struck
-    Vector source{};
-    std::optional<Vector> thrown{};
-  };
-
   // Nothing if the level is no such game. `rounds`: that he has played before. `level` must stay as it is.
   static std::optional<RingGame> Find(const LinkedLevel& level, int rounds, std::uint32_t seed = 1);
 
   // `vexx`: the player
   void Update(const VexxSettings& settings, const Level& level, const Vexx& vexx, float seconds);
-  void Strike(const Blow& blow) { m_blows.push_back(blow); } // of Vexx, for the next Update
 
-  std::optional<Knock> TakeKnock() { return std::exchange(m_knock, std::nullopt); } // once each
   std::size_t CountShadows() const override { return m_shadows.size(); }
   const Shadow& GetShadow(std::size_t number) const override { return m_shadows[number]; }
   const std::vector<Shadow>& Shadows() const { return m_shadows; }
@@ -77,21 +63,17 @@ private:
     float radius = 0, half = 0;
     bool Contains(const Vector& point) const;
   };
-  enum class Outcome { Both, Defended, Works }; // of a blow: both are struck, or only the one who strikes, or the other one
 
   float Random(float low, float high) { return std::uniform_real_distribution<float>(low, high)(m_random); }
   bool HappensWith(int percent) { return std::uniform_int_distribution<int>(0, 99)(m_random) < percent; }
   static bool IsOut(const Vector& position) { return position[1] <= -1; }
   bool IsRingOut(const Vector& position) const;
-  static void Follow(Fighter& fighter, const Vexx& body, int& attacks);
   void AddRing(const Level& level, const Ring& ring);
   void DropRing(const Level& level);
   void MoveRing(const Level& level, Ring& ring) const;
   void UpdateRings(const Level& level, const Vexx& vexx);
   void FindRings();
   void Scatter(const Level& level, Player& player, const Vector& position, AttackKind kind);
-  static Outcome Compare(const Fighter& struck, const Fighter& attacker);
-  Vector Throw(const Vexx& attacker, Vexx::Action attack) const; // the speed that it gives
   void StrikeShadow(const VexxSettings& settings, const Level& level, Shadow& shadow, const Vexx& vexx, const Blow& blow);
   void StrikeVexx(const VexxSettings& settings, const Level& level, Shadow& shadow, const Vexx& vexx);
   void Think(Shadow& shadow, const Vexx& vexx);
@@ -106,7 +88,6 @@ private:
   float m_nearest = 1, m_farthest = 7;           // from the middle, where rings fall
   int m_fewest = 5, m_wave = 20;
   float m_ringSpeed = 2.5f, m_ringSpeedRange = 3;
-  float m_knockUp = 40, m_uppercutKnock = 0.5f, m_slashKnock = 5;
 
   const WayPoints* m_ways = nullptr;
   Vector m_middle{}; // rings come from here
@@ -116,10 +97,7 @@ private:
   std::optional<Vector> m_start; // of Vexx; he comes back above it
   std::vector<Ring> m_rings;
   std::vector<Shadow> m_shadows;
-  Fighter m_fighter; // Vexx
-  std::vector<Blow> m_blows;
   int m_attacks = 0; // of the shadows
-  std::optional<Knock> m_knock;
   std::minstd_rand m_random;
 };
 

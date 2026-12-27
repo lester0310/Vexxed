@@ -26,6 +26,7 @@
 #include "game/key_lock.hpp"
 #include "game/platform.hpp"
 #include "game/region_push.hpp"
+#include "game/facing.hpp"
 #include "game/tilting.hpp"
 #include "game/rope_bridge.hpp"
 #include "game/level_lights.hpp"
@@ -89,6 +90,7 @@ struct LinkedLevel {
     float fallRadius = 0; // 0: it is no such thing
     // Of what an event makes and moves: the size of the ball that hits the world. 0: it goes through everything.
     float hitRadius = 0;
+    float flyRadius = 0;  // the same for an object of the level, which flies once a link gives it a speed, such as the ball of the Breakout game
     bool goesOn = false;  // it hears of what it hits, but nothing stops it
     float elasticity = 1; // this part of its speed it keeps when it hits something
     float friction = 0;
@@ -105,6 +107,16 @@ struct LinkedLevel {
     std::optional<TextPart> referee;  // the same for that of the small game with rings, see ring_game.hpp
     Vector middle{}, size{};          // of the box around its model
   };
+  // It is not carried along its path: it falls and bounces on the ground, and only its way over the ground follows the path (SlidesOnPath
+  // with FreePathY). The two burning boulders in Timberdale do this. Without FreePathY it stays on the path like a bead on a wire: the rings of
+  // the bouncers there, which jump up when Vexx is thrown and fall back.
+  struct PathSlide {
+    std::uint32_t pathId = 0; // 0: it does not
+    float push = 0;           // metres per second
+    bool warpsBack = false;   // from the end to the start
+    bool isWire = false;
+    float gravity = 0;        // only for a wire, of the usual one
+  };
   struct Object {
     std::uint32_t id = 0; // that links use for it; 0: none
     std::string name;
@@ -116,6 +128,7 @@ struct LinkedLevel {
     RegionSettings region{}; // only for regions
     PlatformSettings platform{};
     TiltSettings tilt{};
+    FacingSettings facing{};
     std::optional<RopeSettings> rope = {}; // of a "Spring Manager"
     HarmSettings harm{};
     BounceSettings bounce{};
@@ -126,6 +139,7 @@ struct LinkedLevel {
     float heldFor = 0;   // seconds that it does not move at first; below 0 until something releases it
     bool isRendered = true, isSolid = true; // these settings; not whether it has a model or a shape
     bool isUpdated = true; // else it stands still until a link sets this
+    bool spinsOnOwnAxes = false; // RelRot
     bool crushes = false; // Vexx, if it moves against him and he cannot get out of its way
     bool isOn = true; // else it waits until something turns it on: a region then tells nobody who is inside
     float opacity = 1;
@@ -143,6 +157,7 @@ struct LinkedLevel {
     int group = 0; // that the event "Group." shows and hides together; 0: none
     SensorSettings sensor{};
     std::uint32_t pathId = 0; // of the path that it follows from the start; 0: none
+    PathSlide slide = {};
     OwnValue own = {};
     bool isSpare = false; // it is not there until the event "SpawnActor" or a generator needs one of its type
     std::shared_ptr<const Type> spareType = {}; // what it was at first, if it is a spare: the night can change `type`
@@ -202,6 +217,8 @@ struct EffectStart {
   bool usesOffset = false;
   std::array<float, 3> offset{}, degrees{};
   AtEnd atEnd = AtEnd::Remove;
+  bool isAtSource = false;   // MimmicSource: it belongs to the target, but it is placed as the source is, with its size along z
+  bool takesSpeed = false;   // it begins with the speed of its object
   bool endsWithMode = false; // removed when the target does something else
   bool atContact = false;    // at the point of a collision; the target does not matter then
 

@@ -87,6 +87,7 @@ bool ReadMaterials(const Part& part, CollisionMesh& mesh) {
         !words.IsNext("=") || words.Next() != Kind::kString || !words.IsNext("{"))
       return false;
     CollisionMesh::Material material;
+    float bounceKind = 0, bounceAxes = 0; // CBounceBehaviour. All that the game has are of the kind 1 and seen from the object.
     for (;;) {
       if (words.Next() != Kind::kSymbol)
         return false;
@@ -95,17 +96,37 @@ bool ReadMaterials(const Part& part, CollisionMesh& mesh) {
       if (words.word != "*" || words.Next() != Kind::kWord)
         return false;
       const bool isFriction = IsName(words.word, "friction"), isFlags = IsName(words.word, "flags"),
-                 isTypes = IsName(words.word, "types");
+                 isTypes = IsName(words.word, "types"), isDamage = IsName(words.word, "damage"), isDamagees = IsName(words.word, "damagees"),
+                 isDamageKind = IsName(words.word, "dk"), isBounceKind = IsName(words.word, "bouncekind"), isBounceAxes = IsName(words.word, "bouncerelativeto");
+      const std::size_t axis = IsName(words.word, "bouncex") ? 0 : IsName(words.word, "bouncey") ? 1 : IsName(words.word, "bouncez") ? 2 : 3;
       if (!words.IsNext("="))
         return false;
       const Kind value = words.Next();
       if (value != Kind::kWord && value != Kind::kString)
         return false;
       float number = 0;
-      if ((isFriction || isFlags || isTypes) && !ReadNumber(words.word, number))
+      if ((isFriction || isFlags || isTypes || isDamage || isDamagees || isDamageKind || isBounceKind || isBounceAxes || axis < 3) && !ReadNumber(words.word, number))
         return false;
       if (isFriction)
         material.friction = number;
+      if (isBounceKind)
+        bounceKind = number;
+      if (isBounceAxes)
+        bounceAxes = number;
+      if (axis < 3)
+        material.carries[axis] = number;
+      if (isDamage)
+        material.damage = number;
+      if (isDamagees) {
+        if (number < 0 || number > 16777215)
+          return false;
+        material.damagees = static_cast<std::uint32_t>(number);
+      }
+      if (isDamageKind) {
+        if (number < 0 || number > 32)
+          return false;
+        material.damageKind = static_cast<int>(number);
+      }
       if (isFlags) {
         if (number < 0 || number > 65535)
           return false;
@@ -117,6 +138,8 @@ bool ReadMaterials(const Part& part, CollisionMesh& mesh) {
         material.types = static_cast<std::uint32_t>(number);
       }
     }
+    if (bounceKind != 1 || bounceAxes != 1)
+      material.carries = {};
     mesh.materials.push_back(material);
   }
 }

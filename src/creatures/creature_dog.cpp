@@ -83,12 +83,12 @@ void Creature::BarkAtPrey(Context& context) {
   Dog& dog = m_dog;
   const std::size_t goal = m_ways->Nearest(context.prey->position);
   if (!m_ways->IsAt(position, goal)) {
-    if (!dog.isChasing)
-      return TurnToPrey(*context.prey);
-    FollowWay(goal);
-    if (m_mode != CreatureMode::Patrol)
-      Enter(CreatureMode::Patrol, context);
-    return;
+    if (dog.isChasing) {
+      FollowWay(goal);
+      if (m_mode != CreatureMode::Patrol)
+        Enter(CreatureMode::Patrol, context);
+    }
+    return TurnToPrey(*context.prey); // on the way as well
   }
   dog.isInScene = dog.isChasing = false;
   dog.next = dog.last = WayPoints::kNone;

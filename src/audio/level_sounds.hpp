@@ -8,6 +8,7 @@
 #include "sound_player.hpp"
 
 #include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <optional>
 #include <string>
@@ -28,13 +29,22 @@ public:
   // `playsMusic`: events also start music. Otherwise FindLevelMusic does that.
   explicit LevelSounds(SoundPlayer& player, bool playsMusic = false) : m_player(player), m_playsMusic(playsMusic) {}
   void PlayMusic() { m_playsMusic = true; }
+  void SetCategory(std::size_t category, float volume) { m_player.SetLevelVolume(category, volume); }
   void SetLanguage(int language) { m_player.SetLanguage(language); }
+
+  // What the ground is made of on which an object stands (Hit::types), for the sounds of its steps. Empty: it stands on nothing, and these
+  // sounds do not play.
+  using GroundOf = std::function<std::optional<std::uint32_t>(std::size_t object)>;
+  void SetGround(GroundOf groundOf) { m_groundOf = std::move(groundOf); }
 
   // The number of the sound that an event plays; 0: none
   static int NumberOf(const LinkEvent& event);
 
   // An event of the kind PlaySound. `placeOf`: where an object, or one of its hot points, is now
   void Handle(std::size_t object, const LinkEvent& event);
+  // CSounds::GetVolume, GetPitch and ChangeVolume, ChangePitch for a sound of an object with a number
+  float Value(std::size_t object, int slot, bool isPitch);
+  void Set(std::size_t object, int slot, bool isPitch, float value);
   using PlaceOf = std::function<Vector(std::size_t object, const std::string& hotPoint)>;
   // Once a frame, after all events
   void Update(const Listener& listener, const PlaceOf& placeOf);
@@ -68,6 +78,8 @@ private:
     std::optional<float> fadeIn;
     float pitch = 0;
     float volume = 1;
+    int ground = 0;       // from GroundSound
+    std::vector<std::pair<int, int>> conditions; // for its list
     bool hasPlace = false; // that of an owner that is not an object stays the same
     Vector place{};
     SoundPlayer::Playing playing = 0;
@@ -79,6 +91,7 @@ private:
 
   SoundPlayer& m_player;
   bool m_playsMusic;
+  GroundOf m_groundOf;
   std::vector<Heard> m_sounds;
   std::vector<Ended> m_ended;
 };

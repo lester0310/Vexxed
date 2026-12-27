@@ -17,11 +17,12 @@ public:
   struct Level {
     const SolidWorld& solids;
     std::function<bool(std::size_t tile)> isThere;
-    std::function<void(std::size_t tile)> leave; // a shadow leaves it
+    std::function<void(std::size_t tile)> leave; // a shadow leaves it, or somebody touches its side
   };
   struct Footing {
     std::size_t tile = kNone;   // the number of the one below him, in `Tiles`
     std::size_t ground = kNone; // the one on which he stands
+    std::size_t beside = kNone; // the one whose side he touches
   };
   struct Shadow : MiniGame::Shadow, Footing {
     std::size_t goal = kNone, before = kNone; // tiles
@@ -35,6 +36,9 @@ public:
 
   // `vexx`: the player
   void Update(const VexxSettings& settings, const Level& level, const Vexx& vexx, float seconds);
+
+  // All tiles, once, when the round is over: they are there again.
+  std::vector<std::size_t> TakeReturningTiles();
 
   std::size_t CountShadows() const override { return m_shadows.size(); }
   const Shadow& GetShadow(std::size_t number) const override { return m_shadows[number]; }
@@ -53,12 +57,14 @@ private:
   std::size_t FindNearest(const Vector& position, const Level& level) const;
   std::size_t FindNext(const Shadow& shadow, const Level& level, bool& jumps) const;
   void Follow(Player& player, Footing& footing, const Vexx& body);
+  void TouchSides(const Level& level, Footing& footing, const Vexx& body) const;
   std::optional<Vector> Return(const Level& level);
   void Think(Shadow& shadow, const Level& level);
   void JumpTo(Shadow& shadow, std::size_t tile);
   void Step(const VexxSettings& settings, const Level& level, const Vexx& vexx);
 
   std::vector<Tile> m_tiles;
+  bool m_haveReturned = false;
   float m_height = 0; // of the tiles
   Footing m_footing;  // of Vexx
   std::vector<Shadow> m_shadows;

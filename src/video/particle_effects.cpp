@@ -3,6 +3,7 @@
 #include "video/fog.hpp"
 #include "video/material.hpp"
 #include "video/picture.hpp"
+#include "video/picture_effects.hpp"
 
 #include <dolphin/gx.h>
 
@@ -148,7 +149,9 @@ void ParticleEffects::Update(float passed, const Mtx view) {
 }
 
 void ParticleEffects::Draw(const Mtx view, float seconds, bool everything) {
-  const auto& quads = m_world.Quads();
+  const std::span<const Quad> all = m_world.Quads();
+  const auto bending = std::find_if(all.begin(), all.end(), [](const Quad& quad) { return quad.bends; });
+  const auto quads = all.first(static_cast<std::size_t>(bending - all.begin()));
   if (!quads.empty() || (everything && !m_pictures.empty()))
     SetUpParticles(view);
   if (everything) { // each picture and each way of mixing once, without a visible result
@@ -165,9 +168,14 @@ void ParticleEffects::Draw(const Mtx view, float seconds, bool everything) {
     SetBlend(quads[first].blend);
     UseFog(quads[first].blend == Particle::Blend::Normal ? FogUse::Usual : FogUse::Black);
     UseTexture(m_pictures[quads[first].picture], 0, false);
-    DrawQuads(std::span(quads).subspan(first, end - first));
+    DrawQuads(quads.subspan(first, end - first));
   }
   DrawTrails(view, everything);
+  DrawModels(view, seconds, everything);
+  DrawHotAir(all.subspan(quads.size()), view);
+}
+
+void ParticleEffects::DrawModels(const Mtx view, float seconds, bool everything) {
   if (m_models.empty())
     return;
   for (PlacedModel& model : m_models) {
@@ -178,7 +186,45 @@ void ParticleEffects::Draw(const Mtx view, float seconds, bool everything) {
     m_models[model].places.push_back(place);
     m_models[model].opacities.push_back(opacity);
   }
-  DrawModels(m_models, {}, view, seconds, everything);
+  vexxed::DrawModels(m_models, {}, view, seconds, everything);
+}
+
+void ParticleEffects::DrawHotAir(std::span<const Quad> quads, const Mtx view) {
+  if (quads.empty())
+    return;
+  std::vector<const ReadablePicture*> pictures;
+  for (const Quad& quad : quads)
+    pictures.push_back(&m_readable.try_emplace(quad.picture, m_pictures[quad.picture]).first->second);
+  std::array<f32, 7> before; // the kind of the projection, then its numbers
+  GXGetProjectionv(before.data());
+  HotAir::Projection projection;
+  std::copy_n(before.begin() + 1, projection.size(), projection.begin());
+  Matrix camera;
+  for (std::size_t row = 0; row < 3; ++row)
+    std::copy_n(view[row], 4, camera[row].data());
+  const auto grids = HotAir::Bend(quads, pictures, camera, projection);
+  if (grids.empty())
+    return;
+
+  UseFinishedPicture({1, 1, 1}, 255); // the fog is in it already
+  UseFog(FogUse::None);
+  const Mtx44 same = {{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}, {0, 0, 0, 1}};
+  GXSetProjection(same, GX_ORTHOGRAPHIC);
+  GXSetBlendMode(GX_BM_NONE, GX_BL_ONE, GX_BL_ZERO, GX_LO_CLEAR);
+  GXSetZMode(GX_TRUE, GX_LEQUAL, GX_FALSE);
+  constexpr std::size_t kSide = HotAir::kCells + 1;
+  for (const HotAir::Grid& grid : grids) {
+    GXBegin(GX_QUADS, GX_VTXFMT0, HotAir::kCells * HotAir::kCells * 4);
+    for (std::size_t i = 0; i < HotAir::kCells * HotAir::kCells; ++i) {
+      const std::size_t first = i / HotAir::kCells * kSide + i % HotAir::kCells;
+      for (const std::size_t at : {first, first + 1, first + kSide + 1, first + kSide}) {
+        GXPosition3f32(grid[at].x, grid[at].y, grid[at].depth);
+        GXTexCoord2f32(grid[at].right, grid[at].down);
+      }
+    }
+    GXEnd();
+  }
+  GXSetProjectionv(before.data());
 }
 
 void ParticleEffects::DrawTrails(const Mtx view, bool everything) {

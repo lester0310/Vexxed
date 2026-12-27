@@ -82,6 +82,7 @@ public:
       Restarts,  // the fight of the first Sumo, because Vexx has died
       Summons, // Yabu, a creature of the type `name`: at `push`, and it looks along `amount`
       Becomes, // Yabu, the monster: at `push`
+      Calls,   // Vexx runs to the middle of the ring by himself, and looks to `push`
       Raises, Topples, // Yabu, the pillar number `amount`; or Vexx has struck his fire at it
       Bursts,  // his ball of fire
       Spits,   // the monster, fire, which will be at `push` very soon
@@ -160,10 +161,15 @@ public:
   Vector velocity{}; // when it was pushed, or falls; not from walking
   float health = 1;
   float pitch = 0; // radians, up
+  float lean = 0;  // radians, to the side: only a Snicker
   bool isPaired = false; // a Blast Bug, with another one, which is here:
   Vector partner{};
   float height = 1;  // less than 1 while it is squashed
   bool onGround = false;
+  std::uint32_t groundTypes = 0; // what the ground is made of on which it stands, or stood last: Hit::types
+
+  // Moves it with the platform on which it stands, and returns the way.
+  Vector RideGround(const SolidWorld& world);
 
   CreatureMode Mode() const { return m_mode; }
   // While a Sliph bites, its neck bends up or down to the place where Vexx was.
@@ -173,7 +179,7 @@ public:
   };
   static constexpr std::size_t kNeckBone = 5;
   std::optional<NeckBend> Neck() const;
-  // The head of a Goo Beast or of Rex looks at Vexx, and that of a Shark to where it swims.
+  // The head of a Goo Beast, of Rex or of the monster looks at Vexx, and that of a Shark to where it swims.
   struct HeadTurn {
     std::size_t bone;
     Vector to;
@@ -187,6 +193,8 @@ public:
   int StunCount() const { return m_stunCount; } // blows of Vexx since it could last do what it wants
   bool IsHarmless() const { return m_mode == CreatureMode::Die || m_isGone; }
   bool IsGhost() const;
+  std::optional<std::size_t> Ground() const { return onGround && m_ground ? std::optional(m_ground->object) : std::nullopt; } // its number in the solid world
+  bool Leans() const { return m_settings->species == Species::Snicker; }
   bool Pitches() const { return m_settings->species == Species::Flopper || m_settings->swims; }
   bool IsSeizing() const; // he hangs at its hot point "Mouth"
   float ModeTime() const { return m_modeTime; }
@@ -247,6 +255,8 @@ private:
 
   void FollowWay();
   void Turn();
+  bool GoesAhead() const;
+  bool MustTurnFirst(const Vector& way) const;
   Vector Walk(float before) const; // how far its animation and its own speed carry it
   void Move(Context& context, const Vector& walk);
   void Fall(const SolidWorld& world, float wanted);
@@ -273,6 +283,7 @@ private:
   Vector StayInWater(const SolidWorld& world, Vector movement) const;
   bool AdvanceDog(Context& context); // creature_dog.cpp
   void TurnToPrey(const Prey& prey);
+  bool LeapsAtPrey() const; // Shadow Creeps and wraiths
   void FollowWay(std::size_t goal);
   void BarkAtPrey(Context& context);
   void JumpAtPrey(Context& context);
@@ -355,6 +366,7 @@ private:
   bool AdvanceModdax(Context& context);
   bool AdvanceGooBeast(Context& context);
   bool AdvanceSmallGoo(Context& context);
+  bool AdvanceFlymbee(Context& context);
   bool AdvanceGuard(Context& context);
   void RestGuard(Context& context);
   bool AdvanceCreep(Context& context);  // ShadowCreep and ShadowWraith
@@ -478,6 +490,9 @@ private:
   bool m_isAwake = false; // the last form of Yabu
   Servant m_servant;
   float m_age = 0; // seconds, of a small Goo Beast
+  const CreatureSettings::Clip* m_flight = nullptr; // of `approaching`
+  float m_flightTime = 0;
+  bool m_circlesShortly = false; // see CreatureSettings::circlesFor
   Ring m_ring;
   Wrestler m_sumo;
   Roller m_roller;
@@ -494,6 +509,12 @@ private:
   float m_left = -1;         // seconds of the mode; below 0: until its animation ends
   bool m_isOver = false;     // one of both
 
+  struct Standing {
+    std::size_t object;
+    Matrix place, inverse; // when it stood there last
+  };
+  std::optional<Standing> m_ground;
+
   Vector m_home;
   std::optional<Vector> m_aim; // where it wants to go, or looks
   float m_excitement = 0;      // from 0 to 1, since it saw Vexx
@@ -508,6 +529,8 @@ private:
   float m_lost = 0;            // how long it has been too far from home
   float m_heldOn = 0;          // after its time in the combo of Vexx
   int m_stunCount = 0;
+  int m_circles = 0;          // of a Flymbee: how often it has gone around Vexx one after the other
+  bool m_attacksNext = false; // then it attacks at once
   int m_attacks = 0, m_taunts = 0; // since it last had nothing to do
   int m_lastBlow = -1;
   std::vector<Vector> m_parts;
@@ -518,6 +541,7 @@ private:
   float m_heldFor = -1; // seconds; less than 0: it does not hold him
   bool m_isTired = false;
   bool m_isHidden = false;
+  bool m_looksAway = false;    // a creep that has hit him does not turn to him until it has hidden
   bool m_isLeaping = false;    // through the air, from its own strength: its animation does not carry it
   int m_tool = 0;
   int m_seenAttack = 0;

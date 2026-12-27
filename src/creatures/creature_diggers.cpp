@@ -121,6 +121,8 @@ std::optional<Creature::HeadTurn> Creature::HeadAim(const Vector& prey) const {
     return HeadTurn{9, prey, 50 * kRadians, 60 * kRadians, 0};
   if (m_settings->species == Species::Shark && m_aim)
     return HeadTurn{13, *m_aim, 10 * kRadians, 35 * kRadians, 2};
+  if (IsMonster())
+    return HeadTurn{6, prey, 20 * kRadians, 60 * kRadians, 2};
   // CRex::Update: only in the animations with the flag 8, and not when he runs right beside him
   const bool looks = m_mode == CreatureMode::Patrol || m_mode == CreatureMode::Growl || (m_mode == CreatureMode::Run && Length(Flat(prey - position)) >= std::sqrt(7.0f));
   if (m_settings->species == Species::Rex && looks)

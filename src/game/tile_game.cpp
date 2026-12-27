@@ -1,10 +1,12 @@
 #include "tile_game.hpp"
 
 #include "files/matrix.hpp"
+#include "player/vexx_body.hpp"
 
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <utility>
 
 namespace vexxed {
 
@@ -176,6 +178,20 @@ void TileGame::Follow(Player& player, Footing& footing, const Vexx& body) {
   footing.ground = ground;
 }
 
+// CFallAwayPlatform::HandleCollisionFromActor: whoever falls past a tile and touches its side takes it with him, without a point.
+void TileGame::TouchSides(const Level& level, Footing& footing, const Vexx& body) const {
+  constexpr float kReach = 1 + vexx_body::kRadius + 0.02f, kLevel = 0.3f;
+  const auto touches = [&](const Tile& tile) {
+    const Vector way = body.position - tile.position;
+    return std::fabs(way[0]) < kReach && std::fabs(way[2]) < kReach && std::fabs(way[1]) < kLevel && level.isThere(tile.object);
+  };
+  const auto found = std::find_if(m_tiles.begin(), m_tiles.end(), touches);
+  const std::size_t now = found == m_tiles.end() ? kNone : static_cast<std::size_t>(found - m_tiles.begin());
+  if (now != kNone && now != footing.beside)
+    level.leave(found->object);
+  footing.beside = now;
+}
+
 // Above a tile that nobody uses. Nothing if there is none now
 std::optional<Vector> TileGame::Return(const Level& level) {
   const auto found = std::find_if(m_tiles.begin(), m_tiles.end(), [&](const Tile& tile) { return tile.users == 0 && level.isThere(tile.object); });
@@ -189,10 +205,26 @@ void TileGame::Step(const VexxSettings& settings, const Level& level, const Vexx
   for (Tile& tile : m_tiles)
     tile.users = 0;
   Follow(m_vexx, m_footing, vexx);
+  TouchSides(level, m_footing, vexx);
+  for (Shadow& shadow : m_shadows)
+    TouchSides(level, shadow, shadow.body);
   for (Shadow& shadow : m_shadows)
     if (const std::size_t before = shadow.ground; Follow(shadow, shadow, shadow.body), before != kNone && shadow.ground != before && ShowsPoints())
       level.leave(m_tiles[before].object);
   AdvanceRound();
+
+  int unused = 0; // the shadows never strike here
+  MiniGame::Follow(m_fighter, vexx, unused);
+  for (Shadow& shadow : m_shadows)
+    MiniGame::Follow(shadow, shadow.body, unused);
+  for (const Blow& blow : m_blows)
+    for (Shadow& shadow : m_shadows)
+      if (ShowsPoints() && Feels(shadow, blow) && Answer(settings, shadow, vexx)) { // he forgets where he wanted to go
+        shadow.goal = shadow.before = kNone;
+        shadow.speed = shadow.jumping = 0;
+        shadow.waiting = -1;
+      }
+  m_blows.clear();
 
   const auto wait = [&](Player& player, Footing& footing, const Vector& position) -> std::optional<Vector> {
     const auto place = ComesBack(player, IsOut(position)) ? Return(level) : std::nullopt;
@@ -226,6 +258,14 @@ void TileGame::Step(const VexxSettings& settings, const Level& level, const Vexx
     const float yaw = shadow.goal != kNone ? YawTo(shadow.body.position, m_tiles[shadow.goal].position) : shadow.body.yaw;
     shadow.body.Step(settings, level.solids, controls, yaw);
   }
+}
+
+std::vector<std::size_t> TileGame::TakeReturningTiles() {
+  std::vector<std::size_t> objects;
+  if (IsOver() && !std::exchange(m_haveReturned, true))
+    for (const Tile& tile : m_tiles)
+      objects.push_back(tile.object);
+  return objects;
 }
 
 void TileGame::Update(const VexxSettings& settings, const Level& level, const Vexx& vexx, float seconds) {

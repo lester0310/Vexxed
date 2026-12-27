@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstdio>
 #include <memory>
+#include <map>
 #include <optional>
 #include <string>
 #include <utility>
@@ -28,9 +29,16 @@ struct Log : LevelLinks::Output {
   std::size_t floorObject = LevelLinks::kNone;
   void PlaySound(std::size_t object, const LinkEvent&) override { sounds.push_back(object); }
   int hurts = 0;
-  bool HurtVexx(std::size_t, float, HarmKind) override { ++hurts; return true; }
+  HarmKind lastKind = HarmKind::Usual;
+  std::vector<std::size_t> hurtCreatures;
+  bool HurtVexx(std::size_t, float, HarmKind kind) override { ++hurts; lastKind = kind; return true; }
+  std::map<std::size_t, Vector> pushes;
+  void PushCreature(std::size_t object, const Vector& speed) override { pushes[object] = speed; }
+  void HurtCreature(std::size_t object, float) override { hurtCreatures.push_back(object); }
   void Heal(float health) override { healed += health; }
   void ChangeVexx(const std::string& mode) override { modes.push_back(mode); }
+  VexxOrder order;
+  void OrderVexx(const VexxOrder& now) override { order = now; }
   std::optional<Bump> FindBump(std::size_t, const Vector& from, const Vector& way, float radius) override {
     if (from[1] + way[1] - radius > floor)
       return std::nullopt;
@@ -274,6 +282,34 @@ static void TestSpares() {
   scene.links->Spawn("data\\nothing.atr", {8, 0, 0}, scene.log); // nothing happens
 }
 
+// The heart for 100 shards: he leaves it there, and it is there again at his next visit, until he takes it.
+static void TestLeftBehind() {
+  std::vector<LevelLinks::LeftBehind> left;
+  const auto visit = [&](bool makes, int saved) {
+    Scene scene;
+    const TextPart spawn = Event("SpawnActor", {Words("actor", "$\\Data\\Actors\\Shard.atr"), Value("offsety", 2), Value("rkind", 1)});
+    const TextPart name = Event("Hist", {Value("es", 7), Words("hstf", "$\\Data\\History\\Hearts.hst"), Value("itm", 10), Value("fnc", 13)});
+    scene.Add({LinkOf(Cause("Name", {Words("name", "more")}), {spawn, name, Event("jlspawn", {Value("es", 7)})})}, {5, 1, 0}, 0);
+    scene.Add({}, {0, 0, 0}, LinkedLevel::kPickup, kShard).isSpare = true;
+    scene.Start();
+    scene.links->SetLeftBehind(&left);
+    scene.links->SetSaved("data\\history\\hearts.hst", 10, saved);
+    scene.Step();
+    if (makes) {
+      CHECK(scene.links->Get(3).isRemoved);
+      LinkTrigger more;
+      more.kind = CauseKind::Name;
+      more.name = "more";
+      scene.links->Tell(2, more, scene.log);
+    }
+    return std::pair(!scene.links->Get(3).isRemoved, scene.links->Get(3).position);
+  };
+  visit(true, 0);
+  CHECK(left.size() == 1 && left[0].own.item == 10);
+  CHECK(visit(false, 0) == std::pair(true, Vector{5, 3, 0}));
+  CHECK(!visit(false, 1).first);
+}
+
 // A boulder that an event makes hurts Vexx, and a region below waits for the name that the event gave it.
 static void TestBoulder() {
   static const char kBoulder[] = "data\\actors\\boulder.atr";
@@ -326,6 +362,68 @@ static void TestTrackingFire() {
   CHECK(scene.links->Get(3).isRemoved && scene.log.sounds.size() == 1);
 }
 
+// What a link moves stops at the ground, as fish do, and hears of it. Without a ball it goes through.
+static void TestChangeStops() {
+  for (const float radius : {0.5f, 0.0f}) {
+    Scene scene;
+    auto& fish = scene.Add({LinkOf(Cause("Setup"), {Event("ChCh", {Value("tach", 1), Value("app", 1), Value("v", -10), Value("time", 1)})}),
+                            LinkOf(Cause("Collided", {Value("types", 2)}), {Sound()})}, {0, 10, 0}, 0);
+    auto type = std::make_shared<LinkedLevel::Type>(*fish.type);
+    type->hitRadius = radius;
+    fish.type = type;
+    const std::size_t number = scene.level.objects.size() - 1;
+    scene.log.floor = 6;
+    scene.Start();
+    scene.Step(1 / 60.0f, 90);
+    const float height = scene.links->Get(number).position[1];
+    CHECK(radius > 0 ? std::fabs(height - 6.5f) < 0.2f && !scene.log.sounds.empty() : std::fabs(height) < 0.1f && scene.log.sounds.empty());
+  }
+}
+
+// A ball without weight, as in the game with the blocks: links give it a speed, and it comes back from what it meets.
+static void TestFlyingBall() {
+  Scene scene;
+  auto& ball = scene.Add({LinkOf(Cause("Setup"), {Event("ChCh", {Value("tach", 19), Value("v", -5)})})}, {0, 5, 0}, 1);
+  auto type = std::make_shared<LinkedLevel::Type>(*ball.type);
+  type->flyRadius = 0.5f;
+  type->elasticity = 1;
+  ball.type = type;
+  const std::size_t number = scene.level.objects.size() - 1;
+  scene.log.floor = 1;
+  scene.Start();
+  scene.Step(1 / 60.0f, 30);
+  CHECK(std::fabs(scene.links->Get(number).position[1] - 2.5f) < 0.2f);
+  scene.Step(1 / 60.0f, 30);
+  CHECK(std::fabs(scene.links->Get(number).speed[1] - 5) < 0.01f && scene.links->Get(number).position[1] > 2.5f);
+}
+
+// Vexx sits on a cannon that moves, is not touched by it again, and gets off.
+static void TestSeat() {
+  Scene scene;
+  scene.Add({LinkOf(Cause("Collided", {Value("types", 8)}), {Sound(), Event("Set", {Value("es", 2), Value("off", 128)}), Event("MachConn", {Value("es", 2)})}),
+             LinkOf(Cause("Name", {Words("name", "Off")}), {Event("MachConn", {Value("es", 2), Value("a", 1)}), Event("Set", {Value("es", 2), Value("ed", 0.2), Value("on", 128)})}),
+             LinkOf(Cause("Setup"), {Event("ChCh", {Value("tach", 0), Value("app", 1), Value("v", 10), Value("time", 1)})})}, {0, 0, 0}, 1);
+  const std::size_t cannon = scene.level.objects.size() - 1;
+  scene.vexx.middle = {0, 1, 0};
+  scene.vexx.touches.push_back({cannon, 8});
+  scene.Start();
+  scene.Step(1 / 60.0f, 60);
+  CHECK(scene.log.sounds.size() == 1 && scene.log.order.isSeated && scene.log.order.passes);
+  CHECK(scene.log.order.position && std::fabs((*scene.log.order.position)[0] - scene.links->Get(cannon).position[0]) < 0.3f);
+  scene.vexx.touches.clear();
+  vexxed::LinkTrigger off;
+  off.kind = vexxed::CauseKind::Name;
+  off.name = "Off";
+  scene.links->Tell(cannon, off, scene.log);
+  scene.log.order = {};
+  scene.Step(1 / 60.0f, 2);
+  CHECK(!scene.log.order.isSeated && scene.log.order.passes);
+  scene.Step(1 / 60.0f, 20);
+  scene.log.order = {};
+  scene.Step();
+  CHECK(!scene.log.order.passes);
+}
+
 // The event "Damage" of an object that is no creature
 static void TestDamage() {
   Scene scene;
@@ -333,6 +431,65 @@ static void TestDamage() {
   scene.Start();
   scene.Step();
   CHECK(scene.log.hurts == 1 && scene.log.healed == 0);
+}
+
+// An abyss hurts Vexx though its event only names itself, and a box can end all creatures of a level.
+static void TestDamageOfAll() {
+  Scene scene;
+  scene.Add({LinkOf(Cause("Setup"), {Event("Damage", {Value("damage", 1), Value("kind", 9), Value("types", 8)}),
+                                     Event("Damage", {Value("damage", 10000), Value("types", 32), Value("who", 2)}),
+                                     Event("Damage", {Value("damage", 1), Value("types", 8), Value("radius", 1)})})}, {500, 0, 0}, 0);
+  for (int i = 0; i < 2; ++i) {
+    auto& one = scene.Add({}, {0, 0, 0}, 32, i == 0 ? "data\\actors\\puggle.atr" : "data\\actors\\stone.atr");
+    auto type = std::make_shared<LinkedLevel::Type>(*one.type);
+    if (i == 0)
+      type->creature.emplace();
+    one.type = type;
+  }
+  scene.Start();
+  scene.Step();
+  CHECK(scene.log.hurts == 1 && scene.log.lastKind == HarmKind::OtherFall); // he is not within 1 m of it
+  CHECK(scene.log.hurtCreatures.size() == 1);
+}
+
+// Blades hurt the creature that touches them, and nobody else
+static void TestDamageOfWhatTouches() {
+  Scene scene;
+  scene.Add({LinkOf(Cause("Collided", {Value("types", 32)}), {Event("Damage", {Value("damage", 1), Value("types", 32), Value("radius", 0.2), Value("who", 5)})})}, {}, 0);
+  for (int i = 0; i < 2; ++i) {
+    auto& one = scene.Add({}, {0, 0, 0}, 32, "data\\actors\\puggle.atr");
+    auto type = std::make_shared<LinkedLevel::Type>(*one.type);
+    type->creature.emplace();
+    one.type = type;
+  }
+  CHECK(LevelLinks::FeelsCreatures(scene.level.objects[scene.level.objects.size() - 3]) && !LevelLinks::FeelsCreatures(scene.level.objects.back()));
+  scene.Start();
+  scene.Step();
+  CHECK(scene.log.hurtCreatures.empty());
+  const std::size_t creature = scene.level.objects.size() - 1;
+  scene.links->TellTouch(creature - 2, creature, scene.log);
+  scene.Step();
+  CHECK(scene.log.hurts == 0 && scene.log.hurtCreatures == std::vector{creature});
+}
+
+// As when a Boulder Dasher lands
+static void TestPushOfCreatures() {
+  Scene scene;
+  scene.Add({LinkOf(Cause("Setup"), {Event("Force impulse", {Value("types", 32), Value("frcx", 5), Value("frcy", 5), Value("frcz", 0), Value("rad", 4),
+                                                             Value("cntr", 1), Value("edge", 0), Value("vdir", 1)})})}, {500, 0, 0}, 0);
+  for (const float x : {502.0f, 510.0f}) {
+    auto& one = scene.Add({}, {x, 0, 0}, 32, "data\\actors\\puggle.atr");
+    auto type = std::make_shared<LinkedLevel::Type>(*one.type);
+    type->creature.emplace();
+    one.type = type;
+  }
+  scene.Start();
+  scene.Step();
+  CHECK(scene.log.pushes.size() == 1);
+  if (!scene.log.pushes.empty()) {
+    const Vector speed = scene.log.pushes.begin()->second;
+    CHECK(std::fabs(speed[0] - 3.75f) < 0.001f && std::fabs(speed[1] - 3.75f) < 0.001f);
+  }
 }
 
 // Rain stays before the camera until something with its name removes it.
@@ -386,16 +543,23 @@ static void TestFallingHealth() {
 }
 
 int main() {
+  TestFlyingBall();
+  TestSeat();
   TestCarried();
   TestBalls();
   TestTakingOnce();
   TestTrackingFire();
   TestAtCamera();
   TestDamage();
+  TestDamageOfAll();
+  TestChangeStops();
+  TestDamageOfWhatTouches();
+  TestPushOfCreatures();
   TestTargets();
   TestStayingCollected();
   TestInstanceValues();
   TestSpares();
+  TestLeftBehind();
   TestBoulder();
   TestFallingHealth();
   if (failures == 0)

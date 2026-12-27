@@ -61,7 +61,7 @@ std::optional<Hit> FindNext(const SolidWorld& world, const Vector& place, const 
 bool WallHands::Grab(const SolidWorld& world, const Hit& hit, float aside) {
   if (!IsHold(hit))
     return false;
-  m_hands.fill({hit.point, hit.normal, hit.object});
+  m_hands.fill({hit.point, hit.normal, hit.object, hit.types});
   Move(world, kLeft, -aside, 0);
   Move(world, kRight, aside, 0);
   return true;
@@ -80,7 +80,7 @@ bool WallHands::Move(const SolidWorld& world, Side side, float right, float up) 
   const auto next = FindNext(world, hand.place, normal, wallRight * right + wallUp * up + normal * kOff);
   if (!next)
     return false;
-  hand = {next->point, next->normal, next->object};
+  hand = {next->point, next->normal, next->object, next->types};
   return true;
 }
 

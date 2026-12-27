@@ -29,6 +29,7 @@ public:
     float yaw = 0;
     float height = 1;
     float pitch = 0; // radians, up
+    float lean = 0;
   };
 
   explicit Creatures(std::uint32_t seed = 1) : m_random(seed) {}
@@ -79,7 +80,9 @@ public:
   void HasHit(std::size_t creature) { m_creatures[creature].body.HasHit(); }
 
   void Strike(const Blow& blow) { m_blows.push_back(blow); }
-  void Burn(std::size_t creature, float damage) { m_burns.push_back({creature, damage}); }
+  // Harm that is no blow: his fire, or an event of the level
+  void Burn(std::size_t creature, float damage);
+  void Push(std::size_t creature, const Vector& speed);
   // Brain-dead cheat (m_AllCreaturesAreBrainDead): creatures stand idle but still take blows.
   void SetBrainDead(bool on) { m_brainDead = on; }
   // `prey`: null if Vexx is not there; then nothing moves. `isActive`: whether this creature is there now
@@ -100,7 +103,7 @@ private:
     std::vector<Brood> unborn;
   };
   One Make(CreatureSettings settings, const Vector& position, float yaw);
-  static Shown Now(const Creature& body) { return {body.position, body.yaw, body.height, body.pitch}; }
+  static Shown Now(const Creature& body) { return {body.position, body.yaw, body.height, body.pitch, body.lean}; }
   void Collect(std::size_t creature);
   void Split(std::size_t creature);
   void PairBugs(const SolidWorld& world, const Prey& prey, const std::vector<std::size_t>& near); // creature_bugs.cpp

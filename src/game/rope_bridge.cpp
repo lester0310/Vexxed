@@ -47,24 +47,24 @@ void RopeBridge::Begin() {
   }
 }
 
-void RopeBridge::Update(float seconds, std::size_t ground) {
+void RopeBridge::Update(float seconds, std::span<const std::size_t> grounds) {
   constexpr int kSteps = 12;
   constexpr float kLongest = 1 / 30.0f, kFaster = 3;
   if (!m_hasBegun)
     Begin();
   const float step = std::min(seconds, kLongest) * m_settings->pace * kFaster / kSteps;
   for (int i = 0; i < kSteps; ++i)
-    Step(step, ground);
+    Step(step, grounds);
 }
 
 // ApplyPassengerForcesToSprings, ApplyForces and Integrate
-void RopeBridge::Step(float seconds, std::size_t ground) {
+void RopeBridge::Step(float seconds, std::span<const std::size_t> grounds) {
   constexpr float kGravity = 9.8f / 60, kStrength = 8.4f;
-  constexpr std::array<float, 3> kParts{1, 0.7f, 0.3f}; // of his weight: on his plank, the next ones, and those after them
+  constexpr std::array<float, 3> kParts{1, 0.7f, 0.3f}; // of a weight: on its plank, the next ones, and those after them
   const std::size_t count = m_planks.size();
   std::fill(m_forces.begin(), m_forces.end(), Vector{});
   for (std::size_t i = 0; i < count; ++i)
-    if (m_planks[i].object == ground && m_planks[i].mass != 0)
+    if (std::find(grounds.begin(), grounds.end(), m_planks[i].object) != grounds.end() && m_planks[i].mass != 0)
       for (std::size_t other = i - std::min<std::size_t>(i, 2); other < std::min(i + 3, count); ++other)
         m_forces[other][1] = -m_settings->push * kParts[other > i ? other - i : i - other];
   for (std::size_t i = 0; i < count; ++i) {

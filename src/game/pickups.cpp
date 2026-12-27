@@ -203,6 +203,25 @@ void LevelLinks::Spawn(std::size_t self, const LinkEvent& event, std::size_t tar
   }
 }
 
+// CSpawnOnLevelReloadLinkEvent::Apply. The only level text that uses it names no type of its own, so it is always the target itself.
+void LevelLinks::LeaveBehind(std::size_t object) {
+  if (!m_leftBehind || !m_level.objects[object].isSpare)
+    return;
+  const Object& one = m_objects[object];
+  std::erase_if(*m_leftBehind, [&](const LeftBehind& left) { return left.own.file == one.own.file && left.own.item == one.own.item; });
+  m_leftBehind->push_back({m_level.objects[object].type->file, one.state.position, one.state.degrees, one.own});
+}
+
+// CLevelEntryTasks::Execute. Not what he has taken in the meantime.
+void LevelLinks::BringBack() {
+  if (!m_leftBehind)
+    return;
+  for (const LeftBehind& left : *m_leftBehind)
+    if (left.own.file.empty() || History(left.own.file, left.own.item) == 0)
+      if (const std::size_t made = Appear(left.type, left.position, left.degrees, kNone); made != kNone)
+        m_objects[made].own = left.own;
+}
+
 // CLinkEventToSpawnActor::ApplyVelocity
 Vector LevelLinks::FirstSpeed(const LinkEvent& event, std::size_t source, std::size_t target, std::size_t made) const {
   const LinkParameters& values = event.parameters;
@@ -275,7 +294,7 @@ void LevelLinks::Roll(std::size_t object, Vector way, float radius, float second
   constexpr float kGravity = 9.8f;
   State& state = m_objects[object].state;
   if (type.isBall)
-    TurnBall(object, seconds);
+    TurnBall(object, state.speed, seconds);
   float hardest = 0; // how fast it went into what it hit
   std::uint32_t types = 0;
   std::size_t other = kNone;
@@ -309,8 +328,10 @@ bool LevelLinks::HitOnTheWay(std::size_t object, const Vector& before) {
   Vector way = state.position - before;
   const auto bump = state.isSolid ? m_output->FindBump(object, before, way, type.hitRadius * state.scale[0]) : std::nullopt;
   if (bump && !type.goesOn) { // it slides on along the wall
-    const Vector left = way * (1 - bump->part);
-    state.position = before + way * bump->part + left - bump->normal * std::min(Dot(left, bump->normal), 0.0f);
+    const Vector left = way * (1 - bump->part), contact = before + way * bump->part;
+    const Vector along = left - bump->normal * std::min(Dot(left, bump->normal), 0.0f);
+    const auto corner = m_output->FindBump(object, contact, along, type.hitRadius * state.scale[0]);
+    state.position = contact + along * (corner ? corner->part : 1);
   }
   SetPlace(object);
   if (bump)
@@ -331,6 +352,8 @@ void LevelLinks::Fly(std::size_t object, float seconds) {
     return Roll(object, way, type.fallRadius * state.scale[0], seconds);
   if (type.hitRadius > 0 && !type.goesOn)
     return Roll(object, way, type.hitRadius * state.scale[0], seconds);
+  if (type.flyRadius > 0 && !m_level.objects[object].isSpare)
+    return Roll(object, way, type.flyRadius * state.scale[0], seconds);
   const auto& balls = m_level.objects[object].type->balls;
   const auto bump = state.isSolid && !balls.empty() ? m_output->FindBump(object, state.position, way, balls[0].radius * state.scale[0]) : std::nullopt;
   state.position = state.position + way * (bump ? bump->part : 1);

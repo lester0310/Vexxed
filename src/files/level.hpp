@@ -42,6 +42,10 @@ struct Level {
     std::optional<BlinkNames> blink;
     std::size_t number = 0; // the same as in LinkedLevel::objects
     std::uint32_t carried = 4; // of the animation, see TakePose
+    struct Water { // see WaterSurface::Settings
+      float tesselation = 0, viscosity = 0, height = 0;
+    };
+    std::optional<Water> water{};
   };
   // A part of the sky. It moves with the camera, and everything else is in front of it.
   struct Backdrop {

@@ -406,6 +406,28 @@ static void TestShapes() {
   }
 }
 
+// Chosen points of a whole ball turn once more: the only point of this ball is its lower end otherwise.
+static void TestTurnedBall() {
+  Chance chance;
+  for (const auto shape : {ParticleEmitter::Shape::Ball, ParticleEmitter::Shape::BallEdge}) {
+    for (const bool chosen : {false, true}) {
+      ParticleEmitter emitter;
+      emitter.shape = shape;
+      emitter.points = 1;
+      emitter.alignToShape = true;
+      emitter.randomPoints = chosen;
+      emitter.shapeSize = {2, 6.2831855f, 0, 0};
+      bool turns = false;
+      for (std::uint32_t i = 0; i < 20; ++i) {
+        const Matrix place = PlaceOnShape(emitter, i, chance);
+        CHECK(Near(Length({place[0][3], place[1][3], place[2][3]}), 2));
+        turns = turns || std::abs(place[2][3]) > 0.5f;
+      }
+      CHECK(turns == chosen);
+    }
+  }
+}
+
 static void TestChance() {
   Chance chance;
   float sum = 0, low = 1, high = 0;
@@ -450,6 +472,19 @@ struct Floor : ParticleWorld::Surroundings {
     owners.push_back(owner);
   }
 };
+
+// An effect can begin with the speed of its object.
+static void TestPush() {
+  Stage stage;
+  stage.Add("spark.parx", Write(Settings{.lifetime = 5, .physics = true, .velocity = {0, 1, 0}}));
+  const std::size_t effect = stage.Load("spark.par");
+  const auto usual = stage.world.Start(effect, At(0, 0, 0)), pushed = stage.world.Start(effect, At(0, 0, 0));
+  stage.world.Push(pushed, {3, 0, 0});
+  for (int i = 0; i < 60; ++i)
+    stage.world.Update(1 / 60.0f, {});
+  const auto one = stage.world.PlaceOf(usual), other = stage.world.PlaceOf(pushed);
+  CHECK(one && other && std::fabs((*one)[0]) < 0.01f && std::fabs((*other)[0] - 3) < 0.1f && std::fabs((*one)[1] - (*other)[1]) < 0.01f);
+}
 
 // A drop falls on the floor: it is gone, and there is a splash of the right kind.
 static void TestLinks() {
@@ -509,7 +544,28 @@ static void TestBounce() {
   CHECK(Near(place[0], 1.25f, 0.02f) && Near(place[1], 2, 0.05f));
 }
 
+// A particle whose place is calculated also feels the floor, once, and goes on unless its links end it.
+static void TestTouch() {
+  for (const bool ends : {false, true}) {
+    Stage stage;
+    Floor floor;
+    stage.world.SetSurroundings(&floor);
+    std::vector<std::string> events{"\"Play sound\"\n{\n*A = 1\n}"};
+    if (ends)
+      events.push_back("\"Remove\"\n{\n}");
+    stage.Add("drop.parx", Write(Settings{.lifetime = 9, .gravity = 1, .links = LinkTo("\"Collided\"\n{\n*Types = 2\n}", events)}));
+    const auto drop = stage.Start("drop.par", At(0, 1, 0));
+    stage.Run(0.4f);
+    CHECK(floor.events.empty() && stage.world.Exists(drop));
+    stage.Run(0.6f);
+    CHECK(floor.events.size() == 1 && std::fabs(floor.events[0].second[1]) < 0.02f);
+    CHECK(stage.world.Exists(drop) == !ends);
+  }
+}
+
 int main() {
+  TestTouch();
+  TestPush();
   TestLinks();
   TestBounce();
   TestChance();
@@ -523,5 +579,6 @@ int main() {
   TestPointOfTrail();
   TestOrder();
   TestShapes();
+  TestTurnedBall();
   return failures == 0 ? 0 : 1;
 }

@@ -17,6 +17,7 @@
 #include <optional>
 #include <random>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace vexxed {
@@ -62,6 +63,7 @@ public:
     float balance = 0; // -1 left, 1 right
     float pitch = 0;   // in cents
     int ground = 0;    // from GroundSound; 0: what the list says
+    std::vector<std::pair<int, int>> conditions = {}; // a number of SoundCondition, or another one, and its value
     std::optional<float> fadeIn; // seconds; empty: what the sound says
     Place place = {};
   };
@@ -81,8 +83,12 @@ public:
   bool IsPlaying(Playing playing) const { return m_playing.contains(playing); }
   // Changes all that belongs to it, compared with the volume it started with.
   void SetVolume(Playing playing, float volume);
+  void SetPitch(Playing playing, float pitch); // in cents
   void SetPlace(Playing playing, const Place& place);
+  void Hold(Playing playing, bool isHeld); // PausePlayback and ResumePlayback
   // The language of what is said from now on: see LevelLinks::Language. At first it is English.
+  void SetLevelVolume(std::size_t category, float volume) { m_mixer.SetLevelVolume(category, volume); }
+  void Hush(bool isHushed) { m_mixer.Hush(isHushed); } // all sounds stand still
   void SetLanguage(int language);
   void SetCondition(SoundCondition condition, int value) { m_conditions[static_cast<int>(condition)] = value; }
 
@@ -95,7 +101,7 @@ private:
   };
   struct Voice {
     Mixer::Voice voice;
-    float volume, balance;
+    float volume, balance, pitch;
     const SoundInfo* info;
   };
   struct Entry {
@@ -107,6 +113,7 @@ private:
     bool hasDelay = false;   // a new start waits for the time and not for the last one's end
     float wait = 0;          // seconds until the next start
     float fadeOut = 0;
+    bool isHeld = false;
   };
 
   static float VolumeOf(const Entry& entry, const Voice& voice);

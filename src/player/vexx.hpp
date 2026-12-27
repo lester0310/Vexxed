@@ -106,10 +106,14 @@ public:
   void Hurt(const VexxSettings& settings, const Vector& source, float damage, const std::optional<Vector>& thrown = std::nullopt);
   // The same in the small games: it costs no health, and the next blow counts at once.
   void Knock(const VexxSettings& settings, const Vector& source, const std::optional<Vector>& thrown = std::nullopt);
+  // A shadow in a small game gets out of a blow with a kick, wherever it lies, once it has felt it for this long: GetUpFromStun
+  bool CanKickOutOfBlow() const;
+  void KickOutOfBlow(const VexxSettings& settings);
   enum class Grip { Hangs, PickedUp, Punched };
   void HangAt(const Vector& place, Grip grip = Grip::Hangs); // as long as this is called; then he falls
   // Fire and falls, see HarmKind. `chance`: from 0 to 1. False: nothing happened to him
   bool Harm(const VexxSettings& settings, const Vector& source, float damage, HarmKind kind, const std::function<float()>& chance);
+  void Perform(const Vector& place, float yaw, bool walks); // a step of a recording; see files/performance.hpp
   void FakeRun(bool runs); // false: he stands still again
   // "open_doors", "gate_blast_start", "powerup_finale", "cinema_crouch", "land_splat", and "idle" to end them. Other modes do nothing here.
   void Pose(std::string_view mode);
@@ -128,7 +132,8 @@ public:
   bool IsHanging() const { return action == Action::LedgeHang || action == Action::ShimmyLeft || action == Action::ShimmyRight; }
   bool CanBeHurt() const;
   // The button for attacks uses something instead, if it stands before him
-  bool CanLook() const { return (action == Action::LookAround && onGround) || action == Action::SurfaceIdle; }
+  bool HangsStill() const { return action == Action::BarHangLeft || action == Action::BarHangRight; } // from a bar
+  bool CanLook() const { return (action == Action::LookAround && onGround) || action == Action::SurfaceIdle || HangsStill(); }
   bool StartLooking();
   void EndLooking() { if (action == Action::LookAround) Change(Action::Idle); }
   void TurnsWhileLooking(bool turns) { m_turnsWhileLooking = turns; }
@@ -157,6 +162,12 @@ public:
   void Jump(const VexxSettings& settings); // links let him jump off a sundial
   // He stands on the button of a sundial, and turns it to a side: 1 right, -1 left, 0 not now. It ends when he does something else.
   void Balance(int side);
+  // A link has fixed him to an object: the stick of the Breakout game or the cannon of the airship. `Sit` says how he sits there, by the name
+  // of a mode; false if it is none for this. `Rest` takes the place of a step while he sits.
+  bool Sit(std::string_view mode);
+  void Rest();
+  void GetUpFromSeat() { m_isSeated = false, m_seat.reset(); }
+  std::string_view SeatMode() const; // empty while he does not sit
   void JumpHigh(const VexxSettings& settings); // as after crouching, also if he does not stand
   float Size() const; // usually 1
   bool IsDying() const { return (action >= Action::Die && action <= Action::FallToDeath) || action == Action::Drown; }
@@ -187,6 +198,8 @@ public:
   // Where the wall is that he climbs, as a direction like `yaw`. Also while he jumps off it, because he may want to go back.
   std::optional<float> ClimbedWall() const;
 
+  // What his sounds are about: what he holds on to, or else the ground. Hit::types
+  std::uint32_t TouchedTypes() const;
   // Where his hands hold on to a ledge, or nothing
   const LedgeHands* Hands() const { return IsHanging() ? &m_hands : nullptr; }
 
@@ -425,6 +438,8 @@ private:
   bool m_wasReleased = false;   // the attack button, while he charges
   bool m_mayKick = true, m_mayBlast = true; // once in each jump
   bool m_landedSoftly = false;
+  bool m_isSeated = false;
+  std::optional<Clip> m_seat; // how he sits, or will sit in a moment
   std::optional<Clip> m_balance; // instead of standing as usual
   std::optional<Clip> m_twitch; // a small movement while he stands
   float m_untilTwitch = -1;     // seconds until the next one; below 0: not chosen yet
@@ -454,6 +469,7 @@ private:
   int m_leapSide = 0;           // -1 to the left, 1 to the right, 0 up or down
   std::array<Vector, 2> m_barHands{}; // where they hold on to the bar
   std::size_t m_bar = 0;        // the object that it belongs to
+  std::uint32_t m_barTypes = 0, m_wallTypes = 0; // Hit::types; that of the last wall that he touched
   float m_barDelay = 0;         // how long he cannot grab a bar
   float m_barLost = 0, m_barBlocked = 0; // how long his hand found no hold, and he could not move
   Pole m_pole{};

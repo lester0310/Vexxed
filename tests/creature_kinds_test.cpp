@@ -1,5 +1,6 @@
 // Checks what single kinds of creatures do in their own way, on a made-up floor. Needs no game files.
 #include "creature_builder.hpp"
+#include "files/level.hpp"
 #include "game/lasting_blows.hpp"
 #include "creatures/flying_things.hpp"
 
@@ -166,8 +167,29 @@ static void TestCreep() {
   third.all.Add(Creep("Creature: ShadowWraith", 10), {0, 0.5f, 0}, 0);
   third.prey.position = {0, Vexx::kSole, -7};
   third.prey.yaw = kFace;
-  third.Run(3);
+  float highest = 0, lowest = 0;
+  for (int i = 0; i < 180; ++i) {
+    third.Run(1 / 60.0f);
+    const Creature& wraith = third.all.Get(0);
+    highest = std::max(highest, wraith.pitch);
+    lowest = std::min(lowest, wraith.pitch);
+    CHECK(wraith.Mode() == Mode::Attack || wraith.pitch == 0);
+  }
   CHECK(third.Had(Mode::Attack) && !third.Had(Mode::Sink) && third.Count(Kind::Hurt) > 0);
+  CHECK(highest == 0 && lowest < -0.3f && lowest > -0.7f); // it bends down along its leap, a radian a second at most
+
+  // A creep that has hit him does not turn to him until it has hidden.
+  Play fourth(Floor(60));
+  const std::size_t four = fourth.all.Add(Creep("Creature: ShadowCreep"), {0, 0.5f, 0}, 0);
+  fourth.prey.position = {0, Vexx::kSole, -7};
+  for (int i = 0; i < 300 && !(fourth.Had(Mode::Attack) && fourth.all.Get(four).Mode() == Mode::Idle); ++i) {
+    fourth.prey.canBeHurt = fourth.Count(Kind::Hurt) == 0;
+    fourth.Run(1 / 60.0f);
+  }
+  const float yaw = fourth.all.Get(four).yaw;
+  fourth.prey.position = fourth.all.Get(four).position + Vector{5, 0, 0};
+  fourth.Run(0.2f);
+  CHECK(fourth.Count(Kind::Hurt) > 0 && fourth.all.Get(four).yaw == yaw);
 }
 
 static CreatureSettings Brute(const char* code, Parts numbers, Parts modes = {}) {
@@ -233,6 +255,29 @@ static void TestGooBeast() {
   play.prey.position = {0, Vexx::kSole, -10};
   play.Run(6);
   CHECK(play.Had(Mode::Attack) && play.Had(Mode::Patrol) && play.Count(Kind::Hurt) > 0);
+}
+
+static void TestFlightPath() {
+  auto settings = Brute("Creature: Flymbee", {Value("calt", -1), Value("catt", 30), Value("capd", 3), Value("cflt", 30), Value("cflp", 100), Value("fspeed", 1)},
+                        {ModeOf("flank", true)});
+  CHECK(settings.approaching.size() == 3 && settings.circlesFor == 1);
+  settings.flies = true;
+  for (auto& path : settings.approaching) { // up for a second, and down again
+    path.length = 2;
+    path.way = {{0, 0, 0}, {0, 1.5f, 0}, {0, 0, 0}};
+  }
+  Play play(Floor(60));
+  const std::size_t one = play.all.Add(settings, {0, 3, 0}, 0);
+  play.prey.position = {0, 3, -9};
+  float lowest = 100, highest = -100;
+  for (int i = 0; i < 240; ++i) {
+    play.Run(1.0f / 60);
+    if (play.all.Get(one).Mode() != Mode::Approach)
+      continue;
+    lowest = std::min(lowest, play.all.Get(one).position[1]);
+    highest = std::max(highest, play.all.Get(one).position[1]);
+  }
+  CHECK(play.Had(Mode::Approach) && highest - lowest > 1 && highest - lowest < 3);
 }
 
 static void TestSmallGoo() {
@@ -354,6 +399,57 @@ static void TestGhosts() {
     CHECK(play.Count(Kind::Hurt) == 1 && play.Had(Mode::FadeAway) && play.Count(Kind::Pushed) == 0);
     CHECK(ghost.IsHidden() && ghost.Mode() == Mode::Patrol);
   }
+}
+
+// A walker turns to Vexx before it goes; a Goo Beast goes at once where it looks.
+static void TestTurnsFirst() {
+  for (const bool isBeast : {false, true}) {
+    const auto settings = Brute(isBeast ? "Creature: GooBeast" : "Creature: ShadowMinion", {Value("catt", 30), Value("fspeed", 4), Value("health", 1), Value("tspeed", 90)}, {ModeOf("approach", true)});
+    Play play(Floor(60));
+    play.all.Add(settings, {0, 1, 0}, 0); // it looks along -z
+    play.prey.position = {0, Vexx::kSole, -20};
+    const Creature& one = play.all.Get(0);
+    for (int i = 0; i < 300 && one.Mode() != Mode::Approach; ++i)
+      play.Run(1.0f / 60);
+    play.prey.position[2] = 20; // now he is behind it
+    float least = 1, way = 0;
+    int stands = 0;
+    for (int i = 0; i < 180; ++i) {
+      const Vector old = one.position;
+      const float yaw = one.yaw;
+      play.Run(1.0f / 60);
+      const float x = one.position[0] - old[0], z = one.position[2] - old[2], moved = std::hypot(x, z);
+      way += moved;
+      stands += moved < 0.001f;
+      if (moved > 0.01f)
+        least = std::min(least, std::max(-(x * std::sin(one.yaw) + z * std::cos(one.yaw)), -(x * std::sin(yaw) + z * std::cos(yaw))) / moved);
+    }
+    CHECK(one.Mode() == Mode::Approach && way > 6 && least > (isBeast ? 0.99f : 0.78f) && (isBeast ? stands == 0 : stands > 20));
+  }
+}
+
+// It leans while it turns after him, 5 degrees a second at most, and is upright again when it has vanished.
+static void TestLean() {
+  const auto settings = Brute("Creature: Snicker", {Value("calt", -1), Value("catt", 5), Value("cpt", 1), Value("capd", 7), Value("cipt", 4), Value("fspeed", 4), Value("health", 1), Value("tspeed", 20)},
+                              {ModeOf("fadeaway", false), ModeOf("swoopattack", true)});
+  Play play(Floor(60));
+  play.all.Add(settings, {20, 1, 0}, 0);
+  play.prey.position = {0, Vexx::kSole, 0};
+  play.prey.view = {1, 0, 0};
+  float shown = 0, most = 0;
+  int leaning = 0;
+  const Creature& ghost = play.all.Get(0);
+  for (int i = 0; i < 900 && !(play.Had(Mode::FadeAway) && ghost.IsHidden()); ++i) {
+    const bool comes = ghost.Mode() == Mode::SwoopAttack || ghost.Mode() == Mode::Attack;
+    if (comes && play.Count(Kind::Hurt) == 0)
+      play.prey.position[2] += 4.0f / 60;
+    leaning += comes;
+    RunGhost(play, 1.0f / 60, shown);
+    most = std::max(most, -ghost.lean);
+  }
+  const float degrees = most * 180 / 3.14159265f;
+  CHECK(degrees > 1 && degrees <= 5 * static_cast<float>(leaning + 2) / 60 && degrees <= 45);
+  CHECK(ghost.IsHidden() && std::fabs(ghost.lean) < 0.01f);
 }
 
 static void TestHobbleTrod() {
@@ -546,8 +642,8 @@ static void TestShark() {
   CHECK(one.IsGone() && play.Count(Kind::Died) == 1);
 }
 
-static void TestBoulderDasher() {
-  auto settings = Brute("Creature: BoulderDasher", {Value("capt", 1000), Value("capd", 5), Value("catt", 100), Value("cipt", 4), Value("cstt", 4), Value("crct", -1), Value("smjh", 3), Value("gravity", 3.5)},
+static void TestBoulderDasher(double damage, int hurts) {
+  auto settings = Brute("Creature: BoulderDasher", {Value("capt", 1000), Value("capd", 5), Value("catt", 100), Value("cipt", 4), Value("cstt", 4), Value("crct", -1), Value("smjh", 3), Value("gravity", 3.5), Value("ctpd", damage)},
                         {ModeOf("preparetojump", true), ModeOf("hitground", true), ModeOf("uncurl", true), ModeOf("recover", true)});
   Play play(Floor(60));
   play.all.Add(settings, {0, 0.5f, 0}, 0);
@@ -568,6 +664,7 @@ static void TestBoulderDasher() {
   }
   CHECK(play.Had(Mode::ReadyToJump) && highest > 3 && highest < 4);
   CHECK(Length(one.position - play.prey.position) < 0.5f); // it falls on him
+  CHECK(play.Count(Kind::Hurt) == hurts && one.Mode() == Mode::HitGround); // and hurts him with its body, not only with the shock
   strike(1, AttackKind::Pound);
   CHECK(one.health == 3); // not yet
   play.prey.position = {0, Vexx::kSole, -14};
@@ -1141,6 +1238,7 @@ static void TestYabu() {
     return std::count_if(play.events.begin(), play.events.end(), [&](const auto& event) { return event.kind == Kind::Says && event.name == name; });
   };
   CHECK(changes(Mode::Scream) == 1 && says("transform1") == 1 && changes(Mode::SummonWraiths) == 3);
+  CHECK(changes(Mode::Scream) == 1 && std::count_if(play.events.begin(), play.events.end(), [](const auto& event) { return event.kind == Kind::Calls; }) == 1);
   CHECK(Near(fight.Boss().position[0], -17)); // at the fourth point
   CHECK(fight.Until(Mode::SummonWraithsToSelf, 3) && fight.Living() == 20);
   fight.Run(10);
@@ -1190,6 +1288,8 @@ static void TestMonster() {
   play.prey.position = {-5, Vexx::kSole, 0};
   play.Run(3);
   CHECK(body().Mode() == Mode::Idle); // until the scene wakes it up
+  const auto looks = body().HeadAim(play.prey.position);
+  CHECK(looks && looks->bone == 6 && looks->to == play.prey.position && looks->mostUp < looks->mostAside);
   play.all.Hear(monster, "mode: arise", &play.prey);
   play.Run(0.1f);
   CHECK(body().Mode() == Mode::Arise);
@@ -1421,6 +1521,24 @@ static void TestLastingBlows() {
   CHECK(strikes == 3 && !blows.LastWallCheck());
 }
 
+// Its ground moves up and to the side, and turns by a quarter.
+static void TestRide() {
+  auto settings = Brute("Creature: Moddax", {Value("capt", 1000), Value("gravity", 1)}, {});
+  Play play(Floor(60));
+  play.all.Add(settings, {3, 0.5f, 0}, 0);
+  play.prey.position = {0, Vexx::kSole, -30};
+  play.Run(1);
+  const Creature& one = play.all.Get(0);
+  const Vector before = one.position;
+  CHECK(one.onGround);
+  const float yaw = one.yaw;
+  play.world.Move(0, PlaceObject({5, 2, 0}, {0, 90, 0}, {1, 1, 1}));
+  play.Run(1.0f / 60);
+  const Vector wanted = Transform(PlaceObject({5, 2, 0}, {0, 90, 0}, {1, 1, 1}), before);
+  CHECK(Length(one.position - wanted) < 0.1f && one.onGround);
+  CHECK(std::fabs(std::fabs(std::remainder(one.yaw - yaw, 6.2831853f)) - 1.5707963f) < 0.15f);
+}
+
 int main() {
   TestLastingBlows();
   TestMinion();
@@ -1431,18 +1549,23 @@ int main() {
   TestModdax();
   TestGooBeast();
   TestSmallGoo();
+  TestFlightPath();
   TestGuard();
   TestGhosts();
+  TestTurnsFirst();
+  TestLean();
   TestHobbleTrod();
   TestFlopper();
   TestBlastBugs();
   TestSliph();
   TestStone();
   TestShark();
-  TestBoulderDasher();
+  TestBoulderDasher(0, 0);
+  TestBoulderDasher(1, 1);
   TestWayPoints();
   TestWalkOnWays();
   TestRex();
+  TestRide();
   TestSumo();
   TestFirstSumo();
   TestMummy();

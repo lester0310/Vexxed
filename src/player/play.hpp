@@ -3,6 +3,7 @@
 #pragma once
 
 #include "collision/solid_world.hpp"
+#include "files/performance.hpp"
 #include "player/look_around.hpp"
 #include "player/vexx.hpp"
 #include "video/follow_camera.hpp"
@@ -54,6 +55,9 @@ public:
   void Balance(int side) { m_vexx.Balance(side); }
   void Throw(const Vector& speed);
   void FakeRun(bool runs);
+  // From now on he does what was recorded, to its end; nothing: he is free again.
+  void Perform(std::optional<Performance> performance);
+  bool IsPerforming() const { return m_performance.has_value(); }
   void Pose(std::string_view mode);
   void Protect(bool isProtected) { m_vexx.Protect(isProtected); }
   void ChangePower(std::string_view mode);
@@ -62,6 +66,9 @@ public:
   bool Harm(const VexxSettings& settings, const Vector& source, float damage, HarmKind kind, const std::function<float()>& chance);
   // The level holds him until the next Update is over: whatever he does, he stays at his place.
   void Stay() { m_stays = true; }
+  void Sit(std::string_view mode) { m_vexx.Sit(mode); }
+  void StaySeated() { m_sits = true; } // until the next Update is over
+  void PassThrough() { m_passes = true; } // the same: nothing is solid for him
   // With his last life he does not come back to his start.
   void SetLastLife(bool isLast) { m_isLastLife = isLast; }
   // Whether he has died since the last call. Then he is already back at his start.
@@ -143,10 +150,13 @@ private:
   bool m_hasDied = false;
   bool m_attack = false, m_jump = false; // pressed, but there was no step yet
   void Struggle(const VexxSettings& settings, const VexxControls& controls, float seconds);
-  bool m_isFrozen = false, m_isHeld = false, m_isInHands = false, m_isStopped = false, m_breaksFree = false, m_stays = false, m_isLastLife = false, m_isOver = false;
+  bool m_isFrozen = false, m_isHeld = false, m_isInHands = false, m_isStopped = false, m_breaksFree = false, m_stays = false, m_sits = false, m_isSeated = false, m_passes = false, m_isLastLife = false, m_isOver = false;
   static constexpr std::uint32_t kEverything = 0x7FFFFFFF;
   std::uint32_t m_allowed = kEverything;
   float m_struggle = 0, m_sinceTurn = 0, m_timeScale = 1;
+  std::optional<Performance> m_performance;
+  float m_performed = 0; // seconds
+  void StepPerformance();
   Vector m_stick{}; // where he pushed it last
   float m_degreesRight = 0, m_degreesUp = 0;
 };

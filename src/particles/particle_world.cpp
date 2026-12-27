@@ -110,6 +110,23 @@ void ParticleWorld::Remove(Handle effect) {
   Delete(index);
 }
 
+// CEmit::AddVelocity
+void ParticleWorld::Push(Handle effect, const Vector& speed) {
+  const std::size_t index = Find(effect);
+  if (index == kNone)
+    return;
+  const auto push = [&](const auto& self, std::size_t at) -> void {
+    Live& live = m_live[at];
+    if (live.placed) // it has its speed already, which was turned like this
+      live.velocity = live.velocity + Rotate(m_library->Kinds()[live.kind].settings.simple ? Turned(Angles(ParentBase(live))) : live.local, speed);
+    else
+      live.pushed = live.pushed + speed;
+    for (std::size_t child = m_live[at].firstChild; child != kNone; child = m_live[child].next)
+      self(self, child);
+  };
+  push(push, index);
+}
+
 void ParticleWorld::Show(Handle effect, bool isShown) {
   const std::size_t index = Find(effect);
   if (index == kNone || m_live[index].hidden == !isShown)
@@ -233,6 +250,12 @@ std::size_t ParticleWorld::Add(const ParticleLibrary::Effect::Item& item, std::s
     live.backwards = live.picturesPerSecond < 0;
     live.picturesPerSecond = std::abs(live.picturesPerSecond);
   }
+  // The original takes the random picture for a time. So at 15 pictures a second, it begins near the first. The lighter kind of
+  // particle does not do so, but it stays at one picture if each has its own file (UpdateSimpleParticle).
+  if (!settings.simple)
+    live.pictureStart /= std::max(live.picturesPerSecond, 0.0001f);
+  else if (settings.sheetSide <= 1)
+    live.picturesPerSecond = 0;
   live.shownPicture = settings.firstFrame;
 
   if (item.emitter != kNone) {
@@ -407,6 +430,35 @@ void ParticleWorld::Collide(std::size_t index, Vector& way) {
   }
 }
 
+// A particle whose place is calculated goes through everything, but its links hear what it met on the way from `before`.
+void ParticleWorld::Touch(std::size_t index, const Vector& before) {
+  if (!m_surroundings || !m_library->Kinds()[m_live[index].kind].links.Has(CauseKind::Collided))
+    return;
+  constexpr int kMostHits = 5;
+  const Vector end = vexxed::Move(m_live[index].base);
+  Vector start = before;
+  std::optional<std::uint32_t> last; // the same object does not count twice in a row
+  for (int i = 0; i < kMostHits; ++i) {
+    Live& live = m_live[index];
+    const Vector way = end - start;
+    if (Dot(way, way) < 1e-10f)
+      break;
+    const float radius = m_library->Kinds()[live.kind].settings.collisionRadius * live.scale[2];
+    const auto contact = m_surroundings->FindContact(start, way, radius, live.owner);
+    if (!contact)
+      break;
+    start = start + way * std::min(contact->fraction + 0.001f, 1.0f);
+    if (last == contact->trigger.other)
+      continue;
+    last = contact->trigger.other;
+    SetMove(live.base, start); // its links take place where it touches
+    Trigger(index, CauseKind::Collided, &*contact);
+    if (!m_live[index].alive || m_live[index].ending)
+      return;
+    SetMove(m_live[index].base, end);
+  }
+}
+
 void ParticleWorld::Update(float passed, const Camera& camera) {
   m_lines = std::exchange(m_nextLines, {});
   m_camera = camera;
@@ -572,6 +624,11 @@ bool ParticleWorld::AdvanceSelf(std::size_t index, double now) {
     live.base[1][3] += live.gravity / 2 * live.time * live.time;
   }
   UpdateScale(live, kind);
+  if (wasPlaced && live.hasLinks && !settings.physics) {
+    Touch(index, before);
+    if (!live.alive || live.ending)
+      return live.alive;
+  }
   if (wasPlaced && settings.align == Particle::Align::Direction) {
     // AlignDirection in particle.cpp
     const Vector way = vexxed::Move(live.base) - before;
@@ -614,7 +671,7 @@ void ParticleWorld::StartPhysics(Live& live, const Kind& kind) {
   live.position = vexxed::Move(live.local);
   live.turnSpeed = random(settings.turnSpeed, settings.randomTurnSpeed);
   live.turn = random(settings.turn, settings.randomTurn);
-  live.velocity = random(settings.velocity, settings.randomVelocity);
+  live.velocity = random(settings.velocity, settings.randomVelocity) + live.pushed;
   live.lastTime = live.time;
   if (settings.simple) { // it takes the direction of the emitter, not that of the place on its shape
     live.velocity = Rotate(Turned(Angles(ParentBase(live))), live.velocity);
@@ -625,6 +682,8 @@ void ParticleWorld::StartPhysics(Live& live, const Kind& kind) {
   live.turn = live.turn + Angles(live.local);
   if (settings.addSourceVelocity && live.parent != kNone && m_library->Kinds()[m_live[live.parent].kind].settings.physics)
     live.velocity = live.velocity + m_live[live.parent].velocity;
+  if (settings.addSourceVelocity && live.parent == kNone && m_surroundings && live.owner != kNobody)
+    live.velocity = live.velocity + m_surroundings->VelocityOf(live.owner);
 }
 
 // AdvancePhysics in particle.cpp
@@ -925,7 +984,7 @@ void ParticleWorld::AddQuad(const Live& live, const Kind& kind, const Matrix& ba
   const Matrix matrix = Aligned(live, kind, base);
   const auto corner = [&](float x, float y) { return Transform(matrix, {c * x - s * y, c * y + s * x, 0}); };
   Quad quad{{corner(left, bottom), corner(left + width, bottom), corner(left + width, bottom + height), corner(left, bottom + height)},
-            color, 0, 0, 1, 1, 0, settings.blend, settings.drawOrder, distance};
+            color, 0, 0, 1, 1, 0, settings.blend, settings.drawOrder, distance, settings.postEffect};
   const int side = std::max(settings.sheetSide, 1);
   const int picture = std::max(live.shownPicture, 0);
   const int cell = picture % (side * side);
@@ -956,12 +1015,12 @@ const std::vector<ParticleWorld::Quad>& ParticleWorld::Quads() {
     const auto [red, green, blue] = Color(live, kind);
     const Particle::Color color = {red, green, blue, alpha};
     AddQuad(live, kind, live.base, color);
-    for (std::size_t i = 1; i < live.earlier.size(); ++i)
-      AddQuad(live, kind, live.earlier[i], color);
+    for (const Matrix& earlier : live.earlier)
+      AddQuad(live, kind, earlier, color);
   }
   std::stable_sort(m_quads.begin(), m_quads.end(), [](const Quad& a, const Quad& b) {
     const auto far = [](const Quad& quad) { return quad.order == Particle::DrawOrder::Sorted ? -quad.distance : 0; };
-    return std::tuple(a.order, far(a), a.picture, a.blend) < std::tuple(b.order, far(b), b.picture, b.blend);
+    return std::tuple(a.bends, a.order, far(a), a.picture, a.blend) < std::tuple(b.bends, b.order, far(b), b.picture, b.blend);
   });
   return m_quads;
 }

@@ -184,6 +184,9 @@ void Creature::HuntAsMonster(Context& context) {
   }
   m_aim = prey.position;
   if (m_mode == CreatureMode::Approach) {
+    constexpr float kFeels = 7;
+    if ((prey.attackKind == AttackKind::Uppercut || prey.attackKind == AttackKind::Kick) && distance <= kFeels && angle < 80 * kRadians)
+      return Enter(CreatureMode::Flank, context);
     if (beast.approachesFor > 0 && distance >= kTooNear)
       AttacksAsMonster(context);
     else if (distance < kNear && angle < 80 * kRadians)

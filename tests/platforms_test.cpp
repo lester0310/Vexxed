@@ -126,6 +126,8 @@ struct Log : LevelLinks::Output {
     return canBeHurt;
   }
   void Heal(float health) override { healed += health; }
+  std::vector<std::pair<std::size_t, float>> burns;
+  void HurtCreature(std::size_t object, float amount) override { burns.push_back({object, amount}); }
   std::optional<Bump> FindBump(std::size_t, const Vector& from, const Vector& way, float radius) override {
     return from[1] + way[1] - radius < ground ? std::optional(Bump{0, {0, 1, 0}, 0}) : std::nullopt;
   }
@@ -163,6 +165,22 @@ struct Scene {
   }
   const LevelLinks::State& Get() const { return links->Get(1); }
 };
+
+// A creature weighs a platform down as he does, and both together do it more.
+static void TestRiders() {
+  const auto depth = [](bool isVexx, bool isCreature) {
+    Scene scene({Value("sagtype", 1), Value("maxsag", 1), Value("sagtime", 1), Value("sagmass", 100), Value("sagrt", 0.5), Value("sagrd", 0.2)});
+    auto type = std::make_shared<LinkedLevel::Type>(*scene.level.objects[0].type);
+    type->mass = 50;
+    scene.level.objects[0].type = type;
+    scene.links = std::make_unique<LevelLinks>(scene.level);
+    if (isCreature)
+      scene.links->SetRiders({{0, 1, {0, 1, 0}}});
+    scene.Step(isVexx, 40);
+    return -scene.Get().position[1];
+  };
+  CHECK(Near(depth(false, false), 0) && Near(depth(true, false), 0.25f) && Near(depth(false, true), 0.5f) && Near(depth(true, true), 0.75f));
+}
 
 // A seesaw goes down on the side where he stands, whichever way it looks.
 static void TestSeesaw() {
@@ -262,6 +280,28 @@ static void TestHarm() {
 }
 
 // A ball of fire has no surface, only a ball in its file. It moves, and grows with its object.
+// A region that hurts creatures, once a second. The first has nothing against Vexx, who is in it, too.
+static void TestHarmOfCreatures() {
+  for (const int targets : {32, 40}) {
+    Scene scene({});
+    scene.links.reset();
+    LinkedLevel::Type region, creature;
+    region.code = "BoxRegion";
+    creature.kinds = 32;
+    creature.creature.emplace();
+    scene.level.objects[0].type = std::make_shared<LinkedLevel::Type>(region);
+    scene.level.objects[0].scale = {4, 4, 4};
+    scene.level.objects[0].place = PlaceObject({}, {}, {4, 4, 4});
+    scene.level.objects[0].harm.Apply(Group("actor_variables", {Value("ad_ty", targets), Value("ad_td", 3), Value("ad_rt", 1)}));
+    scene.level.objects[1].type = std::make_shared<LinkedLevel::Type>(creature);
+    scene.vexx.middle = targets == 32 ? Vector{0, 0, 0} : Vector{0, 50, 0};
+    scene.links = std::make_unique<LevelLinks>(scene.level);
+    scene.Step(false, 15);
+    CHECK(scene.log.burns.size() == 2 && scene.log.burns[0] == std::pair(std::size_t{1}, 3.0f));
+    CHECK(scene.log.hits.empty());
+  }
+}
+
 static void TestHarmOfBalls() {
   Scene scene({});
   scene.links.reset();
@@ -358,7 +398,7 @@ static void TestRopeBridge() {
     bridge.Join({static_cast<std::size_t>(10 + order), order, order % 4 == 0 ? 0.0f : -1.0f, -1, {0, 5, -3.0f * static_cast<float>(order)}});
   const auto wait = [&](std::size_t ground) {
     for (int i = 0; i < 1200; ++i)
-      bridge.Update(1 / 60.0f, ground);
+      bridge.Update(1 / 60.0f, {&ground, 1});
   };
   const auto height = [&](std::size_t plank) { return bridge.Planks()[plank].position[1]; };
   wait(99);
@@ -417,16 +457,140 @@ static void TestBounces() {
   CHECK(pendulum.knock && pendulum.push == Vector{} && Near((*pendulum.knock)[0], 0) && Near((*pendulum.knock)[1], 10) && Near((*pendulum.knock)[2], 30) && Near(pendulum.lockTime, 3));
 }
 
+// Bouncer_Top: who steps on it stands still, or keeps a part of his speed.
+static void TestStop() {
+  const auto change = [](int channel, int way, double value) {
+    return Event("ChCh", {Value("targetid", 1), Value("es", 2), Value("tach", channel), Value("app", way), Value("v", value)});
+  };
+  Scene scene({}, {LinkOf(Cause("Embarked by", {Value("types", 8)}), {change(18, 0, 0), change(20, 2, 0.7)})});
+  scene.vexx.velocity = {3, -1, 5};
+  scene.Step(false);
+  CHECK(scene.log.orders.empty());
+  scene.Step(true);
+  CHECK(scene.log.orders.size() == 1);
+  if (scene.log.orders.empty())
+    return;
+  const auto& speed = scene.log.orders[0].worldSpeed;
+  CHECK(speed[0] == 0.0f && !speed[1] && speed[2] && Near(*speed[2], 3.5f));
+}
+
+// A wheel turns, its rod takes a second wheel along, and that one pushes a piston.
+static void TestRods() {
+  using namespace vector_math;
+  LinkedLevel level;
+  const auto add = [&](const Vector& position, const Vector& degrees, std::vector<Vector> points, std::vector<vexxed::TextPart> events) -> LinkedLevel::Object& {
+    LinkedLevel::Type type;
+    for (std::size_t i = 0; i < points.size(); ++i)
+      type.hotPoints.push_back({.name = i == 0 ? "A" : "B", .position = points[i]});
+    LinkedLevel::Object& object = level.objects.emplace_back();
+    object.type = std::make_shared<LinkedLevel::Type>(type);
+    object.id = static_cast<std::uint32_t>(level.objects.size());
+    object.position = position;
+    object.degrees = degrees;
+    object.scale = {1, 1, 1};
+    object.place = PlaceObject(position, degrees, {1, 1, 1});
+    if (!events.empty())
+      object.links = ReadLinks(Group("actor", {LinkOf(Cause("Setup"), std::move(events))}));
+    return object;
+  };
+  const auto connect = [](int to, int type, const char* own, const char* other) {
+    return Event("MachConn", {Value("targetid", to), Value("type", type), Words("shp", own), Words("thp", other)});
+  };
+  // All wheels lie flat: they turn around the vertical axis. The rods point to smaller z.
+  add({0, 0, 0}, {0, 0, 0}, {{1, 0, 0}}, {connect(2, 3, "A", "A")}).spin = {0, 90, 0};
+  add({1, 0, 0}, {0, 0, 0}, {{0, 0, 0}, {0, 0, -10}}, {connect(3, 4, "B", "A")});
+  add({0, 0, -10}, {0, 0, 0}, {{1, 0, 0}}, {});
+  Log log;
+  LevelLinks links(level);
+  float worst = 0, turned = 0;
+  for (int i = 0; i < 120; ++i) { // half a turn
+    links.Update(1 / 60.0f, nullptr, 0.5f, log);
+    const Vector a = Transform(links.Get(1).place, {0, 0, 0}), b = Transform(links.Get(0).place, {1, 0, 0});
+    worst = std::max(worst, Length(a - b));
+    turned += std::fabs(std::remainder(links.Get(0).degrees[1] - links.Get(2).degrees[1], 360.0f)) > 0.1f;
+  }
+  CHECK(worst < 0.001f && turned == 0);
+  CHECK(std::fabs(std::remainder(links.Get(2).degrees[1] - 180, 360.0f)) < 2);
+
+  // Without the turning alike: the nearer one of the two points at the right distance
+  const auto pin = PlacePin({0, 0, 5}, {1, 0, 1}, 4.5f, false, {0, 0, -5});
+  CHECK(pin && std::fabs(Length(*pin) - std::sqrt(2.0f)) < 0.001f && std::fabs(Length(*pin - Vector{0, 0, 5}) - 4.5f) < 0.001f && (*pin)[0] > 0);
+}
+
+// What is solid turns around its own axes.
+static void TestSpin() {
+  using namespace vector_math;
+  LinkedLevel level;
+  LinkedLevel::Object& object = level.objects.emplace_back();
+  object.type = std::make_shared<LinkedLevel::Type>();
+  object.degrees = {-90, 0, 0};
+  object.spin = {0, 90, 0};
+  object.place = PlaceObject({}, object.degrees, {1, 1, 1});
+  Log log;
+  LevelLinks links(level);
+  const Vector before = Rotate(links.Get(0).place, {0, 1, 0});
+  for (int i = 0; i < 60; ++i)
+    links.Update(1 / 60.0f, nullptr, 0.5f, log);
+  CHECK(Length(Rotate(links.Get(0).place, {0, 1, 0}) - before) < 0.001f);
+  CHECK(Length(Rotate(links.Get(0).place, {1, 0, 0}) - Rotate(object.place, {0, 0, -1})) < 0.01f);
+}
+
+// A boulder is driven along its path, bounces on the ground on the way, and begins again at the end.
+static void TestSlide() {
+  LinkedLevel level;
+  LinkedLevel::Type type;
+  type.gravity = 1.5f;
+  type.elasticity = 0.6f;
+  type.friction = 1;
+  type.fallRadius = 1;
+  LinkedLevel::Object& boulder = level.objects.emplace_back();
+  boulder.type = std::make_shared<LinkedLevel::Type>(type);
+  boulder.position = {0, 5, 0};
+  boulder.place = PlaceObject(boulder.position, {}, {1, 1, 1});
+  boulder.slide = {7, 8, true};
+  LevelPath::Point from, to;
+  from.position = {0, 5, 0};
+  to.position = {20, 5, 0}; // higher than the boulder will be: that does not matter
+  to.duration = 1;
+  level.paths.push_back(LevelPath("", 7, LevelPath::Type::Once, true, false, {from, to}));
+  Log log;
+  log.ground = 0;
+  LevelLinks links(level);
+  const Vector& at = links.Get(0).position;
+  int bounces = 0;
+  bool wasFalling = false, isBack = false;
+  float lowest = 100, last = 0;
+  for (int i = 0; i < 180; ++i) { // three seconds
+    links.Update(1 / 60.0f, nullptr, 0.5f, log);
+    const bool falls = links.Get(0).speed[1] < 0;
+    bounces += wasFalling && !falls;
+    wasFalling = falls;
+    lowest = std::min(lowest, at[1]);
+    CHECK(at[2] == 0);
+    if (i == 59)
+      CHECK(std::fabs(at[0] - 8) < 1);
+    isBack |= at[0] < last;
+    last = at[0];
+  }
+  CHECK(bounces >= 2 && lowest >= 0.9f && isBack);
+}
+
 int main() {
   TestBounces();
+  TestStop();
   TestRopeBridge();
   TestSettings();
   TestSinking();
+  TestRiders();
   TestTilter();
   TestSeesaw();
   TestBouncer();
   TestFalling();
+  TestSlide();
+  TestRods();
+  TestSpin();
   TestHarm();
+  TestHarmOfCreatures();
   TestHarmOfBalls();
   TestKindsOfHarm();
   TestShaking();

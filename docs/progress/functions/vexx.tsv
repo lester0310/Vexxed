@@ -1,6 +1,6 @@
 # AngularPhysics.cpp
 ported	192	CAngularPhysics::CAngularPhysics	__ct__15CAngularPhysicsFv	src/game/tilting.cpp
-partly	1792	CAngularPhysics::Update	Update__15CAngularPhysicsFRC7radian3f	src/game/tilting.cpp; a spring below 0 is not done (the port says that no level has one)
+ported	1792	CAngularPhysics::Update	Update__15CAngularPhysicsFRC7radian3f	src/game/tilting.cpp; no level has a spring below 0
 ported	184	CAngularPhysics::CorrectSpeed	CorrectSpeed__15CAngularPhysicsFv	src/game/tilting.cpp
 ported	56	CAngularPhysics::IsProperty	IsProperty__15CAngularPhysicsFRC15CTextFileParser	src/game/tilting.cpp
 ported	172	CAngularPhysics::IsEmpty	IsEmpty__15CAngularPhysicsCFv	src/game/tilting.cpp
@@ -13,7 +13,7 @@ partly	1376	CBasicPhysics::Nudge	Nudge__13CBasicPhysicsFR13CBasicPhysicsRC7vecto
 ported	104	CBasicPhysics::CBasicPhysics	__ct__13CBasicPhysicsFv	src/game/level_effects.cpp, src/files/level.cpp (mass, elasticity, friction)
 ported	96	CBasicPhysics::SetMass	SetMass__13CBasicPhysicsFf	src/game/level_effects.cpp, src/files/level.cpp (mass, elasticity, friction)
 ported	56	CBasicPhysics::IsProperty	IsProperty__13CBasicPhysicsFRC15CTextFileParser	src/game/level_effects.cpp, src/files/level.cpp (mass, elasticity, friction)
-unchecked	136	CBasicPhysics::CorrectSpeed	CorrectSpeed__13CBasicPhysicsFv	keeps a speed within limits; not found for loose objects in the port
+partly	136	CBasicPhysics::CorrectSpeed	CorrectSpeed__13CBasicPhysicsFv	nothing goes faster than 100 m/s in the original; the port has no such limit
 # ClimberProbe.cpp
 ported	620	CClimberProbe::Probe	Probe__13CClimberProbeFv	src/player/vexx_climbing.cpp (FindBar, MoveBarHand)
 ported	384	CShimmyProbe::DoProbe	DoProbe__12CShimmyProbeFi	src/player/ledge_hands.cpp
@@ -120,7 +120,7 @@ ported	1484	CPlayerObject::Setup	Setup__13CPlayerObjectFv	src/player/vexx.cpp, v
 ported	168	CPlayerObject::InitializePoleActorList	InitializePoleActorList__13CPlayerObjectFv	src/player/poles.cpp
 ported	376	CPlayerObject::InitializeWallClimbers	InitializeWallClimbers__13CPlayerObjectFP6CLevel	src/player/wall_hands.cpp
 ported	120	CPlayerObject::SetCollisionPartsForMode	SetCollisionPartsForMode__13CPlayerObjectFUcUc	src/player/vexx.cpp, vexx_settings.cpp
-partly	1160	CPlayerObject::Render	Render__13CPlayerObjectFv	sitting on the seat of a machine is missing; the flashing is in src/game/hit_flash.hpp
+ported	1160	CPlayerObject::Render	Render__13CPlayerObjectFv	the seat is Vexx::Sit and LevelLinks::FollowOther; the flashing is in src/game/hit_flash.hpp
 ported	248	CPlayerObject::HandleExitFromRegion	HandleExitFromRegion__13CPlayerObjectFR7CRegion	src/player/play.cpp, src/game/portals.cpp
 ported	668	CPlayerObject::ManageCamera	ManageCamera__13CPlayerObjectFf	src/video/follow_camera.cpp
 ported	228	CPlayerObject::ManageBattleCam	ManageBattleCam__13CPlayerObjectFv	src/main.cpp (PrepareCamera, ChangeFeatures)
@@ -191,13 +191,13 @@ ported	936	CPlayerObject::LiftActorAdvance	LiftActorAdvance__13CPlayerObjectFR6C
 ported	312	CPlayerObject::IdleCarryingActorAdvance	IdleCarryingActorAdvance__13CPlayerObjectFR6CActorf	src/player/vexx_carrying.cpp
 ported	352	CPlayerObject::WalkCarryingActorAdvance	WalkCarryingActorAdvance__13CPlayerObjectFR6CActorf	src/player/vexx_carrying.cpp
 ported	252	CPlayerObject::ThrowActorAdvance	ThrowActorAdvance__13CPlayerObjectFR6CActorf	src/player/vexx_carrying.cpp
-partly	1104	CPlayerObject::DeathAdvance	DeathAdvance__13CPlayerObjectFR6CActorf	src/player/vexx_hurts.cpp Suffer; dying in the escher levels does not go back to pyramid_below
+ported	1104	CPlayerObject::DeathAdvance	DeathAdvance__13CPlayerObjectFR6CActorf	src/player/vexx_hurts.cpp Suffer; main.cpp UpdateLife; game/hub.cpp LevelAfterDeath
 ported	264	CPlayerObject::SetupFireBounce	SetupFireBounce__13CPlayerObjectFv	src/player/vexx_hurts.cpp
 ported	588	CPlayerObject::OnFireAdvance	OnFireAdvance__13CPlayerObjectFR6CActorf	src/player/vexx_hurts.cpp Suffer; the number of bounces is always 1
 ported	280	CPlayerObject::ShockedAdvance	ShockedAdvance__13CPlayerObjectFR6CActorf	src/player/vexx_hurts.cpp
 ported	240	CPlayerObject::InhibitorShakeSetup	InhibitorShakeSetup__13CPlayerObjectFR6CActor	src/player/vexx_hurts.cpp
 ported	320	CPlayerObject::SumoGrabAdvance	SumoGrabAdvance__13CPlayerObjectFR6CActorf	player/play.cpp (Struggle, HoldInHands)
-partly	404	CPlayerObject::DangleAdvance	DangleAdvance__13CPlayerObjectFR6CActorf	he cannot shake himself free with the stick; it ends only when the holder lets go
+ported	404	CPlayerObject::DangleAdvance	DangleAdvance__13CPlayerObjectFR6CActorf	play.cpp BreaksFree: he shakes himself free with the stick; the creature that holds him then lets go
 replaced	292	CPlayerObject::LosePowerupAdvance	LosePowerupAdvance__13CPlayerObjectFR6CActorf	player/vexx_powers.cpp (LosePower), main.cpp (LosePowers): these modes only show him standing, and he cannot move; in the port he can move at once
 ported	584	CPlayerObject::SkidToStopAdvance	SkidToStopAdvance__13CPlayerObjectFR6CActorf	src/player/vexx.cpp Step
 ported	576	CPlayerObject::WallSneakMode	WallSneakMode__13CPlayerObjectCFRC10CCollision	src/player/vexx_sneaking.cpp WantedSneak
@@ -215,7 +215,7 @@ ported	564	CPlayerObject::GetClimbState	GetClimbState__13CPlayerObjectFv	src/pla
 ported	544	CPlayerObject::GrabCliff	GrabCliff__13CPlayerObjectFP6CActorRC10CCollision	src/player/vexx_climbing.cpp
 ported	264	CPlayerObject::MoveActiveHandClimbing	CPlayerObject::MoveActiveHandClimbing	src/player/vexx_climbing.cpp
 ported	384	CPlayerObject::BounceBack	BounceBack__13CPlayerObjectFR6CActorRC10CCollision	src/player/vexx_climbing.cpp
-partly	1576	CPlayerObject::HandleDamage	HandleDamage__13CPlayerObjectFR11CDamageInfoi	own animations for kinds of damage are missing
+ported	1576	CPlayerObject::HandleDamage	HandleDamage__13CPlayerObjectFR11CDamageInfoi	player/vexx_hurts.cpp Harm, TakeDamage; no animation has the name of the frozen death
 partly	368	CPlayerObject::HandleKnockedBackSphereCollision	HandleKnockedBackSphereCollision__13CPlayerObjectFR6CActorR10CCollisionR18CCollisionResponse	dying when he lands after being thrown is simplified
 ported	812	CPlayerObject::HandleFlinch	HandleFlinch__13CPlayerObjectFRC7vector3	src/player/vexx_hurts.cpp
 partly	2356	CPlayerObject::HandleCollisionToActor	HandleCollisionToActor__13CPlayerObjectFR6CActorR10CCollisionR18CCollisionResponse	touching walls, ground, harm and pushing works; no small-game rule
@@ -307,15 +307,15 @@ ported	284	CPlayerObject::GetBlendedCamera	GetBlendedCamera__13CPlayerObjectFv	s
 ported	280	CPlayerObject::HandleKnocked	HandleKnocked__13CPlayerObjectFv	src/player/vexx_hurts.cpp
 ported	2564	CPlayerObject::Initialize	Initialize__13CPlayerObjectFv	src/player/vexx.cpp, vexx_settings.cpp
 ported	256	CPlayerObject::SetDrowningTimer	SetDrowningTimer__13CPlayerObjectFf	src/player/vexx_swimming.cpp
-partly	1436	CPlayerObject::HandlePortalCrossed	HandlePortalCrossed__13CPlayerObjectFP7CPortalP6CActor	goes through (Play::GoThrough), but does not slow to 0.4 and walk on by himself; power and claws are not kept
-partly	188	CPlayerObject::RunningDownhill	RunningDownhill__13CPlayerObjectCFv	the camera does not follow the slope more slowly or higher when he runs up or down
+ported	1436	CPlayerObject::HandlePortalCrossed	HandlePortalCrossed__13CPlayerObjectFP7CPortalP6CActor	Play::GoThrough, and GoThroughRift in main.cpp; he loses a power such as the wings, as his own links ask (Level. an=2048, lose_powerup)
+ported	188	CPlayerObject::RunningDownhill	RunningDownhill__13CPlayerObjectCFv	src/player/play.cpp, src/video/follow_camera.cpp Walks
 ported	244	CPlayerObject::GetRandomIdleTwitchAnimMode	GetRandomIdleTwitchAnimMode__13CPlayerObjectFv	src/player/vexx_animator.cpp
 ported	516	CPlayerObject::ClearanceForGroundBlast	ClearanceForGroundBlast__13CPlayerObjectCFv	src/player/vexx_attacks.cpp
-partly	704	CPlayerObject::GetInformationAboutSoundToBePlayed	GetInformationAboutSoundToBePlayed__13CPlayerObjectCFRUiR7vector3RC10CSoundInfo	sounds follow the ground, not the wall, ledge or pole that he holds
+ported	704	CPlayerObject::GetInformationAboutSoundToBePlayed	GetInformationAboutSoundToBePlayed__13CPlayerObjectCFRUiR7vector3RC10CSoundInfo	player/vexx.cpp TouchedTypes
 ported	248	CPlayerObject::PointIsWithinSameFluidRegionAsPlayer	PointIsWithinSameFluidRegionAsPlayer__13CPlayerObjectCFRC7vector3	src/player/find_water.cpp, src/collision/water.cpp
 ported	652	CPlayerObject::ApproximateNearbyWaterSurface	ApproximateNearbyWaterSurface__13CPlayerObjectCFRfRCf	src/player/vexx_swimming.cpp
 ported	316	CPlayerObject::SnapToNearbyGround	SnapToNearbyGround__13CPlayerObjectFv	src/player/vexx.cpp (Settle)
-missing	200	CPlayerObject::ManageSinkingIntoGroundState	ManageSinkingIntoGroundState__13CPlayerObjectFv	his feet sink a little (0.05) into soft ground
+unneeded	200	CPlayerObject::ManageSinkingIntoGroundState	ManageSinkingIntoGroundState__13CPlayerObjectFv	no surface in the 68 levels has the bit 0x80 (soft ground); counted in the game
 ported	424	CPlayerObject::DiveFromWaterSurface	DiveFromWaterSurface__13CPlayerObjectFv	src/player/vexx_swimming.cpp
 ported	956	CPlayerObject::InitializeBoneOverrides	InitializeBoneOverrides__13CPlayerObjectFv	src/player/vexx_posture.cpp
 ported	288	CPlayerObject::UpdateHeadTracking	UpdateHeadTracking__13CPlayerObjectFf	src/player/vexx_posture.cpp
@@ -324,7 +324,7 @@ ported	1092	CPlayerObject::IdentityBoneCallBack	IdentityBoneCallBack__13CPlayerO
 ported	692	CPlayerObject::ClimbingRightHandBoneCallBack	ClimbingRightHandBoneCallBack__13CPlayerObjectFPC7matrix4PC7matrix4RC7vector3iPv	src/animation/pose.cpp (HoldOn), vexx_animator.cpp
 ported	692	CPlayerObject::ClimbingLeftHandBoneCallBack	ClimbingLeftHandBoneCallBack__13CPlayerObjectFPC7matrix4PC7matrix4RC7vector3iPv	src/animation/pose.cpp (HoldOn), vexx_animator.cpp
 ported	2768	CPlayerObject::ActualArmTrackEnemyCallBack	ActualArmTrackEnemyCallBack__13CPlayerObjectFPC7matrix4PC7matrix4RC7vector3i26ePlayerCurrentlyMovingHand	src/player/vexx_posture.cpp
-missing	1440	CPlayerObject::ClimbingLegsBoneCallBack	ClimbingLegsBoneCallBack__13CPlayerObjectFPC7matrix4PC7matrix4RC7vector3iPv	his legs bend out of the wall while he climbs
+ported	1440	CPlayerObject::ClimbingLegsBoneCallBack	ClimbingLegsBoneCallBack__13CPlayerObjectFPC7matrix4PC7matrix4RC7vector3iPv	player/vexx_posture.cpp
 ported	364	CPlayerObject::ClimbIdleAdvance	ClimbIdleAdvance__13CPlayerObjectFR6CActorf	src/player/vexx_climbing.cpp
 ported	236	CPlayerObject::ClimbSetup	ClimbSetup__13CPlayerObjectFR6CActor	src/player/vexx_climbing.cpp
 ported	1980	CPlayerObject::CommonClimbAdvance	CommonClimbAdvance__13CPlayerObjectFR7vector3	src/player/vexx_climbing.cpp
@@ -344,7 +344,7 @@ ported	732	CPlayerObject::LeapFindAndHugWall	LeapFindAndHugWall__13CPlayerObject
 ported	160	CPlayerObject::BlendRelativeHandMidpoint	BlendRelativeHandMidpoint__13CPlayerObjectFv	src/player/vexx_climbing.cpp
 ported	296	CPlayerObject::MonkeyBarForwardSetup	MonkeyBarForwardSetup__13CPlayerObjectFR6CActor	src/player/vexx_climbing.cpp
 ported	252	CPlayerObject::MonkeyBarForwardExit	MonkeyBarForwardExit__13CPlayerObjectFR6CActor	src/player/vexx_climbing.cpp
-missing	856	CPlayerObject::MonkeyBarLook	MonkeyBarLook__13CPlayerObjectFf	looks around while he hangs on a bar
+ported	856	CPlayerObject::MonkeyBarLook	MonkeyBarLook__13CPlayerObjectFf	player/look_around.cpp: Step
 ported	340	CPlayerObject::MonkeyBarIdleExit	MonkeyBarIdleExit__13CPlayerObjectFR6CActor	src/player/vexx_climbing.cpp
 ported	1360	CPlayerObject::SlideDownSlope	SlideDownSlope__13CPlayerObjectFv	src/player/vexx.cpp StartSlide
 partly	388	CPlayerObject::SlopeSlideAdvance	SlopeSlideAdvance__13CPlayerObjectFR6CActorf	src/player/vexx.cpp Slide; falling off after a moment without ground is simplified
@@ -539,7 +539,7 @@ replaced	52	CPlayerObject::LoseStonePowerupSetup	LoseStonePowerupSetup__13CPlaye
 replaced	88	CPlayerObject::LoseStonePowerupAdvance	LoseStonePowerupAdvance__13CPlayerObjectFR6CActorf	player/vexx_powers.cpp (LosePower), main.cpp (LosePowers): these modes only show him standing, and he cannot move; in the port he can move at once
 replaced	4	CPlayerObject::LoseStonePowerupExit	LoseStonePowerupExit__13CPlayerObjectFR6CActor	player/vexx_powers.cpp (LosePower), main.cpp (LosePowers): these modes only show him standing, and he cannot move; in the port he can move at once
 small	4	CPlayerObject::MountAdvance	MountAdvance__13CPlayerObjectFR6CActorf	
-missing	84	CPlayerObject::WarpGateModeAdvance	WarpGateModeAdvance__13CPlayerObjectFR6CActorf	stands still in the warp gate modes 156 to 160; the port knows none of them
+unneeded	84	CPlayerObject::WarpGateModeAdvance	WarpGateModeAdvance__13CPlayerObjectFR6CActorf	the modes 156 to 160: no link of any level changes to them
 ported	108	CPlayerObject::CinemaCrouchSetup	CinemaCrouchSetup__13CPlayerObjectFR6CActor	src/player/vexx_modes.cpp
 ported	48	CPlayerObject::CinemaCrouchExit	CinemaCrouchExit__13CPlayerObjectFR6CActor	src/player/vexx_modes.cpp
 ported	56	CPlayerObject::SkidToStopSetup	SkidToStopSetup__13CPlayerObjectFR6CActor	src/player/vexx.cpp Step
@@ -630,7 +630,7 @@ partly	176	CPlayerObject::ShouldCollideWith	ShouldCollideWith__13CPlayerObjectCF
 ported	56	CPlayerObject::ModeAfterSkidComplete	ModeAfterSkidComplete__13CPlayerObjectFv	src/player/vexx.cpp
 ported	40	CPlayerObject::PauseDrowningTimer	PauseDrowningTimer__13CPlayerObjectFi	src/player/vexx_swimming.cpp
 ported	72	CPlayerObject::HandleImpendingPortalCrossing	HandleImpendingPortalCrossing__13CPlayerObjectFP7CPortal	src/player/play.cpp, src/game/portals.cpp
-partly	172	CPlayerObject::RunningUphill	RunningUphill__13CPlayerObjectCFv	the camera does not follow the slope more slowly or higher when he runs up or down
+ported	172	CPlayerObject::RunningUphill	RunningUphill__13CPlayerObjectCFv	src/player/play.cpp, src/video/follow_camera.cpp Walks
 ported	40	CPlayerObject::TwitchIdleAnimsOn	TwitchIdleAnimsOn__13CPlayerObjectFv	src/player/vexx_animator.cpp
 small	12	CPlayerObject::TwitchIdleAnimsOff	TwitchIdleAnimsOff__13CPlayerObjectFv	
 ported	56	CPlayerObject::SetTwitchAnimTimer	SetTwitchAnimTimer__13CPlayerObjectFv	src/player/vexx_animator.cpp
@@ -673,7 +673,7 @@ ported	184	CPlayerObject::ClimbLeapAway	ClimbLeapAway__13CPlayerObjectFv	src/pla
 ported	84	CPlayerObject::IsCollisionClimbable	IsCollisionClimbable__13CPlayerObjectCFRC10CCollision	src/player/vexx_climbing.cpp
 ported	132	CPlayerObject::MonkeyBarForwardAdvance	MonkeyBarForwardAdvance__13CPlayerObjectFR6CActorf	src/player/vexx_climbing.cpp
 ported	184	CPlayerObject::MonkeyBarIdleSetup	MonkeyBarIdleSetup__13CPlayerObjectFR6CActor	src/player/vexx_climbing.cpp
-partly	100	CPlayerObject::MonkeyBarIdleAdvance	MonkeyBarIdleAdvance__13CPlayerObjectFR6CActorf	hanging and moving work; the camera cannot look around there
+ported	100	CPlayerObject::MonkeyBarIdleAdvance	MonkeyBarIdleAdvance__13CPlayerObjectFR6CActorf	player/vexx_climbing.cpp, look_around.cpp
 ported	180	CPlayerObject::SlidesOnSurface	SlidesOnSurface__13CPlayerObjectCFRC10CCollision	src/player/vexx.cpp
 ported	144	CPlayerObject::SlopeSlideSetup	SlopeSlideSetup__13CPlayerObjectFR6CActor	src/player/vexx.cpp StartSlide
 ported	108	CPlayerObject::SlopeSlideExit	SlopeSlideExit__13CPlayerObjectFR6CActor	src/player/vexx.cpp Change
@@ -723,12 +723,12 @@ small	8	CPlayerProximityMonitor::Strength	Strength__23CPlayerProximityMonitorCFv
 ported	104	CPlayerProximityMonitor::ParseProperty	ParseProperty__23CPlayerProximityMonitorFR15CTextFileParser	src/game/sensors.hpp, level_effects.cpp
 generated	44	_GLOBAL__I_PlayerProximityMonitor_cpp	_GLOBAL__I_PlayerProximityMonitor_cpp	
 # PlayerProxy.cpp
-missing	224	CPlayerProxy::PlayAnyModeAnimation	PlayAnyModeAnimation__12CPlayerProxyFv	object type `PlayerProxy` that plays the animations of Vexx; not checked whether a level uses it
+unneeded	224	CPlayerProxy::PlayAnyModeAnimation	PlayAnyModeAnimation__12CPlayerProxyFv	no file of the game uses it (all text files of all archives searched)
 generated	40	__sinit_PlayerProxy_cpp	__sinit_PlayerProxy_cpp	
-missing	72	CPlayerProxy::Make	Make__12CPlayerProxyFPCcPCcPCc	object type `PlayerProxy` that plays the animations of Vexx; not checked whether a level uses it
-missing	72	CPlayerProxy::CPlayerProxy	__ct__12CPlayerProxyFPCcPCcPCc	object type `PlayerProxy` that plays the animations of Vexx; not checked whether a level uses it
+unneeded	72	CPlayerProxy::Make	Make__12CPlayerProxyFPCcPCcPCc	no file of the game uses it (all text files of all archives searched)
+unneeded	72	CPlayerProxy::CPlayerProxy	__ct__12CPlayerProxyFPCcPCcPCc	no file of the game uses it (all text files of all archives searched)
 generated	48	CPlayerProxy::~CPlayerProxy	__dt__12CPlayerProxyFv	
-missing	108	CPlayerProxy::Setup	Setup__12CPlayerProxyFv	object type `PlayerProxy` that plays the animations of Vexx; not checked whether a level uses it
+unneeded	108	CPlayerProxy::Setup	Setup__12CPlayerProxyFv	no file of the game uses it (all text files of all archives searched)
 small	32	CPlayerProxy::Begin	Begin__12CPlayerProxyFv	
 small	32	CPlayerProxy::ModeTable	ModeTable__12CPlayerProxyCFv	
 small	32	CPlayerProxy::Update	Update__12CPlayerProxyFf	

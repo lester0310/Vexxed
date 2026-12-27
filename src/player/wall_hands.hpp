@@ -26,6 +26,7 @@ public:
     Vector place{};
     Vector normal{};  // away from the wall
     std::size_t object = 0; // to which it holds on, in SolidWorld::Objects()
+    std::uint32_t types = 0; // Hit::types
   };
   const Hand& Get(Side side) const { return m_hands[side]; }
   void Set(Side side, const Hand& hand) { m_hands[side] = hand; }

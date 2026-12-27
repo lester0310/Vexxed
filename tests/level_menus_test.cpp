@@ -174,7 +174,31 @@ static void TestNewGame() {
   CHECK(menu.links->Saved(file, 1) == 4 && menu.links->Saved(file, 2) == 7 && menu.links->Saved(file, 3) == 0);
 }
 
+// The airship flies three times as fast while the button is held, but only with the controller.
+static void TestAirship() {
+  for (const bool hasController : {false, true}) {
+    Menu menu;
+    LinkedLevel::Object& ship = menu.Add({LinkOf(Cause("Setup"), {To("Controller", 1, {Value("tact", hasController ? 1 : 2)})})});
+    auto type = std::make_shared<LinkedLevel::Type>(*ship.type);
+    type->code = "WindShip";
+    ship.type = type;
+    ship.pathId = 9;
+    std::vector<LevelPath::Point> points(2);
+    points[1].position = {100, 0, 0};
+    points[0].duration = points[1].duration = 100;
+    menu.level.paths.push_back(LevelPath("", 9, LevelPath::Type::Once, true, false, points));
+    menu.Step();
+    const float start = menu.links->Get(1).position[0];
+    menu.Step();
+    const float middle = menu.links->Get(1).position[0];
+    menu.Step(0x80);
+    const float ratio = (menu.links->Get(1).position[0] - middle) / (middle - start);
+    CHECK(std::fabs(ratio - (hasController ? 3 : 1)) < 0.2f);
+  }
+}
+
 int main() {
+  TestAirship();
   TestButtonsAndFocus();
   TestGroups();
   TestLock();

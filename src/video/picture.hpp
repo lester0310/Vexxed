@@ -36,7 +36,8 @@ void SetTextureSamples(int samples);
 void UseTexture(const Texture& texture);
 
 // The same for one of the graphics chip's eight texture places. `repeat`: the texture continues outside its edges.
-void UseTexture(const Texture& texture, int place, bool repeat);
+// `sharper`: so many steps earlier than usual it takes the larger pictures of the texture.
+void UseTexture(const Texture& texture, int place, bool repeat, float sharper = 0);
 
 // The largest place in the middle of the screen that keeps the picture's shape.
 Rectangle FitOnScreen(const Texture& texture);

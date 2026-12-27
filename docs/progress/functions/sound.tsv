@@ -15,17 +15,17 @@ replaced	644	AudioInstance::AudioInstance	__ct__13AudioInstanceFiPv	SoundPlayer:
 replaced	940	AudioInstance::Destroy	Destroy__13AudioInstanceFb	SoundPlayer::Entry
 generated	252	AudioInstance::~AudioInstance	__dt__13AudioInstanceFv	
 ported	776	AudioInstance::Play	Play__13AudioInstanceFib	src/audio/sound_player.cpp
-partly	4040	AudioInstance::StartPlayback	StartPlayback__13AudioInstanceFb	src/audio/sound_player.cpp; not: the delay before a single sound, and lists of the types 135 and 138
-partly	536	AudioInstance::ResumePlayback	ResumePlayback__13AudioInstanceFv	src/audio/level_sounds.cpp; the sound starts again from the beginning when it goes on
-partly	496	AudioInstance::PausePlayback	PausePlayback__13AudioInstanceFv	src/audio/level_sounds.cpp; the sound starts again from the beginning when it goes on
+ported	4040	AudioInstance::StartPlayback	StartPlayback__13AudioInstanceFb	src/audio/sound_player.cpp; no single sound of the game has a delay, and lists of the types 135 and 138 do nothing
+ported	536	AudioInstance::ResumePlayback	ResumePlayback__13AudioInstanceFv	src/audio/sound_player.cpp Hold; lists of the types 135 and 138 are not there: nothing plays the only one
+ported	496	AudioInstance::PausePlayback	PausePlayback__13AudioInstanceFv	src/audio/sound_player.cpp Hold; lists of the types 135 and 138 are not there: nothing plays the only one
 ported	808	AudioInstance::StopPlayback	StopPlayback__13AudioInstanceFfb	src/audio/sound_player.cpp
 ported	232	AudioInstance::PlayInstancesAtStop	PlayInstancesAtStop__13AudioInstanceFv	src/audio/sound_player.cpp
 replaced	772	AudioInstance::PurgePlaybackStatus	PurgePlaybackStatus__13AudioInstanceFv	SoundPlayer::Entry
-partly	3872	AudioInstance::QueueInstance	QueueInstance__13AudioInstanceFibPv	src/audio/sound_player.cpp (Choose, Begin); not: lists of the types 135 and 138; endless lists only for plays 0
+ported	3872	AudioInstance::QueueInstance	QueueInstance__13AudioInstanceFibPv	src/audio/sound_player.cpp (Choose, Begin); lists of the types 135 and 138 are not there: nothing plays the only one (6779)
 replaced	1564	AudioInstance::PostLoadOperations	PostLoadOperations__13AudioInstanceFb	src/audio/sound_player.cpp Load
-partly	6752	AudioInstance::UpdateInstancePlayStatus	UpdateInstancePlayStatus__13AudioInstanceFv	src/audio/sound_player.cpp; not: lists of the types 135 and 138, such as W04_PianoSegments
+ported	6752	AudioInstance::UpdateInstancePlayStatus	UpdateInstancePlayStatus__13AudioInstanceFv	src/audio/sound_player.cpp; lists of the types 135 and 138 are not there: nothing plays the only one (6779)
 replaced	592	AudioInstance::PlayQueuedInstance	PlayQueuedInstance__13AudioInstanceFv	sounds are loaded before they play
-partly	820	AudioInstance::SetModulatorValue	SetModulatorValue__13AudioInstanceF13AAA_PARM_NAMEfb	src/audio/sound_player.cpp; only volume and place can change while it plays, pitch and side cannot
+partly	820	AudioInstance::SetModulatorValue	SetModulatorValue__13AudioInstanceF13AAA_PARM_NAMEfb	src/audio/sound_player.cpp; volume, place and pitch can change while it plays, the side cannot
 ported	1200	AudioInstance::SetVariance	SetVariance__13AudioInstanceFiiPib	src/audio/sound_player.cpp
 replaced	448	AudioInstance::GetModulatorValue	GetModulatorValue__13AudioInstanceF13AAA_PARM_NAMEPf	
 replaced	824	AudioInstance::Restore3DDefaultModulatorValue	Restore3DDefaultModulatorValue__13AudioInstanceF15AAA_3DPARM_NAME	
@@ -38,7 +38,7 @@ replaced	584	AudioInstance::ResetListContentsBasedOnVariance	ResetListContentsBa
 replaced	284	AudioInstance::AllPartsLoaded	AllPartsLoaded__13AudioInstanceFv	sounds are loaded before they play
 replaced	260	AudioInstance::InstanceWillLoopForever	InstanceWillLoopForever__13AudioInstanceFv	
 replaced	256	AudioInstance::IsNOTPrecacheCandidate	IsNOTPrecacheCandidate__13AudioInstanceFv	
-missing	120	AudioInstance::GetProxyInstance	GetProxyInstance__13AudioInstanceFv	part of the lists of the type 138: pieces of music that follow each other without a gap
+unneeded	120	AudioInstance::GetProxyInstance	GetProxyInstance__13AudioInstanceFv	for lists of the type 138, and no sound has it
 replaced	420	AudioInstance::GetStreamPosition	GetStreamPosition__13AudioInstanceFPv	the port knows the time of what it plays (movies, src/audio/sound_queue.cpp)
 replaced	76	ItemInstancePairManager::FindInstancePtrByID	FindInstancePtrByID__23ItemInstancePairManagerFi	
 partly	196	AudioInstance::RampModulatorValue	RampModulatorValue__13AudioInstanceF13AAA_PARM_NAMEffb	fades in and out in src/audio/mixer.cpp; no slow change to another volume
@@ -143,7 +143,7 @@ ported	68	CMicrophone::CMicrophone	__ct__11CMicrophoneFPCcPCcPCc	Listener in src
 generated	48	CMicrophone::~CMicrophone	__dt__11CMicrophoneFv	
 ported	68	CMicrophone::Initialize	Initialize__11CMicrophoneFv	Listener in src/audio/level_sounds.cpp
 # SoundInfo.cpp
-partly	408	CSoundInfo::Parse	CSoundInfo::Parse	src/audio/level_sounds.cpp NumberOf; V=condition,value is not read
+ported	408	CSoundInfo::Parse	CSoundInfo::Parse	src/audio/level_sounds.cpp NumberOf and ReadConditions
 replaced	80	CSoundInfo::CSoundInfo	__ct__10CSoundInfoFv	
 small	32	CSoundInfo::SetPosition	SetPosition__10CSoundInfoFRC7vector3	
 replaced	120	CSoundInfo::Copy	Copy__10CSoundInfoFRC10CSoundInfo	
@@ -159,36 +159,36 @@ ported	96	CSoundManager::Update	Update__13CSoundManagerFP5CGameP6CLevel	src/audi
 ported	104	CSoundManager::CleanupAfterLevelDeletion	CleanupAfterLevelDeletion__13CSoundManagerFv	src/audio/level_sounds.cpp
 ported	148	CSoundManager::LoadAudioObject	LoadAudioObject__13CSoundManagerFi	src/audio/sound_player.cpp
 ported	100	CSoundManager::PlayAudioObject	PlayAudioObject__13CSoundManagerFPvi	src/audio/sound_player.cpp
-partly	84	CSoundManager::PauseAudioObject	PauseAudioObject__13CSoundManagerFPv	src/audio/level_sounds.cpp; the sound starts again from the beginning when it goes on
-partly	84	CSoundManager::ResumeAudioObject	ResumeAudioObject__13CSoundManagerFPv	src/audio/level_sounds.cpp; the sound starts again from the beginning when it goes on
+partly	84	CSoundManager::PauseAudioObject	PauseAudioObject__13CSoundManagerFPv	src/audio/level_sounds.cpp; a paused sound starts from the beginning; only 2 links go on (panic_room, raining_level)
+partly	84	CSoundManager::ResumeAudioObject	ResumeAudioObject__13CSoundManagerFPv	src/audio/level_sounds.cpp; a paused sound starts from the beginning; only 2 links go on (panic_room, raining_level)
 ported	100	CSoundManager::StopAudioObject	CSoundManager::StopAudioObject	src/audio/sound_player.cpp
 ported	84	CSoundManager::FreeAudioObject	FreeAudioObject__13CSoundManagerFPv	src/audio/sound_player.cpp
-missing	88	CSoundManager::PauseAll	CSoundManager::PauseAll	the event Play sound with A 0x400 pauses all sounds of the game
-missing	88	CSoundManager::ResumeAll	CSoundManager::ResumeAll	the event Play sound with A 0x800 lets all sounds go on
+ported	88	CSoundManager::PauseAll	CSoundManager::PauseAll	audio/level_sounds.cpp: Handle
+ported	88	CSoundManager::ResumeAll	CSoundManager::ResumeAll	audio/level_sounds.cpp: Handle
 # Sounds.cpp
 ported	448	CSounds::LoadSound	LoadSound__7CSoundsFRC10CSoundInfoRPQ27CSounds10CSoundListii	src/audio/level_sounds.cpp
 ported	356	CSounds::LoadSound	LoadSound__7CSoundsFRC10CSoundInfoii	src/audio/level_sounds.cpp
 ported	384	CSounds::PlayASound	PlayASound__7CSoundsFRPQ27CSounds10CSoundListP6CLevel	src/audio/level_sounds.cpp
-partly	208	CSounds::SetMaterialType	SetMaterialType__7CSoundsFPQ27CSounds10CSoundListUi	vexx_sounds and SoundPlayer; the ground in a link of an object (F 2, F 4 and V) is not used
-partly	832	CSounds::Update	Update__7CSoundsFP5CGameP6CLevel	src/audio/level_sounds.cpp; the end of a sound is not told to links (cause Sound, 5 links)
-partly	812	CSounds::Update	Update__7CSoundsFP6CLevel	src/audio/level_sounds.cpp; the end of a sound is not told to links (cause Sound, 5 links)
-partly	888	CSounds::Update	Update__7CSoundsFPC11CMicrophoneP6CActor	src/audio/level_sounds.cpp; the end of a sound is not told to links (cause Sound, 5 links)
+ported	208	CSounds::SetMaterialType	SetMaterialType__7CSoundsFPQ27CSounds10CSoundListUi	audio/level_sounds.cpp Handle; the ground of creatures comes from main.cpp
+ported	832	CSounds::Update	Update__7CSoundsFP5CGameP6CLevel	src/audio/level_sounds.cpp: Update, TakeEnded
+ported	812	CSounds::Update	Update__7CSoundsFP6CLevel	src/audio/level_sounds.cpp: Update, TakeEnded
+ported	888	CSounds::Update	Update__7CSoundsFPC11CMicrophoneP6CActor	src/audio/level_sounds.cpp: Update, TakeEnded
 ported	828	CSounds::Update	Update__7CSoundsFPC11CMicrophonePC9CParticle	video/level_reactions.cpp (UpdateSounds)
 partly	324	CSounds::Volume	Volume__7CSoundsFPQ27CSounds10CSoundListfif	src/audio/level_sounds.cpp; at once, not over a time
-missing	324	CSounds::Pan	Pan__7CSoundsFPQ27CSounds10CSoundListfif	the side (left, right) of a sound that plays (Play sound with A 128)
-missing	324	CSounds::Pitch	Pitch__7CSoundsFPQ27CSounds10CSoundListfif	the pitch of a sound that plays (Play sound with A 64, and his voice when he is held fast)
-partly	200	CSounds::SetModulatorValues	SetModulatorValues__7CSoundsFRC10CSoundInfoPUi	the conditions V= of a link are not given to the sound
+unneeded	324	CSounds::Pan	Pan__7CSoundsFPQ27CSounds10CSoundListfif	no text of the game uses A 128, and Pat is always 0
+ported	324	CSounds::Pitch	Pitch__7CSoundsFPQ27CSounds10CSoundListfif	audio/level_sounds.cpp, sound_player.cpp: SetPitch
+ported	200	CSounds::SetModulatorValues	SetModulatorValues__7CSoundsFRC10CSoundInfoPUi	src/audio/level_sounds.cpp ReadConditions
 unneeded	492	CSounds::FindSoundVirtualMicrophone	FindSoundVirtualMicrophone__7CSoundsFPC6CLevelR18AAA_SOURCE_3D_INFO	only for levels with several microphones; the game makes one (JinxedLevel.cpp)
 ported	440	CSounds::IsSoundWithinDistance	IsSoundWithinDistance__7CSoundsFRPQ27CSounds10CSoundListP6CLevel	src/audio/level_sounds.cpp
-missing	356	CSounds::SuppressSound	SuppressSound__7CSoundsFQ27CSounds19eSoundSuppressState	silences an object or a level and lets it sound again (Play sound with A 0x100, 0x200; objects that do not move)
+unneeded	356	CSounds::SuppressSound	SuppressSound__7CSoundsFQ27CSounds19eSoundSuppressState	no text of the game uses A 0x100 or 0x200; while a level waits, the port stops the mixer (Mixer::SetPaused)
 replaced	80	CSounds::CSounds	__ct__7CSoundsFv	
 generated	76	CSounds::~CSounds	__dt__7CSoundsFv	
 ported	104	CSounds::RemoveAllSounds	RemoveAllSounds__7CSoundsFv	src/audio/level_sounds.cpp
 ported	140	CSounds::PlayASound	PlayASound__7CSoundsFRC10CSoundInfoP6CLevel	src/audio/level_sounds.cpp
 ported	140	CSounds::PlayASound	PlayASound__7CSoundsFiP6CLevel	src/audio/level_sounds.cpp
-partly	88	CSounds::SetMaterialType	SetMaterialType__7CSoundsFPUiUi	vexx_sounds and SoundPlayer; the ground in a link of an object (F 2, F 4 and V) is not used
-partly	120	CSounds::SetMaterialType	SetMaterialType__7CSoundsFRC10CSoundInfoUi	vexx_sounds and SoundPlayer; the ground in a link of an object (F 2, F 4 and V) is not used
-partly	120	CSounds::SetMaterialType	SetMaterialType__7CSoundsFiUi	vexx_sounds and SoundPlayer; the ground in a link of an object (F 2, F 4 and V) is not used
+ported	88	CSounds::SetMaterialType	SetMaterialType__7CSoundsFPUiUi	audio/level_sounds.cpp Handle; the ground of creatures comes from main.cpp
+ported	120	CSounds::SetMaterialType	SetMaterialType__7CSoundsFRC10CSoundInfoUi	audio/level_sounds.cpp Handle; the ground of creatures comes from main.cpp
+ported	120	CSounds::SetMaterialType	SetMaterialType__7CSoundsFiUi	audio/level_sounds.cpp Handle; the ground of creatures comes from main.cpp
 partly	124	CSounds::GetCollisionMaterialTypeAndModifierSoundIndex	GetCollisionMaterialTypeAndModifierSoundIndex__7CSoundsFUiRiRi	GroundSound in src/audio/sound_player.cpp; without the second number, that of the upper 16 bits
 replaced	68	CSounds::FindLoadedSound	FindLoadedSound__7CSoundsCFi	the port searches its own list of sounds
 replaced	60	CSounds::FindSound	FindSound__7CSoundsFPUi	the port searches its own list of sounds
@@ -200,18 +200,18 @@ ported	108	CSounds::RemoveSound	RemoveSound__7CSoundsFif	src/audio/level_sounds.
 ported	124	CSounds::StopAndFreeSound	StopAndFreeSound__7CSoundsFRPQ27CSounds10CSoundListf	src/audio/level_sounds.cpp
 ported	168	CSounds::StopSound	StopSound__7CSoundsFRC10CSoundInfof	src/audio/level_sounds.cpp
 ported	168	CSounds::StopSound	StopSound__7CSoundsFif	src/audio/level_sounds.cpp
-partly	144	CSounds::PauseSound	PauseSound__7CSoundsFRC10CSoundInfo	src/audio/level_sounds.cpp; the sound starts again from the beginning when it goes on
-partly	144	CSounds::PauseSound	PauseSound__7CSoundsFi	src/audio/level_sounds.cpp; the sound starts again from the beginning when it goes on
-partly	144	CSounds::ResumeSound	ResumeSound__7CSoundsFRC10CSoundInfo	src/audio/level_sounds.cpp; the sound starts again from the beginning when it goes on
-partly	144	CSounds::ResumeSound	ResumeSound__7CSoundsFi	src/audio/level_sounds.cpp; the sound starts again from the beginning when it goes on
+partly	144	CSounds::PauseSound	PauseSound__7CSoundsFRC10CSoundInfo	src/audio/level_sounds.cpp; a paused sound starts from the beginning; only 2 links go on (panic_room, raining_level)
+partly	144	CSounds::PauseSound	PauseSound__7CSoundsFi	src/audio/level_sounds.cpp; a paused sound starts from the beginning; only 2 links go on (panic_room, raining_level)
+partly	144	CSounds::ResumeSound	ResumeSound__7CSoundsFRC10CSoundInfo	src/audio/level_sounds.cpp; a paused sound starts from the beginning; only 2 links go on (panic_room, raining_level)
+partly	144	CSounds::ResumeSound	ResumeSound__7CSoundsFi	src/audio/level_sounds.cpp; a paused sound starts from the beginning; only 2 links go on (panic_room, raining_level)
 partly	152	CSounds::ChangeVolume	ChangeVolume__7CSoundsFRC10CSoundInfofif	src/audio/level_sounds.cpp; at once, not over a time
 partly	152	CSounds::ChangeVolume	ChangeVolume__7CSoundsFifif	src/audio/level_sounds.cpp; at once, not over a time
-missing	152	CSounds::ChangePan	ChangePan__7CSoundsFRC10CSoundInfofif	the side (left, right) of a sound that plays (Play sound with A 128)
-missing	152	CSounds::ChangePan	ChangePan__7CSoundsFifif	the side (left, right) of a sound that plays (Play sound with A 128)
-missing	128	CSounds::ChangePitch	ChangePitch__7CSoundsFRC10CSoundInfofif	the pitch of a sound that plays (Play sound with A 64, and his voice when he is held fast)
-missing	128	CSounds::ChangePitch	ChangePitch__7CSoundsFifif	the pitch of a sound that plays (Play sound with A 64, and his voice when he is held fast)
+unneeded	152	CSounds::ChangePan	ChangePan__7CSoundsFRC10CSoundInfofif	no text of the game uses A 128, and Pat is always 0
+unneeded	152	CSounds::ChangePan	ChangePan__7CSoundsFifif	no text of the game uses A 128, and Pat is always 0
+ported	128	CSounds::ChangePitch	ChangePitch__7CSoundsFRC10CSoundInfofif	audio/level_sounds.cpp, sound_player.cpp: SetPitch
+ported	128	CSounds::ChangePitch	ChangePitch__7CSoundsFifif	audio/level_sounds.cpp, sound_player.cpp: SetPitch
 replaced	188	CSounds::GetVolume	GetVolume__7CSoundsCFi	
-missing	188	CSounds::GetPitch	GetPitch__7CSoundsCFi	the pitch of a sound that plays (Play sound with A 64, and his voice when he is held fast)
+ported	188	CSounds::GetPitch	GetPitch__7CSoundsCFi	audio/level_sounds.cpp: Value
 ported	128	CSounds::SetHotPoint	SetHotPoint__7CSoundsFRC10CSoundInfoi	src/audio/level_sounds.cpp
 ported	128	CSounds::SetHotPoint	SetHotPoint__7CSoundsFii	src/audio/level_sounds.cpp
 small	28	CSounds::SetHotPoint	SetHotPoint__7CSoundsFPQ27CSounds10CSoundListi	
@@ -230,4 +230,4 @@ ported	152	CSounds::FreeStoppedSound	FreeStoppedSound__7CSoundsFPQ27CSounds10CSo
 ported	72	CSounds::SetCategoryValue	SetCategoryValue__7CSoundsFQ27CSounds14eCategoryIndexRC13AAA_PARM_NAMEf	src/main.cpp SetVolumes, from the options
 ported	104	CSounds::GetListenerPosition	GetListenerPosition__7CSoundsFv	src/audio/level_sounds.cpp
 small	24	CSounds::IsSoundSuppressed	IsSoundSuppressed__7CSoundsFv	
-missing	12	CSounds::UnSuppressSound	CSounds::UnSuppressSound	silences an object or a level and lets it sound again (Play sound with A 0x100, 0x200; objects that do not move)
+unneeded	12	CSounds::UnSuppressSound	CSounds::UnSuppressSound	no text of the game uses A 0x100 or 0x200; while a level waits, the port stops the mixer (Mixer::SetPaused)

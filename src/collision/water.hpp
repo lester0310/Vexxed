@@ -28,4 +28,7 @@ struct Water {
   void Move(std::size_t object, const Matrix& place); // it, or the parts of it that belong to this object
 };
 
+// Whether a point is in what a mesh encloses; both in the space of the mesh
+bool IsInMesh(const CollisionMesh& mesh, const Vector& point);
+
 } // namespace vexxed

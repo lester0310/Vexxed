@@ -12,7 +12,8 @@ using namespace vector_math;
 namespace {
 
 // What an event does, its parameter "a"
-constexpr std::uint32_t kPlay = 1, kStop = 2, kPause = 4, kResume = 8, kForget = 0x10, kVolume = 0x20, kStopAll = 0x4000;
+constexpr float kMostPitch = 4800; // cents
+constexpr std::uint32_t kPlay = 1, kStop = 2, kPause = 4, kResume = 8, kForget = 0x10, kVolume = 0x20, kPitch = 0x40, kHushAll = 0x400, kGoOnAll = 0x800, kStopAll = 0x4000;
 // Where, its parameter "f"
 constexpr std::uint32_t kAtContact = 1, kOnGround = 4, kEndsFar = 8;
 constexpr float kNormalDistance = 20;
@@ -25,7 +26,20 @@ SoundPlayer::Place Listener::Hear(const Vector& sound) const {
   return {distance, distance > 0.00001f ? std::clamp(Dot(way, right) / distance, -1.0f, 1.0f) : 0};
 }
 
-// Like S=3044, S=5590,V=2,0 or 0. V gives a condition of a list its value, which is 0 (any) in nearly all of them.
+// Like S=1450,V=0,0,V=1,1: each V gives a condition of a list its value. 0 is any.
+std::vector<std::pair<int, int>> ReadConditions(const std::string& text) {
+  std::vector<std::pair<int, int>> out;
+  for (std::size_t at = text.find("V="); at != std::string::npos; at = text.find("V=", at + 1)) {
+    int condition = 0, value = 0;
+    const char* const end = text.data() + text.size();
+    const auto first = std::from_chars(text.data() + at + 2, end, condition);
+    if (first.ec == std::errc() && first.ptr != end && *first.ptr == ',' && std::from_chars(first.ptr + 1, end, value).ec == std::errc() && value != 0)
+      out.emplace_back(condition, value);
+  }
+  return out;
+}
+
+// Like S=3044, S=5590,V=2,0 or 0
 int LevelSounds::NumberOf(const LinkEvent& event) {
   const std::string& text = event.parameters.Text("soundfile");
   int number = 0;
@@ -58,10 +72,30 @@ void LevelSounds::Forget(const std::function<bool(const Heard&)>& isMeant, std::
   });
 }
 
+float LevelSounds::Value(std::size_t object, int slot, bool isPitch) {
+  const Heard* heard = Find(Owner::Object, object, slot, 0);
+  return !heard ? 0 : isPitch ? heard->pitch : heard->volume;
+}
+
+void LevelSounds::Set(std::size_t object, int slot, bool isPitch, float value) {
+  Heard* heard = Find(Owner::Object, object, slot, 0);
+  if (!heard || !std::isfinite(value))
+    return;
+  if (isPitch) {
+    heard->pitch = std::clamp(value, -kMostPitch, kMostPitch);
+    m_player.SetPitch(heard->playing, heard->pitch);
+  } else {
+    heard->volume = std::clamp(value, 0.0f, 1.0f);
+    m_player.SetVolume(heard->playing, heard->volume);
+  }
+}
+
 void LevelSounds::Handle(std::size_t object, const LinkEvent& event) {
   const LinkParameters& values = event.parameters;
   const std::uint32_t does = values.Has("a") ? values.Bits("a") : kPlay;
   const std::uint32_t where = values.Bits("f");
+  if ((does & (kHushAll | kGoOnAll)) != 0) // PauseAll and ResumeAll of CSoundManager
+    m_player.Hush((does & kHushAll) != 0);
   std::optional<float> fadeOut; // empty: as the sound says
   if (values.Number("fo") > 0)
     fadeOut = static_cast<float>(values.Number("fo"));
@@ -73,6 +107,14 @@ void LevelSounds::Handle(std::size_t object, const LinkEvent& event) {
   const Owner owner = whose == 1 ? Owner::Level : whose == 2 ? Owner::Game : Owner::Object;
   if ((does & kStopAll) != 0)
     Forget([](const Heard& heard) { return heard.owner != Owner::Game; }, 0.0f);
+
+  int ground = 0;
+  if ((does & kPlay) != 0 && (where & kOnGround) != 0 && m_groundOf) { // CActor::GetInformationAboutSoundToBePlayed
+    const auto types = m_groundOf(object);
+    if (!types)
+      return;
+    ground = GroundSound(*types);
+  }
 
   Heard* heard = Find(owner, object, slot, number);
   if ((does & kPlay) != 0 && number != 0) {
@@ -87,6 +129,8 @@ void LevelSounds::Handle(std::size_t object, const LinkEvent& event) {
     heard->slot = slot;
     heard->number = number;
     heard->hotPoint = values.Text("hpn");
+    heard->ground = ground;
+    heard->conditions = ReadConditions(values.Text("soundfile"));
     heard->offset = {};
     if ((where & (kAtContact | kOnGround)) == 0)
       heard->offset = {static_cast<float>(values.Number("ox")), static_cast<float>(values.Number("oy")), static_cast<float>(values.Number("oz"))};
@@ -97,16 +141,26 @@ void LevelSounds::Handle(std::size_t object, const LinkEvent& event) {
   }
   if (!heard)
     return;
-  if ((does & (kStop | kPause)) != 0)
+  if ((does & kStop) != 0)
     Stop(*heard, fadeOut);
+  if ((does & kPause) != 0) {
+    m_player.Hold(heard->playing, true);
+    heard->isWaiting = false;
+  }
   heard->isPaused = (does & kPause) != 0 || (heard->isPaused && (does & (kStop | kResume)) == 0);
-  // The sound cannot go on in the middle, so it starts again.
-  if ((does & kResume) != 0 && heard->playing == 0)
-    heard->isWaiting = true;
+  if ((does & kResume) != 0) {
+    m_player.Hold(heard->playing, false);
+    heard->isWaiting = heard->isWaiting || heard->playing == 0;
+  }
   if ((does & kVolume) != 0) {
     const auto volume = static_cast<float>(values.Number("vv"));
     heard->volume = std::clamp(values.Integer("vt") == 1 ? volume : heard->volume + volume, 0.0f, 1.0f);
     m_player.SetVolume(heard->playing, heard->volume);
+  }
+  if ((does & kPitch) != 0) { // CSounds::Pitch
+    const auto pitch = static_cast<float>(values.Number("pip"));
+    heard->pitch = std::clamp(values.Integer("pit") == 1 ? pitch : heard->pitch + pitch, -kMostPitch, kMostPitch);
+    m_player.SetPitch(heard->playing, heard->pitch);
   }
   if ((does & kPlay) != 0) {
     heard->isWaiting = !heard->isPaused;
@@ -132,7 +186,7 @@ void LevelSounds::Update(const Listener& listener, const PlaceOf& placeOf) {
       heard.place = placeOf(heard.object, heard.hotPoint) + heard.offset;
     const SoundPlayer::Place place = listener.Hear(heard.place);
     const bool isNear = heard.farthest <= 0 || place.distance <= heard.farthest; // IsSoundWithinDistance
-    if (heard.playing != 0 && !isNear && heard.endsFar) {
+    if (heard.playing != 0 && !isNear && heard.endsFar && !heard.isPaused) {
       Stop(heard, std::nullopt);
       heard.isWaiting = true;
     } else if (heard.isWaiting && isNear) {
@@ -141,6 +195,9 @@ void LevelSounds::Update(const Listener& listener, const PlaceOf& placeOf) {
       options.fadeIn = heard.fadeIn;
       options.place = place;
       options.volume = heard.volume;
+      options.pitch = heard.pitch;
+      options.ground = heard.ground;
+      options.conditions = heard.conditions;
       heard.playing = m_player.Play(heard.number, options);
     } else if (heard.playing != 0) {
       m_player.SetPlace(heard.playing, place);
@@ -152,6 +209,9 @@ void LevelSounds::Update(const Listener& listener, const PlaceOf& placeOf) {
 void LevelSounds::EndLevel() {
   constexpr float kFade = 0.3f; // seconds; not from the original
   m_ended.clear();
+  m_player.Hush(false);
+  for (std::size_t i = 0; i < Mixer::kCategories; ++i)
+    m_player.SetLevelVolume(i, 1);
   Forget([](const Heard& heard) { return heard.owner != Owner::Game; }, kFade);
 }
 

@@ -17,10 +17,14 @@ public:
   void Stop() { m_strength = 0; }
   // Returns whether the motor is on now.
   bool Update(float seconds);
+  // Whether the player does something, once a frame. New vibrations are weaker after 2 seconds without that, and none come after 5: the
+  // controller may lie on a table. CGameControllers::Update
+  void Watch(bool isUsed, float seconds) { m_idle = isUsed ? 0 : m_idle + seconds; }
 
 private:
   float m_strength = 0; // from 0 to 1; 0: nothing vibrates
   float m_left = 0;     // seconds
+  float m_idle = 0;     // seconds since the player did something
   float m_untilStep = 0, m_charge = 0;
   bool m_isOn = false, m_isPaused = false;
 };

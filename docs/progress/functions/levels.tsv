@@ -4,8 +4,8 @@ ported	332	CActor::CActor	__ct__6CActorFPCcPCcPCc	game/level_links.cpp
 ported	620	CActor::Initialize	Initialize__6CActorFv	game/level_links.cpp
 generated	748	CActor::~CActor	__dt__6CActorFv	
 replaced	256	ActorCanSkipTurningCollisions	ActorCanSkipTurningCollisions__FRC6CActor	a test that saves time; the port has no collision of turning objects
-partly	624	CActor::AddComplexCollisionGeometry	AddComplexCollisionGeometry__6CActorFv	pickups.cpp, creatures: balls only; boxes and cylinders of objects are not solid
-partly	2876	CActor::RecomputeMatrices	RecomputeMatrices__6CActorCFPC7matrix4	level_effects.cpp Loader; the turn RelRot of the model is not used
+ported	624	CActor::AddComplexCollisionGeometry	AddComplexCollisionGeometry__6CActorFv	files/level.cpp ReadShapes: the triangles count only without other shapes, or if one of them stands for the model
+ported	2876	CActor::RecomputeMatrices	RecomputeMatrices__6CActorCFPC7matrix4	level_effects.cpp Loader; the turn RelRot is `spinsOnOwnAxes` in level_links.cpp
 ported	832	CActor::SetObjectToWorld	SetObjectToWorld__6CActorFRC7matrix4	files/matrix.hpp, level_links.cpp SetPlace
 ported	388	CActor::WorldPosition	WorldPosition__6CActorCFRC7vector3	files/matrix.hpp, level_links.cpp SetPlace
 ported	508	CActor::UnscaledWorldPosition	UnscaledWorldPosition__6CActorCFRC7vector3	files/matrix.hpp, level_links.cpp SetPlace
@@ -19,54 +19,54 @@ ported	372	CActor::UnscaledLocalDirection	UnscaledLocalDirection__6CActorCFRC7ve
 ported	360	CActor::SetHideTime	SetHideTime__6CActorFf	level_links.cpp, level_effects.cpp (hold, hide, timer)
 ported	688	CActor::MoveAlongPath	MoveAlongPath__6CActorFf	game/path_follower.cpp, level_machines.cpp
 ported	228	CActor::Begin	Begin__6CActorFv	game/level_links.cpp
-partly	2552	CActor::Setup	Setup__6CActorFv	level_effects.cpp Loader; the turn RelRot of the model is not used
+ported	2552	CActor::Setup	Setup__6CActorFv	level_effects.cpp Loader; the turn RelRot is `spinsOnOwnAxes` in level_links.cpp
 replaced	496	CActor::ReduceMemory	ReduceMemory__6CActorFv	std containers and the port's own drawing order
-partly	6396	CActor::Update	Update__6CActorFf	level_links.cpp UpdateObject; missing: collision on the way, turning by itself (SpinA*), passengers but Vexx
-partly	300	CActor::SetupUpdateFunctions	SetupUpdateFunctions__6CActorFv	level_effects.cpp Loader; the turn RelRot of the model is not used
-partly	304	CActor::UpdateJoystick	UpdateJoystick__6CActorFR6CActorf	level_menus.cpp, input/; one controller only
+partly	6396	CActor::Update	Update__6CActorFf	level_links.cpp UpdateObject; missing: collision on the way, passengers but Vexx
+ported	300	CActor::SetupUpdateFunctions	SetupUpdateFunctions__6CActorFv	level_effects.cpp Loader, also with the turn RelRot of the model
+ported	304	CActor::UpdateJoystick	UpdateJoystick__6CActorFR6CActorf	level_menus.cpp, input/; one controller; every Controller link of the levels means the first (CNum 0)
 ported	368	CActor::UpdateTimers	UpdateTimers__6CActorFR6CActorf	level_links.cpp, level_effects.cpp (hold, hide, timer)
 ported	240	CActor::UpdateHeldPhysics	UpdateHeldPhysics__6CActorFR6CActorf	level_links.cpp, level_effects.cpp (hold, hide, timer)
 ported	180	CActor::ApplyPlatformSag	ApplyPlatformSag__6CActorFR6CActorf	game/platform.cpp, level_platforms.cpp
-partly	1732	CActor::UpdateBasicPhysics	UpdateBasicPhysics__6CActorFR6CActorf	pickups.cpp Fly and Roll: loose things only; no pushes by regions, no friction of the ground
+partly	1732	CActor::UpdateBasicPhysics	UpdateBasicPhysics__6CActorFR6CActorf	pickups.cpp Fly and Roll: loose things only, with friction from their weight; no pushes by regions
 ported	476	CActor::UpdateGeometry	UpdateGeometry__6CActorFR6CActorf	main.cpp StartAnimation, animation/pose.cpp, link_runner.cpp
 ported	232	CActor::UpdateHideTime	UpdateHideTime__6CActorFf	level_links.cpp, level_effects.cpp (hold, hide, timer)
 ported	216	CActor::UpdateMode	UpdateMode__6CActorFf	level_links.cpp ChangeMode, level_effects.cpp ReadModes
-partly	336	CActor::ShouldBeCarriedBy	ShouldBeCarriedBy__6CActorCFRC6CActorRC10CCollision	only Vexx rides (level_links.cpp Embark); creatures and objects are not carried by platforms
-partly	2444	CActor::HandleCollisionToActor	HandleCollisionToActor__6CActorFR6CActorR10CCollisionR18CCollisionResponse	pickups.cpp, blow_targets.cpp; links hear of Vexx, his claw and flying things, not of two objects that touch
+partly	336	CActor::ShouldBeCarriedBy	ShouldBeCarriedBy__6CActorCFRC6CActorRC10CCollision	Vexx rides (level_links.cpp Embark) and creatures too (Creature::RideGround); loose objects are not carried by platforms
+partly	2444	CActor::HandleCollisionToActor	HandleCollisionToActor__6CActorFR6CActorR10CCollisionR18CCollisionResponse	pickups.cpp, blow_targets.cpp, level_reactions.cpp TouchByCreature; links hear of Vexx, his claw, creatures and flying things, not of two other objects that touch
 partly	788	CActor::HandleCollisionFromActor	HandleCollisionFromActor__6CActorFR6CActorRC10CCollision	pickups.cpp, blow_targets.cpp; links hear of Vexx, his claw and flying things, not of two objects that touch
 ported	276	CActor::XAxisInWorld	XAxisInWorld__6CActorCFv	files/matrix.hpp, level_links.cpp SetPlace
 ported	276	CActor::YAxisInWorld	YAxisInWorld__6CActorCFv	files/matrix.hpp, level_links.cpp SetPlace
 ported	276	CActor::ZAxisInWorld	ZAxisInWorld__6CActorCFv	files/matrix.hpp, level_links.cpp SetPlace
-missing	1832	CActor::Nudge	Nudge__6CActorFR6CActorRC10CCollisioni	objects do not push each other out of the way; only Vexx is pushed out of solid things
+partly	1832	CActor::Nudge	Nudge__6CActorFR6CActorRC10CCollisioni	Vexx is pushed out of solid things and kicks balls (kicked_balls.cpp); loose objects do not push each other
 partly	2300	CActor::ResolveCollisionToSpinningObject	ResolveCollisionToSpinningObject__6CActorFR6CActorR6CActorRC7vector3RC7vector3i	game/tilting.cpp Tilter::Hit: only Vexx who lands on it, not a push from the side or by creatures
-missing	1976	CActor::ResolveCollisionFromSpinningObject	ResolveCollisionFromSpinningObject__6CActorFR6CActorR6CActorRC7vector3RC7vector3i	turning objects push others away from their side
-partly	196	CActor::BounceBack	BounceBack__6CActorFR6CActorRC10CCollision	pickups.cpp Fly and Roll: loose things only; no pushes by regions, no friction of the ground
+partly	1976	CActor::ResolveCollisionFromSpinningObject	ResolveCollisionFromSpinningObject__6CActorFR6CActorR6CActorRC7vector3RC7vector3i	Vexx only loses the speed that goes into the object (his elasticity is 0), as in the port; other loose objects do not bounce off turning ones
+partly	196	CActor::BounceBack	BounceBack__6CActorFR6CActorRC10CCollision	pickups.cpp Fly and Roll: loose things only; the friction comes from the weight, not from the push
 ported	300	CActor::HandleEntryByActor	HandleEntryByActor__6CActorFR6CActor	level_links.cpp UpdateRegions, UpdateVisits; for all objects that ask for it
-partly	188	CActor::UseStep	UseStep__6CActorFi	vexx.cpp and creature.cpp walk with steps and slopes; objects moved by links go through walls
-partly	236	CActor::UseGroundInfo	UseGroundInfo__6CActorFi	vexx.cpp and creature.cpp walk with steps and slopes; objects moved by links go through walls
-partly	388	CActor::HandleFailedStep	HandleFailedStep__6CActorFiRC10CCollisionR7vector3	vexx.cpp and creature.cpp walk with steps and slopes; objects moved by links go through walls
-partly	3476	CActor::MoveWithStepping	MoveWithStepping__6CActorFR18CCollisionSubspace	vexx.cpp and creature.cpp walk with steps and slopes; objects moved by links go through walls
-partly	1756	CActor::MoveWithoutStepping	MoveWithoutStepping__6CActorFR18CCollisionSubspace	vexx.cpp and creature.cpp walk with steps and slopes; objects moved by links go through walls
-partly	300	CActor::Move	Move__6CActorFR18CCollisionSubspace	vexx.cpp and creature.cpp walk with steps and slopes; objects moved by links go through walls
-partly	2408	CActor::Move	Move__6CActorFRC7vector3R10CCollisionR18CCollisionResponseP18CCollisionSubspace	vexx.cpp and creature.cpp walk with steps and slopes; objects moved by links go through walls
+partly	188	CActor::UseStep	UseStep__6CActorFi	vexx.cpp and creature.cpp walk with steps and slopes; objects moved by links stop at walls if their shape is a ball (pickups.cpp HitOnTheWay), others go through
+partly	236	CActor::UseGroundInfo	UseGroundInfo__6CActorFi	vexx.cpp and creature.cpp walk with steps and slopes; objects moved by links stop at walls if their shape is a ball (pickups.cpp HitOnTheWay), others go through
+partly	388	CActor::HandleFailedStep	HandleFailedStep__6CActorFiRC10CCollisionR7vector3	vexx.cpp and creature.cpp walk with steps and slopes; objects moved by links stop at walls if their shape is a ball (pickups.cpp HitOnTheWay), others go through
+partly	3476	CActor::MoveWithStepping	MoveWithStepping__6CActorFR18CCollisionSubspace	vexx.cpp and creature.cpp walk with steps and slopes; objects moved by links stop at walls if their shape is a ball (pickups.cpp HitOnTheWay), others go through
+partly	1756	CActor::MoveWithoutStepping	MoveWithoutStepping__6CActorFR18CCollisionSubspace	vexx.cpp and creature.cpp walk with steps and slopes; objects moved by links stop at walls if their shape is a ball (pickups.cpp HitOnTheWay), others go through
+partly	300	CActor::Move	Move__6CActorFR18CCollisionSubspace	vexx.cpp and creature.cpp walk with steps and slopes; objects moved by links stop at walls if their shape is a ball (pickups.cpp HitOnTheWay), others go through
+partly	2408	CActor::Move	Move__6CActorFRC7vector3R10CCollisionR18CCollisionResponseP18CCollisionSubspace	vexx.cpp and creature.cpp walk with steps and slopes; objects moved by links stop at walls if their shape is a ball (pickups.cpp HitOnTheWay), others go through
 partly	600	CActor::GetShoved	GetShoved__6CActorFRC7vector3P6CActorPC7vector3	main.cpp: only Vexx is shoved and crushed (Vexx::Shove), not creatures and objects
 partly	6652	CActor::Turn	Turn__6CActorFPC10quaternionPC7radian3P18CCollisionSubspaceiP10CCollisionPi	level_machines.cpp, platform.cpp; Vexx turns with it, but nothing stops an object that turns into something
-missing	1472	CActor::Scale	Scale__6CActorFRC7vector3iP10CCollision	an object that grows pushes away what is near; in the port only its size changes
-partly	1576	CActor::CheckForSpecialRegionConsiderations	CheckForSpecialRegionConsiderations__6CActorFRC7vector3PCPC6CActorPCPC6CActor	vexx_swimming.cpp, creature.cpp; other objects do not float, sink or make splashes in water
+partly	1472	CActor::Scale	Scale__6CActorFRC7vector3iP10CCollision	the size changes, and Vexx is pushed out like out of all solid things; other objects are not
+ported	1576	CActor::CheckForSpecialRegionConsiderations	CheckForSpecialRegionConsiderations__6CActorFRC7vector3PCPC6CActorPCPC6CActor	vexx_swimming.cpp, creature.cpp; objects float only with a density, and no loose object of the levels has one
 partly	532	EstimateDepth	EstimateDepth__FRC7vector3PCPC6CActorPCPC6CActor	vexx_swimming.cpp, creature.cpp; other objects do not float, sink or make splashes in water
 ported	1200	CActor::CheckRegions	CheckRegions__6CActorFR18CCollisionSubspace	level_links.cpp UpdateRegions, UpdateVisits; for all objects that ask for it
 ported	240	CActor::UpdateChildren	UpdateChildren__6CActorFf	game/level_links.cpp
 ported	384	CActor::SuppressParticles	SuppressParticles__6CActorFi	level_links.cpp MakeEffects, StartEffect, video/particle_effects.cpp
-partly	1284	CActor::Render	Render__6CActorFv	video/, main.cpp; no fade by distance (a_ndd, a_mdd); draw flags a_rnf not read
+replaced	1284	CActor::Render	Render__6CActorFv	on purpose: the port draws everything at any distance, a PC has the time for it
 replaced	860	DrawShadowAsMaterial	DrawShadowAsMaterial__FiRC7vector3ff	the port draws the shadow as a mesh on the ground (game/shadows.cpp)
 ported	892	DrawShadowAsMesh	DrawShadowAsMesh__FRC6CActorP9CGeometryRC7vector3PC10CCollisionff	game/shadows.cpp, spot_shadows.cpp
 ported	544	CActor::RenderShadow	RenderShadow__6CActorFf	game/shadows.cpp, spot_shadows.cpp
 ported	348	CActor::RenderMatrix	RenderMatrix__6CActorCFR7matrix4	game/shadows.cpp, spot_shadows.cpp
 replaced	272	CActor::RenderChildren	RenderChildren__6CActorFv	members of LevelLinks and of the level
-partly	6636	CActor::ParseProperty	ParseProperty__6CActorFR15CTextFileParser	level_effects.cpp, level_links.cpp; not read: SpinA*, SlidesOnPath, RelRot, a_ndd, a_mdd, a_rnf, MinDamage, au_f
-partly	1448	CActor::FindPartCollisionToActor	FindPartCollisionToActor__6CActorCFR10CCollisioniiiRC6CActorRC7vector3	pickups.cpp, creatures: balls only; boxes and cylinders of objects are not solid
-partly	612	CActor::FindClosestBlockingPartCollisionToActor	FindClosestBlockingPartCollisionToActor__6CActorCFR10CCollisionRC6CActorRC7vector3	pickups.cpp, creatures: balls only; boxes and cylinders of objects are not solid
-missing	424	CActor::EndFollowingParticles	EndFollowingParticles__6CActorFv	makes effects that follow an object stop, fade or fall off by a link (event ParR, 42 uses)
+partly	6636	CActor::ParseProperty	ParseProperty__6CActorFR15CTextFileParser	level_effects.cpp, level_links.cpp; a_ndd, a_mdd (most things fade out 25 to 50 m away) are left out on purpose, they save the console time; not read: a_rnf (5 uses of 2), MinDamage, au_f
+partly	1448	CActor::FindPartCollisionToActor	FindPartCollisionToActor__6CActorCFR10CCollisioniiiRC6CActorRC7vector3	solid_world.cpp HitObject: Vexx, creatures and loose balls hit boxes and balls; moved objects do not hit others with theirs
+partly	612	CActor::FindClosestBlockingPartCollisionToActor	FindClosestBlockingPartCollisionToActor__6CActorCFR10CCollisionRC6CActorRC7vector3	solid_world.cpp HitObject: Vexx, creatures and loose balls hit boxes and balls; moved objects do not hit others with theirs
+ported	424	CActor::EndFollowingParticles	EndFollowingParticles__6CActorFv	src/video/level_reactions.cpp (EndEffects), by LevelLinks::Output::EndFollowing
 partly	232	CActor::TakeLinksFrom	TakeLinksFrom__6CActorFR6CActor	main.cpp: a waiting object that takes the place of another; copying the links to a running object was not found
 ported	260	CActor::HandleCause	HandleCause__6CActorFsP6CActorPCv	game/level_links.cpp
 ported	324	CActor::SetAnimationLinksList	SetAnimationLinksList__6CActorFP19CAnimationLinksList	main.cpp StartAnimation, animation/pose.cpp, link_runner.cpp
@@ -74,7 +74,7 @@ partly	316	CActor::SetHealth	SetHealth__6CActorFfii	creature.cpp, blow_targets.c
 partly	512	CActor::HandleDamage	HandleDamage__6CActorFR11CDamageInfoi	creature.cpp, blow_targets.cpp; fire, regions and creatures do not hurt objects; kinds and least damage missing
 ported	536	CActor::Hold	Hold__6CActorFf	level_links.cpp, level_effects.cpp (hold, hide, timer)
 ported	260	CActor::Release	Release__6CActorFv	level_links.cpp, level_effects.cpp (hold, hide, timer)
-missing	280	CActor::Fall	Fall__6CActorFv	an object starts to fall by itself (event Fall)
+unneeded	280	CActor::Fall	Fall__6CActorFv	the event Fall is in no text of the game
 ported	232	CActor::TurnOn	TurnOn__6CActorFv	level_links.cpp (TurnOn, TurnOff, Reset of an object)
 ported	804	CActor::Reset	Reset__6CActorFv	level_links.cpp (TurnOn, TurnOff, Reset of an object)
 ported	232	CActor::TurnOff	TurnOff__6CActorFv	level_links.cpp (TurnOn, TurnOff, Reset of an object)
@@ -89,28 +89,28 @@ ported	224	CActor::AddToCounter	AddToCounter__6CActorFii	level_links.cpp (counte
 ported	232	CActor::SetCounter	SetCounter__6CActorFii	level_links.cpp (counters)
 ported	228	CActor::ToggleCounter	ToggleCounter__6CActorFi	level_links.cpp (counters)
 ported	376	CActor::SetBehaviours	SetBehaviours__6CActorFv	game/level_links.cpp
-partly	184	CActor::AddPassenger	AddPassenger__6CActorFP6CActor	only Vexx rides (level_links.cpp Embark); creatures and objects are not carried by platforms
-partly	352	CActor::RemovePassenger	RemovePassenger__6CActorFP6CActor	only Vexx rides (level_links.cpp Embark); creatures and objects are not carried by platforms
+partly	184	CActor::AddPassenger	AddPassenger__6CActorFP6CActor	Vexx rides (level_links.cpp Embark) and creatures too (Creature::RideGround); loose objects are not carried by platforms
+partly	352	CActor::RemovePassenger	RemovePassenger__6CActorFP6CActor	Vexx rides (level_links.cpp Embark) and creatures too (Creature::RideGround); loose objects are not carried by platforms
 ported	376	CActor::SetDrivingMachinePart	SetDrivingMachinePart__6CActorFP6CActor	game/level_machines.cpp
 ported	292	CActor::AddChannelConnection	AddChannelConnection__6CActorFP18CMachineConnection	game/level_machines.cpp
 ported	2632	CActor::SpawnParticle	SpawnParticle__6CActorFPCcQ26CActor24ParticleRelationshipTypeiiiiRC7vector3RC7radian3iUi	level_links.cpp MakeEffects, StartEffect, video/particle_effects.cpp
-partly	284	ConstrainByFormulaConnection	ConstrainByFormulaConnection__FR6CActorR18CMachineConnectionf	level_machines.cpp AdvanceDrives; rods between wheels and pistons are missing
+ported	284	ConstrainByFormulaConnection	ConstrainByFormulaConnection__FR6CActorR18CMachineConnectionf	level_machines.cpp AdvanceDrives; rods between wheels and pistons are in machine_rods.cpp
 ported	2304	CActor::GetHotPoint	GetHotPoint__6CActorCFiR7matrix4	level_links.cpp PlaceHotPoint, level_effects.cpp
 partly	2280	CActor::GetCollisionHotPoint	GetCollisionHotPoint__6CActorCFiR7matrix4	level_links.cpp PlaceHotPoint; hot points of shapes of balls and boxes are missing
 ported	424	CActor::CreateModeTableLookup	CreateModeTableLookup__6CActorFv	level_links.cpp ChangeMode, level_effects.cpp ReadModes
-partly	436	CActor::CreateAnimationTransitions	CreateAnimationTransitions__6CActorFv	main.cpp blends with a fixed time; the times and kinds of the files (Trns, Deft) are not read
-partly	268	CActor::LoadMorphExpressions	LoadMorphExpressions__6CActorFv	animation/face.cpp; faces (morphs) only for Vexx, creatures' faces do not move
+ported	436	CActor::CreateAnimationTransitions	CreateAnimationTransitions__6CActorFv	animation/transitions.cpp; used by vexx_animator.cpp and main.cpp PoseCreatures
+partly	268	CActor::LoadMorphExpressions	LoadMorphExpressions__6CActorFv	animation/face.cpp; missing only for CinemaDarby, a film character in two levels; nothing else but Vexx has a face that moves
 ported	288	CActor::ResetMachineParts	ResetMachineParts__6CActorFv	game/level_machines.cpp
-partly	428	CActor::DriveMachineParts	DriveMachineParts__6CActorFf	level_machines.cpp AdvanceDrives; rods between wheels and pistons are missing
+ported	428	CActor::DriveMachineParts	DriveMachineParts__6CActorFf	level_machines.cpp AdvanceDrives; rods between wheels and pistons are in machine_rods.cpp
 ported	968	CActor::SetAnimation	SetAnimation__6CActorFifQ24Anim9ePlayModeQ25CMesh10eBlendTypefii	level_links.cpp ChangeMode, level_effects.cpp ReadModes
 partly	272	CActor::AnyModeAnimationFor	AnyModeAnimationFor__6CActorCFi	level_effects.cpp, level_links.cpp ChangeMode; one animation per mode, choice by FREQ only in creature code
 partly	200	CActor::PlayAnyModeAnimation	PlayAnyModeAnimation__6CActorFv	level_effects.cpp, level_links.cpp ChangeMode; one animation per mode, choice by FREQ only in creature code
 ported	204	CActor::SetPath	SetPath__6CActorFPC5CPath	game/path_follower.cpp, level_machines.cpp
 ported	260	CActor::SetPathFollower	SetPathFollower__6CActorFP13CPathFollower	game/path_follower.cpp, level_machines.cpp
 ported	284	CActor::SetupPath	SetupPath__6CActorFPC5CPath	game/path_follower.cpp, level_machines.cpp
-partly	392	CActor::SetJoystick	SetJoystick__6CActorFRC9CJoystick	level_menus.cpp, input/; one controller only
-partly	384	CActor::SetJoysticks	SetJoysticks__6CActorFv	level_menus.cpp, input/; one controller only
-partly	384	CActor::SetInUseJoysticks	SetInUseJoysticks__6CActorFv	level_menus.cpp, input/; one controller only
+ported	392	CActor::SetJoystick	SetJoystick__6CActorFRC9CJoystick	level_menus.cpp, input/; one controller; every Controller link of the levels means the first (CNum 0)
+ported	384	CActor::SetJoysticks	SetJoysticks__6CActorFv	level_menus.cpp, input/; one controller; every Controller link of the levels means the first (CNum 0)
+ported	384	CActor::SetInUseJoysticks	SetInUseJoysticks__6CActorFv	level_menus.cpp, input/; one controller; every Controller link of the levels means the first (CNum 0)
 partly	344	CActor::HandleRootTranslate	HandleRootTranslate__6CActorFRC7vector3	Vexx and creatures only; main.cpp takes the way out of the pose of other objects, but does not move them
 ported	172	CActor::ActivateRumble	ActivateRumble__6CActorFff	game/rumble.cpp
 replaced	268	CActor::SetUpdateGridPlacement	SetUpdateGridPlacement__6CActorFv	std containers and the port's own search
@@ -118,15 +118,15 @@ replaced	284	CActor::SetGridPlacements	SetGridPlacements__6CActorFv	std containe
 ported	580	CActor::NetRotation	NetRotation__6CActorCFv	files/matrix.hpp, level_links.cpp SetPlace
 ported	252	CActor::SetCollides	SetCollides__6CActorFi	game/level_links.cpp
 replaced	148	CActor::RefreshWorldSphere	RefreshWorldSphere__6CActorFv	the port works out the ball when it needs it
-partly	240	CActor::RefreshCollisionGeometry	RefreshCollisionGeometry__6CActorFv	pickups.cpp, creatures: balls only; boxes and cylinders of objects are not solid
-partly	348	CActor::SetMovementTowards	SetMovementTowards__6CActorFRC7vector3	vexx.cpp and creature.cpp walk with steps and slopes; objects moved by links go through walls
+ported	240	CActor::RefreshCollisionGeometry	RefreshCollisionGeometry__6CActorFv	collision/solid_world.cpp: Move and Pose put the shapes where the object is, SetSolid switches them off
+partly	348	CActor::SetMovementTowards	SetMovementTowards__6CActorFRC7vector3	vexx.cpp and creature.cpp walk with steps and slopes; objects moved by links stop at walls if their shape is a ball (pickups.cpp HitOnTheWay), others go through
 ported	496	CActor::TurnTo	TurnTo__6CActorFRC7radian3	files/matrix.hpp, level_links.cpp SetPlace
 ported	300	CActor::TurnTo	TurnTo__6CActorFRC10quaternion	files/matrix.hpp, level_links.cpp SetPlace
 ported	320	CActor::AddTimers	AddTimers__6CActorFv	level_links.cpp, level_effects.cpp (hold, hide, timer)
 replaced	344	CActor::SetGeometry	SetGeometry__6CActorFP9CGeometry	the port's own loading (files/level.cpp, video/model.cpp)
 ported	296	CActor::AddActorMode	AddActorMode__6CActorFv	level_links.cpp ChangeMode, level_effects.cpp ReadModes
 replaced	264	CActor::SetActorTypeInfo	SetActorTypeInfo__6CActorFPC14CActorTypeInfo	the port's own loading (files/level.cpp, video/model.cpp)
-partly	476	CActor::HandleForceEvent	HandleForceEvent__6CActorFiP6CActorRC7vector3	the event ForceImpulse pushes only Vexx, not creatures and objects
+ported	476	CActor::HandleForceEvent	HandleForceEvent__6CActorFiP6CActorRC7vector3	Vexx is pushed, and creatures by the landing of a Boulder Dasher; no Force event is meant for objects
 ported	228	CActor::AddPublicSetting	AddPublicSetting__6CActorFQ26CActor17PublicSettingType	game/level_links.cpp
 ported	228	CActor::SetPublicSettings	SetPublicSettings__6CActorFUi	game/level_links.cpp
 ported	228	CActor::RemovePublicSetting	RemovePublicSetting__6CActorFQ26CActor17PublicSettingType	game/level_links.cpp
@@ -144,9 +144,9 @@ small	8	CActor::GetIsActive	GetIsActive__6CActorCFv
 small	8	CActor::ShouldPlaySound	ShouldPlaySound__6CActorCFi	
 replaced	60	AddAssociatesIntermediate	AddAssociatesIntermediate	std containers and the port's own drawing order
 replaced	60	CActor::AddSpecialtiesIntermediate	AddSpecialtiesIntermediate__6CActorFv	std containers and the port's own drawing order
-partly	48	CActor::JoystickIsActive	JoystickIsActive__6CActorCFv	level_menus.cpp, input/; one controller only
-partly	40	CActor::JoysticksAreActive	JoysticksAreActive__6CActorCFv	level_menus.cpp, input/; one controller only
-partly	40	CActor::InUseJoysticksAreActive	InUseJoysticksAreActive__6CActorCFv	level_menus.cpp, input/; one controller only
+ported	48	CActor::JoystickIsActive	JoystickIsActive__6CActorCFv	level_menus.cpp, input/; one controller; every Controller link of the levels means the first (CNum 0)
+ported	40	CActor::JoysticksAreActive	JoysticksAreActive__6CActorCFv	level_menus.cpp, input/; one controller; every Controller link of the levels means the first (CNum 0)
+ported	40	CActor::InUseJoysticksAreActive	InUseJoysticksAreActive__6CActorCFv	level_menus.cpp, input/; one controller; every Controller link of the levels means the first (CNum 0)
 small	16	CActor::GroundInfoIsActive	GroundInfoIsActive__6CActorCFv	
 small	24	CActor::LastJoystickId	LastJoystickId__6CActorCFv	
 ported	76	CActor::SetDefaultHistory	SetDefaultHistory__6CActorFUi	level_links.cpp SetHistory
@@ -157,7 +157,7 @@ ported	56	CActor::DrivingMachinePart	DrivingMachinePart__6CActorCFv	game/level_m
 replaced	168	CActor::LoadGeometry	LoadGeometry__6CActorFPCci	the port's own loading (files/level.cpp, video/model.cpp)
 replaced	68	CActor::UnloadGeometry	UnloadGeometry__6CActorFv	the port's own loading (files/level.cpp, video/model.cpp)
 replaced	64	CActor::ResourcesAreLoaded	ResourcesAreLoaded__6CActorCFv	the port's own loading (files/level.cpp, video/model.cpp)
-partly	160	CActor::RemoveComplexCollisionGeometry	RemoveComplexCollisionGeometry__6CActorFv	pickups.cpp, creatures: balls only; boxes and cylinders of objects are not solid
+ported	160	CActor::RemoveComplexCollisionGeometry	RemoveComplexCollisionGeometry__6CActorFv	collision/solid_world.cpp: Move and Pose put the shapes where the object is, SetSolid switches them off
 replaced	136	CActor::HandleMeshLoaded	HandleMeshLoaded__6CActorFP9CGeometry	the port's own loading (files/level.cpp, video/model.cpp)
 ported	60	CActor::HandleAnimationsLoaded	HandleAnimationsLoaded__6CActorFP9CGeometry	main.cpp StartAnimation, animation/pose.cpp, link_runner.cpp
 replaced	76	CActor::HandleAllResourcesLoaded	HandleAllResourcesLoaded__6CActorFP9CGeometry	the port's own loading (files/level.cpp, video/model.cpp)
@@ -195,8 +195,8 @@ ported	240	CActor::UpdatePlatformBehaviour	UpdatePlatformBehaviour__6CActorFR6CA
 ported	72	CActor::UpdateBouncer	UpdateBouncer__6CActorFR6CActorf	level_bounces.cpp, level_harms.cpp
 ported	72	CActor::UpdateDamager	UpdateDamager__6CActorFR6CActorf	level_bounces.cpp, level_harms.cpp
 ported	64	CActor::UpdateTimeEvents	UpdateTimeEvents__6CActorFR6CActorf	game/level_links.cpp
-partly	208	CActor::HandleChangeInUpdateStatus	HandleChangeInUpdateStatus__6CActorFi	all objects are always updated; the distance au_d counts only for generators and rope bridges
-partly	76	CActor::HandleChangeInRenderStatus	HandleChangeInRenderStatus__6CActorFi	all objects are always updated; the distance au_d counts only for generators and rope bridges
+replaced	208	CActor::HandleChangeInUpdateStatus	HandleChangeInUpdateStatus__6CActorFi	on purpose: far objects are always updated and drawn; only generators and rope bridges keep au_d
+replaced	76	CActor::HandleChangeInRenderStatus	HandleChangeInRenderStatus__6CActorFi	on purpose: far objects are always updated and drawn; only generators and rope bridges keep au_d
 ported	220	CActor::DetermineCollisionStatus	DetermineCollisionStatus__6CActorFRC6CActorRC6CActorRC10CCollision	game/level_links.cpp
 small	8	CActor::HandleCollisionFromParticle	HandleCollisionFromParticle__6CActorFR9CParticleRC10CCollision	
 small	4	CActor::HandleEntryIntoRegion	HandleEntryIntoRegion__6CActorFR7CRegion	
@@ -209,16 +209,16 @@ ported	56	CActor::RightwardInWorld	RightwardInWorld__6CActorCFv	files/matrix.hpp
 ported	56	CActor::LeftwardInWorld	LeftwardInWorld__6CActorCFv	files/matrix.hpp, level_links.cpp SetPlace
 ported	56	CActor::UpwardInWorld	UpwardInWorld__6CActorCFv	files/matrix.hpp, level_links.cpp SetPlace
 ported	80	CActor::HandleExitByActor	HandleExitByActor__6CActorFR6CActor	level_links.cpp UpdateRegions, UpdateVisits; for all objects that ask for it
-partly	80	CActor::Move	Move__6CActorFRC7vector3P18CCollisionSubspacei	vexx.cpp and creature.cpp walk with steps and slopes; objects moved by links go through walls
+partly	80	CActor::Move	Move__6CActorFRC7vector3P18CCollisionSubspacei	vexx.cpp and creature.cpp walk with steps and slopes; objects moved by links stop at walls if their shape is a ball (pickups.cpp HitOnTheWay), others go through
 small	28	CActor::ClearShove	ClearShove__6CActorFv	
 small	4	CActor::HandleBeingCrushed	HandleBeingCrushed__6CActorFP6CActor	
 small	4	CActor::HandleCrushingOther	HandleCrushingOther__6CActorFR6CActor	
 ported	116	CActor::SetRendered	SetRendered__6CActorFi	game/level_links.cpp
 replaced	44	__tcf_0_Actor_cpp	__tcf_0_Actor_cpp	std containers and the port's own drawing order
-partly	256	CActor::FindClosestBlockingCollisionFromSphere	FindClosestBlockingCollisionFromSphere__6CActorCFR10CCollisionRC7vector3RC7vector3f	pickups.cpp, creatures: balls only; boxes and cylinders of objects are not solid
-partly	260	CActor::FindClosestBlockingCollisionFromSphere	FindClosestBlockingCollisionFromSphere__6CActorCFR10CCollisionRC7vector3RC7vector3fUi	pickups.cpp, creatures: balls only; boxes and cylinders of objects are not solid
-missing	176	CActor::HandleScaleCollisions	HandleScaleCollisions__6CActorFRC7vector3iPC6CActor	an object that grows pushes away what is near; in the port only its size changes
-partly	264	CActor::ClosestPartWhichIntersectsSphere	ClosestPartWhichIntersectsSphere__6CActorCFR7vector3RC7vector3fUi	pickups.cpp, creatures: balls only; boxes and cylinders of objects are not solid
+ported	256	CActor::FindClosestBlockingCollisionFromSphere	FindClosestBlockingCollisionFromSphere__6CActorCFR10CCollisionRC7vector3RC7vector3f	collision/solid_world.cpp HitObject: triangles, boxes and balls, also those on a bone
+ported	260	CActor::FindClosestBlockingCollisionFromSphere	FindClosestBlockingCollisionFromSphere__6CActorCFR10CCollisionRC7vector3RC7vector3fUi	collision/solid_world.cpp HitObject: triangles, boxes and balls, also those on a bone
+partly	176	CActor::HandleScaleCollisions	HandleScaleCollisions__6CActorFRC7vector3iPC6CActor	Vexx is pushed out; other objects are not
+ported	264	CActor::ClosestPartWhichIntersectsSphere	ClosestPartWhichIntersectsSphere__6CActorCFR7vector3RC7vector3fUi	collision/solid_world.cpp Overlaps: triangles, boxes and balls
 small	32	CActor::SendMessageTo	SendMessageTo__6CActorFP6CActoriPCvPCv	
 replaced	72	CActor::SendMessageFrom	SendMessageFrom__6CActorFP6CActorP6CActoriPCvPCv	members of LevelLinks and of the level
 small	8	CActor::HandleMessage	HandleMessage__6CActorFP6CActoriPCvPCv	
@@ -238,12 +238,12 @@ partly	64	CActor::HandleDeath	HandleDeath__6CActorFv	creature.cpp, blow_targets.
 partly	120	CActor::GainHealth	GainHealth__6CActorFfiPC10CCollision	creature.cpp, blow_targets.cpp; fire, regions and creatures do not hurt objects; kinds and least damage missing
 ported	64	CActor::HandleHold	HandleHold__6CActorFv	level_links.cpp, level_effects.cpp (hold, hide, timer)
 ported	64	CActor::HandleRelease	HandleRelease__6CActorFv	level_links.cpp, level_effects.cpp (hold, hide, timer)
-partly	68	CActor::CanBePickedUp	CanBePickedUp__6CActorCFRC6CActor	pickups.cpp: Vexx collects; missing: to lift, carry, throw and drop things
-partly	68	CActor::CanPickUp	CanPickUp__6CActorCFRC6CActor	pickups.cpp: Vexx collects; missing: to lift, carry, throw and drop things
-partly	100	CActor::PickUp	PickUp__6CActorFR6CActor	pickups.cpp: Vexx collects; missing: to lift, carry, throw and drop things
-partly	64	CActor::HandlePickUp	HandlePickUp__6CActorFR6CActor	pickups.cpp: Vexx collects; missing: to lift, carry, throw and drop things
-partly	64	CActor::HandleBeingPickedUp	HandleBeingPickedUp__6CActorFR6CActor	pickups.cpp: Vexx collects; missing: to lift, carry, throw and drop things
-partly	64	CActor::HandleNotBeingPickedUp	HandleNotBeingPickedUp__6CActorFR6CActor	pickups.cpp: Vexx collects; missing: to lift, carry, throw and drop things
+ported	68	CActor::CanBePickedUp	CanBePickedUp__6CActorCFRC6CActor	pickups.cpp for what Vexx collects, carried_things.cpp and vexx_carrying.cpp for lifting, carrying and throwing
+ported	68	CActor::CanPickUp	CanPickUp__6CActorCFRC6CActor	pickups.cpp for what Vexx collects, carried_things.cpp and vexx_carrying.cpp for lifting, carrying and throwing
+ported	100	CActor::PickUp	PickUp__6CActorFR6CActor	pickups.cpp for what Vexx collects, carried_things.cpp and vexx_carrying.cpp for lifting, carrying and throwing
+ported	64	CActor::HandlePickUp	HandlePickUp__6CActorFR6CActor	pickups.cpp for what Vexx collects, carried_things.cpp and vexx_carrying.cpp for lifting, carrying and throwing
+ported	64	CActor::HandleBeingPickedUp	HandleBeingPickedUp__6CActorFR6CActor	pickups.cpp for what Vexx collects, carried_things.cpp and vexx_carrying.cpp for lifting, carrying and throwing
+ported	64	CActor::HandleNotBeingPickedUp	HandleNotBeingPickedUp__6CActorFR6CActor	pickups.cpp for what Vexx collects, carried_things.cpp and vexx_carrying.cpp for lifting, carrying and throwing
 ported	140	CActor::LoadSound	LoadSound__6CActorFRC10CSoundInfoi	audio/level_sounds.cpp
 small	32	CActor::HandlePlayedSound	HandlePlayedSound__6CActorFRC10CSoundInfoiii	
 small	24	CActor::ModeTable	ModeTable__6CActorCFv	
@@ -259,19 +259,19 @@ ported	56	CActor::SetMode	SetMode__6CActorFPCc	level_links.cpp ChangeMode, level
 ported	108	CActor::SetMode	SetMode__6CActorFPCci	level_links.cpp ChangeMode, level_effects.cpp ReadModes
 ported	240	CActor::ModeInfo	ModeInfo__6CActorCFi	level_links.cpp ChangeMode, level_effects.cpp ReadModes
 ported	256	CActor::ModeInfo	ModeInfo__6CActorCFPCc	level_links.cpp ChangeMode, level_effects.cpp ReadModes
-partly	84	CActor::HoldCounter	HoldCounter__6CActorFi	level_links.cpp counts; holding a single counter is not possible, only the whole object
-partly	84	CActor::ReleaseCounter	ReleaseCounter__6CActorFi	level_links.cpp counts; holding a single counter is not possible, only the whole object
+unneeded	84	CActor::HoldCounter	HoldCounter__6CActorFi	a single counter is held or let go by no file; level_links.cpp ChangeCounter does it for all
+unneeded	84	CActor::ReleaseCounter	ReleaseCounter__6CActorFi	a single counter is held or let go by no file; level_links.cpp ChangeCounter does it for all
 ported	108	CActor::AddBehaviour	AddBehaviour__6CActorFP10CBehaviouri	game/level_links.cpp
-partly	184	CActor::SetCarrier	SetCarrier__6CActorFP6CActor	only Vexx rides (level_links.cpp Embark); creatures and objects are not carried by platforms
-partly	100	CActor::RemoveAllPassengers	RemoveAllPassengers__6CActorFv	only Vexx rides (level_links.cpp Embark); creatures and objects are not carried by platforms
+partly	184	CActor::SetCarrier	SetCarrier__6CActorFP6CActor	Vexx rides (level_links.cpp Embark) and creatures too (Creature::RideGround); loose objects are not carried by platforms
+partly	100	CActor::RemoveAllPassengers	RemoveAllPassengers__6CActorFv	Vexx rides (level_links.cpp Embark) and creatures too (Creature::RideGround); loose objects are not carried by platforms
 small	8	CActor::CheckForSpecialCarrier	CheckForSpecialCarrier__6CActorCFv	
-partly	140	CActor::HandleCarrierChange	HandleCarrierChange__6CActorFP6CActorP6CActor	only Vexx rides (level_links.cpp Embark); creatures and objects are not carried by platforms
-partly	156	CActor::HandlePassengerEmbarks	HandlePassengerEmbarks__6CActorFP6CActor	only Vexx rides (level_links.cpp Embark); creatures and objects are not carried by platforms
-partly	156	CActor::HandlePassengerDisembarks	HandlePassengerDisembarks__6CActorFP6CActor	only Vexx rides (level_links.cpp Embark); creatures and objects are not carried by platforms
+partly	140	CActor::HandleCarrierChange	HandleCarrierChange__6CActorFP6CActorP6CActor	Vexx rides (level_links.cpp Embark) and creatures too (Creature::RideGround); loose objects are not carried by platforms
+partly	156	CActor::HandlePassengerEmbarks	HandlePassengerEmbarks__6CActorFP6CActor	Vexx rides (level_links.cpp Embark) and creatures too (Creature::RideGround); loose objects are not carried by platforms
+partly	156	CActor::HandlePassengerDisembarks	HandlePassengerDisembarks__6CActorFP6CActor	Vexx rides (level_links.cpp Embark) and creatures too (Creature::RideGround); loose objects are not carried by platforms
 ported	44	CActor::DrivenMachinePartCount	DrivenMachinePartCount__6CActorCFv	game/level_machines.cpp
 ported	52	CActor::DrivenMachinePart	DrivenMachinePart__6CActorCFi	game/level_machines.cpp
 ported	120	CActor::AddDrivenMachinePart	AddDrivenMachinePart__6CActorFP18CMachineConnection	game/level_machines.cpp
-partly	152	CActor::FindMachineConnection	FindMachineConnection__6CActorCFP6CActor	level_machines.cpp AdvanceDrives; rods between wheels and pistons are missing
+ported	152	CActor::FindMachineConnection	FindMachineConnection__6CActorCFP6CActor	level_machines.cpp AdvanceDrives; rods between wheels and pistons are in machine_rods.cpp
 ported	188	CActor::RemoveDrivenMachinePart	RemoveDrivenMachinePart__6CActorFP6CActor	game/level_machines.cpp
 ported	44	CActor::ChannelConnectionCount	ChannelConnectionCount__6CActorCFv	game/level_machines.cpp
 small	20	CActor::ChannelConnection	ChannelConnection__6CActorFi	
@@ -290,9 +290,9 @@ ported	164	CActor::CreateMeshHotPoints	CreateMeshHotPoints__6CActorFv	level_link
 ported	64	CActor::HandleEndOfAnimation	HandleEndOfAnimation__6CActorFv	main.cpp StartAnimation, animation/pose.cpp, link_runner.cpp
 small	4	CActor::HandleBeingAddedToLevel	HandleBeingAddedToLevel__6CActorFv	
 small	32	CActor::HandleBeingRemovedFromLevel	HandleBeingRemovedFromLevel__6CActorFv	
-missing	64	CActor::CanFacilitateNavigationLink	CanFacilitateNavigationLink__6CActorCFRC6CActorRC8CNavLinki	creatures walk along the way points of a level around obstacles; in the port they go straight
+unneeded	64	CActor::CanFacilitateNavigationLink	CanFacilitateNavigationLink__6CActorCFRC6CActorRC8CNavLinki	all links between way points are two-way and never blocked, so nobody asks for help
 small	8	CActor::CanCrossNavigationLink	CanCrossNavigationLink__6CActorCFRC8CNavLinki	
-partly	36	CActor::DriveMachinePart	DriveMachinePart__6CActorFR18CMachineConnectionf	level_machines.cpp AdvanceDrives; rods between wheels and pistons are missing
+ported	36	CActor::DriveMachinePart	DriveMachinePart__6CActorFR18CMachineConnectionf	level_machines.cpp AdvanceDrives; rods between wheels and pistons are in machine_rods.cpp
 ported	68	CActor::IsFacing	IsFacing__6CActorCFRC7vector3	files/matrix.hpp, level_links.cpp SetPlace
 ported	168	CActor::IsFacing2D	IsFacing2D__6CActorCFRC7vector3	files/matrix.hpp, level_links.cpp SetPlace
 ported	40	CActor::YawTo	YawTo__6CActorCFRC7vector3	files/matrix.hpp, level_links.cpp SetPlace
@@ -304,11 +304,11 @@ ported	124	CActor::PitchTo	PitchTo__6CActorCFRC7vector3	files/matrix.hpp, level_
 ported	128	CActor::PitchTo	PitchTo__6CActorCFRC6CActor	files/matrix.hpp, level_links.cpp SetPlace
 ported	100	CActor::WorldPitchTo	WorldPitchTo__6CActorCFRC7vector3	files/matrix.hpp, level_links.cpp SetPlace
 ported	72	CActor::SetAnimation	SetAnimation__6CActorFRC19CAnimationVariationQ25CMesh10eBlendTypefii	main.cpp StartAnimation, animation/pose.cpp, link_runner.cpp
-partly	148	CActor::PlayMorph	PlayMorph__6CActorFRC20CMorphExpressionData	animation/face.cpp; faces (morphs) only for Vexx, creatures' faces do not move
-partly	56	CActor::GetMorphIndex	GetMorphIndex__6CActorCFPCc	animation/face.cpp; faces (morphs) only for Vexx, creatures' faces do not move
+partly	148	CActor::PlayMorph	PlayMorph__6CActorFRC20CMorphExpressionData	animation/face.cpp; missing only for CinemaDarby, a film character in two levels; nothing else but Vexx has a face that moves
+partly	56	CActor::GetMorphIndex	GetMorphIndex__6CActorCFPCc	animation/face.cpp; missing only for CinemaDarby, a film character in two levels; nothing else but Vexx has a face that moves
 partly	176	CActor::PlayAnyModeAnimationFrom	PlayAnyModeAnimationFrom__6CActorFi	level_effects.cpp, level_links.cpp ChangeMode; one animation per mode, choice by FREQ only in creature code
-partly	312	CActor::GetAnimationTransitionInfo	GetAnimationTransitionInfo__6CActorCFiiRQ25CMesh10eBlendTypeRfRiRi	main.cpp blends with a fixed time; the times and kinds of the files (Trns, Deft) are not read
-partly	132	CActor::GetTransitionDataBasedOnModeChange	GetTransitionDataBasedOnModeChange__6CActorCFRQ25CMesh10eBlendTypeRfRiRi	main.cpp blends with a fixed time; the times and kinds of the files (Trns, Deft) are not read
+ported	312	CActor::GetAnimationTransitionInfo	GetAnimationTransitionInfo__6CActorCFiiRQ25CMesh10eBlendTypeRfRiRi	animation/transitions.cpp; used by vexx_animator.cpp and main.cpp PoseCreatures
+ported	132	CActor::GetTransitionDataBasedOnModeChange	GetTransitionDataBasedOnModeChange__6CActorCFRQ25CMesh10eBlendTypeRfRiRi	animation/transitions.cpp; used by vexx_animator.cpp and main.cpp PoseCreatures
 ported	204	CActor::Region	Region__6CActorCFi	level_links.cpp UpdateRegions, UpdateVisits; for all objects that ask for it
 ported	56	CActor::HandleFingeredActor	HandleFingeredActor__6CActorFP6CActor	game/level_links.cpp
 ported	64	CActor::ArrivalNode	ArrivalNode__6CActorCFv	game/path_follower.cpp, level_machines.cpp
@@ -316,13 +316,13 @@ ported	64	CActor::DepartureNode	DepartureNode__6CActorCFv	game/path_follower.cpp
 ported	64	CActor::RecentArrivalNode	RecentArrivalNode__6CActorCFv	game/path_follower.cpp, level_machines.cpp
 ported	64	CActor::RecentDepartureNode	RecentDepartureNode__6CActorCFv	game/path_follower.cpp, level_machines.cpp
 ported	124	CActor::AddFollowingParticle	AddFollowingParticle__6CActorFP5CEmit	level_links.cpp MakeEffects, StartEffect, video/particle_effects.cpp
-missing	168	CActor::RemoveFollowingParticle	RemoveFollowingParticle__6CActorFP5CEmit	makes effects that follow an object stop, fade or fall off by a link (event ParR, 42 uses)
-missing	168	CActor::ParticleFollowingRemove	ParticleFollowingRemove__6CActorFP5CEmit	makes effects that follow an object stop, fade or fall off by a link (event ParR, 42 uses)
+ported	168	CActor::RemoveFollowingParticle	RemoveFollowingParticle__6CActorFP5CEmit	src/video/level_reactions.cpp (EndEffects), by LevelLinks::Output::EndFollowing
+ported	168	CActor::ParticleFollowingRemove	ParticleFollowingRemove__6CActorFP5CEmit	src/video/level_reactions.cpp (EndEffects), by LevelLinks::Output::EndFollowing
 small	12	CActor::Joystick	Joystick__6CActorCFv	
 small	12	CActor::Joystick	Joystick__6CActorFv	
-partly	60	CActor::SetJoystickNumber	SetJoystickNumber__6CActorFi	level_menus.cpp, input/; one controller only
-partly	112	CActor::ReleaseJoystick	ReleaseJoystick__6CActorFv	level_menus.cpp, input/; one controller only
-partly	156	CActor::RestoreJoystick	RestoreJoystick__6CActorFv	level_menus.cpp, input/; one controller only
+ported	60	CActor::SetJoystickNumber	SetJoystickNumber__6CActorFi	level_menus.cpp, input/; one controller; every Controller link of the levels means the first (CNum 0)
+ported	112	CActor::ReleaseJoystick	ReleaseJoystick__6CActorFv	level_menus.cpp, input/; one controller; every Controller link of the levels means the first (CNum 0)
+ported	156	CActor::RestoreJoystick	RestoreJoystick__6CActorFv	level_menus.cpp, input/; one controller; every Controller link of the levels means the first (CNum 0)
 ported	80	CActor::ChooseActorTypeName	ChooseActorTypeName__6CActorFPCc	level_links.cpp Appear, pickups.cpp
 ported	80	CActor::ChooseParticleName	ChooseParticleName__6CActorFPCc	level_links.cpp MakeEffects, StartEffect, video/particle_effects.cpp
 ported	44	CActor::AnimationLoopNumber	AnimationLoopNumber__6CActorCFv	main.cpp StartAnimation, animation/pose.cpp, link_runner.cpp
@@ -339,15 +339,15 @@ replaced	176	CActor::SetRenderGridPlacement	SetRenderGridPlacement__6CActorFv	st
 replaced	136	CActor::RemoveGridPlacements	RemoveGridPlacements__6CActorFv	std containers and the port's own search
 ported	44	CActor::SetAnimationMultiplier	SetAnimationMultiplier__6CActorFfi	main.cpp StartAnimation, animation/pose.cpp, link_runner.cpp
 ported	56	CActor::AnimationMultiplier	AnimationMultiplier__6CActorCFv	main.cpp StartAnimation, animation/pose.cpp, link_runner.cpp
-missing	88	CActor::MaterialIndex	MaterialIndex__6CActorCFPCc	a material or texture stops at a chosen picture (events Mat and GTFr)
-partly	200	CActor::SetMaterialVisibility	SetMaterialVisibility__6CActorFif	the event Mesh changes only parts of Vexx; materials of other objects cannot be hidden by links
-missing	84	CActor::SetMaterialPlayAndHoldAtFrame	SetMaterialPlayAndHoldAtFrame__6CActorFii	a material or texture stops at a chosen picture (events Mat and GTFr)
+unneeded	88	CActor::MaterialIndex	MaterialIndex__6CActorCFPCc	only for the event Mat, whose uses all show a material (A 1, Al 1) that is visible anyway; nobody stops a picture (A 2)
+ported	200	CActor::SetMaterialVisibility	SetMaterialVisibility__6CActorFif	main.cpp ChangeLook; the event Mesh is used only for Vexx
+unneeded	84	CActor::SetMaterialPlayAndHoldAtFrame	SetMaterialPlayAndHoldAtFrame__6CActorFii	only for the event Mat, whose uses all show a material (A 1, Al 1) that is visible anyway; nobody stops a picture (A 2)
 small	12	CActor::Strength	Strength__6CActorCFv	
 small	4	CActor::SetStrength	SetStrength__6CActorFf	
 unneeded	116	CActor::Color	Color__6CActorCFv	always black, whatever the object
 small	4	CActor::SetColor	SetColor__6CActorFRC7fcolor3	
 small	24	CActor::Bounds	Bounds__6CActorCFv	
-missing	120	CActor::AddTumblingPhysics	AddTumblingPhysics__6CActorFv	tumbling in the air (Tumble)
+replaced	120	CActor::AddTumblingPhysics	AddTumblingPhysics__6CActorFv	only for balls that roll: game/kicked_balls.cpp
 partly	68	CActor::AddPhysics	AddPhysics__6CActorFv	pickups.cpp Fly; only for things that events make, not for any object with physics or floating
 replaced	92	CActor::AddAssociates	AddAssociates__6CActorFv	std containers and the port's own drawing order
 replaced	92	CActor::AddSpecialties	AddSpecialties__6CActorFv	std containers and the port's own drawing order
@@ -356,15 +356,15 @@ replaced	92	CActor::AddDrawInfo	AddDrawInfo__6CActorFv	std containers and the po
 partly	80	CActor::AddHealthInfo	AddHealthInfo__6CActorFv	creature.cpp, blow_targets.cpp; fire, regions and creatures do not hurt objects; kinds and least damage missing
 small	32	CActor::Alpha	Alpha__6CActorCFv	
 ported	132	CActor::SetAlpha	SetAlpha__6CActorFf	level_links.cpp (Set alpha), level_effects.cpp a_alp
-partly	108	CActor::SetGravityEffect	SetGravityEffect__6CActorFf	pickups.cpp reads the gravity of loose things; a change by a link or a region is missing
+ported	108	CActor::SetGravityEffect	SetGravityEffect__6CActorFf	pickups.cpp reads the gravity of loose things; no link or region of the game changes it
 partly	68	CActor::IsDamagedByKind	IsDamagedByKind__6CActorCFi	creature.cpp, blow_targets.cpp; fire, regions and creatures do not hurt objects; kinds and least damage missing
 ported	112	CActor::SetTrackingId	SetTrackingId__6CActorFPCv	game/level_links.cpp
-partly	180	CActor::SetNormalDrawDistance	SetNormalDrawDistance__6CActorFf	video/, main.cpp; no fade by distance (a_ndd, a_mdd); draw flags a_rnf not read
-partly	180	CActor::SetMaxDrawDistance	SetMaxDrawDistance__6CActorFf	video/, main.cpp; no fade by distance (a_ndd, a_mdd); draw flags a_rnf not read
-partly	36	CActor::SetUpdateDistance	SetUpdateDistance__6CActorFf	all objects are always updated; the distance au_d counts only for generators and rope bridges
+replaced	180	CActor::SetNormalDrawDistance	SetNormalDrawDistance__6CActorFf	on purpose: the port draws everything at any distance, a PC has the time for it
+replaced	180	CActor::SetMaxDrawDistance	SetMaxDrawDistance__6CActorFf	on purpose: the port draws everything at any distance, a PC has the time for it
+replaced	36	CActor::SetUpdateDistance	SetUpdateDistance__6CActorFf	on purpose: far objects are always updated and drawn; only generators and rope bridges keep au_d
 replaced	68	CActor::ClassName	ClassName__6CActorCFv	the port's own loading (files/level.cpp, video/model.cpp)
 replaced	68	CActor::GeometryFileName	GeometryFileName__6CActorCFv	the port's own loading (files/level.cpp, video/model.cpp)
-partly	180	CActor::GetInformationAboutSoundToBePlayed	GetInformationAboutSoundToBePlayed__6CActorCFRUiR7vector3RC10CSoundInfo	audio/level_sounds.cpp; the kind of ground is not a value for the sounds of links
+ported	180	CActor::GetInformationAboutSoundToBePlayed	GetInformationAboutSoundToBePlayed__6CActorCFRUiR7vector3RC10CSoundInfo	audio/level_sounds.cpp Handle; the ground of creatures comes from main.cpp
 small	32	CActor::UpdateDuringPerformance	UpdateDuringPerformance__6CActorFf	
 ported	64	CActor::SetNeverUpdates	SetNeverUpdates__6CActorFi	game/level_links.cpp
 ported	68	CActor::DeleteSounds	DeleteSounds__6CActorFv	audio/level_sounds.cpp
@@ -463,20 +463,20 @@ generated	156	CDeity::~CDeity	__dt__6CDeityFv
 ported	88	CActorChannelConnections::CActorChannelConnections	__ct__24CActorChannelConnectionsFv	game/level_machines.cpp
 generated	180	CActorChannelConnections::~CActorChannelConnections	__dt__24CActorChannelConnectionsFv	
 # ActorCreation.cpp
-partly	148	ActorCreation::FindCreationInfo	FindCreationInfo__13ActorCreationFPCcPCQ213ActorCreation13CCreationInfoi	the port compares names of codes; without: Mummy, Sumo1, MiniGooBeast, CinemaDarby, WindShip
+partly	148	ActorCreation::FindCreationInfo	FindCreationInfo__13ActorCreationFPCcPCQ213ActorCreation13CCreationInfoi	names of codes; without Synchronized (used by no level) and CinemaDarby (2 uses: hallofheroes, cinema_gate)
 # ActorDrawInfo.cpp
-partly	56	CActorDrawInfo::CActorDrawInfo	__ct__14CActorDrawInfoFv	a_alp is read (level_effects.cpp); a_rnf (draw flags) is not, and no list of changed materials
+partly	56	CActorDrawInfo::CActorDrawInfo	__ct__14CActorDrawInfoFv	a_alp is read (level_effects.cpp); a_rnf (draw flags) is not, 5 places have 2; no list of changed materials
 small	24	CActorDrawInfo::Initialize	Initialize__14CActorDrawInfoFv	
 small	24	CActorDrawInfo::__as	__as__14CActorDrawInfoFRC14CActorDrawInfo	
-partly	56	CActorDrawInfo::IsEmpty	IsEmpty__14CActorDrawInfoCFv	a_alp is read (level_effects.cpp); a_rnf (draw flags) is not, and no list of changed materials
+partly	56	CActorDrawInfo::IsEmpty	IsEmpty__14CActorDrawInfoCFv	a_alp is read (level_effects.cpp); a_rnf (draw flags) is not, 5 places have 2; no list of changed materials
 generated	80	CActorDrawInfo::~CActorDrawInfo	__dt__14CActorDrawInfoFv	
-partly	80	CActorDrawInfo::ParseProperty	ParseProperty__14CActorDrawInfoFR15CTextFileParser	a_alp is read (level_effects.cpp); a_rnf (draw flags) is not, and no list of changed materials
-partly	56	CActorDrawInfo::IsProperty	IsProperty__14CActorDrawInfoFRC15CTextFileParser	a_alp is read (level_effects.cpp); a_rnf (draw flags) is not, and no list of changed materials
-partly	112	CActorDrawInfo::Add	Add__14CActorDrawInfoFRC15CMaterialChange	a_alp is read (level_effects.cpp); a_rnf (draw flags) is not, and no list of changed materials
+partly	80	CActorDrawInfo::ParseProperty	ParseProperty__14CActorDrawInfoFR15CTextFileParser	a_alp is read (level_effects.cpp); a_rnf (draw flags) is not, 5 places have 2; no list of changed materials
+partly	56	CActorDrawInfo::IsProperty	IsProperty__14CActorDrawInfoFRC15CTextFileParser	a_alp is read (level_effects.cpp); a_rnf (draw flags) is not, 5 places have 2; no list of changed materials
+partly	112	CActorDrawInfo::Add	Add__14CActorDrawInfoFRC15CMaterialChange	a_alp is read (level_effects.cpp); a_rnf (draw flags) is not, 5 places have 2; no list of changed materials
 # ActorHealth.cpp
-partly	44	CActorHealth::CActorHealth	__ct__12CActorHealthFv	creature_settings.cpp, blow_targets.cpp; not read: MaxHealth, MinDamage, a_tdk (kinds of damage that count)
-partly	80	CActorHealth::ParseProperty	ParseProperty__12CActorHealthFR15CTextFileParser	creature_settings.cpp, blow_targets.cpp; not read: MaxHealth, MinDamage, a_tdk (kinds of damage that count)
-partly	56	CActorHealth::IsProperty	IsProperty__12CActorHealthFRC15CTextFileParser	creature_settings.cpp, blow_targets.cpp; not read: MaxHealth, MinDamage, a_tdk (kinds of damage that count)
+partly	44	CActorHealth::CActorHealth	__ct__12CActorHealthFv	creature_settings.cpp, blow_targets.cpp; not read: MaxHealth, MinDamage (above 0 in 7 places); a_tdk is used by no file
+partly	80	CActorHealth::ParseProperty	ParseProperty__12CActorHealthFR15CTextFileParser	creature_settings.cpp, blow_targets.cpp; not read: MaxHealth, MinDamage (above 0 in 7 places); a_tdk is used by no file
+partly	56	CActorHealth::IsProperty	IsProperty__12CActorHealthFRC15CTextFileParser	creature_settings.cpp, blow_targets.cpp; not read: MaxHealth, MinDamage (above 0 in 7 places); a_tdk is used by no file
 # ActorInstanceValues.cpp
 ported	292	CActorInstanceValues::AddLevel	AddLevel__20CActorInstanceValuesFRC6CLevel	game/pickups.cpp InstanceValue, SetInstanceValue
 ported	64	CActorInstanceValues::__ct	CActorInstanceValues::__ct	game/pickups.cpp InstanceValue, SetInstanceValue
@@ -538,15 +538,15 @@ ported	604	CActorTypeInfo::Setup	CActorTypeInfo::Setup	game/level_effects.cpp, f
 generated	1040	CActorTypeInfo::~CActorTypeInfo	__dt__14CActorTypeInfoFv	
 ported	524	CActorTypeInfo::SetupActor	SetupActor__14CActorTypeInfoCFP6CActor	game/level_effects.cpp, files/level.cpp
 ported	364	CActorTypeInfo::SetupProp	SetupProp__14CActorTypeInfoCFP5CProp	game/level_effects.cpp, files/level.cpp
-partly	628	CActorTypeInfo::ParseCollisionParts	ParseCollisionParts__14CActorTypeInfoFR15CTextFileParser	level_effects.cpp ReadBalls: balls of pickups, targets and loose things; boxes and cylinders of objects are not solid
+ported	628	CActorTypeInfo::ParseCollisionParts	ParseCollisionParts__14CActorTypeInfoFR15CTextFileParser	files/level.cpp ReadShapes and level_effects.cpp ReadBalls; no solid object has a cylinder
 unneeded	456	CActorTypeInfo::ParseUserModes	ParseUserModes__14CActorTypeInfoFR15CTextFileParser	names of modes for the level editor; the port finds modes by name
 replaced	260	CActorTypeInfo::RemoveReference	CActorTypeInfo::RemoveReference	counting who uses a type; std::shared_ptr
 replaced	216	CActorTypeInfo::LoadGeometry	LoadGeometry__14CActorTypeInfoFv	the port's own model loading
 ported	756	CActorTypeInfo::ParseVariables	CActorTypeInfo::ParseVariables	game/level_effects.cpp, files/level.cpp
 ported	596	CActorTypeInfo::ParseBounds	ParseBounds__14CActorTypeInfoFR15CTextFileParser	game/level_effects.cpp, files/level.cpp
-partly	1620	CActorTypeInfo::ParseAnimations	ParseAnimations__14CActorTypeInfoFR15CTextFileParser	level_effects.cpp ReadModes takes the first animation of a mode; choosing by FREQ only in creature code
-partly	384	CActorTypeInfo::ParseDefaultAnimationBlendValues	ParseDefaultAnimationBlendValues__14CActorTypeInfoFR15CTextFileParser	the port uses fixed times (0.2 s; some of Vexx by hand) and does not read Deft
-partly	1460	CActorTypeInfo::ParseTransitions	ParseTransitions__14CActorTypeInfoFR15CTextFileParser	the port uses fixed times (0.2 s; some of Vexx by hand) and does not read Trns: blend kind, time, end of the old one
+ported	1620	CActorTypeInfo::ParseAnimations	ParseAnimations__14CActorTypeInfoFR15CTextFileParser	level_effects.cpp ReadModes, creature_settings.cpp, vexx_settings.cpp; in the types looked at, only the idle mode of Cinema_Vexx has several animations, all with the same FREQ
+ported	384	CActorTypeInfo::ParseDefaultAnimationBlendValues	ParseDefaultAnimationBlendValues__14CActorTypeInfoFR15CTextFileParser	animation/transitions.cpp; used by vexx_animator.cpp and main.cpp PoseCreatures
+ported	1460	CActorTypeInfo::ParseTransitions	ParseTransitions__14CActorTypeInfoFR15CTextFileParser	animation/transitions.cpp; used by vexx_animator.cpp and main.cpp PoseCreatures
 ported	540	CActorTypeInfo::ParseMorphs	ParseMorphs__14CActorTypeInfoFR15CTextFileParser	files/expression_names.cpp, animation/face.cpp
 ported	572	CActorTypeInfo::ParseEventList	ParseEventList__14CActorTypeInfoFR15CTextFileParser	game/level_effects.cpp, link_runner.cpp (links at moments of animations)
 ported	44	CActorTypeInfo::SetAnimationEventsListPtr	SetAnimationEventsListPtr__14CActorTypeInfoCFP6CActor	game/level_effects.cpp, link_runner.cpp (links at moments of animations)
@@ -579,20 +579,20 @@ generated	44	_GLOBAL__I_ActorTypeList_cpp	_GLOBAL__I_ActorTypeList_cpp
 small	28	CActorUpdateInfo::CActorUpdateInfo	__ct__16CActorUpdateInfoFv	
 partly	112	CActorUpdateInfo::ParseProperty	ParseProperty__16CActorUpdateInfoFR15CTextFileParser	not read: au_f, au_a (when and how near an object moves); in the port all objects always move
 # AutoSpin.cpp
-partly	2752	CAutoSpin::Update	Update__9CAutoSpinFR6CActorfRC7vector3	only kicked balls roll (game/kicked_balls.cpp); SpinAY/AX/AZ missing: turning toward the movement, lying on slopes, leaning
-partly	80	CAutoSpin::CAutoSpin	__ct__9CAutoSpinFv	only kicked balls roll (game/kicked_balls.cpp); SpinAY/AX/AZ missing: turning toward the movement, lying on slopes, leaning
-generated	40	CAutoSpin::~CAutoSpin	__dt__9CAutoSpinFv	
-partly	148	CAutoSpin::ParseProperty	ParseProperty__9CAutoSpinFR15CTextFileParser	only kicked balls roll (game/kicked_balls.cpp); SpinAY/AX/AZ missing: turning toward the movement, lying on slopes, leaning
-partly	56	CAutoSpin::IsProperty	IsProperty__9CAutoSpinFRC15CTextFileParser	only kicked balls roll (game/kicked_balls.cpp); SpinAY/AX/AZ missing: turning toward the movement, lying on slopes, leaning
+ported	2752	CAutoSpin::Update	Update__9CAutoSpinFR6CActorfRC7vector3	game/facing.hpp turns objects to their movement and leans them; game/kicked_balls.cpp rolls the balls
+ported	80	CAutoSpin::CAutoSpin	__ct__9CAutoSpinFv	game/facing.hpp turns objects to their movement and leans them; game/kicked_balls.cpp rolls the balls
+ported	40	CAutoSpin::~CAutoSpin	__dt__9CAutoSpinFv	game/facing.hpp turns objects to their movement and leans them; game/kicked_balls.cpp rolls the balls
+ported	148	CAutoSpin::ParseProperty	ParseProperty__9CAutoSpinFR15CTextFileParser	game/facing.hpp turns objects to their movement and leans them; game/kicked_balls.cpp rolls the balls
+ported	56	CAutoSpin::IsProperty	IsProperty__9CAutoSpinFRC15CTextFileParser	game/facing.hpp turns objects to their movement and leans them; game/kicked_balls.cpp rolls the balls
 # BasePath.cpp
 ported	1296	CBasePath::CalculateSplineCoefficients	CalculateSplineCoefficients__9CBasePathCFv	files/paths.cpp, game/path_follower.cpp
 ported	276	CBasePath::CalculateTimes	CalculateTimes__9CBasePathFv	files/paths.cpp, game/path_follower.cpp
-partly	2900	CBasePath::GetSplinePosition	GetSplinePosition__9CBasePathCFfP7vector3P10quaternionP7vector3	files/paths.cpp; the sizes of the points (UseScale) are not used
+ported	2900	CBasePath::GetSplinePosition	GetSplinePosition__9CBasePathCFfP7vector3P10quaternionP7vector3	files/paths.cpp; UseScale is 0 in all files
 ported	908	CBasePath::UnitTangent	UnitTangent__9CBasePathCFf	game/region_push.cpp
 ported	576	CBasePath::NormalizeToUnitySeparation	NormalizeToUnitySeparation__9CBasePathFv	files/paths.cpp, game/path_follower.cpp
 ported	468	CBasePath::Unitize	Unitize__9CBasePathFv	files/paths.cpp, game/path_follower.cpp
 ported	392	CBasePath::ApproximateSplineDistanceToNextNode	ApproximateSplineDistanceToNextNode__9CBasePathCFii	files/paths.cpp, game/path_follower.cpp
-unneeded	372	CBasePath::NormalizeByDistance	NormalizeByDistance__9CBasePathFv	only for paths with NORMALIZE, which files/paths.hpp says the GameCube game does not use
+ported	372	CBasePath::NormalizeByDistance	NormalizeByDistance__9CBasePathFv	files/paths.cpp
 unneeded	372	CBasePath::NormalizeBySpeed	NormalizeBySpeed__9CBasePathFv	only for paths with NORMALIZE, which files/paths.hpp says the GameCube game does not use
 ported	596	CPath::CreateByParsing	CreateByParsing__5CPathFR15CTextFileParser	files/paths.cpp, game/path_follower.cpp
 ported	152	CPaths::PathWithName	PathWithName__6CPathsCFPCc	files/paths.cpp, game/path_follower.cpp
@@ -602,7 +602,7 @@ small	24	CBasePath::GetCount	GetCount__9CBasePathCFv
 small	16	CBasePath::GetPoint	CBasePath::GetPoint	
 small	8	CBasePath::GetType	GetType__9CBasePathCFv	
 ported	240	CBasePath::ClosestNodeIndex	ClosestNodeIndex__9CBasePathCFRC7vector3	files/paths.cpp, game/path_follower.cpp
-missing	132	CBasePath::IsReturning	IsReturning__9CBasePathCFf	tells which way along the path, only used by things that slide on a path
+ported	132	CBasePath::IsReturning	IsReturning__9CBasePathCFf	game/path_follower.cpp
 ported	112	CPath::CPath	__ct__5CPathFv	files/paths.cpp, game/path_follower.cpp
 generated	120	CPath::~CPath	__dt__5CPathFv	
 ported	80	CPathFollower::GetNextPosition	GetNextPosition__13CPathFollowerCFfP7vector3P10quaternionP7vector3	files/paths.cpp, game/path_follower.cpp
@@ -625,9 +625,9 @@ ported	128	CBehaviours::Clear	Clear__11CBehavioursFv	game/level_machines.cpp (mo
 ported	208	CBehaviours::Update	Update__11CBehavioursFf	game/level_machines.cpp (motions of an object)
 # BounceBehaviour.cpp
 ported	132	CBounceBehaviour::CBounceBehaviour	__ct__16CBounceBehaviourFv	game/level_bounces.cpp
-partly	2548	CBounceBehaviour::Apply	Apply__16CBounceBehaviourCFR6CActorR6CActorRC10CCollisionRCQ216CBounceBehaviour8CDetails	game/level_bounces.cpp; only Vexx is thrown, not creatures or objects; not the bounces in collision files
-partly	312	CBounceBehaviour::Bounce	Bounce__16CBounceBehaviourCFR6CActorR6CActorRC10CCollision	game/level_bounces.cpp; only Vexx is thrown, not creatures or objects; not the bounces in collision files
-partly	320	CBounceBehaviour::Bounce	Bounce__16CBounceBehaviourFR6CActorR6CActorRC10CCollision	game/level_bounces.cpp; only Vexx is thrown, not creatures or objects; not the bounces in collision files
+ported	2548	CBounceBehaviour::Apply	Apply__16CBounceBehaviourCFR6CActorR6CActorRC10CCollisionRCQ216CBounceBehaviour8CDetails	game/level_bounces.cpp and UpdateBounces of level_reactions.cpp for the belts in collision files; only Vexx is thrown, as all BouncEes settings ask (8)
+partly	312	CBounceBehaviour::Bounce	Bounce__16CBounceBehaviourCFR6CActorR6CActorRC10CCollision	game/level_bounces.cpp; only Vexx is thrown, as all BouncEes settings ask (8); the bounces in collision files are missing
+partly	320	CBounceBehaviour::Bounce	Bounce__16CBounceBehaviourFR6CActorR6CActorRC10CCollision	game/level_bounces.cpp; only Vexx is thrown, as all BouncEes settings ask (8); the bounces in collision files are missing
 ported	80	CBounceBehaviour::ParseProperty	ParseProperty__16CBounceBehaviourFR15CTextFileParser	game/level_bounces.cpp
 ported	56	CBounceBehaviour::IsProperty	IsProperty__16CBounceBehaviourFRC15CTextFileParser	game/level_bounces.cpp
 # CActorAssociates.cpp
@@ -651,9 +651,9 @@ ported	48	CDamageBehaviour::CDamageBehaviour	__ct__16CDamageBehaviourFv	game/lev
 generated	40	CDamageBehaviour::~CDamageBehaviour	__dt__16CDamageBehaviourFv	
 ported	80	CDamageBehaviour::ParseProperty	ParseProperty__16CDamageBehaviourFR15CTextFileParser	game/level_harms.cpp
 ported	56	CDamageBehaviour::IsProperty	IsProperty__16CDamageBehaviourFRC15CTextFileParser	game/level_harms.cpp
-partly	184	CDamageBehaviour::ApplyEntryDamage	ApplyEntryDamage__16CDamageBehaviourFR6CActorR6CActor	game/level_harms.cpp; hurts only Vexx, not creatures and objects
-partly	204	CDamageBehaviour::Apply	Apply__16CDamageBehaviourFR6CActorR6CActorf	game/level_harms.cpp; hurts only Vexx, not creatures and objects
-partly	84	CDamageBehaviour::DoesDamageTo	DoesDamageTo__16CDamageBehaviourCFRC6CActor	game/level_harms.cpp; hurts only Vexx, not creatures and objects
+partly	184	CDamageBehaviour::ApplyEntryDamage	ApplyEntryDamage__16CDamageBehaviourFR6CActorR6CActor	game/level_harms.cpp; Vexx, and creatures in regions; missing: creatures that touch something solid (the Entrance_gear in clock_interior), and other objects
+partly	204	CDamageBehaviour::Apply	Apply__16CDamageBehaviourFR6CActorR6CActorf	game/level_harms.cpp; Vexx, and creatures in regions; missing: creatures that touch something solid (the Entrance_gear in clock_interior), and other objects
+partly	84	CDamageBehaviour::DoesDamageTo	DoesDamageTo__16CDamageBehaviourCFRC6CActor	game/level_harms.cpp; Vexx, and creatures in regions; missing: creatures that touch something solid (the Entrance_gear in clock_interior), and other objects
 # engine_level_runtime_tail.cpp
 generated	156	x_std::vector<Q25x_std23pair<P6CActor,P6CActor>,Q25x_std44allocator<Q25x_std23pair<P6CActor,P6CActor>>>::erase	erase__Q25x_std96vector<Q25x_std23pair<P6CActor,P6CActor>,Q25x_std44allocator<Q25x_std23pair<P6CActor,P6CActor>>>FPQ25x_std23pair<P6CActor,P6CActor>	
 generated	236	CActorList<9CBlastBug>::Erase	Erase__22CActorList<9CBlastBug>FPC9CBlastBug	
@@ -700,7 +700,7 @@ generated	24	x_std::max<Uc>	max<Uc>__5x_stdFRCUcRCUc
 generated	320	x_std::vector<7vector3,Q25x_std19allocator<7vector3>>::reserve	reserve__Q25x_std46vector<7vector3,Q25x_std19allocator<7vector3>>FUi	
 generated	292	x_std::vector<f,Q25x_std12allocator<f>>::reserve	reserve__Q25x_std32vector<f,Q25x_std12allocator<f>>FUi	
 generated	280	x_std::list<Q25x_std74pair<17safe_ptr<6CActor>,Q225CFreeFollowCameraBehavior17ActorToFollowInfo>,Q25x_std95allocator<Q25x_std74pair<17safe_ptr<6CActor>,Q225CFreeFollowCameraBehavior17ActorToFollowInfo>>>::push_back	push_back__Q25x_std196list<Q25x_std74pair<17safe_ptr<6CActor>,Q225CFreeFollowCameraBehavior17ActorToFollowInfo>,Q25x_std95allocator<Q25x_std74pair<17safe_ptr<6CActor>,Q225CFreeFollowCameraBehavior17ActorToFollowInfo>>>FRCQ25x_std74pair<17safe_ptr<6CActor>,Q225CFreeFollowCameraBehavior17ActorToFollowInfo>	
-partly	364	CActorInfoList<6CActor,Q225CFreeFollowCameraBehavior17ActorToFollowInfo>::Add	Add__72CActorInfoList<6CActor,Q225CFreeFollowCameraBehavior17ActorToFollowInfo>FP6CActor	camera: more things to keep in view (event Camera) are missing; it follows one object
+ported	364	CActorInfoList<6CActor,Q225CFreeFollowCameraBehavior17ActorToFollowInfo>::Add	Add__72CActorInfoList<6CActor,Q225CFreeFollowCameraBehavior17ActorToFollowInfo>FP6CActor	video/follow_camera.cpp keeps a list of things that must stay in view (Keep and FollowWishes)
 generated	8	x_std::list<Q25x_std74pair<17safe_ptr,Q225CFreeFollowCameraBehavior17ActorToFollowInfo>,Q25x_std95allocator<Q25x_std74pair<17safe_ptr,Q225CFreeFollowCameraBehavior17ActorToFollowInfo>>>CFv::size	size__Q25x_std196list<Q25x_std74pair<17safe_ptr,Q225CFreeFollowCameraBehavior17ActorToFollowInfo>,Q25x_std95allocator<Q25x_std74pair<17safe_ptr,Q225CFreeFollowCameraBehavior17ActorToFollowInfo>>>CFv	
 generated	56	x_std::list<Q25x_std74pair<17safe_ptr<6CActor>,Q225CFreeFollowCameraBehavior17ActorToFollowInfo>,Q25x_std95allocator<Q25x_std74pair<17safe_ptr<6CActor>,Q225CFreeFollowCameraBehavior17ActorToFollowInfo>>>::list	__ct__Q25x_std196list<Q25x_std74pair<17safe_ptr<6CActor>,Q225CFreeFollowCameraBehavior17ActorToFollowInfo>,Q25x_std95allocator<Q25x_std74pair<17safe_ptr<6CActor>,Q225CFreeFollowCameraBehavior17ActorToFollowInfo>>>FRCQ25x_std95allocator<Q25x_std74pair<17safe_ptr<6CActor>,Q225CFreeFollowCameraBehavior17ActorToFollowInfo>>	
 generated	16	x_std::list<Q25x_std74pair<17safe_ptr<6CActor>,Q225CFreeFollowCameraBehavior17ActorToFollowInfo>,Q25x_std95allocator<Q25x_std74pair<17safe_ptr<6CActor>,Q225CFreeFollowCameraBehavior17ActorToFollowInfo>>>::begin	begin__Q25x_std196list<Q25x_std74pair<17safe_ptr<6CActor>,Q225CFreeFollowCameraBehavior17ActorToFollowInfo>,Q25x_std95allocator<Q25x_std74pair<17safe_ptr<6CActor>,Q225CFreeFollowCameraBehavior17ActorToFollowInfo>>>Fv	
@@ -711,8 +711,8 @@ generated	172	x_std::list<Q25x_std74pair<17safe_ptr<6CActor>,Q225CFreeFollowCame
 generated	140	x_std::vector<7vector3,Q25x_std19allocator<7vector3>>::push_back	push_back__Q25x_std46vector<7vector3,Q25x_std19allocator<7vector3>>FRC7vector3	
 generated	112	x_std::vector<f,Q25x_std12allocator<f>>::push_back	push_back__Q25x_std32vector<f,Q25x_std12allocator<f>>FRCf	
 generated	200	x_std::list<Q25x_std74pair<17safe_ptr<6CActor>,Q225CFreeFollowCameraBehavior17ActorToFollowInfo>,Q25x_std95allocator<Q25x_std74pair<17safe_ptr<6CActor>,Q225CFreeFollowCameraBehavior17ActorToFollowInfo>>>::~list	__dt__Q25x_std196list<Q25x_std74pair<17safe_ptr<6CActor>,Q225CFreeFollowCameraBehavior17ActorToFollowInfo>,Q25x_std95allocator<Q25x_std74pair<17safe_ptr<6CActor>,Q225CFreeFollowCameraBehavior17ActorToFollowInfo>>>Fv	
-partly	100	CActorInfoList<6CActor,Q225CFreeFollowCameraBehavior17ActorToFollowInfo>::Info	Info__72CActorInfoList<6CActor,Q225CFreeFollowCameraBehavior17ActorToFollowInfo>FPC6CActor	camera: more things to keep in view (event Camera) are missing; it follows one object
-partly	104	CActorInfoList<6CActor,Q225CFreeFollowCameraBehavior17ActorToFollowInfo>::Has	Has__72CActorInfoList<6CActor,Q225CFreeFollowCameraBehavior17ActorToFollowInfo>FPC6CActor	camera: more things to keep in view (event Camera) are missing; it follows one object
+ported	100	CActorInfoList<6CActor,Q225CFreeFollowCameraBehavior17ActorToFollowInfo>::Info	Info__72CActorInfoList<6CActor,Q225CFreeFollowCameraBehavior17ActorToFollowInfo>FPC6CActor	video/follow_camera.cpp keeps a list of things that must stay in view (Keep and FollowWishes)
+ported	104	CActorInfoList<6CActor,Q225CFreeFollowCameraBehavior17ActorToFollowInfo>::Has	Has__72CActorInfoList<6CActor,Q225CFreeFollowCameraBehavior17ActorToFollowInfo>FPC6CActor	video/follow_camera.cpp keeps a list of things that must stay in view (Keep and FollowWishes)
 generated	96	CCollisionTestTask::~CCollisionTestTask	__dt__18CCollisionTestTaskFv	
 # engine_states.cpp
 generated	4	__sinit_GC_Draw_cpp	__sinit_GC_Draw_cpp	
@@ -768,7 +768,7 @@ partly	264	CGame::RemoveDeadLevels	RemoveDeadLevels__5CGameFv	main.cpp keeps one
 partly	312	CGame::RemoveEmptyLevels	RemoveEmptyLevels__5CGameFv	main.cpp, menus.cpp; only menus lie on top of a level; an interior replaces the world instead of lying on it
 partly	952	CGame::Update	Update__5CGameFf	main.cpp updates level and menu; levels below do not run on (allowed by a flag in the original)
 replaced	548	CGame::DoUpdate	DoUpdate__5CGameFv	main.cpp
-missing	548	CGame::TriggerCausesForLevelsFinishedLoading	TriggerCausesForLevelsFinishedLoading__5CGameFv	tells links that a level is ready in memory (cause Level. 64)
+unneeded	548	CGame::TriggerCausesForLevelsFinishedLoading	TriggerCausesForLevelsFinishedLoading__5CGameFv	no level waits for the bits 64 and 128
 partly	344	CGame::RestartLevel	RestartLevel__5CGameFPCc	main.cpp GoToLevel; "begin this level again" goes through the usual loading, not checked for a chosen entrance
 replaced	396	CGame::Render	Render__5CGameFv	main.cpp
 replaced	552	CGame::GetDataFileName	GetDataFileName__5CGameCFPCcPc	files/game_files.cpp
@@ -776,7 +776,7 @@ replaced	256	CGame::SetGlobalRenderFlags	SetGlobalRenderFlags__5CGameFUi	video/ 
 replaced	232	CGame::RemovePathLead	RemovePathLead__5CGameFPc	files/game_files.cpp
 partly	272	CGame::FindLevelByFileName	FindLevelByFileName__5CGameCFPCc	main.cpp, menus.cpp; only menus lie on top of a level; an interior replaces the world instead of lying on it
 partly	436	CGame::UsePendingLevel	UsePendingLevel__5CGameFi	main.cpp, menus.cpp; only menus lie on top of a level; an interior replaces the world instead of lying on it
-missing	152	CGame::HandleChangeInConnectedControllers	HandleChangeInConnectedControllers__5CGameFUiUi	links that hear of controllers plugged in or out (cause Contr, 2 uses)
+replaced	152	CGame::HandleChangeInConnectedControllers	HandleChangeInConnectedControllers__5CGameFUiUi	input/controller_watch.hpp: opens the pause menu; no page that asks for the controller, because the keyboard works too
 small	8	CGame::AdjustMaterialType	AdjustMaterialType__5CGameCFUi	
 unneeded	76	CGame::LogWarning	LogWarning__5CGameFPCce	debug text; an empty function in the final game
 unneeded	76	CGame::ReportSeriousError	ReportSeriousError__5CGameFPCce	debug text; an empty function in the final game
@@ -843,7 +843,7 @@ ported	68	CGame::HistoryItemValue	HistoryItemValue__5CGameFUi	level_links.cpp, f
 ported	72	CGame::TotalSavedHistoryItems	TotalSavedHistoryItems__5CGameFv	level_links.cpp, files/saved_values.cpp
 ported	260	CGame::TriggerLinks	TriggerLinks__5CGameFsP6CActorPCv	game/level_links.cpp TriggerBy, HandleForAll
 ported	256	CGame::TriggerHistoryLinksInLevels	TriggerHistoryLinksInLevels__5CGameFUiiP6CLevel	level_links.cpp, files/saved_values.cpp
-missing	140	CGame::TriggerAllUniversalSoundLinks	TriggerAllUniversalSoundLinks__5CGameFv	links that start with any sound that plays (cause Sound, 5 uses)
+ported	140	CGame::TriggerAllUniversalSoundLinks	TriggerAllUniversalSoundLinks__5CGameFv	level_links.cpp: EndSound
 small	8	CGame::ShouldActorUpdate	ShouldActorUpdate__5CGameFP6CLevelP6CActor	
 partly	216	CGame::PushPendingLevel	PushPendingLevel__5CGameFPCcii	main.cpp, menus.cpp; only menus lie on top of a level; an interior replaces the world instead of lying on it
 partly	36	CGame::ClearPendingLevels	ClearPendingLevels__5CGameFv	main.cpp, menus.cpp; only menus lie on top of a level; an interior replaces the world instead of lying on it
@@ -878,8 +878,8 @@ ported	116	MakeDeity	MakeDeity__FPCcPCcPCc	game/level_fog.cpp, level_lights.cpp 
 generated	4	__sinit_GameAllocator_cpp	__sinit_GameAllocator_cpp	
 # GameHUD.cpp
 ported	244	CGameHUD::CGameHUD	__ct__8CGameHUDFPC7CCamera	menu/hud.cpp, menu/stage.cpp
-missing	344	CGameHUD::SetHudProxy	SetHudProxy__8CGameHUDFP6CActor	the object "Hud proxy" of a menu keeps the counters of the level on the screen while the menu is open
-missing	344	CHudProxy::TurnOn	TurnOn__9CHudProxyFv	the object "Hud proxy" of a menu keeps the counters of the level on the screen while the menu is open
+unneeded	344	CGameHUD::SetHudProxy	SetHudProxy__8CGameHUDFP6CActor	no file of the game uses it (all text files of all archives searched)
+unneeded	344	CHudProxy::TurnOn	TurnOn__9CHudProxyFv	no file of the game uses it (all text files of all archives searched)
 generated	40	__sinit_GameHUD_cpp	__sinit_GameHUD_cpp	
 small	12	CGameHUD::dynamic_cast_info	dynamic_cast_info__8CGameHUDCFv	
 generated	176	CGameHUD::~CGameHUD	__dt__8CGameHUD	
@@ -888,19 +888,19 @@ ported	148	CGameHUD::Update	Update__8CGameHUD	menu/hud.cpp, menu/stage.cpp
 ported	156	CGameHUD::ShowLetterBoxBars	ShowLetterBoxBars__8CGameHUDFPCc	menu/hud.cpp, menu/stage.cpp
 ported	44	CGameHUD::HideLetterBoxBars	HideLetterBoxBars__8CGameHUD	menu/hud.cpp, menu/stage.cpp
 ported	200	CGameHUD::DismissCounters	DismissCounters__8CGameHUDFv	menu/hud.cpp, menu/stage.cpp
-missing	56	CHudProxy::Setup	Setup__9CHudProxyFv	the object "Hud proxy" of a menu keeps the counters of the level on the screen while the menu is open
-missing	192	CHudProxy::Update	Update__9CHudProxyFf	the object "Hud proxy" of a menu keeps the counters of the level on the screen while the menu is open
-missing	176	CHudProxy::Render	Render__9CHudProxyFv	the object "Hud proxy" of a menu keeps the counters of the level on the screen while the menu is open
+unneeded	56	CHudProxy::Setup	Setup__9CHudProxyFv	no file of the game uses it (all text files of all archives searched)
+unneeded	192	CHudProxy::Update	Update__9CHudProxyFf	no file of the game uses it (all text files of all archives searched)
+unneeded	176	CHudProxy::Render	Render__9CHudProxyFv	no file of the game uses it (all text files of all archives searched)
 generated	84	CHudProxy::~CHudProxy	__dt__9CHudProxyFv	
 small	32	CHudProxy::TurnOff	TurnOff__9CHudProxyFv	
-missing	100	CHudProxy::Make	Make__9CHudProxyFPCcPCcPCc	the object "Hud proxy" of a menu keeps the counters of the level on the screen while the menu is open
-missing	204	CHudProxy::ReleaseHud	ReleaseHud__9CHudProxyFv	the object "Hud proxy" of a menu keeps the counters of the level on the screen while the menu is open
+unneeded	100	CHudProxy::Make	Make__9CHudProxyFPCcPCcPCc	no file of the game uses it (all text files of all archives searched)
+unneeded	204	CHudProxy::ReleaseHud	ReleaseHud__9CHudProxyFv	no file of the game uses it (all text files of all archives searched)
 generated	44	_GLOBAL__I_GameHUD_cpp	_GLOBAL__I_GameHUD_cpp	
 # GameMaterial.cpp
 generated	40	__sinit_GameMaterial_cpp	__sinit_GameMaterial_cpp	
-partly	72	CGameMaterial::CGameMaterial	__ct__13CGameMaterialFPCc	files/materials.cpp; missing: walking on it makes a noise (Noise) that creatures hear
-partly	104	CGameMaterial::ParseProperty	ParseProperty__13CGameMaterialFR15CTextFileParser	files/materials.cpp; missing: walking on it makes a noise (Noise) that creatures hear
-partly	120	CGameMaterial::Apply2	Apply2__13CGameMaterialCFR6CActorR6CActor	files/materials.cpp; missing: walking on it makes a noise (Noise) that creatures hear
+unneeded	72	CGameMaterial::CGameMaterial	__ct__13CGameMaterialFPCc	files/materials.cpp; Noise is used by no file, so nothing makes a noise that creatures hear
+unneeded	104	CGameMaterial::ParseProperty	ParseProperty__13CGameMaterialFR15CTextFileParser	files/materials.cpp; Noise is used by no file, so nothing makes a noise that creatures hear
+unneeded	120	CGameMaterial::Apply2	Apply2__13CGameMaterialCFR6CActorR6CActor	files/materials.cpp; Noise is used by no file, so nothing makes a noise that creatures hear
 generated	44	_GLOBAL__I_GameMaterial_cpp	_GLOBAL__I_GameMaterial_cpp	
 # GeneralClock.cpp
 ported	372	CGeneralClock::AddSeconds	AddSeconds__13CGeneralClockFf	game/sky.cpp, level_links.cpp UpdateDay (a part of the day instead of h, min, s)
@@ -950,17 +950,17 @@ replaced	436	CJinxedGame::CJinxedGame	__ct__11CJinxedGameFv	main.cpp
 generated	344	CJinxedGame::~CJinxedGame	__dt__11CJinxedGameFv	
 replaced	272	CJinxedGame::InitializeFileSystem	InitializeFileSystem__11CJinxedGameFv	main.cpp
 ported	1128	CJinxedGame::Begin	Begin__11CJinxedGameFP13CGameSettings	main.cpp, menu/saved_games.cpp
-missing	424	CJinxedGame::CheckForAndHandleControllersBeingUnplugged	CheckForAndHandleControllersBeingUnplugged__11CJinxedGameFv	a controller that is pulled out opens the pause menu or a warning
+replaced	424	CJinxedGame::CheckForAndHandleControllersBeingUnplugged	CheckForAndHandleControllersBeingUnplugged__11CJinxedGameFv	input/controller_watch.hpp: opens the pause menu; no page that asks for the controller, because the keyboard works too
 ported	304	CJinxedGame::RestartLevel	RestartLevel__11CJinxedGameFPCcPCc	main.cpp (Vexx is out of the level again)
 ported	240	CJinxedGame::AnyTextMessagesPending	AnyTextMessagesPending__11CJinxedGameFv	menu/messages.cpp
 partly	644	CJinxedGame::AssignMemoryUnitData	CJinxedGame::AssignMemoryUnitData	menu/saved_games.cpp writes own files; games of the original memory card cannot be read, no played time
 partly	416	CJinxedGame::HandleLoadDataComplete	HandleLoadDataComplete__11CJinxedGameFR15CMemoryUnitData	menu/saved_games.cpp writes own files; games of the original memory card cannot be read, no played time
 partly	624	CJinxedGame::HandleCheckAvailableSpaceComplete	HandleCheckAvailableSpaceComplete__11CJinxedGameFR15CMemoryUnitData	menu/saved_games.cpp writes own files; games of the original memory card cannot be read, no played time
 replaced	196	CJinxedGame::UpdateLoadingScreen	CJinxedGame::UpdateLoadingScreen	main.cpp loads in the background, or stands still for a moment; no picture while loading
-missing	484	CJinxedGame::HandleChangeInConnectedControllers	HandleChangeInConnectedControllers__11CJinxedGameFUiUi	a controller that is pulled out opens the pause menu or a warning
+replaced	484	CJinxedGame::HandleChangeInConnectedControllers	HandleChangeInConnectedControllers__11CJinxedGameFUiUi	input/controller_watch.hpp: opens the pause menu; no page that asks for the controller, because the keyboard works too
 ported	236	CJinxedGame::PauseScreenActive	PauseScreenActive__11CJinxedGameFv	menu/menus.cpp IsOpen
 replaced	364	CJinxedGame::ReplacementFont	ReplacementFont__11CJinxedGameCFPCcPc	files/font.cpp uses the game's usual font
-missing	360	CJinxedGame::HandleChangeInTopMostGameLevel	HandleChangeInTopMostGameLevel__11CJinxedGameFv	tells the worlds below that another level is in front now (cause Level. 2048)
+ported	360	CJinxedGame::HandleChangeInTopMostGameLevel	HandleChangeInTopMostGameLevel__11CJinxedGameFv	game/level_links.cpp: Leave
 replaced	300	CJinxedGame::RemoveAllGameLevelsExceptHub	RemoveAllGameLevelsExceptHub__11CJinxedGameFv	the port always loads levels new
 replaced	296	CJinxedGame::NextFrameResetAllGameLevelsExceptHub	NextFrameResetAllGameLevelsExceptHub__11CJinxedGameFv	the port always loads levels new
 replaced	336	CJinxedGame::ResetAllGameLevelsExceptHub	ResetAllGameLevelsExceptHub__11CJinxedGameFv	the port always loads levels new
@@ -969,12 +969,12 @@ small	12	CJinxedGame::StartupLevelFileName	StartupLevelFileName__11CJinxedGameCF
 replaced	72	MakeGame	MakeGame	main.cpp
 small	12	CJinxedGame::Name	Name__11CJinxedGameCFv	
 small	8	CJinxedGame::DefaultSoundUpdateDistance	DefaultSoundUpdateDistance__11CJinxedGameCFv	
-partly	152	CJinxedGame::Update	Update__11CJinxedGameFf	main.cpp; missing: test for pulled out controllers and which level is in front
+ported	152	CJinxedGame::Update	Update__11CJinxedGameFf	main.cpp; input/controller_watch.hpp pauses when the controller is pulled out
 small	4	CJinxedGame::PostUpdate	PostUpdate__11CJinxedGameFv	
 small	16	CJinxedGame::DoAnyControllerInputSubstitutions	DoAnyControllerInputSubstitutions__11CJinxedGameFv	
 small	20	CJinxedGame::GetLightingParameters	GetLightingParameters__11CJinxedGameCFR19CLightingParameters	
 replaced	56	CJinxedGame::CreateLevel	CreateLevel__11CJinxedGameFPCc	main.cpp
-partly	248	CJinxedGame::CreateActor	CreateActor__11CJinxedGameFP6CLevelPCcPCcPCc	names of codes; without: Mummy, Sumo1, MiniGooBeast, CinemaDarby, Synchronized, WindShip, Attachment
+partly	248	CJinxedGame::CreateActor	CreateActor__11CJinxedGameFP6CLevelPCcPCcPCc	names of codes; without Synchronized (used by no level) and CinemaDarby (2 uses: hallofheroes, cinema_gate)
 ported	60	CJinxedGame::CreateLinkCause	CJinxedGame::CreateLinkCause	files/links.cpp
 ported	60	CJinxedGame::CreateLinkEvent	CJinxedGame::CreateLinkEvent	files/links.cpp
 ported	60	CJinxedGame::CreateLinkConditional	CJinxedGame::CreateLinkConditional	files/links.cpp
@@ -1015,7 +1015,7 @@ replaced	132	CJinxedGame::RenderLoadingScreen	CJinxedGame::RenderLoadingScreen	m
 replaced	56	CJinxedGame::DestroyLoadingScreen	DestroyLoadingScreen__11CJinxedGameFv	main.cpp loads in the background, or stands still for a moment; no picture while loading
 small	8	CJinxedGame::LevelDebugDisplayName	LevelDebugDisplayName__11CJinxedGameCFPCc	
 generated	4	CJinxedGame::PrepareLevelSelectionList	PrepareLevelSelectionList__11CJinxedGameFRQ25x_std80vector<Q25CGame15CPrelistedLevel,Q25x_std36allocator<Q25CGame15CPrelistedLevel>>	
-missing	96	CJinxedGame::SetLevelEntryTasks	SetLevelEntryTasks__11CJinxedGameFv	the list of what is made at the next visit (jlspawn)
+ported	96	CJinxedGame::SetLevelEntryTasks	SetLevelEntryTasks__11CJinxedGameFv	game/pickups.cpp: LeaveBehind, BringBack
 ported	64	CJinxedGame::CreateDeity	CreateDeity__11CJinxedGameFPCcPCcPCc	level_fog.cpp, level_lights.cpp
 small	20	CJinxedGame::HeartsInWorld	CJinxedGame::HeartsInWorld	
 small	24	CJinxedGame::AbsoluteHeartNumber	CJinxedGame::AbsoluteHeartNumber	
@@ -1065,7 +1065,7 @@ ported	244	CLevel::CreateActor	CreateActor__6CLevelCFPCcPCc	files/level.cpp, lev
 partly	300	CLevel::DoCleanUpAndInitialUpdateManagement	DoCleanUpAndInitialUpdateManagement__6CLevelFv	level_links.cpp updates all objects; those far from Vexx (au_d) do not stop, except generators and rope bridges
 partly	448	CLevel::Update	Update__6CLevelFf	files/level.cpp, level_links.cpp; a change of the level's own speed or state in memory is missing
 partly	284	CLevel::FindUpdateReferencePoint	FindUpdateReferencePoint__6CLevelCFR7vector3	level_links.cpp updates all objects; those far from Vexx (au_d) do not stop, except generators and rope bridges
-partly	384	CLevel::FindRenderReferencePoint	FindRenderReferencePoint__6CLevelCFR7vector3P7CCamera	video/, main.cpp; objects do not fade out or vanish with the distance (a_ndd, a_mdd)
+replaced	384	CLevel::FindRenderReferencePoint	FindRenderReferencePoint__6CLevelCFR7vector3P7CCamera	on purpose: the port draws everything at any distance, a PC has the time for it
 generated	300	CLevel::ListAllUpdatingActors	ListAllUpdatingActors__6CLevelCFR22CQuickVector<P6CActor>	
 generated	348	CLevel::ListAllRenderingActors	ListAllRenderingActors__6CLevelCFR22CQuickVector<P6CActor>R22CQuickVector<P6CActor>	
 partly	348	CLevel::ListUpdatingActors	ListUpdatingActors__6CLevelCFv	level_links.cpp updates all objects; those far from Vexx (au_d) do not stop, except generators and rope bridges
@@ -1074,7 +1074,7 @@ generated	1004	CLevel::UpdateRegularActors	UpdateRegularActors__6CLevelFPfRC22CQ
 partly	592	CLevel::UpdateFirstActors	UpdateFirstActors__6CLevelFPf	level_links.cpp updates all objects; those far from Vexx (au_d) do not stop, except generators and rope bridges
 replaced	776	CLevel::Render	CLevel::Render	video/, main.cpp
 replaced	324	CLevel::Render	Render__6CLevelFP7CCamera	video/camera.cpp, main.cpp
-partly	988	CLevel::RenderActorsAndProps	RenderActorsAndProps__6CLevelFP7CCamera	video/, main.cpp; objects do not fade out or vanish with the distance (a_ndd, a_mdd)
+replaced	988	CLevel::RenderActorsAndProps	RenderActorsAndProps__6CLevelFP7CCamera	on purpose: the port draws everything at any distance, a PC has the time for it
 generated	344	CLevel::RenderFirstActors	RenderFirstActors__6CLevelFRPP6CActorR22CQuickVector<P6CActor>	
 generated	296	CLevel::RenderActors	RenderActors__6CLevelFR22CQuickVector<P6CActor>	
 generated	732	CLevel::RenderFirstActorsWithoutFog	RenderFirstActorsWithoutFog__6CLevelFRPP6CActorR22CQuickVector<P6CActor>	
@@ -1092,12 +1092,12 @@ partly	1028	CLevel::HandleMoveCollision	HandleMoveCollision__6CLevelFR6CActorR6C
 partly	716	CLevel::FindClosestBlockingCollisionFromSphere	FindClosestBlockingCollisionFromSphere__6CLevelCFR10CCollisionPC6CActoriRC7vector3RC7vector3f	solid_world.cpp; objects do not hit each other, except loose things (FindBump)
 partly	524	CLevel::FindClosestBlockingCollisionFromSphere	FindClosestBlockingCollisionFromSphere__6CLevelCFR10CCollisionRC18CCollisionSubspacePC6CActoriRC7vector3RC7vector3f	solid_world.cpp; objects do not hit each other, except loose things (FindBump)
 partly	724	CLevel::FindClosestBlockingCollisionFromSphere	FindClosestBlockingCollisionFromSphere__6CLevelCFR10CCollisionPC6CActoriRC7vector3RC7vector3fUi	solid_world.cpp; objects do not hit each other, except loose things (FindBump)
-partly	632	CLevel::DamageActorsWithinRadiusOfActor	DamageActorsWithinRadiusOfActor__6CLevelFPC6CActorRCfRCfRCfRCiiiiiPC6CActor	the events Damage in a radius reach Vexx only; creatures and objects are not hurt
+ported	632	CLevel::DamageActorsWithinRadiusOfActor	DamageActorsWithinRadiusOfActor__6CLevelFPC6CActorRCfRCfRCfRCiiiiiPC6CActor	game/level_links.cpp Damage
 partly	528	CLevel::DamageActorsWithinRadiusOfParticle	DamageActorsWithinRadiusOfParticle__6CLevelFPC9CParticleRCfRCfRCfRCiiiiPC6CActor	only the balls of Flemblossoms use it: video/creature_things.cpp; they hurt Vexx only
 ported	456	CLevel::ActivateRumble	ActivateRumble__6CLevelFffffRC7vector3	game/rumble.cpp
 ported	148	CLevel::TriggerHistoryEvents	TriggerHistoryEvents__6CLevelFPCv	level_links.cpp TellSaved, SetHistory
 ported	336	CLevel::TriggerAllHistoryEvents	TriggerAllHistoryEvents__6CLevelFv	level_links.cpp TellSaved, SetHistory
-missing	236	CLevel::PlayPerformanceGroup	PlayPerformanceGroup__6CLevelFPCc	plays or stops a performance (event PlayPG, 1 use)
+ported	236	CLevel::PlayPerformanceGroup	PlayPerformanceGroup__6CLevelFPCc	player/play.cpp, files/performance.cpp
 ported	640	CLevel::SetClockFractionOfDay	SetClockFractionOfDay__6CLevelFf	level_links.cpp UpdateDay, game/sky.cpp
 ported	184	CLevel::TriggerClockEvents	TriggerClockEvents__6CLevelFPC17CGeneralClockTime	level_links.cpp UpdateDay, game/sky.cpp
 replaced	256	CLevel::UpdateExpensiveTasks	UpdateExpensiveTasks__6CLevelFf	the port loads everything of a level at once
@@ -1144,13 +1144,13 @@ small	16	CLevel::DoNotUpdate	DoNotUpdate__6CLevelFv
 small	4	CLevel::UpdateIncrementalLoad	CLevel::UpdateIncrementalLoad	
 partly	80	CLevel::DoNotUpdateActor	DoNotUpdateActor__6CLevelFR6CActor	level_links.cpp updates all objects; those far from Vexx (au_d) do not stop, except generators and rope bridges
 ported	64	CLevel::UpdateSounds	UpdateSounds__6CLevelFf	audio/level_sounds.cpp
-partly	84	CLevel::UpdateNavigationData	UpdateNavigationData__6CLevelFf	files/way_points.cpp; used by Vexx's rivals in the ring game; creatures do not walk along them
+ported	84	CLevel::UpdateNavigationData	UpdateNavigationData__6CLevelFf	files/way_points.cpp; creatures and the rivals in the ring game walk along the points
 ported	36	CLevel::UpdateFog	UpdateFog__6CLevelFf	video/fog.cpp, game/level_fog.cpp
-missing	36	CLevel::UpdatePerformanceGroups	UpdatePerformanceGroups__6CLevelFf	plays or stops a performance (event PlayPG, 1 use)
-partly	116	CLevel::UpdateClock	UpdateClock__6CLevelFf	level_links.cpp; clock runs, but its speed cannot be changed by a link (channel 28)
+ported	36	CLevel::UpdatePerformanceGroups	UpdatePerformanceGroups__6CLevelFf	player/play.cpp, files/performance.cpp
+ported	116	CLevel::UpdateClock	UpdateClock__6CLevelFf	level_links.cpp; no link changes the speed of the clock (channel 28)
 ported	180	CLevel::CleanUp	CleanUp__6CLevelFv	files/level.cpp, level_effects.cpp Loader
 replaced	100	CLevel::RenderProps	RenderProps__6CLevelFP7CCamera	video/camera.cpp, main.cpp
-partly	68	CLevel::DoNotRenderActor	DoNotRenderActor__6CLevelFR6CActor	video/, main.cpp; objects do not fade out or vanish with the distance (a_ndd, a_mdd)
+replaced	68	CLevel::DoNotRenderActor	DoNotRenderActor__6CLevelFR6CActor	on purpose: the port draws everything at any distance, a PC has the time for it
 generated	152	CLevel::RenderInPortalFirstActors	RenderInPortalFirstActors__6CLevelFRPP6CActorR22CQuickVector<P6CActor>	
 generated	104	CLevel::RenderInPortalActors	RenderInPortalActors__6CLevelFR22CQuickVector<P6CActor>	
 generated	120	CLevel::RenderInPortalLastActors	RenderInPortalLastActors__6CLevelFRPP6CActorR22CQuickVector<P6CActor>	
@@ -1182,7 +1182,7 @@ small	24	CLevel::PlayerCount	PlayerCount__6CLevelCFv
 ported	56	CLevel::Player	Player__6CLevelCFi	files/level.cpp, level_effects.cpp Loader
 ported	80	CLevel::ParseProperty	ParseProperty__6CLevelFR15CTextFileParser	files/level.cpp, level_effects.cpp Loader
 ported	88	CLevel::SetDeity	SetDeity__6CLevelFP6CDeity	files/level.cpp, level_effects.cpp Loader
-missing	160	CLevel::StopPerformanceGroup	StopPerformanceGroup__6CLevelFPCc	plays or stops a performance (event PlayPG, 1 use)
+ported	160	CLevel::StopPerformanceGroup	StopPerformanceGroup__6CLevelFPCc	player/play.cpp, files/performance.cpp
 ported	52	CLevel::IsEmpty	IsEmpty__6CLevelCFv	files/level.cpp, level_effects.cpp Loader
 small	16	CLevel::ActivateTimeWarp	ActivateTimeWarp__6CLevelFfff	
 ported	56	CLevel::SetClock	CLevel::SetClock	level_links.cpp UpdateDay, game/sky.cpp
@@ -1208,7 +1208,7 @@ small	28	CLevel::LastActorId	LastActorId__6CLevelCFv
 replaced	132	CLevel::WasJustLoaded	WasJustLoaded__6CLevelFv	the port loads everything of a level at once
 replaced	52	CLevel::ResourcesHaveBeenLoaded	ResourcesHaveBeenLoaded__6CLevelCFv	the port loads everything of a level at once
 small	4	CLevel::UpdateIncrementalLoad	UpdateIncrementalLoad__6CLevelFf	
-partly	36	CLevel::RemoveFromRenderList	RemoveFromRenderList__6CLevelFR6CActor	video/, main.cpp; objects do not fade out or vanish with the distance (a_ndd, a_mdd)
+replaced	36	CLevel::RemoveFromRenderList	RemoveFromRenderList__6CLevelFR6CActor	on purpose: the port draws everything at any distance, a PC has the time for it
 small	8	CLevel::SetParentId	SetParentId__6CLevelFi	
 partly	88	CLevel::AddStandbyChild	AddStandbyChild__6CLevelFi	the level is always loaded anew; one that waits in memory and goes on as it was is missing (SetStandby)
 small	8	CLevel::SetState	SetState__6CLevelFi	
@@ -1216,15 +1216,15 @@ small	4	CLevel::PrepareForLevelLoad	PrepareForLevelLoad__6CLevelFP6CActorPCc
 small	8	CLevel::SetAllocatedBlocksBefore	SetAllocatedBlocksBefore__6CLevelFi	
 generated	44	_GLOBAL__I_scene_level_management_suite_cpp	_GLOBAL__I_scene_level_management_suite_cpp	
 # LevelEntryTasks.cpp
-missing	64	CLevelEntryTask::CLevelEntryTask	__ct__15CLevelEntryTaskFv	a task for the next visit of a level: the heart for 100 shards comes again if Vexx left without it (jlspawn)
+ported	64	CLevelEntryTask::CLevelEntryTask	__ct__15CLevelEntryTaskFv	game/pickups.cpp: LeaveBehind, BringBack
 generated	88	CLevelEntryTask::~CLevelEntryTask	__dt__15CLevelEntryTaskFv	
-missing	52	CLevelEntryTasks::CLevelEntryTasks	__ct__16CLevelEntryTasksFv	a task for the next visit of a level: the heart for 100 shards comes again if Vexx left without it (jlspawn)
+ported	52	CLevelEntryTasks::CLevelEntryTasks	__ct__16CLevelEntryTasksFv	game/pickups.cpp: LeaveBehind, BringBack
 generated	76	CLevelEntryTasks::~CLevelEntryTasks	__dt__16CLevelEntryTasksFv	
-missing	48	CLevelEntryTask::Add	Add__15CLevelEntryTasksFP15CLevelEntryTask	a task for the next visit of a level: the heart for 100 shards comes again if Vexx left without it (jlspawn)
-missing	168	CLevelEntryTask::Execute	CLevelEntryTask::Execute	a task for the next visit of a level: the heart for 100 shards comes again if Vexx left without it (jlspawn)
-missing	172	CLevelEntryTasks::Clear	Clear__16CLevelEntryTasksFv	a task for the next visit of a level: the heart for 100 shards comes again if Vexx left without it (jlspawn)
+ported	48	CLevelEntryTask::Add	Add__15CLevelEntryTasksFP15CLevelEntryTask	game/pickups.cpp: LeaveBehind, BringBack
+ported	168	CLevelEntryTask::Execute	CLevelEntryTask::Execute	game/pickups.cpp: LeaveBehind, BringBack
+ported	172	CLevelEntryTasks::Clear	Clear__16CLevelEntryTasksFv	game/pickups.cpp: LeaveBehind, BringBack
 # LevelFragments.cpp
-partly	212	CLevelFragment::Update	Update__14CLevelFragmentFv	level_links.cpp ChangeGroup; a group that is known by a name instead of a number does nothing
+ported	212	CLevelFragment::Update	Update__14CLevelFragmentFv	level_links.cpp ChangeGroup; groups that are named fragments are used by no file: all 27 events (menus) have a number
 ported	228	CLevelFragment::SetRendered	SetRendered__14CLevelFragmentFi	level_links.cpp ChangeGroup
 ported	232	CLevelFragment::SetUpdated	SetUpdated__14CLevelFragmentFi	level_links.cpp ChangeGroup
 small	8	CLevelFragment::SetActor	SetActor__14CLevelFragmentFP6CActor	
@@ -1234,10 +1234,10 @@ replaced	164	CLevelFragment::Load	Load__14CLevelFragmentFv	the port loads a leve
 replaced	168	CLevelFragment::Unload	Unload__14CLevelFragmentFv	the port loads a level at once
 ported	64	CLevelFragments::CLevelFragments	__ct__15CLevelFragmentsFv	level_links.cpp ChangeGroup
 generated	176	CLevelFragments::~CLevelFragments	__dt__15CLevelFragmentsFv	
-partly	88	CLevelFragments::Update	Update__15CLevelFragmentsFv	level_links.cpp ChangeGroup; a group that is known by a name instead of a number does nothing
-partly	160	CLevelFragments::Add	Add__15CLevelFragmentsFi	level_links.cpp ChangeGroup; a group that is known by a name instead of a number does nothing
-partly	104	CLevelFragments::FindByNickName	FindByNickName__15CLevelFragmentsFPCc	level_links.cpp ChangeGroup; a group that is known by a name instead of a number does nothing
-partly	132	CLevelFragments::FindNumberByNickName	FindNumberByNickName__15CLevelFragmentsCFPCc	level_links.cpp ChangeGroup; a group that is known by a name instead of a number does nothing
+ported	88	CLevelFragments::Update	Update__15CLevelFragmentsFv	level_links.cpp ChangeGroup; groups that are named fragments are used by no file: all 27 events (menus) have a number
+ported	160	CLevelFragments::Add	Add__15CLevelFragmentsFi	level_links.cpp ChangeGroup; groups that are named fragments are used by no file: all 27 events (menus) have a number
+ported	104	CLevelFragments::FindByNickName	FindByNickName__15CLevelFragmentsFPCc	level_links.cpp ChangeGroup; groups that are named fragments are used by no file: all 27 events (menus) have a number
+ported	132	CLevelFragments::FindNumberByNickName	FindNumberByNickName__15CLevelFragmentsCFPCc	level_links.cpp ChangeGroup; groups that are named fragments are used by no file: all 27 events (menus) have a number
 replaced	92	UnloadActorResources	UnloadActorResources__FP6CActor	the port loads a level at once
 generated	44	__sinit_LevelFragments_cpp	__sinit_LevelFragments_cpp	
 partly	152	CLevelProperties::CLevelProperties	__ct__16CLevelPropertiesFv	files/level.cpp, level_fog, level_lights; gravity and wind numbers of a level are constants; not all settings read
@@ -1248,28 +1248,28 @@ ported	220	CMachineConnection::CMachineConnection	__ct__18CMachineConnectionFv	g
 ported	160	CMachinePartFormula::CMachinePartFormula	__ct__19CMachinePartFormulaFv	game/machine_formula.cpp, level_machines.cpp
 ported	508	CMachinePartFormula::CEnvelope::Value	Value__Q219CMachinePartFormula9CEnvelopeCFff	game/machine_formula.cpp, level_machines.cpp
 ported	320	CMachinePartFormula::Update	Update__19CMachinePartFormulaFf	game/machine_formula.cpp, level_machines.cpp
-partly	2300	CMachinePartFormula::ChannelValue	ChannelValue__19CMachinePartFormulaFRC6CActorQ219CMachinePartFormula17OutputChannelType	level_links.cpp GetChannel; missing: volume and pitch of sounds, health, rumble, clock rate, turning speed
-partly	4532	CMachinePartFormula::ChannelValue	ChannelValue__19CMachinePartFormulaCFRC6CActorQ219CMachinePartFormula16InputChannelTypeRC7vector3RC7radian3	level_links.cpp GetChannel; missing: volume and pitch of sounds, health, rumble, clock rate, turning speed
-partly	4424	CMachinePartFormula::ChannelValue	ChannelValue__19CMachinePartFormulaFRC6CActorQ219CMachinePartFormula16InputChannelType	level_links.cpp GetChannel; missing: volume and pitch of sounds, health, rumble, clock rate, turning speed
-partly	11272	CMachinePartFormula::ApplyValue	ApplyValue__19CMachinePartFormulaCFfR6CActorRC7vector3	level_links.cpp SetChannel; missing: volume and pitch of sounds, sound kinds, health, rumble, clock rate, turning speed
-partly	3276	CMachinePartFormula::SetChannel	SetChannel__19CMachinePartFormulaFR6CActorQ219CMachinePartFormula17OutputChannelTypef	level_links.cpp SetChannel; missing: volume and pitch of sounds, sound kinds, health, rumble, clock rate, turning speed
-partly	4724	CMachinePartFormula::AddToChannel	AddToChannel__19CMachinePartFormulaFR6CActorQ219CMachinePartFormula17OutputChannelTypef	level_links.cpp SetChannel; missing: volume and pitch of sounds, sound kinds, health, rumble, clock rate, turning speed
-partly	7844	CMachinePartFormula::AddToChannel	AddToChannel__19CMachinePartFormulaFR6CActorQ219CMachinePartFormula17OutputChannelTypefff	level_links.cpp SetChannel; missing: volume and pitch of sounds, sound kinds, health, rumble, clock rate, turning speed
-partly	524	CMachinePartFormula::Value	Value__19CMachinePartFormulaCFRC6CActorRC7vector3RC7radian3f	machine_formula.cpp; "only positive/negative changes" (App 3 and 4) are not known
-partly	1464	CMachineConnection::ConnectMachineParts	ConnectMachineParts__18CMachineConnectionFR6CActorR6CActoriiQ218CMachineConnection14ConnectionTypeRC19CMachinePartFormula	level_machines.cpp; rods (mechhead_interior, ribcity) do nothing
+ported	2300	CMachinePartFormula::ChannelValue	ChannelValue__19CMachinePartFormulaFRC6CActorQ219CMachinePartFormula17OutputChannelType	level_links.cpp GetChannel; without rumble, clock rate, turning speed; no level uses them
+ported	4532	CMachinePartFormula::ChannelValue	ChannelValue__19CMachinePartFormulaCFRC6CActorQ219CMachinePartFormula16InputChannelTypeRC7vector3RC7radian3	level_links.cpp GetChannel; without rumble, clock rate, turning speed; no level uses them
+ported	4424	CMachinePartFormula::ChannelValue	ChannelValue__19CMachinePartFormulaFRC6CActorQ219CMachinePartFormula16InputChannelType	level_links.cpp GetChannel; without rumble, clock rate, turning speed; no level uses them
+ported	11272	CMachinePartFormula::ApplyValue	ApplyValue__19CMachinePartFormulaCFfR6CActorRC7vector3	level_links.cpp SetChannel; without sound kinds, rumble, clock rate, turning speed; no level uses them
+ported	3276	CMachinePartFormula::SetChannel	SetChannel__19CMachinePartFormulaFR6CActorQ219CMachinePartFormula17OutputChannelTypef	level_links.cpp SetChannel; without sound kinds, rumble, clock rate, turning speed; no level uses them
+ported	4724	CMachinePartFormula::AddToChannel	AddToChannel__19CMachinePartFormulaFR6CActorQ219CMachinePartFormula17OutputChannelTypef	level_links.cpp SetChannel; without sound kinds, rumble, clock rate, turning speed; no level uses them
+ported	7844	CMachinePartFormula::AddToChannel	AddToChannel__19CMachinePartFormulaFR6CActorQ219CMachinePartFormula17OutputChannelTypefff	level_links.cpp SetChannel; without sound kinds, rumble, clock rate, turning speed; no level uses them
+ported	524	CMachinePartFormula::Value	Value__19CMachinePartFormulaCFRC6CActorRC7vector3RC7radian3f	machine_formula.cpp; "only positive/negative changes" (App 3 and 4) are used by no link
+ported	1464	CMachineConnection::ConnectMachineParts	ConnectMachineParts__18CMachineConnectionFR6CActorR6CActoriiQ218CMachineConnection14ConnectionTypeRC19CMachinePartFormula	level_machines.cpp, machine_rods.cpp
 partly	2148	CMachineConnection::ApplyWeldConnection	ApplyWeldConnection__18CMachineConnectionFv	level_machines.cpp FollowOther; the fixed object is placed without testing for walls
-missing	2000	CMachineConnection::ApplyWheelToRodToWheelConnection	ApplyWheelToRodToWheelConnection__18CMachineConnectionFv	a rod between two turning wheels
-missing	948	CMachineConnection::ApplyWheelToRodToPistonConnection	ApplyWheelToRodToPistonConnection__18CMachineConnectionFv	a rod between a wheel and a piston
-partly	500	CMachineConnection::Update	Update__18CMachineConnectionFv	level_machines.cpp; rods (mechhead_interior, ribcity) do nothing
+ported	2000	CMachineConnection::ApplyWheelToRodToWheelConnection	ApplyWheelToRodToWheelConnection__18CMachineConnectionFv	game/machine_rods.cpp
+ported	948	CMachineConnection::ApplyWheelToRodToPistonConnection	ApplyWheelToRodToPistonConnection__18CMachineConnectionFv	game/machine_rods.cpp
+ported	500	CMachineConnection::Update	Update__18CMachineConnectionFv	level_machines.cpp and machine_rods.cpp, with rods
 generated	84	CMachineConnection::~CMachineConnection	__dt__18CMachineConnectionFv	
 ported	192	CMachinePartFormula::ParseProperty	ParseProperty__19CMachinePartFormulaFR15CTextFileParser	game/machine_formula.cpp, level_machines.cpp
-partly	216	CMachineConnection::SourceConnectPoint	SourceConnectPoint__18CMachineConnectionCFv	level_machines.cpp FollowOther; the offsets for rods are not used
-partly	216	CMachineConnection::TargetConnectPoint	TargetConnectPoint__18CMachineConnectionCFv	level_machines.cpp FollowOther; the offsets for rods are not used
+ported	216	CMachineConnection::SourceConnectPoint	SourceConnectPoint__18CMachineConnectionCFv	level_machines.cpp FollowOther and machine_rods.cpp for the ends of rods
+ported	216	CMachineConnection::TargetConnectPoint	TargetConnectPoint__18CMachineConnectionCFv	level_machines.cpp FollowOther and machine_rods.cpp for the ends of rods
 # MoveBehaviour.cpp
 ported	480	CMoveBehaviour::CMoveInfo::Destination	Destination__Q214CMoveBehaviour9CMoveInfoCFRC6CActorPC6CActori	game/level_machines.cpp
-partly	420	CMoveBehaviour::CMoveInfo::GetActors	GetActors__Q214CMoveBehaviour9CMoveInfoCFRP6CActorRP6CActorP6CActorP6CActorP6CActor	level_machines.cpp FindEnd; "pointed at by sender/receiver" (4, 5) are not known
-partly	1232	CMoveBehaviour::CMoveBehaviour	__ct__14CMoveBehaviourFRCQ214CMoveBehaviour9CMoveInfoP6CActorP6CActori	level_machines.cpp AdvanceMotion; motions that only have a speed work only for things that events make
-partly	2152	CMoveBehaviour::Update	Update__14CMoveBehaviourFf	level_machines.cpp AdvanceMotion; motions that only have a speed work only for things that events make
+partly	420	CMoveBehaviour::CMoveInfo::GetActors	GetActors__Q214CMoveBehaviour9CMoveInfoCFRP6CActorRP6CActorP6CActorP6CActorP6CActor	level_machines.cpp: the owner of an object (4, 5) is not found; 12 uses, such as OpenDoor_box in raining_level
+ported	1232	CMoveBehaviour::CMoveBehaviour	__ct__14CMoveBehaviourFRCQ214CMoveBehaviour9CMoveInfoP6CActorP6CActori	level_machines.cpp AdvanceMotion; motions that only have a speed are used by no file
+ported	2152	CMoveBehaviour::Update	Update__14CMoveBehaviourFf	level_machines.cpp AdvanceMotion; motions that only have a speed are used by no file
 ported	76	CMoveBehaviour::CMoveInfo::CMoveInfo	__ct__Q214CMoveBehaviour9CMoveInfoFv	game/level_machines.cpp
 generated	108	CMoveBehaviour::~CMoveBehaviour	__dt__14CMoveBehaviourFv	
 small	32	CMoveBehaviour::Start	Start__14CMoveBehaviourFv	
@@ -1300,7 +1300,7 @@ ported	288	CPathFollower::CheckAdvanceTime	CheckAdvanceTime__13CPathFollowerFf	g
 ported	748	FindToAndFromNodes	FindToAndFromNodes__FRiRiRC5CPathif	game/path_follower.cpp, level_machines.cpp
 ported	248	CPrecisePathFollower::Advance	Advance__20CPrecisePathFollowerFf	game/path_follower.cpp, level_machines.cpp
 ported	608	CPrecisePathFollower::Start	Start__20CPrecisePathFollowerFR6CActor	game/path_follower.cpp, level_machines.cpp
-missing	1872	CPrecisePathFollower::AdvanceMovementAlongSlidingPath	AdvanceMovementAlongSlidingPath__20CPrecisePathFollowerFR6CActorfPC7vector3	an object that is pushed slides along its path; in the port it stands still
+ported	1872	CPrecisePathFollower::AdvanceMovementAlongSlidingPath	AdvanceMovementAlongSlidingPath__20CPrecisePathFollowerFR6CActorfPC7vector3	game/kicked_balls.cpp
 ported	808	CPrecisePathFollower::AdvanceMovementAlongLiteralPath	AdvanceMovementAlongLiteralPath__20CPrecisePathFollowerFR6CActorfPC7vector3	game/path_follower.cpp, level_machines.cpp
 small	8	CPathFollower::ResetSoon	ResetSoon__13CPathFollowerCFv	
 small	4	CPathFollower::SetResetSoon	SetResetSoon__13CPathFollowerFi	
@@ -1327,9 +1327,9 @@ ported	64	CPrecisePathFollower::Initialize	Initialize__20CPrecisePathFollowerFv	
 ported	128	CPrecisePathFollower::SetTime	SetTime__20CPrecisePathFollowerFf	game/path_follower.cpp, level_machines.cpp
 small	16	CPrecisePathFollower::IsEmpty	IsEmpty__20CPrecisePathFollowerCFv	
 ported	56	CPrecisePathFollower::IsProperty	IsProperty__20CPrecisePathFollowerFRC15CTextFileParser	game/path_follower.cpp, level_machines.cpp
-partly	128	CPrecisePathFollower::ParseProperty	ParseProperty__20CPrecisePathFollowerFR15CTextFileParser	path_follower.cpp; the settings of sliding (friction, push, bounce at the end) are not read
+ported	128	CPrecisePathFollower::ParseProperty	ParseProperty__20CPrecisePathFollowerFR15CTextFileParser	path_follower.cpp; the settings of sliding in kicked_balls.cpp
 ported	104	CPrecisePathFollower::SetPath	SetPath__20CPrecisePathFollowerFPC5CPath	game/path_follower.cpp, level_machines.cpp
-partly	140	CPrecisePathFollower::Advance	Advance__20CPrecisePathFollowerFR6CActorfPC7vector3	game/path_follower.cpp; the choice of the sliding way is missing
+ported	140	CPrecisePathFollower::Advance	Advance__20CPrecisePathFollowerFR6CActorfPC7vector3	path_follower.cpp; the sliding way in kicked_balls.cpp
 # PathNode.cpp
 ported	272	CPathNode::Initialize	Initialize__9CPathNodeFv	files/paths.cpp
 ported	496	CPathNode::SetRotation	SetRotation__9CPathNodeFfff	files/paths.cpp
@@ -1357,7 +1357,7 @@ ported	844	CPlatformBehaviour::CSagInfo::Update	Update__Q218CPlatformBehaviour8C
 unneeded	792	CPlatformBehaviour::CTipInfo::Update	Update__Q218CPlatformBehaviour8CTipInfoFff	tipping (TipType): no level uses it, see docs/notes/links.md; the game itself warns that it does not work
 ported	288	CPlatformBehaviour::CPlatformBehaviour	__ct__18CPlatformBehaviourFv	game/platform.cpp, level_platforms.cpp
 ported	572	CPlatformBehaviour::ParseProperty	ParseProperty__18CPlatformBehaviourFR15CTextFileParser	game/platform.cpp, level_platforms.cpp
-partly	852	CPlatformBehaviour::Update	Update__18CPlatformBehaviourFR6CActorf	game/platform.cpp; only Vexx's weight counts, not creatures or objects
+ported	852	CPlatformBehaviour::Update	Update__18CPlatformBehaviourFR6CActorf	src/game/level_platforms.cpp UpdatePlatforms, UpdateTilting; the weight of Vexx and of creatures
 partly	512	CPlatformBehaviour::ThereIsRoomForActor	ThereIsRoomForActor__18CPlatformBehaviourFR6CActor	game/platform.cpp; only Vexx's weight counts, not creatures or objects
 partly	368	CPlatformBehaviour::DoEmbarkationResponse	DoEmbarkationResponse__18CPlatformBehaviourFR6CActor	game/platform.cpp; only Vexx's weight counts, not creatures or objects
 partly	456	CPlatformBehaviour::DoDisembarkationResponse	DoDisembarkationResponse__18CPlatformBehaviourFR6CActor	game/platform.cpp; only Vexx's weight counts, not creatures or objects
@@ -1370,8 +1370,8 @@ ported	56	CPlatformBehaviour::HasReturned	HasReturned__18CPlatformBehaviourCFv	g
 small	4	ExternalFunctionCallToCircumventPossibleCompilerOptimizationBug	ExternalFunctionCallToCircumventPossibleCompilerOptimizationBug__Fv	
 # Prop.cpp
 replaced	324	CProp::CProp	__ct__5CPropFPC14CActorTypeInfo	scenery is loaded and drawn like all objects (files/level.cpp)
-partly	260	CProp::RenderProp	RenderProp__5CPropCFf	files/level.cpp loads scenery as usual objects; it does not fade out with the distance (p_nd, p_md)
-partly	1128	CProp::ParseProperty	ParseProperty__5CPropFR15CTextFileParser	files/level.cpp loads scenery as usual objects; it does not fade out with the distance (p_nd, p_md)
+replaced	260	CProp::RenderProp	RenderProp__5CPropCFf	on purpose: the port draws everything at any distance, a PC has the time for it
+replaced	1128	CProp::ParseProperty	ParseProperty__5CPropFR15CTextFileParser	on purpose: the port draws everything at any distance, a PC has the time for it
 generated	48	__sinit_Prop_cpp	__sinit_Prop_cpp	
 small	12	CProp::dynamic_cast_info	dynamic_cast_info__5CPropCFv	
 generated	92	CProp::~CProp	__dt__5CPropFv	
@@ -1386,13 +1386,13 @@ generated	44	_GLOBAL__I_Prop_cpp	_GLOBAL__I_Prop_cpp
 replaced	168	matrix4::__amu	__amu__7matrix4FRC7matrix4	files/matrix.hpp
 # Region.cpp
 ported	340	CRegion::ContainsPoint	ContainsPoint__7CRegionCFRC7vector3	level_links.cpp Contains, MergeRegion
-partly	9076	CRegion::ApplyTo	ApplyTo__7CRegionFR6CActorfR7vector3f	region_push.cpp; pushes only Vexx, not creatures and objects; missing: nudges (r_nk, r_np), change of gravity, r_tt
+ported	9076	CRegion::ApplyTo	ApplyTo__7CRegionFR6CActorfR7vector3f	game/region_push.cpp for Vexx; nothing else that can move is in a pushing region, except 3 fish
 ported	368	CSphereRegion::Setup	Setup__13CSphereRegionFv	level_links.cpp, level_effects.cpp
 generated	48	__sinit_Region_cpp	__sinit_Region_cpp	
 ported	64	CSphereRegion::Make	Make__13CSphereRegionFPCcPCcPCc	level_links.cpp, level_effects.cpp
 ported	64	CBoxRegion::Make	Make__10CBoxRegionFPCcPCcPCc	level_links.cpp, level_effects.cpp
 ported	64	CCylinderRegion::Make	Make__15CCylinderRegionFPCcPCcPCc	level_links.cpp, level_effects.cpp
-partly	72	CComplexRegion::Make	Make__14CComplexRegionFPCcPCcPCc	its real shape counts only for water (find_water.cpp), not for entering, leaving and pushing
+ported	72	CComplexRegion::Make	Make__14CComplexRegionFPCcPCcPCc	src/player/find_water.cpp, src/game/level_links.cpp SetRegionMesh
 ported	64	CSplitRegion::Make	Make__12CSplitRegionFPCcPCcPCc	level_links.cpp, level_effects.cpp
 generated	108	CRegion::~CRegion	__dt__7CRegionFv	
 ported	152	CRegion::Initialize	Initialize__7CRegionFv	level_links.cpp, level_effects.cpp
@@ -1402,7 +1402,7 @@ ported	148	CRegion::End	End__7CRegionFv	level_links.cpp, level_effects.cpp
 ported	36	CRegion::CRegionScalarEffect::CRegionScalarEffect	__ct__Q27CRegion19CRegionScalarEffectFv	level_links.cpp, level_effects.cpp
 ported	60	CRegion::CRegionSpatialEffect::CRegionSpatialEffect	__ct__Q27CRegion20CRegionSpatialEffectFv	level_links.cpp, level_effects.cpp
 ported	56	CRegion::CRegionPathEffect::CRegionPathEffect	__ct__Q27CRegion17CRegionPathEffectFv	level_links.cpp, level_effects.cpp
-partly	104	CRegion::ParseProperty	ParseProperty__7CRegionFR15CTextFileParser	level_effects.cpp Apply; not read: r_nk, r_np, r_tt, GravityFactor
+partly	104	CRegion::ParseProperty	ParseProperty__7CRegionFR15CTextFileParser	level_effects.cpp Apply; r_tt is not read (1 region in mechhead_interior); r_nk and r_np are used by no file, GravityFactor is always 1
 ported	96	CRegion::SetupPath	CRegion::SetupPath	level_links.cpp, region_push.cpp
 ported	112	CRegion::Setup	CRegion::Setup	level_links.cpp, level_effects.cpp
 ported	112	CRegion::Merge	Merge__7CRegionFR6CActori	level_links.cpp Contains, MergeRegion
@@ -1415,8 +1415,8 @@ ported	192	CSplitRegion::CSplitRegion	__ct__12CSplitRegionFPCcPCc	level_links.cp
 ported	208	CSplitRegion::Setup	Setup__12CSplitRegionFv	level_links.cpp, level_effects.cpp
 ported	192	CRegion::__ct	CRegion::__ct	level_links.cpp, level_effects.cpp
 ported	212	CCylinderRegion::Setup	Setup__15CCylinderRegionFv	level_links.cpp, level_effects.cpp
-partly	188	CComplexRegion::CComplexRegion	__ct__14CComplexRegionFPCcPCcPCc	its real shape counts only for water (find_water.cpp), not for entering, leaving and pushing
-partly	124	CComplexRegion::Setup	Setup__14CComplexRegionFv	its real shape counts only for water (find_water.cpp), not for entering, leaving and pushing
+partly	188	CComplexRegion::CComplexRegion	__ct__14CComplexRegionFPCcPCcPCc	its shape counts only for water; two lakes in c1 also have links for entering, and there the port takes a box
+partly	124	CComplexRegion::Setup	Setup__14CComplexRegionFv	its shape counts only for water; two lakes in c1 also have links for entering, and there the port takes a box
 generated	44	_GLOBAL__I_Region_cpp	_GLOBAL__I_Region_cpp	
 # region_inlines.cpp
 generated	156	x_std::vector<P7CRegion,Q25x_std20allocator<P7CRegion>>::~vector	__dt__Q25x_std48vector<P7CRegion,Q25x_std20allocator<P7CRegion>>Fv	
@@ -1447,15 +1447,15 @@ small	32	CTurnBehaviour::Stop	Stop__14CTurnBehaviourFv
 small	32	CTurnBehaviour::End	End__14CTurnBehaviourFv	
 ported	136	CTurnBehaviour::CTurnInfo::ParseProperty	ParseProperty__Q214CTurnBehaviour9CTurnInfoFR15CTextFileParser	game/level_machines.cpp
 # WaterActor.cpp
-missing	416	CWaterActor::Setup	Setup__11CWaterActorFv	a surface of water with waves that start where something touches it (code "Water"); not checked which levels have one
-missing	360	CWaterActor::HandleCollisionFromActor	HandleCollisionFromActor__11CWaterActorFR6CActorRC10CCollision	a surface of water with waves that start where something touches it (code "Water"); not checked which levels have one
+ported	416	CWaterActor::Setup	Setup__11CWaterActorFv	src/game/water_surface.cpp and files/level.cpp
+unneeded	360	CWaterActor::HandleCollisionFromActor	HandleCollisionFromActor__11CWaterActorFR6CActorRC10CCollision	the wave that it asks for is an empty function on the GameCube (CWaterMeshResource::PerturbSurface)
 small	12	CWaterActor::dynamic_cast_info	dynamic_cast_info__11CWaterActorCFv	
-missing	72	CWaterActor::Make	Make__11CWaterActorFPCcPCcPCc	a surface of water with waves that start where something touches it (code "Water"); not checked which levels have one
-missing	124	CWaterActor::CWaterActor	__ct__11CWaterActorFPCcPCcPCc	a surface of water with waves that start where something touches it (code "Water"); not checked which levels have one
+ported	72	CWaterActor::Make	Make__11CWaterActorFPCcPCcPCc	src/game/water_surface.cpp and files/level.cpp
+ported	124	CWaterActor::CWaterActor	__ct__11CWaterActorFPCcPCcPCc	src/game/water_surface.cpp and files/level.cpp
 generated	104	CWaterActor::~CWaterActor	__dt__11CWaterActorFv	
-missing	104	CWaterActor::ParseProperty	ParseProperty__11CWaterActorFR15CTextFileParser	a surface of water with waves that start where something touches it (code "Water"); not checked which levels have one
+ported	104	CWaterActor::ParseProperty	ParseProperty__11CWaterActorFR15CTextFileParser	src/game/water_surface.cpp and files/level.cpp
 # WindShip.cpp
 generated	40	__sinit_WindShip_cpp	__sinit_WindShip_cpp	
-missing	144	CWindShip::Update	Update__9CWindShipFf	the ship in world6 goes up to 3 times as fast while a button is held
-missing	92	CWindShip::Make	Make__9CWindShipFPCcPCcPCc	the ship in world6 goes up to 3 times as fast while a button is held
+ported	144	CWindShip::Update	Update__9CWindShipFf	game/level_links.cpp: UpdateObject
+replaced	92	CWindShip::Make	Make__9CWindShipFPCcPCcPCc	an object like all others, see UpdateObject in game/level_links.cpp
 generated	44	_GLOBAL__I_WindShip_cpp	_GLOBAL__I_WindShip_cpp	

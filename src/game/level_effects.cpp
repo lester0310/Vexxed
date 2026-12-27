@@ -44,7 +44,7 @@ double ReadNumber(const TextPart& part, const char* name, double other) {
 // the effects.
 struct Showing {
   float hiddenFor = 0;
-  bool isInvisible = false, isRendered = true, isSolid = true, isOn = true, isUpdated = true, crushes = false;
+  bool isInvisible = false, isRendered = true, isSolid = true, isOn = true, isUpdated = true, crushes = false, spinsOnOwnAxes = false;
   float opacity = 1;
   Vector turnSeconds{}; // for one turn around each axis; 0: none
 
@@ -54,6 +54,8 @@ struct Showing {
         turnSeconds[static_cast<std::size_t>(part.name.back() - 'x')] = Real(part.Number());
       else if (part.name == "hide")
         hiddenFor = Real(part.Number());
+      else if (part.name == "relrot")
+        spinsOnOwnAxes = part.Number() != 0;
       else if (part.name == "turnon")
         isOn = part.Number() != 0;
       else if (part.name == "invisible") {
@@ -81,6 +83,7 @@ struct Showing {
 void Apply(const TextPart& settings, RegionSettings& region) {
   region.density = Real(ReadNumber(settings, "density", region.density));
   region.drag = Real(ReadNumber(settings, "drag", region.drag));
+  region.types = static_cast<std::uint32_t>(std::clamp(ReadNumber(settings, "a_mt", region.types), 0.0, 4294967295.0));
   region.isOn = ReadNumber(settings, "turnon", region.isOn ? 1 : 0) != 0;
   region.appliesTo = static_cast<std::uint32_t>(std::clamp(ReadNumber(settings, "r_at", region.appliesTo), 0.0, 4294967295.0));
   // CRegion::MemberProperties in Region.cpp
@@ -119,16 +122,20 @@ void Apply(const TextPart& settings, SensorSettings& sensor) {
   sensor.isInverted = ReadNumber(settings, "invert", sensor.isInverted ? 1 : 0) != 0;
 }
 
-// Objects that slide on their path when they are pushed are not supported, and stay where they are.
 struct PathSettings {
   std::uint32_t id = 0;
   float heldFor = 0;
-  bool slides = false;
+  bool slides = false, isHeightFree = false;
+  LinkedLevel::PathSlide slide;
 
   void Apply(const TextPart& settings) {
     if (const double number = ReadNumber(settings, "pathid", 0); number > 0 && number < 4294967296.0)
       id = static_cast<std::uint32_t>(number);
     slides = ReadNumber(settings, "slidesonpath", slides ? 1 : 0) != 0;
+    isHeightFree = ReadNumber(settings, "freepathy", isHeightFree ? 1 : 0) != 0;
+    slide.push = Real(ReadNumber(settings, "pathpush", slide.push));
+    slide.warpsBack = ReadNumber(settings, "pathslidewarpsback", slide.warpsBack ? 1 : 0) != 0;
+    slide.gravity = Real(ReadNumber(settings, "gravity", slide.gravity));
     heldFor = Real(ReadNumber(settings, "hold", heldFor));
   }
   std::uint32_t Id() const { return slides ? 0 : id; }
@@ -163,6 +170,7 @@ public:
     RegionSettings region;
     PlatformSettings platform;
     TiltSettings tilt;
+    FacingSettings facing;
     RopeSettings rope;
     HarmSettings harm;
     std::optional<GeneratorSettings> generator;
@@ -241,6 +249,7 @@ public:
       object.type = type->shared;
       object.scale = type->scale;
       object.region = type->region;
+      object.facing = type->facing;
       object.harm = type->harm;
       object.bounce = type->bounce;
       object.shadow = type->shadow;
@@ -250,6 +259,7 @@ public:
       object.isSolid = type->showing.isSolid;
       object.isUpdated = type->showing.isUpdated;
       object.crushes = type->showing.crushes;
+      object.spinsOnOwnAxes = type->showing.spinsOnOwnAxes;
       object.spin = type->showing.Spin();
       object.showsEffects = type->showing.ShowsEffects();
       object.isSpare = true;
@@ -321,6 +331,7 @@ private:
         Apply(part, type.region);
         type.platform.Apply(part);
         type.tilt.Apply(part);
+        type.facing.Apply(part);
         type.rope.Apply(part);
         type.harm.Apply(part);
         Apply(part, type.sensor);
@@ -362,6 +373,9 @@ private:
       out.isBall = out.fallRadius > 0 && SameName(out.code, "Creature");
     } else if (shapes && !out.isCharacter && SameName(out.code, "Actor"))
       ReadBalls(*shapes, out.touchBalls);
+    constexpr std::uint32_t kObjects = 1;
+    if (!out.touchBalls.empty() && !out.model.empty() && (collides & kObjects) != 0)
+      out.flyRadius = out.touchBalls[0].radius;
     constexpr std::uint32_t kGround = 2;
     if (!out.touchBalls.empty() && ((collides | touches) & kGround) != 0) {
       out.hitRadius = out.touchBalls[0].radius;
@@ -414,6 +428,7 @@ private:
     object.region = type->region;
     object.platform = type->platform;
     object.tilt = type->tilt;
+    object.facing = type->facing;
     if (SameName(object.type->code, "Spring Manager"))
       object.rope = type->rope;
     object.harm = type->harm;
@@ -429,6 +444,7 @@ private:
       Apply(*settings, object.region);
       object.platform.Apply(*settings);
       object.tilt.Apply(*settings);
+      object.facing.Apply(*settings);
       if (object.rope)
         object.rope->Apply(*settings);
       object.harm.Apply(*settings);
@@ -471,6 +487,11 @@ private:
       if (const TextPart* settings = part.Find("actor_variables"))
         object.light->Apply(*settings);
     object.pathId = path.Id(); // CRegion::SetupPath: for a current, this is its way, and it stays where it is
+    if (path.slides && (SameName(type->shared->code, "CameraPath") || !path.isHeightFree || type->shared->fallRadius > 0)) {
+      object.slide = path.slide;
+      object.slide.isWire = !path.isHeightFree;
+      object.slide.pathId = path.id;
+    }
     object.heldFor = path.heldFor;
     object.showsEffects = showing.ShowsEffects();
     object.hiddenFor = showing.hiddenFor;
@@ -478,6 +499,7 @@ private:
     object.isSolid = showing.isSolid;
     object.isUpdated = showing.isUpdated;
     object.crushes = showing.crushes;
+    object.spinsOnOwnAxes = showing.spinsOnOwnAxes;
     object.spin = showing.Spin();
     object.isOn = showing.isOn;
     object.opacity = showing.opacity;
@@ -720,6 +742,8 @@ std::vector<EffectStart> MakeEffects(const LinkedLevel& level, std::size_t self,
   start.atEnd = static_cast<EffectStart::AtEnd>(std::clamp(parameters.Integer("ar"), 0, 3));
   start.atContact = (parameters.Bits("f") & 1) != 0;
   start.endsWithMode = (parameters.Bits("f") & 2) != 0;
+  start.isAtSource = parameters.Integer("mimmicsource") != 0;
+  start.takesSpeed = parameters.Integer("addsourcevelocity") != 0;
 
   std::vector<std::size_t> targets = level.FindTargets(event.target, event.id, event.targetName, self);
   if (targets.empty()) {

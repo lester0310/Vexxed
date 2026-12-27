@@ -176,6 +176,9 @@ std::vector<int> SoundPlayer::ConditionsOf(const SoundInfo& list, const Options&
   for (std::size_t i = 0; i < values.size(); ++i) {
     if (const auto found = m_conditions.find(list.conditions[i]); found != m_conditions.end())
       values[i] = found->second;
+    for (const auto& [condition, value] : options.conditions)
+      if (condition == list.conditions[i])
+        values[i] = value;
     if (list.conditions[i] == static_cast<int>(SoundCondition::Ground) && options.ground != 0)
       values[i] = options.ground;
   }
@@ -190,8 +193,8 @@ void SoundPlayer::Add(Entry& entry, int number, const Values& given, int depth, 
   const Values values = Vary(*info, given);
   if (info->HasData()) {
     const auto sound = FindSound(info->dataNumber);
-    Voice voice{0, values.volume, values.balance, info};
-    voice.voice = m_mixer.Play({sound, info->category, info->priority, VolumeOf(entry, voice), BalanceOf(entry, voice), values.pitch,
+    Voice voice{0, values.volume, values.balance, values.pitch, info};
+    voice.voice = m_mixer.Play({sound, info->category, info->priority, VolumeOf(entry, voice), BalanceOf(entry, voice), values.pitch + entry.options.pitch,
                                 info->plays == 0, entry.options.fadeIn.value_or(info->fadeIn)});
     if (voice.voice != 0)
       entry.voices.push_back(voice);
@@ -217,7 +220,7 @@ void SoundPlayer::Add(Entry& entry, int number, const Values& given, int depth, 
 }
 
 void SoundPlayer::Begin(Entry& entry) {
-  Add(entry, entry.number, {entry.options.volume, entry.options.balance, entry.options.pitch}, 0, false);
+  Add(entry, entry.number, {entry.options.volume, entry.options.balance, 0}, 0, false);
   const SoundInfo* const info = FindInfo(entry.number);
   if (info && entry.repeats)
     entry.wait = std::max(info->delay + Next(-0.5f, 0.5f) * info->delayVariance, 0.0f); // SetNextStart
@@ -246,7 +249,7 @@ void SoundPlayer::Stop(Playing playing, std::optional<float> fade) {
     m_mixer.Stop(voice.voice, fade.value_or(entry.fadeOut));
   const SoundInfo* const info = FindInfo(entry.number);
   if (info && IsList(*info))
-    Add(entry, entry.number, {entry.options.volume, entry.options.balance, entry.options.pitch}, 0, true);
+    Add(entry, entry.number, {entry.options.volume, entry.options.balance, 0}, 0, true);
 }
 
 void SoundPlayer::SetVolume(Playing playing, float volume) {
@@ -255,6 +258,25 @@ void SoundPlayer::SetVolume(Playing playing, float volume) {
     return;
   found->second.volume = volume;
   SetVolumes(found->second);
+}
+
+// The third modulator of a sound, which is added to what the sound and its lists say
+void SoundPlayer::SetPitch(Playing playing, float pitch) {
+  const auto found = m_playing.find(playing);
+  if (found == m_playing.end() || found->second.options.pitch == pitch)
+    return;
+  found->second.options.pitch = pitch;
+  for (const Voice& voice : found->second.voices)
+    m_mixer.SetPitch(voice.voice, voice.pitch + pitch);
+}
+
+void SoundPlayer::Hold(Playing playing, bool isHeld) {
+  const auto found = m_playing.find(playing);
+  if (found == m_playing.end())
+    return;
+  found->second.isHeld = isHeld;
+  for (const Voice& voice : found->second.voices)
+    m_mixer.Hold(voice.voice, isHeld);
 }
 
 void SoundPlayer::SetPlace(Playing playing, const Place& place) {
@@ -283,7 +305,7 @@ void SoundPlayer::Update(float passed) {
   for (auto next = m_playing.begin(); next != m_playing.end();) {
     Entry& entry = next->second;
     std::erase_if(entry.voices, [&](const Voice& voice) { return !m_mixer.IsPlaying(voice.voice); });
-    if (entry.repeats) {
+    if (entry.repeats && !entry.isHeld) {
       entry.wait -= passed;
       if (entry.wait <= 0 && (entry.hasDelay || entry.voices.empty()))
         Begin(entry);

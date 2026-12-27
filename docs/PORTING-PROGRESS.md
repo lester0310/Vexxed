@@ -29,11 +29,11 @@ What a player misses most. This is not the order of the work: [the plan](notes/n
 1. ~~Solid boxes and balls~~: done on 2026-12-26. Benches, urns, torches, the blocks of Breakout and the falling platforms stop Vexx.
 2. **Objects that move each other:** things that only links or paths move go through walls, and only Vexx is pushed, carried, hurt or blown away.
 3. ~~Lifting, carrying, throwing and pushing~~ (done 2026-12-26)
-4. **Vexx at a machine:** the cannon of the ship and the stick of the Breakout game.
+4. ~~Vexx at a machine~~: done on 2026-12-27. He sits at the cannon of the ship and at the stick of the Breakout game.
 5. **Bosses:** all are there. Small things are open, see below.
 6. **Rods of machines, and sliding along paths.**
 7. ~~The button that turns the camera behind him~~ (done 2026-12-26: `Tab`, or `R` on a controller)
-8. **Creatures** have no second animations over the way they move, and no region as their home.
+8. **Creatures** have no region as their home.
 9. ~~Particles that hit the ground, bounce and run their links~~ (done 2026-12-26)
 10. **Darby's explanations, the music of the night, of fights and of races,** and muffled sound under water.
 11. **Comparing with the running original.** Nothing on this page is proven without it.
@@ -68,7 +68,7 @@ Because of them, some of [the 81 hearts](notes/hearts.md) cannot be reached yet.
 | Pressing his back against a wall | ✅ | He moves along it and looks around its corner |
 | Pressing against walls and looking around the corner | ⬜ | `GoToWallSneak`. At nearly every wall, when he walks slowly into it. No heart needs it, as far as is known |
 | Pushing against objects | 🟡 | A crate in `podling_garden` moves by its links. In the original it also gets his own speed; compare that, and how he turns while he pushes, with a console |
-| Sitting at a machine (`beast_...`, `breakout_lean_...`) | ⬜ | The cannon of `world6` and the stick in `castle_interior`. A heart hangs on each |
+| Sitting at a machine (`beast_...`, `breakout_lean_...`) | ✅ | The cannon of `world6` fires, and the stick in `castle_interior` moves the paddle of Breakout |
 | Fly mode, a cheat | ⬜ | See [cheats](notes/cheats-and-debug-modes.md) |
 
 Notes: [attacks](notes/attacks.md), [climbing](notes/climbing.md), [walls and ledges](notes/walls-and-ledges.md), [swimming](notes/swimming.md), [powers](notes/powers.md), [body](notes/posture.md)
@@ -85,7 +85,7 @@ Notes: [attacks](notes/attacks.md), [climbing](notes/climbing.md), [walls and le
 | Event `Camera` | 🟡 | More things to keep in view |
 | Shot of the ground blast | ✅ | |
 | `CameraVector`, a fixed offset | ✅ | 235 objects in 39 levels; seen in 20 places |
-| `CameraPath`, along a path | 🟡 | 18 of 20 objects. The two with `Behavior` 2 (`castle_interior`, `world3_ext`) follow somebody, which is missing |
+| `CameraPath`, along a path | ✅ | All 20. One slides along its path beside Vexx (`Behavior` 2, the cage in `world3_ext`) |
 | Camera for fights (`jfeat` 1 and 2) | ✅ | On from the start; no level switches it |
 | Camera of the small games (`MiniGameCameraBehavior.cpp`) | ⬜ | The port uses the usual one |
 
@@ -145,8 +145,8 @@ every setting yet, see [links](notes/links.md).
 |---|---:|---|
 | `Snd` | 20 | Volume of kinds of sounds |
 | `jimpulse` | 4 | Pushes the source forward |
-| `Mat` | 4 | Changes a material |
-| `jcmd`, `jlspawn`, `PlayPG`, `Shadow` | 1 each | Walk to a place, make an object on the next visit, play a performance, limits of shadows |
+| `Mat` | 4 | Nothing to do: shows a material of Podlings that already shows |
+| `jcmd`, `jlspawn`, `Shadow` | 1 each | Walk to a place, make an object on the next visit, limits of shadows |
 
 `MorphExpr` works for animations and when a level starts it for Vexx. No level does it for another object. `PostSH` draws nothing in the original for the GameCube.
 
@@ -159,7 +159,7 @@ every setting yet, see [links](notes/links.md).
 | Objects, types and what they stand on | ✅ | |
 | Going from level to level, saved values | 🟡 | A level always starts anew; the original can keep it in memory as it was, also below one that opens on top of it. The ways through the towers and the Escher cubes were not tried |
 | Regions: box, ball, cylinder | 🟡 | Wind, updrafts and currents push Vexx (192 regions in 22 levels), but not creatures and loose objects. Regions do not hurt creatures |
-| Loose objects: speed, bouncing, rolling | 🟡 | The football, cannon balls, boulders and pieces move. Missing: the ball of the Breakout game, the fish of `fish_pond`, and objects that push each other |
+| Loose objects: speed, bouncing, rolling | 🟡 | The football, cannon balls, boulders and pieces move. The ball of the Breakout game comes back from walls, paddle and blocks. Missing: objects that push each other |
 | `ComplexRegion` | 🟡 | 3 objects. Its real shape counts only for water |
 | Paths | 🟡 | Sliding along a path (`SlidesOnPath`) |
 | Machines that drive each other | 🟡 | Rods (`mechhead_interior`, `ribcity`), channels for sounds, and things that carry Vexx without being his ground |
@@ -196,7 +196,7 @@ Notes: [links](notes/links.md), [hub](notes/hub.md), [scenes](notes/scenes.md)
 | Skeletons, animations, smooth changes | ✅ | |
 | Hands that hold on to things | ✅ | |
 | Faces and blinking | ✅ | |
-| Performances (`PlayPG`) | ⬜ | Used once on the disc |
+| Performances (`PlayPG`) | ✅ | Used once on the disc: Vexx runs out of the Hall of Heroes when he sees Timberdale for the first time |
 
 Notes: [facial expressions](notes/facial-expressions.md)
 
@@ -221,6 +221,7 @@ Notes: [particles](notes/particles.md)
 | What | | Missing |
 |---|---|---|
 | Models, textures, moving textures, reflections | ✅ | |
+| Waves on water (code `Water`) | ✅ | 5 surfaces in 4 levels: `hallofheroes`, `waterhead_interior`, `inside_leviathan`, `training_level`. |
 | Water that bends the picture (`isShadowed`) | ⬜ | |
 | Lights | 🟡 | Menus and texts are not as bright as in the original |
 | Fog | 🟡 | Fog seen through rifts |
@@ -257,7 +258,7 @@ Notes: [sound](notes/sound.md)
 | Inventory | 🟡 | The diary of Reia was not looked at |
 | Texts in levels, five languages | ✅ | |
 | Health, air, lives, hearts, power, countdowns | 🟡 | Lives are not hidden while a text waits |
-| Saving and loading | 🟡 | The played time; saved games of the original memory card |
+| Saving and loading | 🟡 | The picture while a level loads is there. Missing: The played time; saved games of the original memory card |
 | Vibration of the controller | 🟡 | From creatures and particles; nobody has felt it yet |
 | Warning when a controller is unplugged | ⬜ | `CheckForAndHandleControllersBeingUnplugged` |
 
@@ -325,6 +326,9 @@ Found by playing the port.
 | 2026-12-26 | No boulders fell down the two climbing walls in Timberdale | ✔ |
 | 2026-12-26 | Other things that events should make were missing: balls of fire and ice that follow Vexx, cannon balls of the ghost ship, asteroids, pieces of boulders and windows, rain, snow and sand before the camera | ✔ Some are still missing, see [links](notes/links.md) |
 | 2026-12-26 | Wind, updrafts and currents pushed nobody, and the water of `waterhead_interior` did not rise | ✔ For Vexx, see [links](notes/links.md) |
+| 2026-12-27 | Found while porting: the two burning boulders in Timberdale stood still | ✔ They bounce along their paths, and hurt Vexx |
+| 2026-12-27 | Found while porting: a heart for 100 shards that Vexx left lying was gone at his next visit | ✔ |
+| 2026-12-27 | Found while porting: the engine in the mechanical head stood still, and tilted objects turned around the wrong axis | ✔ |
 
 ## How to keep this up to date
 

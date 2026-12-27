@@ -246,6 +246,7 @@ static void TestCauses() {
   LinkTrigger blow{CauseKind::HitByVexx};
   blow.number = 2, blow.bits = 1 | 8 | 32;
   CHECK(Once(Cause("JHit"), blow) == "x" && Once(Cause("JHit", {Value("atta", 2), Value("kind", 1)}), blow) == "x");
+  CHECK(Once(Cause("JHit", {Value("over", 2)}), blow).empty() && Once(Cause("JHit", {Value("over", 1)}), blow).empty()); // it switches itself off
   CHECK(Once(Cause("JHit", {Value("atta", 1)}), blow).empty() && Once(Cause("JHit", {Value("kind", 2)}), blow).empty());
 }
 

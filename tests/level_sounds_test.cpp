@@ -27,6 +27,13 @@ static SoundPlayer::Source Sounds() {
     info.nearest = 2;
     info.farthest = 10;
     info.rolloff = 1;
+    if (number == 10) { // plays only on grass, and if its other condition is 1
+      info.type = SoundInfo::Type::List;
+      info.dataNumber = 0;
+      info.conditions = {0, 1};
+      info.conditionValues = {4, 2};
+      info.members.push_back({1, 100, {3, 1}});
+    }
     return std::optional(info);
   };
   return {readInfo, [](int) { return std::optional(Sound{1, 1000, std::vector<std::int16_t>(1000, 10000)}); }};
@@ -146,7 +153,88 @@ static void TestEnd() {
   CHECK(level.sounds.Count() == 0 && level.sounds.TakeEnded().empty());
 }
 
+// An octave deeper, a sound takes twice as long.
+static void TestPitch() {
+  Level level;
+  level.Play({Words("soundfile", "S=1"), Value("a", 65), Value("dv", -1), Value("pit", 1), Value("pip", -1200)});
+  level.Step();
+  level.Step(1.5f);
+  CHECK(level.Playing() == 1);
+  level.Step(0.6f);
+  CHECK(level.Playing() == 0);
+
+  Level other;
+  other.Play({Words("soundfile", "S=1"), Value("a", 1), Value("dv", -1)});
+  other.Step();
+  other.Step(0.5f);
+  other.Play({Words("soundfile", "S=1"), Value("a", 64), Value("pip", 1200)}); // while it plays
+  other.Step(0.3f);
+  CHECK(other.Playing() == 0);
+}
+
+// A machine can ask for and change the volume and the pitch of a sound with a number.
+static void TestValues() {
+  Level level;
+  level.Play({Words("soundfile", "S=1"), Value("a", 1), Value("dv", -1), Value("sc", 1)}, 3);
+  level.Step();
+  CHECK(level.sounds.Value(3, 1, false) == 1 && level.sounds.Value(3, 1, true) == 0);
+  level.sounds.Set(3, 1, false, 0.25f);
+  level.sounds.Set(3, 1, true, 9000);
+  CHECK(level.sounds.Value(3, 1, false) == 0.25f && level.sounds.Value(3, 1, true) == 4800);
+  CHECK(level.sounds.Value(3, 2, false) == 0 && level.sounds.Value(4, 1, false) == 0);
+}
+
+// One sound waits, and goes on with the rest of its second.
+static void TestPause() {
+  Level level;
+  const auto tell = [&](int does) {
+    level.Play({Words("soundfile", "S=1"), Value("a", does), Value("sc", 1), Value("dv", -1)});
+    level.Step();
+  };
+  tell(1);
+  level.Step(0.7f);
+  tell(4);
+  level.Step(3);
+  CHECK(level.Playing() == 1);
+  tell(8);
+  level.Step(0.2f);
+  CHECK(level.Playing() == 1);
+  level.Step(0.2f);
+  CHECK(level.Playing() == 0);
+}
+
+// All sounds stand still for a moment, and go on where they were.
+static void TestHush() {
+  Level level;
+  level.Play({Words("soundfile", "S=1"), Value("a", 1), Value("dv", -1)});
+  level.Step();
+  level.Play({Words("soundfile", "0"), Value("a", 1024)});
+  level.Step(3);
+  CHECK(level.Playing() == 1);
+  level.Play({Words("soundfile", "0"), Value("a", 2048)});
+  level.Step(1.1f);
+  CHECK(level.Playing() == 0);
+}
+
+static void TestGround() {
+  constexpr std::uint32_t kGrass = 2, kStone = 128;
+  const auto count = [](std::optional<std::uint32_t> ground, const char* file) {
+    Level level;
+    level.sounds.SetGround([&](std::size_t object) { return object == 1 ? ground : std::nullopt; });
+    level.Play({Words("soundfile", file), Value("a", 1), Value("f", 4)});
+    level.Step();
+    return level.Playing();
+  };
+  CHECK(count(kGrass, "S=10,V=0,0,V=1,1") == 1 && count(kStone, "S=10,V=0,0,V=1,1") == 0 && count(kGrass, "S=10") == 0);
+  CHECK(count(kStone, "S=1,V=0,0") == 1 && count(std::nullopt, "S=1,V=0,0") == 0); // in the air
+}
+
 int main() {
+  TestGround();
+  TestValues();
+  TestPause();
+  TestHush();
+  TestPitch();
   TestEnd();
   TestDistance();
   TestStart();

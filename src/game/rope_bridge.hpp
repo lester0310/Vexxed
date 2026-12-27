@@ -7,6 +7,7 @@
 #include "files/vector.hpp"
 
 #include <cstddef>
+#include <span>
 #include <vector>
 
 namespace vexxed {
@@ -37,15 +38,15 @@ public:
   explicit RopeBridge(const RopeSettings& settings) : m_settings(&settings) {}
 
   void Join(const Plank& plank); // before the first Update
-  // `ground`: the object on which Vexx stands
-  void Update(float seconds, std::size_t ground);
+  // `grounds`: the objects on which somebody stands
+  void Update(float seconds, std::span<const std::size_t> grounds);
   const std::vector<Plank>& Planks() const { return m_planks; }
   Vector Degrees(std::size_t plank) const; // it lies along the way from the plank before to the next one
   const RopeSettings& Settings() const { return *m_settings; }
 
 private:
   void Begin();
-  void Step(float seconds, std::size_t ground);
+  void Step(float seconds, std::span<const std::size_t> grounds);
 
   const RopeSettings* m_settings;
   std::vector<Plank> m_planks;

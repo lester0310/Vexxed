@@ -196,6 +196,9 @@ static void TestCameraInRift() {
   wall.Place(wall.AddMesh(mesh), kNoChange);
   camera.Step(wall, {100, 1, 0}, {}, {});
   CHECK(camera.eye[2] > 3);
+  for (int i = 1; i < 54; ++i)
+    camera.Step(wall, {100, 1, -4}, {}, {});
+  CHECK(std::fabs(std::fabs(camera.eye[0] - 100) - 0.7f) < 0.01f && std::fabs(camera.eye[2] + 0.3f) < 0.01f); // beside the rift
   FollowCamera other;
   other.Start({100, 1, 0}, 0);
   other.Step(wall, {100, 1, 0}, {}, {});
@@ -234,7 +237,14 @@ static void TestCut() {
   CHECK(ModelCut(model, place, {0, 0, -9}, {0, 0, 1}).IsEmpty()); // all of it is in front
 }
 
+static void TestAfterDeath() {
+  CHECK(Hub::LevelAfterDeath("data\\levels\\world5\\final\\level3\\escher_6\\escher_6.atr").ends_with("\\pyramid_below.atr"));
+  CHECK(Hub::LevelAfterDeath("data\\levels\\world5\\final\\level3\\escher_7\\escher_7.atr").empty());
+  CHECK(Hub::LevelAfterDeath(Hub::kLevel).empty());
+}
+
 int main() {
+  TestAfterDeath();
   TestHearts();
   TestSavedAtBeginning();
   TestHub();

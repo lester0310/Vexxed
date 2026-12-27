@@ -115,25 +115,44 @@ void Creature::Enter(CreatureMode mode, Context& context) {
   else if (!counts(before))
     m_stunCount = 1;
   m_mode = mode;
+  if (before == CreatureMode::Attack && LeapsAtPrey())
+    pitch = 0;
+  if (before == CreatureMode::Hide)
+    m_looksAway = false;
+  if (mode != CreatureMode::Flank && (mode != CreatureMode::Approach || before != CreatureMode::Flank))
+    m_circles = 0;
+  m_attacksNext = false;
   m_modeTime = 0;
   m_isOver = m_clipEnded = false;
   m_blocked = 0;
   m_hasHit = m_isHidden = m_isLeaping = false;
   m_clipSpeed = 1;
+  m_flight = nullptr;
+  m_flightTime = 0;
   StartClip(context.random);
   const CreatureSettings& s = *m_settings;
   switch (mode) {
   case CreatureMode::Idle: m_left = Draw(context.random, s.idle); break;
   case CreatureMode::Patrol: m_left = Draw(context.random, s.patrolling); break;
   case CreatureMode::Alert: m_left = Draw(context.random, s.alert); break;
-  case CreatureMode::Approach: m_left = Draw(context.random, s.approach); break;
+  case CreatureMode::Approach:
+    m_left = Draw(context.random, s.approach);
+    if (!s.approaching.empty())
+      m_flight = &s.approaching[context.random() % s.approaching.size()];
+    break;
   case CreatureMode::Attack:
     m_left = Draw(context.random, s.attack);
     ++m_attacks;
     m_taunts = 0;
     break;
-  case CreatureMode::Evade: m_left = Draw(context.random, s.evade); break;
-  case CreatureMode::Flank: m_left = Draw(context.random, s.flank); break;
+  case CreatureMode::Evade:
+    m_left = Draw(context.random, s.evade);
+    m_circlesShortly = s.circlesFor > 0 && (s.species != Species::Hulk || Happens(context.random, 2.0f / 3)); // one of its three is empty
+    break;
+  case CreatureMode::Flank:
+    m_left = Draw(context.random, s.flank);
+    m_circlesShortly = s.circlesFor > 0 && s.species != Species::Flymbee; // it cannot go from there to Approach
+    break;
   case CreatureMode::StunnedByFury: m_clipSpeed = 2; [[fallthrough]];
   case CreatureMode::Stunned: m_left = Draw(context.random, s.stunned); break;
   case CreatureMode::Recover: m_left = Draw(context.random, s.recover); break;
@@ -308,8 +327,6 @@ void Creature::AdvanceAttack(Context& context) {
     return Enter(CreatureMode::Taunt, context);
   if (m_hasHit)
     Calm(2);
-  if (s.species == Species::Flymbee)
-    return EnterFirst({CreatureMode::Patrol}, context);
   EnterFirst({CreatureMode::Recover, CreatureMode::Retreat, CreatureMode::Return}, context);
 }
 
@@ -398,8 +415,10 @@ void Creature::Advance(Context& context) {
       const float push = std::min(flanks ? wanted * 0.9f - distance : 2.0f, kMostPush);
       velocity = Direction(away, Forward() * -1) * std::max(push, 0.0f) + Vector{0, velocity[1], 0};
     }
-    if (m_isOver)
-      EnterFirst({CreatureMode::Attack, CreatureMode::Return}, context);
+    if (m_circlesShortly && m_modeTime >= s.circlesFor) // HandleEndOfAnimationOverlay
+      EnterFirst({CreatureMode::Approach, CreatureMode::Return}, context);
+    else if (m_isOver)
+      EnterFirst({flanks ? CreatureMode::Approach : CreatureMode::Attack, CreatureMode::Return}, context);
     break;
   }
   case CreatureMode::Taunt:
@@ -446,8 +465,9 @@ void Creature::Advance(Context& context) {
     break;
   case CreatureMode::TurnAway:
     if (m_isOver) {
-      Calm(0.5f);
-      EnterFirst({CreatureMode::Patrol}, context);
+      EnterFirst({canFollow ? CreatureMode::Approach : CreatureMode::Patrol, CreatureMode::Patrol}, context);
+      if (m_mode != CreatureMode::Approach)
+        Calm(0.5f);
     }
     break;
   case CreatureMode::Die:
@@ -494,9 +514,45 @@ void Creature::Turn() {
   float most = m_settings->turnSpeed.At(m_excitement) * kRadians * kStep;
   if (m_settings->species == Species::Krunk && m_mode == CreatureMode::Alert)
     most *= 7;
+  if (m_settings->species == Species::YabuGuard && m_mode == CreatureMode::Recover) // CYabuGuard::EnterRecoverMode
+    most *= 1.5f;
   if (IsMonster())
     most = MonsterTurn() * kRadians * kStep;
   yaw = ModAngle(yaw + std::clamp(AngleTo(m_wayPoint.value_or(*m_aim)), -most, most));
+}
+
+// The settings of MoveTowardsTarget. These run and fly in curves, because they always go where they look.
+bool Creature::GoesAhead() const {
+  switch (m_settings->species) {
+  case Species::Krunk:
+  case Species::GooBeast:
+  case Species::MiniGooBeast:
+  case Species::Rex:
+  case Species::Shark:
+  case Species::Whisper:
+  case Species::Snicker:
+  case Species::ShadowCreep:
+  case Species::ShadowWraith:
+  case Species::YabuWraith:
+  case Species::YabuWraith2: return true;
+  default: return false;
+  }
+}
+
+// Other creatures that walk stand still until they almost look there.
+bool Creature::MustTurnFirst(const Vector& way) const {
+  constexpr float kFacing = 0.8f; // the cosine of the angle
+  switch (m_settings->species) {
+  case Species::Podling:
+  case Species::Puggle:
+  case Species::Hulk:
+  case Species::ShadowMinion:
+  case Species::Moddax:
+  case Species::YabuGuard:
+  case Species::HobbleTrod: break;
+  default: return false;
+  }
+  return !m_settings->flies && Dot(Forward(), Direction(Flat(way), Forward())) <= kFacing;
 }
 
 // HandleRootTranslate, and the speed of MoveTowardsTarget. `before`: the time of its animation then
@@ -529,8 +585,14 @@ Vector Creature::Walk(float before) const {
     if (!m_settings->flies)
       way[1] = 0;
     const float distance = Length(way);
-    if (distance > 0.05f)
+    if (distance > 0.05f && GoesAhead()) {
+      Vector ahead = Forward();
+      if (m_settings->flies) // up and down as the target is
+        ahead = ahead * (Length(Flat(way)) / distance) + Vector{0, way[1] / distance, 0};
+      walk = walk + ahead * (speed * slowed * kStep);
+    } else if (distance > 0.05f && !MustTurnFirst(way)) {
       walk = walk + way * (std::min(speed * slowed * kStep, distance) / distance);
+    }
   }
   return walk;
 }
@@ -711,6 +773,24 @@ void Creature::Move(Context& context, const Vector& walk) {
   Fall(world, wanted);
 }
 
+// CActor::SetCarrier: whatever stands on something that moves goes with it.
+Vector Creature::RideGround(const SolidWorld& world) {
+  if (!onGround || !m_ground || m_ground->object >= world.Objects().size())
+    return {};
+  const auto& ground = world.Objects()[m_ground->object];
+  if (!ground.isSolid || ground.place == m_ground->place)
+    return {};
+  const Vector inside = Transform(m_ground->inverse, position), ahead = Transform(m_ground->inverse, position + Vector{std::sin(yaw), 0, std::cos(yaw)});
+  const Vector before = position;
+  position = Transform(ground.place, inside);
+  const Vector way = Transform(ground.place, ahead) - position;
+  if (way[0] != 0 || way[2] != 0)
+    yaw = std::atan2(way[0], way[2]);
+  m_ground->place = ground.place;
+  m_ground->inverse = ground.inverse;
+  return position - before;
+}
+
 // Down, or up. On the ground it follows slopes and small steps. `wanted`: how far it wanted to go to the side
 void Creature::Fall(const SolidWorld& world, float wanted) {
   constexpr float kFriction = 1.5f;
@@ -736,6 +816,8 @@ void Creature::Fall(const SolidWorld& world, float wanted) {
   if (hit && hit->normal[1] > 0.3f) {
     position[1] -= drop - 0.002f;
     onGround = true;
+    groundTypes = hit->types;
+    m_ground = {hit->object, world.Objects()[hit->object].place, world.Objects()[hit->object].inverse};
     velocity[1] = 0;
     m_fallTime = 0;
     velocity = Slower(velocity, kGravity * kFriction * kStep);
@@ -808,7 +890,7 @@ void Creature::Touch(Context& context) {
       hurt.push = away * (m_settings->throwsBack * 0.01f) + Vector{0, m_settings->throwsUp * 1.5f, 0};
     }
     events.push_back(hurt);
-    if (m_isLeaping || m_settings->species == Species::Moddax || m_settings->species == Species::Flopper || isPaired)
+    if (m_isLeaping || m_settings->species == Species::Moddax || m_settings->species == Species::Flopper || m_settings->species == Species::BoulderDasher || isPaired)
       return;
     if (m_settings->swims)
       return SwimOn(context);
@@ -862,6 +944,12 @@ void Creature::Step(const SolidWorld& world, const Prey* prey, Random& random, s
   if (isPaired && m_mode == CreatureMode::Flank) { // the lightning becomes longer
     constexpr float kAside = 4;
     m_carried = m_carried + Direction(Flat(position - partner), Forward()) * (kAside * kStep);
+  }
+  if (m_flight && m_flight->length > 0) {
+    const float part = m_flightTime / m_flight->length;
+    m_flightTime = std::fmod(m_flightTime + kStep, m_flight->length);
+    const float next = m_flightTime / m_flight->length;
+    m_carried = m_carried + Turned(At(m_flight->way, next) - At(m_flight->way, part) + (next < part ? At(m_flight->way, 1) - At(m_flight->way, 0) : Vector{}));
   }
   FollowWay();
   const Vector walk = Walk(before) * (walksBack ? -1.0f : 1.0f) + std::exchange(m_carried, {});

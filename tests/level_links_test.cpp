@@ -91,6 +91,17 @@ struct Scene {
   const LevelLinks::State& Get(std::size_t object) const { return links->Get(object); }
 };
 
+static void TestSetSolid() {
+  Scene scene;
+  scene.Add({});
+  scene.Step();
+  scene.links->SetSolid(1, false, scene.log);
+  scene.links->SetSolid(1, false, scene.log); // nothing new
+  CHECK(!scene.Get(1).IsSolid() && scene.log.shows[1] == 1);
+  scene.links->SetSolid(1, true, scene.log);
+  CHECK(scene.Get(1).IsSolid() && scene.log.shows[1] == 2);
+}
+
 // Events that end the effects of an object, or change what Vexx can do
 static void TestSmallEvents() {
   Scene scene;
@@ -235,6 +246,135 @@ static void TestCameraInRegion() {
   scene.vexx.eye = Vector{0, 0, 9};
   scene.Step();
   CHECK(scene.log.sounds[1] == 1 && !scene.Get(1).IsDrawn());
+}
+
+// A lake has the shape of its mesh. The camera dives into it, and a rock falls into it.
+static void TestLake() {
+  auto lake = std::make_shared<CollisionMesh>(); // a surface at height 0, and a bottom at -2 that is seen from below
+  const auto add = [&](const std::array<Vector, 4>& corners, const Vector& normal) {
+    const auto first = static_cast<std::uint32_t>(lake->corners.size());
+    lake->corners.insert(lake->corners.end(), corners.begin(), corners.end());
+    for (const std::array<std::uint32_t, 3>& face : {std::array{first, first + 1, first + 2}, std::array{first, first + 2, first + 3}}) {
+      lake->faceLists.push_back(static_cast<std::uint32_t>(lake->faces.size()));
+      lake->faces.push_back({face, normal, 0});
+    }
+  };
+  add({Vector{-1, 0, -1}, Vector{-1, 0, 1}, Vector{1, 0, 1}, Vector{1, 0, -1}}, {0, 1, 0});
+  add({Vector{-1, -2, -1}, Vector{1, -2, -1}, Vector{1, -2, 1}, Vector{-1, -2, 1}}, {0, -1, 0});
+  lake->nodes = {{{-1, -2, -1}, {1, 0, 1}, {}, 0, static_cast<std::uint32_t>(lake->faces.size())}};
+
+  Scene scene;
+  scene.Add({LinkOf(Cause("Entered", {Value("types", 0x1000)}), {Sound()}), LinkOf(Cause("Exited", {Value("types", 0x1000)}), {Event("Turn invisible")})}, "ComplexRegion");
+  scene.AddVexx();
+  scene.vexx.eye = Vector{0, -1, 0};
+  scene.Step();
+  CHECK(scene.log.sounds[1] == 0); // nobody has given its shape yet
+  scene.links->SetRegionMesh(1, lake);
+  scene.Step();
+  scene.Step();
+  CHECK(scene.log.sounds[1] == 1 && scene.Get(1).IsDrawn());
+  scene.vexx.eye = Vector{0, 0.4f, 0}; // a box would still have it
+  scene.Step();
+  CHECK(scene.log.sounds[1] == 1 && !scene.Get(1).IsDrawn());
+}
+
+// Leaves fly to the side to which he runs, and somebody only talks to him if he looks there.
+static void TestAskingVexx() {
+  const auto ask = [](int channel, int test, double low, double high) {
+    return Event("lc_ch", {Value("lcg", 1), Value("lct", 2), Value("ch", channel), Value("c", test), Value("v1", low), Value("v2", high)});
+  };
+  const auto runs = [&](vexxed::TextPart question, const Vector& velocity, float yaw) {
+    Scene scene;
+    scene.Add({LinkOf(Cause("Entered", {Value("types", 8)}), {std::move(question), Sound()})}, "BoxRegion");
+    scene.AddVexx();
+    scene.vexx.middle = {0, 0, 9};
+    scene.Step();
+    scene.vexx.middle = {};
+    scene.vexx.velocity = velocity;
+    scene.vexx.place = Matrix{{{std::cos(yaw), 0, std::sin(yaw), 0}, {0, 1, 0, 0}, {-std::sin(yaw), 0, std::cos(yaw), 0}}};
+    scene.Step();
+    return scene.log.sounds[1] == 1;
+  };
+  CHECK(runs(ask(24, 4, 4, 0), {0, 0, 5}, 0) && !runs(ask(24, 4, 4, 0), {5, 0, 3}, 0) && !runs(ask(24, 4, 4, 0), {0, 0, -5}, 0));
+  CHECK(runs(ask(22, 2, -4, 0), {-5, 0, 0}, 0) && !runs(ask(22, 2, -4, 0), {5, 0, 0}, 0));
+  CHECK(runs(ask(9, 6, 90, 270), {}, 2) && !runs(ask(9, 6, 90, 270), {}, 1) && runs(ask(9, 6, -90, 90), {}, -1) && !runs(ask(9, 6, -90, 90), {}, 3));
+}
+
+// A platform makes its sound when he steps on it, unless it is higher than at first.
+static void TestAskingWhereItIs() {
+  for (const float moved : {-1.0f, 1.0f}) {
+    Scene scene;
+    scene.Add({LinkOf(Cause("Entered", {Value("types", 8)}), {Event("lc_ch", {Value("lcg", 1), Value("ch", 6), Value("c", 3)}), Sound()}),
+               LinkOf(Cause("Setup"), {Event("ChCh", {Value("tach", 1), Value("v", moved), Value("app", 1)})})}, "BoxRegion").scale = {4, 4, 4};
+    scene.AddVexx();
+    scene.vexx.middle = {0, 0, 9};
+    scene.Step(0.1f, 3);
+    scene.vexx.middle = {};
+    scene.Step();
+    CHECK(scene.log.sounds[1] == (moved < 0 ? 1 : 0));
+  }
+}
+
+// A link can ask for the own value of another object.
+static void TestAskingAnother() {
+  Scene scene;
+  scene.Add({LinkOf(Cause("Entered", {Value("types", 8)}), {Event("lc_iv", {Value("targetid", 2), Value("lcg", 1), Value("c", 0), Value("v1", 7)}), Sound()})}, "BoxRegion");
+  scene.Add({LinkOf(Cause("Setup"), {Event("InstV.", {Value("v", 7)})})});
+  scene.AddVexx();
+  scene.vexx.middle = {0, 0, 9};
+  scene.Step(0.1f, 2);
+  scene.vexx.middle = {};
+  scene.Step();
+  CHECK(scene.log.sounds[1] == 1);
+}
+
+// A ring of a bouncer jumps up along its wire, falls back faster than other things and stays at the end.
+static void TestRingOnWire() {
+  using vexxed::LevelPath;
+  Scene scene;
+  std::vector<LevelPath::Point> points(2);
+  points[0].position = {0, 1, 0};
+  points[1].position = {0, 9, 0};
+  points[1].duration = 1;
+  scene.level.paths.push_back(LevelPath("", 9, LevelPath::Type::Once, true, false, points));
+  scene.Add({LinkOf(Cause("Entered", {Value("types", 8)}), {Event("ChCh", {Value("targetid", 2), Value("tach", 19), Value("v", 18)})})}, "BoxRegion");
+  vexxed::LinkedLevel::Object& ring = scene.Add({});
+  ring.slide.pathId = 9;
+  ring.slide.isWire = true;
+  ring.slide.gravity = 6;
+  scene.AddVexx();
+  scene.vexx.middle = {0, 0, 9};
+  scene.Step(0.02f, 10);
+  const auto height = [&] { return scene.Get(2).position[1]; };
+  CHECK(std::fabs(height() - 1) < 0.01f); // it has not fallen out of its wire
+  scene.vexx.middle = {};
+  float highest = 0;
+  for (int i = 0; i < 50; ++i) {
+    scene.Step(0.02f, 1);
+    highest = std::max(highest, height());
+  }
+  CHECK(highest > 3 && highest < 4.2f); // 18 * 18 / (2 * 9.8 * 6) = 2.8 metres
+  CHECK(std::fabs(height() - 1) < 0.01f && scene.Get(2).speed == Vector{});
+}
+
+// The camera comes out of one water. Its links end what it looks like under water only if it is not in another one.
+static void TestCameraLeavesWater() {
+  for (const bool isInOther : {false, true}) {
+    Scene scene;
+    Parts ground = {Value("lcg", 1), Value("lct", 3), Value("an", 0), Value("al", 0), Value("ne", 4)};
+    scene.Add({LinkOf(Cause("Exited", {Value("types", 0x1000)}), {Event("lc_grnd", std::move(ground)), Sound()})}, "BoxRegion");
+    scene.AddVexx();
+    scene.vexx.eye = Vector{0, 0, 0};
+    scene.Step();
+    scene.links->SetWaterTest([&](const Vector& place) { return std::fabs(place[2]) < 0.5f || isInOther; });
+    scene.Step();
+    scene.vexx.eye = Vector{0, 0, 9};
+    scene.Step();
+    CHECK(scene.log.sounds[1] == (isInOther ? 0 : 1));
+  }
+  const auto isWater = [](const Vector& place) { return place[1] < 0; };
+  CHECK(LevelLinks::Touches(true, {0, 1, 0}, isWater) == 1 && LevelLinks::Touches(true, {0, -1, 0}, isWater) == 5);
+  CHECK(LevelLinks::Touches(false, {0, -0.1f, 0}, isWater) == 12 && LevelLinks::Touches(true, {0, -1, 0}, nullptr) == 1);
 }
 
 // Scenes with a double of Vexx hide him, and show him at their end.
@@ -676,6 +816,25 @@ static void TestCarriedHour() {
   CHECK(scene.day == 0.75f && scene.links->Saved("data\\game.hst", 67) == 750);
 }
 
+// Links hear when Vexx goes to another level, and when he comes out of a rift.
+static void TestLeaving() {
+  Scene scene;
+  const auto hear = [](int bits, int item) {
+    return LinkOf(Cause("Level.", {Value("an", bits)}), {Event("Hist", {Words("hstf", "$\\Data\\Game.hst"), Value("itm", item), Value("val", 1)})});
+  };
+  scene.Add({hear(2048, 1), hear(32, 2), hear(4, 3)});
+  scene.links = std::make_unique<LevelLinks>(scene.level);
+  scene.links->ComeOutOfRift();
+  for (int i = 0; i < 3; ++i)
+    scene.Step();
+  const auto saved = [&](int item) { return scene.links->Saved("data\\game.hst", item); };
+  CHECK(saved(1) == 0 && saved(2) == 0 && saved(3) == 1);
+  scene.links->Leave(LevelLinks::kLeaves, scene.log);
+  CHECK(saved(1) == 1 && saved(2) == 0);
+  scene.links->Leave(LevelLinks::kLeavesThroughRift, scene.log);
+  CHECK(saved(2) == 1);
+}
+
 // A medallion at the back of a monster, and a wheel that turns by itself
 static void TestJoints() {
   Scene scene;
@@ -703,6 +862,7 @@ static void TestJoints() {
 
 int main() {
   TestEndsOfSounds();
+  TestSetSolid();
   TestSmallEvents();
   TestAnswerDuringEvent();
   TestJoints();
@@ -710,6 +870,7 @@ int main() {
   TestFormulas();
   TestCombo();
   TestCarriedHour();
+  TestLeaving();
   TestVisits();
   TestDoors();
   TestSetupAndNames();
@@ -718,6 +879,12 @@ int main() {
   TestPushingRegions();
   TestRegionThatIsOff();
   TestCameraInRegion();
+  TestLake();
+  TestAskingVexx();
+  TestRingOnWire();
+  TestAskingAnother();
+  TestAskingWhereItIs();
+  TestCameraLeavesWater();
   TestShowingVexx();
   TestHiddenVexx();
   TestTouches();

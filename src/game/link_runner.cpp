@@ -75,6 +75,28 @@ bool LinkRunner::Has(CauseKind kind) const {
   return (m_object && m_object->Has(kind)) || (m_type && m_type->links.Has(kind));
 }
 
+// The parameter `Over` of blows. Links with 2 switch off all links of the object for the same blows. The original does not leave out the
+// link itself, so neither 1 nor 2 ever does anything. Three objects have a 2.
+bool LinkRunner::IsOverruled(const LinkCause& cause) const {
+  const bool isVexx = cause.kind == CauseKind::HitByVexx;
+  const char* const over = isVexx ? "over" : "o";
+  if (cause.parameters.Integer(over) == 1)
+    return true;
+  const auto overlap = [&](const LinkCause& other, const char* name) {
+    const std::uint32_t one = cause.parameters.Bits(name), two = other.parameters.Bits(name);
+    return one == 0 || two == 0 || (one & two) != 0;
+  };
+  const auto isStrong = [&](const LinkSet& links) {
+    const auto [begin, end] = links.Range(cause.kind);
+    for (std::size_t i = begin; i < end; ++i)
+      if (const LinkCause& other = links.All()[i].cause;
+          (other.parameters.Integer(over) & 2) != 0 && overlap(other, isVexx ? "atta" : "a") && overlap(other, isVexx ? "kind" : "k"))
+        return true;
+    return false;
+  };
+  return (m_object && isStrong(*m_object)) || (m_type && isStrong(m_type->links));
+}
+
 bool LinkRunner::Fits(const LinkCause& cause, const LinkTrigger& trigger, LinkHost& host) const {
   bool fits = true;
   switch (cause.kind) {
@@ -97,7 +119,7 @@ bool LinkRunner::Fits(const LinkCause& cause, const LinkTrigger& trigger, LinkHo
       break;
     case CauseKind::HitByVexx:
     case CauseKind::HitByCreature:
-      fits = HitFits(cause, trigger);
+      fits = HitFits(cause, trigger) && !IsOverruled(cause);
       break;
     case CauseKind::ModeChange:
     case CauseKind::ParentModeChange:

@@ -142,7 +142,7 @@ void Trail::ShapePoint(Point& point, const Axes& axes) const {
     point.corners[1] = *point.source.other - point.source.place;
     return;
   }
-  const float roll = m_settings->turns ? point.source.roll : 0;
+  const float roll = m_settings->turns ? std::max(point.source.roll, 0.0f) : 0; // the original does not turn it the other way
   const Vector& scale = point.source.scale;
   const float width = m_settings->scales ? scale[0] * scale[2] : 1, height = m_settings->scales ? scale[1] * scale[2] : 1;
   for (int i = 0; i < m_settings->corners; ++i) {

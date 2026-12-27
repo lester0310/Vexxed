@@ -45,11 +45,15 @@ void UsePicture(std::uint8_t& name, const Vector& color, std::uint8_t opacity) {
   GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX0, GX_TEX_ST, GX_F32, 0);
 }
 
+} // namespace
+
 void UseFinishedPicture(const Vector& color, std::uint8_t opacity) {
   static std::uint8_t name;
   CopyPicture(name);
   UsePicture(name, color, opacity);
 }
+
+namespace {
 
 // CMotionBlurFullscreenEffectPS2::Display: the last picture lies over the new one, and both together are the next last one.
 void DrawTraces(float strength, float passed) {

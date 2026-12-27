@@ -150,6 +150,13 @@ static void TestBlows() {
   arena.Update(*game, 0.1f);
   CHECK(game->Shadows()[0].body.action == Vexx::Action::KnockedBack && game->Shadows()[0].body.velocity[1] > 10);
   arena.vexx.action = Vexx::Action::Idle;
+  // It does not wait until it lies and stands up again.
+  bool hasKicked = false;
+  for (int i = 0; i < 240 && !hasKicked; ++i) {
+    arena.Update(*game, Vexx::kStep);
+    hasKicked = game->Shadows()[0].body.action == Vexx::Action::FlareKick;
+  }
+  CHECK(hasKicked);
 
   // A shadow beside him strikes him sooner or later.
   bool isStruck = false;

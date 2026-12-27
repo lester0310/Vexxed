@@ -37,7 +37,7 @@ Creatures::Shown Creatures::Show(std::size_t creature) const {
   const float amount = m_waiting / Creature::kStep;
   return {one.last.position + (now.position - one.last.position) * amount,
           one.last.yaw + std::remainder(now.yaw - one.last.yaw, 2 * 3.14159265f) * amount, one.last.height + (now.height - one.last.height) * amount,
-          one.last.pitch + (now.pitch - one.last.pitch) * amount};
+          one.last.pitch + (now.pitch - one.last.pitch) * amount, one.last.lean + (now.lean - one.last.lean) * amount};
 }
 
 void Creatures::MoveTo(std::size_t creature, const Vector& position) {
@@ -107,6 +107,9 @@ const std::vector<Creatures::Event>& Creatures::Update(float seconds, const Soli
                                                        const std::function<bool(std::size_t)>& isActive) {
   constexpr float kFar = 50, kHighest = 20; // the original looks only at the height
   m_events.clear();
+  for (One& one : m_creatures)
+    if (!one.body.IsGone())
+      one.last.position = one.last.position + one.body.RideGround(world);
   std::vector<std::size_t> near;
   for (std::size_t i = 0; prey && i < m_creatures.size(); ++i) {
     One& one = m_creatures[i];
@@ -130,12 +133,13 @@ const std::vector<Creatures::Event>& Creatures::Update(float seconds, const Soli
       Collect(i);
     }
   m_blows.clear();
-  for (const auto& [creature, damage] : m_burns)
-    if (std::find(near.begin(), near.end(), creature) != near.end()) {
-      m_creatures[creature].body.Burn(damage, m_random, m_new);
-      Collect(creature);
-    }
-  m_burns.clear();
+  std::erase_if(m_burns, [&](const Burnt& burnt) {
+    if (std::find(near.begin(), near.end(), burnt.creature) == near.end())
+      return m_creatures[burnt.creature].body.IsGone(); // one that is far away or hidden feels it when it comes
+    m_creatures[burnt.creature].body.Burn(burnt.damage, m_random, m_new);
+    Collect(burnt.creature);
+    return true;
+  });
   m_waiting += seconds;
   while (m_waiting >= Creature::kStep) {
     m_waiting -= Creature::kStep;
@@ -159,6 +163,19 @@ const std::vector<Creatures::Event>& Creatures::Update(float seconds, const Soli
       }
   }
   return m_events;
+}
+
+void Creatures::Burn(std::size_t creature, float damage) {
+  const auto waiting = std::find_if(m_burns.begin(), m_burns.end(), [&](const Burnt& burnt) { return burnt.creature == creature; });
+  if (waiting != m_burns.end())
+    waiting->damage += damage;
+  else
+    m_burns.push_back({creature, damage});
+}
+
+void Creatures::Push(std::size_t creature, const Vector& speed) {
+  Vector& velocity = m_creatures[creature].body.velocity;
+  velocity = velocity + speed;
 }
 
 } // namespace vexxed

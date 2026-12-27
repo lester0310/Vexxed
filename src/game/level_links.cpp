@@ -1,6 +1,7 @@
 #include "level_links.hpp"
 
 #include "collision/solid_world.hpp"
+#include "collision/water.hpp"
 #include "creatures/creature.hpp"
 #include "files/tree_archive.hpp"
 
@@ -179,6 +180,7 @@ LevelLinks::LevelLinks(const LinkedLevel& level, std::uint32_t seed, SavedValues
     state.position = from.position;
     state.degrees = from.degrees;
     state.spin = from.spin;
+    object.faces = from.facing.IsOn();
     state.scale = type.widget ? Vector{1, 1, 1} : from.scale; // CWidget::Begin: that of a widget is its size on the screen
     state.opacity = from.opacity;
     state.hiddenFor = from.hiddenFor;
@@ -233,11 +235,13 @@ LevelLinks::LevelLinks(const LinkedLevel& level, std::uint32_t seed, SavedValues
       m_carriables.push_back(i);
     object.lock = from.lock;
     const auto shape = type.code == "BoxRegion" || type.code == "SplitRegion" ? Region::Shape::Box :
-                       type.code == "SphereRegion" ? Region::Shape::Sphere : Region::Shape::Cylinder;
-    if (shape != Region::Shape::Cylinder || type.code == "CylinderRegion") // TODO: ComplexRegion has the shape of its model
+                       type.code == "SphereRegion" ? Region::Shape::Sphere :
+                       type.code == "ComplexRegion" ? Region::Shape::Mesh : Region::Shape::Cylinder;
+    if (shape != Region::Shape::Cylinder || type.code == "CylinderRegion")
       m_regions.push_back({i, shape, Invert(from.place).value_or(Matrix{}), has(CauseKind::Entered) || has(CauseKind::Exited) || from.harm.HurtsVexx(), false, false, {}, {}});
-    if (from.harm.HurtsVexx() && !(from.isSpare && !type.balls.empty())) // TakePickups looks after Yabu's fire
-      m_harms.push_back({i, &from.harm, !m_regions.empty() && m_regions.back().object == i ? m_regions.size() - 1 : kNone});
+    const bool isRegion = !m_regions.empty() && m_regions.back().object == i;
+    if ((from.harm.HurtsVexx() && !(from.isSpare && !type.balls.empty())) || (isRegion && from.harm.HurtsCreatures())) // TakePickups looks after Yabu's fire
+      m_harms.push_back({i, &from.harm, isRegion ? m_regions.size() - 1 : kNone});
     if (from.bounce.PushesVexx())
       m_bounces.push_back({i, &from.bounce});
   }
@@ -318,6 +322,20 @@ bool LevelLinks::FeelsTouch(const LinkedLevel::Object& object) {
   return false;
 }
 
+bool LevelLinks::FeelsCreatures(const LinkedLevel::Object& object) {
+  constexpr std::uint32_t kCreatures = 32;
+  const auto feels = [](const LinkSet& links) {
+    return std::any_of(links.All().begin(), links.All().end(), [](const Link& link) {
+      return link.cause.kind == CauseKind::Collided && (link.cause.parameters.Bits("types") & kCreatures) != 0;
+    });
+  };
+  return feels(object.links) || feels(object.type->links.links);
+}
+
+void LevelLinks::TellTouch(std::size_t object, std::size_t creature, Output& output) {
+  Tell(object, TriggerBy(creature, CauseKind::Collided), output);
+}
+
 float LevelLinks::Random(float low, float high) {
   const float part = static_cast<float>(m_random() - std::minstd_rand::min()) /
                      static_cast<float>(std::minstd_rand::max() - std::minstd_rand::min());
@@ -382,6 +400,11 @@ void LevelLinks::Begin() {
   for (std::size_t i = 0; i < m_objects.size(); ++i)
     if (const LevelPath* path = m_level.FindPath(m_level.objects[i].pathId); path && m_level.objects[i].region.path.effect == RegionSettings::Effect::None && !SameName(m_level.objects[i].type->code, "CameraPath")) // see CameraShots
       StartPath(i, *path);
+  for (std::size_t i = 0; i < m_objects.size(); ++i)
+    if (const LevelPath* path = m_level.FindPath(m_level.objects[i].slide.pathId); path && !SameName(m_level.objects[i].type->code, "CameraPath")) {
+      m_objects[i].slidePath = path->ByDistance();
+      Work(i);
+    }
   const auto tell = [&](const LinkTrigger& trigger) {
     for (std::size_t i = 0; i < m_objects.size(); ++i)
       if (!m_level.objects[i].isSpare) // they hear it when they appear, which may be right now
@@ -396,6 +419,7 @@ void LevelLinks::Begin() {
   started.kind = CauseKind::UpdateState;
   started.bits = 1;
   tell(started);
+  BringBack();
   for (std::size_t i = 0; i < m_objects.size(); ++i)
     Work(i); // also those with a clock, and those that are hidden only for some time
 }
@@ -440,6 +464,12 @@ void LevelLinks::Update(float seconds, const Visitor* vexx, float day, Output& o
     entered.bits = m_updates == 1 ? 512 : 1024;
     HandleForAll(entered);
   }
+  if (m_updates == 1 && std::exchange(m_comesOutOfRift, false)) { // TriggerCausesDueToActorCrossing: Vexx, the camera, and both
+    LinkTrigger crossed;
+    crossed.kind = CauseKind::Level;
+    crossed.bits = 1 | 2 | 4;
+    HandleForAll(crossed);
+  }
   m_updates = std::min(m_updates + 1, 3);
   UpdateDay();
   UpdateButtons();
@@ -464,12 +494,24 @@ void LevelLinks::Update(float seconds, const Visitor* vexx, float day, Output& o
   // Those that are added meanwhile stand at the end, and begin with the next frame.
   for (std::size_t i = 0, count = m_active.size(); i < count; ++i)
     UpdateObject(m_active[i], seconds);
+  UpdateRods();
   std::erase_if(m_active, [&](std::size_t i) {
     m_objects[i].isWorking = !IsIdle(m_objects[i]);
     return !m_objects[i].isWorking;
   });
   if (vexx && m_vexx.object != kNone) {
     m_order.isHeld = m_objects[m_vexx.object].state.heldFor != 0;
+    m_order.passes = !m_objects[m_vexx.object].state.isSolid;
+    if (const Object& self = m_objects[m_vexx.object]; self.fixed.to != kNone) {
+      if (!m_objects[self.fixed.to].state.isRemoved) {
+        FollowOther(m_vexx.object);
+        m_order.position = self.state.position;
+        m_order.degrees = self.state.degrees[1];
+        m_order.isSeated = true;
+      } else {
+        Detach(m_vexx.object);
+      }
+    }
     if (!m_order.IsEmpty())
       m_output->OrderVexx(m_order);
     m_order = {};
@@ -550,6 +592,14 @@ void LevelLinks::SetCreatureMode(std::size_t object, std::string_view mode, Outp
   Handle(object, trigger);
 }
 
+// TriggerCausesDueToActorCrossing, HandleChangeInTopMostGameLevel
+void LevelLinks::Leave(std::uint32_t bits, Output& output) {
+  LinkTrigger left;
+  left.kind = CauseKind::Level;
+  left.bits = bits;
+  TellAll(left, output);
+}
+
 void LevelLinks::Tell(std::size_t object, const LinkTrigger& trigger, Output& output) {
   const OutputInUse inUse(*this, output);
   Handle(object, trigger);
@@ -602,6 +652,12 @@ void LevelLinks::UpdateDay() {
     Handle(object, trigger);
 }
 
+void LevelLinks::SetRegionMesh(std::size_t object, std::shared_ptr<const CollisionMesh> mesh) {
+  for (Region& region : m_regions)
+    if (region.object == object && region.shape == Region::Shape::Mesh)
+      region.mesh = mesh;
+}
+
 // CRegion::ContainsPoint. The shapes are 1 wide in their own space.
 bool LevelLinks::Contains(const Region& region, const Vector& point, int depth) const {
   constexpr int kDeepest = 8;
@@ -622,6 +678,8 @@ bool LevelLinks::Contains(const Region& region, const Vector& point, int depth) 
       return Dot(local, local) <= 0.25f;
     case Region::Shape::Cylinder:
       return isWithin(1) && local[0] * local[0] + local[2] * local[2] <= 0.25f;
+    case Region::Shape::Mesh:
+      return region.mesh && IsInMesh(*region.mesh, local);
   }
   return false;
 }
@@ -704,8 +762,10 @@ LevelLinks::Sensor* LevelLinks::SensorOf(std::size_t object) {
 }
 
 void LevelLinks::UpdateTouches() {
+  // Links can switch off his own touches, like those of the cannon, on which he sits.
+  const bool isTouching = m_vexx.object == kNone || m_objects[m_vexx.object].state.isSolid;
   for (const Touch& touch : m_vexx.touches) {
-    if (!m_objects[touch.object].state.IsSolid())
+    if (!isTouching || !m_objects[touch.object].state.IsSolid())
       continue;
     LinkTrigger trigger = TriggerByVexx(CauseKind::Collided);
     trigger.bits = touch.types;
@@ -754,7 +814,7 @@ bool LevelLinks::IsIdle(const Object& object) const {
   const bool isHeld = state.heldFor < 0;
   return state.hiddenFor == 0 && state.heldFor <= 0 && object.timer <= 0 && object.changes.empty() && object.runner.IsIdle() &&
          object.drives.empty() && (isHeld || object.motions.empty()) &&
-         state.speed == Vector{} && object.gravity == 0 && (!state.isOn || (state.spin == Vector{} && (isHeld || !object.follower.IsMoving())));
+         !object.faces && state.speed == Vector{} && object.gravity == 0 && !object.slidePath && (!state.isOn || (state.spin == Vector{} && (isHeld || !object.follower.IsMoving())));
 }
 
 void LevelLinks::UpdateObject(std::size_t object, float seconds) {
@@ -768,21 +828,43 @@ void LevelLinks::UpdateObject(std::size_t object, float seconds) {
     return;
   if (one.state.heldFor > 0 && (one.state.heldFor -= seconds) <= 0)
     Hold(object, 0);
+  // CWindShip::Update: the airship of the sixth world flies faster while Vexx, who sits at its cannon, holds this button.
+  constexpr std::uint32_t kFasterButton = 0x80;
+  constexpr float kFaster = 3;
+  if (one.listens && (m_buttons.held & kFasterButton) != 0 && SameName(m_level.objects[object].type->code, "WindShip"))
+    seconds *= kFaster;
+  const Vector before = one.state.position;
   AdvancePath(object, seconds);
   if (!one.state.IsActive()) // because of what happens at a point of the path
     return;
   if (one.state.isOn && one.state.spin != Vector{}) {
-    one.state.degrees = one.state.degrees + one.state.spin * seconds;
+    Spin(object, one.state.spin * seconds);
     SetPlace(object);
   }
-  if ((one.state.speed != Vector{} || one.gravity != 0) && !(m_level.objects[object].type->isBall && one.state.heldFor != 0))
+  if (one.slidePath) {
+    if (one.state.isOn && one.state.heldFor == 0 && seconds > 0)
+      m_level.objects[object].slide.isWire ? SlideOnWire(object, seconds) : SlideAlongPath(object, seconds);
+  } else if ((one.state.speed != Vector{} || one.gravity != 0) && !((m_level.objects[object].type->isBall || !m_level.objects[object].isSpare) && one.state.heldFor != 0))
     Fly(object, seconds);
   if (!one.state.IsActive())
     return;
   // Setting a channel causes nothing, so the list stays as it is.
+  const Vector unchanged = one.state.position;
   std::erase_if(one.changes, [&](Change& change) { return !AdvanceChange(object, change, seconds); });
+  // SetMovementTowards: what a link moves this way does not go through walls, such as fish.
+  if (m_level.objects[object].type->hitRadius > 0 && one.state.position != unchanged && !HitOnTheWay(object, unchanged))
+    return;
   if (one.state.heldFor == 0)
     std::erase_if(one.motions, [&](Motion& motion) { return !AdvanceMotion(object, motion, seconds); });
+  if (one.faces && one.state.isOn && one.state.heldFor == 0)
+    Face(object, one.state.position - before, seconds);
+  if (m_level.objects[object].type->creature && !one.drives.empty() && seconds > 0) {
+    // Creatures take 60 steps a second, and the picture can be faster: then it stands still in some frames.
+    constexpr float kSettles = 0.1f; // seconds
+    const float now = Length(one.state.position - one.walked.value_or(one.state.position)) / seconds;
+    one.walkSpeed += (now - one.walkSpeed) * std::min(seconds / kSettles, 1.0f);
+    one.walked = one.state.position;
+  }
   AdvanceDrives(object, seconds);
   Host host(*this, object);
   m_advancing = object;
@@ -794,6 +876,73 @@ void LevelLinks::UpdateObject(std::size_t object, float seconds) {
     one.timer = 0;
     Handle(object, CauseKind::TimerExpired);
   }
+}
+
+// CLinkEventToDamage::Apply. Without a radius it hurts everything of the given kinds in the whole level, wherever it is.
+void LevelLinks::Damage(std::size_t self, const LinkEvent& event, std::uint32_t other) {
+  enum { kAllButSource = 0, kOnlySource = 1, kAll = 2, kWhatIsHit = 3, kHitAndAll = 5, kSource = 6, kTarget = 7 }; // `Who`
+  constexpr std::uint32_t kVexx = 8;
+  const LinkParameters& values = event.parameters;
+  const auto amount = static_cast<float>(values.Number("damage"));
+  const auto kind = static_cast<HarmKind>(std::clamp(values.Integer("kind"), 0, static_cast<int>(HarmKind::Shock)));
+  const auto hurt = [&](std::size_t object) {
+    if (object == m_vexx.object)
+      m_output->HurtVexx(self, amount, kind);
+    else if (m_level.objects[object].type->creature && !m_objects[object].state.isRemoved)
+      m_output->HurtCreature(object, amount);
+  };
+  const int who = values.Integer("who");
+  if (who == kTarget || event.target == LinkTarget::Player) {
+    for (const std::size_t target : event.target == LinkTarget::Player ? std::vector{m_vexx.object} : m_level.FindTargets(event.target, event.id, event.targetName, self))
+      hurt(target);
+    return;
+  }
+  const std::size_t touching = who >= kWhatIsHit && who <= kHitAndAll && other != 0 ? other - 1 : kNone;
+  if (touching != kNone)
+    hurt(touching);
+  if (who != kAllButSource && who != kAll) // 4 and 5 hurt all others, too, but only blades have them, with a radius of 0.2 m
+    return;
+  const std::uint32_t kinds = values.Bits("types");
+  const auto radius = static_cast<float>(values.Number("radius"));
+  for (std::size_t i = 0; i < m_objects.size(); ++i) {
+    const bool isVexx = i == m_vexx.object;
+    const LinkedLevel::Object& one = m_level.objects[i];
+    const std::uint32_t own = isVexx ? kVexx : one.kinds.value_or(one.type->kinds);
+    if (kinds != 0 && (own & kinds) == 0)
+      continue;
+    if (radius > 0 && Length((isVexx ? m_vexx.middle : m_objects[i].state.position) - m_objects[self].state.position) > radius)
+      continue;
+    hurt(i);
+  }
+}
+
+float LevelLinks::SpeedOf(std::size_t object) const {
+  const Object& one = m_objects[object];
+  return object == m_vexx.object ? Length(m_vexx.velocity) : one.walked ? one.walkSpeed : Length(one.state.speed);
+}
+
+void LevelLinks::Face(std::size_t object, const Vector& movement, float seconds) {
+  Object& one = m_objects[object];
+  const FacingSettings& facing = m_level.objects[object].facing;
+  const Vector& degrees = one.state.degrees;
+  const Vector old = degrees;
+  Spin(object, {0, facing.Yaw(movement, degrees[1], seconds), 0});
+  Spin(object, {facing.Pitch(movement, degrees[0], seconds), 0, 0});
+  Spin(object, {0, 0, facing.Roll(std::remainder(degrees[1] - one.faced.value_or(old[1]), 360.0f), degrees[2], seconds)});
+  one.faced = degrees[1];
+  if (degrees != old)
+    SetPlace(object);
+}
+
+// CActor::Turn: something solid, or with the setting RelRot, turns around its own axes. For all others, the angles in the level grow. This is
+// the same for what stands upright and turns around Y, and for turns around Z.
+void LevelLinks::Spin(std::size_t object, const Vector& turn) {
+  State& state = m_objects[object].state;
+  const bool isSame = turn[0] == 0 && (turn[1] == 0 || (state.degrees[0] == 0 && state.degrees[2] == 0));
+  if (isSame || (!state.isSolid && !m_level.objects[object].spinsOnOwnAxes))
+    state.degrees = state.degrees + turn;
+  else
+    state.degrees = DegreesOf(Multiply(PlaceObject({}, state.degrees, {1, 1, 1}), PlaceObject({}, turn, {1, 1, 1})));
 }
 
 bool LevelLinks::Accepts(std::size_t object, const LinkCause& cause, const LinkTrigger& trigger) const {
@@ -821,9 +970,9 @@ int LevelLinks::History(const std::string& file, int item) const {
 
 std::optional<float> LevelLinks::ReadChannel(std::size_t object, int channel) const {
   // CMachinePartFormula::InputChannelType
-  constexpr int kInX = 2, kInAngleX = 8, kInSpinX = 11, kInSpeedX = 22, kInTurningX = 28, kInScale = 14, kInScaleX = 17, kInAnimationSpeed = 18, kInOpacity = 19, kInHasPassenger = 20,
+  constexpr int kInX = 2, kInLocalX = 5, kInAngleX = 8, kInSpinX = 11, kInSpeedX = 22, kInTurningX = 28, kInScale = 14, kInScaleX = 17, kInAnimationSpeed = 18, kInOpacity = 19, kInHasPassenger = 20,
                 kInStick = 31, kInFractionOfDay = 36, kInFogThickness = 39, kOutFogThickness = 32,
-                kInStrength = 45, kInBlue = 48, kOutStrength = 39,
+                kInStrength = 45, kInSpeed = 53, kInLocalSpeedX = 25, kInFractionOfHour = 37, kInFractionOfMinute = 38, kInBlue = 48, kOutStrength = 39,
                 kInTuningRed = 57, kInTuning = 71, kOutTuningRed = 49, kInSignedAngleX = 54, kInWorldX = 62;
   const State& state = m_objects[object].state;
   const auto at = [&](int first) { return static_cast<std::size_t>(channel - first); };
@@ -831,14 +980,30 @@ std::optional<float> LevelLinks::ReadChannel(std::size_t object, int channel) co
     return static_cast<float>(channel);
   if (object == m_vexx.object && channel == kInHealth)
     return m_vexx.health;
+  if (object == m_vexx.object && channel >= kInSpeedX && channel < kInSpeedX + 3) // leaves fly away from him when he runs through them
+    return m_vexx.velocity[at(kInSpeedX)];
+  if (object == m_vexx.object && channel == kInAngleX + 1) // where he looks, from -180 to 180
+    return std::atan2(m_vexx.place[0][2], m_vexx.place[2][2]) * 180 / kPi;
   if (channel >= kInX && channel < kInX + 3)
     return state.position[at(kInX)] - m_level.objects[object].position[at(kInX)];
+  if (channel >= kInLocalX && channel < kInLocalX + 3) // how far it has moved along its own axis
+    return Dot(state.position - m_level.objects[object].position, ColumnOf(state.place, at(kInLocalX)));
   if (channel >= kInAngleX && channel < kInAngleX + 3)
     return std::remainder(state.degrees[at(kInAngleX)], 360.0f);
   if (channel >= kInSpinX && channel < kInSpinX + 3)
     return state.spin[at(kInSpinX)];
   if (channel >= kInSpeedX && channel < kInSpeedX + 3)
     return state.speed[at(kInSpeedX)];
+  if (channel == kInSpeed)
+    return SpeedOf(object);
+  if (channel >= kInLocalSpeedX && channel < kInLocalSpeedX + 3) {
+    const Vector axis = ColumnOf(state.place, at(kInLocalSpeedX));
+    return Dot(object == m_vexx.object ? m_vexx.velocity : state.speed, axis) / std::max(Length(axis), 1e-6f);
+  }
+  if (channel == kInFractionOfHour || channel == kInFractionOfMinute) {
+    const float parts = m_day * (channel == kInFractionOfHour ? 24.0f : 24.0f * 60);
+    return parts - std::floor(parts);
+  }
   if (channel >= kInTurningX && channel < kInTurningX + 3) {
     const Tilting* tilting = TiltingOf(object);
     return tilting ? tilting->tilter.DegreesPerSecond()[at(kInTurningX)] : 0;
@@ -874,7 +1039,22 @@ std::optional<float> LevelLinks::ReadChannel(std::size_t object, int channel) co
   return std::nullopt;
 }
 
+// CActor::UpdateRegions and CActorGroundLinkConditional
+std::uint32_t LevelLinks::Touches(bool isOnGround, const Vector& place, const std::function<bool(const Vector&)>& isWater) {
+  constexpr float kFilm = 0.12f; // so deep at most
+  if (!isWater || !isWater(place))
+    return isOnGround ? 1 : 0;
+  return (isOnGround ? 1u : 0u) | 4u | (isWater(place + Vector{0, kFilm, 0}) ? 0u : 8u);
+}
+
+bool LevelLinks::TouchFits(const LinkParameters& values, std::uint32_t touches) {
+  const std::uint32_t any = values.Bits("an"), all = values.Bits("al");
+  return (any == 0 || (touches & any) != 0) && (touches & all) == all && (touches & values.Bits("ne")) == 0;
+}
+
 std::optional<bool> LevelLinks::Holds(std::size_t self, const LinkCondition& condition, std::uint32_t other) const {
+  if (condition.kind == ConditionKind::Ground && condition.target == LinkTarget::Camera && m_vexx.eye)
+    return TouchFits(condition.parameters, Touches(false, *m_vexx.eye, m_isWater) & ~8u); // a camera does not float
   const auto targets = FindTargets(condition.target, condition.id, "", self, other);
   if (targets.empty() || m_objects[targets[0]].state.isRemoved)
     return std::nullopt;
@@ -900,21 +1080,19 @@ std::optional<bool> LevelLinks::Holds(std::size_t self, const LinkCondition& con
     }
     case ConditionKind::Channel: {
       const auto value = ReadChannel(target, values.Integer("ch"));
-      return value && (target != m_vexx.object || values.Integer("ch") == kInHealth) && TestFloat(test, *value, static_cast<float>(values.Number("v1")), static_cast<float>(values.Number("v2")));
+      return value && TestFloat(test, *value, static_cast<float>(values.Number("v1")), static_cast<float>(values.Number("v2")));
     }
     case ConditionKind::Mode:
       return SameName(values.Text("m"), target == m_vexx.object ? m_vexx.mode : object.state.mode) == (test == 0);
     case ConditionKind::TimeOfDay:
       return TestDay(values, m_minute < 0 ? static_cast<int>(m_day * kDayMinutes) : m_minute);
     case ConditionKind::InstanceValue:
-      return TestInteger(test, InstanceValue(self), first, second);
+      return TestInteger(test, InstanceValue(target), first, second);
     case ConditionKind::Language:
       return HoldsForConsole(condition);
     case ConditionKind::Ground: {
-      if (target != m_vexx.object) // of the others it is not known
-        return false;
-      const std::uint32_t touches = m_vexx.isOnGround ? 1 : 0, any = values.Bits("an"), all = values.Bits("al"); // the other bits are not known yet
-      return (any == 0 || (touches & any) != 0) && (touches & all) == all && (touches & values.Bits("ne")) == 0;
+      const bool isVexx = target == m_vexx.object; // whether the others stand on something is not known
+      return TouchFits(values, Touches(isVexx && m_vexx.isOnGround, isVexx ? m_vexx.middle : object.state.position, m_isWater));
     }
     case ConditionKind::SavedCount: { // CVexxSpecialCaseLinkConditional: 0 is the number of a copy, which no file asks for
       constexpr int kStuns = 2;
@@ -998,10 +1176,8 @@ void LevelLinks::Happen(std::size_t self, const LinkEvent& event, std::uint32_t 
     return ChangeLevel(event.parameters);
   if (event.kind == EventKind::Damage && event.parameters.Number("damage") < 0)
     return m_output->Heal(static_cast<float>(-event.parameters.Number("damage")));
-  if (event.kind == EventKind::Damage && event.target == LinkTarget::Player && !m_level.objects[self].type->creature) { // those of creatures have a reach
-    m_output->HurtVexx(self, static_cast<float>(event.parameters.Number("damage")), HarmKind::Usual);
-    return;
-  }
+  if (event.kind == EventKind::Damage && self != m_vexx.object && !m_level.objects[self].type->creature) // those of creatures have a reach
+    return Damage(self, event, other);
   if (event.kind == EventKind::VexxDamage || event.kind == EventKind::Damage)
     return m_output->Strike(self, event);
   if (event.kind == EventKind::SpawnActor && !HasSpares(LinkedLevel::SpawnedFile(event)))
@@ -1009,10 +1185,10 @@ void LevelLinks::Happen(std::size_t self, const LinkEvent& event, std::uint32_t 
   if (event.kind == EventKind::SpawnActor && event.target == LinkTarget::Camera)
     return SpawnAtCamera(self, event);
   if (event.kind == EventKind::ForceImpulse)
-    return PushVexx(self, event.parameters);
+    return PushAround(self, event.parameters);
   if (event.kind == EventKind::ScreenShake || event.kind == EventKind::TimeWarp || event.kind == EventKind::Rumble || event.kind == EventKind::RumbleActivate)
     return m_output->Direct(self, event);
-  if (event.kind == EventKind::Velocity)
+  if (event.kind == EventKind::Velocity && m_level.objects[self].type->creature) // it throws what it holds
     return m_output->Throw(self, event);
   for (const std::size_t target : FindTargets(event.target, event.id, event.targetName, self, other))
     if (!m_objects[target].state.isRemoved && !HandlesMenu(event, target) && !Handles(self, event, target, other))
@@ -1027,6 +1203,7 @@ static bool IsForScene(EventKind kind) {
     case EventKind::DisplayMessage:
     case EventKind::Hud:
     case EventKind::MotionBlur:
+    case EventKind::PlayPerformance:
     case EventKind::RadialBlur:
     case EventKind::SuckHole:
     case EventKind::VexxAirControlLock:
@@ -1059,8 +1236,27 @@ void LevelLinks::Apply(std::size_t self, const LinkEvent& event, std::size_t tar
       }
     return Handle(target, trigger);
   }
-  if (event.kind == EventKind::Hey)
+  if (event.kind == EventKind::Hey) {
+    constexpr int kFightsBoss = 127; // CNormalYabu1::HandleHey; the links of the other bosses set it themselves
+    if (SameName(parameters.Text("m"), "BossFightTriggered"))
+      SetSaved("data\\history\\game.hst", kFightsBoss, 1);
     return m_output->Say(target, parameters.Text("m"));
+  }
+  if (event.kind == EventKind::SoundProcess) { // CLinkEventToProcessSound: the camera dives, or comes out of the water
+    const int source = parameters.Integer("fnc") - 1; // CEventValue: M1 to M5 of the calculator instead of `V`
+    const bool isCalculated = source >= 0 && source < 5;
+    const float volume = isCalculated ? m_calculator[static_cast<std::size_t>(source)] : static_cast<float>(parameters.Number("v"));
+    constexpr std::size_t kKinds = 6;
+    for (std::size_t i = 0; i < kKinds; ++i)
+      if ((parameters.Bits("c") >> i & 1) != 0)
+        m_output->SetSoundCategory(i, volume);
+    return;
+  }
+  if (event.kind == EventKind::Lightning) {
+    if (const std::size_t from = FindSource(self, event, target, 0); from != kNone)
+      m_output->Lighten(from, target, event);
+    return;
+  }
   if (event.kind == EventKind::PlaySound)
     return m_output->PlaySound(target, event);
   if (event.kind == EventKind::ScreenFlash)
@@ -1069,10 +1265,19 @@ void LevelLinks::Apply(std::size_t self, const LinkEvent& event, std::size_t tar
     return parameters.Integer("a") == 0 ? m_output->EndFollowing(target) : void();
   if (event.kind == EventKind::SpawnActor)
     return Spawn(self, event, target);
+  if (event.kind == EventKind::SpawnOnReload)
+    return LeaveBehind(target);
   if (event.kind == EventKind::History)
     return ChangeHistory(target, parameters);
   if (target == m_vexx.object && event.kind == EventKind::ChangeMode)
     return m_output->ChangeVexx(parameters.Text("new"));
+  if (event.kind == EventKind::Camera) { // SetMicrophoneActor in JinxedCamera.cpp
+    constexpr std::uint32_t kHearFrom = 0x1000, kHearAsUsual = 0x2000;
+    if ((parameters.Bits("do") & kHearFrom) != 0)
+      m_hearsFrom = target;
+    else if ((parameters.Bits("do") & kHearAsUsual) != 0)
+      m_hearsFrom = kNone;
+  }
   if (IsForScene(event.kind) || ((event.kind == EventKind::Mesh || event.kind == EventKind::MorphExpression) && target == m_vexx.object))
     return m_output->Direct(target, event);
   if (target == m_vexx.object)
@@ -1179,6 +1384,16 @@ void LevelLinks::StartEffects(std::size_t self, const LinkEvent& event, std::uin
   }
 }
 
+void LevelLinks::SetSolid(std::size_t object, bool isSolid, Output& output) {
+  if (m_objects[object].state.isRemoved)
+    return;
+  Output* const before = std::exchange(m_output, &output);
+  State next = m_objects[object].state;
+  next.isSolid = isSolid;
+  ChangeState(object, next);
+  m_output = before;
+}
+
 void LevelLinks::ChangeState(std::size_t object, const State& next) {
   State& state = m_objects[object].state;
   const bool isDifferent = state.IsDrawn() != next.IsDrawn() || state.IsSolid() != next.IsSolid() || state.ShowsEffects() != next.ShowsEffects() ||
@@ -1217,6 +1432,7 @@ void LevelLinks::Reset(std::size_t object) {
     tilting->tilter.Stop();
   one.motions.clear();
   SetPlace(object);
+  one.slid = 0;
   if (one.follower.Path()) {
     one.follower.Reset();
     PlaceOnPath(object);
@@ -1363,7 +1579,8 @@ void LevelLinks::ChangeCounter(std::size_t object, const LinkParameters& paramet
 void LevelLinks::ChangeMode(std::size_t object, const LinkParameters& parameters) {
   State& state = m_objects[object].state;
   const std::string &old = parameters.Text("old"), &wanted = parameters.Text("new");
-  // The mode of what the object is fixed to (UseP) is not known, and an empty name would mean the usual mode.
+  // UseP gives Vexx the mode of what holds him, if he has one with the same name. Only the Sumos have such modes, "idle" and "flinch", and
+  // they have let him go by then. An empty name would mean the usual mode.
   if (parameters.Integer("usep") != 0 || parameters.Integer("spta") == 2 || (!old.empty() && !SameName(old, state.mode)))
     return;
   const auto& modes = m_level.objects[object].type->modes;
@@ -1532,7 +1749,11 @@ float LevelLinks::GetChannel(std::size_t object, int channel) const {
   if (channel >= kScaleX && channel <= kScale)
     return state.scale[at(kScaleX) % 3] / FullSize(object)[at(kScaleX) % 3];
   if (channel >= kSpeedX && channel < kSpeedX + 3)
-    return state.speed[at(kSpeedX)];
+    return object == m_vexx.object ? m_order.worldSpeed[at(kSpeedX)].value_or(m_vexx.velocity[at(kSpeedX)]) : state.speed[at(kSpeedX)];
+  if (channel >= kVolume && channel < kPitch + 2)
+    return m_output ? m_output->SoundValue(object, (channel - kVolume) % 2 + 1, channel >= kPitch) : 0;
+  if (channel == kSpeed)
+    return SpeedOf(object);
   if (channel == kAnimationSpeed)
     return state.animationSpeed;
   return channel == kOpacity ? state.opacity : 0; // also the local ones, as in the original
@@ -1575,6 +1796,23 @@ void LevelLinks::SetChannel(std::size_t object, int channel, float value) {
   } else if (object == m_vexx.object && channel >= kLocalSpeedX && channel < kLocalSpeedX + 3) {
     m_order.speed[at(kLocalSpeedX)] = value;
     return;
+  } else if (object == m_vexx.object && channel >= kSpeedX && channel < kSpeedX + 3) {
+    m_order.worldSpeed[at(kSpeedX)] = value;
+    return;
+  } else if (channel >= kVolume && channel < kPitch + 2) {
+    if (m_output)
+      m_output->SetSound(object, (channel - kVolume) % 2 + 1, channel >= kPitch, value);
+    return;
+  } else if (channel == kSpeed) { // the direction stays
+    const float now = SpeedOf(object), part = now > 0 ? value / now : 0;
+    if (object != m_vexx.object) {
+      state.speed = state.speed * part;
+      return Work(object);
+    }
+    const Matrix axes = PlaceObject({}, state.degrees, {1, 1, 1});
+    for (std::size_t i = 0; i < 3; ++i)
+      m_order.speed[i] = Dot(m_vexx.velocity * part, ColumnOf(axes, i));
+    return;
   } else if (object == m_vexx.object && channel == kHealth) {
     m_order.health = value;
     return;
@@ -1584,7 +1822,7 @@ void LevelLinks::SetChannel(std::size_t object, int channel, float value) {
   } else if (channel == kOpacity && object == m_vexx.object) {
     state.opacity = std::clamp(value, 0.0f, 1.0f);
     return;
-  } else if (channel >= kSpeedX && channel < kLocalSpeedX + 3 && m_level.objects[object].isSpare) {
+  } else if (channel >= kSpeedX && channel < kLocalSpeedX + 3 && (m_level.objects[object].isSpare || m_level.objects[object].type->flyRadius > 0 || m_objects[object].slidePath)) {
     if (channel < kLocalSpeedX) {
       state.speed[at(kSpeedX)] = value;
     } else {

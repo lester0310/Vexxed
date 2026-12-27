@@ -281,6 +281,7 @@ void Creature::RollOn(const SolidWorld& world) {
     position[1] -= hit->fraction * (lift + down) - lift - kSkin;
     velocity = {};
     onGround = true;
+    groundTypes = hit->types;
     m_fallTime = 0;
   } else {
     position[1] += velocity[1] * kStep;

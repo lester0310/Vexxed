@@ -22,6 +22,8 @@ Vector Inside(const Matrix& place, const Vector& point) {
   return out;
 }
 
+} // namespace
+
 // COctreeCollisionPart::ContainsPoint: between a surface above, seen from above, and one below, seen from below
 bool IsInMesh(const CollisionMesh& mesh, const Vector& point) {
   if (mesh.nodes.empty())
@@ -35,8 +37,6 @@ bool IsInMesh(const CollisionMesh& mesh, const Vector& point) {
   return FindHit(mesh, {point[0], top, point[2]}, {0, point[1] - top, 0}, 0) &&
          FindHit(mesh, {point[0], bottom, point[2]}, {0, point[1] - bottom, 0}, 0);
 }
-
-} // namespace
 
 void Water::Move(std::size_t moved, const Matrix& to) {
   if (object == moved)

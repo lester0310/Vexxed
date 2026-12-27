@@ -84,6 +84,8 @@ of its model, which the original draws only into the depth of the picture. The t
 from the object to which they point (`Finger`), `xfov` and `yfov` degrees wide. The port does the same in `src/video/live_picture.cpp`, only up to
 60 m away. Cameras look along their own -z, and Vexx along +z.
 
+After he has gone through, the camera needs 0.9 s to come to a place 0.8 m in front of the rift and 0.7 m beside its middle, and then follows him as usual.
+
 A rift can only be looked through from its front. Where Vexx begins in front of one, the camera has no room but behind its surface, and sees him through it.
 
 ## 5. Where it is
