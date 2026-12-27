@@ -978,7 +978,7 @@ void ParticleWorld::AddQuad(const Live& live, const Kind& kind, const Matrix& ba
   const Matrix matrix = Aligned(live, kind, base);
   const auto corner = [&](float x, float y) { return Transform(matrix, {c * x - s * y, c * y + s * x, 0}); };
   Quad quad{{corner(left, bottom), corner(left + width, bottom), corner(left + width, bottom + height), corner(left, bottom + height)},
-            color, 0, 0, 1, 1, 0, settings.blend, settings.drawOrder, distance};
+            color, 0, 0, 1, 1, 0, settings.blend, settings.drawOrder, distance, settings.postEffect};
   const int side = std::max(settings.sheetSide, 1);
   const int picture = std::max(live.shownPicture, 0);
   const int cell = picture % (side * side);
@@ -1014,7 +1014,7 @@ const std::vector<ParticleWorld::Quad>& ParticleWorld::Quads() {
   }
   std::stable_sort(m_quads.begin(), m_quads.end(), [](const Quad& a, const Quad& b) {
     const auto far = [](const Quad& quad) { return quad.order == Particle::DrawOrder::Sorted ? -quad.distance : 0; };
-    return std::tuple(a.order, far(a), a.picture, a.blend) < std::tuple(b.order, far(b), b.picture, b.blend);
+    return std::tuple(a.bends, a.order, far(a), a.picture, a.blend) < std::tuple(b.bends, b.order, far(b), b.picture, b.blend);
   });
   return m_quads;
 }

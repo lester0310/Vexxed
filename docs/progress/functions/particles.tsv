@@ -609,7 +609,7 @@ partly	980	CParticleContainer::SpawnParticle	SpawnParticle__18CParticleContainer
 replaced	44	CParticleContainer::CParticleContainer	__ct__18CParticleContainerFP6CLevel	the console memory limit; the port keeps standard lists
 ported	148	CParticleContainer::Update	CParticleContainer::Update	src/video/particle_effects.cpp
 ported	224	CParticleContainer::SpawnParticle	SpawnParticle__18CParticleContainerFPCvPCcRC7vector3	src/video/particle_effects.cpp
-missing	124	CParticleContainer::Shimmer	Shimmer__18CParticleContainerFv	hot air: 17 particles bend the picture behind them
+replaced	124	CParticleContainer::Shimmer	Shimmer__18CParticleContainerFv	src/particles/hot_air.cpp, drawn by src/video/particle_effects.cpp DrawHotAir
 # ParticleFormulaHandler.cpp
 partly	264	CParticleFormulaHandler::GetFunctionAddress	GetFunctionAddress__23CParticleFormulaHandlerFPCc	the original leaves out about 12 formulas that are not in its table; the port evaluates them
 ported	2080	CParticleFormulaHandler::Evaluate	Evaluate__23CParticleFormulaHandlerFPCcPi	src/particles/formula.cpp

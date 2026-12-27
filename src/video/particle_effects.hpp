@@ -2,6 +2,7 @@
 #pragma once
 
 #include "files/texture.hpp"
+#include "particles/hot_air.hpp"
 #include "particles/particle_library.hpp"
 #include "particles/particle_world.hpp"
 #include "video/material.hpp"
@@ -11,7 +12,9 @@
 
 #include <array>
 #include <functional>
+#include <map>
 #include <optional>
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -47,10 +50,13 @@ public:
 
 private:
   void DrawTrails(const Mtx view, bool everything);
+  void DrawModels(const Mtx view, float seconds, bool everything);
+  void DrawHotAir(std::span<const ParticleWorld::Quad> quads, const Mtx view);
 
   ParticleLibrary m_library;
   ParticleWorld m_world{m_library};
   std::vector<Texture> m_pictures; // as in the library
+  std::map<std::uint32_t, ReadablePicture> m_readable; // of those that bend the picture
   std::vector<PlacedModel> m_models;
   Texture m_white = WhiteTexture();
 

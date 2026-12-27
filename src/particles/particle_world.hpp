@@ -40,6 +40,7 @@ public:
     Particle::Blend blend;
     Particle::DrawOrder order;
     float distance; // of the camera
+    bool bends = false; // it bends the picture behind it, see hot_air.hpp. These come last.
   };
   // A piece of a trail
   struct TrailQuad {

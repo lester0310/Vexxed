@@ -45,14 +45,14 @@ read a second time, and all were right. That is a small sample, so expect some w
 | [Links: what reacts to what](progress/functions/links.tsv) | 488 | 22 | 4 |  | 180 |
 | [Collision](progress/functions/collision.tsv) | 59 | 7 |  |  | 107 |
 | [Animation and faces](progress/functions/animation.tsv) | 43 | 3 |  | 1 | 66 |
-| [Particles and trails](progress/functions/particles.tsv) | 438 | 14 | 1 |  | 300 |
+| [Particles and trails](progress/functions/particles.tsv) | 438 | 14 |  |  | 301 |
 | [Sound](progress/functions/sound.tsv) | 58 | 20 | 1 |  | 146 |
 | [Menus, display and saving](progress/functions/menus.tsv) | 128 | 6 | 2 |  | 346 |
 | [Movies](progress/functions/movies.tsv) | 4 |  | 2 | 10 | 32 |
 | [Reading the game's files](progress/functions/files.tsv) |  |  |  |  | 184 |
-| [Drawing](progress/functions/drawing.tsv) | 229 | 37 | 8 |  | 633 |
+| [Drawing](progress/functions/drawing.tsv) | 229 | 37 | 1 |  | 640 |
 | [Levels, objects and machines](progress/functions/levels.tsv) | 557 | 152 |  |  | 684 |
-| **All 10,715 functions** | 3648 | 360 | 28 | 17 | 6662 |
+| **All 10,715 functions** | 3648 | 360 | 20 | 17 | 6670 |
 
 ### Vexx
 
@@ -161,7 +161,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 | `ParticleSystem.cpp` | 5 | 1 |  |  | 20 |
 | `SwooshSystem.cpp` | 23 | 1 |  |  | 5 |
 | `simple_particle.cpp` | 3 | 1 |  |  |  |
-| `ParticleContainer.cpp` | 3 | 1 | 1 |  | 4 |
+| `ParticleContainer.cpp` | 3 | 1 |  |  | 5 |
 | `SpringManager.cpp` | 9 | 1 |  |  | 1 |
 | `EmitSimple.cpp` | 5 | 1 |  |  | 7 |
 | `ParticleFormulaHandler.cpp` | 4 | 1 |  |  |  |
@@ -204,19 +204,17 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 ### Drawing
 
-49 of 60 files are finished.
+51 of 60 files are finished.
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
 | `Portal.cpp` | 12 | 19 |  |  | 40 |
 | `render_stage.cpp` | 2 | 1 |  |  |  |
 | `DynamicMeshBase.cpp` | 25 | 6 |  |  | 16 |
-| `ShimmerEffectPS2.cpp` |  |  | 5 |  | 1 |
 | `static_mesh_resource.cpp` | 7 | 2 |  |  | 22 |
 | `MaterialManager.cpp` | 13 | 2 |  |  | 55 |
 | `GC_MaterialManager.cpp` | 7 | 2 | 1 |  | 13 |
 | `Material.cpp` |  | 2 |  |  | 6 |
-| `ShimmerEffect.cpp` |  |  | 2 |  | 1 |
 | `Layer2.cpp` | 7 | 2 |  |  | 35 |
 | `portal_renderer.cpp` | 3 | 1 |  |  | 10 |
 

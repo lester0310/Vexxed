@@ -773,16 +773,16 @@ small	4	CShadowManager::GarnerZBounds	GarnerZBounds__14CShadowManagerFP6CActor
 small	32	CShadowManager::BeginRenderMode	BeginRenderMode__14CShadowManagerFv	
 ported	40	CShadowManager::SetShadowLightSourcePosition	SetShadowLightSourcePosition__14CShadowManagerF7vector3	src/game/shadows.cpp
 # ShimmerEffect.cpp
-missing	372	CShimmerEffect::CShimmerEffect	__ct__14CShimmerEffectFP6CLevelP8x_bitmap	hot air: particles with `postEffect` (17) bend the picture behind them; port draws usual particles
+replaced	372	CShimmerEffect::CShimmerEffect	__ct__14CShimmerEffectFP6CLevelP8x_bitmap	src/particles/hot_air.cpp, drawn by src/video/particle_effects.cpp DrawHotAir
 generated	192	CShimmerEffect::~CShimmerEffect	__dt__14CShimmerEffectFv	
-missing	120	CShimmerEffect::PreRender	PreRender__14CShimmerEffectFv	hot air: particles with `postEffect` (17) bend the picture behind them; port draws usual particles
+replaced	120	CShimmerEffect::PreRender	PreRender__14CShimmerEffectFv	src/particles/hot_air.cpp, drawn by src/video/particle_effects.cpp DrawHotAir
 # ShimmerEffectPS2.cpp
-missing	2120	CShimmerEffectPS2::PostRender	PostRender__17CShimmerEffectPS2Fv	hot air: particles with `postEffect` (17) bend the picture behind them; port draws usual particles
-missing	2100	CShimmerEffectPS2::PostRenderAfterOverlays	PostRenderAfterOverlays__17CShimmerEffectPS2Fv	hot air: particles with `postEffect` (17) bend the picture behind them; port draws usual particles
-missing	64	CShimmerEffect::Alloc	Alloc__14CShimmerEffectFP6CLevelP8x_bitmap	hot air: particles with `postEffect` (17) bend the picture behind them; port draws usual particles
-missing	128	CShimmerEffectPS2::CShimmerEffectPS2	__ct__17CShimmerEffectPS2FP6CLevelP8x_bitmap	hot air: particles with `postEffect` (17) bend the picture behind them; port draws usual particles
+replaced	2120	CShimmerEffectPS2::PostRender	PostRender__17CShimmerEffectPS2Fv	src/particles/hot_air.cpp, drawn by src/video/particle_effects.cpp DrawHotAir
+replaced	2100	CShimmerEffectPS2::PostRenderAfterOverlays	PostRenderAfterOverlays__17CShimmerEffectPS2Fv	src/particles/hot_air.cpp, drawn by src/video/particle_effects.cpp DrawHotAir
+replaced	64	CShimmerEffect::Alloc	Alloc__14CShimmerEffectFP6CLevelP8x_bitmap	src/particles/hot_air.cpp, drawn by src/video/particle_effects.cpp DrawHotAir
+replaced	128	CShimmerEffectPS2::CShimmerEffectPS2	__ct__17CShimmerEffectPS2FP6CLevelP8x_bitmap	src/particles/hot_air.cpp, drawn by src/video/particle_effects.cpp DrawHotAir
 generated	136	CShimmerEffectPS2::~CShimmerEffectPS2	__dt__17CShimmerEffectPS2Fv	
-missing	44	CShimmerEffectPS2::PreRender	PreRender__17CShimmerEffectPS2Fv	hot air: particles with `postEffect` (17) bend the picture behind them; port draws usual particles
+replaced	44	CShimmerEffectPS2::PreRender	PreRender__17CShimmerEffectPS2Fv	src/particles/hot_air.cpp, drawn by src/video/particle_effects.cpp DrawHotAir
 # SkyBackdrops.cpp
 unneeded	68	CAsteroidBelt::CAsteroidBelt	__ct__13CAsteroidBeltFPCcPCcPCc	no file of the game uses it (all text files of all archives searched)
 unneeded	36	CAsteroidBelt::Initialize	Initialize__13CAsteroidBeltFv	no file of the game uses it (all text files of all archives searched)
