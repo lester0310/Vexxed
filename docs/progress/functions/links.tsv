@@ -432,7 +432,7 @@ ported	292	CActorGroupLinkEvent::Apply	Apply__20CActorGroupLinkEventCFP6CActorP6
 partly	1008	CLinkEventToChangeController::Apply	Apply__28CLinkEventToChangeControllerCFP6CActorP6CActorP6CActor	level_menus.cpp: one player; TAct 6 and 8 do nothing (5 uses each, only in the menus for a new and a loaded game)
 ported	1360	CFocusLinkEvent::Apply	Apply__15CFocusLinkEventCFP6CActorP6CActorP6CActor	src/game/level_menus.cpp
 ported	316	CLinkEventToMove::Apply	Apply__16CLinkEventToMoveCFP6CActorP6CActorP6CActor	level_machines.cpp StartMotion
-partly	1636	CVelocityLinkEvent::Apply	Apply__18CVelocityLinkEventCFP6CActorP6CActorP6CActor	creature_things.cpp Throw: only what a creature holds flies to Vexx; the event is missing (2 uses: Jelly_Spoon, Cylinder in igloo_inside)
+partly	1636	CVelocityLinkEvent::Apply	Apply__18CVelocityLinkEventCFP6CActorP6CActorP6CActor	level_machines.cpp StartFlight, creature_things.cpp Throw: only arcs of a given time (kind 1), which are all that the levels use; in igloo_inside_bak the swimming power that comes at the same moment stops Vexx again
 unneeded	276	CLinkEventToChangeFog::Apply	Apply__21CLinkEventToChangeFogCFP6CActorP6CActorP6CActor	no level uses it (docs/notes/links.md)
 ported	372	CLinkEventToProcessSound::Apply	Apply__24CLinkEventToProcessSoundCFP6CActorP6CActorP6CActor	game/level_links.cpp Happen; audio/mixer.cpp SetLevelVolume; main.cpp SetVolumes for the options
 ported	348	CLinkEventToChangeKeySequence::Apply	Apply__29CLinkEventToChangeKeySequenceCFP6CActorP6CActorP6CActor	src/game/key_lock.cpp

@@ -166,6 +166,10 @@ public:
     virtual void PlayMovie(std::size_t, const std::string& /*name*/, float /*volume*/) {}
     virtual void UseMemoryCard(std::size_t, const LinkEvent&) {}
     // Puts Vexx somewhere: after a fall, or through a door. `degrees` as for objects: 0 looks towards smaller z.
+    struct Flight {
+      Vector to{};
+      float seconds = 0;
+    };
     struct VexxOrder {
       std::optional<Vector> position; // of his middle
       std::optional<float> degrees;
@@ -176,8 +180,9 @@ public:
       Vector carry{};                            // it moves him along, but is not his own speed: a conveyor belt
       std::optional<Vector> knock;               // throws him on his back with this speed
       std::optional<float> health;               // 0 kills him
+      std::optional<Flight> flight;              // he flies in an arc to a place
       float lockTime = 0;                        // seconds in which he cannot steer in the air
-      bool IsEmpty() const { return !position && !degrees && !speed[0] && !speed[1] && !speed[2] && !worldSpeed[0] && !worldSpeed[1] && !worldSpeed[2] && !isHeld && !health && push == Vector{} && carry == Vector{} && !knock && lockTime == 0; }
+      bool IsEmpty() const { return !position && !degrees && !speed[0] && !speed[1] && !speed[2] && !worldSpeed[0] && !worldSpeed[1] && !worldSpeed[2] && !isHeld && !health && push == Vector{} && carry == Vector{} && !knock && !flight && lockTime == 0; }
     };
     virtual void OrderVexx(const VexxOrder&) {}
     // For scenes: the events "Camera", "jmsg" (a text) and "jhud" (bars above and below the picture)
@@ -341,6 +346,7 @@ private:
     Vector wanted{};       // SpeedUp: the speed that it gets first,
     float untilWanted = 0; // and when
     bool isStopped = false; // by what it hits
+    float gravity = 0;      // it flies in an arc: the event "Vel."
   };
   struct Object {
     explicit Object(LinkRunner links) : runner(std::move(links)) {}
@@ -525,6 +531,8 @@ private:
   std::optional<MachineFormula::Input> ReadInput(std::size_t object, const Drive& drive, int channel) const;
   void WriteOutput(const Drive& drive, float value);
   void StartMotion(std::size_t self, const LinkEvent& event, std::size_t source, std::size_t target);
+  void StartFlight(std::size_t self, const LinkEvent& event, std::size_t source, std::size_t target);
+  std::size_t SelectObject(int which, std::size_t self, std::size_t source, std::size_t target) const;
   Vector FindEnd(const Motion& motion) const; // the point where it moves or looks
   bool AdvanceMotion(std::size_t object, Motion& motion, float seconds); // false: it is over
   Vector PositionOf(std::size_t object) const;

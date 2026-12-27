@@ -63,6 +63,7 @@ bool LevelLinks::Handles(std::size_t self, const LinkEvent& event, std::size_t t
     case EventKind::MachineConnect:
     case EventKind::Move:
     case EventKind::Turn:
+    case EventKind::Velocity:
       break;
     default:
       return false;
@@ -76,6 +77,8 @@ bool LevelLinks::Handles(std::size_t self, const LinkEvent& event, std::size_t t
     return true;
   if (event.kind == EventKind::Move || event.kind == EventKind::Turn)
     StartMotion(self, event, source, target);
+  else if (event.kind == EventKind::Velocity)
+    StartFlight(self, event, source, target);
   else if (event.kind == EventKind::MachineConnect && target == m_vexx.object && event.parameters.Integer("a") == 4) {
     Attach(source, target, event.parameters); // the source to him
   } else if (target == m_vexx.object || m_objects[source].state.isRemoved || (source == m_vexx.object && event.kind == EventKind::MachineConnect))
@@ -434,12 +437,59 @@ void LevelLinks::FollowPoints(Output& output) {
 Vector LevelLinks::PositionOf(std::size_t object) const { return object == m_vexx.object ? m_vexx.middle : m_objects[object].state.position; }
 
 // CLinkEventToMove::Apply and CLinkEventToTurn::Apply
+std::size_t LevelLinks::SelectObject(int which, std::size_t self, std::size_t source, std::size_t target) const { // SelectActor
+  const auto fingerOf = [&](std::size_t object) { return object == kNone ? kNone : m_objects[object].finger; };
+  switch (which) {
+  case 1: return source;
+  case 2: return target;
+  case 3: return self;
+  case 4: return fingerOf(source);
+  case 5: return fingerOf(target);
+  case 6: return m_vexx.object;
+  default: return kNone;
+  }
+}
+
+// CVelocityLinkEvent. The game only uses it for arcs of a given time.
+void LevelLinks::StartFlight(std::size_t self, const LinkEvent& event, std::size_t source, std::size_t target) {
+  constexpr int kArc = 1;
+  constexpr float kUsualGravity = 9.8f;
+  const LinkParameters& parameters = event.parameters;
+  const std::size_t object = SelectObject(parameters.Integer("ac") + 1, self, source, target);
+  Motion motion;
+  motion.duration = ReadFloat(parameters, "t");
+  if (object == kNone || m_objects[object].state.isRemoved || parameters.Integer("p") != kArc || motion.duration <= 0)
+    return;
+  motion.target = SelectObject(parameters.Integer("to"), self, source, target);
+  motion.offset = {ReadFloat(parameters, "x"), ReadFloat(parameters, "y"), ReadFloat(parameters, "z")};
+  motion.isLocal = true;
+  const bool hasPlace = parameters.Integer("ok") == 0;
+  if (hasPlace)
+    motion.target = kNone;
+  else if (motion.target == kNone)
+    return;
+  motion.end = FindEnd(motion);
+  if (object == m_vexx.object) {
+    m_order.flight = {motion.end, motion.duration};
+    return;
+  }
+  State& state = m_objects[object].state;
+  motion.gravity = kUsualGravity * m_level.objects[object].type->gravity;
+  if (motion.gravity <= 0)
+    return;
+  motion.start = state.position;
+  if ((parameters.Bits("f") & 1) != 0)
+    state.degrees[1] = HeadingTo(state.position, motion.end);
+  state.speed = {};
+  auto& motions = m_objects[object].motions;
+  std::erase_if(motions, [](const Motion& old) { return !old.isTurn; });
+  motions.push_back(motion);
+  Work(object);
+}
+
 void LevelLinks::StartMotion(std::size_t self, const LinkEvent& event, std::size_t source, std::size_t target) {
   const LinkParameters& parameters = event.parameters;
-  const auto find = [&](int who) { // SelectActor
-    const auto fingerOf = [&](std::size_t object) { return object == kNone ? kNone : m_objects[object].finger; };
-    return who == 1 ? source : who == 2 ? target : who == 3 ? self : who == 4 ? fingerOf(source) : who == 5 ? fingerOf(target) : who == 6 ? m_vexx.object : kNone;
-  };
+  const auto find = [&](int who) { return SelectObject(who, self, source, target); };
   const std::size_t object = find(parameters.Integer("m") + 1);
   const int kind = parameters.Integer("k");
   if (object == kNone || m_objects[object].state.isRemoved || kind < 0 || kind > 3)
@@ -551,6 +601,7 @@ bool LevelLinks::AdvanceMotion(std::size_t object, Motion& motion, float seconds
   } else {
     state.position = follows ? state.position + way * (seconds / (seconds + left))
                              : motion.start + (motion.end - motion.start) * (motion.time / motion.duration);
+    state.position[1] += motion.gravity / 2 * motion.time * left;
   }
   if (motion.isStopped && !speedsUp && m_level.objects[object].type->hitRadius > 0)
     return HitOnTheWay(object, before) && !isOver;

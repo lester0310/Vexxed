@@ -345,7 +345,21 @@ static void TestMoveToFinger() {
   CHECK(Near(calls->Get(1).position, {0, 0, 0}) && Near(calls->Get(2).position, {1, 0, 0}));
 }
 
+// The event "Vel.": it flies in an arc, and is at the place after the given time.
+static void TestFlight() {
+  Scene scene;
+  auto type = std::make_shared<LinkedLevel::Type>(*scene.level.objects[0].type);
+  type->gravity = 1;
+  scene.level.objects[0].type = type;
+  scene.Add({1, 2, 0}, {AtStart({Event("Vel.", {Value("ac", 2), Value("to", 0), Value("p", 1), Value("t", 2), Value("x", 5), Value("y", 2), Value("z", 4)})})});
+  scene.Step(60);
+  CHECK(Near(scene.Get(1).position, {3, 2 + 9.8f / 2, 2}, 0.2f));
+  scene.Step(90);
+  CHECK(Near(scene.Get(1).position, {5, 2, 4}) && scene.links->CountActive() == 0);
+}
+
 int main() {
+  TestFlight();
   TestMoveToFinger();
   TestPath();
   TestReading();

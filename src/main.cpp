@@ -1120,6 +1120,10 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
           play.Knock(scene.vexx->settings, play.Get().position - *order.knock, order.knock);
         else if (order.push != vexxed::Vector{})
           play.Throw(order.push);
+        if (order.flight) {
+          const float gravity = vexxed::vexx_body::kGravity * scene.vexx->settings.gravity;
+          play.Throw(vexxed::SpeedToReach(order.flight->to - play.Get().position, order.flight->seconds, gravity) - play.Get().velocity);
+        }
         if (order.carry != vexxed::Vector{})
           play.Push(order.carry);
         if (order.lockTime > 0)

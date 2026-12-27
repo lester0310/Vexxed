@@ -1124,7 +1124,7 @@ void LevelLinks::Happen(std::size_t self, const LinkEvent& event, std::uint32_t 
     return PushAround(self, event.parameters);
   if (event.kind == EventKind::ScreenShake || event.kind == EventKind::TimeWarp || event.kind == EventKind::Rumble || event.kind == EventKind::RumbleActivate)
     return m_output->Direct(self, event);
-  if (event.kind == EventKind::Velocity)
+  if (event.kind == EventKind::Velocity && m_level.objects[self].type->creature) // it throws what it holds
     return m_output->Throw(self, event);
   for (const std::size_t target : FindTargets(event.target, event.id, event.targetName, self, other))
     if (!m_objects[target].state.isRemoved && !HandlesMenu(event, target) && !Handles(self, event, target, other))
