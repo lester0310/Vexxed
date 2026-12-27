@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Vexxed
+Comment=Native PC port of Vexx (2003)
+Exec=vexxed
+Icon=vexxed
+Terminal=false
+Categories=Game;ActionGame;

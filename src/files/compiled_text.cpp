@@ -89,6 +89,14 @@ bool ReadParts(const std::uint8_t* at, const std::uint8_t* end, int level, std::
     case 11:
       part.text.assign(at, std::find(at, next, 0));
       break;
+    case 12: // each text has its length in front, in two bytes, and a 0 behind
+      while (at != next) {
+        if (next - at < 3 || next - at < 3 + Big16(at))
+          return false;
+        part.texts.emplace_back(at + 2, at + 2 + Big16(at));
+        at += 3 + Big16(at);
+      }
+      break;
     default:
       break;
     }

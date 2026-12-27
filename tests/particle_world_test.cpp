@@ -37,6 +37,7 @@ struct Settings {
   int frames = 1, sheet = 1;
   bool simple = false;
   std::string links; // the parts LINK
+  bool addSourceVelocity = false;
 };
 
 static std::string Write(const Settings& s) {
@@ -49,7 +50,7 @@ static std::string Write(const Settings& s) {
   out += Text(s.velocity) + Text(Vector{}) + "-1.0, " + Text(s.acceleration) + Text(s.turn);
   for (int i = 0; i < 4; ++i)
     out += Text(Vector{});
-  out += "-1.0, " + Text(false) + "\"\" " + quoted(s.x) + quoted(s.y) + "\"\" \"\" \"\" \"\" \"\" \"\" \"\" " + quoted(s.alpha) + Text(false) + "\"\" ";
+  out += "-1.0, " + Text(s.addSourceVelocity) + "\"\" " + quoted(s.x) + quoted(s.y) + "\"\" \"\" \"\" \"\" \"\" \"\" \"\" " + quoted(s.alpha) + Text(false) + "\"\" ";
   out += "0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, " + Text(false) + Text(Vector{1, 1, 1}) + Text(Vector{}) + Text(Vector{}) + Text(Vector{}) + "0.0, \"\" ";
   out += Text(s.fadeOut) + Text(s.fadeIn) + Text(false) + Text(s.gravity) + "0.0,\n*LINKS = \n{\n" + s.links + "}\n*LINKSEND = \"\"\n\"\" \"\" \"\" ";
   out += quoted(s.pick) + "\"LINEAR\" \"NONE\" 0.0, 0.0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, " + quoted(s.order);
@@ -333,6 +334,32 @@ static void TestFollowing() {
   CHECK(Near(high, 5) && Near(sum, 5));
 }
 
+// What follows something moves with it. It must not take its speed as well, or it flies away.
+static void TestSpeedOfFollowing() {
+  Stage stage;
+  stage.Add("moving.parx", Write(Settings{.lifetime = 5, .physics = true, .velocity = {1, 0, 0}}));
+  for (const bool follows : {true, false})
+    stage.Add(follows ? "with.parx" : "without.parx", Write(Settings{.follows = follows, .physics = true, .addSourceVelocity = true}));
+  stage.Add("both.eff", "*EFFECT = \n{\n3,\n" + Item("moving", "") + Item("with", "", {0, 1, 0}) + Item("without", "", {0, 2, 0}) + "0.0\n}\n");
+  const auto handle = stage.Start("both.eff");
+  stage.Run(2);
+  CHECK(stage.world.Quads().size() == 3);
+  for (std::size_t i = 0; i < stage.world.Quads().size(); ++i)
+    CHECK(Near(stage.Middle(i)[0], 2));
+  // Ending waits for the particles of an emitter, and these have no lifetime. Removing does not wait; an object that changes its mode needs that.
+  stage.Add("base.parx", Write(Settings{.waits = true, .invisible = true}));
+  stage.Add("one.emi", Write(EmitterSettings{.total = 1, .emits = "with"}));
+  stage.Add("endless.eff", "*EFFECT = \n{\n1,\n" + Item("base", "one") + "0.0\n}\n");
+  const auto endless = stage.Start("endless.eff");
+  stage.Run(0.1f);
+  stage.world.End(endless);
+  stage.Run(1);
+  CHECK(stage.world.Exists(endless));
+  stage.world.Remove(endless);
+  stage.world.Remove(endless); // nothing happens
+  CHECK(!stage.world.Exists(endless) && stage.world.Exists(handle) && stage.world.Count() == 3);
+}
+
 // A trail between a hand and another point of it is only as wide as the hand.
 static void TestPointOfTrail() {
   Stage stage;
@@ -576,6 +603,7 @@ int main() {
   TestPictures();
   TestEmitter();
   TestFollowing();
+  TestSpeedOfFollowing();
   TestPointOfTrail();
   TestOrder();
   TestShapes();

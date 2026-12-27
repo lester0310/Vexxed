@@ -680,9 +680,12 @@ void ParticleWorld::StartPhysics(Live& live, const Kind& kind) {
   live.velocity = Rotate(live.local, live.velocity);
   live.acceleration = Rotate(live.local, settings.acceleration);
   live.turn = live.turn + Angles(live.local);
-  if (settings.addSourceVelocity && live.parent != kNone && m_library->Kinds()[m_live[live.parent].kind].settings.physics)
+  // What follows something moves with it already (IsHeld in Particle.cpp).
+  if (!settings.addSourceVelocity || live.follows)
+    return;
+  if (live.parent != kNone && m_library->Kinds()[m_live[live.parent].kind].settings.physics)
     live.velocity = live.velocity + m_live[live.parent].velocity;
-  if (settings.addSourceVelocity && live.parent == kNone && m_surroundings && live.owner != kNobody)
+  if (live.parent == kNone && m_surroundings && live.owner != kNobody)
     live.velocity = live.velocity + m_surroundings->VelocityOf(live.owner);
 }
 
@@ -699,7 +702,7 @@ void ParticleWorld::Physics(std::size_t index) {
     force = force - live.velocity * (settings.drag / live.mass);
   Vector way = live.velocity * step + force * (step * step / 2);
   live.velocity = live.velocity + force * step;
-  if (live.hasLinks) {
+  if (live.hasLinks && !live.follows) { // SetNewPhyPos: what follows something hits nothing
     Collide(index, way);
     if (!live.alive || live.ending)
       return;

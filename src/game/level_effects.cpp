@@ -309,6 +309,11 @@ private:
     out.ground = Real(ReadNumber(*actor, "grnd_y", 0));
     if (const TextPart* modes = actor->Find("modes"))
       ReadModes(*modes, out.modes);
+    // ParseUserModes: what an object without a class of its own can do. Most of these modes have no animation.
+    if (const TextPart* modes = actor->Find("usermodes"); modes && !out.creature)
+      for (const std::string& mode : modes->texts)
+        if (std::none_of(out.modes.begin(), out.modes.end(), [&](const auto& one) { return SameName(one.name, mode); }))
+          out.modes.push_back({mode, {}});
     type.scale = out.scale = ReadVector(*actor, "scale", type.scale);
     if (const TextPart* bounds = actor->Find("actor_mesh_bounds"); bounds && bounds->numbers.size() >= 6)
       for (std::size_t i = 0; i < 3; ++i) {

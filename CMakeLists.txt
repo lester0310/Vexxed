@@ -86,18 +86,29 @@ elseif (NOT APPLE)
   target_link_libraries(vexxed_installer PRIVATE OpenSSL::Crypto)
 endif ()
 
+# The icon of the running game. The other icons of the Dock have round corners and a margin; those of Windows and Linux fill their square.
+if (APPLE)
+  set(app_icon "${CMAKE_CURRENT_SOURCE_DIR}/assets/icons/vexxed-macos.png")
+else ()
+  set(app_icon "${CMAKE_CURRENT_SOURCE_DIR}/assets/icons/vexxed-256.png")
+endif ()
 set(setup_art "${CMAKE_CURRENT_BINARY_DIR}/installer_art.cpp")
 add_custom_command(OUTPUT "${setup_art}"
-  COMMAND "${CMAKE_COMMAND}" "-Doutput=${setup_art}" -P "${CMAKE_CURRENT_SOURCE_DIR}/src/installer/embed.cmake"
-  DEPENDS src/installer/embed.cmake src/installer/gate.png src/installer/controls.png VERBATIM)
+  COMMAND "${CMAKE_COMMAND}" "-Doutput=${setup_art}" "-Dicon=${app_icon}" -P "${CMAKE_CURRENT_SOURCE_DIR}/src/installer/embed.cmake"
+  DEPENDS src/installer/embed.cmake src/installer/gate.png src/installer/controls.png "${app_icon}" VERBATIM)
 
 # The game
 add_executable(vexxed src/main.cpp src/audio/sound_output.cpp src/input/camera_input.cpp src/menu/graphics_screen.cpp src/menu/hud.cpp src/menu/loading_screen.cpp src/menu/menu_screen.cpp src/menu/menus.cpp src/menu/stage.cpp src/movies/movie_screen.cpp src/video/camera.cpp src/video/character.cpp src/video/creature_things.cpp src/video/fog.cpp src/video/lights.cpp src/video/level_reactions.cpp src/video/material.cpp src/video/model.cpp src/video/shadow.cpp
   src/video/particle_effects.cpp src/video/picture.cpp src/video/picture_effects.cpp src/video/hit_looks.cpp src/video/live_picture.cpp src/video/rift.cpp src/video/screenshot.cpp src/video/text.cpp)
-target_sources(vexxed PRIVATE src/installer/screen.cpp "${setup_art}")
+target_sources(vexxed PRIVATE src/video/app_icon.cpp src/installer/screen.cpp "${setup_art}")
 vexxed_target(vexxed)
 target_compile_definitions(vexxed PRIVATE VEXXED_VERSION="${PROJECT_VERSION}")
 target_link_libraries(vexxed PRIVATE vexxed_installer vexxed_disc aurora::core aurora::gx aurora::main aurora::mtx aurora::pad aurora::vi)
+if (WIN32)
+  target_sources(vexxed PRIVATE assets/icons/vexxed.rc)
+elseif (APPLE)
+  set_target_properties(vexxed PROPERTIES MACOSX_BUNDLE_ICON_FILE "vexxed.icns")
+endif ()
 
 # Lists, checks and extracts the files of a disc image
 add_executable(vexxed-files src/tools/files_main.cpp)

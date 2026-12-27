@@ -57,15 +57,17 @@ static void TestCompiledText() {
       Part2(9, "e", {1, 0}), Part2(10, "f", Data(1.5f)), TextOf("g", "Hello"),
       Join({{0x05, 0}, Name("none")}),                      // without a size
       Join({{0x45, 0, 1}, Name("small"), {7}}),             // a size of 1 byte
-      Join({{0xE5, 0, 0, 0, 0, 1, 0, 9}, Name("big"), {8}}) // a size of 4 bytes, and a count
+      Join({{0xE5, 0, 0, 0, 0, 1, 0, 9}, Name("big"), {8}}), // a size of 4 bytes, and a count
+      Part2(12, "texts", Join({{0, 4}, Text("idle"), {0, 0, 6}, Text("active"), {0}}))
   }))});
   const auto parts = ParseCompiledText(good, error);
-  CHECK(parts && parts->size() == 1 && (*parts)[0].name == "group" && (*parts)[0].parts.size() == 10);
+  CHECK(parts && parts->size() == 1 && (*parts)[0].name == "group" && (*parts)[0].parts.size() == 11);
   if (parts && parts->size() == 1) {
     const TextPart& group = (*parts)[0];
     const auto number = [&](const char* name) { return group.Find(name) ? group.Find(name)->Number(99) : 98; };
     CHECK(number("a") == -1 && group.Find("a")->numbers.size() == 2 && number("b") == -2 && number("c") == -3);
     CHECK(number("d") == 200 && number("e") == 256 && number("f") == 1.5 && group.Find("g")->text == "Hello");
+    CHECK(group.Find("texts") && group.Find("texts")->texts == std::vector<std::string>({"idle", "active"}));
     CHECK(number("none") == 99 && number("small") == 7 && number("big") == 8 && !group.Find("other"));
   }
   CHECK(!ParseCompiledText({}, error) && !ParseCompiledText(Text("Actor = \"plain text\""), error));

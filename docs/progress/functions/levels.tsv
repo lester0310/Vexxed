@@ -539,7 +539,7 @@ generated	1040	CActorTypeInfo::~CActorTypeInfo	__dt__14CActorTypeInfoFv
 ported	524	CActorTypeInfo::SetupActor	SetupActor__14CActorTypeInfoCFP6CActor	game/level_effects.cpp, files/level.cpp
 ported	364	CActorTypeInfo::SetupProp	SetupProp__14CActorTypeInfoCFP5CProp	game/level_effects.cpp, files/level.cpp
 ported	628	CActorTypeInfo::ParseCollisionParts	ParseCollisionParts__14CActorTypeInfoFR15CTextFileParser	files/level.cpp ReadShapes and level_effects.cpp ReadBalls; no solid object has a cylinder
-unneeded	456	CActorTypeInfo::ParseUserModes	ParseUserModes__14CActorTypeInfoFR15CTextFileParser	names of modes for the level editor; the port finds modes by name
+ported	456	CActorTypeInfo::ParseUserModes	ParseUserModes__14CActorTypeInfoFR15CTextFileParser	game/level_effects.cpp ReadType, files/compiled_text.cpp
 replaced	260	CActorTypeInfo::RemoveReference	CActorTypeInfo::RemoveReference	counting who uses a type; std::shared_ptr
 replaced	216	CActorTypeInfo::LoadGeometry	LoadGeometry__14CActorTypeInfoFv	the port's own model loading
 ported	756	CActorTypeInfo::ParseVariables	CActorTypeInfo::ParseVariables	game/level_effects.cpp, files/level.cpp

@@ -598,10 +598,11 @@ void LevelReactions::EndEffects(std::size_t object) {
   });
 }
 
+// SetMode in Actor.cpp. Such an effect is gone at once: some, like the spirits of a shattersphere, would never end by themselves.
 void LevelReactions::SetMode(std::size_t object, const LinkedLevel::Mode& mode) {
   for (const Effect& effect : m_effects)
     if (effect.start.target == object && effect.start.endsWithMode)
-      m_scene.effects.World().End(effect.handle);
+      m_scene.effects.World().Remove(effect.handle);
   const std::size_t group = m_groupOf[object];
   if (group != kNone && m_groups[group].isCharacter && !mode.animation.empty())
     m_scene.setMode(m_groups[group].index, mode);

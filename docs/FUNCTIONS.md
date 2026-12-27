@@ -51,8 +51,8 @@ read a second time, and all were right. That is a small sample, so expect some w
 | [Movies](progress/functions/movies.tsv) | 4 |  |  |  | 44 |
 | [Reading the game's files](progress/functions/files.tsv) |  |  |  |  | 184 |
 | [Drawing](progress/functions/drawing.tsv) | 234 | 33 |  |  | 640 |
-| [Levels, objects and machines](progress/functions/levels.tsv) | 562 | 147 |  |  | 684 |
-| **All 10,715 functions** | 3714 | 300 | 2 |  | 6699 |
+| [Levels, objects and machines](progress/functions/levels.tsv) | 563 | 147 |  |  | 683 |
+| **All 10,715 functions** | 3715 | 300 | 2 |  | 6698 |
 
 ### Vexx
 

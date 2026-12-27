@@ -64,6 +64,7 @@
 #include "player/vexx_sounds.hpp"
 #include "player/vexx_modes.hpp"
 #include "player/vexx_settings.hpp"
+#include "video/app_icon.hpp"
 #include "video/camera.hpp"
 #include "video/camera_path.hpp"
 #include "video/character.hpp"
@@ -1337,7 +1338,7 @@ public:
     if (!play.Changes().empty()) {
       for (const auto& [start, handle] : effects.playing) {
         if (start.endsWithMode)
-          world.End(handle);
+          world.Remove(handle);
       }
     }
     std::erase_if(effects.playing, [&](const auto& playing) { return !world.Exists(playing.handle); });
@@ -4537,6 +4538,8 @@ int main(int argc, char* argv[]) {
   config.logLevel = LOG_INFO;
 
   const AuroraInfo info = aurora_initialize(argc, argv, &config);
+  if (info.window)
+    vexxed::SetAppIcon(info.window);
   std::printf("Vexxed %s: window %ux%u, graphics backend %d\n", VEXXED_VERSION, info.windowSize.width,
               info.windowSize.height, static_cast<int>(info.backend));
 
