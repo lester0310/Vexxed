@@ -1,0 +1,97 @@
+// Balls that Vexx can strike and push, such as the football in Timberdale: a creature of the plain kind with a model, and without a will.
+// See CPlayerAttack::BounceVictimBack in PlayerAttack.cpp of Vexx Decompiled. They roll like snowballs, see LevelLinks::Roll in pickups.cpp.
+//
+// Decision: how Vexx pushes a ball with his body is the port's own, simple version: both have a mass, and the ball springs away from him.
+#include "level_links.hpp"
+
+#include <algorithm>
+#include <cmath>
+
+namespace vexxed {
+
+using namespace vector_math;
+
+namespace {
+
+constexpr float kBodyRadius = 0.3f, kBodyLow = -0.32f, kBodyHigh = 0.26f; // of Vexx, as in player/vexx_body.hpp
+
+Vector NearestOnLine(const Vector& from, const Vector& to, const Vector& point) {
+  const Vector way = to - from;
+  const float square = Dot(way, way);
+  return from + way * (square > 0 ? std::clamp(Dot(point - from, way) / square, 0.0f, 1.0f) : 0);
+}
+
+} // namespace
+
+float LevelLinks::BallRadius(std::size_t object) const { return m_level.objects[object].type->fallRadius * m_objects[object].state.scale[0]; }
+
+void LevelLinks::StrikeBalls(const BallBlow& blow, const LinkTrigger& trigger, Output& output) {
+  m_output = &output;
+  for (Ball& ball : m_balls) {
+    State& state = m_objects[ball.object].state;
+    const Vector between = state.position - NearestOnLine(blow.from, blow.to, state.position);
+    if (ball.struck == blow.number || !state.IsSolid() || Length(between) > blow.radius + BallRadius(ball.object))
+      continue;
+    ball.struck = blow.number;
+    if (blow.back != 0 || blow.up != 0) {
+      const Vector away = state.position - blow.to;
+      const Vector way = blow.isFromPoint ? Direction({away[0], 0, away[2]}, blow.forward) : blow.forward;
+      state.speed = way * blow.back + Vector{0, blow.up, 0};
+    }
+    Handle(ball.object, trigger); // its links let it go, if it was held
+    Work(ball.object);
+  }
+  m_output = nullptr;
+}
+
+// His body pushes them.
+void LevelLinks::PushBalls() {
+  constexpr float kVexxMass = 25; // from jinx.atr
+  if (m_vexx.object == kNone)
+    return;
+  for (Ball& ball : m_balls) {
+    State& state = m_objects[ball.object].state;
+    const float reach = kBodyRadius + BallRadius(ball.object);
+    const Vector from = NearestOnLine(m_vexx.middle + Vector{0, kBodyLow, 0}, m_vexx.middle + Vector{0, kBodyHigh, 0}, state.position);
+    const Vector between = state.position - from;
+    const bool touches = state.IsSolid() && Length(between) < reach;
+    const bool isNew = touches && !ball.isTouched;
+    ball.isTouched = touches;
+    if (!touches)
+      continue;
+    const LinkedLevel::Type& type = *m_level.objects[ball.object].type;
+    const Vector normal = Direction(between, {0, 1, 0});
+    if (const float into = Dot(m_vexx.velocity - state.speed, normal); into > 0)
+      state.speed = state.speed + normal * (into * (1 + type.elasticity) * kVexxMass / (kVexxMass + type.mass));
+    if (isNew)
+      Handle(ball.object, TriggerByVexx(CauseKind::Collided));
+    if (state.heldFor == 0) { // out of his body, but not into a wall
+      const Vector way = normal * (reach - Length(between));
+      const auto bump = m_output->FindBump(state.position, way, BallRadius(ball.object));
+      state.position = state.position + way * (bump ? bump->part : 1);
+      SetPlace(ball.object);
+    }
+    Work(ball.object);
+  }
+}
+
+// It turns as it rolls over the ground.
+void LevelLinks::TurnBall(std::size_t object, float seconds) {
+  State& state = m_objects[object].state;
+  const Vector axis = Cross({0, 1, 0}, state.speed);
+  const float speed = Length(axis);
+  if (speed < 0.01f)
+    return;
+  const Vector a = axis * (1 / speed);
+  const float angle = speed * seconds / BallRadius(object), c = std::cos(angle), s = std::sin(angle);
+  Matrix turn = PlaceObject({}, state.degrees, {1, 1, 1});
+  for (std::size_t column = 0; column < 3; ++column) {
+    const Vector v = {turn[0][column], turn[1][column], turn[2][column]};
+    const Vector turned = v * c + Cross(a, v) * s + a * (Dot(a, v) * (1 - c));
+    for (std::size_t row = 0; row < 3; ++row)
+      turn[row][column] = turned[row];
+  }
+  state.degrees = DegreesOf(turn);
+}
+
+} // namespace vexxed

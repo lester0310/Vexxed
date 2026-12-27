@@ -91,6 +91,48 @@ static void TestTargets() {
   CHECK(second.size() == 1 && second[0].health == 0 && strike({10, 1, 0}, {10, 1, 0}, 3).empty());
 }
 
+// A ball lies still until Vexx strikes it or runs into it. Then it rolls, and comes to rest.
+static void TestBalls() {
+  Scene scene;
+  LinkedLevel::Type type;
+  type.fallRadius = 0.4f;
+  type.gravity = 1.5f;
+  type.friction = 0.44f;
+  type.elasticity = 0.7f;
+  type.mass = 5;
+  type.isBall = true;
+  LinkedLevel::Object& ball = scene.Add({LinkOf(Cause("JHit"), {Sound(), Event("Release")}), LinkOf(Cause("Collided", {Value("types", 1)}), {Event("Release")})}, {10, 0.4f, 0});
+  ball.type = std::make_shared<LinkedLevel::Type>(type);
+  ball.heldFor = -1;
+  scene.log.floor = 0;
+  scene.Start();
+  scene.Step(1 / 60.0f, 60);
+  const auto& now = scene.links->Get(2);
+  CHECK(now.position == Vector({10, 0.4f, 0}));
+  vexxed::LinkTrigger hit;
+  hit.kind = vexxed::CauseKind::HitByVexx;
+  LevelLinks::BallBlow blow{{8, 0.4f, 0}, {9.2f, 0.4f, 0}, 0.3f, 1, 6, 3, {1, 0, 0}};
+  scene.links->StrikeBalls(blow, hit, scene.log); // too short
+  CHECK(scene.log.sounds.empty());
+  blow.to[0] = 9.5f;
+  for (int i = 0; i < 2; ++i) // the second is the same blow
+    scene.links->StrikeBalls(blow, hit, scene.log);
+  CHECK(scene.log.sounds.size() == 1 && now.speed == Vector({6, 3, 0}));
+  scene.Step(1 / 60.0f, 15);
+  CHECK(now.position[0] > 11 && now.position[1] > 0.6f);
+  scene.Step(1 / 60.0f, 600);
+  const float rest = now.position[0];
+  CHECK(rest > 12 && rest < 30 && now.position[1] < 0.45f && vector_math::Length({now.speed[0], 0, now.speed[2]}) < 0.01f);
+
+  scene.vexx.middle = {rest - 0.5f, 0.5f, 0};
+  scene.vexx.velocity = {8, 0, 0};
+  scene.Step();
+  scene.vexx.middle = {0, 0, 0};
+  scene.vexx.velocity = {};
+  scene.Step(1 / 60.0f, 30);
+  CHECK(now.position[0] > rest + 1);
+}
+
 static void TestTakingOnce() {
   Scene scene;
   scene.Add({LinkOf(Cause("Taken"), {Sound(), CountOne(7), Event("Remove")})}, {10, 0, 0});
@@ -214,6 +256,7 @@ static void TestFallingHealth() {
 }
 
 int main() {
+  TestBalls();
   TestTakingOnce();
   TestTargets();
   TestStayingCollected();

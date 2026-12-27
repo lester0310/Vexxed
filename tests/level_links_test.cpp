@@ -429,6 +429,34 @@ static void TestSaveWish() {
   }
 }
 
+// Regions also notice the objects that their links name, but no others.
+static void TestVisits() {
+  Scene scene;
+  scene.Add({LinkOf(Cause("Entered", {Words("n", "Ball")}), {Sound()}), LinkOf(Cause("Exited", {Value("types", 64)}), {Event("Screen flash")})}, "BoxRegion");
+  LinkedLevel::Type creature;
+  creature.kinds = 64;
+  scene.Add({}, "Actor", creature).name = "ball";
+  scene.Add({}).name = "Stone";
+  for (const std::size_t i : {2, 3})
+    scene.level.objects[i].position = {5, 0, 0};
+  scene.AddVexx();
+  scene.vexx.middle = {9, 0, 0};
+  const auto move = [&](std::size_t object, float x) {
+    scene.links->MoveCreature(object, {x, 0, 0}, {}, 1, false, scene.log);
+    scene.Step();
+  };
+  scene.Step();
+  move(3, 0);
+  CHECK(scene.log.sounds[1] == 0);
+  move(2, 0);
+  scene.Step();
+  CHECK(scene.log.sounds[1] == 1 && scene.log.flashes == 0);
+  move(3, 5);
+  CHECK(scene.log.flashes == 0);
+  move(2, 5);
+  CHECK(scene.log.sounds[1] == 1 && scene.log.flashes == 1);
+}
+
 static void TestDoors() {
   const auto door = [](int action, const std::string& level) {
     return Event("Level", {Value("do", action), Words("ln", level), Words("en", "Cellar")});
@@ -523,6 +551,7 @@ int main() {
   TestJoints();
   TestSaveWish();
   TestCarriedHour();
+  TestVisits();
   TestDoors();
   TestSetupAndNames();
   TestRegions();

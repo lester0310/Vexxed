@@ -172,6 +172,7 @@ void LevelReactions::Feel(const ObjectBlow& strike) {
     if (health == 0)
       m_links.Tell(object, damage, *this);
   };
+  m_links.StrikeBalls({strike.from, strike.to, strike.radius, strike.number, strike.back, strike.up, strike.forward, strike.isFromPoint}, trigger, *this);
   for (const auto& hit : m_targets.Strike(m_links, strike.from, strike.to, strike.radius, strike.number, strike.damage))
     tellDamage(hit.object, hit.health);
   for (Solid& solid : m_solids) {

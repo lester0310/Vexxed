@@ -206,6 +206,10 @@ void LevelLinks::Roll(std::size_t object, Vector way, float radius, float second
   const LinkedLevel::Type& type = *m_level.objects[object].type;
   constexpr float kGravity = 9.8f;
   State& state = m_objects[object].state;
+  if (type.isBall)
+    TurnBall(object, seconds);
+  float hardest = 0; // how fast it went into what it hit
+  std::uint32_t types = 0;
   for (int i = 0; i < 3 && Length(way) > 0; ++i) {
     const auto bump = state.isSolid ? m_output->FindBump(state.position, way, radius) : std::nullopt;
     state.position = state.position + way * (bump ? bump->part : 1);
@@ -213,6 +217,8 @@ void LevelLinks::Roll(std::size_t object, Vector way, float radius, float second
       break;
     const Vector& normal = bump->normal;
     if (const float into = Dot(state.speed, normal); into < 0) {
+      hardest = std::max(hardest, -into);
+      types |= bump->types;
       const Vector side = state.speed - normal * into;
       const float drop = type.friction * kGravity * type.gravity * std::max(normal[1], 0.0f) * seconds, length = Length(side);
       state.speed = (length > drop ? side * (1 - drop / length) : Vector{}) - normal * (into * type.elasticity);
@@ -221,6 +227,13 @@ void LevelLinks::Roll(std::size_t object, Vector way, float radius, float second
     way = way - normal * std::min(Dot(way, normal), 0.0f);
   }
   SetPlace(object);
+  if (constexpr float kLoud = 1; type.isBall && hardest > kLoud) { // it does not hop for ever, so it must not sound for ever
+    LinkTrigger trigger;
+    trigger.kind = CauseKind::Collided;
+    trigger.kinds = 2; // the ground
+    trigger.bits = types;
+    Handle(object, trigger);
+  }
 }
 
 // It keeps all its speed when it hits something, unless it is one of those that roll.

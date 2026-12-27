@@ -61,6 +61,9 @@ class LinkHost {
   virtual float Random(float low, float high) = 0;
 };
 
+// Whether the other object is one that this cause asks for, by its kinds, its type and its name.
+bool OtherFits(const LinkCause& cause, const LinkTrigger& trigger);
+
 // The links of one object at work.
 class LinkRunner {
  public:

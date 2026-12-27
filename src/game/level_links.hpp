@@ -73,7 +73,7 @@ public:
     Matrix place = kNoChange;
     Vector position{}, degrees{}, scale{1, 1, 1};
     Vector spin{}; // degrees a second
-    Vector speed{}; // only of spares, see LinkedLevel::Object
+    Vector speed{}; // only of spares, see LinkedLevel::Object, and of balls
     float opacity = 1;
     float animationSpeed = 1; // times that of its mode
     float told = 0; // the last number that a sensor told it, see sensors.hpp
@@ -217,6 +217,16 @@ public:
   void MoveCreature(std::size_t object, const Vector& position, const Vector& degrees, float height, bool isHiding, Output& output);
   void SetCreatureMode(std::size_t object, std::string_view mode, Output& output);
   void Tell(std::size_t object, const LinkTrigger& trigger, Output& output);
+  // A blow of Vexx against the balls that he can kick. It goes from one point to another; each ball feels a `number` once.
+  struct BallBlow {
+    Vector from{}, to{};
+    float radius = 0;
+    int number = 0;
+    float back = 0, up = 0; // the speeds that it gives
+    Vector forward{0, 0, 1};
+    bool isFromPoint = false; // it pushes away from `to`, not forward
+  };
+  void StrikeBalls(const BallBlow& blow, const LinkTrigger& trigger, Output& output);
   void RemoveCreature(std::size_t object, Output& output);
   void RemoveCollected(Output& output); // the pickups that Vexx has taken since the level began
   // An object of this type appears, if LinkedLevel::Load has kept some of it.
@@ -314,6 +324,17 @@ private:
     std::vector<std::size_t> added, removed; // in m_regions: parts of it, and holes in it
   };
 
+  struct Ball {
+    std::size_t object;
+    int struck = 0; // the number of the last blow
+    bool isTouched = false;
+  };
+  // An object, not Vexx, for which a region waits.
+  struct Visit {
+    std::size_t region, object; // `region` in m_regions
+    bool isInside = false;
+  };
+
   struct Platform {
     std::size_t object;
     const PlatformSettings* settings;
@@ -368,6 +389,9 @@ private:
   void Handle(std::size_t object, const LinkTrigger& trigger);
   void Handle(std::size_t object, CauseKind kind);
   LinkTrigger TriggerByVexx(CauseKind kind) const;
+  LinkTrigger TriggerBy(std::size_t object, CauseKind kind) const;
+  void FindVisits();
+  void UpdateVisits();
   void HandleForAll(const LinkTrigger& trigger);
   void Begin();
   void UpdateDay();
@@ -433,6 +457,9 @@ private:
 
   // In pickups.cpp
   void TakePickups();
+  float BallRadius(std::size_t object) const;
+  void PushBalls();
+  void TurnBall(std::size_t object, float seconds);
   bool IsTouched(std::size_t pickup) const; // by Vexx
   bool IsCollected(std::size_t pickup) const;
   // A small number of each object that stays when Vexx leaves the level or dies, but is not saved, such as "he has taken it".
@@ -480,6 +507,8 @@ private:
   std::vector<std::size_t> m_active;
   std::size_t m_advancing = kNone; // whose waiting events happen now
   std::vector<Region> m_regions;
+  std::vector<Visit> m_visits;
+  std::vector<Ball> m_balls;
   std::vector<std::size_t> m_pickups, m_spares;
   std::vector<std::size_t> m_dayObjects, m_historyObjects, m_buttonObjects, m_usables;
   Buttons m_buttons;
