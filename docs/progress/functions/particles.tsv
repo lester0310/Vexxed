@@ -58,7 +58,7 @@ small	8	CEmit::DePro_GetTypeOfParticle	DePro_GetTypeOfParticle__5CEmitFv
 unneeded	128	CEmit::CountParticles	CountParticles__5CEmitFPiPiPiPi	counts for debugging
 small	4	CEmit::Validate	Validate__5CEmitFv	
 missing	84	CEmit::AddVelocity	AddVelocity__5CEmitFRC7vector3	event setting: the effect takes over the speed of its source
-missing	108	CEmit::Place	Place__5CEmitFRC7vector3RC7radian3f	event setting MimmicSource (8 uses): the effect takes over place, turn and scale of the source
+unneeded	108	CEmit::Place	Place__5CEmitFRC7vector3RC7radian3f	six pod racers set MimmicSource, on themselves: the effect has their place anyway
 unneeded	96	CEmit::SetGameSpecificData	SetGameSpecificData__5CEmitFUi	only handed on; nothing reads the number
 ported	116	CEmit::DelayEmission	DelayEmission__5CEmitFf	src/particles/particle_world.cpp
 replaced	48	__tcf_0_Emit_cpp	__tcf_0_Emit_cpp	C++ static objects
@@ -239,7 +239,7 @@ partly	712	CParticle::SetupAnimation	SetupAnimation__9CParticleFv	with a random 
 ported	460	CParticle::UpdateAnimation	UpdateAnimation__9CParticleFv	src/particles/particle_world.cpp
 partly	2900	CParticle::Spawn	Spawn__9CParticleFRC14CSpawnParticle	the alignment with the surface that was hit and the links at the start (Setup) are missing
 ported	196	CParticle::CountSiblings	CountSiblings__9CParticleCFv	src/particles/particle_world.cpp
-missing	2160	CParticle::Place	Place__9CParticleFRC7vector3RC7radian3f	event setting MimmicSource (8 uses): the effect takes over place, turn and scale of the source
+unneeded	2160	CParticle::Place	Place__9CParticleFRC7vector3RC7radian3f	six pod racers set MimmicSource, on themselves: the effect has their place anyway
 unneeded	1592	CParticle::Setup_ParentAlign	Setup_ParentAlign__9CParticleFv	only for the alignment with a parent, which no file uses (notes/particles.md)
 ported	1620	CParticle::AlignDirection	AlignDirection__9CParticleFv	src/particles/particle_world.cpp
 partly	3904	CParticle::Advance	Advance__9CParticleFf	the links (Setup, Collided), the sounds of particles and collisions are missing

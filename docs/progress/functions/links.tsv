@@ -496,7 +496,7 @@ ported	40	CFocusLinkEvent::Make	Make__15CFocusLinkEventFv	src/files/links.cpp
 ported	40	CLinkEventToMove::Make	Make__16CLinkEventToMoveFv	src/files/links.cpp
 ported	40	CLinkEventToTurn::Make	Make__16CLinkEventToTurnFv	src/files/links.cpp
 ported	40	CPublicSettingsLinkEvent::Make	Make__24CPublicSettingsLinkEventFv	src/files/links.cpp
-missing	40	CMaterialLinkEvent::Make	Make__18CMaterialLinkEventFv	Mat (4 uses): shows or hides a material, or gives it another picture
+unneeded	40	CMaterialLinkEvent::Make	Make__18CMaterialLinkEventFv	only Podlings use Mat, to show a material that already shows
 unneeded	40	CLinkEventToChangeFog::Make	Make__21CLinkEventToChangeFogFv	no level uses it (docs/notes/links.md)
 ported	40	CLinkEventToProcessSound::Make	Make__24CLinkEventToProcessSoundFv	src/files/links.cpp
 unneeded	40	CLinkEventToChangeSoundProperties::Make	Make__33CLinkEventToChangeSoundPropertiesFv	no level uses it (docs/notes/links.md)
@@ -657,9 +657,9 @@ ported	60	CPublicSettingsLinkEvent::CPublicSettingsLinkEvent	__ct__24CPublicSett
 generated	80	CPublicSettingsLinkEvent::~CPublicSettingsLinkEvent	__dt__24CPublicSettingsLinkEventFv	
 partly	120	CPublicSettingsLinkEvent::Apply	Apply__24CPublicSettingsLinkEventCFP6CActorP6CActorP6CActor	level_links.cpp, main.cpp SetVexx: only drawn, solid, never updated and, for Vexx, protected
 ported	92	CPublicSettingsLinkEvent::ParseProperty	ParseProperty__24CPublicSettingsLinkEventFR15CTextFileParser	src/files/links.cpp
-missing	96	CMaterialLinkEvent::CMaterialLinkEvent	__ct__18CMaterialLinkEventFv	Mat (4 uses): shows or hides a material, or gives it another picture
-missing	180	CMaterialLinkEvent::Apply	Apply__18CMaterialLinkEventCFP6CActorP6CActorP6CActor	Mat (4 uses): shows or hides a material, or gives it another picture
-missing	92	CMaterialLinkEvent::ParseProperty	ParseProperty__18CMaterialLinkEventFR15CTextFileParser	Mat (4 uses): shows or hides a material, or gives it another picture
+unneeded	96	CMaterialLinkEvent::CMaterialLinkEvent	__ct__18CMaterialLinkEventFv	only Podlings use Mat, to show a material that already shows
+unneeded	180	CMaterialLinkEvent::Apply	Apply__18CMaterialLinkEventCFP6CActorP6CActorP6CActor	only Podlings use Mat, to show a material that already shows
+unneeded	92	CMaterialLinkEvent::ParseProperty	ParseProperty__18CMaterialLinkEventFR15CTextFileParser	only Podlings use Mat, to show a material that already shows
 unneeded	76	CLinkEventToChangeFog::CLinkEventToChangeFog	__ct__21CLinkEventToChangeFogFv	no level uses it (docs/notes/links.md)
 unneeded	112	CLinkEventToChangeFog::ParseProperty	ParseProperty__21CLinkEventToChangeFogFR15CTextFileParser	no level uses it (docs/notes/links.md)
 ported	88	CLinkEventToProcessSound::CLinkEventToProcessSound	__ct__24CLinkEventToProcessSoundFv	src/files/links.cpp

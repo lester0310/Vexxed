@@ -43,6 +43,7 @@
 #include "menu/countdowns.hpp"
 #include "menu/settings.hpp"
 #include "menu/hud.hpp"
+#include "menu/loading_screen.hpp"
 #include "menu/menu_screen.hpp"
 #include "menu/menus.hpp"
 #include "menu/stage.hpp"
@@ -4119,6 +4120,23 @@ std::unique_ptr<Scene> GoThrough(const Scene::Door& door, Options& options, cons
   return scene;
 }
 
+// Reads the picture for the time in which levels load. Null: without it, the game stands still for that moment.
+std::unique_ptr<vexxed::LoadingScreen> ReadLoadingScreen(const Options& options, MenuPart* menuPart) {
+  std::string error;
+  std::unique_ptr<vexxed::LoadingScreen> screen;
+  if (menuPart) {
+    screen = vexxed::LoadingScreen::Read(menuPart->files, error);
+  } else if (const auto disc = OpenDisc(options.disc, error)) {
+    if (auto archive = disc->OpenArchive(error)) {
+      vexxed::GameFiles files(std::move(*archive));
+      screen = vexxed::LoadingScreen::Read(files, error);
+    }
+  }
+  if (!screen)
+    std::fprintf(stderr, "WARNING: There is no picture while levels load: %s\n", error.c_str());
+  return screen;
+}
+
 // Loads the level behind an open rift while the game goes on. `waits`: at once, so that a recording is always the same
 void OpenRift(Scene& scene, const Options& options, bool waits) {
   auto& behind = scene.behind;
@@ -4373,7 +4391,34 @@ int main(int argc, char* argv[]) {
     lastSeconds = passed.count();
     lastFrame = std::chrono::steady_clock::now();
   };
-  while (HandleEvents(paused, input)) {
+  // Not for pictures and recordings: these are the same every time.
+  const auto loadingScreen = isPlayed ? ReadLoadingScreen(options, menuPart.get()) : nullptr;
+  bool isClosed = false; // while a level was loading
+  // Does this work, which loads a level, and shows the picture for it in the meantime. CJinxedGame::RenderLoadingScreen
+  const auto waitFor = [&](int language, const auto& work) {
+    if (!loadingScreen)
+      return work();
+    auto result = std::async(std::launch::async, work);
+    loadingScreen->Start();
+    auto next = std::chrono::steady_clock::now();
+    while (result.wait_for(std::chrono::milliseconds(5)) != std::future_status::ready) {
+      isClosed = !HandleEvents(paused, input) || isClosed;
+      if (isClosed || paused || std::chrono::steady_clock::now() < next)
+        continue;
+      next = std::chrono::steady_clock::now() + std::chrono::duration_cast<std::chrono::steady_clock::duration>(std::chrono::duration<float>(vexxed::LoadingScreen::kStep));
+      vexxed::FitToWindow();
+      if (!aurora_begin_frame())
+        continue;
+      GXSetCopyClear({0, 0, 0, 255}, GX_MAX_Z24);
+      vexxed::DrawColor({0, 0, 0}, 1);
+      loadingScreen->Draw(language);
+      vexxed::Brighten(static_cast<float>(g_graphics.brightness) / 100);
+      aurora_end_frame();
+    }
+    input.Read(); // what the player did in this time does not count
+    return result.get();
+  };
+  while (!isClosed && HandleEvents(paused, input)) {
     Scene& scene = *level;
     if (vexxed::Mixer* const mixer = scene.FindMixer())
       mixer->SetPaused(paused);
@@ -4504,7 +4549,7 @@ int main(int argc, char* argv[]) {
         menus->LeaveWorldFor(door.level);
       } else if (auto next = GoThroughRift(door, options, scene)) {
         enter(std::move(next));
-      } else if ((next = GoThrough(door, options, scene, error))) {
+      } else if ((next = waitFor(menus ? menus->language : scene.language, [&] { return GoThrough(door, options, scene, error); }))) {
         enter(std::move(next));
       } else {
         std::fprintf(stderr, "WARNING: Vexx stays here, %s cannot be opened: %s\n", door.level.c_str(), error.c_str());
@@ -4526,7 +4571,7 @@ int main(int argc, char* argv[]) {
         next->menus = &menus->ForWorld();
       else
         next->menusOnTop = &menus->ForPlay();
-      if (isPlace && !LoadScene(changed, menus->saved, *next, error)) {
+      if (isPlace && !waitFor(menus->language, [&] { return LoadScene(changed, menus->saved, *next, error); })) {
         std::fprintf(stderr, "WARNING: %s cannot be opened: %s\n", world->level.c_str(), error.c_str());
       } else {
         std::printf("%s %s\n", isPlace ? "Level" : "No level", world->level.c_str());

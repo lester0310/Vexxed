@@ -145,7 +145,7 @@ every setting yet, see [links](notes/links.md).
 |---|---:|---|
 | `Snd` | 20 | Volume of kinds of sounds |
 | `jimpulse` | 4 | Pushes the source forward |
-| `Mat` | 4 | Changes a material |
+| `Mat` | 4 | Nothing to do: shows a material of Podlings that already shows |
 | `jcmd`, `jlspawn`, `Shadow` | 1 each | Walk to a place, make an object on the next visit, limits of shadows |
 
 `MorphExpr` works for animations and when a level starts it for Vexx. No level does it for another object. `PostSH` draws nothing in the original for the GameCube.
@@ -258,7 +258,7 @@ Notes: [sound](notes/sound.md)
 | Inventory | 🟡 | The diary of Reia was not looked at |
 | Texts in levels, five languages | ✅ | |
 | Health, air, lives, hearts, power, countdowns | 🟡 | Lives are not hidden while a text waits |
-| Saving and loading | 🟡 | The played time; saved games of the original memory card |
+| Saving and loading | 🟡 | The picture while a level loads is there. Missing: The played time; saved games of the original memory card |
 | Vibration of the controller | 🟡 | From creatures and particles; nobody has felt it yet |
 | Warning when a controller is unplugged | ⬜ | `CheckForAndHandleControllersBeingUnplugged` |
 

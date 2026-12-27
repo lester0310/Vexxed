@@ -42,17 +42,17 @@ read a second time, and all were right. That is a small sample, so expect some w
 | [Bosses](progress/functions/bosses.tsv) | 366 | 19 | 4 | 2 | 345 |
 | [Creatures](progress/functions/creatures.tsv) | 439 | 43 | 30 |  | 550 |
 | [Small games](progress/functions/small-games.tsv) | 80 | 13 | 6 | 3 | 60 |
-| [Links: what reacts to what](progress/functions/links.tsv) | 461 | 48 | 25 |  | 160 |
+| [Links: what reacts to what](progress/functions/links.tsv) | 461 | 48 | 21 |  | 164 |
 | [Collision](progress/functions/collision.tsv) | 59 | 7 |  |  | 107 |
 | [Animation and faces](progress/functions/animation.tsv) | 43 | 3 | 1 | 1 | 65 |
-| [Particles and trails](progress/functions/particles.tsv) | 424 | 25 | 10 |  | 294 |
+| [Particles and trails](progress/functions/particles.tsv) | 424 | 25 | 8 |  | 296 |
 | [Sound](progress/functions/sound.tsv) | 45 | 27 | 12 |  | 141 |
-| [Menus, display and saving](progress/functions/menus.tsv) | 120 | 10 | 11 |  | 341 |
+| [Menus, display and saving](progress/functions/menus.tsv) | 123 | 10 | 8 |  | 341 |
 | [Movies](progress/functions/movies.tsv) | 4 |  | 2 | 10 | 32 |
 | [Reading the game's files](progress/functions/files.tsv) |  |  |  |  | 184 |
-| [Drawing](progress/functions/drawing.tsv) | 224 | 48 | 16 |  | 619 |
+| [Drawing](progress/functions/drawing.tsv) | 224 | 48 | 13 |  | 622 |
 | [Levels, objects and machines](progress/functions/levels.tsv) | 469 | 238 | 27 |  | 659 |
-| **All 10,715 functions** | 3438 | 542 | 160 | 17 | 6558 |
+| **All 10,715 functions** | 3441 | 542 | 148 | 17 | 6567 |
 
 ### Vexx
 
@@ -132,7 +132,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `PredefinedLinkEvents.cpp` | 203 | 30 | 12 |  | 63 |
+| `PredefinedLinkEvents.cpp` | 203 | 30 | 8 |  | 67 |
 | `GameEvents.cpp` | 31 | 6 | 9 |  | 15 |
 | `PredefinedLinkCauses.cpp` | 94 | 2 | 4 |  | 16 |
 | `PredefinedLinkConditionals.cpp` | 33 | 4 |  |  | 12 |
@@ -169,8 +169,8 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `Particle.cpp` | 39 | 8 | 6 |  | 19 |
-| `Emit.cpp` | 31 | 4 | 2 |  | 11 |
+| `Particle.cpp` | 39 | 8 | 5 |  | 20 |
+| `Emit.cpp` | 31 | 4 | 1 |  | 12 |
 | `SwooshSystem.cpp` | 22 | 2 |  |  | 5 |
 | `ParticleSystem.cpp` | 5 | 1 |  |  | 20 |
 | `LightningBolt.cpp` | 9 | 2 |  |  | 8 |
@@ -197,13 +197,12 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 ### Menus, display and saving
 
-23 of 32 files are finished.
+24 of 32 files are finished.
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
 | `GC_Input.cpp` | 5 | 1 | 3 |  | 13 |
 | `Widget.cpp` | 25 | 2 |  |  | 25 |
-| `LoadingScreen.cpp` |  |  | 3 |  | 1 |
 | `HealthMeter.cpp` | 9 | 1 |  |  | 5 |
 | `TextGroups.cpp` | 10 | 2 |  |  | 18 |
 | `GameControllers.cpp` | 3 |  | 2 |  | 12 |
@@ -226,13 +225,13 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 ### Drawing
 
-44 of 60 files are finished.
+45 of 60 files are finished.
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
 | `Portal.cpp` | 11 | 19 | 1 |  | 40 |
 | `render_stage.cpp` | 2 | 1 |  |  |  |
-| `DynamicMeshBase.cpp` | 21 | 10 | 2 |  | 14 |
+| `DynamicMeshBase.cpp` | 21 | 10 | 1 |  | 15 |
 | `ShimmerEffectPS2.cpp` |  |  | 5 |  | 1 |
 | `static_mesh_resource.cpp` | 7 | 2 |  |  | 22 |
 | `AlphaManager.cpp` |  | 5 |  |  | 6 |
@@ -242,10 +241,9 @@ read a second time, and all were right. That is a small sample, so expect some w
 | `RenderOptimizer.cpp` |  | 2 |  |  | 7 |
 | `ShimmerEffect.cpp` |  |  | 2 |  | 1 |
 | `Layer2.cpp` | 7 | 2 |  |  | 35 |
-| `StaticMeshBase.cpp` |  |  | 2 |  | 1 |
 | `portal_renderer.cpp` | 3 | 1 |  |  | 10 |
-| `Mesh.cpp` | 4 |  | 1 |  | 61 |
 | `Materials.cpp` |  |  | 1 |  | 5 |
+| `StaticMeshBase.cpp` |  |  | 1 |  | 2 |
 
 ### Levels, objects and machines
 

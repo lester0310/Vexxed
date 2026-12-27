@@ -289,10 +289,10 @@ generated	48	CHeartCounter::~CHeartCounter	__dt__13CHeartCounterFv
 ported	40	CHeartCounter::ValueToShow	ValueToShow__13CHeartCounter	src/menu/hud_items.cpp
 generated	44	_GLOBAL__I_InventoryCounters_cpp	_GLOBAL__I_InventoryCounters_cpp	
 # LoadingScreen.cpp
-missing	536	CLoadingScreen::CLoadingScreen	__ct__14CLoadingScreenFv	picture while a level loads: logo, eight turning dots and the word Loading in five languages
-missing	1176	CLoadingScreen::Render	Render__14CLoadingScreenFv	picture while a level loads: logo, eight turning dots and the word Loading in five languages
+ported	536	CLoadingScreen::CLoadingScreen	__ct__14CLoadingScreenFv	menu/loading_screen.cpp
+ported	1176	CLoadingScreen::Render	Render__14CLoadingScreenFv	menu/loading_screen.cpp
 generated	168	CLoadingScreen::~CLoadingScreen	__dt__14CLoadingScreenFv	
-missing	48	CLoadingScreen::DefaultMemberData	DefaultMemberData__14CLoadingScreenFv	picture while a level loads: logo, eight turning dots and the word Loading in five languages
+ported	48	CLoadingScreen::DefaultMemberData	DefaultMemberData__14CLoadingScreenFv	menu/loading_screen.cpp
 # MascotSavedGame.cpp
 ported	332	CMascotSavedGame::SaveHistory	SaveHistory__16CMascotSavedGameFv	src/menu/saved_games.cpp
 ported	440	CMascotSavedGame::LoadHistory	LoadHistory__16CMascotSavedGameFv	src/menu/saved_games.cpp

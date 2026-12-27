@@ -67,7 +67,7 @@ unneeded	1944	CDynamicMeshBase::GetBoneMatrixAtGivenTime	GetBoneMatrixAtGivenTim
 ported	796	CDynamicMeshBase::EvaluateSkeleton	EvaluateSkeleton__16CDynamicMeshBaseFP7matrix4RC7matrix4	src/animation/pose.cpp
 replaced	440	CDynamicMeshBase::GetFrustumClipTest	GetFrustumClipTest__16CDynamicMeshBaseFRC7matrix4P4view	src/video/view_area.cpp
 ported	220	CDynamicMeshBase::InitializeBoneOverrideTable	InitializeBoneOverrideTable__16CDynamicMeshBaseCFv	BoneChange in src/animation/pose.cpp
-missing	308	CDynamicMeshBase::SetMaterialVisibility	SetMaterialVisibility__16CDynamicMeshBaseFif	hides one material of a character; events `Mat` (4 uses) and the draw info of actors
+unneeded	308	CDynamicMeshBase::SetMaterialVisibility	SetMaterialVisibility__16CDynamicMeshBaseFif	only Podlings use Mat, to show a material that already shows
 ported	444	CDynamicMeshBase::LoadMorphExpressionStreams	LoadMorphExpressionStreams__16CDynamicMeshBaseFPC20CStreamFileNamesList	src/animation/face.cpp
 ported	260	CDynamicMeshBase::UpdateMorphs	UpdateMorphs__16CDynamicMeshBaseFf	src/animation/face.cpp
 ported	384	CDynamicMeshBase::EvaluateMorphs	EvaluateMorphs__16CDynamicMeshBaseFi	src/animation/face.cpp
@@ -425,7 +425,7 @@ small	8	CMesh::ForceMaterial	ForceMaterial__5CMeshFi
 small	8	CMesh::GetMaterial	GetMaterial__5CMeshFv	
 small	4	CMesh::SetMaterialVisibility	SetMaterialVisibility__5CMeshFif	
 small	8	CMesh::GetLocalMaterialIndexByName	GetLocalMaterialIndexByName__5CMeshCFPCc	
-missing	88	CMesh::SetMaterialPlayAndHoldAtFrame	SetMaterialPlayAndHoldAtFrame__5CMeshFii	event `Mat` with 2: shows one picture of a moving texture and holds it (4 uses of `Mat`)
+unneeded	88	CMesh::SetMaterialPlayAndHoldAtFrame	SetMaterialPlayAndHoldAtFrame__5CMeshFii	only Podlings use Mat, to show a material that already shows
 replaced	84	CMeshResource::__ct	CMeshResource::__ct	the port loads models and animations itself
 generated	192	CMeshResource::~CMeshResource	__dt__13CMeshResourceFv	
 replaced	112	CMeshResource::LoadedATexture	LoadedATexture__13CMeshResourceFv	the port loads models and animations itself
@@ -877,7 +877,7 @@ unneeded	36	CStaticMesh::HideSubspaces	HideSubspaces__11CStaticMeshFiPCi	nothing
 unneeded	48	CStaticMeshResource::ShowSubspaces	ShowSubspaces__19CStaticMeshResourceFiPCi	nothing in the game calls it
 unneeded	48	CStaticMeshResource::HideSubspaces	HideSubspaces__19CStaticMeshResourceFiPCi	nothing in the game calls it
 # StaticMeshBase.cpp
-missing	300	CStaticMeshBase::SetMaterialVisibility	SetMaterialVisibility__15CStaticMeshBaseFif	hides one material of a model; events `Mat` (4 uses)
+unneeded	300	CStaticMeshBase::SetMaterialVisibility	SetMaterialVisibility__15CStaticMeshBaseFif	only Podlings use Mat, to show a material that already shows
 replaced	68	CStaticMeshBase::CStaticMeshBase	__ct__15CStaticMeshBaseFP13CMeshResource	src/video/model.cpp
 missing	56	CStaticMeshBase::GetLocalMaterialIndexByName	GetLocalMaterialIndexByName__15CStaticMeshBaseCFPCc	finds a material by name for the event `Mat`
 # SuckHoleFullscreenEffect.cpp
