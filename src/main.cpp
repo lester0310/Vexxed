@@ -3629,6 +3629,8 @@ struct MenuPart {
     part->menus = std::make_unique<vexxed::Menus>(part->files, EffectFiles(part->files, part->cache), part->sounds ? &part->sounds->player : nullptr,
                                                   vexxed::SavedGames(ReadSavedValueLists(part->files), SaveFolder(options)),
                                                   vexxed::Menus::Program{[owner = part.get()](const std::string& name, float volume) { owner->PlayMovie(name, volume); }});
+    if (const std::filesystem::path folder = SaveFolder(options); !folder.empty())
+      part->menus->KeepWordsIn(folder.parent_path() / "words");
     return part;
   }
 

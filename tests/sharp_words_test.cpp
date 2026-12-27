@@ -4,6 +4,10 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <filesystem>
+#include <fstream>
+#include <random>
+#include <string>
 
 using namespace vexxed;
 
@@ -41,46 +45,120 @@ static double Difference(const Texture& a, const Texture& b) {
   return sum / (a.width * a.height);
 }
 
-static void TestIsSmall() {
-  const Texture small = Ring(20, 2), large = Ring(20, 1);
-  CHECK(SharpWords::IsSmall("data\\textures\\frontend\\spanish\\opt_newgame-dark.tga", small));
-  CHECK(SharpWords::IsSmall("data\\textures\\frontend\\opt_continue-dark.tga", small));
-  CHECK(!SharpWords::IsSmall("data\\textures\\frontend\\opt_newgame-dark.tga", large));
-  CHECK(!SharpWords::IsSmall("data\\textures\\frontend\\w3-icon.tga", small));
-  CHECK(!SharpWords::IsSmall("data\\textures\\sky\\opt_newgame-dark.tga", small));
+static void TestIsWord() {
+  const Texture picture = Ring(20, 2);
+  CHECK(SharpWords::IsWord("data\\textures\\frontend\\spanish\\opt_newgame-dark.tga", picture));
+  CHECK(SharpWords::IsWord("data\\textures\\frontend\\opt_empty-greyedout.tga", picture));
+  CHECK(!SharpWords::IsWord("data\\textures\\frontend\\w3-icon.tga", picture));
+  CHECK(!SharpWords::IsWord("data\\textures\\sky\\opt_newgame-dark.tga", picture));
 }
 
-static void TestEnlarge() {
+// Gives rings of four sizes as the pictures "game1" to "game4".
+struct Rings {
   int reads = 0;
-  const auto read = [&](const std::string& name) -> std::optional<Texture> {
+  std::optional<Texture> operator()(const std::string& name) {
     ++reads;
     const auto digit = name.find("game");
     return digit != std::string::npos && name[digit + 4] >= '1' && name[digit + 4] <= '4' ? std::optional(Ring(static_cast<float>(16 + 3 * (name[digit + 4] - '0')), 1)) : std::nullopt;
-  };
+  }
+};
+
+static void TestSmall() {
+  Rings rings;
+  const SharpWords::Read read = [&](const std::string& name) { return rings(name); };
   SharpWords words;
   const std::string name = "data\\textures\\frontend\\spanish\\options-dark.tga";
-  const Texture made = words.Enlarge(name, Ring(22, 2), read); // one that was among the examples
-  CHECK(made.width == 256 && made.height == 64);
-  if (made.width != 256)
-    return;
-  CHECK(Difference(made, Ring(22, 1)) < 0.3);
-  const Texture other = words.Enlarge("data\\textures\\frontend\\spanish\\opt_volume-dark.tga", Ring(23.5f, 2), read); // and one that was not
-  CHECK(Difference(other, Ring(23.5f, 1)) < 2);
-  const int before = reads;
-  CHECK(words.Enlarge(name, Ring(22, 2), read).pixels == made.pixels);
-  CHECK(reads == before); // the examples are read only once
+  const Texture made = words.Sharpen(name, Ring(23.5f, 2), read); // not one of the examples
+  CHECK(made.width == 1024 && made.height == 256 && made.levels == 3);
+  const Texture large = words.Sharpen("data\\textures\\frontend\\options-dark.tga", Ring(23.5f, 1), read); // the same from a large picture
+  CHECK(large.width == 1024 && large.height == 256);
+  if (made.width == 1024 && large.width == 1024)
+    CHECK(Difference(made, large) < 2);
+  const int before = rings.reads;
+  CHECK(words.Sharpen(name, Ring(22, 2), read).pixels == made.pixels);
+  CHECK(rings.reads == before); // it remembers
 }
 
-static void TestWithoutExamples() {
+// A black bar in a blue glow gets an edge without steps, but not a soft one.
+static void TestEdges() {
+  Texture bar = Ring(1, 1);
+  for (int y = 0; y < bar.height; ++y)
+    for (int x = 0; x < bar.width; ++x) {
+      std::uint8_t* const p = bar.pixels.data() + PlaceOf(x, y, bar.width);
+      const bool isInside = x >= 100 && x < 108;
+      p[0] = 255, p[1] = 0, p[32] = 0, p[33] = isInside ? 0 : 255;
+    }
   SharpWords words;
-  const Texture small = Ring(22, 2);
-  CHECK(words.Enlarge("data\\textures\\frontend\\spanish\\options-dark.tga", small, [](const std::string&) { return std::optional<Texture>(); }).pixels == small.pixels);
+  const SharpWords::Read none = [](const std::string&) { return std::optional<Texture>(); };
+  const Texture made = words.Sharpen("data\\textures\\frontend\\options-dark.tga", bar, none);
+  CHECK(made.width == 1024);
+  if (made.width != 1024)
+    return;
+  const auto blue = [&](int x) { return made.pixels[PlaceOf(x, 128, 1024) + 33]; };
+  CHECK(blue(397) > 250 && blue(402) < 5 && blue(429) < 5 && blue(434) > 250);
+  // Without its dark picture, a light one stays as it is.
+  CHECK(words.Sharpen("data\\textures\\frontend\\options-light.tga", bar, none).pixels == bar.pixels);
+}
+
+static void TestLetters() {
+  // The left half of each block is a letter, the right one is empty.
+  Texture font;
+  font.format = Texture::Format::I4;
+  font.width = font.height = 64;
+  for (std::size_t i = 0; i < TextureLevelSize(font.format, 64, 64); ++i)
+    font.pixels.push_back(i % 4 < 2 ? 0xFF : 0);
+  const Texture made = SharpWords::SharpenLetters(font);
+  CHECK(made.format == Texture::Format::I8 && made.width == 256 && made.height == 256 && made.levels == 3);
+  CHECK(made.pixels.size() == TextureLevelSize(made.format, 256, 256) + TextureLevelSize(made.format, 128, 128) + TextureLevelSize(made.format, 64, 64));
+  const auto at = [&](int x) { return made.pixels[static_cast<std::size_t>(x / 8 * 32 + x % 8)]; };
+  CHECK(at(13) == 255 && at(18) == 0 && at(29) == 0 && at(34) == 255);
+  CHECK(SharpWords::SharpenLetters(made).pixels == made.pixels); // not such a picture
+}
+
+// A word that was kept looks the same at the next start, without the English pictures. A damaged file, or one of another picture, does
+// not count.
+static void TestKept() {
+  const std::filesystem::path folder = std::filesystem::temp_directory_path() / ("vexxed_words_" + std::to_string(std::random_device()()));
+  const std::string name = "data\\textures\\frontend\\spanish\\options-dark.tga";
+  Rings rings;
+  const SharpWords::Read read = [&](const std::string& from) { return rings(from); };
+  const auto make = [&](const Texture& small, bool keeps) {
+    rings.reads = 0;
+    SharpWords words;
+    if (keeps)
+      words.KeepIn(folder);
+    return words.Sharpen(name, small, read);
+  };
+  const Texture small = Ring(23.5f, 2), usual = make(small, false);
+  CHECK(!std::filesystem::exists(folder));
+  CHECK(make(small, true).pixels == usual.pixels && rings.reads > 0);
+  CHECK(make(small, true).pixels == usual.pixels && rings.reads == 0);
+
+  const Texture other = Ring(20, 2);
+  CHECK(make(other, true).pixels == make(other, false).pixels);
+  CHECK(make(small, true).pixels == usual.pixels && rings.reads > 0); // the other one had taken its place
+
+  const std::filesystem::path file = folder / "spanish_options-dark.tga.word";
+  CHECK(std::filesystem::exists(file));
+  {
+    std::fstream damaged(file, std::ios::binary | std::ios::in | std::ios::out);
+    damaged.seekp(5000);
+    damaged.put(77);
+  }
+  CHECK(make(small, true).pixels == usual.pixels && rings.reads > 0);
+  std::filesystem::resize_file(file, 100);
+  CHECK(make(small, true).pixels == usual.pixels && rings.reads > 0);
+  CHECK(make(small, true).pixels == usual.pixels && rings.reads == 0); // repaired
+  std::error_code error;
+  std::filesystem::remove_all(folder, error);
 }
 
 int main() {
-  TestIsSmall();
-  TestEnlarge();
-  TestWithoutExamples();
+  TestKept();
+  TestLetters();
+  TestIsWord();
+  TestSmall();
+  TestEdges();
   if (failures == 0)
     std::printf("All tests passed\n");
   return failures == 0 ? 0 : 1;

@@ -1,7 +1,6 @@
 #include "menu_screen.hpp"
 
-#include "menu/graphics_entry.hpp"
-#include "menu/graphics_page.hpp"
+#include "menu/made_words.hpp"
 #include "video/picture.hpp"
 #include "video/lights.hpp"
 #include "video/text.hpp"
@@ -253,14 +252,14 @@ const Texture* MenuScreen::GetPicture(const Widget& widget) {
       const auto file = m_files->Read(other + "x", error);
       return file ? Texture::Parse(*file, error) : std::nullopt;
     };
-    if (isNew && m_files && IsGraphicsWord(name)) {
-      if (const auto word = MakeGraphicsWord(name, read))
-        place->second = std::make_unique<Texture>(*word);
+    if (isNew && m_files && m_host.words && IsMadeWord(name)) {
+      if (Texture word = m_host.words->Sharpen(name, {}, read); word.width != 0)
+        place->second = std::make_unique<Texture>(std::move(word));
     } else if (isNew && m_files && m_files->Has(name + "x")) { // .tga became .tgax on the disc
       std::string error;
       const auto file = m_files->Read(name + "x", error);
       if (auto texture = file ? Texture::Parse(*file, error) : std::nullopt)
-        place->second = std::make_unique<Texture>(m_host.words && SharpWords::IsSmall(name, *texture) ? m_host.words->Enlarge(name, *texture, read) : std::move(*texture));
+        place->second = std::make_unique<Texture>(m_host.words && SharpWords::IsWord(name, *texture) ? m_host.words->Sharpen(name, *texture, read) : std::move(*texture));
       else
         std::fprintf(stderr, "WARNING: The picture %s is missing: %s\n", name.c_str(), error.c_str());
     }
@@ -282,7 +281,7 @@ const MenuScreen::Letters* MenuScreen::GetLetters(const std::string& wanted) {
     const auto picture = font ? m_files->Read(font->textureName, error) : std::nullopt;
     auto texture = picture ? Texture::Parse(*picture, error) : std::nullopt;
     if (texture)
-      place->second = std::make_unique<Letters>(Letters{std::move(*font), std::move(*texture)});
+      place->second = std::make_unique<Letters>(Letters{std::move(*font), SharpWords::SharpenLetters(*texture)});
     else
       std::fprintf(stderr, "WARNING: The font %s is missing: %s\n", name.c_str(), error.c_str());
   }

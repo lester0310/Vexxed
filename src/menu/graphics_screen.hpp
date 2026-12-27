@@ -7,6 +7,7 @@
 #include "files/game_text.hpp"
 #include "files/texture.hpp"
 #include "menu/graphics_page.hpp"
+#include "menu/sharp_words.hpp"
 
 #include <memory>
 #include <optional>
@@ -16,7 +17,7 @@ namespace vexxed {
 class GraphicsScreen {
 public:
   // Null if the font of the game is missing. `sounds`: null if it is silent; it must stay where it is.
-  static std::unique_ptr<GraphicsScreen> Load(GameFiles& files, SoundPlayer* sounds, GraphicsPage page, int language);
+  static std::unique_ptr<GraphicsScreen> Load(GameFiles& files, SoundPlayer* sounds, SharpWords& words, GraphicsPage page, int language);
 
   // Once a frame. False: the player has closed it.
   bool Update(float seconds, const LevelLinks::Buttons& buttons);

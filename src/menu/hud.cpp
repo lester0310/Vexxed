@@ -1,5 +1,6 @@
 #include "hud.hpp"
 
+#include "menu/sharp_words.hpp"
 #include "video/picture.hpp"
 #include "video/text.hpp"
 
@@ -26,6 +27,7 @@ std::unique_ptr<Hud> Hud::Load(GameFiles& files, std::string& error) {
   auto font = data ? Font::Parse(*data, error) : std::nullopt;
   if (!font || !read(font->textureName, hud->m_letters))
     return nullptr;
+  hud->m_letters = SharpWords::SharpenLetters(hud->m_letters);
   hud->m_font = std::move(*font);
   if (Texture picture; read("data\\textures\\onscreengraphics\\timerback.tgax", picture))
     hud->m_behindTime = std::move(picture);

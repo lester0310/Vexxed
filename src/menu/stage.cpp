@@ -2,6 +2,7 @@
 
 #include "game/level_links.hpp"
 #include "menu/level_name.hpp"
+#include "menu/sharp_words.hpp"
 
 #include "video/picture.hpp"
 #include "video/text.hpp"
@@ -23,7 +24,7 @@ std::optional<Stage::Letters> Stage::LoadLetters(GameFiles& files, const std::st
   const auto file = files.Read(name, error);
   auto font = file ? Font::Parse(*file, error) : std::nullopt;
   auto texture = font ? LoadPicture(files, font->textureName, error) : std::nullopt;
-  return texture ? std::optional(Letters{std::move(*font), std::move(*texture)}) : std::nullopt;
+  return texture ? std::optional(Letters{std::move(*font), SharpWords::SharpenLetters(*texture)}) : std::nullopt;
 }
 
 std::optional<Texture> Stage::LoadPicture(GameFiles& files, const std::string& name, std::string& error) {

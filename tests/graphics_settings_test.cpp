@@ -1,6 +1,7 @@
 // Tests of the graphics settings, their page, and the entry in the options menu.
 #include "link_builder.hpp"
 #include "menu/graphics_entry.hpp"
+#include "menu/made_words.hpp"
 #include "menu/graphics_page.hpp"
 #include "video/flying_camera.hpp"
 
@@ -135,13 +136,13 @@ static void TestWord() {
     return texture;
   };
   for (const char* name : {"port\\graphics-dark.tga", "port\\french\\graphics-light.tga", "port\\german\\graphics-light.tga", "port\\spanish\\graphics-dark.tga", "port\\italian\\graphics-dark.tga"}) {
-    CHECK(IsGraphicsWord(name));
-    const auto word = MakeGraphicsWord(name, read);
+    CHECK(IsMadeWord(name));
+    const auto word = MakeWord(name, read);
     CHECK(word && word->height == 64 && word->width >= 256 && word->width < 330 && word->pixels.size() == TextureLevelSize(word->format, word->width, word->height));
   }
-  CHECK(!IsGraphicsWord("data\\textures\\frontend\\opt_ok-dark.tga"));
-  CHECK(!MakeGraphicsWord("port\\graphics-dark.tga", [](const std::string&) { return std::optional<Texture>(); }));
-  CHECK(!MakeGraphicsWord("port\\graphics-dark.tga", [](const std::string&) { return std::optional<Texture>(Texture()); }));
+  CHECK(!IsMadeWord("data\\textures\\frontend\\opt_ok-dark.tga"));
+  CHECK(!MakeWord("port\\graphics-dark.tga", [](const std::string&) { return std::optional<Texture>(); }));
+  CHECK(!MakeWord("port\\graphics-dark.tga", [](const std::string&) { return std::optional<Texture>(Texture()); }));
 }
 
 int main() {
