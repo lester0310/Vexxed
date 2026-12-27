@@ -28,7 +28,7 @@ one of about 90 seconds. Then the lessons follow, each with a short scene of its
   `playercameravertoffset` above 0 it goes so far behind Vexx, on the line from the object through him, and so far above that line. So the fight with the Sumo (8 and 4.5) is seen
   from close behind Vexx, with the Sumo in front of him. Walls stop it. About 20 objects in 11 levels set both or one of them; without it the camera stayed where it was, far away.
 - A `CameraPath` is such an object that moves along its path, as far as a `LineMonitor` tells it: 0 is the start, 1 the end, and each part of the path counts by its length.
-  So the camera goes beside Vexx through a corridor with pistons. With `preventusercameracontrol` 0 the player can still turn the camera. `Behavior` 2 (two objects) is missing.
+  So the camera goes beside Vexx through a corridor with pistons. With `preventusercameracontrol` 0 the player can still turn the camera. With `Behavior` 2 the object slides along its path by itself, and keeps 4 to 6 metres from Vexx: around the cage with a heart in `world3_ext` (in `castle_interior` it has no path, and stays).
 - Several points share the camera: it is in their middle, and each one moves it to itself by its strength.
 - The camera follows its place like a weight on a spring (20, damped by 1.1 times the root of 20). The point where it looks
   follows the mean of its last three steps. Walls do not stop it.

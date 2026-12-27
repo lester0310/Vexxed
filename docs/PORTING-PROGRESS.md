@@ -85,7 +85,7 @@ Notes: [attacks](notes/attacks.md), [climbing](notes/climbing.md), [walls and le
 | Event `Camera` | 🟡 | More things to keep in view |
 | Shot of the ground blast | ✅ | |
 | `CameraVector`, a fixed offset | ✅ | 235 objects in 39 levels; seen in 20 places |
-| `CameraPath`, along a path | 🟡 | 18 of 20 objects. The two with `Behavior` 2 (`castle_interior`, `world3_ext`) follow somebody, which is missing |
+| `CameraPath`, along a path | ✅ | All 20. One slides along its path beside Vexx (`Behavior` 2, the cage in `world3_ext`) |
 | Camera for fights (`jfeat` 1 and 2) | ✅ | On from the start; no level switches it |
 | Camera of the small games (`MiniGameCameraBehavior.cpp`) | ⬜ | The port uses the usual one |
 

@@ -301,6 +301,31 @@ static void TestWalls() {
   CHECK(film.shot && film.shot->eye[0] > 2.5f && film.shot->eye[0] < 2.95f);
 }
 
+// The camera slides around a ring until it is 4 metres from what it looks at.
+static void TestSlides() {
+  using namespace vector_math;
+  Film film;
+  film.usual = {{0, 2, -20}, {3, 0, 0}};
+  film.AddAttractor({0, 0, 6}, {Value("behavior", 2)});
+  LinkedLevel::Object& object = film.level.objects.back();
+  auto type = std::make_shared<LinkedLevel::Type>(*object.type);
+  type->code = "CameraPath";
+  object.type = type;
+  object.slide.pathId = 9;
+  std::vector<LevelPath::Point> points(4);
+  const Vector places[] = {{-6, 0, 0}, {0, 0, 6}, {6, 0, 0}, {0, 0, -6}};
+  for (std::size_t i = 0; i < 4; ++i) {
+    points[i].position = places[i];
+    points[i].duration = 1;
+  }
+  film.level.paths.push_back(LevelPath("", 9, LevelPath::Type::Loop, true, false, points));
+  film.Add({LinkOf(Cause("Setup"), {To("Turn on", 1, 0)})});
+  film.Run(0.1f);
+  CHECK(film.shot && film.shot->eye[2] > 5);
+  film.Run(4);
+  CHECK(film.shot && std::fabs(Length(film.shot->eye - Vector{3, 0, 0}) - 4) < 0.3f);
+}
+
 int main() {
   TestCircle();
   TestVector();
@@ -312,6 +337,7 @@ int main() {
   TestCuts();
   TestSlowly();
   TestController();
+  TestSlides();
   std::printf(failures == 0 ? "All tests passed.\n" : "%d checks failed.\n", failures);
   return failures != 0;
 }

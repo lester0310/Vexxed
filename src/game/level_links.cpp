@@ -383,7 +383,7 @@ void LevelLinks::Begin() {
     if (const LevelPath* path = m_level.FindPath(m_level.objects[i].pathId); path && m_level.objects[i].region.path.effect == RegionSettings::Effect::None && !SameName(m_level.objects[i].type->code, "CameraPath")) // see CameraShots
       StartPath(i, *path);
   for (std::size_t i = 0; i < m_objects.size(); ++i)
-    if (const LevelPath* path = m_level.FindPath(m_level.objects[i].slide.pathId)) {
+    if (const LevelPath* path = m_level.FindPath(m_level.objects[i].slide.pathId); path && !SameName(m_level.objects[i].type->code, "CameraPath")) {
       m_objects[i].slidePath = path->ByDistance();
       Work(i);
     }

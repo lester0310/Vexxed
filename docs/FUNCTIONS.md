@@ -38,7 +38,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 |---|---:|---:|---:|---:|---:|
 | [Libraries and memory](progress/functions/libraries.tsv) |  |  |  |  | 2715 |
 | [Vexx](progress/functions/vexx.tsv) | 543 | 36 | 7 | 1 | 144 |
-| [Cameras](progress/functions/cameras.tsv) | 161 | 25 | 9 |  | 142 |
+| [Cameras](progress/functions/cameras.tsv) | 162 | 25 | 8 |  | 142 |
 | [Bosses](progress/functions/bosses.tsv) | 369 | 19 | 1 | 2 | 345 |
 | [Creatures](progress/functions/creatures.tsv) | 443 | 42 | 27 |  | 550 |
 | [Small games](progress/functions/small-games.tsv) | 80 | 13 | 6 | 3 | 60 |
@@ -52,7 +52,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 | [Reading the game's files](progress/functions/files.tsv) |  |  |  |  | 184 |
 | [Drawing](progress/functions/drawing.tsv) | 225 | 48 | 12 |  | 622 |
 | [Levels, objects and machines](progress/functions/levels.tsv) | 480 | 238 | 13 |  | 662 |
-| **All 10,715 functions** | 3464 | 541 | 111 | 17 | 6582 |
+| **All 10,715 functions** | 3465 | 541 | 110 | 17 | 6582 |
 
 ### Vexx
 
@@ -77,7 +77,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 | `BlendedCamera.cpp` | 21 | 4 |  |  | 11 |
 | `ThirdPersonCamera.cpp` | 11 | 2 | 2 |  | 7 |
 | `JinxedCamera.cpp` | 28 | 6 | 4 |  | 12 |
-| `CameraPathBehavior.cpp` | 7 | 2 | 1 |  | 3 |
+| `CameraPathBehavior.cpp` | 8 | 2 |  |  | 3 |
 | `CameraVectorBehavior.cpp` | 6 | 1 |  |  | 3 |
 | `LetterBoxBars.cpp` | 4 | 1 |  |  | 4 |
 

@@ -478,7 +478,7 @@ private:
       if (const TextPart* settings = part.Find("actor_variables"))
         object.light->Apply(*settings);
     object.pathId = path.Id(); // CRegion::SetupPath: for a current, this is its way, and it stays where it is
-    if (path.slides && path.isHeightFree && type->shared->fallRadius > 0) {
+    if (path.slides && (SameName(type->shared->code, "CameraPath") || (path.isHeightFree && type->shared->fallRadius > 0))) {
       object.slide = path.slide;
       object.slide.pathId = path.id;
     }

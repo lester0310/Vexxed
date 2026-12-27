@@ -177,7 +177,7 @@ static void TestCameraPathSettings() {
   LinkedLevel::Object& still = film.Add({LinkOf(Cause("Setup"), {Event("Turn on")})}, "CameraPath"); // without a path, it stays where it is
   still.position = {1, 2, 3};
   still.camera = Group("actor_variables", {Value("preventusercameracontrol", 0)});
-  film.Add({LinkOf(Cause("Setup"), {Event("Turn on")})}, "CameraPath").camera = Group("actor_variables", {Value("behavior", 2)}); // not supported
+  film.Add({LinkOf(Cause("Setup"), {Event("Turn on")})}, "CameraPath").camera = Group("actor_variables", {Value("behavior", 1)}); // not supported
   film.Run(0.1f, {});
   CHECK(film.shot && Near(film.shot->eye, {1, 2, 3}) && !film.shots->IsActive()); // the player can still turn it
 }

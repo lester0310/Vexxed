@@ -108,7 +108,7 @@ ported	164	FloatCosBlend	FloatCosBlend__Fffff	src/game/camera_shots.cpp
 ported	60	CCosineInterpolation::Setup	Setup__20CCosineInterpolationFfff	src/game/camera_shots.cpp
 # CameraPathBehavior.cpp
 partly	220	CCameraPathBehavior::Setup	Setup__19CCameraPathBehaviorFv	only Behavior 0; cameras with Behavior 1 or 2 are skipped
-missing	464	CCameraPathBehavior::UpdateFOLLOW_ACTOR	CCameraPathBehavior::UpdateFOLLOW_ACTOR	Behavior 2: the camera goes along its path beside a moving object (2 objects: castle_interior, world3_ext)
+ported	464	CCameraPathBehavior::UpdateFOLLOW_ACTOR	CCameraPathBehavior::UpdateFOLLOW_ACTOR	game/camera_shots.cpp: Slide (used once: the cage in world3_ext)
 partly	784	CCameraPathBehavior::Update	Update__19CCameraPathBehaviorFf	only Behavior 0; cameras with Behavior 1 or 2 are skipped
 small	12	CCameraPathBehavior::dynamic_cast_info	dynamic_cast_info__19CCameraPathBehaviorCFv	
 generated	48	CCameraPathBehavior::~CCameraPathBehavior	__dt__19CCameraPathBehaviorFv	

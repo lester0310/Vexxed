@@ -181,11 +181,22 @@ LevelPath LevelPath::ByDistance() const {
       last = next;
     }
   }
+  if (m_type == Type::Loop) { // from the last one back to the first
+    const auto& [start, linear, square, cubic] = m_curves.back();
+    Vector last = start;
+    for (int step = 1; step <= kSteps; ++step) {
+      const float t = static_cast<float>(step) / kSteps;
+      const Vector next = start + (linear + (square + cubic * t) * t) * t;
+      points[0].duration += vector_math::Length(next - last);
+      last = next;
+    }
+  }
   return LevelPath(m_name, m_id, m_type, m_isAbsolute, m_turns, std::move(points));
 }
 
 LevelPath LevelPath::WithLengthOne() const {
   std::vector<Point> points = ByDistance().m_points;
+  points[0].duration = 0;
   float total = 0;
   for (const Point& point : points)
     total += point.duration;
