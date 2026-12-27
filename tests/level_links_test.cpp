@@ -328,6 +328,35 @@ static void TestAskingAnother() {
   CHECK(scene.log.sounds[1] == 1);
 }
 
+// A ring of a bouncer jumps up along its wire, falls back faster than other things and stays at the end.
+static void TestRingOnWire() {
+  using vexxed::LevelPath;
+  Scene scene;
+  std::vector<LevelPath::Point> points(2);
+  points[0].position = {0, 1, 0};
+  points[1].position = {0, 9, 0};
+  points[1].duration = 1;
+  scene.level.paths.push_back(LevelPath("", 9, LevelPath::Type::Once, true, false, points));
+  scene.Add({LinkOf(Cause("Entered", {Value("types", 8)}), {Event("ChCh", {Value("targetid", 2), Value("tach", 19), Value("v", 18)})})}, "BoxRegion");
+  vexxed::LinkedLevel::Object& ring = scene.Add({});
+  ring.slide.pathId = 9;
+  ring.slide.isWire = true;
+  ring.slide.gravity = 6;
+  scene.AddVexx();
+  scene.vexx.middle = {0, 0, 9};
+  scene.Step(0.02f, 10);
+  const auto height = [&] { return scene.Get(2).position[1]; };
+  CHECK(std::fabs(height() - 1) < 0.01f); // it has not fallen out of its wire
+  scene.vexx.middle = {};
+  float highest = 0;
+  for (int i = 0; i < 50; ++i) {
+    scene.Step(0.02f, 1);
+    highest = std::max(highest, height());
+  }
+  CHECK(highest > 3 && highest < 4.2f); // 18 * 18 / (2 * 9.8 * 6) = 2.8 metres
+  CHECK(std::fabs(height() - 1) < 0.01f && scene.Get(2).speed == Vector{});
+}
+
 // The camera comes out of one water. Its links end what it looks like under water only if it is not in another one.
 static void TestCameraLeavesWater() {
   for (const bool isInOther : {false, true}) {
@@ -852,6 +881,7 @@ int main() {
   TestCameraInRegion();
   TestLake();
   TestAskingVexx();
+  TestRingOnWire();
   TestAskingAnother();
   TestAskingWhereItIs();
   TestCameraLeavesWater();

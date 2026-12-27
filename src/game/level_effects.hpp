@@ -108,11 +108,14 @@ struct LinkedLevel {
     Vector middle{}, size{};          // of the box around its model
   };
   // It is not carried along its path: it falls and bounces on the ground, and only its way over the ground follows the path (SlidesOnPath
-  // with FreePathY). The two burning boulders in Timberdale do this.
+  // with FreePathY). The two burning boulders in Timberdale do this. Without FreePathY it stays on the path like a bead on a wire: the rings of
+  // the bouncers there, which jump up when Vexx is thrown and fall back.
   struct PathSlide {
     std::uint32_t pathId = 0; // 0: it does not
     float push = 0;           // metres per second
     bool warpsBack = false;   // from the end to the start
+    bool isWire = false;
+    float gravity = 0;        // only for a wire, of the usual one
   };
   struct Object {
     std::uint32_t id = 0; // that links use for it; 0: none

@@ -577,6 +577,7 @@ private:
   float BallRadius(std::size_t object) const;
   void PushBalls();
   void SlideAlongPath(std::size_t object, float seconds);
+  void SlideOnWire(std::size_t object, float seconds);
   void Spin(std::size_t object, const Vector& turn);
   void AddRod(std::size_t source, std::size_t target, int sourcePoint, int targetPoint, int type);
   void UpdateRods();

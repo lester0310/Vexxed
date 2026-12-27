@@ -122,7 +122,6 @@ void Apply(const TextPart& settings, SensorSettings& sensor) {
   sensor.isInverted = ReadNumber(settings, "invert", sensor.isInverted ? 1 : 0) != 0;
 }
 
-// Objects that slide on their path in all directions (SlidesOnPath without FreePathY) are not supported: only bouncers have it, without a path.
 struct PathSettings {
   std::uint32_t id = 0;
   float heldFor = 0;
@@ -136,6 +135,7 @@ struct PathSettings {
     isHeightFree = ReadNumber(settings, "freepathy", isHeightFree ? 1 : 0) != 0;
     slide.push = Real(ReadNumber(settings, "pathpush", slide.push));
     slide.warpsBack = ReadNumber(settings, "pathslidewarpsback", slide.warpsBack ? 1 : 0) != 0;
+    slide.gravity = Real(ReadNumber(settings, "gravity", slide.gravity));
     heldFor = Real(ReadNumber(settings, "hold", heldFor));
   }
   std::uint32_t Id() const { return slides ? 0 : id; }
@@ -487,8 +487,9 @@ private:
       if (const TextPart* settings = part.Find("actor_variables"))
         object.light->Apply(*settings);
     object.pathId = path.Id(); // CRegion::SetupPath: for a current, this is its way, and it stays where it is
-    if (path.slides && (SameName(type->shared->code, "CameraPath") || (path.isHeightFree && type->shared->fallRadius > 0))) {
+    if (path.slides && (SameName(type->shared->code, "CameraPath") || !path.isHeightFree || type->shared->fallRadius > 0)) {
       object.slide = path.slide;
+      object.slide.isWire = !path.isHeightFree;
       object.slide.pathId = path.id;
     }
     object.heldFor = path.heldFor;

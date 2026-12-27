@@ -843,7 +843,7 @@ void LevelLinks::UpdateObject(std::size_t object, float seconds) {
   }
   if (one.slidePath) {
     if (one.state.isOn && one.state.heldFor == 0 && seconds > 0)
-      SlideAlongPath(object, seconds);
+      m_level.objects[object].slide.isWire ? SlideOnWire(object, seconds) : SlideAlongPath(object, seconds);
   } else if ((one.state.speed != Vector{} || one.gravity != 0) && !((m_level.objects[object].type->isBall || !m_level.objects[object].isSpare) && one.state.heldFor != 0))
     Fly(object, seconds);
   if (!one.state.IsActive())
@@ -1821,7 +1821,7 @@ void LevelLinks::SetChannel(std::size_t object, int channel, float value) {
   } else if (channel == kOpacity && object == m_vexx.object) {
     state.opacity = std::clamp(value, 0.0f, 1.0f);
     return;
-  } else if (channel >= kSpeedX && channel < kLocalSpeedX + 3 && (m_level.objects[object].isSpare || m_level.objects[object].type->flyRadius > 0)) {
+  } else if (channel >= kSpeedX && channel < kLocalSpeedX + 3 && (m_level.objects[object].isSpare || m_level.objects[object].type->flyRadius > 0 || m_objects[object].slidePath)) {
     if (channel < kLocalSpeedX) {
       state.speed[at(kSpeedX)] = value;
     } else {

@@ -94,6 +94,27 @@ void LevelLinks::TurnBall(std::size_t object, const Vector& velocity, float seco
   state.degrees = DegreesOf(turn);
 }
 
+// AdvanceMovementAlongSlidingPath in PathFollower.cpp, for something that cannot leave its path. The only ones go through everything.
+void LevelLinks::SlideOnWire(std::size_t object, float seconds) {
+  constexpr float kGravity = 9.8f, kShort = 0.05f; // metres, to find the direction of the path
+  const LinkedLevel::PathSlide& slide = m_level.objects[object].slide;
+  Object& one = m_objects[object];
+  State& state = one.state;
+  const LevelPath& path = *one.slidePath;
+  const auto direction = [&] {
+    return Direction(path.Position(std::min(one.slid + kShort, path.Length())) - path.Position(std::max(one.slid - kShort, 0.0f)), {});
+  };
+  state.speed[1] -= kGravity * slide.gravity * seconds;
+  const float speed = Dot(state.speed, direction());
+  const float wanted = one.slid + (slide.push + speed) * seconds;
+  one.slid = std::clamp(wanted, 0.0f, path.Length());
+  state.speed = one.slid == wanted ? direction() * speed : Vector{}; // PathEndBounce is 0
+  if (const Vector to = path.Position(one.slid); to != state.position) {
+    state.position = to;
+    SetPlace(object);
+  }
+}
+
 // AdvanceMovementAlongSlidingPath in PathFollower.cpp, for a path that does not say how high it is: a boulder that is driven along it, and
 // falls and bounces on its own.
 void LevelLinks::SlideAlongPath(std::size_t object, float seconds) {
