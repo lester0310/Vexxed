@@ -150,6 +150,8 @@ public:
   float Size() const; // usually 1
   bool IsDying() const { return (action >= Action::Die && action <= Action::FallToDeath) || action == Action::Drown; }
   void Bounce(const VexxSettings& settings, bool isHigh); // off something that he fell on
+  // His blow has hit something that does not give way: he goes back a little, away from `from`, or from where he looks.
+  void BounceBack(const std::optional<Vector>& from);
   void Push(const Vector& speed); // for a moment, and only if nothing is in the way
   void LockAirControl(float seconds) { m_lockedFor = seconds; } // until he lands, or for so long
   bool IsFallingDown() const { return !onGround && velocity[1] < 0 && (IsJumping() || IsFalling() || action == Action::FlareKick || action == Action::Dive || action == Action::CancelJump); }
@@ -463,6 +465,7 @@ private:
   float m_glideSpeed = 0;       // forward
   Vector m_push{};              // speed, for the time m_pushTime
   float m_pushTime = 0;
+  float m_pushSlows = 0;        // how much speed it loses each second
   RegionPush m_regionPush;
   float m_sincePush = 1000; // seconds
   Vector m_drift{}; // how far a region moves him in this step, without changing his speed

@@ -1,5 +1,6 @@
 // Checks what single kinds of creatures do in their own way, on a made-up floor. Needs no game files.
 #include "creature_builder.hpp"
+#include "game/lasting_blows.hpp"
 #include "creatures/flying_things.hpp"
 
 #include <cmath>
@@ -1131,7 +1132,29 @@ static void TestFlyingThings() {
   CHECK(DistanceToPrey(prey, prey.position + Vector{1, 0.2f, 0}) > 0.6f && DistanceToPrey(prey, prey.position) < 0);
 }
 
+// A blow stays where it began for a moment, and not longer.
+static void TestLastingBlows() {
+  vexxed::LastingBlows blows;
+  int strikes = 0;
+  const auto count = [&](const Blow&) { ++strikes; };
+  Blow blow;
+  blow.to = {1, 2, 3};
+  blows.Add(blow, 0.3f, true);
+  blow.to = {4, 5, 6};
+  blows.Add(blow, 0.1f, false);
+  blows.Add(blow, 0, true); // this one is over at once
+  CHECK(blows.LastWallCheck() == vexxed::Vector({1, 2, 3}));
+  blows.Update(0.05f, count);
+  CHECK(strikes == 2);
+  blows.Update(0.1f, count);
+  CHECK(strikes == 3);
+  blows.Clear();
+  blows.Update(0.01f, count);
+  CHECK(strikes == 3 && !blows.LastWallCheck());
+}
+
 int main() {
+  TestLastingBlows();
   TestMinion();
   TestStarThrower();
   TestFlemblossoms();

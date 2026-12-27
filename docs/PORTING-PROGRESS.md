@@ -32,7 +32,7 @@ What a player misses most. This is not the order of the work: [the plan](notes/n
 4. **Vexx at a machine:** the cannon of the ship and the stick of the Breakout game.
 5. **Two bosses:** the first Sumo in `ac1`, and the Mummy.
 6. **Poles that move, rods of machines, and sliding along paths.**
-7. **Moves and damage:** claws go through walls, the button that turns the camera behind him.
+7. **Moves and damage:** the button that turns the camera behind him.
 8. **Creatures** see him from the front only, about 46 of them do not walk along their ways, and they do not block each other.
 9. **Particles** do not hit the ground or bounce, and those with links never run them: dust and splashes under his feet, the fire of the Fuegore.
 10. **Darby's explanations, the music of the night, of fights and of races,** and muffled sound under water.
@@ -54,7 +54,7 @@ Because of them, some of [the 81 hearts](notes/hearts.md) cannot be reached yet.
 | Climbing walls, nets and bars | 🟡 | The attack button does not let go |
 | Poles | 🟡 | Poles that move, hide or are switched: he finds them where they were at first (14 have a path); the attack button climbs from the top down to the side |
 | Swimming, diving, air, leap to the shore | ✅ | |
-| Slashes, smash, uppercut, kick, dive, ground blast, stabs | 🟡 | Claws that hit a wall or a guard push him back. A blow stays for a moment |
+| Slashes, smash, uppercut, kick, dive, ground blast, stabs | ✅ | Each blow is where the original has it, and stays for a moment. Walls and guards push him back |
 | Fire of the claws | ✅ | |
 | Damage, flinching, being thrown, fire, dying, lives | 🟡 | Own animations for lava, quicksand and being pressed |
 | Something holds him: HobbleTrod, Sliph, Yabu | ✅ | |
@@ -317,6 +317,7 @@ Found by playing the port.
 | 2026-12-26 | "Extras" could not be selected | ✔ Left out, see [menus](notes/menus.md) |
 | 2026-12-26 | No way to choose the language | ✔ |
 | 2026-12-26 | Only 4:3, and no page for enhancements in the options | ✔ The page is called "Graphics" |
+| 2026-12-26 | Blows were measured from the hand of Vexx and not from himself, and so most were in the wrong place | ✔ The fights with bosses were not tried again since then |
 | 2026-12-26 | A hit pushed Vexx out of the rock while he became the lava one | ✔ |
 | 2026-12-26 | White light near the portal in Timberdale | ✔ The glow of the sun stood there, see [sky](notes/sky.md) |
 | 2026-12-26 | Vexx did not throw the power of a heart into the ring of the hub | ✔ |

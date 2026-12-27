@@ -781,6 +781,27 @@ static void TestCarrying() {
   CHECK(!t.vexx.Carries() && !t.vexx.Threw());
 }
 
+// What does not give way throws him back a little: at first with 10 a second, and after 0.2 seconds not any more.
+static void TestBouncing() {
+  const SolidWorld world = Flat();
+  VexxSettings settings;
+  Vexx vexx;
+  vexx.position = {0, kSole, 0};
+  const auto run = [&] {
+    for (int i = 0; i < 30; ++i)
+      vexx.Step(settings, world, {}, 0);
+  };
+  run();
+  const Vector before = vexx.position;
+  vexx.BounceBack({});
+  run();
+  CHECK(Near(vexx.position[2] - before[2], 0.9f, 0.15f) && Near(vexx.position[0], before[0])); // he looks along -z
+  const Vector there = vexx.position;
+  vexx.BounceBack(there + Vector{1, 0, 0}); // away from something at his right
+  run();
+  CHECK(vexx.position[0] < there[0] - 0.7f);
+}
+
 // The player looks around over his shoulder: his body follows the view, the view stays between its limits, and at the end the usual camera is back.
 static void TestLooking() {
   SolidWorld world = Flat();
@@ -1786,6 +1807,7 @@ int main() {
   TestCarrying();
   TestPushing();
   TestLooking();
+  TestBouncing();
   TestDash();
   TestPlay();
   TestAnimator();

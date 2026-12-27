@@ -1283,7 +1283,12 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
   }
 
   if (m_pushTime > 0 && !IsHanging() && !IsOnWall() && !IsOnBar() && !IsOnPole() && action != Action::PullUp) {
+    // ManageVelocityOverride
     m_pushTime -= kStep;
+    if (m_pushTime <= 0 && m_pushSlows > 0)
+      m_push = {};
+    else if (const float speed = Length(m_push); speed > 0)
+      m_push = m_push * (std::max(speed - m_pushSlows * kStep, 0.0f) / speed);
     if (onGround) {
       const Vector own = velocity;
       MoveOnGround(world, m_push * kStep);

@@ -175,6 +175,14 @@ float LevelReactions::AnimationSpeed(std::size_t character) const {
   return speed;
 }
 
+bool LevelReactions::StopsBlow(const Vector& start, const Vector& way, float radius) const {
+  const auto hits = m_scene.solids.FindTouches(start, way, radius);
+  return std::any_of(hits.begin(), hits.end(), [&](const Hit& hit) {
+    const auto solid = std::find_if(m_solids.begin(), m_solids.end(), [&](const Solid& one) { return one.solid == hit.object; });
+    return (hit.kinds & CollisionMesh::Face::kNoWallGrab) == 0 && (solid == m_solids.end() || solid->health <= 0);
+  });
+}
+
 void LevelReactions::Feel(const ObjectBlow& strike) {
   LinkTrigger trigger;
   trigger.kind = CauseKind::HitByVexx;

@@ -292,6 +292,16 @@ void Vexx::Push(const Vector& speed) {
   constexpr float kTime = 0.1f;
   m_push = speed;
   m_pushTime = kTime;
+  m_pushSlows = 0;
+}
+
+// BouncePlayerBack in PlayerAttack.cpp, with its settings `pbb` and `pbbd`: all blows that have them have the same
+void Vexx::BounceBack(const std::optional<Vector>& from) {
+  constexpr float kSpeed = 10, kTime = 0.2f;
+  const Vector back = Forward() * -1, way = from ? position - *from : back;
+  m_push = Direction({way[0], 0, way[2]}, back) * kSpeed;
+  m_pushTime = kTime;
+  m_pushSlows = kSpeed / kTime;
 }
 
 // GetShoved in actor_hierarchy_behavior_suite.cpp, and AdvanceBase in actor_collision_response.cpp

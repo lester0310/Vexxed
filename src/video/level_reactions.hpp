@@ -99,6 +99,8 @@ public:
     bool isFromPoint = false; // it pushes away from `to`
   };
   void Feel(const ObjectBlow& strike);
+  // Whether something solid stops his claws on this way. What has health gives way.
+  bool StopsBlow(const Vector& start, const Vector& way, float radius) const;
   // Before the frame is drawn. `day`: 0 is midnight, 0.5 noon
   void Update(float passed, const Vexx* vexx, float day);
 

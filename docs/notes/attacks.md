@@ -94,3 +94,16 @@ buttons, INFERRED from the crouch button L beside it, `0x20`), and `G` on the ke
 - **The dash uppercut** (191), an uppercut while running, is done: he dashes ahead at up to 35 for 0.3 s. Its three numbers are only in the code
   (`PlayerParms.cpp`), not in the files of the game.
 - None of this was compared with the running original game yet.
+
+## Where a blow is
+
+The event `jatd` in the settings of Vexx begins a blow. `radi` is the size of its ball, and `t` how long it lasts.
+
+- With `dx`, `dy` or `dz` (nearly all have them) the ball is there, measured from Vexx, and the hot point `hpx` does not matter. It stays at this place of the level until `t` is
+  over or his mode changes. Who comes into it is hit, too, but everybody only once by each attack. See `src/game/lasting_blows.hpp`.
+- Without them it goes with the hot point: it also hits what is between its places in two steps of the game. Only the kick in the air is such a one.
+- `ocr` is the size of a smaller ball, which goes from Vexx, or from the last blow, to this one. If something solid without health is in the way, he is thrown back
+  (`pbb` 10 a second, over in `pbbd` 0.2 s), and his link for the attack kinds of `JHit` with the kind 16 makes sparks and a sound.
+- A creature that is hit but not hurt, like one that guards, throws him back in the same way.
+
+Until 2026-12-26 the port added the offset to the hot point of the hand. Checked in `ac3`: the sparks at a wall, no wall in open ground, hits on creatures.

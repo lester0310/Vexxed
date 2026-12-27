@@ -30,6 +30,7 @@
 #include "game/generators.hpp"
 #include "game/hub.hpp"
 #include "game/level_time.hpp"
+#include "game/lasting_blows.hpp"
 #include "game/link_runner.hpp"
 #include "game/portals.hpp"
 #include "game/sky.hpp"
@@ -399,7 +400,8 @@ struct Scene {
     float charging = 0; // seconds
     int stabs = 0;      // see Vexx::Stabs
     int attack = 0;     // the number of his last one: each attack hits everybody once
-    std::optional<vexxed::Blow> blow{}; // the last one of it
+    std::optional<vexxed::Blow> blow{}; // the last one of it that goes with his hand
+    vexxed::LastingBlows lasting{};
     std::vector<vexxed::Matrix> bones{}; // as they are at this moment
     vexxed::GroundBlast blast{};
   };
@@ -1197,14 +1199,17 @@ public:
     std::erase_if(effects.playing, [&](const auto& playing) { return !world.Exists(playing.handle); });
     for (const auto& [start, handle] : effects.playing)
       world.Move(handle, Place(start));
+    effects.lasting.Update(passed, [&](const vexxed::Blow& blow) { StrikeAll(m_scene, blow); });
     effects.runner.Advance(passed, *this);
     if (const int stabs = play.Get().Stabs(); std::exchange(effects.stabs, stabs) != stabs && stabs > 1) { // each is an attack of its own
       ++effects.attack;
       effects.blow.reset();
+      effects.lasting.Clear();
     }
     for (const auto& [from, to, onGround] : play.Changes()) {
       ++effects.attack;
       effects.blow.reset();
+      effects.lasting.Clear(); // CPlayerObject::SetMode
       vexxed::LinkTrigger change;
       change.kind = vexxed::CauseKind::ModeChange;
       change.previousName = vexxed::ModeName(from);
@@ -1284,23 +1289,48 @@ private:
     const auto number = [&](const char* name) { return static_cast<float>(values.Number(name)); };
     const auto point = static_cast<std::size_t>(std::max(values.Integer("hpx"), 0));
     const auto& points = m_scene.links->objects[m_scene.vexxEffects->object].type->hotPoints;
-    vexxed::Matrix place = point < points.size() ? PlacePoint(m_scene, point) : PlaceVexx(m_scene);
-    const vexxed::Vector offset = vexxed::Rotate(PlaceVexx(m_scene), {number("dx"), number("dy"), number("dz")});
+    // Nearly all blows have a place of their own, measured from him. They stay there for a moment. Only the others go with his hand.
+    const vexxed::Vector own = {number("dx"), number("dy"), number("dz")};
+    const bool hasPlace = own != vexxed::Vector{};
+    const vexxed::Matrix body = PlaceVexx(m_scene), place = !hasPlace && point < points.size() ? PlacePoint(m_scene, point) : body;
     vexxed::Blow blow;
     constexpr int kKinds = static_cast<int>(vexxed::AttackKind::Count) - 1;
     blow.kind = static_cast<vexxed::AttackKind>(std::clamp(values.Integer("type"), 0, kKinds - 1) + 1);
     blow.way = static_cast<vexxed::Blow::Way>(std::clamp(values.Integer("cnd"), 0, 3));
     blow.damage = number("d");
-    blow.radius = number("radi");
+    constexpr float kUsualRadius = 0.5f;
+    blow.radius = number("radi") != 0 ? number("radi") : kUsualRadius;
     blow.back = number("cbb");
     blow.up = number("cbu");
-    blow.to = vexxed::Vector{place[0][3], place[1][3], place[2][3]};
-    for (std::size_t i = 0; i < 3; ++i)
-      blow.to[i] += offset[i];
-    blow.from = last ? last->to : blow.to;
+    blow.to = hasPlace ? vexxed::Transform(body, own) : vexxed::Vector{place[0][3], place[1][3], place[2][3]};
+    blow.from = last && !hasPlace ? last->to : blow.to;
     blow.number = m_scene.vexxEffects->attack;
     StrikeAll(m_scene, blow);
-    last = blow;
+    if (!hasPlace) {
+      last = blow;
+      return;
+    }
+    const float wallRadius = number("ocr");
+    if (wallRadius > 0)
+      HitWalls(blow, wallRadius);
+    m_scene.vexxEffects->lasting.Add(blow, number("t"), wallRadius != 0);
+  }
+  // Walls stop his claws: they throw him back a little, and there are sparks.
+  void HitWalls(const vexxed::Blow& blow, float radius) {
+    auto& play = m_scene.vexx->play;
+    const vexxed::Vector start = m_scene.vexxEffects->lasting.LastWallCheck().value_or(play.Get().position);
+    vexxed::Vector way = blow.to;
+    for (std::size_t i = 0; i < 3; ++i)
+      way[i] -= start[i];
+    if (!m_scene.reactions || !m_scene.reactions->StopsBlow(start, way, radius))
+      return;
+    play.BounceBack({});
+    vexxed::LinkTrigger trigger;
+    trigger.kind = vexxed::CauseKind::HitByVexx;
+    trigger.number = static_cast<int>(blow.kind);
+    constexpr std::uint32_t kNoDamage = 2, kNoCreature = 8, kWall = 16;
+    trigger.bits = kNoDamage | kNoCreature | kWall;
+    m_scene.reactions->Tell(m_scene.vexxEffects->object, trigger);
   }
   // The saved values 49 to 51 tell the level which power he has. The links that begin a power set them. Those of the modes in which it
   // ends set them back; the port has no such modes, because he can move at once (LoseStonePowerupSetup and the others).
@@ -1959,6 +1989,9 @@ void TellAboutHit(Scene& scene, std::size_t object, const vexxed::Creatures::Eve
   scene.reactions->Tell(object, trigger);
   if (event.amount > 0 && health > 0 && event.attack == vexxed::AttackKind::Slash1) // CPlayerObject::HandleCreatureAttacked
     scene.vexx->play.HasStruck(scene.creatures->all.Get(event.creature).position);
+  // What feels nothing throws him back. The ground blast and the kick in the air do not have the setting `pbb` for that.
+  if (event.amount <= 0 && health > 0 && event.attack != vexxed::AttackKind::Pound && event.attack != vexxed::AttackKind::Kick)
+    scene.vexx->play.BounceBack(scene.creatures->all.Get(event.creature).position);
   if (event.amount > 0) {
     trigger.kind = vexxed::CauseKind::Damaged;
     trigger.health = health;

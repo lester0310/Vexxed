@@ -43,28 +43,28 @@ replaced	56	CMascotInventory::ClearInventory	ClearInventory__16CMascotInventoryF
 # player_action_value.cpp
 replaced	112	CJoystickHandler<13CPlayerObject,Q213CPlayerObject13ePlayerAction,i>::Measure	Measure__68CJoystickHandler<13CPlayerObject,Q213CPlayerObject13ePlayerAction,i>CFQ213CPlayerObject13ePlayerAction	src/main.cpp (VexxControls)
 # PlayerAttack.cpp
-partly	4372	CPlayerAttack::ApplyPlayerAttack	ApplyPlayerAttack__13CPlayerAttackCFRC7vector3R13CPlayerObjecti	src/main.cpp (Strike): claws go through walls, and nothing pushes him back
-partly	924	CPlayerAttack::ApplyPlayerAttack	ApplyPlayerAttack__13CPlayerAttackCFR6CActorRC7vector3iR13CPlayerObject	creatures and objects are hit; a guard that blocks does not push him back
+partly	4372	CPlayerAttack::ApplyPlayerAttack	ApplyPlayerAttack__13CPlayerAttackCFRC7vector3R13CPlayerObjecti	src/main.cpp (Strike, HitWalls); every solid thing without health stops the claws, the original asks for the kinds 1, 2 and 0x100
+ported	924	CPlayerAttack::ApplyPlayerAttack	ApplyPlayerAttack__13CPlayerAttackCFR6CActorRC7vector3iR13CPlayerObject	src/main.cpp TellAboutHit, src/video/level_reactions.cpp Feel, src/creatures/creature.cpp Take
 partly	620	CPlayerAttack::ApplyCreatureAttack	ApplyCreatureAttack__13CPlayerAttackCFRC7vector3P6CActorR13CPlayerObject	src/main.cpp (Hurt); parts of the body are simplified to one ball
 ported	1836	CPlayerAttack::BounceVictimBack	BounceVictimBack__13CPlayerAttackCFR6CActorP6CActorRC7vector3	src/creatures/creature.cpp (Take), src/game/kicked_balls.cpp
-missing	340	CPlayerAttack::BouncePlayerBack	BouncePlayerBack__13CPlayerAttackCFR13CPlayerObjectRC7vector3	walls and guards that stop his claws push him back
-partly	332	CRecentPlayerAttacks::BuildBoundingBox	BuildBoundingBox__20CRecentPlayerAttacksCFRQ212Intersection4CBox	a blow does not stay and hit for a moment (its time T); it hits only when it starts
-partly	1260	CRecentPlayerAttacks::Update	Update__20CRecentPlayerAttacksFfR6CLevel	a blow does not stay and hit for a moment (its time T); it hits only when it starts
+ported	340	CPlayerAttack::BouncePlayerBack	BouncePlayerBack__13CPlayerAttackCFR13CPlayerObjectRC7vector3	src/player/vexx_hurts.cpp BounceBack
+unneeded	332	CRecentPlayerAttacks::BuildBoundingBox	BuildBoundingBox__20CRecentPlayerAttacksCFRQ212Intersection4CBox	only made the search faster; src/game/lasting_blows.hpp strikes with each blow
+ported	1260	CRecentPlayerAttacks::Update	Update__20CRecentPlayerAttacksFfR6CLevel	src/game/lasting_blows.hpp
 ported	164	CVexxFireBallMode::CVexxFireBallMode	__ct__17CVexxFireBallModeFv	src/player/claw_fire.cpp
 ported	352	CVexxFireBallMode::Update	Update__17CVexxFireBallModeFf	src/player/claw_fire.cpp
 ported	1496	CVexxFireBallMode::LaunchFireBall	LaunchFireBall__17CVexxFireBallModeFv	src/player/claw_fire.cpp
 generated	76	__sinit_PlayerAttack_cpp	__sinit_PlayerAttack_cpp	
-partly	84	CPlayerAttack::CPlayerAttack	__ct__13CPlayerAttackFv	src/main.cpp (Strike); ocr, pbb, pbbd and T are not read
-partly	188	CPlayerAttack::ParseProperty	ParseProperty__13CPlayerAttackFR15CTextFileParser	src/main.cpp (Strike); ocr, pbb, pbbd and T are not read
+ported	84	CPlayerAttack::CPlayerAttack	__ct__13CPlayerAttackFv	src/main.cpp Strike
+ported	188	CPlayerAttack::ParseProperty	ParseProperty__13CPlayerAttackFR15CTextFileParser	src/main.cpp Strike; pbb and pbbd are the same in all blows that have them, and so fixed numbers
 replaced	80	CRecentPlayerAttacks::CRecentPlayerAttacks	__ct__20CRecentPlayerAttacksFv	number of the blow in src/main.cpp and src/creatures/creature.cpp
 generated	84	CRecentPlayerAttacks::~CRecentPlayerAttacks	__dt__20CRecentPlayerAttacksFv	
 replaced	52	CRecentPlayerAttacks::Clear	Clear__20CRecentPlayerAttacks	number of the blow in src/main.cpp and src/creatures/creature.cpp
 replaced	84	CRecentPlayerAttacks::HasRecentVictim	HasRecentVictim__20CRecentPlayerAttacksP6CActor	number of the blow in src/main.cpp and src/creatures/creature.cpp
 replaced	44	CRecentPlayerAttacks::AddRecentVictim	AddRecentVictim__20CRecentPlayerAttacksP6CActor	number of the blow in src/main.cpp and src/creatures/creature.cpp
 replaced	188	CRecentPlayerAttacks::Add	Add__20CRecentPlayerAttacksFP13CPlayerObjectPC13CPlayerAttackiRC7vector3RC7vector3	number of the blow in src/main.cpp and src/creatures/creature.cpp
-partly	272	CRecentPlayerAttacks::FindAttack	FindAttack__20CRecentPlayerAttacksCFR10CCollisionRC6CActorRC7vector3RC6CActor	a blow does not stay and hit for a moment (its time T); it hits only when it starts
+replaced	272	CRecentPlayerAttacks::FindAttack	FindAttack__20CRecentPlayerAttacksCFR10CCollisionRC6CActorRC7vector3RC6CActor	src/game/lasting_blows.hpp: each blow that lasts strikes again in every frame, and so hits who runs into it
 replaced	60	CRecentPlayerAttacks::Find	Find__20CRecentPlayerAttacksCFi	number of the blow in src/main.cpp and src/creatures/creature.cpp
-partly	108	CRecentPlayerAttacks::FindLastObstacleCheck	FindLastObstacleCheck__20CRecentPlayerAttacksCFv	a blow does not stay and hit for a moment (its time T); it hits only when it starts
+ported	108	CRecentPlayerAttacks::FindLastObstacleCheck	FindLastObstacleCheck__20CRecentPlayerAttacksCFv	src/game/lasting_blows.hpp LastWallCheck
 generated	40	CVexxFireBallMode::~CVexxFireBallMode	__dt__17CVexxFireBallModeFv	
 ported	116	CVexxFireBallMode::Activate	Activate__17CVexxFireBallModeFi	src/player/claw_fire.cpp
 ported	40	CVexxFireBallMode::IsActive	IsActive__17CVexxFireBallMode	src/player/claw_fire.cpp

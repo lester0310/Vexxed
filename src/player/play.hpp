@@ -58,6 +58,7 @@ public:
   // Whether he has died since the last call. Then he is already back at his start.
   bool TakeDeath() { return std::exchange(m_hasDied, false); }
   void Push(const Vector& speed) { m_vexx.Push(speed); }
+  void BounceBack(const std::optional<Vector>& from) { m_vexx.BounceBack(from); }
   void LockAirControl(float seconds) { m_vexx.LockAirControl(seconds); }
   // Something holds him, or lets him go. Then he is slow, until he has turned the stick often enough.
   void Hold(bool isHeld);
