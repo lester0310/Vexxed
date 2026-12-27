@@ -3334,6 +3334,15 @@ bool LoadSounds(vexxed::GameFiles& files, std::shared_ptr<vexxed::GameDisc> disc
     }
     if (scene.menus)
       sounds->level.PlayMusic();
+    sounds->level.SetGround([&scene](std::size_t object) -> std::optional<std::uint32_t> {
+      if (scene.creatures)
+        for (std::size_t i = 0; i < scene.creatures->shows.size(); ++i)
+          if (scene.creatures->shows[i].object == object) {
+            const vexxed::Creature& creature = scene.creatures->all.Get(i);
+            return creature.onGround ? std::optional(creature.groundTypes) : std::nullopt;
+          }
+      return 0;
+    });
     scene.reactions->SetSounds(&sounds->level);
   }
   scene.sounds = std::move(sounds);

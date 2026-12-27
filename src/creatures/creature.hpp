@@ -165,6 +165,7 @@ public:
   Vector partner{};
   float height = 1;  // less than 1 while it is squashed
   bool onGround = false;
+  std::uint32_t groundTypes = 0; // what the ground is made of on which it stands, or stood last: Hit::types
 
   CreatureMode Mode() const { return m_mode; }
   // While a Sliph bites, its neck bends up or down to the place where Vexx was.

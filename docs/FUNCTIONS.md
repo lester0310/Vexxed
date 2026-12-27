@@ -37,7 +37,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 | Area | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
 | [Libraries and memory](progress/functions/libraries.tsv) |  |  |  |  | 2715 |
-| [Vexx](progress/functions/vexx.tsv) | 549 | 31 | 5 | 1 | 145 |
+| [Vexx](progress/functions/vexx.tsv) | 550 | 30 | 5 | 1 | 145 |
 | [Cameras](progress/functions/cameras.tsv) | 171 | 21 | 2 |  | 143 |
 | [Bosses](progress/functions/bosses.tsv) | 372 | 17 |  | 2 | 345 |
 | [Creatures](progress/functions/creatures.tsv) | 447 | 41 | 3 |  | 571 |
@@ -46,13 +46,13 @@ read a second time, and all were right. That is a small sample, so expect some w
 | [Collision](progress/functions/collision.tsv) | 59 | 7 |  |  | 107 |
 | [Animation and faces](progress/functions/animation.tsv) | 43 | 3 |  | 1 | 66 |
 | [Particles and trails](progress/functions/particles.tsv) | 438 | 14 | 1 |  | 300 |
-| [Sound](progress/functions/sound.tsv) | 54 | 24 | 1 |  | 146 |
+| [Sound](progress/functions/sound.tsv) | 58 | 20 | 1 |  | 146 |
 | [Menus, display and saving](progress/functions/menus.tsv) | 127 | 7 | 3 |  | 345 |
 | [Movies](progress/functions/movies.tsv) | 4 |  | 2 | 10 | 32 |
 | [Reading the game's files](progress/functions/files.tsv) |  |  |  |  | 184 |
 | [Drawing](progress/functions/drawing.tsv) | 229 | 42 | 8 |  | 628 |
-| [Levels, objects and machines](progress/functions/levels.tsv) | 556 | 153 |  |  | 684 |
-| **All 10,715 functions** | 3623 | 392 | 32 | 17 | 6651 |
+| [Levels, objects and machines](progress/functions/levels.tsv) | 557 | 152 |  |  | 684 |
+| **All 10,715 functions** | 3629 | 386 | 32 | 17 | 6651 |
 
 ### Vexx
 
@@ -60,7 +60,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `PlayerObject.cpp` | 447 | 23 | 5 |  | 96 |
+| `PlayerObject.cpp` | 448 | 22 | 5 |  | 96 |
 | `PlayerAttack.cpp` | 13 | 2 |  |  | 13 |
 | `BasicPhysics.cpp` | 4 | 2 |  | 1 |  |
 | `FloatingPhysics.cpp` |  | 3 |  |  |  |
@@ -176,7 +176,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
 | `AudioInstance.cpp` | 8 | 8 | 1 |  | 18 |
-| `Sounds.cpp` | 35 | 13 |  |  | 17 |
+| `Sounds.cpp` | 39 | 9 |  |  | 17 |
 | `SoundInfo.cpp` |  | 1 |  |  | 3 |
 | `SoundManager.cpp` | 8 | 2 |  |  | 7 |
 
@@ -231,7 +231,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `Actor.cpp` | 204 | 56 |  |  | 110 |
+| `Actor.cpp` | 205 | 55 |  |  | 110 |
 | `Level.cpp` | 68 | 18 |  |  | 86 |
 | `Game.cpp` | 22 | 31 |  |  | 73 |
 | `BounceBehaviour.cpp` | 3 | 3 |  |  |  |

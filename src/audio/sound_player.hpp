@@ -17,6 +17,7 @@
 #include <optional>
 #include <random>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace vexxed {
@@ -62,6 +63,7 @@ public:
     float balance = 0; // -1 left, 1 right
     float pitch = 0;   // in cents
     int ground = 0;    // from GroundSound; 0: what the list says
+    std::vector<std::pair<int, int>> conditions = {}; // a number of SoundCondition, or another one, and its value
     std::optional<float> fadeIn; // seconds; empty: what the sound says
     Place place = {};
   };

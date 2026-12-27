@@ -176,6 +176,9 @@ std::vector<int> SoundPlayer::ConditionsOf(const SoundInfo& list, const Options&
   for (std::size_t i = 0; i < values.size(); ++i) {
     if (const auto found = m_conditions.find(list.conditions[i]); found != m_conditions.end())
       values[i] = found->second;
+    for (const auto& [condition, value] : options.conditions)
+      if (condition == list.conditions[i])
+        values[i] = value;
     if (list.conditions[i] == static_cast<int>(SoundCondition::Ground) && options.ground != 0)
       values[i] = options.ground;
   }

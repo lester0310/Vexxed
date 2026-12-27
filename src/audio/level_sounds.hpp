@@ -8,6 +8,7 @@
 #include "sound_player.hpp"
 
 #include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <optional>
 #include <string>
@@ -30,6 +31,11 @@ public:
   void PlayMusic() { m_playsMusic = true; }
   void SetCategory(std::size_t category, float volume) { m_player.SetLevelVolume(category, volume); }
   void SetLanguage(int language) { m_player.SetLanguage(language); }
+
+  // What the ground is made of on which an object stands (Hit::types), for the sounds of its steps. Empty: it stands on nothing, and these
+  // sounds do not play.
+  using GroundOf = std::function<std::optional<std::uint32_t>(std::size_t object)>;
+  void SetGround(GroundOf groundOf) { m_groundOf = std::move(groundOf); }
 
   // The number of the sound that an event plays; 0: none
   static int NumberOf(const LinkEvent& event);
@@ -72,6 +78,8 @@ private:
     std::optional<float> fadeIn;
     float pitch = 0;
     float volume = 1;
+    int ground = 0;       // from GroundSound
+    std::vector<std::pair<int, int>> conditions; // for its list
     bool hasPlace = false; // that of an owner that is not an object stays the same
     Vector place{};
     SoundPlayer::Playing playing = 0;
@@ -83,6 +91,7 @@ private:
 
   SoundPlayer& m_player;
   bool m_playsMusic;
+  GroundOf m_groundOf;
   std::vector<Heard> m_sounds;
   std::vector<Ended> m_ended;
 };

@@ -750,6 +750,7 @@ void Creature::Fall(const SolidWorld& world, float wanted) {
   if (hit && hit->normal[1] > 0.3f) {
     position[1] -= drop - 0.002f;
     onGround = true;
+    groundTypes = hit->types;
     velocity[1] = 0;
     m_fallTime = 0;
     velocity = Slower(velocity, kGravity * kFriction * kStep);

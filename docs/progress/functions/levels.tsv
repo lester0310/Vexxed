@@ -364,7 +364,7 @@ replaced	180	CActor::SetMaxDrawDistance	SetMaxDrawDistance__6CActorFf	on purpose
 replaced	36	CActor::SetUpdateDistance	SetUpdateDistance__6CActorFf	on purpose: far objects are always updated and drawn; only generators and rope bridges keep au_d
 replaced	68	CActor::ClassName	ClassName__6CActorCFv	the port's own loading (files/level.cpp, video/model.cpp)
 replaced	68	CActor::GeometryFileName	GeometryFileName__6CActorCFv	the port's own loading (files/level.cpp, video/model.cpp)
-partly	180	CActor::GetInformationAboutSoundToBePlayed	GetInformationAboutSoundToBePlayed__6CActorCFRUiR7vector3RC10CSoundInfo	audio/level_sounds.cpp; the kind of ground is not a value for the sounds of links
+ported	180	CActor::GetInformationAboutSoundToBePlayed	GetInformationAboutSoundToBePlayed__6CActorCFRUiR7vector3RC10CSoundInfo	audio/level_sounds.cpp Handle; the ground of creatures comes from main.cpp
 small	32	CActor::UpdateDuringPerformance	UpdateDuringPerformance__6CActorFf	
 ported	64	CActor::SetNeverUpdates	SetNeverUpdates__6CActorFi	game/level_links.cpp
 ported	68	CActor::DeleteSounds	DeleteSounds__6CActorFv	audio/level_sounds.cpp

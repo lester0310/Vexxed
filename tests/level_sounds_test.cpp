@@ -27,6 +27,13 @@ static SoundPlayer::Source Sounds() {
     info.nearest = 2;
     info.farthest = 10;
     info.rolloff = 1;
+    if (number == 10) { // plays only on grass, and if its other condition is 1
+      info.type = SoundInfo::Type::List;
+      info.dataNumber = 0;
+      info.conditions = {0, 1};
+      info.conditionValues = {4, 2};
+      info.members.push_back({1, 100, {3, 1}});
+    }
     return std::optional(info);
   };
   return {readInfo, [](int) { return std::optional(Sound{1, 1000, std::vector<std::int16_t>(1000, 10000)}); }};
@@ -190,7 +197,21 @@ static void TestHush() {
   CHECK(level.Playing() == 0);
 }
 
+static void TestGround() {
+  constexpr std::uint32_t kGrass = 2, kStone = 128;
+  const auto count = [](std::optional<std::uint32_t> ground, const char* file) {
+    Level level;
+    level.sounds.SetGround([&](std::size_t object) { return object == 1 ? ground : std::nullopt; });
+    level.Play({Words("soundfile", file), Value("a", 1), Value("f", 4)});
+    level.Step();
+    return level.Playing();
+  };
+  CHECK(count(kGrass, "S=10,V=0,0,V=1,1") == 1 && count(kStone, "S=10,V=0,0,V=1,1") == 0 && count(kGrass, "S=10") == 0);
+  CHECK(count(kStone, "S=1,V=0,0") == 1 && count(std::nullopt, "S=1,V=0,0") == 0); // in the air
+}
+
 int main() {
+  TestGround();
   TestValues();
   TestHush();
   TestPitch();

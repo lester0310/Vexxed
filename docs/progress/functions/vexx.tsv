@@ -311,7 +311,7 @@ partly	1436	CPlayerObject::HandlePortalCrossed	HandlePortalCrossed__13CPlayerObj
 partly	188	CPlayerObject::RunningDownhill	RunningDownhill__13CPlayerObjectCFv	the camera does not follow the slope more slowly or higher when he runs up or down
 ported	244	CPlayerObject::GetRandomIdleTwitchAnimMode	GetRandomIdleTwitchAnimMode__13CPlayerObjectFv	src/player/vexx_animator.cpp
 ported	516	CPlayerObject::ClearanceForGroundBlast	ClearanceForGroundBlast__13CPlayerObjectCFv	src/player/vexx_attacks.cpp
-partly	704	CPlayerObject::GetInformationAboutSoundToBePlayed	GetInformationAboutSoundToBePlayed__13CPlayerObjectCFRUiR7vector3RC10CSoundInfo	player/vexx.cpp TouchedTypes; on a pole it is still the ground
+ported	704	CPlayerObject::GetInformationAboutSoundToBePlayed	GetInformationAboutSoundToBePlayed__13CPlayerObjectCFRUiR7vector3RC10CSoundInfo	audio/level_sounds.cpp Handle; the ground of creatures comes from main.cpp
 ported	248	CPlayerObject::PointIsWithinSameFluidRegionAsPlayer	PointIsWithinSameFluidRegionAsPlayer__13CPlayerObjectCFRC7vector3	src/player/find_water.cpp, src/collision/water.cpp
 ported	652	CPlayerObject::ApproximateNearbyWaterSurface	ApproximateNearbyWaterSurface__13CPlayerObjectCFRfRCf	src/player/vexx_swimming.cpp
 ported	316	CPlayerObject::SnapToNearbyGround	SnapToNearbyGround__13CPlayerObjectFv	src/player/vexx.cpp (Settle)

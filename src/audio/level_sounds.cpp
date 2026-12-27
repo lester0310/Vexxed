@@ -26,7 +26,20 @@ SoundPlayer::Place Listener::Hear(const Vector& sound) const {
   return {distance, distance > 0.00001f ? std::clamp(Dot(way, right) / distance, -1.0f, 1.0f) : 0};
 }
 
-// Like S=3044, S=5590,V=2,0 or 0. V gives a condition of a list its value, which is 0 (any) in nearly all of them.
+// Like S=1450,V=0,0,V=1,1: each V gives a condition of a list its value. 0 is any.
+std::vector<std::pair<int, int>> ReadConditions(const std::string& text) {
+  std::vector<std::pair<int, int>> out;
+  for (std::size_t at = text.find("V="); at != std::string::npos; at = text.find("V=", at + 1)) {
+    int condition = 0, value = 0;
+    const char* const end = text.data() + text.size();
+    const auto first = std::from_chars(text.data() + at + 2, end, condition);
+    if (first.ec == std::errc() && first.ptr != end && *first.ptr == ',' && std::from_chars(first.ptr + 1, end, value).ec == std::errc() && value != 0)
+      out.emplace_back(condition, value);
+  }
+  return out;
+}
+
+// Like S=3044, S=5590,V=2,0 or 0
 int LevelSounds::NumberOf(const LinkEvent& event) {
   const std::string& text = event.parameters.Text("soundfile");
   int number = 0;
@@ -95,6 +108,14 @@ void LevelSounds::Handle(std::size_t object, const LinkEvent& event) {
   if ((does & kStopAll) != 0)
     Forget([](const Heard& heard) { return heard.owner != Owner::Game; }, 0.0f);
 
+  int ground = 0;
+  if ((does & kPlay) != 0 && (where & kOnGround) != 0 && m_groundOf) { // CActor::GetInformationAboutSoundToBePlayed
+    const auto types = m_groundOf(object);
+    if (!types)
+      return;
+    ground = GroundSound(*types);
+  }
+
   Heard* heard = Find(owner, object, slot, number);
   if ((does & kPlay) != 0 && number != 0) {
     if (heard && heard->number != number) { // LoadSound: another sound in the same place ends the old one at once
@@ -108,6 +129,8 @@ void LevelSounds::Handle(std::size_t object, const LinkEvent& event) {
     heard->slot = slot;
     heard->number = number;
     heard->hotPoint = values.Text("hpn");
+    heard->ground = ground;
+    heard->conditions = ReadConditions(values.Text("soundfile"));
     heard->offset = {};
     if ((where & (kAtContact | kOnGround)) == 0)
       heard->offset = {static_cast<float>(values.Number("ox")), static_cast<float>(values.Number("oy")), static_cast<float>(values.Number("oz"))};
@@ -168,6 +191,8 @@ void LevelSounds::Update(const Listener& listener, const PlaceOf& placeOf) {
       options.place = place;
       options.volume = heard.volume;
       options.pitch = heard.pitch;
+      options.ground = heard.ground;
+      options.conditions = heard.conditions;
       heard.playing = m_player.Play(heard.number, options);
     } else if (heard.playing != 0) {
       m_player.SetPlace(heard.playing, place);
