@@ -37,8 +37,8 @@ read a second time, and all were right. That is a small sample, so expect some w
 | Area | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
 | [Libraries and memory](progress/functions/libraries.tsv) |  |  |  |  | 2715 |
-| [Vexx](progress/functions/vexx.tsv) | 552 | 29 | 4 |  | 146 |
-| [Cameras](progress/functions/cameras.tsv) | 171 | 18 | 1 |  | 147 |
+| [Vexx](progress/functions/vexx.tsv) | 553 | 28 | 4 |  | 146 |
+| [Cameras](progress/functions/cameras.tsv) | 174 | 15 | 1 |  | 147 |
 | [Bosses](progress/functions/bosses.tsv) | 382 | 7 |  |  | 347 |
 | [Creatures](progress/functions/creatures.tsv) | 469 | 22 |  |  | 571 |
 | [Small games](progress/functions/small-games.tsv) | 92 | 5 | 1 |  | 64 |
@@ -52,7 +52,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 | [Reading the game's files](progress/functions/files.tsv) |  |  |  |  | 184 |
 | [Drawing](progress/functions/drawing.tsv) | 234 | 33 |  |  | 640 |
 | [Levels, objects and machines](progress/functions/levels.tsv) | 560 | 149 |  |  | 684 |
-| **All 10,715 functions** | 3701 | 311 | 6 |  | 6697 |
+| **All 10,715 functions** | 3705 | 307 | 6 |  | 6697 |
 
 ### Vexx
 
@@ -60,7 +60,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `PlayerObject.cpp` | 450 | 20 | 4 |  | 97 |
+| `PlayerObject.cpp` | 451 | 19 | 4 |  | 97 |
 | `PlayerAttack.cpp` | 13 | 2 |  |  | 13 |
 | `BasicPhysics.cpp` | 4 | 3 |  |  |  |
 | `FloatingPhysics.cpp` |  | 3 |  |  |  |
@@ -75,7 +75,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 | `FreeFollowCameraBehavior.cpp` | 37 | 5 |  |  | 21 |
 | `BlendedCamera.cpp` | 21 | 4 |  |  | 11 |
 | `ThirdPersonCamera.cpp` | 13 | 2 |  |  | 7 |
-| `JinxedCamera.cpp` | 30 | 6 | 1 |  | 13 |
+| `JinxedCamera.cpp` | 33 | 3 | 1 |  | 13 |
 | `CameraVectorBehavior.cpp` | 6 | 1 |  |  | 3 |
 
 ### Bosses

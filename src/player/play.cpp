@@ -375,6 +375,19 @@ void Play::Update(const VexxSettings& settings, const SolidWorld& world, const V
     const auto ahead = m_focus ? std::nullopt : m_vexx.IsUnderWater() ? std::optional(m_vexx.Ahead()) : m_camera.StaysBehind() ? std::optional(m_vexx.Forward()) : std::nullopt;
     constexpr float kBlast = -1.5f; // DesiredLookAtYCoordinateOffset
     m_camera.LookHigher(m_vexx.action == Vexx::Action::GroundBlast ? std::optional(kBlast) : std::nullopt);
+    if (m_focus) {
+      m_camera.Walks(false);
+    } else { // RunningUphill and RunningDownhill
+      const Vector flat = {m_vexx.velocity[0], 0, m_vexx.velocity[2]};
+      const Vector ground = m_vexx.Ground();
+      float slope = 0;
+      if (m_vexx.onGround && Dot(flat, flat) > 0.01f && ground[1] > 0.1f) {
+        const float climb = -Dot(ground, Direction(flat, {})) / ground[1];
+        constexpr float kSteep = 0.70710678f; // of a slope of 45 degrees
+        slope = climb / std::sqrt(1 + climb * climb) / kSteep;
+      }
+      m_camera.Walks(m_vexx.onGround, slope, m_vexx.position[1] - place[1], std::min(Length(flat) * settings.slowDownTime / settings.runSpeed, 1.0f));
+    }
     m_camera.Step(world, m_focus.value_or(m_vexx.CameraTarget()), m_focus ? Vector{} : m_vexx.velocity, {camera.turnRight / m_timeScale, camera.turnUp / m_timeScale, m_degreesRight, m_degreesUp},
                   ahead, m_vexx.IsAtSurface() && !m_focus,
                   m_focus ? std::nullopt : m_vexx.PullUpEnds(), m_focus ? std::nullopt : m_vexx.ClimbedWall());

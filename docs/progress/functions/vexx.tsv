@@ -308,7 +308,7 @@ ported	280	CPlayerObject::HandleKnocked	HandleKnocked__13CPlayerObjectFv	src/pla
 ported	2564	CPlayerObject::Initialize	Initialize__13CPlayerObjectFv	src/player/vexx.cpp, vexx_settings.cpp
 ported	256	CPlayerObject::SetDrowningTimer	SetDrowningTimer__13CPlayerObjectFf	src/player/vexx_swimming.cpp
 ported	1436	CPlayerObject::HandlePortalCrossed	HandlePortalCrossed__13CPlayerObjectFP7CPortalP6CActor	Play::GoThrough, and GoThroughRift in main.cpp; he loses a power such as the wings, as his own links ask (Level. an=2048, lose_powerup)
-partly	188	CPlayerObject::RunningDownhill	RunningDownhill__13CPlayerObjectCFv	the camera does not follow the slope more slowly or higher when he runs up or down
+ported	188	CPlayerObject::RunningDownhill	RunningDownhill__13CPlayerObjectCFv	src/player/play.cpp, src/video/follow_camera.cpp Walks
 ported	244	CPlayerObject::GetRandomIdleTwitchAnimMode	GetRandomIdleTwitchAnimMode__13CPlayerObjectFv	src/player/vexx_animator.cpp
 ported	516	CPlayerObject::ClearanceForGroundBlast	ClearanceForGroundBlast__13CPlayerObjectCFv	src/player/vexx_attacks.cpp
 ported	704	CPlayerObject::GetInformationAboutSoundToBePlayed	GetInformationAboutSoundToBePlayed__13CPlayerObjectCFRUiR7vector3RC10CSoundInfo	player/vexx.cpp TouchedTypes

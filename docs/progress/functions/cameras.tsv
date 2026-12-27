@@ -236,8 +236,8 @@ unneeded	176	CJinxedCamera::Render	Render__13CJinxedCameraFv	debug sphere at the
 small	32	CJinxedCamera::BounceBack	BounceBack__13CJinxedCameraFR6CActorRC10CCollision	
 ported	128	CJinxedCamera::SetFollowRadii	SetFollowRadii__13CJinxedCameraFffff	src/video/follow_camera.cpp
 unneeded	60	CJinxedCamera::SetFollowLookatYBlendOverride	SetFollowLookatYBlendOverride__13CJinxedCameraFf	sets a value that nothing reads
-partly	116	CJinxedCamera::AddFollowAdditionalMovement	AddFollowAdditionalMovement__13CJinxedCameraFRC7vector3	platforms only (Carry); the camera does not rise and sink with him on slopes
-partly	80	CJinxedCamera::SetLookatYBlendOverride	SetLookatYBlendOverride__13CJinxedCameraFf	not set to 0.5 on platforms and slopes
+ported	116	CJinxedCamera::AddFollowAdditionalMovement	AddFollowAdditionalMovement__13CJinxedCameraFRC7vector3	src/video/follow_camera.cpp Carry and Walks
+ported	80	CJinxedCamera::SetLookatYBlendOverride	SetLookatYBlendOverride__13CJinxedCameraFf	src/video/follow_camera.cpp Step
 ported	68	CJinxedCamera::DoResetFollowCoordinates	DoResetFollowCoordinates__13CJinxedCameraFv	src/video/follow_camera.cpp
 ported	96	CJinxedCamera::SetFollowVerticalDifferenceRangeOverride	SetFollowVerticalDifferenceRangeOverride__13CJinxedCameraFff	src/video/follow_camera.cpp
 ported	96	CJinxedCamera::SetFollowVerticalDifferenceRange	SetFollowVerticalDifferenceRange__13CJinxedCameraFff	src/video/follow_camera.cpp
@@ -249,7 +249,7 @@ ported	68	CJinxedCamera::HandleImpendingPortalCrossing	HandleImpendingPortalCros
 ported	36	CJinxedCamera::FollowBehavior	FollowBehavior__13CJinxedCameraCFv	src/video/follow_camera.cpp
 unneeded	36	CJinxedCamera::MiniGameBehavior	MiniGameBehavior__13CJinxedCameraCFv	for the camera of the small games, which is never seen (docs/notes/minigames.md)
 ported	72	CJinxedCamera::HaltYTravel	HaltYTravel__13CJinxedCameraFv	Vexx::CameraTarget when he falls to death
-partly	100	CJinxedCamera::UserMovingCamera	UserMovingCamera__13CJinxedCameraCFv	only inside the camera; the slope rules that ask for it are missing
+ported	100	CJinxedCamera::UserMovingCamera	UserMovingCamera__13CJinxedCameraCFv	src/video/follow_camera.cpp Step
 ported	100	CJinxedCamera::SetFocusActor	SetFocusActor__13CJinxedCameraFP6CActori	src/video/follow_camera.cpp
 missing	36	CJinxedCamera::FocusActorJustCameBackThroughPortal	FocusActorJustCameBackThroughPortal__13CJinxedCameraFv	what the camera does when he goes back through a rift before it has followed
 ported	68	CJinxedCamera::PlayerLanded	PlayerLanded__13CJinxedCameraFv	video/follow_camera.cpp (Step)

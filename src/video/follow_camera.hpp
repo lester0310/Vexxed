@@ -69,6 +69,10 @@ public:
   // Goes behind something that looks into this direction (radians, like Vexx::yaw).
   void Start(const Vector& target, float yaw);
 
+  // How the target walks in this step. `slope`: 1 goes up a slope of 45 degrees, -1 goes down one. `rise`: how much higher it is than before.
+  // `pace`: from 0 to 1, how fast it goes. The camera then rises and sinks with it. ManageCamera and UpdateCameraTrackingYCoordinate
+  void Walks(bool isOnGround, float slope = 0, float rise = 0, float pace = 0) { m_isOnGround = isOnGround, m_slope = slope, m_rise = rise, m_pace = pace; }
+
   // One step of the game, a sixtieth of a second. `velocity`: that of the target. `ahead`: only under water or with StayBehind, where
   // it looks. Then the camera stays right behind it, also if it goes up or down.
   // `isAtSurface`: it floats on water, and the camera must stay above that.
@@ -148,6 +152,10 @@ private:
   float m_lookTime = 0;         // how long it still looks up or down quickly
   Vector m_ahead{};             // looks a little to where the target goes
   float m_lookOffset = 0;
+  bool m_isOnGround = false;    // see Walks
+  float m_slope = 0, m_rise = 0, m_pace = 0;
+  float m_overHim = 0;          // it looks a little over him while he stands or walks
+  float m_drift = 0;            // how much it rises or sinks in each step because of a slope
   std::optional<float> m_higher;
   float m_sinceTurned = 1000;   // how long ago the player last moved it, in seconds
 };
