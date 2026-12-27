@@ -244,7 +244,7 @@ Tests with `C`, `V1`, `V2`:
 | `lc_grnd` | 24 | 9 | 1 | What it stands on or touches: `An` one of these bits, `Al` all, `Ne` none. 1 on the ground. **Open:** 2, 4, 8. The port knows it only of Vexx |
 | `lc_iv` | 3 | 9 | 0 | A number that the game keeps for this object while it runs |
 | `lc_level` | 0 | 4 | 0 | Bits `C` for the level `LN`: 1 is loaded, 2 is waiting, 4 is running, 8 a change is planned, 16 none is planned |
-| `lc_vsc` | 0 | 3 | 0 | Number of saved hearts, `V` which. **Inferred** |
+| `lc_vsc` | 0 | 3 | 0 | How often a creature was stunned (`GameConditionals.cpp`), for the rewards of a combo |
 
 ## Events
 
@@ -541,7 +541,7 @@ The bouncers with yellow plates work with links alone (`Embarked by`, then `Forc
 | `powerup_finale`, `cinema_crouch` | `endgamefinal` | He holds them until `idle` comes, at most 12 seconds. *Not seen in the game yet*: it takes a won fight against Yabu |
 | `land_splat` | Five levels, when he falls in from another one | He lies on the ground for a moment. *Not seen in the game yet* |
 | `nudged_intentional` | 15 levels | Nothing by itself: the impulse that comes with it already throws him |
-| `gate_blast_start`, `walk`, `swan_dive`, `beast_...` | One level each, some of them never shown | Ignored |
+| `gate_blast_start`, `walk`, `swan_dive`, `beast_...` | One level each, some of them never shown | Ignored. The cannon of `world6` needs `beast_...` |
 
 *Decision:* an unknown mode changes nothing, so that a forgotten link cannot hold him for ever.
 

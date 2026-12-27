@@ -171,7 +171,7 @@ calculated once. A port can treat them like the others, but then must ignore the
 
 ## Links
 
-40 particles cause something: a cause (`Collided`, `Setup`, `Died`) and events (`SpawnParticle`, `Play sound`, `Remove`, `Damage`,
+**The port reads these links, but does not run them yet.** 40 particles cause something: a cause (`Collided`, `Setup`, `Died`) and events (`SpawnParticle`, `Play sound`, `Remove`, `Damage`,
 `SpawnActor`, `ParticleB` and others). The reader keeps them with the names of the file, in `Particle::links`. The code is in
 `link.cpp` and is the same as for the objects of a level. `MAny`, `MOnly` and `MNever` of a collision are bits.
 **Inferred:** they choose the materials of the ground, because a slide has one link each for metal, dirt, ice and sand.
@@ -211,5 +211,5 @@ the most important and 5 the least (`particle_system.cpp`, `KillForPriority`). A
 - What Vexxed does not do yet: the links of particles, the ghosts of a particle (no file uses them), the fog, and hitting something (`Collide`).
 - Vexxed takes 60 frames a second for `previousStep`, which counts frames. **Inferred.**
 - Vexxed removes an invisible particle that has nothing more to do. The original keeps it until the level ends.
-- What `postEffect` (17 particles) does. No code that asks for it was found.
+- `postEffect` (17 particles) is hot air: the particle bends the picture behind it (`shimmer_effect_draw.cpp`). The port reads the switch, but draws a usual particle.
 - Whether `linearForces` and `nonlinearForces` do anything. No code that asks for them was found either.

@@ -98,7 +98,7 @@ goal = "The port has its own clean and fast version of the game's code, and it p
   [[milestone.task]]
   title = "Write the other parts of the game, one by one"
   status = "doing"
-  note = "Each part is written after the original, and compared with it where the original can run. docs/PORTING-PROGRESS.md lists every part, what works and what is missing. The largest gaps: the first-person view, one boss, some machines and water, and a comparison with the running original."
+  note = "Each part is written after the original, and compared with it where the original can run. docs/PORTING-PROGRESS.md lists every part, what works and what is missing. The largest gaps: levels that open on top of another, objects that touch each other, carrying and pushing, two bosses, wind and rising water. Because of them, 9 of the 81 hearts cannot be reached, 2 very likely not, and 6 must be tried (docs/notes/hearts.md). Nothing was compared with the running original."
 
 [[milestone]]
 id = "files"

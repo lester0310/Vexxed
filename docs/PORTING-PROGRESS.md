@@ -3,7 +3,8 @@
 This file follows the code of the original game, part by part: does the port have its own version, and what is still missing? The
 [dashboard](dashboard.html) shows the milestones; this is the detailed list behind the task "Write the other parts of the game".
 
-Checked on 2026-12-26 against Vexx Decompiled `e50440a1` and Vexxed `fdc3242`; what was added up to `956efe0` is included.
+Checked on 2026-12-26 against Vexx Decompiled `dbb92e8f` and Vexxed `6c9344e`, by reading both and the links of the levels. Not read, or only in small
+parts: most of `Collision*.cpp`, `Actor.cpp`, `Level.cpp`, `WaterMesh*.cpp`, `Swoosh*.cpp`, `Emit*.cpp`, `Material*.cpp`, `Shadow*.cpp`, `Anim*.cpp` and the drawing of portals.
 
 | Mark | Meaning |
 |---|---|
@@ -20,15 +21,15 @@ with the running game yet.
 
 | Part | Original code | ✅ | 🟡 | ⬜ | ➖ |
 |---|---:|---:|---:|---:|---:|
-| [Vexx](#1-vexx) | 250 KB | 11 | 6 | 5 |  |
-| [Cameras](#2-cameras) | 65 KB | 6 | 2 | 1 |  |
+| [Vexx](#1-vexx) | 250 KB | 9 | 8 | 6 |  |
+| [Cameras](#2-cameras) | 65 KB | 5 | 3 | 1 |  |
 | [Enemies](#3-enemies) | 175 KB | 9 | 4 |  | 1 |
 | [Bosses](#4-bosses) | 65 KB |  | 4 | 2 |  |
-| [Links: what reacts to what](#5-links-what-reacts-to-what) | 140 KB | 1 | 3 |  |  |
-| [Levels, objects and machines](#6-levels-objects-and-machines) | 325 KB | 5 | 9 | 2 |  |
+| [Links: what reacts to what](#5-links-what-reacts-to-what) | 140 KB |  | 4 |  |  |
+| [Levels, objects and machines](#6-levels-objects-and-machines) | 325 KB | 4 | 10 | 3 |  |
 | [Collision](#7-collision) | 75 KB | 1 | 3 |  |  |
 | [Animation and faces](#8-animation-and-faces) | 135 KB | 3 |  | 1 |  |
-| [Particles and trails](#9-particles-and-trails) | 170 KB | 2 | 1 | 1 |  |
+| [Particles and trails](#9-particles-and-trails) | 170 KB | 1 | 2 | 1 |  |
 | [Drawing](#10-drawing) | 220 KB | 3 | 5 | 1 |  |
 | [Sound](#11-sound) | 110 KB | 1 | 4 |  |  |
 | [Menus, display and saving](#12-menus-display-and-saving) | 130 KB | 2 | 4 | 1 |  |
@@ -36,7 +37,7 @@ with the running game yet.
 | [Movies](#14-movies) | 20 KB | 1 |  |  |  |
 | [Reading the game's files](#15-reading-the-games-files) | 30 KB | 1 |  | 1 | 1 |
 | [Replaced, not ported](#16-replaced-not-ported) | 440 KB |  |  |  | 3 |
-| **Together** | | **46** | **47** | **15** | **6** |
+| **Together** | | **40** | **53** | **17** | **6** |
 
 "Original code" is the size of the compiled code, to show how heavy a part is. It is an estimate: about 210 KB of it belongs to functions
 without a clear name, which were counted with their neighbours. It is **not** a percentage of what is done, because the port is written
@@ -44,12 +45,22 @@ anew and does not follow the original function by function.
 
 ## The largest gaps
 
-1. **Comparing with the running original.** Nothing on this page is proven without it.
-2. **Cameras of the levels:** 2 of the 20 `CameraPath` objects do nothing yet, and the small games use the usual camera.
-3. **The first-person view**, on land and in water.
-4. **The boss of `mummyarena`**, and the small creatures that come out of a Goo Beast.
-5. **Machines and water:** the plates of the lighthouse that turn Vexx over to their other side, rods, sliding along paths, platforms that tilt, currents, water that is turned on or off.
-6. **Sounds:** the music of the night, music after an introduction, and the event that changes the volume of kinds of sounds.
+These keep Vexx from hearts. [The 81 hearts](notes/hearts.md) says which: 9 cannot be reached, 2 very likely not, and 6 must be tried.
+
+1. **Levels that open on top of another** (`Level` with `Do` 16): the three towers, the way back from the Escher cubes, and the scene at 26 hearts.
+2. **Objects that notice and move each other:** a ball in its goal, fish that leave a ring, a snowball against ice. Today only Vexx, the camera and the fire of his claws touch things.
+3. **Lifting, carrying, throwing and pushing.**
+4. **Vexx at a machine:** the cannon of the ship and the stick of the Breakout game.
+5. **Two bosses:** the first Sumo in `ac1`, and the Mummy.
+6. **Water that rises, wind, steam and currents, poles that move,** and the plates of the lighthouse.
+
+These are noticed everywhere:
+
+7. **Reactions of particles:** dust and splashes under his feet, the fire of the Fuegore, the small Goo Beasts.
+8. **Moves and damage:** falls do not hurt, walls do not throw him back, claws go through walls, the first-person view, the button that turns the camera behind him.
+9. **Creatures see him from the front only;** in the original they notice him from every side.
+10. **Darby's explanations, the music of the night, of fights and of races,** and muffled sound under water.
+11. **Comparing with the running original.** Nothing on this page is proven without it.
 
 ## 1. Vexx
 
@@ -58,14 +69,14 @@ anew and does not follow the original function by function.
 | What | | Missing |
 |---|---|---|
 | Walking, running, sneaking, skidding, crouching | ✅ | |
-| Jumps: double, high, long; falling and landing | ✅ | |
+| Jumps: double, high, long; falling and landing | 🟡 | Falls of more than a second hurt (1 to 4). A run into a wall throws him back. Jumping out of a hard landing |
 | Steep slopes | ✅ | |
 | Wall grab and wall jump | ✅ | |
-| Ledges | ✅ | |
+| Ledges | 🟡 | The attack button does not let go |
 | Climbing walls, nets and bars | 🟡 | The attack button does not let go |
-| Poles | 🟡 | Poles that move; the attack button climbs from the top down to the side |
+| Poles | 🟡 | Poles that move, hide or are switched: he finds them where they were at first (14 have a path); the attack button climbs from the top down to the side |
 | Swimming, diving, air, leap to the shore | 🟡 | Currents that push him |
-| Slashes, smash, uppercut, kick, dive, ground blast, stabs | 🟡 | Uppercut while running (its numbers are in no file) |
+| Slashes, smash, uppercut, kick, dive, ground blast, stabs | 🟡 | Uppercut while running (its numbers are in `PlayerParms.cpp`). Claws that hit a wall or a guard push him back. A blow stays for a moment |
 | Fire of the claws | ✅ | |
 | Damage, flinching, being thrown, fire, dying, lives | 🟡 | Own animations for lava, quicksand and being pressed |
 | Something holds him: HobbleTrod, Sliph, Yabu | ✅ | |
@@ -75,9 +86,10 @@ anew and does not follow the original function by function.
 | Turning a sundial | ✅ | |
 | Leaning into curves, feet on uneven ground, head that turns to things | ✅ | |
 | First-person view | ⬜ | `FirstPersonAdvance`, `FirstPersonWaterAdvance` |
-| Lifting, carrying and throwing things | ⬜ | Only 3 objects can be carried, all in `ac3` |
-| Pressing against walls and looking around the corner | ⬜ | `GoToWallSneak`. Not checked where a player can reach it |
-| Pushing against objects | ⬜ | `BeginPushing`. Not checked where it matters |
+| Lifting, carrying and throwing things | ⬜ | Needed for two hearts: three heads in `ac3`, snowballs in `igloo_inside` |
+| Pressing against walls and looking around the corner | ⬜ | `GoToWallSneak`. At nearly every wall, when he walks slowly into it. No heart needs it, as far as is known |
+| Pushing against objects | ⬜ | `BeginPushing`. Only in `podling_garden`, where a heart very likely needs it |
+| Sitting at a machine (`beast_...`, `breakout_lean_...`) | ⬜ | The cannon of `world6` and the stick in `castle_interior`. A heart hangs on each |
 | Fly mode, a cheat | ⬜ | See [cheats](notes/cheats-and-debug-modes.md) |
 
 Notes: [attacks](notes/attacks.md), [climbing](notes/climbing.md), [walls and ledges](notes/walls-and-ledges.md), [swimming](notes/swimming.md), [powers](notes/powers.md), [body](notes/posture.md)
@@ -88,7 +100,7 @@ Notes: [attacks](notes/attacks.md), [climbing](notes/climbing.md), [walls and le
 
 | What | | Missing |
 |---|---|---|
-| The camera behind Vexx, also climbing and under water | ✅ | |
+| The camera behind Vexx, also climbing and under water | 🟡 | The button that turns it behind him |
 | Scenes: `CameraAttractor` | ✅ | |
 | `CameraCircle` | ✅ | |
 | Event `Camera` | 🟡 | More things to keep in view |
@@ -106,7 +118,7 @@ Notes: [scenes](notes/scenes.md)
 
 | What | | Missing |
 |---|---|---|
-| What all have in common: seeing, following, returning, being hit | 🟡 | They do not push each other; their faces do not move |
+| What all have in common: seeing, following, returning, being hit | 🟡 | They see him from the front only; the original asks only for the height. Walking along way points (about 46 creatures). Fuegore does no damage. They do not push each other; their faces do not move |
 | Day and night kinds, coming back after death | ✅ | |
 | Podling, Puggle, Flymbee, Hulk | ✅ | |
 | Shadow Minion, Shadow Creep, Shadow Wraith | ✅ | |
@@ -118,7 +130,7 @@ Notes: [scenes](notes/scenes.md)
 | Sliph | ✅ | |
 | Shark, Rex | 🟡 | The head does not turn to Vexx |
 | Goo Beast | 🟡 | The small ones that come out of it (`MiniGooBeast`) |
-| Generator, Shrieker | ✅ | Creatures that come out of nowhere, in 7 levels. The snowballs of the igloo fall, but Vexx cannot touch or carry them |
+| Generator, Shrieker | ✅ | Creatures that come out of nowhere, in 7 levels. The snowballs of the igloo fall, but Vexx cannot carry them, see [Vexx](#1-vexx) |
 | Flink, Snuffle, TikTok | ➖ | The code is there, but no level has one |
 
 Notes: [creatures](notes/creatures.md), [generators](notes/generators.md)
@@ -133,8 +145,8 @@ Notes: [creatures](notes/creatures.md), [generators](notes/generators.md)
 | Yabu, first form, and his wraiths | 🟡 | The spider legs at the end; not won fairly |
 | Yabu, the monster | 🟡 | The turning head, the shadow where it comes down; not won fairly |
 | Yabu, last form | 🟡 | Not won fairly |
-| Mummy (`Bosses: Mummy`, `MummyBall`) | ⬜ | One, in `mummyarena` |
-| `Bosses: Sumo1` | ⬜ | One object in `ac1`. Not known whether it ever appears |
+| Mummy (`Bosses: Mummy`, `MummyBall`) | ⬜ | One, in `mummyarena`. Needed for a heart, and Vexx cannot leave before he has won |
+| `Bosses: Sumo1` | ⬜ | One, in `ac1`, needed for a heart. He pulls Vexx to him, grabs and hits him; three rounds |
 
 ## 5. Links: what reacts to what
 
@@ -142,10 +154,10 @@ Notes: [creatures](notes/creatures.md), [generators](notes/generators.md)
 
 | What | | Missing |
 |---|---|---|
-| Reading and running links, with delays and repeats | ✅ | |
-| Causes: 39 of 42 kinds | 🟡 | `Contr` (2 uses), `Sound` (5), `Tod` (1) |
+| Reading and running links, with delays and repeats | 🟡 | `Entered`, `Exited` and `Collided` come only from Vexx, the camera and claw fire, not from other objects |
+| Causes: 39 of 42 kinds | 🟡 | `Contr` (2 uses), `Sound` (5), `Tod` (1). Nobody sends `JCHit` (6), `Dropped` (4) and the values of `Level.` for portals and for levels in front |
 | Conditions: 8 of 10 kinds | 🟡 | `lc_level` (4), `lc_vsc` (3) |
-| Events: 73 of 85 kinds | 🟡 | The 12 kinds below, together 118 of 44,538 uses |
+| Events: 73 of 85 kinds | 🟡 | The 12 kinds below, together 118 of 44,538 uses. `Level` with `Do` 16 does nothing outside of menus. The links of `admin` do not run. `Damage` does not reach creatures |
 
 "Kinds" are those on the disc that the GameCube game knows. A kind counts as soon as the port does something with it; some do not have
 every setting yet, see [links](notes/links.md).
@@ -155,7 +167,7 @@ every setting yet, see [links](notes/links.md).
 | `ParR` | 42 | Ends the effects of an object |
 | `jnote` | 32 | Sets one of four marks of Vexx |
 | `Snd` | 20 | Volume of kinds of sounds |
-| `jlvl` | 6 | Not known yet |
+| `jlvl` | 6 | 1: all worlds begin anew; 2 and 4: automatic portals off and on; 8: takes the worlds out of memory |
 | `jimpulse` | 4 | Pushes the source forward |
 | `jtimer` | 4 | The time under water |
 | `Mat` | 4 | Changes a material |
@@ -171,21 +183,22 @@ every setting yet, see [links](notes/links.md).
 | What | | Missing |
 |---|---|---|
 | Objects, types and what they stand on | ✅ | |
-| Going from level to level, saved values | 🟡 | A level always starts anew; the original can keep it in memory as it was |
-| Regions: box, ball, cylinder | ✅ | |
+| Going from level to level, saved values | 🟡 | A level always starts anew; the original can keep it in memory as it was. Levels that open on top of another: `tower_1` to `tower_3`, back from `escher_1` to `escher_6`, `gate_cinema` |
+| Regions: box, ball, cylinder | 🟡 | They notice only Vexx and the camera. Wind, steam, currents: 190 regions in 22 levels push nobody. They do not hurt creatures |
+| Loose objects: speed, bouncing, rolling | ⬜ | The ball in `ac1`, the ball of the Breakout game, the fish of `fish_pond` |
 | `ComplexRegion` | 🟡 | 3 objects. Its real shape counts only for water |
 | Paths | 🟡 | Sliding along a path (`SlidesOnPath`) |
-| Machines that drive each other | 🟡 | Rods, channels for sounds, lights, fog and the stick |
-| Platforms that sink or fall | 🟡 | Platforms that tilt; ones that push Vexx from the side or from below |
+| Machines that drive each other | 🟡 | Rods (`mechhead_interior`, `ribcity`), channels for sounds, and things that carry Vexx without being his ground |
+| Platforms that sink or fall | 🟡 | Platforms that tilt (about 50 objects); ones that push Vexx from the side or from below |
 | Hanging bridges | ✅ | |
 | Pillows, drums, conveyor belts, steam | 🟡 | The same settings in the collision files |
-| Pickups: hearts, shards, soul jars, health, lives | 🟡 | The extra life and the heart for 100 shards were not seen yet |
+| Pickups: hearts, shards, soul jars, health, lives | 🟡 | The heart for 100 shards is lost if he leaves before he takes it (`jlspawn`). The extra life for long combos cannot come |
 | Things that hurt: fire, spikes, presses, depth | 🟡 | Fire and creatures do not damage objects |
 | Time of day and sundials | ✅ | |
 | Hall of Heroes and the choice of a heart | 🟡 | The end with 60 hearts was not tried |
 | `ProximityMonitor`, `LineMonitor` | ✅ | 85 objects in 53 levels, 14 in 7. The ring around Sumo's head, which three of them move, was not seen |
 | `WindShip` | ⬜ | One, in `world6` |
-| `Synchronized`, `CinemaDarby` | ⬜ | 3 objects that wait for sounds in the scenes with Darby. Not checked what is lost without them |
+| `Synchronized`, `CinemaDarby` | ⬜ | 3 objects of the scenes with Darby. His spoken explanations are missing: in `ac1`, `hallofheroes` and the hub |
 
 Notes: [links](notes/links.md), [hub](notes/hub.md), [scenes](notes/scenes.md)
 
@@ -198,7 +211,7 @@ Notes: [links](notes/links.md), [hub](notes/hub.md), [scenes](notes/scenes.md)
 | Hit test with models | ✅ | Compared with the original code: same results |
 | Objects whose shape is a ball, box or cylinder and not a model | 🟡 | Only pickups, targets, creatures and regions have one. Not checked which solid objects need it |
 | Levels with moving objects | 🟡 | Objects that only links move go through walls, such as schools of fish |
-| Water regions | 🟡 | Water that is turned on or off while playing |
+| Water regions | 🟡 | Water that moves: it rises in `waterhead_interior`, the only place |
 
 ## 8. Animation and faces
 
@@ -219,7 +232,7 @@ Notes: [facial expressions](notes/facial-expressions.md)
 
 | What | | Missing |
 |---|---|---|
-| Particle effects and their formulas | ✅ | |
+| Particle effects and their formulas | 🟡 | The links of 42 particles are read but never run: dust and splashes under his feet, drips, damage, sounds. Hot air that bends the picture (17 particles) |
 | Trails | ✅ | |
 | Lightning | 🟡 | Side branches |
 | Ending the effects of an object (`ParR`) | ⬜ | 42 uses |
@@ -251,10 +264,10 @@ Notes: [materials](notes/materials.md), [lights](notes/lights.md), [fog](notes/f
 | What | | Missing |
 |---|---|---|
 | Mixer, distance and side, mono and stereo | ✅ | "Surround" sounds like stereo |
-| Sounds of Vexx and of objects | 🟡 | Changes of pitch and side while a sound plays |
+| Sounds of Vexx and of objects | 🟡 | Muffled sound under water; the kind of ground in a link (`V`). Changes of pitch and side while a sound plays |
 | Sounds of enemies | 🟡 | Those that the code plays, not the links |
-| Music | 🟡 | The music of the night; music after an introduction |
-| Volumes | 🟡 | The volume in the options was not checked against the original; event `Snd` |
+| Music | 🟡 | The music of the night; music that links start: fights, races, victories |
+| Volumes | 🟡 | Event `Snd` |
 
 Notes: [sound](notes/sound.md)
 
@@ -267,7 +280,7 @@ Notes: [sound](notes/sound.md)
 | Title, main menu, options, pause menu | ✅ | |
 | Inventory | 🟡 | The diary of Reia was not looked at |
 | Texts in levels, five languages | ✅ | |
-| Health, air, lives, hearts, power, countdowns | 🟡 | The counters do not leave for a moment (`jhud` 4) |
+| Health, air, lives, hearts, power, countdowns | 🟡 | Lives are not hidden while a text waits |
 | Saving and loading | 🟡 | The played time; saved games of the original memory card |
 | Vibration of the controller | 🟡 | From creatures and particles; nobody has felt it yet |
 | Warning when a controller is unplugged | ⬜ | `CheckForAndHandleControllersBeingUnplugged` |

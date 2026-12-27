@@ -39,6 +39,7 @@ evade (6), flank (7), stunned (8 to 10), taunt (13), retreat (14), return (15), 
 for which its settings give a time and an animation (`Setup`).
 
 - **Sight:** Vexx within 20 units, or 10 if he sneaks, and in front of it: `hva` degrees. Once it is excited it also feels him behind it.
+  *Wrong in the port:* the original (`HowWellPlayerIsSeen`) notices him from every side, and asks only whether he is too far above or below (`vva`).
 - **Home:** it follows him only a certain distance from where it began (`led`), and does not walk down where the ground is lower than `cccdd`.
 - **Walking:** its animation carries it. The port reads the way from the animation, as for Vexx's slashes.
 - **Podling:** follows him, goes around him, and jumps at him. Only this jump hurts.
@@ -82,7 +83,7 @@ for which its settings give a time and an animation (`Setup`).
   below it, barks every 3 to 5 s, and jumps every 2 to 3 s. If he is on the floor, Rex growls once and runs to him. Nearer than 10 he bites, and whoever is within 7.56 of his mouth loses a life at once.
   A blow on the head stuns him, and so does Vexx when he falls on him, once in each hunt. Two seconds after Vexx has left the floor, Rex forgets him. He also moves while Vexx is far away.
   *Changed:* on his way to a table he looks where he goes; the original also turns a little to Vexx.
-- **Sumo** (`creature_sumo.cpp`): the boss of the ring in world 4 (`Bosses: Sumo2`; no level uses `Sumo1`). Nothing hurts him: Vexx must let him run out of his ring. The level
+- **Sumo** (`creature_sumo.cpp`): the boss of the ring in world 4 (`Bosses: Sumo2`; `Sumo1` is another fight in `ac1`, which the port does not have yet). Nothing hurts him: Vexx must let him run out of his ring. The level
   begins each round with `Hey` "RoundStarted". He comes closer, and nearer than 4 he throws Vexx back with his belly. Every 7 s or so he calls him. Every 18 to 22 s he taunts,
   takes aim and dashes: 40 units a second in the first round, then 25, 25 and 28. Every 5 to 15 s he lets 3 to 5 rocks come out of the ground and throws them, each for 2 damage. In each round he walks and turns
   a little differently (`ims`, `sak1` to `sak3`, `its`, `tsak1` to `tsak3`). Near the edge he notices when Vexx is behind him. A blow from behind (more than 120 degrees) pushes him; one from the front does nothing.

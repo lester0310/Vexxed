@@ -1,0 +1,148 @@
+# The 81 hearts
+
+Can every heart be reached in the port? The numbers and names are those of the game's own files; the levels are those with the heart in them.
+Checked on 2026-12-26 by reading the original's code, the port's code and the links of the levels, **not by playing**.
+
+| Mark | Meaning | Hearts |
+|---|---|---:|
+| ✅ | Taken in the port, from its start to its end | 1 |
+| ⛔ | Cannot be reached: something that it needs is missing | 9 |
+| 🔶 | Very likely cannot be reached: the way needs something that is missing, but nobody looked for a way around it | 2 |
+| ❓ | Must be tried: something on the way is missing, and there may be another way | 6 |
+| ⬜ | Nothing known is missing, but nobody has taken it in the port yet, or it was not written down | the others |
+
+The doors of the hub need 1, 2, 5, 11, 18, 26, 34, 42 and 50 hearts, and the ending needs 60. So the ending does not need all of them, but nobody has
+tried it with 60.
+
+## World 1
+
+| Heart | Name in the files | Level | | What is missing, or known |
+|---:|---|---|---|---|
+| 1 | On top of the Tree | `ac1` | ⬜ |  |
+| 2 | Encounter with a Sumo | `ac1` | ⛔ | The first Sumo, `Bosses: Sumo1` |
+| 3 | Whirling Rocks | `ac1` | ⬜ |  |
+| 4 | Into the Minaret | `minaret` | ⬜ |  |
+| 5 | Three Towers | `ac2_exterior_dry` | ⛔ | Levels that open on top (`Level` with `Do` 16): the three towers |
+| 6 | Mysterious Soccerball | `ac1` | ⛔ | Objects that notice each other; a ball that rolls when it is hit |
+| 7 | Sundial World 1 | `sundial1` | ⬜ |  |
+| 8 | Lava Suit Run Timberdale | `ac1` | ⬜ |  |
+| 9 | Timberdale Souljars | `ac1` | ⬜ |  |
+| 10 | 100 shards |  | ⬜ |  |
+
+## World 2
+
+| Heart | Name in the files | Level | | What is missing, or known |
+|---:|---|---|---|---|
+| 11 | Tip of the Claw | `dragonsreach` | ⬜ | Taken by a script from the last signpost on |
+| 12 | Hop and Drop 1 | `w2_minigame_tdropeas` | ⬜ | A script won the game |
+| 13 | 3 wells into the ruins | `ruins` | ⬜ |  |
+| 14 | Rib City | `ribcity` | ⬜ |  |
+| 15 | Flight to the island | `dragonsreach` | ⬜ | Taken in parts |
+| 16 | Lava Suit Run Dragonreach | `dragonsreach` | ✅ | A script walked the whole way, see [Dragonsreach](dragonsreach.md) |
+| 17 | Sandcastle Minaret | `sand_minaret` | ⬜ |  |
+| 18 | Dragonreach Souljars | `dragonsreach` | ⬜ | Taken in parts |
+| 19 | 100 shards |  | ⬜ |  |
+
+## World 3
+
+| Heart | Name in the files | Level | | What is missing, or known |
+|---:|---|---|---|---|
+| 20 | 3 Stone Heads | `ac3` | ⛔ | Lifting and carrying; objects that notice each other |
+| 21 | Electric Fish | `fish_pond` | ⛔ | Objects that notice each other: three fish must leave a ring |
+| 22 | Lower Temple | `hiddencity` | ⬜ |  |
+| 23 | Upper Temple | `hiddencity` | ⬜ |  |
+| 24 | Inner Demon | `w4_minigame_tosshard` | ⬜ | Hard game, not won yet |
+| 25 | Flight Across the Neverglades | `ac3` | ⬜ |  |
+| 26 | Relight the Statues Eyes | `ac3` | ⬜ |  |
+| 27 | temple Souljars | `temple` | ⬜ |  |
+| 28 | 100 shards |  | ⬜ |  |
+
+## World 4
+
+| Heart | Name in the files | Level | | What is missing, or known |
+|---:|---|---|---|---|
+| 29 | Breakout | `castle_interior` | ⛔ | A ball that moves by itself; objects that notice each other; Vexx at the stick |
+| 30 | Piano | `piano_interior` | ❓ | An updraft leads up there. No other way is known |
+| 31 | Clock Tower | `castle_interior` | ⬜ |  |
+| 32 | Down The Drain | `world3_ext` | ⬜ |  |
+| 33 | Inside the Box | `castle_interior` | ⬜ |  |
+| 34 | Aquarium Tower minigame | `w1_minigame_tosseasy` | ⬜ | A script won the game |
+| 35 | Sundial World 3 | `sundialworld` | ❓ | Its poles move, but Vexx grabs them where they were at first |
+| 36 | Souljars Chandelier | `castle_interior` | ❓ | The jars hang high; an updraft may be the way |
+| 37 | 100 shards |  | ⬜ |  |
+
+## World 5
+
+| Heart | Name in the files | Level | | What is missing, or known |
+|---:|---|---|---|---|
+| 38 | Panic Room |  | ⬜ |  |
+| 39 | Podling Garden | `podling_garden` | 🔶 | Pushing objects; objects that notice each other |
+| 40 | H2O Sculpture |  | ⬜ |  |
+| 41 | Return of the Sumo | `sumo_midboss` | ⬜ |  |
+| 42 | High inside Volcano | `inside_volcano` | ⬜ |  |
+| 43 | Chess | `inside_ghost_ship` | ⬜ |  |
+| 44 | Sundial World 4 | `w4_sundial` | ⬜ |  |
+| 45 | Leviathan | `inside_leviathan` | ⬜ |  |
+| 46 | The Below Souljars | `lower_island` | ⬜ |  |
+| 47 | 100 shards |  | ⬜ |  |
+
+## World 6
+
+| Heart | Name in the files | Level | | What is missing, or known |
+|---:|---|---|---|---|
+| 48 | Rumble in the Monastery | `monestary` | ⬜ |  |
+| 49 | Rising Arena | `risingarena` | ⬜ |  |
+| 50 | Block Puzzle | `block_puzzle` | ⬜ |  |
+| 51 | Mummy Boss | `mummyarena` | ⛔ | The Mummy, `Bosses: Mummy` |
+| 52 | Extending the Lighthouse | `daggercrag` | ❓ | The plates that turn Vexx over leave him hanging |
+| 53 | Sundial World 2 | `sundial2` | ⬜ |  |
+| 54 | Smash the Monastery Roof | `daggercrag` | ⬜ |  |
+| 55 | Daggercrag Souljars | `daggercrag` | ⬜ |  |
+| 56 | 100 shards |  | ⬜ |  |
+
+## World 7
+
+| Heart | Name in the files | Level | | What is missing, or known |
+|---:|---|---|---|---|
+| 57 | Mech Head | `world3_ext` | ⬜ |  |
+| 58 | Water Head | `waterhead_interior` | ❓ | The water does not rise. The swimming ring may still carry him up |
+| 59 | Rings into the Lantern | `shaft` | ⬜ |  |
+| 60 | Black and White statues | `pyramid_below` | ⬜ |  |
+| 61 | Sundial World 5 | the sundial of world 5 | ⬜ |  |
+| 62 | Pumphouse minigame | `w5_minigame_tdrophar` | ⬜ | Hard game, not won yet |
+| 63 | Souljars in the Escher Cube | `pyramid_below` | ⛔ | Levels that open on top (`Level` with `Do` 16): the way back from the six cubes |
+| 64 | 100 shards |  | ⬜ |  |
+
+## World 8
+
+| Heart | Name in the files | Level | | What is missing, or known |
+|---:|---|---|---|---|
+| 65 | Windmill | `world6` | ⬜ |  |
+| 66 | Ice Slide | `world6` | ⬜ |  |
+| 67 | Igloo | `igloo_inside` | ⛔ | Lifting and throwing; objects that notice each other: snowballs against ice |
+| 68 | Catacombs |  | ⬜ |  |
+| 69 | Floating Platforms | `world6` | ⬜ |  |
+| 70 | Labyrinth | `labyrinth_maze` | ⬜ |  |
+| 71 | Flight Under the Island | `world6` | ❓ | The upward winds are missing |
+| 72 | Ship Cannons and Souljars | `world6` | 🔶 | Vexx at the cannon; objects that notice each other: its balls against ice walls |
+| 73 | 100 shards |  | ⬜ |  |
+
+## World 9
+
+| Heart | Name in the files | Level | | What is missing, or known |
+|---:|---|---|---|---|
+| 74 | Generator Rings | `level3` | ⬜ |  |
+| 75 | Left Path | `level3` | ⬜ |  |
+| 76 | Right Path | `level3` | ⬜ |  |
+| 77 | Heart of the Citadel | `theheart` | ⬜ |  |
+| 78 | Compass |  | ⬜ |  |
+| 79 | Sundial World 6 | `sundial6` | ⬜ |  |
+| 80 | Citadel Souljars | `level3` | ⬜ |  |
+| 81 | 100 shards |  | ⬜ |  |
+
+## How to keep this up to date
+
+1. When somebody has taken a heart in the port, from entering the level to the hub, change its mark to ✅.
+2. When a missing part is written, change ⛔, 🔶 or ❓ to ⬜, and then try the heart.
+
+See also [what is ported](../PORTING-PROGRESS.md) and [from heart to heart](hub.md).
