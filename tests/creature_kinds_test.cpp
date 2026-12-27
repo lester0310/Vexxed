@@ -380,6 +380,33 @@ static void TestGhosts() {
   }
 }
 
+// A walker turns to Vexx before it goes; a Goo Beast goes at once where it looks.
+static void TestTurnsFirst() {
+  for (const bool isBeast : {false, true}) {
+    const auto settings = Brute(isBeast ? "Creature: GooBeast" : "Creature: ShadowMinion", {Value("catt", 30), Value("fspeed", 4), Value("health", 1), Value("tspeed", 90)}, {ModeOf("approach", true)});
+    Play play(Floor(60));
+    play.all.Add(settings, {0, 1, 0}, 0); // it looks along -z
+    play.prey.position = {0, Vexx::kSole, -20};
+    const Creature& one = play.all.Get(0);
+    for (int i = 0; i < 300 && one.Mode() != Mode::Approach; ++i)
+      play.Run(1.0f / 60);
+    play.prey.position[2] = 20; // now he is behind it
+    float least = 1, way = 0;
+    int stands = 0;
+    for (int i = 0; i < 180; ++i) {
+      const Vector old = one.position;
+      const float yaw = one.yaw;
+      play.Run(1.0f / 60);
+      const float x = one.position[0] - old[0], z = one.position[2] - old[2], moved = std::hypot(x, z);
+      way += moved;
+      stands += moved < 0.001f;
+      if (moved > 0.01f)
+        least = std::min(least, std::max(-(x * std::sin(one.yaw) + z * std::cos(one.yaw)), -(x * std::sin(yaw) + z * std::cos(yaw))) / moved);
+    }
+    CHECK(one.Mode() == Mode::Approach && way > 6 && least > (isBeast ? 0.99f : 0.78f) && (isBeast ? stands == 0 : stands > 20));
+  }
+}
+
 // It leans while it turns after him, 5 degrees a second at most, and is upright again when it has vanished.
 static void TestLean() {
   const auto settings = Brute("Creature: Snicker", {Value("calt", -1), Value("catt", 5), Value("cpt", 1), Value("capd", 7), Value("cipt", 4), Value("fspeed", 4), Value("health", 1), Value("tspeed", 20)},
@@ -1504,6 +1531,7 @@ int main() {
   TestFlightPath();
   TestGuard();
   TestGhosts();
+  TestTurnsFirst();
   TestLean();
   TestHobbleTrod();
   TestFlopper();

@@ -37,7 +37,7 @@ How Vexxed plays the sounds of the game, and what is still open. File formats ar
   the code says. It was not compared with the running game.
 - How level links tell day from night was read from the files, not from the code. Vexxed always plays the music of the day.
 - An introduction is not followed by its music (`monestary`, `w4_minigame_tosshard`).
-- One sound of an unknown type cannot be played: 6779, `W04_PianoSegments`.
+- One sound of the type 135 (pieces that follow each other) cannot be played: 6779, `W04_PianoSegments`. No level and no code asks for it.
 - The volumes of the options menu, and the sounds of enemies that the code plays, are missing.
 
 ## Sounds of objects

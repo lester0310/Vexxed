@@ -132,7 +132,7 @@ generated	80	CPS2Texture::~CPS2Texture	__dt__11CPS2TextureFv
 generated	80	CPS2RenderStage::~CPS2RenderStage	__dt__15CPS2RenderStageFv	
 small	4	CPS2RenderStage::DoNothing	DoNothing__15CPS2RenderStageFv	
 replaced	76	CPS2Material::CreateRenderStage	CreateRenderStage__12CPS2MaterialFv	src/video/material.cpp
-missing	284	CPS2Material::Load	Load__12CPS2MaterialFR3IffiiPCi9mesh_type	marks the water that bends the picture (materials with DisWater in the name)
+unneeded	284	CPS2Material::Load	Load__12CPS2MaterialFR3IffiiPCi9mesh_type	it marks materials with "_diswater" in the name, and no model of the disc has one (1383 of 1400 models have names; all were read)
 generated	80	CPS2Material::~CPS2Material	__dt__12CPS2MaterialFv	
 ported	144	CPS2Material::Activate	Activate__12CPS2MaterialFifPC10CAnimTimer	src/video/material.cpp
 partly	144	CPS2Material::SetAlphaTest	SetAlphaTest__12CPS2MaterialFUc	holes are cut at an opacity of 160 of 255; port cuts at 128
@@ -715,7 +715,7 @@ replaced	40	CSimpleInlineFrontList<5CProp,20CPropRenderGridLinks>::push_front	pu
 # render_stage.cpp
 ported	768	CPS2Texture::Activate	Activate__11CPS2TextureFifPC10CAnimTimeri	src/files/film.cpp, src/video/material.cpp; without blending of two pictures
 ported	3020	SetupTevStage	SetupTevStage__Fiiiiiiifii	src/video/material.cpp
-partly	7736	CPS2RenderStage::Activate	Activate__15CPS2RenderStageFfPC10CAnimTimeri	water that bends the picture is missing; the rest is in src/video/material_steps.cpp
+ported	7736	CPS2RenderStage::Activate	Activate__15CPS2RenderStageFfPC10CAnimTimeri	src/video/material_steps.cpp; its water that bends the picture is used by no model of the disc, see CPS2Material::Load
 # RenderCounter.cpp
 small	32	CRenderCounter::CRenderCounter	__ct__14CRenderCounterFv	
 small	16	CRenderCounter::operatorplusequal	CRenderCounter::operatorplusequal	

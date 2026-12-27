@@ -21,9 +21,9 @@ partly	496	AudioInstance::PausePlayback	PausePlayback__13AudioInstanceFv	src/aud
 ported	808	AudioInstance::StopPlayback	StopPlayback__13AudioInstanceFfb	src/audio/sound_player.cpp
 ported	232	AudioInstance::PlayInstancesAtStop	PlayInstancesAtStop__13AudioInstanceFv	src/audio/sound_player.cpp
 replaced	772	AudioInstance::PurgePlaybackStatus	PurgePlaybackStatus__13AudioInstanceFv	SoundPlayer::Entry
-partly	3872	AudioInstance::QueueInstance	QueueInstance__13AudioInstanceFibPv	src/audio/sound_player.cpp (Choose, Begin); not: lists of the types 135 and 138; endless lists only for plays 0
+ported	3872	AudioInstance::QueueInstance	QueueInstance__13AudioInstanceFibPv	src/audio/sound_player.cpp (Choose, Begin); lists of the types 135 and 138 are not there: nothing plays the only one (6779)
 replaced	1564	AudioInstance::PostLoadOperations	PostLoadOperations__13AudioInstanceFb	src/audio/sound_player.cpp Load
-partly	6752	AudioInstance::UpdateInstancePlayStatus	UpdateInstancePlayStatus__13AudioInstanceFv	src/audio/sound_player.cpp; not: lists of the types 135 and 138, such as W04_PianoSegments
+ported	6752	AudioInstance::UpdateInstancePlayStatus	UpdateInstancePlayStatus__13AudioInstanceFv	src/audio/sound_player.cpp; lists of the types 135 and 138 are not there: nothing plays the only one (6779)
 replaced	592	AudioInstance::PlayQueuedInstance	PlayQueuedInstance__13AudioInstanceFv	sounds are loaded before they play
 partly	820	AudioInstance::SetModulatorValue	SetModulatorValue__13AudioInstanceF13AAA_PARM_NAMEfb	src/audio/sound_player.cpp; volume, place and pitch can change while it plays, the side cannot
 ported	1200	AudioInstance::SetVariance	SetVariance__13AudioInstanceFiiPib	src/audio/sound_player.cpp
@@ -38,7 +38,7 @@ replaced	584	AudioInstance::ResetListContentsBasedOnVariance	ResetListContentsBa
 replaced	284	AudioInstance::AllPartsLoaded	AllPartsLoaded__13AudioInstanceFv	sounds are loaded before they play
 replaced	260	AudioInstance::InstanceWillLoopForever	InstanceWillLoopForever__13AudioInstanceFv	
 replaced	256	AudioInstance::IsNOTPrecacheCandidate	IsNOTPrecacheCandidate__13AudioInstanceFv	
-missing	120	AudioInstance::GetProxyInstance	GetProxyInstance__13AudioInstanceFv	part of the lists of the type 138: pieces of music that follow each other without a gap
+unneeded	120	AudioInstance::GetProxyInstance	GetProxyInstance__13AudioInstanceFv	for lists of the type 138, and no sound has it
 replaced	420	AudioInstance::GetStreamPosition	GetStreamPosition__13AudioInstanceFPv	the port knows the time of what it plays (movies, src/audio/sound_queue.cpp)
 replaced	76	ItemInstancePairManager::FindInstancePtrByID	FindInstancePtrByID__23ItemInstancePairManagerFi	
 partly	196	AudioInstance::RampModulatorValue	RampModulatorValue__13AudioInstanceF13AAA_PARM_NAMEffb	fades in and out in src/audio/mixer.cpp; no slow change to another volume

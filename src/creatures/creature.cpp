@@ -513,6 +513,40 @@ void Creature::Turn() {
   yaw = ModAngle(yaw + std::clamp(AngleTo(m_wayPoint.value_or(*m_aim)), -most, most));
 }
 
+// The settings of MoveTowardsTarget. These run and fly in curves, because they always go where they look.
+bool Creature::GoesAhead() const {
+  switch (m_settings->species) {
+  case Species::Krunk:
+  case Species::GooBeast:
+  case Species::MiniGooBeast:
+  case Species::Rex:
+  case Species::Shark:
+  case Species::Whisper:
+  case Species::Snicker:
+  case Species::ShadowCreep:
+  case Species::ShadowWraith:
+  case Species::YabuWraith:
+  case Species::YabuWraith2: return true;
+  default: return false;
+  }
+}
+
+// Other creatures that walk stand still until they almost look there.
+bool Creature::MustTurnFirst(const Vector& way) const {
+  constexpr float kFacing = 0.8f; // the cosine of the angle
+  switch (m_settings->species) {
+  case Species::Podling:
+  case Species::Puggle:
+  case Species::Hulk:
+  case Species::ShadowMinion:
+  case Species::Moddax:
+  case Species::YabuGuard:
+  case Species::HobbleTrod: break;
+  default: return false;
+  }
+  return !m_settings->flies && Dot(Forward(), Direction(Flat(way), Forward())) <= kFacing;
+}
+
 // HandleRootTranslate, and the speed of MoveTowardsTarget. `before`: the time of its animation then
 Vector Creature::Walk(float before) const {
   Vector walk{};
@@ -543,8 +577,14 @@ Vector Creature::Walk(float before) const {
     if (!m_settings->flies)
       way[1] = 0;
     const float distance = Length(way);
-    if (distance > 0.05f)
+    if (distance > 0.05f && GoesAhead()) {
+      Vector ahead = Forward();
+      if (m_settings->flies) // up and down as the target is
+        ahead = ahead * (Length(Flat(way)) / distance) + Vector{0, way[1] / distance, 0};
+      walk = walk + ahead * (speed * slowed * kStep);
+    } else if (distance > 0.05f && !MustTurnFirst(way)) {
       walk = walk + way * (std::min(speed * slowed * kStep, distance) / distance);
+    }
   }
   return walk;
 }

@@ -254,6 +254,8 @@ private:
 
   void FollowWay();
   void Turn();
+  bool GoesAhead() const;
+  bool MustTurnFirst(const Vector& way) const;
   Vector Walk(float before) const; // how far its animation and its own speed carry it
   void Move(Context& context, const Vector& walk);
   void Fall(const SolidWorld& world, float wanted);

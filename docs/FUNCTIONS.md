@@ -40,19 +40,19 @@ read a second time, and all were right. That is a small sample, so expect some w
 | [Vexx](progress/functions/vexx.tsv) | 551 | 29 | 4 | 1 | 146 |
 | [Cameras](progress/functions/cameras.tsv) | 171 | 18 | 2 |  | 146 |
 | [Bosses](progress/functions/bosses.tsv) | 378 | 11 |  | 2 | 345 |
-| [Creatures](progress/functions/creatures.tsv) | 454 | 34 | 3 |  | 571 |
+| [Creatures](progress/functions/creatures.tsv) | 455 | 33 | 3 |  | 571 |
 | [Small games](progress/functions/small-games.tsv) | 90 | 7 | 1 | 3 | 61 |
 | [Links: what reacts to what](progress/functions/links.tsv) | 488 | 22 | 4 |  | 180 |
 | [Collision](progress/functions/collision.tsv) | 59 | 7 |  |  | 107 |
 | [Animation and faces](progress/functions/animation.tsv) | 43 | 3 |  | 1 | 66 |
-| [Particles and trails](progress/functions/particles.tsv) | 438 | 14 |  |  | 301 |
-| [Sound](progress/functions/sound.tsv) | 58 | 20 | 1 |  | 146 |
+| [Particles and trails](progress/functions/particles.tsv) | 439 | 13 |  |  | 301 |
+| [Sound](progress/functions/sound.tsv) | 60 | 18 |  |  | 147 |
 | [Menus, display and saving](progress/functions/menus.tsv) | 128 | 6 | 2 |  | 346 |
 | [Movies](progress/functions/movies.tsv) | 4 |  | 2 | 10 | 32 |
 | [Reading the game's files](progress/functions/files.tsv) |  |  |  |  | 184 |
-| [Drawing](progress/functions/drawing.tsv) | 229 | 37 | 1 |  | 640 |
+| [Drawing](progress/functions/drawing.tsv) | 230 | 36 |  |  | 641 |
 | [Levels, objects and machines](progress/functions/levels.tsv) | 557 | 152 |  |  | 684 |
-| **All 10,715 functions** | 3648 | 360 | 20 | 17 | 6670 |
+| **All 10,715 functions** | 3653 | 355 | 18 | 17 | 6672 |
 
 ### Vexx
 
@@ -96,7 +96,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `Creature.cpp` | 117 | 19 |  |  | 120 |
+| `Creature.cpp` | 118 | 18 |  |  | 120 |
 | `Flymbee.cpp` | 10 | 4 | 3 |  | 24 |
 | `Whisper.cpp` | 31 | 2 |  |  | 20 |
 | `NavData.cpp` | 5 | 3 |  |  | 21 |
@@ -152,7 +152,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 ### Particles and trails
 
-23 of 33 files are finished.
+24 of 33 files are finished.
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
@@ -161,7 +161,6 @@ read a second time, and all were right. That is a small sample, so expect some w
 | `ParticleSystem.cpp` | 5 | 1 |  |  | 20 |
 | `SwooshSystem.cpp` | 23 | 1 |  |  | 5 |
 | `simple_particle.cpp` | 3 | 1 |  |  |  |
-| `ParticleContainer.cpp` | 3 | 1 |  |  | 5 |
 | `SpringManager.cpp` | 9 | 1 |  |  | 1 |
 | `EmitSimple.cpp` | 5 | 1 |  |  | 7 |
 | `ParticleFormulaHandler.cpp` | 4 | 1 |  |  |  |
@@ -173,7 +172,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `AudioInstance.cpp` | 8 | 8 | 1 |  | 18 |
+| `AudioInstance.cpp` | 10 | 6 |  |  | 19 |
 | `Sounds.cpp` | 39 | 9 |  |  | 17 |
 | `SoundInfo.cpp` |  | 1 |  |  | 3 |
 | `SoundManager.cpp` | 8 | 2 |  |  | 7 |
@@ -204,18 +203,17 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 ### Drawing
 
-51 of 60 files are finished.
+52 of 60 files are finished.
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
 | `Portal.cpp` | 12 | 19 |  |  | 40 |
-| `render_stage.cpp` | 2 | 1 |  |  |  |
 | `DynamicMeshBase.cpp` | 25 | 6 |  |  | 16 |
 | `static_mesh_resource.cpp` | 7 | 2 |  |  | 22 |
 | `MaterialManager.cpp` | 13 | 2 |  |  | 55 |
-| `GC_MaterialManager.cpp` | 7 | 2 | 1 |  | 13 |
 | `Material.cpp` |  | 2 |  |  | 6 |
 | `Layer2.cpp` | 7 | 2 |  |  | 35 |
+| `GC_MaterialManager.cpp` | 7 | 2 |  |  | 14 |
 | `portal_renderer.cpp` | 3 | 1 |  |  | 10 |
 
 ### Levels, objects and machines

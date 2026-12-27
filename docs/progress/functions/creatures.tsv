@@ -121,7 +121,7 @@ ported	412	CCreature::DetectPlayerAttack	DetectPlayerAttack__9CCreatureFv	creatu
 ported	512	CCreature::TurnTowardsTarget	TurnTowardsTarget__9CCreatureFf	src/creatures/creature.cpp
 ported	628	CCreature::PitchTowardsTarget	PitchTowardsTarget__9CCreatureFf	src/creatures/creature_swimmers.cpp (PitchToAim)
 ported	296	CCreature::TurnTowardsPlayer	TurnTowardsPlayer__9CCreatureFf	src/creatures/creature_dog.cpp (TurnToPrey)
-partly	1168	CCreature::MoveTowardsTarget	MoveTowardsTarget__9CCreatureFf	most kinds move only when they face the target, or always forwards; the port goes straight to it
+ported	1168	CCreature::MoveTowardsTarget	MoveTowardsTarget__9CCreatureFf	src/creatures/creature.cpp Walk, GoesAhead and MustTurnFirst
 ported	392	CCreature::NavigateToTarget	NavigateToTarget__9CCreatureFv	creatures/creature.cpp (FollowWay)
 ported	388	CCreature::HowWellPlayerIsSeen	HowWellPlayerIsSeen__9CCreatureFv	creatures/creature.cpp (Sees)
 ported	436	CCreature::TargetIsWithinAttackRange	TargetIsWithinAttackRange__9CCreatureCFf	src/creatures/creature.cpp

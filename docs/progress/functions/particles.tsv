@@ -605,7 +605,7 @@ generated	396	CParticleContainer::~CParticleContainer	__dt__18CParticleContainer
 replaced	660	CParticleContainer::EnableParticleSystem	CParticleContainer::EnableParticleSystem	the console memory limit; the port keeps standard lists
 replaced	296	CParticleContainer::InitializeParticleSystem	InitializeParticleSystem__18CParticleContainerFv	the console memory limit; the port keeps standard lists
 ported	264	CParticleContainer::Render	CParticleContainer::Render	src/video/particle_effects.cpp
-partly	980	CParticleContainer::SpawnParticle	SpawnParticle__18CParticleContainerFPCciRC7matrix4PC18CSpawnParticleVars	particles of hot air should go to the effect that bends the picture
+ported	980	CParticleContainer::SpawnParticle	SpawnParticle__18CParticleContainerFPCciRC7matrix4PC18CSpawnParticleVars	src/particles/particle_world.cpp; those that bend the picture: hot_air.cpp
 replaced	44	CParticleContainer::CParticleContainer	__ct__18CParticleContainerFP6CLevel	the console memory limit; the port keeps standard lists
 ported	148	CParticleContainer::Update	CParticleContainer::Update	src/video/particle_effects.cpp
 ported	224	CParticleContainer::SpawnParticle	SpawnParticle__18CParticleContainerFPCvPCcRC7vector3	src/video/particle_effects.cpp
