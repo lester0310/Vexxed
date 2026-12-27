@@ -980,6 +980,10 @@ std::optional<float> LevelLinks::ReadChannel(std::size_t object, int channel) co
     return static_cast<float>(channel);
   if (object == m_vexx.object && channel == kInHealth)
     return m_vexx.health;
+  if (object == m_vexx.object && channel >= kInSpeedX && channel < kInSpeedX + 3) // leaves fly away from him when he runs through them
+    return m_vexx.velocity[at(kInSpeedX)];
+  if (object == m_vexx.object && channel == kInAngleX + 1) // where he looks, from -180 to 180
+    return std::atan2(m_vexx.place[0][2], m_vexx.place[2][2]) * 180 / kPi;
   if (channel >= kInX && channel < kInX + 3)
     return state.position[at(kInX)] - m_level.objects[object].position[at(kInX)];
   if (channel >= kInAngleX && channel < kInAngleX + 3)
@@ -1074,7 +1078,7 @@ std::optional<bool> LevelLinks::Holds(std::size_t self, const LinkCondition& con
     }
     case ConditionKind::Channel: {
       const auto value = ReadChannel(target, values.Integer("ch"));
-      return value && (target != m_vexx.object || values.Integer("ch") == kInHealth) && TestFloat(test, *value, static_cast<float>(values.Number("v1")), static_cast<float>(values.Number("v2")));
+      return value && TestFloat(test, *value, static_cast<float>(values.Number("v1")), static_cast<float>(values.Number("v2")));
     }
     case ConditionKind::Mode:
       return SameName(values.Text("m"), target == m_vexx.object ? m_vexx.mode : object.state.mode) == (test == 0);

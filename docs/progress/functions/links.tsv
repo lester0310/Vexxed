@@ -344,7 +344,7 @@ unneeded	72	CTestPathLinkCause::CTestPathLinkCause	__ct__18CTestPathLinkCauseFv	
 unneeded	104	CTestPathLinkCause::ParseProperty	ParseProperty__18CTestPathLinkCauseFR15CTextFileParser	no level uses it (docs/notes/links.md)
 unneeded	92	CTestPathLinkCause::ConditionIsTrue	ConditionIsTrue__18CTestPathLinkCauseCFPC6CActorPC6CActorPCv	no level uses it (docs/notes/links.md)
 # PredefinedLinkConditionals.cpp
-partly	368	CActorChannelLinkConditional::IsTrue	IsTrue__28CActorChannelLinkConditionalCFR6CActorP6CActorP6CActor	level_links.cpp Holds: some channels are not known (then false), and never for Vexx
+partly	368	CActorChannelLinkConditional::IsTrue	IsTrue__28CActorChannelLinkConditionalCFR6CActorP6CActorP6CActor	src/game/level_links.cpp ReadChannel; now also for Vexx: speed, health and where he looks; a few channels are not known (then false)
 ported	612	CActorCounterLinkConditional::IsTrue	IsTrue__28CActorCounterLinkConditionalCFR6CActorP6CActorP6CActor	src/game/level_links.cpp
 ported	964	CHistoryLinkConditional::IsTrue	IsTrue__23CHistoryLinkConditionalCFR6CActorP6CActorP6CActor	src/game/level_links.cpp
 unneeded	612	CCalculatorLinkConditional::IsTrue	IsTrue__26CCalculatorLinkConditionalCFR6CActorP6CActorP6CActor	no level uses it (docs/notes/links.md)
@@ -372,7 +372,7 @@ ported	104	CActorModeLinkConditional::ParseProperty	ParseProperty__25CActorModeL
 ported	144	CActorModeLinkConditional::IsTrue	IsTrue__25CActorModeLinkConditionalCFR6CActorP6CActorP6CActor	src/game/level_links.cpp
 ported	76	CActorGroundLinkConditional::CActorGroundLinkConditional	__ct__27CActorGroundLinkConditionalFv	src/files/links.cpp
 ported	104	CActorGroundLinkConditional::ParseProperty	ParseProperty__27CActorGroundLinkConditionalFR15CTextFileParser	src/files/links.cpp
-ported	240	CActorGroundLinkConditional::IsTrue	IsTrue__27CActorGroundLinkConditionalCFR6CActorP6CActorP6CActor	src/game/level_links.cpp Touches, src/main.cpp; whether something other than Vexx stands on the ground is not known, and no link asks for it
+ported	240	CActorGroundLinkConditional::IsTrue	IsTrue__27CActorGroundLinkConditionalCFR6CActorP6CActorP6CActor	src/game/level_links.cpp Touches, src/main.cpp; for others than Vexx the ground is not known: a few links ask the Deity or a region, which never stand on anything
 ported	88	CActorChannelLinkConditional::CActorChannelLinkConditional	__ct__28CActorChannelLinkConditionalFv	src/files/links.cpp
 ported	104	CActorChannelLinkConditional::ParseProperty	ParseProperty__28CActorChannelLinkConditionalFR15CTextFileParser	src/files/links.cpp
 ported	84	CActorCounterLinkConditional::CActorCounterLinkConditional	__ct__28CActorCounterLinkConditionalFv	src/files/links.cpp

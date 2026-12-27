@@ -278,6 +278,28 @@ static void TestLake() {
   CHECK(scene.log.sounds[1] == 1 && !scene.Get(1).IsDrawn());
 }
 
+// Leaves fly to the side to which he runs, and somebody only talks to him if he looks there.
+static void TestAskingVexx() {
+  const auto ask = [](int channel, int test, double low, double high) {
+    return Event("lc_ch", {Value("lcg", 1), Value("lct", 2), Value("ch", channel), Value("c", test), Value("v1", low), Value("v2", high)});
+  };
+  const auto runs = [&](vexxed::TextPart question, const Vector& velocity, float yaw) {
+    Scene scene;
+    scene.Add({LinkOf(Cause("Entered", {Value("types", 8)}), {std::move(question), Sound()})}, "BoxRegion");
+    scene.AddVexx();
+    scene.vexx.middle = {0, 0, 9};
+    scene.Step();
+    scene.vexx.middle = {};
+    scene.vexx.velocity = velocity;
+    scene.vexx.place = Matrix{{{std::cos(yaw), 0, std::sin(yaw), 0}, {0, 1, 0, 0}, {-std::sin(yaw), 0, std::cos(yaw), 0}}};
+    scene.Step();
+    return scene.log.sounds[1] == 1;
+  };
+  CHECK(runs(ask(24, 4, 4, 0), {0, 0, 5}, 0) && !runs(ask(24, 4, 4, 0), {5, 0, 3}, 0) && !runs(ask(24, 4, 4, 0), {0, 0, -5}, 0));
+  CHECK(runs(ask(22, 2, -4, 0), {-5, 0, 0}, 0) && !runs(ask(22, 2, -4, 0), {5, 0, 0}, 0));
+  CHECK(runs(ask(9, 6, 90, 270), {}, 2) && !runs(ask(9, 6, 90, 270), {}, 1) && runs(ask(9, 6, -90, 90), {}, -1) && !runs(ask(9, 6, -90, 90), {}, 3));
+}
+
 // The camera comes out of one water. Its links end what it looks like under water only if it is not in another one.
 static void TestCameraLeavesWater() {
   for (const bool isInOther : {false, true}) {
@@ -801,6 +823,7 @@ int main() {
   TestRegionThatIsOff();
   TestCameraInRegion();
   TestLake();
+  TestAskingVexx();
   TestCameraLeavesWater();
   TestShowingVexx();
   TestHiddenVexx();
