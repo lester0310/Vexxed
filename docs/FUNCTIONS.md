@@ -42,7 +42,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 | [Bosses](progress/functions/bosses.tsv) | 382 | 7 |  |  | 347 |
 | [Creatures](progress/functions/creatures.tsv) | 469 | 22 |  |  | 571 |
 | [Small games](progress/functions/small-games.tsv) | 92 | 5 | 1 |  | 64 |
-| [Links: what reacts to what](progress/functions/links.tsv) | 494 | 16 |  |  | 184 |
+| [Links: what reacts to what](progress/functions/links.tsv) | 495 | 15 |  |  | 184 |
 | [Collision](progress/functions/collision.tsv) | 59 | 7 |  |  | 107 |
 | [Animation and faces](progress/functions/animation.tsv) | 44 | 2 |  |  | 67 |
 | [Particles and trails](progress/functions/particles.tsv) | 447 | 4 |  |  | 302 |
@@ -52,7 +52,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 | [Reading the game's files](progress/functions/files.tsv) |  |  |  |  | 184 |
 | [Drawing](progress/functions/drawing.tsv) | 234 | 33 |  |  | 640 |
 | [Levels, objects and machines](progress/functions/levels.tsv) | 561 | 148 |  |  | 684 |
-| **All 10,715 functions** | 3707 | 305 | 6 |  | 6697 |
+| **All 10,715 functions** | 3708 | 304 | 6 |  | 6697 |
 
 ### Vexx
 
@@ -118,7 +118,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 |---|---:|---:|---:|---:|---:|
 | `PredefinedLinkEvents.cpp` | 223 | 10 |  |  | 75 |
 | `LinkEvent.cpp` | 23 | 2 |  |  | 11 |
-| `PredefinedLinkConditionals.cpp` | 34 | 3 |  |  | 12 |
+| `PredefinedLinkConditionals.cpp` | 35 | 2 |  |  | 12 |
 | `GameEvents.cpp` | 39 | 1 |  |  | 21 |
 
 ### Collision

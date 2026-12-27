@@ -1033,7 +1033,22 @@ std::optional<float> LevelLinks::ReadChannel(std::size_t object, int channel) co
   return std::nullopt;
 }
 
+// CActor::UpdateRegions and CActorGroundLinkConditional
+std::uint32_t LevelLinks::Touches(bool isOnGround, const Vector& place, const std::function<bool(const Vector&)>& isWater) {
+  constexpr float kFilm = 0.12f; // so deep at most
+  if (!isWater || !isWater(place))
+    return isOnGround ? 1 : 0;
+  return (isOnGround ? 1u : 0u) | 4u | (isWater(place + Vector{0, kFilm, 0}) ? 0u : 8u);
+}
+
+bool LevelLinks::TouchFits(const LinkParameters& values, std::uint32_t touches) {
+  const std::uint32_t any = values.Bits("an"), all = values.Bits("al");
+  return (any == 0 || (touches & any) != 0) && (touches & all) == all && (touches & values.Bits("ne")) == 0;
+}
+
 std::optional<bool> LevelLinks::Holds(std::size_t self, const LinkCondition& condition, std::uint32_t other) const {
+  if (condition.kind == ConditionKind::Ground && condition.target == LinkTarget::Camera && m_vexx.eye)
+    return TouchFits(condition.parameters, Touches(false, *m_vexx.eye, m_isWater) & ~8u); // a camera does not float
   const auto targets = FindTargets(condition.target, condition.id, "", self, other);
   if (targets.empty() || m_objects[targets[0]].state.isRemoved)
     return std::nullopt;
@@ -1070,10 +1085,8 @@ std::optional<bool> LevelLinks::Holds(std::size_t self, const LinkCondition& con
     case ConditionKind::Language:
       return HoldsForConsole(condition);
     case ConditionKind::Ground: {
-      if (target != m_vexx.object) // of the others it is not known
-        return false;
-      const std::uint32_t touches = m_vexx.isOnGround ? 1 : 0, any = values.Bits("an"), all = values.Bits("al"); // the other bits are not known yet
-      return (any == 0 || (touches & any) != 0) && (touches & all) == all && (touches & values.Bits("ne")) == 0;
+      const bool isVexx = target == m_vexx.object; // whether the others stand on something is not known
+      return TouchFits(values, Touches(isVexx && m_vexx.isOnGround, isVexx ? m_vexx.middle : object.state.position, m_isWater));
     }
     case ConditionKind::SavedCount: { // CVexxSpecialCaseLinkConditional: 0 is the number of a copy, which no file asks for
       constexpr int kStuns = 2;

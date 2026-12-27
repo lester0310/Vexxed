@@ -1399,9 +1399,9 @@ public:
     if (condition.kind == vexxed::ConditionKind::Mode)
       return vexxed::SameName(values.Text("m"), Mode()) == (values.Integer("c") == 0);
     if (condition.kind == vexxed::ConditionKind::Ground) {
-      const std::uint32_t touches = m_scene.vexx->play.Get().onGround ? 1 : 0; // the other bits are not known yet
-      const std::uint32_t any = values.Bits("an"), all = values.Bits("al");
-      return (any == 0 || (touches & any) != 0) && (touches & all) == all && (touches & values.Bits("ne")) == 0;
+      const vexxed::Vexx& vexx = m_scene.vexx->play.Get();
+      const auto isWater = [this](const vexxed::Vector& place) { return m_scene.solids.FindWater(place) != nullptr; };
+      return vexxed::LevelLinks::TouchFits(values, vexxed::LevelLinks::Touches(vexx.onGround, vexx.position, isWater));
     }
     return StartsInNewGame({condition}, vexxed::LinkCause::Rule::All);
   }
@@ -3316,6 +3316,8 @@ bool LoadLevel(vexxed::GameFiles& files, const Options& options, const vexxed::L
     auto water = vexxed::FindWater(*scene.links, read);
     if (scene.reactions)
       GiveShapes(scene.reactions->Links(), water);
+    if (scene.reactions)
+      scene.reactions->Links().SetWaterTest([&scene](const vexxed::Vector& place) { return scene.solids.FindWater(place) != nullptr; });
     scene.solids.SetWater(std::move(water));
   }
   if (options.play && !LoadVexx(files, cache, scene, error))

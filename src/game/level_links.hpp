@@ -251,6 +251,11 @@ public:
   void ShareSaved(const SavedValues& values, Output& output);
   // The shape of a ComplexRegion, such as a lake, is in a file. Until this gives it, nothing is inside.
   void SetRegionMesh(std::size_t object, std::shared_ptr<const CollisionMesh> mesh);
+  // Tells whether a place is in water. Links ask it for the camera, for example before they end what it looks like under water.
+  void SetWaterTest(std::function<bool(const Vector&)> isWater) { m_isWater = std::move(isWater); }
+  // What something touches, as CActorGroundLinkConditional sees it: 1 the ground, 4 water, 8 only a film of water
+  static std::uint32_t Touches(bool isOnGround, const Vector& place, const std::function<bool(const Vector&)>& isWater);
+  static bool TouchFits(const LinkParameters& values, std::uint32_t touches);
   void SetSaved(const std::string& file, int item, int value); // without telling anybody
   // 1 American, 2 British, 3 French, 4 German, 5 Japanese, 6 Spanish, 7 Italian: game_language_settings.cpp
   int Language() const { return m_language; }
@@ -405,6 +410,7 @@ private:
     std::string givenName;       // of the event that has made it
     std::size_t finger = kNone;  // the one to which it points: the event "Finger"
   };
+  std::function<bool(const Vector&)> m_isWater;
   struct Region {
     enum class Shape : std::uint8_t { Box, Sphere, Cylinder, Mesh };
     std::size_t object;

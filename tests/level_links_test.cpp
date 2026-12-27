@@ -278,6 +278,26 @@ static void TestLake() {
   CHECK(scene.log.sounds[1] == 1 && !scene.Get(1).IsDrawn());
 }
 
+// The camera comes out of one water. Its links end what it looks like under water only if it is not in another one.
+static void TestCameraLeavesWater() {
+  for (const bool isInOther : {false, true}) {
+    Scene scene;
+    Parts ground = {Value("lcg", 1), Value("lct", 3), Value("an", 0), Value("al", 0), Value("ne", 4)};
+    scene.Add({LinkOf(Cause("Exited", {Value("types", 0x1000)}), {Event("lc_grnd", std::move(ground)), Sound()})}, "BoxRegion");
+    scene.AddVexx();
+    scene.vexx.eye = Vector{0, 0, 0};
+    scene.Step();
+    scene.links->SetWaterTest([&](const Vector& place) { return std::fabs(place[2]) < 0.5f || isInOther; });
+    scene.Step();
+    scene.vexx.eye = Vector{0, 0, 9};
+    scene.Step();
+    CHECK(scene.log.sounds[1] == (isInOther ? 0 : 1));
+  }
+  const auto isWater = [](const Vector& place) { return place[1] < 0; };
+  CHECK(LevelLinks::Touches(true, {0, 1, 0}, isWater) == 1 && LevelLinks::Touches(true, {0, -1, 0}, isWater) == 5);
+  CHECK(LevelLinks::Touches(false, {0, -0.1f, 0}, isWater) == 12 && LevelLinks::Touches(true, {0, -1, 0}, nullptr) == 1);
+}
+
 // Scenes with a double of Vexx hide him, and show him at their end.
 static void TestShowingVexx() {
   Scene scene;
@@ -781,6 +801,7 @@ int main() {
   TestRegionThatIsOff();
   TestCameraInRegion();
   TestLake();
+  TestCameraLeavesWater();
   TestShowingVexx();
   TestHiddenVexx();
   TestTouches();
