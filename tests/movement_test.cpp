@@ -1158,6 +1158,17 @@ static void TestPoles() {
   t.Run(1, kStand);
   const float height = t.vexx.position[1];
   CHECK(Near(t.vexx.position[0], -0.07f) && Near(t.vexx.yaw, kCamera) && height > 0.8f && height < 1.1f);
+  {
+    Try sounds = t;
+    constexpr std::uint32_t kMetal = 4;
+    Pole metal{{0, 4, 0}, 4};
+    metal.types = kMetal;
+    sounds.world.SetPoles({metal});
+    CHECK(sounds.vexx.TouchedTypes() == sounds.vexx.groundTypes);
+    for (int i = 0; i < 60 && sounds.vexx.action != Action::PoleClimb; ++i)
+      sounds.Run(Vexx::kStep, kRun);
+    CHECK(sounds.vexx.action == Action::PoleClimb && sounds.vexx.TouchedTypes() == kMetal);
+  }
 
   // The pole moves and turns, and takes him along. When it is gone, he falls.
   Try rides = t;

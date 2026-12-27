@@ -4,7 +4,7 @@ ported	324	CBlastBug::DetectAndTargetPlayer	DetectAndTargetPlayer__9CBlastBugFv	
 ported	644	CBlastBug::AttemptToFormCircuit	AttemptToFormCircuit__9CBlastBugFv	src/creatures/creature_bugs.cpp
 ported	400	CBlastBug::LightningCollidedWithPlayer	LightningCollidedWithPlayer__9CBlastBugCFv	src/creatures/creature_bugs.cpp
 ported	336	CBlastBug::AdvanceApproachMode	AdvanceApproachMode__9CBlastBugFf	src/creatures/creature_bugs.cpp
-partly	280	CBlastBug::EnterFlankMode	EnterFlankMode__9CBlastBugFv	its two sideways animations are missing; the port moves them apart at 4 a second
+ported	280	CBlastBug::EnterFlankMode	EnterFlankMode__9CBlastBugFv	creatures/creature.cpp; its sideways animations only turn it, which the original does not use; they end the circling (circlesFor)
 ported	364	CBlastBug::AdvanceAttackMode	AdvanceAttackMode__9CBlastBugFf	src/creatures/creature_bugs.cpp
 generated	128	__sinit_BlastBug_cpp	__sinit_BlastBug_cpp	
 generated	104	CBlastBug::~CBlastBug	__dt__9CBlastBugFv	
@@ -23,7 +23,7 @@ ported	72	CBlastBug::ShouldIgnoreObstacleHandling	ShouldIgnoreObstacleHandling__
 ported	140	CBlastBug::BreakFromBuddy	BreakFromBuddy__9CBlastBugFv	src/creatures/creature_bugs.cpp (PairBugs)
 small	8	CBlastBug::EnterFlankOrNextBestMode	EnterFlankOrNextBestMode__9CBlastBugFv	
 ported	72	CBlastBug::EnterAttackOrNextBestMode	EnterAttackOrNextBestMode__9CBlastBugFv	src/creatures/creature_bugs.cpp
-partly	120	CBlastBug::AdvanceFlankMode	AdvanceFlankMode__9CBlastBugFf	its two sideways animations are missing; the port moves them apart at 4 a second
+ported	120	CBlastBug::AdvanceFlankMode	AdvanceFlankMode__9CBlastBugFf	creatures/creature.cpp; its sideways animations only turn it, which the original does not use; they end the circling (circlesFor)
 ported	60	CBlastBug::EnterDieMode	EnterDieMode__9CBlastBugFv	src/creatures/creature_bugs.cpp
 generated	44	_GLOBAL__I_BlastBug_cpp	_GLOBAL__I_BlastBug_cpp	
 # BoulderDasher.cpp
@@ -97,7 +97,7 @@ ported	192	CCreature::CCreature	__ct__9CCreatureFPCcPCcPCc	src/creatures/creatur
 generated	268	CCreature::~CCreature	__dt__9CCreatureFv	
 ported	2244	CCreature::Setup	Setup__9CCreatureFv	src/creatures/creature_settings.cpp, creature.cpp
 partly	276	CCreature::Begin	Begin__9CCreatureFv	missing: a creature with "lear" stays in the region where it begins, and not in a circle
-partly	760	CCreature::FlankTarget	FlankTarget__9CCreatureFv	it goes around him without the sideways animations; the port only keeps the distance
+ported	760	CCreature::FlankTarget	FlankTarget__9CCreatureFv	creatures/creature.cpp; its sideways animations only turn it, which the original does not use; they end the circling (circlesFor)
 ported	236	CCreature::HandleEndOfAnimationOverlay	HandleEndOfAnimationOverlay__9CCreatureFv	creature.cpp (Creature::Step, m_flight, and circlesFor)
 ported	592	CCreature::SetMode	CCreature::SetMode	src/creatures/creature.cpp (Enter, StartClip)
 partly	2668	CCreature::Update	Update__9CCreatureFf	missing: limited life time
@@ -147,10 +147,10 @@ ported	216	CCreature::EnterAlertMode	EnterAlertMode__9CCreatureFv	src/creatures/
 ported	228	CCreature::EnterPatrolMode	EnterPatrolMode__9CCreatureFv	src/creatures/creature.cpp
 ported	344	CCreature::AdvancePatrolMode	AdvancePatrolMode__9CCreatureFf	src/creatures/creature.cpp
 ported	348	CCreature::EnterApproachMode	EnterApproachMode__9CCreatureFv	creatures/creature.cpp
-partly	668	CCreature::EnterEvadeMode	EnterEvadeMode__9CCreatureFv	the port pushes it back once; the original walks to the distance, with its own animations
-partly	760	CCreature::AdvanceEvadeMode	AdvanceEvadeMode__9CCreatureFf	the port pushes it back once; the original walks to the distance, with its own animations
-partly	252	CCreature::EnterFlankMode	EnterFlankMode__9CCreatureFv	it goes around him without the sideways animations; the port only keeps the distance
-partly	260	CCreature::AdvanceFlankMode	AdvanceFlankMode__9CCreatureFf	it goes around him without the sideways animations; the port only keeps the distance
+partly	668	CCreature::EnterEvadeMode	EnterEvadeMode__9CCreatureFv	it keeps its distance (creature.cpp, Evade), but the strength of the push differs a little from the original
+partly	760	CCreature::AdvanceEvadeMode	AdvanceEvadeMode__9CCreatureFf	it keeps its distance (creature.cpp, Evade), but the strength of the push differs a little from the original
+ported	252	CCreature::EnterFlankMode	EnterFlankMode__9CCreatureFv	creatures/creature.cpp; its sideways animations only turn it, which the original does not use; they end the circling (circlesFor)
+ported	260	CCreature::AdvanceFlankMode	AdvanceFlankMode__9CCreatureFf	creatures/creature.cpp; its sideways animations only turn it, which the original does not use; they end the circling (circlesFor)
 ported	332	CCreature::EnterAttackMode	EnterAttackMode__9CCreatureFv	creatures/creature.cpp
 ported	528	CCreature::AdvanceAttackMode	AdvanceAttackMode__9CCreatureFf	src/creatures/creature.cpp
 ported	308	CCreature::CommonStunSetup	CommonStunSetup__9CCreatureFv	src/creatures/creature.cpp (Take, Burn)

@@ -83,6 +83,7 @@ struct Showing {
 void Apply(const TextPart& settings, RegionSettings& region) {
   region.density = Real(ReadNumber(settings, "density", region.density));
   region.drag = Real(ReadNumber(settings, "drag", region.drag));
+  region.types = static_cast<std::uint32_t>(std::clamp(ReadNumber(settings, "a_mt", region.types), 0.0, 4294967295.0));
   region.isOn = ReadNumber(settings, "turnon", region.isOn ? 1 : 0) != 0;
   region.appliesTo = static_cast<std::uint32_t>(std::clamp(ReadNumber(settings, "r_at", region.appliesTo), 0.0, 4294967295.0));
   // CRegion::MemberProperties in Region.cpp

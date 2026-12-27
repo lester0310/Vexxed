@@ -1556,6 +1556,8 @@ std::uint32_t Vexx::TouchedTypes() const {
     return m_wallTypes;
   if (IsOnBar())
     return m_barTypes;
+  if (action == Action::PoleClimb || action == Action::PoleSlide || action == Action::PoleOnto || action == Action::PoleSit)
+    return m_pole.types;
   const bool isOnWall = IsOnWall() && action != Action::ClimbLeapStart;
   return isOnWall ? m_wallHands.Get(WallHands::kLeft).types : groundTypes;
 }

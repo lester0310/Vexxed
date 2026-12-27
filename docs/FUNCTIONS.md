@@ -39,8 +39,8 @@ read a second time, and all were right. That is a small sample, so expect some w
 | [Libraries and memory](progress/functions/libraries.tsv) |  |  |  |  | 2715 |
 | [Vexx](progress/functions/vexx.tsv) | 550 | 30 | 5 | 1 | 145 |
 | [Cameras](progress/functions/cameras.tsv) | 171 | 21 | 2 |  | 143 |
-| [Bosses](progress/functions/bosses.tsv) | 372 | 17 |  | 2 | 345 |
-| [Creatures](progress/functions/creatures.tsv) | 447 | 41 | 3 |  | 571 |
+| [Bosses](progress/functions/bosses.tsv) | 373 | 16 |  | 2 | 345 |
+| [Creatures](progress/functions/creatures.tsv) | 452 | 36 | 3 |  | 571 |
 | [Small games](progress/functions/small-games.tsv) | 88 | 8 | 3 | 3 | 60 |
 | [Links: what reacts to what](progress/functions/links.tsv) | 486 | 24 | 4 |  | 180 |
 | [Collision](progress/functions/collision.tsv) | 59 | 7 |  |  | 107 |
@@ -52,7 +52,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 | [Reading the game's files](progress/functions/files.tsv) |  |  |  |  | 184 |
 | [Drawing](progress/functions/drawing.tsv) | 229 | 42 | 8 |  | 628 |
 | [Levels, objects and machines](progress/functions/levels.tsv) | 557 | 152 |  |  | 684 |
-| **All 10,715 functions** | 3629 | 386 | 32 | 17 | 6651 |
+| **All 10,715 functions** | 3635 | 380 | 32 | 17 | 6651 |
 
 ### Vexx
 
@@ -88,22 +88,21 @@ read a second time, and all were right. That is a small sample, so expect some w
 | `Sumo.cpp` | 97 | 4 |  |  | 80 |
 | `Rex.cpp` | 24 | 1 |  |  | 17 |
 | `VexxDeity.cpp` |  |  |  | 2 | 2 |
-| `YabuGuard.cpp` | 21 | 3 |  |  | 17 |
+| `YabuGuard.cpp` | 22 | 2 |  |  | 17 |
 
 ### Creatures
 
-26 of 36 files are finished.
+27 of 36 files are finished.
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `Creature.cpp` | 114 | 22 |  |  | 120 |
+| `Creature.cpp` | 117 | 19 |  |  | 120 |
 | `Whisper.cpp` | 30 | 3 |  |  | 20 |
 | `Flymbee.cpp` | 10 | 4 | 3 |  | 24 |
 | `NavData.cpp` | 5 | 3 |  |  | 21 |
 | `HobbleTrod.cpp` | 11 | 1 |  |  | 7 |
 | `Sliph.cpp` | 28 | 1 |  |  | 64 |
 | `ShadowCreep.cpp` | 36 | 2 |  |  | 39 |
-| `BlastBug.cpp` | 19 | 2 |  |  | 6 |
 | `BoulderDasher.cpp` | 21 | 2 |  |  | 19 |
 | `NavLink.cpp` | 3 | 1 |  |  | 8 |
 

@@ -59,6 +59,7 @@ struct Pole {
   float yaw = 0;  // radians
   std::size_t object = static_cast<std::size_t>(-1); // its number in the level
   bool isActive = true; // else nobody can hold it
+  std::uint32_t types = 0; // what it is made of, as in Hit
 
   void Put(const Matrix& place); // PoleTopExtent and PoleBottomExtent: its size is its length
 };

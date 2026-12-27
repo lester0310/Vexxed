@@ -735,7 +735,7 @@ small	4	CYabuGuard::EnterPullAxeMode	EnterPullAxeMode__10CYabuGuardFv
 ported	212	CYabuGuard::AdvancePullAxeMode	AdvancePullAxeMode__10CYabuGuardFf	src/creatures/creature_brutes.cpp
 small	4	CYabuGuard::ExitPullAxeMode	ExitPullAxeMode__10CYabuGuardFv	
 ported	128	CYabuGuard::AdvanceEvadeMode	AdvanceEvadeMode__10CYabuGuardFf	src/creatures/creature_brutes.cpp
-partly	164	CYabuGuard::AdvanceFlankMode	AdvanceFlankMode__10CYabuGuardFf	it goes around him, but without its two sideways animations
+ported	164	CYabuGuard::AdvanceFlankMode	AdvanceFlankMode__10CYabuGuardFf	creatures/creature.cpp; its sideways animations only turn it, which the original does not use; they end the circling (circlesFor)
 partly	56	CYabuGuard::EnterRecoverMode	EnterRecoverMode__10CYabuGuardFv	it turns 1.5 times as fast while it rests; not in the port
 ported	72	CYabuGuard::AdvanceRecoverMode	AdvanceRecoverMode__10CYabuGuardFf	src/creatures/creature_brutes.cpp
 partly	68	CYabuGuard::ExitRecoverMode	CYabuGuard::ExitRecoverMode	it turns 1.5 times as fast while it rests; not in the port

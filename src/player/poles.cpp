@@ -43,6 +43,7 @@ std::vector<Pole> FindPoles(const LinkedLevel& level, const Level::ReadFile& rea
       continue;
     Pole pole;
     pole.object = static_cast<std::size_t>(&object - level.objects.data());
+    pole.types = object.region.types;
     pole.Put(object.place);
     poles.push_back(pole);
   }
