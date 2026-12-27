@@ -262,6 +262,7 @@ public:
   void SetCreatureMode(std::size_t object, std::string_view mode, Output& output);
   void Tell(std::size_t object, const LinkTrigger& trigger, Output& output);
   void SetSolid(std::size_t object, bool isSolid, Output& output);
+  void TellTouch(std::size_t object, std::size_t creature, Output& output); // a creature touches it
   // A blow of Vexx against the balls that he can kick. It goes from one point to another; each ball feels a `number` once.
   struct BallBlow {
     Vector from{}, to{};
@@ -302,6 +303,7 @@ public:
   static std::set<std::string> FindTextFiles(const LinkedLevel& level);
   // Whether touching the object can do anything
   static bool FeelsTouch(const LinkedLevel::Object& object);
+  static bool FeelsCreatures(const LinkedLevel::Object& object); // when they touch it
 
 private:
   class Host;
@@ -518,7 +520,7 @@ private:
   void ChangePath(std::size_t object, const LinkParameters& parameters);
   void PlaceOnPath(std::size_t object);
   void AdvancePath(std::size_t object, float seconds);
-  void Damage(std::size_t self, const LinkEvent& event); // an event of something that is no creature
+  void Damage(std::size_t self, const LinkEvent& event, std::uint32_t other); // an event of something that is no creature
   float SpeedOf(std::size_t object) const; // metres a second
   void Face(std::size_t object, const Vector& movement, float seconds); // see FacingSettings
   void Connect(std::size_t source, std::size_t target, const LinkParameters& parameters);

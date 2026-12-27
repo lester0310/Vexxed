@@ -142,6 +142,8 @@ public:
   void MoveCreature(std::size_t object, const Vector& position, const Vector& degrees, float height, bool isHiding) {
     m_links.MoveCreature(object, position, degrees, height, isHiding, *this);
   }
+  // The body of a creature is here now. What it has begun to touch hears of it.
+  void TouchByCreature(std::size_t creature, const Vector& middle, float radius);
   void SetCreatureMode(std::size_t object, std::string_view mode) { m_links.SetCreatureMode(object, mode, *this); }
   void Tell(std::size_t object, const LinkTrigger& trigger) { m_links.Tell(object, trigger, *this); }
   void Leave(std::uint32_t bits) { m_links.Leave(bits, *this); } // LevelLinks::kLeaves…
@@ -180,6 +182,8 @@ private:
     bool feelsStrikes = false;
     int struck = 0; // the number of the last one
     float health = 0; // of an object that is not a creature
+    bool feelsCreatures = false;
+    std::vector<std::size_t> creatures{}; // those that touch it now
   };
   struct Bolt {
     std::size_t from, to;

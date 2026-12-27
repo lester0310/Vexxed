@@ -48,6 +48,7 @@ void LevelReactions::AddSolid(std::size_t object, std::size_t solid, bool isGhos
   m_solidOf[object] = m_solids.size();
   m_solids.push_back({object, solid, isGhost, LevelLinks::FeelsTouch(m_scene.level.objects[object])});
   const LinkedLevel::Object& own = m_scene.level.objects[object];
+  m_solids.back().feelsCreatures = LevelLinks::FeelsCreatures(own);
   constexpr std::uint32_t kCreature = 32 | 64;
   if (own.type && !own.type->creature && (own.type->kinds & kCreature) == 0) {
     const LinkRunner links(&own.links, &own.type->links);
@@ -348,6 +349,26 @@ void LevelReactions::Feel(const ObjectBlow& strike) {
       continue;
     solid.health = std::max(solid.health - strike.damage, 0.0f);
     tellDamage(solid.object, solid.health);
+  }
+}
+
+// The original tells it again with each step in which one moves into the other. Here a creature must let go first, or the thing must stop
+// being solid for a while, as blades do.
+void LevelReactions::TouchByCreature(std::size_t creature, const Vector& middle, float radius) {
+  for (std::size_t i = 0; i < m_solids.size(); ++i) {
+    if (!m_solids[i].feelsCreatures || m_solids[i].object == creature)
+      continue;
+    const auto& state = m_links.Get(m_solids[i].object);
+    const bool touches = (m_solids[i].isGhost ? state.IsActive() : state.IsSolid()) && m_links.Get(creature).IsSolid() &&
+                         m_scene.solids.Overlaps(m_solids[i].solid, middle, radius);
+    auto& known = m_solids[i].creatures;
+    const auto found = std::find(known.begin(), known.end(), creature);
+    if (!touches && found != known.end())
+      known.erase(found);
+    if (!touches || found != known.end())
+      continue;
+    known.push_back(creature);
+    m_links.TellTouch(m_solids[i].object, creature, *this);
   }
 }
 

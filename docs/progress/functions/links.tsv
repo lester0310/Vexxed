@@ -416,7 +416,7 @@ partly	724	CLinkEventToSpawnParticle::Apply	Apply__25CLinkEventToSpawnParticleCF
 ported	2932	CLinkEventToSpawnParticle::Apply	Apply__25CLinkEventToSpawnParticleCFP9CParticle	particles/particle_world.cpp (StartFromLink)
 unneeded	256	CLinkEventToRumble::Apply	Apply__18CLinkEventToRumbleCFP9CParticle	no particle of the game has this event
 ported	292	CLinkEventToActivateRumbles::Apply	Apply__27CLinkEventToActivateRumblesCFP6CActorP6CActorP6CActor	src/game/rumble.cpp
-partly	960	CLinkEventToDamage::Apply	Apply__18CLinkEventToDamageCFP6CActorP6CActorP6CActor	level_links.cpp Damage; missing: `Who` 3 to 5 (what is hit): 5 uses, blades in lighthouse and podling_garden that hurt creatures which touch them
+ported	960	CLinkEventToDamage::Apply	Apply__18CLinkEventToDamageCFP6CActorP6CActorP6CActor	src/game/level_links.cpp Damage
 ported	924	CLinkEventToDamage::Apply	Apply__18CLinkEventToDamageCFP9CParticle	creature_things.cpp: only the balls of the Flemblossoms have it
 ported	1448	CLinkEventToForceImpulse::Apply	Apply__24CLinkEventToForceImpulseCFP6CActorP6CLevelRC7vector3	game/level_platforms.cpp PushAround: Vexx and creatures; the files push nothing else
 ported	1004	CLinkEventToChangeHistoryItem::Apply	Apply__29CLinkEventToChangeHistoryItemCFP6CActorP6CActorP6CActor	src/game/level_links.cpp ChangeHistory

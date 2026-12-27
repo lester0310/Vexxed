@@ -320,6 +320,20 @@ bool LevelLinks::FeelsTouch(const LinkedLevel::Object& object) {
   return false;
 }
 
+bool LevelLinks::FeelsCreatures(const LinkedLevel::Object& object) {
+  constexpr std::uint32_t kCreatures = 32;
+  const auto feels = [](const LinkSet& links) {
+    return std::any_of(links.All().begin(), links.All().end(), [](const Link& link) {
+      return link.cause.kind == CauseKind::Collided && (link.cause.parameters.Bits("types") & kCreatures) != 0;
+    });
+  };
+  return feels(object.links) || feels(object.type->links.links);
+}
+
+void LevelLinks::TellTouch(std::size_t object, std::size_t creature, Output& output) {
+  Tell(object, TriggerBy(creature, CauseKind::Collided), output);
+}
+
 float LevelLinks::Random(float low, float high) {
   const float part = static_cast<float>(m_random() - std::minstd_rand::min()) /
                      static_cast<float>(std::minstd_rand::max() - std::minstd_rand::min());
@@ -838,8 +852,8 @@ void LevelLinks::UpdateObject(std::size_t object, float seconds) {
 }
 
 // CLinkEventToDamage::Apply. Without a radius it hurts everything of the given kinds in the whole level, wherever it is.
-void LevelLinks::Damage(std::size_t self, const LinkEvent& event) {
-  enum { kAllButSource = 0, kOnlySource = 1, kAll = 2, kWhatIsHit = 3, kSource = 6, kTarget = 7 }; // `Who`; 4 and 5: also what is hit
+void LevelLinks::Damage(std::size_t self, const LinkEvent& event, std::uint32_t other) {
+  enum { kAllButSource = 0, kOnlySource = 1, kAll = 2, kWhatIsHit = 3, kHitAndAll = 5, kSource = 6, kTarget = 7 }; // `Who`
   constexpr std::uint32_t kVexx = 8;
   const LinkParameters& values = event.parameters;
   const auto amount = static_cast<float>(values.Number("damage"));
@@ -856,8 +870,11 @@ void LevelLinks::Damage(std::size_t self, const LinkEvent& event) {
       hurt(target);
     return;
   }
-  if (who != kAllButSource && who != kAll)
-    return; // the others need two objects that touch
+  const std::size_t touching = who >= kWhatIsHit && who <= kHitAndAll && other != 0 ? other - 1 : kNone;
+  if (touching != kNone)
+    hurt(touching);
+  if (who != kAllButSource && who != kAll) // 4 and 5 hurt all others, too, but only blades have them, with a radius of 0.2 m
+    return;
   const std::uint32_t kinds = values.Bits("types");
   const auto radius = static_cast<float>(values.Number("radius"));
   for (std::size_t i = 0; i < m_objects.size(); ++i) {
@@ -1114,7 +1131,7 @@ void LevelLinks::Happen(std::size_t self, const LinkEvent& event, std::uint32_t 
   if (event.kind == EventKind::Damage && event.parameters.Number("damage") < 0)
     return m_output->Heal(static_cast<float>(-event.parameters.Number("damage")));
   if (event.kind == EventKind::Damage && self != m_vexx.object && !m_level.objects[self].type->creature) // those of creatures have a reach
-    return Damage(self, event);
+    return Damage(self, event, other);
   if (event.kind == EventKind::VexxDamage || event.kind == EventKind::Damage)
     return m_output->Strike(self, event);
   if (event.kind == EventKind::SpawnActor && !HasSpares(LinkedLevel::SpawnedFile(event)))

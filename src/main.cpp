@@ -2604,6 +2604,8 @@ void UpdateCreatures(Scene& scene, float passed, bool isJumpHeld) {
     if (all.Get(i).Leans())
       degrees[2] = shown.lean * kDegrees;
     reactions.MoveCreature(shows[i].object, shown.position, degrees, shown.height, all.Get(i).IsHidden());
+    constexpr float kReach = 0.05f; // solid things keep its body away
+    reactions.TouchByCreature(shows[i].object, all.Get(i).Middle(), all.Get(i).Settings().radius + kReach);
     if (const auto fire = all.Get(i).BallOfFire())
       if (const std::size_t ball = links.SpawnedBy(shows[i].object); ball != vexxed::LinkedLevel::kNone)
         reactions.MoveCreature(ball, *fire, {}, 1, false);

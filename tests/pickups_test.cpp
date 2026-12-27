@@ -388,6 +388,26 @@ static void TestDamageOfAll() {
   CHECK(scene.log.hurtCreatures.size() == 1);
 }
 
+// Blades hurt the creature that touches them, and nobody else
+static void TestDamageOfWhatTouches() {
+  Scene scene;
+  scene.Add({LinkOf(Cause("Collided", {Value("types", 32)}), {Event("Damage", {Value("damage", 1), Value("types", 32), Value("radius", 0.2), Value("who", 5)})})}, {}, 0);
+  for (int i = 0; i < 2; ++i) {
+    auto& one = scene.Add({}, {0, 0, 0}, 32, "data\\actors\\puggle.atr");
+    auto type = std::make_shared<LinkedLevel::Type>(*one.type);
+    type->creature.emplace();
+    one.type = type;
+  }
+  CHECK(LevelLinks::FeelsCreatures(scene.level.objects[scene.level.objects.size() - 3]) && !LevelLinks::FeelsCreatures(scene.level.objects.back()));
+  scene.Start();
+  scene.Step();
+  CHECK(scene.log.hurtCreatures.empty());
+  const std::size_t creature = scene.level.objects.size() - 1;
+  scene.links->TellTouch(creature - 2, creature, scene.log);
+  scene.Step();
+  CHECK(scene.log.hurts == 0 && scene.log.hurtCreatures == std::vector{creature});
+}
+
 // As when a Boulder Dasher lands
 static void TestPushOfCreatures() {
   Scene scene;
@@ -466,6 +486,7 @@ int main() {
   TestAtCamera();
   TestDamage();
   TestDamageOfAll();
+  TestDamageOfWhatTouches();
   TestPushOfCreatures();
   TestTargets();
   TestStayingCollected();
