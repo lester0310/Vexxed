@@ -329,6 +329,14 @@ Found by playing the port.
 | 2026-12-27 | Found while porting: the two burning boulders in Timberdale stood still | ✔ They bounce along their paths, and hurt Vexx |
 | 2026-12-27 | Found while porting: a heart for 100 shards that Vexx left lying was gone at his next visit | ✔ |
 | 2026-12-27 | Found while porting: the engine in the mechanical head stood still, and tilted objects turned around the wrong axis | ✔ |
+| 2026-12-27 | Vexx was missing in the main menu again: his level starts him without collisions, and he fell through the floor | ✔ |
+| 2026-12-27 | 102 shards instead of 100 in the first level: those that fly out of the heart are only for the eye | ✔ |
+| 2026-12-27 | Darby was missing in the scene in the Hall of Heroes | ✔ |
+| 2026-12-27 | "Default" is now the last entry of the options, before "Save options" | ✔ |
+| 2026-12-27 | Darby's head is missing beside his messages in the hub (`huds/DarbyPopupHead`, code `Synchronized`) | ⬜ |
+| 2026-12-27 | Vexx can be heard jumping in the scene with Darby. Not seen again in one try, also not when coming from the first level | ⬜ |
+| 2026-12-27 | Vexx does not throw the power after the first heart, when the scene with Darby's messages plays | ⬜ |
+| 2026-12-27 | A boulder in Timberdale (`Bouncing_Asteroid2`, path 820) does not land on the bridge | ⬜ |
 
 ## How to keep this up to date
 
