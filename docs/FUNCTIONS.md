@@ -39,8 +39,8 @@ read a second time, and all were right. That is a small sample, so expect some w
 | [Libraries and memory](progress/functions/libraries.tsv) |  |  |  |  | 2715 |
 | [Vexx](progress/functions/vexx.tsv) | 543 | 36 | 7 | 1 | 144 |
 | [Cameras](progress/functions/cameras.tsv) | 161 | 25 | 9 |  | 142 |
-| [Bosses](progress/functions/bosses.tsv) | 366 | 19 | 4 | 2 | 345 |
-| [Creatures](progress/functions/creatures.tsv) | 439 | 43 | 30 |  | 550 |
+| [Bosses](progress/functions/bosses.tsv) | 369 | 19 | 1 | 2 | 345 |
+| [Creatures](progress/functions/creatures.tsv) | 443 | 42 | 27 |  | 550 |
 | [Small games](progress/functions/small-games.tsv) | 80 | 13 | 6 | 3 | 60 |
 | [Links: what reacts to what](progress/functions/links.tsv) | 461 | 48 | 21 |  | 164 |
 | [Collision](progress/functions/collision.tsv) | 59 | 7 |  |  | 107 |
@@ -52,7 +52,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 | [Reading the game's files](progress/functions/files.tsv) |  |  |  |  | 184 |
 | [Drawing](progress/functions/drawing.tsv) | 225 | 48 | 12 |  | 622 |
 | [Levels, objects and machines](progress/functions/levels.tsv) | 470 | 238 | 25 |  | 660 |
-| **All 10,715 functions** | 3443 | 542 | 145 | 17 | 6568 |
+| **All 10,715 functions** | 3450 | 541 | 139 | 17 | 6568 |
 
 ### Vexx
 
@@ -87,8 +87,8 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `Yabu.cpp` | 171 | 10 | 3 |  | 181 |
 | `Sumo.cpp` | 96 | 5 |  |  | 80 |
+| `Yabu.cpp` | 174 | 10 |  |  | 181 |
 | `Rex.cpp` | 23 | 1 | 1 |  | 17 |
 | `VexxDeity.cpp` |  |  |  | 2 | 2 |
 | `YabuGuard.cpp` | 21 | 3 |  |  | 17 |
@@ -100,12 +100,12 @@ read a second time, and all were right. That is a small sample, so expect some w
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
 | `Creature.cpp` | 113 | 23 | 1 |  | 119 |
-| `VexxAI.cpp` | 8 | 1 | 7 |  | 15 |
 | `NavData.cpp` | 5 | 3 | 4 |  | 17 |
 | `Whisper.cpp` | 30 | 3 |  |  | 20 |
 | `Flymbee.cpp` | 10 | 4 | 3 |  | 24 |
 | `CinemaDarby.cpp` |  |  | 12 |  | 6 |
 | `HobbleTrod.cpp` | 11 | 1 |  |  | 7 |
+| `VexxAI.cpp` | 12 |  | 4 |  | 15 |
 | `Sliph.cpp` | 28 | 1 |  |  | 64 |
 | `ShadowCreep.cpp` | 36 | 2 |  |  | 39 |
 | `BlastBug.cpp` | 19 | 2 |  |  | 6 |

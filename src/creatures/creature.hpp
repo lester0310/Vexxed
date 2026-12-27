@@ -82,6 +82,7 @@ public:
       Restarts,  // the fight of the first Sumo, because Vexx has died
       Summons, // Yabu, a creature of the type `name`: at `push`, and it looks along `amount`
       Becomes, // Yabu, the monster: at `push`
+      Calls,   // Vexx runs to the middle of the ring by himself, and looks to `push`
       Raises, Topples, // Yabu, the pillar number `amount`; or Vexx has struck his fire at it
       Bursts,  // his ball of fire
       Spits,   // the monster, fire, which will be at `push` very soon
@@ -173,7 +174,7 @@ public:
   };
   static constexpr std::size_t kNeckBone = 5;
   std::optional<NeckBend> Neck() const;
-  // The head of a Goo Beast or of Rex looks at Vexx, and that of a Shark to where it swims.
+  // The head of a Goo Beast, of Rex or of the monster looks at Vexx, and that of a Shark to where it swims.
   struct HeadTurn {
     std::size_t bone;
     Vector to;

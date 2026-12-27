@@ -1016,10 +1016,10 @@ ported	240	CBaseVexxAI::NavigateToTarget	NavigateToTarget__11CBaseVexxAIFRC7vect
 ported	724	CBaseVexxAI::Pathfind	Pathfind__11CBaseVexxAIFRC7vector3	src/game/ring_game.cpp (Think, ChooseWay, presses)
 missing	516	CVexxCinemaAI::Update	Update__13CVexxCinemaAIFf	Vexx walks by himself to a place that a link names (jcmd, used once)
 missing	220	CVexxCinemaAI::CVexxCinemaAI	__ct__13CVexxCinemaAIFv	Vexx walks by himself to a place that a link names (jcmd, used once)
-partly	600	CVexxJumpingCinemaAI::Update	Update__20CVexxJumpingCinemaAIFf	src/main.cpp (RunVexx); missing: he jumps when he comes no closer
+ported	600	CVexxJumpingCinemaAI::Update	Update__20CVexxJumpingCinemaAIFf	main.cpp: RunVexx
 ported	212	CVexxJumpingCinemaAI::CVexxJumpingCinemaAI	__ct__20CVexxJumpingCinemaAIFv	src/main.cpp (MakePlayerRunAI)
-missing	1280	CVexxYabuCinemaAI::Update	Update__17CVexxYabuCinemaAIFf	when Yabu is beaten Vexx runs to the middle, stops and looks to where the monster will come
-missing	216	CVexxYabuCinemaAI::CVexxYabuCinemaAI	__ct__17CVexxYabuCinemaAIFv	when Yabu is beaten Vexx runs to the middle, stops and looks to where the monster will come
+ported	1280	CVexxYabuCinemaAI::Update	Update__17CVexxYabuCinemaAIFf	main.cpp: RunVexx
+ported	216	CVexxYabuCinemaAI::CVexxYabuCinemaAI	__ct__17CVexxYabuCinemaAIFv	main.cpp: RunVexx
 generated	40	__sinit_VexxAI_cpp	__sinit_VexxAI_cpp	
 generated	116	CStateMachine::~CStateMachine	__dt__13CStateMachineFv	
 replaced	152	CStateMachine::Update	Update__13CStateMachineFf	src/game/ring_game.cpp (Think)
@@ -1040,7 +1040,7 @@ missing	148	CVexxCinemaAI::MakeAI	MakeAI__13CVexxCinemaAIFP13CPlayerObjectRC7vec
 generated	152	CVexxJumpingCinemaAI::~CVexxJumpingCinemaAI	__dt__20CVexxJumpingCinemaAIFv	
 ported	168	CVexxJumpingCinemaAI::MakeAI	MakeAI__20CVexxJumpingCinemaAIFP13CPlayerObjectP6CActor	src/main.cpp (MakePlayerRunAI)
 generated	152	CVexxYabuCinemaAI::~CVexxYabuCinemaAI	__dt__17CVexxYabuCinemaAIFv	
-missing	168	CVexxYabuCinemaAI::MakeAI	MakeAI__17CVexxYabuCinemaAIFP13CPlayerObjectP6CActor	when Yabu is beaten Vexx runs to the middle, stops and looks to where the monster will come
+ported	168	CVexxYabuCinemaAI::MakeAI	MakeAI__17CVexxYabuCinemaAIFP13CPlayerObjectP6CActor	main.cpp: RunVexx
 generated	44	_GLOBAL__I_VexxAI_cpp	_GLOBAL__I_VexxAI_cpp	
 # Whisper.cpp
 partly	980	CGhost::AdvancePatrolMode	AdvancePatrolMode__6CGhostFf	the port keeps the direction level; the original also looks up and down with the camera

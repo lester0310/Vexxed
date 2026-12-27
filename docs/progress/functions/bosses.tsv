@@ -360,12 +360,12 @@ ported	220	Bosses::CNormalYabu1::AdvanceReappearMode	AdvanceReappearMode__Q26Bos
 ported	1512	Bosses::CMonsterYabu::CMonsterYabu	__ct__Q26Bosses12CMonsterYabuFPCcPCcPCc	src/creatures/creature_monster.cpp
 ported	412	Bosses::CMonsterYabu::Setup	Setup__Q26Bosses12CMonsterYabuFv	src/creatures/creature_monster.cpp
 ported	1056	Bosses::CMonsterYabu::Update	Update__Q26Bosses12CMonsterYabuFf	src/creatures/creature_monster.cpp
-missing	2512	Bosses::CMonsterYabu::HeadTrackCallBack	HeadTrackCallBack__Q26Bosses12CMonsterYabuFPC7matrix4PC7matrix4RC7vector3iPv	its head turns to Vexx
+ported	2512	Bosses::CMonsterYabu::HeadTrackCallBack	HeadTrackCallBack__Q26Bosses12CMonsterYabuFPC7matrix4PC7matrix4RC7vector3iPv	creatures/creature_diggers.cpp: HeadAim; main.cpp: TurnHead
 ported	932	Bosses::CMonsterYabu::HandleHey	HandleHey__Q26Bosses12CMonsterYabuFR6CActorP6CActorPCcf	src/creatures/creature_monster.cpp
 ported	196	Bosses::CMonsterYabu::HandleDamage	HandleDamage__Q26Bosses12CMonsterYabuFR11CDamageInfoi	src/creatures/creature_monster.cpp
 ported	1060	Bosses::CMonsterYabu::AttemptAttack	AttemptAttack__Q26Bosses12CMonsterYabuFv	src/creatures/creature_monster.cpp
 ported	212	Bosses::CMonsterYabu::DoFireballAttack	DoFireballAttack__Q26Bosses12CMonsterYabuFv	src/creatures/creature_monster.cpp
-missing	276	Bosses::CMonsterYabu::DetectPlayerAttack	DetectPlayerAttack__Q26Bosses12CMonsterYabuFv	when Vexx strikes up or kicks within 7 before it, it goes around him
+ported	276	Bosses::CMonsterYabu::DetectPlayerAttack	DetectPlayerAttack__Q26Bosses12CMonsterYabuFv	creatures/creature_monster.cpp: HuntAsMonster
 ported	300	Bosses::CMonsterYabu::AdvanceApproachMode	AdvanceApproachMode__Q26Bosses12CMonsterYabuFf	src/creatures/creature_monster.cpp
 ported	512	Bosses::CMonsterYabu::AdvanceFlankMode	AdvanceFlankMode__Q26Bosses12CMonsterYabuFf	src/creatures/creature_monster.cpp
 ported	296	Bosses::CMonsterYabu::ExitAriseMode	ExitAriseMode__Q26Bosses12CMonsterYabuFv	src/creatures/creature_monster.cpp
@@ -583,7 +583,7 @@ small	32	Bosses::CMonsterYabu::ExitJumpTurn	ExitJumpTurn__Q26Bosses12CMonsterYab
 generated	92	Bosses::CMonsterYabu::~CMonsterYabu	__dt__Q26Bosses12CMonsterYabuFv	
 ported	72	Bosses::CMonsterYabu::Make	Make__Q26Bosses12CMonsterYabuFPCcPCcPCc	src/creatures/creature_monster.cpp
 ported	148	Bosses::CMonsterYabu::ParseProperty	ParseProperty__Q26Bosses12CMonsterYabuFR15CTextFileParser	src/creatures/creature_monster.cpp
-missing	92	Bosses::CMonsterYabu::HandleAllResourcesLoaded	HandleAllResourcesLoaded__Q26Bosses12CMonsterYabuFP9CGeometry	its head turns to Vexx
+ported	92	Bosses::CMonsterYabu::HandleAllResourcesLoaded	HandleAllResourcesLoaded__Q26Bosses12CMonsterYabuFP9CGeometry	creatures/creature_diggers.cpp: HeadAim
 ported	176	Bosses::CMonsterYabu::HandleEndOfAnimationOverlay	HandleEndOfAnimationOverlay__Q26Bosses12CMonsterYabuFv	creature_monster.cpp; the animation itself only turns, and the original does not use that
 small	8	Bosses::CMonsterYabu::BounceAndDamagePlayerOnCollision	BounceAndDamagePlayerOnCollision__Q26Bosses12CMonsterYabuCFv	
 partly	60	Bosses::CMonsterYabu::HandleCollisionWithPlayer	HandleCollisionWithPlayer__Q26Bosses12CMonsterYabuFR6CActorRC10CCollision	the port pushes him away, and lets him in when it is on its back; its push is inferred

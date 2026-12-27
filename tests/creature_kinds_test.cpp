@@ -1164,6 +1164,7 @@ static void TestYabu() {
     return std::count_if(play.events.begin(), play.events.end(), [&](const auto& event) { return event.kind == Kind::Says && event.name == name; });
   };
   CHECK(changes(Mode::Scream) == 1 && says("transform1") == 1 && changes(Mode::SummonWraiths) == 3);
+  CHECK(changes(Mode::Scream) == 1 && std::count_if(play.events.begin(), play.events.end(), [](const auto& event) { return event.kind == Kind::Calls; }) == 1);
   CHECK(Near(fight.Boss().position[0], -17)); // at the fourth point
   CHECK(fight.Until(Mode::SummonWraithsToSelf, 3) && fight.Living() == 20);
   fight.Run(10);
@@ -1213,6 +1214,8 @@ static void TestMonster() {
   play.prey.position = {-5, Vexx::kSole, 0};
   play.Run(3);
   CHECK(body().Mode() == Mode::Idle); // until the scene wakes it up
+  const auto looks = body().HeadAim(play.prey.position);
+  CHECK(looks && looks->bone == 6 && looks->to == play.prey.position && looks->mostUp < looks->mostAside);
   play.all.Hear(monster, "mode: arise", &play.prey);
   play.Run(0.1f);
   CHECK(body().Mode() == Mode::Arise);

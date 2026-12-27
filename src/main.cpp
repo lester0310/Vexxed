@@ -52,6 +52,7 @@
 #include "player/claw_fire.hpp"
 #include "player/find_water.hpp"
 #include "player/play.hpp"
+#include "player/vexx_body.hpp"
 #include "player/poles.hpp"
 #include "player/vexx_animator.hpp"
 #include "player/vexx_posture.hpp"
@@ -473,7 +474,14 @@ struct Scene {
   };
   std::optional<SmallGame> smallGame;
   float vexxFreeIn = 0;    // seconds until the player moves him again after the last fall of the Sumo; 0: not waiting
-  std::optional<vexxed::Vector> vexxRunsTo; // a scene lets him run to this place
+  struct Run { // a scene lets him run to this place
+    vexxed::Vector goal{};
+    std::optional<vexxed::Vector> looksAt{}; // when he is there, he stands and looks to it
+    float stood = 0;                         // seconds
+    float sinceCheck = 0, wayLeft = -1;      // whether something stops him
+    float jumpsFor = 0;
+  };
+  std::optional<Run> vexxRuns;
   bool PlayerMovesVexx() const { return (!reactions || reactions->Links().VexxListens()) && !(stage && stage->HasController()) && !(smallGame && smallGame->Rules().HoldsVexx()); }
   bool isFlying = false;    // the player moves the camera instead
   std::unique_ptr<vexxed::ParticleEffects> effects; // null: there are none
@@ -1072,7 +1080,7 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
           return;
         if (message == "MakePlayerRunAI") // to the region that begins the scene; this is its name
           if (const std::size_t goal = FindObject(*scene.links, "Your Mom"); goal != vexxed::LinkedLevel::kNone)
-            scene.vexxRunsTo = scene.links->objects[goal].position;
+            scene.vexxRuns = Scene::Run{scene.links->objects[goal].position};
         if (scene.smallGame && scene.smallGame->Rules().Referee() == object)
           scene.smallGame->Rules().Hear(message);
         if (!scene.creatures)
@@ -2470,6 +2478,7 @@ void UpdateCreatures(Scene& scene, float passed, bool isJumpHeld) {
       break;
     }
     case Kind::Summons: SummonWraith(scene, event); break;
+    case Kind::Calls: scene.vexxRuns = Scene::Run{creature.PlaceToFight().middle, event.push}; break;
     case Kind::Becomes: ShowMonster(scene, event.creature, event.push); break;
     case Kind::Spits: SpitFire(scene, event); break;
     case Kind::Raises:
@@ -2613,7 +2622,7 @@ void PoseCreatures(Scene& scene, float passed) {
       return vexxed::vector_math::operator+(creature.position, creature.Turned(point));
     };
     const auto bend = creature.Neck();
-    const auto head = creature.HeadAim(scene.vexx->play.Get().position);
+    const auto head = scene.vexx->play.Get().health > 0 ? creature.HeadAim(scene.vexx->play.Get().position) : std::nullopt;
     if (!bend && !head)
       show.neck = show.headAside = 0;
     movement.bones = vexxed::PoseBones(placed.character, show.pose, [&](std::size_t bone, const vexxed::Matrix& parent, vexxed::Matrix& own) {
@@ -2640,18 +2649,37 @@ void PoseCreatures(Scene& scene, float passed) {
   }
 }
 
-// CVexxJumpingCinemaAI::MakeAI: he runs by himself, until he is there
-void RunVexx(Scene& scene, vexxed::CameraControls& controls) {
-  constexpr float kNear = 1;
+// CVexxJumpingCinemaAI and CVexxYabuCinemaAI: he runs by himself, until he is there
+void RunVexx(Scene& scene, vexxed::CameraControls& controls, float passed) {
+  constexpr float kNear = 0.5f, kNearToStand = 0.2f, kStands = 18.5f, kCheckEvery = 0.25f, kLeastWay = 0.1f, kJumps = 0.2f;
   using namespace vexxed::vector_math;
-  vexxed::Vector way = *scene.vexxRunsTo - scene.vexx->play.Get().position;
+  Scene::Run& run = *scene.vexxRuns;
+  vexxed::Play& play = scene.vexx->play;
+  vexxed::Vector way = run.goal - play.Get().position;
   way[1] = 0;
   controls = {};
-  if (Length(way) < kNear || scene.vexx->play.Get().IsDying())
-    return scene.vexxRunsTo.reset();
+  if (play.Get().IsDying())
+    return scene.vexxRuns.reset();
+  if (run.stood > 0 || Length(way) < (run.looksAt ? kNearToStand : kNear)) {
+    if (!run.looksAt)
+      return scene.vexxRuns.reset();
+    const vexxed::Vector look = *run.looksAt - play.Get().position;
+    play.Face(vexxed::vexx_body::YawOf(look));
+    if ((run.stood += passed) > kStands)
+      scene.vexxRuns.reset();
+    return;
+  }
+  if ((run.sinceCheck += passed) > kCheckEvery) { // he jumps over what stops him, and out of a ledge
+    const float left = Dot(way, way);
+    const bool isStopped = play.Get().IsHanging() || (run.wayLeft >= 0 && std::fabs(run.wayLeft - left) < kLeastWay);
+    controls.jump = isStopped;
+    run.jumpsFor = isStopped ? kJumps : 0;
+    run.sinceCheck = 0;
+    run.wayLeft = left;
+  }
+  controls.jumpHeld = (run.jumpsFor -= passed) > 0;
   way = Direction(way, {});
-  const vexxed::Matrix view = scene.vexx->play.View();
-  const vexxed::Vector ahead = Direction({-view[2][0], 0, -view[2][2]}, {0, 0, -1});
+  const vexxed::Vector ahead = vexxed::vexx_body::ForwardOf(play.SteeringYaw());
   controls.forward = Dot(way, ahead);
   controls.right = Dot(way, {-ahead[2], 0, ahead[0]});
 }
@@ -3663,8 +3691,8 @@ void DrawScene(const Options& options, Scene& scene, long frame, float seconds, 
         scene.linkButtons = buttons;
         scene.reactions->Links().SetStick(controls.right, controls.forward);
       }
-      if (scene.vexxRunsTo)
-        RunVexx(scene, own);
+      if (scene.vexxRuns)
+        RunVexx(scene, own, passed);
       MoveVexx(scene, own, passed);
       vexxed::SetUpInnerCamera(scene.vexx->play.View(), FarthestView(scene), view, static_cast<float>(g_graphics.fieldOfView));
     } else {

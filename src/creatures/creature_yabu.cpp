@@ -248,6 +248,9 @@ bool Creature::AdvanceYabu(Context& context) {
     if (++yabu.rounds >= kRounds) { // HandleSummonDefeat
       yabu.isBeaten = true;
       LetGo(context);
+      Event call{Event::Kind::Calls};
+      call.push = yabu.points[Sorcerer::kLastPoint];
+      context.events.push_back(call);
       Event event{Event::Kind::Says};
       event.name = "transform1";
       context.events.push_back(event);
