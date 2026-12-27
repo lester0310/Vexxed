@@ -554,6 +554,7 @@ int CountSpares(const std::string& file, int makers) {
       {"\\jinx\\powerups\\", 1},    // the rock that closes around him, and his wings
       {"\\heartcameraposition\\", 1}, // the camera that goes around Vexx when he takes a heart,
       {"\\devices\\dummyactor\\", 1}, // and what turns it
+      {"\\cinema_actors\\", 1},   // the Vexx of the scene in the hub, who throws the power of the first heart
       {"\\pickups\\power\\", 8},    // one for each blow; each is there for a moment
       {"\\multiplayer_ring\\", 64}, // some lie there when the next 20 come, and blows shake more out of the players
       {"\\tracking_fireball\\", 4}, // balls of fire or ice that follow Vexx for up to 8 seconds

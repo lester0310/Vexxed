@@ -302,7 +302,21 @@ std::vector<bool> LevelLinks::FindShownLater(const LinkedLevel& level) {
 }
 
 std::vector<bool> LevelLinks::FindModeChanges(const LinkedLevel& level) {
-  return FindEventTargets(level, [](const LinkEvent& event) { return event.kind == EventKind::ChangeMode; });
+  auto found = FindEventTargets(level, [](const LinkEvent& event) { return event.kind == EventKind::ChangeMode; });
+  // What an object has made can be the target too, such as the Vexx of the scene in the hub.
+  std::set<std::size_t> makers;
+  ForEachEvent(level, [&](std::size_t object, const LinkEvent& event) {
+    if (event.kind == EventKind::ChangeMode && (event.target == LinkTarget::SpawnedByThis || event.target == LinkTarget::SpawnedByObject))
+      makers.insert(object);
+  });
+  std::set<std::string> files;
+  ForEachEvent(level, [&](std::size_t object, const LinkEvent& event) {
+    if (event.kind == EventKind::SpawnActor && makers.contains(object))
+      files.insert(LinkedLevel::SpawnedFile(event));
+  });
+  for (std::size_t i = 0; i < found.size(); ++i)
+    found[i] = found[i] || (level.objects[i].isSpare && files.contains(level.objects[i].type->file));
+  return found;
 }
 
 std::set<std::string> LevelLinks::FindTextFiles(const LinkedLevel& level) {

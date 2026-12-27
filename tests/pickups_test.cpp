@@ -363,6 +363,16 @@ static void TestTrackingFire() {
   CHECK(scene.links->Get(3).isRemoved && scene.log.sounds.size() == 1);
 }
 
+// The Vexx of the scene in the hub: the animations of what is made must be loaded if its maker changes its mode.
+static void TestModeOfMadeObject() {
+  Scene scene;
+  scene.Add({LinkOf(Cause("Setup"), {Event("SpawnActor", {Words("actor", "$\\Data\\Actors\\Actress.atr")}), Event("Change mode", {Value("es", 7), Words("new", "hub05")})})}, {}, 0);
+  scene.Add({}, {}, 0, "data\\actors\\actress.atr").isSpare = true;
+  scene.Add({}, {}, 0, "data\\actors\\other.atr").isSpare = true;
+  const auto found = LevelLinks::FindModeChanges(scene.level);
+  CHECK(found[3] && !found[4]);
+}
+
 // What a link moves stops at the ground, as fish do, and hears of it. Without a ball it goes through.
 static void TestChangeStops() {
   for (const float radius : {0.5f, 0.0f}) {
@@ -554,6 +564,7 @@ int main() {
   RUN(TestBalls);
   RUN(TestTakingOnce);
   RUN(TestTrackingFire);
+  RUN(TestModeOfMadeObject);
   RUN(TestAtCamera);
   RUN(TestDamage);
   RUN(TestDamageOfAll);
