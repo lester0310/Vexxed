@@ -544,6 +544,30 @@ static WayPoints Square() {
                                            Group("navlinks", {link(0, 1), link(1, 2), link(2, 3), link(3, 4), link(4, 9)})}));
 }
 
+// A creature with the setting 64 goes around the corner of the square instead of straight to Vexx.
+static void TestWalkOnWays() {
+  const WayPoints ways = Square();
+  const auto widest = [&](bool usesWays) {
+    CreatureSettings settings = Brute("Creature: Moddax", {Value("cadt", 60), Value("capt", 60), Value("tspeed", 720)}, {ModeOf("approach", false), ModeOf("attack", true)});
+    settings.usesWays = usesWays;
+    for (auto& clip : settings.clips[static_cast<std::size_t>(Mode::Approach)])
+      clip.way = {{0, 0, 0}, {0, 0, -4}};
+    Play play(Floor(60));
+    play.all.Add(settings, {0, 0.5f, 0}, 0);
+    play.all.SetWays(&ways);
+    play.prey.position = {1, Vexx::kSole, -19};
+    float most = 0;
+    for (int i = 0; i < 200; ++i) {
+      play.Run(0.1f);
+      most = std::max(most, std::fabs(play.all.Get(0).position[0]));
+    }
+    CHECK(play.Had(Mode::Approach) && Length(play.all.Get(0).position - play.prey.position) < 6);
+    return most;
+  };
+  CHECK(widest(false) < 3);
+  CHECK(widest(true) > 17);
+}
+
 static void TestWayPoints() {
   const WayPoints ways = Square();
   CHECK(ways.Nearest({18, 50, -3}) == 1 && ways.IsAt({19, 9, 1}, 1) && !ways.IsAt({17, 0, 0}, 1));
@@ -1172,6 +1196,7 @@ int main() {
   TestShark();
   TestBoulderDasher();
   TestWayPoints();
+  TestWalkOnWays();
   TestRex();
   TestSumo();
   TestYabu();

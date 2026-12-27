@@ -465,6 +465,27 @@ void Creature::Advance(Context& context) {
 
 // ----- Moving -----
 
+// NavigateToTarget: from one way point to the next, until it is at the one that is nearest to its aim
+void Creature::FollowWay() {
+  m_wayPoint.reset();
+  if (!m_settings->usesWays || !m_ways || m_ways->IsEmpty() || !m_aim)
+    return;
+  const std::size_t here = m_ways->Nearest(position), goal = m_ways->Nearest(*m_aim);
+  if (here == goal)
+    return m_way.clear();
+  if (m_way.empty() || goal != m_wayGoal) {
+    m_way = m_ways->FindWay(here, goal);
+    m_wayGoal = goal;
+  }
+  if (m_way.empty()) // no way goes there
+    return;
+  m_wayPoint = (*m_ways)[m_way.front()].position;
+  if (m_settings->flies)
+    (*m_wayPoint)[1] = (*m_aim)[1];
+  if (m_ways->IsAt(position, m_way.front()))
+    m_way.erase(m_way.begin());
+}
+
 void Creature::Turn() {
   const bool mayTurn = m_aim && TurnsNow() && !IsStunned() && m_mode != CreatureMode::Die && m_mode != CreatureMode::StunRecover &&
                        !(m_mode == CreatureMode::Attack && (m_settings->species == Species::Podling || m_settings->species == Species::Hulk));
@@ -475,7 +496,7 @@ void Creature::Turn() {
     most *= 7;
   if (IsMonster())
     most = MonsterTurn() * kRadians * kStep;
-  yaw = ModAngle(yaw + std::clamp(AngleTo(*m_aim), -most, most));
+  yaw = ModAngle(yaw + std::clamp(AngleTo(m_wayPoint.value_or(*m_aim)), -most, most));
 }
 
 // HandleRootTranslate, and the speed of MoveTowardsTarget. `before`: the time of its animation then
@@ -504,7 +525,7 @@ Vector Creature::Walk(float before) const {
                            m_mode != CreatureMode::StunRecover;
   const float speed = m_mode == CreatureMode::TurnAway ? 4 : m_settings->species == Species::Sumo ? SumoSpeed() : m_settings->moveSpeed.At(m_excitement);
   if (wantsToMove && speed > 0) {
-    Vector way = *m_aim - position;
+    Vector way = m_wayPoint.value_or(*m_aim) - position;
     if (!m_settings->flies)
       way[1] = 0;
     const float distance = Length(way);
@@ -788,6 +809,7 @@ void Creature::Step(const SolidWorld& world, const Prey* prey, Random& random, s
     constexpr float kAside = 4;
     m_carried = m_carried + Direction(Flat(position - partner), Forward()) * (kAside * kStep);
   }
+  FollowWay();
   const Vector walk = Walk(before) * (walksBack ? -1.0f : 1.0f) + std::exchange(m_carried, {});
   m_isOver = m_left < 0 ? m_clipEnded : m_modeTime >= m_left;
   Turn();

@@ -92,6 +92,7 @@ struct CreatureSettings {
   bool flies = false; // or swims
   bool swims = false;
   float pitchSpeed = 0;   // degrees a second, only of a Shark
+  bool usesWays = false;  // it walks along the way points of the level
   bool staysHome = false; // it stands there until it sees Vexx, and goes back afterwards
   bool isRooted = false;  // it never leaves its place
   int returns = 0;        // so often it comes back after its death; less than 0: always

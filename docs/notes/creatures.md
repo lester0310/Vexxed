@@ -44,6 +44,7 @@ for which its settings give a time and an animation (`Setup`).
   has a bit for each kind of attack that it dodges.
 - **After it has hurt him** it taunts once, or minds its own business for 2 s. It goes around him only after a first attack.
 - **Retreat:** away from him, step by step, until its time is over.
+- **Way points** (`NavigateToTarget`): with bit 64 of `cf`, it goes from one way point of the level to the next, until it is at the one nearest to its aim.
 - **Home:** it follows him only a certain distance from where it began (`led`), and does not walk down where the ground is lower than `cccdd`.
 - **Walking:** its animation carries it. The port reads the way from the animation, as for Vexx's slashes.
 - **Podling:** follows him, goes around him, and jumps at him. Only this jump hurts.

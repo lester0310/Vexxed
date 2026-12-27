@@ -208,6 +208,7 @@ private:
   Vector PlaceToPatrol(Random& random) const;
   void FollowPrey(const Prey& prey);
 
+  void FollowWay();
   void Turn();
   Vector Walk(float before) const; // how far its animation and its own speed carry it
   void Move(Context& context, const Vector& walk);
@@ -403,6 +404,9 @@ private:
   Ring m_ring;
   Wrestler m_sumo;
   const WayPoints* m_ways = nullptr;
+  std::vector<std::size_t> m_way;            // points on the way to m_aim, for those that use them,
+  std::size_t m_wayGoal = WayPoints::kNone; // and the last of them
+  std::optional<Vector> m_wayPoint;         // where it goes now, instead of m_aim
   Dog m_dog;
   CreatureMode m_mode = CreatureMode::None;
   const CreatureSettings::Clip* m_clip = nullptr;

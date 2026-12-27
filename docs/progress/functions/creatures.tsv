@@ -122,7 +122,7 @@ ported	512	CCreature::TurnTowardsTarget	TurnTowardsTarget__9CCreatureFf	src/crea
 ported	628	CCreature::PitchTowardsTarget	PitchTowardsTarget__9CCreatureFf	src/creatures/creature_swimmers.cpp (PitchToAim)
 ported	296	CCreature::TurnTowardsPlayer	TurnTowardsPlayer__9CCreatureFf	src/creatures/creature_dog.cpp (TurnToPrey)
 partly	1168	CCreature::MoveTowardsTarget	MoveTowardsTarget__9CCreatureFf	most kinds move only when they face the target, or always forwards; the port goes straight to it
-missing	392	CCreature::NavigateToTarget	NavigateToTarget__9CCreatureFv	about 46 creatures walk along the way points of their level; only Rex does it in the port
+ported	392	CCreature::NavigateToTarget	NavigateToTarget__9CCreatureFv	creatures/creature.cpp (FollowWay)
 ported	388	CCreature::HowWellPlayerIsSeen	HowWellPlayerIsSeen__9CCreatureFv	creatures/creature.cpp (Sees)
 ported	436	CCreature::TargetIsWithinAttackRange	TargetIsWithinAttackRange__9CCreatureCFf	src/creatures/creature.cpp
 partly	560	CCreature::IsOutsidePatrolRange	IsOutsidePatrolRange__9CCreatureCFRC7vector3	only a circle; missing: a region as its home (lear), and the patrol height

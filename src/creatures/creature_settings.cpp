@@ -228,6 +228,8 @@ std::optional<CreatureSettings> CreatureSettings::Read(const TextPart& actor, co
   out.flies = out.flies || out.swims;
   out.pitchSpeed = numbers.Get("pspeed");
   out.staysHome = (static_cast<int>(numbers.Get("cf")) & kStaysHome) != 0;
+  constexpr int kUsesWays = 64;
+  out.usesWays = (static_cast<int>(numbers.Get("cf")) & kUsesWays) != 0;
   out.isRooted = out.species == Species::Flemblossom1 || out.species == Species::Flemblossom2 || out.species == Species::Sliph ||
                  out.species == Species::Yabu || out.species == Species::LastYabu;
   out.returns = static_cast<int>(numbers.Get("creic"));
