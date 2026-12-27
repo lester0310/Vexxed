@@ -65,6 +65,7 @@ public:
   // Something holds him, or lets him go. Then he is slow, until he has turned the stick often enough.
   void Hold(bool isHeld);
   void Freeze(bool isFrozen) { m_isFrozen = isFrozen; } // he does not move at all, not even his animation: a ball of ice has hit him
+  bool IsHeld() const { return m_isHeld; }
   bool BreaksFree() const { return m_breaksFree; } // in the last Update
   float TimeScale() const { return m_timeScale; }  // of the last Update
   float HeldPart(const VexxSettings& settings) const { return m_isHeld ? 1 - m_struggle / settings.breakValue : 0; } // 1 to 0

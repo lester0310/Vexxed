@@ -36,7 +36,7 @@ SolidWorld Floor(float height = 0) {
 
 struct Heard {
   int number, ground;
-  float volume;
+  float volume, pitch;
 };
 
 struct Try {
@@ -65,7 +65,7 @@ struct Try {
   }
   void Run(float seconds, VexxControls controls, float frame = 1.0f / 60) {
     const VexxSounds::Output output{[&](int number, const SoundPlayer::Options& options) {
-                                      heard.push_back({number, options.ground, options.volume});
+                                      heard.push_back({number, options.ground, options.volume, options.pitch});
                                       return static_cast<std::uint32_t>(heard.size());
                                     },
                                     [&](std::uint32_t playing, float) { stopped.push_back(playing); }};
@@ -111,6 +111,15 @@ static void TestJumps() {
   t.Forget();
   t.Run(0.2f, kJumps); // the sounds do not repeat while he rises
   CHECK(t.heard.size() == 2 && t.Count(kJump) == 1 && t.Count(kVoice) == 1);
+  for (const bool isHeld : {false, true}) { // his voice is deeper while something holds him
+    Try other(1);
+    other.Run(1, kStand);
+    other.Forget();
+    other.play.Hold(isHeld);
+    other.Run(0.2f, kJumps);
+    const auto voice = std::find_if(other.heard.begin(), other.heard.end(), [](const Heard& sound) { return sound.number == kVoice; });
+    CHECK(voice != other.heard.end() && voice->pitch == (isHeld ? -600 : 0));
+  }
   t.Run(2, kStand);
   CHECK(t.heard.size() == 3 && t.heard[2].number == kLand);
 

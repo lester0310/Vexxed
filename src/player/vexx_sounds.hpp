@@ -35,6 +35,7 @@ private:
 
   std::map<int, SoundPlayer::Playing> m_slots; // what plays in them
   SoundPlayer::Playing m_sliding = 0;
+  bool m_isHeld = false;      // something holds him, and his sounds are deeper
   bool m_wasSlope = false;    // he slides on a slope, not crouched
   bool m_groansNext = true;   // only every second hard landing
 };

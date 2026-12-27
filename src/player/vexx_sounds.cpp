@@ -52,6 +52,8 @@ std::vector<int> VexxSounds::Numbers(const VexxSettings& settings) {
 void VexxSounds::Start(const VexxSound& sound, std::uint32_t groundTypes, const Output& output) {
   SoundPlayer::Options options;
   options.volume = sound.volume;
+  if (m_isHeld && sound.slot >= 1 && sound.slot <= 5) // HandlePlayedSound
+    options.pitch = sound.slot == 2 ? -600.0f : -1800.0f;
   if (sound.onGround)
     options.ground = GroundSound(groundTypes);
   if (sound.slot != 0) {
@@ -65,6 +67,7 @@ void VexxSounds::Start(const VexxSound& sound, std::uint32_t groundTypes, const 
 
 void VexxSounds::Update(const Play& play, const VexxAnimator& animator, const Output& output) {
   const std::uint32_t ground = play.Get().groundTypes;
+  m_isHeld = play.IsHeld();
   for (const auto& [from, to, onGround] : play.Changes()) {
     if (IsFalling(from) && onGround)
       Start({kLand, 0, 0, true, 1}, ground, output);

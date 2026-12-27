@@ -161,7 +161,7 @@ ported	232	CPlayerObject::GlideSetup	GlideSetup__13CPlayerObjectFR6CActor	src/pl
 ported	540	CPlayerObject::GlideAdvance	GlideAdvance__13CPlayerObjectFR6CActorf	src/player/vexx_powers.cpp
 ported	308	CPlayerObject::LongJumpSetup	LongJumpSetup__13CPlayerObjectFR6CActor	src/player/vexx.cpp
 ported	596	CPlayerObject::LedgePullupSetup	LedgePullupSetup__13CPlayerObjectFR6CActor	src/player/vexx_climbing.cpp
-partly	412	CPlayerObject::LedgePullupAdvance	LedgePullupAdvance__13CPlayerObjectFR6CActorf	something solid in the way does not stop him after 0.2 s
+replaced	412	CPlayerObject::LedgePullupAdvance	LedgePullupAdvance__13CPlayerObjectFR6CActorf	player/vexx.cpp (PullUp): the port looks before he climbs whether there is room (CanPullUp)
 ported	336	CPlayerObject::GroundBlastAdvance	GroundBlastAdvance__13CPlayerObjectFR6CActorf	src/player/vexx_attacks.cpp
 ported	704	CPlayerObject::PunchAttackSetup	PunchAttackSetup__13CPlayerObjectFR6CActor	src/player/vexx_attacks.cpp
 ported	376	CPlayerObject::PunchAttackAdvance	PunchAttackAdvance__13CPlayerObjectFR6CActorf	src/player/vexx_attacks.cpp
@@ -198,7 +198,7 @@ ported	280	CPlayerObject::ShockedAdvance	ShockedAdvance__13CPlayerObjectFR6CActo
 ported	240	CPlayerObject::InhibitorShakeSetup	InhibitorShakeSetup__13CPlayerObjectFR6CActor	src/player/vexx_hurts.cpp
 missing	320	CPlayerObject::SumoGrabAdvance	SumoGrabAdvance__13CPlayerObjectFR6CActorf	the first Sumo (ac1) pulls, grabs and hits him
 partly	404	CPlayerObject::DangleAdvance	DangleAdvance__13CPlayerObjectFR6CActorf	he cannot shake himself free with the stick; it ends only when the holder lets go
-partly	292	CPlayerObject::LosePowerupAdvance	LosePowerupAdvance__13CPlayerObjectFR6CActorf	no animation when a power ends; he can move at once
+replaced	292	CPlayerObject::LosePowerupAdvance	LosePowerupAdvance__13CPlayerObjectFR6CActorf	player/vexx_powers.cpp (LosePower), main.cpp (LosePowers): these modes only show him standing, and he cannot move; in the port he can move at once
 ported	584	CPlayerObject::SkidToStopAdvance	SkidToStopAdvance__13CPlayerObjectFR6CActorf	src/player/vexx.cpp Step
 ported	576	CPlayerObject::WallSneakMode	WallSneakMode__13CPlayerObjectCFRC10CCollision	src/player/vexx_sneaking.cpp WantedSneak
 ported	548	CPlayerObject::WallSneakIdleAdvance	WallSneakIdleAdvance__13CPlayerObjectFR6CActorf	src/player/vexx_sneaking.cpp Sneak
@@ -358,7 +358,7 @@ ported	452	CPlayerObject::UpdateLeaning	UpdateLeaning__13CPlayerObjectFf	src/pla
 ported	232	CPlayerObject::CheckForDropFromWall	CheckForDropFromWall__13CPlayerObjectFv	src/player/vexx.cpp
 ported	388	CPlayerObject::ManageVelocityOverride	ManageVelocityOverride__13CPlayerObjectFf	src/player/vexx.cpp
 ported	660	CPlayerObject::RenderMatrix	RenderMatrix__13CPlayerObjectCFR7matrix4	src/main.cpp: bob on water; the flattening timer is never set in the original
-missing	244	CPlayerObject::HandlePlayedSound	HandlePlayedSound__13CPlayerObjectFRC10CSoundInfoiii	his sounds are deeper (-600 to -1800 cents) while something holds him
+ported	244	CPlayerObject::HandlePlayedSound	HandlePlayedSound__13CPlayerObjectFRC10CSoundInfoiii	player/vexx_sounds.cpp (Start)
 ported	548	CPlayerObject::SetupPlayerShadowLightPosition	SetupPlayerShadowLightPosition__13CPlayerObjectFv	src/main.cpp, src/game/spot_shadows.cpp
 generated	14612	__sinit_PlayerObject_cpp	__sinit_PlayerObject_cpp	
 small	12	CPlayerObject::dynamic_cast_info	dynamic_cast_info__13CPlayerObjectCFv	
@@ -527,17 +527,17 @@ ported	72	CPlayerObject::GetPowerupAdvance	GetPowerupAdvance__13CPlayerObjectFR6
 ported	44	CPlayerObject::GetGlidePowerupExit	GetGlidePowerupExit__13CPlayerObjectFR6CActor	src/player/vexx_powers.cpp
 ported	44	CPlayerObject::GetStonePowerupExit	GetStonePowerupExit__13CPlayerObjectFR6CActor	src/player/vexx_powers.cpp
 ported	44	CPlayerObject::GetSwimPowerupExit	GetSwimPowerupExit__13CPlayerObjectFR6CActor	src/player/vexx_powers.cpp
-partly	32	CPlayerObject::LosePowerupSetup	LosePowerupSetup__13CPlayerObjectFR6CActor	no animation when a power ends; he can move at once
-partly	32	CPlayerObject::LosePowerupExit	LosePowerupExit__13CPlayerObjectFR6CActor	no animation when a power ends; he can move at once
-partly	52	CPlayerObject::LoseGlidePowerupSetup	LoseGlidePowerupSetup__13CPlayerObjectFR6CActor	no animation when a power ends; he can move at once
-partly	56	CPlayerObject::LoseGlidePowerupAdvance	LoseGlidePowerupAdvance__13CPlayerObjectFR6CActorf	no animation when a power ends; he can move at once
-partly	4	CPlayerObject::LoseGlidePowerupExit	LoseGlidePowerupExit__13CPlayerObjectFR6CActor	no animation when a power ends; he can move at once
-partly	52	CPlayerObject::LoseSwimPowerupSetup	LoseSwimPowerupSetup__13CPlayerObjectFR6CActor	no animation when a power ends; he can move at once
-partly	72	CPlayerObject::LoseSwimPowerupAdvance	LoseSwimPowerupAdvance__13CPlayerObjectFR6CActorf	no animation when a power ends; he can move at once
-partly	4	CPlayerObject::LoseSwimPowerupExit	LoseSwimPowerupExit__13CPlayerObjectFR6CActor	no animation when a power ends; he can move at once
-partly	52	CPlayerObject::LoseStonePowerupSetup	LoseStonePowerupSetup__13CPlayerObjectFR6CActor	no animation when a power ends; he can move at once
-partly	88	CPlayerObject::LoseStonePowerupAdvance	LoseStonePowerupAdvance__13CPlayerObjectFR6CActorf	no animation when a power ends; he can move at once
-partly	4	CPlayerObject::LoseStonePowerupExit	LoseStonePowerupExit__13CPlayerObjectFR6CActor	no animation when a power ends; he can move at once
+replaced	32	CPlayerObject::LosePowerupSetup	LosePowerupSetup__13CPlayerObjectFR6CActor	player/vexx_powers.cpp (LosePower), main.cpp (LosePowers): these modes only show him standing, and he cannot move; in the port he can move at once
+replaced	32	CPlayerObject::LosePowerupExit	LosePowerupExit__13CPlayerObjectFR6CActor	player/vexx_powers.cpp (LosePower), main.cpp (LosePowers): these modes only show him standing, and he cannot move; in the port he can move at once
+replaced	52	CPlayerObject::LoseGlidePowerupSetup	LoseGlidePowerupSetup__13CPlayerObjectFR6CActor	player/vexx_powers.cpp (LosePower), main.cpp (LosePowers): these modes only show him standing, and he cannot move; in the port he can move at once
+replaced	56	CPlayerObject::LoseGlidePowerupAdvance	LoseGlidePowerupAdvance__13CPlayerObjectFR6CActorf	player/vexx_powers.cpp (LosePower), main.cpp (LosePowers): these modes only show him standing, and he cannot move; in the port he can move at once
+replaced	4	CPlayerObject::LoseGlidePowerupExit	LoseGlidePowerupExit__13CPlayerObjectFR6CActor	player/vexx_powers.cpp (LosePower), main.cpp (LosePowers): these modes only show him standing, and he cannot move; in the port he can move at once
+replaced	52	CPlayerObject::LoseSwimPowerupSetup	LoseSwimPowerupSetup__13CPlayerObjectFR6CActor	player/vexx_powers.cpp (LosePower), main.cpp (LosePowers): these modes only show him standing, and he cannot move; in the port he can move at once
+replaced	72	CPlayerObject::LoseSwimPowerupAdvance	LoseSwimPowerupAdvance__13CPlayerObjectFR6CActorf	player/vexx_powers.cpp (LosePower), main.cpp (LosePowers): these modes only show him standing, and he cannot move; in the port he can move at once
+replaced	4	CPlayerObject::LoseSwimPowerupExit	LoseSwimPowerupExit__13CPlayerObjectFR6CActor	player/vexx_powers.cpp (LosePower), main.cpp (LosePowers): these modes only show him standing, and he cannot move; in the port he can move at once
+replaced	52	CPlayerObject::LoseStonePowerupSetup	LoseStonePowerupSetup__13CPlayerObjectFR6CActor	player/vexx_powers.cpp (LosePower), main.cpp (LosePowers): these modes only show him standing, and he cannot move; in the port he can move at once
+replaced	88	CPlayerObject::LoseStonePowerupAdvance	LoseStonePowerupAdvance__13CPlayerObjectFR6CActorf	player/vexx_powers.cpp (LosePower), main.cpp (LosePowers): these modes only show him standing, and he cannot move; in the port he can move at once
+replaced	4	CPlayerObject::LoseStonePowerupExit	LoseStonePowerupExit__13CPlayerObjectFR6CActor	player/vexx_powers.cpp (LosePower), main.cpp (LosePowers): these modes only show him standing, and he cannot move; in the port he can move at once
 small	4	CPlayerObject::MountAdvance	MountAdvance__13CPlayerObjectFR6CActorf	
 missing	84	CPlayerObject::WarpGateModeAdvance	WarpGateModeAdvance__13CPlayerObjectFR6CActorf	stands still in the warp gate modes 156 to 160; the port knows none of them
 ported	108	CPlayerObject::CinemaCrouchSetup	CinemaCrouchSetup__13CPlayerObjectFR6CActor	src/player/vexx_modes.cpp
