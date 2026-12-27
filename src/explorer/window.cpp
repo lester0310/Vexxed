@@ -1,0 +1,266 @@
+#include "window.hpp"
+
+#include "style.hpp"
+
+#include <SDL3/SDL.h>
+
+#include <algorithm>
+#include <chrono>
+#include <cmath>
+#include <memory>
+#include <utility>
+
+namespace vexxed::explorer {
+namespace {
+
+void SDLCALL Chosen(void* context, const char* const* paths, int) {
+  std::unique_ptr<std::promise<Choice>> promise(static_cast<std::promise<Choice>*>(context));
+  promise->set_value({paths && paths[0] ? paths[0] : "", paths ? "" : SDL_GetError()});
+}
+
+void Hint(const char* text) {
+  if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal))
+    ImGui::SetTooltip("%s", text);
+}
+
+} // namespace
+
+void Window::Pick(bool folder) {
+  if (m_picker.valid())
+    return;
+  auto choice = std::make_unique<std::promise<Choice>>();
+  m_picker = choice->get_future();
+  if (folder) {
+    SDL_ShowOpenFolderDialog(Chosen, choice.release(), m_window, nullptr, false);
+  } else {
+    // GameDisc checks the contents, including images without a familiar extension.
+    SDL_ShowOpenFileDialog(Chosen, choice.release(), m_window, nullptr, 0, nullptr, false);
+  }
+}
+
+void Window::Open(std::string path) {
+  if (path.empty())
+    return;
+  m_error.clear();
+  m_loading = std::move(path);
+  m_browser = {};
+  m_query[0] = 0;
+  m_showWorlds = m_focusSearch = false;
+  m_disc.reset();
+  m_log.clear();
+  m_worker.Open(m_loading);
+}
+
+void Window::Update() {
+  using namespace std::chrono_literals;
+  if (m_picker.valid() && m_picker.wait_for(0s) == std::future_status::ready) {
+    auto choice = m_picker.get();
+    if (!choice.error.empty()) {
+      m_error = std::move(choice.error);
+      if (m_disc)
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Vexxed Explorer", m_error.c_str(), m_window);
+    } else {
+      Open(std::move(choice.path));
+    }
+  }
+  if (m_loading.empty())
+    return;
+  if (ImGui::IsKeyPressed(ImGuiKey_Escape)) {
+    m_worker.Cancel();
+    m_loading.clear();
+    return;
+  }
+  auto result = m_worker.Take();
+  if (!result)
+    return;
+  m_loading.clear();
+  if (!result->error.empty()) {
+    m_error = std::move(result->error);
+    return;
+  }
+  m_disc = std::move(result);
+  std::erase(m_recent, m_disc->path);
+  m_recent.insert(m_recent.begin(), m_disc->path);
+  if (m_recent.size() > 6)
+    m_recent.resize(6);
+  const auto& catalog = m_disc->catalog;
+  m_log = catalog.warnings;
+  m_levels = m_unreadable = 0;
+  for (const auto& item : catalog.items) {
+    if (item.name.ends_with(".atr")) {
+      ++m_levels;
+      m_unreadable += item.error.empty() ? 0 : 1;
+    }
+    if (!item.error.empty())
+      m_log.push_back(item.name + "\n" + item.error);
+    if (!item.warning.empty())
+      m_log.push_back(item.name + "\n" + item.warning);
+  }
+  for (const auto& clip : catalog.animations)
+    if (!clip.error.empty())
+      m_log.push_back(clip.name + "\n" + clip.error);
+  Filter();
+}
+
+void Window::Header() {
+  const float w = Width();
+  Symbol(Icon::Logo, 21, 17, Blue, 31);
+  Label(62, 21, "Vexxed Explorer", Text, Title);
+  if (m_disc) {
+    Box(253, 18, 1, 28, Line);
+    Symbol(Icon::Disc, 277, 22, Muted, 20);
+    Label(308, 15, FileName(m_disc->path), Text, Bold, w - 590);
+    Label(308, 35, m_disc->description, Muted, Small, w - 590);
+    if (ImGui::IsMouseHoveringRect(Point(270, 10), Point(w - 280, 54)))
+      ImGui::SetTooltip("%s", m_disc->path.c_str());
+    if (Button("Open disc", Icon::Disc, w - 200, 14, 130, true))
+      Pick(false);
+    Hint("Open a disc image");
+    if (Hit("More", w - 64, 14, 43, 36))
+      ImGui::OpenPopup("Open menu");
+    Box(w - 64, 14, 43, 36, ImGui::IsItemHovered() ? Line : Raised, 6);
+    Symbol(Icon::Down, w - 52, 23, Text);
+    Hint("Open a game folder or recent disc");
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(12 * Scale(), 10 * Scale()));
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(8 * Scale(), 12 * Scale()));
+    if (ImGui::BeginPopup("Open menu")) {
+      if (ImGui::MenuItem("Open game folder..."))
+        Pick(true);
+      ImGui::SeparatorText("Recent");
+      for (const auto& path : m_recent)
+        if (ImGui::MenuItem(path.c_str()))
+          Open(path);
+      ImGui::EndPopup();
+    }
+    ImGui::PopStyleVar(2);
+  }
+  Rule(63);
+}
+
+void Window::Start(float height) {
+  const float x = Width() / 2, top = std::max(90.f, (height - 400) / 2);
+  const auto centered = [&](float y, const std::string& text, Font font, ImU32 color) {
+    Label(x - Measure(text, font) / 2, top + y, text, color, font);
+  };
+  if (!m_loading.empty()) {
+    Symbol(Icon::Disc, x - 29, top + 35, Blue, 58);
+    centered(119, "Reading disc", Title, Text);
+    Label(x - 190, top + 158, FileName(m_loading), Muted, Body, 380);
+    Box(x - 190, top + 188, 380, 4, Raised, 2);
+    Box(x - 190 + 148 * (1 + std::sin(static_cast<float>(ImGui::GetTime()) * 3)), top + 188, 84, 4, Blue, 2);
+    if (Button("Cancel", Icon::None, x - 50, top + 226, 100)) {
+      m_worker.Cancel();
+      m_loading.clear();
+    }
+    return;
+  }
+  Symbol(Icon::Logo, x - 32, top, Blue, 64);
+  centered(85, "Open your copy of Vexx", Large, Text);
+  centered(134, "Drop a GameCube, PlayStation 2 or Xbox disc image here.", Body, Muted);
+  if (Button("Open disc", Icon::Disc, x - 182, top + 185, 158, true))
+    Pick(false);
+  if (Button("Open game folder", Icon::Folder, x - 12, top + 185, 194))
+    Pick(true);
+  if (!m_error.empty()) {
+    Symbol(Icon::Warning, x - 250, top + 261, Red);
+    At(x - 220, top + 262);
+    ImGui::PushTextWrapPos((x + 250) * Scale());
+    ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(Red), "%s", m_error.c_str());
+    ImGui::PopTextWrapPos();
+  }
+  if (!m_recent.empty() && m_error.empty()) {
+    Label(x - 240, top + 259, "RECENT", Muted, Small);
+    float y = top + 286;
+    for (const auto& path : m_recent) {
+      if (Hit(path.c_str(), x - 240, y, 480, 32))
+        Open(path);
+      Label(x - 240, y + 7, path, ImGui::IsItemHovered() ? Blue : Text, Body, 480);
+      y += 32;
+    }
+  } else if (m_error.empty()) {
+    centered(260, "Read-only access   /   No installation required", Small, Muted);
+  }
+}
+
+void Window::Footer(float y) {
+  Rule(y);
+  Symbol(Icon::Check, 19, y + 12, Green, 17);
+  Label(44, y + 14, "Ready", Green, Small);
+  const auto& catalog = m_disc->catalog;
+  const auto levels = m_levels;
+  Label(109, y + 14, Count(catalog.items.size() - levels) + " models     /     " + Count(catalog.animations.size()) +
+        " animations     /     " + Count(levels - m_unreadable) + " readable levels", Muted, Small);
+  if (!m_log.empty()) {
+    const auto caption = Count(m_log.size()) + (m_log.size() == 1 ? " issue" : " issues");
+    if (Hit("Issues", Width() - 124, y + 5, 108, 31))
+      ImGui::OpenPopup("Disc issues");
+    Symbol(Icon::Warning, Width() - 115, y + 12, Amber, 16);
+    Label(Width() - 91, y + 14, caption, Amber, Small);
+    Symbol(Icon::Right, Width() - 36, y + 13, Amber, 14);
+    Log();
+  }
+}
+
+void Window::Log() {
+  ImGui::SetNextWindowSize({620 * Scale(), 320 * Scale()});
+  ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, {0.5f, 0.5f});
+  ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {20 * Scale(), 20 * Scale()});
+  ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, {9 * Scale(), 10 * Scale()});
+  if (ImGui::BeginPopup("Disc issues")) {
+    ImGui::TextUnformatted("Disc issues");
+    ImGui::Separator();
+    for (const auto& message : m_log) {
+      ImGui::TextWrapped("%s", message.c_str());
+      ImGui::Separator();
+    }
+    if (ImGui::Button("Close"))
+      ImGui::CloseCurrentPopup();
+    ImGui::EndPopup();
+  }
+  ImGui::PopStyleVar(2);
+}
+
+void Window::Draw() {
+  Update();
+  const auto size = ImGui::GetIO().DisplaySize;
+  const float height = size.y / Scale();
+  ImGui::SetNextWindowPos({0, 0});
+  ImGui::SetNextWindowSize(size);
+  ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {0, 0});
+  ImGui::Begin("Explorer", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
+               ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoBringToFrontOnFocus);
+  ImGui::PopStyleVar();
+  if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_O, ImGuiInputFlags_RouteGlobal))
+    Pick(false);
+  if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_O, ImGuiInputFlags_RouteGlobal))
+    Pick(true);
+  if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_F, ImGuiInputFlags_RouteGlobal))
+    m_focusSearch = true;
+  Header();
+  if (!m_disc) {
+    Start(height);
+  } else {
+    const float sidebar = 232, details = std::clamp(Width() * .29f, 304.f, 405.f);
+    const float body = height - 106, right = Width() - details;
+    Box(0, 64, sidebar, body, Panel);
+    Box(sidebar, 64, 1, body, Line);
+    Box(right, 64, details, body, Panel);
+    Box(right - 1, 64, 1, body, Line);
+    At(0, 64);
+    ImGui::BeginChild("Categories", {sidebar * Scale(), body * Scale()});
+    Categories(body);
+    ImGui::EndChild();
+    At(sidebar + 1, 64);
+    ImGui::BeginChild("Browser", {(right - sidebar - 2) * Scale(), body * Scale()}, 0, ImGuiWindowFlags_NoScrollWithMouse);
+    Results(body);
+    ImGui::EndChild();
+    At(right, 64);
+    ImGui::BeginChild("Inspector", {details * Scale(), body * Scale()});
+    Details(body);
+    ImGui::EndChild();
+    Footer(height - 42);
+  }
+  ImGui::End();
+}
+
+} // namespace vexxed::explorer

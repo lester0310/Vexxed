@@ -141,6 +141,14 @@ add_executable(vexxed-files src/tools/files_main.cpp)
 vexxed_target(vexxed-files)
 target_link_libraries(vexxed-files PRIVATE vexxed_disc vexxed_tools)
 
+# Offline model and level browser
+find_package(Threads REQUIRED)
+add_executable(vexxed-explorer
+  src/explorer/main.cpp src/explorer/window.cpp src/explorer/worker.cpp src/explorer/browser.cpp
+  src/explorer/style.cpp src/explorer/icons.cpp src/explorer/results.cpp src/explorer/details.cpp)
+vexxed_target(vexxed-explorer)
+target_link_libraries(vexxed-explorer PRIVATE vexxed_tools vexxed_disc aurora::core aurora::gx aurora::vi aurora::main imgui Threads::Threads)
+
 # Compares the results and the speed of the original code and the port's version
 if (VEXXED_GAME_CODE)
   add_executable(vexxed-compare src/tools/compare_main.cpp)
@@ -155,14 +163,14 @@ foreach (test scene_helpers installer game_folder other_consoles hot_air perform
   target_link_libraries(${test}_test PRIVATE vexxed_archive)
   add_test(NAME ${test} COMMAND ${test}_test)
 endforeach ()
-find_package(Threads REQUIRED)
 target_link_libraries(mixer_test PRIVATE Threads::Threads)
-foreach (test gltf catalog save_gltf)
+foreach (test gltf catalog save_gltf explorer)
   add_executable(${test}_test tests/${test}_test.cpp)
   vexxed_target(${test}_test)
   target_link_libraries(${test}_test PRIVATE vexxed_tools)
   add_test(NAME ${test} COMMAND ${test}_test)
 endforeach ()
+target_sources(explorer_test PRIVATE src/explorer/browser.cpp)
 target_link_libraries(movies_test PRIVATE vexxed_disc)
 target_link_libraries(game_folder_test PRIVATE vexxed_disc)
 target_link_libraries(installer_test PRIVATE vexxed_installer)
@@ -174,7 +182,7 @@ add_test(NAME options COMMAND options_test)
 
 # Windows: put Aurora's DLLs next to the programs
 if (WIN32)
-  set(programs vexxed vexxed-files installer_test options_test)
+  set(programs vexxed vexxed-files vexxed-explorer installer_test options_test)
   if (VEXXED_GAME_CODE)
     list(APPEND programs vexxed-compare)
   endif ()
