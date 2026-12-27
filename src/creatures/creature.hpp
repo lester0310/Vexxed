@@ -480,6 +480,7 @@ private:
   float m_age = 0; // seconds, of a small Goo Beast
   const CreatureSettings::Clip* m_flight = nullptr; // of `approaching`
   float m_flightTime = 0;
+  bool m_circlesShortly = false; // see CreatureSettings::circlesFor
   Ring m_ring;
   Wrestler m_sumo;
   Roller m_roller;

@@ -138,8 +138,14 @@ void Creature::Enter(CreatureMode mode, Context& context) {
     ++m_attacks;
     m_taunts = 0;
     break;
-  case CreatureMode::Evade: m_left = Draw(context.random, s.evade); break;
-  case CreatureMode::Flank: m_left = Draw(context.random, s.flank); break;
+  case CreatureMode::Evade:
+    m_left = Draw(context.random, s.evade);
+    m_circlesShortly = s.circlesFor > 0 && (s.species != Species::Hulk || Happens(context.random, 2.0f / 3)); // one of its three is empty
+    break;
+  case CreatureMode::Flank:
+    m_left = Draw(context.random, s.flank);
+    m_circlesShortly = s.circlesFor > 0;
+    break;
   case CreatureMode::StunnedByFury: m_clipSpeed = 2; [[fallthrough]];
   case CreatureMode::Stunned: m_left = Draw(context.random, s.stunned); break;
   case CreatureMode::Recover: m_left = Draw(context.random, s.recover); break;
@@ -404,7 +410,7 @@ void Creature::Advance(Context& context) {
       const float push = std::min(flanks ? wanted * 0.9f - distance : 2.0f, kMostPush);
       velocity = Direction(away, Forward() * -1) * std::max(push, 0.0f) + Vector{0, velocity[1], 0};
     }
-    if (s.circlesFor > 0 && m_modeTime >= s.circlesFor) // HandleEndOfAnimationOverlay
+    if (m_circlesShortly && m_modeTime >= s.circlesFor) // HandleEndOfAnimationOverlay
       EnterFirst({CreatureMode::Approach, CreatureMode::Return}, context);
     else if (m_isOver)
       EnterFirst({flanks ? CreatureMode::Approach : CreatureMode::Attack, CreatureMode::Return}, context);

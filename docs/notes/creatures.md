@@ -85,7 +85,7 @@ for which its settings give a time and an animation (`Setup`).
   each distance up to 7.25. If its head (a ball at a bone, `CreatureSettings::parts`) comes closer than 2 to him, he hangs in its mouth (`Play::HangAt`, hot point `Mouth`), and 0.6 s later it
   throws him away, which hurts. Afterwards, and when he hits it, it goes back into the hole. *Missing:* the original bends its neck to the place where he was.
 - **Gestures** (`CCreatureAnimationOverlays`): 19 animations of nothing, which only move the creature. Most only turn, and the original does not use the turn; so they only say how long a
-  creature goes around Vexx or away from him before it approaches again: 1 second for a Flymbee and a Hulk, 1/3 for a Podling. The three for an approaching Flymbee do more: it rises and
+  creature goes around Vexx or away from him before it approaches again: 1 second for a Flymbee and mostly for a Hulk, 1/3 for a Podling. The three for an approaching Flymbee do more: it rises and
   sinks by up to 1.5 m on its way.
 - **Heads that turn** (`Creature::HeadAim`, `TurnHead` in `main.cpp`): the head of a Goo Beast (big or small) and of Rex looks at Vexx, up to 50 degrees up or down and 60 aside, and that of a
   Shark to where it swims, up to 10 and 35. Each step it goes a tenth of the way. Rex does it only while he patrols, growls or runs.
