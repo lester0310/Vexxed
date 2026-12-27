@@ -204,7 +204,7 @@ goal = "One level can be played from start to finish."
   [[milestone.task]]
   title = "Particles and effects"
   status = "doing"
-  note = "Particle effects and the trails behind fast things are calculated and drawn, for Vexx, enemies and levels. The picture shakes, and so does the controller. Missing: side branches of lightning, and ending the effects of an object (42 uses)."
+  note = "Particle effects and the trails behind fast things are calculated and drawn, for Vexx, enemies and levels. The picture shakes, and so does the controller. They hit the ground and run their links: dust, splashes and sparks. Missing: hot air and side branches of lightning."
 
   [[milestone.task]]
   title = "Podlings, Puggles, Flymbees and Hulks fight"
@@ -299,7 +299,7 @@ goal = "The port does everything that the original's code does, file by file."
   title = "Particles and trails"
   status = "doing"
   area = "particles"
-  note = "Particles that hit the ground and bounce, their links, hot air, and side branches of lightning."
+  note = "Particles hit the ground, bounce and run their links. Left: hot air, and side branches of lightning."
 
   [[milestone.task]]
   title = "Drawing"

@@ -6,6 +6,7 @@
 #include "files/matrix.hpp"
 #include "files/particles.hpp"
 #include "files/vector.hpp"
+#include "game/link_runner.hpp"
 #include "particles/emitter_shape.hpp"
 #include "particles/particle_library.hpp"
 #include "particles/trail.hpp"
@@ -53,6 +54,26 @@ public:
   };
 
   using Handle = std::uint64_t; // 0: nothing
+  static constexpr std::size_t kNobody = static_cast<std::size_t>(-1);
+
+  // What a particle meets on its way
+  struct Contact {
+    float fraction = 1; // how much of the way is free
+    Vector normal{0, 1, 0};
+    LinkTrigger trigger; // tells the links what it is
+  };
+  // The level around the particles. Without it they meet nothing, and their links only start other effects.
+  class Surroundings {
+  public:
+    virtual ~Surroundings() = default;
+    // `owner`: the object to which the effect belongs, which does not count, or kNobody
+    virtual std::optional<Contact> FindContact(const Vector& start, const Vector& way, float radius, std::size_t owner) = 0;
+    // An event that is more than an effect. `particle` can be gone when this returns.
+    virtual void Cause(const LinkEvent& event, Handle particle, const Vector& place, std::size_t owner) = 0;
+  };
+  void SetSurroundings(Surroundings* surroundings) { m_surroundings = surroundings; } // must stay where it is
+  void IgnoreLinks(Handle effect); // somebody else does what the links of its particles would do
+  std::optional<Vector> PlaceOf(Handle particle) const; // nothing if it is gone
 
   // The library must stay, but more can be loaded into it.
   explicit ParticleWorld(const ParticleLibrary& library, std::uint32_t seed = 1) : m_library(&library), m_chance(seed) {}
@@ -61,8 +82,9 @@ public:
   using FindPoint = std::function<std::optional<Vector>(const std::string& name)>;
 
   // Starts an effect of the library. It ends by itself, or with End or Remove.
+  // `owner`: the object to which it belongs, for the links of its particles
   // `follows`: its first particle goes with every Move, even if its own settings say that it does not follow its parent.
-  Handle Start(std::size_t effect, const Matrix& place, bool follows = false, FindPoint findPoint = {});
+  Handle Start(std::size_t effect, const Matrix& place, bool follows = false, FindPoint findPoint = {}, std::size_t owner = kNobody);
   void Move(Handle effect, const Matrix& place);
   void End(Handle effect);    // emits nothing more; what exists lives on
   void Remove(Handle effect); // at once
@@ -109,6 +131,8 @@ private:
     // With physics
     Vector position{}, velocity{}, acceleration{}, turn{}, turnSpeed{};
     float mass = 1, gravity = 0, lastTime = 0, roll = 0;
+    std::size_t owner = kNobody;
+    bool hasLinks = false, ignoresLinks = false;
     // Colors and pictures
     std::array<Vector, 2> colors{};
     float pulse = 0;
@@ -131,15 +155,19 @@ private:
   void UpdateTrails(float passed);
   void UseFindPoint(ActiveTrail& trail, const FindPoint& findPoint) const;
   std::size_t Add(const ParticleLibrary::Effect::Item& item, std::size_t parent, int number, double born, const Matrix* place);
-  std::size_t StartEffect(std::size_t effect, std::size_t parent, int number, double born, const Matrix& place, bool follows = false);
+  std::size_t StartEffect(std::size_t effect, std::size_t parent, int number, double born, const Matrix& place, bool follows = false, std::size_t owner = kNobody);
   void Delete(std::size_t index); // with its children
   bool Kill(std::size_t index);   // or lets it wait for them; true if it is dead
   void Advance(std::size_t index, double now);
   bool AdvanceSelf(std::size_t index, double now); // false: it died
   void Emit(std::size_t index, double now);
   const Matrix& ParentBase(const Live& live) const { return live.parent == kNone ? live.place : m_live[live.parent].base; }
+  // The links of a particle: CLinks::Trigger. `contact`: only for Collided. True: an event has bounced it
+  bool Trigger(std::size_t index, CauseKind cause, const Contact* contact = nullptr, Vector* way = nullptr);
+  void StartFromLink(const LinkEvent& event, const Live& live, const Kind& kind);
+  void Collide(std::size_t index, Vector& way); // SetNewPhyPos
   void StartPhysics(Live& live, const Kind& kind);
-  void Physics(Live& live, const Kind& kind);
+  void Physics(std::size_t index);
   void UpdateScale(Live& live, const Kind& kind);
   bool UpdatePicture(Live& live, const Kind& kind); // false: the last picture is over
   bool CanSee(const Vector& middle, float radius) const;
@@ -159,6 +187,14 @@ private:
   std::vector<Live> m_live;
   std::vector<std::size_t> m_free;
   std::vector<std::size_t> m_roots; // the effects, the oldest first
+  Surroundings* m_surroundings = nullptr;
+  struct Wish { // of a link: an effect that starts after the update, because that moves all others in the memory
+    std::size_t effect;
+    Matrix place;
+    std::size_t owner;
+    bool isHidden;
+  };
+  std::vector<Wish> m_wishes;
   std::map<std::size_t, FindPoint> m_findPoints; // of those that have one
   std::vector<Quad> m_quads;
   // They stay for a moment when their particle is gone.

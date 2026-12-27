@@ -229,9 +229,9 @@ ported	1528	CParticle::UpdateColor	UpdateColor__9CParticleFv	src/particles/parti
 ported	860	CParticle::AdvanceColorSingle	AdvanceColorSingle__9CParticleFfiii	src/particles/particle_world.cpp
 ported	972	CParticle::UpdateScale	UpdateScale__9CParticleFv	src/particles/particle_world.cpp
 partly	4092	CParticle::AdvancePhysics	AdvancePhysics__9CParticleFfPC7matrix4PC7vector3	collisions are missing, and new particles do not take over the speed of their object
-missing	1200	CParticle::SetNewPhyPos	SetNewPhyPos__9CParticleFf	particles hit the ground and walls; the port never tests this
-missing	256	CParticle::BounceEvent	BounceEvent__9CParticleFPC10CCollisionff	what a particle does when it hits something: its links (dust, splash, damage, sound)
-missing	2612	CParticle::BouncePhysics	BouncePhysics__9CParticleFPC10CCollisionffRf	particles bounce off the ground and walls and slow down
+ported	1200	CParticle::SetNewPhyPos	SetNewPhyPos__9CParticleFf	particles/particle_world.cpp (Physics, Collide)
+ported	256	CParticle::BounceEvent	BounceEvent__9CParticleFPC10CCollisionff	particles/particle_world.cpp (Trigger)
+partly	2612	CParticle::BouncePhysics	BouncePhysics__9CParticleFPC10CCollisionffRf	particles/particle_world.cpp; a bounce inside one frame is simpler
 ported	1184	CParticle::AdvanceBaseNotFollow	AdvanceBaseNotFollow__9CParticleFRi	src/particles/particle_world.cpp
 ported	1052	CParticle::AdvanceBaseFollow	AdvanceBaseFollow__9CParticleFRiRC7matrix4	src/particles/particle_world.cpp
 ported	1228	CParticle::AdvanceBaseFollowActor	AdvanceBaseFollowActor__9CParticleFRi	src/particles/particle_world.cpp
@@ -243,9 +243,9 @@ missing	2160	CParticle::Place	Place__9CParticleFRC7vector3RC7radian3f	event sett
 unneeded	1592	CParticle::Setup_ParentAlign	Setup_ParentAlign__9CParticleFv	only for the alignment with a parent, which no file uses (notes/particles.md)
 ported	1620	CParticle::AlignDirection	AlignDirection__9CParticleFv	src/particles/particle_world.cpp
 partly	3904	CParticle::Advance	Advance__9CParticleFf	the links (Setup, Collided), the sounds of particles and collisions are missing
-missing	608	CParticle::CollideNonBounce	CollideNonBounce__9CParticleFv	particles that follow something hit the ground and run their links
+missing	608	CParticle::CollideNonBounce	CollideNonBounce__9CParticleFv	particles without physics do not hit anything yet
 ported	344	CParticle::KillButWaitForChildren	KillButWaitForChildren__9CParticleFv	src/particles/particle_world.cpp
-missing	472	CParticle::Direction	Direction__9CParticleFR7vector3	objects made by a particle look where it flew; the links of particles never run
+missing	472	CParticle::Direction	Direction__9CParticleFR7vector3	objects made by a particle look where it flew; only for the small Goo Beast
 partly	1724	CParticle::Render	Render__9CParticleFv	of the copies at earlier places the newest is not drawn
 generated	56	__sinit_Particle_cpp	__sinit_Particle_cpp	
 small	8	CParticle::SetGameSpecificData	SetGameSpecificData__9CParticleFUi	

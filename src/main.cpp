@@ -1258,10 +1258,11 @@ public:
       const auto number = effects.numbers.find(start.file);
       if (start.target != effects.object || number == effects.numbers.end() || number->second == vexxed::ParticleLibrary::kNone)
         continue;
-      const auto handle = m_scene.effects->Start(number->second, Place(start), start.MustMove(), FindPoint());
+      const auto handle = m_scene.effects->Start(number->second, Place(start), start.MustMove(), FindPoint(), effects.object);
       if (start.file == kBlastShot) {
         const vexxed::Matrix place = Place(start);
         effects.blast.Start({place[0][3], place[1][3], place[2][3]});
+        m_scene.effects->World().IgnoreLinks(handle);
       }
       if (start.MustMove())
         effects.playing.push_back({start, handle});

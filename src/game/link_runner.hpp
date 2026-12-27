@@ -63,6 +63,7 @@ class LinkHost {
 
 // Whether the other object is one that this cause asks for, by its kinds, its type and its name.
 bool OtherFits(const LinkCause& cause, const LinkTrigger& trigger);
+bool CollisionFits(const LinkCause& cause, const LinkTrigger& trigger); // also asks for the material
 
 // The links of one object at work.
 class LinkRunner {

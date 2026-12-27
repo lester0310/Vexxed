@@ -35,6 +35,12 @@ bool OtherFits(const LinkCause& cause, const LinkTrigger& trigger) {
   return (type.empty() || SameFileName(FromData(type), FromData(trigger.type))) && TextFits(parameters.Text("n"), trigger.objectName);
 }
 
+bool CollisionFits(const LinkCause& cause, const LinkTrigger& trigger) {
+  const std::uint32_t only = cause.parameters.Bits("monly"), any = cause.parameters.Bits("many");
+  return OtherFits(cause, trigger) && (any == 0 || (trigger.bits & any) != 0) && (trigger.bits & only) == only &&
+         (trigger.bits & cause.parameters.Bits("mnever")) == 0;
+}
+
 namespace {
 
 bool PathFits(const LinkCause& cause, const LinkTrigger& trigger) {
@@ -74,12 +80,9 @@ bool LinkRunner::Fits(const LinkCause& cause, const LinkTrigger& trigger, LinkHo
   switch (cause.kind) {
     case CauseKind::Unknown:
       return false;
-    case CauseKind::Collided: {
-      const std::uint32_t only = cause.parameters.Bits("monly"), any = cause.parameters.Bits("many");
-      fits = OtherFits(cause, trigger) && (any == 0 || (trigger.bits & any) != 0) && (trigger.bits & only) == only &&
-             (trigger.bits & cause.parameters.Bits("mnever")) == 0;
+    case CauseKind::Collided:
+      fits = CollisionFits(cause, trigger);
       break;
-    }
     case CauseKind::Entered:
     case CauseKind::Exited:
     case CauseKind::EmbarkedBy:

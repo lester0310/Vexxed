@@ -2,6 +2,7 @@
 #pragma once
 
 #include "files/matrix.hpp"
+#include "files/links.hpp"
 #include "files/particles.hpp"
 #include "files/trails.hpp"
 #include "particles/formula.hpp"
@@ -34,6 +35,8 @@ public:
     std::size_t pictures = 0;
     std::size_t model = kNone; // in Models()
     std::size_t trail = kNone; // in Trails()
+    LinkSet links;             // what it causes
+    std::map<std::string, std::size_t> starts; // the effects that these links start, by the names in the events
   };
   struct Trail {
     TrailSettings settings;

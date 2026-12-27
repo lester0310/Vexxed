@@ -151,6 +151,10 @@ void LevelSounds::EndLevel() {
   Forget([](const Heard& heard) { return heard.owner != Owner::Game; }, kFade);
 }
 
+bool LevelSounds::Has(std::size_t object) const {
+  return std::any_of(m_sounds.begin(), m_sounds.end(), [&](const Heard& heard) { return heard.object == object; });
+}
+
 void LevelSounds::Remove(std::size_t object) {
   Forget([&](const Heard& heard) { return heard.owner == Owner::Object && heard.object == object; }, std::nullopt);
 }

@@ -173,7 +173,7 @@ partly	208	CSounds::SetMaterialType	SetMaterialType__7CSoundsFPQ27CSounds10CSoun
 partly	832	CSounds::Update	Update__7CSoundsFP5CGameP6CLevel	src/audio/level_sounds.cpp; the end of a sound is not told to links (cause Sound, 5 links)
 partly	812	CSounds::Update	Update__7CSoundsFP6CLevel	src/audio/level_sounds.cpp; the end of a sound is not told to links (cause Sound, 5 links)
 partly	888	CSounds::Update	Update__7CSoundsFPC11CMicrophoneP6CActor	src/audio/level_sounds.cpp; the end of a sound is not told to links (cause Sound, 5 links)
-missing	828	CSounds::Update	Update__7CSoundsFPC11CMicrophonePC9CParticle	sounds that particles play (event Play sound of a particle); the port reads the links of particles but does not run them
+ported	828	CSounds::Update	Update__7CSoundsFPC11CMicrophonePC9CParticle	video/level_reactions.cpp (UpdateSounds)
 partly	324	CSounds::Volume	Volume__7CSoundsFPQ27CSounds10CSoundListfif	src/audio/level_sounds.cpp; at once, not over a time
 missing	324	CSounds::Pan	Pan__7CSoundsFPQ27CSounds10CSoundListfif	the side (left, right) of a sound that plays (Play sound with A 128)
 missing	324	CSounds::Pitch	Pitch__7CSoundsFPQ27CSounds10CSoundListfif	the pitch of a sound that plays (Play sound with A 64, and his voice when he is held fast)

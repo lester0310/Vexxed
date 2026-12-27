@@ -289,8 +289,8 @@ Updated 2026-12-27, from [`tasks.toml`](docs/progress/tasks.toml):
 | 7 | The whole game | The game can be finished, with sound, saves and movies. | 1 / 8 |
 | 8 | Polish and release | Anyone can download it and play. | 0 / 5 |
 
-A task counts only when all of it is finished. The [list of functions](docs/FUNCTIONS.md) shows more. Of 5,316 functions of the original game that a port needs,
-**4,297 are written or replaced, 588 are partly written, 414 are missing, and 17 were not checked yet**.
+A task counts only when all of it is finished. The [list of functions](docs/FUNCTIONS.md) shows more. Of 5,311 functions of the original game that a port needs,
+**4,311 are written or replaced, 590 are partly written, 393 are missing, and 17 were not checked yet**.
 
 The port also depends on [Vexx Decompiled](https://github.com/lester0310/Vexx-Decompiled). On 2026-12-27, 100% of its code matched the original,
 100% of its functions had a name, and 100% of the data was defined in the source.

@@ -29,7 +29,7 @@
 
 namespace vexxed {
 
-class LevelReactions : private LevelLinks::Output {
+class LevelReactions : private LevelLinks::Output, private ParticleWorld::Surroundings {
 public:
   // Everything must stay where it is as long as this exists; the lists may become longer.
   struct Scene {
@@ -180,6 +180,11 @@ private:
   };
   static constexpr std::size_t kNone = LinkedLevel::kNone;
 
+  // The links of particles
+  std::optional<ParticleWorld::Contact> FindContact(const Vector& start, const Vector& way, float radius, std::size_t owner) override;
+  void Cause(const LinkEvent& event, ParticleWorld::Handle particle, const Vector& place, std::size_t owner) override;
+  void StartFlash(const LinkEvent& event, const Vector& place);
+
   void ShowChange(std::size_t object) override;
   void Move(std::size_t object) override;
   void ShoveVexx(const Solid& solid, const Matrix& place); // before it moves there
@@ -281,6 +286,7 @@ private:
   const Character* m_vexxCharacter = nullptr; // only during Update
   const std::vector<Matrix>* m_vexxBones = nullptr;
   LevelSounds* m_sounds = nullptr;
+  std::map<std::size_t, Vector> m_soundingParticles; // where they are, or were when they ended; by their numbers for `m_sounds`
   std::optional<Matrix> m_carried;
   std::vector<Shove> m_shoves;
   std::optional<std::size_t> m_held; // what Vexx holds on to, in SolidWorld::Objects()

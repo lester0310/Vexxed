@@ -342,7 +342,9 @@ private:
         constexpr std::uint32_t kWorld = 2;
         collides = static_cast<std::uint32_t>(std::clamp(ReadNumber(part, "collides", 0), 0.0, 4294967295.0));
         touches = static_cast<std::uint32_t>(std::clamp(ReadNumber(part, "touches", 0), 0.0, 4294967295.0));
-        out.isWorld = (out.kinds & kWorld) != 0 || ReadNumber(part, "isworld", 0) != 0;
+        if (ReadNumber(part, "isworld", 0) != 0)
+          out.kinds = kWorld;
+        out.isWorld = (out.kinds & kWorld) != 0;
         out.counters = static_cast<int>(std::clamp(ReadNumber(part, "counters", 0), 0.0, 1000.0));
         out.health = static_cast<float>(std::clamp(ReadNumber(part, "health", 0), 0.0, 1e6));
         out.interest = Real(ReadNumber(part, "inte", 0));

@@ -43,6 +43,7 @@ public:
   void EndLevel();
 
   std::size_t Count() const { return m_sounds.size(); }
+  bool Has(std::size_t object) const; // whether a sound stands at it
 
 private:
   enum class Owner { Object, Level, Game };

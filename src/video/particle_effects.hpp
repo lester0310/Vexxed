@@ -30,10 +30,12 @@ public:
   // Like the functions of ParticleLibrary and ParticleWorld. Load also reads the textures and models. It must not be used
   // between the drawing and the end of a frame.
   std::size_t Load(const std::string& name, const Files& files, std::string& error);
-  ParticleWorld::Handle Start(std::size_t effect, const Matrix& place, bool follows = false, ParticleWorld::FindPoint findPoint = {}) {
-    return m_world.Start(effect, place, follows, std::move(findPoint));
+  ParticleWorld::Handle Start(std::size_t effect, const Matrix& place, bool follows = false, ParticleWorld::FindPoint findPoint = {},
+                              std::size_t owner = ParticleWorld::kNobody) {
+    return m_world.Start(effect, place, follows, std::move(findPoint), owner);
   }
   ParticleWorld& World() { return m_world; }
+  const ParticleLibrary& Library() const { return m_library; }
 
   // The corners of the box in which the effect is during its first seconds. Nothing if it shows nothing.
   std::optional<std::pair<Vector, Vector>> FindBox(std::size_t effect) const;

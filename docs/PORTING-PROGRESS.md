@@ -34,7 +34,7 @@ What a player misses most. This is not the order of the work: [the plan](notes/n
 6. **Rods of machines, and sliding along paths.**
 7. **Moves and damage:** the button that turns the camera behind him.
 8. **Creatures** see him from the front only, about 46 of them do not walk along their ways, and they do not block each other.
-9. **Particles** do not hit the ground or bounce, and those with links never run them: dust and splashes under his feet, the fire of the Fuegore.
+9. ~~Particles that hit the ground, bounce and run their links~~ (done 2026-12-26)
 10. **Darby's explanations, the music of the night, of fights and of races,** and muffled sound under water.
 11. **Comparing with the running original.** Nothing on this page is proven without it.
 
@@ -208,7 +208,8 @@ Notes: [facial expressions](notes/facial-expressions.md)
 
 | What | | Missing |
 |---|---|---|
-| Particle effects and their formulas | 🟡 | The links of 42 particles are read but never run: dust and splashes under his feet, drips, damage, sounds. Hot air that bends the picture (17 particles) |
+| Particle effects and their formulas | 🟡 | Hot air that bends the picture (17 particles). Particles without physics do not hit anything. The small Goo Beast that comes from a drop |
+| Links of particles: hitting the ground, dust, splashes, sounds | ✅ | 39 particles have them |
 | Trails | ✅ | |
 | Lightning | 🟡 | Side branches |
 | Ending the effects of an object (`ParR`) | ✅ | 42 uses, most of them lamps that change with the hour |

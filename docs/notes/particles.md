@@ -171,10 +171,19 @@ calculated once. A port can treat them like the others, but then must ignore the
 
 ## Links
 
-**The port reads these links, but does not run them yet.** 40 particles cause something: a cause (`Collided`, `Setup`, `Died`) and events (`SpawnParticle`, `Play sound`, `Remove`, `Damage`,
-`SpawnActor`, `ParticleB` and others). The reader keeps them with the names of the file, in `Particle::links`. The code is in
-`link.cpp` and is the same as for the objects of a level. `MAny`, `MOnly` and `MNever` of a collision are bits.
-**Inferred:** they choose the materials of the ground, because a slide has one link each for metal, dirt, ice and sand.
+39 particles cause something: a cause (`Collided`, `Setup`, `Died`) and events. The code is in `link.cpp` and is the same as for the
+objects of a level, but particles do not know the delay, chance or repeats of an event. `MAny`, `MOnly` and `MNever` of a collision
+are the materials of the ground: the feet of Vexx drop an invisible particle, and it makes dust on earth, puffs on sand, splashes in
+water and sparks on metal.
+
+- A particle meets solid objects of the kinds 1, 2 and 0x8000 (`SetNewPhyPos`), and Vexx, but not the object to which it belongs. A level
+  has kind 3. Water is only met where a solid surface is made of it (256), not in regions of water.
+- After a hit without `Remove` or `ParticleB` it goes on through the surface.
+- Particles with the switch `simple` have no links when an emitter makes them one by one.
+- **The port** runs them in `src/particles/particle_world.cpp`; `LevelReactions` tells what is in the way, and plays the sounds and flashes.
+  An effect starts at the end of the frame. The balls of Flemblossoms (`Damage`) and the ground blast of Vexx have their own code.
+- Missing: the Goo Beast that comes from a drop (`SpawnActor`), the splash of the blast on the platform of Sumo, and bounces inside one
+  frame are simpler than in the original (`BouncePhysics`).
 
 ## Trails
 
@@ -208,7 +217,7 @@ the most important and 5 the least (`particle_system.cpp`, `KillForPriority`). A
 
 ## Open
 
-- What Vexxed does not do yet: the links of particles, the ghosts of a particle (no file uses them), the fog, and hitting something (`Collide`).
+- What Vexxed does not do yet: the ghosts of a particle (no file uses them) and the fog.
 - Vexxed takes 60 frames a second for `previousStep`, which counts frames. **Inferred.**
 - Vexxed removes an invisible particle that has nothing more to do. The original keeps it until the level ends.
 - `postEffect` (17 particles) is hot air: the particle bends the picture behind it (`shimmer_effect_draw.cpp`). The port reads the switch, but draws a usual particle.

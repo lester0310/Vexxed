@@ -52,9 +52,9 @@ std::size_t ParticleWorld::Find(Handle handle) const {
   return index;
 }
 
-ParticleWorld::Handle ParticleWorld::Start(std::size_t effect, const Matrix& place, bool follows, FindPoint findPoint) {
+ParticleWorld::Handle ParticleWorld::Start(std::size_t effect, const Matrix& place, bool follows, FindPoint findPoint, std::size_t owner) {
   const std::size_t before = m_trails.size();
-  const std::size_t root = StartEffect(effect, kNone, 0, m_now, place, follows);
+  const std::size_t root = StartEffect(effect, kNone, 0, m_now, place, follows, owner);
   if (root == kNone)
     return 0;
   if (findPoint) {
@@ -69,6 +69,22 @@ ParticleWorld::Handle ParticleWorld::Start(std::size_t effect, const Matrix& pla
 void ParticleWorld::Move(Handle effect, const Matrix& place) {
   if (const std::size_t index = Find(effect); index != kNone)
     m_live[index].place = place;
+}
+
+void ParticleWorld::IgnoreLinks(Handle effect) {
+  const auto set = [&](const auto& self, std::size_t at) -> void {
+    m_live[at].hasLinks = false;
+    m_live[at].ignoresLinks = true;
+    for (std::size_t child = m_live[at].firstChild; child != kNone; child = m_live[child].next)
+      self(self, child);
+  };
+  if (const std::size_t index = Find(effect); index != kNone)
+    set(set, index);
+}
+
+std::optional<Vector> ParticleWorld::PlaceOf(Handle particle) const {
+  const std::size_t index = Find(particle);
+  return index == kNone ? std::nullopt : std::optional(vexxed::Move(m_live[index].base));
 }
 
 void ParticleWorld::End(Handle effect) {
@@ -156,6 +172,8 @@ std::size_t ParticleWorld::Add(const ParticleLibrary::Effect::Item& item, std::s
     Live& above = m_live[parent];
     live.depth = above.depth + 1;
     live.hidden = above.hidden;
+    live.owner = above.owner;
+    live.ignoresLinks = above.ignoresLinks;
     live.next = above.firstChild;
     if (live.next != kNone)
       m_live[live.next].previous = index;
@@ -169,6 +187,7 @@ std::size_t ParticleWorld::Add(const ParticleLibrary::Effect::Item& item, std::s
   if (place != nullptr)
     live.local = Multiply(*place, live.local);
   live.follows = settings.followsParent;
+  live.hasLinks = !kind.links.Empty() && !live.ignoresLinks;
   live.timeScale = settings.speed + m_chance.Around(settings.randomSpeed);
   live.lifetime = settings.endsAfterLifetime ? settings.lifetime + m_chance.Around(settings.randomLifetime) : kEndless;
   live.scale = settings.scale;
@@ -224,7 +243,7 @@ std::size_t ParticleWorld::Add(const ParticleLibrary::Effect::Item& item, std::s
 }
 
 // The first particle of an effect is the parent of the others.
-std::size_t ParticleWorld::StartEffect(std::size_t effect, std::size_t parent, int number, double born, const Matrix& place, bool follows) {
+std::size_t ParticleWorld::StartEffect(std::size_t effect, std::size_t parent, int number, double born, const Matrix& place, bool follows, std::size_t owner) {
   if (effect >= m_library->Effects().size() || (parent != kNone && m_live[parent].depth >= kDeepest))
     return kNone;
   const auto& [items, radius] = m_library->Effects()[effect];
@@ -237,7 +256,12 @@ std::size_t ParticleWorld::StartEffect(std::size_t effect, std::size_t parent, i
         return kNone;
       m_live[root].place = place;
       m_live[root].follows |= follows;
+      if (parent == kNone)
+        m_live[root].owner = owner;
       m_live[root].radius = radius;
+      // CEmitSimple draws such particles without an object for each, so they have no links either.
+      if (parent != kNone && items.size() == 1 && m_library->Kinds()[item.kind].settings.simple)
+        m_live[root].hasLinks = false;
     } else if (Add(item, root, others++, born, nullptr) == kNone) {
       break;
     }
@@ -251,6 +275,8 @@ void ParticleWorld::Delete(std::size_t index) {
   while (m_live[index].firstChild != kNone)
     Delete(m_live[index].firstChild);
   Live& live = m_live[index];
+  if (std::exchange(live.alive, false) && live.hasLinks)
+    Trigger(index, CauseKind::Died);
   if (live.parent != kNone) {
     Live& parent = m_live[live.parent];
     --parent.children;
@@ -279,7 +305,106 @@ bool ParticleWorld::Kill(std::size_t index) {
     return false;
   }
   live.alive = false;
+  if (live.hasLinks)
+    Trigger(index, CauseKind::Died);
   return true;
+}
+
+bool ParticleWorld::Trigger(std::size_t index, CauseKind cause, const Contact* contact, Vector* way) {
+  const Kind& kind = m_library->Kinds()[m_live[index].kind];
+  const auto [first, end] = kind.links.Range(cause);
+  bool hasBounced = false;
+  for (std::size_t i = first; i < end; ++i) {
+    const Link& link = kind.links.All()[i];
+    if (contact && !CollisionFits(link.cause, contact->trigger))
+      continue;
+    // Particles do not know the delay, the chance or the repeats of an event.
+    for (const LinkEvent& event : link.events) {
+      Live& live = m_live[index];
+      if (event.kind == EventKind::SpawnParticle) {
+        StartFromLink(event, live, kind);
+      } else if (event.kind == EventKind::Remove) {
+        if (cause == CauseKind::Died) // it is dead already
+          continue;
+        if ((event.parameters.Bits("f") & 1) == 0) {
+          Kill(index);
+        } else if (live.alive) {
+          live.alive = false;
+          Trigger(index, CauseKind::Died);
+        }
+      } else if (event.kind == EventKind::ParticleBounce) {
+        if (!contact || !way || hasBounced)
+          continue;
+        // Bounce in particle_types.hpp, and the end of BouncePhysics
+        const auto back = static_cast<float>(event.parameters.Number("normm")), along = static_cast<float>(event.parameters.Number("tangm"));
+        const auto bounce = [&](const Vector& speed) {
+          const Vector across = contact->normal * Dot(speed, contact->normal);
+          return across * -back + (speed - across) * along;
+        };
+        live.velocity = bounce(live.velocity);
+        *way = bounce(*way);
+        live.turnSpeed = live.turnSpeed * std::abs(back);
+        constexpr float kResting = 0.5f; // meters per second
+        if ((back < 1 || along < 1) && std::all_of(live.velocity.begin(), live.velocity.end(), [](float one) { return std::abs(one) < kResting; })) {
+          live.velocity = live.turnSpeed = *way = {};
+        }
+        hasBounced = true;
+      } else if (m_surroundings) {
+        m_surroundings->Cause(event, MakeHandle(index), vexxed::Move(live.base), live.owner);
+      }
+    }
+  }
+  return hasBounced;
+}
+
+// CLinkEventToSpawnParticle::Apply for a particle
+void ParticleWorld::StartFromLink(const LinkEvent& event, const Live& live, const Kind& kind) {
+  const LinkParameters& values = event.parameters;
+  const auto found = kind.starts.find(values.Text("name"));
+  if (found == kind.starts.end() || found->second == kNone)
+    return;
+  const auto isTrue = [&](const char* name) { return SameName(values.Text(name), "true"); };
+  const auto number = [&](const char* name) { return static_cast<float>(values.Number(name)); };
+  Matrix place = kNoChange;
+  if (isTrue("offsetrelative"))
+    place = live.base;
+  else
+    SetMove(place, vexxed::Move(live.base));
+  if (isTrue("useoffset")) // no file on the disc gives an angle
+    SetMove(place, vexxed::Move(place) + Vector{number("offsetx"), number("offsety"), number("offsetz")});
+  constexpr int kNoOwner = 1;
+  m_wishes.push_back({found->second, place, values.Integer("ar") == kNoOwner ? kNobody : live.owner, live.hidden});
+}
+
+// The way of a particle until something stops it. Without an event that says otherwise it goes on through what it met.
+void ParticleWorld::Collide(std::size_t index, Vector& way) {
+  if (!m_surroundings || !m_library->Kinds()[m_live[index].kind].links.Has(CauseKind::Collided))
+    return;
+  constexpr int kMostHits = 5; // in one frame; the original only stops when no way is left
+  for (int i = 0; i < kMostHits && Dot(way, way) > 0; ++i) {
+    Live& live = m_live[index];
+    const Matrix parent = live.follows ? ParentBase(live) : kNoChange;
+    const float radius = m_library->Kinds()[live.kind].settings.collisionRadius * live.scale[2];
+    const auto contact = m_surroundings->FindContact(Transform(parent, live.position), Rotate(parent, way), radius, live.owner);
+    if (!contact)
+      return;
+    const Vector before = live.position, free = way * contact->fraction;
+    live.position = live.position + free;
+    way = way - free;
+    SetMove(live.base, Transform(parent, live.position)); // its links take place where it is stopped
+    const bool hasBounced = Trigger(index, CauseKind::Collided, &*contact, &way);
+    if (!m_live[index].alive || m_live[index].ending)
+      return;
+    if (!hasBounced) { // a little further, so that it does not meet the same again
+      const Vector little = way * 0.001f;
+      m_live[index].position = m_live[index].position + little;
+      way = way - little;
+      if (contact->fraction <= 0 && Dot(before - m_live[index].position, before - m_live[index].position) < 1e-9f)
+        return;
+    } else {
+      m_live[index].position = m_live[index].position + contact->normal * 0.001f;
+    }
+  }
 }
 
 void ParticleWorld::Update(float passed, const Camera& camera) {
@@ -299,6 +424,10 @@ void ParticleWorld::Update(float passed, const Camera& camera) {
     return true;
   });
   UpdateTrails(passed);
+  for (const Wish& wish : std::exchange(m_wishes, {})) { // what these cause themselves comes with the next update
+    if (const Handle handle = Start(wish.effect, wish.place, false, {}, wish.owner); handle != 0)
+      Show(handle, !wish.isHidden);
+  }
 }
 
 void ParticleWorld::UseFindPoint(ActiveTrail& trail, const FindPoint& findPoint) const {
@@ -423,7 +552,9 @@ bool ParticleWorld::AdvanceSelf(std::size_t index, double now) {
   if (settings.align == Particle::Align::Collide) {
     live.base = live.follows ? Multiply(ParentBase(live), live.local) : live.local;
   } else if (settings.physics) {
-    Physics(live, kind);
+    Physics(index);
+    if (!live.alive || live.ending)
+      return live.alive;
   } else {
     Vector move{}, turn{};
     for (std::size_t i = 0; i < 3; ++i) {
@@ -465,6 +596,11 @@ bool ParticleWorld::AdvanceSelf(std::size_t index, double now) {
       live.earlier.insert(live.earlier.begin(), live.base);
     }
   }
+  if (!wasPlaced && live.hasLinks) {
+    Trigger(index, CauseKind::Setup);
+    if (!live.alive || live.ending)
+      return live.alive;
+  }
   if (!settings.invisible && !settings.isModel && !UpdatePicture(live, kind))
     return !Kill(index);
   return true;
@@ -492,7 +628,9 @@ void ParticleWorld::StartPhysics(Live& live, const Kind& kind) {
 }
 
 // AdvancePhysics in particle.cpp
-void ParticleWorld::Physics(Live& live, const Kind& kind) {
+void ParticleWorld::Physics(std::size_t index) {
+  Live& live = m_live[index]; // links do not add particles at once, so it stays where it is
+  const Kind& kind = m_library->Kinds()[live.kind];
   const Particle& settings = kind.settings;
   const float step = live.time - live.lastTime;
   live.lastTime = live.time;
@@ -500,8 +638,14 @@ void ParticleWorld::Physics(Live& live, const Kind& kind) {
   force[1] += live.gravity;
   if (settings.drag != 0 && live.mass > 0)
     force = force - live.velocity * (settings.drag / live.mass);
-  live.position = live.position + live.velocity * step + force * (step * step / 2);
+  Vector way = live.velocity * step + force * (step * step / 2);
   live.velocity = live.velocity + force * step;
+  if (live.hasLinks) {
+    Collide(index, way);
+    if (!live.alive || live.ending)
+      return;
+  }
+  live.position = live.position + way;
   if (settings.maxVelocity >= 0) {
     if (const float speed = Length(live.velocity); speed > settings.maxVelocity)
       live.velocity = live.velocity * (settings.maxVelocity / speed);

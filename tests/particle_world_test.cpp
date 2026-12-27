@@ -36,6 +36,7 @@ struct Settings {
   float far = 0;
   int frames = 1, sheet = 1;
   bool simple = false;
+  std::string links; // the parts LINK
 };
 
 static std::string Write(const Settings& s) {
@@ -50,7 +51,7 @@ static std::string Write(const Settings& s) {
     out += Text(Vector{});
   out += "-1.0, " + Text(false) + "\"\" " + quoted(s.x) + quoted(s.y) + "\"\" \"\" \"\" \"\" \"\" \"\" \"\" " + quoted(s.alpha) + Text(false) + "\"\" ";
   out += "0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, " + Text(false) + Text(Vector{1, 1, 1}) + Text(Vector{}) + Text(Vector{}) + Text(Vector{}) + "0.0, \"\" ";
-  out += Text(s.fadeOut) + Text(s.fadeIn) + Text(false) + Text(s.gravity) + "0.0,\n*LINKS = \n{\n}\n*LINKSEND = \"\"\n\"\" \"\" \"\" ";
+  out += Text(s.fadeOut) + Text(s.fadeIn) + Text(false) + Text(s.gravity) + "0.0,\n*LINKS = \n{\n" + s.links + "}\n*LINKSEND = \"\"\n\"\" \"\" \"\" ";
   out += quoted(s.pick) + "\"LINEAR\" \"NONE\" 0.0, 0.0, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, " + quoted(s.order);
   out += "1.0, 1.0, 0.0, " + Text(s.far) + "0.0, 0.0, 0.0, 0, 0, " + Text(s.endScale) + "1.0, " + Text(s.simple) + Text(false) + Text(false) + Text(false);
   return out + std::to_string(s.frames) + ", " + std::to_string(s.sheet) + ", 0.0, " + Text(true) + "0,\n}\n";
@@ -421,7 +422,96 @@ static void TestChance() {
   CHECK(chance.Around(0) == 0 && chance.Below(0) == 0 && chance.Below(1) == 0);
 }
 
+static std::string LinkTo(const std::string& cause, const std::vector<std::string>& events) {
+  std::string out = "*LINK = \n{\n*CAUSE = " + cause + "\n*EVENTS[ " + std::to_string(events.size()) + " ] = \n{\n";
+  for (const std::string& event : events)
+    out += "*EVENT = " + event + '\n';
+  return out + "}\n}\n";
+}
+static std::string SpawnEvent(const std::string& name) { return "\"SpawnParticle\"\n{\n*Name = \"$\\Data\\Particle\\" + name + "\"\n}"; }
+
+// A floor at the height 0, made of one material
+struct Floor : ParticleWorld::Surroundings {
+  std::uint32_t material = 1;
+  std::vector<std::pair<EventKind, Vector>> events;
+  std::vector<std::size_t> owners;
+
+  std::optional<ParticleWorld::Contact> FindContact(const Vector& start, const Vector& way, float, std::size_t) override {
+    if (start[1] < 0 || start[1] + way[1] >= 0)
+      return std::nullopt;
+    ParticleWorld::Contact contact;
+    contact.fraction = start[1] / -way[1];
+    contact.trigger.kinds = 2;
+    contact.trigger.bits = material;
+    return contact;
+  }
+  void Cause(const LinkEvent& event, ParticleWorld::Handle, const Vector& place, std::size_t owner) override {
+    events.emplace_back(event.kind, place);
+    owners.push_back(owner);
+  }
+};
+
+// A drop falls on the floor: it is gone, and there is a splash of the right kind.
+static void TestLinks() {
+  Stage stage;
+  Floor floor;
+  stage.world.SetSurroundings(&floor);
+  const std::string remove = "\"Remove\"\n{\n}", sound = "\"Play sound\"\n{\n*A = 1\n}";
+  stage.Add("splash.parx", Write(Settings{.lifetime = 1}));
+  stage.Add("dust.parx", Write(Settings{.lifetime = 1}));
+  stage.Add("drop.parx", Write(Settings{.lifetime = 5, .physics = true, .velocity = {0, -4, 0},
+                                        .links = LinkTo("\"Collided\"\n{\n*MAny = 256\n}", {SpawnEvent("splash.par"), remove}) +
+                                                 LinkTo("\"Collided\"\n{\n*Types = 2\n*MAny = 1\n}", {SpawnEvent("dust.par"), SpawnEvent("dust.par"), remove}) +
+                                                 LinkTo("\"Setup\"", {sound}) + LinkTo("\"Died\"", {sound})}));
+  const std::size_t effect = stage.Load("drop.par");
+  CHECK(effect != ParticleLibrary::kNone);
+  const auto drop = [&] {
+    floor.events.clear();
+    const auto handle = stage.world.Start(effect, At(1, 1, 0), false, {}, 7);
+    CHECK(floor.events.size() == 1);
+    stage.Run(0.2f);
+    CHECK(stage.world.Exists(handle) && stage.world.Count() == 1);
+    stage.Run(0.1f);
+    CHECK(!stage.world.Exists(handle));
+  };
+  drop();
+  CHECK(stage.world.Count() == 2 && floor.events.size() == 2 && floor.owners.back() == 7);
+  CHECK(floor.events.back().first == EventKind::PlaySound && Near(floor.events.back().second[0], 1) && Near(floor.events.back().second[1], 0, 0.01f));
+  CHECK(Near(stage.Middle()[1], 0, 0.01f));
+  stage.Run(1.2f);
+  CHECK(stage.world.Count() == 0);
+  floor.material = 256;
+  drop();
+  CHECK(stage.world.Count() == 1);
+  stage.Run(1.2f);
+  floor.material = 8; // no link is for this: it falls on
+  const auto handle = stage.world.Start(effect, At(0, 1, 0));
+  stage.Run(1);
+  CHECK(stage.world.Exists(handle) && stage.world.PlaceOf(handle).value()[1] < -2);
+  stage.world.Remove(handle);
+  CHECK(stage.world.Count() == 0);
+  floor.material = 1;
+  const auto quiet = stage.world.Start(effect, At(0, 1, 0));
+  stage.world.IgnoreLinks(quiet);
+  stage.Run(1);
+  CHECK(stage.world.Exists(quiet) && stage.world.Count() == 1);
+}
+
+static void TestBounce() {
+  Stage stage;
+  Floor floor;
+  stage.world.SetSurroundings(&floor);
+  stage.Add("ball.parx", Write(Settings{.lifetime = 9, .physics = true, .velocity = {1, -4, 0},
+                                        .links = LinkTo("\"Collided\"\n{\n*Types = 2\n}", {"\"ParticleB\"\n{\n*NormM = 0.5\n*TangM = 1.0\n}"})}));
+  const auto ball = stage.Start("ball.par", At(0, 1, 0));
+  stage.Run(1.25f); // down for 0.25 seconds, then up at half the speed
+  const Vector place = stage.world.PlaceOf(ball).value_or(Vector{});
+  CHECK(Near(place[0], 1.25f, 0.02f) && Near(place[1], 2, 0.05f));
+}
+
 int main() {
+  TestLinks();
+  TestBounce();
   TestChance();
   TestLibrary();
   TestRectangle();

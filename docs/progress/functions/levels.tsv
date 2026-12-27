@@ -1093,7 +1093,7 @@ partly	716	CLevel::FindClosestBlockingCollisionFromSphere	FindClosestBlockingCol
 partly	524	CLevel::FindClosestBlockingCollisionFromSphere	FindClosestBlockingCollisionFromSphere__6CLevelCFR10CCollisionRC18CCollisionSubspacePC6CActoriRC7vector3RC7vector3f	solid_world.cpp; objects do not hit each other, except loose things (FindBump)
 partly	724	CLevel::FindClosestBlockingCollisionFromSphere	FindClosestBlockingCollisionFromSphere__6CLevelCFR10CCollisionPC6CActoriRC7vector3RC7vector3fUi	solid_world.cpp; objects do not hit each other, except loose things (FindBump)
 partly	632	CLevel::DamageActorsWithinRadiusOfActor	DamageActorsWithinRadiusOfActor__6CLevelFPC6CActorRCfRCfRCfRCiiiiiPC6CActor	the events Damage in a radius reach Vexx only; creatures and objects are not hurt
-missing	528	CLevel::DamageActorsWithinRadiusOfParticle	DamageActorsWithinRadiusOfParticle__6CLevelFPC9CParticleRCfRCfRCfRCiiiiPC6CActor	particles that hurt what is near them; the links of particles never run
+partly	528	CLevel::DamageActorsWithinRadiusOfParticle	DamageActorsWithinRadiusOfParticle__6CLevelFPC9CParticleRCfRCfRCfRCiiiiPC6CActor	only the balls of Flemblossoms use it: video/creature_things.cpp; they hurt Vexx only
 ported	456	CLevel::ActivateRumble	ActivateRumble__6CLevelFffffRC7vector3	game/rumble.cpp
 ported	148	CLevel::TriggerHistoryEvents	TriggerHistoryEvents__6CLevelFPCv	level_links.cpp TellSaved, SetHistory
 ported	336	CLevel::TriggerAllHistoryEvents	TriggerAllHistoryEvents__6CLevelFv	level_links.cpp TellSaved, SetHistory

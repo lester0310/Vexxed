@@ -166,9 +166,30 @@ std::size_t ParticleLibrary::LoadKind(const std::string& name, const ReadFile& r
   }
   if (!parsed->swoosh.empty())
     kind.trail = LoadTrail(parsed->swoosh, read);
+  if (!parsed->links.empty()) {
+    TextPart links;
+    links.parts = std::move(parsed->links);
+    kind.links = ReadLinks(links);
+  }
   kind.settings = std::move(*parsed);
+  const std::size_t number = m_kinds.size();
   m_kinds.push_back(std::move(kind));
-  return m_kindNames[file] = m_kinds.size() - 1;
+  m_kindNames[file] = number;
+  // Their effects can lead back to this particle, so it must be known before.
+  std::map<std::string, std::size_t> starts;
+  for (const Link& link : m_kinds[number].links.All()) {
+    for (const LinkEvent& event : link.events)
+      if (event.kind == EventKind::SpawnParticle)
+        starts.emplace(event.parameters.Text("name"), kNone);
+  }
+  for (auto& [effect, place] : starts) {
+    std::string problem;
+    place = Load(effect, read, problem);
+    if (place == kNone)
+      std::fprintf(stderr, "WARNING: The effect %s of the particle %s is missing: %s\n", effect.c_str(), file.c_str(), problem.c_str());
+  }
+  m_kinds[number].starts = std::move(starts);
+  return number;
 }
 
 std::size_t ParticleLibrary::AddPictures(const std::string& name, int count) {

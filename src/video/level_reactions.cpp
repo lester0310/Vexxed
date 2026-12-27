@@ -12,6 +12,11 @@ namespace vexxed {
 
 using namespace vector_math;
 
+namespace {
+// Marks the numbers of particles among those of the objects, for their sounds
+constexpr std::size_t kParticle = std::size_t{1} << 63;
+} // namespace
+
 void LevelReactions::Add(Group group) {
   for (const std::size_t object : group.objects)
     m_groupOf[object] = m_groups.size();
@@ -26,6 +31,7 @@ LevelReactions::LevelReactions(Scene scene) : m_scene(std::move(scene)), m_links
     if (const float range = object.interest.value_or(object.type ? object.type->interest : 0); range > 0)
       m_interests.emplace_back(i, range);
   }
+  m_scene.effects.World().SetSurroundings(this);
 }
 
 std::vector<Interest> LevelReactions::Interests() const {
@@ -108,6 +114,10 @@ void LevelReactions::LoadEffects(const ParticleEffects::Files& files) {
 std::vector<int> LevelReactions::SoundNumbers() const {
   std::set<int> numbers;
   ForEachEvent([&](const LinkEvent& event) { numbers.insert(LevelSounds::NumberOf(event)); });
+  for (const ParticleLibrary::Kind& kind : m_scene.effects.Library().Kinds())
+    for (const Link& link : kind.links.All())
+      for (const LinkEvent& event : link.events)
+        numbers.insert(LevelSounds::NumberOf(event));
   numbers.erase(0);
   return {numbers.begin(), numbers.end()};
 }
@@ -116,7 +126,11 @@ void LevelReactions::UpdateSounds(const Listener& listener) {
   if (!m_sounds)
     return;
   m_sounds->SetLanguage(m_links.Language()); // a menu can change it
+  for (auto& [number, place] : m_soundingParticles)
+    place = m_scene.effects.World().PlaceOf(number & ~kParticle).value_or(place);
   m_sounds->Update(listener, [&](std::size_t object, const std::string& hotPoint) {
+    if ((object & kParticle) != 0)
+      return m_soundingParticles[object];
     const auto& points = m_scene.level.objects[object].type->hotPoints;
     const auto found = std::find_if(points.begin(), points.end(), [&](const auto& point) { return SameName(point.name, hotPoint); });
     Matrix place = PlaceOf(object);
@@ -124,6 +138,7 @@ void LevelReactions::UpdateSounds(const Listener& listener) {
       place = PlaceOfHotPoint(object, place, static_cast<int>(found - points.begin()));
     return Vector{place[0][3], place[1][3], place[2][3]};
   });
+  std::erase_if(m_soundingParticles, [&](const auto& one) { return !m_sounds->Has(one.first); });
 }
 
 void LevelReactions::PlaySound(std::size_t object, const LinkEvent& event) {
@@ -131,10 +146,74 @@ void LevelReactions::PlaySound(std::size_t object, const LinkEvent& event) {
     m_sounds->Handle(object, event);
 }
 
-void LevelReactions::StartFlash(std::size_t object, const LinkEvent& event) {
+// FindClosestBlockingCollisionFromSphere of CLevel, as CParticle::SetNewPhyPos calls it. Creatures do not count here: no particle
+// asks for them but the ground blast of Vexx, which has its own code.
+std::optional<ParticleWorld::Contact> LevelReactions::FindContact(const Vector& start, const Vector& way, float radius, std::size_t owner) {
+  constexpr std::uint32_t kFelt = 0x8003;
+  ParticleWorld::Contact contact;
+  const auto describe = [&](std::size_t object) {
+    const LinkedLevel::Object& one = m_scene.level.objects[object];
+    contact.trigger.other = one.id;
+    constexpr std::uint32_t kLevel = 3; // CActor::Setup gives it to the level itself
+    contact.trigger.kinds = object == 0 ? kLevel : one.kinds.value_or(one.type ? one.type->kinds : 0);
+    if (one.type)
+      contact.trigger.type = one.type->file;
+    contact.trigger.objectName = one.name;
+  };
+  const std::size_t own = owner < m_solidOf.size() ? m_solidOf[owner] : kNone;
+  bool isFound = false;
+  if (const auto hit = m_scene.solids.FindHit(start, way, radius, own == kNone ? SolidWorld::kNone : m_solids[own].solid)) {
+    const auto solid = std::find_if(m_solids.begin(), m_solids.end(), [&](const Solid& one) { return one.solid == hit->object; });
+    if (solid != m_solids.end())
+      describe(solid->object);
+    contact.fraction = hit->fraction;
+    contact.normal = hit->normal;
+    contact.trigger.bits = hit->types;
+    isFound = (contact.trigger.kinds & kFelt) != 0;
+  }
+  if (m_visitor.object < m_scene.level.objects.size() && owner != m_visitor.object) { // Vexx: the three balls of player/vexx_body.hpp
+    for (const float height : {-0.32f, -0.02f, 0.26f}) {
+      constexpr float kBody = 0.3f;
+      const Vector from = start - (m_visitor.middle + Vector{0, height, 0});
+      const float reach = kBody + radius, a = Dot(way, way), b = Dot(from, way), c = Dot(from, from) - reach * reach;
+      const float root = b * b - a * c;
+      if (a <= 0 || b >= 0 || root < 0) // it does not move towards him
+        continue;
+      const float fraction = std::max((-b - std::sqrt(root)) / a, 0.0f);
+      if (fraction > (isFound ? contact.fraction : 1.0f))
+        continue;
+      isFound = true;
+      describe(m_visitor.object);
+      contact.fraction = fraction;
+      contact.normal = Direction(from + way * fraction, {0, 1, 0});
+      contact.trigger.bits = 0;
+    }
+  }
+  return isFound ? std::optional(contact) : std::nullopt;
+}
+
+void LevelReactions::Cause(const LinkEvent& event, ParticleWorld::Handle particle, const Vector& place, std::size_t owner) {
+  if (event.kind == EventKind::PlaySound && m_sounds) {
+    const std::size_t number = particle | kParticle;
+    m_soundingParticles[number] = place;
+    m_sounds->Handle(number, event);
+  } else if (event.kind == EventKind::ScreenFlash) {
+    StartFlash(event, place);
+  } else if (event.kind == EventKind::VexxDamage && m_scene.strike && owner < m_scene.level.objects.size() && owner != m_visitor.object) {
+    Matrix there = kNoChange;
+    for (std::size_t i = 0; i < 3; ++i)
+      there[i][3] = place[i];
+    m_scene.strike(owner, event, there);
+  }
+  // "Damage": only the balls of Flemblossoms have it, and creature_things.cpp does that. "SpawnActor": only the Goo Beast.
+}
+
+void LevelReactions::StartFlash(std::size_t object, const LinkEvent& event) { StartFlash(event, m_links.Get(object).position); }
+
+void LevelReactions::StartFlash(const LinkEvent& event, const Vector& place) {
   const auto number = [&](const char* name) { return static_cast<float>(event.parameters.Number(name)); };
   m_scene.flashes.Start({{number("red"), number("green"), number("blue")}, number("alpha"), number("fadeintime"), number("time"),
-                         number("fadeouttime"), number("radius"), m_links.Get(object).position});
+                         number("fadeouttime"), number("radius"), place});
 }
 
 // Vexx tells about his own attacks himself.
@@ -464,7 +543,7 @@ void LevelReactions::StartEffect(const EffectStart& start) {
   const auto number = m_effectNumbers.find(start.file);
   if (number == m_effectNumbers.end() || number->second == ParticleLibrary::kNone)
     return;
-  const auto handle = m_scene.effects.Start(number->second, PlaceOf(start), start.MustMove());
+  const auto handle = m_scene.effects.Start(number->second, PlaceOf(start), start.MustMove(), {}, start.target);
   if (start.atEnd == EffectStart::AtEnd::Nothing) // it never belongs to the object
     return;
   const bool isVexx = start.target == m_visitor.object;

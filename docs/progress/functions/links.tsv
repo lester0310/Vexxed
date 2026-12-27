@@ -158,7 +158,7 @@ ported	160	CLinkCauseIterator::__pp	__pp__18CLinkCauseIteratorFv	src/files/links
 generated	48	__sinit_Link_cpp	__sinit_Link_cpp	
 ported	68	CLink::AddConditionals	AddConditionals__5CLinkFv	src/files/links.cpp
 ported	64	CLinks::CLinks	__ct__6CLinksFv	src/files/links.cpp
-missing	172	CLinks::Trigger	Trigger__6CLinksFsR6CLevelP9CParticlePCv	the links of particles are read, but never run (42 particles: dust, splashes, drips, sounds)
+ported	172	CLinks::Trigger	Trigger__6CLinksFsR6CLevelP9CParticlePCv	particles/particle_world.cpp (Trigger)
 ported	184	CLinks::Add	Add__6CLinksFP5CLink	src/files/links.cpp
 ported	92	CLinks::HasCause	HasCause__6CLinksCFs	src/files/links.cpp
 ported	80	CLinkCauseIterator::Begin	Begin__18CLinkCauseIteratorFPC6CLinkss	src/files/links.cpp
@@ -206,7 +206,7 @@ small	4	CLinkEvent::Apply	Apply__10CLinkEventCFP6CActorP6CActorP6CActor
 small	4	CLinkEvent::Apply	Apply__10CLinkEventCFP9CParticle	
 ported	52	CLinkEvents::CLinkEvents	__ct__11CLinkEventsFv	src/files/links.cpp
 generated	144	CLinkEvents::~CLinkEvents	__dt__11CLinkEventsFv	
-missing	140	CLink::Trigger	Trigger__5CLinkFR6CLevelP9CParticle	the links of particles are read, but never run (42 particles: dust, splashes, drips, sounds)
+ported	140	CLink::Trigger	Trigger__5CLinkFR6CLevelP9CParticle	particles/particle_world.cpp (Trigger)
 ported	184	CPendingLinkEvents::Update	Update__18CPendingLinkEventsFfR6CLevelP6CActor	src/game/link_runner.cpp
 generated	76	CPendingLinkEvents::~CPendingLinkEvents	__dt__18CPendingLinkEventsFv	
 ported	104	CPendingLinkEvents::clear	clear__18CPendingLinkEventsFv	src/game/link_runner.cpp
@@ -237,7 +237,7 @@ ported	512	CControllerButtonLinkCause::ConditionIsTrue	ConditionIsTrue__26CContr
 missing	1276	CControllerLinkCause::ConditionIsTrue	ConditionIsTrue__20CControllerLinkCauseCFPC6CActorPC6CActorPCv	a controller is plugged in or out (Contr, 2 uses): nobody sends it
 ported	228	CCollisionLinkCause::ParseProperty	ParseProperty__19CCollisionLinkCauseFR15CTextFileParser	src/files/links.cpp
 ported	380	CCollisionLinkCause::ConditionIsTrue	ConditionIsTrue__19CCollisionLinkCauseCFPC6CActorPC6CActorPCv	src/game/link_runner.cpp, src/video/level_reactions.cpp
-missing	388	CCollisionLinkCause::ConditionIsTrue	ConditionIsTrue__19CCollisionLinkCauseCFPC9CParticlePCv	an effect touches something; the links of particles are read, but never run (42 particles: dust, splashes, drips, sounds)
+ported	388	CCollisionLinkCause::ConditionIsTrue	ConditionIsTrue__19CCollisionLinkCauseCFPC9CParticlePCv	game/link_runner.cpp (CollisionFits)
 ported	404	CDamagedLinkCause::ConditionIsTrue	ConditionIsTrue__17CDamagedLinkCauseCFPC6CActorPC6CActorPCv	src/game/link_runner.cpp
 ported	228	CRegionEntryOrExitLinkCause::ParseProperty	ParseProperty__27CRegionEntryOrExitLinkCauseFR15CTextFileParser	src/files/links.cpp
 ported	220	CRegionEntryOrExitLinkCause::ConditionIsTrue	ConditionIsTrue__27CRegionEntryOrExitLinkCauseCFPC6CActorPC6CActorPCv	src/game/link_runner.cpp
@@ -397,7 +397,7 @@ missing	168	CLevelLinkConditional::ParseProperty	ParseProperty__21CLevelLinkCond
 ported	420	CTimerLinkEvent::Apply	Apply__15CTimerLinkEventCFP6CActorP6CActorP6CActor	src/game/level_links.cpp
 ported	212	CLinkEventToPlaySound::CLinkEventToPlaySound	__ct__21CLinkEventToPlaySoundFv	src/files/links.cpp
 partly	2832	CLinkEventToPlaySound::Apply	Apply__21CLinkEventToPlaySoundCFP6CActorP6CActorP6CActor	level_sounds.cpp: no silence (0x100, 0x200), no pause of all, no sound by material (`F` 2, 4); music is ignored
-missing	1824	CLinkEventToPlaySound::Apply	Apply__21CLinkEventToPlaySoundCFP9CParticle	a particle plays a sound; the links of particles are read, but never run (42 particles: dust, splashes, drips, sounds)
+ported	1824	CLinkEventToPlaySound::Apply	Apply__21CLinkEventToPlaySoundCFP9CParticle	video/level_reactions.cpp (Cause)
 partly	932	CLinkEventToPlaySound::DoApply	DoApply__21CLinkEventToPlaySoundCFP7CSoundsP6CLevelP6CActor	level_sounds.cpp: no change of pitch and side (64, 128); after a pause a sound begins again
 ported	380	CLinkEventToPlaySound::ParseProperty	ParseProperty__21CLinkEventToPlaySoundFR15CTextFileParser	src/files/links.cpp
 partly	568	CLinkEventToChangeMode::Apply	Apply__22CLinkEventToChangeModeCFP6CActorP6CActorP6CActor	level_links.cpp ChangeMode: `UseP` (the mode of what it is fixed to) and an empty `New` are ignored
@@ -410,17 +410,17 @@ ported	304	CLinkEventToSpawnActor::DoAdditionalSpawnedActorSetup	DoAdditionalSpa
 missing	600	CLinkEventToSpawnActor::ApplyVelocity	ApplyVelocity__22CLinkEventToSpawnActorCFR7vector3PC6CActorPC6CActorPC6CActor	the first speed of a new object (`VKind`, `VX`, `VY`, `VZ`) is not given to it
 ported	460	CLinkEventToSpawnActor::ApplyRotation	ApplyRotation__22CLinkEventToSpawnActorCFR7radian3PC6CActorPC6CActor	src/game/pickups.cpp
 partly	844	CLinkEventToSpawnActor::Apply	Apply__22CLinkEventToSpawnActorCFP6CActorP6CActorP6CActor	pickups.cpp, main.cpp SpawnThing: only the types in CountSpares and what creatures throw; no hot point, no contact (`F` 1)
-missing	676	CLinkEventToSpawnActor::Apply	Apply__22CLinkEventToSpawnActorCFP9CParticle	a particle makes an object; the links of particles are read, but never run (42 particles: dust, splashes, drips, sounds)
+missing	676	CLinkEventToSpawnActor::Apply	Apply__22CLinkEventToSpawnActorCFP9CParticle	only one drop makes an object, the small Goo Beast; comes with that creature
 ported	172	CLinkEventToSpawnParticle::CLinkEventToSpawnParticle	__ct__25CLinkEventToSpawnParticleFv	src/files/links.cpp
 partly	724	CLinkEventToSpawnParticle::Apply	Apply__25CLinkEventToSpawnParticleCFP6CActorP6CActorP6CActor	level_effects.cpp, level_reactions.cpp: MimicSource, AddSourceVelocity and the nickname `NN` are ignored
-missing	2932	CLinkEventToSpawnParticle::Apply	Apply__25CLinkEventToSpawnParticleCFP9CParticle	a particle starts another effect; the links of particles are read, but never run (42 particles: dust, splashes, drips, sounds)
-missing	256	CLinkEventToRumble::Apply	Apply__18CLinkEventToRumbleCFP9CParticle	a particle shakes the controller; the links of particles are read, but never run (42 particles: dust, splashes, drips, sounds)
+ported	2932	CLinkEventToSpawnParticle::Apply	Apply__25CLinkEventToSpawnParticleCFP9CParticle	particles/particle_world.cpp (StartFromLink)
+unneeded	256	CLinkEventToRumble::Apply	Apply__18CLinkEventToRumbleCFP9CParticle	no particle of the game has this event
 ported	292	CLinkEventToActivateRumbles::Apply	Apply__27CLinkEventToActivateRumblesCFP6CActorP6CActorP6CActor	src/game/rumble.cpp
 partly	960	CLinkEventToDamage::Apply	Apply__18CLinkEventToDamageCFP6CActorP6CActorP6CActor	main.cpp, level_links.cpp Happen: hurts or heals only Vexx, not creatures or objects; `Kind` is not used
 partly	924	CLinkEventToDamage::Apply	Apply__18CLinkEventToDamageCFP9CParticle	only thrown things of creatures hurt Vexx when they hit (creature_things.cpp); other particles do not
 partly	1448	CLinkEventToForceImpulse::Apply	Apply__24CLinkEventToForceImpulseCFP6CActorP6CLevelRC7vector3	level_platforms.cpp PushVexx: pushes only Vexx, not creatures or loose objects
 ported	1004	CLinkEventToChangeHistoryItem::Apply	Apply__29CLinkEventToChangeHistoryItemCFP6CActorP6CActorP6CActor	src/game/level_links.cpp ChangeHistory
-missing	388	CLinkEventToChangeHistoryItem::Apply	Apply__29CLinkEventToChangeHistoryItemCFP9CParticle	a particle changes a saved value; the links of particles are read, but never run (42 particles: dust, splashes, drips, sounds)
+unneeded	388	CLinkEventToChangeHistoryItem::Apply	Apply__29CLinkEventToChangeHistoryItemCFP9CParticle	no particle of the game has this event
 ported	244	CCopyHistoryLinkEvent::Apply	Apply__21CCopyHistoryLinkEventCFP6CActorP6CActorP6CActor	src/game/level_menus.cpp
 partly	496	CLinkEventToFinger::Apply	Apply__18CLinkEventToFingerCFP6CActorP6CActorP6CActor	heart_choice.cpp PointFinger: objects of other levels (`N`, `L`) cannot be meant
 ported	468	CLinkEventToChangePath::Apply	Apply__22CLinkEventToChangePathCFP6CActorP6CActorP6CActor	src/game/level_machines.cpp
@@ -471,7 +471,7 @@ ported	40	CLinkEventToAttach::Make	Make__18CLinkEventToAttachFv	src/files/links.
 ported	40	CLinkEventToChangeChannel::Make	Make__25CLinkEventToChangeChannelFv	src/files/links.cpp
 ported	40	CLinkEventToSpawnActor::Make	Make__22CLinkEventToSpawnActorFv	src/files/links.cpp
 ported	40	CLinkEventToSpawnParticle::Make	Make__25CLinkEventToSpawnParticleFv	src/files/links.cpp
-missing	40	CLinkEventToBounceParticle::Make	Make__26CLinkEventToBounceParticleFv	a particle bounces back; the links of particles are read, but never run (42 particles: dust, splashes, drips, sounds)
+replaced	40	CLinkEventToBounceParticle::Make	Make__26CLinkEventToBounceParticleFv	game/link_runner.cpp
 ported	40	CLinkEventToShakeScreen::Make	Make__23CLinkEventToShakeScreenFv	src/files/links.cpp
 ported	40	CLinkEventToRumble::Make	Make__18CLinkEventToRumbleFv	src/files/links.cpp
 ported	40	CLinkEventToActivateRumbles::Make	Make__27CLinkEventToActivateRumblesFv	src/files/links.cpp
@@ -518,7 +518,7 @@ small	28	CLinkEventToCallFunction::Initialize	Initialize__24CLinkEventToCallFunc
 ported	92	CLinkEventToCallFunction::ParseProperty	ParseProperty__24CLinkEventToCallFunctionFR15CTextFileParser	src/files/links.cpp
 ported	232	CLinkEventToCallFunction::Apply	Apply__24CLinkEventToCallFunctionCFP6CActorP6CActorP6CActor	src/game/level_links.cpp Hold
 ported	148	CLinkEventToDestroy::Apply	Apply__19CLinkEventToDestroyCFP6CActorP6CActorP6CActor	src/game/level_links.cpp Remove
-missing	60	CLinkEventToDestroy::Apply	Apply__19CLinkEventToDestroyCFP9CParticle	a particle ends the particle; the links of particles are read, but never run (42 particles: dust, splashes, drips, sounds)
+ported	60	CLinkEventToDestroy::Apply	Apply__19CLinkEventToDestroyCFP9CParticle	particles/particle_world.cpp (Trigger)
 unneeded	100	CLinkEventToIntroduce::Apply	Apply__21CLinkEventToIntroduceCFP6CActorP6CActorP6CActor	the event `Intr`: no level uses it (docs/notes/links.md)
 ported	80	CLinkEventToStartOrStopTimer::CLinkEventToStartOrStopTimer	__ct__28CLinkEventToStartOrStopTimerFi	src/files/links.cpp
 ported	184	CLinkEventToStartOrStopTimer::Apply	Apply__28CLinkEventToStartOrStopTimerCFP6CActorP6CActorP6CActor	src/game/level_links.cpp
@@ -550,7 +550,7 @@ missing	272	CLinkEventToSetShadowParameters::Apply	Apply__31CLinkEventToSetShado
 missing	92	CLinkEventToSetShadowParameters::ParseProperty	ParseProperty__31CLinkEventToSetShadowParametersFR15CTextFileParser	Shadow (1 use): limits of the shadow of an object
 ported	124	CLinkEventToDisplayMessage::CLinkEventToDisplayMessage	__ct__26CLinkEventToDisplayMessageFv	src/files/links.cpp
 ported	144	CLinkEventToDisplayMessage::Apply	Apply__26CLinkEventToDisplayMessageCFP6CActorP6CActorP6CActor	src/menu/screen_texts.hpp
-missing	152	CLinkEventToDisplayMessage::Apply	Apply__26CLinkEventToDisplayMessageCFP9CParticle	a particle shows a text; the links of particles are read, but never run (42 particles: dust, splashes, drips, sounds)
+unneeded	152	CLinkEventToDisplayMessage::Apply	Apply__26CLinkEventToDisplayMessageCFP9CParticle	no particle of the game has this event
 ported	200	CLinkEventToDisplayMessage::ParseProperty	ParseProperty__26CLinkEventToDisplayMessageFR15CTextFileParser	src/files/links.cpp
 ported	88	CLinkEventToChangeMesh::CLinkEventToChangeMesh	__ct__22CLinkEventToChangeMeshFPCc	src/files/links.cpp
 ported	200	CLinkEventToChangeMesh::Apply	Apply__22CLinkEventToChangeMeshCFP6CActorP6CActorP6CActor	src/main.cpp ChangeLook: for Vexx, the only one who uses it
@@ -574,13 +574,13 @@ ported	112	CLinkEventToChangeChannel::ParseProperty	ParseProperty__25CLinkEventT
 ported	152	CLinkEventToSpawnActor::CLinkEventToSpawnActor	__ct__22CLinkEventToSpawnActorFv	src/files/links.cpp
 ported	92	CLinkEventToSpawnActor::ParseProperty	ParseProperty__22CLinkEventToSpawnActorFR15CTextFileParser	src/files/links.cpp
 ported	92	CLinkEventToSpawnParticle::ParseProperty	ParseProperty__25CLinkEventToSpawnParticleFR15CTextFileParser	src/files/links.cpp
-missing	76	CLinkEventToBounceParticle::CLinkEventToBounceParticle	__ct__26CLinkEventToBounceParticleFv	a particle bounces back; the links of particles are read, but never run (42 particles: dust, splashes, drips, sounds)
+replaced	76	CLinkEventToBounceParticle::CLinkEventToBounceParticle	__ct__26CLinkEventToBounceParticleFv	game/link_runner.cpp
 small	4	CLinkEventToBounceParticle::Apply	Apply__26CLinkEventToBounceParticleCFP6CActorP6CActorP6CActor	
-missing	84	CLinkEventToBounceParticle::Apply	Apply__26CLinkEventToBounceParticleCFP9CParticle	a particle bounces; the links of particles are read, but never run (42 particles: dust, splashes, drips, sounds)
-missing	92	CLinkEventToBounceParticle::ParseProperty	ParseProperty__26CLinkEventToBounceParticleFR15CTextFileParser	a particle bounces back; the links of particles are read, but never run (42 particles: dust, splashes, drips, sounds)
+ported	84	CLinkEventToBounceParticle::Apply	Apply__26CLinkEventToBounceParticleCFP9CParticle	particles/particle_world.cpp (Trigger)
+replaced	92	CLinkEventToBounceParticle::ParseProperty	ParseProperty__26CLinkEventToBounceParticleFR15CTextFileParser	game/link_runner.cpp
 ported	112	CLinkEventToShakeScreen::CLinkEventToShakeScreen	__ct__23CLinkEventToShakeScreenFv	src/files/links.cpp
 ported	128	CLinkEventToShakeScreen::Apply	Apply__23CLinkEventToShakeScreenCFP6CActorP6CActorP6CActor	src/game/screen_shake.cpp
-missing	160	CLinkEventToShakeScreen::Apply	Apply__23CLinkEventToShakeScreenCFP9CParticle	a particle shakes the picture; the links of particles are read, but never run (42 particles: dust, splashes, drips, sounds)
+unneeded	160	CLinkEventToShakeScreen::Apply	Apply__23CLinkEventToShakeScreenCFP9CParticle	no particle of the game has this event
 ported	92	CLinkEventToShakeScreen::ParseProperty	ParseProperty__23CLinkEventToShakeScreenFR15CTextFileParser	src/files/links.cpp
 ported	80	CLinkEventToRumble::CLinkEventToRumble	__ct__18CLinkEventToRumbleFv	src/files/links.cpp
 ported	208	CLinkEventToRumble::Apply	Apply__18CLinkEventToRumbleCFP6CActorP6CActorP6CActor	src/game/rumble.cpp
@@ -591,11 +591,11 @@ ported	96	CLinkEventToDamage::CLinkEventToDamage	__ct__18CLinkEventToDamageFv	sr
 ported	92	CLinkEventToDamage::ParseProperty	ParseProperty__18CLinkEventToDamageFR15CTextFileParser	src/files/links.cpp
 ported	100	CLinkEventToFlashScreen::CLinkEventToFlashScreen	__ct__23CLinkEventToFlashScreenFv	src/files/links.cpp
 ported	128	CLinkEventToFlashScreen::Apply	Apply__23CLinkEventToFlashScreenCFP6CActorP6CActorP6CActor	src/game/screen_flash.cpp
-missing	160	CLinkEventToFlashScreen::Apply	Apply__23CLinkEventToFlashScreenCFP9CParticle	a particle flashes the picture; the links of particles are read, but never run (42 particles: dust, splashes, drips, sounds)
+ported	160	CLinkEventToFlashScreen::Apply	Apply__23CLinkEventToFlashScreenCFP9CParticle	video/level_reactions.cpp (Cause)
 ported	92	CLinkEventToFlashScreen::ParseProperty	ParseProperty__23CLinkEventToFlashScreenFR15CTextFileParser	src/files/links.cpp
 ported	128	CLinkEventToForceImpulse::CLinkEventToForceImpulse	__ct__24CLinkEventToForceImpulseFv	src/files/links.cpp
 partly	100	CLinkEventToForceImpulse::Apply	Apply__24CLinkEventToForceImpulseCFP6CActorP6CActorP6CActor	level_platforms.cpp PushVexx: pushes only Vexx, not creatures or loose objects
-missing	136	CLinkEventToForceImpulse::Apply	Apply__24CLinkEventToForceImpulseCFP9CParticle	a particle pushes what is near; the links of particles are read, but never run (42 particles: dust, splashes, drips, sounds)
+unneeded	136	CLinkEventToForceImpulse::Apply	Apply__24CLinkEventToForceImpulseCFP9CParticle	no particle of the game has this event
 ported	92	CLinkEventToForceImpulse::ParseProperty	ParseProperty__24CLinkEventToForceImpulseFR15CTextFileParser	src/files/links.cpp
 unneeded	72	CLinkEventToSetHotPoint::CLinkEventToSetHotPoint	__ct__23CLinkEventToSetHotPointFv	no level uses it (docs/notes/links.md)
 unneeded	252	CLinkEventToSetHotPoint::Apply	Apply__23CLinkEventToSetHotPointCFP6CActorP6CActorP6CActor	no level uses it (docs/notes/links.md)
