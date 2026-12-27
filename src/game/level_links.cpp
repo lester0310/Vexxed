@@ -432,6 +432,7 @@ void LevelLinks::Update(float seconds, const Visitor* vexx, float day, Output& o
   if (vexx) {
     if (m_vexx.object != kNone && m_order.IsEmpty())
       ReadVexx();
+    FollowCamera();
     AddTouchedBalls();
     UpdateSensors();
     UpdateRegions();
@@ -948,10 +949,16 @@ void LevelLinks::Happen(std::size_t self, const LinkEvent& event, std::uint32_t 
     return ChangeLevel(event.parameters);
   if (event.kind == EventKind::Damage && event.parameters.Number("damage") < 0)
     return m_output->Heal(static_cast<float>(-event.parameters.Number("damage")));
+  if (event.kind == EventKind::Damage && event.target == LinkTarget::Player && !m_level.objects[self].type->creature) { // those of creatures have a reach
+    m_output->HurtVexx(self, static_cast<float>(event.parameters.Number("damage")), HarmKind::Usual);
+    return;
+  }
   if (event.kind == EventKind::VexxDamage || event.kind == EventKind::Damage)
     return m_output->Strike(self, event);
   if (event.kind == EventKind::SpawnActor && !HasSpares(LinkedLevel::SpawnedFile(event)))
     return m_output->Spawn(self, event);
+  if (event.kind == EventKind::SpawnActor && event.target == LinkTarget::Camera)
+    return SpawnAtCamera(self, event);
   if (event.kind == EventKind::ForceImpulse)
     return PushVexx(self, event.parameters);
   if (event.kind == EventKind::ScreenShake || event.kind == EventKind::TimeWarp || event.kind == EventKind::Rumble || event.kind == EventKind::RumbleActivate)

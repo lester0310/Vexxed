@@ -66,6 +66,7 @@ public:
     bool isOnGround = false;    // on whatever it is
     std::vector<Touch> touches; // what his body touches, also the ground
     std::optional<Vector> eye{}; // where the camera is, which some regions wait for
+    std::array<float, 3> eyeDegrees{}; // and its direction, for what follows it
     bool canTake = false;       // he takes the pickups that he touches
   };
 
@@ -278,7 +279,7 @@ private:
     Vector joint{};          // the point of this one that is there, in its own space
   };
   struct Motion { // of the events "Move" and "Turn": CMoveBehaviour and CTurnBehaviour
-    enum class Kind : std::uint8_t { Position, Middle, Follow, SpeedUp };
+    enum class Kind : std::uint8_t { Position, Start, Follow, SpeedUp }; // Start: where the target was at first
     bool isTurn = false;
     Kind kind = Kind::Position;
     std::size_t target = kNone;
@@ -290,6 +291,7 @@ private:
     Vector start{}, end{}; // positions, or degrees
     Vector wanted{};       // SpeedUp: the speed that it gets first,
     float untilWanted = 0; // and when
+    bool isStopped = false; // by what it hits
   };
   struct Object {
     explicit Object(LinkRunner links) : runner(std::move(links)) {}
@@ -464,7 +466,7 @@ private:
   void StartMotion(std::size_t self, const LinkEvent& event, std::size_t source, std::size_t target);
   Vector FindEnd(const Motion& motion) const; // the point where it moves or looks
   bool AdvanceMotion(std::size_t object, Motion& motion, float seconds); // false: it is over
-  Vector PositionOf(std::size_t object, bool isMiddle) const;
+  Vector PositionOf(std::size_t object) const;
 
   // In pickups.cpp
   void TakePickups();
@@ -481,6 +483,9 @@ private:
   void ForgetInstanceValues();
   std::pair<std::string, int> ValueOf(std::size_t object, const std::string& file, int item) const; // without them, its own
   void Spawn(std::size_t self, const LinkEvent& event, std::size_t target);
+  void SpawnAtCamera(std::size_t self, const LinkEvent& event);
+  void FollowCamera();
+  bool HitOnTheWay(std::size_t object, const Vector& before);
   void DropOnVexx(std::size_t fireball);
   bool HasSpares(const std::string& type) const; // whether there are objects that "SpawnActor" can use for this type
   std::size_t Appear(const std::string& type, const Vector& position, const Vector& degrees, std::size_t maker); // kNone: there is no spare
@@ -522,7 +527,7 @@ private:
   std::vector<Region> m_regions;
   std::vector<Visit> m_visits;
   std::vector<Ball> m_balls;
-  std::vector<std::size_t> m_pickups, m_touchBalls, m_spares;
+  std::vector<std::size_t> m_pickups, m_touchBalls, m_spares, m_atCamera;
   std::vector<std::size_t> m_dayObjects, m_historyObjects, m_buttonObjects, m_usables;
   Buttons m_buttons;
   Output::VexxOrder m_order; // since the last frame

@@ -64,7 +64,7 @@ public:
     std::size_t object;
     const Character* character; // how he looks, and his bones as they are now
     const std::vector<Matrix>* bones;
-    Vector eye; // where the camera is
+    Matrix eye; // the place of the camera
   };
 
   explicit LevelReactions(Scene scene);

@@ -54,6 +54,7 @@ public:
   void LockAirControl(float seconds) { m_vexx.LockAirControl(seconds); }
   // Something holds him, or lets him go. Then he is slow, until he has turned the stick often enough.
   void Hold(bool isHeld);
+  void Freeze(bool isFrozen) { m_isFrozen = isFrozen; } // he does not move at all, not even his animation: a ball of ice has hit him
   bool BreaksFree() const { return m_breaksFree; } // in the last Update
   float TimeScale() const { return m_timeScale; }  // of the last Update
   float HeldPart(const VexxSettings& settings) const { return m_isHeld ? 1 - m_struggle / settings.breakValue : 0; } // 1 to 0
@@ -118,7 +119,7 @@ private:
   bool m_hasDied = false;
   bool m_attack = false, m_jump = false; // pressed, but there was no step yet
   void Struggle(const VexxSettings& settings, const VexxControls& controls, float seconds);
-  bool m_isHeld = false, m_breaksFree = false, m_stays = false, m_isLastLife = false, m_isOver = false;
+  bool m_isFrozen = false, m_isHeld = false, m_breaksFree = false, m_stays = false, m_isLastLife = false, m_isOver = false;
   static constexpr std::uint32_t kEverything = 0x7FFFFFFF;
   std::uint32_t m_allowed = kEverything;
   float m_struggle = 0, m_sinceTurn = 0, m_timeScale = 1;

@@ -1528,6 +1528,17 @@ static void TestHeld() {
   for (int i = 0; i < 30; ++i)
     isFree = run(70, i % 2 == 0 ? -1.0f : 1.0f) || isFree;
   CHECK(!isFree && play.Get().action != Vexx::Action::Struggle);
+
+  // Ice around him: he does nothing at all until it bursts.
+  play.Hold(false);
+  run(60, 0);
+  const Vector before = play.Get().position;
+  play.Freeze(true);
+  run(60, -1);
+  CHECK(play.TimeScale() == 0 && play.Get().position == before);
+  play.Freeze(false);
+  run(30, -1);
+  CHECK(play.TimeScale() == 1 && play.Get().position != before);
 }
 
 int main() {

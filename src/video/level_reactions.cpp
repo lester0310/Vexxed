@@ -237,7 +237,8 @@ void LevelReactions::Update(float passed, const Vexx* vexx, float day) {
     m_visitor.middle = vexx->body.position;
     m_visitor.place = vexx->place;
     m_visitor.velocity = vexx->body.velocity;
-    m_visitor.eye = vexx->eye;
+    m_visitor.eye = Vector{vexx->eye[0][3], vexx->eye[1][3], vexx->eye[2][3]};
+    m_visitor.eyeDegrees = DegreesOf(vexx->eye);
     m_visitor.canTake = vexx->body.health > 0;
     m_vexxCharacter = vexx->character;
     m_vexxBones = vexx->bones;

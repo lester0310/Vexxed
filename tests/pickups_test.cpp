@@ -267,6 +267,61 @@ static void TestBoulder() {
   CHECK(scene.log.sounds.size() == 1 && scene.links->Get(4).isRemoved);
 }
 
+// A ball of fire follows Vexx, and bursts on what lies between.
+static void TestTrackingFire() {
+  static const char kFire[] = "data\\actors\\tracking.atr";
+  Scene scene;
+  scene.Add({LinkOf(Cause("Setup"), {Event("SpawnActor", {Words("actor", "$\\Data\\Actors\\Tracking.atr")})})}, {0, 10, 0}, 0);
+  auto& fire = scene.Add({LinkOf(Cause("Setup"), {Event("Move", {Value("d", 6), Value("k", 2), Value("f", 1), Value("t", 60), Value("s", 4), Value("ok", 1)})}),
+                          LinkOf(Cause("Collided"), {Sound(), Event("Remove")})}, {}, 0, kFire);
+  auto type = std::make_shared<LinkedLevel::Type>(*fire.type);
+  type->touchBalls = {{{}, 0.5f}};
+  type->hitRadius = 0.5f;
+  fire.type = type;
+  fire.isSpare = true;
+  scene.vexx.middle = {20, 10, 0};
+  scene.Start();
+  scene.Step(1 / 60.0f, 61);
+  CHECK(std::fabs(scene.links->Get(3).position[0] - 4) < 0.2f); // 4 a second
+  scene.vexx.middle = {20, 0, 0}; // he is below, and so is the ground
+  scene.log.floor = 6;
+  scene.Step(1 / 60.0f, 60);
+  CHECK(!scene.links->Get(3).isRemoved);
+  scene.Step(1 / 60.0f, 240);
+  CHECK(scene.links->Get(3).isRemoved && scene.log.sounds.size() == 1);
+}
+
+// The event "Damage" of an object that is no creature
+static void TestDamage() {
+  Scene scene;
+  scene.Add({LinkOf(Cause("Setup"), {Event("Damage", {Value("es", 2), Value("damage", 1)})})}, {}, 0);
+  scene.Start();
+  scene.Step();
+  CHECK(scene.log.hurts == 1 && scene.log.healed == 0);
+}
+
+// Rain stays before the camera until something with its name removes it.
+static void TestAtCamera() {
+  static const char kRain[] = "data\\actors\\rain.atr";
+  Scene scene;
+  scene.Add({LinkOf(Cause("Setup"), {Event("SpawnActor", {Value("es", 3), Words("actor", "$\\Data\\Actors\\Rain.atr"), Words("name", "rain")})}),
+             LinkOf(Cause("Name", {Words("name", "stop")}), {Event("Remove", {Value("es", 21), Words("ea", "rain")})})}, {}, 0);
+  scene.Add({}, {}, 0, kRain).isSpare = true;
+  scene.vexx.eye = Vector{1, 2, 3};
+  scene.Start();
+  scene.Step();
+  scene.vexx.eye = Vector{4, 5, 6};
+  scene.vexx.eyeDegrees = {0, 90, 0};
+  scene.Step();
+  const auto& rain = scene.links->Get(3);
+  CHECK(!rain.isRemoved && rain.position == Vector({4, 5, 6}) && rain.degrees == Vector({0, 90, 0}));
+  LinkTrigger stop;
+  stop.kind = CauseKind::Name;
+  stop.name = "stop";
+  scene.links->Tell(2, stop, scene.log);
+  CHECK(scene.links->Get(3).isRemoved);
+}
+
 static void TestFallingHealth() {
   Scene scene;
   auto& health = scene.Add({LinkOf(Cause("Taken"), {Event("Damage", {Value("targetid", 1), Value("damage", -1)}), Event("Remove")})}, {0, 0, 0},
@@ -298,6 +353,9 @@ static void TestFallingHealth() {
 int main() {
   TestBalls();
   TestTakingOnce();
+  TestTrackingFire();
+  TestAtCamera();
+  TestDamage();
   TestTargets();
   TestStayingCollected();
   TestInstanceValues();

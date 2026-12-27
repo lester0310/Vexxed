@@ -912,6 +912,9 @@ void SetVexx(Scene& scene, const vexxed::LinkParameters& parameters) {
   const bool on = (parameters.Bits("on") & kProtected) != 0;
   if (scene.vexx && (on || (parameters.Bits("off") & kProtected) != 0))
     scene.vexx->play.Protect(on);
+  constexpr std::uint32_t kNeverUpdates = 16384;
+  if (const bool stops = (parameters.Bits("on") & kNeverUpdates) != 0; scene.vexx && (stops || (parameters.Bits("off") & kNeverUpdates) != 0))
+    scene.vexx->play.Freeze(stops);
 }
 
 // The event "MorphExpr". Levels use it only for Vexx.
@@ -2588,12 +2591,13 @@ void FindWay(Scene& scene) {
     scene.door = Scene::Door{way->level, way->entrance};
 }
 
+vexxed::Matrix ToMatrix(const Mtx view);
 void UpdateReactions(Scene& scene, float passed, const Mtx& view) {
   const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Movement);
   std::optional<vexxed::LevelReactions::Vexx> vexx;
   if (scene.vexx && scene.vexxEffects)
     vexx.emplace(vexxed::LevelReactions::Vexx{scene.vexx->play.Get(), scene.vexx->play.Place(), scene.vexxEffects->object,
-                                               &scene.levelCharacters[scene.vexx->number].character, &scene.vexxEffects->bones, CameraPosition(view)});
+                                               &scene.levelCharacters[scene.vexx->number].character, &scene.vexxEffects->bones, vexxed::Invert(ToMatrix(view)).value_or(vexxed::kNoChange)});
   scene.reactions->Update(passed, vexx ? &*vexx : nullptr, scene.sky.clock.Fraction());
   if (const auto day = scene.reactions->Links().TakeDay()) // Vexx turns a sundial
     scene.sky.clock.SetFraction(*day);

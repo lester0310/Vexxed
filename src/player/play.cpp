@@ -24,6 +24,7 @@ void Play::Restart() {
   m_jump = m_attack = false;
   m_degreesRight = m_degreesUp = 0;
   Hold(false);
+  Freeze(false);
 }
 
 // CVexxConstraintLinkEvent::Apply
@@ -247,6 +248,12 @@ void Play::Struggle(const VexxSettings& settings, const VexxControls& controls, 
 void Play::Update(const VexxSettings& settings, const SolidWorld& world, const VexxControls& controls,
                   const FollowControls& camera, float seconds) {
   m_breaksFree = false;
+  if (m_isFrozen) {
+    m_timeScale = 0;
+    m_changes = std::move(m_changesBetween);
+    m_changesBetween.clear();
+    return;
+  }
   Struggle(settings, controls, seconds);
   // The original slows only him. Here the camera goes with his steps, and so only its turns by the stick are as fast as before.
   m_timeScale = m_isHeld ? settings.heldTime : 1;

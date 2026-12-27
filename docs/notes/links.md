@@ -409,6 +409,16 @@ The rules come from `DamageBehaviour.cpp`, and `HandleDamage`, `SetupFireBounce`
   was tried in the running port.: those that are there from the start have a surface, and hurt. The strips of the fourth sundial have no faces, so only the arm between them hurts.
 - **Boulders** fall down the two climbing walls of Timberdale (#751 and #755), one each 3 seconds while he is near. Vexx touches them in the same way. A region below removes
   what has the name `FallingBoulder`, which the event `SpawnActor` gives them.
+- **Things that fly at him** (`tracking_fireball` in `catacombs` and `sundial`, `iceball` in `shaft`) come from the event `SpawnActor` and follow him with the event `Move`. Bit 1 of
+  its setting `f` means that solid things stop them (`SetMovementTowards`). Fire costs 2 health. Ice closes around him: the event `Set` takes away his updates for a second
+  (`Play::Freeze`), then the cube bursts and costs 1.
+- **The balls of the ghost ship** fall, and their links let them roll inwards when they touch the ground. What an event makes hits the ground if its setting `collides` has bit 2;
+  with this bit only in `touches` it hears of it and goes on, as the asteroids in the first scene of Timberdale do. They break into 8 pieces.
+- **The event `Damage`** for Vexx works from all objects now. Only that of creatures has a reach.
+- **Before the camera**: rain after water, specks and light under water, snow in `world6` and sand in `daggercrag` and `dragonsreach` are objects whose target is the camera. The
+  port moves them with it (`FollowCamera`). The sand is very faint: its file has an opacity of 0.05. In Timberdale two of the four regions for drops are of the kind
+  `ComplexRegion`, which the port does not know yet.
+- **Where `Move` goes**: to the middle of Vexx, not to his soles. Kind 1 is the place where the target was at first.
 - **Fire** throws him up at a speed of 13 in a direction left to chance. TODO: the stick should steer him a little then.
 - **Falls**: the camera stays at the height where he began to die, and he gets smaller below it. After 1.5 seconds the level begins again.
 - **The last life**: he stays where he died, and the level `huds/gameover` opens over the picture. After 9 seconds it clears what was reached, but not the
@@ -534,9 +544,9 @@ All others are ignored. Rules that were found on the way:
   tank keep them inside. In the port, some swim through them.
 - **Sliding along a path** (`SlidesOnPath`): such objects stand still.
 - **Objects other than Vexx** that make a platform sink or tilt, or are pushed by `Force impulse`.
-- **Things that events should make.** `CountSpares` in `level_effects.cpp` lists what `SpawnActor` can make; for all else it does nothing. Still missing, for example:
-  the tracking balls of fire and ice (`catacombs`, `sundial`, `shaft`), the balls of the ghost ship and of the cannon in `world6`, the asteroids that break in `ac1`,
-  the pieces of broken boulders, wall blocks and windows, and the drops, snow and sand on the screen.
+- **Things that events should make.** The table in `CountSpares` (`level_effects.cpp`) lists what `SpawnActor` can make; for all else it does nothing. Still missing, for example:
+  wall blocks and their pieces (a new block comes later, and what an event makes cannot be solid yet), the balls of the cannon in `world6` (nobody can sit at it yet), the
+  bubbles with air (`breathing_sphere`), fragments of spirit stones, and the exploding rock in `world3`.
 - `ComplexRegion` (6), `SpawnActor` with names, hot points and speeds (what works is in [hud](hud.md)), levels on top of others (menus), cameras, health and hits (`JHit`, `Died`),
   things that are picked up and carried, and the expressions of the new animation after `Change mode`.
 

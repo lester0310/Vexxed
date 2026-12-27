@@ -346,7 +346,8 @@ Found by playing the port.
 | 2026-12-26 | The falling blocks in Dragonreach went through Vexx | ✔ All moving objects shove him now, and 19 can crush him, see [links](notes/links.md) |
 | 2026-12-26 | Found on the way: burning rocks in four levels did not hurt Vexx | ✔ |
 | 2026-12-26 | The seesaw in Timberdale, and other platforms, did not move under the weight of Vexx | ✔ Seesaws, tipping stones, gondolas and rolling logs, see [links](notes/links.md) |
-| 2026-12-26 | No boulders fell down the two climbing walls in Timberdale | ✔ Other things that events should make are still missing, see [links](notes/links.md) |
+| 2026-12-26 | No boulders fell down the two climbing walls in Timberdale | ✔ |
+| 2026-12-26 | Other things that events should make were missing: balls of fire and ice that follow Vexx, cannon balls of the ghost ship, asteroids, pieces of boulders and windows, rain, snow and sand before the camera | ✔ Some are still missing, see [links](notes/links.md) |
 
 ## How to keep this up to date
 

@@ -428,11 +428,7 @@ void LevelLinks::FollowPoints(Output& output) {
 
 // -- To a place, once ------------------------------------------------------------------------------------------------------
 
-Vector LevelLinks::PositionOf(std::size_t object, bool isMiddle) const {
-  if (object != m_vexx.object)
-    return m_objects[object].state.position; // TODO: the middle
-  return isMiddle ? m_vexx.middle : Vector{m_vexx.place[0][3], m_vexx.place[1][3], m_vexx.place[2][3]};
-}
+Vector LevelLinks::PositionOf(std::size_t object) const { return object == m_vexx.object ? m_vexx.middle : m_objects[object].state.position; }
 
 // CLinkEventToMove::Apply and CLinkEventToTurn::Apply
 void LevelLinks::StartMotion(std::size_t self, const LinkEvent& event, std::size_t source, std::size_t target) {
@@ -451,6 +447,7 @@ void LevelLinks::StartMotion(std::size_t self, const LinkEvent& event, std::size
   motion.speed = motion.isTurn ? 0 : ReadFloat(parameters, "s");
   motion.offset = {ReadFloat(parameters, "x"), ReadFloat(parameters, "y"), ReadFloat(parameters, "z")};
   motion.isLocal = parameters.Integer("ok") != 0;
+  motion.isStopped = !motion.isTurn && (parameters.Bits("f") & 1) != 0 && m_level.objects[object].isSpare; // SetMovementTowards
   if (const std::string& name = parameters.Text("hp"); !motion.isTurn && !name.empty() && motion.target != kNone) {
     const auto& points = m_level.objects[motion.target].type->hotPoints;
     const auto found = std::find_if(points.begin(), points.end(), [&](const auto& point) { return SameName(point.name, name); });
@@ -491,7 +488,8 @@ Vector LevelLinks::FindEnd(const Motion& motion) const {
   if (motion.target == kNone)
     return motion.offset;
   const Matrix& place = motion.target == m_vexx.object ? m_vexx.place : m_objects[motion.target].state.place;
-  Vector end = PositionOf(motion.target, motion.kind == Motion::Kind::Middle);
+  const Vector base = motion.kind == Motion::Kind::Start && motion.target != m_vexx.object ? m_level.objects[motion.target].position : PositionOf(motion.target);
+  Vector end = base;
   for (std::size_t i = 0; i < 3; ++i) {
     if (motion.isLocal)
       end = end + ColumnOf(place, i) * motion.offset[i];
@@ -503,7 +501,7 @@ Vector LevelLinks::FindEnd(const Motion& motion) const {
       return *moving;
     const Matrix point = PlaceHotPoint(*m_level.objects[motion.target].type, static_cast<std::size_t>(motion.hotPoint), place);
     for (std::size_t i = 0; i < 3; ++i)
-      end[i] += point[i][3] - place[i][3];
+      end[i] += point[i][3] - base[i];
   }
   return end;
 }
@@ -528,7 +526,7 @@ bool LevelLinks::AdvanceMotion(std::size_t object, Motion& motion, float seconds
     SetPlace(object);
     return !isOver;
   }
-  const Vector way = motion.end - state.position;
+  const Vector way = motion.end - state.position, before = state.position;
   if (speedsUp) { // Fly moves it. First it goes up or down, then with a curve to the end.
     if (isOver) {
       state.speed = {};
@@ -549,6 +547,8 @@ bool LevelLinks::AdvanceMotion(std::size_t object, Motion& motion, float seconds
     state.position = follows ? state.position + way * (seconds / (seconds + left))
                              : motion.start + (motion.end - motion.start) * (motion.time / motion.duration);
   }
+  if (motion.isStopped && !speedsUp && m_level.objects[object].type->hitRadius > 0)
+    return HitOnTheWay(object, before) && !isOver;
   SetPlace(object);
   return !isOver;
 }

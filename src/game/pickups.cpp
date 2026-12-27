@@ -152,13 +152,34 @@ std::size_t LevelLinks::Spawn(const std::string& type, const Vector& position, O
 }
 
 // CLinkEventToSpawnActor::Apply. Hot points and speeds do not matter for those that are supported.
+// The same with the camera as the target: rain, snow and sand stay before it.
+void LevelLinks::SpawnAtCamera(std::size_t self, const LinkEvent& event) {
+  const std::size_t made = Appear(LinkedLevel::SpawnedFile(event), m_vexx.eye.value_or(Vector{}), m_vexx.eyeDegrees, self);
+  if (made == kNone)
+    return;
+  m_objects[made].givenName = event.parameters.Text("name");
+  if (std::find(m_atCamera.begin(), m_atCamera.end(), made) == m_atCamera.end())
+    m_atCamera.push_back(made);
+}
+
+void LevelLinks::FollowCamera() {
+  std::erase_if(m_atCamera, [&](std::size_t object) { return m_objects[object].state.isRemoved; });
+  if (!m_vexx.eye)
+    return;
+  for (const std::size_t object : m_atCamera) {
+    m_objects[object].state.position = *m_vexx.eye;
+    m_objects[object].state.degrees = m_vexx.eyeDegrees;
+    SetPlace(object);
+  }
+}
+
 void LevelLinks::Spawn(std::size_t self, const LinkEvent& event, std::size_t target) {
   const LinkParameters& values = event.parameters;
   const auto read = [&](const char* x, const char* y, const char* z) {
     return Vector{static_cast<float>(values.Number(x)), static_cast<float>(values.Number(y)), static_cast<float>(values.Number(z))};
   };
   const std::size_t from = FindSource(self, event, target, 0), source = from == kNone ? self : from;
-  Vector position = PositionOf(target, true);
+  Vector position = PositionOf(target);
   const Vector offset = read("offsetx", "offsety", "offsetz");
   enum { kAdd, kAlongAxes, kAbsolute };
   if (const int kind = values.Integer("pkind"); kind == kAdd)
@@ -254,8 +275,24 @@ void LevelLinks::Roll(std::size_t object, Vector way, float radius, float second
   }
   SetPlace(object);
   constexpr float kLoud = 1; // a ball does not hop for ever, so it must not sound for ever
-  if (other != kNone || (type.isBall && hardest > kLoud))
+  if (other != kNone || (hardest > kLoud && (type.isBall || type.hitRadius > 0)))
     Collide(object, other, types);
+}
+
+// It went from there to where it is now, and may have hit something on the way. False: it has been removed.
+bool LevelLinks::HitOnTheWay(std::size_t object, const Vector& before) {
+  const LinkedLevel::Type& type = *m_level.objects[object].type;
+  State& state = m_objects[object].state;
+  Vector way = state.position - before;
+  const auto bump = state.isSolid ? m_output->FindBump(before, way, type.hitRadius * state.scale[0]) : std::nullopt;
+  if (bump && !type.goesOn) { // it slides on along the wall
+    const Vector left = way * (1 - bump->part);
+    state.position = before + way * bump->part + left - bump->normal * std::min(Dot(left, bump->normal), 0.0f);
+  }
+  SetPlace(object);
+  if (bump)
+    Collide(object, bump->object, bump->types);
+  return !state.isRemoved;
 }
 
 // It keeps all its speed when it hits something, unless it is one of those that roll.
@@ -266,8 +303,11 @@ void LevelLinks::Fly(std::size_t object, float seconds) {
   const Vector way = state.speed * seconds;
   if (const Platform* platform = PlatformOf(object); platform && LandsPlatform(*platform, way))
     return;
-  if (const float radius = m_level.objects[object].type->fallRadius; radius > 0)
-    return Roll(object, way, radius * state.scale[0], seconds);
+  const LinkedLevel::Type& type = *m_level.objects[object].type;
+  if (type.fallRadius > 0)
+    return Roll(object, way, type.fallRadius * state.scale[0], seconds);
+  if (type.hitRadius > 0 && !type.goesOn)
+    return Roll(object, way, type.hitRadius * state.scale[0], seconds);
   const auto& balls = m_level.objects[object].type->balls;
   const auto bump = state.isSolid && !balls.empty() ? m_output->FindBump(state.position, way, balls[0].radius * state.scale[0]) : std::nullopt;
   state.position = state.position + way * (bump ? bump->part : 1);

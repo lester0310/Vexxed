@@ -91,6 +91,9 @@ struct LinkedLevel {
     std::vector<Ball> touchBalls; // where Vexx touches something without a surface: a ball of fire, or a boulder that an event has made
     // Of what falls and rolls, and is neither a creature nor something that Vexx takes, such as a snowball
     float fallRadius = 0; // 0: it is no such thing
+    // Of what an event makes and moves: the size of the ball that hits the world. 0: it goes through everything.
+    float hitRadius = 0;
+    bool goesOn = false;  // it hears of what it hits, but nothing stops it
     float elasticity = 1; // this part of its speed it keeps when it hits something
     float friction = 0;
     float mass = 1;
