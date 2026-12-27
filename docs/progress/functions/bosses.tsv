@@ -370,7 +370,7 @@ ported	300	Bosses::CMonsterYabu::AdvanceApproachMode	AdvanceApproachMode__Q26Bos
 ported	512	Bosses::CMonsterYabu::AdvanceFlankMode	AdvanceFlankMode__Q26Bosses12CMonsterYabuFf	src/creatures/creature_monster.cpp
 ported	296	Bosses::CMonsterYabu::ExitAriseMode	ExitAriseMode__Q26Bosses12CMonsterYabuFv	src/creatures/creature_monster.cpp
 ported	392	Bosses::CMonsterYabu::EnterAttackJumpMode	EnterAttackJumpMode__Q26Bosses12CMonsterYabuFv	src/creatures/creature_monster.cpp
-partly	584	Bosses::CMonsterYabu::AdvanceAttackJumpMode	AdvanceAttackJumpMode__Q26Bosses12CMonsterYabuFf	missing: the shadow that shows where it comes down
+ported	584	Bosses::CMonsterYabu::AdvanceAttackJumpMode	AdvanceAttackJumpMode__Q26Bosses12CMonsterYabuFf	src/creatures/creature_monster.cpp; game/spot_shadows.cpp shows his shadow where he comes down
 ported	556	Bosses::CMonsterYabu::AdvanceSlapMissMode	AdvanceSlapMissMode__Q26Bosses12CMonsterYabuFf	src/creatures/creature_monster.cpp
 ported	636	Bosses::CMonsterYabu::EnterJumpTurnMode	EnterJumpTurnMode__Q26Bosses12CMonsterYabuFv	src/creatures/creature_monster.cpp
 ported	948	Bosses::CMonsterYabu::AdvanceJumpTurnMode	AdvanceJumpTurnMode__Q26Bosses12CMonsterYabuFf	src/creatures/creature_monster.cpp
@@ -624,7 +624,7 @@ small	32	Bosses::CMonsterYabu::EnterAttackSwatRightMode	EnterAttackSwatRightMode
 unneeded	72	Bosses::CMonsterYabu::AdvanceAttackSwatRightMode	AdvanceAttackSwatRightMode__Q26Bosses12CMonsterYabuFf	no code of the original enters these two attacks
 small	4	Bosses::CMonsterYabu::ExitAttackSwatRightMode	ExitAttackSwatRightMode__Q26Bosses12CMonsterYabuFv	
 small	4	Bosses::CMonsterYabu::ExitAttackJumpMode	ExitAttackJumpMode__Q26Bosses12CMonsterYabuFv	
-partly	72	Bosses::CMonsterYabu::EnterAttackLandMode	EnterAttackLandMode__Q26Bosses12CMonsterYabuFv	missing: the shadow that shows where it comes down
+ported	72	Bosses::CMonsterYabu::EnterAttackLandMode	EnterAttackLandMode__Q26Bosses12CMonsterYabuFv	src/creatures/creature_monster.cpp; game/spot_shadows.cpp shows his shadow where he comes down
 ported	136	Bosses::CMonsterYabu::AdvanceAttackLandMode	AdvanceAttackLandMode__Q26Bosses12CMonsterYabuFf	src/creatures/creature_monster.cpp
 ported	108	Bosses::CMonsterYabu::ExitAttackLandMode	ExitAttackLandMode__Q26Bosses12CMonsterYabuFv	src/creatures/creature_monster.cpp
 ported	68	Bosses::CMonsterYabu::EnterAttackInhaleMode	EnterAttackInhaleMode__Q26Bosses12CMonsterYabuFv	src/creatures/creature_monster.cpp
