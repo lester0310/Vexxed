@@ -255,7 +255,7 @@ std::optional<CreatureSettings> CreatureSettings::Read(const TextPart& actor, co
   out.attack = numbers.Seconds("catt", "cattv");
   out.stunned = numbers.Seconds("cstt", "csttv");
   out.recover = numbers.Seconds("crct", "crctv");
-  out.taunt = numbers.Seconds("ctat", "ctatv");
+  out.taunt = numbers.Seconds("ctat", "ctav");
   out.retreat = numbers.Seconds("crtt", "crttv");
   out.ignore = numbers.Seconds("cipt", "cipv");
   out.attackDistance = numbers.Get("capd");
