@@ -94,6 +94,7 @@ public:
   void SetPoles(std::vector<Pole> poles) { m_poles = std::move(poles); }
   const std::vector<Pole>& Poles() const { return m_poles; }
   void SetWater(std::vector<Water> water) { m_water = std::move(water); }
+  void MoveWater(std::size_t object, const Matrix& place); // the number of the object in the level
   const Water* FindWater(const std::array<float, 3>& point) const; // the water at this place, or null
 
   const std::vector<CollisionMesh>& Meshes() const { return m_meshes; }

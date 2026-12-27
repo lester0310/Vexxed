@@ -235,6 +235,14 @@ LevelLinks::LevelLinks(const LinkedLevel& level, std::uint32_t seed, SavedValues
     if (from.bounce.PushesVexx())
       m_bounces.push_back({i, &from.bounce});
   }
+  for (std::size_t r = 0; r < m_regions.size(); ++r) {
+    constexpr std::uint32_t kVexx = 1 | 8;
+    const LinkedLevel::Object& object = m_level.objects[m_regions[r].object];
+    if (!object.region.Pushes() || (object.region.appliesTo & kVexx) == 0)
+      continue;
+    const LevelPath* path = object.region.path.effect != RegionSettings::Effect::None ? m_level.FindPath(object.pathId) : nullptr;
+    m_pushers.push_back({r, path ? std::optional(path->WithLengthOne()) : std::nullopt});
+  }
   FindVisits();
 }
 
@@ -366,7 +374,7 @@ void LevelLinks::Begin() {
     }
   }
   for (std::size_t i = 0; i < m_objects.size(); ++i)
-    if (const LevelPath* path = m_level.FindPath(m_level.objects[i].pathId); path && !SameName(m_level.objects[i].type->code, "CameraPath")) // see CameraShots
+    if (const LevelPath* path = m_level.FindPath(m_level.objects[i].pathId); path && m_level.objects[i].region.path.effect == RegionSettings::Effect::None && !SameName(m_level.objects[i].type->code, "CameraPath")) // see CameraShots
       StartPath(i, *path);
   const auto tell = [&](const LinkTrigger& trigger) {
     for (std::size_t i = 0; i < m_objects.size(); ++i)
@@ -597,6 +605,14 @@ bool LevelLinks::Contains(const Region& region, const Vector& point, int depth) 
       return isWithin(1) && local[0] * local[0] + local[2] * local[2] <= 0.25f;
   }
   return false;
+}
+
+RegionPush LevelLinks::PushAt(const Vector& point) const {
+  RegionPush push;
+  for (const Pusher& pusher : m_pushers)
+    if (const Region& region = m_regions[pusher.region]; !region.isPart && Contains(region, point, 0))
+      AddPush(push, m_level.objects[region.object].region, m_objects[region.object].state.place, pusher.path ? &*pusher.path : nullptr, point);
+  return push;
 }
 
 // CheckRegions: those that he left come first. A region that is hidden or removed says nothing any more.
@@ -1396,6 +1412,7 @@ void LevelLinks::MergeRegion(std::size_t source, std::size_t target, bool isHole
   if (from == m_regions.end() || to == m_regions.end() || from == to)
     return;
   (isHole ? from->removed : from->added).push_back(static_cast<std::size_t>(to - m_regions.begin()));
+  to->isPart = true;
 }
 
 // -- Channels --------------------------------------------------------------------------------------------------------------

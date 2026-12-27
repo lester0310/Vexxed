@@ -25,6 +25,7 @@
 #include "game/harm.hpp"
 #include "game/key_lock.hpp"
 #include "game/platform.hpp"
+#include "game/region_push.hpp"
 #include "game/tilting.hpp"
 #include "game/rope_bridge.hpp"
 #include "game/level_lights.hpp"
@@ -41,12 +42,6 @@
 #include <vector>
 
 namespace vexxed {
-
-// Regions are invisible parts of a level that do something to what is in them. Those with a density are water.
-struct RegionSettings {
-  float density = 0, drag = 0;
-  bool isOn = false;
-};
 
 struct LinkedLevel {
   struct HotPoint { // a place on an object, where effects can start

@@ -68,6 +68,7 @@ private:
     Water water;
     water.shape = *ShapeOf(object.type->code);
     water.place = object.place;
+    water.object = i;
     water.drag = object.region.drag;
     if (water.shape == Water::Shape::Mesh)
       water.mesh = FindMesh(object.type->model);

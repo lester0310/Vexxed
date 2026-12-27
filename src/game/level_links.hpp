@@ -237,6 +237,7 @@ public:
   void Conceal(std::size_t object, bool isHidden, Output& output); // the events "Hide" and "Unhide"
 
   const State& Get(std::size_t object) const { return m_objects[object].state; }
+  RegionPush PushAt(const Vector& point) const; // wind and currents for Vexx
   std::size_t FingerOf(std::size_t object) const { return m_objects[object].finger; } // to what it points; kNone
   std::size_t SpawnedBy(std::size_t object) const { return m_objects[object].spawned; } // the last one, or kNone
   const std::vector<std::size_t>& CarriedBy(std::size_t object) const { return m_objects[object].carried; }
@@ -326,6 +327,7 @@ private:
     bool isWatched; // it has links for those who come and go
     bool isInside = false, hasCamera = false;
     std::vector<std::size_t> added, removed; // in m_regions: parts of it, and holes in it
+    bool isPart = false; // of another one, which does everything for it
   };
 
   struct Ball {
@@ -525,6 +527,11 @@ private:
   std::vector<std::size_t> m_active;
   std::size_t m_advancing = kNone; // whose waiting events happen now
   std::vector<Region> m_regions;
+  struct Pusher {
+    std::size_t region; // in m_regions
+    std::optional<LevelPath> path;
+  };
+  std::vector<Pusher> m_pushers;
   std::vector<Visit> m_visits;
   std::vector<Ball> m_balls;
   std::vector<std::size_t> m_pickups, m_touchBalls, m_spares, m_atCamera;

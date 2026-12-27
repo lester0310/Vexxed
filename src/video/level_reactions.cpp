@@ -334,6 +334,7 @@ void LevelReactions::Move(std::size_t object) {
     solid.hasMoved = true;
     m_scene.solids.Move(solid.solid, place);
   }
+  m_scene.solids.MoveWater(object, m_links.Get(object).place);
   for (Effect& effect : m_effects)
     effect.isMoving = effect.isMoving || (effect.start.target == object && effect.start.MustMove());
 }

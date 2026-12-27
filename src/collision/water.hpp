@@ -7,6 +7,7 @@
 #include "files/matrix.hpp"
 #include "files/vector.hpp"
 
+#include <cstddef>
 #include <memory>
 #include <vector>
 
@@ -20,9 +21,11 @@ struct Water {
   Matrix place = kNoChange; // from the shape to the level
   std::shared_ptr<const CollisionMesh> mesh;
   float drag = 0; // how much it slows him down; usually 1 or 2
+  std::size_t object = 0; // of the level, whose place it has
   std::vector<Water> added, removed; // other shapes that belong to it, and those where it has holes
 
   bool Contains(const Vector& point) const;
+  void Move(std::size_t object, const Matrix& place); // it, or the parts of it that belong to this object
 };
 
 } // namespace vexxed

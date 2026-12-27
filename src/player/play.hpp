@@ -7,6 +7,7 @@
 #include "video/follow_camera.hpp"
 
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <utility>
 #include <vector>
@@ -62,6 +63,7 @@ public:
   void Carry(const Matrix& change);
   bool Shove(const SolidWorld& world, const Vector& way); // Vexx::Shove
   void EndShove() { m_vexx.EndShove(); }
+  void SetPushes(std::function<RegionPush(const Vector&)> at) { m_pushAt = std::move(at); } // wind and currents, for all steps from now on
 
   // The camera of a scene looks in this direction, measured like Vexx::yaw. While it is there, the stick follows what the player sees.
   void SetSceneYaw(const std::optional<float>& yaw) { m_sceneYaw = yaw; }
@@ -109,6 +111,7 @@ private:
   float m_startYaw, m_lowest;
   Vexx m_vexx;
   FollowCamera m_camera;
+  std::function<RegionPush(const Vector&)> m_pushAt;
   std::optional<Vector> m_focus;
   std::optional<float> m_sceneYaw;
   std::vector<Change> m_changes, m_changesBetween; // the second ones: not in an Update

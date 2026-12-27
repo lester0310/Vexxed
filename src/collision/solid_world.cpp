@@ -352,6 +352,11 @@ void SolidWorld::FindBox(Object& object) const {
   }
 }
 
+void SolidWorld::MoveWater(std::size_t object, const Matrix& place) {
+  for (Water& water : m_water)
+    water.Move(object, place);
+}
+
 const Water* SolidWorld::FindWater(const Vector& point) const {
   const auto found = std::find_if(m_water.begin(), m_water.end(), [&](const Water& water) { return water.Contains(point); });
   return found != m_water.end() ? &*found : nullptr;

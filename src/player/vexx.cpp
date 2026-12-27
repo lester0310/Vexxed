@@ -777,6 +777,32 @@ void Vexx::Slide(const VexxSettings& settings) {
 
 // ----- One step -----
 
+Vector Vexx::Way() const { return velocity * kStep + m_drift; }
+
+// CRegion::ApplyTo, and UpdateBasicPhysics in Actor.cpp
+void Vexx::FollowPush(const VexxSettings& settings, const SolidWorld& world) {
+  if (m_regionPush.IsNothing())
+    return;
+  m_sincePush = 0;
+  const float weight = IsSwimming() ? 0 : Weight(settings, world), before = velocity[1];
+  const Vector gained = (m_regionPush.force + m_regionPush.dragForce * settings.waterArea) * (kStep / settings.mass);
+  m_drift = m_regionPush.movement * kStep;
+  if (m_regionPush.speed)
+    velocity = *m_regionPush.speed - Vector{0, weight, 0};
+  velocity = velocity + gained;
+  if (!onGround)
+    return;
+  // It must be stronger than his weight, and than what keeps him on the ground.
+  constexpr float kStanding = 0.01f, kSticks = 0.1f;
+  const float up = (m_regionPush.speed ? (*m_regionPush.speed)[1] : 0) + gained[1] - weight;
+  if (!IsSuffering() && up * kStep + m_drift[1] > (up <= kStanding ? kSticks : 0)) {
+    StartInAir(Action::Fall, up);
+  } else {
+    velocity[1] = before;
+    m_drift[1] = 0;
+  }
+}
+
 void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const VexxControls& controls, float cameraYaw) {
   constexpr float kFastSpeed = 3;                 // above it he needs a moment to stop
   constexpr float kTurnAround = 135 * kRadians;
@@ -786,6 +812,8 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
   const float turnStep = settings.turnSpeed * kRadians * kStep;
   // While he leaps along a wall, the stick is as he sees the wall, and not as the camera does.
   ReadStick(settings, controls, action == Action::ClimbLeap ? yaw : cameraYaw);
+  m_drift = {};
+  m_sincePush += kStep;
   m_actionTime += kStep;
   m_sinceLanding += kStep;
   m_grabDelay = std::max(m_grabDelay - kStep, 0.0f);
@@ -817,11 +845,13 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
     const Vector before = position;
     m_wall.reset();
     Suffer(settings);
+    if (!IsDying() && action != Action::Dangle)
+      FollowPush(settings, world);
     if (onGround && action != Action::KnockedBack && action != Action::Burn && action != Action::FallToDeath) {
       velocity[1] = 0;
-      MoveOnGround(world, velocity * kStep);
+      MoveOnGround(world, Way());
     } else {
-      MoveInAir(world, velocity * kStep);
+      MoveInAir(world, Way());
       if (onGround)
         velocity[1] = 0;
       if (onGround && action == Action::KnockedBack)
@@ -1029,12 +1059,16 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
     break;
   }
 
+  const bool holdsOn = IsHanging() || IsOnWall() || IsOnBar() || IsOnPole() || action == Action::WallGrab || action == Action::PullUp;
+  if (!holdsOn)
+    FollowPush(settings, world);
+
   // What holds on to something has already moved.
   const Vector before = position;
   m_wall.reset();
   if (IsGliding()) {
     const Vector flight = velocity;
-    MoveInAir(world, velocity * kStep);
+    MoveInAir(world, Way());
     if (onGround) {
       LosePower();
     } else if (m_wall && !GrabToClimb(world, *m_wall) && Dot(Forward(), m_wall->normal) <= 0) { // HandleWallCollision
@@ -1047,10 +1081,10 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
     }
   } else if (IsJumping() || IsFalling()) {
     const float upSpeed = velocity[1];
-    MoveInAir(world, velocity * kStep);
+    MoveInAir(world, Way());
     // Stuck between steep surfaces: the game lets him stand there.
     constexpr float kStuckTime = 0.5f;
-    if (IsFalling() && !onGround && m_actionTime >= kStuckTime && position[1] - before[1] >= -0.001f * kStep) {
+    if (IsFalling() && !onGround && m_sincePush >= kStuckTime && m_actionTime >= kStuckTime && position[1] - before[1] >= -0.001f * kStep) {
       onGround = m_isStuck = true;
       m_ground = {0, 1, 0};
       m_isSlippery = false;
@@ -1062,22 +1096,22 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
     else
       TryToGrab(settings, world, before, upSpeed);
   } else if (action == Action::BurstLeap) {
-    MoveInAir(world, velocity * kStep);
+    MoveInAir(world, Way());
     if (onGround)
       Land(settings);
   } else if (action == Action::ClimbSlide || (action == Action::Ignite && !onGround)) {
-    MoveInAir(world, velocity * kStep);
+    MoveInAir(world, Way());
   } else if (IsAttackingInAir()) {
     // While he bends his knees for the uppercut, he stays where he stands.
     if (action != Action::Uppercut || velocity[1] > 0 || !onGround)
-      MoveInAir(world, velocity * kStep);
+      MoveInAir(world, Way());
     // The kick goes on to its end, also on the ground.
     if (onGround && action != Action::FlareKick && action != Action::ThrowFireInAir && action != Action::Uppercut)
       Land(settings);
-  } else if (action != Action::WallGrab && action != Action::PullUp && !IsHanging() && !IsOnWall() && !IsOnBar() && !IsOnPole()) {
+  } else if (!holdsOn) {
     if (Length(velocity) > 0.001f)
       m_isStuck = false;
-    MoveOnGround(world, velocity * kStep);
+    MoveOnGround(world, Way());
     // Where only a part of his feet has something below it, he slips off.
     constexpr float kSlip = 0.02f, kHold = 0.025f;
     if (onGround && (action == Action::Idle || action == Action::Crouch) && Length(m_edge) * kRadius > kHold) {

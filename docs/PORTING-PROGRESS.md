@@ -24,13 +24,13 @@ with the running game yet.
 
 | Part | Original code | ✅ | 🟡 | ⬜ | ➖ |
 |---|---:|---:|---:|---:|---:|
-| [Vexx](#1-vexx) | 250 KB | 9 | 8 | 6 |  |
+| [Vexx](#1-vexx) | 250 KB | 10 | 7 | 6 |  |
 | [Cameras](#2-cameras) | 65 KB | 5 | 3 | 1 |  |
 | [Enemies](#3-enemies) | 175 KB | 9 | 4 |  | 1 |
 | [Bosses](#4-bosses) | 65 KB |  | 4 | 2 |  |
 | [Links: what reacts to what](#5-links-what-reacts-to-what) | 140 KB |  | 4 |  |  |
 | [Levels, objects and machines](#6-levels-objects-and-machines) | 325 KB | 4 | 11 | 2 |  |
-| [Collision](#7-collision) | 75 KB | 1 | 3 |  |  |
+| [Collision](#7-collision) | 75 KB | 2 | 2 |  |  |
 | [Animation and faces](#8-animation-and-faces) | 135 KB | 3 |  | 1 |  |
 | [Particles and trails](#9-particles-and-trails) | 170 KB | 1 | 2 | 1 |  |
 | [Drawing](#10-drawing) | 220 KB | 3 | 5 | 1 |  |
@@ -40,7 +40,7 @@ with the running game yet.
 | [Movies](#14-movies) | 20 KB | 1 |  |  |  |
 | [Reading the game's files](#15-reading-the-games-files) | 30 KB | 1 |  | 1 | 1 |
 | [Replaced, not ported](#16-replaced-not-ported) | 440 KB |  |  |  | 3 |
-| **Together** | | **41** | **54** | **16** | **6** |
+| **Together** | | **43** | **52** | **16** | **6** |
 
 "Original code" is the size of the compiled code, to show how heavy a part is. It is an estimate: about 210 KB of it belongs to functions
 without a clear name, which were counted with their neighbours. It is **not** a percentage of what is done, because the port is written
@@ -48,14 +48,14 @@ anew and does not follow the original function by function.
 
 ## The largest gaps
 
-These keep Vexx from hearts. [The 81 hearts](notes/hearts.md) says which: 6 cannot be reached, 2 very likely not, and 6 must be tried.
+These keep Vexx from hearts. [The 81 hearts](notes/hearts.md) says which: 6 cannot be reached, 2 very likely not, and 2 must be tried.
 
 1. ~~Levels that open on top of another~~: done on 2026-12-26.
 2. **Objects that notice and move each other:** regions notice other objects, the football rolls into its goal, and what flies tells what it hits. Missing: the fish that chase Vexx, the ball of Breakout, and objects that push each other.
 3. **Lifting, carrying, throwing and pushing.**
 4. **Vexx at a machine:** the cannon of the ship and the stick of the Breakout game.
 5. **Two bosses:** the first Sumo in `ac1`, and the Mummy.
-6. **Water that rises, wind, steam and currents, poles that move,** and the plates of the lighthouse.
+6. **Poles that move,** and the plates of the lighthouse. Wind, updrafts, currents and rising water work for Vexx, but do not push creatures and loose objects.
 
 These are noticed everywhere:
 
@@ -78,7 +78,7 @@ These are noticed everywhere:
 | Ledges | 🟡 | The attack button does not let go |
 | Climbing walls, nets and bars | 🟡 | The attack button does not let go |
 | Poles | 🟡 | Poles that move, hide or are switched: he finds them where they were at first (14 have a path); the attack button climbs from the top down to the side |
-| Swimming, diving, air, leap to the shore | 🟡 | Currents that push him |
+| Swimming, diving, air, leap to the shore | ✅ | |
 | Slashes, smash, uppercut, kick, dive, ground blast, stabs | 🟡 | Uppercut while running (its numbers are in `PlayerParms.cpp`). Claws that hit a wall or a guard push him back. A blow stays for a moment |
 | Fire of the claws | ✅ | |
 | Damage, flinching, being thrown, fire, dying, lives | 🟡 | Own animations for lava, quicksand and being pressed |
@@ -187,7 +187,7 @@ every setting yet, see [links](notes/links.md).
 |---|---|---|
 | Objects, types and what they stand on | ✅ | |
 | Going from level to level, saved values | 🟡 | A level always starts anew; the original can keep it in memory as it was, also below one that opens on top of it. The ways through the towers and the Escher cubes were not tried |
-| Regions: box, ball, cylinder | 🟡 | Wind, steam, currents: 190 regions in 22 levels push nobody. They do not hurt creatures |
+| Regions: box, ball, cylinder | 🟡 | Wind, updrafts and currents push Vexx (192 regions in 22 levels), but not creatures and loose objects. Regions do not hurt creatures |
 | Loose objects: speed, bouncing, rolling | 🟡 | The football, cannon balls, boulders and pieces move. Missing: the ball of the Breakout game, the fish of `fish_pond`, and objects that push each other |
 | `ComplexRegion` | 🟡 | 3 objects. Its real shape counts only for water |
 | Paths | 🟡 | Sliding along a path (`SlidesOnPath`) |
@@ -214,7 +214,7 @@ Notes: [links](notes/links.md), [hub](notes/hub.md), [scenes](notes/scenes.md)
 | Hit test with models | ✅ | Compared with the original code: same results |
 | Objects whose shape is a ball, box or cylinder and not a model | 🟡 | Only pickups, targets, creatures and regions have one. Not checked which solid objects need it |
 | Levels with moving objects | 🟡 | Objects that only links move go through walls, such as schools of fish |
-| Water regions | 🟡 | Water that moves: it rises in `waterhead_interior`, the only place |
+| Water regions | ✅ | Its water rises in `waterhead_interior`, the only place where water moves |
 
 ## 8. Animation and faces
 
@@ -351,6 +351,7 @@ Found by playing the port.
 | 2026-12-26 | The seesaw in Timberdale, and other platforms, did not move under the weight of Vexx | ✔ Seesaws, tipping stones, gondolas and rolling logs, see [links](notes/links.md) |
 | 2026-12-26 | No boulders fell down the two climbing walls in Timberdale | ✔ |
 | 2026-12-26 | Other things that events should make were missing: balls of fire and ice that follow Vexx, cannon balls of the ghost ship, asteroids, pieces of boulders and windows, rain, snow and sand before the camera | ✔ Some are still missing, see [links](notes/links.md) |
+| 2026-12-26 | Wind, updrafts and currents pushed nobody, and the water of `waterhead_interior` did not rise | ✔ For Vexx, see [links](notes/links.md) |
 
 ## How to keep this up to date
 

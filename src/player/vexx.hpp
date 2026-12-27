@@ -7,6 +7,7 @@
 #pragma once
 
 #include "game/harm.hpp"
+#include "game/region_push.hpp"
 #include "collision/solid_world.hpp"
 #include "files/vector.hpp"
 #include "player/ledge_hands.hpp"
@@ -148,6 +149,7 @@ public:
   // Something has moved against him, and takes him along. Returns true if he cannot get out of its way.
   bool Shove(const SolidWorld& world, const Vector& way);
   void EndShove() { m_shove = {}; }
+  void SetPush(const RegionPush& push) { m_regionPush = push; } // wind and currents at his place, for the next Step
   // What carries him has moved like this, so his hands are somewhere else. Play::Carry moves the rest of him.
   void CarryHands(const Matrix& change);
   // He holds on to a wall that he can climb, or leaps along it.
@@ -208,6 +210,8 @@ private:
   Action CrouchedJump() const;
   void Land(const VexxSettings& settings);
   void Slide(const VexxSettings& settings);
+  void FollowPush(const VexxSettings& settings, const SolidWorld& world);
+  Vector Way() const; // of this step
   void ControlInAir(const VexxSettings& settings);
   void TurnInWallJump(const VexxSettings& settings, const SolidWorld& world);
   bool TryToGrab(const VexxSettings& settings, const SolidWorld& world, const Vector& before, float upSpeed);
@@ -412,6 +416,9 @@ private:
   float m_glideSpeed = 0;       // forward
   Vector m_push{};              // speed, for the time m_pushTime
   float m_pushTime = 0;
+  RegionPush m_regionPush;
+  float m_sincePush = 1000; // seconds
+  Vector m_drift{}; // how far a region moves him in this step, without changing his speed
   Vector m_shove{}; // the way that he has not gone yet, see Shove
   float m_lockedFor = 0; // seconds in which he cannot steer in the air
   bool m_isBounce = false;      // his jump began on the head of a creature

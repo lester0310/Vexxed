@@ -8,7 +8,7 @@ Checked on 2026-12-26 by reading the original's code, the port's code and the li
 | ✅ | Taken in the port, from its start to its end | 1 |
 | ⛔ | Cannot be reached: something that it needs is missing | 6 |
 | 🔶 | Very likely cannot be reached: the way needs something that is missing, but nobody looked for a way around it | 2 |
-| ❓ | Must be tried: something on the way is missing, and there may be another way | 6 |
+| ❓ | Must be tried: something on the way is missing, and there may be another way | 2 |
 | ⬜ | Nothing known is missing, but nobody has taken it in the port yet, or it was not written down | the others |
 
 The doors of the hub need 1, 2, 5, 11, 18, 26, 34, 42 and 50 hearts, and the ending needs 60. So the ending does not need all of them, but nobody has
@@ -62,13 +62,13 @@ tried it with 60.
 | Heart | Name in the files | Level | | What is missing, or known |
 |---:|---|---|---|---|
 | 29 | Breakout | `castle_interior` | ⛔ | A ball that moves by itself; objects that notice each other; Vexx at the stick |
-| 30 | Piano | `piano_interior` | ❓ | An updraft leads up there. No other way is known |
+| 30 | Piano | `piano_interior` | ⬜ | The updraft works and carries him to height 39. The heart is at height 70; the rest of the way was not tried |
 | 31 | Clock Tower | `castle_interior` | ⬜ |  |
 | 32 | Down The Drain | `world3_ext` | ⬜ |  |
 | 33 | Inside the Box | `castle_interior` | ⬜ |  |
 | 34 | Aquarium Tower minigame | `w1_minigame_tosseasy` | ⬜ | A script won the game |
 | 35 | Sundial World 3 | `sundialworld` | ❓ | Its poles move, but Vexx grabs them where they were at first |
-| 36 | Souljars Chandelier | `castle_interior` | ❓ | The jars hang high; an updraft may be the way |
+| 36 | Souljars Chandelier | `castle_interior` | ⬜ | The jars hang high. The updrafts work now; the way was not tried |
 | 37 | 100 shards |  | ⬜ |  |
 
 ## World 5
@@ -105,7 +105,7 @@ tried it with 60.
 | Heart | Name in the files | Level | | What is missing, or known |
 |---:|---|---|---|---|
 | 57 | Mech Head | `world3_ext` | ⬜ |  |
-| 58 | Water Head | `waterhead_interior` | ❓ | The water does not rise. The swimming ring may still carry him up |
+| 58 | Water Head | `waterhead_interior` | ⬜ | The water rises when he steps on the button of the nose. The other two buttons were not tried |
 | 59 | Rings into the Lantern | `shaft` | ⬜ |  |
 | 60 | Black and White statues | `pyramid_below` | ⬜ |  |
 | 61 | Sundial World 5 | the sundial of world 5 | ⬜ |  |
@@ -123,7 +123,7 @@ tried it with 60.
 | 68 | Catacombs |  | ⬜ |  |
 | 69 | Floating Platforms | `world6` | ⬜ |  |
 | 70 | Labyrinth | `labyrinth_maze` | ⬜ |  |
-| 71 | Flight Under the Island | `world6` | ❓ | The upward winds are missing |
+| 71 | Flight Under the Island | `world6` | ⬜ | The upward winds work. The flight was not tried |
 | 72 | Ship Cannons and Souljars | `world6` | 🔶 | Vexx at the cannon; objects that notice each other: its balls against ice walls |
 | 73 | 100 shards |  | ⬜ |  |
 

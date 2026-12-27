@@ -312,7 +312,50 @@ static void TestCameraAtSurface() {
   CHECK(camera.eye[1] > 0.3f && camera.eye[1] <= 1.5f);
 }
 
+static void TestMovingWater() {
+  SolidWorld world = Pool(10, true);
+  Water water;
+  water.object = 7;
+  water.added.push_back({});
+  water.added[0].object = 8;
+  world.SetWater({water});
+  CHECK(world.FindWater({0, 0.4f, 0}) && !world.FindWater({0, 5, 0}));
+  world.MoveWater(8, PlaceObject({0, 5, 0}, {}, {1, 1, 1})); // only its part
+  CHECK(world.FindWater({0, 0.4f, 0}) && world.FindWater({0, 5, 0}));
+  world.MoveWater(7, PlaceObject({0, 9, 0}, {}, {1, 1, 1}));
+  CHECK(!world.FindWater({0, 0.4f, 0}) && world.FindWater({0, 9, 0}));
+
+  // The surface takes him along.
+  Try t(Pool(10, true), {0, -3, 0});
+  t.Rise();
+  CHECK(t.IsAtSurface());
+  const float before = t.vexx.position[1];
+  for (int i = 1; i <= 60; ++i) {
+    t.world.MoveWater(0, PlaceObject({0, -10 + i * 0.05f, 0}, {}, {40, 20, 40}));
+    t.Run(Vexx::kStep, {});
+  }
+  CHECK(t.IsAtSurface() && Near(t.vexx.position[1] - before, 3, 0.1f));
+}
+
+static void TestCurrent() {
+  RegionPush current;
+  current.movement = {-2, 0, 0};
+  Try under(Pool(10, true), {0, -5, 0}), above(Pool(10, true), {0, -3, 0});
+  above.Rise();
+  above.vexx.velocity = {};
+  const float start = above.vexx.position[0], height = above.vexx.position[1];
+  for (Try* t : {&under, &above})
+    for (int i = 0; i < 60; ++i) {
+      t->vexx.SetPush(current);
+      t->Run(Vexx::kStep, {});
+    }
+  CHECK(Near(under.vexx.position[0], -2, 0.1f));
+  CHECK(above.IsAtSurface() && Near(above.vexx.position[0] - start, -2, 0.1f) && Near(above.vexx.position[1], height, 0.1f));
+}
+
 int main() {
+  TestMovingWater();
+  TestCurrent();
   TestShapes();
   TestStaying();
   TestLastLife();

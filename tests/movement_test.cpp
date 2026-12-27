@@ -1541,7 +1541,47 @@ static void TestHeld() {
   CHECK(play.TimeScale() == 1 && play.Get().position != before);
 }
 
+// Wind and currents
+static void TestPushes() {
+  RegionPush wind;
+  wind.movement = {2, 0, 0};
+  Try drift(Flat(), {});
+  drift.Run(1, kStand, [&] { drift.vexx.SetPush(wind); });
+  CHECK(drift.vexx.onGround && Near(drift.vexx.position[0], 2, 0.1f) && Near(Length(drift.vexx.velocity), 0));
+
+  RegionPush weak;
+  weak.force = {0, 300, 0}; // less than his weight
+  Try stays(Flat(), {});
+  stays.Run(1, kStand, [&] { stays.vexx.SetPush(weak); });
+  CHECK(stays.vexx.onGround && Near(stays.Feet(), 0) && Near(stays.vexx.velocity[1], 0));
+
+  RegionPush updraft;
+  updraft.force = {0, 1500, 0};
+  Try rises(Flat(), {});
+  rises.Run(1, kStand, [&] { rises.vexx.SetPush(updraft); });
+  CHECK(!rises.vexx.onGround && rises.Feet() > 10 && rises.vexx.velocity[1] > 20);
+  rises.vexx.SetPush({});
+  rises.Run(5, kStand);
+  CHECK(rises.vexx.onGround && Near(rises.Feet(), 0));
+
+  RegionPush vent;
+  vent.speed = Vector{0, 25, 0};
+  Try blown(Flat(), {});
+  blown.Run(1, kStand, [&] { blown.vexx.SetPush(vent); });
+  CHECK(Near(blown.Feet(), 24.5f, 1)); // always as fast, whatever he weighs
+
+  // Between the wind and a wall he is not stuck.
+  Builder level;
+  level.Floor(-100, 100, -100, 100, 0, 0);
+  level.Box(5, 6, -100, 100, 0, 50);
+  wind.movement = {10, 0, 0};
+  Try wall(level.Build(), {});
+  wall.Run(2, kStand, [&] { wall.vexx.SetPush(wind); });
+  CHECK(wall.vexx.onGround && wall.vexx.position[0] > 3 && wall.vexx.position[0] < 5);
+}
+
 int main() {
+  TestPushes();
   TestHeld();
   TestHanging();
   TestCarry();

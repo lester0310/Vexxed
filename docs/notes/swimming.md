@@ -50,10 +50,12 @@ six health he drowns after 63 s. The display shows the air as a bubble, see [hud
 
 His splashes, bubbles and sounds start by themselves with the modes and animations, see [attacks.md](attacks.md).
 
+**Currents and rising water:** regions with a current move him, see [links](links.md). The rivers #2193, #2195, #2196, #2243 and #2244 of
+`world3_ext` have a current in the files but no path for it, so they push nobody, in the original either. Water takes the place of its
+object (`SolidWorld::MoveWater`). Only that of `waterhead_interior` ever moves: its buttons make it rise. No link turns water on or off.
+
 ## 3. What is missing or uncertain
 
-- **Currents.** Some regions push him along a path, such as the rivers in `world3_ext`. The port's water stands still.
-- **Water that links turn on or off** while he plays. The port takes it as it is at the start.
 - **The swim suit** (216-219) and its leap out of the water (70).
 - **A kick** out of the leap to the shore.
 - **Swimming down looks odd:** the animation bends his back by about 100 degrees, and the body leans up to 80 degrees more.

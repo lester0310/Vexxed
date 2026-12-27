@@ -38,6 +38,14 @@ bool IsInMesh(const CollisionMesh& mesh, const Vector& point) {
 
 } // namespace
 
+void Water::Move(std::size_t moved, const Matrix& to) {
+  if (object == moved)
+    place = to;
+  for (auto* parts : {&added, &removed})
+    for (Water& part : *parts)
+      part.Move(moved, to);
+}
+
 bool Water::Contains(const Vector& point) const {
   const auto has = [&](const Water& other) { return other.Contains(point); };
   if (std::any_of(removed.begin(), removed.end(), has))

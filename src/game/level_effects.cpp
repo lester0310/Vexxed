@@ -82,6 +82,35 @@ void Apply(const TextPart& settings, RegionSettings& region) {
   region.density = Real(ReadNumber(settings, "density", region.density));
   region.drag = Real(ReadNumber(settings, "drag", region.drag));
   region.isOn = ReadNumber(settings, "turnon", region.isOn ? 1 : 0) != 0;
+  region.appliesTo = static_cast<std::uint32_t>(std::clamp(ReadNumber(settings, "r_at", region.appliesTo), 0.0, 4294967295.0));
+  // CRegion::MemberProperties in Region.cpp
+  const auto effect = [&](const std::string& name, RegionSettings::Effect& out) {
+    out = static_cast<RegionSettings::Effect>(std::clamp(static_cast<int>(Real(ReadNumber(settings, (name + "effect").c_str(), static_cast<int>(out)))), 0, 4));
+  };
+  const auto number = [&](const std::string& name, float& out) { out = Real(ReadNumber(settings, name.c_str(), out)); };
+  const auto axes = [&](const std::string& name, std::array<float, 3>& out) {
+    for (std::size_t i = 0; i < 3; ++i)
+      number(name + "xyz"[i], out[i]);
+  };
+  const auto field = [&](const std::string& name, RegionSettings::Field& out) {
+    effect(name, out.effect);
+    out.isRelative = ReadNumber(settings, (name + "isrelative").c_str(), out.isRelative ? 1 : 0) != 0;
+    axes(name + "field", out.strength);
+    axes(name + "ramp", out.ramp);
+  };
+  field("linear", region.linear);
+  field("axial", region.axial);
+  field("planar", region.planar);
+  field("circular", region.circular);
+  effect("point", region.point.effect);
+  number("pointfield", region.point.strength);
+  number("pointramp", region.point.ramp);
+  effect("path", region.path.effect);
+  number("pathfield", region.path.strength);
+  number("pathramp", region.path.ramp);
+  number("pathinfield", region.path.inward);
+  number("pathinramp", region.path.inwardRamp);
+  region.path.isFlat = ReadNumber(settings, "pathinish", region.path.isFlat ? 1 : 0) != 0;
 }
 
 void Apply(const TextPart& settings, SensorSettings& sensor) {
@@ -436,7 +465,7 @@ private:
     if ((object.light = type->light))
       if (const TextPart* settings = part.Find("actor_variables"))
         object.light->Apply(*settings);
-    object.pathId = path.Id();
+    object.pathId = path.Id(); // CRegion::SetupPath: for a current, this is its way, and it stays where it is
     object.heldFor = path.heldFor;
     object.showsEffects = showing.ShowsEffects();
     object.hiddenFor = showing.hiddenFor;

@@ -281,6 +281,7 @@ void Play::Update(const VexxSettings& settings, const SolidWorld& world, const V
     const Vector place = m_vexx.position;
     if (m_stays && m_vexx.IsUnderWater()) // links ask for the mode "underwater_idle" then
       now = {};
+    m_vexx.SetPush(m_pushAt ? m_pushAt(m_vexx.position) : RegionPush{});
     m_vexx.Step(settings, world, now, SteeringYaw());
     if (m_stays && !m_vexx.IsDying()) {
       m_vexx.position = place;

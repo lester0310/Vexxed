@@ -357,6 +357,18 @@ kicks, and 128 is the ground blast. Each attack counts once for each object. Sha
 A blow that rests, like the ground blast, hits everything that its ball reaches, from any side (`CPlayerAttack::ApplyPlayerAttack`); the port has
 `SolidWorld::Overlaps` for it. Before, it found no object at all, and the crystals around the jars in the six Escher rooms did not break.
 
+**Regions that push** (`CRegion::ApplyTo`, in the port `src/game/region_push.*`): 192 regions in 22 levels. Each has up to six fields: straight on
+(`linear`), towards its middle (`point`), towards an axis (`axial`) or the plane across it (`planar`), around an axis (`circular`), and along a path
+(`path`). The number of a field says what it does: 1 a force of 100 newtons for each unit, 2 the same times the drag, 3 a movement in metres a second
+that does not change his speed, 4 his whole speed. `ramp` makes it stronger with the distance. A field that is relative follows the axes of the region.
+
+- The original does not turn the results of `point` and `axial` back into the axes of the level. The port does the same.
+- A region with a current keeps its place; its path is only the way of the current. A region that was merged into another does nothing itself.
+- He leaves the ground only if the push is stronger than his weight. While he holds on to something, nothing pushes him.
+- Fields can also change the gravity, but no level uses that, so the port leaves it out. Creatures and loose objects are not pushed yet.
+- Tried: the updrafts of `piano_interior`, `castle_interior` and `world6`, the wind of `world6` and `windmill_inside`, the currents of `ac1`, `ac3`,
+  `h2o_sculpture`, `pyramid_below` and `inside_volcano`, and the edge of `dragonsreach` that pushes him back. Not compared with a running original.
+
 **Regions and other objects:** `Entered` and `Exited` can ask for an object by its name (`N`), its type (`S`) or its kinds (`Types`). The port watches only the
 objects that a link asks for (`LevelLinks::FindVisits`), and tests the place of the object, as `CActor::CheckRegions` does. Causes that ask for nobody hear only Vexx and the camera.
 

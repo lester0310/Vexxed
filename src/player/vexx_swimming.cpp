@@ -77,7 +77,8 @@ void Vexx::MoveInWater(const VexxSettings& settings, const SolidWorld& world, co
   const Water* const water = world.FindWater(position);
   const float slower = water ? settings.waterArea * water->drag * 10 * Length(velocity) / settings.mass * kStep : 0;
   velocity = velocity * (1 - std::min(slower, 1.0f)) + force * (kStep / settings.mass);
-  MoveInAir(world, velocity * kStep);
+  FollowPush(settings, world);
+  MoveInAir(world, Way());
 }
 
 // GoFromSwimmingToStanding in player_swim_drift.cpp: where the ground is so high that he can stand out of the water.
@@ -153,7 +154,7 @@ void Vexx::SwimAtSurface(const VexxSettings& settings, const SolidWorld& world, 
   // EnsureMinimumDistanceBelowWaterSurface in player_carry_walk.cpp: not while he touches the shore, so that he can get
   // higher there.
   constexpr float kFree = 0.0001f;
-  if (Length(position - start - velocity * kStep) < kFree && !m_wall) {
+  if (Length(position - start - Way()) < kFree && !m_wall) {
     if (const auto surface = FindSurface(world, position, kRange)) {
       const Vector way = {0, *surface - kFloatDepth - position[1], 0};
       if (!FindBodyHit(world, position, way))

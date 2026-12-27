@@ -129,6 +129,31 @@ static void TestRegions() {
   CHECK(isInside(5, {69.5f, 0, 0}) && isInside(5, {80, 0, 0}) && !isInside(5, {70.5f, 0, 0})); // with a part and a hole
 }
 
+static void TestPushingRegions() {
+  Scene scene;
+  scene.Add({});
+  const auto wind = [&](Parts links, float x, float speed) -> LinkedLevel::Object& {
+    LinkedLevel::Object& object = scene.Add(std::move(links), "BoxRegion");
+    object.position = {x, 0, 0};
+    object.place = PlaceObject(object.position, {}, {2, 2, 2});
+    object.region.linear.effect = RegionSettings::Effect::Movement;
+    object.region.linear.strength = {speed, 0, 0};
+    return object;
+  };
+  wind({LinkOf(Cause("Setup"), {Event("MergeRegion", {Value("targetid", 3), Value("type", 0)}),
+                                       Event("MergeRegion", {Value("targetid", 7), Value("type", 1)})})}, 10, 1);
+  wind({}, 20, 5); // a part of the first
+  wind({}, 30, 7);
+  wind({}, 30.5f, 2);
+  wind({}, 40, 3).region.appliesTo = 32; // not for Vexx
+  wind({}, 10.8f, 4); // a hole in the first
+  scene.Step(1 / 60.0f, 2);
+  const auto at = [&](float x) { return scene.links->PushAt({x, 0, 0}).movement[0]; };
+  CHECK(at(0) == 0 && at(9.5f) == 1 && at(40) == 0);
+  CHECK(at(20) == 1 && at(10.5f) == 0); // the first does it there too, and the part nothing itself
+  CHECK(at(29.2f) == 7 && at(30) == 9);  // two at once
+}
+
 static void TestHiddenRegion() {
   Scene scene;
   scene.Add({LinkOf(Cause("Entered"), {Sound(), Event("Hide", {Value("t", 0.5)})})}, "BoxRegion");
@@ -556,6 +581,7 @@ int main() {
   TestSetupAndNames();
   TestRegions();
   TestHiddenRegion();
+  TestPushingRegions();
   TestRegionThatIsOff();
   TestCameraInRegion();
   TestShowingVexx();
