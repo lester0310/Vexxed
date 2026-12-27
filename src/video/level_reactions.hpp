@@ -142,6 +142,8 @@ public:
   void MoveCreature(std::size_t object, const Vector& position, const Vector& degrees, float height, bool isHiding) {
     m_links.MoveCreature(object, position, degrees, height, isHiding, *this);
   }
+  // Creatures that stand on something. `ground` is here the number in the solid world.
+  void SetRiders(std::vector<LevelLinks::Rider> riders);
   // The body of a creature is here now. What it has begun to touch hears of it.
   void TouchByCreature(std::size_t creature, const Vector& middle, float radius);
   void SetCreatureMode(std::size_t object, std::string_view mode) { m_links.SetCreatureMode(object, mode, *this); }

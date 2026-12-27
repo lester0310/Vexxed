@@ -166,6 +166,22 @@ struct Scene {
   const LevelLinks::State& Get() const { return links->Get(1); }
 };
 
+// A creature weighs a platform down as he does, and both together do it more.
+static void TestRiders() {
+  const auto depth = [](bool isVexx, bool isCreature) {
+    Scene scene({Value("sagtype", 1), Value("maxsag", 1), Value("sagtime", 1), Value("sagmass", 100), Value("sagrt", 0.5), Value("sagrd", 0.2)});
+    auto type = std::make_shared<LinkedLevel::Type>(*scene.level.objects[0].type);
+    type->mass = 50;
+    scene.level.objects[0].type = type;
+    scene.links = std::make_unique<LevelLinks>(scene.level);
+    if (isCreature)
+      scene.links->SetRiders({{0, 1, {0, 1, 0}}});
+    scene.Step(isVexx, 40);
+    return -scene.Get().position[1];
+  };
+  CHECK(Near(depth(false, false), 0) && Near(depth(true, false), 0.25f) && Near(depth(false, true), 0.5f) && Near(depth(true, true), 0.75f));
+}
+
 // A seesaw goes down on the side where he stands, whichever way it looks.
 static void TestSeesaw() {
   Scene scene({});
@@ -382,7 +398,7 @@ static void TestRopeBridge() {
     bridge.Join({static_cast<std::size_t>(10 + order), order, order % 4 == 0 ? 0.0f : -1.0f, -1, {0, 5, -3.0f * static_cast<float>(order)}});
   const auto wait = [&](std::size_t ground) {
     for (int i = 0; i < 1200; ++i)
-      bridge.Update(1 / 60.0f, ground);
+      bridge.Update(1 / 60.0f, {&ground, 1});
   };
   const auto height = [&](std::size_t plank) { return bridge.Planks()[plank].position[1]; };
   wait(99);
@@ -565,6 +581,7 @@ int main() {
   TestRopeBridge();
   TestSettings();
   TestSinking();
+  TestRiders();
   TestTilter();
   TestSeesaw();
   TestBouncer();

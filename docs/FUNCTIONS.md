@@ -45,14 +45,14 @@ read a second time, and all were right. That is a small sample, so expect some w
 | [Links: what reacts to what](progress/functions/links.tsv) | 488 | 22 | 4 |  | 180 |
 | [Collision](progress/functions/collision.tsv) | 59 | 7 |  |  | 107 |
 | [Animation and faces](progress/functions/animation.tsv) | 43 | 3 |  | 1 | 66 |
-| [Particles and trails](progress/functions/particles.tsv) | 439 | 13 |  |  | 301 |
+| [Particles and trails](progress/functions/particles.tsv) | 440 | 12 |  |  | 301 |
 | [Sound](progress/functions/sound.tsv) | 60 | 18 |  |  | 147 |
 | [Menus, display and saving](progress/functions/menus.tsv) | 128 | 6 | 2 |  | 346 |
 | [Movies](progress/functions/movies.tsv) | 4 |  | 2 | 10 | 32 |
 | [Reading the game's files](progress/functions/files.tsv) |  |  |  |  | 184 |
 | [Drawing](progress/functions/drawing.tsv) | 230 | 36 |  |  | 641 |
-| [Levels, objects and machines](progress/functions/levels.tsv) | 557 | 152 |  |  | 684 |
-| **All 10,715 functions** | 3653 | 355 | 18 | 17 | 6672 |
+| [Levels, objects and machines](progress/functions/levels.tsv) | 558 | 151 |  |  | 684 |
+| **All 10,715 functions** | 3655 | 353 | 18 | 17 | 6672 |
 
 ### Vexx
 
@@ -152,7 +152,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 ### Particles and trails
 
-24 of 33 files are finished.
+25 of 33 files are finished.
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
@@ -161,7 +161,6 @@ read a second time, and all were right. That is a small sample, so expect some w
 | `ParticleSystem.cpp` | 5 | 1 |  |  | 20 |
 | `SwooshSystem.cpp` | 23 | 1 |  |  | 5 |
 | `simple_particle.cpp` | 3 | 1 |  |  |  |
-| `SpringManager.cpp` | 9 | 1 |  |  | 1 |
 | `EmitSimple.cpp` | 5 | 1 |  |  | 7 |
 | `ParticleFormulaHandler.cpp` | 4 | 1 |  |  |  |
 | `Attachment.cpp` | 3 | 1 |  |  | 1 |
@@ -227,9 +226,9 @@ read a second time, and all were right. That is a small sample, so expect some w
 | `Game.cpp` | 22 | 31 |  |  | 73 |
 | `BounceBehaviour.cpp` | 3 | 3 |  |  |  |
 | `JinxedLevel.cpp` | 1 | 7 |  |  | 10 |
-| `PlatformBehaviour.cpp` | 7 | 6 |  |  | 2 |
 | `JinxedGame.cpp` | 31 | 7 |  |  | 39 |
 | `MachineConnection.cpp` | 19 | 1 |  |  | 1 |
+| `PlatformBehaviour.cpp` | 8 | 5 |  |  | 2 |
 | `ActorTypeInfo.cpp` | 19 | 1 |  |  | 9 |
 | `Region.cpp` | 22 | 5 |  |  | 6 |
 | `DamageBehaviour.cpp` | 3 | 3 |  |  | 1 |

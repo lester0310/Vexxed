@@ -705,7 +705,7 @@ generated	156	x_std::list<PQ214CSpringManager16CRegisteredActor,Q25x_std48alloca
 # SpringManager.cpp
 ported	580	CSpringManager::SetupSprings	SetupSprings__14CSpringManagerFv	src/game/rope_bridge.cpp
 ported	1068	CSpringManager::ApplyForcesToActors	ApplyForcesToActors__14CSpringManagerFv	src/game/rope_bridge.cpp
-partly	728	CSpringManager::ApplyPassengerForcesToSprings	ApplyPassengerForcesToSprings__14CSpringManagerFv	only Vexx pushes a plank down; in the original everybody who stands on it does
+ported	728	CSpringManager::ApplyPassengerForcesToSprings	ApplyPassengerForcesToSprings__14CSpringManagerFv	src/game/rope_bridge.cpp Step
 ported	72	CSpringManager::Make	Make__14CSpringManagerFPCcPCcPCc	src/game/rope_bridge.cpp
 ported	88	CSpringManager::CSpringManager	__ct__14CSpringManagerFPCcPCcPCc	src/game/rope_bridge.cpp
 generated	196	CSpringManager::~CSpringManager	__dt__14CSpringManagerFv	

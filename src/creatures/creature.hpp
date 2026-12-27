@@ -193,6 +193,7 @@ public:
   int StunCount() const { return m_stunCount; } // blows of Vexx since it could last do what it wants
   bool IsHarmless() const { return m_mode == CreatureMode::Die || m_isGone; }
   bool IsGhost() const;
+  std::optional<std::size_t> Ground() const { return onGround && m_ground ? std::optional(m_ground->object) : std::nullopt; } // its number in the solid world
   bool Leans() const { return m_settings->species == Species::Snicker; }
   bool Pitches() const { return m_settings->species == Species::Flopper || m_settings->swims; }
   bool IsSeizing() const; // he hangs at its hot point "Mouth"
@@ -506,11 +507,11 @@ private:
   float m_left = -1;         // seconds of the mode; below 0: until its animation ends
   bool m_isOver = false;     // one of both
 
-  struct Ground {
+  struct Standing {
     std::size_t object;
     Matrix place, inverse; // when it stood there last
   };
-  std::optional<Ground> m_ground;
+  std::optional<Standing> m_ground;
 
   Vector m_home;
   std::optional<Vector> m_aim; // where it wants to go, or looks

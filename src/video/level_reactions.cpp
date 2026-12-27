@@ -352,6 +352,15 @@ void LevelReactions::Feel(const ObjectBlow& strike) {
   }
 }
 
+void LevelReactions::SetRiders(std::vector<LevelLinks::Rider> riders) {
+  for (LevelLinks::Rider& rider : riders) {
+    const auto solid = std::find_if(m_solids.begin(), m_solids.end(), [&](const Solid& one) { return one.solid == rider.ground; });
+    rider.ground = solid == m_solids.end() ? kNone : solid->object;
+  }
+  std::erase_if(riders, [](const LevelLinks::Rider& rider) { return rider.ground == kNone; });
+  m_links.SetRiders(std::move(riders));
+}
+
 // The original tells it again with each step in which one moves into the other. Here a creature must let go first, or the thing must stop
 // being solid for a while, as blades do.
 void LevelReactions::TouchByCreature(std::size_t creature, const Vector& middle, float radius) {

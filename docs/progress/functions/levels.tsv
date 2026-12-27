@@ -1357,7 +1357,7 @@ ported	844	CPlatformBehaviour::CSagInfo::Update	Update__Q218CPlatformBehaviour8C
 unneeded	792	CPlatformBehaviour::CTipInfo::Update	Update__Q218CPlatformBehaviour8CTipInfoFff	tipping (TipType): no level uses it, see docs/notes/links.md; the game itself warns that it does not work
 ported	288	CPlatformBehaviour::CPlatformBehaviour	__ct__18CPlatformBehaviourFv	game/platform.cpp, level_platforms.cpp
 ported	572	CPlatformBehaviour::ParseProperty	ParseProperty__18CPlatformBehaviourFR15CTextFileParser	game/platform.cpp, level_platforms.cpp
-partly	852	CPlatformBehaviour::Update	Update__18CPlatformBehaviourFR6CActorf	game/platform.cpp; only Vexx's weight counts, not creatures or objects
+ported	852	CPlatformBehaviour::Update	Update__18CPlatformBehaviourFR6CActorf	src/game/level_platforms.cpp UpdatePlatforms, UpdateTilting; the weight of Vexx and of creatures
 partly	512	CPlatformBehaviour::ThereIsRoomForActor	ThereIsRoomForActor__18CPlatformBehaviourFR6CActor	game/platform.cpp; only Vexx's weight counts, not creatures or objects
 partly	368	CPlatformBehaviour::DoEmbarkationResponse	DoEmbarkationResponse__18CPlatformBehaviourFR6CActor	game/platform.cpp; only Vexx's weight counts, not creatures or objects
 partly	456	CPlatformBehaviour::DoDisembarkationResponse	DoDisembarkationResponse__18CPlatformBehaviourFR6CActor	game/platform.cpp; only Vexx's weight counts, not creatures or objects

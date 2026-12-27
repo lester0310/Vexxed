@@ -27,6 +27,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <map>
 #include <random>
 #include <set>
@@ -262,6 +263,11 @@ public:
   void SetCreatureMode(std::size_t object, std::string_view mode, Output& output);
   void Tell(std::size_t object, const LinkTrigger& trigger, Output& output);
   void SetSolid(std::size_t object, bool isSolid, Output& output);
+  struct Rider { // a creature that stands on something
+    std::size_t creature, ground;
+    Vector position;
+  };
+  void SetRiders(std::vector<Rider> riders) { m_riders = std::move(riders); }
   void TellTouch(std::size_t object, std::size_t creature, Output& output); // a creature touches it
   // A blow of Vexx against the balls that he can kick. It goes from one point to another; each ball feels a `number` once.
   struct BallBlow {
@@ -419,6 +425,7 @@ private:
   // Platforms: see level_platforms.cpp
   Tilting* TiltingOf(std::size_t object); // null if weight does not turn it
   const Tilting* TiltingOf(std::size_t object) const { return const_cast<LevelLinks*>(this)->TiltingOf(object); }
+  void ForEachRider(std::size_t ground, const std::function<void(const Vector& place, float mass)>& act) const; // Vexx, too
   void LandOnTilting(Tilting& one);
   void UpdateTilting(float seconds);
   Platform* PlatformOf(std::size_t object); // null if it does nothing
@@ -644,6 +651,7 @@ private:
   float m_day = 0.5f;
   int m_minute = -1; // of the day, at the last update
   std::size_t m_ground = kNone;
+  std::vector<Rider> m_riders;
   Visitor m_vexx; // kNone if he is not there
   bool m_isVexxHidden = false; // by the event "Hide", until something shows him
   // What a link orders can lead to another call from outside before the first one is over: a creature strikes with its

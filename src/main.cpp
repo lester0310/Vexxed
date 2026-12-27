@@ -2586,6 +2586,11 @@ void UpdateCreatures(Scene& scene, float passed, bool isJumpHeld) {
   setBurdens(true);
   play.Guard(all.IsAnyGuarding());
   constexpr float kDegrees = 180 / 3.14159265f;
+  std::vector<vexxed::LevelLinks::Rider> riders;
+  for (std::size_t i = 0; i < shows.size(); ++i)
+    if (const auto ground = all.Get(i).Ground(); ground && !all.Get(i).IsGone())
+      riders.push_back({shows[i].object, *ground, all.Get(i).position});
+  reactions.SetRiders(std::move(riders));
   for (std::size_t i = 0; i < shows.size(); ++i) {
     if (shows[i].ball != vexxed::LinkedLevel::kNone)
       ShowBall(scene, shows[i], all.Get(i));
