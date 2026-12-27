@@ -169,6 +169,7 @@ struct Options {
   bool collision = false; // show the solid surfaces
   bool noBars = false;    // for a video
   bool play = false;      // move Vexx through the level
+  bool isBackground = false; // of the main menu: Vexx is there, but nobody moves him
   bool benchmark = false; // measure a fixed run through the level
   bool times = false;     // show what each part of a frame costs
   bool inside = false;    // look at the level from where Vexx stands
@@ -195,7 +196,7 @@ struct Options {
 
   bool HasSound() const { return !silent && !benchmark && screenshot.empty(); }
   // A level that is only looked at is quiet, but a clip of it has its music.
-  bool HasMusic() const { return play || (!record.empty() && !level.empty()); }
+  bool HasMusic() const { return (play && !isBackground) || (!record.empty() && !level.empty()); }
 };
 
 bool ReadOptions(int argc, char* argv[], Options& options) {
@@ -2813,6 +2814,8 @@ bool LoadLevel(vexxed::GameFiles& files, const Options& options, const vexxed::L
     if (scene.reactions)
       scene.generators.emplace(*scene.links);
     LoadSmallGame(files, cache, scene);
+  }
+  if (options.play && !options.isBackground) {
     if (scene.reactions && (scene.widgets = vexxed::MenuScreen::ForLevel(*scene.links, *scene.reactions, files)))
       scene.reactions->SetWidgets(&scene.widgets->ForLinks());
     if (scene.reactions) // those that he had when he left the level before
@@ -3289,15 +3292,15 @@ void DrawScene(const Options& options, Scene& scene, long frame, float seconds, 
       PoseCreatures(scene, passed);
     if (scene.smallGame && !scene.isFlying)
       UpdateSmallGame(scene, passed);
-    if (scene.reactions && scene.vexx && !scene.isFlying)
+    if (scene.reactions && scene.vexx && !scene.menus && !scene.isFlying)
       UpdateLife(scene);
     if (scene.reactions)
       UpdateReactions(scene, passed, view);
-    if (scene.reactions && scene.vexx)
+    if (scene.reactions && scene.vexx && !scene.menus)
       FindWay(scene);
     if (scene.creatures)
       UpdateThings(scene, passed);
-    if (scene.reactions && scene.vexx && !scene.isFlying && !scene.path)
+    if (scene.reactions && scene.vexx && !scene.menus && !scene.isFlying && !scene.path)
       UpdateStage(scene, controls, passed, real, view);
     {
       const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Drawing);
@@ -3804,7 +3807,7 @@ int main(int argc, char* argv[]) {
       if (!aurora_begin_frame())
         continue;
     }
-    const bool isBlack = menus && !scene.vexx; // behind the menus of the original
+    const bool isBlack = menus && (!scene.vexx || scene.menus); // behind the menus of the original
     GXSetCopyClear(isBlack ? GXColor{0, 0, 0, 255} : GXColor{16, 24, 64, 255}, GX_MAX_Z24); // dark blue
     // A screenshot shows exactly the moment that --time says.
     const std::chrono::duration<float> passed = std::chrono::steady_clock::now() - start;
@@ -3833,7 +3836,7 @@ int main(int argc, char* argv[]) {
         SetVolumes(menus->saved, *mixer);
       if (menuPart->sounds)
         SetVolumes(menus->saved, menuPart->sounds->mixer);
-      if (!wasOpen && scene.vexx && scene.PlayerMovesVexx() && (pressed & (vexxed::MenuButton::kStart | vexxed::MenuButton::kPause)) != 0)
+      if (!wasOpen && scene.vexx && !scene.menus && scene.PlayerMovesVexx() && (pressed & (vexxed::MenuButton::kStart | vexxed::MenuButton::kPause)) != 0)
         menus->Open(kPauseMenu);
       KeepHeart(scene, menus);
       scene.hasGameOver = true;
@@ -3845,7 +3848,7 @@ int main(int argc, char* argv[]) {
       if (scene.reactions && (scene.menus || (scene.vexx && wasOpen))) // what the menus have changed
         scene.reactions->ShareSaved(menus->saved);
       DrawScene(options, scene, levelFrames, now - levelStart, input, menus->StopsWorld() ? 0 : step);
-      if (scene.reactions && (!menus->IsOpen() || scene.vexx))
+      if (scene.reactions && (!menus->IsOpen() || (scene.vexx && !scene.menus)))
         menus->saved = scene.reactions->Links().Saved();
       if (menuPart->movie)
         vexxed::DrawMovie(*menuPart->movie); // the menus lie over it
@@ -3921,7 +3924,8 @@ int main(int argc, char* argv[]) {
       changed.level = world->level;
       changed.entrance = world->entrance;
       changed.from.reset();
-      changed.play = isPlace && !isBackground;
+      changed.play = isPlace;
+      changed.isBackground = isBackground;
       auto next = std::make_unique<Scene>();
       next->firstValues = &menus->FirstValues();
       next->passingValues = &menus->PassingValues();
@@ -3936,10 +3940,11 @@ int main(int argc, char* argv[]) {
         std::printf("%s %s\n", isPlace ? "Level" : "No level", world->level.c_str());
         std::fflush(stdout);
         options = std::move(changed);
-        if (options.play)
+        const bool isGame = options.play && !options.isBackground;
+        if (isGame)
           next->flashes.Start({{}, 1, 0, 0, 1}); // as in GoThrough
-        input.AllowCatching(isPlayed && options.play);
-        input.CatchMouse(options.play);
+        input.AllowCatching(isPlayed && isGame);
+        input.CatchMouse(isGame);
         enter(std::move(next));
       }
     }

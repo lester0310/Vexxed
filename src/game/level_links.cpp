@@ -314,7 +314,7 @@ void LevelLinks::Begin() {
     }
   }
   for (std::size_t i = 0; i < m_objects.size(); ++i)
-    if (const LevelPath* path = m_level.FindPath(m_level.objects[i].pathId); path && !m_level.objects[i].type->camera) // see CameraShots
+    if (const LevelPath* path = m_level.FindPath(m_level.objects[i].pathId); path && !SameName(m_level.objects[i].type->code, "CameraPath")) // see CameraShots
       StartPath(i, *path);
   const auto tell = [&](const LinkTrigger& trigger) {
     for (std::size_t i = 0; i < m_objects.size(); ++i)
