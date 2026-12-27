@@ -481,6 +481,8 @@ struct Scene {
     float stood = 0;                         // seconds
     float sinceCheck = 0, wayLeft = -1;      // whether something stops him
     float jumpsFor = 0;
+    float timeLeft = 0; // seconds, if it is not 0
+    bool canJump = true;
   };
   std::optional<Run> vexxRuns;
   bool PlayerMovesVexx() const { return (!reactions || reactions->Links().VexxListens()) && !(stage && stage->HasController()) && !(smallGame && smallGame->Rules().HoldsVexx()); }
@@ -2662,7 +2664,7 @@ void PoseCreatures(Scene& scene, float passed) {
   }
 }
 
-// CVexxJumpingCinemaAI and CVexxYabuCinemaAI: he runs by himself, until he is there
+// CVexxCinemaAI, CVexxJumpingCinemaAI and CVexxYabuCinemaAI: he runs by himself, until he is there
 void RunVexx(Scene& scene, vexxed::CameraControls& controls, float passed) {
   constexpr float kNear = 0.5f, kNearToStand = 0.2f, kStands = 18.5f, kCheckEvery = 0.25f, kLeastWay = 0.1f, kJumps = 0.2f;
   using namespace vexxed::vector_math;
@@ -2671,7 +2673,7 @@ void RunVexx(Scene& scene, vexxed::CameraControls& controls, float passed) {
   vexxed::Vector way = run.goal - play.Get().position;
   way[1] = 0;
   controls = {};
-  if (play.Get().IsDying())
+  if (play.Get().IsDying() || (run.timeLeft > 0 && (run.timeLeft -= passed) <= 0))
     return scene.vexxRuns.reset();
   if (run.stood > 0 || Length(way) < (run.looksAt ? kNearToStand : kNear)) {
     if (!run.looksAt)
@@ -2682,7 +2684,7 @@ void RunVexx(Scene& scene, vexxed::CameraControls& controls, float passed) {
       scene.vexxRuns.reset();
     return;
   }
-  if ((run.sinceCheck += passed) > kCheckEvery) { // he jumps over what stops him, and out of a ledge
+  if (run.canJump && (run.sinceCheck += passed) > kCheckEvery) { // he jumps over what stops him, and out of a ledge
     const float left = Dot(way, way);
     const bool isStopped = play.Get().IsHanging() || (run.wayLeft >= 0 && std::fabs(run.wayLeft - left) < kLeastWay);
     controls.jump = isStopped;
@@ -4250,6 +4252,12 @@ std::unique_ptr<Scene> GoThroughRift(const Scene::Door& door, Options& options, 
   for (const auto& [key, value] : values)
     next->reactions->Links().SetSaved(key.first, key.second, value);
   next->vexx->play.GoThrough(before.vexx->play, *behind.through, behind.place, behind.surface->front);
+  // He walks on by himself, out of the way of the rift.
+  const bool isDeep = options.level.find("ac2_exterior_dry") != std::string::npos || options.level.find("minaret_portal") != std::string::npos;
+  Scene::Run run{behind.place + behind.surface->front * (isDeep ? 5.2f : 3.5f)};
+  run.timeLeft = 4;
+  run.canJump = false;
+  next->vexxRuns = run;
   next->cameFrom = behind.surface;
   next->cut = std::move(behind.cut);
   if (before.opening && before.opening->way.level == door.level)

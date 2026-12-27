@@ -307,7 +307,7 @@ ported	284	CPlayerObject::GetBlendedCamera	GetBlendedCamera__13CPlayerObjectFv	s
 ported	280	CPlayerObject::HandleKnocked	HandleKnocked__13CPlayerObjectFv	src/player/vexx_hurts.cpp
 ported	2564	CPlayerObject::Initialize	Initialize__13CPlayerObjectFv	src/player/vexx.cpp, vexx_settings.cpp
 ported	256	CPlayerObject::SetDrowningTimer	SetDrowningTimer__13CPlayerObjectFf	src/player/vexx_swimming.cpp
-partly	1436	CPlayerObject::HandlePortalCrossed	HandlePortalCrossed__13CPlayerObjectFP7CPortalP6CActor	goes through (Play::GoThrough), but does not slow to 0.4 and walk on by himself; power and claws are not kept
+partly	1436	CPlayerObject::HandlePortalCrossed	HandlePortalCrossed__13CPlayerObjectFP7CPortalP6CActor	Play::GoThrough, and GoThroughRift in main.cpp; a power such as the wings is not kept
 partly	188	CPlayerObject::RunningDownhill	RunningDownhill__13CPlayerObjectCFv	the camera does not follow the slope more slowly or higher when he runs up or down
 ported	244	CPlayerObject::GetRandomIdleTwitchAnimMode	GetRandomIdleTwitchAnimMode__13CPlayerObjectFv	src/player/vexx_animator.cpp
 ported	516	CPlayerObject::ClearanceForGroundBlast	ClearanceForGroundBlast__13CPlayerObjectCFv	src/player/vexx_attacks.cpp

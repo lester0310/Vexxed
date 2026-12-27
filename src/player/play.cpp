@@ -70,7 +70,10 @@ void Play::GoThrough(const Play& before, const Matrix& through, const Vector& mi
   place[1] = std::max(place[1], m_start[1]); // the ground may be a little higher here
   m_vexx.position = place;
   m_vexx.yaw = turnYaw(before.m_vexx.yaw);
+  constexpr float kSlower = 0.4f; // CPlayerObject::HandlePortalCrossed
   m_vexx.velocity = turn(before.m_vexx.velocity);
+  m_vexx.velocity[0] *= kSlower;
+  m_vexx.velocity[2] *= kSlower;
   m_vexx.health = before.m_vexx.health;
   const FollowCamera own = m_camera;
   m_camera = before.m_camera;
