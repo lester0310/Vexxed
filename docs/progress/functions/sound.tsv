@@ -25,7 +25,7 @@ partly	3872	AudioInstance::QueueInstance	QueueInstance__13AudioInstanceFibPv	src
 replaced	1564	AudioInstance::PostLoadOperations	PostLoadOperations__13AudioInstanceFb	src/audio/sound_player.cpp Load
 partly	6752	AudioInstance::UpdateInstancePlayStatus	UpdateInstancePlayStatus__13AudioInstanceFv	src/audio/sound_player.cpp; not: lists of the types 135 and 138, such as W04_PianoSegments
 replaced	592	AudioInstance::PlayQueuedInstance	PlayQueuedInstance__13AudioInstanceFv	sounds are loaded before they play
-partly	820	AudioInstance::SetModulatorValue	SetModulatorValue__13AudioInstanceF13AAA_PARM_NAMEfb	src/audio/sound_player.cpp; only volume and place can change while it plays, pitch and side cannot
+partly	820	AudioInstance::SetModulatorValue	SetModulatorValue__13AudioInstanceF13AAA_PARM_NAMEfb	src/audio/sound_player.cpp; volume, place and pitch can change while it plays, the side cannot
 ported	1200	AudioInstance::SetVariance	SetVariance__13AudioInstanceFiiPib	src/audio/sound_player.cpp
 replaced	448	AudioInstance::GetModulatorValue	GetModulatorValue__13AudioInstanceF13AAA_PARM_NAMEPf	
 replaced	824	AudioInstance::Restore3DDefaultModulatorValue	Restore3DDefaultModulatorValue__13AudioInstanceF15AAA_3DPARM_NAME	
@@ -170,9 +170,9 @@ ported	448	CSounds::LoadSound	LoadSound__7CSoundsFRC10CSoundInfoRPQ27CSounds10CS
 ported	356	CSounds::LoadSound	LoadSound__7CSoundsFRC10CSoundInfoii	src/audio/level_sounds.cpp
 ported	384	CSounds::PlayASound	PlayASound__7CSoundsFRPQ27CSounds10CSoundListP6CLevel	src/audio/level_sounds.cpp
 partly	208	CSounds::SetMaterialType	SetMaterialType__7CSoundsFPQ27CSounds10CSoundListUi	vexx_sounds and SoundPlayer; the ground in a link of an object (F 2, F 4 and V) is not used
-partly	832	CSounds::Update	Update__7CSoundsFP5CGameP6CLevel	src/audio/level_sounds.cpp; the end of a sound is not told to links (cause Sound, 5 links)
-partly	812	CSounds::Update	Update__7CSoundsFP6CLevel	src/audio/level_sounds.cpp; the end of a sound is not told to links (cause Sound, 5 links)
-partly	888	CSounds::Update	Update__7CSoundsFPC11CMicrophoneP6CActor	src/audio/level_sounds.cpp; the end of a sound is not told to links (cause Sound, 5 links)
+ported	832	CSounds::Update	Update__7CSoundsFP5CGameP6CLevel	src/audio/level_sounds.cpp: Update, TakeEnded
+ported	812	CSounds::Update	Update__7CSoundsFP6CLevel	src/audio/level_sounds.cpp: Update, TakeEnded
+ported	888	CSounds::Update	Update__7CSoundsFPC11CMicrophoneP6CActor	src/audio/level_sounds.cpp: Update, TakeEnded
 ported	828	CSounds::Update	Update__7CSoundsFPC11CMicrophonePC9CParticle	video/level_reactions.cpp (UpdateSounds)
 partly	324	CSounds::Volume	Volume__7CSoundsFPQ27CSounds10CSoundListfif	src/audio/level_sounds.cpp; at once, not over a time
 unneeded	324	CSounds::Pan	Pan__7CSoundsFPQ27CSounds10CSoundListfif	no text of the game uses A 128, and Pat is always 0

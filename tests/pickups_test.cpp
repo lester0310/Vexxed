@@ -28,7 +28,10 @@ struct Log : LevelLinks::Output {
   std::size_t floorObject = LevelLinks::kNone;
   void PlaySound(std::size_t object, const LinkEvent&) override { sounds.push_back(object); }
   int hurts = 0;
-  bool HurtVexx(std::size_t, float, HarmKind) override { ++hurts; return true; }
+  HarmKind lastKind = HarmKind::Usual;
+  std::vector<std::size_t> hurtCreatures;
+  bool HurtVexx(std::size_t, float, HarmKind kind) override { ++hurts; lastKind = kind; return true; }
+  void HurtCreature(std::size_t object, float) override { hurtCreatures.push_back(object); }
   void Heal(float health) override { healed += health; }
   void ChangeVexx(const std::string& mode) override { modes.push_back(mode); }
   std::optional<Bump> FindBump(std::size_t, const Vector& from, const Vector& way, float radius) override {
@@ -363,6 +366,25 @@ static void TestDamage() {
   CHECK(scene.log.hurts == 1 && scene.log.healed == 0);
 }
 
+// An abyss hurts Vexx though its event only names itself, and a box can end all creatures of a level.
+static void TestDamageOfAll() {
+  Scene scene;
+  scene.Add({LinkOf(Cause("Setup"), {Event("Damage", {Value("damage", 1), Value("kind", 9), Value("types", 8)}),
+                                     Event("Damage", {Value("damage", 10000), Value("types", 32), Value("who", 2)}),
+                                     Event("Damage", {Value("damage", 1), Value("types", 8), Value("radius", 1)})})}, {500, 0, 0}, 0);
+  for (int i = 0; i < 2; ++i) {
+    auto& one = scene.Add({}, {0, 0, 0}, 32, i == 0 ? "data\\actors\\puggle.atr" : "data\\actors\\stone.atr");
+    auto type = std::make_shared<LinkedLevel::Type>(*one.type);
+    if (i == 0)
+      type->creature.emplace();
+    one.type = type;
+  }
+  scene.Start();
+  scene.Step();
+  CHECK(scene.log.hurts == 1 && scene.log.lastKind == HarmKind::OtherFall); // he is not within 1 m of it
+  CHECK(scene.log.hurtCreatures.size() == 1);
+}
+
 // Rain stays before the camera until something with its name removes it.
 static void TestAtCamera() {
   static const char kRain[] = "data\\actors\\rain.atr";
@@ -420,6 +442,7 @@ int main() {
   TestTrackingFire();
   TestAtCamera();
   TestDamage();
+  TestDamageOfAll();
   TestTargets();
   TestStayingCollected();
   TestInstanceValues();

@@ -79,6 +79,7 @@ public:
   void HasHit(std::size_t creature) { m_creatures[creature].body.HasHit(); }
 
   void Strike(const Blow& blow) { m_blows.push_back(blow); }
+  // Harm that is no blow: his fire, or an event of the level
   void Burn(std::size_t creature, float damage) { m_burns.push_back({creature, damage}); }
   // `prey`: null if Vexx is not there; then nothing moves. `isActive`: whether this creature is there now
   const std::vector<Event>& Update(float seconds, const SolidWorld& world, const Prey* prey, const std::function<bool(std::size_t)>& isActive);

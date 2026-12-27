@@ -396,9 +396,9 @@ ported	168	CLevelLinkConditional::ParseProperty	ParseProperty__21CLevelLinkCondi
 # PredefinedLinkEvents.cpp
 ported	420	CTimerLinkEvent::Apply	Apply__15CTimerLinkEventCFP6CActorP6CActorP6CActor	src/game/level_links.cpp
 ported	212	CLinkEventToPlaySound::CLinkEventToPlaySound	__ct__21CLinkEventToPlaySoundFv	src/files/links.cpp
-partly	2832	CLinkEventToPlaySound::Apply	Apply__21CLinkEventToPlaySoundCFP6CActorP6CActorP6CActor	level_sounds.cpp: no silence (0x100, 0x200), no pause of all, no sound by material (`F` 2, 4); music is ignored
+partly	2832	CLinkEventToPlaySound::Apply	Apply__21CLinkEventToPlaySoundCFP6CActorP6CActorP6CActor	level_sounds.cpp: no silence (0x100, 0x200), no sound by material (`F` 2, 4); music is ignored
 ported	1824	CLinkEventToPlaySound::Apply	Apply__21CLinkEventToPlaySoundCFP9CParticle	video/level_reactions.cpp (Cause)
-partly	932	CLinkEventToPlaySound::DoApply	DoApply__21CLinkEventToPlaySoundCFP7CSoundsP6CLevelP6CActor	level_sounds.cpp: no change of pitch and side (64, 128); after a pause a sound begins again
+partly	932	CLinkEventToPlaySound::DoApply	DoApply__21CLinkEventToPlaySoundCFP7CSoundsP6CLevelP6CActor	level_sounds.cpp; after a pause a sound begins again
 ported	380	CLinkEventToPlaySound::ParseProperty	ParseProperty__21CLinkEventToPlaySoundFR15CTextFileParser	src/files/links.cpp
 partly	568	CLinkEventToChangeMode::Apply	Apply__22CLinkEventToChangeModeCFP6CActorP6CActorP6CActor	level_links.cpp ChangeMode: `UseP` (the mode of what it is fixed to) and an empty `New` are ignored
 partly	772	CLinkEventToChangeCounter::Apply	Apply__25CLinkEventToChangeCounterCFP6CActorP6CActorP6CActor	level_links.cpp ChangeCounter: holds or lets go all counters, not a single one
@@ -412,11 +412,11 @@ ported	460	CLinkEventToSpawnActor::ApplyRotation	ApplyRotation__22CLinkEventToSp
 partly	844	CLinkEventToSpawnActor::Apply	Apply__22CLinkEventToSpawnActorCFP6CActorP6CActorP6CActor	pickups.cpp, main.cpp SpawnThing: only the types in CountSpares and what creatures throw; no hot point, no contact (`F` 1)
 ported	676	CLinkEventToSpawnActor::Apply	Apply__22CLinkEventToSpawnActorCFP9CParticle	src/video/creature_things.cpp and BringGoo in main.cpp
 ported	172	CLinkEventToSpawnParticle::CLinkEventToSpawnParticle	__ct__25CLinkEventToSpawnParticleFv	src/files/links.cpp
-partly	724	CLinkEventToSpawnParticle::Apply	Apply__25CLinkEventToSpawnParticleCFP6CActorP6CActorP6CActor	level_effects.cpp, level_reactions.cpp: MimicSource, AddSourceVelocity and the nickname `NN` are ignored
+partly	724	CLinkEventToSpawnParticle::Apply	Apply__25CLinkEventToSpawnParticleCFP6CActorP6CActorP6CActor	level_effects.cpp, level_reactions.cpp: MimicSource (used by no text) and the nickname `NN` are ignored
 ported	2932	CLinkEventToSpawnParticle::Apply	Apply__25CLinkEventToSpawnParticleCFP9CParticle	particles/particle_world.cpp (StartFromLink)
 unneeded	256	CLinkEventToRumble::Apply	Apply__18CLinkEventToRumbleCFP9CParticle	no particle of the game has this event
 ported	292	CLinkEventToActivateRumbles::Apply	Apply__27CLinkEventToActivateRumblesCFP6CActorP6CActorP6CActor	src/game/rumble.cpp
-partly	960	CLinkEventToDamage::Apply	Apply__18CLinkEventToDamageCFP6CActorP6CActorP6CActor	main.cpp, level_links.cpp Happen: hurts or heals only Vexx, not creatures or objects; `Kind` is not used
+partly	960	CLinkEventToDamage::Apply	Apply__18CLinkEventToDamageCFP6CActorP6CActorP6CActor	game/level_links.cpp Damage: hurts Vexx and creatures, near or in the whole level; not what is hit by blades (`Who` 3 to 5)
 partly	924	CLinkEventToDamage::Apply	Apply__18CLinkEventToDamageCFP9CParticle	only thrown things of creatures hurt Vexx when they hit (creature_things.cpp); other particles do not
 partly	1448	CLinkEventToForceImpulse::Apply	Apply__24CLinkEventToForceImpulseCFP6CActorP6CLevelRC7vector3	level_platforms.cpp PushVexx: pushes only Vexx, not creatures or loose objects
 ported	1004	CLinkEventToChangeHistoryItem::Apply	Apply__29CLinkEventToChangeHistoryItemCFP6CActorP6CActorP6CActor	src/game/level_links.cpp ChangeHistory
@@ -425,7 +425,7 @@ ported	244	CCopyHistoryLinkEvent::Apply	Apply__21CCopyHistoryLinkEventCFP6CActor
 partly	496	CLinkEventToFinger::Apply	Apply__18CLinkEventToFingerCFP6CActorP6CActorP6CActor	heart_choice.cpp PointFinger: objects of other levels (`N`, `L`) cannot be meant
 ported	468	CLinkEventToChangePath::Apply	Apply__22CLinkEventToChangePathCFP6CActorP6CActorP6CActor	src/game/level_machines.cpp
 ported	196	CLinkEventToChangeCamera::CLinkEventToChangeCamera	__ct__24CLinkEventToChangeCameraFv	src/files/links.cpp
-partly	1112	CLinkEventToChangeCamera::Apply	Apply__24CLinkEventToChangeCameraCFP6CActorP6CActorP6CActor	main.cpp HandleCamera, camera_shots.cpp: no fixed height (0x200) and no microphone at an object (0x1000)
+partly	1112	CLinkEventToChangeCamera::Apply	Apply__24CLinkEventToChangeCameraCFP6CActorP6CActorP6CActor	main.cpp HandleCamera, camera_shots.cpp, level_links.cpp HearsFrom: no fixed height (0x200)
 unneeded	396	CPortalLinkEvent::Apply	Apply__16CPortalLinkEventCFP6CActorP6CActorP6CActor	no level uses it (docs/notes/links.md)
 partly	3100	CLinkEventToChangeLevel::Apply	Apply__23CLinkEventToChangeLevelCFP6CActorP6CActorP6CActor	main.cpp, src/menu/menus.cpp: levels are never kept in memory as they were, nor put below another one
 partly	292	CActorGroupLinkEvent::Apply	Apply__20CActorGroupLinkEventCFP6CActorP6CActorP6CActor	level_links.cpp ChangeGroup: groups that are named fragments are missing

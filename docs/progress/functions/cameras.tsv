@@ -109,7 +109,7 @@ ported	60	CCosineInterpolation::Setup	Setup__20CCosineInterpolationFfff	src/game
 # CameraPathBehavior.cpp
 partly	220	CCameraPathBehavior::Setup	Setup__19CCameraPathBehaviorFv	only Behavior 0; cameras with Behavior 1 or 2 are skipped
 ported	464	CCameraPathBehavior::UpdateFOLLOW_ACTOR	CCameraPathBehavior::UpdateFOLLOW_ACTOR	game/camera_shots.cpp: Slide (used once: the cage in world3_ext)
-partly	784	CCameraPathBehavior::Update	Update__19CCameraPathBehaviorFf	only Behavior 0; cameras with Behavior 1 or 2 are skipped
+partly	784	CCameraPathBehavior::Update	Update__19CCameraPathBehaviorFf	camera_shots.cpp: Behavior 0 and 2; cameras with Behavior 1 are skipped
 small	12	CCameraPathBehavior::dynamic_cast_info	dynamic_cast_info__19CCameraPathBehaviorCFv	
 generated	48	CCameraPathBehavior::~CCameraPathBehavior	__dt__19CCameraPathBehaviorFv	
 ported	72	CCameraPathBehavior::Make	Make__19CCameraPathBehaviorFPCcPCcPCc	src/game/camera_shots.cpp

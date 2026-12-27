@@ -125,6 +125,7 @@ public:
     virtual void Become(std::size_t, const std::shared_ptr<const LinkedLevel::Type>&) {}
     // `kind`: see HarmKind. False: nothing can hurt him just now.
     virtual bool HurtVexx(std::size_t /*by*/, float /*amount*/, HarmKind) { return false; }
+    virtual void HurtCreature(std::size_t, float /*amount*/) {}
     virtual void Heal(float) {}                   // Vexx
     virtual void ChangeVexx(const std::string& /*mode*/) {} // he shall do this
     // What an object with this radius hits on its way, and how far it comes, from 0 to 1
@@ -504,6 +505,7 @@ private:
   void ChangePath(std::size_t object, const LinkParameters& parameters);
   void PlaceOnPath(std::size_t object);
   void AdvancePath(std::size_t object, float seconds);
+  void Damage(std::size_t self, const LinkEvent& event); // an event of something that is no creature
   float SpeedOf(std::size_t object) const; // metres a second
   void Face(std::size_t object, const Vector& movement, float seconds); // see FacingSettings
   void Connect(std::size_t source, std::size_t target, const LinkParameters& parameters);

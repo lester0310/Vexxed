@@ -130,12 +130,13 @@ const std::vector<Creatures::Event>& Creatures::Update(float seconds, const Soli
       Collect(i);
     }
   m_blows.clear();
-  for (const auto& [creature, damage] : m_burns)
-    if (std::find(near.begin(), near.end(), creature) != near.end()) {
-      m_creatures[creature].body.Burn(damage, m_random, m_new);
-      Collect(creature);
-    }
-  m_burns.clear();
+  std::erase_if(m_burns, [&](const Burnt& burnt) {
+    if (std::find(near.begin(), near.end(), burnt.creature) == near.end())
+      return m_creatures[burnt.creature].body.IsGone(); // one that is far away or hidden feels it when it comes
+    m_creatures[burnt.creature].body.Burn(burnt.damage, m_random, m_new);
+    Collect(burnt.creature);
+    return true;
+  });
   m_waiting += seconds;
   while (m_waiting >= Creature::kStep) {
     m_waiting -= Creature::kStep;

@@ -836,6 +836,41 @@ void LevelLinks::UpdateObject(std::size_t object, float seconds) {
   }
 }
 
+// CLinkEventToDamage::Apply. Without a radius it hurts everything of the given kinds in the whole level, wherever it is.
+void LevelLinks::Damage(std::size_t self, const LinkEvent& event) {
+  enum { kAllButSource = 0, kOnlySource = 1, kAll = 2, kWhatIsHit = 3, kSource = 6, kTarget = 7 }; // `Who`; 4 and 5: also what is hit
+  constexpr std::uint32_t kVexx = 8;
+  const LinkParameters& values = event.parameters;
+  const auto amount = static_cast<float>(values.Number("damage"));
+  const auto kind = static_cast<HarmKind>(std::clamp(values.Integer("kind"), 0, static_cast<int>(HarmKind::Shock)));
+  const auto hurt = [&](std::size_t object) {
+    if (object == m_vexx.object)
+      m_output->HurtVexx(self, amount, kind);
+    else if (m_level.objects[object].type->creature && !m_objects[object].state.isRemoved)
+      m_output->HurtCreature(object, amount);
+  };
+  const int who = values.Integer("who");
+  if (who == kTarget || event.target == LinkTarget::Player) {
+    for (const std::size_t target : event.target == LinkTarget::Player ? std::vector{m_vexx.object} : m_level.FindTargets(event.target, event.id, event.targetName, self))
+      hurt(target);
+    return;
+  }
+  if (who != kAllButSource && who != kAll)
+    return; // the others need two objects that touch
+  const std::uint32_t kinds = values.Bits("types");
+  const auto radius = static_cast<float>(values.Number("radius"));
+  for (std::size_t i = 0; i < m_objects.size(); ++i) {
+    const bool isVexx = i == m_vexx.object;
+    const LinkedLevel::Object& one = m_level.objects[i];
+    const std::uint32_t own = isVexx ? kVexx : one.kinds.value_or(one.type->kinds);
+    if (kinds != 0 && (own & kinds) == 0)
+      continue;
+    if (radius > 0 && Length((isVexx ? m_vexx.middle : m_objects[i].state.position) - m_objects[self].state.position) > radius)
+      continue;
+    hurt(i);
+  }
+}
+
 float LevelLinks::SpeedOf(std::size_t object) const {
   const Object& one = m_objects[object];
   return object == m_vexx.object ? Length(m_vexx.velocity) : one.walked ? one.walkSpeed : Length(one.state.speed);
@@ -1077,10 +1112,8 @@ void LevelLinks::Happen(std::size_t self, const LinkEvent& event, std::uint32_t 
     return ChangeLevel(event.parameters);
   if (event.kind == EventKind::Damage && event.parameters.Number("damage") < 0)
     return m_output->Heal(static_cast<float>(-event.parameters.Number("damage")));
-  if (event.kind == EventKind::Damage && event.target == LinkTarget::Player && !m_level.objects[self].type->creature) { // those of creatures have a reach
-    m_output->HurtVexx(self, static_cast<float>(event.parameters.Number("damage")), HarmKind::Usual);
-    return;
-  }
+  if (event.kind == EventKind::Damage && self != m_vexx.object && !m_level.objects[self].type->creature) // those of creatures have a reach
+    return Damage(self, event);
   if (event.kind == EventKind::VexxDamage || event.kind == EventKind::Damage)
     return m_output->Strike(self, event);
   if (event.kind == EventKind::SpawnActor && !HasSpares(LinkedLevel::SpawnedFile(event)))
