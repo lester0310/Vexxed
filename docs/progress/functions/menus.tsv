@@ -309,8 +309,8 @@ partly	140	CMascotSavedGame::ProcessSavedGameBuffer	ProcessSavedGameBuffer__16CM
 small	20	CMascotSavedGame::Initialize	CMascotSavedGame::Initialize	
 small	8	CMascotSavedGame::SavedGameBuffer	CMascotSavedGame::SavedGameBuffer	
 small	8	CMascotSavedGame::OptionsSaveBuffer	CMascotSavedGame::OptionsSaveBuffer	
-missing	12	CMascotSavedGame::GetSavedGameTime	GetSavedGameTime__16CMascotSavedGameFv	the played time of a saved game
-missing	12	CMascotSavedGame::SetSavedGameTime	SetSavedGameTime__16CMascotSavedGameFf	the played time of a saved game
+unneeded	12	CMascotSavedGame::GetSavedGameTime	GetSavedGameTime__16CMascotSavedGameFv	the game never counts or shows this time; it stays 0
+unneeded	12	CMascotSavedGame::SetSavedGameTime	SetSavedGameTime__16CMascotSavedGameFf	the game never counts or shows this time; it stays 0
 small	12	CMascotSavedGame::SetSavedHeartsCollected	CMascotSavedGame::SetSavedHeartsCollected	
 replaced	84	CMascotSavedGame::ClearSavedGameStream	ClearSavedGameStream__16CMascotSavedGameFv	
 replaced	228	CMascotSavedGame::SetUpNextCheckSaveGameHeartsCollected	CMascotSavedGame::SetUpNextCheckSaveGameHeartsCollected	the port counts the hearts of all saved games at once: SavedGames::CountHearts

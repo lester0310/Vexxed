@@ -13,7 +13,7 @@ partly	1376	CBasicPhysics::Nudge	Nudge__13CBasicPhysicsFR13CBasicPhysicsRC7vecto
 ported	104	CBasicPhysics::CBasicPhysics	__ct__13CBasicPhysicsFv	src/game/level_effects.cpp, src/files/level.cpp (mass, elasticity, friction)
 ported	96	CBasicPhysics::SetMass	SetMass__13CBasicPhysicsFf	src/game/level_effects.cpp, src/files/level.cpp (mass, elasticity, friction)
 ported	56	CBasicPhysics::IsProperty	IsProperty__13CBasicPhysicsFRC15CTextFileParser	src/game/level_effects.cpp, src/files/level.cpp (mass, elasticity, friction)
-unchecked	136	CBasicPhysics::CorrectSpeed	CorrectSpeed__13CBasicPhysicsFv	keeps a speed within limits; not found for loose objects in the port
+partly	136	CBasicPhysics::CorrectSpeed	CorrectSpeed__13CBasicPhysicsFv	nothing goes faster than 100 m/s in the original; the port has no such limit
 # ClimberProbe.cpp
 ported	620	CClimberProbe::Probe	Probe__13CClimberProbeFv	src/player/vexx_climbing.cpp (FindBar, MoveBarHand)
 ported	384	CShimmyProbe::DoProbe	DoProbe__12CShimmyProbeFi	src/player/ledge_hands.cpp

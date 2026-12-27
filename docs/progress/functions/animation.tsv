@@ -46,7 +46,7 @@ unneeded	128	CAnimLink::ClearCircularLinks	ClearCircularLinks__9CAnimLinkFv	anim
 unneeded	176	CAnimLink::FindLink	FindLink__9CAnimLinkFPC9CAnimLink	animations that follow each other: no code of the game adds a link to a timer
 unneeded	152	CAnimLink::BreakLink	BreakLink__9CAnimLinkFPC9CAnimLink	animations that follow each other: no code of the game adds a link to a timer
 # AnimTimer.cpp
-partly	568	CAnimTimer::GetFrame	GetFrame__10CAnimTimerCFf	only the repeating way, the one of every file; a fixed picture (event Mat, 4 uses) is missing
+ported	568	CAnimTimer::GetFrame	GetFrame__10CAnimTimerCFf	the repeating way, the one of every file; no Mat event of the game holds a picture
 ported	140	CAnimTimer::CAnimTimer	__ct__10CAnimTimerFv	src/files/film.cpp
 ported	144	CAnimTimer::CAnimTimer	__ct__10CAnimTimerFRC10CAnimTimer	src/files/film.cpp
 generated	88	CAnimTimer::~CAnimTimer	__dt__10CAnimTimerFv	
@@ -55,7 +55,7 @@ replaced	80	CAnimTimer::Clear	Clear__10CAnimTimerFv
 unneeded	180	CAnimTimer::AddLink	AddLink__10CAnimTimerFP14CAnimLinkToken	animations that follow each other: no code of the game adds a link to a timer
 unneeded	24	CAnimTimer::LoopAtFrame	LoopAtFrame__10CAnimTimerFi	only for the event Mat, whose uses all show a material (A 1, Al 1) that is visible anyway; nobody stops a picture (A 2)
 ported	144	CAnimTimer::UpdateDuration	UpdateDuration__10CAnimTimerFv	src/files/film.cpp
-unchecked	40	CAnimTimer::GetPrevFrame	GetPrevFrame__10CAnimTimerCFf	for a soft change between two pictures of a texture; not checked whether the game turns it on
+unneeded	40	CAnimTimer::GetPrevFrame	GetPrevFrame__10CAnimTimerCFf	for materials with the flag 128, and no model of the game has one (all were read)
 # HotPoints.cpp
 ported	384	CHotPoint::CreateByParsing	CreateByParsing__9CHotPointFR15CTextFileParser	src/game/level_effects.cpp reads the hot points
 ported	52	CHotPoint::CHotPoint	__ct__9CHotPointFiRC7vector3	src/game/level_effects.cpp reads the hot points

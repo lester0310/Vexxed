@@ -4,8 +4,8 @@ generated	52	CStreamingVideoManager::~CStreamingVideoManager	__dt__22CStreamingV
 ported	124	CStreamingVideoManager::Play	Play__22CStreamingVideoManagerFPCcf	src/movies/movie_player.cpp, src/menu/menus.cpp
 ported	132	CStreamingVideoManager::Stop	Stop__22CStreamingVideoManagerFv	src/movies/movie_player.cpp, src/menu/menus.cpp
 ported	196	CStreamingVideoManager::UpdateVideo	UpdateVideo__22CStreamingVideoManagerFv	src/movies/movie_player.cpp, src/menu/menus.cpp
-missing	60	CStreamingVideoManager::Pause	Pause__22CStreamingVideoManagerFv	a film stops and goes on again: the port only plays and skips. Nothing found that needs it
-missing	60	CStreamingVideoManager::Resume	Resume__22CStreamingVideoManagerFv	a film stops and goes on again: the port only plays and skips. Nothing found that needs it
+unneeded	60	CStreamingVideoManager::Pause	Pause__22CStreamingVideoManagerFv	nothing calls it
+unneeded	60	CStreamingVideoManager::Resume	Resume__22CStreamingVideoManagerFv	nothing calls it
 small	8	CStreamingVideoManager::SetPlaybackMode	SetPlaybackMode__22CStreamingVideoManagerFQ222CStreamingVideoManager13PlaybackModes	
 small	8	CStreamingVideoManager::SetPresentMode	CStreamingVideoManager::SetPresentMode	
 small	4	CStreamingVideoManager::BeginRender	BeginRender__22CStreamingVideoManagerFv	
@@ -39,14 +39,14 @@ replaced	76	THPPlayerGetAudioInfo	THPPlayerGetAudioInfo__FP12THPAudioInfo	src/mo
 replaced	40	THPPlayerGetFrameRate	THPPlayerGetFrameRate__Fv	src/movies/movie_file.cpp, src/movies/movie_player.cpp
 small	32	THPPlayerGetFrameCount	THPPlayerGetFrameCount__Fv	
 # VideoActor.cpp
-unchecked	348	CVideoActor::ParseProperty	CVideoActor::ParseProperty	a film on the model of an object of a level (class `Video`). Open: whether a level has one, such as IntroMoviePanel in `intro`
-unchecked	208	CVideoActor::Setup	Setup__11CVideoActorFv	a film on the model of an object of a level (class `Video`). Open: whether a level has one, such as IntroMoviePanel in `intro`
-unchecked	256	CVideoActor::HandleEndOfVideoStream	HandleEndOfVideoStream__11CVideoActorFi	a film on the model of an object of a level (class `Video`). Open: whether a level has one, such as IntroMoviePanel in `intro`
-unchecked	72	CVideoActor::Make	Make__11CVideoActorFPCcPCcPCc	a film on the model of an object of a level (class `Video`). Open: whether a level has one, such as IntroMoviePanel in `intro`
-unchecked	80	CVideoActor::CVideoActor	__ct__11CVideoActorFPCcPCcPCc	a film on the model of an object of a level (class `Video`). Open: whether a level has one, such as IntroMoviePanel in `intro`
+unneeded	348	CVideoActor::ParseProperty	CVideoActor::ParseProperty	no level has an object of the class `Video` (all levels listed)
+unneeded	208	CVideoActor::Setup	Setup__11CVideoActorFv	no level has an object of the class `Video` (all levels listed)
+unneeded	256	CVideoActor::HandleEndOfVideoStream	HandleEndOfVideoStream__11CVideoActorFi	no level has an object of the class `Video` (all levels listed)
+unneeded	72	CVideoActor::Make	Make__11CVideoActorFPCcPCcPCc	no level has an object of the class `Video` (all levels listed)
+unneeded	80	CVideoActor::CVideoActor	__ct__11CVideoActorFPCcPCcPCc	no level has an object of the class `Video` (all levels listed)
 generated	112	CVideoActor::~CVideoActor	__dt__11CVideoActorFv	
-unchecked	72	CVideoActor::Initialize	CVideoActor::Initialize	a film on the model of an object of a level (class `Video`). Open: whether a level has one, such as IntroMoviePanel in `intro`
-unchecked	144	CVideoActor::Begin	Begin__11CVideoActorFv	a film on the model of an object of a level (class `Video`). Open: whether a level has one, such as IntroMoviePanel in `intro`
-unchecked	44	CVideoActor::HandleEndOfVideoStream	HandleEndOfVideoStream__11CVideoActorFPv	a film on the model of an object of a level (class `Video`). Open: whether a level has one, such as IntroMoviePanel in `intro`
-unchecked	100	CVideoActor::IsMyMoviePlaying	IsMyMoviePlaying__11CVideoActorCFv	a film on the model of an object of a level (class `Video`). Open: whether a level has one, such as IntroMoviePanel in `intro`
-unchecked	88	CVideoActor::Render	CVideoActor::Render	a film on the model of an object of a level (class `Video`). Open: whether a level has one, such as IntroMoviePanel in `intro`
+unneeded	72	CVideoActor::Initialize	CVideoActor::Initialize	no level has an object of the class `Video` (all levels listed)
+unneeded	144	CVideoActor::Begin	Begin__11CVideoActorFv	no level has an object of the class `Video` (all levels listed)
+unneeded	44	CVideoActor::HandleEndOfVideoStream	HandleEndOfVideoStream__11CVideoActorFPv	no level has an object of the class `Video` (all levels listed)
+unneeded	100	CVideoActor::IsMyMoviePlaying	IsMyMoviePlaying__11CVideoActorCFv	no level has an object of the class `Video` (all levels listed)
+unneeded	88	CVideoActor::Render	CVideoActor::Render	no level has an object of the class `Video` (all levels listed)

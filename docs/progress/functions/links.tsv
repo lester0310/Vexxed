@@ -458,7 +458,7 @@ unneeded	44	CLinkEventToPlayAnimation::Make	Make__25CLinkEventToPlayAnimationFv	
 ported	40	CLinkEventToPlaySound::Make	Make__21CLinkEventToPlaySoundFv	src/files/links.cpp
 ported	40	CLinkEventToChangeMode::Make	Make__22CLinkEventToChangeModeFv	src/files/links.cpp
 ported	40	CLinkEventToTriggerName::Make	Make__23CLinkEventToTriggerNameFv	src/files/links.cpp
-missing	40	CLinkEventToSetShadowParameters::Make	Make__31CLinkEventToSetShadowParametersFv	Shadow (1 use): limits of the shadow of an object
+unneeded	40	CLinkEventToSetShadowParameters::Make	Make__31CLinkEventToSetShadowParametersFv	it sets limits that only WasVisible reads, and nothing calls that; the one use (lower_island) does nothing
 ported	40	CLinkEventToDisplayMessage::Make	Make__26CLinkEventToDisplayMessageFv	src/files/links.cpp
 ported	44	CLinkEventToChangeMesh::Make	Make__22CLinkEventToChangeMeshFv	src/files/links.cpp
 ported	40	CLinkEventToChangeCounter::Make	Make__25CLinkEventToChangeCounterFv	src/files/links.cpp
@@ -545,9 +545,9 @@ ported	92	CLinkEventToChangeMode::ParseProperty	ParseProperty__22CLinkEventToCha
 ported	72	CLinkEventToTriggerName::CLinkEventToTriggerName	__ct__23CLinkEventToTriggerNameFv	src/files/links.cpp
 ported	116	CLinkEventToTriggerName::Apply	Apply__23CLinkEventToTriggerNameCFP6CActorP6CActorP6CActor	src/game/level_links.cpp
 ported	92	CLinkEventToTriggerName::ParseProperty	ParseProperty__23CLinkEventToTriggerNameFR15CTextFileParser	src/files/links.cpp
-missing	84	CLinkEventToSetShadowParameters::CLinkEventToSetShadowParameters	__ct__31CLinkEventToSetShadowParametersFv	Shadow (1 use): limits of the shadow of an object
-missing	272	CLinkEventToSetShadowParameters::Apply	Apply__31CLinkEventToSetShadowParametersCFP6CActorP6CActorP6CActor	Shadow (1 use): limits of the shadow of an object
-missing	92	CLinkEventToSetShadowParameters::ParseProperty	ParseProperty__31CLinkEventToSetShadowParametersFR15CTextFileParser	Shadow (1 use): limits of the shadow of an object
+unneeded	84	CLinkEventToSetShadowParameters::CLinkEventToSetShadowParameters	__ct__31CLinkEventToSetShadowParametersFv	it sets limits that only WasVisible reads, and nothing calls that; the one use (lower_island) does nothing
+unneeded	272	CLinkEventToSetShadowParameters::Apply	Apply__31CLinkEventToSetShadowParametersCFP6CActorP6CActorP6CActor	it sets limits that only WasVisible reads, and nothing calls that; the one use (lower_island) does nothing
+unneeded	92	CLinkEventToSetShadowParameters::ParseProperty	ParseProperty__31CLinkEventToSetShadowParametersFR15CTextFileParser	it sets limits that only WasVisible reads, and nothing calls that; the one use (lower_island) does nothing
 ported	124	CLinkEventToDisplayMessage::CLinkEventToDisplayMessage	__ct__26CLinkEventToDisplayMessageFv	src/files/links.cpp
 ported	144	CLinkEventToDisplayMessage::Apply	Apply__26CLinkEventToDisplayMessageCFP6CActorP6CActorP6CActor	src/menu/screen_texts.hpp
 unneeded	152	CLinkEventToDisplayMessage::Apply	Apply__26CLinkEventToDisplayMessageCFP9CParticle	no particle of the game has this event

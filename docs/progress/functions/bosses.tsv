@@ -332,8 +332,8 @@ generated	44	_GLOBAL__D_Sumo_cpp	_GLOBAL__D_Sumo_cpp
 # VexxDeity.cpp
 unneeded	284	CVexxDeity::HandleCause	HandleCause__10CVexxDeityFsP6CActorPCv	tells the first menu which TV signal the console has
 small	12	CVexxDeity::dynamic_cast_info	dynamic_cast_info__10CVexxDeityCFv	
-unchecked	88	CVexxDeity::CVexxDeity	__ct__10CVexxDeityFPCcPCc	open: a colour "gdfi" is read by the original; who uses it was not found, the port does not read it
-unchecked	200	CVexxDeity::ParseProperty	ParseProperty__10CVexxDeityFR15CTextFileParser	open: a colour "gdfi" is read by the original; who uses it was not found, the port does not read it
+unneeded	88	CVexxDeity::CVexxDeity	__ct__10CVexxDeityFPCcPCc	the colour "gdfi": no text of the game has it
+unneeded	200	CVexxDeity::ParseProperty	ParseProperty__10CVexxDeityFR15CTextFileParser	the colour "gdfi": no text of the game has it
 # Yabu.cpp
 ported	600	Bosses::CBaseYabu::Begin	Begin__Q26Bosses9CBaseYabuFv	src/creatures/creature_yabu.cpp
 ported	260	Bosses::CBaseNormalYabu::PickNewPatrolTarget	PickNewPatrolTarget__Q36Bosses15CBaseNormalYabu17CYabuShadowWraithFPC7vector3	src/creatures/creature_yabu.cpp

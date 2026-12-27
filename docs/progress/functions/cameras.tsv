@@ -247,7 +247,7 @@ ported	96	CJinxedCamera::RemoveActorToKeepInView	RemoveActorToKeepInView__13CJin
 partly	84	CJinxedCamera::RemoveAllActorsToKeepInView	RemoveAllActorsToKeepInView__13CJinxedCameraFv	there is only the release of one object; jfeat 1 and 2, which use this, are not in any level
 ported	68	CJinxedCamera::HandleImpendingPortalCrossing	HandleImpendingPortalCrossing__13CJinxedCameraP7CPortal	FollowCamera::GoThrough and src/player/play.cpp
 ported	36	CJinxedCamera::FollowBehavior	FollowBehavior__13CJinxedCameraCFv	src/video/follow_camera.cpp
-missing	36	CJinxedCamera::MiniGameBehavior	MiniGameBehavior__13CJinxedCameraCFv	the camera of the small games, which shows all players and goes higher when they are far apart; the usual camera is used
+unneeded	36	CJinxedCamera::MiniGameBehavior	MiniGameBehavior__13CJinxedCameraCFv	for the camera of the small games, which is never seen (docs/notes/minigames.md)
 ported	72	CJinxedCamera::HaltYTravel	HaltYTravel__13CJinxedCameraFv	Vexx::CameraTarget when he falls to death
 partly	100	CJinxedCamera::UserMovingCamera	UserMovingCamera__13CJinxedCameraCFv	only inside the camera; the slope rules that ask for it are missing
 ported	100	CJinxedCamera::SetFocusActor	SetFocusActor__13CJinxedCameraFP6CActori	src/video/follow_camera.cpp
