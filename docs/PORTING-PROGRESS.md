@@ -189,7 +189,7 @@ every setting yet, see [links](notes/links.md).
 | `ComplexRegion` | 🟡 | 3 objects. Its real shape counts only for water |
 | Paths | 🟡 | Sliding along a path (`SlidesOnPath`) |
 | Machines that drive each other | 🟡 | Rods (`mechhead_interior`, `ribcity`), channels for sounds, and things that carry Vexx without being his ground |
-| Platforms that sink or fall | 🟡 | Platforms that tilt (about 50 objects); ones that push Vexx from the side or from below |
+| Platforms that sink, fall, tilt or roll | 🟡 | Turning one by running against its side; other weights than Vexx |
 | Hanging bridges | ✅ | |
 | Pillows, drums, conveyor belts, steam | 🟡 | The same settings in the collision files |
 | Pickups: hearts, shards, soul jars, health, lives | 🟡 | The heart for 100 shards is lost if he leaves before he takes it (`jlspawn`). The extra life for long combos cannot come |
@@ -345,6 +345,8 @@ Found by playing the port.
 | 2026-12-26 | Once, the door to a new world stayed closed and Vexx could not move | Not found: it worked in every try since, see [hub](notes/hub.md) |
 | 2026-12-26 | The falling blocks in Dragonreach went through Vexx | ✔ All moving objects shove him now, and 19 can crush him, see [links](notes/links.md) |
 | 2026-12-26 | Found on the way: burning rocks in four levels did not hurt Vexx | ✔ |
+| 2026-12-26 | The seesaw in Timberdale, and other platforms, did not move under the weight of Vexx | ✔ Seesaws, tipping stones, gondolas and rolling logs, see [links](notes/links.md) |
+| 2026-12-26 | No boulders fell down the two climbing walls in Timberdale | ✔ Other things that events should make are still missing, see [links](notes/links.md) |
 
 ## How to keep this up to date
 

@@ -201,7 +201,7 @@ goal = "One level can be played from start to finish."
   [[milestone.task]]
   title = "Levels react to Vexx"
   status = "doing"
-  note = "Doors open, lifts and platforms follow their paths and carry him, machines turn, and what was changed stays changed. Platforms and hanging bridges give way under his weight, steam, pillows and drums throw him up, conveyor belts carry him, and he pushes doors open and uses chests, buttons and sundials. Flames, spikes, presses and the depth below a level hurt him. Invisible sensors notice who comes near. 73 of 85 kinds of events work; the other 12 are used 118 times out of 44,538. Missing: platforms that tilt or turn over, rods of machines, sliding along paths, currents, and water that is turned on or off."
+  note = "Doors open, lifts and platforms follow their paths and carry him, machines turn, and what was changed stays changed. Platforms and hanging bridges give way or tilt under his weight, steam, pillows and drums throw him up, conveyor belts carry him, and he pushes doors open and uses chests, buttons and sundials. Flames, spikes, presses and the depth below a level hurt him. Invisible sensors notice who comes near. 73 of 85 kinds of events work; the other 12 are used 118 times out of 44,538. Missing: rods of machines, sliding along paths, currents, and water that is turned on or off."
 
   [[milestone.task]]
   title = "Particles and effects"

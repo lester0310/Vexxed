@@ -14,6 +14,7 @@
 #pragma once
 
 #include "game/platform.hpp"
+#include "game/tilting.hpp"
 #include "game/rope_bridge.hpp"
 #include "files/matrix.hpp"
 #include "files/vector.hpp"
@@ -343,7 +344,16 @@ private:
     float untilEntered = 0, untilLeft = 0; // seconds until it answers; 0: it does not wait
   };
 
+  struct Tilting {
+    std::size_t object;
+    Tilter tilter;
+  };
+
   // Platforms: see level_platforms.cpp
+  Tilting* TiltingOf(std::size_t object); // null if weight does not turn it
+  const Tilting* TiltingOf(std::size_t object) const { return const_cast<LevelLinks*>(this)->TiltingOf(object); }
+  void LandOnTilting(Tilting& one);
+  void UpdateTilting(float seconds);
   Platform* PlatformOf(std::size_t object); // null if it does nothing
   void EnterPlatform(std::size_t object);
   void LeavePlatform(std::size_t object);
@@ -517,6 +527,7 @@ private:
   Buttons m_buttons;
   Output::VexxOrder m_order; // since the last frame
   std::vector<Platform> m_platforms;
+  std::vector<Tilting> m_tilting;
   std::vector<Rope> m_ropes;
   std::vector<Harm> m_harms;
   std::vector<Bounce> m_bounces;

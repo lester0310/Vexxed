@@ -12,6 +12,8 @@ using namespace vector_math;
 
 namespace {
 constexpr float kVexxMass = 25; // from jinx.atr
+
+Vector AxisOf(const Matrix& place, std::size_t axis) { return Direction({place[0][axis], place[1][axis], place[2][axis]}, {}); }
 }
 
 // HandlePassengerEmbarks and HandlePassengerDisembarks
@@ -162,6 +164,47 @@ void LevelLinks::UpdatePlatforms(float seconds) {
       AnswerEntering(platform);
     if (platform.untilLeft > 0 && (platform.untilLeft -= seconds) <= 0)
       AnswerLeaving(platform);
+  }
+}
+
+LevelLinks::Tilting* LevelLinks::TiltingOf(std::size_t object) {
+  const auto found = std::find_if(m_tilting.begin(), m_tilting.end(), [&](const Tilting& one) { return one.object == object; });
+  return found == m_tilting.end() ? nullptr : &*found;
+}
+
+// TODO: he also turns some of them by running against their side.
+void LevelLinks::LandOnTilting(Tilting& one) {
+  constexpr float kRadius = 0.45f; // of Vexx
+  const State& state = m_objects[one.object].state;
+  if (m_fallSpeed >= 0 || state.heldFor != 0 || !state.isOn)
+    return;
+  const Vector up = {0, 1, 0}, arm = m_vexx.middle - up * kRadius - state.position;
+  Vector levers;
+  for (std::size_t axis = 0; axis < 3; ++axis)
+    levers[axis] = Dot(AxisOf(state.place, axis), Cross(arm, up));
+  one.tilter.Hit(kVexxMass, levers, m_fallSpeed);
+}
+
+// CActor::Update: his weight pulls at the point where he stands.
+void LevelLinks::UpdateTilting(float seconds) {
+  constexpr float kGravity = 9.8f;
+  for (Tilting& one : m_tilting) {
+    State& state = m_objects[one.object].state;
+    const bool isUnderVexx = m_ground == one.object;
+    if (!state.IsActive() || !state.isUpdated || !state.isOn || state.heldFor != 0 || (!isUnderVexx && one.tilter.IsAtRest(state.degrees)))
+      continue;
+    Vector torque{};
+    if (isUnderVexx) {
+      const Vector turning = Cross(m_vexx.middle - state.position, {0, -kGravity * kVexxMass, 0});
+      for (std::size_t axis = 0; axis < 3; ++axis)
+        torque[axis] = Dot(AxisOf(state.place, axis), turning);
+    }
+    const Vector turn = one.tilter.Update(state.degrees, torque, seconds);
+    if (turn == Vector{})
+      continue;
+    const Vector full = {1, 1, 1};
+    state.degrees = DegreesOf(Multiply(PlaceObject({}, state.degrees, full), PlaceObject({}, turn, full)));
+    SetPlace(one.object);
   }
 }
 

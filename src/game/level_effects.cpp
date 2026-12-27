@@ -133,6 +133,7 @@ public:
     Showing showing;
     RegionSettings region;
     PlatformSettings platform;
+    TiltSettings tilt;
     RopeSettings rope;
     HarmSettings harm;
     std::optional<GeneratorSettings> generator;
@@ -289,6 +290,7 @@ private:
         type.showing.Apply(part);
         Apply(part, type.region);
         type.platform.Apply(part);
+        type.tilt.Apply(part);
         type.rope.Apply(part);
         type.harm.Apply(part);
         Apply(part, type.sensor);
@@ -323,7 +325,8 @@ private:
       ReadBalls(*shapes, balls);
       out.fallRadius = balls.empty() ? 0 : balls[0].radius;
       out.isBall = out.fallRadius > 0 && SameName(out.code, "Creature");
-    }
+    } else if (shapes && !out.isCharacter && SameName(out.code, "Actor"))
+      ReadBalls(*shapes, out.touchBalls);
     return type;
   }
 
@@ -370,6 +373,7 @@ private:
     Showing showing = type->showing;
     object.region = type->region;
     object.platform = type->platform;
+    object.tilt = type->tilt;
     if (SameName(object.type->code, "Spring Manager"))
       object.rope = type->rope;
     object.harm = type->harm;
@@ -384,6 +388,7 @@ private:
       showing.Apply(*settings);
       Apply(*settings, object.region);
       object.platform.Apply(*settings);
+      object.tilt.Apply(*settings);
       if (object.rope)
         object.rope->Apply(*settings);
       object.harm.Apply(*settings);
@@ -466,6 +471,8 @@ int CountSpares(const std::string& file, int makers) {
     return 14;
   if (isIn("\\shadowwraith2\\"))
     return 20;
+  if (isIn("\\climbingobstacle\\")) // boulders that fall down a climbing wall: one each 3 seconds, gone after one or two
+    return 4;
   if (isIn("\\bigfireballs\\big1\\"))
     return 2;
   if (isIn("\\monsteryabubigfireball\\")) // each flies for a moment

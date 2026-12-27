@@ -27,6 +27,8 @@ struct Log : LevelLinks::Output {
   float floor = -1000;            // the height of the ground
   std::size_t floorObject = LevelLinks::kNone;
   void PlaySound(std::size_t object, const LinkEvent&) override { sounds.push_back(object); }
+  int hurts = 0;
+  bool HurtVexx(std::size_t, float, HarmKind) override { ++hurts; return true; }
   void Heal(float health) override { healed += health; }
   void ChangeVexx(const std::string& mode) override { modes.push_back(mode); }
   std::optional<Bump> FindBump(const Vector& from, const Vector& way, float radius) override {
@@ -237,6 +239,34 @@ static void TestSpares() {
   scene.links->Spawn("data\\nothing.atr", {8, 0, 0}, scene.log); // nothing happens
 }
 
+// A boulder that an event makes hurts Vexx, and a region below waits for the name that the event gave it.
+static void TestBoulder() {
+  static const char kBoulder[] = "data\\actors\\boulder.atr";
+  Scene scene;
+  scene.Add({LinkOf(Cause("Setup"), {Event("SpawnActor", {Words("actor", "$\\Data\\Actors\\Boulder.atr"), Words("name", "Falling")})})}, {0, 10, 0}, 0);
+  auto& region = scene.Add({LinkOf(Cause("Entered", {Words("n", "Falling")}), {Sound(), Event("Remove", {Value("es", 1), Words("ea", "Falling")})})}, {0, -10, 0}, 0);
+  auto box = std::make_shared<LinkedLevel::Type>(*region.type);
+  box->code = "BoxRegion";
+  region.type = box;
+  region.scale = {4, 4, 4};
+  region.place = PlaceObject(region.position, {}, region.scale);
+  auto& boulder = scene.Add({}, {}, 0, kBoulder);
+  auto type = std::make_shared<LinkedLevel::Type>(*boulder.type);
+  type->model = "boulder.mtf";
+  type->gravity = 2;
+  type->touchBalls = {{{}, 1}};
+  boulder.type = type;
+  boulder.isSpare = true;
+  boulder.harm.Apply(Group("actor_variables", {Value("ad_ty", 8), Value("ad_td", 1), Value("ad_rt", 3)}));
+  scene.Start();
+  scene.Step();
+  CHECK(scene.links->Get(4).IsDrawn() && scene.log.hurts == 0);
+  scene.Step(1 / 60.0f, 70); // it falls past him
+  CHECK(scene.log.hurts == 1 && scene.log.sounds.empty() && scene.links->Get(4).IsDrawn());
+  scene.Step(1 / 60.0f, 60);
+  CHECK(scene.log.sounds.size() == 1 && scene.links->Get(4).isRemoved);
+}
+
 static void TestFallingHealth() {
   Scene scene;
   auto& health = scene.Add({LinkOf(Cause("Taken"), {Event("Damage", {Value("targetid", 1), Value("damage", -1)}), Event("Remove")})}, {0, 0, 0},
@@ -272,6 +302,7 @@ int main() {
   TestStayingCollected();
   TestInstanceValues();
   TestSpares();
+  TestBoulder();
   TestFallingHealth();
   if (failures == 0)
     std::printf("All tests passed\n");

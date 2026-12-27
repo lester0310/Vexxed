@@ -78,6 +78,41 @@ static void TestSinking() {
   CHECK(Near(fourth.Depth(), 0.5f));
 }
 
+static TiltSettings TiltOf(Parts parts) {
+  TiltSettings settings;
+  settings.Apply(Group("actor_variables", std::move(parts)));
+  return settings;
+}
+
+static void TestTilter() {
+  using namespace vector_math;
+  CHECK(!TiltOf({Value("spinmaxz", 16)}).Turns());
+  const TiltSettings seesaw = TiltOf({Value("spiniz", 10), Value("spinminz", 16), Value("spinmaxz", 16)});
+  CHECK(seesaw.Turns());
+  Tilter tilter(seesaw);
+  Vector degrees{};
+  CHECK(tilter.IsAtRest(degrees));
+  degrees = degrees + tilter.Update(degrees, {0, 0, 1000}, 1.0f); // inertia 10000
+  CHECK(std::fabs(degrees[2] - 5.7296f) < 0.01f && degrees[0] == 0 && !tilter.IsAtRest(degrees));
+  for (int i = 0; i < 600; ++i)
+    degrees = degrees + tilter.Update(degrees, {0, 0, 1000}, 1 / 60.0f);
+  CHECK(degrees[2] > 16 && degrees[2] < 16.5f); // it stops at its end, and stays there without a weight
+  tilter.Update(degrees, {}, 1 / 60.0f);
+  CHECK(tilter.IsAtRest(degrees));
+
+  // A spring brings it back, and its friction ends the swinging.
+  const TiltSettings spring = TiltOf({Value("spinix", 1), Value("spinftx", 0.2), Value("spinstx", 10), Value("spinmaxsx", 20)});
+  Tilter second(spring);
+  second.Hit(25, {-4, 0, 0}, -10); // he lands where a turn moves the ground down
+  CHECK(Near(second.DegreesPerSecond()[0], 81.8512f));
+  degrees = {};
+  degrees = degrees + second.Update(degrees, {}, 1 / 60.0f);
+  CHECK(Near(second.DegreesPerSecond()[0], 20)); // no faster
+  for (int i = 0; i < 1200; ++i)
+    degrees = degrees + second.Update(degrees, {}, 1 / 60.0f);
+  CHECK(std::fabs(degrees[0]) < 2 && std::fabs(second.DegreesPerSecond()[0]) < 0.2f);
+}
+
 struct Log : LevelLinks::Output {
   std::vector<VexxOrder> orders;
   int shakes = 0;
@@ -128,6 +163,23 @@ struct Scene {
   }
   const LevelLinks::State& Get() const { return links->Get(1); }
 };
+
+// A seesaw goes down on the side where he stands, whichever way it looks.
+static void TestSeesaw() {
+  Scene scene({});
+  scene.links.reset();
+  scene.level.objects[1].tilt = TiltOf({Value("spiniz", 10), Value("spinminz", 16), Value("spinmaxz", 16)});
+  scene.level.objects[1].degrees = {0, 90, 0};
+  scene.level.objects[1].place = PlaceObject({}, {0, 90, 0}, {1, 1, 1});
+  scene.links = std::make_unique<LevelLinks>(scene.level);
+  CHECK(LevelLinks::FeelsTouch(scene.level.objects[1]));
+  scene.vexx.middle = {0, 0.5f, 5};
+  scene.Step(false, 5);
+  CHECK(scene.Get().place == scene.level.objects[1].place);
+  scene.Step(true, 60, 1 / 60.0f);
+  const float there = Transform(scene.Get().place, {-5, 0, 0})[1], other = Transform(scene.Get().place, {5, 0, 0})[1];
+  CHECK(Transform(scene.Get().place, {-5, 0, 0})[2] > 4 && there < -0.1f && Near(there, -other));
+}
 
 // The steam vents: he makes the plate sink, and at its lowest point it throws him up.
 static void TestBouncer() {
@@ -370,6 +422,8 @@ int main() {
   TestRopeBridge();
   TestSettings();
   TestSinking();
+  TestTilter();
+  TestSeesaw();
   TestBouncer();
   TestFalling();
   TestHarm();

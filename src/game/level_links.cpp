@@ -205,11 +205,13 @@ LevelLinks::LevelLinks(const LinkedLevel& level, std::uint32_t seed, SavedValues
     }
     if (from.platform.DoesSomething())
       m_platforms.push_back({i, &from.platform, Sinker(from.platform)});
+    if (from.tilt.Turns())
+      m_tilting.push_back({i, Tilter(from.tilt)});
     if (from.rope)
       m_ropes.push_back({i, RopeBridge(*from.rope)});
     if (!type.balls.empty())
       m_pickups.push_back(i);
-    if (!type.touchBalls.empty() && FeelsTouch(from))
+    if (!type.touchBalls.empty() && FeelsTouch(from) && (type.model.empty() || from.isSpare))
       m_touchBalls.push_back(i);
     if (from.id != 0)
       m_byId[from.id] = i; // the last one wins, as in LinkedLevel::FindById
@@ -239,6 +241,11 @@ LevelLinks::LevelLinks(const LinkedLevel& level, std::uint32_t seed, SavedValues
 // Which regions wait for which objects. Most links ask for Vexx or the camera; the others name an object, its type or its kinds.
 void LevelLinks::FindVisits() {
   constexpr std::uint32_t kVexxOrCamera = 0x1008;
+  std::map<std::string, std::set<std::string>> given; // by file: the names that events give to what they make
+  ForEachEvent(m_level, [&](std::size_t, const LinkEvent& event) {
+    if (event.kind == EventKind::SpawnActor && !event.parameters.Text("name").empty())
+      given[LinkedLevel::SpawnedFile(event)].insert(event.parameters.Text("name"));
+  });
   for (std::size_t r = 0; r < m_regions.size(); ++r) {
     std::vector<const LinkCause*> causes;
     for (const Link& link : m_level.objects[m_regions[r].object].links.All()) {
@@ -251,8 +258,13 @@ void LevelLinks::FindVisits() {
     if (causes.empty())
       continue;
     for (std::size_t i = 0; i < m_objects.size(); ++i) {
-      const LinkTrigger trigger = TriggerBy(i, CauseKind::Entered); // UpdateVisits leaves out Vexx
-      if (std::any_of(causes.begin(), causes.end(), [&](const LinkCause* cause) { return OtherFits(*cause, trigger); }))
+      LinkTrigger trigger = TriggerBy(i, CauseKind::Entered); // UpdateVisits leaves out Vexx
+      const auto fits = [&] { return std::any_of(causes.begin(), causes.end(), [&](const LinkCause* cause) { return OtherFits(*cause, trigger); }); };
+      const auto names = m_level.objects[i].isSpare ? given.find(m_level.objects[i].type->file) : given.end();
+      if (fits() || (names != given.end() && std::any_of(names->second.begin(), names->second.end(), [&](const std::string& name) {
+                       trigger.objectName = name;
+                       return fits();
+                     })))
         m_visits.push_back({r, i});
     }
   }
@@ -284,7 +296,7 @@ std::set<std::string> LevelLinks::FindTextFiles(const LinkedLevel& level) {
 }
 
 bool LevelLinks::FeelsTouch(const LinkedLevel::Object& object) {
-  if (object.platform.DoesSomething() || object.harm.HurtsVexx() || object.bounce.PushesVexx())
+  if (object.platform.DoesSomething() || object.tilt.Turns() || object.harm.HurtsVexx() || object.bounce.PushesVexx())
     return true;
   for (const LinkSet* links : {&object.links, &object.type->links.links})
     if (links->Has(CauseKind::Collided) || links->Has(CauseKind::EmbarkedBy) || links->Has(CauseKind::DisembarkedBy))
@@ -327,7 +339,7 @@ LinkTrigger LevelLinks::TriggerBy(std::size_t object, CauseKind kind) const {
   trigger.kinds = other.kinds.value_or(other.type->kinds);
   trigger.other = OtherOf(object);
   trigger.type = other.type->file;
-  trigger.objectName = other.name;
+  trigger.objectName = m_objects[object].givenName.empty() ? other.name : m_objects[object].givenName;
   return trigger;
 }
 
@@ -428,6 +440,7 @@ void LevelLinks::Update(float seconds, const Visitor* vexx, float day, Output& o
     UpdateBounces(seconds);
     m_fallSpeed = m_vexx.velocity[1];
     UpdatePlatforms(seconds);
+    UpdateTilting(seconds);
     UpdateRopes(seconds);
     UpdateHarms(seconds);
     TakePickups();
@@ -672,6 +685,8 @@ void LevelLinks::UpdateTouches() {
     LeavePlatform(before);
   if (m_ground != kNone)
     EnterPlatform(m_ground);
+  if (Tilting* one = TiltingOf(m_ground))
+    LandOnTilting(*one);
   if (carries(before))
     Handle(before, TriggerByVexx(CauseKind::DisembarkedBy));
   if (carries(m_ground))
@@ -766,7 +781,7 @@ int LevelLinks::History(const std::string& file, int item) const {
 
 std::optional<float> LevelLinks::ReadChannel(std::size_t object, int channel) const {
   // CMachinePartFormula::InputChannelType
-  constexpr int kInX = 2, kInAngleX = 8, kInSpinX = 11, kInSpeedX = 22, kInScale = 14, kInScaleX = 17, kInAnimationSpeed = 18, kInOpacity = 19, kInHasPassenger = 20,
+  constexpr int kInX = 2, kInAngleX = 8, kInSpinX = 11, kInSpeedX = 22, kInTurningX = 28, kInScale = 14, kInScaleX = 17, kInAnimationSpeed = 18, kInOpacity = 19, kInHasPassenger = 20,
                 kInStick = 31, kInFractionOfDay = 36, kInFogThickness = 39, kOutFogThickness = 32,
                 kInStrength = 45, kInBlue = 48, kOutStrength = 39,
                 kInTuningRed = 57, kInTuning = 71, kOutTuningRed = 49, kInSignedAngleX = 54, kInWorldX = 62;
@@ -782,6 +797,10 @@ std::optional<float> LevelLinks::ReadChannel(std::size_t object, int channel) co
     return state.spin[at(kInSpinX)];
   if (channel >= kInSpeedX && channel < kInSpeedX + 3)
     return state.speed[at(kInSpeedX)];
+  if (channel >= kInTurningX && channel < kInTurningX + 3) {
+    const Tilting* tilting = TiltingOf(object);
+    return tilting ? tilting->tilter.DegreesPerSecond()[at(kInTurningX)] : 0;
+  }
   if (channel >= kInScale && channel <= kInScaleX)
     return state.scale[at(kInScale) % 3] / FullSize(object)[at(kInScale) % 3];
   if (channel == kInOpacity)
@@ -1133,6 +1152,8 @@ void LevelLinks::Reset(std::size_t object) {
   one.state.position = from.position;
   one.state.degrees = from.degrees;
   one.state.speed = {};
+  if (Tilting* tilting = TiltingOf(object))
+    tilting->tilter.Stop();
   one.motions.clear();
   SetPlace(object);
   if (one.follower.Path()) {

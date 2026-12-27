@@ -406,7 +406,9 @@ The rules come from `DamageBehaviour.cpp`, and `HandleDamage`, `SetupFireBounce`
   1, 3, 4 and 5 (squashed, frozen, drowned, quicksand) only hurt here, and he dies as always. Presses and falls also hurt just after a hit.
 - **Balls of fire** (`small_fireball_collision`: 47 in Dragonreach, the compass, the volcano and the catacombs) have no model, only a ball in `cols`. Vexx
   touches them with the three balls of his body, as he touches pickups (`AddTouchedBalls`). They also explode. One of each other kind with `ad_...`
-  was tried in the running port: those that are there from the start have a surface, and hurt. The strips of the fourth sundial have no faces, so only the arm between them hurts.
+  was tried in the running port.: those that are there from the start have a surface, and hurt. The strips of the fourth sundial have no faces, so only the arm between them hurts.
+- **Boulders** fall down the two climbing walls of Timberdale (#751 and #755), one each 3 seconds while he is near. Vexx touches them in the same way. A region below removes
+  what has the name `FallingBoulder`, which the event `SpawnActor` gives them.
 - **Fire** throws him up at a speed of 13 in a direction left to chance. TODO: the stick should steer him a little then.
 - **Falls**: the camera stays at the height where he began to die, and he gets smaller below it. After 1.5 seconds the level begins again.
 - **The last life**: he stays where he died, and the level `huds/gameover` opens over the picture. After 9 seconds it clears what was reached, but not the
@@ -427,6 +429,11 @@ These rules come from `PlatformBehaviour.cpp`, `ScreenShake.cpp` and `scene_part
   1 stops, 2 starts, 3 goes back to the start, 4 falls down, 5 comes back. `embarkdelay` and `disembarkdelay` are the seconds before that. It does not
   come back while Vexx is in its place; then it tries again each 0.1 seconds. In the port, only the middle of
   its lower side feels the ground, and it lies still there.
+- **Tilting.** Seesaws, tipping stones, the gondolas of the ferris wheel and rolling logs turn under his weight: `CAngularPhysics` in `AngularPhysics.cpp`,
+  its use in `CActor`, and `ResolveCollisionToSpinningObject` for his landing, which turns them more the faster he falls. For each axis (`x`, `y`, `z`): `spini` is how hard it is
+  to turn (0: not at all), `spinmaxs` its highest speed, `spinft` the friction, `spinst` the spring that pulls it back, `spinmin` and `spinmax` the
+  ends, and `spince` how much it bounces there. In `tilting.cpp`. 12 of them were tried in ten levels. The settings `TipType` of the platforms do something similar, but no
+  level uses them. TODO: he does not turn anything by running against its side (the bridge #1029 in Timberdale), and only his weight counts.
 - **Shoves.** What moves against Vexx takes him along (`GetShoved`, and the end of `AdvanceBase` in `actor_collision_response.cpp`). He slides along walls and
   goes up steps. If he gets less than 80 % of the way, and the object has the bit 2048 in `a_son`, it crushes him, which always kills. 19 objects
   in 10 levels have it: two blocks in Dragonreach, and smashers in the mechhead, the waterhead, the piano, both minarets and others. Only the
@@ -526,8 +533,10 @@ All others are ignored. Rules that were found on the way:
 - **Creatures that only links move do not bump into walls.** The enemies do, see [creatures](creatures.md). Schools of fish swim forward and turn at random, and in the original the walls of their
   tank keep them inside. In the port, some swim through them.
 - **Sliding along a path** (`SlidesOnPath`): such objects stand still.
-- **Platforms that tilt** under a weight, objects other than Vexx that make a platform sink or are pushed by `Force impulse`, and platforms that push Vexx from the side or from below while he is
-  not standing on them.
+- **Objects other than Vexx** that make a platform sink or tilt, or are pushed by `Force impulse`.
+- **Things that events should make.** `CountSpares` in `level_effects.cpp` lists what `SpawnActor` can make; for all else it does nothing. Still missing, for example:
+  the tracking balls of fire and ice (`catacombs`, `sundial`, `shaft`), the balls of the ghost ship and of the cannon in `world6`, the asteroids that break in `ac1`,
+  the pieces of broken boulders, wall blocks and windows, and the drops, snow and sand on the screen.
 - `ComplexRegion` (6), `SpawnActor` with names, hot points and speeds (what works is in [hud](hud.md)), levels on top of others (menus), cameras, health and hits (`JHit`, `Died`),
   things that are picked up and carried, and the expressions of the new animation after `Change mode`.
 
