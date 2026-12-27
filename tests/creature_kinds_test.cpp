@@ -758,6 +758,86 @@ static void TestSumo() {
 }
 
 // The first one pulls Vexx to himself, strikes him and throws him out of the ring.
+static void TestMummy() {
+  auto settings = *CreatureSettings::Read(
+      Actor("Bosses: Mummy", {Value("health", 3), Value("tspeed", 180), Value("crct", 2), Value("cstt", -1), Value("cit", 2.5), Value("smstep", 0.75)},
+            {ModeOf("idle", false), ModeOf("taunt", true), ModeOf("rollup", true), ModeOf("unroll", true), ModeOf("recover", false), ModeOf("stunned", true),
+             ModeOf("slamattackjump", true), ModeOf("slamattackland", true), ModeOf("die", true)}),
+      nullptr, 1);
+  settings.ReadBall(TextPart{"actor", "", {}, {{"actor_variables", "", {}, {Value("is", 5.5), Value("sah1", 7), Value("sah2", 8), Value("ibat", 8), Value("batfh", 12), Value("ctpd", 1)}}}}, 1);
+  CHECK(settings.rolls.moves == (std::array<float, 3>{5.5f, 7, 8}) && settings.rolls.times == (std::array<float, 3>{8, 12, 8}));
+  struct Fight {
+    Play play{Floor(12)};
+    std::size_t one;
+    int blows = 0;
+    explicit Fight(const CreatureSettings& settings) : one(play.all.Add(settings, {0, 1, 0}, 0)) {
+      play.all.SetRing(one, {{0, 0, 0}, 11});
+      play.prey.position = {0, Vexx::kSole, -8};
+    }
+    const Creature& Mummy() { return play.all.Get(one); }
+    bool Until(Mode mode, float most) {
+      for (int i = 0; i < static_cast<int>(most * 60) && Mummy().Mode() != mode; ++i) {
+        if (Mummy().Mode() == Mode::RollUp && Mummy().ModeTime() > 0.2f && !Mummy().Ball())
+          play.all.Hear(one, "StartFadeIn", &play.prey); // as its animation says
+        play.Run(1.0f / 60);
+      }
+      return Mummy().Mode() == mode;
+    }
+    void Strike() {
+      Blow blow;
+      blow.from = blow.to = Mummy().Middle();
+      blow.number = ++blows;
+      play.all.Strike(blow);
+      play.Run(1.0f / 60);
+    }
+  };
+
+  // It waits until he is in the arena. As a ball it hits him once, and then it does not need to rest.
+  {
+    Fight fight(settings);
+    fight.play.Run(5);
+    CHECK(fight.Mummy().Mode() == Mode::Idle);
+    fight.play.all.Hear(fight.one, "Entered", &fight.play.prey);
+    CHECK(fight.Until(Mode::RollUp, 5) && !fight.Mummy().Ball());
+    CHECK(fight.Until(Mode::Attack, 3) && fight.Mummy().Ball() && fight.Mummy().IsHidden());
+    fight.Strike();
+    CHECK(fight.Mummy().health == 3);
+    CHECK(fight.Until(Mode::Unroll, 5) && fight.play.Count(Kind::Hurt) == 1 && !fight.Mummy().IsHidden());
+    CHECK(fight.Until(Mode::Taunt, 3) && !fight.play.Had(Mode::Recover));
+  }
+
+  // He keeps away from it: at the edge it bounces after him, and stays in the arena.
+  Fight fight(settings);
+  fight.play.all.Hear(fight.one, "Entered", &fight.play.prey);
+  CHECK(fight.Until(Mode::Attack, 9));
+  float farthest = 0;
+  bool hasCursor = false;
+  for (int i = 0; i < 60 * 20 && fight.Mummy().Ball(); ++i) {
+    const Vector ball = fight.Mummy().position;
+    fight.play.prey.position = ball[2] < 0 ? Vector{0, Vexx::kSole, 9} : Vector{0, Vexx::kSole, -9};
+    if (Length(ball - fight.play.prey.position) < 5)
+      fight.play.prey.position = {9, Vexx::kSole, 0};
+    fight.play.Run(1.0f / 60);
+    farthest = std::max(farthest, std::hypot(ball[0], ball[2]));
+    hasCursor = hasCursor || fight.Mummy().Cursor();
+  }
+  CHECK(farthest < 14 && fight.play.Count(Kind::Hurt) == 0);
+  CHECK(!hasCursor || fight.play.Had(Mode::BallBounce));
+
+  // Then it rests, and each second blow hurts it. Afterwards it falls on him.
+  fight.play.prey.position = {4, Vexx::kSole, 0};
+  CHECK(fight.Until(Mode::Recover, 5));
+  fight.Strike();
+  CHECK(fight.Mummy().health == 3 && fight.Mummy().Mode() == Mode::Stunned);
+  fight.Strike();
+  CHECK(fight.Mummy().health == 2);
+  CHECK(fight.Until(Mode::SlamAttackJump, 3));
+  fight.Strike();
+  CHECK(fight.Mummy().health == 2);
+  CHECK(fight.Until(Mode::SlamAttackLand, 3) && Length(fight.Mummy().position - Vector{4, fight.Mummy().position[1], 0}) < 0.1f);
+  CHECK(fight.Until(Mode::Taunt, 3));
+}
+
 static void TestFirstSumo() {
   const auto settings = *CreatureSettings::Read(
       Actor("Bosses: Sumo1",
@@ -1315,6 +1395,7 @@ int main() {
   TestRex();
   TestSumo();
   TestFirstSumo();
+  TestMummy();
   TestYabu();
   TestMonster();
   TestLastYabu();

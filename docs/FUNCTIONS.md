@@ -39,7 +39,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 | [Libraries and memory](progress/functions/libraries.tsv) |  |  |  |  | 2715 |
 | [Vexx](progress/functions/vexx.tsv) | 542 | 36 | 12 | 1 | 140 |
 | [Cameras](progress/functions/cameras.tsv) | 158 | 25 | 28 |  | 126 |
-| [Bosses](progress/functions/bosses.tsv) | 322 | 21 | 51 | 2 | 340 |
+| [Bosses](progress/functions/bosses.tsv) | 363 | 21 | 6 | 2 | 344 |
 | [Creatures](progress/functions/creatures.tsv) | 419 | 44 | 49 |  | 550 |
 | [Small games](progress/functions/small-games.tsv) | 80 | 13 | 6 | 3 | 60 |
 | [Links: what reacts to what](progress/functions/links.tsv) | 456 | 48 | 30 |  | 160 |
@@ -52,7 +52,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 | [Reading the game's files](progress/functions/files.tsv) |  |  |  |  | 184 |
 | [Drawing](progress/functions/drawing.tsv) | 216 | 48 | 49 |  | 594 |
 | [Levels, objects and machines](progress/functions/levels.tsv) | 459 | 238 | 45 |  | 651 |
-| **All 10,715 functions** | 3337 | 545 | 316 | 17 | 6500 |
+| **All 10,715 functions** | 3378 | 545 | 271 | 17 | 6504 |
 
 ### Vexx
 
@@ -85,11 +85,10 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 ### Bosses
 
-1 of 8 files are finished.
+2 of 8 files are finished.
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `Mummy.cpp` |  |  | 45 |  | 39 |
 | `Yabu.cpp` | 170 | 11 | 3 |  | 181 |
 | `Rex.cpp` | 22 | 1 | 2 |  | 17 |
 | `Sumo.cpp` | 96 | 5 |  |  | 80 |

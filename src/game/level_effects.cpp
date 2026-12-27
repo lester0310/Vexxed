@@ -515,6 +515,8 @@ int CountSpares(const std::string& file, int makers) {
       {"\\climbingobstacle\\", 4},  // boulders that fall down a climbing wall: one each 3 seconds, gone after one or two
       {"\\bigfireballs\\big1\\", 2},
       {"\\monsteryabubigfireball\\", 3}, // each flies for a moment
+      {"\\mummyball\\", 1},
+      {"\\mummycursor\\", 1},
       {"\\smfireball\\", 8},
       {"\\crosshair\\", 8},
       {"\\firedamage\\", 8},
@@ -576,6 +578,8 @@ void AddSpares(LinkedLevel& level, Loader& loader) {
       if (SameName(type.code, "Bosses: NormalYabu1") || SameName(type.code, "Bosses: NormalYabu2"))
         for (const std::string_view file : {Creature::kWraithFile, Creature::kLegionFile})
           found->second.emplace(file);
+      if (SameName(type.code, "Bosses: Mummy"))
+        found->second.emplace(Creature::kBallFile);
       if (SameFileName(type.file, "data/actors/jinx/jinx.atr"))
         found->second.emplace(LinkedLevel::kClawFire);
       if (SameName(type.code, "Bosses: MonsterYabu"))

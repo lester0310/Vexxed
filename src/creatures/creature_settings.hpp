@@ -21,11 +21,11 @@ namespace vexxed {
 enum class Species {
   Podling, Puggle, Flymbee, Hulk,
   // See creature_kinds.cpp, creature_brutes.cpp, creature_ghosts.cpp, creature_holders.cpp, creature_diggers.cpp,
-  // creature_bugs.cpp, creature_swimmers.cpp, creature_dog.cpp, creature_sumo.cpp, creature_yabu.cpp, creature_monster.cpp and creature_last_yabu.cpp.
+  // creature_bugs.cpp, creature_swimmers.cpp, creature_dog.cpp, creature_sumo.cpp, creature_mummy.cpp, creature_yabu.cpp, creature_monster.cpp and creature_last_yabu.cpp.
   ShadowMinion, Flemblossom1, Flemblossom2, ShadowCreep, ShadowWraith,
   Krunk, Moddax, YabuGuard, GooBeast,
   Whisper, Snicker, HobbleTrod, Flopper, BlastBug, Sliph, Shark, BoulderDasher, Rex, Sumo,
-  Yabu, YabuMonster, LastYabu, YabuWraith, YabuWraith2 // YabuWraith2: those that he takes into himself at the end
+  Yabu, YabuMonster, LastYabu, Mummy, YabuWraith, YabuWraith2 // YabuWraith2: those that he takes into himself at the end
 };
 
 // The values up to TurnAway are those of the original.
@@ -44,6 +44,7 @@ enum class CreatureMode {
   Run, Bark, Growl,                                 // only Rex; Jump: also he
   Flinch, ComeOn, PreAttack, Presummon, BellyBounce, Laugh, EdgeGrab, SummonRock, ThrowRock, Knockout, // only the Sumo
   SummonPrey, PickUp, Punch, Toss, FirstKnockout, SecondKnockout, // only the first Sumo
+  RollUp, Unroll, SlamAttackJump, SlamAttackLand, LockedOn, BallBounce, // only the Mummy; Attack: it rolls
   Inhibit, SummonWraiths, SummonWraiths2, Point, Scream, Idle2, Disappear, Reappear, Victory, BattleIntro, ThrowSmall, // only Yabu
   SummonWraithsToSelf, SummonWraithsToSelf2,
   Arise, AttackStab, AttackSlap, AttackJump, AttackLand, Inhale, FireBreathe, SlapHit, SlapMiss, HitInFace, HitInAss, OnBack, HitReaction, JumpTurn, // only the monster
@@ -130,6 +131,15 @@ struct CreatureSettings {
   float pulls = 0, pullsFor = 0, punchesFor = 0; // how strongly he pulls; seconds
   float dashEvery = 0, dashVaries = 0, summonEvery = 0, summonVaries = 0; // seconds
   float dashThrows = 1, flinches = 1; // how much more he throws Vexx back in a dash, and blows push him from behind
+  // The Mummy as a ball: with full health, and after the first and the second blow
+  struct Rolling {
+    std::array<float, 3> moves{7.5f, 7.5f, 7.5f}, turns{180, 180, 180}; // units and degrees a second
+    std::array<float, 3> times{8, 8, 8}, varies{2, 2, 2};               // seconds until it unrolls
+    float radius = 1.5f, damage = 1, throwsBack = 5, throwsUp = 8;
+    float looksAhead = 2.5f, looksDown = 6; // for the edge of the arena
+  };
+  Rolling rolls;
+  void ReadBall(const TextPart& actor, float scale); // MummyBall.atr
   ByAttack damage{}, back{}, up{}; // how much each attack counts
   std::array<std::vector<Clip>, kCreatureModes> clips;
 

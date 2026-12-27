@@ -70,6 +70,7 @@ public:
       Shocks,  // Vexx, who can do nothing for a while
       Seizes,  // Vexx: he hangs at it until it hurts him
       Says,    // `name`: a cause for its links
+      BallSays, // the same for those of the Mummy's ball
       Pushed,  // Vexx, away from it
       Shoved,  // the same, but at once and this far: it is too heavy to be stopped by him
       LostRound, // the Sumo, and he is ready for the next one. `amount` 1: it was the last one
@@ -126,6 +127,15 @@ public:
   bool IsYabu() const { return m_settings->species == Species::Yabu; }
   bool IsMonster() const { return m_settings->species == Species::YabuMonster; }
   bool IsLastYabu() const { return m_settings->species == Species::LastYabu; }
+  // The Mummy: its ball, while it is seen, and where that will land
+  struct Rolled {
+    Vector place{};
+    float angle = 0; // radians
+  };
+  bool IsMummy() const { return m_settings->species == Species::Mummy; }
+  std::optional<Rolled> Ball() const;
+  std::optional<Vector> Cursor() const;
+  static constexpr std::string_view kBallFile = "data\\actors\\creatures_boss_characters\\mummyboss\\mummyball\\mummyball.atr";
   bool IsAwake() const { return m_isAwake; } // the last form, since the level has called him
   void SetPillars(const std::array<Vector, kYabuPoints>& tops); // those of the last form
   std::optional<Vector> BallOfFire() const { return m_last.ball == LastStand::Ball::None ? std::nullopt : std::optional(m_last.place); }
@@ -276,6 +286,19 @@ private:
   float EdgeDistance(const Vector& place) const;
   void TouchSumo(Context& context);
   void TakeAsSumo(const Blow& blow, const Prey& prey, Context& context);
+  bool AdvanceMummy(Context& context); // creature_mummy.cpp
+  void HearMummy(std::string_view message);
+  void SayAsMummy(std::string_view mummy, std::string_view ball, Context& context);
+  void EnterMummy(CreatureMode before, Context& context);
+  bool IsRolling() const;
+  std::size_t RollLevel() const;
+  void StartBounce(Context& context);
+  void Unroll(Context& context);
+  void AdvanceBall(Context& context);
+  void RollOn(const SolidWorld& world);
+  bool PassesPrey() const;
+  void TouchWithBall(Context& context);
+  void TakeAsMummy(const Blow& blow, Context& context);
   bool AdvanceYabu(Context& context); // creature_yabu.cpp
   void HearOrder(std::string_view message);
   void EnterYabu(Context& context);
@@ -366,6 +389,21 @@ private:
     float turnFactor = 1;
   };
 
+  // What the Mummy knows
+  struct Roller {
+    bool isPreyInside = false;            // the arena
+    bool mustShow = false, isShown = false; // the ball, while it rolls up
+    bool hasHit = false;                  // Vexx, as a ball
+    bool feelsNext = false;               // the next blow
+    bool keepsWay = false;
+    int bounces = 0;
+    float left = -1;                      // seconds as a ball
+    float overTarget = -1;                // seconds above him, before it falls
+    float angle = 0;
+    Vector before{}, cursor{}, preyRuns{}; // preyRuns: units a second
+    std::optional<Vector> preyBefore;
+  };
+
   // What Yabu knows. The level gives him orders, too.
   struct Sorcerer {
     static constexpr std::size_t kLastPoint = 3; // there he becomes the monster
@@ -427,6 +465,7 @@ private:
   Servant m_servant;
   Ring m_ring;
   Wrestler m_sumo;
+  Roller m_roller;
   const WayPoints* m_ways = nullptr;
   std::vector<std::size_t> m_way;            // points on the way to m_aim, for those that use them,
   std::size_t m_wayGoal = WayPoints::kNone; // and the last of them

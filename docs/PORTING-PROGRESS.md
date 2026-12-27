@@ -30,7 +30,7 @@ What a player misses most. This is not the order of the work: [the plan](notes/n
 2. **Objects that move each other:** things that only links or paths move go through walls, and only Vexx is pushed, carried, hurt or blown away.
 3. ~~Lifting, carrying, throwing and pushing~~ (done 2026-12-26)
 4. **Vexx at a machine:** the cannon of the ship and the stick of the Breakout game.
-5. **One boss:** the Mummy.
+5. **Bosses:** all are there. Small things are open, see below.
 6. **Rods of machines, and sliding along paths.**
 7. ~~The button that turns the camera behind him~~ (done 2026-12-26: `Tab`, or `R` on a controller)
 8. **Creatures** have no second animations over the way they move, and no region as their home.
@@ -116,7 +116,7 @@ Notes: [creatures](notes/creatures.md), [generators](notes/generators.md)
 
 ## 4. Bosses
 
-`Sumo.cpp`, `Yabu.cpp`, `Mummy.cpp` → `src/creatures/creature_{sumo,yabu,monster,last_yabu}.cpp`
+`Sumo.cpp`, `Yabu.cpp`, `Mummy.cpp` → `src/creatures/creature_{sumo,first_sumo,mummy,yabu,monster,last_yabu}.cpp`
 
 | What | | Missing |
 |---|---|---|
@@ -124,7 +124,7 @@ Notes: [creatures](notes/creatures.md), [generators](notes/generators.md)
 | Yabu, first form, and his wraiths | 🟡 | The spider legs at the end; not won fairly |
 | Yabu, the monster | 🟡 | The turning head, the shadow where it comes down; not won fairly |
 | Yabu, last form | 🟡 | Not won fairly |
-| Mummy (`Bosses: Mummy`, `MummyBall`) | ⬜ | One, in `mummyarena`. Needed for a heart, and Vexx cannot leave before he has won |
+| Mummy (`Bosses: Mummy`, `MummyBall`) | 🟡 | One, in `mummyarena`, needed for a heart. The whole fight; the heart comes after its death. Nobody has won it fairly: for the test the ball did not touch Vexx, and he was put beside the resting Mummy |
 | `Bosses: Sumo1` | 🟡 | `creature_first_sumo.cpp`. One, in `ac1`, needed for a heart. He pulls Vexx to him, picks him up, strikes and throws him; three rounds, and the heart comes down. Nobody has won them fairly: the falls were forced for the test |
 
 ## 5. Links: what reacts to what

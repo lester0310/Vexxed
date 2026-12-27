@@ -7,7 +7,7 @@ This page checks the result. What is built next comes from [the plan](next-steps
 | Mark | Meaning | Hearts |
 |---|---|---:|
 | ✅ | Taken in the port, from its start to its end | 1 |
-| ⛔ | Cannot be reached: something that it needs is missing | 3 |
+| ⛔ | Cannot be reached: something that it needs is missing | 2 |
 | 🔶 | Very likely cannot be reached: the way needs something that is missing, but nobody looked for a way around it | 1 |
 | ❓ | Must be tried: something on the way is missing, and there may be another way | 3 |
 | ⬜ | Nothing known is missing, but nobody has taken it in the port yet, or it was not written down | the others |
@@ -94,7 +94,7 @@ tried it with 60.
 | 48 | Rumble in the Monastery | `monestary` | ⬜ |  |
 | 49 | Rising Arena | `risingarena` | ⬜ |  |
 | 50 | Block Puzzle | `block_puzzle` | ⬜ |  |
-| 51 | Mummy Boss | `mummyarena` | ⛔ | The Mummy, `Bosses: Mummy` |
+| 51 | Mummy Boss | `mummyarena` | ⬜ | The fight is there, and the heart comes after it. To try: win it |
 | 52 | Extending the Lighthouse | `daggercrag` | ❓ | The plates that turn Vexx over leave him hanging |
 | 53 | Sundial World 2 | `sundial2` | ⬜ |  |
 | 54 | Smash the Monastery Roof | `daggercrag` | ⬜ |  |

@@ -625,6 +625,8 @@ void Creature::Move(Context& context, const Vector& walk) {
     onGround = true;
     return;
   }
+  if (IsRolling())
+    return RollOn(world);
   if (IsSumoFloating()) { // only his animation moves him
     position = position + walk;
     velocity = {};
@@ -677,7 +679,7 @@ void Creature::Move(Context& context, const Vector& walk) {
   // While it jumps at Vexx, it does not look where it goes.
   const bool isCareful = walks && m_mode != CreatureMode::Attack && m_mode != CreatureMode::Return;
   const bool runsAttack = walks && m_mode == CreatureMode::Attack && m_settings->species == Species::Puggle;
-  const bool isSumo = m_settings->species == Species::Sumo, isBoss = isSumo || IsMonster();
+  const bool isSumo = m_settings->species == Species::Sumo, isBoss = isSumo || IsMonster() || IsMummy();
   const bool goesOver = m_settings->species == Species::Rex || (isSumo && (m_mode == CreatureMode::Attack || m_mode == CreatureMode::Flinch));
   if (walks && !goesOver && IsAtCliff(world, walk)) {
     if (m_settings->species == Species::HobbleTrod)
@@ -756,6 +758,10 @@ bool Creature::TouchesWithPart(const Vector& low, const Vector& high) const {
 // HandleCollisionWithPlayer
 void Creature::Touch(Context& context) {
   const Prey* const prey = context.prey;
+  if (prey && IsRolling())
+    return TouchWithBall(context);
+  if (IsMummy() && PassesPrey())
+    return;
   if (!prey || !prey->isThere || IsHarmless() || m_isHidden || (IsGhost() && !IsDangerousGhost()) || (m_isLeaping && m_settings->species == Species::BoulderDasher))
     return;
   const Vector middle = Middle();
@@ -867,7 +873,7 @@ void Creature::Step(const SolidWorld& world, const Prey* prey, Random& random, s
     const float most = m_settings->turnSpeed.usual * kRadians * kStep;
     yaw = ModAngle(yaw + std::clamp(ModAngle(m_homeYaw - yaw), -most, most));
   }
-  if (isLost && m_mode != CreatureMode::Die && m_settings->species != Species::Sumo && !IsLastYabu()) {
+  if (isLost && m_mode != CreatureMode::Die && m_settings->species != Species::Sumo && !IsLastYabu() && !IsMummy()) {
     health = 0;
     Enter(CreatureMode::Die, context);
   }
@@ -924,6 +930,10 @@ void Creature::Take(const Blow& blow, const Prey& prey, Random& random, std::vec
       Enter(CreatureMode::Stunned, context);
     }
     return;
+  }
+  if (IsMummy()) {
+    Context context{nullptr, &prey, random, events};
+    return TakeAsMummy(blow, context);
   }
   if (IsYabu()) // nothing hurts him
     return events.push_back({Event::Kind::Hit, CreatureMode::None, CreatureMode::None, blow.kind, 0});

@@ -47,6 +47,8 @@ void Creature::EnterOwn(CreatureMode before, Context& context) {
     EnterFlopper();
   if (m_settings->species == Species::Sumo)
     EnterSumo(context);
+  if (IsMummy())
+    EnterMummy(before, context);
   if (IsYabu())
     EnterYabu(context);
   if (IsServant())
@@ -83,6 +85,7 @@ bool Creature::AdvanceOwn(Context& context) {
   case Species::BoulderDasher: return AdvanceDasher(context);
   case Species::Rex: return AdvanceDog(context);
   case Species::Sumo: return AdvanceSumo(context);
+  case Species::Mummy: return AdvanceMummy(context);
   case Species::Yabu: return AdvanceYabu(context);
   case Species::YabuMonster: return AdvanceMonster(context);
   case Species::LastYabu: return AdvanceLastYabu(context);
@@ -108,6 +111,7 @@ bool Creature::TurnsNow() const {
   case Species::Krunk: return m_mode != CreatureMode::Recover;
   case Species::Sliph: return m_mode == CreatureMode::Idle || m_mode == CreatureMode::ComeOut;
   case Species::Sumo: return false; // see AdvanceSumo
+  case Species::Mummy: return !IsRolling(); // see RollOn
   case Species::YabuGuard: return m_mode != CreatureMode::Attack && m_mode != CreatureMode::SwingAxe && m_mode != CreatureMode::PullAxe;
   default: return true;
   }
@@ -118,6 +122,7 @@ bool Creature::MovesNow() const {
   case Species::Krunk: return m_mode != CreatureMode::Alert && m_mode != CreatureMode::Recover;
   case Species::HobbleTrod: return m_mode != CreatureMode::Evade;
   case Species::YabuMonster: return m_mode == CreatureMode::Approach;
+  case Species::Mummy: return false; // only its animations move it
   case Species::Flopper: return m_isHidden && m_mode != CreatureMode::HoldPosition;
   case Species::BlastBug: return m_mode != CreatureMode::Flank && m_mode != CreatureMode::Attack;
   case Species::Moddax: return m_mode != CreatureMode::Alert && m_mode != CreatureMode::Attack;

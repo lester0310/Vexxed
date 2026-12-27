@@ -26,6 +26,7 @@ port's code is in `src/creatures`. Numbers in brackets are the modes of the orig
 | Rex | 1 | hunts and swallows; his head does not turn |
 | the boss Sumo | 1 | the whole fight, four rounds |
 | the first Sumo, in Timberdale | 1 | the whole fight, three rounds |
+| the Mummy | 1 | the whole fight, three hits |
 | the boss Yabu, first form, and his shadow wraiths | 1 | the whole fight; then he becomes the monster |
 | the monster, his second form | 1 | the whole fight; its head does not turn |
 | Yabu again, his last form | 1 | the whole fight, and the scene of his death |
@@ -106,6 +107,11 @@ for which its settings give a time and an animation (`Setup`).
   Since the first blow Vexx can free himself by turning the stick, as from a HobbleTrod. During a round nothing hurts Vexx: only who leaves
   the ring counts. Three lost rounds kill him, three won ones bring the heart down. The level's links show the rounds, the board and the
   fades; the values 53 to 55 of `Game.hst` count. If Vexx dies, the fight begins at the first round.
+- **The Mummy** (`creature_mummy.cpp`): when Vexx is in the arena, it rolls up. The ball is a second actor in the original; here one creature has
+  both forms, and `ShowBall` in `main.cpp` shows the ball (`MummyBall.atr`) in its place. It hunts him for 8 to 14 s, faster after each hit, rolls
+  past him when he is near, and at the edge of the arena it bounces three times after him; a green mark shows where it lands. If it has hit him,
+  it begins again; else it rests for 2 s, and only then each second blow hurts it. Then it jumps and falls on him: who stands on the ground is
+  hurt. The ball turns by 15 degrees in each step; whether the original does that 60 or 30 times a second is not known.
 - **Yabu, first form** (`creature_yabu.cpp`, `Bosses: NormalYabu1`): he floats at one of six places (the objects `ReappearPoint1` to 6) and never walks. Nothing hurts him. The scene of the level gives him
   his first orders (before it, `MakePlayerRunAI` lets Vexx run to the middle by himself) with `Change mode`; a creature hears this as a message (`Creature::kModeMessage`). He makes ten wraiths, five on each side, and points at Vexx, which sends them. While he watches them he claps once after each hit. When fewer
   than 40 % of them live, he makes ten more, twice in the first round. When all are beaten he screams, disappears, and appears at the point farthest from Vexx or beside it. Then he throws fire four times, two throws each,

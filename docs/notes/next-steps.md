@@ -12,7 +12,7 @@ Since 26 December 2026. The original's code is complete in Vexx Decompiled, so t
 | 3 | Links | They start nearly everything that happens in a level |
 | 4 | Levels, objects and machines | The largest area. It needs the collision and the links |
 | 5 | Creatures | They need ways and walls that work for others than Vexx |
-| 6 | Bosses | They are creatures with more rules. The Mummy is missing |
+| 6 | Bosses | They are creatures with more rules. All are there, small things are open |
 | 7 | Cameras | Can move forward if a step above needs one, such as the view through Vexx's eyes |
 | 8 | Small games | |
 | 9 | Particles and trails | They need the collision |

@@ -419,6 +419,7 @@ struct Scene {
       std::optional<float> deadFor{}; // seconds, if it will come back
       int returned = 0;               // so often it did
       float neck = 0;                 // see BendNeck
+      std::size_t ball = vexxed::LinkedLevel::kNone; // of the Mummy, in `links`
     };
     vexxed::Creatures all; // always the same chances, so that a recording can be repeated
     std::vector<Show> shows; // one for each in `all`
@@ -1741,6 +1742,10 @@ std::optional<vexxed::CreatureSettings> ReadCreature(vexxed::GameFiles* files, c
   auto settings = type.creature ? vexxed::CreatureSettings::Read(*type.creature, object.creature ? &*object.creature : nullptr, scale[1]) : std::nullopt;
   if (!settings)
     return std::nullopt;
+  if (settings->species == vexxed::Species::Mummy)
+    for (const auto& other : scene.links->objects)
+      if (other.type->creature && vexxed::SameFileName(other.type->file, vexxed::Creature::kBallFile))
+        settings->ReadBall(*other.type->creature, other.type->scale[1]);
   std::string error;
   for (auto& clips : settings->clips) {
     std::erase_if(clips, [&](auto& clip) {
@@ -2096,6 +2101,25 @@ void PrepareYabu(Scene& scene, std::size_t creature) {
       scene.reactions->Conceal(i, true);
 }
 
+// The Mummy knows its arena, and its ball waits with it.
+void PrepareMummy(Scene& scene, Scene::Creatures::Show& show, std::size_t creature) {
+  const auto& links = *scene.links;
+  if (const std::size_t arena = FindObject(links, "ArenaBounds"); arena != vexxed::LinkedLevel::kNone)
+    scene.creatures->all.SetRing(creature, {links.objects[arena].position, links.objects[arena].scale[0] / 2});
+  show.ball = scene.reactions->Spawn(std::string(vexxed::Creature::kBallFile), show.position);
+}
+
+// Its ball is seen only while it rolls, and a mark on the ground where it will land.
+void ShowBall(Scene& scene, const Scene::Creatures::Show& show, const vexxed::Creature& mummy) {
+  constexpr float kDegrees = 180 / 3.14159265f;
+  auto& reactions = *scene.reactions;
+  const auto ball = mummy.Ball();
+  const vexxed::Vector place = ball ? ball->place : mummy.position;
+  reactions.MoveCreature(show.ball, place, {ball ? ball->angle * kDegrees : 0, mummy.yaw * kDegrees, 0}, 1, !ball);
+  if (const std::size_t cursor = reactions.Links().SpawnedBy(show.ball); cursor != vexxed::LinkedLevel::kNone)
+    reactions.MoveCreature(cursor, mummy.Cursor().value_or(place), {}, 1, !mummy.Cursor());
+}
+
 // This spare has just appeared here, and begins to live if it is a creature. Returns its number in `creatures`, or nothing.
 std::optional<std::size_t> BringToLife(Scene& scene, std::size_t object, const vexxed::Vector& place, float yaw) {
   if (!scene.creatures)
@@ -2253,6 +2277,9 @@ void UpdateCreatures(Scene& scene, float passed, bool isJumpHeld) {
       PrepareYabu(scene, i);
     else if (all.Get(i).IsAwake() && !all.Get(i).IsGone() && !links.Get(shows[i].object).IsActive())
       reactions.Conceal(shows[i].object, false);
+  for (std::size_t i = 0; i < shows.size(); ++i)
+    if (all.Get(i).IsMummy() && shows[i].ball == vexxed::LinkedLevel::kNone)
+      PrepareMummy(scene, shows[i], i);
   play.Guard(false); // the creatures may still hurt him
   vexxed::Prey prey = VexxAsPrey(play.Get());
   const vexxed::Matrix view = play.View();
@@ -2277,7 +2304,11 @@ void UpdateCreatures(Scene& scene, float passed, bool isJumpHeld) {
     vexxed::LinkTrigger trigger;
     trigger.other = vexxed::LevelLinks::OtherOf(scene.vexxEffects->object);
     switch (event.kind) {
-    case Kind::ModeChange: reactions.SetCreatureMode(object, vexxed::NameOf(event.to)); break;
+    case Kind::ModeChange:
+      reactions.SetCreatureMode(object, vexxed::NameOf(event.to));
+      if (shows[event.creature].ball != vexxed::LinkedLevel::kNone)
+        reactions.SetCreatureMode(shows[event.creature].ball, creature.Ball() ? vexxed::NameOf(event.to) : "");
+      break;
     case Kind::Hit: TellAboutHit(scene, object, event); break;
     case Kind::Burnt:
       trigger.kind = vexxed::CauseKind::Damaged;
@@ -2297,6 +2328,12 @@ void UpdateCreatures(Scene& scene, float passed, bool isJumpHeld) {
       trigger.kind = vexxed::CauseKind::Name;
       trigger.name = event.name;
       reactions.Tell(object, trigger);
+      break;
+    case Kind::BallSays:
+      trigger.kind = vexxed::CauseKind::Name;
+      trigger.name = event.name;
+      if (shows[event.creature].ball != vexxed::LinkedLevel::kNone)
+        reactions.Tell(shows[event.creature].ball, trigger);
       break;
     case Kind::Shocks: play.Shock(); break;
     case Kind::Seizes: break; // see UpdateThings
@@ -2389,6 +2426,8 @@ void UpdateCreatures(Scene& scene, float passed, bool isJumpHeld) {
   play.Guard(all.IsAnyGuarding());
   constexpr float kDegrees = 180 / 3.14159265f;
   for (std::size_t i = 0; i < shows.size(); ++i) {
+    if (shows[i].ball != vexxed::LinkedLevel::kNone)
+      ShowBall(scene, shows[i], all.Get(i));
     if (all.Get(i).IsGone())
       continue;
     // One of the events above has put it somewhere else, such as the end of a round of the Sumo. It goes there with its next step.

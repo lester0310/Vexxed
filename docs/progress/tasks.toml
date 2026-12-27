@@ -281,7 +281,7 @@ goal = "The port does everything that the original's code does, file by file."
   title = "Bosses"
   status = "doing"
   area = "bosses"
-  note = "The Mummy is missing; the others lack details."
+  note = "All fight from start to end; they lack details."
 
   [[milestone.task]]
   title = "Cameras"

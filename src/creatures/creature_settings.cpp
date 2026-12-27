@@ -86,6 +86,12 @@ constexpr struct {
     {CreatureMode::Toss, "toss"},
     {CreatureMode::FirstKnockout, "knockout"},
     {CreatureMode::SecondKnockout, "knockout2"},
+    {CreatureMode::RollUp, "rollup"},
+    {CreatureMode::Unroll, "unroll"},
+    {CreatureMode::SlamAttackJump, "slamattackjump"},
+    {CreatureMode::SlamAttackLand, "slamattackland"},
+    {CreatureMode::LockedOn, "lockedon"},
+    {CreatureMode::BallBounce, "bounce"},
     {CreatureMode::Inhibit, "inhibitplayer"},
     {CreatureMode::SummonWraiths, "summonwraiths"},
     {CreatureMode::SummonWraiths2, "summonwraiths2"},
@@ -187,6 +193,7 @@ std::optional<Species> CreatureSettings::FindSpecies(std::string_view code) {
                   {"Creature: Rex", Species::Rex},
                   {"Bosses: Sumo1", Species::Sumo},
                   {"Bosses: Sumo2", Species::Sumo},
+                  {"Bosses: Mummy", Species::Mummy},
                   {"Bosses: NormalYabu1", Species::Yabu},
                   {"Bosses: MonsterYabu", Species::YabuMonster},
                   {"Bosses: NormalYabu2", Species::LastYabu},
@@ -216,6 +223,27 @@ bool CreatureSettings::Can(CreatureMode mode) const {
   case CreatureMode::Retreat: return lasts(retreat);
   default: return !ClipsOf(mode).empty();
   }
+}
+
+// The names of MemberProperties of CMummyBall
+void CreatureSettings::ReadBall(const TextPart& actor, float scale) {
+  const Numbers numbers(actor.Find("actor_variables"), nullptr);
+  const auto three = [&](std::array<float, 3>& out, const char* first, const char* second, const char* third) {
+    out = {numbers.Get(first, out[0]), numbers.Get(second, out[1]), numbers.Get(third, out[2])};
+  };
+  three(rolls.moves, "is", "sah1", "sah2");
+  three(rolls.turns, "its", "tsah1", "tsah2");
+  three(rolls.times, "ibat", "batfh", "batsh");
+  three(rolls.varies, "irat", "ratfh", "ratsh");
+  constexpr float kThrowBack = 5, kThrowUp = 8; // as in Read
+  rolls.damage = numbers.Get("ctpd", rolls.damage);
+  rolls.throwsBack = numbers.Get("cpbb", 1) * kThrowBack;
+  rolls.throwsUp = numbers.Get("cpbu", 1) * kThrowUp;
+  rolls.looksAhead = numbers.Get("smwall", rolls.looksAhead);
+  rolls.looksDown = numbers.Get("smstep", rolls.looksDown);
+  if (const TextPart* const shapes = actor.Find("cols"); shapes && !shapes->parts.empty())
+    if (const TextPart* const size = shapes->parts[0].Find("size"); size && size->Number() > 0)
+      rolls.radius = static_cast<float>(size->Number()) * scale / 2;
 }
 
 std::optional<CreatureSettings> CreatureSettings::Read(const TextPart& actor, const TextPart* own, float scale) {
@@ -367,6 +395,19 @@ std::optional<CreatureSettings> CreatureSettings::Read(const TextPart& actor, co
       if (size && size->Number() > 0)
         out.radius = std::clamp(static_cast<float>(size->Number()) * scale / 2, 0.05f, 20.0f);
     }
+  if (out.species == Species::Mummy && shapes) { // one ball around its body and its legs, which stands where they stand
+    float lowest = 0, widest = 0;
+    for (const TextPart& shape : shapes->parts)
+      if (const TextPart *const place = shape.Find("pos"), *const size = shape.Find("size"); place && place->numbers.size() == 3 && size) {
+        const float half = static_cast<float>(size->Number()) / 2;
+        lowest = std::min(lowest, static_cast<float>(place->numbers[1]) - half);
+        widest = std::max(widest, std::fabs(static_cast<float>(place->numbers[0])) + half);
+      }
+    if (widest > 0) {
+      out.radius = widest * scale;
+      out.middle = {0, (lowest + widest) * scale, 0};
+    }
+  }
 
   for (const TextPart& mode : modes->parts) {
     const CreatureMode number = mode.name == "mode" ? FindCreatureMode(mode.text) : CreatureMode::None;
