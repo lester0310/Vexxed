@@ -114,6 +114,11 @@ Vexx also went once through the rift of each other door, 2 to 9, with a picture 
 
 **Not seen:** the thing in the middle with 60 hearts.
 
+The menus have a copy of the saved values. A new level must fill it again (`enter` in `src/main.cpp`), because the menu that saves the game is still open in
+its first frame. Without this, a new heart that was taken while a rift was open brought the old values back: the rift stayed closed, item 103 stayed 1, and
+the next chosen heart opened nothing and held Vexx for ever. Tried in one run: the medal of the air suit in Dragonsreach, saving, a heart, saving, the hub, and
+another heart at door 1.
+
 ## 7. Not certain, or missing
 
 - Nothing was compared with the running original. The size and speed of everything come from the code and the files.
@@ -129,7 +134,6 @@ Vexx also went once through the rift of each other door, 2 to 9, with a picture 
 - Rifts without `PO_L`, which lead to another place in the same level, do nothing.
 - After a new heart, Vexx throws its power into the ring (`gate_blast_start`). The links of that animation make the light on his claws and the beam.
 - He has no movements of his own for the modes `idle` and `lose_powerup` of the scenes. He just stands there.
-- **Seen once by the player, not found:** after choosing a heart for a new world, the rift stayed closed and he could not move. It did not happen again, also not with the same saved game.
 - The display with the health stays visible under the menu for the hearts.
 - The first picture with two levels prepares the materials of both. With all 2000 objects of the world behind door 7, that was more than Aurora can
   hold, and the port stopped. Now two objects for each model are enough.
