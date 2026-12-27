@@ -23,6 +23,7 @@ void Playback::Clear() {
   bones.clear();
   vertices.clear();
   positions.clear();
+  framing.reset();
   time = 0;
   playing = true;
 }
@@ -36,6 +37,22 @@ bool Playback::Start(const Character& character, const std::optional<ExpressionT
   time = 0;
   playing = true;
   Seek(character, targets, 0.f);
+  std::array<float, 3> low{}, high{};
+  FindBox(character, *animation, low, high);
+  if (!positions.empty()) {
+    for (const auto& p : positions)
+      for (std::size_t a = 0; a < 3; ++a) {
+        low[a] = std::min(low[a], p[a]);
+        high[a] = std::max(high[a], p[a]);
+      }
+  }
+  std::vector<Vector> corners;
+  corners.reserve(8);
+  for (int ix = 0; ix < 2; ++ix)
+    for (int iy = 0; iy < 2; ++iy)
+      for (int iz = 0; iz < 2; ++iz)
+        corners.push_back({ix ? high[0] : low[0], iy ? high[1] : low[1], iz ? high[2] : low[2]});
+  framing.emplace(corners);
   return true;
 }
 

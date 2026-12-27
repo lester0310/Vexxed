@@ -2,8 +2,10 @@
 
 #include "browser.hpp"
 #include "playback.hpp"
+#include "settings.hpp"
 #include "worker.hpp"
 
+#include <filesystem>
 #include <future>
 #include <set>
 #include <string>
@@ -19,13 +21,16 @@ struct Choice {
 
 class Window {
 public:
-  explicit Window(SDL_Window* window) : m_window(window) {}
+  Window(SDL_Window* window, ExplorerSettings settings = {}, std::filesystem::path settingsPath = {});
   void Open(std::string path);
   void Draw();
+  void SaveWindowSize(int width, int height);
 
 private:
   void Pick(bool folder);
   void PickExport();
+  void PickBatchExport();
+  void SaveSettings();
   void Update();
   void Header();
   void Start(float height);
@@ -43,14 +48,18 @@ private:
   void Log();
 
   SDL_Window* m_window;
+  ExplorerSettings m_settings;
+  std::filesystem::path m_settingsPath;
   Worker m_worker;
   std::future<Choice> m_picker;
   std::future<Choice> m_exportPicker;
+  std::future<Choice> m_batchPicker;
   std::string m_pendingExportItem;
   std::set<std::string> m_pendingExportClips;
+  std::vector<std::size_t> m_pendingBatchIndices;
   std::optional<OpenResult> m_disc;
   std::string m_loading, m_error;
-  std::vector<std::string> m_recent, m_log;
+  std::vector<std::string> m_log;
   std::size_t m_levels = 0, m_unreadable = 0;
   Browser m_browser;
   char m_query[256]{};

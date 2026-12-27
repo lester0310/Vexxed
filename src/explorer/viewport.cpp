@@ -323,7 +323,8 @@ void Window::Viewport(float height) {
   const explorer::Viewport viewport{start.x / display.x, start.y / display.y, w * Scale() / display.x,
                                     h * Scale() / display.y, w / h, m_wire, m_bones, m_background};
   m_preview->ShowTextures(m_textured);
-  viewport.Draw(*m_preview, *m_frame, m_camera, static_cast<float>(ImGui::GetTime()),
+  const Framing& activeFrame = (m_playback.Active() && m_playback.framing) ? *m_playback.framing : *m_frame;
+  viewport.Draw(*m_preview, activeFrame, m_camera, static_cast<float>(ImGui::GetTime()),
                 m_playback.Active() ? &m_playback : nullptr);
   if (PreparingMaterials()) {
     Box(12, 70, 169, 32, Base, 6);

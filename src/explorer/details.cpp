@@ -127,7 +127,11 @@ void Window::Details(float) {
       PickExport();
     }
     if (!busy && ImGui::IsItemHovered())
+#if defined(__APPLE__)
+      ImGui::SetTooltip("Export as a glTF Binary (.glb) for Blender (Cmd+E)");
+#else
       ImGui::SetTooltip("Export as a glTF Binary (.glb) for Blender (Ctrl+E)");
+#endif
     y += 44;
     if (item.bones) {
       const auto n = m_exportClips.size();

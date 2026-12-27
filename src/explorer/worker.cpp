@@ -1,6 +1,7 @@
 #include "worker.hpp"
 
 #include "files/game_disc.hpp"
+#include "settings.hpp"
 #include "tools/save_gltf.hpp"
 
 #include <exception>
@@ -11,11 +12,6 @@
 
 namespace vexxed::explorer {
 namespace {
-
-std::filesystem::path Utf8Path(const std::string& path) {
-  const auto* begin = reinterpret_cast<const char8_t*>(path.data());
-  return std::filesystem::path(begin, begin + path.size());
-}
 
 std::string WriteFileAtomically(const std::string& path, const std::vector<std::uint8_t>& bytes) {
   namespace fs = std::filesystem;
@@ -107,13 +103,22 @@ void Worker::LoadClip(std::string model, std::string animation, ExpressionNames 
 }
 
 void Worker::Export(std::string item, std::set<std::string> animations, std::string outputPath) {
+  std::string label = item;
+  const auto slash = label.find_last_of("/\\");
+  if (slash != std::string::npos)
+    label = label.substr(slash + 1);
+  ExportBatch({ExportItem{std::move(item), std::move(label), outputPath, std::move(animations)}}, std::move(outputPath));
+}
+
+void Worker::ExportBatch(std::vector<ExportItem> items, std::string destinationFolder) {
   {
     const std::lock_guard lock(m_mutex);
     if (m_running == Job::Preview || m_running == Job::Clip)
       m_stop.request_stop();
-    m_exportReq = ExportRequest{std::move(item), std::move(outputPath), std::move(animations)};
+    const auto count = items.size();
+    m_exportReq = ExportRequest{std::move(items), std::move(destinationFolder)};
     m_exported.reset();
-    m_progress = {"Starting export", 0, 1};
+    m_progress = {"Starting export", 0, 1, 0, count};
   }
   m_ready.notify_one();
 }
@@ -132,9 +137,21 @@ void Worker::Cancel() {
 
 void Worker::CancelExport() {
   const std::lock_guard lock(m_mutex);
-  if (m_running == Job::Export)
+  if (m_running == Job::Export) {
     m_stop.request_stop();
-  m_exportReq.reset();
+    return;
+  }
+  if (m_exportReq) {
+    // Emit a cancelled result right away so the UI never waits on a job that never started.
+    const auto req = std::exchange(m_exportReq, std::nullopt).value();
+    ExportResult out;
+    out.item = req.items.size() == 1 ? req.items.front().item : "";
+    out.path = req.destination;
+    out.total = req.items.size();
+    out.cancelled = true;
+    m_exported.emplace(std::move(out));
+    m_progress = {};
+  }
 }
 
 std::optional<OpenResult> Worker::Take() {
@@ -265,30 +282,60 @@ void Worker::Run() {
     }
 
     if (job == Job::Export) {
-      ExportResult out{exportReq.item, exportReq.outputPath, {}, false, {}, {}};
+      ExportResult out;
+      out.item = exportReq.items.size() == 1 ? exportReq.items.front().item : "";
+      out.path = exportReq.destination;
+      out.total = exportReq.items.size();
       try {
         if (!files) {
           out.error = "Open a disc first.";
         } else {
-          GltfCallbacks callbacks;
-          callbacks.progress = [&](const char* stage, std::size_t done, std::size_t total) {
-            if (stop.stop_requested())
-              return false;
-            const std::lock_guard lock(m_mutex);
-            m_progress = {stage ? stage : "", done, total};
-            return true;
-          };
-          callbacks.warning = [&](const std::string& message) { out.warnings.push_back(message); };
-          callbacks.info = [&](const std::string& message) { out.info.push_back(message); };
-          auto built = ExportGltf(*files, exportReq.item, exportReq.animations, callbacks);
-          out.cancelled = built.cancelled || stop.stop_requested();
-          out.error = std::move(built.error);
-          if (!out.cancelled && out.error.empty()) {
+          for (std::size_t idx = 0; idx < exportReq.items.size(); ++idx) {
+            if (stop.stop_requested()) {
+              out.cancelled = true;
+              break;
+            }
+            const auto& entry = exportReq.items[idx];
+            const std::string prefix = exportReq.items.size() > 1
+                                           ? std::to_string(idx + 1) + "/" + std::to_string(exportReq.items.size()) + " " + entry.label + " — "
+                                           : "";
+            GltfCallbacks callbacks;
+            callbacks.progress = [&](const char* stage, std::size_t done, std::size_t total) {
+              if (stop.stop_requested())
+                return false;
+              const std::lock_guard lock(m_mutex);
+              m_progress = {prefix + (stage ? stage : ""), done, total, idx, exportReq.items.size()};
+              return true;
+            };
+            callbacks.warning = [&](const std::string& message) {
+              out.warnings.push_back(entry.item + "\n" + message);
+            };
+            callbacks.info = [&](const std::string& message) { out.info.push_back(message); };
+
+            auto built = ExportGltf(*files, entry.item, entry.animations, callbacks);
+            if (built.cancelled || stop.stop_requested()) {
+              out.cancelled = true;
+              break;
+            }
+            if (!built.error.empty()) {
+              ++out.failed;
+              if (out.error.empty())
+                out.error = built.error;
+              out.warnings.push_back(entry.item + "\n" + built.error);
+              continue;
+            }
             {
               const std::lock_guard lock(m_mutex);
-              m_progress = {"Saving file", 1, 1};
+              m_progress = {prefix + "Saving file", 1, 1, idx, exportReq.items.size()};
             }
-            out.error = WriteFileAtomically(exportReq.outputPath, built.bytes);
+            if (const auto saveErr = WriteFileAtomically(entry.outputPath, built.bytes); !saveErr.empty()) {
+              ++out.failed;
+              if (out.error.empty())
+                out.error = saveErr;
+              out.warnings.push_back(entry.item + "\n" + saveErr);
+              continue;
+            }
+            ++out.succeeded;
           }
         }
       } catch (const std::exception& e) {

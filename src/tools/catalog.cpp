@@ -174,7 +174,11 @@ CatalogItem::CatalogItem(const std::string& path) : name(CleanFileName(path)), l
 }
 
 bool CatalogItem::Matches(const std::string& text) const {
-  const auto filter = CleanFileName(text);
+  const auto first = text.find_first_not_of(" \t\r\n");
+  if (first == std::string::npos)
+    return true;
+  const auto last = text.find_last_not_of(" \t\r\n");
+  const auto filter = CleanFileName(text.substr(first, last - first + 1));
   return name.find(filter) != std::string::npos || CleanFileName(label).find(filter) != std::string::npos;
 }
 

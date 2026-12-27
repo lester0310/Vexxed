@@ -1,6 +1,8 @@
 #include "browser.hpp"
 
 #include <algorithm>
+#include <cctype>
+#include <set>
 
 namespace vexxed::explorer {
 
@@ -10,9 +12,56 @@ Browser::Kind Browser::KindOf(const CatalogItem& item) {
   return item.name.ends_with(".atf") ? Kind::Characters : Kind::Fixed;
 }
 
+bool Browser::CanExport(const CatalogItem& item) {
+  return item.error.empty() && (KindOf(item) == Kind::Levels || item.triangles > 0);
+}
+
 void Browser::Select(const Catalog& catalog, std::size_t index) {
   selected = index;
+  anchor = index;
   clips = catalog.AnimationsFor(catalog.items[index]);
+}
+
+void Browser::ToggleMarked(const Catalog& catalog, std::size_t index) {
+  if (index >= catalog.items.size() || !CanExport(catalog.items[index]))
+    return;
+  if (marked.contains(index))
+    marked.erase(index);
+  else
+    marked.insert(index);
+  anchor = index;
+}
+
+void Browser::MarkRange(const Catalog& catalog, std::size_t toIndex) {
+  const auto endIt = std::find(results.begin(), results.end(), toIndex);
+  if (endIt == results.end())
+    return;
+  const auto startIt = anchor ? std::find(results.begin(), results.end(), *anchor) : endIt;
+  const auto first = startIt == results.end() ? endIt : std::min(startIt, endIt);
+  const auto last = startIt == results.end() ? endIt : std::max(startIt, endIt);
+  for (auto it = first; it <= last; ++it) {
+    if (CanExport(catalog.items[*it]))
+      marked.insert(*it);
+  }
+}
+
+void Browser::MarkAllVisible(const Catalog& catalog) {
+  for (const auto index : results) {
+    if (CanExport(catalog.items[index]))
+      marked.insert(index);
+  }
+}
+
+void Browser::ClearMarked() { marked.clear(); }
+
+std::vector<std::size_t> Browser::MarkedItems(const Catalog& catalog) const {
+  std::vector<std::size_t> out;
+  out.reserve(marked.size());
+  for (const auto index : marked) {
+    if (index < catalog.items.size() && CanExport(catalog.items[index]))
+      out.push_back(index);
+  }
+  return out;
 }
 
 void Browser::Filter(const Catalog& catalog, const std::string& query) {
@@ -87,6 +136,27 @@ std::string EnsureGlbExtension(std::string path) {
       return path;
   }
   return path + ".glb";
+}
+
+std::vector<PlannedExport> PlanBatchExport(const Catalog& catalog, const std::vector<std::size_t>& indices) {
+  std::vector<PlannedExport> plan;
+  plan.reserve(indices.size());
+  std::set<std::string> usedLower;
+  const auto lower = [](std::string s) {
+    for (char& ch : s)
+      ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+    return s;
+  };
+  for (const auto index : indices) {
+    if (index >= catalog.items.size())
+      continue;
+    std::string candidate = DefaultExportName(catalog.items[index]);
+    const std::string stem = candidate.substr(0, candidate.size() - 4);
+    for (std::size_t suffix = 2; !usedLower.insert(lower(candidate)).second; ++suffix)
+      candidate = stem + "_" + std::to_string(suffix) + ".glb";
+    plan.push_back({index, std::move(candidate)});
+  }
+  return plan;
 }
 
 } // namespace vexxed::explorer

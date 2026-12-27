@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstdlib>
 #include <memory>
 #include <utility>
 
@@ -23,26 +24,59 @@ void Hint(const char* text) {
     ImGui::SetTooltip("%s", text);
 }
 
+std::string DefaultUserFolder() {
+  if (const char* docs = SDL_GetUserFolder(SDL_FOLDER_DOCUMENTS); docs && *docs)
+    return docs;
+  if (const char* home = SDL_GetUserFolder(SDL_FOLDER_HOME); home && *home)
+    return home;
+#if defined(_WIN32)
+  if (const char* profile = std::getenv("USERPROFILE"); profile && *profile)
+    return profile;
+#else
+  if (const char* home = std::getenv("HOME"); home && *home)
+    return home;
+#endif
+  return {};
+}
+
 } // namespace
+
+Window::Window(SDL_Window* window, ExplorerSettings settings, std::filesystem::path settingsPath)
+    : m_window(window), m_settings(std::move(settings)), m_settingsPath(std::move(settingsPath)) {}
+
+void Window::SaveSettings() {
+  if (!m_settingsPath.empty())
+    m_settings.Save(m_settingsPath);
+}
+
+void Window::SaveWindowSize(int width, int height) {
+  if (width >= 960 && height >= 600) {
+    m_settings.windowWidth = width;
+    m_settings.windowHeight = height;
+    SaveSettings();
+  }
+}
 
 void Window::Pick(bool folder) {
   if (m_picker.valid())
     return;
   auto choice = std::make_unique<std::promise<Choice>>();
   m_picker = choice->get_future();
+  const auto startDir = ResolveFolder(m_settings.lastOpenFolder, DefaultUserFolder());
+  const char* location = startDir.empty() ? nullptr : startDir.c_str();
   if (folder) {
-    SDL_ShowOpenFolderDialog(Chosen, choice.release(), m_window, nullptr, false);
+    SDL_ShowOpenFolderDialog(Chosen, choice.release(), m_window, location, false);
   } else {
     // GameDisc checks the contents, including images without a familiar extension.
-    SDL_ShowOpenFileDialog(Chosen, choice.release(), m_window, nullptr, 0, nullptr, false);
+    SDL_ShowOpenFileDialog(Chosen, choice.release(), m_window, nullptr, 0, location, false);
   }
 }
 
 void Window::PickExport() {
-  if (!m_disc || !m_browser.selected || m_exportPicker.valid() || !m_exportingPath.empty())
+  if (!m_disc || !m_browser.selected || m_exportPicker.valid() || m_batchPicker.valid() || !m_exportingPath.empty())
     return;
   const auto& item = m_disc->catalog.items[*m_browser.selected];
-  if (!item.error.empty())
+  if (!Browser::CanExport(item))
     return;
   m_exportStatus.clear();
   m_exportError.clear();
@@ -51,8 +85,24 @@ void Window::PickExport() {
   auto choice = std::make_unique<std::promise<Choice>>();
   m_exportPicker = choice->get_future();
   static const SDL_DialogFileFilter kFilter{"glTF Binary (*.glb)", "glb"};
-  const std::string suggested = DefaultExportName(item);
+  const std::string suggested =
+      ResolveSavePath(m_settings.lastExportFolder, DefaultUserFolder(), DefaultExportName(item));
   SDL_ShowSaveFileDialog(Chosen, choice.release(), m_window, &kFilter, 1, suggested.c_str());
+}
+
+void Window::PickBatchExport() {
+  if (!m_disc || m_exportPicker.valid() || m_batchPicker.valid() || !m_exportingPath.empty())
+    return;
+  auto indices = m_browser.MarkedItems(m_disc->catalog);
+  if (indices.empty())
+    return;
+  m_exportStatus.clear();
+  m_exportError.clear();
+  m_pendingBatchIndices = std::move(indices);
+  auto choice = std::make_unique<std::promise<Choice>>();
+  m_batchPicker = choice->get_future();
+  const auto startDir = ResolveFolder(m_settings.lastExportFolder, DefaultUserFolder());
+  SDL_ShowOpenFolderDialog(Chosen, choice.release(), m_window, startDir.empty() ? nullptr : startDir.c_str(), false);
 }
 
 void Window::Open(std::string path) {
@@ -95,22 +145,75 @@ void Window::Update() {
       m_exportError = std::move(choice.error);
     } else if (!choice.path.empty() && m_disc) {
       auto output = EnsureGlbExtension(std::move(choice.path));
+      if (const auto parent = ParentFolderOf(output); !parent.empty()) {
+        m_settings.lastExportFolder = parent;
+        SaveSettings();
+      }
       m_exportingPath = output;
       m_exportStatus.clear();
       m_exportError.clear();
       m_worker.Export(m_pendingExportItem, m_pendingExportClips, std::move(output));
     }
   }
+  if (m_batchPicker.valid() && m_batchPicker.wait_for(0s) == std::future_status::ready) {
+    auto choice = m_batchPicker.get();
+    if (!choice.error.empty()) {
+      m_exportError = std::move(choice.error);
+    } else if (!choice.path.empty() && m_disc) {
+      m_settings.lastExportFolder = choice.path;
+      SaveSettings();
+      const auto& catalog = m_disc->catalog;
+      const auto plan = PlanBatchExport(catalog, m_pendingBatchIndices);
+      std::vector<ExportItem> jobs;
+      jobs.reserve(plan.size());
+      for (const auto& entry : plan) {
+        const auto& item = catalog.items[entry.index];
+        std::set<std::string> clips;
+        if (item.bones) {
+          if (m_browser.selected && *m_browser.selected == entry.index) {
+            clips = m_exportClips;
+          } else {
+            for (const auto clipIdx : catalog.AnimationsFor(item).preferred) {
+              if (catalog.animations[clipIdx].error.empty())
+                clips.insert(catalog.animations[clipIdx].name);
+            }
+          }
+        }
+        const auto outPath = PathToUtf8(Utf8Path(choice.path) / Utf8Path(entry.filename));
+        jobs.push_back(ExportItem{item.name, item.label, outPath, std::move(clips)});
+      }
+      if (!jobs.empty()) {
+        m_exportingPath = choice.path;
+        m_exportStatus.clear();
+        m_exportError.clear();
+        m_worker.ExportBatch(std::move(jobs), choice.path);
+      }
+    }
+  }
   if (auto exported = m_worker.TakeExport()) {
     m_exportingPath.clear();
     for (const auto& warning : exported->warnings) {
-      const auto entry = exported->item + "\n" + warning;
-      if (std::find(m_log.begin(), m_log.end(), entry) == m_log.end())
-        m_log.push_back(entry);
+      if (std::find(m_log.begin(), m_log.end(), warning) == m_log.end())
+        m_log.push_back(warning);
     }
     if (exported->cancelled) {
-      m_exportStatus = "Export cancelled";
+      m_exportStatus = exported->succeeded > 0
+                           ? "Export cancelled (" + Count(exported->succeeded) + " saved)"
+                           : "Export cancelled";
       m_exportError.clear();
+    } else if (exported->total > 1) {
+      if (exported->failed > 0 && exported->succeeded == 0) {
+        m_exportError = "Export failed: " + exported->error;
+        m_exportStatus.clear();
+      } else if (exported->failed > 0) {
+        m_exportStatus = "Exported " + Count(exported->succeeded) + " of " + Count(exported->total) + " (" +
+                         Count(exported->failed) + " failed)";
+        m_exportError.clear();
+      } else {
+        m_exportStatus = "Exported " + Count(exported->succeeded) + " files to " + FileName(exported->path);
+        m_exportError.clear();
+        m_browser.ClearMarked();
+      }
     } else if (!exported->error.empty()) {
       m_exportError = std::move(exported->error);
       m_exportStatus.clear();
@@ -135,10 +238,8 @@ void Window::Update() {
     return;
   }
   m_disc = std::move(result);
-  std::erase(m_recent, m_disc->path);
-  m_recent.insert(m_recent.begin(), m_disc->path);
-  if (m_recent.size() > 6)
-    m_recent.resize(6);
+  m_settings.AddRecent(m_disc->path);
+  SaveSettings();
   const auto& catalog = m_disc->catalog;
   m_log = catalog.warnings;
   m_levels = m_unreadable = 0;
@@ -183,7 +284,7 @@ void Window::Header() {
       if (ImGui::MenuItem("Open game folder..."))
         Pick(true);
       ImGui::SeparatorText("Recent");
-      for (const auto& path : m_recent)
+      for (const auto& path : m_settings.recent)
         if (ImGui::MenuItem(path.c_str()))
           Open(path);
       ImGui::EndPopup();
@@ -224,10 +325,10 @@ void Window::Start(float height) {
     ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(Red), "%s", m_error.c_str());
     ImGui::PopTextWrapPos();
   }
-  if (!m_recent.empty() && m_error.empty()) {
+  if (!m_settings.recent.empty() && m_error.empty()) {
     Label(x - 240, top + 259, "RECENT", Muted, Small);
     float y = top + 286;
-    for (const auto& path : m_recent) {
+    for (const auto& path : m_settings.recent) {
       if (Hit(path.c_str(), x - 240, y, 480, 32))
         Open(path);
       Label(x - 240, y + 7, path, ImGui::IsItemHovered() ? Blue : Text, Body, 480);
@@ -243,13 +344,21 @@ void Window::Footer(float y) {
   const float w = Width();
   if (!m_exportingPath.empty()) {
     const auto progress = m_worker.Progress();
-    const float fraction = progress.total > 0 ? std::clamp(static_cast<float>(progress.done) / progress.total, 0.f, 1.f) : 0.f;
+    const float itemFrac =
+        progress.total > 0 ? std::clamp(static_cast<float>(progress.done) / progress.total, 0.f, 1.f) : 0.f;
+    const float fraction =
+        progress.itemCount > 1
+            ? std::clamp((static_cast<float>(progress.itemIndex) + itemFrac) / progress.itemCount, 0.f, 1.f)
+            : itemFrac;
     const float rightEdge = m_log.empty() ? w - 18 : w - 138;
     const float cancelX = rightEdge - 74;
     const float barW = 150;
     const float barX = cancelX - barW - 14;
     Symbol(Icon::Export, 19, y + 12, Blue, 17);
-    const std::string text = (progress.stage.empty() ? "Exporting" : progress.stage) + " — " + FileName(m_exportingPath);
+    const std::string text =
+        progress.itemCount > 1
+            ? (progress.stage.empty() ? "Exporting..." : progress.stage)
+            : (progress.stage.empty() ? "Exporting" : progress.stage) + " — " + FileName(m_exportingPath);
     Label(44, y + 14, text, Text, Small, std::max(80.f, barX - 58));
     Box(barX, y + 18, barW, 6, Raised, 3);
     Box(barX, y + 18, std::max(6.f, barW * fraction), 6, Blue, 3);
@@ -318,8 +427,12 @@ void Window::Draw() {
     Pick(true);
   if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_F, ImGuiInputFlags_RouteGlobal))
     m_focusSearch = true;
-  if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_E, ImGuiInputFlags_RouteGlobal))
-    PickExport();
+  if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_E, ImGuiInputFlags_RouteGlobal)) {
+    if (!m_browser.marked.empty())
+      PickBatchExport();
+    else
+      PickExport();
+  }
   Box(0, 0, Width(), 64, Base);
   Header();
   if (!m_disc) {

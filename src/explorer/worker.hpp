@@ -21,13 +21,22 @@ struct OpenResult {
   Catalog catalog;
 };
 
+struct ExportItem {
+  std::string item;
+  std::string label;
+  std::string outputPath;
+  std::set<std::string> animations;
+};
+
 struct ExportProgress {
   std::string stage;
   std::size_t done = 0, total = 0;
+  std::size_t itemIndex = 0, itemCount = 0;
 };
 
 struct ExportResult {
   std::string item, path, error;
+  std::size_t succeeded = 0, failed = 0, total = 0;
   bool cancelled = false;
   std::vector<std::string> warnings, info;
 };
@@ -40,6 +49,7 @@ public:
   void LoadPreview(std::string name);
   void LoadClip(std::string model, std::string animation, ExpressionNames expressions);
   void Export(std::string item, std::set<std::string> animations, std::string outputPath);
+  void ExportBatch(std::vector<ExportItem> items, std::string destinationFolder);
   void Cancel();
   void CancelExport();
   std::optional<OpenResult> Take();
@@ -55,8 +65,8 @@ private:
     ExpressionNames expressions;
   };
   struct ExportRequest {
-    std::string item, outputPath;
-    std::set<std::string> animations;
+    std::vector<ExportItem> items;
+    std::string destination;
   };
 
   void Run();

@@ -36,6 +36,22 @@ bool CategoryRow(float y, const Group& group, std::size_t n, bool active, bool w
   return clicked;
 }
 
+bool MarkBox(const char* id, float x, float y, bool checked) {
+  const bool clicked = Hit(id, x, y, 22, 22);
+  const bool hover = ImGui::IsItemHovered();
+  auto* draw = ImGui::GetWindowDrawList();
+  const ImVec2 a = Point(x + 3, y + 3), b = Point(x + 19, y + 19);
+  if (checked) {
+    draw->AddRectFilled(a, b, Blue, 4 * Scale());
+    const ImVec2 tick[3] = {Point(x + 6, y + 11), Point(x + 10, y + 15), Point(x + 16, y + 7)};
+    draw->AddPolyline(tick, 3, Base, 0, 2.f * Scale());
+  } else {
+    draw->AddRectFilled(a, b, hover ? Raised : Base, 4 * Scale());
+    draw->AddRect(a, b, hover ? Blue : Line, 4 * Scale(), 0, 1.3f * Scale());
+  }
+  return clicked;
+}
+
 } // namespace
 
 void Window::Filter() {
@@ -110,7 +126,18 @@ void Window::Results(float height) {
   auto& b = m_browser;
   const auto& catalog = m_disc->catalog;
   const float w = Width();
-  Label(18, 126, Count(b.results.size()) + (b.results.size() == 1 ? " result" : " results"), Muted, Small);
+  const auto countText = Count(b.results.size()) + (b.results.size() == 1 ? " result" : " results");
+  Label(18, 126, countText, Muted, Small);
+  if (!b.results.empty()) {
+    const float linkX = 18 + Measure(countText, Small) + 12;
+    if (linkX + Measure("Select all", Small) < w - 166) {
+      if (Hit("Select all results", linkX - 4, 122, Measure("Select all", Small) + 8, 22))
+        b.MarkAllVisible(catalog);
+      Label(linkX, 126, "Select all", ImGui::IsItemHovered() ? Blue : Muted, Small);
+      if (ImGui::IsItemHovered())
+        ImGui::SetTooltip("Select all exportable results for batch GLB export");
+    }
+  }
   const char* names[] = {"All types", "Characters", "Fixed models", "Levels"};
   At(w - 158, 116);
   ImGui::SetNextItemWidth(142 * Scale());
@@ -126,14 +153,44 @@ void Window::Results(float height) {
     ImGui::EndCombo();
   }
   ImGui::PopStyleVar();
-  Rule(163);
-  At(0, 164);
-  ImGui::BeginChild("Results", {0, (height - 164) * Scale()});
+
+  float listTop = 164;
+  if (!b.marked.empty()) {
+    Rule(163);
+    Box(0, 164, w, 46, Selected);
+    const auto markedCount = b.marked.size();
+    const auto label = Count(markedCount) + " selected";
+    Label(18, 180, label, Blue, Bold);
+    const float clearX = 18 + Measure(label, Bold) + 10;
+    if (Hit("Clear batch", clearX - 4, 176, Measure("Clear", Small) + 8, 22))
+      b.ClearMarked();
+    Label(clearX, 181, "Clear", ImGui::IsItemHovered() ? Text : Muted, Small);
+    const bool busy = !m_exportingPath.empty();
+    const std::string caption = busy ? "Exporting..." : "Export " + Count(markedCount) + "...";
+    const float btnW = std::max(96.f, Measure(caption, Bold) + 26);
+    if (busy) {
+      Box(w - btnW - 14, 170, btnW, 34, Raised, 6);
+      Label(w - btnW - 14 + (btnW - Measure(caption, Bold)) / 2, 179, caption, Muted, Bold);
+    } else {
+      if (Hit("Export batch", w - btnW - 14, 170, btnW, 34))
+        PickBatchExport();
+      const bool hover = ImGui::IsItemHovered();
+      Box(w - btnW - 14, 170, btnW, 34, hover ? IM_COL32(146, 206, 255, 255) : Blue, 6);
+      Label(w - btnW - 14 + (btnW - Measure(caption, Bold)) / 2, 179, caption, Base, Bold);
+      if (hover)
+        ImGui::SetTooltip("Export all selected items as GLB files to a folder");
+    }
+    listTop = 211;
+  }
+
+  Rule(listTop - 1);
+  At(0, listTop);
+  ImGui::BeginChild("Results", {0, (height - listTop) * Scale()});
   constexpr float row = 61;
   if (std::exchange(m_resetList, false)) {
     const auto selected = std::find(b.results.begin(), b.results.end(), b.selected);
     const float y = static_cast<float>(selected - b.results.begin()) * row;
-    ImGui::SetScrollY(std::max(0.f, y - (height - 164 - row) / 2) * Scale());
+    ImGui::SetScrollY(std::max(0.f, y - (height - listTop - row) / 2) * Scale());
   }
   if (b.results.empty()) {
     Label(24, 32, "No matching items", Text, Bold);
@@ -143,6 +200,7 @@ void Window::Results(float height) {
       Filter();
     }
   }
+  const auto& io = ImGui::GetIO();
   ImGuiListClipper clipper;
   clipper.Begin(static_cast<int>(b.results.size()), row * Scale());
   while (clipper.Step()) {
@@ -150,9 +208,22 @@ void Window::Results(float height) {
       const auto index = b.results[i];
       const auto& item = catalog.items[index];
       const float y = i * row;
+      const bool exportable = Browser::CanExport(item);
+      const bool isMarked = b.marked.contains(index);
       ImGui::PushID(static_cast<int>(index));
-      const bool clicked = Hit("Row", 10, y + 2, w - 24, row - 4);
-      if (clicked || (ImGui::IsItemFocused() && b.selected != index)) {
+      const float rowW = exportable ? w - 50 : w - 24;
+      const bool clicked = Hit("Row", 10, y + 2, rowW, row - 4);
+      const bool rowHover = ImGui::IsItemHovered();
+      if (clicked) {
+        if (io.KeyShift) {
+          b.MarkRange(catalog, index);
+        } else if (io.KeyCtrl || io.KeySuper) {
+          b.ToggleMarked(catalog, index);
+        } else {
+          b.Select(catalog, index);
+          m_resetDetails = true;
+        }
+      } else if (ImGui::IsItemFocused() && b.selected != index) {
         b.Select(catalog, index);
         m_resetDetails = true;
       }
@@ -162,21 +233,28 @@ void Window::Results(float height) {
       const bool bad = !item.error.empty();
       const bool warning = !item.warning.empty();
       const auto ink = bad ? Red : selected ? Blue : Text;
-      if (selected || ImGui::IsItemHovered())
+      if (selected || rowHover)
         Box(10, y + 2, w - 24, row - 4, selected ? Selected : Raised, 6);
       if (selected)
         Box(10, y + 8, 3, row - 16, Blue, 2);
       Box(23, y + 13, 35, 35, selected ? IM_COL32(42, 80, 120, 255) : Raised, 7);
       Symbol(bad || warning ? Icon::Warning : level ? Icon::Layers : character ? Icon::Bone : Icon::Cube, 31, y + 21,
              bad ? Red : warning ? Amber : character || selected ? Blue : Muted, 19);
-      Label(71, y + 12, item.label, ink, Bold, w - 102);
+      const float textW = exportable ? w - 126 : w - 102;
+      Label(71, y + 12, item.label, ink, Bold, textW);
       const auto file = FileName(item.name);
       const auto folder = item.name.substr(0, item.name.size() - file.size());
       const auto& description = bad ? item.error : warning ? item.warning : item.label == file ? folder : item.name;
       const bool empty = !level && !bad && !item.triangles;
-      Label(71, y + 34, empty ? "No triangles" : description, bad ? Red : warning ? Amber : Muted, Small, w - 102);
-      if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal))
+      Label(71, y + 34, empty ? "No triangles" : description, bad ? Red : warning ? Amber : Muted, Small, textW);
+      if (rowHover && ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal))
         ImGui::SetTooltip("%s", bad || warning ? description.c_str() : item.name.c_str());
+      if (exportable) {
+        if (MarkBox("##mark", w - 39, y + 19, isMarked))
+          b.ToggleMarked(catalog, index);
+        if (ImGui::IsItemHovered())
+          ImGui::SetTooltip(isMarked ? "Remove from batch export" : "Select for batch export (Shift+click for range)");
+      }
       ImGui::PopID();
     }
   }

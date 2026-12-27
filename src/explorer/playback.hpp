@@ -18,6 +18,7 @@ struct Playback {
   std::vector<Matrix> bones;
   std::vector<Character::Vertex> vertices;
   std::vector<Vector> positions;
+  std::optional<Framing> framing;
   float time = 0;
   float speed = 1.f;
   bool playing = true;

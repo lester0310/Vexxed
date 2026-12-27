@@ -1,10 +1,15 @@
 #include "explorer/browser.hpp"
 #include "explorer/playback.hpp"
 #include "explorer/preview.hpp"
+#include "explorer/settings.hpp"
+#include "explorer/worker.hpp"
 #include "tool_samples.hpp"
 
+#include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <filesystem>
+#include <thread>
 
 using namespace vexxed;
 using explorer::Browser;
@@ -177,7 +182,96 @@ int main() {
   playback.Advance(*preview.character, 0.1f);
   CHECK(playback.playing && playback.time < 0.2f);
 
+  // Animation framing encloses every frame, even when animation moves far from rest pose.
+  CHECK(playback.framing.has_value());
+  if (playback.framing) {
+    explorer::Orbit camera;
+    const auto view = camera.View(playback.framing->center, playback.framing->Distance());
+    const float fov = playback.framing->FieldOfView(1.f, camera.zoom);
+    const float tangent = std::tan(fov * 3.14159265f / 360.f);
+    for (float t : {0.f, 0.5f, 1.0f}) {
+      playback.Seek(*preview.character, targets, t);
+      for (const auto& point : playback.positions) {
+        const auto [x, y, z] = Transform(view, point);
+        CHECK(z < 0 && std::abs(x) < -z * tangent && std::abs(y) < -z * tangent);
+      }
+    }
+  }
+
   playback.Clear();
-  CHECK(!playback.Active() && playback.positions.empty());
+  CHECK(!playback.Active() && playback.positions.empty() && !playback.framing.has_value());
+
+  // Leading/trailing whitespace in search queries.
+  {
+    Browser trimmed;
+    trimmed.Filter(catalog, "   one   ");
+    CHECK(trimmed.results.size() == 1 && catalog.items[trimmed.results.front()].label == "one.atf");
+    trimmed.Filter(catalog, "   \t  ");
+    CHECK(trimmed.results.size() == 5);
+  }
+
+  // Batch multi-selection and filename collision deduplication.
+  {
+    Browser batch;
+    batch.Filter(catalog, "");
+    batch.MarkAllVisible(catalog);
+    const auto exportable = batch.MarkedItems(catalog);
+    CHECK(exportable.size() == 2); // one.atf and stage.atr (broken ones excluded)
+    batch.ClearMarked();
+    CHECK(batch.marked.empty());
+    Catalog dupCatalog;
+    CatalogItem a("data\\actors\\a\\crate.mtf");
+    CatalogItem bItem("data\\actors\\b\\crate.mtf");
+    dupCatalog.items = {a, bItem};
+    const auto plan = explorer::PlanBatchExport(dupCatalog, {0, 1});
+    CHECK(plan.size() == 2 && plan[0].filename == "crate.glb" && plan[1].filename == "crate_2.glb");
+  }
+
+  // Settings persistence and default folder resolution.
+  {
+    namespace fs = std::filesystem;
+    const auto tmpDir = fs::temp_directory_path() / "vexxed_explorer_test_settings";
+    std::error_code ec;
+    fs::remove_all(tmpDir, ec);
+    fs::create_directories(tmpDir, ec);
+    const auto file = tmpDir / "explorer.txt";
+
+    explorer::ExplorerSettings s;
+    s.windowWidth = 1600;
+    s.windowHeight = 900;
+    s.lastExportFolder = explorer::PathToUtf8(tmpDir);
+    s.AddRecent(explorer::PathToUtf8(tmpDir / "disc1.rvz"));
+    s.AddRecent(explorer::PathToUtf8(tmpDir / "disc2.iso"));
+    s.AddRecent(explorer::PathToUtf8(tmpDir / "disc1.rvz")); // moves to front without duplicate
+    CHECK(s.recent.size() == 2 && s.recent[0].ends_with("disc1.rvz"));
+    CHECK(s.Save(file));
+
+    const auto loaded = explorer::ExplorerSettings::Load(file);
+    CHECK(loaded.windowWidth == 1600 && loaded.windowHeight == 900);
+    CHECK(loaded.lastExportFolder == s.lastExportFolder);
+    CHECK(loaded.lastOpenFolder == s.lastOpenFolder);
+    CHECK(loaded.recent == s.recent);
+
+    const auto savedPath = explorer::ResolveSavePath("/nonexistent/vexxed/dir", explorer::PathToUtf8(tmpDir), "Vexx.glb");
+    CHECK(savedPath.ends_with("Vexx.glb") && savedPath.find(explorer::PathToUtf8(tmpDir)) == 0);
+    fs::remove_all(tmpDir, ec);
+  }
+
+  // Rapid export + immediate cancel must NEVER hang or lose the export completion result.
+  {
+    explorer::Worker worker;
+    for (int i = 0; i < 50; ++i) {
+      worker.Export("data\\actors\\jinx\\jinx_model.atf", {}, "/tmp/vexxed_never_written.glb");
+      worker.CancelExport();
+      std::optional<explorer::ExportResult> res;
+      const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(2);
+      while (!res && std::chrono::steady_clock::now() < deadline) {
+        res = worker.TakeExport();
+        if (!res)
+          std::this_thread::sleep_for(std::chrono::milliseconds(1));
+      }
+      CHECK(res.has_value());
+    }
+  }
   return failures ? 1 : 0;
 }
