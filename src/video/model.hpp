@@ -18,6 +18,9 @@ namespace vexxed {
 // the frame has been drawn. `seconds` moves the textures that can move.
 void DrawModel(const Model& model, const std::vector<Film>& textures, float degrees, float seconds);
 
+// The same drawing with the viewport and projection already set by the caller.
+void DrawModel(const Model& model, const std::vector<Film>& textures, const Matrix& camera, float seconds);
+
 // A model that stands in one or more places.
 struct PlacedModel {
   Model model;

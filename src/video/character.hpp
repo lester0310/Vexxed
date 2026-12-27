@@ -16,6 +16,10 @@ namespace vexxed {
 void DrawCharacter(const Character& character, const std::vector<Character::Vertex>& vertices,
                    const std::vector<Film>& textures, float degrees, float seconds);
 
+// The same drawing with the viewport and projection already set by the caller.
+void DrawCharacter(const Character& character, const std::vector<Character::Vertex>& vertices,
+                   const std::vector<Film>& textures, const Matrix& matrix, float seconds);
+
 // Draws only the solid parts, or only those that can be seen through, in several places. `views` lead from the
 // character to the camera, which has been set up. With an `opacity` below 1, everything can be seen through. Before, call UseLights, and
 // GXInvalidateVtxCache once in a frame.

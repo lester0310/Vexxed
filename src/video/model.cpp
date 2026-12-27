@@ -337,7 +337,10 @@ Matrix ToMatrix(const Mtx view) {
 void DrawModel(const Model& model, const std::vector<Film>& textures, float degrees, float seconds) {
   Mtx view;
   SetUpCamera(model.low, model.high, degrees, view);
-  const Matrix camera = ToMatrix(view);
+  DrawModel(model, textures, ToMatrix(view), seconds);
+}
+
+void DrawModel(const Model& model, const std::vector<Film>& textures, const Matrix& camera, float seconds) {
   SetLamp();
   // The light in a picture is made for the level, with hardly any other light.
   const bool hasLight = std::any_of(model.materials.begin(), model.materials.end(), [](const auto& material) {
