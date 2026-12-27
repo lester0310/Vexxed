@@ -1390,6 +1390,16 @@ void DrawSky(Scene::Sky& sky, const Mtx view, float passed) {
   vexxed::DrawBackdrops(sky.models, view, sky.seconds);
 }
 
+// CSun::UpdatePosition: the sun of the links is where one sees it, and takes its glow along.
+void MoveSuns(Scene& scene, const Mtx view) {
+  for (const auto& backdrop : scene.sky.backdrops) {
+    if (backdrop.kind != vexxed::Level::Backdrop::Kind::Sun)
+      continue;
+    const vexxed::Matrix place = vexxed::PlaceBackdrop(backdrop, CameraPosition(view), scene.sky.clock.Fraction(), scene.sky.seconds);
+    scene.reactions->MoveCreature(backdrop.number, {place[0][3], place[1][3], place[2][3]}, {}, 1, false);
+  }
+}
+
 // The box around the ground. Some levels have an empty ground: then the box around all objects.
 void FindLevelBox(Scene& scene) {
   const auto isEmpty = [](const vexxed::Model& model) { return model.strips.empty() && model.triangles.empty(); };
@@ -3297,8 +3307,10 @@ void DrawScene(const Options& options, Scene& scene, long frame, float seconds, 
       UpdateSmallGame(scene, passed);
     if (scene.reactions && scene.vexx && !scene.menus && !scene.isFlying)
       UpdateLife(scene);
-    if (scene.reactions)
+    if (scene.reactions) {
+      MoveSuns(scene, view);
       UpdateReactions(scene, passed, view);
+    }
     if (scene.reactions && scene.vexx && !scene.menus)
       FindWay(scene);
     if (scene.creatures)

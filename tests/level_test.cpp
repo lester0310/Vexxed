@@ -120,6 +120,7 @@ static void TestLevel() {
     if (level->backdrops.size() == 3) { // in the order in which they are drawn
       const auto& [colors, sun, clouds] = std::tie(level->backdrops[0], level->backdrops[1], level->backdrops[2]);
       CHECK(colors.kind == Kind::ColorSphere && colors.model == "data\\sky.mtf" && Near(colors.place[0][0], 195));
+      CHECK(sun.number != 0 && sun.number != clouds.number);
       CHECK(sun.kind == Kind::Sun && sun.orbit.radiusX == 10 && sun.orbit.tilt[0] == 30);
       CHECK(clouds.kind == Kind::WithOffset && clouds.place[0][3] == 6 && clouds.turnSeconds[1] == -120);
     }

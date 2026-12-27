@@ -302,7 +302,7 @@ private:
         constexpr float kColorSphere = 195; // its size, whatever the files say
         if (type->backdrop == Level::Backdrop::Kind::ColorSphere)
           matrix = PlaceObject({}, place.degrees, {kColorSphere, kColorSphere, kColorSphere});
-        m_level.backdrops.push_back({*type->backdrop, type->model, matrix, settings.turnSeconds, settings.orbit});
+        m_level.backdrops.push_back({*type->backdrop, type->model, matrix, settings.turnSeconds, settings.orbit, number});
       } else {
         const bool isNeverDrawn = type->isHelper || (type->isPortal && !settings.isPicture);
         m_level.hidden += settings.IsVisible() && !isNeverDrawn ? 0 : 1;
