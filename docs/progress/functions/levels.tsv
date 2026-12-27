@@ -74,7 +74,7 @@ partly	316	CActor::SetHealth	SetHealth__6CActorFfii	creature.cpp, blow_targets.c
 partly	512	CActor::HandleDamage	HandleDamage__6CActorFR11CDamageInfoi	creature.cpp, blow_targets.cpp; fire, regions and creatures do not hurt objects; kinds and least damage missing
 ported	536	CActor::Hold	Hold__6CActorFf	level_links.cpp, level_effects.cpp (hold, hide, timer)
 ported	260	CActor::Release	Release__6CActorFv	level_links.cpp, level_effects.cpp (hold, hide, timer)
-missing	280	CActor::Fall	Fall__6CActorFv	an object starts to fall by itself (event Fall)
+unneeded	280	CActor::Fall	Fall__6CActorFv	the event Fall is in no text of the game
 ported	232	CActor::TurnOn	TurnOn__6CActorFv	level_links.cpp (TurnOn, TurnOff, Reset of an object)
 ported	804	CActor::Reset	Reset__6CActorFv	level_links.cpp (TurnOn, TurnOff, Reset of an object)
 ported	232	CActor::TurnOff	TurnOff__6CActorFv	level_links.cpp (TurnOn, TurnOff, Reset of an object)

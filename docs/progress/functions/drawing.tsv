@@ -278,7 +278,7 @@ generated	116	CMaterial::~CMaterial	__dt__9CMaterialFv
 replaced	132	CMaterial::CMaterial	__ct__9CMaterialFPCc	src/files/collision.cpp
 partly	80	CMaterial::ParseProperty	ParseProperty__9CMaterialFR15CTextFileParser	reads only friction, flags and types; not damage, damagees, Dk, Glow, m_sp
 small	4	CMaterial::Apply1	Apply1__9CMaterialCFR6CActorR6CActor	
-missing	224	CMaterial::Apply2	Apply2__9CMaterialCFR6CActorR6CActor	surfaces that hurt or heal who touches them; not known if a level has one
+unneeded	224	CMaterial::Apply2	Apply2__9CMaterialCFR6CActorR6CActor	no text of the game sets Damagees, so no surface hurts or heals
 replaced	52	CMaterials::CMaterials	__ct__10CMaterialsFv	src/files/collision.cpp
 generated	144	CMaterials::~CMaterials	__dt__10CMaterialsFv	
 # material_params_8008459c.cpp

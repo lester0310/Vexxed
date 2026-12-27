@@ -71,23 +71,23 @@ ported	72	CBoulderDasher::AdvanceRecoverMode	AdvanceRecoverMode__14CBoulderDashe
 ported	152	CBoulderDasher::ExitRecoverMode	ExitRecoverMode__14CBoulderDasherFv	src/creatures/creature_brutes.cpp
 # CinemaDarby.cpp
 generated	80	CSynchronized::~CSynchronized	__dt__13CSynchronizedFv	
-missing	108	CSynchronized::Make	Make__13CSynchronizedFPCcPCcPCc	Darby's animations wait for his spoken words and run as long as they last (ac1, hallofheroes, hub)
+unneeded	108	CSynchronized::Make	Make__13CSynchronizedFPCcPCcPCc	his gestures stand still only until his speech (slot 5) has begun to stream from the disc; here it begins at once
 small	12	CSynchronized::Initialize	Initialize__13CSynchronizedFv	
-missing	32	CSynchronized::SetMode	SetMode__13CSynchronizedFii	Darby's animations wait for his spoken words and run as long as they last (ac1, hallofheroes, hub)
-missing	104	CSynchronized::ParseProperty	ParseProperty__13CSynchronizedFR15CTextFileParser	Darby's animations wait for his spoken words and run as long as they last (ac1, hallofheroes, hub)
-missing	228	CSynchronized::Update	Update__13CSynchronizedFf	Darby's animations wait for his spoken words and run as long as they last (ac1, hallofheroes, hub)
+unneeded	32	CSynchronized::SetMode	SetMode__13CSynchronizedFii	his gestures stand still only until his speech (slot 5) has begun to stream from the disc; here it begins at once
+unneeded	104	CSynchronized::ParseProperty	ParseProperty__13CSynchronizedFR15CTextFileParser	his gestures stand still only until his speech (slot 5) has begun to stream from the disc; here it begins at once
+unneeded	228	CSynchronized::Update	Update__13CSynchronizedFf	his gestures stand still only until his speech (slot 5) has begun to stream from the disc; here it begins at once
 generated	48	CCinemaDarby::~CCinemaDarby	__dt__12CCinemaDarbyFv	
-missing	100	CCinemaDarby::Make	Make__12CCinemaDarbyFPCcPCcPCc	Darby's animations wait for his spoken words and run as long as they last (ac1, hallofheroes, hub)
+unneeded	100	CCinemaDarby::Make	Make__12CCinemaDarbyFPCcPCcPCc	his gestures stand still only until his speech (slot 5) has begun to stream from the disc; here it begins at once
 small	12	CCinemaDarby::Initialize	Initialize__12CCinemaDarbyFv	
-missing	32	CCinemaDarby::SetMode	SetMode__12CCinemaDarbyFii	Darby's animations wait for his spoken words and run as long as they last (ac1, hallofheroes, hub)
-missing	104	CCinemaDarby::ParseProperty	ParseProperty__12CCinemaDarbyFR15CTextFileParser	Darby's animations wait for his spoken words and run as long as they last (ac1, hallofheroes, hub)
-missing	200	CCinemaDarby::Update	Update__12CCinemaDarbyFf	Darby's animations wait for his spoken words and run as long as they last (ac1, hallofheroes, hub)
-missing	48	CCinemaDarby::HandlePlayedSound	HandlePlayedSound__12CCinemaDarbyFRC10CSoundInfoiii	Darby's animations wait for his spoken words and run as long as they last (ac1, hallofheroes, hub)
+unneeded	32	CCinemaDarby::SetMode	SetMode__12CCinemaDarbyFii	his gestures stand still only until his speech (slot 5) has begun to stream from the disc; here it begins at once
+unneeded	104	CCinemaDarby::ParseProperty	ParseProperty__12CCinemaDarbyFR15CTextFileParser	his gestures stand still only until his speech (slot 5) has begun to stream from the disc; here it begins at once
+unneeded	200	CCinemaDarby::Update	Update__12CCinemaDarbyFf	his gestures stand still only until his speech (slot 5) has begun to stream from the disc; here it begins at once
+unneeded	48	CCinemaDarby::HandlePlayedSound	HandlePlayedSound__12CCinemaDarbyFRC10CSoundInfoiii	his gestures stand still only until his speech (slot 5) has begun to stream from the disc; here it begins at once
 generated	48	CAutoAdmin::~CAutoAdmin	__dt__10CAutoAdminFv	
-missing	100	CAutoAdmin::Make	Make__10CAutoAdminFPCcPCcPCc	Darby's animations wait for his spoken words and run as long as they last (ac1, hallofheroes, hub)
+unneeded	100	CAutoAdmin::Make	Make__10CAutoAdminFPCcPCcPCc	his gestures stand still only until his speech (slot 5) has begun to stream from the disc; here it begins at once
 small	4	CAutoAdmin::Initialize	Initialize__10CAutoAdminFv	
-missing	104	CAutoAdmin::ParseProperty	ParseProperty__10CAutoAdminFR15CTextFileParser	Darby's animations wait for his spoken words and run as long as they last (ac1, hallofheroes, hub)
-missing	152	CAutoAdmin::HandlePlayedSound	HandlePlayedSound__10CAutoAdminFRC10CSoundInfoiii	Darby's animations wait for his spoken words and run as long as they last (ac1, hallofheroes, hub)
+unneeded	104	CAutoAdmin::ParseProperty	ParseProperty__10CAutoAdminFR15CTextFileParser	his gestures stand still only until his speech (slot 5) has begun to stream from the disc; here it begins at once
+unneeded	152	CAutoAdmin::HandlePlayedSound	HandlePlayedSound__10CAutoAdminFRC10CSoundInfoiii	his gestures stand still only until his speech (slot 5) has begun to stream from the disc; here it begins at once
 # Creature.cpp
 ported	180	@unnamed@Creature_cpp@::GetDefaultNudgeBackMultiplier	GetDefaultNudgeBackMultiplier__22@unnamed@Creature_cpp@FQ213CPlayerAttack16PlayerAttackType	src/creatures/creature_settings.cpp (kUsualBack, kUsualUp)
 ported	168	@unnamed@Creature_cpp@::GetDefaultNudgeUpMultiplier	GetDefaultNudgeUpMultiplier__22@unnamed@Creature_cpp@FQ213CPlayerAttack16PlayerAttackType	src/creatures/creature_settings.cpp (kUsualBack, kUsualUp)

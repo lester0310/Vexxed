@@ -40,7 +40,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 | [Vexx](progress/functions/vexx.tsv) | 543 | 36 | 7 | 1 | 144 |
 | [Cameras](progress/functions/cameras.tsv) | 162 | 25 | 8 |  | 142 |
 | [Bosses](progress/functions/bosses.tsv) | 369 | 19 | 1 | 2 | 345 |
-| [Creatures](progress/functions/creatures.tsv) | 443 | 42 | 27 |  | 550 |
+| [Creatures](progress/functions/creatures.tsv) | 443 | 42 | 15 |  | 562 |
 | [Small games](progress/functions/small-games.tsv) | 80 | 13 | 6 | 3 | 60 |
 | [Links: what reacts to what](progress/functions/links.tsv) | 464 | 48 | 7 |  | 175 |
 | [Collision](progress/functions/collision.tsv) | 59 | 7 |  |  | 107 |
@@ -50,9 +50,9 @@ read a second time, and all were right. That is a small sample, so expect some w
 | [Menus, display and saving](progress/functions/menus.tsv) | 124 | 10 | 6 |  | 342 |
 | [Movies](progress/functions/movies.tsv) | 4 |  | 2 | 10 | 32 |
 | [Reading the game's files](progress/functions/files.tsv) |  |  |  |  | 184 |
-| [Drawing](progress/functions/drawing.tsv) | 225 | 48 | 12 |  | 622 |
-| [Levels, objects and machines](progress/functions/levels.tsv) | 480 | 238 | 13 |  | 662 |
-| **All 10,715 functions** | 3468 | 541 | 102 | 17 | 6587 |
+| [Drawing](progress/functions/drawing.tsv) | 225 | 48 | 11 |  | 623 |
+| [Levels, objects and machines](progress/functions/levels.tsv) | 480 | 238 | 12 |  | 663 |
+| **All 10,715 functions** | 3468 | 541 | 88 | 17 | 6601 |
 
 ### Vexx
 
@@ -95,7 +95,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 ### Creatures
 
-22 of 36 files are finished.
+23 of 36 files are finished.
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
@@ -103,7 +103,6 @@ read a second time, and all were right. That is a small sample, so expect some w
 | `NavData.cpp` | 5 | 3 | 4 |  | 17 |
 | `Whisper.cpp` | 30 | 3 |  |  | 20 |
 | `Flymbee.cpp` | 10 | 4 | 3 |  | 24 |
-| `CinemaDarby.cpp` |  |  | 12 |  | 6 |
 | `HobbleTrod.cpp` | 11 | 1 |  |  | 7 |
 | `VexxAI.cpp` | 12 |  | 4 |  | 15 |
 | `Sliph.cpp` | 28 | 1 |  |  | 64 |
@@ -236,8 +235,8 @@ read a second time, and all were right. That is a small sample, so expect some w
 | `static_mesh_resource.cpp` | 7 | 2 |  |  | 22 |
 | `AlphaManager.cpp` |  | 5 |  |  | 6 |
 | `MaterialManager.cpp` | 13 | 2 |  |  | 55 |
-| `Material.cpp` |  | 2 | 1 |  | 5 |
 | `GC_MaterialManager.cpp` | 7 | 2 | 1 |  | 13 |
+| `Material.cpp` |  | 2 |  |  | 6 |
 | `RenderOptimizer.cpp` |  | 2 |  |  | 7 |
 | `ShimmerEffect.cpp` |  |  | 2 |  | 1 |
 | `Layer2.cpp` | 7 | 2 |  |  | 35 |
@@ -251,7 +250,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `Actor.cpp` | 169 | 95 | 9 |  | 97 |
+| `Actor.cpp` | 169 | 95 | 8 |  | 98 |
 | `MachineConnection.cpp` | 7 | 13 |  |  | 1 |
 | `Level.cpp` | 65 | 25 |  |  | 82 |
 | `Region.cpp` | 21 | 6 |  |  | 6 |
