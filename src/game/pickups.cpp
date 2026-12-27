@@ -17,10 +17,10 @@ using namespace vector_math;
 
 // -- Vexx takes something --------------------------------------------------------------------------------------------------
 
-bool LevelLinks::IsTouched(std::size_t pickup) const {
+bool LevelLinks::IsTouched(std::size_t object, const std::vector<LinkedLevel::Ball>& balls) const {
   constexpr float kRadius = 0.3f, kHeights[] = {-0.32f, -0.02f, 0.26f}; // of his body, as in player/vexx_body.hpp
-  const State& state = m_objects[pickup].state;
-  for (const LinkedLevel::Ball& ball : m_level.objects[pickup].type->balls) {
+  const State& state = m_objects[object].state;
+  for (const LinkedLevel::Ball& ball : balls) {
     const Vector way = m_vexx.middle - Transform(state.place, ball.middle);
     const float reach = kRadius + ball.radius * std::max({state.scale[0], state.scale[1], state.scale[2]});
     for (const float height : kHeights)
@@ -28,6 +28,13 @@ bool LevelLinks::IsTouched(std::size_t pickup) const {
         return true;
   }
   return false;
+}
+
+// The others that he touches have a surface, and whoever knows that surface has found them.
+void LevelLinks::AddTouchedBalls() {
+  for (const std::size_t object : m_touchBalls)
+    if (m_objects[object].state.IsSolid() && IsTouched(object, m_level.objects[object].type->touchBalls))
+      m_vexx.touches.push_back({object, 0});
 }
 
 bool LevelLinks::IsCollected(std::size_t pickup) const {
@@ -41,7 +48,7 @@ void LevelLinks::TakePickups() {
   for (const std::size_t pickup : m_pickups) {
     const LinkedLevel::Type& type = *m_level.objects[pickup].type;
     if ((type.kinds & LinkedLevel::kPickup) == 0) { // Yabu's fire
-      if (!m_objects[pickup].state.IsSolid() || !IsTouched(pickup))
+      if (!m_objects[pickup].state.IsSolid() || !IsTouched(pickup, type.balls))
         continue;
       constexpr float kOfMonster = 2;
       const HarmSettings& harm = m_level.objects[pickup].harm;
@@ -51,7 +58,7 @@ void LevelLinks::TakePickups() {
       continue;
     }
     // Also a heart that he already has: its links lead him back to the hub.
-    if (m_objects[pickup].state.IsSolid() && IsTouched(pickup))
+    if (m_objects[pickup].state.IsSolid() && IsTouched(pickup, type.balls))
       Handle(pickup, TriggerByVexx(CauseKind::Taken));
   }
 }

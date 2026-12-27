@@ -209,6 +209,8 @@ LevelLinks::LevelLinks(const LinkedLevel& level, std::uint32_t seed, SavedValues
       m_ropes.push_back({i, RopeBridge(*from.rope)});
     if (!type.balls.empty())
       m_pickups.push_back(i);
+    if (!type.touchBalls.empty() && FeelsTouch(from))
+      m_touchBalls.push_back(i);
     if (from.id != 0)
       m_byId[from.id] = i; // the last one wins, as in LinkedLevel::FindById
 
@@ -418,6 +420,7 @@ void LevelLinks::Update(float seconds, const Visitor* vexx, float day, Output& o
   if (vexx) {
     if (m_vexx.object != kNone && m_order.IsEmpty())
       ReadVexx();
+    AddTouchedBalls();
     UpdateSensors();
     UpdateRegions();
     UpdateVisits();

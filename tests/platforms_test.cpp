@@ -209,6 +209,26 @@ static void TestHarm() {
   CHECK(heals.HurtsVexx() && heals.kind == HarmKind::Usual && !HarmSettings{}.HurtsVexx());
 }
 
+// A ball of fire has no surface, only a ball in its file. It moves, and grows with its object.
+static void TestHarmOfBalls() {
+  Scene scene({});
+  scene.links.reset();
+  auto type = std::make_shared<LinkedLevel::Type>();
+  type->code = "Actor";
+  type->touchBalls = {{{0, 1, 0}, 0.5f}};
+  scene.level.objects[0].type = type;
+  scene.level.objects[0].place = PlaceObject({10, 0, 0}, {}, {2, 2, 2});
+  scene.level.objects[0].scale = {2, 2, 2};
+  scene.level.objects[0].harm.Apply(Group("actor_variables", {Value("ad_ty", 8), Value("ad_td", 1), Value("ad_dk", 7)}));
+  scene.links = std::make_unique<LevelLinks>(scene.level);
+  scene.vexx.middle = {10, 4, 0};
+  scene.Step(false, 3);
+  CHECK(scene.log.hits.empty());
+  scene.vexx.middle = {11, 2, 0};
+  scene.Step(false);
+  CHECK(scene.log.hits.size() == 1 && scene.log.hits[0].second == HarmKind::Fire);
+}
+
 // What the kinds do with him
 static void TestKindsOfHarm() {
   const VexxSettings settings;
@@ -353,6 +373,7 @@ int main() {
   TestBouncer();
   TestFalling();
   TestHarm();
+  TestHarmOfBalls();
   TestKindsOfHarm();
   TestShaking();
   TestLevelTime();

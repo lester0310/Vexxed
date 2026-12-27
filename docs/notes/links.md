@@ -404,6 +404,9 @@ The rules come from `DamageBehaviour.cpp`, and `HandleDamage`, `SetupFireBounce`
   these things hurt creatures too (`ad_ty` 32 and 40).
 - `ad_dk` is the kind: 0 he flinches, 2 a press that always kills, 6 lava and 7 fire set him on fire, 8 and 9 the depth below a level, 10 a shock.
   1, 3, 4 and 5 (squashed, frozen, drowned, quicksand) only hurt here, and he dies as always. Presses and falls also hurt just after a hit.
+- **Balls of fire** (`small_fireball_collision`: 47 in Dragonreach, the compass, the volcano and the catacombs) have no model, only a ball in `cols`. Vexx
+  touches them with the three balls of his body, as he touches pickups (`AddTouchedBalls`). They also explode. One of each other kind with `ad_...`
+  was tried in the running port: those that are there from the start have a surface, and hurt. The strips of the fourth sundial have no faces, so only the arm between them hurts.
 - **Fire** throws him up at a speed of 13 in a direction left to chance. TODO: the stick should steer him a little then.
 - **Falls**: the camera stays at the height where he began to die, and he gets smaller below it. After 1.5 seconds the level begins again.
 - **The last life**: he stays where he died, and the level `huds/gameover` opens over the picture. After 9 seconds it clears what was reached, but not the

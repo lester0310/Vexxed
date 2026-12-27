@@ -315,6 +315,8 @@ private:
       ReadBalls(*shapes, out.balls);
     else if (shapes && out.model.empty() && out.health > 0 && SameName(out.code, "Creature"))
       ReadBalls(*shapes, out.targets);
+    else if (shapes && out.model.empty() && SameName(out.code, "Actor"))
+      ReadBalls(*shapes, out.touchBalls);
     else if (std::vector<LinkedLevel::Ball> balls; shapes && !out.model.empty() && !out.isCharacter && out.gravity > 0 && out.elasticity < 1) {
       ReadBalls(*shapes, balls);
       out.fallRadius = balls.empty() ? 0 : balls[0].radius;
