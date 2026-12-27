@@ -201,19 +201,12 @@ def package_macos(build_dir: Path, out_dir: Path, version: str, make_dmg: bool) 
 
 
 def find_vc_redist_dlls() -> list[Path]:
+    """The C++ runtime of Visual Studio, which not every computer has. Set by the Visual Studio command prompt."""
     redist = os.environ.get("VCToolsRedistDir")
-    if not redist:
-        return []
-    base = Path(redist) / "x64"
-    if not base.is_dir():
-        return []
-    dlls: list[Path] = []
-    for crt_dir in sorted(base.glob("Microsoft.VC*.CRT")):
-        for name in ("vcruntime140.dll", "vcruntime140_1.dll", "msvcp140.dll", "concrt140.dll"):
-            candidate = crt_dir / name
-            if candidate.is_file():
-                dlls.append(candidate)
-    return dlls
+    folders = sorted((Path(redist) / arch_name()).glob("Microsoft.VC*.CRT")) if redist else []
+    if not folders:
+        raise FileNotFoundError("Missing the C++ runtime: run this in the Visual Studio command prompt")
+    return sorted(folders[-1].glob("*.dll"))
 
 
 def package_windows(build_dir: Path, out_dir: Path) -> list[Path]:

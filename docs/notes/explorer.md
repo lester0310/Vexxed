@@ -31,7 +31,7 @@ Open a disc with **Open disc** (`Cmd+O` / `Ctrl+O`), **Open game folder** (`Cmd+
 ## Exporting for Blender (`.glb`)
 
 - **Single export:** select any model, character, or level and click **Export GLB...** (`Cmd+E` / `Ctrl+E`). For characters, check or uncheck individual animations in the Details panel (or use **Select all** / **Select none**).
-- **Batch export:** check the boxes next to multiple items in the Results list (or `Cmd`/`Ctrl`+click, `Shift`+click for a range, or **Select all**), then click **Export N...** to export all selected items into one folder. Characters include their preferred animations (or your checked animations for the active character).
+- **Batch export:** check the boxes next to multiple items in the Results list (or `Cmd`/`Ctrl`+click, `Shift`+click for a range, or **Select all**), then click **Export N...** to export all selected items into one folder. If some of the files exist already, it asks whether to replace or keep them. Characters include their preferred animations (or your checked animations for the active character).
 - **Safe writes & cancellation:** exports run in the background with a progress bar and **Cancel** button in the footer. Output files are written atomically so cancelled or failed exports never overwrite an existing file.
 - **Note on levels:** level exports omit the sky and game lighting, and characters stand in their initial pose.
 
@@ -54,7 +54,10 @@ python3 tools/package_explorer.py --build-dir build/release --out-dir build/pack
 `tools/package_explorer.py` builds:
 
 - **macOS:** `Vexxed Explorer.app` bundle (with bundled non-system dylibs and ad-hoc signature) packed into `.zip` and `.dmg`
-- **Windows:** `Vexxed-Explorer-Windows-x64.zip` with `vexxed-explorer.exe`, runtime DLLs, and MSVC CRT DLLs
+- **Windows:** `Vexxed-Explorer-Windows-x64.zip` with `vexxed-explorer.exe`, and all DLLs it needs, also those of Visual C++. Unpack the whole folder, then start the `.exe`. Run the script in the Visual Studio command prompt
 - **Linux:** `Vexxed-Explorer-Linux-x86_64.AppImage` (when `appimagetool` is installed) and `Vexxed-Explorer-Linux-x64.tar.gz` with desktop entry, icons, and `install.sh`
 
-The `.github/workflows/package-explorer.yml` workflow automates packaging across all three platforms on manual dispatch or `explorer-v*` tags.
+The `.github/workflows/package-explorer.yml` workflow automates packaging across all three platforms and starts each packed program once:
+
+- A push to `tool/explorer`, or a manual start, only makes downloads on the page of the run.
+- A tag `explorer-v*` also publishes them as a release.

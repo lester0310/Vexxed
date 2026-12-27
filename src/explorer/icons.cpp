@@ -1,8 +1,37 @@
 #include "style.hpp"
+#include "video/app_icon.hpp"
+
+#include <SDL3/SDL_surface.h>
 
 #include <initializer_list>
 
 namespace vexxed::explorer {
+namespace {
+
+ImTextureID LoadLogo() {
+  SDL_Surface* loaded = LoadAppIcon();
+  SDL_Surface* picture = loaded ? SDL_ConvertSurface(loaded, SDL_PIXELFORMAT_RGBA32) : nullptr;
+  SDL_DestroySurface(loaded);
+  // The texture has no smaller levels, so it gets close to its size on the screen in steps of one half.
+  while (picture && picture->w > 128) {
+    SDL_Surface* half = SDL_ScaleSurface(picture, picture->w / 2, picture->h / 2, SDL_SCALEMODE_LINEAR);
+    SDL_DestroySurface(picture);
+    picture = half;
+  }
+  ImTextureID texture{};
+  if (picture && picture->pitch == picture->w * 4)
+    texture = aurora_imgui_add_texture(static_cast<uint32_t>(picture->w), static_cast<uint32_t>(picture->h), picture->pixels);
+  SDL_DestroySurface(picture);
+  return texture;
+}
+
+} // namespace
+
+void Logo(float x, float y, float size) {
+  static const ImTextureID texture = LoadLogo();
+  if (texture)
+    ImGui::GetWindowDrawList()->AddImage(texture, Point(x, y), Point(x + size, y + size));
+}
 
 // Small line icons on a 20-unit grid. They scale with the text and need no icon font.
 void Symbol(Icon icon, float x, float y, ImU32 color, float size) {
@@ -17,11 +46,6 @@ void Symbol(Icon icon, float x, float y, ImU32 color, float size) {
   };
   const auto rect = [&](int a, int b, int c, int d) { draw->AddRect(p(a,b), p(c,d), color, u * Scale(), 0, stroke); };
   switch (icon) {
-  case Icon::Logo:
-    draw->AddQuadFilled(p(0,2), p(5,2), p(12.5f,15), p(10,19), color);
-    draw->AddQuadFilled(p(15,2), p(20,2), p(10,19), p(7.5f,15), color);
-    draw->AddTriangleFilled(p(7,2), p(13,2), p(10,7), IM_COL32(171, 219, 255, 255));
-    break;
   case Icon::Disc:
     circle(10,10,8); circle(10,10,2); line({p(5,9),p(6,7),p(8,5)}); break;
   case Icon::Folder:

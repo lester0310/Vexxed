@@ -39,6 +39,23 @@ std::string DefaultUserFolder() {
   return {};
 }
 
+enum class Existing { Cancel, Skip, Replace };
+
+// Asks what to do with files that an export would replace. Closing the question cancels the export.
+Existing AskAboutExisting(SDL_Window* window, const std::string& text, bool canSkip) {
+  std::vector<SDL_MessageBoxButtonData> buttons = {
+      {SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT, static_cast<int>(Existing::Cancel), "Cancel"},
+      {0, static_cast<int>(Existing::Replace), "Replace"}};
+  if (canSkip)
+    buttons.insert(buttons.begin() + 1, {SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT, static_cast<int>(Existing::Skip), "Keep existing"});
+  const SDL_MessageBoxData box{SDL_MESSAGEBOX_WARNING, window, "Replace files?", text.c_str(),
+                               static_cast<int>(buttons.size()), buttons.data(), nullptr};
+  int answer = 0;
+  if (!SDL_ShowMessageBox(&box, &answer) || answer < 0)
+    return Existing::Cancel;
+  return static_cast<Existing>(answer);
+}
+
 } // namespace
 
 Window::Window(SDL_Window* window, ExplorerSettings settings, std::filesystem::path settingsPath)
@@ -146,7 +163,11 @@ void Window::Update() {
     if (!choice.error.empty()) {
       m_exportError = std::move(choice.error);
     } else if (!choice.path.empty() && m_disc) {
-      auto output = EnsureGlbExtension(std::move(choice.path));
+      // The system asked about the name it returned, not about a name that gets its ending here.
+      auto output = EnsureGlbExtension(choice.path);
+      if (output != choice.path && FileExists(output) &&
+          AskAboutExisting(m_window, FileName(output) + " already exists. Do you want to replace it?", false) != Existing::Replace)
+        return;
       if (const auto parent = ParentFolderOf(output); !parent.empty()) {
         m_settings.lastExportFolder = parent;
         SaveSettings();
@@ -184,11 +205,22 @@ void Window::Update() {
         const auto outPath = PathToUtf8(Utf8Path(choice.path) / Utf8Path(entry.filename));
         jobs.push_back(ExportItem{item.name, item.label, outPath, std::move(clips)});
       }
+      const auto exists = [](const ExportItem& job) { return FileExists(job.outputPath); };
+      if (const auto count = static_cast<std::size_t>(std::count_if(jobs.begin(), jobs.end(), exists))) {
+        const auto text = Count(count) + " of " + Count(jobs.size()) + (jobs.size() == 1 ? " file" : " files") + (count == 1 ? " already exists" : " already exist") +
+                          " in the folder \"" + FileName(choice.path) + "\". Do you want to replace " + (count == 1 ? "it?" : "them?");
+        const auto answer = AskAboutExisting(m_window, text, count < jobs.size());
+        if (answer == Existing::Cancel)
+          jobs.clear();
+        else if (answer == Existing::Skip)
+          std::erase_if(jobs, exists);
+      }
       if (!jobs.empty()) {
-        m_exportingPath = choice.path;
+        const auto destination = jobs.size() == 1 ? jobs.front().outputPath : choice.path;
+        m_exportingPath = destination;
         m_exportStatus.clear();
         m_exportError.clear();
-        m_worker.ExportBatch(std::move(jobs), choice.path);
+        m_worker.ExportBatch(std::move(jobs), destination);
       }
     }
   }
@@ -307,7 +339,7 @@ void Window::MetadataPopup() {
 
 void Window::Header() {
   const float w = Width();
-  Symbol(Icon::Logo, 21, 17, Blue, 31);
+  Logo(17, 13, 38);
   Label(62, 21, "Vexxed Explorer", Text, Title);
   if (m_disc) {
     const auto& meta = m_disc->metadata;
@@ -386,7 +418,7 @@ void Window::Start(float height) {
     }
     return;
   }
-  Symbol(Icon::Logo, x - 32, top, Blue, 64);
+  Logo(x - 44, top - 16, 88);
   centered(85, "Open your copy of Vexx", Large, Text);
   centered(134, "Drop a GameCube, PlayStation 2 or Xbox disc image here.", Body, Muted);
   if (Button("Open disc", Icon::Disc, x - 182, top + 185, 158, true))
@@ -433,7 +465,7 @@ void Window::Footer(float y) {
     const std::string text =
         progress.itemCount > 1
             ? (progress.stage.empty() ? "Exporting..." : progress.stage)
-            : (progress.stage.empty() ? "Exporting" : progress.stage) + " — " + FileName(m_exportingPath);
+            : (progress.stage.empty() ? "Exporting" : progress.stage) + ": " + FileName(m_exportingPath);
     Label(44, y + 14, text, Text, Small, std::max(80.f, barX - 58));
     Box(barX, y + 18, barW, 6, Raised, 3);
     Box(barX, y + 18, std::max(6.f, barW * fraction), 6, Blue, 3);

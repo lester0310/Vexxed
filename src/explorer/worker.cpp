@@ -306,7 +306,7 @@ void Worker::Run() {
             }
             const auto& entry = exportReq.items[idx];
             const std::string prefix = exportReq.items.size() > 1
-                                           ? std::to_string(idx + 1) + "/" + std::to_string(exportReq.items.size()) + " " + entry.label + " — "
+                                           ? std::to_string(idx + 1) + "/" + std::to_string(exportReq.items.size()) + " " + entry.label + ": "
                                            : "";
             GltfCallbacks callbacks;
             callbacks.progress = [&](const char* stage, std::size_t done, std::size_t total) {

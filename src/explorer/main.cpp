@@ -2,6 +2,7 @@
 #include "settings.hpp"
 #include "style.hpp"
 #include "window.hpp"
+#include "video/app_icon.hpp"
 
 #include <SDL3/SDL.h>
 #include <aurora/event.h>
@@ -75,6 +76,8 @@ int main(int argc, char* argv[]) {
   config.logCallback = LogMessage;
   config.logLevel = LOG_WARNING;
   const auto info = aurora_initialize(argc, argv, &config);
+  if (info.window)
+    vexxed::SetAppIcon(info.window);
   constexpr u32 kSize = 256 * 1024;
   std::vector<std::uint8_t> fifo(kSize + 32);
   void* start = fifo.data();

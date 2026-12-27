@@ -23,6 +23,7 @@ struct ExplorerSettings {
 
 std::filesystem::path Utf8Path(const std::string& path);
 std::string PathToUtf8(const std::filesystem::path& path);
+bool FileExists(const std::string& path);
 std::string ParentFolderOf(const std::string& path);
 std::string ResolveFolder(const std::string& preferred, const std::string& fallback);
 std::string ResolveSavePath(const std::string& preferredFolder, const std::string& fallbackFolder,

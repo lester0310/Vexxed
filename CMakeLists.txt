@@ -102,14 +102,18 @@ else ()
 endif ()
 set(setup_art "${CMAKE_CURRENT_BINARY_DIR}/installer_art.cpp")
 add_custom_command(OUTPUT "${setup_art}"
-  COMMAND "${CMAKE_COMMAND}" "-Doutput=${setup_art}" "-Dicon=${app_icon}" -P "${CMAKE_CURRENT_SOURCE_DIR}/src/installer/embed.cmake"
-  DEPENDS src/installer/embed.cmake src/installer/gate.png src/installer/controls.png "${app_icon}" VERBATIM)
+  COMMAND "${CMAKE_COMMAND}" "-Doutput=${setup_art}" -P "${CMAKE_CURRENT_SOURCE_DIR}/src/installer/embed.cmake"
+  DEPENDS src/installer/embed.cmake src/installer/gate.png src/installer/controls.png VERBATIM)
+set(icon_art "${CMAKE_CURRENT_BINARY_DIR}/icon_art.cpp")
+add_custom_command(OUTPUT "${icon_art}"
+  COMMAND "${CMAKE_COMMAND}" "-Doutput=${icon_art}" "-Dicon=${app_icon}" -P "${CMAKE_CURRENT_SOURCE_DIR}/src/installer/embed.cmake"
+  DEPENDS src/installer/embed.cmake "${app_icon}" VERBATIM)
 
 # Scene layer: running one level and rendering it
 add_library(vexxed_scene STATIC
   src/scene/assets.cpp src/scene/characters.cpp src/scene/creature_behavior.cpp src/scene/creature_looks.cpp src/scene/creature_things_part.cpp src/scene/draw_scene.cpp src/scene/level_loader.cpp src/scene/reactions_part.cpp src/scene/sky_part.cpp src/scene/small_game_part.cpp src/scene/stage_part.cpp src/scene/vexx_effects.cpp src/scene/vexx_looks.cpp src/scene/vexx_part.cpp src/scene/water_part.cpp
   src/audio/sound_output.cpp src/input/camera_input.cpp src/menu/graphics_screen.cpp src/menu/hud.cpp src/menu/loading_screen.cpp src/menu/menu_screen.cpp src/menu/menus.cpp src/menu/stage.cpp src/movies/movie_screen.cpp src/video/app_icon.cpp src/video/camera.cpp src/video/character.cpp src/video/creature_things.cpp src/video/fog.cpp src/video/lights.cpp src/video/level_reactions.cpp src/video/material.cpp src/video/model.cpp src/video/shadow.cpp
-  src/video/particle_effects.cpp src/video/picture.cpp src/video/picture_effects.cpp src/video/hit_looks.cpp src/video/live_picture.cpp src/video/rift.cpp src/video/screenshot.cpp src/video/text.cpp)
+  src/video/particle_effects.cpp src/video/picture.cpp src/video/picture_effects.cpp src/video/hit_looks.cpp src/video/live_picture.cpp src/video/rift.cpp src/video/screenshot.cpp src/video/text.cpp "${icon_art}")
 vexxed_target(vexxed_scene)
 target_link_libraries(vexxed_scene PUBLIC vexxed_disc aurora::core aurora::gx aurora::mtx aurora::pad aurora::vi)
 
@@ -152,6 +156,7 @@ vexxed_target(vexxed-explorer)
 target_link_libraries(vexxed-explorer PRIVATE vexxed_tools vexxed_scene aurora::main imgui Threads::Threads)
 if (WIN32)
   target_sources(vexxed-explorer PRIVATE assets/icons/vexxed.rc)
+  set_target_properties(vexxed-explorer PROPERTIES WIN32_EXECUTABLE ON) # no console window
 elseif (APPLE)
   set_target_properties(vexxed-explorer PROPERTIES MACOSX_BUNDLE_ICON_FILE "vexxed.icns")
 endif ()

@@ -36,6 +36,11 @@ std::string PathToUtf8(const std::filesystem::path& path) {
   return std::string(reinterpret_cast<const char*>(u8.data()), u8.size());
 }
 
+bool FileExists(const std::string& path) {
+  std::error_code ec;
+  return std::filesystem::exists(Utf8Path(path), ec);
+}
+
 std::string ParentFolderOf(const std::string& path) {
   if (path.empty())
     return {};

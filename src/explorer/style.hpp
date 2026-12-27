@@ -14,7 +14,7 @@ constexpr ImU32 Blue = IM_COL32(100, 181, 255, 255), Selected = IM_COL32(32, 62,
 constexpr ImU32 Amber = IM_COL32(246, 194, 107, 255), Red = IM_COL32(255, 133, 140, 255);
 
 enum Font { Body, Small, Bold, Title, Large };
-enum class Icon { Logo, Disc, Folder, Search, Grid, User, People, Enemy, Crown, Film, Cube, Globe, Layers, Boxes,
+enum class Icon { Disc, Folder, Search, Grid, User, People, Enemy, Crown, Film, Cube, Globe, Layers, Boxes,
                   Bone, Picture, Clip, Play, Pause, Stop, Loop, Export, Check, Warning, Right, Down, Close, Copy, None };
 
 void SetUpStyle(const AuroraWindowSize* size);
@@ -25,6 +25,7 @@ float Width();
 void Box(float x, float y, float w, float h, ImU32 color, float radius = 0);
 void Rule(float y);
 void Symbol(Icon icon, float x, float y, ImU32 color, float size = 18);
+void Logo(float x, float y, float size); // the icon of the program
 float Measure(const std::string& text, Font font = Body);
 void Label(float x, float y, const std::string& text, ImU32 color = Text, Font font = Body, float width = 0);
 void Right(float x, float y, const std::string& text, ImU32 color = Muted, Font font = Small);

@@ -246,6 +246,9 @@ int main() {
     CHECK(s.recent.size() == 2 && s.recent[0].ends_with("disc1.rvz"));
     CHECK(s.Save(file));
 
+    CHECK(explorer::FileExists(explorer::PathToUtf8(file)));
+    CHECK(!explorer::FileExists(explorer::PathToUtf8(tmpDir / "missing.glb")));
+
     const auto loaded = explorer::ExplorerSettings::Load(file);
     CHECK(loaded.windowWidth == 1600 && loaded.windowHeight == 900);
     CHECK(loaded.lastExportFolder == s.lastExportFolder);

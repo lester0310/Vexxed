@@ -12,9 +12,13 @@ namespace installer {
 std::span<const unsigned char> icon(); // made by embed.cmake
 }
 
-void SetAppIcon(SDL_Window* window) {
+SDL_Surface* LoadAppIcon() {
   const auto png = installer::icon();
-  if (SDL_Surface* picture = SDL_LoadPNG_IO(SDL_IOFromConstMem(png.data(), png.size()), true)) {
+  return SDL_LoadPNG_IO(SDL_IOFromConstMem(png.data(), png.size()), true);
+}
+
+void SetAppIcon(SDL_Window* window) {
+  if (SDL_Surface* picture = LoadAppIcon()) {
     SDL_SetWindowIcon(window, picture);
     SDL_DestroySurface(picture);
   }
