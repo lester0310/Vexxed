@@ -478,7 +478,7 @@ replaced	88	CGeneralAi::CTarget::operator()	CGeneralAi::CTarget::operator()	Crea
 replaced	56	CGeneralAi::CTarget::Set	Set__Q210CGeneralAi7CTargetFP6CActor	Creature::m_aim, one place for walking and turning
 replaced	92	CGeneralAi::CTarget::Set	Set__Q210CGeneralAi7CTargetFRC7vector3	Creature::m_aim, one place for walking and turning
 # GooBeast.cpp
-missing	2440	CBaseGooBeast::HeadTrackCallBack	HeadTrackCallBack__13CBaseGooBeastFPC7matrix4PC7matrix4RC7vector3iPv	its head turns to Vexx
+ported	2440	CBaseGooBeast::HeadTrackCallBack	HeadTrackCallBack__13CBaseGooBeastFPC7matrix4PC7matrix4RC7vector3iPv	HeadAim in creature_diggers.cpp, and TurnHead in main.cpp
 ported	392	CGooBeast::HandleAttackFromPlayer	CGooBeast::HandleAttackFromPlayer	creature_brutes.cpp and creatures.cpp (Goo Beast)
 ported	316	CMiniGooBeast::Update	Update__13CMiniGooBeastFf	creature_brutes.cpp and creatures.cpp (Goo Beast)
 small	12	CBaseGooBeast::ModeTable	ModeTable__13CBaseGooBeastCFv	
@@ -830,7 +830,7 @@ small	4	CShadowMinion::ExitIdleAttackMode	ExitIdleAttackMode__13CShadowMinionFv
 ported	136	CShadowMinion::EnterAttackOrNextBestMode	EnterAttackOrNextBestMode__13CShadowMinionFv	src/creatures/creature_kinds.cpp
 # Shark.cpp
 ported	248	CShark::Make	Make__6CSharkFPCcPCcPCc	src/creatures/creature_swimmers.cpp
-missing	2436	CShark::HeadTrackCallBack	HeadTrackCallBack__6CSharkFPC7matrix4PC7matrix4RC7vector3iPv	its head turns to Vexx
+ported	2436	CShark::HeadTrackCallBack	HeadTrackCallBack__6CSharkFPC7matrix4PC7matrix4RC7vector3iPv	HeadAim in creature_diggers.cpp, and TurnHead in main.cpp
 ported	372	CShark::EnterRecoverMode	EnterRecoverMode__6CSharkFv	src/creatures/creature_swimmers.cpp
 ported	416	CShark::AdvancePatrolMode	AdvancePatrolMode__6CSharkFf	src/creatures/creature_swimmers.cpp
 small	12	CShark::ModeTable	ModeTable__6CSharkCFv	

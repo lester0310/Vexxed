@@ -191,8 +191,31 @@ static void TestHold() {
   }
 }
 
+// The signs that the four kinds of heads in the game need
+static void TestHeads() {
+  Character character;
+  for (int i = 0; i < 2; ++i) {
+    Character::Bone bone;
+    bone.parent = i - 1;
+    bone.restTurn = {0, 0, 0, 1};
+    character.bones.push_back(bone);
+  }
+  const float c = std::cos(0.5f), s = std::sin(0.5f);
+  CHECK(Near(BendAtRest(character, 1, 0.5f)[0][2], s) && Near(BendAtRest(character, 1, 0.5f)[2][0], -s));
+  const Matrix still = TurnAtRest(character, 1, 0, 0, 0);
+  CHECK(still == kNoChange);
+  const Matrix aroundX = TurnAtRest(character, 1, 0, 0.5f, 0), aroundZ = TurnAtRest(character, 1, 0, 0.5f, 2);
+  CHECK(Near(aroundX[1][2], s) && Near(aroundX[2][1], -s) && Near(aroundX[0][0], 1));
+  CHECK(Near(aroundZ[0][1], s) && Near(aroundZ[1][0], -s) && Near(aroundZ[2][2], 1));
+  // Which turn is around the axis of the parent
+  const Matrix usual = TurnAtRest(character, 1, 0.5f, 0.5f, 2), swapped = TurnAtRest(character, 1, 0.5f, 0.5f, 2, true);
+  CHECK(Near(usual[2][2], c) && Near(usual[2][1], -s * s) && Near(usual[1][2], 0));
+  CHECK(Near(swapped[2][2], c) && Near(swapped[2][1], 0) && Near(swapped[1][2], -s * s));
+}
+
 int main() {
   TestHold();
+  TestHeads();
   TestReader();
   TestPose();
   std::printf(failures == 0 ? "All tests passed\n" : "%d checks failed\n", failures);

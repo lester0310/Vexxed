@@ -115,6 +115,19 @@ std::optional<Creature::NeckBend> Creature::Neck() const {
   return NeckBend{*m_aim, m_mode == CreatureMode::Attack ? 0 : kMore[bite] * kRadians};
 }
 
+// HeadTrackCallBack of CBaseGooBeast, CShark and CRex
+std::optional<Creature::HeadTurn> Creature::HeadAim(const Vector& prey) const {
+  if (m_settings->species == Species::GooBeast || m_settings->species == Species::MiniGooBeast)
+    return HeadTurn{9, prey, 50 * kRadians, 60 * kRadians, 0};
+  if (m_settings->species == Species::Shark && m_aim)
+    return HeadTurn{13, *m_aim, 10 * kRadians, 35 * kRadians, 2};
+  // CRex::Update: only in the animations with the flag 8, and not when he runs right beside him
+  const bool looks = m_mode == CreatureMode::Patrol || m_mode == CreatureMode::Growl || (m_mode == CreatureMode::Run && Length(Flat(prey - position)) >= std::sqrt(7.0f));
+  if (m_settings->species == Species::Rex && looks)
+    return HeadTurn{3, prey, 50 * kRadians, 60 * kRadians, 2, true};
+  return std::nullopt;
+}
+
 bool Creature::AdvanceSliph(Context& context) {
   const Prey* const prey = context.prey;
   const auto canSeize = [&] { // its head has arrived at him

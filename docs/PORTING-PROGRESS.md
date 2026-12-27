@@ -107,7 +107,7 @@ Notes: [scenes](notes/scenes.md)
 | Flopper, Blast Bug, Boulder Dasher | ✅ | |
 | HobbleTrod | 🟡 | Side branches of its lightning |
 | Sliph | ✅ | |
-| Shark, Rex | 🟡 | The head does not turn to Vexx |
+| Shark, Rex | ✅ | |
 | Goo Beast, with its small ones | ✅ | |
 | Generator, Shrieker | ✅ | Creatures that come out of nowhere, in 7 levels. The snowballs of the igloo fall, and Vexx can carry them, see [Vexx](#1-vexx) |
 | Flink, Snuffle, TikTok | ➖ | The code is there, but no level has one |

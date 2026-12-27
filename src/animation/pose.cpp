@@ -104,15 +104,35 @@ std::vector<Matrix> PoseBones(const Character& character, const std::vector<Anim
   return pose;
 }
 
-Matrix BendAtRest(const Character& character, std::size_t bone, float angle) {
-  const float c = std::cos(angle), s = std::sin(angle);
-  const Matrix turn = {{{c, 0, s, 0}, {0, 1, 0, 0}, {-s, 0, c, 0}}};
+namespace {
+
+// Around the axis x, y or z
+Matrix Around(std::size_t axis, float angle) {
+  const std::size_t second = (axis + 1) % 3, third = (axis + 2) % 3;
+  Matrix turn = kNoChange;
+  turn[second][second] = turn[third][third] = std::cos(angle);
+  turn[third][second] = std::sin(angle);
+  turn[second][third] = -std::sin(angle);
+  return turn;
+}
+
+// How the bone lies against its parent
+Matrix OwnAtRest(const Character& character, std::size_t bone) {
   const Matrix own = RestTurn(character.bones[bone]), parent = RestTurn(character.bones[static_cast<std::size_t>(character.bones[bone].parent)]);
   Matrix back = kNoChange; // the other way around
   for (std::size_t i = 0; i < 3; ++i)
     for (std::size_t j = 0; j < 3; ++j)
       back[i][j] = own[j][i];
-  return Multiply(turn, Multiply(parent, back));
+  return Multiply(parent, back);
+}
+
+} // namespace
+
+Matrix BendAtRest(const Character& character, std::size_t bone, float angle) { return Multiply(Around(1, angle), OwnAtRest(character, bone)); }
+
+Matrix TurnAtRest(const Character& character, std::size_t bone, float down, float aside, std::size_t axis, bool isSwapped) {
+  const Matrix first = Around(1, down), second = Around(axis, -aside), rest = OwnAtRest(character, bone);
+  return isSwapped ? Multiply(Multiply(second, rest), first) : Multiply(Multiply(first, rest), second);
 }
 
 std::vector<Matrix> PoseBones(const Character& character, const Animation& animation, float seconds, std::uint32_t carried) {

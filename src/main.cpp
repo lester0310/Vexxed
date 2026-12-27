@@ -419,6 +419,7 @@ struct Scene {
       std::optional<float> deadFor{}; // seconds, if it will come back
       int returned = 0;               // so often it did
       float neck = 0;                 // see BendNeck
+      float headAside = 0;            // see TurnHead; there `neck` is how far down
       std::size_t ball = vexxed::LinkedLevel::kNone; // of the Mummy, in `links`
     };
     vexxed::Creatures all; // always the same chances, so that a recording can be repeated
@@ -2495,9 +2496,29 @@ void BendNeck(const vexxed::Character& character, const vexxed::Creature::NeckBe
   const auto up = [](const vexxed::Vector& way) { return std::atan2(way[1], std::hypot(way[0], way[2])); };
   const auto before = static_cast<std::size_t>(character.bones[vexxed::Creature::kNeckBone].parent);
   const float now = up(vexxed::Rotate(vexxed::Multiply(parent, vexxed::RestTurn(character.bones[before])), {0, 0, -1}));
-  const float wanted = std::clamp(std::remainder(up(vexxed::vector_math::operator-(bend.to, from)) - now, 2 * kPi), -kMost, kMost) + bend.more;
+  const float wanted = std::clamp(std::remainder(now - up(vexxed::vector_math::operator-(bend.to, from)), 2 * kPi), -kMost, kMost) + bend.more;
   neck += std::remainder(wanted - neck, 2 * kPi) * (1 - std::pow(kEachStep, passed * 60));
   const vexxed::Matrix bent = vexxed::BendAtRest(character, vexxed::Creature::kNeckBone, neck);
+  for (std::size_t i = 0; i < 3; ++i)
+    std::copy_n(bent[i].begin(), 3, own[i].begin());
+}
+
+// `turned`: from its model into the level
+void TurnHead(const vexxed::Character& character, const vexxed::Creature::HeadTurn& head, const vexxed::Vector& from, const vexxed::Matrix& parent,
+              const std::function<vexxed::Vector(const vexxed::Vector&)>& turned, float passed, float& down, float& aside, vexxed::Matrix& own) {
+  constexpr float kPi = 3.14159265f, kEachStep = 0.9f; // of the way is left after a step
+  const auto before = static_cast<std::size_t>(character.bones[head.bone].parent);
+  const vexxed::Vector now = turned(vexxed::Rotate(vexxed::Multiply(parent, vexxed::RestTurn(character.bones[before])), {0, 0, -1}));
+  const vexxed::Vector way = vexxed::vector_math::operator-(head.to, from);
+  const auto rise = [](const vexxed::Vector& to) { return std::atan2(to[1], std::hypot(to[0], to[2])); };
+  const auto side = [](const vexxed::Vector& to) { return std::atan2(to[0], to[2]); };
+  const auto follow = [&](float& angle, float wanted, float most) {
+    wanted = std::clamp(std::remainder(wanted, 2 * kPi), -most, most);
+    angle += (wanted - angle) * (1 - std::pow(kEachStep, passed * 60));
+  };
+  follow(down, rise(now) - rise(way), head.mostUp);
+  follow(aside, side(way) - side(now), head.mostAside);
+  const vexxed::Matrix bent = vexxed::TurnAtRest(character, head.bone, down, aside, head.axis, head.ownsDown);
   for (std::size_t i = 0; i < 3; ++i)
     std::copy_n(bent[i].begin(), 3, own[i].begin());
 }
@@ -2544,11 +2565,15 @@ void PoseCreatures(Scene& scene, float passed) {
       return vexxed::vector_math::operator+(creature.position, creature.Turned(point));
     };
     const auto bend = creature.Neck();
-    if (!bend)
-      show.neck = 0;
+    const auto head = creature.HeadAim(scene.vexx->play.Get().position);
+    if (!bend && !head)
+      show.neck = show.headAside = 0;
     movement.bones = vexxed::PoseBones(placed.character, show.pose, [&](std::size_t bone, const vexxed::Matrix& parent, vexxed::Matrix& own) {
       if (bend && bone == vexxed::Creature::kNeckBone && placed.character.bones[bone].parent >= 0)
         BendNeck(placed.character, *bend, placeOf({parent[0][3], parent[1][3], parent[2][3]}), parent, passed, show.neck, own);
+      if (head && bone == head->bone && placed.character.bones[bone].parent >= 0)
+        TurnHead(placed.character, *head, placeOf({parent[0][3], parent[1][3], parent[2][3]}), parent, [&](const auto& way) { return creature.Turned(way); }, passed,
+                 show.neck, show.headAside, own);
     });
     vexxed::MoveVertices(placed.character, movement.bones, placed.vertices); // TODO: its face
     if (const auto& parts = creature.Settings().parts; !parts.empty()) {

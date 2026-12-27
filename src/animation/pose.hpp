@@ -40,6 +40,8 @@ using BoneChange = std::function<void(std::size_t number, const Matrix& parent, 
 std::vector<Matrix> PoseBones(const Character& character, const std::vector<Animation::Key>& pose, const BoneChange& change);
 // For a neck: how the bone lies against its parent when it does not move, but is bent up or down by so many radians
 Matrix BendAtRest(const Character& character, std::size_t bone, float angle);
+// The same for a head, bent down, which also turns aside, around this axis of its own. `isSwapped`: around that of its parent, and down around its own
+Matrix TurnAtRest(const Character& character, std::size_t bone, float down, float aside, std::size_t axis, bool isSwapped = false);
 Matrix RestTurn(const Character::Bone& bone); // from the model at rest to the bone, without the move
 
 // Where the joint is at which a bone begins. `bones`: what PoseBones returns

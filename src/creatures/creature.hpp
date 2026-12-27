@@ -173,6 +173,15 @@ public:
   };
   static constexpr std::size_t kNeckBone = 5;
   std::optional<NeckBend> Neck() const;
+  // The head of a Goo Beast or of Rex looks at Vexx, and that of a Shark to where it swims.
+  struct HeadTurn {
+    std::size_t bone;
+    Vector to;
+    float mostUp, mostAside; // radians
+    std::size_t axis;        // for turning aside: 0 x, 2 z
+    bool ownsDown = false;   // it bends down around its own axis, and turns aside around that of the neck; for most it is the other way around
+  };
+  std::optional<HeadTurn> HeadAim(const Vector& prey) const;
   bool IsGone() const { return m_isGone; }
   bool IsStunned() const; // by Vexx, or flying from his blow
   int StunCount() const { return m_stunCount; } // blows of Vexx since it could last do what it wants

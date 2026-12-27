@@ -108,7 +108,7 @@ generated	44	_GLOBAL__I_Mummy_cpp	_GLOBAL__I_Mummy_cpp
 ported	496	CRex::CRex	__ct__4CRexFPCcPCcPCc	src/creatures/creature_dog.cpp
 ported	872	CRex::Update	Update__4CRexFf	src/creatures/creature_dog.cpp
 ported	500	CRex::HandleHey	HandleHey__4CRexFR6CActorP6CActorPCcf	src/creatures/creature_dog.cpp
-missing	2536	CRex::HeadTrackCallBack	HeadTrackCallBack__4CRexFPC7matrix4PC7matrix4RC7vector3iPv	its head turns to Vexx
+ported	2536	CRex::HeadTrackCallBack	HeadTrackCallBack__4CRexFPC7matrix4PC7matrix4RC7vector3iPv	HeadAim in creature_diggers.cpp, and TurnHead in main.cpp
 ported	320	CRex::TurnToGrowl	TurnToGrowl__4CRexFf	src/creatures/creature_dog.cpp
 partly	536	CRex::ApproachPlayer	ApproachPlayer__4CRexFf	on his way to a table he also turns a little to Vexx; the port looks where he goes
 ported	328	CRex::JumpAtPlayer	JumpAtPlayer__4CRexFf	src/creatures/creature_dog.cpp

@@ -22,7 +22,7 @@ port's code is in `src/creatures`. Numbers in brackets are the modes of the orig
 | HobbleTrod | 31 | holds him; its lightning has no side branches |
 | BlastBug, Flopper | 13 of each | the same |
 | Sliph | 9 | the same; its neck bends so that its head comes down on him |
-| Shark | 5 | everything but turning its head |
+| Shark | 5 | everything |
 | BoulderDasher | 3 | everything |
 | Rex | 1 | hunts and swallows; his head does not turn |
 | the boss Sumo | 1 | the whole fight, four rounds |
@@ -84,6 +84,8 @@ for which its settings give a time and an animation (`Setup`).
 - **Sliph** (`creature_diggers.cpp`): a worm in a hole. It hides for 4 to 10 s and then looks out for a moment. If it sees him, it comes out and bites: it has seven animations, one for
   each distance up to 7.25. If its head (a ball at a bone, `CreatureSettings::parts`) comes closer than 2 to him, he hangs in its mouth (`Play::HangAt`, hot point `Mouth`), and 0.6 s later it
   throws him away, which hurts. Afterwards, and when he hits it, it goes back into the hole. *Missing:* the original bends its neck to the place where he was.
+- **Heads that turn** (`Creature::HeadAim`, `TurnHead` in `main.cpp`): the head of a Goo Beast (big or small) and of Rex looks at Vexx, up to 50 degrees up or down and 60 aside, and that of a
+  Shark to where it swims, up to 10 and 35. Each step it goes a tenth of the way. Rex does it only while he patrols, growls or runs.
 - **Shark** (`creature_swimmers.cpp`): it swims around its place, up and down too, and points its nose where it goes. It minds him only when he is in the water, and comes at 10 a second.
   After a bite it swims on for 3 s, and leaves him alone for 4 s. It never leaves the water: that rule is the port's own.
 - **Blast Bug** (`creature_bugs.cpp`, `Creatures::PairBugs`): two that are less than 7 apart are joined by lightning until they are 9 apart or one is stunned. They run to him, and beside
@@ -191,7 +193,7 @@ As stone nothing throws him, and what he touches dies, except the bosses.
   **Inferred:** what does it in the original was not found.
 - The heart that the Sumo leaves leads back to the hub. His level's other way out, to `Lower_Island`, was not tried.
 - The fourth round of the Sumo, the monster and the last form were seen in the level only with a test program that gave Vexx health back; the last two also after skipping the forms before them.
-- Missing: the bosses of the arenas, the turning heads of Rex and of a Shark, the side branches of the lightning.
+- Missing: the bosses of the arenas, the side branches of the lightning.
 - The throwing star of a Shadow Minion was tested only with made-up numbers.
 - Nothing was compared with the running original: all kinds follow the decompiled code and the numbers in the files.
 

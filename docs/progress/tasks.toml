@@ -164,7 +164,7 @@ goal = "One level can be played from start to finish."
   [[milestone.task]]
   title = "Characters are animated"
   status = "doing"
-  note = "944 characters stand in the levels. Vexx changes smoothly between his animations, stands by the slope of the ground, leans into curves and turns his head to things. Faces move, also when a level asks for it. All enemies decide themselves what they do, and links change the animations of the others. Missing: moving faces of enemies, and the turning heads of Rex and the Shark."
+  note = "944 characters stand in the levels. Vexx changes smoothly between his animations, stands by the slope of the ground, leans into curves and turns his head to things. Faces move, also when a level asks for it. All enemies decide themselves what they do, and links change the animations of the others. Missing: moving faces of enemies."
 
   [[milestone.task]]
   title = "Vexx runs, jumps, hangs on ledges and climbs"
@@ -215,7 +215,7 @@ goal = "One level can be played from start to finish."
   [[milestone.task]]
   title = "The other enemies and the bosses"
   status = "doing"
-  note = "All ordinary enemies, the dog Rex, the Sumo and all three forms of Yabu fight from start to end, and creatures come out of generators in 7 levels (tests/creature_kinds_test.cpp, docs/notes/creatures.md). The last round of the Sumo and the forms of Yabu were seen only with a test program that gives health back; nobody has won them fairly yet. The little ones of the Goo Beast come out of it and grow. Missing: the turning heads of Rex and the Shark."
+  note = "All ordinary enemies, the dog Rex, the Sumo and all three forms of Yabu fight from start to end, and creatures come out of generators in 7 levels (tests/creature_kinds_test.cpp, docs/notes/creatures.md). The last round of the Sumo and the forms of Yabu were seen only with a test program that gives health back; nobody has won them fairly yet. The little ones of the Goo Beast come out of it and grow. The heads of Rex, the Shark and the Goo Beast turn to what they look at."
 
   [[milestone.task]]
   title = "Health, hearts and lives"
