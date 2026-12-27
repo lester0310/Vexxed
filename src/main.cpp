@@ -4077,9 +4077,9 @@ int main(int argc, char* argv[]) {
     vexxed::Brighten(brightness);
     if (brightness < 1)
       vexxed::DrawColor({0, 0, 0}, 1 - brightness);
-    if (scene.showsTimes || g_graphics.shownNumbers == 2)
+    if ((scene.showsTimes || g_graphics.shownNumbers == 2) && !(menus && menus->ShowsGraphics())) // the table would cover the page
       DrawTimes(scene.times);
-    else if (g_graphics.shownNumbers == 1)
+    else if (g_graphics.shownNumbers != 0)
       DrawRate(scene.times);
     ++frames;
     ++levelFrames;

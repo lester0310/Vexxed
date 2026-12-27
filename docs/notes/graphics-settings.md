@@ -53,5 +53,4 @@ With the usual settings, a frame costs the same as before. Ultra (3840 x 2160, 4
 - Aurora only offers 4x, not 2x or 8x.
 - On a Mac there is only Metal, so the row "Graphics system" was never seen or tried. Windows and Linux were not tried at all.
 - Motion blur, shake and detail distance were not looked at in the moments where they matter.
-- V-Sync was only tried as a value at the start, not while switching it on the page.
 - There is no bloom, no ambient occlusion and no HDR, because the port has no such effects.
