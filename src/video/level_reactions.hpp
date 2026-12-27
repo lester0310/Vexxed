@@ -58,6 +58,8 @@ public:
     std::function<void(const std::string& mode)> changeVexx{}; // he shall do this
     std::function<void(std::size_t object, const LinkEvent&)> direct{}; // see LevelLinks::Output
     std::function<LevelLinks::Output::Stuns(std::size_t object)> countStuns{};
+    // A particle of the object `owner` makes this object here. It is called while the particles move, so nothing may start yet.
+    std::function<void(std::size_t owner, const std::string& file, const Vector& place)> bear{};
   };
   struct Vexx {
     const vexxed::Vexx& body;

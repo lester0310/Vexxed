@@ -95,6 +95,7 @@ bool Creature::AdvanceOwn(Context& context) {
   case Species::Moddax: return AdvanceModdax(context);
   case Species::YabuGuard: return AdvanceGuard(context);
   case Species::GooBeast: return AdvanceGooBeast(context);
+  case Species::MiniGooBeast: return AdvanceSmallGoo(context);
   default: return false;
   }
 }

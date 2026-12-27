@@ -770,6 +770,13 @@ void Creature::Touch(Context& context) {
     return;
   auto& events = context.events;
   events.push_back({Event::Kind::Touched});
+  if (m_settings->species == Species::MiniGooBeast) {
+    constexpr float kBorn = 0.1f; // it cannot die before
+    if (m_modeTime <= kBorn)
+      return;
+    health = 0;
+    return Enter(CreatureMode::Die, context);
+  }
   if (m_settings->species == Species::Rex)
     return TouchDog(context);
   if (m_settings->species == Species::Sumo)
@@ -948,7 +955,10 @@ void Creature::Take(const Blow& blow, const Prey& prey, Random& random, std::vec
   using enum AttackKind;
   if (m_servant.isWeak && (blow.kind == Slash1 || blow.kind == Slash2 || blow.kind == Slash3 || blow.kind == Uppercut || blow.kind == Slam))
     health = std::min(health, 1.0f);
+  const bool wasAlive = health > 0;
   health -= damage;
+  if (m_settings->species == Species::GooBeast && wasAlive && health <= 0)
+    events.push_back({Event::Kind::Splits});
   m_excitement = 1;
   m_ignoring = 0;
   events.push_back({Event::Kind::Hit, CreatureMode::None, CreatureMode::None, blow.kind, damage});

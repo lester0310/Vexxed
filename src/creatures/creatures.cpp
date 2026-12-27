@@ -12,7 +12,7 @@ Creatures::One Creatures::Make(CreatureSettings settings, const Vector& position
   auto kept = std::make_unique<CreatureSettings>(std::move(settings));
   Creature body(*kept, position, yaw, m_random);
   const Shown now = Now(body);
-  return {std::move(kept), std::move(body), now, kNone, false};
+  return {std::move(kept), std::move(body), now, kNone, false, Brood::None, {}};
 }
 
 std::size_t Creatures::Add(CreatureSettings settings, const Vector& position, float yaw) {
@@ -21,7 +21,12 @@ std::size_t Creatures::Add(CreatureSettings settings, const Vector& position, fl
 }
 
 void Creatures::Replace(std::size_t creature, CreatureSettings settings, const Vector& position, float yaw) {
-  m_creatures[creature] = Make(std::move(settings), position, yaw);
+  One& one = m_creatures[creature];
+  const Brood brood = one.brood;
+  std::vector<Brood> unborn = std::move(one.unborn);
+  one = Make(std::move(settings), position, yaw);
+  one.brood = brood;
+  one.unborn = std::move(unborn);
 }
 
 void Creatures::LetDieForever(std::size_t creature) { m_creatures[creature].settings->returns = 0; }
@@ -51,9 +56,46 @@ void Creatures::Carry(std::size_t creature, const Vector& way) {
 }
 
 void Creatures::Collect(std::size_t creature) {
-  for (const Creature::Event& event : m_new)
+  using Kind = Creature::Event::Kind;
+  const One& one = m_creatures[creature];
+  for (const Creature::Event& event : m_new) {
+    if (event.kind == Kind::Splits) {
+      Split(creature);
+      continue;
+    }
+    if (event.kind == Kind::Died && one.settings->species == Species::MiniGooBeast) // EnterDieMode
+      Lose(one.brood);
     m_events.push_back({event, creature});
+  }
   m_new.clear();
+}
+
+// CGooBeast::HandleAttackFromPlayer. Its numbers -1 and -2 are Extra and First.
+void Creatures::Split(std::size_t creature) {
+  One& mother = m_creatures[creature];
+  const auto let = [&](Brood brood) {
+    mother.unborn.push_back(brood);
+    m_events.push_back({{Creature::Event::Kind::Splits}, creature});
+  };
+  if (m_extra > kMostExtra)
+    return let(mother.brood);
+  let(mother.brood == Brood::Extra ? Brood::Extra : Brood::First);
+  let(Brood::Extra);
+  ++m_extra;
+}
+
+Creatures::Brood Creatures::TakeUnborn(std::size_t mother) {
+  auto& unborn = m_creatures[mother].unborn;
+  if (unborn.empty())
+    return Brood::None;
+  const Brood first = unborn.front();
+  unborn.erase(unborn.begin());
+  return first;
+}
+
+void Creatures::Raise(std::size_t creature, Brood brood) {
+  m_creatures[creature].brood = brood;
+  LetDieForever(creature);
 }
 
 void Creatures::SetWays(const WayPoints* ways) {

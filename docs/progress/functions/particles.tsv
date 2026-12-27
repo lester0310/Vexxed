@@ -245,7 +245,7 @@ ported	1620	CParticle::AlignDirection	AlignDirection__9CParticleFv	src/particles
 partly	3904	CParticle::Advance	Advance__9CParticleFf	the links (Setup, Collided), the sounds of particles and collisions are missing
 missing	608	CParticle::CollideNonBounce	CollideNonBounce__9CParticleFv	particles without physics do not hit anything yet
 ported	344	CParticle::KillButWaitForChildren	KillButWaitForChildren__9CParticleFv	src/particles/particle_world.cpp
-missing	472	CParticle::Direction	Direction__9CParticleFR7vector3	objects made by a particle look where it flew; only for the small Goo Beast
+ported	472	CParticle::Direction	Direction__9CParticleFR7vector3	creature_brutes.cpp and creatures.cpp (Goo Beast)
 partly	1724	CParticle::Render	Render__9CParticleFv	of the copies at earlier places the newest is not drawn
 generated	56	__sinit_Particle_cpp	__sinit_Particle_cpp	
 small	8	CParticle::SetGameSpecificData	SetGameSpecificData__9CParticleFUi	
@@ -285,8 +285,8 @@ ported	72	CParticle::GetActorFromRoot	GetActorFromRoot__9CParticleCFv	src/partic
 small	12	CParticle::Level	Level__9CParticle	
 ported	160	CParticle::RotateZ	RotateZ__9CParticleFR7matrix4f	src/particles/particle_world.cpp
 ported	160	CParticle::RotateY	RotateY__9CParticleFR7matrix4f	src/particles/particle_world.cpp
-missing	36	CParticle::GetTrackingId	GetTrackingId__9CParticleCFv	who made the particle, for objects that its links make; these links never run
-missing	48	CParticle::SetTrackingId	CParticle::SetTrackingId	who made the particle, for objects that its links make; these links never run
+ported	36	CParticle::GetTrackingId	GetTrackingId__9CParticleCFv	creature_brutes.cpp and creatures.cpp (Goo Beast)
+ported	48	CParticle::SetTrackingId	CParticle::SetTrackingId	creature_brutes.cpp and creatures.cpp (Goo Beast)
 ported	56	CParticle::GetRoot	GetRoot__9CParticleCFv	src/particles/particle_world.cpp
 ported	2316	CParticle::RenderOne	RenderOne__9CParticleFR7matrix4	src/particles/particle_world.cpp
 missing	120	CParticle::LoadSound	LoadSound__9CParticleFRC10CSoundInfoi	a link gives a particle a sound that moves with it

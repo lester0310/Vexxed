@@ -83,6 +83,18 @@ bool Creature::AdvanceGooBeast(Context& context) {
   return true;
 }
 
+// ----- The small ones that come out of a Goo Beast: CMiniGooBeast -----
+
+bool Creature::AdvanceSmallGoo(Context& context) {
+  m_age += kStep;
+  if (m_age < m_settings->growsAfter || m_mode == CreatureMode::Die)
+    return false;
+  context.events.push_back({Event::Kind::Grows});
+  context.events.push_back({Event::Kind::Gone});
+  m_isGone = true;
+  return true;
+}
+
 // ----- Yabu Guard: guards itself with its axe, and has two ways to strike with it -----
 
 void Creature::RestGuard(Context& context) { // EnterRecoverOrNextBestMode

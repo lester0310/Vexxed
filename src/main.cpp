@@ -432,6 +432,12 @@ struct Scene {
     std::vector<std::pair<std::size_t, std::shared_ptr<const vexxed::LinkedLevel::Type>>> becoming; // objects that change into this type
   };
   std::optional<Creatures> creatures;
+  struct Birth {
+    std::size_t owner; // in `links`
+    std::string file;
+    vexxed::Vector place;
+  };
+  std::vector<Birth> births; // of small Goo Beasts
   std::optional<vexxed::Generators> generators;
   struct HitFlashes {
     vexxed::HitLooks looks;
@@ -1124,7 +1130,11 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
         else if (scene.stage)
           scene.stage->Handle(object, event);
       },
-      [&scene](std::size_t object) { return CountStuns(scene, object); }});
+      [&scene](std::size_t object) { return CountStuns(scene, object); },
+      [&scene](std::size_t owner, const std::string& file, const vexxed::Vector& place) {
+        if (scene.creatures)
+          scene.births.push_back({owner, file, place});
+      }});
   if (scene.firstValues)
     scene.reactions->Links().SetFirstValues(scene.firstValues);
   scene.reactions->Links().SetPassingValues(scene.passingValues);
@@ -2141,6 +2151,28 @@ void SummonWraith(Scene& scene, const vexxed::Creatures::Event& event) {
     scene.creatures->all.Serve(*wraith, event.creature);
 }
 
+// A small Goo Beast, or a big one in its place
+void BringGoo(Scene& scene, const std::string& file, const vexxed::Vector& place, float yaw, vexxed::Creatures::Brood brood) {
+  auto& all = scene.creatures->all;
+  if (const auto goo = BringToLife(scene, scene.reactions->Spawn(file, place), place, yaw))
+    all.Raise(*goo, brood);
+  else
+    all.Lose(brood);
+}
+
+// The drops that have fallen to the ground: each looks where it flew.
+void BearGoo(Scene& scene) {
+  for (const auto& [owner, file, place] : std::exchange(scene.births, {})) {
+    const auto& shows = scene.creatures->shows;
+    const auto mother = std::find_if(shows.begin(), shows.end(), [&](const auto& one) { return one.object == owner; });
+    if (mother == shows.end())
+      continue;
+    const auto number = static_cast<std::size_t>(mother - shows.begin());
+    const vexxed::Vector from = scene.creatures->all.Get(number).position;
+    BringGoo(scene, file, place, std::atan2(from[0] - place[0], from[2] - place[2]), scene.creatures->all.TakeUnborn(number));
+  }
+}
+
 // CGenerator::Generate
 void UpdateGenerators(Scene& scene, float passed) {
   if (!scene.generators || !scene.vexx)
@@ -2324,6 +2356,14 @@ void UpdateCreatures(Scene& scene, float passed, bool isJumpHeld) {
         reactions.Spawn(vexxed::LinkedLevel::kHealth, creature.position); // CCreature::HandleDeath
       break;
     case Kind::Gone: reactions.RemoveCreature(object); break;
+    case Kind::Splits: // a drop flies out, and it says where the small one comes
+      trigger.kind = vexxed::CauseKind::Name;
+      trigger.name = "SpawnMiniGooBeast";
+      reactions.Tell(object, trigger);
+      break;
+    case Kind::Grows:
+      BringGoo(scene, std::string(vexxed::Creature::kGooFile), creature.position, creature.yaw, scene.creatures->all.BroodOf(event.creature));
+      break;
     case Kind::Says:
       trigger.kind = vexxed::CauseKind::Name;
       trigger.name = event.name;
@@ -2732,6 +2772,7 @@ void MoveVexx(Scene& scene, const vexxed::CameraControls& controls, float passed
   UpdateGenerators(scene, passed);
   if (scene.creatures) {
     ChangeCreatures(scene);
+    BearGoo(scene);
     BringBackCreatures(scene, passed);
     UpdateCreatures(scene, passed, controls.jumpHeld);
   }

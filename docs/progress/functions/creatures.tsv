@@ -479,8 +479,8 @@ replaced	56	CGeneralAi::CTarget::Set	Set__Q210CGeneralAi7CTargetFP6CActor	Creatu
 replaced	92	CGeneralAi::CTarget::Set	Set__Q210CGeneralAi7CTargetFRC7vector3	Creature::m_aim, one place for walking and turning
 # GooBeast.cpp
 missing	2440	CBaseGooBeast::HeadTrackCallBack	HeadTrackCallBack__13CBaseGooBeastFPC7matrix4PC7matrix4RC7vector3iPv	its head turns to Vexx
-missing	392	CGooBeast::HandleAttackFromPlayer	CGooBeast::HandleAttackFromPlayer	when it dies two small ones come out (at most 4 at a time)
-missing	316	CMiniGooBeast::Update	Update__13CMiniGooBeastFf	the small ones: they grow into a Goo Beast after a while, and die when Vexx touches them
+ported	392	CGooBeast::HandleAttackFromPlayer	CGooBeast::HandleAttackFromPlayer	creature_brutes.cpp and creatures.cpp (Goo Beast)
+ported	316	CMiniGooBeast::Update	Update__13CMiniGooBeastFf	creature_brutes.cpp and creatures.cpp (Goo Beast)
 small	12	CBaseGooBeast::ModeTable	ModeTable__13CBaseGooBeastCFv	
 small	12	CBaseGooBeast::ModeHierarchy	ModeHierarchy__13CBaseGooBeastCFv	
 generated	48	CBaseGooBeast::~CBaseGooBeast	__dt__13CBaseGooBeastFv	
@@ -497,12 +497,12 @@ missing	84	CGooBeast::CopyStateFrom	CGooBeast::CopyStateFrom	when it dies two sm
 small	12	CMiniGooBeast::ModeTable	ModeTable__13CMiniGooBeastCFv	
 small	12	CMiniGooBeast::ModeHierarchy	ModeHierarchy__13CMiniGooBeastCFv	
 generated	48	CMiniGooBeast::~CMiniGooBeast	__dt__13CMiniGooBeastFv	
-missing	232	CMiniGooBeast::Make	Make__13CMiniGooBeastFPCcPCcPCc	the small ones: they grow into a Goo Beast after a while, and die when Vexx touches them
-missing	160	CMiniGooBeast::Setup	Setup__13CMiniGooBeastFv	the small ones: they grow into a Goo Beast after a while, and die when Vexx touches them
-missing	104	CMiniGooBeast::ParseProperty	ParseProperty__13CMiniGooBeastFR15CTextFileParser	the small ones: they grow into a Goo Beast after a while, and die when Vexx touches them
-missing	140	CMiniGooBeast::HandleCollisionWithPlayer	HandleCollisionWithPlayer__13CMiniGooBeastFR6CActorRC10CCollision	the small ones: they grow into a Goo Beast after a while, and die when Vexx touches them
-missing	184	CMiniGooBeast::HandleSpawnedActor	CMiniGooBeast::HandleSpawnedActor	the small ones: they grow into a Goo Beast after a while, and die when Vexx touches them
-missing	68	CMiniGooBeast::EnterDieMode	CMiniGooBeast::EnterDieMode	the small ones: they grow into a Goo Beast after a while, and die when Vexx touches them
+ported	232	CMiniGooBeast::Make	Make__13CMiniGooBeastFPCcPCcPCc	creature_brutes.cpp and creatures.cpp (Goo Beast)
+ported	160	CMiniGooBeast::Setup	Setup__13CMiniGooBeastFv	creature_brutes.cpp and creatures.cpp (Goo Beast)
+ported	104	CMiniGooBeast::ParseProperty	ParseProperty__13CMiniGooBeastFR15CTextFileParser	creature_brutes.cpp and creatures.cpp (Goo Beast)
+ported	140	CMiniGooBeast::HandleCollisionWithPlayer	HandleCollisionWithPlayer__13CMiniGooBeastFR6CActorRC10CCollision	creature_brutes.cpp and creatures.cpp (Goo Beast)
+ported	184	CMiniGooBeast::HandleSpawnedActor	CMiniGooBeast::HandleSpawnedActor	creature_brutes.cpp and creatures.cpp (Goo Beast)
+ported	68	CMiniGooBeast::EnterDieMode	CMiniGooBeast::EnterDieMode	creature_brutes.cpp and creatures.cpp (Goo Beast)
 # HobbleTrod.cpp
 partly	1044	CHobbleTrod::Update	Update__11CHobbleTrodFf	the side branches of its lightning; its reach does not follow its size
 ported	176	CHobbleTrod::CheckForBackToCliff	CheckForBackToCliff__11CHobbleTrodCFv	src/creatures/creature_holders.cpp

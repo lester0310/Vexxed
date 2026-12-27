@@ -182,6 +182,7 @@ std::optional<Species> CreatureSettings::FindSpecies(std::string_view code) {
                   {"Creature: Moddax", Species::Moddax},
                   {"Creature: YabuGuard", Species::YabuGuard},
                   {"Creature: GooBeast", Species::GooBeast},
+                  {"Creature: MiniGooBeast", Species::MiniGooBeast},
                   {"Creature: Whisper", Species::Whisper},
                   {"Creature: Snicker", Species::Snicker},
                   {"Creature: HobbleTrod", Species::HobbleTrod},
@@ -269,6 +270,7 @@ std::optional<CreatureSettings> CreatureSettings::Read(const TextPart& actor, co
                  out.species == Species::Yabu || out.species == Species::LastYabu;
   out.returns = static_cast<int>(numbers.Get("creic"));
   out.returnsAfter = numbers.Get("cmrt");
+  out.growsAfter = numbers.Get("mgbrt");
   out.safeTime = numbers.Get("hstime");
   out.swingChance = numbers.Get("csp") / 100;
   out.axeWait = numbers.Get("gxwt");

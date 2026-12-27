@@ -65,6 +65,15 @@ public:
   void SetPillars(std::size_t creature, const std::array<Vector, Creature::kYabuPoints>& tops) { m_creatures[creature].body.SetPillars(tops); }
   void SetPoints(std::size_t creature, const std::array<Vector, Creature::kYabuPoints>& points) { m_creatures[creature].body.SetPoints(points); }
   void Serve(std::size_t creature, std::size_t yabu) { m_creatures[creature].body.Serve(m_creatures[yabu].body); }
+  // Those that come out of a Goo Beast. Each dead one makes two, but only until there are more than so many extra ones: then only one.
+  static constexpr int kMostExtra = 4;
+  enum class Brood { None, First, Extra }; // None: it has always been there
+  // The next one that `mother` has let out (Splits), and the one which has now appeared for it. They do not come back after their death.
+  Brood TakeUnborn(std::size_t mother);
+  void Raise(std::size_t creature, Brood brood);
+  Brood BroodOf(std::size_t creature) const { return m_creatures[creature].brood; }
+  void Lose(Brood brood) { m_extra -= brood == Brood::Extra ? 1 : 0; }
+
   void SetWays(const WayPoints* ways); // for all that have been added; they must stay where they are
   void SetTool(std::size_t creature, int tool) { m_creatures[creature].body.SetTool(tool); }
   void HasHit(std::size_t creature) { m_creatures[creature].body.HasHit(); }
@@ -85,10 +94,13 @@ private:
     Shown last;
     std::size_t partner = kNone; // of a Blast Bug, and which of them leads
     bool leads = false;
+    Brood brood = Brood::None;
+    std::vector<Brood> unborn;
   };
   One Make(CreatureSettings settings, const Vector& position, float yaw);
   static Shown Now(const Creature& body) { return {body.position, body.yaw, body.height, body.pitch}; }
   void Collect(std::size_t creature);
+  void Split(std::size_t creature);
   void PairBugs(const SolidWorld& world, const Prey& prey, const std::vector<std::size_t>& near); // creature_bugs.cpp
   void LeadServants(const std::vector<std::size_t>& near); // creature_yabu.cpp
 
@@ -99,6 +111,7 @@ private:
     float damage;
   };
   std::vector<Burnt> m_burns;
+  int m_extra = 0; // Goo Beasts
   std::size_t m_struck = kNone; // by the last first slash
   std::vector<Event> m_events;
   std::vector<Creature::Event> m_new;

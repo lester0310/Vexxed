@@ -182,7 +182,7 @@ water and sparks on metal.
 - Particles with the switch `simple` have no links when an emitter makes them one by one.
 - **The port** runs them in `src/particles/particle_world.cpp`; `LevelReactions` tells what is in the way, and plays the sounds and flashes.
   An effect starts at the end of the frame. The balls of Flemblossoms (`Damage`) and the ground blast of Vexx have their own code.
-- Missing: the Goo Beast that comes from a drop (`SpawnActor`), the splash of the blast on the platform of Sumo, and bounces inside one
+- Missing: the splash of the blast on the platform of Sumo, and bounces inside one
   frame are simpler than in the original (`BouncePhysics`).
 
 ## Trails

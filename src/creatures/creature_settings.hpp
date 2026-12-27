@@ -23,7 +23,7 @@ enum class Species {
   // See creature_kinds.cpp, creature_brutes.cpp, creature_ghosts.cpp, creature_holders.cpp, creature_diggers.cpp,
   // creature_bugs.cpp, creature_swimmers.cpp, creature_dog.cpp, creature_sumo.cpp, creature_mummy.cpp, creature_yabu.cpp, creature_monster.cpp and creature_last_yabu.cpp.
   ShadowMinion, Flemblossom1, Flemblossom2, ShadowCreep, ShadowWraith,
-  Krunk, Moddax, YabuGuard, GooBeast,
+  Krunk, Moddax, YabuGuard, GooBeast, MiniGooBeast,
   Whisper, Snicker, HobbleTrod, Flopper, BlastBug, Sliph, Shark, BoulderDasher, Rex, Sumo,
   Yabu, YabuMonster, LastYabu, Mummy, YabuWraith, YabuWraith2 // YabuWraith2: those that he takes into himself at the end
 };
@@ -139,6 +139,7 @@ struct CreatureSettings {
     float looksAhead = 2.5f, looksDown = 6; // for the edge of the arena
   };
   Rolling rolls;
+  float growsAfter = 0; // seconds; only the small Goo Beast
   void ReadBall(const TextPart& actor, float scale); // MummyBall.atr
   ByAttack damage{}, back{}, up{}; // how much each attack counts
   std::array<std::vector<Clip>, kCreatureModes> clips;

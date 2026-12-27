@@ -211,9 +211,9 @@ generated	44	_GLOBAL__I_FreeFollowCameraBehavior_cpp	_GLOBAL__I_FreeFollowCamera
 generated	44	_GLOBAL__D_FreeFollowCameraBehavior_cpp	_GLOBAL__D_FreeFollowCameraBehavior_cpp	
 # JinxedCamera.cpp
 ported	316	CJinxedCamera::Setup	Setup__13CJinxedCameraFv	src/video/follow_camera.cpp
-missing	248	CJinxedCamera::CanGoToFirstPerson	CanGoToFirstPerson__13CJinxedCameraFv	first-person view: only when he stands still in a mode that allows it
+ported	248	CJinxedCamera::CanGoToFirstPerson	CanGoToFirstPerson__13CJinxedCameraFv	player/look_around.cpp
 missing	488	CJinxedCamera::FirstPersonOff	FirstPersonOff__13CJinxedCameraFv	first-person view: back to the usual camera
-missing	548	CJinxedCamera::AdvanceFirstPerson	AdvanceFirstPerson__13CJinxedCameraFf	first-person view: looking around with the stick from his head
+ported	548	CJinxedCamera::AdvanceFirstPerson	AdvanceFirstPerson__13CJinxedCameraFf	player/look_around.cpp
 partly	288	CJinxedCamera::HandleJoystickCameraControlAxes	HandleJoystickCameraControlAxes__13CJinxedCameraFff	src/input/camera_input.cpp; other dead zone: original leaves out 0.3 and scales the rest
 ported	368	CJinxedCamera::UpdateMicrophone	UpdateMicrophone__13CJinxedCameraFv	Listener in src/audio/level_sounds.cpp, filled in src/main.cpp
 partly	340	CJinxedCamera::Update	Update__13CJinxedCameraFf	src/main.cpp; without first person and the camera of small games
@@ -231,7 +231,7 @@ ported	144	CJinxedCamera::EndBehaviors	EndBehaviors__13CJinxedCameraFv	src/video
 small	32	CJinxedCamera::TurnOn	TurnOn__13CJinxedCameraFv	
 unneeded	52	CJinxedCamera::HandleCameraLockInPlace	HandleCameraLockInPlace__13CJinxedCameraFff	debug: only if the setting m_canLock is on
 ported	204	CJinxedCamera::HandleCameraChaseJustStarted	HandleCameraChaseJustStarted__13CJinxedCameraFff	player/play.cpp (TurnCameraBehind), video/follow_camera.cpp (TurnBehind)
-missing	104	CJinxedCamera::FirstPersonOn	FirstPersonOn__13CJinxedCameraFv	first-person view: start
+ported	104	CJinxedCamera::FirstPersonOn	FirstPersonOn__13CJinxedCameraFv	player/look_around.cpp
 unneeded	176	CJinxedCamera::Render	Render__13CJinxedCameraFv	debug sphere at the camera
 small	32	CJinxedCamera::BounceBack	BounceBack__13CJinxedCameraFR6CActorRC10CCollision	
 ported	128	CJinxedCamera::SetFollowRadii	SetFollowRadii__13CJinxedCameraFffff	src/video/follow_camera.cpp
@@ -273,24 +273,24 @@ ported	96	CLetterBoxBars::Hide	Hide__14CLetterBoxBarsFv	src/menu/stage.cpp
 small	32	CLetterBoxBars::ChangeState	ChangeState__14CLetterBoxBarsFQ214CLetterBoxBars9StateType	
 generated	44	_GLOBAL__I_LetterBoxBars_cpp	_GLOBAL__I_LetterBoxBars_cpp	
 # MiniGameCameraBehavior.cpp
-missing	336	CMiniGameCameraBehavior::AABBAroundActorsToKeepInView	AABBAroundActorsToKeepInView__23CMiniGameCameraBehaviorFR7vector3R7vector3	the camera of the small games, which shows all players and goes higher when they are far apart; the usual camera is used
-missing	300	CMiniGameCameraBehavior::CalculateActorsToKeepInViewAvePosition	CalculateActorsToKeepInViewAvePosition__23CMiniGameCameraBehaviorFv	the camera of the small games, which shows all players and goes higher when they are far apart; the usual camera is used
-missing	244	CMiniGameCameraBehavior::UpdateActorsToKeepInViewScreenCoords	UpdateActorsToKeepInViewScreenCoords__23CMiniGameCameraBehaviorFv	the camera of the small games, which shows all players and goes higher when they are far apart; the usual camera is used
-missing	264	CMiniGameCameraBehavior::MaxActorScreenCoord	MaxActorScreenCoord__23CMiniGameCameraBehaviorFv	the camera of the small games, which shows all players and goes higher when they are far apart; the usual camera is used
-missing	828	CMiniGameCameraBehavior::UpdateVelocity	UpdateVelocity__23CMiniGameCameraBehaviorFf	the camera of the small games, which shows all players and goes higher when they are far apart; the usual camera is used
-missing	484	CMiniGameCameraBehavior::CalculateLineOfSight	CalculateLineOfSight__23CMiniGameCameraBehaviorFv	the camera of the small games, which shows all players and goes higher when they are far apart; the usual camera is used
-missing	876	CMiniGameCameraBehavior::AdjustLineOfSight	AdjustLineOfSight__23CMiniGameCameraBehaviorFv	the camera of the small games, which shows all players and goes higher when they are far apart; the usual camera is used
-missing	412	CMiniGameCameraBehavior::AdjustYCoordinate	AdjustYCoordinate__23CMiniGameCameraBehaviorFv	the camera of the small games, which shows all players and goes higher when they are far apart; the usual camera is used
-missing	380	CMiniGameCameraBehavior::Update	Update__23CMiniGameCameraBehaviorFf	the camera of the small games, which shows all players and goes higher when they are far apart; the usual camera is used
+unneeded	336	CMiniGameCameraBehavior::AABBAroundActorsToKeepInView	AABBAroundActorsToKeepInView__23CMiniGameCameraBehaviorFR7vector3R7vector3	never seen: in all four small games the cameras of the level itself are always on (docs/notes/minigames.md)
+unneeded	300	CMiniGameCameraBehavior::CalculateActorsToKeepInViewAvePosition	CalculateActorsToKeepInViewAvePosition__23CMiniGameCameraBehaviorFv	never seen: in all four small games the cameras of the level itself are always on (docs/notes/minigames.md)
+unneeded	244	CMiniGameCameraBehavior::UpdateActorsToKeepInViewScreenCoords	UpdateActorsToKeepInViewScreenCoords__23CMiniGameCameraBehaviorFv	never seen: in all four small games the cameras of the level itself are always on (docs/notes/minigames.md)
+unneeded	264	CMiniGameCameraBehavior::MaxActorScreenCoord	MaxActorScreenCoord__23CMiniGameCameraBehaviorFv	never seen: in all four small games the cameras of the level itself are always on (docs/notes/minigames.md)
+unneeded	828	CMiniGameCameraBehavior::UpdateVelocity	UpdateVelocity__23CMiniGameCameraBehaviorFf	never seen: in all four small games the cameras of the level itself are always on (docs/notes/minigames.md)
+unneeded	484	CMiniGameCameraBehavior::CalculateLineOfSight	CalculateLineOfSight__23CMiniGameCameraBehaviorFv	never seen: in all four small games the cameras of the level itself are always on (docs/notes/minigames.md)
+unneeded	876	CMiniGameCameraBehavior::AdjustLineOfSight	AdjustLineOfSight__23CMiniGameCameraBehaviorFv	never seen: in all four small games the cameras of the level itself are always on (docs/notes/minigames.md)
+unneeded	412	CMiniGameCameraBehavior::AdjustYCoordinate	AdjustYCoordinate__23CMiniGameCameraBehaviorFv	never seen: in all four small games the cameras of the level itself are always on (docs/notes/minigames.md)
+unneeded	380	CMiniGameCameraBehavior::Update	Update__23CMiniGameCameraBehaviorFf	never seen: in all four small games the cameras of the level itself are always on (docs/notes/minigames.md)
 small	12	CMiniGameCameraBehavior::dynamic_cast_info	dynamic_cast_info__23CMiniGameCameraBehaviorCFv	
 generated	92	CMiniGameCameraBehavior::~CMiniGameCameraBehavior	__dt__23CMiniGameCameraBehaviorFv	
-missing	112	CMiniGameCameraBehavior::CMiniGameCameraBehavior	__ct__23CMiniGameCameraBehaviorFPCcPCcPCc	the camera of the small games, which shows all players and goes higher when they are far apart; the usual camera is used
-missing	108	CMiniGameCameraBehavior::Initialize	Initialize__23CMiniGameCameraBehaviorFv	the camera of the small games, which shows all players and goes higher when they are far apart; the usual camera is used
-missing	96	CMiniGameCameraBehavior::AddActorToKeepInView	AddActorToKeepInView__23CMiniGameCameraBehaviorFP6CActor	the camera of the small games, which shows all players and goes higher when they are far apart; the usual camera is used
-missing	84	CMiniGameCameraBehavior::RemoveActorToKeepInView	RemoveActorToKeepInView__23CMiniGameCameraBehaviorFP6CActor	the camera of the small games, which shows all players and goes higher when they are far apart; the usual camera is used
-missing	36	CMiniGameCameraBehavior::RemoveAllActorsToKeepInView	RemoveAllActorsToKeepInView__23CMiniGameCameraBehaviorFv	the camera of the small games, which shows all players and goes higher when they are far apart; the usual camera is used
-missing	52	CMiniGameCameraBehavior::TurnOn	TurnOn__23CMiniGameCameraBehaviorFv	the camera of the small games, which shows all players and goes higher when they are far apart; the usual camera is used
-missing	60	CMiniGameCameraBehavior::Setup	Setup__23CMiniGameCameraBehaviorFv	the camera of the small games, which shows all players and goes higher when they are far apart; the usual camera is used
+unneeded	112	CMiniGameCameraBehavior::CMiniGameCameraBehavior	__ct__23CMiniGameCameraBehaviorFPCcPCcPCc	never seen: in all four small games the cameras of the level itself are always on (docs/notes/minigames.md)
+unneeded	108	CMiniGameCameraBehavior::Initialize	Initialize__23CMiniGameCameraBehaviorFv	never seen: in all four small games the cameras of the level itself are always on (docs/notes/minigames.md)
+unneeded	96	CMiniGameCameraBehavior::AddActorToKeepInView	AddActorToKeepInView__23CMiniGameCameraBehaviorFP6CActor	never seen: in all four small games the cameras of the level itself are always on (docs/notes/minigames.md)
+unneeded	84	CMiniGameCameraBehavior::RemoveActorToKeepInView	RemoveActorToKeepInView__23CMiniGameCameraBehaviorFP6CActor	never seen: in all four small games the cameras of the level itself are always on (docs/notes/minigames.md)
+unneeded	36	CMiniGameCameraBehavior::RemoveAllActorsToKeepInView	RemoveAllActorsToKeepInView__23CMiniGameCameraBehaviorFv	never seen: in all four small games the cameras of the level itself are always on (docs/notes/minigames.md)
+unneeded	52	CMiniGameCameraBehavior::TurnOn	TurnOn__23CMiniGameCameraBehaviorFv	never seen: in all four small games the cameras of the level itself are always on (docs/notes/minigames.md)
+unneeded	60	CMiniGameCameraBehavior::Setup	Setup__23CMiniGameCameraBehaviorFv	never seen: in all four small games the cameras of the level itself are always on (docs/notes/minigames.md)
 # ScreenShake.cpp
 ported	968	CScreenShake::Update	Update__12CScreenShakeFf	src/game/screen_shake.cpp
 ported	196	CScreenShake::CScreenShake	__ct__12CScreenShakeFfUiUiffffff	src/game/screen_shake.cpp

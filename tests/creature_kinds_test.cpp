@@ -235,6 +235,55 @@ static void TestGooBeast() {
   CHECK(play.Had(Mode::Attack) && play.Had(Mode::Patrol) && play.Count(Kind::Hurt) > 0);
 }
 
+static void TestSmallGoo() {
+  using Brood = Creatures::Brood;
+  auto big = Brute("Creature: GooBeast", {Value("calt", -1), Value("catt", 30), Value("capd", 8)}), small = Brute("Creature: MiniGooBeast", {Value("mgbrt", 7)});
+  big.health = small.health = 1;
+  Play play(Floor(60));
+  play.prey.position = {0, Vexx::kSole, -20};
+  int blows = 0;
+  const auto kill = [&](std::size_t one) {
+    Blow blow;
+    blow.kind = AttackKind::Slash1;
+    blow.damage = 1;
+    blow.number = ++blows;
+    blow.from = blow.to = play.all.Get(one).position;
+    const int before = play.Count(Kind::Splits);
+    play.all.Strike(blow);
+    play.Run(0.1f);
+    return play.Count(Kind::Splits) - before;
+  };
+  const std::size_t first = play.all.Add(big, {0, 0.5f, 0}, 0);
+  CHECK(kill(first) == 2);
+  CHECK(play.all.TakeUnborn(first) == Brood::First && play.all.TakeUnborn(first) == Brood::Extra && play.all.TakeUnborn(first) == Brood::None);
+
+  // It grows after 7 seconds.
+  const std::size_t child = play.all.Add(small, {8, 0.5f, 0}, 0);
+  play.all.Raise(child, Brood::Extra);
+  play.Run(6.5f);
+  CHECK(play.Count(Kind::Grows) == 0 && !play.all.Get(child).IsGone());
+  play.Run(1);
+  CHECK(play.Count(Kind::Grows) == 1 && play.all.Get(child).IsGone() && play.all.BroodOf(child) == Brood::Extra);
+
+  // There are never more than five extra ones: the first death made one of them, and then only one comes out.
+  for (int i = 1; i <= 6; ++i) {
+    const std::size_t one = play.all.Add(big, {-8, 0.5f, 0}, 0);
+    play.all.Raise(one, Brood::Extra);
+    CHECK(kill(one) == (i <= 4 ? 2 : 1));
+    CHECK(play.all.TakeUnborn(one) == Brood::Extra);
+  }
+
+  // Vexx kills a small one by touching it. Then there is room for another.
+  const std::size_t weak = play.all.Add(small, {0, 0.5f, 10}, 0);
+  play.all.Raise(weak, Brood::Extra);
+  play.Run(0.2f);
+  play.prey.position = play.all.Get(weak).position;
+  play.Run(0.3f);
+  CHECK(play.all.Get(weak).Mode() == Mode::Die && play.Count(Kind::Hurt) == 0);
+  play.prey.position = {0, Vexx::kSole, -20};
+  CHECK(kill(play.all.Add(big, {8, 0.5f, 8}, 0)) == 2);
+}
+
 static void TestGuard() {
   auto settings = Brute("Creature: YabuGuard", {Value("catt", -1), Value("capd", 3.25), Value("cevt", 1.25), Value("cevp", 100), Value("cevd", 3), Value("cstt", -1), Value("crct", -1),
                                                Value("csp", 100), Value("gxwt", 0.5), Value("hstime", 2)},
@@ -1381,6 +1430,7 @@ int main() {
   TestKrunk();
   TestModdax();
   TestGooBeast();
+  TestSmallGoo();
   TestGuard();
   TestGhosts();
   TestHobbleTrod();

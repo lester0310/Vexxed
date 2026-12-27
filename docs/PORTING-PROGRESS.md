@@ -108,7 +108,7 @@ Notes: [scenes](notes/scenes.md)
 | HobbleTrod | 🟡 | Side branches of its lightning |
 | Sliph | ✅ | |
 | Shark, Rex | 🟡 | The head does not turn to Vexx |
-| Goo Beast | 🟡 | The small ones that come out of it (`MiniGooBeast`) |
+| Goo Beast, with its small ones | ✅ | |
 | Generator, Shrieker | ✅ | Creatures that come out of nowhere, in 7 levels. The snowballs of the igloo fall, and Vexx can carry them, see [Vexx](#1-vexx) |
 | Flink, Snuffle, TikTok | ➖ | The code is there, but no level has one |
 
@@ -206,7 +206,7 @@ Notes: [facial expressions](notes/facial-expressions.md)
 
 | What | | Missing |
 |---|---|---|
-| Particle effects and their formulas | 🟡 | Hot air that bends the picture (17 particles). Particles without physics do not hit anything. The small Goo Beast that comes from a drop |
+| Particle effects and their formulas | 🟡 | Hot air that bends the picture (17 particles). Particles without physics do not hit anything. |
 | Links of particles: hitting the ground, dust, splashes, sounds | ✅ | 39 particles have them |
 | Trails | ✅ | |
 | Lightning | 🟡 | Side branches |

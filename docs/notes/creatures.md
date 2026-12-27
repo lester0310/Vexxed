@@ -14,7 +14,8 @@ port's code is in `src/creatures`. Numbers in brackets are the modes of the orig
 | ShadowMinion | 54 | the same; it guards itself, and strikes or throws |
 | Flemblossom1, Flemblossom2 | 19 | the same; they spit |
 | ShadowCreep, ShadowWraith | 54 | the same; they leap |
-| GooBeast | 13 | the same, without its young ones |
+| GooBeast | 13 | the same |
+| MiniGooBeast | 0 | the small ones that come out of a Goo Beast; one that Vexx leaves alone for 7 seconds becomes a big one |
 | Krunk | 12 | the same |
 | Moddax, YabuGuard | 8 of each | the same |
 | Whisper, Snicker | 17 and 2 | the same |
@@ -140,7 +141,10 @@ for which its settings give a time and an animation (`Setup`).
   stay there for 6 s, but only when he comes into them (`ad_ed`).
 - **Boulder Dasher:** rolls to him. At a distance of 5 it jumps 3 high to the place where he is, and the shock wave of its landing hurts him within 4.5, if he stands on the ground: he must
   jump. Then it lies on its back for 4 s, and only then the ground blast (`Pound`) hurts it. Any other blow only wakes it up.
-- **Goo Beast:** crawls after him until it touches him, and then leaves him alone for some seconds. In the original two small ones come out when it dies, and grow; that is missing.
+- **Goo Beast:** crawls after him until it touches him, and then leaves him alone for some seconds. When Vexx kills one, two drops fly out, and a small one comes where each lands. It only walks
+  around, and dies when Vexx touches it. After 7 seconds a big one takes its place. Of the two, one counts as extra; when there are more than 4 extra ones, only one drop comes out. A small one
+  that dies makes room again. None of them comes back after its death (`Creatures::Split`). Differences: a big one that grew after that limit was reached never comes back here (in the
+  original it can), and a small one looks away from its mother.
 - **Yabu Guard:** guards itself with its axe, as the Shadow Minion does with its shield, and has two ways to strike. After the slow one (`csp` percent) the axe stays in the ground
   for a moment. After a hit nothing hurts it for 2 s (`hstime`).
 
@@ -187,7 +191,7 @@ As stone nothing throws him, and what he touches dies, except the bosses.
   **Inferred:** what does it in the original was not found.
 - The heart that the Sumo leaves leads back to the hub. His level's other way out, to `Lower_Island`, was not tried.
 - The fourth round of the Sumo, the monster and the last form were seen in the level only with a test program that gave Vexx health back; the last two also after skipping the forms before them.
-- Missing: the bosses of the arenas, the turning heads of Rex and of a Shark, the small ones of a Goo Beast, the side branches of the lightning.
+- Missing: the bosses of the arenas, the turning heads of Rex and of a Shark, the side branches of the lightning.
 - The throwing star of a Shadow Minion was tested only with made-up numbers.
 - Nothing was compared with the running original: all kinds follow the decompiled code and the numbers in the files.
 

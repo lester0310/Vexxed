@@ -54,6 +54,8 @@ The rounds, points and texts are those of the falling tiles. The numbers below a
 ## Decisions, and what is not there
 
 - In the original the third round without a win is not clear from the code: the value 21 would become 3 and then 4. Here at most three rounds count.
+- The original has a camera for small games that keeps all players in view (`MiniGameCameraBehavior.cpp`). Nobody ever sees it: the cameras of these four levels are
+  always on, and win over it. So the port does not have it.
 - After the last round Vexx can move again when the heart appears.
 - Shadows and Vexx go through each other. With the tiles, blows between them do nothing. A tile that somebody touches only from the side does not fall because of a shadow.
 - The shadows throw no shadow, and make no sound.

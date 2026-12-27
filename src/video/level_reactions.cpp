@@ -207,8 +207,10 @@ void LevelReactions::Cause(const LinkEvent& event, ParticleWorld::Handle particl
     for (std::size_t i = 0; i < 3; ++i)
       there[i][3] = place[i];
     m_scene.strike(owner, event, there);
+  } else if (event.kind == EventKind::SpawnActor && m_scene.bear && owner < m_scene.level.objects.size()) { // only the Goo Beast
+    m_scene.bear(owner, LinkedLevel::SpawnedFile(event), place);
   }
-  // "Damage": only the balls of Flemblossoms have it, and creature_things.cpp does that. "SpawnActor": only the Goo Beast.
+  // "Damage": only the balls of Flemblossoms have it, and creature_things.cpp does that.
 }
 
 void LevelReactions::StartFlash(std::size_t object, const LinkEvent& event) { StartFlash(event, m_links.Get(object).position); }

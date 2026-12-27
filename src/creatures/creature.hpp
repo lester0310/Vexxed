@@ -85,6 +85,8 @@ public:
       Raises, Topples, // Yabu, the pillar number `amount`; or Vexx has struck his fire at it
       Bursts,  // his ball of fire
       Spits,   // the monster, fire, which will be at `push` very soon
+      Splits,  // a Goo Beast that dies: one small one comes out of it
+      Grows,   // a small one: a Goo Beast takes its place
       Ended,   // its animation, the last one that it plays: the cause "AnimEnd"
     };
     Kind kind;
@@ -141,6 +143,8 @@ public:
   std::optional<Vector> BallOfFire() const { return m_last.ball == LastStand::Ball::None ? std::nullopt : std::optional(m_last.place); }
   bool IsServant() const; // one of his wraiths
   void Serve(const Creature& yabu); // at the beginning
+  static constexpr std::string_view kGooFile = "data\\actors\\creatures\\goobeast\\goobeast.atr";
+  static constexpr std::string_view kSmallGooFile = "data\\actors\\creatures\\goobeast\\minigoobeast.atr";
   static constexpr std::string_view kWraithFile = "data\\actors\\creatures_boss_characters\\yabu\\yabu_in_game\\shadowwraith\\shadowwraith.atr";
   static constexpr std::string_view kLegionFile = "data\\actors\\creatures_boss_characters\\yabu\\yabu_in_game\\shadowwraith2\\shadowwraith2.atr";
   static constexpr std::string_view kFireballFile = "data\\actors\\level_specific\\world6\\endgame\\bigfireballs\\monsteryabubigfireball\\monsteryabubigfireball.atr"; // of the monster
@@ -341,6 +345,7 @@ private:
   bool AdvanceKrunk(Context& context);  // creature_brutes.cpp
   bool AdvanceModdax(Context& context);
   bool AdvanceGooBeast(Context& context);
+  bool AdvanceSmallGoo(Context& context);
   bool AdvanceGuard(Context& context);
   void RestGuard(Context& context);
   bool AdvanceCreep(Context& context);  // ShadowCreep and ShadowWraith
@@ -463,6 +468,7 @@ private:
   LastStand m_last;
   bool m_isAwake = false; // the last form of Yabu
   Servant m_servant;
+  float m_age = 0; // seconds, of a small Goo Beast
   Ring m_ring;
   Wrestler m_sumo;
   Roller m_roller;
