@@ -145,9 +145,10 @@ target_link_libraries(vexxed-files PRIVATE vexxed_disc vexxed_tools)
 find_package(Threads REQUIRED)
 add_executable(vexxed-explorer
   src/explorer/main.cpp src/explorer/window.cpp src/explorer/worker.cpp src/explorer/browser.cpp
+  src/explorer/orbit.cpp src/explorer/preview.cpp
   src/explorer/style.cpp src/explorer/icons.cpp src/explorer/results.cpp src/explorer/details.cpp)
 vexxed_target(vexxed-explorer)
-target_link_libraries(vexxed-explorer PRIVATE vexxed_tools vexxed_disc aurora::core aurora::gx aurora::vi aurora::main imgui Threads::Threads)
+target_link_libraries(vexxed-explorer PRIVATE vexxed_tools vexxed_scene aurora::main imgui Threads::Threads)
 
 # Compares the results and the speed of the original code and the port's version
 if (VEXXED_GAME_CODE)
@@ -170,7 +171,8 @@ foreach (test gltf catalog save_gltf explorer)
   target_link_libraries(${test}_test PRIVATE vexxed_tools)
   add_test(NAME ${test} COMMAND ${test}_test)
 endforeach ()
-target_sources(explorer_test PRIVATE src/explorer/browser.cpp)
+target_sources(explorer_test PRIVATE src/explorer/browser.cpp src/explorer/orbit.cpp src/explorer/preview.cpp)
+target_link_libraries(explorer_test PRIVATE vexxed_scene)
 target_link_libraries(movies_test PRIVATE vexxed_disc)
 target_link_libraries(game_folder_test PRIVATE vexxed_disc)
 target_link_libraries(installer_test PRIVATE vexxed_installer)
