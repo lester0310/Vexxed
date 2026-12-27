@@ -39,6 +39,13 @@ bool Menus::ForWorldOutput::ChangeLevels(const LevelLinks::LevelChange& change) 
 }
 // The other actions only keep levels in memory.
 bool Menus::ForPlayOutput::ChangeLevels(const LevelLinks::LevelChange& change) {
+  if (change.level.ends_with(LinkedLevel::kDarbysHead)) {
+    if ((change.actions & kOnTop) != 0)
+      m_menus.m_popupChange = PopupChange{change.level, m_menus.saved};
+    else if ((change.actions & kClose) != 0)
+      m_menus.m_popupChange = PopupChange{};
+    return true;
+  }
   const bool isBreakout = change.level.ends_with("\\breakoutgameoverscreen.atr"); // it lies over the game
   const bool isFrontEnd = change.level.find("\\frontend\\") != std::string::npos || isBreakout;
   if ((change.actions & (kReplace | kReplaceAll | kOnTop)) != 0 && !isFrontEnd)
@@ -191,6 +198,37 @@ void Menus::Change(const Request& request) {
 
 void Menus::EndMovie() { m_movieEnded = true; }
 
+void Menus::ClosePopup() {
+  m_popupChange.reset();
+  if (m_popup)
+    m_closed.emplace_back(std::move(m_popup), kFramesInFlight);
+}
+
+// CSynchronized waits until his voice comes from the disc. Here it is there at once.
+void Menus::UpdatePopup(float seconds) {
+  if (const auto change = std::exchange(m_popupChange, std::nullopt)) {
+    if (change->level.empty())
+      ClosePopup();
+    else if (!m_popup) {
+      std::string error;
+      MenuScreen::Host host;
+      host.changeLevels = [](MenuScreen&, const LevelLinks::LevelChange&) {};
+      host.playMovie = [](MenuScreen&, const std::string&, float) {};
+      host.useMemoryCard = [](MenuScreen&, const LinkEvent&) {};
+      m_popup = MenuScreen::Load(change->level, m_files, m_effectFiles, nullptr, change->before, language, std::move(host), {}, error);
+      if (!m_popup)
+        std::fprintf(stderr, "WARNING: %s cannot be opened: %s\n", change->level.c_str(), error.c_str());
+      else
+        m_popup->Update(0, {});
+      m_isPopupNew = true;
+    }
+  }
+  if (!m_popup)
+    return;
+  m_popup->ShareSaved(saved);
+  m_popup->Update(seconds, {});
+}
+
 void Menus::Update(float seconds, const LevelLinks::Buttons& buttons) {
   std::erase_if(m_closed, [](auto& closed) { return --closed.second < 0; });
   if (std::exchange(m_movieEnded, false) && !m_screens.empty()) {
@@ -198,6 +236,8 @@ void Menus::Update(float seconds, const LevelLinks::Buttons& buttons) {
     trigger.kind = CauseKind::VideoStream;
     m_screens.back()->TellAll(trigger);
   }
+  if (!StopsWorld() && !m_graphics)
+    UpdatePopup(seconds);
   if (m_closedGraphics.first && --m_closedGraphics.second < 0)
     m_closedGraphics.first.reset();
   if (m_graphics) {
@@ -240,6 +280,8 @@ void Menus::Update(float seconds, const LevelLinks::Buttons& buttons) {
 void Menus::Draw(float seconds, bool everything) {
   if (m_graphics)
     return m_graphics->Draw(seconds);
+  if (m_popup)
+    m_popup->Draw(StopsWorld() ? 0 : seconds, everything || std::exchange(m_isPopupNew, false));
   const bool isNew = std::exchange(m_isNew, false);
   for (const auto& screen : m_screens)
     screen->Draw(seconds, everything || isNew);

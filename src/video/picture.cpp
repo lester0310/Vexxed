@@ -116,7 +116,7 @@ void DrawPicture(const Texture& texture, const Rectangle& place, const Rectangle
 namespace {
 
 // After SetUpFlatDrawing
-void FillBox(const Vector& color, float strength, const Rectangle& place) {
+void FillBox(const Vector& color, float strength, const Rectangle& place, float z = 0) {
   GXSetNumTexGens(0);
   GXSetNumTevStages(1);
   UseColor(color, strength);
@@ -127,10 +127,10 @@ void FillBox(const Vector& color, float strength, const Rectangle& place) {
   GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
   GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
   GXBegin(GX_QUADS, GX_VTXFMT0, 4);
-  GXPosition3f32(place.left, place.top, 0);
-  GXPosition3f32(place.right, place.top, 0);
-  GXPosition3f32(place.right, place.bottom, 0);
-  GXPosition3f32(place.left, place.bottom, 0);
+  GXPosition3f32(place.left, place.top, z);
+  GXPosition3f32(place.right, place.top, z);
+  GXPosition3f32(place.right, place.bottom, z);
+  GXPosition3f32(place.left, place.bottom, z);
   GXEnd();
 }
 
@@ -150,6 +150,16 @@ void Brighten(float factor) {
   SetUpFlatDrawing();
   GXSetBlendMode(GX_BM_BLEND, GX_BL_DSTCLR, GX_BL_ONE, GX_LO_CLEAR);
   FillBox({part, part, part}, 1, WholeWindow());
+}
+
+void ClearDepth() {
+  constexpr float kFarthest = -0.9999f;
+  SetUpFlatDrawing();
+  GXSetZMode(GX_TRUE, GX_ALWAYS, GX_TRUE);
+  GXSetColorUpdate(GX_FALSE);
+  FillBox({0, 0, 0}, 1, WholeWindow(), kFarthest);
+  GXSetColorUpdate(GX_TRUE);
+  GXSetZMode(GX_FALSE, GX_ALWAYS, GX_FALSE);
 }
 
 void DrawColor(const Vector& color, float strength) { DrawBox(color, strength, WholeWindow()); }

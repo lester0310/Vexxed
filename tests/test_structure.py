@@ -15,7 +15,7 @@ OVERSIZED_LIMITS = {
     "src/creatures/creature.cpp": 1141,
     "src/particles/particle_world.cpp": 1050,
     "src/files/other_consoles.cpp": 942,
-    "src/game/level_effects.cpp": 877,
+    "src/game/level_effects.cpp": 857,
 }
 
 LOWER_LAYERS = {

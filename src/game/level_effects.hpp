@@ -57,6 +57,7 @@ struct LinkedLevel {
     float speed = 1;
     bool repeats = true;
     std::uint32_t carried = 4; // see TakePose
+    std::string expressions{}; // the face that plays together with it; may be empty
   };
   struct Ball { // a part of the shape of an object that is not a model, in its own space
     std::array<float, 3> middle{};
@@ -184,7 +185,9 @@ struct LinkedLevel {
 
   // As Level::Load. Objects whose type is not on the disc are left out.
   static std::optional<LinkedLevel> Load(const std::string& name, const Level::ReadFile& read, std::string& error);
-  // Adds the object whose links show Darby's messages and play his voice once a value of Darbyhead.hst asks for it.
+  // The level with his head, which lies over the game while he speaks
+  static constexpr char kDarbysHead[] = "\\huds\\darbypopuphead\\darbypopuphead.atr";
+  // Adds the object whose links show Darby's messages and his head, and play his voice, once a value of Darbyhead.hst asks for it.
   void AddDarbysMessages(const Level::ReadFile& read);
 
   // The type that a creature becomes by this event, or null: "jcrespawn." with the name of a file

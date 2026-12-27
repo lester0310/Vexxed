@@ -58,7 +58,8 @@ std::unique_ptr<MenuScreen> MenuScreen::Load(const std::string& name, GameFiles&
   self.LoadModels(effectFiles);
   self.m_reactions = std::make_unique<LevelReactions>(LevelReactions::Scene{
       *self.m_level, self.m_models, self.m_characters, self.m_solids, self.m_effects, self.m_flashes,
-      [&self](std::size_t character) -> const std::vector<Matrix>& { return self.m_movements[character].bones; }, [](std::size_t, const LinkedLevel::Mode&) {},
+      [&self](std::size_t character) -> const std::vector<Matrix>& { return self.m_movements[character].bones; },
+      [&self](std::size_t character, const LinkedLevel::Mode& mode) { self.ChangeMode(character, mode); },
       [](const std::string&, const std::string&) {}, std::move(saved), [](std::size_t, const LinkEvent&, const Matrix&) {}, {}, {}, {}, {}, &self});
   self.m_shown = {&*self.m_level, self.m_reactions.get()};
   self.Links().SetLanguage(language);
@@ -179,7 +180,8 @@ void MenuScreen::LoadPictures() {
         }
 }
 
-// Only the hearts of the menus where the player chooses one are more than widgets. All of them look the same and beat together.
+// Only the hearts of the menus where the player chooses one, and Darby's head, are more than widgets. All hearts look the same and
+// beat together.
 void MenuScreen::LoadModels(const ParticleEffects::Files& files) {
   std::map<std::string, std::size_t> numbers;
   for (std::size_t i = 1; i < m_level->objects.size(); ++i) {
@@ -202,20 +204,33 @@ void MenuScreen::LoadModels(const ParticleEffects::Files& files) {
         placed.textures.push_back({{files.texture(texture, error).value_or(WhiteTexture())}, 0});
       placed.vertices = placed.character.vertices;
       Movement movement;
-      if (!object.type->modes.empty()) {
-        const LinkedLevel::Mode& mode = object.type->modes[0];
-        const auto animation = m_files->Read(mode.animation, error);
-        movement.animation = animation ? Animation::Parse(*animation, error) : std::nullopt;
-        if (movement.animation && movement.animation->bones != placed.character.bones.size())
-          movement.animation.reset();
-        movement.speed = mode.speed;
-      }
+      if (ExpressionTargets::HasTargets(*file))
+        if (auto targets = ExpressionTargets::Parse(*file, error))
+          movement.face.emplace(std::move(*targets));
       m_characters.push_back(std::move(placed));
       m_movements.push_back(std::move(movement));
+      if (!object.type->modes.empty())
+        ChangeMode(m_characters.size() - 1, object.type->modes[0]);
       m_characterObjects.emplace_back();
     }
     m_characterObjects[place->second].push_back(i);
   }
+}
+
+void MenuScreen::ChangeMode(std::size_t character, const LinkedLevel::Mode& mode) {
+  Movement& movement = m_movements[character];
+  std::string error;
+  const auto file = m_files->Read(mode.animation, error);
+  auto animation = file ? Animation::Parse(*file, error) : std::nullopt;
+  if (!animation || animation->bones != m_characters[character].character.bones.size())
+    return;
+  movement.animation = std::move(animation);
+  movement.speed = mode.speed;
+  movement.repeats = mode.repeats;
+  movement.time = 0;
+  if (movement.face)
+    movement.clip = FaceClip::Load({mode.expressions, {}}, movement.face->Targets(), [this](const std::string& name, std::string& message) { return m_files->Read(name, message); },
+                                   [](const std::string& message) { std::fprintf(stderr, "WARNING: an expression is missing: %s\n", message.c_str()); });
 }
 
 void MenuScreen::MoveCharacters(float seconds) {
@@ -223,9 +238,12 @@ void MenuScreen::MoveCharacters(float seconds) {
     Movement& movement = m_movements[i];
     if (!movement.animation)
       continue;
-    movement.time = std::fmod(movement.time + seconds * movement.speed, movement.animation->Length());
+    const float length = movement.animation->Length(), before = movement.time, after = before + seconds * movement.speed;
+    movement.time = movement.repeats ? std::fmod(after, length) : std::min(after, length);
+    if (movement.face)
+      movement.face->Update(movement.clip, before, movement.time, length, seconds);
     movement.bones = PoseBones(m_characters[i].character, *movement.animation, movement.time);
-    MoveVertices(m_characters[i].character, movement.bones, m_characters[i].vertices, nullptr);
+    MoveVertices(m_characters[i].character, movement.bones, m_characters[i].vertices, movement.face ? &*movement.face : nullptr);
   }
 }
 
@@ -356,6 +374,8 @@ void MenuScreen::Draw(float seconds, bool everything) {
     GXSetViewport(0, 0, kScreenWidth, kScreenHeight, 0, 1);
     GXSetScissor(0, 0, static_cast<u32>(kScreenWidth), static_cast<u32>(kScreenHeight));
     if (!m_characters.empty()) {
+      ClearDepth(); // the world behind it has another camera
+      GXSetProjection(projection, GX_ORTHOGRAPHIC);
       SetLights(Links().Lights(), view);
       DrawModels({}, m_characters, view, 0, true); // everything: the camera has no depth, so nothing is outside
     }

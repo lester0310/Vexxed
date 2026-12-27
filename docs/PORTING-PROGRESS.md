@@ -35,7 +35,7 @@ What a player misses most. This is not the order of the work: [the plan](notes/n
 7. ~~The button that turns the camera behind him~~ (done 2026-12-26: `Tab`, or `R` on a controller)
 8. **Creatures** have no region as their home.
 9. ~~Particles that hit the ground, bounce and run their links~~ (done 2026-12-26)
-10. **Darby's explanations, the music of the night, of fights and of races,** and muffled sound under water.
+10. **The music of the night, of fights and of races,** and muffled sound under water.
 11. **Comparing with the running original.** Nothing on this page is proven without it.
 
 Because of them, some of [the 81 hearts](notes/hearts.md) cannot be reached yet.
@@ -172,7 +172,7 @@ every setting yet, see [links](notes/links.md).
 | Hall of Heroes and the choice of a heart | 🟡 | The end with 60 hearts was not tried |
 | `ProximityMonitor`, `LineMonitor` | ✅ | 85 objects in 53 levels, 14 in 7. The ring around Sumo's head, which three of them move, was not seen |
 | `WindShip` | ⬜ | One, in `world6` |
-| `Synchronized`, `CinemaDarby` | ⬜ | 3 objects of the scenes with Darby. His spoken explanations are missing: in `ac1`, `hallofheroes` and the hub |
+| `Synchronized`, `CinemaDarby` | 🟡 | Darby's head speaks beside his messages. Still missing: `CinemaDarby`, 2 objects in `hallofheroes` and `cinema_gate` |
 
 Notes: [links](notes/links.md), [hub](notes/hub.md), [scenes](notes/scenes.md)
 
@@ -333,7 +333,7 @@ Found by playing the port.
 | 2026-12-27 | 102 shards instead of 100 in the first level: those that fly out of the heart are only for the eye | ✔ |
 | 2026-12-27 | Darby was missing in the scene in the Hall of Heroes | ✔ |
 | 2026-12-27 | "Default" is now the last entry of the options, before "Save options" | ✔ |
-| 2026-12-27 | Darby's head is missing beside his messages in the hub (`huds/DarbyPopupHead`, code `Synchronized`) | ⬜ |
+| 2026-12-27 | Darby's head was missing beside his messages (`huds/DarbyPopupHead`, code `Synchronized`) | ✔ `Menus::UpdatePopup` |
 | 2026-12-27 | Vexx can be heard jumping in the scene with Darby. Not seen again in one try, also not when coming from the first level | ⬜ |
 | 2026-12-27 | The first heart: Vexx was missing in the whole scene in the hub, in which he throws the power (`Cinema_Vexx`, mode `hub05`) | ✔ |
 | 2026-12-27 | The first burning boulder in Timberdale (`Bouncing_Asteroid`, path 835) must land on the plank ramp, where its sound box is (x 23, y 43). It lands at x 33. Its bounce follows the original, so the cause is elsewhere: perhaps the roof of the opening | ⬜ |

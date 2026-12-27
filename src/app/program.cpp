@@ -483,6 +483,8 @@ int RunProgram(int argc, char* argv[]) {
   // Shows this level from now on. Loading it is not a slow frame.
   const auto enter = [&](std::unique_ptr<Scene> next) {
     startSound(*next);
+    if (menus)
+      menus->ClosePopup();
     // A menu may still be open. Without this, it would give the new level the values from before, which Hub::Prepare has just changed.
     if (menus && next->reactions && next->vexx && !next->menus)
       menus->saved = next->reactions->Links().Saved();

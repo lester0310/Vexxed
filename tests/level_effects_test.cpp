@@ -238,14 +238,19 @@ static void TestDarbysMessages() {
     return Group("LINK", "", {Group("CAUSE", "History", {Str("hstf", file), Num("itm", {20}), Num("val", {1})}),
                               Group("EVENTS", "", {Group("EVENT", "jmsg", {Num("w_tmn", {22})})})});
   };
-  const Bytes data = File('r', {Group("ACTOR", "", {Group("LINKS", "", {link("$\\Data\\History\\Game.hst"), link("$\\Data\\History\\Darbyhead.hst")})})});
+  const auto close = [](const char* level) { // when the text is over
+    return Group("LINK", "", {Group("CAUSE", "Vmsg", {Num("s", {0})}), Group("EVENTS", "", {Group("EVENT", "Level", {Num("do", {1024}), Str("ln", level)})})});
+  };
+  const Bytes data = File('r', {Group("ACTOR", "", {Group("LINKS", "", {link("$\\Data\\History\\Game.hst"), link("$\\Data\\History\\Darbyhead.hst"),
+                                                                       close("$/Data/Levels/huds\\DarbyPopupHead\\DarbyPopupHead.atr"),
+                                                                       close("$/Data/Levels/frontend\\pause_screen\\pause_screen.atr")})})});
   LinkedLevel level;
   level.AddDarbysMessages([](const std::string&, std::string&) { return std::optional<Bytes>(); });
   CHECK(level.objects.empty());
   level.AddDarbysMessages([&](const std::string& name, std::string&) {
     return name.ends_with("\\autospawnadministrator.atr") ? std::optional(data) : std::nullopt;
   });
-  CHECK(level.objects.size() == 1 && level.objects[0].type->links.links.All().size() == 1);
+  CHECK(level.objects.size() == 1 && level.objects[0].type->links.links.All().size() == 2);
 }
 
 int main() {

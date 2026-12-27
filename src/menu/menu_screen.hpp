@@ -2,6 +2,7 @@
 // sounds. What leads to other screens, levels or movies goes to the Host.
 #pragma once
 
+#include "animation/face.hpp"
 #include "audio/level_sounds.hpp"
 #include "files/animation.hpp"
 #include "files/font.hpp"
@@ -81,6 +82,7 @@ private:
 
   void LoadPictures();
   void LoadModels(const ParticleEffects::Files& files);
+  void ChangeMode(std::size_t character, const LinkedLevel::Mode& mode);
   void MoveCharacters(float seconds);
   void ChangeLetters(float seconds);
   const Texture* GetPicture(const Widget& widget);
@@ -112,6 +114,9 @@ private:
     std::optional<Animation> animation;
     std::vector<Matrix> bones;
     float speed = 1, time = 0;
+    bool repeats = true;
+    std::optional<Face> face;
+    FaceClip clip; // the expressions of the animation
   };
   struct Translation { // of an Astaran text
     std::string text;
@@ -119,7 +124,7 @@ private:
   };
 
   std::vector<PlacedModel> m_models; // there are none
-  std::vector<PlacedCharacter> m_characters; // the hearts
+  std::vector<PlacedCharacter> m_characters; // the hearts, or Darby's head
   std::vector<std::vector<std::size_t>> m_characterObjects; // which objects look like each of them
   std::vector<Movement> m_movements;         // of each of them
   std::map<std::size_t, Translation> m_translations;

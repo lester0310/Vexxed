@@ -50,6 +50,7 @@ public:
   // The screen with the flags, and then this menu
   void AskLanguage(const std::string& afterwards);
   void CloseAll();
+  void ClosePopup(); // the level that opened it has ended
   // Vexx's level ends, and this one comes instead: the films in the middle and at the end of the game, and the credits
   void LeaveWorldFor(const std::string& level);
   bool IsOpen() const { return !m_screens.empty(); }
@@ -60,7 +61,8 @@ public:
   std::optional<World> TakeWorld() { return std::exchange(m_wanted, std::nullopt); }
   // For the links of a world, so that they can open menus too
   LevelLinks::Output& ForWorld() { return m_forWorld; }
-  // The same for a world in which Vexx plays. He goes to other worlds without the menus, and only the front end can be on top of it.
+  // The same for a world in which Vexx plays. He goes to other worlds without the menus, and only the front end and
+  // Darby's head can be on top of it.
   LevelLinks::Output& ForPlay() { return m_forPlay; }
 
   // Once a frame, before Draw
@@ -105,6 +107,7 @@ private:
   bool IsPauseMenu() const;
   void Close(std::size_t number);
   void KeepSaved(MenuScreen& screen);
+  void UpdatePopup(float seconds);
   void PlayMovie(const MenuScreen* from, const std::string& name, float volume);
 
   GameFiles& m_files;
@@ -130,12 +133,19 @@ private:
   SharpWords m_words;
   std::vector<std::unique_ptr<MenuScreen>> m_screens;
   std::vector<std::pair<std::unique_ptr<MenuScreen>, int>> m_closed; // the graphics may still need them for so many frames
+  // Darby's head beside his messages. It lies over the game, feels no buttons and stops nothing.
+  std::unique_ptr<MenuScreen> m_popup; // null: it is not there
+  struct PopupChange {
+    std::string level; // empty: it closes
+    LevelLinks::SavedValues before; // as they were then. It hears which message has begun since.
+  };
+  std::optional<PopupChange> m_popupChange;
   std::string m_afterLanguage;
   std::vector<Request> m_requests;
   std::vector<std::string> m_pending;
   std::optional<World> m_wanted;
   bool m_stopsWorld = false, m_movieEnded = false;
-  bool m_isNew = true; // everything must be drawn, see DrawModels
+  bool m_isNew = true, m_isPopupNew = false; // everything must be drawn, see DrawModels
 };
 
 } // namespace vexxed

@@ -53,6 +53,9 @@ void DrawBox(const Vector& color, float strength, const Rectangle& place);
 // Makes all that has been drawn so far brighter: 1 changes nothing, and more than 2 is not possible. Less than 1 does nothing.
 void Brighten(float factor);
 
+// What is drawn from now on lies in front of all that is there.
+void ClearDepth();
+
 // Covers the whole window. `color`: red, green and blue from 0 to 1. `strength`: 0 changes nothing, 1 leaves nothing else to see
 void DrawColor(const Vector& color, float strength);
 

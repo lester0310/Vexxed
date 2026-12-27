@@ -463,7 +463,7 @@ generated	156	CDeity::~CDeity	__dt__6CDeityFv
 ported	88	CActorChannelConnections::CActorChannelConnections	__ct__24CActorChannelConnectionsFv	game/level_machines.cpp
 generated	180	CActorChannelConnections::~CActorChannelConnections	__dt__24CActorChannelConnectionsFv	
 # ActorCreation.cpp
-partly	148	ActorCreation::FindCreationInfo	FindCreationInfo__13ActorCreationFPCcPCQ213ActorCreation13CCreationInfoi	names of codes; without Synchronized (used by no level) and CinemaDarby (2 uses: hallofheroes, cinema_gate)
+partly	148	ActorCreation::FindCreationInfo	FindCreationInfo__13ActorCreationFPCcPCQ213ActorCreation13CCreationInfoi	names of codes; without Synchronized (only Darby's head, an ordinary character in menu_screen.cpp) and CinemaDarby (2 uses: hallofheroes, cinema_gate)
 # ActorDrawInfo.cpp
 partly	56	CActorDrawInfo::CActorDrawInfo	__ct__14CActorDrawInfoFv	a_alp is read (level_effects.cpp); a_rnf (draw flags) is not, 5 places have 2; no list of changed materials
 small	24	CActorDrawInfo::Initialize	Initialize__14CActorDrawInfoFv	
@@ -974,7 +974,7 @@ small	4	CJinxedGame::PostUpdate	PostUpdate__11CJinxedGameFv
 small	16	CJinxedGame::DoAnyControllerInputSubstitutions	DoAnyControllerInputSubstitutions__11CJinxedGameFv	
 small	20	CJinxedGame::GetLightingParameters	GetLightingParameters__11CJinxedGameCFR19CLightingParameters	
 replaced	56	CJinxedGame::CreateLevel	CreateLevel__11CJinxedGameFPCc	app/program.cpp
-partly	248	CJinxedGame::CreateActor	CreateActor__11CJinxedGameFP6CLevelPCcPCcPCc	names of codes; without Synchronized (used by no level) and CinemaDarby (2 uses: hallofheroes, cinema_gate)
+partly	248	CJinxedGame::CreateActor	CreateActor__11CJinxedGameFP6CLevelPCcPCcPCc	names of codes; without Synchronized (only Darby's head, an ordinary character in menu_screen.cpp) and CinemaDarby (2 uses: hallofheroes, cinema_gate)
 ported	60	CJinxedGame::CreateLinkCause	CJinxedGame::CreateLinkCause	files/links.cpp
 ported	60	CJinxedGame::CreateLinkEvent	CJinxedGame::CreateLinkEvent	files/links.cpp
 ported	60	CJinxedGame::CreateLinkConditional	CJinxedGame::CreateLinkConditional	files/links.cpp
