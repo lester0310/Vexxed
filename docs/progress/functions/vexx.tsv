@@ -723,12 +723,12 @@ small	8	CPlayerProximityMonitor::Strength	Strength__23CPlayerProximityMonitorCFv
 ported	104	CPlayerProximityMonitor::ParseProperty	ParseProperty__23CPlayerProximityMonitorFR15CTextFileParser	src/game/sensors.hpp, level_effects.cpp
 generated	44	_GLOBAL__I_PlayerProximityMonitor_cpp	_GLOBAL__I_PlayerProximityMonitor_cpp	
 # PlayerProxy.cpp
-missing	224	CPlayerProxy::PlayAnyModeAnimation	PlayAnyModeAnimation__12CPlayerProxyFv	object type `PlayerProxy` that plays the animations of Vexx; not checked whether a level uses it
+unneeded	224	CPlayerProxy::PlayAnyModeAnimation	PlayAnyModeAnimation__12CPlayerProxyFv	no file of the game uses it (all text files of all archives searched)
 generated	40	__sinit_PlayerProxy_cpp	__sinit_PlayerProxy_cpp	
-missing	72	CPlayerProxy::Make	Make__12CPlayerProxyFPCcPCcPCc	object type `PlayerProxy` that plays the animations of Vexx; not checked whether a level uses it
-missing	72	CPlayerProxy::CPlayerProxy	__ct__12CPlayerProxyFPCcPCcPCc	object type `PlayerProxy` that plays the animations of Vexx; not checked whether a level uses it
+unneeded	72	CPlayerProxy::Make	Make__12CPlayerProxyFPCcPCcPCc	no file of the game uses it (all text files of all archives searched)
+unneeded	72	CPlayerProxy::CPlayerProxy	__ct__12CPlayerProxyFPCcPCcPCc	no file of the game uses it (all text files of all archives searched)
 generated	48	CPlayerProxy::~CPlayerProxy	__dt__12CPlayerProxyFv	
-missing	108	CPlayerProxy::Setup	Setup__12CPlayerProxyFv	object type `PlayerProxy` that plays the animations of Vexx; not checked whether a level uses it
+unneeded	108	CPlayerProxy::Setup	Setup__12CPlayerProxyFv	no file of the game uses it (all text files of all archives searched)
 small	32	CPlayerProxy::Begin	Begin__12CPlayerProxyFv	
 small	32	CPlayerProxy::ModeTable	ModeTable__12CPlayerProxyCFv	
 small	32	CPlayerProxy::Update	Update__12CPlayerProxyFf	

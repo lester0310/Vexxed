@@ -36,6 +36,7 @@ struct Settings {
   float friction = 0; // an object has none unless its settings say so
   bool isPicture = false; // of a "Portal": it shows its own model, with a picture of another place in it
   Vector turnSeconds{};
+  Level::Object::Water water;
   Level::Backdrop::Orbit orbit;
 
   void Apply(const TextPart& settings) {
@@ -43,7 +44,8 @@ struct Settings {
     const auto bits = [](const TextPart& part) { return static_cast<std::uint32_t>(static_cast<std::int64_t>(part.Number())); };
     const std::pair<std::string_view, float*> numbers[] = {
         {"spinx", &turnSeconds[0]}, {"spiny", &turnSeconds[1]}, {"spinz", &turnSeconds[2]}, {"suno", &orbit.period}, {"sunt", &orbit.phase},
-        {"sunx", &orbit.radiusX}, {"sunz", &orbit.radiusZ}, {"supi", &orbit.tilt[0]}, {"suya", &orbit.tilt[1]}, {"suro", &orbit.tilt[2]}};
+        {"sunx", &orbit.radiusX}, {"sunz", &orbit.radiusZ}, {"supi", &orbit.tilt[0]}, {"suya", &orbit.tilt[1]}, {"suro", &orbit.tilt[2]},
+        {"tesselation", &water.tesselation}, {"viscosity", &water.viscosity}, {"perturbation", &water.height}};
     for (const TextPart& part : settings.parts) {
       for (const auto& [name, number] : numbers) {
         if (part.name == name)
@@ -128,6 +130,7 @@ struct Type {
   std::optional<Level::Backdrop::Kind> backdrop; // it is a part of the sky
   bool isHelper = false; // has a model for the level editor, but the game never draws it
   bool isPortal = false; // its model is only the surface of the opening. The game never draws it either (CPortal::Update), except for a picture
+    bool isWater = false; // see game/water_surface.hpp
 };
 
 // CActorTypeInfo::ParseCollisionParts, CPartInfo::New, and AddComplexCollisionGeometry in Actor.cpp: the triangles of the model count only
@@ -265,6 +268,7 @@ private:
           type.isVexx = property.text == "Player";
           type.isHelper = IsHelper(property.text);
           type.isPortal = property.text == "Portal";
+          type.isWater = property.text == "Water";
         } else if (property.name == "modes")
           ChooseAnimation(part, property, type);
         else if (property.name == "cols")
@@ -362,7 +366,8 @@ private:
         if (!isNeverDrawn && !type->backdrop)
           (settings.IsVisible() ? m_level.objects : m_level.laterObjects)
               .push_back({type->model, matrix, type->animation, type->animationSpeed, type->repeats, type->isVexx, type->expressions,
-                          type->blink, number, type->carried});
+                          type->blink, number, type->carried,
+                          type->isWater ? std::optional(settings.water) : std::nullopt});
       }
     }
     if (depth == kMostLevels) {

@@ -221,6 +221,7 @@ Notes: [particles](notes/particles.md)
 | What | | Missing |
 |---|---|---|
 | Models, textures, moving textures, reflections | ✅ | |
+| Waves on water (code `Water`) | ✅ | 5 surfaces in 4 levels: `hallofheroes`, `waterhead_interior`, `inside_leviathan`, `training_level`. |
 | Water that bends the picture (`isShadowed`) | ⬜ | |
 | Lights | 🟡 | Menus and texts are not as bright as in the original |
 | Fog | 🟡 | Fog seen through rifts |

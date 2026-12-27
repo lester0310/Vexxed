@@ -66,7 +66,7 @@ replaced	272	CActor::RenderChildren	RenderChildren__6CActorFv	members of LevelLi
 partly	6636	CActor::ParseProperty	ParseProperty__6CActorFR15CTextFileParser	level_effects.cpp, level_links.cpp; not read: SpinA*, SlidesOnPath, RelRot, a_ndd, a_mdd, a_rnf, MinDamage, au_f
 partly	1448	CActor::FindPartCollisionToActor	FindPartCollisionToActor__6CActorCFR10CCollisioniiiRC6CActorRC7vector3	pickups.cpp, creatures: balls only; boxes and cylinders of objects are not solid
 partly	612	CActor::FindClosestBlockingPartCollisionToActor	FindClosestBlockingPartCollisionToActor__6CActorCFR10CCollisionRC6CActorRC7vector3	pickups.cpp, creatures: balls only; boxes and cylinders of objects are not solid
-missing	424	CActor::EndFollowingParticles	EndFollowingParticles__6CActorFv	makes effects that follow an object stop, fade or fall off by a link (event ParR, 42 uses)
+ported	424	CActor::EndFollowingParticles	EndFollowingParticles__6CActorFv	src/video/level_reactions.cpp (EndEffects), by LevelLinks::Output::EndFollowing
 partly	232	CActor::TakeLinksFrom	TakeLinksFrom__6CActorFR6CActor	main.cpp: a waiting object that takes the place of another; copying the links to a running object was not found
 ported	260	CActor::HandleCause	HandleCause__6CActorFsP6CActorPCv	game/level_links.cpp
 ported	324	CActor::SetAnimationLinksList	SetAnimationLinksList__6CActorFP19CAnimationLinksList	main.cpp StartAnimation, animation/pose.cpp, link_runner.cpp
@@ -316,8 +316,8 @@ ported	64	CActor::DepartureNode	DepartureNode__6CActorCFv	game/path_follower.cpp
 ported	64	CActor::RecentArrivalNode	RecentArrivalNode__6CActorCFv	game/path_follower.cpp, level_machines.cpp
 ported	64	CActor::RecentDepartureNode	RecentDepartureNode__6CActorCFv	game/path_follower.cpp, level_machines.cpp
 ported	124	CActor::AddFollowingParticle	AddFollowingParticle__6CActorFP5CEmit	level_links.cpp MakeEffects, StartEffect, video/particle_effects.cpp
-missing	168	CActor::RemoveFollowingParticle	RemoveFollowingParticle__6CActorFP5CEmit	makes effects that follow an object stop, fade or fall off by a link (event ParR, 42 uses)
-missing	168	CActor::ParticleFollowingRemove	ParticleFollowingRemove__6CActorFP5CEmit	makes effects that follow an object stop, fade or fall off by a link (event ParR, 42 uses)
+ported	168	CActor::RemoveFollowingParticle	RemoveFollowingParticle__6CActorFP5CEmit	src/video/level_reactions.cpp (EndEffects), by LevelLinks::Output::EndFollowing
+ported	168	CActor::ParticleFollowingRemove	ParticleFollowingRemove__6CActorFP5CEmit	src/video/level_reactions.cpp (EndEffects), by LevelLinks::Output::EndFollowing
 small	12	CActor::Joystick	Joystick__6CActorCFv	
 small	12	CActor::Joystick	Joystick__6CActorFv	
 partly	60	CActor::SetJoystickNumber	SetJoystickNumber__6CActorFi	level_menus.cpp, input/; one controller only
@@ -878,8 +878,8 @@ ported	116	MakeDeity	MakeDeity__FPCcPCcPCc	game/level_fog.cpp, level_lights.cpp 
 generated	4	__sinit_GameAllocator_cpp	__sinit_GameAllocator_cpp	
 # GameHUD.cpp
 ported	244	CGameHUD::CGameHUD	__ct__8CGameHUDFPC7CCamera	menu/hud.cpp, menu/stage.cpp
-missing	344	CGameHUD::SetHudProxy	SetHudProxy__8CGameHUDFP6CActor	the object "Hud proxy" of a menu keeps the counters of the level on the screen while the menu is open
-missing	344	CHudProxy::TurnOn	TurnOn__9CHudProxyFv	the object "Hud proxy" of a menu keeps the counters of the level on the screen while the menu is open
+unneeded	344	CGameHUD::SetHudProxy	SetHudProxy__8CGameHUDFP6CActor	no file of the game uses it (all text files of all archives searched)
+unneeded	344	CHudProxy::TurnOn	TurnOn__9CHudProxyFv	no file of the game uses it (all text files of all archives searched)
 generated	40	__sinit_GameHUD_cpp	__sinit_GameHUD_cpp	
 small	12	CGameHUD::dynamic_cast_info	dynamic_cast_info__8CGameHUDCFv	
 generated	176	CGameHUD::~CGameHUD	__dt__8CGameHUD	
@@ -888,13 +888,13 @@ ported	148	CGameHUD::Update	Update__8CGameHUD	menu/hud.cpp, menu/stage.cpp
 ported	156	CGameHUD::ShowLetterBoxBars	ShowLetterBoxBars__8CGameHUDFPCc	menu/hud.cpp, menu/stage.cpp
 ported	44	CGameHUD::HideLetterBoxBars	HideLetterBoxBars__8CGameHUD	menu/hud.cpp, menu/stage.cpp
 ported	200	CGameHUD::DismissCounters	DismissCounters__8CGameHUDFv	menu/hud.cpp, menu/stage.cpp
-missing	56	CHudProxy::Setup	Setup__9CHudProxyFv	the object "Hud proxy" of a menu keeps the counters of the level on the screen while the menu is open
-missing	192	CHudProxy::Update	Update__9CHudProxyFf	the object "Hud proxy" of a menu keeps the counters of the level on the screen while the menu is open
-missing	176	CHudProxy::Render	Render__9CHudProxyFv	the object "Hud proxy" of a menu keeps the counters of the level on the screen while the menu is open
+unneeded	56	CHudProxy::Setup	Setup__9CHudProxyFv	no file of the game uses it (all text files of all archives searched)
+unneeded	192	CHudProxy::Update	Update__9CHudProxyFf	no file of the game uses it (all text files of all archives searched)
+unneeded	176	CHudProxy::Render	Render__9CHudProxyFv	no file of the game uses it (all text files of all archives searched)
 generated	84	CHudProxy::~CHudProxy	__dt__9CHudProxyFv	
 small	32	CHudProxy::TurnOff	TurnOff__9CHudProxyFv	
-missing	100	CHudProxy::Make	Make__9CHudProxyFPCcPCcPCc	the object "Hud proxy" of a menu keeps the counters of the level on the screen while the menu is open
-missing	204	CHudProxy::ReleaseHud	ReleaseHud__9CHudProxyFv	the object "Hud proxy" of a menu keeps the counters of the level on the screen while the menu is open
+unneeded	100	CHudProxy::Make	Make__9CHudProxyFPCcPCcPCc	no file of the game uses it (all text files of all archives searched)
+unneeded	204	CHudProxy::ReleaseHud	ReleaseHud__9CHudProxyFv	no file of the game uses it (all text files of all archives searched)
 generated	44	_GLOBAL__I_GameHUD_cpp	_GLOBAL__I_GameHUD_cpp	
 # GameMaterial.cpp
 generated	40	__sinit_GameMaterial_cpp	__sinit_GameMaterial_cpp	
@@ -1447,13 +1447,13 @@ small	32	CTurnBehaviour::Stop	Stop__14CTurnBehaviourFv
 small	32	CTurnBehaviour::End	End__14CTurnBehaviourFv	
 ported	136	CTurnBehaviour::CTurnInfo::ParseProperty	ParseProperty__Q214CTurnBehaviour9CTurnInfoFR15CTextFileParser	game/level_machines.cpp
 # WaterActor.cpp
-missing	416	CWaterActor::Setup	Setup__11CWaterActorFv	a surface of water with waves that start where something touches it (code "Water"); not checked which levels have one
-missing	360	CWaterActor::HandleCollisionFromActor	HandleCollisionFromActor__11CWaterActorFR6CActorRC10CCollision	a surface of water with waves that start where something touches it (code "Water"); not checked which levels have one
+ported	416	CWaterActor::Setup	Setup__11CWaterActorFv	src/game/water_surface.cpp and files/level.cpp
+unneeded	360	CWaterActor::HandleCollisionFromActor	HandleCollisionFromActor__11CWaterActorFR6CActorRC10CCollision	the wave that it asks for is an empty function on the GameCube (CWaterMeshResource::PerturbSurface)
 small	12	CWaterActor::dynamic_cast_info	dynamic_cast_info__11CWaterActorCFv	
-missing	72	CWaterActor::Make	Make__11CWaterActorFPCcPCcPCc	a surface of water with waves that start where something touches it (code "Water"); not checked which levels have one
-missing	124	CWaterActor::CWaterActor	__ct__11CWaterActorFPCcPCcPCc	a surface of water with waves that start where something touches it (code "Water"); not checked which levels have one
+ported	72	CWaterActor::Make	Make__11CWaterActorFPCcPCcPCc	src/game/water_surface.cpp and files/level.cpp
+ported	124	CWaterActor::CWaterActor	__ct__11CWaterActorFPCcPCcPCc	src/game/water_surface.cpp and files/level.cpp
 generated	104	CWaterActor::~CWaterActor	__dt__11CWaterActorFv	
-missing	104	CWaterActor::ParseProperty	ParseProperty__11CWaterActorFR15CTextFileParser	a surface of water with waves that start where something touches it (code "Water"); not checked which levels have one
+ported	104	CWaterActor::ParseProperty	ParseProperty__11CWaterActorFR15CTextFileParser	src/game/water_surface.cpp and files/level.cpp
 # WindShip.cpp
 generated	40	__sinit_WindShip_cpp	__sinit_WindShip_cpp	
 missing	144	CWindShip::Update	Update__9CWindShipFf	the ship in world6 goes up to 3 times as fast while a button is held

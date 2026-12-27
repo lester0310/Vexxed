@@ -37,6 +37,7 @@
 #include "game/spot_shadows.hpp"
 #include "game/ring_game.hpp"
 #include "game/tile_game.hpp"
+#include "game/water_surface.hpp"
 #include "input/camera_input.hpp"
 #include "input/input_script.hpp"
 #include "menu/countdowns.hpp"
@@ -516,6 +517,11 @@ struct Scene {
     std::size_t model; // in `level`
   };
   std::optional<Spots> spots;
+  struct Water {
+    std::size_t model; // in `level`
+    vexxed::WaterSurface surface;
+  };
+  std::vector<Water> waters;
   FrameTimes times;
   bool showsTimes = false;
   struct Sounds {
@@ -2991,6 +2997,22 @@ void FindPaintings(const std::vector<std::vector<std::size_t>>& characterObjects
 }
 
 // `saved`: from the levels before; empty: a new game
+// The water is only where there is ground below it.
+void MakeWater(Scene& scene, std::size_t number, const vexxed::Level::Object::Water& settings) {
+  vexxed::PlacedModel& model = scene.level[number];
+  if (model.places.empty())
+    return;
+  const vexxed::Matrix& place = model.places[0];
+  const auto size = [&](std::size_t axis) { return std::hypot(place[0][axis], place[1][axis], place[2][axis]); };
+  const auto isWater = [&](const vexxed::Vector& middle) {
+    const auto hit = scene.solids.FindHit(vexxed::Transform(place, middle), {0, -10000, 0}, 0);
+    return hit && (hit->kinds & vexxed::CollisionMesh::Face::kClimbable) == 0;
+  };
+  std::minstd_rand random(static_cast<unsigned int>(number) + 1);
+  scene.waters.push_back({number, vexxed::WaterSurface({settings.tesselation, settings.viscosity, settings.height}, size(0), size(2), isWater, random)});
+  scene.waters.back().surface.Build(model.model);
+}
+
 bool LoadLevel(vexxed::GameFiles& files, const Options& options, const vexxed::LevelLinks::SavedValues& saved, Scene& scene, std::string& error) {
   const auto read = [&](const std::string& name, std::string& message) { return files.Read(name, message); };
   const auto level = vexxed::Level::Load(options.level, read, error, options.entrance);
@@ -3041,6 +3063,7 @@ bool LoadLevel(vexxed::GameFiles& files, const Options& options, const vexxed::L
   std::vector<std::vector<std::size_t>> modelObjects, characterObjects; // the numbers of those in `scene`
   TextureCache cache;
   std::size_t objects = 0, characters = 0;
+  std::vector<std::pair<std::size_t, vexxed::Level::Object::Water>> waters;
   for (Group& group : groups) {
     const std::string& name = group.object->model;
     const auto data = files.Read(name, error);
@@ -3062,6 +3085,8 @@ bool LoadLevel(vexxed::GameFiles& files, const Options& options, const vexxed::L
     }
     auto textures = LoadTextures(files, model->textureNames, cache);
     objects += group.places.size();
+    if (group.object->water)
+      waters.emplace_back(scene.level.size(), *group.object->water);
     scene.level.push_back({std::move(*model), std::move(textures), std::move(group.places)});
     // The ground is always the first object.
     if (group.object->number == 0 || (scene.links && scene.links->objects[group.object->number].type->isWorld))
@@ -3076,6 +3101,8 @@ bool LoadLevel(vexxed::GameFiles& files, const Options& options, const vexxed::L
   const auto solids = LoadSolids(files, *level, [&](const vexxed::Level::Solid& solid) {
     return scene.links && (solid.isGhost ? vexxed::LevelLinks::FeelsTouch(scene.links->objects[solid.number]) : shownLater[solid.number]);
   }, scene.solids);
+  for (const auto& [number, settings] : waters)
+    MakeWater(scene, number, settings);
   ShowSolids(scene, options.collision);
   scene.start = level->start;
   if (scene.links && !options.entrance.empty())
@@ -3609,6 +3636,8 @@ void DrawScene(const Options& options, Scene& scene, long frame, float seconds, 
     if (scene.path)
       vexxed::SetUpInnerCamera(scene.path->At(seconds).View(), FarthestView(scene), view);
     MoveCharacters(scene, seconds);
+    for (const Scene::Water& water : scene.waters)
+      water.surface.Move(scene.level[water.model].model, seconds);
     if (scene.creatures)
       PoseCreatures(scene, passed);
     if (scene.smallGame && !scene.isFlying)

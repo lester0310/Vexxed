@@ -37,7 +37,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 | Area | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
 | [Libraries and memory](progress/functions/libraries.tsv) |  |  |  |  | 2715 |
-| [Vexx](progress/functions/vexx.tsv) | 542 | 36 | 12 | 1 | 140 |
+| [Vexx](progress/functions/vexx.tsv) | 542 | 36 | 8 | 1 | 144 |
 | [Cameras](progress/functions/cameras.tsv) | 161 | 25 | 9 |  | 142 |
 | [Bosses](progress/functions/bosses.tsv) | 366 | 19 | 4 | 2 | 345 |
 | [Creatures](progress/functions/creatures.tsv) | 439 | 43 | 30 |  | 550 |
@@ -50,13 +50,13 @@ read a second time, and all were right. That is a small sample, so expect some w
 | [Menus, display and saving](progress/functions/menus.tsv) | 120 | 10 | 11 |  | 341 |
 | [Movies](progress/functions/movies.tsv) | 4 |  | 2 | 10 | 32 |
 | [Reading the game's files](progress/functions/files.tsv) |  |  |  |  | 184 |
-| [Drawing](progress/functions/drawing.tsv) | 216 | 48 | 49 |  | 594 |
-| [Levels, objects and machines](progress/functions/levels.tsv) | 459 | 238 | 45 |  | 651 |
-| **All 10,715 functions** | 3407 | 542 | 228 | 17 | 6521 |
+| [Drawing](progress/functions/drawing.tsv) | 224 | 48 | 16 |  | 619 |
+| [Levels, objects and machines](progress/functions/levels.tsv) | 466 | 238 | 30 |  | 659 |
+| **All 10,715 functions** | 3422 | 542 | 176 | 17 | 6558 |
 
 ### Vexx
 
-9 of 16 files are finished.
+10 of 16 files are finished.
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
@@ -64,7 +64,6 @@ read a second time, and all were right. That is a small sample, so expect some w
 | `PlayerAttack.cpp` | 13 | 2 |  |  | 13 |
 | `BasicPhysics.cpp` | 4 | 2 |  | 1 |  |
 | `AngularPhysics.cpp` | 5 | 1 |  |  | 1 |
-| `PlayerProxy.cpp` |  |  | 4 |  | 6 |
 | `FloatingPhysics.cpp` |  | 3 |  |  |  |
 | `PlayerParms.cpp` | 17 | 1 |  |  | 5 |
 
@@ -228,16 +227,14 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 ### Drawing
 
-39 of 60 files are finished.
+44 of 60 files are finished.
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `Portal.cpp` | 11 | 19 | 2 |  | 39 |
+| `Portal.cpp` | 11 | 19 | 1 |  | 40 |
 | `render_stage.cpp` | 2 | 1 |  |  |  |
 | `DynamicMeshBase.cpp` | 21 | 10 | 2 |  | 14 |
 | `ShimmerEffectPS2.cpp` |  |  | 5 |  | 1 |
-| `WaterMeshBaseResource.cpp` |  |  | 13 |  | 10 |
-| `WaterMeshResource.cpp` |  |  | 8 |  | 9 |
 | `static_mesh_resource.cpp` | 7 | 2 |  |  | 22 |
 | `AlphaManager.cpp` |  | 5 |  |  | 6 |
 | `MaterialManager.cpp` | 13 | 2 |  |  | 55 |
@@ -246,21 +243,18 @@ read a second time, and all were right. That is a small sample, so expect some w
 | `RenderOptimizer.cpp` |  | 2 |  |  | 7 |
 | `ShimmerEffect.cpp` |  |  | 2 |  | 1 |
 | `Layer2.cpp` | 7 | 2 |  |  | 35 |
-| `SkyBackdrops.cpp` | 5 |  | 8 |  |  |
 | `StaticMeshBase.cpp` |  |  | 2 |  | 1 |
 | `portal_renderer.cpp` | 3 | 1 |  |  | 10 |
-| `ScreenSlash.cpp` |  |  | 2 |  | 4 |
 | `Mesh.cpp` | 4 |  | 1 |  | 61 |
 | `Materials.cpp` |  |  | 1 |  | 5 |
-| `MeshLoader.cpp` |  |  | 1 |  | 4 |
 
 ### Levels, objects and machines
 
-39 of 68 files are finished.
+41 of 68 files are finished.
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `Actor.cpp` | 166 | 95 | 12 |  | 97 |
+| `Actor.cpp` | 169 | 95 | 9 |  | 97 |
 | `MachineConnection.cpp` | 5 | 13 | 2 |  | 1 |
 | `Level.cpp` | 62 | 25 | 3 |  | 82 |
 | `Region.cpp` | 21 | 6 |  |  | 6 |
@@ -274,9 +268,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 | `BasePath.cpp` | 15 | 1 | 1 |  | 8 |
 | `PlatformBehaviour.cpp` | 7 | 6 |  |  | 2 |
 | `PathFollower.cpp` | 23 | 2 | 1 |  | 14 |
-| `GameHUD.cpp` | 5 |  | 7 |  | 7 |
 | `Prop.cpp` |  | 2 |  |  | 11 |
-| `WaterActor.cpp` |  |  | 5 |  | 2 |
 | `LevelFragments.cpp` | 3 | 7 |  |  | 9 |
 | `engine_level_runtime_tail.cpp` |  | 3 |  |  | 56 |
 | `LevelEntryTasks.cpp` |  |  | 5 |  | 2 |

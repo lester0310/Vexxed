@@ -448,7 +448,7 @@ generated	292	x_std::vector<s,Q25x_std12allocator<s>>::reserve	reserve__Q25x_std
 generated	156	x_std::vector<s,Q25x_std12allocator<s>>::~vector	__dt__Q25x_std32vector<s,Q25x_std12allocator<s>>Fv	
 # MeshLoader.cpp
 replaced	556	CMeshLoader::LoadResource	LoadResource__11CMeshLoaderFP3IffiScPUi	src/files/model.cpp, src/files/character.cpp
-missing	48	CMeshLoader::CreateWater	CreateWater__11CMeshLoaderFv	surface of water in waves (actor `Water`); not in the port; not known if a level uses it
+replaced	48	CMeshLoader::CreateWater	CreateWater__11CMeshLoaderFv	src/game/water_surface.cpp makes a usual model of it
 replaced	64	CMeshLoader::Unload	Unload__11CMeshLoaderFP5CMesh	src/files/model.cpp, src/files/character.cpp
 replaced	136	CMeshLoader::CreateFromResource	CreateFromResource__11CMeshLoaderFP13CMeshResource	src/files/model.cpp, src/files/character.cpp
 replaced	540	LoadViewMatrix	LoadViewMatrix__FRC7matrix4i	src/files/model.cpp, src/files/character.cpp
@@ -481,7 +481,7 @@ partly	236	CPortal::Setup	Setup__7CPortalFv	src/game/portals.cpp; no height limi
 replaced	384	CPortal::PrePreRender	PrePreRender__7CPortalFR7CCameraUc	src/video/rift.cpp, src/main.cpp
 replaced	384	CPortal::PreRender	PreRender__7CPortalFR7CCameraUc	src/video/rift.cpp, src/main.cpp
 partly	264	CPortal::Render	Render__7CPortalFR7CCameraUc	src/video/rift.cpp; missing: mirrors, rifts inside a level, particles and shadows of the other level
-missing	296	BuildMirrorMatrix	BuildMirrorMatrix__FR7matrix4RC7vector3RC7vector3	mirrors (`Mirror`); not known if a level uses one
+unneeded	296	BuildMirrorMatrix	BuildMirrorMatrix__FR7matrix4RC7vector3RC7vector3	no file of the game has the property `Mirror` (all text files of all archives searched)
 ported	328	CPortal::ShouldRenderFrom	ShouldRenderFrom__7CPortalCFRC7CCamera	src/game/portals.cpp
 partly	7188	CPortal::Render	Render__7CPortalFR7CCamera	src/video/rift.cpp; missing: mirrors, rifts inside a level, particles and shadows of the other level
 ported	2720	CPortal::BuildThroughMatrices	BuildThroughMatrices__7CPortalFv	src/game/portals.cpp
@@ -745,12 +745,12 @@ ported	204	CScreenFlash::CScreenFlash	__ct__12CScreenFlashFffffffffPC7CCamera	sr
 generated	48	CScreenFlash::~CScreenFlash	__dt__12CScreenFlashFv	
 ported	164	CScreenFlash::Initialize	Initialize__12CScreenFlashFffffffff	src/game/screen_flash.cpp
 # ScreenSlash.cpp
-missing	56	CScreenSlash::Setup	Setup__12CScreenSlashFv	actor `Screen slash`, drawn after all others; port has no late order; not known if a level uses it
+unneeded	56	CScreenSlash::Setup	Setup__12CScreenSlashFv	no file of the game uses it (all text files of all archives searched)
 small	32	CScreenSlash::Update	Update__12CScreenSlashFf	
 small	32	CScreenSlash::Render	Render__12CScreenSlashFv	
 small	32	CScreenSlash::RenderMatrix	RenderMatrix__12CScreenSlashCFR7matrix4	
 generated	48	CScreenSlash::~CScreenSlash	__dt__12CScreenSlashFv	
-missing	92	CScreenSlash::Make	Make__12CScreenSlashFPCcPCcPCc	actor `Screen slash`, drawn after all others; port has no late order; not known if a level uses it
+unneeded	92	CScreenSlash::Make	Make__12CScreenSlashFPCcPCcPCc	no file of the game uses it (all text files of all archives searched)
 # SetZLimits.cpp
 small	8	CMemoryHierarchy::SetFrame	SetFrame__16CMemoryHierarchyFUi	
 # ShadowLight.cpp
@@ -784,19 +784,19 @@ missing	128	CShimmerEffectPS2::CShimmerEffectPS2	__ct__17CShimmerEffectPS2FP6CLe
 generated	136	CShimmerEffectPS2::~CShimmerEffectPS2	__dt__17CShimmerEffectPS2Fv	
 missing	44	CShimmerEffectPS2::PreRender	PreRender__17CShimmerEffectPS2Fv	hot air: particles with `postEffect` (17) bend the picture behind them; port draws usual particles
 # SkyBackdrops.cpp
-missing	68	CAsteroidBelt::CAsteroidBelt	__ct__13CAsteroidBeltFPCcPCcPCc	src/files/level.cpp does not know this kind of sky part; not in the list of sky.md, use not checked
-missing	36	CAsteroidBelt::Initialize	Initialize__13CAsteroidBeltFv	src/files/level.cpp does not know this kind of sky part; not in the list of sky.md, use not checked
-missing	68	CCentralIsland::CCentralIsland	__ct__14CCentralIslandFPCcPCcPCc	src/files/level.cpp does not know this kind of sky part; not in the list of sky.md, use not checked
-missing	36	CCentralIsland::Initialize	Initialize__14CCentralIslandFv	src/files/level.cpp does not know this kind of sky part; not in the list of sky.md, use not checked
+unneeded	68	CAsteroidBelt::CAsteroidBelt	__ct__13CAsteroidBeltFPCcPCcPCc	no file of the game uses it (all text files of all archives searched)
+unneeded	36	CAsteroidBelt::Initialize	Initialize__13CAsteroidBeltFv	no file of the game uses it (all text files of all archives searched)
+unneeded	68	CCentralIsland::CCentralIsland	__ct__14CCentralIslandFPCcPCcPCc	no file of the game uses it (all text files of all archives searched)
+unneeded	36	CCentralIsland::Initialize	Initialize__14CCentralIslandFv	no file of the game uses it (all text files of all archives searched)
 ported	68	CClouds::CClouds	__ct__7CCloudsFPCcPCcPCc	src/game/sky.cpp
 ported	36	CClouds::Initialize	Initialize__7CCloudsFv	src/game/sky.cpp
 ported	60	CInitialPositionBackDrop::CInitialPositionBackDrop	__ct__24CInitialPositionBackDropFPCcPCcPCc	src/game/sky.cpp
 ported	68	CInitialPositionBackDrop::Setup	Setup__24CInitialPositionBackDropFv	src/game/sky.cpp
 ported	144	UpdatePosition	UpdatePosition	src/game/sky.cpp
-missing	68	CMeteor::CMeteor	__ct__7CMeteorFPCcPCcPCc	src/files/level.cpp does not know this kind of sky part; not in the list of sky.md, use not checked
-missing	36	CMeteor::Initialize	Initialize__7CMeteorFv	src/files/level.cpp does not know this kind of sky part; not in the list of sky.md, use not checked
-missing	68	COuterIsland::COuterIsland	__ct__12COuterIslandFPCcPCcPCc	src/files/level.cpp does not know this kind of sky part; not in the list of sky.md, use not checked
-missing	36	COuterIsland::Initialize	Initialize__12COuterIslandFv	src/files/level.cpp does not know this kind of sky part; not in the list of sky.md, use not checked
+unneeded	68	CMeteor::CMeteor	__ct__7CMeteorFPCcPCcPCc	no file of the game uses it (all text files of all archives searched)
+unneeded	36	CMeteor::Initialize	Initialize__7CMeteorFv	no file of the game uses it (all text files of all archives searched)
+unneeded	68	COuterIsland::COuterIsland	__ct__12COuterIslandFPCcPCcPCc	no file of the game uses it (all text files of all archives searched)
+unneeded	36	COuterIsland::Initialize	Initialize__12COuterIslandFv	no file of the game uses it (all text files of all archives searched)
 # SkyColorSphere.cpp
 ported	168	CSkyColorSphere::Setup	CSkyColorSphere::Setup	src/game/sky.cpp
 ported	552	CSkyColorSphere::Update	Update__15CSkyColorSphereFf	src/game/sky.cpp
@@ -917,47 +917,47 @@ small	32	CWaterWarpFullscreenEffectPS2::PreRender	PreRender__29CWaterWarpFullscr
 ported	40	CWaterWarpFullscreenEffectPS2::PostRender	PostRender__29CWaterWarpFullscreenEffectPS2Fv	src/video/picture_effects.cpp
 small	4	CWaterWarpFullscreenEffectPS2::Clear	Clear__29CWaterWarpFullscreenEffectPS2Fv	
 # WaterMeshBaseResource.cpp
-missing	868	CWaterMeshBaseResource::UpdateWaterPosition	UpdateWaterPosition__22CWaterMeshBaseResourceFf	surface of water in waves (actor `Water`); not in the port; not known if a level uses it
-missing	400	CWaterMeshBaseResource::IsRealVertex	CWaterMeshBaseResource::IsRealVertex	surface of water in waves (actor `Water`); not in the port; not known if a level uses it
-missing	540	CWaterMeshBaseResource::IsRealVertex	IsRealVertex__22CWaterMeshBaseResourceCFPCsiii	surface of water in waves (actor `Water`); not in the port; not known if a level uses it
-missing	1620	CWaterMeshBaseResource::CreateWaterSurfaces	CreateWaterSurfaces__22CWaterMeshBaseResourceFRC6CLevelRC7matrix4if	surface of water in waves (actor `Water`); not in the port; not known if a level uses it
+ported	868	CWaterMeshBaseResource::UpdateWaterPosition	UpdateWaterPosition__22CWaterMeshBaseResourceFf	src/game/water_surface.cpp
+replaced	400	CWaterMeshBaseResource::IsRealVertex	CWaterMeshBaseResource::IsRealVertex	src/game/water_surface.cpp makes a usual model of it
+replaced	540	CWaterMeshBaseResource::IsRealVertex	IsRealVertex__22CWaterMeshBaseResourceCFPCsiii	src/game/water_surface.cpp makes a usual model of it
+ported	1620	CWaterMeshBaseResource::CreateWaterSurfaces	CreateWaterSurfaces__22CWaterMeshBaseResourceFRC6CLevelRC7matrix4if	src/game/water_surface.cpp
 generated	652	CWaterMeshBaseResource::Render	Render__22CWaterMeshBaseResourceFPC7matrix4fPCQ25x_std56vector<P10CAnimTimer,Q25x_std24allocator<P10CAnimTimer>>	
-missing	68	CWaterMeshBase::CWaterMeshBase	__ct__14CWaterMeshBaseFv	surface of water in waves (actor `Water`); not in the port; not known if a level uses it
+replaced	68	CWaterMeshBase::CWaterMeshBase	__ct__14CWaterMeshBaseFv	src/game/water_surface.cpp makes a usual model of it
 generated	148	CWaterMeshBase::~CWaterMeshBase	__dt__14CWaterMeshBaseFv	
-missing	228	CWaterMeshBase::SetProperties	SetProperties__14CWaterMeshBaseFPC6CActorii	surface of water in waves (actor `Water`); not in the port; not known if a level uses it
-missing	68	CWaterMeshBase::Render	Render__14CWaterMeshBaseFPC7matrix4f	surface of water in waves (actor `Water`); not in the port; not known if a level uses it
-missing	64	CWaterMeshBase::Update	Update__14CWaterMeshBaseFfPfPf	surface of water in waves (actor `Water`); not in the port; not known if a level uses it
+ported	228	CWaterMeshBase::SetProperties	SetProperties__14CWaterMeshBaseFPC6CActorii	src/game/water_surface.cpp
+replaced	68	CWaterMeshBase::Render	Render__14CWaterMeshBaseFPC7matrix4f	src/game/water_surface.cpp makes a usual model of it
+ported	64	CWaterMeshBase::Update	Update__14CWaterMeshBaseFfPfPf	src/game/water_surface.cpp
 small	20	CWaterMeshBase::SetMaterial	SetMaterial__14CWaterMeshBaseFi	
 small	28	CWaterMeshBase::GetMaterial	GetMaterial__14CWaterMeshBaseCFi	
 small	24	CWaterMeshBase::GetMaterialCount	GetMaterialCount__14CWaterMeshBaseCFv	
 unneeded	76	CWaterMeshBase::CollideVertex	CollideVertex__14CWaterMeshBaseCFRQ212Intersection8CContactRC7vector3RC7vector3f	nothing in the game calls it
 unneeded	56	CWaterMeshBase::SnapPointToSurface	SnapPointToSurface__14CWaterMeshBaseCFR7vector3	nothing in the game calls it
 unneeded	56	CWaterMeshBase::PerturbSurface	PerturbSurface__14CWaterMeshBaseFRC7vector3f	does nothing on the GameCube
-missing	112	CWaterMeshBaseResource::CWaterMeshBaseResource	__ct__22CWaterMeshBaseResourceFP3IffP14CWaterMeshBase	surface of water in waves (actor `Water`); not in the port; not known if a level uses it
-missing	112	CWaterMeshBaseResource::CWaterMeshBaseResource	__ct__22CWaterMeshBaseResourceFP14CWaterMeshBase	surface of water in waves (actor `Water`); not in the port; not known if a level uses it
+replaced	112	CWaterMeshBaseResource::CWaterMeshBaseResource	__ct__22CWaterMeshBaseResourceFP3IffP14CWaterMeshBase	src/game/water_surface.cpp makes a usual model of it
+replaced	112	CWaterMeshBaseResource::CWaterMeshBaseResource	__ct__22CWaterMeshBaseResourceFP14CWaterMeshBase	src/game/water_surface.cpp makes a usual model of it
 generated	76	CWaterMeshBaseResource::~CWaterMeshBaseResource	__dt__22CWaterMeshBaseResourceFv	
-missing	152	CWaterMeshBaseResource::SetProperties	SetProperties__22CWaterMeshBaseResourceFfffii	surface of water in waves (actor `Water`); not in the port; not known if a level uses it
-missing	84	CWaterMeshBaseResource::Destroy	Destroy__22CWaterMeshBaseResourceFv	surface of water in waves (actor `Water`); not in the port; not known if a level uses it
+ported	152	CWaterMeshBaseResource::SetProperties	SetProperties__22CWaterMeshBaseResourceFfffii	src/game/water_surface.cpp
+replaced	84	CWaterMeshBaseResource::Destroy	Destroy__22CWaterMeshBaseResourceFv	src/game/water_surface.cpp makes a usual model of it
 small	20	CWaterMeshBaseResource::Initialize	Initialize__22CWaterMeshBaseResourceFv	
-missing	52	CWaterMeshBaseResource::Update	Update__22CWaterMeshBaseResourceFf	surface of water in waves (actor `Water`); not in the port; not known if a level uses it
+ported	52	CWaterMeshBaseResource::Update	Update__22CWaterMeshBaseResourceFf	src/game/water_surface.cpp
 # WaterMeshResource.cpp
-missing	360	CWaterMeshResource::CreatePlatformWaterSurfaces	CreatePlatformWaterSurfaces__18CWaterMeshResourceFPCs	surface of water in waves (actor `Water`); not in the port; not known if a level uses it
+ported	360	CWaterMeshResource::CreatePlatformWaterSurfaces	CreatePlatformWaterSurfaces__18CWaterMeshResourceFPCs	src/game/water_surface.cpp
 unneeded	956	CWaterMeshResource::CollideVertex	CollideVertex__18CWaterMeshResourceCFRiRQ212Intersection8CContactRC7vector3RC7vector3f	nothing in the game calls it
 unneeded	428	CWaterMeshResource::SnapPointToSurface	SnapPointToSurface__18CWaterMeshResourceCFR7vector3	nothing in the game calls it
-missing	832	RenderWaterSurface	RenderWaterSurface__FPv	surface of water in waves (actor `Water`); not in the port; not known if a level uses it
+replaced	832	RenderWaterSurface	RenderWaterSurface__FPv	src/game/water_surface.cpp makes a usual model of it
 generated	668	CWaterMeshResource::Render	Render__18CWaterMeshResourceFPC7matrix4fPCQ25x_std56vector<P10CAnimTimer,Q25x_std24allocator<P10CAnimTimer>>	
-missing	96	CWaterMesh::CWaterMesh	__ct__10CWaterMeshFv	surface of water in waves (actor `Water`); not in the port; not known if a level uses it
+replaced	96	CWaterMesh::CWaterMesh	__ct__10CWaterMeshFv	src/game/water_surface.cpp makes a usual model of it
 generated	48	CWaterMesh::~CWaterMesh	__dt__10CWaterMeshFv	
-missing	88	CWaterMesh::Load	Load__10CWaterMeshFP3IffSc	surface of water in waves (actor `Water`); not in the port; not known if a level uses it
-missing	104	CWaterMeshResource::CWaterMeshResource	__ct__18CWaterMeshResourceFP3IffP10CWaterMeshSc	surface of water in waves (actor `Water`); not in the port; not known if a level uses it
-missing	80	CWaterMeshResource::CWaterMeshResource	__ct__18CWaterMeshResourceFP10CWaterMesh	surface of water in waves (actor `Water`); not in the port; not known if a level uses it
+replaced	88	CWaterMesh::Load	Load__10CWaterMeshFP3IffSc	src/game/water_surface.cpp makes a usual model of it
+replaced	104	CWaterMeshResource::CWaterMeshResource	__ct__18CWaterMeshResourceFP3IffP10CWaterMeshSc	src/game/water_surface.cpp makes a usual model of it
+replaced	80	CWaterMeshResource::CWaterMeshResource	__ct__18CWaterMeshResourceFP10CWaterMesh	src/game/water_surface.cpp makes a usual model of it
 generated	92	CWaterMeshResource::~CWaterMeshResource	__dt__18CWaterMeshResourceFv	
 small	32	CWaterMeshResource::Destroy	Destroy__18CWaterMeshResourceFv	
 small	4	CWaterMeshResource::Load	Load__18CWaterMeshResourceFP3IffSc	
-missing	100	CWaterMeshResource::UpdatePlatformWaterSurfaces	UpdatePlatformWaterSurfaces__18CWaterMeshResourceFPC7vector4	surface of water in waves (actor `Water`); not in the port; not known if a level uses it
+ported	100	CWaterMeshResource::UpdatePlatformWaterSurfaces	UpdatePlatformWaterSurfaces__18CWaterMeshResourceFPC7vector4	src/game/water_surface.cpp
 small	4	CWaterMeshResource::PerturbSurface	PerturbSurface__18CWaterMeshResourceFRC7vector3f	
 small	8	CWaterMeshResource::GetDeferredRender	GetDeferredRender__18CWaterMeshResourceFv	
-missing	132	CWaterMesh::Render	Render__10CWaterMeshFPC7matrix4f	surface of water in waves (actor `Water`); not in the port; not known if a level uses it
+replaced	132	CWaterMesh::Render	Render__10CWaterMeshFPC7matrix4f	src/game/water_surface.cpp makes a usual model of it
 # WaterWarpFullscreenEffect.cpp
 ported	792	CWaterWarpFullscreenEffect::CWaterWarpFullscreenEffect	__ct__26CWaterWarpFullscreenEffectFv	src/game/water_warp.cpp
 ported	520	CWaterWarpFullscreenEffect::PreRender	PreRender__26CWaterWarpFullscreenEffectFv	src/game/water_warp.cpp
