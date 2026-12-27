@@ -55,13 +55,16 @@ jobs:
         run: |
           set -o pipefail
           cmake --build --preset release 2>&1 | tee build.log
-      - run: ctest --test-dir build/release --output-on-failure
+      - name: Test
+        shell: bash
+        run: ctest --test-dir build/release --output-on-failure 2>&1 | tee test.log
       - name: Show the errors on the summary page
         if: failure()
         shell: bash
         run: |
-          [ -f build.log ] || exit 0
-          grep -E 'error( [A-Z]+[0-9]+)?:|undefined (reference|symbol)' build.log | head -10 | while IFS= read -r line; do echo "::error::$line"; done
+          touch build.log test.log
+          { grep -E 'error( [A-Z]+[0-9]+)?:|undefined (reference|symbol)' build.log || true; grep -E '_test\.cpp[:(][0-9]+|\*\*\*' test.log || true; } |
+            head -10 | while IFS= read -r line; do echo "::error::$line"; done
 
   # The parts of the original game's code that work already: docs/notes/game-code-trial.md
   game-code:
@@ -99,10 +102,13 @@ jobs:
         run: |
           set -o pipefail
           cmake --build build/game-code --target collision_test movement_test 2>&1 | tee build.log
-      - run: ctest --test-dir build/game-code --output-on-failure -R "collision|movement"
+      - name: Test
+        shell: bash
+        run: ctest --test-dir build/game-code --output-on-failure -R "collision|movement" 2>&1 | tee test.log
       - name: Show the errors on the summary page
         if: failure()
         shell: bash
         run: |
-          [ -f build.log ] || exit 0
-          grep -E 'error( [A-Z]+[0-9]+)?:|undefined (reference|symbol)' build.log | head -10 | while IFS= read -r line; do echo "::error::$line"; done
+          touch build.log test.log
+          { grep -E 'error( [A-Z]+[0-9]+)?:|undefined (reference|symbol)' build.log || true; grep -E '_test\.cpp[:(][0-9]+|\*\*\*' test.log || true; } |
+            head -10 | while IFS= read -r line; do echo "::error::$line"; done

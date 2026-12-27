@@ -183,6 +183,7 @@ static void TestSnowball() {
   ball.type = type;
   ball.isSpare = true;
   scene.links = std::make_unique<LevelLinks>(scene.level);
+  scene.generators = std::make_unique<Generators>(scene.level); // the objects have moved in memory
   scene.output.floor = 0;
   scene.Run(0.1f);
   const std::size_t object = scene.links->Spawn(kPuggle, {0, 5, 0}, scene.output, {3, 0, 0});
