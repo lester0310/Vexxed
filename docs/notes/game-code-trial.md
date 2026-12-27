@@ -35,7 +35,7 @@ leaves that out. The names of files below are those of the trial.
 
 ## The rest of the code
 
-`python3 tools/check_game_code.py` counts what compiles for this computer. With the finished source it is 199 of 584 files (34%). That is fewer than in
+`python3 tools/check_game_code.py` counts what compiles for this computer. With the finished source it is 198 of 584 files (34%). That is fewer than in
 the trial because the files are whole now, and one place that does not fit stops a large file; 244 of them only need `operator new` with the size type of
 the computer. The figures of the trial:
 

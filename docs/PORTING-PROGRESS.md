@@ -5,7 +5,7 @@
 This file follows the code of the original game, part by part: does the port have its own version, and what is still missing? The
 [dashboard](dashboard.html) shows the milestones; this is the detailed list behind the task "Write the other parts of the game".
 
-**The base is the finished decompilation**, Vexx Decompiled `e5cb52b0` of 2026-12-26: all 10,713 functions are the same as in the GameCube game. What it
+**The base is the finished decompilation**, Vexx Decompiled `690cd911` of 2026-12-26: all 10,716 functions are the same as in the GameCube game. What it
 leaves out belongs to the start of the console and to debuggers, and a port needs neither. So whatever is missing below can be read in the source.
 
 Checked on 2026-12-26 by reading both projects and the links of the levels, against `dbb92e8f`; the marks were brought up to date with Vexxed `4526836`. The 33
