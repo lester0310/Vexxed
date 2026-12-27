@@ -431,7 +431,7 @@ partly	3100	CLinkEventToChangeLevel::Apply	Apply__23CLinkEventToChangeLevelCFP6C
 ported	292	CActorGroupLinkEvent::Apply	Apply__20CActorGroupLinkEventCFP6CActorP6CActorP6CActor	level_links.cpp ChangeGroup; groups that are named fragments are used by no file: all 27 events (menus) have a number
 partly	1008	CLinkEventToChangeController::Apply	Apply__28CLinkEventToChangeControllerCFP6CActorP6CActorP6CActor	level_menus.cpp: one player; TAct 6 and 8 do nothing (5 uses each, only in the menus for a new and a loaded game)
 ported	1360	CFocusLinkEvent::Apply	Apply__15CFocusLinkEventCFP6CActorP6CActorP6CActor	src/game/level_menus.cpp
-partly	316	CLinkEventToMove::Apply	Apply__16CLinkEventToMoveCFP6CActorP6CActorP6CActor	level_machines.cpp: the owner of an object (4, 5) is not found; 12 uses, such as OpenDoor_box in raining_level
+ported	316	CLinkEventToMove::Apply	Apply__16CLinkEventToMoveCFP6CActorP6CActorP6CActor	level_machines.cpp StartMotion
 partly	1636	CVelocityLinkEvent::Apply	Apply__18CVelocityLinkEventCFP6CActorP6CActorP6CActor	creature_things.cpp Throw: only what a creature holds flies to Vexx; the event is missing (2 uses: Jelly_Spoon, Cylinder in igloo_inside)
 unneeded	276	CLinkEventToChangeFog::Apply	Apply__21CLinkEventToChangeFogCFP6CActorP6CActorP6CActor	no level uses it (docs/notes/links.md)
 ported	372	CLinkEventToProcessSound::Apply	Apply__24CLinkEventToProcessSoundCFP6CActorP6CActorP6CActor	game/level_links.cpp Happen; audio/mixer.cpp SetLevelVolume; main.cpp SetVolumes for the options

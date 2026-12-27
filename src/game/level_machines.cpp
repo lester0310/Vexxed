@@ -436,10 +436,12 @@ Vector LevelLinks::PositionOf(std::size_t object) const { return object == m_vex
 // CLinkEventToMove::Apply and CLinkEventToTurn::Apply
 void LevelLinks::StartMotion(std::size_t self, const LinkEvent& event, std::size_t source, std::size_t target) {
   const LinkParameters& parameters = event.parameters;
-  const auto find = [&](int who) { return who == 1 ? source : who == 2 ? target : who == 3 ? self : who == 6 ? m_vexx.object : kNone; };
+  const auto find = [&](int who) { // SelectActor
+    const auto fingerOf = [&](std::size_t object) { return object == kNone ? kNone : m_objects[object].finger; };
+    return who == 1 ? source : who == 2 ? target : who == 3 ? self : who == 4 ? fingerOf(source) : who == 5 ? fingerOf(target) : who == 6 ? m_vexx.object : kNone;
+  };
   const std::size_t object = find(parameters.Integer("m") + 1);
   const int kind = parameters.Integer("k");
-  // TODO: the owners of objects
   if (object == kNone || m_objects[object].state.isRemoved || kind < 0 || kind > 3)
     return;
   Motion motion;

@@ -330,7 +330,23 @@ static void TestMotions() {
   CHECK(scene.links->CountActive() == 0);
 }
 
+// Something goes to where it points, or lets the other come.
+static void TestMoveToFinger() {
+  const auto run = [](int mover, int to) {
+    auto scene = std::make_unique<Scene>();
+    const auto later = LinkOf(Cause("Name", {Words("name", "go")}), {Event("Move", {Value("m", mover), Value("d", to), Value("k", 0), Value("x", 1)})});
+    scene->Add({0, 0, 0}, {AtStart({Event("Finger", {Value("targetid", 2), Value("k", 0)}), Event("Name.", {Words("name", "go"), Value("ed", 0.5)})}), later});
+    scene->Add({7, 1, 0}, {});
+    scene->Step(60);
+    return scene;
+  };
+  const auto goes = run(1, 5), calls = run(4, 2);
+  CHECK(Near(goes->Get(1).position, {8, 1, 0}) && Near(goes->Get(2).position, {7, 1, 0}));
+  CHECK(Near(calls->Get(1).position, {0, 0, 0}) && Near(calls->Get(2).position, {1, 0, 0}));
+}
+
 int main() {
+  TestMoveToFinger();
   TestPath();
   TestReading();
   TestFollower();
