@@ -1,13 +1,14 @@
 cmake_minimum_required(VERSION 3.25)
 project(vexxed VERSION 0.1.0 LANGUAGES C CXX)
 
-if (NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/extern/aurora/CMakeLists.txt")
+set(VEXXED_AURORA_DIR "${CMAKE_CURRENT_SOURCE_DIR}/extern/aurora" CACHE PATH "Folder of Aurora")
+if (NOT EXISTS "${VEXXED_AURORA_DIR}/CMakeLists.txt")
   message(FATAL_ERROR "Aurora is missing. Run: git submodule update --init --recursive")
 endif ()
 
 # Aurora: GameCube SDK replacement (graphics, window, input, disc, saves)
 set(AURORA_ENABLE_TESTS OFF CACHE BOOL "Enable tests" FORCE)
-add_subdirectory(extern/aurora EXCLUDE_FROM_ALL)
+add_subdirectory("${VEXXED_AURORA_DIR}" extern/aurora EXCLUDE_FROM_ALL)
 
 # Aurora's core uses these two parts but does not declare it, so programs that use only
 # the core or the disc code would not link
@@ -101,14 +102,18 @@ else ()
 endif ()
 set(setup_art "${CMAKE_CURRENT_BINARY_DIR}/installer_art.cpp")
 add_custom_command(OUTPUT "${setup_art}"
-  COMMAND "${CMAKE_COMMAND}" "-Doutput=${setup_art}" "-Dicon=${app_icon}" -P "${CMAKE_CURRENT_SOURCE_DIR}/src/installer/embed.cmake"
-  DEPENDS src/installer/embed.cmake src/installer/gate.png src/installer/controls.png "${app_icon}" VERBATIM)
+  COMMAND "${CMAKE_COMMAND}" "-Doutput=${setup_art}" -P "${CMAKE_CURRENT_SOURCE_DIR}/src/installer/embed.cmake"
+  DEPENDS src/installer/embed.cmake src/installer/gate.png src/installer/controls.png VERBATIM)
+set(icon_art "${CMAKE_CURRENT_BINARY_DIR}/icon_art.cpp")
+add_custom_command(OUTPUT "${icon_art}"
+  COMMAND "${CMAKE_COMMAND}" "-Doutput=${icon_art}" "-Dicon=${app_icon}" -P "${CMAKE_CURRENT_SOURCE_DIR}/src/installer/embed.cmake"
+  DEPENDS src/installer/embed.cmake "${app_icon}" VERBATIM)
 
 # Scene layer: running one level and rendering it
 add_library(vexxed_scene STATIC
   src/scene/assets.cpp src/scene/characters.cpp src/scene/creature_behavior.cpp src/scene/creature_looks.cpp src/scene/creature_things_part.cpp src/scene/draw_scene.cpp src/scene/level_loader.cpp src/scene/reactions_part.cpp src/scene/sky_part.cpp src/scene/small_game_part.cpp src/scene/stage_part.cpp src/scene/vexx_effects.cpp src/scene/vexx_looks.cpp src/scene/vexx_part.cpp src/scene/water_part.cpp
   src/audio/sound_output.cpp src/input/camera_input.cpp src/menu/graphics_screen.cpp src/menu/hud.cpp src/menu/loading_screen.cpp src/menu/menu_screen.cpp src/menu/menus.cpp src/menu/stage.cpp src/movies/movie_screen.cpp src/video/app_icon.cpp src/video/camera.cpp src/video/character.cpp src/video/creature_things.cpp src/video/fog.cpp src/video/lights.cpp src/video/level_reactions.cpp src/video/material.cpp src/video/model.cpp src/video/shadow.cpp
-  src/video/particle_effects.cpp src/video/picture.cpp src/video/picture_effects.cpp src/video/hit_looks.cpp src/video/live_picture.cpp src/video/rift.cpp src/video/screenshot.cpp src/video/text.cpp)
+  src/video/particle_effects.cpp src/video/picture.cpp src/video/picture_effects.cpp src/video/hit_looks.cpp src/video/live_picture.cpp src/video/rift.cpp src/video/screenshot.cpp src/video/text.cpp "${icon_art}")
 vexxed_target(vexxed_scene)
 target_link_libraries(vexxed_scene PUBLIC vexxed_disc aurora::core aurora::gx aurora::mtx aurora::pad aurora::vi)
 
@@ -130,10 +135,31 @@ elseif (APPLE)
   set_target_properties(vexxed PROPERTIES MACOSX_BUNDLE_ICON_FILE "vexxed.icns")
 endif ()
 
+# Disc queries and glTF export, independent of the window and renderer
+add_library(vexxed_tools STATIC src/tools/catalog.cpp src/tools/discovery.cpp src/tools/gltf.cpp src/tools/save_gltf.cpp)
+vexxed_target(vexxed_tools)
+target_link_libraries(vexxed_tools PUBLIC vexxed_archive)
+
 # Lists, checks and extracts the files of a disc image
-add_executable(vexxed-files src/tools/files_main.cpp src/tools/gltf.cpp src/tools/save_gltf.cpp)
+add_executable(vexxed-files src/tools/files_main.cpp)
 vexxed_target(vexxed-files)
-target_link_libraries(vexxed-files PRIVATE vexxed_disc)
+target_link_libraries(vexxed-files PRIVATE vexxed_disc vexxed_tools)
+
+# Offline model and level browser
+find_package(Threads REQUIRED)
+add_executable(vexxed-explorer
+  src/explorer/main.cpp src/explorer/window.cpp src/explorer/worker.cpp src/explorer/browser.cpp
+  src/explorer/orbit.cpp src/explorer/preview.cpp src/explorer/playback.cpp src/explorer/settings.cpp
+  src/explorer/viewport.cpp src/explorer/render.cpp src/explorer/style.cpp src/explorer/icons.cpp
+  src/explorer/results.cpp src/explorer/details.cpp)
+vexxed_target(vexxed-explorer)
+target_link_libraries(vexxed-explorer PRIVATE vexxed_tools vexxed_scene aurora::main imgui Threads::Threads)
+if (WIN32)
+  target_sources(vexxed-explorer PRIVATE assets/icons/vexxed.rc)
+  set_target_properties(vexxed-explorer PROPERTIES WIN32_EXECUTABLE ON) # no console window
+elseif (APPLE)
+  set_target_properties(vexxed-explorer PROPERTIES MACOSX_BUNDLE_ICON_FILE "vexxed.icns")
+endif ()
 
 # Compares the results and the speed of the original code and the port's version
 if (VEXXED_GAME_CODE)
@@ -143,15 +169,21 @@ if (VEXXED_GAME_CODE)
 endif ()
 
 enable_testing()
-foreach (test scene_helpers installer game_folder other_consoles hot_air performance transitions water_surface region_push sharp_words graphics_settings control_settings mods cheats countdowns rumble ring_game tile_game generators posture level_name hit_flash picture_effects platforms tree_archive texture film font game_text model character animation level flying_camera follow_camera collision movement powers claw_fire ground_blast poles water frame_times view_area sound particles formula particle_world trail expression face mixer sound_player level_music vexx_sounds links link_runner level_effects level_links machines level_sounds screen_flash sky level_fog level_lights shadows input_script camera_path material_steps creatures creature_kinds hud_items pickups saved_games settings messages camera_shots sensors level_menus hub widgets text_iterator movie_picture movie_file movie_player movies sound_queue gltf)
+foreach (test scene_helpers installer game_folder other_consoles hot_air performance transitions water_surface region_push sharp_words graphics_settings control_settings mods cheats countdowns rumble ring_game tile_game generators posture level_name hit_flash picture_effects platforms tree_archive texture film font game_text model character animation level flying_camera follow_camera collision movement powers claw_fire ground_blast poles water frame_times view_area sound particles formula particle_world trail expression face mixer sound_player level_music vexx_sounds links link_runner level_effects level_links machines level_sounds screen_flash sky level_fog level_lights shadows input_script camera_path material_steps creatures creature_kinds hud_items pickups saved_games settings messages camera_shots sensors level_menus hub widgets text_iterator movie_picture movie_file movie_player movies sound_queue)
   add_executable(${test}_test tests/${test}_test.cpp)
   vexxed_target(${test}_test)
   target_link_libraries(${test}_test PRIVATE vexxed_archive)
   add_test(NAME ${test} COMMAND ${test}_test)
 endforeach ()
-find_package(Threads REQUIRED)
 target_link_libraries(mixer_test PRIVATE Threads::Threads)
-target_sources(gltf_test PRIVATE src/tools/gltf.cpp)
+foreach (test gltf catalog save_gltf explorer)
+  add_executable(${test}_test tests/${test}_test.cpp)
+  vexxed_target(${test}_test)
+  target_link_libraries(${test}_test PRIVATE vexxed_tools)
+  add_test(NAME ${test} COMMAND ${test}_test)
+endforeach ()
+target_sources(explorer_test PRIVATE src/explorer/browser.cpp src/explorer/orbit.cpp src/explorer/preview.cpp src/explorer/playback.cpp src/explorer/settings.cpp src/explorer/worker.cpp)
+target_link_libraries(explorer_test PRIVATE vexxed_scene vexxed_disc Threads::Threads)
 target_link_libraries(movies_test PRIVATE vexxed_disc)
 target_link_libraries(game_folder_test PRIVATE vexxed_disc)
 target_link_libraries(installer_test PRIVATE vexxed_installer)
@@ -163,7 +195,7 @@ add_test(NAME options COMMAND options_test)
 
 # Windows: put Aurora's DLLs next to the programs
 if (WIN32)
-  set(programs vexxed vexxed-files installer_test options_test)
+  set(programs vexxed vexxed-files vexxed-explorer installer_test options_test)
   if (VEXXED_GAME_CODE)
     list(APPEND programs vexxed-compare)
   endif ()

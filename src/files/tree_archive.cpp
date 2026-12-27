@@ -169,6 +169,10 @@ std::optional<std::vector<std::uint8_t>> TreeArchive::Read(const Entry& entry) c
   return data;
 }
 
+bool TreeArchive::Peek(const Entry& entry, void* out, std::uint32_t size) const {
+  return !entry.IsPrivate() && size <= entry.length && (size == 0 || m_reader(entry.offset, out, size));
+}
+
 std::optional<TreeArchive> TreeArchive::OpenInner(const Entry& entry, std::string& error) const {
   return Open([reader = m_reader, start = entry.offset](std::uint32_t offset, void* out,
                                                         std::uint32_t size) { return reader(start + offset, out, size); },

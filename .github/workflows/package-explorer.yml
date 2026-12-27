@@ -1,0 +1,117 @@
+name: Package Vexxed Explorer
+
+on:
+  workflow_dispatch:
+  push:
+    # A test build without a release
+    branches: [tool/explorer]
+    tags:
+      - "explorer-v*"
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Package ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Windows, os: windows-2022 }
+          - { name: Linux, os: ubuntu-24.04 }
+          - { name: macOS, os: macos-26 }
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+      - name: Set up Visual Studio
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+      - name: Install Ninja (macOS)
+        if: runner.os == 'macOS'
+        run: brew install ninja
+      - name: Install packages (Linux)
+        if: runner.os == 'Linux'
+        run: >
+          sudo apt-get update && sudo apt-get install -y ninja-build libssl-dev
+          libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxss-dev libxtst-dev libxfixes-dev
+          libxkbcommon-dev libwayland-dev wayland-protocols libegl1-mesa-dev libgl1-mesa-dev
+          libasound2-dev libpulse-dev libudev-dev libdbus-1-dev
+      - name: Install appimagetool (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          curl -fsSL -o /tmp/appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x /tmp/appimagetool
+      - run: cmake --preset release
+      - run: cmake --build --preset release --target vexxed-explorer explorer_test catalog_test save_gltf_test gltf_test
+      - run: ctest --test-dir build/release -R "^(explorer|catalog|save_gltf|gltf)$" --output-on-failure
+      - name: Package (Linux)
+        if: runner.os == 'Linux'
+        run: python3 tools/package_explorer.py --build-dir build/release --out-dir build/packages --appimagetool /tmp/appimagetool
+      - name: Package (macOS / Windows)
+        if: runner.os != 'Linux'
+        run: python3 tools/package_explorer.py --build-dir build/release --out-dir build/packages
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vexxed-explorer-${{ matrix.name }}
+          path: build/packages/*
+      # Starts the packed program without a disc, and takes a picture of its first screen
+      - name: Start it (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y xvfb mesa-vulkan-drivers libvulkan1 imagemagick
+          mkdir -p build/started
+          export APPIMAGE_EXTRACT_AND_RUN=1
+          xvfb-run -a -s "-screen 0 1400x900x24" bash -c '
+            ./build/packages/*.AppImage & program=$!
+            sleep 20
+            import -window root build/started/Linux.png
+            kill -0 $program && kill $program'
+      - name: Start it (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force build/started | Out-Null
+          Expand-Archive (Get-Item build/packages/*.zip) build/unpacked
+          $program = Start-Process build/unpacked/Vexxed-Explorer/vexxed-explorer.exe -PassThru
+          Start-Sleep 20
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $area = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $picture = New-Object System.Drawing.Bitmap $area.Width, $area.Height
+          [System.Drawing.Graphics]::FromImage($picture).CopyFromScreen($area.Location, [System.Drawing.Point]::Empty, $area.Size)
+          $picture.Save("$PWD/build/started/Windows.png")
+          if ($program.HasExited) { throw "It ended with code $($program.ExitCode)" }
+          Stop-Process $program
+      - name: Start it (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p build/started build/unpacked
+          ditto -x -k build/packages/*.zip build/unpacked
+          "build/unpacked/Vexxed Explorer.app/Contents/MacOS/vexxed-explorer" & program=$!
+          sleep 20
+          screencapture -x build/started/macOS.png || true
+          kill -0 $program && kill $program
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: started-${{ matrix.name }}
+          path: build/started/*
+          if-no-files-found: ignore
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/explorer-v')
+    needs: package
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: vexxed-explorer-*
+          path: packages
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: packages/*

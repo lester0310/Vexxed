@@ -1,4 +1,5 @@
 #include "gltf.hpp"
+#include "triangles.hpp"
 
 #include "files/matrix.hpp"
 #include "files/tree_archive.hpp"
@@ -161,35 +162,7 @@ Vector TurnBy(const Turn& q, const Vector& v) {
   return v + side * q[3] + Cross(axis, side);
 }
 
-// The corners of the triangles in the commands for the graphics chip: numbers of a position, a normal and a texture coordinate; for
-// fixed models a position, a normal, a colour and two texture coordinates. The readers of the models have checked them.
 using Corner = std::array<std::uint16_t, 3>;
-template <typename Corner>
-std::vector<std::array<Corner, 3>> ReadTriangles(const Bytes& commands) {
-  std::vector<std::array<Corner, 3>> out;
-  for (std::size_t at = 0; at < commands.size();) {
-    const int command = commands[at] & 0xF8;
-    if (commands[at] == 0) {
-      ++at;
-      continue;
-    }
-    std::vector<Corner> corners(Big16(&commands[at + 1]));
-    at += 3;
-    for (Corner& corner : corners)
-      for (std::uint16_t& number : corner) {
-        number = Big16(&commands[at]);
-        at += 2;
-      }
-    const bool isStrip = command == 0x98;
-    for (std::size_t i = 0; i + 2 < corners.size(); i += isStrip ? 1 : 3) {
-      const std::size_t odd = isStrip ? i % 2 : 0;
-      const std::array<Corner, 3> triangle = {corners[i], corners[i + 1 + odd], corners[i + 2 - odd]};
-      if (triangle[0][0] != triangle[1][0] && triangle[1][0] != triangle[2][0] && triangle[0][0] != triangle[2][0])
-        out.push_back(triangle);
-    }
-  }
-  return out;
-}
 
 // The materials in a simple form: the picture, or what glows. Reflections and details have no counterpart.
 std::string MakeMaterial(const MaterialSet& set, std::size_t number, const std::vector<int>& textureOf, const std::string& name = "material",
@@ -305,13 +278,15 @@ Shape MakeShape(const Model& model) {
 
 } // namespace
 
-std::vector<std::uint8_t> MakeGltf(const GltfCharacter& input) {
+std::vector<std::uint8_t> MakeGltf(const GltfCharacter& input, const GltfProgress& progress) {
   const Character& character = input.character;
   File file;
 
   List images, textures, materials;
   std::vector<int> textureOf;
   for (std::size_t i = 0; i < character.textureNames.size(); ++i) {
+    if (progress && !progress("Encoding textures", i, character.textureNames.size()))
+      return {};
     textureOf.push_back(-1);
     if (i >= input.textures.size() || !input.textures[i])
       continue;
@@ -424,6 +399,8 @@ std::vector<std::uint8_t> MakeGltf(const GltfCharacter& input) {
   List animations;
   for (const GltfClip& clip : input.clips) {
     const Animation& animation = clip.animation;
+    if (progress && !progress("Encoding animations", animations.count, input.clips.size()))
+      return {};
     std::vector<float> times;
     for (std::size_t frame = 0; frame < animation.frames; ++frame)
       times.push_back(static_cast<float>(frame) / static_cast<float>(animation.framesPerSecond));
@@ -474,12 +451,15 @@ std::vector<std::uint8_t> MakeGltf(const GltfCharacter& input) {
   return Pack(json, file.data);
 }
 
-std::vector<std::uint8_t> MakeGltf(const std::string& name, const std::vector<GltfModel>& models, const std::vector<GltfPlace>& places) {
+std::vector<std::uint8_t> MakeGltf(const std::string& name, const std::vector<GltfModel>& models, const std::vector<GltfPlace>& places,
+                                   const GltfProgress& progress) {
   File file;
   List images, textures, materials, meshes;
   std::map<std::string, int> known; // numbers of the pictures by their names
   std::vector<int> meshOf;
   for (const GltfModel& input : models) {
+    if (progress && !progress("Encoding models", meshOf.size(), models.size()))
+      return {};
     const MaterialSet& set = input.model ? static_cast<const MaterialSet&>(*input.model) : *input.character;
     std::vector<int> textureOf;
     for (std::size_t i = 0; i < set.textureNames.size(); ++i) {

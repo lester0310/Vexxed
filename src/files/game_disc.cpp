@@ -176,9 +176,14 @@ std::string RegionOf(char letter) {
 std::string DescribePlayStation2(std::string_view settings) {
   std::string_view program = settings.substr(0, settings.find(';'));
   program.remove_prefix(std::min(program.find_last_of("\\:") + 1, program.size())); // npos + 1 is 0
+  while (!program.empty() && (program.back() == '\r' || program.back() == '\n' || program.back() == ' '))
+    program.remove_suffix(1);
+  if (program.empty())
+    return "PlayStation 2";
   const std::string region = program.starts_with("SLES") || program.starts_with("SCES")   ? "Europe"
                              : program.starts_with("SLUS") || program.starts_with("SCUS") ? "North America"
                              : program.starts_with("SLPM") || program.starts_with("SLPS") ? "Japan"
+                             : program.find("DEMO") != std::string_view::npos             ? "demo"
                                                                                           : "early version";
   return "PlayStation 2, " + region + " (" + std::string(program) + ")";
 }
@@ -192,6 +197,25 @@ std::unique_ptr<GameDisc> GameDisc::Open(const std::string& path, std::string& e
   std::vector<std::string> names = {kArchive};
   if (std::filesystem::is_directory(place, problem)) {
     disc->m_folder = place;
+    if (auto a0 = disc->Find("supertree0.tre"), a1 = disc->Find("supertree1.tre"), a2 = disc->Find("supertree2.tre");
+        a0 && a1 && a2) {
+      disc->m_console = Console::Xbox;
+      disc->m_description = "Xbox, from a folder";
+      disc->m_archives = {std::move(a0), std::move(a1), std::move(a2)};
+      return disc;
+    }
+    if (auto ps2 = disc->Find("STREE0.TRE"); ps2 || (ps2 = disc->Find("stree0.tre")) || (ps2 = disc->Find("VEXX/STREE0.TRE"))) {
+      disc->m_console = Console::PlayStation2;
+      std::string settings;
+      if (auto cnf = disc->Find("SYSTEM.CNF"); (cnf || (cnf = disc->Find("system.cnf"))) && cnf->size < 4096) {
+        settings.resize(cnf->size);
+        if (!cnf->Read(0, settings.data(), cnf->size))
+          settings.clear();
+      }
+      disc->m_description = settings.empty() ? "PlayStation 2, from a folder" : DescribePlayStation2(settings);
+      disc->m_archives.push_back(std::move(ps2));
+      return disc;
+    }
     disc->m_description = "GameCube, from a folder";
     if (auto archive = disc->Find(kArchive)) {
       disc->m_archives.push_back(std::move(archive));
@@ -273,8 +297,12 @@ std::optional<TreeArchive> GameDisc::OpenArchive(std::string& error) const {
   if (!all || m_console == Console::GameCube)
     return all;
   // The other consoles have some files beside the archive.
-  if (const auto levels = OpenFile("GAME.TXT"))
-    all->Add("game.txt", levels->read, levels->size);
+  for (const char* name : {"GAME.TXT", "Game.txt", "game.txt"}) {
+    if (const auto levels = OpenFile(name)) {
+      all->Add("game.txt", levels->read, levels->size);
+      break;
+    }
+  }
   if (const auto sounds = OpenFile("data/sound/sound0.tre"))
     all->Add("data\\sound\\sound0.tre", sounds->read, sounds->size);
   return all;

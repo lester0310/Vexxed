@@ -71,6 +71,11 @@ void DrawCharacter(const Character& character, const std::vector<Character::Vert
   Matrix matrix;
   for (std::size_t row = 0; row < 3; ++row)
     std::copy_n(view[row], 4, matrix[row].data());
+  DrawCharacter(character, vertices, textures, matrix, seconds);
+}
+
+void DrawCharacter(const Character& character, const std::vector<Character::Vertex>& vertices,
+                   const std::vector<Film>& textures, const Matrix& matrix, float seconds) {
   GXInvalidateVtxCache(); // the vertices can have changed since the last frame
   SetUpReflections(matrix);
   SetLamp();
