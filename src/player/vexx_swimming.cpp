@@ -243,7 +243,7 @@ std::optional<std::array<float, 2>> Vexx::AirLeft() const {
 // CheckForLeapingFromWaterToShore in player_swim_paddle.cpp: if he swims against something steep
 bool Vexx::LeapToShore(const VexxSettings& settings, const SolidWorld& world, const Hit& hit) {
   constexpr float kLowest = -0.7f, kHighest = 0.5f, kRoom = 2;
-  if (hit.surface[1] < kLowest || hit.surface[1] > kHighest ||
+  if ((hit.kinds & CollisionMesh::Face::kNoWallGrab) != 0 || hit.surface[1] < kLowest || hit.surface[1] > kHighest ||
       -Dot(Forward(), hit.surface) < std::sin(settings.shoreLeapAngle * kRadians) || world.FindHit(position, {0, kRoom, 0}, kRadius))
     return false;
   Change(Action::LeapToShore);
@@ -260,6 +260,12 @@ void Vexx::AdvanceLeapToShore(const VexxSettings& settings, const SolidWorld& wo
   lean = bank = 0;
   velocity = Forward() * step(settings.swim.leapForward) + Vector{0, step(settings.swim.leapUp), 0};
   MoveInAir(world, velocity * kStep);
+  constexpr float kKickTime = 0.6f, kLatestPress = 0.3f; // AttemptToHandleActionButtonPress
+  if (m_actionTime > kKickTime && m_sinceAttackPressed <= kLatestPress && !onGround) {
+    m_sinceAttackPressed = 1000;
+    m_mayKick = false;
+    return StartInAir(Action::FlareKick, settings.kickSpeed);
+  }
   if (m_actionTime < time)
     return;
   velocity = Forward() * settings.shoreLeapSpeed;

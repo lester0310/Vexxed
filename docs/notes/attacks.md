@@ -91,6 +91,6 @@ buttons, INFERRED from the crouch button L beside it, `0x20`), and `G` on the ke
 - **Hits.** The animations also say when and where an attack hurts (`jatd`). Four kinds of enemies are hit by it, see [creatures](creatures.md). Things cannot be broken yet.
   Shaking of the picture and of the controller is missing too.
 - The attacks of his suits.
-- **The dash uppercut** (191), an uppercut while running. The code reads three numbers for its speed. No file of the game
-  has them, and no code that sets them was found. The port does the normal uppercut instead.
+- **The dash uppercut** (191), an uppercut while running, is done: he dashes ahead at up to 35 for 0.3 s. Its three numbers are only in the code
+  (`PlayerParms.cpp`), not in the files of the game.
 - None of this was compared with the running original game yet.

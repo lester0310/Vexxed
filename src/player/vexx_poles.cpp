@@ -35,7 +35,7 @@ bool Vexx::MoveOnPole(const SolidWorld& world, const Vector& place) {
 // CheckForPoleActorCollisions in player_swim_boost.cpp and GrabPole in player_water_leap.cpp: a pole that is near is
 // enough. He does not need to look at it, or to press anything.
 bool Vexx::GrabPole(const SolidWorld& world) {
-  constexpr float kNear = 0.75f, kNearOnGround = 0.25f, kAbove = 0.5f, kTop = 0.25f, kRaise = 0.3f;
+  constexpr float kNear = 0.75f, kNearOnGround = 0.25f, kAbove = 0.5f, kTop = 0.25f;
   if (IsOnPole() || action == Action::PoleLeap || m_poleDelay > 0)
     return false;
   const Pole* found = nullptr; // Where several are at the same place, the original keeps the last one.
@@ -60,6 +60,12 @@ bool Vexx::GrabPole(const SolidWorld& world) {
     position = PlaceOnTop();
     return true;
   }
+  HoldPoleSide();
+  return true;
+}
+
+void Vexx::HoldPoleSide() {
+  constexpr float kRaise = 0.3f;
   const Vector way = m_pole.middle - position;
   if (std::hypot(way[0], way[2]) > 0)
     yaw = YawOf(way);
@@ -67,7 +73,6 @@ bool Vexx::GrabPole(const SolidWorld& world) {
   position = PlaceOnPole();
   m_poleLeft = true;
   Change(Action::PoleIdle);
-  return true;
 }
 
 // He turns around the pole. If something is in the way, the original puts him there all the same.
@@ -178,6 +183,11 @@ void Vexx::LeapFromPole(const VexxSettings& settings) {
   constexpr float kDelay = 0.25f;
   if (action == Action::PoleSlide)
     return;
+  if (action == Action::PoleSit && m_crouchHeld && !IsStone()) { // AttemptToHandlePulseJump
+    m_poleDelay = kDelay;
+    velocity = {};
+    return StartJump(settings, Action::HighJump);
+  }
   if (action == Action::PoleSit || action == Action::PoleOnto) {
     TurnTo(kPi);
     velocity = Forward() * (settings.poleTopLeapSpeed * m_wantedSpeed / TopSpeed(settings)) + Vector{0, settings.poleTopLeapUpSpeed, 0};

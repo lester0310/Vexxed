@@ -13,7 +13,6 @@ using namespace vector_math;
 using namespace vexx_body;
 using Action = Vexx::Action;
 
-constexpr float kStepHeight = 0.36f; // how far he can step up or down
 constexpr float kGrabHeight = 0.51f, kGrabRadius = 0.75f; // of the ball that feels walls and ledges
 constexpr Vector kHangPlace = {0, -0.5f, 0.25f}; // of his body, from the middle of his hands at a ledge
 constexpr float kGap = 0.005f;           // stays between him and what he touches
@@ -62,6 +61,12 @@ void Vexx::Change(Action next) {
   m_actionTime = 0;
   m_clipStart = 0;
   m_movingHand = -1;
+  m_turn.reset();
+  m_dash.reset();
+  if (next != Action::Fall && next != Action::Jump)
+    m_fromSlide = false;
+  else if (before == Action::Slide)
+    m_fromSlide = true;
   m_landedSoftly = false;
   m_balance.reset();
   m_twitch.reset();
@@ -298,12 +303,15 @@ float Vexx::TopSpeed(const VexxSettings& settings) const {
   if (IsStone() && !IsJumping()) // CurrentRateOfDeceleration: when he jumps, he is not faster than usual
     return settings.stoneSpeed;
   const bool isLong = action == Action::LongJump || (action == Action::Fall && m_afterLongJump);
+  if (m_isBurning && (action == Action::Idle || action == Action::Move)) // CurrentRateOfDeceleration
+    return settings.runSpeed * settings.burningSpeed;
   return isLong ? settings.longJumpSpeed : settings.runSpeed;
 }
 
 void Vexx::ReadStick(const VexxSettings& settings, const VexxControls& controls, float cameraYaw) {
   constexpr float kRest = 0.3f, kSlowest = 0.5f, kFull = 0.95f;
   m_strength = std::min(std::hypot(controls.right, controls.forward), 1.0f);
+  m_side = controls.right;
   m_isPushed = m_strength >= kRest;
   if (!m_isPushed)
     m_strength = 0;
@@ -324,7 +332,10 @@ void Vexx::Accelerate(const VexxSettings& settings, const Vector& direction, flo
   const float speed = std::max(Dot(velocity, direction), 0.0f);
   // Right after landing he can change his speed quickly.
   const bool isQuick = m_sinceLanding < kAfterLanding && m_isPushed;
-  const float slowDownTime = settings.slowDownTime * (isQuick ? 0.25f : 1);
+  // CurrentMaxHorizontalVelocity
+  constexpr float kCrouchedTime = 1, kFastCrouchedTime = 0.25f;
+  const float slowDownTime = action == Action::CrouchedSkid ? (HorizontalSpeed() > settings.runSpeed ? kFastCrouchedTime : kCrouchedTime)
+                                                            : settings.slowDownTime * (isQuick ? 0.25f : 1);
   const float grip = std::min(m_friction, 1.0f) * (IsStone() ? settings.stoneSpeed : settings.runSpeed) * kStep;
   // On normal ground he always runs where he looks. On smooth ground he also keeps moving to the side for a while.
   Vector drift{};
@@ -421,7 +432,9 @@ void Vexx::ControlInAir(const VexxSettings& settings) {
   const float step = std::min(length, most / settings.airControlTime * kStep * (isBack ? kBackToClimb : 1));
   // AirControlSideAttenuation and AirControlAttenuation: a long jump goes on straight ahead, and can only be steered a little.
   const bool isLong = action == Action::LongJump;
-  const float ahead = isLong ? 0 : 1, aside = isLong ? 0.7f : m_afterLongJump ? 0.25f : IsStone() ? settings.stoneSideControl : 1;
+  constexpr float kFast = 20;
+  const float slide = m_fromSlide ? 0.2f + 0.3f * (1 - std::min(HorizontalSpeed(), kFast) / kFast) : 1;
+  const float ahead = isLong ? 0 : slide, aside = isLong ? 0.7f : m_afterLongJump ? 0.25f : (IsStone() ? settings.stoneSideControl : 1) * slide;
   const Vector right = {std::cos(yaw), 0, -std::sin(yaw)};
   const Vector push = change * (step / length);
   Vector next = now + Forward() * (Dot(push, Forward()) * ahead) + right * (Dot(push, right) * aside);
@@ -718,8 +731,11 @@ void Vexx::Land(const VexxSettings& settings) {
   const bool dives = action == Action::Dive;
   m_fallTime = 0;
   m_sinceLanding = 0;
+  HurtByFall(settings, fallTime);
+  if (IsDying())
+    return;
   if (StandsOnSlide())
-    return Change(Action::Slide);
+    return StartSlide();
   if (dives) {
     velocity = {};
     return Change(Action::DiveLand);
@@ -741,6 +757,34 @@ void Vexx::Land(const VexxSettings& settings) {
   m_landedSoftly = true;
 }
 
+// SlideDownSlope: he begins with a push, and backwards if he looks up.
+void Vexx::StartSlide() {
+  constexpr float kSteepest = 60, kLeast = 10;
+  const float slope = std::acos(std::clamp(m_ground[1], -1.0f, 1.0f)) / kRadians;
+  const Vector down = Direction({m_ground[0], 0, m_ground[2]}, Forward());
+  const float push = (slope - kLeast) / kSteepest * 5 + 1;
+  if (Length(velocity) < push)
+    velocity = down * push;
+  Change(Action::Slide);
+  m_noCarving = 0;
+  m_slidesBackwards = Dot(Forward(), down) < 0;
+}
+
+// IdleAdvance and SkidToStopAdvance: he lifts a knee, turns on one foot, and puts the other one down.
+void Vexx::TurnFeet() {
+  constexpr float kLeast = 10 * kRadians, kAlmost = 110 * kRadians;
+  const float turn = m_isPushed ? ModAngle(m_wantedYaw - yaw) : 0;
+  if (m_isPushed) {
+    if (std::fabs(turn) >= kLeast && m_turn != Clip::TurnKneeUp)
+      m_turn = turn < 0 ? Clip::TurnRight : Clip::TurnLeft;
+  } else if (m_turn && m_turn != Clip::TurnLowerKnee) {
+    m_turn = Clip::TurnLowerKnee;
+    m_actionTime = 0;
+  }
+  if ((m_turn == Clip::TurnLeft || m_turn == Clip::TurnRight) && m_wantedSpeed == 0 && std::fabs(turn) < kAlmost)
+    m_turn = Clip::TurnKneeUp;
+}
+
 // SlopeSlideAdvanceNormal: like on a snowboard. He turns slowly, and his speed follows.
 void Vexx::Slide(const VexxSettings& settings) {
   constexpr float kQuarter = kPi / 2;
@@ -750,17 +794,27 @@ void Vexx::Slide(const VexxSettings& settings) {
   const Vector down = Direction(Cross(m_ground, Cross(m_ground, {0, 1, 0})), {});
   if (!brakes)
     yaw += change * settings.slideTurn;
+  constexpr float kEighth = kPi / 4, kSlow = 3, kNoCarving = 0.4f;
+  const float fromDown = std::fabs(ModAngle(YawOf(down) - yaw));
+  if (m_slidesBackwards && fromDown < kEighth)
+    m_slidesBackwards = false;
+  else if (fromDown > 3 * kEighth && Length(velocity) < kSlow)
+    m_slidesBackwards = true;
+  m_noCarving = m_slidesBackwards ? kNoCarving : m_noCarving - kStep;
+  const bool carves = m_noCarving <= 0;
   const float speed = Length(velocity);
   float angle = HorizontalSpeed() > 0.01f ? ModAngle(YawOf(velocity) - yaw) : 0;
-  yaw = ModAngle(yaw + angle * settings.slideAutoTurn);
+  if (carves)
+    yaw = ModAngle(yaw + angle * settings.slideAutoTurn);
   angle = std::fabs(angle);
   if (angle > kQuarter)
     angle = kPi - angle;
   const Vector right = {std::cos(yaw), 0, -std::sin(yaw)};
   const Vector ahead = Direction(Cross(m_ground, right), Forward());
   const float straight = 1 - angle / kQuarter; // 1: he looks where he goes, 0: he stands across
-  velocity = velocity * (1 - angle / (settings.carvingA * kQuarter)) +
-             ahead * (speed * angle / (settings.carvingB * kQuarter) * straight);
+  if (carves)
+    velocity = velocity * (1 - angle / (settings.carvingA * kQuarter)) +
+               ahead * (speed * angle / (settings.carvingB * kQuarter) * straight);
   // Uphill, pushing helps less and less.
   const float away = std::fabs(ModAngle(YawOf(down) - yaw));
   const float help = std::clamp(1 - (away - 120 * kRadians) / (70 * kRadians), 0.0f, 1.0f);
@@ -850,10 +904,18 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
     if (onGround && action != Action::KnockedBack && action != Action::Burn && action != Action::FallToDeath) {
       velocity[1] = 0;
       MoveOnGround(world, Way());
+      if (m_sinceJumpPressed <= kLatestPress)
+        JumpOutOfBlow(settings);
+    } else if (m_sinceJumpPressed <= kLatestPress && JumpOutOfBlow(settings)) {
+      MoveInAir(world, Way());
     } else {
       MoveInAir(world, Way());
-      if (onGround)
+      if (velocity[1] <= -1 && !IsDying() && action != Action::Dangle)
+        m_fallTime += kStep;
+      if (onGround) {
+        HurtByFall(settings, std::exchange(m_fallTime, 0.0f));
         velocity[1] = 0;
+      }
       if (onGround && action == Action::KnockedBack)
         Change(Action::KnockedBackLand);
     }
@@ -869,14 +931,21 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
     m_sinceAttackPressed = 1000;
 
   if (action == Action::LandHard || action == Action::LandSplat || action == Action::DiveLand || action == Action::Ignite) {
-    if (m_actionTime >= ClipTime(settings, CurrentClip(settings)))
+    if (m_sinceJumpPressed <= kLatestPress && JumpOutOfBlow(settings)) {
+    } else if (m_actionTime >= ClipTime(settings, CurrentClip(settings))) {
       Change(onGround ? Action::Idle : Action::Fall);
+    }
   } else if (IsSlashing()) { // only together with crouching, but out of the stabs always
     if ((m_crouchHeld || action == Action::Stab || action == Action::LastStab) && action != Action::Charge && action != Action::ChargeHold && CanStandUp(world))
       TryToJump(settings);
   } else if (action == Action::Uppercut || action == Action::Dive) {
     const bool isLate = action == Action::Dive || (velocity[1] < settings.uppercutCancelSpeed && m_actionTime > 0.5f);
     if (m_sinceJumpPressed <= kLatestPress && isLate) {
+      StartInAir(Action::CancelJump, settings.cancelJumpSpeed);
+      m_sinceJumpPressed = 1000;
+    }
+  } else if (action == Action::BurstLeap) {
+    if (m_sinceJumpPressed <= kLatestPress) {
       StartInAir(Action::CancelJump, settings.cancelJumpSpeed);
       m_sinceJumpPressed = 1000;
     }
@@ -904,6 +973,9 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
   const auto groundDirection = [&] { return Direction(Cross(m_ground, {std::cos(yaw), 0, -std::sin(yaw)}), Forward()); };
   switch (action) {
   case Action::Idle: {
+    TurnFeet();
+    if (m_turn == Clip::TurnLowerKnee && m_actionTime >= ClipTime(settings, Clip::TurnLowerKnee))
+      m_turn.reset();
     TurnTo(turnStep);
     const float left = m_isPushed ? std::fabs(ModAngle(m_wantedYaw - yaw)) : 0;
     Accelerate(settings, Direction(velocity, groundDirection()), 0);
@@ -921,14 +993,25 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
       break;
     }
     TurnTo(turnStep);
+    if (StandsOnSlide()) { // AccelerateToDesiredHorizontalVelocity: nothing helps him there
+      constexpr float kSlower = 0.3f;
+      velocity = groundDirection() * std::max(Length(velocity) - kSlower * settings.runSpeed / settings.slowDownTime * kStep, 0.0f);
+      break;
+    }
     Accelerate(settings, groundDirection(), m_wantedSpeed);
     if (m_wantedSpeed == 0)
       Change(Action::Idle);
     break;
   case Action::Skid:
     Accelerate(settings, groundDirection(), 0);
-    if (Length(velocity) < 0.03f)
+    if (Length(velocity) < 0.03f) {
       Change(m_wantedSpeed > 0 ? Action::Move : Action::Idle);
+      if (action == Action::Idle)
+        m_turn = Clip::TurnLowerKnee;
+    } else if (!m_turn && Length(velocity) < kFastSpeed) {
+      const float turn = m_isPushed ? ModAngle(m_wantedYaw - yaw) : 0;
+      m_turn = std::fabs(turn) <= kPi / 2 ? Clip::TurnKneeUp : turn < 0 ? Clip::TurnRight : Clip::TurnLeft;
+    }
     break;
   case Action::Crouch:
   case Action::CrouchedSkid: {
@@ -1103,15 +1186,26 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
     MoveInAir(world, Way());
   } else if (IsAttackingInAir()) {
     // While he bends his knees for the uppercut, he stays where he stands.
-    if (action != Action::Uppercut || velocity[1] > 0 || !onGround)
+    if (action != Action::Uppercut || velocity[1] > 0 || !onGround) {
       MoveInAir(world, Way());
+    } else if (m_dash) {
+      const Vector speed = velocity;
+      MoveOnGround(world, Way());
+      velocity = speed;
+    }
     // The kick goes on to its end, also on the ground.
     if (onGround && action != Action::FlareKick && action != Action::ThrowFireInAir && action != Action::Uppercut)
       Land(settings);
   } else if (!holdsOn) {
     if (Length(velocity) > 0.001f)
       m_isStuck = false;
+    const Vector speed = velocity;
     MoveOnGround(world, Way());
+    if (onGround && RunsIntoWall(settings, world, speed)) {
+      velocity = Forward() * -settings.knockbackSpeed;
+      Change(Action::WallKnockback);
+      return EndStep(before);
+    }
     // Where only a part of his feet has something below it, he slips off.
     constexpr float kSlip = 0.02f, kHold = 0.025f;
     if (onGround && (action == Action::Idle || action == Action::Crouch) && Length(m_edge) * kRadius > kHold) {
@@ -1119,10 +1213,13 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
       if (!FindBodyHit(world, position, slip))
         position = position + slip;
     }
+    // He can run up a slide for a moment.
+    constexpr float kRunsUp = 2;
+    const bool runsUp = action == Action::Move && Length(velocity) > kRunsUp && Dot(Forward(), m_ground) < 0;
     if (!onGround)
       Change(Action::Fall);
-    else if (StandsOnSlide() && action != Action::Slide)
-      Change(Action::Slide);
+    else if (StandsOnSlide() && action != Action::Slide && !runsUp)
+      StartSlide();
     else if (!StandsOnSlide() && action == Action::Slide)
       Change(Action::Move);
   }
@@ -1159,11 +1256,13 @@ Clip Vexx::CurrentClip(const VexxSettings& settings) const {
   case Action::Idle:
     if (m_balance)
       return *m_balance;
+    if (m_turn)
+      return *m_turn;
     return m_landedSoftly ? Clip::LandLight : m_twitch.value_or(Clip::Idle);
   case Action::Move:
     return IsStone() && m_wantedSpeed > settings.runSpeed ? Clip::StoneRun : Clip::Run;
   case Action::Skid:
-    return Clip::Skid;
+    return m_turn.value_or(Clip::Skid);
   case Action::Crouch:
     return Clip::Crouch;
   case Action::CrouchedSkid:
@@ -1200,7 +1299,7 @@ Clip Vexx::CurrentClip(const VexxSettings& settings) const {
   case Action::LandSplat:
     return Clip::LandSplat;
   case Action::Slide:
-    return Clip::Slide;
+    return m_slidesBackwards || std::fabs(m_side) <= 0.01f ? Clip::Slide : m_side > 0 ? Clip::SlideLeanRight : Clip::SlideLeanLeft;
   case Action::ClimbIdle:
     return Clip::ClimbIdle;
   case Action::ClimbUp:
@@ -1331,6 +1430,16 @@ Clip Vexx::CurrentClip(const VexxSettings& settings) const {
     return Clip::GlideBrake;
   case Action::Die:
     return Clip::Die;
+  case Action::DieSquashed:
+    return Clip::DieSquashed;
+  case Action::DieLava:
+    return Clip::DieLava;
+  case Action::DieQuicksand:
+    return Clip::DieQuicksand;
+  case Action::DieInAir:
+    return onGround ? Clip::LandDead : Clip::DieInAir;
+  case Action::WallKnockback:
+    return Clip::WallKnockback;
   case Action::Celebrate:
     return Clip::Celebrate;
   case Action::PoleSit:

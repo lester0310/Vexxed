@@ -289,7 +289,7 @@ static void TestKindsOfHarm() {
   vexx.onGround = true;
   CHECK(vexx.Harm(settings, {1, 0, 0}, 1, HarmKind::Usual, chance) && vexx.action == Vexx::Action::FlinchBackwards);
   CHECK(!vexx.Harm(settings, {}, 1, HarmKind::Fire, chance)); // just after a hit he is safe
-  CHECK(vexx.Harm(settings, {}, 1000, HarmKind::Crushed, chance) && vexx.action == Vexx::Action::Die);
+  CHECK(vexx.Harm(settings, {}, 1000, HarmKind::Crushed, chance) && vexx.action == Vexx::Action::DieSquashed);
   CHECK(!vexx.Harm(settings, {}, 1000, HarmKind::Fall, chance));
 
   Vexx burning;

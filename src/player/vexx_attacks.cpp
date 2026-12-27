@@ -82,12 +82,16 @@ bool Vexx::PressAttack(const VexxSettings& settings) {
     StartSlash(settings, m_isBurning ? Action::ThrowFire : Action::Slash1);
     return true;
   case Action::Crouch:
-  case Action::CrouchedSkid:
     StartUppercut();
+    return true;
+  case Action::CrouchedSkid:
+    StartDash();
     return true;
   case Action::Stab:
   case Action::LastStab:
-    if (m_crouchHeld)
+    if (m_crouchHeld && std::fabs(ModAngle(m_wantedYaw - yaw)) < kPi / 3)
+      StartDash();
+    else if (m_crouchHeld)
       StartUppercut();
     return m_crouchHeld;
   case Action::Slash1:
@@ -119,11 +123,28 @@ bool Vexx::PressAttack(const VexxSettings& settings) {
     return true;
   case Action::HighJump:
     return m_actionTime > kHighJumpTime && kick();
+  case Action::LedgeHang:
+  case Action::ShimmyLeft:
+  case Action::ShimmyRight: { // LedgeHangLetGoAndFall
+    constexpr float kHangTime = 0.75f, kDropBack = 0.3f, kDropSpeed = 0.1f, kDropDelay = 0.5f;
+    if (m_actionTime <= kHangTime)
+      return false;
+    position = position + Forward() * -kDropBack;
+    LetGo(kDropSpeed, 0);
+    m_grabDelay = kDropDelay;
+    return true;
+  }
+  case Action::PoleSit: // from its top down to its side
+    position = position + Turned({0, -1.75f, 0.25f}, yaw);
+    HoldPoleSide();
+    return true;
   case Action::Jump:
   case Action::DoubleJump:
   case Action::Fall:
   case Action::WallJump:
   case Action::WallJumpFall:
+  case Action::ClimbLeap:
+  case Action::BurstLeap:
   case Action::Glide:
   case Action::GlideDive:
   case Action::GlideBrake:
@@ -194,9 +215,18 @@ void Vexx::StartInAir(Action next, float upSpeed) {
   m_fallTime = 0;
 }
 
-// UppercutSetup. DashUppercutSetup, for one while running, is the same here: the files of the game do not contain the
-// three numbers that it would need to dash.
+// DashUppercutSetup
+void Vexx::StartDash() {
+  if (!m_isPushed)
+    return StartUppercut();
+  Change(Action::Uppercut);
+  m_dash = HorizontalSpeed();
+  velocity[1] = 0;
+}
+
+// UppercutSetup
 void Vexx::StartUppercut() {
+  m_dash.reset();
   TurnTo(kPi);
   Change(Action::Uppercut);
   velocity = {};
@@ -204,9 +234,10 @@ void Vexx::StartUppercut() {
 
 // AttemptToHandleCrouchButtonPress and CanGroundBlast: only if nothing is right below him. Once in each jump
 bool Vexx::StartGroundBlast(const SolidWorld& world) {
-  constexpr float kClear = 0.4f, kLongJumpTime = 0.3f;
+  constexpr float kClear = 0.4f, kLongJumpTime = 0.3f, kKickTime = 0.35f;
   const bool fits = action == Action::Jump || action == Action::DoubleJump || action == Action::Fall || action == Action::WallJump ||
-                    action == Action::WallJumpFall || action == Action::PoleLeap || action == Action::FlareKick || action == Action::BurstLeap || IsGliding() ||
+                    action == Action::WallJumpFall || action == Action::PoleLeap || action == Action::BurstLeap || action == Action::ClimbLeap || action == Action::Dive || IsGliding() ||
+                    (action == Action::FlareKick && m_actionTime > kKickTime) ||
                     (action == Action::LongJump && m_actionTime >= kLongJumpTime);
   if (!fits || !m_mayBlast || onGround || world.FindHit(position - Vector{0, kSole, 0}, {0, -kClear, 0}, 0))
     return false;
@@ -286,6 +317,11 @@ void Vexx::AttackInAir(const VexxSettings& settings) {
     const float last = At(rise, (m_actionTime - kStep) / time);
     // First he only bends his knees. That does not move him.
     velocity = {0, (std::max(At(rise, m_actionTime / time), 0.0f) - std::max(last, 0.0f)) / kStep, 0};
+    if (m_dash) { // DashUppercutAdvance
+      const float part = m_actionTime / settings.dashSpeedUpTime;
+      const float left = 1 - std::clamp((m_actionTime - settings.dashSpeedUpTime) / settings.dashSlowDownTime, 0.0f, 1.0f);
+      velocity = velocity + Forward() * (part < 1 ? *m_dash + part * part * (settings.dashSpeed - *m_dash) : settings.dashSpeed * left * left);
+    }
     if (m_actionTime >= time)
       end();
     break;

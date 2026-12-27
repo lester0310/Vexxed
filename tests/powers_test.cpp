@@ -43,7 +43,7 @@ static SolidWorld Floor(float depth = 0, float wall = 0) {
   world.Place(world.AddMesh(mesh), kNoChange);
   if (depth > 0) {
     Water water;
-    water.place = {{{100, 0, 0, 0}, {0, depth, 0, depth / 2}, {0, 0, 100, 0}}};
+    water.place = {{{900, 0, 0, 0}, {0, depth, 0, depth / 2}, {0, 0, 900, 0}}};
     water.drag = 1;
     world.SetWater({water});
   }

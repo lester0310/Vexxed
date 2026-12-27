@@ -23,7 +23,7 @@ enum class Clip {
   Slash1, Slash2, Slash3, Charge, ChargeHold, Smash, ChargedSmash, Launch, StabLeft, StabRight, LastStab, ThrowFire, ThrowFireInAir, Ignite, Uppercut, FlareKick, GroundBlast, CancelJump, Dive, DiveLand,
   SurfaceIdle, SurfaceSwim, WaterIdle, WaterSwim, WaterSwimUp, WaterSwimDown, LeapToShore,
   StoneRun, Glide, GlideDive, GlideBrake, Drown,
-  Flinch, FlinchBackwards, KnockedBack, KnockedBackLand, GetUp, Dangle, Shocked, Struggle, BreakFree, Burn, FakeRun, OpenDoors, GateBlast, Finale, SceneCrouch, Balance, BalanceRight, BalanceLeft, GetGlide, GetStone, GetSwim, BurstLeap, Die, Celebrate,
+  Flinch, FlinchBackwards, KnockedBack, KnockedBackLand, GetUp, Dangle, Shocked, Struggle, BreakFree, Burn, FakeRun, OpenDoors, GateBlast, Finale, SceneCrouch, Balance, BalanceRight, BalanceLeft, GetGlide, GetStone, GetSwim, BurstLeap, Die, DieSquashed, DieLava, DieQuicksand, DieInAir, LandDead, Celebrate, WallKnockback, SlideLeanLeft, SlideLeanRight, TurnKneeUp, TurnLowerKnee, TurnLeft, TurnRight,
   LookAround, ScratchEar, Startle, LookLeft, LookRight, LookAtClaws, Scout, Count // when he has stood still for a while
 };
 inline constexpr std::size_t kClips = static_cast<std::size_t>(Clip::Count);
@@ -121,6 +121,7 @@ struct VexxSettings {
   float kickSpeed = 18;            // up
   float uppercutCancelSpeed = 5;   // slower than this he can jump out of it
   float cancelJumpSpeed = 8;
+  float dashSpeed = 35, dashSpeedUpTime = 0.2f, dashSlowDownTime = 0.1f; // of the uppercut while running; only in the code, not in jinx.atr
   float blastSlowing = 0.85f, blastHoldTime = 0.33f;
   float blastShotTime = 0.533f, blastRecoil = 8; // then the shot down pushes him up with this speed
   float diveTime = 2;              // of falling; then he dives instead of kicking
@@ -142,6 +143,11 @@ struct VexxSettings {
   float shockedTime = 1.5f;
   float leastBurnRise = 13, mostBurnRise = 13, leastBurnSpeed = 5, mostBurnSpeed = 10; // of the jump when he touches fire
   float unhurtableTime = 3;                // after he was hurt
+  float hurtingFallSpeed = -10;            // falls of a second or more hurt if he is this fast at the end
+  // Against a wall that he runs into with at least this speed, and looks at with not more than this angle
+  float knockbackMinSpeed = 6, knockbackMaxAngle = 15, knockbackSpeed = 7, knockbackTime = 0.25f;
+  float burningSpeed = 2;                  // how many times as fast he runs while his claws burn; only in the code
+  float slideLeastSpeed = 3;
   float flinchSpeed = 8, flinchTime = 0.35f; // away from what hurt him, and how long until he stands
 
   float stoneGravity = 1.6f, stoneSpeed = 12, stoneSpeedUpTime = 2; // while he is made of stone; the first one is a factor

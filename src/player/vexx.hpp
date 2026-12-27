@@ -59,11 +59,12 @@ public:
     Dangle, // something holds him in the air
     Shocked,
     Struggle, BreakFree, // something holds him, and he gets free
+    WallKnockback,       // he has run into a wall
     Burn,                // he has touched fire, and jumps
     FakeRun,             // links move him, for example through a door
     OpenDoors, GateBlast, Finale, SceneCrouch, // poses that links ask for: he pushes a door open, throws the heart, and two of the last scene
     GetGlide, GetStone, GetSwim, // he gets a power, and has it when this is over
-    Die,
+    Die, DieSquashed, DieLava, DieQuicksand, DieInAir,
     FallToDeath, // below the level
     Celebrate, // he has a new heart, and disappears
     Glide, GlideDive, GlideBrake, // on wings: straight ahead, down or up
@@ -132,7 +133,7 @@ public:
   void Balance(int side);
   void JumpHigh(const VexxSettings& settings); // as after crouching, also if he does not stand
   float Size() const; // usually 1
-  bool IsDying() const { return action == Action::Die || action == Action::FallToDeath || action == Action::Drown; }
+  bool IsDying() const { return (action >= Action::Die && action <= Action::FallToDeath) || action == Action::Drown; }
   void Bounce(const VexxSettings& settings, bool isHigh); // off something that he fell on
   void Push(const Vector& speed); // for a moment, and only if nothing is in the way
   void LockAirControl(float seconds) { m_lockedFor = seconds; } // until he lands, or for so long
@@ -210,6 +211,9 @@ private:
   Action CrouchedJump() const;
   void Land(const VexxSettings& settings);
   void Slide(const VexxSettings& settings);
+  void StartSlide();
+  void TurnFeet();
+  bool JumpOutOfBlow(const VexxSettings& settings);
   void FollowPush(const VexxSettings& settings, const SolidWorld& world);
   Vector Way() const; // of this step
   void ControlInAir(const VexxSettings& settings);
@@ -256,6 +260,7 @@ private:
   Vector PlaceOnTop() const;
   bool MoveOnPole(const SolidWorld& world, const Vector& place);
   bool GrabPole(const SolidWorld& world);
+  void HoldPoleSide();
   void TurnAroundPole(const VexxControls& controls);
   void HoldPole(const VexxSettings& settings, const SolidWorld& world, const VexxControls& controls);
   void MoveAlongPole(const SolidWorld& world);
@@ -271,6 +276,7 @@ private:
   void Stab(const VexxSettings& settings);
   void StartSlash(const VexxSettings& settings, Action slash);
   void StartUppercut();
+  void StartDash(); // an uppercut while running
   void StartInAir(Action next, float upSpeed);
   bool StartGroundBlast(const SolidWorld& world);
   void Slash(const VexxSettings& settings, const SolidWorld& world, bool attackHeld);
@@ -281,6 +287,8 @@ private:
 
   // vexx_hurts.cpp
   void Suffer(const VexxSettings& settings);
+  void HurtByFall(const VexxSettings& settings, float fallTime);
+  bool RunsIntoWall(const VexxSettings& settings, const SolidWorld& world, const Vector& speed) const;
   void TakeDamage(const VexxSettings& settings, const Vector& source, float damage, const std::optional<Vector>& thrown);
   bool IsSuffering() const { return action >= Action::Flinch && action <= Action::FallToDeath; }
   static constexpr float kWaitsDead = 1; // seconds
@@ -358,6 +366,13 @@ private:
   bool m_endsStabs = false;
   float m_attackPause = 1000;      // since the button was pressed, also if that had an effect
   float m_slashSpeed = 0;       // what is left of his speed while he slashes
+  std::optional<Clip> m_turn;   // how his feet turn while he stands or skids
+  float m_side = 0;             // the stick, to the right
+  bool m_fromSlide = false;     // he has jumped or fallen off a slide, and can steer only a little
+  bool m_slidesBackwards = false;
+  float m_noCarving = 0;        // seconds, after he slid backwards
+  bool m_isInGame = false;      // the last blow was one of a small game, and there he cannot jump out of it as soon
+  std::optional<float> m_dash;  // his speed when he began to dash into an uppercut
   bool m_wasReleased = false;   // the attack button, while he charges
   bool m_mayKick = true, m_mayBlast = true; // once in each jump
   bool m_landedSoftly = false;

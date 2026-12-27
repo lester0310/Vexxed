@@ -32,7 +32,7 @@ What a player misses most. This is not the order of the work: [the plan](notes/n
 4. **Vexx at a machine:** the cannon of the ship and the stick of the Breakout game.
 5. **Two bosses:** the first Sumo in `ac1`, and the Mummy.
 6. **Poles that move, rods of machines, and sliding along paths.**
-7. **Moves and damage:** falls do not hurt, walls do not throw him back, claws go through walls, the first-person view, the button that turns the camera behind him.
+7. **Moves and damage:** claws go through walls, the first-person view, the button that turns the camera behind him.
 8. **Creatures** see him from the front only, about 46 of them do not walk along their ways, and they do not block each other.
 9. **Particles** do not hit the ground or bounce, and those with links never run them: dust and splashes under his feet, the fire of the Fuegore.
 10. **Darby's explanations, the music of the night, of fights and of races,** and muffled sound under water.
@@ -47,14 +47,14 @@ Because of them, some of [the 81 hearts](notes/hearts.md) cannot be reached yet.
 | What | | Missing |
 |---|---|---|
 | Walking, running, sneaking, skidding, crouching | ✅ | |
-| Jumps: double, high, long; falling and landing | 🟡 | Falls of more than a second hurt (1 to 4). A run into a wall throws him back. Jumping out of a hard landing |
+| Jumps: double, high, long; falling and landing | ✅ | Long falls hurt, a run into a wall throws him back, and he can jump out of a hard landing |
 | Steep slopes | ✅ | |
 | Wall grab and wall jump | ✅ | |
 | Ledges | 🟡 | The attack button does not let go |
 | Climbing walls, nets and bars | 🟡 | The attack button does not let go |
 | Poles | 🟡 | Poles that move, hide or are switched: he finds them where they were at first (14 have a path); the attack button climbs from the top down to the side |
 | Swimming, diving, air, leap to the shore | ✅ | |
-| Slashes, smash, uppercut, kick, dive, ground blast, stabs | 🟡 | Uppercut while running (its numbers are in `PlayerParms.cpp`). Claws that hit a wall or a guard push him back. A blow stays for a moment |
+| Slashes, smash, uppercut, kick, dive, ground blast, stabs | 🟡 | Claws that hit a wall or a guard push him back. A blow stays for a moment |
 | Fire of the claws | ✅ | |
 | Damage, flinching, being thrown, fire, dying, lives | 🟡 | Own animations for lava, quicksand and being pressed |
 | Something holds him: HobbleTrod, Sliph, Yabu | ✅ | |

@@ -290,7 +290,7 @@ static void TestCrouching() {
   t.Run(1, kRun);
   t.Run(0.1f, kCrouch);
   CHECK(t.vexx.action == Action::CrouchedSkid && t.vexx.CurrentClip(t.settings) == Clip::CrouchedSkid);
-  t.Run(0.5f, kCrouch);
+  t.Run(1, kCrouch);
   CHECK(t.vexx.action == Action::Crouch && t.vexx.HorizontalSpeed() < 0.05f);
 
   // The long jump: farther and lower
@@ -329,7 +329,7 @@ static void TestCrouching() {
     s.Run(Vexx::kStep, kRun);
   float farthest = 0;
   s.Run(2, kCrouch, [&] { farthest = std::max(farthest, s.vexx.position[0]); });
-  CHECK(farthest > 5.8f && s.vexx.position[0] < farthest && s.vexx.action == Action::Crouch && Near(s.Feet(), 0));
+  CHECK(farthest > 5.75f && s.vexx.position[0] < farthest && s.vexx.action == Action::Crouch && Near(s.Feet(), 0));
   s.Run(0.5f, kStand);
   CHECK(s.vexx.action == Action::Idle && Near(s.Feet(), 0));
 
@@ -684,6 +684,48 @@ static void TestFalling() {
   CHECK(g.vexx.onGround && g.vexx.action == Vexx::Action::Idle);
   g.Run(0.1f, {0, 0, true, true});
   CHECK(g.vexx.action == Vexx::Action::Jump);
+}
+
+// Long falls hurt, and a run into a wall throws him back.
+static void TestBumps() {
+  Builder level;
+  level.Floor(-100, 100, -100, 100, 0, 0);
+  level.Box(-5, 0, -5, 5, 0, 30);
+  level.Box(20, 21, -5, 5, 0, 5);
+  Try falls(level.Build(), {-1, 30, 0});
+  falls.Run(0.8f, kRun);
+  falls.Run(3, kStand);
+  CHECK(falls.vexx.onGround && falls.vexx.health == Vexx::kMostHealth - 1 && falls.vexx.action == Vexx::Action::Idle);
+  Try dies(level.Build(), {-1, 30, 0});
+  dies.vexx.health = 1;
+  dies.Run(0.8f, kRun);
+  dies.Run(3, kStand);
+  CHECK(dies.vexx.action == Vexx::Action::DieSquashed && dies.vexx.IsDying());
+  Try runs(level.Build(), {10, 0, 0});
+  bool isThrownBack = false;
+  runs.Run(2.2f, kRun, [&] { isThrownBack = isThrownBack || runs.vexx.action == Vexx::Action::WallKnockback; });
+  CHECK(isThrownBack && runs.vexx.health == Vexx::kMostHealth);
+  Try walks(level.Build(), {17, 0, 0});
+  isThrownBack = false;
+  walks.Run(3, {0, 0.7f}, [&] { isThrownBack = isThrownBack || walks.vexx.action == Vexx::Action::WallKnockback; });
+  CHECK(!isThrownBack);
+}
+
+// Crouching and attacking while he runs: he dashes ahead into the uppercut.
+static void TestDash() {
+  Try t(Flat(), {0, 0, 0});
+  t.Run(1.5f, kRun);
+  const float from = t.vexx.position[0];
+  VexxControls dash = kRun;
+  dash.crouchHeld = true;
+  t.Run(0.05f, dash);
+  CHECK(t.vexx.action == Vexx::Action::CrouchedSkid);
+  dash.attack = true;
+  t.Run(0.02f, dash);
+  CHECK(t.vexx.action == Vexx::Action::Uppercut);
+  dash.attack = false;
+  t.Run(0.4f, dash);
+  CHECK(t.vexx.position[0] - from > 3 && t.vexx.position[0] - from < 6);
 }
 
 static void TestPlay() {
@@ -1358,9 +1400,10 @@ static void TestSettings() {
         "fglidingmaximumforwardspeed", "fglidingforwardacceleration", "fglidingmaxpitch", "fglidingmaxturnrate", "fglidingmingroundclearance",
         "fpowerupmaxunderwaterswimforce", "fpowerupunderwaterturnrate", "fpowerupunderwatermaxturnrate", "fpowerupunderwaterpitchblend",
         "fpowerupunderwatermaxpitchblend", "fwaterburstleapinitialyvelocity", "fburstleapnohorzvelocitypitch", "fmintimebetweenidletwitches",
-        "fmaxtimebetweenidletwitches", "fworldspecifictwitchpercentchance", "ffurybuttontimeout", "ffurypunchendholdtime"})
+        "fmaxtimebetweenidletwitches", "fworldspecifictwitchpercentchance", "ffurybuttontimeout", "ffurypunchendholdtime", "fwallknockbackinitialzvelocity", "fwallknockbacktimetodecelerate", "fwallfacingangle", "fminvelocity", "fminspeed"})
     variables.parts.push_back({name, "", {7}, {}});
   variables.parts.push_back({"fglidingminfallspeed", "", {-7}, {}});
+  variables.parts.push_back({"fminfallvelocitytotriggerdamage", "", {-7}, {}});
   for (const char* name : {"IDLE", "SNEAK", "WALK", "JOG", "RUN", "skid_to_stop", "JUMP", "double_jump", "dummy_jump_slowing",
                            "fall", "fall_panicked", "land_light", "land_hard", "land_splat", "CROUCH", "CROUCHED_SKID", "LONG_JUMP", "PULSE_JUMP", "wall_grab", "WALL_JUMP", "catch_to_shimmy", "LEDGE_HANG", "ledge_shimmy_left",
                            "ledge_shimmy_right", "LEDGE_PULLUP", "SLOPE_SLIDE", "climb", "climb_idle", "climb_left", "climb_right", "climb_down",
@@ -1373,7 +1416,7 @@ static void TestSettings() {
                            "punch3_alt_full_charge", "uppercut_alt", "UPPERCUT", "FLARE_KICK", "ground_blast", "CANCEL_JUMP",
                            "swan_dive", "land_dive", "surface_idle", "surface_swim", "underwater_idle", "underwater_swim", "dummy_swim_up",
                            "dummy_swim_down", "leap_from_water_to_shore", "death_underwater_drowning", "FLINCH", "flinch_backwards", "KNOCKED_BACK",
-                           "KNOCKED_BACK_LAND", "knocked_back_getup", "DANGLE_IDLE", "SHOCKED", "INHIBITOR_SHAKE", "inhibitor_break", "on_fire", "fake_run", "open_doors", "gate_blast_start", "powerup_finale", "cinema_crouch", "sundial_idle", "sundial_turn_right", "sundial_turn_left", "fury_stab_left", "fury_stab_right", "fury_end", "fireball_ground", "fireball_air", "ignite_gauntlets", "get_glide_powerup", "get_stone_powerup", "get_swim_powerup", "water_burst_leap", "stone_run", "glide", "glide_dive", "glide_brake", "death", "activate_shaman"})
+                           "KNOCKED_BACK_LAND", "knocked_back_getup", "DANGLE_IDLE", "SHOCKED", "INHIBITOR_SHAKE", "inhibitor_break", "on_fire", "fake_run", "open_doors", "gate_blast_start", "powerup_finale", "cinema_crouch", "sundial_idle", "sundial_turn_right", "sundial_turn_left", "fury_stab_left", "fury_stab_right", "fury_end", "fireball_ground", "fireball_air", "ignite_gauntlets", "get_glide_powerup", "get_stone_powerup", "get_swim_powerup", "water_burst_leap", "stone_run", "glide", "glide_dive", "glide_brake", "death", "death_squashed_or_crushed", "death_lava", "death_quicksand", "falling_dead", "landed_dead", "wall_knockback", "dummy_slope_lean_left", "dummy_slope_lean_right", "turn_knee_up", "turn_lower_knee", "turn_to_run_left", "turn_to_run_right", "activate_shaman"})
     modes.parts.push_back({"mode", name, {}, {{"anim", "", {}, {text("anim_file", std::string("Y:\\Data\\") + name + ".anm")}}}});
   // These have several animations.
   for (const char* name : {"idle_twitch", "idle_twitch_world1", "idle_twitch_world3"}) {
@@ -1608,6 +1651,8 @@ int main() {
   TestAttacks();
   TestSlopes();
   TestFalling();
+  TestBumps();
+  TestDash();
   TestPlay();
   TestAnimator();
   TestSettings();

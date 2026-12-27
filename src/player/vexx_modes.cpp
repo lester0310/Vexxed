@@ -89,6 +89,11 @@ std::string_view ModeName(Vexx::Action action) {
   case Action::GetStone: return "get_stone_powerup";
   case Action::GetSwim: return "get_swim_powerup";
   case Action::Die: return "death";
+  case Action::DieSquashed: return "death_squashed_or_crushed";
+  case Action::DieLava: return "death_lava";
+  case Action::DieQuicksand: return "death_quicksand";
+  case Action::DieInAir: return "falling_dead";
+  case Action::WallKnockback: return "wall_knockback";
   case Action::FallToDeath: return "death_fall";
   case Action::Celebrate: return "activate_shaman";
   case Action::Glide: return "glide";

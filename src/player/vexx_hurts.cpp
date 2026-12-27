@@ -66,6 +66,36 @@ void Vexx::Throw(const Vector& speed) {
   velocity = now;
 }
 
+// HandleFootSphereCollision: a long fall hurts, unless a link protects him. He does not
+// flinch, because landing has its own animation.
+void Vexx::HurtByFall(const VexxSettings& settings, float fallTime) {
+  constexpr float kLeastTime = 1, kMostDamage = 4;
+  if (fallTime < kLeastTime || velocity[1] >= settings.hurtingFallSpeed || m_isProtected || IsDying() || health <= 0)
+    return;
+  health -= std::floor(std::min(fallTime, kMostDamage));
+  m_unhurtable = settings.unhurtableTime;
+  if (health <= 0) {
+    velocity = {};
+    Change(Action::DieSquashed);
+  }
+}
+
+// ShouldDoWallKnockback. The least speed is that of running, so rounding must not decide.
+bool Vexx::RunsIntoWall(const VexxSettings& settings, const SolidWorld& world, const Vector& speed) const {
+  constexpr int kStepsWithoutWall = 10;
+  constexpr float kRounding = 0.01f, kAhead = 0.25f, kAbove = 0.05f;
+  const bool walks = action == Action::Idle || action == Action::Move || action == Action::Skid || action == Action::Crouch || action == Action::CrouchedSkid;
+  if (!walks || !m_wall || m_stepsWithoutWall <= kStepsWithoutWall || (m_wall->kinds & CollisionMesh::Face::kNoWallGrab) != 0 ||
+      Length(speed) < settings.knockbackMinSpeed - kRounding)
+    return false;
+  const Vector away = Direction({m_wall->normal[0], 0, m_wall->normal[2]}, {});
+  if (-Dot(Forward(), away) < std::cos(settings.knockbackMaxAngle * kRadians))
+    return false;
+  // WallInFrontOfPlayer: it is higher than a step.
+  const Vector way = m_wall->point - position;
+  return world.FindHit(position + Vector{0, kStepHeight + kAbove - kSole, 0}, Direction({way[0], 0, way[2]}, Forward()) * (kRadius + kAhead), 0).has_value();
+}
+
 float Vexx::Size() const {
   constexpr float kShrinks = 4, kShrinkTime = 0.4f, kLeast = 0.01f; // from the links of wraithheart.atr
   if (action != Action::Celebrate || m_actionTime <= kShrinks)
@@ -75,6 +105,7 @@ float Vexx::Size() const {
 }
 
 void Vexx::Hurt(const VexxSettings& settings, const Vector& source, float damage, const std::optional<Vector>& thrown) {
+  m_isInGame = false;
   if (CanBeHurt())
     TakeDamage(settings, source, damage, thrown);
 }
@@ -82,8 +113,21 @@ void Vexx::Hurt(const VexxSettings& settings, const Vector& source, float damage
 void Vexx::Knock(const VexxSettings& settings, const Vector& source, const std::optional<Vector>& thrown) {
   if (IsDying() || IsSwimming() || health <= 0 || action == Action::Celebrate || IsGettingPower())
     return;
+  m_isInGame = true;
   TakeDamage(settings, source, 0, thrown);
   m_unhurtable = 0;
+}
+
+// AttemptToHandleJumpButtonPress: he need not wait until he stands again.
+bool Vexx::JumpOutOfBlow(const VexxSettings& settings) {
+  constexpr float kGameTime = 0.45f;
+  const bool lies = action == Action::KnockedBackLand, getsUp = action == Action::GetUp;
+  const bool fits = action == Action::KnockedBack || action == Action::LandHard || action == Action::LandSplat || lies || getsUp;
+  if (!fits || (m_isInGame && (lies || (getsUp ? m_actionTime >= kGameTime : m_actionTime <= kGameTime))))
+    return false;
+  StartInAir(Action::CancelJump, settings.cancelJumpSpeed);
+  m_sinceJumpPressed = 1000;
+  return true;
 }
 
 void Vexx::TakeDamage(const VexxSettings& settings, const Vector& source, float damage, const std::optional<Vector>& thrown) {
@@ -96,6 +140,8 @@ void Vexx::TakeDamage(const VexxSettings& settings, const Vector& source, float 
   }
   m_pushTime = 0;
   if (health <= 0) {
+    if (!onGround) // SuggestedDeathMode. He flies on.
+      return Change(Action::DieInAir);
     velocity = {0, std::min(velocity[1], 0.0f), 0};
     return Change(Action::Die);
   }
@@ -160,6 +206,14 @@ bool Vexx::Harm(const VexxSettings& settings, const Vector& source, float damage
   if (kind == HarmKind::Crushed)
     damage = health;
   TakeDamage(settings, source, damage, std::nullopt);
+  if (IsDying() && !IsSwimming()) { // SetSuggestedDeathMode
+    if (kind == HarmKind::Squashed || kind == HarmKind::Crushed)
+      Change(Action::DieSquashed);
+    else if (kind == HarmKind::Lava)
+      Change(Action::DieLava);
+    else if (kind == HarmKind::Quicksand)
+      Change(Action::DieQuicksand);
+  }
   if (IsDying() || IsSwimming())
     return true;
   if (kind == HarmKind::Shock) {
@@ -304,7 +358,20 @@ void Vexx::Suffer(const VexxSettings& settings) {
     if ((action == Action::BreakFree && m_actionTime >= time) || (action == Action::Shocked && m_actionTime >= settings.shockedTime))
       Change(onGround ? Action::Idle : Action::Fall);
     break;
-  case Action::Burn: // OnFireAdvance. TODO: the stick steers him
+  case Action::WallKnockback: { // WallKnockbackAdvance
+    const float speed = HorizontalSpeed(), left = std::max(speed - settings.knockbackSpeed / settings.knockbackTime * kStep, 0.0f);
+    velocity = Direction({velocity[0], 0, velocity[2]}, {}) * left;
+    if (!onGround || left <= 0 || m_actionTime > settings.knockbackTime)
+      Change(onGround ? Action::Idle : Action::Fall);
+    break;
+  }
+  case Action::Burn: // OnFireAdvance
+    if (constexpr float kFlies = 0.25f; m_actionTime > kFlies && m_isPushed) {
+      constexpr float kSpeed = 5, kBlend = 0.15f;
+      const Vector wanted = ForwardOf(m_wantedYaw) * (kSpeed * m_wantedSpeed / TopSpeed(settings));
+      for (const std::size_t axis : {0, 2})
+        velocity[axis] += (wanted[axis] - velocity[axis]) * kBlend;
+    }
     velocity[1] -= gravity;
     if (onGround && m_actionTime > 0.1f)
       Change(Action::Idle);
@@ -346,6 +413,15 @@ void Vexx::Suffer(const VexxSettings& settings) {
     if (m_actionTime >= time)
       Change(onGround ? Action::Idle : Action::Fall);
     break;
+  case Action::DieInAir: { // DeadFallingAdvance; after two seconds of falling, or when he has landed, the end is as always
+    constexpr float kFalls = 3;
+    if (onGround)
+      slowDown(settings.flinchTime);
+    else
+      velocity[1] -= gravity;
+    hasDied = m_actionTime >= kFalls + kWaitsDead;
+    break;
+  }
   case Action::FallToDeath: { // the camera stays where it is
     constexpr float kFallsFor = 1.5f;
     velocity[1] -= gravity;

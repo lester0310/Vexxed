@@ -188,6 +188,11 @@ std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file
       {"fbreakincrease", settings.breakIncrease},
       {"fbreakdecrease", settings.breakDecrease},
       {"fbreakdecreasetimeout", settings.breakDecreaseTime},
+      {"fwallknockbackinitialzvelocity", settings.knockbackSpeed},
+      {"fwallknockbacktimetodecelerate", settings.knockbackTime},
+      {"fwallfacingangle", settings.knockbackMaxAngle},
+      {"fminvelocity", settings.knockbackMinSpeed},
+      {"fminspeed", settings.slideLeastSpeed},
       {"fshockedtime", settings.shockedTime},
       {"fmininitverticalspeed", settings.leastBurnRise},
       {"fmaxinitverticalspeed", settings.mostBurnRise},
@@ -225,12 +230,18 @@ std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file
     value = static_cast<float>(read);
   }
 
-  const TextPart* const fallSpeed = numbers->Find("fglidingminfallspeed");
-  if (!fallSpeed || !(fallSpeed->Number() < 0) || !(fallSpeed->Number() > -1000)) {
-    error = "the settings of Vexx have no valid fglidingminfallspeed";
-    return std::nullopt;
+  const struct {
+    const char* name;
+    float& value;
+  } kFallSpeeds[] = {{"fglidingminfallspeed", settings.glideFallSpeed}, {"fminfallvelocitytotriggerdamage", settings.hurtingFallSpeed}};
+  for (const auto& [name, value] : kFallSpeeds) {
+    const TextPart* const speed = numbers->Find(name);
+    if (!speed || !(speed->Number() < 0) || !(speed->Number() > -1000)) {
+      error = std::string("the settings of Vexx have no valid ") + name;
+      return std::nullopt;
+    }
+    value = static_cast<float>(speed->Number());
   }
-  settings.glideFallSpeed = static_cast<float>(fallSpeed->Number());
 
   constexpr struct {
     Clip clip;
@@ -285,6 +296,11 @@ std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file
       {Clip::GetGlide, "get_glide_powerup"}, {Clip::GetStone, "get_stone_powerup"}, {Clip::GetSwim, "get_swim_powerup"},
       {Clip::BurstLeap, "water_burst_leap"},
       {Clip::StoneRun, "stone_run"},  {Clip::Glide, "glide"}, {Clip::GlideDive, "glide_dive"}, {Clip::GlideBrake, "glide_brake"}, {Clip::Die, "death"},
+      {Clip::DieSquashed, "death_squashed_or_crushed"}, {Clip::DieLava, "death_lava"}, {Clip::DieQuicksand, "death_quicksand"},
+      {Clip::DieInAir, "falling_dead"}, {Clip::LandDead, "landed_dead"}, {Clip::WallKnockback, "wall_knockback"},
+      {Clip::SlideLeanLeft, "dummy_slope_lean_left"}, {Clip::SlideLeanRight, "dummy_slope_lean_right"},
+      {Clip::TurnKneeUp, "turn_knee_up"}, {Clip::TurnLowerKnee, "turn_lower_knee"},
+      {Clip::TurnLeft, "turn_to_run_left"}, {Clip::TurnRight, "turn_to_run_right"},
       {Clip::Celebrate, "activate_shaman"},
       {Clip::LookAround, "idle_twitch"}, {Clip::ScratchEar, "idle_twitch", 1}, {Clip::Startle, "idle_twitch", 2},
       {Clip::LookLeft, "idle_twitch", 3}, {Clip::LookRight, "idle_twitch", 4}, {Clip::LookAtClaws, "idle_twitch_world1", 1},
