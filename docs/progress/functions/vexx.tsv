@@ -539,7 +539,7 @@ replaced	52	CPlayerObject::LoseStonePowerupSetup	LoseStonePowerupSetup__13CPlaye
 replaced	88	CPlayerObject::LoseStonePowerupAdvance	LoseStonePowerupAdvance__13CPlayerObjectFR6CActorf	player/vexx_powers.cpp (LosePower), main.cpp (LosePowers): these modes only show him standing, and he cannot move; in the port he can move at once
 replaced	4	CPlayerObject::LoseStonePowerupExit	LoseStonePowerupExit__13CPlayerObjectFR6CActor	player/vexx_powers.cpp (LosePower), main.cpp (LosePowers): these modes only show him standing, and he cannot move; in the port he can move at once
 small	4	CPlayerObject::MountAdvance	MountAdvance__13CPlayerObjectFR6CActorf	
-missing	84	CPlayerObject::WarpGateModeAdvance	WarpGateModeAdvance__13CPlayerObjectFR6CActorf	stands still in the warp gate modes 156 to 160; the port knows none of them
+unneeded	84	CPlayerObject::WarpGateModeAdvance	WarpGateModeAdvance__13CPlayerObjectFR6CActorf	the modes 156 to 160: no link of any level changes to them
 ported	108	CPlayerObject::CinemaCrouchSetup	CinemaCrouchSetup__13CPlayerObjectFR6CActor	src/player/vexx_modes.cpp
 ported	48	CPlayerObject::CinemaCrouchExit	CinemaCrouchExit__13CPlayerObjectFR6CActor	src/player/vexx_modes.cpp
 ported	56	CPlayerObject::SkidToStopSetup	SkidToStopSetup__13CPlayerObjectFR6CActor	src/player/vexx.cpp Step

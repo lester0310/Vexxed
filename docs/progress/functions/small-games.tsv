@@ -7,9 +7,9 @@ ported	1092	CCountdownDisplay::RenderText	RenderText__17CCountdownDisplayFPCc	sr
 ported	276	CCountdownDisplay::RenderSprite	RenderSprite__17CCountdownDisplayFv	src/menu/hud.cpp
 ported	376	CCountdownDisplay::SetTimer	SetTimer__17CCountdownDisplayFf	src/menu/countdowns.cpp
 generated	252	CCountdownDisplay::~CCountdownDisplay	__dt__17CCountdownDisplayFv	
-missing	80	CCountdownDisplay::Setup	Setup__17CCountdownDisplayFv	in inside_ghost_ship the clock makes no sound; here it ticks there, too
+ported	80	CCountdownDisplay::Setup	Setup__17CCountdownDisplayFv	main.cpp hasSilentClock
 ported	244	CCountdownDisplay::Update	Update__17CCountdownDisplayFf	src/menu/countdowns.cpp
-partly	212	CCountdownDisplay::Render	CCountdownDisplay::Render	hud.cpp, countdowns.cpp: ticks also in inside_ghost_ship, where the original is silent
+ported	212	CCountdownDisplay::Render	CCountdownDisplay::Render	hud.cpp, countdowns.cpp
 ported	176	CCountdownDisplay::HandleCountdownExpiration	HandleCountdownExpiration__17CCountdownDisplayFv	src/menu/countdowns.cpp
 ported	176	CCountdownDisplay::HandleCountupExpiration	HandleCountupExpiration__17CCountdownDisplayFv	src/menu/countdowns.cpp
 ported	88	CCountdownDisplay::AddToGlobalList	AddToGlobalList__17CCountdownDisplayFP17CCountdownDisplay	src/menu/countdowns.cpp
@@ -162,7 +162,7 @@ ported	48	MiniGame::CRingsGameReferee::GetRingClosestToPlayer	GetRingClosestToPl
 small	24	MiniGame::CRingsGameReferee::GetGoal	GetGoal__Q28MiniGame17CRingsGameRefereeFP13CStateMachine	
 small	24	MiniGame::CRingsGameReferee::SetGoal	SetGoal__Q28MiniGame17CRingsGameRefereeFP13CStateMachineP6CActor	
 ported	40	MiniGame::CRingsGameReferee::SpawnAI	SpawnAI__Q28MiniGame17CRingsGameRefereeCFv	src/game/ring_game.cpp
-missing	100	MiniGame::CRingsGameReferee::ResetHistoryToStartOfGame	ResetHistoryToStartOfGame__Q28MiniGame17CRingsGameRefereeCFv	also sets the value 12 of multiplayer.hst to 3; open: what reads it
+unneeded	100	MiniGame::CRingsGameReferee::ResetHistoryToStartOfGame	ResetHistoryToStartOfGame__Q28MiniGame17CRingsGameRefereeCFv	sets the value 12 of multiplayer.hst to 3; five levels set it, too, but no link of a level and no code reads it
 ported	60	MiniGame::CSubtractRingPickup::CSubtractRingPickup	__ct__Q28MiniGame19CSubtractRingPickupFPCcPCcPCc	src/game/ring_game.cpp
 generated	48	MiniGame::CSubtractRingPickup::~CSubtractRingPickup	__dt__Q28MiniGame19CSubtractRingPickupFv	
 ported	88	MiniGame::CSubtractRingPickup::HandleCollisionToActor	HandleCollisionToActor__Q28MiniGame19CSubtractRingPickupR6CActorR10CCollisionR18CCollisionResponse	src/game/ring_game.cpp

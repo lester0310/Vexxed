@@ -37,22 +37,22 @@ read a second time, and all were right. That is a small sample, so expect some w
 | Area | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
 | [Libraries and memory](progress/functions/libraries.tsv) |  |  |  |  | 2715 |
-| [Vexx](progress/functions/vexx.tsv) | 550 | 30 | 5 | 1 | 145 |
+| [Vexx](progress/functions/vexx.tsv) | 550 | 30 | 4 | 1 | 146 |
 | [Cameras](progress/functions/cameras.tsv) | 171 | 21 | 2 |  | 143 |
 | [Bosses](progress/functions/bosses.tsv) | 376 | 13 |  | 2 | 345 |
 | [Creatures](progress/functions/creatures.tsv) | 453 | 35 | 3 |  | 571 |
-| [Small games](progress/functions/small-games.tsv) | 88 | 8 | 3 | 3 | 60 |
+| [Small games](progress/functions/small-games.tsv) | 90 | 7 | 1 | 3 | 61 |
 | [Links: what reacts to what](progress/functions/links.tsv) | 487 | 23 | 4 |  | 180 |
 | [Collision](progress/functions/collision.tsv) | 59 | 7 |  |  | 107 |
 | [Animation and faces](progress/functions/animation.tsv) | 43 | 3 |  | 1 | 66 |
 | [Particles and trails](progress/functions/particles.tsv) | 438 | 14 | 1 |  | 300 |
 | [Sound](progress/functions/sound.tsv) | 58 | 20 | 1 |  | 146 |
-| [Menus, display and saving](progress/functions/menus.tsv) | 128 | 6 | 3 |  | 345 |
+| [Menus, display and saving](progress/functions/menus.tsv) | 128 | 6 | 2 |  | 346 |
 | [Movies](progress/functions/movies.tsv) | 4 |  | 2 | 10 | 32 |
 | [Reading the game's files](progress/functions/files.tsv) |  |  |  |  | 184 |
 | [Drawing](progress/functions/drawing.tsv) | 229 | 42 | 8 |  | 628 |
 | [Levels, objects and machines](progress/functions/levels.tsv) | 557 | 152 |  |  | 684 |
-| **All 10,715 functions** | 3641 | 374 | 32 | 17 | 6651 |
+| **All 10,715 functions** | 3643 | 373 | 28 | 17 | 6654 |
 
 ### Vexx
 
@@ -60,7 +60,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `PlayerObject.cpp` | 448 | 22 | 5 |  | 96 |
+| `PlayerObject.cpp` | 448 | 22 | 4 |  | 97 |
 | `PlayerAttack.cpp` | 13 | 2 |  |  | 13 |
 | `BasicPhysics.cpp` | 4 | 2 |  | 1 |  |
 | `FloatingPhysics.cpp` |  | 3 |  |  |  |
@@ -108,14 +108,13 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 ### Small games
 
-3 of 7 files are finished.
+4 of 7 files are finished.
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
 | `Referee.cpp` | 22 | 3 | 1 |  | 19 |
 | `FallAwayGameReferee.cpp` | 13 | 2 |  | 3 | 6 |
-| `RingsGameReferee.cpp` | 18 | 2 | 1 |  | 6 |
-| `CountdownDisplay.cpp` | 14 | 1 | 1 |  | 3 |
+| `RingsGameReferee.cpp` | 18 | 2 |  |  | 7 |
 
 ### Links: what reacts to what
 
@@ -181,7 +180,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 ### Menus, display and saving
 
-27 of 32 files are finished.
+28 of 32 files are finished.
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
@@ -189,7 +188,6 @@ read a second time, and all were right. That is a small sample, so expect some w
 | `TextGroups.cpp` | 10 | 2 |  |  | 18 |
 | `splash_screen.cpp` |  | 1 |  |  |  |
 | `MascotSavedGame.cpp` | 6 | 2 | 2 |  | 12 |
-| `GameControllers.cpp` | 4 |  | 1 |  | 12 |
 
 ### Movies
 

@@ -522,6 +522,7 @@ struct Scene {
   int collectedPower = 0; // the points of the combo that are in the power of his claws already
   vexxed::LevelTime time;
   vexxed::Countdowns countdowns;
+  bool hasSilentClock = false;
   vexxed::ScreenTexts texts;
   // Of Vexx, that links show, by their names in small letters. Their times are those of one picture.
   std::map<std::string, vexxed::FaceClip::Cue> expressionsOfLinks;
@@ -3097,7 +3098,7 @@ void UpdateHud(Scene& scene, float passed) {
     if (scene.reactions)
       scene.reactions->Tell(owner, trigger);
   }
-  if (scene.countdowns.TakeTick() && scene.sounds)
+  if (scene.countdowns.TakeTick() && scene.sounds && !scene.hasSilentClock)
     scene.sounds->player.Play(kTick);
   scene.hud->Draw(scene.countdowns.Get());
   scene.texts.Update(passed);
@@ -3235,6 +3236,7 @@ bool LoadLevel(vexxed::GameFiles& files, const Options& options, const vexxed::L
     MakeWater(scene, number, settings);
   ShowSolids(scene, options.collision);
   scene.start = level->start;
+  scene.hasSilentClock = options.level.find("inside_ghost_ship") != std::string::npos; // CCountdownDisplay::Setup
   if (scene.links && !options.entrance.empty())
     if (const auto exit = vexxed::Portals::FindExit(*scene.links, options.entrance, scene.solids))
       scene.start = exit;

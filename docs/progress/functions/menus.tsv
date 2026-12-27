@@ -79,7 +79,7 @@ ported	84	CGameControllers::PauseAllRumbles	PauseAllRumbles__16CGameControllersF
 ported	84	CGameControllers::ResumeAllRumbles	ResumeAllRumbles__16CGameControllersFv	src/game/rumble.cpp
 ported	84	CGameControllers::KillAllRumbles	KillAllRumbles__16CGameControllersFv	src/game/rumble.cpp
 replaced	64	CGameControllers::FindController	FindController__16CGameControllersFUi	Aurora and SDL read the controllers; src/input/camera_input.cpp
-missing	56	CGameControllers::SetRumbleIntensity	SetRumbleIntensity__16CGameControllersFf	a strength for all rumbles, which a channel of a link can change
+unneeded	56	CGameControllers::SetRumbleIntensity	SetRumbleIntensity__16CGameControllersFf	always 1: the settings say so, and no link of a level uses the channel 53 (tach 52)
 # GameSettings.cpp
 unneeded	216	CGameSettings::CGameSettings	__ct__13CGameSettingsFv	settings of the host and of debugging with fixed values; the port writes the used ones into its code
 generated	52	CGameSettings::~CGameSettings	__dt__13CGameSettingsFv	
