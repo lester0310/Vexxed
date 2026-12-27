@@ -22,6 +22,7 @@
 #include "movies/movie_picture.hpp"
 #include "movies/movies.hpp"
 #include "particles/particle_library.hpp"
+#include "save_gltf.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -473,7 +474,7 @@ int ListEffects(vexxed::GameFiles& files, const std::string& filter) {
 
 // Lists the files with these endings. The names of files that exist only in the inner archives are not in the developers' list,
 // but the files that describe the game's objects mention them.
-int ListNames(vexxed::GameFiles& files, const std::vector<std::string>& endings, const std::string& filter) {
+std::set<std::string> FindNames(vexxed::GameFiles& files, const std::vector<std::string>& endings) {
   std::set<std::string> names;
   const auto search = [&](const Bytes& data, std::string_view ending) {
     const auto same = [](std::uint8_t a, char b) { return (a >= 'A' && a <= 'Z' ? a + 32 : a) == b; };
@@ -508,9 +509,15 @@ int ListNames(vexxed::GameFiles& files, const std::vector<std::string>& endings,
         names.insert(name);
     }
   }
+  std::erase_if(names, [&](const std::string& name) { return !files.Has(name); });
+  return names;
+}
+
+int ListNames(vexxed::GameFiles& files, const std::vector<std::string>& endings, const std::string& filter) {
+  const std::set<std::string> names = FindNames(files, endings);
   std::size_t count = 0;
   for (const std::string& name : names) {
-    if (name.find(filter) == std::string::npos || !files.Has(name))
+    if (name.find(filter) == std::string::npos)
       continue;
     std::printf("%s\n", name.c_str());
     ++count;
@@ -666,8 +673,8 @@ int ListMovies(const vexxed::GameDisc& disc, const std::string& text) {
 int main(int argc, char* argv[]) {
   const std::string command = argc > 2 ? argv[2] : "";
   const bool extract = command == "extract";
-  if ((command != "list" && command != "check" && command != "links" && command != "effects" && command != "models" && command != "animations" && command != "levels" && command != "sounds" && command != "sound" && command != "movies" && !extract) ||
-      (extract && argc < 4) || (command == "sound" && argc < 5)) {
+  if ((command != "list" && command != "check" && command != "links" && command != "effects" && command != "models" && command != "animations" && command != "levels" && command != "sounds" && command != "sound" && command != "movies" && command != "gltf" && !extract) ||
+      (extract && argc < 4) || ((command == "sound" || command == "gltf") && argc < 5)) {
     std::fprintf(stderr, "Usage: vexxed-files <disc image or game folder> list [text]\n"
                          "       vexxed-files <disc image or game folder> check\n"
                          "       vexxed-files <disc image or game folder> models [text]\n"
@@ -679,6 +686,8 @@ int main(int argc, char* argv[]) {
                          "       vexxed-files <disc image or game folder> movies [text | check]\n"
                          "       vexxed-files <disc image or game folder> sound <name or number> <file.wav>\n"
                          "       vexxed-files <disc image or game folder> extract <folder> [text]\n"
+                         "       vexxed-files <disc image or game folder> gltf <model.atf> <file.glb> [text of an animation ...]\n"
+                         "       vexxed-files <disc image or game folder> gltf <model.mtf | level.atr> <file.glb>\n"
                          "text: only files with this text in their name\n");
     return 2;
   }
@@ -708,6 +717,8 @@ int main(int argc, char* argv[]) {
     return ListEffects(files, argc > 3 ? vexxed::CleanFileName(argv[3]) : "");
   if (command == "models")
     return ListNames(files, {".mtf", ".atf"}, argc > 3 ? vexxed::CleanFileName(argv[3]) : "");
+  if (command == "gltf")
+    return vexxed::SaveGltf(files, argv[3], argv[4], {argv + 5, argv + argc}, [&] { return FindNames(files, {".anm"}); });
   if (command == "levels")
     return ListLevels(files, argc > 3 ? vexxed::CleanFileName(argv[3]) : "");
   if (command == "animations")

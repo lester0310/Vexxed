@@ -131,7 +131,7 @@ elseif (APPLE)
 endif ()
 
 # Lists, checks and extracts the files of a disc image
-add_executable(vexxed-files src/tools/files_main.cpp)
+add_executable(vexxed-files src/tools/files_main.cpp src/tools/gltf.cpp src/tools/save_gltf.cpp)
 vexxed_target(vexxed-files)
 target_link_libraries(vexxed-files PRIVATE vexxed_disc)
 
@@ -143,7 +143,7 @@ if (VEXXED_GAME_CODE)
 endif ()
 
 enable_testing()
-foreach (test scene_helpers installer game_folder other_consoles hot_air performance transitions water_surface region_push sharp_words graphics_settings control_settings mods cheats countdowns rumble ring_game tile_game generators posture level_name hit_flash picture_effects platforms tree_archive texture film font game_text model character animation level flying_camera follow_camera collision movement powers claw_fire ground_blast poles water frame_times view_area sound particles formula particle_world trail expression face mixer sound_player level_music vexx_sounds links link_runner level_effects level_links machines level_sounds screen_flash sky level_fog level_lights shadows input_script camera_path material_steps creatures creature_kinds hud_items pickups saved_games settings messages camera_shots sensors level_menus hub widgets text_iterator movie_picture movie_file movie_player movies sound_queue)
+foreach (test scene_helpers installer game_folder other_consoles hot_air performance transitions water_surface region_push sharp_words graphics_settings control_settings mods cheats countdowns rumble ring_game tile_game generators posture level_name hit_flash picture_effects platforms tree_archive texture film font game_text model character animation level flying_camera follow_camera collision movement powers claw_fire ground_blast poles water frame_times view_area sound particles formula particle_world trail expression face mixer sound_player level_music vexx_sounds links link_runner level_effects level_links machines level_sounds screen_flash sky level_fog level_lights shadows input_script camera_path material_steps creatures creature_kinds hud_items pickups saved_games settings messages camera_shots sensors level_menus hub widgets text_iterator movie_picture movie_file movie_player movies sound_queue gltf)
   add_executable(${test}_test tests/${test}_test.cpp)
   vexxed_target(${test}_test)
   target_link_libraries(${test}_test PRIVATE vexxed_archive)
@@ -151,6 +151,7 @@ foreach (test scene_helpers installer game_folder other_consoles hot_air perform
 endforeach ()
 find_package(Threads REQUIRED)
 target_link_libraries(mixer_test PRIVATE Threads::Threads)
+target_sources(gltf_test PRIVATE src/tools/gltf.cpp)
 target_link_libraries(movies_test PRIVATE vexxed_disc)
 target_link_libraries(game_folder_test PRIVATE vexxed_disc)
 target_link_libraries(installer_test PRIVATE vexxed_installer)
