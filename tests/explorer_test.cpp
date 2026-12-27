@@ -40,9 +40,18 @@ int main() {
   TestCamera();
   auto files = samples::Files();
   const auto catalog = Catalog::Read(files);
-  const auto preview = explorer::Preview::Read(files, "data\\actors\\creatures\\test\\one.atf");
+  auto preview = explorer::Preview::Read(files, "data\\actors\\creatures\\test\\one.atf");
   CHECK(preview.error.empty() && preview.character && !preview.model);
   CHECK(preview.positions.size() == 3 && preview.triangles.size() == 1);
+  if (preview.character) {
+    auto& materials = preview.character->materials;
+    materials.emplace_back().layers.emplace_back().texture = 7;
+    preview.ShowTextures(false);
+    CHECK(materials.back().layers.empty());
+    preview.ShowTextures(false);
+    preview.ShowTextures(true);
+    CHECK(materials.back().layers.size() == 1 && materials.back().layers.front().texture == 7);
+  }
   for (const auto& triangle : preview.triangles)
     CHECK(triangle[0] == 0 && triangle[1] == 1 && triangle[2] == 2);
   for (const auto* name : {"data\\broken.atf", "data\\broken.mtf", "data\\absent.mtf"})

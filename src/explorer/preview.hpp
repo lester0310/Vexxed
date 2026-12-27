@@ -20,11 +20,17 @@ struct Preview {
   std::vector<std::array<std::size_t, 3>> triangles;
   std::string error, warning;
 
+  void ShowTextures(bool show);
   static Preview Read(GameFiles& files, const std::string& path, std::stop_token stop = {});
+
+private:
+  bool m_textured = true;
+  std::vector<MaterialSet::Material> m_alternate;
 };
 
 struct Orbit {
-  float yaw = -0.28f, pitch = 0.13f;
+  // The characters face down the negative Z axis.
+  float yaw = 2.90f, pitch = 0.10f;
   float panX = 0, panY = 0; // fractions of the preview width and height
   float zoom = 1;
 

@@ -35,6 +35,20 @@ void AddFixed(Preview& out, const Model& model) {
 
 } // namespace
 
+void Preview::ShowTextures(bool show) {
+  if (m_textured == show || (!model && !character))
+    return;
+  auto& materials = model ? model->materials : character->materials;
+  // Keep the original layers intact. Replacing every picture with white would also add white reflections.
+  if (m_alternate.empty()) {
+    m_alternate.resize(materials.size());
+    for (std::size_t i = 0; i < materials.size(); ++i)
+      m_alternate[i].twoSided = materials[i].twoSided;
+  }
+  materials.swap(m_alternate);
+  m_textured = show;
+}
+
 Preview Preview::Read(GameFiles& files, const std::string& path, std::stop_token stop) {
   Preview out;
   const auto data = files.Read(path, out.error);
@@ -53,10 +67,6 @@ Preview Preview::Read(GameFiles& files, const std::string& path, std::stop_token
     if (!out.model)
       return out;
     AddFixed(out, *out.model);
-  }
-  if (out.triangles.empty()) {
-    out.error = "This model has no triangles to display.";
-    return out;
   }
   for (const auto& point : out.positions)
     for (const float n : point)
