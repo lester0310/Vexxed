@@ -211,7 +211,7 @@ unneeded	152	CSounds::ChangePan	ChangePan__7CSoundsFifif	no text of the game use
 ported	128	CSounds::ChangePitch	ChangePitch__7CSoundsFRC10CSoundInfofif	audio/level_sounds.cpp, sound_player.cpp: SetPitch
 ported	128	CSounds::ChangePitch	ChangePitch__7CSoundsFifif	audio/level_sounds.cpp, sound_player.cpp: SetPitch
 replaced	188	CSounds::GetVolume	GetVolume__7CSoundsCFi	
-missing	188	CSounds::GetPitch	GetPitch__7CSoundsCFi	the pitch of a sound that plays (Play sound with A 64, and his voice when he is held fast)
+ported	188	CSounds::GetPitch	GetPitch__7CSoundsCFi	audio/level_sounds.cpp: Value
 ported	128	CSounds::SetHotPoint	SetHotPoint__7CSoundsFRC10CSoundInfoi	src/audio/level_sounds.cpp
 ported	128	CSounds::SetHotPoint	SetHotPoint__7CSoundsFii	src/audio/level_sounds.cpp
 small	28	CSounds::SetHotPoint	SetHotPoint__7CSoundsFPQ27CSounds10CSoundListi	

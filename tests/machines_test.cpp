@@ -112,6 +112,9 @@ struct Log : LevelLinks::Output {
   std::map<std::size_t, int> sounds, moves;
   void Move(std::size_t object) override { ++moves[object]; }
   void PlaySound(std::size_t object, const LinkEvent&) override { ++sounds[object]; }
+  std::map<std::pair<int, bool>, float> values{{{1, false}, 1.0f}, {{1, true}, 0.0f}}; // of the sound 1: its volume and its pitch
+  float SoundValue(std::size_t, int slot, bool isPitch) override { return values[{slot, isPitch}]; }
+  void SetSound(std::size_t, int slot, bool isPitch, float value) override { values[{slot, isPitch}] = value; }
 };
 
 // The objects have the numbers 1, 2, ...
@@ -189,6 +192,25 @@ static void TestFacing() {
   const Vector straight = scene.Get(1).degrees;
   CHECK(Near(straight[1], -90, 3) && Near(straight[2], 0, 1) && Near(straight[0], 10, 0.1f));
   CHECK(Near(scene.Get(2).degrees, {0, 0, 0}));
+}
+
+// The hum of a creature gets higher and louder when it goes faster, and is silent when it stands.
+static void TestSoundOfSpeed() {
+  constexpr int kVolume = 44, kPitch = 46, kInSpeed = 53;
+  Scene scene;
+  LinkedLevel::Object& fly = scene.Add({}, {AtStart({Drive(1, kInSpeed, 0.1, kVolume, true), Drive(1, kInSpeed, 50, kPitch, true)})});
+  auto type = std::make_shared<LinkedLevel::Type>();
+  type->creature.emplace();
+  fly.type = type;
+  const auto volume = [&] { return scene.log.SoundValue(1, 1, false); };
+  const auto pitch = [&] { return scene.log.SoundValue(1, 1, true); };
+  scene.Step(5);
+  CHECK(volume() == 0 && pitch() == 0);
+  for (int i = 1; i <= 90; ++i) {
+    scene.links->MoveCreature(1, {0.1f * static_cast<float>(i), 0, 0}, {}, 1, false, scene.log);
+    scene.Step();
+  }
+  CHECK(Near(volume(), 0.6f, 0.01f) && Near(pitch(), 300, 2)); // 6 metres a second
 }
 
 static void TestHeld() {
@@ -304,6 +326,7 @@ int main() {
   TestFollower();
   TestObjectOnPath();
   TestFacing();
+  TestSoundOfSpeed();
   TestHeld();
   TestDrives();
   TestSundial();

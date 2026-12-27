@@ -228,7 +228,7 @@ ported	820	CParticle::UpdateAlpha	UpdateAlpha__9CParticleFv	src/particles/partic
 ported	1528	CParticle::UpdateColor	UpdateColor__9CParticleFv	src/particles/particle_world.cpp
 ported	860	CParticle::AdvanceColorSingle	AdvanceColorSingle__9CParticleFfiii	src/particles/particle_world.cpp
 ported	972	CParticle::UpdateScale	UpdateScale__9CParticleFv	src/particles/particle_world.cpp
-partly	4092	CParticle::AdvancePhysics	AdvancePhysics__9CParticleFfPC7matrix4PC7vector3	collisions are missing, and new particles do not take over the speed of their object
+ported	4092	CParticle::AdvancePhysics	AdvancePhysics__9CParticleFfPC7matrix4PC7vector3	particles/particle_world.cpp: Physics, StartPhysics, Collide
 ported	1200	CParticle::SetNewPhyPos	SetNewPhyPos__9CParticleFf	particles/particle_world.cpp (Physics, Collide)
 ported	256	CParticle::BounceEvent	BounceEvent__9CParticleFPC10CCollisionff	particles/particle_world.cpp (Trigger)
 partly	2612	CParticle::BouncePhysics	BouncePhysics__9CParticleFPC10CCollisionffRf	particles/particle_world.cpp; a bounce inside one frame is simpler
@@ -242,7 +242,7 @@ ported	196	CParticle::CountSiblings	CountSiblings__9CParticleCFv	src/particles/p
 unneeded	2160	CParticle::Place	Place__9CParticleFRC7vector3RC7radian3f	six pod racers set MimmicSource, on themselves: the effect has their place anyway
 unneeded	1592	CParticle::Setup_ParentAlign	Setup_ParentAlign__9CParticleFv	only for the alignment with a parent, which no file uses (notes/particles.md)
 ported	1620	CParticle::AlignDirection	AlignDirection__9CParticleFv	src/particles/particle_world.cpp
-partly	3904	CParticle::Advance	Advance__9CParticleFf	the links (Setup, Collided), the sounds of particles and collisions are missing
+ported	3904	CParticle::Advance	Advance__9CParticleFf	particles/particle_world.cpp: Advance, Touch, Trigger
 ported	608	CParticle::CollideNonBounce	CollideNonBounce__9CParticleFv	particles/particle_world.cpp: Touch
 ported	344	CParticle::KillButWaitForChildren	KillButWaitForChildren__9CParticleFv	src/particles/particle_world.cpp
 ported	472	CParticle::Direction	Direction__9CParticleFR7vector3	creature_brutes.cpp and creatures.cpp (Goo Beast)

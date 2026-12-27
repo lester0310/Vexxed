@@ -35,6 +35,9 @@ public:
 
   // An event of the kind PlaySound. `placeOf`: where an object, or one of its hot points, is now
   void Handle(std::size_t object, const LinkEvent& event);
+  // CSounds::GetVolume, GetPitch and ChangeVolume, ChangePitch for a sound of an object with a number
+  float Value(std::size_t object, int slot, bool isPitch);
+  void Set(std::size_t object, int slot, bool isPitch, float value);
   using PlaceOf = std::function<Vector(std::size_t object, const std::string& hotPoint)>;
   // Once a frame, after all events
   void Update(const Listener& listener, const PlaceOf& placeOf);

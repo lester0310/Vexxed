@@ -816,6 +816,13 @@ void LevelLinks::UpdateObject(std::size_t object, float seconds) {
     std::erase_if(one.motions, [&](Motion& motion) { return !AdvanceMotion(object, motion, seconds); });
   if (one.faces && one.state.isOn && one.state.heldFor == 0)
     Face(object, one.state.position - before, seconds);
+  if (m_level.objects[object].type->creature && !one.drives.empty() && seconds > 0) {
+    // Creatures take 60 steps a second, and the picture can be faster: then it stands still in some frames.
+    constexpr float kSettles = 0.1f; // seconds
+    const float now = Length(one.state.position - one.walked.value_or(one.state.position)) / seconds;
+    one.walkSpeed += (now - one.walkSpeed) * std::min(seconds / kSettles, 1.0f);
+    one.walked = one.state.position;
+  }
   AdvanceDrives(object, seconds);
   Host host(*this, object);
   m_advancing = object;
@@ -827,6 +834,11 @@ void LevelLinks::UpdateObject(std::size_t object, float seconds) {
     one.timer = 0;
     Handle(object, CauseKind::TimerExpired);
   }
+}
+
+float LevelLinks::SpeedOf(std::size_t object) const {
+  const Object& one = m_objects[object];
+  return object == m_vexx.object ? Length(m_vexx.velocity) : one.walked ? one.walkSpeed : Length(one.state.speed);
 }
 
 void LevelLinks::Face(std::size_t object, const Vector& movement, float seconds) {
@@ -880,7 +892,7 @@ std::optional<float> LevelLinks::ReadChannel(std::size_t object, int channel) co
   // CMachinePartFormula::InputChannelType
   constexpr int kInX = 2, kInAngleX = 8, kInSpinX = 11, kInSpeedX = 22, kInTurningX = 28, kInScale = 14, kInScaleX = 17, kInAnimationSpeed = 18, kInOpacity = 19, kInHasPassenger = 20,
                 kInStick = 31, kInFractionOfDay = 36, kInFogThickness = 39, kOutFogThickness = 32,
-                kInStrength = 45, kInBlue = 48, kOutStrength = 39,
+                kInStrength = 45, kInSpeed = 53, kInLocalSpeedX = 25, kInFractionOfHour = 37, kInFractionOfMinute = 38, kInBlue = 48, kOutStrength = 39,
                 kInTuningRed = 57, kInTuning = 71, kOutTuningRed = 49, kInSignedAngleX = 54, kInWorldX = 62;
   const State& state = m_objects[object].state;
   const auto at = [&](int first) { return static_cast<std::size_t>(channel - first); };
@@ -896,6 +908,16 @@ std::optional<float> LevelLinks::ReadChannel(std::size_t object, int channel) co
     return state.spin[at(kInSpinX)];
   if (channel >= kInSpeedX && channel < kInSpeedX + 3)
     return state.speed[at(kInSpeedX)];
+  if (channel == kInSpeed)
+    return SpeedOf(object);
+  if (channel >= kInLocalSpeedX && channel < kInLocalSpeedX + 3) {
+    const Vector axis = ColumnOf(state.place, at(kInLocalSpeedX));
+    return Dot(object == m_vexx.object ? m_vexx.velocity : state.speed, axis) / std::max(Length(axis), 1e-6f);
+  }
+  if (channel == kInFractionOfHour || channel == kInFractionOfMinute) {
+    const float parts = m_day * (channel == kInFractionOfHour ? 24.0f : 24.0f * 60);
+    return parts - std::floor(parts);
+  }
   if (channel >= kInTurningX && channel < kInTurningX + 3) {
     const Tilting* tilting = TiltingOf(object);
     return tilting ? tilting->tilter.DegreesPerSecond()[at(kInTurningX)] : 0;
@@ -1601,6 +1623,10 @@ float LevelLinks::GetChannel(std::size_t object, int channel) const {
     return state.scale[at(kScaleX) % 3] / FullSize(object)[at(kScaleX) % 3];
   if (channel >= kSpeedX && channel < kSpeedX + 3)
     return state.speed[at(kSpeedX)];
+  if (channel >= kVolume && channel < kPitch + 2)
+    return m_output ? m_output->SoundValue(object, (channel - kVolume) % 2 + 1, channel >= kPitch) : 0;
+  if (channel == kSpeed)
+    return SpeedOf(object);
   if (channel == kAnimationSpeed)
     return state.animationSpeed;
   return channel == kOpacity ? state.opacity : 0; // also the local ones, as in the original
@@ -1642,6 +1668,20 @@ void LevelLinks::SetChannel(std::size_t object, int channel, float value) {
     return Work(object);
   } else if (object == m_vexx.object && channel >= kLocalSpeedX && channel < kLocalSpeedX + 3) {
     m_order.speed[at(kLocalSpeedX)] = value;
+    return;
+  } else if (channel >= kVolume && channel < kPitch + 2) {
+    if (m_output)
+      m_output->SetSound(object, (channel - kVolume) % 2 + 1, channel >= kPitch, value);
+    return;
+  } else if (channel == kSpeed) { // the direction stays
+    const float now = SpeedOf(object), part = now > 0 ? value / now : 0;
+    if (object != m_vexx.object) {
+      state.speed = state.speed * part;
+      return Work(object);
+    }
+    const Matrix axes = PlaceObject({}, state.degrees, {1, 1, 1});
+    for (std::size_t i = 0; i < 3; ++i)
+      m_order.speed[i] = Dot(m_vexx.velocity * part, ColumnOf(axes, i));
     return;
   } else if (object == m_vexx.object && channel == kHealth) {
     m_order.health = value;

@@ -165,6 +165,18 @@ static void TestPitch() {
   CHECK(other.Playing() == 0);
 }
 
+// A machine can ask for and change the volume and the pitch of a sound with a number.
+static void TestValues() {
+  Level level;
+  level.Play({Words("soundfile", "S=1"), Value("a", 1), Value("dv", -1), Value("sc", 1)}, 3);
+  level.Step();
+  CHECK(level.sounds.Value(3, 1, false) == 1 && level.sounds.Value(3, 1, true) == 0);
+  level.sounds.Set(3, 1, false, 0.25f);
+  level.sounds.Set(3, 1, true, 9000);
+  CHECK(level.sounds.Value(3, 1, false) == 0.25f && level.sounds.Value(3, 1, true) == 4800);
+  CHECK(level.sounds.Value(3, 2, false) == 0 && level.sounds.Value(4, 1, false) == 0);
+}
+
 // All sounds stand still for a moment, and go on where they were.
 static void TestHush() {
   Level level;
@@ -179,6 +191,7 @@ static void TestHush() {
 }
 
 int main() {
+  TestValues();
   TestHush();
   TestPitch();
   TestEnd();

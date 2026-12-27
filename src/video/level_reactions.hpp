@@ -198,6 +198,11 @@ private:
   void StartEffect(const EffectStart& start) override;
   void EndFollowing(std::size_t object) override { EndEffects(object); }
   void PlaySound(std::size_t object, const LinkEvent& event) override;
+  float SoundValue(std::size_t object, int slot, bool isPitch) override { return m_sounds ? m_sounds->Value(object, slot, isPitch) : 0; }
+  void SetSound(std::size_t object, int slot, bool isPitch, float value) override {
+    if (m_sounds)
+      m_sounds->Set(object, slot, isPitch, value);
+  }
   void StartFlash(std::size_t object, const LinkEvent& event) override;
   void Strike(std::size_t object, const LinkEvent& event) override;
   void Spawn(std::size_t object, const LinkEvent& event) override {

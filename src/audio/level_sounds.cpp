@@ -12,6 +12,7 @@ using namespace vector_math;
 namespace {
 
 // What an event does, its parameter "a"
+constexpr float kMostPitch = 4800; // cents
 constexpr std::uint32_t kPlay = 1, kStop = 2, kPause = 4, kResume = 8, kForget = 0x10, kVolume = 0x20, kPitch = 0x40, kHushAll = 0x400, kGoOnAll = 0x800, kStopAll = 0x4000;
 // Where, its parameter "f"
 constexpr std::uint32_t kAtContact = 1, kOnGround = 4, kEndsFar = 8;
@@ -56,6 +57,24 @@ void LevelSounds::Forget(const std::function<bool(const Heard&)>& isMeant, std::
     Stop(heard, fade);
     return true;
   });
+}
+
+float LevelSounds::Value(std::size_t object, int slot, bool isPitch) {
+  const Heard* heard = Find(Owner::Object, object, slot, 0);
+  return !heard ? 0 : isPitch ? heard->pitch : heard->volume;
+}
+
+void LevelSounds::Set(std::size_t object, int slot, bool isPitch, float value) {
+  Heard* heard = Find(Owner::Object, object, slot, 0);
+  if (!heard || !std::isfinite(value))
+    return;
+  if (isPitch) {
+    heard->pitch = std::clamp(value, -kMostPitch, kMostPitch);
+    m_player.SetPitch(heard->playing, heard->pitch);
+  } else {
+    heard->volume = std::clamp(value, 0.0f, 1.0f);
+    m_player.SetVolume(heard->playing, heard->volume);
+  }
 }
 
 void LevelSounds::Handle(std::size_t object, const LinkEvent& event) {
@@ -111,9 +130,8 @@ void LevelSounds::Handle(std::size_t object, const LinkEvent& event) {
     m_player.SetVolume(heard->playing, heard->volume);
   }
   if ((does & kPitch) != 0) { // CSounds::Pitch
-    constexpr float kMost = 4800;
     const auto pitch = static_cast<float>(values.Number("pip"));
-    heard->pitch = std::clamp(values.Integer("pit") == 1 ? pitch : heard->pitch + pitch, -kMost, kMost);
+    heard->pitch = std::clamp(values.Integer("pit") == 1 ? pitch : heard->pitch + pitch, -kMostPitch, kMostPitch);
     m_player.SetPitch(heard->playing, heard->pitch);
   }
   if ((does & kPlay) != 0) {

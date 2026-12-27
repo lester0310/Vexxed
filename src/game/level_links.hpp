@@ -110,6 +110,9 @@ public:
     virtual void EndFollowing(std::size_t) {}       // the effects that belong to this object
     // The event "Play sound" for this target
     virtual void PlaySound(std::size_t, const LinkEvent&) {}
+    // The volume (0 to 1) or the pitch (in cents) of the sound of this object with the number `slot`; 0 if there is none
+    virtual float SoundValue(std::size_t, int /*slot*/, bool /*isPitch*/) { return 0; }
+    virtual void SetSound(std::size_t, int /*slot*/, bool /*isPitch*/, float) {}
     // The event "Screen flash" for this target
     virtual void StartFlash(std::size_t, const LinkEvent&) {}
     // The events "jatd" and "Damage" of this object: its animation strikes at this moment.
@@ -341,6 +344,8 @@ private:
     int loop = 1;           // which round of its animation it is
     float timer = 0;        // seconds; 0: it is off
     std::vector<int> counters;
+    std::optional<Vector> walked; // where a creature was in the last step, and
+    float walkSpeed = 0;          // how fast it went, once somebody asks
     bool faces = false; // it turns to where it moves
     std::optional<float> faced; // its yaw when FacingSettings turned it last
     float squashed = 1; // the height that MoveCreature gave it
@@ -499,6 +504,7 @@ private:
   void ChangePath(std::size_t object, const LinkParameters& parameters);
   void PlaceOnPath(std::size_t object);
   void AdvancePath(std::size_t object, float seconds);
+  float SpeedOf(std::size_t object) const; // metres a second
   void Face(std::size_t object, const Vector& movement, float seconds); // see FacingSettings
   void Connect(std::size_t source, std::size_t target, const LinkParameters& parameters);
   void Disconnect(std::size_t source, std::size_t target, const LinkParameters& parameters);
