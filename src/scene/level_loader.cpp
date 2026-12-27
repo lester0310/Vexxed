@@ -90,7 +90,7 @@ bool LoadLevel(vexxed::GameFiles& files, const LevelRequest& request, const vexx
   scene.links = vexxed::LinkedLevel::Load(request.level, read, error);
   if (!scene.links)
     std::fprintf(stderr, "WARNING: Nothing in the level reacts: %s\n", error.c_str());
-  else
+  else if (!request.isBackground) // the menus would open the message again in every frame
     scene.links->AddDarbysMessages(read);
   const auto shownLater = scene.links ? vexxed::LevelLinks::FindShownLater(*scene.links) : std::vector<bool>(level->laterObjects.size());
   const auto modeChanges = scene.links ? vexxed::LevelLinks::FindModeChanges(*scene.links) : std::vector<bool>();
