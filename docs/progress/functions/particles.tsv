@@ -1,0 +1,786 @@
+# Attachment.cpp
+ported	128	CAttachment::Render	Render__11CAttachmentFv	src/game/level_machines.cpp FollowOther
+ported	92	CAttachment::Make	Make__11CAttachmentFPCcPCcPCc	src/game/level_machines.cpp
+ported	408	CCreatureRespawner::Update	Update__18CCreatureRespawnerFf	src/main.cpp BringBackCreatures
+partly	144	CCreatureRespawner::CCreatureRespawner	__ct__18CCreatureRespawnerFP6CActorf	a creature without its own time (cmrt) waits 40 seconds; in the port it does not wait
+generated	116	CCreatureRespawner::~CCreatureRespawner	__dt__18CCreatureRespawnerFv	
+# Effect.cpp
+ported	1784	CEffect::Spawn	Spawn__7CEffectFP15CParticleSystemfiRC7matrix4P9CParticleUiPC18CSpawnParticleVars	src/particles/particle_world.cpp
+ported	72	CEffect::CEffect	__ct__7CEffectFv	src/particles/particle_library.cpp
+ported	60	CEffect::AddEffectItem	AddEffectItem__7CEffectFRC11CEffectItem	src/particles/particle_library.cpp
+ported	120	CEffect::Clear	Clear__7CEffectFv	src/particles/particle_library.cpp
+# EffectSys.cpp
+replaced	328	CEffectSys::EmptyAllLists	EmptyAllLists__10CEffectSysFv	maps of the port
+ported	304	CEffectSys::AddPartDef	AddPartDef__10CEffectSysFP8CPartDef	src/particles/particle_library.cpp
+ported	416	CEffectSys::AddEmitDef	AddEmitDef__10CEffectSysFRC8CEmitDef	src/particles/particle_library.cpp
+ported	388	CEffectSys::AddEffect	AddEffect__10CEffectSysFRC7CEffect	src/particles/particle_library.cpp
+generated	648	CEffectSys::AddSimpleEffect	AddSimpleEffect__10CEffectSysFRCQ25x_std6stringP8CPartDefP8CEmitDefP7matrix4P7vector3P7vector3P7vector3	
+ported	128	CEffectSys::__ct	CEffectSys::__ct	src/particles/particle_library.cpp
+generated	100	CEffectSys::~CEffectSys	__dt__10CEffectSysFv	
+generated	152	CEffectSys::Spawn	Spawn__10CEffectSysFRCQ25x_std6stringP15CParticleSystemfiRC7matrix4P9CParticleUiPC18CSpawnParticleVars	
+ported	116	CEffectSys::FindPartDef	FindPartDef__10CEffectSysF11CStringHash	src/particles/particle_library.cpp
+ported	120	CEffectSys::FindEmitDef	FindEmitDef__10CEffectSysF11CStringHash	src/particles/particle_library.cpp
+ported	120	CEffectSys::FindEffect	FindEffect__10CEffectSysF11CStringHash	src/particles/particle_library.cpp
+# Emit.cpp
+ported	296	CEmit::Spawn	Spawn__5CEmitFRC14CSpawnParticle	src/particles/particle_world.cpp
+ported	312	CEmit::UpdateAlphaFadeOut	UpdateAlphaFadeOut__5CEmitFv	src/particles/particle_world.cpp
+ported	712	CEmit::Advance	Advance__5CEmitFf	src/particles/particle_world.cpp
+ported	1768	CEmit::CheckEmit	CheckEmit__5CEmitFf	src/particles/particle_world.cpp
+ported	484	CEmit::EmitSome	EmitSome__5CEmitFUiff	src/particles/particle_world.cpp
+ported	348	CEmit::GetPosFromShape	GetPosFromShape__5CEmitFR7matrix4	src/particles/emitter_shape.cpp
+ported	592	CEmit::SetEmitAngle	SetEmitAngle__5CEmitFR7matrix4	src/particles/particle_world.cpp
+ported	1080	CEmit::EmitOne	EmitOne__5CEmitFfiR7matrix4	src/particles/particle_world.cpp
+ported	184	CEmit::CameraDistanceAcceptable	CameraDistanceAcceptable__5CEmitFv	src/particles/particle_world.cpp
+ported	384	CEmit::ShapeLine	ShapeLine__5CEmitFR7matrix4	src/particles/emitter_shape.cpp
+ported	920	CEmit::ShapeRect	ShapeRect__5CEmitFR7matrix4	src/particles/emitter_shape.cpp
+ported	1240	CEmit::ShapeRectEdge	ShapeRectEdge__5CEmitFR7matrix4	src/particles/emitter_shape.cpp
+ported	1400	CEmit::ShapeCircle	ShapeCircle__5CEmitFR7matrix4	src/particles/emitter_shape.cpp
+ported	1644	CEmit::ShapeCylinder	ShapeCylinder__5CEmitFR7matrix4	src/particles/emitter_shape.cpp
+partly	1660	CEmit::ShapeCone	ShapeCone__5CEmitFR7matrix4	with a number of points the places are regular; the port takes random ones; no file uses a cone
+ported	924	CEmit::ShapeConic	ShapeConic__5CEmitFR7matrix4	src/particles/emitter_shape.cpp
+ported	1828	CEmit::ShapePyramid	ShapePyramid__5CEmitFR7matrix4	src/particles/emitter_shape.cpp
+ported	1768	CEmit::ShapeEnagon	ShapeEnagon__5CEmitFR7matrix4	src/particles/emitter_shape.cpp
+ported	1648	CEmit::ShapeBox	ShapeBox__5CEmitFR7matrix4	src/particles/emitter_shape.cpp
+ported	2168	CEmit::ShapeBoxEdge	ShapeBoxEdge__5CEmitFR7matrix4	src/particles/emitter_shape.cpp
+partly	1936	CEmit::ShapeSphere	ShapeSphere__5CEmitFR7matrix4	an extra random turn around X for a full, aligned ball with random points is missing
+partly	2112	CEmit::ShapeSphereEdge	ShapeSphereEdge__5CEmitFR7matrix4	an extra random turn around X for a full, aligned ball with random points is missing
+partly	1244	CEmit::ShapeTriEdge	ShapeTriEdge__5CEmitFR7matrix4	points and alignment are not followed, and all sides are equally likely; no file uses it
+generated	88	CEmit::~CEmit	__dt__5CEmitFv	
+small	8	CEmit::GetChildCount	GetChildCount__5CEmitCFv	
+small	8	CEmit::GetEmittedCount	GetEmittedCount__5CEmitCFv	
+small	8	CEmit::ShapeData	ShapeData__5CEmitFv	
+ported	36	CEmit::GetActor	GetActor__5CEmitCFv	src/particles/particle_world.cpp
+small	8	CEmit::IsFollowingActor	IsFollowingActor__5CEmitCFv	
+ported	148	CEmit::CEmit	__ct__5CEmitFv	src/particles/particle_world.cpp
+ported	60	CEmit::Delete	Delete__5CEmitFv	src/particles/particle_world.cpp
+small	4	CEmit::DePro_UpdateDebugAndProfileInfo	DePro_UpdateDebugAndProfileInfo__5CEmitFv	
+small	8	CEmit::DePro_GetTypeOfParticle	DePro_GetTypeOfParticle__5CEmitFv	
+unneeded	128	CEmit::CountParticles	CountParticles__5CEmitFPiPiPiPi	counts for debugging
+small	4	CEmit::Validate	Validate__5CEmitFv	
+missing	84	CEmit::AddVelocity	AddVelocity__5CEmitFRC7vector3	event setting: the effect takes over the speed of its source
+missing	108	CEmit::Place	Place__5CEmitFRC7vector3RC7radian3f	event setting MimmicSource (8 uses): the effect takes over place, turn and scale of the source
+unneeded	96	CEmit::SetGameSpecificData	SetGameSpecificData__5CEmitFUi	only handed on; nothing reads the number
+ported	116	CEmit::DelayEmission	DelayEmission__5CEmitFf	src/particles/particle_world.cpp
+replaced	48	__tcf_0_Emit_cpp	__tcf_0_Emit_cpp	C++ static objects
+ported	92	CEmit::Remove	Remove__5CEmitFv	src/particles/particle_world.cpp
+ported	168	CEmit::CheckRemove	CheckRemove__5CEmitFv	src/particles/particle_world.cpp
+ported	104	CEmit::AddChild	AddChild__5CEmitFP9CParticle	src/particles/particle_world.cpp
+ported	200	CEmit::ShapeTri	ShapeTri__5CEmitFR7matrix4	src/particles/emitter_shape.cpp
+ported	92	CEmit::ShapeTriCenter	ShapeTriCenter__5CEmitFR7matrix4	src/particles/emitter_shape.cpp
+ported	88	CEmit::GetActorFromRoot	GetActorFromRoot__5CEmitCFv	src/particles/particle_world.cpp
+ported	180	CEmit::SetRenderDisabled	SetRenderDisabled__5CEmitFi	src/particles/particle_world.cpp
+ported	96	CEmit::TellActorWeDied	CEmit::TellActorWeDied	src/particles/particle_world.cpp
+# EmitDef.cpp
+ported	244	CEmitDef::Clear	Clear__8CEmitDefFv	src/files/particles.cpp
+ported	64	CEmitDef::CEmitDef	__ct__8CEmitDefFv	src/files/particles.cpp
+partly	64	CEmitDef::StreamlineData	StreamlineData__8CEmitDefFv	an emitter without its own limit stops at 1.1 times the draw distance; the port has no limit
+ported	100	CEmitDef::GetShapeType	GetShapeType__8CEmitDefFPc	src/files/particles.cpp
+# EmitSimple.cpp
+generated	284	CEmitSimple::~CEmitSimple	__dt__11CEmitSimpleFv	
+unneeded	292	CEmitSimple::DePro_UpdateDebugAndProfileInfo	DePro_UpdateDebugAndProfileInfo__11CEmitSimpleFv	numbers for debugging
+partly	280	CEmitSimple::Spawn	Spawn__11CEmitSimpleFRC14CSpawnParticle	the alpha formula is calculated once for an emitter; the port does it for each frame
+unneeded	340	CEmitSimple::FreeRandom	FreeRandom__11CEmitSimpleFi	removes a particle by chance when the memory of the console is full
+replaced	328	CEmitSimple::FindUnusedParticle	FindUnusedParticle__11CEmitSimpleFi	the console memory limit; the port keeps standard lists
+ported	288	CEmitSimple::EmitOne	EmitOne__11CEmitSimpleFfiR7matrix4	src/particles/particle_world.cpp
+ported	404	CEmitSimple::Advance	Advance__11CEmitSimpleFf	src/particles/particle_world.cpp
+ported	328	CEmitSimple::Render	CEmitSimple::Render	src/particles/particle_world.cpp
+ported	84	CEmitSimple::CEmitSimple	__ct__11CEmitSimpleFv	src/particles/particle_world.cpp
+replaced	60	CEmitSimple::Delete	Delete__11CEmitSimpleFv	the console memory limit; the port keeps standard lists
+unneeded	232	CEmitSimple::CountParticles	CountParticles__11CEmitSimpleFPiPiPiPi	counts for debugging
+replaced	100	CParticleSystemMemory::Delete	Delete__21CParticleSystemMemoryFP15CSimpleParticlei	the console memory limit; the port keeps standard lists
+ported	168	CEmitSimple::RenderSimples	RenderSimples__11CEmitSimpleFv	src/particles/particle_world.cpp
+# lightning_inlines.cpp
+generated	68	x_std::vector<Q310CLightning7CBranch11CBranchNode,Q25x_std46allocator<Q310CLightning7CBranch11CBranchNode>>::clear	clear__Q25x_std100vector<Q310CLightning7CBranch11CBranchNode,Q25x_std46allocator<Q310CLightning7CBranch11CBranchNode>>Fv	
+generated	376	x_std::vector<Q310CLightning7CBranch11CBranchNode,Q25x_std46allocator<Q310CLightning7CBranch11CBranchNode>>::reserve	reserve__Q25x_std100vector<Q310CLightning7CBranch11CBranchNode,Q25x_std46allocator<Q310CLightning7CBranch11CBranchNode>>FUi	
+generated	1560	x_std::vector<Q310CLightning7CBranch11CBranchNode,Q25x_std46allocator<Q310CLightning7CBranch11CBranchNode>>::insert	insert__Q25x_std100vector<Q310CLightning7CBranch11CBranchNode,Q25x_std46allocator<Q310CLightning7CBranch11CBranchNode>>FUiUiPCQ310CLightning7CBranch11CBranchNode	
+partly	228	CLightning::CBranch::CBranch	__ct__Q210CLightning7CBranchFRCQ210CLightning7CBranch	side branches of a bolt are missing
+generated	192	x_std::list<P10CLightning,Q25x_std24allocator<P10CLightning>>::remove	remove__Q25x_std54list<P10CLightning,Q25x_std24allocator<P10CLightning>>FRCP10CLightning	
+generated	16	x_std::list<Q210CLightning7CBranch,Q25x_std33allocator>CFv::empty	empty__Q25x_std72list<Q210CLightning7CBranch,Q25x_std33allocator>CFv	
+generated	260	x_std::vector<Q310CLightning7CBranch11CBranchNode,Q25x_std46allocator<Q310CLightning7CBranch11CBranchNode>>::vector	__ct__Q25x_std100vector<Q310CLightning7CBranch11CBranchNode,Q25x_std46allocator<Q310CLightning7CBranch11CBranchNode>>FUiRCQ310CLightning7CBranch11CBranchNodeRCQ25x_std46allocator<Q310CLightning7CBranch11CBranchNode>	
+generated	108	x_std::vector<Q310CLightning7CBranch11CBranchNode,Q25x_std46allocator<Q310CLightning7CBranch11CBranchNode>>::~vector	__dt__Q25x_std100vector<Q310CLightning7CBranch11CBranchNode,Q25x_std46allocator<Q310CLightning7CBranch11CBranchNode>>Fv	
+generated	56	x_std::list<Q210CLightning7CBranch,Q25x_std33allocator<Q210CLightning7CBranch>>::list	__ct__Q25x_std72list<Q210CLightning7CBranch,Q25x_std33allocator<Q210CLightning7CBranch>>FRCQ25x_std33allocator<Q210CLightning7CBranch>	
+generated	16	x_std::list<Q210CLightning7CBranch,Q25x_std33allocator<Q210CLightning7CBranch>>::begin	begin__Q25x_std72list<Q210CLightning7CBranch,Q25x_std33allocator<Q210CLightning7CBranch>>Fv	
+generated	144	x_std::list<P10CLightning,Q25x_std24allocator<P10CLightning>>::push_back	push_back__Q25x_std54list<P10CLightning,Q25x_std24allocator<P10CLightning>>FRCP10CLightning	
+generated	144	x_std::list<Q210CLightning7CBranch,Q25x_std33allocator<Q210CLightning7CBranch>>::push_back	push_back__Q25x_std72list<Q210CLightning7CBranch,Q25x_std33allocator<Q210CLightning7CBranch>>FRCQ210CLightning7CBranch	
+generated	12	x_std::list<Q210CLightning7CBranch,Q25x_std33allocator<Q210CLightning7CBranch>>::end	end__Q25x_std72list<Q210CLightning7CBranch,Q25x_std33allocator<Q210CLightning7CBranch>>Fv	
+generated	164	x_std::list<Q210CLightning7CBranch,Q25x_std33allocator<Q210CLightning7CBranch>>::erase	erase__Q25x_std72list<Q210CLightning7CBranch,Q25x_std33allocator<Q210CLightning7CBranch>>FQ35x_std72list<Q210CLightning7CBranch,Q25x_std33allocator<Q210CLightning7CBranch>>8iterator	
+generated	188	x_std::list<Q210CLightning7CBranch,Q25x_std33allocator<Q210CLightning7CBranch>>::~list	__dt__Q25x_std72list<Q210CLightning7CBranch,Q25x_std33allocator<Q210CLightning7CBranch>>Fv	
+generated	108	x_std::for_each<Q35x_std72list<Q210CLightning7CBranch,Q25x_std33allocator<Q210CLightning7CBranch>>8iterator,PFRQ210CLightning7CBranch_v>	for_each<Q35x_std72list<Q210CLightning7CBranch,Q25x_std33allocator<Q210CLightning7CBranch>>8iterator,PFRQ210CLightning7CBranch_v>__5x_stdFQ35x_std72list<Q210CLightning7CBranch,Q25x_std33allocator<Q210CLightning7CBranch>>8iteratorQ35x_std72list<Q210CLightning7CBranch,Q25x_std33allocator<Q210CLightning7CBranch>>8iteratorPFRQ210CLightning7CBranch_v	
+generated	160	x_std::find_if<Q35x_std54list<P10CLightning,Q25x_std24allocator<P10CLightning>>8iterator,Q210CLightning9CConnects>	find_if<Q35x_std54list<P10CLightning,Q25x_std24allocator<P10CLightning>>8iterator,Q210CLightning9CConnects>__5x_stdFQ35x_std54list<P10CLightning,Q25x_std24allocator<P10CLightning>>8iteratorQ35x_std54list<P10CLightning,Q25x_std24allocator<P10CLightning>>8iteratorQ210CLightning9CConnects	
+generated	48	CPickup::~CPickup	__dt__7CPickupFv	
+# lightning_navlink_quaternion.cpp
+generated	12	x_std::list<Q210CLightning7CBranch,Q25x_std33allocator<Q210CLightning7CBranch>>::front	front__Q25x_std72list<Q210CLightning7CBranch,Q25x_std33allocator<Q210CLightning7CBranch>>Fv	
+generated	32	x_std::min<f>	min<f>__5x_stdFRCfRCf	
+generated	16	x_std::list<P10CLightning,Q25x_std24allocator<P10CLightning>>::begin	begin__Q25x_std54list<P10CLightning,Q25x_std24allocator<P10CLightning>>Fv	
+generated	12	x_std::list<P10CLightning,Q25x_std24allocator<P10CLightning>>::end	end__Q25x_std54list<P10CLightning,Q25x_std24allocator<P10CLightning>>Fv	
+small	4	UNREF	UNREF__FRCPi	
+generated	156	x_std::vector<P9CMaterial,Q25x_std22allocator<P9CMaterial>>::~vector	__dt__Q25x_std52vector<P9CMaterial,Q25x_std22allocator<P9CMaterial>>Fv	
+generated	40	x_std::vector<P9CMaterial,Q25x_std22allocator<P9CMaterial>>::vector	__ct__Q25x_std52vector<P9CMaterial,Q25x_std22allocator<P9CMaterial>>FRCQ25x_std22allocator<P9CMaterial>	
+generated	16	x_std::vector<P9CMaterial,Q25x_std22allocator<P9CMaterial>>::pop_back	pop_back__Q25x_std52vector<P9CMaterial,Q25x_std22allocator<P9CMaterial>>Fv	
+replaced	208	TResourceManager<8x_bitmap>::LookUp	LookUp__27TResourceManager<8x_bitmap>FUi	the port loads textures by itself
+replaced	260	TResourceManager<8x_bitmap>::SetResourceCallback	SetResourceCallback__27TResourceManager<8x_bitmap>F26TResourceHandle<8x_bitmap>PFPv_vPv	the port loads textures by itself
+generated	156	x_std::vector<P11CBaseShader,Q25x_std25allocator<P11CBaseShader>>::~vector	__dt__Q25x_std58vector<P11CBaseShader,Q25x_std25allocator<P11CBaseShader>>Fv	
+generated	56	x_std::vector<7matrix4,Q25x_std19allocator<7matrix4>>::clear	clear__Q25x_std46vector<7matrix4,Q25x_std19allocator<7matrix4>>Fv	
+generated	68	x_std::allocator<15CDeferredClient>::deallocate	deallocate__Q25x_std28allocator<15CDeferredClient>FP15CDeferredClientUi	
+generated	1800	x_std::vector<15CDeferredClient,Q25x_std28allocator<15CDeferredClient>>::insert	insert__Q25x_std64vector<15CDeferredClient,Q25x_std28allocator<15CDeferredClient>>FUiUiRC15CDeferredClient	
+generated	136	x_std::vector<15CDeferredClient,Q25x_std28allocator<15CDeferredClient>>::resize	resize__Q25x_std64vector<15CDeferredClient,Q25x_std28allocator<15CDeferredClient>>FUi15CDeferredClient	
+generated	292	x_std::vector<P10CAnimTimer,Q25x_std24allocator<P10CAnimTimer>>::reserve	reserve__Q25x_std56vector<P10CAnimTimer,Q25x_std24allocator<P10CAnimTimer>>FUi	
+generated	1784	x_std::vector<7matrix4,Q25x_std19allocator<7matrix4>>::insert	insert__Q25x_std46vector<7matrix4,Q25x_std19allocator<7matrix4>>FUiUiRC7matrix4	
+generated	124	x_std::vector<7matrix4,Q25x_std19allocator<7matrix4>>::resize	resize__Q25x_std46vector<7matrix4,Q25x_std19allocator<7matrix4>>FUi7matrix4	
+replaced	100	TResourceManager<8x_bitmap>::IsLoaded	IsLoaded__27TResourceManager<8x_bitmap>CFUi	the port loads textures by itself
+replaced	60	TResourceManager<8x_bitmap>::FindResource	FindResource__27TResourceManager<8x_bitmap>CFPCc	the port loads textures by itself
+generated	132	x_std::copy<P17CBaseTextureStage,P17CBaseTextureStage>	copy<P17CBaseTextureStage,P17CBaseTextureStage>__5x_stdFP17CBaseTextureStageP17CBaseTextureStageP17CBaseTextureStage	
+generated	40	x_std::vector<P11CBaseShader,Q25x_std25allocator<P11CBaseShader>>::vector	__ct__Q25x_std58vector<P11CBaseShader,Q25x_std25allocator<P11CBaseShader>>FRCQ25x_std25allocator<P11CBaseShader>	
+generated	40	x_std::vector<7matrix4,Q25x_std19allocator<7matrix4>>::vector	__ct__Q25x_std46vector<7matrix4,Q25x_std19allocator<7matrix4>>FRCQ25x_std19allocator<7matrix4>	
+generated	40	x_std::vector<15CDeferredClient,Q25x_std28allocator<15CDeferredClient>>::vector	__ct__Q25x_std64vector<15CDeferredClient,Q25x_std28allocator<15CDeferredClient>>FRCQ25x_std28allocator<15CDeferredClient>	
+generated	16	x_std::vector<P11CBaseShader,Q25x_std25allocator<P11CBaseShader>>::pop_back	pop_back__Q25x_std58vector<P11CBaseShader,Q25x_std25allocator<P11CBaseShader>>Fv	
+generated	112	x_std::vector<P10CAnimTimer,Q25x_std24allocator<P10CAnimTimer>>::push_back	push_back__Q25x_std56vector<P10CAnimTimer,Q25x_std24allocator<P10CAnimTimer>>FRCP10CAnimTimer	
+generated	24	x_std::min<i>	min<i>__5x_stdFRCiRCi	
+generated	32	x_std::fill<PP16CBaseRenderStage,P16CBaseRenderStage>	fill<PP16CBaseRenderStage,P16CBaseRenderStage>__5x_stdFPP16CBaseRenderStagePP16CBaseRenderStageRCP16CBaseRenderStage	
+generated	108	x_std::vector<7matrix4,Q25x_std19allocator<7matrix4>>::~vector	__dt__Q25x_std46vector<7matrix4,Q25x_std19allocator<7matrix4>>Fv	
+generated	108	x_std::vector<15CDeferredClient,Q25x_std28allocator<15CDeferredClient>>::~vector	__dt__Q25x_std64vector<15CDeferredClient,Q25x_std28allocator<15CDeferredClient>>Fv	
+generated	156	x_std::vector<P8CNavNode,Q25x_std21allocator<P8CNavNode>>::~vector	__dt__Q25x_std50vector<P8CNavNode,Q25x_std21allocator<P8CNavNode>>Fv	
+generated	156	x_std::vector<P8CNavLink,Q25x_std21allocator<P8CNavLink>>::~vector	__dt__Q25x_std50vector<P8CNavLink,Q25x_std21allocator<P8CNavLink>>Fv	
+generated	292	x_std::vector<P8CNavLink,Q25x_std21allocator<P8CNavLink>>::reserve	reserve__Q25x_std50vector<P8CNavLink,Q25x_std21allocator<P8CNavLink>>FUi	
+generated	292	x_std::vector<P8CNavNode,Q25x_std21allocator<P8CNavNode>>::reserve	reserve__Q25x_std50vector<P8CNavNode,Q25x_std21allocator<P8CNavNode>>FUi	
+ported	112	CNavData::AddLink	AddLink__8CNavDataFP8CNavLink	src/files/way_points.cpp
+generated	112	x_std::vector<P8CNavNode,Q25x_std21allocator<P8CNavNode>>::push_back	push_back__Q25x_std50vector<P8CNavNode,Q25x_std21allocator<P8CNavNode>>FRCP8CNavNode	
+generated	40	x_std::vector<P8CNavNode,Q25x_std21allocator<P8CNavNode>>::vector	__ct__Q25x_std50vector<P8CNavNode,Q25x_std21allocator<P8CNavNode>>FRCQ25x_std21allocator<P8CNavNode>	
+generated	40	x_std::vector<P8CNavLink,Q25x_std21allocator<P8CNavLink>>::vector	__ct__Q25x_std50vector<P8CNavLink,Q25x_std21allocator<P8CNavLink>>FRCQ25x_std21allocator<P8CNavLink>	
+generated	56	x_std::vector<P8CNavNode,Q25x_std21allocator<P8CNavNode>>::clear	clear__Q25x_std50vector<P8CNavNode,Q25x_std21allocator<P8CNavNode>>Fv	
+generated	156	x_std::vector<P9CPathNode,Q25x_std22allocator<P9CPathNode>>::~vector	__dt__Q25x_std52vector<P9CPathNode,Q25x_std22allocator<P9CPathNode>>Fv	
+generated	156	x_std::vector<f,Q25x_std12allocator<f>>::~vector	__dt__Q25x_std32vector<f,Q25x_std12allocator<f>>Fv	
+generated	840	x_std::vector<f,Q25x_std12allocator<f>>::insert	insert__Q25x_std32vector<f,Q25x_std12allocator<f>>FUiUiRCf	
+generated	164	x_std::vector<f,Q25x_std12allocator<f>>::resize	resize__Q25x_std32vector<f,Q25x_std12allocator<f>>FUif	
+generated	156	x_std::vector<P5CPath,Q25x_std18allocator<P5CPath>>::~vector	__dt__Q25x_std44vector<P5CPath,Q25x_std18allocator<P5CPath>>Fv	
+generated	112	x_std::vector<P9CPathNode,Q25x_std22allocator<P9CPathNode>>::push_back	push_back__Q25x_std52vector<P9CPathNode,Q25x_std22allocator<P9CPathNode>>FRCP9CPathNode	
+generated	40	x_std::vector<f,Q25x_std12allocator<f>>::vector	__ct__Q25x_std32vector<f,Q25x_std12allocator<f>>FRCQ25x_std12allocator<f>	
+generated	40	x_std::vector<P9CPathNode,Q25x_std22allocator<P9CPathNode>>::vector	__ct__Q25x_std52vector<P9CPathNode,Q25x_std22allocator<P9CPathNode>>FRCQ25x_std22allocator<P9CPathNode>	
+generated	16	x_std::vector<P9CPathNode,Q25x_std22allocator<P9CPathNode>>::pop_back	pop_back__Q25x_std52vector<P9CPathNode,Q25x_std22allocator<P9CPathNode>>Fv	
+generated	40	x_std::vector<P5CPath,Q25x_std18allocator<P5CPath>>::vector	__ct__Q25x_std44vector<P5CPath,Q25x_std18allocator<P5CPath>>FRCQ25x_std18allocator<P5CPath>	
+generated	16	x_std::vector<P5CPath,Q25x_std18allocator<P5CPath>>::pop_back	pop_back__Q25x_std44vector<P5CPath,Q25x_std18allocator<P5CPath>>Fv	
+replaced	64	quaternion::Length	Length__10quaternionCFv	src/files/vector.hpp
+replaced	184	__ml	__ml__FRC10quaternionRC10quaternion	src/files/matrix.hpp
+# LightningBolt.cpp
+ported	384	CLightning::CLightning	__ct__10CLightningFPCcPCcPCc	src/particles/lightning.cpp
+ported	840	CLightning::Update	CLightning::Update	src/particles/lightning.cpp
+partly	1732	CLightning::UpdateBranch	UpdateBranch__10CLightningFRQ210CLightning7CBranch	side branches are missing (5% chance at each node, up to 3)
+ported	448	CLightning::SwooshifyBranch	SwooshifyBranch__10CLightningFfRQ210CLightning7CBranch	src/particles/lightning.cpp
+generated	308	__sinit_LightningBolt_cpp	__sinit_LightningBolt_cpp	
+partly	76	CLightning::CBranch::CBranch	__ct__Q310CLightning7CBranch11CBranchNodeFv	belongs to UpdateBranch: side branches are missing
+generated	152	CLightning::~CLightning	__dt__10CLightningFv	
+ported	72	CLightning::Make	Make__10CLightningFPCcPCcPCc	src/video/creature_things.cpp
+replaced	104	CLightning::ParseProperty	ParseProperty__10CLightningFR15CTextFileParser	it has no own settings
+ported	64	CLightning::Begin	Begin__10CLightningFv	src/video/creature_things.cpp
+ported	132	CLightning::End	CLightning::End	src/video/creature_things.cpp
+ported	160	CLightning::FindFirstInstance	FindFirstInstance__10CLightningFPC6CActor	src/video/creature_things.cpp
+ported	64	CLightning::SetActors	SetActors__10CLightningFP6CActorP6CActor	src/video/creature_things.cpp
+small	12	CLightning::SetSpawnedBranchLifetimeRange	SetSpawnedBranchLifetimeRange__10CLightningFii	
+small	12	CLightning::SetSpawnedBranchNumSegmentRange	CLightning::SetSpawnedBranchNumSegmentRange	
+ported	80	CLightning::KillSwoosh	KillSwoosh__10CLightningFRQ210CLightning7CBranch	src/video/creature_things.cpp
+replaced	120	CLightning::HandleChangeInUpdateStatus	HandleChangeInUpdateStatus__10CLightningFi	a bolt is updated while its creature is
+generated	44	_GLOBAL__I_LightningBolt_cpp	_GLOBAL__I_LightningBolt_cpp	
+generated	44	_GLOBAL__D_LightningBolt_cpp	_GLOBAL__D_LightningBolt_cpp	
+# LoadParticle.cpp
+generated	500	CLoadParticle::~CLoadParticle	__dt__13CLoadParticleFv	
+generated	272	CLoadParticle::LoadParticleFile	LoadParticleFile__13CLoadParticleFRQ25x_std6stringRPc	
+generated	2500	CLoadParticle::LoadEffectData	LoadEffectData__13CLoadParticleFR10CEffectSysPciRQ25x_std6string	
+generated	3948	CLoadParticle::LoadEmitDefData	LoadEmitDefData__13CLoadParticleFR10CEffectSysPciRQ25x_std6string	
+generated	12632	CLoadParticle::LoadPartDefData	LoadPartDefData__13CLoadParticleFR10CEffectSysPciRQ25x_std6string	
+ported	772	CLoadParticle::LoadParticleTextures	LoadParticleTextures__13CLoadParticleFP8CPartDef	src/particles/particle_library.cpp
+generated	1528	CLoadParticle::LoadPartDefTextures	LoadPartDefTextures__13CLoadParticleFRCQ25x_std6stringRiP8CPartDef	
+generated	1716	CLoadParticle::LoadSwooshTextures	LoadSwooshTextures__13CLoadParticleFRCQ25x_std6stringRiP17CSwooshDefinition	
+generated	660	CLoadParticle::LoadMesh	LoadMesh__13CLoadParticleFRCQ25x_std6stringRP9CGeometry	
+replaced	160	CLoadParticle::FindTexSet	CLoadParticle::FindTexSet	maps of the port
+replaced	160	CLoadParticle::FindTexSetNumList	CLoadParticle::FindTexSetNumList	maps of the port
+ported	156	CLoadParticle::CLoadParticle	__ct__13CLoadParticleFv	src/particles/particle_library.cpp
+generated	152	CLoadParticle::LoadEmitDef	LoadEmitDef__13CLoadParticleFR10CEffectSysRQ25x_std6stringRQ25x_std6string	
+generated	168	CLoadParticle::LoadEmitDef	LoadEmitDef__13CLoadParticleFR10CEffectSysPciRQ25x_std6string	
+generated	152	CLoadParticle::LoadEffect	LoadEffect__13CLoadParticleFR10CEffectSysRQ25x_std6stringRQ25x_std6string	
+generated	140	CLoadParticle::LoadEffect	LoadEffect__13CLoadParticleFR10CEffectSysPciRQ25x_std6string	
+generated	204	CLoadParticle::LoadPartDef	LoadPartDef__13CLoadParticleFR10CEffectSysRQ25x_std6stringRQ25x_std6string	
+generated	200	CLoadParticle::LoadPartDef	LoadPartDef__13CLoadParticleFR10CEffectSysPciRQ25x_std6string	
+generated	144	CLoadParticle::GetTexOffDisk	GetTexOffDisk__13CLoadParticleFRCQ25x_std6stringRi	
+# PartDef.cpp
+ported	1128	CPartDef::CPartDef	__ct__8CPartDefFv	src/files/particles.cpp
+generated	488	CPartDef::~CPartDef	__dt__8CPartDefFv	
+ported	704	CPartDef::StreamlineData	CPartDef::StreamlineData	src/particles/particle_library.cpp
+ported	196	CPartDef::LinkAllFormulae	CPartDef::LinkAllFormulae	src/particles/particle_library.cpp
+generated	192	__sinit_PartDef_cpp	__sinit_PartDef_cpp	
+ported	100	CPartDef::GetAlignType	GetAlignType__8CPartDefFPc	src/files/particles.cpp
+ported	100	CPartDef::GetPlayType	GetPlayType__8CPartDefFPc	src/files/particles.cpp
+ported	100	CPartDef::GetTexAlignType	GetTexAlignType__8CPartDefFPc	src/files/particles.cpp
+ported	100	CPartDef::GetTexBlendType	GetTexBlendType__8CPartDefFPc	src/files/particles.cpp
+ported	100	CPartDef::GetColorPickType	GetColorPickType__8CPartDefFPc	src/files/particles.cpp
+ported	100	CPartDef::GetColorRampType	GetColorRampType__8CPartDefFPc	src/files/particles.cpp
+ported	100	CPartDef::GetPulsePlayType	GetPulsePlayType__8CPartDefFPc	src/files/particles.cpp
+ported	100	CPartDef::GetDrawOrderType	GetDrawOrderType__8CPartDefFPc	src/files/particles.cpp
+ported	140	CPartDef::SetFramesPerTexture	SetFramesPerTexture__8CPartDefFi	src/files/particles.cpp
+small	24	CPartDef::ConsiderPossibleOldestParticle	ConsiderPossibleOldestParticle__8CPartDefFP9CParticlef	
+generated	44	_GLOBAL__I_PartDef_cpp	_GLOBAL__I_PartDef_cpp	
+generated	44	_GLOBAL__D_PartDef_cpp	_GLOBAL__D_PartDef_cpp	
+# Particle.cpp
+ported	136	CParticle::CParticle	__ct__9CParticleFv	src/particles/particle_world.cpp
+ported	240	CParticle::Delete	Delete__9CParticleFv	src/particles/particle_world.cpp
+missing	1220	CParticle::ClipToCollisionSurface	CParticle::ClipToCollisionSurface	takes away flat marks that hang over the edge of the ground or wall they are on
+ported	188	CParticle::UpdateEffectiveTime	UpdateEffectiveTime__9CParticleFv	src/particles/particle_world.cpp
+ported	820	CParticle::UpdateAlpha	UpdateAlpha__9CParticleFv	src/particles/particle_world.cpp
+ported	1528	CParticle::UpdateColor	UpdateColor__9CParticleFv	src/particles/particle_world.cpp
+ported	860	CParticle::AdvanceColorSingle	AdvanceColorSingle__9CParticleFfiii	src/particles/particle_world.cpp
+ported	972	CParticle::UpdateScale	UpdateScale__9CParticleFv	src/particles/particle_world.cpp
+partly	4092	CParticle::AdvancePhysics	AdvancePhysics__9CParticleFfPC7matrix4PC7vector3	collisions are missing, and new particles do not take over the speed of their object
+missing	1200	CParticle::SetNewPhyPos	SetNewPhyPos__9CParticleFf	particles hit the ground and walls; the port never tests this
+missing	256	CParticle::BounceEvent	BounceEvent__9CParticleFPC10CCollisionff	what a particle does when it hits something: its links (dust, splash, damage, sound)
+missing	2612	CParticle::BouncePhysics	BouncePhysics__9CParticleFPC10CCollisionffRf	particles bounce off the ground and walls and slow down
+ported	1184	CParticle::AdvanceBaseNotFollow	AdvanceBaseNotFollow__9CParticleFRi	src/particles/particle_world.cpp
+ported	1052	CParticle::AdvanceBaseFollow	AdvanceBaseFollow__9CParticleFRiRC7matrix4	src/particles/particle_world.cpp
+ported	1228	CParticle::AdvanceBaseFollowActor	AdvanceBaseFollowActor__9CParticleFRi	src/particles/particle_world.cpp
+partly	712	CParticle::SetupAnimation	SetupAnimation__9CParticleFv	with a random start the port begins at any picture; the original divides it by the rate, so near the first
+ported	460	CParticle::UpdateAnimation	UpdateAnimation__9CParticleFv	src/particles/particle_world.cpp
+partly	2900	CParticle::Spawn	Spawn__9CParticleFRC14CSpawnParticle	the alignment with the surface that was hit and the links at the start (Setup) are missing
+ported	196	CParticle::CountSiblings	CountSiblings__9CParticleCFv	src/particles/particle_world.cpp
+missing	2160	CParticle::Place	Place__9CParticleFRC7vector3RC7radian3f	event setting MimmicSource (8 uses): the effect takes over place, turn and scale of the source
+unneeded	1592	CParticle::Setup_ParentAlign	Setup_ParentAlign__9CParticleFv	only for the alignment with a parent, which no file uses (notes/particles.md)
+ported	1620	CParticle::AlignDirection	AlignDirection__9CParticleFv	src/particles/particle_world.cpp
+partly	3904	CParticle::Advance	Advance__9CParticleFf	the links (Setup, Collided), the sounds of particles and collisions are missing
+missing	608	CParticle::CollideNonBounce	CollideNonBounce__9CParticleFv	particles that follow something hit the ground and run their links
+ported	344	CParticle::KillButWaitForChildren	KillButWaitForChildren__9CParticleFv	src/particles/particle_world.cpp
+missing	472	CParticle::Direction	Direction__9CParticleFR7vector3	objects made by a particle look where it flew; the links of particles never run
+partly	1724	CParticle::Render	Render__9CParticleFv	of the copies at earlier places the newest is not drawn
+generated	56	__sinit_Particle_cpp	__sinit_Particle_cpp	
+small	8	CParticle::SetGameSpecificData	SetGameSpecificData__9CParticleFUi	
+ported	40	CParticle::SetRenderDisabled	SetRenderDisabled__9CParticleFi	src/particles/particle_world.cpp
+small	4	CParticle::TellActorWeDied	TellActorWeDied__9CParticleFv	
+small	8	CParticle::GetChildCount	GetChildCount__9CParticleCFv	
+small	8	CParticle::GetEmittedCount	GetEmittedCount__9CParticleCFv	
+small	8	CParticle::GetActor	GetActor__9CParticleCFv	
+small	8	CParticle::IsFollowingActor	IsFollowingActor__9CParticleCFv	
+generated	140	CParticle::~CParticle	__dt__9CParticleFv	
+replaced	224	CParticle::RemoveParticleReferences	CParticle::RemoveParticleReferences	the port uses numbers, not pointers
+small	4	CParticle::DePro_UpdateDebugAndProfileInfo	DePro_UpdateDebugAndProfileInfo__9CParticleFv	
+small	8	CParticle::DePro_GetTypeOfParticle	DePro_GetTypeOfParticle__9CParticleFv	
+small	16	CParticle::CountParticles	CountParticles__9CParticleFPiPiPiPi	
+small	4	CParticle::Validate	Validate__9CParticleFv	
+ported	1216	CParticle::ApplyFormulas	ApplyFormulas__9CParticleFP8CPartDefR7matrix4	src/particles/particle_world.cpp
+ported	52	CParticle::Remove	Remove__9CParticleFv	src/particles/particle_world.cpp
+small	4	CParticle::CheckRemove	CheckRemove__9CParticleFv	
+ported	144	CParticle::SetEmitIndex	SetEmitIndex__9CParticleFUi	src/particles/particle_world.cpp
+missing	92	CParticle::AddVelocity	CParticle::AddVelocity	event setting: the effect takes over the speed of its source
+partly	208	CParticle::SetIsAlive	SetIsAlive__9CParticleFi	the links of a particle that dies (cause Died) never run
+ported	72	CParticle::TellSwooshWeDied	TellSwooshWeDied__9CParticleFv	src/particles/particle_world.cpp
+small	32	CParticle::Rotate2D	Rotate2D__9CParticleFffff	
+ported	200	CParticle::Align	Align__9CParticleFR7matrix4RC7matrix4	src/particles/particle_world.cpp
+ported	540	CParticle::AlignCamera	AlignCamera__9CParticleFR7matrix4RC7matrix4	src/particles/particle_world.cpp
+ported	1000	CParticle::AlignCameraUp	AlignCameraUp__9CParticleFR7matrix4RC7matrix4	src/particles/particle_world.cpp
+ported	432	CParticle::AlignAxis	AlignAxis__9CParticleFR7matrix4RC7matrix4	src/particles/particle_world.cpp
+ported	532	CParticle::AlignFlat	AlignFlat__9CParticleFR7matrix4RC7matrix4	src/particles/particle_world.cpp
+ported	532	CParticle::AlignFlatDown	AlignFlatDown__9CParticleFR7matrix4RC7matrix4	src/particles/particle_world.cpp
+partly	104	CParticle::AlignBase	AlignBase__9CParticleFR7matrix4RC7matrix4	the turn is kept, but it never comes from the surface that a particle hits
+unneeded	112	CParticle::AlignParent1	AlignParent1__9CParticleFR7matrix4RC7matrix4	no file uses this alignment (notes/particles.md)
+ported	112	CParticle::AlignParent2	AlignParent2__9CParticleFR7matrix4RC7matrix4	src/particles/particle_world.cpp
+ported	140	CParticle::AlignWorld	AlignWorld__9CParticleFR7matrix4RC7matrix4	src/particles/particle_world.cpp
+ported	104	CParticle::AlignDefault	AlignDefault__9CParticleFR7matrix4RC7matrix4	src/particles/particle_world.cpp
+ported	40	CParticle::CameraPosition	CameraPosition__9CParticleCFv	src/particles/particle_world.cpp
+ported	72	CParticle::GetActorFromRoot	GetActorFromRoot__9CParticleCFv	src/particles/particle_world.cpp
+small	12	CParticle::Level	Level__9CParticle	
+ported	160	CParticle::RotateZ	RotateZ__9CParticleFR7matrix4f	src/particles/particle_world.cpp
+ported	160	CParticle::RotateY	RotateY__9CParticleFR7matrix4f	src/particles/particle_world.cpp
+missing	36	CParticle::GetTrackingId	GetTrackingId__9CParticleCFv	who made the particle, for objects that its links make; these links never run
+missing	48	CParticle::SetTrackingId	CParticle::SetTrackingId	who made the particle, for objects that its links make; these links never run
+ported	56	CParticle::GetRoot	GetRoot__9CParticleCFv	src/particles/particle_world.cpp
+ported	2316	CParticle::RenderOne	RenderOne__9CParticleFR7matrix4	src/particles/particle_world.cpp
+missing	120	CParticle::LoadSound	LoadSound__9CParticleFRC10CSoundInfoi	a link gives a particle a sound that moves with it
+missing	68	CParticle::SetSounds	SetSounds__9CParticleFP7CSounds	the sounds of a particle
+generated	44	_GLOBAL__I_Particle_cpp	_GLOBAL__I_Particle_cpp	
+# particle_effects_simulation.cpp
+small	4	CheckDVDResult	CheckDVDResult__FRCi	
+generated	152	x_std::list<Q25x_std26owner_ptr<13CBufferedFile>,Q25x_std47allocator<Q25x_std26owner_ptr<13CBufferedFile>>>::push_back	push_back__Q25x_std100list<Q25x_std26owner_ptr<13CBufferedFile>,Q25x_std47allocator<Q25x_std26owner_ptr<13CBufferedFile>>>FRCQ25x_std26owner_ptr<13CBufferedFile>	
+generated	16	x_std::list<Q25x_std26owner_ptr<13CBufferedFile>,Q25x_std47allocator<Q25x_std26owner_ptr<13CBufferedFile>>>::rbegin	rbegin__Q25x_std100list<Q25x_std26owner_ptr<13CBufferedFile>,Q25x_std47allocator<Q25x_std26owner_ptr<13CBufferedFile>>>Fv	
+generated	180	x_std::list<13CAsyncRequest,Q25x_std26allocator<13CAsyncRequest>>::push_back	push_back__Q25x_std58list<13CAsyncRequest,Q25x_std26allocator<13CAsyncRequest>>FRC13CAsyncRequest	
+generated	16	x_std::list<13CAsyncRequest,Q25x_std26allocator<13CAsyncRequest>>::begin	begin__Q25x_std58list<13CAsyncRequest,Q25x_std26allocator<13CAsyncRequest>>Fv	
+generated	176	x_std::list<13CAsyncRequest,Q25x_std26allocator<13CAsyncRequest>>::erase	erase__Q25x_std58list<13CAsyncRequest,Q25x_std26allocator<13CAsyncRequest>>FQ35x_std58list<13CAsyncRequest,Q25x_std26allocator<13CAsyncRequest>>8iterator	
+generated	12	x_std::list<13CAsyncRequest,Q25x_std26allocator<13CAsyncRequest>>::end	end__Q25x_std58list<13CAsyncRequest,Q25x_std26allocator<13CAsyncRequest>>Fv	
+# particle_formula_table.cpp
+ported	220	Formula_cosBtT360T4CDBtTtA1C	Formula_cosBtT360T4CDBtTtA1C__Fv	src/particles/formula.cpp evaluates the text
+ported	220	Formula_sinBtT360T4CDBtTtA1C	Formula_sinBtT360T4CDBtTtA1C__Fv	src/particles/formula.cpp evaluates the text
+ported	216	Formula_6TtTsinB300TBtTtAeirCC	Formula_6TtTsinB300TBtTtAeirCC__Fv	src/particles/formula.cpp evaluates the text
+ported	216	Formula_6TtTcosB300TBtTtAeirCC	Formula_6TtTcosB300TBtTtAeirCC__Fv	src/particles/formula.cpp evaluates the text
+ported	300	Formula_BtL1CTtTtABtGE1CTt	Formula_BtL1CTtTtABtGE1CTt__Fv	src/particles/formula.cpp evaluates the text
+ported	252	Formula_BtL5CTtT3ABtGE5CT15	Formula_BtL5CTtT3ABtGE5CT15__Fv	src/particles/formula.cpp evaluates the text
+ported	248	Formula_BtL3o4CTBtsecT5CABtGE3o4CTBttdT5C	Formula_BtL3o4CTBtsecT5CABtGE3o4CTBttdT5C__Fv	src/particles/formula.cpp evaluates the text
+ported	248	Formula_BtL3o4CTBtsecA2CABtGE3o4CTBttdA2C	Formula_BtL3o4CTBtsecA2CABtGE3o4CTBttdA2C__Fv	src/particles/formula.cpp evaluates the text
+ported	304	Formula_BtL0o3CTB1o2SttdDtmaxCABtGE0o3CTBttdDtmaxA0o1C	Formula_BtL0o3CTB1o2SttdDtmaxCABtGE0o3CTBttdDtmaxA0o1C__Fv	src/particles/formula.cpp evaluates the text
+ported	252	Formula_BtLE1CTtT1o6ABtG1CT1o6	Formula_BtLE1CTtT1o6ABtG1CT1o6__Fv	src/particles/formula.cpp evaluates the text
+ported	188	Formula_BtT6CTsinB120TtAeirT360C	Formula_BtT6CTsinB120TtAeirT360C__Fv	src/particles/formula.cpp evaluates the text
+ported	188	Formula_BtT6CTcosB120TtAeirT360C	Formula_BtT6CTcosB120TtAeirT360C__Fv	src/particles/formula.cpp evaluates the text
+small	12	Formula_0o1	Formula_0o1__Fv	
+small	12	Formula_0o5	Formula_0o5__Fv	
+small	12	Formula_3	Formula_3__Fv	
+small	12	Formula_0o3	Formula_0o3__Fv	
+small	12	Formula_0o2	Formula_0o2__Fv	
+small	12	Formula_1	Formula_1__Fv	
+small	12	Formula_0o7	Formula_0o7__Fv	
+small	12	Formula_0o75	Formula_0o75__Fv	
+ported	108	Formula_BsinBtT250CC	Formula_BsinBtT250CC__Fv	src/particles/formula.cpp evaluates the text
+ported	88	Formula_tT3	Formula_tT3__Fv	src/particles/formula.cpp evaluates the text
+ported	120	Formula_cosBtT250CT1o5	Formula_cosBtT250CT1o5__Fv	src/particles/formula.cpp evaluates the text
+ported	140	Formula_6TsinB7TtAeirT5C	Formula_6TsinB7TtAeirT5C__Fv	src/particles/formula.cpp evaluates the text
+ported	140	Formula_6TcosB7TtAeirT5C	Formula_6TcosB7TtAeirT5C__Fv	src/particles/formula.cpp evaluates the text
+small	12	Formula_0o25	Formula_0o25__Fv	
+ported	80	Formula_rand	Formula_rand__Fv	src/particles/formula.cpp evaluates the text
+ported	100	Formula_1SBtT0o1C	Formula_1SBtT0o1C__Fv	src/particles/formula.cpp evaluates the text
+ported	120	Formula_10TsinBtT45C	Formula_10TsinBtT45C__Fv	src/particles/formula.cpp evaluates the text
+small	12	Formula_0o45	Formula_0o45__Fv	
+ported	92	Formula_1Srand	Formula_1Srand__Fv	src/particles/formula.cpp evaluates the text
+ported	100	Formula_1SBtT3o5C	Formula_1SBtT3o5C__Fv	src/particles/formula.cpp evaluates the text
+small	12	Formula_0o8	Formula_0o8__Fv	
+small	12	Formula_0o01	Formula_0o01__Fv	
+ported	112	Formula_eirT200ABtT300C	Formula_eirT200ABtT300C__Fv	src/particles/formula.cpp evaluates the text
+ported	120	Formula_BsinBtT160CCT0o2	Formula_BsinBtT160CCT0o2__Fv	src/particles/formula.cpp evaluates the text
+ported	36	Formula_90A400Teir	Formula_90A400Teir__Fv	src/particles/formula.cpp evaluates the text
+small	12	Formula_0o9	Formula_0o9__Fv	
+small	12	Formula_0o4	Formula_0o4__Fv	
+small	12	Formula_12	Formula_12__Fv	
+small	12	Formula_0o10	Formula_0o10__Fv	
+small	12	Formula_1o05	Formula_1o05__Fv	
+small	12	Formula_20	Formula_20__Fv	
+small	12	Formula_0o6	Formula_0o6__Fv	
+ported	88	Formula_tTS6o75	Formula_tTS6o75__Fv	src/particles/formula.cpp evaluates the text
+ported	88	Formula_tTS2o75	Formula_tTS2o75__Fv	src/particles/formula.cpp evaluates the text
+ported	136	Formula_sinBeirT360CTBtT2C	Formula_sinBeirT360CTBtT2C__Fv	src/particles/formula.cpp evaluates the text
+ported	88	Formula_tTS0o6	Formula_tTS0o6__Fv	src/particles/formula.cpp evaluates the text
+ported	136	Formula_cosBeirT360CTBtT2C	Formula_cosBeirT360CTBtT2C__Fv	src/particles/formula.cpp evaluates the text
+ported	120	Formula_8AB8TsinBtT320CC	Formula_8AB8TsinBtT320CC__Fv	src/particles/formula.cpp evaluates the text
+small	12	Formula_2	Formula_2__Fv	
+ported	112	Formula_2TsinBtT200C	Formula_2TsinBtT200C__Fv	src/particles/formula.cpp evaluates the text
+small	12	Formula_0o44	Formula_0o44__Fv	
+ported	144	Formula_sinBeirT360CTBtT44C	Formula_sinBeirT360CTBtT44C__Fv	src/particles/formula.cpp evaluates the text
+small	12	Formula_0	Formula_0__Fv	
+ported	144	Formula_cosBeirT360CTBtT44C	Formula_cosBeirT360CTBtT44C__Fv	src/particles/formula.cpp evaluates the text
+ported	84	Formula_8TsinBeirT360C	Formula_8TsinBeirT360C__Fv	src/particles/formula.cpp evaluates the text
+ported	84	Formula_8TcosBeirT360C	Formula_8TcosBeirT360C__Fv	src/particles/formula.cpp evaluates the text
+ported	112	Formula_tT2200TeirT360	Formula_tT2200TeirT360__Fv	src/particles/formula.cpp evaluates the text
+ported	140	Formula_tT32TsinBeirT360C	Formula_tT32TsinBeirT360C__Fv	src/particles/formula.cpp evaluates the text
+ported	140	Formula_tT32TcosBeirT360C	Formula_tT32TcosBeirT360C__Fv	src/particles/formula.cpp evaluates the text
+ported	112	Formula_sinBtT120CT2	Formula_sinBtT120CT2__Fv	src/particles/formula.cpp evaluates the text
+ported	88	Formula_S4Tt	Formula_S4Tt__Fv	src/particles/formula.cpp evaluates the text
+ported	120	Formula_sinBtT500CT5	Formula_sinBtT500CT5__Fv	src/particles/formula.cpp evaluates the text
+ported	108	Formula_sinBtT500C	Formula_sinBtT500C__Fv	src/particles/formula.cpp evaluates the text
+ported	120	Formula_sinBtT100CT50	Formula_sinBtT100CT50__Fv	src/particles/formula.cpp evaluates the text
+ported	88	Formula_S3Tt	Formula_S3Tt__Fv	src/particles/formula.cpp evaluates the text
+small	12	Formula_1o3	Formula_1o3__Fv	
+ported	120	Formula_sinBtT500CA2	Formula_sinBtT500CA2__Fv	src/particles/formula.cpp evaluates the text
+ported	112	Formula_BsinBtT250CCT2	Formula_BsinBtT250CCT2__Fv	src/particles/formula.cpp evaluates the text
+ported	88	Formula_tT500	Formula_tT500__Fv	src/particles/formula.cpp evaluates the text
+small	12	Formula_0o15	Formula_0o15__Fv	
+ported	120	Formula_S4TcosBBtCT180C	Formula_S4TcosBBtCT180C__Fv	src/particles/formula.cpp evaluates the text
+ported	132	Formula_10TsinBBtA0o5CT360C	Formula_10TsinBBtA0o5CT360C__Fv	src/particles/formula.cpp evaluates the text
+small	12	Formula_1o75	Formula_1o75__Fv	
+small	12	Formula_3o5	Formula_3o5__Fv	
+ported	120	Formula_3TsinBtT300C	Formula_3TsinBtT300C__Fv	src/particles/formula.cpp evaluates the text
+ported	120	Formula_5TsinBtT300C	Formula_5TsinBtT300C__Fv	src/particles/formula.cpp evaluates the text
+ported	120	Formula_6TsinBtT300C	Formula_6TsinBtT300C__Fv	src/particles/formula.cpp evaluates the text
+ported	120	Formula_10TsinBtT300C	Formula_10TsinBtT300C__Fv	src/particles/formula.cpp evaluates the text
+small	12	Formula_4	Formula_4__Fv	
+small	12	Formula_4o5	Formula_4o5__Fv	
+small	12	Formula_0o17	Formula_0o17__Fv	
+small	12	Formula_30	Formula_30__Fv	
+small	12	Formula_0o07	Formula_0o07__Fv	
+ported	124	Formula_20TsinBBtT2CT180C	Formula_20TsinBBtT2CT180C__Fv	src/particles/formula.cpp evaluates the text
+small	12	Formula_8	Formula_8__Fv	
+small	28	Formula_1Seir	Formula_1Seir__Fv	
+small	12	Formula_0o05	Formula_0o05__Fv	
+small	12	Formula_25	Formula_25__Fv	
+ported	120	Formula_0o3TsinB12TpiTtC	Formula_0o3TsinB12TpiTtC__Fv	src/particles/formula.cpp evaluates the text
+ported	108	Formula_ttdS0o5	Formula_ttdS0o5__Fv	src/particles/formula.cpp evaluates the text
+ported	88	Formula_tS0o1	Formula_tS0o1__Fv	src/particles/formula.cpp evaluates the text
+ported	88	Formula_randA0o5	Formula_randA0o5__Fv	src/particles/formula.cpp evaluates the text
+ported	92	Formula_randT0o01	Formula_randT0o01__Fv	src/particles/formula.cpp evaluates the text
+ported	176	Formula_0o4TcosB100TtAeiT50C	Formula_0o4TcosB100TtAeiT50C__Fv	src/particles/formula.cpp evaluates the text
+ported	120	Formula_20TcosB100TtC	Formula_20TcosB100TtC__Fv	src/particles/formula.cpp evaluates the text
+ported	100	Formula_1SBtT0o4C	Formula_1SBtT0o4C__Fv	src/particles/formula.cpp evaluates the text
+ported	100	Formula_1SBtT0o2C	Formula_1SBtT0o2C__Fv	src/particles/formula.cpp evaluates the text
+ported	100	Formula_1SBtT0o3C	Formula_1SBtT0o3C__Fv	src/particles/formula.cpp evaluates the text
+ported	100	Formula_0o5SBtT0o02C	Formula_0o5SBtT0o02C__Fv	src/particles/formula.cpp evaluates the text
+ported	88	Formula_1St	Formula_1St__Fv	src/particles/formula.cpp evaluates the text
+ported	120	Formula_0o6AsinBtT40C	Formula_0o6AsinBtT40C__Fv	src/particles/formula.cpp evaluates the text
+ported	108	Formula_sinBtT300C	Formula_sinBtT300C__Fv	src/particles/formula.cpp evaluates the text
+ported	108	Formula_sinBtT60C	Formula_sinBtT60C__Fv	src/particles/formula.cpp evaluates the text
+ported	116	Formula_3TB1SB1DB30TtA1CCC	Formula_3TB1SB1DB30TtA1CCC__Fv	src/particles/formula.cpp evaluates the text
+ported	120	Formula_sinBtT120CT0o8	Formula_sinBtT120CT0o8__Fv	src/particles/formula.cpp evaluates the text
+ported	120	Formula_sinBtT120CT0o81	Formula_sinBtT120CT0o81__Fv	src/particles/formula.cpp evaluates the text
+ported	120	Formula_0o2AsinBtT40C	Formula_0o2AsinBtT40C__Fv	src/particles/formula.cpp evaluates the text
+ported	100	Formula_1SBtT0o02C	Formula_1SBtT0o02C__Fv	src/particles/formula.cpp evaluates the text
+ported	88	Formula_tA2	Formula_tA2__Fv	src/particles/formula.cpp evaluates the text
+ported	108	Formula_sinB150TtC	Formula_sinB150TtC__Fv	src/particles/formula.cpp evaluates the text
+ported	112	Formula_2TsinBtT100C	Formula_2TsinBtT100C__Fv	src/particles/formula.cpp evaluates the text
+ported	108	Formula_sinB200TtC	Formula_sinB200TtC__Fv	src/particles/formula.cpp evaluates the text
+ported	80	Formula_tT2	Formula_tT2__Fv	src/particles/formula.cpp evaluates the text
+ported	108	Formula_cosB25TtC	Formula_cosB25TtC__Fv	src/particles/formula.cpp evaluates the text
+small	12	Formula_0o04	Formula_0o04__Fv	
+ported	120	Formula_12TBsinBtT360CC	Formula_12TBsinBtT360CC__Fv	src/particles/formula.cpp evaluates the text
+ported	108	Formula_BsinBtT360CC	Formula_BsinBtT360CC__Fv	src/particles/formula.cpp evaluates the text
+ported	88	Formula_50Tt	Formula_50Tt__Fv	src/particles/formula.cpp evaluates the text
+ported	132	Formula_12SsinBtT80CT8	Formula_12SsinBtT80CT8__Fv	src/particles/formula.cpp evaluates the text
+ported	116	Formula_12TB1SB1DB8TtA1CCC	Formula_12TB1SB1DB8TtA1CCC__Fv	src/particles/formula.cpp evaluates the text
+ported	92	Formula_360Trand	Formula_360Trand__Fv	src/particles/formula.cpp evaluates the text
+ported	88	Formula_8Tt	Formula_8Tt__Fv	src/particles/formula.cpp evaluates the text
+small	12	Formula_0o02	Formula_0o02__Fv	
+ported	144	Formula_sinBeirT360CTBtT3C	Formula_sinBeirT360CTBtT3C__Fv	src/particles/formula.cpp evaluates the text
+ported	144	Formula_cosBeirT360CTBtT3C	Formula_cosBeirT360CTBtT3C__Fv	src/particles/formula.cpp evaluates the text
+ported	100	Formula_0o5SBtD5C	Formula_0o5SBtD5C__Fv	src/particles/formula.cpp evaluates the text
+ported	144	Formula_sinBeirT360CTBtT22C	Formula_sinBeirT360CTBtT22C__Fv	src/particles/formula.cpp evaluates the text
+ported	144	Formula_cosBeirT360CTBtT22C	Formula_cosBeirT360CTBtT22C__Fv	src/particles/formula.cpp evaluates the text
+ported	128	Formula_3o3TsinB2100TtAeirC	Formula_3o3TsinB2100TtAeirC__Fv	src/particles/formula.cpp evaluates the text
+ported	124	Formula_2TsinB3100TtAeirT2C	Formula_2TsinB3100TtAeirT2C__Fv	src/particles/formula.cpp evaluates the text
+ported	132	Formula_3TcosB1700TtAeirT2C	Formula_3TcosB1700TtAeirT2C__Fv	src/particles/formula.cpp evaluates the text
+ported	140	Formula_2o1TsinB360TtAeirT5C	Formula_2o1TsinB360TtAeirT5C__Fv	src/particles/formula.cpp evaluates the text
+ported	140	Formula_0o9TcosB360TtAeirT5C	Formula_0o9TcosB360TtAeirT5C__Fv	src/particles/formula.cpp evaluates the text
+ported	140	Formula_1o5TsinB360TtAeirT5C	Formula_1o5TsinB360TtAeirT5C__Fv	src/particles/formula.cpp evaluates the text
+ported	140	Formula_1o5TcosB360TtAeirT5C	Formula_1o5TcosB360TtAeirT5C__Fv	src/particles/formula.cpp evaluates the text
+ported	116	Formula_2o5TB1SB1DB12TtA1CCC	Formula_2o5TB1SB1DB12TtA1CCC__Fv	src/particles/formula.cpp evaluates the text
+ported	120	Formula_sinBtT360CT0o5	Formula_sinBtT360CT0o5__Fv	src/particles/formula.cpp evaluates the text
+ported	128	Formula_0o02TsinBtT360CA0o7	Formula_0o02TsinBtT360CA0o7__Fv	src/particles/formula.cpp evaluates the text
+ported	128	Formula_0o75A0o03TsinBtT360C	Formula_0o75A0o03TsinBtT360C__Fv	src/particles/formula.cpp evaluates the text
+ported	100	Formula_randT14S7	Formula_randT14S7__Fv	src/particles/formula.cpp evaluates the text
+small	12	Formula_10	Formula_10__Fv	
+ported	140	Formula_BBtTtCT2CT30	Formula_BBtTtCT2CT30__Fv	src/particles/formula.cpp evaluates the text
+ported	88	Formula_tT15	Formula_tT15__Fv	src/particles/formula.cpp evaluates the text
+ported	120	Formula_cosBtT700CD4	Formula_cosBtT700CD4__Fv	src/particles/formula.cpp evaluates the text
+ported	120	Formula_sinBtT500CD4	Formula_sinBtT500CD4__Fv	src/particles/formula.cpp evaluates the text
+ported	120	Formula_sinBtT600CD4	Formula_sinBtT600CD4__Fv	src/particles/formula.cpp evaluates the text
+ported	120	Formula_cosBtT400CD4	Formula_cosBtT400CD4__Fv	src/particles/formula.cpp evaluates the text
+ported	120	Formula_cosBtT300CD4	Formula_cosBtT300CD4__Fv	src/particles/formula.cpp evaluates the text
+ported	120	Formula_cosBtT200CD4	Formula_cosBtT200CD4__Fv	src/particles/formula.cpp evaluates the text
+ported	120	Formula_sinBtT200CD4	Formula_sinBtT200CD4__Fv	src/particles/formula.cpp evaluates the text
+ported	120	Formula_sinBtT300CD4	Formula_sinBtT300CD4__Fv	src/particles/formula.cpp evaluates the text
+ported	120	Formula_sinBtT400CD4	Formula_sinBtT400CD4__Fv	src/particles/formula.cpp evaluates the text
+ported	124	Formula_1o25TB1SB1DB25TtA1CCCS2o5	Formula_1o25TB1SB1DB25TtA1CCCS2o5__Fv	src/particles/formula.cpp evaluates the text
+ported	88	Formula_tT100	Formula_tT100__Fv	src/particles/formula.cpp evaluates the text
+ported	120	Formula_cosBtT125CD18	Formula_cosBtT125CD18__Fv	src/particles/formula.cpp evaluates the text
+ported	120	Formula_sinBtT150CD17	Formula_sinBtT150CD17__Fv	src/particles/formula.cpp evaluates the text
+ported	120	Formula_cosBtT100CD10	Formula_cosBtT100CD10__Fv	src/particles/formula.cpp evaluates the text
+ported	120	Formula_sinBtT100CD15	Formula_sinBtT100CD15__Fv	src/particles/formula.cpp evaluates the text
+ported	120	Formula_sinBtT150CD10	Formula_sinBtT150CD10__Fv	src/particles/formula.cpp evaluates the text
+ported	120	Formula_sinBtT100CD17	Formula_sinBtT100CD17__Fv	src/particles/formula.cpp evaluates the text
+ported	120	Formula_sinBtT150CD20	Formula_sinBtT150CD20__Fv	src/particles/formula.cpp evaluates the text
+ported	120	Formula_sinBtT100CD10	Formula_sinBtT100CD10__Fv	src/particles/formula.cpp evaluates the text
+ported	120	Formula_cosBtT175CD15	Formula_cosBtT175CD15__Fv	src/particles/formula.cpp evaluates the text
+ported	92	Formula_randT180	Formula_randT180__Fv	src/particles/formula.cpp evaluates the text
+ported	100	Formula_B5StCD5	Formula_B5StCD5__Fv	src/particles/formula.cpp evaluates the text
+ported	108	Formula_sinBtTradB200CC	Formula_sinBtTradB200CC__Fv	src/particles/formula.cpp evaluates the text
+ported	88	Formula_tT4	Formula_tT4__Fv	src/particles/formula.cpp evaluates the text
+ported	108	Formula_cosBtTradB100CC	Formula_cosBtTradB100CC__Fv	src/particles/formula.cpp evaluates the text
+ported	120	Formula_0o15TsinBtT200C	Formula_0o15TsinBtT200C__Fv	src/particles/formula.cpp evaluates the text
+small	12	Formula_90	Formula_90__Fv	
+ported	120	Formula_6TsinBtT180C	Formula_6TsinBtT180C__Fv	src/particles/formula.cpp evaluates the text
+small	12	Formula_1o6	Formula_1o6__Fv	
+ported	120	Formula_0o05TsinBtT90C	Formula_0o05TsinBtT90C__Fv	src/particles/formula.cpp evaluates the text
+ported	120	Formula_90TsinBtT90C	Formula_90TsinBtT90C__Fv	src/particles/formula.cpp evaluates the text
+ported	104	Formula_1TB1SB1DB25TtA1CCC	Formula_1TB1SB1DB25TtA1CCC__Fv	src/particles/formula.cpp evaluates the text
+ported	132	Formula_0o1ABtTtC	Formula_0o1ABtTtC__Fv	src/particles/formula.cpp evaluates the text
+ported	88	Formula_tT50	Formula_tT50__Fv	src/particles/formula.cpp evaluates the text
+ported	76	Formula_t	Formula_t__Fv	src/particles/formula.cpp evaluates the text
+ported	92	Formula_randT255	Formula_randT255__Fv	src/particles/formula.cpp evaluates the text
+ported	88	Formula_tTS75	Formula_tTS75__Fv	src/particles/formula.cpp evaluates the text
+ported	88	Formula_0o5St	Formula_0o5St__Fv	src/particles/formula.cpp evaluates the text
+ported	108	Formula_1TsinBtT720C	Formula_1TsinBtT720C__Fv	src/particles/formula.cpp evaluates the text
+ported	140	Formula_1o75SBtTtCT2	Formula_1o75SBtTtCT2__Fv	src/particles/formula.cpp evaluates the text
+ported	88	Formula_tTS500	Formula_tTS500__Fv	src/particles/formula.cpp evaluates the text
+ported	88	Formula_tD25	Formula_tD25__Fv	src/particles/formula.cpp evaluates the text
+ported	88	Formula_tT7	Formula_tT7__Fv	src/particles/formula.cpp evaluates the text
+ported	120	Formula_4TsinBtT360C	Formula_4TsinBtT360C__Fv	src/particles/formula.cpp evaluates the text
+ported	88	Formula_tT10	Formula_tT10__Fv	src/particles/formula.cpp evaluates the text
+ported	88	Formula_tTS2	Formula_tTS2__Fv	src/particles/formula.cpp evaluates the text
+small	12	Formula_180	Formula_180__Fv	
+ported	116	Formula_10TB1SB1DB10TtA1CCCS3	Formula_10TB1SB1DB10TtA1CCCS3__Fv	src/particles/formula.cpp evaluates the text
+ported	100	Formula_B0o5StCD4	Formula_B0o5StCD4__Fv	src/particles/formula.cpp evaluates the text
+ported	88	Formula_tT20	Formula_tT20__Fv	src/particles/formula.cpp evaluates the text
+ported	88	Formula_BtT10C	Formula_BtT10C__Fv	src/particles/formula.cpp evaluates the text
+ported	128	Formula_1TsinB100TtAeirT0C	Formula_1TsinB100TtAeirT0C__Fv	src/particles/formula.cpp evaluates the text
+ported	128	Formula_1TcosB100TtAeirT0C	Formula_1TcosB100TtAeirT0C__Fv	src/particles/formula.cpp evaluates the text
+ported	112	Formula_7TB1SB1DB2TtA1CCC	Formula_7TB1SB1DB2TtA1CCC__Fv	src/particles/formula.cpp evaluates the text
+ported	112	Formula_10TB1SB1DB2TtA1CCC	Formula_10TB1SB1DB2TtA1CCC__Fv	src/particles/formula.cpp evaluates the text
+ported	112	Formula_5TB1SB1DB2TtA1CCC	Formula_5TB1SB1DB2TtA1CCC__Fv	src/particles/formula.cpp evaluates the text
+ported	112	Formula_8TB1SB1DB2TtA1CCC	Formula_8TB1SB1DB2TtA1CCC__Fv	src/particles/formula.cpp evaluates the text
+ported	108	Formula_45TB1SB1DB1TtA1CCC	Formula_45TB1SB1DB1TtA1CCC__Fv	src/particles/formula.cpp evaluates the text
+ported	116	Formula_21TB1SB1DB12TtA1CCC	Formula_21TB1SB1DB12TtA1CCC__Fv	src/particles/formula.cpp evaluates the text
+ported	88	Formula_tT5	Formula_tT5__Fv	src/particles/formula.cpp evaluates the text
+ported	116	Formula_7TB1SB1DB12TtA1CCC	Formula_7TB1SB1DB12TtA1CCC__Fv	src/particles/formula.cpp evaluates the text
+ported	120	Formula_0o5TsinBtT3600C	Formula_0o5TsinBtT3600C__Fv	src/particles/formula.cpp evaluates the text
+ported	108	Formula_sinBtT3600C	Formula_sinBtT3600C__Fv	src/particles/formula.cpp evaluates the text
+ported	116	Formula_4TB1SB1DB5TtA1CCC	Formula_4TB1SB1DB5TtA1CCC__Fv	src/particles/formula.cpp evaluates the text
+ported	88	Formula_tT400	Formula_tT400__Fv	src/particles/formula.cpp evaluates the text
+ported	120	Formula_5TsinBtT180C	Formula_5TsinBtT180C__Fv	src/particles/formula.cpp evaluates the text
+small	12	Formula_0o03	Formula_0o03__Fv	
+small	12	Formula_1o2	Formula_1o2__Fv	
+ported	124	Formula_tTt	Formula_tTt__Fv	src/particles/formula.cpp evaluates the text
+ported	108	Formula_1TsinB360TtC	Formula_1TsinB360TtC__Fv	src/particles/formula.cpp evaluates the text
+ported	128	Formula_20TsinBtT180CA1	Formula_20TsinBtT180CA1__Fv	src/particles/formula.cpp evaluates the text
+small	32	Formula_B1SeirCA1	Formula_B1SeirCA1__Fv	
+small	28	Formula_B1SeirC	Formula_B1SeirC__Fv	
+small	12	Formula_1o5	Formula_1o5__Fv	
+ported	112	Formula_2TsinBtT360C	Formula_2TsinBtT360C__Fv	src/particles/formula.cpp evaluates the text
+ported	88	Formula_tTS10	Formula_tTS10__Fv	src/particles/formula.cpp evaluates the text
+ported	136	Formula_tTtT10	Formula_tTtT10__Fv	src/particles/formula.cpp evaluates the text
+ported	108	Formula_sinBtT100C	Formula_sinBtT100C__Fv	src/particles/formula.cpp evaluates the text
+ported	108	Formula_cosBtT50C	Formula_cosBtT50C__Fv	src/particles/formula.cpp evaluates the text
+small	12	Formula_5	Formula_5__Fv	
+ported	140	Formula_5TsinB180TtAeirT0C	Formula_5TsinB180TtAeirT0C__Fv	src/particles/formula.cpp evaluates the text
+ported	140	Formula_5TcosB180TtAeirT0C	Formula_5TcosB180TtAeirT0C__Fv	src/particles/formula.cpp evaluates the text
+ported	120	Formula_sinB300TtCT0o5A0o5	Formula_sinB300TtCT0o5A0o5__Fv	src/particles/formula.cpp evaluates the text
+ported	128	Formula_75TsinBtT360CA1	Formula_75TsinBtT360CA1__Fv	src/particles/formula.cpp evaluates the text
+ported	120	Formula_0o2TsinB360TtC	Formula_0o2TsinB360TtC__Fv	src/particles/formula.cpp evaluates the text
+ported	120	Formula_22TsinB360TtC	Formula_22TsinB360TtC__Fv	src/particles/formula.cpp evaluates the text
+small	12	Formula_6	Formula_6__Fv	
+ported	88	Formula_1o75St	Formula_1o75St__Fv	src/particles/formula.cpp evaluates the text
+ported	120	Formula_0o15TsinBtT100C	Formula_0o15TsinBtT100C__Fv	src/particles/formula.cpp evaluates the text
+ported	108	Formula_1DBtT8A0o01C	Formula_1DBtT8A0o01C__Fv	src/particles/formula.cpp evaluates the text
+small	12	Formula_0o65	Formula_0o65__Fv	
+ported	88	Formula_tT9999999	Formula_tT9999999__Fv	src/particles/formula.cpp evaluates the text
+ported	128	Formula_0o1TsinBtT100CA1o15	Formula_0o1TsinBtT100CA1o15__Fv	src/particles/formula.cpp evaluates the text
+ported	128	Formula_0o15TsinBtT200CA1o15	Formula_0o15TsinBtT200CA1o15__Fv	src/particles/formula.cpp evaluates the text
+ported	116	Formula_5TB1SB1DB4TtA1CCC	Formula_5TB1SB1DB4TtA1CCC__Fv	src/particles/formula.cpp evaluates the text
+ported	108	Formula_1Sttd	Formula_1Sttd__Fv	src/particles/formula.cpp evaluates the text
+ported	88	Formula_randA0o3	Formula_randA0o3__Fv	src/particles/formula.cpp evaluates the text
+ported	88	Formula_randS0o1	Formula_randS0o1__Fv	src/particles/formula.cpp evaluates the text
+ported	88	Formula_randA0o7	Formula_randA0o7__Fv	src/particles/formula.cpp evaluates the text
+small	12	Formula_0o09	Formula_0o09__Fv	
+ported	132	Formula_2TsinB200TtAeirT360C	Formula_2TsinB200TtAeirT360C__Fv	src/particles/formula.cpp evaluates the text
+ported	132	Formula_2TcosB200TtAeirT360C	Formula_2TcosB200TtAeirT360C__Fv	src/particles/formula.cpp evaluates the text
+ported	104	Formula_eirTtT900	Formula_eirTtT900__Fv	src/particles/formula.cpp evaluates the text
+small	12	Formula_S1o8	Formula_S1o8__Fv	
+small	12	Formula_1o7	Formula_1o7__Fv	
+ported	120	Formula_0o5TB1SttdC	Formula_0o5TB1SttdC__Fv	src/particles/formula.cpp evaluates the text
+ported	96	Formula_ttd	Formula_ttd__Fv	src/particles/formula.cpp evaluates the text
+ported	108	Formula_0o75Attd	Formula_0o75Attd__Fv	src/particles/formula.cpp evaluates the text
+ported	116	Formula_BtmaxSttdCDtmax	Formula_BtmaxSttdCDtmax__Fv	src/particles/formula.cpp evaluates the text
+ported	120	Formula_1o48TsinBtT360C	Formula_1o48TsinBtT360C__Fv	src/particles/formula.cpp evaluates the text
+ported	120	Formula_1o48TcosBtT360C	Formula_1o48TcosBtT360C__Fv	src/particles/formula.cpp evaluates the text
+small	12	Formula_S0o1	Formula_S0o1__Fv	
+small	12	Formula_7	Formula_7__Fv	
+ported	120	Formula_0o4AB1SttdC	Formula_0o4AB1SttdC__Fv	src/particles/formula.cpp evaluates the text
+ported	108	Formula_1o6TBttdC	Formula_1o6TBttdC__Fv	src/particles/formula.cpp evaluates the text
+ported	108	Formula_1o5Tttd	Formula_1o5Tttd__Fv	src/particles/formula.cpp evaluates the text
+ported	136	Formula_B1SttdDtmaxCA0o7	Formula_B1SttdDtmaxCA0o7__Fv	src/particles/formula.cpp evaluates the text
+ported	124	Formula_0o6SttdDtmax	Formula_0o6SttdDtmax__Fv	src/particles/formula.cpp evaluates the text
+ported	124	Formula_ttdDtmaxS0o3	Formula_ttdDtmaxS0o3__Fv	src/particles/formula.cpp evaluates the text
+ported	112	Formula_ttdDtmax	Formula_ttdDtmax__Fv	src/particles/formula.cpp evaluates the text
+ported	116	Formula_BtL0o6C	Formula_BtL0o6C__Fv	src/particles/formula.cpp evaluates the text
+ported	100	Formula_4ABrandT0o1C	Formula_4ABrandT0o1C__Fv	src/particles/formula.cpp evaluates the text
+small	12	Formula_S0o25	Formula_S0o25__Fv	
+ported	100	Formula_B45TrandCS100	Formula_B45TrandCS100__Fv	src/particles/formula.cpp evaluates the text
+small	12	Formula_0o075	Formula_0o075__Fv	
+ported	108	Formula_sinBtT720C	Formula_sinBtT720C__Fv	src/particles/formula.cpp evaluates the text
+ported	112	Formula_2TsinBtT300C	Formula_2TsinBtT300C__Fv	src/particles/formula.cpp evaluates the text
+ported	128	Formula_1A12TsinBtT25C	Formula_1A12TsinBtT25C__Fv	src/particles/formula.cpp evaluates the text
+small	12	Formula_0o06	Formula_0o06__Fv	
+ported	120	Formula_B0o075TsinBtT400CC	Formula_B0o075TsinBtT400CC__Fv	src/particles/formula.cpp evaluates the text
+ported	120	Formula_S0o075TsinBtT400C	Formula_S0o075TsinBtT400C__Fv	src/particles/formula.cpp evaluates the text
+ported	108	Formula_ttdT1o5	Formula_ttdT1o5__Fv	src/particles/formula.cpp evaluates the text
+ported	120	Formula_sinBtT50CA0o25	Formula_sinBtT50CA0o25__Fv	src/particles/formula.cpp evaluates the text
+ported	120	Formula_cosBtT30CA0o1	Formula_cosBtT30CA0o1__Fv	src/particles/formula.cpp evaluates the text
+ported	140	Formula_BtT3CTsinBeirT360C	Formula_BtT3CTsinBeirT360C__Fv	src/particles/formula.cpp evaluates the text
+ported	140	Formula_BtT3CTcosBeirT360C	Formula_BtT3CTcosBeirT360C__Fv	src/particles/formula.cpp evaluates the text
+ported	140	Formula_BtT14CTsinBeirT360C	Formula_BtT14CTsinBeirT360C__Fv	src/particles/formula.cpp evaluates the text
+ported	140	Formula_BtT14CTcosBeirT360C	Formula_BtT14CTcosBeirT360C__Fv	src/particles/formula.cpp evaluates the text
+ported	108	Formula_sinBtT45C	Formula_sinBtT45C__Fv	src/particles/formula.cpp evaluates the text
+ported	108	Formula_sinBtT120C	Formula_sinBtT120C__Fv	src/particles/formula.cpp evaluates the text
+ported	140	Formula_0o4TsinB1020TtAeirT0C	Formula_0o4TsinB1020TtAeirT0C__Fv	src/particles/formula.cpp evaluates the text
+ported	140	Formula_0o4TcosB1020TtAeirT0C	Formula_0o4TcosB1020TtAeirT0C__Fv	src/particles/formula.cpp evaluates the text
+ported	132	Formula_2TsinB50TtAeirT360C	Formula_2TsinB50TtAeirT360C__Fv	src/particles/formula.cpp evaluates the text
+ported	132	Formula_2TcosB50TtAeirT360C	Formula_2TcosB50TtAeirT360C__Fv	src/particles/formula.cpp evaluates the text
+ported	88	Formula_tT10000000000	Formula_tT10000000000__Fv	src/particles/formula.cpp evaluates the text
+ported	168	Formula_BBtL1CTtT14C	Formula_BBtL1CTtT14C__Fv	src/particles/formula.cpp evaluates the text
+ported	40	Formula_0o5TB1SeirC	Formula_0o5TB1SeirC__Fv	src/particles/formula.cpp evaluates the text
+small	12	Formula_8D10	Formula_8D10__Fv	
+small	12	Formula_1o0	Formula_1o0__Fv	
+# particle_glue.cpp
+ported	544	ParticleFollow	ParticleFollow__FPC18CSpawnParticleVarsR7vector3R7matrix4	src/video/level_reactions.cpp moves the effects
+ported	44	ParticleAddToActor	ParticleAddToActor__FP5CEmitP6CActor	src/video/level_reactions.cpp moves the effects
+ported	44	ParticleTellActorWeDied	ParticleTellActorWeDied	src/video/level_reactions.cpp moves the effects
+missing	64	ParticleGetActorVelocity	ParticleGetActorVelocity	new particles take over the speed of the object that they belong to
+# ParticleContainer.cpp
+generated	396	CParticleContainer::~CParticleContainer	__dt__18CParticleContainerFv	
+replaced	660	CParticleContainer::EnableParticleSystem	CParticleContainer::EnableParticleSystem	the console memory limit; the port keeps standard lists
+replaced	296	CParticleContainer::InitializeParticleSystem	InitializeParticleSystem__18CParticleContainerFv	the console memory limit; the port keeps standard lists
+ported	264	CParticleContainer::Render	CParticleContainer::Render	src/video/particle_effects.cpp
+partly	980	CParticleContainer::SpawnParticle	SpawnParticle__18CParticleContainerFPCciRC7matrix4PC18CSpawnParticleVars	particles of hot air should go to the effect that bends the picture
+replaced	44	CParticleContainer::CParticleContainer	__ct__18CParticleContainerFP6CLevel	the console memory limit; the port keeps standard lists
+ported	148	CParticleContainer::Update	CParticleContainer::Update	src/video/particle_effects.cpp
+ported	224	CParticleContainer::SpawnParticle	SpawnParticle__18CParticleContainerFPCvPCcRC7vector3	src/video/particle_effects.cpp
+missing	124	CParticleContainer::Shimmer	Shimmer__18CParticleContainerFv	hot air: 17 particles bend the picture behind them
+# ParticleFormulaHandler.cpp
+partly	264	CParticleFormulaHandler::GetFunctionAddress	GetFunctionAddress__23CParticleFormulaHandlerFPCc	the original leaves out about 12 formulas that are not in its table; the port evaluates them
+ported	2080	CParticleFormulaHandler::Evaluate	Evaluate__23CParticleFormulaHandlerFPCcPi	src/particles/formula.cpp
+ported	392	InitializeLookups	InitializeLookups__Fv	src/particles/formula.cpp
+ported	2028	add_operator	add_operator__Fc	src/particles/formula.cpp
+ported	52	add_value	add_value__Ff	src/particles/formula.cpp
+# ParticleSystem.cpp
+replaced	388	CParticleSystem::CParticleSystem	__ct__15CParticleSystemFv	the console memory limit; the port keeps standard lists
+generated	576	CParticleSystem::~CParticleSystem	__dt__15CParticleSystemFv	
+replaced	472	CParticleSystem::Initialise	Initialise__15CParticleSystemFP10CEffectSysP13CSwooshSystemP13CLoadParticleP20CRenderParticleTableP6CLevelfUiUi	the console memory limit; the port keeps standard lists
+ported	272	CParticleSystem::Advance	Advance__15CParticleSystemFv	src/particles/particle_world.cpp
+partly	2008	CParticleSystem::Spawn	Spawn__15CParticleSystemFRC14CSpawnParticle	the limit by priority is missing: in crowded places the original shows fewer effects
+unneeded	484	CParticleSystem::KillForPriority	KillForPriority__15CParticleSystemFiii	makes room for more important particles when the console memory is full
+replaced	496	CParticleSystem::GetLeftRightCullPlanes	GetLeftRightCullPlanes__15CParticleSystemFfR7vector4R7vector4	src/video/view_area.cpp
+replaced	496	CParticleSystem::GetTopBottomCullPlanes	GetTopBottomCullPlanes__15CParticleSystemFfR7vector4R7vector4	src/video/view_area.cpp
+replaced	424	CParticleSystem::GetNearCullPlane	GetNearCullPlane__15CParticleSystemFfR7vector4	src/video/view_area.cpp
+replaced	424	CParticleSystem::GetFarCullPlane	GetFarCullPlane__15CParticleSystemFfR7vector4	src/video/view_area.cpp
+replaced	804	CParticleSystem::SetCullingPlaneToCurrentCamera	SetCullingPlaneToCurrentCamera__15CParticleSystemFv	src/video/view_area.cpp
+unneeded	388	CParticleSystem::UpdateFrameRateCulling	UpdateFrameRateCulling__15CParticleSystemFv	switched off in the game: its setting is 0
+ported	476	CParticleSystem::Render	CParticleSystem::Render	src/video/particle_effects.cpp
+unneeded	128	CParticleSystem::SpawnPrioritySetDeclineRange	SpawnPrioritySetDeclineRange__15CParticleSystemFiff	only for the console limit of particles
+unneeded	152	CParticleSystem::CheckPriorityBlockSpawning	CheckPriorityBlockSpawning__15CParticleSystemFii	only for the console limit of particles
+replaced	160	CParticleSystem::SetMemory	SetMemory__15CParticleSystemFP21CParticleSystemMemory	the console memory limit; the port keeps standard lists
+replaced	100	CParticleSystem::KillAll	KillAll__15CParticleSystemFv	the console memory limit; the port keeps standard lists
+replaced	44	CParticleSystem::AddToRootList	AddToRootList__15CParticleSystemFP9CParticle	the console memory limit; the port keeps standard lists
+replaced	212	CParticleSystem::AddToPriorityList	AddToPriorityList__15CParticleSystemFP9CParticle	the console memory limit; the port keeps standard lists
+ported	160	CParticleSystem::AddToRenderList	AddToRenderList__15CParticleSystemFP9CParticle	src/particles/particle_world.cpp
+small	32	CParticleSystem::ParticlesIn2ndRenderStage	CParticleSystem::ParticlesIn2ndRenderStage	
+replaced	112	CParticleSystem::RemoveListOne	CParticleSystem::RemoveListOne	the console memory limit; the port keeps standard lists
+small	32	CParticleSystem::SetCullingMode	CParticleSystem::SetCullingMode	
+small	12	CParticleSystem::DetermineFrameRateCullDistance	DetermineFrameRateCullDistance__15CParticleSystemFv	
+ported	68	CParticleSystem::RenderOneTable	CParticleSystem::RenderOneTable	src/video/particle_effects.cpp
+ported	120	CParticleSystem::SortParticleRenderTable	CParticleSystem::SortParticleRenderTable	src/particles/particle_world.cpp
+# ParticleSystemMemory.cpp
+replaced	668	CParticleSystemMemory::SetMemoryBuffer	SetMemoryBuffer__21CParticleSystemMemoryFPcif	the console memory limit; the port keeps standard lists
+replaced	488	CParticleSystemMemory::NewBuffer	NewBuffer__21CParticleSystemMemoryFi	the console memory limit; the port keeps standard lists
+replaced	612	CParticleSystemMemory::NewParticle	NewParticle__21CParticleSystemMemoryFi	the console memory limit; the port keeps standard lists
+replaced	592	CParticleSystemMemory::NewEmitter	NewEmitter__21CParticleSystemMemoryFv	the console memory limit; the port keeps standard lists
+replaced	592	CParticleSystemMemory::NewEmitterSimple	NewEmitterSimple__21CParticleSystemMemoryFv	the console memory limit; the port keeps standard lists
+replaced	304	CParticleSystemMemory::DeleteBuffer	DeleteBuffer__21CParticleSystemMemoryFPUci	the console memory limit; the port keeps standard lists
+replaced	364	CParticleSystemMemory::Delete	Delete__21CParticleSystemMemoryFP9CParticle	the console memory limit; the port keeps standard lists
+replaced	280	CParticleSystemMemory::Delete	Delete__21CParticleSystemMemoryFP5CEmit	the console memory limit; the port keeps standard lists
+replaced	52	CParticleSystemMemoryMap::ClearMemoryMap	ClearMemoryMap__24CParticleSystemMemoryMapFv	the console memory limit; the port keeps standard lists
+replaced	112	CParticleSystemMemoryMap::FindBuffer	FindBuffer__24CParticleSystemMemoryMapFi	the console memory limit; the port keeps standard lists
+replaced	92	CParticleSystemMemory::CParticleSystemMemory	__ct__21CParticleSystemMemoryFv	the console memory limit; the port keeps standard lists
+generated	40	CParticleSystemMemory::~CParticleSystemMemory	__dt__21CParticleSystemMemoryFv	
+small	8	CParticleSystemMemory::GetBuffer	GetBuffer__21CParticleSystemMemoryFv	
+replaced	164	CParticleSystemMemory::GetMemoryBufferRequirement	GetMemoryBufferRequirement__21CParticleSystemMemoryFiiii	the console memory limit; the port keeps standard lists
+replaced	40	CParticleSystemMemory::SetBufferSize	SetBufferSize__21CParticleSystemMemoryFi	the console memory limit; the port keeps standard lists
+replaced	240	CParticleSystemMemory::AddUser	AddUser__21CParticleSystemMemoryFP15CParticleSystem	the console memory limit; the port keeps standard lists
+replaced	216	CParticleSystemMemory::RemoveUser	RemoveUser__21CParticleSystemMemoryFP15CParticleSystem	the console memory limit; the port keeps standard lists
+replaced	240	CParticleSystemMemory::Delete	Delete__21CParticleSystemMemoryFP11CEmitSimple	the console memory limit; the port keeps standard lists
+# RenderParticleTable.cpp
+replaced	324	CRenderParticleTable::Clear	Clear__20CRenderParticleTableFv	the port sorts all pictures once in src/particles/particle_world.cpp
+replaced	356	CRenderParticleTable::AttachEntry	CRenderParticleTable::AttachEntry	the port sorts all pictures once in src/particles/particle_world.cpp
+replaced	324	CRenderParticleTable::HashSort	CRenderParticleTable::HashSort	the port sorts all pictures once in src/particles/particle_world.cpp
+ported	236	CRenderParticleTable::QuickSort	QuickSort__20CRenderParticleTableFRC7vector3	src/particles/particle_world.cpp
+replaced	364	CRenderParticleTable::QuickSortWithinTexture	QuickSortWithinTexture__20CRenderParticleTableFRC7vector3	the port sorts all pictures once in src/particles/particle_world.cpp
+replaced	496	CRenderParticleTable::QuickSortWithinTextureAndBlendMode	QuickSortWithinTextureAndBlendMode__20CRenderParticleTableFRC7vector3	the port sorts all pictures once in src/particles/particle_world.cpp
+ported	240	CRenderParticleTable::Render3DParticles	Render3DParticles__20CRenderParticleTableFv	src/video/particle_effects.cpp
+ported	160	CRenderParticleTable::Render3DLoad	Render3DLoad__20CRenderParticleTableFR15CRenderParticleRP9CGeometry	src/video/particle_effects.cpp
+ported	344	CRenderParticleTable::Render3DDisplay	Render3DDisplay__20CRenderParticleTableFR15CRenderParticleP9CGeometry	src/video/particle_effects.cpp
+replaced	124	CRenderParticleTable::__ct	CRenderParticleTable::__ct	the port sorts all pictures once in src/particles/particle_world.cpp
+generated	100	CRenderParticleTable::~CRenderParticleTable	__dt__20CRenderParticleTableFv	
+replaced	128	CRenderParticleTable::Initialise	Initialise__20CRenderParticleTableFP15CParticleSystemi	the port sorts all pictures once in src/particles/particle_world.cpp
+replaced	68	CRenderParticleTable::FreeSortArray	FreeSortArray__20CRenderParticleTableFv	the port sorts all pictures once in src/particles/particle_world.cpp
+replaced	124	CRenderParticleTable::CreateSortArray	CreateSortArray__20CRenderParticleTableFi	the port sorts all pictures once in src/particles/particle_world.cpp
+ported	128	CRenderParticleTable::SortParticleRenderTable	SortParticleRenderTable__20CRenderParticleTableFRC7vector3i	src/particles/particle_world.cpp
+replaced	40	RenderTableQSortCompareFunction	RenderTableQSortCompareFunction__FPCvPCv	the port sorts all pictures once in src/particles/particle_world.cpp
+# RenderSwooshTable.cpp
+replaced	76	CRenderSwooshTable::Initialise	Initialise__18CRenderSwooshTableFi	src/video/particle_effects.cpp
+small	12	CRenderSwooshTable::Clear	CRenderSwooshTable::Clear	
+replaced	56	CRenderSwooshTable::AddOk	AddOk__18CRenderSwooshTableFv	src/video/particle_effects.cpp
+# simple_particle.cpp
+ported	2976	CEmitSimple::InitializeSimpleParticle	InitializeSimpleParticle__11CEmitSimpleFP15CSimpleParticleP8CPartDeffiPC7matrix4	src/particles/particle_world.cpp
+ported	68	KillSimpleParticle	KillSimpleParticle	src/particles/particle_world.cpp
+partly	1452	UpdateSimpleParticle	UpdateSimpleParticle__FP11CEmitSimpleP15CSimpleParticleP8CPartDeff	pictures change only if the texture is a sheet of several; the port always changes them
+ported	2104	RenderSimpleParticle	RenderSimpleParticle__FP11CEmitSimpleP15CSimpleParticleP8CPartDef	src/particles/particle_world.cpp
+# SimpleParticle.cpp
+small	20	CSimpleParticle::CSimpleParticle	__ct__15CSimpleParticleFv	
+generated	40	CSimpleParticle::~CSimpleParticle	__dt__15CSimpleParticleFv	
+# SpawnParticle.cpp
+replaced	124	CSpawnParticle::Clear	Clear__14CSpawnParticleFf	src/particles/particle_world.cpp
+# spring_manager_inlines.cpp
+generated	16	x_std::list<PQ214CSpringManager16CRegisteredActor,Q25x_std48allocator<PQ214CSpringManager16CRegisteredActor>>::begin	begin__Q25x_std102list<PQ214CSpringManager16CRegisteredActor,Q25x_std48allocator<PQ214CSpringManager16CRegisteredActor>>Fv	
+generated	12	x_std::list<PQ214CSpringManager16CRegisteredActor,Q25x_std48allocator<PQ214CSpringManager16CRegisteredActor>>::end	end__Q25x_std102list<PQ214CSpringManager16CRegisteredActor,Q25x_std48allocator<PQ214CSpringManager16CRegisteredActor>>Fv	
+generated	8	x_std::list<PQ214CSpringManager16CRegisteredActor,Q25x_std48allocator>CFv::size	size__Q25x_std102list<PQ214CSpringManager16CRegisteredActor,Q25x_std48allocator>CFv	
+generated	56	x_std::list<PQ214CSpringManager16CRegisteredActor,Q25x_std48allocator<PQ214CSpringManager16CRegisteredActor>>::list	__ct__Q25x_std102list<PQ214CSpringManager16CRegisteredActor,Q25x_std48allocator<PQ214CSpringManager16CRegisteredActor>>FRCQ25x_std48allocator<PQ214CSpringManager16CRegisteredActor>	
+generated	16	x_std::list<PQ214CSpringManager16CRegisteredActor,Q25x_std48allocator>CFv::empty	empty__Q25x_std102list<PQ214CSpringManager16CRegisteredActor,Q25x_std48allocator>CFv	
+generated	168	x_std::list<PQ214CSpringManager16CRegisteredActor,Q25x_std48allocator<PQ214CSpringManager16CRegisteredActor>>::~list	__dt__Q25x_std102list<PQ214CSpringManager16CRegisteredActor,Q25x_std48allocator<PQ214CSpringManager16CRegisteredActor>>Fv	
+generated	144	x_std::list<PQ214CSpringManager16CRegisteredActor,Q25x_std48allocator<PQ214CSpringManager16CRegisteredActor>>::push_front	push_front__Q25x_std102list<PQ214CSpringManager16CRegisteredActor,Q25x_std48allocator<PQ214CSpringManager16CRegisteredActor>>FRCPQ214CSpringManager16CRegisteredActor	
+generated	156	x_std::list<PQ214CSpringManager16CRegisteredActor,Q25x_std48allocator<PQ214CSpringManager16CRegisteredActor>>::insert	insert__Q25x_std102list<PQ214CSpringManager16CRegisteredActor,Q25x_std48allocator<PQ214CSpringManager16CRegisteredActor>>FQ35x_std102list<PQ214CSpringManager16CRegisteredActor,Q25x_std48allocator<PQ214CSpringManager16CRegisteredActor>>8iteratorRCPQ214CSpringManager16CRegisteredActor	
+# SpringManager.cpp
+ported	580	CSpringManager::SetupSprings	SetupSprings__14CSpringManagerFv	src/game/rope_bridge.cpp
+ported	1068	CSpringManager::ApplyForcesToActors	ApplyForcesToActors__14CSpringManagerFv	src/game/rope_bridge.cpp
+partly	728	CSpringManager::ApplyPassengerForcesToSprings	ApplyPassengerForcesToSprings__14CSpringManagerFv	only Vexx pushes a plank down; in the original everybody who stands on it does
+ported	72	CSpringManager::Make	Make__14CSpringManagerFPCcPCcPCc	src/game/rope_bridge.cpp
+ported	88	CSpringManager::CSpringManager	__ct__14CSpringManagerFPCcPCcPCc	src/game/rope_bridge.cpp
+generated	196	CSpringManager::~CSpringManager	__dt__14CSpringManagerFv	
+ported	144	CSpringManager::Initialize	Initialize__14CSpringManagerFv	src/game/rope_bridge.cpp
+ported	104	CSpringManager::ParseProperty	ParseProperty__14CSpringManagerFR15CTextFileParser	src/game/rope_bridge.cpp
+ported	72	CSpringManager::Setup	Setup__14CSpringManagerFv	src/game/rope_bridge.cpp
+ported	304	CSpringManager::RegisterActor	RegisterActor__14CSpringManagerFP6CActoriff	src/game/level_platforms.cpp
+ported	228	CSpringManager::Update	Update__14CSpringManagerFf	src/game/rope_bridge.cpp
+# SpringSystem.cpp
+small	4	CSpringManager::Render	Render__14CSpringManagerFv	
+ported	896	CSpringSystem::ApplyForces	ApplyForces__13CSpringSystemFfP16CStructuralPoint	src/game/rope_bridge.cpp
+ported	280	CSpringSystem::Integrate	Integrate__13CSpringSystemFfP16CStructuralPointP16CStructuralPointP16CStructuralPoint	src/game/rope_bridge.cpp
+ported	212	CSpringSystem::BuildChain	BuildChain__13CSpringSystemFi	src/game/rope_bridge.cpp
+ported	336	CSpringSystem::CreateSpringsForChain	CreateSpringsForChain__13CSpringSystemFv	src/game/rope_bridge.cpp
+ported	84	CSpringSystem::CSpringSystem	__ct__13CSpringSystemFv	src/game/rope_bridge.cpp
+generated	108	CSpringSystem::~CSpringSystem	__dt__13CSpringSystemFv	
+ported	72	CSpringSystem::ResetForces	ResetForces__13CSpringSystemFv	src/game/rope_bridge.cpp
+ported	100	CSpringSystem::Update	Update__13CSpringSystemFf	src/game/rope_bridge.cpp
+# StarField.cpp
+ported	72	CStarField::Make	Make__10CStarFieldFPCcPCcPCc	src/game/sky.cpp
+ported	68	CStarField::CStarField	__ct__10CStarFieldFPCcPCcPCc	src/game/sky.cpp
+generated	72	CStarField::~CStarField	__dt__10CStarFieldFv	
+ported	36	CStarField::Initialize	Initialize__10CStarFieldFv	src/game/sky.cpp
+# suck_hole_effect.cpp
+unneeded	72	CSuckHoleFullscreenEffect::Alloc	Alloc__25CSuckHoleFullscreenEffectFff	its drawing is empty on the GameCube
+unneeded	60	CSuckHoleFullscreenEffectPS2::CSuckHoleFullscreenEffectPS2	__ct__28CSuckHoleFullscreenEffectPS2Fff	its drawing is empty on the GameCube
+generated	48	CSuckHoleFullscreenEffectPS2::~CSuckHoleFullscreenEffectPS2	__dt__28CSuckHoleFullscreenEffectPS2Fv	
+small	4	CSuckHoleFullscreenEffectPS2::Display	Display__28CSuckHoleFullscreenEffectPS2Fv	
+# SwooshManager.cpp
+ported	256	CSwooshDefinition::CSwooshDefinition	__ct__17CSwooshDefinitionFv	src/files/trails.cpp
+replaced	376	CSwooshDefinition::SetTextureFirstHandleIndexMap	SetTextureFirstHandleIndexMap__17CSwooshDefinitionFP6CLeveli	maps of the port
+ported	1024	CSwooshManager::LoadSwooshDefinitions	CSwooshManager::LoadSwooshDefinitions	src/files/trails.cpp
+replaced	64	CSwooshManager::CSwooshManager	__ct__14CSwooshManagerFv	maps of the port
+generated	76	CSwooshManager::~CSwooshManager	__dt__14CSwooshManagerFv	
+replaced	108	CSwooshManager::DeleteAll	DeleteAll__14CSwooshManagerFv	maps of the port
+ported	168	CSwooshManager::GetSwooshDefinition	GetSwooshDefinition__14CSwooshManagerFPCc	src/particles/particle_library.cpp
+ported	128	CSwooshManager::LoadSwooshDefinitions	LoadSwooshDefinitions__14CSwooshManagerFPCc	src/files/trails.cpp
+# SwooshParticle.cpp
+small	32	SwooshNew	SwooshNew__FP13CSwooshSystemPCcP7vector3PfP7vector3fP6CActor	
+small	32	SwooshWeDied	SwooshWeDied__FP13CSwooshSystemP7CSwoosh	
+# SwooshRender.cpp
+replaced	296	LoadSwooshViewMatrix	LoadSwooshViewMatrix__Fv	src/video/particle_effects.cpp
+ported	404	RenderSwooshTable	RenderSwooshTable__FR18CRenderSwooshTable	src/video/particle_effects.cpp
+ported	440	SwooshTextureIsReady	SwooshTextureIsReady__FPv	src/video/particle_effects.cpp
+ported	476	RenderSwooshStrip	RenderSwooshStrip__FPv	src/video/particle_effects.cpp
+ported	80	RenderSwooshEntry	RenderSwooshEntry__FPv	src/video/particle_effects.cpp
+small	4	OnSwooshChange	OnSwooshChange__Fv	
+ported	60	RenderSwooshIfReady	RenderSwooshIfReady__FPv	src/video/particle_effects.cpp
+# SwooshSystem.cpp
+ported	420	CSwooshSystem::Advance	CSwooshSystem::Advance	src/particles/trail.cpp
+ported	536	CSwoosh::CSwoosh	__ct__7CSwooshFP13CSwooshSystemPCcP7vector3PfP7vector3fP6CActor	src/particles/trail.cpp
+ported	2908	CSwoosh::AddNewPoints	AddNewPoints__7CSwooshFf	src/particles/trail.cpp
+ported	340	CSwoosh::GetInterpPoint	GetInterpPoint__7CSwooshFRQ27CSwoosh16SourceSampleTypefRC7vector3RC7vector3RC7vector3RC7vector3	src/particles/trail.cpp
+ported	376	CSwoosh::GetNormal	GetNormal__7CSwooshFiRC7vector3R7vector3	src/particles/trail.cpp
+ported	1172	CSwoosh::CalcNewPoint	CalcNewPoint__7CSwooshFR8CPosTypefi	src/particles/trail.cpp
+ported	736	CSwoosh::CalcNewPoint2	CalcNewPoint2__7CSwooshFR8CPosTypeR8CPosTypefi	src/particles/trail.cpp
+ported	400	CSwoosh::DropInNewPoint	DropInNewPoint__7CSwooshFfRC7vector3fRC7vector3	src/particles/trail.cpp
+ported	656	CSwoosh::DropInNewPoint2	DropInNewPoint2__7CSwooshFfRC7vector3fRC7vector3RC7vector3fRC7vector3	src/particles/trail.cpp
+ported	300	CSwoosh::Advance	Advance__7CSwooshFf	src/particles/trail.cpp
+ported	604	CSwoosh::InitShapes	InitShapes__7CSwooshFv	src/particles/trail.cpp
+partly	1472	CSwoosh::RotateShape	RotateShape__7CSwooshFR8CPosType	the original turns the shape only for angles above 0; the port also for those below
+ported	544	CSwoosh::AdvanceSegments	AdvanceSegments__7CSwooshFf	src/particles/trail.cpp
+ported	552	CSwoosh::Render	Render__7CSwooshFv	src/particles/trail.cpp
+ported	756	CSwoosh::RenderEdge	RenderEdge__7CSwooshFR18CRenderSwooshPointRC8CPosTypeRC8CPosTypeUii	src/particles/trail.cpp
+ported	488	CSwoosh::SetEdgeColor	SetEdgeColor__7CSwooshFRC8CPosTypeUi	src/particles/trail.cpp
+partly	724	CSwoosh::TexturePick	TexturePick__7CSwooshFf	only the ways of playing 0 and 1; the file uses no other (src/files/trails.cpp)
+ported	884	CSwoosh::CalcRibbon	CalcRibbon__7CSwooshFv	src/particles/trail.cpp
+generated	124	__sinit_SwooshSystem_cpp	__sinit_SwooshSystem_cpp	
+ported	100	CSwooshSystem::CSwooshSystem	__ct__13CSwooshSystemFUiP14CSwooshManagerP13CLoadParticlef	src/particles/trail.cpp
+generated	76	CSwooshSystem::~CSwooshSystem	__dt__13CSwooshSystemFv	
+small	8	CSwooshSystem::Initialise	CSwooshSystem::Initialise	
+replaced	148	CSwooshSystem::KillAll	KillAll__13CSwooshSystemFv	src/particles/particle_world.cpp
+ported	140	CSwooshSystem::NewSwoosh	NewSwoosh__13CSwooshSystemFPCcP7vector3PfP7vector3fP6CActor	src/particles/particle_world.cpp
+ported	148	CSwooshSystem::ObDied	ObDied__13CSwooshSystemFP7CSwoosh	src/particles/particle_world.cpp
+ported	272	CSwooshSystem::RenderSwooshes	RenderSwooshes__13CSwooshSystemFR7matrix4	src/video/particle_effects.cpp
+ported	340	CSwoosh::RenderSegment	RenderSegment__7CSwooshFiR8CPosTypeR8CPosTypefUi	src/particles/trail.cpp
+ported	452	CSwoosh::GetSegUV	GetSegUV__7CSwooshFiRfRfffUi	src/particles/trail.cpp
+generated	44	_GLOBAL__I_SwooshSystem_cpp	_GLOBAL__I_SwooshSystem_cpp	

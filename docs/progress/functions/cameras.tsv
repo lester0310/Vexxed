@@ -1,0 +1,354 @@
+# BlendedCamera.cpp
+ported	180	CBlendedCamera::CBlendedCamera	__ct__14CBlendedCameraFPCcPCcPCc	src/game/camera_shots.cpp
+ported	832	CBlendedCamera::Initialize	Initialize__14CBlendedCameraFv	src/game/camera_shots.cpp
+ported	144	CBlendedCamera::Setup	Setup__14CBlendedCameraFv	src/game/camera_shots.cpp
+ported	740	CBlendedCamera::GetNextPosition	GetNextPosition__14CBlendedCameraFv	src/game/camera_shots.cpp
+ported	612	CBlendedCamera::GetNextLookAtPosition	GetNextLookAtPosition__14CBlendedCameraFv	src/game/camera_shots.cpp
+ported	488	CBlendedCamera::SetLookAtPosition	SetLookAtPosition__14CBlendedCameraFRC7vector3	src/game/camera_shots.cpp
+partly	1056	CBlendedCamera::NormalizedScreenCoordinates	CBlendedCamera::NormalizedScreenCoordinates	src/video/follow_camera.cpp; only the height on the screen, sideways is only for the camera of small games
+partly	1428	CBlendedCamera::DoNextPosition	DoNextPosition__14CBlendedCameraFf	scenes only, and they stop at walls instead of sliding; usual camera has no spring and no matching of his speed while turned
+partly	520	CBlendedCamera::DoNextLookAtPosition	DoNextLookAtPosition__14CBlendedCameraFf	the slow change of the look-at point for a short time (m_softLookAtTime, slopes) is missing
+ported	588	CBlendedCamera::Update	Update__14CBlendedCameraFf	src/game/camera_shots.cpp
+partly	832	CBlendedCamera::AverageRecentLookAtMovements	AverageRecentLookAtMovements__14CBlendedCameraFRC7vector3f	only in scenes (StepTarget); the usual camera does not average its look-at point
+ported	264	CBlendedCamera::PutCameraInfluencersOnStandby	PutCameraInfluencersOnStandby__14CBlendedCameraFv	src/game/camera_shots.cpp
+ported	324	CBlendedCamera::HandleUserInducedMovementEnding	HandleUserInducedMovementEnding__14CBlendedCameraFv	src/game/camera_shots.cpp
+small	8	CBlendedCamera::CurrentRoll	CurrentRoll__14CBlendedCameraCFv	
+small	4	CBlendedCamera::UserTakingControlOfCamera	UserTakingControlOfCamera__14CBlendedCameraFv	
+small	12	CBlendedCamera::dynamic_cast_info	dynamic_cast_info__14CBlendedCameraCFv	
+small	32	CBlendedCamera::SetCameraPosition	SetCameraPosition__14CBlendedCameraF7vector3	
+generated	92	CBlendedCamera::~CBlendedCamera	__dt__14CBlendedCameraFv	
+small	32	CBlendedCamera::Render	Render__14CBlendedCameraFv	
+ported	192	CBlendedCamera::AddPosition	AddPosition__14CBlendedCameraFRC7vector3fQ214CBlendedCamera17ePositionPriorityiPc	src/game/camera_shots.cpp
+ported	36	CBlendedCamera::ClearPositions	ClearPositions__14CBlendedCameraFv	src/game/camera_shots.cpp
+ported	320	CBlendedCamera::AddLookAtPosition	AddLookAtPosition__14CBlendedCameraFRC7vector3fQ214CBlendedCamera17ePositionPriorityiPCc	src/game/camera_shots.cpp
+ported	36	CBlendedCamera::ClearLookAtPositions	ClearLookAtPositions__14CBlendedCameraFv	src/game/camera_shots.cpp
+ported	120	CBlendedCamera::SetPriorityAttenuation	SetPriorityAttenuation__14CBlendedCameraFQ214CBlendedCamera17ePositionPriorityf	src/game/camera_shots.cpp
+ported	88	CBlendedCamera::SetLookAtPriorityAttenuation	SetLookAtPriorityAttenuation__14CBlendedCameraFQ214CBlendedCamera17ePositionPriorityf	src/game/camera_shots.cpp
+unneeded	36	CBlendedCamera::ToggleLockedState	ToggleLockedState__14CBlendedCameraFv	debug: only if the setting m_canLock is on
+ported	204	CBlendedCamera::ApplyCurrentRoll	ApplyCurrentRoll__14CBlendedCameraFv	src/game/camera_shots.cpp
+ported	80	CBlendedCamera::UpdateCurrentRoll	UpdateCurrentRoll__14CBlendedCameraFf	src/game/camera_shots.cpp
+ported	96	CBlendedCamera::SetupRoll	SetupRoll__14CBlendedCameraFfQ214CBlendedCamera18eRollDirectionTypef	src/game/camera_shots.cpp
+ported	252	CBlendedCamera::UpdateCurrentXFOV	UpdateCurrentXFOV__14CBlendedCameraFf	src/game/camera_shots.cpp
+ported	212	CBlendedCamera::SetupXFOVChange	SetupXFOVChange__14CBlendedCameraFff	src/game/camera_shots.cpp
+ported	108	CBlendedCamera::ZeroPreviousLookAtMovementsArray	ZeroPreviousLookAtMovementsArray__14CBlendedCameraFv	src/game/camera_shots.cpp
+unneeded	68	CBlendedCamera::EnableNoCameraCollisionFaceFlags	CBlendedCamera::EnableNoCameraCollisionFaceFlags	the setting m_noCollisionFaceFlags is 0 by default, so no face is left out
+unneeded	40	CBlendedCamera::DisableNoCameraCollisionFaceFlags	DisableNoCameraCollisionFaceFlags__14CBlendedCameraFv	the setting m_noCollisionFaceFlags is 0 by default, so no face is left out
+unneeded	40	CBlendedCamera::SetIgnoreInfluencers	SetIgnoreInfluencers__14CBlendedCameraFi	debug switch
+small	16	CBlendedCamera::HandleCollisionToActor	HandleCollisionToActor__14CBlendedCameraFR6CActorR10CCollisionR18CCollisionResponse	
+# Camera.cpp
+replaced	356	CCamera::Initialize	Initialize__7CCameraFv	src/video/camera.cpp makes the view matrices
+replaced	1476	CCamera::RecomputeMatrices	RecomputeMatrices__7CCameraCFPC7matrix4	src/video/camera.cpp makes the view matrices
+replaced	1064	CCamera::HandleLevelPreRender	HandleLevelPreRender__7CCameraFv	src/video/camera.cpp makes the view matrices
+small	12	CCamera::dynamic_cast_info	dynamic_cast_info__7CCameraCFv	
+small	4	CCamera::ActorCrossedPortal	ActorCrossedPortal__7CCameraFP6CActorP7CPortalP6CActor	
+replaced	76	CCamera::CCamera	__ct__7CCameraFv	src/video/camera.cpp makes the view matrices
+replaced	76	CCamera::CCamera	__ct__7CCameraFPCcPCcPCc	src/video/camera.cpp makes the view matrices
+generated	80	CCamera::~CCamera	__dt__7CCameraFv	
+replaced	132	CCamera::SetLookAtPoint	SetLookAtPoint__7CCameraFRC7vector3RC7vector3	src/video/camera.cpp makes the view matrices
+replaced	104	CCamera::SetLookAtPoint	SetLookAtPoint__7CCameraFRC7vector3	src/video/camera.cpp makes the view matrices
+ported	152	CCamera::AddCameraShake	AddCameraShake__7CCameraFff	src/game/screen_shake.cpp
+small	28	CCamera::HandleLevelPostRender	HandleLevelPostRender__7CCameraFv	
+replaced	36	CCamera::GetViewToWorldMatrix	GetViewToWorldMatrix__7CCameraCFR7matrix4	src/video/camera.cpp makes the view matrices
+small	32	CCamera::Update	Update__7CCameraFf	
+# CameraBehavior.cpp
+ported	420	CCameraBehavior::CameraBehaviorTurnOff	CameraBehaviorTurnOff__15CCameraBehaviorFv	src/game/camera_shots.cpp
+ported	264	CCameraBehavior::GetThirdPersonCamera	GetThirdPersonCamera__15CCameraBehaviorCFv	src/game/camera_shots.cpp
+ported	888	CCameraBehavior::SuggestedPosition	CCameraBehavior::SuggestedPosition	src/game/camera_shots.cpp
+ported	304	CCameraBehavior::AddPositionToCamera	AddPositionToCamera__15CCameraBehaviorFRC7vector3Q214CBlendedCamera17ePositionPriorityiPc	src/game/camera_shots.cpp
+ported	380	CCameraBehavior::RotateAboutPosition	RotateAboutPosition__15CCameraBehaviorCFRC7vector3RC7vector3RCf	src/video/follow_camera.cpp
+ported	1092	CCameraBehavior::Update	Update__15CCameraBehaviorFf	src/game/camera_shots.cpp
+small	12	CCameraBehavior::dynamic_cast_info	dynamic_cast_info__15CCameraBehaviorCFv	
+generated	48	CCameraBehavior::~CCameraBehavior	__dt__15CCameraBehaviorFv	
+small	8	CCameraBehavior::Strength	Strength__15CCameraBehaviorCFv	
+small	8	CCameraBehavior::IsScriptedBehavior	IsScriptedBehavior__15CCameraBehaviorFv	
+ported	100	CCameraBehavior::CCameraBehavior	__ct__15CCameraBehaviorFPCcPCcPCc	src/game/camera_shots.cpp
+ported	92	CCameraBehavior::Initialize	Initialize__15CCameraBehaviorFv	src/game/camera_shots.cpp
+ported	68	CCameraBehavior::Setup	Setup__15CCameraBehaviorFv	src/game/camera_shots.cpp
+ported	56	CCameraBehavior::HandleMessage	HandleMessage__15CCameraBehaviorFP6CActoriPCvPCv	src/game/camera_shots.cpp
+ported	104	CCameraBehavior::ParseProperty	ParseProperty__15CCameraBehaviorFR15CTextFileParser	src/game/camera_shots.cpp
+ported	144	CCameraBehavior::TurnOn	TurnOn__15CCameraBehaviorFv	src/game/camera_shots.cpp
+ported	76	CCameraBehavior::TurnOff	TurnOff__15CCameraBehaviorFv	src/game/camera_shots.cpp
+ported	128	CCameraBehavior::IsInactive	IsInactive__15CCameraBehaviorCFv	src/game/camera_shots.cpp
+ported	84	CCameraBehavior::IsTurningOff	IsTurningOff__15CCameraBehaviorCFv	src/game/camera_shots.cpp
+ported	68	CCameraBehavior::IsTurningOn	IsTurningOn__15CCameraBehaviorCFv	src/game/camera_shots.cpp
+ported	168	CCameraBehavior::Camera	Camera__15CCameraBehaviorCFv	src/game/camera_shots.cpp
+ported	116	CCameraBehavior::ShouldGenerateSuggestedPosition	ShouldGenerateSuggestedPosition__15CCameraBehaviorFv	src/game/camera_shots.cpp
+ported	48	CCameraBehavior::HandleUserControlEnds	HandleUserControlEnds__15CCameraBehaviorFv	src/game/camera_shots.cpp
+ported	104	CCameraBehavior::UpdateStandbyState	UpdateStandbyState__15CCameraBehaviorFf	src/game/camera_shots.cpp
+ported	104	CCameraBehavior::PutOnStandby	PutOnStandby__15CCameraBehaviorFv	src/game/camera_shots.cpp
+small	24	CCameraBehavior::ClearStandbyState	ClearStandbyState__15CCameraBehaviorFv	
+unneeded	68	CCameraBehavior::EnableNoCameraCollisionFaceFlags	CCameraBehavior::EnableNoCameraCollisionFaceFlags	the setting m_noCollisionFaceFlags is 0 by default, so no face is left out
+unneeded	40	CCameraBehavior::DisableNoCameraCollisionFaceFlags	DisableNoCameraCollisionFaceFlags__15CCameraBehaviorFv	the setting m_noCollisionFaceFlags is 0 by default, so no face is left out
+small	32	CCameraBehavior::End	End__15CCameraBehaviorFv	
+# CameraCircleBehavior.cpp
+ported	348	CCameraCircleBehavior::TurnOn	TurnOn__21CCameraCircleBehaviorFv	src/game/camera_shots.cpp
+ported	284	CCameraCircleBehavior::CalculateCurrentlyDesiredPosition	CalculateCurrentlyDesiredPosition__21CCameraCircleBehaviorFv	src/game/camera_shots.cpp
+ported	444	CCameraCircleBehavior::PositionBasedOnYaw	PositionBasedOnYaw__21CCameraCircleBehaviorCFf	src/game/camera_shots.cpp
+ported	364	CCameraCircleBehavior::MinYawOffset	MinYawOffset__21CCameraCircleBehaviorCFv	src/game/camera_shots.cpp
+ported	496	CCameraCircleBehavior::CurrentlyDesiredYaw	CurrentlyDesiredYaw__21CCameraCircleBehaviorCFv	src/game/camera_shots.cpp
+ported	516	CCameraCircleBehavior::CalculateCurrentPosition	CalculateCurrentPosition__21CCameraCircleBehaviorFf	src/game/camera_shots.cpp
+ported	596	CCameraCircleBehavior::Update	CCameraCircleBehavior::Update	src/game/camera_shots.cpp
+ported	272	CCameraCircleBehavior::Radius	Radius__21CCameraCircleBehaviorCFv	src/game/camera_shots.cpp
+small	12	CCameraCircleBehavior::dynamic_cast_info	dynamic_cast_info__21CCameraCircleBehaviorCFv	
+generated	48	CCameraCircleBehavior::~CCameraCircleBehavior	__dt__21CCameraCircleBehaviorFv	
+ported	72	CCameraCircleBehavior::Make	Make__21CCameraCircleBehaviorFPCcPCcPCc	src/game/camera_shots.cpp
+small	8	CCameraCircleBehavior::IsScriptedBehavior	IsScriptedBehavior__21CCameraCircleBehaviorFv	
+ported	68	CCameraCircleBehavior::CCameraCircleBehavior	__ct__21CCameraCircleBehaviorFPCcPCcPCc	src/game/camera_shots.cpp
+ported	60	CCameraCircleBehavior::Initialize	Initialize__21CCameraCircleBehaviorFv	src/game/camera_shots.cpp
+ported	76	CCameraCircleBehavior::Setup	CCameraCircleBehavior::Setup	src/game/camera_shots.cpp
+ported	136	CCameraCircleBehavior::YawFromPosition	YawFromPosition__21CCameraCircleBehaviorCFRC7vector3	src/game/camera_shots.cpp
+ported	104	CCameraCircleBehavior::ParseProperty	ParseProperty__21CCameraCircleBehaviorFR15CTextFileParser	src/game/camera_shots.cpp
+# CameraParms.cpp
+ported	320	LinearVector3Blend	LinearVector3Blend__FRC7vector3RC7vector3fi	src/game/camera_shots.cpp
+ported	252	CCosineInterpolation::Interpolate	Interpolate__20CCosineInterpolationFf	src/game/camera_shots.cpp
+small	24	LineValueAtGivenX	LineValueAtGivenX__Ffffff	
+ported	96	FloatBlend	FloatBlend__FffRffi	src/game/camera_shots.cpp
+ported	152	RadianBlend	RadianBlend__FffRffi	src/video/follow_camera.cpp
+ported	164	FloatCosBlend	FloatCosBlend__Fffff	src/game/camera_shots.cpp
+ported	60	CCosineInterpolation::Setup	Setup__20CCosineInterpolationFfff	src/game/camera_shots.cpp
+# CameraPathBehavior.cpp
+partly	220	CCameraPathBehavior::Setup	Setup__19CCameraPathBehaviorFv	only Behavior 0; cameras with Behavior 1 or 2 are skipped
+missing	464	CCameraPathBehavior::UpdateFOLLOW_ACTOR	CCameraPathBehavior::UpdateFOLLOW_ACTOR	Behavior 2: the camera goes along its path beside a moving object (2 objects: castle_interior, world3_ext)
+partly	784	CCameraPathBehavior::Update	Update__19CCameraPathBehaviorFf	only Behavior 0; cameras with Behavior 1 or 2 are skipped
+small	12	CCameraPathBehavior::dynamic_cast_info	dynamic_cast_info__19CCameraPathBehaviorCFv	
+generated	48	CCameraPathBehavior::~CCameraPathBehavior	__dt__19CCameraPathBehaviorFv	
+ported	72	CCameraPathBehavior::Make	Make__19CCameraPathBehaviorFPCcPCcPCc	src/game/camera_shots.cpp
+small	8	CCameraPathBehavior::IsScriptedBehavior	IsScriptedBehavior__19CCameraPathBehaviorFv	
+ported	68	CCameraPathBehavior::CCameraPathBehavior	__ct__19CCameraPathBehaviorFPCcPCcPCc	src/game/camera_shots.cpp
+ported	36	CCameraPathBehavior::Initialize	Initialize__19CCameraPathBehaviorFv	src/game/camera_shots.cpp
+ported	56	CCameraPathBehavior::HandleMessage	HandleMessage__19CCameraPathBehaviorFP6CActoriPCvPCv	src/game/camera_shots.cpp
+ported	104	CCameraPathBehavior::ParseProperty	ParseProperty__19CCameraPathBehaviorFR15CTextFileParser	src/game/camera_shots.cpp
+ported	168	CCameraPathBehavior::TurnOn	TurnOn__19CCameraPathBehaviorFv	src/game/camera_shots.cpp
+ported	120	CCameraPathBehavior::TurnOff	TurnOff__19CCameraPathBehaviorFv	src/game/camera_shots.cpp
+# CameraPointAttractBehavior.cpp
+ported	648	CCameraPointAttractBehavior::Update	Update__27CCameraPointAttractBehaviorFf	src/game/camera_shots.cpp
+small	12	CCameraPointAttractBehavior::dynamic_cast_info	dynamic_cast_info__27CCameraPointAttractBehaviorCFv	
+generated	48	CCameraPointAttractBehavior::~CCameraPointAttractBehavior	__dt__27CCameraPointAttractBehaviorFv	
+ported	72	CCameraPointAttractBehavior::Make	Make__27CCameraPointAttractBehaviorFPCcPCcPCc	src/game/camera_shots.cpp
+small	8	CCameraPointAttractBehavior::IsScriptedBehavior	IsScriptedBehavior__27CCameraPointAttractBehaviorFv	
+ported	68	CCameraPointAttractBehavior::__ct	CCameraPointAttractBehavior::__ct	src/game/camera_shots.cpp
+small	12	CCameraPointAttractBehavior::Initialize	CCameraPointAttractBehavior::Initialize	
+small	32	CCameraPointAttractBehavior::Setup	Setup__27CCameraPointAttractBehaviorFv	
+small	32	CCameraPointAttractBehavior::TurnOn	TurnOn__27CCameraPointAttractBehaviorFv	
+# CameraVectorBehavior.cpp
+ported	360	CCameraVectorBehavior::CalculateCurrentPosition	CalculateCurrentPosition__21CCameraVectorBehaviorCFf	src/game/camera_shots.cpp
+partly	360	CCameraVectorBehavior::Update	CCameraVectorBehavior::Update	a wall stops the camera; in the original it slides along it
+small	12	CCameraVectorBehavior::dynamic_cast_info	dynamic_cast_info__21CCameraVectorBehaviorCFv	
+generated	48	CCameraVectorBehavior::~CCameraVectorBehavior	__dt__21CCameraVectorBehaviorFv	
+ported	72	CCameraVectorBehavior::Make	Make__21CCameraVectorBehaviorFPCcPCcPCc	src/game/camera_shots.cpp
+small	8	CCameraVectorBehavior::IsScriptedBehavior	IsScriptedBehavior__21CCameraVectorBehaviorFv	
+ported	68	CCameraVectorBehavior::CCameraVectorBehavior	__ct__21CCameraVectorBehaviorFPCcPCcPCc	src/game/camera_shots.cpp
+ported	44	CCameraVectorBehavior::Initialize	Initialize__21CCameraVectorBehaviorFv	src/game/camera_shots.cpp
+ported	140	CCameraVectorBehavior::Setup	Setup__21CCameraVectorBehaviorFv	src/game/camera_shots.cpp
+ported	104	CCameraVectorBehavior::ParseProperty	ParseProperty__21CCameraVectorBehaviorFR15CTextFileParser	src/game/camera_shots.cpp
+# follow_camera_parameters.cpp
+generated	260	__sinit_follow_camera_parameters_cpp	__sinit_follow_camera_parameters_cpp	
+generated	44	_GLOBAL__I_follow_camera_parameters_cpp	_GLOBAL__I_follow_camera_parameters_cpp	
+generated	44	_GLOBAL__D_follow_camera_parameters_cpp	_GLOBAL__D_follow_camera_parameters_cpp	
+# FreeFollowCameraBehavior.cpp
+ported	104	CFreeFollowCameraBehavior::CFreeFollowCameraBehavior	__ct__25CFreeFollowCameraBehaviorFPCcPCcPCc	src/video/follow_camera.cpp
+ported	928	CFreeFollowCameraBehavior::Initialize	Initialize__25CFreeFollowCameraBehaviorFv	src/video/follow_camera.cpp
+partly	308	CFreeFollowCameraBehavior::RemoveAllActorsToKeepInView	RemoveAllActorsToKeepInView__25CFreeFollowCameraBehaviorFv	there is only the release of one object; jfeat 1 and 2, which use this, are not in any level
+ported	288	CFreeFollowCameraBehavior::ActorWeight	ActorWeight__25CFreeFollowCameraBehaviorFPC6CActor	src/video/follow_camera.cpp
+ported	280	CFreeFollowCameraBehavior::UpdateActorsToKeepInViewWeights	UpdateActorsToKeepInViewWeights__25CFreeFollowCameraBehaviorFv	src/video/follow_camera.cpp
+ported	672	CFreeFollowCameraBehavior::CalculateActorsToKeepInViewPull	CalculateActorsToKeepInViewPull__25CFreeFollowCameraBehaviorFv	src/video/follow_camera.cpp
+unneeded	292	CFreeFollowCameraBehavior::ActorsToKeepInViewDebugInfo	ActorsToKeepInViewDebugInfo__25CFreeFollowCameraBehaviorFv	debug text
+ported	268	CFreeFollowCameraBehavior::Radius2	Radius2__25CFreeFollowCameraBehaviorCFv	src/video/follow_camera.cpp
+ported	268	CFreeFollowCameraBehavior::Radius3	Radius3__25CFreeFollowCameraBehaviorCFv	src/video/follow_camera.cpp
+missing	596	CFreeFollowCameraBehavior::GetTAConeApex	GetTAConeApex__25CFreeFollowCameraBehaviorFv	part of the cone that moves the camera away from walls before it touches them
+missing	260	CFreeFollowCameraBehavior::TAConeBaseRadius	TAConeBaseRadius__25CFreeFollowCameraBehaviorCFv	part of the cone that moves the camera away from walls before it touches them
+missing	584	CFreeFollowCameraBehavior::CalculateTerrainAvoidanceHintVector	CalculateTerrainAvoidanceHintVector__25CFreeFollowCameraBehaviorFR7vector3RC7vector3f	moves the camera gently away from walls and ground inside a cone, before they are in the way
+partly	660	CFreeFollowCameraBehavior::TestForOcclusion	TestForOcclusion__25CFreeFollowCameraBehaviorCFv	port has its own rule (StayInFrontOfWalls): goes in front of a wall at once; original waits 0.05 s
+ported	264	CFreeFollowCameraBehavior::PointToFollow	PointToFollow__25CFreeFollowCameraBehaviorFv	src/video/follow_camera.cpp
+ported	792	CFreeFollowCameraBehavior::CalculateDesiredPosition	CalculateDesiredPosition__25CFreeFollowCameraBehaviorFf	src/video/follow_camera.cpp
+ported	348	CFreeFollowCameraBehavior::DesiredPositionVerticalBlendSpeed	DesiredPositionVerticalBlendSpeed__25CFreeFollowCameraBehaviorCFf	src/video/follow_camera.cpp
+ported	316	CFreeFollowCameraBehavior::CalculatePosBlendFromActorCameraDistance	CalculatePosBlendFromActorCameraDistance__25CFreeFollowCameraBehaviorCFf	src/video/follow_camera.cpp
+ported	300	CFreeFollowCameraBehavior::PivotPointForSpin	PivotPointForSpin__25CFreeFollowCameraBehaviorCFv	src/video/follow_camera.cpp
+missing	600	CFreeFollowCameraBehavior::TestForSpinBlocked	TestForSpinBlocked__25CFreeFollowCameraBehaviorCFf	a wall stops the turning of the camera by the stick; in the port the camera comes closer
+ported	328	CFreeFollowCameraBehavior::MovementDueToYawChange	MovementDueToYawChange__25CFreeFollowCameraBehaviorFff	src/video/follow_camera.cpp
+partly	2548	CFreeFollowCameraBehavior::DoNextPosition	DoNextPosition__25CFreeFollowCameraBehaviorFf	no avoiding of terrain, no flight out of hidden places, no spring
+partly	544	CFreeFollowCameraBehavior::AdjustMovementForOccludingGeometry	AdjustMovementForOccludingGeometry__25CFreeFollowCameraBehaviorF7vector3	port has its own rule (StayInFrontOfWalls): original corrects the movement so that he stays seen
+ported	504	CFreeFollowCameraBehavior::UpdateLookatYBlend	UpdateLookatYBlend__25CFreeFollowCameraBehaviorFf	src/video/follow_camera.cpp
+missing	636	CFreeFollowCameraBehavior::AverageNonAttenuatedActorsToFollow	AverageNonAttenuatedActorsToFollow__25CFreeFollowCameraBehaviorFv	look-at point between several objects when the camera follows nobody
+partly	752	CFreeFollowCameraBehavior::CalculateCurrentDefaultLookatPosition	CalculateCurrentDefaultLookatPosition__25CFreeFollowCameraBehaviorFv	objects kept in view with tgta 0 do not pull the look-at point
+partly	384	CFreeFollowCameraBehavior::HandleCollisionToActor	HandleCollisionToActor__25CFreeFollowCameraBehaviorFR6CActorR10CCollisionR18CCollisionResponse	camera stops in front of walls; no sliding along them
+partly	844	CFreeFollowCameraBehavior::UpdateYawSpeed	UpdateYawSpeed__25CFreeFollowCameraBehaviorFff	no turning to a wanted direction (behind him), no stop when a wall blocks the turn
+partly	2288	CFreeFollowCameraBehavior::Update	Update__25CFreeFollowCameraBehaviorFf	no time of being hidden and no flight out of it, no guard against looking straight down
+missing	388	CFreeFollowCameraBehavior::AdjustLookatToAvoidCameraFlip	AdjustLookatToAvoidCameraFlip__25CFreeFollowCameraBehaviorFv	keeps the look-at point away from straight below or above the camera
+ported	228	CFreeFollowCameraBehavior::CalculateUserDesiredYOffset	CalculateUserDesiredYOffset__25CFreeFollowCameraBehaviorFv	src/video/follow_camera.cpp
+ported	1568	CFreeFollowCameraBehavior::CalculateDesiredPositionVectorRelativeToFocusActor	CalculateDesiredPositionVectorRelativeToFocusActor__25CFreeFollowCameraBehaviorFv	src/video/follow_camera.cpp
+ported	396	CFreeFollowCameraBehavior::MaintainVectorRelativeToFocusActor	MaintainVectorRelativeToFocusActor__25CFreeFollowCameraBehaviorFRC7vector3fff	src/video/follow_camera.cpp
+ported	316	CFreeFollowCameraBehavior::MaintainLookatVectorRelativeToFocusActor	MaintainLookatVectorRelativeToFocusActor__25CFreeFollowCameraBehaviorFRC7vector3	src/video/follow_camera.cpp
+ported	400	CFreeFollowCameraBehavior::DesiredLookatMaintainingRelativeVector	DesiredLookatMaintainingRelativeVector__25CFreeFollowCameraBehaviorFv	src/video/follow_camera.cpp
+generated	916	GenerateGeodesicFacePoints	GenerateGeodesicFacePoints__FRC7vector3RC7vector3RC7vector3RQ25x_std46vector<7vector3,Q25x_std19allocator<7vector3>>i	
+replaced	1300	GenerateGeodesicDomePoints	GenerateGeodesicDomePoints__Fv	directions for the search of a free place; port turns and lifts the camera instead
+partly	1732	CFreeFollowCameraBehavior::NewBruteForceOcclusionResolution	NewBruteForceOcclusionResolution__25CFreeFollowCameraBehaviorFv	port has its own rule (StayInFrontOfWalls): original searches a dome around him for a free place and flies there
+generated	228	__sinit_FreeFollowCameraBehavior_cpp	__sinit_FreeFollowCameraBehavior_cpp	
+small	12	CFreeFollowCameraBehavior::dynamic_cast_info	dynamic_cast_info__25CFreeFollowCameraBehaviorCFv	
+generated	108	CFreeFollowCameraBehavior::~CFreeFollowCameraBehavior	__dt__25CFreeFollowCameraBehaviorFv	
+small	4	CFreeFollowCameraBehavior::ZeroPreviousMovementsArray	CFreeFollowCameraBehavior::ZeroPreviousMovementsArray	
+ported	264	CFreeFollowCameraBehavior::AddActorToKeepInView	AddActorToKeepInView__25CFreeFollowCameraBehaviorFP6CActoriii	src/video/follow_camera.cpp
+ported	124	CFreeFollowCameraBehavior::RemoveActorToKeepInView	RemoveActorToKeepInView__25CFreeFollowCameraBehaviorFP6CActor	src/video/follow_camera.cpp
+ported	52	CFreeFollowCameraBehavior::SetVerticalDifferenceRange	SetVerticalDifferenceRange__25CFreeFollowCameraBehaviorFff	src/video/follow_camera.cpp
+small	12	CFreeFollowCameraBehavior::SetVerticalDifferenceRangeOverride	SetVerticalDifferenceRangeOverride__25CFreeFollowCameraBehaviorFff	
+small	32	CFreeFollowCameraBehavior::SetDistanceBelowToBeginVerticalBlendSpeedRampUp	SetDistanceBelowToBeginVerticalBlendSpeedRampUp__25CFreeFollowCameraBehaviorFf	
+ported	92	CFreeFollowCameraBehavior::SetControlRadii	SetControlRadii__25CFreeFollowCameraBehaviorFffff	src/video/follow_camera.cpp
+ported	80	CFreeFollowCameraBehavior::TurnOn	TurnOn__25CFreeFollowCameraBehaviorFv	src/video/follow_camera.cpp
+ported	60	CFreeFollowCameraBehavior::DesiredYCoordinate	DesiredYCoordinate__25CFreeFollowCameraBehaviorCFff	src/video/follow_camera.cpp
+ported	88	CFreeFollowCameraBehavior::Setup	Setup__25CFreeFollowCameraBehaviorFv	src/video/follow_camera.cpp
+small	32	CFreeFollowCameraBehavior::SetPosition	SetPosition__25CFreeFollowCameraBehaviorFRC7vector3	
+missing	16	CFreeFollowCameraBehavior::FocusActorLanded	FocusActorLanded__25CFreeFollowCameraBehaviorFv	landing ends the quick following of his height at once; port waits up to 1 s on the ground
+ported	48	CFreeFollowCameraBehavior::JustFinishedUserInducedSpin	JustFinishedUserInducedSpin__25CFreeFollowCameraBehaviorCFv	src/video/follow_camera.cpp
+missing	64	CFreeFollowCameraBehavior::SetDesiredYaw	SetDesiredYaw__25CFreeFollowCameraBehaviorFfUi	turns the camera smoothly behind Vexx (used by the camera button)
+ported	36	CFreeFollowCameraBehavior::HaltMaintainingRelativeVector	HaltMaintainingRelativeVector__25CFreeFollowCameraBehaviorFv	src/video/follow_camera.cpp
+ported	68	CFreeFollowCameraBehavior::HaltMaintainingLookatRelativeVector	HaltMaintainingLookatRelativeVector__25CFreeFollowCameraBehaviorFv	src/video/follow_camera.cpp
+ported	60	CFreeFollowCameraBehavior::UpdateUserRadius	UpdateUserRadius__25CFreeFollowCameraBehaviorFv	src/video/follow_camera.cpp
+small	8	CFreeFollowCameraBehavior::SetLookatYBlendOverride	SetLookatYBlendOverride__25CFreeFollowCameraBehaviorFf	
+small	20	CFreeFollowCameraBehavior::HandlePortalCrossed	HandlePortalCrossed__25CFreeFollowCameraBehaviorFP7CPortalP6CActor	
+replaced	40	CFreeFollowCameraBehavior::__nw	__nw__25CFreeFollowCameraBehaviorFUi	
+replaced	44	CFreeFollowCameraBehavior::__dl	__dl__25CFreeFollowCameraBehaviorFPv	
+generated	44	_GLOBAL__I_FreeFollowCameraBehavior_cpp	_GLOBAL__I_FreeFollowCameraBehavior_cpp	
+generated	44	_GLOBAL__D_FreeFollowCameraBehavior_cpp	_GLOBAL__D_FreeFollowCameraBehavior_cpp	
+# JinxedCamera.cpp
+ported	316	CJinxedCamera::Setup	Setup__13CJinxedCameraFv	src/video/follow_camera.cpp
+missing	248	CJinxedCamera::CanGoToFirstPerson	CanGoToFirstPerson__13CJinxedCameraFv	first-person view: only when he stands still in a mode that allows it
+missing	488	CJinxedCamera::FirstPersonOff	FirstPersonOff__13CJinxedCameraFv	first-person view: back to the usual camera
+missing	548	CJinxedCamera::AdvanceFirstPerson	AdvanceFirstPerson__13CJinxedCameraFf	first-person view: looking around with the stick from his head
+partly	288	CJinxedCamera::HandleJoystickCameraControlAxes	HandleJoystickCameraControlAxes__13CJinxedCameraFff	src/input/camera_input.cpp; other dead zone: original leaves out 0.3 and scales the rest
+ported	368	CJinxedCamera::UpdateMicrophone	UpdateMicrophone__13CJinxedCameraFv	Listener in src/audio/level_sounds.cpp, filled in src/main.cpp
+partly	340	CJinxedCamera::Update	Update__13CJinxedCameraFf	src/main.cpp; without first person and the camera of small games
+ported	268	CJinxedCamera::HandlePortalCrossed	HandlePortalCrossed__13CJinxedCameraFP7CPortalP6CActor	FollowCamera::GoThrough and src/player/play.cpp
+ported	212	CJinxedCamera::UseUnderwaterSwimCam	UseUnderwaterSwimCam__13CJinxedCameraFi	src/video/follow_camera.cpp
+ported	256	CJinxedCamera::KeepOutOfWalls	KeepOutOfWalls__13CJinxedCameraFv	src/video/follow_camera.cpp
+generated	132	__sinit_JinxedCamera_cpp	__sinit_JinxedCamera_cpp	
+missing	36	CJinxedCamera::SetMicrophoneActor	SetMicrophoneActor__13CJinxedCameraFP6CActor	event Camera do 0x1000 and 0x2000: sounds are heard from another object
+small	12	CJinxedCamera::dynamic_cast_info	dynamic_cast_info__13CJinxedCameraCFv	
+ported	140	CJinxedCamera::CJinxedCamera	__ct__13CJinxedCameraFPCcPCcPCc	src/video/follow_camera.cpp
+generated	136	CJinxedCamera::~CJinxedCamera	__dt__13CJinxedCameraFv	
+ported	112	CJinxedCamera::Initialize	Initialize__13CJinxedCameraFv	src/video/follow_camera.cpp
+ported	60	CJinxedCamera::Begin	Begin__13CJinxedCameraFv	src/video/follow_camera.cpp
+ported	144	CJinxedCamera::EndBehaviors	EndBehaviors__13CJinxedCameraFv	src/video/follow_camera.cpp
+small	32	CJinxedCamera::TurnOn	TurnOn__13CJinxedCameraFv	
+unneeded	52	CJinxedCamera::HandleCameraLockInPlace	HandleCameraLockInPlace__13CJinxedCameraFff	debug: only if the setting m_canLock is on
+missing	204	CJinxedCamera::HandleCameraChaseJustStarted	HandleCameraChaseJustStarted__13CJinxedCameraFff	the button (0x800) that turns the camera behind him
+missing	104	CJinxedCamera::FirstPersonOn	FirstPersonOn__13CJinxedCameraFv	first-person view: start
+unneeded	176	CJinxedCamera::Render	Render__13CJinxedCameraFv	debug sphere at the camera
+small	32	CJinxedCamera::BounceBack	BounceBack__13CJinxedCameraFR6CActorRC10CCollision	
+ported	128	CJinxedCamera::SetFollowRadii	SetFollowRadii__13CJinxedCameraFffff	src/video/follow_camera.cpp
+unneeded	60	CJinxedCamera::SetFollowLookatYBlendOverride	SetFollowLookatYBlendOverride__13CJinxedCameraFf	sets a value that nothing reads
+partly	116	CJinxedCamera::AddFollowAdditionalMovement	AddFollowAdditionalMovement__13CJinxedCameraFRC7vector3	platforms only (Carry); the camera does not rise and sink with him on slopes
+partly	80	CJinxedCamera::SetLookatYBlendOverride	SetLookatYBlendOverride__13CJinxedCameraFf	not set to 0.5 on platforms and slopes
+ported	68	CJinxedCamera::DoResetFollowCoordinates	DoResetFollowCoordinates__13CJinxedCameraFv	src/video/follow_camera.cpp
+ported	96	CJinxedCamera::SetFollowVerticalDifferenceRangeOverride	SetFollowVerticalDifferenceRangeOverride__13CJinxedCameraFff	src/video/follow_camera.cpp
+ported	96	CJinxedCamera::SetFollowVerticalDifferenceRange	SetFollowVerticalDifferenceRange__13CJinxedCameraFff	src/video/follow_camera.cpp
+ported	80	CJinxedCamera::SetDistanceBelowToBeginVerticalBlendSpeedRampUp	SetDistanceBelowToBeginVerticalBlendSpeedRampUp__13CJinxedCameraFf	src/video/follow_camera.cpp
+ported	152	CJinxedCamera::AddActorToKeepInView	AddActorToKeepInView__13CJinxedCameraFP6CActoriii	src/video/follow_camera.cpp
+ported	96	CJinxedCamera::RemoveActorToKeepInView	RemoveActorToKeepInView__13CJinxedCameraFP6CActor	src/video/follow_camera.cpp
+partly	84	CJinxedCamera::RemoveAllActorsToKeepInView	RemoveAllActorsToKeepInView__13CJinxedCameraFv	there is only the release of one object; jfeat 1 and 2, which use this, are not in any level
+ported	68	CJinxedCamera::HandleImpendingPortalCrossing	HandleImpendingPortalCrossing__13CJinxedCameraP7CPortal	FollowCamera::GoThrough and src/player/play.cpp
+ported	36	CJinxedCamera::FollowBehavior	FollowBehavior__13CJinxedCameraCFv	src/video/follow_camera.cpp
+missing	36	CJinxedCamera::MiniGameBehavior	MiniGameBehavior__13CJinxedCameraCFv	the camera of the small games, which shows all players and goes higher when they are far apart; the usual camera is used
+ported	72	CJinxedCamera::HaltYTravel	HaltYTravel__13CJinxedCameraFv	Vexx::CameraTarget when he falls to death
+partly	100	CJinxedCamera::UserMovingCamera	UserMovingCamera__13CJinxedCameraCFv	only inside the camera; the slope rules that ask for it are missing
+ported	100	CJinxedCamera::SetFocusActor	SetFocusActor__13CJinxedCameraFP6CActori	src/video/follow_camera.cpp
+missing	36	CJinxedCamera::FocusActorJustCameBackThroughPortal	FocusActorJustCameBackThroughPortal__13CJinxedCameraFv	what the camera does when he goes back through a rift before it has followed
+missing	68	CJinxedCamera::PlayerLanded	PlayerLanded__13CJinxedCameraFv	landing ends the quick following of his height at once; port waits up to 1 s on the ground
+ported	124	CJinxedCamera::FollowMaintainRelativeVectorToFocusActor	FollowMaintainRelativeVectorToFocusActor__13CJinxedCameraF7vector3fff	src/video/follow_camera.cpp
+ported	68	CJinxedCamera::EndFollowMaintainRelativeVectorToFocusActor	EndFollowMaintainRelativeVectorToFocusActor__13CJinxedCameraFv	src/video/follow_camera.cpp
+ported	80	CJinxedCamera::SetFollowUserRadius	SetFollowUserRadius__13CJinxedCameraFf	src/video/follow_camera.cpp
+replaced	40	CJinxedCamera::__nw	__nw__13CJinxedCameraFUi	
+replaced	44	CJinxedCamera::__dl	__dl__13CJinxedCameraFPv	
+generated	44	_GLOBAL__I_JinxedCamera_cpp	_GLOBAL__I_JinxedCamera_cpp	
+generated	44	_GLOBAL__D_JinxedCamera_cpp	_GLOBAL__D_JinxedCamera_cpp	
+# JinxedCameraParameters.cpp
+ported	60	CJinxedCameraParameters::CJinxedCameraParameters	__ct__23CJinxedCameraParametersFv	src/main.cpp PrepareCamera
+# LetterBoxBars.cpp
+partly	316	CLetterBoxBars::CLetterBoxBars	__ct__14CLetterBoxBarsFPCc	src/menu/stage.cpp; jhud BM (another picture) is not used
+ported	568	CLetterBoxBars::Render	Render__14CLetterBoxBarsFv	src/menu/stage.cpp
+generated	40	__sinit_LetterBoxBars_cpp	__sinit_LetterBoxBars_cpp	
+generated	48	CLetterBoxBars::~CLetterBoxBars	__dt__14CLetterBoxBarsFv	
+ported	116	CLetterBoxBars::Update	Update__14CLetterBoxBarsFf	src/menu/stage.cpp
+ported	92	CLetterBoxBars::Show	Show__14CLetterBoxBarsFv	src/menu/stage.cpp
+ported	96	CLetterBoxBars::Hide	Hide__14CLetterBoxBarsFv	src/menu/stage.cpp
+small	32	CLetterBoxBars::ChangeState	ChangeState__14CLetterBoxBarsFQ214CLetterBoxBars9StateType	
+generated	44	_GLOBAL__I_LetterBoxBars_cpp	_GLOBAL__I_LetterBoxBars_cpp	
+# MiniGameCameraBehavior.cpp
+missing	336	CMiniGameCameraBehavior::AABBAroundActorsToKeepInView	AABBAroundActorsToKeepInView__23CMiniGameCameraBehaviorFR7vector3R7vector3	the camera of the small games, which shows all players and goes higher when they are far apart; the usual camera is used
+missing	300	CMiniGameCameraBehavior::CalculateActorsToKeepInViewAvePosition	CalculateActorsToKeepInViewAvePosition__23CMiniGameCameraBehaviorFv	the camera of the small games, which shows all players and goes higher when they are far apart; the usual camera is used
+missing	244	CMiniGameCameraBehavior::UpdateActorsToKeepInViewScreenCoords	UpdateActorsToKeepInViewScreenCoords__23CMiniGameCameraBehaviorFv	the camera of the small games, which shows all players and goes higher when they are far apart; the usual camera is used
+missing	264	CMiniGameCameraBehavior::MaxActorScreenCoord	MaxActorScreenCoord__23CMiniGameCameraBehaviorFv	the camera of the small games, which shows all players and goes higher when they are far apart; the usual camera is used
+missing	828	CMiniGameCameraBehavior::UpdateVelocity	UpdateVelocity__23CMiniGameCameraBehaviorFf	the camera of the small games, which shows all players and goes higher when they are far apart; the usual camera is used
+missing	484	CMiniGameCameraBehavior::CalculateLineOfSight	CalculateLineOfSight__23CMiniGameCameraBehaviorFv	the camera of the small games, which shows all players and goes higher when they are far apart; the usual camera is used
+missing	876	CMiniGameCameraBehavior::AdjustLineOfSight	AdjustLineOfSight__23CMiniGameCameraBehaviorFv	the camera of the small games, which shows all players and goes higher when they are far apart; the usual camera is used
+missing	412	CMiniGameCameraBehavior::AdjustYCoordinate	AdjustYCoordinate__23CMiniGameCameraBehaviorFv	the camera of the small games, which shows all players and goes higher when they are far apart; the usual camera is used
+missing	380	CMiniGameCameraBehavior::Update	Update__23CMiniGameCameraBehaviorFf	the camera of the small games, which shows all players and goes higher when they are far apart; the usual camera is used
+small	12	CMiniGameCameraBehavior::dynamic_cast_info	dynamic_cast_info__23CMiniGameCameraBehaviorCFv	
+generated	92	CMiniGameCameraBehavior::~CMiniGameCameraBehavior	__dt__23CMiniGameCameraBehaviorFv	
+missing	112	CMiniGameCameraBehavior::CMiniGameCameraBehavior	__ct__23CMiniGameCameraBehaviorFPCcPCcPCc	the camera of the small games, which shows all players and goes higher when they are far apart; the usual camera is used
+missing	108	CMiniGameCameraBehavior::Initialize	Initialize__23CMiniGameCameraBehaviorFv	the camera of the small games, which shows all players and goes higher when they are far apart; the usual camera is used
+missing	96	CMiniGameCameraBehavior::AddActorToKeepInView	AddActorToKeepInView__23CMiniGameCameraBehaviorFP6CActor	the camera of the small games, which shows all players and goes higher when they are far apart; the usual camera is used
+missing	84	CMiniGameCameraBehavior::RemoveActorToKeepInView	RemoveActorToKeepInView__23CMiniGameCameraBehaviorFP6CActor	the camera of the small games, which shows all players and goes higher when they are far apart; the usual camera is used
+missing	36	CMiniGameCameraBehavior::RemoveAllActorsToKeepInView	RemoveAllActorsToKeepInView__23CMiniGameCameraBehaviorFv	the camera of the small games, which shows all players and goes higher when they are far apart; the usual camera is used
+missing	52	CMiniGameCameraBehavior::TurnOn	TurnOn__23CMiniGameCameraBehaviorFv	the camera of the small games, which shows all players and goes higher when they are far apart; the usual camera is used
+missing	60	CMiniGameCameraBehavior::Setup	Setup__23CMiniGameCameraBehaviorFv	the camera of the small games, which shows all players and goes higher when they are far apart; the usual camera is used
+# ScreenShake.cpp
+ported	968	CScreenShake::Update	Update__12CScreenShakeFf	src/game/screen_shake.cpp
+ported	196	CScreenShake::CScreenShake	__ct__12CScreenShakeFfUiUiffffff	src/game/screen_shake.cpp
+generated	48	CScreenShake::~CScreenShake	__dt__12CScreenShakeFv	
+ported	192	CScreenShake::Initialize	Initialize__12CScreenShakeFfUiUiffffff	src/game/screen_shake.cpp
+# ThirdPersonCamera.cpp
+partly	1000	CThirdPersonCamera::SetPositionWhenFocusActorThroughPortal	SetPositionWhenFocusActorThroughPortal__18CThirdPersonCameraFf	original waits before the rift and flies through it (0.7 s and 0.6 s); port carries the camera with him
+ported	380	CThirdPersonCamera::HandlePortalCrossed	HandlePortalCrossed__18CThirdPersonCameraFP7CPortalP6CActor	FollowCamera::GoThrough and src/player/play.cpp
+missing	416	CThirdPersonCamera::AdvancePortalSettlingState	AdvancePortalSettlingState__18CThirdPersonCameraFf	after a rift the camera needs 0.9 s to come to its place behind him
+partly	496	CThirdPersonCamera::ActorCrossedPortal	ActorCrossedPortal__18CThirdPersonCameraFP6CActorP7CPortalP6CActor	going back at once through the rift, and other objects than Vexx
+ported	328	CThirdPersonCamera::FocusActorPosition	FocusActorPosition__18CThirdPersonCameraCFv	src/video/follow_camera.cpp
+ported	376	CThirdPersonCamera::FocusActorTrackingPosition	FocusActorTrackingPosition__18CThirdPersonCameraFv	src/video/follow_camera.cpp
+ported	436	CThirdPersonCamera::FocusActorPortalUntransformMatrix	FocusActorPortalUntransformMatrix__18CThirdPersonCameraCFv	FollowCamera::GoThrough and src/player/play.cpp
+ported	244	CThirdPersonCamera::InputRotationAdjust	InputRotationAdjust__18CThirdPersonCameraCFv	steeringObject in src/main.cpp
+small	12	CThirdPersonCamera::dynamic_cast_info	dynamic_cast_info__18CThirdPersonCameraCFv	
+small	4	CThirdPersonCamera::FocusActorJustCameBackThroughPortal	FocusActorJustCameBackThroughPortal__18CThirdPersonCameraFv	
+small	4	CThirdPersonCamera::SetMicrophoneActor	SetMicrophoneActor__18CThirdPersonCameraFP6CActor	
+small	4	CThirdPersonCamera::FollowMaintainRelativeVectorToFocusActor	FollowMaintainRelativeVectorToFocusActor__18CThirdPersonCameraF7vector3fff	
+small	4	CThirdPersonCamera::EndFollowMaintainRelativeVectorToFocusActor	EndFollowMaintainRelativeVectorToFocusActor__18CThirdPersonCameraFv	
+ported	76	CThirdPersonCamera::CThirdPersonCamera	__ct__18CThirdPersonCameraFPCcPCcPCc	src/video/follow_camera.cpp
+generated	80	CThirdPersonCamera::~CThirdPersonCamera	__dt__18CThirdPersonCameraFv	
+ported	136	CThirdPersonCamera::Initialize	Initialize__18CThirdPersonCameraFv	src/video/follow_camera.cpp
+ported	300	CThirdPersonCamera::SetFocusActor	SetFocusActor__18CThirdPersonCameraFP6CActori	src/player/play.cpp SetFocus
+small	32	CThirdPersonCamera::Setup	Setup__18CThirdPersonCameraFv	
+ported	224	CThirdPersonCamera::Update	Update__18CThirdPersonCameraFf	src/video/follow_camera.cpp
+ported	80	CThirdPersonCamera::ResetFollowCoordinates	ResetFollowCoordinates__18CThirdPersonCameraFi	src/video/follow_camera.cpp
+missing	224	CThirdPersonCamera::SetupAdjustingForPortalSettlingState	SetupAdjustingForPortalSettlingState__18CThirdPersonCameraFRC6CActor	after a rift the camera needs 0.9 s to come to its place behind him
+ported	96	CThirdPersonCamera::UserTakingControlOfCamera	UserTakingControlOfCamera__18CThirdPersonCameraFv	src/video/follow_camera.cpp
+# view.cpp
+replaced	896	Clean	Clean	src/video/camera.cpp makes the view matrices
+replaced	248	view::view	__ct__4viewFv	src/video/camera.cpp makes the view matrices
+replaced	724	view::ConvertPoint	ConvertPoint__4viewQ24view6systemR7vector3T1RC7vector3	src/video/camera.cpp makes the view matrices
+replaced	1680	view::Pivot	Pivot__4viewFQ24view6systemQ24view4axisf	src/video/camera.cpp makes the view matrices
+replaced	600	view::LookAt	LookAt__4viewFRC7vector3RC7vector3RC7vector3i	src/video/camera.cpp makes the view matrices
+replaced	320	view::SetMatrix	SetMatrix__4viewFRC7matrix4	src/video/camera.cpp makes the view matrices
+replaced	760	view::GetW2VMatrix	GetW2VMatrix__4viewFR7matrix4	src/video/camera.cpp makes the view matrices
+replaced	340	view::GetV2WMatrix	GetV2WMatrix__4viewFR7matrix4	src/video/camera.cpp makes the view matrices
+replaced	428	view::GetProjection	GetProjection__4viewFRfRfRfRf	src/video/camera.cpp makes the view matrices
+replaced	1392	view::GetViewPlanes	GetViewPlanes__4viewFQ24view6systemR7vector3RfR7vector3RfR7vector3RfR7vector3RfR7vector3RfR7vector3Rf	src/video/view_area.cpp
+replaced	428	view::GetScreenRay	GetScreenRay__4viewFQ24view6systemffR7vector3	src/video/camera.cpp makes the view matrices
+replaced	764	view::GetViewEdges	GetViewEdges__4viewFQ24view6systemR7vector3R7vector3R7vector3R7vector3	src/video/view_area.cpp
+replaced	408	view::SphereInView	SphereInView__4viewFQ24view6systemRC7vector3f	src/video/view_area.cpp
+replaced	2316	view::OrientedBBoxInView	OrientedBBoxInView__4viewFR7vector3P7vector3	src/video/view_area.cpp
+replaced	520	view::BBoxInView	BBoxInView__4viewFRC7vector3RC7vector3	src/video/view_area.cpp
+replaced	412	view::SphereOnViewFrustum	SphereOnViewFrustum__4viewFQ24view6systemRC7vector3f	src/video/view_area.cpp
+replaced	796	view::HorizLookAt	HorizLookAt__4viewFQ24view6systemRC7vector3	src/video/camera.cpp makes the view matrices
+generated	72	view::~view	__dt__4viewFv	
+small	8	view::SetMatrixLocked	SetMatrixLocked__4viewi	
+small	32	view::SetViewport	SetViewport__4viewiiii	
+small	20	view::SetPixelSize	SetPixelSize__4viewf	
+replaced	40	view::SetXFOV	SetXFOV__4viewf	src/video/camera.cpp makes the view matrices
+small	12	view::SetZLimits	SetZLimits__4viewff	
+replaced	84	view::SetPosition	SetPosition__4viewQ24view6systemRC7vector3	src/video/camera.cpp makes the view matrices
+replaced	108	GetMatrix__C4viewP7matrix4	GetMatrix__C4viewP7matrix4	src/video/camera.cpp makes the view matrices
+replaced	204	view::PointToScreen	PointToScreen__4viewQ24view6systemRC7vector3R7vector3	src/video/camera.cpp makes the view matrices
+replaced	36	GetViewport__C4viewRiN31	GetViewport__C4viewRiN31	src/video/camera.cpp makes the view matrices
+small	32	GetPosition__C4viewR7vector3	GetPosition__C4viewR7vector3	
+small	12	GetXFOV__C4viewRf	GetXFOV__C4viewRf	
+replaced	192	GetYFOV__C4viewRf	GetYFOV__C4viewRf	src/video/camera.cpp makes the view matrices
+replaced	116	CalculatePixelSizeForYFOV__C4viewf	CalculatePixelSizeForYFOV__C4viewf	src/video/camera.cpp makes the view matrices
+small	20	GetZLimits__C4viewRfT1	GetZLimits__C4viewRfT1	

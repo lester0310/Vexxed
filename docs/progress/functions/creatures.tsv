@@ -1,0 +1,1098 @@
+# BlastBug.cpp
+ported	1392	CBlastBug::Update	Update__9CBlastBugFf	src/creatures/creature_bugs.cpp
+ported	324	CBlastBug::DetectAndTargetPlayer	DetectAndTargetPlayer__9CBlastBugFv	src/creatures/creature_bugs.cpp
+ported	644	CBlastBug::AttemptToFormCircuit	AttemptToFormCircuit__9CBlastBugFv	src/creatures/creature_bugs.cpp
+ported	400	CBlastBug::LightningCollidedWithPlayer	LightningCollidedWithPlayer__9CBlastBugCFv	src/creatures/creature_bugs.cpp
+ported	336	CBlastBug::AdvanceApproachMode	AdvanceApproachMode__9CBlastBugFf	src/creatures/creature_bugs.cpp
+partly	280	CBlastBug::EnterFlankMode	EnterFlankMode__9CBlastBugFv	its two sideways animations are missing; the port moves them apart at 4 a second
+ported	364	CBlastBug::AdvanceAttackMode	AdvanceAttackMode__9CBlastBugFf	src/creatures/creature_bugs.cpp
+generated	128	__sinit_BlastBug_cpp	__sinit_BlastBug_cpp	
+generated	104	CBlastBug::~CBlastBug	__dt__9CBlastBugFv	
+ported	172	CBlastBug::Make	Make__9CBlastBugFPCcPCcPCc	src/creatures/creature_bugs.cpp
+ported	72	CBlastBug::Setup	Setup__9CBlastBugFv	src/creatures/creature_bugs.cpp
+ported	124	CBlastBug::HandleChangeInUpdateStatus	HandleChangeInUpdateStatus__9CBlastBugFi	src/creatures/creature_bugs.cpp (PairBugs)
+ported	100	CBlastBug::End	End__9CBlastBugFv	src/creatures/creature_bugs.cpp (PairBugs)
+ported	104	CBlastBug::ParseProperty	ParseProperty__9CBlastBugFR15CTextFileParser	src/creatures/creature_settings.cpp
+small	12	CBlastBug::ModeTable	ModeTable__9CBlastBugCFv	
+small	12	CBlastBug::ModeHierarchy	ModeHierarchy__9CBlastBugCFv	
+ported	156	CBlastBug::IsOutsideLeashRange	IsOutsideLeashRange__9CBlastBugCFv	src/creatures/creature_bugs.cpp
+partly	176	CBlastBug::HandleEndOfAnimationOverlay	HandleEndOfAnimationOverlay__9CBlastBugFv	its two sideways animations are missing; the port moves them apart at 4 a second
+ported	136	CBlastBug::HandleAttackFromPlayer	HandleAttackFromPlayer__9CBlastBugFR13CPlayerObjectQ213CPlayerAttack16PlayerAttackTypeRf	src/creatures/creature_bugs.cpp
+ported	148	CBlastBug::BounceAndDamagePlayerOnCollision	BounceAndDamagePlayerOnCollision__9CBlastBugCFv	src/creatures/creature_bugs.cpp
+ported	72	CBlastBug::ShouldIgnoreObstacleHandling	ShouldIgnoreObstacleHandling__9CBlastBugCFv	src/creatures/creature_bugs.cpp
+ported	140	CBlastBug::BreakFromBuddy	BreakFromBuddy__9CBlastBugFv	src/creatures/creature_bugs.cpp (PairBugs)
+small	8	CBlastBug::EnterFlankOrNextBestMode	EnterFlankOrNextBestMode__9CBlastBugFv	
+ported	72	CBlastBug::EnterAttackOrNextBestMode	EnterAttackOrNextBestMode__9CBlastBugFv	src/creatures/creature_bugs.cpp
+partly	120	CBlastBug::AdvanceFlankMode	AdvanceFlankMode__9CBlastBugFf	its two sideways animations are missing; the port moves them apart at 4 a second
+ported	60	CBlastBug::EnterDieMode	EnterDieMode__9CBlastBugFv	src/creatures/creature_bugs.cpp
+generated	44	_GLOBAL__I_BlastBug_cpp	_GLOBAL__I_BlastBug_cpp	
+# BoulderDasher.cpp
+ported	272	CBoulderDasher::HandleAttackFromPlayer	HandleAttackFromPlayer__14CBoulderDasherFR13CPlayerObjectQ213CPlayerAttack16PlayerAttackTypeRf	src/creatures/creature_brutes.cpp
+ported	204	CBoulderDasher::AdvanceApproachMode	AdvanceApproachMode__14CBoulderDasherFf	src/creatures/creature_brutes.cpp
+ported	336	CBoulderDasher::EnterAttackMode	EnterAttackMode__14CBoulderDasherFv	src/creatures/creature_brutes.cpp
+partly	232	CBoulderDasher::AdvanceAttackMode	AdvanceAttackMode__14CBoulderDasherFf	the fast turning towards Vexx while it is in the air
+small	12	CBoulderDasher::ModeTable	ModeTable__14CBoulderDasherCFv	
+small	12	CBoulderDasher::ModeHierarchy	ModeHierarchy__14CBoulderDasherCFv	
+small	32	CBoulderDasher::EnterPrepareToJump	EnterPrepareToJump__14CBoulderDasherFR6CActor	
+small	32	CBoulderDasher::AdvancePrepareToJump	AdvancePrepareToJump__14CBoulderDasherFR6CActorf	
+small	32	CBoulderDasher::ExitPrepareToJump	ExitPrepareToJump__14CBoulderDasherFR6CActor	
+small	32	CBoulderDasher::EnterHitGround	EnterHitGround__14CBoulderDasherFR6CActor	
+small	32	CBoulderDasher::AdvanceHitGround	AdvanceHitGround__14CBoulderDasherFR6CActorf	
+small	32	CBoulderDasher::ExitHitGround	ExitHitGround__14CBoulderDasherFR6CActor	
+small	4	CBoulderDasher::EnterUncurl	EnterUncurl__14CBoulderDasherFR6CActor	
+small	32	CBoulderDasher::AdvanceUncurl	AdvanceUncurl__14CBoulderDasherFR6CActorf	
+small	4	CBoulderDasher::ExitUncurl	ExitUncurl__14CBoulderDasherFR6CActor	
+generated	48	CBoulderDasher::~CBoulderDasher	__dt__14CBoulderDasherFv	
+ported	92	CBoulderDasher::Make	Make__14CBoulderDasherFPCcPCcPCc	src/creatures/creature_brutes.cpp
+ported	60	CBoulderDasher::Setup	Setup__14CBoulderDasherFv	src/creatures/creature_brutes.cpp
+ported	144	CBoulderDasher::Update	Update__14CBoulderDasherFf	src/creatures/creature_brutes.cpp
+ported	60	CBoulderDasher::DetectAndTargetPlayer	DetectAndTargetPlayer__14CBoulderDasherFv	src/creatures/creature_brutes.cpp
+ported	104	CBoulderDasher::ParseProperty	ParseProperty__14CBoulderDasherFR15CTextFileParser	src/creatures/creature_settings.cpp
+partly	36	CBoulderDasher::BounceAndDamagePlayerOnCollision	BounceAndDamagePlayerOnCollision__14CBoulderDasherCFv	touching it while it hits the ground hurts Vexx in the original; the port has only the shock wave
+small	4	CBoulderDasher::EnterModeAfterCollisionWithPlayer	EnterModeAfterCollisionWithPlayer__14CBoulderDasherFR6CActor	
+ported	68	CBoulderDasher::ShouldIgnoreObstacleHandling	ShouldIgnoreObstacleHandling__14CBoulderDasherCFv	src/creatures/creature_brutes.cpp
+small	4	CBoulderDasher::HandleBeingHurt	HandleBeingHurt__14CBoulderDasherFv	
+ported	148	CBoulderDasher::AdvanceIdleMode	AdvanceIdleMode__14CBoulderDasherFf	src/creatures/creature_brutes.cpp
+ported	148	CBoulderDasher::EnterApproachOrNextBestMode	EnterApproachOrNextBestMode__14CBoulderDasherFv	src/creatures/creature_brutes.cpp
+small	8	CBoulderDasher::EnterAttackOrNextBestMode	EnterAttackOrNextBestMode__14CBoulderDasherFv	
+ported	68	CBoulderDasher::EnterApproachMode	EnterApproachMode__14CBoulderDasherFv	src/creatures/creature_brutes.cpp
+small	32	CBoulderDasher::EnterPrepareToJumpMode	EnterPrepareToJumpMode__14CBoulderDasherFv	
+ported	72	CBoulderDasher::AdvancePrepareToJumpMode	AdvancePrepareToJumpMode__14CBoulderDasherFf	src/creatures/creature_brutes.cpp
+small	4	CBoulderDasher::ExitPrepareToJumpMode	ExitPrepareToJumpMode__14CBoulderDasherFv	
+ported	48	CBoulderDasher::ExitAttackMode	ExitAttackMode__14CBoulderDasherFv	src/creatures/creature_brutes.cpp
+small	4	CBoulderDasher::EnterHitGroundMode	EnterHitGroundMode__14CBoulderDasherFv	
+ported	116	CBoulderDasher::AdvanceHitGroundMode	AdvanceHitGroundMode__14CBoulderDasherFf	src/creatures/creature_brutes.cpp; the links hurt him
+ported	40	CBoulderDasher::ExitHitGroundMode	ExitHitGroundMode__14CBoulderDasherFv	src/creatures/creature_brutes.cpp
+ported	84	CBoulderDasher::AdvanceUncurlMode	AdvanceUncurlMode__14CBoulderDasherFf	src/creatures/creature_brutes.cpp
+ported	68	CBoulderDasher::EnterStunnedMode	EnterStunnedMode__14CBoulderDasherFv	src/creatures/creature_brutes.cpp
+ported	84	CBoulderDasher::AdvanceStunnedMode	AdvanceStunnedMode__14CBoulderDasherFf	src/creatures/creature_brutes.cpp
+small	32	CBoulderDasher::EnterRecoverMode	EnterRecoverMode__14CBoulderDasherFv	
+ported	72	CBoulderDasher::AdvanceRecoverMode	AdvanceRecoverMode__14CBoulderDasherFf	src/creatures/creature_brutes.cpp
+ported	152	CBoulderDasher::ExitRecoverMode	ExitRecoverMode__14CBoulderDasherFv	src/creatures/creature_brutes.cpp
+# CinemaDarby.cpp
+generated	80	CSynchronized::~CSynchronized	__dt__13CSynchronizedFv	
+missing	108	CSynchronized::Make	Make__13CSynchronizedFPCcPCcPCc	Darby's animations wait for his spoken words and run as long as they last (ac1, hallofheroes, hub)
+small	12	CSynchronized::Initialize	Initialize__13CSynchronizedFv	
+missing	32	CSynchronized::SetMode	SetMode__13CSynchronizedFii	Darby's animations wait for his spoken words and run as long as they last (ac1, hallofheroes, hub)
+missing	104	CSynchronized::ParseProperty	ParseProperty__13CSynchronizedFR15CTextFileParser	Darby's animations wait for his spoken words and run as long as they last (ac1, hallofheroes, hub)
+missing	228	CSynchronized::Update	Update__13CSynchronizedFf	Darby's animations wait for his spoken words and run as long as they last (ac1, hallofheroes, hub)
+generated	48	CCinemaDarby::~CCinemaDarby	__dt__12CCinemaDarbyFv	
+missing	100	CCinemaDarby::Make	Make__12CCinemaDarbyFPCcPCcPCc	Darby's animations wait for his spoken words and run as long as they last (ac1, hallofheroes, hub)
+small	12	CCinemaDarby::Initialize	Initialize__12CCinemaDarbyFv	
+missing	32	CCinemaDarby::SetMode	SetMode__12CCinemaDarbyFii	Darby's animations wait for his spoken words and run as long as they last (ac1, hallofheroes, hub)
+missing	104	CCinemaDarby::ParseProperty	ParseProperty__12CCinemaDarbyFR15CTextFileParser	Darby's animations wait for his spoken words and run as long as they last (ac1, hallofheroes, hub)
+missing	200	CCinemaDarby::Update	Update__12CCinemaDarbyFf	Darby's animations wait for his spoken words and run as long as they last (ac1, hallofheroes, hub)
+missing	48	CCinemaDarby::HandlePlayedSound	HandlePlayedSound__12CCinemaDarbyFRC10CSoundInfoiii	Darby's animations wait for his spoken words and run as long as they last (ac1, hallofheroes, hub)
+generated	48	CAutoAdmin::~CAutoAdmin	__dt__10CAutoAdminFv	
+missing	100	CAutoAdmin::Make	Make__10CAutoAdminFPCcPCcPCc	Darby's animations wait for his spoken words and run as long as they last (ac1, hallofheroes, hub)
+small	4	CAutoAdmin::Initialize	Initialize__10CAutoAdminFv	
+missing	104	CAutoAdmin::ParseProperty	ParseProperty__10CAutoAdminFR15CTextFileParser	Darby's animations wait for his spoken words and run as long as they last (ac1, hallofheroes, hub)
+missing	152	CAutoAdmin::HandlePlayedSound	HandlePlayedSound__10CAutoAdminFRC10CSoundInfoiii	Darby's animations wait for his spoken words and run as long as they last (ac1, hallofheroes, hub)
+# Creature.cpp
+ported	180	@unnamed@Creature_cpp@::GetDefaultNudgeBackMultiplier	GetDefaultNudgeBackMultiplier__22@unnamed@Creature_cpp@FQ213CPlayerAttack16PlayerAttackType	src/creatures/creature_settings.cpp (kUsualBack, kUsualUp)
+ported	168	@unnamed@Creature_cpp@::GetDefaultNudgeUpMultiplier	GetDefaultNudgeUpMultiplier__22@unnamed@Creature_cpp@FQ213CPlayerAttack16PlayerAttackType	src/creatures/creature_settings.cpp (kUsualBack, kUsualUp)
+partly	112	CCreature::CTimings::CTimings	__ct__Q29CCreature8CTimingsFv	taunt: the port reads "ctatv" but the file says "ctav", so the random part is lost
+ported	612	CCreature::Initialize	Initialize__9CCreatureFv	src/creatures/creature_settings.cpp, creature.cpp
+ported	192	CCreature::CCreature	__ct__9CCreatureFPCcPCcPCc	src/creatures/creature_settings.cpp, creature.cpp
+generated	268	CCreature::~CCreature	__dt__9CCreatureFv	
+ported	2244	CCreature::Setup	Setup__9CCreatureFv	src/creatures/creature_settings.cpp, creature.cpp
+partly	276	CCreature::Begin	Begin__9CCreatureFv	missing: a creature with "lear" stays in the region where it begins, and not in a circle
+partly	760	CCreature::FlankTarget	FlankTarget__9CCreatureFv	it goes around him without the sideways animations; the port only keeps the distance
+missing	236	CCreature::HandleEndOfAnimationOverlay	HandleEndOfAnimationOverlay__9CCreatureFv	second animations for the way it moves (Flymbee, Podling, Blast Bug, Yabu Guard, the monster)
+ported	592	CCreature::SetMode	CCreature::SetMode	src/creatures/creature.cpp (Enter, StartClip)
+partly	2668	CCreature::Update	Update__9CCreatureFf	missing: limited life time, slow start (carut, catut), looking ahead for obstacles in the air
+partly	776	CCreature::UpdateOutsideOfLeashBehavior	UpdateOutsideOfLeashBehavior__9CCreatureFf	20 s are there; missing: the two settings that switch it off, and the message DespawnLostCreature
+partly	424	CCreature::HandleEntryIntoWater	CCreature::HandleEntryIntoWater	it dies at once; missing: the message CreatureHitWater to its links
+ported	236	CCreature::Render	Render__9CCreatureFv	src/game/hit_flash.hpp, src/video/hit_looks.cpp
+ported	176	CCreature::EnterIdleOrNextBestMode	EnterIdleOrNextBestMode__9CCreatureFv	src/creatures/creature.cpp
+ported	192	CCreature::EnterPatrolOrNextBestMode	EnterPatrolOrNextBestMode__9CCreatureFv	src/creatures/creature.cpp
+ported	184	CCreature::EnterAlertOrNextBestMode	EnterAlertOrNextBestMode__9CCreatureFv	src/creatures/creature.cpp
+ported	308	CCreature::EnterApproachOrNextBestMode	EnterApproachOrNextBestMode__9CCreatureFv	src/creatures/creature.cpp
+partly	380	CCreature::EnterFlankOrNextBestMode	EnterFlankOrNextBestMode__9CCreatureFv	in the original only after a first attack; in the port also before it, with half the chance
+partly	396	CCreature::EnterAttackOrNextBestMode	EnterAttackOrNextBestMode__9CCreatureFv	if Vexx is safe after a hit it taunts, or minds its own business for 2 s; the port waits near him
+ported	880	CCreature::EnterStunnedOrNextBestMode	EnterStunnedOrNextBestMode__9CCreatureFv	src/creatures/creature.cpp
+ported	196	CCreature::EnterTauntOrNextBestMode	EnterTauntOrNextBestMode__9CCreatureFv	src/creatures/creature.cpp
+ported	200	CCreature::EnterRecoverOrNextBestMode	EnterRecoverOrNextBestMode__9CCreatureFv	src/creatures/creature.cpp
+ported	400	CCreature::EnterRetreatOrNextBestMode	EnterRetreatOrNextBestMode__9CCreatureFv	src/creatures/creature.cpp
+ported	280	CCreature::EnterReturnOrNextBestMode	EnterReturnOrNextBestMode__9CCreatureFv	src/creatures/creature.cpp
+partly	276	CCreature::DetectPlayer	DetectPlayer__9CCreatureFv	the original sees him all around and limits only the height (vva); the port only in front, any height
+partly	212	CCreature::DetectAndTargetPlayer	DetectAndTargetPlayer__9CCreatureFv	the original sees him all around and limits only the height (vva); the port only in front, any height
+partly	412	CCreature::DetectPlayerAttack	DetectPlayerAttack__9CCreatureFv	all kinds with "cevp" dodge his blows (cevat: which); in the port only Shadow Minion and Yabu Guard
+ported	512	CCreature::TurnTowardsTarget	TurnTowardsTarget__9CCreatureFf	src/creatures/creature.cpp
+ported	628	CCreature::PitchTowardsTarget	PitchTowardsTarget__9CCreatureFf	src/creatures/creature_swimmers.cpp (PitchToAim)
+ported	296	CCreature::TurnTowardsPlayer	TurnTowardsPlayer__9CCreatureFf	src/creatures/creature_dog.cpp (TurnToPrey)
+partly	1168	CCreature::MoveTowardsTarget	MoveTowardsTarget__9CCreatureFf	most kinds move only when they face the target, or always forwards; the port goes straight to it
+missing	392	CCreature::NavigateToTarget	NavigateToTarget__9CCreatureFv	about 46 creatures walk along the way points of their level; only Rex does it in the port
+partly	388	CCreature::HowWellPlayerIsSeen	HowWellPlayerIsSeen__9CCreatureFv	the original sees him all around and limits only the height (vva); the port only in front, any height
+ported	436	CCreature::TargetIsWithinAttackRange	TargetIsWithinAttackRange__9CCreatureCFf	src/creatures/creature.cpp
+partly	560	CCreature::IsOutsidePatrolRange	IsOutsidePatrolRange__9CCreatureCFRC7vector3	only a circle; missing: a region as its home (lear), and the patrol height
+ported	448	CCreature::PickNewPatrolTarget	PickNewPatrolTarget__9CCreatureFPC7vector3	src/creatures/creature.cpp
+partly	328	CCreature::PickNewRetreatTarget	CCreature::PickNewRetreatTarget	missing: random part of the distance (crdv), another place if it is outside, going on until it is far away
+partly	276	CCreature::IgnoresTargetOutsideLeashRange	IgnoresTargetOutsideLeashRange__9CCreatureCFRC6CActor	only a circle; missing: a region as its home (lear), and the patrol height
+ported	384	CCreature::IgnoreThisTarget	IgnoreThisTarget__9CCreatureCFRC6CActor	src/creatures/creature.cpp
+replaced	260	CCreature::EnterModeAfterCollisionWithPlayer	EnterModeAfterCollisionWithPlayer__9CCreatureFR6CActor	goes with the mode: Creature::Enter and Advance
+ported	312	CCreature::PlayerBounceOffOfHeadEffect	CCreature::PlayerBounceOffOfHeadEffect	src/creatures/creature.cpp (Touch)
+ported	1048	CCreature::HandleCollisionWithPlayer	HandleCollisionWithPlayer__9CCreatureFR6CActorRC10CCollision	src/creatures/creature.cpp (Touch)
+partly	2908	CCreature::HandleCollisionToActor	HandleCollisionToActor__9CCreatureFR6CActorR10CCollisionR18CCollisionResponse	missing: creatures stop and slide off each other; surfaces that kill (damage 8) kill them
+ported	832	CCreature::BounceThisAndPlayer	BounceThisAndPlayer__9CCreatureFR6CActor	src/creatures/creature.cpp (Touch)
+ported	764	CCreature::HandleDamage	HandleDamage__9CCreatureFR11CDamageInfoi	src/creatures/creature.cpp (Take, Burn)
+partly	308	CCreature::HandleDeath	HandleDeath__9CCreatureFv	missing: the message CreatureDied to the administrator of the level
+ported	128	CCreature::ChecksForCliffs	ChecksForCliffs__9CCreatureCFv	src/creatures/creature.cpp (IsAtCliff, Move)
+ported	388	CCreature::CheckForCliff	CheckForCliff__9CCreatureFRC7vector3iiPC10CCollisionP7vector3	src/creatures/creature.cpp (IsAtCliff, Move)
+ported	360	CCreature::HandleCliffAhead	HandleCliffAhead__9CCreatureFRC7vector3RC7vector3	src/creatures/creature.cpp (IsAtCliff, Move)
+partly	772	CCreature::HandleObstacle	HandleObstacle__9CCreatureFR6CActorRC10CCollision	on the ground it is there; those that fly do not turn away from obstacles
+ported	1204	CCreature::FindBestDirectionToMove	FindBestDirectionToMove__9CCreatureFR7vector3	src/creatures/creature.cpp (TurnAway)
+partly	232	CCreature::HandleTooCloseToGround	HandleTooCloseToGround__9CCreatureFR6CActorRC10CCollision	the original pushes a flier up again; the port only stops it from going down
+ported	216	CCreature::EnterAlertMode	EnterAlertMode__9CCreatureFv	src/creatures/creature.cpp
+ported	228	CCreature::EnterPatrolMode	EnterPatrolMode__9CCreatureFv	src/creatures/creature.cpp
+ported	344	CCreature::AdvancePatrolMode	AdvancePatrolMode__9CCreatureFf	src/creatures/creature.cpp
+partly	348	CCreature::EnterApproachMode	EnterApproachMode__9CCreatureFv	missing: it needs carut or catut seconds until it is fast; only a Hulk has such a start
+partly	668	CCreature::EnterEvadeMode	EnterEvadeMode__9CCreatureFv	the port pushes it back once; the original walks to the distance, with its own animations
+partly	760	CCreature::AdvanceEvadeMode	AdvanceEvadeMode__9CCreatureFf	the port pushes it back once; the original walks to the distance, with its own animations
+partly	252	CCreature::EnterFlankMode	EnterFlankMode__9CCreatureFv	it goes around him without the sideways animations; the port only keeps the distance
+partly	260	CCreature::AdvanceFlankMode	AdvanceFlankMode__9CCreatureFf	it goes around him without the sideways animations; the port only keeps the distance
+partly	332	CCreature::EnterAttackMode	EnterAttackMode__9CCreatureFv	missing: it needs carut or catut seconds until it is fast; only a Hulk has such a start
+ported	528	CCreature::AdvanceAttackMode	AdvanceAttackMode__9CCreatureFf	src/creatures/creature.cpp
+ported	308	CCreature::CommonStunSetup	CommonStunSetup__9CCreatureFv	src/creatures/creature.cpp (Take, Burn)
+ported	320	CCreature::AdvanceStunFarMode	AdvanceStunFarMode__9CCreatureFf	src/creatures/creature.cpp
+ported	236	CCreature::EnterStunHighMode	EnterStunHighMode__9CCreatureFv	src/creatures/creature.cpp
+partly	388	CCreature::AdvanceStunHighMode	AdvanceStunHighMode__9CCreatureFf	a flier that falls to the ground after an uppercut dies; in the port it flies home
+ported	548	CCreature::AdvanceStunFuryMode	AdvanceStunFuryMode__9CCreatureFf	src/creatures/creature.cpp
+partly	340	CCreature::EnterRetreatMode	EnterRetreatMode__9CCreatureFv	missing: random part of the distance (crdv), another place if it is outside, going on until it is far away
+partly	428	CCreature::AdvanceRetreatMode	AdvanceRetreatMode__9CCreatureFf	missing: random part of the distance (crdv), another place if it is outside, going on until it is far away
+ported	508	CCreature::AdvanceReturnMode	AdvanceReturnMode__9CCreatureFf	src/creatures/creature.cpp
+partly	424	CCreature::RenderMatrix	RenderMatrix__9CCreatureCFR7matrix4	jumped on, it also becomes wider in the original, not only lower
+ported	276	CSimpleCreature::Update	Update__15CSimpleCreatureFf	src/game/blow_targets.cpp; it only feels blows, as the two in Timberdale do
+ported	280	CSimpleCreature::ParseProperty	ParseProperty__15CSimpleCreatureFR15CTextFileParser	src/game/blow_targets.cpp; it only feels blows, as the two in Timberdale do
+ported	356	CBossCreature::Render	Render__13CBossCreatureFv	src/game/spot_shadows.cpp (isBoss)
+replaced	284	CGeneralAi::HasReachedMoveTarget	HasReachedMoveTarget__10CGeneralAiCFf	Creature::m_aim, FollowPrey
+generated	40	__sinit_Creature_cpp	__sinit_Creature_cpp	
+small	12	CCreature::dynamic_cast_info	dynamic_cast_info__9CCreatureCFv	
+ported	72	CSimpleCreature::Make	Make__15CSimpleCreatureFPCcPCcPCc	src/game/blow_targets.cpp; it only feels blows, as the two in Timberdale do
+small	8	CCreature::IncreaseScale	IncreaseScale__9CCreatureCFv	
+ported	116	CCreature::NudgeBackMultiplier	NudgeBackMultiplier__9CCreatureCFQ213CPlayerAttack16PlayerAttackType	src/creatures/creature_settings.cpp (kUsualBack, kUsualUp)
+ported	116	CCreature::NudgeUpMultiplier	NudgeUpMultiplier__9CCreatureCFQ213CPlayerAttack16PlayerAttackType	src/creatures/creature_settings.cpp (kUsualBack, kUsualUp)
+partly	56	CCreature::DetectAndTargetPlayer	DetectAndTargetPlayer__9CCreatureFR6CActor	the original sees him all around and limits only the height (vva); the port only in front, any height
+small	12	CCreature::ModeTable	ModeTable__9CCreatureCFv	
+small	12	CCreature::ModeHierarchy	ModeHierarchy__9CCreatureCFv	
+partly	56	CCreature::DetectPlayerAttack	DetectPlayerAttack__9CCreatureFR6CActor	all kinds with "cevp" dodge his blows (cevat: which); in the port only Shadow Minion and Yabu Guard
+replaced	52	CCreature::EnterIdle	EnterIdle__9CCreatureFR6CActor	goes with the mode: Creature::Enter and Advance
+replaced	52	CCreature::AdvanceIdle	AdvanceIdle__9CCreatureFR6CActorf	goes with the mode: Creature::Enter and Advance
+replaced	52	CCreature::ExitIdle	ExitIdle__9CCreatureFR6CActor	goes with the mode: Creature::Enter and Advance
+replaced	52	CCreature::EnterAlert	EnterAlert__9CCreatureFR6CActor	goes with the mode: Creature::Enter and Advance
+replaced	52	CCreature::AdvanceAlert	AdvanceAlert__9CCreatureFR6CActorf	goes with the mode: Creature::Enter and Advance
+replaced	52	CCreature::ExitAlert	ExitAlert__9CCreatureFR6CActor	goes with the mode: Creature::Enter and Advance
+replaced	52	CCreature::EnterPatrol	EnterPatrol__9CCreatureFR6CActor	goes with the mode: Creature::Enter and Advance
+replaced	52	CCreature::AdvancePatrol	AdvancePatrol__9CCreatureFR6CActorf	goes with the mode: Creature::Enter and Advance
+replaced	52	CCreature::ExitPatrol	ExitPatrol__9CCreatureFR6CActor	goes with the mode: Creature::Enter and Advance
+replaced	52	CCreature::EnterApproach	EnterApproach__9CCreatureFR6CActor	goes with the mode: Creature::Enter and Advance
+replaced	52	CCreature::AdvanceApproach	AdvanceApproach__9CCreatureFR6CActorf	goes with the mode: Creature::Enter and Advance
+replaced	52	CCreature::ExitApproach	ExitApproach__9CCreatureFR6CActor	goes with the mode: Creature::Enter and Advance
+replaced	52	CCreature::EnterAttack	EnterAttack__9CCreatureFR6CActor	goes with the mode: Creature::Enter and Advance
+replaced	52	CCreature::AdvanceAttack	AdvanceAttack__9CCreatureFR6CActorf	goes with the mode: Creature::Enter and Advance
+replaced	52	CCreature::ExitAttack	ExitAttack__9CCreatureFR6CActor	goes with the mode: Creature::Enter and Advance
+replaced	52	CCreature::EnterFlank	EnterFlank__9CCreatureFR6CActor	goes with the mode: Creature::Enter and Advance
+replaced	52	CCreature::AdvanceFlank	AdvanceFlank__9CCreatureFR6CActorf	goes with the mode: Creature::Enter and Advance
+replaced	52	CCreature::ExitFlank	ExitFlank__9CCreatureFR6CActor	goes with the mode: Creature::Enter and Advance
+replaced	52	CCreature::EnterEvade	EnterEvade__9CCreatureFR6CActor	goes with the mode: Creature::Enter and Advance
+replaced	52	CCreature::AdvanceEvade	AdvanceEvade__9CCreatureFR6CActorf	goes with the mode: Creature::Enter and Advance
+replaced	52	CCreature::ExitEvade	ExitEvade__9CCreatureFR6CActor	goes with the mode: Creature::Enter and Advance
+replaced	52	CCreature::EnterStunned	EnterStunned__9CCreatureFR6CActor	goes with the mode: Creature::Enter and Advance
+replaced	52	CCreature::AdvanceStunned	AdvanceStunned__9CCreatureFR6CActorf	goes with the mode: Creature::Enter and Advance
+replaced	52	CCreature::ExitStunned	ExitStunned__9CCreatureFR6CActor	goes with the mode: Creature::Enter and Advance
+replaced	52	CCreature::EnterStunFar	EnterStunFar__9CCreatureFR6CActor	goes with the mode: Creature::Enter and Advance
+replaced	52	CCreature::AdvanceStunFar	AdvanceStunFar__9CCreatureFR6CActorf	goes with the mode: Creature::Enter and Advance
+replaced	52	CCreature::ExitStunFar	ExitStunFar__9CCreatureFR6CActor	goes with the mode: Creature::Enter and Advance
+replaced	52	CCreature::EnterStunHigh	EnterStunHigh__9CCreatureFR6CActor	goes with the mode: Creature::Enter and Advance
+replaced	52	CCreature::AdvanceStunHigh	AdvanceStunHigh__9CCreatureFR6CActorf	goes with the mode: Creature::Enter and Advance
+replaced	52	CCreature::EnterStunFury	EnterStunFury__9CCreatureFR6CActor	goes with the mode: Creature::Enter and Advance
+replaced	52	CCreature::AdvanceStunFury	AdvanceStunFury__9CCreatureFR6CActorf	goes with the mode: Creature::Enter and Advance
+replaced	52	CCreature::ExitStunFury	ExitStunFury__9CCreatureFR6CActor	goes with the mode: Creature::Enter and Advance
+replaced	52	CCreature::ExitStunHigh	ExitStunHigh__9CCreatureFR6CActor	goes with the mode: Creature::Enter and Advance
+replaced	52	CCreature::EnterRecover	EnterRecover__9CCreatureFR6CActor	goes with the mode: Creature::Enter and Advance
+replaced	52	CCreature::AdvanceRecover	AdvanceRecover__9CCreatureFR6CActorf	goes with the mode: Creature::Enter and Advance
+replaced	52	CCreature::ExitRecover	ExitRecover__9CCreatureFR6CActor	goes with the mode: Creature::Enter and Advance
+replaced	52	CCreature::EnterTaunt	EnterTaunt__9CCreatureFR6CActor	goes with the mode: Creature::Enter and Advance
+replaced	52	CCreature::AdvanceTaunt	AdvanceTaunt__9CCreatureFR6CActorf	goes with the mode: Creature::Enter and Advance
+replaced	52	CCreature::ExitTaunt	ExitTaunt__9CCreatureFR6CActor	goes with the mode: Creature::Enter and Advance
+replaced	52	CCreature::EnterRetreat	EnterRetreat__9CCreatureFR6CActor	goes with the mode: Creature::Enter and Advance
+replaced	52	CCreature::AdvanceRetreat	AdvanceRetreat__9CCreatureFR6CActorf	goes with the mode: Creature::Enter and Advance
+replaced	52	CCreature::ExitRetreat	ExitRetreat__9CCreatureFR6CActor	goes with the mode: Creature::Enter and Advance
+replaced	52	CCreature::EnterReturn	EnterReturn__9CCreatureFR6CActor	goes with the mode: Creature::Enter and Advance
+replaced	52	CCreature::AdvanceReturn	AdvanceReturn__9CCreatureFR6CActorf	goes with the mode: Creature::Enter and Advance
+replaced	52	CCreature::ExitReturn	ExitReturn__9CCreatureFR6CActor	goes with the mode: Creature::Enter and Advance
+replaced	52	CCreature::EnterDie	EnterDie__9CCreatureFR6CActor	goes with the mode: Creature::Enter and Advance
+replaced	52	CCreature::AdvanceDie	AdvanceDie__9CCreatureFR6CActorf	goes with the mode: Creature::Enter and Advance
+replaced	52	CCreature::ExitDie	ExitDie__9CCreatureFR6CActor	goes with the mode: Creature::Enter and Advance
+replaced	52	CCreature::EnterTurnAwayFromObstacle	EnterTurnAwayFromObstacle__9CCreatureFR6CActor	goes with the mode: Creature::Enter and Advance
+replaced	52	CCreature::AdvanceTurnAwayFromObstacle	AdvanceTurnAwayFromObstacle__9CCreatureFR6CActorf	goes with the mode: Creature::Enter and Advance
+replaced	52	CCreature::ExitTurnAwayFromObstacle	ExitTurnAwayFromObstacle__9CCreatureFR6CActor	goes with the mode: Creature::Enter and Advance
+ported	184	CCreature::HandleAllResourcesLoaded	HandleAllResourcesLoaded__9CCreatureFP9CGeometry	src/creatures/creature_settings.cpp, creature.cpp
+ported	320	CCreature::CliffCheckSphereCast	CliffCheckSphereCast__9CCreatureCFRC7vector3ffff	src/creatures/creature.cpp (IsAtCliff, Move)
+replaced	88	CCreature::HandleChangeInUpdateStatus	HandleChangeInUpdateStatus__9CCreatureFi	Creatures::Update asks each time who is active
+partly	164	CCreature::HasReachablePlayer	HasReachablePlayer__9CCreatureFv	the original asks only for the height; in the port those more than 50 away stand still
+missing	36	CCreature::HandleEndOfAnimationOverlayPlayList	HandleEndOfAnimationOverlayPlayList__9CCreatureFv	second animations for the way it moves (Flymbee, Podling, Blast Bug, Yabu Guard, the monster)
+ported	48	CCreature::UpdateMode	CCreature::UpdateMode	src/creatures/creature.cpp (Enter, StartClip)
+ported	100	CCreature::PlayAnyModeAnimation	PlayAnyModeAnimation__9CCreatureFv	src/creatures/creature.cpp (Enter, StartClip)
+ported	36	CCreature::BounceAndDamagePlayerOnCollision	BounceAndDamagePlayerOnCollision__9CCreatureCFv	src/creatures/creature.cpp
+replaced	76	CCreature::HandleBeingRemovedFromLevel	HandleBeingRemovedFromLevel__9CCreatureFv	Creatures::Update asks each time who is active
+partly	144	CCreature::DoInfrequentUpdate	DoInfrequentUpdate__9CCreatureFv	it dies at once; missing: the message CreatureHitWater to its links
+replaced	56	CCreature::DoIdle	DoIdle__9CCreatureFv	goes with the mode: Creature::Enter and Advance
+replaced	56	CCreature::DoPatrol	DoPatrol__9CCreatureFv	goes with the mode: Creature::Enter and Advance
+replaced	56	CCreature::DoApproach	DoApproach__9CCreatureFv	goes with the mode: Creature::Enter and Advance
+replaced	56	CCreature::DoEvade	DoEvade__9CCreatureFv	goes with the mode: Creature::Enter and Advance
+replaced	56	CCreature::DoFlank	DoFlank__9CCreatureFv	goes with the mode: Creature::Enter and Advance
+replaced	56	CCreature::DoAlert	DoAlert__9CCreatureFv	goes with the mode: Creature::Enter and Advance
+replaced	56	CCreature::DoAttack	DoAttack__9CCreatureFv	goes with the mode: Creature::Enter and Advance
+replaced	56	CCreature::DoStunned	DoStunned__9CCreatureFv	goes with the mode: Creature::Enter and Advance
+replaced	56	CCreature::DoStunFar	DoStunFar__9CCreatureFv	goes with the mode: Creature::Enter and Advance
+replaced	56	CCreature::DoStunHigh	DoStunHigh__9CCreatureFv	goes with the mode: Creature::Enter and Advance
+replaced	56	CCreature::DoStunFury	DoStunFury__9CCreatureFv	goes with the mode: Creature::Enter and Advance
+replaced	56	CCreature::DoRecover	DoRecover__9CCreatureFv	goes with the mode: Creature::Enter and Advance
+replaced	56	CCreature::DoTaunt	DoTaunt__9CCreatureFv	goes with the mode: Creature::Enter and Advance
+replaced	56	CCreature::DoRetreat	DoRetreat__9CCreatureFv	goes with the mode: Creature::Enter and Advance
+replaced	56	CCreature::DoReturn	DoReturn__9CCreatureFv	goes with the mode: Creature::Enter and Advance
+replaced	56	CCreature::DoDie	DoDie__9CCreatureFv	goes with the mode: Creature::Enter and Advance
+ported	152	CCreature::EnterEvadeOrNextBestMode	EnterEvadeOrNextBestMode__9CCreatureFv	src/creatures/creature.cpp
+ported	120	CCreature::CheckPatrolTarget	CheckPatrolTarget__9CCreatureFR6CActor	src/creatures/creature.cpp
+partly	120	CCreature::CheckRetreatTarget	CheckRetreatTarget__9CCreatureFR6CActor	missing: random part of the distance (crdv), another place if it is outside, going on until it is far away
+partly	236	CCreature::ParseProperty	ParseProperty__9CCreatureFR15CTextFileParser	not read: vva, vvai, lear, pahdi, crdv, ctav, cmup, cmdp, cpsi; read but not used: carut, catut, coad, coar, coao
+replaced	76	CCreature::TargetPlayer	TargetPlayer__9CCreatureFP6CActor	Creature::m_aim, FollowPrey
+small	8	CCreature::CanCrossNavigationLink	CanCrossNavigationLink__9CCreatureCFRC8CNavLinki	
+missing	96	CCreature::CommandCreatureToPosition	CommandCreatureToPosition__9CCreatureFRC7vector3	the event jcmd sends a creature to a place (used once)
+ported	44	CCreature::TurningSpeed	TurningSpeed__9CCreatureCFv	src/creatures/creature.cpp
+ported	44	CCreature::PitchingSpeed	PitchingSpeed__9CCreatureCFv	src/creatures/creature_swimmers.cpp (PitchToAim)
+ported	44	CCreature::MovingSpeed	MovingSpeed__9CCreatureCFv	src/creatures/creature.cpp
+partly	56	CCreature::IsOutsideLeashRange	IsOutsideLeashRange__9CCreatureCFv	only a circle; missing: a region as its home (lear), and the patrol height
+partly	200	CCreature::IsOutsideLeashRange	IsOutsideLeashRange__9CCreatureCFRC7vector3	only a circle; missing: a region as its home (lear), and the patrol height
+small	16	CCreature::HandleCreatureSpawn	HandleCreatureSpawn__9CCreatureFP9CCreature	
+ported	200	CCreature::HandleCollisionFromActor	HandleCollisionFromActor__9CCreatureFR6CActorRC10CCollision	src/creatures/creature.cpp (Touch)
+ported	184	CCreature::CopyStateFrom	CCreature::CopyStateFrom	src/main.cpp (BringBackCreatures), src/game/generators.cpp
+partly	120	CCreature::HandleEntryIntoRegion	HandleEntryIntoRegion__9CCreatureFR7CRegion	it dies at once; missing: the message CreatureHitWater to its links
+ported	132	CCreature::BounceAndDamage	BounceAndDamage__9CCreatureFR6CActor	src/creatures/creature.cpp (Touch)
+ported	120	CCreature::ApplyTouchDamageToPlayer	ApplyTouchDamageToPlayer__9CCreatureFR6CActori	src/creatures/creature.cpp (Touch)
+small	8	CCreature::HandleAttackFromPlayer	HandleAttackFromPlayer__9CCreatureFR13CPlayerObjectQ213CPlayerAttack16PlayerAttackTypeRf	
+ported	68	CCreature::HandleBeingHurt	HandleBeingHurt__9CCreatureFv	src/creatures/creature.cpp (Take, Burn)
+ported	40	CCreature::TurnOnCollisionWithPlayer	TurnOnCollisionWithPlayer__9CCreatureFv	src/creatures/creature.cpp
+small	32	CCreature::TurnOffCollisionWithPlayer	TurnOffCollisionWithPlayer__9CCreatureFf	
+ported	188	CCreature::IgnoreDeath	IgnoreDeath__9CCreatureCFQ213CPlayerAttack16PlayerAttackType	src/creatures/creature.cpp (Take, Burn)
+ported	92	CCreature::HandleFailedStep	CCreature::HandleFailedStep	src/creatures/creature.cpp (TurnAway)
+small	8	CCreature::ShouldIgnoreObstacleHandling	ShouldIgnoreObstacleHandling__9CCreatureCFv	
+ported	48	CCreature::IsAbleToLeaveStunModeToEnter	IsAbleToLeaveStunModeToEnter__9CCreatureCFi	src/creatures/creature.cpp
+ported	200	CCreature::EnterIdleMode	EnterIdleMode__9CCreatureFv	src/creatures/creature.cpp
+ported	204	CCreature::AdvanceIdleMode	AdvanceIdleMode__9CCreatureFf	src/creatures/creature.cpp
+small	4	CCreature::ExitIdleMode	ExitIdleMode__9CCreatureFv	
+ported	112	CCreature::AdvanceAlertMode	AdvanceAlertMode__9CCreatureFf	src/creatures/creature.cpp
+small	4	CCreature::ExitAlertMode	ExitAlertMode__9CCreatureFv	
+small	4	CCreature::ExitPatrolMode	ExitPatrolMode__9CCreatureFv	
+ported	192	CCreature::AdvanceApproachMode	AdvanceApproachMode__9CCreatureFf	src/creatures/creature.cpp
+small	4	CCreature::ExitApproachMode	CCreature::ExitApproachMode	
+small	4	CCreature::ExitEvadeMode	ExitEvadeMode__9CCreatureFv	
+small	4	CCreature::ExitFlankMode	ExitFlankMode__9CCreatureFv	
+small	20	CCreature::ExitAttackMode	ExitAttackMode__9CCreatureFv	
+ported	168	CCreature::EnterStunnedMode	EnterStunnedMode__9CCreatureFv	src/creatures/creature.cpp
+ported	200	CCreature::AdvanceStunnedMode	AdvanceStunnedMode__9CCreatureFf	src/creatures/creature.cpp
+ported	104	CCreature::ExitStunnedMode	ExitStunnedMode__9CCreatureFv	src/creatures/creature.cpp
+ported	192	CCreature::EnterStunFarMode	EnterStunFarMode__9CCreatureFv	src/creatures/creature.cpp
+ported	168	CCreature::ExitStunFarMode	ExitStunFarMode__9CCreatureFv	src/creatures/creature.cpp
+ported	184	CCreature::ExitStunHighMode	ExitStunHighMode__9CCreatureFv	src/creatures/creature.cpp
+ported	100	CCreature::EnterStunFuryMode	EnterStunFuryMode__9CCreatureFv	src/creatures/creature.cpp
+ported	120	CCreature::ExitStunFuryMode	ExitStunFuryMode__9CCreatureFv	src/creatures/creature.cpp
+ported	208	CCreature::EnterRecoverMode	EnterRecoverMode__9CCreatureFv	src/creatures/creature.cpp
+ported	124	CCreature::AdvanceRecoverMode	AdvanceRecoverMode__9CCreatureFf	src/creatures/creature.cpp
+small	4	CCreature::ExitRecoverMode	CCreature::ExitRecoverMode	
+ported	208	CCreature::EnterTauntMode	EnterTauntMode__9CCreatureFv	src/creatures/creature.cpp
+ported	124	CCreature::AdvanceTauntMode	AdvanceTauntMode__9CCreatureFf	src/creatures/creature.cpp
+small	4	CCreature::ExitTauntMode	ExitTauntMode__9CCreatureFv	
+small	4	CCreature::ExitRetreatMode	ExitRetreatMode__9CCreatureFv	
+partly	160	CCreature::EnterReturnMode	CCreature::EnterReturnMode	missing: going to an ordered place (jcmd) and not home
+small	32	CCreature::ExitReturnMode	ExitReturnMode__9CCreatureFv	
+ported	108	CCreature::EnterDieMode	EnterDieMode__9CCreatureFv	src/creatures/creature.cpp
+ported	80	CCreature::AdvanceDieMode	AdvanceDieMode__9CCreatureFf	src/creatures/creature.cpp
+small	4	CCreature::ExitDieMode	ExitDieMode__9CCreatureFv	
+unneeded	52	CCreature::EnterTumbleMode	EnterTumbleMode__9CCreatureFv	dead code: no mode table calls them
+unneeded	52	CCreature::AdvanceTumbleMode	AdvanceTumbleMode__9CCreatureFf	dead code: no mode table calls them
+unneeded	52	CCreature::ExitTumbleMode	ExitTumbleMode__9CCreatureFv	dead code: no mode table calls them
+small	4	CCreature::EnterTurnAwayFromObstacleMode	EnterTurnAwayFromObstacleMode__9CCreatureFv	
+partly	164	CCreature::AdvanceTurnAwayFromObstacleMode	AdvanceTurnAwayFromObstacleMode__9CCreatureFf	afterwards the original goes for Vexx again; the port patrols
+small	4	CCreature::ExitTurnAwayFromObstacleMode	ExitTurnAwayFromObstacleMode__9CCreatureFv	
+small	8	CCreature::ChooseEvadeAnimationOverlay	ChooseEvadeAnimationOverlay__9CCreatureFv	
+small	8	CCreature::ChooseFlankAnimationOverlay	ChooseFlankAnimationOverlay__9CCreatureFv	
+small	8	CCreature::ChooseApproachAnimationOverlay	ChooseApproachAnimationOverlay__9CCreatureFv	
+missing	68	CCreature::StopAnimationOverlay	StopAnimationOverlay__9CCreatureFv	second animations for the way it moves (Flymbee, Podling, Blast Bug, Yabu Guard, the monster)
+small	12	CCreature::SetAnimationOverlayPlayListBegin	CCreature::SetAnimationOverlayPlayListBegin	
+small	28	CCreature::SetAnimationOverlayPlayListNext	SetAnimationOverlayPlayListNext__9CCreatureFPCQ226CCreatureAnimationOverlays13CPlayListItem	
+missing	224	CCreature::PlayAnimationOverlay	PlayAnimationOverlay__9CCreatureFQ226CCreatureAnimationOverlays6IdTypefQ24Anim9ePlayMode	second animations for the way it moves (Flymbee, Podling, Blast Bug, Yabu Guard, the monster)
+small	8	CCreature::MovesTowardsTargetDuringAttack	MovesTowardsTargetDuringAttack__9CCreatureCFv	
+partly	108	CCreature::HandleRootTranslate	HandleRootTranslate__9CCreatureFRC7vector3	missing: it needs carut or catut seconds until it is fast; only a Hulk has such a start
+partly	144	CCreature::RampUpMovementMultiplier	RampUpMovementMultiplier__9CCreatureFf	missing: it needs carut or catut seconds until it is fast; only a Hulk has such a start
+ported	96	CCreature::GetLeashAndPatrolPropertiesFrom	GetLeashAndPatrolPropertiesFrom__9CCreatureFRC9CCreature	src/creatures/creature_settings.cpp, creature.cpp
+small	24	CCreature::MakeNextInfrequentUpdateMask	MakeNextInfrequentUpdateMask__9CCreatureFv	
+small	8	CCreature::NumberOfReincarnationsLeft	NumberOfReincarnationsLeft__9CCreatureCFv	
+small	8	CCreature::SetNumberOfReincarnationsLeft	CCreature::SetNumberOfReincarnationsLeft	
+small	8	CCreature::OriginatingActorId	OriginatingActorId__9CCreatureCFv	
+small	8	CCreature::SetOriginatingActorId	CCreature::SetOriginatingActorId	
+small	12	CSimpleCreature::ModeTable	ModeTable__15CSimpleCreatureCFv	
+small	12	CSimpleCreature::ModeHierarchy	ModeHierarchy__15CSimpleCreatureCFv	
+ported	60	CSimpleCreature::CSimpleCreature	__ct__15CSimpleCreatureFPCcPCcPCc	src/game/blow_targets.cpp; it only feels blows, as the two in Timberdale do
+generated	48	CSimpleCreature::~CSimpleCreature	__dt__15CSimpleCreatureFv	
+ported	68	CBossCreature::CBossCreature	__ct__13CBossCreatureFPCcPCcPCc	src/creatures/creature_settings.cpp
+generated	48	CBossCreature::~CBossCreature	__dt__13CBossCreatureFv	
+ported	36	CCreature::Generator	Generator__9CCreatureCFv	src/main.cpp (BringBackCreatures), src/game/generators.cpp
+ported	36	CCreature::SetGenerator	SetGenerator__9CCreatureFP10CGenerator	src/main.cpp (BringBackCreatures), src/game/generators.cpp
+replaced	76	CGeneralAi::SetTargets	SetTargets__10CGeneralAiFRC7vector3	Creature::m_aim, FollowPrey
+replaced	76	CGeneralAi::SetTargets	SetTargets__10CGeneralAiFP6CActor	Creature::m_aim, FollowPrey
+replaced	76	CGeneralAi::ResetTargets	ResetTargets__10CGeneralAiFv	Creature::m_aim, FollowPrey
+ported	112	CCreature::IsNearStart	IsNearStart__9CCreatureCFf	src/creatures/creature.cpp (kArrived)
+generated	44	_GLOBAL__I_Creature_cpp	_GLOBAL__I_Creature_cpp	
+# CreatureAnimationOverlays.cpp
+small	12	CCreatureAnimationOverlays::CCreatureAnimationOverlays	__ct__26CCreatureAnimationOverlaysFv	
+generated	80	CCreatureAnimationOverlays::~CCreatureAnimationOverlays	__dt__26CCreatureAnimationOverlaysFv	
+missing	196	CCreatureAnimationOverlays::Start	Start__26CCreatureAnimationOverlaysFR16CSimpleAnimationQ226CCreatureAnimationOverlays6IdTypefQ24Anim9ePlayMode	plays a second animation for the way it moves on top of the one of the mode
+# crecentvictims_clear.cpp
+replaced	52	CRecentVictims::Clear	Clear__14CRecentVictims	the port counts the blows (Blow::number)
+# Flemblossom.cpp
+ported	344	CFlemblossom1::HandleSpawnedActor	HandleSpawnedActor__13CFlemblossom1FR6CActor	src/video/creature_things.cpp (Spawn)
+ported	276	CFlemblossom1::EnterAttackOrNextBestMode	EnterAttackOrNextBestMode__13CFlemblossom1Fv	src/creatures/creature_kinds.cpp
+ported	244	CFlemblossom2::Update	Update__13CFlemblossom2Ff	src/creatures/creature_kinds.cpp
+ported	384	CFlemblossom2::HandleSpawnedActor	HandleSpawnedActor__13CFlemblossom2FR6CActor	src/video/creature_things.cpp (Spawn)
+ported	72	CFlemblossom1::Make	Make__13CFlemblossom1FPCcPCcPCc	src/creatures/creature_kinds.cpp
+small	12	CFlemblossom1::ModeTable	ModeTable__13CFlemblossom1CFv	
+small	12	CFlemblossom1::ModeHierarchy	ModeHierarchy__13CFlemblossom1CFv	
+ported	68	CFlemblossom1::CFlemblossom1	__ct__13CFlemblossom1FPCcPCcPCc	src/creatures/creature_kinds.cpp
+generated	48	CFlemblossom1::~CFlemblossom1	__dt__13CFlemblossom1Fv	
+ported	104	CFlemblossom1::ParseProperty	ParseProperty__13CFlemblossom1FR15CTextFileParser	src/creatures/creature_settings.cpp
+ported	76	CFlemblossom1::Update	Update__13CFlemblossom1Ff	src/creatures/creature_kinds.cpp
+ported	152	CFlemblossom1::AdvanceAttackMode	AdvanceAttackMode__13CFlemblossom1Ff	src/creatures/creature_kinds.cpp
+ported	48	CFlemblossom1::EnterDieMode	EnterDieMode__13CFlemblossom1Fv	src/creatures/creature_kinds.cpp
+small	12	CFlemblossom2::ModeTable	ModeTable__13CFlemblossom2CFv	
+small	12	CFlemblossom2::ModeHierarchy	ModeHierarchy__13CFlemblossom2CFv	
+generated	48	CFlemblossom2::~CFlemblossom2	__dt__13CFlemblossom2Fv	
+ported	120	CFlemblossom2::Make	Make__13CFlemblossom2FPCcPCcPCc	src/creatures/creature_kinds.cpp
+ported	64	CFlemblossom2::Setup	Setup__13CFlemblossom2Fv	src/creatures/creature_kinds.cpp
+ported	104	CFlemblossom2::ParseProperty	ParseProperty__13CFlemblossom2FR15CTextFileParser	src/creatures/creature_settings.cpp
+ported	136	CFlemblossom2::DoAttack	DoAttack__13CFlemblossom2Fv	src/creatures/creature_kinds.cpp
+ported	176	CFlemblossom2::AdvanceAttackMode	AdvanceAttackMode__13CFlemblossom2Ff	src/creatures/creature_kinds.cpp
+ported	100	CFlemblossom2::EnterAlertOrNextBestMode	EnterAlertOrNextBestMode__13CFlemblossom2Fv	src/creatures/creature_kinds.cpp
+ported	76	CFlemblossom2::EnterAttackOrNextBestMode	EnterAttackOrNextBestMode__13CFlemblossom2Fv	src/creatures/creature_kinds.cpp
+ported	48	CFlemblossom2::EnterDieMode	EnterDieMode__13CFlemblossom2Fv	src/creatures/creature_kinds.cpp
+# Flopper.cpp
+ported	232	CFlopper::HandleCollisionWithPlayer	HandleCollisionWithPlayer__8CFlopperFR6CActorRC10CCollision	src/creatures/creature_diggers.cpp
+ported	1064	CFlopper::AdvanceAttackMode	AdvanceAttackMode__8CFlopperFf	src/creatures/creature_diggers.cpp
+ported	480	CFlopper::EnterDiveMode	EnterDiveMode__8CFlopperFv	src/creatures/creature_diggers.cpp
+ported	540	CFlopper::AdvanceDiveMode	AdvanceDiveMode__8CFlopperFf	src/creatures/creature_diggers.cpp
+ported	324	CFlopper::ExitDiveMode	ExitDiveMode__8CFlopperFv	src/creatures/creature_diggers.cpp
+ported	344	CFlopper::AdvanceJumpMode	AdvanceJumpMode__8CFlopperFf	src/creatures/creature_diggers.cpp
+ported	264	CFlopper::AdvanceHoldPositionMode	AdvanceHoldPositionMode__8CFlopperFf	src/creatures/creature_diggers.cpp
+generated	40	__sinit_Flopper_cpp	__sinit_Flopper_cpp	
+small	12	CFlopper::ModeTable	ModeTable__8CFlopperCFv	
+small	12	CFlopper::ModeHierarchy	ModeHierarchy__8CFlopperCFv	
+small	32	CFlopper::EnterDive	EnterDive__8CFlopperFR6CActor	
+small	32	CFlopper::AdvanceDive	AdvanceDive__8CFlopperFR6CActorf	
+small	32	CFlopper::ExitDive	ExitDive__8CFlopperFR6CActor	
+small	32	CFlopper::EnterBump	EnterBump__8CFlopperFR6CActor	
+small	32	CFlopper::AdvanceBump	AdvanceBump__8CFlopperFR6CActorf	
+small	32	CFlopper::ExitBump	ExitBump__8CFlopperFR6CActor	
+small	32	CFlopper::EnterLookAround	EnterLookAround__8CFlopperFR6CActor	
+small	32	CFlopper::AdvanceLookAround	AdvanceLookAround__8CFlopperFR6CActorf	
+small	32	CFlopper::ExitLookAround	ExitLookAround__8CFlopperFR6CActor	
+small	32	CFlopper::EnterJump	EnterJump__8CFlopperFR6CActor	
+small	32	CFlopper::AdvanceJump	AdvanceJump__8CFlopperFR6CActorf	
+small	32	CFlopper::ExitJump	ExitJump__8CFlopperFR6CActor	
+small	32	CFlopper::EnterHoldPosition	EnterHoldPosition__8CFlopperFR6CActor	
+small	32	CFlopper::AdvanceHoldPosition	AdvanceHoldPosition__8CFlopperFR6CActorf	
+small	32	CFlopper::ExitHoldPosition	ExitHoldPosition__8CFlopperFR6CActor	
+generated	48	CFlopper::~CFlopper	__dt__8CFlopperFv	
+ported	180	CFlopper::Setup	Setup__8CFlopperFv	src/creatures/creature_diggers.cpp
+ported	116	CFlopper::Update	Update__8CFlopperFf	src/creatures/creature_diggers.cpp
+ported	104	CFlopper::ParseProperty	ParseProperty__8CFlopperFR15CTextFileParser	src/creatures/creature_settings.cpp
+ported	132	CFlopper::Make	Make__8CFlopperFPCcPCcPCc	src/creatures/creature_diggers.cpp
+small	4	CFlopper::EnterModeAfterCollisionWithPlayer	EnterModeAfterCollisionWithPlayer__8CFlopperFR6CActor	
+small	8	CFlopper::ShouldIgnoreObstacleHandling	ShouldIgnoreObstacleHandling__8CFlopperCFv	
+ported	84	CFlopper::HandleAttackFromPlayer	HandleAttackFromPlayer__8CFlopperFR13CPlayerObjectQ213CPlayerAttack16PlayerAttackTypeRf	src/creatures/creature_diggers.cpp
+ported	104	CFlopper::SetMode	SetMode__8CFlopperFi	src/creatures/creature_diggers.cpp
+small	16	CFlopper::TurnOnCollisionWithPlayer	TurnOnCollisionWithPlayer__8CFlopperFv	
+small	16	CFlopper::TurnOffCollisionWithPlayer	TurnOffCollisionWithPlayer__8CFlopperFf	
+ported	56	CFlopper::EnterPatrolOrNextBestMode	EnterPatrolOrNextBestMode__8CFlopperFv	src/creatures/creature_diggers.cpp
+ported	56	CFlopper::ExitAttackMode	ExitAttackMode__8CFlopperFv	src/creatures/creature_diggers.cpp
+ported	104	CFlopper::EnterBumpMode	EnterBumpMode__8CFlopperFv	src/creatures/creature_diggers.cpp
+ported	72	CFlopper::AdvanceBumpMode	AdvanceBumpMode__8CFlopperFf	src/creatures/creature_diggers.cpp
+small	20	CFlopper::ExitBumpMode	ExitBumpMode__8CFlopperFv	
+ported	64	CFlopper::EnterLookAroundMode	EnterLookAroundMode__8CFlopperFv	src/creatures/creature_diggers.cpp
+ported	72	CFlopper::AdvanceLookAroundMode	AdvanceLookAroundMode__8CFlopperFf	src/creatures/creature_diggers.cpp
+ported	64	CFlopper::ExitLookAroundMode	ExitLookAroundMode__8CFlopperFv	src/creatures/creature_diggers.cpp
+small	12	CFlopper::EnterJumpMode	EnterJumpMode__8CFlopperFv	
+ported	92	CFlopper::ExitJumpMode	ExitJumpMode__8CFlopperFv	src/creatures/creature_diggers.cpp
+small	32	CFlopper::EnterHoldPositionMode	EnterHoldPositionMode__8CFlopperFv	
+small	4	CFlopper::ExitHoldPositionMode	ExitHoldPositionMode__8CFlopperFv	
+ported	92	CFlopper::EnterStunHighMode	EnterStunHighMode__8CFlopperFv	src/creatures/creature_diggers.cpp
+ported	100	CFlopper::ExitStunHighMode	ExitStunHighMode__8CFlopperFv	src/creatures/creature_diggers.cpp
+generated	44	_GLOBAL__I_Flopper_cpp	_GLOBAL__I_Flopper_cpp	
+# Flymbee.cpp
+partly	644	CFlymbee::AdvanceApproachMode	AdvanceApproachMode__8CFlymbeeFf	it circles when Vexx looks at it, at most about twice; the port decides by chance only, and lacks the animations
+ported	348	CFlymbee::AdvanceAttackMode	AdvanceAttackMode__8CFlymbeeFf	src/creatures/creature.cpp
+partly	560	CFlymbee::AdvanceFlankMode	AdvanceFlankMode__8CFlymbeeFf	it circles when Vexx looks at it, at most about twice; the port decides by chance only, and lacks the animations
+partly	492	CFlymbee::AdvanceEvadeMode	AdvanceEvadeMode__8CFlymbeeFf	it flies back and 3.25 up when he strikes; in the port it does not see his blows
+unneeded	164	CFlink::DetectAndTargetPlayer	DetectAndTargetPlayer__6CFlinkFv	no level has a Flink (PORTING-PROGRESS.md, section 3)
+unneeded	372	CFlink::EnterAttackMode	EnterAttackMode__6CFlinkFv	no level has a Flink (PORTING-PROGRESS.md, section 3)
+unneeded	1144	CFlink::AdvanceAttackMode	AdvanceAttackMode__6CFlinkFf	no level has a Flink (PORTING-PROGRESS.md, section 3)
+generated	92	__sinit_Flymbee_cpp	__sinit_Flymbee_cpp	
+ported	72	CFlymbee::Make	Make__8CFlymbeeFPCcPCcPCc	src/creatures/creature.cpp
+small	8	CFlymbee::MovesTowardsTargetDuringAttack	MovesTowardsTargetDuringAttack__8CFlymbeeCFv	
+unneeded	72	CFlink::Make	Make__6CFlinkFPCcPCcPCc	no level has a Flink (PORTING-PROGRESS.md, section 3)
+missing	64	CFlymbee::ChooseApproachAnimationOverlay	ChooseApproachAnimationOverlay__8CFlymbeeFv	other animations for flying forwards, sideways and back
+missing	64	CFlymbee::ChooseFlankAnimationOverlay	ChooseFlankAnimationOverlay__8CFlymbeeFv	other animations for flying forwards, sideways and back
+small	12	CFlymbee::ModeTable	ModeTable__8CFlymbeeCFv	
+small	12	CFlymbee::ModeHierarchy	ModeHierarchy__8CFlymbeeCFv	
+ported	88	CFlymbee::CFlymbee	__ct__8CFlymbeeFPCcPCcPCc	src/creatures/creature.cpp
+generated	48	CFlymbee::~CFlymbee	__dt__8CFlymbeeFv	
+ported	52	CFlymbee::Setup	Setup__8CFlymbeeFv	src/creatures/creature.cpp
+ported	116	CFlymbee::Update	Update__8CFlymbeeFf	src/creatures/creature.cpp
+ported	104	CFlymbee::ParseProperty	ParseProperty__8CFlymbeeFR15CTextFileParser	src/creatures/creature_settings.cpp
+small	8	CFlymbee::EnterFlankOrNextBestMode	EnterFlankOrNextBestMode__8CFlymbeeFv	
+ported	72	CFlymbee::EnterApproachOrNextBestMode	EnterApproachOrNextBestMode__8CFlymbeeFv	src/creatures/creature.cpp
+small	4	CFlymbee::EnterModeAfterCollisionWithPlayer	EnterModeAfterCollisionWithPlayer__8CFlymbeeFR6CActor	
+ported	72	CFlymbee::SetMode	SetMode__8CFlymbeeFi	src/creatures/creature.cpp
+partly	72	CFlymbee::EnterApproachMode	EnterApproachMode__8CFlymbeeFv	it circles when Vexx looks at it, at most about twice; the port decides by chance only, and lacks the animations
+missing	48	CFlymbee::ExitApproachMode	CFlymbee::ExitApproachMode	other animations for flying forwards, sideways and back
+missing	52	CFlymbee::ExitFlankMode	ExitFlankMode__8CFlymbeeFv	other animations for flying forwards, sideways and back
+missing	40	CFlymbee::ExitEvadeMode	ExitEvadeMode__8CFlymbeeFv	other animations for flying forwards, sideways and back
+small	12	CFlink::ModeTable	ModeTable__6CFlinkCFv	
+small	12	CFlink::ModeHierarchy	ModeHierarchy__6CFlinkCFv	
+unneeded	116	CFlink::CFlink	__ct__6CFlinkFPCcPCcPCc	no level has a Flink (PORTING-PROGRESS.md, section 3)
+generated	48	CFlink::~CFlink	__dt__6CFlinkFv	
+unneeded	52	CFlink::Setup	Setup__6CFlinkFv	no level has a Flink (PORTING-PROGRESS.md, section 3)
+unneeded	156	CFlink::Update	Update__6CFlinkFf	no level has a Flink (PORTING-PROGRESS.md, section 3)
+unneeded	104	CFlink::ParseProperty	ParseProperty__6CFlinkFR15CTextFileParser	no level has a Flink (PORTING-PROGRESS.md, section 3)
+unneeded	64	CFlink::ChooseApproachAnimationOverlay	ChooseApproachAnimationOverlay__6CFlinkFv	no level has a Flink (PORTING-PROGRESS.md, section 3)
+unneeded	52	CFlink::HandleMessage	HandleMessage__6CFlinkFP6CActoriPCvPCv	no level has a Flink (PORTING-PROGRESS.md, section 3)
+unneeded	72	CFlink::DetectPlayer	DetectPlayer__6CFlinkFv	no level has a Flink (PORTING-PROGRESS.md, section 3)
+unneeded	68	CFlink::MovingSpeed	MovingSpeed__6CFlinkCFv	no level has a Flink (PORTING-PROGRESS.md, section 3)
+unneeded	192	CFlink::ReleasePlayer	ReleasePlayer__6CFlinkFv	no level has a Flink (PORTING-PROGRESS.md, section 3)
+generated	44	_GLOBAL__I_Flymbee_cpp	_GLOBAL__I_Flymbee_cpp	
+# GeneralAi.cpp
+ported	392	CAngleBetween::ComputeAngleBetween	ComputeAngleBetween__13CAngleBetweenCFv	src/creatures/creature.cpp (AngleTo)
+replaced	76	CGeneralAi::CTarget::CTarget	__ct__Q210CGeneralAi7CTargetFv	Creature::m_aim, one place for walking and turning
+replaced	100	CGeneralAi::CTarget::Position	Position__Q210CGeneralAi7CTargetCFv	Creature::m_aim, one place for walking and turning
+replaced	88	CGeneralAi::CTarget::operator()	CGeneralAi::CTarget::operator()	Creature::m_aim, one place for walking and turning
+replaced	56	CGeneralAi::CTarget::Set	Set__Q210CGeneralAi7CTargetFP6CActor	Creature::m_aim, one place for walking and turning
+replaced	92	CGeneralAi::CTarget::Set	Set__Q210CGeneralAi7CTargetFRC7vector3	Creature::m_aim, one place for walking and turning
+# GooBeast.cpp
+missing	2440	CBaseGooBeast::HeadTrackCallBack	HeadTrackCallBack__13CBaseGooBeastFPC7matrix4PC7matrix4RC7vector3iPv	its head turns to Vexx
+missing	392	CGooBeast::HandleAttackFromPlayer	CGooBeast::HandleAttackFromPlayer	when it dies two small ones come out (at most 4 at a time)
+missing	316	CMiniGooBeast::Update	Update__13CMiniGooBeastFf	the small ones: they grow into a Goo Beast after a while, and die when Vexx touches them
+small	12	CBaseGooBeast::ModeTable	ModeTable__13CBaseGooBeastCFv	
+small	12	CBaseGooBeast::ModeHierarchy	ModeHierarchy__13CBaseGooBeastCFv	
+generated	48	CBaseGooBeast::~CBaseGooBeast	__dt__13CBaseGooBeastFv	
+ported	148	CBaseGooBeast::Setup	Setup__13CBaseGooBeastFv	src/creatures/creature_brutes.cpp
+ported	168	CBaseGooBeast::Update	Update__13CBaseGooBeastFf	src/creatures/creature_brutes.cpp
+missing	96	CBaseGooBeast::HandleAllResourcesLoaded	HandleAllResourcesLoaded__13CBaseGooBeastFP9CGeometry	its head turns to Vexx
+ported	68	CBaseGooBeast::AdvanceDieMode	AdvanceDieMode__13CBaseGooBeastFf	src/creatures/creature_brutes.cpp
+small	12	CGooBeast::ModeTable	ModeTable__9CGooBeastCFv	
+small	12	CGooBeast::ModeHierarchy	ModeHierarchy__9CGooBeastCFv	
+generated	48	CGooBeast::~CGooBeast	__dt__9CGooBeastFv	
+ported	228	CGooBeast::Make	Make__9CGooBeastFPCcPCcPCc	src/creatures/creature_brutes.cpp
+ported	180	CGooBeast::Update	Update__9CGooBeastFf	src/creatures/creature_brutes.cpp
+missing	84	CGooBeast::CopyStateFrom	CGooBeast::CopyStateFrom	when it dies two small ones come out (at most 4 at a time)
+small	12	CMiniGooBeast::ModeTable	ModeTable__13CMiniGooBeastCFv	
+small	12	CMiniGooBeast::ModeHierarchy	ModeHierarchy__13CMiniGooBeastCFv	
+generated	48	CMiniGooBeast::~CMiniGooBeast	__dt__13CMiniGooBeastFv	
+missing	232	CMiniGooBeast::Make	Make__13CMiniGooBeastFPCcPCcPCc	the small ones: they grow into a Goo Beast after a while, and die when Vexx touches them
+missing	160	CMiniGooBeast::Setup	Setup__13CMiniGooBeastFv	the small ones: they grow into a Goo Beast after a while, and die when Vexx touches them
+missing	104	CMiniGooBeast::ParseProperty	ParseProperty__13CMiniGooBeastFR15CTextFileParser	the small ones: they grow into a Goo Beast after a while, and die when Vexx touches them
+missing	140	CMiniGooBeast::HandleCollisionWithPlayer	HandleCollisionWithPlayer__13CMiniGooBeastFR6CActorRC10CCollision	the small ones: they grow into a Goo Beast after a while, and die when Vexx touches them
+missing	184	CMiniGooBeast::HandleSpawnedActor	CMiniGooBeast::HandleSpawnedActor	the small ones: they grow into a Goo Beast after a while, and die when Vexx touches them
+missing	68	CMiniGooBeast::EnterDieMode	CMiniGooBeast::EnterDieMode	the small ones: they grow into a Goo Beast after a while, and die when Vexx touches them
+# HobbleTrod.cpp
+partly	1044	CHobbleTrod::Update	Update__11CHobbleTrodFf	the side branches of its lightning; its reach does not follow its size
+ported	176	CHobbleTrod::CheckForBackToCliff	CheckForBackToCliff__11CHobbleTrodCFv	src/creatures/creature_holders.cpp
+ported	356	CHobbleTrod::AdvanceIdleMode	AdvanceIdleMode__11CHobbleTrodFf	src/creatures/creature_holders.cpp
+ported	780	CHobbleTrod::AdvanceEvadeMode	AdvanceEvadeMode__11CHobbleTrodFf	src/creatures/creature_holders.cpp
+ported	332	CHobbleTrod::AdvanceApproachMode	AdvanceApproachMode__11CHobbleTrodFf	src/creatures/creature_holders.cpp
+generated	128	__sinit_HobbleTrod_cpp	__sinit_HobbleTrod_cpp	
+small	12	CHobbleTrod::ModeTable	ModeTable__11CHobbleTrodCFv	
+generated	80	CHobbleTrod::~CHobbleTrod	__dt__11CHobbleTrodFv	
+ported	104	CHobbleTrod::ParseProperty	ParseProperty__11CHobbleTrodFR15CTextFileParser	src/creatures/creature_settings.cpp
+ported	128	CHobbleTrod::Make	Make__11CHobbleTrodFPCcPCcPCc	src/creatures/creature_holders.cpp
+small	4	CHobbleTrod::DetectAndTargetPlayer	DetectAndTargetPlayer__11CHobbleTrodFv	
+ported	272	CHobbleTrod::HandleMessage	HandleMessage__11CHobbleTrodFP6CActoriPCvPCv	src/creatures/creature_holders.cpp
+ported	232	CHobbleTrod::BreakHoldOnPlayer	BreakHoldOnPlayer__11CHobbleTrodFv	src/creatures/creature_holders.cpp
+ported	100	CHobbleTrod::HandleDeath	HandleDeath__11CHobbleTrodFv	src/creatures/creature_holders.cpp
+small	32	CHobbleTrod::EnterIdleMode	EnterIdleMode__11CHobbleTrodFv	
+small	4	CHobbleTrod::EnterEvadeMode	EnterEvadeMode__11CHobbleTrodFv	
+ported	72	CHobbleTrod::EnterApproachMode	CHobbleTrod::EnterApproachMode	src/creatures/creature_holders.cpp
+ported	156	CHobbleTrod::ExitStunFarMode	ExitStunFarMode__11CHobbleTrodFv	src/creatures/creature_holders.cpp
+generated	44	_GLOBAL__I_HobbleTrod_cpp	_GLOBAL__I_HobbleTrod_cpp	
+# Interest.cpp
+small	20	CInterest::CInterest	__ct__9CInterestFv	
+ported	80	CInterest::ParseProperty	ParseProperty__9CInterestFR15CTextFileParser	src/game/level_effects.cpp (inte)
+small	28	CInterest::IsEmpty	IsEmpty__9CInterestCFv	
+ported	56	CInterest::IsProperty	IsProperty__9CInterestFRC15CTextFileParser	src/game/level_effects.cpp (inte)
+# InterestManager.cpp
+ported	224	CInterestManager::Initialize	Initialize__16CInterestManagerFP6CActori7vector2i	src/player/vexx_posture.cpp
+ported	480	CInterestManager::Update	Update__16CInterestManagerFf	src/player/vexx_posture.cpp
+ported	304	CInterestManager::ProcessMasterList	ProcessMasterList__16CInterestManagerFv	src/player/vexx_posture.cpp
+ported	496	CInterestManager::EvaluateInterestLevel	EvaluateInterestLevel__16CInterestManagerFP6CActorf	src/player/vexx_posture.cpp
+ported	140	CInterestManager::CInterestManager	__ct__16CInterestManagerFv	src/player/vexx_posture.cpp
+generated	96	CInterestManager::~CInterestManager	__dt__16CInterestManagerFv	
+# JinxedNavLink.cpp
+small	8	CGameNavLink::LastType	LastType__12CGameNavLinkCFv	
+small	28	CGameNavLink::IsTwoWay	IsTwoWay__12CGameNavLinkCFv	
+# Krunk.cpp
+ported	236	CKrunk::Update	Update__6CKrunkFf	src/creatures/creature_brutes.cpp
+ported	536	CKrunk::HandleCollisionWithPlayer	HandleCollisionWithPlayer__6CKrunkFR6CActorRC10CCollision	src/creatures/creature_brutes.cpp
+ported	552	CKrunk::AdvanceApproachMode	AdvanceApproachMode__6CKrunkFf	src/creatures/creature_brutes.cpp
+ported	424	CKrunk::EnterAttackMode	EnterAttackMode__6CKrunkFv	src/creatures/creature_brutes.cpp
+ported	472	CKrunk::AdvanceAttackMode	AdvanceAttackMode__6CKrunkFf	src/creatures/creature_brutes.cpp
+generated	40	__sinit_Krunk_cpp	__sinit_Krunk_cpp	
+small	12	CKrunk::ModeTable	ModeTable__6CKrunkCFv	
+small	12	CKrunk::ModeHierarchy	ModeHierarchy__6CKrunkCFv	
+generated	48	CKrunk::~CKrunk	__dt__6CKrunkFv	
+ported	92	CKrunk::Make	Make__6CKrunkFPCcPCcPCc	src/creatures/creature_brutes.cpp
+ported	64	CKrunk::Setup	Setup__6CKrunkFv	src/creatures/creature_brutes.cpp
+ported	104	CKrunk::ParseProperty	ParseProperty__6CKrunkFR15CTextFileParser	src/creatures/creature_settings.cpp
+ported	60	CKrunk::DetectAndTargetPlayer	DetectAndTargetPlayer__6CKrunkFv	src/creatures/creature_brutes.cpp
+ported	160	CKrunk::EnterAlertOrNextBestMode	EnterAlertOrNextBestMode__6CKrunkFv	src/creatures/creature_brutes.cpp
+ported	148	CKrunk::EnterApproachOrNextBestMode	EnterApproachOrNextBestMode__6CKrunkFv	src/creatures/creature_brutes.cpp
+ported	56	CKrunk::EnterRecoverOrNextBestMode	EnterRecoverOrNextBestMode__6CKrunkFv	src/creatures/creature_brutes.cpp
+ported	56	CKrunk::EnterAlertMode	EnterAlertMode__6CKrunkFv	src/creatures/creature_brutes.cpp
+ported	108	CKrunk::AdvanceAlertMode	AdvanceAlertMode__6CKrunkFf	src/creatures/creature_brutes.cpp
+ported	56	CKrunk::ExitAlertMode	ExitAlertMode__6CKrunkFv	src/creatures/creature_brutes.cpp
+small	4	CKrunk::ExitAttackMode	ExitAttackMode__6CKrunkFv	
+ported	200	CKrunk::AdvanceRecoverMode	AdvanceRecoverMode__6CKrunkFf	src/creatures/creature_brutes.cpp
+generated	44	_GLOBAL__I_Krunk_cpp	_GLOBAL__I_Krunk_cpp	
+# Moddax.cpp
+ported	256	CModdax::AdvanceAttackMode	AdvanceAttackMode__7CModdaxFf	src/creatures/creature_brutes.cpp
+small	12	CModdax::ModeTable	ModeTable__7CModdaxCFv	
+small	12	CModdax::ModeHierarchy	ModeHierarchy__7CModdaxCFv	
+generated	48	CModdax::~CModdax	__dt__7CModdaxFv	
+ported	116	CModdax::Update	Update__7CModdaxFf	src/creatures/creature_brutes.cpp
+ported	104	CModdax::ParseProperty	ParseProperty__7CModdaxFR15CTextFileParser	src/creatures/creature_settings.cpp
+small	4	CModdax::EnterModeAfterCollisionWithPlayer	EnterModeAfterCollisionWithPlayer__7CModdaxFR6CActor	
+small	8	CModdax::MovesTowardsTargetDuringAttack	MovesTowardsTargetDuringAttack__7CModdaxCFv	
+ported	92	CModdax::Make	Make__7CModdaxFPCcPCcPCc	src/creatures/creature_brutes.cpp
+# nav_data_traversal.cpp
+generated	40	x_std::vector<16CRechargingCause,Q25x_std29allocator<16CRechargingCause>>::vector	__ct__Q25x_std66vector<16CRechargingCause,Q25x_std29allocator<16CRechargingCause>>FRCQ25x_std29allocator<16CRechargingCause>	
+generated	120	x_std::vector<16CRechargingCause,Q25x_std29allocator<16CRechargingCause>>::push_back	push_back__Q25x_std66vector<16CRechargingCause,Q25x_std29allocator<16CRechargingCause>>FRC16CRechargingCause	
+generated	40	x_std::vector<P5CLink,Q25x_std18allocator<P5CLink>>::vector	__ct__Q25x_std44vector<P5CLink,Q25x_std18allocator<P5CLink>>FRCQ25x_std18allocator<P5CLink>	
+generated	80	x_std::vector<P5CLink,Q25x_std18allocator<P5CLink>>::insert	insert__Q25x_std44vector<P5CLink,Q25x_std18allocator<P5CLink>>FPP5CLinkRCP5CLink	
+generated	112	x_std::vector<P5CLink,Q25x_std18allocator<P5CLink>>::push_back	push_back__Q25x_std44vector<P5CLink,Q25x_std18allocator<P5CLink>>FRCP5CLink	
+generated	116	CSimpleLinkCause::~CSimpleLinkCause	__dt__16CSimpleLinkCauseFv	
+small	8	CSimpleLinkCause::ConditionIsTrue	ConditionIsTrue__16CSimpleLinkCauseCFPC6CActorPC6CActorPCv	
+generated	156	x_std::vector<16CRechargingCause,Q25x_std29allocator<16CRechargingCause>>::erase	erase__Q25x_std66vector<16CRechargingCause,Q25x_std29allocator<16CRechargingCause>>FP16CRechargingCause	
+generated	156	x_std::vector<P16CLinkConditional,Q25x_std30allocator<P16CLinkConditional>>::~vector	__dt__Q25x_std68vector<P16CLinkConditional,Q25x_std30allocator<P16CLinkConditional>>Fv	
+generated	292	x_std::vector<P16CLinkConditional,Q25x_std30allocator<P16CLinkConditional>>::reserve	reserve__Q25x_std68vector<P16CLinkConditional,Q25x_std30allocator<P16CLinkConditional>>FUi	
+generated	40	x_std::vector<P16CLinkConditional,Q25x_std30allocator<P16CLinkConditional>>::vector	__ct__Q25x_std68vector<P16CLinkConditional,Q25x_std30allocator<P16CLinkConditional>>FRCQ25x_std30allocator<P16CLinkConditional>	
+generated	16	x_std::vector<P16CLinkConditional,Q25x_std30allocator<P16CLinkConditional>>::pop_back	pop_back__Q25x_std68vector<P16CLinkConditional,Q25x_std30allocator<P16CLinkConditional>>Fv	
+generated	112	x_std::vector<P16CLinkConditional,Q25x_std30allocator<P16CLinkConditional>>::push_back	push_back__Q25x_std68vector<P16CLinkConditional,Q25x_std30allocator<P16CLinkConditional>>FRCP16CLinkConditional	
+generated	156	x_std::vector<P10CLinkEvent,Q25x_std24allocator<P10CLinkEvent>>::~vector	__dt__Q25x_std56vector<P10CLinkEvent,Q25x_std24allocator<P10CLinkEvent>>Fv	
+generated	156	x_std::vector<P15CLinkEventState,Q25x_std29allocator<P15CLinkEventState>>::~vector	__dt__Q25x_std66vector<P15CLinkEventState,Q25x_std29allocator<P15CLinkEventState>>Fv	
+generated	292	x_std::vector<P15CLinkEventState,Q25x_std29allocator<P15CLinkEventState>>::reserve	reserve__Q25x_std66vector<P15CLinkEventState,Q25x_std29allocator<P15CLinkEventState>>FUi	
+generated	40	x_std::vector<P15CLinkEventState,Q25x_std29allocator<P15CLinkEventState>>::vector	__ct__Q25x_std66vector<P15CLinkEventState,Q25x_std29allocator<P15CLinkEventState>>FRCQ25x_std29allocator<P15CLinkEventState>	
+generated	112	x_std::vector<P15CLinkEventState,Q25x_std29allocator<P15CLinkEventState>>::push_back	push_back__Q25x_std66vector<P15CLinkEventState,Q25x_std29allocator<P15CLinkEventState>>FRCP15CLinkEventState	
+generated	148	x_std::vector<P10CLinkEvent,Q25x_std24allocator<P10CLinkEvent>>::erase	erase__Q25x_std56vector<P10CLinkEvent,Q25x_std24allocator<P10CLinkEvent>>FPP10CLinkEvent	
+generated	40	x_std::vector<P10CLinkEvent,Q25x_std24allocator<P10CLinkEvent>>::vector	__ct__Q25x_std56vector<P10CLinkEvent,Q25x_std24allocator<P10CLinkEvent>>FRCQ25x_std24allocator<P10CLinkEvent>	
+generated	16	x_std::vector<P10CLinkEvent,Q25x_std24allocator<P10CLinkEvent>>::pop_back	pop_back__Q25x_std56vector<P10CLinkEvent,Q25x_std24allocator<P10CLinkEvent>>Fv	
+generated	148	x_std::vector<P15CLinkEventState,Q25x_std29allocator<P15CLinkEventState>>::erase	erase__Q25x_std66vector<P15CLinkEventState,Q25x_std29allocator<P15CLinkEventState>>FPP15CLinkEventState	
+generated	16	x_std::vector<P15CLinkEventState,Q25x_std29allocator<P15CLinkEventState>>::pop_back	pop_back__Q25x_std66vector<P15CLinkEventState,Q25x_std29allocator<P15CLinkEventState>>Fv	
+generated	112	x_std::vector<P10CLinkEvent,Q25x_std24allocator<P10CLinkEvent>>::push_back	push_back__Q25x_std56vector<P10CLinkEvent,Q25x_std24allocator<P10CLinkEvent>>FRCP10CLinkEvent	
+# NavData.cpp
+partly	716	CNavData::DoAStarPathfind	DoAStarPathfind__8CNavDataFiP6CActor	shortest way is there; missing: dearer links and links that are closed. Only Rex and the ring game ask
+partly	260	CNavData::GoalDistEstimate	GoalDistEstimate__8CNavDataFP8CNavNode	shortest way is there; missing: dearer links and links that are closed. Only Rex and the ring game ask
+missing	320	CNavData::CanPathfindThruLink	CanPathfindThruLink__8CNavDataFiii	links that something blocks, one-way links and links that need a jump; the port takes all as open
+replaced	196	CNavData::FillPathfindList	FillPathfindList__8CNavDataFPii	src/files/way_points.cpp (FindWay)
+ported	528	CNavData::CreateByParsing	CreateByParsing__8CNavDataFR15CTextFileParser	src/files/way_points.cpp
+missing	272	CNavData::TestLinkObstruction	TestLinkObstruction__8CNavDataCFP8CNavLinkP6CLevel	links that something blocks, one-way links and links that need a jump; the port takes all as open
+missing	480	CNavData::SetupNegotiatedLink	SetupNegotiatedLink__8CNavDataCFP8CNavLinkP6CLevel	links that something blocks, one-way links and links that need a jump; the port takes all as open
+generated	48	__sinit_NavData_cpp	__sinit_NavData_cpp	
+ported	108	CNavData::CNavData	__ct__8CNavDataFv	src/files/way_points.cpp
+generated	132	CNavData::~CNavData	__dt__8CNavDataFv	
+ported	76	CNavData::Init	Init__8CNavDataFv	src/files/way_points.cpp
+ported	188	CNavData::Setup	Setup__8CNavDataFP6CLevel	src/files/way_points.cpp
+missing	208	CNavData::Update	Update__8CNavDataFfP6CLevel	links that something blocks, one-way links and links that need a jump; the port takes all as open
+replaced	204	CNavData::ClearNodesAndLinks	ClearNodesAndLinks__8CNavDataFv	src/files/way_points.cpp (FindWay)
+replaced	36	CNavData::ClearGoalNodes	ClearGoalNodes__8CNavDataFv	src/files/way_points.cpp (FindWay)
+small	20	CNavData::GetNodeCount	GetNodeCount__8CNavDataCFv	
+small	24	CNavData::GetLinkCount	GetLinkCount__8CNavDataCFv	
+small	16	CNavData::GetNode	CNavData::GetNode	
+small	16	CNavData::GetLink	CNavData::GetLink	
+replaced	80	CNavData::AddGoalNode	AddGoalNode__8CNavDataFi	src/files/way_points.cpp (FindWay)
+replaced	144	CNavData::ClearPathfindData	ClearPathfindData__8CNavDataFv	src/files/way_points.cpp (FindWay)
+small	12	CNavData::RemoveNodeFromClosed	CNavData::RemoveNodeFromClosed	
+replaced	136	CNavData::PopNodeFromOpen	PopNodeFromOpen__8CNavDataFv	src/files/way_points.cpp (FindWay)
+small	12	CNavData::PushNodeOnClosed	PushNodeOnClosed__8CNavDataFP8CNavNode	
+small	12	CNavData::RemoveNodeFromClosed	RemoveNodeFromClosed__8CNavDataFP8CNavNode	
+replaced	84	CNavData::AnyNodesInOpen	AnyNodesInOpen__8CNavDataFv	src/files/way_points.cpp (FindWay)
+partly	204	CNavData::GetClosestNode	GetClosestNode__8CNavDataCFRC7vector3	the port measures flat; the original also counts the height
+ported	208	CNavData::GetClosest2DNode	GetClosest2DNode__8CNavDataCFRC7vector3	src/files/way_points.cpp
+generated	44	_GLOBAL__I_NavData_cpp	_GLOBAL__I_NavData_cpp	
+# NavLink.cpp
+ported	364	CNavLink::CreateByParsing	CreateByParsing__8CNavLinkFR15CTextFileParser	src/files/way_points.cpp
+small	8	CNavLink::IsTwoWay	IsTwoWay__8CNavLinkCFv	
+small	8	CNavLink::IsNavigable	IsNavigable__8CNavLinkCFv	
+small	8	CNavLink::IsObstructedType	IsObstructedType__8CNavLinkCFv	
+small	8	CNavLink::IsNegotiated	IsNegotiated__8CNavLinkCFv	
+small	8	CNavLink::LastType	LastType__8CNavLinkCFv	
+ported	72	CNavLink::__ct	CNavLink::__ct	src/files/way_points.cpp
+generated	84	CNavLink::~CNavLink	__dt__8CNavLinkFv	
+ported	64	CNavLink::Initialize	CNavLink::Initialize	src/files/way_points.cpp
+small	8	CNavLink::SetType	CNavLink::SetType	
+small	12	CNavLink::SetNodes	CNavLink::SetNodes	
+partly	80	CNavLink::ParseProperty	ParseProperty__8CNavLinkFR15CTextFileParser	the type of a link is not read
+# NavNode.cpp
+ported	536	CNavNode::CreateByParsing	CreateByParsing__8CNavNodeFR15CTextFileParser	src/files/way_points.cpp
+ported	60	CNavNode::CNavNode	__ct__8CNavNodeFv	src/files/way_points.cpp
+generated	52	CNavNode::~CNavNode	__dt__8CNavNodeFv	
+ported	116	CNavNode::Init	Init__8CNavNodeFv	src/files/way_points.cpp
+small	16	CNavNode::SetPosition	SetPosition__8CNavNodeFfff	
+small	8	CNavNode::Position	CNavNode::Position	
+replaced	64	CNavNode::ClearPathfindData	ClearPathfindData__8CNavNodeFv	src/files/way_points.cpp (FindWay)
+small	8	CNavNode::SetGoal	CNavNode::SetGoal	
+small	8	CNavNode::IsGoal	CNavNode::IsGoal	
+small	16	CNavNode::GetConnection	CNavNode::GetConnection	
+ported	168	CNavNode::ParseProperty	ParseProperty__8CNavNodeFR15CTextFileParser	src/files/way_points.cpp
+# Podling.cpp
+ported	268	CPodling::TargetIsWithinAttackRange	TargetIsWithinAttackRange__8CPodlingCFf	src/creatures/creature.cpp
+ported	244	CPodling::AdvanceApproachMode	AdvanceApproachMode__8CPodlingFf	src/creatures/creature.cpp
+ported	176	CPodling::EnterRecoverOrNextBestMode	EnterRecoverOrNextBestMode__8CPodlingFv	src/creatures/creature.cpp
+generated	40	__sinit_Podling_cpp	__sinit_Podling_cpp	
+ported	72	CPodling::Make	Make__8CPodlingFPCcPCcPCc	src/creatures/creature.cpp
+small	12	CPodling::ModeTable	ModeTable__8CPodlingCFv	
+small	12	CPodling::ModeHierarchy	ModeHierarchy__8CPodlingCFv	
+small	32	CPodling::EnterStunRecover	EnterStunRecover__8CPodlingFR6CActor	
+small	32	CPodling::AdvanceStunRecover	AdvanceStunRecover__8CPodlingFR6CActorf	
+small	32	CPodling::ExitStunRecover	ExitStunRecover__8CPodlingFR6CActor	
+ported	60	CPodling::CPodling	__ct__8CPodlingFPCcPCcPCc	src/creatures/creature.cpp
+generated	48	CPodling::~CPodling	__dt__8CPodlingFv	
+missing	64	CPodling::ChooseFlankAnimationOverlay	ChooseFlankAnimationOverlay__8CPodlingFv	other animations for going sideways and back
+missing	64	CPodling::ChooseEvadeAnimationOverlay	ChooseEvadeAnimationOverlay__8CPodlingFv	other animations for going sideways and back
+ported	236	CPodling::Update	Update__8CPodlingFf	src/creatures/creature.cpp
+ported	104	CPodling::ParseProperty	ParseProperty__8CPodlingFR15CTextFileParser	src/creatures/creature_settings.cpp
+ported	144	CPodling::EnterModeAfterCollisionWithPlayer	EnterModeAfterCollisionWithPlayer__8CPodlingFR6CActor	src/creatures/creature.cpp
+small	8	CPodling::BounceAndDamagePlayerOnCollision	BounceAndDamagePlayerOnCollision__8CPodlingCFv	
+small	4	CPodling::EnterStunRecoverMode	EnterStunRecoverMode__8CPodlingFv	
+ported	68	CPodling::AdvanceStunRecoverMode	AdvanceStunRecoverMode__8CPodlingFf	src/creatures/creature.cpp
+small	4	CPodling::ExitStunRecoverMode	ExitStunRecoverMode__8CPodlingFv	
+generated	44	_GLOBAL__I_Podling_cpp	_GLOBAL__I_Podling_cpp	
+# Puggle.cpp
+ported	544	CPuggle::AdvanceAttackMode	AdvanceAttackMode__7CPuggleFf	src/creatures/creature.cpp
+ported	236	CPuggle::EnterChargeMode	EnterChargeMode__7CPuggleFv	src/creatures/creature.cpp
+ported	576	CPuggle::AdvanceChargeMode	AdvanceChargeMode__7CPuggleFf	src/creatures/creature.cpp
+ported	452	CPuggle::AdvanceMissedMode	AdvanceMissedMode__7CPuggleFf	src/creatures/creature.cpp
+small	12	CPuggle::ModeTable	ModeTable__7CPuggleCFv	
+small	12	CPuggle::ModeHierarchy	ModeHierarchy__7CPuggleCFv	
+small	32	CPuggle::EnterMissed	EnterMissed__7CPuggleFR6CActor	
+small	32	CPuggle::AdvanceMissed	AdvanceMissed__7CPuggleFR6CActorf	
+small	4	CPuggle::ExitMissed	ExitMissed__7CPuggleFR6CActor	
+small	32	CPuggle::EnterCharge	EnterCharge__7CPuggleFR6CActor	
+small	32	CPuggle::AdvanceCharge	AdvanceCharge__7CPuggleFR6CActorf	
+small	4	CPuggle::ExitCharge	ExitCharge__7CPuggleFR6CActor	
+generated	48	CPuggle::~CPuggle	__dt__7CPuggleFv	
+ported	116	CPuggle::Update	Update__7CPuggleFf	src/creatures/creature.cpp
+ported	104	CPuggle::ParseProperty	ParseProperty__7CPuggleFR15CTextFileParser	src/creatures/creature_settings.cpp
+ported	68	CPuggle::BounceAndDamagePlayerOnCollision	BounceAndDamagePlayerOnCollision__7CPuggleCFv	src/creatures/creature.cpp
+ported	92	CPuggle::Make	Make__7CPuggleFPCcPCcPCc	src/creatures/creature.cpp
+ported	72	CPuggle::EnterMissedMode	EnterMissedMode__7CPuggleFv	src/creatures/creature.cpp
+# RecentVictims.cpp
+generated	84	CRecentVictims::~CRecentVictims	__dt__14CRecentVictimsFv	
+# ShadowCreep.cpp
+ported	356	CBaseShadowWraith::HandleCollisionToActor	HandleCollisionToActor__17CBaseShadowWraithFR6CActorR10CCollisionR18CCollisionResponse	src/creatures/creature_kinds.cpp
+ported	548	CBaseShadowWraith::AttemptToAttackActor	AttemptToAttackActor__17CBaseShadowWraithFP6CActor	src/creatures/creature_kinds.cpp
+ported	464	CBaseShadowWraith::EnterAttackMode	EnterAttackMode__17CBaseShadowWraithFv	src/creatures/creature_kinds.cpp
+partly	372	CBaseShadowWraith::AdvanceAttackMode	AdvanceAttackMode__17CBaseShadowWraithFf	its body does not tilt along the way of its leap
+ported	228	CShadowWraith::Update	Update__13CShadowWraithFf	src/creatures/creature_kinds.cpp
+ported	288	CShadowWraith::AdvanceApproachMode	AdvanceApproachMode__13CShadowWraithFf	src/creatures/creature_kinds.cpp
+ported	284	CShadowCreep::DoRecover	DoRecover__12CShadowCreepFv	src/creatures/creature_kinds.cpp
+ported	280	CShadowCreep::AdvanceIdleMode	AdvanceIdleMode__12CShadowCreepFf	src/creatures/creature_kinds.cpp
+ported	212	CShadowCreep::EnterApproachOrNextBestMode	EnterApproachOrNextBestMode__12CShadowCreepFv	src/creatures/creature_kinds.cpp
+ported	252	CShadowCreep::AdvanceHideMode	AdvanceHideMode__12CShadowCreepFf	src/creatures/creature_kinds.cpp
+ported	540	CShadowCreep::AdvanceApproachMode	AdvanceApproachMode__12CShadowCreepFf	src/creatures/creature_kinds.cpp
+ported	320	CShadowCreep::PlayerHasBackTurned	PlayerHasBackTurned__12CShadowCreepCFv	src/creatures/creature_kinds.cpp
+generated	80	__sinit_ShadowCreep_cpp	__sinit_ShadowCreep_cpp	
+small	12	CBaseShadowWraith::ModeTable	ModeTable__17CBaseShadowWraithCFv	
+small	12	CBaseShadowWraith::ModeHierarchy	ModeHierarchy__17CBaseShadowWraithCFv	
+ported	132	CBaseShadowWraith::CBaseShadowWraith	__ct__17CBaseShadowWraithFPCcPCcPCc	src/creatures/creature_kinds.cpp
+generated	48	CBaseShadowWraith::~CBaseShadowWraith	__dt__17CBaseShadowWraithFv	
+ported	132	CBaseShadowWraith::Update	Update__17CBaseShadowWraithFf	src/creatures/creature_kinds.cpp
+ported	104	CBaseShadowWraith::ParseProperty	ParseProperty__17CBaseShadowWraithFR15CTextFileParser	src/creatures/creature_settings.cpp
+ported	144	CBaseShadowWraith::HandleCollisionWithPlayer	HandleCollisionWithPlayer__17CBaseShadowWraithFR6CActorRC10CCollision	src/creatures/creature_kinds.cpp
+small	4	CBaseShadowWraith::TargetPlayer	TargetPlayer__17CBaseShadowWraithFP6CActor	
+small	8	CBaseShadowWraith::EnterAttackOrNextBestMode	EnterAttackOrNextBestMode__17CBaseShadowWraithFv	
+ported	220	CBaseShadowWraith::ExitAttackMode	ExitAttackMode__17CBaseShadowWraithFv	src/creatures/creature_kinds.cpp
+small	12	CShadowWraith::ModeTable	ModeTable__13CShadowWraithCFv	
+small	12	CShadowWraith::ModeHierarchy	ModeHierarchy__13CShadowWraithCFv	
+generated	48	CShadowWraith::~CShadowWraith	__dt__13CShadowWraithFv	
+ported	176	CShadowWraith::Make	Make__13CShadowWraithFPCcPCcPCc	src/creatures/creature_kinds.cpp
+ported	172	CShadowWraith::HandleSuccessfulAttack	HandleSuccessfulAttack__13CShadowWraithFv	src/creatures/creature_kinds.cpp
+ported	148	CShadowWraith::ParseProperty	ParseProperty__13CShadowWraithFR15CTextFileParser	src/creatures/creature_settings.cpp
+small	4	CShadowWraith::HandleBeingHurt	HandleBeingHurt__13CShadowWraithFv	
+small	32	CShadowWraith::TargetPlayer	TargetPlayer__13CShadowWraithFP6CActor	
+ported	64	CShadowWraith::EnterAttackOrNextBestMode	EnterAttackOrNextBestMode__13CShadowWraithFv	src/creatures/creature_kinds.cpp
+small	12	CShadowCreep::ModeTable	ModeTable__12CShadowCreepCFv	
+small	12	CShadowCreep::ModeHierarchy	ModeHierarchy__12CShadowCreepCFv	
+small	32	CShadowCreep::EnterSink	EnterSink__12CShadowCreepFR6CActor	
+small	32	CShadowCreep::AdvanceSink	AdvanceSink__12CShadowCreepFR6CActorf	
+small	32	CShadowCreep::ExitSink	ExitSink__12CShadowCreepFR6CActor	
+small	32	CShadowCreep::EnterIdleSink	EnterIdleSink__12CShadowCreepFR6CActor	
+small	32	CShadowCreep::AdvanceIdleSink	AdvanceIdleSink__12CShadowCreepFR6CActorf	
+small	32	CShadowCreep::ExitIdleSink	ExitIdleSink__12CShadowCreepFR6CActor	
+small	32	CShadowCreep::EnterHide	EnterHide__12CShadowCreepFR6CActor	
+small	32	CShadowCreep::AdvanceHide	AdvanceHide__12CShadowCreepFR6CActorf	
+small	32	CShadowCreep::ExitHide	ExitHide__12CShadowCreepFR6CActor	
+small	32	CShadowCreep::EnterRise1	EnterRise1__12CShadowCreepFR6CActor	
+small	32	CShadowCreep::AdvanceRise1	AdvanceRise1__12CShadowCreepFR6CActorf	
+small	32	CShadowCreep::ExitRise1	ExitRise1__12CShadowCreepFR6CActor	
+small	32	CShadowCreep::EnterRise2	EnterRise2__12CShadowCreepFR6CActor	
+small	32	CShadowCreep::AdvanceRise2	AdvanceRise2__12CShadowCreepFR6CActorf	
+small	32	CShadowCreep::ExitRise2	ExitRise2__12CShadowCreepFR6CActor	
+generated	48	CShadowCreep::~CShadowCreep	__dt__12CShadowCreepFv	
+ported	180	CShadowCreep::Make	Make__12CShadowCreepFPCcPCcPCc	src/creatures/creature_kinds.cpp
+ported	148	CShadowCreep::ParseProperty	ParseProperty__12CShadowCreepFR15CTextFileParser	src/creatures/creature_settings.cpp
+ported	144	CShadowCreep::Update	Update__12CShadowCreepFf	src/creatures/creature_kinds.cpp
+partly	56	CShadowCreep::TurnTowardsTarget	TurnTowardsTarget__12CShadowCreepFf	after a hit it does not turn to him until it has hidden; in the port it does
+ported	72	CShadowCreep::HandleAttackFromPlayer	HandleAttackFromPlayer__12CShadowCreepFR13CPlayerObjectQ213CPlayerAttack16PlayerAttackTypeRf	src/creatures/creature_kinds.cpp
+small	28	CShadowCreep::TurnOnCollisionWithPlayer	TurnOnCollisionWithPlayer__12CShadowCreepFv	
+small	28	CShadowCreep::TurnOffCollisionWithPlayer	TurnOffCollisionWithPlayer__12CShadowCreepFf	
+ported	68	CShadowCreep::ShouldIgnoreObstacleHandling	ShouldIgnoreObstacleHandling__12CShadowCreepCFv	src/creatures/creature_kinds.cpp
+ported	72	CShadowCreep::EnterSinkMode	EnterSinkMode__12CShadowCreepFv	src/creatures/creature_kinds.cpp
+ported	72	CShadowCreep::AdvanceSinkMode	AdvanceSinkMode__12CShadowCreepFf	src/creatures/creature_kinds.cpp
+small	4	CShadowCreep::ExitSinkMode	ExitSinkMode__12CShadowCreepFv	
+small	4	CShadowCreep::EnterIdleSinkMode	EnterIdleSinkMode__12CShadowCreepFv	
+ported	172	CShadowCreep::AdvanceIdleSinkMode	AdvanceIdleSinkMode__12CShadowCreepFf	src/creatures/creature_kinds.cpp
+small	4	CShadowCreep::ExitIdleSinkMode	ExitIdleSinkMode__12CShadowCreepFv	
+ported	60	CShadowCreep::EnterHideMode	EnterHideMode__12CShadowCreepFv	src/creatures/creature_kinds.cpp
+ported	84	CShadowCreep::ExitHideMode	ExitHideMode__12CShadowCreepFv	src/creatures/creature_kinds.cpp
+ported	84	CShadowCreep::AdvanceRecoverMode	AdvanceRecoverMode__12CShadowCreepFf	src/creatures/creature_kinds.cpp
+ported	180	CShadowCreep::HandleSuccessfulAttack	HandleSuccessfulAttack__12CShadowCreepFv	src/creatures/creature_kinds.cpp
+ported	148	CShadowCreep::ShouldHide	ShouldHide__12CShadowCreepCFv	src/creatures/creature_kinds.cpp
+ported	128	CShadowCreep::ShouldApproachPlayer	ShouldApproachPlayer__12CShadowCreepFv	src/creatures/creature_kinds.cpp
+small	4	CShadowCreep::EnterRise1Mode	EnterRise1Mode__12CShadowCreepFv	
+ported	224	CShadowCreep::AdvanceRise1Mode	AdvanceRise1Mode__12CShadowCreepFf	src/creatures/creature_kinds.cpp
+small	4	CShadowCreep::ExitRise1Mode	ExitRise1Mode__12CShadowCreepFv	
+small	4	CShadowCreep::EnterRise2Mode	EnterRise2Mode__12CShadowCreepFv	
+ported	72	CShadowCreep::AdvanceRise2Mode	AdvanceRise2Mode__12CShadowCreepFf	src/creatures/creature_kinds.cpp
+small	4	CShadowCreep::ExitRise2Mode	ExitRise2Mode__12CShadowCreepFv	
+generated	44	_GLOBAL__I_ShadowCreep_cpp	_GLOBAL__I_ShadowCreep_cpp	
+# ShadowMinion.cpp
+ported	144	CShadowMinion::Begin	Begin__13CShadowMinionFv	src/creatures/creature_kinds.cpp
+ported	220	CShadowMinion::Update	Update__13CShadowMinionFf	src/creatures/creature_kinds.cpp
+ported	628	CShadowMinion::TargetIsWithinAttackRange	TargetIsWithinAttackRange__13CShadowMinionCFf	src/creatures/creature_kinds.cpp
+ported	172	CShadowMinion::DoAttack	DoAttack__13CShadowMinionFv	src/creatures/creature_kinds.cpp
+ported	264	CShadowMinion::EnterEvadeMode	EnterEvadeMode__13CShadowMinionFv	src/creatures/creature_kinds.cpp
+small	12	CShadowMinion::ModeTable	ModeTable__13CShadowMinionCFv	
+small	12	CShadowMinion::ModeHierarchy	ModeHierarchy__13CShadowMinionCFv	
+small	32	CShadowMinion::EnterIdleLook	EnterIdleLook__13CShadowMinionFR6CActor	
+small	32	CShadowMinion::AdvanceIdleLook	AdvanceIdleLook__13CShadowMinionFR6CActorf	
+small	32	CShadowMinion::ExitIdleLook	ExitIdleLook__13CShadowMinionFR6CActor	
+small	32	CShadowMinion::EnterSwingLow	EnterSwingLow__13CShadowMinionFR6CActor	
+small	32	CShadowMinion::AdvanceSwingLow	AdvanceSwingLow__13CShadowMinionFR6CActorf	
+small	32	CShadowMinion::ExitSwingLow	ExitSwingLow__13CShadowMinionFR6CActor	
+small	32	CShadowMinion::EnterSwingHigh	EnterSwingHigh__13CShadowMinionFR6CActor	
+small	32	CShadowMinion::AdvanceSwingHigh	AdvanceSwingHigh__13CShadowMinionFR6CActorf	
+small	32	CShadowMinion::ExitSwingHigh	ExitSwingHigh__13CShadowMinionFR6CActor	
+small	32	CShadowMinion::EnterThrow	EnterThrow__13CShadowMinionFR6CActor	
+small	32	CShadowMinion::AdvanceThrow	AdvanceThrow__13CShadowMinionFR6CActorf	
+small	32	CShadowMinion::ExitThrow	ExitThrow__13CShadowMinionFR6CActor	
+small	32	CShadowMinion::EnterIdleAttack	EnterIdleAttack__13CShadowMinionFR6CActor	
+small	32	CShadowMinion::AdvanceIdleAttack	AdvanceIdleAttack__13CShadowMinionFR6CActorf	
+small	32	CShadowMinion::ExitIdleAttack	ExitIdleAttack__13CShadowMinionFR6CActor	
+generated	48	CShadowMinion::~CShadowMinion	__dt__13CShadowMinionFv	
+ported	112	CShadowMinion::Make	Make__13CShadowMinionFPCcPCcPCc	src/creatures/creature_kinds.cpp
+ported	152	CShadowMinion::End	End__13CShadowMinionFv	src/creatures/creature_kinds.cpp
+ported	104	CShadowMinion::ParseProperty	ParseProperty__13CShadowMinionFR15CTextFileParser	src/creatures/creature_settings.cpp
+ported	72	CShadowMinion::HandleAttackFromPlayer	HandleAttackFromPlayer__13CShadowMinionFR13CPlayerObjectQ213CPlayerAttack16PlayerAttackTypeRf	src/creatures/creature_kinds.cpp
+ported	60	CShadowMinion::HandleBeingHurt	HandleBeingHurt__13CShadowMinionFv	src/creatures/creature_kinds.cpp
+small	8	CShadowMinion::BounceAndDamagePlayerOnCollision	BounceAndDamagePlayerOnCollision__13CShadowMinionCFv	
+ported	92	CShadowMinion::ShouldIgnoreObstacleHandling	ShouldIgnoreObstacleHandling__13CShadowMinionCFv	src/creatures/creature_kinds.cpp
+ported	56	CShadowMinion::EnterRecoverOrNextBestMode	EnterRecoverOrNextBestMode__13CShadowMinionFv	src/creatures/creature_kinds.cpp
+ported	92	CShadowMinion::DoIdle	DoIdle__13CShadowMinionFv	src/creatures/creature_kinds.cpp
+ported	116	CShadowMinion::AdvanceIdleMode	AdvanceIdleMode__13CShadowMinionFf	src/creatures/creature_kinds.cpp
+ported	208	CShadowMinion::EnterApproachMode	EnterApproachMode__13CShadowMinionFv	src/creatures/creature_kinds.cpp
+small	4	CShadowMinion::EnterIdleLookMode	EnterIdleLookMode__13CShadowMinionFv	
+ported	68	CShadowMinion::AdvanceIdleLookMode	AdvanceIdleLookMode__13CShadowMinionFf	src/creatures/creature_kinds.cpp
+small	4	CShadowMinion::ExitIdleLookMode	ExitIdleLookMode__13CShadowMinionFv	
+small	32	CShadowMinion::EnterSwingLowMode	EnterSwingLowMode__13CShadowMinionFv	
+ported	172	CShadowMinion::AdvanceSwingLowMode	AdvanceSwingLowMode__13CShadowMinionFf	src/creatures/creature_kinds.cpp
+small	32	CShadowMinion::ExitSwingLowMode	ExitSwingLowMode__13CShadowMinionFv	
+small	32	CShadowMinion::EnterSwingHighMode	EnterSwingHighMode__13CShadowMinionFv	
+ported	172	CShadowMinion::AdvanceSwingHighMode	AdvanceSwingHighMode__13CShadowMinionFf	src/creatures/creature_kinds.cpp
+small	32	CShadowMinion::ExitSwingHighMode	ExitSwingHighMode__13CShadowMinionFv	
+small	32	CShadowMinion::EnterThrowMode	EnterThrowMode__13CShadowMinionFv	
+ported	192	CShadowMinion::AdvanceThrowMode	AdvanceThrowMode__13CShadowMinionFf	src/creatures/creature_kinds.cpp
+small	4	CShadowMinion::ExitThrowMode	ExitThrowMode__13CShadowMinionFv	
+ported	96	CShadowMinion::EnableWeaponPlayerCollision	EnableWeaponPlayerCollision__13CShadowMinionFv	src/creatures/creature_kinds.cpp
+ported	96	CShadowMinion::DisableWeaponPlayerCollision	DisableWeaponPlayerCollision__13CShadowMinionFv	src/creatures/creature_kinds.cpp
+ported	68	CShadowMinion::AdvanceEvadeMode	AdvanceEvadeMode__13CShadowMinionFf	src/creatures/creature_kinds.cpp
+ported	60	CShadowMinion::ExitEvadeMode	ExitEvadeMode__13CShadowMinionFv	src/creatures/creature_kinds.cpp
+small	4	CShadowMinion::EnterIdleAttackMode	EnterIdleAttackMode__13CShadowMinionFv	
+ported	180	CShadowMinion::AdvanceIdleAttackMode	AdvanceIdleAttackMode__13CShadowMinionFf	src/creatures/creature_kinds.cpp
+small	4	CShadowMinion::ExitIdleAttackMode	ExitIdleAttackMode__13CShadowMinionFv	
+ported	136	CShadowMinion::EnterAttackOrNextBestMode	EnterAttackOrNextBestMode__13CShadowMinionFv	src/creatures/creature_kinds.cpp
+# Shark.cpp
+ported	248	CShark::Make	Make__6CSharkFPCcPCcPCc	src/creatures/creature_swimmers.cpp
+missing	2436	CShark::HeadTrackCallBack	HeadTrackCallBack__6CSharkFPC7matrix4PC7matrix4RC7vector3iPv	its head turns to Vexx
+ported	372	CShark::EnterRecoverMode	EnterRecoverMode__6CSharkFv	src/creatures/creature_swimmers.cpp
+ported	416	CShark::AdvancePatrolMode	AdvancePatrolMode__6CSharkFf	src/creatures/creature_swimmers.cpp
+small	12	CShark::ModeTable	ModeTable__6CSharkCFv	
+small	12	CShark::ModeHierarchy	ModeHierarchy__6CSharkCFv	
+generated	48	CShark::~CShark	__dt__6CSharkFv	
+ported	148	CShark::Update	Update__6CSharkFf	src/creatures/creature_swimmers.cpp
+ported	104	CShark::ParseProperty	ParseProperty__6CSharkFR15CTextFileParser	src/creatures/creature_settings.cpp
+missing	100	CShark::HandleAllResourcesLoaded	HandleAllResourcesLoaded__6CSharkFP9CGeometry	its head turns to Vexx
+ported	76	CShark::HandleCollisionWithPlayer	HandleCollisionWithPlayer__6CSharkFR6CActorRC10CCollision	src/creatures/creature_swimmers.cpp
+ported	40	CShark::TurnOnCollisionWithPlayer	TurnOnCollisionWithPlayer__6CSharkFv	src/creatures/creature_swimmers.cpp
+small	32	CShark::TurnOffCollisionWithPlayer	TurnOffCollisionWithPlayer__6CSharkFf	
+ported	200	CShark::EnterModeAfterCollisionWithPlayer	EnterModeAfterCollisionWithPlayer__6CSharkFR6CActor	src/creatures/creature_swimmers.cpp
+small	8	CShark::EnterRecoverOrNextBestMode	EnterRecoverOrNextBestMode__6CSharkFv	
+ported	84	CShark::AdvanceRecoverMode	AdvanceRecoverMode__6CSharkFf	src/creatures/creature_swimmers.cpp
+ported	52	CShark::AdvanceDieMode	AdvanceDieMode__6CSharkFf	src/creatures/creature_swimmers.cpp
+# Sliph.cpp
+ported	644	CSliph::Update	Update__6CSliphFf	src/creatures/creature_diggers.cpp
+partly	536	CSliph::HandleHey	HandleHey__6CSliphFR6CActorP6CActorPCcf	the animation says when it catches and throws him; the port throws 0.6 s after the bite
+ported	2432	CSliph::HeadTrackCallBack	HeadTrackCallBack__6CSliphFPC7matrix4PC7matrix4RC7vector3iPv	src/main.cpp (BendNeck)
+ported	288	CSliph::DetectAndTargetPlayer	DetectAndTargetPlayer__6CSliphFv	src/creatures/creature_diggers.cpp
+ported	384	CSliph::DoAttack	DoAttack__6CSliphFv	src/creatures/creature_diggers.cpp
+ported	336	CSliph::AdvanceAttackMode	AdvanceAttackMode__6CSliphFf	src/creatures/creature_diggers.cpp
+generated	40	__sinit_Sliph_cpp	__sinit_Sliph_cpp	
+small	12	CSliph::ModeTable	ModeTable__6CSliphCFv	
+small	12	CSliph::ModeHierarchy	ModeHierarchy__6CSliphCFv	
+small	32	CSliph::EnterHide	EnterHide__6CSliphFR6CActor	
+small	32	CSliph::AdvanceHide	AdvanceHide__6CSliphFR6CActorf	
+small	32	CSliph::ExitHide	ExitHide__6CSliphFR6CActor	
+small	32	CSliph::EnterPeek	EnterPeek__6CSliphFR6CActor	
+small	32	CSliph::AdvancePeek	AdvancePeek__6CSliphFR6CActorf	
+small	32	CSliph::ExitPeek	ExitPeek__6CSliphFR6CActor	
+small	32	CSliph::EnterEnterHole	EnterEnterHole__6CSliphFR6CActor	
+small	32	CSliph::AdvanceEnterHole	AdvanceEnterHole__6CSliphFR6CActorf	
+small	32	CSliph::ExitEnterHole	ExitEnterHole__6CSliphFR6CActor	
+small	32	CSliph::EnterExitHole	EnterExitHole__6CSliphFR6CActor	
+small	32	CSliph::AdvanceExitHole	AdvanceExitHole__6CSliphFR6CActorf	
+small	32	CSliph::ExitExitHole	ExitExitHole__6CSliphFR6CActor	
+small	32	CSliph::EnterThrow	EnterThrow__6CSliphFR6CActor	
+small	32	CSliph::AdvanceThrow	AdvanceThrow__6CSliphFR6CActorf	
+small	32	CSliph::ExitThrow	ExitThrow__6CSliphFR6CActor	
+small	32	CSliph::EnterAttack1	EnterAttack1__6CSliphFR6CActor	
+small	32	CSliph::AdvanceAttack1	AdvanceAttack1__6CSliphFR6CActorf	
+small	32	CSliph::ExitAttack1	ExitAttack1__6CSliphFR6CActor	
+small	32	CSliph::EnterAttack2	EnterAttack2__6CSliphFR6CActor	
+small	32	CSliph::AdvanceAttack2	AdvanceAttack2__6CSliphFR6CActorf	
+small	32	CSliph::ExitAttack2	ExitAttack2__6CSliphFR6CActor	
+small	32	CSliph::EnterAttack3	EnterAttack3__6CSliphFR6CActor	
+small	32	CSliph::AdvanceAttack3	AdvanceAttack3__6CSliphFR6CActorf	
+small	32	CSliph::ExitAttack3	ExitAttack3__6CSliphFR6CActor	
+small	32	CSliph::EnterAttack4	EnterAttack4__6CSliphFR6CActor	
+small	32	CSliph::AdvanceAttack4	AdvanceAttack4__6CSliphFR6CActorf	
+small	32	CSliph::ExitAttack4	ExitAttack4__6CSliphFR6CActor	
+small	32	CSliph::EnterAttack5	EnterAttack5__6CSliphFR6CActor	
+small	32	CSliph::AdvanceAttack5	AdvanceAttack5__6CSliphFR6CActorf	
+small	32	CSliph::ExitAttack5	ExitAttack5__6CSliphFR6CActor	
+small	32	CSliph::EnterAttack6	EnterAttack6__6CSliphFR6CActor	
+small	32	CSliph::AdvanceAttack6	AdvanceAttack6__6CSliphFR6CActorf	
+small	32	CSliph::ExitAttack6	ExitAttack6__6CSliphFR6CActor	
+small	32	CSliph::EnterAttack7	EnterAttack7__6CSliphFR6CActor	
+small	32	CSliph::AdvanceAttack7	AdvanceAttack7__6CSliphFR6CActorf	
+small	32	CSliph::ExitAttack7	ExitAttack7__6CSliphFR6CActor	
+generated	48	CSliph::~CSliph	__dt__6CSliphFv	
+ported	56	CSliph::Setup	Setup__6CSliphFv	src/creatures/creature_diggers.cpp
+ported	204	CSliph::HandleAllResourcesLoaded	HandleAllResourcesLoaded__6CSliphFP9CGeometry	src/main.cpp (BendNeck)
+ported	184	CSliph::Make	Make__6CSliphFPCcPCcPCc	src/creatures/creature_diggers.cpp
+ported	104	CSliph::ParseProperty	ParseProperty__6CSliphFR15CTextFileParser	src/creatures/creature_settings.cpp
+small	8	CSliph::BounceAndDamagePlayerOnCollision	BounceAndDamagePlayerOnCollision__6CSliphCFv	
+ported	96	CSliph::EnterStunnedOrNextBestMode	EnterStunnedOrNextBestMode__6CSliphFv	src/creatures/creature_diggers.cpp
+ported	140	CSliph::AdvanceIdleMode	AdvanceIdleMode__6CSliphFf	src/creatures/creature_diggers.cpp
+ported	128	CSliph::EnterAttackMode	CSliph::EnterAttackMode	src/creatures/creature_diggers.cpp
+ported	144	CSliph::EnterHideMode	EnterHideMode__6CSliphFv	src/creatures/creature_diggers.cpp
+ported	192	CSliph::AdvanceHideMode	AdvanceHideMode__6CSliphFf	src/creatures/creature_diggers.cpp
+ported	128	CSliph::ExitHideMode	ExitHideMode__6CSliphFv	src/creatures/creature_diggers.cpp
+small	4	CSliph::EnterPeekMode	EnterPeekMode__6CSliphFv	
+ported	88	CSliph::AdvancePeekMode	AdvancePeekMode__6CSliphFf	src/creatures/creature_diggers.cpp
+small	4	CSliph::ExitPeekMode	ExitPeekMode__6CSliphFv	
+small	4	CSliph::EnterEnterHoleMode	EnterEnterHoleMode__6CSliphFv	
+ported	72	CSliph::AdvanceEnterHoleMode	AdvanceEnterHoleMode__6CSliphFf	src/creatures/creature_diggers.cpp
+small	4	CSliph::ExitEnterHoleMode	ExitEnterHoleMode__6CSliphFv	
+small	4	CSliph::EnterExitHoleMode	EnterExitHoleMode__6CSliphFv	
+ported	88	CSliph::AdvanceExitHoleMode	AdvanceExitHoleMode__6CSliphFf	src/creatures/creature_diggers.cpp
+small	4	CSliph::ExitExitHoleMode	ExitExitHoleMode__6CSliphFv	
+ported	96	CSliph::DoIdle	DoIdle__6CSliphFv	src/creatures/creature_diggers.cpp
+ported	72	CSliph::AdvanceRecoverMode	AdvanceRecoverMode__6CSliphFf	src/creatures/creature_diggers.cpp
+small	4	CSliph::EnterAttack1Mode	EnterAttack1Mode__6CSliphFv	
+ported	104	CSliph::AdvanceAttack1Mode	AdvanceAttack1Mode__6CSliphFf	src/creatures/creature_diggers.cpp
+small	4	CSliph::ExitAttack1Mode	ExitAttack1Mode__6CSliphFv	
+small	4	CSliph::EnterAttack2Mode	EnterAttack2Mode__6CSliphFv	
+ported	104	CSliph::AdvanceAttack2Mode	AdvanceAttack2Mode__6CSliphFf	src/creatures/creature_diggers.cpp
+small	4	CSliph::ExitAttack2Mode	ExitAttack2Mode__6CSliphFv	
+small	4	CSliph::EnterAttack3Mode	EnterAttack3Mode__6CSliphFv	
+ported	104	CSliph::AdvanceAttack3Mode	AdvanceAttack3Mode__6CSliphFf	src/creatures/creature_diggers.cpp
+small	4	CSliph::ExitAttack3Mode	ExitAttack3Mode__6CSliphFv	
+small	4	CSliph::EnterAttack4Mode	EnterAttack4Mode__6CSliphFv	
+ported	104	CSliph::AdvanceAttack4Mode	AdvanceAttack4Mode__6CSliphFf	src/creatures/creature_diggers.cpp
+small	4	CSliph::ExitAttack4Mode	ExitAttack4Mode__6CSliphFv	
+small	4	CSliph::EnterAttack5Mode	EnterAttack5Mode__6CSliphFv	
+ported	104	CSliph::AdvanceAttack5Mode	AdvanceAttack5Mode__6CSliphFf	src/creatures/creature_diggers.cpp
+small	4	CSliph::ExitAttack5Mode	ExitAttack5Mode__6CSliphFv	
+small	4	CSliph::EnterAttack6Mode	EnterAttack6Mode__6CSliphFv	
+ported	104	CSliph::AdvanceAttack6Mode	AdvanceAttack6Mode__6CSliphFf	src/creatures/creature_diggers.cpp
+small	4	CSliph::ExitAttack6Mode	ExitAttack6Mode__6CSliphFv	
+small	4	CSliph::EnterAttack7Mode	EnterAttack7Mode__6CSliphFv	
+ported	104	CSliph::AdvanceAttack7Mode	AdvanceAttack7Mode__6CSliphFf	src/creatures/creature_diggers.cpp
+small	4	CSliph::ExitAttack7Mode	ExitAttack7Mode__6CSliphFv	
+small	4	CSliph::EnterThrowMode	EnterThrowMode__6CSliphFv	
+ported	196	CSliph::AdvanceThrowMode	AdvanceThrowMode__6CSliphFf	src/creatures/creature_diggers.cpp
+small	4	CSliph::ExitThrowMode	ExitThrowMode__6CSliphFv	
+generated	44	_GLOBAL__I_Sliph_cpp	_GLOBAL__I_Sliph_cpp	
+# Snuffle.cpp
+unneeded	196	CSnuffle::Update	Update__8CSnuffleFf	no level has a Snuffle (PORTING-PROGRESS.md, section 3)
+unneeded	788	CSnuffle::ApplySuckBlowForce	ApplySuckBlowForce__8CSnuffleFv	no level has a Snuffle (PORTING-PROGRESS.md, section 3)
+small	12	CSnuffle::ModeTable	ModeTable__8CSnuffleCFv	
+small	12	CSnuffle::ModeHierarchy	ModeHierarchy__8CSnuffleCFv	
+small	32	CSnuffle::EnterSuck	EnterSuck__8CSnuffleFR6CActor	
+small	32	CSnuffle::AdvanceSuck	AdvanceSuck__8CSnuffleFR6CActorf	
+small	32	CSnuffle::ExitSuck	ExitSuck__8CSnuffleFR6CActor	
+small	32	CSnuffle::EnterBlow	EnterBlow__8CSnuffleFR6CActor	
+small	32	CSnuffle::AdvanceBlow	AdvanceBlow__8CSnuffleFR6CActorf	
+small	32	CSnuffle::ExitBlow	ExitBlow__8CSnuffleFR6CActor	
+generated	48	CSnuffle::~CSnuffle	__dt__8CSnuffleFv	
+unneeded	128	CSnuffle::Make	Make__8CSnuffleFPCcPCcPCc	no level has a Snuffle (PORTING-PROGRESS.md, section 3)
+unneeded	104	CSnuffle::ParseProperty	ParseProperty__8CSnuffleFR15CTextFileParser	no level has a Snuffle (PORTING-PROGRESS.md, section 3)
+unneeded	92	CSnuffle::BounceAndDamagePlayerOnCollision	BounceAndDamagePlayerOnCollision__8CSnuffleCFv	no level has a Snuffle (PORTING-PROGRESS.md, section 3)
+unneeded	92	CSnuffle::DoAttack	DoAttack__8CSnuffleFv	no level has a Snuffle (PORTING-PROGRESS.md, section 3)
+small	16	CSnuffle::EnterSuckMode	EnterSuckMode__8CSnuffleFv	
+unneeded	116	CSnuffle::AdvanceSuckMode	AdvanceSuckMode__8CSnuffleFf	no level has a Snuffle (PORTING-PROGRESS.md, section 3)
+small	4	CSnuffle::ExitSuckMode	ExitSuckMode__8CSnuffleFv	
+small	12	CSnuffle::EnterBlowMode	EnterBlowMode__8CSnuffleFv	
+unneeded	116	CSnuffle::AdvanceBlowMode	AdvanceBlowMode__8CSnuffleFf	no level has a Snuffle (PORTING-PROGRESS.md, section 3)
+small	4	CSnuffle::ExitBlowMode	ExitBlowMode__8CSnuffleFv	
+# SpaceProbe.cpp
+replaced	416	CSpaceProbe::MoveBy	MoveBy__11CSpaceProbeFfff	the port casts balls with SolidWorld::FindHit (src/player/wall_hands.cpp)
+replaced	520	CSpaceProbe::MoveAsFarAsPossibleBy	MoveAsFarAsPossibleBy__11CSpaceProbeFfff	the port casts balls with SolidWorld::FindHit (src/player/wall_hands.cpp)
+replaced	136	CSpaceProbe::CSpaceProbe	__ct__11CSpaceProbeFPC6CLevelfiRC7vector3RC7vector3RC7vector3	the port casts balls with SolidWorld::FindHit (src/player/wall_hands.cpp)
+replaced	272	CSpaceProbe::WarpBy	WarpBy__11CSpaceProbeFfff	the port casts balls with SolidWorld::FindHit (src/player/wall_hands.cpp)
+# TerrainAvoidanceCone.cpp
+partly	1716	CTerrainAvoidanceCone::GenerateLocalBasePoints	GenerateLocalBasePoints__21CTerrainAvoidanceConeFv	the port turns the camera only when it is too close; missing: five rays that push it gently away before
+partly	632	CTerrainAvoidanceCone::BasePointsToWorldCoords	BasePointsToWorldCoords__21CTerrainAvoidanceConeFv	the port turns the camera only when it is too close; missing: five rays that push it gently away before
+partly	1248	CTerrainAvoidanceCone::SideCasts	SideCasts__21CTerrainAvoidanceConeFR7vector3	the port turns the camera only when it is too close; missing: five rays that push it gently away before
+partly	64	CTerrainAvoidanceCone::CTerrainAvoidanceCone	__ct__21CTerrainAvoidanceConeFv	the port turns the camera only when it is too close; missing: five rays that push it gently away before
+partly	108	CTerrainAvoidanceCone::Initialize	Initialize__21CTerrainAvoidanceConeFv	the port turns the camera only when it is too close; missing: five rays that push it gently away before
+small	8	CTerrainAvoidanceCone::SetBaseRadius	SetBaseRadius__21CTerrainAvoidanceConeFf	
+small	8	CTerrainAvoidanceCone::SetApexRadius	SetApexRadius__21CTerrainAvoidanceConeFf	
+small	20	CTerrainAvoidanceCone::SetParameters	SetParameters__21CTerrainAvoidanceConeFfiii	
+partly	156	CTerrainAvoidanceCone::GetAverageBasePoint	GetAverageBasePoint__21CTerrainAvoidanceConeFR7vector3	the port turns the camera only when it is too close; missing: five rays that push it gently away before
+# TikTok.cpp
+unneeded	256	CTikTok::Update	Update__7CTikTokFf	no level has a TikTok (PORTING-PROGRESS.md, section 3)
+unneeded	312	CTikTok::HandleCollisionWithPlayer	HandleCollisionWithPlayer__7CTikTokFR6CActorRC10CCollision	no level has a TikTok (PORTING-PROGRESS.md, section 3)
+unneeded	168	CTikTok::HandleBeingHurt	HandleBeingHurt__7CTikTokFv	no level has a TikTok (PORTING-PROGRESS.md, section 3)
+generated	40	__sinit_TikTok_cpp	__sinit_TikTok_cpp	
+small	12	CTikTok::ModeTable	ModeTable__7CTikTokCFv	
+small	12	CTikTok::ModeHierarchy	ModeHierarchy__7CTikTokCFv	
+small	32	CTikTok::EnterIgnite	EnterIgnite__7CTikTokFR6CActor	
+small	32	CTikTok::AdvanceIgnite	AdvanceIgnite__7CTikTokFR6CActorf	
+small	32	CTikTok::ExitIgnite	ExitIgnite__7CTikTokFR6CActor	
+generated	48	CTikTok::~CTikTok	__dt__7CTikTokFv	
+unneeded	128	CTikTok::Make	Make__7CTikTokFPCcPCcPCc	no level has a TikTok (PORTING-PROGRESS.md, section 3)
+unneeded	104	CTikTok::ParseProperty	ParseProperty__7CTikTokFR15CTextFileParser	no level has a TikTok (PORTING-PROGRESS.md, section 3)
+unneeded	116	CTikTok::EnterApproachOrNextBestMode	EnterApproachOrNextBestMode__7CTikTokFv	no level has a TikTok (PORTING-PROGRESS.md, section 3)
+unneeded	72	CTikTok::HandleAttackFromPlayer	HandleAttackFromPlayer__7CTikTokFR13CPlayerObjectQ213CPlayerAttack16PlayerAttackTypeRf	no level has a TikTok (PORTING-PROGRESS.md, section 3)
+unneeded	72	CTikTok::IgnoresTargetOutsideLeashRange	IgnoresTargetOutsideLeashRange__7CTikTokCFRC6CActor	no level has a TikTok (PORTING-PROGRESS.md, section 3)
+small	32	CTikTok::EnterIgniteMode	EnterIgniteMode__7CTikTokFv	
+unneeded	72	CTikTok::AdvanceIgniteMode	AdvanceIgniteMode__7CTikTokFf	no level has a TikTok (PORTING-PROGRESS.md, section 3)
+small	4	CTikTok::ExitIgniteMode	ExitIgniteMode__7CTikTokFv	
+unneeded	56	CTikTok::EnterAlertOrNextBestMode	EnterAlertOrNextBestMode__7CTikTokFv	no level has a TikTok (PORTING-PROGRESS.md, section 3)
+small	32	CTikTok::ExitAttackMode	ExitAttackMode__7CTikTokFv	
+unneeded	52	CTikTok::EnterRecoverMode	EnterRecoverMode__7CTikTokFv	no level has a TikTok (PORTING-PROGRESS.md, section 3)
+unneeded	52	CTikTok::ExitRecoverMode	CTikTok::ExitRecoverMode	no level has a TikTok (PORTING-PROGRESS.md, section 3)
+generated	44	_GLOBAL__I_TikTok_cpp	_GLOBAL__I_TikTok_cpp	
+# Tracker.cpp
+ported	960	CTracker::Update	Update__8CTrackerFf	src/player/claw_fire.cpp
+generated	48	CTracker::~CTracker	__dt__8CTrackerFv	
+ported	100	CTracker::Make	Make__8CTrackerFPCcPCcPCc	src/player/claw_fire.cpp
+small	16	CTracker::Initialize	Initialize__8CTrackerFv	
+ported	104	CTracker::ParseProperty	ParseProperty__8CTrackerFR15CTextFileParser	src/player/claw_fire.cpp
+# Trajectory.cpp
+ported	340	Trajectory::FindLaunchForPath	FindLaunchForPath__10TrajectoryFR7vector3RC7vector3fff	src/creatures/flying_things.cpp (SpeedToRise)
+ported	100	Trajectory::FindLaunchForTime	FindLaunchForTime__10TrajectoryFR7vector3RC7vector3ff	src/creatures/flying_things.cpp
+# VexxAI.cpp
+ported	316	CBaseVexxAI::Update	Update__11CBaseVexxAIFf	src/game/ring_game.cpp (Think, ChooseWay, presses)
+ported	240	CBaseVexxAI::NavigateToTarget	NavigateToTarget__11CBaseVexxAIFRC7vector3	src/game/ring_game.cpp (Think, ChooseWay, presses)
+ported	724	CBaseVexxAI::Pathfind	Pathfind__11CBaseVexxAIFRC7vector3	src/game/ring_game.cpp (Think, ChooseWay, presses)
+missing	516	CVexxCinemaAI::Update	Update__13CVexxCinemaAIFf	Vexx walks by himself to a place that a link names (jcmd, used once)
+missing	220	CVexxCinemaAI::CVexxCinemaAI	__ct__13CVexxCinemaAIFv	Vexx walks by himself to a place that a link names (jcmd, used once)
+partly	600	CVexxJumpingCinemaAI::Update	Update__20CVexxJumpingCinemaAIFf	src/main.cpp (RunVexx); missing: he jumps when he comes no closer
+ported	212	CVexxJumpingCinemaAI::CVexxJumpingCinemaAI	__ct__20CVexxJumpingCinemaAIFv	src/main.cpp (MakePlayerRunAI)
+missing	1280	CVexxYabuCinemaAI::Update	Update__17CVexxYabuCinemaAIFf	when Yabu is beaten Vexx runs to the middle, stops and looks to where the monster will come
+missing	216	CVexxYabuCinemaAI::CVexxYabuCinemaAI	__ct__17CVexxYabuCinemaAIFv	when Yabu is beaten Vexx runs to the middle, stops and looks to where the monster will come
+generated	40	__sinit_VexxAI_cpp	__sinit_VexxAI_cpp	
+generated	116	CStateMachine::~CStateMachine	__dt__13CStateMachineFv	
+replaced	152	CStateMachine::Update	Update__13CStateMachineFf	src/game/ring_game.cpp (Think)
+replaced	88	CStateMachine::End	End__13CStateMachineFv	src/game/ring_game.cpp (Think)
+replaced	104	CStateMachine::CStateMachine	__ct__13CStateMachineFUi	src/game/ring_game.cpp (Think)
+replaced	100	CStateMachine::AddState	AddState__13CStateMachineFUiPQ213CStateMachine6CState	src/game/ring_game.cpp (Think)
+replaced	124	CStateMachine::SetState	SetState__13CStateMachineFPQ213CStateMachine6CState	src/game/ring_game.cpp (Think)
+generated	52	CStateMachine::CState::~CState	__dt__Q213CStateMachine6CStateFv	
+small	8	CStateMachine::ShouldUpdate	ShouldUpdate__13CStateMachineCFv	
+generated	152	CBaseVexxAI::~CBaseVexxAI	__dt__11CBaseVexxAIFv	
+ported	100	CBaseVexxAI::Begin	Begin__11CBaseVexxAIFv	src/game/ring_game.cpp (Think, ChooseWay, presses)
+ported	176	CBaseVexxAI::MoveTo	MoveTo__11CBaseVexxAIFRC7vector3	src/game/ring_game.cpp (Think, ChooseWay, presses)
+ported	188	CBaseVexxAI::CBaseVexxAI	__ct__11CBaseVexxAIFUi	src/game/ring_game.cpp (Think, ChooseWay, presses)
+small	8	CBaseVexxAI::CanCrossNavigationLink	CanCrossNavigationLink__11CBaseVexxAICFRC8CNavLinki	
+generated	152	CVexxCinemaAI::~CVexxCinemaAI	__dt__13CVexxCinemaAIFv	
+missing	132	CVexxCinemaAI::MakeAI	MakeAI__13CVexxCinemaAIFP13CPlayerObjectP6CActor	Vexx walks by himself to a place that a link names (jcmd, used once)
+missing	148	CVexxCinemaAI::MakeAI	MakeAI__13CVexxCinemaAIFP13CPlayerObjectRC7vector3	Vexx walks by himself to a place that a link names (jcmd, used once)
+generated	152	CVexxJumpingCinemaAI::~CVexxJumpingCinemaAI	__dt__20CVexxJumpingCinemaAIFv	
+ported	168	CVexxJumpingCinemaAI::MakeAI	MakeAI__20CVexxJumpingCinemaAIFP13CPlayerObjectP6CActor	src/main.cpp (MakePlayerRunAI)
+generated	152	CVexxYabuCinemaAI::~CVexxYabuCinemaAI	__dt__17CVexxYabuCinemaAIFv	
+missing	168	CVexxYabuCinemaAI::MakeAI	MakeAI__17CVexxYabuCinemaAIFP13CPlayerObjectP6CActor	when Yabu is beaten Vexx runs to the middle, stops and looks to where the monster will come
+generated	44	_GLOBAL__I_VexxAI_cpp	_GLOBAL__I_VexxAI_cpp	
+# Whisper.cpp
+partly	980	CGhost::AdvancePatrolMode	AdvancePatrolMode__6CGhostFf	the port keeps the direction level; the original also looks up and down with the camera
+ported	252	CGhost::EnterFadeAwayMode	CGhost::EnterFadeAwayMode	src/creatures/creature_ghosts.cpp
+ported	208	CWhisper::EnterAttackMode	EnterAttackMode__8CWhisperFv	src/creatures/creature_ghosts.cpp
+partly	1076	CSnicker::Update	Update__8CSnickerFf	missing: a Snicker leans to the side in its curves
+ported	164	CSnicker::BounceAndDamagePlayerOnCollision	BounceAndDamagePlayerOnCollision__8CSnickerCFv	src/creatures/creature_ghosts.cpp
+ported	720	CSnicker::AdvanceAttackMode	AdvanceAttackMode__8CSnickerFf	src/creatures/creature_ghosts.cpp
+partly	232	CSnicker::ExitFadeAwayMode	ExitFadeAwayMode__8CSnickerFv	missing: a Snicker leans to the side in its curves
+generated	40	__sinit_Whisper_cpp	__sinit_Whisper_cpp	
+small	12	CGhost::ModeTable	ModeTable__6CGhostCFv	
+small	12	CGhost::ModeHierarchy	ModeHierarchy__6CGhostCFv	
+ported	52	CGhost::EnterFadeAway	EnterFadeAway__6CGhostFR6CActor	src/creatures/creature_ghosts.cpp
+ported	52	CGhost::AdvanceFadeAway	AdvanceFadeAway__6CGhostFR6CActorf	src/creatures/creature_ghosts.cpp
+ported	52	CGhost::ExitFadeAway	ExitFadeAway__6CGhostFR6CActor	src/creatures/creature_ghosts.cpp
+ported	72	CGhost::Setup	Setup__6CGhostFv	src/creatures/creature_ghosts.cpp
+ported	96	CGhost::Update	Update__6CGhostFf	src/creatures/creature_ghosts.cpp
+ported	164	CGhost::HandleCollisionToActor	HandleCollisionToActor__6CGhostFR6CActorR10CCollisionR18CCollisionResponse	src/creatures/creature_ghosts.cpp
+ported	160	CGhost::HandleCollisionWithPlayer	HandleCollisionWithPlayer__6CGhostFR6CActorRC10CCollision	src/creatures/creature_ghosts.cpp
+ported	124	CGhost::BounceAndDamagePlayerOnCollision	BounceAndDamagePlayerOnCollision__6CGhostCFv	src/creatures/creature_ghosts.cpp
+ported	116	CGhost::HandleAttackFromPlayer	HandleAttackFromPlayer__6CGhostFR13CPlayerObjectQ213CPlayerAttack16PlayerAttackTypeRf	src/creatures/creature_ghosts.cpp
+small	4	CGhost::HandleBeingHurt	HandleBeingHurt__6CGhostFv	
+small	4	CGhost::EnterModeAfterCollisionWithPlayer	EnterModeAfterCollisionWithPlayer__6CGhostFR6CActor	
+small	4	CGhost::DetectAndTargetPlayer	DetectAndTargetPlayer__6CGhostFv	
+small	28	CGhost::TurnOnCollisionWithPlayer	TurnOnCollisionWithPlayer__6CGhostFv	
+small	32	CGhost::TurnOffCollisionWithPlayer	TurnOffCollisionWithPlayer__6CGhostFf	
+ported	68	CGhost::EnterAlertMode	EnterAlertMode__6CGhostFv	src/creatures/creature_ghosts.cpp
+ported	176	CGhost::AdvanceAlertMode	AdvanceAlertMode__6CGhostFf	src/creatures/creature_ghosts.cpp
+small	4	CGhost::ExitAttackMode	ExitAttackMode__6CGhostFv	
+ported	144	CGhost::AdvanceFadeAwayMode	AdvanceFadeAwayMode__6CGhostFf	src/creatures/creature_ghosts.cpp
+ported	148	CGhost::ExitFadeAwayMode	ExitFadeAwayMode__6CGhostFv	src/creatures/creature_ghosts.cpp
+ported	120	CGhost::EnterDieMode	EnterDieMode__6CGhostFv	src/creatures/creature_ghosts.cpp
+ported	68	CGhost::AdvanceDieMode	AdvanceDieMode__6CGhostFf	src/creatures/creature_ghosts.cpp
+small	12	CWhisper::ModeTable	ModeTable__8CWhisperCFv	
+small	12	CWhisper::ModeHierarchy	ModeHierarchy__8CWhisperCFv	
+generated	48	CWhisper::~CWhisper	__dt__8CWhisperFv	
+ported	100	CWhisper::Make	Make__8CWhisperFPCcPCcPCc	src/creatures/creature_ghosts.cpp
+ported	104	CWhisper::ParseProperty	ParseProperty__8CWhisperFR15CTextFileParser	src/creatures/creature_settings.cpp
+ported	116	CWhisper::Update	Update__8CWhisperFf	src/creatures/creature_ghosts.cpp
+ported	56	CWhisper::DoAttack	DoAttack__8CWhisperFv	src/creatures/creature_ghosts.cpp
+ported	104	CWhisper::AdvanceAttackMode	AdvanceAttackMode__8CWhisperFf	src/creatures/creature_ghosts.cpp
+small	12	CSnicker::ModeTable	ModeTable__8CSnickerCFv	
+small	12	CSnicker::ModeHierarchy	ModeHierarchy__8CSnickerCFv	
+small	32	CSnicker::EnterSwoopAttack	EnterSwoopAttack__8CSnickerFR6CActor	
+small	32	CSnicker::AdvanceSwoopAttack	AdvanceSwoopAttack__8CSnickerFR6CActorf	
+small	32	CSnicker::ExitSwoopAttack	ExitSwoopAttack__8CSnickerFR6CActor	
+generated	48	CSnicker::~CSnicker	__dt__8CSnickerFv	
+ported	104	CSnicker::Make	Make__8CSnickerFPCcPCcPCc	src/creatures/creature_ghosts.cpp
+ported	104	CSnicker::ParseProperty	ParseProperty__8CSnickerFR15CTextFileParser	src/creatures/creature_settings.cpp
+ported	56	CSnicker::DoAttack	DoAttack__8CSnickerFv	src/creatures/creature_ghosts.cpp
+ported	64	CSnicker::EnterSwoopAttackMode	EnterSwoopAttackMode__8CSnickerFv	src/creatures/creature_ghosts.cpp
+ported	72	CSnicker::AdvanceSwoopAttackMode	AdvanceSwoopAttackMode__8CSnickerFf	src/creatures/creature_ghosts.cpp
+small	4	CSnicker::ExitSwoopAttackMode	ExitSwoopAttackMode__8CSnickerFv	
+ported	188	CSnicker::EnterAttackMode	EnterAttackMode__8CSnickerFv	src/creatures/creature_ghosts.cpp
+generated	44	_GLOBAL__I_Whisper_cpp	_GLOBAL__I_Whisper_cpp	

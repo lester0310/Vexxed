@@ -1,5 +1,7 @@
 # What is ported, and what is not
 
+**The list that counts is [FUNCTIONS.md](FUNCTIONS.md)**, with every function of the original. This page describes the same work by what a player sees.
+
 This file follows the code of the original game, part by part: does the port have its own version, and what is still missing? The
 [dashboard](dashboard.html) shows the milestones; this is the detailed list behind the task "Write the other parts of the game".
 
@@ -19,32 +21,6 @@ commits after `dbb92e8f` changed no behaviour that is known: they joined files a
 **✅ does not mean "the same as the original".** Only the hit test was run against the original code
 ([compare_speed.py](../tools/compare_speed.py)). Everything else follows the decompiled code and the files, but nobody has compared it
 with the running game yet.
-
-## Overview
-
-| Part | Original code | ✅ | 🟡 | ⬜ | ➖ |
-|---|---:|---:|---:|---:|---:|
-| [Vexx](#1-vexx) | 250 KB | 10 | 7 | 6 |  |
-| [Cameras](#2-cameras) | 65 KB | 5 | 3 | 1 |  |
-| [Enemies](#3-enemies) | 175 KB | 9 | 4 |  | 1 |
-| [Bosses](#4-bosses) | 65 KB |  | 4 | 2 |  |
-| [Links: what reacts to what](#5-links-what-reacts-to-what) | 140 KB |  | 4 |  |  |
-| [Levels, objects and machines](#6-levels-objects-and-machines) | 325 KB | 4 | 11 | 2 |  |
-| [Collision](#7-collision) | 75 KB | 2 | 2 |  |  |
-| [Animation and faces](#8-animation-and-faces) | 135 KB | 3 |  | 1 |  |
-| [Particles and trails](#9-particles-and-trails) | 170 KB | 1 | 2 | 1 |  |
-| [Drawing](#10-drawing) | 220 KB | 3 | 5 | 1 |  |
-| [Sound](#11-sound) | 110 KB | 1 | 4 |  |  |
-| [Menus, display and saving](#12-menus-display-and-saving) | 130 KB | 3 | 4 | 1 |  |
-| [Small games](#13-small-games) | 35 KB |  | 2 |  | 1 |
-| [Movies](#14-movies) | 20 KB | 1 |  |  |  |
-| [Reading the game's files](#15-reading-the-games-files) | 30 KB | 1 |  | 1 | 1 |
-| [Replaced, not ported](#16-replaced-not-ported) | 440 KB |  |  |  | 3 |
-| **Together** | | **43** | **52** | **16** | **6** |
-
-"Original code" is the size of the compiled code, to show how heavy a part is. It is an estimate: about 210 KB of it belongs to functions
-without a clear name, which were counted with their neighbours. It is **not** a percentage of what is done, because the port is written
-anew and does not follow the original function by function.
 
 ## The largest gaps
 
@@ -212,7 +188,7 @@ Notes: [links](notes/links.md), [hub](notes/hub.md), [scenes](notes/scenes.md)
 | What | | Missing |
 |---|---|---|
 | Hit test with models | ✅ | Compared with the original code: same results |
-| Objects whose shape is a ball, box or cylinder and not a model | 🟡 | Only pickups, targets, creatures and regions have one. Not checked which solid objects need it |
+| Objects whose shape is a ball, box or cylinder and not a model | 🟡 | Only pickups, targets, creatures and regions have one. 51 kinds of placed objects have such shapes (`cols` in their files), among them benches, urns, torches, palms, the blocks and the paddle of Breakout, and the six falling platforms of the ending |
 | Levels with moving objects | 🟡 | Objects that only links move go through walls, such as schools of fish |
 | Water regions | ✅ | Its water rises in `waterhead_interior`, the only place where water moves |
 
@@ -355,6 +331,6 @@ Found by playing the port.
 
 ## How to keep this up to date
 
-1. When a part is finished, change its mark, and empty or shorten the last column.
-2. Run `python3 tools/count_progress.py`. It counts the marks and writes the overview again.
-3. If a milestone changes too, edit [`tasks.toml`](progress/tasks.toml) as well.
+1. When a part is finished, change its mark here, and empty or shorten the last column.
+2. Change the marks of its functions too, see [FUNCTIONS.md](FUNCTIONS.md).
+3. If a milestone changes, edit [`tasks.toml`](progress/tasks.toml) as well.

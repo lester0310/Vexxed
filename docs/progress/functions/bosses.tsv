@@ -1,0 +1,744 @@
+# Deity.cpp
+small	12	CDeity::dynamic_cast_info	dynamic_cast_info__6CDeityCFv	
+ported	84	CDeity::CDeity	__ct__6CDeityFPCcPCc	src/game/level_effects.cpp, level_fog.cpp
+ported	92	CDeity::ParseProperty	ParseProperty__6CDeityFR15CTextFileParser	src/game/level_effects.cpp, level_fog.cpp
+ported	64	CDeity::HandleBeingAddedToLevel	HandleBeingAddedToLevel__6CDeityFv	src/game/level_effects.cpp, level_fog.cpp
+# Hulk.cpp
+ported	448	CHulk::TargetIsWithinAttackRange	TargetIsWithinAttackRange__5CHulkCFf	src/creatures/creature.cpp
+ported	284	CHulk::AdvanceApproachMode	AdvanceApproachMode__5CHulkFf	src/creatures/creature.cpp
+ported	72	CHulk::Make	Make__5CHulkFPCcPCcPCc	src/creatures/creature.cpp
+small	12	CHulk::ModeTable	ModeTable__5CHulkCFv	
+small	12	CHulk::ModeHierarchy	ModeHierarchy__5CHulkCFv	
+ported	72	CHulk::CHulk	__ct__5CHulkFPCcPCcPCc	src/creatures/creature.cpp
+generated	48	CHulk::~CHulk	__dt__5CHulkFv	
+missing	64	CHulk::ChooseEvadeAnimationOverlay	ChooseEvadeAnimationOverlay__5CHulkFv	other animations for going back
+ported	144	CHulk::Update	Update__5CHulkFf	src/creatures/creature.cpp
+ported	104	CHulk::ParseProperty	ParseProperty__5CHulkFR15CTextFileParser	src/creatures/creature_settings.cpp
+small	8	CHulk::BounceAndDamagePlayerOnCollision	BounceAndDamagePlayerOnCollision__5CHulkCFv	
+ported	160	CHulk::EnterApproachOrNextBestMode	EnterApproachOrNextBestMode__5CHulkFv	src/creatures/creature.cpp
+ported	48	CHulk::EnterApproachMode	EnterApproachMode__5CHulkFv	src/creatures/creature.cpp
+ported	72	CHulk::ExitApproachMode	CHulk::ExitApproachMode	src/creatures/creature.cpp
+ported	68	CHulk::AdvanceStunnedMode	AdvanceStunnedMode__5CHulkFf	src/creatures/creature.cpp
+# Mummy.cpp
+missing	332	Bosses::CMummy::Update	Update__Q26Bosses6CMummyFf	the Mummy: rolls up into a ball, hunts Vexx, unrolls, rests, leaps on him
+missing	272	Bosses::CMummy::HandleAttackFromPlayer	HandleAttackFromPlayer__Q26Bosses6CMummyFR13CPlayerObjectQ213CPlayerAttack16PlayerAttackTypeRf	only while it rests after unrolling it can be hurt, and only each second hit counts
+missing	364	Bosses::CMummy::HandleHey	HandleHey__Q26Bosses6CMummyFR6CActorP6CActorPCcf	boss of mummyarena; the port has no Mummy
+missing	244	Bosses::CMummy::EnterRecoverMode	EnterRecoverMode__Q26Bosses6CMummyFv	boss of mummyarena; the port has no Mummy
+missing	496	Bosses::CMummy::AdvanceRollUpMode	AdvanceRollUpMode__Q26Bosses6CMummyFf	it becomes the ball
+missing	600	Bosses::CMummy::AdvanceSlamAttackJumpMode	AdvanceSlamAttackJumpMode__Q26Bosses6CMummyFf	it leaps out of sight, and comes down where Vexx is
+missing	288	Bosses::CMummyBall::Make	Make__Q26Bosses10CMummyBallFPCcPCcPCc	boss of mummyarena; the port has no Mummy
+missing	676	Bosses::CMummyBall::Update	Update__Q26Bosses10CMummyBallFf	boss of mummyarena; the port has no Mummy
+missing	564	Bosses::CMummyBall::RenderMatrix	RenderMatrix__Q26Bosses10CMummyBallCFR7matrix4	the ball turns while it rolls
+missing	404	Bosses::CMummyBall::TransformBackIntoMummy	TransformBackIntoMummy__Q26Bosses10CMummyBallFv	the ball becomes the Mummy again after a time or a hit
+missing	236	Bosses::CMummyBall::EnterAttackMode	EnterAttackMode__Q26Bosses10CMummyBallFv	the ball rolls after Vexx
+missing	556	Bosses::CMummyBall::AdvanceAttackMode	AdvanceAttackMode__Q26Bosses10CMummyBallFf	the ball rolls after Vexx
+missing	496	Bosses::CMummyBall::EnterLockedOnMode	EnterLockedOnMode__Q26Bosses10CMummyBallFv	the ball rushes straight at him and past him
+missing	268	Bosses::CMummyBall::AdvanceLockedOnMode	AdvanceLockedOnMode__Q26Bosses10CMummyBallFf	the ball rushes straight at him and past him
+missing	940	Bosses::CMummyBall::EnterBounceMode	EnterBounceMode__Q26Bosses10CMummyBallFv	at the edge the ball jumps up to three times to where Vexx will be; a shadow shows where
+missing	356	Bosses::CMummyBall::AdvanceBounceMode	AdvanceBounceMode__Q26Bosses10CMummyBallFf	at the edge the ball jumps up to three times to where Vexx will be; a shadow shows where
+generated	40	__sinit_Mummy_cpp	__sinit_Mummy_cpp	
+missing	88	Bosses::CBaseMummy::Setup	Setup__Q26Bosses10CBaseMummyFv	boss of mummyarena; the port has no Mummy
+missing	236	Bosses::CBaseMummy::Update	Update__Q26Bosses10CBaseMummyFf	boss of mummyarena; the port has no Mummy
+small	4	Bosses::CBaseMummy::DetectAndTargetPlayer	DetectAndTargetPlayer__Q26Bosses10CBaseMummyFv	
+missing	184	Bosses::CBaseMummy::HandleHey	HandleHey__Q26Bosses10CBaseMummyFR6CActorP6CActorPCcf	boss of mummyarena; the port has no Mummy
+small	4	Bosses::CBaseMummy::EnterModeAfterCollisionWithPlayer	EnterModeAfterCollisionWithPlayer__Q26Bosses10CBaseMummyFR6CActor	
+small	4	Bosses::CBaseMummy::HandleBeingHurt	HandleBeingHurt__Q26Bosses10CBaseMummyFv	
+small	32	Bosses::CMummy::EnterRollUp	EnterRollUp__Q26Bosses6CMummyFR6CActor	
+small	32	Bosses::CMummy::AdvanceRollUp	AdvanceRollUp__Q26Bosses6CMummyFR6CActorf	
+small	32	Bosses::CMummy::ExitRollUp	ExitRollUp__Q26Bosses6CMummyFR6CActor	
+small	32	Bosses::CMummy::EnterUnroll	EnterUnroll__Q26Bosses6CMummyFR6CActor	
+small	32	Bosses::CMummy::AdvanceUnroll	AdvanceUnroll__Q26Bosses6CMummyFR6CActorf	
+small	32	Bosses::CMummy::ExitUnroll	ExitUnroll__Q26Bosses6CMummyFR6CActor	
+small	32	Bosses::CMummy::EnterSlamAttackJump	EnterSlamAttackJump__Q26Bosses6CMummyFR6CActor	
+small	32	Bosses::CMummy::AdvanceSlamAttackJump	AdvanceSlamAttackJump__Q26Bosses6CMummyFR6CActorf	
+small	32	Bosses::CMummy::ExitSlamAttackJump	ExitSlamAttackJump__Q26Bosses6CMummyFR6CActor	
+small	32	Bosses::CMummy::EnterSlamAttackLand	EnterSlamAttackLand__Q26Bosses6CMummyFR6CActor	
+small	32	Bosses::CMummy::AdvanceSlamAttackLand	AdvanceSlamAttackLand__Q26Bosses6CMummyFR6CActorf	
+small	32	Bosses::CMummy::ExitSlamAttackLand	ExitSlamAttackLand__Q26Bosses6CMummyFR6CActor	
+generated	48	Bosses::CMummy::~CMummy	__dt__Q26Bosses6CMummyFv	
+missing	104	Bosses::CMummy::ParseProperty	ParseProperty__Q26Bosses6CMummyFR15CTextFileParser	boss of mummyarena; the port has no Mummy
+small	12	Bosses::CMummy::ModeTable	ModeTable__Q26Bosses6CMummyCFv	
+small	12	Bosses::CMummy::ModeHierarchy	ModeHierarchy__Q26Bosses6CMummyCFv	
+missing	144	Bosses::CMummy::Make	Make__Q26Bosses6CMummyFPCcPCcPCc	boss of mummyarena; the port has no Mummy
+missing	200	Bosses::CMummy::Setup	Setup__Q26Bosses6CMummyFv	boss of mummyarena; the port has no Mummy
+missing	108	Bosses::CMummy::HandleDamage	HandleDamage__Q26Bosses6CMummyFR11CDamageInfoi	boss of mummyarena; the port has no Mummy
+small	8	Bosses::CMummy::BounceAndDamagePlayerOnCollision	BounceAndDamagePlayerOnCollision__Q26Bosses6CMummyCFv	
+missing	140	Bosses::CMummy::HandleDeath	HandleDeath__Q26Bosses6CMummyFv	boss of mummyarena; the port has no Mummy
+missing	188	Bosses::CMummy::AdvanceIdleMode	AdvanceIdleMode__Q26Bosses6CMummyFf	boss of mummyarena; the port has no Mummy
+missing	108	Bosses::CMummy::AdvanceRecoverMode	AdvanceRecoverMode__Q26Bosses6CMummyFf	boss of mummyarena; the port has no Mummy
+missing	68	Bosses::CMummy::EnterTauntMode	EnterTauntMode__Q26Bosses6CMummyFv	boss of mummyarena; the port has no Mummy
+missing	184	Bosses::CMummy::AdvanceTauntMode	AdvanceTauntMode__Q26Bosses6CMummyFf	boss of mummyarena; the port has no Mummy
+small	4	Bosses::CMummy::ExitTauntMode	ExitTauntMode__Q26Bosses6CMummyFv	
+missing	72	Bosses::CMummy::EnterStunnedMode	EnterStunnedMode__Q26Bosses6CMummyFv	boss of mummyarena; the port has no Mummy
+missing	80	Bosses::CMummy::AdvanceStunnedMode	AdvanceStunnedMode__Q26Bosses6CMummyFf	boss of mummyarena; the port has no Mummy
+small	4	Bosses::CMummy::ExitStunnedMode	ExitStunnedMode__Q26Bosses6CMummyFv	
+small	4	Bosses::CMummy::EnterRollUpMode	EnterRollUpMode__Q26Bosses6CMummyFv	
+small	4	Bosses::CMummy::ExitRollUpMode	ExitRollUpMode__Q26Bosses6CMummyFv	
+small	4	Bosses::CMummy::EnterUnrollMode	EnterUnrollMode__Q26Bosses6CMummyFv	
+missing	216	Bosses::CMummy::AdvanceUnrollMode	AdvanceUnrollMode__Q26Bosses6CMummyFf	boss of mummyarena; the port has no Mummy
+small	4	Bosses::CMummy::ExitUnrollMode	ExitUnrollMode__Q26Bosses6CMummyFv	
+missing	72	Bosses::CMummy::EnterSlamAttackJumpMode	EnterSlamAttackJumpMode__Q26Bosses6CMummyFv	it leaps out of sight, and comes down where Vexx is
+missing	24	Bosses::CMummy::ExitSlamAttackJumpMode	ExitSlamAttackJumpMode__Q26Bosses6CMummyFv	switches its shadow on again when it comes down
+missing	68	Bosses::CMummy::EnterSlamAttackLandMode	EnterSlamAttackLandMode__Q26Bosses6CMummyFv	it lands on him
+missing	156	Bosses::CMummy::AdvanceSlamAttackLandMode	AdvanceSlamAttackLandMode__Q26Bosses6CMummyFf	it lands on him
+small	4	Bosses::CMummy::ExitSlamAttackLandMode	ExitSlamAttackLandMode__Q26Bosses6CMummyFv	
+small	32	Bosses::CMummyBall::EnterBounce	EnterBounce__Q26Bosses10CMummyBallFR6CActor	
+small	32	Bosses::CMummyBall::AdvanceBounce	AdvanceBounce__Q26Bosses10CMummyBallFR6CActorf	
+small	32	Bosses::CMummyBall::ExitBounce	ExitBounce__Q26Bosses10CMummyBallFR6CActor	
+small	32	Bosses::CMummyBall::EnterLockedOn	EnterLockedOn__Q26Bosses10CMummyBallFR6CActor	
+small	32	Bosses::CMummyBall::AdvanceLockedOn	AdvanceLockedOn__Q26Bosses10CMummyBallFR6CActorf	
+small	32	Bosses::CMummyBall::ExitLockedOn	ExitLockedOn__Q26Bosses10CMummyBallFR6CActor	
+generated	48	Bosses::CMummyBall::~CMummyBall	__dt__Q26Bosses10CMummyBallFv	
+missing	104	Bosses::CMummyBall::ParseProperty	ParseProperty__Q26Bosses10CMummyBallFR15CTextFileParser	boss of mummyarena; the port has no Mummy
+small	12	Bosses::CMummyBall::ModeTable	ModeTable__Q26Bosses10CMummyBallCFv	
+small	12	Bosses::CMummyBall::ModeHierarchy	ModeHierarchy__Q26Bosses10CMummyBallCFv	
+missing	144	Bosses::CMummyBall::Begin	Begin__Q26Bosses10CMummyBallFv	boss of mummyarena; the port has no Mummy
+missing	48	Bosses::CMummyBall::HandleAttackFromPlayer	HandleAttackFromPlayer__Q26Bosses10CMummyBallFR13CPlayerObjectQ213CPlayerAttack16PlayerAttackTypeRf	boss of mummyarena; the port has no Mummy
+missing	168	Bosses::CMummyBall::HandleCollisionWithPlayer	HandleCollisionWithPlayer__Q26Bosses10CMummyBallFR6CActorRC10CCollision	the ball hurts him and throws him back
+missing	16	Bosses::CMummyBall::TurnOnCollisionWithPlayer	TurnOnCollisionWithPlayer__Q26Bosses10CMummyBallFv	the ball can be touched
+missing	16	Bosses::CMummyBall::TurnOffCollisionWithPlayer	TurnOffCollisionWithPlayer__Q26Bosses10CMummyBallFf	the ball cannot be touched
+missing	104	Bosses::CMummyBall::TurningSpeed	TurningSpeed__Q26Bosses10CMummyBallCFv	faster with each lost health
+missing	104	Bosses::CMummyBall::MovingSpeed	MovingSpeed__Q26Bosses10CMummyBallCFv	faster with each lost health
+small	4	Bosses::CMummyBall::ExitAttackMode	ExitAttackMode__Q26Bosses10CMummyBallFv	
+small	4	Bosses::CMummyBall::ExitLockedOnMode	ExitLockedOnMode__Q26Bosses10CMummyBallFv	
+missing	124	Bosses::CMummyBall::ExitBounceMode	ExitBounceMode__Q26Bosses10CMummyBallFv	boss of mummyarena; the port has no Mummy
+missing	52	Bosses::CMummyBall::AdvanceDieMode	AdvanceDieMode__Q26Bosses10CMummyBallFf	boss of mummyarena; the port has no Mummy
+generated	44	_GLOBAL__I_Mummy_cpp	_GLOBAL__I_Mummy_cpp	
+# Rex.cpp
+ported	496	CRex::CRex	__ct__4CRexFPCcPCcPCc	src/creatures/creature_dog.cpp
+ported	872	CRex::Update	Update__4CRexFf	src/creatures/creature_dog.cpp
+ported	500	CRex::HandleHey	HandleHey__4CRexFR6CActorP6CActorPCcf	src/creatures/creature_dog.cpp
+missing	2536	CRex::HeadTrackCallBack	HeadTrackCallBack__4CRexFPC7matrix4PC7matrix4RC7vector3iPv	its head turns to Vexx
+ported	320	CRex::TurnToGrowl	TurnToGrowl__4CRexFf	src/creatures/creature_dog.cpp
+partly	536	CRex::ApproachPlayer	ApproachPlayer__4CRexFf	on his way to a table he also turns a little to Vexx; the port looks where he goes
+ported	328	CRex::JumpAtPlayer	JumpAtPlayer__4CRexFf	src/creatures/creature_dog.cpp
+ported	308	CRex::Navigate	Navigate__4CRexFv	src/creatures/creature_dog.cpp (FollowWay, WalkAround)
+ported	504	CRex::Patrol	Patrol__4CRexFv	src/creatures/creature_dog.cpp (FollowWay, WalkAround)
+ported	356	CRex::ChasePlayer	ChasePlayer__4CRexFf	src/creatures/creature_dog.cpp
+ported	280	CRex::AdvanceAttackMode	AdvanceAttackMode__4CRexFf	src/creatures/creature_dog.cpp
+ported	280	CRex::TurnTowardsPos	TurnTowardsPos__4CRexFff	src/creatures/creature_dog.cpp
+generated	40	__sinit_Rex_cpp	__sinit_Rex_cpp	
+ported	72	CRex::Make	Make__4CRexFPCcPCcPCc	src/creatures/creature_dog.cpp
+small	4	CRex::EnterRun	EnterRun__4CRexFR6CActor	
+small	16	CRex::AdvanceRun	AdvanceRun__4CRexFR6CActorf	
+small	4	CRex::ExitRun	ExitRun__4CRexFR6CActor	
+small	4	CRex::EnterJump	EnterJump__4CRexFR6CActor	
+ported	72	CRex::AdvanceJump	AdvanceJump__4CRexFR6CActorf	src/creatures/creature_dog.cpp
+small	4	CRex::ExitJump	ExitJump__4CRexFR6CActor	
+small	4	CRex::EnterBark	EnterBark__4CRexFR6CActor	
+ported	72	CRex::AdvanceBark	AdvanceBark__4CRexFR6CActorf	src/creatures/creature_dog.cpp
+small	4	CRex::ExitBark	ExitBark__4CRexFR6CActor	
+small	4	CRex::EnterGrowl	EnterGrowl__4CRexFR6CActor	
+ported	72	CRex::AdvanceGrowl	AdvanceGrowl__4CRexFR6CActorf	src/creatures/creature_dog.cpp
+small	4	CRex::ExitGrowl	ExitGrowl__4CRexFR6CActor	
+small	12	CRex::ModeTable	ModeTable__4CRexCFv	
+small	12	CRex::ModeHierarchy	ModeHierarchy__4CRexCFv	
+generated	80	CRex::~CRex	__dt__4CRexFv	
+ported	152	CRex::Setup	Setup__4CRexFv	src/creatures/creature_dog.cpp
+ported	104	CRex::ParseProperty	ParseProperty__4CRexFR15CTextFileParser	src/creatures/creature_settings.cpp
+missing	72	CRex::HandleAllResourcesLoaded	HandleAllResourcesLoaded__4CRexFP9CGeometry	its head turns to Vexx
+ported	168	CRex::HandleCollisionWithPlayer	HandleCollisionWithPlayer__4CRexFR6CActorRC10CCollision	src/creatures/creature_dog.cpp
+ported	168	CRex::HandleDamage	HandleDamage__4CRexFR11CDamageInfoi	src/creatures/creature_dog.cpp
+small	4	CRex::HandleBeingHurt	HandleBeingHurt__4CRexFv	
+ported	48	CRex::HandleAttackFromPlayer	HandleAttackFromPlayer__4CRexFR13CPlayerObjectQ213CPlayerAttack16PlayerAttackTypeRf	src/creatures/creature_dog.cpp
+small	4	CRex::EnterModeAfterCollisionWithPlayer	EnterModeAfterCollisionWithPlayer__4CRexFR6CActor	
+small	8	CRex::BounceAndDamagePlayerOnCollision	BounceAndDamagePlayerOnCollision__4CRexCFv	
+ported	52	CRex::EnterReturnMode	CRex::EnterReturnMode	src/creatures/creature_dog.cpp
+ported	244	CRex::GuardRoom	GuardRoom__4CRexFf	src/creatures/creature_dog.cpp
+ported	84	CRex::AdvanceStunnedMode	AdvanceStunnedMode__4CRexFf	src/creatures/creature_dog.cpp
+generated	44	_GLOBAL__I_Rex_cpp	_GLOBAL__I_Rex_cpp	
+# Sumo.cpp
+ported	248	Bosses::CSumo::CSumo	__ct__Q26Bosses5CSumoFPCcPCcPCc	src/creatures/creature_sumo.cpp
+ported	376	Bosses::CSumo::InitializeData	InitializeData__Q26Bosses5CSumoFv	src/creatures/creature_sumo.cpp
+partly	688	Bosses::CSumo::Update	Update__Q26Bosses5CSumoFf	missing: Vexx can do nothing for 0.5 s after he was thrown back
+partly	256	Bosses::CSumo::End	End__Q26Bosses5CSumoFv	missing: the count of lost rounds (55), and all three counts go back to 0 when he goes
+partly	292	Bosses::CSumo::HandleCollisionWithPlayer	HandleCollisionWithPlayer__Q26Bosses5CSumoFR6CActorRC10CCollision	missing: Vexx can do nothing for 0.5 s after he was thrown back
+ported	660	Bosses::CSumo::HandleAttackFromPlayer	HandleAttackFromPlayer__Q26Bosses5CSumoFR13CPlayerObjectQ213CPlayerAttack16PlayerAttackTypeRf	src/creatures/creature_sumo.cpp
+partly	648	Bosses::CSumo::HandleHey	HandleHey__Q26Bosses5CSumoFR6CActorP6CActorPCcf	missing: the saved value 127, that Vexx has been in the ring
+ported	380	Bosses::CSumo::DoBellyBounce	DoBellyBounce__Q26Bosses5CSumoFv	src/creatures/creature_sumo.cpp
+ported	464	Bosses::CSumo::IsCloseToEdgeAndFacingAwayFromCenter	IsCloseToEdgeAndFacingAwayFromCenter__Q26Bosses5CSumoCFf	src/creatures/creature_sumo.cpp
+partly	248	Bosses::CSumo::EndRound	EndRound__Q26Bosses5CSumoFii	missing: the count of lost rounds (55), and all three counts go back to 0 when he goes
+ported	456	Bosses::CSumo::AdvanceApproachMode	AdvanceApproachMode__Q26Bosses5CSumoFf	src/creatures/creature_sumo.cpp
+ported	360	Bosses::CSumo::AdvancePatrolMode	AdvancePatrolMode__Q26Bosses5CSumoFf	src/creatures/creature_sumo.cpp
+ported	416	Bosses::CSumo::EnterAttackMode	EnterAttackMode__Q26Bosses5CSumoFv	src/creatures/creature_sumo.cpp
+ported	252	Bosses::CSumo::AdvanceTauntMode	AdvanceTauntMode__Q26Bosses5CSumoFf	src/creatures/creature_sumo.cpp
+ported	664	Bosses::CSumo::EnterStunnedMode	EnterStunnedMode__Q26Bosses5CSumoFv	src/creatures/creature_sumo.cpp
+missing	200	Bosses::CSumo1::Begin	Begin__Q26Bosses6CSumo1Fv	the Sumo of ac1 (three rounds): the score board of the ring
+missing	204	Bosses::CSumo1::EnterModeAfterCollisionWithPlayer	EnterModeAfterCollisionWithPlayer__Q26Bosses6CSumo1FR6CActor	the Sumo of ac1 (three rounds): the port has only Sumo2
+missing	1404	Bosses::CSumo1::HandleHey	HandleHey__Q26Bosses6CSumo1FR6CActorP6CActorPCcf	the Sumo of ac1 (three rounds): punches, throws, lost rounds and freed player come from messages of its links
+missing	112	Bosses::CSumo1::IsSummoning	IsSummoning__Q26Bosses6CSumo1CFv	the Sumo of ac1 (three rounds): the port has only Sumo2
+missing	360	Bosses::CSumo1::ApplySummonPlayerForce	ApplySummonPlayerForce__Q26Bosses6CSumo1CFv	the Sumo of ac1 (three rounds): he pulls Vexx to himself
+missing	368	Bosses::CSumo1::AdvanceSummonPlayerMode	AdvanceSummonPlayerMode__Q26Bosses6CSumo1Ff	the Sumo of ac1 (three rounds): he pulls Vexx to himself until he can grab him
+ported	248	Bosses::CSumo2::Update	Update__Q26Bosses6CSumo2Ff	src/creatures/creature_sumo.cpp
+ported	320	Bosses::CSumo2::AssignMovementAttributes	AssignMovementAttributes__Q26Bosses6CSumo2Fv	src/creatures/creature_sumo.cpp
+generated	100	__sinit_Sumo_cpp	__sinit_Sumo_cpp	
+small	32	Bosses::CSumo::EnterFlinch	EnterFlinch__Q26Bosses5CSumoFR6CActor	
+small	32	Bosses::CSumo::AdvanceFlinch	AdvanceFlinch__Q26Bosses5CSumoFR6CActorf	
+small	32	Bosses::CSumo::ExitFlinch	ExitFlinch__Q26Bosses5CSumoFR6CActor	
+small	32	Bosses::CSumo::EnterLaugh	EnterLaugh__Q26Bosses5CSumoFR6CActor	
+small	32	Bosses::CSumo::AdvanceLaugh	AdvanceLaugh__Q26Bosses5CSumoFR6CActorf	
+small	32	Bosses::CSumo::ExitLaugh	ExitLaugh__Q26Bosses5CSumoFR6CActor	
+small	32	Bosses::CSumo::EnterComeOn	EnterComeOn__Q26Bosses5CSumoFR6CActor	
+small	32	Bosses::CSumo::AdvanceComeOn	AdvanceComeOn__Q26Bosses5CSumoFR6CActorf	
+small	32	Bosses::CSumo::ExitComeOn	ExitComeOn__Q26Bosses5CSumoFR6CActor	
+small	32	Bosses::CSumo::EnterPreAttack	EnterPreAttack__Q26Bosses5CSumoFR6CActor	
+small	32	Bosses::CSumo::AdvancePreAttack	AdvancePreAttack__Q26Bosses5CSumoFR6CActorf	
+small	32	Bosses::CSumo::ExitPreAttack	ExitPreAttack__Q26Bosses5CSumoFR6CActor	
+small	32	Bosses::CSumo::EnterPresummon	EnterPresummon__Q26Bosses5CSumoFR6CActor	
+small	32	Bosses::CSumo::AdvancePresummon	AdvancePresummon__Q26Bosses5CSumoFR6CActorf	
+small	32	Bosses::CSumo::ExitPresummon	ExitPresummon__Q26Bosses5CSumoFR6CActor	
+small	32	Bosses::CSumo::EnterKnockout3	EnterKnockout3__Q26Bosses5CSumoFR6CActor	
+small	32	Bosses::CSumo::AdvanceKnockout3	AdvanceKnockout3__Q26Bosses5CSumoFR6CActorf	
+small	32	Bosses::CSumo::ExitKnockout3	ExitKnockout3__Q26Bosses5CSumoFR6CActor	
+small	32	Bosses::CSumo::EnterBellyBounce	EnterBellyBounce__Q26Bosses5CSumoFR6CActor	
+small	32	Bosses::CSumo::AdvanceBellyBounce	AdvanceBellyBounce__Q26Bosses5CSumoFR6CActorf	
+small	32	Bosses::CSumo::ExitBellyBounce	ExitBellyBounce__Q26Bosses5CSumoFR6CActor	
+generated	92	Bosses::CSumo::~CSumo	__dt__Q26Bosses5CSumoFv	
+ported	124	Bosses::CSumo::Setup	Setup__Q26Bosses5CSumoFv	src/creatures/creature_sumo.cpp
+ported	100	Bosses::CSumo::Reset	Reset__Q26Bosses5CSumoFv	src/creatures/creature_sumo.cpp
+small	8	Bosses::CSumo::ShouldIgnoreObstacleHandling	ShouldIgnoreObstacleHandling__Q26Bosses5CSumoCFv	
+ported	48	Bosses::CSumo::HandleDamage	HandleDamage__Q26Bosses5CSumoFR11CDamageInfoi	src/creatures/creature_sumo.cpp
+small	4	Bosses::CSumo::HandleBeingHurt	HandleBeingHurt__Q26Bosses5CSumoFv	
+small	32	Bosses::CSumo::HandleDeath	HandleDeath__Q26Bosses5CSumoFv	
+ported	132	Bosses::CSumo::EnterModeAfterCollisionWithPlayer	EnterModeAfterCollisionWithPlayer__Q26Bosses5CSumoFR6CActor	src/creatures/creature_sumo.cpp
+small	4	Bosses::CSumo::DetectAndTargetPlayer	DetectAndTargetPlayer__Q26Bosses5CSumoFv	
+ported	80	Bosses::CSumo::EnterIdleOrNextBestMode	EnterIdleOrNextBestMode__Q26Bosses5CSumoFv	src/creatures/creature_sumo.cpp
+small	8	Bosses::CSumo::DoIdle	DoIdle__Q26Bosses5CSumoFv	
+small	8	Bosses::CSumo::TurningSpeed	TurningSpeed__Q26Bosses5CSumoCFv	
+ported	48	Bosses::CSumo::MovingSpeed	MovingSpeed__Q26Bosses5CSumoCFv	src/creatures/creature_sumo.cpp
+ported	128	Bosses::CSumo::SetMode	SetMode__Q26Bosses5CSumoFi	src/creatures/creature_sumo.cpp
+ported	104	Bosses::CSumo::ParseProperty	ParseProperty__Q26Bosses5CSumoFR15CTextFileParser	src/creatures/creature_settings.cpp
+small	12	Bosses::CSumo::ModeTable	ModeTable__Q26Bosses5CSumoCFv	
+small	12	Bosses::CSumo::ModeHierarchy	ModeHierarchy__Q26Bosses5CSumoCFv	
+ported	116	Bosses::CSumo::CommonKnockoutSetup	CommonKnockoutSetup__Q26Bosses5CSumoFv	src/creatures/creature_sumo.cpp
+ported	200	Bosses::CSumo::AssignMovementAttributes	AssignMovementAttributes__Q26Bosses5CSumoFv	src/creatures/creature_sumo.cpp
+ported	92	Bosses::CSumo::IsAbleToLeaveStunModeToEnter	IsAbleToLeaveStunModeToEnter__Q26Bosses5CSumoCFi	src/creatures/creature_sumo.cpp
+ported	124	Bosses::CSumo::IgnorePlayerOutsideOfRing	IgnorePlayerOutsideOfRing__Q26Bosses5CSumoCFv	src/creatures/creature_sumo.cpp
+ported	64	Bosses::CSumo::EnterApproachMode	EnterApproachMode__Q26Bosses5CSumoFv	src/creatures/creature_sumo.cpp
+small	4	Bosses::CSumo::ExitApproachMode	ExitApproachMode__Q26Bosses5CSumoFv	
+ported	92	Bosses::CSumo::EnterReturnMode	EnterReturnMode__Q26Bosses5CSumoFv	src/creatures/creature_sumo.cpp
+ported	104	Bosses::CSumo::AdvanceReturnMode	AdvanceReturnMode__Q26Bosses5CSumoFf	src/creatures/creature_sumo.cpp
+small	4	Bosses::CSumo::ExitReturnMode	ExitReturnMode__Q26Bosses5CSumoFv	
+ported	56	Bosses::CSumo::EnterPatrolMode	EnterPatrolMode__Q26Bosses5CSumoFv	src/creatures/creature_sumo.cpp
+ported	124	Bosses::CSumo::EnterPreAttackMode	EnterPreAttackMode__Q26Bosses5CSumoFv	src/creatures/creature_sumo.cpp
+ported	108	Bosses::CSumo::AdvancePreAttackMode	AdvancePreAttackMode__Q26Bosses5CSumoFf	src/creatures/creature_sumo.cpp
+small	16	Bosses::CSumo::ExitPreAttackMode	ExitPreAttackMode__Q26Bosses5CSumoFv	
+ported	68	Bosses::CSumo::AdvanceAttackMode	AdvanceAttackMode__Q26Bosses5CSumoFf	src/creatures/creature_sumo.cpp
+ported	136	Bosses::CSumo::ExitAttackMode	ExitAttackMode__Q26Bosses5CSumoFv	src/creatures/creature_sumo.cpp
+ported	200	Bosses::CSumo::EnterPresummonMode	EnterPresummonMode__Q26Bosses5CSumoFv	src/creatures/creature_sumo.cpp
+ported	104	Bosses::CSumo::AdvancePresummonMode	AdvancePresummonMode__Q26Bosses5CSumoFf	src/creatures/creature_sumo.cpp
+ported	80	Bosses::CSumo::ExitPresummonMode	ExitPresummonMode__Q26Bosses5CSumoFv	src/creatures/creature_sumo.cpp
+ported	180	Bosses::CSumo::EnterTauntMode	EnterTauntMode__Q26Bosses5CSumoFv	src/creatures/creature_sumo.cpp
+small	16	Bosses::CSumo::ExitTauntMode	ExitTauntMode__Q26Bosses5CSumoFv	
+ported	120	Bosses::CSumo::AdvanceStunnedMode	AdvanceStunnedMode__Q26Bosses5CSumoFf	src/creatures/creature_sumo.cpp
+ported	60	Bosses::CSumo::ExitStunnedMode	ExitStunnedMode__Q26Bosses5CSumoFv	src/creatures/creature_sumo.cpp
+small	32	Bosses::CSumo::EnterFlinchMode	EnterFlinchMode__Q26Bosses5CSumoFv	
+ported	72	Bosses::CSumo::AdvanceFlinchMode	AdvanceFlinchMode__Q26Bosses5CSumoFf	src/creatures/creature_sumo.cpp
+small	4	Bosses::CSumo::ExitFlinchMode	ExitFlinchMode__Q26Bosses5CSumoFv	
+ported	108	Bosses::CSumo::EnterLaughMode	EnterLaughMode__Q26Bosses5CSumoFv	src/creatures/creature_sumo.cpp
+partly	156	Bosses::CSumo::AdvanceLaughMode	AdvanceLaughMode__Q26Bosses5CSumoFf	missing: the count of lost rounds (55), and all three counts go back to 0 when he goes
+small	4	Bosses::CSumo::ExitLaughMode	ExitLaughMode__Q26Bosses5CSumoFv	
+small	32	Bosses::CSumo::EnterComeOnMode	EnterComeOnMode__Q26Bosses5CSumoFv	
+ported	72	Bosses::CSumo::AdvanceComeOnMode	AdvanceComeOnMode__Q26Bosses5CSumoFf	src/creatures/creature_sumo.cpp
+ported	116	Bosses::CSumo::ExitComeOnMode	ExitComeOnMode__Q26Bosses5CSumoFv	src/creatures/creature_sumo.cpp
+ported	136	Bosses::CSumo::EnterBellyBounceMode	EnterBellyBounceMode__Q26Bosses5CSumoFv	src/creatures/creature_sumo.cpp
+ported	124	Bosses::CSumo::AdvanceBellyBounceMode	AdvanceBellyBounceMode__Q26Bosses5CSumoFf	src/creatures/creature_sumo.cpp
+small	4	Bosses::CSumo::ExitBellyBounceMode	ExitBellyBounceMode__Q26Bosses5CSumoFv	
+ported	76	Bosses::CSumo::EnterKnockout3Mode	EnterKnockout3Mode__Q26Bosses5CSumoFv	src/creatures/creature_sumo.cpp
+ported	84	Bosses::CSumo::AdvanceKnockout3Mode	AdvanceKnockout3Mode__Q26Bosses5CSumoFf	src/creatures/creature_sumo.cpp
+ported	36	Bosses::CSumo::ExitKnockout3Mode	ExitKnockout3Mode__Q26Bosses5CSumoFv	src/creatures/creature_sumo.cpp
+small	32	Bosses::CSumo1::EnterPickup	EnterPickup__Q26Bosses6CSumo1FR6CActor	
+small	32	Bosses::CSumo1::AdvancePickup	AdvancePickup__Q26Bosses6CSumo1FR6CActorf	
+small	32	Bosses::CSumo1::ExitPickup	ExitPickup__Q26Bosses6CSumo1FR6CActor	
+small	32	Bosses::CSumo1::EnterToss	EnterToss__Q26Bosses6CSumo1FR6CActor	
+small	32	Bosses::CSumo1::AdvanceToss	AdvanceToss__Q26Bosses6CSumo1FR6CActorf	
+small	32	Bosses::CSumo1::ExitToss	ExitToss__Q26Bosses6CSumo1FR6CActor	
+small	32	Bosses::CSumo1::EnterPunch	EnterPunch__Q26Bosses6CSumo1FR6CActor	
+small	32	Bosses::CSumo1::AdvancePunch	AdvancePunch__Q26Bosses6CSumo1FR6CActorf	
+small	32	Bosses::CSumo1::ExitPunch	ExitPunch__Q26Bosses6CSumo1FR6CActor	
+small	32	Bosses::CSumo1::EnterKnockout	EnterKnockout__Q26Bosses6CSumo1FR6CActor	
+small	32	Bosses::CSumo1::AdvanceKnockout	AdvanceKnockout__Q26Bosses6CSumo1FR6CActorf	
+small	32	Bosses::CSumo1::ExitKnockout	ExitKnockout__Q26Bosses6CSumo1FR6CActor	
+small	32	Bosses::CSumo1::EnterKnockout2	EnterKnockout2__Q26Bosses6CSumo1FR6CActor	
+small	32	Bosses::CSumo1::AdvanceKnockout2	AdvanceKnockout2__Q26Bosses6CSumo1FR6CActorf	
+small	32	Bosses::CSumo1::ExitKnockout2	ExitKnockout2__Q26Bosses6CSumo1FR6CActor	
+small	32	Bosses::CSumo1::EnterSummonPlayer	EnterSummonPlayer__Q26Bosses6CSumo1FR6CActor	
+small	32	Bosses::CSumo1::AdvanceSummonPlayer	AdvanceSummonPlayer__Q26Bosses6CSumo1FR6CActorf	
+small	32	Bosses::CSumo1::ExitSummonPlayer	ExitSummonPlayer__Q26Bosses6CSumo1FR6CActor	
+generated	128	Bosses::CSumo1::~CSumo1	__dt__Q26Bosses6CSumo1Fv	
+missing	164	Bosses::CSumo1::Make	Make__Q26Bosses6CSumo1FPCcPCcPCc	the Sumo of ac1 (three rounds): the port has only Sumo2
+missing	72	Bosses::CSumo1::InitializeData	InitializeData__Q26Bosses6CSumo1Fv	the Sumo of ac1 (three rounds): the port has only Sumo2
+missing	148	Bosses::CSumo1::ParseProperty	ParseProperty__Q26Bosses6CSumo1FR15CTextFileParser	the Sumo of ac1 (three rounds): the port has only Sumo2
+small	12	Bosses::CSumo1::ModeTable	ModeTable__Q26Bosses6CSumo1CFv	
+small	12	Bosses::CSumo1::ModeHierarchy	ModeHierarchy__Q26Bosses6CSumo1CFv	
+missing	132	Bosses::CSumo1::Update	Update__Q26Bosses6CSumo1Ff	the Sumo of ac1 (three rounds): the port has only Sumo2
+missing	232	Bosses::CSumo1::HandleMessage	HandleMessage__Q26Bosses6CSumo1FP6CActoriPCvPCv	the Sumo of ac1 (three rounds): Vexx can struggle free from his hands
+missing	104	Bosses::CSumo1::BouncePlayer	BouncePlayer__Q26Bosses6CSumo1Fv	the Sumo of ac1 (three rounds): the port has only Sumo2
+missing	32	Bosses::CSumo1::IsKnockoutMode	IsKnockoutMode__Q26Bosses6CSumo1CFi	the Sumo of ac1 (three rounds): the port has only Sumo2
+missing	232	Bosses::CSumo1::CommonKnockoutSetup	CommonKnockoutSetup__Q26Bosses6CSumo1Fv	the Sumo of ac1 (three rounds): the port has only Sumo2
+missing	20	Bosses::CSumo1::HasSumoWon	HasSumoWon__Q26Bosses6CSumo1CFv	the Sumo of ac1 (three rounds): Vexx loses after three lost rounds
+missing	140	Bosses::CSumo1::SelectKnockoutAnim	SelectKnockoutAnim__Q26Bosses6CSumo1Fi	the Sumo of ac1 (three rounds): the port has only Sumo2
+missing	68	Bosses::CSumo1::DoSummonAttack	DoSummonAttack__Q26Bosses6CSumo1Fv	the Sumo of ac1 (three rounds): the port has only Sumo2
+missing	24	Bosses::CSumo1::ExitTauntMode	ExitTauntMode__Q26Bosses6CSumo1Fv	the Sumo of ac1 (three rounds): his belly throws Vexx back again after a taunt
+missing	180	Bosses::CSumo1::EnterPickupMode	EnterPickupMode__Q26Bosses6CSumo1Fv	the Sumo of ac1 (three rounds): he grabs Vexx and holds him
+missing	108	Bosses::CSumo1::AdvancePickupMode	AdvancePickupMode__Q26Bosses6CSumo1Ff	the Sumo of ac1 (three rounds): he grabs Vexx and holds him
+small	4	Bosses::CSumo1::ExitPickupMode	ExitPickupMode__Q26Bosses6CSumo1Fv	
+missing	148	Bosses::CSumo1::EnterPunchMode	EnterPunchMode__Q26Bosses6CSumo1Fv	the Sumo of ac1 (three rounds): he punches the held Vexx
+missing	120	Bosses::CSumo1::AdvancePunchMode	AdvancePunchMode__Q26Bosses6CSumo1Ff	the Sumo of ac1 (three rounds): he punches the held Vexx
+missing	16	Bosses::CSumo1::ExitPunchMode	ExitPunchMode__Q26Bosses6CSumo1Fv	the Sumo of ac1 (three rounds): he punches the held Vexx
+missing	80	Bosses::CSumo1::EnterTossMode	EnterTossMode__Q26Bosses6CSumo1Fv	the Sumo of ac1 (three rounds): he throws the held Vexx away
+missing	112	Bosses::CSumo1::AdvanceTossMode	AdvanceTossMode__Q26Bosses6CSumo1Ff	the Sumo of ac1 (three rounds): he throws the held Vexx away
+missing	52	Bosses::CSumo1::ExitTossMode	ExitTossMode__Q26Bosses6CSumo1Fv	the Sumo of ac1 (three rounds): he throws the held Vexx away
+missing	172	Bosses::CSumo1::EnterSummonPlayerMode	EnterSummonPlayerMode__Q26Bosses6CSumo1Fv	the Sumo of ac1 (three rounds): he pulls Vexx to himself
+missing	188	Bosses::CSumo1::ExitSummonPlayerMode	ExitSummonPlayerMode__Q26Bosses6CSumo1Fv	the Sumo of ac1 (three rounds): the port has only Sumo2
+missing	124	Bosses::CSumo1::EnterKnockoutMode	EnterKnockoutMode__Q26Bosses6CSumo1Fv	the Sumo of ac1 (three rounds): the port has only Sumo2
+missing	172	Bosses::CSumo1::AdvanceKnockoutMode	AdvanceKnockoutMode__Q26Bosses6CSumo1Ff	the Sumo of ac1 (three rounds): he falls, the round ends, the picture fades
+missing	36	Bosses::CSumo1::ExitKnockoutMode	ExitKnockoutMode__Q26Bosses6CSumo1Fv	the Sumo of ac1 (three rounds): the port has only Sumo2
+missing	124	Bosses::CSumo1::EnterKnockout2Mode	EnterKnockout2Mode__Q26Bosses6CSumo1Fv	the Sumo of ac1 (three rounds): the port has only Sumo2
+missing	172	Bosses::CSumo1::AdvanceKnockout2Mode	AdvanceKnockout2Mode__Q26Bosses6CSumo1Ff	the Sumo of ac1 (three rounds): he falls the second time
+missing	36	Bosses::CSumo1::ExitKnockout2Mode	ExitKnockout2Mode__Q26Bosses6CSumo1Fv	the Sumo of ac1 (three rounds): the port has only Sumo2
+small	32	Bosses::CSumo2::EnterEdgeGrab	EnterEdgeGrab__Q26Bosses6CSumo2FR6CActor	
+small	32	Bosses::CSumo2::AdvanceEdgeGrab	AdvanceEdgeGrab__Q26Bosses6CSumo2FR6CActorf	
+small	32	Bosses::CSumo2::ExitEdgeGrab	ExitEdgeGrab__Q26Bosses6CSumo2FR6CActor	
+small	32	Bosses::CSumo2::EnterSummonRock	EnterSummonRock__Q26Bosses6CSumo2FR6CActor	
+small	32	Bosses::CSumo2::AdvanceSummonRock	AdvanceSummonRock__Q26Bosses6CSumo2FR6CActorf	
+small	32	Bosses::CSumo2::ExitSummonRock	ExitSummonRock__Q26Bosses6CSumo2FR6CActor	
+small	32	Bosses::CSumo2::EnterThrowRock	EnterThrowRock__Q26Bosses6CSumo2FR6CActor	
+small	32	Bosses::CSumo2::AdvanceThrowRock	AdvanceThrowRock__Q26Bosses6CSumo2FR6CActorf	
+small	32	Bosses::CSumo2::ExitThrowRock	ExitThrowRock__Q26Bosses6CSumo2FR6CActor	
+generated	92	Bosses::CSumo2::~CSumo2	__dt__Q26Bosses6CSumo2Fv	
+ported	112	Bosses::CSumo2::Make	Make__Q26Bosses6CSumo2FPCcPCcPCc	src/creatures/creature_sumo.cpp
+ported	56	Bosses::CSumo2::InitializeData	InitializeData__Q26Bosses6CSumo2Fv	src/creatures/creature_sumo.cpp
+ported	148	Bosses::CSumo2::ParseProperty	ParseProperty__Q26Bosses6CSumo2FR15CTextFileParser	src/creatures/creature_settings.cpp
+small	12	Bosses::CSumo2::ModeTable	ModeTable__Q26Bosses6CSumo2CFv	
+small	12	Bosses::CSumo2::ModeHierarchy	ModeHierarchy__Q26Bosses6CSumo2CFv	
+ported	64	Bosses::CSumo2::BouncePlayer	BouncePlayer__Q26Bosses6CSumo2Fv	src/creatures/creature_sumo.cpp
+small	28	Bosses::CSumo2::IsKnockoutMode	IsKnockoutMode__Q26Bosses6CSumo2CFi	
+small	20	Bosses::CSumo2::HasSumoWon	HasSumoWon__Q26Bosses6CSumo2CFv	
+ported	120	Bosses::CSumo2::SelectKnockoutAnim	SelectKnockoutAnim__Q26Bosses6CSumo2Fi	src/creatures/creature_sumo.cpp
+ported	124	Bosses::CSumo2::DoSummonAttack	DoSummonAttack__Q26Bosses6CSumo2Fv	src/creatures/creature_sumo.cpp
+ported	68	Bosses::CSumo2::IsSummoning	IsSummoning__Q26Bosses6CSumo2CFv	src/creatures/creature_sumo.cpp
+ported	52	Bosses::CSumo2::EnterEdgeGrabMode	EnterEdgeGrabMode__Q26Bosses6CSumo2Fv	src/creatures/creature_sumo.cpp
+ported	140	Bosses::CSumo2::AdvanceEdgeGrabMode	AdvanceEdgeGrabMode__Q26Bosses6CSumo2Ff	src/creatures/creature_sumo.cpp
+ported	36	Bosses::CSumo2::ExitEdgeGrabMode	ExitEdgeGrabMode__Q26Bosses6CSumo2Fv	src/creatures/creature_sumo.cpp
+ported	204	Bosses::CSumo2::EnterSummonRockMode	EnterSummonRockMode__Q26Bosses6CSumo2Fv	src/creatures/creature_sumo.cpp; the links throw the rocks
+ported	108	Bosses::CSumo2::AdvanceSummonRockMode	AdvanceSummonRockMode__Q26Bosses6CSumo2Ff	src/creatures/creature_sumo.cpp
+ported	92	Bosses::CSumo2::ExitSummonRockMode	ExitSummonRockMode__Q26Bosses6CSumo2Fv	src/creatures/creature_sumo.cpp
+ported	192	Bosses::CSumo2::EnterThrowRockMode	EnterThrowRockMode__Q26Bosses6CSumo2Fv	src/creatures/creature_sumo.cpp; the links throw the rocks
+ported	136	Bosses::CSumo2::AdvanceThrowRockMode	AdvanceThrowRockMode__Q26Bosses6CSumo2Ff	src/creatures/creature_sumo.cpp
+ported	168	Bosses::CSumo2::ExitThrowRockMode	ExitThrowRockMode__Q26Bosses6CSumo2Fv	src/creatures/creature_sumo.cpp
+generated	44	_GLOBAL__I_Sumo_cpp	_GLOBAL__I_Sumo_cpp	
+generated	44	_GLOBAL__D_Sumo_cpp	_GLOBAL__D_Sumo_cpp	
+# VexxDeity.cpp
+unneeded	284	CVexxDeity::HandleCause	HandleCause__10CVexxDeityFsP6CActorPCv	tells the first menu which TV signal the console has
+small	12	CVexxDeity::dynamic_cast_info	dynamic_cast_info__10CVexxDeityCFv	
+unchecked	88	CVexxDeity::CVexxDeity	__ct__10CVexxDeityFPCcPCc	open: a colour "gdfi" is read by the original; who uses it was not found, the port does not read it
+unchecked	200	CVexxDeity::ParseProperty	ParseProperty__10CVexxDeityFR15CTextFileParser	open: a colour "gdfi" is read by the original; who uses it was not found, the port does not read it
+# Yabu.cpp
+ported	600	Bosses::CBaseYabu::Begin	Begin__Q26Bosses9CBaseYabuFv	src/creatures/creature_yabu.cpp
+ported	260	Bosses::CBaseNormalYabu::PickNewPatrolTarget	PickNewPatrolTarget__Q36Bosses15CBaseNormalYabu17CYabuShadowWraithFPC7vector3	src/creatures/creature_yabu.cpp
+ported	336	Bosses::CBaseNormalYabu::HandleAttackFromPlayer	HandleAttackFromPlayer__Q36Bosses15CBaseNormalYabu17CYabuShadowWraithFR13CPlayerObjectQ213CPlayerAttack16PlayerAttackTypeRf	src/creatures/creature_yabu.cpp
+ported	216	Bosses::CBaseNormalYabu::EnterPatrolMode	EnterPatrolMode__Q36Bosses15CBaseNormalYabu17CYabuShadowWraithFv	src/creatures/creature_yabu.cpp
+ported	240	Bosses::CBaseNormalYabu::AdvancePatrolMode	AdvancePatrolMode__Q36Bosses15CBaseNormalYabu17CYabuShadowWraithFf	src/creatures/creature_yabu.cpp
+ported	564	Bosses::CBaseNormalYabu::AdvanceApproachMode	AdvanceApproachMode__Q36Bosses15CBaseNormalYabu17CYabuShadowWraithFf	src/creatures/creature_yabu.cpp
+ported	460	Bosses::CBaseNormalYabu::EnterFlankMode	EnterFlankMode__Q36Bosses15CBaseNormalYabu17CYabuShadowWraithFv	src/creatures/creature_yabu.cpp
+ported	380	Bosses::CBaseNormalYabu::AdvanceFlankMode	AdvanceFlankMode__Q36Bosses15CBaseNormalYabu17CYabuShadowWraithFf	src/creatures/creature_yabu.cpp
+ported	1012	Bosses::CBaseNormalYabu::Update	Update__Q26Bosses15CBaseNormalYabuFf	src/creatures/creature_yabu.cpp
+ported	404	Bosses::CBaseNormalYabu::HandleHey	HandleHey__Q26Bosses15CBaseNormalYabuFR6CActorP6CActorPCcf	src/creatures/creature_yabu.cpp
+ported	700	Bosses::CBaseNormalYabu::GetReappearPoint	GetReappearPoint__Q26Bosses15CBaseNormalYabuFR7vector3	src/creatures/creature_yabu.cpp (PlaceToReappear)
+ported	828	Bosses::CBaseNormalYabu::SpawnShadowWraiths	SpawnShadowWraiths__Q26Bosses15CBaseNormalYabuFRC7vector3	src/creatures/creature_yabu.cpp (SummonBeside)
+ported	680	Bosses::CBaseNormalYabu::SpawnShadowLegion	SpawnShadowLegion__Q26Bosses15CBaseNormalYabuFRC7vector3	src/creatures/creature_yabu.cpp (SummonLegion)
+ported	212	Bosses::CBaseNormalYabu::EnterTauntMode	EnterTauntMode__Q26Bosses15CBaseNormalYabuFv	src/creatures/creature_yabu.cpp
+ported	260	Bosses::CBaseNormalYabu::ExitSummonWraithsMode	ExitSummonWraithsMode__Q26Bosses15CBaseNormalYabuFv	src/creatures/creature_yabu.cpp
+ported	664	Bosses::CNormalYabu1::Begin	Begin__Q36Bosses12CNormalYabu118CYabuSmallFireballFv	src/game/level_links.cpp (DropOnVexx)
+ported	316	Bosses::CNormalYabu1::CNormalYabu1	__ct__Q26Bosses12CNormalYabu1FPCcPCcPCc	src/creatures/creature_yabu.cpp
+ported	336	Bosses::CNormalYabu1::Begin	Begin__Q26Bosses12CNormalYabu1Fv	src/creatures/creature_yabu.cpp
+ported	292	Bosses::CNormalYabu1::Update	Update__Q26Bosses12CNormalYabu1Ff	src/creatures/creature_yabu.cpp
+partly	496	Bosses::CNormalYabu1::HandleHey	HandleHey__Q26Bosses12CNormalYabu1FR6CActorP6CActorPCcf	missing: the saved value 127 (the fight has begun); skipping a scene does not place Vexx
+ported	420	Bosses::CNormalYabu1::TransformIntoMonsterYabu	TransformIntoMonsterYabu__Q26Bosses12CNormalYabu1Fv	src/main.cpp (ShowMonster)
+ported	220	Bosses::CNormalYabu1::AdvanceReappearMode	AdvanceReappearMode__Q26Bosses12CNormalYabu1Ff	src/creatures/creature_yabu.cpp
+ported	1512	Bosses::CMonsterYabu::CMonsterYabu	__ct__Q26Bosses12CMonsterYabuFPCcPCcPCc	src/creatures/creature_monster.cpp
+ported	412	Bosses::CMonsterYabu::Setup	Setup__Q26Bosses12CMonsterYabuFv	src/creatures/creature_monster.cpp
+ported	1056	Bosses::CMonsterYabu::Update	Update__Q26Bosses12CMonsterYabuFf	src/creatures/creature_monster.cpp
+missing	2512	Bosses::CMonsterYabu::HeadTrackCallBack	HeadTrackCallBack__Q26Bosses12CMonsterYabuFPC7matrix4PC7matrix4RC7vector3iPv	its head turns to Vexx
+ported	932	Bosses::CMonsterYabu::HandleHey	HandleHey__Q26Bosses12CMonsterYabuFR6CActorP6CActorPCcf	src/creatures/creature_monster.cpp
+ported	196	Bosses::CMonsterYabu::HandleDamage	HandleDamage__Q26Bosses12CMonsterYabuFR11CDamageInfoi	src/creatures/creature_monster.cpp
+ported	1060	Bosses::CMonsterYabu::AttemptAttack	AttemptAttack__Q26Bosses12CMonsterYabuFv	src/creatures/creature_monster.cpp
+ported	212	Bosses::CMonsterYabu::DoFireballAttack	DoFireballAttack__Q26Bosses12CMonsterYabuFv	src/creatures/creature_monster.cpp
+missing	276	Bosses::CMonsterYabu::DetectPlayerAttack	DetectPlayerAttack__Q26Bosses12CMonsterYabuFv	when Vexx strikes up or kicks within 7 before it, it goes around him
+ported	300	Bosses::CMonsterYabu::AdvanceApproachMode	AdvanceApproachMode__Q26Bosses12CMonsterYabuFf	src/creatures/creature_monster.cpp
+ported	512	Bosses::CMonsterYabu::AdvanceFlankMode	AdvanceFlankMode__Q26Bosses12CMonsterYabuFf	src/creatures/creature_monster.cpp
+ported	296	Bosses::CMonsterYabu::ExitAriseMode	ExitAriseMode__Q26Bosses12CMonsterYabuFv	src/creatures/creature_monster.cpp
+ported	392	Bosses::CMonsterYabu::EnterAttackJumpMode	EnterAttackJumpMode__Q26Bosses12CMonsterYabuFv	src/creatures/creature_monster.cpp
+partly	584	Bosses::CMonsterYabu::AdvanceAttackJumpMode	AdvanceAttackJumpMode__Q26Bosses12CMonsterYabuFf	missing: the shadow that shows where it comes down
+ported	556	Bosses::CMonsterYabu::AdvanceSlapMissMode	AdvanceSlapMissMode__Q26Bosses12CMonsterYabuFf	src/creatures/creature_monster.cpp
+ported	636	Bosses::CMonsterYabu::EnterJumpTurnMode	EnterJumpTurnMode__Q26Bosses12CMonsterYabuFv	src/creatures/creature_monster.cpp
+ported	948	Bosses::CMonsterYabu::AdvanceJumpTurnMode	AdvanceJumpTurnMode__Q26Bosses12CMonsterYabuFf	src/creatures/creature_monster.cpp
+ported	904	Bosses::CNormalYabu2::Update	Update__Q36Bosses12CNormalYabu216CYabuBigFireballFf	src/creatures/creature_last_yabu.cpp (FlyBall)
+partly	368	Bosses::CNormalYabu2::HandleCollisionToActor	HandleCollisionToActor__Q36Bosses12CNormalYabu216CYabuBigFireballFR6CActorR10CCollisionR18CCollisionResponse	one hit kills Yabu in the port; the original takes 1 health and goes on if some is left
+ported	1672	Bosses::CNormalYabu2::HandleAttackFromPlayer	HandleAttackFromPlayer__Q36Bosses12CNormalYabu216CYabuBigFireballFR13CPlayerObjectQ213CPlayerAttack16PlayerAttackTypeRf	src/creatures/creature_last_yabu.cpp
+ported	284	Bosses::CNormalYabu2::CNormalYabu2	__ct__Q26Bosses12CNormalYabu2FPCcPCcPCc	src/creatures/creature_last_yabu.cpp
+ported	680	Bosses::CNormalYabu2::Begin	Begin__Q26Bosses12CNormalYabu2Fv	src/creatures/creature_last_yabu.cpp
+ported	368	Bosses::CNormalYabu2::HandleHey	HandleHey__Q26Bosses12CNormalYabu2FR6CActorP6CActorPCcf	src/creatures/creature_last_yabu.cpp
+ported	460	Bosses::CNormalYabu2::PushPlayerFromPillar	PushPlayerFromPillar__Q26Bosses12CNormalYabu2Fv	src/creatures/creature_last_yabu.cpp
+ported	400	Bosses::CNormalYabu2::AdvanceIdle2Mode	AdvanceIdle2Mode__Q26Bosses12CNormalYabu2Ff	src/creatures/creature_last_yabu.cpp
+ported	424	Bosses::CNormalYabu2::EnterReappearMode	EnterReappearMode__Q26Bosses12CNormalYabu2Fv	src/creatures/creature_last_yabu.cpp
+generated	268	__sinit_Yabu_cpp	__sinit_Yabu_cpp	
+small	12	Bosses::CBaseYabu::ModeTable	ModeTable__Q26Bosses9CBaseYabuCFv	
+small	12	Bosses::CBaseYabu::ModeHierarchy	ModeHierarchy__Q26Bosses9CBaseYabuCFv	
+ported	104	Bosses::CBaseYabu::ParseProperty	ParseProperty__Q26Bosses9CBaseYabuFR15CTextFileParser	src/creatures/creature_settings.cpp
+small	4	Bosses::CBaseYabu::EnterModeAfterCollisionWithPlayer	EnterModeAfterCollisionWithPlayer__Q26Bosses9CBaseYabuFR6CActor	
+ported	48	Bosses::CBaseYabu::HandleDamage	HandleDamage__Q26Bosses9CBaseYabuFR11CDamageInfoi	src/creatures/creature_yabu.cpp
+small	4	Bosses::CBaseYabu::HandleBeingHurt	HandleBeingHurt__Q26Bosses9CBaseYabuFv	
+small	4	Bosses::CBaseYabu::DetectAndTargetPlayer	DetectAndTargetPlayer__Q26Bosses9CBaseYabuFv	
+small	8	Bosses::CBaseYabu::ShouldIgnoreObstacleHandling	ShouldIgnoreObstacleHandling__Q26Bosses9CBaseYabuCFv	
+small	12	Bosses::CBaseNormalYabu::ModeTable	ModeTable__Q36Bosses15CBaseNormalYabu21CBaseYabuShadowWraithCFv	
+small	12	Bosses::CBaseNormalYabu::ModeHierarchy	ModeHierarchy__Q36Bosses15CBaseNormalYabu21CBaseYabuShadowWraithCFv	
+small	4	Bosses::CBaseNormalYabu::HandleSuccessfulAttack	HandleSuccessfulAttack__Q36Bosses15CBaseNormalYabu21CBaseYabuShadowWraithFv	
+ported	104	Bosses::CBaseNormalYabu::ParseProperty	ParseProperty__Q36Bosses15CBaseNormalYabu21CBaseYabuShadowWraithFR15CTextFileParser	src/creatures/creature_settings.cpp
+small	4	Bosses::CBaseNormalYabu::HandleBeingHurt	HandleBeingHurt__Q36Bosses15CBaseNormalYabu21CBaseYabuShadowWraithFv	
+small	8	Bosses::CBaseNormalYabu::ShouldIgnoreObstacleHandling	ShouldIgnoreObstacleHandling__Q36Bosses15CBaseNormalYabu21CBaseYabuShadowWraithCFv	
+ported	56	Bosses::CBaseNormalYabu::DoRecover	DoRecover__Q36Bosses15CBaseNormalYabu21CBaseYabuShadowWraithFv	src/creatures/creature_yabu.cpp
+small	8	Bosses::CBaseNormalYabu::DoStunned	DoStunned__Q36Bosses15CBaseNormalYabu21CBaseYabuShadowWraithFv	
+ported	76	Bosses::CBaseNormalYabu::EnterAttackOrNextBestMode	EnterAttackOrNextBestMode__Q36Bosses15CBaseNormalYabu21CBaseYabuShadowWraithFv	src/creatures/creature_yabu.cpp
+small	32	Bosses::CBaseNormalYabu::EnterIdleMode	EnterIdleMode__Q36Bosses15CBaseNormalYabu21CBaseYabuShadowWraithFv	
+ported	80	Bosses::CBaseNormalYabu::AdvanceIdleMode	AdvanceIdleMode__Q36Bosses15CBaseNormalYabu21CBaseYabuShadowWraithFf	src/creatures/creature_yabu.cpp
+small	4	Bosses::CBaseNormalYabu::ExitIdleMode	ExitIdleMode__Q36Bosses15CBaseNormalYabu21CBaseYabuShadowWraithFv	
+small	4	Bosses::CBaseNormalYabu::ExitApproachMode	ExitApproachMode__Q36Bosses15CBaseNormalYabu21CBaseYabuShadowWraithFv	
+small	12	Bosses::CBaseNormalYabu::ModeTable	ModeTable__Q36Bosses15CBaseNormalYabu17CYabuShadowWraithCFv	
+small	12	Bosses::CBaseNormalYabu::ModeHierarchy	ModeHierarchy__Q36Bosses15CBaseNormalYabu17CYabuShadowWraithCFv	
+generated	80	Bosses::CBaseNormalYabu::~CBaseNormalYabu	__dt__Q36Bosses15CBaseNormalYabu17CYabuShadowWraithFv	
+ported	140	Bosses::CBaseNormalYabu::Make	Make__Q36Bosses15CBaseNormalYabu17CYabuShadowWraithFPCcPCcPCc	src/creatures/creature_yabu.cpp
+ported	172	Bosses::CBaseNormalYabu::HandleSuccessfulAttack	HandleSuccessfulAttack__Q36Bosses15CBaseNormalYabu17CYabuShadowWraithFv	src/creatures/creature_yabu.cpp
+partly	196	Bosses::CBaseNormalYabu::HandleDeath	HandleDeath__Q36Bosses15CBaseNormalYabu17CYabuShadowWraithFv	missing: the original sends cause 51 to Vexx here; what it does to him is open
+ported	148	Bosses::CBaseNormalYabu::ParseProperty	ParseProperty__Q36Bosses15CBaseNormalYabu17CYabuShadowWraithFR15CTextFileParser	src/creatures/creature_settings.cpp
+ported	160	Bosses::CBaseNormalYabu::Update	Update__Q36Bosses15CBaseNormalYabu17CYabuShadowWraithFf	src/creatures/creature_yabu.cpp
+ported	56	Bosses::CBaseNormalYabu::EnterPatrolOrNextBestMode	EnterPatrolOrNextBestMode__Q36Bosses15CBaseNormalYabu17CYabuShadowWraithFv	src/creatures/creature_yabu.cpp
+ported	140	Bosses::CBaseNormalYabu::AdvanceIdleMode	AdvanceIdleMode__Q36Bosses15CBaseNormalYabu17CYabuShadowWraithFf	src/creatures/creature_yabu.cpp
+ported	64	Bosses::CBaseNormalYabu::EnterApproachMode	EnterApproachMode__Q36Bosses15CBaseNormalYabu17CYabuShadowWraithFv	src/creatures/creature_yabu.cpp
+small	4	Bosses::CBaseNormalYabu::ExitFlankMode	ExitFlankMode__Q36Bosses15CBaseNormalYabu17CYabuShadowWraithFv	
+small	12	Bosses::CBaseNormalYabu::ModeTable	ModeTable__Q26Bosses15CBaseNormalYabuCFv	
+small	12	Bosses::CBaseNormalYabu::ModeHierarchy	ModeHierarchy__Q26Bosses15CBaseNormalYabuCFv	
+ported	52	Bosses::CBaseNormalYabu::EnterInhibitPlayer	EnterInhibitPlayer__Q26Bosses15CBaseNormalYabuFR6CActor	src/creatures/creature_yabu.cpp
+ported	52	Bosses::CBaseNormalYabu::AdvanceInhibitPlayer	AdvanceInhibitPlayer__Q26Bosses15CBaseNormalYabuFR6CActorf	src/creatures/creature_yabu.cpp
+ported	52	Bosses::CBaseNormalYabu::ExitInhibitPlayer	ExitInhibitPlayer__Q26Bosses15CBaseNormalYabuFR6CActor	src/creatures/creature_yabu.cpp
+ported	52	Bosses::CBaseNormalYabu::EnterSummonWraiths	EnterSummonWraiths__Q26Bosses15CBaseNormalYabuFR6CActor	src/creatures/creature_yabu.cpp
+ported	52	Bosses::CBaseNormalYabu::AdvanceSummonWraiths	AdvanceSummonWraiths__Q26Bosses15CBaseNormalYabuFR6CActorf	src/creatures/creature_yabu.cpp
+ported	52	Bosses::CBaseNormalYabu::ExitSummonWraiths	ExitSummonWraiths__Q26Bosses15CBaseNormalYabuFR6CActor	src/creatures/creature_yabu.cpp
+ported	52	Bosses::CBaseNormalYabu::EnterPoint	EnterPoint__Q26Bosses15CBaseNormalYabuFR6CActor	src/creatures/creature_yabu.cpp
+ported	52	Bosses::CBaseNormalYabu::AdvancePoint	AdvancePoint__Q26Bosses15CBaseNormalYabuFR6CActorf	src/creatures/creature_yabu.cpp
+ported	52	Bosses::CBaseNormalYabu::ExitPoint	ExitPoint__Q26Bosses15CBaseNormalYabuFR6CActor	src/creatures/creature_yabu.cpp
+ported	52	Bosses::CBaseNormalYabu::EnterScream	EnterScream__Q26Bosses15CBaseNormalYabuFR6CActor	src/creatures/creature_yabu.cpp
+ported	52	Bosses::CBaseNormalYabu::AdvanceScream	AdvanceScream__Q26Bosses15CBaseNormalYabuFR6CActorf	src/creatures/creature_yabu.cpp
+ported	52	Bosses::CBaseNormalYabu::ExitScream	ExitScream__Q26Bosses15CBaseNormalYabuFR6CActor	src/creatures/creature_yabu.cpp
+ported	52	Bosses::CBaseNormalYabu::EnterIdle2	EnterIdle2__Q26Bosses15CBaseNormalYabuFR6CActor	src/creatures/creature_yabu.cpp
+ported	52	Bosses::CBaseNormalYabu::AdvanceIdle2	AdvanceIdle2__Q26Bosses15CBaseNormalYabuFR6CActorf	src/creatures/creature_yabu.cpp
+ported	52	Bosses::CBaseNormalYabu::ExitIdle2	ExitIdle2__Q26Bosses15CBaseNormalYabuFR6CActor	src/creatures/creature_yabu.cpp
+ported	52	Bosses::CBaseNormalYabu::EnterDisappear	EnterDisappear__Q26Bosses15CBaseNormalYabuFR6CActor	src/creatures/creature_yabu.cpp
+ported	52	Bosses::CBaseNormalYabu::AdvanceDisappear	AdvanceDisappear__Q26Bosses15CBaseNormalYabuFR6CActorf	src/creatures/creature_yabu.cpp
+ported	52	Bosses::CBaseNormalYabu::ExitDisappear	ExitDisappear__Q26Bosses15CBaseNormalYabuFR6CActor	src/creatures/creature_yabu.cpp
+ported	52	Bosses::CBaseNormalYabu::EnterReappear	EnterReappear__Q26Bosses15CBaseNormalYabuFR6CActor	src/creatures/creature_yabu.cpp
+ported	52	Bosses::CBaseNormalYabu::AdvanceReappear	AdvanceReappear__Q26Bosses15CBaseNormalYabuFR6CActorf	src/creatures/creature_yabu.cpp
+ported	52	Bosses::CBaseNormalYabu::ExitReappear	ExitReappear__Q26Bosses15CBaseNormalYabuFR6CActor	src/creatures/creature_yabu.cpp
+ported	52	Bosses::CBaseNormalYabu::EnterVictory	EnterVictory__Q26Bosses15CBaseNormalYabuFR6CActor	src/creatures/creature_yabu.cpp
+ported	52	Bosses::CBaseNormalYabu::AdvanceVictory	AdvanceVictory__Q26Bosses15CBaseNormalYabuFR6CActorf	src/creatures/creature_yabu.cpp
+ported	52	Bosses::CBaseNormalYabu::ExitVictory	ExitVictory__Q26Bosses15CBaseNormalYabuFR6CActor	src/creatures/creature_yabu.cpp
+generated	92	Bosses::CBaseNormalYabu::~CBaseNormalYabu	__dt__Q26Bosses15CBaseNormalYabuFv	
+ported	148	Bosses::CBaseNormalYabu::ParseProperty	ParseProperty__Q26Bosses15CBaseNormalYabuFR15CTextFileParser	src/creatures/creature_settings.cpp
+ported	72	Bosses::CBaseNormalYabu::HandleAllResourcesLoaded	HandleAllResourcesLoaded__Q26Bosses15CBaseNormalYabuFP9CGeometry	src/creatures/creature_yabu.cpp
+ported	48	Bosses::CBaseNormalYabu::HandleAttackFromPlayer	HandleAttackFromPlayer__Q26Bosses15CBaseNormalYabuFR13CPlayerObjectQ213CPlayerAttack16PlayerAttackTypeRf	src/creatures/creature_yabu.cpp
+ported	80	Bosses::CBaseNormalYabu::AllYabuSpawnDead	AllYabuSpawnDead__Q26Bosses15CBaseNormalYabuCFv	src/creatures/creature_yabu.cpp
+ported	200	Bosses::CBaseNormalYabu::StartSpawnApproachTimers	StartSpawnApproachTimers__Q26Bosses15CBaseNormalYabuFv	src/creatures/creature_yabu.cpp
+small	32	Bosses::CBaseNormalYabu::EnterIdleMode	EnterIdleMode__Q26Bosses15CBaseNormalYabuFv	
+small	4	Bosses::CBaseNormalYabu::AdvanceIdleMode	AdvanceIdleMode__Q26Bosses15CBaseNormalYabuFf	
+small	4	Bosses::CBaseNormalYabu::ExitIdleMode	ExitIdleMode__Q26Bosses15CBaseNormalYabuFv	
+ported	72	Bosses::CBaseNormalYabu::AdvanceTauntMode	AdvanceTauntMode__Q26Bosses15CBaseNormalYabuFf	src/creatures/creature_yabu.cpp
+small	4	Bosses::CBaseNormalYabu::ExitTauntMode	ExitTauntMode__Q26Bosses15CBaseNormalYabuFv	
+ported	68	Bosses::CBaseNormalYabu::EnterIdle2Mode	EnterIdle2Mode__Q26Bosses15CBaseNormalYabuFv	src/creatures/creature_yabu.cpp
+ported	200	Bosses::CBaseNormalYabu::AdvanceIdle2Mode	AdvanceIdle2Mode__Q26Bosses15CBaseNormalYabuFf	src/creatures/creature_yabu.cpp
+small	4	Bosses::CBaseNormalYabu::ExitIdle2Mode	ExitIdle2Mode__Q26Bosses15CBaseNormalYabuFv	
+ported	92	Bosses::CBaseNormalYabu::EnterDisappearMode	EnterDisappearMode__Q26Bosses15CBaseNormalYabuFv	src/creatures/creature_yabu.cpp
+ported	288	Bosses::CBaseNormalYabu::AdvanceDisappearMode	AdvanceDisappearMode__Q26Bosses15CBaseNormalYabuFf	src/creatures/creature_yabu.cpp
+ported	76	Bosses::CBaseNormalYabu::ExitDisappearMode	ExitDisappearMode__Q26Bosses15CBaseNormalYabuFv	src/creatures/creature_yabu.cpp
+small	4	Bosses::CBaseNormalYabu::EnterVictoryMode	EnterVictoryMode__Q26Bosses15CBaseNormalYabuFv	
+small	4	Bosses::CBaseNormalYabu::AdvanceVictoryMode	AdvanceVictoryMode__Q26Bosses15CBaseNormalYabuFf	
+small	4	Bosses::CBaseNormalYabu::ExitVictoryMode	ExitVictoryMode__Q26Bosses15CBaseNormalYabuFv	
+ported	88	Bosses::CBaseNormalYabu::EnterSummonWraithsMode	EnterSummonWraithsMode__Q26Bosses15CBaseNormalYabuFv	src/creatures/creature_yabu.cpp
+ported	72	Bosses::CBaseNormalYabu::AdvanceSummonWraithsMode	AdvanceSummonWraithsMode__Q26Bosses15CBaseNormalYabuFf	src/creatures/creature_yabu.cpp
+ported	120	Bosses::CBaseNormalYabu::EnterInhibitPlayerMode	EnterInhibitPlayerMode__Q26Bosses15CBaseNormalYabuFv	src/creatures/creature_yabu.cpp
+ported	104	Bosses::CBaseNormalYabu::AdvanceInhibitPlayerMode	AdvanceInhibitPlayerMode__Q26Bosses15CBaseNormalYabuFf	src/creatures/creature_yabu.cpp
+small	4	Bosses::CBaseNormalYabu::ExitInhibitPlayerMode	ExitInhibitPlayerMode__Q26Bosses15CBaseNormalYabuFv	
+ported	68	Bosses::CBaseNormalYabu::EnterPointMode	EnterPointMode__Q26Bosses15CBaseNormalYabuFv	src/creatures/creature_yabu.cpp
+ported	72	Bosses::CBaseNormalYabu::AdvancePointMode	AdvancePointMode__Q26Bosses15CBaseNormalYabuFf	src/creatures/creature_yabu.cpp
+ported	224	Bosses::CBaseNormalYabu::ExitPointMode	ExitPointMode__Q26Bosses15CBaseNormalYabuFv	src/creatures/creature_yabu.cpp
+ported	104	Bosses::CBaseNormalYabu::EnterScreamMode	EnterScreamMode__Q26Bosses15CBaseNormalYabuFv	src/creatures/creature_yabu.cpp
+ported	128	Bosses::CBaseNormalYabu::AdvanceScreamMode	AdvanceScreamMode__Q26Bosses15CBaseNormalYabuFf	src/creatures/creature_yabu.cpp
+small	4	Bosses::CBaseNormalYabu::ExitScreamMode	ExitScreamMode__Q26Bosses15CBaseNormalYabuFv	
+small	12	Bosses::CNormalYabu1::ModeTable	ModeTable__Q36Bosses12CNormalYabu118CYabuShadowWraith2CFv	
+small	12	Bosses::CNormalYabu1::ModeHierarchy	ModeHierarchy__Q36Bosses12CNormalYabu118CYabuShadowWraith2CFv	
+generated	80	Bosses::CNormalYabu1::~CNormalYabu1	__dt__Q36Bosses12CNormalYabu118CYabuShadowWraith2Fv	
+ported	136	Bosses::CNormalYabu1::Make	Make__Q36Bosses12CNormalYabu118CYabuShadowWraith2FPCcPCcPCc	src/creatures/creature_yabu.cpp
+ported	148	Bosses::CNormalYabu1::ParseProperty	ParseProperty__Q36Bosses12CNormalYabu118CYabuShadowWraith2FR15CTextFileParser	src/creatures/creature_settings.cpp
+ported	56	Bosses::CNormalYabu1::EnterPatrolOrNextBestMode	EnterPatrolOrNextBestMode__Q36Bosses12CNormalYabu118CYabuShadowWraith2Fv	src/creatures/creature_yabu.cpp
+small	4	Bosses::CNormalYabu1::EnterApproachMode	EnterApproachMode__Q36Bosses12CNormalYabu118CYabuShadowWraith2Fv	
+ported	124	Bosses::CNormalYabu1::AdvanceApproachMode	AdvanceApproachMode__Q36Bosses12CNormalYabu118CYabuShadowWraith2Ff	src/creatures/creature_yabu.cpp
+partly	112	Bosses::CNormalYabu1::AdvanceAttackMode	AdvanceAttackMode__Q36Bosses12CNormalYabu118CYabuShadowWraith2Ff	they go one second after their leap; the original waits until nothing is seen of them
+generated	48	Bosses::CNormalYabu1::~CNormalYabu1	__dt__Q36Bosses12CNormalYabu118CYabuSmallFireballFv	
+ported	92	Bosses::CNormalYabu1::Make	Make__Q36Bosses12CNormalYabu118CYabuSmallFireballFPCcPCcPCc	src/game/level_links.cpp (DropOnVexx)
+small	32	Bosses::CNormalYabu1::Update	Update__Q36Bosses12CNormalYabu118CYabuSmallFireballFf	
+small	12	Bosses::CNormalYabu1::ModeTable	ModeTable__Q26Bosses12CNormalYabu1CFv	
+small	12	Bosses::CNormalYabu1::ModeHierarchy	ModeHierarchy__Q26Bosses12CNormalYabu1CFv	
+small	32	Bosses::CNormalYabu1::EnterBattleIntro	EnterBattleIntro__Q26Bosses12CNormalYabu1FR6CActor	
+small	32	Bosses::CNormalYabu1::AdvanceBattleIntro	AdvanceBattleIntro__Q26Bosses12CNormalYabu1FR6CActorf	
+small	32	Bosses::CNormalYabu1::ExitBattleIntro	ExitBattleIntro__Q26Bosses12CNormalYabu1FR6CActor	
+small	32	Bosses::CNormalYabu1::EnterThrowSmallFireball	EnterThrowSmallFireball__Q26Bosses12CNormalYabu1FR6CActor	
+small	32	Bosses::CNormalYabu1::AdvanceThrowSmallFireball	AdvanceThrowSmallFireball__Q26Bosses12CNormalYabu1FR6CActorf	
+small	32	Bosses::CNormalYabu1::ExitThrowSmallFireball	ExitThrowSmallFireball__Q26Bosses12CNormalYabu1FR6CActor	
+small	32	Bosses::CNormalYabu1::EnterSummonWraithsToSelf	EnterSummonWraithsToSelf__Q26Bosses12CNormalYabu1FR6CActor	
+small	32	Bosses::CNormalYabu1::AdvanceSummonWraithsToSelf	AdvanceSummonWraithsToSelf__Q26Bosses12CNormalYabu1FR6CActorf	
+small	32	Bosses::CNormalYabu1::ExitSummonWraithsToSelf	ExitSummonWraithsToSelf__Q26Bosses12CNormalYabu1FR6CActor	
+small	32	Bosses::CNormalYabu1::EnterSummonWraithsToSelf2	EnterSummonWraithsToSelf2__Q26Bosses12CNormalYabu1FR6CActor	
+small	32	Bosses::CNormalYabu1::AdvanceSummonWraithsToSelf2	AdvanceSummonWraithsToSelf2__Q26Bosses12CNormalYabu1FR6CActorf	
+small	32	Bosses::CNormalYabu1::ExitSummonWraithsToSelf2	ExitSummonWraithsToSelf2__Q26Bosses12CNormalYabu1FR6CActor	
+small	32	Bosses::CNormalYabu1::EnterSummonWraiths2	EnterSummonWraiths2__Q26Bosses12CNormalYabu1FR6CActor	
+small	32	Bosses::CNormalYabu1::AdvanceSummonWraiths2	AdvanceSummonWraiths2__Q26Bosses12CNormalYabu1FR6CActorf	
+small	32	Bosses::CNormalYabu1::ExitSummonWraiths2	ExitSummonWraiths2__Q26Bosses12CNormalYabu1FR6CActor	
+generated	140	Bosses::CNormalYabu1::~CNormalYabu1	__dt__Q26Bosses12CNormalYabu1Fv	
+ported	96	Bosses::CNormalYabu1::Make	Make__Q26Bosses12CNormalYabu1FPCcPCcPCc	src/creatures/creature_yabu.cpp
+ported	192	Bosses::CNormalYabu1::ParseProperty	ParseProperty__Q26Bosses12CNormalYabu1FR15CTextFileParser	src/creatures/creature_settings.cpp
+partly	188	Bosses::CNormalYabu1::HandleSummonDefeat	HandleSummonDefeat__Q26Bosses12CNormalYabu1Fv	missing: Vexx runs to the middle by himself while Yabu changes
+small	12	Bosses::CNormalYabu1::HandleEndOfSummonAttack	HandleEndOfSummonAttack__Q26Bosses12CNormalYabu1Fv	
+ported	84	Bosses::CNormalYabu1::CanInhibitPlayer	CanInhibitPlayer__Q26Bosses12CNormalYabu1CFv	src/creatures/creature_yabu.cpp
+small	4	Bosses::CNormalYabu1::EnterBattleIntroMode	EnterBattleIntroMode__Q26Bosses12CNormalYabu1Fv	
+small	4	Bosses::CNormalYabu1::AdvanceBattleIntroMode	AdvanceBattleIntroMode__Q26Bosses12CNormalYabu1Ff	
+small	4	Bosses::CNormalYabu1::ExitBattleIntroMode	ExitBattleIntroMode__Q26Bosses12CNormalYabu1Fv	
+ported	124	Bosses::CNormalYabu1::AdvanceIdleMode	AdvanceIdleMode__Q26Bosses12CNormalYabu1Ff	src/creatures/creature_yabu.cpp
+ported	52	Bosses::CNormalYabu1::AdvanceDieMode	AdvanceDieMode__Q26Bosses12CNormalYabu1Ff	src/creatures/creature_yabu.cpp
+ported	172	Bosses::CNormalYabu1::EnterDisappearMode	EnterDisappearMode__Q26Bosses12CNormalYabu1Fv	src/creatures/creature_yabu.cpp
+ported	280	Bosses::CNormalYabu1::AdvanceDisappearMode	AdvanceDisappearMode__Q26Bosses12CNormalYabu1Ff	src/creatures/creature_yabu.cpp
+ported	212	Bosses::CNormalYabu1::EnterReappearMode	EnterReappearMode__Q26Bosses12CNormalYabu1Fv	src/creatures/creature_yabu.cpp
+small	4	Bosses::CNormalYabu1::ExitReappearMode	ExitReappearMode__Q26Bosses12CNormalYabu1Fv	
+ported	88	Bosses::CNormalYabu1::EnterThrowSmallFireballMode	EnterThrowSmallFireballMode__Q26Bosses12CNormalYabu1Fv	src/creatures/creature_yabu.cpp
+ported	220	Bosses::CNormalYabu1::AdvanceThrowSmallFireballMode	AdvanceThrowSmallFireballMode__Q26Bosses12CNormalYabu1Ff	src/creatures/creature_yabu.cpp
+small	4	Bosses::CNormalYabu1::ExitThrowSmallFireballMode	ExitThrowSmallFireballMode__Q26Bosses12CNormalYabu1Fv	
+ported	200	Bosses::CNormalYabu1::EnterSummonWraithsToSelfMode	EnterSummonWraithsToSelfMode__Q26Bosses12CNormalYabu1Fv	src/creatures/creature_yabu.cpp
+small	4	Bosses::CNormalYabu1::AdvanceSummonWraithsToSelfMode	AdvanceSummonWraithsToSelfMode__Q26Bosses12CNormalYabu1Ff	
+small	4	Bosses::CNormalYabu1::ExitSummonWraithsToSelfMode	ExitSummonWraithsToSelfMode__Q26Bosses12CNormalYabu1Fv	
+small	4	Bosses::CNormalYabu1::EnterSummonWraithsToSelf2Mode	EnterSummonWraithsToSelf2Mode__Q26Bosses12CNormalYabu1Fv	
+ported	44	Bosses::CNormalYabu1::AdvanceSummonWraithsToSelf2Mode	AdvanceSummonWraithsToSelf2Mode__Q26Bosses12CNormalYabu1Ff	src/creatures/creature_yabu.cpp
+small	4	Bosses::CNormalYabu1::ExitSummonWraithsToSelf2Mode	ExitSummonWraithsToSelf2Mode__Q26Bosses12CNormalYabu1Fv	
+small	4	Bosses::CNormalYabu1::EnterSummonWraiths2Mode	EnterSummonWraiths2Mode__Q26Bosses12CNormalYabu1Fv	
+ported	72	Bosses::CNormalYabu1::AdvanceSummonWraiths2Mode	AdvanceSummonWraiths2Mode__Q26Bosses12CNormalYabu1Ff	src/creatures/creature_yabu.cpp
+small	4	Bosses::CNormalYabu1::ExitSummonWraiths2Mode	ExitSummonWraiths2Mode__Q26Bosses12CNormalYabu1Fv	
+small	12	Bosses::CMonsterYabu::ModeTable	ModeTable__Q26Bosses12CMonsterYabuCFv	
+small	12	Bosses::CMonsterYabu::ModeHierarchy	ModeHierarchy__Q26Bosses12CMonsterYabuCFv	
+small	32	Bosses::CMonsterYabu::EnterArise	EnterArise__Q26Bosses12CMonsterYabuFR6CActor	
+small	32	Bosses::CMonsterYabu::AdvanceArise	AdvanceArise__Q26Bosses12CMonsterYabuFR6CActorf	
+small	32	Bosses::CMonsterYabu::ExitArise	ExitArise__Q26Bosses12CMonsterYabuFR6CActor	
+small	32	Bosses::CMonsterYabu::EnterAttackStab	EnterAttackStab__Q26Bosses12CMonsterYabuFR6CActor	
+small	32	Bosses::CMonsterYabu::AdvanceAttackStab	AdvanceAttackStab__Q26Bosses12CMonsterYabuFR6CActorf	
+small	32	Bosses::CMonsterYabu::ExitAttackStab	ExitAttackStab__Q26Bosses12CMonsterYabuFR6CActor	
+small	32	Bosses::CMonsterYabu::EnterAttackSlap	EnterAttackSlap__Q26Bosses12CMonsterYabuFR6CActor	
+small	32	Bosses::CMonsterYabu::AdvanceAttackSlap	AdvanceAttackSlap__Q26Bosses12CMonsterYabuFR6CActorf	
+small	32	Bosses::CMonsterYabu::ExitAttackSlap	ExitAttackSlap__Q26Bosses12CMonsterYabuFR6CActor	
+small	32	Bosses::CMonsterYabu::EnterAttackSwatLeft	EnterAttackSwatLeft__Q26Bosses12CMonsterYabuFR6CActor	
+small	32	Bosses::CMonsterYabu::AdvanceAttackSwatLeft	AdvanceAttackSwatLeft__Q26Bosses12CMonsterYabuFR6CActorf	
+small	32	Bosses::CMonsterYabu::ExitAttackSwatLeft	ExitAttackSwatLeft__Q26Bosses12CMonsterYabuFR6CActor	
+small	32	Bosses::CMonsterYabu::EnterAttackSwatRight	EnterAttackSwatRight__Q26Bosses12CMonsterYabuFR6CActor	
+small	32	Bosses::CMonsterYabu::AdvanceAttackSwatRight	AdvanceAttackSwatRight__Q26Bosses12CMonsterYabuFR6CActorf	
+small	32	Bosses::CMonsterYabu::ExitAttackSwatRight	ExitAttackSwatRight__Q26Bosses12CMonsterYabuFR6CActor	
+small	32	Bosses::CMonsterYabu::EnterSlapHit	EnterSlapHit__Q26Bosses12CMonsterYabuFR6CActor	
+small	32	Bosses::CMonsterYabu::AdvanceSlapHit	AdvanceSlapHit__Q26Bosses12CMonsterYabuFR6CActorf	
+small	32	Bosses::CMonsterYabu::ExitSlapHit	ExitSlapHit__Q26Bosses12CMonsterYabuFR6CActor	
+small	32	Bosses::CMonsterYabu::EnterSlapMiss	EnterSlapMiss__Q26Bosses12CMonsterYabuFR6CActor	
+small	32	Bosses::CMonsterYabu::AdvanceSlapMiss	AdvanceSlapMiss__Q26Bosses12CMonsterYabuFR6CActorf	
+small	32	Bosses::CMonsterYabu::ExitSlapMiss	ExitSlapMiss__Q26Bosses12CMonsterYabuFR6CActor	
+small	32	Bosses::CMonsterYabu::EnterHitInFace	EnterHitInFace__Q26Bosses12CMonsterYabuFR6CActor	
+small	32	Bosses::CMonsterYabu::AdvanceHitInFace	AdvanceHitInFace__Q26Bosses12CMonsterYabuFR6CActorf	
+small	32	Bosses::CMonsterYabu::ExitHitInFace	ExitHitInFace__Q26Bosses12CMonsterYabuFR6CActor	
+small	32	Bosses::CMonsterYabu::EnterHitInAss	EnterHitInAss__Q26Bosses12CMonsterYabuFR6CActor	
+small	32	Bosses::CMonsterYabu::AdvanceHitInAss	AdvanceHitInAss__Q26Bosses12CMonsterYabuFR6CActorf	
+small	32	Bosses::CMonsterYabu::ExitHitInAss	ExitHitInAss__Q26Bosses12CMonsterYabuFR6CActor	
+small	32	Bosses::CMonsterYabu::EnterOnBack	EnterOnBack__Q26Bosses12CMonsterYabuFR6CActor	
+small	32	Bosses::CMonsterYabu::AdvanceOnBack	AdvanceOnBack__Q26Bosses12CMonsterYabuFR6CActorf	
+small	32	Bosses::CMonsterYabu::ExitOnBack	ExitOnBack__Q26Bosses12CMonsterYabuFR6CActor	
+small	32	Bosses::CMonsterYabu::EnterHitReaction	EnterHitReaction__Q26Bosses12CMonsterYabuFR6CActor	
+small	32	Bosses::CMonsterYabu::AdvanceHitReaction	AdvanceHitReaction__Q26Bosses12CMonsterYabuFR6CActorf	
+small	32	Bosses::CMonsterYabu::ExitHitReaction	ExitHitReaction__Q26Bosses12CMonsterYabuFR6CActor	
+small	32	Bosses::CMonsterYabu::EnterAttackJump	EnterAttackJump__Q26Bosses12CMonsterYabuFR6CActor	
+small	32	Bosses::CMonsterYabu::AdvanceAttackJump	AdvanceAttackJump__Q26Bosses12CMonsterYabuFR6CActorf	
+small	32	Bosses::CMonsterYabu::ExitAttackJump	ExitAttackJump__Q26Bosses12CMonsterYabuFR6CActor	
+small	32	Bosses::CMonsterYabu::EnterAttackLand	EnterAttackLand__Q26Bosses12CMonsterYabuFR6CActor	
+small	32	Bosses::CMonsterYabu::AdvanceAttackLand	AdvanceAttackLand__Q26Bosses12CMonsterYabuFR6CActorf	
+small	32	Bosses::CMonsterYabu::ExitAttackLand	ExitAttackLand__Q26Bosses12CMonsterYabuFR6CActor	
+small	32	Bosses::CMonsterYabu::EnterAttackInhale	EnterAttackInhale__Q26Bosses12CMonsterYabuFR6CActor	
+small	32	Bosses::CMonsterYabu::AdvanceAttackInhale	AdvanceAttackInhale__Q26Bosses12CMonsterYabuFR6CActorf	
+small	32	Bosses::CMonsterYabu::ExitAttackInhale	ExitAttackInhale__Q26Bosses12CMonsterYabuFR6CActor	
+small	32	Bosses::CMonsterYabu::EnterAttackFireBreathe	EnterAttackFireBreathe__Q26Bosses12CMonsterYabuFR6CActor	
+small	32	Bosses::CMonsterYabu::AdvanceAttackFireBreathe	AdvanceAttackFireBreathe__Q26Bosses12CMonsterYabuFR6CActorf	
+small	32	Bosses::CMonsterYabu::ExitAttackFireBreathe	ExitAttackFireBreathe__Q26Bosses12CMonsterYabuFR6CActor	
+small	32	Bosses::CMonsterYabu::EnterJumpTurn	EnterJumpTurn__Q26Bosses12CMonsterYabuFR6CActor	
+small	32	Bosses::CMonsterYabu::AdvanceJumpTurn	AdvanceJumpTurn__Q26Bosses12CMonsterYabuFR6CActorf	
+small	32	Bosses::CMonsterYabu::ExitJumpTurn	ExitJumpTurn__Q26Bosses12CMonsterYabuFR6CActor	
+generated	92	Bosses::CMonsterYabu::~CMonsterYabu	__dt__Q26Bosses12CMonsterYabuFv	
+ported	72	Bosses::CMonsterYabu::Make	Make__Q26Bosses12CMonsterYabuFPCcPCcPCc	src/creatures/creature_monster.cpp
+ported	148	Bosses::CMonsterYabu::ParseProperty	ParseProperty__Q26Bosses12CMonsterYabuFR15CTextFileParser	src/creatures/creature_monster.cpp
+missing	92	Bosses::CMonsterYabu::HandleAllResourcesLoaded	HandleAllResourcesLoaded__Q26Bosses12CMonsterYabuFP9CGeometry	its head turns to Vexx
+partly	176	Bosses::CMonsterYabu::HandleEndOfAnimationOverlay	HandleEndOfAnimationOverlay__Q26Bosses12CMonsterYabuFv	how it walks around him is inferred; its sideways animation on top is missing
+small	8	Bosses::CMonsterYabu::BounceAndDamagePlayerOnCollision	BounceAndDamagePlayerOnCollision__Q26Bosses12CMonsterYabuCFv	
+partly	60	Bosses::CMonsterYabu::HandleCollisionWithPlayer	HandleCollisionWithPlayer__Q26Bosses12CMonsterYabuFR6CActorRC10CCollision	the port pushes him away, and lets him in when it is on its back; its push is inferred
+ported	48	Bosses::CMonsterYabu::IsAbleToLeaveStunModeToEnter	IsAbleToLeaveStunModeToEnter__Q26Bosses12CMonsterYabuCFi	src/creatures/creature_monster.cpp
+ported	216	Bosses::CMonsterYabu::AttemptSlapAttack	AttemptSlapAttack__Q26Bosses12CMonsterYabuFf	src/creatures/creature_monster.cpp
+ported	180	Bosses::CMonsterYabu::AttemptStabAttack	AttemptStabAttack__Q26Bosses12CMonsterYabuFv	src/creatures/creature_monster.cpp
+ported	68	Bosses::CMonsterYabu::TurningSpeed	TurningSpeed__Q26Bosses12CMonsterYabuCFv	src/creatures/creature_monster.cpp
+partly	52	Bosses::CMonsterYabu::MovingSpeed	MovingSpeed__Q26Bosses12CMonsterYabuCFv	5.5 a second in the original; the port takes the speed of its settings and has 3.5 only while it goes around
+small	32	Bosses::CMonsterYabu::EnterIdleMode	EnterIdleMode__Q26Bosses12CMonsterYabuFv	
+small	4	Bosses::CMonsterYabu::AdvanceIdleMode	AdvanceIdleMode__Q26Bosses12CMonsterYabuFf	
+small	4	Bosses::CMonsterYabu::ExitIdleMode	ExitIdleMode__Q26Bosses12CMonsterYabuFv	
+ported	64	Bosses::CMonsterYabu::EnterApproachMode	EnterApproachMode__Q26Bosses12CMonsterYabuFv	src/creatures/creature_monster.cpp
+ported	44	Bosses::CMonsterYabu::ExitApproachMode	ExitApproachMode__Q26Bosses12CMonsterYabuFv	src/creatures/creature_monster.cpp
+partly	80	Bosses::CMonsterYabu::EnterFlankMode	EnterFlankMode__Q26Bosses12CMonsterYabuFv	how it walks around him is inferred; its sideways animation on top is missing
+ported	44	Bosses::CMonsterYabu::ExitFlankMode	ExitFlankMode__Q26Bosses12CMonsterYabuFv	src/creatures/creature_monster.cpp
+small	28	Bosses::CMonsterYabu::EnterStunnedMode	EnterStunnedMode__Q26Bosses12CMonsterYabuFv	
+ported	160	Bosses::CMonsterYabu::AdvanceStunnedMode	AdvanceStunnedMode__Q26Bosses12CMonsterYabuFf	src/creatures/creature_monster.cpp
+small	4	Bosses::CMonsterYabu::ExitStunnedMode	ExitStunnedMode__Q26Bosses12CMonsterYabuFv	
+small	4	Bosses::CMonsterYabu::EnterRecoverMode	EnterRecoverMode__Q26Bosses12CMonsterYabuFv	
+ported	72	Bosses::CMonsterYabu::AdvanceRecoverMode	AdvanceRecoverMode__Q26Bosses12CMonsterYabuFf	src/creatures/creature_monster.cpp
+small	12	Bosses::CMonsterYabu::ExitRecoverMode	ExitRecoverMode__Q26Bosses12CMonsterYabuFv	
+small	4	Bosses::CMonsterYabu::EnterTauntMode	EnterTauntMode__Q26Bosses12CMonsterYabuFv	
+ported	72	Bosses::CMonsterYabu::AdvanceTauntMode	AdvanceTauntMode__Q26Bosses12CMonsterYabuFf	src/creatures/creature_monster.cpp
+small	4	Bosses::CMonsterYabu::ExitTauntMode	ExitTauntMode__Q26Bosses12CMonsterYabuFv	
+ported	80	Bosses::CMonsterYabu::EnterDieMode	EnterDieMode__Q26Bosses12CMonsterYabuFv	src/creatures/creature_monster.cpp
+small	4	Bosses::CMonsterYabu::EnterAriseMode	EnterAriseMode__Q26Bosses12CMonsterYabuFv	
+ported	72	Bosses::CMonsterYabu::AdvanceAriseMode	AdvanceAriseMode__Q26Bosses12CMonsterYabuFf	src/creatures/creature_monster.cpp
+small	32	Bosses::CMonsterYabu::EnterAttackStabMode	EnterAttackStabMode__Q26Bosses12CMonsterYabuFv	
+ported	72	Bosses::CMonsterYabu::AdvanceAttackStabMode	AdvanceAttackStabMode__Q26Bosses12CMonsterYabuFf	src/creatures/creature_monster.cpp
+ported	116	Bosses::CMonsterYabu::ExitAttackStabMode	ExitAttackStabMode__Q26Bosses12CMonsterYabuFv	src/creatures/creature_monster.cpp
+small	32	Bosses::CMonsterYabu::EnterAttackSlapMode	EnterAttackSlapMode__Q26Bosses12CMonsterYabuFv	
+ported	140	Bosses::CMonsterYabu::AdvanceAttackSlapMode	AdvanceAttackSlapMode__Q26Bosses12CMonsterYabuFf	src/creatures/creature_monster.cpp
+ported	116	Bosses::CMonsterYabu::ExitAttackSlapMode	ExitAttackSlapMode__Q26Bosses12CMonsterYabuFv	src/creatures/creature_monster.cpp
+small	32	Bosses::CMonsterYabu::EnterAttackSwatLeftMode	EnterAttackSwatLeftMode__Q26Bosses12CMonsterYabuFv	
+unneeded	72	Bosses::CMonsterYabu::AdvanceAttackSwatLeftMode	AdvanceAttackSwatLeftMode__Q26Bosses12CMonsterYabuFf	no code of the original enters these two attacks
+small	4	Bosses::CMonsterYabu::ExitAttackSwatLeftMode	ExitAttackSwatLeftMode__Q26Bosses12CMonsterYabuFv	
+small	32	Bosses::CMonsterYabu::EnterAttackSwatRightMode	EnterAttackSwatRightMode__Q26Bosses12CMonsterYabuFv	
+unneeded	72	Bosses::CMonsterYabu::AdvanceAttackSwatRightMode	AdvanceAttackSwatRightMode__Q26Bosses12CMonsterYabuFf	no code of the original enters these two attacks
+small	4	Bosses::CMonsterYabu::ExitAttackSwatRightMode	ExitAttackSwatRightMode__Q26Bosses12CMonsterYabuFv	
+small	4	Bosses::CMonsterYabu::ExitAttackJumpMode	ExitAttackJumpMode__Q26Bosses12CMonsterYabuFv	
+partly	72	Bosses::CMonsterYabu::EnterAttackLandMode	EnterAttackLandMode__Q26Bosses12CMonsterYabuFv	missing: the shadow that shows where it comes down
+ported	136	Bosses::CMonsterYabu::AdvanceAttackLandMode	AdvanceAttackLandMode__Q26Bosses12CMonsterYabuFf	src/creatures/creature_monster.cpp
+ported	108	Bosses::CMonsterYabu::ExitAttackLandMode	ExitAttackLandMode__Q26Bosses12CMonsterYabuFv	src/creatures/creature_monster.cpp
+ported	68	Bosses::CMonsterYabu::EnterAttackInhaleMode	EnterAttackInhaleMode__Q26Bosses12CMonsterYabuFv	src/creatures/creature_monster.cpp
+ported	72	Bosses::CMonsterYabu::AdvanceAttackInhaleMode	AdvanceAttackInhaleMode__Q26Bosses12CMonsterYabuFf	src/creatures/creature_monster.cpp
+small	4	Bosses::CMonsterYabu::ExitAttackInhaleMode	ExitAttackInhaleMode__Q26Bosses12CMonsterYabuFv	
+small	4	Bosses::CMonsterYabu::EnterAttackFireBreatheMode	EnterAttackFireBreatheMode__Q26Bosses12CMonsterYabuFv	
+ported	132	Bosses::CMonsterYabu::AdvanceAttackFireBreatheMode	AdvanceAttackFireBreatheMode__Q26Bosses12CMonsterYabuFf	src/creatures/creature_monster.cpp
+ported	116	Bosses::CMonsterYabu::ExitAttackFireBreatheMode	ExitAttackFireBreatheMode__Q26Bosses12CMonsterYabuFv	src/creatures/creature_monster.cpp
+small	4	Bosses::CMonsterYabu::EnterSlapHitMode	EnterSlapHitMode__Q26Bosses12CMonsterYabuFv	
+ported	72	Bosses::CMonsterYabu::AdvanceSlapHitMode	AdvanceSlapHitMode__Q26Bosses12CMonsterYabuFf	src/creatures/creature_monster.cpp
+small	4	Bosses::CMonsterYabu::ExitSlapHitMode	ExitSlapHitMode__Q26Bosses12CMonsterYabuFv	
+ported	112	Bosses::CMonsterYabu::EnterSlapMissMode	EnterSlapMissMode__Q26Bosses12CMonsterYabuFv	src/creatures/creature_monster.cpp
+ported	44	Bosses::CMonsterYabu::ExitSlapMissMode	ExitSlapMissMode__Q26Bosses12CMonsterYabuFv	src/creatures/creature_monster.cpp
+small	32	Bosses::CMonsterYabu::EnterHitInFaceMode	EnterHitInFaceMode__Q26Bosses12CMonsterYabuFv	
+ported	72	Bosses::CMonsterYabu::AdvanceHitInFaceMode	AdvanceHitInFaceMode__Q26Bosses12CMonsterYabuFf	src/creatures/creature_monster.cpp
+small	4	Bosses::CMonsterYabu::ExitHitInFaceMode	ExitHitInFaceMode__Q26Bosses12CMonsterYabuFv	
+small	4	Bosses::CMonsterYabu::EnterHitInAssMode	EnterHitInAssMode__Q26Bosses12CMonsterYabuFv	
+ported	72	Bosses::CMonsterYabu::AdvanceHitInAssMode	AdvanceHitInAssMode__Q26Bosses12CMonsterYabuFf	src/creatures/creature_monster.cpp
+small	4	Bosses::CMonsterYabu::ExitHitInAssMode	ExitHitInAssMode__Q26Bosses12CMonsterYabuFv	
+small	4	Bosses::CMonsterYabu::EnterOnBackMode	EnterOnBackMode__Q26Bosses12CMonsterYabuFv	
+ported	152	Bosses::CMonsterYabu::AdvanceOnBackMode	AdvanceOnBackMode__Q26Bosses12CMonsterYabuFf	src/creatures/creature_monster.cpp
+small	4	Bosses::CMonsterYabu::ExitOnBackMode	ExitOnBackMode__Q26Bosses12CMonsterYabuFv	
+small	16	Bosses::CMonsterYabu::EnterHitReactionMode	EnterHitReactionMode__Q26Bosses12CMonsterYabuFv	
+ported	72	Bosses::CMonsterYabu::AdvanceHitReactionMode	AdvanceHitReactionMode__Q26Bosses12CMonsterYabuFf	src/creatures/creature_monster.cpp
+ported	84	Bosses::CMonsterYabu::ExitJumpTurnMode	ExitJumpTurnMode__Q26Bosses12CMonsterYabuFv	src/creatures/creature_monster.cpp
+small	4	Bosses::CMonsterYabu::ExitHitReactionMode	ExitHitReactionMode__Q26Bosses12CMonsterYabuFv	
+generated	80	Bosses::CNormalYabu2::~CNormalYabu2	__dt__Q36Bosses12CNormalYabu216CYabuBigFireballFv	
+ported	148	Bosses::CNormalYabu2::Make	Make__Q36Bosses12CNormalYabu216CYabuBigFireballFPCcPCcPCc	src/creatures/creature_last_yabu.cpp
+ported	144	Bosses::CNormalYabu2::Setup	Setup__Q36Bosses12CNormalYabu216CYabuBigFireballFv	src/creatures/creature_last_yabu.cpp
+small	8	Bosses::CNormalYabu2::BounceAndDamagePlayerOnCollision	BounceAndDamagePlayerOnCollision__Q36Bosses12CNormalYabu216CYabuBigFireballCFv	
+ported	152	Bosses::CNormalYabu2::MovingSpeed	MovingSpeed__Q36Bosses12CNormalYabu216CYabuBigFireballCFv	src/creatures/creature_last_yabu.cpp (FlyBall)
+small	12	Bosses::CNormalYabu2::ModeTable	ModeTable__Q26Bosses12CNormalYabu2CFv	
+small	12	Bosses::CNormalYabu2::ModeHierarchy	ModeHierarchy__Q26Bosses12CNormalYabu2CFv	
+small	32	Bosses::CNormalYabu2::EnterMissingAmulet	EnterMissingAmulet__Q26Bosses12CNormalYabu2FR6CActor	
+small	32	Bosses::CNormalYabu2::AdvanceMissingAmulet	AdvanceMissingAmulet__Q26Bosses12CNormalYabu2FR6CActorf	
+small	32	Bosses::CNormalYabu2::ExitMissingAmulet	ExitMissingAmulet__Q26Bosses12CNormalYabu2FR6CActor	
+small	32	Bosses::CNormalYabu2::EnterThrowBigFireball	EnterThrowBigFireball__Q26Bosses12CNormalYabu2FR6CActor	
+small	32	Bosses::CNormalYabu2::AdvanceThrowBigFireball	AdvanceThrowBigFireball__Q26Bosses12CNormalYabu2FR6CActorf	
+small	32	Bosses::CNormalYabu2::ExitThrowBigFireball	ExitThrowBigFireball__Q26Bosses12CNormalYabu2FR6CActor	
+small	32	Bosses::CNormalYabu2::EnterSummonColumn	EnterSummonColumn__Q26Bosses12CNormalYabu2FR6CActor	
+small	32	Bosses::CNormalYabu2::AdvanceSummonColumn	AdvanceSummonColumn__Q26Bosses12CNormalYabu2FR6CActorf	
+small	32	Bosses::CNormalYabu2::ExitSummonColumn	ExitSummonColumn__Q26Bosses12CNormalYabu2FR6CActor	
+small	32	Bosses::CNormalYabu2::EnterDeathReaction	EnterDeathReaction__Q26Bosses12CNormalYabu2FR6CActor	
+small	32	Bosses::CNormalYabu2::AdvanceDeathReaction	AdvanceDeathReaction__Q26Bosses12CNormalYabu2FR6CActorf	
+small	32	Bosses::CNormalYabu2::ExitDeathReaction	ExitDeathReaction__Q26Bosses12CNormalYabu2FR6CActor	
+generated	128	Bosses::CNormalYabu2::~CNormalYabu2	__dt__Q26Bosses12CNormalYabu2Fv	
+ported	72	Bosses::CNormalYabu2::Make	Make__Q26Bosses12CNormalYabu2FPCcPCcPCc	src/creatures/creature_last_yabu.cpp
+ported	192	Bosses::CNormalYabu2::ParseProperty	ParseProperty__Q26Bosses12CNormalYabu2FR15CTextFileParser	src/creatures/creature_last_yabu.cpp
+ported	84	Bosses::CNormalYabu2::HandleSpawnedActor	HandleSpawnedActor__Q26Bosses12CNormalYabu2FR6CActor	src/creatures/creature_last_yabu.cpp
+ported	64	Bosses::CNormalYabu2::CanInhibitPlayer	CanInhibitPlayer__Q26Bosses12CNormalYabu2CFv	src/creatures/creature_last_yabu.cpp
+small	24	Bosses::CNormalYabu2::HandleSummonDefeat	HandleSummonDefeat__Q26Bosses12CNormalYabu2Fv	
+small	4	Bosses::CNormalYabu2::HandleEndOfSummonAttack	HandleEndOfSummonAttack__Q26Bosses12CNormalYabu2Fv	
+ported	108	Bosses::CNormalYabu2::AllYabuSpawnDead	AllYabuSpawnDead__Q26Bosses12CNormalYabu2CFv	src/creatures/creature_last_yabu.cpp
+small	4	Bosses::CNormalYabu2::EnterMissingAmuletMode	EnterMissingAmuletMode__Q26Bosses12CNormalYabu2Fv	
+ported	72	Bosses::CNormalYabu2::AdvanceMissingAmuletMode	AdvanceMissingAmuletMode__Q26Bosses12CNormalYabu2Ff	src/creatures/creature_last_yabu.cpp
+small	4	Bosses::CNormalYabu2::ExitMissingAmuletMode	ExitMissingAmuletMode__Q26Bosses12CNormalYabu2Fv	
+ported	72	Bosses::CNormalYabu2::AdvanceSummonWraithsMode	AdvanceSummonWraithsMode__Q26Bosses12CNormalYabu2Ff	src/creatures/creature_last_yabu.cpp
+ported	72	Bosses::CNormalYabu2::AdvancePointMode	AdvancePointMode__Q26Bosses12CNormalYabu2Ff	src/creatures/creature_last_yabu.cpp
+ported	160	Bosses::CNormalYabu2::AdvanceIdleMode	AdvanceIdleMode__Q26Bosses12CNormalYabu2Ff	src/creatures/creature_last_yabu.cpp
+ported	104	Bosses::CNormalYabu2::AdvanceScreamMode	AdvanceScreamMode__Q26Bosses12CNormalYabu2Ff	src/creatures/creature_last_yabu.cpp
+ported	168	Bosses::CNormalYabu2::EnterDisappearMode	EnterDisappearMode__Q26Bosses12CNormalYabu2Fv	src/creatures/creature_last_yabu.cpp
+ported	280	Bosses::CNormalYabu2::AdvanceDisappearMode	AdvanceDisappearMode__Q26Bosses12CNormalYabu2Ff	src/creatures/creature_last_yabu.cpp
+ported	172	Bosses::CNormalYabu2::AdvanceReappearMode	AdvanceReappearMode__Q26Bosses12CNormalYabu2Ff	src/creatures/creature_last_yabu.cpp
+small	4	Bosses::CNormalYabu2::ExitReappearMode	ExitReappearMode__Q26Bosses12CNormalYabu2Fv	
+ported	80	Bosses::CNormalYabu2::EnterThrowBigFireballMode	EnterThrowBigFireballMode__Q26Bosses12CNormalYabu2Fv	src/creatures/creature_last_yabu.cpp
+ported	72	Bosses::CNormalYabu2::AdvanceThrowBigFireballMode	AdvanceThrowBigFireballMode__Q26Bosses12CNormalYabu2Ff	src/creatures/creature_last_yabu.cpp
+small	4	Bosses::CNormalYabu2::ExitThrowBigFireballMode	ExitThrowBigFireballMode__Q26Bosses12CNormalYabu2Fv	
+ported	40	Bosses::CNormalYabu2::EnterSummonColumnMode	EnterSummonColumnMode__Q26Bosses12CNormalYabu2Fv	src/creatures/creature_last_yabu.cpp
+ported	96	Bosses::CNormalYabu2::AdvanceSummonColumnMode	AdvanceSummonColumnMode__Q26Bosses12CNormalYabu2Ff	src/creatures/creature_last_yabu.cpp
+small	4	Bosses::CNormalYabu2::ExitSummonColumnMode	ExitSummonColumnMode__Q26Bosses12CNormalYabu2Fv	
+small	4	Bosses::CNormalYabu2::EnterDeathReactionMode	EnterDeathReactionMode__Q26Bosses12CNormalYabu2Fv	
+small	4	Bosses::CNormalYabu2::AdvanceDeathReactionMode	AdvanceDeathReactionMode__Q26Bosses12CNormalYabu2Ff	
+small	4	Bosses::CNormalYabu2::ExitDeathReactionMode	ExitDeathReactionMode__Q26Bosses12CNormalYabu2Fv	
+generated	44	_GLOBAL__I_Yabu_cpp	_GLOBAL__I_Yabu_cpp	
+generated	44	_GLOBAL__D_Yabu_cpp	_GLOBAL__D_Yabu_cpp	
+# YabuGuard.cpp
+ported	312	CYabuGuard::Update	Update__10CYabuGuardFf	src/creatures/creature_brutes.cpp
+ported	396	CYabuGuard::DetectPlayerAttack	DetectPlayerAttack__10CYabuGuardFv	src/creatures/creature_brutes.cpp
+ported	448	CYabuGuard::TargetIsWithinAttackRange	TargetIsWithinAttackRange__10CYabuGuardCFf	src/creatures/creature_brutes.cpp
+ported	248	CYabuGuard::EnterEvadeMode	EnterEvadeMode__10CYabuGuardFv	src/creatures/creature_brutes.cpp
+generated	40	__sinit_YabuGuard_cpp	__sinit_YabuGuard_cpp	
+small	12	CYabuGuard::ModeTable	ModeTable__10CYabuGuardCFv	
+small	12	CYabuGuard::ModeHierarchy	ModeHierarchy__10CYabuGuardCFv	
+small	32	CYabuGuard::EnterSwingAxe	EnterSwingAxe__10CYabuGuardFR6CActor	
+small	32	CYabuGuard::AdvanceSwingAxe	AdvanceSwingAxe__10CYabuGuardFR6CActorf	
+small	32	CYabuGuard::ExitSwingAxe	ExitSwingAxe__10CYabuGuardFR6CActor	
+small	32	CYabuGuard::EnterPullAxe	EnterPullAxe__10CYabuGuardFR6CActor	
+small	32	CYabuGuard::AdvancePullAxe	AdvancePullAxe__10CYabuGuardFR6CActorf	
+small	32	CYabuGuard::ExitPullAxe	ExitPullAxe__10CYabuGuardFR6CActor	
+generated	48	CYabuGuard::~CYabuGuard	__dt__10CYabuGuardFv	
+ported	120	CYabuGuard::Make	Make__10CYabuGuardFPCcPCcPCc	src/creatures/creature_brutes.cpp
+ported	52	CYabuGuard::Setup	Setup__10CYabuGuardFv	src/creatures/creature_brutes.cpp
+ported	104	CYabuGuard::ParseProperty	ParseProperty__10CYabuGuardFR15CTextFileParser	src/creatures/creature_settings.cpp
+partly	64	CYabuGuard::ChooseFlankAnimationOverlay	ChooseFlankAnimationOverlay__10CYabuGuardFv	it goes around him, but without its two sideways animations
+ported	68	CYabuGuard::ShouldIgnoreObstacleHandling	ShouldIgnoreObstacleHandling__10CYabuGuardCFv	src/creatures/creature_brutes.cpp
+ported	44	CYabuGuard::IsAbleToLeaveStunModeToEnter	IsAbleToLeaveStunModeToEnter__10CYabuGuardCFi	src/creatures/creature_brutes.cpp
+ported	60	CYabuGuard::HandleDamage	HandleDamage__10CYabuGuardFR11CDamageInfoi	src/creatures/creature_brutes.cpp
+ported	108	CYabuGuard::DoAttack	DoAttack__10CYabuGuardFv	src/creatures/creature_brutes.cpp
+ported	116	CYabuGuard::HandleCollisionWithPlayer	HandleCollisionWithPlayer__10CYabuGuardFR6CActorRC10CCollision	src/creatures/creature_brutes.cpp
+small	8	CYabuGuard::BounceAndDamagePlayerOnCollision	BounceAndDamagePlayerOnCollision__10CYabuGuardCFv	
+small	8	CYabuGuard::MovesTowardsTargetDuringAttack	MovesTowardsTargetDuringAttack__10CYabuGuardCFv	
+ported	168	CYabuGuard::EnterRecoverOrNextBestMode	EnterRecoverOrNextBestMode__10CYabuGuardFv	src/creatures/creature_brutes.cpp
+ported	56	CYabuGuard::EnterRetreatOrNextBestMode	EnterRetreatOrNextBestMode__10CYabuGuardFv	src/creatures/creature_brutes.cpp
+ported	116	CYabuGuard::EnterSwingAxeMode	EnterSwingAxeMode__10CYabuGuardFv	src/creatures/creature_brutes.cpp
+ported	204	CYabuGuard::AdvanceSwingAxeMode	AdvanceSwingAxeMode__10CYabuGuardFf	src/creatures/creature_brutes.cpp
+small	4	CYabuGuard::ExitSwingAxeMode	ExitSwingAxeMode__10CYabuGuardFv	
+small	4	CYabuGuard::EnterPullAxeMode	EnterPullAxeMode__10CYabuGuardFv	
+ported	212	CYabuGuard::AdvancePullAxeMode	AdvancePullAxeMode__10CYabuGuardFf	src/creatures/creature_brutes.cpp
+small	4	CYabuGuard::ExitPullAxeMode	ExitPullAxeMode__10CYabuGuardFv	
+ported	128	CYabuGuard::AdvanceEvadeMode	AdvanceEvadeMode__10CYabuGuardFf	src/creatures/creature_brutes.cpp
+partly	164	CYabuGuard::AdvanceFlankMode	AdvanceFlankMode__10CYabuGuardFf	it goes around him, but without its two sideways animations
+partly	56	CYabuGuard::EnterRecoverMode	EnterRecoverMode__10CYabuGuardFv	it turns 1.5 times as fast while it rests; not in the port
+ported	72	CYabuGuard::AdvanceRecoverMode	AdvanceRecoverMode__10CYabuGuardFf	src/creatures/creature_brutes.cpp
+partly	68	CYabuGuard::ExitRecoverMode	CYabuGuard::ExitRecoverMode	it turns 1.5 times as fast while it rests; not in the port
+ported	112	CYabuGuard::AdvanceIdleMode	AdvanceIdleMode__10CYabuGuardFf	src/creatures/creature_brutes.cpp
+ported	104	CYabuGuard::AdvanceStunnedMode	AdvanceStunnedMode__10CYabuGuardFf	src/creatures/creature_brutes.cpp
+generated	44	_GLOBAL__I_YabuGuard_cpp	_GLOBAL__I_YabuGuard_cpp	

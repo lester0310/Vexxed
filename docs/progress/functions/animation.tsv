@@ -1,0 +1,124 @@
+# Anim.cpp
+generated	292	Anim::CSkeleton::~CSkeleton	__dt__Q24Anim9CSkeletonFv	
+ported	716	Anim::CSkeleton::GetBindMatrix	GetBindMatrix__Q24Anim9CSkeletonCFiR7matrix4	src/animation/pose.cpp
+ported	1036	Anim::CSkeleton::Load	Load__Q24Anim9CSkeletonFR3Iff	src/files/animation.cpp
+missing	464	Anim::CSkeleton::BuildDummySkeleton	BuildDummySkeleton__Q24Anim9CSkeletonFRC10quaternion	belongs to the paths laid over the movement of creatures (flank, evade, approach); the port has none
+ported	2380	Anim::CSkeleton::EvaluateLocalRoot	EvaluateLocalRoot__Q24Anim9CSkeletonCFR7vector3R10quaternioniPPCQ24Anim15CSkeletonStreamPPCQ24Anim11CStreamDataPQ24Anim16CEvaluatedStreamPQ24Anim16CEvaluatedStreamf	src/animation/pose.cpp
+ported	6996	Anim::CSkeleton::Evaluate	Evaluate__Q24Anim9CSkeletonCFP7matrix4RC7matrix4iPPCQ24Anim15CSkeletonStreamPPCQ24Anim11CStreamDataPQ24Anim16CEvaluatedStreamPQ24Anim16CEvaluatedStreamfPQ24Anim13CBoneOverride	src/animation/pose.cpp
+replaced	2336	Anim::CSkeleton::EvaluateZeroPose	EvaluateZeroPose__Q24Anim9CSkeletonCFP7matrix4RC7matrix4	a model without an animation is drawn as it is stored
+ported	552	Anim::CSkeletonStream::LoadHeaderInformation	LoadHeaderInformation__Q24Anim15CSkeletonStreamFR3Iff	src/files/animation.cpp
+ported	1012	Anim::CSkeletonStream::LoadPackedDOF	LoadPackedDOF__Q24Anim15CSkeletonStreamFR3Iff	src/files/animation.cpp
+unneeded	408	Anim::CSkeletonStream::LoadUnpackedDOF	LoadUnpackedDOF__Q24Anim15CSkeletonStreamFR3Iff	no animation of the game is stored unpacked (src/files/animation.hpp)
+unneeded	524	Anim::CSkeletonStream::LoadUncompressed	LoadUncompressed__Q24Anim15CSkeletonStreamFR3Iff	no animation of the game is stored unpacked (src/files/animation.hpp)
+ported	376	Anim::CSkeletonStream::LoadDeltaCompressed	LoadDeltaCompressed__Q24Anim15CSkeletonStreamFR3Iff	src/files/animation.cpp
+ported	328	Anim::CSkeletonStream::UncompressBlock	UncompressBlock__Q24Anim15CSkeletonStreamCFiP10quaternionP7vector3	src/files/animation.cpp
+partly	500	Anim::CSkeletonStream::UpdateTime	UpdateTime__Q24Anim15CSkeletonStreamCFRQ24Anim11CStreamDataf	only creatures can play an animation backwards (play 3); objects of a level always play forwards
+ported	532	Anim::CSkeletonStream::GetRotateKey	GetRotateKey__Q24Anim15CSkeletonStreamCFiiR10quaternion	src/files/animation.cpp
+ported	600	Anim::CSkeletonStream::GetRotateKeysPtr	GetRotateKeysPtr__Q24Anim15CSkeletonStreamCFi	src/files/animation.cpp
+ported	504	Anim::CSkeletonStream::GetTranslateKey	GetTranslateKey__Q24Anim15CSkeletonStreamCFiiRQ24Anim8CVector3	src/files/animation.cpp
+ported	492	Anim::CSkeletonStream::EvaluateRoot	EvaluateRoot__Q24Anim15CSkeletonStreamCFR10quaternionR7vector3RCQ24Anim11CStreamData	src/animation/pose.cpp
+ported	188	Anim::CSkeleton::TransformByBindMatrix	TransformByBindMatrix__Q24Anim9CSkeletonCFiRC7vector3	src/animation/pose.cpp
+ported	172	Anim::CSkeletonStream::CSkeletonStream	__ct__Q24Anim15CSkeletonStreamFv	src/files/animation.cpp
+generated	168	Anim::CSkeletonStream::~CSkeletonStream	__dt__Q24Anim15CSkeletonStreamFv	
+replaced	216	Anim::CSkeletonStream::SetData	SetData__Q24Anim15CSkeletonStreamFPv	the port reads each file as a whole
+ported	140	Anim::CSkeletonStream::Load	Load__Q24Anim15CSkeletonStreamFR3Iff	src/files/animation.cpp
+small	32	Anim::CacheMissCallback	CacheMissCallback__4AnimFPviR14CMemoryManagerRQ221UncompressedAnimation14CCacheMissInfo	
+replaced	264	Anim::CSkeletonStream::UncompressedCacheMiss	UncompressedCacheMiss__Q24Anim15CSkeletonStreamFiR14CMemoryManagerRQ221UncompressedAnimation14CCacheMissInfo	the port unpacks everything when it loads
+small	8	Anim::CSkeletonStream::GetAnimationID	GetAnimationID__Q24Anim15CSkeletonStreamCFv	
+replaced	52	Anim::CSkeletonStream::GetBlockTranslationBufferSize	GetBlockTranslationBufferSize__Q24Anim15CSkeletonStreamCFi	the port unpacks everything when it loads
+# AnimationCompressor.cpp
+replaced	64	Anim::CSkeletonStream::GetBlockRotationBufferSize	GetBlockRotationBufferSize__Q24Anim15CSkeletonStreamCFi	the port unpacks everything when it loads
+ported	684	AnimationCompressor::DecompressS16	DecompressS16__19AnimationCompressorFR12CBitInStreamiPs	src/files/bit_curve.cpp
+ported	1492	AnimationCompressor::DecompressBlock	DecompressBlock__19AnimationCompressorFR12CBitInStreamiiiffPCUcP10quaternionP7vector3	src/files/animation.cpp
+# AnimLink.cpp
+unneeded	336	CAnimLink::GetNext	GetNext__9CAnimLinkFv	animations that follow each other: no code of the game adds a link to a timer
+small	28	CAnimLinkToken::CAnimLinkToken	__ct__14CAnimLinkTokenFv	
+generated	92	CAnimLinkToken::~CAnimLinkToken	__dt__14CAnimLinkTokenFv	
+small	12	CAnimLinkToken::Init	Init__14CAnimLinkTokenFv	
+unneeded	88	CAnimLinkToken::AddLink	AddLink__14CAnimLinkTokenFP14CAnimLinkToken	animations that follow each other: no code of the game adds a link to a timer
+unneeded	68	CAnimLinkToken::CancelLink	CancelLink__14CAnimLinkTokenFv	animations that follow each other: no code of the game adds a link to a timer
+unneeded	72	CAnimLink::CAnimLink	__ct__9CAnimLinkFv	animations that follow each other: no code of the game adds a link to a timer
+generated	76	CAnimLink::~CAnimLink	__dt__9CAnimLinkFv	
+unneeded	148	CAnimLink::RemoveLinks	RemoveLinks__9CAnimLinkFv	animations that follow each other: no code of the game adds a link to a timer
+unneeded	92	CAnimLink::AddLink	AddLink__9CAnimLinkFP14CAnimLinkTokenUi	animations that follow each other: no code of the game adds a link to a timer
+unneeded	128	CAnimLink::CheckForCircularLinks	CheckForCircularLinks__9CAnimLinkFv	animations that follow each other: no code of the game adds a link to a timer
+unneeded	128	CAnimLink::ClearCircularLinks	ClearCircularLinks__9CAnimLinkFv	animations that follow each other: no code of the game adds a link to a timer
+unneeded	176	CAnimLink::FindLink	FindLink__9CAnimLinkFPC9CAnimLink	animations that follow each other: no code of the game adds a link to a timer
+unneeded	152	CAnimLink::BreakLink	BreakLink__9CAnimLinkFPC9CAnimLink	animations that follow each other: no code of the game adds a link to a timer
+# AnimTimer.cpp
+partly	568	CAnimTimer::GetFrame	GetFrame__10CAnimTimerCFf	only the repeating way, the one of every file; a fixed picture (event Mat, 4 uses) is missing
+ported	140	CAnimTimer::CAnimTimer	__ct__10CAnimTimerFv	src/files/film.cpp
+ported	144	CAnimTimer::CAnimTimer	__ct__10CAnimTimerFRC10CAnimTimer	src/files/film.cpp
+generated	88	CAnimTimer::~CAnimTimer	__dt__10CAnimTimerFv	
+replaced	116	CAnimTimer::Init	Init__10CAnimTimerFv	
+replaced	80	CAnimTimer::Clear	Clear__10CAnimTimerFv	
+unneeded	180	CAnimTimer::AddLink	AddLink__10CAnimTimerFP14CAnimLinkToken	animations that follow each other: no code of the game adds a link to a timer
+missing	24	CAnimTimer::LoopAtFrame	LoopAtFrame__10CAnimTimerFi	an animated texture shows one fixed picture (event Mat, 4 uses)
+ported	144	CAnimTimer::UpdateDuration	UpdateDuration__10CAnimTimerFv	src/files/film.cpp
+unchecked	40	CAnimTimer::GetPrevFrame	GetPrevFrame__10CAnimTimerCFf	for a soft change between two pictures of a texture; not checked whether the game turns it on
+# HotPoints.cpp
+ported	384	CHotPoint::CreateByParsing	CreateByParsing__9CHotPointFR15CTextFileParser	src/game/level_effects.cpp reads the hot points
+ported	52	CHotPoint::CHotPoint	__ct__9CHotPointFiRC7vector3	src/game/level_effects.cpp reads the hot points
+ported	52	CHotPoints::CHotPoints	__ct__10CHotPointsFv	src/game/level_effects.cpp reads the hot points
+generated	76	CHotPoints::~CHotPoints	__dt__10CHotPointsFv	
+replaced	132	CHotPoints::Clear	Clear__10CHotPointsFv	
+small	32	CHotPoints::Reserve	Reserve__10CHotPointsFUi	
+ported	40	CHotPoints::Add	Add__10CHotPointsFP9CHotPoint	src/game/level_effects.cpp reads the hot points
+ported	168	CHotPoints::FindIndex	FindIndex__10CHotPointsCFPCc	src/game/level_effects.cpp reads the hot points
+ported	192	CHotPoints::AddByParsing	AddByParsing__10CHotPointsFR15CTextFileParser	src/game/level_effects.cpp reads the hot points
+# Morph.cpp
+ported	480	Morph::CMorphTargetsBase::Load	Load__Q25Morph17CMorphTargetsBaseFR3Iff	src/files/expression.cpp
+partly	536	Morph::CMorphTable::Add	Add__Q25Morph11CMorphTableFRCQ25Morph15CMorphSubstreamRCQ25Morph17CMorphTargetsBasefi	keeps only the last 4 targets for a vertex; the port adds all (seen only in 4 pictures of two films)
+ported	1216	Morph::CMorphStream::Load	Load__Q25Morph12CMorphStreamFR3Iff	src/files/expression.cpp
+ported	296	Morph::CMorphStream::UncompressBlock	UncompressBlock__Q25Morph12CMorphStreamCFiPf	src/files/expression.cpp
+ported	164	Morph::CLayerData::Update	Update__Q25Morph10CLayerDataFf	src/animation/face.cpp
+generated	224	Morph::CMorphTargetsBase::~CMorphTargetsBase	__dt__Q25Morph17CMorphTargetsBaseFv	
+ported	100	Morph::CMorphTable::Reset	Reset__Q25Morph11CMorphTableFv	src/animation/face.cpp
+ported	168	Morph::CMorphStream::UpdateKeys	UpdateKeys__Q25Morph12CMorphStreamCFRQ24Anim11CStreamDataf	src/animation/face.cpp
+ported	272	Morph::CMorphStream::Evaluate	Evaluate__Q25Morph12CMorphStreamCFRQ25Morph11CMorphTableRCQ25Morph17CMorphTargetsBaseRCQ24Anim11CStreamDatai	src/animation/face.cpp
+ported	164	Morph::CMorphStream::Evaluate	Evaluate__Q25Morph12CMorphStreamCFRQ25Morph11CMorphTableRCQ25Morph17CMorphTargetsBasefi	src/animation/face.cpp
+small	32	Morph::CacheMissCallback	CacheMissCallback__5MorphFPviR14CMemoryManagerRQ221UncompressedAnimation14CCacheMissInfo	
+replaced	152	Morph::CMorphStream::UncompressedCacheMiss	UncompressedCacheMiss__Q25Morph12CMorphStreamFiR14CMemoryManagerRQ221UncompressedAnimation14CCacheMissInfo	the port unpacks everything when it loads
+replaced	116	Morph::CMorphStream::GetUncompressedFrame	GetUncompressedFrame__Q25Morph12CMorphStreamCFi	the port unpacks everything when it loads
+small	8	Morph::CMorphStream::GetCacheID	GetCacheID__Q25Morph12CMorphStreamCFv	
+replaced	64	Morph::CMorphStream::GetBlockBufferSize	GetBlockBufferSize__Q25Morph12CMorphStreamCFi	the port unpacks everything when it loads
+# MorphTargets.cpp
+ported	508	CMorphTargets::LoadTargetData	LoadTargetData__13CMorphTargetsFR3Iff	src/files/expression.cpp
+generated	132	CMorphTargets::~CMorphTargets	__dt__13CMorphTargetsFv	
+# SchizoRotation.cpp
+unneeded	52	CRealTimeProfiler::Install	CRealTimeProfiler::Install	a profiler that does nothing
+unneeded	56	CRealTimeProfiler::Remove	CRealTimeProfiler::Remove	a profiler that does nothing
+ported	388	CSchizoRotation::BuildAngles	BuildAngles__15CSchizoRotationFRC10quaternion	src/files/level.cpp DegreesOf
+# SimpleAnimations.cpp
+missing	160	CSimpleAnimation::CSimpleAnimation	__ct__16CSimpleAnimationFv	the paths laid over the movement of creatures (flank, evade, approach); the port has none
+missing	504	CSimpleAnimation::Setup	Setup__16CSimpleAnimationFPCQ24Anim9CSkeletonPCQ24Anim15CSkeletonStreamfQ24Anim9ePlayMode	the paths laid over the movement of creatures (flank, evade, approach); the port has none
+missing	716	CSimpleAnimation::Update	CSimpleAnimation::Update	flank, evade and approach paths of Flymbee, Flink, Hulk, Podling, Yabu guard, blast bug, added to their movement
+missing	280	CSimpleAnimations::Start	Start__17CSimpleAnimationsFiR16CSimpleAnimationfQ24Anim9ePlayMode	the paths laid over the movement of creatures (flank, evade, approach); the port has none
+generated	68	__sinit_SimpleAnimations_cpp	__sinit_SimpleAnimations_cpp	
+generated	40	CSimpleAnimation::~CSimpleAnimation	__dt__16CSimpleAnimationFv	
+missing	124	CSimpleAnimations::CSimpleAnimations	__ct__17CSimpleAnimationsFv	the paths laid over the movement of creatures (flank, evade, approach); the port has none
+generated	196	CSimpleAnimations::~CSimpleAnimations	__dt__17CSimpleAnimationsFv	
+missing	212	CSimpleAnimations::Add	Add__17CSimpleAnimationsFiPCc	the paths laid over the movement of creatures (flank, evade, approach); the port has none
+replaced	40	CSimpleAnimations::Reserve	CSimpleAnimations::Reserve	
+replaced	72	CSimpleAnimations::CAnimationInfo::CAnimationInfo	__ct__Q217CSimpleAnimations14CAnimationInfoFPCc	
+generated	44	_GLOBAL__I_SimpleAnimations_cpp	_GLOBAL__I_SimpleAnimations_cpp	
+# skeleton_inlines.cpp
+replaced	624	quaternion::SetMatrix	SetMatrix__10quaternionFRC7matrix4	src/files/matrix.hpp and src/animation/pose.cpp
+replaced	104	quaternion::Normalize	Normalize__10quaternionFv	src/files/matrix.hpp and src/animation/pose.cpp
+replaced	52	quaternion::Negate	quaternion::Negate	src/files/matrix.hpp and src/animation/pose.cpp
+small	20	AnimPtr<Q24Anim11CQuaternion>::AnimPtr	__ct__29AnimPtr<Q24Anim11CQuaternion>Fv	
+generated	172	AnimPtr<Q24Anim11CQuaternion>::~AnimPtr	__dt__29AnimPtr<Q24Anim11CQuaternion>Fv	
+small	20	AnimPtr<Uc>::AnimPtr	__ct__11AnimPtr<Uc>Fv	
+generated	172	AnimPtr<Uc>::~AnimPtr	__dt__11AnimPtr<Uc>Fv	
+# UncompressedAnimation.cpp
+replaced	708	UncompressedAnimation::CCache::GetUncompressedFrame	GetUncompressedFrame__Q221UncompressedAnimation6CCacheCFUiiiiiPFPviR14CMemoryManagerRQ221UncompressedAnimation14CCacheMissInfo_vPvRQ221UncompressedAnimation18CUncompressedFrame	the port unpacks everything when it loads
+replaced	496	UncompressedAnimation::CCache::GetUncompressedData	GetUncompressedData__Q221UncompressedAnimation6CCacheCFUiiPFPviR14CMemoryManagerRQ221UncompressedAnimation14CCacheMissInfo_vPv	the port unpacks everything when it loads
+replaced	296	UncompressedAnimation::CCache::ReleaseOldestBlock	ReleaseOldestBlock__Q221UncompressedAnimation6CCacheFv	the port unpacks everything when it loads
+replaced	328	UncompressedAnimation::CCache::Flush	Flush__Q221UncompressedAnimation6CCacheFv	the port unpacks everything when it loads
+replaced	72	UncompressedAnimation::Install	Install__21UncompressedAnimationFUiUi	the port unpacks everything when it loads
+replaced	40	UncompressedAnimation::Flush	Flush__21UncompressedAnimationFv	the port unpacks everything when it loads
+replaced	68	UncompressedAnimation::Remove	Remove__21UncompressedAnimationFv	the port unpacks everything when it loads
+replaced	36	UncompressedAnimation::FreeSomeMemoryCallback	FreeSomeMemoryCallback__21UncompressedAnimationFPvPvUi	the port unpacks everything when it loads
+replaced	208	UncompressedAnimation::CCache::CCache	__ct__Q221UncompressedAnimation6CCacheFUiUi	the port unpacks everything when it loads
+generated	252	UncompressedAnimation::CCache::~CCache	__dt__Q221UncompressedAnimation6CCacheFv	
+small	20	UncompressedAnimation::CCache::GetNextUniqueID	GetNextUniqueID__Q221UncompressedAnimation6CCacheFv	

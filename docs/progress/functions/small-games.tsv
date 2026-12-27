@@ -1,0 +1,169 @@
+# CountdownDisplay.cpp
+ported	216	CCountdownDisplay::CSlideInBehaviour::Update	Update__Q217CCountdownDisplay17CSlideInBehaviourFf	src/menu/countdowns.cpp
+partly	1056	CCountdownDisplay::CCountdownDisplay	__ct__17CCountdownDisplayFfPCcP6CActorfPCcPC10CSoundInfo	countdowns.cpp: always the usual picture and sound, not its own
+ported	516	CCountdownDisplay::UpdateState	UpdateState__17CCountdownDisplayFf	src/menu/countdowns.cpp
+ported	976	CCountdownDisplay::BuildText	CCountdownDisplay::BuildText	src/menu/countdowns.cpp
+ported	1092	CCountdownDisplay::RenderText	RenderText__17CCountdownDisplayFPCc	src/menu/hud.cpp
+ported	276	CCountdownDisplay::RenderSprite	RenderSprite__17CCountdownDisplayFv	src/menu/hud.cpp
+ported	376	CCountdownDisplay::SetTimer	SetTimer__17CCountdownDisplayFf	src/menu/countdowns.cpp
+generated	252	CCountdownDisplay::~CCountdownDisplay	__dt__17CCountdownDisplayFv	
+missing	80	CCountdownDisplay::Setup	Setup__17CCountdownDisplayFv	in inside_ghost_ship the clock makes no sound; here it ticks there, too
+ported	244	CCountdownDisplay::Update	Update__17CCountdownDisplayFf	src/menu/countdowns.cpp
+partly	212	CCountdownDisplay::Render	CCountdownDisplay::Render	hud.cpp, countdowns.cpp: ticks also in inside_ghost_ship, where the original is silent
+ported	176	CCountdownDisplay::HandleCountdownExpiration	HandleCountdownExpiration__17CCountdownDisplayFv	src/menu/countdowns.cpp
+ported	176	CCountdownDisplay::HandleCountupExpiration	HandleCountupExpiration__17CCountdownDisplayFv	src/menu/countdowns.cpp
+ported	88	CCountdownDisplay::AddToGlobalList	AddToGlobalList__17CCountdownDisplayFP17CCountdownDisplay	src/menu/countdowns.cpp
+ported	156	CCountdownDisplay::Find	Find__17CCountdownDisplayFPCcPC6CLevel	src/menu/countdowns.cpp
+ported	220	CCountdownDisplay::Kill	Kill__17CCountdownDisplayFPCcPC6CLevel	src/menu/countdowns.cpp
+ported	140	CCountdownDisplay::RemoveFromGlobalList	RemoveFromGlobalList__17CCountdownDisplayFP17CCountdownDisplay	src/menu/countdowns.cpp
+small	8	CCountdownDisplay::SetStartTime	SetStartTime__17CCountdownDisplayFf	
+small	8	CCountdownDisplay::Pause	Pause__17CCountdownDisplayFi	
+# FallAwayGameAI.cpp
+ported	720	MiniGame::CFallAwayGameAI::FindPath	FindPath__Q28MiniGame15CFallAwayGameAIFRi	src/game/tile_game.cpp
+ported	1460	MiniGame::CFallAwayGameAI::Update	Update__Q38MiniGame15CFallAwayGameAI17CStateChaseTargetFfP13CStateMachine	src/game/tile_game.cpp
+ported	320	MiniGame::CFallAwayGameAI::JumpOffOfFallingPlatform	JumpOffOfFallingPlatform__Q38MiniGame15CFallAwayGameAI17CStateChaseTargetCFPQ28MiniGame15CFallAwayGameAI	src/game/tile_game.cpp
+generated	60	__sinit_FallAwayGameAI_cpp	__sinit_FallAwayGameAI_cpp	
+ported	40	MiniGame::CFallAwayGameAI::StartAI	StartAI__Q28MiniGame15CFallAwayGameAIFv	src/game/tile_game.cpp
+ported	128	MiniGame::CFallAwayGameAI::CFallAwayGameAI	__ct__Q28MiniGame15CFallAwayGameAIFv	src/game/tile_game.cpp
+generated	92	MiniGame::CFallAwayGameAI::~CFallAwayGameAI	__dt__Q28MiniGame15CFallAwayGameAIFv	
+ported	96	MiniGame::CFallAwayGameAI::Setup	Setup__Q28MiniGame15CFallAwayGameAIFv	src/game/tile_game.cpp
+ported	112	MiniGame::CFallAwayGameAI::ForgetPlatforms	ForgetPlatforms__Q28MiniGame15CFallAwayGameAIFv	src/game/tile_game.cpp
+ported	128	MiniGame::CFallAwayGameAI::ShouldUpdate	ShouldUpdate__Q28MiniGame15CFallAwayGameAICFv	src/game/tile_game.cpp
+generated	48	MiniGame::CFallAwayGameAI::~CFallAwayGameAI	__dt__Q38MiniGame15CFallAwayGameAI17CStateChaseTargetFv	
+ported	56	MiniGame::CFallAwayGameAI::Setup	Setup__Q38MiniGame15CFallAwayGameAI17CStateChaseTargetFP13CStateMachine	src/game/tile_game.cpp
+small	4	MiniGame::CFallAwayGameAI::Exit	Exit__Q38MiniGame15CFallAwayGameAI17CStateChaseTargetFP13CStateMachine	
+small	20	MiniGame::CFallAwayGameAI::Reset	Reset__Q38MiniGame15CFallAwayGameAI17CStateChaseTargetFv	
+generated	44	_GLOBAL__I_FallAwayGameAI_cpp	_GLOBAL__I_FallAwayGameAI_cpp	
+# FallAwayGameReferee.cpp
+partly	648	MiniGame::CFallAwayGameReferee::Update	Update__Q28MiniGame20CFallAwayGameRefereeFf	tile_game.cpp: the tiles do not appear again and the disc below Vexx is not hidden when the round is over or he is out
+ported	284	MiniGame::CFallAwayGameReferee::RespawnPlayer	RespawnPlayer__Q28MiniGame20CFallAwayGameRefereeFP13CPlayerObject	src/game/tile_game.cpp
+ported	460	MiniGame::CFallAwayGameReferee::CFallAwayGameReferee	__ct__Q38MiniGame20CFallAwayGameReferee14CFallAwayArenaFP6CLevel	src/game/tile_game.cpp
+ported	480	MiniGame::CFallAwayGameReferee::Update	Update__Q38MiniGame20CFallAwayGameReferee14CFallAwayArenaFf	tile_game.cpp FindBelow: by distance instead of a hit test
+generated	40	__sinit_FallAwayGameReferee_cpp	__sinit_FallAwayGameReferee_cpp	
+ported	40	MiniGame::CFallAwayGameReferee::Make	Make__Q28MiniGame20CFallAwayGameRefereeFPCcPCcPCc	src/game/tile_game.cpp
+ported	72	MiniGame::CFallAwayGameReferee::Make	Make__Q38MiniGame20CFallAwayGameReferee17CFallAwayPlatformFPCcPCcPCc	src/game/tile_game.cpp
+unchecked	72	MiniGame::CTriggeredPlatform::Make	Make__Q28MiniGame18CTriggeredPlatformFPCcPCcPCc	open: whether an arena has a `TriggeredPlatform`; after a touch from the side, players fall through it
+ported	128	MiniGame::CFallAwayGameReferee::CFallAwayGameReferee	__ct__Q28MiniGame20CFallAwayGameRefereeFv	src/game/tile_game.cpp
+generated	100	MiniGame::CFallAwayGameReferee::~CFallAwayGameReferee	__dt__Q28MiniGame20CFallAwayGameRefereeFv	
+replaced	104	MiniGame::CFallAwayGameReferee::ParseProperty	ParseProperty__Q28MiniGame20CFallAwayGameRefereeFR15CTextFileParser	it has no settings of its own
+ported	88	MiniGame::CFallAwayGameReferee::Begin	Begin__Q28MiniGame20CFallAwayGameRefereeFv	src/game/tile_game.cpp
+ported	36	MiniGame::CFallAwayGameReferee::HasActorFallenOutOfArena	HasActorFallenOutOfArena__Q28MiniGame20CFallAwayGameRefereeCFP6CActor	src/game/tile_game.cpp
+ported	40	MiniGame::CFallAwayGameReferee::SpawnAI	SpawnAI__Q28MiniGame20CFallAwayGameRefereeCFv	src/game/tile_game.cpp
+missing	80	MiniGame::CFallAwayGameReferee::ResetPlatforms	ResetPlatforms__Q38MiniGame20CFallAwayGameReferee14CFallAwayArenaFv	shows all tiles again when the round is over
+ported	76	MiniGame::CFallAwayGameReferee::CFallAwayGameReferee	__ct__Q38MiniGame20CFallAwayGameReferee17CFallAwayPlatformFPCcPCcPCc	src/game/tile_game.cpp
+generated	48	MiniGame::CFallAwayGameReferee::~CFallAwayGameReferee	__dt__Q38MiniGame20CFallAwayGameReferee17CFallAwayPlatformFv	
+missing	184	MiniGame::CFallAwayGameReferee::HandleCollisionFromActor	HandleCollisionFromActor__Q38MiniGame20CFallAwayGameReferee17CFallAwayPlatformFR6CActorRC10CCollision	a tile falls, without a point, when somebody touches it from the side (less than 0.3 in height)
+partly	184	MiniGame::CFallAwayGameReferee::HandlePassengerDisembarks	HandlePassengerDisembarks__Q38MiniGame20CFallAwayGameReferee17CFallAwayPlatformFP6CActor	tile_game.cpp Follow gives the point; a tile kept free for who comes back is only for the moment of the return
+partly	60	MiniGame::CFallAwayGameReferee::HandlePassengerEmbarks	HandlePassengerEmbarks__Q38MiniGame20CFallAwayGameReferee17CFallAwayPlatformFP6CActor	tile_game.cpp: a tile is not kept for a player until he lands on it
+unchecked	60	MiniGame::CTriggeredPlatform::CTriggeredPlatform	__ct__Q28MiniGame18CTriggeredPlatformFPCcPCcPCc	open: whether an arena has a `TriggeredPlatform`; after a touch from the side, players fall through it
+generated	48	MiniGame::CTriggeredPlatform::~CTriggeredPlatform	__dt__Q28MiniGame18CTriggeredPlatformFv	
+unchecked	120	MiniGame::CTriggeredPlatform::HandleCollisionFromActor	HandleCollisionFromActor__Q28MiniGame18CTriggeredPlatformFR6CActorRC10CCollision	open: whether an arena has a `TriggeredPlatform`; after a touch from the side, players fall through it
+generated	44	_GLOBAL__I_FallAwayGameReferee_cpp	_GLOBAL__I_FallAwayGameReferee_cpp	
+# JinxedMiniGameAI.cpp
+missing	252	MiniGame::CJinxedMiniGameAI::GetUpFromStun	GetUpFromStun__Q28MiniGame17CJinxedMiniGameAIFv	a shadow that lies on the ground gets up early by striking (chance 1 of 30 a frame, after 0.45 s)
+generated	40	__sinit_JinxedMiniGameAI_cpp	__sinit_JinxedMiniGameAI_cpp	
+generated	48	MiniGame::CJinxedMiniGameAI::~CJinxedMiniGameAI	__dt__Q28MiniGame17CJinxedMiniGameAIFv	
+ported	56	MiniGame::CJinxedMiniGameAI::Setup	Setup__Q28MiniGame17CJinxedMiniGameAIFv	src/game/mini_game.cpp
+small	12	MiniGame::CJinxedMiniGameAI::GetMiniGameRef	MiniGame::CJinxedMiniGameAI::GetMiniGameRef	
+ported	60	MiniGame::CJinxedMiniGameAI::CJinxedMiniGameAI	__ct__Q28MiniGame17CJinxedMiniGameAIFUi	src/game/mini_game.cpp
+ported	140	MiniGame::CJinxedMiniGameAI::ShouldUpdate	ShouldUpdate__Q28MiniGame17CJinxedMiniGameAICFv	src/game/mini_game.cpp
+unneeded	72	MiniGame::CJinxedMiniGameAI::HandleDamage	HandleDamage__Q28MiniGame17CJinxedMiniGameAIFP6CActor	calls a function of the state that is empty in all states
+unneeded	72	MiniGame::CJinxedMiniGameAI::HandleSuccessfulAttack	HandleSuccessfulAttack__Q28MiniGame17CJinxedMiniGameAIFP13CPlayerObject	calls a function of the state that is empty in all states
+unneeded	72	MiniGame::CJinxedMiniGameAI::HandleCollision	HandleCollision__Q28MiniGame17CJinxedMiniGameAIFP6CActor	calls a function of the state that is empty in all states
+generated	48	MiniGame::CJinxedMiniGameAI::~CJinxedMiniGameAI	__dt__Q38MiniGame17CJinxedMiniGameAI14CMiniGameStateFv	
+small	4	MiniGame::CJinxedMiniGameAI::HandleDamage	HandleDamage__Q38MiniGame17CJinxedMiniGameAI14CMiniGameStateFPQ28MiniGame17CJinxedMiniGameAIP6CActor	
+small	4	MiniGame::CJinxedMiniGameAI::HandleSuccessfulAttack	HandleSuccessfulAttack__Q38MiniGame17CJinxedMiniGameAI14CMiniGameStateFPQ28MiniGame17CJinxedMiniGameAIP13CPlayerObject	
+small	4	MiniGame::CJinxedMiniGameAI::HandleCollision	HandleCollision__Q38MiniGame17CJinxedMiniGameAI14CMiniGameStateFPQ28MiniGame17CJinxedMiniGameAIP6CActor	
+generated	44	_GLOBAL__I_JinxedMiniGameAI_cpp	_GLOBAL__I_JinxedMiniGameAI_cpp	
+# Referee.cpp
+ported	244	MiniGame::CMiniGameReferee::CMiniGameReferee	__ct__Q28MiniGame16CMiniGameRefereeFUi	src/game/mini_game.cpp
+ported	1424	MiniGame::CMiniGameReferee::Setup	Setup__Q28MiniGame16CMiniGameRefereeFv	src/game/ring_game.cpp, src/game/tile_game.cpp Find
+partly	396	MiniGame::CMiniGameReferee::Begin	Begin__Q28MiniGame16CMiniGameRefereeFv	mini_game.cpp: does not set the value 128 of the game, "a small game runs"; controllers are not looked for
+partly	536	MiniGame::CMiniGameReferee::Update	Update__Q28MiniGame16CMiniGameRefereeFf	mini_game.cpp: the original clears the time that Vexx is stunned (m_hitStunLeft) every frame; not found here
+ported	228	MiniGame::CMiniGameReferee::Render	Render__Q28MiniGame16CMiniGameRefereeFv	src/main.cpp PlacePoints
+ported	316	MiniGame::CMiniGameReferee::AssignRanks	AssignRanks__Q28MiniGame16CMiniGameRefereeFv	src/game/mini_game.cpp
+partly	1144	MiniGame::CMiniGameReferee::NotifyOfPlayerDamage	NotifyOfPlayerDamage__Q28MiniGame16CMiniGameRefereeFP13CPlayerObjectfiP6CActor	ring_game.cpp StrikeShadow and StrikeVexx: only in the ring game; with tiles, blows do nothing
+ported	356	MiniGame::CMiniGameReferee::KnockPlayerBack	KnockPlayerBack__Q28MiniGame16CMiniGameRefereeCFP13CPlayerObjectPC6CActori	ring_game.cpp Throw: at most 30 m/s, and the third slash also along z
+ported	524	MiniGame::CRingsGameReferee::RenderTextOverActor	RenderTextOverActor__Q28MiniGame17CRingsGameRefereeFP6CActorPCc	src/main.cpp PlacePoints
+ported	256	MiniGame::CMiniGameReferee::Update	Update__Q38MiniGame16CMiniGameReferee15CStatePlayRoundFfP13CStateMachine	src/game/mini_game.cpp
+partly	704	MiniGame::CMiniGameReferee::Setup	Setup__Q38MiniGame16CMiniGameReferee14CStateEndRoundFP13CStateMachine	mini_game.cpp, main.cpp UpdateSmallGame: the disc below Vexx is not hidden
+ported	340	MiniGame::CMiniGameReferee::Update	Update__Q38MiniGame16CMiniGameReferee14CStateEndRoundFfP13CStateMachine	src/game/mini_game.cpp, src/main.cpp
+generated	40	__sinit_Referee_cpp	__sinit_Referee_cpp	
+generated	48	MiniGame::CMiniGameReferee::~CMiniGameReferee	__dt__Q38MiniGame16CMiniGameReferee13CStateEndGameFv	
+generated	156	MiniGame::CMiniGameReferee::~CMiniGameReferee	__dt__Q28MiniGame16CMiniGameRefereeFv	
+ported	104	MiniGame::CMiniGameReferee::ParseProperty	ParseProperty__Q28MiniGame16CMiniGameRefereeFR15CTextFileParser	src/game/mini_game.cpp
+ported	196	MiniGame::CMiniGameReferee::HandleBeingRemovedFromLevel	HandleBeingRemovedFromLevel__Q28MiniGame16CMiniGameRefereeFv	src/main.cpp LoadSmallGame
+small	32	MiniGame::CMiniGameReferee::End	End__Q28MiniGame16CMiniGameRefereeFv	
+ported	36	MiniGame::CMiniGameReferee::HasActorFallenOutOfArena	HasActorFallenOutOfArena__Q28MiniGame16CMiniGameRefereeCFP6CActor	src/game/ring_game.cpp, src/game/tile_game.cpp
+ported	128	MiniGame::CMiniGameReferee::HandleHey	HandleHey__Q28MiniGame16CMiniGameRefereeFR6CActorP6CActorPCcf	src/game/mini_game.cpp
+ported	92	MiniGame::CMiniGameReferee::RoundOver	RoundOver__Q28MiniGame16CMiniGameRefereeCFv	src/game/mini_game.cpp
+ported	120	MiniGame::CMiniGameReferee::GameIsOver	GameIsOver__Q28MiniGame16CMiniGameRefereeFv	src/game/mini_game.cpp
+ported	128	MiniGame::CMiniGameReferee::RespawnPlayer	RespawnPlayer__Q28MiniGame16CMiniGameRefereeFP13CPlayerObject	src/game/ring_game.cpp, src/game/tile_game.cpp
+unneeded	84	MiniGame::CMiniGameReferee::NotifyOfPlayerCollision	NotifyOfPlayerCollision__Q28MiniGame16CMiniGameRefereeFP13CPlayerObjectP6CActor	only calls a function of the opponent that is empty
+small	8	MiniGame::CMiniGameReferee::NotifyOfActionButtonPress	NotifyOfActionButtonPress__Q28MiniGame16CMiniGameRefereeFP13CPlayerObject	
+missing	92	MiniGame::CMiniGameReferee::NoCollisionWith	NoCollisionWith__Q28MiniGame16CMiniGameRefereeCFPC13CPlayerObjectPC6CActor	players collide with each other; here shadows and Vexx go through each other
+unneeded	84	MiniGame::CMiniGameReferee::NotifyOfAttackToOtherPlayer	NotifyOfAttackToOtherPlayer__Q28MiniGame16CMiniGameRefereeFP13CPlayerObjectfiP13CPlayerObject	only calls a function of the opponent that is empty
+small	12	MiniGame::CMiniGameReferee::DamageMultiplier	DamageMultiplier__Q28MiniGame16CMiniGameRefereeCFPC6CActor	
+ported	144	MiniGame::CMiniGameReferee::TakeAwayControlWhileFalling	TakeAwayControlWhileFalling__Q28MiniGame16CMiniGameRefereeFP13CPlayerObject	src/game/ring_game.cpp, src/game/tile_game.cpp
+small	20	MiniGame::CMiniGameReferee::GetScore	GetScore__Q28MiniGame16CMiniGameRefereeFP6CActor	
+small	28	MiniGame::CMiniGameReferee::AddToScore	AddToScore__Q28MiniGame16CMiniGameRefereeFP13CPlayerObjecti	
+ported	148	MiniGame::CMiniGameReferee::IsPlayerStunned	IsPlayerStunned__Q28MiniGame16CMiniGameRefereeCFP6CActor	src/game/ring_game.cpp
+ported	36	MiniGame::CMiniGameReferee::IsPlayerKnockedBack	IsPlayerKnockedBack__Q28MiniGame16CMiniGameRefereeCFP6CActor	src/game/ring_game.cpp
+ported	108	MiniGame::CMiniGameReferee::DetermineAttackResult	DetermineAttackResult__Q28MiniGame16CMiniGameRefereeCFP13CPlayerObjectP13CPlayerObject	src/game/ring_game.cpp
+ported	60	MiniGame::CMiniGameReferee::AttackModeToAttackStrLevel	AttackModeToAttackStrLevel__Q28MiniGame16CMiniGameRefereeCFPC13CPlayerObject	src/game/ring_game.cpp
+ported	96	MiniGame::CMiniGameReferee::ResetHistoryToStartOfGame	ResetHistoryToStartOfGame__Q28MiniGame16CMiniGameRefereeCFv	src/main.cpp LoadSmallGame
+generated	48	MiniGame::CMiniGameReferee::~CMiniGameReferee	__dt__Q38MiniGame16CMiniGameReferee15CStatePlayRoundFv	
+small	4	MiniGame::CMiniGameReferee::Setup	Setup__Q38MiniGame16CMiniGameReferee15CStatePlayRoundFP13CStateMachine	
+small	4	MiniGame::CMiniGameReferee::Exit	Exit__Q38MiniGame16CMiniGameReferee15CStatePlayRoundFP13CStateMachine	
+generated	48	MiniGame::CMiniGameReferee::~CMiniGameReferee	__dt__Q38MiniGame16CMiniGameReferee14CStateEndRoundFv	
+small	4	MiniGame::CMiniGameReferee::Exit	Exit__Q38MiniGame16CMiniGameReferee14CStateEndRoundFP13CStateMachine	
+small	4	MiniGame::CMiniGameReferee::Setup	Setup__Q38MiniGame16CMiniGameReferee13CStateEndGameFP13CStateMachine	
+small	8	MiniGame::CMiniGameReferee::Update	Update__Q38MiniGame16CMiniGameReferee13CStateEndGameFfP13CStateMachine	
+small	4	MiniGame::CMiniGameReferee::Exit	Exit__Q38MiniGame16CMiniGameReferee13CStateEndGameFP13CStateMachine	
+generated	44	_GLOBAL__I_Referee_cpp	_GLOBAL__I_Referee_cpp	
+# RingsGameAI.cpp
+ported	620	MiniGame::CRingsGameAI::Update	Update__Q38MiniGame12CRingsGameAI13CStateCollectFfP13CStateMachine	src/game/ring_game.cpp
+ported	268	MiniGame::CRingsGameAI::CheckForAttackingNearbyPlayer	CheckForAttackingNearbyPlayer__Q38MiniGame12CRingsGameAI13CStateCollectFPQ28MiniGame17CJinxedMiniGameAI	src/game/ring_game.cpp
+ported	448	MiniGame::CRingsGameAI::Update	Update__Q38MiniGame12CRingsGameAI12CStateAttackFfP13CStateMachine	src/game/ring_game.cpp
+generated	40	__sinit_RingsGameAI_cpp	__sinit_RingsGameAI_cpp	
+ported	40	MiniGame::CRingsGameAI::StartAI	StartAI__Q28MiniGame12CRingsGameAIFv	src/game/ring_game.cpp
+ported	64	MiniGame::CRingsGameAI::CRingsGameAI	__ct__Q28MiniGame12CRingsGameAIFv	src/game/ring_game.cpp
+generated	48	MiniGame::CRingsGameAI::~CRingsGameAI	__dt__Q28MiniGame12CRingsGameAIFv	
+ported	124	MiniGame::CRingsGameAI::Setup	Setup__Q28MiniGame12CRingsGameAIFv	src/game/ring_game.cpp
+small	20	MiniGame::CRingsGameAI::CRingsGameAI	__ct__Q38MiniGame12CRingsGameAI13CStateCollectFv	
+generated	48	MiniGame::CRingsGameAI::~CRingsGameAI	__dt__Q38MiniGame12CRingsGameAI13CStateCollectFv	
+small	4	MiniGame::CRingsGameAI::Setup	Setup__Q38MiniGame12CRingsGameAI13CStateCollectFP13CStateMachine	
+ported	128	MiniGame::CRingsGameAI::UpdateRingTarget	UpdateRingTarget__Q38MiniGame12CRingsGameAI13CStateCollectFPQ28MiniGame17CJinxedMiniGameAI	src/game/ring_game.cpp
+small	4	MiniGame::CRingsGameAI::Exit	Exit__Q38MiniGame12CRingsGameAI13CStateCollectFP13CStateMachine	
+generated	48	MiniGame::CRingsGameAI::~CRingsGameAI	__dt__Q38MiniGame12CRingsGameAI12CStateAttackFv	
+ported	92	MiniGame::CRingsGameAI::Setup	Setup__Q38MiniGame12CRingsGameAI12CStateAttackFP13CStateMachine	src/game/ring_game.cpp
+small	4	MiniGame::CRingsGameAI::Exit	Exit__Q38MiniGame12CRingsGameAI12CStateAttackFP13CStateMachine	
+generated	44	_GLOBAL__I_RingsGameAI_cpp	_GLOBAL__I_RingsGameAI_cpp	
+# RingsGameReferee.cpp
+ported	524	MiniGame::CRingsGameReferee::CRingsGameReferee	__ct__Q28MiniGame17CRingsGameRefereeFv	src/game/ring_game.cpp
+ported	488	MiniGame::CRingsGameReferee::Setup	Setup__Q28MiniGame17CRingsGameRefereeFv	src/game/ring_game.cpp
+partly	936	MiniGame::CRingsGameReferee::Update	Update__Q28MiniGame17CRingsGameRefereeFf	ring_game.cpp: rings only come in waves, not one by one by time (`TimerBasedSpawn`); the disc below Vexx stays
+ported	244	MiniGame::CRingsGameReferee::CheckOutOfBoundRings	CheckOutOfBoundRings__Q28MiniGame17CRingsGameRefereeFv	src/game/ring_game.cpp
+ported	584	MiniGame::CRingsGameReferee::SpawnRing	SpawnRing__Q28MiniGame17CRingsGameRefereeFP6CActor	src/game/ring_game.cpp
+ported	352	MiniGame::CRingsGameReferee::NotifyOfPlayerDamage	NotifyOfPlayerDamage__Q28MiniGame17CRingsGameRefereeFP13CPlayerObjectfiP6CActor	src/game/ring_game.cpp
+ported	576	MiniGame::CRingsGameReferee::CalculateRingsClosestToPlayers	CalculateRingsClosestToPlayers__Q28MiniGame17CRingsGameRefereeFv	src/game/ring_game.cpp
+ported	388	MiniGame::CRingsGameReferee::ChooseGoal	ChooseGoal__Q28MiniGame17CRingsGameRefereeFP13CStateMachine	src/game/ring_game.cpp
+generated	40	__sinit_RingsGameReferee_cpp	__sinit_RingsGameReferee_cpp	
+ported	40	MiniGame::CRingsGameReferee::Make	Make__Q28MiniGame17CRingsGameRefereeFPCcPCcPCc	src/game/ring_game.cpp
+ported	72	MiniGame::CRingPickup::Make	Make__Q28MiniGame11CRingPickupFPCcPCcPCc	src/game/ring_game.cpp
+generated	144	MiniGame::CRingsGameReferee::~CRingsGameReferee	__dt__Q28MiniGame17CRingsGameRefereeFv	
+partly	104	MiniGame::CRingsGameReferee::ParseProperty	ParseProperty__Q28MiniGame17CRingsGameRefereeFR15CTextFileParser	ring_game.cpp Find: TimerBasedSpawn, MaxRingCount and SpawnInterval are not read
+ported	156	MiniGame::CRingsGameReferee::HasActorFallenOutOfArena	HasActorFallenOutOfArena__Q28MiniGame17CRingsGameRefereeCFP6CActor	src/game/ring_game.cpp
+ported	112	MiniGame::CRingsGameReferee::NotifyOfPlayerCollision	NotifyOfPlayerCollision__Q28MiniGame17CRingsGameRefereeFP13CPlayerObjectP6CActor	src/game/ring_game.cpp
+partly	176	MiniGame::CRingsGameReferee::HandleRingCollision	HandleRingCollision__Q28MiniGame17CRingsGameRefereeFP13CPlayerObjectP6CActor	ring_game.cpp: the points are not written to the saved values 30 to 33
+ported	192	MiniGame::CRingsGameReferee::ScatterPlayerRings	ScatterPlayerRings__Q28MiniGame17CRingsGameRefereeFP13CPlayerObjectf	src/game/ring_game.cpp
+partly	172	MiniGame::CRingsGameReferee::PlayerLosesRings	PlayerLosesRings__Q28MiniGame17CRingsGameRefereeFP13CPlayerObjecti	ring_game.cpp: the points are not written to the saved values 30 to 33
+ported	48	MiniGame::CRingsGameReferee::GetRingClosestToPlayer	GetRingClosestToPlayer__Q28MiniGame17CRingsGameRefereeFP13CPlayerObject	src/game/ring_game.cpp
+small	24	MiniGame::CRingsGameReferee::GetGoal	GetGoal__Q28MiniGame17CRingsGameRefereeFP13CStateMachine	
+small	24	MiniGame::CRingsGameReferee::SetGoal	SetGoal__Q28MiniGame17CRingsGameRefereeFP13CStateMachineP6CActor	
+ported	40	MiniGame::CRingsGameReferee::SpawnAI	SpawnAI__Q28MiniGame17CRingsGameRefereeCFv	src/game/ring_game.cpp
+missing	100	MiniGame::CRingsGameReferee::ResetHistoryToStartOfGame	ResetHistoryToStartOfGame__Q28MiniGame17CRingsGameRefereeCFv	also sets the value 12 of multiplayer.hst to 3; open: what reads it
+ported	60	MiniGame::CSubtractRingPickup::CSubtractRingPickup	__ct__Q28MiniGame19CSubtractRingPickupFPCcPCcPCc	src/game/ring_game.cpp
+generated	48	MiniGame::CSubtractRingPickup::~CSubtractRingPickup	__dt__Q28MiniGame19CSubtractRingPickupFv	
+ported	88	MiniGame::CSubtractRingPickup::HandleCollisionToActor	HandleCollisionToActor__Q28MiniGame19CSubtractRingPickupR6CActorR10CCollisionR18CCollisionResponse	src/game/ring_game.cpp
+generated	44	_GLOBAL__I_RingsGameReferee_cpp	_GLOBAL__I_RingsGameReferee_cpp	

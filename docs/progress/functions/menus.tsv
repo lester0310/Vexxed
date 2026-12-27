@@ -1,0 +1,514 @@
+# AstaniTranslatingText.cpp
+ported	252	CAstaniTranslatingText::Render	Render__22CAstaniTranslatingTextFv	src/menu/menu_screen.cpp
+ported	56	CAstaniTranslatingText::Make	Make__22CAstaniTranslatingTextFPCcPCcPCc	src/menu/menu_screen.cpp
+ported	172	CAstaniTranslatingText::CAstaniTranslatingText	__ct__22CAstaniTranslatingTextPCc	src/menu/menu_screen.cpp
+generated	96	CAstaniTranslatingText::~CAstaniTranslatingText	__dt__22CAstaniTranslatingTextFv	
+ported	136	CAstaniTranslatingText::Update	Update__22CAstaniTranslatingTextFf	src/menu/menu_screen.cpp
+unneeded	88	CAstaniTranslatingText::PrepareTextId	PrepareTextId__22CAstaniTranslatingTextFv	only a warning about a missing text
+# CommonSelectMenu.cpp
+ported	296	CTextMessage::CTextMessage	__ct__12CTextMessageFPCcffiffii	src/menu/screen_texts.hpp
+generated	172	CTextMessage::~CTextMessage	__dt__12CTextMessageFv	
+ported	52	CTextMessage::HandleTimer	HandleTimer__12CTextMessageFv	src/menu/screen_texts.hpp
+small	32	CTextMessage::Update	Update__12CTextMessageFf	
+small	32	CTextMessage::Render	Render__12CTextMessageFv	
+# DialogBackground.cpp
+ported	420	CDialogBackground::CDialogBackground	__ct__17CDialogBackgroundFPCcPCcPCc	src/menu/stage.cpp
+ported	228	CDialogBackground::DialogBackground	DialogBackground__17CDialogBackgroundFR6CLevel	src/menu/stage.cpp
+ported	380	CDialogBackground::Update	Update__17CDialogBackgroundFf	src/menu/stage.cpp
+ported	284	CDialogBackground::Render	Render__17CDialogBackgroundFv	src/menu/stage.cpp
+small	12	CDialogBackground::dynamic_cast_info	dynamic_cast_info__17CDialogBackgroundCFv	
+ported	128	CWings::Render	Render__6CWingsFv	src/main.cpp MoveWings
+ported	92	CWings::Make	Make__6CWingsFPCcPCcPCc	src/main.cpp MoveWings
+generated	108	CDialogBackground::~CDialogBackground	__dt__17CDialogBackgroundFv	
+ported	164	CDialogBackground::ExistingDialogBackground	ExistingDialogBackground__17CDialogBackgroundFR6CLevel	src/menu/stage.cpp
+small	24	CDialogBackground::SlideIn	SlideIn__17CDialogBackgroundFv	
+small	16	CDialogBackground::SlideOut	SlideOut__17CDialogBackgroundFv	
+# Font.cpp
+replaced	200	CFont::Install	Install__5CFontFv	src/video/text.cpp draws at once instead of keeping a list
+replaced	424	CFont::Render	Render__5CFontFPC6CLeveli	src/video/text.cpp draws at once instead of keeping a list
+replaced	60	CFont::Initialize	Initialize__5CFontFv	src/video/text.cpp draws at once instead of keeping a list
+replaced	508	CFont::BufferPrint	BufferPrint__5CFontFPC5CFontPCcRCQ25CFont16CPrintParameters	src/video/text.cpp draws at once instead of keeping a list
+ported	1176	CFont::ActualPrint	ActualPrint__5CFontCFRCQ25CFont6CEntryi	src/video/text.cpp
+ported	508	CFont::Load	CFont::Load	src/files/font.cpp
+replaced	396	CFont::PrintString	PrintString__5CFontCFPCcRCQ25CFont16CPrintParameters	src/video/text.cpp draws at once instead of keeping a list
+generated	84	__sinit_Font_cpp	__sinit_Font_cpp	
+replaced	144	CFont::Remove	Remove__5CFontFv	
+replaced	88	CFont::__ct	CFont::__ct	
+generated	104	CFont::~CFont	__dt__5CFontFv	
+replaced	104	CFont::Destroy	Destroy__5CFontFv	
+replaced	236	CFont::PrintString	PrintString__5CFontCFffPCcffiiii	src/video/text.cpp draws at once instead of keeping a list
+replaced	240	CFont::PrintString	PrintString__5CFontCFffPCc5colorffiiiiP5color	src/video/text.cpp draws at once instead of keeping a list
+replaced	372	CFont::PrintString	PrintString__5CFontCFRC4viewffPCcffiiiiP5colorP5color	src/video/text.cpp draws at once instead of keeping a list
+ported	80	CFont::Width	Width__5CFontCFPCc	src/files/font.cpp
+ported	260	CFont::GetSize	GetSize__5CFontCFPCcRfRf	src/files/font.cpp
+ported	100	CFont::Width	Width__5CFontCFPCci	src/files/font.cpp
+generated	44	_GLOBAL__I_Font_cpp	_GLOBAL__I_Font_cpp	
+generated	44	_GLOBAL__D_Font_cpp	_GLOBAL__D_Font_cpp	
+# Fonts.cpp
+replaced	256	CFonts::Add	Add__6CFontsFPCc	the port loads the fonts by name
+replaced	248	CFonts::AddListedFonts	AddListedFonts__6CFontsFPCc	the port loads the fonts by name
+replaced	72	CFonts::__ct	CFonts::__ct	the port loads the fonts by name
+generated	144	CFonts::~CFonts	__dt__6CFontsFv	
+replaced	176	CFonts::FindFontId	FindFontId__6CFontsCFPCc	the port loads the fonts by name
+# game_controllers_front.cpp
+replaced	88	CGameClassAllocator::__vd	__vd__19CGameClassAllocatorFPv	
+small	4	CGameAllocator::ShowStatistics	ShowStatistics__14CGameAllocatorFv	
+small	12	CGameAllocator::InstallFirstChanceAllocator	InstallFirstChanceAllocator__14CGameAllocatorFv	
+generated	44	_GLOBAL__I_GameAllocator_cpp	_GLOBAL__I_GameAllocator_cpp	
+# game_language_settings.cpp
+replaced	256	CGameCubeRenderSettings::CGameCubeRenderSettings	__ct__23CGameCubeRenderSettingsFv	drawing settings of the port: src/menu/graphics_settings.cpp
+generated	884	__sinit_game_language_settings_cpp	__sinit_game_language_settings_cpp	
+small	28	DebugSettings::CActorCostProfileSettings::Reset	Reset__Q213DebugSettings25CActorCostProfileSettingsFv	
+small	32	DebugSettings::CMaterialCostProfileSettings::Reset	Reset__Q213DebugSettings28CMaterialCostProfileSettingsFv	
+replaced	76	LanguageOption::Update	Update__14LanguageOptionFv	LevelLinks::Language in src/game/level_links.cpp
+generated	44	_GLOBAL__I_game_language_settings_cpp	_GLOBAL__I_game_language_settings_cpp	
+# GameControllers.cpp
+missing	352	CGameControllers::Update	Update__16CGameControllersFf	rumbles get weaker when nobody has touched the controller for 2 s, and stop after 5 s
+replaced	56	CGameControllers::CGameControllers	__ct__16CGameControllersFv	Aurora and SDL read the controllers; src/input/camera_input.cpp
+replaced	44	CGameControllers::NumberOfConnectedControllers	NumberOfConnectedControllers__16CGameControllersCFv	Aurora and SDL read the controllers; src/input/camera_input.cpp
+replaced	56	CGameControllers::SetUsed	SetUsed__16CGameControllersFii	Aurora and SDL read the controllers; src/input/camera_input.cpp
+small	12	CGameControllers::SetAllNotUsed	SetAllNotUsed__16CGameControllersFv	
+small	16	CGameControllers::SetAllUsed	SetAllUsed__16CGameControllersFv	
+replaced	56	CGameControllers::Disable	Disable__16CGameControllersFii	Aurora and SDL read the controllers; src/input/camera_input.cpp
+replaced	56	CGameControllers::Enable	Enable__16CGameControllersFii	Aurora and SDL read the controllers; src/input/camera_input.cpp
+small	12	CGameControllers::EnableAll	EnableAll__16CGameControllersFv	
+small	16	CGameControllers::DisableAll	DisableAll__16CGameControllersFv	
+small	12	CGameControllers::EnableAllRumbles	CGameControllers::EnableAllRumbles	
+small	16	CGameControllers::DisableAllRumbles	CGameControllers::DisableAllRumbles	
+ported	84	CGameControllers::PauseAllRumbles	PauseAllRumbles__16CGameControllersFv	src/game/rumble.cpp
+ported	84	CGameControllers::ResumeAllRumbles	ResumeAllRumbles__16CGameControllersFv	src/game/rumble.cpp
+ported	84	CGameControllers::KillAllRumbles	KillAllRumbles__16CGameControllersFv	src/game/rumble.cpp
+replaced	64	CGameControllers::FindController	FindController__16CGameControllersFUi	Aurora and SDL read the controllers; src/input/camera_input.cpp
+missing	56	CGameControllers::SetRumbleIntensity	SetRumbleIntensity__16CGameControllersFf	a strength for all rumbles, which a channel of a link can change
+# GameSettings.cpp
+unneeded	216	CGameSettings::CGameSettings	__ct__13CGameSettingsFv	settings of the host and of debugging with fixed values; the port writes the used ones into its code
+generated	52	CGameSettings::~CGameSettings	__dt__13CGameSettingsFv	
+small	16	CGameSettings::Value	Value__13CGameSettingsCFiPCc	
+# GC_Font.cpp
+unneeded	332	FONT_InitModule	FONT_InitModule__Fv	the small debug font, not the letters of the game
+unneeded	676	FONT_BeginRender	FONT_BeginRender__Fv	the small debug font, not the letters of the game
+unneeded	916	FONT_Render	FONT_Render__FPCcii5color	the small debug font, not the letters of the game
+generated	84	__sinit_GC_Font_cpp	__sinit_GC_Font_cpp	
+unneeded	56	FONT_KillModule	FONT_KillModule__Fv	the small debug font, not the letters of the game
+unneeded	124	FONT_EndRender	FONT_EndRender__Fv	the small debug font, not the letters of the game
+unneeded	188	FONT_GetTextWidth	FONT_GetTextWidth__FPCc	the small debug font, not the letters of the game
+unneeded	140	FONT_RenderText	FONT_RenderText__FiiPCc	the small debug font, not the letters of the game
+generated	44	_GLOBAL__I_GC_Font_cpp	_GLOBAL__I_GC_Font_cpp	
+generated	44	_GLOBAL__D_GC_Font_cpp	_GLOBAL__D_GC_Font_cpp	
+# GC_Input.cpp
+missing	288	INPUT_UpdateConnections	INPUT_UpdateConnections__Fv	notices that a controller was unplugged, so that the game can pause and warn
+partly	2928	INPUT_ReadPad	INPUT_ReadPad__Fi	src/input/camera_input.cpp; other dead zones: PADClampCircle instead of the limits of the game, L from half and not from 0.08
+ported	412	INPUT_UpdateRumble	INPUT_UpdateRumble__Fid	src/game/rumble.cpp
+replaced	268	INPUT_ApplyEvent	INPUT_ApplyEvent__FP11input_event	Aurora and SDL read the controllers; src/input/camera_input.cpp
+replaced	256	INPUT_GetLocatorX	INPUT_GetLocatorX__Fss	Aurora and SDL read the controllers; src/input/camera_input.cpp
+replaced	88	INPUT_InitModule	INPUT_InitModule__Fv	Aurora and SDL read the controllers; src/input/camera_input.cpp
+replaced	44	INPUT_KillModule	INPUT_KillModule__Fv	Aurora and SDL read the controllers; src/input/camera_input.cpp
+replaced	104	INPUT_CheckDevices	INPUT_CheckDevices__Fv	Aurora and SDL read the controllers; src/input/camera_input.cpp
+replaced	80	INPUT_GetNextEvent	INPUT_GetNextEvent__FR11input_event	Aurora and SDL read the controllers; src/input/camera_input.cpp
+replaced	40	INPUT_ClearDebounce	INPUT_ClearDebounce__Fv	Aurora and SDL read the controllers; src/input/camera_input.cpp
+replaced	80	INPUT_GetButton	INPUT_GetButton__Fss	Aurora and SDL read the controllers; src/input/camera_input.cpp
+replaced	88	INPUT_GetLocatorY	INPUT_GetLocatorY__Fss	Aurora and SDL read the controllers; src/input/camera_input.cpp
+ported	240	INPUT_RumblePlay	INPUT_RumblePlay__Fiff	src/game/rumble.cpp
+ported	80	INPUT_RumbleStop	INPUT_RumbleStop__Fi	src/game/rumble.cpp
+ported	124	INPUT_RumblePause	INPUT_RumblePause__Fi	src/game/rumble.cpp
+ported	124	INPUT_RumbleResume	INPUT_RumbleResume__Fi	src/game/rumble.cpp
+small	24	INPUT_GetRumbleIntensity	INPUT_GetRumbleIntensity__Fi	
+replaced	132	INPUT_QueueButtonEvent	INPUT_QueueButtonEvent__Fsii	Aurora and SDL read the controllers; src/input/camera_input.cpp
+replaced	108	INPUT_QueueStickEvent	INPUT_QueueStickEvent__Fssff	Aurora and SDL read the controllers; src/input/camera_input.cpp
+replaced	116	INPUT_QueueAnalogEvent	INPUT_QueueAnalogEvent__Fssf	Aurora and SDL read the controllers; src/input/camera_input.cpp
+missing	120	INPUT_QueueConnectEvent	INPUT_QueueConnectEvent__Fs	notices that a controller was unplugged, so that the game can pause and warn
+missing	120	INPUT_QueueDisconnectEvent	INPUT_QueueDisconnectEvent__Fs	notices that a controller was unplugged, so that the game can pause and warn
+# GC_MemoryCard.cpp
+unneeded	76	MC_PRINT	MC_PRINT__FUcPce	only for GameCube memory cards; the port saves files
+replaced	388	MC_ConstructManager	MC_ConstructManager__FP19GCMemoryUnitManagerPc	files instead of memory cards: src/menu/saved_games.cpp
+unneeded	520	MC_LoadResourceFile	MC_LoadResourceFile__FP19GCMemoryUnitManagerPc	only for GameCube memory cards; the port saves files
+replaced	276	MC_Update	MC_Update__FP19GCMemoryUnitManager	files instead of memory cards: src/menu/saved_games.cpp
+unneeded	996	MC_MountHandler	MC_MountHandler__FP19GCMemoryUnitManager	only for GameCube memory cards; the port saves files
+replaced	604	MC_MountHandlerGetSavedGames	MC_MountHandlerGetSavedGames__FP19GCMemoryUnitManager	files instead of memory cards: src/menu/saved_games.cpp
+unneeded	272	MC_FormatHandler	MC_FormatHandler__FP19GCMemoryUnitManager	only for GameCube memory cards; the port saves files
+replaced	692	MC_SaveGameHandler	MC_SaveGameHandler__FP19GCMemoryUnitManager	files instead of memory cards: src/menu/saved_games.cpp
+replaced	548	MC_LoadGameHandler	MC_LoadGameHandler__FP19GCMemoryUnitManager	files instead of memory cards: src/menu/saved_games.cpp
+replaced	604	MC_DeleteGameHandler	MC_DeleteGameHandler__FP19GCMemoryUnitManager	files instead of memory cards: src/menu/saved_games.cpp
+unneeded	248	MC_ConvertCardResult	MC_ConvertCardResult__FP19GCMemoryUnitManageri	only for GameCube memory cards; the port saves files
+replaced	444	MC_PrepareTransfer	MC_PrepareTransfer__FP19GCMemoryUnitManagerii	files instead of memory cards: src/menu/saved_games.cpp
+replaced	304	MC_OpenSavedGameFile	MC_OpenSavedGameFile__FP19GCMemoryUnitManageri	files instead of memory cards: src/menu/saved_games.cpp
+replaced	348	MC_ContinueRead	MC_ContinueRead__FP19GCMemoryUnitManagerPi	files instead of memory cards: src/menu/saved_games.cpp
+replaced	496	MC_ContinueWrite	MC_ContinueWrite__FP19GCMemoryUnitManagerPi	files instead of memory cards: src/menu/saved_games.cpp
+replaced	80	MEMORY_UNIT_Create	MEMORY_UNIT_Create__FPc	files instead of memory cards: src/menu/saved_games.cpp
+replaced	60	MEMORY_UNIT_Initialize	MEMORY_UNIT_Initialize__FPc	files instead of memory cards: src/menu/saved_games.cpp
+replaced	68	MEMORY_UNIT_Destroy	MEMORY_UNIT_Destroy__Fv	files instead of memory cards: src/menu/saved_games.cpp
+replaced	60	MEMORY_UNIT_Update	MEMORY_UNIT_Update__Fv	files instead of memory cards: src/menu/saved_games.cpp
+small	20	MEMORY_UNIT_EnableScanning	MEMORY_UNIT_EnableScanning__Fv	
+replaced	68	MEMORY_UNIT_IsConnected	MEMORY_UNIT_IsConnected__Fi	files instead of memory cards: src/menu/saved_games.cpp
+unneeded	44	MEMORY_UNIT_EnableSerialCheck	MEMORY_UNIT_EnableSerialCheck__Fi	only for GameCube memory cards; the port saves files
+unneeded	44	MEMORY_UNIT_DisableSerialCheck	MEMORY_UNIT_DisableSerialCheck__Fi	only for GameCube memory cards; the port saves files
+replaced	44	MEMORY_UNIT_GetSaveGameUserDataSizeInBytes	MEMORY_UNIT_GetSaveGameUserDataSizeInBytes__Fi	files instead of memory cards: src/menu/saved_games.cpp
+replaced	60	MEMORY_UNIT_SelectActiveMemoryUnit	MEMORY_UNIT_SelectActiveMemoryUnit__FiPUci	files instead of memory cards: src/menu/saved_games.cpp
+replaced	40	MEMORY_UNIT_ReleaseActiveMemoryUnit	MEMORY_UNIT_ReleaseActiveMemoryUnit__Fv	files instead of memory cards: src/menu/saved_games.cpp
+unneeded	40	MEMORY_UNIT_GetFreeBlocks	MEMORY_UNIT_GetFreeBlocks__Fv	only for GameCube memory cards; the port saves files
+unneeded	40	MEMORY_UNIT_GetFreeFiles	MEMORY_UNIT_GetFreeFiles__Fv	only for GameCube memory cards; the port saves files
+unneeded	60	MEMORY_UNIT_GetRequiredBlocks	MEMORY_UNIT_GetRequiredBlocks	only for GameCube memory cards; the port saves files
+unneeded	40	MEMORY_UNIT_Format	MEMORY_UNIT_Format__Fv	only for GameCube memory cards; the port saves files
+replaced	68	MEMORY_UNIT_SaveGame	MEMORY_UNIT_SaveGame__FiiPvPci	files instead of memory cards: src/menu/saved_games.cpp
+replaced	60	MEMORY_UNIT_LoadGame	MEMORY_UNIT_LoadGame__FiiPv	files instead of memory cards: src/menu/saved_games.cpp
+replaced	52	MEMORY_UNIT_DeleteGame	MEMORY_UNIT_DeleteGame__Fii	files instead of memory cards: src/menu/saved_games.cpp
+replaced	60	MEMORY_UNIT_GetSaveGameList	MEMORY_UNIT_GetSaveGameList__FiPiPP19SingleSavedGameInfo	files instead of memory cards: src/menu/saved_games.cpp
+replaced	172	MEMORY_UNIT_GetNextEvent	MEMORY_UNIT_GetNextEvent__FP15MemoryUnitEvent	files instead of memory cards: src/menu/saved_games.cpp
+unneeded	44	MEMORY_UNIT_SetBrowserTitleText	MEMORY_UNIT_SetBrowserTitleText__FPc	only for GameCube memory cards; the port saves files
+unneeded	68	MC_ReleaseIconData	MC_ReleaseIconData__FPv	only for GameCube memory cards; the port saves files
+replaced	40	MC_ResetUnit	MC_ResetUnit__FPv	files instead of memory cards: src/menu/saved_games.cpp
+unneeded	72	MC_CardRemovedCallback	MC_CardRemovedCallback__Fii	only for GameCube memory cards; the port saves files
+replaced	184	MC_DestroyManager	MC_DestroyManager__FPvi	files instead of memory cards: src/menu/saved_games.cpp
+unneeded	76	MC_SetComment	MC_SetComment__FPvPCc	only for GameCube memory cards; the port saves files
+unneeded	40	GCNMemoryUnit::SetName	SetName__13GCNMemoryUnitFPc	only for GameCube memory cards; the port saves files
+small	16	MC_IsUnitConnected	MC_IsUnitConnected__FPvi	
+small	24	MC_IsActiveUnitConnected	MC_IsActiveUnitConnected__FPv	
+unneeded	84	MC_EnableSerialCheck	MC_EnableSerialCheck__FPvi	only for GameCube memory cards; the port saves files
+unneeded	80	MC_DisableSerialCheck	MC_DisableSerialCheck__FPvi	only for GameCube memory cards; the port saves files
+small	24	MC_GetFreeBlocks	MC_GetFreeBlocks__FPv	
+small	24	MC_GetFreeFiles	MC_GetFreeFiles__FPv	
+replaced	272	MC_SelectActiveUnit	MC_SelectActiveUnit__FPviPUci	files instead of memory cards: src/menu/saved_games.cpp
+replaced	148	MC_ReleaseActiveUnit	MC_ReleaseActiveUnit__FPv	files instead of memory cards: src/menu/saved_games.cpp
+unneeded	136	MC_GetRequiredBlocks	MC_GetRequiredBlocks__FPviPii	only for GameCube memory cards; the port saves files
+small	20	MC_GetSavedGameDataSize	MC_GetSavedGameDataSize__FPvi	
+unneeded	52	MC_FormatCard	MC_FormatCard__FPv	only for GameCube memory cards; the port saves files
+replaced	152	MC_SaveGame	MC_SaveGame__FPviiPvPc	files instead of memory cards: src/menu/saved_games.cpp
+replaced	112	MC_LoadGame	MC_LoadGame__FPviiPv	files instead of memory cards: src/menu/saved_games.cpp
+replaced	96	MC_DeleteGame	MC_DeleteGame__FPvii	files instead of memory cards: src/menu/saved_games.cpp
+replaced	104	MC_GetSavedGameList	MC_GetSavedGameList__FPviPiPv	files instead of memory cards: src/menu/saved_games.cpp
+replaced	52	MC_IsCommandComplete	MC_IsCommandComplete__FPv	files instead of memory cards: src/menu/saved_games.cpp
+replaced	100	MC_GetLastCommandValues	MC_GetLastCommandValues__FPvPiPi	files instead of memory cards: src/menu/saved_games.cpp
+small	8	MC_IsCardMounted	MC_IsCardMounted__FPv	
+small	24	MC_CompleteCommand	MC_CompleteCommand__FPvii	
+replaced	216	MC_RequestNewCommand	MC_RequestNewCommand__FPvi	files instead of memory cards: src/menu/saved_games.cpp
+small	24	MC_IsCommandInProgress	MC_IsCommandInProgress__FPc	
+replaced	196	MC_SetRequestedCommandHandler	MC_SetRequestedCommandHandler__FPci	files instead of memory cards: src/menu/saved_games.cpp
+unneeded	56	MC_ProcessCardConnected	MC_ProcessCardConnected__FiPc	only for GameCube memory cards; the port saves files
+unneeded	204	MC_ProcessCardDisconnected	MC_ProcessCardDisconnected__FPcPc	only for GameCube memory cards; the port saves files
+unneeded	148	MC_StoreSerialNumber	MC_StoreSerialNumber__FPc	only for GameCube memory cards; the port saves files
+unneeded	188	MC_CompareSerialNumber	MC_CompareSerialNumber__FPc	only for GameCube memory cards; the port saves files
+unneeded	40	MC_GetSlotOfUnit	MC_GetSlotOfUnit__FPci	only for GameCube memory cards; the port saves files
+unneeded	40	MC_GetUnitOfSlot	MC_GetUnitOfSlot__FPci	only for GameCube memory cards; the port saves files
+replaced	108	MC_ClearAvailableGamesList	MC_ClearAvailableGamesList__FPc	files instead of memory cards: src/menu/saved_games.cpp
+replaced	68	MC_MakeSavedGameFileName	MC_MakeSavedGameFileName__FPciiPc	files instead of memory cards: src/menu/saved_games.cpp
+unneeded	40	MC_GetCommandName	MC_GetCommandName__FPcUi	only for GameCube memory cards; the port saves files
+replaced	112	MC_AppendToSector	MC_AppendToSector__FPcPCviPi	files instead of memory cards: src/menu/saved_games.cpp
+replaced	124	MC_CheckOpenResult	MC_CheckOpenResult__FPci	files instead of memory cards: src/menu/saved_games.cpp
+replaced	128	MC_CheckTransferResult	MC_CheckTransferResult__FPci	files instead of memory cards: src/menu/saved_games.cpp
+unneeded	128	MC_SetIconData	MC_SetIconData__FPcPCiPCv	only for GameCube memory cards; the port saves files
+# HealthMeter.cpp
+ported	120	CHealthMeter::CHealthMeter	__ct__12CHealthMeterFv	src/menu/hud_items.cpp
+ported	576	CHealthMeter::Initialize	Initialize__12CHealthMeterFv	src/menu/hud_items.cpp
+ported	320	CHealthMeter::LoadTextures	LoadTextures__12CHealthMeterFv	src/menu/hud.cpp
+ported	1740	CHealthMeter::Update	Update__12CHealthMeterFf	src/menu/hud_items.cpp
+partly	1544	CHealthMeter::Render	Render__12CHealthMeterFv	the number of lives is not hidden while a message waits
+ported	504	CHealthMeter::UpdateBubbles	UpdateBubbles__12CHealthMeterFf	src/menu/hud_items.cpp
+ported	724	CHealthMeter::StartNewBubble	StartNewBubble__12CHealthMeterFv	src/menu/hud_items.cpp
+ported	636	CHealthMeter::RenderNumber	RenderNumber__12CHealthMeterCFPCcPC6CLevelfffff	src/menu/hud.cpp
+generated	40	__sinit_HealthMeter_cpp	__sinit_HealthMeter_cpp	
+generated	148	CHealthMeter::~CHealthMeter	__dt__12CHealthMeterFv	
+ported	152	CHealthMeter::GetDrowningInfo	GetDrowningInfo__12CHealthMeterCFRfRf	src/menu/hud_items.cpp
+small	28	CHealthMeter::Dismiss	Dismiss__12CHealthMeterFv	
+ported	64	CHealthMeter::Show	Show__12CHealthMeterFi	src/menu/hud_items.cpp
+small	24	CHealthMeter::LockOn	LockOn__12CHealthMeterFv	
+generated	44	_GLOBAL__I_HealthMeter_cpp	_GLOBAL__I_HealthMeter_cpp	
+# HUD.cpp
+replaced	260	CHUD::Render	Render__4CHUDFv	src/menu/hud.cpp draws all pictures itself
+replaced	212	CHUD::RemoveSprite	RemoveSprite__4CHUDFPC13CScreenSprite	src/menu/hud.cpp draws all pictures itself
+replaced	116	CHUD::CHUD	__ct__4CHUDFPC7CCamera	src/menu/hud.cpp draws all pictures itself
+generated	84	CHUD::~CHUD	__dt__4CHUDFv	
+replaced	52	CHUD::Initialize	Initialize__4CHUDFv	src/menu/hud.cpp draws all pictures itself
+replaced	188	CHUD::Update	Update__4CHUDFf	src/menu/hud.cpp draws all pictures itself
+replaced	52	CHUD::AddSprite	AddSprite__4CHUDFP13CScreenSprite	src/menu/hud.cpp draws all pictures itself
+# hud_glyph_render.cpp
+generated	44	_GLOBAL__I_VexxAllocator_cpp	_GLOBAL__I_VexxAllocator_cpp	
+# input_event_bindings.cpp
+generated	408	x_std::vector<23CPlayerAttackDamageInfo,Q25x_std36allocator<23CPlayerAttackDamageInfo>>::reserve	reserve__Q25x_std80vector<23CPlayerAttackDamageInfo,Q25x_std36allocator<23CPlayerAttackDamageInfo>>FUi	
+generated	52	x_std::find<PCP6CActor,PC6CActor>	find<PCP6CActor,PC6CActor>__5x_stdFPCP6CActorPCP6CActorRCPC6CActor	
+generated	40	x_std::vector<23CPlayerAttackDamageInfo,Q25x_std36allocator<23CPlayerAttackDamageInfo>>::vector	__ct__Q25x_std80vector<23CPlayerAttackDamageInfo,Q25x_std36allocator<23CPlayerAttackDamageInfo>>FRCQ25x_std36allocator<23CPlayerAttackDamageInfo>	
+generated	108	x_std::vector<23CPlayerAttackDamageInfo,Q25x_std36allocator<23CPlayerAttackDamageInfo>>::~vector	__dt__Q25x_std80vector<23CPlayerAttackDamageInfo,Q25x_std36allocator<23CPlayerAttackDamageInfo>>Fv	
+generated	220	x_std::vector<23CPlayerAttackDamageInfo,Q25x_std36allocator<23CPlayerAttackDamageInfo>>::push_back	push_back__Q25x_std80vector<23CPlayerAttackDamageInfo,Q25x_std36allocator<23CPlayerAttackDamageInfo>>FRC23CPlayerAttackDamageInfo	
+generated	56	x_std::vector<Q268CJoystickHandler<13CPlayerObject,Q213CPlayerObject13ePlayerAction,i>13CActionStatus,Q25x_std98allocator<Q268CJoystickHandler<13CPlayerObject,Q213CPlayerObject13ePlayerAction,i>13CActionStatus>>::clear	clear__Q25x_std204vector<Q268CJoystickHandler<13CPlayerObject,Q213CPlayerObject13ePlayerAction,i>13CActionStatus,Q25x_std98allocator<Q268CJoystickHandler<13CPlayerObject,Q213CPlayerObject13ePlayerAction,i>13CActionStatus>>Fv	
+generated	156	x_std::vector<Q213CPlayerObject18PendingButtonPress,Q25x_std48allocator<Q213CPlayerObject18PendingButtonPress>>::~vector	__dt__Q25x_std104vector<Q213CPlayerObject18PendingButtonPress,Q25x_std48allocator<Q213CPlayerObject18PendingButtonPress>>Fv	
+generated	1056	x_std::vector<Q268CJoystickHandler<13CPlayerObject,Q213CPlayerObject13ePlayerAction,i>13CActionStatus,Q25x_std98allocator<Q268CJoystickHandler<13CPlayerObject,Q213CPlayerObject13ePlayerAction,i>13CActionStatus>>::insert	insert__Q25x_std204vector<Q268CJoystickHandler<13CPlayerObject,Q213CPlayerObject13ePlayerAction,i>13CActionStatus,Q25x_std98allocator<Q268CJoystickHandler<13CPlayerObject,Q213CPlayerObject13ePlayerAction,i>13CActionStatus>>FUiUiRCQ268CJoystickHandler<13CPlayerObject,Q213CPlayerObject13ePlayerAction,i>13CActionStatus	
+generated	124	x_std::vector<Q268CJoystickHandler<13CPlayerObject,Q213CPlayerObject13ePlayerAction,i>13CActionStatus,Q25x_std98allocator<Q268CJoystickHandler<13CPlayerObject,Q213CPlayerObject13ePlayerAction,i>13CActionStatus>>::resize	resize__Q25x_std204vector<Q268CJoystickHandler<13CPlayerObject,Q213CPlayerObject13ePlayerAction,i>13CActionStatus,Q25x_std98allocator<Q268CJoystickHandler<13CPlayerObject,Q213CPlayerObject13ePlayerAction,i>13CActionStatus>>FUiQ268CJoystickHandler<13CPlayerObject,Q213CPlayerObject13ePlayerAction,i>13CActionStatus	
+replaced	692	CJoystickHandler<13CPlayerObject,Q213CPlayerObject13ePlayerAction,i>::UpdateObject	UpdateObject__68CJoystickHandler<13CPlayerObject,Q213CPlayerObject13ePlayerAction,i>CFP13CPlayerObject	src/input/camera_input.cpp and src/player/play.cpp read the buttons
+replaced	572	CJoystickHandler<13CPlayerObject,Q213CPlayerObject13ePlayerAction,i>::Update	Update__68CJoystickHandler<13CPlayerObject,Q213CPlayerObject13ePlayerAction,i>FfP13CPlayerObject	src/input/camera_input.cpp and src/player/play.cpp read the buttons
+generated	224	x_std::list<17safe_ptr<6CActor>,Q25x_std30allocator<17safe_ptr<6CActor>>>::remove	remove__Q25x_std66list<17safe_ptr<6CActor>,Q25x_std30allocator<17safe_ptr<6CActor>>>FRC17safe_ptr<6CActor>	
+generated	300	x_std::vector<Q213CPlayerObject18PendingButtonPress,Q25x_std48allocator<Q213CPlayerObject18PendingButtonPress>>::reserve	reserve__Q25x_std104vector<Q213CPlayerObject18PendingButtonPress,Q25x_std48allocator<Q213CPlayerObject18PendingButtonPress>>FUi	
+ported	280	CPlayerParameters::CPlayerParameters	__ct__17CPlayerParametersFv	src/player/vexx_settings.cpp reads them from jinx.atr
+ported	124	CPlayerClimb::CPlayerClimb	__ct__12CPlayerClimbFv	goes with the climbing in src/player/vexx_climbing.cpp
+replaced	164	NormalizeOrXAxis	NormalizeOrXAxis__FRC7vector3	src/files/vector.hpp
+replaced	104	CJoystickHandler<13CPlayerObject,Q213CPlayerObject13ePlayerAction,i>::IsActive	IsActive__68CJoystickHandler<13CPlayerObject,Q213CPlayerObject13ePlayerAction,i>CFQ213CPlayerObject13ePlayerAction	src/input/camera_input.cpp and src/player/play.cpp read the buttons
+generated	16	x_std::list<17safe_ptr,Q25x_std30allocator<17safe_ptr>>CFv::empty	empty__Q25x_std66list<17safe_ptr,Q25x_std30allocator<17safe_ptr>>CFv	
+small	4	UNREF<5color>	UNREF<5color>__FRC5color	
+generated	108	x_std::vector<Q268CJoystickHandler<13CPlayerObject,Q213CPlayerObject13ePlayerAction,i>13CActionStatus,Q25x_std98allocator<Q268CJoystickHandler<13CPlayerObject,Q213CPlayerObject13ePlayerAction,i>13CActionStatus>>::~vector	__dt__Q25x_std204vector<Q268CJoystickHandler<13CPlayerObject,Q213CPlayerObject13ePlayerAction,i>13CActionStatus,Q25x_std98allocator<Q268CJoystickHandler<13CPlayerObject,Q213CPlayerObject13ePlayerAction,i>13CActionStatus>>Fv	
+replaced	80	CJoystickHandler<13CPlayerObject,Q213CPlayerObject13ePlayerAction,i>::CJoystickHandler	__ct__68CJoystickHandler<13CPlayerObject,Q213CPlayerObject13ePlayerAction,i>Fv	src/input/camera_input.cpp and src/player/play.cpp read the buttons
+generated	40	x_std::vector<Q213CPlayerObject18PendingButtonPress,Q25x_std48allocator<Q213CPlayerObject18PendingButtonPress>>::vector	__ct__Q25x_std104vector<Q213CPlayerObject18PendingButtonPress,Q25x_std48allocator<Q213CPlayerObject18PendingButtonPress>>FRCQ25x_std48allocator<Q213CPlayerObject18PendingButtonPress>	
+replaced	212	CJoystickHandler<13CPlayerObject,Q213CPlayerObject13ePlayerAction,i>::SetActions	SetActions__68CJoystickHandler<13CPlayerObject,Q213CPlayerObject13ePlayerAction,i>FPCQ268CJoystickHandler<13CPlayerObject,Q213CPlayerObject13ePlayerAction,i>7CActioni	src/input/camera_input.cpp and src/player/play.cpp read the buttons
+generated	156	x_std::vector<Q213CPlayerObject18PendingButtonPress,Q25x_std48allocator<Q213CPlayerObject18PendingButtonPress>>::erase	erase__Q25x_std104vector<Q213CPlayerObject18PendingButtonPress,Q25x_std48allocator<Q213CPlayerObject18PendingButtonPress>>FPQ213CPlayerObject18PendingButtonPress	
+# InputManager.cpp
+partly	292	CInputManager::ProcessInputEvents	CInputManager::ProcessInputEvents	Aurora connects controllers; no notice when one is unplugged
+replaced	552	CInputManager::Update	Update__13CInputManagerFv	Aurora and SDL read the controllers; src/input/camera_input.cpp
+small	32	CInputManager::Install	Install__13CInputManagerFv	
+small	32	CInputManager::Remove	Remove__13CInputManagerFv	
+replaced	116	CInputManager::Reset	CInputManager::Reset	Aurora and SDL read the controllers; src/input/camera_input.cpp
+missing	52	CInputManager::HandleDeviceConnection	CInputManager::HandleDeviceConnection	notices that a controller was unplugged, so that the game can pause and warn
+replaced	192	CInputManager::JoystickButtonValue	JoystickButtonValue__13CInputManagerFiUi	Aurora and SDL read the controllers; src/input/camera_input.cpp
+ported	172	CInputManager::RumblePlay	RumblePlay__13CInputManagerFiiff	src/game/rumble.cpp
+ported	60	CInputManager::RumbleStop	RumbleStop__13CInputManagerFi	src/game/rumble.cpp
+ported	60	CInputManager::RumblePause	RumblePause__13CInputManagerFi	src/game/rumble.cpp
+ported	60	CInputManager::RumbleResume	RumbleResume__13CInputManagerFi	src/game/rumble.cpp
+small	12	CInputManager::SetDeviceConnectionCallback	SetDeviceConnectionCallback__13CInputManagerFPFii_v	
+small	12	CInputManager::SetUpdateCallback	SetUpdateCallback__13CInputManagerFPFv_v	
+# INPUTQ.cpp
+replaced	320	INPUTQ_EnQueue	INPUTQ_EnQueue__FR11input_event	SDL events
+replaced	44	INPUTQ_InitModule	INPUTQ_InitModule__Fv	SDL events
+small	16	INPUTQ_KillModule	INPUTQ_KillModule__Fv	
+replaced	128	INPUTQ_DeQueue	INPUTQ_DeQueue__FR11input_event	SDL events
+small	12	INPUTQ_GetNEvents	INPUTQ_GetNEvents__Fv	
+# InventoryCounters.cpp
+ported	304	CInventoryCounter::CInventoryCounter	__ct__17CInventoryCounterFPCcPCc	src/menu/hud_items.cpp
+ported	488	CInventoryCounter::Update	Update__17CInventoryCounterFf	src/menu/hud_items.cpp
+ported	764	CInventoryCounter::RenderCounterValueAsText	RenderCounterValueAsText__17CInventoryCounterFPCcPC7CCamerafffff	src/menu/hud.cpp
+ported	528	CInventoryCounter::Render	Render__17CInventoryCounterFv	src/menu/hud.cpp
+generated	40	__sinit_InventoryCounters_cpp	__sinit_InventoryCounters_cpp	
+generated	48	CInventoryCounter::~CInventoryCounter	__dt__17CInventoryCounterFv	
+ported	52	CInventoryCounter::Dismiss	Dismiss__17CInventoryCounterFi	src/menu/hud_items.cpp
+small	12	CInventoryCounter::LockOn	LockOn__17CInventoryCounterFv	
+ported	128	CShardCounter::CShardCounter	__ct__13CShardCounterFv	src/menu/hud_items.cpp
+generated	48	CShardCounter::~CShardCounter	__dt__13CShardCounterFv	
+ported	40	CShardCounter::ValueToShow	ValueToShow__13CShardCounterCFv	src/menu/hud_items.cpp
+small	32	CShardCounter::Render	Render__13CShardCounterFv	
+ported	128	CFragmentCounter::CFragmentCounter	__ct__16CFragmentCounterFv	src/menu/hud_items.cpp
+generated	48	CFragmentCounter::~CFragmentCounter	__dt__16CFragmentCounterFv	
+ported	40	CFragmentCounter::ValueToShow	ValueToShow__16CFragmentCounterCFv	src/menu/hud_items.cpp
+small	32	CFragmentCounter::Render	Render__16CFragmentCounterFv	
+ported	128	CHeartCounter::CHeartCounter	__ct__13CHeartCounterFv	src/menu/hud_items.cpp
+generated	48	CHeartCounter::~CHeartCounter	__dt__13CHeartCounterFv	
+ported	40	CHeartCounter::ValueToShow	ValueToShow__13CHeartCounter	src/menu/hud_items.cpp
+generated	44	_GLOBAL__I_InventoryCounters_cpp	_GLOBAL__I_InventoryCounters_cpp	
+# LoadingScreen.cpp
+missing	536	CLoadingScreen::CLoadingScreen	__ct__14CLoadingScreenFv	picture while a level loads: logo, eight turning dots and the word Loading in five languages
+missing	1176	CLoadingScreen::Render	Render__14CLoadingScreenFv	picture while a level loads: logo, eight turning dots and the word Loading in five languages
+generated	168	CLoadingScreen::~CLoadingScreen	__dt__14CLoadingScreenFv	
+missing	48	CLoadingScreen::DefaultMemberData	DefaultMemberData__14CLoadingScreenFv	picture while a level loads: logo, eight turning dots and the word Loading in five languages
+# MascotSavedGame.cpp
+ported	332	CMascotSavedGame::SaveHistory	SaveHistory__16CMascotSavedGameFv	src/menu/saved_games.cpp
+ported	440	CMascotSavedGame::LoadHistory	LoadHistory__16CMascotSavedGameFv	src/menu/saved_games.cpp
+ported	312	CMascotSavedGame::GetHeartsCollectedFromSavedGameStream	GetHeartsCollectedFromSavedGameStream__16CMascotSavedGameFv	src/menu/saved_games.cpp
+ported	308	CMascotSavedGame::GetHeartsCollectedFromHistories	GetHeartsCollectedFromHistories__16CMascotSavedGameFv	src/menu/saved_games.cpp
+replaced	252	CMascotSavedGame::RequestLoadForSavedGame	CMascotSavedGame::RequestLoadForSavedGame	the port counts the hearts of all saved games at once: SavedGames::CountHearts
+generated	40	__sinit_MascotSavedGame_cpp	__sinit_MascotSavedGame_cpp	
+replaced	132	CMascotSavedGame::__ct	CMascotSavedGame::__ct	
+generated	132	CMascotSavedGame::~CMascotSavedGame	__dt__16CMascotSavedGameFv	
+ported	164	CMascotSavedGame::FillOptionsSaveBuffer	FillOptionsSaveBuffer__16CMascotSavedGameFv	src/menu/saved_games.cpp
+ported	176	CMascotSavedGame::ProcessOptionsSaveBuffer	ProcessOptionsSaveBuffer__16CMascotSavedGameFv	src/menu/saved_games.cpp
+partly	104	CMascotSavedGame::FillSavedGameBuffer	FillSavedGameBuffer__16CMascotSavedGameFv	the played time is not saved
+partly	140	CMascotSavedGame::ProcessSavedGameBuffer	ProcessSavedGameBuffer__16CMascotSavedGameFv	the played time is not saved
+small	20	CMascotSavedGame::Initialize	CMascotSavedGame::Initialize	
+small	8	CMascotSavedGame::SavedGameBuffer	CMascotSavedGame::SavedGameBuffer	
+small	8	CMascotSavedGame::OptionsSaveBuffer	CMascotSavedGame::OptionsSaveBuffer	
+missing	12	CMascotSavedGame::GetSavedGameTime	GetSavedGameTime__16CMascotSavedGameFv	the played time of a saved game
+missing	12	CMascotSavedGame::SetSavedGameTime	SetSavedGameTime__16CMascotSavedGameFf	the played time of a saved game
+small	12	CMascotSavedGame::SetSavedHeartsCollected	CMascotSavedGame::SetSavedHeartsCollected	
+replaced	84	CMascotSavedGame::ClearSavedGameStream	ClearSavedGameStream__16CMascotSavedGameFv	
+replaced	228	CMascotSavedGame::SetUpNextCheckSaveGameHeartsCollected	CMascotSavedGame::SetUpNextCheckSaveGameHeartsCollected	the port counts the hearts of all saved games at once: SavedGames::CountHearts
+replaced	128	CMascotSavedGame::SetSaveGamesHeartsCollected	SetSaveGamesHeartsCollected__16CMascotSavedGameFii	the port counts the hearts of all saved games at once: SavedGames::CountHearts
+replaced	88	CMascotSavedGame::GetSaveGamesHeartsCollected	CMascotSavedGame::GetSaveGamesHeartsCollected	the port counts the hearts of all saved games at once: SavedGames::CountHearts
+# PowerBar.cpp
+ported	476	CPowerBar::CPowerBar	__ct__9CPowerBarFPCcPCc	src/menu/hud_items.cpp
+partly	1128	CPowerBar::Update	Update__9CPowerBarFf	new power is added at once; the original collects it while creatures are kept in the air
+ported	1360	CPowerBar::Render	Render__9CPowerBarFv	src/menu/hud.cpp
+ported	696	CPowerBar::RenderCounterValueAsText	RenderCounterValueAsText__9CPowerBarFPCcPC7CCamerafffff	src/menu/hud.cpp
+generated	40	__sinit_PowerBar_cpp	__sinit_PowerBar_cpp	
+generated	108	CPowerBar::~CPowerBar	__dt__9CPowerBarFv	
+ported	216	CPowerBar::UpdateGains	UpdateGains__9CPowerBarFf	src/menu/hud_items.cpp
+ported	124	CPowerBar::AddGain	AddGain__9CPowerBarFi	src/menu/hud_items.cpp
+ported	40	CPowerBar::Dismiss	Dismiss__9CPowerBarFf	src/menu/hud_items.cpp
+generated	44	_GLOBAL__I_PowerBar_cpp	_GLOBAL__I_PowerBar_cpp	
+# quad_renderer.cpp
+replaced	892	RenderParticleTable	RenderParticleTable__FR20CRenderParticleTableiiP8x_bitmap	src/video/particle_effects.cpp draws the particles
+replaced	556	RenderParticleList	RenderParticleList__FPv	src/video/particle_effects.cpp draws the particles
+replaced	368	RenderOneSimpleUV	RenderOneSimpleUV__FR7matrix4R5colorR7vector2R7vector2R7vector2R7vector2R7vector2R7vector2	src/video/particle_effects.cpp draws the particles
+small	4	RenderSetSimpleVars	RenderSetSimpleVars__FQ28CPartDef18PART_TEXBLEND_TYPEi	
+small	4	RenderResetSimpleVars	RenderResetSimpleVars__Fv	
+replaced	144	RenderOneSimple	RenderOneSimple__FR7matrix4R5colorR7vector2R7vector2R7vector2R7vector2	src/video/particle_effects.cpp draws the particles
+# ScreenSprite.cpp
+replaced	300	CScreenSprite::ComputeHotPointOffset	ComputeHotPointOffset__13CScreenSpriteFQ213CScreenSprite8HotPointP7vector2	src/video/picture.cpp
+replaced	1760	CScreenSprite::DrawTexture	DrawTexture__13CScreenSpriteFQ213CScreenSprite8HotPointffifffi	src/video/picture.cpp
+replaced	116	CScreenSprite::CScreenSprite	__ct__13CScreenSpriteFi	src/video/picture.cpp
+generated	212	CScreenSprite::~CScreenSprite	__dt__13CScreenSpriteFv	
+replaced	108	CScreenSprite::Initialize	Initialize__13CScreenSpriteFv	src/video/picture.cpp
+small	4	CScreenSprite::Update	Update__13CScreenSpriteFf	
+replaced	76	CScreenSprite::Render	Render__13CScreenSpriteFv	src/video/picture.cpp
+replaced	188	CScreenSprite::Load	Load__13CScreenSpriteFiPCc	src/video/picture.cpp
+replaced	64	CScreenSprite::DrawTexture	DrawTexture__13CScreenSpriteFf	src/video/picture.cpp
+small	12	CScreenSprite::SetPosition	SetPosition__13CScreenSpriteFff	
+small	12	CScreenSprite::SetScale	SetScale__13CScreenSpriteFff	
+replaced	120	CScreenSprite::SetRectangle	SetRectangle__13CScreenSpriteFffff	src/video/picture.cpp
+small	20	CScreenSprite::SetUV	SetUV__13CScreenSpriteFffff	
+small	8	CScreenSprite::SetAlpha	SetAlpha__13CScreenSpriteFf	
+small	12	CScreenSprite::SetColor	SetColor__13CScreenSpriteF5color	
+# splash_screen.cpp
+partly	356	ShowSplashScreen	ShowSplashScreen__Fv	the picture is only shown without menus; at the start of the game the port goes to the legal screen at once
+# text_message_inlines.cpp
+generated	156	x_std::vector<P7CWidget,Q25x_std20allocator<P7CWidget>>::~vector	__dt__Q25x_std48vector<P7CWidget,Q25x_std20allocator<P7CWidget>>Fv	
+generated	52	x_std::find<PP7CWidget,P7CWidget>	find<PP7CWidget,P7CWidget>__5x_stdFPP7CWidgetPP7CWidgetRCP7CWidget	
+generated	148	x_std::vector<P7CWidget,Q25x_std20allocator<P7CWidget>>::erase	erase__Q25x_std48vector<P7CWidget,Q25x_std20allocator<P7CWidget>>FPP7CWidget	
+# TextFile.cpp
+replaced	396	CTextFile::LoadTextFile	LoadTextFile__9CTextFileFPCc	the port reads the compiled texts: src/files/compiled_text.cpp
+replaced	676	CTextFile::StrToFloat	StrToFloat__9CTextFileFPCc	the port reads the compiled texts: src/files/compiled_text.cpp
+replaced	1408	CTextFile::ReadTokenElement	ReadTokenElement__9CTextFileFi	the port reads the compiled texts: src/files/compiled_text.cpp
+replaced	792	CTextFile::GetToken	GetToken__9CTextFileFPQ29CTextFile9tokentypei	the port reads the compiled texts: src/files/compiled_text.cpp
+replaced	596	CTextFile::GetSectionToken	GetSectionToken__9CTextFileFPQ29CTextFile9tokentype	the port reads the compiled texts: src/files/compiled_text.cpp
+replaced	796	CTextFile::fastsscanf	fastsscanf__9CTextFileFPce	the port reads the compiled texts: src/files/compiled_text.cpp
+replaced	724	CTextFile::ZS_GetString	ZS_GetString__9CTextFileFi	the port reads the compiled texts: src/files/compiled_text.cpp
+replaced	348	CTextFile::NextCharIsOpeningBrace	NextCharIsOpeningBrace__9CTextFileFv	the port reads the compiled texts: src/files/compiled_text.cpp
+replaced	140	CTextFile::CTextFile	__ct__9CTextFileFv	the port reads the compiled texts: src/files/compiled_text.cpp
+generated	116	CTextFile::~CTextFile	__dt__9CTextFileFv	
+replaced	40	CTextFile::LoadTextFile	LoadTextFile__9CTextFileFPci	the port reads the compiled texts: src/files/compiled_text.cpp
+replaced	112	CTextFile::UnloadTextFile	UnloadTextFile__9CTextFileFv	the port reads the compiled texts: src/files/compiled_text.cpp
+replaced	80	CTextFile::CloseTextFile	CloseTextFile__9CTextFileFv	the port reads the compiled texts: src/files/compiled_text.cpp
+small	8	CTextFile::GetFilename	CTextFile::GetFilename	
+replaced	156	CTextFile::SeekRelative	SeekRelative__9CTextFileFi	the port reads the compiled texts: src/files/compiled_text.cpp
+small	8	CTextFile::GetPosition	CTextFile::GetPosition	
+replaced	56	CTextFile::InitTokenizer	InitTokenizer__9CTextFileFv	the port reads the compiled texts: src/files/compiled_text.cpp
+replaced	60	CTextFile::Get	Get__9CTextFileFPd	the port reads the compiled texts: src/files/compiled_text.cpp
+replaced	60	CTextFile::Get	Get__9CTextFileFPf	the port reads the compiled texts: src/files/compiled_text.cpp
+replaced	60	CTextFile::Get	Get__9CTextFileFPi	the port reads the compiled texts: src/files/compiled_text.cpp
+replaced	60	CTextFile::Get	Get__9CTextFileFPUi	the port reads the compiled texts: src/files/compiled_text.cpp
+replaced	164	CTextFile::Get	Get__9CTextFileFPc	the port reads the compiled texts: src/files/compiled_text.cpp
+replaced	64	CTextFile::Get	CTextFile::Get	the port reads the compiled texts: src/files/compiled_text.cpp
+replaced	68	CTextFile::Get	CTextFile::Get	the port reads the compiled texts: src/files/compiled_text.cpp
+replaced	72	CTextFile::Get	Get__9CTextFileFP7vector4	the port reads the compiled texts: src/files/compiled_text.cpp
+replaced	72	CTextFile::Get	Get__9CTextFileFP10quaternion	the port reads the compiled texts: src/files/compiled_text.cpp
+generated	192	CTextFile::Get	Get__9CTextFileFPQ25x_std6string	
+replaced	152	CTextFile::ZS_GetType	ZS_GetType__9CTextFileFv	the port reads the compiled texts: src/files/compiled_text.cpp
+replaced	52	CTextFile::tokentype::__eq	__eq__Q29CTextFile9tokentypeCFPCc	the port reads the compiled texts: src/files/compiled_text.cpp
+# TextGroups.cpp
+ported	452	CTextId::TranslateEscapeSequences	TranslateEscapeSequences__7CTextIdFPc	src/files/game_text.cpp
+generated	460	CTextId::TranslateEscapeSequences	TranslateEscapeSequences__7CTextIdFRQ25x_std6string	
+ported	488	CTextId::ParseProperty	ParseProperty__7CTextIdFR15CTextFileParserPCcPCc	src/menu/widgets.cpp
+ported	260	CTextGroup::LoadLanguageVersion	LoadLanguageVersion__10CTextGroupFv	src/files/game_text.cpp
+ported	296	CTextGroup::Load	Load__10CTextGroupFPCc	src/files/game_text.cpp
+ported	232	CTextGroup::Text	Text__10CTextGroupCFUs	src/files/game_text.cpp
+replaced	352	CTextGroups::AddListedGroups	AddListedGroups__11CTextGroupsFPCc	the port loads a group of texts when it is used
+small	28	CTextId::CTextId	__ct__7CTextIdFv	
+small	20	CTextId::SetTextId	SetTextId__7CTextIdFUi	
+small	24	CTextId::SetGroupId	SetGroupId__7CTextIdFs	
+small	24	CTextId::SetNumber	SetNumber__7CTextIdFUs	
+partly	184	NormalizeCharacter	NormalizeCharacter__Fi	the original measures an accented letter of a message like the plain one; port uses its own width
+replaced	64	CTextGroup::Unload	CTextGroup::Unload	
+unneeded	60	CTextGroup::WarnAboutMissingMessage	WarnAboutMissingMessage__10CTextGroupCFUs	only a warning
+small	24	CTextGroup::LastNumber	LastNumber__10CTextGroupCFv	
+replaced	84	CTextGroups::CTextGroups	__ct__11CTextGroupsFv	
+generated	176	CTextGroups::~CTextGroups	__dt__11CTextGroupsFv	
+replaced	120	CTextGroups::Find	Find__11CTextGroupsCFPCc	
+replaced	52	CTextGroups::Group	Group__11CTextGroupsCFs	
+replaced	92	CTextGroups::LoadAllGroups	LoadAllGroups__11CTextGroupsFv	the port loads a group of texts when it is used
+replaced	112	CTextGroups::CompactAllGroups	CompactAllGroups__11CTextGroupsFv	
+generated	460	TextKeyValues::ReadKeyValuePairs	ReadKeyValuePairs__13TextKeyValuesFPCcRQ25x_std7stringsRQ25x_std7stringsi	
+generated	528	TextKeyValues::ParseKeyValuePairs	ParseKeyValuePairs__13TextKeyValuesFPCcRiPQ25x_std7strings	
+ported	596	TextKeyValues::ParseIndexedValues	ParseIndexedValues__13TextKeyValuesFPCcR19CIndexedStringGroupi	src/files/game_text.cpp
+partly	452	CTextSubstitution::Apply	Apply__17CTextSubstitutionCFPCc	src/menu/menu_screen.cpp FillIn; only one number per widget
+ported	36	CTextSubstitution::CTextSubstitution	__ct__17CTextSubstitutionFv	src/menu/menu_screen.cpp
+ported	80	CTextSubstitution::ParseProperty	ParseProperty__17CTextSubstitutionFR15CTextFileParser	src/menu/widgets.cpp
+ported	136	CTextSubstitution::IsStartedBy	IsStartedBy__17CTextSubstitutionFRC15CTextFileParser	src/menu/widgets.cpp
+ported	56	CTextSubstitution::IsProperty	IsProperty__17CTextSubstitutionFRC15CTextFileParser	src/menu/widgets.cpp
+generated	216	CTextSubstitution::Apply	Apply__17CTextSubstitutionFRCQ25x_std70vector<P17CTextSubstitution,Q25x_std31allocator<P17CTextSubstitution>>PCc	
+# TextIterator.cpp
+ported	896	CTextIterator::HandleCause	HandleCause__13CTextIteratoriPvPCc	src/menu/text_iterator.cpp
+ported	296	CTextIterator::BuildTextIdList	BuildTextIdList__13CTextIteratorFv	src/menu/text_iterator.cpp
+small	24	CTextIterator::Initialize	Initialize__13CTextIterator	
+ported	140	CTextIterator::ParseProperty	ParseProperty__13CTextIteratorP9CProperty	src/menu/text_iterator.cpp
+small	32	CTextIterator::Update	Update__13CTextIteratorFf	
+ported	64	CTextIterator::Setup	Setup__13CTextIterator	src/menu/text_iterator.cpp
+ported	120	CTextIterator::Make	Make__13CTextIteratorFPCcPCcPCc	src/menu/text_iterator.cpp
+# VexxTextMessage.cpp
+ported	312	CTextMessageHandler::CTextMessageHandler	__ct__19CTextMessageHandlerFv	src/menu/messages.cpp
+ported	188	CTextMessageHandler::DeleteMessages	DeleteMessages__19CTextMessageHandlerFv	src/menu/messages.cpp
+ported	308	CTextMessageHandler::Reset	Reset__19CTextMessageHandlerFv	src/menu/messages.cpp
+ported	196	CTextMessageHandler::LoadButtons	LoadButtons__19CTextMessageHandlerFv	src/menu/stage.cpp
+ported	2212	CTextMessageHandler::Update	Update__19CTextMessageHandlerFf	src/menu/messages.cpp
+ported	2036	CVexxTextMessage::Update	Update__16CVexxTextMessageFf	src/menu/messages.cpp
+ported	1636	CVexxTextMessage::Render	CVexxTextMessage::Render	src/menu/stage.cpp
+ported	1176	CVexxTextMessage::AssignAndFormatText	CVexxTextMessage::AssignAndFormatText	src/menu/messages.cpp
+generated	72	CTextMessageHandler::~CTextMessageHandler	__dt__19CTextMessageHandlerFv	
+replaced	128	CTextMessageHandler::DeleteButtons	DeleteButtons__19CTextMessageHandlerFv	
+ported	364	CTextMessageHandler::Spawn	Spawn__19CTextMessageHandlerFPCc5colorP6CActoriiifPC5color	src/menu/messages.cpp
+ported	80	CTextMessageHandler::Render	Render__19CTextMessageHandlerFv	src/menu/stage.cpp
+ported	172	CTextMessageHandler::Setup	Setup__19CTextMessageHandlerFv	src/menu/messages.cpp
+small	12	CTextMessageHandler::SetPosition	SetPosition__19CTextMessageHandlerFff	
+small	24	CTextMessageHandler::SetJoystickDoesNotNeedRestored	SetJoystickDoesNotNeedRestored__19CTextMessageHandlerFv	
+small	24	CTextMessageHandler::SetJoystickNeedsRestored	SetJoystickNeedsRestored__19CTextMessageHandlerFv	
+ported	444	CVexxTextMessage::__ct	CVexxTextMessage::__ct	src/menu/messages.cpp
+ported	64	CVexxTextMessage::Setup	Setup__16CVexxTextMessage	src/menu/messages.cpp
+generated	196	CVexxTextMessage::~CVexxTextMessage	__dt__16CVexxTextMessageFv	
+ported	144	CVexxTextMessage::SearchAndReplaceText	SearchAndReplaceText__16CVexxTextMessageFPCcc	src/menu/messages.cpp
+small	12	CVexxTextMessage::SetPosition	SetPosition__16CVexxTextMessageFff	
+ported	68	CVexxTextMessage::ClearAllInputButtonsCanRespond	ClearAllInputButtonsCanRespond__16CVexxTextMessageFv	src/menu/messages.cpp
+small	24	CVexxTextMessage::ClearInputButtonCanRespond	ClearInputButtonCanRespond__16CVexxTextMessageFi	
+small	24	CVexxTextMessage::SetInputButtonCanRespond	SetInputButtonCanRespond__16CVexxTextMessageFi	
+small	20	CVexxTextMessage::InputButtonCanRespond	InputButtonCanRespond__16CVexxTextMessageFi	
+# Widget.cpp
+ported	424	CWidget::Initialize	Initialize__7CWidgetFv	src/menu/widgets.cpp
+ported	296	CWidget::CWidget	__ct__7CWidgetFUiPCc	src/menu/widgets.cpp
+ported	144	CWidget::CWidget	__ct__7CWidgetFPCcPCcPCc	src/menu/widgets.cpp
+unneeded	256	CWidget::HandleUp	HandleUp__7CWidgetFv	only for menus made by code (debug menus); the menus of the game go by links
+unneeded	256	CWidget::HandleDown	HandleDown__7CWidgetFv	only for menus made by code (debug menus); the menus of the game go by links
+unneeded	240	CWidget::HandleLeft	HandleLeft__7CWidgetFv	only for menus made by code (debug menus); the menus of the game go by links
+unneeded	240	CWidget::HandleRight	HandleRight__7CWidgetFv	only for menus made by code (debug menus); the menus of the game go by links
+unneeded	376	CWidget::HandleButtonsJustPressed	HandleButtonsJustPressed__7CWidgetFUiUi	only for menus made by code (debug menus); the menus of the game go by links
+ported	264	CWidget::Begin	Begin__7CWidgetFv	src/menu/widgets.cpp
+ported	280	CWidget::RenderBackgroundFill	RenderBackgroundFill__7CWidgetFv	src/menu/menu_screen.cpp
+ported	624	CWidget::Render	Render__7CWidgetFv	src/menu/menu_screen.cpp
+ported	332	CWidget::Update	Update__7CWidgetFf	src/menu/menu_screen.cpp
+unneeded	344	CWidget::UpdateInput	UpdateInput__7CWidgetFf9CJoystick	only for menus made by code (debug menus); the menus of the game go by links
+ported	176	CWidget::FinalText	FinalText__7CWidgetCFv	src/menu/menu_screen.cpp
+ported	1568	CWidget::RenderText	RenderText__7CWidgetFPCc5colorff5color	src/menu/menu_screen.cpp
+ported	760	CWidget::RenderSprite	RenderSprite__7CWidgetFi	src/menu/menu_screen.cpp
+partly	1212	CWidget::FinalizeX	FinalizeX__7CWidgetFv	src/menu/menu_screen.cpp; without the layouts beside parents and siblings, which only code-made menus use
+partly	888	CWidget::FinalizeY	FinalizeY__7CWidgetFv	src/menu/menu_screen.cpp; without the layouts beside parents and siblings, which only code-made menus use
+ported	540	CWidget::FinalizeMiscellaneous	FinalizeMiscellaneous__7CWidgetFv	src/menu/menu_screen.cpp
+ported	456	CWidget::ContentNaturalSize	ContentNaturalSize__7CWidgetCFi	src/menu/menu_screen.cpp
+unneeded	268	CWidget::FindFocusAfter	FindFocusAfter__7CWidgetFP7CWidgeti	only for menus made by code (debug menus); the menus of the game go by links
+unneeded	280	CWidget::FindFocusBefore	FindFocusBefore__7CWidgetFP7CWidgeti	only for menus made by code (debug menus); the menus of the game go by links
+ported	628	CWidget::FindFocusRight	FindFocusRight__7CWidgetCFfii	src/menu/widgets.cpp
+ported	644	CWidget::FindFocusLeft	FindFocusLeft__7CWidgetCFfii	src/menu/widgets.cpp
+ported	644	CWidget::FindFocusAbove	FindFocusAbove__7CWidgetCFfii	src/menu/widgets.cpp
+ported	644	CWidget::FindFocusBelow	FindFocusBelow__7CWidgetCFfii	src/menu/widgets.cpp
+ported	1188	CWidget::ParseProperty	CWidget::ParseProperty	src/menu/widgets.cpp
+ported	604	CWidget::LoadSprite	LoadSprite__7CWidgetFv	src/menu/menu_screen.cpp
+generated	108	__sinit_Widget_cpp	__sinit_Widget_cpp	
+small	12	CWidget::dynamic_cast_info	dynamic_cast_info__7CWidgetCFv	
+ported	72	CWidget::Make	Make__7CWidgetFPCcPCcPCc	src/menu/widgets.cpp
+generated	196	CWidget::~CWidget	__dt__7CWidgetFv	
+unneeded	148	CWidget::HandleAccept	HandleAccept__7CWidgetFv	only for menus made by code (debug menus); the menus of the game go by links
+unneeded	68	CWidget::HandleSelect	HandleSelect__7CWidgetFv	only for menus made by code (debug menus); the menus of the game go by links
+unneeded	68	CWidget::HandleStart	HandleStart__7CWidgetFv	only for menus made by code (debug menus); the menus of the game go by links
+unneeded	124	CWidget::HandleCancel	HandleCancel__7CWidgetFv	only for menus made by code (debug menus); the menus of the game go by links
+unneeded	132	CWidget::HandleQuit	HandleQuit__7CWidgetFv	only for menus made by code (debug menus); the menus of the game go by links
+unneeded	52	CWidget::Quit	Quit__7CWidgetFv	only for menus made by code (debug menus); the menus of the game go by links
+small	8	CWidget::HandleButtonsJustReleased	HandleButtonsJustReleased__7CWidgetFUiUi	
+unneeded	100	CWidget::HandleGotFocus	HandleGotFocus__7CWidgetFv	only for menus made by code (debug menus); the menus of the game go by links
+small	8	CWidget::HandleLosingFocus	HandleLosingFocus__7CWidgetFv	
+ported	100	CWidget::Setup	Setup__7CWidgetFv	src/menu/widgets.cpp
+unneeded	64	CWidget::End	CWidget::End	only for menus made by code (debug menus); the menus of the game go by links
+unneeded	56	CWidget::FinalFocus	FinalFocus__7CWidgetFv	only for menus made by code (debug menus); the menus of the game go by links
+ported	240	CWidget::ChangeFocus	ChangeFocus__7CWidgetFP7CWidget	src/game/level_menus.cpp
+ported	144	CWidget::Finalize	Finalize__7CWidgetFv	src/menu/menu_screen.cpp
+unneeded	88	CWidget::PreviousActiveSibling	PreviousActiveSibling__7CWidgetFUi	only for menus made by code (debug menus); the menus of the game go by links
+unneeded	48	CWidget::RestartAutoRepeat	RestartAutoRepeat__7CWidgetFv	only for menus made by code (debug menus); the menus of the game go by links
+ported	56	CWidget::SetSprite	SetSprite__7CWidgetFPCc	src/menu/menu_screen.cpp
+ported	52	CWidget::AddTextSubstitution	CWidget::AddTextSubstitution	src/menu/menu_screen.cpp
+ported	160	CWidget::ClearSubstitutions	ClearSubstitutions__7CWidgetFv	src/menu/menu_screen.cpp
+generated	44	_GLOBAL__I_Widget_cpp	_GLOBAL__I_Widget_cpp	
+# widget_inlines.cpp
+generated	156	x_std::vector<P17CTextSubstitution,Q25x_std31allocator<P17CTextSubstitution>>::~vector	__dt__Q25x_std70vector<P17CTextSubstitution,Q25x_std31allocator<P17CTextSubstitution>>Fv	
+generated	292	x_std::vector<P17CTextSubstitution,Q25x_std31allocator<P17CTextSubstitution>>::reserve	reserve__Q25x_std70vector<P17CTextSubstitution,Q25x_std31allocator<P17CTextSubstitution>>FUi	
+small	12	CFonts::DefaultFont	DefaultFont__6CFontsCFv	
+small	12	vector2::Set	Set__7vector2Fff	
+generated	40	x_std::vector<P17CTextSubstitution,Q25x_std31allocator<P17CTextSubstitution>>::vector	__ct__Q25x_std70vector<P17CTextSubstitution,Q25x_std31allocator<P17CTextSubstitution>>FRCQ25x_std31allocator<P17CTextSubstitution>	
+generated	112	x_std::vector<P17CTextSubstitution,Q25x_std31allocator<P17CTextSubstitution>>::push_back	push_back__Q25x_std70vector<P17CTextSubstitution,Q25x_std31allocator<P17CTextSubstitution>>FRCP17CTextSubstitution	
+generated	16	x_std::vector<P17CTextSubstitution,Q25x_std31allocator<P17CTextSubstitution>>::pop_back	pop_back__Q25x_std70vector<P17CTextSubstitution,Q25x_std31allocator<P17CTextSubstitution>>Fv	

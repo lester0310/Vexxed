@@ -18,6 +18,7 @@ jobs:
         with:
           python-version: "3.13"
       - run: python3 -m unittest discover -s tests
+      - run: python3 tools/list_functions.py --check
       - run: python3 tools/generate_dashboard.py --check
 
   build:

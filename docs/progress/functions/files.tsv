@@ -1,0 +1,188 @@
+# CompiledTextPart.cpp
+replaced	632	CCompiledTextPart::Open	Open__17CCompiledTextPartFPCv	src/files/compiled_text.cpp
+replaced	268	CCompiledTextPart::Get	Get__17CCompiledTextPartCFRii	src/files/compiled_text.cpp
+replaced	268	CCompiledTextPart::Get	Get__17CCompiledTextPartCFRsi	src/files/compiled_text.cpp
+replaced	248	CCompiledTextPart::Get	Get__17CCompiledTextPartCFRSci	src/files/compiled_text.cpp
+replaced	268	CCompiledTextPart::Get	Get__17CCompiledTextPartCFRUsi	src/files/compiled_text.cpp
+replaced	248	CCompiledTextPart::Get	Get__17CCompiledTextPartCFRUci	src/files/compiled_text.cpp
+generated	324	CCompiledTextPart::Get	Get__17CCompiledTextPartCFRQ25x_std6string	
+replaced	52	CCompiledTextPart::CCompiledTextPart	__ct__17CCompiledTextPartFv	src/files/compiled_text.cpp
+small	32	CCompiledTextPart::Next	Next__17CCompiledTextPartCFv	
+replaced	72	CCompiledTextPart::Get	Get__17CCompiledTextPartCFRdi	src/files/compiled_text.cpp
+replaced	72	CCompiledTextPart::Get	Get__17CCompiledTextPartCFRfi	src/files/compiled_text.cpp
+replaced	92	CCompiledTextPart::Get	Get__17CCompiledTextPartCFR7vector2i	src/files/compiled_text.cpp
+replaced	92	CCompiledTextPart::Get	Get__17CCompiledTextPartCFR7vector3i	src/files/compiled_text.cpp
+replaced	92	CCompiledTextPart::Get	CCompiledTextPart::Get	src/files/compiled_text.cpp
+replaced	92	CCompiledTextPart::Get	Get__17CCompiledTextPartCFR10quaternioni	src/files/compiled_text.cpp
+generated	140	CCompiledTextPart::GetNext	GetNext__17CCompiledTextPartCFRQ25x_std6stringRi	
+replaced	236	CCompiledTextPart::GetBoolean	GetBoolean__17CCompiledTextPartCFRi	src/files/compiled_text.cpp
+replaced	76	CCompiledTextPart::GetInteger	GetInteger__17CCompiledTextPartCFRii	src/files/compiled_text.cpp
+# Iff.cpp
+replaced	216	Iff::destroy	destroy__3IffFv	src/files/part_file.cpp
+replaced	472	Iff::open	open__3IffFPCci	src/files/part_file.cpp
+replaced	300	Iff::open	open__3IffFPCcPCv	src/files/part_file.cpp
+replaced	320	Iff::seekForm	seekForm__3IffFPCci	src/files/part_file.cpp
+replaced	464	Iff::seekChunk	seekChunk__3IffFPCci	src/files/part_file.cpp
+replaced	304	Iff::seekFirstChunk	seekFirstChunk__3IffFPCci	src/files/part_file.cpp
+replaced	268	Iff::seekNextChunk	seekNextChunk__3IffFPCci	src/files/part_file.cpp
+replaced	312	Iff::readMisc	readMisc__3IffFPvi	src/files/part_file.cpp
+replaced	36	IffNode::Clear	Clear__7IffNodeFv	src/files/part_file.cpp
+replaced	48	Iff::Iff	__ct__3IffFi	src/files/part_file.cpp
+replaced	68	Iff::Iff	__ct__3IffFPCc	src/files/part_file.cpp
+generated	64	Iff::~Iff	__dt__3IffFv	
+replaced	96	Iff::init	init__3IffFv	src/files/part_file.cpp
+small	32	Iff::close	close__3IffFv	
+replaced	64	Iff::fileLength	fileLength__3IffFv	src/files/part_file.cpp
+replaced	240	Iff::seekFirstForm	seekFirstForm__3IffFPCci	src/files/part_file.cpp
+replaced	204	Iff::seekNextForm	seekNextForm__3IffFPCci	src/files/part_file.cpp
+small	32	Iff::exitForm	exitForm__3IffPointer	
+replaced	92	Iff::exitChunk	exitChunk__3IffFv	src/files/part_file.cpp
+small	32	Iff::readS8	readS8__3IffFPSci	
+small	32	Iff::readU8	readU8__3IffFPUci	
+replaced	36	Iff::readS16	readS16__3IffFPsi	src/files/part_file.cpp
+replaced	36	Iff::readU16	readU16__3IffFPUsi	src/files/part_file.cpp
+replaced	36	Iff::readS32	readS32__3IffFPii	src/files/part_file.cpp
+replaced	36	Iff::readU32	readU32__3IffFPUii	src/files/part_file.cpp
+replaced	36	Iff::readU64	readU64__3IffFPUxi	src/files/part_file.cpp
+replaced	36	Iff::readF32	readF32__3IffFPfi	src/files/part_file.cpp
+small	32	Iff::readString	readString__3IffFPci	
+replaced	124	Iff::chunkLength	chunkLength__3IffFv	src/files/part_file.cpp
+replaced	80	Iff::u32ToString	u32ToString__3IffFUi	src/files/part_file.cpp
+# Parser.cpp
+replaced	368	thunk_FUN_8012e88c	thunk_FUN_8012e88c	std::from_chars
+replaced	704	CParser::GetFloat	GetFloat__7CParserFRPCcRf	std::from_chars
+# PlainTextFileParser.cpp
+replaced	1224	CTextFileParser::GetProperty	GetProperty__15CTextFileParserFPvRC9CProperty	src/files/compiled_text.cpp
+replaced	300	CCompiledTextFileParser::OpenFile	CCompiledTextFileParser::OpenFile	src/files/compiled_text.cpp
+replaced	320	CCompiledTextFileParser::GetNext	GetNext__23CCompiledTextFileParserFv	src/files/compiled_text.cpp
+small	8	CPlainTextFileParser::IsCompiled	IsCompiled__20CPlainTextFileParserCFv	
+replaced	72	CPlainTextFileParser::FileName	CPlainTextFileParser::FileName	src/files/compiled_text.cpp, src/files/saved_values.cpp
+small	24	CPlainTextFileParser::IsReady	IsReady__20CPlainTextFileParserCFv	
+replaced	56	CPlainTextFileParser::IsDone	IsDone__20CPlainTextFileParserCFv	src/files/compiled_text.cpp, src/files/saved_values.cpp
+small	8	CPlainTextFileParser::Indentation	Indentation__20CPlainTextFileParserCFv	
+small	12	CPlainTextFileParser::FileIndentation	FileIndentation__20CPlainTextFileParserCFv	
+small	8	CPlainTextFileParser::Name	Name__20CPlainTextFileParserCFv	
+small	8	CPlainTextFileParser::Count	Count__20CPlainTextFileParserCFv	
+small	8	CPlainTextFileParser::Value	Value__20CPlainTextFileParserCFv	
+replaced	36	CPlainTextFileParser::__eq	__eq__20CPlainTextFileParserCFPCc	src/files/compiled_text.cpp, src/files/saved_values.cpp
+replaced	44	CPlainTextFileParser::__ne	__ne__20CPlainTextFileParserCFPCc	src/files/compiled_text.cpp, src/files/saved_values.cpp
+replaced	44	CPlainTextFileParser::HasValue	HasValue__20CPlainTextFileParserCFPCc	src/files/compiled_text.cpp, src/files/saved_values.cpp
+small	8	CPlainTextFileParser::SectionData	SectionData__20CPlainTextFileParserCFv	
+small	8	CPlainTextFileParser::SectionDataLength	SectionDataLength__20CPlainTextFileParserCFv	
+replaced	124	CPlainTextFileParser::Get	Get__20CPlainTextFileParserFPCcP7vector2	src/files/compiled_text.cpp, src/files/saved_values.cpp
+replaced	124	CPlainTextFileParser::Get	Get__20CPlainTextFileParserFPCcP7vector3	src/files/compiled_text.cpp, src/files/saved_values.cpp
+replaced	124	CPlainTextFileParser::Get	Get__20CPlainTextFileParserFPCcP7vector4	src/files/compiled_text.cpp, src/files/saved_values.cpp
+replaced	124	CPlainTextFileParser::Get	Get__20CPlainTextFileParserFPCcP10quaternion	src/files/compiled_text.cpp, src/files/saved_values.cpp
+replaced	124	CPlainTextFileParser::Get	Get__20CPlainTextFileParserFPCcPf	src/files/compiled_text.cpp, src/files/saved_values.cpp
+replaced	124	CPlainTextFileParser::Get	Get__20CPlainTextFileParserFPCcPi	src/files/compiled_text.cpp, src/files/saved_values.cpp
+replaced	124	CPlainTextFileParser::Get	Get__20CPlainTextFileParserFPCcPs	src/files/compiled_text.cpp, src/files/saved_values.cpp
+replaced	124	CPlainTextFileParser::Get	Get__20CPlainTextFileParserFPCcPSc	src/files/compiled_text.cpp, src/files/saved_values.cpp
+replaced	124	CPlainTextFileParser::Get	Get__20CPlainTextFileParserFPCcPUs	src/files/compiled_text.cpp, src/files/saved_values.cpp
+replaced	124	CPlainTextFileParser::Get	Get__20CPlainTextFileParserFPCcPUc	src/files/compiled_text.cpp, src/files/saved_values.cpp
+generated	124	CPlainTextFileParser::Get	Get__20CPlainTextFileParserFPCcPQ25x_std6string	
+replaced	124	CPlainTextFileParser::GetBoolean	GetBoolean__20CPlainTextFileParserFPCcPi	src/files/compiled_text.cpp, src/files/saved_values.cpp
+replaced	124	CPlainTextFileParser::GetBoolean	GetBoolean__20CPlainTextFileParserFPCcPUc	src/files/compiled_text.cpp, src/files/saved_values.cpp
+replaced	124	CPlainTextFileParser::GetInteger	GetInteger__20CPlainTextFileParserFPCcPi	src/files/compiled_text.cpp, src/files/saved_values.cpp
+small	8	CCompiledTextFileParser::IsCompiled	IsCompiled__23CCompiledTextFileParserCFv	
+replaced	68	CCompiledTextFileParser::FileName	FileName__23CCompiledTextFileParserCFv	src/files/compiled_text.cpp
+generated	52	CTextFileParser::~CTextFileParser	__dt__15CTextFileParserFv	
+replaced	124	CTextFileParser::Get	Get__15CTextFileParserFPCcP7vector2	src/files/compiled_text.cpp
+replaced	124	CTextFileParser::Get	Get__15CTextFileParserFPCcP7vector3	src/files/compiled_text.cpp
+replaced	124	CTextFileParser::Get	Get__15CTextFileParserFPCcP7vector4	src/files/compiled_text.cpp
+replaced	124	CTextFileParser::Get	Get__15CTextFileParserFPCcP10quaternion	src/files/compiled_text.cpp
+replaced	124	CTextFileParser::Get	Get__15CTextFileParserFPCcPf	src/files/compiled_text.cpp
+replaced	124	CTextFileParser::Get	Get__15CTextFileParserFPCcPi	src/files/compiled_text.cpp
+replaced	124	CTextFileParser::Get	Get__15CTextFileParserFPCcPs	src/files/compiled_text.cpp
+replaced	124	CTextFileParser::Get	Get__15CTextFileParserFPCcPSc	src/files/compiled_text.cpp
+replaced	124	CTextFileParser::Get	Get__15CTextFileParserFPCcPUs	src/files/compiled_text.cpp
+replaced	124	CTextFileParser::Get	Get__15CTextFileParserFPCcPUc	src/files/compiled_text.cpp
+generated	124	CTextFileParser::Get	Get__15CTextFileParserFPCcPQ25x_std6string	
+replaced	124	CTextFileParser::GetBoolean	GetBoolean__15CTextFileParserFPCcPi	src/files/compiled_text.cpp
+replaced	124	CTextFileParser::GetBoolean	GetBoolean__15CTextFileParserFPCcPUc	src/files/compiled_text.cpp
+replaced	124	CTextFileParser::GetInteger	GetInteger__15CTextFileParserFPCcPi	src/files/compiled_text.cpp
+replaced	124	CTextFileParser::FindProperty	FindProperty__15CTextFileParserFPC9CProperty	src/files/compiled_text.cpp
+replaced	160	CTextFileParser::GetProperty	GetProperty__15CTextFileParserFPvPC9CProperty	src/files/compiled_text.cpp
+unneeded	260	CTextFileParser::NoteSuccess	NoteSuccess__15CTextFileParserCFPCc	prints for the developers what a file says
+unneeded	260	CTextFileParser::NoteFailure	NoteFailure__15CTextFileParserCFPCc	prints for the developers what a file says
+replaced	92	CPlainTextFileParser::CPlainTextFileParser	__ct__20CPlainTextFileParserFPCc	src/files/compiled_text.cpp, src/files/saved_values.cpp
+generated	128	CPlainTextFileParser::~CPlainTextFileParser	__dt__20CPlainTextFileParserFv	
+replaced	144	CPlainTextFileParser::Load	Load__20CPlainTextFileParserFPCc	src/files/compiled_text.cpp, src/files/saved_values.cpp
+replaced	144	CPlainTextFileParser::Load	Load__20CPlainTextFileParserFPCci	src/files/compiled_text.cpp, src/files/saved_values.cpp
+replaced	92	CPlainTextFileParser::Load	Load__20CPlainTextFileParserFP9CTextFile	src/files/compiled_text.cpp, src/files/saved_values.cpp
+replaced	72	CPlainTextFileParser::GetNext	GetNext__20CPlainTextFileParserFv	src/files/compiled_text.cpp, src/files/saved_values.cpp
+small	12	CPlainTextFileParser::RawData	RawData__20CPlainTextFileParserCFv	
+small	12	CPlainTextFileParser::RawDataLength	RawDataLength__20CPlainTextFileParserCFv	
+replaced	96	CPlainTextFileParser::Get	Get__20CPlainTextFileParserCFPd	src/files/compiled_text.cpp, src/files/saved_values.cpp
+replaced	180	CPlainTextFileParser::Get	Get__20CPlainTextFileParserCFPf	src/files/compiled_text.cpp, src/files/saved_values.cpp
+replaced	164	CPlainTextFileParser::Get	Get__20CPlainTextFileParserCFPi	src/files/compiled_text.cpp, src/files/saved_values.cpp
+replaced	168	CPlainTextFileParser::Get	Get__20CPlainTextFileParserCFPs	src/files/compiled_text.cpp, src/files/saved_values.cpp
+replaced	168	CPlainTextFileParser::Get	Get__20CPlainTextFileParserCFPSc	src/files/compiled_text.cpp, src/files/saved_values.cpp
+replaced	168	CPlainTextFileParser::Get	Get__20CPlainTextFileParserCFPUs	src/files/compiled_text.cpp, src/files/saved_values.cpp
+replaced	168	CPlainTextFileParser::Get	Get__20CPlainTextFileParserCFPUc	src/files/compiled_text.cpp, src/files/saved_values.cpp
+replaced	76	CPlainTextFileParser::GetInteger	GetInteger__20CPlainTextFileParserCFPi	src/files/compiled_text.cpp, src/files/saved_values.cpp
+generated	124	CPlainTextFileParser::Get	Get__20CPlainTextFileParserCFPQ25x_std6string	
+replaced	228	CPlainTextFileParser::GetBoolean	GetBoolean__20CPlainTextFileParserCFPi	src/files/compiled_text.cpp, src/files/saved_values.cpp
+replaced	228	CPlainTextFileParser::GetBoolean	GetBoolean__20CPlainTextFileParserCFPUc	src/files/compiled_text.cpp, src/files/saved_values.cpp
+replaced	108	CPlainTextFileParser::GetNext	GetNext__20CPlainTextFileParserFP7vector2	src/files/compiled_text.cpp, src/files/saved_values.cpp
+replaced	108	CPlainTextFileParser::GetNext	GetNext__20CPlainTextFileParserFP7vector3	src/files/compiled_text.cpp, src/files/saved_values.cpp
+replaced	108	CPlainTextFileParser::GetNext	GetNext__20CPlainTextFileParserFP7vector4	src/files/compiled_text.cpp, src/files/saved_values.cpp
+replaced	108	CPlainTextFileParser::GetNext	GetNext__20CPlainTextFileParserFP10quaternion	src/files/compiled_text.cpp, src/files/saved_values.cpp
+replaced	108	CPlainTextFileParser::GetNext	GetNext__20CPlainTextFileParserFPd	src/files/compiled_text.cpp, src/files/saved_values.cpp
+replaced	240	CPlainTextFileParser::GetNext	GetNext__20CPlainTextFileParserFPf	src/files/compiled_text.cpp, src/files/saved_values.cpp
+replaced	240	CPlainTextFileParser::GetNext	GetNext__20CPlainTextFileParserFPi	src/files/compiled_text.cpp, src/files/saved_values.cpp
+replaced	240	CPlainTextFileParser::GetNext	GetNext__20CPlainTextFileParserFPs	src/files/compiled_text.cpp, src/files/saved_values.cpp
+replaced	240	CPlainTextFileParser::GetNext	GetNext__20CPlainTextFileParserFPSc	src/files/compiled_text.cpp, src/files/saved_values.cpp
+replaced	240	CPlainTextFileParser::GetNext	GetNext__20CPlainTextFileParserFPUs	src/files/compiled_text.cpp, src/files/saved_values.cpp
+replaced	240	CPlainTextFileParser::GetNext	GetNext__20CPlainTextFileParserFPUc	src/files/compiled_text.cpp, src/files/saved_values.cpp
+generated	108	CPlainTextFileParser::GetNext	GetNext__20CPlainTextFileParserFPQ25x_std6string	
+replaced	64	CPlainTextFileParser::SavePosition	CPlainTextFileParser::SavePosition	src/files/compiled_text.cpp, src/files/saved_values.cpp
+replaced	84	CPlainTextFileParser::RestorePosition	CPlainTextFileParser::RestorePosition	src/files/compiled_text.cpp, src/files/saved_values.cpp
+replaced	168	CPlainTextFileParser::FloatIsNext	FloatIsNext__20CPlainTextFileParserFv	src/files/compiled_text.cpp, src/files/saved_values.cpp
+replaced	168	CPlainTextFileParser::IntegerIsNext	IntegerIsNext__20CPlainTextFileParserFv	src/files/compiled_text.cpp, src/files/saved_values.cpp
+replaced	64	CPlainTextFileParser::SavePosition	CPlainTextFileParser::SavePosition	src/files/compiled_text.cpp, src/files/saved_values.cpp
+replaced	84	CPlainTextFileParser::RestorePosition	CPlainTextFileParser::RestorePosition	src/files/compiled_text.cpp, src/files/saved_values.cpp
+replaced	104	CCompiledTextFileParser::CCompiledTextFileParser	__ct__23CCompiledTextFileParserFv	src/files/compiled_text.cpp
+generated	140	CCompiledTextFileParser::~CCompiledTextFileParser	__dt__23CCompiledTextFileParserFv	
+small	20	CCompiledTextFileParser::Close	CCompiledTextFileParser::Close	
+replaced	88	CCompiledTextFileParser::OpenStream	OpenStream__23CCompiledTextFileParserFPCvi	src/files/compiled_text.cpp
+replaced	40	CCompiledTextFileParser::IsReady	IsReady__23CCompiledTextFileParserCFv	src/files/compiled_text.cpp
+replaced	92	CCompiledTextFileParser::IsDone	IsDone__23CCompiledTextFileParserCFv	src/files/compiled_text.cpp
+small	8	CCompiledTextFileParser::Indentation	Indentation__23CCompiledTextFileParserCFv	
+small	8	CCompiledTextFileParser::FileIndentation	FileIndentation__23CCompiledTextFileParserCFv	
+replaced	88	CCompiledTextFileParser::Name	Name__23CCompiledTextFileParserCFv	src/files/compiled_text.cpp
+small	8	CCompiledTextFileParser::Count	Count__23CCompiledTextFileParserCFv	
+small	24	CCompiledTextFileParser::Value	Value__23CCompiledTextFileParserCFv	
+replaced	84	CCompiledTextFileParser::__eq	__eq__23CCompiledTextFileParserCFPCc	src/files/compiled_text.cpp
+replaced	60	CCompiledTextFileParser::__ne	__ne__23CCompiledTextFileParserCFPCc	src/files/compiled_text.cpp
+replaced	128	CCompiledTextFileParser::HasValue	HasValue__23CCompiledTextFileParserCFPCc	src/files/compiled_text.cpp
+small	8	CCompiledTextFileParser::RawData	RawData__23CCompiledTextFileParserCFv	
+small	8	CCompiledTextFileParser::RawDataLength	RawDataLength__23CCompiledTextFileParserCFv	
+small	8	CCompiledTextFileParser::SectionData	SectionData__23CCompiledTextFileParserCFv	
+small	8	CCompiledTextFileParser::SectionDataLength	SectionDataLength__23CCompiledTextFileParserCFv	
+replaced	40	CCompiledTextFileParser::Get	Get__23CCompiledTextFileParserCFPd	src/files/compiled_text.cpp
+replaced	40	CCompiledTextFileParser::Get	Get__23CCompiledTextFileParserCFPf	src/files/compiled_text.cpp
+replaced	40	CCompiledTextFileParser::Get	Get__23CCompiledTextFileParserCFPi	src/files/compiled_text.cpp
+replaced	40	CCompiledTextFileParser::Get	Get__23CCompiledTextFileParserCFPs	src/files/compiled_text.cpp
+replaced	40	CCompiledTextFileParser::Get	Get__23CCompiledTextFileParserCFPSc	src/files/compiled_text.cpp
+replaced	40	CCompiledTextFileParser::Get	Get__23CCompiledTextFileParserCFPUs	src/files/compiled_text.cpp
+replaced	40	CCompiledTextFileParser::Get	Get__23CCompiledTextFileParserCFPUc	src/files/compiled_text.cpp
+generated	36	CCompiledTextFileParser::Get	Get__23CCompiledTextFileParserCFPQ25x_std6string	
+replaced	36	CCompiledTextFileParser::GetBoolean	GetBoolean__23CCompiledTextFileParserCFPi	src/files/compiled_text.cpp
+replaced	72	CCompiledTextFileParser::GetBoolean	GetBoolean__23CCompiledTextFileParserCFPUc	src/files/compiled_text.cpp
+replaced	40	CCompiledTextFileParser::GetInteger	GetInteger__23CCompiledTextFileParserCFPi	src/files/compiled_text.cpp
+replaced	56	CCompiledTextFileParser::GetNext	GetNext__23CCompiledTextFileParserFP7vector2	src/files/compiled_text.cpp
+replaced	56	CCompiledTextFileParser::GetNext	GetNext__23CCompiledTextFileParserFP7vector3	src/files/compiled_text.cpp
+replaced	56	CCompiledTextFileParser::GetNext	GetNext__23CCompiledTextFileParserFP7vector4	src/files/compiled_text.cpp
+replaced	56	CCompiledTextFileParser::GetNext	GetNext__23CCompiledTextFileParserFP10quaternion	src/files/compiled_text.cpp
+small	8	CCompiledTextFileParser::GetNext	GetNext__23CCompiledTextFileParserFPd	
+replaced	56	CCompiledTextFileParser::GetNext	GetNext__23CCompiledTextFileParserFPf	src/files/compiled_text.cpp
+replaced	56	CCompiledTextFileParser::GetNext	GetNext__23CCompiledTextFileParserFPi	src/files/compiled_text.cpp
+replaced	56	CCompiledTextFileParser::GetNext	GetNext__23CCompiledTextFileParserFPs	src/files/compiled_text.cpp
+replaced	56	CCompiledTextFileParser::GetNext	GetNext__23CCompiledTextFileParserFPSc	src/files/compiled_text.cpp
+replaced	56	CCompiledTextFileParser::GetNext	GetNext__23CCompiledTextFileParserFPUs	src/files/compiled_text.cpp
+replaced	56	CCompiledTextFileParser::GetNext	GetNext__23CCompiledTextFileParserFPUc	src/files/compiled_text.cpp
+generated	40	CCompiledTextFileParser::GetNext	GetNext__23CCompiledTextFileParserFPQ25x_std6string	
+small	8	CCompiledTextFileParser::FloatIsNext	FloatIsNext__23CCompiledTextFileParserFv	
+small	8	CCompiledTextFileParser::IntegerIsNext	IntegerIsNext__23CCompiledTextFileParserFv	
+small	12	CCompiledTextFileParser::SavePosition	SavePosition__23CCompiledTextFileParserFv	
+replaced	40	CCompiledTextFileParser::RestorePosition	CCompiledTextFileParser::RestorePosition	src/files/compiled_text.cpp

@@ -285,11 +285,11 @@ Updated 2026-12-27, from [`tasks.toml`](docs/progress/tasks.toml):
 | 6 | The whole game | The game can be finished, with sound, saves and movies. | 1 / 7 |
 | 7 | Polish and release | Anyone can download it and play. | 0 / 5 |
 
-A task counts only when all of it is finished. The [detailed list](docs/PORTING-PROGRESS.md) shows more: of 111 parts of the original game,
-**43 work, 52 work but still miss something, and 16 are not written yet**.
+A task counts only when all of it is finished. The [list of functions](docs/FUNCTIONS.md) shows more. Of 5,320 functions of the original game that a port needs,
+**4,155 are written or replaced, 645 are partly written, 503 are missing, and 17 were not checked yet**.
 
-The port also depends on [Vexx Decompiled](https://github.com/lester0310/Vexx-Decompiled). On 2026-12-27, 99.6% of its code matched the original,
-99.6% of its functions had a name, and 99.3% of the data was defined in the source.
+The port also depends on [Vexx Decompiled](https://github.com/lester0310/Vexx-Decompiled). On 2026-12-27, 100% of its code matched the original,
+100% of its functions had a name, and 100% of the data was defined in the source.
 <!-- progress:end -->
 
 The [progress dashboard](docs/dashboard.html) lists every task, with filters and a history that you can play back. Download the
@@ -297,7 +297,7 @@ repository and open the file in a browser. An Android version may follow once th
 
 **To update the progress:** edit [`docs/progress/tasks.toml`](docs/progress/tasks.toml), then run this
 (Python 3.11 or later). It rewrites the dashboard, the pictures and the table above.
-After a change in [`PORTING-PROGRESS.md`](docs/PORTING-PROGRESS.md), run `python3 tools/count_progress.py` first.
+After a change in the [list of functions](docs/FUNCTIONS.md), run `python3 tools/list_functions.py` first.
 
 ```bash
 python3 tools/generate_dashboard.py

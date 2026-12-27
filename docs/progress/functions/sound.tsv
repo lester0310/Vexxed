@@ -1,0 +1,233 @@
+# AmbientVolumeManager.cpp
+unneeded	264	CAmbientVolumeManager::CAmbientVolumeManager	__ct__21CAmbientVolumeManagerFv	the functions that set these light volumes are empty in this build
+unneeded	280	CAmbientVolumeManager::DefaultVolume	DefaultVolume__21CAmbientVolumeManagerFv	the functions that set these light volumes are empty in this build
+generated	124	CAmbientVolumeManager::~CAmbientVolumeManager	__dt__21CAmbientVolumeManagerFv	
+small	4	CAmbientVolumeManager::SetAmbientVolume	SetAmbientVolume__21CAmbientVolumeManagerFv	
+small	4	CAmbientVolumeManager::SetAmbientVolume	SetAmbientVolume__21CAmbientVolumeManagerFPCUiPC7vector4	
+small	4	CAmbientVolumeManager::SetAmbientLight	SetAmbientLight__21CAmbientVolumeManagerF9mesh_typePC7vector3	
+small	4	CAmbientVolumeManager::UpdateAmbientVolume	UpdateAmbientVolume__21CAmbientVolumeManagerFP17AmbientVolumeInfoPC7vector3PC7vector3f	
+small	8	CAmbientVolumeManager::InitVolume	InitVolume__21CAmbientVolumeManagerFv	
+unneeded	108	CAmbientVolumeManager::DefaultVolume	CAmbientVolumeManager::DefaultVolume	the functions that set these light volumes are empty in this build
+unneeded	40	GetRawVoxel	GetRawVoxel__FPC21CAmbientVolumeManagerPUiUiUiUi	the functions that set these light volumes are empty in this build
+generated	120	CVolumeNode::~CVolumeNode	__dt__11CVolumeNodeFv	
+# AudioInstance.cpp
+replaced	644	AudioInstance::AudioInstance	__ct__13AudioInstanceFiPv	SoundPlayer::Entry
+replaced	940	AudioInstance::Destroy	Destroy__13AudioInstanceFb	SoundPlayer::Entry
+generated	252	AudioInstance::~AudioInstance	__dt__13AudioInstanceFv	
+ported	776	AudioInstance::Play	Play__13AudioInstanceFib	src/audio/sound_player.cpp
+partly	4040	AudioInstance::StartPlayback	StartPlayback__13AudioInstanceFb	src/audio/sound_player.cpp; not: the delay before a single sound, and lists of the types 135 and 138
+partly	536	AudioInstance::ResumePlayback	ResumePlayback__13AudioInstanceFv	src/audio/level_sounds.cpp; the sound starts again from the beginning when it goes on
+partly	496	AudioInstance::PausePlayback	PausePlayback__13AudioInstanceFv	src/audio/level_sounds.cpp; the sound starts again from the beginning when it goes on
+ported	808	AudioInstance::StopPlayback	StopPlayback__13AudioInstanceFfb	src/audio/sound_player.cpp
+ported	232	AudioInstance::PlayInstancesAtStop	PlayInstancesAtStop__13AudioInstanceFv	src/audio/sound_player.cpp
+replaced	772	AudioInstance::PurgePlaybackStatus	PurgePlaybackStatus__13AudioInstanceFv	SoundPlayer::Entry
+partly	3872	AudioInstance::QueueInstance	QueueInstance__13AudioInstanceFibPv	src/audio/sound_player.cpp (Choose, Begin); not: lists of the types 135 and 138; endless lists only for plays 0
+replaced	1564	AudioInstance::PostLoadOperations	PostLoadOperations__13AudioInstanceFb	src/audio/sound_player.cpp Load
+partly	6752	AudioInstance::UpdateInstancePlayStatus	UpdateInstancePlayStatus__13AudioInstanceFv	src/audio/sound_player.cpp; not: lists of the types 135 and 138, such as W04_PianoSegments
+replaced	592	AudioInstance::PlayQueuedInstance	PlayQueuedInstance__13AudioInstanceFv	sounds are loaded before they play
+partly	820	AudioInstance::SetModulatorValue	SetModulatorValue__13AudioInstanceF13AAA_PARM_NAMEfb	src/audio/sound_player.cpp; only volume and place can change while it plays, pitch and side cannot
+ported	1200	AudioInstance::SetVariance	SetVariance__13AudioInstanceFiiPib	src/audio/sound_player.cpp
+replaced	448	AudioInstance::GetModulatorValue	GetModulatorValue__13AudioInstanceF13AAA_PARM_NAMEPf	
+replaced	824	AudioInstance::Restore3DDefaultModulatorValue	Restore3DDefaultModulatorValue__13AudioInstanceF15AAA_3DPARM_NAME	
+replaced	1276	AudioInstance::RestoreDefaultModulatorValue	RestoreDefaultModulatorValue__13AudioInstanceF13AAA_PARM_NAME	
+partly	880	AudioInstance::Set3DParameterModulatorValue	Set3DParameterModulatorValue__13AudioInstanceF15AAA_3DPARM_NAMEPvb	src/audio/sound_player.cpp SetPlace; without the speed of the source
+replaced	272	AudioInstance::Get3DParameterModulatorValue	Get3DParameterModulatorValue__13AudioInstanceF15AAA_3DPARM_NAMEPv	
+ported	468	AudioInstance::FillEligibleList	FillEligibleList__13AudioInstanceFv	src/audio/sound_player.cpp
+ported	712	AudioInstance::FillPlayingList	FillPlayingList__13AudioInstanceFiPv	src/audio/sound_player.cpp
+replaced	584	AudioInstance::ResetListContentsBasedOnVariance	ResetListContentsBasedOnVariance__13AudioInstanceFv	src/audio/sound_player.cpp Load and Choose
+replaced	284	AudioInstance::AllPartsLoaded	AllPartsLoaded__13AudioInstanceFv	sounds are loaded before they play
+replaced	260	AudioInstance::InstanceWillLoopForever	InstanceWillLoopForever__13AudioInstanceFv	
+replaced	256	AudioInstance::IsNOTPrecacheCandidate	IsNOTPrecacheCandidate__13AudioInstanceFv	
+missing	120	AudioInstance::GetProxyInstance	GetProxyInstance__13AudioInstanceFv	part of the lists of the type 138: pieces of music that follow each other without a gap
+replaced	420	AudioInstance::GetStreamPosition	GetStreamPosition__13AudioInstanceFPv	the port knows the time of what it plays (movies, src/audio/sound_queue.cpp)
+replaced	76	ItemInstancePairManager::FindInstancePtrByID	FindInstancePtrByID__23ItemInstancePairManagerFi	
+partly	196	AudioInstance::RampModulatorValue	RampModulatorValue__13AudioInstanceF13AAA_PARM_NAMEffb	fades in and out in src/audio/mixer.cpp; no slow change to another volume
+replaced	84	AudioInstance::GetObjectStauts	GetObjectStauts__13AudioInstanceFP16AAA_OBJECTSTATUS	SoundPlayer::IsPlaying
+ported	108	AudioInstance::ResetListVariance	ResetListVariance__13AudioInstanceFv	src/audio/sound_player.cpp
+ported	132	AudioInstance::IsEligible	IsEligible__13AudioInstanceFiP14VARIANCE_IDVALPUib	src/audio/sound_player.cpp
+small	20	AudioInstance::BaseParentInstance	BaseParentInstance__13AudioInstanceFv	
+# engine_audio_render_context_suite.cpp
+generated	156	x_std::vector<P18CMachineConnection,Q25x_std32allocator<P18CMachineConnection>>::~vector	__dt__Q25x_std72vector<P18CMachineConnection,Q25x_std32allocator<P18CMachineConnection>>Fv	
+generated	40	x_std::vector<P18CMachineConnection,Q25x_std32allocator<P18CMachineConnection>>::vector	__ct__Q25x_std72vector<P18CMachineConnection,Q25x_std32allocator<P18CMachineConnection>>FRCQ25x_std32allocator<P18CMachineConnection>	
+generated	156	x_std::vector<15CMaterialChange,Q25x_std28allocator<15CMaterialChange>>::~vector	__dt__Q25x_std64vector<15CMaterialChange,Q25x_std28allocator<15CMaterialChange>>Fv	
+generated	120	x_std::vector<15CMaterialChange,Q25x_std28allocator<15CMaterialChange>>::push_back	push_back__Q25x_std64vector<15CMaterialChange,Q25x_std28allocator<15CMaterialChange>>FRC15CMaterialChange	
+generated	40	x_std::vector<15CMaterialChange,Q25x_std28allocator<15CMaterialChange>>::vector	__ct__Q25x_std64vector<15CMaterialChange,Q25x_std28allocator<15CMaterialChange>>FRCQ25x_std28allocator<15CMaterialChange>	
+generated	156	x_std::vector<P10CBehaviour,Q25x_std24allocator<P10CBehaviour>>::~vector	__dt__Q25x_std56vector<P10CBehaviour,Q25x_std24allocator<P10CBehaviour>>Fv	
+generated	292	x_std::vector<P10CBehaviour,Q25x_std24allocator<P10CBehaviour>>::reserve	reserve__Q25x_std56vector<P10CBehaviour,Q25x_std24allocator<P10CBehaviour>>FUi	
+generated	40	x_std::vector<P10CBehaviour,Q25x_std24allocator<P10CBehaviour>>::vector	__ct__Q25x_std56vector<P10CBehaviour,Q25x_std24allocator<P10CBehaviour>>FRCQ25x_std24allocator<P10CBehaviour>	
+generated	112	x_std::vector<P10CBehaviour,Q25x_std24allocator<P10CBehaviour>>::push_back	push_back__Q25x_std56vector<P10CBehaviour,Q25x_std24allocator<P10CBehaviour>>FRCP10CBehaviour	
+generated	148	x_std::vector<P10CBehaviour,Q25x_std24allocator<P10CBehaviour>>::erase	erase__Q25x_std56vector<P10CBehaviour,Q25x_std24allocator<P10CBehaviour>>FPP10CBehaviour	
+generated	16	x_std::vector<P10CBehaviour,Q25x_std24allocator<P10CBehaviour>>::pop_back	pop_back__Q25x_std56vector<P10CBehaviour,Q25x_std24allocator<P10CBehaviour>>Fv	
+generated	912	x_std::vector<Q29CCounters8CCounter,Q25x_std32allocator<Q29CCounters8CCounter>>::insert	insert__Q25x_std72vector<Q29CCounters8CCounter,Q25x_std32allocator<Q29CCounters8CCounter>>FUiUiRCQ29CCounters8CCounter	
+generated	176	x_std::vector<Q29CCounters8CCounter,Q25x_std32allocator<Q29CCounters8CCounter>>::resize	resize__Q25x_std72vector<Q29CCounters8CCounter,Q25x_std32allocator<Q29CCounters8CCounter>>FUiQ29CCounters8CCounter	
+generated	40	x_std::vector<Q29CCounters8CCounter,Q25x_std32allocator<Q29CCounters8CCounter>>::vector	__ct__Q25x_std72vector<Q29CCounters8CCounter,Q25x_std32allocator<Q29CCounters8CCounter>>FRCQ25x_std32allocator<Q29CCounters8CCounter>	
+generated	156	x_std::vector<14CInventoryItem,Q25x_std27allocator<14CInventoryItem>>::~vector	__dt__Q25x_std62vector<14CInventoryItem,Q25x_std27allocator<14CInventoryItem>>Fv	
+generated	912	x_std::vector<14CInventoryItem,Q25x_std27allocator<14CInventoryItem>>::insert	insert__Q25x_std62vector<14CInventoryItem,Q25x_std27allocator<14CInventoryItem>>FUiUiRC14CInventoryItem	
+generated	176	x_std::vector<14CInventoryItem,Q25x_std27allocator<14CInventoryItem>>::resize	resize__Q25x_std62vector<14CInventoryItem,Q25x_std27allocator<14CInventoryItem>>FUi14CInventoryItem	
+generated	40	x_std::vector<14CInventoryItem,Q25x_std27allocator<14CInventoryItem>>::vector	__ct__Q25x_std62vector<14CInventoryItem,Q25x_std27allocator<14CInventoryItem>>FRCQ25x_std27allocator<14CInventoryItem>	
+generated	8	safe_ptrCFv::__ml	__ml__17safe_ptrCFv	
+generated	52	CPrecisePathFollower::~CPrecisePathFollower	__dt__20CPrecisePathFollowerFv	
+generated	68	x_std::vector<Q214CBlendedCamera19CCameraBlendedPoint,Q25x_std50allocator<Q214CBlendedCamera19CCameraBlendedPoint>>::clear	clear__Q25x_std108vector<Q214CBlendedCamera19CCameraBlendedPoint,Q25x_std50allocator<Q214CBlendedCamera19CCameraBlendedPoint>>Fv	
+generated	400	x_std::vector<Q214CBlendedCamera19CCameraBlendedPoint,Q25x_std50allocator<Q214CBlendedCamera19CCameraBlendedPoint>>::reserve	reserve__Q25x_std108vector<Q214CBlendedCamera19CCameraBlendedPoint,Q25x_std50allocator<Q214CBlendedCamera19CCameraBlendedPoint>>FUi	
+generated	40	x_std::vector<Q214CBlendedCamera19CCameraBlendedPoint,Q25x_std50allocator<Q214CBlendedCamera19CCameraBlendedPoint>>::vector	__ct__Q25x_std108vector<Q214CBlendedCamera19CCameraBlendedPoint,Q25x_std50allocator<Q214CBlendedCamera19CCameraBlendedPoint>>FRCQ25x_std50allocator<Q214CBlendedCamera19CCameraBlendedPoint>	
+generated	108	x_std::vector<Q214CBlendedCamera19CCameraBlendedPoint,Q25x_std50allocator<Q214CBlendedCamera19CCameraBlendedPoint>>::~vector	__dt__Q25x_std108vector<Q214CBlendedCamera19CCameraBlendedPoint,Q25x_std50allocator<Q214CBlendedCamera19CCameraBlendedPoint>>Fv	
+generated	212	x_std::vector<Q214CBlendedCamera19CCameraBlendedPoint,Q25x_std50allocator<Q214CBlendedCamera19CCameraBlendedPoint>>::push_back	push_back__Q25x_std108vector<Q214CBlendedCamera19CCameraBlendedPoint,Q25x_std50allocator<Q214CBlendedCamera19CCameraBlendedPoint>>FRCQ214CBlendedCamera19CCameraBlendedPoint	
+generated	156	x_std::vector<P14CCollisionPart,Q25x_std28allocator<P14CCollisionPart>>::~vector	__dt__Q25x_std64vector<P14CCollisionPart,Q25x_std28allocator<P14CCollisionPart>>Fv	
+generated	112	x_std::vector<P14CCollisionPart,Q25x_std28allocator<P14CCollisionPart>>::push_back	push_back__Q25x_std64vector<P14CCollisionPart,Q25x_std28allocator<P14CCollisionPart>>FRCP14CCollisionPart	
+generated	40	x_std::vector<P14CCollisionPart,Q25x_std28allocator<P14CCollisionPart>>::vector	__ct__Q25x_std64vector<P14CCollisionPart,Q25x_std28allocator<P14CCollisionPart>>FRCQ25x_std28allocator<P14CCollisionPart>	
+generated	16	x_std::vector<P14CCollisionPart,Q25x_std28allocator<P14CCollisionPart>>::pop_back	pop_back__Q25x_std64vector<P14CCollisionPart,Q25x_std28allocator<P14CCollisionPart>>Fv	
+generated	148	x_std::vector<P14CCollisionPart,Q25x_std28allocator<P14CCollisionPart>>::erase	erase__Q25x_std64vector<P14CCollisionPart,Q25x_std28allocator<P14CCollisionPart>>FPP14CCollisionPart	
+small	4	CCollisionFileFormat::CFaceFormat::CFaceFormat	__ct__Q220CCollisionFileFormat11CFaceFormatFv	
+replaced	40	CCollisionFileFormat::COctreeNodeFormat::HeaderSize	HeaderSize__Q220CCollisionFileFormat17COctreeNodeFormatFv	src/files/collision.cpp and src/collision/solid_world.cpp
+small	4	CCollisionFileFormat::COctreeNodeFormat::COctreeNodeFormat	__ct__Q220CCollisionFileFormat17COctreeNodeFormatFv	
+generated	112	x_std::vector<P9CMaterial,Q25x_std22allocator<P9CMaterial>>::push_back	push_back__Q25x_std52vector<P9CMaterial,Q25x_std22allocator<P9CMaterial>>FRCP9CMaterial	
+generated	32	x_std::fill<PPQ215CollisionOctree5CFace,PQ215CollisionOctree5CFace>	fill<PPQ215CollisionOctree5CFace,PQ215CollisionOctree5CFace>__5x_stdFPPQ215CollisionOctree5CFacePPQ215CollisionOctree5CFaceRCPQ215CollisionOctree5CFace	
+replaced	84	COneWayOctree<20CCollisionOctreeNode>::COneWayOctree	__ct__37COneWayOctree<20CCollisionOctreeNode>Fv	src/files/collision.cpp and src/collision/solid_world.cpp
+generated	124	COneWayOctree<20CCollisionOctreeNode>::~COneWayOctree	__dt__37COneWayOctree<20CCollisionOctreeNode>Fv	
+replaced	112	COneWayOctree<20CCollisionOctreeNode>::ChangeChild	ChangeChild__37COneWayOctree<20CCollisionOctreeNode>F7COctantP37COneWayOctree<20CCollisionOctreeNode>	src/files/collision.cpp and src/collision/solid_world.cpp
+replaced	112	COneWayOctree<20CCollisionOctreeNode>::DeleteChildren	DeleteChildren__37COneWayOctree<20CCollisionOctreeNode>Fv	src/files/collision.cpp and src/collision/solid_world.cpp
+replaced	44	CCollisionOctreeNode::CCollisionOctreeNode	__ct__20CCollisionOctreeNodeFv	src/files/collision.cpp and src/collision/solid_world.cpp
+generated	68	CCylinderCollisionPart::~CCylinderCollisionPart	__dt__22CCylinderCollisionPartFv	
+generated	68	CSphereCollisionPart::~CSphereCollisionPart	__dt__20CSphereCollisionPartFv	
+generated	52	x_std::find<PP7CWidget,P18CTimedDebugMessage>	find<PP7CWidget,P18CTimedDebugMessage>__5x_stdFPP7CWidgetPP7CWidgetRCP18CTimedDebugMessage	
+generated	156	x_std::vector<P5CFont,Q25x_std18allocator<P5CFont>>::~vector	__dt__Q25x_std44vector<P5CFont,Q25x_std18allocator<P5CFont>>Fv	
+generated	292	x_std::vector<P5CFont,Q25x_std18allocator<P5CFont>>::reserve	reserve__Q25x_std44vector<P5CFont,Q25x_std18allocator<P5CFont>>FUi	
+generated	112	x_std::vector<P5CFont,Q25x_std18allocator<P5CFont>>::push_back	push_back__Q25x_std44vector<P5CFont,Q25x_std18allocator<P5CFont>>FRCP5CFont	
+generated	40	x_std::vector<P5CFont,Q25x_std18allocator<P5CFont>>::vector	__ct__Q25x_std44vector<P5CFont,Q25x_std18allocator<P5CFont>>FRCQ25x_std18allocator<P5CFont>	
+generated	16	x_std::vector<P5CFont,Q25x_std18allocator<P5CFont>>::pop_back	pop_back__Q25x_std44vector<P5CFont,Q25x_std18allocator<P5CFont>>Fv	
+generated	68	x_std::vector<Q220CActorInstanceValues12CLevelLookup,Q25x_std49allocator<Q220CActorInstanceValues12CLevelLookup>>::clear	clear__Q25x_std106vector<Q220CActorInstanceValues12CLevelLookup,Q25x_std49allocator<Q220CActorInstanceValues12CLevelLookup>>Fv	
+generated	148	x_std::vector<Uc,Q25x_std13allocator<Uc>>::~vector	__dt__Q25x_std34vector<Uc,Q25x_std13allocator<Uc>>Fv	
+generated	320	x_std::vector<Q220CActorInstanceValues12CLevelLookup,Q25x_std49allocator<Q220CActorInstanceValues12CLevelLookup>>::reserve	reserve__Q25x_std106vector<Q220CActorInstanceValues12CLevelLookup,Q25x_std49allocator<Q220CActorInstanceValues12CLevelLookup>>FUi	
+generated	288	x_std::vector<Uc,Q25x_std13allocator<Uc>>::reserve	reserve__Q25x_std34vector<Uc,Q25x_std13allocator<Uc>>FUi	
+generated	772	x_std::vector<Uc,Q25x_std13allocator<Uc>>::insert	insert__Q25x_std34vector<Uc,Q25x_std13allocator<Uc>>FUiUiRCUc	
+generated	152	x_std::vector<Uc,Q25x_std13allocator<Uc>>::resize	resize__Q25x_std34vector<Uc,Q25x_std13allocator<Uc>>FUiUc	
+generated	140	x_std::vector<Q220CActorInstanceValues12CLevelLookup,Q25x_std49allocator<Q220CActorInstanceValues12CLevelLookup>>::push_back	push_back__Q25x_std106vector<Q220CActorInstanceValues12CLevelLookup,Q25x_std49allocator<Q220CActorInstanceValues12CLevelLookup>>FRCQ220CActorInstanceValues12CLevelLookup	
+generated	40	x_std::vector<Q220CActorInstanceValues12CLevelLookup,Q25x_std49allocator<Q220CActorInstanceValues12CLevelLookup>>::vector	__ct__Q25x_std106vector<Q220CActorInstanceValues12CLevelLookup,Q25x_std49allocator<Q220CActorInstanceValues12CLevelLookup>>FRCQ25x_std49allocator<Q220CActorInstanceValues12CLevelLookup>	
+generated	108	x_std::vector<Q220CActorInstanceValues12CLevelLookup,Q25x_std49allocator<Q220CActorInstanceValues12CLevelLookup>>::~vector	__dt__Q25x_std106vector<Q220CActorInstanceValues12CLevelLookup,Q25x_std49allocator<Q220CActorInstanceValues12CLevelLookup>>Fv	
+generated	40	x_std::vector<Uc,Q25x_std13allocator<Uc>>::vector	__ct__Q25x_std34vector<Uc,Q25x_std13allocator<Uc>>FRCQ25x_std13allocator<Uc>	
+generated	48	x_std::vector<Uc,Q25x_std13allocator<Uc>>::clear	clear__Q25x_std34vector<Uc,Q25x_std13allocator<Uc>>Fv	
+generated	52	x_std::find<PCQ220CActorInstanceValues12CLevelLookup,Ui>	find<PCQ220CActorInstanceValues12CLevelLookup,Ui>__5x_stdFPCQ220CActorInstanceValues12CLevelLookupPCQ220CActorInstanceValues12CLevelLookupRCUi	
+generated	52	x_std::find<PQ220CActorInstanceValues12CLevelLookup,Ui>	find<PQ220CActorInstanceValues12CLevelLookup,Ui>__5x_stdFPQ220CActorInstanceValues12CLevelLookupPQ220CActorInstanceValues12CLevelLookupRCUi	
+generated	1056	x_std::vector<10CFileEntry,Q25x_std23allocator<10CFileEntry>>::insert	insert__Q25x_std54vector<10CFileEntry,Q25x_std23allocator<10CFileEntry>>FUiUiRC10CFileEntry	
+generated	124	x_std::vector<10CFileEntry,Q25x_std23allocator<10CFileEntry>>::resize	resize__Q25x_std54vector<10CFileEntry,Q25x_std23allocator<10CFileEntry>>FUi10CFileEntry	
+generated	40	x_std::vector<10CFileEntry,Q25x_std23allocator<10CFileEntry>>::vector	__ct__Q25x_std54vector<10CFileEntry,Q25x_std23allocator<10CFileEntry>>FRCQ25x_std23allocator<10CFileEntry>	
+generated	72	x_std::lower_bound<PC10CFileEntry,10CFileEntry,17CFileEntryCompare>	lower_bound<PC10CFileEntry,10CFileEntry,17CFileEntryCompare>__5x_stdFPC10CFileEntryPC10CFileEntryRC10CFileEntry17CFileEntryCompare	
+small	32	CNamedTypedItemSearchTree<6CActor>::Find	Find__34CNamedTypedItemSearchTree<6CActor>FPCc	
+small	32	CNamedTypedItemSearchTree<6CActor>::Remove	Remove__34CNamedTypedItemSearchTree<6CActor>FPCc	
+generated	172	CInlineList<6CActor,18CActorSiblingLinks>::erase	erase__41CInlineList<6CActor,18CActorSiblingLinks>FQ241CInlineList<6CActor,18CActorSiblingLinks>8iteratorb	
+replaced	68	CNamedTypedItemSearchTree<6CActor>::CNamedTypedItemSearchTree	__ct__34CNamedTypedItemSearchTree<6CActor>FPFPC6CActor_PCc	
+small	32	CNamedTypedItemSearchTree<6CActor>::~CNamedTypedItemSearchTree	__dt__34CNamedTypedItemSearchTree<6CActor>Fv	
+small	32	CNamedItemSearchTree::Add_pointer	Add_pointer__20CNamedItemSearchTreeFPCcRb	
+generated	76	CInlineList<6CActor,18CActorSiblingLinks>::pop_back	pop_back__41CInlineList<6CActor,18CActorSiblingLinks>Fv	
+replaced	40	CNamedTypedItemSearchTree<6CActor>::Name	Name__34CNamedTypedItemSearchTree<6CActor>FPvPCv	
+generated	156	x_std::vector<P9CHotPoint,Q25x_std22allocator<P9CHotPoint>>::~vector	__dt__Q25x_std52vector<P9CHotPoint,Q25x_std22allocator<P9CHotPoint>>Fv	
+generated	292	x_std::vector<P9CHotPoint,Q25x_std22allocator<P9CHotPoint>>::reserve	reserve__Q25x_std52vector<P9CHotPoint,Q25x_std22allocator<P9CHotPoint>>FUi	
+generated	40	x_std::vector<P9CHotPoint,Q25x_std22allocator<P9CHotPoint>>::vector	__ct__Q25x_std52vector<P9CHotPoint,Q25x_std22allocator<P9CHotPoint>>FRCQ25x_std22allocator<P9CHotPoint>	
+generated	16	x_std::vector<P9CHotPoint,Q25x_std22allocator<P9CHotPoint>>::pop_back	pop_back__Q25x_std52vector<P9CHotPoint,Q25x_std22allocator<P9CHotPoint>>Fv	
+generated	112	x_std::vector<P9CHotPoint,Q25x_std22allocator<P9CHotPoint>>::push_back	push_back__Q25x_std52vector<P9CHotPoint,Q25x_std22allocator<P9CHotPoint>>FRCP9CHotPoint	
+generated	56	x_std::vector<Q213CMaterialList15CImplementation,Q25x_std45allocator<Q213CMaterialList15CImplementation>>::clear	clear__Q25x_std98vector<Q213CMaterialList15CImplementation,Q25x_std45allocator<Q213CMaterialList15CImplementation>>Fv	
+generated	316	x_std::vector<Q213CMaterialList15CImplementation,Q25x_std45allocator<Q213CMaterialList15CImplementation>>::reserve	reserve__Q25x_std98vector<Q213CMaterialList15CImplementation,Q25x_std45allocator<Q213CMaterialList15CImplementation>>FUi	
+generated	136	x_std::vector<Q213CMaterialList15CImplementation,Q25x_std45allocator<Q213CMaterialList15CImplementation>>::push_back	push_back__Q25x_std98vector<Q213CMaterialList15CImplementation,Q25x_std45allocator<Q213CMaterialList15CImplementation>>FRCQ213CMaterialList15CImplementation	
+generated	40	x_std::vector<Q213CMaterialList15CImplementation,Q25x_std45allocator<Q213CMaterialList15CImplementation>>::vector	__ct__Q25x_std98vector<Q213CMaterialList15CImplementation,Q25x_std45allocator<Q213CMaterialList15CImplementation>>FRCQ25x_std45allocator<Q213CMaterialList15CImplementation>	
+generated	108	x_std::vector<Q213CMaterialList15CImplementation,Q25x_std45allocator<Q213CMaterialList15CImplementation>>::~vector	__dt__Q25x_std98vector<Q213CMaterialList15CImplementation,Q25x_std45allocator<Q213CMaterialList15CImplementation>>Fv	
+small	8	CPerformance::AbortsWith	AbortsWith__12CPerformanceCFv	
+generated	12	x_std::list<11CEffectItem,Q25x_std24allocator<11CEffectItem>>::end	end__Q25x_std54list<11CEffectItem,Q25x_std24allocator<11CEffectItem>>Fv	
+generated	56	x_std::list<11CEffectItem,Q25x_std24allocator<11CEffectItem>>::list	__ct__Q25x_std54list<11CEffectItem,Q25x_std24allocator<11CEffectItem>>FRCQ25x_std24allocator<11CEffectItem>	
+generated	148	x_std::list<11CEffectItem,Q25x_std24allocator<11CEffectItem>>::clear	clear__Q25x_std54list<11CEffectItem,Q25x_std24allocator<11CEffectItem>>Fv	
+generated	208	x_std::list<11CEffectItem,Q25x_std24allocator<11CEffectItem>>::push_back	push_back__Q25x_std54list<11CEffectItem,Q25x_std24allocator<11CEffectItem>>FRC11CEffectItem	
+# Languages.cpp
+small	20	Languages::Info	Info__9LanguagesFQ29Languages12LanguageType	
+# Microphone.cpp
+ported	340	CMicrophone::Update	Update__11CMicrophoneFf	Listener in src/audio/level_sounds.cpp
+ported	68	CMicrophone::CMicrophone	__ct__11CMicrophoneFPCcPCcPCc	Listener in src/audio/level_sounds.cpp
+generated	48	CMicrophone::~CMicrophone	__dt__11CMicrophoneFv	
+ported	68	CMicrophone::Initialize	Initialize__11CMicrophoneFv	Listener in src/audio/level_sounds.cpp
+# SoundInfo.cpp
+partly	408	CSoundInfo::Parse	CSoundInfo::Parse	src/audio/level_sounds.cpp NumberOf; V=condition,value is not read
+replaced	80	CSoundInfo::CSoundInfo	__ct__10CSoundInfoFv	
+small	32	CSoundInfo::SetPosition	SetPosition__10CSoundInfoFRC7vector3	
+replaced	120	CSoundInfo::Copy	Copy__10CSoundInfoFRC10CSoundInfo	
+# SoundManager.cpp
+replaced	108	CSoundManager::CSoundManager	__ct__13CSoundManagerFv	src/audio/mixer.cpp and src/audio/sound_output.cpp
+generated	96	CSoundManager::~CSoundManager	__dt__13CSoundManagerFv	
+small	32	CSoundManager::ShutDown	ShutDown__13CSoundManagerFv	
+replaced	140	CSoundManager::Initialize	Initialize__13CSoundManagerFPCc	src/audio/mixer.cpp and src/audio/sound_output.cpp
+unneeded	36	CSoundManager::InitializePS2TreeFile	InitializePS2TreeFile__13CSoundManagerFPCc	PlayStation 2 only
+unneeded	36	CSoundManager::InitializeHelperAppPath	InitializeHelperAppPath__13CSoundManagerFPCc	a tool of the makers
+replaced	168	CSoundManager::Tick	Tick__13CSoundManagerFv	src/audio/mixer.cpp and src/audio/sound_output.cpp
+ported	96	CSoundManager::Update	Update__13CSoundManagerFP5CGameP6CLevel	src/audio/level_sounds.cpp
+ported	104	CSoundManager::CleanupAfterLevelDeletion	CleanupAfterLevelDeletion__13CSoundManagerFv	src/audio/level_sounds.cpp
+ported	148	CSoundManager::LoadAudioObject	LoadAudioObject__13CSoundManagerFi	src/audio/sound_player.cpp
+ported	100	CSoundManager::PlayAudioObject	PlayAudioObject__13CSoundManagerFPvi	src/audio/sound_player.cpp
+partly	84	CSoundManager::PauseAudioObject	PauseAudioObject__13CSoundManagerFPv	src/audio/level_sounds.cpp; the sound starts again from the beginning when it goes on
+partly	84	CSoundManager::ResumeAudioObject	ResumeAudioObject__13CSoundManagerFPv	src/audio/level_sounds.cpp; the sound starts again from the beginning when it goes on
+ported	100	CSoundManager::StopAudioObject	CSoundManager::StopAudioObject	src/audio/sound_player.cpp
+ported	84	CSoundManager::FreeAudioObject	FreeAudioObject__13CSoundManagerFPv	src/audio/sound_player.cpp
+missing	88	CSoundManager::PauseAll	CSoundManager::PauseAll	the event Play sound with A 0x400 pauses all sounds of the game
+missing	88	CSoundManager::ResumeAll	CSoundManager::ResumeAll	the event Play sound with A 0x800 lets all sounds go on
+# Sounds.cpp
+ported	448	CSounds::LoadSound	LoadSound__7CSoundsFRC10CSoundInfoRPQ27CSounds10CSoundListii	src/audio/level_sounds.cpp
+ported	356	CSounds::LoadSound	LoadSound__7CSoundsFRC10CSoundInfoii	src/audio/level_sounds.cpp
+ported	384	CSounds::PlayASound	PlayASound__7CSoundsFRPQ27CSounds10CSoundListP6CLevel	src/audio/level_sounds.cpp
+partly	208	CSounds::SetMaterialType	SetMaterialType__7CSoundsFPQ27CSounds10CSoundListUi	vexx_sounds and SoundPlayer; the ground in a link of an object (F 2, F 4 and V) is not used
+partly	832	CSounds::Update	Update__7CSoundsFP5CGameP6CLevel	src/audio/level_sounds.cpp; the end of a sound is not told to links (cause Sound, 5 links)
+partly	812	CSounds::Update	Update__7CSoundsFP6CLevel	src/audio/level_sounds.cpp; the end of a sound is not told to links (cause Sound, 5 links)
+partly	888	CSounds::Update	Update__7CSoundsFPC11CMicrophoneP6CActor	src/audio/level_sounds.cpp; the end of a sound is not told to links (cause Sound, 5 links)
+missing	828	CSounds::Update	Update__7CSoundsFPC11CMicrophonePC9CParticle	sounds that particles play (event Play sound of a particle); the port reads the links of particles but does not run them
+partly	324	CSounds::Volume	Volume__7CSoundsFPQ27CSounds10CSoundListfif	src/audio/level_sounds.cpp; at once, not over a time
+missing	324	CSounds::Pan	Pan__7CSoundsFPQ27CSounds10CSoundListfif	the side (left, right) of a sound that plays (Play sound with A 128)
+missing	324	CSounds::Pitch	Pitch__7CSoundsFPQ27CSounds10CSoundListfif	the pitch of a sound that plays (Play sound with A 64, and his voice when he is held fast)
+partly	200	CSounds::SetModulatorValues	SetModulatorValues__7CSoundsFRC10CSoundInfoPUi	the conditions V= of a link are not given to the sound
+unneeded	492	CSounds::FindSoundVirtualMicrophone	FindSoundVirtualMicrophone__7CSoundsFPC6CLevelR18AAA_SOURCE_3D_INFO	only for levels with several microphones; the game makes one (JinxedLevel.cpp)
+ported	440	CSounds::IsSoundWithinDistance	IsSoundWithinDistance__7CSoundsFRPQ27CSounds10CSoundListP6CLevel	src/audio/level_sounds.cpp
+missing	356	CSounds::SuppressSound	SuppressSound__7CSoundsFQ27CSounds19eSoundSuppressState	silences an object or a level and lets it sound again (Play sound with A 0x100, 0x200; objects that do not move)
+replaced	80	CSounds::CSounds	__ct__7CSoundsFv	
+generated	76	CSounds::~CSounds	__dt__7CSoundsFv	
+ported	104	CSounds::RemoveAllSounds	RemoveAllSounds__7CSoundsFv	src/audio/level_sounds.cpp
+ported	140	CSounds::PlayASound	PlayASound__7CSoundsFRC10CSoundInfoP6CLevel	src/audio/level_sounds.cpp
+ported	140	CSounds::PlayASound	PlayASound__7CSoundsFiP6CLevel	src/audio/level_sounds.cpp
+partly	88	CSounds::SetMaterialType	SetMaterialType__7CSoundsFPUiUi	vexx_sounds and SoundPlayer; the ground in a link of an object (F 2, F 4 and V) is not used
+partly	120	CSounds::SetMaterialType	SetMaterialType__7CSoundsFRC10CSoundInfoUi	vexx_sounds and SoundPlayer; the ground in a link of an object (F 2, F 4 and V) is not used
+partly	120	CSounds::SetMaterialType	SetMaterialType__7CSoundsFiUi	vexx_sounds and SoundPlayer; the ground in a link of an object (F 2, F 4 and V) is not used
+partly	124	CSounds::GetCollisionMaterialTypeAndModifierSoundIndex	GetCollisionMaterialTypeAndModifierSoundIndex__7CSoundsFUiRiRi	GroundSound in src/audio/sound_player.cpp; without the second number, that of the upper 16 bits
+replaced	68	CSounds::FindLoadedSound	FindLoadedSound__7CSoundsCFi	the port searches its own list of sounds
+replaced	60	CSounds::FindSound	FindSound__7CSoundsFPUi	the port searches its own list of sounds
+replaced	64	CSounds::FindSound	FindSound__7CSoundsFRC10CSoundInfo	the port searches its own list of sounds
+replaced	64	CSounds::FindSound	FindSound__7CSoundsFi	the port searches its own list of sounds
+replaced	64	CSounds::FindSound	FindSound__7CSoundsCFi	the port searches its own list of sounds
+ported	108	CSounds::RemoveSound	RemoveSound__7CSoundsFRC10CSoundInfof	src/audio/level_sounds.cpp
+ported	108	CSounds::RemoveSound	RemoveSound__7CSoundsFif	src/audio/level_sounds.cpp
+ported	124	CSounds::StopAndFreeSound	StopAndFreeSound__7CSoundsFRPQ27CSounds10CSoundListf	src/audio/level_sounds.cpp
+ported	168	CSounds::StopSound	StopSound__7CSoundsFRC10CSoundInfof	src/audio/level_sounds.cpp
+ported	168	CSounds::StopSound	StopSound__7CSoundsFif	src/audio/level_sounds.cpp
+partly	144	CSounds::PauseSound	PauseSound__7CSoundsFRC10CSoundInfo	src/audio/level_sounds.cpp; the sound starts again from the beginning when it goes on
+partly	144	CSounds::PauseSound	PauseSound__7CSoundsFi	src/audio/level_sounds.cpp; the sound starts again from the beginning when it goes on
+partly	144	CSounds::ResumeSound	ResumeSound__7CSoundsFRC10CSoundInfo	src/audio/level_sounds.cpp; the sound starts again from the beginning when it goes on
+partly	144	CSounds::ResumeSound	ResumeSound__7CSoundsFi	src/audio/level_sounds.cpp; the sound starts again from the beginning when it goes on
+partly	152	CSounds::ChangeVolume	ChangeVolume__7CSoundsFRC10CSoundInfofif	src/audio/level_sounds.cpp; at once, not over a time
+partly	152	CSounds::ChangeVolume	ChangeVolume__7CSoundsFifif	src/audio/level_sounds.cpp; at once, not over a time
+missing	152	CSounds::ChangePan	ChangePan__7CSoundsFRC10CSoundInfofif	the side (left, right) of a sound that plays (Play sound with A 128)
+missing	152	CSounds::ChangePan	ChangePan__7CSoundsFifif	the side (left, right) of a sound that plays (Play sound with A 128)
+missing	128	CSounds::ChangePitch	ChangePitch__7CSoundsFRC10CSoundInfofif	the pitch of a sound that plays (Play sound with A 64, and his voice when he is held fast)
+missing	128	CSounds::ChangePitch	ChangePitch__7CSoundsFifif	the pitch of a sound that plays (Play sound with A 64, and his voice when he is held fast)
+replaced	188	CSounds::GetVolume	GetVolume__7CSoundsCFi	
+missing	188	CSounds::GetPitch	GetPitch__7CSoundsCFi	the pitch of a sound that plays (Play sound with A 64, and his voice when he is held fast)
+ported	128	CSounds::SetHotPoint	SetHotPoint__7CSoundsFRC10CSoundInfoi	src/audio/level_sounds.cpp
+ported	128	CSounds::SetHotPoint	SetHotPoint__7CSoundsFii	src/audio/level_sounds.cpp
+small	28	CSounds::SetHotPoint	SetHotPoint__7CSoundsFPQ27CSounds10CSoundListi	
+ported	148	CSounds::SetOffset	SetOffset__7CSoundsFPUiRC7vector3	src/audio/level_sounds.cpp
+ported	152	CSounds::SetOffset	SetOffset__7CSoundsFRC10CSoundInfoRC7vector3	src/audio/level_sounds.cpp
+ported	128	CSounds::SetOffset	SetOffset__7CSoundsFiRC7vector3	src/audio/level_sounds.cpp
+ported	168	CSounds::SetOffset	CSounds::SetOffset	src/audio/level_sounds.cpp
+ported	124	CSounds::SetPosition	SetPosition__7CSoundsFPUiRC7vector3	src/audio/level_sounds.cpp
+ported	152	CSounds::SetPosition	SetPosition__7CSoundsFRC10CSoundInfoRC7vector3	src/audio/level_sounds.cpp
+ported	152	CSounds::SetPosition	SetPosition__7CSoundsFiRC7vector3	src/audio/level_sounds.cpp
+ported	116	CSounds::SetPosition	CSounds::SetPosition	src/audio/level_sounds.cpp
+ported	152	CSounds::SetSoundDistance	SetSoundDistance__7CSoundsFRC10CSoundInfoii	src/audio/level_sounds.cpp
+ported	128	CSounds::SetSoundDistance	SetSoundDistance__7CSoundsFiii	src/audio/level_sounds.cpp
+small	32	CSounds::SetSoundDistance	SetSoundDistance__7CSoundsFPQ27CSounds10CSoundListii	
+ported	152	CSounds::FreeStoppedSound	FreeStoppedSound__7CSoundsFPQ27CSounds10CSoundList	src/audio/level_sounds.cpp
+ported	72	CSounds::SetCategoryValue	SetCategoryValue__7CSoundsFQ27CSounds14eCategoryIndexRC13AAA_PARM_NAMEf	src/main.cpp SetVolumes, from the options
+ported	104	CSounds::GetListenerPosition	GetListenerPosition__7CSoundsFv	src/audio/level_sounds.cpp
+small	24	CSounds::IsSoundSuppressed	IsSoundSuppressed__7CSoundsFv	
+missing	12	CSounds::UnSuppressSound	CSounds::UnSuppressSound	silences an object or a level and lets it sound again (Play sound with A 0x100, 0x200; objects that do not move)

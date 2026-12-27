@@ -1,0 +1,967 @@
+# AccentLight.cpp
+unneeded	280	CAccentLight::Update	Update__12CAccentLightFf	accent light; no file on the disc has one (lights.md)
+unneeded	380	CAccentLight::Setup	Setup__12CAccentLightFv	accent light; no file on the disc has one (lights.md)
+small	28	CAccentLight::Initialize	Initialize__12CAccentLightFv	
+generated	48	CAccentLight::~CAccentLight	__dt__12CAccentLightFv	
+unneeded	108	CAccentLight::Make	Make__12CAccentLightFPCcPCcPCc	accent light; no file on the disc has one (lights.md)
+unneeded	104	CAccentLight::ParseProperty	ParseProperty__12CAccentLightFR15CTextFileParser	accent light; no file on the disc has one (lights.md)
+# ActorShadow.cpp
+small	32	CActorShadow::CActorShadow	__ct__12CActorShadowFv	
+small	28	CActorShadow::IsEmpty	IsEmpty__12CActorShadowCFv	
+generated	40	CActorShadow::~CActorShadow	__dt__12CActorShadowFv	
+ported	112	CActorShadow::ParseProperty	ParseProperty__12CActorShadowFR15CTextFileParser	src/game/shadows.cpp
+ported	56	CActorShadow::IsProperty	IsProperty__12CActorShadowFRC15CTextFileParser	src/game/shadows.cpp
+# AlphaManager.cpp
+replaced	176	CAlphaManager::CAlphaManager	__ct__13CAlphaManagerFv	src/video/model.cpp
+partly	336	CAlphaManager::RadixSortTriangles	RadixSortTriangles__13CAlphaManagerFP7SortTrii	port sorts transparent triangles in each model, not over all models together
+partly	632	CAlphaManager::PreProcess	PreProcess__13CAlphaManagerFRC7matrix4	port sorts transparent triangles in each model, not over all models together
+replaced	68	CAlphaManager::Push	Push__13CAlphaManagerFv	src/video/model.cpp
+replaced	40	CAlphaManager::Pop	Pop__13CAlphaManagerFv	src/video/model.cpp
+generated	124	CAlphaManager::~CAlphaManager	__dt__13CAlphaManagerFv	
+small	8	CAlphaManager::SetBlinkingStatus	CAlphaManager::SetBlinkingStatus	
+partly	128	CAlphaManager::AddAlphaTris	AddAlphaTris__13CAlphaManagerFP8AlphaTriiiif	port sorts transparent triangles in each model, not over all models together
+partly	148	CAlphaManager::Render	Render__13CAlphaManagerFRC7matrix4	port sorts transparent triangles in each model, not over all models together
+replaced	156	CAlphaManager::RegisterMatrixForUse	RegisterMatrixForUse__13CAlphaManagerFPC7matrix4	src/video/model.cpp
+partly	204	CAlphaManager::SystemDraw	SystemDraw__13CAlphaManagerFRC7matrix4	port sorts transparent triangles in each model, not over all models together
+# Backdrop.cpp
+ported	68	CBackdrop::CBackdrop	__ct__9CBackdropFPCcPCcPCc	src/game/sky.cpp, src/video/model.cpp
+generated	72	CBackdrop::~CBackdrop	__dt__9CBackdropFv	
+ported	60	CBackdrop::Initialize	Initialize__9CBackdropFv	src/game/sky.cpp, src/video/model.cpp
+ported	132	CBackdrop::GetCurrentCameraPosition	GetCurrentCameraPosition__9CBackdropFR7vector3	src/game/sky.cpp, src/video/model.cpp
+ported	148	CBackdrop::UpdatePosition	UpdatePosition__9CBackdropFv	src/game/sky.cpp, src/video/model.cpp
+ported	108	CBackdrop::Render	Render__9CBackdropFv	src/game/sky.cpp, src/video/model.cpp
+# Blending.cpp
+unneeded	172	Blending::ConstantBlend	ConstantBlend__8BlendingFR7vector3RC7vector3ff	holds Vexx under a Flink that carries him; no level has a Flink (PORTING-PROGRESS.md)
+# DynamicMesh.cpp
+generated	340	CDynamicMeshResource::~CDynamicMeshResource	__dt__20CDynamicMeshResourceFv	
+ported	1700	CDynamicMeshResource::Load	Load__20CDynamicMeshResourceFP3IffiSc	src/files/character.cpp
+replaced	532	CDynamicMesh::CDynamicMesh	__ct__12CDynamicMeshFP13CMeshResource	src/video/character.cpp
+ported	420	CDynamicMesh::Update	Update__12CDynamicMeshFfPfPf	src/animation/pose.cpp; the moved origin is not needed
+ported	1420	CDynamicMesh::Render	Render__12CDynamicMeshFPC7matrix4f	src/video/character.cpp
+replaced	60	CDynamicMesh::SetSkinningFormats	SetSkinningFormats__12CDynamicMeshFv	src/video/character.cpp
+ported	660	CDynamicMesh::SkinOneBone	SkinOneBone__12CDynamicMeshFi	MoveVertices in src/animation/pose.cpp
+ported	1004	CDynamicMesh::SkinTwoBones	SkinTwoBones__12CDynamicMeshFi	MoveVertices in src/animation/pose.cpp
+ported	1324	CDynamicMesh::SkinThreeBones	SkinThreeBones__12CDynamicMeshFi	MoveVertices in src/animation/pose.cpp
+ported	176	CDynamicMeshResource::CDynamicMeshResource	__ct__20CDynamicMeshResourceFv	src/files/character.cpp
+generated	92	CDynamicMesh::~CDynamicMesh	__dt__12CDynamicMeshFv	
+replaced	76	CDynamicMesh::InstallSkinFifo	InstallSkinFifo__12CDynamicMeshFUiUi	src/video/character.cpp
+replaced	64	CDynamicMesh::RemoveSkinFifo	RemoveSkinFifo__12CDynamicMeshFv	src/video/character.cpp
+ported	264	DynamicMeshClient::Render	Render__17DynamicMeshClientCFi	src/video/character.cpp
+ported	140	CDynamicMesh::SkinVertices	SkinVertices__12CDynamicMeshFPv	MoveVertices in src/animation/pose.cpp
+small	12	CDynamicMesh::GetMaterialCount	GetMaterialCount__12CDynamicMeshCFv	
+small	20	CDynamicMesh::GetMaterial	GetMaterial__12CDynamicMeshCFi	
+replaced	52	CDynamicMesh::GetPartMaterial	GetPartMaterial__12CDynamicMeshFi	src/video/character.cpp
+# DynamicMeshBase.cpp
+replaced	444	CDynamicMeshBase::CDynamicMeshBase	__ct__16CDynamicMeshBaseFP13CMeshResource	src/animation/pose.cpp
+generated	256	CDynamicMeshBase::~CDynamicMeshBase	__dt__16CDynamicMeshBaseFv	
+replaced	464	CDynamicMeshBase::Initialize	Initialize__16CDynamicMeshBaseFv	src/animation/pose.cpp
+replaced	300	CDynamicMeshBase::InitBlendStream	InitBlendStream__16CDynamicMeshBaseFv	src/animation/pose.cpp
+ported	488	CDynamicMeshBase::GetHotPoint	GetHotPoint__16CDynamicMeshBaseCFiR7matrix4	PlaceOnBone in src/animation/pose.cpp
+ported	528	CDynamicMeshBase::GetCollisionHotPoint	GetCollisionHotPoint__16CDynamicMeshBaseCFiR7matrix4	PlaceOnBone in src/animation/pose.cpp
+partly	396	CDynamicMeshBase::SetAnimation	SetAnimation__16CDynamicMeshBaseFRC9CAnimData	missing: play lists, there-and-back modes in general, same phase in the next animation, blend curves
+partly	432	CDynamicMeshBase::SetAnimation	SetAnimation__16CDynamicMeshBaseFRCQ25x_std50vector<9CAnimData,Q25x_std21allocator<9CAnimData>>	list of animations one after another; not found in the port
+partly	524	CDynamicMeshBase::SetInitialAnim	SetInitialAnim__16CDynamicMeshBaseFv	missing: play lists, there-and-back modes in general, same phase in the next animation, blend curves
+partly	2156	CDynamicMeshBase::Update	Update__16CDynamicMeshBaseFf	movement by the animation is made only for chosen animations, not for each object; no blend curves
+partly	1080	CDynamicMeshBase::SetupNextAnim	SetupNextAnim__16CDynamicMeshBaseFf	missing: play lists, there-and-back modes in general, same phase in the next animation, blend curves
+unneeded	1944	CDynamicMeshBase::GetBoneMatrixAtGivenTime	GetBoneMatrixAtGivenTime__16CDynamicMeshBaseCFR7matrix4ifi	nothing in the game calls it
+ported	796	CDynamicMeshBase::EvaluateSkeleton	EvaluateSkeleton__16CDynamicMeshBaseFP7matrix4RC7matrix4	src/animation/pose.cpp
+replaced	440	CDynamicMeshBase::GetFrustumClipTest	GetFrustumClipTest__16CDynamicMeshBaseFRC7matrix4P4view	src/video/view_area.cpp
+ported	220	CDynamicMeshBase::InitializeBoneOverrideTable	InitializeBoneOverrideTable__16CDynamicMeshBaseCFv	BoneChange in src/animation/pose.cpp
+missing	308	CDynamicMeshBase::SetMaterialVisibility	SetMaterialVisibility__16CDynamicMeshBaseFif	hides one material of a character; events `Mat` (4 uses) and the draw info of actors
+ported	444	CDynamicMeshBase::LoadMorphExpressionStreams	LoadMorphExpressionStreams__16CDynamicMeshBaseFPC20CStreamFileNamesList	src/animation/face.cpp
+ported	260	CDynamicMeshBase::UpdateMorphs	UpdateMorphs__16CDynamicMeshBaseFf	src/animation/face.cpp
+ported	384	CDynamicMeshBase::EvaluateMorphs	EvaluateMorphs__16CDynamicMeshBaseFi	src/animation/face.cpp
+ported	100	CDynamicMeshBase::GetCurrentAnimation	GetCurrentAnimation__16CDynamicMeshBaseCFv	the port keeps the time of each animation itself: src/main.cpp, vexx_animator.cpp
+ported	132	CDynamicMeshBase::GetCurrentAnimationTime	GetCurrentAnimationTime__16CDynamicMeshBaseCFv	the port keeps the time of each animation itself: src/main.cpp, vexx_animator.cpp
+ported	128	CDynamicMeshBase::SetCurrentAnimationTime	SetCurrentAnimationTime__16CDynamicMeshBaseFf	the port keeps the time of each animation itself: src/main.cpp, vexx_animator.cpp
+ported	120	CDynamicMeshBase::GetCurrentAnimationDuration	GetCurrentAnimationDuration__16CDynamicMeshBaseCFv	the port keeps the time of each animation itself: src/main.cpp, vexx_animator.cpp
+ported	92	CDynamicMeshBase::GetCurrentAnimationPlayMode	GetCurrentAnimationPlayMode__16CDynamicMeshBaseCFv	the port keeps the time of each animation itself: src/main.cpp, vexx_animator.cpp
+unneeded	40	CDynamicMeshBase::GetAbsoluteRootRotate	GetAbsoluteRootRotate__16CDynamicMeshBaseCFR10quaternion	nothing in the game calls it
+small	32	CDynamicMeshBase::GetAbsoluteRootTranslate	GetAbsoluteRootTranslate__16CDynamicMeshBaseCFR7vector3	
+small	32	CDynamicMeshBase::GetRelativeRootTranslate	GetRelativeRootTranslate__16CDynamicMeshBaseCFR7vector3	
+ported	144	CDynamicMeshBase::GetAnimReachedEnd	GetAnimReachedEnd__16CDynamicMeshBaseCFv	the port keeps the time of each animation itself: src/main.cpp, vexx_animator.cpp
+small	24	CDynamicMeshBase::GetAnimLooped	GetAnimLooped__16CDynamicMeshBaseCFv	
+ported	232	CDynamicMeshBase::SetHotPoints	SetHotPoints__16CDynamicMeshBaseFPC17CHotPointResourcei	PlaceOnBone in src/animation/pose.cpp
+ported	40	CDynamicMeshBase::GetBindMatrix	GetBindMatrix__16CDynamicMeshBaseCFiR7matrix4	PlaceOnBone in src/animation/pose.cpp
+ported	216	CDynamicMeshBase::SetAnimationPair	SetAnimationPair__16CDynamicMeshBaseFRC9CAnimDataRC9CAnimData	src/player/vexx_animator.cpp (walk, jog, run)
+ported	272	CDynamicMeshBase::SetAnimationPairDelta	SetAnimationPairDelta__16CDynamicMeshBaseFf	src/player/vexx_animator.cpp (walk, jog, run)
+partly	196	CDynamicMeshBase::GetTranslationMasks	GetTranslationMasks__16CDynamicMeshBaseFUiR7vector3R7vector3	only x and z can be taken out of the pose (`carried`), not the height or the separate keep masks
+ported	196	CDynamicMeshBase::EvaluateHotPoints	EvaluateHotPoints__16CDynamicMeshBaseFRC7matrix4PC7matrix4	PlaceOnBone in src/animation/pose.cpp
+partly	76	CDynamicMeshBase::GetBlendEval	GetBlendEval__16CDynamicMeshBaseCFQ25CMesh10eBlendType	port blends poses evenly; curves with slow start or end are missing
+small	4	CDynamicMeshBase::BlendEvalLinear	BlendEvalLinear__16CDynamicMeshBaseFf	
+partly	56	CDynamicMeshBase::BlendEvalAccel	BlendEvalAccel__16CDynamicMeshBaseFf	port blends poses evenly; curves with slow start or end are missing
+partly	44	CDynamicMeshBase::BlendEvalDecel	BlendEvalDecel__16CDynamicMeshBaseFf	port blends poses evenly; curves with slow start or end are missing
+partly	80	CDynamicMeshBase::BlendEvalSlowInOut	BlendEvalSlowInOut__16CDynamicMeshBaseFf	port blends poses evenly; curves with slow start or end are missing
+ported	140	CDynamicMeshBase::InitializeBoneOverride	InitializeBoneOverride__16CDynamicMeshBaseCFiPFPC7matrix4PC7matrix4RC7vector3iPv_RC7matrix4Pvi	BoneChange in src/animation/pose.cpp
+small	20	CDynamicMeshBase::DeactivateOverrideBone	DeactivateOverrideBone__16CDynamicMeshBaseCFi	
+small	20	CDynamicMeshBase::ActivateOverrideBone	ActivateOverrideBone__16CDynamicMeshBaseCFi	
+small	16	CDynamicMeshBase::IsOverrideBoneActive	IsOverrideBoneActive__16CDynamicMeshBaseCFi	
+missing	40	CDynamicMeshBase::GetLocalMaterialIndexByName	GetLocalMaterialIndexByName__16CDynamicMeshBaseCFPCc	finds a material by name for the event `Mat`
+ported	148	CDynamicMeshBase::SetMorphLayerAnimation	SetMorphLayerAnimation__16CDynamicMeshBaseFRC20CMorphExpressionData	src/animation/face.cpp
+ported	140	CDynamicMeshBase::GetMorphSampleRate	GetMorphSampleRate__16CDynamicMeshBaseCFi	src/animation/face.cpp
+# Fog.cpp
+ported	220	CFog::ColorFromRGB	ColorFromRGB__4CFogCFv	src/game/level_fog.cpp, src/video/fog.cpp
+ported	340	CFog::ParseProperty	ParseProperty__4CFogFR15CTextFileParser	src/game/level_fog.cpp, src/video/fog.cpp
+ported	232	CFog::ApplyDistanceFogSettings	ApplyDistanceFogSettings__4CFogCFv	src/game/level_fog.cpp, src/video/fog.cpp
+unneeded	796	CFog::Update	Update__4CFogFf	slow change for the event Fog, which no level has (fog.md)
+ported	164	CFog::CFog	__ct__4CFogFv	src/game/level_fog.cpp, src/video/fog.cpp
+generated	40	CFog::~CFog	__dt__4CFogFv	
+small	8	CFog::SetFlags	SetFlags__4CFogFUi	
+small	12	CFog::SetThickness	SetThickness__4CFogFf	
+small	8	CFog::SetDesiredThickness	SetDesiredThickness__4CFogFf	
+small	20	CFog::SetDistances	SetDistances__4CFogFff	
+small	12	CFog::SetDesiredDistances	SetDesiredDistances__4CFogFff	
+ported	92	CFog::SetColor	SetColor__4CFogFfff	src/game/level_fog.cpp, src/video/fog.cpp
+small	12	CFog::SetDesiredColor	SetDesiredColor__4CFogF5color	
+ported	100	CFog::SetRed	SetRed__4CFogFf	src/game/level_fog.cpp, src/video/fog.cpp
+ported	92	CFog::SetGreen	SetGreen__4CFogFf	src/game/level_fog.cpp, src/video/fog.cpp
+ported	92	CFog::SetBlue	SetBlue__4CFogFf	src/game/level_fog.cpp, src/video/fog.cpp
+ported	140	CFog::Apply	Apply__4CFogCFv	src/game/level_fog.cpp, src/video/fog.cpp
+replaced	136	CFogManager::CFogManager	__ct__11CFogManagerFv	src/video/fog.cpp
+ported	56	CFogManager::SetRange	SetRange__11CFogManagerFfff	src/game/level_fog.cpp, src/video/fog.cpp
+small	12	CFogManager::SetColor	SetColor__11CFogManagerF5color	
+small	4	CFogManager::Post	Post__11CFogManagerFv	
+generated	52	CFogManager::~CFogManager	__dt__11CFogManagerFv	
+# GC_MaterialManager.cpp
+ported	1356	CPS2MaterialManager::BuildLights	BuildLights__19CPS2MaterialManagerFPvPC7matrix4i	src/game/level_lights.cpp, src/video/lights.cpp
+ported	876	CPS2MaterialManager::ActivateLights	ActivateLights__19CPS2MaterialManagerFiPvii	src/game/level_lights.cpp, src/video/lights.cpp
+replaced	564	CPS2MaterialManager::GetLightViewMatrix	GetLightViewMatrix__19CPS2MaterialManagerFPC7matrix4P7matrix4	src/video/material.cpp
+ported	516	CPS2MaterialManager::DeferredRender	DeferredRender__19CPS2MaterialManagerFv	DrawAll in src/video/model.cpp
+ported	1984	CPS2MaterialManager::RenderDeferredMaterial	RenderDeferredMaterial__19CPS2MaterialManagerFiii	src/video/model.cpp
+generated	80	CPS2Texture::~CPS2Texture	__dt__11CPS2TextureFv	
+generated	80	CPS2RenderStage::~CPS2RenderStage	__dt__15CPS2RenderStageFv	
+small	4	CPS2RenderStage::DoNothing	DoNothing__15CPS2RenderStageFv	
+replaced	76	CPS2Material::CreateRenderStage	CreateRenderStage__12CPS2MaterialFv	src/video/material.cpp
+missing	284	CPS2Material::Load	Load__12CPS2MaterialFR3IffiiPCi9mesh_type	marks the water that bends the picture (materials with DisWater in the name)
+generated	80	CPS2Material::~CPS2Material	__dt__12CPS2MaterialFv	
+ported	144	CPS2Material::Activate	Activate__12CPS2MaterialFifPC10CAnimTimer	src/video/material.cpp
+partly	144	CPS2Material::SetAlphaTest	SetAlphaTest__12CPS2MaterialFUc	holes are cut at an opacity of 160 of 255; port cuts at 128
+replaced	128	CPS2MaterialManager::CPS2MaterialManager	__ct__19CPS2MaterialManagerFv	src/video/material.cpp
+generated	160	CPS2MaterialManager::~CPS2MaterialManager	__dt__19CPS2MaterialManagerFv	
+replaced	84	CPS2MaterialManager::CreateNewTexture	CreateNewTexture__19CPS2MaterialManagerFP13CMeshResource	src/video/material.cpp
+replaced	184	CPS2MaterialManager::CreateNewMaterial	CreateNewMaterial__19CPS2MaterialManagerFv	src/video/material.cpp
+replaced	220	CPS2MaterialManager::NewMaterialFromBitmap	NewMaterialFromBitmap__19CPS2MaterialManagerFP8x_bitmapP8x_bitmap22MaterialFromBitmapType	src/video/material.cpp
+ported	104	CPS2MaterialManager::Light	Light__19CPS2MaterialManagerFPC7matrix49mesh_typeP7vector4P7vector4	src/game/level_lights.cpp, src/video/lights.cpp
+replaced	124	CPS2MaterialManager::ActivateMaterial	ActivateMaterial__19CPS2MaterialManagerFiifPC10CAnimTimer	src/video/material.cpp
+ported	96	CPS2MaterialManager::SetupLights	SetupLights__19CPS2MaterialManagerFPC6Matrixi	src/game/level_lights.cpp, src/video/lights.cpp
+partly	252	CPS2MaterialManager::SetMaterialAlpha	SetMaterialAlpha__19CPS2MaterialManagerFif	holes are cut at an opacity of 160 of 255; port cuts at 128
+small	12	CPS2MaterialManager::GetStaticDistortionWaterSUID	GetStaticDistortionWaterSUID__19CPS2MaterialManagerFv	
+# GC_ShadowManager.cpp
+replaced	216	CPS2ShadowManager::CPS2ShadowManager	__ct__17CPS2ShadowManagerFv	src/video/shadow.cpp
+ported	680	CPS2ShadowManager::ClearShadowBitmap	ClearShadowBitmap__17CPS2ShadowManagerFv	src/video/shadow.cpp
+ported	492	CPS2ShadowManager::SetShadowTextureMatrix	SetShadowTextureMatrix__17CPS2ShadowManagerFPC7matrix4	src/video/shadow.cpp
+ported	524	CPS2ShadowManager::InitRenderToTexture	InitRenderToTexture__17CPS2ShadowManagerFv	src/video/shadow.cpp
+ported	796	CPS2ShadowManager::SetupShadowLight	SetupShadowLight__17CPS2ShadowManagerFv	src/video/shadow.cpp
+unneeded	1284	CPS2ShadowManager::SetupFrustumShadowCamera	SetupFrustumShadowCamera__17CPS2ShadowManagerFP13CLightManagerP7CCamera	nothing calls it
+generated	72	CPS2ShadowManager::~CPS2ShadowManager	__dt__17CPS2ShadowManagerFv	
+ported	196	CPS2ShadowManager::ResetRenderToTexture	ResetRenderToTexture__17CPS2ShadowManagerFv	src/video/shadow.cpp
+replaced	184	CPS2ShadowManager::InitShadowRenderTarget	InitShadowRenderTarget__17CPS2ShadowManagerFv	src/video/shadow.cpp
+replaced	84	CPS2ShadowManager::ReleaseShadowRenderTarget	ReleaseShadowRenderTarget__17CPS2ShadowManagerFv	src/video/shadow.cpp
+small	4	CPS2ShadowManager::SetShadowRenderTarget	SetShadowRenderTarget__17CPS2ShadowManagerFv	
+small	32	CPS2ShadowManager::ResetShadowRenderTarget	ResetShadowRenderTarget__17CPS2ShadowManagerFv	
+unneeded	148	CPS2ShadowManager::WasVisible	WasVisible__17CPS2ShadowManagerFP5CMeshP6CActor	nothing calls it
+# Geometry.cpp
+replaced	556	CGeometry::LoadFinished	LoadFinished__9CGeometryFv	the port loads and draws models itself
+small	24	CGeometryResources::CGeometryResources	__ct__18CGeometryResourcesFv	
+generated	160	CGeometryResources::~CGeometryResources	__dt__18CGeometryResourcesFv	
+replaced	176	CGeometry::CGeometry	__ct__9CGeometryFPCciScPC20CStreamFileNamesList	the port loads and draws models itself
+replaced	216	CGeometry::CGeometry	__ct__9CGeometryFP6CActorPCcPC20CStreamFileNamesList	the port loads and draws models itself
+generated	100	CGeometry::~CGeometry	__dt__9CGeometryFv	
+replaced	56	CGeometry::Initialize	Initialize__9CGeometryFv	the port loads and draws models itself
+small	32	CGeometry::LoadIsDoneCallback	LoadIsDoneCallback__9CGeometryFPv	
+replaced	216	CGeometry::AnimationsLoadedCallback	AnimationsLoadedCallback__9CGeometryFv	the port loads and draws models itself
+replaced	72	CGeometry::Update	Update__9CGeometryFf	the port loads and draws models itself
+replaced	76	CGeometry::Update	Update__9CGeometryFfPfPf	the port loads and draws models itself
+replaced	64	CGeometry::Render	Render__9CGeometryFPC7matrix4f	the port loads and draws models itself
+ported	64	CGeometry::GetBindMatrix	GetBindMatrix__9CGeometryCFiR7matrix4	PlaceOnBone in src/animation/pose.cpp
+ported	64	CGeometry::GetHotPoint	GetHotPoint__9CGeometryCFiR7matrix4	PlaceOnBone in src/animation/pose.cpp
+ported	64	CGeometry::GetCollisionHotPoint	GetCollisionHotPoint__9CGeometryCFiR7matrix4	PlaceOnBone in src/animation/pose.cpp
+unneeded	64	CGeometry::GetBoneMatrixAtGivenTime	GetBoneMatrixAtGivenTime__9CGeometryCFR7matrix4ifi	nothing in the game calls it
+ported	64	CGeometry::InitializeBoneOverrideTable	InitializeBoneOverrideTable__9CGeometryCFv	src/animation/pose.cpp
+ported	64	CGeometry::InitializeBoneOverride	InitializeBoneOverride__9CGeometryCFiPFPC7matrix4PC7matrix4RC7vector3iPv_RC7matrix4Pvi	src/animation/pose.cpp
+ported	64	CGeometry::DeactivateOverrideBone	DeactivateOverrideBone__9CGeometryCFi	src/animation/pose.cpp
+ported	64	CGeometry::ActivateOverrideBone	ActivateOverrideBone__9CGeometryCFi	src/animation/pose.cpp
+ported	72	CGeometry::IsOverrideBoneActive	IsOverrideBoneActive__9CGeometryCFi	src/animation/pose.cpp
+ported	68	CGeometry::ForceMaterial	ForceMaterial__9CGeometryFi	src/video/hit_looks.cpp
+replaced	84	CGeometry::GetMaterial	GetMaterial__9CGeometryFv	the port loads and draws models itself
+ported	84	CGeometry::SetAnimationMultiplier	SetAnimationMultiplier__9CGeometryFfi	speed of animations: src/player/vexx_animator.cpp, src/main.cpp
+small	8	CGeometry::AnimationMultiplier	AnimationMultiplier__9CGeometryCFv	
+replaced	176	CGeometry::SetAnimation	SetAnimation__9CGeometryFRC9CAnimData	animations are loaded before they are needed
+small	8	CGeometry::ReplaceMesh	ReplaceMesh__9CGeometryFP5CMesh	
+# Layer2.cpp
+replaced	304	AudioDriver::Initialize	Initialize__11AudioDriverFPcifUiP14VECTORBehavior	src/audio/{mixer,sound_player}.cpp
+replaced	1088	AudioDriver::AudioDriver	__ct__11AudioDriverFPCcifUiP14VECTORBehavior	src/audio/{mixer,sound_player}.cpp
+generated	324	AudioDriver::~AudioDriver	__dt__11AudioDriverFv	
+replaced	456	AudioDriver::Abort	Abort__11AudioDriverFf	src/audio/{mixer,sound_player}.cpp
+partly	300	AudioDriver::CategorySetModulatorValue	CategorySetModulatorValue__11AudioDriverFi13AAA_PARM_NAMEf	volume of a kind of sounds only; no pitch or side for a kind
+replaced	388	AudioDriver::QueueClearPastInstance	QueueClearPastInstance__11AudioDriverFiP13AudioInstance	src/audio/{mixer,sound_player}.cpp
+replaced	680	AudioDriver::LoadAudioObject	LoadAudioObject__11AudioDriverFUiPP13AudioInstanceP13AudioInstance	src/audio/sound_player.cpp loads sounds
+ported	516	AudioDriver::ManageSound	ManageSound__11AudioDriverFv	src/audio/sound_player.cpp
+replaced	2428	AudioDriver::DiskInterface	DiskInterface__11AudioDriverFv	src/audio/sound_player.cpp loads sounds
+ported	576	AudioDriver::FindOpenChannel	FindOpenChannel__11AudioDriverFP13AudioInstance	MakeRoom in src/audio/mixer.cpp
+replaced	328	AudioDriver::RemoveInstanceFromPlaybackQueue	RemoveInstanceFromPlaybackQueue__11AudioDriverFP13AudioInstance	src/audio/{mixer,sound_player}.cpp
+replaced	240	AudioDriver::AudioInstance_CancelPendingDiskTransactions	AudioInstance_CancelPendingDiskTransactions__11AudioDriverFP13AudioInstance	src/audio/sound_player.cpp loads sounds
+ported	468	AudioDriver::Set3dListenerValue	Set3dListenerValue__11AudioDriverFUiP20AAA_THREE_D_LISTENER	src/audio/level_sounds.cpp (Listener); no speed of the listener or reverb
+replaced	232	AudioDriver::AudioInstance_RequestPriorityService	AudioInstance_RequestPriorityService__11AudioDriverFRC11DiskRequest	src/audio/sound_player.cpp loads sounds
+generated	48	__sinit_Layer2_cpp	__sinit_Layer2_cpp	
+ported	100	AudioDriver::PauseAll	PauseAll__11AudioDriverFv	SetPaused in src/audio/mixer.cpp
+ported	100	AudioDriver::ResumeAll	ResumeAll__11AudioDriverFv	SetPaused in src/audio/mixer.cpp
+replaced	40	AudioDriver::AbortAtOnce	AbortAtOnce__11AudioDriverFv	src/audio/{mixer,sound_player}.cpp
+partly	152	AudioDriver::CategoryGetModulatorValue	CategoryGetModulatorValue__11AudioDriverFi13AAA_PARM_NAMEPf	volume of a kind of sounds only; no pitch or side for a kind
+replaced	216	AudioDriver::PurgeAudioDriver	PurgeAudioDriver__11AudioDriverFb	src/audio/{mixer,sound_player}.cpp
+replaced	104	AudioDriver::KickStartQueue	KickStartQueue__11AudioDriverFi	src/audio/{mixer,sound_player}.cpp
+replaced	132	AudioDriver::AddInstanceToGlobalList	AddInstanceToGlobalList__11AudioDriverFPv	src/audio/{mixer,sound_player}.cpp
+replaced	136	AudioDriver::GIL_PreInsert	GIL_PreInsert__11AudioDriverFv	src/audio/{mixer,sound_player}.cpp
+replaced	88	AudioDriver::RemoveInstanceFromGlobalList	RemoveInstanceFromGlobalList__11AudioDriverFPv	src/audio/{mixer,sound_player}.cpp
+small	4	__tcf_0_Layer2_cpp	__tcf_0_Layer2_cpp	
+replaced	96	AudioDriver::AddInstanceToChannelQueue	AddInstanceToChannelQueue__11AudioDriverFP13AudioInstancei	src/audio/{mixer,sound_player}.cpp
+replaced	88	AudioDriver::IsChannelOpen	IsChannelOpen__11AudioDriverFi	src/audio/{mixer,sound_player}.cpp
+ported	52	AudioDriver::Get3dListenerValue	Get3dListenerValue__11AudioDriverFP20AAA_THREE_D_LISTENER	src/audio/level_sounds.cpp (Listener); no speed of the listener or reverb
+replaced	76	AudioDriver::CallBack_Started	CallBack_Started__11AudioDriverFP13AudioInstance	src/audio/{mixer,sound_player}.cpp
+replaced	76	AudioDriver::CallBack_Stopped	CallBack_Stopped__11AudioDriverFP13AudioInstance	src/audio/{mixer,sound_player}.cpp
+replaced	76	AudioDriver::CallBack_Ended	CallBack_Ended__11AudioDriverFP13AudioInstance	src/audio/{mixer,sound_player}.cpp
+replaced	76	AudioDriver::CallBack_Paused	CallBack_Paused__11AudioDriverFP13AudioInstance	src/audio/{mixer,sound_player}.cpp
+replaced	76	AudioDriver::CallBack_Resumed	CallBack_Resumed__11AudioDriverFP13AudioInstance	src/audio/{mixer,sound_player}.cpp
+replaced	200	AudioDriver::ADBFilename	ADBFilename__11AudioDriverFPCUc	src/audio/{mixer,sound_player}.cpp
+small	4	AudioDriver::DebugValidateObject	DebugValidateObject__11AudioDriverFPv	
+small	8	AudioDriver::InitializePS2Treefile	InitializePS2Treefile__11AudioDriverFPc	
+ported	80	AudioDriver::SpeakerConfig	SpeakerConfig__11AudioDriverF13SPEAKERCONFIGb	SetMono in src/audio/mixer.cpp
+small	8	AudioDriver::SetSpeakers	SetSpeakers__11AudioDriverFi	
+replaced	148	AudioDriver::IsNOTPrecacheCandidate	IsNOTPrecacheCandidate__11AudioDriverFi	src/files/sound.cpp
+replaced	68	AudioDriver::GetTypeFromCache	GetTypeFromCache__11AudioDriverFi	src/files/sound.cpp
+replaced	56	AudioDriver::GetFlagsFromCache	GetFlagsFromCache__11AudioDriverFi	src/files/sound.cpp
+replaced	112	AudioDriver::CheckStream	CheckStream__11AudioDriverFi	src/files/sound.cpp
+generated	44	_GLOBAL__I_Layer2_cpp	_GLOBAL__I_Layer2_cpp	
+generated	44	_GLOBAL__D_Layer2_cpp	_GLOBAL__D_Layer2_cpp	
+# Light.cpp
+ported	204	CLight::Initialize	Initialize__6CLightFv	src/game/level_lights.cpp
+ported	668	CLight::ParseProperty	ParseProperty__6CLightFR15CTextFileParser	src/game/level_lights.cpp
+unneeded	568	CLightManager::SortWeight	CLightManager::SortWeight	joins more than four lights; no level has that many at one place (lights.md)
+unneeded	228	CLightManager::StompOnIt	StompOnIt__13CLightManagerFUiPi	joins more than four lights; no level has that many at one place (lights.md)
+ported	5700	CLightManager::GetPointLightsNearPoint	GetPointLightsNearPoint__13CLightManagerFUiRC7vector3P7vector4P7vector4P7vector4	src/game/level_lights.cpp; no joining of more than 4 lights, not needed (lights.md)
+ported	1272	CLightManager::GetPrimaryLightNearPoint	GetPrimaryLightNearPoint__13CLightManagerFiR7vector3fR7vector3R7vector3R7vector3	src/game/level_lights.cpp
+unneeded	2164	CLightManager::GetBlendedLightsNearPoint	GetBlendedLightsNearPoint__13CLightManagerFUiRC7Vector3P7Vector4P7Vector4P7Vector4	only for accent lights; no file on the disc has one (lights.md)
+ported	68	CLight::CLight	__ct__6CLightFPCcPCcPCc	src/game/level_lights.cpp
+generated	48	CLight::~CLight	__dt__6CLightFv	
+small	32	CLight::Update	Update__6CLightFf	
+ported	108	CLight::MakeStaticPointLight	MakeStaticPointLight__6CLightFPCcPCcPCc	src/game/level_lights.cpp
+unneeded	108	CLight::MakeAccentLight	MakeAccentLight__6CLightFPCcPCcPCc	only for accent lights; no file on the disc has one (lights.md)
+unneeded	108	CLight::MakeAmbientLight	MakeAmbientLight__6CLightFPCcPCcPCc	does nothing on the GameCube (lights.md)
+ported	108	CLight::MakeStaticSun	MakeStaticSun__6CLightFPCcPCcPCc	src/game/level_lights.cpp
+ported	108	CLight::MakeDynamicPointLight	MakeDynamicPointLight__6CLightFPCcPCcPCc	src/game/level_lights.cpp
+ported	108	CLight::MakeDynamicDirectionalLight	MakeDynamicDirectionalLight__6CLightFPCcPCcPCc	src/game/level_lights.cpp
+small	8	CLight::Strength	Strength__6CLightCFv	
+ported	80	CLight::SetStrength	SetStrength__6CLightFf	src/game/level_lights.cpp
+ported	36	CLight::Color	Color__6CLightCFv	src/game/level_lights.cpp
+ported	108	CLight::SetColor	SetColor__6CLightFRC7fcolor3	src/game/level_lights.cpp
+replaced	116	CLightManager::__ct	CLightManager::__ct	src/game/level_lights.cpp
+generated	188	CLightManager::~CLightManager	__dt__13CLightManagerFv	
+replaced	144	CLightManager::AddLight	AddLight__13CLightManagerFP6CLight	src/game/level_lights.cpp
+replaced	92	CLightManager::RemoveLight	RemoveLight__13CLightManagerFP6CLight	src/game/level_lights.cpp
+ported	48	CLightManager::GetLightsNearPoint	GetLightsNearPoint__13CLightManagerFUiRC7Vector3P7Vector4P7Vector4P7Vector4	src/game/level_lights.cpp
+# light_inlines.cpp
+generated	156	x_std::vector<P6CLight,Q25x_std19allocator<P6CLight>>::~vector	__dt__Q25x_std46vector<P6CLight,Q25x_std19allocator<P6CLight>>Fv	
+generated	156	x_std::vector<b,Q25x_std12allocator<b>>::~vector	__dt__Q25x_std32vector<b,Q25x_std12allocator<b>>Fv	
+generated	292	x_std::vector<P6CLight,Q25x_std19allocator<P6CLight>>::reserve	reserve__Q25x_std46vector<P6CLight,Q25x_std19allocator<P6CLight>>FUi	
+generated	840	x_std::vector<b,Q25x_std12allocator<b>>::insert	insert__Q25x_std32vector<b,Q25x_std12allocator<b>>FUiUiRCb	
+generated	164	x_std::vector<b,Q25x_std12allocator<b>>::resize	resize__Q25x_std32vector<b,Q25x_std12allocator<b>>FUib	
+generated	32	x_std::fill<Pb,b>	fill<Pb,b>__5x_stdFPbPbRCb	
+generated	40	x_std::vector<P6CLight,Q25x_std19allocator<P6CLight>>::vector	__ct__Q25x_std46vector<P6CLight,Q25x_std19allocator<P6CLight>>FRCQ25x_std19allocator<P6CLight>	
+generated	40	x_std::vector<b,Q25x_std12allocator<b>>::vector	__ct__Q25x_std32vector<b,Q25x_std12allocator<b>>FRCQ25x_std12allocator<b>	
+generated	56	x_std::vector<f,Q25x_std12allocator<f>>::clear	clear__Q25x_std32vector<f,Q25x_std12allocator<f>>Fv	
+generated	52	x_std::find<PP6CLight,P6CLight>	find<PP6CLight,P6CLight>__5x_stdFPP6CLightPP6CLightRCP6CLight	
+generated	112	x_std::vector<P6CLight,Q25x_std19allocator<P6CLight>>::push_back	push_back__Q25x_std46vector<P6CLight,Q25x_std19allocator<P6CLight>>FRCP6CLight	
+generated	148	x_std::vector<P6CLight,Q25x_std19allocator<P6CLight>>::erase	erase__Q25x_std46vector<P6CLight,Q25x_std19allocator<P6CLight>>FPP6CLight	
+# Material.cpp
+partly	596	CMaterial::CreateByParsing	CreateByParsing__9CMaterialFR15CTextFileParser	src/files/collision.cpp; damage, bounces and glow of a surface are not read
+generated	116	CMaterial::~CMaterial	__dt__9CMaterialFv	
+replaced	132	CMaterial::CMaterial	__ct__9CMaterialFPCc	src/files/collision.cpp
+partly	80	CMaterial::ParseProperty	ParseProperty__9CMaterialFR15CTextFileParser	reads only friction, flags and types; not damage, damagees, Dk, Glow, m_sp
+small	4	CMaterial::Apply1	Apply1__9CMaterialCFR6CActorR6CActor	
+missing	224	CMaterial::Apply2	Apply2__9CMaterialCFR6CActorR6CActor	surfaces that hurt or heal who touches them; not known if a level has one
+replaced	52	CMaterials::CMaterials	__ct__10CMaterialsFv	src/files/collision.cpp
+generated	144	CMaterials::~CMaterials	__dt__10CMaterialsFv	
+# material_params_8008459c.cpp
+ported	140	CLighting::CLighting	__ct__9CLightingFv	src/game/level_lights.hpp
+generated	40	CLighting::~CLighting	__dt__9CLightingFv	
+ported	128	CLighting::Apply	Apply__9CLightingCFR6CLevel	src/game/level_lights.hpp
+# MaterialManager.cpp
+ported	648	CUVModifier::Update	Update__11CUVModifierFf	Layer::Move in src/files/materials.cpp
+generated	368	CBaseTexture::~CBaseTexture	__dt__12CBaseTextureFv	
+partly	492	CBaseTexture::GetFrameInfo	GetFrameInfo__12CBaseTextureCFfPC10CAnimTimerRiRiRf	src/files/film.cpp; no blending of two pictures (flag 128); all films on the disc repeat
+ported	352	CBaseTexture::Load	Load__12CBaseTextureFPPci	src/files/film.cpp, src/files/texture.cpp
+ported	848	CBaseTexture::Load	Load__12CBaseTextureFPCci	src/files/film.cpp, src/files/texture.cpp
+replaced	244	CBaseTexture::LoadedCallback	LoadedCallback__12CBaseTextureFPv	src/files/materials.cpp, src/video/material.cpp
+ported	616	CBaseTexture::Activate	Activate__12CBaseTextureFifPC10CAnimTimeri	src/files/film.cpp; without blending of two pictures
+replaced	116	CBaseTextureStage::CBaseTextureStage	__ct__17CBaseTextureStageFv	src/files/materials.cpp, src/video/material.cpp
+replaced	336	CBaseTextureStage::__eq	__eq__17CBaseTextureStageCFRC17CBaseTextureStage	src/files/materials.cpp, src/video/material.cpp
+ported	700	CBaseTextureStage::Load	CBaseTextureStage::Load	src/files/materials.cpp
+ported	556	CBaseRenderStage::Load	Load__16CBaseRenderStageFR3IffiiPCi9mesh_type	src/files/materials.cpp
+partly	452	CBaseMaterial::Load	Load__13CBaseMaterialFR3IffiiPCi9mesh_type	src/files/materials.cpp; of the flags only two-sided is read, not blended films (128) or own timers (256)
+replaced	216	CBaseMaterial::SetDefault	SetDefault__13CBaseMaterialFv	src/files/materials.cpp, src/video/material.cpp
+replaced	348	CMaterialManager::CMaterialManager	__ct__16CMaterialManagerFv	src/files/materials.cpp, src/video/material.cpp
+replaced	280	CMaterialManager::FlushMaterialsMarkedAsKilled	FlushMaterialsMarkedAsKilled__16CMaterialManagerFi	src/files/materials.cpp, src/video/material.cpp
+ported	976	CMaterialManager::Load	Load__16CMaterialManagerFR3IffPPiPiPCQ25x_std7stringsP13CMeshResource9mesh_type	src/files/materials.cpp; does not mark water that bends the picture
+ported	1916	CMaterialManager::Load	Load__16CMaterialManagerFR3IffP13CMaterialListPCQ25x_std7stringsP13CMeshResource9mesh_typePQ25x_std56vector<P10CAnimTimer,Q25x_std24allocator<P10CAnimTimer>>	src/files/materials.cpp; does not mark water that bends the picture
+replaced	1140	CMaterialManager::LoadImageFile	CMaterialManager::LoadImageFile	src/video/picture.cpp
+ported	304	CMaterialManager::DeferredBegin	DeferredBegin__16CMaterialManagerFPC19CDeferredRenderBasei	order of solid and transparent things: src/video/model.cpp
+ported	536	CMaterialManager::DeferredEnd	DeferredEnd__16CMaterialManagerFv	order of solid and transparent things: src/video/model.cpp
+replaced	292	CMaterialManager::GetTextureFromMaterial	GetTextureFromMaterial__16CMaterialManagerCFiii	src/files/materials.cpp, src/video/material.cpp
+replaced	304	CMaterialManager::LoadTexture	LoadTexture__16CMaterialManagerFPCcP13CMeshResourcei	src/files/materials.cpp, src/video/material.cpp
+replaced	224	CMaterialManager::AllocRenderTargetTexture	AllocRenderTargetTexture__16CMaterialManagerFv	src/video/live_picture.cpp
+unneeded	184	CMaterialManager::DeleteShader	DeleteShader__16CMaterialManagerFi	the GameCube has no shaders: the numbers are always -1
+unneeded	184	CMaterialManager::DeleteShadowedShader	DeleteShadowedShader__16CMaterialManagerFi	the GameCube has no shaders: the numbers are always -1
+unneeded	184	CMaterialManager::DeleteCasterShader	DeleteCasterShader__16CMaterialManagerFi	the GameCube has no shaders: the numbers are always -1
+replaced	412	CMaterialManager::AllTexturesLoaded	AllTexturesLoaded__16CMaterialManagerFP13CMaterialList	src/files/materials.cpp, src/video/material.cpp
+replaced	108	CBaseTexture::CBaseTexture	__ct__12CBaseTextureFP13CMeshResource	src/files/materials.cpp, src/video/material.cpp
+replaced	132	CBaseTexture::CBaseTexture	__ct__12CBaseTextureFP8x_bitmap	src/files/materials.cpp, src/video/material.cpp
+replaced	184	CBaseTexture::Bitmap	Bitmap__12CBaseTextureFi	src/files/materials.cpp, src/video/material.cpp
+ported	112	CBaseTexture::CreateTimer	CreateTimer__12CBaseTextureFfi	src/files/film.cpp
+generated	100	CRenderTargetTexture::~CRenderTargetTexture	__dt__20CRenderTargetTextureFv	
+replaced	52	CBaseRenderStage::CBaseRenderStage	__ct__16CBaseRenderStageFv	src/files/materials.cpp, src/video/material.cpp
+generated	192	CBaseRenderStage::~CBaseRenderStage	__dt__16CBaseRenderStageFv	
+replaced	168	CBaseRenderStage::__eq	__eq__16CBaseRenderStageCFRC16CBaseRenderStage	src/files/materials.cpp, src/video/material.cpp
+replaced	128	CBaseMaterial::CBaseMaterial	__ct__13CBaseMaterialFi	src/files/materials.cpp, src/video/material.cpp
+generated	152	CBaseMaterial::~CBaseMaterial	__dt__13CBaseMaterialFv	
+replaced	60	CBaseMaterial::Initialize	Initialize__13CBaseMaterialFv	src/files/materials.cpp, src/video/material.cpp
+replaced	200	CBaseMaterial::__eq	__eq__13CBaseMaterialCFRC13CBaseMaterial	src/files/materials.cpp, src/video/material.cpp
+replaced	216	CBaseMaterial::SetTextureIndex	SetTextureIndex__13CBaseMaterialFiii	src/files/materials.cpp, src/video/material.cpp
+small	12	CBaseMaterial::ComputeSortKey	ComputeSortKey__13CBaseMaterialFv	
+generated	212	CMaterialManager::~CMaterialManager	__dt__16CMaterialManagerFv	
+replaced	84	CMaterialManager::FinishInitialization	FinishInitialization__16CMaterialManagerFv	src/files/materials.cpp, src/video/material.cpp
+replaced	168	CMaterialManager::SetupDefaultMaterial	CMaterialManager::SetupDefaultMaterial	src/files/materials.cpp, src/video/material.cpp
+replaced	36	CMaterialManager::Update	Update__16CMaterialManagerFv	src/files/materials.cpp, src/video/material.cpp
+replaced	44	CMaterialManager::LoadImageFile	LoadImageFile__16CMaterialManagerFPCcPiPi	src/video/picture.cpp
+replaced	272	CMaterialManager::ActivateMaterial	ActivateMaterial__16CMaterialManagerFiifPC10CAnimTimer	src/files/materials.cpp, src/video/material.cpp
+ported	252	CMaterialManager::UpdateMaterial	UpdateMaterial__16CMaterialManagerFiifPC10CAnimTimer	src/files/film.cpp; without blending of two pictures
+replaced	48	CMaterialManager::DeferredPreRender	CMaterialManager::DeferredPreRender	src/files/materials.cpp, src/video/material.cpp
+replaced	108	CMaterialManager::DeferredAllocMatrices	DeferredAllocMatrices__16CMaterialManagerFi	src/files/materials.cpp, src/video/material.cpp
+small	4	CMaterialManager::DeferredRender	DeferredRender__16CMaterialManagerFv	
+replaced	156	CMaterialManager::GetBaseTextureFromMaterial	GetBaseTextureFromMaterial__16CMaterialManagerCFiii	src/files/materials.cpp, src/video/material.cpp
+replaced	120	CMaterialManager::GetBaseTextureStageFromMaterial	GetBaseTextureStageFromMaterial__16CMaterialManagerCFiii	src/files/materials.cpp, src/video/material.cpp
+replaced	72	CMaterialManager::GetBaseRenderStageFromMaterial	GetBaseRenderStageFromMaterial__16CMaterialManagerCFii	src/files/materials.cpp, src/video/material.cpp
+replaced	116	CMaterialManager::CreateNewTexture	CreateNewTexture__16CMaterialManagerFP13CMeshResource	src/files/materials.cpp, src/video/material.cpp
+replaced	164	CMaterialManager::FindTextureSlot	FindTextureSlot__16CMaterialManagerFPCc	src/files/materials.cpp, src/video/material.cpp
+replaced	72	CMaterialManager::FindTextureSlot	FindTextureSlot__16CMaterialManagerFv	src/files/materials.cpp, src/video/material.cpp
+ported	248	CMaterialManager::ActivateTexture	ActivateTexture__16CMaterialManagerFiifPC10CAnimTimeri	src/files/film.cpp; without blending of two pictures
+replaced	148	CMaterialManager::DeleteMaterial	CMaterialManager::DeleteMaterial	src/files/materials.cpp, src/video/material.cpp
+replaced	228	CMaterialManager::DeleteTexture	DeleteTexture__16CMaterialManagerFi	src/files/materials.cpp, src/video/material.cpp
+replaced	40	CMaterialManager::ReferenceTexture	ReferenceTexture__16CMaterialManagerFi	src/files/materials.cpp, src/video/material.cpp
+small	8	CMaterialManager::LoadShader	LoadShader__16CMaterialManagerFUl9mesh_type	
+small	4	CMaterialManager::OverrideShaderOnSkybox	OverrideShaderOnSkybox__16CMaterialManagerFi	
+small	8	CMaterialManager::LoadCasterShader	LoadCasterShader__16CMaterialManagerFUl9mesh_type	
+small	8	CMaterialManager::LoadShadowedShader	LoadShadowedShader__16CMaterialManagerFUl9mesh_type	
+small	8	CMaterialManager::Light	Light__16CMaterialManagerFPC7matrix49mesh_type	
+small	4	CMaterialManager::PreActivate	PreActivate__16CMaterialManagerFv	
+small	4	CMaterialManager::PostActivate	PostActivate__16CMaterialManagerFv	
+small	12	CMaterialManager::GetStaticDistortionWaterSUID	GetStaticDistortionWaterSUID__16CMaterialManagerFv	
+small	4	CMaterialManager::HandleEndOfFrame	HandleEndOfFrame__16CMaterialManagerFv	
+# Materials.cpp
+missing	60	CMaterialChanges::Find	Find__16CMaterialChangesFi	finds the changed look of a material of one actor (event `Mat`)
+replaced	284	CMaterialList::AddMaterial	AddMaterial__13CMaterialListFPCci	src/files/materials.cpp
+replaced	64	CMaterialList::__ct	CMaterialList::__ct	src/files/materials.cpp
+generated	84	CMaterialList::~CMaterialList	__dt__13CMaterialListFv	
+replaced	60	CMaterialList::Reserve	Reserve__13CMaterialListFi	src/files/materials.cpp
+replaced	164	CMaterialList::DeleteAllMaterials	DeleteAllMaterials__13CMaterialListFv	src/files/materials.cpp
+# Mesh.cpp
+ported	876	CMesh::CAnimations::Load	Load__Q25CMesh11CAnimationsFPC20CStreamFileNamesListP5CMesh	src/files/animation.cpp, src/animation/face.cpp
+replaced	244	CMesh::CMesh	__ct__5CMeshFP13CMeshResource	the port loads models and animations itself
+ported	320	CMesh::LoadStreams	LoadStreams__5CMeshFPC20CStreamFileNamesList	src/files/animation.cpp, src/animation/face.cpp
+replaced	220	CMesh::SetBounds	SetBounds__5CMeshFPC7vector3	the port loads models and animations itself
+replaced	40	CMesh::CAnimations::Clear	Clear__Q25CMesh11CAnimationsFv	the port loads models and animations itself
+replaced	88	CMesh::CMesh	__ct__5CMeshFv	the port loads models and animations itself
+generated	264	CMesh::~CMesh	__dt__5CMeshFv	
+replaced	108	CMesh::Initialize	Initialize__5CMeshFv	the port loads models and animations itself
+replaced	116	CMesh::LoadedMeshAnimation	LoadedMeshAnimation__5CMeshFPv	the port loads models and animations itself
+replaced	200	CMesh::LoadedAnAnimation	LoadedAnAnimation__5CMeshF41TResourceHandle<Q24Anim15CSkeletonStream>	the port loads models and animations itself
+replaced	60	CMesh::LoadedMeshMorph	LoadedMeshMorph__5CMeshFPv	the port loads models and animations itself
+replaced	40	CMesh::LoadedAMorph	LoadedAMorph__5CMeshF39TResourceHandle<Q25Morph12CMorphStream>	the port loads models and animations itself
+replaced	172	CMesh::SetOwner	SetOwner__5CMeshFP9CGeometry	the port loads models and animations itself
+small	4	CMesh::Update	Update__5CMeshFfPfPf	
+small	8	CMesh::HasGeometry	HasGeometry__5CMeshCFv	
+replaced	60	CMesh::GetFace	GetFace__5CMeshCFiRQ25CMesh9CMeshFace	the port loads models and animations itself
+small	8	CMesh::GetMaterialCount	GetMaterialCount__5CMeshCFv	
+small	8	CMesh::GetMaterial	GetMaterial__5CMeshCFi	
+small	8	CMesh::GetPartMaterial	GetPartMaterial__5CMeshFi	
+ported	116	CMesh::SetAnimation	CMesh::SetAnimation	src/files/animation.hpp
+generated	4	CMesh::SetAnimation	SetAnimation__5CMeshFRCQ25x_std50vector<9CAnimData,Q25x_std21allocator<9CAnimData>>	
+small	4	CMesh::SetAnimationPair	SetAnimationPair__5CMeshFRC9CAnimDataRC9CAnimData	
+small	4	CMesh::SetAnimationPairDelta	SetAnimationPairDelta__5CMeshFf	
+small	8	CMesh::GetCurrentAnimation	GetCurrentAnimation__5CMeshCFv	
+small	12	CMesh::GetCurrentAnimationTime	GetCurrentAnimationTime__5CMeshCFv	
+small	12	CMesh::GetCurrentAnimationDuration	GetCurrentAnimationDuration__5CMeshCFv	
+small	8	CMesh::GetCurrentAnimationPlayMode	GetCurrentAnimationPlayMode__5CMeshCFv	
+ported	128	CMesh::GetAnimationDuration	GetAnimationDuration__5CMeshCFi	src/files/animation.hpp
+small	28	CMesh::GetCurrentAnimationFile	GetCurrentAnimationFile__5CMeshCFv	
+small	4	CMesh::SetCurrentAnimationTime	SetCurrentAnimationTime__5CMeshFf	
+small	4	CMesh::SetAnimationSpeedScaler	SetAnimationSpeedScaler__5CMeshFf	
+small	4	CMesh::SetHotPoints	SetHotPoints__5CMeshFPC17CHotPointResourcei	
+small	4	CMesh::GetBindMatrix	GetBindMatrix__5CMeshCFiR7matrix4	
+small	4	CMesh::GetHotPoint	GetHotPoint__5CMeshCFiR7matrix4	
+small	4	CMesh::GetCollisionHotPoint	GetCollisionHotPoint__5CMeshCFiR7matrix4	
+small	4	CMesh::GetBoneMatrixAtGivenTime	GetBoneMatrixAtGivenTime__5CMeshCFR7matrix4ifi	
+small	8	CMesh::GetAnimReachedEnd	GetAnimReachedEnd__5CMeshCFv	
+small	8	CMesh::GetAnimLooped	GetAnimLooped__5CMeshCFv	
+small	4	CMesh::LoadMorphStreams	LoadMorphStreams__5CMeshFPC20CStreamFileNamesList	
+small	4	CMesh::LoadMorphExpressionStreams	LoadMorphExpressionStreams__5CMeshFPC20CStreamFileNamesList	
+small	8	CMesh::SetMorphLayerAnimation	SetMorphLayerAnimation__5CMeshFRC20CMorphExpressionData	
+small	8	CMesh::GetMorphSampleRate	GetMorphSampleRate__5CMeshCFi	
+small	24	CMesh::GetAbsoluteRootTranslate	GetAbsoluteRootTranslate__5CMeshCFR7vector3	
+small	24	CMesh::GetRelativeRootTranslate	GetRelativeRootTranslate__5CMeshCFR7vector3	
+unneeded	36	CMesh::GetAbsoluteRootRotate	GetAbsoluteRootRotate__5CMeshCFR10quaternion	nothing in the game calls it
+small	8	CMesh::SetShadowType	CMesh::SetShadowType	
+small	8	CMesh::GetShadowType	CMesh::GetShadowType	
+small	4	CMesh::InitializeBoneOverrideTable	InitializeBoneOverrideTable__5CMeshCFv	
+small	4	CMesh::InitializeBoneOverride	InitializeBoneOverride__5CMeshCFiPFPC7matrix4PC7matrix4RC7vector3iPv_RC7matrix4Pvi	
+small	4	CMesh::DeactivateOverrideBone	DeactivateOverrideBone__5CMeshCFi	
+small	4	CMesh::ActivateOverrideBone	ActivateOverrideBone__5CMeshCFi	
+small	8	CMesh::IsOverrideBoneActive	IsOverrideBoneActive__5CMeshCFi	
+small	4	CMesh::ShowSubspaces	ShowSubspaces__5CMeshFiPCi	
+small	4	CMesh::HideSubspaces	HideSubspaces__5CMeshFiPCi	
+small	8	CMesh::GetNRenderTargetMaterials	GetNRenderTargetMaterials__5CMeshFv	
+small	8	CMesh::GetRenderTargetMaterialN	GetRenderTargetMaterialN__5CMeshFi	
+small	4	CMesh::SetMaterialNToRenderTargetAtN	SetMaterialNToRenderTargetAtN__5CMeshFii	
+small	8	CMesh::ForceMaterial	ForceMaterial__5CMeshFi	
+small	8	CMesh::GetMaterial	GetMaterial__5CMeshFv	
+small	4	CMesh::SetMaterialVisibility	SetMaterialVisibility__5CMeshFif	
+small	8	CMesh::GetLocalMaterialIndexByName	GetLocalMaterialIndexByName__5CMeshCFPCc	
+missing	88	CMesh::SetMaterialPlayAndHoldAtFrame	SetMaterialPlayAndHoldAtFrame__5CMeshFii	event `Mat` with 2: shows one picture of a moving texture and holds it (4 uses of `Mat`)
+replaced	84	CMeshResource::__ct	CMeshResource::__ct	the port loads models and animations itself
+generated	192	CMeshResource::~CMeshResource	__dt__13CMeshResourceFv	
+replaced	112	CMeshResource::LoadedATexture	LoadedATexture__13CMeshResourceFv	the port loads models and animations itself
+replaced	140	CMeshResource::SetReadyCallback	SetReadyCallback__13CMeshResourceFPFUiUiUi_vUiUiUi	the port loads models and animations itself
+# mesh_inlines.cpp
+generated	112	x_std::vector<s,Q25x_std12allocator<s>>::push_back	push_back__Q25x_std32vector<s,Q25x_std12allocator<s>>FRCs	
+generated	40	x_std::vector<s,Q25x_std12allocator<s>>::vector	__ct__Q25x_std32vector<s,Q25x_std12allocator<s>>FRCQ25x_std12allocator<s>	
+replaced	260	TResourceManager<18CGeometryResources>::SetResourceCallback	SetResourceCallback__38TResourceManager<18CGeometryResources>F37TResourceHandle<18CGeometryResources>PFPv_vPv	the port loads files itself
+replaced	100	TResourceManager<18CGeometryResources>::IsLoaded	IsLoaded__38TResourceManager<18CGeometryResources>CFUi	the port loads files itself
+replaced	260	TResourceManager<Q24Anim15CSkeletonStream>::SetResourceCallback	SetResourceCallback__42TResourceManager<Q24Anim15CSkeletonStream>F41TResourceHandle<Q24Anim15CSkeletonStream>PFPv_vPv	the port loads files itself
+replaced	260	TResourceManager<Q25Morph12CMorphStream>::SetResourceCallback	SetResourceCallback__40TResourceManager<Q25Morph12CMorphStream>F39TResourceHandle<Q25Morph12CMorphStream>PFPv_vPv	the port loads files itself
+generated	156	x_std::vector<P10CAnimTimer,Q25x_std24allocator<P10CAnimTimer>>::~vector	__dt__Q25x_std56vector<P10CAnimTimer,Q25x_std24allocator<P10CAnimTimer>>Fv	
+replaced	100	TResourceManager<Q24Anim15CSkeletonStream>::IsLoaded	IsLoaded__42TResourceManager<Q24Anim15CSkeletonStream>CFUi	the port loads files itself
+replaced	60	TResourceManager<Q25Morph12CMorphStream>::FindResource	FindResource__40TResourceManager<Q25Morph12CMorphStream>CFPCc	the port loads files itself
+generated	40	x_std::vector<P10CAnimTimer,Q25x_std24allocator<P10CAnimTimer>>::vector	__ct__Q25x_std56vector<P10CAnimTimer,Q25x_std24allocator<P10CAnimTimer>>FRCQ25x_std24allocator<P10CAnimTimer>	
+generated	56	x_std::vector<41TResourceHandle<Q24Anim15CSkeletonStream>,Q25x_std54allocator<41TResourceHandle<Q24Anim15CSkeletonStream>>>::clear	clear__Q25x_std116vector<41TResourceHandle<Q24Anim15CSkeletonStream>,Q25x_std54allocator<41TResourceHandle<Q24Anim15CSkeletonStream>>>Fv	
+generated	16	x_std::vector<P10CAnimTimer,Q25x_std24allocator<P10CAnimTimer>>::pop_back	pop_back__Q25x_std56vector<P10CAnimTimer,Q25x_std24allocator<P10CAnimTimer>>Fv	
+# mesh_vector_inlines.cpp
+generated	292	x_std::vector<s,Q25x_std12allocator<s>>::reserve	reserve__Q25x_std32vector<s,Q25x_std12allocator<s>>FUi	
+generated	156	x_std::vector<s,Q25x_std12allocator<s>>::~vector	__dt__Q25x_std32vector<s,Q25x_std12allocator<s>>Fv	
+# MeshLoader.cpp
+replaced	556	CMeshLoader::LoadResource	LoadResource__11CMeshLoaderFP3IffiScPUi	src/files/model.cpp, src/files/character.cpp
+missing	48	CMeshLoader::CreateWater	CreateWater__11CMeshLoaderFv	surface of water in waves (actor `Water`); not in the port; not known if a level uses it
+replaced	64	CMeshLoader::Unload	Unload__11CMeshLoaderFP5CMesh	src/files/model.cpp, src/files/character.cpp
+replaced	136	CMeshLoader::CreateFromResource	CreateFromResource__11CMeshLoaderFP13CMeshResource	src/files/model.cpp, src/files/character.cpp
+replaced	540	LoadViewMatrix	LoadViewMatrix__FRC7matrix4i	src/files/model.cpp, src/files/character.cpp
+# MotionBlurFullscreenEffect.cpp
+ported	92	CMotionBlurFullscreenEffect::CMotionBlurFullscreenEffect	__ct__27CMotionBlurFullscreenEffectFv	DrawTraces in src/video/picture_effects.cpp
+generated	48	CMotionBlurFullscreenEffect::~CMotionBlurFullscreenEffect	__dt__27CMotionBlurFullscreenEffectFv	
+ported	80	CMotionBlurFullscreenEffect::Set	Set__27CMotionBlurFullscreenEffectFQ315CPostProcessing7CEffect11EffectState	DrawTraces in src/video/picture_effects.cpp
+small	32	CMotionBlurFullscreenEffect::PreRender	PreRender__27CMotionBlurFullscreenEffectFv	
+ported	40	CMotionBlurFullscreenEffect::PostRender	PostRender__27CMotionBlurFullscreenEffectFv	DrawTraces in src/video/picture_effects.cpp
+small	4	CMotionBlurFullscreenEffect::Display	Display__27CMotionBlurFullscreenEffectFv	
+small	4	CMotionBlurFullscreenEffect::Clear	Clear__27CMotionBlurFullscreenEffectFv	
+# MotionBlurFullscreenEffectPS2.cpp
+ported	1524	CMotionBlurFullscreenEffectPS2::Display	Display__30CMotionBlurFullscreenEffectPS2Fv	DrawTraces in src/video/picture_effects.cpp
+ported	452	CMotionBlurFullscreenEffectPS2::Display	Display__30CMotionBlurFullscreenEffectPS2Fffffffff	DrawTraces in src/video/picture_effects.cpp
+ported	40	CMotionBlurFullscreenEffect::Alloc	Alloc__27CMotionBlurFullscreenEffectFv	DrawTraces in src/video/picture_effects.cpp
+ported	120	CMotionBlurFullscreenEffectPS2::CMotionBlurFullscreenEffectPS2	__ct__30CMotionBlurFullscreenEffectPS2Fv	DrawTraces in src/video/picture_effects.cpp
+generated	136	CMotionBlurFullscreenEffectPS2::~CMotionBlurFullscreenEffectPS2	__dt__30CMotionBlurFullscreenEffectPS2Fv	
+ported	80	CMotionBlurFullscreenEffectPS2::Set	Set__30CMotionBlurFullscreenEffectPS2FQ315CPostProcessing7CEffect11EffectState	DrawTraces in src/video/picture_effects.cpp
+ported	60	CMotionBlurFullscreenEffectPS2::PreRender	PreRender__30CMotionBlurFullscreenEffectPS2Fv	DrawTraces in src/video/picture_effects.cpp
+ported	40	CMotionBlurFullscreenEffectPS2::PostRender	PostRender__30CMotionBlurFullscreenEffectPS2Fv	DrawTraces in src/video/picture_effects.cpp
+small	4	CMotionBlurFullscreenEffectPS2::Clear	Clear__30CMotionBlurFullscreenEffectPS2Fv	
+# Portal.cpp
+generated	392	CPortal::~CPortal	__dt__7CPortalFv	
+partly	260	CPortal::FindTargetActor	FindTargetActor__7CPortalCFv	src/game/portals.cpp; rifts to another place in the same level do nothing
+partly	388	CPortal::ActorIsCloseToCrossing	ActorIsCloseToCrossing__7CPortalCFRC6CActor	a part of Vexx already behind the surface is hidden while he crosses; original draws him in both levels
+partly	1656	CPortal::UpdateAutomaticPortal	UpdateAutomaticPortal__7CPortalFf	no height limits, no wider distance for closing (x1.1), no causes for opened and closed, no rifts inside a level
+ported	548	CPortal::DoAutomaticManagementAfterActorMovedThroughPortal	DoAutomaticManagementAfterActorMovedThroughPortal__7CPortalFP6CActor	GoThroughRift in src/main.cpp; for Vexx and the camera
+partly	236	CPortal::Initialize	Initialize__7CPortalFv	src/game/portals.cpp; no height limits
+partly	236	CPortal::Setup	Setup__7CPortalFv	src/game/portals.cpp; no height limits
+replaced	384	CPortal::PrePreRender	PrePreRender__7CPortalFR7CCameraUc	src/video/rift.cpp, src/main.cpp
+replaced	384	CPortal::PreRender	PreRender__7CPortalFR7CCameraUc	src/video/rift.cpp, src/main.cpp
+partly	264	CPortal::Render	Render__7CPortalFR7CCameraUc	src/video/rift.cpp; missing: mirrors, rifts inside a level, particles and shadows of the other level
+missing	296	BuildMirrorMatrix	BuildMirrorMatrix__FR7matrix4RC7vector3RC7vector3	mirrors (`Mirror`); not known if a level uses one
+ported	328	CPortal::ShouldRenderFrom	ShouldRenderFrom__7CPortalCFRC7CCamera	src/game/portals.cpp
+partly	7188	CPortal::Render	Render__7CPortalFR7CCamera	src/video/rift.cpp; missing: mirrors, rifts inside a level, particles and shadows of the other level
+ported	2720	CPortal::BuildThroughMatrices	BuildThroughMatrices__7CPortalFv	src/game/portals.cpp
+ported	372	CPortal::InFrontOfPortal	InFrontOfPortal__7CPortalFRC7vector3f	src/game/portals.cpp
+partly	296	CPortal::AddActorToMonitor	AddActorToMonitor__7CPortalFP6CActorf	src/game/portals.cpp; only Vexx and the camera, not other objects
+partly	268	CPortal::UpdateNearbyActors	UpdateNearbyActors__7CPortalFf	src/game/portals.cpp; only Vexx and the camera, not other objects
+ported	1140	CPortal::MoveActorThroughPortal	MoveActorThroughPortal__7CPortalFP6CActor	GoThroughRift in src/main.cpp; for Vexx and the camera
+missing	296	CPortal::TriggerCausesDueToActorCrossing	TriggerCausesDueToActorCrossing__7CPortalFP6CActor	cause `Level.` for going through a portal (bits 8, 16, 32)
+ported	1316	CPortalManagerHelper::Render	Render__20CPortalManagerHelperFR7CCamera	the nearest rift only: src/video/rift.cpp, src/main.cpp
+replaced	400	CPortalManagerHelper::RadixSort	RadixSort__20CPortalManagerHelperFRQ25x_std54vector<10SortObject,Q25x_std23allocator<10SortObject>>	the port only looks for the nearest rift
+small	12	CPortal::dynamic_cast_info	dynamic_cast_info__7CPortalCFv	
+partly	160	CPortal::CPortal	__ct__7CPortalFPCcPCcPCcP14CPortalManager	src/game/portals.cpp; no height limits
+ported	128	CPortal::Update	Update__7CPortalFf	src/game/portals.cpp
+small	12	CPortal::SetAutomaticPortalsEnabled	SetAutomaticPortalsEnabled__7CPortalFi	
+ported	68	CPortal::TurnOff	TurnOff__7CPortalFv	src/game/portals.cpp
+partly	156	CPortal::HandleFingeredActor	HandleFingeredActor__7CPortalFP6CActor	src/game/portals.cpp; only Vexx and the camera, not other objects
+small	4	CPortal::PrePreProcess	PrePreProcess__7CPortalFP7matrix4Uc	
+small	4	CPortal::PreProcess	PreProcess__7CPortalFP7matrix4Uc	
+small	4	CPortal::PreProcessEnd	PreProcessEnd__7CPortalFR7CCameraUc	
+small	4	CPortal::PostProcess	PostProcess__7CPortalFUc	
+small	4	CPortal::PostPostProcess	PostPostProcess__7CPortalFUc	
+replaced	172	CPortal::PreRenderEnd	PreRenderEnd__7CPortalFR7CCameraUc	src/video/rift.cpp, src/main.cpp
+replaced	176	CPortal::PostRender	PostRender__7CPortalFR7CCameraUc	src/video/rift.cpp, src/main.cpp
+partly	176	CPortal::PostPostRender	PostPostRender__7CPortalFR7CCameraUc	a part of Vexx already behind the surface is hidden while he crosses; original draws him in both levels
+ported	160	CPortal::WillRender	WillRender__7CPortalFv	src/game/portals.cpp
+small	8	CPortal::IsSnapshot	IsSnapshot__7CPortalCFv	
+small	4	CPortal::RigForCrossPortalActors	RigForCrossPortalActors__7CPortalFv	
+small	4	CPortal::UnRigForCrossPortalActors	UnRigForCrossPortalActors__7CPortalFv	
+partly	168	CPortal::ParseProperty	CPortal::ParseProperty	src/files/level.cpp; Mirror, Status and picture size are not read
+ported	208	CPortal::CalculateRotationThroughPortal	CalculateRotationThroughPortal__7CPortalFv	src/game/portals.cpp
+partly	36	CPortal::RemoveActorToMonitor	RemoveActorToMonitor__7CPortalFP6CActor	src/game/portals.cpp; only Vexx and the camera, not other objects
+small	4	CPortal::ReceiveActor	ReceiveActor__7CPortalFP6CActorRC7CPortal	
+ported	96	CPortal::InterLevelPortal	InterLevelPortal__7CPortalCFv	src/game/portals.cpp
+replaced	112	CPortalManager::CPortalManager	__ct__14CPortalManagerFP6CLevel	src/video/rift.cpp, src/main.cpp
+generated	120	CPortalManager::~CPortalManager	__dt__14CPortalManagerFv	
+small	4	CPortalManager::Initialize	Initialize__14CPortalManagerFv	
+replaced	52	CPortalManager::Add	Add__14CPortalManagerFP7CPortal	src/video/rift.cpp, src/main.cpp
+replaced	200	CPortalManager::PreRender	PreRender__14CPortalManagerFR7CCamera	src/video/rift.cpp, src/main.cpp
+small	4	CPortalManager::PostPreRender	PostPreRender__14CPortalManagerFR7CCamera	
+replaced	68	CPortalManager::PreRenderEnd	PreRenderEnd__14CPortalManagerFR7CCamera	src/video/rift.cpp, src/main.cpp
+replaced	104	CPortalManager::Render	Render__14CPortalManagerFR7CCamera	src/video/rift.cpp, src/main.cpp
+small	4	CPortalManager::PostRender	PostRender__14CPortalManagerFR7CCamera	
+partly	104	CPortalManager::PostPostRender	PostPostRender__14CPortalManagerFR7CCamera	a part of Vexx already behind the surface is hidden while he crosses; original draws him in both levels
+small	12	CPortalManager::GetWorldDepth	GetWorldDepth__14CPortalManagerFv	
+small	20	CPortalManager::IncrementWorldDepth	IncrementWorldDepth__14CPortalManagerFv	
+small	20	CPortalManager::DecrementWorldDepth	DecrementWorldDepth__14CPortalManagerFv	
+replaced	72	CPortalManager::CreatePortalActor	CreatePortalActor__14CPortalManagerFPCcPCcPCc	src/video/rift.cpp, src/main.cpp
+partly	116	CPortalManager::AddCrossPortalActor	AddCrossPortalActor__14CPortalManagerFP6CActor	a part of Vexx already behind the surface is hidden while he crosses; original draws him in both levels
+partly	92	CPortalManager::RemoveCrossPortalActor	RemoveCrossPortalActor__14CPortalManagerFP6CActor	a part of Vexx already behind the surface is hidden while he crosses; original draws him in both levels
+partly	84	CPortalManager::ClearCrossPortalActors	ClearCrossPortalActors__14CPortalManagerFv	a part of Vexx already behind the surface is hidden while he crosses; original draws him in both levels
+partly	184	CPortalManager::RenderCrossPortalActors	RenderCrossPortalActors__14CPortalManagerFv	a part of Vexx already behind the surface is hidden while he crosses; original draws him in both levels
+replaced	92	CPortalManagerHelper::CPortalManagerHelper	__ct__20CPortalManagerHelperFP14CPortalManagerP6CLevel	src/video/rift.cpp, src/main.cpp
+generated	184	CPortalManagerHelper::~CPortalManagerHelper	__dt__20CPortalManagerHelperFv	
+replaced	108	CPortalManagerHelper::Add	Add__20CPortalManagerHelperFP7CPortal	src/video/rift.cpp, src/main.cpp
+replaced	100	CPortalManagerHelper::Remove	Remove__20CPortalManagerHelperFP7CPortal	src/video/rift.cpp, src/main.cpp
+small	8	CPortalManagerHelper::PreRender	PreRender__20CPortalManagerHelperFR7CCamera	
+small	8	CPortalManagerHelper::PreRenderEnd	PreRenderEnd__20CPortalManagerHelperFR7CCamera	
+small	8	CPortalManagerHelper::PostPostRender	PostPostRender__20CPortalManagerHelperFR7CCamera	
+replaced	196	CPortalManagerHelper::CreatePortalActor	CreatePortalActor__20CPortalManagerHelperFPCcPCcPCc	src/video/rift.cpp, src/main.cpp
+small	20	CPortal::CAutomaticPortalState::CAutomaticPortalState	__ct__Q27CPortal21CAutomaticPortalStateFv	
+# portal_inlines.cpp
+generated	104	x_std::vector<17safe_ptr<6CActor>,Q25x_std30allocator<17safe_ptr<6CActor>>>::clear	clear__Q25x_std68vector<17safe_ptr<6CActor>,Q25x_std30allocator<17safe_ptr<6CActor>>>Fv	
+replaced	216	CActorInfoList<6CActor,Q27CPortal16CNearbyActorInfo>::Reduce	Reduce__52CActorInfoList<6CActor,Q27CPortal16CNearbyActorInfo>Fv	
+replaced	404	CActorInfoList<6CActor,Q27CPortal16CNearbyActorInfo>::Add	Add__52CActorInfoList<6CActor,Q27CPortal16CNearbyActorInfo>FP6CActor	
+replaced	236	CActorInfoList<6CActor,Q27CPortal16CNearbyActorInfo>::Erase	Erase__52CActorInfoList<6CActor,Q27CPortal16CNearbyActorInfo>FPC6CActor	
+generated	156	x_std::vector<P7CPortal,Q25x_std20allocator<P7CPortal>>::~vector	__dt__Q25x_std48vector<P7CPortal,Q25x_std20allocator<P7CPortal>>Fv	
+generated	292	x_std::vector<P7CPortal,Q25x_std20allocator<P7CPortal>>::reserve	reserve__Q25x_std48vector<P7CPortal,Q25x_std20allocator<P7CPortal>>FUi	
+generated	156	x_std::vector<10SortObject,Q25x_std23allocator<10SortObject>>::~vector	__dt__Q25x_std54vector<10SortObject,Q25x_std23allocator<10SortObject>>Fv	
+generated	300	x_std::vector<10SortObject,Q25x_std23allocator<10SortObject>>::reserve	reserve__Q25x_std54vector<10SortObject,Q25x_std23allocator<10SortObject>>FUi	
+generated	208	x_std::vector<10SortObject,Q25x_std23allocator<10SortObject>>::assign	assign__Q25x_std54vector<10SortObject,Q25x_std23allocator<10SortObject>>FUiRC10SortObject	
+generated	108	x_std::vector<17safe_ptr<6CActor>,Q25x_std30allocator<17safe_ptr<6CActor>>>::~vector	__dt__Q25x_std68vector<17safe_ptr<6CActor>,Q25x_std30allocator<17safe_ptr<6CActor>>>Fv	
+generated	200	x_std::list<Q25x_std54pair<17safe_ptr<6CActor>,Q27CPortal16CNearbyActorInfo>,Q25x_std75allocator<Q25x_std54pair<17safe_ptr<6CActor>,Q27CPortal16CNearbyActorInfo>>>::~list	__dt__Q25x_std156list<Q25x_std54pair<17safe_ptr<6CActor>,Q27CPortal16CNearbyActorInfo>,Q25x_std75allocator<Q25x_std54pair<17safe_ptr<6CActor>,Q27CPortal16CNearbyActorInfo>>>Fv	
+generated	44	x_std::vector<17safe_ptr<6CActor>,Q25x_std30allocator<17safe_ptr<6CActor>>>::pop_back	pop_back__Q25x_std68vector<17safe_ptr<6CActor>,Q25x_std30allocator<17safe_ptr<6CActor>>>Fv	
+generated	16	x_std::list<Q25x_std54pair<17safe_ptr<6CActor>,Q27CPortal16CNearbyActorInfo>,Q25x_std75allocator<Q25x_std54pair<17safe_ptr<6CActor>,Q27CPortal16CNearbyActorInfo>>>::begin	begin__Q25x_std156list<Q25x_std54pair<17safe_ptr<6CActor>,Q27CPortal16CNearbyActorInfo>,Q25x_std75allocator<Q25x_std54pair<17safe_ptr<6CActor>,Q27CPortal16CNearbyActorInfo>>>Fv	
+generated	12	x_std::list<Q25x_std54pair<17safe_ptr<6CActor>,Q27CPortal16CNearbyActorInfo>,Q25x_std75allocator<Q25x_std54pair<17safe_ptr<6CActor>,Q27CPortal16CNearbyActorInfo>>>::end	end__Q25x_std156list<Q25x_std54pair<17safe_ptr<6CActor>,Q27CPortal16CNearbyActorInfo>,Q25x_std75allocator<Q25x_std54pair<17safe_ptr<6CActor>,Q27CPortal16CNearbyActorInfo>>>Fv	
+generated	172	x_std::list<Q25x_std54pair<17safe_ptr<6CActor>,Q27CPortal16CNearbyActorInfo>,Q25x_std75allocator<Q25x_std54pair<17safe_ptr<6CActor>,Q27CPortal16CNearbyActorInfo>>>::erase	erase__Q25x_std156list<Q25x_std54pair<17safe_ptr<6CActor>,Q27CPortal16CNearbyActorInfo>,Q25x_std75allocator<Q25x_std54pair<17safe_ptr<6CActor>,Q27CPortal16CNearbyActorInfo>>>FQ35x_std156list<Q25x_std54pair<17safe_ptr<6CActor>,Q27CPortal16CNearbyActorInfo>,Q25x_std75allocator<Q25x_std54pair<17safe_ptr<6CActor>,Q27CPortal16CNearbyActorInfo>>>8iterator	
+generated	12	CActorInfoList<6CActor,Q27CPortal16CNearbyActorInfo>::Actor	Actor__52CActorInfoList<6CActor,Q27CPortal16CNearbyActorInfo>FRCQ35x_std156list<Q25x_std54pair<17safe_ptr<6CActor>,Q27CPortal16CNearbyActorInfo>,Q25x_std75allocator<Q25x_std54pair<17safe_ptr<6CActor>,Q27CPortal16CNearbyActorInfo>>>8iterator	
+generated	12	CActorInfoListFRCQ35x_std156list<Q25x_std54pair<17sa::Info	Info__52CActorInfoListFRCQ35x_std156list<Q25x_std54pair<17safe_ptr,Q27CPortal16CNearbyActorInfo>,Q25x_std75allocator<Q25x_std54pair<17safe_ptr,Q27CPortal16CNearbyActorInfo>>>8iterator	
+generated	56	x_std::vector<10SortObject,Q25x_std23allocator<10SortObject>>::clear	clear__Q25x_std54vector<10SortObject,Q25x_std23allocator<10SortObject>>Fv	
+generated	40	x_std::vector<10SortObject,Q25x_std23allocator<10SortObject>>::vector	__ct__Q25x_std54vector<10SortObject,Q25x_std23allocator<10SortObject>>FRCQ25x_std23allocator<10SortObject>	
+generated	120	x_std::vector<10SortObject,Q25x_std23allocator<10SortObject>>::push_back	push_back__Q25x_std54vector<10SortObject,Q25x_std23allocator<10SortObject>>FRC10SortObject	
+generated	72	x_std::vector<10SortObject,Q25x_std23allocator<10SortObject>>::vector	__ct__Q25x_std54vector<10SortObject,Q25x_std23allocator<10SortObject>>FUiRC10SortObjectRCQ25x_std23allocator<10SortObject>	
+generated	40	x_std::vector<17safe_ptr<6CActor>,Q25x_std30allocator<17safe_ptr<6CActor>>>::vector	__ct__Q25x_std68vector<17safe_ptr<6CActor>,Q25x_std30allocator<17safe_ptr<6CActor>>>FRCQ25x_std30allocator<17safe_ptr<6CActor>>	
+generated	56	x_std::list<Q25x_std54pair<17safe_ptr<6CActor>,Q27CPortal16CNearbyActorInfo>,Q25x_std75allocator<Q25x_std54pair<17safe_ptr<6CActor>,Q27CPortal16CNearbyActorInfo>>>::list	__ct__Q25x_std156list<Q25x_std54pair<17safe_ptr<6CActor>,Q27CPortal16CNearbyActorInfo>,Q25x_std75allocator<Q25x_std54pair<17safe_ptr<6CActor>,Q27CPortal16CNearbyActorInfo>>>FRCQ25x_std75allocator<Q25x_std54pair<17safe_ptr<6CActor>,Q27CPortal16CNearbyActorInfo>>	
+generated	180	x_std::list<Q25x_std54pair<17safe_ptr<6CActor>,Q27CPortal16CNearbyActorInfo>,Q25x_std75allocator<Q25x_std54pair<17safe_ptr<6CActor>,Q27CPortal16CNearbyActorInfo>>>::clear	clear__Q25x_std156list<Q25x_std54pair<17safe_ptr<6CActor>,Q27CPortal16CNearbyActorInfo>,Q25x_std75allocator<Q25x_std54pair<17safe_ptr<6CActor>,Q27CPortal16CNearbyActorInfo>>>Fv	
+generated	40	x_std::vector<P7CPortal,Q25x_std20allocator<P7CPortal>>::vector	__ct__Q25x_std48vector<P7CPortal,Q25x_std20allocator<P7CPortal>>FRCQ25x_std20allocator<P7CPortal>	
+generated	52	x_std::find<PP7CPortal,P7CPortal>	find<PP7CPortal,P7CPortal>__5x_stdFPP7CPortalPP7CPortalRCP7CPortal	
+generated	112	x_std::vector<P7CPortal,Q25x_std20allocator<P7CPortal>>::push_back	push_back__Q25x_std48vector<P7CPortal,Q25x_std20allocator<P7CPortal>>FRCP7CPortal	
+generated	148	x_std::vector<P7CPortal,Q25x_std20allocator<P7CPortal>>::erase	erase__Q25x_std48vector<P7CPortal,Q25x_std20allocator<P7CPortal>>FPP7CPortal	
+# portal_renderer.cpp
+ported	348	CPS2Portal::PostProcess	PostProcess__10CPS2PortalFUc	src/video/rift.cpp
+ported	1596	CPS2PortalManagerHelper::PreRender	PreRender__23CPS2PortalManagerHelperFR7CCamera	src/video/rift.cpp
+generated	48	CPS2Portal::~CPS2Portal	__dt__10CPS2PortalFv	
+ported	124	CPS2Portal::PreProcess	PreProcess__10CPS2PortalFP7matrix4Uc	src/video/rift.cpp
+small	4	CPS2Portal::RigForCrossPortalActors	RigForCrossPortalActors__10CPS2PortalFv	
+small	4	CPS2Portal::UnRigForCrossPortalActors	UnRigForCrossPortalActors__10CPS2PortalFv	
+small	4	CPS2Portal::PreProcessEnd	PreProcessEnd__10CPS2PortalFR7CCameraUc	
+small	4	CPS2Portal::PostPostProcess	PostPostProcess__10CPS2PortalFUc	
+replaced	76	CPS2PortalManagerHelper::CPS2PortalManagerHelper	__ct__23CPS2PortalManagerHelperFP14CPortalManagerP6CLevel	src/video/rift.cpp
+generated	80	CPS2PortalManagerHelper::~CPS2PortalManagerHelper	__dt__23CPS2PortalManagerHelperFv	
+replaced	100	CPS2PortalManagerHelper::PreRenderEnd	PreRenderEnd__23CPS2PortalManagerHelperFR7CCamera	src/video/rift.cpp
+small	8	CPS2PortalManagerHelper::Render	Render__23CPS2PortalManagerHelperFR7CCamera	
+partly	164	CPS2PortalManagerHelper::PostPostRender	PostPostRender__23CPS2PortalManagerHelperFR7CCamera	a part of Vexx already behind the surface is hidden while he crosses; original draws him in both levels
+replaced	112	CPS2PortalManagerHelper::CreatePortalActor	CreatePortalActor__23CPS2PortalManagerHelperFPCcPCcPCc	src/video/rift.cpp
+# PostEffectLinkEvents.cpp
+ported	228	CRadialBlurPostEffectLinkEvent::Start	Start__30CRadialBlurPostEffectLinkEventCFR6CLevel	src/game/picture_effects.hpp
+unneeded	228	CPrismEdgedBlurPostEffectLinkEvent::Start	Start__34CPrismEdgedBlurPostEffectLinkEventCFR6CLevel	event PostPEB is read but does nothing: blur of 16 smaller pictures; links.md lists no use
+ported	304	CWaterWarpPostEffectLinkEvent::Start	Start__29CWaterWarpPostEffectLinkEventCFR6CLevel	src/game/water_warp.cpp
+ported	360	CSuckHolePostEffectLinkEvent::Start	Start__28CSuckHolePostEffectLinkEventCFR6CLevel	src/game/picture_effects.hpp; draws nothing, as in the original
+ported	40	CRadialBlurPostEffectLinkEvent::Make	Make__30CRadialBlurPostEffectLinkEventFv	src/game/picture_effects.hpp
+unneeded	40	CPrismEdgedBlurPostEffectLinkEvent::Make	Make__34CPrismEdgedBlurPostEffectLinkEventFv	event PostPEB is read but does nothing: blur of 16 smaller pictures; links.md lists no use
+ported	40	CMotionBlurPostEffectLinkEvent::Make	Make__30CMotionBlurPostEffectLinkEventFv	src/game/picture_effects.hpp
+unneeded	40	CGaussianFilterPostEffectLinkEvent::Make	Make__34CGaussianFilterPostEffectLinkEventFv	event PostGF: Start is empty in the original too
+ported	40	CWaterWarpPostEffectLinkEvent::Make	Make__29CWaterWarpPostEffectLinkEventFv	src/game/water_warp.cpp
+ported	40	CSuckHolePostEffectLinkEvent::Make	Make__28CSuckHolePostEffectLinkEventFv	src/game/picture_effects.hpp; draws nothing, as in the original
+ported	56	CFullScreenPostEffectLinkEvent::Apply	Apply__30CFullScreenPostEffectLinkEventCFP6CActorP6CActorP6CActor	src/game/picture_effects.hpp
+ported	76	CFullScreenPostEffectLinkEvent::Apply	Apply__30CFullScreenPostEffectLinkEventCFP9CParticle	src/game/picture_effects.hpp
+ported	92	CFullScreenPostEffectLinkEvent::ParseProperty	ParseProperty__30CFullScreenPostEffectLinkEventFR15CTextFileParser	src/game/picture_effects.hpp
+ported	152	CFullScreenPostEffectLinkEvent::Apply	Apply__30CFullScreenPostEffectLinkEventCFR6CLevel	src/game/picture_effects.hpp
+ported	136	CFullScreenPostEffectLinkEvent::Stop	Stop__30CFullScreenPostEffectLinkEventCFR6CLevel	src/game/picture_effects.hpp
+unneeded	120	CFullScreenPostEffectLinkEvent::Pause	Pause__30CFullScreenPostEffectLinkEventCFR6CLevel	pause looks in the wrong list, finds nothing: no effect in the original
+unneeded	120	CFullScreenPostEffectLinkEvent::Unpause	Unpause__30CFullScreenPostEffectLinkEventCFR6CLevel	pause looks in the wrong list, finds nothing: no effect in the original
+small	12	CRadialBlurPostEffectLinkEvent::EffectClassName	EffectClassName__30CRadialBlurPostEffectLinkEventCFv	
+ported	100	CRadialBlurPostEffectLinkEvent::CRadialBlurPostEffectLinkEvent	__ct__30CRadialBlurPostEffectLinkEventFv	src/game/picture_effects.hpp
+ported	152	CRadialBlurPostEffectLinkEvent::Apply	Apply__30CRadialBlurPostEffectLinkEventCFR6CLevel	src/game/picture_effects.hpp
+ported	216	CRadialBlurPostEffectLinkEvent::ParseProperty	ParseProperty__30CRadialBlurPostEffectLinkEventFR15CTextFileParser	src/game/picture_effects.hpp
+small	12	CPrismEdgedBlurPostEffectLinkEvent::EffectClassName	EffectClassName__34CPrismEdgedBlurPostEffectLinkEventCFv	
+unneeded	100	CPrismEdgedBlurPostEffectLinkEvent::CPrismEdgedBlurPostEffectLinkEvent	__ct__34CPrismEdgedBlurPostEffectLinkEventFv	event PostPEB is read but does nothing: blur of 16 smaller pictures; links.md lists no use
+unneeded	152	CPrismEdgedBlurPostEffectLinkEvent::Apply	Apply__34CPrismEdgedBlurPostEffectLinkEventCFR6CLevel	event PostPEB is read but does nothing: blur of 16 smaller pictures; links.md lists no use
+unneeded	216	CPrismEdgedBlurPostEffectLinkEvent::ParseProperty	ParseProperty__34CPrismEdgedBlurPostEffectLinkEventFR15CTextFileParser	event PostPEB is read but does nothing: blur of 16 smaller pictures; links.md lists no use
+small	12	CMotionBlurPostEffectLinkEvent::EffectClassName	EffectClassName__30CMotionBlurPostEffectLinkEventCFv	
+ported	88	CMotionBlurPostEffectLinkEvent::CMotionBlurPostEffectLinkEvent	__ct__30CMotionBlurPostEffectLinkEventFv	src/game/picture_effects.hpp
+ported	192	CMotionBlurPostEffectLinkEvent::Start	Start__30CMotionBlurPostEffectLinkEventCFR6CLevel	src/game/picture_effects.hpp
+ported	152	CMotionBlurPostEffectLinkEvent::Apply	Apply__30CMotionBlurPostEffectLinkEventCFR6CLevel	src/game/picture_effects.hpp
+ported	120	CMotionBlurPostEffectLinkEvent::ParseProperty	ParseProperty__30CMotionBlurPostEffectLinkEventFR15CTextFileParser	src/game/picture_effects.hpp
+small	12	CGaussianFilterPostEffectLinkEvent::EffectClassName	EffectClassName__34CGaussianFilterPostEffectLinkEventCFv	
+unneeded	100	CGaussianFilterPostEffectLinkEvent::CGaussianFilterPostEffectLinkEvent	__ct__34CGaussianFilterPostEffectLinkEventFv	event PostGF: Start is empty in the original too
+small	4	CGaussianFilterPostEffectLinkEvent::Start	Start__34CGaussianFilterPostEffectLinkEventCFR6CLevel	
+unneeded	152	CGaussianFilterPostEffectLinkEvent::Apply	Apply__34CGaussianFilterPostEffectLinkEventCFR6CLevel	event PostGF: Start is empty in the original too
+unneeded	120	CGaussianFilterPostEffectLinkEvent::ParseProperty	ParseProperty__34CGaussianFilterPostEffectLinkEventFR15CTextFileParser	event PostGF: Start is empty in the original too
+small	12	CWaterWarpPostEffectLinkEvent::EffectClassName	EffectClassName__29CWaterWarpPostEffectLinkEventCFv	
+ported	116	CWaterWarpPostEffectLinkEvent::CWaterWarpPostEffectLinkEvent	__ct__29CWaterWarpPostEffectLinkEventFv	src/game/water_warp.cpp
+ported	152	CWaterWarpPostEffectLinkEvent::Apply	Apply__29CWaterWarpPostEffectLinkEventCFR6CLevel	src/game/water_warp.cpp
+ported	216	CWaterWarpPostEffectLinkEvent::ParseProperty	ParseProperty__29CWaterWarpPostEffectLinkEventFR15CTextFileParser	src/game/water_warp.cpp
+small	12	CSuckHolePostEffectLinkEvent::EffectClassName	EffectClassName__28CSuckHolePostEffectLinkEventCFv	
+ported	112	CSuckHolePostEffectLinkEvent::CSuckHolePostEffectLinkEvent	__ct__28CSuckHolePostEffectLinkEventFv	src/game/picture_effects.hpp; draws nothing, as in the original
+ported	152	CSuckHolePostEffectLinkEvent::Apply	Apply__28CSuckHolePostEffectLinkEventCFR6CLevel	src/game/picture_effects.hpp; draws nothing, as in the original
+ported	120	CSuckHolePostEffectLinkEvent::ParseProperty	ParseProperty__28CSuckHolePostEffectLinkEventFR15CTextFileParser	src/game/picture_effects.hpp; draws nothing, as in the original
+# PostEffects.cpp
+ported	284	CPostEffects::AddEffect	AddEffect__12CPostEffectsFPQ215CPostProcessing17CFullscreenEffect	src/game/picture_effects.hpp
+replaced	52	CPostEffects::CPostEffects	__ct__12CPostEffectsFv	src/game/picture_effects.hpp
+generated	76	CPostEffects::~CPostEffects	__dt__12CPostEffectsFv	
+replaced	140	CPostEffects::DeleteAllEffects	CPostEffects::DeleteAllEffects	src/game/picture_effects.hpp
+ported	192	CPostEffects::DeleteAllEffectsExcept	DeleteAllEffectsExcept__12CPostEffectsFPQ215CPostProcessing17CFullscreenEffect	src/game/picture_effects.hpp
+replaced	84	CPostEffects::HasEffect	HasEffect__12CPostEffectsCFPQ215CPostProcessing17CFullscreenEffect	src/game/picture_effects.hpp
+replaced	104	CPostEffects::RemoveEffect	RemoveEffect__12CPostEffectsFPQ215CPostProcessing17CFullscreenEffect	src/game/picture_effects.hpp
+ported	168	CPostEffects::DeleteEffect	DeleteEffect__12CPostEffectsFPQ215CPostProcessing17CFullscreenEffect	src/game/picture_effects.hpp
+replaced	96	CPostEffects::TurnOnAllEffects	TurnOnAllEffects__12CPostEffectsFv	src/game/picture_effects.hpp
+replaced	96	CPostEffects::TurnOffAllEffects	TurnOffAllEffects__12CPostEffectsFv	src/game/picture_effects.hpp
+# PostProcessing.cpp
+replaced	256	CPostProcessing::CFullscreenEffect::CFullscreenEffect	__ct__Q215CPostProcessing17CFullscreenEffectFPCc	src/video/picture_effects.cpp
+replaced	280	CPostProcessing::CPostProcessing	__ct__15CPostProcessingFv	src/video/picture_effects.cpp
+replaced	308	CPostProcessing::StartRender	StartRender__15CPostProcessingFv	src/video/picture_effects.cpp
+small	8	CPostProcessing::CEffect::Set	Set__Q215CPostProcessing7CEffectFQ315CPostProcessing7CEffect11EffectState	
+replaced	140	CPostProcessing::CEffect::CEffect	__ct__Q215CPostProcessing7CEffectFPCc	src/video/picture_effects.cpp
+generated	120	CPostProcessing::CEffect::~CEffect	__dt__Q215CPostProcessing7CEffectFv	
+small	4	CPostProcessing::CEffect::PreRender	PreRender__Q215CPostProcessing7CEffectFv	
+small	4	CPostProcessing::CEffect::PostRender	PostRender__Q215CPostProcessing7CEffectFv	
+small	4	CPostProcessing::CEffect::PostRenderAfterOverlays	PostRenderAfterOverlays__Q215CPostProcessing7CEffectFv	
+generated	52	CEffectUser::~CEffectUser	__dt__11CEffectUserFv	
+generated	204	CPostProcessing::CFullscreenEffect::~CFullscreenEffect	__dt__Q215CPostProcessing17CFullscreenEffectFv	
+small	4	CPostProcessing::CFullscreenEffect::Display	Display__Q215CPostProcessing17CFullscreenEffectFv	
+small	4	CPostProcessing::CFullscreenEffect::DisplayAfterOverlays	DisplayAfterOverlays__Q215CPostProcessing17CFullscreenEffectFv	
+small	4	CPostProcessing::CFullscreenEffect::Clear	Clear__Q215CPostProcessing17CFullscreenEffectFv	
+replaced	68	CPostProcessing::Install	Install__15CPostProcessingFii	src/video/picture_effects.cpp
+replaced	68	CPostProcessing::Remove	CPostProcessing::Remove	src/video/picture_effects.cpp
+generated	224	CPostProcessing::~CPostProcessing	__dt__15CPostProcessingFv	
+replaced	52	CPostProcessing::AddFullscreenEffect	CPostProcessing::AddFullscreenEffect	src/video/picture_effects.cpp
+replaced	140	CPostProcessing::RemoveFullscreenEffect	RemoveFullscreenEffect__15CPostProcessingFPQ215CPostProcessing17CFullscreenEffect	src/video/picture_effects.cpp
+replaced	52	CPostProcessing::AddEffect	AddEffect__15CPostProcessingFPQ215CPostProcessing7CEffect	src/video/picture_effects.cpp
+replaced	152	CPostProcessing::RemoveEffect	RemoveEffect__15CPostProcessingFPQ215CPostProcessing7CEffect	src/video/picture_effects.cpp
+replaced	172	CPostProcessing::StopRender	StopRender__15CPostProcessingFv	src/video/picture_effects.cpp
+replaced	172	CPostProcessing::StopRenderAfterOverlays	StopRenderAfterOverlays__15CPostProcessingFv	src/video/picture_effects.cpp
+replaced	104	CPostProcessing::Display	Display__15CPostProcessingFv	src/video/picture_effects.cpp
+replaced	104	CPostProcessing::DisplayAfterOverlays	DisplayAfterOverlays__15CPostProcessingFv	src/video/picture_effects.cpp
+replaced	104	CPostProcessing::Clear	Clear__15CPostProcessingFv	src/video/picture_effects.cpp
+replaced	240	CPostProcessing::GetFullscreenEffect	GetFullscreenEffect__15CPostProcessingFPCci	src/video/picture_effects.cpp
+replaced	248	CPostProcessing::GetEffect	GetEffect__15CPostProcessingFPCci	src/video/picture_effects.cpp
+small	4	CPostProcessing::EndOfLevel	EndOfLevel__15CPostProcessingFv	
+# PrismEdgedBlurFullscreenEffect.cpp
+unneeded	1384	CPrismEdgedBlurFullscreenEffect::Display	Display__31CPrismEdgedBlurFullscreenEffectFv	event PostPEB is read but does nothing: blur of 16 smaller pictures; links.md lists no use
+unneeded	100	CPrismEdgedBlurFullscreenEffect::CPrismEdgedBlurFullscreenEffect	__ct__31CPrismEdgedBlurFullscreenEffectFv	event PostPEB is read but does nothing: blur of 16 smaller pictures; links.md lists no use
+generated	48	CPrismEdgedBlurFullscreenEffect::~CPrismEdgedBlurFullscreenEffect	__dt__31CPrismEdgedBlurFullscreenEffectFv	
+unneeded	120	CPrismEdgedBlurFullscreenEffect::PreRender	PreRender__31CPrismEdgedBlurFullscreenEffectFv	event PostPEB is read but does nothing: blur of 16 smaller pictures; links.md lists no use
+unneeded	100	CPrismEdgedBlurFullscreenEffect::PostRender	PostRender__31CPrismEdgedBlurFullscreenEffectFv	event PostPEB is read but does nothing: blur of 16 smaller pictures; links.md lists no use
+unneeded	88	CPrismEdgedBlurFullscreenEffect::Clear	Clear__31CPrismEdgedBlurFullscreenEffectFv	event PostPEB is read but does nothing: blur of 16 smaller pictures; links.md lists no use
+# PrismEdgedBlurFullscreenEffectPS2.cpp
+unneeded	1436	CPrismEdgedBlurFullscreenEffectPS2::Display	Display__34CPrismEdgedBlurFullscreenEffectPS2Fv	event PostPEB is read but does nothing: blur of 16 smaller pictures; links.md lists no use
+unneeded	1080	CPrismEdgedBlurFullscreenEffectPS2::Display	Display__34CPrismEdgedBlurFullscreenEffectPS2Fffffffff	event PostPEB is read but does nothing: blur of 16 smaller pictures; links.md lists no use
+unneeded	40	CPrismEdgedBlurFullscreenEffect::Alloc	Alloc__31CPrismEdgedBlurFullscreenEffectFv	event PostPEB is read but does nothing: blur of 16 smaller pictures; links.md lists no use
+unneeded	120	CPrismEdgedBlurFullscreenEffectPS2::CPrismEdgedBlurFullscreenEffectPS2	__ct__34CPrismEdgedBlurFullscreenEffectPS2Fv	event PostPEB is read but does nothing: blur of 16 smaller pictures; links.md lists no use
+generated	112	CPrismEdgedBlurFullscreenEffectPS2::~CPrismEdgedBlurFullscreenEffectPS2	__dt__34CPrismEdgedBlurFullscreenEffectPS2Fv	
+small	32	CPrismEdgedBlurFullscreenEffectPS2::PreRender	PreRender__34CPrismEdgedBlurFullscreenEffectPS2Fv	
+unneeded	40	CPrismEdgedBlurFullscreenEffectPS2::PostRender	PostRender__34CPrismEdgedBlurFullscreenEffectPS2Fv	event PostPEB is read but does nothing: blur of 16 smaller pictures; links.md lists no use
+small	4	CPrismEdgedBlurFullscreenEffectPS2::Clear	Clear__34CPrismEdgedBlurFullscreenEffectPS2Fv	
+# RadialBlurFullscreenEffect.cpp
+ported	1224	CRadialBlurFullscreenEffect::Display	Display__27CRadialBlurFullscreenEffectFv	DrawRadialBlur in src/video/picture_effects.cpp
+ported	100	CRadialBlurFullscreenEffect::CRadialBlurFullscreenEffect	__ct__27CRadialBlurFullscreenEffectFv	DrawRadialBlur in src/video/picture_effects.cpp
+generated	48	CRadialBlurFullscreenEffect::~CRadialBlurFullscreenEffect	__dt__27CRadialBlurFullscreenEffectFv	
+ported	120	CRadialBlurFullscreenEffect::PreRender	PreRender__27CRadialBlurFullscreenEffectFv	DrawRadialBlur in src/video/picture_effects.cpp
+ported	100	CRadialBlurFullscreenEffect::PostRender	PostRender__27CRadialBlurFullscreenEffectFv	DrawRadialBlur in src/video/picture_effects.cpp
+ported	88	CRadialBlurFullscreenEffect::Clear	Clear__27CRadialBlurFullscreenEffectFv	DrawRadialBlur in src/video/picture_effects.cpp
+# RadialBlurFullscreenEffectPS2.cpp
+ported	1552	CRadialBlurFullscreenEffectPS2::Display	Display__30CRadialBlurFullscreenEffectPS2Fv	DrawRadialBlur in src/video/picture_effects.cpp
+ported	1288	CRadialBlurFullscreenEffectPS2::Display	Display__30CRadialBlurFullscreenEffectPS2Fffffffff	DrawRadialBlur in src/video/picture_effects.cpp
+ported	40	CRadialBlurFullscreenEffect::Alloc	Alloc__27CRadialBlurFullscreenEffectFv	DrawRadialBlur in src/video/picture_effects.cpp
+ported	112	CRadialBlurFullscreenEffectPS2::CRadialBlurFullscreenEffectPS2	__ct__30CRadialBlurFullscreenEffectPS2Fv	DrawRadialBlur in src/video/picture_effects.cpp
+generated	112	CRadialBlurFullscreenEffectPS2::~CRadialBlurFullscreenEffectPS2	__dt__30CRadialBlurFullscreenEffectPS2Fv	
+small	32	CRadialBlurFullscreenEffectPS2::PreRender	PreRender__30CRadialBlurFullscreenEffectPS2Fv	
+ported	40	CRadialBlurFullscreenEffectPS2::PostRender	PostRender__30CRadialBlurFullscreenEffectPS2Fv	DrawRadialBlur in src/video/picture_effects.cpp
+small	4	CRadialBlurFullscreenEffectPS2::Clear	Clear__30CRadialBlurFullscreenEffectPS2Fv	
+# render_grid_inlines.cpp
+generated	156	x_std::vector<P17CSquareRenderGrid,Q25x_std31allocator<P17CSquareRenderGrid>>::~vector	__dt__Q25x_std70vector<P17CSquareRenderGrid,Q25x_std31allocator<P17CSquareRenderGrid>>Fv	
+generated	292	x_std::vector<P17CSquareRenderGrid,Q25x_std31allocator<P17CSquareRenderGrid>>::reserve	reserve__Q25x_std70vector<P17CSquareRenderGrid,Q25x_std31allocator<P17CSquareRenderGrid>>FUi	
+small	16	CSquareRenderGrid::CellIndex	CellIndex__17CSquareRenderGridCFii	
+generated	40	x_std::vector<P17CSquareRenderGrid,Q25x_std31allocator<P17CSquareRenderGrid>>::vector	__ct__Q25x_std70vector<P17CSquareRenderGrid,Q25x_std31allocator<P17CSquareRenderGrid>>FRCQ25x_std31allocator<P17CSquareRenderGrid>	
+generated	112	x_std::vector<P17CSquareRenderGrid,Q25x_std31allocator<P17CSquareRenderGrid>>::push_back	push_back__Q25x_std70vector<P17CSquareRenderGrid,Q25x_std31allocator<P17CSquareRenderGrid>>FRCP17CSquareRenderGrid	
+generated	16	x_std::vector<P7CPortal,Q25x_std20allocator<P7CPortal>>::pop_back	pop_back__Q25x_std48vector<P7CPortal,Q25x_std20allocator<P7CPortal>>Fv	
+replaced	48	CSimpleInlineFrontList<5CProp,20CPropRenderGridLinks>::erase	erase__53CSimpleInlineFrontList<5CProp,20CPropRenderGridLinks>FRP5CPropP5CProp	
+replaced	40	CSimpleInlineFrontList<5CProp,20CPropRenderGridLinks>::push_front	push_front__53CSimpleInlineFrontList<5CProp,20CPropRenderGridLinks>FRP5CPropP5CProp	
+# render_stage.cpp
+ported	768	CPS2Texture::Activate	Activate__11CPS2TextureFifPC10CAnimTimeri	src/files/film.cpp, src/video/material.cpp; without blending of two pictures
+ported	3020	SetupTevStage	SetupTevStage__Fiiiiiiifii	src/video/material.cpp
+partly	7736	CPS2RenderStage::Activate	Activate__15CPS2RenderStageFfPC10CAnimTimeri	water that bends the picture is missing; the rest is in src/video/material_steps.cpp
+# RenderCounter.cpp
+small	32	CRenderCounter::CRenderCounter	__ct__14CRenderCounterFv	
+small	16	CRenderCounter::operatorplusequal	CRenderCounter::operatorplusequal	
+# Rendering.cpp
+unneeded	1904	Rendering::RenderSphereWireFrame	RenderSphereWireFrame__9RenderingFRC7vector3f5colorf	wire frames for developers
+unneeded	1828	Rendering::RenderEllipsoidWireFrame	RenderEllipsoidWireFrame__9RenderingFRC7vector3RC7vector35colorf	wire frames for developers
+unneeded	964	Rendering::RenderCylinderWireFrame	RenderCylinderWireFrame__9RenderingFRC7vector3RC7vector35colorf	wire frames for developers
+unneeded	52	Rendering::CBufferedLineSegmentVertexes::CBufferedLineSegmentVertexes	__ct__Q29Rendering28CBufferedLineSegmentVertexesFv	wire frames for developers
+generated	64	Rendering::CBufferedLineSegmentVertexes::~CBufferedLineSegmentVertexes	__dt__Q29Rendering28CBufferedLineSegmentVertexesFv	
+unneeded	76	Rendering::CBufferedLineSegmentVertexes::Render	Rendering::CBufferedLineSegmentVertexes::Render	wire frames for developers
+unneeded	176	Rendering::CBufferedLineSegmentVertexes::Add	Add__Q29Rendering28CBufferedLineSegmentVertexesFfff5color	wire frames for developers
+unneeded	112	Rendering::RenderLines	RenderLines__9RenderingFiPC7vector3PC5colori	wire frames for developers
+# RenderOptimizer.cpp
+partly	528	CSquareRenderGrid::RenderProps	RenderProps__17CSquareRenderGridCFR7CCamera	only the view is tested (src/video/view_area.cpp); small things are also drawn from far away
+replaced	840	CSquareRenderGrids::CSquareRenderGrids	__ct__18CSquareRenderGridsFRC7vector3RC7vector3f	src/video/view_area.cpp
+generated	296	CRenderOptimizer::~CRenderOptimizer	__dt__16CRenderOptimizerFv	
+replaced	708	CRenderOptimizer::SetLevel	SetLevel__16CRenderOptimizerFP6CLevel	src/video/view_area.cpp
+replaced	360	CRenderOptimizer::AddProp	AddProp__16CRenderOptimizerFR5CPropRPCv	src/video/view_area.cpp
+replaced	128	CSquareRenderGrids::GridForRadius	GridForRadius__18CSquareRenderGridsCFf	src/video/view_area.cpp
+small	20	CRenderOptimizer::CRenderOptimizer	__ct__16CRenderOptimizerFv	
+replaced	108	CRenderOptimizer::RemoveProp	RemoveProp__16CRenderOptimizerFR5CPropRPCv	src/video/view_area.cpp
+partly	112	CRenderOptimizer::RenderProps	RenderProps__16CRenderOptimizerCFR7CCamera	only the view is tested (src/video/view_area.cpp); small things are also drawn from far away
+# ScreenFlash.cpp
+ported	292	CScreenFlash::Update	Update__12CScreenFlashFf	src/game/screen_flash.cpp
+ported	796	CScreenFlash::Render	Render__12CScreenFlashFv	src/game/screen_flash.cpp
+ported	204	CScreenFlash::CScreenFlash	__ct__12CScreenFlashFffffffffPC7CCamera	src/game/screen_flash.cpp
+generated	48	CScreenFlash::~CScreenFlash	__dt__12CScreenFlashFv	
+ported	164	CScreenFlash::Initialize	Initialize__12CScreenFlashFffffffff	src/game/screen_flash.cpp
+# ScreenSlash.cpp
+missing	56	CScreenSlash::Setup	Setup__12CScreenSlashFv	actor `Screen slash`, drawn after all others; port has no late order; not known if a level uses it
+small	32	CScreenSlash::Update	Update__12CScreenSlashFf	
+small	32	CScreenSlash::Render	Render__12CScreenSlashFv	
+small	32	CScreenSlash::RenderMatrix	RenderMatrix__12CScreenSlashCFR7matrix4	
+generated	48	CScreenSlash::~CScreenSlash	__dt__12CScreenSlashFv	
+missing	92	CScreenSlash::Make	Make__12CScreenSlashFPCcPCcPCc	actor `Screen slash`, drawn after all others; port has no late order; not known if a level uses it
+# SetZLimits.cpp
+small	8	CMemoryHierarchy::SetFrame	SetFrame__16CMemoryHierarchyFUi	
+# ShadowLight.cpp
+small	20	ShadowLight::ShadowLight	__ct__11ShadowLightFv	
+# ShadowManager.cpp
+replaced	212	CShadowManager::CShadowManager	__ct__14CShadowManagerFv	src/video/shadow.cpp
+unneeded	2852	CShadowManager::SetupFrustumShadowCamera	SetupFrustumShadowCamera__14CShadowManagerFP13CLightManagerP7CCamera	nothing calls it
+ported	2496	CShadowManager::SetupShadowCamera	SetupShadowCamera__14CShadowManagerFP13CLightManagerP6CActorP7CCamerai	AimShadow in src/game/shadows.cpp
+ported	1312	CShadowManager::RenderPlayerShadow	RenderPlayerShadow__14CShadowManagerFi	src/video/shadow.cpp
+generated	96	CShadowManager::~CShadowManager	__dt__14CShadowManagerFv	
+small	12	CShadowManager::InitRenderToTexture	InitRenderToTexture__14CShadowManagerFv	
+replaced	124	CShadowManager::ResetRenderToTexture	ResetRenderToTexture__14CShadowManagerFv	src/video/shadow.cpp
+small	8	CShadowManager::IsCollectingShadows	IsCollectingShadows__14CShadowManagerFv	
+replaced	96	CShadowManager::InitShadowRenderTarget	InitShadowRenderTarget__14CShadowManagerFv	src/video/shadow.cpp
+replaced	76	CShadowManager::ReleaseShadowRenderTarget	ReleaseShadowRenderTarget__14CShadowManagerFv	src/video/shadow.cpp
+replaced	56	CShadowManager::SetShadowRenderTarget	SetShadowRenderTarget__14CShadowManagerFv	src/video/shadow.cpp
+replaced	36	CShadowManager::ResetShadowRenderTarget	ResetShadowRenderTarget__14CShadowManagerFv	src/video/shadow.cpp
+small	8	CShadowManager::WasVisible	WasVisible__14CShadowManagerFP5CMeshP6CActor	
+small	4	CShadowManager::GarnerZBounds	GarnerZBounds__14CShadowManagerFP6CActor	
+small	32	CShadowManager::BeginRenderMode	BeginRenderMode__14CShadowManagerFv	
+ported	40	CShadowManager::SetShadowLightSourcePosition	SetShadowLightSourcePosition__14CShadowManagerF7vector3	src/game/shadows.cpp
+# ShimmerEffect.cpp
+missing	372	CShimmerEffect::CShimmerEffect	__ct__14CShimmerEffectFP6CLevelP8x_bitmap	hot air: particles with `postEffect` (17) bend the picture behind them; port draws usual particles
+generated	192	CShimmerEffect::~CShimmerEffect	__dt__14CShimmerEffectFv	
+missing	120	CShimmerEffect::PreRender	PreRender__14CShimmerEffectFv	hot air: particles with `postEffect` (17) bend the picture behind them; port draws usual particles
+# ShimmerEffectPS2.cpp
+missing	2120	CShimmerEffectPS2::PostRender	PostRender__17CShimmerEffectPS2Fv	hot air: particles with `postEffect` (17) bend the picture behind them; port draws usual particles
+missing	2100	CShimmerEffectPS2::PostRenderAfterOverlays	PostRenderAfterOverlays__17CShimmerEffectPS2Fv	hot air: particles with `postEffect` (17) bend the picture behind them; port draws usual particles
+missing	64	CShimmerEffect::Alloc	Alloc__14CShimmerEffectFP6CLevelP8x_bitmap	hot air: particles with `postEffect` (17) bend the picture behind them; port draws usual particles
+missing	128	CShimmerEffectPS2::CShimmerEffectPS2	__ct__17CShimmerEffectPS2FP6CLevelP8x_bitmap	hot air: particles with `postEffect` (17) bend the picture behind them; port draws usual particles
+generated	136	CShimmerEffectPS2::~CShimmerEffectPS2	__dt__17CShimmerEffectPS2Fv	
+missing	44	CShimmerEffectPS2::PreRender	PreRender__17CShimmerEffectPS2Fv	hot air: particles with `postEffect` (17) bend the picture behind them; port draws usual particles
+# SkyBackdrops.cpp
+missing	68	CAsteroidBelt::CAsteroidBelt	__ct__13CAsteroidBeltFPCcPCcPCc	src/files/level.cpp does not know this kind of sky part; not in the list of sky.md, use not checked
+missing	36	CAsteroidBelt::Initialize	Initialize__13CAsteroidBeltFv	src/files/level.cpp does not know this kind of sky part; not in the list of sky.md, use not checked
+missing	68	CCentralIsland::CCentralIsland	__ct__14CCentralIslandFPCcPCcPCc	src/files/level.cpp does not know this kind of sky part; not in the list of sky.md, use not checked
+missing	36	CCentralIsland::Initialize	Initialize__14CCentralIslandFv	src/files/level.cpp does not know this kind of sky part; not in the list of sky.md, use not checked
+ported	68	CClouds::CClouds	__ct__7CCloudsFPCcPCcPCc	src/game/sky.cpp
+ported	36	CClouds::Initialize	Initialize__7CCloudsFv	src/game/sky.cpp
+ported	60	CInitialPositionBackDrop::CInitialPositionBackDrop	__ct__24CInitialPositionBackDropFPCcPCcPCc	src/game/sky.cpp
+ported	68	CInitialPositionBackDrop::Setup	Setup__24CInitialPositionBackDropFv	src/game/sky.cpp
+ported	144	UpdatePosition	UpdatePosition	src/game/sky.cpp
+missing	68	CMeteor::CMeteor	__ct__7CMeteorFPCcPCcPCc	src/files/level.cpp does not know this kind of sky part; not in the list of sky.md, use not checked
+missing	36	CMeteor::Initialize	Initialize__7CMeteorFv	src/files/level.cpp does not know this kind of sky part; not in the list of sky.md, use not checked
+missing	68	COuterIsland::COuterIsland	__ct__12COuterIslandFPCcPCcPCc	src/files/level.cpp does not know this kind of sky part; not in the list of sky.md, use not checked
+missing	36	COuterIsland::Initialize	Initialize__12COuterIslandFv	src/files/level.cpp does not know this kind of sky part; not in the list of sky.md, use not checked
+# SkyColorSphere.cpp
+ported	168	CSkyColorSphere::Setup	CSkyColorSphere::Setup	src/game/sky.cpp
+ported	552	CSkyColorSphere::Update	Update__15CSkyColorSphereFf	src/game/sky.cpp
+ported	72	CSkyColorSphere::Make	Make__15CSkyColorSphereFPCcPCcPCc	src/game/sky.cpp
+ported	68	CSkyColorSphere::CSkyColorSphere	__ct__15CSkyColorSphereFPCcPCcPCc	src/game/sky.cpp
+ported	36	CSkyColorSphere::Initialize	Initialize__15CSkyColorSphereFv	src/game/sky.cpp
+# snapshot_effect.cpp
+small	4	CSnapshotEffect::ConstrainXY	ConstrainXY__15CSnapshotEffectFRiRi	
+replaced	148	ENG_SetAlphaBlendFunc	ENG_SetAlphaBlendFunc__F10qblendfunc	the port sets the graphics chip itself
+replaced	96	ENG_SetCullMode	ENG_SetCullMode__F9qcullmodei	the port sets the graphics chip itself
+small	24	ENG_SetBackfaceWinding	ENG_SetBackfaceWinding__F16qbackfacewinding	
+small	28	ENG_SetFogStateLocked	ENG_SetFogStateLocked__Fi	
+replaced	100	ENG_SetFogEnable	ENG_SetFogEnable__Fi	the port sets the graphics chip itself
+replaced	80	ENG_SetFogMode	ENG_SetFogMode__Fi	the port sets the graphics chip itself
+replaced	140	ENG_SetFogColor	ENG_SetFogColor__F5color	the port sets the graphics chip itself
+replaced	80	ENG_SetFogStart	ENG_SetFogStart__Ff	the port sets the graphics chip itself
+replaced	80	ENG_SetFogEnd	ENG_SetFogEnd__Ff	the port sets the graphics chip itself
+replaced	124	ENG_SetStageConstantColor	ENG_SetStageConstantColor__Fii	the port sets the graphics chip itself
+replaced	124	ENG_SetStageConstantAlpha	ENG_SetStageConstantAlpha__Fii	the port sets the graphics chip itself
+generated	424	__sinit_snapshot_effect_cpp	__sinit_snapshot_effect_cpp	
+small	24	ENG_GetBackfaceWinding	ENG_GetBackfaceWinding__Fv	
+generated	44	_GLOBAL__I_snapshot_effect_cpp	_GLOBAL__I_snapshot_effect_cpp	
+# SnapshotEffect.cpp
+ported	272	CSnapshotEffect::CSnapshotEffect	__ct__15CSnapshotEffectFP8x_bitmap	live paintings: src/video/live_picture.cpp
+generated	156	CSnapshotEffect::~CSnapshotEffect	__dt__15CSnapshotEffectFv	
+small	8	CSnapshotEffect::GetMaterialIndex	GetMaterialIndex__15CSnapshotEffectFv	
+small	8	CSnapshotEffect::GetDynamicMaterialIndex	GetDynamicMaterialIndex__15CSnapshotEffectFv	
+small	4	CSnapshotEffect::SetupToUseMaterial	SetupToUseMaterial__15CSnapshotEffectFv	
+small	4	CSnapshotEffect::FinishUsingMaterial	FinishUsingMaterial__15CSnapshotEffectFv	
+small	4	CSnapshotEffect::PreRender	PreRender__15CSnapshotEffectFv	
+small	4	CSnapshotEffect::PreSnap	PreSnap__15CSnapshotEffectFv	
+small	4	CSnapshotEffect::PostSnap	PostSnap__15CSnapshotEffectFv	
+ported	180	CSnapshotEffect::Snap	Snap__15CSnapshotEffectFv	live paintings: src/video/live_picture.cpp
+small	4	CSnapshotEffect::PostRender	PostRender__15CSnapshotEffectFv	
+small	4	CSnapshotEffect::SetTextureForRender	SetTextureForRender__15CSnapshotEffectFP8x_bitmap	
+# SnapshotEffectPS2.cpp
+replaced	272	CSnapshotEffectPS2::SetupToUseMaterial	SetupToUseMaterial__18CSnapshotEffectPS2Fv	src/video/live_picture.cpp
+ported	316	CSnapshotEffectPS2::Snap	Snap__18CSnapshotEffectPS2Fv	src/video/live_picture.cpp
+replaced	56	CSnapshotEffect::Alloc	Alloc__15CSnapshotEffectFP8x_bitmap	src/video/live_picture.cpp
+small	20	CSnapshotEffect::GetPictureSize	GetPictureSize__15CSnapshotEffectFPiPi	
+small	8	CSnapshotEffect::InTextureRender	CSnapshotEffect::InTextureRender	
+replaced	60	CSnapshotEffectPS2::CSnapshotEffectPS2	__ct__18CSnapshotEffectPS2FP8x_bitmap	src/video/live_picture.cpp
+generated	48	CSnapshotEffectPS2::~CSnapshotEffectPS2	__dt__18CSnapshotEffectPS2Fv	
+small	4	CSnapshotEffectPS2::PreRender	PreRender__18CSnapshotEffectPS2Fv	
+small	4	CSnapshotEffectPS2::PostRender	PostRender__18CSnapshotEffectPS2Fv	
+small	4	CSnapshotEffectPS2::SetTextureForRender	SetTextureForRender__18CSnapshotEffectPS2FP8x_bitmap	
+replaced	152	CSnapshotEffectPS2::FinishUsingMaterial	FinishUsingMaterial__18CSnapshotEffectPS2Fv	src/video/live_picture.cpp
+# static_mesh_resource.cpp
+generated	328	CStaticMeshResource::OctTreeNode::~OctTreeNode	__dt__Q219CStaticMeshResource11OctTreeNodeFv	
+replaced	228	CStaticMeshResource::Destroy	Destroy__19CStaticMeshResourceFv	src/files/model.cpp, src/video/model.cpp
+replaced	356	CStaticMeshResource::DeleteNode	DeleteNode__19CStaticMeshResourceFPQ219CStaticMeshResource11OctTreeNode	src/files/model.cpp, src/video/model.cpp
+ported	1836	CStaticMeshResource::LoadVertexGroup	LoadVertexGroup__19CStaticMeshResourceFP3IffPv	src/files/model.cpp
+ported	572	CStaticMeshResource::LoadBucket	LoadBucket__19CStaticMeshResourceFP3IffPv	src/files/model.cpp
+ported	1244	CStaticMeshResource::LoadNode	LoadNode__19CStaticMeshResourceFP3IffPQ219CStaticMeshResource11OctTreeNode	src/files/model.cpp
+partly	1076	CStaticMeshResource::Load	Load__19CStaticMeshResourceFP3IffiSc	src/files/model.cpp; simpler shapes for far away (LOD) are not told apart; not known if a model has them
+ported	656	RenderDeferredBucket	RenderDeferredBucket__FPv	src/video/model.cpp
+ported	504	CStaticMeshResource::RenderBucket	RenderBucket__19CStaticMeshResourceFPvRC7matrix4fPCvi	src/video/model.cpp
+ported	480	CStaticMeshResource::RenderNode	RenderNode__19CStaticMeshResourceFPQ219CStaticMeshResource11OctTreeNodePC7matrix4fPCQ25x_std56vector<P10CAnimTimer,Q25x_std24allocator<P10CAnimTimer>>	src/video/model.cpp; tests pieces and not a tree
+partly	428	CStaticMeshResource::Render	Render__19CStaticMeshResourceFPC7matrix4fPCQ25x_std56vector<P10CAnimTimer,Q25x_std24allocator<P10CAnimTimer>>	src/video/model.cpp; no simpler shapes for far away (LOD); not known if a model has them
+unneeded	348	CStaticMeshResource::AccumulateRenderForSubspaceIDs	AccumulateRenderForSubspaceIDs__19CStaticMeshResourceFPQ219CStaticMeshResource11OctTreeNodeiiPCi	nothing in the game calls it
+replaced	56	InitializeBucket	InitializeBucket__FPv	src/files/model.cpp, src/video/model.cpp
+small	32	InitializeSubset	InitializeSubset__FPv	
+replaced	104	CStaticMeshResource::OctTreeNode::Initialize	Initialize__Q219CStaticMeshResource11OctTreeNodeFv	src/files/model.cpp, src/video/model.cpp
+replaced	68	CStaticMeshResource::CStaticMeshResource	__ct__19CStaticMeshResourceFv	src/files/model.cpp, src/video/model.cpp
+generated	80	CStaticMeshResource::~CStaticMeshResource	__dt__19CStaticMeshResourceFv	
+small	32	CStaticMeshResource::Initialize	Initialize__19CStaticMeshResourceFv	
+replaced	196	CStaticMeshResource::SetOctTreeDeferred	SetOctTreeDeferred__19CStaticMeshResourceFPQ219CStaticMeshResource11OctTreeNodeSc	src/files/model.cpp, src/video/model.cpp
+replaced	88	CStaticMeshResource::DestroyNode	DestroyNode__19CStaticMeshResourceFPQ219CStaticMeshResource11OctTreeNode	src/files/model.cpp, src/video/model.cpp
+replaced	40	CStaticMesh::GetMaterial	GetMaterial__11CStaticMeshCFi	src/files/model.cpp, src/video/model.cpp
+small	28	CStaticMesh::GetMaterialCount	GetMaterialCount__11CStaticMeshCFv	
+replaced	68	CStaticMesh::CStaticMesh	__ct__11CStaticMeshFP13CMeshResource	src/files/model.cpp, src/video/model.cpp
+generated	80	CStaticMesh::~CStaticMesh	__dt__11CStaticMeshFv	
+small	4	CStaticMesh::Initialize	Initialize__11CStaticMeshFv	
+small	4	CStaticMesh::Destroy	Destroy__11CStaticMeshFv	
+ported	164	CStaticMesh::Render	Render__11CStaticMeshFPC7matrix4f	src/video/model.cpp
+unneeded	36	CStaticMesh::ShowSubspaces	ShowSubspaces__11CStaticMeshFiPCi	nothing in the game calls it
+unneeded	36	CStaticMesh::HideSubspaces	HideSubspaces__11CStaticMeshFiPCi	nothing in the game calls it
+unneeded	48	CStaticMeshResource::ShowSubspaces	ShowSubspaces__19CStaticMeshResourceFiPCi	nothing in the game calls it
+unneeded	48	CStaticMeshResource::HideSubspaces	HideSubspaces__19CStaticMeshResourceFiPCi	nothing in the game calls it
+# StaticMeshBase.cpp
+missing	300	CStaticMeshBase::SetMaterialVisibility	SetMaterialVisibility__15CStaticMeshBaseFif	hides one material of a model; events `Mat` (4 uses)
+replaced	68	CStaticMeshBase::CStaticMeshBase	__ct__15CStaticMeshBaseFP13CMeshResource	src/video/model.cpp
+missing	56	CStaticMeshBase::GetLocalMaterialIndexByName	GetLocalMaterialIndexByName__15CStaticMeshBaseCFPCc	finds a material by name for the event `Mat`
+# SuckHoleFullscreenEffect.cpp
+unneeded	860	CSuckHoleFullscreenEffect::CSuckHoleFullscreenEffect	__ct__25CSuckHoleFullscreenEffectFff	its Display is empty on the GameCube: nothing can be seen
+unneeded	584	CSuckHoleFullscreenEffect::Reset	Reset__25CSuckHoleFullscreenEffectFv	its Display is empty on the GameCube: nothing can be seen
+generated	256	CSuckHoleFullscreenEffect::~CSuckHoleFullscreenEffect	__dt__25CSuckHoleFullscreenEffectFv	
+unneeded	524	CSuckHoleFullscreenEffect::PreRender	PreRender__25CSuckHoleFullscreenEffectFv	its Display is empty on the GameCube: nothing can be seen
+unneeded	524	CSuckHoleFullscreenEffect::PostRender	PostRender__25CSuckHoleFullscreenEffectFv	its Display is empty on the GameCube: nothing can be seen
+small	8	CSuckHoleFullscreenEffect::Set	Set__25CSuckHoleFullscreenEffectFQ315CPostProcessing7CEffect11EffectState	
+unneeded	184	CSuckHoleFullscreenEffect::SetCoordinateTarget	SetCoordinateTarget__25CSuckHoleFullscreenEffectFffi	its Display is empty on the GameCube: nothing can be seen
+small	4	CSuckHoleFullscreenEffect::Display	Display__25CSuckHoleFullscreenEffectFv	
+small	4	CSuckHoleFullscreenEffect::Clear	Clear__25CSuckHoleFullscreenEffectFv	
+# Sun.cpp
+ported	288	CSun::Setup	CSun::Setup	src/game/sky.cpp
+ported	760	CSun::Update	Update__4CSunFf	src/game/sky.cpp
+ported	568	CSun::UpdatePosition	UpdatePosition__4CSunFv	src/game/sky.cpp
+ported	72	CSun::Make	Make__4CSunFPCcPCcPCc	src/game/sky.cpp
+ported	68	CSun::CSun	__ct__4CSunFPCcPCcPCc	src/game/sky.cpp
+generated	72	CSun::~CSun	__dt__4CSunFv	
+ported	112	CSun::Initialize	Initialize__4CSunFv	src/game/sky.cpp
+ported	92	CSun::ParseProperty	ParseProperty__4CSunFR15CTextFileParser	src/game/sky.cpp
+# Visibility.cpp
+replaced	496	CVisibility::LoadNode	LoadNode__11CVisibilityFP3IffPQ211CVisibility11COctreeNode	src/video/view_area.cpp; what was loaded only gives debug numbers
+generated	112	CVisibility::COctreeNode::~COctreeNode	__dt__Q211CVisibility11COctreeNodeFv	
+replaced	64	CVisibility::CVisibility	__ct__11CVisibilityFPCc	src/video/view_area.cpp; what was loaded only gives debug numbers
+generated	136	CVisibility::~CVisibility	__dt__11CVisibilityFv	
+small	8	CVisibility::isValid	isValid__11CVisibilityFv	
+replaced	288	CVisibility::LoadData	LoadData__11CVisibilityFPCc	src/video/view_area.cpp; what was loaded only gives debug numbers
+unneeded	228	CVisibility::DrawPVSStats	CVisibility::DrawPVSStats	numbers for developers
+# water_warp.cpp
+ported	1796	CWaterWarpFullscreenEffectPS2::Display	Display__29CWaterWarpFullscreenEffectPS2Fv	src/video/picture_effects.cpp
+ported	2168	CWaterWarpFullscreenEffectPS2::Display	Display__29CWaterWarpFullscreenEffectPS2Fffffffff	src/video/picture_effects.cpp
+ported	40	CWaterWarpFullscreenEffect::Alloc	Alloc__26CWaterWarpFullscreenEffectFv	src/video/picture_effects.cpp
+ported	112	CWaterWarpFullscreenEffectPS2::CWaterWarpFullscreenEffectPS2	__ct__29CWaterWarpFullscreenEffectPS2Fv	src/video/picture_effects.cpp
+generated	112	CWaterWarpFullscreenEffectPS2::~CWaterWarpFullscreenEffectPS2	__dt__29CWaterWarpFullscreenEffectPS2Fv	
+small	32	CWaterWarpFullscreenEffectPS2::PreRender	PreRender__29CWaterWarpFullscreenEffectPS2Fv	
+ported	40	CWaterWarpFullscreenEffectPS2::PostRender	PostRender__29CWaterWarpFullscreenEffectPS2Fv	src/video/picture_effects.cpp
+small	4	CWaterWarpFullscreenEffectPS2::Clear	Clear__29CWaterWarpFullscreenEffectPS2Fv	
+# WaterMeshBaseResource.cpp
+missing	868	CWaterMeshBaseResource::UpdateWaterPosition	UpdateWaterPosition__22CWaterMeshBaseResourceFf	surface of water in waves (actor `Water`); not in the port; not known if a level uses it
+missing	400	CWaterMeshBaseResource::IsRealVertex	CWaterMeshBaseResource::IsRealVertex	surface of water in waves (actor `Water`); not in the port; not known if a level uses it
+missing	540	CWaterMeshBaseResource::IsRealVertex	IsRealVertex__22CWaterMeshBaseResourceCFPCsiii	surface of water in waves (actor `Water`); not in the port; not known if a level uses it
+missing	1620	CWaterMeshBaseResource::CreateWaterSurfaces	CreateWaterSurfaces__22CWaterMeshBaseResourceFRC6CLevelRC7matrix4if	surface of water in waves (actor `Water`); not in the port; not known if a level uses it
+generated	652	CWaterMeshBaseResource::Render	Render__22CWaterMeshBaseResourceFPC7matrix4fPCQ25x_std56vector<P10CAnimTimer,Q25x_std24allocator<P10CAnimTimer>>	
+missing	68	CWaterMeshBase::CWaterMeshBase	__ct__14CWaterMeshBaseFv	surface of water in waves (actor `Water`); not in the port; not known if a level uses it
+generated	148	CWaterMeshBase::~CWaterMeshBase	__dt__14CWaterMeshBaseFv	
+missing	228	CWaterMeshBase::SetProperties	SetProperties__14CWaterMeshBaseFPC6CActorii	surface of water in waves (actor `Water`); not in the port; not known if a level uses it
+missing	68	CWaterMeshBase::Render	Render__14CWaterMeshBaseFPC7matrix4f	surface of water in waves (actor `Water`); not in the port; not known if a level uses it
+missing	64	CWaterMeshBase::Update	Update__14CWaterMeshBaseFfPfPf	surface of water in waves (actor `Water`); not in the port; not known if a level uses it
+small	20	CWaterMeshBase::SetMaterial	SetMaterial__14CWaterMeshBaseFi	
+small	28	CWaterMeshBase::GetMaterial	GetMaterial__14CWaterMeshBaseCFi	
+small	24	CWaterMeshBase::GetMaterialCount	GetMaterialCount__14CWaterMeshBaseCFv	
+unneeded	76	CWaterMeshBase::CollideVertex	CollideVertex__14CWaterMeshBaseCFRQ212Intersection8CContactRC7vector3RC7vector3f	nothing in the game calls it
+unneeded	56	CWaterMeshBase::SnapPointToSurface	SnapPointToSurface__14CWaterMeshBaseCFR7vector3	nothing in the game calls it
+unneeded	56	CWaterMeshBase::PerturbSurface	PerturbSurface__14CWaterMeshBaseFRC7vector3f	does nothing on the GameCube
+missing	112	CWaterMeshBaseResource::CWaterMeshBaseResource	__ct__22CWaterMeshBaseResourceFP3IffP14CWaterMeshBase	surface of water in waves (actor `Water`); not in the port; not known if a level uses it
+missing	112	CWaterMeshBaseResource::CWaterMeshBaseResource	__ct__22CWaterMeshBaseResourceFP14CWaterMeshBase	surface of water in waves (actor `Water`); not in the port; not known if a level uses it
+generated	76	CWaterMeshBaseResource::~CWaterMeshBaseResource	__dt__22CWaterMeshBaseResourceFv	
+missing	152	CWaterMeshBaseResource::SetProperties	SetProperties__22CWaterMeshBaseResourceFfffii	surface of water in waves (actor `Water`); not in the port; not known if a level uses it
+missing	84	CWaterMeshBaseResource::Destroy	Destroy__22CWaterMeshBaseResourceFv	surface of water in waves (actor `Water`); not in the port; not known if a level uses it
+small	20	CWaterMeshBaseResource::Initialize	Initialize__22CWaterMeshBaseResourceFv	
+missing	52	CWaterMeshBaseResource::Update	Update__22CWaterMeshBaseResourceFf	surface of water in waves (actor `Water`); not in the port; not known if a level uses it
+# WaterMeshResource.cpp
+missing	360	CWaterMeshResource::CreatePlatformWaterSurfaces	CreatePlatformWaterSurfaces__18CWaterMeshResourceFPCs	surface of water in waves (actor `Water`); not in the port; not known if a level uses it
+unneeded	956	CWaterMeshResource::CollideVertex	CollideVertex__18CWaterMeshResourceCFRiRQ212Intersection8CContactRC7vector3RC7vector3f	nothing in the game calls it
+unneeded	428	CWaterMeshResource::SnapPointToSurface	SnapPointToSurface__18CWaterMeshResourceCFR7vector3	nothing in the game calls it
+missing	832	RenderWaterSurface	RenderWaterSurface__FPv	surface of water in waves (actor `Water`); not in the port; not known if a level uses it
+generated	668	CWaterMeshResource::Render	Render__18CWaterMeshResourceFPC7matrix4fPCQ25x_std56vector<P10CAnimTimer,Q25x_std24allocator<P10CAnimTimer>>	
+missing	96	CWaterMesh::CWaterMesh	__ct__10CWaterMeshFv	surface of water in waves (actor `Water`); not in the port; not known if a level uses it
+generated	48	CWaterMesh::~CWaterMesh	__dt__10CWaterMeshFv	
+missing	88	CWaterMesh::Load	Load__10CWaterMeshFP3IffSc	surface of water in waves (actor `Water`); not in the port; not known if a level uses it
+missing	104	CWaterMeshResource::CWaterMeshResource	__ct__18CWaterMeshResourceFP3IffP10CWaterMeshSc	surface of water in waves (actor `Water`); not in the port; not known if a level uses it
+missing	80	CWaterMeshResource::CWaterMeshResource	__ct__18CWaterMeshResourceFP10CWaterMesh	surface of water in waves (actor `Water`); not in the port; not known if a level uses it
+generated	92	CWaterMeshResource::~CWaterMeshResource	__dt__18CWaterMeshResourceFv	
+small	32	CWaterMeshResource::Destroy	Destroy__18CWaterMeshResourceFv	
+small	4	CWaterMeshResource::Load	Load__18CWaterMeshResourceFP3IffSc	
+missing	100	CWaterMeshResource::UpdatePlatformWaterSurfaces	UpdatePlatformWaterSurfaces__18CWaterMeshResourceFPC7vector4	surface of water in waves (actor `Water`); not in the port; not known if a level uses it
+small	4	CWaterMeshResource::PerturbSurface	PerturbSurface__18CWaterMeshResourceFRC7vector3f	
+small	8	CWaterMeshResource::GetDeferredRender	GetDeferredRender__18CWaterMeshResourceFv	
+missing	132	CWaterMesh::Render	Render__10CWaterMeshFPC7matrix4f	surface of water in waves (actor `Water`); not in the port; not known if a level uses it
+# WaterWarpFullscreenEffect.cpp
+ported	792	CWaterWarpFullscreenEffect::CWaterWarpFullscreenEffect	__ct__26CWaterWarpFullscreenEffectFv	src/game/water_warp.cpp
+ported	520	CWaterWarpFullscreenEffect::PreRender	PreRender__26CWaterWarpFullscreenEffectFv	src/game/water_warp.cpp
+ported	504	CWaterWarpFullscreenEffect::PostRender	PostRender__26CWaterWarpFullscreenEffectFv	src/game/water_warp.cpp
+ported	388	CWaterWarpFullscreenEffect::Simulation	Simulation__26CWaterWarpFullscreenEffectFv	src/game/water_warp.cpp
+generated	216	CWaterWarpFullscreenEffect::~CWaterWarpFullscreenEffect	__dt__26CWaterWarpFullscreenEffectFv	
+ported	88	CWaterWarpFullscreenEffect::Clear	Clear__26CWaterWarpFullscreenEffectFv	src/game/water_warp.cpp

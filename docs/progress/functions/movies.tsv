@@ -1,0 +1,52 @@
+# StreamingVideoManager.cpp
+ported	72	CStreamingVideoManager::CStreamingVideoManager	__ct__22CStreamingVideoManagerFv	src/movies/movie_player.cpp, src/menu/menus.cpp
+generated	52	CStreamingVideoManager::~CStreamingVideoManager	__dt__22CStreamingVideoManagerFv	
+ported	124	CStreamingVideoManager::Play	Play__22CStreamingVideoManagerFPCcf	src/movies/movie_player.cpp, src/menu/menus.cpp
+ported	132	CStreamingVideoManager::Stop	Stop__22CStreamingVideoManagerFv	src/movies/movie_player.cpp, src/menu/menus.cpp
+ported	196	CStreamingVideoManager::UpdateVideo	UpdateVideo__22CStreamingVideoManagerFv	src/movies/movie_player.cpp, src/menu/menus.cpp
+missing	60	CStreamingVideoManager::Pause	Pause__22CStreamingVideoManagerFv	a film stops and goes on again: the port only plays and skips. Nothing found that needs it
+missing	60	CStreamingVideoManager::Resume	Resume__22CStreamingVideoManagerFv	a film stops and goes on again: the port only plays and skips. Nothing found that needs it
+small	8	CStreamingVideoManager::SetPlaybackMode	SetPlaybackMode__22CStreamingVideoManagerFQ222CStreamingVideoManager13PlaybackModes	
+small	8	CStreamingVideoManager::SetPresentMode	CStreamingVideoManager::SetPresentMode	
+small	4	CStreamingVideoManager::BeginRender	BeginRender__22CStreamingVideoManagerFv	
+small	4	CStreamingVideoManager::EndRender	EndRender__22CStreamingVideoManagerFv	
+small	4	CStreamingVideoManager::PreGameRender	PreGameRender__22CStreamingVideoManagerFv	
+# thp_draw.cpp
+replaced	432	THPDrawEnd	THPDrawEnd__Fv	src/movies/movie_screen.cpp
+replaced	1260	THPDrawBegin	THPDrawBegin__FPC15GXRenderModeObj	src/movies/movie_screen.cpp
+replaced	476	THPDrawFrame	THPDrawFrame__FPvPvPvssssss	src/movies/movie_screen.cpp
+# thp_player.cpp
+replaced	308	THPPlayerInit	THPPlayerInit__Fi	src/movies/movie_file.cpp, src/movies/movie_player.cpp
+replaced	1096	THPPlayerOpen	THPPlayerOpen__FPCc	src/movies/movie_file.cpp, src/movies/movie_player.cpp
+replaced	172	THPPlayerClose	THPPlayerClose__Fv	src/movies/movie_file.cpp, src/movies/movie_player.cpp
+replaced	136	THPPlayerMemorySize	THPPlayerMemorySize__Fv	src/movies/movie_file.cpp, src/movies/movie_player.cpp
+replaced	336	THPPlayerSetBuffer	THPPlayerSetBuffer__FPUc	src/movies/movie_file.cpp, src/movies/movie_player.cpp
+replaced	184	THPPlayerReadNext	THPPlayerReadNext__Fv	src/movies/movie_file.cpp, src/movies/movie_player.cpp
+replaced	212	THPPlayerReadDone	THPPlayerReadDone__FiP11DVDFileInfo	src/movies/movie_file.cpp, src/movies/movie_player.cpp
+replaced	436	THPPlayerPreload	THPPlayerPreload__Fi	src/movies/movie_file.cpp, src/movies/movie_player.cpp
+replaced	248	THPPlayerStop	THPPlayerStop__Fv	src/movies/movie_file.cpp, src/movies/movie_player.cpp
+replaced	616	THPPlayerDecode	THPPlayerDecode__Fi	src/movies/movie_file.cpp, src/movies/movie_player.cpp
+replaced	900	THPPlayerMix	THPPlayerMix__FPsPsUi	src/movies/movie_file.cpp, src/movies/movie_player.cpp
+replaced	428	THPPlayerSoundCallback	THPPlayerSoundCallback__Fv	src/movies/movie_file.cpp, src/movies/movie_player.cpp
+replaced	284	THPPlayerSetVolume	THPPlayerSetVolume__Fii	src/movies/movie_file.cpp, src/movies/movie_player.cpp
+replaced	88	THPPlayerQuit	THPPlayerQuit__Fv	src/movies/movie_file.cpp, src/movies/movie_player.cpp
+small	16	THPPlayerStartSound	THPPlayerStartSound__Fv	
+small	16	THPPlayerStopSound	THPPlayerStopSound__Fv	
+replaced	104	THPPlayerDecodeVideo	THPPlayerDecodeVideo__FPv	src/movies/movie_file.cpp, src/movies/movie_player.cpp
+replaced	148	THPPlayerDraw	THPPlayerDraw__FP15GXRenderModeObjiiii	src/movies/movie_file.cpp, src/movies/movie_player.cpp
+replaced	68	THPPlayerGetVideoInfo	THPPlayerGetVideoInfo__FP12THPVideoInfo	src/movies/movie_file.cpp, src/movies/movie_player.cpp
+replaced	76	THPPlayerGetAudioInfo	THPPlayerGetAudioInfo__FP12THPAudioInfo	src/movies/movie_file.cpp, src/movies/movie_player.cpp
+replaced	40	THPPlayerGetFrameRate	THPPlayerGetFrameRate__Fv	src/movies/movie_file.cpp, src/movies/movie_player.cpp
+small	32	THPPlayerGetFrameCount	THPPlayerGetFrameCount__Fv	
+# VideoActor.cpp
+unchecked	348	CVideoActor::ParseProperty	CVideoActor::ParseProperty	a film on the model of an object of a level (class `Video`). Open: whether a level has one, such as IntroMoviePanel in `intro`
+unchecked	208	CVideoActor::Setup	Setup__11CVideoActorFv	a film on the model of an object of a level (class `Video`). Open: whether a level has one, such as IntroMoviePanel in `intro`
+unchecked	256	CVideoActor::HandleEndOfVideoStream	HandleEndOfVideoStream__11CVideoActorFi	a film on the model of an object of a level (class `Video`). Open: whether a level has one, such as IntroMoviePanel in `intro`
+unchecked	72	CVideoActor::Make	Make__11CVideoActorFPCcPCcPCc	a film on the model of an object of a level (class `Video`). Open: whether a level has one, such as IntroMoviePanel in `intro`
+unchecked	80	CVideoActor::CVideoActor	__ct__11CVideoActorFPCcPCcPCc	a film on the model of an object of a level (class `Video`). Open: whether a level has one, such as IntroMoviePanel in `intro`
+generated	112	CVideoActor::~CVideoActor	__dt__11CVideoActorFv	
+unchecked	72	CVideoActor::Initialize	CVideoActor::Initialize	a film on the model of an object of a level (class `Video`). Open: whether a level has one, such as IntroMoviePanel in `intro`
+unchecked	144	CVideoActor::Begin	Begin__11CVideoActorFv	a film on the model of an object of a level (class `Video`). Open: whether a level has one, such as IntroMoviePanel in `intro`
+unchecked	44	CVideoActor::HandleEndOfVideoStream	HandleEndOfVideoStream__11CVideoActorFPv	a film on the model of an object of a level (class `Video`). Open: whether a level has one, such as IntroMoviePanel in `intro`
+unchecked	100	CVideoActor::IsMyMoviePlaying	IsMyMoviePlaying__11CVideoActorCFv	a film on the model of an object of a level (class `Video`). Open: whether a level has one, such as IntroMoviePanel in `intro`
+unchecked	88	CVideoActor::Render	CVideoActor::Render	a film on the model of an object of a level (class `Video`). Open: whether a level has one, such as IntroMoviePanel in `intro`

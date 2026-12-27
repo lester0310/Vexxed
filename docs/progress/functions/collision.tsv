@@ -1,0 +1,189 @@
+# actor_grid_inlines.cpp
+generated	156	x_std::vector<P10CActorGrid,Q25x_std24allocator<P10CActorGrid>>::~vector	__dt__Q25x_std56vector<P10CActorGrid,Q25x_std24allocator<P10CActorGrid>>Fv	
+generated	292	x_std::vector<P10CActorGrid,Q25x_std24allocator<P10CActorGrid>>::reserve	reserve__Q25x_std56vector<P10CActorGrid,Q25x_std24allocator<P10CActorGrid>>FUi	
+small	16	CActorGrid::CellIndex	CellIndex__10CActorGridCFii	
+generated	112	x_std::vector<P10CActorGrid,Q25x_std24allocator<P10CActorGrid>>::push_back	push_back__Q25x_std56vector<P10CActorGrid,Q25x_std24allocator<P10CActorGrid>>FRCP10CActorGrid	
+replaced	92	CSimpleInlineFrontList<6CActor,28CActorsInSameOctreeNodeLinks>::erase	erase__62CSimpleInlineFrontList<6CActor,28CActorsInSameOctreeNodeLinks>FRP6CActorP6CActor	
+replaced	68	CSimpleInlineFrontList<6CActor,28CActorsInSameOctreeNodeLinks>::push_front	push_front__62CSimpleInlineFrontList<6CActor,28CActorsInSameOctreeNodeLinks>FRP6CActorP6CActor	
+replaced	92	CSimpleInlineFrontList<6CActor,28CActorsInSameUpdateGridLinks>::erase	erase__62CSimpleInlineFrontList<6CActor,28CActorsInSameUpdateGridLinks>FRP6CActorP6CActor	
+replaced	68	CSimpleInlineFrontList<6CActor,28CActorsInSameUpdateGridLinks>::push_front	push_front__62CSimpleInlineFrontList<6CActor,28CActorsInSameUpdateGridLinks>FRP6CActorP6CActor	
+replaced	92	CSimpleInlineFrontList<6CActor,28CActorsInSameRenderGridLinks>::erase	erase__62CSimpleInlineFrontList<6CActor,28CActorsInSameRenderGridLinks>FRP6CActorP6CActor	
+replaced	68	CSimpleInlineFrontList<6CActor,28CActorsInSameRenderGridLinks>::push_front	push_front__62CSimpleInlineFrontList<6CActor,28CActorsInSameRenderGridLinks>FRP6CActorP6CActor	
+generated	40	x_std::vector<P10CActorGrid,Q25x_std24allocator<P10CActorGrid>>::vector	__ct__Q25x_std56vector<P10CActorGrid,Q25x_std24allocator<P10CActorGrid>>FRCQ25x_std24allocator<P10CActorGrid>	
+generated	16	x_std::vector<P10CActorGrid,Q25x_std24allocator<P10CActorGrid>>::pop_back	pop_back__Q25x_std56vector<P10CActorGrid,Q25x_std24allocator<P10CActorGrid>>Fv	
+# ActorGrid.cpp
+generated	792	CActorGrid::ListCollidingActors	ListCollidingActors__10CActorGridCFR22CQuickVector<P6CActor>RCQ212Intersection4CBoxi	
+generated	660	CActorGrid::ListCollidingActors	ListCollidingActors__10CActorGridCFR22CQuickVector<P6CActor>RC7vector3i	
+generated	880	CActorGrid::ListUpdatingActors	ListUpdatingActors__10CActorGridCFR22CQuickVector<P6CActor>RC7vector3	
+generated	492	InsertByRenderOrder	InsertByRenderOrder__FR22CQuickVector<P6CActor>P6CActor	
+generated	896	CActorGrid::ListNearPortalRenderingActors	ListNearPortalRenderingActors__10CActorGridCFR22CQuickVector<P6CActor>R22CQuickVector<P6CActor>RC7vector3	
+generated	896	CActorGrid::ListFarPortalRenderingActors	ListFarPortalRenderingActors__10CActorGridCFR22CQuickVector<P6CActor>R22CQuickVector<P6CActor>RC7vector3	
+replaced	820	CActorGridSet::Make	Make__13CActorGridSetFRC7vector3RC7vector3ff	the port tests the boxes of all objects: src/collision/solid_world.cpp
+replaced	324	CActorCollisionGrids::AddActor	AddActor__20CActorCollisionGridsFR6CActorRPCv	the port tests the boxes of all objects: src/collision/solid_world.cpp
+replaced	316	CActorUpdateGrids::AddActor	AddActor__17CActorUpdateGridsFR6CActorfRPCv	the port tests the boxes of all objects: src/collision/solid_world.cpp
+replaced	464	CActorRenderGrids::AddActor	AddActor__17CActorRenderGridsFR6CActorRPCv	the port tests the boxes of all objects: src/collision/solid_world.cpp
+replaced	60	CActorGridSet::CActorGridSet	__ct__13CActorGridSetFv	the port tests the boxes of all objects: src/collision/solid_world.cpp
+replaced	128	CActorGridSet::GridForRadius	GridForRadius__13CActorGridSetFf	the port tests the boxes of all objects: src/collision/solid_world.cpp
+generated	76	CActorGridSet::~CActorGridSet	__dt__13CActorGridSetFv	
+replaced	128	CActorGridSet::Clear	Clear__13CActorGridSetFv	the port tests the boxes of all objects: src/collision/solid_world.cpp
+replaced	312	CActorGridSet::Setup	Setup__13CActorGridSetFP6CLevelffPCc	the port tests the boxes of all objects: src/collision/solid_world.cpp
+replaced	104	CActorCollisionGrids::RemoveActor	RemoveActor__20CActorCollisionGridsFR6CActorRPCv	the port tests the boxes of all objects: src/collision/solid_world.cpp
+generated	96	CActorCollisionGrids::ListActors	ListActors__20CActorCollisionGridsCFR22CQuickVector<P6CActor>RCQ212Intersection4CBoxi	
+generated	96	CActorCollisionGrids::ListActors	ListActors__20CActorCollisionGridsCFR22CQuickVector<P6CActor>RC7vector3i	
+replaced	104	CActorUpdateGrids::RemoveActor	RemoveActor__17CActorUpdateGridsFR6CActorRPCv	the port tests the boxes of all objects: src/collision/solid_world.cpp
+generated	88	CActorUpdateGrids::ListUpdatingActors	ListUpdatingActors__17CActorUpdateGridsCFR22CQuickVector<P6CActor>RC7vector3	
+replaced	68	CActorRenderGrids::CActorRenderGrids	__ct__17CActorRenderGridsFP6CLevel	the port tests the boxes of all objects: src/collision/solid_world.cpp
+replaced	132	CActorRenderGrids::RemoveActor	RemoveActor__17CActorRenderGridsFR6CActorRPCv	the port tests the boxes of all objects: src/collision/solid_world.cpp
+generated	96	CActorRenderGrids::ListNearPortalRenderingActors	ListNearPortalRenderingActors__17CActorRenderGridsCFR22CQuickVector<P6CActor>R22CQuickVector<P6CActor>RC7vector3	
+generated	96	CActorRenderGrids::ListFarPortalRenderingActors	ListFarPortalRenderingActors__17CActorRenderGridsCFR22CQuickVector<P6CActor>R22CQuickVector<P6CActor>RC7vector3	
+generated	148	CActorRenderGrids::ListOverlayActors	ListOverlayActors__17CActorRenderGridsCFR22CQuickVector<P6CActor>	
+# BoxCollisionPart.cpp
+unneeded	764	RenderBoxWireFrame	RenderBoxWireFrame__FRC7vector3RC7vector35color	wire frames for developers
+missing	1148	CBoxCollisionPart::FindCollision	FindCollision__17CBoxCollisionPartCFR10CCollisionRC7vector3RC7vector3f	a solid box that stops others, for example benches, urns, Breakout blocks, the falling platforms of the ending
+partly	468	CBoxCollisionPart::SignedDistanceToBoundary	SignedDistanceToBoundary__17CBoxCollisionPartCFRC7vector3	only round arenas are measured (EdgeDistance in creature_sumo.cpp), not boxes
+partly	252	CBoxCollisionPart::FindIntersectionWithSphere	FindIntersectionWithSphere__17CBoxCollisionPartCFR7vector3RC7vector3f	not for solid objects; only regions, water, creatures, targets, pickups have it; use by solid ones not checked
+partly	88	CBoxCollisionPart::CBoxCollisionPart	__ct__17CBoxCollisionPartFv	not for solid objects; only regions, water, creatures, targets, pickups have it; use by solid ones not checked
+partly	80	CBoxCollisionPart::SetRadius	SetRadius__17CBoxCollisionPartFv	not for solid objects; only regions, water, creatures, targets, pickups have it; use by solid ones not checked
+ported	172	CBoxCollisionPart::ContainsPoint	ContainsPoint__17CBoxCollisionPartCFRC7vector3	src/collision/water.cpp, src/game/level_links.cpp
+unneeded	120	CBoxCollisionPart::Render	Render__17CBoxCollisionPartCF5color	wire frames for developers
+partly	164	CBoxCollisionPart::TestIntersectionWithSphere	TestIntersectionWithSphere__17CBoxCollisionPartCFRC7vector3f	not for solid objects; only regions, water, creatures, targets, pickups have it; use by solid ones not checked
+# Collision.cpp
+partly	164	CCollision::GetBouncedMovement	GetBouncedMovement__10CCollisionCFR7vector3	src/game/pickups.cpp and vexx_hurts.cpp have own bounces; no general mirroring of the way that is left
+partly	212	CCollision::BouncedMovement	BouncedMovement__10CCollisionCFv	src/game/pickups.cpp and vexx_hurts.cpp have own bounces; no general mirroring of the way that is left
+ported	624	CCollision::CalculateUnitTangent	CalculateUnitTangent__10CCollisionCFR7vector3	Slide in src/collision/solid_world.cpp
+ported	436	CCollision::SetSourceAndTargetInfo	SetSourceAndTargetInfo__10CCollisionFPC6CActorPC6CActorRC7vector3RC7vector3	Hit in src/collision/solid_world.cpp
+replaced	276	CCollision::Reverse	CCollision::Reverse	src/collision/solid_world.cpp
+replaced	220	CCollision::Reset	Reset__10CCollisionFPCQ212Intersection8CContactPCQ210CCollision5CFace	src/collision/solid_world.cpp
+replaced	156	CCollision::SourcePosition	SourcePosition__10CCollisionCFv	src/collision/solid_world.cpp
+ported	188	CCollision::TargetEdge	TargetEdge__10CCollisionCFi	EdgeOf in src/collision/solid_world.cpp
+ported	124	CCollision::LeftOverMovement	LeftOverMovement__10CCollisionCFv	Slide in src/collision/solid_world.cpp
+ported	56	CCollision::GetLeftOverMovement	GetLeftOverMovement__10CCollisionCFR7vector3	Slide in src/collision/solid_world.cpp
+ported	84	CCollision::UnitTangent	UnitTangent__10CCollisionCFv	Slide in src/collision/solid_world.cpp
+ported	100	CCollision::FaceNormal	FaceNormal__10CCollisionCFv	Hit in src/collision/solid_world.cpp
+# CollisionGeometry.cpp
+partly	248	CCollisionGeometry::AddBoxPart	AddBoxPart__18CCollisionGeometryFRC7vector3	src/collision/water.hpp, level_links.hpp; ellipsoids are balls or missing
+partly	2448	CCollisionGeometry::FindClosestBlockingCollisionFromSphere	FindClosestBlockingCollisionFromSphere__18CCollisionGeometryCFR10CCollisionRC6CActorRC7vector3RC7vector3f	src/collision/solid_world.cpp for models; boxes, balls and cylinders do not stop anybody
+partly	2460	CCollisionGeometry::FindClosestBlockingCollisionFromSphere	FindClosestBlockingCollisionFromSphere__18CCollisionGeometryCFR10CCollisionRC6CActorRC7vector3RC7vector3fUi	src/collision/solid_world.cpp for models; boxes, balls and cylinders do not stop anybody
+partly	280	CCollisionGeometry::SignedDistanceToBoundary	SignedDistanceToBoundary__18CCollisionGeometryCFRC7vector3	only round arenas (EdgeDistance in creature_sumo.cpp), not other shapes
+ported	1756	CCollisionGeometry::ClosestPartWhichIntersectsSphere	ClosestPartWhichIntersectsSphere__18CCollisionGeometryCFR7vector3RC7vector3fRC6CActorUi	Overlaps in solid_world.cpp; balls of creatures and targets: blow_targets.cpp
+replaced	68	CCollisionGeometry::CCollisionGeometry	__ct__18CCollisionGeometryFv	src/collision/solid_world.cpp
+generated	76	CCollisionGeometry::~CCollisionGeometry	__dt__18CCollisionGeometryFv	
+replaced	196	CCollisionGeometry::SetRadius	SetRadius__18CCollisionGeometryFv	src/collision/solid_world.cpp
+replaced	128	CCollisionGeometry::Clear	Clear__18CCollisionGeometryFv	src/collision/solid_world.cpp
+replaced	76	CCollisionGeometry::RemovePart	RemovePart__18CCollisionGeometryFi	src/collision/solid_world.cpp
+replaced	132	CCollisionGeometry::AddPart	AddPart__18CCollisionGeometryFP14CCollisionPart	src/collision/solid_world.cpp
+partly	188	CCollisionGeometry::AddSpherePart	AddSpherePart__18CCollisionGeometryFf	src/collision/water.hpp, level_links.hpp; ellipsoids are balls or missing
+partly	240	CCollisionGeometry::AddSphereParts	AddSphereParts__18CCollisionGeometryFif	src/collision/water.hpp, level_links.hpp; ellipsoids are balls or missing
+partly	160	CCollisionGeometry::AddEllipsoidPart	AddEllipsoidPart__18CCollisionGeometryFRC7vector3	src/collision/water.hpp, level_links.hpp; ellipsoids are balls or missing
+partly	60	CCollisionGeometry::AddCylinderPart	AddCylinderPart__18CCollisionGeometryFRC7vector3	src/collision/water.hpp, level_links.hpp; ellipsoids are balls or missing
+partly	236	CCollisionGeometry::AddCylinderPart	AddCylinderPart__18CCollisionGeometryFRC7vector3RC7vector3	src/collision/water.hpp, level_links.hpp; ellipsoids are balls or missing
+ported	240	CCollisionGeometry::ContainsPoint	ContainsPoint__18CCollisionGeometryCFRC7vector3	src/collision/water.cpp, src/game/level_links.cpp
+ported	80	CCollisionGeometry::SetAllActive	SetAllActive__18CCollisionGeometryFi	SetSolid in src/collision/solid_world.hpp
+# CollisionOctree.cpp
+ported	316	CollisionOctree::CBounds::Build	Build__Q215CollisionOctree7CBoundsRCQ215CollisionOctree7CBounds7COctant	src/files/collision.cpp
+ported	484	CollisionOctree::CFace::Load	Load__Q215CollisionOctree5CFaceFRCQ220CCollisionFileFormat11CFaceFormatPC7vector3	src/files/collision.cpp
+ported	156	CCollisionOctreeNode::Load	Load__20CCollisionOctreeNodeFRCQ220CCollisionFileFormat17COctreeNodeFormatPCQ215CollisionOctree5CFacePPCQ215CollisionOctree5CFace	src/files/collision.cpp
+ported	1124	CCollisionOctreeNode::MightTouchMovingSphere	MightTouchMovingSphere__20CCollisionOctreeNodeCFRC11CSphereCast	src/collision/solid_world.cpp; same results as the original code
+ported	292	CCollisionOctreeNode::FindCollisionFromSphere	FindCollisionFromSphere__20CCollisionOctreeNodeCFR10CCollisionRC11CSphereCast	src/collision/solid_world.cpp; same results as the original code
+ported	1160	CCollisionOctreeNode::TouchesRay	TouchesRay__20CCollisionOctreeNodeCFRC7vector3RC7vector3	FindHit with radius 0 in src/collision/solid_world.cpp; limits differ by about 1 cm
+ported	500	CCollisionOctree::LoadFaces	LoadFaces__16CCollisionOctreeFP3Iff	src/files/collision.cpp
+ported	516	CCollisionOctree::LoadFaceLists	LoadFaceLists__16CCollisionOctreeFP3Iff	src/files/collision.cpp
+ported	964	CCollisionOctree::LoadOctreeNodes	LoadOctreeNodes__16CCollisionOctreeFP3Iff	src/files/collision.cpp
+ported	1320	CCollisionOctree::Load	CCollisionOctree::Load	src/files/collision.cpp
+replaced	468	CCollisionOctree::unload	unload__16CCollisionOctree	src/files/collision.cpp
+ported	740	CCollisionOctree::FindCollisionFromSphere	FindCollisionFromSphere__16CCollisionOctreeCFR10CCollisionRC11CSphereCast	src/collision/solid_world.cpp; same results as the original code
+partly	1104	CCollisionOctree::SignedDistanceToBoundary	SignedDistanceToBoundary__16CCollisionOctreePCt13COneWayOctree1Z20CCollisionOctreeNodeRC7vector3f	port only asks whether a ball reaches the surface (Overlaps) or a point is in water (IsInMesh)
+ported	584	CCollisionOctree::FindCollisionWithRay	FindCollisionWithRay__16CCollisionOctreeR10CCollisionPt13COneWayOctree1Z20CCollisionOctreeNodeRC7vector3T3	FindHit with radius 0 in src/collision/solid_world.cpp; limits differ by about 1 cm
+ported	468	CCollisionOctree::FindCollisionFromSphere	FindCollisionFromSphere__16CCollisionOctreeFR10CCollisionPC37COneWayOctree<20CCollisionOctreeNode>RC11CSphereCastRCQ212Intersection4CBox	src/collision/solid_world.cpp; same results as the original code
+replaced	304	CCollisionOctree::FindCachedCollisionFromSphere	FindCachedCollisionFromSphere__16CCollisionOctreeFR10CCollisionRC11CSphereCastRC26CCollisionOctreeCachedInfo	no cache in the port
+replaced	320	Radius__C16CCollisionOctree	Radius__C16CCollisionOctree	src/files/collision.cpp
+replaced	296	CCollisionOctree::ListNodesTouchingBox	ListNodesTouchingBox__16CCollisionOctreeFR26CCollisionOctreeCachedInfoPC37COneWayOctree<20CCollisionOctreeNode>	no cache in the port
+ported	4412	CollisionOctree::CFace::FindCollisionWithRay	FindCollisionWithRay__Q215CollisionOctree5CFaceCFR10CCollisionRC7vector3RC7vector3	FindHit with radius 0 in src/collision/solid_world.cpp; limits differ by about 1 cm
+ported	2520	CollisionOctree::CFace::FindCollisionFromSphere	FindCollisionFromSphere__Q215CollisionOctree5CFaceCFR10CCollisionRC11CSphereCast	src/collision/solid_world.cpp; same results as the original code
+generated	128	__sinit_CollisionOctree_cpp	__sinit_CollisionOctree_cpp	
+small	12	CollisionOctree::SetNonCollidingFaceFlags	SetNonCollidingFaceFlags__15CollisionOctreeUc	
+small	12	CollisionOctree::NonCollidingFaceFlags	NonCollidingFaceFlags__15CollisionOctreev	
+replaced	176	__16CCollisionOctree	__16CCollisionOctree	src/files/collision.cpp
+replaced	84	_._16CCollisionOctree	_._16CCollisionOctree	src/files/collision.cpp
+replaced	216	CCollisionOctree::SetBounds	SetBounds__16CCollisionOctreePt13COneWayOctree1Z20CCollisionOctreeNodeRCQ215CollisionOctree7CBounds	src/files/collision.cpp
+replaced	52	CCollisionOctree::Initialize	Initialize__16CCollisionOctree	src/files/collision.cpp
+small	4	Render__C16CCollisionOctreeG5color	Render__C16CCollisionOctreeG5color	
+ported	88	SetMaterial__C16CCollisionOctreeR10CCollision	SetMaterial__C16CCollisionOctreeR10CCollision	src/collision/solid_world.cpp
+ported	168	FindCollisionFromRay__C16CCollisionOctreeR10CCollisionRC7vector3T2	FindCollisionFromRay__C16CCollisionOctreeR10CCollisionRC7vector3T2	FindHit with radius 0 in src/collision/solid_world.cpp; limits differ by about 1 cm
+replaced	116	CCollisionOctree::UseCachedNodes	UseCachedNodes__16CCollisionOctreei	no cache in the port
+partly	44	SignedDistanceToBoundary__C16CCollisionOctreeRC7vector3	SignedDistanceToBoundary__C16CCollisionOctreeRC7vector3	port only asks whether a ball reaches the surface (Overlaps) or a point is in water (IsInMesh)
+generated	44	_GLOBAL__I_CollisionOctree_cpp	_GLOBAL__I_CollisionOctree_cpp	
+generated	44	_GLOBAL__D_CollisionOctree_cpp	_GLOBAL__D_CollisionOctree_cpp	
+# CollisionPart.cpp
+partly	528	CCollisionPart::CPartInfo::ParseProperty	ParseProperty__Q214CCollisionPart9CPartInfoFR15CTextFileParser	shapes (`cols`) are read for creatures, pickups and what creatures hold, not for solid objects
+partly	500	CCollisionPart::CPartInfo::New	New__Q214CCollisionPart9CPartInfoCFv	shapes (`cols`) are read for creatures, pickups and what creatures hold, not for solid objects
+small	8	CCollisionPart::SetRadius	SetRadius__14CCollisionPartFf	
+replaced	92	CCollisionPart::CPartInfo::CPartInfo	__ct__Q214CCollisionPart9CPartInfoFv	
+replaced	156	CCollisionPart::CCollisionPart	__ct__14CCollisionPartFQ214CCollisionPart8KindType	
+generated	100	CCollisionPart::~CCollisionPart	__dt__14CCollisionPartFv	
+small	28	CCollisionPart::Initialize	Initialize__14CCollisionPartFv	
+ported	76	CCollisionPart::ContainsPoint	ContainsPoint__14CCollisionPartCFRC7vector3	src/collision/water.cpp
+ported	60	CCollisionPart::TestIntersectionWithSphere	TestIntersectionWithSphere__14CCollisionPartCFRC7vector3f	src/game/blow_targets.cpp
+# CollisionSubspace.cpp
+replaced	60	CCollisionSubspace::SetActors	SetActors__18CCollisionSubspaceFRC6CLeveli	the port tests all objects
+partly	344	CCylinderCollisionPart::SignedDistanceToBoundary	SignedDistanceToBoundary__22CCylinderCollisionPartCFRC7vector3	only the ring of a sumo is measured (EdgeDistance in creature_sumo.cpp)
+# CollisionTestTask.cpp
+replaced	188	CCollisionTestTask::CCollisionTestTask	__ct__18CCollisionTestTaskFv	creatures test at once: src/creatures/creature.cpp
+replaced	620	CCollisionTestTask::Update	Update__18CCollisionTestTaskFf	creatures test at once: src/creatures/creature.cpp
+replaced	208	CCollisionTestTask::Set	Set__18CCollisionTestTaskFP6CLevelP6CActorRC7vector3P6CActorRC7vector3fi	creatures test at once: src/creatures/creature.cpp
+replaced	40	CCollisionTestTask::Restart	Restart__18CCollisionTestTaskFv	creatures test at once: src/creatures/creature.cpp
+# CylinderCollisionPart.cpp
+small	8	CCylinderCollisionPart::SetRadius	SetRadius__22CCylinderCollisionPartFf	
+replaced	64	CCylinderCollisionPart::CCylinderCollisionPart	__ct__22CCylinderCollisionPartFv	
+replaced	108	CCylinderCollisionPart::SetRadius	SetRadius__22CCylinderCollisionPartFv	
+small	8	CCylinderCollisionPart::FindCollision	FindCollision__22CCylinderCollisionPartCFR10CCollisionRC7vector3RC7vector3f	
+ported	144	CCylinderCollisionPart::ContainsPoint	ContainsPoint__22CCylinderCollisionPartCFRC7vector3	src/collision/water.cpp, src/game/level_links.cpp
+unneeded	84	CCylinderCollisionPart::Render	Render__22CCylinderCollisionPartCF5color	wire frames for developers
+small	8	CCylinderCollisionPart::TestIntersectionWithSphere	TestIntersectionWithSphere__22CCylinderCollisionPartCFRC7vector3f	
+small	8	CCylinderCollisionPart::FindIntersectionWithSphere	FindIntersectionWithSphere__22CCylinderCollisionPartCFR7vector3RC7vector3f	
+# Intersection.cpp
+ported	800	Intersection::MovingSphereCollidesWithPoint	MovingSphereCollidesWithPoint__12IntersectionFRQ212Intersection8CContactRC7vector3RC7vector3fRC7vector3	src/collision/solid_world.cpp
+ported	636	Intersection::FixedSphereCollidesWithLine	FixedSphereCollidesWithLine__12IntersectionFRQ212Intersection23CSphereToSegmentContactRC7vector3fRC7vector3RC7vector3	src/collision/solid_world.cpp
+ported	1916	Intersection::MovingSphereCollidesWithLine	MovingSphereCollidesWithLine__12IntersectionFRQ212Intersection23CSphereToSegmentContactRC7vector3RC7vector3fRC7vector3RC7vector3	src/collision/solid_world.cpp
+missing	748	Intersection::MovingSphereCollidesWithAxisAlignedEdge	MovingSphereCollidesWithAxisAlignedEdge__12IntersectionFRQ212Intersection8CContactRC7vector3RC7vector3RC7vector3ffRC7vector3RC7vector3f	a round thing that hits a solid box; not known which solid objects need it
+partly	952	Intersection::MovingPointCollidesWithSphere	MovingPointCollidesWithSphere__12IntersectionFRQ212Intersection23CSphereToSegmentContactRC7vector3RC7vector3RC7vector3f	touches of balls are tested at the place, not along the way (pickups.cpp)
+missing	1204	Intersection::MovingSphereCollidesWithAxisAlignedBoxFaceZ	MovingSphereCollidesWithAxisAlignedBoxFaceZ__12IntersectionFRQ212Intersection8CContactRC7vector3RC7vector3RC7vector3f	a round thing that hits a solid box; not known which solid objects need it
+missing	1116	Intersection::MovingSphereCollidesWithAxisAlignedBoxFaceY	MovingSphereCollidesWithAxisAlignedBoxFaceY__12IntersectionFRQ212Intersection8CContactRC7vector3RC7vector3RC7vector3f	a round thing that hits a solid box; not known which solid objects need it
+missing	1212	Intersection::MovingSphereCollidesWithAxisAlignedBoxFaceX	MovingSphereCollidesWithAxisAlignedBoxFaceX__12IntersectionFRQ212Intersection8CContactRC7vector3RC7vector3RC7vector3f	a round thing that hits a solid box; not known which solid objects need it
+replaced	296	Intersection::CBox::Enclose	Enclose__Q212Intersection4CBoxFRC11CSphereCast	src/collision/solid_world.cpp
+replaced	252	Intersection::AreColliding	AreColliding__12IntersectionFRCQ212Intersection4CBoxRC6sphere	src/collision/solid_world.cpp
+replaced	104	CCollision::GetSourcePosition	GetSourcePosition__10CCollisionCFR7vector3	src/collision/solid_world.cpp
+replaced	44	Intersection::CContact::Reverse	Intersection::CContact::Reverse	src/collision/solid_world.cpp
+replaced	48	Intersection::CContact::Reset	Reset__Q212Intersection8CContactFv	src/collision/solid_world.cpp
+replaced	248	Intersection::CBox::Enclose	Enclose__Q212Intersection4CBoxFRC7vector3fRC7vector3	src/collision/solid_world.cpp
+replaced	288	Intersection::CBox::Enclose	Enclose__Q212Intersection4CBoxFRC6sphereRC7vector3	src/collision/solid_world.cpp
+# OctreeCollisionPart.cpp
+ported	416	COctreeCollisionPart::ContainsPoint	ContainsPoint__20COctreeCollisionPartCFRC7vector3	IsInMesh in src/collision/water.cpp
+replaced	72	COctreeCollisionPart::COctreeCollisionPart	__ct__20COctreeCollisionPartFPC16CCollisionOctree	
+generated	80	COctreeCollisionPart::~COctreeCollisionPart	__dt__20COctreeCollisionPartFv	
+ported	188	COctreeCollisionPart::FindCollision	FindCollision__20COctreeCollisionPartCFR10CCollisionRC7vector3RC7vector3f	src/collision/solid_world.cpp
+replaced	52	COctreeCollisionPart::SetRadius	SetRadius__20COctreeCollisionPartFv	
+partly	36	COctreeCollisionPart::SignedDistanceToBoundary	SignedDistanceToBoundary__20COctreeCollisionPartCFRC7vector3	port only asks whether a ball reaches the surface (Overlaps)
+unneeded	48	COctreeCollisionPart::Render	Render__20COctreeCollisionPartCF5color	wire frames for developers
+ported	60	COctreeCollisionPart::TestIntersectionWithSphere	TestIntersectionWithSphere__20COctreeCollisionPartCFRC7vector3f	src/collision/solid_world.cpp
+ported	160	COctreeCollisionPart::FindIntersectionWithSphere	FindIntersectionWithSphere__20COctreeCollisionPartCFR7vector3RC7vector3f	src/collision/solid_world.cpp
+# sphere.cpp
+small	28	sphere::Zero	Zero__6sphereFv	
+# SphereCollisionPart.cpp
+missing	284	CSphereCollisionPart::FindCollision	FindCollision__20CSphereCollisionPartCFR10CCollisionRC7vector3RC7vector3f	a solid ball that stops others, for example torches, fish and the ball of Breakout
+replaced	96	CSphereCollisionPart::CSphereCollisionPart	__ct__20CSphereCollisionPartFv	
+replaced	88	CSphereCollisionPart::SetRadius	SetRadius__20CSphereCollisionPartFv	
+small	24	CSphereCollisionPart::SetRadius	SetRadius__20CSphereCollisionPartFf	
+replaced	80	CSphereCollisionPart::SetRadius	SetRadius__20CSphereCollisionPartFRC7vector3	
+partly	100	CSphereCollisionPart::SignedDistanceToBoundary	SignedDistanceToBoundary__20CSphereCollisionPartCFRC7vector3	only round arenas (EdgeDistance in creature_sumo.cpp)
+ported	140	CSphereCollisionPart::ContainsPoint	ContainsPoint__20CSphereCollisionPartCFRC7vector3	src/collision/water.cpp, src/game/level_links.cpp; no ellipsoids
+unneeded	84	CSphereCollisionPart::Render	Render__20CSphereCollisionPartCF5color	wire frames for developers
+ported	56	CSphereCollisionPart::TestIntersectionWithSphere	TestIntersectionWithSphere__20CSphereCollisionPartCFRC7vector3f	balls of creatures and targets: src/game/blow_targets.cpp
+ported	200	CSphereCollisionPart::FindIntersectionWithSphere	FindIntersectionWithSphere__20CSphereCollisionPartCFR7vector3RC7vector3f	balls of creatures and targets: src/game/blow_targets.cpp
+# SplittingPlanes.cpp
+replaced	884	CSplittingPlanes::Load	CSplittingPlanes::Load	the port cuts models at the rift itself: src/files/model_cut.cpp
+small	32	CSplittingPlanes::Plane::SetName	SetName__Q216CSplittingPlanes5PlaneFPCc	
+replaced	132	CSplittingPlanes::GetPlaneByName	GetPlaneByName__16CSplittingPlanesCFPCc	the port cuts models at the rift itself: src/files/model_cut.cpp
+generated	200	CSplittingPlanes::~CSplittingPlanes	__dt__16CSplittingPlanesFv	
+# TransformBox.cpp
+replaced	308	TransformBox	TransformBox__FRC7matrix4R7vector3R7vector3	FindBox in src/collision/solid_world.cpp

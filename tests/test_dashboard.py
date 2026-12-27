@@ -129,19 +129,19 @@ class Dashboard(unittest.TestCase):
         self.assertIn('"updated": "2026-02-03"', page)
         self.assertNotIn("<b>A", page)
 
-    def test_shows_the_parts_of_the_original(self):
+    def test_shows_the_functions_of_the_original(self):
         root = self.project()
-        self.assertNotIn("detailed list](docs", g.build(root, "2026-01-02")[0][g.README].split("progress:start")[1].split("progress:end")[0])
-        rows = "| What | | Missing |\n|---|---|---|\n| A | ✅ | |\n| B | 🟡 | C |\n| D | ⬜ | |\n| E | ➖ | |\n"
-        self.write(root, {g.PARTS: "# Parts\n\n## 1. Vexx <b>\n\n" + rows + "\n## 2. Not needed\n\n| F | ➖ | |\n"})
-        self.assertEqual(g.read_parts(root / g.PARTS), [["Vexx <b>", 1, 1, 1]])
+        self.assertNotIn("list of functions](docs", g.build(root, "2026-01-02")[0][g.README].split("progress:start")[1].split("progress:end")[0])
+        rows = ["# A<b>.cpp", "ported\t9\tA\tA\t", "partly\t9\tB\tB\tC", "missing\t9\tD\tD\t", "small\t9\tE\tE\t", "# Done.cpp", "replaced\t9\tF\tF\t"]
+        self.write(root, {g.list_functions.LISTS + "/vexx.tsv": "\n".join(rows) + "\n"})
+        self.assertEqual(g.list_functions.summary(g.list_functions.read_lists(root)), [["Vexx", 2, 1, 1, 0, [["A<b>.cpp", 1, 1, 1, 0]]]])
         files, _ = g.build(root, "2026-01-02")
-        self.assertIn("of 3 parts", files[g.README])
-        self.assertNotIn("Vexx <b>", files[g.DASHBOARD])
+        self.assertIn("Of 4 functions", files[g.README])
+        self.assertNotIn("A<b>.cpp", files[g.DASHBOARD])
         self.assertNotIn(g.SITE, files)
         self.write(root, {g.SITE: "<p>\n<!-- progress:start -->\nold\n<!-- progress:end -->\n</p>"})
         site = g.build(root, "2026-01-02")[0][g.SITE]
-        self.assertIn("has 3 parts", site)
+        self.assertIn("has 4 functions", site)
         self.assertNotIn("old", site)
 
     def test_reads_the_figures_of_the_decompilation(self):

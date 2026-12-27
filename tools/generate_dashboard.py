@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Build the progress dashboard, the README graphs and the README table from docs/progress/tasks.toml
-and docs/PORTING-PROGRESS.md.
+and the list of functions in docs/progress/functions.
 
   python3 tools/generate_dashboard.py                      update everything
   python3 tools/generate_dashboard.py --decomp <folder>    also take the latest figures of Vexx Decompiled
@@ -18,13 +18,12 @@ import tomllib
 from html import escape
 from pathlib import Path
 
-import count_progress
+import list_functions
 
 ROOT = Path(__file__).resolve().parent.parent
 TASKS = "docs/progress/tasks.toml"
 HISTORY = "docs/progress/history.jsonl"
 DECOMP = "docs/progress/decomp.json"
-PARTS = "docs/PORTING-PROGRESS.md"  # which parts of the original are written, see tools/count_progress.py
 SPEED = "docs/progress/speed.jsonl"  # written by tools/compare_speed.py
 DASHBOARD = "docs/dashboard.html"
 IMAGES = "docs/images/progress"
@@ -116,14 +115,6 @@ def read_decomp(folder):
     last = read_lines(path.read_text(encoding="utf-8"))[-1]
     return {"date": last["time"][:10], "code": [last["matched_bytes"], last["total_bytes"]],
             "names": [last["functions_named"], last["functions_nameable"]], "data": last["data"]}
-
-
-def read_parts(path):
-    """[title, written, partly written, missing] for each chapter of the detailed list. Parts that are not needed do not count."""
-    if not path.is_file():
-        return []
-    chapters = count_progress.count(path.read_text(encoding="utf-8"))
-    return [[title, *counts[:3]] for _, title, counts in chapters if any(counts[:3])]
 
 
 def read_lines(content):
@@ -263,9 +254,10 @@ def readme_content(content, s, parts, decomp, updated):
         title = "**{}** (now)".format(r["title"]) if r["state"] == "current" else r["title"]
         lines.append("| {} | {} | {} | {} / {} |\n".format(i + 1, title, r["goal"], r["count"]["done"], r["total"]))
     if parts:
-        written, partly, missing = (sum(p[i] for p in parts) for i in (1, 2, 3))
-        lines.append("\nA task counts only when all of it is finished. The [detailed list](docs/PORTING-PROGRESS.md) shows more: of {} parts of the original "
-                     "game,\n**{} work, {} work but still miss something, and {} are not written yet**.\n".format(written + partly + missing, written, partly, missing))
+        counts = [sum(p[i] for p in parts) for i in (1, 2, 3, 4)]
+        lines.append("\nA task counts only when all of it is finished. The [list of functions](docs/FUNCTIONS.md) shows more. Of {:,} functions of the original "
+                     "game that a port needs,\n**{:,} are written or replaced, {:,} are partly written, {:,} are missing, and {:,} were not checked yet**.\n".format(
+                         sum(counts), *counts))
     if decomp:
         lines.append("\nThe port also depends on [Vexx Decompiled](https://github.com/lester0310/Vexx-Decompiled). On {}, {} of its code matched "
                      "the original,\n{} of its functions had a name, and {} of the data was defined in the source.\n".format(
@@ -278,12 +270,12 @@ def readme_content(content, s, parts, decomp, updated):
 
 def site_content(content, s, parts, updated):
     """The website with the figures of today, as text that search engines can read."""
-    kinds = [("works", "work"), ("partly", "work, but still miss something"), ("missing", "are not written yet")]
-    counts = [sum(p[i] for p in parts) for i in (1, 2, 3)]
+    kinds = [("works", "are written or replaced"), ("partly", "are partly written"), ("missing", "are missing"), ("missing", "were not checked yet")]
+    counts = [sum(p[i] for p in parts) for i in (1, 2, 3, 4)]
     bars = "".join('<span class="{}" style="flex:{}"></span>'.format(key, n) for (key, _), n in zip(kinds, counts) if n)
-    rows = "".join('<li><i class="{}"></i><b>{}</b> {}</li>'.format(key, n, label) for (key, label), n in zip(kinds, counts))
+    rows = "".join('<li><i class="{}"></i><b>{:,}</b> {}</li>'.format(key, n, label) for (key, label), n in zip(kinds, counts) if n)
     return replace_block(content, "progress", (
-        '  <p>The original game has {} parts that a port needs:</p>\n  <div class="bar" aria-hidden="true">{}</div>\n  <ul class="counts">{}</ul>\n'
+        '  <p>The original game has {:,} functions that a port needs:</p>\n  <div class="bar" aria-hidden="true">{}</div>\n  <ul class="counts">{}</ul>\n'
         '  <p class="small">{} of {} planned tasks are completely finished. Updated {}.</p>\n').format(
             sum(counts), bars, rows, s["count"]["done"], s["total"], updated))
 
@@ -312,7 +304,7 @@ def build(root, now, decomp_folder=None):
         files[DECOMP] = json.dumps(decomp) + "\n"
     history = add_to_history(read_history(root / HISTORY), s, now)
     speed = read_history(root / SPEED)
-    parts = read_parts(root / PARTS)
+    parts = list_functions.summary(list_functions.read_lists(root))
     updated = max([history[-1]["time"][:10]] + ([decomp["date"]] if decomp else []) + [e["time"][:10] for e in speed])
     files[HISTORY] = "".join(json.dumps(h, ensure_ascii=False) + "\n" for h in history)
     for theme, c in THEMES.items():

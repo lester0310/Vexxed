@@ -50,8 +50,8 @@ table{border-collapse:collapse;width:100%;font-size:.84rem;margin-top:.8rem}th,t
   <div class="panel hero"><span class="eyebrow" id="now-label"></span><h2 id="now-title"></h2>
     <div class="figure"><strong id="pct"></strong><p id="figure-text"></p></div>
     <div class="track" id="all-track"></div><div class="legend" id="all-legend"></div><ol class="steps" id="steps"></ol></div>
-  <div class="panel" id="parts" style="margin-top:1rem" hidden><h3>Parts of the original game</h3><p class="copy" id="parts-text"></p>
-    <div class="track" id="parts-track"></div><div class="legend" id="parts-legend"></div><ul class="parts" id="parts-list"></ul></div>
+  <div class="panel" id="parts" style="margin-top:1rem" hidden><h3>Functions of the original game</h3><p class="copy" id="parts-text"></p>
+    <div class="track" id="parts-track"></div><div class="legend" id="parts-legend"></div><ul class="parts" id="parts-list"></ul><div class="scroll" id="parts-files" style="margin-top:1.2rem"></div></div>
   <div class="columns"><div class="panel"><h3>In progress</h3><ul id="doing"></ul></div><div class="panel"><h3>Next up</h3><ul id="next"></ul></div><div class="panel"><h3>Finished last</h3><ul id="last"></ul></div></div>
 </section>
 <section id="tasks" role="tabpanel" aria-labelledby="tab-tasks"><h2>Tasks</h2><p class="copy">Every task of the port, by milestone. Open a milestone to see its tasks. A task counts as done only when it has been checked; the check is shown under it.</p>
@@ -84,12 +84,13 @@ $('figure-text').innerHTML=`<b>${D.count.done} of ${D.total} tasks</b> of the wh
 $('all-track').innerHTML=track(D.count,D.total);
 $('all-legend').innerHTML=order.map(s=>`<span>${dot(s)}<b>${D.count[s]}</b> ${D.states[s]}</span>`).join('');
 $('steps').innerHTML=D.milestones.map((m,i)=>`<li class="${m.state}"><em>${{done:'Done',current:'Now',started:'Started',next:'Next'}[m.state]}</em><b>Step ${i+1}</b>${esc(m.title)}</li>`).join('');
-const partStates=[['Works','done'],['Works, but something is missing','doing'],['Not written yet','todo']];
-const partTrack=n=>partStates.slice(0,2).map(([name,s],i)=>n[i]?`<span data-tip="${name}: ${n[i]} of ${n[0]+n[1]+n[2]} parts" style="width:${pct(n[i],n[0]+n[1]+n[2])}%;background:var(--${s})"></span>`:'').join('');
-if(D.parts.length){const n=[1,2,3].map(i=>D.parts.reduce((a,p)=>a+p[i],0)),sum=n[0]+n[1]+n[2];$('parts').hidden=false;
-  $('parts-text').textContent=`A task counts only when all of it is finished. This list is finer: ${n[0]+n[1]} of ${sum} parts work already, ${n[1]} of them with something missing. “Works” does not mean that it was compared with the running original.`;
-  $('parts-track').innerHTML=partTrack(n);$('parts-legend').innerHTML=partStates.map(([name,s],i)=>`<span>${dot(s)}<b>${n[i]}</b> ${name}</span>`).join('');
-  $('parts-list').innerHTML=D.parts.map(([title,...c])=>`<li><b>${esc(title)}</b><span>${c[0]} of ${c[0]+c[1]+c[2]} complete</span><span class="track thin">${partTrack(c)}</span></li>`).join('')}
+const partStates=[['Written or replaced','done'],['Partly written','doing'],['Missing','waiting'],['Not checked yet','todo']],num=n=>n.toLocaleString('en');
+const total=n=>n[0]+n[1]+n[2]+n[3],partTrack=n=>partStates.slice(0,3).map(([name,s],i)=>n[i]?`<span data-tip="${name}: ${num(n[i])} of ${num(total(n))} functions" style="width:${pct(n[i],total(n))}%;background:var(--${s})"></span>`:'').join('');
+if(D.parts.length){const n=[1,2,3,4].map(i=>D.parts.reduce((a,p)=>a+p[i],0));$('parts').hidden=false;
+  $('parts-text').textContent=`A port needs ${num(total(n))} functions of the original game. Libraries, code that the compiler made and tiny functions are not counted. “Written” means that the port has code for it, not that it was compared with the running original.`;
+  $('parts-track').innerHTML=partTrack(n);$('parts-legend').innerHTML=partStates.map(([name,s],i)=>`<span>${dot(s)}<b>${num(n[i])}</b> ${name}</span>`).join('');
+  $('parts-list').innerHTML=D.parts.map(([title,a,b,c,d])=>`<li><b>${esc(title)}</b><span>${num(a)} of ${num(total([a,b,c,d]))}</span><span class="track thin">${partTrack([a,b,c,d])}</span></li>`).join('');
+  $('parts-files').innerHTML=D.parts.filter(p=>p[5].length).map(p=>`<details><summary>${esc(p[0])}: ${p[5].length} files with something to do</summary><table class="measures"><thead><tr><th>File</th>${partStates.map(([name])=>`<th class="num">${name}</th>`).join('')}</tr></thead><tbody>${p[5].map(f=>`<tr><td>${esc(f[0])}</td>${f.slice(1).map(v=>`<td class="num">${v||''}</td>`).join('')}</tr>`).join('')}</tbody></table></details>`).join('')}
 const list=(id,tasks,empty,detail)=>$(id).innerHTML=tasks.length?tasks.map(t=>`<li>${esc(t.title)}<small>${esc(detail(t))}</small></li>`).join(''):`<li><small>${empty}</small></li>`;
 list('doing',all.filter(t=>t.status==='doing').sort((a,b)=>(b.m===now)-(a.m===now)),'Nothing is in progress.',t=>t.note||t.m.title);
 list('next',all.filter(t=>t.status==='todo').sort((a,b)=>(b.m===now)-(a.m===now)).slice(0,4),'Nothing is left to start.',t=>t.m.title);
