@@ -424,6 +424,35 @@ void ParticleWorld::Collide(std::size_t index, Vector& way) {
   }
 }
 
+// A particle whose place is calculated goes through everything, but its links hear what it met on the way from `before`.
+void ParticleWorld::Touch(std::size_t index, const Vector& before) {
+  if (!m_surroundings || !m_library->Kinds()[m_live[index].kind].links.Has(CauseKind::Collided))
+    return;
+  constexpr int kMostHits = 5;
+  const Vector end = vexxed::Move(m_live[index].base);
+  Vector start = before;
+  std::optional<std::uint32_t> last; // the same object does not count twice in a row
+  for (int i = 0; i < kMostHits; ++i) {
+    Live& live = m_live[index];
+    const Vector way = end - start;
+    if (Dot(way, way) < 1e-10f)
+      break;
+    const float radius = m_library->Kinds()[live.kind].settings.collisionRadius * live.scale[2];
+    const auto contact = m_surroundings->FindContact(start, way, radius, live.owner);
+    if (!contact)
+      break;
+    start = start + way * std::min(contact->fraction + 0.001f, 1.0f);
+    if (last == contact->trigger.other)
+      continue;
+    last = contact->trigger.other;
+    SetMove(live.base, start); // its links take place where it touches
+    Trigger(index, CauseKind::Collided, &*contact);
+    if (!m_live[index].alive || m_live[index].ending)
+      return;
+    SetMove(m_live[index].base, end);
+  }
+}
+
 void ParticleWorld::Update(float passed, const Camera& camera) {
   m_lines = std::exchange(m_nextLines, {});
   m_camera = camera;
@@ -589,6 +618,11 @@ bool ParticleWorld::AdvanceSelf(std::size_t index, double now) {
     live.base[1][3] += live.gravity / 2 * live.time * live.time;
   }
   UpdateScale(live, kind);
+  if (wasPlaced && live.hasLinks && !settings.physics) {
+    Touch(index, before);
+    if (!live.alive || live.ending)
+      return live.alive;
+  }
   if (wasPlaced && settings.align == Particle::Align::Direction) {
     // AlignDirection in particle.cpp
     const Vector way = vexxed::Move(live.base) - before;

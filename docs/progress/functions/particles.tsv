@@ -243,7 +243,7 @@ unneeded	2160	CParticle::Place	Place__9CParticleFRC7vector3RC7radian3f	six pod r
 unneeded	1592	CParticle::Setup_ParentAlign	Setup_ParentAlign__9CParticleFv	only for the alignment with a parent, which no file uses (notes/particles.md)
 ported	1620	CParticle::AlignDirection	AlignDirection__9CParticleFv	src/particles/particle_world.cpp
 partly	3904	CParticle::Advance	Advance__9CParticleFf	the links (Setup, Collided), the sounds of particles and collisions are missing
-missing	608	CParticle::CollideNonBounce	CollideNonBounce__9CParticleFv	particles without physics do not hit anything yet
+ported	608	CParticle::CollideNonBounce	CollideNonBounce__9CParticleFv	particles/particle_world.cpp: Touch
 ported	344	CParticle::KillButWaitForChildren	KillButWaitForChildren__9CParticleFv	src/particles/particle_world.cpp
 ported	472	CParticle::Direction	Direction__9CParticleFR7vector3	creature_brutes.cpp and creatures.cpp (Goo Beast)
 partly	1724	CParticle::Render	Render__9CParticleFv	of the copies at earlier places the newest is not drawn

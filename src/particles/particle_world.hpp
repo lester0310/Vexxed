@@ -169,6 +169,7 @@ private:
   bool Trigger(std::size_t index, CauseKind cause, const Contact* contact = nullptr, Vector* way = nullptr);
   void StartFromLink(const LinkEvent& event, const Live& live, const Kind& kind);
   void Collide(std::size_t index, Vector& way); // SetNewPhyPos
+  void Touch(std::size_t index, const Vector& before); // CollideNonBounce
   void StartPhysics(Live& live, const Kind& kind);
   void Physics(std::size_t index);
   void UpdateScale(Live& live, const Kind& kind);

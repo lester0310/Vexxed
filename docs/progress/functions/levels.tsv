@@ -290,7 +290,7 @@ ported	164	CActor::CreateMeshHotPoints	CreateMeshHotPoints__6CActorFv	level_link
 ported	64	CActor::HandleEndOfAnimation	HandleEndOfAnimation__6CActorFv	main.cpp StartAnimation, animation/pose.cpp, link_runner.cpp
 small	4	CActor::HandleBeingAddedToLevel	HandleBeingAddedToLevel__6CActorFv	
 small	32	CActor::HandleBeingRemovedFromLevel	HandleBeingRemovedFromLevel__6CActorFv	
-missing	64	CActor::CanFacilitateNavigationLink	CanFacilitateNavigationLink__6CActorCFRC6CActorRC8CNavLinki	creatures walk along the way points of a level around obstacles; in the port they go straight
+unneeded	64	CActor::CanFacilitateNavigationLink	CanFacilitateNavigationLink__6CActorCFRC6CActorRC8CNavLinki	all links between way points are two-way and never blocked, so nobody asks for help
 small	8	CActor::CanCrossNavigationLink	CanCrossNavigationLink__6CActorCFRC8CNavLinki	
 partly	36	CActor::DriveMachinePart	DriveMachinePart__6CActorFR18CMachineConnectionf	level_machines.cpp AdvanceDrives; rods between wheels and pistons are missing
 ported	68	CActor::IsFacing	IsFacing__6CActorCFRC7vector3	files/matrix.hpp, level_links.cpp SetPlace

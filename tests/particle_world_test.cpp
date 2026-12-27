@@ -522,7 +522,27 @@ static void TestBounce() {
   CHECK(Near(place[0], 1.25f, 0.02f) && Near(place[1], 2, 0.05f));
 }
 
+// A particle whose place is calculated also feels the floor, once, and goes on unless its links end it.
+static void TestTouch() {
+  for (const bool ends : {false, true}) {
+    Stage stage;
+    Floor floor;
+    stage.world.SetSurroundings(&floor);
+    std::vector<std::string> events{"\"Play sound\"\n{\n*A = 1\n}"};
+    if (ends)
+      events.push_back("\"Remove\"\n{\n}");
+    stage.Add("drop.parx", Write(Settings{.lifetime = 9, .gravity = 1, .links = LinkTo("\"Collided\"\n{\n*Types = 2\n}", events)}));
+    const auto drop = stage.Start("drop.par", At(0, 1, 0));
+    stage.Run(0.4f);
+    CHECK(floor.events.empty() && stage.world.Exists(drop));
+    stage.Run(0.6f);
+    CHECK(floor.events.size() == 1 && std::fabs(floor.events[0].second[1]) < 0.02f);
+    CHECK(stage.world.Exists(drop) == !ends);
+  }
+}
+
 int main() {
+  TestTouch();
   TestPush();
   TestLinks();
   TestBounce();
