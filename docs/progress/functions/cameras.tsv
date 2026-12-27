@@ -158,7 +158,7 @@ ported	268	CFreeFollowCameraBehavior::Radius3	Radius3__25CFreeFollowCameraBehavi
 partly	596	CFreeFollowCameraBehavior::GetTAConeApex	GetTAConeApex__25CFreeFollowCameraBehaviorFv	video/follow_camera.cpp (AwayFromWalls): the cone begins at him, not a little behind him while he runs
 ported	260	CFreeFollowCameraBehavior::TAConeBaseRadius	TAConeBaseRadius__25CFreeFollowCameraBehaviorCFv	video/follow_camera.cpp (AwayFromWalls)
 ported	584	CFreeFollowCameraBehavior::CalculateTerrainAvoidanceHintVector	CalculateTerrainAvoidanceHintVector__25CFreeFollowCameraBehaviorFR7vector3RC7vector3f	video/follow_camera.cpp (AwayFromWalls)
-partly	660	CFreeFollowCameraBehavior::TestForOcclusion	TestForOcclusion__25CFreeFollowCameraBehaviorCFv	port has its own rule (StayInFrontOfWalls): goes in front of a wall at once; original waits 0.05 s
+replaced	660	CFreeFollowCameraBehavior::TestForOcclusion	TestForOcclusion__25CFreeFollowCameraBehaviorCFv	follow_camera.cpp StayInFrontOfWalls: never lets a wall come between the camera and his head, and turns to the side with more room, so it need not escape
 ported	264	CFreeFollowCameraBehavior::PointToFollow	PointToFollow__25CFreeFollowCameraBehaviorFv	src/video/follow_camera.cpp
 ported	792	CFreeFollowCameraBehavior::CalculateDesiredPosition	CalculateDesiredPosition__25CFreeFollowCameraBehaviorFf	src/video/follow_camera.cpp
 ported	348	CFreeFollowCameraBehavior::DesiredPositionVerticalBlendSpeed	DesiredPositionVerticalBlendSpeed__25CFreeFollowCameraBehaviorCFf	src/video/follow_camera.cpp
@@ -167,7 +167,7 @@ ported	300	CFreeFollowCameraBehavior::PivotPointForSpin	PivotPointForSpin__25CFr
 replaced	600	CFreeFollowCameraBehavior::TestForSpinBlocked	TestForSpinBlocked__25CFreeFollowCameraBehaviorCFf	video/follow_camera.cpp: for the button as in the original (TurnToWanted); when the player turns it, the camera comes closer instead of standing still
 ported	328	CFreeFollowCameraBehavior::MovementDueToYawChange	MovementDueToYawChange__25CFreeFollowCameraBehaviorFff	src/video/follow_camera.cpp
 partly	2548	CFreeFollowCameraBehavior::DoNextPosition	DoNextPosition__25CFreeFollowCameraBehaviorFf	follow_camera.cpp, also AwayFromWalls; missing: the flight out of hidden places, the look-at spring
-partly	544	CFreeFollowCameraBehavior::AdjustMovementForOccludingGeometry	AdjustMovementForOccludingGeometry__25CFreeFollowCameraBehaviorF7vector3	port has its own rule (StayInFrontOfWalls): original corrects the movement so that he stays seen
+replaced	544	CFreeFollowCameraBehavior::AdjustMovementForOccludingGeometry	AdjustMovementForOccludingGeometry__25CFreeFollowCameraBehaviorF7vector3	follow_camera.cpp StayInFrontOfWalls: never lets a wall come between the camera and his head, and turns to the side with more room, so it need not escape
 ported	504	CFreeFollowCameraBehavior::UpdateLookatYBlend	UpdateLookatYBlend__25CFreeFollowCameraBehaviorFf	src/video/follow_camera.cpp
 unneeded	636	CFreeFollowCameraBehavior::AverageNonAttenuatedActorsToFollow	AverageNonAttenuatedActorsToFollow__25CFreeFollowCameraBehaviorFv	only when the camera follows nobody; in the port it always follows Vexx, or a scene directs it
 ported	752	CFreeFollowCameraBehavior::CalculateCurrentDefaultLookatPosition	CalculateCurrentDefaultLookatPosition__25CFreeFollowCameraBehaviorFv	follow_camera.cpp FollowWishes and Update
@@ -182,7 +182,7 @@ ported	316	CFreeFollowCameraBehavior::MaintainLookatVectorRelativeToFocusActor	M
 ported	400	CFreeFollowCameraBehavior::DesiredLookatMaintainingRelativeVector	DesiredLookatMaintainingRelativeVector__25CFreeFollowCameraBehaviorFv	src/video/follow_camera.cpp
 generated	916	GenerateGeodesicFacePoints	GenerateGeodesicFacePoints__FRC7vector3RC7vector3RC7vector3RQ25x_std46vector<7vector3,Q25x_std19allocator<7vector3>>i	
 replaced	1300	GenerateGeodesicDomePoints	GenerateGeodesicDomePoints__Fv	directions for the search of a free place; port turns and lifts the camera instead
-partly	1732	CFreeFollowCameraBehavior::NewBruteForceOcclusionResolution	NewBruteForceOcclusionResolution__25CFreeFollowCameraBehaviorFv	port has its own rule (StayInFrontOfWalls): original searches a dome around him for a free place and flies there
+replaced	1732	CFreeFollowCameraBehavior::NewBruteForceOcclusionResolution	NewBruteForceOcclusionResolution__25CFreeFollowCameraBehaviorFv	follow_camera.cpp StayInFrontOfWalls: never lets a wall come between the camera and his head, and turns to the side with more room, so it need not escape
 generated	228	__sinit_FreeFollowCameraBehavior_cpp	__sinit_FreeFollowCameraBehavior_cpp	
 small	12	CFreeFollowCameraBehavior::dynamic_cast_info	dynamic_cast_info__25CFreeFollowCameraBehaviorCFv	
 generated	108	CFreeFollowCameraBehavior::~CFreeFollowCameraBehavior	__dt__25CFreeFollowCameraBehaviorFv	

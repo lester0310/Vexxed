@@ -1046,7 +1046,7 @@ generated	44	_GLOBAL__I_VexxAI_cpp	_GLOBAL__I_VexxAI_cpp
 partly	980	CGhost::AdvancePatrolMode	AdvancePatrolMode__6CGhostFf	the port keeps the direction level; the original also looks up and down with the camera
 ported	252	CGhost::EnterFadeAwayMode	CGhost::EnterFadeAwayMode	src/creatures/creature_ghosts.cpp
 ported	208	CWhisper::EnterAttackMode	EnterAttackMode__8CWhisperFv	src/creatures/creature_ghosts.cpp
-partly	1076	CSnicker::Update	Update__8CSnickerFf	missing: a Snicker leans to the side in its curves
+ported	1076	CSnicker::Update	Update__8CSnickerFf	creatures/creature_ghosts.cpp AdvanceGhost
 ported	164	CSnicker::BounceAndDamagePlayerOnCollision	BounceAndDamagePlayerOnCollision__8CSnickerCFv	src/creatures/creature_ghosts.cpp
 ported	720	CSnicker::AdvanceAttackMode	AdvanceAttackMode__8CSnickerFf	src/creatures/creature_ghosts.cpp
 partly	232	CSnicker::ExitFadeAwayMode	ExitFadeAwayMode__8CSnickerFv	missing: a Snicker leans to the side in its curves

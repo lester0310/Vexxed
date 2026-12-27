@@ -2601,6 +2601,8 @@ void UpdateCreatures(Scene& scene, float passed, bool isJumpHeld) {
     degrees[1] = shown.yaw * kDegrees;
     if (all.Get(i).Pitches())
       degrees[0] = shown.pitch * kDegrees;
+    if (all.Get(i).Leans())
+      degrees[2] = shown.lean * kDegrees;
     reactions.MoveCreature(shows[i].object, shown.position, degrees, shown.height, all.Get(i).IsHidden());
     if (const auto fire = all.Get(i).BallOfFire())
       if (const std::size_t ball = links.SpawnedBy(shows[i].object); ball != vexxed::LinkedLevel::kNone)

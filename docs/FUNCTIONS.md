@@ -37,10 +37,10 @@ read a second time, and all were right. That is a small sample, so expect some w
 | Area | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
 | [Libraries and memory](progress/functions/libraries.tsv) |  |  |  |  | 2715 |
-| [Vexx](progress/functions/vexx.tsv) | 550 | 30 | 4 | 1 | 146 |
-| [Cameras](progress/functions/cameras.tsv) | 171 | 21 | 2 |  | 143 |
+| [Vexx](progress/functions/vexx.tsv) | 551 | 29 | 4 | 1 | 146 |
+| [Cameras](progress/functions/cameras.tsv) | 171 | 18 | 2 |  | 146 |
 | [Bosses](progress/functions/bosses.tsv) | 376 | 13 |  | 2 | 345 |
-| [Creatures](progress/functions/creatures.tsv) | 453 | 35 | 3 |  | 571 |
+| [Creatures](progress/functions/creatures.tsv) | 454 | 34 | 3 |  | 571 |
 | [Small games](progress/functions/small-games.tsv) | 90 | 7 | 1 | 3 | 61 |
 | [Links: what reacts to what](progress/functions/links.tsv) | 487 | 23 | 4 |  | 180 |
 | [Collision](progress/functions/collision.tsv) | 59 | 7 |  |  | 107 |
@@ -52,7 +52,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 | [Reading the game's files](progress/functions/files.tsv) |  |  |  |  | 184 |
 | [Drawing](progress/functions/drawing.tsv) | 229 | 42 | 8 |  | 628 |
 | [Levels, objects and machines](progress/functions/levels.tsv) | 557 | 152 |  |  | 684 |
-| **All 10,715 functions** | 3643 | 373 | 28 | 17 | 6654 |
+| **All 10,715 functions** | 3645 | 368 | 28 | 17 | 6657 |
 
 ### Vexx
 
@@ -60,7 +60,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `PlayerObject.cpp` | 448 | 22 | 4 |  | 97 |
+| `PlayerObject.cpp` | 449 | 21 | 4 |  | 97 |
 | `PlayerAttack.cpp` | 13 | 2 |  |  | 13 |
 | `BasicPhysics.cpp` | 4 | 2 |  | 1 |  |
 | `FloatingPhysics.cpp` |  | 3 |  |  |  |
@@ -72,7 +72,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `FreeFollowCameraBehavior.cpp` | 37 | 8 |  |  | 18 |
+| `FreeFollowCameraBehavior.cpp` | 37 | 5 |  |  | 21 |
 | `BlendedCamera.cpp` | 21 | 4 |  |  | 11 |
 | `ThirdPersonCamera.cpp` | 13 | 2 |  |  | 7 |
 | `JinxedCamera.cpp` | 30 | 6 | 2 |  | 12 |
@@ -97,8 +97,8 @@ read a second time, and all were right. That is a small sample, so expect some w
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
 | `Creature.cpp` | 117 | 19 |  |  | 120 |
-| `Whisper.cpp` | 30 | 3 |  |  | 20 |
 | `Flymbee.cpp` | 10 | 4 | 3 |  | 24 |
+| `Whisper.cpp` | 31 | 2 |  |  | 20 |
 | `NavData.cpp` | 5 | 3 |  |  | 21 |
 | `HobbleTrod.cpp` | 11 | 1 |  |  | 7 |
 | `Sliph.cpp` | 28 | 1 |  |  | 64 |

@@ -161,6 +161,7 @@ public:
   Vector velocity{}; // when it was pushed, or falls; not from walking
   float health = 1;
   float pitch = 0; // radians, up
+  float lean = 0;  // radians, to the side: only a Snicker
   bool isPaired = false; // a Blast Bug, with another one, which is here:
   Vector partner{};
   float height = 1;  // less than 1 while it is squashed
@@ -192,6 +193,7 @@ public:
   int StunCount() const { return m_stunCount; } // blows of Vexx since it could last do what it wants
   bool IsHarmless() const { return m_mode == CreatureMode::Die || m_isGone; }
   bool IsGhost() const;
+  bool Leans() const { return m_settings->species == Species::Snicker; }
   bool Pitches() const { return m_settings->species == Species::Flopper || m_settings->swims; }
   bool IsSeizing() const; // he hangs at its hot point "Mouth"
   float ModeTime() const { return m_modeTime; }

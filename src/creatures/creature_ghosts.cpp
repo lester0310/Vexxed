@@ -83,6 +83,13 @@ void Creature::AppearNear(Context& context) {
 
 bool Creature::AdvanceGhost(Context& context) {
   const Prey* const prey = context.prey;
+  if (Leans()) { // CSnicker::Update: always to the same side, the more it must turn
+    constexpr float kMost = 45 * kRadians, kLean = 5 * kRadians * kStep, kBack = 35 * kRadians * kStep;
+    if (m_mode == CreatureMode::FadeAway)
+      lean = std::min(lean + kBack, 0.0f);
+    else if ((m_mode == CreatureMode::SwoopAttack || m_mode == CreatureMode::Attack) && m_aim)
+      lean = std::max(lean - std::min(std::fabs(AngleTo(*m_aim)), kLean), -kMost);
+  }
   if (m_wasStopped && !m_isHidden && m_mode != CreatureMode::FadeAway && m_mode != CreatureMode::Die) { // by a wall
     Enter(CreatureMode::FadeAway, context);
     return true;

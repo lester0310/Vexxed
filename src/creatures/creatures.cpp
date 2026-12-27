@@ -37,7 +37,7 @@ Creatures::Shown Creatures::Show(std::size_t creature) const {
   const float amount = m_waiting / Creature::kStep;
   return {one.last.position + (now.position - one.last.position) * amount,
           one.last.yaw + std::remainder(now.yaw - one.last.yaw, 2 * 3.14159265f) * amount, one.last.height + (now.height - one.last.height) * amount,
-          one.last.pitch + (now.pitch - one.last.pitch) * amount};
+          one.last.pitch + (now.pitch - one.last.pitch) * amount, one.last.lean + (now.lean - one.last.lean) * amount};
 }
 
 void Creatures::MoveTo(std::size_t creature, const Vector& position) {

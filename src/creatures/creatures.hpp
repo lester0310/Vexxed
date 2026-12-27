@@ -29,6 +29,7 @@ public:
     float yaw = 0;
     float height = 1;
     float pitch = 0; // radians, up
+    float lean = 0;
   };
 
   explicit Creatures(std::uint32_t seed = 1) : m_random(seed) {}
@@ -100,7 +101,7 @@ private:
     std::vector<Brood> unborn;
   };
   One Make(CreatureSettings settings, const Vector& position, float yaw);
-  static Shown Now(const Creature& body) { return {body.position, body.yaw, body.height, body.pitch}; }
+  static Shown Now(const Creature& body) { return {body.position, body.yaw, body.height, body.pitch, body.lean}; }
   void Collect(std::size_t creature);
   void Split(std::size_t creature);
   void PairBugs(const SolidWorld& world, const Prey& prey, const std::vector<std::size_t>& near); // creature_bugs.cpp

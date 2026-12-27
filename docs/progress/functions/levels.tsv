@@ -99,7 +99,7 @@ ported	2304	CActor::GetHotPoint	GetHotPoint__6CActorCFiR7matrix4	level_links.cpp
 partly	2280	CActor::GetCollisionHotPoint	GetCollisionHotPoint__6CActorCFiR7matrix4	level_links.cpp PlaceHotPoint; hot points of shapes of balls and boxes are missing
 ported	424	CActor::CreateModeTableLookup	CreateModeTableLookup__6CActorFv	level_links.cpp ChangeMode, level_effects.cpp ReadModes
 ported	436	CActor::CreateAnimationTransitions	CreateAnimationTransitions__6CActorFv	animation/transitions.cpp; used by vexx_animator.cpp and main.cpp PoseCreatures
-partly	268	CActor::LoadMorphExpressions	LoadMorphExpressions__6CActorFv	animation/face.cpp; faces (morphs) only for Vexx, creatures' faces do not move
+partly	268	CActor::LoadMorphExpressions	LoadMorphExpressions__6CActorFv	animation/face.cpp; missing only for CinemaDarby, a film character in two levels; nothing else but Vexx has a face that moves
 ported	288	CActor::ResetMachineParts	ResetMachineParts__6CActorFv	game/level_machines.cpp
 ported	428	CActor::DriveMachineParts	DriveMachineParts__6CActorFf	level_machines.cpp AdvanceDrives; rods between wheels and pistons are in machine_rods.cpp
 ported	968	CActor::SetAnimation	SetAnimation__6CActorFifQ24Anim9ePlayModeQ25CMesh10eBlendTypefii	level_links.cpp ChangeMode, level_effects.cpp ReadModes
@@ -304,8 +304,8 @@ ported	124	CActor::PitchTo	PitchTo__6CActorCFRC7vector3	files/matrix.hpp, level_
 ported	128	CActor::PitchTo	PitchTo__6CActorCFRC6CActor	files/matrix.hpp, level_links.cpp SetPlace
 ported	100	CActor::WorldPitchTo	WorldPitchTo__6CActorCFRC7vector3	files/matrix.hpp, level_links.cpp SetPlace
 ported	72	CActor::SetAnimation	SetAnimation__6CActorFRC19CAnimationVariationQ25CMesh10eBlendTypefii	main.cpp StartAnimation, animation/pose.cpp, link_runner.cpp
-partly	148	CActor::PlayMorph	PlayMorph__6CActorFRC20CMorphExpressionData	animation/face.cpp; faces (morphs) only for Vexx, creatures' faces do not move
-partly	56	CActor::GetMorphIndex	GetMorphIndex__6CActorCFPCc	animation/face.cpp; faces (morphs) only for Vexx, creatures' faces do not move
+partly	148	CActor::PlayMorph	PlayMorph__6CActorFRC20CMorphExpressionData	animation/face.cpp; missing only for CinemaDarby, a film character in two levels; nothing else but Vexx has a face that moves
+partly	56	CActor::GetMorphIndex	GetMorphIndex__6CActorCFPCc	animation/face.cpp; missing only for CinemaDarby, a film character in two levels; nothing else but Vexx has a face that moves
 partly	176	CActor::PlayAnyModeAnimationFrom	PlayAnyModeAnimationFrom__6CActorFi	level_effects.cpp, level_links.cpp ChangeMode; one animation per mode, choice by FREQ only in creature code
 ported	312	CActor::GetAnimationTransitionInfo	GetAnimationTransitionInfo__6CActorCFiiRQ25CMesh10eBlendTypeRfRiRi	animation/transitions.cpp; used by vexx_animator.cpp and main.cpp PoseCreatures
 ported	132	CActor::GetTransitionDataBasedOnModeChange	GetTransitionDataBasedOnModeChange__6CActorCFRQ25CMesh10eBlendTypeRfRiRi	animation/transitions.cpp; used by vexx_animator.cpp and main.cpp PoseCreatures

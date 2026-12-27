@@ -380,6 +380,30 @@ static void TestGhosts() {
   }
 }
 
+// It leans while it turns after him, 5 degrees a second at most, and is upright again when it has vanished.
+static void TestLean() {
+  const auto settings = Brute("Creature: Snicker", {Value("calt", -1), Value("catt", 5), Value("cpt", 1), Value("capd", 7), Value("cipt", 4), Value("fspeed", 4), Value("health", 1), Value("tspeed", 20)},
+                              {ModeOf("fadeaway", false), ModeOf("swoopattack", true)});
+  Play play(Floor(60));
+  play.all.Add(settings, {20, 1, 0}, 0);
+  play.prey.position = {0, Vexx::kSole, 0};
+  play.prey.view = {1, 0, 0};
+  float shown = 0, most = 0;
+  int leaning = 0;
+  const Creature& ghost = play.all.Get(0);
+  for (int i = 0; i < 900 && !(play.Had(Mode::FadeAway) && ghost.IsHidden()); ++i) {
+    const bool comes = ghost.Mode() == Mode::SwoopAttack || ghost.Mode() == Mode::Attack;
+    if (comes && play.Count(Kind::Hurt) == 0)
+      play.prey.position[2] += 4.0f / 60;
+    leaning += comes;
+    RunGhost(play, 1.0f / 60, shown);
+    most = std::max(most, -ghost.lean);
+  }
+  const float degrees = most * 180 / 3.14159265f;
+  CHECK(degrees > 1 && degrees <= 5 * static_cast<float>(leaning + 2) / 60 && degrees <= 45);
+  CHECK(ghost.IsHidden() && std::fabs(ghost.lean) < 0.01f);
+}
+
 static void TestHobbleTrod() {
   auto settings = Brute("Creature: HobbleTrod", {Value("health", 1), Value("cipt", 3), Value("ccbu", 4.5), Value("ccbb", 5)}, {ModeOf("evade", false), ModeOf("stunnedfar", true)});
   LetWalk(settings, {Mode::Evade}, 2);
@@ -1480,6 +1504,7 @@ int main() {
   TestFlightPath();
   TestGuard();
   TestGhosts();
+  TestLean();
   TestHobbleTrod();
   TestFlopper();
   TestBlastBugs();
