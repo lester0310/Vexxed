@@ -63,7 +63,7 @@ inline Bytes Type() {
   return Join({{1, 'a', 't', 'r'}, part("ACTOR", actor)});
 }
 
-inline vexxed::GameFiles Files() {
+inline vexxed::GameFiles Files(bool withCharacter = true) {
   vexxed::TreeArchive archive;
   const auto add = [&](const std::string& name, const Bytes& bytes) {
     archive.Add(name, [bytes](std::uint32_t at, void* out, std::uint32_t size) {
@@ -79,7 +79,8 @@ inline vexxed::GameFiles Files() {
     names += "C:\\test\\" + name + "\r\n";
   };
   // Only the type names this character and its shared clip.
-  add("data\\actors\\creatures\\test\\one.atf", Character());
+  if (withCharacter)
+    add("data\\actors\\creatures\\test\\one.atf", Character());
   add("data\\shared\\turn.anm", Animation());
   listed("data\\actors\\test.atr", Type());
   listed("data\\actors\\creatures\\test\\animations\\idle.anm", Animation());

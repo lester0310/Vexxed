@@ -115,6 +115,17 @@ void AddLevels(Catalog& catalog, GameFiles& files, std::stop_token stop) {
   std::map<std::string, std::size_t> models;
   for (std::size_t i = 0; i < catalog.items.size(); ++i)
     models.emplace(catalog.items[i].name, i);
+  // Some discs omit names from their lists, even though a level references a readable model.
+  std::map<std::string, CatalogItem> unlisted;
+  const auto lookup = [&](const std::string& name) -> const CatalogItem& {
+    const auto found = models.find(name);
+    if (found != models.end())
+      return catalog.items[found->second];
+    const auto [it, added] = unlisted.try_emplace(name, name);
+    if (added)
+      InspectModel(files, it->second);
+    return it->second;
+  };
   for (auto& level : ListLevels(files, {}, stop)) {
     if (stop.stop_requested())
       return;
@@ -123,12 +134,13 @@ void AddLevels(Catalog& catalog, GameFiles& files, std::stop_token stop) {
     item.error = std::move(level.error);
     std::set<std::string> textures;
     for (const auto& name : level.models) {
-      const auto found = models.find(name);
-      if (found == models.end() || !catalog.items[found->second].error.empty()) {
+      const auto& model = lookup(name);
+      if (!model.error.empty()) {
+        if (item.warning.empty())
+          item.warning = model.error;
         ++item.missingObjects;
         continue;
       }
-      const auto& model = catalog.items[found->second];
       item.triangles += model.triangles;
       item.vertices += model.vertices;
       textures.insert(model.textures.begin(), model.textures.end());

@@ -61,6 +61,14 @@ static void TestScan() {
   }
   for (const auto& clip : catalog.animations)
     CHECK(clip.error.empty() != clip.name.ends_with("broken.anm"));
+  auto incomplete = samples::Files(false);
+  const auto partial = Catalog::Read(incomplete);
+  const auto stage = std::find_if(partial.items.begin(), partial.items.end(), [](const auto& item) { return item.label == "stage.atr"; });
+  CHECK(stage != partial.items.end());
+  if (stage != partial.items.end()) {
+    CHECK(stage->error.empty() && stage->objects == 1 && stage->missingObjects == 1);
+    CHECK(stage->triangles == 0 && stage->warning.find("one.atf") != std::string::npos);
+  }
   std::stop_source stop;
   stop.request_stop();
   CHECK(Catalog::Read(files, stop.get_token()).items.empty());
