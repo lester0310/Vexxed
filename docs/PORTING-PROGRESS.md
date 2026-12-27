@@ -31,7 +31,7 @@ What a player misses most. This is not the order of the work: [the plan](notes/n
 3. ~~Lifting, carrying, throwing and pushing~~ (done 2026-12-26)
 4. **Vexx at a machine:** the cannon of the ship and the stick of the Breakout game.
 5. **Two bosses:** the first Sumo in `ac1`, and the Mummy.
-6. **Poles that move, rods of machines, and sliding along paths.**
+6. **Rods of machines, and sliding along paths.**
 7. **Moves and damage:** the button that turns the camera behind him.
 8. **Creatures** see him from the front only, about 46 of them do not walk along their ways, and they do not block each other.
 9. **Particles** do not hit the ground or bounce, and those with links never run them: dust and splashes under his feet, the fire of the Fuegore.
@@ -52,7 +52,7 @@ Because of them, some of [the 81 hearts](notes/hearts.md) cannot be reached yet.
 | Wall grab and wall jump | ✅ | |
 | Ledges | 🟡 | The attack button does not let go |
 | Climbing walls, nets and bars | 🟡 | The attack button does not let go |
-| Poles | 🟡 | Poles that move, hide or are switched: he finds them where they were at first (14 have a path); the attack button climbs from the top down to the side |
+| Poles | ✅ | Also those that move (six levels) or are switched (two levels): he rides along, and falls when one is gone |
 | Swimming, diving, air, leap to the shore | ✅ | |
 | Slashes, smash, uppercut, kick, dive, ground blast, stabs | ✅ | Each blow is where the original has it, and stays for a moment. Walls and guards push him back |
 | Fire of the claws | ✅ | |

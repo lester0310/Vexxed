@@ -68,7 +68,7 @@ tried it with 60.
 | 32 | Down The Drain | `world3_ext` | ⬜ |  |
 | 33 | Inside the Box | `castle_interior` | ⬜ |  |
 | 34 | Aquarium Tower minigame | `w1_minigame_tosseasy` | ⬜ | A script won the game |
-| 35 | Sundial World 3 | `sundialworld` | ❓ | Its poles move, but Vexx grabs them where they were at first |
+| 35 | Sundial World 3 | `sundialworld` | ❓ | Its poles move, and now he moves with them. The way was not tried yet |
 | 36 | Souljars Chandelier | `castle_interior` | ⬜ | The jars hang high. The updrafts work now; the way was not tried |
 | 37 | 100 shards |  | ⬜ |  |
 

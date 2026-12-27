@@ -1138,6 +1138,22 @@ static void TestPoles() {
   const float height = t.vexx.position[1];
   CHECK(Near(t.vexx.position[0], -0.07f) && Near(t.vexx.yaw, kCamera) && height > 0.8f && height < 1.1f);
 
+  // The pole moves and turns, and takes him along. When it is gone, he falls.
+  Try rides = t;
+  vexxed::Pole pole = rides.world.Poles()[0];
+  pole.object = 5;
+  rides.world.SetPoles({pole});
+  vexxed::Matrix place = {{{0, 0, 1, 2}, {0, 8, 0, 5}, {-1, 0, 0, 0}}}; // a quarter turn, 2 to the side and 1 higher
+  rides.world.MovePole(4, place); // another one
+  rides.Run(0.1f, kStand);
+  CHECK(Near(rides.vexx.position[0], t.vexx.position[0]));
+  rides.world.MovePole(5, place);
+  rides.Run(0.1f, kStand);
+  CHECK(Near(rides.vexx.yaw, t.vexx.yaw + kPi / 2) && Near(rides.vexx.position[1], height + 1) && Near(rides.vexx.position[0], 2, 0.1f));
+  rides.world.SetPole(5, false);
+  rides.Run(0.1f, kStand);
+  CHECK(rides.vexx.action == Action::Fall);
+
   // Up, at 3 a second for two thirds of the time. When he stops, one of his hands is above the other.
   Try up = t;
   up.Run(1.5f, kRun);

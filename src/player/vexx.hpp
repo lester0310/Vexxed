@@ -442,6 +442,7 @@ private:
   float m_barDelay = 0;         // how long he cannot grab a bar
   float m_barLost = 0, m_barBlocked = 0; // how long his hand found no hold, and he could not move
   Pole m_pole{};
+  std::size_t m_poleNumber = 0; // in SolidWorld::Poles()
   float m_poleHands = 0;        // their height, from the middle of the pole
   bool m_poleLeft = true;       // his left hand is the upper one
   bool m_landsOnPole = false;   // he has just arrived on its top from above

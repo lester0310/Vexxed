@@ -176,12 +176,12 @@ ported	1240	CPlayerObject::UnderwaterSwimAdvance	UnderwaterSwimAdvance__13CPlaye
 ported	444	CPlayerObject::WaterBurstLeapSetup	WaterBurstLeapSetup__13CPlayerObjectFR6CActor	src/player/vexx_powers.cpp
 unneeded	348	CPlayerObject::WaterNormalLeapAdvance	WaterNormalLeapAdvance__13CPlayerObjectFR6CActorf	mode 71 is never set in the source
 ported	228	CPlayerObject::PoleClimbSetup	PoleClimbSetup__13CPlayerObjectFR6CActor	src/player/vexx_poles.cpp
-partly	312	CPlayerObject::PoleClimbOnAdvance	PoleClimbOnAdvance__13CPlayerObjectFR6CActorf	poles that move, turn or are switched off: he stays where they were at first
-partly	696	CPlayerObject::PoleIdleAdvance	PoleIdleAdvance__13CPlayerObjectFR6CActorf	poles that move, turn or are switched off: he stays where they were at first
-partly	1016	CPlayerObject::PoleDownAdvance	PoleDownAdvance__13CPlayerObjectFR6CActorf	poles that move, turn or are switched off: he stays where they were at first
-partly	880	CPlayerObject::PoleClimbAdvance	PoleClimbAdvance__13CPlayerObjectFR6CActorf	poles that move, turn or are switched off: he stays where they were at first
+ported	312	CPlayerObject::PoleClimbOnAdvance	PoleClimbOnAdvance__13CPlayerObjectFR6CActorf	src/player/vexx_poles.cpp, src/collision/solid_world.cpp MovePole
+ported	696	CPlayerObject::PoleIdleAdvance	PoleIdleAdvance__13CPlayerObjectFR6CActorf	src/player/vexx_poles.cpp, src/collision/solid_world.cpp MovePole
+ported	1016	CPlayerObject::PoleDownAdvance	PoleDownAdvance__13CPlayerObjectFR6CActorf	src/player/vexx_poles.cpp, src/collision/solid_world.cpp MovePole
+ported	880	CPlayerObject::PoleClimbAdvance	PoleClimbAdvance__13CPlayerObjectFR6CActorf	src/player/vexx_poles.cpp, src/collision/solid_world.cpp MovePole
 ported	348	CPlayerObject::MoveActiveHandPoleClimbing	MoveActiveHandPoleClimbing__13CPlayerObjectFf	src/player/vexx_poles.cpp
-partly	896	CPlayerObject::KeepOnPoleWhileSittingOnIt	KeepOnPoleWhileSittingOnIt__13CPlayerObjectFv	poles that move, turn or are switched off: he stays where they were at first
+ported	896	CPlayerObject::KeepOnPoleWhileSittingOnIt	KeepOnPoleWhileSittingOnIt__13CPlayerObjectFv	src/player/vexx_poles.cpp, src/collision/solid_world.cpp MovePole
 ported	216	CPlayerObject::PoleSitSetup	PoleSitSetup__13CPlayerObjectFR6CActor	src/player/vexx_poles.cpp
 ported	436	CPlayerObject::PoleSitAdvance	PoleSitAdvance__13CPlayerObjectFR6CActorf	src/player/vexx_poles.cpp
 ported	392	CPlayerObject::PoleSitLeapSetup	PoleSitLeapSetup__13CPlayerObjectFR6CActor	src/player/vexx_poles.cpp
@@ -239,15 +239,15 @@ ported	288	CPlayerObject::Bank	Bank__13CPlayerObjectFfff	src/player/vexx_swimmin
 ported	256	CPlayerObject::UpdateSwimForce	UpdateSwimForce__13CPlayerObjectFv	src/player/vexx_swimming.cpp
 ported	272	CPlayerObject::GoFromSwimmingToStanding	GoFromSwimmingToStanding__13CPlayerObjectFv	src/player/vexx_swimming.cpp
 ported	464	CPlayerObject::CheckForLeapingFromWaterToShore	CheckForLeapingFromWaterToShore__13CPlayerObjectFRC10CCollision	src/player/vexx_swimming.cpp LeapToShore
-partly	496	CPlayerObject::CheckForPoleActorCollisions	CheckForPoleActorCollisions__13CPlayerObjectFv	poles that move, turn or are switched off: he stays where they were at first
-partly	584	CPlayerObject::ComputeRelativeToPoleYaw	ComputeRelativeToPoleYaw__13CPlayerObjectCFPC6CActor	poles that move, turn or are switched off: he stays where they were at first
+ported	496	CPlayerObject::CheckForPoleActorCollisions	CheckForPoleActorCollisions__13CPlayerObjectFv	src/player/vexx_poles.cpp, src/collision/solid_world.cpp MovePole
+ported	584	CPlayerObject::ComputeRelativeToPoleYaw	ComputeRelativeToPoleYaw__13CPlayerObjectCFPC6CActor	src/player/vexx_poles.cpp, src/collision/solid_world.cpp MovePole
 ported	720	CPlayerObject::GrabPole	GrabPole__13CPlayerObjectFP6CActor	src/player/vexx_poles.cpp
 ported	380	CPlayerObject::PositionBetweenHandsOnPole	PositionBetweenHandsOnPole__13CPlayerObjectCFv	src/player/vexx_poles.cpp
 ported	396	CPlayerObject::AttemptCliffGrab	AttemptCliffGrab__13CPlayerObjectFv	src/player/vexx_climbing.cpp
 ported	352	CPlayerObject::PlayerFacingWall	PlayerFacingWall__13CPlayerObjectCFRC7vector3RCf	src/player/vexx.cpp
 partly	232	CPlayerObject::BeginPushing	BeginPushing__13CPlayerObjectFRC10CCollisionP6CActor	src/player/vexx_carrying.cpp; only links move what he pushes, not his own speed
 ported	592	CPlayerObject::WallJumpFacing	WallJumpFacing__13CPlayerObjectCF7vector3	src/player/vexx.cpp
-partly	1120	CPlayerObject::KeepOnPoleWhileClimbingIt	KeepOnPoleWhileClimbingIt__13CPlayerObjectFv	poles that move, turn or are switched off: he stays where they were at first
+ported	1120	CPlayerObject::KeepOnPoleWhileClimbingIt	KeepOnPoleWhileClimbingIt__13CPlayerObjectFv	src/player/vexx_poles.cpp, src/collision/solid_world.cpp MovePole
 ported	484	CPlayerObject::TurnPlayerToDesiredYawAndMaintainVelocityInDirectionOfTravel	TurnPlayerToDesiredYawAndMaintainVelocityInDirectionOfTravel__13CPlayerObjectFf	src/player/vexx.cpp
 ported	248	CPlayerObject::SetMode	SetMode__13CPlayerObjectFi	src/player/vexx.cpp (Step)
 ported	320	CPlayerObject::AttemptGroundJump	AttemptGroundJump__13CPlayerObjectFv	src/player/vexx.cpp

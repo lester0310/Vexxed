@@ -2,7 +2,6 @@
 
 #include "files/compiled_text.hpp"
 
-#include <cmath>
 #include <cstdint>
 #include <map>
 
@@ -42,9 +41,10 @@ std::vector<Pole> FindPoles(const LinkedLevel& level, const Level::ReadFile& rea
       type->second = IsPole(object.type->file, read);
     if (!type->second)
       continue;
-    // PoleTopExtent and PoleBottomExtent: its size is its length.
-    const Matrix& place = object.place;
-    poles.push_back({{place[0][3], place[1][3], place[2][3]}, std::hypot(place[0][1], place[1][1], place[2][1]) / 2});
+    Pole pole;
+    pole.object = static_cast<std::size_t>(&object - level.objects.data());
+    pole.Put(object.place);
+    poles.push_back(pole);
   }
   return poles;
 }

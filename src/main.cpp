@@ -2896,6 +2896,12 @@ bool LoadLevel(vexxed::GameFiles& files, const Options& options, const vexxed::L
     LoadSpots(files, cache, scene);
   if (options.play && scene.links) {
     scene.solids.SetPoles(vexxed::FindPoles(*scene.links, read));
+    if (scene.reactions) // links may have changed them already
+      for (const vexxed::Pole pole : std::vector(scene.solids.Poles())) {
+        const auto& state = scene.reactions->Links().Get(pole.object);
+        scene.solids.MovePole(pole.object, state.place);
+        scene.solids.SetPole(pole.object, state.IsActive());
+      }
     scene.solids.SetWater(vexxed::FindWater(*scene.links, read));
   }
   if (options.play && !LoadVexx(files, cache, scene, error))

@@ -64,6 +64,8 @@ a jump, or while leaping, does not wait for them.
 
 - Poles are 124 objects in 29 levels, all upright, most of them invisible. Length: their height scale. They do not stop him.
   No object has a TYPE of its own with this bit, so reading it from the types is enough (`vexxed::FindPoles`).
+- In `ribcity`, `castle_interior`, `world3_ext`, `sundialworld`, `podling_garden` and the `level3` of world 6 they move or are switched off and on. He moves and turns with his pole, and falls when it is
+  gone. Seen in `ribcity`, `world3_ext` and `level3`.
 - **Grab** (`player_swim_boost.cpp`, `player_water_leap.cpp`): being less than 0.75 away is enough, on the ground 0.25.
   From above its top he lands on it.
 - **Move** (`PoleIdleAdvance`, `PoleClimbAdvance`, `PoleDownAdvance`): both hands together at 3 per second, with two short
@@ -121,7 +123,7 @@ The second row was first measured when he already moved with the rock. "Before" 
 
 - The attack button lets go of walls and bars, and climbs from the top of a pole down to its side. The port has no such
   button yet.
-- Poles that move. Sounds that belong to the change of a mode, and not to an animation, were not
+- Sounds that belong to the change of a mode, and not to an animation, were not
   looked for.
 - Which hand a pole starts with is inferred: the original keeps the one of the last climb.
 - None of this was compared with the running original side by side.

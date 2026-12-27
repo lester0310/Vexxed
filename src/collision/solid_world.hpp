@@ -56,6 +56,11 @@ std::optional<Hit> FindHit(const CollisionMesh& mesh, const std::array<float, 3>
 struct Pole {
   std::array<float, 3> middle{};
   float half = 0; // of its length
+  float yaw = 0;  // radians
+  std::size_t object = static_cast<std::size_t>(-1); // its number in the level
+  bool isActive = true; // else nobody can hold it
+
+  void Put(const Matrix& place); // PoleTopExtent and PoleBottomExtent: its size is its length
 };
 
 // All solid things of a level. In builds with VEXXED_GAME_CODE, the hit test is that of the original game.
@@ -109,6 +114,8 @@ public:
   };
   void SetPoles(std::vector<Pole> poles) { m_poles = std::move(poles); }
   const std::vector<Pole>& Poles() const { return m_poles; }
+  void MovePole(std::size_t object, const Matrix& place); // the number of the object in the level
+  void SetPole(std::size_t object, bool isActive);
   void SetWater(std::vector<Water> water) { m_water = std::move(water); }
   void MoveWater(std::size_t object, const Matrix& place); // the number of the object in the level
   const Water* FindWater(const std::array<float, 3>& point) const; // the water at this place, or null

@@ -461,6 +461,24 @@ void SolidWorld::FindBox(Object& object) const {
   }
 }
 
+void Pole::Put(const Matrix& place) {
+  middle = {place[0][3], place[1][3], place[2][3]};
+  half = std::hypot(place[0][1], place[1][1], place[2][1]) / 2;
+  yaw = std::atan2(place[0][2], place[2][2]);
+}
+
+void SolidWorld::MovePole(std::size_t object, const Matrix& place) {
+  for (Pole& pole : m_poles)
+    if (pole.object == object)
+      pole.Put(place);
+}
+
+void SolidWorld::SetPole(std::size_t object, bool isActive) {
+  for (Pole& pole : m_poles)
+    if (pole.object == object)
+      pole.isActive = isActive;
+}
+
 void SolidWorld::MoveWater(std::size_t object, const Matrix& place) {
   for (Water& water : m_water)
     water.Move(object, place);

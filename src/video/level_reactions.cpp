@@ -323,6 +323,7 @@ void LevelReactions::ShowChange(std::size_t object) {
     const Solid& solid = m_solids[m_solidOf[object]];
     m_scene.solids.SetSolid(solid.solid, !solid.isGhost && state.IsSolid());
   }
+  m_scene.solids.SetPole(object, state.IsActive());
   for (const Effect& effect : m_effects)
     if (effect.start.target == object)
       m_scene.effects.World().Show(effect.handle, state.ShowsEffects());
@@ -363,6 +364,7 @@ void LevelReactions::Move(std::size_t object) {
     m_scene.solids.Move(solid.solid, place);
   }
   m_scene.solids.MoveWater(object, m_links.Get(object).place);
+  m_scene.solids.MovePole(object, m_links.Get(object).place);
   for (Effect& effect : m_effects)
     effect.isMoving = effect.isMoving || (effect.start.target == object && effect.start.MustMove());
 }

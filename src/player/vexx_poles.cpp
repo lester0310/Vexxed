@@ -42,12 +42,13 @@ bool Vexx::GrabPole(const SolidWorld& world) {
   for (const Pole& pole : world.Poles()) {
     const float height = position[1] - pole.middle[1];
     if (std::hypot(position[0] - pole.middle[0], position[2] - pole.middle[2]) < (onGround ? kNearOnGround : kNear) &&
-        height <= pole.half + kAbove && height >= -pole.half)
+        pole.isActive && height <= pole.half + kAbove && height >= -pole.half)
       found = &pole;
   }
   if (found == nullptr)
     return false;
   m_pole = *found;
+  m_poleNumber = static_cast<std::size_t>(found - world.Poles().data());
   if (power == Power::Glide)
     power = Power::None;
   onGround = false;
@@ -84,11 +85,21 @@ void Vexx::TurnAroundPole(const VexxControls& controls) {
 }
 
 void Vexx::HoldPole(const VexxSettings& settings, const SolidWorld& world, const VexxControls& controls) {
-  if (action == Action::PoleOnto)
+  // KeepOnPoleWhileClimbingIt and KeepOnPoleWhileSittingOnIt: the pole may have moved or turned, and takes him along.
+  const Pole last = m_pole;
+  if (m_poleNumber < world.Poles().size())
+    m_pole = world.Poles()[m_poleNumber];
+  yaw = ModAngle(yaw + m_pole.yaw - last.yaw);
+  if (action == Action::PoleOnto) {
+    position = position + (m_pole.middle - last.middle);
+    m_pullUpStart += m_pole.middle[1] - last.middle[1];
     return ClimbOntoPole(settings);
+  }
   if (action == Action::PoleSit) { // PoleSitAdvance
     if (m_landsOnPole && m_actionTime >= settings.Get(Clip::PoleLand).length)
       m_landsOnPole = false;
+    if (m_pole.middle != last.middle && !MoveOnPole(world, PlaceOnTop())) // something is in the way
+      return Change(Action::Fall);
     return TurnTo(kTurn * kStep);
   }
   const bool isFree = MoveOnPole(world, PlaceOnPole()); // KeepOnPoleWhileClimbingIt
@@ -96,6 +107,8 @@ void Vexx::HoldPole(const VexxSettings& settings, const SolidWorld& world, const
     return Change(Action::PoleIdle);
   if (m_actionTime < kFirstTime)
     return;
+  if (!m_pole.isActive) // it is gone
+    return Change(Action::Fall);
   const bool goesUp = controls.forward > kPushed, goesDown = controls.forward < -kPushed;
   if (action == Action::PoleIdle) { // PoleIdleAdvance
     if (goesDown)
