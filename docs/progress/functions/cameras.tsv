@@ -212,7 +212,7 @@ generated	44	_GLOBAL__D_FreeFollowCameraBehavior_cpp	_GLOBAL__D_FreeFollowCamera
 # JinxedCamera.cpp
 ported	316	CJinxedCamera::Setup	Setup__13CJinxedCameraFv	src/video/follow_camera.cpp
 ported	248	CJinxedCamera::CanGoToFirstPerson	CanGoToFirstPerson__13CJinxedCameraFv	player/look_around.cpp
-missing	488	CJinxedCamera::FirstPersonOff	FirstPersonOff__13CJinxedCameraFv	first-person view: back to the usual camera
+ported	488	CJinxedCamera::FirstPersonOff	FirstPersonOff__13CJinxedCameraFv	player/look_around.cpp: Blend; play.cpp starts the usual camera behind him
 ported	548	CJinxedCamera::AdvanceFirstPerson	AdvanceFirstPerson__13CJinxedCameraFf	player/look_around.cpp
 partly	288	CJinxedCamera::HandleJoystickCameraControlAxes	HandleJoystickCameraControlAxes__13CJinxedCameraFff	src/input/camera_input.cpp; other dead zone: original leaves out 0.3 and scales the rest
 ported	368	CJinxedCamera::UpdateMicrophone	UpdateMicrophone__13CJinxedCameraFv	Listener in src/audio/level_sounds.cpp, filled in src/main.cpp

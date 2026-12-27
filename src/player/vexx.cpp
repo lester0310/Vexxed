@@ -354,7 +354,7 @@ void Vexx::Accelerate(const VexxSettings& settings, const Vector& direction, flo
 
 // CanGoToFirstPersonMode
 bool Vexx::StartLooking() {
-  if (action == Action::SurfaceIdle)
+  if (action == Action::SurfaceIdle || HangsStill())
     return true;
   if (action != Action::Idle || !onGround)
     return false;

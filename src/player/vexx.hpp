@@ -126,7 +126,8 @@ public:
   bool IsHanging() const { return action == Action::LedgeHang || action == Action::ShimmyLeft || action == Action::ShimmyRight; }
   bool CanBeHurt() const;
   // The button for attacks uses something instead, if it stands before him
-  bool CanLook() const { return (action == Action::LookAround && onGround) || action == Action::SurfaceIdle; }
+  bool HangsStill() const { return action == Action::BarHangLeft || action == Action::BarHangRight; } // from a bar
+  bool CanLook() const { return (action == Action::LookAround && onGround) || action == Action::SurfaceIdle || HangsStill(); }
   bool StartLooking();
   void EndLooking() { if (action == Action::LookAround) Change(Action::Idle); }
   void TurnsWhileLooking(bool turns) { m_turnsWhileLooking = turns; }

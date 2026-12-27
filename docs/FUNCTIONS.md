@@ -37,8 +37,8 @@ read a second time, and all were right. That is a small sample, so expect some w
 | Area | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
 | [Libraries and memory](progress/functions/libraries.tsv) |  |  |  |  | 2715 |
-| [Vexx](progress/functions/vexx.tsv) | 543 | 36 | 7 | 1 | 144 |
-| [Cameras](progress/functions/cameras.tsv) | 164 | 25 | 6 |  | 142 |
+| [Vexx](progress/functions/vexx.tsv) | 545 | 35 | 6 | 1 | 144 |
+| [Cameras](progress/functions/cameras.tsv) | 165 | 25 | 5 |  | 142 |
 | [Bosses](progress/functions/bosses.tsv) | 369 | 19 | 1 | 2 | 345 |
 | [Creatures](progress/functions/creatures.tsv) | 443 | 42 | 10 |  | 567 |
 | [Small games](progress/functions/small-games.tsv) | 82 | 13 | 4 | 3 | 60 |
@@ -52,7 +52,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 | [Reading the game's files](progress/functions/files.tsv) |  |  |  |  | 184 |
 | [Drawing](progress/functions/drawing.tsv) | 225 | 48 | 11 |  | 623 |
 | [Levels, objects and machines](progress/functions/levels.tsv) | 482 | 242 | 5 |  | 664 |
-| **All 10,715 functions** | 3474 | 545 | 69 | 17 | 6610 |
+| **All 10,715 functions** | 3477 | 544 | 67 | 17 | 6610 |
 
 ### Vexx
 
@@ -60,7 +60,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `PlayerObject.cpp` | 442 | 27 | 7 |  | 95 |
+| `PlayerObject.cpp` | 444 | 26 | 6 |  | 95 |
 | `PlayerAttack.cpp` | 13 | 2 |  |  | 13 |
 | `BasicPhysics.cpp` | 4 | 2 |  | 1 |  |
 | `AngularPhysics.cpp` | 5 | 1 |  |  | 1 |
@@ -75,8 +75,8 @@ read a second time, and all were right. That is a small sample, so expect some w
 |---|---:|---:|---:|---:|---:|
 | `FreeFollowCameraBehavior.cpp` | 35 | 9 | 2 |  | 17 |
 | `BlendedCamera.cpp` | 21 | 4 |  |  | 11 |
-| `JinxedCamera.cpp` | 28 | 6 | 4 |  | 12 |
 | `ThirdPersonCamera.cpp` | 13 | 2 |  |  | 7 |
+| `JinxedCamera.cpp` | 29 | 6 | 3 |  | 12 |
 | `CameraPathBehavior.cpp` | 8 | 2 |  |  | 3 |
 | `CameraVectorBehavior.cpp` | 6 | 1 |  |  | 3 |
 | `LetterBoxBars.cpp` | 4 | 1 |  |  | 4 |

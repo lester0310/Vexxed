@@ -344,7 +344,7 @@ ported	732	CPlayerObject::LeapFindAndHugWall	LeapFindAndHugWall__13CPlayerObject
 ported	160	CPlayerObject::BlendRelativeHandMidpoint	BlendRelativeHandMidpoint__13CPlayerObjectFv	src/player/vexx_climbing.cpp
 ported	296	CPlayerObject::MonkeyBarForwardSetup	MonkeyBarForwardSetup__13CPlayerObjectFR6CActor	src/player/vexx_climbing.cpp
 ported	252	CPlayerObject::MonkeyBarForwardExit	MonkeyBarForwardExit__13CPlayerObjectFR6CActor	src/player/vexx_climbing.cpp
-missing	856	CPlayerObject::MonkeyBarLook	MonkeyBarLook__13CPlayerObjectFf	looks around while he hangs on a bar
+ported	856	CPlayerObject::MonkeyBarLook	MonkeyBarLook__13CPlayerObjectFf	player/look_around.cpp: Step
 ported	340	CPlayerObject::MonkeyBarIdleExit	MonkeyBarIdleExit__13CPlayerObjectFR6CActor	src/player/vexx_climbing.cpp
 ported	1360	CPlayerObject::SlideDownSlope	SlideDownSlope__13CPlayerObjectFv	src/player/vexx.cpp StartSlide
 partly	388	CPlayerObject::SlopeSlideAdvance	SlopeSlideAdvance__13CPlayerObjectFR6CActorf	src/player/vexx.cpp Slide; falling off after a moment without ground is simplified
@@ -673,7 +673,7 @@ ported	184	CPlayerObject::ClimbLeapAway	ClimbLeapAway__13CPlayerObjectFv	src/pla
 ported	84	CPlayerObject::IsCollisionClimbable	IsCollisionClimbable__13CPlayerObjectCFRC10CCollision	src/player/vexx_climbing.cpp
 ported	132	CPlayerObject::MonkeyBarForwardAdvance	MonkeyBarForwardAdvance__13CPlayerObjectFR6CActorf	src/player/vexx_climbing.cpp
 ported	184	CPlayerObject::MonkeyBarIdleSetup	MonkeyBarIdleSetup__13CPlayerObjectFR6CActor	src/player/vexx_climbing.cpp
-partly	100	CPlayerObject::MonkeyBarIdleAdvance	MonkeyBarIdleAdvance__13CPlayerObjectFR6CActorf	hanging and moving work; the camera cannot look around there
+ported	100	CPlayerObject::MonkeyBarIdleAdvance	MonkeyBarIdleAdvance__13CPlayerObjectFR6CActorf	player/vexx_climbing.cpp, look_around.cpp
 ported	180	CPlayerObject::SlidesOnSurface	SlidesOnSurface__13CPlayerObjectCFRC10CCollision	src/player/vexx.cpp
 ported	144	CPlayerObject::SlopeSlideSetup	SlopeSlideSetup__13CPlayerObjectFR6CActor	src/player/vexx.cpp StartSlide
 ported	108	CPlayerObject::SlopeSlideExit	SlopeSlideExit__13CPlayerObjectFR6CActor	src/player/vexx.cpp Change

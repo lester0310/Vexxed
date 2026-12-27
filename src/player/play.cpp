@@ -177,7 +177,7 @@ void Play::ToggleLook() {
   const Vexx::Action before = m_vexx.action;
   if (!m_vexx.StartLooking())
     return;
-  m_look.Start(m_vexx.yaw, m_camera.eye, m_camera.lookAt);
+  m_look.Start(m_vexx.yaw, m_camera.eye, m_camera.lookAt, !m_vexx.HangsStill() ? 0 : m_vexx.action == Vexx::Action::BarHangRight ? -1 : 1);
   if (m_vexx.action != before)
     m_changesBetween.push_back({before, m_vexx.action, m_vexx.onGround});
 }

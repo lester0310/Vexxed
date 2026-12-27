@@ -1824,6 +1824,35 @@ static void TestPushes() {
   CHECK(wall.vexx.onGround && wall.vexx.position[0] > 3 && wall.vexx.position[0] < 5);
 }
 
+// He hangs from a bar by one hand, and can look around too. He turns with the view, and lets go only when the player wants it.
+static void TestLookingFromBar() {
+  using Action = Vexx::Action;
+  Builder level;
+  level.Floor(-100, 100, -100, 100, 0, 0);
+  level.Box(-1, 5, -0.8f, 0.8f, 3, 3.2f, 0, 0, CollisionMesh::Face::kMonkeyBar);
+  Try t = AtWall();
+  t.world = level.Build();
+  vexxed::Play play({0, kSole + 0.01f, 0}, kCamera, -100);
+  const auto run = [&](float seconds, const VexxControls& controls) {
+    for (int i = 0; i < std::lround(seconds * 60); ++i)
+      play.Update(t.settings, t.world, controls, {}, Vexx::kStep);
+  };
+  run(0.1f, kStand);
+  run(Vexx::kStep, {0, 0, true, true});
+  run(1, {0, 0, false, true});
+  CHECK(play.Get().action == Action::BarHangLeft);
+  const Vector before = play.Get().position;
+  const float yaw = play.Get().yaw;
+  play.ToggleLook();
+  CHECK(play.IsLooking());
+  run(0.5f, {1, 0, false, false});
+  CHECK(play.IsLooking() && play.Get().HangsStill() && Near(std::remainder(play.Get().yaw - yaw, 2 * kPi), -kPi / 4, 0.03f));
+  CHECK(Near(play.Get().position[1], before[1], 0.05f));
+  play.ToggleLook();
+  run(0.1f, kStand);
+  CHECK(!play.IsLooking() && play.Get().HangsStill());
+}
+
 int main() {
   TestPushes();
   TestHeld();
@@ -1857,6 +1886,7 @@ int main() {
   TestCarrying();
   TestPushing();
   TestLooking();
+  TestLookingFromBar();
   TestBouncing();
   TestDash();
   TestPlay();
