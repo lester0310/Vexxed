@@ -248,19 +248,19 @@ const Texture* MenuScreen::GetPicture(const Widget& widget) {
     return nullptr;
   const auto load = [&](const std::string& name) -> const Texture* {
     const auto [place, isNew] = m_pictures.try_emplace(name);
+    const auto read = [&](const std::string& other) {
+      std::string error;
+      const auto file = m_files->Read(other + "x", error);
+      return file ? Texture::Parse(*file, error) : std::nullopt;
+    };
     if (isNew && m_files && IsGraphicsWord(name)) {
-      const auto word = MakeGraphicsWord(name, [&](const std::string& part) {
-        std::string error;
-        const auto file = m_files->Read(part + "x", error);
-        return file ? Texture::Parse(*file, error) : std::nullopt;
-      });
-      if (word)
+      if (const auto word = MakeGraphicsWord(name, read))
         place->second = std::make_unique<Texture>(*word);
     } else if (isNew && m_files && m_files->Has(name + "x")) { // .tga became .tgax on the disc
       std::string error;
       const auto file = m_files->Read(name + "x", error);
       if (auto texture = file ? Texture::Parse(*file, error) : std::nullopt)
-        place->second = std::make_unique<Texture>(std::move(*texture));
+        place->second = std::make_unique<Texture>(m_host.words && SharpWords::IsSmall(name, *texture) ? m_host.words->Enlarge(name, *texture, read) : std::move(*texture));
       else
         std::fprintf(stderr, "WARNING: The picture %s is missing: %s\n", name.c_str(), error.c_str());
     }

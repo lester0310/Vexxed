@@ -52,6 +52,11 @@ start, with the language of the computer chosen, and from the entry "Language" i
 
 "Graphics" in the options, or X in the pause menu, opens the port's own page, see [graphics-settings.md](graphics-settings.md). The choices are in `settings.txt`, next to the folder `saves`.
 
+The menus are pictures of words. The disc has the English ones with 256 x 64 pixels, but most of the others only with 128 x 32, which looked blurry. The port enlarges them when a menu
+opens (`src/menu/sharp_words.cpp`): it learns from the English pictures, and their halves, how each small spot of a letter looks when it is large. "Rumble", "Mono" and "Surround" are on the
+disc in both sizes, so this could be measured: the error is 3 to 7 of 255, instead of 16 to 22. It takes about 40 ms for the first word and 6 to 10 ms for each other one. Very small letters, as in
+"Guardar opciones", stay a little uneven.
+
 "Extras" is left out. It holds nothing but the advertisement for another game, whose film (`LOW_2.wmv`) is not on the European disc, and the menu of the original cannot reach it either.
 
 ## Not certain, or missing
