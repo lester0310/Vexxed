@@ -233,7 +233,23 @@ static void TestBone() {
   CHECK(Near(PlaceHotPoint(type, 7, Moved(0, 0, 10)), kNoChange));
 }
 
+static void TestDarbysMessages() {
+  const auto link = [](const char* file) {
+    return Group("LINK", "", {Group("CAUSE", "History", {Str("hstf", file), Num("itm", {20}), Num("val", {1})}),
+                              Group("EVENTS", "", {Group("EVENT", "jmsg", {Num("w_tmn", {22})})})});
+  };
+  const Bytes data = File('r', {Group("ACTOR", "", {Group("LINKS", "", {link("$\\Data\\History\\Game.hst"), link("$\\Data\\History\\Darbyhead.hst")})})});
+  LinkedLevel level;
+  level.AddDarbysMessages([](const std::string&, std::string&) { return std::optional<Bytes>(); });
+  CHECK(level.objects.empty());
+  level.AddDarbysMessages([&](const std::string& name, std::string&) {
+    return name.ends_with("\\autospawnadministrator.atr") ? std::optional(data) : std::nullopt;
+  });
+  CHECK(level.objects.size() == 1 && level.objects[0].type->links.links.All().size() == 1);
+}
+
 int main() {
+  TestDarbysMessages();
   TestSensors();
   TestLevel();
   TestWarpFireball();

@@ -336,7 +336,9 @@ Found by playing the port.
 | 2026-12-27 | Darby's head is missing beside his messages in the hub (`huds/DarbyPopupHead`, code `Synchronized`) | ⬜ |
 | 2026-12-27 | Vexx can be heard jumping in the scene with Darby. Not seen again in one try, also not when coming from the first level | ⬜ |
 | 2026-12-27 | Vexx does not throw the power after the first heart, when the scene with Darby's messages plays | ⬜ |
-| 2026-12-27 | A boulder in Timberdale (`Bouncing_Asteroid2`, path 820) does not land on the bridge | ⬜ |
+| 2026-12-27 | The first burning boulder in Timberdale (`Bouncing_Asteroid`, path 835) must land on the plank ramp, where its sound box is (x 23, y 43). It lands at x 33. Its bounce follows the original, so the cause is elsewhere: perhaps the roof of the opening | ⬜ |
+| 2026-12-27 | Darby's messages and voice were missing in all levels, such as at the start of Timberdale: their links are in `AutoSpawnAdministrator` | ✔ `LinkedLevel::AddDarbysMessages` |
+| 2026-12-27 | Crash on Windows (`TestTrackingFire`): what hits something can remove itself while its movements are being gone through | ✔ |
 
 ## How to keep this up to date
 

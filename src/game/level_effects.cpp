@@ -654,6 +654,28 @@ std::optional<LinkedLevel> LinkedLevel::Load(const std::string& name, const Leve
   return level;
 }
 
+// The original adds AutoSpawnAdministrator to each level. Its other links are for the pause menu, the music and the black bars, which the port
+// has in its own way.
+void LinkedLevel::AddDarbysMessages(const Level::ReadFile& read) {
+  constexpr char kAdministrator[] = "data\\actors\\devices\\autospawnadministrator\\autospawnadministrator.atr";
+  std::string error;
+  const auto data = read(kAdministrator, error);
+  const auto file = data ? ParseCompiledText(*data, error) : std::nullopt;
+  if (!file)
+    return;
+  const TypeLinks all = ReadTypeLinks(*file);
+  std::vector<Link> links;
+  for (const Link& link : all.links.All())
+    if (link.cause.kind == CauseKind::History && FileName(link.cause.parameters.Text("hstf")).ends_with("\\darbyhead.hst"))
+      links.push_back(link);
+  if (links.empty())
+    return;
+  auto type = std::make_shared<Type>();
+  type->file = kAdministrator;
+  type->links.links = LinkSet(std::move(links));
+  objects.emplace_back().type = std::move(type);
+}
+
 std::vector<Level::Object> LinkedLevel::Spares() const {
   std::vector<Level::Object> spares;
   for (std::size_t i = 0; i < objects.size(); ++i) {

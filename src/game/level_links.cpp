@@ -858,8 +858,14 @@ void LevelLinks::UpdateObject(std::size_t object, float seconds) {
   // SetMovementTowards: what a link moves this way does not go through walls, such as fish.
   if (m_level.objects[object].type->hitRadius > 0 && one.state.position != unchanged && !HitOnTheWay(object, unchanged))
     return;
-  if (one.state.heldFor == 0)
-    std::erase_if(one.motions, [&](Motion& motion) { return !AdvanceMotion(object, motion, seconds); });
+  if (one.state.heldFor == 0) {
+    // There is one of each at most. What it hits can remove the object or begin another motion, so the list may change meanwhile.
+    for (const bool isTurn : {false, true}) {
+      const auto found = std::find_if(one.motions.begin(), one.motions.end(), [&](const Motion& motion) { return motion.isTurn == isTurn; });
+      if (found != one.motions.end() && !AdvanceMotion(object, *found, seconds))
+        std::erase_if(one.motions, [&](const Motion& motion) { return motion.isTurn == isTurn && motion.time > 0; }); // not one that has just begun
+    }
+  }
   if (one.faces && one.state.isOn && one.state.heldFor == 0)
     Face(object, one.state.position - before, seconds);
   if (m_level.objects[object].type->creature && !one.drives.empty() && seconds > 0) {

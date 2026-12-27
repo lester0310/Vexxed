@@ -184,6 +184,8 @@ struct LinkedLevel {
 
   // As Level::Load. Objects whose type is not on the disc are left out.
   static std::optional<LinkedLevel> Load(const std::string& name, const Level::ReadFile& read, std::string& error);
+  // Adds the object whose links show Darby's messages and play his voice once a value of Darbyhead.hst asks for it.
+  void AddDarbysMessages(const Level::ReadFile& read);
 
   // The type that a creature becomes by this event, or null: "jcrespawn." with the name of a file
   std::shared_ptr<const Type> NextTypeOf(const LinkEvent& event) const;

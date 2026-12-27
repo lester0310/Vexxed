@@ -3215,6 +3215,8 @@ bool LoadLevel(vexxed::GameFiles& files, const Options& options, const vexxed::L
   scene.links = vexxed::LinkedLevel::Load(options.level, read, error);
   if (!scene.links)
     std::fprintf(stderr, "WARNING: Nothing in the level reacts: %s\n", error.c_str());
+  else
+    scene.links->AddDarbysMessages(read);
   const auto shownLater = scene.links ? vexxed::LevelLinks::FindShownLater(*scene.links) : std::vector<bool>(level->laterObjects.size());
   const auto modeChanges = scene.links ? vexxed::LevelLinks::FindModeChanges(*scene.links) : std::vector<bool>();
   struct Group { // objects that look the same
