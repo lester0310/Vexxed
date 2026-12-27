@@ -157,7 +157,7 @@ foreach (test scene_helpers installer game_folder other_consoles hot_air perform
 endforeach ()
 find_package(Threads REQUIRED)
 target_link_libraries(mixer_test PRIVATE Threads::Threads)
-foreach (test gltf catalog)
+foreach (test gltf catalog save_gltf)
   add_executable(${test}_test tests/${test}_test.cpp)
   vexxed_target(${test}_test)
   target_link_libraries(${test}_test PRIVATE vexxed_tools)

@@ -24,14 +24,19 @@ namespace {
 
 using Bytes = std::vector<std::uint8_t>;
 
-int Fail(const std::string& message) {
-  std::fprintf(stderr, "ERROR: %s\n", message.c_str());
-  return 1;
+GltfResult Failure(const std::string& message) { return {{}, message, false}; }
+GltfResult Cancelled() { return {{}, "Export cancelled.", true}; }
+
+GltfResult Finish(Bytes bytes, const GltfProgress& progress) {
+  if (bytes.empty() || (progress && !progress("Complete", 1, 1)))
+    return Cancelled();
+  return {std::move(bytes), {}, false};
 }
 
-std::vector<std::optional<Texture>> ReadTextures(GameFiles& files, const MaterialSet& set) {
-  std::vector<std::optional<Texture>> textures;
+bool ReadTextures(GameFiles& files, const MaterialSet& set, const GltfCallbacks& callbacks, std::vector<std::optional<Texture>>& textures) {
   for (const std::string& name : set.textureNames) {
+    if (callbacks.progress && !callbacks.progress("Reading textures", textures.size(), set.textureNames.size()))
+      return false;
     std::string error;
     auto picture = files.Read(name, error);
     if (name.ends_with(".atlx")) { // several pictures that take turns: the first one
@@ -39,16 +44,10 @@ std::vector<std::optional<Texture>> ReadTextures(GameFiles& files, const Materia
       picture = list && !list->names.empty() ? files.Read(list->names[0], error) : std::nullopt;
     }
     textures.push_back(picture ? Texture::Parse(*picture, error) : std::nullopt);
-    if (!textures.back())
-      std::fprintf(stderr, "Without the picture %s: %s\n", name.c_str(), error.c_str());
+    if (!textures.back() && callbacks.warning)
+      callbacks.warning("Without the picture " + name + ": " + error);
   }
-  return textures;
-}
-
-int WriteGltf(const Bytes& bytes, const char* path) {
-  std::ofstream file(path, std::ios::binary);
-  file.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
-  return file.flush() ? 0 : Fail(std::string("Cannot write ") + path);
+  return true;
 }
 
 std::string FileStem(const std::string& name) {
@@ -58,7 +57,7 @@ std::string FileStem(const std::string& name) {
 
 // Saves a fixed model (.mtf), or a level (.atr) with the objects that are visible at first. Characters stand as at the start of their
 // animation. The sky is left out.
-int SaveLevelGltf(GameFiles& files, const std::string& name, const char* path) {
+GltfResult SaveLevelGltf(GameFiles& files, const std::string& name, const GltfCallbacks& callbacks) {
   std::string error;
   std::vector<Level::Object> objects;
   if (name.ends_with(".mtf")) {
@@ -66,13 +65,17 @@ int SaveLevelGltf(GameFiles& files, const std::string& name, const char* path) {
   } else {
     auto level = Level::Load(name, [&](const std::string& file, std::string& message) { return files.Read(file, message); }, error);
     if (!level)
-      return Fail(name + ": " + error);
+      return Failure(name + ": " + error);
     objects = std::move(level->objects);
   }
   std::vector<GltfModel> models;
   std::vector<GltfPlace> places;
   std::map<std::string, std::optional<std::size_t>> known;
+  std::size_t done = 0;
   for (const auto& object : objects) {
+    if (callbacks.progress && !callbacks.progress("Reading objects", done, objects.size()))
+      return Cancelled();
+    ++done;
     const auto [found, isNew] = known.emplace(object.model + "|" + object.animation, std::nullopt);
     if (isNew) {
       GltfModel model{FileStem(object.model), {}, {}, {}};
@@ -90,62 +93,128 @@ int SaveLevelGltf(GameFiles& files, const std::string& name, const char* path) {
         model.model = Model::Parse(*data, error);
       }
       if (model.model || model.character) {
-        model.textures = ReadTextures(files, model.model ? static_cast<const MaterialSet&>(*model.model) : *model.character);
+        const MaterialSet& materials = model.model ? static_cast<const MaterialSet&>(*model.model) : *model.character;
+        if (!ReadTextures(files, materials, callbacks, model.textures))
+          return Cancelled();
         found->second = models.size();
         models.push_back(std::move(model));
-      } else {
-        std::fprintf(stderr, "Without %s: %s\n", object.model.c_str(), error.c_str());
+      } else if (callbacks.warning) {
+        callbacks.warning("Without " + object.model + ": " + error);
       }
     }
     if (found->second)
       places.push_back({*found->second, object.place});
   }
   if (places.empty())
-    return Fail(name + ": there is nothing to save");
-  std::printf("%zu models in %zu places\n", models.size(), places.size());
-  return WriteGltf(MakeGltf(FileStem(name), models, places), path);
+    return Failure(name + ": there is nothing to save");
+  if (callbacks.info)
+    callbacks.info(std::to_string(models.size()) + " models in " + std::to_string(places.size()) + " places");
+  return Finish(MakeGltf(FileStem(name), models, places, callbacks.progress), callbacks.progress);
+}
+
+using SelectClips = std::function<std::set<std::string>()>;
+
+GltfResult Build(GameFiles& files, const std::string& wanted, const SelectClips& select, const GltfCallbacks& callbacks,
+                 std::string& summary) {
+  if (callbacks.progress && !callbacks.progress("Reading model or level", 0, 1))
+    return Cancelled();
+  std::string error;
+  const std::string model = CleanFileName(wanted);
+  if (!model.ends_with(".atf"))
+    return SaveLevelGltf(files, model, callbacks);
+  const auto data = files.Read(model, error);
+  const auto character = data ? Character::Parse(*data, error) : std::nullopt;
+  if (!character)
+    return Failure(model + ": " + error);
+  std::optional<ExpressionTargets> targets;
+  if (ExpressionTargets::HasTargets(*data) && !(targets = ExpressionTargets::Parse(*data, error)))
+    return Failure(model + ": " + error);
+  GltfCharacter out{FileStem(model), *character, targets ? &*targets : nullptr,
+                    NameBones(model, character->bones.size()), {}, {}};
+  if (!ReadTextures(files, *character, callbacks, out.textures))
+    return Cancelled();
+  const auto names = select();
+  std::size_t done = 0;
+  for (const std::string& name : names) {
+    if (callbacks.progress && !callbacks.progress("Reading animations", done, names.size()))
+      return Cancelled();
+    ++done;
+    const auto file = files.Read(name, error);
+    auto animation = file ? Animation::Parse(*file, error) : std::nullopt;
+    if (!animation)
+      return Failure(name + ": " + error);
+    if (animation->bones != character->bones.size())
+      continue; // of another model
+    const std::size_t at = name.find_last_of('\\') + 1;
+    if (callbacks.info)
+      callbacks.info(name + ": " + std::to_string(animation->frames) + " pictures, " + std::to_string(animation->framesPerSecond) + " per second");
+    out.clips.push_back({name.substr(at, name.size() - 4 - at), std::move(*animation)});
+  }
+  auto result = Finish(MakeGltf(out, callbacks.progress), callbacks.progress);
+  summary = std::to_string(character->bones.size()) + " bones, " + std::to_string(out.clips.size()) + " animations, " +
+            std::to_string(result.bytes.size()) + " bytes";
+  return result;
 }
 
 } // namespace
 
+GltfResult ExportGltf(GameFiles& files, const std::string& wanted, const std::set<std::string>& animations,
+                      const GltfCallbacks& callbacks) {
+  const auto name = CleanFileName(wanted);
+  const bool level = name.starts_with("data\\levels\\") && name.ends_with(".atr");
+  if (!name.ends_with(".atf") && !name.ends_with(".mtf") && !level)
+    return Failure(name + ": select a model or level");
+  std::set<std::string> clips;
+  for (const auto& animation : animations) {
+    const auto clip = CleanFileName(animation);
+    if (!clip.ends_with(".anm"))
+      return Failure(clip + ": select an animation");
+    clips.insert(clip);
+  }
+  std::string summary;
+  std::vector<std::string> warnings;
+  auto events = callbacks;
+  events.warning = [&](const std::string& message) {
+    warnings.push_back(message);
+    if (callbacks.warning)
+      callbacks.warning(message);
+  };
+  auto result = Build(files, name, [&] { return std::move(clips); }, events, summary);
+  result.warnings = std::move(warnings);
+  if (callbacks.info && result.error.empty() && !summary.empty())
+    callbacks.info(summary);
+  return result;
+}
+
 int SaveGltf(GameFiles& files, const std::string& wanted, const char* path, const std::vector<std::string>& texts,
              const std::function<std::set<std::string>()>& findAnimations) {
-  std::string error;
-  const std::string model = CleanFileName(wanted);
-  if (!model.ends_with(".atf"))
-    return SaveLevelGltf(files, model, path);
-  const auto data = files.Read(model, error);
-  const auto character = data ? Character::Parse(*data, error) : std::nullopt;
-  if (!character)
-    return Fail(model + ": " + error);
-  std::optional<ExpressionTargets> targets;
-  if (ExpressionTargets::HasTargets(*data) && !(targets = ExpressionTargets::Parse(*data, error)))
-    return Fail(model + ": " + error);
-  GltfCharacter out{FileStem(model), *character, targets ? &*targets : nullptr,
-                            NameBones(model, character->bones.size()), {}, {}};
-  out.textures = ReadTextures(files, *character);
-  // Not all names of a PlayStation 2 disc are known, so a whole name also counts when nothing on the disc lists it.
-  std::set<std::string> names = findAnimations();
-  for (const std::string& text : texts)
-    if (const std::string name = CleanFileName(text); name.ends_with(".anm") && files.Has(name))
-      names.insert(name);
-  for (const std::string& name : names) {
-    if (std::none_of(texts.begin(), texts.end(), [&](const std::string& text) { return name.find(CleanFileName(text)) != std::string::npos; }))
-      continue;
-    const auto file = files.Read(name, error);
-    auto animation = file ? Animation::Parse(*file, error) : std::nullopt;
-    if (!animation)
-      return Fail(name + ": " + error);
-    if (animation->bones != character->bones.size())
-      continue; // of another model
-    const std::size_t at = name.find_last_of('\\') + 1;
-    std::printf("%s: %zu pictures, %d per second\n", name.c_str(), animation->frames, animation->framesPerSecond);
-    out.clips.push_back({name.substr(at, name.size() - 4 - at), std::move(*animation)});
-  }
-  const auto bytes = MakeGltf(out);
-  if (WriteGltf(bytes, path) != 0)
+  const auto select = [&] {
+    // A full name can work even if the PlayStation 2 disc does not list it.
+    auto names = findAnimations();
+    for (const auto& text : texts)
+      if (const auto name = CleanFileName(text); name.ends_with(".anm") && files.Has(name))
+        names.insert(name);
+    std::erase_if(names, [&](const std::string& name) {
+      return std::none_of(texts.begin(), texts.end(), [&](const auto& text) { return name.find(CleanFileName(text)) != std::string::npos; });
+    });
+    return names;
+  };
+  const auto warn = [](const std::string& message) { std::fprintf(stderr, "%s\n", message.c_str()); };
+  const auto info = [](const std::string& message) { std::printf("%s\n", message.c_str()); };
+  std::string summary;
+  const auto result = Build(files, wanted, select, {{}, warn, info}, summary);
+  if (!result.error.empty()) {
+    warn("ERROR: " + result.error);
     return 1;
-  std::printf("%zu bones, %zu animations, %zu bytes\n", character->bones.size(), out.clips.size(), bytes.size());
+  }
+  std::ofstream file(path, std::ios::binary);
+  file.write(reinterpret_cast<const char*>(result.bytes.data()), static_cast<std::streamsize>(result.bytes.size()));
+  if (!file.flush()) {
+    warn(std::string("ERROR: Cannot write ") + path);
+    return 1;
+  }
+  if (!summary.empty())
+    info(summary);
   return 0;
 }
 

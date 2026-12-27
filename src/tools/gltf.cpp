@@ -305,13 +305,15 @@ Shape MakeShape(const Model& model) {
 
 } // namespace
 
-std::vector<std::uint8_t> MakeGltf(const GltfCharacter& input) {
+std::vector<std::uint8_t> MakeGltf(const GltfCharacter& input, const GltfProgress& progress) {
   const Character& character = input.character;
   File file;
 
   List images, textures, materials;
   std::vector<int> textureOf;
   for (std::size_t i = 0; i < character.textureNames.size(); ++i) {
+    if (progress && !progress("Encoding textures", i, character.textureNames.size()))
+      return {};
     textureOf.push_back(-1);
     if (i >= input.textures.size() || !input.textures[i])
       continue;
@@ -424,6 +426,8 @@ std::vector<std::uint8_t> MakeGltf(const GltfCharacter& input) {
   List animations;
   for (const GltfClip& clip : input.clips) {
     const Animation& animation = clip.animation;
+    if (progress && !progress("Encoding animations", animations.count, input.clips.size()))
+      return {};
     std::vector<float> times;
     for (std::size_t frame = 0; frame < animation.frames; ++frame)
       times.push_back(static_cast<float>(frame) / static_cast<float>(animation.framesPerSecond));
@@ -474,12 +478,15 @@ std::vector<std::uint8_t> MakeGltf(const GltfCharacter& input) {
   return Pack(json, file.data);
 }
 
-std::vector<std::uint8_t> MakeGltf(const std::string& name, const std::vector<GltfModel>& models, const std::vector<GltfPlace>& places) {
+std::vector<std::uint8_t> MakeGltf(const std::string& name, const std::vector<GltfModel>& models, const std::vector<GltfPlace>& places,
+                                   const GltfProgress& progress) {
   File file;
   List images, textures, materials, meshes;
   std::map<std::string, int> known; // numbers of the pictures by their names
   std::vector<int> meshOf;
   for (const GltfModel& input : models) {
+    if (progress && !progress("Encoding models", meshOf.size(), models.size()))
+      return {};
     const MaterialSet& set = input.model ? static_cast<const MaterialSet&>(*input.model) : *input.character;
     std::vector<int> textureOf;
     for (std::size_t i = 0; i < set.textureNames.size(); ++i) {
