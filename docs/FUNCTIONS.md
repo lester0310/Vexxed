@@ -50,9 +50,9 @@ read a second time, and all were right. That is a small sample, so expect some w
 | [Menus, display and saving](progress/functions/menus.tsv) | 128 | 6 | 2 |  | 346 |
 | [Movies](progress/functions/movies.tsv) | 4 |  | 2 | 10 | 32 |
 | [Reading the game's files](progress/functions/files.tsv) |  |  |  |  | 184 |
-| [Drawing](progress/functions/drawing.tsv) | 229 | 42 | 8 |  | 628 |
+| [Drawing](progress/functions/drawing.tsv) | 229 | 37 | 8 |  | 633 |
 | [Levels, objects and machines](progress/functions/levels.tsv) | 557 | 152 |  |  | 684 |
-| **All 10,715 functions** | 3647 | 366 | 28 | 17 | 6657 |
+| **All 10,715 functions** | 3647 | 361 | 28 | 17 | 6662 |
 
 ### Vexx
 
@@ -204,7 +204,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 ### Drawing
 
-48 of 60 files are finished.
+49 of 60 files are finished.
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
@@ -213,7 +213,6 @@ read a second time, and all were right. That is a small sample, so expect some w
 | `DynamicMeshBase.cpp` | 25 | 6 |  |  | 16 |
 | `ShimmerEffectPS2.cpp` |  |  | 5 |  | 1 |
 | `static_mesh_resource.cpp` | 7 | 2 |  |  | 22 |
-| `AlphaManager.cpp` |  | 5 |  |  | 6 |
 | `MaterialManager.cpp` | 13 | 2 |  |  | 55 |
 | `GC_MaterialManager.cpp` | 7 | 2 | 1 |  | 13 |
 | `Material.cpp` |  | 2 |  |  | 6 |

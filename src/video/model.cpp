@@ -140,25 +140,24 @@ void DrawStrips(const Model& model, const std::vector<Film>& textures, std::span
   }
 }
 
-void DrawSortedTriangles(const Model& model, const std::vector<Film>& textures, const View& place, float seconds) {
+// What can be seen through, of all models together: CAlphaManager.
+struct Clear {
+  float depth;
+  std::size_t item;                 // whose it is
+  const Model::Triangle* triangle;  // null: everything of the item that is not sorted
+};
+
+void AddTriangles(const Model& model, const View& place, std::size_t item, std::vector<Clear>& out) {
   if (model.triangles.empty() || !place.area.CanSee(model.trianglesLow, model.trianglesHigh))
     return;
   const Matrix& view = place.matrix;
-  const bool isShadowed = place.shadow && place.shadow->CanSee(model.trianglesLow, model.trianglesHigh);
-  LoadPlace(view, 0);
-  struct Item {
-    float depth;
-    const Model::Triangle* triangle;
-  };
-  std::vector<Item> items;
-  items.reserve(model.triangles.size());
   for (const Model::Triangle& triangle : model.triangles) {
     const auto& c = triangle.center;
-    items.push_back({view[2][0] * c[0] + view[2][1] * c[1] + view[2][2] * c[2] + view[2][3], &triangle});
+    out.push_back({view[2][0] * c[0] + view[2][1] * c[1] + view[2][2] * c[2] + view[2][3], item, &triangle});
   }
-  // The camera looks towards smaller numbers, so the farthest triangle comes first.
-  std::stable_sort(items.begin(), items.end(), [](const Item& a, const Item& b) { return a.depth < b.depth; });
+}
 
+void SetUpTriangles() {
   constexpr GXVtxFmt kFormat = GX_VTXFMT7;
   GXClearVtxDesc();
   for (const GXAttr value : {GX_VA_POS, GX_VA_NRM, GX_VA_CLR0, GX_VA_TEX0, GX_VA_TEX1})
@@ -168,26 +167,48 @@ void DrawSortedTriangles(const Model& model, const std::vector<Film>& textures, 
   GXSetVtxAttrFmt(kFormat, GX_VA_CLR0, GX_CLR_RGBA, GX_RGBA8, 0);
   GXSetVtxAttrFmt(kFormat, GX_VA_TEX0, GX_TEX_ST, GX_F32, 0);
   GXSetVtxAttrFmt(kFormat, GX_VA_TEX1, GX_TEX_ST, GX_F32, 0);
-  constexpr std::ptrdiff_t kMostTriangles = 65535 / 3;
-  for (auto first = items.begin(); first != items.end();) {
-    const std::size_t material = first->triangle->material;
-    auto last = first;
-    while (last != items.end() && last - first < kMostTriangles && last->triangle->material == material)
-      ++last;
-    SetUpMaterial(model.materials[material], textures, seconds, place.opacity, isShadowed);
-    GXSetCullMode(GX_CULL_NONE);
-    GXBegin(GX_TRIANGLES, kFormat, static_cast<u16>((last - first) * 3));
-    for (; first != last; ++first) {
-      for (const auto& corner : first->triangle->corners) {
-        GXPosition3f32(corner.position[0], corner.position[1], corner.position[2]);
-        GXNormal3f32(corner.normal[0], corner.normal[1], corner.normal[2]);
-        GXColor4u8(corner.color[0], corner.color[1], corner.color[2], corner.color[3]);
-        GXTexCoord2f32(corner.coordinates[0][0], corner.coordinates[0][1]);
-        GXTexCoord2f32(corner.coordinates[1][0], corner.coordinates[1][1]);
-      }
+}
+
+// Draws the first of these and those after it that have the same owner and material. Returns how many.
+std::size_t DrawTriangles(const Model& model, const std::vector<Film>& textures, const View& place, std::span<const Clear> triangles, float seconds) {
+  constexpr std::size_t kMost = 65535 / 3;
+  const Clear& first = triangles.front();
+  std::size_t count = 1;
+  while (count < std::min(triangles.size(), kMost) && triangles[count].item == first.item && triangles[count].triangle &&
+         triangles[count].triangle->material == first.triangle->material)
+    ++count;
+  SetUpMaterial(model.materials[first.triangle->material], textures, seconds, place.opacity,
+                place.shadow && place.shadow->CanSee(model.trianglesLow, model.trianglesHigh));
+  GXSetCullMode(GX_CULL_NONE);
+  GXBegin(GX_TRIANGLES, GX_VTXFMT7, static_cast<u16>(count * 3));
+  for (const Clear& one : triangles.first(count)) {
+    for (const auto& corner : one.triangle->corners) {
+      GXPosition3f32(corner.position[0], corner.position[1], corner.position[2]);
+      GXNormal3f32(corner.normal[0], corner.normal[1], corner.normal[2]);
+      GXColor4u8(corner.color[0], corner.color[1], corner.color[2], corner.color[3]);
+      GXTexCoord2f32(corner.coordinates[0][0], corner.coordinates[0][1]);
+      GXTexCoord2f32(corner.coordinates[1][0], corner.coordinates[1][1]);
     }
-    GXEnd();
   }
+  GXEnd();
+  return count;
+}
+
+// The camera looks towards smaller numbers, so the farthest comes first.
+void Sort(std::vector<Clear>& all) {
+  std::stable_sort(all.begin(), all.end(), [](const Clear& a, const Clear& b) { return a.depth < b.depth; });
+}
+
+void DrawSortedTriangles(const Model& model, const std::vector<Film>& textures, const View& place, float seconds) {
+  std::vector<Clear> all;
+  AddTriangles(model, place, 0, all);
+  if (all.empty())
+    return;
+  Sort(all);
+  SetUpTriangles();
+  LoadPlace(place.matrix, 0);
+  for (std::span<const Clear> rest = all; !rest.empty();)
+    rest = rest.subspan(DrawTriangles(model, textures, place, rest, seconds));
 }
 
 struct Drawn {
@@ -236,21 +257,25 @@ void DrawAll(const std::vector<Drawn>& models, const std::vector<PlacedCharacter
 
   // What can be seen through comes last, from back to front.
   struct Item {
-    float depth;
     std::size_t model;
     const View* view;
   };
   std::vector<Item> items;
+  std::vector<Clear> all;
   for (std::size_t i = 0; i < models.size(); ++i) {
     const Model& model = *models[i].model;
-    const bool hasTransparent = !model.triangles.empty() || std::any_of(model.strips.begin(), model.strips.end(), [&](const auto& strips) {
+    const bool hasTransparent = std::any_of(model.strips.begin(), model.strips.end(), [&](const auto& strips) {
       return model.materials[strips.material].blending == Model::Blending::Transparent;
     });
     const std::array<float, 3> middle = {(model.low[0] + model.high[0]) / 2, (model.low[1] + model.high[1]) / 2,
                                          (model.low[2] + model.high[2]) / 2};
     for (const View& view : views[i]) {
+      if (!hasTransparent && model.triangles.empty() && view.opacity >= 1)
+        continue;
       if (hasTransparent || view.opacity < 1)
-        items.push_back({Transform(view.matrix, middle)[2], i, &view});
+        all.push_back({Transform(view.matrix, middle)[2], items.size(), nullptr});
+      AddTriangles(model, view, items.size(), all);
+      items.push_back({i, &view});
     }
   }
   for (std::size_t i = 0; i < characters.size(); ++i) {
@@ -258,24 +283,44 @@ void DrawAll(const std::vector<Drawn>& models, const std::vector<PlacedCharacter
     const bool hasTransparent = std::any_of(character.materials.begin(), character.materials.end(),
                                             [](const auto& material) { return material.blending == Character::Blending::Transparent; });
     for (const View& view : views[models.size() + i])
-      if (hasTransparent || view.opacity < 1)
-        items.push_back({view.matrix[2][3], models.size() + i, &view});
+      if (hasTransparent || view.opacity < 1) {
+        all.push_back({view.matrix[2][3], items.size(), nullptr});
+        items.push_back({models.size() + i, &view});
+      }
   }
-  std::stable_sort(items.begin(), items.end(), [](const Item& a, const Item& b) { return a.depth < b.depth; });
-  for (const Item& item : items) {
+  Sort(all);
+  constexpr std::size_t kNone = static_cast<std::size_t>(-1);
+  std::size_t ready = kNone; // the item whose place and lights are loaded for triangles
+  for (std::span<const Clear> rest = all; !rest.empty();) {
+    const Clear& first = rest.front();
+    const Item& item = items[first.item];
     if (item.model >= models.size()) {
       const PlacedCharacter& placed = characters[item.model - models.size()];
       UseLights(LitKind::Character, item.view->lights);
       DrawCharacterParts(placed.character, placed.vertices, placed.textures, {&item.view->matrix, 1}, true, seconds, item.view->opacity);
+      ready = kNone;
+      rest = rest.subspan(1);
       continue;
     }
     const auto& [model, textures, lit] = models[item.model];
-    UseLights(lit, item.view->lights);
-    if (item.view->shadow)
-      LoadShadowPlace(item.view->place);
-    GXSetZMode(GX_TRUE, GX_LEQUAL, GX_FALSE);
-    DrawStrips(*model, *textures, {item.view, 1}, true, false, seconds);
-    DrawSortedTriangles(*model, *textures, *item.view, seconds);
+    if (ready != first.item) {
+      UseLights(lit, item.view->lights);
+      if (item.view->shadow)
+        LoadShadowPlace(item.view->place);
+      GXSetZMode(GX_TRUE, GX_LEQUAL, GX_FALSE);
+    }
+    if (!first.triangle) {
+      DrawStrips(*model, *textures, {item.view, 1}, true, false, seconds);
+      ready = kNone;
+      rest = rest.subspan(1);
+      continue;
+    }
+    if (ready == kNone)
+      SetUpTriangles();
+    if (ready != first.item)
+      LoadPlace(item.view->matrix, 0);
+    ready = first.item;
+    rest = rest.subspan(DrawTriangles(*model, *textures, *item.view, rest, seconds));
   }
   FinishMaterials();
 }

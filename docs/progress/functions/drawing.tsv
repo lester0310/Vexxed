@@ -13,16 +13,16 @@ ported	112	CActorShadow::ParseProperty	ParseProperty__12CActorShadowFR15CTextFil
 ported	56	CActorShadow::IsProperty	IsProperty__12CActorShadowFRC15CTextFileParser	src/game/shadows.cpp
 # AlphaManager.cpp
 replaced	176	CAlphaManager::CAlphaManager	__ct__13CAlphaManagerFv	src/video/model.cpp
-partly	336	CAlphaManager::RadixSortTriangles	RadixSortTriangles__13CAlphaManagerFP7SortTrii	port sorts transparent triangles in each model, not over all models together
-partly	632	CAlphaManager::PreProcess	PreProcess__13CAlphaManagerFRC7matrix4	port sorts transparent triangles in each model, not over all models together
+replaced	336	CAlphaManager::RadixSortTriangles	RadixSortTriangles__13CAlphaManagerFP7SortTrii	src/video/model.cpp DrawAll sorts the triangles of all models together
+replaced	632	CAlphaManager::PreProcess	PreProcess__13CAlphaManagerFRC7matrix4	src/video/model.cpp DrawAll sorts the triangles of all models together
 replaced	68	CAlphaManager::Push	Push__13CAlphaManagerFv	src/video/model.cpp
 replaced	40	CAlphaManager::Pop	Pop__13CAlphaManagerFv	src/video/model.cpp
 generated	124	CAlphaManager::~CAlphaManager	__dt__13CAlphaManagerFv	
 small	8	CAlphaManager::SetBlinkingStatus	CAlphaManager::SetBlinkingStatus	
-partly	128	CAlphaManager::AddAlphaTris	AddAlphaTris__13CAlphaManagerFP8AlphaTriiiif	port sorts transparent triangles in each model, not over all models together
-partly	148	CAlphaManager::Render	Render__13CAlphaManagerFRC7matrix4	port sorts transparent triangles in each model, not over all models together
+replaced	128	CAlphaManager::AddAlphaTris	AddAlphaTris__13CAlphaManagerFP8AlphaTriiiif	src/video/model.cpp DrawAll sorts the triangles of all models together
+replaced	148	CAlphaManager::Render	Render__13CAlphaManagerFRC7matrix4	src/video/model.cpp DrawAll sorts the triangles of all models together
 replaced	156	CAlphaManager::RegisterMatrixForUse	RegisterMatrixForUse__13CAlphaManagerFPC7matrix4	src/video/model.cpp
-partly	204	CAlphaManager::SystemDraw	SystemDraw__13CAlphaManagerFRC7matrix4	port sorts transparent triangles in each model, not over all models together
+replaced	204	CAlphaManager::SystemDraw	SystemDraw__13CAlphaManagerFRC7matrix4	src/video/model.cpp DrawAll sorts the triangles of all models together
 # Backdrop.cpp
 ported	68	CBackdrop::CBackdrop	__ct__9CBackdropFPCcPCcPCc	src/game/sky.cpp, src/video/model.cpp
 generated	72	CBackdrop::~CBackdrop	__dt__9CBackdropFv	
