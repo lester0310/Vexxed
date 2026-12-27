@@ -39,6 +39,7 @@ public:
   // Returns nothing, and a message in `error`, if the data is not a valid archive.
   static std::optional<TreeArchive> Open(Reader reader, std::uint32_t size, std::string& error);
 
+  // Without a private photo that was left on the disc by mistake, see Open
   const std::vector<Entry>& Entries() const { return m_entries; }
   const Entry* Find(std::string_view name) const;
 

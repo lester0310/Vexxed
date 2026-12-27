@@ -64,6 +64,7 @@ void CameraInput::Handle(const SDL_Event& event) {
     m_confirm = m_confirm || event.key.scancode == SDL_SCANCODE_RETURN || event.key.scancode == SDL_SCANCODE_KP_ENTER;
     m_attack = m_attack || event.key.scancode == SDL_SCANCODE_E;
     m_flyToggle = m_flyToggle || event.key.scancode == SDL_SCANCODE_N;
+    m_toggleFullscreen = m_toggleFullscreen || event.key.scancode == SDL_SCANCODE_F10;
     break;
   case SDL_EVENT_KEY_UP:
     if (event.key.scancode < SDL_SCANCODE_COUNT)
@@ -129,6 +130,7 @@ CameraControls CameraInput::Read() {
   controls.flyUp = keys(SDL_SCANCODE_SPACE, SDL_SCANCODE_Q);
   controls.flyFast = controls.fast || m_held[SDL_SCANCODE_E];
   controls.flyByAxes = m_held[SDL_SCANCODE_C];
+  controls.toggleFullscreen = m_toggleFullscreen;
   controls.confirm = m_confirm || m_jump;
   controls.attackHeld = m_held[SDL_SCANCODE_E];
   controls.swim = controls.attackHeld ? 1.0f : 0.0f; // one key for both: he cannot attack in the water
@@ -147,7 +149,7 @@ CameraControls CameraInput::Read() {
   hold(m_held[SDL_SCANCODE_Q], MenuButton::kL);
   hold(m_held[SDL_SCANCODE_E], MenuButton::kR);
   m_mouseRight = m_mouseUp = m_wheel = 0;
-  m_reset = m_walls = m_view = m_playing = m_times = m_jump = m_attack = m_claws = m_look = m_behind = m_confirm = m_flyToggle = false;
+  m_reset = m_walls = m_view = m_playing = m_times = m_jump = m_attack = m_claws = m_look = m_behind = m_confirm = m_flyToggle = m_toggleFullscreen = false;
 
   PADStatus pads[PAD_CHANMAX];
   PADRead(pads);

@@ -4667,6 +4667,8 @@ int main(int argc, char* argv[]) {
     const auto controls = [&] {
       input.SetSettings(g_controls);
       const auto read = isStill ? vexxed::CameraControls{} : script ? script->At(frames == 0 ? -1 : now - step, now) : input.Read();
+      if (read.toggleFullscreen && !options.benchmark)
+        g_graphics.isFullscreen = !g_graphics.isFullscreen;
       isUsed = read.IsActive() || read.menu != 0;
       return read;
     };
