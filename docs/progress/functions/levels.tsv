@@ -5,7 +5,7 @@ ported	620	CActor::Initialize	Initialize__6CActorFv	game/level_links.cpp
 generated	748	CActor::~CActor	__dt__6CActorFv	
 replaced	256	ActorCanSkipTurningCollisions	ActorCanSkipTurningCollisions__FRC6CActor	a test that saves time; the port has no collision of turning objects
 partly	624	CActor::AddComplexCollisionGeometry	AddComplexCollisionGeometry__6CActorFv	pickups.cpp, creatures: balls only; boxes and cylinders of objects are not solid
-partly	2876	CActor::RecomputeMatrices	RecomputeMatrices__6CActorCFPC7matrix4	level_effects.cpp Loader; the turn RelRot of the model is not used
+ported	2876	CActor::RecomputeMatrices	RecomputeMatrices__6CActorCFPC7matrix4	level_effects.cpp Loader; the turn RelRot is `spinsOnOwnAxes` in level_links.cpp
 ported	832	CActor::SetObjectToWorld	SetObjectToWorld__6CActorFRC7matrix4	files/matrix.hpp, level_links.cpp SetPlace
 ported	388	CActor::WorldPosition	WorldPosition__6CActorCFRC7vector3	files/matrix.hpp, level_links.cpp SetPlace
 ported	508	CActor::UnscaledWorldPosition	UnscaledWorldPosition__6CActorCFRC7vector3	files/matrix.hpp, level_links.cpp SetPlace
@@ -19,9 +19,9 @@ ported	372	CActor::UnscaledLocalDirection	UnscaledLocalDirection__6CActorCFRC7ve
 ported	360	CActor::SetHideTime	SetHideTime__6CActorFf	level_links.cpp, level_effects.cpp (hold, hide, timer)
 ported	688	CActor::MoveAlongPath	MoveAlongPath__6CActorFf	game/path_follower.cpp, level_machines.cpp
 ported	228	CActor::Begin	Begin__6CActorFv	game/level_links.cpp
-partly	2552	CActor::Setup	Setup__6CActorFv	level_effects.cpp Loader; the turn RelRot of the model is not used
+ported	2552	CActor::Setup	Setup__6CActorFv	level_effects.cpp Loader; the turn RelRot is `spinsOnOwnAxes` in level_links.cpp
 replaced	496	CActor::ReduceMemory	ReduceMemory__6CActorFv	std containers and the port's own drawing order
-partly	6396	CActor::Update	Update__6CActorFf	level_links.cpp UpdateObject; missing: collision on the way, turning by itself (SpinA*), passengers but Vexx
+partly	6396	CActor::Update	Update__6CActorFf	level_links.cpp UpdateObject; missing: collision on the way, passengers but Vexx
 partly	300	CActor::SetupUpdateFunctions	SetupUpdateFunctions__6CActorFv	level_effects.cpp Loader; the turn RelRot of the model is not used
 partly	304	CActor::UpdateJoystick	UpdateJoystick__6CActorFR6CActorf	level_menus.cpp, input/; one controller only
 ported	368	CActor::UpdateTimers	UpdateTimers__6CActorFR6CActorf	level_links.cpp, level_effects.cpp (hold, hide, timer)
@@ -63,7 +63,7 @@ ported	892	DrawShadowAsMesh	DrawShadowAsMesh__FRC6CActorP9CGeometryRC7vector3PC1
 ported	544	CActor::RenderShadow	RenderShadow__6CActorFf	game/shadows.cpp, spot_shadows.cpp
 ported	348	CActor::RenderMatrix	RenderMatrix__6CActorCFR7matrix4	game/shadows.cpp, spot_shadows.cpp
 replaced	272	CActor::RenderChildren	RenderChildren__6CActorFv	members of LevelLinks and of the level
-partly	6636	CActor::ParseProperty	ParseProperty__6CActorFR15CTextFileParser	level_effects.cpp, level_links.cpp; not read: SpinA*, SlidesOnPath, RelRot, a_ndd, a_mdd, a_rnf, MinDamage, au_f
+partly	6636	CActor::ParseProperty	ParseProperty__6CActorFR15CTextFileParser	level_effects.cpp, level_links.cpp; not read: a_ndd, a_mdd, a_rnf, MinDamage, au_f
 partly	1448	CActor::FindPartCollisionToActor	FindPartCollisionToActor__6CActorCFR10CCollisioniiiRC6CActorRC7vector3	pickups.cpp, creatures: balls only; boxes and cylinders of objects are not solid
 partly	612	CActor::FindClosestBlockingPartCollisionToActor	FindClosestBlockingPartCollisionToActor__6CActorCFR10CCollisionRC6CActorRC7vector3	pickups.cpp, creatures: balls only; boxes and cylinders of objects are not solid
 ported	424	CActor::EndFollowingParticles	EndFollowingParticles__6CActorFv	src/video/level_reactions.cpp (EndEffects), by LevelLinks::Output::EndFollowing
@@ -1327,9 +1327,9 @@ ported	64	CPrecisePathFollower::Initialize	Initialize__20CPrecisePathFollowerFv	
 ported	128	CPrecisePathFollower::SetTime	SetTime__20CPrecisePathFollowerFf	game/path_follower.cpp, level_machines.cpp
 small	16	CPrecisePathFollower::IsEmpty	IsEmpty__20CPrecisePathFollowerCFv	
 ported	56	CPrecisePathFollower::IsProperty	IsProperty__20CPrecisePathFollowerFRC15CTextFileParser	game/path_follower.cpp, level_machines.cpp
-partly	128	CPrecisePathFollower::ParseProperty	ParseProperty__20CPrecisePathFollowerFR15CTextFileParser	path_follower.cpp; the settings of sliding (friction, push, bounce at the end) are not read
+ported	128	CPrecisePathFollower::ParseProperty	ParseProperty__20CPrecisePathFollowerFR15CTextFileParser	path_follower.cpp; the settings of sliding in kicked_balls.cpp
 ported	104	CPrecisePathFollower::SetPath	SetPath__20CPrecisePathFollowerFPC5CPath	game/path_follower.cpp, level_machines.cpp
-partly	140	CPrecisePathFollower::Advance	Advance__20CPrecisePathFollowerFR6CActorfPC7vector3	game/path_follower.cpp; the choice of the sliding way is missing
+ported	140	CPrecisePathFollower::Advance	Advance__20CPrecisePathFollowerFR6CActorfPC7vector3	path_follower.cpp; the sliding way in kicked_balls.cpp
 # PathNode.cpp
 ported	272	CPathNode::Initialize	Initialize__9CPathNodeFv	files/paths.cpp
 ported	496	CPathNode::SetRotation	SetRotation__9CPathNodeFfff	files/paths.cpp

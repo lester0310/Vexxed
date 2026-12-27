@@ -42,17 +42,17 @@ read a second time, and all were right. That is a small sample, so expect some w
 | [Bosses](progress/functions/bosses.tsv) | 370 | 19 |  | 2 | 345 |
 | [Creatures](progress/functions/creatures.tsv) | 446 | 42 | 3 |  | 571 |
 | [Small games](progress/functions/small-games.tsv) | 82 | 14 | 3 | 3 | 60 |
-| [Links: what reacts to what](progress/functions/links.tsv) | 465 | 47 | 4 |  | 178 |
+| [Links: what reacts to what](progress/functions/links.tsv) | 466 | 46 | 4 |  | 178 |
 | [Collision](progress/functions/collision.tsv) | 59 | 7 |  |  | 107 |
 | [Animation and faces](progress/functions/animation.tsv) | 43 | 3 |  | 1 | 66 |
-| [Particles and trails](progress/functions/particles.tsv) | 432 | 23 | 1 |  | 297 |
+| [Particles and trails](progress/functions/particles.tsv) | 435 | 20 | 1 |  | 297 |
 | [Sound](progress/functions/sound.tsv) | 54 | 24 | 1 |  | 146 |
 | [Menus, display and saving](progress/functions/menus.tsv) | 124 | 10 | 3 |  | 345 |
 | [Movies](progress/functions/movies.tsv) | 4 |  | 2 | 10 | 32 |
 | [Reading the game's files](progress/functions/files.tsv) |  |  |  |  | 184 |
 | [Drawing](progress/functions/drawing.tsv) | 225 | 48 | 8 |  | 626 |
-| [Levels, objects and machines](progress/functions/levels.tsv) | 496 | 230 |  |  | 667 |
-| **All 10,715 functions** | 3513 | 526 | 32 | 17 | 6627 |
+| [Levels, objects and machines](progress/functions/levels.tsv) | 500 | 226 |  |  | 667 |
+| **All 10,715 functions** | 3521 | 518 | 32 | 17 | 6627 |
 
 ### Vexx
 
@@ -127,7 +127,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `PredefinedLinkEvents.cpp` | 204 | 29 | 4 |  | 71 |
+| `PredefinedLinkEvents.cpp` | 205 | 28 | 4 |  | 71 |
 | `GameEvents.cpp` | 34 | 6 |  |  | 21 |
 | `PredefinedLinkConditionals.cpp` | 33 | 4 |  |  | 12 |
 | `LinkEvent.cpp` | 23 | 2 |  |  | 11 |
@@ -160,7 +160,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 ### Particles and trails
 
-20 of 33 files are finished.
+22 of 33 files are finished.
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
@@ -168,13 +168,11 @@ read a second time, and all were right. That is a small sample, so expect some w
 | `Emit.cpp` | 32 | 4 |  |  | 12 |
 | `SwooshSystem.cpp` | 22 | 2 |  |  | 5 |
 | `ParticleSystem.cpp` | 5 | 1 |  |  | 20 |
-| `LightningBolt.cpp` | 9 | 2 |  |  | 8 |
 | `simple_particle.cpp` | 3 | 1 |  |  |  |
 | `ParticleContainer.cpp` | 3 | 1 | 1 |  | 4 |
 | `SpringManager.cpp` | 9 | 1 |  |  | 1 |
 | `EmitSimple.cpp` | 5 | 1 |  |  | 7 |
 | `ParticleFormulaHandler.cpp` | 4 | 1 |  |  |  |
-| `lightning_inlines.cpp` |  | 1 |  |  | 17 |
 | `Attachment.cpp` | 3 | 1 |  |  | 1 |
 | `EmitDef.cpp` | 3 | 1 |  |  |  |
 
@@ -239,11 +237,11 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 ### Levels, objects and machines
 
-44 of 68 files are finished.
+45 of 68 files are finished.
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `Actor.cpp` | 169 | 99 |  |  | 102 |
+| `Actor.cpp` | 171 | 97 |  |  | 102 |
 | `Level.cpp` | 65 | 25 |  |  | 82 |
 | `Region.cpp` | 21 | 6 |  |  | 6 |
 | `Game.cpp` | 22 | 31 |  |  | 73 |
@@ -262,7 +260,6 @@ read a second time, and all were right. That is a small sample, so expect some w
 | `ActorDrawInfo.cpp` |  | 5 |  |  | 3 |
 | `ActorModeDetails.cpp` |  | 1 |  |  | 8 |
 | `GameMaterial.cpp` |  | 3 |  |  | 2 |
-| `PathFollower.cpp` | 24 | 2 |  |  | 14 |
 | `ActorHealth.cpp` |  | 3 |  |  |  |
 | `ActorCreation.cpp` |  | 1 |  |  |  |
 | `ActorUpdateInfo.cpp` |  | 1 |  |  | 1 |

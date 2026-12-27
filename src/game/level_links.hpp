@@ -113,6 +113,8 @@ public:
     // The volume (0 to 1) or the pitch (in cents) of the sound of this object with the number `slot`; 0 if there is none
     virtual float SoundValue(std::size_t, int /*slot*/, bool /*isPitch*/) { return 0; }
     virtual void SetSound(std::size_t, int /*slot*/, bool /*isPitch*/, float) {}
+    // Lightning goes from the hot point `shpn` of one object to `thpn` of the other, or that which begins at `to` ends (without `turnon`).
+    virtual void Lighten(std::size_t /*from*/, std::size_t /*to*/, const LinkEvent&) {}
     virtual void SetSoundCategory(std::size_t, float /*volume*/) {} // for all sounds of a kind, see SoundInfo::Category
     // The event "Screen flash" for this target
     virtual void StartFlash(std::size_t, const LinkEvent&) {}

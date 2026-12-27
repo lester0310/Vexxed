@@ -444,7 +444,7 @@ ported	704	CWidgetLinkEvent::Apply	Apply__16CWidgetLinkEventCFP6CActorP6CActorP6
 ported	820	CWidgetLinkEvent::ParseProperty	ParseProperty__16CWidgetLinkEventFR15CTextFileParser	src/files/links.cpp
 ported	892	CMemoryUnitLinkEvent::Apply	Apply__20CMemoryUnitLinkEventCFP6CActorP6CActorP6CActor	src/menu/saved_games.cpp: files instead of a memory card
 ported	520	CMemoryUnitLinkEvent::MemoryUnitCallback	MemoryUnitCallback__20CMemoryUnitLinkEventFR15CMemoryUnitDataPCv	src/menu/saved_games.cpp, src/menu/menus.cpp
-partly	524	CLinkEventLightningStrike::Apply	Apply__25CLinkEventLightningStrikeCFP6CActorP6CActorP6CActor	src/particles/lightning.cpp, creature_things.cpp: only for creatures and with no side branches
+ported	524	CLinkEventLightningStrike::Apply	Apply__25CLinkEventLightningStrikeCFP6CActorP6CActorP6CActor	video/level_reactions.cpp Lighten, DrawBolts; those of creatures in creature_things.cpp
 partly	312	CInstanceValueLinkEvent::Apply	Apply__23CInstanceValueLinkEventCFP6CActorP6CActorP6CActor	level_links.cpp: only sets it (`A` 0); adding, switching and clearing all are missing
 ported	508	CLinkEventMorphExpression::ParseProperty	ParseProperty__25CLinkEventMorphExpressionFR15CTextFileParser	src/files/links.cpp
 ported	484	CLinkEventMorphExpression::Apply	Apply__25CLinkEventMorphExpressionCFP6CActorP6CActorP6CActor	src/main.cpp ShowExpression: for Vexx; no level does it for another object

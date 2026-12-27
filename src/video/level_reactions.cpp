@@ -97,18 +97,61 @@ void LevelReactions::ForEachEvent(const std::function<void(const LinkEvent&)>& u
 }
 
 void LevelReactions::LoadEffects(const ParticleEffects::Files& files) {
+  const auto load = [&](const std::string& file) {
+    const auto [place, isNew] = m_effectNumbers.try_emplace(file, ParticleLibrary::kNone);
+    std::string error;
+    if (isNew && (place->second = m_scene.effects.Load(file, files, error)) == ParticleLibrary::kNone)
+      std::fprintf(stderr, "WARNING: The effect %s is missing: %s\n", file.c_str(), error.c_str());
+  };
   ForEachEvent([&](const LinkEvent& event) {
     // The files do not depend on who starts the effect.
     LinkEvent toItself = event;
     toItself.target = LinkTarget::Object;
     toItself.id = 0;
-    for (const EffectStart& start : MakeEffects(m_scene.level, 0, toItself)) {
-      const auto [place, isNew] = m_effectNumbers.try_emplace(start.file, ParticleLibrary::kNone);
-      std::string error;
-      if (isNew && (place->second = m_scene.effects.Load(start.file, files, error)) == ParticleLibrary::kNone)
-        std::fprintf(stderr, "WARNING: The effect %s is missing: %s\n", start.file.c_str(), error.c_str());
-    }
+    for (const EffectStart& start : MakeEffects(m_scene.level, 0, toItself))
+      load(start.file);
+    if (event.kind == EventKind::Lightning && event.parameters.Integer("turnon") != 0)
+      load(CleanFileName(event.parameters.Text("pfn")));
   });
+}
+
+// CLinkEventLightningStrike::Apply. Creatures make their own, see CreatureThings.
+void LevelReactions::Lighten(std::size_t from, std::size_t to, const LinkEvent& event) {
+  const LinkParameters& parameters = event.parameters;
+  if (parameters.Integer("turnon") == 0)
+    return void(std::erase_if(m_bolts, [&](const Bolt& bolt) { return bolt.from == to; }));
+  const auto effect = m_effectNumbers.find(CleanFileName(parameters.Text("pfn")));
+  if (m_scene.level.objects[from].type->creature || effect == m_effectNumbers.end() || effect->second == ParticleLibrary::kNone)
+    return;
+  LightningSettings settings;
+  settings.wave = static_cast<float>(parameters.Number("sws"));
+  settings.spread = static_cast<float>(parameters.Number("sv"));
+  settings.length = static_cast<float>(parameters.Number("sl"));
+  settings.lengthSpread = static_cast<float>(parameters.Number("slv"));
+  settings.leastSteps = parameters.Integer("mbf");
+  settings.lifetime = parameters.Integer("lt");
+  settings.hasBranches = parameters.Integer("sb") != 0;
+  settings.leastBranchLifetime = parameters.Integer("minsbl");
+  settings.mostBranchLifetime = parameters.Integer("maxsbl");
+  settings.leastBranchPieces = parameters.Integer("minsbns");
+  settings.mostBranchPieces = parameters.Integer("maxsbns");
+  const auto seed = static_cast<std::uint32_t>(from * 31 + m_bolts.size() + 1);
+  m_bolts.push_back({from, to, parameters.Text("shpn"), parameters.Text("thpn"), effect->second, Lightning(settings, seed)});
+}
+
+void LevelReactions::DrawBolts(float passed) {
+  const auto placeOf = [&](std::size_t object, const std::string& point) {
+    const Matrix place = PlaceOfHotPoint(object, point);
+    return Vector{place[0][3], place[1][3], place[2][3]};
+  };
+  std::erase_if(m_bolts, [&](const Bolt& bolt) { return bolt.line.IsOver() || m_links.Get(bolt.from).isRemoved || m_links.Get(bolt.to).isRemoved; });
+  ParticleWorld& world = m_scene.effects.World();
+  for (Bolt& bolt : m_bolts) {
+    bolt.line.Update(placeOf(bolt.from, bolt.fromPoint), placeOf(bolt.to, bolt.toPoint), passed);
+    world.DrawAlong(bolt.effect, bolt.line.Points());
+    for (const auto& branch : bolt.line.Branches())
+      world.DrawAlong(bolt.effect, branch.points);
+  }
 }
 
 std::vector<int> LevelReactions::SoundNumbers() const {
@@ -373,6 +416,7 @@ void LevelReactions::Update(float passed, const Vexx* vexx, float day) {
   for (const Effect& effect : m_effects)
     if (effect.isMoving)
       world.Move(effect.handle, PlaceOf(effect.start));
+  DrawBolts(passed);
   m_vexxCharacter = nullptr;
   m_vexxBones = nullptr;
 }

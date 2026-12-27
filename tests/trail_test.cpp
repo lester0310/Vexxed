@@ -173,6 +173,20 @@ static void TestLightning() {
     for (const Vector& point : line.Points())
       CHECK(point[0] > 0.9f && point[0] < 9.1f && std::fabs(point[2] - 3) < 2);
   }
+  settings.hasBranches = true;
+  settings.lifetime = 300;
+  Lightning tree(settings);
+  std::size_t most = 0;
+  for (int i = 0; i < 200; ++i) {
+    tree.Update(from, to, 1.0f / 60);
+    most = std::max(most, tree.Branches().size());
+    for (const auto& branch : tree.Branches())
+      CHECK(!branch.points.empty() && branch.points.back()[0] < 9.1f);
+  }
+  CHECK(most > 0 && most <= 3 && !tree.IsOver());
+  for (int i = 0; i < 200; ++i)
+    tree.Update(from, to, 1.0f / 60);
+  CHECK(tree.IsOver());
   Chance chance;
   TrailSettings trail;
   trail.shape = TrailSettings::Shape::Ribbon;

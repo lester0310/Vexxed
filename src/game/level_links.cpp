@@ -1184,6 +1184,11 @@ void LevelLinks::Apply(std::size_t self, const LinkEvent& event, std::size_t tar
         m_output->SetSoundCategory(i, volume);
     return;
   }
+  if (event.kind == EventKind::Lightning) {
+    if (const std::size_t from = FindSource(self, event, target, 0); from != kNone)
+      m_output->Lighten(from, target, event);
+    return;
+  }
   if (event.kind == EventKind::PlaySound)
     return m_output->PlaySound(target, event);
   if (event.kind == EventKind::ScreenFlash)

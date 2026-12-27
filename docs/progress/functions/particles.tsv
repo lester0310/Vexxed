@@ -93,7 +93,7 @@ ported	168	CEmitSimple::RenderSimples	RenderSimples__11CEmitSimpleFv	src/particl
 generated	68	x_std::vector<Q310CLightning7CBranch11CBranchNode,Q25x_std46allocator<Q310CLightning7CBranch11CBranchNode>>::clear	clear__Q25x_std100vector<Q310CLightning7CBranch11CBranchNode,Q25x_std46allocator<Q310CLightning7CBranch11CBranchNode>>Fv	
 generated	376	x_std::vector<Q310CLightning7CBranch11CBranchNode,Q25x_std46allocator<Q310CLightning7CBranch11CBranchNode>>::reserve	reserve__Q25x_std100vector<Q310CLightning7CBranch11CBranchNode,Q25x_std46allocator<Q310CLightning7CBranch11CBranchNode>>FUi	
 generated	1560	x_std::vector<Q310CLightning7CBranch11CBranchNode,Q25x_std46allocator<Q310CLightning7CBranch11CBranchNode>>::insert	insert__Q25x_std100vector<Q310CLightning7CBranch11CBranchNode,Q25x_std46allocator<Q310CLightning7CBranch11CBranchNode>>FUiUiPCQ310CLightning7CBranch11CBranchNode	
-partly	228	CLightning::CBranch::CBranch	__ct__Q210CLightning7CBranchFRCQ210CLightning7CBranch	side branches of a bolt are missing
+ported	228	CLightning::CBranch::CBranch	__ct__Q210CLightning7CBranchFRCQ210CLightning7CBranch	particles/lightning.cpp
 generated	192	x_std::list<P10CLightning,Q25x_std24allocator<P10CLightning>>::remove	remove__Q25x_std54list<P10CLightning,Q25x_std24allocator<P10CLightning>>FRCP10CLightning	
 generated	16	x_std::list<Q210CLightning7CBranch,Q25x_std33allocator>CFv::empty	empty__Q25x_std72list<Q210CLightning7CBranch,Q25x_std33allocator>CFv	
 generated	260	x_std::vector<Q310CLightning7CBranch11CBranchNode,Q25x_std46allocator<Q310CLightning7CBranch11CBranchNode>>::vector	__ct__Q25x_std100vector<Q310CLightning7CBranch11CBranchNode,Q25x_std46allocator<Q310CLightning7CBranch11CBranchNode>>FUiRCQ310CLightning7CBranch11CBranchNodeRCQ25x_std46allocator<Q310CLightning7CBranch11CBranchNode>	
@@ -164,10 +164,10 @@ replaced	184	__ml	__ml__FRC10quaternionRC10quaternion	src/files/matrix.hpp
 # LightningBolt.cpp
 ported	384	CLightning::CLightning	__ct__10CLightningFPCcPCcPCc	src/particles/lightning.cpp
 ported	840	CLightning::Update	CLightning::Update	src/particles/lightning.cpp
-partly	1732	CLightning::UpdateBranch	UpdateBranch__10CLightningFRQ210CLightning7CBranch	side branches are missing (5% chance at each node, up to 3)
+ported	1732	CLightning::UpdateBranch	UpdateBranch__10CLightningFRQ210CLightning7CBranch	particles/lightning.cpp
 ported	448	CLightning::SwooshifyBranch	SwooshifyBranch__10CLightningFfRQ210CLightning7CBranch	src/particles/lightning.cpp
 generated	308	__sinit_LightningBolt_cpp	__sinit_LightningBolt_cpp	
-partly	76	CLightning::CBranch::CBranch	__ct__Q310CLightning7CBranch11CBranchNodeFv	belongs to UpdateBranch: side branches are missing
+ported	76	CLightning::CBranch::CBranch	__ct__Q310CLightning7CBranch11CBranchNodeFv	particles/lightning.cpp
 generated	152	CLightning::~CLightning	__dt__10CLightningFv	
 ported	72	CLightning::Make	Make__10CLightningFPCcPCcPCc	src/video/creature_things.cpp
 replaced	104	CLightning::ParseProperty	ParseProperty__10CLightningFR15CTextFileParser	it has no own settings

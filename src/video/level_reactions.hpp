@@ -13,6 +13,7 @@
 #include "game/level_effects.hpp"
 #include "game/level_links.hpp"
 #include "game/screen_flash.hpp"
+#include "particles/lightning.hpp"
 #include "player/vexx.hpp"
 #include "player/vexx_posture.hpp"
 #include "video/character.hpp"
@@ -178,6 +179,12 @@ private:
     int struck = 0; // the number of the last one
     float health = 0; // of an object that is not a creature
   };
+  struct Bolt {
+    std::size_t from, to;
+    std::string fromPoint, toPoint;
+    std::size_t effect;
+    Lightning line;
+  };
   struct Effect {
     EffectStart start;
     ParticleWorld::Handle handle;
@@ -199,6 +206,8 @@ private:
   void StartEffect(const EffectStart& start) override;
   void EndFollowing(std::size_t object) override { EndEffects(object); }
   void PlaySound(std::size_t object, const LinkEvent& event) override;
+  void Lighten(std::size_t from, std::size_t to, const LinkEvent& event) override;
+  void DrawBolts(float passed);
   void SetSoundCategory(std::size_t category, float volume) override {
     if (m_sounds && m_visitor.object != LevelLinks::kNone) // in a menu it is the option, which SetVolumes in main.cpp reads
       m_sounds->SetCategory(category, volume);
@@ -302,6 +311,7 @@ private:
   bool m_hasChanges = false;
   std::map<std::string, std::size_t> m_effectNumbers; // of the files
   std::vector<Effect> m_effects;                      // those that belong to an object
+  std::vector<Bolt> m_bolts;
   LevelLinks::Visitor m_visitor;
   const Character* m_vexxCharacter = nullptr; // only during Update
   const std::vector<Matrix>* m_vexxBones = nullptr;
