@@ -451,6 +451,19 @@ struct Floor : ParticleWorld::Surroundings {
   }
 };
 
+// An effect can begin with the speed of its object.
+static void TestPush() {
+  Stage stage;
+  stage.Add("spark.parx", Write(Settings{.lifetime = 5, .physics = true, .velocity = {0, 1, 0}}));
+  const std::size_t effect = stage.Load("spark.par");
+  const auto usual = stage.world.Start(effect, At(0, 0, 0)), pushed = stage.world.Start(effect, At(0, 0, 0));
+  stage.world.Push(pushed, {3, 0, 0});
+  for (int i = 0; i < 60; ++i)
+    stage.world.Update(1 / 60.0f, {});
+  const auto one = stage.world.PlaceOf(usual), other = stage.world.PlaceOf(pushed);
+  CHECK(one && other && std::fabs((*one)[0]) < 0.01f && std::fabs((*other)[0] - 3) < 0.1f && std::fabs((*one)[1] - (*other)[1]) < 0.01f);
+}
+
 // A drop falls on the floor: it is gone, and there is a splash of the right kind.
 static void TestLinks() {
   Stage stage;
@@ -510,6 +523,7 @@ static void TestBounce() {
 }
 
 int main() {
+  TestPush();
   TestLinks();
   TestBounce();
   TestChance();

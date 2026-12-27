@@ -68,6 +68,7 @@ public:
     virtual ~Surroundings() = default;
     // `owner`: the object to which the effect belongs, which does not count, or kNobody
     virtual std::optional<Contact> FindContact(const Vector& start, const Vector& way, float radius, std::size_t owner) = 0;
+    virtual Vector VelocityOf(std::size_t) { return {}; } // of an object
     // An event that is more than an effect. `particle` can be gone when this returns.
     virtual void Cause(const LinkEvent& event, Handle particle, const Vector& place, std::size_t owner) = 0;
   };
@@ -88,6 +89,7 @@ public:
   void Move(Handle effect, const Matrix& place);
   void End(Handle effect);    // emits nothing more; what exists lives on
   void Remove(Handle effect); // at once
+  void Push(Handle effect, const Vector& speed); // what exists of it already begins with this speed too; right after Start
   void Show(Handle effect, bool isShown); // or it stands still and is not drawn
   bool Exists(Handle effect) const { return Find(effect) != kNone; }
 
@@ -129,6 +131,7 @@ private:
     Matrix place = kNoChange; // of a whole effect; it stands for the base of the parent
     Vector scale{1, 1, 1}, moreScale{};
     // With physics
+    Vector pushed{}; // a speed from outside, for its start
     Vector position{}, velocity{}, acceleration{}, turn{}, turnSpeed{};
     float mass = 1, gravity = 0, lastTime = 0, roll = 0;
     std::size_t owner = kNobody;

@@ -732,6 +732,7 @@ std::vector<EffectStart> MakeEffects(const LinkedLevel& level, std::size_t self,
   start.atEnd = static_cast<EffectStart::AtEnd>(std::clamp(parameters.Integer("ar"), 0, 3));
   start.atContact = (parameters.Bits("f") & 1) != 0;
   start.endsWithMode = (parameters.Bits("f") & 2) != 0;
+  start.takesSpeed = parameters.Integer("addsourcevelocity") != 0;
 
   std::vector<std::size_t> targets = level.FindTargets(event.target, event.id, event.targetName, self);
   if (targets.empty()) {

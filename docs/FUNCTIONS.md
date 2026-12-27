@@ -45,14 +45,14 @@ read a second time, and all were right. That is a small sample, so expect some w
 | [Links: what reacts to what](progress/functions/links.tsv) | 464 | 48 | 4 |  | 178 |
 | [Collision](progress/functions/collision.tsv) | 59 | 7 |  |  | 107 |
 | [Animation and faces](progress/functions/animation.tsv) | 43 | 3 | 1 | 1 | 65 |
-| [Particles and trails](progress/functions/particles.tsv) | 424 | 25 | 7 |  | 297 |
+| [Particles and trails](progress/functions/particles.tsv) | 427 | 25 | 4 |  | 297 |
 | [Sound](progress/functions/sound.tsv) | 48 | 27 | 4 |  | 146 |
 | [Menus, display and saving](progress/functions/menus.tsv) | 124 | 10 | 6 |  | 342 |
 | [Movies](progress/functions/movies.tsv) | 4 |  | 2 | 10 | 32 |
 | [Reading the game's files](progress/functions/files.tsv) |  |  |  |  | 184 |
 | [Drawing](progress/functions/drawing.tsv) | 225 | 48 | 11 |  | 623 |
 | [Levels, objects and machines](progress/functions/levels.tsv) | 482 | 242 | 5 |  | 664 |
-| **All 10,715 functions** | 3478 | 544 | 60 | 17 | 6616 |
+| **All 10,715 functions** | 3481 | 544 | 57 | 17 | 6616 |
 
 ### Vexx
 
@@ -162,12 +162,12 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 ### Particles and trails
 
-19 of 33 files are finished.
+20 of 33 files are finished.
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `Particle.cpp` | 39 | 8 | 4 |  | 21 |
-| `Emit.cpp` | 31 | 4 | 1 |  | 12 |
+| `Particle.cpp` | 40 | 8 | 3 |  | 21 |
+| `Emit.cpp` | 32 | 4 |  |  | 12 |
 | `SwooshSystem.cpp` | 22 | 2 |  |  | 5 |
 | `ParticleSystem.cpp` | 5 | 1 |  |  | 20 |
 | `LightningBolt.cpp` | 9 | 2 |  |  | 8 |
@@ -179,7 +179,6 @@ read a second time, and all were right. That is a small sample, so expect some w
 | `lightning_inlines.cpp` |  | 1 |  |  | 17 |
 | `Attachment.cpp` | 3 | 1 |  |  | 1 |
 | `EmitDef.cpp` | 3 | 1 |  |  |  |
-| `particle_glue.cpp` | 3 |  | 1 |  |  |
 
 ### Sound
 

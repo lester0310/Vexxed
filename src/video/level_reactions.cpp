@@ -545,11 +545,17 @@ Matrix LevelReactions::PlaceOf(const EffectStart& start) const {
   return PlaceEffect(start, object, &point);
 }
 
+Vector LevelReactions::VelocityOf(std::size_t object) {
+  return object == m_visitor.object ? m_visitor.velocity : object < m_scene.level.objects.size() ? m_links.Get(object).speed : Vector{};
+}
+
 void LevelReactions::StartEffect(const EffectStart& start) {
   const auto number = m_effectNumbers.find(start.file);
   if (number == m_effectNumbers.end() || number->second == ParticleLibrary::kNone)
     return;
   const auto handle = m_scene.effects.Start(number->second, PlaceOf(start), start.MustMove(), {}, start.target);
+  if (start.takesSpeed)
+    m_scene.effects.World().Push(handle, VelocityOf(start.target));
   if (start.atEnd == EffectStart::AtEnd::Nothing) // it never belongs to the object
     return;
   const bool isVexx = start.target == m_visitor.object;

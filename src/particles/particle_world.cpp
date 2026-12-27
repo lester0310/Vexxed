@@ -110,6 +110,23 @@ void ParticleWorld::Remove(Handle effect) {
   Delete(index);
 }
 
+// CEmit::AddVelocity
+void ParticleWorld::Push(Handle effect, const Vector& speed) {
+  const std::size_t index = Find(effect);
+  if (index == kNone)
+    return;
+  const auto push = [&](const auto& self, std::size_t at) -> void {
+    Live& live = m_live[at];
+    if (live.placed) // it has its speed already, which was turned like this
+      live.velocity = live.velocity + Rotate(m_library->Kinds()[live.kind].settings.simple ? Turned(Angles(ParentBase(live))) : live.local, speed);
+    else
+      live.pushed = live.pushed + speed;
+    for (std::size_t child = m_live[at].firstChild; child != kNone; child = m_live[child].next)
+      self(self, child);
+  };
+  push(push, index);
+}
+
 void ParticleWorld::Show(Handle effect, bool isShown) {
   const std::size_t index = Find(effect);
   if (index == kNone || m_live[index].hidden == !isShown)
@@ -614,7 +631,7 @@ void ParticleWorld::StartPhysics(Live& live, const Kind& kind) {
   live.position = vexxed::Move(live.local);
   live.turnSpeed = random(settings.turnSpeed, settings.randomTurnSpeed);
   live.turn = random(settings.turn, settings.randomTurn);
-  live.velocity = random(settings.velocity, settings.randomVelocity);
+  live.velocity = random(settings.velocity, settings.randomVelocity) + live.pushed;
   live.lastTime = live.time;
   if (settings.simple) { // it takes the direction of the emitter, not that of the place on its shape
     live.velocity = Rotate(Turned(Angles(ParentBase(live))), live.velocity);
@@ -625,6 +642,8 @@ void ParticleWorld::StartPhysics(Live& live, const Kind& kind) {
   live.turn = live.turn + Angles(live.local);
   if (settings.addSourceVelocity && live.parent != kNone && m_library->Kinds()[m_live[live.parent].kind].settings.physics)
     live.velocity = live.velocity + m_live[live.parent].velocity;
+  if (settings.addSourceVelocity && live.parent == kNone && m_surroundings && live.owner != kNobody)
+    live.velocity = live.velocity + m_surroundings->VelocityOf(live.owner);
 }
 
 // AdvancePhysics in particle.cpp

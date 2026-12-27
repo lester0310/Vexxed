@@ -211,6 +211,7 @@ struct EffectStart {
   bool usesOffset = false;
   std::array<float, 3> offset{}, degrees{};
   AtEnd atEnd = AtEnd::Remove;
+  bool takesSpeed = false;   // it begins with the speed of its object
   bool endsWithMode = false; // removed when the target does something else
   bool atContact = false;    // at the point of a collision; the target does not matter then
 

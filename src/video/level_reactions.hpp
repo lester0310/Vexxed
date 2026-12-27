@@ -185,6 +185,7 @@ private:
   static constexpr std::size_t kNone = LinkedLevel::kNone;
 
   // The links of particles
+  Vector VelocityOf(std::size_t object) override;
   std::optional<ParticleWorld::Contact> FindContact(const Vector& start, const Vector& way, float radius, std::size_t owner) override;
   void Cause(const LinkEvent& event, ParticleWorld::Handle particle, const Vector& place, std::size_t owner) override;
   void StartFlash(const LinkEvent& event, const Vector& place);

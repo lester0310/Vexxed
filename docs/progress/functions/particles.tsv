@@ -57,7 +57,7 @@ small	4	CEmit::DePro_UpdateDebugAndProfileInfo	DePro_UpdateDebugAndProfileInfo__
 small	8	CEmit::DePro_GetTypeOfParticle	DePro_GetTypeOfParticle__5CEmitFv	
 unneeded	128	CEmit::CountParticles	CountParticles__5CEmitFPiPiPiPi	counts for debugging
 small	4	CEmit::Validate	Validate__5CEmitFv	
-missing	84	CEmit::AddVelocity	AddVelocity__5CEmitFRC7vector3	event setting: the effect takes over the speed of its source
+ported	84	CEmit::AddVelocity	AddVelocity__5CEmitFRC7vector3	particles/particle_world.cpp: Push
 unneeded	108	CEmit::Place	Place__5CEmitFRC7vector3RC7radian3f	six pod racers set MimmicSource, on themselves: the effect has their place anyway
 unneeded	96	CEmit::SetGameSpecificData	SetGameSpecificData__5CEmitFUi	only handed on; nothing reads the number
 ported	116	CEmit::DelayEmission	DelayEmission__5CEmitFf	src/particles/particle_world.cpp
@@ -265,7 +265,7 @@ ported	1216	CParticle::ApplyFormulas	ApplyFormulas__9CParticleFP8CPartDefR7matri
 ported	52	CParticle::Remove	Remove__9CParticleFv	src/particles/particle_world.cpp
 small	4	CParticle::CheckRemove	CheckRemove__9CParticleFv	
 ported	144	CParticle::SetEmitIndex	SetEmitIndex__9CParticleFUi	src/particles/particle_world.cpp
-missing	92	CParticle::AddVelocity	CParticle::AddVelocity	event setting: the effect takes over the speed of its source
+ported	92	CParticle::AddVelocity	CParticle::AddVelocity	particles/particle_world.cpp: Push
 partly	208	CParticle::SetIsAlive	SetIsAlive__9CParticleFi	the links of a particle that dies (cause Died) never run
 ported	72	CParticle::TellSwooshWeDied	TellSwooshWeDied__9CParticleFv	src/particles/particle_world.cpp
 small	32	CParticle::Rotate2D	Rotate2D__9CParticleFffff	
@@ -599,7 +599,7 @@ small	12	Formula_1o0	Formula_1o0__Fv
 ported	544	ParticleFollow	ParticleFollow__FPC18CSpawnParticleVarsR7vector3R7matrix4	src/video/level_reactions.cpp moves the effects
 ported	44	ParticleAddToActor	ParticleAddToActor__FP5CEmitP6CActor	src/video/level_reactions.cpp moves the effects
 ported	44	ParticleTellActorWeDied	ParticleTellActorWeDied	src/video/level_reactions.cpp moves the effects
-missing	64	ParticleGetActorVelocity	ParticleGetActorVelocity	new particles take over the speed of the object that they belong to
+ported	64	ParticleGetActorVelocity	ParticleGetActorVelocity	video/level_reactions.cpp: VelocityOf
 # ParticleContainer.cpp
 generated	396	CParticleContainer::~CParticleContainer	__dt__18CParticleContainerFv	
 replaced	660	CParticleContainer::EnableParticleSystem	CParticleContainer::EnableParticleSystem	the console memory limit; the port keeps standard lists
