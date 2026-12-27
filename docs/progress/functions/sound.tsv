@@ -177,7 +177,7 @@ ported	828	CSounds::Update	Update__7CSoundsFPC11CMicrophonePC9CParticle	video/le
 partly	324	CSounds::Volume	Volume__7CSoundsFPQ27CSounds10CSoundListfif	src/audio/level_sounds.cpp; at once, not over a time
 unneeded	324	CSounds::Pan	Pan__7CSoundsFPQ27CSounds10CSoundListfif	no text of the game uses A 128, and Pat is always 0
 ported	324	CSounds::Pitch	Pitch__7CSoundsFPQ27CSounds10CSoundListfif	audio/level_sounds.cpp, sound_player.cpp: SetPitch
-partly	200	CSounds::SetModulatorValues	SetModulatorValues__7CSoundsFRC10CSoundInfoPUi	the conditions V= of a link are not given to the sound
+ported	200	CSounds::SetModulatorValues	SetModulatorValues__7CSoundsFRC10CSoundInfoPUi	src/audio/level_sounds.cpp ReadConditions
 unneeded	492	CSounds::FindSoundVirtualMicrophone	FindSoundVirtualMicrophone__7CSoundsFPC6CLevelR18AAA_SOURCE_3D_INFO	only for levels with several microphones; the game makes one (JinxedLevel.cpp)
 ported	440	CSounds::IsSoundWithinDistance	IsSoundWithinDistance__7CSoundsFRPQ27CSounds10CSoundListP6CLevel	src/audio/level_sounds.cpp
 unneeded	356	CSounds::SuppressSound	SuppressSound__7CSoundsFQ27CSounds19eSoundSuppressState	no text of the game uses A 0x100 or 0x200; while a level waits, the port stops the mixer (Mixer::SetPaused)

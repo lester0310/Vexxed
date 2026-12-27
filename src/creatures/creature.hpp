@@ -283,6 +283,7 @@ private:
   Vector StayInWater(const SolidWorld& world, Vector movement) const;
   bool AdvanceDog(Context& context); // creature_dog.cpp
   void TurnToPrey(const Prey& prey);
+  bool LeapsAtPrey() const; // Shadow Creeps and wraiths
   void FollowWay(std::size_t goal);
   void BarkAtPrey(Context& context);
   void JumpAtPrey(Context& context);
@@ -540,6 +541,7 @@ private:
   float m_heldFor = -1; // seconds; less than 0: it does not hold him
   bool m_isTired = false;
   bool m_isHidden = false;
+  bool m_looksAway = false;    // a creep that has hit him does not turn to him until it has hidden
   bool m_isLeaping = false;    // through the air, from its own strength: its animation does not carry it
   int m_tool = 0;
   int m_seenAttack = 0;

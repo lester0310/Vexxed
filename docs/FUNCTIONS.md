@@ -39,20 +39,20 @@ read a second time, and all were right. That is a small sample, so expect some w
 | [Libraries and memory](progress/functions/libraries.tsv) |  |  |  |  | 2715 |
 | [Vexx](progress/functions/vexx.tsv) | 552 | 29 | 4 |  | 146 |
 | [Cameras](progress/functions/cameras.tsv) | 171 | 18 | 1 |  | 147 |
-| [Bosses](progress/functions/bosses.tsv) | 378 | 11 |  |  | 347 |
-| [Creatures](progress/functions/creatures.tsv) | 463 | 28 |  |  | 571 |
+| [Bosses](progress/functions/bosses.tsv) | 381 | 8 |  |  | 347 |
+| [Creatures](progress/functions/creatures.tsv) | 469 | 22 |  |  | 571 |
 | [Small games](progress/functions/small-games.tsv) | 91 | 6 | 1 |  | 64 |
 | [Links: what reacts to what](progress/functions/links.tsv) | 494 | 16 |  |  | 184 |
 | [Collision](progress/functions/collision.tsv) | 59 | 7 |  |  | 107 |
 | [Animation and faces](progress/functions/animation.tsv) | 44 | 2 |  |  | 67 |
 | [Particles and trails](progress/functions/particles.tsv) | 446 | 5 |  |  | 302 |
-| [Sound](progress/functions/sound.tsv) | 64 | 14 |  |  | 147 |
+| [Sound](progress/functions/sound.tsv) | 65 | 13 |  |  | 147 |
 | [Menus, display and saving](progress/functions/menus.tsv) | 128 | 6 |  |  | 348 |
 | [Movies](progress/functions/movies.tsv) | 4 |  |  |  | 44 |
 | [Reading the game's files](progress/functions/files.tsv) |  |  |  |  | 184 |
 | [Drawing](progress/functions/drawing.tsv) | 233 | 34 |  |  | 640 |
 | [Levels, objects and machines](progress/functions/levels.tsv) | 560 | 149 |  |  | 684 |
-| **All 10,715 functions** | 3687 | 325 | 6 |  | 6697 |
+| **All 10,715 functions** | 3697 | 315 | 6 |  | 6697 |
 
 ### Vexx
 
@@ -80,29 +80,25 @@ read a second time, and all were right. That is a small sample, so expect some w
 
 ### Bosses
 
-4 of 8 files are finished.
+5 of 8 files are finished.
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `Yabu.cpp` | 177 | 7 |  |  | 181 |
-| `Rex.cpp` | 24 | 1 |  |  | 17 |
+| `Yabu.cpp` | 178 | 6 |  |  | 181 |
 | `Sumo.cpp` | 100 | 1 |  |  | 80 |
-| `YabuGuard.cpp` | 22 | 2 |  |  | 17 |
+| `YabuGuard.cpp` | 23 | 1 |  |  | 17 |
 
 ### Creatures
 
-28 of 36 files are finished.
+31 of 36 files are finished.
 
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
-| `Creature.cpp` | 118 | 18 |  |  | 120 |
+| `Creature.cpp` | 119 | 17 |  |  | 120 |
 | `Whisper.cpp` | 31 | 2 |  |  | 20 |
 | `HobbleTrod.cpp` | 11 | 1 |  |  | 7 |
-| `Sliph.cpp` | 28 | 1 |  |  | 64 |
-| `NavData.cpp` | 6 | 2 |  |  | 21 |
-| `ShadowCreep.cpp` | 36 | 2 |  |  | 39 |
 | `BoulderDasher.cpp` | 22 | 1 |  |  | 19 |
-| `NavLink.cpp` | 3 | 1 |  |  | 8 |
+| `NavData.cpp` | 7 | 1 |  |  | 21 |
 
 ### Small games
 
@@ -164,7 +160,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 | File with something to do | ported | partly | missing | not checked | nothing to port |
 |---|---:|---:|---:|---:|---:|
 | `AudioInstance.cpp` | 13 | 3 |  |  | 19 |
-| `Sounds.cpp` | 39 | 9 |  |  | 17 |
+| `Sounds.cpp` | 40 | 8 |  |  | 17 |
 | `SoundManager.cpp` | 8 | 2 |  |  | 7 |
 
 ### Menus, display and saving

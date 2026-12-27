@@ -110,7 +110,7 @@ ported	872	CRex::Update	Update__4CRexFf	src/creatures/creature_dog.cpp
 ported	500	CRex::HandleHey	HandleHey__4CRexFR6CActorP6CActorPCcf	src/creatures/creature_dog.cpp
 ported	2536	CRex::HeadTrackCallBack	HeadTrackCallBack__4CRexFPC7matrix4PC7matrix4RC7vector3iPv	HeadAim in creature_diggers.cpp, and TurnHead in main.cpp
 ported	320	CRex::TurnToGrowl	TurnToGrowl__4CRexFf	src/creatures/creature_dog.cpp
-partly	536	CRex::ApproachPlayer	ApproachPlayer__4CRexFf	on his way to a table he also turns a little to Vexx; the port looks where he goes
+ported	536	CRex::ApproachPlayer	ApproachPlayer__4CRexFf	src/creatures/creature_dog.cpp BarkAtPrey
 ported	328	CRex::JumpAtPlayer	JumpAtPlayer__4CRexFf	src/creatures/creature_dog.cpp
 ported	308	CRex::Navigate	Navigate__4CRexFv	src/creatures/creature_dog.cpp (FollowWay, WalkAround)
 ported	504	CRex::Patrol	Patrol__4CRexFv	src/creatures/creature_dog.cpp (FollowWay, WalkAround)
@@ -375,7 +375,7 @@ ported	556	Bosses::CMonsterYabu::AdvanceSlapMissMode	AdvanceSlapMissMode__Q26Bos
 ported	636	Bosses::CMonsterYabu::EnterJumpTurnMode	EnterJumpTurnMode__Q26Bosses12CMonsterYabuFv	src/creatures/creature_monster.cpp
 ported	948	Bosses::CMonsterYabu::AdvanceJumpTurnMode	AdvanceJumpTurnMode__Q26Bosses12CMonsterYabuFf	src/creatures/creature_monster.cpp
 ported	904	Bosses::CNormalYabu2::Update	Update__Q36Bosses12CNormalYabu216CYabuBigFireballFf	src/creatures/creature_last_yabu.cpp (FlyBall)
-partly	368	Bosses::CNormalYabu2::HandleCollisionToActor	HandleCollisionToActor__Q36Bosses12CNormalYabu216CYabuBigFireballFR6CActorR10CCollisionR18CCollisionResponse	one hit kills Yabu in the port; the original takes 1 health and goes on if some is left
+ported	368	Bosses::CNormalYabu2::HandleCollisionToActor	HandleCollisionToActor__Q36Bosses12CNormalYabu216CYabuBigFireballFR6CActorR10CCollisionR18CCollisionResponse	src/creatures/creature_last_yabu.cpp; he has 1 health, so one ball is enough
 ported	1672	Bosses::CNormalYabu2::HandleAttackFromPlayer	HandleAttackFromPlayer__Q36Bosses12CNormalYabu216CYabuBigFireballFR13CPlayerObjectQ213CPlayerAttack16PlayerAttackTypeRf	src/creatures/creature_last_yabu.cpp
 ported	284	Bosses::CNormalYabu2::CNormalYabu2	__ct__Q26Bosses12CNormalYabu2FPCcPCcPCc	src/creatures/creature_last_yabu.cpp
 ported	680	Bosses::CNormalYabu2::Begin	Begin__Q26Bosses12CNormalYabu2Fv	src/creatures/creature_last_yabu.cpp
@@ -736,7 +736,7 @@ ported	212	CYabuGuard::AdvancePullAxeMode	AdvancePullAxeMode__10CYabuGuardFf	src
 small	4	CYabuGuard::ExitPullAxeMode	ExitPullAxeMode__10CYabuGuardFv	
 ported	128	CYabuGuard::AdvanceEvadeMode	AdvanceEvadeMode__10CYabuGuardFf	src/creatures/creature_brutes.cpp
 ported	164	CYabuGuard::AdvanceFlankMode	AdvanceFlankMode__10CYabuGuardFf	creatures/creature.cpp; its sideways animations only turn it, which the original does not use; they end the circling (circlesFor)
-partly	56	CYabuGuard::EnterRecoverMode	EnterRecoverMode__10CYabuGuardFv	it turns 1.5 times as fast while it rests; not in the port
+ported	56	CYabuGuard::EnterRecoverMode	EnterRecoverMode__10CYabuGuardFv	src/creatures/creature.cpp TurnToAim
 ported	72	CYabuGuard::AdvanceRecoverMode	AdvanceRecoverMode__10CYabuGuardFf	src/creatures/creature_brutes.cpp
 partly	68	CYabuGuard::ExitRecoverMode	CYabuGuard::ExitRecoverMode	it turns 1.5 times as fast while it rests; not in the port
 ported	112	CYabuGuard::AdvanceIdleMode	AdvanceIdleMode__10CYabuGuardFf	src/creatures/creature_brutes.cpp

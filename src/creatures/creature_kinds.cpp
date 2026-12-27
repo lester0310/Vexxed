@@ -188,10 +188,10 @@ bool Creature::TurnsNow() const {
   case Species::Podling:
   case Species::Flymbee:
   case Species::Hulk:
-  case Species::ShadowCreep:
   case Species::ShadowWraith:
   case Species::YabuWraith:
   case Species::YabuWraith2: return m_mode != CreatureMode::Attack;
+  case Species::ShadowCreep: return m_mode != CreatureMode::Attack && !m_looksAway;
   case Species::ShadowMinion: return m_mode != CreatureMode::SwingLow && m_mode != CreatureMode::SwingHigh;
   case Species::Krunk: return m_mode != CreatureMode::Recover;
   case Species::Sliph: return m_mode == CreatureMode::Idle || m_mode == CreatureMode::ComeOut;
@@ -361,6 +361,11 @@ bool Creature::AdvanceFlemblossom(Context& context) {
 
 // ----- Shadow Creep and Shadow Wraith: they leap at him. A creep only dares it behind his back; else it hides in the ground. -----
 
+bool Creature::LeapsAtPrey() const {
+  const Species kind = m_settings->species;
+  return kind == Species::ShadowCreep || kind == Species::ShadowWraith || kind == Species::YabuWraith || kind == Species::YabuWraith2;
+}
+
 // AttemptToAttackActor
 bool Creature::LeapAtPrey(Context& context) {
   constexpr float kTime = 0.65f, kFlat = 2; // it does not leap up or down to him
@@ -383,6 +388,7 @@ void Creature::LandLeap(Context& context) {
   const Prey* const prey = context.prey;
   const bool isCreep = m_settings->species == Species::ShadowCreep;
   if (!prey || !prey->canBeHurt || !prey->isThere) { // it has hit him
+    m_looksAway = isCreep; // until it has hidden
     Calm(Draw(context.random, m_settings->ignore));
     return EnterFirst({isCreep ? CreatureMode::Idle : CreatureMode::Patrol}, context);
   }
@@ -400,6 +406,10 @@ bool Creature::AdvanceCreep(Context& context) {
   const Prey* const prey = context.prey;
   const bool isCreep = m_settings->species == Species::ShadowCreep;
   if (m_mode == CreatureMode::Attack) {
+    // CBaseShadowWraith::AdvanceAttackMode: its body follows the curve of the leap
+    const float flat = Length(Flat(velocity)), before = velocity[1] + kGravity * m_settings->gravity * kStep;
+    if (m_isLeaping && !onGround)
+      pitch += std::clamp(std::atan2(velocity[1], flat) - std::atan2(before, flat), -kStep, kStep);
     if (onGround && m_modeTime > 0.1f)
       LandLeap(context);
     return true;

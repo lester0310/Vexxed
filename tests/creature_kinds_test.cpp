@@ -167,8 +167,29 @@ static void TestCreep() {
   third.all.Add(Creep("Creature: ShadowWraith", 10), {0, 0.5f, 0}, 0);
   third.prey.position = {0, Vexx::kSole, -7};
   third.prey.yaw = kFace;
-  third.Run(3);
+  float highest = 0, lowest = 0;
+  for (int i = 0; i < 180; ++i) {
+    third.Run(1 / 60.0f);
+    const Creature& wraith = third.all.Get(0);
+    highest = std::max(highest, wraith.pitch);
+    lowest = std::min(lowest, wraith.pitch);
+    CHECK(wraith.Mode() == Mode::Attack || wraith.pitch == 0);
+  }
   CHECK(third.Had(Mode::Attack) && !third.Had(Mode::Sink) && third.Count(Kind::Hurt) > 0);
+  CHECK(highest == 0 && lowest < -0.3f && lowest > -0.7f); // it bends down along its leap, a radian a second at most
+
+  // A creep that has hit him does not turn to him until it has hidden.
+  Play fourth(Floor(60));
+  const std::size_t four = fourth.all.Add(Creep("Creature: ShadowCreep"), {0, 0.5f, 0}, 0);
+  fourth.prey.position = {0, Vexx::kSole, -7};
+  for (int i = 0; i < 300 && !(fourth.Had(Mode::Attack) && fourth.all.Get(four).Mode() == Mode::Idle); ++i) {
+    fourth.prey.canBeHurt = fourth.Count(Kind::Hurt) == 0;
+    fourth.Run(1 / 60.0f);
+  }
+  const float yaw = fourth.all.Get(four).yaw;
+  fourth.prey.position = fourth.all.Get(four).position + Vector{5, 0, 0};
+  fourth.Run(0.2f);
+  CHECK(fourth.Count(Kind::Hurt) > 0 && fourth.all.Get(four).yaw == yaw);
 }
 
 static CreatureSettings Brute(const char* code, Parts numbers, Parts modes = {}) {

@@ -115,6 +115,10 @@ void Creature::Enter(CreatureMode mode, Context& context) {
   else if (!counts(before))
     m_stunCount = 1;
   m_mode = mode;
+  if (before == CreatureMode::Attack && LeapsAtPrey())
+    pitch = 0;
+  if (before == CreatureMode::Hide)
+    m_looksAway = false;
   if (mode != CreatureMode::Flank && (mode != CreatureMode::Approach || before != CreatureMode::Flank))
     m_circles = 0;
   m_attacksNext = false;
@@ -461,8 +465,9 @@ void Creature::Advance(Context& context) {
     break;
   case CreatureMode::TurnAway:
     if (m_isOver) {
-      Calm(0.5f);
-      EnterFirst({CreatureMode::Patrol}, context);
+      EnterFirst({canFollow ? CreatureMode::Approach : CreatureMode::Patrol, CreatureMode::Patrol}, context);
+      if (m_mode != CreatureMode::Approach)
+        Calm(0.5f);
     }
     break;
   case CreatureMode::Die:
@@ -509,6 +514,8 @@ void Creature::Turn() {
   float most = m_settings->turnSpeed.At(m_excitement) * kRadians * kStep;
   if (m_settings->species == Species::Krunk && m_mode == CreatureMode::Alert)
     most *= 7;
+  if (m_settings->species == Species::YabuGuard && m_mode == CreatureMode::Recover) // CYabuGuard::EnterRecoverMode
+    most *= 1.5f;
   if (IsMonster())
     most = MonsterTurn() * kRadians * kStep;
   yaw = ModAngle(yaw + std::clamp(AngleTo(m_wayPoint.value_or(*m_aim)), -most, most));

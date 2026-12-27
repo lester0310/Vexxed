@@ -314,7 +314,7 @@ unneeded	52	CCreature::EnterTumbleMode	EnterTumbleMode__9CCreatureFv	dead code: 
 unneeded	52	CCreature::AdvanceTumbleMode	AdvanceTumbleMode__9CCreatureFf	dead code: no mode table calls them
 unneeded	52	CCreature::ExitTumbleMode	ExitTumbleMode__9CCreatureFv	dead code: no mode table calls them
 small	4	CCreature::EnterTurnAwayFromObstacleMode	EnterTurnAwayFromObstacleMode__9CCreatureFv	
-partly	164	CCreature::AdvanceTurnAwayFromObstacleMode	AdvanceTurnAwayFromObstacleMode__9CCreatureFf	afterwards the original goes for Vexx again; the port patrols
+ported	164	CCreature::AdvanceTurnAwayFromObstacleMode	AdvanceTurnAwayFromObstacleMode__9CCreatureFf	src/creatures/creature.cpp
 small	4	CCreature::ExitTurnAwayFromObstacleMode	ExitTurnAwayFromObstacleMode__9CCreatureFv	
 small	8	CCreature::ChooseEvadeAnimationOverlay	ChooseEvadeAnimationOverlay__9CCreatureFv	
 small	8	CCreature::ChooseFlankAnimationOverlay	ChooseFlankAnimationOverlay__9CCreatureFv	
@@ -598,7 +598,7 @@ generated	16	x_std::vector<P15CLinkEventState,Q25x_std29allocator<P15CLinkEventS
 generated	112	x_std::vector<P10CLinkEvent,Q25x_std24allocator<P10CLinkEvent>>::push_back	push_back__Q25x_std56vector<P10CLinkEvent,Q25x_std24allocator<P10CLinkEvent>>FRCP10CLinkEvent	
 # NavData.cpp
 ported	716	CNavData::DoAStarPathfind	DoAStarPathfind__8CNavDataFiP6CActor	the shortest way (Rex and the ring game ask); all links of the game are of type 0, so none is dearer or closed
-partly	260	CNavData::GoalDistEstimate	GoalDistEstimate__8CNavDataFP8CNavNode	shortest way is there; missing: dearer links and links that are closed. Only Rex and the ring game ask
+ported	260	CNavData::GoalDistEstimate	GoalDistEstimate__8CNavDataFP8CNavNode	src/creatures way points: the shortest way; all links are of type 0, so none is dearer or closed
 unneeded	320	CNavData::CanPathfindThruLink	CanPathfindThruLink__8CNavDataFiii	all 1005 links of the game are of the type 0: open both ways, never blocked
 replaced	196	CNavData::FillPathfindList	FillPathfindList__8CNavDataFPii	src/files/way_points.cpp (FindWay)
 ported	528	CNavData::CreateByParsing	CreateByParsing__8CNavDataFR15CTextFileParser	src/files/way_points.cpp
@@ -638,7 +638,7 @@ generated	84	CNavLink::~CNavLink	__dt__8CNavLinkFv
 ported	64	CNavLink::Initialize	CNavLink::Initialize	src/files/way_points.cpp
 small	8	CNavLink::SetType	CNavLink::SetType	
 small	12	CNavLink::SetNodes	CNavLink::SetNodes	
-partly	80	CNavLink::ParseProperty	ParseProperty__8CNavLinkFR15CTextFileParser	the type of a link is not read
+ported	80	CNavLink::ParseProperty	ParseProperty__8CNavLinkFR15CTextFileParser	the port reads no type, as all links of the game are of type 0
 # NavNode.cpp
 ported	536	CNavNode::CreateByParsing	CreateByParsing__8CNavNodeFR15CTextFileParser	src/files/way_points.cpp
 ported	60	CNavNode::CNavNode	__ct__8CNavNodeFv	src/files/way_points.cpp
@@ -699,7 +699,7 @@ generated	84	CRecentVictims::~CRecentVictims	__dt__14CRecentVictimsFv
 ported	356	CBaseShadowWraith::HandleCollisionToActor	HandleCollisionToActor__17CBaseShadowWraithFR6CActorR10CCollisionR18CCollisionResponse	src/creatures/creature_kinds.cpp
 ported	548	CBaseShadowWraith::AttemptToAttackActor	AttemptToAttackActor__17CBaseShadowWraithFP6CActor	src/creatures/creature_kinds.cpp
 ported	464	CBaseShadowWraith::EnterAttackMode	EnterAttackMode__17CBaseShadowWraithFv	src/creatures/creature_kinds.cpp
-partly	372	CBaseShadowWraith::AdvanceAttackMode	AdvanceAttackMode__17CBaseShadowWraithFf	its body does not tilt along the way of its leap
+ported	372	CBaseShadowWraith::AdvanceAttackMode	AdvanceAttackMode__17CBaseShadowWraithFf	src/creatures/creature_kinds.cpp AdvanceCreep
 ported	228	CShadowWraith::Update	Update__13CShadowWraithFf	src/creatures/creature_kinds.cpp
 ported	288	CShadowWraith::AdvanceApproachMode	AdvanceApproachMode__13CShadowWraithFf	src/creatures/creature_kinds.cpp
 ported	284	CShadowCreep::DoRecover	DoRecover__12CShadowCreepFv	src/creatures/creature_kinds.cpp
@@ -749,7 +749,7 @@ generated	48	CShadowCreep::~CShadowCreep	__dt__12CShadowCreepFv
 ported	180	CShadowCreep::Make	Make__12CShadowCreepFPCcPCcPCc	src/creatures/creature_kinds.cpp
 ported	148	CShadowCreep::ParseProperty	ParseProperty__12CShadowCreepFR15CTextFileParser	src/creatures/creature_settings.cpp
 ported	144	CShadowCreep::Update	Update__12CShadowCreepFf	src/creatures/creature_kinds.cpp
-partly	56	CShadowCreep::TurnTowardsTarget	TurnTowardsTarget__12CShadowCreepFf	after a hit it does not turn to him until it has hidden; in the port it does
+ported	56	CShadowCreep::TurnTowardsTarget	TurnTowardsTarget__12CShadowCreepFf	src/creatures/creature_kinds.cpp TurnsNow
 ported	72	CShadowCreep::HandleAttackFromPlayer	HandleAttackFromPlayer__12CShadowCreepFR13CPlayerObjectQ213CPlayerAttack16PlayerAttackTypeRf	src/creatures/creature_kinds.cpp
 small	28	CShadowCreep::TurnOnCollisionWithPlayer	TurnOnCollisionWithPlayer__12CShadowCreepFv	
 small	28	CShadowCreep::TurnOffCollisionWithPlayer	TurnOffCollisionWithPlayer__12CShadowCreepFf	
@@ -848,7 +848,7 @@ ported	84	CShark::AdvanceRecoverMode	AdvanceRecoverMode__6CSharkFf	src/creatures
 ported	52	CShark::AdvanceDieMode	AdvanceDieMode__6CSharkFf	src/creatures/creature_swimmers.cpp
 # Sliph.cpp
 ported	644	CSliph::Update	Update__6CSliphFf	src/creatures/creature_diggers.cpp
-partly	536	CSliph::HandleHey	HandleHey__6CSliphFR6CActorP6CActorPCcf	the animation says when it catches and throws him; the port throws 0.6 s after the bite
+ported	536	CSliph::HandleHey	HandleHey__6CSliphFR6CActorP6CActorPCcf	src/creatures/creature_diggers.cpp; the links of its throwing animation say ThrowPlayer after 0.6 s
 ported	2432	CSliph::HeadTrackCallBack	HeadTrackCallBack__6CSliphFPC7matrix4PC7matrix4RC7vector3iPv	src/main.cpp (BendNeck)
 ported	288	CSliph::DetectAndTargetPlayer	DetectAndTargetPlayer__6CSliphFv	src/creatures/creature_diggers.cpp
 ported	384	CSliph::DoAttack	DoAttack__6CSliphFv	src/creatures/creature_diggers.cpp
