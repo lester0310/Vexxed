@@ -71,15 +71,15 @@ unneeded	308	CDynamicMeshBase::SetMaterialVisibility	SetMaterialVisibility__16CD
 ported	444	CDynamicMeshBase::LoadMorphExpressionStreams	LoadMorphExpressionStreams__16CDynamicMeshBaseFPC20CStreamFileNamesList	src/animation/face.cpp
 ported	260	CDynamicMeshBase::UpdateMorphs	UpdateMorphs__16CDynamicMeshBaseFf	src/animation/face.cpp
 ported	384	CDynamicMeshBase::EvaluateMorphs	EvaluateMorphs__16CDynamicMeshBaseFi	src/animation/face.cpp
-ported	100	CDynamicMeshBase::GetCurrentAnimation	GetCurrentAnimation__16CDynamicMeshBaseCFv	the port keeps the time of each animation itself: src/main.cpp, vexx_animator.cpp
-ported	132	CDynamicMeshBase::GetCurrentAnimationTime	GetCurrentAnimationTime__16CDynamicMeshBaseCFv	the port keeps the time of each animation itself: src/main.cpp, vexx_animator.cpp
-ported	128	CDynamicMeshBase::SetCurrentAnimationTime	SetCurrentAnimationTime__16CDynamicMeshBaseFf	the port keeps the time of each animation itself: src/main.cpp, vexx_animator.cpp
-ported	120	CDynamicMeshBase::GetCurrentAnimationDuration	GetCurrentAnimationDuration__16CDynamicMeshBaseCFv	the port keeps the time of each animation itself: src/main.cpp, vexx_animator.cpp
-ported	92	CDynamicMeshBase::GetCurrentAnimationPlayMode	GetCurrentAnimationPlayMode__16CDynamicMeshBaseCFv	the port keeps the time of each animation itself: src/main.cpp, vexx_animator.cpp
+ported	100	CDynamicMeshBase::GetCurrentAnimation	GetCurrentAnimation__16CDynamicMeshBaseCFv	the port keeps the time of each animation itself: src/scene/characters.cpp, vexx_animator.cpp
+ported	132	CDynamicMeshBase::GetCurrentAnimationTime	GetCurrentAnimationTime__16CDynamicMeshBaseCFv	the port keeps the time of each animation itself: src/scene/characters.cpp, vexx_animator.cpp
+ported	128	CDynamicMeshBase::SetCurrentAnimationTime	SetCurrentAnimationTime__16CDynamicMeshBaseFf	the port keeps the time of each animation itself: src/scene/characters.cpp, vexx_animator.cpp
+ported	120	CDynamicMeshBase::GetCurrentAnimationDuration	GetCurrentAnimationDuration__16CDynamicMeshBaseCFv	the port keeps the time of each animation itself: src/scene/characters.cpp, vexx_animator.cpp
+ported	92	CDynamicMeshBase::GetCurrentAnimationPlayMode	GetCurrentAnimationPlayMode__16CDynamicMeshBaseCFv	the port keeps the time of each animation itself: src/scene/characters.cpp, vexx_animator.cpp
 unneeded	40	CDynamicMeshBase::GetAbsoluteRootRotate	GetAbsoluteRootRotate__16CDynamicMeshBaseCFR10quaternion	nothing in the game calls it
 small	32	CDynamicMeshBase::GetAbsoluteRootTranslate	GetAbsoluteRootTranslate__16CDynamicMeshBaseCFR7vector3	
 small	32	CDynamicMeshBase::GetRelativeRootTranslate	GetRelativeRootTranslate__16CDynamicMeshBaseCFR7vector3	
-ported	144	CDynamicMeshBase::GetAnimReachedEnd	GetAnimReachedEnd__16CDynamicMeshBaseCFv	the port keeps the time of each animation itself: src/main.cpp, vexx_animator.cpp
+ported	144	CDynamicMeshBase::GetAnimReachedEnd	GetAnimReachedEnd__16CDynamicMeshBaseCFv	the port keeps the time of each animation itself: src/scene/characters.cpp, vexx_animator.cpp
 small	24	CDynamicMeshBase::GetAnimLooped	GetAnimLooped__16CDynamicMeshBaseCFv	
 ported	232	CDynamicMeshBase::SetHotPoints	SetHotPoints__16CDynamicMeshBaseFPC17CHotPointResourcei	PlaceOnBone in src/animation/pose.cpp
 ported	40	CDynamicMeshBase::GetBindMatrix	GetBindMatrix__16CDynamicMeshBaseCFiR7matrix4	PlaceOnBone in src/animation/pose.cpp
@@ -87,11 +87,11 @@ ported	216	CDynamicMeshBase::SetAnimationPair	SetAnimationPair__16CDynamicMeshBa
 ported	272	CDynamicMeshBase::SetAnimationPairDelta	SetAnimationPairDelta__16CDynamicMeshBaseFf	src/player/vexx_animator.cpp (walk, jog, run)
 partly	196	CDynamicMeshBase::GetTranslationMasks	GetTranslationMasks__16CDynamicMeshBaseFUiR7vector3R7vector3	only x and z can be taken out of the pose (`carried`), not the height or the separate keep masks
 ported	196	CDynamicMeshBase::EvaluateHotPoints	EvaluateHotPoints__16CDynamicMeshBaseFRC7matrix4PC7matrix4	PlaceOnBone in src/animation/pose.cpp
-ported	76	CDynamicMeshBase::GetBlendEval	GetBlendEval__16CDynamicMeshBaseCFQ25CMesh10eBlendType	animation/transitions.cpp; used by vexx_animator.cpp and main.cpp PoseCreatures
+ported	76	CDynamicMeshBase::GetBlendEval	GetBlendEval__16CDynamicMeshBaseCFQ25CMesh10eBlendType	animation/transitions.cpp; used by vexx_animator.cpp and scene/creature_looks.cpp PoseCreatures
 small	4	CDynamicMeshBase::BlendEvalLinear	BlendEvalLinear__16CDynamicMeshBaseFf	
-ported	56	CDynamicMeshBase::BlendEvalAccel	BlendEvalAccel__16CDynamicMeshBaseFf	animation/transitions.cpp; used by vexx_animator.cpp and main.cpp PoseCreatures
-ported	44	CDynamicMeshBase::BlendEvalDecel	BlendEvalDecel__16CDynamicMeshBaseFf	animation/transitions.cpp; used by vexx_animator.cpp and main.cpp PoseCreatures
-ported	80	CDynamicMeshBase::BlendEvalSlowInOut	BlendEvalSlowInOut__16CDynamicMeshBaseFf	animation/transitions.cpp; used by vexx_animator.cpp and main.cpp PoseCreatures
+ported	56	CDynamicMeshBase::BlendEvalAccel	BlendEvalAccel__16CDynamicMeshBaseFf	animation/transitions.cpp; used by vexx_animator.cpp and scene/creature_looks.cpp PoseCreatures
+ported	44	CDynamicMeshBase::BlendEvalDecel	BlendEvalDecel__16CDynamicMeshBaseFf	animation/transitions.cpp; used by vexx_animator.cpp and scene/creature_looks.cpp PoseCreatures
+ported	80	CDynamicMeshBase::BlendEvalSlowInOut	BlendEvalSlowInOut__16CDynamicMeshBaseFf	animation/transitions.cpp; used by vexx_animator.cpp and scene/creature_looks.cpp PoseCreatures
 ported	140	CDynamicMeshBase::InitializeBoneOverride	InitializeBoneOverride__16CDynamicMeshBaseCFiPFPC7matrix4PC7matrix4RC7vector3iPv_RC7matrix4Pvi	BoneChange in src/animation/pose.cpp
 small	20	CDynamicMeshBase::DeactivateOverrideBone	DeactivateOverrideBone__16CDynamicMeshBaseCFi	
 small	20	CDynamicMeshBase::ActivateOverrideBone	ActivateOverrideBone__16CDynamicMeshBaseCFi	
@@ -184,7 +184,7 @@ ported	64	CGeometry::ActivateOverrideBone	ActivateOverrideBone__9CGeometryCFi	sr
 ported	72	CGeometry::IsOverrideBoneActive	IsOverrideBoneActive__9CGeometryCFi	src/animation/pose.cpp
 ported	68	CGeometry::ForceMaterial	ForceMaterial__9CGeometryFi	src/video/hit_looks.cpp
 replaced	84	CGeometry::GetMaterial	GetMaterial__9CGeometryFv	the port loads and draws models itself
-ported	84	CGeometry::SetAnimationMultiplier	SetAnimationMultiplier__9CGeometryFfi	speed of animations: src/player/vexx_animator.cpp, src/main.cpp
+ported	84	CGeometry::SetAnimationMultiplier	SetAnimationMultiplier__9CGeometryFfi	speed of animations: src/player/vexx_animator.cpp, src/scene/characters.cpp
 small	8	CGeometry::AnimationMultiplier	AnimationMultiplier__9CGeometryCFv	
 replaced	176	CGeometry::SetAnimation	SetAnimation__9CGeometryFRC9CAnimData	animations are loaded before they are needed
 small	8	CGeometry::ReplaceMesh	ReplaceMesh__9CGeometryFP5CMesh	
@@ -475,11 +475,11 @@ generated	392	CPortal::~CPortal	__dt__7CPortalFv
 partly	260	CPortal::FindTargetActor	FindTargetActor__7CPortalCFv	src/game/portals.cpp; rifts to another place in the same level do nothing
 partly	388	CPortal::ActorIsCloseToCrossing	ActorIsCloseToCrossing__7CPortalCFRC6CActor	a part of Vexx already behind the surface is hidden while he crosses; original draws him in both levels
 partly	1656	CPortal::UpdateAutomaticPortal	UpdateAutomaticPortal__7CPortalFf	no height limits, no wider distance for closing (x1.1), no causes for opened and closed, no rifts inside a level
-ported	548	CPortal::DoAutomaticManagementAfterActorMovedThroughPortal	DoAutomaticManagementAfterActorMovedThroughPortal__7CPortalFP6CActor	GoThroughRift in src/main.cpp; for Vexx and the camera
+ported	548	CPortal::DoAutomaticManagementAfterActorMovedThroughPortal	DoAutomaticManagementAfterActorMovedThroughPortal__7CPortalFP6CActor	GoThroughRift in src/app/level_change.cpp; for Vexx and the camera
 partly	236	CPortal::Initialize	Initialize__7CPortalFv	src/game/portals.cpp; no height limits
 partly	236	CPortal::Setup	Setup__7CPortalFv	src/game/portals.cpp; no height limits
-replaced	384	CPortal::PrePreRender	PrePreRender__7CPortalFR7CCameraUc	src/video/rift.cpp, src/main.cpp
-replaced	384	CPortal::PreRender	PreRender__7CPortalFR7CCameraUc	src/video/rift.cpp, src/main.cpp
+replaced	384	CPortal::PrePreRender	PrePreRender__7CPortalFR7CCameraUc	src/video/rift.cpp, src/app/level_change.cpp
+replaced	384	CPortal::PreRender	PreRender__7CPortalFR7CCameraUc	src/video/rift.cpp, src/app/level_change.cpp
 partly	264	CPortal::Render	Render__7CPortalFR7CCameraUc	src/video/rift.cpp; missing: particles and shadows of the other level, rifts inside a level; Mirror is used by no file
 unneeded	296	BuildMirrorMatrix	BuildMirrorMatrix__FR7matrix4RC7vector3RC7vector3	no file of the game has the property `Mirror` (all text files of all archives searched)
 ported	328	CPortal::ShouldRenderFrom	ShouldRenderFrom__7CPortalCFRC7CCamera	src/game/portals.cpp
@@ -488,9 +488,9 @@ ported	2720	CPortal::BuildThroughMatrices	BuildThroughMatrices__7CPortalFv	src/g
 ported	372	CPortal::InFrontOfPortal	InFrontOfPortal__7CPortalFRC7vector3f	src/game/portals.cpp
 partly	296	CPortal::AddActorToMonitor	AddActorToMonitor__7CPortalFP6CActorf	src/game/portals.cpp; only Vexx and the camera, not other objects
 partly	268	CPortal::UpdateNearbyActors	UpdateNearbyActors__7CPortalFf	src/game/portals.cpp; only Vexx and the camera, not other objects
-ported	1140	CPortal::MoveActorThroughPortal	MoveActorThroughPortal__7CPortalFP6CActor	GoThroughRift in src/main.cpp; for Vexx and the camera
+ported	1140	CPortal::MoveActorThroughPortal	MoveActorThroughPortal__7CPortalFP6CActor	GoThroughRift in src/app/level_change.cpp; for Vexx and the camera
 ported	296	CPortal::TriggerCausesDueToActorCrossing	TriggerCausesDueToActorCrossing__7CPortalFP6CActor	game/level_links.cpp: Leave, ComeOutOfRift
-ported	1316	CPortalManagerHelper::Render	Render__20CPortalManagerHelperFR7CCamera	the nearest rift only: src/video/rift.cpp, src/main.cpp
+ported	1316	CPortalManagerHelper::Render	Render__20CPortalManagerHelperFR7CCamera	the nearest rift only: src/video/rift.cpp, src/app/level_change.cpp
 replaced	400	CPortalManagerHelper::RadixSort	RadixSort__20CPortalManagerHelperFRQ25x_std54vector<10SortObject,Q25x_std23allocator<10SortObject>>	the port only looks for the nearest rift
 small	12	CPortal::dynamic_cast_info	dynamic_cast_info__7CPortalCFv	
 partly	160	CPortal::CPortal	__ct__7CPortalFPCcPCcPCcP14CPortalManager	src/game/portals.cpp; no height limits
@@ -503,8 +503,8 @@ small	4	CPortal::PreProcess	PreProcess__7CPortalFP7matrix4Uc
 small	4	CPortal::PreProcessEnd	PreProcessEnd__7CPortalFR7CCameraUc	
 small	4	CPortal::PostProcess	PostProcess__7CPortalFUc	
 small	4	CPortal::PostPostProcess	PostPostProcess__7CPortalFUc	
-replaced	172	CPortal::PreRenderEnd	PreRenderEnd__7CPortalFR7CCameraUc	src/video/rift.cpp, src/main.cpp
-replaced	176	CPortal::PostRender	PostRender__7CPortalFR7CCameraUc	src/video/rift.cpp, src/main.cpp
+replaced	172	CPortal::PreRenderEnd	PreRenderEnd__7CPortalFR7CCameraUc	src/video/rift.cpp, src/app/level_change.cpp
+replaced	176	CPortal::PostRender	PostRender__7CPortalFR7CCameraUc	src/video/rift.cpp, src/app/level_change.cpp
 partly	176	CPortal::PostPostRender	PostPostRender__7CPortalFR7CCameraUc	a part of Vexx already behind the surface is hidden while he crosses; original draws him in both levels
 ported	160	CPortal::WillRender	WillRender__7CPortalFv	src/game/portals.cpp
 small	8	CPortal::IsSnapshot	IsSnapshot__7CPortalCFv	
@@ -515,32 +515,32 @@ ported	208	CPortal::CalculateRotationThroughPortal	CalculateRotationThroughPorta
 partly	36	CPortal::RemoveActorToMonitor	RemoveActorToMonitor__7CPortalFP6CActor	src/game/portals.cpp; only Vexx and the camera, not other objects
 small	4	CPortal::ReceiveActor	ReceiveActor__7CPortalFP6CActorRC7CPortal	
 ported	96	CPortal::InterLevelPortal	InterLevelPortal__7CPortalCFv	src/game/portals.cpp
-replaced	112	CPortalManager::CPortalManager	__ct__14CPortalManagerFP6CLevel	src/video/rift.cpp, src/main.cpp
+replaced	112	CPortalManager::CPortalManager	__ct__14CPortalManagerFP6CLevel	src/video/rift.cpp, src/app/level_change.cpp
 generated	120	CPortalManager::~CPortalManager	__dt__14CPortalManagerFv	
 small	4	CPortalManager::Initialize	Initialize__14CPortalManagerFv	
-replaced	52	CPortalManager::Add	Add__14CPortalManagerFP7CPortal	src/video/rift.cpp, src/main.cpp
-replaced	200	CPortalManager::PreRender	PreRender__14CPortalManagerFR7CCamera	src/video/rift.cpp, src/main.cpp
+replaced	52	CPortalManager::Add	Add__14CPortalManagerFP7CPortal	src/video/rift.cpp, src/app/level_change.cpp
+replaced	200	CPortalManager::PreRender	PreRender__14CPortalManagerFR7CCamera	src/video/rift.cpp, src/app/level_change.cpp
 small	4	CPortalManager::PostPreRender	PostPreRender__14CPortalManagerFR7CCamera	
-replaced	68	CPortalManager::PreRenderEnd	PreRenderEnd__14CPortalManagerFR7CCamera	src/video/rift.cpp, src/main.cpp
-replaced	104	CPortalManager::Render	Render__14CPortalManagerFR7CCamera	src/video/rift.cpp, src/main.cpp
+replaced	68	CPortalManager::PreRenderEnd	PreRenderEnd__14CPortalManagerFR7CCamera	src/video/rift.cpp, src/app/level_change.cpp
+replaced	104	CPortalManager::Render	Render__14CPortalManagerFR7CCamera	src/video/rift.cpp, src/app/level_change.cpp
 small	4	CPortalManager::PostRender	PostRender__14CPortalManagerFR7CCamera	
 partly	104	CPortalManager::PostPostRender	PostPostRender__14CPortalManagerFR7CCamera	a part of Vexx already behind the surface is hidden while he crosses; original draws him in both levels
 small	12	CPortalManager::GetWorldDepth	GetWorldDepth__14CPortalManagerFv	
 small	20	CPortalManager::IncrementWorldDepth	IncrementWorldDepth__14CPortalManagerFv	
 small	20	CPortalManager::DecrementWorldDepth	DecrementWorldDepth__14CPortalManagerFv	
-replaced	72	CPortalManager::CreatePortalActor	CreatePortalActor__14CPortalManagerFPCcPCcPCc	src/video/rift.cpp, src/main.cpp
+replaced	72	CPortalManager::CreatePortalActor	CreatePortalActor__14CPortalManagerFPCcPCcPCc	src/video/rift.cpp, src/app/level_change.cpp
 partly	116	CPortalManager::AddCrossPortalActor	AddCrossPortalActor__14CPortalManagerFP6CActor	a part of Vexx already behind the surface is hidden while he crosses; original draws him in both levels
 partly	92	CPortalManager::RemoveCrossPortalActor	RemoveCrossPortalActor__14CPortalManagerFP6CActor	a part of Vexx already behind the surface is hidden while he crosses; original draws him in both levels
 partly	84	CPortalManager::ClearCrossPortalActors	ClearCrossPortalActors__14CPortalManagerFv	a part of Vexx already behind the surface is hidden while he crosses; original draws him in both levels
 partly	184	CPortalManager::RenderCrossPortalActors	RenderCrossPortalActors__14CPortalManagerFv	a part of Vexx already behind the surface is hidden while he crosses; original draws him in both levels
-replaced	92	CPortalManagerHelper::CPortalManagerHelper	__ct__20CPortalManagerHelperFP14CPortalManagerP6CLevel	src/video/rift.cpp, src/main.cpp
+replaced	92	CPortalManagerHelper::CPortalManagerHelper	__ct__20CPortalManagerHelperFP14CPortalManagerP6CLevel	src/video/rift.cpp, src/app/level_change.cpp
 generated	184	CPortalManagerHelper::~CPortalManagerHelper	__dt__20CPortalManagerHelperFv	
-replaced	108	CPortalManagerHelper::Add	Add__20CPortalManagerHelperFP7CPortal	src/video/rift.cpp, src/main.cpp
-replaced	100	CPortalManagerHelper::Remove	Remove__20CPortalManagerHelperFP7CPortal	src/video/rift.cpp, src/main.cpp
+replaced	108	CPortalManagerHelper::Add	Add__20CPortalManagerHelperFP7CPortal	src/video/rift.cpp, src/app/level_change.cpp
+replaced	100	CPortalManagerHelper::Remove	Remove__20CPortalManagerHelperFP7CPortal	src/video/rift.cpp, src/app/level_change.cpp
 small	8	CPortalManagerHelper::PreRender	PreRender__20CPortalManagerHelperFR7CCamera	
 small	8	CPortalManagerHelper::PreRenderEnd	PreRenderEnd__20CPortalManagerHelperFR7CCamera	
 small	8	CPortalManagerHelper::PostPostRender	PostPostRender__20CPortalManagerHelperFR7CCamera	
-replaced	196	CPortalManagerHelper::CreatePortalActor	CreatePortalActor__20CPortalManagerHelperFPCcPCcPCc	src/video/rift.cpp, src/main.cpp
+replaced	196	CPortalManagerHelper::CreatePortalActor	CreatePortalActor__20CPortalManagerHelperFPCcPCcPCc	src/video/rift.cpp, src/app/level_change.cpp
 small	20	CPortal::CAutomaticPortalState::CAutomaticPortalState	__ct__Q27CPortal21CAutomaticPortalStateFv	
 # portal_inlines.cpp
 generated	104	x_std::vector<17safe_ptr<6CActor>,Q25x_std30allocator<17safe_ptr<6CActor>>>::clear	clear__Q25x_std68vector<17safe_ptr<6CActor>,Q25x_std30allocator<17safe_ptr<6CActor>>>Fv	

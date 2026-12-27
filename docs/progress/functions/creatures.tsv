@@ -136,7 +136,7 @@ ported	1048	CCreature::HandleCollisionWithPlayer	HandleCollisionWithPlayer__9CCr
 ported	2908	CCreature::HandleCollisionToActor	HandleCollisionToActor__9CCreatureFR6CActorR10CCollisionR18CCollisionResponse	creatures/creature.cpp (KeepApart); no surface of the game does damage, so none kills a creature
 ported	832	CCreature::BounceThisAndPlayer	BounceThisAndPlayer__9CCreatureFR6CActor	src/creatures/creature.cpp (Touch)
 ported	764	CCreature::HandleDamage	HandleDamage__9CCreatureFR11CDamageInfoi	src/creatures/creature.cpp (Take, Burn)
-ported	308	CCreature::HandleDeath	HandleDeath__9CCreatureFv	creatures/creature.cpp, main.cpp (Died); what the message CreatureDied makes, a health, is made there
+ported	308	CCreature::HandleDeath	HandleDeath__9CCreatureFv	creatures/creature.cpp, scene/creature_behavior.cpp (Died); what the message CreatureDied makes, a health, is made there
 ported	128	CCreature::ChecksForCliffs	ChecksForCliffs__9CCreatureCFv	src/creatures/creature.cpp (IsAtCliff, Move)
 ported	388	CCreature::CheckForCliff	CheckForCliff__9CCreatureFRC7vector3iiPC10CCollisionP7vector3	src/creatures/creature.cpp (IsAtCliff, Move)
 ported	360	CCreature::HandleCliffAhead	HandleCliffAhead__9CCreatureFRC7vector3RC7vector3	src/creatures/creature.cpp (IsAtCliff, Move)
@@ -267,7 +267,7 @@ partly	56	CCreature::IsOutsideLeashRange	IsOutsideLeashRange__9CCreatureCFv	only
 partly	200	CCreature::IsOutsideLeashRange	IsOutsideLeashRange__9CCreatureCFRC7vector3	only a circle; missing: a region as its home (lear), and the patrol height
 small	16	CCreature::HandleCreatureSpawn	HandleCreatureSpawn__9CCreatureFP9CCreature	
 ported	200	CCreature::HandleCollisionFromActor	HandleCollisionFromActor__9CCreatureFR6CActorRC10CCollision	src/creatures/creature.cpp (Touch)
-ported	184	CCreature::CopyStateFrom	CCreature::CopyStateFrom	src/main.cpp (BringBackCreatures), src/game/generators.cpp
+ported	184	CCreature::CopyStateFrom	CCreature::CopyStateFrom	src/scene/creature_looks.cpp (BringBackCreatures), src/game/generators.cpp
 partly	120	CCreature::HandleEntryIntoRegion	HandleEntryIntoRegion__9CCreatureFR7CRegion	it dies at once; missing: the message CreatureHitWater to its links
 ported	132	CCreature::BounceAndDamage	BounceAndDamage__9CCreatureFR6CActor	src/creatures/creature.cpp (Touch)
 ported	120	CCreature::ApplyTouchDamageToPlayer	ApplyTouchDamageToPlayer__9CCreatureFR6CActori	src/creatures/creature.cpp (Touch)
@@ -338,8 +338,8 @@ ported	60	CSimpleCreature::CSimpleCreature	__ct__15CSimpleCreatureFPCcPCcPCc	src
 generated	48	CSimpleCreature::~CSimpleCreature	__dt__15CSimpleCreatureFv	
 ported	68	CBossCreature::CBossCreature	__ct__13CBossCreatureFPCcPCcPCc	src/creatures/creature_settings.cpp
 generated	48	CBossCreature::~CBossCreature	__dt__13CBossCreatureFv	
-ported	36	CCreature::Generator	Generator__9CCreatureCFv	src/main.cpp (BringBackCreatures), src/game/generators.cpp
-ported	36	CCreature::SetGenerator	SetGenerator__9CCreatureFP10CGenerator	src/main.cpp (BringBackCreatures), src/game/generators.cpp
+ported	36	CCreature::Generator	Generator__9CCreatureCFv	src/scene/creature_looks.cpp (BringBackCreatures), src/game/generators.cpp
+ported	36	CCreature::SetGenerator	SetGenerator__9CCreatureFP10CGenerator	src/scene/creature_looks.cpp (BringBackCreatures), src/game/generators.cpp
 replaced	76	CGeneralAi::SetTargets	SetTargets__10CGeneralAiFRC7vector3	Creature::m_aim, FollowPrey
 replaced	76	CGeneralAi::SetTargets	SetTargets__10CGeneralAiFP6CActor	Creature::m_aim, FollowPrey
 replaced	76	CGeneralAi::ResetTargets	ResetTargets__10CGeneralAiFv	Creature::m_aim, FollowPrey
@@ -478,7 +478,7 @@ replaced	88	CGeneralAi::CTarget::operator()	CGeneralAi::CTarget::operator()	Crea
 replaced	56	CGeneralAi::CTarget::Set	Set__Q210CGeneralAi7CTargetFP6CActor	Creature::m_aim, one place for walking and turning
 replaced	92	CGeneralAi::CTarget::Set	Set__Q210CGeneralAi7CTargetFRC7vector3	Creature::m_aim, one place for walking and turning
 # GooBeast.cpp
-ported	2440	CBaseGooBeast::HeadTrackCallBack	HeadTrackCallBack__13CBaseGooBeastFPC7matrix4PC7matrix4RC7vector3iPv	HeadAim in creature_diggers.cpp, and TurnHead in main.cpp
+ported	2440	CBaseGooBeast::HeadTrackCallBack	HeadTrackCallBack__13CBaseGooBeastFPC7matrix4PC7matrix4RC7vector3iPv	HeadAim in creature_diggers.cpp, and TurnHead in scene/creature_looks.cpp
 ported	392	CGooBeast::HandleAttackFromPlayer	CGooBeast::HandleAttackFromPlayer	creature_brutes.cpp and creatures.cpp (Goo Beast)
 ported	316	CMiniGooBeast::Update	Update__13CMiniGooBeastFf	creature_brutes.cpp and creatures.cpp (Goo Beast)
 small	12	CBaseGooBeast::ModeTable	ModeTable__13CBaseGooBeastCFv	
@@ -486,14 +486,14 @@ small	12	CBaseGooBeast::ModeHierarchy	ModeHierarchy__13CBaseGooBeastCFv
 generated	48	CBaseGooBeast::~CBaseGooBeast	__dt__13CBaseGooBeastFv	
 ported	148	CBaseGooBeast::Setup	Setup__13CBaseGooBeastFv	src/creatures/creature_brutes.cpp
 ported	168	CBaseGooBeast::Update	Update__13CBaseGooBeastFf	src/creatures/creature_brutes.cpp
-ported	96	CBaseGooBeast::HandleAllResourcesLoaded	HandleAllResourcesLoaded__13CBaseGooBeastFP9CGeometry	main.cpp: TurnHead
+ported	96	CBaseGooBeast::HandleAllResourcesLoaded	HandleAllResourcesLoaded__13CBaseGooBeastFP9CGeometry	scene/creature_looks.cpp: TurnHead
 ported	68	CBaseGooBeast::AdvanceDieMode	AdvanceDieMode__13CBaseGooBeastFf	src/creatures/creature_brutes.cpp
 small	12	CGooBeast::ModeTable	ModeTable__9CGooBeastCFv	
 small	12	CGooBeast::ModeHierarchy	ModeHierarchy__9CGooBeastCFv	
 generated	48	CGooBeast::~CGooBeast	__dt__9CGooBeastFv	
 ported	228	CGooBeast::Make	Make__9CGooBeastFPCcPCcPCc	src/creatures/creature_brutes.cpp
 ported	180	CGooBeast::Update	Update__9CGooBeastFf	src/creatures/creature_brutes.cpp
-ported	84	CGooBeast::CopyStateFrom	CGooBeast::CopyStateFrom	creatures/creatures.cpp: TakeUnborn; main.cpp: BringGoo
+ported	84	CGooBeast::CopyStateFrom	CGooBeast::CopyStateFrom	creatures/creatures.cpp: TakeUnborn; scene/creature_behavior.cpp: BringGoo
 small	12	CMiniGooBeast::ModeTable	ModeTable__13CMiniGooBeastCFv	
 small	12	CMiniGooBeast::ModeHierarchy	ModeHierarchy__13CMiniGooBeastCFv	
 generated	48	CMiniGooBeast::~CMiniGooBeast	__dt__13CMiniGooBeastFv	
@@ -830,7 +830,7 @@ small	4	CShadowMinion::ExitIdleAttackMode	ExitIdleAttackMode__13CShadowMinionFv
 ported	136	CShadowMinion::EnterAttackOrNextBestMode	EnterAttackOrNextBestMode__13CShadowMinionFv	src/creatures/creature_kinds.cpp
 # Shark.cpp
 ported	248	CShark::Make	Make__6CSharkFPCcPCcPCc	src/creatures/creature_swimmers.cpp
-ported	2436	CShark::HeadTrackCallBack	HeadTrackCallBack__6CSharkFPC7matrix4PC7matrix4RC7vector3iPv	HeadAim in creature_diggers.cpp, and TurnHead in main.cpp
+ported	2436	CShark::HeadTrackCallBack	HeadTrackCallBack__6CSharkFPC7matrix4PC7matrix4RC7vector3iPv	HeadAim in creature_diggers.cpp, and TurnHead in scene/creature_looks.cpp
 ported	372	CShark::EnterRecoverMode	EnterRecoverMode__6CSharkFv	src/creatures/creature_swimmers.cpp
 ported	416	CShark::AdvancePatrolMode	AdvancePatrolMode__6CSharkFf	src/creatures/creature_swimmers.cpp
 small	12	CShark::ModeTable	ModeTable__6CSharkCFv	
@@ -838,7 +838,7 @@ small	12	CShark::ModeHierarchy	ModeHierarchy__6CSharkCFv
 generated	48	CShark::~CShark	__dt__6CSharkFv	
 ported	148	CShark::Update	Update__6CSharkFf	src/creatures/creature_swimmers.cpp
 ported	104	CShark::ParseProperty	ParseProperty__6CSharkFR15CTextFileParser	src/creatures/creature_settings.cpp
-ported	100	CShark::HandleAllResourcesLoaded	HandleAllResourcesLoaded__6CSharkFP9CGeometry	main.cpp: TurnHead
+ported	100	CShark::HandleAllResourcesLoaded	HandleAllResourcesLoaded__6CSharkFP9CGeometry	scene/creature_looks.cpp: TurnHead
 ported	76	CShark::HandleCollisionWithPlayer	HandleCollisionWithPlayer__6CSharkFR6CActorRC10CCollision	src/creatures/creature_swimmers.cpp
 ported	40	CShark::TurnOnCollisionWithPlayer	TurnOnCollisionWithPlayer__6CSharkFv	src/creatures/creature_swimmers.cpp
 small	32	CShark::TurnOffCollisionWithPlayer	TurnOffCollisionWithPlayer__6CSharkFf	
@@ -849,7 +849,7 @@ ported	52	CShark::AdvanceDieMode	AdvanceDieMode__6CSharkFf	src/creatures/creatur
 # Sliph.cpp
 ported	644	CSliph::Update	Update__6CSliphFf	src/creatures/creature_diggers.cpp
 ported	536	CSliph::HandleHey	HandleHey__6CSliphFR6CActorP6CActorPCcf	src/creatures/creature_diggers.cpp; the links of its throwing animation say ThrowPlayer after 0.6 s
-ported	2432	CSliph::HeadTrackCallBack	HeadTrackCallBack__6CSliphFPC7matrix4PC7matrix4RC7vector3iPv	src/main.cpp (BendNeck)
+ported	2432	CSliph::HeadTrackCallBack	HeadTrackCallBack__6CSliphFPC7matrix4PC7matrix4RC7vector3iPv	src/scene/creature_looks.cpp (BendNeck)
 ported	288	CSliph::DetectAndTargetPlayer	DetectAndTargetPlayer__6CSliphFv	src/creatures/creature_diggers.cpp
 ported	384	CSliph::DoAttack	DoAttack__6CSliphFv	src/creatures/creature_diggers.cpp
 ported	336	CSliph::AdvanceAttackMode	AdvanceAttackMode__6CSliphFf	src/creatures/creature_diggers.cpp
@@ -894,7 +894,7 @@ small	32	CSliph::AdvanceAttack7	AdvanceAttack7__6CSliphFR6CActorf
 small	32	CSliph::ExitAttack7	ExitAttack7__6CSliphFR6CActor	
 generated	48	CSliph::~CSliph	__dt__6CSliphFv	
 ported	56	CSliph::Setup	Setup__6CSliphFv	src/creatures/creature_diggers.cpp
-ported	204	CSliph::HandleAllResourcesLoaded	HandleAllResourcesLoaded__6CSliphFP9CGeometry	src/main.cpp (BendNeck)
+ported	204	CSliph::HandleAllResourcesLoaded	HandleAllResourcesLoaded__6CSliphFP9CGeometry	src/scene/creature_looks.cpp (BendNeck)
 ported	184	CSliph::Make	Make__6CSliphFPCcPCcPCc	src/creatures/creature_diggers.cpp
 ported	104	CSliph::ParseProperty	ParseProperty__6CSliphFR15CTextFileParser	src/creatures/creature_settings.cpp
 small	8	CSliph::BounceAndDamagePlayerOnCollision	BounceAndDamagePlayerOnCollision__6CSliphCFv	
@@ -1016,10 +1016,10 @@ ported	240	CBaseVexxAI::NavigateToTarget	NavigateToTarget__11CBaseVexxAIFRC7vect
 ported	724	CBaseVexxAI::Pathfind	Pathfind__11CBaseVexxAIFRC7vector3	src/game/ring_game.cpp (Think, ChooseWay, presses)
 unneeded	516	CVexxCinemaAI::Update	Update__13CVexxCinemaAIFf	jcmd is used once, for Rex (castle_interior): he forgets the place, is in the mode return for a frame, and goes on to Vexx by his own rules, as in the port
 unneeded	220	CVexxCinemaAI::CVexxCinemaAI	__ct__13CVexxCinemaAIFv	jcmd is used once, for Rex (castle_interior): he forgets the place, is in the mode return for a frame, and goes on to Vexx by his own rules, as in the port
-ported	600	CVexxJumpingCinemaAI::Update	Update__20CVexxJumpingCinemaAIFf	main.cpp: RunVexx
-ported	212	CVexxJumpingCinemaAI::CVexxJumpingCinemaAI	__ct__20CVexxJumpingCinemaAIFv	src/main.cpp (MakePlayerRunAI)
-ported	1280	CVexxYabuCinemaAI::Update	Update__17CVexxYabuCinemaAIFf	main.cpp: RunVexx
-ported	216	CVexxYabuCinemaAI::CVexxYabuCinemaAI	__ct__17CVexxYabuCinemaAIFv	main.cpp: RunVexx
+ported	600	CVexxJumpingCinemaAI::Update	Update__20CVexxJumpingCinemaAIFf	scene/vexx_part.cpp: RunVexx
+ported	212	CVexxJumpingCinemaAI::CVexxJumpingCinemaAI	__ct__20CVexxJumpingCinemaAIFv	src/scene/vexx_part.cpp (MakePlayerRunAI)
+ported	1280	CVexxYabuCinemaAI::Update	Update__17CVexxYabuCinemaAIFf	scene/vexx_part.cpp: RunVexx
+ported	216	CVexxYabuCinemaAI::CVexxYabuCinemaAI	__ct__17CVexxYabuCinemaAIFv	scene/vexx_part.cpp: RunVexx
 generated	40	__sinit_VexxAI_cpp	__sinit_VexxAI_cpp	
 generated	116	CStateMachine::~CStateMachine	__dt__13CStateMachineFv	
 replaced	152	CStateMachine::Update	Update__13CStateMachineFf	src/game/ring_game.cpp (Think)
@@ -1038,9 +1038,9 @@ generated	152	CVexxCinemaAI::~CVexxCinemaAI	__dt__13CVexxCinemaAIFv
 unneeded	132	CVexxCinemaAI::MakeAI	MakeAI__13CVexxCinemaAIFP13CPlayerObjectP6CActor	jcmd is used once, for Rex (castle_interior): he forgets the place, is in the mode return for a frame, and goes on to Vexx by his own rules, as in the port
 unneeded	148	CVexxCinemaAI::MakeAI	MakeAI__13CVexxCinemaAIFP13CPlayerObjectRC7vector3	jcmd is used once, for Rex (castle_interior): he forgets the place, is in the mode return for a frame, and goes on to Vexx by his own rules, as in the port
 generated	152	CVexxJumpingCinemaAI::~CVexxJumpingCinemaAI	__dt__20CVexxJumpingCinemaAIFv	
-ported	168	CVexxJumpingCinemaAI::MakeAI	MakeAI__20CVexxJumpingCinemaAIFP13CPlayerObjectP6CActor	src/main.cpp (MakePlayerRunAI)
+ported	168	CVexxJumpingCinemaAI::MakeAI	MakeAI__20CVexxJumpingCinemaAIFP13CPlayerObjectP6CActor	src/scene/vexx_part.cpp (MakePlayerRunAI)
 generated	152	CVexxYabuCinemaAI::~CVexxYabuCinemaAI	__dt__17CVexxYabuCinemaAIFv	
-ported	168	CVexxYabuCinemaAI::MakeAI	MakeAI__17CVexxYabuCinemaAIFP13CPlayerObjectP6CActor	main.cpp: RunVexx
+ported	168	CVexxYabuCinemaAI::MakeAI	MakeAI__17CVexxYabuCinemaAIFP13CPlayerObjectP6CActor	scene/vexx_part.cpp: RunVexx
 generated	44	_GLOBAL__I_VexxAI_cpp	_GLOBAL__I_VexxAI_cpp	
 # Whisper.cpp
 partly	980	CGhost::AdvancePatrolMode	AdvancePatrolMode__6CGhostFf	the port keeps the direction level; the original also looks up and down with the camera

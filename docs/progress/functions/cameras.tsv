@@ -215,8 +215,8 @@ ported	248	CJinxedCamera::CanGoToFirstPerson	CanGoToFirstPerson__13CJinxedCamera
 ported	488	CJinxedCamera::FirstPersonOff	FirstPersonOff__13CJinxedCameraFv	player/look_around.cpp: Blend; play.cpp starts the usual camera behind him
 ported	548	CJinxedCamera::AdvanceFirstPerson	AdvanceFirstPerson__13CJinxedCameraFf	player/look_around.cpp
 partly	288	CJinxedCamera::HandleJoystickCameraControlAxes	HandleJoystickCameraControlAxes__13CJinxedCameraFff	src/input/camera_input.cpp; other dead zone: original leaves out 0.3 and scales the rest
-ported	368	CJinxedCamera::UpdateMicrophone	UpdateMicrophone__13CJinxedCameraFv	Listener in src/audio/level_sounds.cpp, filled in src/main.cpp
-partly	340	CJinxedCamera::Update	Update__13CJinxedCameraFf	src/main.cpp; without first person and the camera of small games
+ported	368	CJinxedCamera::UpdateMicrophone	UpdateMicrophone__13CJinxedCameraFv	Listener in src/audio/level_sounds.cpp, filled in src/scene/reactions_part.cpp
+partly	340	CJinxedCamera::Update	Update__13CJinxedCameraFf	src/scene/stage_part.cpp; without first person and the camera of small games
 ported	268	CJinxedCamera::HandlePortalCrossed	HandlePortalCrossed__13CJinxedCameraFP7CPortalP6CActor	FollowCamera::GoThrough and src/player/play.cpp
 ported	212	CJinxedCamera::UseUnderwaterSwimCam	UseUnderwaterSwimCam__13CJinxedCameraFi	src/video/follow_camera.cpp
 ported	256	CJinxedCamera::KeepOutOfWalls	KeepOutOfWalls__13CJinxedCameraFv	src/video/follow_camera.cpp
@@ -261,7 +261,7 @@ replaced	44	CJinxedCamera::__dl	__dl__13CJinxedCameraFPv
 generated	44	_GLOBAL__I_JinxedCamera_cpp	_GLOBAL__I_JinxedCamera_cpp	
 generated	44	_GLOBAL__D_JinxedCamera_cpp	_GLOBAL__D_JinxedCamera_cpp	
 # JinxedCameraParameters.cpp
-ported	60	CJinxedCameraParameters::CJinxedCameraParameters	__ct__23CJinxedCameraParametersFv	src/main.cpp PrepareCamera
+ported	60	CJinxedCameraParameters::CJinxedCameraParameters	__ct__23CJinxedCameraParametersFv	src/scene/reactions_part.cpp PrepareCamera
 # LetterBoxBars.cpp
 ported	316	CLetterBoxBars::CLetterBoxBars	__ct__14CLetterBoxBarsFPCc	src/menu/stage.cpp; jhud BM always names the usual picture
 ported	568	CLetterBoxBars::Render	Render__14CLetterBoxBarsFv	src/menu/stage.cpp
@@ -304,7 +304,7 @@ partly	496	CThirdPersonCamera::ActorCrossedPortal	ActorCrossedPortal__18CThirdPe
 ported	328	CThirdPersonCamera::FocusActorPosition	FocusActorPosition__18CThirdPersonCameraCFv	src/video/follow_camera.cpp
 ported	376	CThirdPersonCamera::FocusActorTrackingPosition	FocusActorTrackingPosition__18CThirdPersonCameraFv	src/video/follow_camera.cpp
 ported	436	CThirdPersonCamera::FocusActorPortalUntransformMatrix	FocusActorPortalUntransformMatrix__18CThirdPersonCameraCFv	FollowCamera::GoThrough and src/player/play.cpp
-ported	244	CThirdPersonCamera::InputRotationAdjust	InputRotationAdjust__18CThirdPersonCameraCFv	steeringObject in src/main.cpp
+ported	244	CThirdPersonCamera::InputRotationAdjust	InputRotationAdjust__18CThirdPersonCameraCFv	steeringObject in src/scene/stage_part.cpp
 small	12	CThirdPersonCamera::dynamic_cast_info	dynamic_cast_info__18CThirdPersonCameraCFv	
 small	4	CThirdPersonCamera::FocusActorJustCameBackThroughPortal	FocusActorJustCameBackThroughPortal__18CThirdPersonCameraFv	
 small	4	CThirdPersonCamera::SetMicrophoneActor	SetMicrophoneActor__18CThirdPersonCameraFP6CActor	

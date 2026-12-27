@@ -28,7 +28,7 @@ ported	368	CActor::UpdateTimers	UpdateTimers__6CActorFR6CActorf	level_links.cpp,
 ported	240	CActor::UpdateHeldPhysics	UpdateHeldPhysics__6CActorFR6CActorf	level_links.cpp, level_effects.cpp (hold, hide, timer)
 ported	180	CActor::ApplyPlatformSag	ApplyPlatformSag__6CActorFR6CActorf	game/platform.cpp, level_platforms.cpp
 partly	1732	CActor::UpdateBasicPhysics	UpdateBasicPhysics__6CActorFR6CActorf	pickups.cpp Fly and Roll: loose things only, with friction from their weight; no pushes by regions
-ported	476	CActor::UpdateGeometry	UpdateGeometry__6CActorFR6CActorf	main.cpp StartAnimation, animation/pose.cpp, link_runner.cpp
+ported	476	CActor::UpdateGeometry	UpdateGeometry__6CActorFR6CActorf	scene/characters.cpp, animation/pose.cpp, link_runner.cpp
 ported	232	CActor::UpdateHideTime	UpdateHideTime__6CActorFf	level_links.cpp, level_effects.cpp (hold, hide, timer)
 ported	216	CActor::UpdateMode	UpdateMode__6CActorFf	level_links.cpp ChangeMode, level_effects.cpp ReadModes
 partly	336	CActor::ShouldBeCarriedBy	ShouldBeCarriedBy__6CActorCFRC6CActorRC10CCollision	Vexx rides (level_links.cpp Embark) and creatures too (Creature::RideGround); loose objects are not carried by platforms
@@ -49,7 +49,7 @@ partly	3476	CActor::MoveWithStepping	MoveWithStepping__6CActorFR18CCollisionSubs
 partly	1756	CActor::MoveWithoutStepping	MoveWithoutStepping__6CActorFR18CCollisionSubspace	vexx.cpp and creature.cpp walk with steps and slopes; objects moved by links stop at walls if their shape is a ball (pickups.cpp HitOnTheWay), others go through
 partly	300	CActor::Move	Move__6CActorFR18CCollisionSubspace	vexx.cpp and creature.cpp walk with steps and slopes; objects moved by links stop at walls if their shape is a ball (pickups.cpp HitOnTheWay), others go through
 partly	2408	CActor::Move	Move__6CActorFRC7vector3R10CCollisionR18CCollisionResponseP18CCollisionSubspace	vexx.cpp and creature.cpp walk with steps and slopes; objects moved by links stop at walls if their shape is a ball (pickups.cpp HitOnTheWay), others go through
-partly	600	CActor::GetShoved	GetShoved__6CActorFRC7vector3P6CActorPC7vector3	main.cpp: only Vexx is shoved and crushed (Vexx::Shove), not creatures and objects
+partly	600	CActor::GetShoved	GetShoved__6CActorFRC7vector3P6CActorPC7vector3	scene/reactions_part.cpp: only Vexx is shoved and crushed (Vexx::Shove), not creatures and objects
 partly	6652	CActor::Turn	Turn__6CActorFPC10quaternionPC7radian3P18CCollisionSubspaceiP10CCollisionPi	level_machines.cpp, platform.cpp; Vexx turns with it, but nothing stops an object that turns into something
 partly	1472	CActor::Scale	Scale__6CActorFRC7vector3iP10CCollision	the size changes, and Vexx is pushed out like out of all solid things; other objects are not
 ported	1576	CActor::CheckForSpecialRegionConsiderations	CheckForSpecialRegionConsiderations__6CActorFRC7vector3PCPC6CActorPCPC6CActor	vexx_swimming.cpp, creature.cpp; objects float only with a density, and no loose object of the levels has one
@@ -67,9 +67,9 @@ partly	6636	CActor::ParseProperty	ParseProperty__6CActorFR15CTextFileParser	leve
 partly	1448	CActor::FindPartCollisionToActor	FindPartCollisionToActor__6CActorCFR10CCollisioniiiRC6CActorRC7vector3	solid_world.cpp HitObject: Vexx, creatures and loose balls hit boxes and balls; moved objects do not hit others with theirs
 partly	612	CActor::FindClosestBlockingPartCollisionToActor	FindClosestBlockingPartCollisionToActor__6CActorCFR10CCollisionRC6CActorRC7vector3	solid_world.cpp HitObject: Vexx, creatures and loose balls hit boxes and balls; moved objects do not hit others with theirs
 ported	424	CActor::EndFollowingParticles	EndFollowingParticles__6CActorFv	src/video/level_reactions.cpp (EndEffects), by LevelLinks::Output::EndFollowing
-partly	232	CActor::TakeLinksFrom	TakeLinksFrom__6CActorFR6CActor	main.cpp: a waiting object that takes the place of another; copying the links to a running object was not found
+partly	232	CActor::TakeLinksFrom	TakeLinksFrom__6CActorFR6CActor	scene/level_loader.cpp: a waiting object that takes the place of another; copying the links to a running object was not found
 ported	260	CActor::HandleCause	HandleCause__6CActorFsP6CActorPCv	game/level_links.cpp
-ported	324	CActor::SetAnimationLinksList	SetAnimationLinksList__6CActorFP19CAnimationLinksList	main.cpp StartAnimation, animation/pose.cpp, link_runner.cpp
+ported	324	CActor::SetAnimationLinksList	SetAnimationLinksList__6CActorFP19CAnimationLinksList	scene/characters.cpp, animation/pose.cpp, link_runner.cpp
 partly	316	CActor::SetHealth	SetHealth__6CActorFfii	creature.cpp, blow_targets.cpp; fire, regions and creatures do not hurt objects; kinds and least damage missing
 partly	512	CActor::HandleDamage	HandleDamage__6CActorFR11CDamageInfoi	creature.cpp, blow_targets.cpp; fire, regions and creatures do not hurt objects; kinds and least damage missing
 ported	536	CActor::Hold	Hold__6CActorFf	level_links.cpp, level_effects.cpp (hold, hide, timer)
@@ -98,7 +98,7 @@ ported	284	ConstrainByFormulaConnection	ConstrainByFormulaConnection__FR6CActorR
 ported	2304	CActor::GetHotPoint	GetHotPoint__6CActorCFiR7matrix4	level_links.cpp PlaceHotPoint, level_effects.cpp
 partly	2280	CActor::GetCollisionHotPoint	GetCollisionHotPoint__6CActorCFiR7matrix4	level_links.cpp PlaceHotPoint; hot points of shapes of balls and boxes are missing
 ported	424	CActor::CreateModeTableLookup	CreateModeTableLookup__6CActorFv	level_links.cpp ChangeMode, level_effects.cpp ReadModes
-ported	436	CActor::CreateAnimationTransitions	CreateAnimationTransitions__6CActorFv	animation/transitions.cpp; used by vexx_animator.cpp and main.cpp PoseCreatures
+ported	436	CActor::CreateAnimationTransitions	CreateAnimationTransitions__6CActorFv	animation/transitions.cpp; used by vexx_animator.cpp and scene/creature_looks.cpp PoseCreatures
 partly	268	CActor::LoadMorphExpressions	LoadMorphExpressions__6CActorFv	animation/face.cpp; missing only for CinemaDarby, a film character in two levels; nothing else but Vexx has a face that moves
 ported	288	CActor::ResetMachineParts	ResetMachineParts__6CActorFv	game/level_machines.cpp
 ported	428	CActor::DriveMachineParts	DriveMachineParts__6CActorFf	level_machines.cpp AdvanceDrives; rods between wheels and pistons are in machine_rods.cpp
@@ -111,7 +111,7 @@ ported	284	CActor::SetupPath	SetupPath__6CActorFPC5CPath	game/path_follower.cpp,
 ported	392	CActor::SetJoystick	SetJoystick__6CActorFRC9CJoystick	level_menus.cpp, input/; one controller; every Controller link of the levels means the first (CNum 0)
 ported	384	CActor::SetJoysticks	SetJoysticks__6CActorFv	level_menus.cpp, input/; one controller; every Controller link of the levels means the first (CNum 0)
 ported	384	CActor::SetInUseJoysticks	SetInUseJoysticks__6CActorFv	level_menus.cpp, input/; one controller; every Controller link of the levels means the first (CNum 0)
-partly	344	CActor::HandleRootTranslate	HandleRootTranslate__6CActorFRC7vector3	Vexx and creatures only; main.cpp takes the way out of the pose of other objects, but does not move them
+partly	344	CActor::HandleRootTranslate	HandleRootTranslate__6CActorFRC7vector3	Vexx and creatures only; scene/characters.cpp takes the way out of the pose of other objects, but does not move them
 ported	172	CActor::ActivateRumble	ActivateRumble__6CActorFff	game/rumble.cpp
 replaced	268	CActor::SetUpdateGridPlacement	SetUpdateGridPlacement__6CActorFv	std containers and the port's own search
 replaced	284	CActor::SetGridPlacements	SetGridPlacements__6CActorFv	std containers and the port's own search
@@ -159,7 +159,7 @@ replaced	68	CActor::UnloadGeometry	UnloadGeometry__6CActorFv	the port's own load
 replaced	64	CActor::ResourcesAreLoaded	ResourcesAreLoaded__6CActorCFv	the port's own loading (files/level.cpp, video/model.cpp)
 ported	160	CActor::RemoveComplexCollisionGeometry	RemoveComplexCollisionGeometry__6CActorFv	collision/solid_world.cpp: Move and Pose put the shapes where the object is, SetSolid switches them off
 replaced	136	CActor::HandleMeshLoaded	HandleMeshLoaded__6CActorFP9CGeometry	the port's own loading (files/level.cpp, video/model.cpp)
-ported	60	CActor::HandleAnimationsLoaded	HandleAnimationsLoaded__6CActorFP9CGeometry	main.cpp StartAnimation, animation/pose.cpp, link_runner.cpp
+ported	60	CActor::HandleAnimationsLoaded	HandleAnimationsLoaded__6CActorFP9CGeometry	scene/characters.cpp, animation/pose.cpp, link_runner.cpp
 replaced	76	CActor::HandleAllResourcesLoaded	HandleAllResourcesLoaded__6CActorFP9CGeometry	the port's own loading (files/level.cpp, video/model.cpp)
 small	16	CActor::ForceRefresh	ForceRefresh__6CActorFv	
 replaced	56	CActor::AttachChild	AttachChild__6CActorFP6CActor	members of LevelLinks and of the level
@@ -227,12 +227,12 @@ ported	76	CActor::SetTimer	SetTimer__6CActorFf	level_links.cpp, level_effects.cp
 small	4	CActor::HandleTimer	HandleTimer__6CActorFv	
 small	4	CActor::HandleTimerN	HandleTimerN__6CActorFi	
 ported	92	CActor::AddLinks	AddLinks__6CActorFv	game/level_links.cpp
-ported	56	CActor::GetCurrentAnimationFile	GetCurrentAnimationFile__6CActorFv	main.cpp StartAnimation, animation/pose.cpp, link_runner.cpp
+ported	56	CActor::GetCurrentAnimationFile	GetCurrentAnimationFile__6CActorFv	scene/characters.cpp, animation/pose.cpp, link_runner.cpp
 small	32	CActor::PreviousAnimationTime	PreviousAnimationTime__6CActorCFv	
 small	32	CActor::CurrentAnimationTime	CurrentAnimationTime__6CActorCFv	
 small	32	CActor::PreviousActorTime	PreviousActorTime__6CActorCFv	
 small	32	CActor::CurrentActorTime	CurrentActorTime__6CActorCFv	
-ported	40	CActor::ProcessingAnimationTimeLinks	ProcessingAnimationTimeLinks__6CActorCFv	main.cpp StartAnimation, animation/pose.cpp, link_runner.cpp
+ported	40	CActor::ProcessingAnimationTimeLinks	ProcessingAnimationTimeLinks__6CActorCFv	scene/characters.cpp, animation/pose.cpp, link_runner.cpp
 small	4	CActor::HandleTriggeredLinkEvent	HandleTriggeredLinkEvent__6CActorFUcP6CActor	
 partly	64	CActor::HandleDeath	HandleDeath__6CActorFv	creature.cpp, blow_targets.cpp; fire, regions and creatures do not hurt objects; kinds and least damage missing
 partly	120	CActor::GainHealth	GainHealth__6CActorFfiPC10CCollision	creature.cpp, blow_targets.cpp; fire, regions and creatures do not hurt objects; kinds and least damage missing
@@ -287,7 +287,7 @@ ported	288	CActor::SpawnActor	SpawnActor__6CActorFPCcPCcPC7vector3PC7vector3	lev
 ported	124	CActor::HandleSpawnedActor	HandleSpawnedActor__6CActorFR6CActor	level_links.cpp Appear, pickups.cpp
 small	4	CActor::HandleBeingSpawned	HandleBeingSpawned__6CActorFR6CActor	
 ported	164	CActor::CreateMeshHotPoints	CreateMeshHotPoints__6CActorFv	level_links.cpp PlaceHotPoint, level_effects.cpp
-ported	64	CActor::HandleEndOfAnimation	HandleEndOfAnimation__6CActorFv	main.cpp StartAnimation, animation/pose.cpp, link_runner.cpp
+ported	64	CActor::HandleEndOfAnimation	HandleEndOfAnimation__6CActorFv	scene/characters.cpp, animation/pose.cpp, link_runner.cpp
 small	4	CActor::HandleBeingAddedToLevel	HandleBeingAddedToLevel__6CActorFv	
 small	32	CActor::HandleBeingRemovedFromLevel	HandleBeingRemovedFromLevel__6CActorFv	
 unneeded	64	CActor::CanFacilitateNavigationLink	CanFacilitateNavigationLink__6CActorCFRC6CActorRC8CNavLinki	all links between way points are two-way and never blocked, so nobody asks for help
@@ -303,12 +303,12 @@ ported	48	CActor::WorldYawTo	WorldYawTo__6CActorCFff	files/matrix.hpp, level_lin
 ported	124	CActor::PitchTo	PitchTo__6CActorCFRC7vector3	files/matrix.hpp, level_links.cpp SetPlace
 ported	128	CActor::PitchTo	PitchTo__6CActorCFRC6CActor	files/matrix.hpp, level_links.cpp SetPlace
 ported	100	CActor::WorldPitchTo	WorldPitchTo__6CActorCFRC7vector3	files/matrix.hpp, level_links.cpp SetPlace
-ported	72	CActor::SetAnimation	SetAnimation__6CActorFRC19CAnimationVariationQ25CMesh10eBlendTypefii	main.cpp StartAnimation, animation/pose.cpp, link_runner.cpp
+ported	72	CActor::SetAnimation	SetAnimation__6CActorFRC19CAnimationVariationQ25CMesh10eBlendTypefii	scene/characters.cpp, animation/pose.cpp, link_runner.cpp
 partly	148	CActor::PlayMorph	PlayMorph__6CActorFRC20CMorphExpressionData	animation/face.cpp; missing only for CinemaDarby, a film character in two levels; nothing else but Vexx has a face that moves
 partly	56	CActor::GetMorphIndex	GetMorphIndex__6CActorCFPCc	animation/face.cpp; missing only for CinemaDarby, a film character in two levels; nothing else but Vexx has a face that moves
 partly	176	CActor::PlayAnyModeAnimationFrom	PlayAnyModeAnimationFrom__6CActorFi	level_effects.cpp, level_links.cpp ChangeMode; one animation per mode, choice by FREQ only in creature code
-ported	312	CActor::GetAnimationTransitionInfo	GetAnimationTransitionInfo__6CActorCFiiRQ25CMesh10eBlendTypeRfRiRi	animation/transitions.cpp; used by vexx_animator.cpp and main.cpp PoseCreatures
-ported	132	CActor::GetTransitionDataBasedOnModeChange	GetTransitionDataBasedOnModeChange__6CActorCFRQ25CMesh10eBlendTypeRfRiRi	animation/transitions.cpp; used by vexx_animator.cpp and main.cpp PoseCreatures
+ported	312	CActor::GetAnimationTransitionInfo	GetAnimationTransitionInfo__6CActorCFiiRQ25CMesh10eBlendTypeRfRiRi	animation/transitions.cpp; used by vexx_animator.cpp and scene/creature_looks.cpp PoseCreatures
+ported	132	CActor::GetTransitionDataBasedOnModeChange	GetTransitionDataBasedOnModeChange__6CActorCFRQ25CMesh10eBlendTypeRfRiRi	animation/transitions.cpp; used by vexx_animator.cpp and scene/creature_looks.cpp PoseCreatures
 ported	204	CActor::Region	Region__6CActorCFi	level_links.cpp UpdateRegions, UpdateVisits; for all objects that ask for it
 ported	56	CActor::HandleFingeredActor	HandleFingeredActor__6CActorFP6CActor	game/level_links.cpp
 ported	64	CActor::ArrivalNode	ArrivalNode__6CActorCFv	game/path_follower.cpp, level_machines.cpp
@@ -325,7 +325,7 @@ ported	112	CActor::ReleaseJoystick	ReleaseJoystick__6CActorFv	level_menus.cpp, i
 ported	156	CActor::RestoreJoystick	RestoreJoystick__6CActorFv	level_menus.cpp, input/; one controller; every Controller link of the levels means the first (CNum 0)
 ported	80	CActor::ChooseActorTypeName	ChooseActorTypeName__6CActorFPCc	level_links.cpp Appear, pickups.cpp
 ported	80	CActor::ChooseParticleName	ChooseParticleName__6CActorFPCc	level_links.cpp MakeEffects, StartEffect, video/particle_effects.cpp
-ported	44	CActor::AnimationLoopNumber	AnimationLoopNumber__6CActorCFv	main.cpp StartAnimation, animation/pose.cpp, link_runner.cpp
+ported	44	CActor::AnimationLoopNumber	AnimationLoopNumber__6CActorCFv	scene/characters.cpp, animation/pose.cpp, link_runner.cpp
 ported	124	CActor::FindFirstCause	FindFirstCause__6CActorCFsR18CLinkCauseIterator	game/level_links.cpp
 ported	144	CActor::FindNextCause	FindNextCause__6CActorCFR18CLinkCauseIterator	game/level_links.cpp
 ported	56	CActor::InitializeBoneOverride	InitializeBoneOverride__6CActorCFiPFPC7matrix4PC7matrix4RC7vector3iPv_RC7matrix4Pvi	animation/pose.cpp (BoneChange)
@@ -337,10 +337,10 @@ replaced	120	CActor::SetCollisionGridPlacement	SetCollisionGridPlacement__6CActo
 replaced	36	CActor::SetRenderOrder	SetRenderOrder__6CActorFSc	std containers and the port's own drawing order
 replaced	176	CActor::SetRenderGridPlacement	SetRenderGridPlacement__6CActorFv	std containers and the port's own search
 replaced	136	CActor::RemoveGridPlacements	RemoveGridPlacements__6CActorFv	std containers and the port's own search
-ported	44	CActor::SetAnimationMultiplier	SetAnimationMultiplier__6CActorFfi	main.cpp StartAnimation, animation/pose.cpp, link_runner.cpp
-ported	56	CActor::AnimationMultiplier	AnimationMultiplier__6CActorCFv	main.cpp StartAnimation, animation/pose.cpp, link_runner.cpp
+ported	44	CActor::SetAnimationMultiplier	SetAnimationMultiplier__6CActorFfi	scene/characters.cpp, animation/pose.cpp, link_runner.cpp
+ported	56	CActor::AnimationMultiplier	AnimationMultiplier__6CActorCFv	scene/characters.cpp, animation/pose.cpp, link_runner.cpp
 unneeded	88	CActor::MaterialIndex	MaterialIndex__6CActorCFPCc	only for the event Mat, whose uses all show a material (A 1, Al 1) that is visible anyway; nobody stops a picture (A 2)
-ported	200	CActor::SetMaterialVisibility	SetMaterialVisibility__6CActorFif	main.cpp ChangeLook; the event Mesh is used only for Vexx
+ported	200	CActor::SetMaterialVisibility	SetMaterialVisibility__6CActorFif	scene/vexx_part.cpp ChangeLook; the event Mesh is used only for Vexx
 unneeded	84	CActor::SetMaterialPlayAndHoldAtFrame	SetMaterialPlayAndHoldAtFrame__6CActorFii	only for the event Mat, whose uses all show a material (A 1, Al 1) that is visible anyway; nobody stops a picture (A 2)
 small	12	CActor::Strength	Strength__6CActorCFv	
 small	4	CActor::SetStrength	SetStrength__6CActorFf	
@@ -364,7 +364,7 @@ replaced	180	CActor::SetMaxDrawDistance	SetMaxDrawDistance__6CActorFf	on purpose
 replaced	36	CActor::SetUpdateDistance	SetUpdateDistance__6CActorFf	on purpose: far objects are always updated and drawn; only generators and rope bridges keep au_d
 replaced	68	CActor::ClassName	ClassName__6CActorCFv	the port's own loading (files/level.cpp, video/model.cpp)
 replaced	68	CActor::GeometryFileName	GeometryFileName__6CActorCFv	the port's own loading (files/level.cpp, video/model.cpp)
-ported	180	CActor::GetInformationAboutSoundToBePlayed	GetInformationAboutSoundToBePlayed__6CActorCFRUiR7vector3RC10CSoundInfo	audio/level_sounds.cpp Handle; the ground of creatures comes from main.cpp
+ported	180	CActor::GetInformationAboutSoundToBePlayed	GetInformationAboutSoundToBePlayed__6CActorCFRUiR7vector3RC10CSoundInfo	audio/level_sounds.cpp Handle; the ground of creatures comes from scene/level_loader.cpp
 small	32	CActor::UpdateDuringPerformance	UpdateDuringPerformance__6CActorFf	
 ported	64	CActor::SetNeverUpdates	SetNeverUpdates__6CActorFi	game/level_links.cpp
 ported	68	CActor::DeleteSounds	DeleteSounds__6CActorFv	audio/level_sounds.cpp
@@ -545,8 +545,8 @@ replaced	216	CActorTypeInfo::LoadGeometry	LoadGeometry__14CActorTypeInfoFv	the p
 ported	756	CActorTypeInfo::ParseVariables	CActorTypeInfo::ParseVariables	game/level_effects.cpp, files/level.cpp
 ported	596	CActorTypeInfo::ParseBounds	ParseBounds__14CActorTypeInfoFR15CTextFileParser	game/level_effects.cpp, files/level.cpp
 ported	1620	CActorTypeInfo::ParseAnimations	ParseAnimations__14CActorTypeInfoFR15CTextFileParser	level_effects.cpp ReadModes, creature_settings.cpp, vexx_settings.cpp; in the types looked at, only the idle mode of Cinema_Vexx has several animations, all with the same FREQ
-ported	384	CActorTypeInfo::ParseDefaultAnimationBlendValues	ParseDefaultAnimationBlendValues__14CActorTypeInfoFR15CTextFileParser	animation/transitions.cpp; used by vexx_animator.cpp and main.cpp PoseCreatures
-ported	1460	CActorTypeInfo::ParseTransitions	ParseTransitions__14CActorTypeInfoFR15CTextFileParser	animation/transitions.cpp; used by vexx_animator.cpp and main.cpp PoseCreatures
+ported	384	CActorTypeInfo::ParseDefaultAnimationBlendValues	ParseDefaultAnimationBlendValues__14CActorTypeInfoFR15CTextFileParser	animation/transitions.cpp; used by vexx_animator.cpp and scene/creature_looks.cpp PoseCreatures
+ported	1460	CActorTypeInfo::ParseTransitions	ParseTransitions__14CActorTypeInfoFR15CTextFileParser	animation/transitions.cpp; used by vexx_animator.cpp and scene/creature_looks.cpp PoseCreatures
 ported	540	CActorTypeInfo::ParseMorphs	ParseMorphs__14CActorTypeInfoFR15CTextFileParser	files/expression_names.cpp, animation/face.cpp
 ported	572	CActorTypeInfo::ParseEventList	ParseEventList__14CActorTypeInfoFR15CTextFileParser	game/level_effects.cpp, link_runner.cpp (links at moments of animations)
 ported	44	CActorTypeInfo::SetAnimationEventsListPtr	SetAnimationEventsListPtr__14CActorTypeInfoCFP6CActor	game/level_effects.cpp, link_runner.cpp (links at moments of animations)
@@ -750,32 +750,32 @@ replaced	152	ColorToVector	ColorToVector__FRC5color	files/links.hpp Color
 # fn_80250488.cpp
 generated	296	x_std::vector<23CPlayerAttackDamageInfo,Q25x_std36allocator<23CPlayerAttackDamageInfo>>::erase	erase__Q25x_std80vector<23CPlayerAttackDamageInfo,Q25x_std36allocator<23CPlayerAttackDamageInfo>>FP23CPlayerAttackDamageInfo	
 # Game.cpp
-replaced	696	QuagMain	QuagMain__FiPPc	main.cpp
+replaced	696	QuagMain	QuagMain__FiPPc	app/program.cpp
 generated	100	__sinit_Game_cpp	__sinit_Game_cpp	
 small	32	InstallGameAllocator	InstallGameAllocator__Fv	
 generated	44	_GLOBAL__I_Game_cpp	_GLOBAL__I_Game_cpp	
 generated	44	_GLOBAL__D_Game_cpp	_GLOBAL__D_Game_cpp	
-replaced	872	CGame::CGame	__ct__5CGameFPCc	main.cpp
+replaced	872	CGame::CGame	__ct__5CGameFPCc	app/program.cpp
 generated	636	CGame::~CGame	__dt__5CGameFv	
-partly	412	CGame::PrepareStandbyLevel	PrepareStandbyLevel__5CGameFPCciiP6CActor	main.cpp keeps one level and the one behind a rift; worlds that wait in memory as they were are missing
-partly	348	CGame::MoveLevelToStandby	MoveLevelToStandby__5CGameFPCc	main.cpp keeps one level and the one behind a rift; worlds that wait in memory as they were are missing
-partly	312	CGame::PushLevelSoon	PushLevelSoon__5CGameFPCcii	main.cpp, menus.cpp; only menus lie on top of a level; an interior replaces the world instead of lying on it
-partly	1012	CGame::PushLevel	PushLevel__5CGameFRCQ25CGame18CLevelCreationInfo	main.cpp, menus.cpp; only menus lie on top of a level; an interior replaces the world instead of lying on it
-replaced	1656	CGame::Load	Load__5CGameFPCc	main.cpp
-replaced	496	CGame::Begin	Begin__5CGameFP13CGameSettings	main.cpp
-partly	236	CGame::MovePendingLevelsToStandby	MovePendingLevelsToStandby__5CGameFv	main.cpp keeps one level and the one behind a rift; worlds that wait in memory as they were are missing
-partly	264	CGame::RemoveDeadLevels	RemoveDeadLevels__5CGameFv	main.cpp keeps one level and the one behind a rift; worlds that wait in memory as they were are missing
-partly	312	CGame::RemoveEmptyLevels	RemoveEmptyLevels__5CGameFv	main.cpp, menus.cpp; only menus lie on top of a level; an interior replaces the world instead of lying on it
-partly	952	CGame::Update	Update__5CGameFf	main.cpp updates level and menu; levels below do not run on (allowed by a flag in the original)
-replaced	548	CGame::DoUpdate	DoUpdate__5CGameFv	main.cpp
+partly	412	CGame::PrepareStandbyLevel	PrepareStandbyLevel__5CGameFPCciiP6CActor	app/level_change.cpp keeps one level and the one behind a rift; worlds that wait in memory as they were are missing
+partly	348	CGame::MoveLevelToStandby	MoveLevelToStandby__5CGameFPCc	app/level_change.cpp keeps one level and the one behind a rift; worlds that wait in memory as they were are missing
+partly	312	CGame::PushLevelSoon	PushLevelSoon__5CGameFPCcii	app/program.cpp, menus.cpp; only menus lie on top of a level; an interior replaces the world instead of lying on it
+partly	1012	CGame::PushLevel	PushLevel__5CGameFRCQ25CGame18CLevelCreationInfo	app/program.cpp, menus.cpp; only menus lie on top of a level; an interior replaces the world instead of lying on it
+replaced	1656	CGame::Load	Load__5CGameFPCc	app/program.cpp
+replaced	496	CGame::Begin	Begin__5CGameFP13CGameSettings	app/program.cpp
+partly	236	CGame::MovePendingLevelsToStandby	MovePendingLevelsToStandby__5CGameFv	app/level_change.cpp keeps one level and the one behind a rift; worlds that wait in memory as they were are missing
+partly	264	CGame::RemoveDeadLevels	RemoveDeadLevels__5CGameFv	app/level_change.cpp keeps one level and the one behind a rift; worlds that wait in memory as they were are missing
+partly	312	CGame::RemoveEmptyLevels	RemoveEmptyLevels__5CGameFv	app/program.cpp, menus.cpp; only menus lie on top of a level; an interior replaces the world instead of lying on it
+partly	952	CGame::Update	Update__5CGameFf	app/program.cpp updates level and menu; levels below do not run on (allowed by a flag in the original)
+replaced	548	CGame::DoUpdate	DoUpdate__5CGameFv	app/program.cpp
 unneeded	548	CGame::TriggerCausesForLevelsFinishedLoading	TriggerCausesForLevelsFinishedLoading__5CGameFv	no level waits for the bits 64 and 128
-partly	344	CGame::RestartLevel	RestartLevel__5CGameFPCc	main.cpp GoToLevel; "begin this level again" goes through the usual loading, not checked for a chosen entrance
-replaced	396	CGame::Render	Render__5CGameFv	main.cpp
+partly	344	CGame::RestartLevel	RestartLevel__5CGameFPCc	app/level_change.cpp GoThrough; "begin this level again" goes through the usual loading, not checked for a chosen entrance
+replaced	396	CGame::Render	Render__5CGameFv	app/program.cpp
 replaced	552	CGame::GetDataFileName	GetDataFileName__5CGameCFPCcPc	files/game_files.cpp
 replaced	256	CGame::SetGlobalRenderFlags	SetGlobalRenderFlags__5CGameFUi	video/ (Aurora)
 replaced	232	CGame::RemovePathLead	RemovePathLead__5CGameFPc	files/game_files.cpp
-partly	272	CGame::FindLevelByFileName	FindLevelByFileName__5CGameCFPCc	main.cpp, menus.cpp; only menus lie on top of a level; an interior replaces the world instead of lying on it
-partly	436	CGame::UsePendingLevel	UsePendingLevel__5CGameFi	main.cpp, menus.cpp; only menus lie on top of a level; an interior replaces the world instead of lying on it
+partly	272	CGame::FindLevelByFileName	FindLevelByFileName__5CGameCFPCc	app/program.cpp, menus.cpp; only menus lie on top of a level; an interior replaces the world instead of lying on it
+partly	436	CGame::UsePendingLevel	UsePendingLevel__5CGameFi	app/program.cpp, menus.cpp; only menus lie on top of a level; an interior replaces the world instead of lying on it
 replaced	152	CGame::HandleChangeInConnectedControllers	HandleChangeInConnectedControllers__5CGameFUiUi	input/controller_watch.hpp: opens the pause menu; no page that asks for the controller, because the keyboard works too
 small	8	CGame::AdjustMaterialType	AdjustMaterialType__5CGameCFUi	
 unneeded	76	CGame::LogWarning	LogWarning__5CGameFPCce	debug text; an empty function in the final game
@@ -783,22 +783,22 @@ unneeded	76	CGame::ReportSeriousError	ReportSeriousError__5CGameFPCce	debug text
 unneeded	76	CGame::NarrateLink	NarrateLink__5CGameFP6CActorPCce	debug text; an empty function in the final game
 small	8	CGame::LevelSelectFontName	LevelSelectFontName__5CGameCFv	
 small	8	CGame::DefaultSoundUpdateDistance	DefaultSoundUpdateDistance__5CGameCFv	
-partly	152	CGame::FindStandbyLevelByFileName	FindStandbyLevelByFileName__5CGameCFPCc	main.cpp keeps one level and the one behind a rift; worlds that wait in memory as they were are missing
-partly	220	CGame::DeleteStandbyLevels	DeleteStandbyLevels__5CGameFUiUi	main.cpp keeps one level and the one behind a rift; worlds that wait in memory as they were are missing
-partly	172	CGame::DeleteStandbyLevel	DeleteStandbyLevel__5CGameFPCc	main.cpp keeps one level and the one behind a rift; worlds that wait in memory as they were are missing
-partly	224	CGame::MoveLevelsToStandby	MoveLevelsToStandby__5CGameFUiUi	main.cpp keeps one level and the one behind a rift; worlds that wait in memory as they were are missing
-partly	104	CGame::MoveLevelToStandby	CGame::MoveLevelToStandby	main.cpp keeps one level and the one behind a rift; worlds that wait in memory as they were are missing
+partly	152	CGame::FindStandbyLevelByFileName	FindStandbyLevelByFileName__5CGameCFPCc	app/level_change.cpp keeps one level and the one behind a rift; worlds that wait in memory as they were are missing
+partly	220	CGame::DeleteStandbyLevels	DeleteStandbyLevels__5CGameFUiUi	app/level_change.cpp keeps one level and the one behind a rift; worlds that wait in memory as they were are missing
+partly	172	CGame::DeleteStandbyLevel	DeleteStandbyLevel__5CGameFPCc	app/level_change.cpp keeps one level and the one behind a rift; worlds that wait in memory as they were are missing
+partly	224	CGame::MoveLevelsToStandby	MoveLevelsToStandby__5CGameFUiUi	app/level_change.cpp keeps one level and the one behind a rift; worlds that wait in memory as they were are missing
+partly	104	CGame::MoveLevelToStandby	CGame::MoveLevelToStandby	app/level_change.cpp keeps one level and the one behind a rift; worlds that wait in memory as they were are missing
 small	8	CGame::CancelLevelLoad	CancelLevelLoad__5CGameFPCc	
-partly	72	CGame::CLevelCreationInfo::CLevelCreationInfo	__ct__Q25CGame18CLevelCreationInfoFv	main.cpp, menus.cpp; only menus lie on top of a level; an interior replaces the world instead of lying on it
-partly	192	CGame::PushLevelSoon	PushLevelSoon__5CGameFRCQ25CGame18CLevelCreationInfo	main.cpp, menus.cpp; only menus lie on top of a level; an interior replaces the world instead of lying on it
-partly	36	CGame::SetPreviousLevelName	SetPreviousLevelName__5CGameFPCc	main.cpp, menus.cpp; only menus lie on top of a level; an interior replaces the world instead of lying on it
+partly	72	CGame::CLevelCreationInfo::CLevelCreationInfo	__ct__Q25CGame18CLevelCreationInfoFv	app/program.cpp, menus.cpp; only menus lie on top of a level; an interior replaces the world instead of lying on it
+partly	192	CGame::PushLevelSoon	PushLevelSoon__5CGameFRCQ25CGame18CLevelCreationInfo	app/program.cpp, menus.cpp; only menus lie on top of a level; an interior replaces the world instead of lying on it
+partly	36	CGame::SetPreviousLevelName	SetPreviousLevelName__5CGameFPCc	app/program.cpp, menus.cpp; only menus lie on top of a level; an interior replaces the world instead of lying on it
 small	4	CGame::StartThreadedLevelLoad	StartThreadedLevelLoad__5CGameFP6CLevel	
 small	4	CGame::LoadDebugFrontEndLevel	LoadDebugFrontEndLevel__5CGameFv	
 small	4	CGame::SetupThreading	SetupThreading__5CGameFv	
 replaced	92	CGame::InitializeFileSystem	CGame::InitializeFileSystem	files/game_files.cpp
-partly	204	CGame::DeleteLevel	DeleteLevel__5CGameFP6CLevel	main.cpp, menus.cpp; only menus lie on top of a level; an interior replaces the world instead of lying on it
+partly	204	CGame::DeleteLevel	DeleteLevel__5CGameFP6CLevel	app/program.cpp, menus.cpp; only menus lie on top of a level; an interior replaces the world instead of lying on it
 replaced	76	CGame::FlushMemory	FlushMemory__5CGameFv	std C++
-replaced	76	CGame::AdjustedUpdateTime	AdjustedUpdateTime__5CGameCFf	main.cpp
+replaced	76	CGame::AdjustedUpdateTime	AdjustedUpdateTime__5CGameCFf	app/program.cpp
 small	4	CGame::UpdateFakeJoystickInputs	CGame::UpdateFakeJoystickInputs	
 small	4	VRAM_NewVramChain	VRAM_NewVramChain	
 small	8	CGame::ShadowMaterial	ShadowMaterial__5CGameCFi	
@@ -807,12 +807,12 @@ replaced	136	CGame::SetDataPath	SetDataPath__5CGameFPCc	files/game_files.cpp
 replaced	52	CGame::DataFileName	DataFileName__5CGameCFPCc	files/game_files.cpp
 replaced	72	CGame::MakeDataFileName	MakeDataFileName__5CGameCFPCc	files/game_files.cpp
 generated	100	CGame::ChangeToDataFileName	ChangeToDataFileName__5CGameCFRQ25x_std6string	
-partly	172	CGame::PushLevel	CGame::PushLevel	main.cpp, menus.cpp; only menus lie on top of a level; an interior replaces the world instead of lying on it
+partly	172	CGame::PushLevel	CGame::PushLevel	app/program.cpp, menus.cpp; only menus lie on top of a level; an interior replaces the world instead of lying on it
 small	4	CGame::HandleNewLevel	HandleNewLevel__5CGameFR6CLeveli	
-partly	60	CGame::PopLevel	CGame::PopLevel	main.cpp, menus.cpp; only menus lie on top of a level; an interior replaces the world instead of lying on it
-partly	120	CGame::PopLevels	PopLevels__5CGameFv	main.cpp, menus.cpp; only menus lie on top of a level; an interior replaces the world instead of lying on it
-partly	44	CGame::RemoveLevel	RemoveLevel__5CGameFP6CLevel	main.cpp, menus.cpp; only menus lie on top of a level; an interior replaces the world instead of lying on it
-partly	132	CGame::RemoveLevelsExcept	RemoveLevelsExcept__5CGameFP6CLevel	main.cpp, menus.cpp; only menus lie on top of a level; an interior replaces the world instead of lying on it
+partly	60	CGame::PopLevel	CGame::PopLevel	app/program.cpp, menus.cpp; only menus lie on top of a level; an interior replaces the world instead of lying on it
+partly	120	CGame::PopLevels	PopLevels__5CGameFv	app/program.cpp, menus.cpp; only menus lie on top of a level; an interior replaces the world instead of lying on it
+partly	44	CGame::RemoveLevel	RemoveLevel__5CGameFP6CLevel	app/program.cpp, menus.cpp; only menus lie on top of a level; an interior replaces the world instead of lying on it
+partly	132	CGame::RemoveLevelsExcept	RemoveLevelsExcept__5CGameFP6CLevel	app/program.cpp, menus.cpp; only menus lie on top of a level; an interior replaces the world instead of lying on it
 small	4	CGame::Print	Print__5CGameCFPCcii	
 ported	36	CGame::CreateLinkCause	CreateLinkCause__5CGameFPCc	files/links.cpp
 ported	36	CGame::CreateLinkEvent	CreateLinkEvent__5CGameFPCc	files/links.cpp
@@ -820,15 +820,15 @@ ported	36	CGame::CreateLinkConditional	CreateLinkConditional__5CGameFPCc	files/l
 small	4	CGame::GetLightingParameters	GetLightingParameters__5CGameCFR19CLightingParameters	
 replaced	56	CGame::CreateMaterial	CreateMaterial__5CGameFPCc	files/materials.cpp
 ported	40	CGame::CreateActorModeDetails	CreateActorModeDetails__5CGameCFv	level_effects.cpp, level.cpp (names of codes)
-replaced	80	CGame::CreateLevel	CreateLevel__5CGameFPCc	main.cpp
+replaced	80	CGame::CreateLevel	CreateLevel__5CGameFPCc	app/program.cpp
 ported	240	CGame::CreateActor	CreateActor__5CGameFP6CLevelPCcPCcPCc	level_effects.cpp, level.cpp (names of codes)
 generated	120	CGame::NormalizePath	NormalizePath__5CGameFRQ25x_std6string	
 generated	124	CGame::SimplifyPath	SimplifyPath__5CGameFRQ25x_std6string	
 small	12	CGame::Version	Version__5CGameCFv	
 replaced	44	CGame::ScreenWidth	CGame::ScreenWidth	video/ (Aurora)
 replaced	44	CGame::ScreenHeight	CGame::ScreenHeight	video/ (Aurora)
-partly	196	CGame::TopmostLevel	TopmostLevel__5CGameCFUiii	main.cpp, menus.cpp; only menus lie on top of a level; an interior replaces the world instead of lying on it
-partly	184	CGame::FindLevelById	FindLevelById__5CGameFi	main.cpp, menus.cpp; only menus lie on top of a level; an interior replaces the world instead of lying on it
+partly	196	CGame::TopmostLevel	TopmostLevel__5CGameCFUiii	app/program.cpp, menus.cpp; only menus lie on top of a level; an interior replaces the world instead of lying on it
+partly	184	CGame::FindLevelById	FindLevelById__5CGameFi	app/program.cpp, menus.cpp; only menus lie on top of a level; an interior replaces the world instead of lying on it
 ported	40	CGame::CreatePath	CreatePath__5CGameCFv	files/paths.cpp, files/way_points.cpp
 ported	40	CGame::CreatePathNode	CreatePathNode__5CGameCFv	files/paths.cpp, files/way_points.cpp
 ported	40	CGame::CreateNavigationNode	CreateNavigationNode__5CGameCFv	files/paths.cpp, files/way_points.cpp
@@ -845,8 +845,8 @@ ported	260	CGame::TriggerLinks	TriggerLinks__5CGameFsP6CActorPCv	game/level_link
 ported	256	CGame::TriggerHistoryLinksInLevels	TriggerHistoryLinksInLevels__5CGameFUiiP6CLevel	level_links.cpp, files/saved_values.cpp
 ported	140	CGame::TriggerAllUniversalSoundLinks	TriggerAllUniversalSoundLinks__5CGameFv	level_links.cpp: EndSound
 small	8	CGame::ShouldActorUpdate	ShouldActorUpdate__5CGameFP6CLevelP6CActor	
-partly	216	CGame::PushPendingLevel	PushPendingLevel__5CGameFPCcii	main.cpp, menus.cpp; only menus lie on top of a level; an interior replaces the world instead of lying on it
-partly	36	CGame::ClearPendingLevels	ClearPendingLevels__5CGameFv	main.cpp, menus.cpp; only menus lie on top of a level; an interior replaces the world instead of lying on it
+partly	216	CGame::PushPendingLevel	PushPendingLevel__5CGameFPCcii	app/program.cpp, menus.cpp; only menus lie on top of a level; an interior replaces the world instead of lying on it
+partly	36	CGame::ClearPendingLevels	ClearPendingLevels__5CGameFv	app/program.cpp, menus.cpp; only menus lie on top of a level; an interior replaces the world instead of lying on it
 small	28	CGame::HasPendingLevels	CGame::HasPendingLevels	
 small	28	CGame::PrelistedLevelCount	PrelistedLevelCount__5CGameCFv	
 unneeded	44	CGame::PrelistedLevelName	PrelistedLevelName__5CGameCFi	list of levels for a debug menu
@@ -862,17 +862,17 @@ small	12	CGame::InitializeLoadingScreen	CGame::InitializeLoadingScreen
 small	4	CGame::UpdateLoadingScreen	CGame::UpdateLoadingScreen	
 small	4	CGame::RenderLoadingScreen	CGame::RenderLoadingScreen	
 small	12	CGame::DestroyLoadingScreen	DestroyLoadingScreen__5CGameFv	
-ported	84	CGame::SetLanguage	CGame::SetLanguage	main.cpp SetLanguage, files/game_text.cpp
+ported	84	CGame::SetLanguage	CGame::SetLanguage	app/settings_keeper.cpp, files/game_text.cpp
 small	8	CGame::StartupLevelFileName	StartupLevelFileName__5CGameCFv	
 small	4	CGame::UpdateNarrative	UpdateNarrative__5CGameFv	
 generated	176	CGame::PrepareLevelSelectionList	PrepareLevelSelectionList__5CGameFRQ25x_std80vector<Q25CGame15CPrelistedLevel,Q25x_std36allocator<Q25CGame15CPrelistedLevel>>	
 small	8	CGame::LevelDebugDisplayName	LevelDebugDisplayName__5CGameCFPCc	
 small	8	CGame::FingeredLevelFileName	FingeredLevelFileName__5CGameCFv	
-partly	36	CGame::SetFingeredLevelFileName	SetFingeredLevelFileName__5CGameFPCc	main.cpp, menus.cpp; only menus lie on top of a level; an interior replaces the world instead of lying on it
+partly	36	CGame::SetFingeredLevelFileName	SetFingeredLevelFileName__5CGameFPCc	app/program.cpp, menus.cpp; only menus lie on top of a level; an interior replaces the world instead of lying on it
 small	8	CGame::ReplacementFont	ReplacementFont__5CGameCFPCcPc	
 small	24	CGame::IsLevelPushScheduled	IsLevelPushScheduled__5CGameFv	
 ported	64	CGame::CreateDeity	CreateDeity__5CGameFPCcPCcPCc	game/level_fog.cpp, level_lights.cpp (settings of the object Deity)
-partly	220	CGame::CleanLevels	CleanLevels__5CGameFv	main.cpp, menus.cpp; only menus lie on top of a level; an interior replaces the world instead of lying on it
+partly	220	CGame::CleanLevels	CleanLevels__5CGameFv	app/program.cpp, menus.cpp; only menus lie on top of a level; an interior replaces the world instead of lying on it
 small	8	CGame::ParticleSystemMemory	ParticleSystemMemory__5CGameFv	
 ported	116	MakeDeity	MakeDeity__FPCcPCcPCc	game/level_fog.cpp, level_lights.cpp (settings of the object Deity)
 generated	4	__sinit_GameAllocator_cpp	__sinit_GameAllocator_cpp	
@@ -946,17 +946,17 @@ small	32	WorldActor_Get	WorldActor_Get__FPv
 replaced	192	WorldActor_Set	WorldActor_Set__FPvP6CActor	the display that goes from level to level; menu/hud.cpp lives outside of the level
 unneeded	524	CJinxedGame::Version	CJinxedGame::Version	text with the date of the build
 # JinxedGame.cpp
-replaced	436	CJinxedGame::CJinxedGame	__ct__11CJinxedGameFv	main.cpp
+replaced	436	CJinxedGame::CJinxedGame	__ct__11CJinxedGameFv	app/program.cpp
 generated	344	CJinxedGame::~CJinxedGame	__dt__11CJinxedGameFv	
-replaced	272	CJinxedGame::InitializeFileSystem	InitializeFileSystem__11CJinxedGameFv	main.cpp
-ported	1128	CJinxedGame::Begin	Begin__11CJinxedGameFP13CGameSettings	main.cpp, menu/saved_games.cpp
+replaced	272	CJinxedGame::InitializeFileSystem	InitializeFileSystem__11CJinxedGameFv	app/program.cpp
+ported	1128	CJinxedGame::Begin	Begin__11CJinxedGameFP13CGameSettings	app/program.cpp, menu/saved_games.cpp
 replaced	424	CJinxedGame::CheckForAndHandleControllersBeingUnplugged	CheckForAndHandleControllersBeingUnplugged__11CJinxedGameFv	input/controller_watch.hpp: opens the pause menu; no page that asks for the controller, because the keyboard works too
-ported	304	CJinxedGame::RestartLevel	RestartLevel__11CJinxedGameFPCcPCc	main.cpp (Vexx is out of the level again)
+ported	304	CJinxedGame::RestartLevel	RestartLevel__11CJinxedGameFPCcPCc	scene/vexx_part.cpp (Vexx is out of the level again)
 ported	240	CJinxedGame::AnyTextMessagesPending	AnyTextMessagesPending__11CJinxedGameFv	menu/messages.cpp
 partly	644	CJinxedGame::AssignMemoryUnitData	CJinxedGame::AssignMemoryUnitData	menu/saved_games.cpp writes own files; games of the original memory card cannot be read, no played time
 partly	416	CJinxedGame::HandleLoadDataComplete	HandleLoadDataComplete__11CJinxedGameFR15CMemoryUnitData	menu/saved_games.cpp writes own files; games of the original memory card cannot be read, no played time
 partly	624	CJinxedGame::HandleCheckAvailableSpaceComplete	HandleCheckAvailableSpaceComplete__11CJinxedGameFR15CMemoryUnitData	menu/saved_games.cpp writes own files; games of the original memory card cannot be read, no played time
-replaced	196	CJinxedGame::UpdateLoadingScreen	CJinxedGame::UpdateLoadingScreen	main.cpp loads in the background, or stands still for a moment; no picture while loading
+replaced	196	CJinxedGame::UpdateLoadingScreen	CJinxedGame::UpdateLoadingScreen	app/level_change.cpp loads in the background, or stands still for a moment; no picture while loading
 replaced	484	CJinxedGame::HandleChangeInConnectedControllers	HandleChangeInConnectedControllers__11CJinxedGameFUiUi	input/controller_watch.hpp: opens the pause menu; no page that asks for the controller, because the keyboard works too
 ported	236	CJinxedGame::PauseScreenActive	PauseScreenActive__11CJinxedGameFv	menu/menus.cpp IsOpen
 replaced	364	CJinxedGame::ReplacementFont	ReplacementFont__11CJinxedGameCFPCcPc	files/font.cpp uses the game's usual font
@@ -966,20 +966,20 @@ replaced	296	CJinxedGame::NextFrameResetAllGameLevelsExceptHub	NextFrameResetAll
 replaced	336	CJinxedGame::ResetAllGameLevelsExceptHub	ResetAllGameLevelsExceptHub__11CJinxedGameFv	the port always loads levels new
 generated	316	__sinit_JinxedGame_cpp	__sinit_JinxedGame_cpp	
 small	12	CJinxedGame::StartupLevelFileName	StartupLevelFileName__11CJinxedGameCFv	
-replaced	72	MakeGame	MakeGame	main.cpp
+replaced	72	MakeGame	MakeGame	app/program.cpp
 small	12	CJinxedGame::Name	Name__11CJinxedGameCFv	
 small	8	CJinxedGame::DefaultSoundUpdateDistance	DefaultSoundUpdateDistance__11CJinxedGameCFv	
-ported	152	CJinxedGame::Update	Update__11CJinxedGameFf	main.cpp; input/controller_watch.hpp pauses when the controller is pulled out
+ported	152	CJinxedGame::Update	Update__11CJinxedGameFf	app/program.cpp; input/controller_watch.hpp pauses when the controller is pulled out
 small	4	CJinxedGame::PostUpdate	PostUpdate__11CJinxedGameFv	
 small	16	CJinxedGame::DoAnyControllerInputSubstitutions	DoAnyControllerInputSubstitutions__11CJinxedGameFv	
 small	20	CJinxedGame::GetLightingParameters	GetLightingParameters__11CJinxedGameCFR19CLightingParameters	
-replaced	56	CJinxedGame::CreateLevel	CreateLevel__11CJinxedGameFPCc	main.cpp
+replaced	56	CJinxedGame::CreateLevel	CreateLevel__11CJinxedGameFPCc	app/program.cpp
 partly	248	CJinxedGame::CreateActor	CreateActor__11CJinxedGameFP6CLevelPCcPCcPCc	names of codes; without Synchronized (used by no level) and CinemaDarby (2 uses: hallofheroes, cinema_gate)
 ported	60	CJinxedGame::CreateLinkCause	CJinxedGame::CreateLinkCause	files/links.cpp
 ported	60	CJinxedGame::CreateLinkEvent	CJinxedGame::CreateLinkEvent	files/links.cpp
 ported	60	CJinxedGame::CreateLinkConditional	CJinxedGame::CreateLinkConditional	files/links.cpp
 replaced	56	CJinxedGame::CreateMaterial	CreateMaterial__11CJinxedGameFPCc	files/materials.cpp
-ported	144	CJinxedGame::Player	Player__11CJinxedGameCFv	main.cpp: Scene::vexx
+ported	144	CJinxedGame::Player	Player__11CJinxedGameCFv	scene/scene.hpp: Scene::vexx
 ported	68	CJinxedGame::CreatePath	CreatePath__11CJinxedGameCFv	files/paths.cpp, files/way_points.cpp
 ported	68	CJinxedGame::CreatePathNode	CreatePathNode__11CJinxedGameCFv	files/paths.cpp, files/way_points.cpp
 ported	68	CJinxedGame::CreateNavigationNode	CreateNavigationNode__11CJinxedGameCFv	files/paths.cpp, files/way_points.cpp
@@ -1010,34 +1010,34 @@ small	4	CJinxedGame::HandleCheckFileExistComplete	HandleCheckFileExistComplete__
 ported	104	CJinxedGame::SetSaveGamesHeartsChecked	SetSaveGamesHeartsChecked__11CJinxedGameFv	menu/saved_games.cpp CountHearts
 small	32	CJinxedGame::ShadowMaterial	ShadowMaterial__11CJinxedGameCFi	
 small	20	CJinxedGame::ShadowMesh	ShadowMesh__11CJinxedGameCFi	
-replaced	124	CJinxedGame::InitializeLoadingScreen	CJinxedGame::InitializeLoadingScreen	main.cpp loads in the background, or stands still for a moment; no picture while loading
-replaced	132	CJinxedGame::RenderLoadingScreen	CJinxedGame::RenderLoadingScreen	main.cpp loads in the background, or stands still for a moment; no picture while loading
-replaced	56	CJinxedGame::DestroyLoadingScreen	DestroyLoadingScreen__11CJinxedGameFv	main.cpp loads in the background, or stands still for a moment; no picture while loading
+replaced	124	CJinxedGame::InitializeLoadingScreen	CJinxedGame::InitializeLoadingScreen	app/level_change.cpp loads in the background, or stands still for a moment; no picture while loading
+replaced	132	CJinxedGame::RenderLoadingScreen	CJinxedGame::RenderLoadingScreen	app/level_change.cpp loads in the background, or stands still for a moment; no picture while loading
+replaced	56	CJinxedGame::DestroyLoadingScreen	DestroyLoadingScreen__11CJinxedGameFv	app/level_change.cpp loads in the background, or stands still for a moment; no picture while loading
 small	8	CJinxedGame::LevelDebugDisplayName	LevelDebugDisplayName__11CJinxedGameCFPCc	
 generated	4	CJinxedGame::PrepareLevelSelectionList	PrepareLevelSelectionList__11CJinxedGameFRQ25x_std80vector<Q25CGame15CPrelistedLevel,Q25x_std36allocator<Q25CGame15CPrelistedLevel>>	
 ported	96	CJinxedGame::SetLevelEntryTasks	SetLevelEntryTasks__11CJinxedGameFv	game/pickups.cpp: LeaveBehind, BringBack
 ported	64	CJinxedGame::CreateDeity	CreateDeity__11CJinxedGameFPCcPCcPCc	level_fog.cpp, level_lights.cpp
 small	20	CJinxedGame::HeartsInWorld	CJinxedGame::HeartsInWorld	
 small	24	CJinxedGame::AbsoluteHeartNumber	CJinxedGame::AbsoluteHeartNumber	
-replaced	140	CJinxedGame::ExecutePreUpdateTasks	ExecutePreUpdateTasks__11CJinxedGameFv	main.cpp
+replaced	140	CJinxedGame::ExecutePreUpdateTasks	ExecutePreUpdateTasks__11CJinxedGameFv	app/program.cpp
 small	8	CJinxedGame::ParticleSystemMemory	ParticleSystemMemory__11CJinxedGameFv	
 generated	44	_GLOBAL__I_JinxedGame_cpp	_GLOBAL__I_JinxedGame_cpp	
 generated	44	_GLOBAL__D_JinxedGame_cpp	_GLOBAL__D_JinxedGame_cpp	
 # JinxedLevel.cpp
 replaced	472	CJinxedLevel::EnableParticleSystem	EnableParticleSystem__12CJinxedLevelFv	limits of particles for the console; particles/ has its own
-partly	1632	CJinxedLevel::Setup	Setup__12CJinxedLevelFv	main.cpp, level_links.cpp; missing: tasks of the last visit (jlspawn), waiting worlds, links of the administrator
-ported	876	CJinxedLevel::Update	Update__12CJinxedLevelFf	level_links.cpp Update (Level. 512 and 1024), main.cpp
-partly	316	CJinxedLevel::PrepareForPlayerEntry	CJinxedLevel::PrepareForPlayerEntry	main.cpp; a world that waits in memory and Vexx's return into it are missing
-partly	564	CJinxedLevel::PrepareForLevelLoad	PrepareForLevelLoad__12CJinxedLevelFP6CActorPCc	main.cpp; a world that waits in memory and Vexx's return into it are missing
+partly	1632	CJinxedLevel::Setup	Setup__12CJinxedLevelFv	scene/level_loader.cpp, level_links.cpp; missing: tasks of the last visit (jlspawn), waiting worlds, links of the administrator
+ported	876	CJinxedLevel::Update	Update__12CJinxedLevelFf	level_links.cpp Update (Level. 512 and 1024), scene/reactions_part.cpp
+partly	316	CJinxedLevel::PrepareForPlayerEntry	CJinxedLevel::PrepareForPlayerEntry	app/level_change.cpp; a world that waits in memory and Vexx's return into it are missing
+partly	564	CJinxedLevel::PrepareForLevelLoad	PrepareForLevelLoad__12CJinxedLevelFP6CActorPCc	app/level_change.cpp; a world that waits in memory and Vexx's return into it are missing
 generated	40	__sinit_JinxedLevel_cpp	__sinit_JinxedLevel_cpp	
-replaced	124	CJinxedLevel::CJinxedLevel	__ct__12CJinxedLevelFPCc	main.cpp
+replaced	124	CJinxedLevel::CJinxedLevel	__ct__12CJinxedLevelFPCc	app/program.cpp
 generated	176	CJinxedLevel::~CJinxedLevel	__dt__12CJinxedLevelFv	
-partly	48	CJinxedLevel::Initialize	Initialize__12CJinxedLevelFv	main.cpp; a world that waits in memory and Vexx's return into it are missing
-partly	140	CJinxedLevel::Reset	Reset__12CJinxedLevelFv	main.cpp; a world that waits in memory and Vexx's return into it are missing
-partly	204	CJinxedLevel::Reload	Reload__12CJinxedLevelFv	main.cpp; a world that waits in memory and Vexx's return into it are missing
-replaced	168	CJinxedLevel::SetupMicrophone	SetupMicrophone__12CJinxedLevelFv	main.cpp: the ear is the camera or Vexx
-replaced	148	CJinxedLevel::Render	Render__12CJinxedLevelFv	main.cpp
-partly	232	CJinxedLevel::PrepareForPlayerEntry	PrepareForPlayerEntry__12CJinxedLevelFi	main.cpp; a world that waits in memory and Vexx's return into it are missing
+partly	48	CJinxedLevel::Initialize	Initialize__12CJinxedLevelFv	app/level_change.cpp; a world that waits in memory and Vexx's return into it are missing
+partly	140	CJinxedLevel::Reset	Reset__12CJinxedLevelFv	app/level_change.cpp; a world that waits in memory and Vexx's return into it are missing
+partly	204	CJinxedLevel::Reload	Reload__12CJinxedLevelFv	app/level_change.cpp; a world that waits in memory and Vexx's return into it are missing
+replaced	168	CJinxedLevel::SetupMicrophone	SetupMicrophone__12CJinxedLevelFv	scene/reactions_part.cpp: the ear is the camera or Vexx
+replaced	148	CJinxedLevel::Render	Render__12CJinxedLevelFv	app/program.cpp
+partly	232	CJinxedLevel::PrepareForPlayerEntry	PrepareForPlayerEntry__12CJinxedLevelFi	app/level_change.cpp; a world that waits in memory and Vexx's return into it are missing
 small	8	CJinxedLevel::NumberOfSpawnedGooBeasts	CJinxedLevel::NumberOfSpawnedGooBeasts	
 small	16	CJinxedLevel::IncreaseSpawnedGooBeastCount	CJinxedLevel::IncreaseSpawnedGooBeastCount	
 small	16	CJinxedLevel::DecreaseSpawnedGooBeastCount	CJinxedLevel::DecreaseSpawnedGooBeastCount	
@@ -1072,16 +1072,16 @@ partly	348	CLevel::ListUpdatingActors	ListUpdatingActors__6CLevelCFv	level_links
 partly	592	CLevel::UpdateLastActors	UpdateLastActors__6CLevelFPf	level_links.cpp updates all objects; those far from Vexx (au_d) do not stop, except generators and rope bridges
 generated	1004	CLevel::UpdateRegularActors	UpdateRegularActors__6CLevelFPfRC22CQuickVector<P6CActor>	
 partly	592	CLevel::UpdateFirstActors	UpdateFirstActors__6CLevelFPf	level_links.cpp updates all objects; those far from Vexx (au_d) do not stop, except generators and rope bridges
-replaced	776	CLevel::Render	CLevel::Render	video/, main.cpp
-replaced	324	CLevel::Render	Render__6CLevelFP7CCamera	video/camera.cpp, main.cpp
+replaced	776	CLevel::Render	CLevel::Render	video/, scene/draw_scene.cpp
+replaced	324	CLevel::Render	Render__6CLevelFP7CCamera	video/camera.cpp, app/program.cpp
 replaced	988	CLevel::RenderActorsAndProps	RenderActorsAndProps__6CLevelFP7CCamera	on purpose: the port draws everything at any distance, a PC has the time for it
 generated	344	CLevel::RenderFirstActors	RenderFirstActors__6CLevelFRPP6CActorR22CQuickVector<P6CActor>	
 generated	296	CLevel::RenderActors	RenderActors__6CLevelFR22CQuickVector<P6CActor>	
 generated	732	CLevel::RenderFirstActorsWithoutFog	RenderFirstActorsWithoutFog__6CLevelFRPP6CActorR22CQuickVector<P6CActor>	
 generated	312	CLevel::RenderLastActors	RenderLastActors__6CLevelFRPP6CActorR22CQuickVector<P6CActor>	
-replaced	676	CLevel::RenderAlphaTriangles	CLevel::RenderAlphaTriangles	video/, main.cpp
-replaced	400	CLevel::RenderOverlays	CLevel::RenderOverlays	video/, main.cpp
-replaced	464	CLevel::BeginRender	BeginRender__6CLevelFP7CCamera	video/camera.cpp, main.cpp
+replaced	676	CLevel::RenderAlphaTriangles	CLevel::RenderAlphaTriangles	video/, scene/draw_scene.cpp
+replaced	400	CLevel::RenderOverlays	CLevel::RenderOverlays	video/, scene/draw_scene.cpp
+replaced	464	CLevel::BeginRender	BeginRender__6CLevelFP7CCamera	video/camera.cpp, app/program.cpp
 partly	1120	CLevel::FindClosestSolidCollision	FindClosestSolidCollision__6CLevelCFR10CCollisionRC6CActorRC7vector3	solid_world.cpp; objects do not hit each other, except loose things (FindBump)
 generated	1080	CLevel::FindClosestSolidCollision	FindClosestSolidCollision__6CLevelCFR10CCollisionRC6CActorRC7vector3RC22CQuickVector<P6CActor>	
 generated	1560	CLevel::FindClosestSolidCollisionOnTurn	FindClosestSolidCollisionOnTurn__6CLevelCFR10CCollisionR7vector3PC6CActorRC10quaternionRC22CQuickVector<P6CActor>	
@@ -1125,14 +1125,14 @@ ported	144	CLevel::DeleteProps	DeleteProps__6CLevelFv	files/level.cpp, level_eff
 ported	88	CLevel::GetWorldLimits	CLevel::GetWorldLimits	files/level.cpp, level_effects.cpp Loader
 ported	104	CLevel::AddChild	AddChild__6CLevelFPCc	files/level.cpp, level_effects.cpp Loader
 small	24	CLevel::CameraCount	CameraCount__6CLevelCFv	
-replaced	56	CLevel::Camera	Camera__6CLevelCFi	video/camera.cpp, main.cpp
-replaced	96	CLevel::AddCamera	CLevel::AddCamera	video/camera.cpp, main.cpp
-replaced	104	CLevel::RemoveCamera	RemoveCamera__6CLevelPv	video/camera.cpp, main.cpp
-replaced	108	CLevel::SetCamera	SetCamera__6CLevelFP7CCamera	video/camera.cpp, main.cpp
+replaced	56	CLevel::Camera	Camera__6CLevelCFi	video/camera.cpp, app/program.cpp
+replaced	96	CLevel::AddCamera	CLevel::AddCamera	video/camera.cpp, app/program.cpp
+replaced	104	CLevel::RemoveCamera	RemoveCamera__6CLevelPv	video/camera.cpp, app/program.cpp
+replaced	108	CLevel::SetCamera	SetCamera__6CLevelFP7CCamera	video/camera.cpp, app/program.cpp
 small	24	CLevel::MicrophoneCount	MicrophoneCount__6CLevelCFv	
-replaced	56	CLevel::Microphone	Microphone__6CLevelCFi	main.cpp: the place of the ear is the camera or Vexx
-replaced	104	CLevel::RemoveMicrophone	RemoveMicrophone__6CLevelFP11CMicrophone	main.cpp: the place of the ear is the camera or Vexx
-replaced	108	CLevel::SetMicrophone	SetMicrophone__6CLevelFP11CMicrophone	main.cpp: the place of the ear is the camera or Vexx
+replaced	56	CLevel::Microphone	Microphone__6CLevelCFi	scene/reactions_part.cpp: the place of the ear is the camera or Vexx
+replaced	104	CLevel::RemoveMicrophone	RemoveMicrophone__6CLevelFP11CMicrophone	scene/reactions_part.cpp: the place of the ear is the camera or Vexx
+replaced	108	CLevel::SetMicrophone	SetMicrophone__6CLevelFP11CMicrophone	scene/reactions_part.cpp: the place of the ear is the camera or Vexx
 ported	96	CLevel::LoadActorTypes	LoadActorTypes__6CLevelFPCc	files/level.cpp, level_effects.cpp Loader
 ported	92	CLevel::RemoveChildren	RemoveChildren__6CLevelFP6CActor	files/level.cpp, level_effects.cpp Loader
 ported	112	CLevel::SpawnActor	SpawnActor__6CLevelFPCvPCcPCcRC7vector3P6CActor	level_links.cpp Appear (from spares that were loaded before)
@@ -1149,25 +1149,25 @@ ported	36	CLevel::UpdateFog	UpdateFog__6CLevelFf	video/fog.cpp, game/level_fog.c
 ported	36	CLevel::UpdatePerformanceGroups	UpdatePerformanceGroups__6CLevelFf	player/play.cpp, files/performance.cpp
 ported	116	CLevel::UpdateClock	UpdateClock__6CLevelFf	level_links.cpp; no link changes the speed of the clock (channel 28)
 ported	180	CLevel::CleanUp	CleanUp__6CLevelFv	files/level.cpp, level_effects.cpp Loader
-replaced	100	CLevel::RenderProps	RenderProps__6CLevelFP7CCamera	video/camera.cpp, main.cpp
+replaced	100	CLevel::RenderProps	RenderProps__6CLevelFP7CCamera	video/camera.cpp, app/program.cpp
 replaced	68	CLevel::DoNotRenderActor	DoNotRenderActor__6CLevelFR6CActor	on purpose: the port draws everything at any distance, a PC has the time for it
 generated	152	CLevel::RenderInPortalFirstActors	RenderInPortalFirstActors__6CLevelFRPP6CActorR22CQuickVector<P6CActor>	
 generated	104	CLevel::RenderInPortalActors	RenderInPortalActors__6CLevelFR22CQuickVector<P6CActor>	
 generated	120	CLevel::RenderInPortalLastActors	RenderInPortalLastActors__6CLevelFRPP6CActorR22CQuickVector<P6CActor>	
-replaced	40	CLevel::BeginDeferredRender	CLevel::BeginDeferredRender	video/, main.cpp
-replaced	108	CLevel::StartNewDeferredRenderPhase	StartNewDeferredRenderPhase__6CLevelFRi	video/, main.cpp
-replaced	68	CLevel::EndDeferredRender	EndDeferredRender__6CLevelFv	video/, main.cpp
+replaced	40	CLevel::BeginDeferredRender	CLevel::BeginDeferredRender	video/, scene/draw_scene.cpp
+replaced	108	CLevel::StartNewDeferredRenderPhase	StartNewDeferredRenderPhase__6CLevelFRi	video/, scene/draw_scene.cpp
+replaced	68	CLevel::EndDeferredRender	EndDeferredRender__6CLevelFv	video/, scene/draw_scene.cpp
 ported	68	CLevel::TurnOnFog	TurnOnFog__6CLevelFv	video/fog.cpp, game/level_fog.cpp
 ported	68	CLevel::TurnOffFog	TurnOffFog__6CLevelFv	video/fog.cpp, game/level_fog.cpp
 ported	112	CLevel::RenderFogPostEffect	RenderFogPostEffect__6CLevelFP7CCamera	video/fog.cpp, game/level_fog.cpp
 small	4	CLevel::RenderDebugInfo	RenderDebugInfo__6CLevelFP7CCamera	
 ported	96	CLevel::RenderPortals	RenderPortals__6CLevelFP7CCamera	video/rift.cpp, game/portals.cpp
-replaced	132	CLevel::RenderParticlesIfAppropriate	RenderParticlesIfAppropriate__6CLevelFP7CCamera	video/camera.cpp, main.cpp
-replaced	84	CLevel::SetupPostRenderSpecialEffects	CLevel::SetupPostRenderSpecialEffects	video/, main.cpp
-replaced	72	CLevel::FinishPostRenderSpecialEffects	CLevel::FinishPostRenderSpecialEffects	video/, main.cpp
-replaced	84	CLevel::FinishPostRenderSpecialEffectsAfterOverlays	CLevel::FinishPostRenderSpecialEffectsAfterOverlays	video/, main.cpp
-replaced	72	CLevel::GetCurrentCameraMatrix	CLevel::GetCurrentCameraMatrix	video/camera.cpp, main.cpp
-replaced	60	CLevel::EndRender	EndRender__6CLevelFP7CCamera	video/camera.cpp, main.cpp
+replaced	132	CLevel::RenderParticlesIfAppropriate	RenderParticlesIfAppropriate__6CLevelFP7CCamera	video/camera.cpp, app/program.cpp
+replaced	84	CLevel::SetupPostRenderSpecialEffects	CLevel::SetupPostRenderSpecialEffects	video/, scene/draw_scene.cpp
+replaced	72	CLevel::FinishPostRenderSpecialEffects	CLevel::FinishPostRenderSpecialEffects	video/, scene/draw_scene.cpp
+replaced	84	CLevel::FinishPostRenderSpecialEffectsAfterOverlays	CLevel::FinishPostRenderSpecialEffectsAfterOverlays	video/, scene/draw_scene.cpp
+replaced	72	CLevel::GetCurrentCameraMatrix	CLevel::GetCurrentCameraMatrix	video/camera.cpp, app/program.cpp
+replaced	60	CLevel::EndRender	EndRender__6CLevelFP7CCamera	video/camera.cpp, app/program.cpp
 small	8	CLevel::FindClosestSolidCollisionOnScale	FindClosestSolidCollisionOnScale__6CLevelCFR10CCollisionPC6CActorRC7vector3	
 ported	104	CLevel::FluidRegionContaining	FluidRegionContaining__6CLevelCFRC7vector3	player/find_water.cpp, collision/water.cpp
 ported	116	CLevel::PointIsInFluid	PointIsInFluid__6CLevelCFRC7vector3	player/find_water.cpp, collision/water.cpp

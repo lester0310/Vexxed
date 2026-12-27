@@ -169,7 +169,7 @@ ported	88	CSoundManager::ResumeAll	CSoundManager::ResumeAll	audio/level_sounds.c
 ported	448	CSounds::LoadSound	LoadSound__7CSoundsFRC10CSoundInfoRPQ27CSounds10CSoundListii	src/audio/level_sounds.cpp
 ported	356	CSounds::LoadSound	LoadSound__7CSoundsFRC10CSoundInfoii	src/audio/level_sounds.cpp
 ported	384	CSounds::PlayASound	PlayASound__7CSoundsFRPQ27CSounds10CSoundListP6CLevel	src/audio/level_sounds.cpp
-ported	208	CSounds::SetMaterialType	SetMaterialType__7CSoundsFPQ27CSounds10CSoundListUi	audio/level_sounds.cpp Handle; the ground of creatures comes from main.cpp
+ported	208	CSounds::SetMaterialType	SetMaterialType__7CSoundsFPQ27CSounds10CSoundListUi	audio/level_sounds.cpp Handle; the ground of creatures comes from scene/level_loader.cpp
 ported	832	CSounds::Update	Update__7CSoundsFP5CGameP6CLevel	src/audio/level_sounds.cpp: Update, TakeEnded
 ported	812	CSounds::Update	Update__7CSoundsFP6CLevel	src/audio/level_sounds.cpp: Update, TakeEnded
 ported	888	CSounds::Update	Update__7CSoundsFPC11CMicrophoneP6CActor	src/audio/level_sounds.cpp: Update, TakeEnded
@@ -186,9 +186,9 @@ generated	76	CSounds::~CSounds	__dt__7CSoundsFv
 ported	104	CSounds::RemoveAllSounds	RemoveAllSounds__7CSoundsFv	src/audio/level_sounds.cpp
 ported	140	CSounds::PlayASound	PlayASound__7CSoundsFRC10CSoundInfoP6CLevel	src/audio/level_sounds.cpp
 ported	140	CSounds::PlayASound	PlayASound__7CSoundsFiP6CLevel	src/audio/level_sounds.cpp
-ported	88	CSounds::SetMaterialType	SetMaterialType__7CSoundsFPUiUi	audio/level_sounds.cpp Handle; the ground of creatures comes from main.cpp
-ported	120	CSounds::SetMaterialType	SetMaterialType__7CSoundsFRC10CSoundInfoUi	audio/level_sounds.cpp Handle; the ground of creatures comes from main.cpp
-ported	120	CSounds::SetMaterialType	SetMaterialType__7CSoundsFiUi	audio/level_sounds.cpp Handle; the ground of creatures comes from main.cpp
+ported	88	CSounds::SetMaterialType	SetMaterialType__7CSoundsFPUiUi	audio/level_sounds.cpp Handle; the ground of creatures comes from scene/level_loader.cpp
+ported	120	CSounds::SetMaterialType	SetMaterialType__7CSoundsFRC10CSoundInfoUi	audio/level_sounds.cpp Handle; the ground of creatures comes from scene/level_loader.cpp
+ported	120	CSounds::SetMaterialType	SetMaterialType__7CSoundsFiUi	audio/level_sounds.cpp Handle; the ground of creatures comes from scene/level_loader.cpp
 partly	124	CSounds::GetCollisionMaterialTypeAndModifierSoundIndex	GetCollisionMaterialTypeAndModifierSoundIndex__7CSoundsFUiRiRi	GroundSound in src/audio/sound_player.cpp; without the second number, that of the upper 16 bits
 replaced	68	CSounds::FindLoadedSound	FindLoadedSound__7CSoundsCFi	the port searches its own list of sounds
 replaced	60	CSounds::FindSound	FindSound__7CSoundsFPUi	the port searches its own list of sounds
@@ -227,7 +227,7 @@ ported	152	CSounds::SetSoundDistance	SetSoundDistance__7CSoundsFRC10CSoundInfoii
 ported	128	CSounds::SetSoundDistance	SetSoundDistance__7CSoundsFiii	src/audio/level_sounds.cpp
 small	32	CSounds::SetSoundDistance	SetSoundDistance__7CSoundsFPQ27CSounds10CSoundListii	
 ported	152	CSounds::FreeStoppedSound	FreeStoppedSound__7CSoundsFPQ27CSounds10CSoundList	src/audio/level_sounds.cpp
-ported	72	CSounds::SetCategoryValue	SetCategoryValue__7CSoundsFQ27CSounds14eCategoryIndexRC13AAA_PARM_NAMEf	src/main.cpp SetVolumes, from the options
+ported	72	CSounds::SetCategoryValue	SetCategoryValue__7CSoundsFQ27CSounds14eCategoryIndexRC13AAA_PARM_NAMEf	src/app/menu_part.cpp SetVolumes, from the options
 ported	104	CSounds::GetListenerPosition	GetListenerPosition__7CSoundsFv	src/audio/level_sounds.cpp
 small	24	CSounds::IsSoundSuppressed	IsSoundSuppressed__7CSoundsFv	
 unneeded	12	CSounds::UnSuppressSound	CSounds::UnSuppressSound	no text of the game uses A 0x100 or 0x200; while a level waits, the port stops the mixer (Mixer::SetPaused)

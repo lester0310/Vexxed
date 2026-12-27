@@ -17,8 +17,8 @@ ported	228	CDialogBackground::DialogBackground	DialogBackground__17CDialogBackgr
 ported	380	CDialogBackground::Update	Update__17CDialogBackgroundFf	src/menu/stage.cpp
 ported	284	CDialogBackground::Render	Render__17CDialogBackgroundFv	src/menu/stage.cpp
 small	12	CDialogBackground::dynamic_cast_info	dynamic_cast_info__17CDialogBackgroundCFv	
-ported	128	CWings::Render	Render__6CWingsFv	src/main.cpp MoveWings
-ported	92	CWings::Make	Make__6CWingsFPCcPCcPCc	src/main.cpp MoveWings
+ported	128	CWings::Render	Render__6CWingsFv	src/scene/vexx_part.cpp MoveWings
+ported	92	CWings::Make	Make__6CWingsFPCcPCcPCc	src/scene/vexx_part.cpp MoveWings
 generated	108	CDialogBackground::~CDialogBackground	__dt__17CDialogBackgroundFv	
 ported	164	CDialogBackground::ExistingDialogBackground	ExistingDialogBackground__17CDialogBackgroundFR6CLevel	src/menu/stage.cpp
 small	24	CDialogBackground::SlideIn	SlideIn__17CDialogBackgroundFv	
@@ -318,7 +318,7 @@ replaced	128	CMascotSavedGame::SetSaveGamesHeartsCollected	SetSaveGamesHeartsCol
 replaced	88	CMascotSavedGame::GetSaveGamesHeartsCollected	CMascotSavedGame::GetSaveGamesHeartsCollected	the port counts the hearts of all saved games at once: SavedGames::CountHearts
 # PowerBar.cpp
 ported	476	CPowerBar::CPowerBar	__ct__9CPowerBarFPCcPCc	src/menu/hud_items.cpp
-ported	1128	CPowerBar::Update	Update__9CPowerBarFf	main.cpp UpdateHud, src/menu/hud_items.cpp
+ported	1128	CPowerBar::Update	Update__9CPowerBarFf	scene/stage_part.cpp UpdateHud, src/menu/hud_items.cpp
 ported	1360	CPowerBar::Render	Render__9CPowerBarFv	src/menu/hud.cpp
 ported	696	CPowerBar::RenderCounterValueAsText	RenderCounterValueAsText__9CPowerBarFPCcPC7CCamerafffff	src/menu/hud.cpp
 generated	40	__sinit_PowerBar_cpp	__sinit_PowerBar_cpp	

@@ -37,7 +37,7 @@ ported	268	Bosses::CMummyBall::AdvanceLockedOnMode	AdvanceLockedOnMode__Q26Bosse
 ported	940	Bosses::CMummyBall::EnterBounceMode	EnterBounceMode__Q26Bosses10CMummyBallFv	creatures/creature_mummy.cpp
 ported	356	Bosses::CMummyBall::AdvanceBounceMode	AdvanceBounceMode__Q26Bosses10CMummyBallFf	creatures/creature_mummy.cpp
 generated	40	__sinit_Mummy_cpp	__sinit_Mummy_cpp	
-ported	88	Bosses::CBaseMummy::Setup	Setup__Q26Bosses10CBaseMummyFv	main.cpp (PrepareMummy)
+ported	88	Bosses::CBaseMummy::Setup	Setup__Q26Bosses10CBaseMummyFv	scene/creature_behavior.cpp (PrepareMummy)
 ported	236	Bosses::CBaseMummy::Update	Update__Q26Bosses10CBaseMummyFf	creatures/creature_mummy.cpp
 small	4	Bosses::CBaseMummy::DetectAndTargetPlayer	DetectAndTargetPlayer__Q26Bosses10CBaseMummyFv	
 ported	184	Bosses::CBaseMummy::HandleHey	HandleHey__Q26Bosses10CBaseMummyFR6CActorP6CActorPCcf	creatures/creature_mummy.cpp
@@ -60,7 +60,7 @@ replaced	104	Bosses::CMummy::ParseProperty	ParseProperty__Q26Bosses6CMummyFR15CT
 small	12	Bosses::CMummy::ModeTable	ModeTable__Q26Bosses6CMummyCFv	
 small	12	Bosses::CMummy::ModeHierarchy	ModeHierarchy__Q26Bosses6CMummyCFv	
 replaced	144	Bosses::CMummy::Make	Make__Q26Bosses6CMummyFPCcPCcPCc	creatures/creature_settings.cpp (Read, ReadBall)
-ported	200	Bosses::CMummy::Setup	Setup__Q26Bosses6CMummyFv	main.cpp (PrepareMummy)
+ported	200	Bosses::CMummy::Setup	Setup__Q26Bosses6CMummyFv	scene/creature_behavior.cpp (PrepareMummy)
 ported	108	Bosses::CMummy::HandleDamage	HandleDamage__Q26Bosses6CMummyFR11CDamageInfoi	creatures/creature_mummy.cpp
 small	8	Bosses::CMummy::BounceAndDamagePlayerOnCollision	BounceAndDamagePlayerOnCollision__Q26Bosses6CMummyCFv	
 ported	140	Bosses::CMummy::HandleDeath	HandleDeath__Q26Bosses6CMummyFv	creatures/creature_mummy.cpp
@@ -92,7 +92,7 @@ generated	48	Bosses::CMummyBall::~CMummyBall	__dt__Q26Bosses10CMummyBallFv
 replaced	104	Bosses::CMummyBall::ParseProperty	ParseProperty__Q26Bosses10CMummyBallFR15CTextFileParser	creatures/creature_settings.cpp (Read, ReadBall)
 small	12	Bosses::CMummyBall::ModeTable	ModeTable__Q26Bosses10CMummyBallCFv	
 small	12	Bosses::CMummyBall::ModeHierarchy	ModeHierarchy__Q26Bosses10CMummyBallCFv	
-ported	144	Bosses::CMummyBall::Begin	Begin__Q26Bosses10CMummyBallFv	main.cpp (PrepareMummy)
+ported	144	Bosses::CMummyBall::Begin	Begin__Q26Bosses10CMummyBallFv	scene/creature_behavior.cpp (PrepareMummy)
 ported	48	Bosses::CMummyBall::HandleAttackFromPlayer	HandleAttackFromPlayer__Q26Bosses10CMummyBallFR13CPlayerObjectQ213CPlayerAttack16PlayerAttackTypeRf	creatures/creature_mummy.cpp
 ported	168	Bosses::CMummyBall::HandleCollisionWithPlayer	HandleCollisionWithPlayer__Q26Bosses10CMummyBallFR6CActorRC10CCollision	creatures/creature_mummy.cpp
 ported	16	Bosses::CMummyBall::TurnOnCollisionWithPlayer	TurnOnCollisionWithPlayer__Q26Bosses10CMummyBallFv	creatures/creature_mummy.cpp
@@ -108,7 +108,7 @@ generated	44	_GLOBAL__I_Mummy_cpp	_GLOBAL__I_Mummy_cpp
 ported	496	CRex::CRex	__ct__4CRexFPCcPCcPCc	src/creatures/creature_dog.cpp
 ported	872	CRex::Update	Update__4CRexFf	src/creatures/creature_dog.cpp
 ported	500	CRex::HandleHey	HandleHey__4CRexFR6CActorP6CActorPCcf	src/creatures/creature_dog.cpp
-ported	2536	CRex::HeadTrackCallBack	HeadTrackCallBack__4CRexFPC7matrix4PC7matrix4RC7vector3iPv	HeadAim in creature_diggers.cpp, and TurnHead in main.cpp
+ported	2536	CRex::HeadTrackCallBack	HeadTrackCallBack__4CRexFPC7matrix4PC7matrix4RC7vector3iPv	HeadAim in creature_diggers.cpp, and TurnHead in scene/creature_looks.cpp
 ported	320	CRex::TurnToGrowl	TurnToGrowl__4CRexFf	src/creatures/creature_dog.cpp
 ported	536	CRex::ApproachPlayer	ApproachPlayer__4CRexFf	src/creatures/creature_dog.cpp BarkAtPrey
 ported	328	CRex::JumpAtPlayer	JumpAtPlayer__4CRexFf	src/creatures/creature_dog.cpp
@@ -136,7 +136,7 @@ small	12	CRex::ModeHierarchy	ModeHierarchy__4CRexCFv
 generated	80	CRex::~CRex	__dt__4CRexFv	
 ported	152	CRex::Setup	Setup__4CRexFv	src/creatures/creature_dog.cpp
 ported	104	CRex::ParseProperty	ParseProperty__4CRexFR15CTextFileParser	src/creatures/creature_settings.cpp
-ported	72	CRex::HandleAllResourcesLoaded	HandleAllResourcesLoaded__4CRexFP9CGeometry	main.cpp: TurnHead
+ported	72	CRex::HandleAllResourcesLoaded	HandleAllResourcesLoaded__4CRexFP9CGeometry	scene/creature_looks.cpp: TurnHead
 ported	168	CRex::HandleCollisionWithPlayer	HandleCollisionWithPlayer__4CRexFR6CActorRC10CCollision	src/creatures/creature_dog.cpp
 ported	168	CRex::HandleDamage	HandleDamage__4CRexFR11CDamageInfoi	src/creatures/creature_dog.cpp
 small	4	CRex::HandleBeingHurt	HandleBeingHurt__4CRexFv	
@@ -157,7 +157,7 @@ ported	660	Bosses::CSumo::HandleAttackFromPlayer	HandleAttackFromPlayer__Q26Boss
 ported	648	Bosses::CSumo::HandleHey	HandleHey__Q26Bosses5CSumoFR6CActorP6CActorPCcf	creature_first_sumo.cpp and the other Sumo; the saved value 127 is never read by any link
 ported	380	Bosses::CSumo::DoBellyBounce	DoBellyBounce__Q26Bosses5CSumoFv	src/creatures/creature_sumo.cpp
 ported	464	Bosses::CSumo::IsCloseToEdgeAndFacingAwayFromCenter	IsCloseToEdgeAndFacingAwayFromCenter__Q26Bosses5CSumoCFf	src/creatures/creature_sumo.cpp
-ported	248	Bosses::CSumo::EndRound	EndRound__Q26Bosses5CSumoFii	main.cpp (LostRound, WonRound)
+ported	248	Bosses::CSumo::EndRound	EndRound__Q26Bosses5CSumoFii	scene/creature_behavior.cpp (LostRound, WonRound)
 ported	456	Bosses::CSumo::AdvanceApproachMode	AdvanceApproachMode__Q26Bosses5CSumoFf	src/creatures/creature_sumo.cpp
 ported	360	Bosses::CSumo::AdvancePatrolMode	AdvancePatrolMode__Q26Bosses5CSumoFf	src/creatures/creature_sumo.cpp
 ported	416	Bosses::CSumo::EnterAttackMode	EnterAttackMode__Q26Bosses5CSumoFv	src/creatures/creature_sumo.cpp
@@ -165,7 +165,7 @@ ported	252	Bosses::CSumo::AdvanceTauntMode	AdvanceTauntMode__Q26Bosses5CSumoFf	s
 ported	664	Bosses::CSumo::EnterStunnedMode	EnterStunnedMode__Q26Bosses5CSumoFv	src/creatures/creature_sumo.cpp
 ported	200	Bosses::CSumo1::Begin	Begin__Q26Bosses6CSumo1Fv	creatures/creature_first_sumo.cpp
 ported	204	Bosses::CSumo1::EnterModeAfterCollisionWithPlayer	EnterModeAfterCollisionWithPlayer__Q26Bosses6CSumo1FR6CActor	creatures/creature_first_sumo.cpp
-ported	1404	Bosses::CSumo1::HandleHey	HandleHey__Q26Bosses6CSumo1FR6CActorP6CActorPCcf	creatures/creature_first_sumo.cpp and main.cpp (SetSumoBody, HoldInHands)
+ported	1404	Bosses::CSumo1::HandleHey	HandleHey__Q26Bosses6CSumo1FR6CActorP6CActorPCcf	creatures/creature_first_sumo.cpp, scene/reactions_part.cpp (SetSumoBody) and scene/creature_things_part.cpp (HoldInHands)
 ported	112	Bosses::CSumo1::IsSummoning	IsSummoning__Q26Bosses6CSumo1CFv	creatures/creature_first_sumo.cpp
 ported	360	Bosses::CSumo1::ApplySummonPlayerForce	ApplySummonPlayerForce__Q26Bosses6CSumo1CFv	creatures/creature_first_sumo.cpp
 ported	368	Bosses::CSumo1::AdvanceSummonPlayerMode	AdvanceSummonPlayerMode__Q26Bosses6CSumo1Ff	creatures/creature_first_sumo.cpp
@@ -291,10 +291,10 @@ ported	112	Bosses::CSumo1::AdvanceTossMode	AdvanceTossMode__Q26Bosses6CSumo1Ff	c
 ported	52	Bosses::CSumo1::ExitTossMode	ExitTossMode__Q26Bosses6CSumo1Fv	creatures/creature_first_sumo.cpp
 ported	172	Bosses::CSumo1::EnterSummonPlayerMode	EnterSummonPlayerMode__Q26Bosses6CSumo1Fv	creatures/creature_first_sumo.cpp
 ported	188	Bosses::CSumo1::ExitSummonPlayerMode	ExitSummonPlayerMode__Q26Bosses6CSumo1Fv	creatures/creature_first_sumo.cpp
-ported	124	Bosses::CSumo1::EnterKnockoutMode	EnterKnockoutMode__Q26Bosses6CSumo1Fv	creatures/creature_first_sumo.cpp and main.cpp (SetSumoBody)
+ported	124	Bosses::CSumo1::EnterKnockoutMode	EnterKnockoutMode__Q26Bosses6CSumo1Fv	creatures/creature_first_sumo.cpp and scene/reactions_part.cpp (SetSumoBody)
 ported	172	Bosses::CSumo1::AdvanceKnockoutMode	AdvanceKnockoutMode__Q26Bosses6CSumo1Ff	creatures/creature_first_sumo.cpp
 ported	36	Bosses::CSumo1::ExitKnockoutMode	ExitKnockoutMode__Q26Bosses6CSumo1Fv	creatures/creature_first_sumo.cpp
-ported	124	Bosses::CSumo1::EnterKnockout2Mode	EnterKnockout2Mode__Q26Bosses6CSumo1Fv	creatures/creature_first_sumo.cpp and main.cpp (SetSumoBody)
+ported	124	Bosses::CSumo1::EnterKnockout2Mode	EnterKnockout2Mode__Q26Bosses6CSumo1Fv	creatures/creature_first_sumo.cpp and scene/reactions_part.cpp (SetSumoBody)
 ported	172	Bosses::CSumo1::AdvanceKnockout2Mode	AdvanceKnockout2Mode__Q26Bosses6CSumo1Ff	creatures/creature_first_sumo.cpp
 ported	36	Bosses::CSumo1::ExitKnockout2Mode	ExitKnockout2Mode__Q26Bosses6CSumo1Fv	creatures/creature_first_sumo.cpp
 small	32	Bosses::CSumo2::EnterEdgeGrab	EnterEdgeGrab__Q26Bosses6CSumo2FR6CActor	
@@ -355,12 +355,12 @@ ported	316	Bosses::CNormalYabu1::CNormalYabu1	__ct__Q26Bosses12CNormalYabu1FPCcP
 ported	336	Bosses::CNormalYabu1::Begin	Begin__Q26Bosses12CNormalYabu1Fv	src/creatures/creature_yabu.cpp
 ported	292	Bosses::CNormalYabu1::Update	Update__Q26Bosses12CNormalYabu1Ff	src/creatures/creature_yabu.cpp
 partly	496	Bosses::CNormalYabu1::HandleHey	HandleHey__Q26Bosses12CNormalYabu1FR6CActorP6CActorPCcf	skipping a scene does not place Vexx
-ported	420	Bosses::CNormalYabu1::TransformIntoMonsterYabu	TransformIntoMonsterYabu__Q26Bosses12CNormalYabu1Fv	src/main.cpp (ShowMonster)
+ported	420	Bosses::CNormalYabu1::TransformIntoMonsterYabu	TransformIntoMonsterYabu__Q26Bosses12CNormalYabu1Fv	src/scene/creature_behavior.cpp (ShowMonster)
 ported	220	Bosses::CNormalYabu1::AdvanceReappearMode	AdvanceReappearMode__Q26Bosses12CNormalYabu1Ff	src/creatures/creature_yabu.cpp
 ported	1512	Bosses::CMonsterYabu::CMonsterYabu	__ct__Q26Bosses12CMonsterYabuFPCcPCcPCc	src/creatures/creature_monster.cpp
 ported	412	Bosses::CMonsterYabu::Setup	Setup__Q26Bosses12CMonsterYabuFv	src/creatures/creature_monster.cpp
 ported	1056	Bosses::CMonsterYabu::Update	Update__Q26Bosses12CMonsterYabuFf	src/creatures/creature_monster.cpp
-ported	2512	Bosses::CMonsterYabu::HeadTrackCallBack	HeadTrackCallBack__Q26Bosses12CMonsterYabuFPC7matrix4PC7matrix4RC7vector3iPv	creatures/creature_diggers.cpp: HeadAim; main.cpp: TurnHead
+ported	2512	Bosses::CMonsterYabu::HeadTrackCallBack	HeadTrackCallBack__Q26Bosses12CMonsterYabuFPC7matrix4PC7matrix4RC7vector3iPv	creatures/creature_diggers.cpp: HeadAim; scene/creature_looks.cpp: TurnHead
 ported	932	Bosses::CMonsterYabu::HandleHey	HandleHey__Q26Bosses12CMonsterYabuFR6CActorP6CActorPCcf	src/creatures/creature_monster.cpp
 ported	196	Bosses::CMonsterYabu::HandleDamage	HandleDamage__Q26Bosses12CMonsterYabuFR11CDamageInfoi	src/creatures/creature_monster.cpp
 ported	1060	Bosses::CMonsterYabu::AttemptAttack	AttemptAttack__Q26Bosses12CMonsterYabuFv	src/creatures/creature_monster.cpp
@@ -506,7 +506,7 @@ small	32	Bosses::CNormalYabu1::ExitSummonWraiths2	ExitSummonWraiths2__Q26Bosses1
 generated	140	Bosses::CNormalYabu1::~CNormalYabu1	__dt__Q26Bosses12CNormalYabu1Fv	
 ported	96	Bosses::CNormalYabu1::Make	Make__Q26Bosses12CNormalYabu1FPCcPCcPCc	src/creatures/creature_yabu.cpp
 ported	192	Bosses::CNormalYabu1::ParseProperty	ParseProperty__Q26Bosses12CNormalYabu1FR15CTextFileParser	src/creatures/creature_settings.cpp
-ported	188	Bosses::CNormalYabu1::HandleSummonDefeat	HandleSummonDefeat__Q26Bosses12CNormalYabu1Fv	creature_yabu.cpp HandleSummonDefeat, and main.cpp lets Vexx run to the middle
+ported	188	Bosses::CNormalYabu1::HandleSummonDefeat	HandleSummonDefeat__Q26Bosses12CNormalYabu1Fv	creature_yabu.cpp HandleSummonDefeat, and scene/vexx_part.cpp lets Vexx run to the middle
 small	12	Bosses::CNormalYabu1::HandleEndOfSummonAttack	HandleEndOfSummonAttack__Q26Bosses12CNormalYabu1Fv	
 ported	84	Bosses::CNormalYabu1::CanInhibitPlayer	CanInhibitPlayer__Q26Bosses12CNormalYabu1CFv	src/creatures/creature_yabu.cpp
 small	4	Bosses::CNormalYabu1::EnterBattleIntroMode	EnterBattleIntroMode__Q26Bosses12CNormalYabu1Fv	

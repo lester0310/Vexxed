@@ -1,0 +1,404 @@
+#include "scene/reactions_part.hpp"
+
+#include "animation/pose.hpp"
+#include "collision/solid_model.hpp"
+#include "files/character.hpp"
+#include "files/model.hpp"
+#include "player/find_water.hpp"
+#include "player/vexx_body.hpp"
+#include "player/vexx_modes.hpp"
+#include "scene/assets.hpp"
+#include "scene/characters.hpp"
+#include "scene/creature_behavior.hpp"
+#include "scene/creature_looks.hpp"
+#include "scene/creature_things_part.hpp"
+#include "scene/draw_scene.hpp"
+#include "scene/game_values.hpp"
+#include "scene/reactions_part.hpp"
+#include "scene/small_game_part.hpp"
+#include "scene/stage_part.hpp"
+#include "scene/vexx_effects.hpp"
+#include "scene/vexx_part.hpp"
+#include "video/camera.hpp"
+#include "video/material.hpp"
+#include "video/picture.hpp"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <functional>
+#include <map>
+#include <memory>
+#include <optional>
+#include <random>
+#include <string>
+#include <string_view>
+#include <tuple>
+#include <utility>
+#include <vector>
+
+namespace vexxed {
+
+vexxed::LevelLinks::Output::Stuns CountStuns(const Scene& scene, std::size_t object) {
+  vexxed::LevelLinks::Output::Stuns stuns;
+  for (std::size_t i = 0; scene.creatures && i < scene.creatures->shows.size(); ++i) {
+    const vexxed::Creature& creature = scene.creatures->all.Get(i);
+    stuns.creatures += creature.IsStunned() ? 1 : 0;
+    if (scene.creatures->shows[i].object == object)
+      stuns.ofThis = creature.StunCount();
+  }
+  return stuns;
+}
+
+std::size_t FindObject(const vexxed::LinkedLevel& level, std::string_view name) {
+  const auto found = std::find_if(level.objects.begin(), level.objects.end(), [&](const auto& object) { return vexxed::SameName(object.name, name); });
+  return found == level.objects.end() ? vexxed::LinkedLevel::kNone : static_cast<std::size_t>(found - level.objects.begin());
+}
+
+// An invisible object that the first Sumo carries along stops Vexx, but not while he is knocked out: CSumo1::EnterKnockoutMode.
+void SetSumoBody(Scene& scene, bool isSolid) {
+  if (const std::size_t body = FindObject(*scene.links, "sumo_collision"); body != vexxed::LinkedLevel::kNone)
+    scene.reactions->SetSolid(body, isSolid);
+}
+
+void ChangeLook(Scene& scene, const std::string& model);
+
+// CLinkEventToChangeCamera: what the camera follows and from where, and to which side the stick moves Vexx. The rest is in CameraShots.
+void HandleCamera(Scene& scene, std::size_t object, const vexxed::LinkEvent& event) {
+  constexpr std::uint32_t kFollow = 0x20, kStop = 0x40, kSteerBy = 0x400, kSteerAsUsual = 0x800;
+  scene.shots->Handle(event);
+  if (!scene.vexx || !scene.vexxEffects)
+    return;
+  const vexxed::LinkParameters& values = event.parameters;
+  const std::uint32_t actions = values.Bits("do");
+  constexpr std::uint32_t kKeep = 1, kRelease = 2, kDistances = 4, kHeights = 8, kStand = 0x4000, kMove = 0x8000, kBehind = 0x10000, kNotBehind = 0x20000;
+  vexxed::FollowCamera& camera = scene.vexx->play.Camera();
+  const auto number = [&](const char* name, double usual) { return static_cast<float>(values.Number(name, usual)); };
+  if ((actions & kKeep) != 0)
+    camera.Keep(object, scene.reactions->Links().Get(object).position, values.Number("tgta", 1) != 0);
+  else if ((actions & kRelease) != 0)
+    camera.Release(object);
+  if (const vexxed::FollowCamera::Distances distances = {number("fr1", -1), number("fr2", -1), number("fr3", -1), number("fr4", -1)}; (actions & kDistances) != 0)
+    camera.SetDistances(distances);
+  if ((actions & kHeights) != 0)
+    camera.SetHeights(number("fvl", -1), number("fvu", -1));
+  if ((actions & (kStand | kMove)) != 0)
+    camera.Stand((actions & kStand) != 0);
+  if ((actions & kBehind) != 0)
+    camera.StayBehind(vexxed::FollowCamera::Place{{number("fv3x", 0), number("fv3y", 0), number("fv3z", 1)}, number("fv3mb", 0.1), number("fv3mt", 90), number("fv3myo", 0)});
+  else if ((actions & kNotBehind) != 0)
+    camera.StayBehind(std::nullopt);
+  if ((actions & (kFollow | kStop)) != 0) {
+    const bool followsOther = (actions & kFollow) != 0 && object != scene.vexxEffects->object;
+    scene.cameraFocus = followsOther ? std::optional(object) : std::nullopt;
+    if ((actions & kFollow) != 0)
+      scene.vexx->play.SetFocus(std::nullopt);
+    else
+      scene.vexx->play.StopFollowing();
+  }
+  if ((actions & kSteerBy) != 0)
+    scene.steeringObject = object;
+  else if ((actions & kSteerAsUsual) != 0)
+    scene.steeringObject.reset();
+}
+
+// Settings that a link gives him, as in CActor::PublicSettingType
+void SetVexx(Scene& scene, const vexxed::LinkParameters& parameters) {
+  constexpr std::uint32_t kProtected = 8192;
+  const bool on = (parameters.Bits("on") & kProtected) != 0;
+  if (scene.vexx && (on || (parameters.Bits("off") & kProtected) != 0))
+    scene.vexx->play.Protect(on);
+  constexpr std::uint32_t kNeverUpdates = 16384;
+  if (const bool stops = (parameters.Bits("on") & kNeverUpdates) != 0; scene.vexx && (stops || (parameters.Bits("off") & kNeverUpdates) != 0))
+    scene.vexx->play.Freeze(stops);
+}
+
+// The event "MorphExpr". Levels use it only for Vexx.
+void ShowExpression(Scene& scene, const vexxed::LinkParameters& values) {
+  const auto found = scene.expressionsOfLinks.find(vexxed::CleanFileName(values.Text("n")));
+  if (!scene.vexx || !scene.vexx->face || found == scene.expressionsOfLinks.end())
+    return;
+  const auto number = [&](const char* name) { return static_cast<float>(std::max(values.Number(name), 0.0)); };
+  vexxed::FaceClip::Cue cue = found->second;
+  cue.strength = number("m");
+  cue.fadeIn *= number("a"), cue.hold *= number("s"), cue.fadeOut *= number("r");
+  scene.vexx->face->Start(cue, 0);
+}
+
+// The event "jfeat": the camera for fights, and small movements while he stands
+void ChangeFeatures(Scene& scene, std::uint32_t actions) {
+  constexpr std::uint32_t kFight = 1, kNoFight = 2, kTwitch = 4, kNoTwitch = 8;
+  if ((actions & (kFight | kNoFight)) != 0)
+    scene.hasFightCamera = (actions & kFight) != 0;
+  if (scene.vexx && (actions & (kTwitch | kNoTwitch)) != 0)
+    scene.vexx->play.LetTwitch((actions & kTwitch) != 0);
+}
+
+// ManageBattleCam in PlayerObject.cpp: near enemies, the camera is a little farther away. Also tells it where the things are that links let it show.
+void PrepareCamera(Scene& scene) {
+  if (!scene.vexx || !scene.reactions)
+    return;
+  constexpr float kNear = 11.5f, kMargin = 1.5f; // in each direction
+  constexpr std::uint32_t kEnemy = 32;
+  vexxed::Play& play = scene.vexx->play;
+  const auto& links = scene.reactions->Links();
+  const vexxed::Vector place = play.Get().position;
+  bool isFight = false;
+  if (scene.hasFightCamera && scene.creatures && play.Get().health > 0) {
+    const auto& [all, shows] = std::tie(scene.creatures->all, scene.creatures->shows);
+    for (std::size_t i = 0; i < shows.size() && !isFight; ++i) {
+      const auto& object = scene.links->objects[shows[i].object];
+      const vexxed::Vector way = vexxed::vector_math::operator-(all.Get(i).position, place);
+      isFight = (object.kinds.value_or(object.type ? object.type->kinds : 0) & kEnemy) != 0 && links.Get(shows[i].object).IsActive() && !all.Get(i).IsGone() &&
+                std::fabs(way[0]) < kNear && std::fabs(way[1]) < kNear && std::fabs(way[2]) < kNear;
+    }
+  }
+  play.Camera().SetMargin(isFight ? kMargin : 0);
+  play.Camera().MoveKept([&](std::size_t object) { return links.Get(object).position; });
+}
+
+// The event names a file with "$\\" in front of the folder "data".
+std::string PerformanceName(const vexxed::LinkParameters& parameters) {
+  std::string name = vexxed::CleanFileName(parameters.Text("name"));
+  if (const std::size_t root = name.find("data\\"); root != std::string::npos)
+    name.erase(0, root);
+  return name;
+}
+
+// The recordings that links can start. When they do, the files of the game are closed again.
+void LoadPerformances(vexxed::GameFiles& files, Scene& scene) {
+  for (const auto& object : scene.links->objects)
+    for (const auto& link : object.links.All())
+      for (const auto& event : link.events) {
+        if (event.kind != vexxed::EventKind::PlayPerformance || event.parameters.Integer("a") != 0)
+          continue;
+        const std::string name = PerformanceName(event.parameters);
+        std::string error;
+        const auto file = files.Read(name, error);
+        if (auto performance = file ? vexxed::Performance::Parse(*file, error) : std::nullopt)
+          scene.performances[name] = std::move(*performance);
+        else
+          std::fprintf(stderr, "WARNING: %s is missing: %s\n", name.c_str(), error.c_str());
+      }
+}
+
+// PlayPerformanceGroup and StopPerformanceGroup. The game uses one performance, and in it only Vexx moves: his first way out of the Hall of Heroes.
+void Perform(Scene& scene, const vexxed::LinkParameters& parameters) {
+  if (!scene.vexx)
+    return;
+  const auto found = scene.performances.find(PerformanceName(parameters));
+  const bool starts = parameters.Integer("a") == 0 && found != scene.performances.end();
+  scene.vexx->play.Perform(starts ? std::optional(found->second) : std::nullopt);
+}
+
+// Lets the objects of the level react: `objects` and `characters` are their numbers for each model and character. Without
+// this, the level can still be shown.
+void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vector<std::vector<std::size_t>>& objects,
+                   const std::vector<std::vector<std::size_t>>& characters, const std::vector<PlacedSolid>& solids,
+                   const vexxed::LevelLinks::SavedValues& saved, Scene& scene) {
+  scene.effects = std::make_unique<vexxed::ParticleEffects>();
+  LoadPerformances(files, scene);
+  const auto setMode = [&scene](std::size_t character, const vexxed::LinkedLevel::Mode& mode) {
+    const auto animation = scene.otherAnimations.find(mode.animation);
+    auto& movement = scene.movements[character];
+    if (animation == scene.otherAnimations.end() || animation->second.bones != scene.levelCharacters[character].character.bones.size())
+      return;
+    movement.animation = animation->second;
+    movement.speed = mode.speed;
+    movement.repeats = mode.repeats;
+    movement.carried = mode.carried;
+    movement.expressions.reset(); // TODO: those of the new animation
+    movement.file = mode.animation;
+    movement.started = scene.seconds;
+    movement.before = 0;
+  };
+  scene.reactions = std::make_unique<vexxed::LevelReactions>(vexxed::LevelReactions::Scene{
+      *scene.links, scene.level, scene.levelCharacters, scene.solids, *scene.effects, scene.flashes,
+      [&scene](std::size_t character) -> const std::vector<vexxed::Matrix>& { return scene.movements[character].bones; }, setMode,
+      [&scene](const std::string& level, const std::string& entrance) { scene.door = Scene::Door{level, entrance}; }, saved,
+      [&scene](std::size_t object, const vexxed::LinkEvent& event, const vexxed::Matrix& place) { StrikeVexx(scene, object, event, place); },
+      [&scene](std::size_t object, const vexxed::LinkEvent& event) { SpawnThing(scene, object, event, false); },
+      [&scene](std::size_t object, const vexxed::LinkEvent& event) { SpawnThing(scene, object, event, true); },
+      [&scene](std::size_t object, const std::shared_ptr<const vexxed::LinkedLevel::Type>& type) {
+        if (scene.creatures)
+          scene.creatures->becoming.emplace_back(object, type);
+      },
+      [&scene](std::size_t object, const std::string& message) {
+        if (!scene.vexx)
+          return;
+        if (message == "MakePlayerRunAI") // to the region that begins the scene; this is its name
+          if (const std::size_t goal = FindObject(*scene.links, "Your Mom"); goal != vexxed::LinkedLevel::kNone)
+            scene.vexxRuns = Scene::Run{scene.links->objects[goal].position};
+        scene.smallGame.HearMessage(object, message);
+        if (!scene.creatures)
+          return;
+        const vexxed::Prey prey = VexxAsPrey(scene.vexx->play.Get());
+        for (std::size_t i = 0; i < scene.creatures->shows.size(); ++i)
+          if (scene.creatures->shows[i].object == object)
+            scene.creatures->all.Hear(i, message, &prey);
+      },
+      scene.menus ? scene.menus : scene.menusOnTop,
+      [&scene](const vexxed::LevelLinks::Output::VexxOrder& order) {
+        using namespace vexxed::vector_math;
+        constexpr float kRadians = 3.14159265f / 180;
+        if (!scene.vexx)
+          return;
+        vexxed::Play& play = scene.vexx->play;
+        if (order.position || order.degrees)
+          play.Put(order.position.value_or(play.Get().position), order.degrees ? *order.degrees * kRadians : play.Get().yaw);
+        const vexxed::Vector back = play.Get().Forward() * -1, up{0, 1, 0}, right = Cross(up, back);
+        vexxed::Vector speed = play.Get().velocity;
+        const vexxed::Vector axes[] = {right, up, back};
+        for (std::size_t i = 0; i < 3; ++i)
+          if (order.speed[i])
+            speed = speed + axes[i] * (*order.speed[i] - Dot(speed, axes[i]));
+        for (std::size_t i = 0; i < 3; ++i)
+          speed[i] = order.worldSpeed[i].value_or(speed[i]);
+        play.SetSpeed(order.isHeld ? vexxed::Vector{} : speed);
+        if (order.isHeld)
+          play.Stay();
+        if (order.isSeated)
+          play.StaySeated();
+        if (order.passes)
+          play.PassThrough();
+        if (order.knock)
+          play.Knock(scene.vexx->settings, play.Get().position - *order.knock, order.knock);
+        else if (order.push != vexxed::Vector{})
+          play.Throw(order.push);
+        if (order.flight) {
+          const float gravity = vexxed::vexx_body::kGravity * scene.vexx->settings.gravity;
+          play.Throw(vexxed::SpeedToReach(order.flight->to - play.Get().position, order.flight->seconds, gravity) - play.Get().velocity);
+        }
+        if (order.carry != vexxed::Vector{})
+          play.Push(order.carry);
+        if (order.lockTime > 0)
+          play.LockAirControl(order.lockTime);
+        if (order.health && *order.health <= 0)
+          play.Kill(scene.vexx->settings);
+        else if (order.health)
+          play.SetHealth(std::min(*order.health, vexxed::Vexx::kMostHealth));
+      },
+      [&scene](std::size_t object, float amount, vexxed::HarmKind kind) {
+        return scene.vexx && scene.vexx->play.Harm(scene.vexx->settings, scene.reactions->Links().Get(object).position, amount, kind, [] { return AnyNumber(0, 1); });
+      },
+      [&scene](std::size_t object, float amount) {
+        if (!scene.creatures)
+          return;
+        const auto& shows = scene.creatures->shows;
+        const auto show = std::find_if(shows.begin(), shows.end(), [&](const auto& one) { return one.object == object; });
+        if (show != shows.end())
+          scene.creatures->all.Burn(static_cast<std::size_t>(show - shows.begin()), amount);
+      },
+      [&scene](std::size_t object, const vexxed::Vector& speed) {
+        if (!scene.creatures)
+          return;
+        const auto& shows = scene.creatures->shows;
+        const auto show = std::find_if(shows.begin(), shows.end(), [&](const auto& one) { return one.object == object; });
+        if (show != shows.end())
+          scene.creatures->all.Push(static_cast<std::size_t>(show - shows.begin()), speed);
+      },
+      [&scene](float health) {
+        if (scene.vexx)
+          scene.vexx->play.SetHealth(std::min(scene.vexx->play.Get().health + health, vexxed::Vexx::kMostHealth));
+      },
+      [&scene](const std::string& mode) {
+        if (!scene.vexx)
+          return;
+        vexxed::Play& play = scene.vexx->play;
+        play.ChangePower(mode);
+        play.Pose(mode);
+        play.Sit(mode);
+        if (vexxed::SameName(mode, "activate_shaman"))
+          play.Celebrate();
+        else if (vexxed::SameName(mode, "pulse_jump")) // through a door above him
+          play.JumpHigh(scene.vexx->settings);
+        else if (vexxed::SameName(mode, "jump"))
+          play.Jump(scene.vexx->settings);
+        else if (mode.size() > 8 && vexxed::SameName(mode.substr(0, 8), "sundial_"))
+          play.Balance(vexxed::SameName(mode, "sundial_turn_right") ? 1 : vexxed::SameName(mode, "sundial_turn_left") ? -1 : 0);
+        else if (vexxed::SameName(mode, "fake_run") || vexxed::SameName(mode, "idle"))
+          play.FakeRun(vexxed::SameName(mode, "fake_run"));
+      },
+      [&scene](std::size_t object, const vexxed::LinkEvent& event) {
+        if (event.kind == vexxed::EventKind::TimeWarp)
+          scene.time.Start(event.parameters);
+        else if (vexxed::PictureEffects::Handles(event.kind))
+          scene.pictureEffects.Handle(event);
+        else if (event.kind == vexxed::EventKind::Countdown)
+          scene.countdowns.Handle(object, event.parameters);
+        else if (event.kind == vexxed::EventKind::DisplayMessage)
+          scene.texts.Show(event.parameters);
+        else if (event.kind == vexxed::EventKind::MorphExpression)
+          ShowExpression(scene, event.parameters);
+        else if (event.kind == vexxed::EventKind::VexxConstraint) {
+          if (scene.vexx)
+            scene.vexx->play.Allow(event.parameters.Bits("a"), event.parameters.Bits("d"));
+        } else if (event.kind == vexxed::EventKind::VexxAirControlLock) {
+          if (scene.vexx)
+            scene.vexx->play.LockAirControl(static_cast<float>(event.parameters.Number("time")));
+        } else if (event.kind == vexxed::EventKind::VexxTimer) {
+          if (scene.vexx && event.parameters.Integer("k") == 1) // nothing in the game uses its second clock
+            scene.vexx->play.ChangeAir(event.parameters.Integer("a"), static_cast<float>(event.parameters.Number("t")));
+        } else if (event.kind == vexxed::EventKind::VexxFeatures)
+          ChangeFeatures(scene, event.parameters.Bits("a"));
+        else if (event.kind == vexxed::EventKind::Mesh)
+          ChangeLook(scene, event.parameters.Text("fi"));
+        else if (event.kind == vexxed::EventKind::Set)
+          SetVexx(scene, event.parameters);
+        else if (event.kind == vexxed::EventKind::PlayPerformance)
+          Perform(scene, event.parameters);
+        else if (event.kind == vexxed::EventKind::ScreenShake)
+          scene.shakes.Start(event.parameters, scene.reactions->Links().Get(object).position, AnyNumber);
+        else if (event.kind == vexxed::EventKind::Rumble)
+          scene.rumble.Start(event.parameters, scene.reactions->Links().Get(object).position, scene.vexx->play.Get().position);
+        else if (event.kind == vexxed::EventKind::RumbleActivate)
+          scene.rumble.Handle(event.parameters);
+        else if (event.kind == vexxed::EventKind::Camera && scene.shots)
+          HandleCamera(scene, object, event);
+        else if (scene.stage)
+          scene.stage->Handle(object, event);
+      },
+      [&scene](std::size_t object) { return CountStuns(scene, object); },
+      [&scene](std::size_t owner, const std::string& file, const vexxed::Vector& place) {
+        if (scene.creatures)
+          scene.births.push_back({owner, file, place});
+      }});
+  if (scene.firstValues)
+    scene.reactions->Links().SetFirstValues(scene.firstValues);
+  scene.reactions->Links().SetPassingValues(scene.passingValues);
+  scene.reactions->Links().SetLanguage(scene.language);
+  for (std::size_t i = 0; i < objects.size(); ++i)
+    scene.reactions->AddModels(i, objects[i]);
+  for (std::size_t i = 0; i < characters.size(); ++i)
+    scene.reactions->AddCharacters(i, characters[i]);
+  for (const PlacedSolid& solid : solids)
+    scene.reactions->AddSolid(solid.object, solid.number, solid.isGhost);
+  scene.reactions->LoadEffects(EffectFiles(files, cache));
+}
+
+void UpdateReactions(Scene& scene, float passed, const Mtx& view) {
+  const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Movement);
+  std::optional<vexxed::LevelReactions::Vexx> vexx;
+  if (scene.vexx && scene.vexxEffects)
+    vexx.emplace(vexxed::LevelReactions::Vexx{scene.vexx->play.Get(), scene.vexx->play.Place(), scene.vexxEffects->object,
+                                               &scene.levelCharacters[scene.vexx->number].character, &scene.vexxEffects->bones, vexxed::Invert(ToMatrix(view)).value_or(vexxed::kNoChange)});
+  scene.reactions->Update(passed, vexx ? &*vexx : nullptr, scene.sky.DayFraction());
+  if (const auto day = scene.reactions->Links().TakeDay()) // Vexx turns a sundial
+    scene.sky.SetDayFraction(*day);
+  if (scene.reactions->Carried() && vexx) {
+    scene.vexx->play.Carry(*scene.reactions->Carried());
+    for (auto& place : scene.levelCharacters[scene.vexx->number].places) // MoveVexx was before
+      place = scene.vexx->play.Place();
+  }
+  if (scene.vexx && scene.reactions->Shoves().empty())
+    scene.vexx->play.EndShove();
+  for (const auto& [object, way] : scene.reactions->Shoves())
+    if (scene.vexx->play.Shove(scene.solids, way) && scene.links->objects[object].crushes) // HandleBeingCrushed
+      scene.vexx->play.Harm(scene.vexx->settings, scene.vexx->play.Get().position, 1, vexxed::HarmKind::Crushed, [] { return AnyNumber(0, 1); });
+  // Where the camera is, or Vexx: GetListenerPosition in sounds_tail.cpp
+  scene.reactions->UpdateSounds({vexx ? vexx->body.position : CameraPosition(view), {view[0][0], view[0][1], view[0][2]}});
+}
+
+} // namespace vexxed

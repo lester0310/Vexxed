@@ -1,8 +1,8 @@
 # Attachment.cpp
 ported	128	CAttachment::Render	Render__11CAttachmentFv	src/game/level_machines.cpp FollowOther
 ported	92	CAttachment::Make	Make__11CAttachmentFPCcPCcPCc	src/game/level_machines.cpp
-ported	408	CCreatureRespawner::Update	Update__18CCreatureRespawnerFf	src/main.cpp BringBackCreatures
-ported	144	CCreatureRespawner::CCreatureRespawner	__ct__18CCreatureRespawnerFP6CActorf	src/creatures/creature_settings.cpp, src/main.cpp
+ported	408	CCreatureRespawner::Update	Update__18CCreatureRespawnerFf	src/scene/creature_looks.cpp BringBackCreatures
+ported	144	CCreatureRespawner::CCreatureRespawner	__ct__18CCreatureRespawnerFP6CActorf	src/creatures/creature_settings.cpp, src/scene/creature_looks.cpp
 generated	116	CCreatureRespawner::~CCreatureRespawner	__dt__18CCreatureRespawnerFv	
 # Effect.cpp
 ported	1784	CEffect::Spawn	Spawn__7CEffectFP15CParticleSystemfiRC7matrix4P9CParticleUiPC18CSpawnParticleVars	src/particles/particle_world.cpp

@@ -7,7 +7,7 @@ ported	1092	CCountdownDisplay::RenderText	RenderText__17CCountdownDisplayFPCc	sr
 ported	276	CCountdownDisplay::RenderSprite	RenderSprite__17CCountdownDisplayFv	src/menu/hud.cpp
 ported	376	CCountdownDisplay::SetTimer	SetTimer__17CCountdownDisplayFf	src/menu/countdowns.cpp
 generated	252	CCountdownDisplay::~CCountdownDisplay	__dt__17CCountdownDisplayFv	
-ported	80	CCountdownDisplay::Setup	Setup__17CCountdownDisplayFv	main.cpp hasSilentClock
+ported	80	CCountdownDisplay::Setup	Setup__17CCountdownDisplayFv	scene/level_loader.cpp hasSilentClock
 ported	244	CCountdownDisplay::Update	Update__17CCountdownDisplayFf	src/menu/countdowns.cpp
 ported	212	CCountdownDisplay::Render	CCountdownDisplay::Render	hud.cpp, countdowns.cpp
 ported	176	CCountdownDisplay::HandleCountdownExpiration	HandleCountdownExpiration__17CCountdownDisplayFv	src/menu/countdowns.cpp
@@ -35,7 +35,7 @@ small	4	MiniGame::CFallAwayGameAI::Exit	Exit__Q38MiniGame15CFallAwayGameAI17CSta
 small	20	MiniGame::CFallAwayGameAI::Reset	Reset__Q38MiniGame15CFallAwayGameAI17CStateChaseTargetFv	
 generated	44	_GLOBAL__I_FallAwayGameAI_cpp	_GLOBAL__I_FallAwayGameAI_cpp	
 # FallAwayGameReferee.cpp
-ported	648	MiniGame::CFallAwayGameReferee::Update	Update__Q28MiniGame20CFallAwayGameRefereeFf	tile_game.cpp, main.cpp UpdateRules
+ported	648	MiniGame::CFallAwayGameReferee::Update	Update__Q28MiniGame20CFallAwayGameRefereeFf	tile_game.cpp, scene/small_game_part.cpp UpdateRules
 ported	284	MiniGame::CFallAwayGameReferee::RespawnPlayer	RespawnPlayer__Q28MiniGame20CFallAwayGameRefereeFP13CPlayerObject	src/game/tile_game.cpp
 ported	460	MiniGame::CFallAwayGameReferee::CFallAwayGameReferee	__ct__Q38MiniGame20CFallAwayGameReferee14CFallAwayArenaFP6CLevel	src/game/tile_game.cpp
 ported	480	MiniGame::CFallAwayGameReferee::Update	Update__Q38MiniGame20CFallAwayGameReferee14CFallAwayArenaFf	tile_game.cpp FindBelow: by distance instead of a hit test
@@ -78,21 +78,21 @@ generated	44	_GLOBAL__I_JinxedMiniGameAI_cpp	_GLOBAL__I_JinxedMiniGameAI_cpp
 # Referee.cpp
 ported	244	MiniGame::CMiniGameReferee::CMiniGameReferee	__ct__Q28MiniGame16CMiniGameRefereeFUi	src/game/mini_game.cpp
 ported	1424	MiniGame::CMiniGameReferee::Setup	Setup__Q28MiniGame16CMiniGameRefereeFv	src/game/ring_game.cpp, src/game/tile_game.cpp Find
-ported	396	MiniGame::CMiniGameReferee::Begin	Begin__Q28MiniGame16CMiniGameRefereeFv	src/game/mini_game.cpp, src/main.cpp LoadSmallGame
+ported	396	MiniGame::CMiniGameReferee::Begin	Begin__Q28MiniGame16CMiniGameRefereeFv	src/game/mini_game.cpp, src/scene/small_game_part.cpp LoadSmallGame
 partly	536	MiniGame::CMiniGameReferee::Update	Update__Q28MiniGame16CMiniGameRefereeFf	mini_game.cpp: the original clears the time that Vexx is stunned (m_hitStunLeft) every frame; not found here
-ported	228	MiniGame::CMiniGameReferee::Render	Render__Q28MiniGame16CMiniGameRefereeFv	src/main.cpp PlacePoints
+ported	228	MiniGame::CMiniGameReferee::Render	Render__Q28MiniGame16CMiniGameRefereeFv	src/scene/draw_scene.cpp PlacePoints
 ported	316	MiniGame::CMiniGameReferee::AssignRanks	AssignRanks__Q28MiniGame16CMiniGameRefereeFv	src/game/mini_game.cpp
 ported	1144	MiniGame::CMiniGameReferee::NotifyOfPlayerDamage	NotifyOfPlayerDamage__Q28MiniGame16CMiniGameRefereeFP13CPlayerObjectfiP6CActor	src/game/mini_game.cpp Feels, Answer; src/game/ring_game.cpp StrikeVexx
 ported	356	MiniGame::CMiniGameReferee::KnockPlayerBack	KnockPlayerBack__Q28MiniGame16CMiniGameRefereeCFP13CPlayerObjectPC6CActori	ring_game.cpp Throw: at most 30 m/s, and the third slash also along z
-ported	524	MiniGame::CRingsGameReferee::RenderTextOverActor	RenderTextOverActor__Q28MiniGame17CRingsGameRefereeFP6CActorPCc	src/main.cpp PlacePoints
+ported	524	MiniGame::CRingsGameReferee::RenderTextOverActor	RenderTextOverActor__Q28MiniGame17CRingsGameRefereeFP6CActorPCc	src/scene/draw_scene.cpp PlacePoints
 ported	256	MiniGame::CMiniGameReferee::Update	Update__Q38MiniGame16CMiniGameReferee15CStatePlayRoundFfP13CStateMachine	src/game/mini_game.cpp
-ported	704	MiniGame::CMiniGameReferee::Setup	Setup__Q38MiniGame16CMiniGameReferee14CStateEndRoundFP13CStateMachine	mini_game.cpp, main.cpp UpdateSmallGame
-ported	340	MiniGame::CMiniGameReferee::Update	Update__Q38MiniGame16CMiniGameReferee14CStateEndRoundFfP13CStateMachine	src/game/mini_game.cpp, src/main.cpp
+ported	704	MiniGame::CMiniGameReferee::Setup	Setup__Q38MiniGame16CMiniGameReferee14CStateEndRoundFP13CStateMachine	mini_game.cpp, scene/small_game_part.cpp UpdateSmallGame
+ported	340	MiniGame::CMiniGameReferee::Update	Update__Q38MiniGame16CMiniGameReferee14CStateEndRoundFfP13CStateMachine	src/game/mini_game.cpp, src/scene/small_game_part.cpp
 generated	40	__sinit_Referee_cpp	__sinit_Referee_cpp	
 generated	48	MiniGame::CMiniGameReferee::~CMiniGameReferee	__dt__Q38MiniGame16CMiniGameReferee13CStateEndGameFv	
 generated	156	MiniGame::CMiniGameReferee::~CMiniGameReferee	__dt__Q28MiniGame16CMiniGameRefereeFv	
 ported	104	MiniGame::CMiniGameReferee::ParseProperty	ParseProperty__Q28MiniGame16CMiniGameRefereeFR15CTextFileParser	src/game/mini_game.cpp
-ported	196	MiniGame::CMiniGameReferee::HandleBeingRemovedFromLevel	HandleBeingRemovedFromLevel__Q28MiniGame16CMiniGameRefereeFv	src/main.cpp LoadSmallGame
+ported	196	MiniGame::CMiniGameReferee::HandleBeingRemovedFromLevel	HandleBeingRemovedFromLevel__Q28MiniGame16CMiniGameRefereeFv	src/scene/small_game_part.cpp LoadSmallGame
 small	32	MiniGame::CMiniGameReferee::End	End__Q28MiniGame16CMiniGameRefereeFv	
 ported	36	MiniGame::CMiniGameReferee::HasActorFallenOutOfArena	HasActorFallenOutOfArena__Q28MiniGame16CMiniGameRefereeCFP6CActor	src/game/ring_game.cpp, src/game/tile_game.cpp
 ported	128	MiniGame::CMiniGameReferee::HandleHey	HandleHey__Q28MiniGame16CMiniGameRefereeFR6CActorP6CActorPCcf	src/game/mini_game.cpp
@@ -111,7 +111,7 @@ ported	148	MiniGame::CMiniGameReferee::IsPlayerStunned	IsPlayerStunned__Q28MiniG
 ported	36	MiniGame::CMiniGameReferee::IsPlayerKnockedBack	IsPlayerKnockedBack__Q28MiniGame16CMiniGameRefereeCFP6CActor	src/game/ring_game.cpp
 ported	108	MiniGame::CMiniGameReferee::DetermineAttackResult	DetermineAttackResult__Q28MiniGame16CMiniGameRefereeCFP13CPlayerObjectP13CPlayerObject	src/game/ring_game.cpp
 ported	60	MiniGame::CMiniGameReferee::AttackModeToAttackStrLevel	AttackModeToAttackStrLevel__Q28MiniGame16CMiniGameRefereeCFPC13CPlayerObject	src/game/ring_game.cpp
-ported	96	MiniGame::CMiniGameReferee::ResetHistoryToStartOfGame	ResetHistoryToStartOfGame__Q28MiniGame16CMiniGameRefereeCFv	src/main.cpp LoadSmallGame
+ported	96	MiniGame::CMiniGameReferee::ResetHistoryToStartOfGame	ResetHistoryToStartOfGame__Q28MiniGame16CMiniGameRefereeCFv	src/scene/small_game_part.cpp LoadSmallGame
 generated	48	MiniGame::CMiniGameReferee::~CMiniGameReferee	__dt__Q38MiniGame16CMiniGameReferee15CStatePlayRoundFv	
 small	4	MiniGame::CMiniGameReferee::Setup	Setup__Q38MiniGame16CMiniGameReferee15CStatePlayRoundFP13CStateMachine	
 small	4	MiniGame::CMiniGameReferee::Exit	Exit__Q38MiniGame16CMiniGameReferee15CStatePlayRoundFP13CStateMachine	

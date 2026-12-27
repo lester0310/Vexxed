@@ -1,0 +1,45 @@
+#pragma once
+
+#include "app/options.hpp"
+#include "audio/mixer.hpp"
+#include "files/game_disc.hpp"
+#include "files/game_files.hpp"
+#include "game/level_links.hpp"
+#include "menu/menus.hpp"
+#include "movies/movie_player.hpp"
+#include "scene/scene.hpp"
+
+#include <dolphin/mtx.h>
+
+#include <cstdint>
+#include <memory>
+#include <string>
+
+namespace vexxed {
+
+// The menus of the game, with their own files and sounds: they outlive the levels.
+struct MenuPart {
+  GameFiles files;
+  TextureCache cache;
+  std::unique_ptr<Scene::Sounds> sounds; // null: silent
+  std::unique_ptr<Menus> menus;
+  std::unique_ptr<MoviePlayer> movie; // null: none plays
+  std::uint32_t held = 0; // buttons in the last frame
+
+  explicit MenuPart(GameFiles opened) : files(std::move(opened)) {}
+
+  static std::unique_ptr<MenuPart> Open(const Options& options, std::string& error);
+  void PlayMovie(const std::string& name, float volume); // an empty name stops it
+  void Update(float seconds, std::uint32_t buttons);
+
+private:
+  std::shared_ptr<GameDisc> disc;
+};
+
+// What the player has chosen in the options. The event "Snd" of that menu does the same in the original.
+void SetVolumes(const LevelLinks::SavedValues& saved, Mixer& mixer);
+bool AllowsRumble(const LevelLinks::SavedValues& saved);
+// The camera behind the main menu: it stands where one attractor is, and looks at another one.
+void SetUpMenuCamera(const Scene& scene, Mtx view);
+
+} // namespace vexxed

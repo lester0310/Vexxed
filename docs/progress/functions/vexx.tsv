@@ -41,11 +41,11 @@ replaced	72	CMascotInventory::CMascotInventory	__ct__16CMascotInventoryFv	src/fi
 generated	48	CMascotInventory::~CMascotInventory	__dt__16CMascotInventoryFv	
 replaced	56	CMascotInventory::ClearInventory	ClearInventory__16CMascotInventoryFv	src/files/saved_values.cpp
 # player_action_value.cpp
-replaced	112	CJoystickHandler<13CPlayerObject,Q213CPlayerObject13ePlayerAction,i>::Measure	Measure__68CJoystickHandler<13CPlayerObject,Q213CPlayerObject13ePlayerAction,i>CFQ213CPlayerObject13ePlayerAction	src/main.cpp (VexxControls)
+replaced	112	CJoystickHandler<13CPlayerObject,Q213CPlayerObject13ePlayerAction,i>::Measure	Measure__68CJoystickHandler<13CPlayerObject,Q213CPlayerObject13ePlayerAction,i>CFQ213CPlayerObject13ePlayerAction	src/scene/vexx_part.cpp (VexxControls)
 # PlayerAttack.cpp
-partly	4372	CPlayerAttack::ApplyPlayerAttack	ApplyPlayerAttack__13CPlayerAttackCFRC7vector3R13CPlayerObjecti	src/main.cpp (Strike, HitWalls); every solid thing without health stops the claws, the original asks for the kinds 1, 2 and 0x100
-ported	924	CPlayerAttack::ApplyPlayerAttack	ApplyPlayerAttack__13CPlayerAttackCFR6CActorRC7vector3iR13CPlayerObject	src/main.cpp TellAboutHit, src/video/level_reactions.cpp Feel, src/creatures/creature.cpp Take
-partly	620	CPlayerAttack::ApplyCreatureAttack	ApplyCreatureAttack__13CPlayerAttackCFRC7vector3P6CActorR13CPlayerObject	src/main.cpp (Hurt); parts of the body are simplified to one ball
+partly	4372	CPlayerAttack::ApplyPlayerAttack	ApplyPlayerAttack__13CPlayerAttackCFRC7vector3R13CPlayerObjecti	src/scene/vexx_effects.cpp (Strike, HitWalls); every solid thing without health stops the claws, the original asks for the kinds 1, 2 and 0x100
+ported	924	CPlayerAttack::ApplyPlayerAttack	ApplyPlayerAttack__13CPlayerAttackCFR6CActorRC7vector3iR13CPlayerObject	src/scene/creature_behavior.cpp TellAboutHit, src/video/level_reactions.cpp Feel, src/creatures/creature.cpp Take
+partly	620	CPlayerAttack::ApplyCreatureAttack	ApplyCreatureAttack__13CPlayerAttackCFRC7vector3P6CActorR13CPlayerObject	src/scene/creature_things_part.cpp (Hurt); parts of the body are simplified to one ball
 ported	1836	CPlayerAttack::BounceVictimBack	BounceVictimBack__13CPlayerAttackCFR6CActorP6CActorRC7vector3	src/creatures/creature.cpp (Take), src/game/kicked_balls.cpp
 ported	340	CPlayerAttack::BouncePlayerBack	BouncePlayerBack__13CPlayerAttackCFR13CPlayerObjectRC7vector3	src/player/vexx_hurts.cpp BounceBack
 unneeded	332	CRecentPlayerAttacks::BuildBoundingBox	BuildBoundingBox__20CRecentPlayerAttacksCFRQ212Intersection4CBox	only made the search faster; src/game/lasting_blows.hpp strikes with each blow
@@ -54,16 +54,16 @@ ported	164	CVexxFireBallMode::CVexxFireBallMode	__ct__17CVexxFireBallModeFv	src/
 ported	352	CVexxFireBallMode::Update	Update__17CVexxFireBallModeFf	src/player/claw_fire.cpp
 ported	1496	CVexxFireBallMode::LaunchFireBall	LaunchFireBall__17CVexxFireBallModeFv	src/player/claw_fire.cpp
 generated	76	__sinit_PlayerAttack_cpp	__sinit_PlayerAttack_cpp	
-ported	84	CPlayerAttack::CPlayerAttack	__ct__13CPlayerAttackFv	src/main.cpp Strike
-ported	188	CPlayerAttack::ParseProperty	ParseProperty__13CPlayerAttackFR15CTextFileParser	src/main.cpp Strike; pbb and pbbd are the same in all blows that have them, and so fixed numbers
-replaced	80	CRecentPlayerAttacks::CRecentPlayerAttacks	__ct__20CRecentPlayerAttacksFv	number of the blow in src/main.cpp and src/creatures/creature.cpp
+ported	84	CPlayerAttack::CPlayerAttack	__ct__13CPlayerAttackFv	src/scene/vexx_effects.cpp Strike
+ported	188	CPlayerAttack::ParseProperty	ParseProperty__13CPlayerAttackFR15CTextFileParser	src/scene/vexx_effects.cpp Strike; pbb and pbbd are the same in all blows that have them, and so fixed numbers
+replaced	80	CRecentPlayerAttacks::CRecentPlayerAttacks	__ct__20CRecentPlayerAttacksFv	number of the blow in src/scene/vexx_effects.cpp and src/creatures/creature.cpp
 generated	84	CRecentPlayerAttacks::~CRecentPlayerAttacks	__dt__20CRecentPlayerAttacksFv	
-replaced	52	CRecentPlayerAttacks::Clear	Clear__20CRecentPlayerAttacks	number of the blow in src/main.cpp and src/creatures/creature.cpp
-replaced	84	CRecentPlayerAttacks::HasRecentVictim	HasRecentVictim__20CRecentPlayerAttacksP6CActor	number of the blow in src/main.cpp and src/creatures/creature.cpp
-replaced	44	CRecentPlayerAttacks::AddRecentVictim	AddRecentVictim__20CRecentPlayerAttacksP6CActor	number of the blow in src/main.cpp and src/creatures/creature.cpp
-replaced	188	CRecentPlayerAttacks::Add	Add__20CRecentPlayerAttacksFP13CPlayerObjectPC13CPlayerAttackiRC7vector3RC7vector3	number of the blow in src/main.cpp and src/creatures/creature.cpp
+replaced	52	CRecentPlayerAttacks::Clear	Clear__20CRecentPlayerAttacks	number of the blow in src/scene/vexx_effects.cpp and src/creatures/creature.cpp
+replaced	84	CRecentPlayerAttacks::HasRecentVictim	HasRecentVictim__20CRecentPlayerAttacksP6CActor	number of the blow in src/scene/vexx_effects.cpp and src/creatures/creature.cpp
+replaced	44	CRecentPlayerAttacks::AddRecentVictim	AddRecentVictim__20CRecentPlayerAttacksP6CActor	number of the blow in src/scene/vexx_effects.cpp and src/creatures/creature.cpp
+replaced	188	CRecentPlayerAttacks::Add	Add__20CRecentPlayerAttacksFP13CPlayerObjectPC13CPlayerAttackiRC7vector3RC7vector3	number of the blow in src/scene/vexx_effects.cpp and src/creatures/creature.cpp
 replaced	272	CRecentPlayerAttacks::FindAttack	FindAttack__20CRecentPlayerAttacksCFR10CCollisionRC6CActorRC7vector3RC6CActor	src/game/lasting_blows.hpp: each blow that lasts strikes again in every frame, and so hits who runs into it
-replaced	60	CRecentPlayerAttacks::Find	Find__20CRecentPlayerAttacksCFi	number of the blow in src/main.cpp and src/creatures/creature.cpp
+replaced	60	CRecentPlayerAttacks::Find	Find__20CRecentPlayerAttacksCFi	number of the blow in src/scene/vexx_effects.cpp and src/creatures/creature.cpp
 ported	108	CRecentPlayerAttacks::FindLastObstacleCheck	FindLastObstacleCheck__20CRecentPlayerAttacksCFv	src/game/lasting_blows.hpp LastWallCheck
 generated	40	CVexxFireBallMode::~CVexxFireBallMode	__dt__17CVexxFireBallModeFv	
 ported	116	CVexxFireBallMode::Activate	Activate__17CVexxFireBallModeFi	src/player/claw_fire.cpp
@@ -123,7 +123,7 @@ ported	120	CPlayerObject::SetCollisionPartsForMode	SetCollisionPartsForMode__13C
 ported	1160	CPlayerObject::Render	Render__13CPlayerObjectFv	the seat is Vexx::Sit and LevelLinks::FollowOther; the flashing is in src/game/hit_flash.hpp
 ported	248	CPlayerObject::HandleExitFromRegion	HandleExitFromRegion__13CPlayerObjectFR7CRegion	src/player/play.cpp, src/game/portals.cpp
 ported	668	CPlayerObject::ManageCamera	ManageCamera__13CPlayerObjectFf	src/video/follow_camera.cpp
-ported	228	CPlayerObject::ManageBattleCam	ManageBattleCam__13CPlayerObjectFv	src/main.cpp (PrepareCamera, ChangeFeatures)
+ported	228	CPlayerObject::ManageBattleCam	ManageBattleCam__13CPlayerObjectFv	src/scene/reactions_part.cpp (PrepareCamera, ChangeFeatures)
 ported	524	CPlayerObject::UpdateBattleCamTargets	UpdateBattleCamTargets__13CPlayerObjectFv	src/player/vexx.cpp (IsAtEdge)
 ported	2760	CPlayerObject::Update	Update__13CPlayerObjectFf	src/player/vexx.cpp (Step)
 ported	304	CPlayerObject::UpdateDrowningTimersAndApplyAnyDamage	UpdateDrowningTimersAndApplyAnyDamage__13CPlayerObjectFf	src/player/vexx_swimming.cpp
@@ -153,7 +153,7 @@ ported	612	CPlayerObject::TurnBodyInFirstPersonMode	TurnBodyInFirstPersonMode__1
 ported	696	CPlayerObject::FirstPersonAdvance	FirstPersonAdvance__13CPlayerObjectFR6CActorf	src/player/look_around.cpp
 partly	288	CPlayerObject::FirstPersonWaterSetup	FirstPersonWaterSetup__13CPlayerObjectFR6CActor	src/player/look_around.cpp; on the water he looks around as on land, not compared with the original and not tried in a level; not under water
 partly	804	CPlayerObject::FirstPersonWaterAdvance	FirstPersonWaterAdvance__13CPlayerObjectFR6CActorf	src/player/look_around.cpp; on the water he looks around as on land, not compared with the original and not tried in a level; not under water
-ported	320	CPlayerObject::FlySetup	FlySetup__13CPlayerObjectFR6CActor	vexx.cpp SetFlying; main.cpp puts out the fire on his claws
+ported	320	CPlayerObject::FlySetup	FlySetup__13CPlayerObjectFR6CActor	vexx.cpp SetFlying; scene/vexx_part.cpp puts out the fire on his claws
 ported	1028	CPlayerObject::FlyAdvance	FlyAdvance__13CPlayerObjectFR6CActorf	vexx.cpp Fly
 ported	1032	CPlayerObject::JumpAdvance	JumpAdvance__13CPlayerObjectFR6CActorf	src/player/vexx.cpp
 ported	296	CPlayerObject::FallAdvance	FallAdvance__13CPlayerObjectFR6CActorf	src/player/vexx.cpp
@@ -191,14 +191,14 @@ ported	936	CPlayerObject::LiftActorAdvance	LiftActorAdvance__13CPlayerObjectFR6C
 ported	312	CPlayerObject::IdleCarryingActorAdvance	IdleCarryingActorAdvance__13CPlayerObjectFR6CActorf	src/player/vexx_carrying.cpp
 ported	352	CPlayerObject::WalkCarryingActorAdvance	WalkCarryingActorAdvance__13CPlayerObjectFR6CActorf	src/player/vexx_carrying.cpp
 ported	252	CPlayerObject::ThrowActorAdvance	ThrowActorAdvance__13CPlayerObjectFR6CActorf	src/player/vexx_carrying.cpp
-ported	1104	CPlayerObject::DeathAdvance	DeathAdvance__13CPlayerObjectFR6CActorf	src/player/vexx_hurts.cpp Suffer; main.cpp UpdateLife; game/hub.cpp LevelAfterDeath
+ported	1104	CPlayerObject::DeathAdvance	DeathAdvance__13CPlayerObjectFR6CActorf	src/player/vexx_hurts.cpp Suffer; scene/vexx_part.cpp UpdateLife; game/hub.cpp LevelAfterDeath
 ported	264	CPlayerObject::SetupFireBounce	SetupFireBounce__13CPlayerObjectFv	src/player/vexx_hurts.cpp
 ported	588	CPlayerObject::OnFireAdvance	OnFireAdvance__13CPlayerObjectFR6CActorf	src/player/vexx_hurts.cpp Suffer; the number of bounces is always 1
 ported	280	CPlayerObject::ShockedAdvance	ShockedAdvance__13CPlayerObjectFR6CActorf	src/player/vexx_hurts.cpp
 ported	240	CPlayerObject::InhibitorShakeSetup	InhibitorShakeSetup__13CPlayerObjectFR6CActor	src/player/vexx_hurts.cpp
 ported	320	CPlayerObject::SumoGrabAdvance	SumoGrabAdvance__13CPlayerObjectFR6CActorf	player/play.cpp (Struggle, HoldInHands)
 ported	404	CPlayerObject::DangleAdvance	DangleAdvance__13CPlayerObjectFR6CActorf	play.cpp BreaksFree: he shakes himself free with the stick; the creature that holds him then lets go
-replaced	292	CPlayerObject::LosePowerupAdvance	LosePowerupAdvance__13CPlayerObjectFR6CActorf	player/vexx_powers.cpp (LosePower), main.cpp (LosePowers): these modes only show him standing, and he cannot move; in the port he can move at once
+replaced	292	CPlayerObject::LosePowerupAdvance	LosePowerupAdvance__13CPlayerObjectFR6CActorf	player/vexx_powers.cpp (LosePower), scene/vexx_effects.cpp (LosePowers): these modes only show him standing, and he cannot move; in the port he can move at once
 ported	584	CPlayerObject::SkidToStopAdvance	SkidToStopAdvance__13CPlayerObjectFR6CActorf	src/player/vexx.cpp Step
 ported	576	CPlayerObject::WallSneakMode	WallSneakMode__13CPlayerObjectCFRC10CCollision	src/player/vexx_sneaking.cpp WantedSneak
 ported	548	CPlayerObject::WallSneakIdleAdvance	WallSneakIdleAdvance__13CPlayerObjectFR6CActorf	src/player/vexx_sneaking.cpp Sneak
@@ -227,7 +227,7 @@ ported	320	CPlayerObject::CanGoToFirstPersonMode	CanGoToFirstPersonMode__13CPlay
 ported	1328	CPlayerObject::UpdateFPCameraPosition	UpdateFPCameraPosition__13CPlayerObjectFv	src/player/look_around.cpp
 partly	296	CPlayerObject::BeginFirstPerson	BeginFirstPerson__13CPlayerObjectFv	src/player/look_around.cpp; on the water he looks around as on land, not compared with the original and not tried in a level; not under water
 ported	180	CPlayerObject::FirstPersonOn	FirstPersonOn__13CPlayerObjectFv	src/player/play.cpp ToggleLook, src/player/vexx.cpp StartLooking
-ported	288	CPlayerObject::UpdateBattleCamDistance	UpdateBattleCamDistance__13CPlayerObjectFv	src/main.cpp (PrepareCamera, ChangeFeatures)
+ported	288	CPlayerObject::UpdateBattleCamDistance	UpdateBattleCamDistance__13CPlayerObjectFv	src/scene/reactions_part.cpp (PrepareCamera, ChangeFeatures)
 partly	348	CPlayerObject::HandleDeath	HandleDeath__13CPlayerObjectFv	src/player/vexx_hurts.cpp Harm; frozen in the water looks like drowning
 ported	192	CPlayerObject::IsPoleClimbing	IsPoleClimbing__13CPlayerObjectCFv	src/player/vexx_poles.cpp
 ported	192	CPlayerObject::IsUnderwater	IsUnderwater__13CPlayerObjectCFv	src/player/vexx_swimming.cpp
@@ -278,7 +278,7 @@ ported	392	CPlayerObject::SetCarriedActorPositionRotation	SetCarriedActorPositio
 ported	468	CPlayerObject::ThrowCarriedActor	ThrowCarriedActor__13CPlayerObjectFv	src/game/carried_things.cpp
 ported	372	CPlayerObject::DropCarriedActor	DropCarriedActor__13CPlayerObjectFv	src/game/carried_things.cpp
 ported	224	CPlayerObject::ActivateNearbyInteractiveActor	ActivateNearbyInteractiveActor__13CPlayerObjectFv	src/game/level_menus.cpp (Use), Vexx::CanUse
-ported	1108	CPlayerObject::ActivateAutoTargetSystem	ActivateAutoTargetSystem__13CPlayerObjectFv	src/main.cpp (Strike)
+ported	1108	CPlayerObject::ActivateAutoTargetSystem	ActivateAutoTargetSystem__13CPlayerObjectFv	src/scene/vexx_effects.cpp (Strike)
 ported	1016	CPlayerObject::ManageInhibitedState	ManageInhibitedState__13CPlayerObjectFf	src/player/vexx_hurts.cpp
 ported	460	CPlayerObject::GetLiftActorPositionForTime	GetLiftActorPositionForTime__13CPlayerObjectFf	src/game/carried_things.cpp
 ported	1088	CPlayerObject::CanPullupFromLedge	CanPullupFromLedge__13CPlayerObjectFv	src/player/vexx_climbing.cpp
@@ -292,7 +292,7 @@ ported	540	CPlayerObject::AttemptToHandleUppercut	AttemptToHandleUppercut__13CPl
 ported	564	CPlayerObject::AttemptToHandlePulseJump	AttemptToHandlePulseJump__13CPlayerObjectFv	src/player/vexx.cpp CrouchedJump, vexx_poles.cpp LeapFromPole
 ported	264	CPlayerObject::CanIgniteGauntlets	CanIgniteGauntlets__13CPlayerObjectCFv	src/player/vexx_attacks.cpp
 ported	232	CPlayerObject::AttemptToHandleMightyGauntlets	AttemptToHandleMightyGauntlets__13CPlayerObject	src/player/vexx_attacks.cpp
-ported	2096	CPlayerObject::AttemptToHandleActionButtonPress	AttemptToHandleActionButtonPress__13CPlayerObjectFv	src/player/vexx_attacks.cpp PressAttack, src/main.cpp
+ported	2096	CPlayerObject::AttemptToHandleActionButtonPress	AttemptToHandleActionButtonPress__13CPlayerObjectFv	src/player/vexx_attacks.cpp PressAttack, src/scene/vexx_part.cpp
 ported	248	CPlayerObject::AttemptToHandleSwingAgain	AttemptToHandleSwingAgain__13CPlayerObjectFv	src/player/vexx_attacks.cpp
 ported	1616	CPlayerObject::AttemptToHandleJumpButtonPress	AttemptToHandleJumpButtonPress__13CPlayerObjectFv	src/player/vexx.cpp Step
 partly	176	CPlayerObject::LoseCurrentPowerup	LoseCurrentPowerup__13CPlayerObjectFv	slow time does not end when the wings go
@@ -307,7 +307,7 @@ ported	284	CPlayerObject::GetBlendedCamera	GetBlendedCamera__13CPlayerObjectFv	s
 ported	280	CPlayerObject::HandleKnocked	HandleKnocked__13CPlayerObjectFv	src/player/vexx_hurts.cpp
 ported	2564	CPlayerObject::Initialize	Initialize__13CPlayerObjectFv	src/player/vexx.cpp, vexx_settings.cpp
 ported	256	CPlayerObject::SetDrowningTimer	SetDrowningTimer__13CPlayerObjectFf	src/player/vexx_swimming.cpp
-ported	1436	CPlayerObject::HandlePortalCrossed	HandlePortalCrossed__13CPlayerObjectFP7CPortalP6CActor	Play::GoThrough, and GoThroughRift in main.cpp; he loses a power such as the wings, as his own links ask (Level. an=2048, lose_powerup)
+ported	1436	CPlayerObject::HandlePortalCrossed	HandlePortalCrossed__13CPlayerObjectFP7CPortalP6CActor	Play::GoThrough, and GoThroughRift in app/level_change.cpp; he loses a power such as the wings, as his own links ask (Level. an=2048, lose_powerup)
 ported	188	CPlayerObject::RunningDownhill	RunningDownhill__13CPlayerObjectCFv	src/player/play.cpp, src/video/follow_camera.cpp Walks
 ported	244	CPlayerObject::GetRandomIdleTwitchAnimMode	GetRandomIdleTwitchAnimMode__13CPlayerObjectFv	src/player/vexx_animator.cpp
 ported	516	CPlayerObject::ClearanceForGroundBlast	ClearanceForGroundBlast__13CPlayerObjectCFv	src/player/vexx_attacks.cpp
@@ -357,18 +357,18 @@ ported	6324	CPlayerObject::FootTrackingBoneCallBack	FootTrackingBoneCallBack__13
 ported	452	CPlayerObject::UpdateLeaning	UpdateLeaning__13CPlayerObjectFf	src/player/vexx_posture.cpp
 ported	232	CPlayerObject::CheckForDropFromWall	CheckForDropFromWall__13CPlayerObjectFv	src/player/vexx.cpp
 ported	388	CPlayerObject::ManageVelocityOverride	ManageVelocityOverride__13CPlayerObjectFf	src/player/vexx.cpp
-ported	660	CPlayerObject::RenderMatrix	RenderMatrix__13CPlayerObjectCFR7matrix4	src/main.cpp: bob on water; the flattening timer is never set in the original
+ported	660	CPlayerObject::RenderMatrix	RenderMatrix__13CPlayerObjectCFR7matrix4	src/scene/vexx_part.cpp: bob on water; the flattening timer is never set in the original
 ported	244	CPlayerObject::HandlePlayedSound	HandlePlayedSound__13CPlayerObjectFRC10CSoundInfoiii	player/vexx_sounds.cpp (Start)
-ported	548	CPlayerObject::SetupPlayerShadowLightPosition	SetupPlayerShadowLightPosition__13CPlayerObjectFv	src/main.cpp, src/game/spot_shadows.cpp
+ported	548	CPlayerObject::SetupPlayerShadowLightPosition	SetupPlayerShadowLightPosition__13CPlayerObjectFv	src/scene/draw_scene.cpp, src/game/spot_shadows.cpp
 generated	14612	__sinit_PlayerObject_cpp	__sinit_PlayerObject_cpp	
 small	12	CPlayerObject::dynamic_cast_info	dynamic_cast_info__13CPlayerObjectCFv	
-replaced	72	CPlayerObject::Make	Make__13CPlayerObjectFPCcPCcPCc	src/main.cpp (ChangeLook); the port loads his looks itself
+replaced	72	CPlayerObject::Make	Make__13CPlayerObjectFPCcPCcPCc	src/scene/vexx_part.cpp (ChangeLook); the port loads his looks itself
 small	12	CPlayerObject::ModeTable	ModeTable__13CPlayerObjectCFv	
 small	12	CPlayerObject::PrivateModeTable	PrivateModeTable__13CPlayerObjectFv	
 ported	116	CPlayerObject::DeleteWallClimbers	DeleteWallClimbers__13CPlayerObjectFv	src/player/wall_hands.cpp
 ported	52	CPlayerObject::Begin	Begin__13CPlayerObjectFv	src/player/vexx.cpp (Settle)
-replaced	120	CPlayerObject::HandleAllResourcesLoaded	HandleAllResourcesLoaded__13CPlayerObjectFP9CGeometry	src/main.cpp (ChangeLook); the port loads his looks itself
-replaced	212	CPlayerObject::LoadGeometry	LoadGeometry__13CPlayerObjectFPCci	src/main.cpp (ChangeLook); the port loads his looks itself
+replaced	120	CPlayerObject::HandleAllResourcesLoaded	HandleAllResourcesLoaded__13CPlayerObjectFP9CGeometry	src/scene/vexx_part.cpp (ChangeLook); the port loads his looks itself
+replaced	212	CPlayerObject::LoadGeometry	LoadGeometry__13CPlayerObjectFPCci	src/scene/vexx_part.cpp (ChangeLook); the port loads his looks itself
 replaced	96	CPlayerObject::SetPlayerNumber	SetPlayerNumber__13CPlayerObjectFi	src/game/ring_game.cpp
 replaced	64	CPlayerObject::InitializeInventory	InitializeInventory__13CPlayerObject	src/files/saved_values.cpp
 ported	108	CPlayerObject::HandleEntryIntoRegion	HandleEntryIntoRegion__13CPlayerObjectFR7CRegion	src/player/play.cpp, src/game/portals.cpp
@@ -527,17 +527,17 @@ ported	72	CPlayerObject::GetPowerupAdvance	GetPowerupAdvance__13CPlayerObjectFR6
 ported	44	CPlayerObject::GetGlidePowerupExit	GetGlidePowerupExit__13CPlayerObjectFR6CActor	src/player/vexx_powers.cpp
 ported	44	CPlayerObject::GetStonePowerupExit	GetStonePowerupExit__13CPlayerObjectFR6CActor	src/player/vexx_powers.cpp
 ported	44	CPlayerObject::GetSwimPowerupExit	GetSwimPowerupExit__13CPlayerObjectFR6CActor	src/player/vexx_powers.cpp
-replaced	32	CPlayerObject::LosePowerupSetup	LosePowerupSetup__13CPlayerObjectFR6CActor	player/vexx_powers.cpp (LosePower), main.cpp (LosePowers): these modes only show him standing, and he cannot move; in the port he can move at once
-replaced	32	CPlayerObject::LosePowerupExit	LosePowerupExit__13CPlayerObjectFR6CActor	player/vexx_powers.cpp (LosePower), main.cpp (LosePowers): these modes only show him standing, and he cannot move; in the port he can move at once
-replaced	52	CPlayerObject::LoseGlidePowerupSetup	LoseGlidePowerupSetup__13CPlayerObjectFR6CActor	player/vexx_powers.cpp (LosePower), main.cpp (LosePowers): these modes only show him standing, and he cannot move; in the port he can move at once
-replaced	56	CPlayerObject::LoseGlidePowerupAdvance	LoseGlidePowerupAdvance__13CPlayerObjectFR6CActorf	player/vexx_powers.cpp (LosePower), main.cpp (LosePowers): these modes only show him standing, and he cannot move; in the port he can move at once
-replaced	4	CPlayerObject::LoseGlidePowerupExit	LoseGlidePowerupExit__13CPlayerObjectFR6CActor	player/vexx_powers.cpp (LosePower), main.cpp (LosePowers): these modes only show him standing, and he cannot move; in the port he can move at once
-replaced	52	CPlayerObject::LoseSwimPowerupSetup	LoseSwimPowerupSetup__13CPlayerObjectFR6CActor	player/vexx_powers.cpp (LosePower), main.cpp (LosePowers): these modes only show him standing, and he cannot move; in the port he can move at once
-replaced	72	CPlayerObject::LoseSwimPowerupAdvance	LoseSwimPowerupAdvance__13CPlayerObjectFR6CActorf	player/vexx_powers.cpp (LosePower), main.cpp (LosePowers): these modes only show him standing, and he cannot move; in the port he can move at once
-replaced	4	CPlayerObject::LoseSwimPowerupExit	LoseSwimPowerupExit__13CPlayerObjectFR6CActor	player/vexx_powers.cpp (LosePower), main.cpp (LosePowers): these modes only show him standing, and he cannot move; in the port he can move at once
-replaced	52	CPlayerObject::LoseStonePowerupSetup	LoseStonePowerupSetup__13CPlayerObjectFR6CActor	player/vexx_powers.cpp (LosePower), main.cpp (LosePowers): these modes only show him standing, and he cannot move; in the port he can move at once
-replaced	88	CPlayerObject::LoseStonePowerupAdvance	LoseStonePowerupAdvance__13CPlayerObjectFR6CActorf	player/vexx_powers.cpp (LosePower), main.cpp (LosePowers): these modes only show him standing, and he cannot move; in the port he can move at once
-replaced	4	CPlayerObject::LoseStonePowerupExit	LoseStonePowerupExit__13CPlayerObjectFR6CActor	player/vexx_powers.cpp (LosePower), main.cpp (LosePowers): these modes only show him standing, and he cannot move; in the port he can move at once
+replaced	32	CPlayerObject::LosePowerupSetup	LosePowerupSetup__13CPlayerObjectFR6CActor	player/vexx_powers.cpp (LosePower), scene/vexx_effects.cpp (LosePowers): these modes only show him standing, and he cannot move; in the port he can move at once
+replaced	32	CPlayerObject::LosePowerupExit	LosePowerupExit__13CPlayerObjectFR6CActor	player/vexx_powers.cpp (LosePower), scene/vexx_effects.cpp (LosePowers): these modes only show him standing, and he cannot move; in the port he can move at once
+replaced	52	CPlayerObject::LoseGlidePowerupSetup	LoseGlidePowerupSetup__13CPlayerObjectFR6CActor	player/vexx_powers.cpp (LosePower), scene/vexx_effects.cpp (LosePowers): these modes only show him standing, and he cannot move; in the port he can move at once
+replaced	56	CPlayerObject::LoseGlidePowerupAdvance	LoseGlidePowerupAdvance__13CPlayerObjectFR6CActorf	player/vexx_powers.cpp (LosePower), scene/vexx_effects.cpp (LosePowers): these modes only show him standing, and he cannot move; in the port he can move at once
+replaced	4	CPlayerObject::LoseGlidePowerupExit	LoseGlidePowerupExit__13CPlayerObjectFR6CActor	player/vexx_powers.cpp (LosePower), scene/vexx_effects.cpp (LosePowers): these modes only show him standing, and he cannot move; in the port he can move at once
+replaced	52	CPlayerObject::LoseSwimPowerupSetup	LoseSwimPowerupSetup__13CPlayerObjectFR6CActor	player/vexx_powers.cpp (LosePower), scene/vexx_effects.cpp (LosePowers): these modes only show him standing, and he cannot move; in the port he can move at once
+replaced	72	CPlayerObject::LoseSwimPowerupAdvance	LoseSwimPowerupAdvance__13CPlayerObjectFR6CActorf	player/vexx_powers.cpp (LosePower), scene/vexx_effects.cpp (LosePowers): these modes only show him standing, and he cannot move; in the port he can move at once
+replaced	4	CPlayerObject::LoseSwimPowerupExit	LoseSwimPowerupExit__13CPlayerObjectFR6CActor	player/vexx_powers.cpp (LosePower), scene/vexx_effects.cpp (LosePowers): these modes only show him standing, and he cannot move; in the port he can move at once
+replaced	52	CPlayerObject::LoseStonePowerupSetup	LoseStonePowerupSetup__13CPlayerObjectFR6CActor	player/vexx_powers.cpp (LosePower), scene/vexx_effects.cpp (LosePowers): these modes only show him standing, and he cannot move; in the port he can move at once
+replaced	88	CPlayerObject::LoseStonePowerupAdvance	LoseStonePowerupAdvance__13CPlayerObjectFR6CActorf	player/vexx_powers.cpp (LosePower), scene/vexx_effects.cpp (LosePowers): these modes only show him standing, and he cannot move; in the port he can move at once
+replaced	4	CPlayerObject::LoseStonePowerupExit	LoseStonePowerupExit__13CPlayerObjectFR6CActor	player/vexx_powers.cpp (LosePower), scene/vexx_effects.cpp (LosePowers): these modes only show him standing, and he cannot move; in the port he can move at once
 small	4	CPlayerObject::MountAdvance	MountAdvance__13CPlayerObjectFR6CActorf	
 unneeded	84	CPlayerObject::WarpGateModeAdvance	WarpGateModeAdvance__13CPlayerObjectFR6CActorf	the modes 156 to 160: no link of any level changes to them
 ported	108	CPlayerObject::CinemaCrouchSetup	CinemaCrouchSetup__13CPlayerObjectFR6CActor	src/player/vexx_modes.cpp
@@ -558,7 +558,7 @@ unneeded	72	CPlayerObject::SmartBombAdvance	SmartBombAdvance__13CPlayerObjectFR6
 unneeded	48	CPlayerObject::SmartBombExit	SmartBombExit__13CPlayerObjectFR6CActor	button 242 can never come: its value is always 0 (docs/notes/attacks.md)
 ported	104	CPlayerObject::PositionPlayerOnLedge	PositionPlayerOnLedge__13CPlayerObjectFv	src/player/vexx_climbing.cpp
 ported	68	CPlayerObject::IsFlinching	IsFlinching__13CPlayerObjectFv	src/player/vexx_hurts.cpp
-replaced	176	CPlayerObject::HandleFlyModeJustStarted	HandleFlyModeJustStarted__13CPlayerObjectFff	main.cpp: a cheat of the menu, which also works with full power
+replaced	176	CPlayerObject::HandleFlyModeJustStarted	HandleFlyModeJustStarted__13CPlayerObjectFff	scene/vexx_part.cpp: a cheat of the menu, which also works with full power
 ported	184	CPlayerObject::HandleJumpButtonPress	HandleJumpButtonPress__13CPlayerObjectFff	src/player/vexx.cpp
 small	8	CPlayerObject::HandleJumpButtonHold	HandleJumpButtonHold__13CPlayerObjectFff	
 ported	116	CPlayerObject::HandleActionButtonPress	HandleActionButtonPress__13CPlayerObjectFff	src/player/vexx.cpp
@@ -567,7 +567,7 @@ ported	36	CPlayerObject::HandleMightyGauntletsButtonPress	HandleMightyGauntletsB
 ported	144	CPlayerObject::HandleFirstPersonToggle	HandleFirstPersonToggle__13CPlayerObject	src/player/play.cpp ToggleLook, src/player/vexx.cpp StartLooking
 ported	12	CPlayerObject::FirstPersonOff	FirstPersonOff__13CPlayerObject	src/player/play.cpp ToggleLook, src/player/vexx.cpp StartLooking
 small	12	CPlayerObject::BattleCamOn	BattleCamOn__13CPlayerObject	
-ported	64	CPlayerObject::BattleCamOff	BattleCamOff__13CPlayerObjectFv	src/main.cpp (PrepareCamera, ChangeFeatures)
+ported	64	CPlayerObject::BattleCamOff	BattleCamOff__13CPlayerObjectFv	src/scene/reactions_part.cpp (PrepareCamera, ChangeFeatures)
 small	8	CPlayerObject::Summarize	Summarize__13CPlayerObjectCFPci	
 small	4	CPlayerObject::PlayerPrintDebugInfo	PlayerPrintDebugInfo__13CPlayerObjectFv	
 ported	140	CPlayerObject::IsOnWaterSurface	IsOnWaterSurface__13CPlayerObjectCFv	src/player/vexx_swimming.cpp
@@ -598,7 +598,7 @@ small	8	CPlayerObject::SetNoise	SetNoise__13CPlayerObjectFf
 unneeded	64	CPlayerObject::AddNoise	CPlayerObject::AddNoise	materials and modes add to this value, but nothing in the source reads it
 ported	112	CPlayerObject::CheckForCarriedActorDisappearing	CheckForCarriedActorDisappearing__13CPlayerObjectFv	src/player/vexx_carrying.cpp
 ported	200	CPlayerObject::ActorProximityAllowsActivation	ActorProximityAllowsActivation__13CPlayerObjectCFRC6CActor	src/game/level_menus.cpp (Use), Vexx::CanUse
-ported	120	CPlayerObject::StartAttack	StartAttack__13CPlayerObjectFQ213CPlayerAttack16PlayerAttackType	src/main.cpp (Strike)
+ported	120	CPlayerObject::StartAttack	StartAttack__13CPlayerObjectFQ213CPlayerAttack16PlayerAttackType	src/scene/vexx_effects.cpp (Strike)
 small	12	CPlayerObject::EndAttack	CPlayerObject::EndAttack	
 partly	196	CPlayerObject::HandleMessage	HandleMessage__13CPlayerObjectFP6CActoriPCvPCv	holding, modes and harm work; the round history of the Sumo (message 9) is missing
 ported	44	CPlayerObject::SetGravityEffect	SetGravityEffect__13CPlayerObjectFf	src/player/vexx.cpp, vexx_settings.cpp
@@ -622,7 +622,7 @@ ported	184	CPlayerObject::GetJinxedCamera	GetJinxedCamera__13CPlayerObjectFv	src
 ported	176	CPlayerObject::CameraTrackingPosition	CameraTrackingPosition__13CPlayerObjectFv	src/video/follow_camera.cpp
 ported	192	CPlayerObject::CheckForSpecialCarrier	CheckForSpecialCarrier__13CPlayerObjectCFv	src/video/level_reactions.cpp, Vexx::HeldObject
 ported	160	CPlayerObject::HandleNudge	HandleNudge__13CPlayerObjectFUif	src/player/vexx_hurts.cpp
-ported	192	CPlayerObject::HandleCreatureAttacked	HandleCreatureAttacked__13CPlayerObjectFQ213CPlayerAttack16PlayerAttackTypeP9CCreaturei	src/main.cpp (Hurt, targets of the stabs)
+ported	192	CPlayerObject::HandleCreatureAttacked	HandleCreatureAttacked__13CPlayerObjectFQ213CPlayerAttack16PlayerAttackTypeP9CCreaturei	src/scene/creature_things_part.cpp (Hurt, targets of the stabs)
 ported	56	CPlayerObject::HandleBeingCrushed	HandleBeingCrushed__13CPlayerObjectFP6CActor	src/player/vexx_hurts.cpp
 ported	132	CPlayerObject::StartCrushResponse	StartCrushResponse__13CPlayerObjectFP6CActor	src/player/vexx_hurts.cpp
 ported	120	CPlayerObject::UpdateCrushResponse	UpdateCrushResponse__13CPlayerObjectFf	src/player/vexx_hurts.cpp
@@ -639,7 +639,7 @@ ported	76	CPlayerObject::TestForJoystickDirectionSnap	TestForJoystickDirectionSn
 ported	92	CPlayerObject::CanGroundBlast	CanGroundBlast__13CPlayerObjectCFv	src/player/vexx_attacks.cpp
 replaced	64	CPlayerObject::GetMiniGameAI	GetMiniGameAI__13CPlayerObjectCFv	src/game/ring_game.cpp
 ported	40	CPlayerObject::IsPlayerInLedgeGrabMode	IsPlayerInLedgeGrabMode__13CPlayerObjectCFv	src/player/vexx_climbing.cpp
-ported	80	CPlayerObject::IsPlayerInSneakMode	IsPlayerInSneakMode__13CPlayerObjectCFv	src/main.cpp and src/creatures/creature.cpp (isSneaking: seen from half as far)
+ported	80	CPlayerObject::IsPlayerInSneakMode	IsPlayerInSneakMode__13CPlayerObjectCFv	src/scene/creature_things_part.cpp and src/creatures/creature.cpp (isSneaking: seen from half as far)
 ported	40	CPlayerObject::IsPlayerInFuryAttackMode	IsPlayerInFuryAttackMode__13CPlayerObjectCFv	src/player/vexx_attacks.cpp
 ported	104	CPlayerObject::HandleRootTranslate	HandleRootTranslate__13CPlayerObjectFRC7vector3	src/animation/pose.cpp (TakePose)
 ported	240	CPlayerObject::DesiredWalkAnimPair	DesiredWalkAnimPair__13CPlayerObjectCFfRf	src/player/vexx_animator.cpp
@@ -702,7 +702,7 @@ ported	184	CPlayerPowerupParameters::CPlayerPowerupParameters	__ct__24CPlayerPow
 ported	140	CPlayerSlopeSlideParameters::CPlayerSlopeSlideParameters	__ct__27CPlayerSlopeSlideParametersFv	src/player/vexx_settings.cpp
 ported	44	CPlayerAirControlParameters::CPlayerAirControlParameters	__ct__27CPlayerAirControlParametersFv	src/player/vexx_settings.cpp
 partly	60	CPlayerFirstPersonParameters::CPlayerFirstPersonParameters	__ct__28CPlayerFirstPersonParametersFv	src/player/look_around.cpp; the limits and speeds are fixed numbers, not read
-ported	44	CPlayerAutoTargetingParameters::CPlayerAutoTargetingParameters	__ct__30CPlayerAutoTargetingParametersFv	src/main.cpp (targets of the stabs)
+ported	44	CPlayerAutoTargetingParameters::CPlayerAutoTargetingParameters	__ct__30CPlayerAutoTargetingParametersFv	src/scene/vexx_effects.cpp (targets of the stabs)
 ported	48	CPlayerFireBouncingParameters::CPlayerFireBouncingParameters	__ct__29CPlayerFireBouncingParametersFv	src/player/vexx_settings.cpp
 ported	44	CPlayerIdleTwitchParameters::CPlayerIdleTwitchParameters	__ct__27CPlayerIdleTwitchParametersFv	src/player/vexx_settings.cpp
 small	20	CPlayerShockedParameters::CPlayerShockedParameters	__ct__24CPlayerShockedParametersFv	
