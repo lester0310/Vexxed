@@ -519,6 +519,11 @@ void LevelLinks::StartMotion(std::size_t self, const LinkEvent& event, std::size
   motion.start = motion.isTurn ? state.degrees : state.position;
   motion.end = FindEnd(motion);
   if (motion.duration <= 0 && motion.speed == 0) { // at once
+    // A motion that ends in this very frame must not take it back: Darby walks for 5 seconds, and is placed elsewhere after 5 seconds.
+    constexpr float kFrame = 0.04f;
+    std::erase_if(m_objects[object].motions, [&](const Motion& old) {
+      return old.isTurn == motion.isTurn && old.duration > 0 && old.duration - old.time <= kFrame;
+    });
     if (motion.isTurn)
       state.degrees[1] = HeadingTo(state.position, motion.end);
     else

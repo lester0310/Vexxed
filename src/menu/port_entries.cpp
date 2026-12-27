@@ -101,16 +101,26 @@ void AddEntry(LinkedLevel& level, const Entry& entry) {
     });
 }
 
+void SetHeight(LinkedLevel& level, std::uint32_t id, float height) {
+  if (Object* const object = Find(level, id)) {
+    object->place[1][3] += height - object->position[1];
+    object->position[1] = height;
+  }
+}
+
+// Sound, rumble, language, graphics, and "Default" as the last one
 void ChangeOptions(LinkedLevel& level) {
-  constexpr std::pair<std::uint32_t, float> kHeights[] = {{kDefault, 5.4f}, {kDefaultBright, 5.4f}, {62, 11.1f}, {49, 11.1f}};
-  for (const auto& [id, height] : kHeights) // closer together, for two more
-    if (Object* const object = Find(level, id)) {
-      object->place[1][3] += height - object->position[1];
-      object->position[1] = height;
-    }
-  AddEntry(level, {1001, 1002, -0.4f, kLanguageMenu, "Opt_Language"});
-  if (!AddGraphicsEntry(level, 11.6f))
-    std::fprintf(stderr, "WARNING: The options menu is not as expected, so the graphics settings are only in the pause menu\n");
+  constexpr float kTop = 16.8f, kStep = 5.75f; // closer together than in the original, for two more
+  for (const std::uint32_t id : {62u, 49u}) // rumble
+    SetHeight(level, id, kTop - kStep);
+  for (const std::uint32_t id : {kDefault, kDefaultBright})
+    SetHeight(level, id, kTop - 4 * kStep);
+  AddEntry(level, {1001, 1002, kTop - 2 * kStep, kLanguageMenu, "Opt_Language"});
+  if (AddGraphicsEntry(level, -kStep))
+    return;
+  std::fprintf(stderr, "WARNING: The options menu is not as expected, so the graphics settings are only in the pause menu\n");
+  for (const std::uint32_t id : {kDefault, kDefaultBright})
+    SetHeight(level, id, kTop - 3 * kStep);
 }
 
 void ChangeLanguages(LinkedLevel& level, int language, const std::string& after) {

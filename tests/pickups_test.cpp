@@ -192,6 +192,7 @@ static void TestTakingOnce() {
   Scene scene;
   scene.Add({LinkOf(Cause("Taken"), {Sound(), CountOne(7), Event("Remove")})}, {10, 0, 0});
   scene.Add({LinkOf(Cause("Taken"), {Sound(), CountOne(7), Event("Remove")})}, {20, 0, 0}).scale = {3, 3, 3};
+  scene.Add({LinkOf(Cause("Taken"), {Sound(), CountOne(7)})}, {10, 0, 0}).kinds = 0; // only for the eye: it is never taken
   scene.Start();
   scene.Step();
   scene.vexx.middle = {9.15f, 0, 0}; // 0.85 away: 0.3 of him and 0.5 of the pickup

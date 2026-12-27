@@ -186,7 +186,8 @@ LevelLinks::LevelLinks(const LinkedLevel& level, std::uint32_t seed, SavedValues
     state.hiddenFor = from.hiddenFor;
     state.heldFor = from.heldFor;
     state.isRendered = from.isRendered;
-    state.isSolid = from.isSolid;
+    // Vexx switches his collisions on when he begins, whatever his level says (CActor::SetCollision). Links can switch them off later.
+    state.isSolid = from.isSolid || SameName(type.code, "Player");
     state.isUpdated = from.isUpdated;
     state.showsEffects = from.showsEffects || from.hiddenFor != 0; // hidden ones show theirs together with the object
     state.mode = FirstMode(type);
@@ -212,7 +213,8 @@ LevelLinks::LevelLinks(const LinkedLevel& level, std::uint32_t seed, SavedValues
       m_tilting.push_back({i, Tilter(from.tilt)});
     if (from.rope)
       m_ropes.push_back({i, RopeBridge(*from.rope)});
-    if (!type.balls.empty())
+    // Some are only for the eye, such as the shards that fly out of a heart in the first level: their own TYPE is not that of a pickup.
+    if (!type.balls.empty() && ((type.kinds & LinkedLevel::kPickup) == 0 || (from.kinds.value_or(type.kinds) & LinkedLevel::kPickup) != 0))
       m_pickups.push_back(i);
     if (!type.touchBalls.empty() && FeelsTouch(from) && (type.model.empty() || from.isSpare))
       m_touchBalls.push_back(i);
