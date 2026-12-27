@@ -100,6 +100,9 @@ public:
   void HasHit() { m_hasHit = true; }
   void MoveTo(const Vector& place); // something else did that
   void Carry(const Vector& way) { m_carried = vector_math::operator+(m_carried, way); } // with its next step, so that walls stop it
+  // Whether other creatures stop it. A Boulder Dasher in its jump and wraiths that Yabu takes in go through them.
+  bool IsSolid() const;
+  static void KeepApart(Creature& one, Creature& other); // neither goes into the other
   void EndCarry(); // at once, for one that does not step
   // Where its parts are, see CreatureSettings::parts: from its position, before it is turned
   void SetParts(std::vector<Vector> places) { m_parts = std::move(places); }
@@ -422,6 +425,7 @@ private:
   float m_ignoring = 0;        // seconds
   float m_touchPause = 0;
   float m_safeFor = 0;
+  float m_lift = 0;   // how fast it still rises away from the ground, while it flies
   Vector m_carried{}; // by links of the level
   float m_squashedFor = 0;
   float m_fallTime = 0;

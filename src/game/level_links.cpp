@@ -483,7 +483,12 @@ void LevelLinks::MoveCreature(std::size_t object, const Vector& position, const 
   State& state = m_objects[object].state;
   state.position = position;
   state.degrees = degrees;
-  state.scale[1] *= height / std::exchange(m_objects[object].squashed, height); // links can change its size, too
+  // It becomes wider as it becomes lower. Links can change its size, too.
+  const float before = std::exchange(m_objects[object].squashed, height);
+  const float wider = (2 - height) / (2 - before);
+  state.scale[0] *= wider;
+  state.scale[1] *= height / before;
+  state.scale[2] *= wider;
   if (std::exchange(state.isHiding, isHiding) != isHiding)
     output.ShowChange(object);
   SetPlace(object);

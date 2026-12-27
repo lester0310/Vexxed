@@ -583,6 +583,37 @@ void Creature::TurnAway(Context& context) {
   m_aim = best;
 }
 
+bool Creature::IsSolid() const {
+  if (IsHarmless() || m_isHidden || IsGhost() || m_isLeaping || m_settings->isRooted || IsServant() || IsSeizing() || IsHolding())
+    return false;
+  const Species species = m_settings->species;
+  return species != Species::Rex && species != Species::Sumo && !IsMonster() && !IsYabu() && !IsLastYabu();
+}
+
+// HandleCollisionToActor: they lose most of their speed towards each other, and one that is on top of another slides off with a small jump.
+void Creature::KeepApart(Creature& one, Creature& other) {
+  const Vector way = one.Middle() - other.Middle();
+  const float reach = one.m_settings->radius + other.m_settings->radius, distance = Length(way);
+  if (distance >= reach)
+    return;
+  const Vector normal = Direction(way, one.Forward());
+  constexpr float kKept = 0.3f, kOnTop = 0.7f, kSlow = 3, kAway = 2;
+  for (Creature* const body : {&one, &other}) {
+    const float sign = body == &one ? 1.0f : -1.0f, speed = Dot(body->velocity, normal);
+    if (speed * sign < 0)
+      body->velocity = body->velocity + normal * (speed * kKept - speed);
+    // The original stops them where they touch. Here each one gives way by half, with its next step, so that walls still stop it.
+    const Vector side = Direction(Flat(normal), one.Forward());
+    body->m_carried = body->m_carried + side * (sign * (reach - distance) / 2);
+  }
+  const bool isAbove = one.position[1] > other.position[1];
+  Creature &top = isAbove ? one : other, &low = isAbove ? other : one;
+  if (top.position[1] - low.position[1] >= kOnTop && !top.m_settings->flies && Length(top.velocity) <= kSlow) {
+    top.velocity = Direction(Flat(top.position - low.position), top.Forward()) * kAway + Vector{0, kAway, 0};
+    top.onGround = false;
+  }
+}
+
 void Creature::Move(Context& context, const Vector& walk) {
   const SolidWorld& world = *context.world;
   if (IsLastYabu() && m_isAwake && !m_isHidden) { // his pillar lifts him, and he falls when it falls
@@ -614,9 +645,13 @@ void Creature::Move(Context& context, const Vector& walk) {
   if (IsFlying()) {
     velocity = Slower(velocity, kFlightFades * kStep);
     Vector movement = walk + velocity * kStep;
-    // It keeps away from the ground.
-    if (const auto ground = world.FindHit(Middle(), {0, -(m_settings->groundDistance + radius), 0}, 0); ground && movement[1] < 0)
-      movement[1] = 0;
+    // HandleTooCloseToGround: it keeps away from the ground, and rises for a second.
+    m_lift = Toward0(m_lift, kStep);
+    movement[1] += m_lift * kStep;
+    if (const auto ground = world.FindHit(Middle(), {0, -(m_settings->groundDistance + radius), 0}, 0); ground && velocity[1] <= 0) {
+      m_lift = 1;
+      movement[1] = std::max(movement[1], 0.0f);
+    }
     const Vector wanted = movement;
     if (m_settings->swims)
       movement = StayInWater(world, movement);
@@ -626,6 +661,12 @@ void Creature::Move(Context& context, const Vector& walk) {
       m_wasStopped = true;
     onGround = false;
     m_fallTime = 0;
+    // HandleObstacle: it looks ahead, and flies to another side before it touches a wall.
+    const CreatureSettings& s = *m_settings;
+    const bool mayTurnAway = s.obstacleDistance > 0 && !s.swims && s.Can(CreatureMode::TurnAway) && m_mode != CreatureMode::TurnAway && m_mode != CreatureMode::Recover &&
+                             !IsStunned() && !(isPaired && m_mode == CreatureMode::Flank);
+    if (mayTurnAway && world.FindHit(position + Vector{0, s.obstacleHeight, 0}, Forward() * s.obstacleDistance, s.obstacleRadius > 0 ? s.obstacleRadius : 0.3f))
+      TurnAway(context);
     return;
   }
 
@@ -793,7 +834,7 @@ void Creature::Step(const SolidWorld& world, const Prey* prey, Random& random, s
   if (StaysCalm())
     m_excitement = 0;
   constexpr float kSquashTime = 0.5f;
-  height = 1 - (1 - m_settings->squashed) * std::sin(kPi * m_squashedFor / kSquashTime);
+  height = 1 - (1 - m_settings->squashed) * (1 - std::cos(2 * kPi * m_squashedFor / kSquashTime)) / 2; // RenderMatrix
 
   const float before = m_clipTime;
   m_clipEnded = m_clip == nullptr;

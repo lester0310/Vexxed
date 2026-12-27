@@ -106,6 +106,13 @@ const std::vector<Creatures::Event>& Creatures::Update(float seconds, const Soli
       one.body.Step(world, prey, m_random, m_new);
       Collect(i);
     }
+    for (std::size_t a = 0; a < near.size(); ++a)
+      for (std::size_t b = a + 1; b < near.size(); ++b) {
+        One &one = m_creatures[near[a]], &other = m_creatures[near[b]];
+        const bool arePair = one.partner == near[b] || other.partner == near[a]; // their lightning keeps them where they are
+        if (!arePair && one.body.IsSolid() && other.body.IsSolid())
+          Creature::KeepApart(one.body, other.body);
+      }
   }
   return m_events;
 }

@@ -304,7 +304,48 @@ static void TestSenses() {
   CHECK(safe.Had(Mode::Alert) && !safe.Had(Mode::Attack) && (safe.Had(Mode::Taunt) || safe.Had(Mode::Idle)));
 }
 
+// Two that come for Vexx from the same side do not end in the same place, and one that lands on another slides off.
+static void TestKeepApart() {
+  Play play(Floor(60));
+  const CreatureSettings settings = Podling();
+  play.all.Add(settings, {0, 0.5f, 0}, 0);
+  play.all.Add(settings, {0.2f, 0.5f, 0}, 0);
+  play.prey.position = {0, Vexx::kSole, 30};
+  play.Run(1);
+  const float reach = 2 * settings.radius;
+  CHECK(Length(play.all.Get(0).position - play.all.Get(1).position) > reach * 0.9f);
+
+  Play other(Floor(60));
+  other.all.Add(settings, {0, 0.5f, 0}, 0);
+  other.all.Add(settings, {0.05f, 0.5f + reach, 0}, 0);
+  other.prey.position = {0, Vexx::kSole, 30};
+  other.Run(3);
+  CHECK(other.all.Get(0).onGround && other.all.Get(1).onGround && Near(other.all.Get(1).position[1], 0.5f, 0.06f));
+}
+
+// One that flies looks ahead, and does not touch the wall.
+static void TestFlyAround() {
+  CreatureSettings settings = Podling();
+  settings.flies = true;
+  settings.obstacleDistance = 2;
+  settings.obstacleRadius = 0.4f;
+  settings.groundDistance = 1;
+  settings.clips[static_cast<std::size_t>(Mode::TurnAway)] = settings.clips[static_cast<std::size_t>(Mode::Approach)];
+  Play play(Floor(60, true)); // a wall at -4
+  play.all.Add(settings, {0, 1.2f, 0}, 0);
+  play.prey.position = {0, Vexx::kSole, -9};
+  float farthest = 0;
+  for (int i = 0; i < 40; ++i) {
+    play.Run(0.1f);
+    farthest = std::min(farthest, play.all.Get(0).position[2]);
+  }
+  CHECK(play.Had(Mode::Approach) && play.Had(Mode::TurnAway) && farthest > -4 + settings.radius + 0.1f);
+  CHECK(play.all.Get(0).position[1] > 1.3f); // it was too close to the ground
+}
+
 int main() {
+  TestFlyAround();
+  TestKeepApart();
   TestSenses();
   TestSettings();
   TestLife();

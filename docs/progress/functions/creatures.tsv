@@ -91,7 +91,7 @@ missing	152	CAutoAdmin::HandlePlayedSound	HandlePlayedSound__10CAutoAdminFRC10CS
 # Creature.cpp
 ported	180	@unnamed@Creature_cpp@::GetDefaultNudgeBackMultiplier	GetDefaultNudgeBackMultiplier__22@unnamed@Creature_cpp@FQ213CPlayerAttack16PlayerAttackType	src/creatures/creature_settings.cpp (kUsualBack, kUsualUp)
 ported	168	@unnamed@Creature_cpp@::GetDefaultNudgeUpMultiplier	GetDefaultNudgeUpMultiplier__22@unnamed@Creature_cpp@FQ213CPlayerAttack16PlayerAttackType	src/creatures/creature_settings.cpp (kUsualBack, kUsualUp)
-partly	112	CCreature::CTimings::CTimings	__ct__Q29CCreature8CTimingsFv	taunt: the port reads "ctatv" but the file says "ctav", so the random part is lost
+ported	112	CCreature::CTimings::CTimings	__ct__Q29CCreature8CTimingsFv	creatures/creature_settings.cpp
 ported	612	CCreature::Initialize	Initialize__9CCreatureFv	src/creatures/creature_settings.cpp, creature.cpp
 ported	192	CCreature::CCreature	__ct__9CCreatureFPCcPCcPCc	src/creatures/creature_settings.cpp, creature.cpp
 generated	268	CCreature::~CCreature	__dt__9CCreatureFv	
@@ -100,7 +100,7 @@ partly	276	CCreature::Begin	Begin__9CCreatureFv	missing: a creature with "lear" 
 partly	760	CCreature::FlankTarget	FlankTarget__9CCreatureFv	it goes around him without the sideways animations; the port only keeps the distance
 missing	236	CCreature::HandleEndOfAnimationOverlay	HandleEndOfAnimationOverlay__9CCreatureFv	second animations for the way it moves (Flymbee, Podling, Blast Bug, Yabu Guard, the monster)
 ported	592	CCreature::SetMode	CCreature::SetMode	src/creatures/creature.cpp (Enter, StartClip)
-partly	2668	CCreature::Update	Update__9CCreatureFf	missing: limited life time, slow start (carut, catut), looking ahead for obstacles in the air
+partly	2668	CCreature::Update	Update__9CCreatureFf	missing: limited life time
 partly	776	CCreature::UpdateOutsideOfLeashBehavior	UpdateOutsideOfLeashBehavior__9CCreatureFf	20 s are there; missing: the two settings that switch it off, and the message DespawnLostCreature
 partly	424	CCreature::HandleEntryIntoWater	CCreature::HandleEntryIntoWater	it dies at once; missing: the message CreatureHitWater to its links
 ported	236	CCreature::Render	Render__9CCreatureFv	src/game/hit_flash.hpp, src/video/hit_looks.cpp
@@ -116,7 +116,7 @@ ported	200	CCreature::EnterRecoverOrNextBestMode	EnterRecoverOrNextBestMode__9CC
 ported	400	CCreature::EnterRetreatOrNextBestMode	EnterRetreatOrNextBestMode__9CCreatureFv	src/creatures/creature.cpp
 ported	280	CCreature::EnterReturnOrNextBestMode	EnterReturnOrNextBestMode__9CCreatureFv	src/creatures/creature.cpp
 ported	276	CCreature::DetectPlayer	DetectPlayer__9CCreatureFv	creatures/creature.cpp (Sees)
-partly	212	CCreature::DetectAndTargetPlayer	DetectAndTargetPlayer__9CCreatureFv	the original sees him all around and limits only the height (vva); the port only in front, any height
+ported	212	CCreature::DetectAndTargetPlayer	DetectAndTargetPlayer__9CCreatureFv	creatures/creature.cpp (Sees)
 ported	412	CCreature::DetectPlayerAttack	DetectPlayerAttack__9CCreatureFv	creatures/creature.cpp (Dodges), creature_kinds.cpp (SeesAttack)
 ported	512	CCreature::TurnTowardsTarget	TurnTowardsTarget__9CCreatureFf	src/creatures/creature.cpp
 ported	628	CCreature::PitchTowardsTarget	PitchTowardsTarget__9CCreatureFf	src/creatures/creature_swimmers.cpp (PitchToAim)
@@ -133,16 +133,16 @@ ported	384	CCreature::IgnoreThisTarget	IgnoreThisTarget__9CCreatureCFRC6CActor	s
 replaced	260	CCreature::EnterModeAfterCollisionWithPlayer	EnterModeAfterCollisionWithPlayer__9CCreatureFR6CActor	goes with the mode: Creature::Enter and Advance
 ported	312	CCreature::PlayerBounceOffOfHeadEffect	CCreature::PlayerBounceOffOfHeadEffect	src/creatures/creature.cpp (Touch)
 ported	1048	CCreature::HandleCollisionWithPlayer	HandleCollisionWithPlayer__9CCreatureFR6CActorRC10CCollision	src/creatures/creature.cpp (Touch)
-partly	2908	CCreature::HandleCollisionToActor	HandleCollisionToActor__9CCreatureFR6CActorR10CCollisionR18CCollisionResponse	missing: creatures stop and slide off each other; surfaces that kill (damage 8) kill them
+ported	2908	CCreature::HandleCollisionToActor	HandleCollisionToActor__9CCreatureFR6CActorR10CCollisionR18CCollisionResponse	creatures/creature.cpp (KeepApart); no surface of the game does damage, so none kills a creature
 ported	832	CCreature::BounceThisAndPlayer	BounceThisAndPlayer__9CCreatureFR6CActor	src/creatures/creature.cpp (Touch)
 ported	764	CCreature::HandleDamage	HandleDamage__9CCreatureFR11CDamageInfoi	src/creatures/creature.cpp (Take, Burn)
-partly	308	CCreature::HandleDeath	HandleDeath__9CCreatureFv	missing: the message CreatureDied to the administrator of the level
+ported	308	CCreature::HandleDeath	HandleDeath__9CCreatureFv	creatures/creature.cpp, main.cpp (Died); what the message CreatureDied makes, a health, is made there
 ported	128	CCreature::ChecksForCliffs	ChecksForCliffs__9CCreatureCFv	src/creatures/creature.cpp (IsAtCliff, Move)
 ported	388	CCreature::CheckForCliff	CheckForCliff__9CCreatureFRC7vector3iiPC10CCollisionP7vector3	src/creatures/creature.cpp (IsAtCliff, Move)
 ported	360	CCreature::HandleCliffAhead	HandleCliffAhead__9CCreatureFRC7vector3RC7vector3	src/creatures/creature.cpp (IsAtCliff, Move)
-partly	772	CCreature::HandleObstacle	HandleObstacle__9CCreatureFR6CActorRC10CCollision	on the ground it is there; those that fly do not turn away from obstacles
+ported	772	CCreature::HandleObstacle	HandleObstacle__9CCreatureFR6CActorRC10CCollision	creatures/creature.cpp (TurnAway, and Move for those that fly)
 ported	1204	CCreature::FindBestDirectionToMove	FindBestDirectionToMove__9CCreatureFR7vector3	src/creatures/creature.cpp (TurnAway)
-partly	232	CCreature::HandleTooCloseToGround	HandleTooCloseToGround__9CCreatureFR6CActorRC10CCollision	the original pushes a flier up again; the port only stops it from going down
+ported	232	CCreature::HandleTooCloseToGround	HandleTooCloseToGround__9CCreatureFR6CActorRC10CCollision	creatures/creature.cpp (Move)
 ported	216	CCreature::EnterAlertMode	EnterAlertMode__9CCreatureFv	src/creatures/creature.cpp
 ported	228	CCreature::EnterPatrolMode	EnterPatrolMode__9CCreatureFv	src/creatures/creature.cpp
 ported	344	CCreature::AdvancePatrolMode	AdvancePatrolMode__9CCreatureFf	src/creatures/creature.cpp
@@ -161,7 +161,7 @@ ported	548	CCreature::AdvanceStunFuryMode	AdvanceStunFuryMode__9CCreatureFf	src/
 partly	340	CCreature::EnterRetreatMode	EnterRetreatMode__9CCreatureFv	creatures/creature.cpp; no random part of the distance (crdv), which no file has
 partly	428	CCreature::AdvanceRetreatMode	AdvanceRetreatMode__9CCreatureFf	creatures/creature.cpp; the region or circle of its home does not turn it around
 ported	508	CCreature::AdvanceReturnMode	AdvanceReturnMode__9CCreatureFf	src/creatures/creature.cpp
-partly	424	CCreature::RenderMatrix	RenderMatrix__9CCreatureCFR7matrix4	jumped on, it also becomes wider in the original, not only lower
+ported	424	CCreature::RenderMatrix	RenderMatrix__9CCreatureCFR7matrix4	creatures/creature.cpp (Step), game/level_links.cpp (MoveCreature)
 ported	276	CSimpleCreature::Update	Update__15CSimpleCreatureFf	src/game/blow_targets.cpp; it only feels blows, as the two in Timberdale do
 ported	280	CSimpleCreature::ParseProperty	ParseProperty__15CSimpleCreatureFR15CTextFileParser	src/game/blow_targets.cpp; it only feels blows, as the two in Timberdale do
 ported	356	CBossCreature::Render	Render__13CBossCreatureFv	src/game/spot_shadows.cpp (isBoss)
@@ -172,7 +172,7 @@ ported	72	CSimpleCreature::Make	Make__15CSimpleCreatureFPCcPCcPCc	src/game/blow_
 small	8	CCreature::IncreaseScale	IncreaseScale__9CCreatureCFv	
 ported	116	CCreature::NudgeBackMultiplier	NudgeBackMultiplier__9CCreatureCFQ213CPlayerAttack16PlayerAttackType	src/creatures/creature_settings.cpp (kUsualBack, kUsualUp)
 ported	116	CCreature::NudgeUpMultiplier	NudgeUpMultiplier__9CCreatureCFQ213CPlayerAttack16PlayerAttackType	src/creatures/creature_settings.cpp (kUsualBack, kUsualUp)
-partly	56	CCreature::DetectAndTargetPlayer	DetectAndTargetPlayer__9CCreatureFR6CActor	the original sees him all around and limits only the height (vva); the port only in front, any height
+ported	56	CCreature::DetectAndTargetPlayer	DetectAndTargetPlayer__9CCreatureFR6CActor	creatures/creature.cpp (Sees)
 small	12	CCreature::ModeTable	ModeTable__9CCreatureCFv	
 small	12	CCreature::ModeHierarchy	ModeHierarchy__9CCreatureCFv	
 ported	56	CCreature::DetectPlayerAttack	DetectPlayerAttack__9CCreatureFR6CActor	creatures/creature.cpp (Dodges), creature_kinds.cpp (SeesAttack)
@@ -255,7 +255,7 @@ replaced	56	CCreature::DoReturn	DoReturn__9CCreatureFv	goes with the mode: Creat
 replaced	56	CCreature::DoDie	DoDie__9CCreatureFv	goes with the mode: Creature::Enter and Advance
 ported	152	CCreature::EnterEvadeOrNextBestMode	EnterEvadeOrNextBestMode__9CCreatureFv	src/creatures/creature.cpp
 ported	120	CCreature::CheckPatrolTarget	CheckPatrolTarget__9CCreatureFR6CActor	src/creatures/creature.cpp
-partly	120	CCreature::CheckRetreatTarget	CheckRetreatTarget__9CCreatureFR6CActor	missing: random part of the distance (crdv), another place if it is outside, going on until it is far away
+partly	120	CCreature::CheckRetreatTarget	CheckRetreatTarget__9CCreatureFR6CActor	creatures/creature.cpp; the region or circle of its home does not turn it around
 partly	236	CCreature::ParseProperty	ParseProperty__9CCreatureFR15CTextFileParser	not read: vva, vvai, lear, pahdi, crdv, ctav, cmup, cmdp, cpsi; read but not used: carut, catut, coad, coar, coao
 replaced	76	CCreature::TargetPlayer	TargetPlayer__9CCreatureFP6CActor	Creature::m_aim, FollowPrey
 small	8	CCreature::CanCrossNavigationLink	CanCrossNavigationLink__9CCreatureCFRC8CNavLinki	
@@ -324,8 +324,8 @@ small	12	CCreature::SetAnimationOverlayPlayListBegin	CCreature::SetAnimationOver
 small	28	CCreature::SetAnimationOverlayPlayListNext	SetAnimationOverlayPlayListNext__9CCreatureFPCQ226CCreatureAnimationOverlays13CPlayListItem	
 missing	224	CCreature::PlayAnimationOverlay	PlayAnimationOverlay__9CCreatureFQ226CCreatureAnimationOverlays6IdTypefQ24Anim9ePlayMode	second animations for the way it moves (Flymbee, Podling, Blast Bug, Yabu Guard, the monster)
 small	8	CCreature::MovesTowardsTargetDuringAttack	MovesTowardsTargetDuringAttack__9CCreatureCFv	
-partly	108	CCreature::HandleRootTranslate	HandleRootTranslate__9CCreatureFRC7vector3	missing: it needs carut or catut seconds until it is fast; only a Hulk has such a start
-partly	144	CCreature::RampUpMovementMultiplier	RampUpMovementMultiplier__9CCreatureFf	missing: it needs carut or catut seconds until it is fast; only a Hulk has such a start
+ported	108	CCreature::HandleRootTranslate	HandleRootTranslate__9CCreatureFRC7vector3	creatures/creature.cpp (Walk)
+ported	144	CCreature::RampUpMovementMultiplier	RampUpMovementMultiplier__9CCreatureFf	creatures/creature.cpp (Walk)
 ported	96	CCreature::GetLeashAndPatrolPropertiesFrom	GetLeashAndPatrolPropertiesFrom__9CCreatureFRC9CCreature	src/creatures/creature_settings.cpp, creature.cpp
 small	24	CCreature::MakeNextInfrequentUpdateMask	MakeNextInfrequentUpdateMask__9CCreatureFv	
 small	8	CCreature::NumberOfReincarnationsLeft	NumberOfReincarnationsLeft__9CCreatureCFv	
