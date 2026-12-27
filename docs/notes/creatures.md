@@ -38,8 +38,12 @@ A creature has a mode for a certain time, or until its animation ends: idle (1),
 evade (6), flank (7), stunned (8 to 10), taunt (13), retreat (14), return (15), die (16), turn away from an obstacle (18). It has only those
 for which its settings give a time and an animation (`Setup`).
 
-- **Sight:** Vexx within 20 units, or 10 if he sneaks, and in front of it: `hva` degrees. Once it is excited it also feels him behind it.
-  *Wrong in the port:* the original (`HowWellPlayerIsSeen`) notices him from every side, and asks only whether he is too far above or below (`vva`).
+- **Sight:** Vexx within 20 units, or 10 if he sneaks, on every side. Only what is too far above or below it, it does not see: `vva` degrees, half up and
+  half down (`HowWellPlayerIsSeen`). Nothing in the original reads `hva`, the angle to the sides.
+- **Dodging** (`DetectPlayerAttack`): while it is alert, comes for him or goes around him, it jumps back with the chance `cevp` when he strikes nearby. `cevat`
+  has a bit for each kind of attack that it dodges.
+- **After it has hurt him** it taunts once, or minds its own business for 2 s. It goes around him only after a first attack.
+- **Retreat:** away from him, step by step, until its time is over.
 - **Home:** it follows him only a certain distance from where it began (`led`), and does not walk down where the ground is lower than `cccdd`.
 - **Walking:** its animation carries it. The port reads the way from the animation, as for Vexx's slashes.
 - **Podling:** follows him, goes around him, and jumps at him. Only this jump hurts.

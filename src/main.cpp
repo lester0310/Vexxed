@@ -1939,6 +1939,24 @@ bool IsAttack(vexxed::Vexx::Action action) {
   return (action >= Action::Slash1 && action <= Action::GroundBlast) || action == Action::Dive;
 }
 
+vexxed::AttackKind KindOfAttack(vexxed::Vexx::Action action) {
+  using Action = vexxed::Vexx::Action;
+  switch (action) {
+  case Action::Slash1:
+  case Action::Stab:
+  case Action::LastStab: return vexxed::AttackKind::Slash1;
+  case Action::Slash2: return vexxed::AttackKind::Slash2;
+  case Action::Slash3: return vexxed::AttackKind::Slash3;
+  case Action::Smash:
+  case Action::ChargedSmash: return vexxed::AttackKind::Slam;
+  case Action::Launch:
+  case Action::Uppercut: return vexxed::AttackKind::Uppercut;
+  case Action::FlareKick: return vexxed::AttackKind::Kick;
+  case Action::GroundBlast: return vexxed::AttackKind::Pound;
+  default: return vexxed::AttackKind::None;
+  }
+}
+
 // What the creatures hold and throw. After PoseCreatures
 void UpdateThings(Scene& scene, float passed) {
   auto& play = scene.vexx->play;
@@ -2218,6 +2236,7 @@ void UpdateCreatures(Scene& scene, float passed, bool isJumpHeld) {
   prey.isStone = play.Get().power == vexxed::Vexx::Power::Stone;
   prey.isStabbing = play.Get().action == vexxed::Vexx::Action::Stab || play.Get().action == vexxed::Vexx::Action::LastStab;
   prey.attack = IsAttack(play.Get().action) ? scene.vexxEffects->attack : 0;
+  prey.attackKind = KindOfAttack(play.Get().action);
   using Kind = vexxed::Creature::Event::Kind;
   bool hasBounced = false;
   vexxed::Vector shoved{};

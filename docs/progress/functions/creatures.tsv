@@ -108,26 +108,26 @@ ported	176	CCreature::EnterIdleOrNextBestMode	EnterIdleOrNextBestMode__9CCreatur
 ported	192	CCreature::EnterPatrolOrNextBestMode	EnterPatrolOrNextBestMode__9CCreatureFv	src/creatures/creature.cpp
 ported	184	CCreature::EnterAlertOrNextBestMode	EnterAlertOrNextBestMode__9CCreatureFv	src/creatures/creature.cpp
 ported	308	CCreature::EnterApproachOrNextBestMode	EnterApproachOrNextBestMode__9CCreatureFv	src/creatures/creature.cpp
-partly	380	CCreature::EnterFlankOrNextBestMode	EnterFlankOrNextBestMode__9CCreatureFv	in the original only after a first attack; in the port also before it, with half the chance
-partly	396	CCreature::EnterAttackOrNextBestMode	EnterAttackOrNextBestMode__9CCreatureFv	if Vexx is safe after a hit it taunts, or minds its own business for 2 s; the port waits near him
+ported	380	CCreature::EnterFlankOrNextBestMode	EnterFlankOrNextBestMode__9CCreatureFv	creatures/creature.cpp (AdvanceApproach)
+ported	396	CCreature::EnterAttackOrNextBestMode	EnterAttackOrNextBestMode__9CCreatureFv	creatures/creature.cpp (AdvanceApproach)
 ported	880	CCreature::EnterStunnedOrNextBestMode	EnterStunnedOrNextBestMode__9CCreatureFv	src/creatures/creature.cpp
 ported	196	CCreature::EnterTauntOrNextBestMode	EnterTauntOrNextBestMode__9CCreatureFv	src/creatures/creature.cpp
 ported	200	CCreature::EnterRecoverOrNextBestMode	EnterRecoverOrNextBestMode__9CCreatureFv	src/creatures/creature.cpp
 ported	400	CCreature::EnterRetreatOrNextBestMode	EnterRetreatOrNextBestMode__9CCreatureFv	src/creatures/creature.cpp
 ported	280	CCreature::EnterReturnOrNextBestMode	EnterReturnOrNextBestMode__9CCreatureFv	src/creatures/creature.cpp
-partly	276	CCreature::DetectPlayer	DetectPlayer__9CCreatureFv	the original sees him all around and limits only the height (vva); the port only in front, any height
+ported	276	CCreature::DetectPlayer	DetectPlayer__9CCreatureFv	creatures/creature.cpp (Sees)
 partly	212	CCreature::DetectAndTargetPlayer	DetectAndTargetPlayer__9CCreatureFv	the original sees him all around and limits only the height (vva); the port only in front, any height
-partly	412	CCreature::DetectPlayerAttack	DetectPlayerAttack__9CCreatureFv	all kinds with "cevp" dodge his blows (cevat: which); in the port only Shadow Minion and Yabu Guard
+ported	412	CCreature::DetectPlayerAttack	DetectPlayerAttack__9CCreatureFv	creatures/creature.cpp (Dodges), creature_kinds.cpp (SeesAttack)
 ported	512	CCreature::TurnTowardsTarget	TurnTowardsTarget__9CCreatureFf	src/creatures/creature.cpp
 ported	628	CCreature::PitchTowardsTarget	PitchTowardsTarget__9CCreatureFf	src/creatures/creature_swimmers.cpp (PitchToAim)
 ported	296	CCreature::TurnTowardsPlayer	TurnTowardsPlayer__9CCreatureFf	src/creatures/creature_dog.cpp (TurnToPrey)
 partly	1168	CCreature::MoveTowardsTarget	MoveTowardsTarget__9CCreatureFf	most kinds move only when they face the target, or always forwards; the port goes straight to it
 missing	392	CCreature::NavigateToTarget	NavigateToTarget__9CCreatureFv	about 46 creatures walk along the way points of their level; only Rex does it in the port
-partly	388	CCreature::HowWellPlayerIsSeen	HowWellPlayerIsSeen__9CCreatureFv	the original sees him all around and limits only the height (vva); the port only in front, any height
+ported	388	CCreature::HowWellPlayerIsSeen	HowWellPlayerIsSeen__9CCreatureFv	creatures/creature.cpp (Sees)
 ported	436	CCreature::TargetIsWithinAttackRange	TargetIsWithinAttackRange__9CCreatureCFf	src/creatures/creature.cpp
 partly	560	CCreature::IsOutsidePatrolRange	IsOutsidePatrolRange__9CCreatureCFRC7vector3	only a circle; missing: a region as its home (lear), and the patrol height
 ported	448	CCreature::PickNewPatrolTarget	PickNewPatrolTarget__9CCreatureFPC7vector3	src/creatures/creature.cpp
-partly	328	CCreature::PickNewRetreatTarget	CCreature::PickNewRetreatTarget	missing: random part of the distance (crdv), another place if it is outside, going on until it is far away
+ported	328	CCreature::PickNewRetreatTarget	CCreature::PickNewRetreatTarget	creatures/creature.cpp (PlaceToRetreat)
 partly	276	CCreature::IgnoresTargetOutsideLeashRange	IgnoresTargetOutsideLeashRange__9CCreatureCFRC6CActor	only a circle; missing: a region as its home (lear), and the patrol height
 ported	384	CCreature::IgnoreThisTarget	IgnoreThisTarget__9CCreatureCFRC6CActor	src/creatures/creature.cpp
 replaced	260	CCreature::EnterModeAfterCollisionWithPlayer	EnterModeAfterCollisionWithPlayer__9CCreatureFR6CActor	goes with the mode: Creature::Enter and Advance
@@ -146,20 +146,20 @@ partly	232	CCreature::HandleTooCloseToGround	HandleTooCloseToGround__9CCreatureF
 ported	216	CCreature::EnterAlertMode	EnterAlertMode__9CCreatureFv	src/creatures/creature.cpp
 ported	228	CCreature::EnterPatrolMode	EnterPatrolMode__9CCreatureFv	src/creatures/creature.cpp
 ported	344	CCreature::AdvancePatrolMode	AdvancePatrolMode__9CCreatureFf	src/creatures/creature.cpp
-partly	348	CCreature::EnterApproachMode	EnterApproachMode__9CCreatureFv	missing: it needs carut or catut seconds until it is fast; only a Hulk has such a start
+ported	348	CCreature::EnterApproachMode	EnterApproachMode__9CCreatureFv	creatures/creature.cpp
 partly	668	CCreature::EnterEvadeMode	EnterEvadeMode__9CCreatureFv	the port pushes it back once; the original walks to the distance, with its own animations
 partly	760	CCreature::AdvanceEvadeMode	AdvanceEvadeMode__9CCreatureFf	the port pushes it back once; the original walks to the distance, with its own animations
 partly	252	CCreature::EnterFlankMode	EnterFlankMode__9CCreatureFv	it goes around him without the sideways animations; the port only keeps the distance
 partly	260	CCreature::AdvanceFlankMode	AdvanceFlankMode__9CCreatureFf	it goes around him without the sideways animations; the port only keeps the distance
-partly	332	CCreature::EnterAttackMode	EnterAttackMode__9CCreatureFv	missing: it needs carut or catut seconds until it is fast; only a Hulk has such a start
+ported	332	CCreature::EnterAttackMode	EnterAttackMode__9CCreatureFv	creatures/creature.cpp
 ported	528	CCreature::AdvanceAttackMode	AdvanceAttackMode__9CCreatureFf	src/creatures/creature.cpp
 ported	308	CCreature::CommonStunSetup	CommonStunSetup__9CCreatureFv	src/creatures/creature.cpp (Take, Burn)
 ported	320	CCreature::AdvanceStunFarMode	AdvanceStunFarMode__9CCreatureFf	src/creatures/creature.cpp
 ported	236	CCreature::EnterStunHighMode	EnterStunHighMode__9CCreatureFv	src/creatures/creature.cpp
-partly	388	CCreature::AdvanceStunHighMode	AdvanceStunHighMode__9CCreatureFf	a flier that falls to the ground after an uppercut dies; in the port it flies home
+ported	388	CCreature::AdvanceStunHighMode	AdvanceStunHighMode__9CCreatureFf	creatures/creature.cpp (AdvanceInAir)
 ported	548	CCreature::AdvanceStunFuryMode	AdvanceStunFuryMode__9CCreatureFf	src/creatures/creature.cpp
-partly	340	CCreature::EnterRetreatMode	EnterRetreatMode__9CCreatureFv	missing: random part of the distance (crdv), another place if it is outside, going on until it is far away
-partly	428	CCreature::AdvanceRetreatMode	AdvanceRetreatMode__9CCreatureFf	missing: random part of the distance (crdv), another place if it is outside, going on until it is far away
+partly	340	CCreature::EnterRetreatMode	EnterRetreatMode__9CCreatureFv	creatures/creature.cpp; no random part of the distance (crdv), which no file has
+partly	428	CCreature::AdvanceRetreatMode	AdvanceRetreatMode__9CCreatureFf	creatures/creature.cpp; the region or circle of its home does not turn it around
 ported	508	CCreature::AdvanceReturnMode	AdvanceReturnMode__9CCreatureFf	src/creatures/creature.cpp
 partly	424	CCreature::RenderMatrix	RenderMatrix__9CCreatureCFR7matrix4	jumped on, it also becomes wider in the original, not only lower
 ported	276	CSimpleCreature::Update	Update__15CSimpleCreatureFf	src/game/blow_targets.cpp; it only feels blows, as the two in Timberdale do
@@ -175,7 +175,7 @@ ported	116	CCreature::NudgeUpMultiplier	NudgeUpMultiplier__9CCreatureCFQ213CPlay
 partly	56	CCreature::DetectAndTargetPlayer	DetectAndTargetPlayer__9CCreatureFR6CActor	the original sees him all around and limits only the height (vva); the port only in front, any height
 small	12	CCreature::ModeTable	ModeTable__9CCreatureCFv	
 small	12	CCreature::ModeHierarchy	ModeHierarchy__9CCreatureCFv	
-partly	56	CCreature::DetectPlayerAttack	DetectPlayerAttack__9CCreatureFR6CActor	all kinds with "cevp" dodge his blows (cevat: which); in the port only Shadow Minion and Yabu Guard
+ported	56	CCreature::DetectPlayerAttack	DetectPlayerAttack__9CCreatureFR6CActor	creatures/creature.cpp (Dodges), creature_kinds.cpp (SeesAttack)
 replaced	52	CCreature::EnterIdle	EnterIdle__9CCreatureFR6CActor	goes with the mode: Creature::Enter and Advance
 replaced	52	CCreature::AdvanceIdle	AdvanceIdle__9CCreatureFR6CActorf	goes with the mode: Creature::Enter and Advance
 replaced	52	CCreature::ExitIdle	ExitIdle__9CCreatureFR6CActor	goes with the mode: Creature::Enter and Advance

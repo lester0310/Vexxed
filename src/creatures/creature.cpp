@@ -127,13 +127,17 @@ void Creature::Enter(CreatureMode mode, Context& context) {
   case CreatureMode::Patrol: m_left = Draw(context.random, s.patrolling); break;
   case CreatureMode::Alert: m_left = Draw(context.random, s.alert); break;
   case CreatureMode::Approach: m_left = Draw(context.random, s.approach); break;
-  case CreatureMode::Attack: m_left = Draw(context.random, s.attack); break;
+  case CreatureMode::Attack:
+    m_left = Draw(context.random, s.attack);
+    ++m_attacks;
+    m_taunts = 0;
+    break;
   case CreatureMode::Evade: m_left = Draw(context.random, s.evade); break;
   case CreatureMode::Flank: m_left = Draw(context.random, s.flank); break;
   case CreatureMode::StunnedByFury: m_clipSpeed = 2; [[fallthrough]];
   case CreatureMode::Stunned: m_left = Draw(context.random, s.stunned); break;
   case CreatureMode::Recover: m_left = Draw(context.random, s.recover); break;
-  case CreatureMode::Taunt: m_left = Draw(context.random, s.taunt); break;
+  case CreatureMode::Taunt: m_left = Draw(context.random, s.taunt); ++m_taunts; break;
   case CreatureMode::Retreat: m_left = Draw(context.random, s.retreat); break;
   case CreatureMode::TurnAway: m_left = 0.5f; break;
   case CreatureMode::Charge: m_left = 5; break;
@@ -143,6 +147,8 @@ void Creature::Enter(CreatureMode mode, Context& context) {
     break;
   default: m_left = -1; break;
   }
+  if (mode == CreatureMode::Idle || mode == CreatureMode::Retreat)
+    m_attacks = m_taunts = 0;
   const Vector start = position;
   switch (mode) {
   case CreatureMode::Patrol: m_aim = PlaceToPatrol(context.random); break;
@@ -150,8 +156,7 @@ void Creature::Enter(CreatureMode mode, Context& context) {
   case CreatureMode::Retreat:
     if (context.prey) {
       Calm(Draw(context.random, s.ignore));
-      const float distance = s.retreatDistance > 0 ? s.retreatDistance : 5;
-      m_aim = start + Direction(Flat(start - context.prey->position), Forward()) * distance;
+      m_aim = PlaceToRetreat(*context.prey);
     }
     break;
   case CreatureMode::Charge: // it runs on, past him
@@ -208,7 +213,9 @@ bool Creature::Sees(const Prey* prey) const {
   const Vector way = prey->position - position;
   if (Length(way) > (prey->isSneaking ? kFar / 2 : kFar))
     return false;
-  return m_excitement > 0 || std::fabs(AngleTo(prey->position)) <= m_settings->sight.At(m_excitement) * kRadians / 2;
+  // It feels him all around. Only what is too high above or below it, it does not see. The files have an angle to the sides, too, but nothing reads it.
+  const float angle = m_settings->sight.At(m_excitement) * kRadians;
+  return m_excitement > 0 || angle >= kPi || std::fabs(std::atan2(way[1], Length(Flat(way)))) <= angle / 2;
 }
 
 // IgnoreThisTarget: it does not leave its home for him, except if he is close.
@@ -217,6 +224,25 @@ bool Creature::Ignores(const Prey* prey) const {
     return true;
   const float near = Length(prey->position - position), fromHome = Length(position - m_home);
   return IsOutside(prey->position, m_settings->leash) && near >= std::max(m_settings->attackDistance, 5.0f) && near >= fromHome / 2;
+}
+
+// PickNewRetreatTarget: away from him, step by step
+Vector Creature::PlaceToRetreat(const Prey& prey) const {
+  Vector place = position + Direction(Flat(position - prey.position), {1, 0, 0}) * (m_settings->retreatDistance > 0 ? m_settings->retreatDistance : 1);
+  place[1] = m_home[1];
+  return place;
+}
+
+// DetectPlayerAttack, only while it comes for him. Yabu's Guards and Shadow Minions have rules of their own.
+bool Creature::Dodges(const Context& context) {
+  const CreatureSettings& s = *m_settings;
+  if (s.evadeChance <= 0 || !s.Can(CreatureMode::Evade) || !context.prey ||
+      (m_mode != CreatureMode::Alert && m_mode != CreatureMode::Approach && m_mode != CreatureMode::Flank))
+    return false;
+  const auto kind = static_cast<std::uint32_t>(context.prey->attackKind);
+  if (kind == 0 || (s.evades != 0 && (s.evades >> (kind - 1) & 1) == 0))
+    return false;
+  return SeesAttack(context, s.evadeDistance > 0 ? s.evadeDistance : s.attackDistance > 0 ? s.attackDistance : 2);
 }
 
 Vector Creature::PlaceToPatrol(Random& random) const {
@@ -251,10 +277,14 @@ void Creature::AdvanceApproach(Context& context) {
     return;
   if (s.species == Species::Podling && angle > 20 * kRadians)
     return;
-  if (s.Can(CreatureMode::Flank) && Happens(context.random, prey->canBeHurt ? s.flankChance * 0.5f : 1))
+  if (s.Can(CreatureMode::Flank) && m_attacks > 0 && Happens(context.random, prey->canBeHurt ? s.flankChance : 1))
     return Enter(CreatureMode::Flank, context);
-  if (!prey->canBeHurt && s.species != Species::ShadowMinion)
-    return;
+  if (!prey->canBeHurt && s.species != Species::ShadowMinion) { // EnterAttackOrNextBestMode: it cannot hurt him now
+    if (s.Can(CreatureMode::Taunt) && m_taunts == 0)
+      return Enter(CreatureMode::Taunt, context);
+    Calm(2);
+    return EnterFirst({CreatureMode::Idle}, context);
+  }
   EnterFirst({CreatureMode::Attack}, context);
 }
 
@@ -288,6 +318,8 @@ void Creature::AdvanceInAir(Context& context) {
   constexpr float kLeast = 0.2f;
   if (!onGround || m_modeTime < kLeast)
     return;
+  if (m_settings->flies && m_mode == CreatureMode::StunnedHigh) // it falls to the ground
+    health = 0;
   if (health <= 0)
     return Enter(CreatureMode::Die, context);
   if (m_settings->flies)
@@ -296,6 +328,9 @@ void Creature::AdvanceInAir(Context& context) {
 }
 
 void Creature::Advance(Context& context) {
+  const bool hasOwnRules = m_settings->species == Species::ShadowMinion || m_settings->species == Species::YabuGuard;
+  if (!hasOwnRules && Dodges(context))
+    return Enter(CreatureMode::Evade, context);
   if (AdvanceOwn(context))
     return;
   const Prey* const prey = context.prey;
@@ -398,8 +433,10 @@ void Creature::Advance(Context& context) {
       EnterFirst({canFollow ? CreatureMode::Approach : CreatureMode::Retreat, CreatureMode::Return}, context);
     break;
   case CreatureMode::Retreat:
-    if (m_isOver || !m_aim || Length(Flat(*m_aim - position)) < kArrived)
-      EnterFirst({CreatureMode::Return}, context);
+    if (m_isOver || !prey || (m_settings->retreatDistance > 0 && Length(prey->position - position) >= m_settings->retreatDistance))
+      EnterFirst({CreatureMode::Idle}, context);
+    else if (!m_aim || Length(Flat(*m_aim - position)) < kArrived)
+      m_aim = PlaceToRetreat(*prey);
     break;
   case CreatureMode::Return:
     if (Sees(prey))
@@ -459,6 +496,10 @@ Vector Creature::Walk(float before) const {
     const float ramp = m_settings->species == Species::Hulk && m_mode == CreatureMode::Approach ? std::min(0.1f + 0.6f * m_modeTime, 1.25f) : 1;
     walk = Turned(step) * ramp;
   }
+  // RampUpMovementMultiplier
+  const float slowFor = m_mode == CreatureMode::Approach ? m_settings->approachRamp : m_mode == CreatureMode::Attack ? m_settings->attackRamp : 0;
+  const float slowed = slowFor > 0 ? std::min(m_modeTime / slowFor, 1.0f) : 1;
+  walk = walk * slowed;
   const bool wantsToMove = m_aim && MovesNow() && !IsStunned() && m_mode != CreatureMode::Die && m_mode != CreatureMode::Idle && m_mode != CreatureMode::Taunt &&
                            m_mode != CreatureMode::StunRecover;
   const float speed = m_mode == CreatureMode::TurnAway ? 4 : m_settings->species == Species::Sumo ? SumoSpeed() : m_settings->moveSpeed.At(m_excitement);
@@ -468,7 +509,7 @@ Vector Creature::Walk(float before) const {
       way[1] = 0;
     const float distance = Length(way);
     if (distance > 0.05f)
-      walk = walk + way * (std::min(speed * kStep, distance) / distance);
+      walk = walk + way * (std::min(speed * slowed * kStep, distance) / distance);
   }
   return walk;
 }

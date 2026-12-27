@@ -102,7 +102,7 @@ struct CreatureSettings {
   float turnsWithin = 0;  // Flemblossom2: only so many degrees around where it looked first
   float stepHeight = 0;
   Growing moveSpeed, turnSpeed; // units and degrees a second
-  Growing sight;                // degrees, all around it: half to each side
+  Growing sight;                // degrees: half above it and half below
   Growing leash, patrol;        // how far it goes from where it began; 0: as far as it likes
   float patrolHeight = 0;       // only ghosts
   float excitedFor = 1;         // seconds after it has lost Vexx

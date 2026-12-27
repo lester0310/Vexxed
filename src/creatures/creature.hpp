@@ -35,6 +35,7 @@ struct Prey {
   bool isStone = false;    // what he touches dies
   bool isStabbing = false; // one stab after another: he holds the creature that he struck before, and strikes only this one
   int attack = 0;        // the number of his attack, while he attacks; else 0
+  AttackKind attackKind = AttackKind::None;
 };
 
 // A blow of Vexx: a ball that moves from one point to another
@@ -202,6 +203,8 @@ private:
   bool Ignores(const Prey* prey) const;
   bool IsOutside(const Vector& place, const CreatureSettings::Growing& range) const;
   float AngleTo(const Vector& place) const; // in radians; more than 0 is to the left
+  Vector PlaceToRetreat(const Prey& prey) const;
+  bool Dodges(const Context& context);
   Vector PlaceToPatrol(Random& random) const;
   void FollowPrey(const Prey& prey);
 
@@ -422,6 +425,7 @@ private:
   float m_lost = 0;            // how long it has been too far from home
   float m_heldOn = 0;          // after its time in the combo of Vexx
   int m_stunCount = 0;
+  int m_attacks = 0, m_taunts = 0; // since it last had nothing to do
   int m_lastBlow = -1;
   std::vector<Vector> m_parts;
   float m_clipSpeed = 1;

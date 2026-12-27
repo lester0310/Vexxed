@@ -23,7 +23,7 @@ static void LetWalk(CreatureSettings& settings, std::initializer_list<Mode> mode
 static CreatureSettings Minion() {
   auto settings = CreatureSettings::Read(
       Actor("Creature: ShadowMinion",
-            {Value("health", 4), Value("tspeed", 300), Value("hva", 180), Value("led", 40), Value("pad", 8), Value("cit", 1), Value("cpt", 10),
+            {Value("health", 4), Value("tspeed", 300), Value("vva", 180), Value("led", 40), Value("pad", 8), Value("cit", 1), Value("cpt", 10),
              Value("cadt", 10), Value("capt", 60), Value("capd", 3), Value("catt", -1), Value("ctat", -1), Value("cstt", -1), Value("cevt", 1),
              Value("cevp", 100), Value("cevd", 3), Value("cccdd", 3), Value("smstep", 0.5)},
             {ModeOf("idle", false), ModeOf("patrol", false), ModeOf("approach", false), ModeOf("evade", false), ModeOf("swinglow", true),
@@ -89,7 +89,7 @@ static void TestStarThrower() {
 
 static CreatureSettings Flemblossom(const char* code, float turnsWithin) {
   return *CreatureSettings::Read(Actor(code,
-                                       {Value("health", 1), Value("tspeed", 180), Value("hva", 360), Value("led", 20), Value("cit", 100), Value("cadt", 4), Value("capd", 12),
+                                       {Value("health", 1), Value("tspeed", 180), Value("vva", 360), Value("led", 20), Value("cit", 100), Value("cadt", 4), Value("capd", 12),
                                         Value("catt", -1), Value("cfb2yaw", turnsWithin)},
                                        {ModeOf("idle", false), ModeOf("attack", true), ModeOf("die", true)}),
                                  nullptr, 1);
@@ -123,7 +123,7 @@ static void TestFlemblossoms() {
 static CreatureSettings Creep(const char* code, float approach = 0) { // the game gives a creep no time for it
   auto settings = CreatureSettings::Read(
       Actor(code,
-            {Value("health", 1), Value("gravity", 1.5), Value("tspeed", 180), Value("hva", 180), Value("led", 20), Value("pad", 20), Value("cit", 10), Value("cpt", 10),
+            {Value("health", 1), Value("gravity", 1.5), Value("tspeed", 180), Value("vva", 180), Value("led", 20), Value("pad", 20), Value("cit", 10), Value("cpt", 10),
              Value("capt", approach), Value("catt", 10), Value("cipt", 1), Value("crct", -1), Value("ctpd", 1), Value("ctst", 1), Value("smstep", 0.5), Value("smjd", 5), Value("smjh", 0.35)},
             {ModeOf("idle", false), ModeOf("patrol", false), ModeOf("approach", false), ModeOf("attack", false), ModeOf("sink", true), ModeOf("idlesink", false),
              ModeOf("hide", true), ModeOf("rise1", true), ModeOf("rise2", true), ModeOf("recover", true), ModeOf("return", false), ModeOf("die", true)}),
@@ -172,7 +172,7 @@ static void TestCreep() {
 
 static CreatureSettings Brute(const char* code, Parts numbers, Parts modes = {}) {
   for (const auto& [name, value] : std::initializer_list<std::pair<const char*, double>>{
-           {"health", 3}, {"tspeed", 180}, {"hva", 180}, {"led", 40}, {"pad", 10}, {"cit", 2}, {"cpt", 10}, {"capt", 30}, {"cadt", 10}, {"ctpd", 1}, {"ctst", 1}, {"smstep", 0.5}, {"cccdd", 2}})
+           {"health", 3}, {"tspeed", 180}, {"vva", 180}, {"led", 40}, {"pad", 10}, {"cit", 2}, {"cpt", 10}, {"capt", 30}, {"cadt", 10}, {"ctpd", 1}, {"ctst", 1}, {"smstep", 0.5}, {"cccdd", 2}})
     numbers.push_back(Value(name, value));
   for (const char* const name : {"idle", "patrol", "approach", "return"})
     modes.push_back(ModeOf(name, false));
@@ -420,7 +420,7 @@ static void TestSliph() {
   Play play(Floor(60));
   play.all.Add(settings, {0, 0.5f, 0}, 0);
   const Creature& one = play.all.Get(0);
-  play.prey.position = {0, Vexx::kSole, 15}; // behind it
+  play.prey.position = {0, Vexx::kSole, 25}; // too far away
   play.Run(0.5f);
   CHECK(one.Mode() == Mode::Hide && one.IsHidden());
   play.Run(8);
@@ -745,7 +745,7 @@ static CreatureSettings Yabu() {
 static CreatureSettings Wraith(const char* code) {
   return *CreatureSettings::Read(
       Actor(code, {Value("health", 3), Value("tspeed", 180), Value("fspeed", 5), Value("pad", 18), Value("led", 50), Value("cipt", 4), Value("cipv", 2),
-                   Value("smjd", 5), Value("smjh", 0.35), Value("gravity", 1.5), Value("smstep", 0.5), Value("ctpd", 1), Value("ctst", 1), Value("hva", 180)},
+                   Value("smjd", 5), Value("smjh", 0.35), Value("gravity", 1.5), Value("smstep", 0.5), Value("ctpd", 1), Value("ctst", 1), Value("vva", 180)},
             {ModeOf("idle", false), ModeOf("patrol", false), ModeOf("approach", false), ModeOf("attack", false), ModeOf("flank", false), ModeOf("die", true)}),
       nullptr, 1);
 }

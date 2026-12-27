@@ -33,7 +33,7 @@ What a player misses most. This is not the order of the work: [the plan](notes/n
 5. **Two bosses:** the first Sumo in `ac1`, and the Mummy.
 6. **Rods of machines, and sliding along paths.**
 7. **Moves and damage:** the button that turns the camera behind him.
-8. **Creatures** see him from the front only, about 46 of them do not walk along their ways, and they do not block each other.
+8. **Creatures:** about 46 of them do not walk along their ways, and they do not block each other.
 9. ~~Particles that hit the ground, bounce and run their links~~ (done 2026-12-26)
 10. **Darby's explanations, the music of the night, of fights and of races,** and muffled sound under water.
 11. **Comparing with the running original.** Nothing on this page is proven without it.
@@ -97,7 +97,7 @@ Notes: [scenes](notes/scenes.md)
 
 | What | | Missing |
 |---|---|---|
-| What all have in common: seeing, following, returning, being hit | 🟡 | They see him from the front only; the original asks only for the height. Walking along way points (about 46 creatures). Fuegore does no damage. They do not push each other; their faces do not move |
+| What all have in common: seeing, following, returning, being hit | 🟡 | Walking along way points (about 46 creatures). Fuegore does no damage. They do not push each other; their faces do not move |
 | Day and night kinds, coming back after death | ✅ | |
 | Podling, Puggle, Flymbee, Hulk | ✅ | |
 | Shadow Minion, Shadow Creep, Shadow Wraith | ✅ | |

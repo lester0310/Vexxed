@@ -239,7 +239,7 @@ std::optional<CreatureSettings> CreatureSettings::Read(const TextPart& actor, co
   out.stepHeight = numbers.Get("smstep");
   out.moveSpeed = numbers.Growing("fspeed", "cmsi");
   out.turnSpeed = numbers.Growing("tspeed", "ctui");
-  out.sight = numbers.Growing("hva", "hvai");
+  out.sight = numbers.Growing("vva", "vvai");
   out.leash = numbers.Growing("led", "ledi");
   out.patrol = numbers.Growing("pad", "padi");
   const float hidden = numbers.Get("bhdtm"), change = numbers.Get("rhdtm");

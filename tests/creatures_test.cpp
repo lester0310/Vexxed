@@ -14,7 +14,7 @@ static bool Near(float a, float b, float most = 0.02f) { return std::fabs(a - b)
 static CreatureSettings Podling() {
   auto settings = CreatureSettings::Read(
       Actor("Creature: Podling",
-            {Value("health", 3), Value("tspeed", 300), Value("hva", 90), Value("led", 40), Value("pad", 8), Value("cit", 1), Value("cpt", 10),
+            {Value("health", 3), Value("tspeed", 300), Value("vva", 90), Value("led", 40), Value("pad", 8), Value("cit", 1), Value("cpt", 10),
              Value("calt", -1), Value("cadt", 10), Value("capt", 60), Value("capd", 2.5), Value("catt", -1), Value("ctat", 2), Value("cstt", -1),
              Value("ccbsf", 1), Value("ccbsh", 1), Value("cccdd", 2), Value("smstep", 0.25), Value("pbmys", 0.7)},
             {ModeOf("idle", false), ModeOf("patrol", false), ModeOf("alert", true), ModeOf("approach", false), ModeOf("attack", true),
@@ -261,7 +261,51 @@ static void TestVexx() {
   CHECK(vexx.hasDied);
 }
 
+// What all kinds have in common: it feels Vexx behind it but does not look up far, jumps back when he strikes, and leaves him alone for a
+// while after it has hurt him.
+static void TestSenses() {
+  CreatureSettings settings = Podling();
+
+  const auto meet = [&](const Vector& place) {
+    Play play(Floor(60));
+    play.all.Add(settings, {0, 0.5f, 0}, 0);
+    play.prey.position = place;
+    play.Run(0.5f);
+    return play.Had(Mode::Alert);
+  };
+  CHECK(meet({0, Vexx::kSole, 8}) && !meet({0, 10, -8}) && !meet({0, Vexx::kSole, 21}));
+
+  settings.evadeChance = 1;
+  settings.evadeDistance = 3;
+  settings.evade = {1, 0};
+  settings.evades = 1u << 3; // only an uppercut
+  settings.clips[static_cast<std::size_t>(Mode::Evade)] = settings.clips[static_cast<std::size_t>(Mode::Idle)];
+  CHECK(settings.Can(Mode::Evade));
+  Play play(Floor(60));
+  play.all.Add(settings, {0, 0.5f, 0}, 0);
+  play.prey.position = {0, Vexx::kSole, -2.8f};
+  play.Run(0.1f);
+  CHECK(play.all.Get(0).Mode() == Mode::Alert);
+  play.prey.attack = 1;
+  play.prey.attackKind = AttackKind::Slash1;
+  play.Run(0.05f);
+  CHECK(!play.Had(Mode::Evade));
+  play.prey.attack = 2;
+  play.prey.attackKind = AttackKind::Uppercut;
+  play.Run(0.05f);
+  CHECK(play.all.Get(0).Mode() == Mode::Evade);
+
+  settings.evadeChance = 0;
+  Play safe(Floor(60));
+  safe.all.Add(settings, {0, 0.5f, 0}, 0);
+  safe.prey.position = {0, Vexx::kSole, -1.2f};
+  safe.prey.canBeHurt = false;
+  safe.Run(4);
+  CHECK(safe.Had(Mode::Alert) && !safe.Had(Mode::Attack) && (safe.Had(Mode::Taunt) || safe.Had(Mode::Idle)));
+}
+
 int main() {
+  TestSenses();
   TestSettings();
   TestLife();
   TestStabs();
