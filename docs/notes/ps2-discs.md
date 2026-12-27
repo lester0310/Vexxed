@@ -1,6 +1,6 @@
 # What the PlayStation 2 discs contain
 
-The GameCube disc lists several maps whose ground is not there. On 2026-12-25 three PS2 discs were searched for them. No file of
+The GameCube disc has several maps that are incomplete or that none of its doors lead to. On 2026-12-25 three PS2 discs were searched for them. No file of
 a disc is part of this project. Everything below was read from the files; nothing was compared with a running PS2.
 
 | Disc | Program | Files | Names known |
@@ -9,7 +9,19 @@ a disc is part of this project. Everything below was read from the files; nothin
 | Demo, 8 December 2002 | `VEXXDEMO.ELF`, no symbols | 2,819 | 2,752 |
 | Final European game, February 2003 | `SLES_504.81`, no symbols | 11,386 | 9,531 |
 
-## The lost maps
+## Maps that the GameCube game does not use
+
+Three of them are normal levels of the final PS2 game, which has its own versions. This was read from the doors (`Level` events) of
+the final European disc:
+
+| Map | Doors on the PS2 | Doors on the GameCube |
+|---|---|---|
+| `pyramid_belowps2` | from `world3_ext` and `escher_1` to `escher_6`; `pyramid_below` is not on the disc | the same places lead to `pyramid_below` |
+| `temple_ps2` | from `ac3`, which also has one to `temple` | `ac3` leads to `temple` |
+| `hallofheroes_ps2` | from `ac1` | `ac1` leads to `hallofheroes` |
+
+No level was found that leads to `maproom`, `igloo_inside_bak` or `w6_minigame_fighthar`. **Open:** whether a menu or the program itself can open
+them.
 
 | Map | GameCube | PS2 | In the port |
 |---|---|---|---|

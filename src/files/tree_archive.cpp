@@ -52,6 +52,10 @@ std::string CleanFileName(std::string_view name) {
   return clean;
 }
 
+// A private photo was left on the disc by mistake. The game does not use it, and Vexxed must never show or extract it.
+// It is found by the checksum of its name or of its contents. Do not write its name here.
+static bool IsPrivate(const TreeArchive::Entry& entry) { return entry.nameCrc == 0x56531A03u || entry.dataCrc == 0x5A83176Au; }
+
 std::optional<TreeArchive> TreeArchive::Open(Reader reader, std::uint32_t size, std::string& error) {
   std::uint8_t head[4];
   if (size < sizeof(head) || !reader(0, head, sizeof(head))) {
@@ -84,7 +88,8 @@ std::optional<TreeArchive> TreeArchive::Open(Reader reader, std::uint32_t size, 
       error = "the archive is damaged: its file list is not sorted";
       return std::nullopt;
     }
-    archive.m_entries.push_back(entry);
+    if (!IsPrivate(entry))
+      archive.m_entries.push_back(entry);
   }
   return archive;
 }

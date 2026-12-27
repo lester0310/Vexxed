@@ -29,6 +29,7 @@ struct CameraControls {
   bool goBehind = false;                         // pressed just now: the camera goes behind Vexx
   bool claws = false;                            // pressed just now: lights them, or puts them out
   bool flyToggle = false;                        // pressed just now: N or L+R when Fly mode cheat is enabled
+  bool toggleFullscreen = false;                 // pressed just now: F10
   bool confirm = false; // Enter, Space or Start, to skip a movie
   float swim = 0;                                // how far the button is pressed, from 0 to 1
   bool slowly = false;                           // walk instead of run, for keys, which have no half way

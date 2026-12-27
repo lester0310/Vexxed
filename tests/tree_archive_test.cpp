@@ -79,6 +79,20 @@ int main() {
     CHECK(false);
   }
 
+  // The private photo on the disc is left out, by the checksum of its name (third number of an entry) or of its contents
+  // (fourth). The files here only borrow these numbers.
+  const auto borrow = [&](std::size_t at, std::uint32_t value) {
+    Bytes bytes = Pack({{"data\\a.txt", "first"}});
+    Bytes number;
+    Put(number, value);
+    std::copy(number.begin(), number.end(), bytes.begin() + static_cast<std::ptrdiff_t>(at));
+    const auto opened = Open(bytes, error);
+    return opened ? opened->Entries().size() : 99;
+  };
+  CHECK(borrow(12, 0x56531A03u) == 0);
+  CHECK(borrow(16, 0x5A83176Au) == 0);
+  CHECK(borrow(12, 0x56531A04u) == 1);
+
   CHECK(!Open({}, error));
   CHECK(!Open({0xFF, 0xFF, 0xFF, 0xFF}, error)); // more files than fit
   Bytes outside = good;
