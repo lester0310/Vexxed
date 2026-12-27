@@ -52,10 +52,18 @@ start, with the language of the computer chosen, and from the entry "Language" i
 
 "Graphics" in the options, or X in the pause menu, opens the port's own page, see [graphics-settings.md](graphics-settings.md). The choices are in `settings.txt`, next to the folder `saves`.
 
-The menus are pictures of words. The disc has the English ones with 256 x 64 pixels, but most of the others only with 128 x 32, which looked blurry. The port enlarges them when a menu
-opens (`src/menu/sharp_words.cpp`): it learns from the English pictures, and their halves, how each small spot of a letter looks when it is large. "Rumble", "Mono" and "Surround" are on the
-disc in both sizes, so this could be measured: the error is 3 to 7 of 255, instead of 16 to 22. It takes about 40 ms for the first word and 6 to 10 ms for each other one. Very small letters, as in
-"Guardar opciones", stay a little uneven.
+The menus are pictures of words. The disc has the English ones with 256 x 64 pixels, but most of the others only with 128 x 32. Both look blurry on a large screen. The port draws them anew
+when a menu opens (`src/menu/sharp_words.cpp`), with 1024 x 256 pixels, and smaller copies for smaller screens:
+1. The small ones are enlarged twice. It learns from the English pictures, and their halves, how each small spot of a letter looks when it is large. "Rumble", "Mono" and "Surround" are on the disc
+   in both sizes, so this could be measured: the error is 3 to 7 of 255, instead of 16 to 22.
+2. The black letters are separated from the glow behind them. The letters are enlarged four times with sharp edges, and the glow stays soft. In a light picture, the white letters are the black ones of
+   the dark picture, moved by two pixels up and to the left, so both come from the same shape.
+
+A few words have letters that are too small on the disc for this: "Guardar Opciones", "Archivo Eliminado", "Supprimer Fichier" and "Optionen Spreichern" (spelled like that on the disc). They are set
+from single letters of the larger pictures, and so is "Graphics", which the original does not have (`made_words.cpp`).
+
+The first menu takes about 0.1 to 0.2 seconds longer in Spanish, French, German and Italian, and a few milliseconds in English. The letters of the fonts, for the hints, the dialogues and the numbers in the
+game, are enlarged in the same way, in 4 ms.
 
 "Extras" is left out. It holds nothing but the advertisement for another game, whose film (`LOW_2.wmv`) is not on the European disc, and the menu of the original cannot reach it either.
 

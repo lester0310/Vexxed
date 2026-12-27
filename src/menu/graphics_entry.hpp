@@ -5,11 +5,8 @@
 // disc.
 #pragma once
 
-#include "files/texture.hpp"
 #include "game/level_effects.hpp"
 
-#include <functional>
-#include <optional>
 #include <string>
 #include <string_view>
 
@@ -22,11 +19,5 @@ bool AddGraphicsEntry(LinkedLevel& options, float lower);
 
 // Shows the button X and `word` at the bottom of the pause menu, between "Select" and "Back". Menus opens the page.
 bool AddGraphicsHint(LinkedLevel& pause, const std::string& word);
-
-// Whether this picture is not on the disc, but comes from MakeGraphicsWord. The names are like those of the disc.
-bool IsGraphicsWord(std::string_view name);
-// "port\\graphics-light.tga", or "...-dark.tga"; "port\\german\\..." and so on for the other languages.
-// `read`: gives a picture of the disc. Returns nothing if one is missing, or not as expected.
-std::optional<Texture> MakeGraphicsWord(std::string_view name, const std::function<std::optional<Texture>(const std::string& name)>& read);
 
 } // namespace vexxed

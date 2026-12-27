@@ -1,5 +1,7 @@
 #include "sharp_words.hpp"
 
+#include "made_words.hpp"
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -10,12 +12,11 @@
 #include <vector>
 
 namespace vexxed {
-namespace {
 
 // Red, green, blue and alpha, from 0 to 255. The colors are already multiplied by alpha, so what is invisible does not count.
 using Pixel = std::array<float, 4>;
 
-struct Image {
+struct SharpWords::Image {
   int width = 0, height = 0;
   std::vector<Pixel> pixels;
 
@@ -24,6 +25,10 @@ struct Image {
   // Beside the picture, its edge goes on.
   const Pixel& Near(int x, int y) const { return pixels[static_cast<std::size_t>(std::clamp(y, 0, height - 1) * width + std::clamp(x, 0, width - 1))]; }
 };
+
+namespace {
+
+using Image = SharpWords::Image;
 
 // GX_TF_RGBA8: blocks of 4x4 pixels, first alpha and red of all of them, then green and blue
 std::size_t PlaceOf(int x, int y, int width) { return static_cast<std::size_t>((y / 4 * ((width + 3) / 4) + x / 4) * 64 + (y % 4 * 4 + x % 4) * 2); }
@@ -41,29 +46,36 @@ std::optional<Image> Unpack(const Texture& texture) {
   return out;
 }
 
-Texture Pack(const Image& image) {
-  Texture out;
-  out.width = static_cast<std::uint16_t>(image.width);
-  out.height = static_cast<std::uint16_t>(image.height);
-  out.pixels.resize(TextureLevelSize(out.format, out.width, out.height));
-  for (int y = 0; y < image.height; ++y)
-    for (int x = 0; x < image.width; ++x) {
-      std::uint8_t* const p = out.pixels.data() + PlaceOf(x, y, image.width);
-      const Pixel& pixel = image.Near(x, y);
-      const float alpha = std::clamp(pixel[3], 0.0f, 255.0f);
-      const auto color = [&](float value) { return static_cast<std::uint8_t>(alpha < 1 ? 0 : std::clamp(value * 255 / alpha, 0.0f, 255.0f) + 0.5f); };
-      p[0] = static_cast<std::uint8_t>(alpha + 0.5f);
-      p[1] = color(pixel[0]), p[32] = color(pixel[1]), p[33] = color(pixel[2]);
-    }
-  return out;
-}
-
 Image Halve(const Image& image) {
   Image out(image.width / 2, image.height / 2);
   for (int y = 0; y < out.height; ++y)
     for (int x = 0; x < out.width; ++x)
       for (std::size_t i = 0; i < 4; ++i)
         out.At(x, y)[i] = (image.Near(2 * x, 2 * y)[i] + image.Near(2 * x + 1, 2 * y)[i] + image.Near(2 * x, 2 * y + 1)[i] + image.Near(2 * x + 1, 2 * y + 1)[i]) / 4;
+  return out;
+}
+
+// With smaller copies of itself, for screens that have fewer pixels
+Texture Pack(Image image, std::uint32_t levels) {
+  Texture out;
+  out.width = static_cast<std::uint16_t>(image.width);
+  out.height = static_cast<std::uint16_t>(image.height);
+  out.levels = levels;
+  for (std::uint32_t level = 0; level < levels; ++level) {
+    if (level > 0)
+      image = Halve(image);
+    const std::size_t start = out.pixels.size();
+    out.pixels.resize(start + TextureLevelSize(out.format, static_cast<std::uint32_t>(image.width), static_cast<std::uint32_t>(image.height)));
+    for (int y = 0; y < image.height; ++y)
+      for (int x = 0; x < image.width; ++x) {
+        std::uint8_t* const p = out.pixels.data() + start + PlaceOf(x, y, image.width);
+        const Pixel& pixel = image.Near(x, y);
+        const float alpha = std::clamp(pixel[3], 0.0f, 255.0f);
+        const auto color = [&](float value) { return static_cast<std::uint8_t>(alpha < 1 ? 0 : std::clamp(value * 255 / alpha, 0.0f, 255.0f) + 0.5f); };
+        p[0] = static_cast<std::uint8_t>(alpha + 0.5f);
+        p[1] = color(pixel[0]), p[32] = color(pixel[1]), p[33] = color(pixel[2]);
+      }
+  }
   return out;
 }
 
@@ -121,11 +133,196 @@ bool HasNothing(const Image& image, int x, int y) {
   return true;
 }
 
-std::string KindOf(std::string_view name) {
-  return name.find("-light") != std::string_view::npos ? "light" : name.find("-grey") != std::string_view::npos ? "gray" : "dark";
+// -- Drawing a word anew ---------------------------------------------------------------------------------------------------
+//
+// A word has three layers: a soft glow, the letters in black, and if it is a light one, the same letters in white, two pixels up and to
+// the left. So the black letters of the dark picture are the shape for both.
+
+constexpr int kWhiteMove = 2; // pixels of the picture before
+
+// One number for each pixel, from 0 to 1
+struct Shape {
+  int width = 0, height = 0;
+  std::vector<float> values;
+
+  Shape(int w, int h) : width(w), height(h), values(static_cast<std::size_t>(w * h)) {}
+  float& At(int x, int y) { return values[static_cast<std::size_t>(y * width + x)]; }
+  float Near(int x, int y) const { return values[static_cast<std::size_t>(std::clamp(y, 0, height - 1) * width + std::clamp(x, 0, width - 1))]; }
+};
+
+// How much of each pixel is covered by a black letter: how much darker it is than the glow around
+Shape FindLetters(const Image& dark) {
+  const auto brightness = [&](int x, int y) {
+    const Pixel& pixel = dark.Near(x, y);
+    return pixel[3] < 1 ? 0 : std::max({pixel[0], pixel[1], pixel[2]}) / pixel[3];
+  };
+  Shape out(dark.width, dark.height);
+  for (int y = 0; y < dark.height; ++y)
+    for (int x = 0; x < dark.width; ++x) {
+      constexpr float kGlow = 0.9f; // at least so bright is it everywhere
+      constexpr int kNearby = 2;
+      float around = kGlow;
+      for (int down = -kNearby; down <= kNearby; ++down)
+        for (int right = -kNearby; right <= kNearby; ++right)
+          if (dark.Near(x + right, y + down)[3] > 8)
+            around = std::max(around, brightness(x + right, y + down));
+      out.At(x, y) = std::clamp(1 - brightness(x, y) / around, 0.0f, 1.0f) * dark.Near(x, y)[3] / 255;
+    }
+  return out;
+}
+
+// What the glow would be like without the letters over it: it grows into them from all sides.
+Image FindGlow(const Image& picture, const Shape& letters, bool isLight) {
+  Image glow = picture;
+  std::vector<bool> isKnown(glow.pixels.size());
+  for (int y = 0; y < glow.height; ++y)
+    for (int x = 0; x < glow.width; ++x) {
+      float covered = letters.Near(x, y);
+      if (isLight)
+        covered = std::max(covered, letters.Near(x + kWhiteMove, y + kWhiteMove));
+      isKnown[static_cast<std::size_t>(y * glow.width + x)] = covered < 0.03f;
+    }
+  for (bool isChanged = true; isChanged;) {
+    isChanged = false;
+    const Image before = glow;
+    const std::vector<bool> wasKnown = isKnown;
+    for (int y = 0; y < glow.height; ++y)
+      for (int x = 0; x < glow.width; ++x) {
+        const auto place = static_cast<std::size_t>(y * glow.width + x);
+        if (wasKnown[place])
+          continue;
+        Pixel sum{};
+        float weights = 0;
+        for (int toY = std::max(y - 1, 0); toY <= std::min(y + 1, glow.height - 1); ++toY)
+          for (int toX = std::max(x - 1, 0); toX <= std::min(x + 1, glow.width - 1); ++toX) {
+            const auto other = static_cast<std::size_t>(toY * glow.width + toX);
+            if (!wasKnown[other])
+              continue;
+            const float weight = toX != x && toY != y ? 0.7f : 1.0f;
+            weights += weight;
+            for (std::size_t i = 0; i < 4; ++i)
+              sum[i] += weight * before.pixels[other][i];
+          }
+        if (weights == 0)
+          continue;
+        for (std::size_t i = 0; i < 4; ++i)
+          glow.pixels[place][i] = sum[i] / weights;
+        isKnown[place] = isChanged = true;
+      }
+  }
+  return glow;
+}
+
+// The glow of a word that is set from single letters has dark seams between them. This fills them, and takes no light away.
+void Smooth(Image& glow) {
+  constexpr int kReach = 3;
+  const Image first = glow;
+  for (int pass = 0; pass < 2; ++pass) {
+    const Image before = glow;
+    for (int y = 0; y < glow.height; ++y)
+      for (int x = 0; x < glow.width; ++x) {
+        Pixel sum{};
+        for (int from = x - kReach; from <= x + kReach; ++from)
+          for (std::size_t i = 0; i < 4; ++i)
+            sum[i] += before.Near(from, y)[i];
+        for (std::size_t i = 0; i < 4; ++i)
+          glow.At(x, y)[i] = sum[i] / (2 * kReach + 1);
+      }
+  }
+  for (std::size_t place = 0; place < glow.pixels.size(); ++place)
+    for (std::size_t i = 0; i < 4; ++i)
+      glow.pixels[place][i] = std::max(glow.pixels[place][i], first.pixels[place][i]);
+}
+
+// How much the four pixels before and after a place count: a cubic curve of Mitchell and Netravali. With `soft` 1 it is a B-spline,
+// which never overshoots but makes everything softer.
+std::array<float, 4> Weights(float place, float soft) {
+  const float sharp = (1 - soft) / 2;
+  const auto weight = [&](float x) {
+    x = std::abs(x);
+    if (x < 1)
+      return ((12 - 9 * soft - 6 * sharp) * x * x * x + (-18 + 12 * soft + 6 * sharp) * x * x + 6 - 2 * soft) / 6;
+    return ((-soft - 6 * sharp) * x * x * x + (6 * soft + 30 * sharp) * x * x + (-12 * soft - 48 * sharp) * x + 8 * soft + 24 * sharp) / 6;
+  };
+  return {weight(place + 1), weight(place), weight(1 - place), weight(2 - place)};
+}
+
+// Calls `get(x, y)` for the pixels of a picture, and `put(x, y, value)` for each one of the larger picture. `Value`: an array of floats
+template <typename Value, typename Get, typename Put> void Stretch(int width, int height, int larger, float soft, const Get& get, const Put& put) {
+  std::vector<std::array<float, 4>> weights(static_cast<std::size_t>(larger));
+  std::vector<int> first(static_cast<std::size_t>(larger));
+  for (int i = 0; i < larger; ++i) {
+    const float place = (static_cast<float>(i) + 0.5f) / static_cast<float>(larger) - 0.5f;
+    first[static_cast<std::size_t>(i)] = place < 0 ? -2 : -1;
+    weights[static_cast<std::size_t>(i)] = Weights(place < 0 ? place + 1 : place, soft);
+  }
+  const auto mix = [&](int to, const auto& from) {
+    const auto part = static_cast<std::size_t>(to % larger);
+    Value out{};
+    for (int i = 0; i < 4; ++i) {
+      const Value value = from(to / larger + first[part] + i);
+      for (std::size_t k = 0; k < out.size(); ++k)
+        out[k] += weights[part][static_cast<std::size_t>(i)] * value[k];
+    }
+    return out;
+  };
+  std::vector<Value> rows(static_cast<std::size_t>(width * larger * height));
+  for (int y = 0; y < height; ++y)
+    for (int x = 0; x < width * larger; ++x)
+      rows[static_cast<std::size_t>(y * width * larger + x)] = mix(x, [&](int from) { return get(from, y); });
+  for (int y = 0; y < height * larger; ++y)
+    for (int x = 0; x < width * larger; ++x)
+      put(x, y, mix(y, [&](int from) { return rows[static_cast<std::size_t>(std::clamp(from, 0, height - 1) * width * larger + x)]; }));
+}
+
+// Where half of a pixel was covered, there is the edge of a letter. It is a little soft, so that it has no steps.
+float Edge(float covered) {
+  constexpr float kSoft = 0.2f;
+  const float inside = std::clamp((covered - 0.5f + kSoft) / (2 * kSoft), 0.0f, 1.0f);
+  return inside * inside * (3 - 2 * inside);
+}
+
+// `picture`: the word itself. `dark`: its dark picture, which has the shape of the letters. `isMade`: it is set from single letters
+Image DrawAnew(const Image& picture, const Image& dark, bool isLight, bool isMade) {
+  const int larger = picture.height > 64 ? 2 : 4;
+  const Shape letters = FindLetters(dark);
+  Image glow = FindGlow(picture, letters, isLight);
+  if (isMade)
+    Smooth(glow);
+  Shape large(picture.width * larger, picture.height * larger);
+  using One = std::array<float, 1>;
+  Stretch<One>(letters.width, letters.height, larger, 0.2f, [&](int x, int y) { return One{letters.Near(x, y)}; },
+               [&](int x, int y, const One& value) {
+                 large.At(x, y) = Edge(value[0]);
+               });
+  Image out(large.width, large.height);
+  Stretch<Pixel>(glow.width, glow.height, larger, 1, [&](int x, int y) { return glow.Near(x, y); }, [&](int x, int y, Pixel value) {
+    const auto cover = [&](float covered, float color) {
+      for (std::size_t i = 0; i < 4; ++i)
+        value[i] += ((i < 3 ? color : 255) - value[i]) * covered;
+    };
+    cover(large.Near(x, y), 0);
+    if (isLight)
+      cover(large.Near(x + kWhiteMove * larger, y + kWhiteMove * larger), 255);
+    out.At(x, y) = value;
+  });
+  return out;
 }
 
 constexpr std::string_view kFolder = "data\\textures\\frontend\\";
+
+using Kind = SharpWords::Kind;
+
+Kind KindOf(std::string_view name) {
+  const auto has = [&](std::string_view end) { return name.ends_with(end); };
+  return has("-light.tga") ? Kind::Light : has("-dark.tga") || has("-night.tga") ? Kind::Dark : has("-grey.tga") || has("-greyedout.tga") ? Kind::Gray : Kind::None;
+}
+
+// Whether its letters have only half the size of those of the large English pictures
+bool IsSmall(std::string_view name, const Image& image) {
+  const bool isTranslated = name.substr(kFolder.size()).find('\\') != std::string_view::npos;
+  return image.width <= 128 && (image.height == 32 || (isTranslated && image.height == 64));
+}
 
 } // namespace
 
@@ -271,22 +468,94 @@ private:
 SharpWords::SharpWords() = default;
 SharpWords::~SharpWords() = default;
 
-bool SharpWords::IsSmall(std::string_view name, const Texture& texture) {
-  if (!name.starts_with(kFolder) || texture.format != Texture::Format::RGBA8 || texture.levels > 1)
-    return false;
-  const std::string_view rest = name.substr(kFolder.size()), file = rest.substr(rest.rfind('\\') + 1);
-  const bool isTranslated = file.size() < rest.size();
-  const bool isWord = file.starts_with("opt_") || file.starts_with("options-") || file.starts_with("button-") || file.starts_with("game");
-  return isWord && ((texture.width <= 128 && texture.height == 32) || (isTranslated && texture.width == 128 && texture.height == 64));
+Texture SharpWords::SharpenLetters(const Texture& letters) {
+  if (letters.format != Texture::Format::I4 || letters.levels != 1 || letters.width % 8 != 0 || letters.height % 8 != 0 || letters.width > 256 || letters.height > 256)
+    return letters;
+  // GX_TF_I4: blocks of 8x8 pixels, two in each byte
+  constexpr int kLarger = 4;
+  constexpr std::uint32_t kLevels = 3; // down to the size of the disc
+  using One = std::array<float, 1>;
+  const int width = letters.width, height = letters.height;
+  Shape large(width * kLarger, height * kLarger);
+  const auto get = [&](int x, int y) {
+    x = std::clamp(x, 0, width - 1), y = std::clamp(y, 0, height - 1);
+    const std::uint8_t both = letters.pixels[static_cast<std::size_t>((y / 8 * (width / 8) + x / 8) * 32 + y % 8 * 4 + x % 8 / 2)];
+    return One{static_cast<float>(x % 2 == 0 ? both >> 4 : both & 15) / 15};
+  };
+  Stretch<One>(width, height, kLarger, 0.2f, get, [&](int x, int y, const One& value) { large.At(x, y) = Edge(value[0]); });
+
+  Texture out;
+  out.format = Texture::Format::I8;
+  out.width = static_cast<std::uint16_t>(large.width);
+  out.height = static_cast<std::uint16_t>(large.height);
+  out.levels = kLevels;
+  for (std::uint32_t level = 0; level < kLevels; ++level) {
+    if (level > 0) {
+      Shape half(large.width / 2, large.height / 2);
+      for (int y = 0; y < half.height; ++y)
+        for (int x = 0; x < half.width; ++x)
+          half.At(x, y) = (large.At(2 * x, 2 * y) + large.At(2 * x + 1, 2 * y) + large.At(2 * x, 2 * y + 1) + large.At(2 * x + 1, 2 * y + 1)) / 4;
+      large = std::move(half);
+    }
+    // GX_TF_I8: blocks of 8x4 pixels
+    const std::size_t start = out.pixels.size();
+    out.pixels.resize(start + TextureLevelSize(out.format, static_cast<std::uint32_t>(large.width), static_cast<std::uint32_t>(large.height)));
+    for (int y = 0; y < large.height; ++y)
+      for (int x = 0; x < large.width; ++x)
+        out.pixels[start + static_cast<std::size_t>((y / 4 * (large.width / 8) + x / 8) * 32 + y % 4 * 8 + x % 8)] = static_cast<std::uint8_t>(large.At(x, y) * 255 + 0.5f);
+  }
+  return out;
 }
 
-Texture SharpWords::Enlarge(const std::string& name, const Texture& small, const Read& read) {
+bool SharpWords::IsWord(std::string_view name, const Texture& texture) {
+  if (!name.starts_with(kFolder) || texture.format != Texture::Format::RGBA8 || texture.levels > 1 || texture.height > 128)
+    return false;
+  const std::string_view file = name.substr(name.rfind('\\') + 1);
+  return KindOf(name) != Kind::None && (file.starts_with("opt_") || file.starts_with("options-") || file.starts_with("button-") || file.starts_with("game") || file.starts_with("lang_"));
+}
+
+Texture SharpWords::Sharpen(const std::string& name, const Texture& texture, const Read& read) {
   if (const auto made = m_made.find(name); made != m_made.end())
     return made->second;
-  const auto image = Unpack(small);
-  if (!image)
-    return small;
-  const std::string kind = KindOf(name);
+  const auto load = [&](const std::string& from, const Texture& what) -> std::optional<Image> {
+    auto image = Unpack(what);
+    return image && IsSmall(from, *image) ? Enlarge(from, *image, read) : image;
+  };
+  // For a word that the port sets itself, all letters come in the same size.
+  const auto make = [&](const std::string& word) {
+    const auto made = MakeWord(word, [&](const std::string& from) -> std::optional<Texture> {
+      const auto found = read(from);
+      const auto image = found ? load(from, *found) : std::nullopt;
+      return image ? std::optional(Pack(*image, 1)) : std::nullopt;
+    });
+    return made ? Unpack(*made) : std::nullopt;
+  };
+  auto picture = make(name);
+  const bool isMade = picture.has_value();
+  if (!isMade)
+    picture = load(name, texture);
+  if (!picture)
+    return texture;
+  const bool isLight = KindOf(name) == Kind::Light;
+  std::optional<Image> dark;
+  if (isLight && isMade)
+    dark = make(name.substr(0, name.rfind("light")) + "dark.tga");
+  else if (isLight) {
+    // The dark picture of the same word
+    const std::size_t end = name.rfind("light");
+    for (const char* const other : {"dark", "night"}) // "opt_loadgame-night" has a name of its own
+      if (const std::string from = name.substr(0, end) + other + name.substr(end + 5); !dark)
+        if (const auto found = read(from))
+          dark = load(from, *found);
+  }
+  if (isLight && (!dark || dark->width != picture->width || dark->height != picture->height))
+    return texture;
+  constexpr std::uint32_t kLevels = 3; // down to the size of the disc
+  return m_made[name] = Pack(DrawAnew(*picture, dark ? *dark : *picture, isLight, isMade), kLevels);
+}
+
+std::optional<SharpWords::Image> SharpWords::Enlarge(const std::string& name, const Image& small, const Read& read) {
+  const Kind kind = KindOf(name);
   std::unique_ptr<Examples>& examples = m_examples[kind];
   if (!examples) {
     examples = std::make_unique<Examples>();
@@ -300,18 +569,16 @@ Texture SharpWords::Enlarge(const std::string& name, const Texture& small, const
       if (const auto large = texture ? Unpack(*texture) : std::nullopt; large && large->height == 64)
         examples->Add(*large);
     };
-    if (kind == "gray") {
+    if (kind == Kind::Gray) {
       add("opt_empty-greyedout");
       add("opt_saveoptions-grey");
     } else {
       for (const char* const word : kWords)
-        add(word + ("-" + kind));
+        add(std::string(word) + (kind == Kind::Light ? "-light" : "-dark"));
     }
     examples->Finish();
   }
-  if (examples->IsEmpty())
-    return small;
-  return m_made[name] = Pack(examples->Enlarge(*image));
+  return examples->IsEmpty() ? small : examples->Enlarge(small);
 }
 
 } // namespace vexxed

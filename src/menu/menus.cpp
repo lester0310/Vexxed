@@ -63,7 +63,7 @@ void Menus::OfferGraphics(GraphicsSettings& settings, GraphicsPage::Choices choi
 
 void Menus::OpenGraphics() {
   if (m_offer && !m_graphics)
-    m_graphics = GraphicsScreen::Load(m_files, m_sounds, GraphicsPage(*m_offer->settings, m_offer->choices, m_offer->started), language);
+    m_graphics = GraphicsScreen::Load(m_files, m_sounds, m_words, GraphicsPage(*m_offer->settings, m_offer->choices, m_offer->started), language);
 }
 
 bool Menus::IsPauseMenu() const { return !m_screens.empty() && m_screens.back()->Name() == kPauseMenu; }

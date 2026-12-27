@@ -1,6 +1,5 @@
 #include "graphics_screen.hpp"
 
-#include "menu/graphics_entry.hpp"
 #include "video/picture.hpp"
 #include "video/text.hpp"
 
@@ -22,7 +21,7 @@ constexpr Color kUnused{90, 95, 105, 255}, kNote{255, 190, 90, 255};
 
 } // namespace
 
-std::unique_ptr<GraphicsScreen> GraphicsScreen::Load(GameFiles& files, SoundPlayer* sounds, GraphicsPage page, int language) {
+std::unique_ptr<GraphicsScreen> GraphicsScreen::Load(GameFiles& files, SoundPlayer* sounds, SharpWords& words, GraphicsPage page, int language) {
   std::string error;
   const auto picture = [&](const std::string& name) {
     const auto file = files.Read(name + "x", error); // .tga became .tgax on the disc
@@ -38,8 +37,9 @@ std::unique_ptr<GraphicsScreen> GraphicsScreen::Load(GameFiles& files, SoundPlay
   }
   std::unique_ptr<GraphicsScreen> screen(new GraphicsScreen(std::move(page), language));
   screen->m_font = std::move(*font);
-  screen->m_letters = std::move(*letters);
-  screen->m_title = MakeGraphicsWord(TranslatedName("port\\graphics-light.tga", language), picture);
+  screen->m_letters = SharpWords::SharpenLetters(*letters);
+  if (Texture title = words.Sharpen(TranslatedName("port\\graphics-light.tga", language), {}, picture); title.width != 0)
+    screen->m_title = std::move(title);
   screen->m_accept = picture("data\\textures\\frontend\\controls\\osg_bf_a.tga");
   screen->m_back = picture("data\\textures\\frontend\\controls\\osg_bf_bbutton.tga");
   for (const std::string& name : {TranslatedName(kTexts, language), std::string(kTexts)}) // the first text of a number counts

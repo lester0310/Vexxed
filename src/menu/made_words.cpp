@@ -1,0 +1,197 @@
+#include "made_words.hpp"
+
+#include <algorithm>
+#include <array>
+#include <cstdint>
+#include <map>
+#include <utility>
+#include <vector>
+
+namespace vexxed {
+namespace {
+
+constexpr std::string_view kDisc = "data\\textures\\frontend\\";
+
+// Where a letter is in a picture of the disc: the columns with its ink, and how much room it has at both sides for its glow
+struct Letter {
+  char name; // capitals are the large ones at the beginning
+  const char* picture;
+  int left, right, before, after;
+};
+constexpr Letter kLetters[] = {
+    // Behind a letter there is less room, because the white letters of the light pictures begin two pixels earlier. "1" is an "r" together with the "a" that it touches.
+    {'A', "german\\opt_cancel", 18, 55, 6, 3},
+    {'E', "opt_empty", 15, 37, 10, 3},
+    {'F', "lang_french", 25, 47, 10, 1},
+    {'G', "opt_back", 216, 245, 12, 0},
+    {'O', "options", 25, 66, 10, 2},
+    {'S', "opt_volume", 49, 70, 10, 0},
+    {'1', "opt_extras", 137, 196, 3, 3},
+    {'a', "opt_headphone", 67, 93, 2, 4},
+    {'c', "opt_cancel", 147, 168, 4, 2},
+    {'d', "opt_headphone", 101, 121, 3, 0},
+    {'e', "opt_back", 319, 335, 4, 12},
+    {'f', "opt_default", 95, 111, 4, 0},
+    {'h', "opt_headphone", 144, 162, 2, 3},
+    {'i', "opt_listening", 173, 177, 4, 4},
+    {'k', "opt_back", 96, 116, 1, 5},
+    {'l', "opt_default", 187, 202, 3, 0},
+    {'m', "opt_rumble", 115, 144, 4, 3},
+    {'n', "opt_listening", 141, 163, 4, 4},
+    {'o', "opt_back", 165, 192, 2, 12},
+    {'p', "opt_headphone", 125, 139, 2, 1},
+    {'r', "opt_corrupt", 97, 120, 3, 0},
+    {'s', "opt_extras", 203, 220, 3, 12},
+    {'t', "opt_corrupt", 205, 232, 1, 10},
+    {'u', "opt_volume", 109, 139, 3, 3},
+    {'v', "italian\\opt_retry", 160, 188, 1, 0},
+};
+constexpr int kGap = 7, kSpace = 12, kEdge = 13, kHeight = 64, kUsualWidth = 256; // pixels
+
+struct Pixels {
+  using Pixel = std::array<std::uint8_t, 4>; // red, green, blue, alpha
+  int width = 0;
+  std::vector<Pixel> all;
+  Pixel& At(int x, int y) { return all[static_cast<std::size_t>(y * width + x)]; }
+};
+
+// GX_TF_RGBA8: blocks of 4x4 pixels, first alpha and red of all of them, then green and blue
+template <typename Visit> void ForPixels(int width, int height, const Visit& visit) {
+  for (int y = 0; y < height; ++y)
+    for (int x = 0; x < width; ++x) {
+      const int block = (y / 4 * ((width + 3) / 4) + x / 4) * 64, inside = (y % 4 * 4 + x % 4) * 2;
+      visit(x, y, static_cast<std::size_t>(block + inside));
+    }
+}
+
+std::optional<Pixels> Unpack(const Texture& texture) {
+  if (texture.format != Texture::Format::RGBA8 || texture.height != kHeight || texture.pixels.size() < TextureLevelSize(texture.format, texture.width, texture.height))
+    return std::nullopt;
+  Pixels out{texture.width, std::vector<Pixels::Pixel>(std::size_t{texture.width} * kHeight)};
+  ForPixels(out.width, kHeight, [&](int x, int y, std::size_t at) {
+    const std::uint8_t* const p = texture.pixels.data() + at;
+    out.At(x, y) = {p[1], p[32], p[33], p[0]};
+  });
+  return out;
+}
+
+// `height`: of the picture, which may have empty lines above and below the letters
+Texture Pack(Pixels& pixels, int height) {
+  Texture out;
+  out.width = static_cast<std::uint16_t>(pixels.width);
+  out.height = static_cast<std::uint16_t>(height);
+  const int top = (height - kHeight) * 2 / 3; // as deep as in the pictures of the disc
+  out.pixels.resize(TextureLevelSize(out.format, out.width, out.height));
+  ForPixels(pixels.width, height, [&](int x, int y, std::size_t at) {
+    if (y < top || y >= top + kHeight)
+      return;
+    std::uint8_t* const p = out.pixels.data() + at;
+    const auto& [red, green, blue, alpha] = pixels.At(x, y - top);
+    p[1] = red, p[32] = green, p[33] = blue, p[0] = alpha;
+  });
+  return out;
+}
+
+struct Word {
+  std::string_view name; // of its pictures, without "-dark.tga" and "-light.tga"
+  const char* letters;   // see kLetters
+  bool isSmall;
+};
+constexpr Word kWords[] = {
+    {"port\\graphics", "G1phics", false},
+    {"port\\french\\graphics", "G1phismes", false},
+    {"port\\german\\graphics", "G1fik", false},
+    {"port\\spanish\\graphics", "G1ficos", false},
+    {"port\\italian\\graphics", "G1fica", false},
+    // Those that are too small on the disc. The words are the same, also where they are wrong.
+    {"data\\textures\\frontend\\spanish\\opt_saveoptions", "Guardar Opciones", true},
+    {"data\\textures\\frontend\\spanish\\opt_deletefile", "Archivo Eliminado", true},
+    {"data\\textures\\frontend\\french\\opt_deletefile", "Supprimer Fichier", true},
+    {"data\\textures\\frontend\\german\\opt_saveoptions", "Optionen Spreichern", true},
+};
+
+const Word* FindWord(std::string_view name) {
+  const std::size_t end = name.ends_with("-dark.tga") ? 9 : name.ends_with("-light.tga") ? 10 : name.size();
+  const auto found = std::find_if(std::begin(kWords), std::end(kWords), [&](const Word& word) { return word.name == name.substr(0, name.size() - end); });
+  return found == std::end(kWords) ? nullptr : &*found;
+}
+
+} // namespace
+
+bool IsMadeWord(std::string_view name) { return FindWord(name) != nullptr; }
+
+std::optional<Texture> MakeWord(std::string_view name, const std::function<std::optional<Texture>(const std::string& name)>& read) {
+  const Word* const word = FindWord(name);
+  if (!word)
+    return std::nullopt;
+  const std::string end = name.find("-light") != std::string_view::npos ? "-light.tga" : "-dark.tga";
+  std::map<std::string_view, Pixels> pictures;
+  std::vector<const Letter*> letters;
+  int width = 2 * kEdge - kGap;
+  for (const char* letter = word->letters; *letter != 0; ++letter) {
+    if (*letter == ' ') {
+      letters.push_back(nullptr);
+      width += kSpace;
+      continue;
+    }
+    const Letter* const found = std::find_if(std::begin(kLetters), std::end(kLetters), [&](const Letter& one) { return one.name == *letter; });
+    letters.push_back(found);
+    width += found->right - found->left + 1 + kGap;
+    if (pictures.contains(found->picture))
+      continue;
+    const auto texture = read(std::string(kDisc) + found->picture + end);
+    auto pixels = texture ? Unpack(*texture) : std::nullopt;
+    if (!pixels)
+      return std::nullopt;
+    pictures.emplace(found->picture, std::move(*pixels));
+  }
+  // The menu stretches the picture to its place. A word that is a little long becomes narrower, as in the pictures of the disc. But a
+  // very long one becomes smaller: its picture has the usual shape, and more lines.
+  Pixels out{(std::max(width, kUsualWidth) + 15) / 16 * 16, {}};
+  const int height = word->isSmall ? out.width / 4 : kHeight;
+  out.all.resize(static_cast<std::size_t>(out.width * kHeight));
+  std::vector<bool> isFilled(static_cast<std::size_t>(out.width));
+  int x = (out.width - width) / 2 + kEdge;
+  for (const Letter* const letter : letters) {
+    if (!letter) {
+      x += kSpace;
+      continue;
+    }
+    Pixels& from = pictures.at(letter->picture);
+    if (letter->right + letter->after >= from.width)
+      return std::nullopt;
+    for (int column = letter->left - letter->before; column <= letter->right + letter->after; ++column) {
+      const int to = x + column - letter->left;
+      if (to < 0 || to >= out.width)
+        continue;
+      isFilled[static_cast<std::size_t>(to)] = true;
+      for (int y = 0; y < kHeight; ++y) {
+        const Pixels::Pixel& pixel = from.At(column, y);
+        if (Pixels::Pixel& now = out.At(to, y); pixel[3] > now[3]) // where the glow of two letters meets, the stronger one counts
+          now = pixel;
+      }
+    }
+    x += letter->right - letter->left + 1 + kGap;
+  }
+  // Between two letters, the glow of one goes over into that of the other.
+  int last = -1;
+  for (int column = 0; column < out.width; ++column) {
+    if (!isFilled[static_cast<std::size_t>(column)])
+      continue;
+    for (int between = last + 1; last >= 0 && between < column; ++between)
+      for (int y = 0; y < kHeight; ++y)
+        for (std::size_t i = 0; i < 4; ++i)
+          out.At(between, y)[i] = static_cast<std::uint8_t>((out.At(last, y)[i] * (column - between) + out.At(column, y)[i] * (between - last)) / (column - last));
+    last = column;
+  }
+  // Behind the last one it fades, if that letter was cut out between others.
+  constexpr int kFade = 9;
+  for (int more = 1; more < kFade && last + more < out.width; ++more)
+    for (int y = 0; y < kHeight; ++y) {
+      out.At(last + more, y) = out.At(last, y);
+      out.At(last + more, y)[3] = static_cast<std::uint8_t>(out.At(last, y)[3] * (kFade - more) / kFade);
+    }
+  return Pack(out, height);
+}
+
+} // namespace vexxed
