@@ -4,6 +4,10 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <filesystem>
+#include <fstream>
+#include <random>
+#include <string>
 
 using namespace vexxed;
 
@@ -111,7 +115,46 @@ static void TestLetters() {
   CHECK(SharpWords::SharpenLetters(made).pixels == made.pixels); // not such a picture
 }
 
+// A word that was kept looks the same at the next start, without the English pictures. A damaged file, or one of another picture, does
+// not count.
+static void TestKept() {
+  const std::filesystem::path folder = std::filesystem::temp_directory_path() / ("vexxed_words_" + std::to_string(std::random_device()()));
+  const std::string name = "data\\textures\\frontend\\spanish\\options-dark.tga";
+  Rings rings;
+  const SharpWords::Read read = [&](const std::string& from) { return rings(from); };
+  const auto make = [&](const Texture& small, bool keeps) {
+    rings.reads = 0;
+    SharpWords words;
+    if (keeps)
+      words.KeepIn(folder);
+    return words.Sharpen(name, small, read);
+  };
+  const Texture small = Ring(23.5f, 2), usual = make(small, false);
+  CHECK(!std::filesystem::exists(folder));
+  CHECK(make(small, true).pixels == usual.pixels && rings.reads > 0);
+  CHECK(make(small, true).pixels == usual.pixels && rings.reads == 0);
+
+  const Texture other = Ring(20, 2);
+  CHECK(make(other, true).pixels == make(other, false).pixels);
+  CHECK(make(small, true).pixels == usual.pixels && rings.reads > 0); // the other one had taken its place
+
+  const std::filesystem::path file = folder / "spanish_options-dark.tga.word";
+  CHECK(std::filesystem::exists(file));
+  {
+    std::fstream damaged(file, std::ios::binary | std::ios::in | std::ios::out);
+    damaged.seekp(5000);
+    damaged.put(77);
+  }
+  CHECK(make(small, true).pixels == usual.pixels && rings.reads > 0);
+  std::filesystem::resize_file(file, 100);
+  CHECK(make(small, true).pixels == usual.pixels && rings.reads > 0);
+  CHECK(make(small, true).pixels == usual.pixels && rings.reads == 0); // repaired
+  std::error_code error;
+  std::filesystem::remove_all(folder, error);
+}
+
 int main() {
+  TestKept();
   TestLetters();
   TestIsWord();
   TestSmall();

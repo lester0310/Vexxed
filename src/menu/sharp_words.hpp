@@ -11,12 +11,14 @@
 
 #include "files/texture.hpp"
 
+#include <filesystem>
 #include <functional>
 #include <map>
 #include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace vexxed {
 
@@ -24,6 +26,10 @@ class SharpWords {
 public:
   SharpWords();
   ~SharpWords();
+
+  // Keeps the enlarged words of step 1, the slow one, in this folder for the next start. It is made when there is something to keep.
+  // Anything in it may be deleted at any time. Without this, nothing is kept.
+  void KeepIn(std::filesystem::path folder) { m_folder = std::move(folder); }
 
   // Whether this picture is such a word. `name`: as in the archive, but with the end ".tga"
   static bool IsWord(std::string_view name, const Texture& texture);
@@ -42,8 +48,9 @@ public:
 
 private:
   class Examples;
-  std::optional<Image> Enlarge(const std::string& name, const Image& small, const Read& read);
+  std::optional<Image> Enlarge(const std::string& name, const Texture& small, const Read& read);
 
+  std::filesystem::path m_folder; // empty: keeps nothing
   std::map<Kind, std::unique_ptr<Examples>> m_examples;
   std::map<std::string, Texture> m_made;
 };

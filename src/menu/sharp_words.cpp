@@ -6,6 +6,8 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <fstream>
+#include <iterator>
 #include <numeric>
 #include <queue>
 #include <utility>
@@ -507,6 +509,66 @@ Texture SharpWords::SharpenLetters(const Texture& letters) {
   return out;
 }
 
+namespace {
+
+// -- Words that are kept for the next start --------------------------------------------------------------------------------
+//
+// A file for each: a header, then the pixels as in a Texture. The header has numbers with 8 bytes, lowest first: the version, the check
+// sum of the small picture, width, height, and the check sum of the pixels.
+
+constexpr std::uint64_t kVersion = 1; // must change when Examples makes other pictures than before
+constexpr std::size_t kHeader = 5;
+
+std::uint64_t CheckSum(const std::vector<std::uint8_t>& bytes) { // FNV-1a
+  std::uint64_t sum = 0xCBF29CE484222325;
+  for (const std::uint8_t byte : bytes)
+    sum = (sum ^ byte) * 0x100000001B3;
+  return sum;
+}
+
+std::filesystem::path FileOf(const std::filesystem::path& folder, std::string_view name) {
+  std::string file(name.substr(kFolder.size()));
+  std::replace(file.begin(), file.end(), '\\', '_');
+  return folder / (file + ".word");
+}
+
+// Nothing if there is none, or if it is damaged, or comes from another picture or version
+std::optional<Texture> LoadWord(const std::filesystem::path& file, const Texture& small) {
+  std::ifstream in(file, std::ios::binary);
+  const std::vector<std::uint8_t> bytes{std::istreambuf_iterator<char>(in), {}};
+  if (bytes.size() < kHeader * 8)
+    return std::nullopt;
+  std::array<std::uint64_t, kHeader> numbers{};
+  for (std::size_t i = 0; i < kHeader * 8; ++i)
+    numbers[i / 8] |= static_cast<std::uint64_t>(bytes[i]) << (i % 8 * 8);
+  Texture out;
+  out.width = static_cast<std::uint16_t>(small.width * 2);
+  out.height = static_cast<std::uint16_t>(small.height * 2);
+  out.pixels.assign(bytes.begin() + kHeader * 8, bytes.end());
+  const bool isRight = numbers == std::array<std::uint64_t, kHeader>{kVersion, CheckSum(small.pixels), out.width, out.height, CheckSum(out.pixels)};
+  return isRight && out.pixels.size() == TextureLevelSize(out.format, out.width, out.height) ? std::optional(std::move(out)) : std::nullopt;
+}
+
+// If it fails, the word is made again at the next start.
+void SaveWord(const std::filesystem::path& file, const Texture& small, const Texture& large) {
+  std::error_code error;
+  std::filesystem::create_directories(file.parent_path(), error);
+  std::filesystem::path unfinished = file;
+  unfinished += ".new";
+  std::ofstream out(unfinished, std::ios::binary);
+  for (const std::uint64_t number : {kVersion, CheckSum(small.pixels), std::uint64_t{large.width}, std::uint64_t{large.height}, CheckSum(large.pixels)})
+    for (int i = 0; i < 8; ++i)
+      out.put(static_cast<char>(number >> (i * 8)));
+  out.write(reinterpret_cast<const char*>(large.pixels.data()), static_cast<std::streamsize>(large.pixels.size()));
+  out.close();
+  if (out)
+    std::filesystem::rename(unfinished, file, error);
+  else
+    std::filesystem::remove(unfinished, error);
+}
+
+} // namespace
+
 bool SharpWords::IsWord(std::string_view name, const Texture& texture) {
   if (!name.starts_with(kFolder) || texture.format != Texture::Format::RGBA8 || texture.levels > 1 || texture.height > 128)
     return false;
@@ -519,7 +581,7 @@ Texture SharpWords::Sharpen(const std::string& name, const Texture& texture, con
     return made->second;
   const auto load = [&](const std::string& from, const Texture& what) -> std::optional<Image> {
     auto image = Unpack(what);
-    return image && IsSmall(from, *image) ? Enlarge(from, *image, read) : image;
+    return image && IsSmall(from, *image) ? Enlarge(from, what, read) : image;
   };
   // For a word that the port sets itself, all letters come in the same size.
   const auto make = [&](const std::string& word) {
@@ -554,7 +616,10 @@ Texture SharpWords::Sharpen(const std::string& name, const Texture& texture, con
   return m_made[name] = Pack(DrawAnew(*picture, dark ? *dark : *picture, isLight, isMade), kLevels);
 }
 
-std::optional<SharpWords::Image> SharpWords::Enlarge(const std::string& name, const Image& small, const Read& read) {
+std::optional<SharpWords::Image> SharpWords::Enlarge(const std::string& name, const Texture& small, const Read& read) {
+  const std::filesystem::path file = m_folder.empty() ? m_folder : FileOf(m_folder, name);
+  if (const auto kept = file.empty() ? std::nullopt : LoadWord(file, small))
+    return Unpack(*kept);
   const Kind kind = KindOf(name);
   std::unique_ptr<Examples>& examples = m_examples[kind];
   if (!examples) {
@@ -578,7 +643,14 @@ std::optional<SharpWords::Image> SharpWords::Enlarge(const std::string& name, co
     }
     examples->Finish();
   }
-  return examples->IsEmpty() ? small : examples->Enlarge(small);
+  const auto image = Unpack(small);
+  if (!image || examples->IsEmpty())
+    return image;
+  // Also when nothing is kept, it is rounded as in a file, so that the word always looks the same.
+  const Texture large = Pack(examples->Enlarge(*image), 1);
+  if (!file.empty())
+    SaveWord(file, small, large);
+  return Unpack(large);
 }
 
 } // namespace vexxed

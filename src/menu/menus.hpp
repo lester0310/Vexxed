@@ -12,6 +12,7 @@
 #include "menu/port_entries.hpp"
 #include "menu/saved_games.hpp"
 
+#include <filesystem>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -36,6 +37,9 @@ public:
   // Without this, there is no page with graphics settings. `settings` must stay where they are; the program looks at them each frame.
   void OfferGraphics(GraphicsSettings& settings, GraphicsPage::Choices choices);
   bool ShowsGraphics() const { return m_graphics != nullptr; }
+
+  // Without this, the enlarged words are made again at each start, see SharpWords.
+  void KeepWordsIn(std::filesystem::path folder) { m_words.KeepIn(std::move(folder)); }
 
   // Whether this level consists of widgets. Others are worlds, also the one behind the main menu.
   static bool IsMenu(const LinkedLevel& level);
