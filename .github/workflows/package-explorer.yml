@@ -1,0 +1,61 @@
+name: Package Vexxed Explorer
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "explorer-v*"
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    name: Package ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Windows, os: windows-2022 }
+          - { name: Linux, os: ubuntu-24.04 }
+          - { name: macOS, os: macos-26 }
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+      - name: Set up Visual Studio
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+      - name: Install Ninja (macOS)
+        if: runner.os == 'macOS'
+        run: brew install ninja
+      - name: Install packages (Linux)
+        if: runner.os == 'Linux'
+        run: >
+          sudo apt-get update && sudo apt-get install -y ninja-build libssl-dev
+          libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxss-dev libxtst-dev libxfixes-dev
+          libxkbcommon-dev libwayland-dev wayland-protocols libegl1-mesa-dev libgl1-mesa-dev
+          libasound2-dev libpulse-dev libudev-dev libdbus-1-dev
+      - run: cmake --preset release
+      - run: cmake --build --preset release --target vexxed-explorer explorer_test catalog_test save_gltf_test gltf_test
+      - run: ctest --test-dir build/release -R "^(explorer|catalog|save_gltf|gltf)$" --output-on-failure
+      - name: Package
+        run: python3 tools/package_explorer.py --build-dir build/release --out-dir build/packages
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vexxed-explorer-${{ matrix.name }}
+          path: build/packages/*
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/explorer-v')
+    needs: package
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: packages
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: packages/*

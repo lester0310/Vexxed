@@ -298,6 +298,8 @@ files for inspection. The `gltf` command saves a character with its bones and
 the named animations for Blender, or a level with its objects (without the sky). Blender shows a level without the game's
 light, because glTF has no place for it; the game's texture layers are in the custom properties of each material. To install the game, launch `vexxed` without a path.
 
+For a graphical browser with 3D model, level, animation and facial expression previews plus single and batch `.glb` export, run `vexxed-explorer` (see [docs/notes/explorer.md](docs/notes/explorer.md)).
+
 The extracted files belong to the game's owners. Do not share them or add them to this repository.
 
 ## Project layout
@@ -319,6 +321,7 @@ The extracted files belong to the game's owners. Do not share them or add them t
 | `src/input/` | Reads the keyboard, the mouse and controllers |
 | `src/video/` | Draws pictures, text, models, levels and effects, follows Vexx with the camera, and saves screenshots |
 | `src/tools/` | `vexxed-files`, the tool for looking at the game's files, and `vexxed-compare`, which runs the original code against the port |
+| `src/explorer/` | `vexxed-explorer`, the graphical model, animation and level browser and Blender exporter ([guide](docs/notes/explorer.md)) |
 | `orig/` | Your own disc image (ignored by Git) |
 | `extern/aurora/` | Aurora, as a Git submodule |
 | `extern/vexx-decompiled/` | Vexx Decompiled, as a Git submodule. The port follows it, and is compared with it |
