@@ -4507,7 +4507,7 @@ int main(int argc, char* argv[]) {
   };
   // Not for pictures and recordings: these are the same every time.
   const auto loadingScreen = isPlayed ? ReadLoadingScreen(options, menuPart.get()) : nullptr;
-  bool isSolid = false; // while a level was loading
+  bool isClosed = false; // while a level was loading
   // Does this work, which loads a level, and shows the picture for it in the meantime. CJinxedGame::RenderLoadingScreen
   const auto waitFor = [&](int language, const auto& work) {
     if (!loadingScreen)
