@@ -106,8 +106,9 @@ goal = "The game loads its files from a disc image that the player chooses."
 
   [[milestone.task]]
   title = "Choose and check a disc image on first run"
-  status = "doing"
-  note = "The check for the European version works. The window to choose a file is missing."
+  status = "done"
+  done = "2026-12-27"
+  proof = "Opened the native picker on macOS, installed the six GJXP51 files from RVZ and launched again without a disc path. See tests/installer_test.cpp."
 
   [[milestone.task]]
   title = "Open files on the disc through Aurora"

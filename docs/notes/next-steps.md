@@ -54,5 +54,4 @@ So what is still open is not in the files, but in how exactly the rules work: se
 
 ## Outside of the list
 
-These belong to the port, not to the original: a window to choose the disc image and taking the files out of it, a menu for the controls, and downloads
-for the three systems. They are in the milestones of the dashboard.
+The first-run installer is part of the port. The controls menu and downloads for the three systems remain on the dashboard.

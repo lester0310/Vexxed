@@ -1,4 +1,5 @@
 // Vexxed: program entry. Opens a window through Aurora and shows a picture from the player's disc.
+#include "installer/installer.hpp"
 #include "animation/face.hpp"
 #include "animation/pose.hpp"
 #include "audio/mixer.hpp"
@@ -220,16 +221,6 @@ struct Options {
   bool HasMusic() const { return (play && !isBackground) || (!record.empty() && !level.empty()); }
 };
 
-// The folder in which an installer puts the game's files, in UTF-8. Empty if they are not there. See docs/notes/game-folder.md.
-std::string InstalledGame() {
-  char* folder = SDL_GetPrefPath("Vexxed", "Vexxed"); // ends with a slash
-  const std::string place = folder ? std::string(folder) + "game" : std::string();
-  SDL_free(folder);
-  std::error_code problem;
-  const std::filesystem::path path(std::u8string(place.begin(), place.end()));
-  return !place.empty() && std::filesystem::is_regular_file(path / vexxed::GameDisc::kArchive, problem) ? place : std::string();
-}
-
 bool ReadOptions(int argc, char* argv[], Options& options) {
   for (int i = 1; i < argc; ++i) {
     const std::string name = argv[i];
@@ -328,17 +319,14 @@ bool ReadOptions(int argc, char* argv[], Options& options) {
       return false;
     ++i;
   }
-  if (options.disc.empty())
-    options.disc = InstalledGame();
   if (options.play && options.level.empty())
     return false;
-  if (options.menu.empty() && !options.disc.empty() && options.texture.empty() && options.text.empty() && options.model.empty() &&
+  if (options.menu.empty() && options.texture.empty() && options.text.empty() && options.model.empty() &&
       options.effect.empty() && options.movie.empty() && options.level.empty() && options.sound.empty())
     options.menu = kFirstMenu;
   if (options.menu == "-")
     options.menu.clear();
-  return !options.disc.empty() || (options.texture.empty() && options.text.empty() && options.model.empty() && options.effect.empty() && options.movie.empty() &&
-                                    options.level.empty() && options.sound.empty());
+  return true;
 }
 
 // What the window shows.
@@ -4446,7 +4434,7 @@ int main(int argc, char* argv[]) {
                          "              [--animation NAME [--expression NAME] [--time SECONDS]] | --level NAME [--play | --inside] [--collision]\n"
                          "              [--turn DEGREES] [--hour H] | --level NAME --benchmark] [--times]\n"
                          "              [--sound NAME] [--silent] [--no-bars] [--screenshot FILE.bmp] [--frames N]\n"
-                         "  Without a disc image or folder, the installed game is used, if there is one.\n"
+                         "  Without a path, use the installed game or set it up from your GJXP51 disc image.\n"
                          "  --texture     show this texture instead of the splash screen\n"
                          "  --text        show the texts of this file, in the game's font\n"
                          "  --line        start with text number N\n"
@@ -4488,6 +4476,9 @@ int main(int argc, char* argv[]) {
                          "  --record      write each frame to a file or named pipe, and the sound to FILE.wav, see src/video/screenshot.hpp\n");
     return 2;
   }
+
+  if (options.disc.empty() && !vexxed::installer::FindOrInstall(options.disc))
+    return 0;
 
   auto level = std::make_unique<Scene>(); // its parts point to each other, so it never moves
   level->showsTimes = options.times;

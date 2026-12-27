@@ -36,7 +36,7 @@
 
 | What works | What is still missing |
 |---|---|
-| Title, menus, options with graphics settings, inventory, saved games and all five movies | A window to choose the disc image |
+| First-run setup, title, menus, graphics settings, inventory, saved games and all five movies | A menu to change the controls |
 | Vexx's moves and attacks, the fire of his claws, and his three powers: stone, wings and swimming | Pressing himself against walls, and small details |
 | All ordinary enemies, the dog Rex, both Sumos, the Mummy and all three forms of Yabu | Moving faces. Nobody has won against the bosses without help yet |
 | Doors, lifts, machines, sundials, scenes, and nearly all cameras of the levels | Some machines, and objects that push each other |
@@ -44,7 +44,7 @@
 | Both kinds of small games, falling tiles and rings | The two hard ones were not won yet |
 | Music, sounds and speech in five languages; day and night, fog, shadows, particles | Music of the night, of fights and of races |
 | Extras for PC: wide picture, up to 4K, bloom, no fixed frame rate, two controller layouts, camera settings, [mods](docs/notes/mods.md) and cheats | Choosing each button. [All extras](docs/notes/pc-port-features.md) |
-| The European GameCube disc | Discs for the PlayStation 2 and Xbox: levels, characters, menus and sounds work in a separate branch that is not merged yet, without movies |
+| The European GameCube disc | Other regions, PlayStation 2 and Xbox discs are unsupported |
 
 [What is ported, and what is not](docs/PORTING-PROGRESS.md) lists every part, and [the plan](docs/notes/next-steps.md) says what comes next: every function of the
 original game that is still open, file by file.
@@ -79,10 +79,10 @@ Aurora draws with Direct3D 12 or Vulkan on Windows, Vulkan on Linux and Metal on
 | Ninja | `brew install ninja` on macOS |
 | A C++20 compiler | Xcode 26 or later (or its Command Line Tools) on macOS, Visual Studio 2022 on Windows, recent Clang or GCC on Linux |
 | Git | Aurora and Vexx Decompiled are submodules |
+| Linux | OpenSSL development files for SHA-1 (`libssl-dev` on Debian and Ubuntu). The file picker uses a desktop portal or Zenity. You can also drag the image onto the window. |
 | Internet access for the first build | Aurora's dependencies are downloaded while CMake configures the project |
 
-The project is developed on macOS (Apple Silicon). It also compiles on Windows and Linux, but
-nobody has run it there yet.
+The first-run installer has been tested on macOS (Apple Silicon). Windows and Linux still need a runtime check.
 
 ## Building
 
@@ -112,11 +112,16 @@ nobody has run it there yet.
 3. **Run it**
 
    ```bash
-   ./build/release/vexxed orig/rom.rvz
+   ./build/release/vexxed
    ```
 
-   Use the path of your own disc image, made from the European GameCube version (`GJXP51`). You should
-   see the legal screen, the title and the main menu, where you can start a new game or load a saved one ([notes](docs/notes/menus.md)). Instead of the image, Vexxed can use a folder with the game's files, and finds an installed one without a path ([notes](docs/notes/game-folder.md)). Without either, the window is empty and dark blue.
+   On first launch, click **Select Disc Image** and choose your own European GameCube copy of Vexx
+   (`GJXP51`). You can also drag the image onto the window. RVZ is tested. Other formats, including ISO,
+   are untested. Allow **1.17 GB of free space** for the [six game files](#looking-at-the-games-files).
+
+   Vexxed checks the disc, installs the files and starts the game. On later launches the same command
+   goes straight to the game. You can still pass a disc image or a game folder directly to bypass setup
+   for that run, for example `./build/release/vexxed orig/rom.rvz`.
 
    | Option | What it does |
    |---|---|
@@ -228,22 +233,63 @@ The keys count by their place on an American keyboard. The controller's buttons 
 
 ## Looking at the game's files
 
-`vexxed-files` lists, checks and extracts the files of your own disc image. It needs the European
-GameCube version (`GJXP51`). Put the image in `orig/`, which Git ignores.
+Vexxed installs **six files** from your own European GameCube disc (`GJXP51`). The paths and capitalization
+below are relative to the installed `game` folder.
+
+| File | Bytes | Contents |
+|---|---:|---|
+| `supertree0.tre` | 740,577,544 | Game data, including levels, menus, textures and sound |
+| `Data/Videos/Open-p.thp` | 24,913,760 | Opening movie |
+| `Data/Videos/Attr-g-p.thp` | 42,745,536 | Attract movie |
+| `Data/Videos/Cine1-ep.thp` | 147,872,128 | Cinematic 1 |
+| `Data/Videos/Cine2-ep.thp` | 95,433,728 | Cinematic 2 |
+| `Data/Videos/Cine3-ep.thp` | 110,793,792 | Cinematic 3 |
+| **Total** | **1,162,336,488** | |
+
+| System | Installed game folder |
+|---|---|
+| Windows | `%APPDATA%\Vexxed\Vexxed\game` |
+| Linux | `${XDG_DATA_HOME:-$HOME/.local/share}/Vexxed/Vexxed/game` |
+| macOS | `~/Library/Application Support/Vexxed/Vexxed/game` |
+
+Setup compares the **unpacked disc** with SHA-1 `35f69444fd214b865752a7f8fa7dd351f24fc773`.
+A mismatch shows a warning and setup continues for `GJXP51`. Vexxed reads the archive in place and
+zeros one unused private entry while copying it. The installed archive therefore has a different checksum.
+Setup checks the remaining entries and all five movies before renaming `game.partial` to `game`.
+Your image stays untouched and you can play without it. See the [verification details](docs/notes/game-folder.md).
+
+To inspect the installation, pass the **folder containing `supertree0.tre`** to `vexxed-files`.
+For example, set `game` to the folder for your system and run the commands below.
 
 ```bash
-./build/release/vexxed-files orig/rom.rvz check
-./build/release/vexxed-files orig/rom.rvz list textures/frontend
-./build/release/vexxed-files orig/rom.rvz models world2
-./build/release/vexxed-files orig/rom.rvz animations jinx
-./build/release/vexxed-files orig/rom.rvz levels
-./build/release/vexxed-files orig/rom.rvz effects ac1
-./build/release/vexxed-files orig/rom.rvz links
-./build/release/vexxed-files orig/rom.rvz sounds music
-./build/release/vexxed-files orig/rom.rvz sound MenuMusic menu.wav
-./build/release/vexxed-files orig/rom.rvz movies
-./build/release/vexxed-files orig/rom.rvz extract orig/files data/text
+# macOS
+game="$HOME/Library/Application Support/Vexxed/Vexxed/game"
+# Linux
+# game="${XDG_DATA_HOME:-$HOME/.local/share}/Vexxed/Vexxed/game"
+
+./build/release/vexxed-files "$game" check
+./build/release/vexxed-files "$game" movies
+./build/release/vexxed-files "$game" list textures/frontend
+./build/release/vexxed-files "$game" models world2
+./build/release/vexxed-files "$game" animations jinx
+./build/release/vexxed-files "$game" levels
+./build/release/vexxed-files "$game" effects ac1
+./build/release/vexxed-files "$game" links
+./build/release/vexxed-files "$game" sounds music
+./build/release/vexxed-files "$game" sound MenuMusic menu.wav
+./build/release/vexxed-files "$game" extract orig/files data/text
 ```
+
+On Windows, use PowerShell.
+
+```powershell
+$game = Join-Path $env:APPDATA 'Vexxed\Vexxed\game'
+.\build\release\vexxed-files.exe "$game" check
+.\build\release\vexxed-files.exe "$game" movies
+```
+
+You can also substitute the path to your disc image for the folder. The `extract` command exports loose
+files for inspection. To install the game, launch `vexxed` without a path.
 
 The extracted files belong to the game's owners. Do not share them or add them to this repository.
 
@@ -252,6 +298,7 @@ The extracted files belong to the game's owners. Do not share them or add them t
 | Path | What it holds |
 |---|---|
 | `src/` | The port's own code |
+| `src/installer/` | First-run disc selection, extraction and verification |
 | `src/files/` | Reads the disc image, the game's `.tre` archives, textures, fonts, texts, models, animations, facial expressions, levels, collision, sounds, particle effects, trails, and the links that say what reacts to what |
 | `src/audio/` | Chooses, mixes and plays the sounds |
 | `src/movies/` | Reads and plays the movies |
@@ -295,7 +342,7 @@ Updated 2026-12-27, from [`tasks.toml`](docs/progress/tasks.toml):
 |---:|---|---|---:|
 | 1 | Project setup | A window opens on Windows, Linux and macOS. | 5 / 7 |
 | 2 | Prepare the game code | The original code is complete, and what the port makes of it can be compared and measured. | 7 / 7 |
-| 3 | Read the game's files | The game loads its files from a disc image that the player chooses. | 2 / 4 |
+| 3 | Read the game's files | The game loads its files from a disc image that the player chooses. | 3 / 4 |
 | 4 | Title screen | The game starts and shows its title screen and menus. | 0 / 4 |
 | 5 | First level playable | One level can be played from start to finish. | 7 / 16 |
 | 6 | **Port every function** (now) | The port does everything that the original's code does, file by file. | 0 / 15 |

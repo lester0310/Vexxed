@@ -659,17 +659,17 @@ int main(int argc, char* argv[]) {
   const bool extract = command == "extract";
   if ((command != "list" && command != "check" && command != "links" && command != "effects" && command != "models" && command != "animations" && command != "levels" && command != "sounds" && command != "sound" && command != "movies" && !extract) ||
       (extract && argc < 4) || (command == "sound" && argc < 5)) {
-    std::fprintf(stderr, "Usage: vexxed-files <disc image> list [text]\n"
-                         "       vexxed-files <disc image> check\n"
-                         "       vexxed-files <disc image> models [text]\n"
-                         "       vexxed-files <disc image> animations [text]\n"
-                         "       vexxed-files <disc image> levels [text]\n"
-                         "       vexxed-files <disc image> links\n"
-                         "       vexxed-files <disc image> effects [text]\n"
-                         "       vexxed-files <disc image> sounds [text]\n"
-                         "       vexxed-files <disc image> movies [text | check]\n"
-                         "       vexxed-files <disc image> sound <name or number> <file.wav>\n"
-                         "       vexxed-files <disc image> extract <folder> [text]\n"
+    std::fprintf(stderr, "Usage: vexxed-files <disc image or game folder> list [text]\n"
+                         "       vexxed-files <disc image or game folder> check\n"
+                         "       vexxed-files <disc image or game folder> models [text]\n"
+                         "       vexxed-files <disc image or game folder> animations [text]\n"
+                         "       vexxed-files <disc image or game folder> levels [text]\n"
+                         "       vexxed-files <disc image or game folder> links\n"
+                         "       vexxed-files <disc image or game folder> effects [text]\n"
+                         "       vexxed-files <disc image or game folder> sounds [text]\n"
+                         "       vexxed-files <disc image or game folder> movies [text | check]\n"
+                         "       vexxed-files <disc image or game folder> sound <name or number> <file.wav>\n"
+                         "       vexxed-files <disc image or game folder> extract <folder> [text]\n"
                          "text: only files with this text in their name\n");
     return 2;
   }
