@@ -383,10 +383,16 @@ static void TestObstacles() {
     CHECK(Near(t.vexx.position[0], 12 - 0.3f) && Near(t.Feet(), 0)); // down again, and stopped by the wall
     // Along the wall, and over it neither by running nor by jumping
     const float z = t.vexx.position[2];
-    t.Run(1, {0.7f, 0.7f, false, false});
+    t.Run(1, {0.98f, 0.17f, false, false}); // more than 75 degrees from straight ahead, so his back leaves the wall
     CHECK(t.vexx.position[2] > z + 2 && Near(t.vexx.position[0], 12 - 0.3f));
     t.Run(1, {0, 1, true, true});
     CHECK(t.vexx.position[0] < 12 && Near(t.Feet(), 0));
+  }
+  { // At an angle he never turns his back to the wall, but runs on along it.
+    Try t(level.Build(), {9, 0, -10});
+    bool sneaked = false;
+    t.Run(2, {0.7f, 0.7f, false, false}, [&] { sneaked = sneaked || t.vexx.action == Vexx::Action::WallSneak; });
+    CHECK(!sneaked && t.vexx.position[2] > -5 && Near(t.vexx.position[0], 12 - 0.3f));
   }
   // Slowly up the same step
   {
@@ -709,6 +715,23 @@ static void TestBumps() {
   isThrownBack = false;
   walks.Run(3, {0, 0.7f}, [&] { isThrownBack = isThrownBack || walks.vexx.action == Vexx::Action::WallKnockback; });
   CHECK(!isThrownBack);
+}
+
+// Walking straight against a wall, he turns his back to it. He moves along it to its corner, looks around it, and leaves it when the stick does.
+static void TestSneaking() {
+  Builder level;
+  level.Floor(-100, 100, -100, 100, 0, 0);
+  level.Box(5, 6, -5, 5, 0, 5);
+  Try t(level.Build(), {4, 0, 0});
+  t.Run(1, {0, 0.8f});
+  CHECK(t.vexx.action == Vexx::Action::WallSneak && std::fabs(std::remainder(t.vexx.yaw - kCamera, 2 * kPi)) > 3.1f);
+  t.Run(1, {0.8f, 0.5f}); // as the camera sees it, to the right: that is his left
+  CHECK(t.vexx.action == Vexx::Action::WallSneakLeft && t.vexx.position[2] > 0.3f);
+  t.Run(12, {0.8f, 0.5f});
+  CHECK(t.vexx.action == Vexx::Action::WallPeekLeft && Near(t.vexx.position[2], 4.5f, 0.1f));
+  t.Run(0.1f, {0, -1});
+  t.Run(0.5f, {0, -1});
+  CHECK(t.vexx.action == Vexx::Action::Move && t.vexx.position[0] < 4);
 }
 
 // Crouching and attacking while he runs: he dashes ahead into the uppercut.
@@ -1416,7 +1439,7 @@ static void TestSettings() {
                            "punch3_alt_full_charge", "uppercut_alt", "UPPERCUT", "FLARE_KICK", "ground_blast", "CANCEL_JUMP",
                            "swan_dive", "land_dive", "surface_idle", "surface_swim", "underwater_idle", "underwater_swim", "dummy_swim_up",
                            "dummy_swim_down", "leap_from_water_to_shore", "death_underwater_drowning", "FLINCH", "flinch_backwards", "KNOCKED_BACK",
-                           "KNOCKED_BACK_LAND", "knocked_back_getup", "DANGLE_IDLE", "SHOCKED", "INHIBITOR_SHAKE", "inhibitor_break", "on_fire", "fake_run", "open_doors", "gate_blast_start", "powerup_finale", "cinema_crouch", "sundial_idle", "sundial_turn_right", "sundial_turn_left", "fury_stab_left", "fury_stab_right", "fury_end", "fireball_ground", "fireball_air", "ignite_gauntlets", "get_glide_powerup", "get_stone_powerup", "get_swim_powerup", "water_burst_leap", "stone_run", "glide", "glide_dive", "glide_brake", "death", "death_squashed_or_crushed", "death_lava", "death_quicksand", "falling_dead", "landed_dead", "wall_knockback", "dummy_slope_lean_left", "dummy_slope_lean_right", "turn_knee_up", "turn_lower_knee", "turn_to_run_left", "turn_to_run_right", "activate_shaman"})
+                           "KNOCKED_BACK_LAND", "knocked_back_getup", "DANGLE_IDLE", "SHOCKED", "INHIBITOR_SHAKE", "inhibitor_break", "on_fire", "fake_run", "open_doors", "gate_blast_start", "powerup_finale", "cinema_crouch", "sundial_idle", "sundial_turn_right", "sundial_turn_left", "fury_stab_left", "fury_stab_right", "fury_end", "fireball_ground", "fireball_air", "ignite_gauntlets", "get_glide_powerup", "get_stone_powerup", "get_swim_powerup", "water_burst_leap", "stone_run", "glide", "glide_dive", "glide_brake", "death", "death_squashed_or_crushed", "death_lava", "death_quicksand", "falling_dead", "landed_dead", "wall_knockback", "dummy_slope_lean_left", "dummy_slope_lean_right", "turn_knee_up", "turn_lower_knee", "turn_to_run_left", "turn_to_run_right", "wall_sneak_idle", "wall_sneak_move_left", "wall_sneak_move_right", "wall_sneak_peek_left", "wall_sneak_peek_right", "activate_shaman"})
     modes.parts.push_back({"mode", name, {}, {{"anim", "", {}, {text("anim_file", std::string("Y:\\Data\\") + name + ".anm")}}}});
   // These have several animations.
   for (const char* name : {"idle_twitch", "idle_twitch_world1", "idle_twitch_world3"}) {
@@ -1652,6 +1675,7 @@ int main() {
   TestSlopes();
   TestFalling();
   TestBumps();
+  TestSneaking();
   TestDash();
   TestPlay();
   TestAnimator();

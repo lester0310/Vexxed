@@ -36,7 +36,7 @@ bool PlaysOnce(Clip clip) {
   return clip == Clip::LandLight || clip == Clip::LandHard || clip == Clip::LandSplat || clip == Clip::WallJump ||
          clip == Clip::LedgeCatch || clip == Clip::PullUp || clip == Clip::LeapUpStart || clip == Clip::LeapUpCatch ||
          clip == Clip::LeapLeftStart || clip == Clip::LeapLeftCatch || clip == Clip::LeapRightStart || clip == Clip::LeapRightCatch ||
-         clip == Clip::PoleOnto || clip == Clip::PoleLand || clip == Clip::LeapToShore || (clip >= Clip::Drown && clip != Clip::DieInAir && clip != Clip::SlideLeanLeft && clip != Clip::SlideLeanRight) ||
+         clip == Clip::PoleOnto || clip == Clip::PoleLand || clip == Clip::LeapToShore || (clip >= Clip::Drown && !(clip >= Clip::WallSneak && clip <= Clip::WallSneakRight) && clip != Clip::DieInAir && clip != Clip::SlideLeanLeft && clip != Clip::SlideLeanRight) ||
          (clip >= Clip::Slash1 && clip <= Clip::DiveLand && clip != Clip::ChargeHold && clip != Clip::Dive);
 }
 
@@ -126,6 +126,8 @@ const std::vector<Animation::Key>& VexxAnimator::Update(const Animations& animat
       m_pose[0].move[1] = animation.keys[0].move[1];
     if ((clip == Clip::Slash1 || clip == Clip::Slash2 || clip == Clip::Slash3) && !m_pose.empty())
       m_pose[0].move[2] = animation.keys[0].move[2];
+    if ((clip == Clip::WallSneakLeft || clip == Clip::WallSneakRight) && !m_pose.empty())
+      m_pose[0].move[0] = animation.keys[0].move[0];
     if (clip == Clip::LeapToShore && !m_pose.empty()) {
       m_pose[0].move[1] = animation.keys[0].move[1];
       m_pose[0].move[2] = animation.keys[0].move[2];
@@ -172,6 +174,8 @@ void SetLedgeMoves(VexxSettings& settings, const Character& character, const Vex
       way.push_back((animation.keys[frame * animation.bones].move[axis] - animation.keys[0].move[axis]) * sign);
   };
   readWay(Clip::PullUp, settings.ledge.pullUp);
+  readWay(Clip::WallSneakLeft, settings.ledge.sneakLeft, 0);
+  readWay(Clip::WallSneakRight, settings.ledge.sneakRight, 0);
   readWay(Clip::PoleOnto, settings.climb.poleOnto);
   readWay(Clip::Uppercut, settings.attack.uppercut);
   readWay(Clip::Slash1, settings.attack.slash1, 2, -1); // he looks towards smaller z

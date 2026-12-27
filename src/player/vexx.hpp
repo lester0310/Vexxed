@@ -44,6 +44,7 @@ public:
   enum class Action {
     Idle, Move, Skid, Crouch, CrouchedSkid, Jump, DoubleJump, LongJump, HighJump, WallGrab, WallJump, WallJumpFall,
     LedgeHang, ShimmyLeft, ShimmyRight, PullUp, Fall, LandHard, LandSplat, Slide,
+    WallSneak, WallSneakLeft, WallSneakRight, WallPeekLeft, WallPeekRight, // his back is to a wall, and he looks around its corner
     // On a wall that he can climb. A leap goes along the wall.
     ClimbIdle, ClimbUp, ClimbLeft, ClimbRight, ClimbSlide, ClimbLeapStart, ClimbLeap, ClimbCatch,
     BarMove, BarHangLeft, BarHangRight, // below a surface that is marked as a monkey bar, or by one hand
@@ -234,6 +235,12 @@ private:
   void LetGo(float back, float up);
   void PullUp(const VexxSettings& settings);
 
+  // vexx_sneaking.cpp
+  bool IsSneaking() const { return action >= Action::WallSneak && action <= Action::WallPeekRight; }
+  bool StartSneaking(const SolidWorld& world);
+  Action WantedSneak() const;
+  void Sneak(const VexxSettings& settings, const SolidWorld& world);
+
   // vexx_climbing.cpp
   bool GrabToClimb(const SolidWorld& world, const Hit& hit);
   bool GrabAhead(const SolidWorld& world);
@@ -371,6 +378,7 @@ private:
   bool m_fromSlide = false;     // he has jumped or fallen off a slide, and can steer only a little
   bool m_slidesBackwards = false;
   float m_noCarving = 0;        // seconds, after he slid backwards
+  Vector m_sneakWall{};         // the direction away from the wall behind him
   bool m_isInGame = false;      // the last blow was one of a small game, and there he cannot jump out of it as soon
   std::optional<float> m_dash;  // his speed when he began to dash into an uppercut
   bool m_wasReleased = false;   // the attack button, while he charges

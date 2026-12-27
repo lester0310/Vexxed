@@ -77,6 +77,11 @@ bool Vexx::PressAttack(const VexxSettings& settings) {
     return true;
   };
   switch (action) {
+  case Action::WallSneak:
+  case Action::WallSneakLeft:
+  case Action::WallSneakRight:
+  case Action::WallPeekLeft:
+  case Action::WallPeekRight:
   case Action::Idle:
   case Action::Move:
     StartSlash(settings, m_isBurning ? Action::ThrowFire : Action::Slash1);

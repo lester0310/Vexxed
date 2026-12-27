@@ -351,7 +351,7 @@ void Vexx::Accelerate(const VexxSettings& settings, const Vector& direction, flo
 // AttemptToHandleCrouchButtonPress
 void Vexx::PressCrouch(const VexxSettings& settings) {
   constexpr float kMoving = 1;
-  if (action == Action::Idle) {
+  if (action == Action::Idle || IsSneaking()) {
     Change(Action::Crouch);
   } else if (action == Action::Move || action == Action::Skid) {
     Change(Action::CrouchedSkid);
@@ -1002,6 +1002,13 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
     if (m_wantedSpeed == 0)
       Change(Action::Idle);
     break;
+  case Action::WallSneak:
+  case Action::WallSneakLeft:
+  case Action::WallSneakRight:
+  case Action::WallPeekLeft:
+  case Action::WallPeekRight:
+    Sneak(settings, world);
+    break;
   case Action::Skid:
     Accelerate(settings, groundDirection(), 0);
     if (Length(velocity) < 0.03f) {
@@ -1206,6 +1213,8 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
       Change(Action::WallKnockback);
       return EndStep(before);
     }
+    if (onGround && StartSneaking(world))
+      return EndStep(before);
     // Where only a part of his feet has something below it, he slips off.
     constexpr float kSlip = 0.02f, kHold = 0.025f;
     if (onGround && (action == Action::Idle || action == Action::Crouch) && Length(m_edge) * kRadius > kHold) {
@@ -1430,6 +1439,16 @@ Clip Vexx::CurrentClip(const VexxSettings& settings) const {
     return Clip::GlideBrake;
   case Action::Die:
     return Clip::Die;
+  case Action::WallSneak:
+    return Clip::WallSneak;
+  case Action::WallSneakLeft:
+    return Clip::WallSneakLeft;
+  case Action::WallSneakRight:
+    return Clip::WallSneakRight;
+  case Action::WallPeekLeft:
+    return Clip::WallPeekLeft;
+  case Action::WallPeekRight:
+    return Clip::WallPeekRight;
   case Action::DieSquashed:
     return Clip::DieSquashed;
   case Action::DieLava:

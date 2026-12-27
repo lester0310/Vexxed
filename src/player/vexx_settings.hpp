@@ -23,7 +23,7 @@ enum class Clip {
   Slash1, Slash2, Slash3, Charge, ChargeHold, Smash, ChargedSmash, Launch, StabLeft, StabRight, LastStab, ThrowFire, ThrowFireInAir, Ignite, Uppercut, FlareKick, GroundBlast, CancelJump, Dive, DiveLand,
   SurfaceIdle, SurfaceSwim, WaterIdle, WaterSwim, WaterSwimUp, WaterSwimDown, LeapToShore,
   StoneRun, Glide, GlideDive, GlideBrake, Drown,
-  Flinch, FlinchBackwards, KnockedBack, KnockedBackLand, GetUp, Dangle, Shocked, Struggle, BreakFree, Burn, FakeRun, OpenDoors, GateBlast, Finale, SceneCrouch, Balance, BalanceRight, BalanceLeft, GetGlide, GetStone, GetSwim, BurstLeap, Die, DieSquashed, DieLava, DieQuicksand, DieInAir, LandDead, Celebrate, WallKnockback, SlideLeanLeft, SlideLeanRight, TurnKneeUp, TurnLowerKnee, TurnLeft, TurnRight,
+  Flinch, FlinchBackwards, KnockedBack, KnockedBackLand, GetUp, Dangle, Shocked, Struggle, BreakFree, Burn, FakeRun, OpenDoors, GateBlast, Finale, SceneCrouch, Balance, BalanceRight, BalanceLeft, GetGlide, GetStone, GetSwim, BurstLeap, Die, DieSquashed, DieLava, DieQuicksand, DieInAir, LandDead, Celebrate, WallKnockback, SlideLeanLeft, SlideLeanRight, TurnKneeUp, TurnLowerKnee, TurnLeft, TurnRight, WallSneak, WallSneakLeft, WallSneakRight, WallPeekLeft, WallPeekRight,
   LookAround, ScratchEar, Startle, LookLeft, LookRight, LookAtClaws, Scout, Count // when he has stood still for a while
 };
 inline constexpr std::size_t kClips = static_cast<std::size_t>(Clip::Count);
@@ -35,6 +35,7 @@ struct LedgeMoves {
   std::vector<float> pullUp = {0, 1.3f}; // how much higher he is
   // How far the left and the right hand are to the right of his middle
   using Hands = std::vector<std::array<float, 2>>;
+  std::vector<float> sneakLeft = {0, 1}, sneakRight = {0, 1}; // with his back to a wall: how far one step takes him
   Hands left = {{-0.25f, 0.2f}, {-0.1f, 0.3f}, {-0.3f, 0.55f}, {-0.55f, 0.65f}, {-0.45f, 0.6f}, {-0.4f, 0.25f}, {-0.25f, 0.2f}};
   Hands right = {{-0.2f, 0.25f}, {-0.3f, 0.1f}, {-0.55f, 0.3f}, {-0.65f, 0.55f}, {-0.6f, 0.45f}, {-0.25f, 0.4f}, {-0.2f, 0.25f}};
 };

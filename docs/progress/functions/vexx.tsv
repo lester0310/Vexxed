@@ -200,10 +200,10 @@ missing	320	CPlayerObject::SumoGrabAdvance	SumoGrabAdvance__13CPlayerObjectFR6CA
 partly	404	CPlayerObject::DangleAdvance	DangleAdvance__13CPlayerObjectFR6CActorf	he cannot shake himself free with the stick; it ends only when the holder lets go
 partly	292	CPlayerObject::LosePowerupAdvance	LosePowerupAdvance__13CPlayerObjectFR6CActorf	no animation when a power ends; he can move at once
 ported	584	CPlayerObject::SkidToStopAdvance	SkidToStopAdvance__13CPlayerObjectFR6CActorf	src/player/vexx.cpp Step
-missing	576	CPlayerObject::WallSneakMode	WallSneakMode__13CPlayerObjectCFRC10CCollision	presses himself against a wall, moves along it and looks around the corner
-missing	548	CPlayerObject::WallSneakIdleAdvance	WallSneakIdleAdvance__13CPlayerObjectFR6CActorf	presses himself against a wall, moves along it and looks around the corner
-missing	1880	CPlayerObject::WallSneakMoveAdvance	WallSneakMoveAdvance__13CPlayerObjectFR6CActorf	presses himself against a wall, moves along it and looks around the corner
-missing	472	CPlayerObject::WallSneakPeekAdvance	WallSneakPeekAdvance__13CPlayerObjectFR6CActorf	presses himself against a wall, moves along it and looks around the corner
+ported	576	CPlayerObject::WallSneakMode	WallSneakMode__13CPlayerObjectCFRC10CCollision	src/player/vexx_sneaking.cpp WantedSneak
+ported	548	CPlayerObject::WallSneakIdleAdvance	WallSneakIdleAdvance__13CPlayerObjectFR6CActorf	src/player/vexx_sneaking.cpp Sneak
+ported	1880	CPlayerObject::WallSneakMoveAdvance	WallSneakMoveAdvance__13CPlayerObjectFR6CActorf	src/player/vexx_sneaking.cpp Sneak
+ported	472	CPlayerObject::WallSneakPeekAdvance	WallSneakPeekAdvance__13CPlayerObjectFR6CActorf	src/player/vexx_sneaking.cpp Sneak
 ported	864	CPlayerObject::GetPositionBetweenGrabbers	GetPositionBetweenGrabbers__13CPlayerObjectFv	src/player/vexx_climbing.cpp
 ported	468	CPlayerObject::GetPositionBetweenClimbers	GetPositionBetweenClimbers__13CPlayerObjectFv	src/player/vexx_climbing.cpp
 ported	640	CPlayerObject::MovePlayerWhileShimmyingOrClimbing	MovePlayerWhileShimmyingOrClimbing__13CPlayerObjectF7vector3f	src/player/vexx_climbing.cpp
@@ -265,11 +265,11 @@ ported	416	CPlayerObject::HandleFootSphereWALLCollision	HandleFootSphereWALLColl
 ported	512	CPlayerObject::GrabWall	GrabWall__13CPlayerObjectFRC10CCollision	src/player/vexx.cpp
 ported	748	CPlayerObject::FeelAboutForWallGrabSuitability	FeelAboutForWallGrabSuitability__13CPlayerObjectCFRC10CCollision	src/player/vexx.cpp
 ported	1192	CPlayerObject::ShouldGrabWall	ShouldGrabWall__13CPlayerObjectCFRC10CCollisionRC6CActor	src/player/vexx.cpp
-missing	1096	CPlayerObject::ShouldGoToWallSneak	ShouldGoToWallSneak__13CPlayerObjectCFR10CCollisionRC6CActor	presses himself against a wall, moves along it and looks around the corner
-missing	308	CPlayerObject::GoToWallSneak	GoToWallSneak__13CPlayerObjectFRC10CCollision	presses himself against a wall, moves along it and looks around the corner
+ported	1096	CPlayerObject::ShouldGoToWallSneak	ShouldGoToWallSneak__13CPlayerObjectCFR10CCollisionRC6CActor	src/player/vexx_sneaking.cpp StartSneaking
+ported	308	CPlayerObject::GoToWallSneak	GoToWallSneak__13CPlayerObjectFRC10CCollision	src/player/vexx_sneaking.cpp StartSneaking
 ported	788	CPlayerObject::ShouldDoWallKnockback	ShouldDoWallKnockback__13CPlayerObjectCFRC10CCollisionRC6CActor	src/player/vexx_hurts.cpp RunsIntoWall
 missing	228	CPlayerObject::ShouldBeginPushing	ShouldBeginPushing__13CPlayerObjectCFRC10CCollisionRC6CActor	pushes heavy objects by walking against them (podling_garden)
-partly	1252	CPlayerObject::HandleWallCollision	HandleWallCollision__13CPlayerObjectFRC10CCollisionR6CActor	src/player/vexx.cpp Step; no pushing, no pressing against the wall
+partly	1252	CPlayerObject::HandleWallCollision	HandleWallCollision__13CPlayerObjectFRC10CCollisionR6CActor	src/player/vexx.cpp Step; no pushing of objects
 ported	104	CPlayerObject::InGroundWalkingMode	InGroundWalkingMode__13CPlayerObjectCFv	src/player/vexx.cpp
 missing	320	CPlayerObject::PickUpNearbyCarryableActor	PickUpNearbyCarryableActor__13CPlayerObjectFv	lifts, carries and throws objects (heads in ac3, snowballs in igloo_inside)
 missing	272	CPlayerObject::CanCarryActor	CanCarryActor__13CPlayerObjectFRC6CActor	lifts, carries and throws objects (heads in ac3, snowballs in igloo_inside)
@@ -544,12 +544,12 @@ ported	108	CPlayerObject::CinemaCrouchSetup	CinemaCrouchSetup__13CPlayerObjectFR
 ported	48	CPlayerObject::CinemaCrouchExit	CinemaCrouchExit__13CPlayerObjectFR6CActor	src/player/vexx_modes.cpp
 ported	56	CPlayerObject::SkidToStopSetup	SkidToStopSetup__13CPlayerObjectFR6CActor	src/player/vexx.cpp Step
 ported	48	CPlayerObject::SkidToStopExit	SkidToStopExit__13CPlayerObjectFR6CActor	src/player/vexx.cpp Step
-missing	108	CPlayerObject::WallSneakIdleSetup	WallSneakIdleSetup__13CPlayerObjectFR6CActor	presses himself against a wall, moves along it and looks around the corner
-missing	48	CPlayerObject::WallSneakIdleExit	WallSneakIdleExit__13CPlayerObjectFR6CActor	presses himself against a wall, moves along it and looks around the corner
-missing	48	CPlayerObject::WallSneakMoveSetup	WallSneakMoveSetup__13CPlayerObjectFR6CActor	presses himself against a wall, moves along it and looks around the corner
-missing	48	CPlayerObject::WallSneakMoveExit	WallSneakMoveExit__13CPlayerObjectFR6CActor	presses himself against a wall, moves along it and looks around the corner
-missing	108	CPlayerObject::WallSneakPeekSetup	WallSneakPeekSetup__13CPlayerObjectFR6CActor	presses himself against a wall, moves along it and looks around the corner
-missing	48	CPlayerObject::WallSneakPeekExit	WallSneakPeekExit__13CPlayerObjectFR6CActor	presses himself against a wall, moves along it and looks around the corner
+ported	108	CPlayerObject::WallSneakIdleSetup	WallSneakIdleSetup__13CPlayerObjectFR6CActor	src/player/vexx_sneaking.cpp Sneak
+ported	48	CPlayerObject::WallSneakIdleExit	WallSneakIdleExit__13CPlayerObjectFR6CActor	src/player/vexx_sneaking.cpp Sneak
+ported	48	CPlayerObject::WallSneakMoveSetup	WallSneakMoveSetup__13CPlayerObjectFR6CActor	src/player/vexx_sneaking.cpp Sneak
+ported	48	CPlayerObject::WallSneakMoveExit	WallSneakMoveExit__13CPlayerObjectFR6CActor	src/player/vexx_sneaking.cpp Sneak
+ported	108	CPlayerObject::WallSneakPeekSetup	WallSneakPeekSetup__13CPlayerObjectFR6CActor	src/player/vexx_sneaking.cpp Sneak
+ported	48	CPlayerObject::WallSneakPeekExit	WallSneakPeekExit__13CPlayerObjectFR6CActor	src/player/vexx_sneaking.cpp Sneak
 ported	84	CPlayerObject::IgniteGauntletsSetup	IgniteGauntletsSetup__13CPlayerObjectFR6CActor	src/player/vexx_attacks.cpp
 ported	72	CPlayerObject::IgniteGauntletsAdvance	IgniteGauntletsAdvance__13CPlayerObjectFR6CActorf	src/player/vexx_attacks.cpp
 ported	40	CPlayerObject::IgniteGauntletsExit	IgniteGauntletsExit__13CPlayerObjectFR6CActor	src/player/vexx_attacks.cpp
@@ -690,7 +690,7 @@ ported	248	CPlayerSwimmingParameters::CPlayerSwimmingParameters	__ct__25CPlayerS
 ported	256	CPlayerJumpingParameters::CPlayerJumpingParameters	__ct__24CPlayerJumpingParametersFv	src/player/vexx_settings.cpp
 generated	816	__sinit_PlayerParms_cpp	__sinit_PlayerParms_cpp	
 ported	56	CPlayerWallKnockbackParameters::CPlayerWallKnockbackParameters	__ct__30CPlayerWallKnockbackParametersFv	src/player/vexx_settings.hpp
-missing	44	CPlayerWallSneakParameters::CPlayerWallSneakParameters	__ct__26CPlayerWallSneakParametersFv	numbers for pressing against a wall
+ported	44	CPlayerWallSneakParameters::CPlayerWallSneakParameters	__ct__26CPlayerWallSneakParametersFv	src/player/vexx_sneaking.cpp, constants
 small	32	CPlayerFlinchParameters::CPlayerFlinchParameters	__ct__23CPlayerFlinchParametersFv	
 ported	68	CPlayerClimbingParameters::CPlayerClimbingParameters	__ct__25CPlayerClimbingParametersFv	src/player/vexx_settings.cpp
 missing	56	CPlayerCarryingActorParameters::CPlayerCarryingActorParameters	__ct__30CPlayerCarryingActorParametersFv	numbers for carrying things

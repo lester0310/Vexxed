@@ -301,6 +301,8 @@ std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file
       {Clip::SlideLeanLeft, "dummy_slope_lean_left"}, {Clip::SlideLeanRight, "dummy_slope_lean_right"},
       {Clip::TurnKneeUp, "turn_knee_up"}, {Clip::TurnLowerKnee, "turn_lower_knee"},
       {Clip::TurnLeft, "turn_to_run_left"}, {Clip::TurnRight, "turn_to_run_right"},
+      {Clip::WallSneak, "wall_sneak_idle"}, {Clip::WallSneakLeft, "wall_sneak_move_left"}, {Clip::WallSneakRight, "wall_sneak_move_right"},
+      {Clip::WallPeekLeft, "wall_sneak_peek_left"}, {Clip::WallPeekRight, "wall_sneak_peek_right"},
       {Clip::Celebrate, "activate_shaman"},
       {Clip::LookAround, "idle_twitch"}, {Clip::ScratchEar, "idle_twitch", 1}, {Clip::Startle, "idle_twitch", 2},
       {Clip::LookLeft, "idle_twitch", 3}, {Clip::LookRight, "idle_twitch", 4}, {Clip::LookAtClaws, "idle_twitch_world1", 1},

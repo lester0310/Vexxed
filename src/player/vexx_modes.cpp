@@ -93,6 +93,11 @@ std::string_view ModeName(Vexx::Action action) {
   case Action::DieLava: return "death_lava";
   case Action::DieQuicksand: return "death_quicksand";
   case Action::DieInAir: return "falling_dead";
+  case Action::WallSneak: return "wall_sneak_idle";
+  case Action::WallSneakLeft: return "wall_sneak_move_left";
+  case Action::WallSneakRight: return "wall_sneak_move_right";
+  case Action::WallPeekLeft: return "wall_sneak_peek_left";
+  case Action::WallPeekRight: return "wall_sneak_peek_right";
   case Action::WallKnockback: return "wall_knockback";
   case Action::FallToDeath: return "death_fall";
   case Action::Celebrate: return "activate_shaman";
