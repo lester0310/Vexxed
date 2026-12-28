@@ -42,7 +42,7 @@ How Vexxed plays the sounds of the game, and what is still open. File formats ar
   `w4_minigame_tosshard`), a link of the level has to start what follows, as `monestary` seems to do with sound 6785. None
   of this was listened to in the running game.
 - One sound of the type 135 (pieces that follow each other) cannot be played: 6779, `W04_PianoSegments`. No level and no code asks for it.
-- The volumes of the options menu, and the sounds of enemies that the code plays, are missing.
+- Enemies make their sounds through links. No call that plays a sound was found in the original's creature code.
 
 ## Sounds of objects
 

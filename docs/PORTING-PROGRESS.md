@@ -9,7 +9,7 @@ This file follows the code of the original game, part by part: does the port hav
 of its data comes from the source. So whatever is missing below can be read there.
 
 Checked on 2026-12-26 by reading both projects and the links of the levels, against `dbb92e8f`; the marks were brought up to date with Vexxed `4526836`. The 33
-commits after `dbb92e8f` changed no behaviour that is known: they joined files and made the last functions exact. The files that were read only in small parts then were read for the list of functions, which has the details.
+commits after `dbb92e8f` changed no behaviour that is known: they joined files and made the last functions exact. The files that were read only in small parts then were read for the list of functions, which has the details. On 2026-12-28 the rows for what had been added since then were checked against the code.
 
 | Mark | Meaning |
 |---|---|
@@ -31,9 +31,9 @@ What a player misses most. This is not the order of the work: [the plan](notes/n
 3. ~~Lifting, carrying, throwing and pushing~~ (done 2026-12-26)
 4. ~~Vexx at a machine~~: done on 2026-12-27. He sits at the cannon of the ship and at the stick of the Breakout game.
 5. ~~Bosses~~: all boss functions are ported as of 2026-12-27 (not yet won fairly by hand against a console).
-6. **Rods of machines, and sliding along paths.**
+6. ~~Rods of machines, and sliding along paths~~: done.
 7. ~~The button that turns the camera behind him~~ (done 2026-12-26: `Tab`, or `R` on a controller)
-8. **Creatures** have no region as their home.
+8. ~~The home region of creatures~~: done.
 9. ~~Particles that hit the ground, bounce and run their links~~ (done 2026-12-26)
 10. ~~The music of the night, of fights and of races, and muffled sound under water~~: done on 2026-12-27. Day/night music crossfades with the time of day, link-triggered music plays for fights/races, and the mixer muffles audio under water.
 11. **Comparing with the running original.** Nothing on this page is proven without it.
@@ -136,17 +136,16 @@ Notes: [creatures](notes/creatures.md), [generators](notes/generators.md)
 | Reading and running links, with delays and repeats | 🟡 | `Entered` and `Exited` also come from other objects, `Collided` from Vexx, claw fire and what flies or rolls. Objects that only links or paths move do not collide |
 | Causes: 41 of 42 kinds | 🟡 | `Contr` (2 uses). Nobody sends the values of `Level.` for portals and for levels in front |
 | Conditions: 10 kinds | ✅ | |
-| Events: 78 of 85 kinds | 🟡 | The 7 kinds below, together 32 of 44,538 uses. The links of `admin` do not run. `Damage` does not reach creatures |
+| Events: 81 of 85 kinds | 🟡 | `jimpulse`, `Mat`, `Shadow` and `PostSH`, together 12 of 44,538 uses. The links of `admin` do not run. `Damage` does not reach creatures |
 
 "Kinds" are those on the disc that the GameCube game knows. A kind counts as soon as the port does something with it; some do not have
 every setting yet, see [links](notes/links.md).
 
 | Event without code | Uses | What it does |
 |---|---:|---|
-| `Snd` | 20 | Volume of kinds of sounds |
 | `jimpulse` | 4 | Pushes the source forward |
 | `Mat` | 4 | Nothing to do: shows a material of Podlings that already shows |
-| `jcmd`, `jlspawn`, `Shadow` | 1 each | Walk to a place, make an object on the next visit, limits of shadows |
+| `Shadow` | 1 | Limits of shadows |
 
 `MorphExpr` works for animations and when a level starts it for Vexx. No level does it for another object. `PostSH` draws nothing in the original for the GameCube.
 
@@ -161,18 +160,18 @@ every setting yet, see [links](notes/links.md).
 | Regions: box, ball, cylinder | 🟡 | Wind, updrafts and currents push Vexx (192 regions in 22 levels), but not creatures and loose objects. Regions do not hurt creatures |
 | Loose objects: speed, bouncing, rolling | 🟡 | The football, cannon balls, boulders and pieces move. The ball of the Breakout game comes back from walls, paddle and blocks. Missing: objects that push each other |
 | `ComplexRegion` | 🟡 | 3 objects. Its real shape counts only for water |
-| Paths | 🟡 | Sliding along a path (`SlidesOnPath`) |
-| Machines that drive each other | 🟡 | Rods (`mechhead_interior`, `ribcity`), channels for sounds, and things that carry Vexx without being his ground |
+| Paths | ✅ | |
+| Machines that drive each other | 🟡 | Channels for sounds, and things that carry Vexx without being his ground |
 | Platforms that sink, fall, tilt or roll | 🟡 | Turning one by running against its side; other weights than Vexx |
 | Hanging bridges | ✅ | |
 | Pillows, drums, conveyor belts, steam | 🟡 | The same settings in the collision files |
-| Pickups: hearts, shards, soul jars, health, lives | 🟡 | The heart for 100 shards is lost if he leaves before he takes it (`jlspawn`). |
+| Pickups: hearts, shards, soul jars, health, lives | ✅ | |
 | Things that hurt: fire, spikes, presses, depth | 🟡 | Fire and creatures do not damage objects |
 | Time of day and sundials | ✅ | |
 | Hall of Heroes and the choice of a heart | 🟡 | The end with 60 hearts was not tried |
 | `ProximityMonitor`, `LineMonitor` | ✅ | 85 objects in 53 levels, 14 in 7. The ring around Sumo's head, which three of them move, was not seen |
-| `WindShip` | ⬜ | One, in `world6` |
-| `Synchronized`, `CinemaDarby` | 🟡 | Darby's head speaks beside his messages. Still missing: `CinemaDarby`, 2 objects in `hallofheroes` and `cinema_gate` |
+| `WindShip` | ✅ | One, in `world6`: it flies faster while Vexx holds a button at its cannon |
+| `Synchronized`, `CinemaDarby` | ✅ | Darby's head speaks beside his messages. His gestures begin at once, not when the speech has begun to stream |
 
 Notes: [links](notes/links.md), [hub](notes/hub.md), [scenes](notes/scenes.md)
 
@@ -206,7 +205,7 @@ Notes: [facial expressions](notes/facial-expressions.md)
 
 | What | | Missing |
 |---|---|---|
-| Particle effects and their formulas | 🟡 | Hot air that bends the picture (17 particles). Particles without physics do not hit anything. |
+| Particle effects and their formulas | 🟡 | Particles without physics do not hit anything |
 | Links of particles: hitting the ground, dust, splashes, sounds | ✅ | 39 particles have them |
 | Trails | ✅ | |
 | Lightning | 🟡 | Side branches |
@@ -223,8 +222,8 @@ Notes: [particles](notes/particles.md)
 | Models, textures, moving textures, reflections | ✅ | |
 | Waves on water (code `Water`) | ✅ | 5 surfaces in 4 levels: `hallofheroes`, `waterhead_interior`, `inside_leviathan`, `training_level`. |
 | Water that bends the picture (`isShadowed`) | ⬜ | |
-| Lights | 🟡 | Menus and texts are not as bright as in the original |
-| Fog | 🟡 | Fog seen through rifts |
+| Lights | ✅ | Menus and texts are brightened as in the original's code; not compared by eye |
+| Fog | ✅ | Also behind rifts and in live paintings |
 | Shadows | ✅ | |
 | Sky, sun, stars, clouds | 🟡 | Clouds that are partly transparent |
 | Rifts to other worlds, live paintings | 🟡 | Rifts to another place in the same level |
@@ -241,7 +240,7 @@ Notes: [materials](notes/materials.md), [lights](notes/lights.md), [fog](notes/f
 |---|---|---|
 | Mixer, distance and side, mono and stereo | ✅ | "Surround" sounds like stereo |
 | Sounds of Vexx and of objects | ✅ | Muffled sound under water, ground material modifiers, pause/resume in place, and smooth volume, pitch and balance changes while playing |
-| Sounds of enemies | 🟡 | Those that the code plays, not the links |
+| Sounds of enemies | ✅ | The links play them; no call that plays a sound was found in the original's creature code |
 | Music | ✅ | Day and night music crossfade with the time of day, plus link-triggered music for fights, races and victories |
 | Volumes | ✅ | Options volumes and `Snd` events |
 
@@ -260,7 +259,7 @@ Notes: [sound](notes/sound.md)
 | Health, air, lives, hearts, power, countdowns | 🟡 | Lives are not hidden while a text waits |
 | Saving and loading | 🟡 | The picture while a level loads and played time are saved. Missing: saved games of the original memory card |
 | Vibration of the controller | 🟡 | From creatures and particles; nobody has felt it yet |
-| Warning when a controller is unplugged | ⬜ | `CheckForAndHandleControllersBeingUnplugged` |
+| Warning when a controller is unplugged | ✅ | Pauses and shows a banner in five languages; not tried with a real controller |
 
 Notes: [menus](notes/menus.md), [display](notes/hud.md)
 
@@ -293,7 +292,7 @@ Notes: [movies](notes/movies.md)
 | What | | Missing |
 |---|---|---|
 | Archives, texts, textures, fonts, models, sounds | ✅ | |
-| Choosing the disc image in a window, and taking the files out of it | ⬜ | Today it is given on the command line |
+| Choosing the disc image in a window, and taking the files out of it | ✅ | On the first run. A path on the command line also works |
 | Lists that load files in advance (`PreCacheManager`) | ➖ | The port loads a level at once |
 
 ## 16. Replaced, not ported

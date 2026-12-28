@@ -42,8 +42,8 @@
 | Doors, lifts, machines (including rods and path sliding), sundials, scenes, object pushing/carrying, first-person view and all cameras | Full end-to-end playthrough testing of every puzzle and room |
 | The Hall of Heroes, where the next heart is chosen, and the rifts to all worlds | The end with 60 hearts was not tried |
 | Both kinds of small games, falling tiles and rings | The two hard ones were not won yet |
-| Music (day/night crossfades, fights and races), sounds, underwater muffling, and speech in five languages; sky, fog, shadows, particles, hot air and branched lightning | Code-triggered enemy sounds and intro-to-loop music transitions |
-| Extras for PC: wide picture, up to 4K, pyramid bloom, turning reflections, uncapped frame rates (verified 30–240 FPS), two controller layouts, remappable keys/mouse, [mods](docs/notes/mods.md) with Blender `.glb` import, and cheats with Level Select | Ready-made desktop downloads and Windows/Linux live checks ([All extras](docs/notes/pc-port-features.md)) |
+| Music (day/night crossfades, fights and races), sounds, underwater muffling, and speech in five languages; sky, fog, shadows, particles, hot air and branched lightning | Where a level names only an introduction, its links have to start the music that follows ([sound](docs/notes/sound.md)) |
+| Extras for PC: a choice of picture shapes up to 32:9, up to 4K, pyramid bloom, turning reflections, uncapped frame rates (verified 30–240 FPS), two controller layouts, remappable keys/mouse, [mods](docs/notes/mods.md) with Blender `.glb` import, and cheats with Level Select | Ready-made desktop downloads and Windows/Linux live checks ([All extras](docs/notes/pc-port-features.md)) |
 | The European GameCube disc. PlayStation 2 and Xbox discs open too, [with some differences](docs/notes/discs.md) | Movies of the PlayStation 2 and Xbox. GameCube discs of other regions were not tried |
 
 [What is ported, and what is not](docs/PORTING-PROGRESS.md) lists every part, and [the plan](docs/notes/next-steps.md) says what comes next: every function of the
