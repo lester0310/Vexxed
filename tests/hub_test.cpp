@@ -243,7 +243,66 @@ static void TestAfterDeath() {
   CHECK(Hub::LevelAfterDeath(Hub::kLevel).empty());
 }
 
+static void TestPortalExtras() {
+  // Same-level portal, height limits, x1.1 hysteresis, Opened/Closed events, monitored actors, and cross-portal checks.
+  Scene level;
+  auto makeLocalRift = [&](const char* name, const char* target, Vector pos, float yaw) {
+    auto type = std::make_shared<LinkedLevel::Type>();
+    type->code = "Portal";
+    type->size = {4, 4, 0.2f};
+    type->portal = TextPart{"actor_variables", "", {}, {{"po_n", target, {}, {}}, {"po_t", "", {6}, {}}, {"mirror", "", {1}, {}}, {"status", "", {1}, {}}, {"xresolution", "", {512}, {}}, {"yresolution", "", {256}, {}}}};
+    LinkedLevel::Object obj;
+    obj.name = name;
+    obj.type = type;
+    obj.position = pos;
+    obj.degrees = {0, yaw, 0};
+    obj.place = PlaceObject(pos, obj.degrees, obj.scale);
+    level.level.objects.push_back(std::move(obj));
+  };
+  makeLocalRift("p_a", "p_b", {10, 3, 0}, 90);
+  makeLocalRift("p_b", "p_a", {50, 3, 0}, 270);
+  level.Start();
+  level.Step();
+
+  Portals portals(level.level);
+  const auto settings = portals.SettingsOf(1);
+  CHECK(settings && settings->mirror && settings->status && settings->xResolution == 512 && settings->yResolution == 256);
+
+  // Height limit rejects position way above the portal even if horizontally within 6m
+  CHECK(!portals.FindOpening(*level.links, {13, 20, 0}));
+  // Opening inside range emits Opened
+  const auto opened = portals.UpdateAutomatic(*level.links, {15, 3, 0});
+  CHECK(opened.size() == 1 && opened[0].kind == Portals::Event::Kind::Opened && opened[0].portal == 1 && opened[0].target == 2);
+  // x1.1 hysteresis: stays open at 6.3m (< 6.6m), closes at 7.0m
+  CHECK(portals.UpdateAutomatic(*level.links, {16.3f, 3, 0}).empty());
+  const auto closed = portals.UpdateAutomatic(*level.links, {17.0f, 3, 0});
+  CHECK(closed.size() == 1 && closed[0].kind == Portals::Event::Kind::Closed && closed[0].portal == 1);
+
+  // Same-level Opening & Through transform
+  const auto opening = portals.FindOpening(*level.links, {13, 3, 0});
+  CHECK(opening && opening->way.isSameLevel && opening->way.targetObject == 2);
+  const auto through = opening ? Portals::Through(*opening, level.level) : std::nullopt;
+  CHECK(through && IsNear(Transform(*through, {10, 3, 0}), {50, 3, 0}));
+
+  // IsCloseToCrossing & CrossPortalActors
+  CHECK(portals.IsCloseToCrossing(1, {10.2f, 3, 0}, Vector{11, 3, 0}));
+  CHECK(!portals.IsCloseToCrossing(1, {10.2f, 3, 0}, Vector{9, 3, 0})); // camera behind
+  portals.AddCrossPortalActor(42);
+  CHECK(portals.CrossPortalActors().size() == 1);
+  portals.RemoveCrossPortalActor(42);
+  CHECK(portals.CrossPortalActors().empty());
+
+  // Monitored arbitrary actor crossing
+  Vector actorPos{11, 3, 0};
+  portals.AddActorToMonitor(1, 7, 0, actorPos);
+  CHECK(portals.UpdateNearbyActors(*level.links, [&](std::size_t) { return actorPos; }).empty());
+  actorPos = {9, 3, 0}; // crossed to back side
+  const auto crossed = portals.UpdateNearbyActors(*level.links, [&](std::size_t) { return actorPos; });
+  CHECK(crossed.size() == 1 && crossed[0].actor == 7 && crossed[0].portal == 1);
+}
+
 int main() {
+  TestPortalExtras();
   TestAfterDeath();
   TestHearts();
   TestSavedAtBeginning();

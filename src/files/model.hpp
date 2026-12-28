@@ -51,11 +51,25 @@ struct Model : MaterialSet {
     std::array<float, 3> center;
   };
 
+  struct Detail {
+    float size = 0; // threshold from HDR chunk
+    std::vector<Strips> strips;
+    std::vector<Triangle> triangles;
+    std::array<float, 3> trianglesLow{}, trianglesHigh{};
+  };
+
   std::vector<Vertices> vertices;
   std::vector<Strips> strips;
   std::vector<Triangle> triangles; // the ones to draw from back to front
   std::array<float, 3> trianglesLow{}, trianglesHigh{}; // the box around all of them
+  std::vector<Detail> details; // simpler LOD meshes (optional LOD chunk)
   std::array<float, 3> low{}, high{}; // corners of the box around the model, if it has any shapes
+
+  static constexpr std::size_t kBaseDetail = static_cast<std::size_t>(-1);
+  // CStaticMeshResource::Render: chooses the coarsest LOD whose threshold < `size`, or kBaseDetail for the root mesh.
+  std::size_t DetailFor(float size) const;
+  const std::vector<Strips>& StripsFor(std::size_t detail) const { return detail < details.size() ? details[detail].strips : strips; }
+  const std::vector<Triangle>& TrianglesFor(std::size_t detail) const { return detail < details.size() ? details[detail].triangles : triangles; }
 
   // Calculates the boxes of the strips and of the triangles. The commands must have been checked.
   void MeasurePieces();

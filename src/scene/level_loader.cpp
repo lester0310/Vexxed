@@ -226,10 +226,19 @@ bool LoadLevel(vexxed::GameFiles& files, const LevelRequest& request, const vexx
         scene.solids.SetPole(pole.object, state.IsActive());
       }
     auto water = vexxed::FindWater(*scene.links, read);
-    if (scene.reactions)
+    if (scene.reactions) {
       GiveShapes(scene.reactions->Links(), water);
-    if (scene.reactions)
+      for (std::size_t i = 0; i < scene.links->objects.size(); ++i) {
+        const auto& obj = scene.links->objects[i];
+        if (!vexxed::SameName(obj.type->code, "ComplexRegion") || obj.region.density > 0 || obj.type->model.empty())
+          continue;
+        std::string meshError;
+        if (const auto data = files.Read(obj.type->model, meshError); data && vexxed::CollisionMesh::HasCollision(*data))
+          if (auto mesh = vexxed::CollisionMesh::Parse(*data, meshError))
+            scene.reactions->Links().SetRegionMesh(i, std::make_shared<vexxed::CollisionMesh>(std::move(*mesh)));
+      }
       scene.reactions->Links().SetWaterTest([&scene](const vexxed::Vector& place) { return scene.solids.FindWater(place) != nullptr; });
+    }
     scene.solids.SetWater(std::move(water));
   }
   if (request.play && !LoadVexx(files, cache, scene, error))

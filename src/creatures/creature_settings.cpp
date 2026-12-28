@@ -255,17 +255,23 @@ std::optional<CreatureSettings> CreatureSettings::Read(const TextPart& actor, co
     return std::nullopt;
   CreatureSettings out;
   out.species = *species;
+  out.scale = scale;
   const Numbers numbers(actor.Find("actor_variables"), own);
-  constexpr int kFlies = 0x80, kStaysHome = 8;
+  constexpr int kFlies = 0x80, kStaysHome = 8, kNoLostDespawn = 16, kUsesWays = 64, kNoFallDeath = 128;
   out.health = std::max(numbers.Get("health", 1), 0.01f);
   out.gravity = numbers.Get("gravity", 1);
   out.flies = (static_cast<int>(numbers.Get("smtype")) & kFlies) != 0 || out.species == Species::Whisper || out.species == Species::Snicker;
   out.swims = out.species == Species::Shark;
   out.flies = out.flies || out.swims;
-  out.pitchSpeed = numbers.Get("pspeed");
-  out.staysHome = (static_cast<int>(numbers.Get("cf")) & kStaysHome) != 0;
-  constexpr int kUsesWays = 64;
-  out.usesWays = (static_cast<int>(numbers.Get("cf")) & kUsesWays) != 0;
+  out.pitchSpeed = numbers.Growing("pspeed", "cpsi");
+  out.maxUpPitch = numbers.Get("cmup", 60);
+  out.maxDownPitch = numbers.Get("cmdp", 60);
+  const int flags = static_cast<int>(numbers.Get("cf"));
+  out.staysHome = (flags & kStaysHome) != 0;
+  out.noLostDespawn = (flags & kNoLostDespawn) != 0;
+  out.usesWays = (flags & kUsesWays) != 0;
+  out.noFallDeath = (flags & kNoFallDeath) != 0;
+  out.leashedToRegion = numbers.Get("lear") != 0;
   out.isRooted = out.species == Species::Flemblossom1 || out.species == Species::Flemblossom2 || out.species == Species::Sliph ||
                  out.species == Species::Yabu || out.species == Species::LastYabu;
   out.returns = static_cast<int>(numbers.Get("creic"));
@@ -294,7 +300,7 @@ std::optional<CreatureSettings> CreatureSettings::Read(const TextPart& actor, co
   out.patrol = numbers.Growing("pad", "padi");
   const float hidden = numbers.Get("bhdtm"), change = numbers.Get("rhdtm");
   out.hidden = {std::max(hidden - change, 0.0f), 2 * change};
-  out.patrolHeight = numbers.Get("pahd");
+  out.patrolHeight = numbers.Growing("pahd", "pahdi");
   out.excitedFor = std::max(numbers.Get("cadt"), 1.0f);
   out.idle = numbers.Seconds("cit", "citv");
   out.patrolling = numbers.Seconds("cpt", "cptv");
@@ -315,6 +321,7 @@ std::optional<CreatureSettings> CreatureSettings::Read(const TextPart& actor, co
   out.evadeDistance = numbers.Get("cevd");
   out.flankDistance = numbers.Get("cfld");
   out.retreatDistance = numbers.Get("crd");
+  out.retreatDistanceVariation = numbers.Get("crdv");
   out.evadeChance = numbers.Get("cevp") / 100;
   out.flankChance = numbers.Get("cflp") / 100;
   out.evades = static_cast<std::uint32_t>(std::clamp(numbers.Get("cevat"), 0.0f, 65535.0f));

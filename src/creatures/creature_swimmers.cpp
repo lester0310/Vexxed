@@ -18,7 +18,7 @@ bool Creature::AdvanceShark(Context& context) {
   const bool follows = prey && !Ignores(prey);
   const auto patrol = [&] {
     m_aim = PlaceToPatrol(context.random);
-    (*m_aim)[1] += Draw(context.random, -1, 1) * m_settings->patrolHeight;
+    (*m_aim)[1] += Draw(context.random, -1, 1) * m_settings->patrolHeight.At(m_excitement);
   };
   switch (m_mode) {
   case CreatureMode::Attack:
@@ -59,12 +59,13 @@ void Creature::SwimOn(Context& context) {
 }
 
 void Creature::PitchToAim() {
-  constexpr float kMost = 60 * kRadians;
   if (!m_aim)
     return;
+  const float up = std::fabs(m_settings->maxUpPitch) * kRadians, down = std::fabs(m_settings->maxDownPitch) * kRadians;
   const Vector way = *m_aim - position;
-  const float wanted = std::clamp(std::atan2(way[1], Length(Flat(way))), -kMost, kMost), most = m_settings->pitchSpeed * kRadians * kStep;
-  pitch += std::clamp(wanted - pitch, -most, most);
+  const float wanted = std::clamp(std::atan2(way[1], Length(Flat(way))), -down, up);
+  const float most = m_settings->pitchSpeed.At(m_excitement) * kRadians * kStep;
+  pitch = std::clamp(pitch + std::clamp(wanted - pitch, -most, most), -down, up);
 }
 
 // It never leaves the water.

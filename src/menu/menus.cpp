@@ -61,6 +61,11 @@ bool Menus::ForPlayOutput::ChangeLevels(const LevelLinks::LevelChange& change) {
 void Menus::ForWorldOutput::PlayMovie(std::size_t, const std::string& name, float volume) {
   m_menus.PlayMovie(nullptr, name, volume);
 }
+void Menus::ForWorldOutput::PauseMovie(bool paused) { m_menus.PauseMovie(paused); }
+void Menus::ForWorldOutput::SetSoundMode(int mode) {
+  if (m_menus.m_program.setSoundMode)
+    m_menus.m_program.setSoundMode(mode);
+}
 
 void Menus::Open(const std::string& level) {
   m_stopsWorld = true;
@@ -110,6 +115,11 @@ void Menus::Load(const std::string& level, const std::string& entrance) {
   MenuScreen::Host host;
   host.changeLevels = [this](MenuScreen& screen, const LevelLinks::LevelChange& change) { m_requests.push_back({&screen, change}); };
   host.playMovie = [this](MenuScreen& screen, const std::string& name, float volume) { PlayMovie(&screen, name, volume); };
+  host.pauseMovie = [this](bool paused) { PauseMovie(paused); };
+  host.setSoundMode = [this](int mode) {
+    if (m_program.setSoundMode)
+      m_program.setSoundMode(mode);
+  };
   host.useMemoryCard = [this](MenuScreen&, const LinkEvent& event) { m_cardEvents.emplace_back(event, kCardTime); };
   host.words = &m_words;
   auto screen = MenuScreen::Load(level, m_files, m_effectFiles, m_sounds, saved, language, std::move(host),
@@ -135,15 +145,33 @@ void Menus::KeepSaved(MenuScreen& screen) {
 
 void Menus::PlayMovie(const MenuScreen* from, const std::string& name, float volume) {
   m_movieFrom = name.empty() ? nullptr : from;
-  if (name.empty() || !m_program.playMovie)
-    m_movieEnded = true; // also if it was stopped; without a player it is as if it were very short
-  if (m_program.playMovie)
-    m_program.playMovie(name, volume);
+  if (name.empty()) {
+    if (std::exchange(m_moviePlaying, false)) {
+      m_movieEnded = true; // stopping a playing movie counts as ended (CStreamingVideoManager::StopNow)
+      if (m_program.playMovie)
+        m_program.playMovie("", 0);
+    }
+    return;
+  }
+  m_movieName = name;
+  if (!m_program.playMovie) {
+    m_moviePlaying = false;
+    m_movieEnded = true; // without a player it is as if it were very short
+    return;
+  }
+  m_moviePlaying = true;
+  m_program.playMovie(name, volume);
+}
+
+void Menus::PauseMovie(bool paused) {
+  if (m_moviePlaying && m_program.pauseMovie)
+    m_program.pauseMovie(paused);
 }
 
 void Menus::Close(std::size_t number) {
   if (m_movieFrom == m_screens[number].get()) { // the movie ends with its menu, and nobody waits for that
     m_movieFrom = nullptr;
+    m_moviePlaying = false;
     if (m_program.playMovie)
       m_program.playMovie("", 0);
   }
@@ -196,7 +224,10 @@ void Menus::Change(const Request& request) {
     m_wanted = World{}; // the old one ends
 }
 
-void Menus::EndMovie() { m_movieEnded = true; }
+void Menus::EndMovie() {
+  m_moviePlaying = false;
+  m_movieEnded = true;
+}
 
 void Menus::ClosePopup() {
   m_popupChange.reset();
@@ -234,6 +265,7 @@ void Menus::Update(float seconds, const LevelLinks::Buttons& buttons) {
   if (std::exchange(m_movieEnded, false) && !m_screens.empty()) {
     LinkTrigger trigger;
     trigger.kind = CauseKind::VideoStream;
+    trigger.name = m_movieName;
     m_screens.back()->TellAll(trigger);
   }
   if (!StopsWorld() && !m_graphics)

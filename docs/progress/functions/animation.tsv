@@ -12,7 +12,7 @@ unneeded	408	Anim::CSkeletonStream::LoadUnpackedDOF	LoadUnpackedDOF__Q24Anim15CS
 unneeded	524	Anim::CSkeletonStream::LoadUncompressed	LoadUncompressed__Q24Anim15CSkeletonStreamFR3Iff	no animation of the game is stored unpacked (src/files/animation.hpp)
 ported	376	Anim::CSkeletonStream::LoadDeltaCompressed	LoadDeltaCompressed__Q24Anim15CSkeletonStreamFR3Iff	src/files/animation.cpp
 ported	328	Anim::CSkeletonStream::UncompressBlock	UncompressBlock__Q24Anim15CSkeletonStreamCFiP10quaternionP7vector3	src/files/animation.cpp
-partly	500	Anim::CSkeletonStream::UpdateTime	UpdateTime__Q24Anim15CSkeletonStreamCFRQ24Anim11CStreamDataf	only creatures can play an animation backwards (play 3); objects of a level always play forwards
+ported	500	Anim::CSkeletonStream::UpdateTime	UpdateTime__Q24Anim15CSkeletonStreamCFRQ24Anim11CStreamDataf	src/scene/characters.cpp and src/creatures/creature.cpp; both creatures and level objects support backwards playback (play 3)
 ported	532	Anim::CSkeletonStream::GetRotateKey	GetRotateKey__Q24Anim15CSkeletonStreamCFiiR10quaternion	src/files/animation.cpp
 ported	600	Anim::CSkeletonStream::GetRotateKeysPtr	GetRotateKeysPtr__Q24Anim15CSkeletonStreamCFi	src/files/animation.cpp
 ported	504	Anim::CSkeletonStream::GetTranslateKey	GetTranslateKey__Q24Anim15CSkeletonStreamCFiiRQ24Anim8CVector3	src/files/animation.cpp
@@ -68,7 +68,7 @@ ported	168	CHotPoints::FindIndex	FindIndex__10CHotPointsCFPCc	src/game/level_eff
 ported	192	CHotPoints::AddByParsing	AddByParsing__10CHotPointsFR15CTextFileParser	src/game/level_effects.cpp reads the hot points
 # Morph.cpp
 ported	480	Morph::CMorphTargetsBase::Load	Load__Q25Morph17CMorphTargetsBaseFR3Iff	src/files/expression.cpp
-partly	536	Morph::CMorphTable::Add	Add__Q25Morph11CMorphTableFRCQ25Morph15CMorphSubstreamRCQ25Morph17CMorphTargetsBasefi	keeps only the last 4 targets for a vertex; the port adds all (seen only in 4 pictures of two films)
+ported	536	Morph::CMorphTable::Add	Add__Q25Morph11CMorphTableFRCQ25Morph15CMorphSubstreamRCQ25Morph17CMorphTargetsBasefi	src/animation/face.cpp Move; keeps at most the last 4 active morph targets per vertex
 ported	1216	Morph::CMorphStream::Load	Load__Q25Morph12CMorphStreamFR3Iff	src/files/expression.cpp
 ported	296	Morph::CMorphStream::UncompressBlock	UncompressBlock__Q25Morph12CMorphStreamCFiPf	src/files/expression.cpp
 ported	164	Morph::CLayerData::Update	Update__Q25Morph10CLayerDataFf	src/animation/face.cpp

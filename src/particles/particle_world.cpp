@@ -36,11 +36,15 @@ Matrix FromAxes(const Vector& x, const Vector& y, const Vector& z, const Vector&
   return out;
 }
 
+Matrix AlignToSurface(const Vector& normal, const Vector& pos) {
+  const Vector z = Direction(normal, {0, 1, 0});
+  const Vector x = Direction(Cross(std::abs(z[1]) < 0.9f ? Vector{0, 1, 0} : Vector{1, 0, 0}, z), {1, 0, 0});
+  return FromAxes(x, Cross(z, x), z, pos);
+}
+
 // How far it is on the way out: 1, then to 0 at the end of the lifetime
 float FadeAtEnd(const Particle& settings, float time, float lifetime) {
-  if (settings.fadeOut <= 0 || !settings.endsAfterLifetime)
-    return 1;
-  return std::clamp((lifetime - time) / settings.fadeOut, 0.0f, 1.0f);
+  return settings.fadeOut > 0 && settings.endsAfterLifetime ? std::clamp((lifetime - time) / settings.fadeOut, 0.0f, 1.0f) : 1;
 }
 
 } // namespace
@@ -89,22 +93,18 @@ std::optional<Vector> ParticleWorld::PlaceOf(Handle particle) const {
 
 void ParticleWorld::End(Handle effect) {
   const std::size_t index = Find(effect);
-  if (index == kNone)
-    return;
+  if (index == kNone) return;
   const auto end = [this](const auto& self, std::size_t at) -> void {
     m_live[at].ending = true;
-    for (std::size_t child = m_live[at].firstChild; child != kNone; child = m_live[child].next) {
-      if (m_live[child].emitter != kNone)
-        self(self, child);
-    }
+    for (std::size_t child = m_live[at].firstChild; child != kNone; child = m_live[child].next)
+      if (m_live[child].emitter != kNone) self(self, child);
   };
   end(end, index);
 }
 
 void ParticleWorld::Remove(Handle effect) {
   const std::size_t index = Find(effect);
-  if (index == kNone)
-    return;
+  if (index == kNone) return;
   std::erase(m_roots, index);
   m_findPoints.erase(index);
   Delete(index);
@@ -113,28 +113,24 @@ void ParticleWorld::Remove(Handle effect) {
 // CEmit::AddVelocity
 void ParticleWorld::Push(Handle effect, const Vector& speed) {
   const std::size_t index = Find(effect);
-  if (index == kNone)
-    return;
+  if (index == kNone) return;
   const auto push = [&](const auto& self, std::size_t at) -> void {
     Live& live = m_live[at];
-    if (live.placed) // it has its speed already, which was turned like this
+    if (live.placed)
       live.velocity = live.velocity + Rotate(m_library->Kinds()[live.kind].settings.simple ? Turned(Angles(ParentBase(live))) : live.local, speed);
     else
       live.pushed = live.pushed + speed;
-    for (std::size_t child = m_live[at].firstChild; child != kNone; child = m_live[child].next)
-      self(self, child);
+    for (std::size_t child = m_live[at].firstChild; child != kNone; child = m_live[child].next) self(self, child);
   };
   push(push, index);
 }
 
 void ParticleWorld::Show(Handle effect, bool isShown) {
   const std::size_t index = Find(effect);
-  if (index == kNone || m_live[index].hidden == !isShown)
-    return;
+  if (index == kNone || m_live[index].hidden == !isShown) return;
   const auto show = [&](const auto& self, std::size_t at) -> void {
     m_live[at].hidden = !isShown;
-    for (std::size_t child = m_live[at].firstChild; child != kNone; child = m_live[child].next)
-      self(self, child);
+    for (std::size_t child = m_live[at].firstChild; child != kNone; child = m_live[child].next) self(self, child);
   };
   show(show, index);
 }
@@ -258,6 +254,8 @@ std::size_t ParticleWorld::Add(const ParticleLibrary::Effect::Item& item, std::s
     live.picturesPerSecond = 0;
   live.shownPicture = settings.firstFrame;
 
+  if (settings.simple && kind.alpha)
+    live.simpleAlpha = std::clamp(Calculate(*kind.alpha, live, kind), 0.0f, 1.0f);
   if (item.emitter != kNone) {
     live.delay = m_library->Emitters()[item.emitter].settings.firstDelay;
     live.lastEmit = born;
@@ -321,15 +319,12 @@ bool ParticleWorld::Kill(std::size_t index) {
   Live& live = m_live[index];
   if (live.children > 0 && (live.ending || m_library->Kinds()[live.kind].settings.endsWithoutChildren)) {
     live.ending = true;
-    for (std::size_t child = live.firstChild; child != kNone; child = m_live[child].next) {
-      if (m_live[child].emitter != kNone && !m_live[child].ending)
-        Kill(child);
-    }
+    for (std::size_t child = live.firstChild; child != kNone; child = m_live[child].next)
+      if (m_live[child].emitter != kNone && !m_live[child].ending) Kill(child);
     return false;
   }
   live.alive = false;
-  if (live.hasLinks)
-    Trigger(index, CauseKind::Died);
+  if (live.hasLinks) Trigger(index, CauseKind::Died);
   return true;
 }
 
@@ -400,25 +395,27 @@ void ParticleWorld::StartFromLink(const LinkEvent& event, const Live& live, cons
 }
 
 // The way of a particle until something stops it. Without an event that says otherwise it goes on through what it met.
-void ParticleWorld::Collide(std::size_t index, Vector& way) {
+void ParticleWorld::Collide(std::size_t index, Vector& way, float step, const Vector& force) {
   if (!m_surroundings || !m_library->Kinds()[m_live[index].kind].links.Has(CauseKind::Collided))
     return;
-  constexpr int kMostHits = 5; // in one frame; the original only stops when no way is left
+  constexpr int kMostHits = 5;
   for (int i = 0; i < kMostHits && Dot(way, way) > 0; ++i) {
     Live& live = m_live[index];
+    const Particle& settings = m_library->Kinds()[live.kind].settings;
     const Matrix parent = live.follows ? ParentBase(live) : kNoChange;
-    const float radius = m_library->Kinds()[live.kind].settings.collisionRadius * live.scale[2];
-    const auto contact = m_surroundings->FindContact(Transform(parent, live.position), Rotate(parent, way), radius, live.owner);
+    const auto contact = m_surroundings->FindContact(Transform(parent, live.position), Rotate(parent, way), settings.collisionRadius * live.scale[2], live.owner);
     if (!contact)
       return;
     const Vector before = live.position, free = way * contact->fraction;
     live.position = live.position + free;
     way = way - free;
-    SetMove(live.base, Transform(parent, live.position)); // its links take place where it is stopped
+    SetMove(live.base, Transform(parent, live.position));
+    if (settings.align == Particle::Align::Collide)
+      live.local = live.base = AlignToSurface(contact->normal, Transform(parent, live.position));
     const bool hasBounced = Trigger(index, CauseKind::Collided, &*contact, &way);
     if (!m_live[index].alive || m_live[index].ending)
       return;
-    if (!hasBounced) { // a little further, so that it does not meet the same again
+    if (!hasBounced) {
       const Vector little = way * 0.001f;
       m_live[index].position = m_live[index].position + little;
       way = way - little;
@@ -426,6 +423,11 @@ void ParticleWorld::Collide(std::size_t index, Vector& way) {
         return;
     } else {
       m_live[index].position = m_live[index].position + contact->normal * 0.001f;
+      step *= 1.0f - contact->fraction;
+      if (step > 0 && Dot(m_live[index].velocity, m_live[index].velocity) > 0) {
+        way = m_live[index].velocity * step + force * (step * step / 2);
+        m_live[index].velocity = m_live[index].velocity + force * step;
+      }
     }
   }
 }
@@ -451,11 +453,15 @@ void ParticleWorld::Touch(std::size_t index, const Vector& before) {
     if (last == contact->trigger.other)
       continue;
     last = contact->trigger.other;
-    SetMove(live.base, start); // its links take place where it touches
+    if (m_library->Kinds()[live.kind].settings.align == Particle::Align::Collide)
+      live.local = live.base = AlignToSurface(contact->normal, start);
+    else
+      SetMove(live.base, start);
     Trigger(index, CauseKind::Collided, &*contact);
     if (!m_live[index].alive || m_live[index].ending)
       return;
-    SetMove(m_live[index].base, end);
+    if (m_library->Kinds()[m_live[index].kind].settings.align != Particle::Align::Collide)
+      SetMove(m_live[index].base, end);
   }
 }
 
@@ -703,7 +709,7 @@ void ParticleWorld::Physics(std::size_t index) {
   Vector way = live.velocity * step + force * (step * step / 2);
   live.velocity = live.velocity + force * step;
   if (live.hasLinks && !live.follows) { // SetNewPhyPos: what follows something hits nothing
-    Collide(index, way);
+    Collide(index, way, step, force);
     if (!live.alive || live.ending)
       return;
   }
@@ -865,7 +871,7 @@ float ParticleWorld::FadeOut(const Live& live) const {
 
 float ParticleWorld::Alpha(const Live& live, const Kind& kind) {
   const Particle& settings = kind.settings;
-  float alpha = kind.alpha ? std::clamp(Calculate(*kind.alpha, live, kind), 0.0f, 1.0f) : 1;
+  float alpha = live.simpleAlpha ? *live.simpleAlpha : kind.alpha ? std::clamp(Calculate(*kind.alpha, live, kind), 0.0f, 1.0f) : 1;
   if (settings.fadeIn > 0)
     alpha *= std::min(live.time / settings.fadeIn, 1.0f);
   alpha *= FadeAtEnd(settings, live.time, live.lifetime);
@@ -931,30 +937,20 @@ Matrix ParticleWorld::Aligned(const Live& live, const Kind& kind, const Matrix& 
   const Vector place = vexxed::Move(base);
   const Vector toCamera = m_camera.position - place;
   Matrix out = base;
-  switch (kind.settings.align) {
-  case Align::Screen:
+  if (kind.settings.align == Particle::Align::Screen)
     return FromAxes({m_camera.view[0][0], m_camera.view[0][1], m_camera.view[0][2]}, {m_camera.view[1][0], m_camera.view[1][1], m_camera.view[1][2]},
                     {m_camera.view[2][0], m_camera.view[2][1], m_camera.view[2][2]}, place);
-  case Align::ScreenExact: {
-    const Vector front = Direction(toCamera, {0, 0, 1});
-    const Vector up = Direction(Vector{0, 1, 0} - front * front[1], {0, 0, 1});
+  if (kind.settings.align == Particle::Align::ScreenExact) {
+    const Vector front = Direction(toCamera, {0, 0, 1}), up = Direction(Vector{0, 1, 0} - front * front[1], {0, 0, 1});
     return FromAxes(Cross(up, front), up, front, place);
   }
-  case Align::GlobalY:
-    out = AroundY(std::atan2(toCamera[0], toCamera[2]));
-    break;
-  case Align::GlobalUp:
-  case Align::GlobalDown:
-    out = Turned({kind.settings.align == Align::GlobalUp ? -kPi / 2 : kPi / 2, Angles(base)[1], live.roll});
-    break;
-  case Align::Direction:
+  if (kind.settings.align == Particle::Align::Direction)
     return FromAxes(Cross(live.direction, live.up), live.up, live.direction, place);
-  case Align::Position:
-    out = kNoChange;
-    break;
-  default: // Parent; ParentsAlign is not used by any file
-    return base;
-  }
+  if (kind.settings.align == Particle::Align::GlobalY) out = AroundY(std::atan2(toCamera[0], toCamera[2]));
+  else if (kind.settings.align == Particle::Align::GlobalUp || kind.settings.align == Particle::Align::GlobalDown)
+    out = Turned({kind.settings.align == Align::GlobalUp ? -kPi / 2 : kPi / 2, Angles(base)[1], live.roll});
+  else if (kind.settings.align == Particle::Align::Position) out = kNoChange;
+  else return base;
   SetMove(out, place);
   return out;
 }

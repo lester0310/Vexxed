@@ -40,7 +40,7 @@ WayPoints WayPoints::Read(const TextPart& data) {
 
 std::size_t WayPoints::Nearest(const Vector& place) const {
   const auto found = std::min_element(m_points.begin(), m_points.end(), [&](const Point& a, const Point& b) {
-    return FlatDistance(a.position, place) < FlatDistance(b.position, place);
+    return vector_math::Length(vector_math::operator-(a.position, place)) < vector_math::Length(vector_math::operator-(b.position, place));
   });
   return found == m_points.end() ? kNone : static_cast<std::size_t>(found - m_points.begin());
 }

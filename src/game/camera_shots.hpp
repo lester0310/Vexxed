@@ -69,6 +69,8 @@ public:
   std::optional<Shot> Update(float seconds, const LevelLinks& links, const Shot& usual, const Surroundings& around);
   // Once a frame, before Update: whether the player turns the camera now
   void SetPlayerTurns(bool turns);
+  // CBlendedCamera::DoNextLookAtPosition: briefly softens look-at transitions.
+  void SoftLookAt(float seconds = 0.07f) { m_softLookAtTime = std::max(m_softLookAtTime, seconds); }
   // From here the usual camera goes on, because something has just let go of it. Only once
   std::optional<Vector> TakeEnd() { return std::exchange(m_end, std::nullopt); }
   // Whether a scene has the camera, so that the player cannot turn it
@@ -111,7 +113,7 @@ private:
   void Circle(Attractor& one, float seconds, const LevelLinks& links, const Shot& usual, const Vector& followed) const;
   static void Slide(Attractor& one, float seconds, const Vector& lookAt);
   static Vector BehindVexx(const Attractor& one, const Surroundings& around);
-  void StepEye(const Vector& wanted);
+  void StepEye(const Vector& wanted, const SolidWorld* world, bool collides);
   void StepTarget(const Vector& wanted);
 
   std::vector<Attractor> m_attractors;
@@ -123,6 +125,7 @@ private:
   Vector m_eye{}, m_speed{}, m_target{}, m_lastWanted{};
   std::array<Vector, 3> m_steps{}; // of the target, the last ones
   std::size_t m_step = 0;
+  float m_softLookAtTime = 0;
   float m_waiting = 0; // time that is less than a step
 };
 

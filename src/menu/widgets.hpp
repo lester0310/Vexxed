@@ -32,8 +32,11 @@ struct Widget {
   std::string picture; // name of the file; empty: none
   std::string text, textFile, valueFile, font;
   int textNumber = 0, valueNumber = 0;
-  std::string insertFile; // W_SUB: this saved value takes the place of a code such as %i in the text
-  int insertNumber = 0;
+  struct Substitution { // CTextSubstitution: replaces a marker (w_subm) or printf code (%i, %2i) with a saved value
+    std::string marker, file;
+    int number = 0;
+  };
+  std::vector<Substitution> substitutions; // W_SUB / W_SUBM / W_SUHF / W_SUHI
   float letterWidth = 1, letterHeight = 1, shadowX = 0, shadowY = 0;
   Color upper{}, lower{}, shadow{}, background{}; // black for the first two: not set
   float backgroundOpacity = 0;

@@ -197,13 +197,13 @@ CameraControls CameraInput::Read() {
     controls.turnUp = std::clamp(controls.turnUp + ry * sens * signY, -2.0f, 2.0f);
     const bool modern = m_settings.controllerLayout == 1;
     const unsigned attackBtn = modern ? PAD_BUTTON_X : PAD_BUTTON_B;
-    const bool crouchBtn = (pad.button & PAD_TRIGGER_L) != 0 || pad.triggerLeft > kTrigger / 2 || (modern && (pad.button & PAD_BUTTON_B) != 0);
+    const bool crouchBtn = (pad.button & PAD_TRIGGER_L) != 0 || pad.triggerLeft > kTrigger * 0.08f || (modern && (pad.button & PAD_BUTTON_B) != 0);
     controls.fast = controls.fast || (pad.button & PAD_BUTTON_A) != 0;
     controls.jumpHeld = controls.jumpHeld || (pad.button & PAD_BUTTON_A) != 0;
     controls.crouchHeld = controls.crouchHeld || crouchBtn;
     controls.attackHeld = controls.attackHeld || (pad.button & attackBtn) != 0;
     controls.swim = std::max({controls.swim, std::min(pad.triggerRight / kTrigger, 1.0f), (pad.button & PAD_TRIGGER_R) != 0 ? 1.0f : 0.0f});
-    const bool isLeft = (pad.button & PAD_TRIGGER_L) != 0 || pad.triggerLeft > kTrigger / 2, isRight = (pad.button & PAD_TRIGGER_R) != 0 || pad.triggerRight > kTrigger / 2;
+    const bool isLeft = (pad.button & PAD_TRIGGER_L) != 0 || pad.triggerLeft > kTrigger * 0.08f, isRight = (pad.button & PAD_TRIGGER_R) != 0 || pad.triggerRight > kTrigger * 0.08f;
     lrNow = isLeft && isRight;
     if (isLeft || isRight) // s_actions 5 and 6: with both, up counts
       controls.flyUp = isRight ? 1.0f : -1.0f;

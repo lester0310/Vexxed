@@ -398,13 +398,28 @@ void KeepHeart(Scene& scene, vexxed::Menus* menus) {
 void FindWay(Scene& scene) {
   auto& links = scene.reactions->Links();
   const bool goesToHub = scene.hub.Update(links, [&](const auto& values) { scene.reactions->ShareSaved(values); });
+  if (scene.portals) {
+    for (const auto& event : scene.portals->UpdateAutomatic(links, scene.vexx->play.Get().position)) {
+      vexxed::LinkTrigger trigger;
+      trigger.kind = vexxed::CauseKind::Name;
+      trigger.name = event.kind == vexxed::Portals::Event::Kind::Opened ? "Opened" : "Closed";
+      scene.reactions->Tell(event.portal, trigger);
+    }
+  }
   scene.opening = scene.portals ? scene.portals->FindOpening(links, scene.vexx->play.Get().position) : std::nullopt;
   if (scene.door || scene.saving != Scene::Saving::No)
     return;
   if (goesToHub)
     scene.door = Scene::Door{vexxed::Hub::kLevel, ""};
-  else if (const auto way = scene.portals ? scene.portals->Update(links, scene.vexx->play.Get().position) : std::nullopt)
+  else if (const auto way = scene.portals ? scene.portals->Update(links, scene.vexx->play.Get().position) : std::nullopt) {
+    if (way->isSameLevel && scene.links) {
+      if (const auto exit = vexxed::Portals::FindExit(*scene.links, way->entrance, scene.solids)) {
+        scene.vexx->play.Put(exit->position, exit->degrees * (3.14159265f / 180));
+        return;
+      }
+    }
     scene.door = Scene::Door{way->level, way->entrance};
+  }
 }
 
 } // namespace vexxed

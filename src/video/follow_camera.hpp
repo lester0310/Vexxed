@@ -42,8 +42,15 @@ public:
   // It stays this much farther away than usual, because there are enemies.
   void SetMargin(float margin) { m_wishes.margin = margin; }
   // It tries to show this object, too, as long as it is less than 10 away: it looks between it and the target, and goes back.
-  void Keep(std::size_t object, const Vector& position, bool isPulled);
+  // `isPersistent`: true for link-kept objects so ReleaseAll() (battle cam end) keeps them.
+  void Keep(std::size_t object, const Vector& position, bool isPulled, bool isPersistent = false);
   void Release(std::size_t object);
+  // CFreeFollowCameraBehavior::RemoveAllActorsToKeepInView / CJinxedCamera::RemoveAllActorsToKeepInView
+  void ReleaseAll();
+  // CBlendedCamera::DoNextLookAtPosition: slows look-at changes briefly (e.g. slope transitions).
+  void SoftLookAt(float seconds = 0.07f) { m_softLookAtTime = std::max(m_softLookAtTime, seconds); }
+  // CBlendedCamera::NormalizedScreenCoordinates: x in [0, 1] from center to horizontal edge, y in [-1, 1] from bottom to top.
+  std::array<float, 2> NormalizedScreenCoordinates(const Vector& point, float aspect = 4.0f / 3.0f, float partX = 1.0f, float partY = 1.0f) const;
   // Tells where the kept objects are now. `find` gives a place for a number.
   template <typename Find> void MoveKept(const Find& find) {
     for (Kept& one : m_wishes.kept)
@@ -94,6 +101,16 @@ public:
   // and `front` (length 1) is where the target came out. Walls behind the rift do not stop the camera on its way.
   void GoThrough(const Matrix& through, const Vector& middle, const Vector& front);
 
+  // CThirdPersonCamera::ActorCrossedPortal & SetPositionWhenFocusActorThroughPortal:
+  // When the focus actor crosses a portal, the camera waits/moves to 5 m in front (0.7 s), flies to 0.4 m (0.6 s),
+  // then crosses via GoThrough. If the focus actor crosses back before the camera crosses, cancels and calls FocusActorJustCameBackThroughPortal().
+  // Non-focus actors are ignored.
+  void ActorCrossedPortal(bool isFocusActor, const Vector& portalMiddle, const Vector& portalFront,
+                          const Matrix& through, const Vector& exitMiddle, const Vector& exitFront);
+  // CJinxedCamera::FocusActorJustCameBackThroughPortal: resets follow coordinates in place without crossing.
+  void FocusActorJustCameBackThroughPortal();
+  bool IsApproachingPortal() const { return m_portalApproach.has_value(); }
+
   // The direction in which it looks, like Vexx::yaw
   float Yaw() const;
 
@@ -102,6 +119,7 @@ private:
     std::size_t object;
     Vector position;
     bool isPulled;
+    bool isPersistent = false; // m_isKept: preserved by ReleaseAll()
     bool isEnding = false; // goes when the weight is nearly 0
     float weight = 0;
   };
@@ -122,9 +140,19 @@ private:
                           const std::optional<std::array<Vector, 2>>& ends, const std::optional<float>& wallYaw);
 
   void GoBehindClimber(const SolidWorld& world, const Vector& target, float yaw, const FollowControls& controls);
+  Vector StepSpringEye(const SolidWorld& world, const Vector& wanted, bool matchSpeed);
+  Vector StepLookAt(const Vector& wanted);
+  void StepPortalApproach(const Vector& target);
 
   struct Rift {
     Vector middle, front;
+  };
+  struct PortalApproach { // CThirdPersonCamera::SetPositionWhenFocusActorThroughPortal (0.7 s + 0.6 s)
+    Vector portalMiddle, portalFront;
+    Matrix through;
+    Vector exitMiddle, exitFront;
+    int state = 0;
+    float stateTime = 0;
   };
   Wishes m_wishes;
   Distances m_distances = kDistances; // now: it goes to the wishes little by little
@@ -133,12 +161,20 @@ private:
   Vector m_look{}, m_pull{};    // where it would look without kept objects, and what they add
   float m_pullWeight = 0, m_extra = 0; // `m_extra`: how much farther away it is because of them
   std::optional<Rift> m_rift;   // that it still has to go through
+  std::optional<PortalApproach> m_portalApproach;
   struct Settling { // on its way to a place beside the rift
     Vector from, to;
     float time = 0; // seconds
   };
   std::optional<Settling> m_settling;
   Vector m_place{};             // where it would be without walls
+  Vector m_springEye{};         // spring-smoothed eye position (CBlendedCamera::DoNextPosition)
+  Vector m_eyeVelocity{};       // spring velocity
+  Vector m_lastSpringTarget{};  // for speed-matching mode when the player turns the camera
+  std::array<Vector, 3> m_lookSteps{}; // CBlendedCamera::AverageRecentLookAtMovements
+  std::size_t m_lookStep = 0;
+  Vector m_lastLookWanted{};
+  float m_softLookAtTime = 0;   // CBlendedCamera::m_softLookAtTime
   float m_room = kDistance;     // how far from the target the walls let it be
   float m_turnSpeed = 0;
   std::optional<float> m_wantedYaw; // see TurnBehind

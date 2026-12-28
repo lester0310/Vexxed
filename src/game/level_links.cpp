@@ -186,6 +186,8 @@ LevelLinks::LevelLinks(const LinkedLevel& level, std::uint32_t seed, SavedValues
     state.hiddenFor = from.hiddenFor;
     state.heldFor = from.heldFor;
     state.isRendered = from.isRendered;
+    state.renderFlags = from.renderFlags.value_or(type.renderFlags);
+    state.health = from.health.value_or(type.health); state.maxHealth = from.maxHealth.value_or(type.maxHealth); state.minDamage = from.minDamage.value_or(type.minDamage);
     // Vexx switches his collisions on when he begins, whatever his level says (CActor::SetCollision). Links can switch them off later.
     state.isSolid = from.isSolid || SameName(type.code, "Player");
     state.isUpdated = from.isUpdated;
@@ -980,8 +982,8 @@ bool LevelLinks::Accepts(std::size_t object, const LinkCause& cause, const LinkT
     const auto [file, item] = ValueOf(object, cause.parameters.Text("hstf"), cause.parameters.Integer("itm"));
     return item == trigger.number && file == trigger.name;
   }
-  if (cause.kind == CauseKind::ControllerButton)
-    return FitsButtons(cause.parameters);
+  if (cause.kind == CauseKind::ControllerButton || cause.kind == CauseKind::VideoStream)
+    return cause.kind == CauseKind::ControllerButton ? FitsButtons(cause.parameters) : FitsVideoStream(cause.parameters, trigger.name);
   return true;
 }
 
@@ -1006,8 +1008,14 @@ std::optional<float> LevelLinks::ReadChannel(std::size_t object, int channel) co
     return m_vexx.health;
   if (object == m_vexx.object && channel >= kInSpeedX && channel < kInSpeedX + 3) // leaves fly away from him when he runs through them
     return m_vexx.velocity[at(kInSpeedX)];
-  if (object == m_vexx.object && channel == kInAngleX + 1) // where he looks, from -180 to 180
+  if (object == m_vexx.object && (channel == kInAngleX + 1 || channel == kInSignedAngleX + 1)) // where he looks, from -180 to 180
     return std::atan2(m_vexx.place[0][2], m_vexx.place[2][2]) * 180 / kPi;
+  if (object == m_vexx.object && channel >= kInX && channel < kInX + 3)
+    return m_vexx.middle[at(kInX)] - m_level.objects[object].position[at(kInX)];
+  if (object == m_vexx.object && channel >= kInLocalX && channel < kInLocalX + 3)
+    return Dot(m_vexx.middle - m_level.objects[object].position, ColumnOf(m_vexx.place, at(kInLocalX)));
+  if (object == m_vexx.object && channel >= kInWorldX && channel < kInWorldX + 3)
+    return m_vexx.middle[at(kInWorldX)];
   if (channel >= kInX && channel < kInX + 3)
     return state.position[at(kInX)] - m_level.objects[object].position[at(kInX)];
   if (channel >= kInLocalX && channel < kInLocalX + 3) // how far it has moved along its own axis
@@ -1134,61 +1142,6 @@ std::optional<bool> LevelLinks::Holds(std::size_t self, const LinkCondition& con
 
 // -- Events ----------------------------------------------------------------------------------------------------------------
 
-std::vector<std::size_t> LevelLinks::FindTargets(LinkTarget target, std::uint32_t id, const std::string& name, std::size_t self,
-                                                 std::uint32_t other) const {
-  const auto one = [](std::size_t object) { return object == kNone ? std::vector<std::size_t>() : std::vector{object}; };
-  const auto named = [&] {
-    const auto found = id == 0 ? m_byId.end() : m_byId.find(id);
-    return id == 0 ? self : found == m_byId.end() ? kNone : found->second;
-  };
-  switch (target) {
-    case LinkTarget::Object:
-      return one(named());
-    case LinkTarget::FingerOfThis:
-      return one(m_objects[self].finger);
-    case LinkTarget::FingerOfObject:
-      return one(named() == kNone ? kNone : m_objects[named()].finger);
-    case LinkTarget::LevelFinger1:
-    case LinkTarget::LevelFinger2:
-    case LinkTarget::LevelFinger3:
-    case LinkTarget::LevelFinger4:
-    case LinkTarget::LevelFinger5:
-      return one(m_fingers[static_cast<std::size_t>(target) - static_cast<std::size_t>(LinkTarget::LevelFinger1)]);
-    case LinkTarget::FingerChain: {
-      std::vector<std::size_t> chain;
-      for (std::size_t next = named(); next != kNone && std::find(chain.begin(), chain.end(), next) == chain.end(); next = m_objects[next].finger)
-        chain.push_back(next);
-      return chain;
-    }
-    case LinkTarget::Other: // a cause without another object, such as Time, means the object itself
-      return {other == 0 ? self : static_cast<std::size_t>(other - 1)};
-    case LinkTarget::Player:
-      return m_vexx.object == kNone ? std::vector<std::size_t>() : std::vector{m_vexx.object};
-    case LinkTarget::Deity:
-      return {0};
-    case LinkTarget::DrivingThis:
-      return m_objects[self].fixed.to == kNone ? std::vector<std::size_t>() : std::vector{m_objects[self].fixed.to};
-    case LinkTarget::DrivenByThis:
-      return m_objects[self].carried.empty() ? std::vector<std::size_t>() : std::vector{m_objects[self].carried[0]};
-    case LinkTarget::SpawnedByThis:
-      return m_objects[self].spawned == kNone ? std::vector<std::size_t>() : std::vector{m_objects[self].spawned};
-    case LinkTarget::SpawnedByObject: {
-      const auto found = id == 0 ? m_byId.end() : m_byId.find(id);
-      const std::size_t maker = found == m_byId.end() ? self : found->second;
-      return m_objects[maker].spawned == kNone ? std::vector<std::size_t>() : std::vector{m_objects[maker].spawned};
-    }
-    case LinkTarget::Named: {
-      auto found = m_level.FindTargets(target, id, name, self);
-      for (const std::size_t spare : m_spares)
-        if (!name.empty() && !m_objects[spare].state.isRemoved && SameName(m_objects[spare].givenName, name))
-          found.push_back(spare);
-      return found;
-    }
-    default:
-      return {}; // the camera, and what was made by or is fixed to another object
-  }
-}
-
 void LevelLinks::Happen(std::size_t self, const LinkEvent& event, std::uint32_t other) {
   if (event.kind == EventKind::SpawnParticle)
     return StartEffects(self, event, other);
@@ -1220,7 +1173,7 @@ void LevelLinks::Happen(std::size_t self, const LinkEvent& event, std::uint32_t 
     return m_output->Throw(self, event);
   for (const std::size_t target : FindTargets(event.target, event.id, event.targetName, self, other))
     if (!m_objects[target].state.isRemoved && !HandlesMenu(event, target) && !Handles(self, event, target, other))
-      Apply(self, event, target);
+      Apply(self, event, target, other);
 }
 
 // What does not change an object, but the camera, the picture, the display or Vexx
@@ -1246,7 +1199,7 @@ static bool IsForScene(EventKind kind) {
   }
 }
 
-void LevelLinks::Apply(std::size_t self, const LinkEvent& event, std::size_t target) {
+void LevelLinks::Apply(std::size_t self, const LinkEvent& event, std::size_t target, std::uint32_t other) {
   const LinkParameters& parameters = event.parameters;
   Object& object = m_objects[target];
   if (event.kind == EventKind::Name) {
@@ -1268,7 +1221,13 @@ void LevelLinks::Apply(std::size_t self, const LinkEvent& event, std::size_t tar
     constexpr int kFightsBoss = 127; // CNormalYabu1::HandleHey; the links of the other bosses set it themselves
     if (SameName(parameters.Text("m"), "BossFightTriggered"))
       SetSaved("data\\history\\game.hst", kFightsBoss, 1);
-    return m_output->Say(target, parameters.Text("m"));
+    const std::size_t source = FindSource(self, event, target, other);
+    std::size_t subject = kNone;
+    if (const int kind = parameters.Integer("k"); kind == 0)
+      subject = other == 0 ? kNone : static_cast<std::size_t>(other - 1);
+    else if (kind == 1 && source != kNone)
+      subject = m_objects[source].finger;
+    return m_output->Say(target, parameters.Text("m"), subject);
   }
   if (event.kind == EventKind::SoundProcess) { // CLinkEventToProcessSound: the camera dives, or comes out of the water
     const int source = parameters.Integer("fnc") - 1; // CEventValue: M1 to M5 of the calculator instead of `V`
@@ -1306,8 +1265,12 @@ void LevelLinks::Apply(std::size_t self, const LinkEvent& event, std::size_t tar
     else if ((parameters.Bits("do") & kHearAsUsual) != 0)
       m_hearsFrom = kNone;
   }
-  if (IsForScene(event.kind) || ((event.kind == EventKind::Mesh || event.kind == EventKind::MorphExpression) && target == m_vexx.object))
+  if (IsForScene(event.kind) || event.kind == EventKind::MorphExpression || (event.kind == EventKind::Mesh && target == m_vexx.object))
     return m_output->Direct(target, event);
+  if (event.kind == EventKind::Finger)
+    return PointFinger(FindSource(self, event, target, other), target, parameters);
+  if (event.kind == EventKind::Command)
+    return RunCommand(self, event, target, other);
   if (target == m_vexx.object)
     return ApplyToVexx(event);
 
@@ -1317,8 +1280,6 @@ void LevelLinks::Apply(std::size_t self, const LinkEvent& event, std::size_t tar
     return ChangeGroup(parameters, target);
   if (event.kind == EventKind::SpecialCase)
     return DoSpecialCase(parameters, FindSource(self, event, target, 0), target);
-  if (event.kind == EventKind::Finger)
-    return PointFinger(FindSource(self, event, target, 0), target, parameters);
 
   State next = object.state;
   switch (event.kind) {
@@ -1605,14 +1566,50 @@ void LevelLinks::ChangeCounter(std::size_t object, const LinkParameters& paramet
 }
 
 void LevelLinks::ChangeMode(std::size_t object, const LinkParameters& parameters) {
-  State& state = m_objects[object].state;
-  const std::string &old = parameters.Text("old"), &wanted = parameters.Text("new");
-  // UseP gives Vexx the mode of what holds him, if he has one with the same name. Only the Sumos have such modes, "idle" and "flinch", and
-  // they have let him go by then. An empty name would mean the usual mode.
-  if (parameters.Integer("usep") != 0 || parameters.Integer("spta") == 2 || (!old.empty() && !SameName(old, state.mode)))
+  if (parameters.Integer("spta") == 2) {
+    if (m_vexx.object != kNone && !parameters.Text("new").empty())
+      m_output->ChangeVexx(parameters.Text("new"));
     return;
+  }
+  State& state = m_objects[object].state;
   const auto& modes = m_level.objects[object].type->modes;
-  const auto found = std::find_if(modes.begin(), modes.end(), [&](const auto& mode) { return SameName(mode.name, wanted); });
+  const auto findMode = [&](std::string_view name) {
+    return std::find_if(modes.begin(), modes.end(), [&](const auto& mode) { return SameName(mode.name, name); });
+  };
+  if (parameters.Integer("usep") != 0) {
+    const std::size_t parent = m_objects[object].fixed.to;
+    if (parent == kNone)
+      return;
+    const std::string_view parentMode = m_objects[parent].state.mode;
+    auto found = parentMode.empty() ? modes.end() : findMode(parentMode);
+    if (found == modes.end()) {
+      const std::string& fallback = parameters.Text("defm");
+      if (!fallback.empty())
+        found = findMode(fallback);
+    }
+    if (found == modes.end() || SameName(found->name, state.mode))
+      return;
+    LinkTrigger trigger;
+    trigger.kind = CauseKind::ModeChange;
+    trigger.previousName = std::exchange(state.mode, found->name);
+    trigger.name = found->name;
+    m_objects[object].loop = 1;
+    m_output->SetMode(object, PickMode(*found));
+    Handle(object, trigger);
+    return;
+  }
+  const std::string &old = parameters.Text("old"), &wanted = parameters.Text("new");
+  if (!old.empty() && !SameName(old, state.mode))
+    return;
+  if (wanted.empty()) { // PlayAnyModeAnimation: replay the current mode's animation
+    if (!state.mode.empty())
+      if (const auto found = findMode(state.mode); found != modes.end()) {
+        m_objects[object].loop = 1;
+        m_output->SetMode(object, PickMode(*found));
+      }
+    return;
+  }
+  const auto found = findMode(wanted);
   if (found == modes.end() || SameName(found->name, state.mode))
     return;
   LinkTrigger trigger;
@@ -1620,7 +1617,7 @@ void LevelLinks::ChangeMode(std::size_t object, const LinkParameters& parameters
   trigger.previousName = std::exchange(state.mode, found->name);
   trigger.name = found->name;
   m_objects[object].loop = 1;
-  m_output->SetMode(object, *found);
+  m_output->SetMode(object, PickMode(*found));
   Handle(object, trigger);
   if (m_level.objects[object].type->creature) // it knows itself what it does then
     m_output->Say(object, std::string(Creature::kModeMessage) + found->name);
@@ -1717,7 +1714,7 @@ void LevelLinks::SetPlace(std::size_t object) {
   }
   if (m_objects[object].fixed.to != kNone)
     FollowOther(object);
-  const Matrix place = PlaceObject(state.position, state.degrees, state.scale);
+  const Matrix before = state.place, place = PlaceObject(state.position, state.degrees, state.scale);
   if (place == state.place)
     return;
   state.place = place;
@@ -1729,6 +1726,9 @@ void LevelLinks::SetPlace(std::size_t object) {
     return;
   for (const std::size_t other : m_objects[object].carried)
     SetPlace(other);
+  if (!m_passengers.empty())
+    if (const auto inv = Invert(before))
+      CarryPassengers(object, Multiply(place, *inv));
   m_objects[object].isPlacing = false;
 }
 

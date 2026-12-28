@@ -177,6 +177,8 @@ bool Creature::AdvanceDasher(Context& context) {
     }
     return true;
   case CreatureMode::Attack:
+    if (prey)
+      m_aim = prey->position;
     if (onGround && m_modeTime > 0.1f) {
       velocity = {};
       Enter(CreatureMode::HitGround, context); // the links of this mode hurt him, if he stands on the ground

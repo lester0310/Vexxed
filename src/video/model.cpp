@@ -59,6 +59,8 @@ struct View {
   LevelLights::Chosen lights{};
   std::optional<ViewArea> shadow{}; // if Vexx's shadow can fall on it: what his light sees
   Matrix place = kNoChange;         // from the model to the level, for the shadow
+  float tanHalfFov = 0;             // for CStaticMeshResource::Render LOD choice
+  std::size_t detail = Model::kBaseDetail;
 };
 using Views = std::vector<View>;
 
@@ -68,6 +70,7 @@ View MakeView(const Matrix& matrix) {
   std::array<f32, 7> projection; // its kind, then the numbers of the camera that has been set up
   GXGetProjectionv(projection.data());
   View view{matrix, ViewArea(projection[1], projection[2], projection[3], projection[4], matrix), 1, {}};
+  view.tanHalfFov = projection[1] != 0 ? 1.0f / std::fabs(projection[1]) : 0.0f;
   if (g_limit)
     view.area.Limit(g_limit->inward, g_limit->distance, matrix);
   return view;
@@ -114,7 +117,8 @@ void DrawStrips(const Model& model, const std::vector<Film>& textures, std::span
   std::optional<std::size_t> material, vertices;
   bool isShadowed = false;
   const float opacity = views[0].opacity; // only what is drawn alone can have one
-  for (const Model::Strips& strips : model.strips) {
+  const auto& stripList = model.StripsFor(views[0].detail);
+  for (const Model::Strips& strips : stripList) {
     if ((opacity < 1 || model.materials[strips.material].blending == Model::Blending::Transparent) != transparent)
       continue;
     for (std::size_t i = 0; i < views.size(); ++i) {
@@ -148,10 +152,13 @@ struct Clear {
 };
 
 void AddTriangles(const Model& model, const View& place, std::size_t item, std::vector<Clear>& out) {
-  if (model.triangles.empty() || !place.area.CanSee(model.trianglesLow, model.trianglesHigh))
+  const auto& tris = model.TrianglesFor(place.detail);
+  const auto& triLow = place.detail < model.details.size() ? model.details[place.detail].trianglesLow : model.trianglesLow;
+  const auto& triHigh = place.detail < model.details.size() ? model.details[place.detail].trianglesHigh : model.trianglesHigh;
+  if (tris.empty() || !place.area.CanSee(triLow, triHigh))
     return;
   const Matrix& view = place.matrix;
-  for (const Model::Triangle& triangle : model.triangles) {
+  for (const Model::Triangle& triangle : tris) {
     const auto& c = triangle.center;
     out.push_back({view[2][0] * c[0] + view[2][1] * c[1] + view[2][2] * c[2] + view[2][3], item, &triangle});
   }
@@ -228,19 +235,26 @@ void DrawAll(const std::vector<Drawn>& models, const std::vector<PlacedCharacter
   for (std::size_t i = 0; i < models.size(); ++i) {
     const auto& [model, textures, lit] = models[i];
     // Aurora prepares a material again for copies, so this must not depend on how many can be seen.
-    const bool isCopied = views[i].size() > 1;
+    const bool isCopied = views[i].size() > 1 && model->details.empty();
     visible.clear();
-    std::copy_if(views[i].begin(), views[i].end(), std::back_inserter(visible), [&](const View& view) {
-      return view.opacity >= 1 && std::any_of(model->strips.begin(), model->strips.end(),
-                         [&](const auto& strips) { return view.area.CanSee(strips.low, strips.high); });
-    });
+    for (View view : views[i]) {
+      if (!model->details.empty() && view.tanHalfFov > 0) {
+        const float dist = std::hypot(view.matrix[0][3], view.matrix[1][3], view.matrix[2][3]);
+        view.detail = model->DetailFor(dist * view.tanHalfFov);
+      }
+      const auto& stripList = model->StripsFor(view.detail);
+      if (view.opacity >= 1 && std::any_of(stripList.begin(), stripList.end(),
+                                           [&](const auto& strips) { return view.area.CanSee(strips.low, strips.high); }))
+        visible.push_back(view);
+    }
     for (auto first = visible.begin(); first != visible.end();) {
       const LevelLights::Chosen lights = first->lights;
+      const std::size_t detail = first->detail;
       auto last = first + 1;
       if (first->shadow) { // the chip can only find the place in the shadow for one of them
         LoadShadowPlace(first->place);
       } else {
-        last = std::stable_partition(first, visible.end(), [&](const View& view) { return view.lights == lights && !view.shadow; });
+        last = std::stable_partition(first, visible.end(), [&](const View& view) { return view.lights == lights && view.detail == detail && !view.shadow; });
         last = first + std::min<std::ptrdiff_t>(last - first, kMostPlaces);
       }
       UseLights(lit, lights);

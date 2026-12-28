@@ -312,10 +312,17 @@ float LevelReactions::AnimationSpeed(std::size_t character) const {
 }
 
 bool LevelReactions::StopsBlow(const Vector& start, const Vector& way, float radius) const {
+  constexpr std::uint32_t kObstacleKinds = 1 | 2 | 0x100; // CPlayerAttack::ApplyPlayerAttack
   const auto hits = m_scene.solids.FindTouches(start, way, radius);
   return std::any_of(hits.begin(), hits.end(), [&](const Hit& hit) {
+    if ((hit.kinds & CollisionMesh::Face::kNoWallGrab) != 0)
+      return false;
     const auto solid = std::find_if(m_solids.begin(), m_solids.end(), [&](const Solid& one) { return one.solid == hit.object; });
-    return (hit.kinds & CollisionMesh::Face::kNoWallGrab) == 0 && (solid == m_solids.end() || solid->health <= 0);
+    if (solid == m_solids.end())
+      return true;
+    const LinkedLevel::Object& object = m_scene.level.objects[solid->object];
+    const std::uint32_t kinds = object.kinds.value_or(object.type ? object.type->kinds : 0);
+    return solid->health <= 0 && (kinds & kObstacleKinds) != 0;
   });
 }
 
@@ -670,6 +677,28 @@ void LevelReactions::StartEffect(const EffectStart& start) {
   const LevelLinks::State& state = m_links.Get(start.target);
   const bool hasMoved = state.place != m_scene.level.objects[start.target].place;
   m_effects.push_back({start, handle, start.MustMove() && (isVexx || hasMoved || IsOnBone(start.target, start.hotPoint))});
+}
+
+std::optional<std::size_t> LevelReactions::CharacterOf(std::size_t object) const {
+  if (object >= m_groupOf.size())
+    return std::nullopt;
+  const std::size_t group = m_groupOf[object];
+  return group != kNone && m_groups[group].isCharacter ? std::optional(m_groups[group].index) : std::nullopt;
+}
+
+// CActor::HandleRootTranslate for non-creature animated characters
+void LevelReactions::ApplyRootMotion(std::size_t character, const Vector& localDelta) {
+  if (Length(localDelta) <= 1e-5f)
+    return;
+  const auto group = std::find_if(m_groups.begin(), m_groups.end(), [&](const Group& one) { return one.isCharacter && one.index == character; });
+  if (group == m_groups.end() || group->objects.size() != 1)
+    return;
+  const std::size_t object = group->objects[0];
+  const LevelLinks::State& state = m_links.Get(object);
+  if (!state.IsActive())
+    return;
+  const Vector worldDelta = Rotate(state.place, localDelta);
+  m_links.StepObject(object, worldDelta, 0, *this);
 }
 
 } // namespace vexxed

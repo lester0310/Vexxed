@@ -36,6 +36,12 @@ public:
   Values PassingValues() const; // the first values of all that are neither saved nor lasting: what the death of Vexx sets back
   // Does what the event asks, with the values of the running game. Returns nothing if the original does not answer.
   std::optional<Answer> Handle(const LinkParameters& event, Values& values);
+  // CMascotSavedGame::FillSavedGameBuffer / ProcessSavedGameBuffer: total played seconds stored in game saves.
+  void AddPlayedTime(double seconds) { if (seconds > 0) m_playedTime += seconds; }
+  void ResetPlayedTime() { m_playedTime = 0; }
+  double PlayedTime() const { return m_playedTime; }
+  // Imports a binary GameCube memory-card save buffer (CMascotSavedGame) into `values` and `playedTime`.
+  bool ImportOriginalSave(const std::vector<std::uint8_t>& data, Values& values) const;
 
 private:
   bool IsSaved(const std::string& name) const;
@@ -49,6 +55,7 @@ private:
   std::filesystem::path m_folder;
   Console m_console;
   std::map<std::string, std::string> m_memory; // the files, without a folder
+  mutable double m_playedTime = 0;
 };
 
 } // namespace vexxed

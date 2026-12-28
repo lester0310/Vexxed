@@ -213,7 +213,62 @@ static void TestHeads() {
   CHECK(Near(swapped[2][2], c) && Near(swapped[2][1], 0) && Near(swapped[1][2], -s * s));
 }
 
+static void TestAnimationPlayer() {
+  // GetTranslationMasks & EvaluateBlend
+  const auto m = GetTranslationMasks(1 | 16 | 32);
+  CHECK(Near(m.keep[0], 0) && Near(m.keep[1], 1) && Near(m.keep[2], 1));
+  CHECK(Near(m.remove[0], 0) && Near(m.remove[1], 1) && Near(m.remove[2], 1));
+  CHECK(Near(EvaluateBlend(BlendCurve::Linear, 0.5f), 0.5f));
+  CHECK(EvaluateBlend(BlendCurve::Accel, 0.5f) < 0.5f && EvaluateBlend(BlendCurve::Decel, 0.5f) > 0.5f);
+  CHECK(Near(EvaluateBlend(BlendCurve::SlowInOut, 0.5f), 0.5f) && EvaluateBlend(BlendCurve::SlowInOut, 0.25f) < 0.25f);
+
+  // Two simple 1-bone animations
+  Animation a, b;
+  a.bones = b.bones = 1;
+  a.frames = b.frames = 3;
+  a.framesPerSecond = b.framesPerSecond = 1; // length = 2s
+  a.keys.resize(3);
+  b.keys.resize(3);
+  for (std::size_t i = 0; i < 3; ++i) {
+    a.keys[i].move = {static_cast<float>(i) * 2, static_cast<float>(i), 0};
+    b.keys[i].move = {0, 0, static_cast<float>(i) * 4};
+  }
+  // TakePose honors y carry (bit 2) and keep bits 16/32/64
+  const auto carriedY = TakePose(a, 1.0f, 1 | 2);
+  CHECK(Near(carriedY[0].move[0], 0) && Near(carriedY[0].move[1], 0));
+  const auto suppressedX = TakePose(a, 1.0f, 16);
+  CHECK(Near(suppressedX[0].move[0], 0) && Near(suppressedX[0].move[1], 1));
+
+  // Playlist: a plays once, then switches to b; root motion extracted along x (mask bit 8)
+  AnimationPlayer player;
+  player.SetAnimation({{&a, 0, 1, 8, BlendCurve::None, 0, false, false}, {&b, 0, 1, 0, BlendCurve::SlowInOut, 0.5f, false, false}});
+  CHECK(player.Current() == &a);
+  player.Update(1.0f);
+  CHECK(player.Current() == &a && Near(player.RootMovement()[0], 2.0f));
+  player.Update(1.5f);
+  CHECK(player.ReachedEnd());
+  player.Update(0.25f);
+  CHECK(player.Current() == &b);
+
+  // Ping-pong mode (4): reverses direction at end
+  AnimationPlayer ping;
+  ping.SetAnimation({&a, 4, 1, 0, BlendCurve::None, 0, false, false});
+  ping.Update(1.5f);
+  CHECK(Near(ping.Time(), 1.5f));
+  ping.Update(1.0f); // hits 2.0 and bounces back to 1.5
+  CHECK(Near(ping.Time(), 1.5f));
+
+  // KeepPhase (flag bit 2)
+  AnimationPlayer phased;
+  phased.SetAnimation({&a, 0, 1, 0, BlendCurve::None, 0, false, false});
+  phased.Update(1.0f); // phase 0.5
+  phased.SetAnimation({&b, 0, 1, 0, BlendCurve::Linear, 0.2f, false, true});
+  phased.Update(0.0f);
+  CHECK(phased.Current() == &b && Near(phased.Time(), 1.0f));
+}
+
 int main() {
+  TestAnimationPlayer();
   TestHold();
   TestHeads();
   TestReader();

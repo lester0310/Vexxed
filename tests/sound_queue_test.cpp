@@ -52,6 +52,16 @@ int main() {
   mixer.Mix(out.data(), 4800);
   CHECK(queue.Played() == still + 4800 && std::abs(out[9000] - 0.5f) < 0.001f);
 
+  // Pausing the queue itself also keeps the place, without pausing the whole mixer.
+  queue.SetPaused(true);
+  mixer.Mix(out.data(), 4800);
+  const std::uint64_t pausedAt = queue.Played();
+  mixer.Mix(out.data(), 4800);
+  CHECK(queue.IsPaused() && queue.Played() == pausedAt && out[4000] == 0);
+  queue.SetPaused(false);
+  mixer.Mix(out.data(), 4800);
+  CHECK(!queue.IsPaused() && queue.Played() == pausedAt + 4800 && std::abs(out[9000] - 0.5f) < 0.001f);
+
   // Something new replaces what is left, without a jump in the sound.
   const std::uint64_t next = queue.Start(48000, 1);
   queue.Add(Same(4800, -16384, -16384));

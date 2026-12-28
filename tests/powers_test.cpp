@@ -1,4 +1,5 @@
 // Checks what the powers let Vexx do, on made-up floors and in made-up water. Needs no game files.
+#include "player/look_around.hpp"
 #include "player/vexx.hpp"
 #include "player/vexx_modes.hpp"
 #include "player/vexx_settings.hpp"
@@ -221,6 +222,29 @@ static void TestSwimming() {
   CHECK(usual.highest < 41);
   fast.vexx.ChangePower("lose_powerup");
   CHECK(fast.vexx.power == Power::None && fast.vexx.IsUnderWater() && fast.vexx.AirLeft());
+  // Losing glide power sets TakeLostGlide so slow time stops.
+  Try glide(Floor(), 10);
+  glide.vexx.power = Power::Glide;
+  glide.vexx.ChangePower("lose_powerup");
+  CHECK(glide.vexx.TakeLostGlide() && !glide.vexx.TakeLostGlide());
+  // CBasicPhysics::CorrectSpeed clamps velocity to 100 m/s.
+  glide.vexx.velocity = {200, 0, 0};
+  glide.Run(Vexx::kStep);
+  CHECK(vector_math::Length(glide.vexx.velocity) <= 100.01f);
+  // PutHeartInGate enters GateBlast and finishes after its clip length.
+  Try gate(Floor());
+  gate.Run(0.2f);
+  gate.vexx.Pose("put_heart_in_gate");
+  CHECK(gate.vexx.action == Action::GateBlast);
+  // LookAround on water turns body directly and stops cleanly on End, respecting custom Limits.
+  LookAround look;
+  SolidWorld empty;
+  look.Start(0, {0, 1, -2}, {0, 1, 0}, 0, true);
+  const float yawAfter = look.Step(empty, {0, 0, 0}, 0, {1, 0, 0, 0}, {-45, 60, 90, 180});
+  CHECK(std::fabs(yawAfter) > 0.04f && look.IsOn());
+  look.End();
+  look.Step(empty, {0, 0, 0}, yawAfter, {}, {-45, 60, 90, 180});
+  CHECK(!look.IsOn());
 }
 
 int main() {

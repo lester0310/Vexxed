@@ -52,6 +52,10 @@ Mixer::Mixer(std::uint32_t rate) : m_rate(std::max(rate, 1u)), m_queue(m_rate) {
     volume.store(1, std::memory_order_relaxed);
   for (auto& volume : m_levelVolumes)
     volume.store(1, std::memory_order_relaxed);
+  for (auto& pitch : m_categoryPitches)
+    pitch.store(0, std::memory_order_relaxed);
+  for (auto& balance : m_categoryBalances)
+    balance.store(0, std::memory_order_relaxed);
   m_volumesNow.fill(1);
 }
 
@@ -107,6 +111,8 @@ Mixer::Voice Mixer::Play(const Start& start) {
   if (!slot || !MakeRoom(start.priority))
     return 0;
   const Gains gains = FindGains(start.volume, start.balance, start.sound->channels > 1);
+  slot->volume.store(Valid(start.volume, 0, 1, 0), std::memory_order_relaxed);
+  slot->balance.store(Valid(start.balance, -1, 1, 0), std::memory_order_relaxed);
   slot->left.store(gains.left, std::memory_order_relaxed);
   slot->right.store(gains.right, std::memory_order_relaxed);
   slot->speed.store(SpeedOf(*start.sound, start.pitch), std::memory_order_relaxed);
@@ -140,6 +146,8 @@ bool Mixer::IsPlaying(Voice voice) const { return Find(voice) != nullptr; }
 // The game thread put the sound there itself, and nobody changes it, so it may be read here.
 void Mixer::SetVolume(Voice voice, float volume, float balance) {
   if (Slot* const slot = Find(voice)) {
+    slot->volume.store(Valid(volume, 0, 1, 0), std::memory_order_relaxed);
+    slot->balance.store(Valid(balance, -1, 1, 0), std::memory_order_relaxed);
     const Gains gains = FindGains(volume, balance, slot->sound->channels > 1);
     slot->left.store(gains.left, std::memory_order_relaxed);
     slot->right.store(gains.right, std::memory_order_relaxed);
@@ -158,6 +166,24 @@ void Mixer::SetPitch(Voice voice, float pitch) {
 
 void Mixer::SetVolume(SoundInfo::Category category, float volume) {
   m_volumes[std::min(static_cast<std::size_t>(category), kCategories - 1)].store(Valid(volume, 0, 1, 1), std::memory_order_relaxed);
+}
+float Mixer::CategoryVolume(std::size_t category) const {
+  return category < kCategories ? m_volumes[category].load(std::memory_order_relaxed) * m_levelVolumes[category].load(std::memory_order_relaxed) : 0;
+}
+void Mixer::SetCategoryPitch(std::size_t category, float pitch) {
+  constexpr float kMostPitch = 4800;
+  if (category < kCategories)
+    m_categoryPitches[category].store(Valid(pitch, -kMostPitch, kMostPitch, 0), std::memory_order_relaxed);
+}
+float Mixer::CategoryPitch(std::size_t category) const {
+  return category < kCategories ? m_categoryPitches[category].load(std::memory_order_relaxed) : 0;
+}
+void Mixer::SetCategoryBalance(std::size_t category, float balance) {
+  if (category < kCategories)
+    m_categoryBalances[category].store(Valid(balance, -1, 1, 0), std::memory_order_relaxed);
+}
+float Mixer::CategoryBalance(std::size_t category) const {
+  return category < kCategories ? m_categoryBalances[category].load(std::memory_order_relaxed) : 0;
 }
 void Mixer::SetLevelVolume(std::size_t category, float volume) {
   if (category < kCategories)
@@ -194,7 +220,11 @@ void Mixer::MixSlot(Slot& slot, float* out, std::size_t frames, float volume) no
   else if (slot.fade < 1)
     slot.fade = std::min(slot.fade + seconds / slot.fadeIn, 1.0f);
   const float loud = isHeld ? 0 : volume * slot.fade * (1 / 32768.0f); // in one part, so that it does not click
-  const Gains wanted{slot.left.load(std::memory_order_relaxed) * loud, slot.right.load(std::memory_order_relaxed) * loud};
+  const float categoryBalance = m_categoryBalances[slot.category].load(std::memory_order_relaxed);
+  const Gains base = categoryBalance != 0
+                         ? FindGains(slot.volume.load(std::memory_order_relaxed), slot.balance.load(std::memory_order_relaxed) + categoryBalance, channels > 1)
+                         : Gains{slot.left.load(std::memory_order_relaxed), slot.right.load(std::memory_order_relaxed)};
+  const Gains wanted{base.left * loud, base.right * loud};
   if (slot.isNew) {
     slot.now = slot.fadeIn > 0 ? Gains{0, 0} : wanted; // the beginning of a sound stays as sharp as it is
     slot.isNew = false;
@@ -202,7 +232,9 @@ void Mixer::MixSlot(Slot& slot, float* out, std::size_t frames, float volume) no
   const Gains step{(wanted.left - slot.now.left) / static_cast<float>(frames), (wanted.right - slot.now.right) / static_cast<float>(frames)};
 
   // The sound at the output's speed
-  const auto speed = static_cast<std::uint64_t>(static_cast<double>(slot.speed.load(std::memory_order_relaxed)) * kOne);
+  const float categoryPitch = m_categoryPitches[slot.category].load(std::memory_order_relaxed);
+  const float pitchFactor = categoryPitch != 0 ? std::exp2(categoryPitch / 1200.0f) : 1.0f;
+  const auto speed = static_cast<std::uint64_t>(static_cast<double>(slot.speed.load(std::memory_order_relaxed) * pitchFactor) * kOne);
   std::array<float, 2 * kPart> sounds;
   const std::size_t sides = std::min<std::size_t>(channels, 2);
   const std::size_t first = slot.position >> 32, last = (slot.position + speed * (frames - 1)) >> 32;

@@ -48,8 +48,8 @@ ported	172	CBoxCollisionPart::ContainsPoint	ContainsPoint__17CBoxCollisionPartCF
 unneeded	120	CBoxCollisionPart::Render	Render__17CBoxCollisionPartCF5color	wire frames for developers
 ported	164	CBoxCollisionPart::TestIntersectionWithSphere	TestIntersectionWithSphere__17CBoxCollisionPartCFRC7vector3f	src/collision/solid_world.cpp DistanceTo and Overlaps
 # Collision.cpp
-partly	164	CCollision::GetBouncedMovement	GetBouncedMovement__10CCollisionCFR7vector3	src/game/pickups.cpp and vexx_hurts.cpp have own bounces; no general mirroring of the way that is left
-partly	212	CCollision::BouncedMovement	BouncedMovement__10CCollisionCFv	src/game/pickups.cpp and vexx_hurts.cpp have own bounces; no general mirroring of the way that is left
+ported	164	CCollision::GetBouncedMovement	GetBouncedMovement__10CCollisionCFR7vector3	src/collision/solid_world.cpp BouncedMovement
+ported	212	CCollision::BouncedMovement	BouncedMovement__10CCollisionCFv	src/collision/solid_world.cpp BouncedMovement
 ported	624	CCollision::CalculateUnitTangent	CalculateUnitTangent__10CCollisionCFR7vector3	Slide in src/collision/solid_world.cpp
 ported	436	CCollision::SetSourceAndTargetInfo	SetSourceAndTargetInfo__10CCollisionFPC6CActorPC6CActorRC7vector3RC7vector3	Hit in src/collision/solid_world.cpp
 replaced	276	CCollision::Reverse	CCollision::Reverse	src/collision/solid_world.cpp
@@ -64,7 +64,7 @@ ported	100	CCollision::FaceNormal	FaceNormal__10CCollisionCFv	Hit in src/collisi
 ported	248	CCollisionGeometry::AddBoxPart	AddBoxPart__18CCollisionGeometryFRC7vector3	src/files/level.cpp ReadShapes, src/collision/water.hpp, level_links.hpp
 ported	2448	CCollisionGeometry::FindClosestBlockingCollisionFromSphere	FindClosestBlockingCollisionFromSphere__18CCollisionGeometryCFR10CCollisionRC6CActorRC7vector3RC7vector3f	src/collision/solid_world.cpp HitObject
 ported	2460	CCollisionGeometry::FindClosestBlockingCollisionFromSphere	FindClosestBlockingCollisionFromSphere__18CCollisionGeometryCFR10CCollisionRC6CActorRC7vector3RC7vector3fUi	src/collision/solid_world.cpp HitObject
-partly	280	CCollisionGeometry::SignedDistanceToBoundary	SignedDistanceToBoundary__18CCollisionGeometryCFRC7vector3	only round arenas (EdgeDistance in creature_sumo.cpp), not other shapes
+ported	280	CCollisionGeometry::SignedDistanceToBoundary	SignedDistanceToBoundary__18CCollisionGeometryCFRC7vector3	src/collision/solid_world.cpp SolidWorld::SignedDistanceToBoundary
 ported	1756	CCollisionGeometry::ClosestPartWhichIntersectsSphere	ClosestPartWhichIntersectsSphere__18CCollisionGeometryCFR7vector3RC7vector3fRC6CActorUi	Overlaps in solid_world.cpp; balls of creatures and targets: blow_targets.cpp
 replaced	68	CCollisionGeometry::CCollisionGeometry	__ct__18CCollisionGeometryFv	src/collision/solid_world.cpp
 generated	76	CCollisionGeometry::~CCollisionGeometry	__dt__18CCollisionGeometryFv	
@@ -92,7 +92,7 @@ ported	964	CCollisionOctree::LoadOctreeNodes	LoadOctreeNodes__16CCollisionOctree
 ported	1320	CCollisionOctree::Load	CCollisionOctree::Load	src/files/collision.cpp
 replaced	468	CCollisionOctree::unload	unload__16CCollisionOctree	src/files/collision.cpp
 ported	740	CCollisionOctree::FindCollisionFromSphere	FindCollisionFromSphere__16CCollisionOctreeCFR10CCollisionRC11CSphereCast	src/collision/solid_world.cpp; same results as the original code
-partly	1104	CCollisionOctree::SignedDistanceToBoundary	SignedDistanceToBoundary__16CCollisionOctreePCt13COneWayOctree1Z20CCollisionOctreeNodeRC7vector3f	port only asks whether a ball reaches the surface (Overlaps) or a point is in water (IsInMesh)
+ported	1104	CCollisionOctree::SignedDistanceToBoundary	SignedDistanceToBoundary__16CCollisionOctreePCt13COneWayOctree1Z20CCollisionOctreeNodeRC7vector3f	src/collision/solid_world.cpp SignedDistanceToBoundary
 ported	584	CCollisionOctree::FindCollisionWithRay	FindCollisionWithRay__16CCollisionOctreeR10CCollisionPt13COneWayOctree1Z20CCollisionOctreeNodeRC7vector3T3	FindHit with radius 0 in src/collision/solid_world.cpp; limits differ by about 1 cm
 ported	468	CCollisionOctree::FindCollisionFromSphere	FindCollisionFromSphere__16CCollisionOctreeFR10CCollisionPC37COneWayOctree<20CCollisionOctreeNode>RC11CSphereCastRCQ212Intersection4CBox	src/collision/solid_world.cpp; same results as the original code
 replaced	304	CCollisionOctree::FindCachedCollisionFromSphere	FindCachedCollisionFromSphere__16CCollisionOctreeFR10CCollisionRC11CSphereCastRC26CCollisionOctreeCachedInfo	no cache in the port
@@ -111,7 +111,7 @@ small	4	Render__C16CCollisionOctreeG5color	Render__C16CCollisionOctreeG5color
 ported	88	SetMaterial__C16CCollisionOctreeR10CCollision	SetMaterial__C16CCollisionOctreeR10CCollision	src/collision/solid_world.cpp
 ported	168	FindCollisionFromRay__C16CCollisionOctreeR10CCollisionRC7vector3T2	FindCollisionFromRay__C16CCollisionOctreeR10CCollisionRC7vector3T2	FindHit with radius 0 in src/collision/solid_world.cpp; limits differ by about 1 cm
 replaced	116	CCollisionOctree::UseCachedNodes	UseCachedNodes__16CCollisionOctreei	no cache in the port
-partly	44	SignedDistanceToBoundary__C16CCollisionOctreeRC7vector3	SignedDistanceToBoundary__C16CCollisionOctreeRC7vector3	port only asks whether a ball reaches the surface (Overlaps) or a point is in water (IsInMesh)
+ported	44	SignedDistanceToBoundary__C16CCollisionOctreeRC7vector3	SignedDistanceToBoundary__C16CCollisionOctreeRC7vector3	src/collision/solid_world.cpp SignedDistanceToBoundary
 generated	44	_GLOBAL__I_CollisionOctree_cpp	_GLOBAL__I_CollisionOctree_cpp	
 generated	44	_GLOBAL__D_CollisionOctree_cpp	_GLOBAL__D_CollisionOctree_cpp	
 # CollisionPart.cpp
@@ -126,7 +126,7 @@ ported	76	CCollisionPart::ContainsPoint	ContainsPoint__14CCollisionPartCFRC7vect
 ported	60	CCollisionPart::TestIntersectionWithSphere	TestIntersectionWithSphere__14CCollisionPartCFRC7vector3f	src/game/blow_targets.cpp
 # CollisionSubspace.cpp
 replaced	60	CCollisionSubspace::SetActors	SetActors__18CCollisionSubspaceFRC6CLeveli	the port tests all objects
-partly	344	CCylinderCollisionPart::SignedDistanceToBoundary	SignedDistanceToBoundary__22CCylinderCollisionPartCFRC7vector3	only the ring of a sumo is measured (EdgeDistance in creature_sumo.cpp)
+ported	344	CCylinderCollisionPart::SignedDistanceToBoundary	SignedDistanceToBoundary__22CCylinderCollisionPartCFRC7vector3	src/collision/solid_world.cpp SignedDistanceToCylinder
 # CollisionTestTask.cpp
 replaced	188	CCollisionTestTask::CCollisionTestTask	__ct__18CCollisionTestTaskFv	creatures test at once: src/creatures/creature.cpp
 replaced	620	CCollisionTestTask::Update	Update__18CCollisionTestTaskFf	creatures test at once: src/creatures/creature.cpp
@@ -163,7 +163,7 @@ replaced	72	COctreeCollisionPart::COctreeCollisionPart	__ct__20COctreeCollisionP
 generated	80	COctreeCollisionPart::~COctreeCollisionPart	__dt__20COctreeCollisionPartFv	
 ported	188	COctreeCollisionPart::FindCollision	FindCollision__20COctreeCollisionPartCFR10CCollisionRC7vector3RC7vector3f	src/collision/solid_world.cpp
 replaced	52	COctreeCollisionPart::SetRadius	SetRadius__20COctreeCollisionPartFv	
-partly	36	COctreeCollisionPart::SignedDistanceToBoundary	SignedDistanceToBoundary__20COctreeCollisionPartCFRC7vector3	port only asks whether a ball reaches the surface (Overlaps)
+ported	36	COctreeCollisionPart::SignedDistanceToBoundary	SignedDistanceToBoundary__20COctreeCollisionPartCFRC7vector3	src/collision/solid_world.cpp SignedDistanceToBoundary
 unneeded	48	COctreeCollisionPart::Render	Render__20COctreeCollisionPartCF5color	wire frames for developers
 ported	60	COctreeCollisionPart::TestIntersectionWithSphere	TestIntersectionWithSphere__20COctreeCollisionPartCFRC7vector3f	src/collision/solid_world.cpp
 ported	160	COctreeCollisionPart::FindIntersectionWithSphere	FindIntersectionWithSphere__20COctreeCollisionPartCFR7vector3RC7vector3f	src/collision/solid_world.cpp

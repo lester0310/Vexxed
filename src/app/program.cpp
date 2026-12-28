@@ -430,6 +430,20 @@ int RunProgram(int argc, char* argv[]) {
     menus->OfferGraphics(settings.graphics, SettingsKeeper::FindChoices(info.window), &settings.controls, &settings.cheats);
   if (!options.screenshot.empty() || !options.record.empty() || options.benchmark)
     AuroraSetDrawsBlocking(true); // otherwise the first frames can be empty
+  // ShowSplashScreen: display the front-end splash image on interactive startup before menus draw.
+  if (menus && options.screenshot.empty() && !options.benchmark && !script && options.record.empty() && options.frames == 0) {
+    std::string splashErr;
+    if (const auto splash = LoadTexture(menuPart->files, kSplashScreen, splashErr)) {
+      for (int i = 0; i < 2; ++i) {
+        vexxed::FitToWindow();
+        if (!aurora_begin_frame()) break;
+        GXSetCopyClear({0, 0, 0, 255}, GX_MAX_Z24);
+        vexxed::SetUpFlatDrawing();
+        vexxed::DrawPicture(*splash, vexxed::FitOnScreen(*splash));
+        aurora_end_frame();
+      }
+    }
+  }
 
   std::unique_ptr<vexxed::SoundOutput> output;
   const auto startSound = [&](Scene& scene) {
@@ -587,6 +601,8 @@ int RunProgram(int argc, char* argv[]) {
       input.changePlaying = false;
       if (scene.reactions && (scene.menus || (scene.vexx && wasOpen))) // what the menus have changed
         scene.reactions->ShareSaved(menus->saved);
+      if (scene.vexx && !scene.menus && !menus->StopsWorld())
+        menus->AddPlayedTime(step);
       DrawScene(options, scene, levelFrames, now - levelStart, input, menus->StopsWorld() ? 0 : step);
       if (scene.reactions && (!menus->IsOpen() || (scene.vexx && !scene.menus)))
         menus->saved = scene.reactions->Links().Saved();

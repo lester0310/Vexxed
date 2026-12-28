@@ -182,6 +182,21 @@ void LevelLinks::Spawn(std::size_t self, const LinkEvent& event, std::size_t tar
   };
   const std::size_t from = FindSource(self, event, target, 0), source = from == kNone ? self : from;
   Vector position = PositionOf(target);
+  int hotPoint = event.hotPoint;
+  const auto& points = m_level.objects[source].type->hotPoints;
+  if (hotPoint < 0 && !event.hotPointName.empty()) {
+    const auto found = std::find_if(points.begin(), points.end(), [&](const auto& point) { return SameName(point.name, event.hotPointName); });
+    if (found != points.end())
+      hotPoint = static_cast<int>(found - points.begin());
+  }
+  if (hotPoint >= 0 && static_cast<std::size_t>(hotPoint) < points.size()) {
+    if (const auto moving = m_output ? m_output->FindHotPoint(source, hotPoint) : std::nullopt) {
+      position = *moving;
+    } else {
+      const Matrix place = PlaceHotPoint(*m_level.objects[source].type, static_cast<std::size_t>(hotPoint), m_objects[source].state.place);
+      position = {place[0][3], place[1][3], place[2][3]};
+    }
+  }
   const Vector offset = read("offsetx", "offsety", "offsetz");
   enum { kAdd, kAlongAxes, kAbsolute };
   if (const int kind = values.Integer("pkind"); kind == kAdd)
@@ -317,6 +332,9 @@ void LevelLinks::Roll(std::size_t object, Vector way, float radius, float second
     way = way * (1 - bump->part);
     way = way - normal * std::min(Dot(way, normal), 0.0f);
   }
+  constexpr float kMaxSpeed = 100; // CBasicPhysics::CorrectSpeed
+  if (const float speed = Length(state.speed); speed > kMaxSpeed)
+    state.speed = state.speed * (kMaxSpeed / speed);
   SetPlace(object);
   constexpr float kLoud = 1; // a ball does not hop for ever, so it must not sound for ever
   if (other != kNone || (hardest > kLoud && (type.isBall || type.hitRadius > 0)))
@@ -346,6 +364,7 @@ void LevelLinks::Fly(std::size_t object, float seconds) {
   constexpr float kGravity = 9.8f;
   State& state = m_objects[object].state;
   state.speed[1] -= kGravity * m_objects[object].gravity * seconds;
+  ApplyFloatingPhysics(object, seconds);
   const Vector way = state.speed * seconds;
   if (const Platform* platform = PlatformOf(object); platform && LandsPlatform(*platform, way))
     return;
@@ -361,6 +380,9 @@ void LevelLinks::Fly(std::size_t object, float seconds) {
   state.position = state.position + way * (bump ? bump->part : 1);
   if (bump && Dot(state.speed, bump->normal) < 0)
     state.speed = state.speed - bump->normal * (2 * Dot(state.speed, bump->normal));
+  constexpr float kMaxSpeed = 100; // CBasicPhysics::CorrectSpeed
+  if (const float speed = Length(state.speed); speed > kMaxSpeed)
+    state.speed = state.speed * (kMaxSpeed / speed);
   SetPlace(object);
   if (bump)
     Collide(object, bump->object, bump->types);

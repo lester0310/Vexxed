@@ -34,6 +34,7 @@ struct RegionSettings {
   bool isOn = false;
   std::uint32_t types = 0; // what it is made of, for the sounds on a pole: CollisionMesh::Material::types
   std::uint32_t appliesTo = 1; // the kinds of objects, 1 are all
+  std::uint32_t triggerTypes = 0; // r_tt: kinds of objects whose enter/exit triggers this region
   // Straight ahead, and for each axis: towards it, towards the plane across it, or around it. Less than 0 is the other way.
   Field linear{}, axial{}, planar{}, circular{};
   Point point{}; // towards its middle

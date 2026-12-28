@@ -126,18 +126,26 @@ void LevelLinks::AnswerLeaving(Platform& platform) {
   }
 }
 
-// CPlatformBehaviour::ThereIsRoomForActor: a platform does not come back to where he is.
+// CPlatformBehaviour::ThereIsRoomForActor: a platform does not come back to where Vexx or a creature/object is.
 bool LevelLinks::IsVexxInside(const Platform& platform) const {
   constexpr float kRadius = 0.45f;
   const Matrix& place = m_level.objects[platform.object].place;
-  const Vector away = m_vexx.middle - Vector{place[0][3], place[1][3], place[2][3]};
-  for (std::size_t axis = 0; axis < 3; ++axis) {
-    const Vector along = {place[0][axis], place[1][axis], place[2][axis]};
-    const float scale = Length(along);
-    if (scale > 0 && std::fabs(Dot(away, along) / (scale * scale) - platform.settings->middle[axis]) > platform.settings->size[axis] / 2 + kRadius / scale)
-      return false;
-  }
-  return true;
+  const auto containsPoint = [&](const Vector& point) {
+    const Vector away = point - Vector{place[0][3], place[1][3], place[2][3]};
+    for (std::size_t axis = 0; axis < 3; ++axis) {
+      const Vector along = {place[0][axis], place[1][axis], place[2][axis]};
+      const float scale = Length(along);
+      if (scale > 0 && std::fabs(Dot(away, along) / (scale * scale) - platform.settings->middle[axis]) > platform.settings->size[axis] / 2 + kRadius / scale)
+        return false;
+    }
+    return true;
+  };
+  if (containsPoint(m_vexx.middle))
+    return true;
+  for (const auto& [carrier, passenger] : m_passengers)
+    if (carrier == platform.object && m_objects[passenger].state.IsActive() && containsPoint(m_objects[passenger].state.position))
+      return true;
+  return false;
 }
 
 // FirstPassenger and NextPassenger
@@ -147,6 +155,9 @@ void LevelLinks::ForEachRider(std::size_t ground, const std::function<void(const
   for (const Rider& rider : m_riders)
     if (rider.ground == ground && !m_objects[rider.creature].state.isRemoved)
       act(rider.position, m_level.objects[rider.creature].type->mass);
+  for (const auto& [carrier, passenger] : m_passengers)
+    if (carrier == ground && m_objects[passenger].state.IsActive())
+      act(m_objects[passenger].state.position, m_level.objects[passenger].type->mass);
 }
 
 void LevelLinks::UpdatePlatforms(float seconds) {

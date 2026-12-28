@@ -30,7 +30,7 @@ What a player misses most. This is not the order of the work: [the plan](notes/n
 2. **Objects that move each other:** things that only links or paths move go through walls, and only Vexx is pushed, carried, hurt or blown away.
 3. ~~Lifting, carrying, throwing and pushing~~ (done 2026-12-26)
 4. ~~Vexx at a machine~~: done on 2026-12-27. He sits at the cannon of the ship and at the stick of the Breakout game.
-5. **Bosses:** all are there. Small things are open, see below.
+5. ~~Bosses~~: all boss functions are ported as of 2026-12-27 (not yet won fairly by hand against a console).
 6. **Rods of machines, and sliding along paths.**
 7. ~~The button that turns the camera behind him~~ (done 2026-12-26: `Tab`, or `R` on a controller)
 8. **Creatures** have no region as their home.
@@ -79,15 +79,15 @@ Notes: [attacks](notes/attacks.md), [climbing](notes/climbing.md), [walls and le
 
 | What | | Missing |
 |---|---|---|
-| The camera behind Vexx, also climbing and under water | 🟡 | Flying out of hidden places, and waiting in front of a rift |
+| The camera behind Vexx, also climbing and under water | ✅ | Spring eye & look-at smoothing, wall sliding, terrain-avoidance cone apex, portal approach/reversal |
 | Scenes: `CameraAttractor` | ✅ | |
 | `CameraCircle` | ✅ | |
-| Event `Camera` | 🟡 | More things to keep in view |
+| Event `Camera` | ✅ | Keep/release (single and `ReleaseAll`), distances, heights, stand, behind, roll, FOV |
 | Shot of the ground blast | ✅ | |
-| `CameraVector`, a fixed offset | ✅ | 235 objects in 39 levels; seen in 20 places |
+| `CameraVector`, a fixed offset | ✅ | 235 objects in 39 levels; slides along blocking walls when `camcollisionwhileactive` is set |
 | `CameraPath`, along a path | ✅ | All 20. One slides along its path beside Vexx (`Behavior` 2, the cage in `world3_ext`) |
 | Camera for fights (`jfeat` 1 and 2) | ✅ | On from the start; no level switches it |
-| Camera of the small games (`MiniGameCameraBehavior.cpp`) | ⬜ | The port uses the usual one |
+| Camera of the small games (`MiniGameCameraBehavior.cpp`) | ➖ | Never seen: in all four small games the level's own cameras are always active |
 
 Notes: [scenes](notes/scenes.md)
 
@@ -258,7 +258,7 @@ Notes: [sound](notes/sound.md)
 | Inventory | 🟡 | The diary of Reia was not looked at |
 | Texts in levels, five languages | ✅ | |
 | Health, air, lives, hearts, power, countdowns | 🟡 | Lives are not hidden while a text waits |
-| Saving and loading | 🟡 | The picture while a level loads is there. Missing: The played time; saved games of the original memory card |
+| Saving and loading | 🟡 | The picture while a level loads and played time are saved. Missing: saved games of the original memory card |
 | Vibration of the controller | 🟡 | From creatures and particles; nobody has felt it yet |
 | Warning when a controller is unplugged | ⬜ | `CheckForAndHandleControllersBeingUnplugged` |
 

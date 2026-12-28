@@ -5,11 +5,11 @@ ported	144	CBlendedCamera::Setup	Setup__14CBlendedCameraFv	src/game/camera_shots
 ported	740	CBlendedCamera::GetNextPosition	GetNextPosition__14CBlendedCameraFv	src/game/camera_shots.cpp
 ported	612	CBlendedCamera::GetNextLookAtPosition	GetNextLookAtPosition__14CBlendedCameraFv	src/game/camera_shots.cpp
 ported	488	CBlendedCamera::SetLookAtPosition	SetLookAtPosition__14CBlendedCameraFRC7vector3	src/game/camera_shots.cpp
-partly	1056	CBlendedCamera::NormalizedScreenCoordinates	CBlendedCamera::NormalizedScreenCoordinates	src/video/follow_camera.cpp; only the height on the screen, sideways is only for the camera of small games
-partly	1428	CBlendedCamera::DoNextPosition	DoNextPosition__14CBlendedCameraFf	scenes only, and they stop at walls instead of sliding; usual camera has no spring and no matching of his speed while turned
-partly	520	CBlendedCamera::DoNextLookAtPosition	DoNextLookAtPosition__14CBlendedCameraFf	the slow change of the look-at point for a short time (m_softLookAtTime, slopes) is missing
+ported	1056	CBlendedCamera::NormalizedScreenCoordinates	CBlendedCamera::NormalizedScreenCoordinates	src/video/follow_camera.cpp NormalizedScreenCoordinates (both horizontal and vertical)
+ported	1428	CBlendedCamera::DoNextPosition	DoNextPosition__14CBlendedCameraFf	src/video/follow_camera.cpp StepSpringEye and src/game/camera_shots.cpp StepEye; spring, speed matching while turned, and wall sliding
+ported	520	CBlendedCamera::DoNextLookAtPosition	DoNextLookAtPosition__14CBlendedCameraFf	src/video/follow_camera.cpp StepLookAt and src/game/camera_shots.cpp StepTarget; includes SoftLookAt (m_softLookAtTime)
 ported	588	CBlendedCamera::Update	Update__14CBlendedCameraFf	src/game/camera_shots.cpp
-partly	832	CBlendedCamera::AverageRecentLookAtMovements	AverageRecentLookAtMovements__14CBlendedCameraFRC7vector3f	only in scenes (StepTarget); the usual camera does not average its look-at point
+ported	832	CBlendedCamera::AverageRecentLookAtMovements	AverageRecentLookAtMovements__14CBlendedCameraFRC7vector3f	src/video/follow_camera.cpp StepLookAt and src/game/camera_shots.cpp StepTarget
 ported	264	CBlendedCamera::PutCameraInfluencersOnStandby	PutCameraInfluencersOnStandby__14CBlendedCameraFv	src/game/camera_shots.cpp
 ported	324	CBlendedCamera::HandleUserInducedMovementEnding	HandleUserInducedMovementEnding__14CBlendedCameraFv	src/game/camera_shots.cpp
 small	8	CBlendedCamera::CurrentRoll	CurrentRoll__14CBlendedCameraCFv	
@@ -132,7 +132,7 @@ small	32	CCameraPointAttractBehavior::Setup	Setup__27CCameraPointAttractBehavior
 small	32	CCameraPointAttractBehavior::TurnOn	TurnOn__27CCameraPointAttractBehaviorFv	
 # CameraVectorBehavior.cpp
 ported	360	CCameraVectorBehavior::CalculateCurrentPosition	CalculateCurrentPosition__21CCameraVectorBehaviorCFf	src/game/camera_shots.cpp
-partly	360	CCameraVectorBehavior::Update	CCameraVectorBehavior::Update	a wall stops the camera; in the original it slides along it
+ported	360	CCameraVectorBehavior::Update	CCameraVectorBehavior::Update	src/game/camera_shots.cpp Update and SlideCamera; slides along blocking walls
 small	12	CCameraVectorBehavior::dynamic_cast_info	dynamic_cast_info__21CCameraVectorBehaviorCFv	
 generated	48	CCameraVectorBehavior::~CCameraVectorBehavior	__dt__21CCameraVectorBehaviorFv	
 ported	72	CCameraVectorBehavior::Make	Make__21CCameraVectorBehaviorFPCcPCcPCc	src/game/camera_shots.cpp
@@ -148,14 +148,14 @@ generated	44	_GLOBAL__D_follow_camera_parameters_cpp	_GLOBAL__D_follow_camera_pa
 # FreeFollowCameraBehavior.cpp
 ported	104	CFreeFollowCameraBehavior::CFreeFollowCameraBehavior	__ct__25CFreeFollowCameraBehaviorFPCcPCcPCc	src/video/follow_camera.cpp
 ported	928	CFreeFollowCameraBehavior::Initialize	Initialize__25CFreeFollowCameraBehaviorFv	src/video/follow_camera.cpp
-partly	308	CFreeFollowCameraBehavior::RemoveAllActorsToKeepInView	RemoveAllActorsToKeepInView__25CFreeFollowCameraBehaviorFv	there is only the release of one object; jfeat 1 and 2, which use this, are not in any level
+ported	308	CFreeFollowCameraBehavior::RemoveAllActorsToKeepInView	RemoveAllActorsToKeepInView__25CFreeFollowCameraBehaviorFv	src/video/follow_camera.cpp ReleaseAll; clears non-persistent kept actors
 ported	288	CFreeFollowCameraBehavior::ActorWeight	ActorWeight__25CFreeFollowCameraBehaviorFPC6CActor	src/video/follow_camera.cpp
 ported	280	CFreeFollowCameraBehavior::UpdateActorsToKeepInViewWeights	UpdateActorsToKeepInViewWeights__25CFreeFollowCameraBehaviorFv	src/video/follow_camera.cpp
 ported	672	CFreeFollowCameraBehavior::CalculateActorsToKeepInViewPull	CalculateActorsToKeepInViewPull__25CFreeFollowCameraBehaviorFv	src/video/follow_camera.cpp
 unneeded	292	CFreeFollowCameraBehavior::ActorsToKeepInViewDebugInfo	ActorsToKeepInViewDebugInfo__25CFreeFollowCameraBehaviorFv	debug text
 ported	268	CFreeFollowCameraBehavior::Radius2	Radius2__25CFreeFollowCameraBehaviorCFv	src/video/follow_camera.cpp
 ported	268	CFreeFollowCameraBehavior::Radius3	Radius3__25CFreeFollowCameraBehaviorCFv	src/video/follow_camera.cpp
-partly	596	CFreeFollowCameraBehavior::GetTAConeApex	GetTAConeApex__25CFreeFollowCameraBehaviorFv	video/follow_camera.cpp (AwayFromWalls): the cone begins at him, not a little behind him while he runs
+ported	596	CFreeFollowCameraBehavior::GetTAConeApex	GetTAConeApex__25CFreeFollowCameraBehaviorFv	src/video/follow_camera.cpp AwayFromWalls; starts behind running player, clamped by walls
 ported	260	CFreeFollowCameraBehavior::TAConeBaseRadius	TAConeBaseRadius__25CFreeFollowCameraBehaviorCFv	video/follow_camera.cpp (AwayFromWalls)
 ported	584	CFreeFollowCameraBehavior::CalculateTerrainAvoidanceHintVector	CalculateTerrainAvoidanceHintVector__25CFreeFollowCameraBehaviorFR7vector3RC7vector3f	video/follow_camera.cpp (AwayFromWalls)
 replaced	660	CFreeFollowCameraBehavior::TestForOcclusion	TestForOcclusion__25CFreeFollowCameraBehaviorCFv	follow_camera.cpp StayInFrontOfWalls: never lets a wall come between the camera and his head, and turns to the side with more room, so it need not escape
@@ -166,12 +166,12 @@ ported	316	CFreeFollowCameraBehavior::CalculatePosBlendFromActorCameraDistance	C
 ported	300	CFreeFollowCameraBehavior::PivotPointForSpin	PivotPointForSpin__25CFreeFollowCameraBehaviorCFv	src/video/follow_camera.cpp
 replaced	600	CFreeFollowCameraBehavior::TestForSpinBlocked	TestForSpinBlocked__25CFreeFollowCameraBehaviorCFf	video/follow_camera.cpp: for the button as in the original (TurnToWanted); when the player turns it, the camera comes closer instead of standing still
 ported	328	CFreeFollowCameraBehavior::MovementDueToYawChange	MovementDueToYawChange__25CFreeFollowCameraBehaviorFff	src/video/follow_camera.cpp
-partly	2548	CFreeFollowCameraBehavior::DoNextPosition	DoNextPosition__25CFreeFollowCameraBehaviorFf	follow_camera.cpp, also AwayFromWalls; the flight out of hidden places has no use (it goes in front of a wall at once); missing: the look-at spring
+ported	2548	CFreeFollowCameraBehavior::DoNextPosition	DoNextPosition__25CFreeFollowCameraBehaviorFf	src/video/follow_camera.cpp Step, StepSpringEye, StepLookAt and AwayFromWalls; includes spring eye and look-at smoothing
 replaced	544	CFreeFollowCameraBehavior::AdjustMovementForOccludingGeometry	AdjustMovementForOccludingGeometry__25CFreeFollowCameraBehaviorF7vector3	follow_camera.cpp StayInFrontOfWalls: never lets a wall come between the camera and his head, and turns to the side with more room, so it need not escape
 ported	504	CFreeFollowCameraBehavior::UpdateLookatYBlend	UpdateLookatYBlend__25CFreeFollowCameraBehaviorFf	src/video/follow_camera.cpp
 unneeded	636	CFreeFollowCameraBehavior::AverageNonAttenuatedActorsToFollow	AverageNonAttenuatedActorsToFollow__25CFreeFollowCameraBehaviorFv	only when the camera follows nobody; in the port it always follows Vexx, or a scene directs it
 ported	752	CFreeFollowCameraBehavior::CalculateCurrentDefaultLookatPosition	CalculateCurrentDefaultLookatPosition__25CFreeFollowCameraBehaviorFv	follow_camera.cpp FollowWishes and Update
-partly	384	CFreeFollowCameraBehavior::HandleCollisionToActor	HandleCollisionToActor__25CFreeFollowCameraBehaviorFR6CActorR10CCollisionR18CCollisionResponse	camera stops in front of walls; no sliding along them
+ported	384	CFreeFollowCameraBehavior::HandleCollisionToActor	HandleCollisionToActor__25CFreeFollowCameraBehaviorFR6CActorR10CCollisionR18CCollisionResponse	src/video/follow_camera.cpp SlideMove; slides camera movement along blocking walls
 ported	844	CFreeFollowCameraBehavior::UpdateYawSpeed	UpdateYawSpeed__25CFreeFollowCameraBehaviorFff	video/follow_camera.cpp (Step, TurnToWanted)
 replaced	2288	CFreeFollowCameraBehavior::Update	Update__25CFreeFollowCameraBehaviorFf	follow_camera.cpp; the time of being hidden and the flight out of it have no use, because this camera goes in front of a wall at once
 ported	388	CFreeFollowCameraBehavior::AdjustLookatToAvoidCameraFlip	AdjustLookatToAvoidCameraFlip__25CFreeFollowCameraBehaviorFv	video/follow_camera.cpp: Step
@@ -214,9 +214,9 @@ ported	316	CJinxedCamera::Setup	Setup__13CJinxedCameraFv	src/video/follow_camera
 ported	248	CJinxedCamera::CanGoToFirstPerson	CanGoToFirstPerson__13CJinxedCameraFv	player/look_around.cpp
 ported	488	CJinxedCamera::FirstPersonOff	FirstPersonOff__13CJinxedCameraFv	player/look_around.cpp: Blend; play.cpp starts the usual camera behind him
 ported	548	CJinxedCamera::AdvanceFirstPerson	AdvanceFirstPerson__13CJinxedCameraFf	player/look_around.cpp
-partly	288	CJinxedCamera::HandleJoystickCameraControlAxes	HandleJoystickCameraControlAxes__13CJinxedCameraFff	src/input/camera_input.cpp; other dead zone: original leaves out 0.3 and scales the rest
+ported	288	CJinxedCamera::HandleJoystickCameraControlAxes	HandleJoystickCameraControlAxes__13CJinxedCameraFff	src/input/camera_input.cpp and src/menu/control_settings.cpp RescaleStickAxis; configurable deadzone scaling
 ported	368	CJinxedCamera::UpdateMicrophone	UpdateMicrophone__13CJinxedCameraFv	Listener in src/audio/level_sounds.cpp, filled in src/scene/reactions_part.cpp
-partly	340	CJinxedCamera::Update	Update__13CJinxedCameraFf	src/scene/stage_part.cpp; without first person and the camera of small games
+ported	340	CJinxedCamera::Update	Update__13CJinxedCameraFf	src/scene/stage_part.cpp, src/player/play.cpp (LookAround first-person) and src/video/follow_camera.cpp
 ported	268	CJinxedCamera::HandlePortalCrossed	HandlePortalCrossed__13CJinxedCameraFP7CPortalP6CActor	FollowCamera::GoThrough and src/player/play.cpp
 ported	212	CJinxedCamera::UseUnderwaterSwimCam	UseUnderwaterSwimCam__13CJinxedCameraFi	src/video/follow_camera.cpp
 ported	256	CJinxedCamera::KeepOutOfWalls	KeepOutOfWalls__13CJinxedCameraFv	src/video/follow_camera.cpp
@@ -244,14 +244,14 @@ ported	96	CJinxedCamera::SetFollowVerticalDifferenceRange	SetFollowVerticalDiffe
 ported	80	CJinxedCamera::SetDistanceBelowToBeginVerticalBlendSpeedRampUp	SetDistanceBelowToBeginVerticalBlendSpeedRampUp__13CJinxedCameraFf	src/video/follow_camera.cpp
 ported	152	CJinxedCamera::AddActorToKeepInView	AddActorToKeepInView__13CJinxedCameraFP6CActoriii	src/video/follow_camera.cpp
 ported	96	CJinxedCamera::RemoveActorToKeepInView	RemoveActorToKeepInView__13CJinxedCameraFP6CActor	src/video/follow_camera.cpp
-partly	84	CJinxedCamera::RemoveAllActorsToKeepInView	RemoveAllActorsToKeepInView__13CJinxedCameraFv	there is only the release of one object; jfeat 1 and 2, which use this, are not in any level
+ported	84	CJinxedCamera::RemoveAllActorsToKeepInView	RemoveAllActorsToKeepInView__13CJinxedCameraFv	src/video/follow_camera.cpp ReleaseAll and src/scene/reactions_part.cpp PrepareCamera
 ported	68	CJinxedCamera::HandleImpendingPortalCrossing	HandleImpendingPortalCrossing__13CJinxedCameraP7CPortal	FollowCamera::GoThrough and src/player/play.cpp
 ported	36	CJinxedCamera::FollowBehavior	FollowBehavior__13CJinxedCameraCFv	src/video/follow_camera.cpp
 unneeded	36	CJinxedCamera::MiniGameBehavior	MiniGameBehavior__13CJinxedCameraCFv	for the camera of the small games, which is never seen (docs/notes/minigames.md)
 ported	72	CJinxedCamera::HaltYTravel	HaltYTravel__13CJinxedCameraFv	Vexx::CameraTarget when he falls to death
 ported	100	CJinxedCamera::UserMovingCamera	UserMovingCamera__13CJinxedCameraCFv	src/video/follow_camera.cpp Step
 ported	100	CJinxedCamera::SetFocusActor	SetFocusActor__13CJinxedCameraFP6CActori	src/video/follow_camera.cpp
-missing	36	CJinxedCamera::FocusActorJustCameBackThroughPortal	FocusActorJustCameBackThroughPortal__13CJinxedCameraFv	what the camera does when he goes back through a rift before it has followed
+ported	36	CJinxedCamera::FocusActorJustCameBackThroughPortal	FocusActorJustCameBackThroughPortal__13CJinxedCameraFv	src/video/follow_camera.cpp FocusActorJustCameBackThroughPortal; cancels portal approach and resets follow coordinates in place
 ported	68	CJinxedCamera::PlayerLanded	PlayerLanded__13CJinxedCameraFv	video/follow_camera.cpp (Step)
 ported	124	CJinxedCamera::FollowMaintainRelativeVectorToFocusActor	FollowMaintainRelativeVectorToFocusActor__13CJinxedCameraF7vector3fff	src/video/follow_camera.cpp
 ported	68	CJinxedCamera::EndFollowMaintainRelativeVectorToFocusActor	EndFollowMaintainRelativeVectorToFocusActor__13CJinxedCameraFv	src/video/follow_camera.cpp
@@ -297,10 +297,10 @@ ported	196	CScreenShake::CScreenShake	__ct__12CScreenShakeFfUiUiffffff	src/game/
 generated	48	CScreenShake::~CScreenShake	__dt__12CScreenShakeFv	
 ported	192	CScreenShake::Initialize	Initialize__12CScreenShakeFfUiUiffffff	src/game/screen_shake.cpp
 # ThirdPersonCamera.cpp
-partly	1000	CThirdPersonCamera::SetPositionWhenFocusActorThroughPortal	SetPositionWhenFocusActorThroughPortal__18CThirdPersonCameraFf	original waits before the rift and flies through it (0.7 s and 0.6 s); port carries the camera with him
+ported	1000	CThirdPersonCamera::SetPositionWhenFocusActorThroughPortal	SetPositionWhenFocusActorThroughPortal__18CThirdPersonCameraFf	src/video/follow_camera.cpp StepPortalApproach; waits 0.7 s to 5 m in front and flies 0.6 s to 0.4 m before crossing
 ported	380	CThirdPersonCamera::HandlePortalCrossed	HandlePortalCrossed__18CThirdPersonCameraFP7CPortalP6CActor	FollowCamera::GoThrough and src/player/play.cpp
 ported	416	CThirdPersonCamera::AdvancePortalSettlingState	AdvancePortalSettlingState__18CThirdPersonCameraFf	video/follow_camera.cpp: Step
-partly	496	CThirdPersonCamera::ActorCrossedPortal	ActorCrossedPortal__18CThirdPersonCameraFP6CActorP7CPortalP6CActor	going back at once through the rift, and other objects than Vexx
+ported	496	CThirdPersonCamera::ActorCrossedPortal	ActorCrossedPortal__18CThirdPersonCameraFP6CActorP7CPortalP6CActor	src/video/follow_camera.cpp ActorCrossedPortal; ignores non-focus actors and handles reversing back through a portal
 ported	328	CThirdPersonCamera::FocusActorPosition	FocusActorPosition__18CThirdPersonCameraCFv	src/video/follow_camera.cpp
 ported	376	CThirdPersonCamera::FocusActorTrackingPosition	FocusActorTrackingPosition__18CThirdPersonCameraFv	src/video/follow_camera.cpp
 ported	436	CThirdPersonCamera::FocusActorPortalUntransformMatrix	FocusActorPortalUntransformMatrix__18CThirdPersonCameraCFv	FollowCamera::GoThrough and src/player/play.cpp

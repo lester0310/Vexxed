@@ -21,16 +21,17 @@ Vector Turned(const Vector& v, float pitch, float yaw) {
 
 } // namespace
 
-void LookAround::Start(float yaw, const Vector& eye, const Vector& lookAt, int barSide) {
+void LookAround::Start(float yaw, const Vector& eye, const Vector& lookAt, int barSide, bool onWater) {
   *this = {};
   m_isOn = true;
   m_yaw = m_bodyYaw = yaw;
   m_eye = eye;
   m_barSide = barSide;
+  m_onWater = onWater;
   m_lookAt = lookAt;
 }
 
-float LookAround::Step(const SolidWorld& world, const Vector& position, float yaw, const Turn& turn) {
+float LookAround::Step(const SolidWorld& world, const Vector& position, float yaw, const Turn& turn, const Limits& limits) {
   constexpr float kBlendTime = 0.5f;
   if (!m_isOn) {
     m_part = std::max(m_part - Vexx::kStep / kBlendTime, 0.0f);
@@ -40,15 +41,15 @@ float LookAround::Step(const SolidWorld& world, const Vector& position, float ya
     return yaw;
   }
   m_part = std::min(m_part + Vexx::kStep / kBlendTime, 1.0f);
-  // CPlayerLookParameters. The lowest is from there; the highest is a number of its own in the code.
-  constexpr float kYawRate = 90, kPitchRate = 120, kLowest = -60, kLowestOnBar = -80, kHighest = 85, kFarthest = 90;
+  // CPlayerLookParameters. The lowest is from there; the highest is a number of its own in the code (85 deg).
+  constexpr float kLowestOnBar = -80, kHighest = 85;
   m_yaw += yaw - m_bodyYaw; // the ground has turned him
   if (!m_isEnding) {
-    m_yaw = ModAngle(m_yaw - (turn.right * kYawRate * Vexx::kStep + turn.degreesRight) * kRadians);
-    m_pitch += (turn.up * kPitchRate * Vexx::kStep + turn.degreesUp) * kRadians;
+    m_yaw = ModAngle(m_yaw - (turn.right * limits.yawRate * Vexx::kStep + turn.degreesRight) * kRadians);
+    m_pitch += (turn.up * limits.pitchRate * Vexx::kStep + turn.degreesUp) * kRadians;
   }
-  m_pitch = std::clamp(m_pitch, (m_barSide != 0 ? kLowestOnBar : kLowest) * kRadians, kHighest * kRadians);
-  if (m_barSide != 0) { // MonkeyBarLook: his whole body turns with the view
+  m_pitch = std::clamp(m_pitch, (m_barSide != 0 ? kLowestOnBar : limits.pitchDown) * kRadians, kHighest * kRadians);
+  if (m_barSide != 0 || m_onWater) { // MonkeyBarLook and FirstPersonWaterAdvance: his body turns directly with the view
     m_bodyYaw = m_yaw;
     Follow(world, position);
     if (m_isEnding)
@@ -59,7 +60,7 @@ float LookAround::Step(const SolidWorld& world, const Vector& position, float ya
   constexpr float kBegins = 5 * kRadians, kSlowest = 15 * kRadians, kFastest = 180 * kRadians, kChange = 0.1f, kThere = kRadians;
   const float change = ModAngle(m_yaw - yaw);
   if (m_isTurning || std::fabs(change) >= kBegins || m_isEnding) {
-    const float part = m_isEnding ? 1 : std::fabs(change) / (kFarthest * kRadians);
+    const float part = m_isEnding ? 1 : std::fabs(change) / (std::max(limits.yawMax, 1.0f) * kRadians);
     m_turnSpeed += (part * (kFastest - kSlowest) + kSlowest - m_turnSpeed) * kChange;
     const float step = m_turnSpeed * Vexx::kStep;
     m_isTurning = std::fabs(change) >= step;

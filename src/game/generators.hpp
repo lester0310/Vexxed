@@ -53,6 +53,8 @@ public:
   explicit Generators(const LinkedLevel& level, std::uint32_t seed = 1);
   bool IsEmpty() const { return m_generators.empty(); }
   void Update(float seconds, const LevelLinks& links, const Vector& vexx, const Camera& camera, const Make& make);
+  // CGenerator::ReplaceRecords: updates tracked alive objects when a generated creature transforms into another type.
+  void ReplaceRecord(std::size_t oldObject, std::size_t newObject);
 
 private:
   struct Generator {

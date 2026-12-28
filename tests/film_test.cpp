@@ -46,8 +46,13 @@ int main() {
   film.picturesPerSecond = 2;
   const auto number = [&](float seconds) { return &film.At(seconds) - film.pictures.data(); };
   CHECK(number(0) == 0 && number(0.6f) == 1 && number(1.4f) == 2 && number(1.6f) == 0 && number(-1) == 0);
+  // Blended frame info (CBaseTexture::GetFrameInfo)
+  const auto info = film.FrameAt(0.25f, true, 2);
+  CHECK(info.blended && info.first == 0 && info.next == 1 && info.fraction > 0.4f && info.fraction < 0.6f);
+  const auto rev = film.FrameAt(0.25f, true, 2 | 1);
+  CHECK(rev.blended && rev.first != rev.next);
   film.picturesPerSecond = 0; // a texture that does not move
-  CHECK(number(100) == 0);
+  CHECK(number(100) == 0 && !film.FrameAt(0.25f, true, 2).blended);
 
   std::printf(failures == 0 ? "All tests passed\n" : "%d checks failed\n", failures);
   return failures == 0 ? 0 : 1;

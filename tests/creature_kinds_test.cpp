@@ -719,6 +719,12 @@ static void TestWayPoints() {
   CHECK(ways.Nearest({18, 50, -3}) == 1 && ways.IsAt({19, 9, 1}, 1) && !ways.IsAt({17, 0, 0}, 1));
   CHECK(ways.FindWay(0, 4) == (std::vector<std::size_t>{1, 2, 3, 4}) && ways.FindWay(2, 2).empty());
   CHECK(ways[3].next.size() == 2 && WayPoints().Nearest({}) == WayPoints::kNone);
+  // 3D nearest picks the node closest in height too (CNavData::GetClosestNode).
+  const auto stacked = WayPoints::Read(Group("navdata", {Group("navnodes", {
+      Group("navnode", {Value("id", 0), Value("tolerance", 1), {"pos", "", {0, 0, 0}, {}}}),
+      Group("navnode", {Value("id", 1), Value("tolerance", 1), {"pos", "", {2, 20, 0}, {}}}),
+  })}));
+  CHECK(stacked.Nearest({0, 19, 0}) == 1 && stacked.Nearest({0, 1, 0}) == 0);
 }
 
 static void TestRex() {
@@ -1248,13 +1254,28 @@ static void TestYabu() {
   fight.Run(1.2f);
   CHECK(fight.Boss().IsGone() && play.Count(Kind::Becomes) == 1);
 
-  // The scene is skipped.
+  // The scene is skipped: wraiths end and Vexx is placed/called to point 3.
   YabuFight skipped;
   skipped.Say("mode: summonwraiths");
   skipped.Run(0.5f);
   skipped.Say("skipcut2");
   skipped.Run(0.1f);
-  CHECK(skipped.Living() == 0 && skipped.Boss().IsGone() && skipped.play.Count(Kind::Becomes) == 1);
+  CHECK(skipped.Living() == 0 && skipped.Boss().IsGone() && skipped.play.Count(Kind::Becomes) == 1 && skipped.play.Count(Kind::Calls) == 1);
+
+  // YabuShadowWraith2 ends immediately once faded below 0.05 opacity (Alpha() < 0.05).
+  Play legion(Floor(17));
+  const std::size_t boss = legion.all.Add(Yabu(), {15, 0.5f, 0}, 1.5708f);
+  const std::size_t wraith = legion.all.Add(Wraith("Bosses: YabuShadowWraith2"), {10, 0.5f, 0}, -1.5708f);
+  legion.all.SetRing(boss, {{0, 0, 0}, 16.8f});
+  legion.all.Serve(wraith, boss);
+  legion.prey.position = {0, Vexx::kSole, 0};
+  legion.all.Hear(boss, "GetVexx", &legion.prey);
+  for (int i = 0; i < 300 && legion.all.Get(wraith).Mode() != Mode::Attack; ++i)
+    legion.Run(1.0f / 60);
+  CHECK(legion.all.Get(wraith).Mode() == Mode::Attack && !legion.all.Get(wraith).IsGone());
+  legion.all.SetOpacity(wraith, 0.04f);
+  legion.Run(1.0f / 60);
+  CHECK(legion.all.Get(wraith).IsGone());
 
   // When Vexx dies, he is glad.
   YabuFight other;
@@ -1539,7 +1560,81 @@ static void TestRide() {
   CHECK(std::fabs(std::fabs(std::remainder(one.yaw - yaw, 6.2831853f)) - 1.5707963f) < 0.15f);
 }
 
+static void TestCreatureKindGaps() {
+  // HobbleTrod reach scales with its size (m_scale.x * 16)
+  for (const float scale : {1.0f, 2.0f}) {
+    auto settings = Brute("Creature: HobbleTrod", {Value("health", 1), Value("cipt", 3), Value("ccbu", 4.5), Value("ccbb", 5)}, {ModeOf("evade", false), ModeOf("stunnedfar", true)});
+    settings.scale = scale;
+    Play play(Floor(60));
+    play.all.Add(settings, {0, 0.5f, 0}, 0);
+    play.prey.position = {0, Vexx::kSole, -4.8f}; // between 4.0 and sqrt(2)*4.0 (~5.66)
+    play.Run(0.1f);
+    CHECK(play.all.Get(0).IsHolding() == (scale > 1.5f));
+  }
+
+  // BoulderDasher turns fast (4x) toward Vexx while leaping in Attack mode
+  {
+    auto settings = Brute("Creature: BoulderDasher", {Value("capt", 1000), Value("capd", 5), Value("catt", 100), Value("cipt", 4), Value("cstt", 4), Value("crct", -1), Value("smjh", 3), Value("gravity", 3.5), Value("tspeed", 90)},
+                          {ModeOf("preparetojump", true), ModeOf("hitground", true), ModeOf("uncurl", true), ModeOf("recover", true)});
+    Play play(Floor(60));
+    play.all.Add(settings, {0, 0.5f, 0}, 0);
+    play.prey.position = {0, Vexx::kSole, -4};
+    const Creature& one = play.all.Get(0);
+    for (int i = 0; i < 300 && one.Mode() != Mode::Attack; ++i)
+      play.Run(1.0f / 60);
+    CHECK(one.Mode() == Mode::Attack);
+    const float yawStart = one.yaw;
+    play.prey.position = {10, Vexx::kSole, -4}; // moves to the right while dasher is mid-air
+    play.Run(0.25f);
+    // At 90 deg/s normal, 0.25s would turn at most ~0.39 rad; at 4x it turns much faster (> 0.8 rad)
+    CHECK(std::fabs(std::remainder(one.yaw - yawStart, 6.2831853f)) > 0.8f);
+  }
+
+  // Ghost appears along 3D camera forward (pitched up) and clamps to patrolHeight (pahd + pahdi); falls back to level if pitched into floor
+  {
+    const auto settings = Brute("Creature: Whisper", {Value("calt", -1), Value("catt", 5), Value("cpt", 0.5), Value("capd", 7), Value("pahd", 2), Value("pahdi", 1), Value("fspeed", 4), Value("health", 1)},
+                                {ModeOf("fadeaway", false)});
+    Play up(Floor(60));
+    up.all.Add(settings, {20, 1, 0}, 0);
+    up.prey.position = {0, 1, 0};
+    up.prey.view = Direction({0.8f, 0.6f, 0}, {1, 0, 0});
+    float shown = 0;
+    for (int i = 0; i < 120 && !up.Had(Mode::Alert); ++i)
+      RunGhost(up, 1.0f / 60, shown);
+    // Unclamped y = 1 + 0.6*7 = 5.2; excited patrolHeight = pahd(2) + pahdi(1) = 3 -> clamped to m_home[1] + 3 = 4.0
+    CHECK(up.Had(Mode::Alert) && Near(up.all.Get(0).position[1], 4.0f, 0.1f));
+
+    Play down(Floor(60));
+    down.all.Add(settings, {20, 1, 0}, 0);
+    down.prey.position = {0, 1, 0};
+    down.prey.view = Direction({0.4f, -0.9f, 0}, {1, 0, 0}); // aims straight into floor
+    shown = 0;
+    for (int i = 0; i < 120 && !down.Had(Mode::Alert); ++i)
+      RunGhost(down, 1.0f / 60, shown);
+    CHECK(down.Had(Mode::Alert) && Near(down.all.Get(0).position[1], 1.0f, 0.2f)); // fell back to level
+  }
+
+  // Shark pitch clamps to cmup/cmdp
+  {
+    auto settings = Brute("Creature: Shark", {Value("pahd", 4), Value("pspeed", 90), Value("cpsi", 90), Value("cmup", 20), Value("cmdp", 15), Value("fspeed", 3), Value("catt", 80)}, {ModeOf("recover", false)});
+    Play play(Floor(60));
+    Water lake;
+    lake.place = {{{100, 0, 0, 0}, {0, 40, 0, 0}, {0, 0, 100, 0}}};
+    play.world.SetWater({lake});
+    play.all.Add(settings, {0, 10, 0}, 0);
+    play.prey.isInWater = true;
+    play.prey.position = {0, 18, -5}; // steep upward
+    play.Run(1);
+    const float deg = 180.0f / 3.14159265f;
+    CHECK(play.all.Get(0).pitch * deg <= 20.5f && play.all.Get(0).pitch * deg > 15.0f);
+    play.prey.position = {0, 2, -5}; // steep downward
+    play.Run(1);
+    CHECK(play.all.Get(0).pitch * deg >= -15.5f && play.all.Get(0).pitch * deg < -10.0f);
+  }
+}
+
 int main() {
+  TestCreatureKindGaps();
   TestLastingBlows();
   TestMinion();
   TestStarThrower();

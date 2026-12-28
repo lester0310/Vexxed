@@ -17,6 +17,9 @@
 
 namespace vexxed {
 
+// TextGroups.cpp NormalizeCharacter: maps accented Latin-1 letters to their plain ASCII base for message width measurement.
+char NormalizeCharacter(char c);
+
 struct Message {
   using Color = std::array<std::uint8_t, 3>;
   std::string text;

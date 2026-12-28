@@ -98,6 +98,15 @@ std::array<float, 3> Model::Vertices::Position(std::size_t index) const {
   return position;
 }
 
+std::size_t Model::DetailFor(float size) const {
+  if (details.empty() || !(details[0].size < size))
+    return kBaseDetail;
+  std::size_t i = 0;
+  while (i + 1 < details.size() && details[i + 1].size < size)
+    ++i;
+  return i;
+}
+
 void Model::MeasurePieces() {
   const auto include = [](auto& low, auto& high, bool first, const std::array<float, 3>& point) {
     for (std::size_t i = 0; i < 3; ++i) {
@@ -105,33 +114,39 @@ void Model::MeasurePieces() {
       high[i] = first ? point[i] : std::max(high[i], point[i]);
     }
   };
-  for (Strips& piece : strips) {
-    const Vertices& set = vertices[piece.vertices];
-    const auto position = [&](std::size_t number) {
-      std::array<float, 3> point;
-      for (std::size_t i = 0; i < 3; ++i) {
-        point[i] = set.shortPositions ? static_cast<float>(static_cast<std::int16_t>(Big16(&set.positions[number * 6 + i * 2]))) / 512
-                                      : BigFloat(&set.positions[number * 12 + i * 4]);
+  const auto measureSet = [&](std::vector<Strips>& stripList, const std::vector<Triangle>& triList,
+                              std::array<float, 3>& triLow, std::array<float, 3>& triHigh) {
+    for (Strips& piece : stripList) {
+      const Vertices& set = vertices[piece.vertices];
+      const auto position = [&](std::size_t number) {
+        std::array<float, 3> point;
+        for (std::size_t i = 0; i < 3; ++i) {
+          point[i] = set.shortPositions ? static_cast<float>(static_cast<std::int16_t>(Big16(&set.positions[number * 6 + i * 2]))) / 512
+                                        : BigFloat(&set.positions[number * 12 + i * 4]);
+        }
+        return point;
+      };
+      constexpr std::size_t kVertexSize = 10; // five numbers, the position first
+      bool first = true;
+      for (std::size_t at = 0; at < piece.commands.size();) {
+        if (piece.commands[at] == 0) { // does nothing
+          ++at;
+          continue;
+        }
+        const std::size_t count = Big16(&piece.commands[at + 1]);
+        at += 3;
+        for (std::size_t i = 0; i < count; ++i, at += kVertexSize, first = false)
+          include(piece.low, piece.high, first, position(Big16(&piece.commands[at])));
       }
-      return point;
-    };
-    constexpr std::size_t kVertexSize = 10; // five numbers, the position first
-    bool first = true;
-    for (std::size_t at = 0; at < piece.commands.size();) {
-      if (piece.commands[at] == 0) { // does nothing
-        ++at;
-        continue;
-      }
-      const std::size_t count = Big16(&piece.commands[at + 1]);
-      at += 3;
-      for (std::size_t i = 0; i < count; ++i, at += kVertexSize, first = false)
-        include(piece.low, piece.high, first, position(Big16(&piece.commands[at])));
     }
-  }
-  for (std::size_t i = 0; i < triangles.size(); ++i) {
-    for (std::size_t corner = 0; corner < 3; ++corner)
-      include(trianglesLow, trianglesHigh, i == 0 && corner == 0, triangles[i].corners[corner].position);
-  }
+    for (std::size_t i = 0; i < triList.size(); ++i) {
+      for (std::size_t corner = 0; corner < 3; ++corner)
+        include(triLow, triHigh, i == 0 && corner == 0, triList[i].corners[corner].position);
+    }
+  };
+  measureSet(strips, triangles, trianglesLow, trianglesHigh);
+  for (Detail& detail : details)
+    measureSet(detail.strips, detail.triangles, detail.trianglesLow, detail.trianglesHigh);
 }
 
 bool Model::IsModel(const Bytes& file) { return ModelType(file) != 0; }
@@ -174,9 +189,52 @@ std::optional<Model> Model::Parse(const Bytes& file, std::string& error) {
     model.vertices.push_back(std::move(vertices));
   }
 
+  // Map each LOD NODE part index to its index in model.details (CStaticMeshResource::Load).
+  std::map<std::size_t, std::size_t> lodNodes;
+  if (const Part* lod = FindPart(*parts, 1, "LOD")) {
+    const int lodIndex = static_cast<int>(lod - parts->data());
+    float last = 0;
+    std::uint32_t limit = 10;
+    for (std::size_t i = static_cast<std::size_t>(lodIndex) + 1; i < parts->size() && model.details.size() < 10 && model.details.size() < limit; ++i) {
+      if ((*parts)[i].parent != lodIndex || (*parts)[i].name != "HDR" || (*parts)[i].size < 8)
+        continue;
+      const float size = BigFloat((*parts)[i].data);
+      limit = Big32((*parts)[i].data + 4);
+      if (!std::isfinite(size) || size < last)
+        break;
+      last = size;
+      const std::size_t detailIndex = model.details.size();
+      model.details.push_back({size, {}, {}, {}, {}});
+      for (std::size_t j = i + 1; j < parts->size(); ++j) {
+        if ((*parts)[j].parent != lodIndex)
+          continue;
+        if ((*parts)[j].name == "NODE")
+          lodNodes.emplace(j, detailIndex);
+        break;
+      }
+    }
+  }
+  const auto detailOf = [&](std::size_t partIndex) -> std::optional<std::size_t> {
+    std::size_t steps = 0;
+    for (int p = (*parts)[partIndex].parent; p >= 0 && steps++ < parts->size(); p = (*parts)[static_cast<std::size_t>(p)].parent)
+      if (const auto found = lodNodes.find(static_cast<std::size_t>(p)); found != lodNodes.end())
+        return found->second;
+    return std::nullopt;
+  };
+  const auto underLod = [&](std::size_t partIndex) {
+    std::size_t steps = 0;
+    for (int p = (*parts)[partIndex].parent; p >= 0 && steps++ < parts->size(); p = (*parts)[static_cast<std::size_t>(p)].parent)
+      if ((*parts)[static_cast<std::size_t>(p)].name == "LOD")
+        return true;
+    return false;
+  };
+
   for (std::size_t i = 0; i < parts->size(); ++i) {
     const Part& part = (*parts)[i];
     if (part.name != "GEOM" && part.name != "AGEO")
+      continue;
+    const auto detail = detailOf(i);
+    if (!detail && underLod(i))
       continue;
     const auto find = [&](std::string_view name) { return FindPart(*parts, static_cast<int>(i), name); };
     const Part* material = find("MTRL");
@@ -187,6 +245,8 @@ std::optional<Model> Model::Parse(const Bytes& file, std::string& error) {
       continue; // a shape that only helped the developers: the game does not draw it
     if (number >= model.materials.size())
       return fail("a piece of the model uses a material that does not exist");
+    auto& targetStrips = detail ? model.details[*detail].strips : model.strips;
+    auto& targetTriangles = detail ? model.details[*detail].triangles : model.triangles;
     if (part.name == "GEOM") {
       const auto set = material->size >= 8 ? sets.find(Big32(material->data + 4)) : sets.end();
       const Part* commands = find("STRP");
@@ -196,7 +256,7 @@ std::optional<Model> Model::Parse(const Bytes& file, std::string& error) {
       Strips strips{number, set->second, Bytes(commands->data, commands->data + commands->size), {}, {}};
       if (!CheckCommands(strips.commands, model.vertices[strips.vertices]))
         return fail("a piece of the model uses vertices that do not exist");
-      model.strips.push_back(std::move(strips));
+      targetStrips.push_back(std::move(strips));
     } else {
       constexpr std::size_t kTriangleSize = 39 * 4;
       const Part* count = find("SIZE");
@@ -204,19 +264,24 @@ std::optional<Model> Model::Parse(const Bytes& file, std::string& error) {
       if (count == nullptr || count->size < 4 || triangles == nullptr || Big32(count->data) > triangles->size / kTriangleSize)
         return fail("a piece of the model is incomplete");
       for (std::size_t t = 0; t < Big32(count->data); ++t) {
-        model.triangles.push_back(ReadTriangle(triangles->data + t * kTriangleSize, number));
+        targetTriangles.push_back(ReadTriangle(triangles->data + t * kTriangleSize, number));
       }
     }
   }
   // Whoever draws must send the vertices again after each change of the set, so keep the strips of a set
   // together. The transparent ones stay in their order, because it can be seen.
-  std::stable_sort(model.strips.begin(), model.strips.end(), [&](const Strips& a, const Strips& b) {
-    const bool transparentA = model.materials[a.material].blending == Blending::Transparent;
-    const bool transparentB = model.materials[b.material].blending == Blending::Transparent;
-    if (transparentA || transparentB)
-      return !transparentA;
-    return std::pair(a.vertices, a.material) < std::pair(b.vertices, b.material);
-  });
+  const auto sortStrips = [&](std::vector<Strips>& list) {
+    std::stable_sort(list.begin(), list.end(), [&](const Strips& a, const Strips& b) {
+      const bool transparentA = model.materials[a.material].blending == Blending::Transparent;
+      const bool transparentB = model.materials[b.material].blending == Blending::Transparent;
+      if (transparentA || transparentB)
+        return !transparentA;
+      return std::pair(a.vertices, a.material) < std::pair(b.vertices, b.material);
+    });
+  };
+  sortStrips(model.strips);
+  for (Detail& detail : model.details)
+    sortStrips(detail.strips);
   model.MeasurePieces();
   if (model.strips.empty() && model.triangles.empty())
     return model; // some objects have nothing to show, and then the size means nothing

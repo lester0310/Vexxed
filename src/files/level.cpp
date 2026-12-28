@@ -121,6 +121,7 @@ struct Type {
   std::string animation;
   float animationSpeed = 1;
   bool repeats = true;
+  bool backwards = false;
   std::uint32_t carried = 4;
   ExpressionNames expressions;
   std::optional<BlinkNames> blink;
@@ -205,6 +206,7 @@ void ChooseAnimation(const TextPart& actor, const TextPart& modes, Type& type) {
   if (!std::isfinite(type.animationSpeed) || type.animationSpeed < 0)
     type.animationSpeed = 1;
   type.repeats = !play || play->Number() == 0;
+  type.backwards = play && static_cast<int>(play->Number()) == 3;
   type.expressions = ExpressionNames::Read(actor, *best);
 }
 
@@ -367,7 +369,7 @@ private:
           (settings.IsVisible() ? m_level.objects : m_level.laterObjects)
               .push_back({type->model, matrix, type->animation, type->animationSpeed, type->repeats, type->isVexx, type->expressions,
                           type->blink, number, type->carried,
-                          type->isWater ? std::optional(settings.water) : std::nullopt});
+                          type->isWater ? std::optional(settings.water) : std::nullopt, type->backwards});
       }
     }
     if (depth == kMostLevels) {

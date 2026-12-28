@@ -31,3 +31,10 @@
 {"time": "2026-12-26T21:30-06:00", "changes": {"functions / Collision": "doing", "functions / Vexx": "doing", "functions / Links: what reacts to what": "doing", "functions / Levels, objects and machines": "doing", "functions / Creatures": "doing", "functions / Bosses": "doing", "functions / Cameras": "doing", "functions / Small games": "doing", "functions / Particles and trails": "doing", "functions / Drawing": "doing", "functions / Animation and faces": "doing", "functions / Sound": "doing", "functions / Menus, display and saving": "doing", "functions / Movies": "doing"}}
 {"time": "2026-12-27T09:48-06:00", "changes": {"files / Choose and check a disc image on first run": "done"}}
 {"time": "2026-12-27T17:34-06:00", "changes": {"functions / Small games": "done", "functions / Sound": "done"}}
+{"time": "2026-12-27T18:10-06:00", "changes": {"functions / Cameras": "done"}}
+{"time": "2026-12-27T18:20-06:00", "changes": {"functions / Collision": "done", "functions / Bosses": "done"}}
+{"time": "2026-12-27T18:35-06:00", "changes": {"functions / Particles and trails": "done", "functions / Animation and faces": "done", "functions / Menus, display and saving": "done"}}
+{"time": "2026-12-27T18:59-06:00", "changes": {"functions / Movies": "done"}}
+{"time": "2026-12-27T20:38-06:00", "changes": {"functions / Vexx": "done", "functions / Links: what reacts to what": "done"}}
+{"time": "2026-12-28T11:22-06:00", "changes": {"functions / Creatures": "done"}}
+{"time": "2026-12-28T11:42-06:00", "changes": {"functions / Levels, objects and machines": "done", "functions / Drawing": "done"}}

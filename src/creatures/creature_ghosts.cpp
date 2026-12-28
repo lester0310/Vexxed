@@ -30,7 +30,9 @@ bool Creature::IsDangerousGhost() const {
   return m_mode == CreatureMode::Attack || m_mode == CreatureMode::SwoopAttack || (m_mode == CreatureMode::FadeAway && m_opacity > kHurtsFrom);
 }
 
-void Creature::EnterGhost(Context& context) {
+void Creature::EnterGhost(CreatureMode before, Context& context) {
+  if (before == CreatureMode::FadeAway && Leans())
+    lean = 0;
   const auto say = [&](std::string_view name) {
     Event event{Event::Kind::Says};
     event.name = name;
@@ -62,23 +64,30 @@ void Creature::EnterGhost(Context& context) {
   }
 }
 
-// It appears where the camera looks, so that the player sees it. The original also looks up and down with the camera; then the floor
-// is nearly always in the way, so the port keeps it level.
+// It appears where the camera looks, so that the player sees it. Follows the 3D camera forward first, with a level fallback if the floor blocks it.
 void Creature::AppearNear(Context& context) {
   const Prey& prey = *context.prey;
   constexpr float kAside = 45 * kRadians, kRadius = 0.1f;
-  for (const float angle : {0.0f, kAside, -kAside}) {
-    const Vector way = TurnedBy(prey.view, angle) * m_settings->attackDistance;
-    if (context.world->FindHit(prey.position, way, kRadius))
-      continue;
-    Vector place = prey.position + way;
-    if (const float most = m_settings->patrolHeight; most > 0)
-      place[1] = std::clamp(place[1], m_home[1] - most, m_home[1] + most);
-    position = place;
-    velocity = {};
-    yaw += AngleTo(prey.position);
-    return Enter(CreatureMode::Alert, context);
-  }
+  const auto tryDirection = [&](const Vector& base) {
+    for (const float angle : {0.0f, kAside, -kAside}) {
+      const Vector way = TurnedBy(base, angle) * m_settings->attackDistance;
+      if (context.world->FindHit(prey.position, way, kRadius))
+        continue;
+      Vector place = prey.position + way;
+      if (const float most = m_settings->patrolHeight.At(m_excitement); most > 0)
+        place[1] = std::clamp(place[1], m_home[1] - most, m_home[1] + most);
+      position = place;
+      velocity = {};
+      yaw += AngleTo(prey.position);
+      Enter(CreatureMode::Alert, context);
+      return true;
+    }
+    return false;
+  };
+  if (tryDirection(prey.view))
+    return;
+  if (prey.view[1] != 0)
+    tryDirection(Direction(Flat(prey.view), {0, 0, -1}));
 }
 
 bool Creature::AdvanceGhost(Context& context) {
@@ -96,7 +105,7 @@ bool Creature::AdvanceGhost(Context& context) {
   }
   switch (m_mode) {
   case CreatureMode::Patrol:
-    if (IsOutside(position, m_settings->patrol))
+    if (IsOutside(position, m_settings->patrol, true))
       position = m_home;
     m_aim.reset();
     if (m_modeTime >= m_left && prey && prey->canBeHurt && !Ignores(prey))

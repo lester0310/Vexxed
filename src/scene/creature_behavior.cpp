@@ -282,12 +282,16 @@ void UpdateCreatures(Scene& scene, float passed, bool isJumpHeld) {
     else if (all.Get(i).IsAwake() && !all.Get(i).IsGone() && !links.Get(shows[i].object).IsActive())
       reactions.Conceal(shows[i].object, false);
   for (std::size_t i = 0; i < shows.size(); ++i)
+    if (all.Get(i).Settings().leashedToRegion && !all.Get(i).HasHomeRegion())
+      if (const std::size_t region = links.SmallestRegionAt(all.Get(i).position); region != vexxed::LevelLinks::kNone)
+        all.SetHomeRegion(i, [&links, region](const vexxed::Vector& point) { return links.IsInRegion(region, point); });
+  for (std::size_t i = 0; i < shows.size(); ++i)
     if (all.Get(i).IsMummy() && shows[i].ball == vexxed::LinkedLevel::kNone)
       PrepareMummy(scene, shows[i], i);
   play.Guard(false); // the creatures may still hurt him
   vexxed::Prey prey = VexxAsPrey(play.Get());
   const vexxed::Matrix view = play.View();
-  prey.view = vexxed::vector_math::Direction({-view[2][0], 0, -view[2][2]}, prey.view);
+  prey.view = vexxed::vector_math::Direction({-view[2][0], -view[2][1], -view[2][2]}, prey.view);
   prey.breaksFree = play.BreaksFree();
   prey.isStone = play.Get().power == vexxed::Vexx::Power::Stone;
   prey.isStabbing = play.Get().action == vexxed::Vexx::Action::Stab || play.Get().action == vexxed::Vexx::Action::LastStab;
@@ -327,10 +331,23 @@ void UpdateCreatures(Scene& scene, float passed, bool isJumpHeld) {
       reactions.Tell(object, trigger);
       trigger.kind = vexxed::CauseKind::KilledByVexx;
       reactions.Tell(object, trigger);
+      {
+        vexxed::LinkTrigger killed;
+        killed.kind = vexxed::CauseKind::KilledByVexx;
+        killed.other = vexxed::LevelLinks::OtherOf(object);
+        reactions.Tell(scene.vexxEffects->object, killed);
+      }
       if (constexpr std::uint32_t kUsual = 32, kBoss = 64; (scene.links->objects[object].type->kinds & (kUsual | kBoss)) == kUsual)
         reactions.Spawn(vexxed::LinkedLevel::kHealth, creature.position); // CCreature::HandleDeath
       break;
-    case Kind::Gone: reactions.RemoveCreature(object); break;
+    case Kind::Gone:
+      if (creature.Settings().species == vexxed::Species::Sumo) {
+        auto values = links.Saved();
+        values[{kGameValues, kSumoRound}] = values[{kGameValues, kSumoRoundsWon}] = values[{kGameValues, kSumoRoundsLost}] = 0;
+        reactions.ShareSaved(values);
+      }
+      reactions.RemoveCreature(object);
+      break;
     case Kind::Splits: // a drop flies out, and it says where the small one comes
       trigger.kind = vexxed::CauseKind::Name;
       trigger.name = "SpawnMiniGooBeast";
@@ -338,6 +355,14 @@ void UpdateCreatures(Scene& scene, float passed, bool isJumpHeld) {
       break;
     case Kind::Grows:
       BringGoo(scene, std::string(vexxed::Creature::kGooFile), creature.position, creature.yaw, scene.creatures->all.BroodOf(event.creature));
+      break;
+    case Kind::Lost:
+    case Kind::HitWater:
+      trigger.kind = vexxed::CauseKind::Name;
+      trigger.name = event.kind == Kind::Lost ? "DespawnLostCreature" : "CreatureHitWater";
+      trigger.other = vexxed::LevelLinks::OtherOf(object);
+      reactions.Tell(object, trigger);
+      reactions.Tell(scene.vexxEffects->object, trigger);
       break;
     case Kind::Says:
       trigger.kind = vexxed::CauseKind::Name;
@@ -398,7 +423,9 @@ void UpdateCreatures(Scene& scene, float passed, bool isJumpHeld) {
       break;
     }
     case Kind::Summons: SummonWraith(scene, event); break;
-    case Kind::Calls: scene.vexxRuns = Scene::Run{creature.PlaceToFight().middle, event.push}; break;
+    case Kind::Calls:
+      scene.vexxRuns = creature.IsYabu() && creature.IsGone() ? Scene::Run{event.push} : Scene::Run{creature.PlaceToFight().middle, event.push};
+      break;
     case Kind::Becomes: ShowMonster(scene, event.creature, event.push); break;
     case Kind::Spits: SpitFire(scene, event); break;
     case Kind::Raises:
@@ -417,6 +444,11 @@ void UpdateCreatures(Scene& scene, float passed, bool isJumpHeld) {
         reactions.Tell(ball, trigger);
       break;
     case Kind::Ended:
+      if (creature.Settings().species == vexxed::Species::Sumo) {
+        auto values = links.Saved();
+        values[{kGameValues, kSumoRound}] = values[{kGameValues, kSumoRoundsWon}] = values[{kGameValues, kSumoRoundsLost}] = 0;
+        reactions.ShareSaved(values);
+      }
       if (creature.Mode() == vexxed::CreatureMode::Knockout) {
         // The links of the Sumo's last fall take the controller away and never give it back. Their scene lasts 5 s.
         // TODO: what does it in the original was not found.

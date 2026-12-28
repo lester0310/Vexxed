@@ -337,7 +337,51 @@ static void TestSlides() {
   CHECK(film.shot && std::fabs(Length(film.shot->eye - Vector{3, 0, 0}) - 4) < 0.3f);
 }
 
+// A CameraVector hitting a wall at an angle slides along the wall plane rather than stopping at first contact,
+// and SoftLookAt slows look-at changes briefly.
+static void TestWallSlideAndSoftLookAt() {
+  Film film;
+  film.vexx.object = 1;
+  film.Add();
+  film.AddAttractor({50, 50, 50}, {Value("camcollisionwhileactive", 1)});
+  LinkedLevel::Object& object = film.level.objects.back();
+  auto type = std::make_shared<LinkedLevel::Type>(*object.type);
+  type->code = "CameraVector";
+  object.type = type;
+  // Offset = {5, 0, 5} (diagonal into wall at x = 3)
+  object.place = {{{0, 0, -5, 50}, {0, 1, 0, 50}, {1, 0, -5, 50}}};
+  film.Add({LinkOf(Cause("Setup"), {To("Turn on", 2, 0)})});
+  SolidWorld world;
+  CollisionMesh wall;
+  wall.corners = {{3, -9, -9}, {3, -9, 25}, {3, 19, 25}, {3, 19, -9}};
+  wall.faces.push_back({{0, 1, 2}, {-1, 0, 0}, 0});
+  wall.faces.push_back({{0, 2, 3}, {-1, 0, 0}, 0});
+  wall.faceLists = {0, 1};
+  wall.nodes = {{{3, -9, -9}, {3, 19, 25}, {}, 0, 2}};
+  world.Place(world.AddMesh(std::move(wall)), kNoChange);
+  film.world = &world;
+  film.followed = {0, 0, 4};
+  film.Run(2);
+  // Wall stops x near 2.85, while sliding carries z past first-contact (~6.85) toward 9.
+  CHECK(film.shot && film.shot->eye[0] > 2.5f && film.shot->eye[0] < 2.95f && film.shot->eye[2] > 8.2f);
+
+  // SoftLookAt slows look-at transitions.
+  Film normal, soft;
+  for (Film* f : {&normal, &soft}) {
+    f->vexx.object = 1;
+    f->Add();
+    f->AddAttractor({20, 0, 4}, {Value("affectstarget", 1), Value("timetoreachmaxstrength", 0.5)});
+    f->Add({LinkOf(Cause("Setup"), {To("Turn on", 2, 0)})});
+    f->Run(1 / 60.0f);
+  }
+  soft.shots->SoftLookAt(0.2f);
+  normal.Run(0.1f);
+  soft.Run(0.1f);
+  CHECK(normal.shot && soft.shot && soft.shot->lookAt[0] < normal.shot->lookAt[0] * 0.6f);
+}
+
 int main() {
+  TestWallSlideAndSoftLookAt();
   TestCircle();
   TestVector();
   TestBehindVexx();

@@ -25,9 +25,16 @@ struct FilmList {
 
 // A texture of a model: one picture, or several that take turns.
 struct Film {
+  struct FrameInfo {
+    std::size_t first = 0, next = 0;
+    float fraction = 0; // blend weight toward `next` when `blended` is true
+    bool blended = false;
+  };
   std::vector<Texture> pictures; // at least one
   float picturesPerSecond = 0;
 
+  // CBaseTexture::GetFrameInfo: `flags` bit 1 reverse, bit 2 loop, bit 4 ping-pong.
+  FrameInfo FrameAt(float seconds, bool blend = false, std::uint32_t flags = 2) const;
   const Texture& At(float seconds) const;
 };
 

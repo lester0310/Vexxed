@@ -44,10 +44,45 @@ std::optional<FilmList> FilmList::Parse(const std::vector<std::uint8_t>& file, s
   return list;
 }
 
-const Texture& Film::At(float seconds) const {
+Film::FrameInfo Film::FrameAt(float seconds, bool blend, std::uint32_t flags) const {
+  if (pictures.size() <= 1 || picturesPerSecond <= 0)
+    return {0, 0, 0, false};
   const auto count = static_cast<float>(pictures.size());
-  const float number = std::fmod(std::max(seconds, 0.0f) * picturesPerSecond, count);
-  return pictures[std::min(static_cast<std::size_t>(number), pictures.size() - 1)];
+  const float duration = count / picturesPerSecond;
+  const auto eval = [&](float t) -> float {
+    float p = std::max(t, 0.0f) / duration;
+    const bool reverse = (flags & 1) != 0, loop = (flags & 2) != 0, pingPong = (flags & 4) != 0;
+    if (pingPong) {
+      const float cycle = loop ? std::fmod(p, 2.0f) : std::min(p, 2.0f);
+      p = cycle <= 1.0f ? cycle : 2.0f - cycle;
+    } else if (loop) {
+      p = std::fmod(p, 1.0f);
+    } else {
+      p = std::min(p, 1.0f);
+    }
+    if (reverse)
+      p = 1.0f - p;
+    return std::clamp(p, 0.0f, 1.0f);
+  };
+  const float pos = eval(seconds);
+  const std::size_t last = pictures.size() - 1;
+  const auto clampIndex = [&](float p) { return std::min(static_cast<std::size_t>(p * count), last); };
+  std::size_t first = clampIndex(pos);
+  if (!blend)
+    return {first, first, 0, false};
+  const float nextPos = eval(seconds + 1.0f / picturesPerSecond);
+  std::size_t next = clampIndex(nextPos);
+  const float raw = pos * count;
+  const float fraction = raw - std::floor(raw);
+  if ((flags & 4) != 0) {
+    if (!((flags & 1) != 0 && pos > nextPos) && nextPos > pos)
+      std::swap(first, next);
+  } else if ((flags & 1) != 0) {
+    std::swap(first, next);
+  }
+  return {first, next, fraction, true};
 }
+
+const Texture& Film::At(float seconds) const { return pictures[FrameAt(seconds).first]; }
 
 } // namespace vexxed

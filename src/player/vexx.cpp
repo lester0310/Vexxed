@@ -315,7 +315,7 @@ void Vexx::MoveInAir(const SolidWorld& world, Vector movement) {
     }
     GoTo(world, *hit, movement);
     const bool isSlippery = IsSlippery(*hit);
-    if (hit->isFoot && velocity[1] <= 0 && (hit->normal[1] >= kWalkable || (isSlippery && hit->normal[1] > 0.2f))) {
+    if (((hit->isFoot && (hit->normal[1] >= kWalkable || (isSlippery && hit->normal[1] > 0.2f))) || (!hit->isFoot && action == Action::CancelJump && hit->normal[1] > 0.94f)) && velocity[1] <= 0) {
       onGround = true;
       m_ground = hit->normal;
       m_isSlippery = isSlippery;
@@ -835,7 +835,7 @@ void Vexx::StartSlide() {
   if (Length(velocity) < push)
     velocity = down * push;
   Change(Action::Slide);
-  m_noCarving = 0;
+  m_noCarving = m_slideOffTime = m_slideOffLimit = m_slideAirTime = 0;
   m_slidesBackwards = Dot(Forward(), down) < 0;
 }
 
@@ -991,7 +991,7 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
         velocity[1] = 0;
       }
       if (onGround && action == Action::KnockedBack)
-        Change(Action::KnockedBackLand);
+        Change(health <= 0 ? Action::Die : Action::KnockedBackLand);
     }
     if (!IsDying() && world.FindWater(position))
       EnterWater(world, onGround);
@@ -1324,12 +1324,12 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
     // He can run up a slide for a moment.
     constexpr float kRunsUp = 2;
     const bool runsUp = action == Action::Move && Length(velocity) > kRunsUp && Dot(Forward(), m_ground) < 0;
-    if (!onGround)
+    if (!onGround && action != Action::Slide)
       Change(m_carries ? Action::CarryFall : Action::Fall);
-    else if (StandsOnSlide() && action != Action::Slide && !runsUp)
+    else if (action == Action::Slide)
+      AdvanceSlideExit();
+    else if (StandsOnSlide() && !runsUp)
       StartSlide();
-    else if (!StandsOnSlide() && action == Action::Slide)
-      Change(Action::Move);
   }
 
   if (m_pushTime > 0 && !IsHanging() && !IsOnWall() && !IsOnBar() && !IsOnPole() && action != Action::PullUp) {
@@ -1355,7 +1355,7 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
 }
 
 void Vexx::EndStep(const Vector& before) {
-  DropWhenBusy();
+  ClampSpeed(), DropWhenBusy();
   m_stepsWithoutWall = m_wall ? 0 : m_stepsWithoutWall + 1;
   m_realVelocity = (position - before) * (1 / kStep);
   m_speeds[m_nextSpeed] = std::hypot(m_realVelocity[0], m_realVelocity[2]);

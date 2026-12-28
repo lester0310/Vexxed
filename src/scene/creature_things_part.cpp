@@ -166,6 +166,8 @@ void StrikeVexx(Scene& scene, std::size_t object, const vexxed::LinkEvent& event
   const bool isDamage = event.kind == vexxed::EventKind::Damage;
   const float damage = static_cast<float>(event.parameters.Number(isDamage ? "damage" : "d"));
   const float radius = static_cast<float>(event.parameters.Number(isDamage ? "radius" : "radi"));
+  if (isDamage && damage > 0 && radius > 0 && scene.reactions)
+    scene.reactions->DamageInRadius({place[0][3], place[1][3], place[2][3]}, radius, damage, object);
   const auto& vexx = scene.vexx->play.Get();
   constexpr float kBody = 0.3f, kHalf = 0.3f; // he is as high as three balls
   vexxed::Vector way = vexxed::vector_math::operator-(vexx.position, {place[0][3], place[1][3], place[2][3]});

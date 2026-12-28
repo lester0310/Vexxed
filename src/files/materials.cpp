@@ -80,8 +80,9 @@ bool ReadMaterials(const std::vector<Part>& parts, MaterialSet& set) {
   }) && each("MTRL", [&](const Part& part) {
     if (part.size < 20 || Big32(part.data + 8) > 2 || Big32(part.data + 12) == 0 || Big32(part.data + 16) >= stages.size())
       return false;
-    set.materials.push_back({(Big32(part.data) & 1) != 0, static_cast<MaterialSet::Blending>(Big32(part.data + 8)),
-                               stages[Big32(part.data + 16)]});
+    const std::uint32_t flags = Big32(part.data);
+    set.materials.push_back({(flags & 1) != 0, static_cast<MaterialSet::Blending>(Big32(part.data + 8)),
+                             stages[Big32(part.data + 16)], (flags & 128) != 0, (flags & 256) != 0});
     return true;
   });
 }

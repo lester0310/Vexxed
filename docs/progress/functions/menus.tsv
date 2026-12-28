@@ -97,7 +97,7 @@ generated	44	_GLOBAL__I_GC_Font_cpp	_GLOBAL__I_GC_Font_cpp
 generated	44	_GLOBAL__D_GC_Font_cpp	_GLOBAL__D_GC_Font_cpp	
 # GC_Input.cpp
 replaced	288	INPUT_UpdateConnections	INPUT_UpdateConnections__Fv	input/controller_watch.hpp: opens the pause menu; no page that asks for the controller, because the keyboard works too
-partly	2928	INPUT_ReadPad	INPUT_ReadPad__Fi	src/input/camera_input.cpp; other dead zones: PADClampCircle instead of the limits of the game, L from half and not from 0.08
+ported	2928	INPUT_ReadPad	INPUT_ReadPad__Fi	src/input/camera_input.cpp; configurable stick deadzone and 0.08 analog trigger threshold
 ported	412	INPUT_UpdateRumble	INPUT_UpdateRumble__Fid	src/game/rumble.cpp
 replaced	268	INPUT_ApplyEvent	INPUT_ApplyEvent__FP11input_event	Aurora and SDL read the controllers; src/input/camera_input.cpp
 replaced	256	INPUT_GetLocatorX	INPUT_GetLocatorX__Fss	Aurora and SDL read the controllers; src/input/camera_input.cpp
@@ -304,8 +304,8 @@ replaced	132	CMascotSavedGame::__ct	CMascotSavedGame::__ct
 generated	132	CMascotSavedGame::~CMascotSavedGame	__dt__16CMascotSavedGameFv	
 ported	164	CMascotSavedGame::FillOptionsSaveBuffer	FillOptionsSaveBuffer__16CMascotSavedGameFv	src/menu/saved_games.cpp
 ported	176	CMascotSavedGame::ProcessOptionsSaveBuffer	ProcessOptionsSaveBuffer__16CMascotSavedGameFv	src/menu/saved_games.cpp
-partly	104	CMascotSavedGame::FillSavedGameBuffer	FillSavedGameBuffer__16CMascotSavedGameFv	the played time is not saved
-partly	140	CMascotSavedGame::ProcessSavedGameBuffer	ProcessSavedGameBuffer__16CMascotSavedGameFv	the played time is not saved
+ported	104	CMascotSavedGame::FillSavedGameBuffer	FillSavedGameBuffer__16CMascotSavedGameFv	src/menu/saved_games.cpp Save; saves played time alongside game values
+ported	140	CMascotSavedGame::ProcessSavedGameBuffer	ProcessSavedGameBuffer__16CMascotSavedGameFv	src/menu/saved_games.cpp Load; restores played time alongside game values
 small	20	CMascotSavedGame::Initialize	CMascotSavedGame::Initialize	
 small	8	CMascotSavedGame::SavedGameBuffer	CMascotSavedGame::SavedGameBuffer	
 small	8	CMascotSavedGame::OptionsSaveBuffer	CMascotSavedGame::OptionsSaveBuffer	
@@ -351,7 +351,7 @@ small	20	CScreenSprite::SetUV	SetUV__13CScreenSpriteFffff
 small	8	CScreenSprite::SetAlpha	SetAlpha__13CScreenSpriteFf	
 small	12	CScreenSprite::SetColor	SetColor__13CScreenSpriteF5color	
 # splash_screen.cpp
-partly	356	ShowSplashScreen	ShowSplashScreen__Fv	the picture is only shown without menus; at the start of the game the port goes to the legal screen at once
+ported	356	ShowSplashScreen	ShowSplashScreen__Fv	src/app/program.cpp; draws splashscreen.tgax on interactive startup before menus open
 # text_message_inlines.cpp
 generated	156	x_std::vector<P7CWidget,Q25x_std20allocator<P7CWidget>>::~vector	__dt__Q25x_std48vector<P7CWidget,Q25x_std20allocator<P7CWidget>>Fv	
 generated	52	x_std::find<PP7CWidget,P7CWidget>	find<PP7CWidget,P7CWidget>__5x_stdFPP7CWidgetPP7CWidgetRCP7CWidget	
@@ -398,7 +398,7 @@ small	28	CTextId::CTextId	__ct__7CTextIdFv
 small	20	CTextId::SetTextId	SetTextId__7CTextIdFUi	
 small	24	CTextId::SetGroupId	SetGroupId__7CTextIdFs	
 small	24	CTextId::SetNumber	SetNumber__7CTextIdFUs	
-partly	184	NormalizeCharacter	NormalizeCharacter__Fi	the original measures an accented letter of a message like the plain one; port uses its own width
+ported	184	NormalizeCharacter	NormalizeCharacter__Fi	src/menu/messages.cpp NormalizeCharacter; maps accented Latin-1 letters to their plain ASCII base for width measurement
 replaced	64	CTextGroup::Unload	CTextGroup::Unload	
 unneeded	60	CTextGroup::WarnAboutMissingMessage	WarnAboutMissingMessage__10CTextGroupCFUs	only a warning
 small	24	CTextGroup::LastNumber	LastNumber__10CTextGroupCFv	
@@ -411,7 +411,7 @@ replaced	112	CTextGroups::CompactAllGroups	CompactAllGroups__11CTextGroupsFv
 generated	460	TextKeyValues::ReadKeyValuePairs	ReadKeyValuePairs__13TextKeyValuesFPCcRQ25x_std7stringsRQ25x_std7stringsi	
 generated	528	TextKeyValues::ParseKeyValuePairs	ParseKeyValuePairs__13TextKeyValuesFPCcRiPQ25x_std7strings	
 ported	596	TextKeyValues::ParseIndexedValues	ParseIndexedValues__13TextKeyValuesFPCcR19CIndexedStringGroupi	src/files/game_text.cpp
-partly	452	CTextSubstitution::Apply	Apply__17CTextSubstitutionCFPCc	src/menu/menu_screen.cpp FillIn; only one number per widget
+ported	452	CTextSubstitution::Apply	Apply__17CTextSubstitutionCFPCc	src/menu/widgets.cpp and src/menu/menu_screen.cpp FillIn; supports multiple substitutions and named markers (w_subm) per widget
 ported	36	CTextSubstitution::CTextSubstitution	__ct__17CTextSubstitutionFv	src/menu/menu_screen.cpp
 ported	80	CTextSubstitution::ParseProperty	ParseProperty__17CTextSubstitutionFR15CTextFileParser	src/menu/widgets.cpp
 ported	136	CTextSubstitution::IsStartedBy	IsStartedBy__17CTextSubstitutionFRC15CTextFileParser	src/menu/widgets.cpp

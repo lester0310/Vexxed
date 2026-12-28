@@ -101,6 +101,31 @@ int main() {
     }
     CHECK(std::abs(frames - 48) <= 1);
   }
+  // Pause freezes picture and sound, and Resume continues from the same place.
+  {
+    Mixer mixer(48000);
+    const auto player = MoviePlayer::Open(*Open(data), 0, &mixer, 1, error);
+    for (int i = 0; i < 30; ++i) {
+      player->Update(kFrame);
+      mixer.Mix(out.data(), 800);
+    }
+    const float pausedSeconds = player->Seconds();
+    const int pausedPicture = Number(*player);
+    player->Pause();
+    CHECK(player->IsPaused() && player->Now() == MoviePlayer::State::Playing);
+    for (int i = 0; i < 30; ++i) {
+      player->Update(kFrame);
+      mixer.Mix(out.data(), 800);
+    }
+    CHECK(player->Seconds() == pausedSeconds && Number(*player) == pausedPicture && out[1000] == 0);
+    player->Resume();
+    CHECK(!player->IsPaused());
+    for (int i = 0; i < 200 && player->Now() == MoviePlayer::State::Playing; ++i) {
+      player->Update(kFrame);
+      mixer.Mix(out.data(), 800);
+    }
+    CHECK(player->Now() == MoviePlayer::State::Finished && Number(*player) == kPictures - 1);
+  }
   // The file ends in the middle: it finishes there, and says why.
   {
     data.resize(data.size() / 2);

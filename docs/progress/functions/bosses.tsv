@@ -151,7 +151,7 @@ generated	44	_GLOBAL__I_Rex_cpp	_GLOBAL__I_Rex_cpp
 ported	248	Bosses::CSumo::CSumo	__ct__Q26Bosses5CSumoFPCcPCcPCc	src/creatures/creature_sumo.cpp
 ported	376	Bosses::CSumo::InitializeData	InitializeData__Q26Bosses5CSumoFv	src/creatures/creature_sumo.cpp
 ported	688	Bosses::CSumo::Update	Update__Q26Bosses5CSumoFf	creatures/creature_sumo.cpp and Play::Stop
-partly	256	Bosses::CSumo::End	End__Q26Bosses5CSumoFv	missing: all three counts go back to 0 when he goes; the port sets them back when Vexx dies
+ported	256	Bosses::CSumo::End	End__Q26Bosses5CSumoFv	src/scene/creature_behavior.cpp; resets all three round counts to 0 when Sumo ends
 ported	292	Bosses::CSumo::HandleCollisionWithPlayer	HandleCollisionWithPlayer__Q26Bosses5CSumoFR6CActorRC10CCollision	creatures/creature_sumo.cpp (TouchSumo) and Play::Stop
 ported	660	Bosses::CSumo::HandleAttackFromPlayer	HandleAttackFromPlayer__Q26Bosses5CSumoFR13CPlayerObjectQ213CPlayerAttack16PlayerAttackTypeRf	src/creatures/creature_sumo.cpp
 ported	648	Bosses::CSumo::HandleHey	HandleHey__Q26Bosses5CSumoFR6CActorP6CActorPCcf	creature_first_sumo.cpp and the other Sumo; the saved value 127 is never read by any link
@@ -354,7 +354,7 @@ ported	664	Bosses::CNormalYabu1::Begin	Begin__Q36Bosses12CNormalYabu118CYabuSmal
 ported	316	Bosses::CNormalYabu1::CNormalYabu1	__ct__Q26Bosses12CNormalYabu1FPCcPCcPCc	src/creatures/creature_yabu.cpp
 ported	336	Bosses::CNormalYabu1::Begin	Begin__Q26Bosses12CNormalYabu1Fv	src/creatures/creature_yabu.cpp
 ported	292	Bosses::CNormalYabu1::Update	Update__Q26Bosses12CNormalYabu1Ff	src/creatures/creature_yabu.cpp
-partly	496	Bosses::CNormalYabu1::HandleHey	HandleHey__Q26Bosses12CNormalYabu1FR6CActorP6CActorPCcf	skipping a scene does not place Vexx
+ported	496	Bosses::CNormalYabu1::HandleHey	HandleHey__Q26Bosses12CNormalYabu1FR6CActorP6CActorPCcf	src/creatures/creature_yabu.cpp and src/scene/creature_behavior.cpp; skipcut2 ends wraiths, calls Vexx to point 3, and transforms
 ported	420	Bosses::CNormalYabu1::TransformIntoMonsterYabu	TransformIntoMonsterYabu__Q26Bosses12CNormalYabu1Fv	src/scene/creature_behavior.cpp (ShowMonster)
 ported	220	Bosses::CNormalYabu1::AdvanceReappearMode	AdvanceReappearMode__Q26Bosses12CNormalYabu1Ff	src/creatures/creature_yabu.cpp
 ported	1512	Bosses::CMonsterYabu::CMonsterYabu	__ct__Q26Bosses12CMonsterYabuFPCcPCcPCc	src/creatures/creature_monster.cpp
@@ -410,7 +410,7 @@ small	12	Bosses::CBaseNormalYabu::ModeHierarchy	ModeHierarchy__Q36Bosses15CBaseN
 generated	80	Bosses::CBaseNormalYabu::~CBaseNormalYabu	__dt__Q36Bosses15CBaseNormalYabu17CYabuShadowWraithFv	
 ported	140	Bosses::CBaseNormalYabu::Make	Make__Q36Bosses15CBaseNormalYabu17CYabuShadowWraithFPCcPCcPCc	src/creatures/creature_yabu.cpp
 ported	172	Bosses::CBaseNormalYabu::HandleSuccessfulAttack	HandleSuccessfulAttack__Q36Bosses15CBaseNormalYabu17CYabuShadowWraithFv	src/creatures/creature_yabu.cpp
-partly	196	Bosses::CBaseNormalYabu::HandleDeath	HandleDeath__Q36Bosses15CBaseNormalYabu17CYabuShadowWraithFv	missing: the original sends cause 51 to Vexx here; what it does to him is open
+ported	196	Bosses::CBaseNormalYabu::HandleDeath	HandleDeath__Q36Bosses15CBaseNormalYabu17CYabuShadowWraithFv	src/scene/creature_behavior.cpp; sends CauseKind::KilledByVexx (cause 51) to Vexx
 ported	148	Bosses::CBaseNormalYabu::ParseProperty	ParseProperty__Q36Bosses15CBaseNormalYabu17CYabuShadowWraithFR15CTextFileParser	src/creatures/creature_settings.cpp
 ported	160	Bosses::CBaseNormalYabu::Update	Update__Q36Bosses15CBaseNormalYabu17CYabuShadowWraithFf	src/creatures/creature_yabu.cpp
 ported	56	Bosses::CBaseNormalYabu::EnterPatrolOrNextBestMode	EnterPatrolOrNextBestMode__Q36Bosses15CBaseNormalYabu17CYabuShadowWraithFv	src/creatures/creature_yabu.cpp
@@ -482,7 +482,7 @@ ported	148	Bosses::CNormalYabu1::ParseProperty	ParseProperty__Q36Bosses12CNormal
 ported	56	Bosses::CNormalYabu1::EnterPatrolOrNextBestMode	EnterPatrolOrNextBestMode__Q36Bosses12CNormalYabu118CYabuShadowWraith2Fv	src/creatures/creature_yabu.cpp
 small	4	Bosses::CNormalYabu1::EnterApproachMode	EnterApproachMode__Q36Bosses12CNormalYabu118CYabuShadowWraith2Fv	
 ported	124	Bosses::CNormalYabu1::AdvanceApproachMode	AdvanceApproachMode__Q36Bosses12CNormalYabu118CYabuShadowWraith2Ff	src/creatures/creature_yabu.cpp
-partly	112	Bosses::CNormalYabu1::AdvanceAttackMode	AdvanceAttackMode__Q36Bosses12CNormalYabu118CYabuShadowWraith2Ff	they go one second after their leap; the original waits until nothing is seen of them
+ported	112	Bosses::CNormalYabu1::AdvanceAttackMode	AdvanceAttackMode__Q36Bosses12CNormalYabu118CYabuShadowWraith2Ff	src/creatures/creature_yabu.cpp AdvanceServant; ends once opacity falls below 0.05
 generated	48	Bosses::CNormalYabu1::~CNormalYabu1	__dt__Q36Bosses12CNormalYabu118CYabuSmallFireballFv	
 ported	92	Bosses::CNormalYabu1::Make	Make__Q36Bosses12CNormalYabu118CYabuSmallFireballFPCcPCcPCc	src/game/level_links.cpp (DropOnVexx)
 small	32	Bosses::CNormalYabu1::Update	Update__Q36Bosses12CNormalYabu118CYabuSmallFireballFf	
@@ -586,7 +586,7 @@ ported	148	Bosses::CMonsterYabu::ParseProperty	ParseProperty__Q26Bosses12CMonste
 ported	92	Bosses::CMonsterYabu::HandleAllResourcesLoaded	HandleAllResourcesLoaded__Q26Bosses12CMonsterYabuFP9CGeometry	creatures/creature_diggers.cpp: HeadAim
 ported	176	Bosses::CMonsterYabu::HandleEndOfAnimationOverlay	HandleEndOfAnimationOverlay__Q26Bosses12CMonsterYabuFv	creature_monster.cpp; the animation itself only turns, and the original does not use that
 small	8	Bosses::CMonsterYabu::BounceAndDamagePlayerOnCollision	BounceAndDamagePlayerOnCollision__Q26Bosses12CMonsterYabuCFv	
-partly	60	Bosses::CMonsterYabu::HandleCollisionWithPlayer	HandleCollisionWithPlayer__Q26Bosses12CMonsterYabuFR6CActorRC10CCollision	the port pushes him away, and lets him in when it is on its back; its push is inferred
+ported	60	Bosses::CMonsterYabu::HandleCollisionWithPlayer	HandleCollisionWithPlayer__Q26Bosses12CMonsterYabuFR6CActorRC10CCollision	src/creatures/creature_monster.cpp TouchMonster; pushes player away except when OnBack
 ported	48	Bosses::CMonsterYabu::IsAbleToLeaveStunModeToEnter	IsAbleToLeaveStunModeToEnter__Q26Bosses12CMonsterYabuCFi	src/creatures/creature_monster.cpp
 ported	216	Bosses::CMonsterYabu::AttemptSlapAttack	AttemptSlapAttack__Q26Bosses12CMonsterYabuFf	src/creatures/creature_monster.cpp
 ported	180	Bosses::CMonsterYabu::AttemptStabAttack	AttemptStabAttack__Q26Bosses12CMonsterYabuFv	src/creatures/creature_monster.cpp
@@ -597,7 +597,7 @@ small	4	Bosses::CMonsterYabu::AdvanceIdleMode	AdvanceIdleMode__Q26Bosses12CMonst
 small	4	Bosses::CMonsterYabu::ExitIdleMode	ExitIdleMode__Q26Bosses12CMonsterYabuFv	
 ported	64	Bosses::CMonsterYabu::EnterApproachMode	EnterApproachMode__Q26Bosses12CMonsterYabuFv	src/creatures/creature_monster.cpp
 ported	44	Bosses::CMonsterYabu::ExitApproachMode	ExitApproachMode__Q26Bosses12CMonsterYabuFv	src/creatures/creature_monster.cpp
-partly	80	Bosses::CMonsterYabu::EnterFlankMode	EnterFlankMode__Q26Bosses12CMonsterYabuFv	how it walks around him is inferred; its sideways animation on top is missing
+ported	80	Bosses::CMonsterYabu::EnterFlankMode	EnterFlankMode__Q26Bosses12CMonsterYabuFv	src/creatures/creature_monster.cpp EnterMonster and HuntAsMonster; flanks sideways around Vexx for 2.5 s
 ported	44	Bosses::CMonsterYabu::ExitFlankMode	ExitFlankMode__Q26Bosses12CMonsterYabuFv	src/creatures/creature_monster.cpp
 small	28	Bosses::CMonsterYabu::EnterStunnedMode	EnterStunnedMode__Q26Bosses12CMonsterYabuFv	
 ported	160	Bosses::CMonsterYabu::AdvanceStunnedMode	AdvanceStunnedMode__Q26Bosses12CMonsterYabuFf	src/creatures/creature_monster.cpp
@@ -738,7 +738,7 @@ ported	128	CYabuGuard::AdvanceEvadeMode	AdvanceEvadeMode__10CYabuGuardFf	src/cre
 ported	164	CYabuGuard::AdvanceFlankMode	AdvanceFlankMode__10CYabuGuardFf	creatures/creature.cpp; its sideways animations only turn it, which the original does not use; they end the circling (circlesFor)
 ported	56	CYabuGuard::EnterRecoverMode	EnterRecoverMode__10CYabuGuardFv	src/creatures/creature.cpp TurnToAim
 ported	72	CYabuGuard::AdvanceRecoverMode	AdvanceRecoverMode__10CYabuGuardFf	src/creatures/creature_brutes.cpp
-partly	68	CYabuGuard::ExitRecoverMode	CYabuGuard::ExitRecoverMode	it turns 1.5 times as fast while it rests; not in the port
+ported	68	CYabuGuard::ExitRecoverMode	CYabuGuard::ExitRecoverMode	src/creatures/creature.cpp; turns 1.5x faster while in Recover and returns to 1x on exit
 ported	112	CYabuGuard::AdvanceIdleMode	AdvanceIdleMode__10CYabuGuardFf	src/creatures/creature_brutes.cpp
 ported	104	CYabuGuard::AdvanceStunnedMode	AdvanceStunnedMode__10CYabuGuardFf	src/creatures/creature_brutes.cpp
 generated	44	_GLOBAL__I_YabuGuard_cpp	_GLOBAL__I_YabuGuard_cpp	

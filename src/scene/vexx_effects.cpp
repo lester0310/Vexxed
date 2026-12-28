@@ -281,6 +281,8 @@ private:
                                     {50, Vexx::Power::Swim, Vexx::Action::GetSwim, "lose_swim_powerup"},
                                     {51, Vexx::Power::Glide, Vexx::Action::GetGlide, "lose_glide_powerup"}};
     const Vexx& vexx = m_scene.vexx->play.Get();
+    if (m_scene.vexx->play.TakeLostGlide())
+      m_scene.time.Stop();
     for (const auto& [item, power, begin, end] : kAll) {
       if (!m_scene.reactions || vexx.power == power || vexx.action == begin || m_scene.reactions->Links().Saved("data\\history\\game.hst", item) == 0)
         continue;

@@ -86,6 +86,7 @@ void Apply(const TextPart& settings, RegionSettings& region) {
   region.types = static_cast<std::uint32_t>(std::clamp(ReadNumber(settings, "a_mt", region.types), 0.0, 4294967295.0));
   region.isOn = ReadNumber(settings, "turnon", region.isOn ? 1 : 0) != 0;
   region.appliesTo = static_cast<std::uint32_t>(std::clamp(ReadNumber(settings, "r_at", region.appliesTo), 0.0, 4294967295.0));
+  region.triggerTypes = static_cast<std::uint32_t>(std::clamp(ReadNumber(settings, "r_tt", region.triggerTypes), 0.0, 4294967295.0));
   // CRegion::MemberProperties in Region.cpp
   const auto effect = [&](const std::string& name, RegionSettings::Effect& out) {
     out = static_cast<RegionSettings::Effect>(std::clamp(static_cast<int>(Real(ReadNumber(settings, (name + "effect").c_str(), static_cast<int>(out)))), 0, 4));
@@ -363,6 +364,13 @@ private:
         out.isWorld = (out.kinds & kWorld) != 0;
         out.counters = static_cast<int>(std::clamp(ReadNumber(part, "counters", 0), 0.0, 1000.0));
         out.health = static_cast<float>(std::clamp(ReadNumber(part, "health", 0), 0.0, 1e6));
+        out.maxHealth = static_cast<float>(std::clamp(ReadNumber(part, "maxhealth", out.health), 0.0, 1e6));
+        out.minDamage = static_cast<float>(std::clamp(ReadNumber(part, "mindamage", 0), 0.0, 1e6));
+        out.renderFlags = static_cast<std::uint32_t>(std::clamp(ReadNumber(part, "a_rnf", 0), 0.0, 4294967295.0));
+        out.updateDistance = Real(ReadNumber(part, "au_d", -1));
+        out.updateFlags = static_cast<std::uint32_t>(std::clamp(ReadNumber(part, "au_f", 0), 0.0, 4294967295.0));
+        out.updateArea = Real(ReadNumber(part, "au_a", 0));
+        out.density = Real(ReadNumber(part, "density", 0));
         out.interest = Real(ReadNumber(part, "inte", 0));
       }
     }
@@ -396,15 +404,19 @@ private:
       LinkedLevel::Mode& mode = out.emplace_back(LinkedLevel::Mode{part.text, {}});
       if (const TextPart* properties = part.Find("prop"))
         mode.carried = static_cast<std::uint32_t>(std::clamp(ReadNumber(*properties, "mf", mode.carried), 0.0, 255.0));
-      const TextPart* animation = part.Find("anim");
-      const TextPart* file = animation ? animation->Find("anim_file") : nullptr;
-      if (!file || file->text.empty())
-        continue;
-      mode.animation = FileName(file->text);
-      if (const TextPart* expressions = animation->Find("morph_file"))
-        mode.expressions = FileName(expressions->text);
-      mode.speed = std::max(Real(ReadNumber(*animation, "scal", 1)), 0.0f);
-      mode.repeats = ReadNumber(*animation, "play", 0) == 0;
+      for (const TextPart& anim : part.parts) {
+        const TextPart* file = anim.name == "anim" ? anim.Find("anim_file") : nullptr;
+        if (!file || file->text.empty())
+          continue;
+        const TextPart* expr = anim.Find("morph_file");
+        const int play = static_cast<int>(ReadNumber(anim, "play", 0));
+        mode.clips.push_back({FileName(file->text), expr ? FileName(expr->text) : "", std::max(Real(ReadNumber(anim, "scal", 1)), 0.0f),
+                              std::max(Real(ReadNumber(anim, "freq", 100)), 0.0f), play == 0, play == 3});
+      }
+      if (!mode.clips.empty()) {
+        const auto& c = mode.clips[0];
+        mode.animation = c.animation, mode.expressions = c.expressions, mode.speed = c.speed, mode.repeats = c.repeats, mode.backwards = c.backwards;
+      }
     }
   }
 
@@ -484,11 +496,25 @@ private:
         object.interest = Real(ReadNumber(*settings, "inte", 0));
       if (settings->Find("health"))
         object.health = static_cast<float>(std::clamp(ReadNumber(*settings, "health", 0), 0.0, 1e6));
+      if (settings->Find("maxhealth"))
+        object.maxHealth = static_cast<float>(std::clamp(ReadNumber(*settings, "maxhealth", 0), 0.0, 1e6));
+      if (settings->Find("mindamage"))
+        object.minDamage = static_cast<float>(std::clamp(ReadNumber(*settings, "mindamage", 0), 0.0, 1e6));
+      if (settings->Find("a_rnf"))
+        object.renderFlags = static_cast<std::uint32_t>(std::clamp(ReadNumber(*settings, "a_rnf", 0), 0.0, 4294967295.0));
+      if (settings->Find("au_d"))
+        object.updateDistance = Real(ReadNumber(*settings, "au_d", -1));
+      if (settings->Find("au_f"))
+        object.updateFlags = static_cast<std::uint32_t>(std::clamp(ReadNumber(*settings, "au_f", 0), 0.0, 4294967295.0));
     }
     if (type->shared->code == "Deity") {
       m_level.fog = type->fog;
-      if (const TextPart* settings = part.Find("actor_variables"))
+      if (const TextPart* settings = part.Find("actor_variables")) {
         m_level.fog.Apply(*settings);
+        m_level.gravity = Real(ReadNumber(*settings, "gravity", m_level.gravity));
+        m_level.wind = {Real(ReadNumber(*settings, "windx", m_level.wind[0])), Real(ReadNumber(*settings, "windy", m_level.wind[1])),
+                        Real(ReadNumber(*settings, "windz", m_level.wind[2]))};
+      }
     }
     if ((object.light = type->light))
       if (const TextPart* settings = part.Find("actor_variables"))
@@ -634,12 +660,6 @@ void AddSpares(LinkedLevel& level, Loader& loader) {
         loader.AddSpares(file, count);
 }
 
-Vector PositionOf(const Matrix& matrix) { return {matrix[0][3], matrix[1][3], matrix[2][3]}; }
-void SetPosition(Matrix& matrix, const Vector& position) {
-  for (std::size_t i = 0; i < 3; ++i)
-    matrix[i][3] = position[i];
-}
-
 } // namespace
 
 std::optional<LinkedLevel> LinkedLevel::Load(const std::string& name, const Level::ReadFile& read, std::string& error) {
@@ -670,7 +690,7 @@ std::vector<Level::Object> LinkedLevel::Spares() const {
     if (type.isCharacter && !type.modes.empty()) {
       object.animation = type.modes[0].animation;
       object.animationSpeed = type.modes[0].speed;
-      object.repeats = type.modes[0].repeats;
+      object.repeats = type.modes[0].repeats, object.backwards = type.modes[0].backwards;
       object.carried = type.modes[0].carried;
     }
   }
@@ -793,65 +813,6 @@ std::vector<EffectStart> SetupEffects(const LinkedLevel& level) {
     }
   }
   return starts;
-}
-
-// The table in docs/notes/links.md.
-Matrix PlaceEffect(const EffectStart& effect, const Matrix& object, const Matrix* hotPoint) {
-  const Matrix& base = hotPoint ? *hotPoint : object;
-  Matrix onlyMoved = kNoChange;
-  SetPosition(onlyMoved, PositionOf(base));
-  if (!effect.usesOffset)
-    return effect.isRelative ? base : onlyMoved;
-
-  if (effect.follows)
-    return Multiply(effect.isRelative ? base : onlyMoved, PlaceObject(effect.offset, effect.degrees, {1, 1, 1}));
-
-  const Matrix turn = PlaceObject({}, effect.degrees, {1, 1, 1});
-  if (effect.isRelative) { // the hot point is ignored, and the turn goes around the axes of the world
-    Matrix place = Multiply(turn, object);
-    SetPosition(place, Transform(object, effect.offset));
-    return place;
-  }
-  if (hotPoint) // the offset is ignored
-    return *hotPoint;
-  Matrix place = turn;
-  Vector position = PositionOf(object);
-  for (std::size_t i = 0; i < 3; ++i)
-    position[i] += effect.offset[i];
-  SetPosition(place, position);
-  return place;
-}
-
-Matrix PlaceEffect(const EffectStart& effect, const LinkedLevel& level) {
-  if (effect.target >= level.objects.size())
-    return kNoChange;
-  const LinkedLevel::Object& object = level.objects[effect.target];
-  if (effect.hotPoint < 0)
-    return PlaceEffect(effect, object.place, nullptr);
-  const Matrix hotPoint = PlaceHotPoint(*object.type, static_cast<std::size_t>(effect.hotPoint), object.place);
-  return PlaceEffect(effect, object.place, &hotPoint);
-}
-
-Matrix PlaceHotPoint(const LinkedLevel::Type& type, std::size_t hotPoint, const Matrix& object, const Character* character,
-                     const std::vector<Matrix>& bones) {
-  if (hotPoint >= type.hotPoints.size())
-    return kNoChange; // the middle of the level, as in the original
-  const LinkedLevel::HotPoint& point = type.hotPoints[hotPoint];
-  Matrix local = kNoChange;
-  if (point.bone < 0 || !type.isCharacter) {
-    SetPosition(local, point.position);
-    return Multiply(object, local);
-  }
-  // The position is measured from the bone, in the directions of the bone. The turn is how far the bone has turned since the
-  // model was at rest, not that of the bone itself.
-  SetPosition(local, point.position);
-  const auto bone = static_cast<std::size_t>(point.bone);
-  if (character && bone < bones.size() && bone < character->bones.size()) {
-    local = bones[bone];
-    SetPosition(local, PlaceOnBone(*character, bones, bone, point.position));
-  }
-  local[1][3] += type.ground;
-  return Multiply(object, local);
 }
 
 } // namespace vexxed

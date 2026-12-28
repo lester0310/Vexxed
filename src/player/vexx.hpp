@@ -121,6 +121,7 @@ public:
   bool IsPosing() const { return action >= Action::OpenDoors && action <= Action::SceneCrouch; }
   // What a link lets him do: "get_stone_powerup" and the like, "lose_powerup", and "idle" or "fall" to end the first ones
   void ChangePower(std::string_view mode);
+  bool TakeLostGlide() { return std::exchange(m_lostGlide, false); } // LoseCurrentPowerup: end slow time when wings go
   // The small movements while he stands: links and scenes switch them off, and some belong to a world (the value 52 of game.hst).
   void LetTwitch(bool on);
   void SetWorld(int world) { m_world = world; }
@@ -359,6 +360,8 @@ private:
 
   // vexx_powers.cpp
   void LosePower();
+  void AdvanceSlideExit();
+  void ClampSpeed();
   void Twitch(const VexxSettings& settings);
   void Fly(const VexxSettings& settings, const VexxControls& controls, float cameraYaw);
   bool StartGliding(const VexxSettings& settings, const SolidWorld& world); // if he has wings, and is high enough
@@ -435,6 +438,9 @@ private:
   bool m_fromSlide = false;     // he has jumped or fallen off a slide, and can steer only a little
   bool m_slidesBackwards = false;
   float m_noCarving = 0;        // seconds, after he slid backwards
+  float m_slideOffTime = 0, m_slideOffLimit = 0, m_slideAirTime = 0;
+  bool m_lostGlide = false;
+  bool m_isFrozenDeath = false;
   Vector m_sneakWall{};         // the direction away from the wall behind him
   bool m_turnsWhileLooking = false;
   bool m_isInGame = false;      // the last blow was one of a small game, and there he cannot jump out of it as soon

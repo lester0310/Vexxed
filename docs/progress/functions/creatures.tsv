@@ -30,7 +30,7 @@ generated	44	_GLOBAL__I_BlastBug_cpp	_GLOBAL__I_BlastBug_cpp
 ported	272	CBoulderDasher::HandleAttackFromPlayer	HandleAttackFromPlayer__14CBoulderDasherFR13CPlayerObjectQ213CPlayerAttack16PlayerAttackTypeRf	src/creatures/creature_brutes.cpp
 ported	204	CBoulderDasher::AdvanceApproachMode	AdvanceApproachMode__14CBoulderDasherFf	src/creatures/creature_brutes.cpp
 ported	336	CBoulderDasher::EnterAttackMode	EnterAttackMode__14CBoulderDasherFv	src/creatures/creature_brutes.cpp
-partly	232	CBoulderDasher::AdvanceAttackMode	AdvanceAttackMode__14CBoulderDasherFf	the fast turning towards Vexx while it is in the air
+ported	232	CBoulderDasher::AdvanceAttackMode	AdvanceAttackMode__14CBoulderDasherFf	creatures/creature_brutes.cpp (AdvanceDasher) and creatures/creature.cpp (Turn: 4x mid-air turn)
 small	12	CBoulderDasher::ModeTable	ModeTable__14CBoulderDasherCFv	
 small	12	CBoulderDasher::ModeHierarchy	ModeHierarchy__14CBoulderDasherCFv	
 small	32	CBoulderDasher::EnterPrepareToJump	EnterPrepareToJump__14CBoulderDasherFR6CActor	
@@ -96,13 +96,13 @@ ported	612	CCreature::Initialize	Initialize__9CCreatureFv	src/creatures/creature
 ported	192	CCreature::CCreature	__ct__9CCreatureFPCcPCcPCc	src/creatures/creature_settings.cpp, creature.cpp
 generated	268	CCreature::~CCreature	__dt__9CCreatureFv	
 ported	2244	CCreature::Setup	Setup__9CCreatureFv	src/creatures/creature_settings.cpp, creature.cpp
-partly	276	CCreature::Begin	Begin__9CCreatureFv	missing: a creature with "lear" stays in the region where it begins, and not in a circle
+ported	276	CCreature::Begin	Begin__9CCreatureFv	scene/creature_behavior.cpp (lear home region) and creatures/creature.cpp
 ported	760	CCreature::FlankTarget	FlankTarget__9CCreatureFv	creatures/creature.cpp; its sideways animations only turn it, which the original does not use; they end the circling (circlesFor)
 ported	236	CCreature::HandleEndOfAnimationOverlay	HandleEndOfAnimationOverlay__9CCreatureFv	creature.cpp (Creature::Step, m_flight, and circlesFor)
 ported	592	CCreature::SetMode	CCreature::SetMode	src/creatures/creature.cpp (Enter, StartClip)
-partly	2668	CCreature::Update	Update__9CCreatureFf	missing: limited life time
-partly	776	CCreature::UpdateOutsideOfLeashBehavior	UpdateOutsideOfLeashBehavior__9CCreatureFf	20 s are there; missing: the two settings that switch it off, and the message DespawnLostCreature
-partly	424	CCreature::HandleEntryIntoWater	CCreature::HandleEntryIntoWater	it dies at once; missing: the message CreatureHitWater to its links
+ported	2668	CCreature::Update	Update__9CCreatureFf	creatures/creature.cpp (Step) and creatures/creature_kinds.cpp (UpdateOutside: life time, water, leash)
+ported	776	CCreature::UpdateOutsideOfLeashBehavior	UpdateOutsideOfLeashBehavior__9CCreatureFf	creatures/creature_kinds.cpp (UpdateOutside) and scene/creature_behavior.cpp (DespawnLostCreature)
+ported	424	CCreature::HandleEntryIntoWater	CCreature::HandleEntryIntoWater	creatures/creature_kinds.cpp (UpdateOutside) and scene/creature_behavior.cpp (CreatureHitWater)
 ported	236	CCreature::Render	Render__9CCreatureFv	src/game/hit_flash.hpp, src/video/hit_looks.cpp
 ported	176	CCreature::EnterIdleOrNextBestMode	EnterIdleOrNextBestMode__9CCreatureFv	src/creatures/creature.cpp
 ported	192	CCreature::EnterPatrolOrNextBestMode	EnterPatrolOrNextBestMode__9CCreatureFv	src/creatures/creature.cpp
@@ -125,10 +125,10 @@ ported	1168	CCreature::MoveTowardsTarget	MoveTowardsTarget__9CCreatureFf	src/cre
 ported	392	CCreature::NavigateToTarget	NavigateToTarget__9CCreatureFv	creatures/creature.cpp (FollowWay)
 ported	388	CCreature::HowWellPlayerIsSeen	HowWellPlayerIsSeen__9CCreatureFv	creatures/creature.cpp (Sees)
 ported	436	CCreature::TargetIsWithinAttackRange	TargetIsWithinAttackRange__9CCreatureCFf	src/creatures/creature.cpp
-partly	560	CCreature::IsOutsidePatrolRange	IsOutsidePatrolRange__9CCreatureCFRC7vector3	only a circle; missing: a region as its home (lear), and the patrol height
+ported	560	CCreature::IsOutsidePatrolRange	IsOutsidePatrolRange__9CCreatureCFRC7vector3	creatures/creature_kinds.cpp (IsOutside: circle/sphere, lear home region, and patrolHeight)
 ported	448	CCreature::PickNewPatrolTarget	PickNewPatrolTarget__9CCreatureFPC7vector3	src/creatures/creature.cpp
 ported	328	CCreature::PickNewRetreatTarget	CCreature::PickNewRetreatTarget	creatures/creature.cpp (PlaceToRetreat)
-partly	276	CCreature::IgnoresTargetOutsideLeashRange	IgnoresTargetOutsideLeashRange__9CCreatureCFRC6CActor	only a circle; missing: a region as its home (lear), and the patrol height
+ported	276	CCreature::IgnoresTargetOutsideLeashRange	IgnoresTargetOutsideLeashRange__9CCreatureCFRC6CActor	creatures/creature_kinds.cpp (Ignores and IsOutside with lear home region)
 ported	384	CCreature::IgnoreThisTarget	IgnoreThisTarget__9CCreatureCFRC6CActor	src/creatures/creature.cpp
 replaced	260	CCreature::EnterModeAfterCollisionWithPlayer	EnterModeAfterCollisionWithPlayer__9CCreatureFR6CActor	goes with the mode: Creature::Enter and Advance
 ported	312	CCreature::PlayerBounceOffOfHeadEffect	CCreature::PlayerBounceOffOfHeadEffect	src/creatures/creature.cpp (Touch)
@@ -147,8 +147,8 @@ ported	216	CCreature::EnterAlertMode	EnterAlertMode__9CCreatureFv	src/creatures/
 ported	228	CCreature::EnterPatrolMode	EnterPatrolMode__9CCreatureFv	src/creatures/creature.cpp
 ported	344	CCreature::AdvancePatrolMode	AdvancePatrolMode__9CCreatureFf	src/creatures/creature.cpp
 ported	348	CCreature::EnterApproachMode	EnterApproachMode__9CCreatureFv	creatures/creature.cpp
-partly	668	CCreature::EnterEvadeMode	EnterEvadeMode__9CCreatureFv	it keeps its distance (creature.cpp, Evade), but the strength of the push differs a little from the original
-partly	760	CCreature::AdvanceEvadeMode	AdvanceEvadeMode__9CCreatureFf	it keeps its distance (creature.cpp, Evade), but the strength of the push differs a little from the original
+ported	668	CCreature::EnterEvadeMode	EnterEvadeMode__9CCreatureFv	creatures/creature_kinds.cpp (EnterEvade)
+ported	760	CCreature::AdvanceEvadeMode	AdvanceEvadeMode__9CCreatureFf	creatures/creature_kinds.cpp (AdvanceEvade)
 ported	252	CCreature::EnterFlankMode	EnterFlankMode__9CCreatureFv	creatures/creature.cpp; its sideways animations only turn it, which the original does not use; they end the circling (circlesFor)
 ported	260	CCreature::AdvanceFlankMode	AdvanceFlankMode__9CCreatureFf	creatures/creature.cpp; its sideways animations only turn it, which the original does not use; they end the circling (circlesFor)
 ported	332	CCreature::EnterAttackMode	EnterAttackMode__9CCreatureFv	creatures/creature.cpp
@@ -159,7 +159,7 @@ ported	236	CCreature::EnterStunHighMode	EnterStunHighMode__9CCreatureFv	src/crea
 ported	388	CCreature::AdvanceStunHighMode	AdvanceStunHighMode__9CCreatureFf	creatures/creature.cpp (AdvanceInAir)
 ported	548	CCreature::AdvanceStunFuryMode	AdvanceStunFuryMode__9CCreatureFf	src/creatures/creature.cpp
 ported	340	CCreature::EnterRetreatMode	EnterRetreatMode__9CCreatureFv	creatures/creature.cpp; the random part of the distance (crdv) is used by no file
-partly	428	CCreature::AdvanceRetreatMode	AdvanceRetreatMode__9CCreatureFf	creatures/creature.cpp; the region or circle of its home does not turn it around
+ported	428	CCreature::AdvanceRetreatMode	AdvanceRetreatMode__9CCreatureFf	creatures/creature_kinds.cpp (AdvanceRetreat: turns back inside home circle/region)
 ported	508	CCreature::AdvanceReturnMode	AdvanceReturnMode__9CCreatureFf	src/creatures/creature.cpp
 ported	424	CCreature::RenderMatrix	RenderMatrix__9CCreatureCFR7matrix4	creatures/creature.cpp (Step), game/level_links.cpp (MoveCreature)
 ported	276	CSimpleCreature::Update	Update__15CSimpleCreatureFf	src/game/blow_targets.cpp; it only feels blows, as the two in Timberdale do
@@ -230,13 +230,13 @@ replaced	52	CCreature::ExitTurnAwayFromObstacle	ExitTurnAwayFromObstacle__9CCrea
 ported	184	CCreature::HandleAllResourcesLoaded	HandleAllResourcesLoaded__9CCreatureFP9CGeometry	src/creatures/creature_settings.cpp, creature.cpp
 ported	320	CCreature::CliffCheckSphereCast	CliffCheckSphereCast__9CCreatureCFRC7vector3ffff	src/creatures/creature.cpp (IsAtCliff, Move)
 replaced	88	CCreature::HandleChangeInUpdateStatus	HandleChangeInUpdateStatus__9CCreatureFi	Creatures::Update asks each time who is active
-partly	164	CCreature::HasReachablePlayer	HasReachablePlayer__9CCreatureFv	the original asks only for the height; in the port those more than 50 away stand still
+ported	164	CCreature::HasReachablePlayer	HasReachablePlayer__9CCreatureFv	creatures/creatures.cpp (Update: height check <= 20 and AlwaysUpdates)
 ported	36	CCreature::HandleEndOfAnimationOverlayPlayList	HandleEndOfAnimationOverlayPlayList__9CCreatureFv	creature.cpp (Creature::Step, m_flight, and circlesFor)
 ported	48	CCreature::UpdateMode	CCreature::UpdateMode	src/creatures/creature.cpp (Enter, StartClip)
 ported	100	CCreature::PlayAnyModeAnimation	PlayAnyModeAnimation__9CCreatureFv	src/creatures/creature.cpp (Enter, StartClip)
 ported	36	CCreature::BounceAndDamagePlayerOnCollision	BounceAndDamagePlayerOnCollision__9CCreatureCFv	src/creatures/creature.cpp
 replaced	76	CCreature::HandleBeingRemovedFromLevel	HandleBeingRemovedFromLevel__9CCreatureFv	Creatures::Update asks each time who is active
-partly	144	CCreature::DoInfrequentUpdate	DoInfrequentUpdate__9CCreatureFv	it dies at once; missing: the message CreatureHitWater to its links
+ported	144	CCreature::DoInfrequentUpdate	DoInfrequentUpdate__9CCreatureFv	creatures/creature_kinds.cpp (UpdateOutside) and scene/creature_behavior.cpp (CreatureHitWater)
 replaced	56	CCreature::DoIdle	DoIdle__9CCreatureFv	goes with the mode: Creature::Enter and Advance
 replaced	56	CCreature::DoPatrol	DoPatrol__9CCreatureFv	goes with the mode: Creature::Enter and Advance
 replaced	56	CCreature::DoApproach	DoApproach__9CCreatureFv	goes with the mode: Creature::Enter and Advance
@@ -255,20 +255,20 @@ replaced	56	CCreature::DoReturn	DoReturn__9CCreatureFv	goes with the mode: Creat
 replaced	56	CCreature::DoDie	DoDie__9CCreatureFv	goes with the mode: Creature::Enter and Advance
 ported	152	CCreature::EnterEvadeOrNextBestMode	EnterEvadeOrNextBestMode__9CCreatureFv	src/creatures/creature.cpp
 ported	120	CCreature::CheckPatrolTarget	CheckPatrolTarget__9CCreatureFR6CActor	src/creatures/creature.cpp
-partly	120	CCreature::CheckRetreatTarget	CheckRetreatTarget__9CCreatureFR6CActor	creatures/creature.cpp; the region or circle of its home does not turn it around
-partly	236	CCreature::ParseProperty	ParseProperty__9CCreatureFR15CTextFileParser	creature_settings.cpp; not read: lear (3 uses), pahdi (2), cmup, cmdp (6 each) and cpsi (4); ctav and crdv are used by no file
+ported	120	CCreature::CheckRetreatTarget	CheckRetreatTarget__9CCreatureFR6CActor	creatures/creature_kinds.cpp (AdvanceRetreat)
+ported	236	CCreature::ParseProperty	ParseProperty__9CCreatureFR15CTextFileParser	creatures/creature_settings.cpp (including lear, pahdi, cpsi, cmup, cmdp, crdv, cf bits 16/128)
 replaced	76	CCreature::TargetPlayer	TargetPlayer__9CCreatureFP6CActor	Creature::m_aim, FollowPrey
 small	8	CCreature::CanCrossNavigationLink	CanCrossNavigationLink__9CCreatureCFRC8CNavLinki	
 unneeded	96	CCreature::CommandCreatureToPosition	CommandCreatureToPosition__9CCreatureFRC7vector3	jcmd is used once, for Rex (castle_interior): he forgets the place, is in the mode return for a frame, and goes on to Vexx by his own rules, as in the port
 ported	44	CCreature::TurningSpeed	TurningSpeed__9CCreatureCFv	src/creatures/creature.cpp
 ported	44	CCreature::PitchingSpeed	PitchingSpeed__9CCreatureCFv	src/creatures/creature_swimmers.cpp (PitchToAim)
 ported	44	CCreature::MovingSpeed	MovingSpeed__9CCreatureCFv	src/creatures/creature.cpp
-partly	56	CCreature::IsOutsideLeashRange	IsOutsideLeashRange__9CCreatureCFv	only a circle; missing: a region as its home (lear), and the patrol height
-partly	200	CCreature::IsOutsideLeashRange	IsOutsideLeashRange__9CCreatureCFRC7vector3	only a circle; missing: a region as its home (lear), and the patrol height
+ported	56	CCreature::IsOutsideLeashRange	IsOutsideLeashRange__9CCreatureCFv	creatures/creature_kinds.cpp (IsOutside)
+ported	200	CCreature::IsOutsideLeashRange	IsOutsideLeashRange__9CCreatureCFRC7vector3	creatures/creature_kinds.cpp (IsOutside: circle/sphere and lear home region)
 small	16	CCreature::HandleCreatureSpawn	HandleCreatureSpawn__9CCreatureFP9CCreature	
 ported	200	CCreature::HandleCollisionFromActor	HandleCollisionFromActor__9CCreatureFR6CActorRC10CCollision	src/creatures/creature.cpp (Touch)
 ported	184	CCreature::CopyStateFrom	CCreature::CopyStateFrom	src/scene/creature_looks.cpp (BringBackCreatures), src/game/generators.cpp
-partly	120	CCreature::HandleEntryIntoRegion	HandleEntryIntoRegion__9CCreatureFR7CRegion	it dies at once; missing: the message CreatureHitWater to its links
+ported	120	CCreature::HandleEntryIntoRegion	HandleEntryIntoRegion__9CCreatureFR7CRegion	creatures/creature_kinds.cpp (UpdateOutside) and scene/creature_behavior.cpp (CreatureHitWater)
 ported	132	CCreature::BounceAndDamage	BounceAndDamage__9CCreatureFR6CActor	src/creatures/creature.cpp (Touch)
 ported	120	CCreature::ApplyTouchDamageToPlayer	ApplyTouchDamageToPlayer__9CCreatureFR6CActori	src/creatures/creature.cpp (Touch)
 small	8	CCreature::HandleAttackFromPlayer	HandleAttackFromPlayer__9CCreatureFR13CPlayerObjectQ213CPlayerAttack16PlayerAttackTypeRf	
@@ -305,7 +305,7 @@ ported	208	CCreature::EnterTauntMode	EnterTauntMode__9CCreatureFv	src/creatures/
 ported	124	CCreature::AdvanceTauntMode	AdvanceTauntMode__9CCreatureFf	src/creatures/creature.cpp
 small	4	CCreature::ExitTauntMode	ExitTauntMode__9CCreatureFv	
 small	4	CCreature::ExitRetreatMode	ExitRetreatMode__9CCreatureFv	
-partly	160	CCreature::EnterReturnMode	CCreature::EnterReturnMode	missing: going to an ordered place (jcmd) and not home
+ported	160	CCreature::EnterReturnMode	CCreature::EnterReturnMode	creatures/creature.cpp (Enter/Return), creature_kinds.cpp (CommandTo), and game/level_machines.cpp (jcmd)
 small	32	CCreature::ExitReturnMode	ExitReturnMode__9CCreatureFv	
 ported	108	CCreature::EnterDieMode	EnterDieMode__9CCreatureFv	src/creatures/creature.cpp
 ported	80	CCreature::AdvanceDieMode	AdvanceDieMode__9CCreatureFf	src/creatures/creature.cpp
@@ -504,7 +504,7 @@ ported	140	CMiniGooBeast::HandleCollisionWithPlayer	HandleCollisionWithPlayer__1
 ported	184	CMiniGooBeast::HandleSpawnedActor	CMiniGooBeast::HandleSpawnedActor	creature_brutes.cpp and creatures.cpp (Goo Beast)
 ported	68	CMiniGooBeast::EnterDieMode	CMiniGooBeast::EnterDieMode	creature_brutes.cpp and creatures.cpp (Goo Beast)
 # HobbleTrod.cpp
-partly	1044	CHobbleTrod::Update	Update__11CHobbleTrodFf	the side branches of its lightning; its reach does not follow its size
+ported	1044	CHobbleTrod::Update	Update__11CHobbleTrodFf	creatures/creature_holders.cpp (scaled reach) and video/creature_things.cpp (lightning branches)
 ported	176	CHobbleTrod::CheckForBackToCliff	CheckForBackToCliff__11CHobbleTrodCFv	src/creatures/creature_holders.cpp
 ported	356	CHobbleTrod::AdvanceIdleMode	AdvanceIdleMode__11CHobbleTrodFf	src/creatures/creature_holders.cpp
 ported	780	CHobbleTrod::AdvanceEvadeMode	AdvanceEvadeMode__11CHobbleTrodFf	src/creatures/creature_holders.cpp
@@ -623,7 +623,7 @@ replaced	136	CNavData::PopNodeFromOpen	PopNodeFromOpen__8CNavDataFv	src/files/wa
 small	12	CNavData::PushNodeOnClosed	PushNodeOnClosed__8CNavDataFP8CNavNode	
 small	12	CNavData::RemoveNodeFromClosed	RemoveNodeFromClosed__8CNavDataFP8CNavNode	
 replaced	84	CNavData::AnyNodesInOpen	AnyNodesInOpen__8CNavDataFv	src/files/way_points.cpp (FindWay)
-partly	204	CNavData::GetClosestNode	GetClosestNode__8CNavDataCFRC7vector3	the port measures flat; the original also counts the height
+ported	204	CNavData::GetClosestNode	GetClosestNode__8CNavDataCFRC7vector3	files/way_points.cpp (Nearest: 3D distance)
 ported	208	CNavData::GetClosest2DNode	GetClosest2DNode__8CNavDataCFRC7vector3	src/files/way_points.cpp
 generated	44	_GLOBAL__I_NavData_cpp	_GLOBAL__I_NavData_cpp	
 # NavLink.cpp
@@ -1043,13 +1043,13 @@ generated	152	CVexxYabuCinemaAI::~CVexxYabuCinemaAI	__dt__17CVexxYabuCinemaAIFv
 ported	168	CVexxYabuCinemaAI::MakeAI	MakeAI__17CVexxYabuCinemaAIFP13CPlayerObjectP6CActor	scene/vexx_part.cpp: RunVexx
 generated	44	_GLOBAL__I_VexxAI_cpp	_GLOBAL__I_VexxAI_cpp	
 # Whisper.cpp
-partly	980	CGhost::AdvancePatrolMode	AdvancePatrolMode__6CGhostFf	the port keeps the direction level; the original also looks up and down with the camera
+ported	980	CGhost::AdvancePatrolMode	AdvancePatrolMode__6CGhostFf	creatures/creature_ghosts.cpp (AppearNear: 3D camera forward with level fallback, patrolHeight)
 ported	252	CGhost::EnterFadeAwayMode	CGhost::EnterFadeAwayMode	src/creatures/creature_ghosts.cpp
 ported	208	CWhisper::EnterAttackMode	EnterAttackMode__8CWhisperFv	src/creatures/creature_ghosts.cpp
 ported	1076	CSnicker::Update	Update__8CSnickerFf	creatures/creature_ghosts.cpp AdvanceGhost
 ported	164	CSnicker::BounceAndDamagePlayerOnCollision	BounceAndDamagePlayerOnCollision__8CSnickerCFv	src/creatures/creature_ghosts.cpp
 ported	720	CSnicker::AdvanceAttackMode	AdvanceAttackMode__8CSnickerFf	src/creatures/creature_ghosts.cpp
-partly	232	CSnicker::ExitFadeAwayMode	ExitFadeAwayMode__8CSnickerFv	missing: a Snicker leans to the side in its curves
+ported	232	CSnicker::ExitFadeAwayMode	ExitFadeAwayMode__8CSnickerFv	creatures/creature_ghosts.cpp (EnterGhost resets lean on FadeAway exit)
 generated	40	__sinit_Whisper_cpp	__sinit_Whisper_cpp	
 small	12	CGhost::ModeTable	ModeTable__6CGhostCFv	
 small	12	CGhost::ModeHierarchy	ModeHierarchy__6CGhostCFv	

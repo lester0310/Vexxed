@@ -36,10 +36,40 @@ void Vexx::LosePower() {
     Change(Action::Fall);
   const Power before = power;
   power = Power::None;
+  if (before == Power::Glide)
+    m_lostGlide = true;
   if (before == Power::None || IsDying() || IsSuffering() || IsSwimming())
     return;
   lean = bank = 0;
   Change(onGround ? Action::Idle : Action::Fall);
+}
+
+// SlopeSlideAdvance: keeps sliding for a brief grace window off a slippery slope, then falls or exits to run/idle.
+void Vexx::AdvanceSlideExit() {
+  constexpr float kMinGrace = 0.3f, kAirFallTime = 1.2f, kRunSpeed = 2.0f;
+  if (onGround && StandsOnSlide()) {
+    m_slideOffTime = m_slideOffLimit = m_slideAirTime = 0;
+    return;
+  }
+  if (m_slideOffTime == 0)
+    m_slideOffLimit = std::max(Length(velocity) * 0.7f / 50.0f, kMinGrace);
+  m_slideOffTime += kStep;
+  m_slideAirTime = onGround ? 0 : m_slideAirTime + kStep;
+  if (m_slideOffTime < m_slideOffLimit)
+    return;
+  if (!onGround) {
+    if (m_slideAirTime > kAirFallTime)
+      Change(Action::Fall);
+  } else {
+    Change(Length(velocity) > kRunSpeed ? Action::Move : Action::Idle);
+  }
+}
+
+// CBasicPhysics::CorrectSpeed: nothing moves faster than 100 m/s.
+void Vexx::ClampSpeed() {
+  constexpr float kMaxSpeed = 100;
+  if (const float speed = Length(velocity); speed > kMaxSpeed)
+    velocity = velocity * (kMaxSpeed / speed);
 }
 
 // ShouldBeginGliding and GlideSetup

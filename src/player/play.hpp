@@ -62,6 +62,7 @@ public:
   void Pose(std::string_view mode);
   void Protect(bool isProtected) { m_vexx.Protect(isProtected); }
   void ChangePower(std::string_view mode);
+  bool TakeLostGlide() { return m_vexx.TakeLostGlide(); }
   void LetTwitch(bool on) { m_vexx.LetTwitch(on); }
   void SetWorld(int world) { m_vexx.SetWorld(world); }
   bool Harm(const VexxSettings& settings, const Vector& source, float damage, HarmKind kind, const std::function<float()>& chance);

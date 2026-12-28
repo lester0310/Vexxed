@@ -27,8 +27,29 @@ namespace vexxed {
 
 class Portals {
 public:
+  struct Settings { // CPortal::ParseProperty
+    bool status = false, mirror = false, snapshot = false;
+    float xFov = 60, yFov = 60;
+    int xResolution = 256, yResolution = 256;
+    float automaticDistance = -1;
+    std::uint32_t automaticFlags = 0;
+  };
   struct Way {
     std::string level, entrance;
+    bool isSameLevel = false;
+    std::size_t targetObject = LinkedLevel::kNone;
+  };
+  struct Event {
+    enum class Kind { Opened, Closed };
+    Kind kind;
+    std::size_t portal; // object index in LinkedLevel
+    std::size_t target = LinkedLevel::kNone;
+  };
+  struct Crossing {
+    std::size_t actor;
+    std::size_t portal;
+    Matrix through;
+    float rotationY = 0;
   };
 
   explicit Portals(const LinkedLevel& level);
@@ -37,6 +58,24 @@ public:
 
   // Once a frame, with where Vexx is. Returns where he goes if he has gone through one that is on and can be seen.
   std::optional<Way> Update(const LevelLinks& links, const Vector& position);
+  // Automatic portal state transitions (hysteresis x1.1, height limits, Opened/Closed causes).
+  std::vector<Event> UpdateAutomatic(const LevelLinks& links, const Vector& position);
+  void SetAutomaticEnabled(bool enabled) { m_automaticEnabled = enabled; }
+  bool IsAutomaticEnabled() const { return m_automaticEnabled; }
+  std::optional<Settings> SettingsOf(std::size_t object) const;
+
+  // Monitoring arbitrary actors crossing a portal (AddActorToMonitor / RemoveActorToMonitor / UpdateNearbyActors / HandleFingeredActor).
+  void HandleFingeredActor(std::size_t portalObject, std::size_t targetObject, const LinkedLevel& level);
+  void AddActorToMonitor(std::size_t portalObject, std::size_t actor, float distance, const Vector& position);
+  void RemoveActorToMonitor(std::size_t portalObject, std::size_t actor);
+  std::vector<Crossing> UpdateNearbyActors(const LevelLinks& links, const std::function<Vector(std::size_t)>& positionOf);
+
+  // Cross-portal rendering (CPortal::ActorIsCloseToCrossing & CPortalManager crossActors).
+  bool IsCloseToCrossing(std::size_t portalObject, const Vector& position, const std::optional<Vector>& camera = std::nullopt) const;
+  void AddCrossPortalActor(std::size_t actor);
+  void RemoveCrossPortalActor(std::size_t actor);
+  void ClearCrossPortalActors() { m_crossActors.clear(); }
+  const std::vector<std::size_t>& CrossPortalActors() const { return m_crossActors; }
 
   // The rift that is open and near enough to see through it, or nothing. The nearest one if there are several
   struct Opening {
@@ -54,19 +93,36 @@ public:
   static std::optional<Level::Start> FindExit(const LinkedLevel& level, const std::string& name, const SolidWorld& solids);
 
 private:
+  struct Monitored {
+    std::size_t actor;
+    float distance = 0;
+    bool isInFront = false;
+  };
   struct Portal {
     std::size_t object;
     Way way;
+    Settings settings;
     Matrix toPortal; // from the level to it: x to the side, y up, z to the front
     Vector middle, half; // of its surface
+    float lowY = -1e6f, highY = 1e6f; // CPortal::Setup height limits
     std::vector<Vector> corners;
     std::size_t axis = 2; // its own one that leads to the front; 1: it lies flat, like a well
     float distance;      // PO_T: from here on it is open
     bool letsPass;       // PO_F
+    bool isOpen = false; // for x1.1 closing hysteresis and Opened/Closed events
+    std::optional<Matrix> through;
+    float rotationY = 0;
+    std::vector<Monitored> monitored;
   };
+  Portal* FindPortal(std::size_t object);
+  const Portal* FindPortal(std::size_t object) const;
+  bool IsNear(const Portal& portal, const LevelLinks::State& state, const Vector& position, float factor) const;
+  bool IsInFront(const Portal& portal, const Vector& point, float distance) const;
 
   std::vector<Portal> m_portals;
+  std::vector<std::size_t> m_crossActors;
   std::optional<Vector> m_before; // where he was in the last frame
+  bool m_automaticEnabled = true;
 };
 
 } // namespace vexxed

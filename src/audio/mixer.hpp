@@ -55,6 +55,11 @@ public:
   void SetPitch(Voice voice, float pitch);
   void Hold(Voice voice, bool isHeld); // it is silent, and goes on from the same place later
   void SetVolume(SoundInfo::Category category, float volume);
+  float CategoryVolume(std::size_t category) const;
+  void SetCategoryPitch(std::size_t category, float pitch);     // cents, added to voices in this category
+  float CategoryPitch(std::size_t category) const;
+  void SetCategoryBalance(std::size_t category, float balance); // -1 left, 1 right, added to voices in this category
+  float CategoryBalance(std::size_t category) const;
   void SetLevelVolume(std::size_t category, float volume); // the same, but from the links of a level, on top of that of the player
   void SetVolume(float volume); // of everything
   void Hush(bool isHushed) { m_isHushed.store(isHushed, std::memory_order_relaxed); } // the same, but for the links of a level
@@ -78,6 +83,7 @@ private:
   struct Slot {
     std::atomic<bool> isPlaying{false}; // true: the audio thread owns what is not atomic, except for the last group
     std::atomic<float> left{0}, right{0};
+    std::atomic<float> volume{1}, balance{0};
     std::atomic<float> speed{1};
     std::atomic<bool> isHeld{false};
     std::atomic<float> stopFade{-1}; // seconds; less than 0: it goes on
@@ -110,7 +116,7 @@ private:
   std::uint32_t m_rate;
   SoundQueue m_queue;
   std::array<Slot, kSlots> m_slots;
-  std::array<std::atomic<float>, kCategories> m_volumes, m_levelVolumes;
+  std::array<std::atomic<float>, kCategories> m_volumes, m_levelVolumes, m_categoryPitches, m_categoryBalances;
   std::atomic<float> m_volume{1};
   std::atomic<bool> m_isHushed{false}, m_isPaused{false}, m_isMono{false}, m_isUnderwater{false};
   std::uint64_t m_started = 0; // by the game thread

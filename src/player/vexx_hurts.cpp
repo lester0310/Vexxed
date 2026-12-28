@@ -256,6 +256,8 @@ bool Vexx::Harm(const VexxSettings& settings, const Vector& source, float damage
   if (kind == HarmKind::Crushed)
     damage = health;
   TakeDamage(settings, source, damage, std::nullopt);
+  if (IsDying() && IsSwimming() && kind == HarmKind::Frozen)
+    m_isFrozenDeath = true;
   if (IsDying() && !IsSwimming()) { // SetSuggestedDeathMode
     if (kind == HarmKind::Squashed || kind == HarmKind::Crushed)
       Change(Action::DieSquashed);
@@ -316,7 +318,7 @@ void Vexx::Pose(std::string_view mode) {
     return;
   }
   const Action pose = SameName(mode, "open_doors") ? Action::OpenDoors
-                      : SameName(mode, "gate_blast_start") ? Action::GateBlast
+                      : SameName(mode, "gate_blast_start") || SameName(mode, "put_heart_in_gate") ? Action::GateBlast
                       : SameName(mode, "powerup_finale") ? Action::Finale
                       : SameName(mode, "cinema_crouch") ? Action::SceneCrouch
                       : SameName(mode, "land_splat") ? Action::LandSplat
@@ -466,7 +468,7 @@ void Vexx::Suffer(const VexxSettings& settings) {
   case Action::SceneCrouch: { // a link ends the others; the longest takes 8 seconds
     constexpr float kLongest = 12;
     velocity = {0, onGround ? 0 : velocity[1] - gravity, 0};
-    if (m_actionTime >= (action == Action::OpenDoors ? time : kLongest))
+    if (m_actionTime >= (action == Action::OpenDoors || action == Action::GateBlast ? time : kLongest))
       Change(onGround ? Action::Idle : Action::Fall);
     break;
   }

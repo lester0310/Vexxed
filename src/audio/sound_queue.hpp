@@ -20,6 +20,8 @@ public:
   // `samples`: left and right in turn. What does not fit is lost.
   void Add(const std::vector<std::int16_t>& samples);
   void Stop(); // it gets silent within a moment
+  void SetPaused(bool paused) { m_paused.store(paused, std::memory_order_release); }
+  bool IsPaused() const { return m_paused.load(std::memory_order_relaxed); }
   // How many frames the audio thread has taken since the program began, also those that Stop has thrown away
   std::uint64_t Played() const { return m_read.load(std::memory_order_acquire); }
   bool IsEmpty() const { return Played() == m_written.load(std::memory_order_relaxed); }
@@ -37,6 +39,7 @@ private:
   std::atomic<std::uint64_t> m_read{0}, m_written{0};
   std::atomic<std::uint64_t> m_end{0}; // everything before this is thrown away
   std::atomic<float> m_volume{1};
+  std::atomic<bool> m_paused{false};
   // Only for the game thread
   // Of the next frame, between the second and the third of `m_last`, and how far it goes for each frame. A sample of the source
   // is m_rate long: with whole numbers, nothing adds up to a difference.

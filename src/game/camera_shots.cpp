@@ -23,6 +23,20 @@ double Read(const LinkedLevel::Object& object, const char* name, double other) {
 
 float WidthToHeight(float degrees) { return 2 * std::atan(std::tan(degrees / 2 * kRadians) * 0.75f) / kRadians; }
 
+// CFreeFollowCameraBehavior::HandleCollisionToActor / CBlendedCamera::DoNextPosition: slide along blocking walls.
+Vector SlideCamera(const SolidWorld& world, const Vector& from, const Vector& move, float radius) {
+  const auto hit = world.FindHit(from, move, radius);
+  if (!hit)
+    return from + move;
+  const Vector contact = from + move * hit->fraction + hit->surface * 0.002f;
+  const Vector remaining = move * (1 - hit->fraction);
+  const Vector slide = remaining - hit->surface * Dot(remaining, hit->surface);
+  if (Dot(slide, move) < 0 || Length(slide) < 1e-4f)
+    return from + move * hit->fraction;
+  const auto nextHit = world.FindHit(contact, slide, radius);
+  return contact + slide * (nextHit ? nextHit->fraction : 1.0f);
+}
+
 } // namespace
 
 const float CameraShots::kUsualWidth = 2 * std::atan(std::tan(30 * kRadians) / 0.75f) / kRadians;
@@ -200,25 +214,34 @@ void CameraShots::Circle(Attractor& one, float seconds, const LevelLinks& links,
   one.place = {middle[0] + std::sin(angle) * radius, one.staysLevel ? middle[1] : followed[1] + one.above, middle[2] + std::cos(angle) * radius};
 }
 
-// DoNextPosition: like something heavy on a spring
-void CameraShots::StepEye(const Vector& wanted) {
-  constexpr float kStiffness = 20;
+// DoNextPosition: like something heavy on a spring, sliding along walls when collision is active.
+void CameraShots::StepEye(const Vector& wanted, const SolidWorld* world, bool collides) {
+  constexpr float kStiffness = 20, kRadius = 0.15f;
   const float damping = std::sqrt(kStiffness) * 1.1f;
   m_speed = m_speed + ((wanted - m_eye) * kStiffness - m_speed * damping) * kStep;
-  m_eye = m_eye + m_speed * kStep;
+  const Vector move = m_speed * kStep;
+  if (collides && world)
+    m_eye = SlideCamera(*world, m_eye, move, kRadius);
+  else
+    m_eye = m_eye + move;
 }
 
-// AverageRecentLookAtMovements: the faster the point moves, the closer the camera stays to it.
+// DoNextLookAtPosition and AverageRecentLookAtMovements: optional soft blend, then average of last three steps.
 void CameraShots::StepTarget(const Vector& wanted) {
   constexpr float kFullSpeed = 3;
-  const Vector way = wanted - m_target;
-  const float part = std::clamp(Length(wanted - m_lastWanted) / kStep / kFullSpeed, 0.25f, 1.0f);
+  Vector point = wanted;
+  if (m_softLookAtTime > 0) {
+    point = m_target + (point - m_target) * 0.07f;
+    m_softLookAtTime = std::max(m_softLookAtTime - kStep, 0.0f);
+  }
+  const Vector way = point - m_target;
+  const float part = std::clamp(Length(point - m_lastWanted) / kStep / kFullSpeed, 0.25f, 1.0f);
   Vector step = (m_steps[0] + m_steps[1] + m_steps[2] + way) * (part / 4);
   if (Length(step) > Length(way))
     step = way;
   m_steps[m_step++ % m_steps.size()] = step;
-  m_target = {m_target[0] + step[0], wanted[1], m_target[2] + step[2]};
-  m_lastWanted = wanted;
+  m_target = {m_target[0] + step[0], point[1], m_target[2] + step[2]};
+  m_lastWanted = point;
 }
 
 void CameraShots::SetPlayerTurns(bool turns) {
@@ -266,8 +289,7 @@ std::optional<CameraShots::Shot> CameraShots::Update(float seconds, const LevelL
       one.place = around.followed + *one.offset;
       if (one.hitsWalls && one.isOn && around.world) {
         constexpr float kRadius = 0.15f;
-        if (const auto wall = around.world->FindHit(around.followed, *one.offset, kRadius))
-          one.place = around.followed + *one.offset * wall->fraction;
+        one.place = SlideCamera(*around.world, around.followed, *one.offset, kRadius);
       }
     } else if (one.slides && one.path) {
       if (one.isOn || one.strength.Get() > 0)
@@ -305,9 +327,10 @@ std::optional<CameraShots::Shot> CameraShots::Update(float seconds, const LevelL
     m_target = m_lastWanted = target;
     m_steps = {};
   }
+  const bool eyeCollides = std::any_of(m_attractors.begin(), m_attractors.end(), [](const Attractor& one) { return one.hitsWalls && one.isOn; });
   for (m_waiting = std::min(m_waiting + seconds, 0.25f); m_waiting >= kStep; m_waiting -= kStep) {
     if (!cutsEye)
-      StepEye(eye);
+      StepEye(eye, around.world, eyeCollides);
     if (!cutsTarget)
       StepTarget(target);
   }

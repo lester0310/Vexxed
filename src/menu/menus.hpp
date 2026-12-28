@@ -30,6 +30,8 @@ public:
   // What the program does for the menus. Any of them may be empty.
   struct Program {
     std::function<void(const std::string& name, float volume)> playMovie; // call EndMovie at its end; empty name: stop it
+    std::function<void(bool paused)> pauseMovie;
+    std::function<void(int mode)> setSoundMode;
   };
 
   // `files` and `sounds` must stay where they are. `sounds`: null if it is silent
@@ -69,6 +71,8 @@ public:
   void Update(float seconds, const LevelLinks::Buttons& buttons);
   void Draw(float seconds, bool everything);
   void EndMovie(); // it has come to its end. PlayMovie may call it too.
+  void AddPlayedTime(double seconds) { m_savedGames.AddPlayedTime(seconds); }
+  double PlayedTime() const { return m_savedGames.PlayedTime(); }
 
   // Of the whole game. The menus change them, and so do levels.
   LevelLinks::SavedValues saved;
@@ -84,6 +88,8 @@ private:
     explicit ForWorldOutput(Menus& menus) : m_menus(menus) {}
     bool ChangeLevels(const LevelLinks::LevelChange& change) override;
     void PlayMovie(std::size_t object, const std::string& name, float volume) override;
+    void PauseMovie(bool paused) override;
+    void SetSoundMode(int mode) override;
 
   private:
     Menus& m_menus;
@@ -109,6 +115,7 @@ private:
   void KeepSaved(MenuScreen& screen);
   void UpdatePopup(float seconds);
   void PlayMovie(const MenuScreen* from, const std::string& name, float volume);
+  void PauseMovie(bool paused);
 
   GameFiles& m_files;
   ParticleEffects::Files m_effectFiles;
@@ -128,6 +135,7 @@ private:
   std::unique_ptr<GraphicsScreen> m_graphics; // null: it is not open. It covers all menus, and they stand still.
   std::pair<std::unique_ptr<GraphicsScreen>, int> m_closedGraphics; // as in m_closed
   const MenuScreen* m_movieFrom = nullptr; // the menu that started the movie
+  std::string m_movieName;
   ForWorldOutput m_forWorld{*this};
   ForPlayOutput m_forPlay{*this};
   SharpWords m_words;
@@ -144,7 +152,7 @@ private:
   std::vector<Request> m_requests;
   std::vector<std::string> m_pending;
   std::optional<World> m_wanted;
-  bool m_stopsWorld = false, m_movieEnded = false;
+  bool m_stopsWorld = false, m_moviePlaying = false, m_movieEnded = false;
   bool m_isNew = true, m_isPopupNew = false; // everything must be drawn, see DrawModels
 };
 

@@ -62,6 +62,20 @@ float Middle(float below, float above, bool isAtSurface) {
   return ((below == FollowCamera::kUsual ? usualBelow : below) + (above == FollowCamera::kUsual ? kUsualAbove : above)) / 2;
 }
 
+// CFreeFollowCameraBehavior::HandleCollisionToActor: slides camera movement along blocking walls.
+Vector SlideMove(const SolidWorld& world, const Vector& from, const Vector& move, float radius) {
+  const auto hit = world.FindHit(from, move, radius);
+  if (!hit)
+    return from + move;
+  const Vector contact = from + move * hit->fraction + hit->surface * 0.002f;
+  const Vector remaining = move * (1 - hit->fraction);
+  const Vector slide = remaining - hit->surface * Dot(remaining, hit->surface);
+  if (Dot(slide, move) < 0 || Length(slide) < 1e-4f)
+    return from + move * hit->fraction;
+  const auto nextHit = world.FindHit(contact, slide, radius);
+  return contact + slide * (nextHit ? nextHit->fraction : 1.0f);
+}
+
 } // namespace
 
 void FollowCamera::Start(const Vector& target, float yaw) {
@@ -72,8 +86,8 @@ void FollowCamera::Start(const Vector& target, float yaw) {
   m_middle = Middle(m_wishes.below, m_wishes.above, false);
   const float distance = m_room = Wanted();
   eye = target + Vector{std::sin(yaw) * distance, m_middle, std::cos(yaw) * distance};
-  lookAt = m_look = target;
-  m_place = eye;
+  lookAt = m_look = m_lastLookWanted = target;
+  m_place = m_springEye = m_lastSpringTarget = eye;
 }
 
 void FollowCamera::SetDistances(const Distances& distances) {
@@ -81,18 +95,46 @@ void FollowCamera::SetDistances(const Distances& distances) {
     m_wishes.distances[i] = distances[i] == kUsual ? kDistances[i] : distances[i];
 }
 
-void FollowCamera::Keep(std::size_t object, const Vector& position, bool isPulled) {
+void FollowCamera::Keep(std::size_t object, const Vector& position, bool isPulled, bool isPersistent) {
   auto& kept = m_wishes.kept;
   const auto found = std::find_if(kept.begin(), kept.end(), [&](const Kept& one) { return one.object == object; });
   if (found == kept.end())
-    kept.push_back({object, position, isPulled});
+    kept.push_back({object, position, isPulled, isPersistent});
   else if (found->isEnding)
-    *found = {object, position, found->isPulled};
+    *found = {object, position, found->isPulled, isPersistent || found->isPersistent};
 }
 
 void FollowCamera::Release(std::size_t object) {
   for (Kept& one : m_wishes.kept)
     one.isEnding = one.isEnding || one.object == object;
+}
+
+void FollowCamera::ReleaseAll() {
+  std::erase_if(m_wishes.kept, [](const Kept& one) { return !one.isPersistent; });
+}
+
+std::array<float, 2> FollowCamera::NormalizedScreenCoordinates(const Vector& point, float aspect, float partX, float partY) const {
+  const Vector local = Transform(LookFrom(eye, lookAt), point);
+  const float yFov = kFieldOfView * kRadians;
+  const float xFov = 2 * std::atan(std::tan(yFov * 0.5f) * std::max(aspect, 0.1f));
+  const float angleX = std::max(xFov * 0.5f * partX, 1e-4f);
+  const float angleY = std::max(yFov * 0.5f * partY, 1e-4f);
+  const Vector forward{0, 0, -1};
+  float nx = 0;
+  if (local[0] != 0 || local[2] != 0) {
+    const Vector horizontal = Direction({local[0], 0, local[2]}, forward);
+    const float angle = std::acos(std::clamp(Dot(forward, horizontal), -1.0f, 1.0f));
+    nx = std::fabs(angle) > angleX ? 1.0f : angle / angleX;
+  }
+  float ny = 0;
+  if (local[1] != 0 || local[2] != 0) {
+    const Vector vertical = Direction({0, local[1], local[2]}, forward);
+    const float angle = std::acos(std::clamp(Dot(forward, vertical), -1.0f, 1.0f));
+    ny = angle > angleY ? 1.0f : angle / angleY;
+    if (vertical[1] < 0)
+      ny = -ny;
+  }
+  return {nx, ny};
 }
 
 // AdvanceRadii, AdvanceVerticalDifferenceRangeExtents, UpdateUserRadius, UpdateActorsToKeepInViewWeights and CalculateActorsToKeepInViewPull
@@ -131,15 +173,23 @@ void FollowCamera::FollowWishes(const Vector& target, bool isAtSurface) {
 void FollowCamera::Carry(const Vector& movement) {
   if (m_wishes.stands)
     return;
-  for (Vector* const position : {&eye, &lookAt, &m_look, &m_place})
+  for (Vector* const position : {&eye, &lookAt, &m_look, &m_place, &m_springEye, &m_lastSpringTarget, &m_lastLookWanted})
     *position = *position + movement;
 }
 
 void FollowCamera::GoThrough(const Matrix& through, const Vector& middle, const Vector& front) {
-  for (Vector* const position : {&eye, &lookAt, &m_look, &m_place})
+  const bool wasApproaching = m_portalApproach.has_value();
+  m_portalApproach.reset();
+  for (Vector* const position : {&eye, &lookAt, &m_look, &m_place, &m_springEye, &m_lastSpringTarget, &m_lastLookWanted})
     *position = Transform(through, *position);
   m_ahead = Transform(through, m_ahead) - Transform(through, {});
+  m_eyeVelocity = {};
+  m_lookSteps = {};
   m_pull = {};
+  if (wasApproaching) {
+    FocusActorJustCameBackThroughPortal();
+    return;
+  }
   m_rift = Rift{middle, front};
   // SetupAdjustingForPortalSettlingState in ThirdPersonCamera.cpp. The original draws the side; here it is that where the camera is.
   constexpr float kBeside = 0.7f, kInFront = 0.8f;
@@ -147,14 +197,116 @@ void FollowCamera::GoThrough(const Matrix& through, const Vector& middle, const 
   m_settling = Settling{m_place, middle + front * kInFront + side * (Dot(m_place - middle, side) < 0 ? -kBeside : kBeside)};
 }
 
+void FollowCamera::ActorCrossedPortal(bool isFocusActor, const Vector& portalMiddle, const Vector& portalFront,
+                                      const Matrix& through, const Vector& exitMiddle, const Vector& exitFront) {
+  if (!isFocusActor)
+    return;
+  if (!m_portalApproach) {
+    const Vector front = Direction(portalFront, {0, 0, 1});
+    if (Dot(eye - portalMiddle, front) <= 0.1f)
+      eye = m_place = m_springEye = m_lastSpringTarget = portalMiddle + front * 4.0f;
+    m_portalApproach = PortalApproach{portalMiddle, front, through, exitMiddle, Direction(exitFront, {0, 0, 1}), 0, 0};
+    m_settling.reset();
+    m_rift.reset();
+    m_eyeVelocity = {};
+  } else {
+    m_portalApproach.reset();
+    FocusActorJustCameBackThroughPortal();
+  }
+}
+
+void FollowCamera::FocusActorJustCameBackThroughPortal() {
+  m_portalApproach.reset();
+  GoOnFrom(eye);
+}
+
 // ResetFollowCoordinates
 void FollowCamera::GoOnFrom(const Vector& place) {
   if (m_wishes.stands)
     return;
-  eye = m_place = place;
+  eye = m_place = m_springEye = m_lastSpringTarget = place;
+  m_eyeVelocity = {};
+  m_lookSteps = {};
+  m_lastLookWanted = lookAt;
   m_room = Length(place - lookAt);
   m_rift.reset();
   m_settling.reset();
+}
+
+void FollowCamera::StepPortalApproach(const Vector& target) {
+  constexpr float kSlowest = 3.0f;
+  auto& approach = *m_portalApproach;
+  approach.stateTime += kStep;
+  const auto moveBy = [&](Vector& pos, const Vector& offset, float time) {
+    const float distance = Length(offset);
+    if (distance <= kStep * kSlowest)
+      return true;
+    pos = pos + offset * (std::max(kSlowest, distance / time) * kStep / distance);
+    return false;
+  };
+  Vector pos = eye;
+  if (approach.state == 0) {
+    const float time = 0.7f - approach.stateTime;
+    Vector goal = approach.portalMiddle + approach.portalFront * 5.0f;
+    goal[1] = target[1] + 1.0f;
+    if (time <= 0.001f || moveBy(pos, goal - eye, time)) {
+      pos = goal;
+      approach.state = 1;
+      approach.stateTime = 0;
+    }
+    eye = m_place = m_springEye = m_lastSpringTarget = pos;
+    m_room = Length(eye - target);
+  } else {
+    const float time = 0.6f - approach.stateTime;
+    Vector goal = approach.portalMiddle + approach.portalFront * 0.4f;
+    goal[1] = target[1] + 1.0f;
+    if (time <= 0.001f || moveBy(pos, goal - eye, time)) {
+      eye = m_place = m_springEye = m_lastSpringTarget = goal;
+      const Matrix through = approach.through;
+      const Vector exitMiddle = approach.exitMiddle, exitFront = approach.exitFront;
+      m_portalApproach.reset(); // camera itself is now crossing, not reversing
+      GoThrough(through, exitMiddle, exitFront);
+    } else {
+      eye = m_place = m_springEye = m_lastSpringTarget = pos;
+      m_room = Length(eye - target);
+    }
+  }
+}
+
+Vector FollowCamera::StepSpringEye(const SolidWorld& world, const Vector& wanted, bool matchSpeed) {
+  constexpr float kStiffness = 160.0f, kDamping = 26.0f, kRadius = 0.25f;
+  const Vector offset = wanted - m_springEye;
+  Vector acceleration;
+  if (matchSpeed) {
+    const Vector targetVelocity = (wanted - m_lastSpringTarget) * (1.0f / kStep);
+    acceleration = offset * kStiffness + (targetVelocity - m_eyeVelocity) * 25.0f;
+  } else {
+    acceleration = offset * kStiffness - m_eyeVelocity * kDamping;
+  }
+  m_eyeVelocity = m_eyeVelocity + acceleration * kStep;
+  const Vector move = m_eyeVelocity * kStep;
+  const Vector next = m_rift ? m_springEye + move : SlideMove(world, m_springEye, move, kRadius);
+  m_springEye = next;
+  m_lastSpringTarget = wanted;
+  return next;
+}
+
+Vector FollowCamera::StepLookAt(const Vector& wanted) {
+  constexpr float kFullSpeed = 3.0f;
+  Vector point = wanted;
+  if (m_softLookAtTime > 0) {
+    point = lookAt + (point - lookAt) * 0.07f;
+    m_softLookAtTime = std::max(m_softLookAtTime - kStep, 0.0f);
+  }
+  const Vector offset = point - lookAt;
+  const float speed = Length(point - m_lastLookWanted) / kStep;
+  const float part = std::clamp(speed / kFullSpeed, 0.25f, 1.0f);
+  Vector step = (m_lookSteps[0] + m_lookSteps[1] + m_lookSteps[2] + offset) * (part / 4.0f);
+  if (Length(step) > Length(offset))
+    step = offset;
+  m_lookSteps[m_lookStep++ % m_lookSteps.size()] = step;
+  m_lastLookWanted = point;
+  return {lookAt[0] + step[0], point[1], lookAt[2] + step[2]};
 }
 
 float FollowCamera::Yaw() const { return std::atan2(eye[0] - lookAt[0], eye[2] - lookAt[2]); }
@@ -176,9 +328,8 @@ void FollowCamera::Step(const SolidWorld& world, const Vector& target, const Vec
   else
     m_ahead = m_ahead + (way * (kAhead * std::min(speed / kRunSpeed, 1.0f) * (1 - towards) * level) - m_ahead) * 0.025f;
   m_lookOffset = Blend(m_lookOffset, m_higher.value_or(LookOffset(velocity[1])), m_higher ? 0.25f : 0.035f);
-  const Vector view = Transform(LookFrom(eye, lookAt), target);
-  // 1 is the top of the picture, -1 the bottom
-  const float onScreen = view[2] < -0.1f ? view[1] / (-view[2] * std::tan(kFieldOfView / 2 * kRadians)) : 1;
+  // 1 is the top of the picture, -1 the bottom (CBlendedCamera::NormalizedScreenCoordinates)
+  const float onScreen = NormalizedScreenCoordinates(target)[1];
   float lookBlend = wallYaw ? 0.15f : underWater ? 0.1f : m_lookTime > 0 ? m_lookBlend : 0.01f;
   if (onScreen >= 1 || onScreen <= -0.9f) {
     lookBlend = std::max(std::min(onScreen * onScreen * onScreen * onScreen * 0.5f, 1.0f), lookBlend);
@@ -202,14 +353,19 @@ void FollowCamera::Step(const SolidWorld& world, const Vector& target, const Vec
   const Vector looked = lookAt - eye, before = {looked[0], 0, looked[2]};
   const Vector wantedLook = m_look + m_pull;
   if (Dot(before, wantedLook - eye) >= 0 || Dot(before, target - eye) <= 0)
-    lookAt = wantedLook;
+    lookAt = StepLookAt(wantedLook);
   if (m_wishes.stands)
     return;
+  if (m_portalApproach) {
+    StepPortalApproach(target);
+    return;
+  }
   if (m_settling) { // AdvancePortalSettlingState
     constexpr float kSettles = 0.9f;
     m_settling->time += kStep;
     const float part = (1 - std::cos(std::min(m_settling->time / kSettles, 1.0f) * kPi)) / 2;
-    eye = m_place = m_settling->from + (m_settling->to - m_settling->from) * part;
+    eye = m_place = m_springEye = m_lastSpringTarget = m_settling->from + (m_settling->to - m_settling->from) * part;
+    m_eyeVelocity = {};
     m_room = Length(eye - target);
     if (part >= 1) {
       m_settling.reset();
@@ -223,8 +379,10 @@ void FollowCamera::Step(const SolidWorld& world, const Vector& target, const Vec
   const float up = controls.turnUp * kHeightSpeed * kStep + controls.degreesUp * kHeightForDegree;
   m_height = std::clamp(m_height - up, kLowest, kHighest); // to look up, it goes down
 
+  const bool matchSpeed = controls.turnRight != 0 || controls.degreesRight != 0 || controls.turnUp != 0 || controls.degreesUp != 0 || m_wantedYaw.has_value() || underWater.has_value();
   if (underWater) {
     m_place = PlaceBehind(target, *underWater, m_wishes.behind.value_or(Place{}), controls);
+    StepSpringEye(world, m_place, matchSpeed);
     return StayInFrontOfWalls(world, target, controls, ends, wallYaw);
   }
   m_underWaterTurn = m_underWaterHeight = 0;
@@ -275,9 +433,11 @@ void FollowCamera::Step(const SolidWorld& world, const Vector& target, const Vec
   else
     m_turnSpeed = Blend(m_turnSpeed, controls.turnRight * kTurnSpeed, 0.75f);
   const float turn = -(m_turnSpeed * kStep + controls.degreesRight * kRadians); // to the right is towards smaller angles
-  m_place = target + Turn(next - target, turn);
+  const Vector desiredPlace = target + Turn(next - target, turn);
+  m_place = m_rift ? desiredPlace : SlideMove(world, m_place, desiredPlace - m_place, 0.25f);
   if (wallYaw)
     GoBehindClimber(world, target, *wallYaw, controls);
+  StepSpringEye(world, m_place, matchSpeed);
   StayInFrontOfWalls(world, target, controls, ends, wallYaw);
 }
 
@@ -299,20 +459,27 @@ float FollowCamera::TurnToWanted(const SolidWorld& world, const Vector& target) 
   return Blend(m_turnSpeed, -speed, isClose ? 1 : 0.15f);
 }
 
-// CalculateTerrainAvoidanceHintVector and CTerrainAvoidanceCone: five rays from around him to a ring around the place of the camera. Those
-// that hit something count less, so the average is on the side that is free.
+// CalculateTerrainAvoidanceHintVector, GetTAConeApex and CTerrainAvoidanceCone: five rays from behind him
+// (opposite horizontal velocity, clamped to walls) to a ring around the place of the camera.
 Vector FollowCamera::AwayFromWalls(const SolidWorld& world, const Vector& target, const Vector& velocity, const Vector& place) const {
   constexpr int kRays = 5;
   constexpr float kPart = 0.25f, kNarrow = 0.35f, kRunSpeed = 6;
   const float radius = 0.85f + std::min(Length(velocity) / kRunSpeed, 1.0f) * 0.65f;
-  const Vector axis = Direction(place - target, {0, 0, 1});
+  // GetTAConeApex: starts behind the focus actor opposite his forward speed, stopped by walls.
+  Vector apex = target;
+  const Vector move{-velocity[0], 0, -velocity[2]};
+  if (Dot(move, move) > 0.001f) {
+    const auto backHit = world.FindHit(target, move, 0);
+    apex = backHit ? target + move * backHit->fraction : target + move;
+  }
+  const Vector axis = Direction(place - apex, {0, 0, 1});
   const Vector side = Direction(Vector{axis[2], 0, -axis[0]}, {1, 0, 0}), up = Cross(axis, side);
   Vector sum{};
   int hits = 0;
   for (int i = 0; i < kRays; ++i) {
     const float angle = 2 * kPi * static_cast<float>(i) / kRays;
     const Vector spoke = (side * std::cos(angle) + up * std::sin(angle)) * radius;
-    const Vector from = target + Direction(place + spoke - target, axis) * (radius * kNarrow);
+    const Vector from = apex + Direction(place + spoke - apex, axis) * (radius * kNarrow);
     const auto hit = world.FindHit(from, place + spoke - from, 0);
     hits += hit ? 1 : 0;
     sum = sum + spoke * (hit ? hit->fraction : 1);
@@ -382,10 +549,10 @@ void FollowCamera::StayInFrontOfWalls(const SolidWorld& world, const Vector& tar
     const auto behind = world.FindHit(target, away, 0.1f);
     head = head + away * (behind ? behind->fraction : 1);
   }
-  const Vector movement = m_place - head;
+  const Vector movement = m_springEye - head;
   const float whole = Length(movement);
   auto hit = world.FindHit(head, movement, kRadius);
-  const auto isSeen = [&](const Vector& end) { return !world.FindHit(end + kHead, m_place - end - kHead, kRadius); };
+  const auto isSeen = [&](const Vector& end) { return !world.FindHit(end + kHead, m_springEye - end - kHead, kRadius); };
   if (hit && ends && (isSeen((*ends)[0]) || isSeen((*ends)[1])))
     hit.reset();
   const float room = hit ? whole * hit->fraction : whole;

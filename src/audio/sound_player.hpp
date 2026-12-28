@@ -93,6 +93,11 @@ public:
   void Hold(Playing playing, bool isHeld); // PausePlayback and ResumePlayback
   // The language of what is said from now on: see LevelLinks::Language. At first it is English.
   void SetLevelVolume(std::size_t category, float volume) { m_mixer.SetLevelVolume(category, volume); }
+  float CategoryVolume(std::size_t category) const { return m_mixer.CategoryVolume(category); }
+  void SetCategoryPitch(std::size_t category, float pitch) { m_mixer.SetCategoryPitch(category, pitch); }
+  float CategoryPitch(std::size_t category) const { return m_mixer.CategoryPitch(category); }
+  void SetCategoryBalance(std::size_t category, float balance) { m_mixer.SetCategoryBalance(category, balance); }
+  float CategoryBalance(std::size_t category) const { return m_mixer.CategoryBalance(category); }
   void Hush(bool isHushed) { m_mixer.Hush(isHushed); } // all sounds stand still
   void SetLanguage(int language);
   void SetCondition(SoundCondition condition, int value) { m_conditions[static_cast<int>(condition)] = value; }

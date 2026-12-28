@@ -1,5 +1,6 @@
 // Tests of what the objects of a level do when something happens, with links made here.
 #include "game/level_links.hpp"
+#include "game/level_stack.hpp"
 #include "link_builder.hpp"
 
 #include <cmath>
@@ -29,15 +30,31 @@ static vexxed::TextPart Sound(int id = 0) { return Event("Play sound", {Value("t
 struct Log : LevelLinks::Output {
   std::map<std::size_t, int> sounds, shows, moves, removals;
   std::vector<std::string> modes;
+  std::vector<std::string> modeAnimations;
+  std::vector<std::pair<std::size_t, float>> hurtCreatures;
+  std::vector<std::pair<std::size_t, Vector>> pushedCreatures;
+  std::function<std::optional<Bump>(std::size_t, const Vector&, const Vector&, float)> onBump;
   std::vector<EffectStart> effects;
   std::vector<std::string> doors;
+  std::vector<std::pair<std::string, std::size_t>> said;
+  std::vector<std::string> vexxModes;
   int flashes = 0;
   Stuns stuns;
   Stuns CountStuns(std::size_t) override { return stuns; }
   void ShowChange(std::size_t object) override { ++shows[object]; }
   void Move(std::size_t object) override { ++moves[object]; }
   void Remove(std::size_t object) override { ++removals[object]; }
-  void SetMode(std::size_t, const LinkedLevel::Mode& mode) override { modes.push_back(mode.name); }
+  void SetMode(std::size_t, const LinkedLevel::Mode& mode) override {
+    modes.push_back(mode.name);
+    modeAnimations.push_back(mode.animation);
+  }
+  void HurtCreature(std::size_t object, float amount) override { hurtCreatures.emplace_back(object, amount); }
+  void PushCreature(std::size_t object, const Vector& speed) override { pushedCreatures.emplace_back(object, speed); }
+  std::optional<Bump> FindBump(std::size_t object, const Vector& from, const Vector& way, float radius) override {
+    return onBump ? onBump(object, from, way, radius) : std::nullopt;
+  }
+  void Say(std::size_t, const std::string& message, std::size_t subject) override { said.emplace_back(message, subject); }
+  void ChangeVexx(const std::string& mode) override { vexxModes.push_back(mode); }
   void StartEffect(const EffectStart& start) override { effects.push_back(start); }
   void EndFollowing(std::size_t object) override { ended.push_back(object); }
   std::vector<std::size_t> ended;
@@ -862,7 +879,219 @@ static void TestJoints() {
   CHECK(std::fabs(scene.Get(3).degrees[1] - 30) < 0.6f); // after a second
 }
 
+// Covers FindSource (FingerOfObject), FindTarget (DrivingObject/DrivenByObject), ChangeMode (UseP/empty New/SpTa), Hey (K), and Vel. (P=0/2).
+static void TestExtraLinkEvents() {
+  Scene scene;
+  scene.AddVexx(); // 1
+  LinkedLevel::Type parentType;
+  parentType.modes = {{"Open", "", 1, true, 0}, {"Close", "", 1, true, 0}};
+  LinkedLevel::Type childType;
+  childType.modes = {{"Open", "", 1, true, 0}, {"Idle", "", 1, true, 0}};
+  childType.gravity = 1;
+  // 2: parent, fingers 4
+  scene.Add({LinkOf(Cause("Setup"), {Event("Finger", {Value("targetid", 4), Value("k", 0)}),
+                                     Event("Change mode", {Words("new", "Open")})})},
+            "Actor", parentType);
+  // 3: child attached to 2, tests UseP, empty New replay, DrivingObject (11) and DrivenByObject (12) targets, Hey K=1, and Vel. P=0
+  scene.Add({LinkOf(Cause("Setup"), {Event("MachConn", {Value("a", 0), Value("ee", 0), Value("targetid", 3), Value("es", 0)}),
+                                     Event("Change mode", {Value("spta", 2), Words("new", "jump")})}),
+             LinkOf(Heard("sync"), {Event("Change mode", {Value("usep", 1), Words("defm", "Idle")}),
+                                    Event("Change mode", {Words("new", "")}),
+                                    Event("Play sound", {Value("es", 11), Value("targetid", 3)}),
+                                    Event("Play sound", {Value("es", 12), Value("targetid", 2)}),
+                                    Event("Hey", {Value("targetid", 3), Value("ee", 6), Value("k", 1), Words("m", "ping")})}),
+             LinkOf(Heard("launch"), {Event("Vel.", {Value("ac", 0), Value("p", 0), Value("ok", 0), Value("x", 10), Value("y", 0), Value("z", 0), Value("s", 5)})})},
+            "Actor", childType);
+  // 4: fingered by 2, and fingers 1 (Vexx) so Hey(target=2, ee=6, k=1) resolves source=2->finger=4 and subject=4->finger=1.
+  scene.Add({LinkOf(Cause("Setup"), {Event("Finger", {Value("targetid", 1), Value("k", 0)})})});
+  // Attach 3 to 2 (source=2, target=3) via object 2's link
+  scene.level.objects[2].links = ReadLinks(Group("actor", {
+      LinkOf(Cause("Setup"), {Event("Finger", {Value("targetid", 4), Value("k", 0)}),
+                              Event("MachConn", {Value("a", 0), Value("targetid", 3)}),
+                              Event("Change mode", {Words("new", "Open")})}),
+  }));
+  scene.level.objects[3].links = ReadLinks(Group("actor", {
+      LinkOf(Cause("Setup"), {Event("Change mode", {Value("spta", 2), Words("new", "jump")})}),
+      LinkOf(Heard("sync"), {Event("Change mode", {Value("usep", 1), Words("defm", "Idle")}),
+                             Event("Change mode", {Words("new", "")}),
+                             Event("Play sound", {Value("es", 11), Value("targetid", 3)}),
+                             Event("Play sound", {Value("es", 12), Value("targetid", 2)}),
+                             Event("Hey", {Value("targetid", 2), Value("ee", 6), Value("k", 1), Words("m", "ping")})}),
+      LinkOf(Heard("launch"), {Event("Vel.", {Value("ac", 0), Value("p", 0), Value("ok", 0), Value("x", 10), Value("y", 0), Value("z", 0), Value("s", 5)})}),
+  }));
+  scene.Step();
+  CHECK((scene.log.vexxModes == std::vector<std::string>{"jump"}));
+  LinkTrigger sync;
+  sync.kind = CauseKind::Name;
+  sync.name = "sync";
+  scene.links->TellAll(sync, scene.log);
+  // Child synced to parent's "Open" mode, replayed "Open", sent DrivingObject sound to 2, DrivenByObject sound to 3, and Hey(K=1) with subject=1 (target 2's finger 4's finger 1).
+  CHECK(scene.Get(3).mode == "Open" && scene.log.modes.size() == 3);
+  CHECK(scene.log.sounds[2] == 1 && scene.log.sounds[3] == 1);
+  CHECK(scene.log.said.size() == 1 && scene.log.said[0].first == "ping" && scene.log.said[0].second == 1);
+  // Straight-line Vel. (P=0) sets speed along X = 5.
+  LinkTrigger launch;
+  launch.kind = CauseKind::Name;
+  launch.name = "launch";
+  scene.links->TellAll(launch, scene.log);
+  CHECK(Near(scene.Get(3).speed[0], 5) && Near(scene.Get(3).speed[1], 0));
+}
+
+static void TestLevelStack() {
+  LevelStack stack;
+  stack.PushSoon({"data\\levels\\hub.atr", "start", false, false, false});
+  stack.PushSoon({"data\\levels\\world1.atr", "portal", false, true, false});
+  const auto activated = stack.ApplyPending();
+  CHECK(activated.size() == 1 && stack.Active().size() == 1 && stack.Standby().size() == 1);
+  CHECK(stack.FindByFile("DATA/LEVELS/HUB.ATR") == stack.Top());
+  CHECK(stack.FindByFile("data\\levels\\world1.atr") != nullptr && stack.FindByFile("data\\levels\\world1.atr")->isStandby);
+
+  stack.AddStandbyChild("data\\levels\\hub.atr", "data\\levels\\world1.atr");
+  CHECK(stack.PrepareForPlayerEntry("data\\levels\\hub.atr") && stack.Top()->isPreparedForPlayer);
+  CHECK(stack.PrepareForLevelLoad("data\\levels\\hub.atr", "data\\levels\\world2.atr"));
+
+  // Push overlay that allows lower levels to update, with distinct time scales.
+  LevelStack::Entry hud;
+  hud.file = "data\\levels\\hud.atr";
+  hud.timeScale = 0.5f;
+  hud.allowsOthersToUpdate = true;
+  stack.Push(hud);
+  stack.SetTimeScale("data\\levels\\hub.atr", 2.0f);
+  const auto steps = stack.LevelsToUpdate(1.0f);
+  CHECK(steps.size() == 2 && steps[0].index == 1 && Near(steps[0].scaledSeconds, 0.5f));
+  CHECK(steps[1].index == 0 && Near(steps[1].scaledSeconds, 2.0f));
+
+  // Move to standby and restore via PushSoon.
+  CHECK(stack.MoveToStandby("data\\levels\\hub.atr") && stack.Active().size() == 1 && stack.Standby().size() == 2);
+  stack.PushSoon({"data\\levels\\hub.atr", "rift", false, false, false});
+  stack.ApplyPending();
+  CHECK(stack.Active().size() == 2 && stack.Top()->entrance == "rift" && !stack.Top()->isStandby);
+
+  // Reset, Reload, RestartLevel, RemoveEmpty, RemoveDead.
+  const auto genBefore = stack.Top()->generation;
+  CHECK(stack.Reset("data\\levels\\hub.atr") && stack.Top()->generation == genBefore + 1);
+  CHECK(stack.Reload("data\\levels\\hub.atr") && stack.Top()->generation == genBefore + 2 && !stack.Top()->isPendingReload);
+  CHECK(stack.RestartLevel("data\\levels\\hub.atr", "respawn") && stack.Top()->entrance == "respawn");
+  LevelStack::Entry empty;
+  stack.Push(empty);
+  stack.RemoveEmpty();
+  CHECK(stack.Active().size() == 2);
+  stack.Top()->isDead = true;
+  stack.RemoveDead();
+  CHECK(stack.Active().size() == 1);
+  CHECK(stack.PrepareStandby("data\\levels\\hud.atr"));
+  CHECK(stack.MovePendingToStandby() == 1 && stack.Standby().size() == 2 && stack.Active().empty());
+}
+
+static void TestActorHelpersAndRegions() {
+  Scene scene;
+  scene.AddVexx(); // 1
+  // 2: Box region (water, density = 1) centered at (0, 0, 0) scale (4, 4, 4)
+  auto& water = scene.Add({}, "BoxRegion");
+  water.scale = {4, 4, 4};
+  water.place = PlaceObject(water.position, water.degrees, water.scale);
+  water.region.density = 1.0f;
+  // 3: Destructible actor with maxHealth=5, minDamage=2, au_d=15
+  LinkedLevel::Type crateType;
+  crateType.health = 5;
+  crateType.maxHealth = 5;
+  crateType.minDamage = 2;
+  crateType.updateDistance = 15;
+  crateType.density = 0.5f;
+  crateType.fallRadius = 0.5f;
+  crateType.mass = 1.0f;
+  auto& crate = scene.Add({LinkOf(Cause("Damaged"), {Sound(3)}), LinkOf(Cause("Died"), {Sound(3)})}, "Actor", crateType);
+  crate.position = {0, 0, 0};
+  crate.place = PlaceObject(crate.position, crate.degrees, crate.scale);
+  // 4: Creature actor at (1, 0, 0)
+  LinkedLevel::Type foeType;
+  foeType.creature = TextPart{};
+  foeType.hitRadius = 0.5f;
+  foeType.kinds = 32;
+  auto& foe = scene.Add({}, "Foe", foeType);
+  foe.position = {1, 0, 0};
+  foe.place = PlaceObject(foe.position, foe.degrees, foe.scale);
+  // 5: Carrier platform at (10, 0, 0) and 6: Passenger at (11, 0, 0)
+  auto& carrier = scene.Add({});
+  carrier.position = {10, 0, 0};
+  carrier.place = PlaceObject(carrier.position, carrier.degrees, carrier.scale);
+  auto& rider = scene.Add({});
+  rider.position = {11, 0, 0};
+  rider.place = PlaceObject(rider.position, rider.degrees, rider.scale);
+  // 7: Actor with weighted Mode clips
+  LinkedLevel::Type weightedType;
+  LinkedLevel::Mode dance{"Dance", "a.anm", 1, true, false, 0};
+  dance.clips = {{"a.anm", "", 1, 0.0f, true, false}, {"b.anm", "", 1, 10.0f, true, false}};
+  weightedType.modes = {{"Idle", "idle.anm", 1, true, false, 0}, dance};
+  scene.Add({LinkOf(Heard("dance"), {Event("Change mode", {Words("new", "Dance")})})}, "Actor", weightedType);
+  // 8: Harm region hurting creatures (kind 32) and destructible actors
+  auto& harmReg = scene.Add({}, "SphereRegion");
+  harmReg.position = {1, 0, 0};
+  harmReg.scale = {4, 4, 4};
+  harmReg.place = PlaceObject(harmReg.position, harmReg.degrees, harmReg.scale);
+  harmReg.harm.touch = 3;
+  harmReg.harm.targets = 32;
+
+  scene.vexx.middle = {0, 0, 0};
+  scene.Step();
+
+  // Signed distance & water depth
+  CHECK(scene.links->RegionSignedDistance(0, {0, 0, 0}) < 0);
+  CHECK(scene.links->RegionSignedDistance(0, {5, 0, 0}) > 0);
+  CHECK(scene.links->EstimateDepth(3) > 1.5f);
+
+  // UpdateReferencePoint & IsWithinUpdateDistance
+  CHECK(scene.links->IsWithinUpdateDistance(3));
+  scene.vexx.middle = {50, 0, 0};
+  scene.Step();
+  CHECK(!scene.links->IsWithinUpdateDistance(3));
+
+  // DamageObject enforces minDamage and clamps to 0 + fires Damaged/Died
+  CHECK(!scene.links->DamageObject(3, 1.0f, scene.log)); // below minDamage=2
+  CHECK(scene.links->DamageObject(3, 2.0f, scene.log) && Near(scene.Get(3).health, 3.0f));
+  CHECK(scene.log.sounds[3] == 1);
+  // DamageInRadius hurts creature 4 and finishes crate 3
+  const auto beforeHurt = scene.log.hurtCreatures.size();
+  scene.links->DamageInRadius({0.5f, 0, 0}, 2.0f, 3.0f, scene.log);
+  CHECK(scene.log.hurtCreatures.size() > beforeHurt && Near(scene.Get(3).health, 0.0f));
+  CHECK(scene.log.sounds[3] == 3); // Damaged + Died
+
+  // Passengers carried when carrier turns
+  scene.links->AddPassenger(5, 6);
+  CHECK(scene.links->TurnObject(5, {0, 90, 0}, scene.log));
+  CHECK(std::fabs(scene.Get(6).position[0] - 10.0f) < 0.05f && std::fabs(std::fabs(scene.Get(6).position[2]) - 1.0f) < 0.05f);
+
+  // StepObject steps onto a low ledge when blocked horizontally
+  scene.log.onBump = [](std::size_t, const Vector& from, const Vector& way, float) -> std::optional<LevelLinks::Output::Bump> {
+    if (from[1] < 0.5f && way[0] > 0)
+      return LevelLinks::Output::Bump{0.5f, {-1, 0, 0}, 0};
+    return std::nullopt;
+  };
+  scene.links->SetSolid(6, true, scene.log);
+  const float beforeX = scene.Get(6).position[0];
+  CHECK(scene.links->StepObject(6, {1, 0, 0}, 1.0f, scene.log));
+  CHECK(scene.Get(6).position[0] > beforeX + 0.9f && scene.Get(6).position[1] > 0.5f);
+  scene.log.onBump = nullptr;
+
+  // NudgeObjects separates overlapping objects & ScaleObject updates scale
+  CHECK(scene.links->ScaleObject(5, {2, 2, 2}, scene.log) && Near(scene.Get(5).scale[0], 2.0f));
+  scene.links->NudgeObjects(5, 6, scene.log);
+
+  // Weighted PickMode picks "b.anm" (freq 10 vs 0)
+  LinkTrigger danceTrig;
+  danceTrig.kind = CauseKind::Name;
+  danceTrig.name = "dance";
+  scene.links->Tell(7, danceTrig, scene.log);
+  CHECK(!scene.log.modeAnimations.empty() && scene.log.modeAnimations.back() == "b.anm");
+
+  // TakeLinksFrom copies links from 7 to 5
+  scene.links->TakeLinksFrom(5, 7);
+}
+
 int main() {
+  TestLevelStack();
+  TestActorHelpersAndRegions();
+  TestExtraLinkEvents();
   TestEndsOfSounds();
   TestSetSolid();
   TestSmallEvents();

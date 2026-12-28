@@ -155,6 +155,33 @@ int main() {
 
   CHECK(vexxed::NameOnDisc(nullptr, 0).empty());
 
+  // Material flags 128 (blendedFilm) & 256 (ownTimer) + LOD detail selection
+  {
+    Model lodModel;
+    lodModel.details.push_back({10.0f, {}, {}, {}, {}});
+    lodModel.details.push_back({30.0f, {}, {}, {}, {}});
+    CHECK(lodModel.DetailFor(5.0f) == Model::kBaseDetail);
+    CHECK(lodModel.DetailFor(15.0f) == 0);
+    CHECK(lodModel.DetailFor(35.0f) == 1);
+  }
+  {
+    Builder b;
+    const auto file = b.Add(0xFFFFFFFFu, "FILE");
+    const auto mesh = b.Add(file, "MESH");
+    const auto mtrl = b.Add(mesh, "MTRL");
+    b.Add(mtrl, "TXTR", Bytes{'a', '.', 't', 'g', 'a'});
+    b.Add(mtrl, "TXST", Data(0u, 0u, 0u, 0u, 1.0f, 1u, 0u, 0u, 0u, 1.0f, 1.0f));
+    b.Add(mtrl, "RNST", Data(1u, 0u));
+    b.Add(mtrl, "MTRL", Data(1u | 128u | 256u, 1.0f, 0u, 1u, 0u));
+    const Bytes raw = b.Finish();
+    std::string err;
+    const auto parts = vexxed::ParseParts(raw, err);
+    vexxed::MaterialSet set;
+    CHECK(parts && vexxed::ReadMaterials(*parts, set) && set.materials.size() == 1);
+    if (!set.materials.empty())
+      CHECK(set.materials[0].twoSided && set.materials[0].blendedFilm && set.materials[0].ownTimer);
+  }
+
   std::printf(failures == 0 ? "All tests passed\n" : "%d checks failed\n", failures);
   return failures == 0 ? 0 : 1;
 }

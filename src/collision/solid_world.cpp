@@ -587,6 +587,123 @@ bool SolidWorld::Overlaps(std::size_t number, const Vector& middle, float radius
   });
 }
 
+Vector BouncedMovement(const Hit& hit, const Vector& movement) {
+  const Vector left = movement * (1.0f - hit.fraction);
+  return left - hit.normal * (2.0f * Dot(left, hit.normal));
+}
+
+float SignedDistanceToCylinder(const Vector& point, const Vector& size) {
+  if (size[0] != size[2])
+    return 0.0f;
+  const float radius = size[0] * 0.5f;
+  const float above = point[1] - size[1] * 0.5f;
+  const float below = -point[1] - size[1] * 0.5f;
+  const float outside = std::hypot(point[0], point[2]) - radius;
+  if (outside <= 0.0f) {
+    if (above >= 0.0f)
+      return std::min(above, -outside);
+    if (below >= 0.0f)
+      return std::min(below, -outside);
+    return -std::min({-above, -below, -outside});
+  }
+  if (above >= 0.0f)
+    return std::hypot(above, outside);
+  if (below >= 0.0f)
+    return std::hypot(below, outside);
+  return outside;
+}
+
+namespace {
+
+float SignedDistanceToFaces(const CollisionMesh& mesh, const Vector& point, std::uint32_t first, std::uint32_t count, float maxDist) {
+  float absMax = std::fabs(maxDist);
+  for (std::uint32_t i = 0; i < count; ++i) {
+    const Face& face = mesh.faces[mesh.faceLists.empty() ? i : mesh.faceLists[first + i]];
+    const Vector& v0 = mesh.corners[face.corners[0]];
+    const float dist = Dot(point - v0, face.normal);
+    if (std::fabs(dist) >= absMax)
+      continue;
+    const Vector proj = point - face.normal * dist;
+    int outsideEdge = -1;
+    for (std::size_t j = 0; j < 3; ++j) {
+      const Vector& e0 = mesh.corners[face.corners[j]];
+      const Vector& e1 = mesh.corners[face.corners[(j + 1) % 3]];
+      const Vector toPt = proj - e0, edge = e1 - e0;
+      const float side = Dot(toPt, Cross(edge, face.normal));
+      if (side > 0.0f) {
+        outsideEdge = static_cast<int>(j);
+        const float edgeDot = Dot(toPt, edge);
+        const float edgeLenSq = Dot(edge, edge);
+        float candidate = absMax;
+        if (edgeDot <= 0.0f) {
+          candidate = std::sqrt(Dot(point - e0, point - e0));
+        } else if (edgeDot >= edgeLenSq) {
+          candidate = std::sqrt(Dot(point - e1, point - e1));
+        } else if (edgeLenSq > 0.0f) {
+          candidate = std::sqrt(dist * dist + (side * side) / edgeLenSq);
+        }
+        if (candidate < absMax) {
+          maxDist = dist < 0.0f ? -candidate : candidate;
+          absMax = candidate;
+        }
+        break;
+      }
+    }
+    if (outsideEdge < 0) {
+      maxDist = dist;
+      absMax = std::fabs(maxDist);
+    }
+  }
+  return maxDist;
+}
+
+float SignedDistanceNode(const CollisionMesh& mesh, std::size_t index, const Vector& point, float maxDist) {
+  const auto& node = mesh.nodes[index];
+  const float absMax = std::fabs(maxDist);
+  if (node.low[0] - point[0] >= absMax || point[0] - node.high[0] >= absMax ||
+      node.low[2] - point[2] >= absMax || point[2] - node.high[2] >= absMax ||
+      node.low[1] - point[1] >= absMax || point[1] - node.high[1] >= absMax)
+    return maxDist;
+  if (!node.children.empty()) {
+    for (const std::uint32_t child : node.children)
+      maxDist = SignedDistanceNode(mesh, child, point, maxDist);
+    return maxDist;
+  }
+  return SignedDistanceToFaces(mesh, point, node.firstFace, node.faces, maxDist);
+}
+
+} // namespace
+
+float SignedDistanceToBoundary(const CollisionMesh& mesh, const Vector& point) {
+  constexpr float kFar = 1e30f;
+  if (mesh.faces.empty())
+    return kFar;
+  if (!mesh.nodes.empty() && !mesh.faceLists.empty())
+    return SignedDistanceNode(mesh, 0, point, kFar);
+  return SignedDistanceToFaces(mesh, point, 0, static_cast<std::uint32_t>(mesh.faces.size()), kFar);
+}
+
+float SolidWorld::SignedDistanceToBoundary(std::size_t number, const Vector& point) const {
+  const Object& object = m_objects[number];
+  const CollisionMesh& mesh = m_meshes[object.mesh];
+  const Vector local = Transform(object.inverse, point);
+  float best = 1e30f;
+  for (std::size_t i = 0; i < mesh.shapes.size(); ++i) {
+    if (!object.bones.empty() && !object.bones[i].second)
+      continue;
+    const Vector p = object.bones.empty() ? local : Transform(*object.bones[i].second, local);
+    const float d = DistanceTo(mesh.shapes[i], p);
+    if (std::fabs(d) < std::fabs(best))
+      best = d;
+  }
+  if (!mesh.faces.empty()) {
+    const float d = vexxed::SignedDistanceToBoundary(mesh, local);
+    if (std::fabs(d) < std::fabs(best))
+      best = d;
+  }
+  return best >= 1e29f ? best : best * object.scale;
+}
+
 Vector SolidWorld::Slide(Vector start, Vector movement, float radius) const {
   constexpr int kMostHits = 5; // in a corner, a ball could go from wall to wall for ever
   constexpr float kGap = 0.002f;

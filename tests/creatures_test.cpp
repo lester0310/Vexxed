@@ -136,8 +136,8 @@ static void TestCarry() {
   }
   CHECK(furthest < -3.3f && furthest > -3.7f);
   CHECK(lowest > 0.35f && body.onGround);
-  // One that is far away does not step, but is moved.
-  play.prey.position = {0, Vexx::kSole, 500};
+  // One that is too far above/below Vexx (HasReachablePlayer: > 20 m height) does not step, but is moved.
+  play.prey.position = {0, 50, 500};
   const float before = body.position[0];
   play.all.Carry(one, {0.5f, 0, 0});
   play.Run(1.0f / 60);
@@ -403,7 +403,138 @@ static void TestCheats() {
   CHECK(play.Count(Kind::Died) == 1 && !play.all.Get(one).IsGone()); // what it does never ends
 }
 
+static void TestCreatureGaps() {
+  // ParseProperty: lear, pahdi, cpsi, cmup, cmdp, cf bits 16 & 128, scale, crdv
+  const auto parsed = CreatureSettings::Read(
+      Actor("Creature: Podling",
+            {Value("lear", 1), Value("pahd", 3), Value("pahdi", 2), Value("pspeed", 30), Value("cpsi", 15),
+             Value("cmup", 40), Value("cmdp", 25), Value("cf", 16 | 128), Value("crd", 6), Value("crdv", 1.5)},
+            {ModeOf("idle", false)}),
+      nullptr, 2.5f);
+  CHECK(parsed && parsed->leashedToRegion && Near(parsed->scale, 2.5f));
+  CHECK(Near(parsed->patrolHeight.usual, 3) && Near(parsed->patrolHeight.added, 2));
+  CHECK(Near(parsed->pitchSpeed.usual, 30) && Near(parsed->pitchSpeed.added, 15));
+  CHECK(Near(parsed->maxUpPitch, 40) && Near(parsed->maxDownPitch, 25));
+  CHECK(parsed->noLostDespawn && parsed->noFallDeath && Near(parsed->retreatDistanceVariation, 1.5f));
+
+  // HasReachablePlayer: 60 m away horizontally at the same height still steps (only height > 20 pauses it)
+  {
+    Play play(Floor(200));
+    const std::size_t one = play.all.Add(Podling(), {0, 0.5f, 0}, 0);
+    play.prey.position = {0, Vexx::kSole, 80};
+    play.Run(5);
+    CHECK(play.Had(Mode::Patrol) && !play.all.Get(one).IsGone());
+  }
+
+  // HomeRegion (lear): ignores prey outside the home region
+  {
+    auto settings = Podling();
+    settings.leashedToRegion = true;
+    settings.leash = {0, 0};
+    Play play(Floor(60));
+    const std::size_t one = play.all.Add(settings, {0, 0.5f, 0}, 0);
+    play.all.SetHomeRegion(one, [](const Vector& p) { return std::fabs(p[0]) <= 3 && std::fabs(p[2]) <= 3; });
+    play.prey.position = {0, Vexx::kSole, -10}; // outside the 3x3 region (> 5m away)
+    play.Run(2);
+    CHECK(!play.Had(Mode::Alert));
+    play.prey.position = {0, Vexx::kSole, -2}; // inside the region
+    play.Run(1);
+    CHECK(play.Had(Mode::Alert));
+  }
+
+  // Limited life time
+  {
+    Play play(Floor(60));
+    const std::size_t one = play.all.Add(Podling(), {0, 0.5f, 0}, 0);
+    play.all.SetLifeTime(one, 0.5f);
+    play.prey.position = {0, Vexx::kSole, 30};
+    play.Run(0.3f);
+    CHECK(!play.all.Get(one).IsGone());
+    play.Run(0.3f);
+    CHECK(play.all.Get(one).IsGone() && play.Count(Kind::Gone) == 1);
+  }
+
+  // Lost outside leash: emits Lost after 20 s unless noLostDespawn (cf & 16) is set
+  for (const bool noDespawn : {false, true}) {
+    auto settings = Podling();
+    settings.leash = {2, 0};
+    settings.noLostDespawn = noDespawn;
+    Play play(Floor(100));
+    const std::size_t one = play.all.Add(settings, {0, 0.5f, 0}, 0);
+    play.all.Carry(one, {0, 0, 0});
+    play.prey.position = {0, Vexx::kSole, 40};
+    play.prey.isThere = false;
+    // Push it outside leash with velocity/home-region mismatch
+    play.all.SetHomeRegion(one, [](const Vector&) { return false; });
+    play.Run(21);
+    CHECK(noDespawn ? play.Count(Kind::Lost) == 0 : play.Count(Kind::Lost) == 1);
+  }
+
+  // Fall death respects noFallDeath (cf & 128)
+  for (const bool noFall : {false, true}) {
+    auto settings = Podling();
+    settings.noFallDeath = noFall;
+    Play play(Floor(1));
+    play.all.Add(settings, {10, 50, 10}, 0); // over the void
+    play.prey.position = {10, 50, 10};
+    play.prey.isThere = false;
+    play.Run(3);
+    CHECK(noFall ? play.Count(Kind::Died) == 0 : play.Count(Kind::Died) == 1);
+  }
+
+  // Water entry emits HitWater; immediate drowning (<= 0.2s) removes immediately
+  {
+    Play play(Floor(60));
+    Water pool;
+    pool.place = {{{20, 0, 0, 0}, {0, 20, 0, 0}, {0, 0, 20, 0}}};
+    play.world.SetWater({pool});
+    const std::size_t immediate = play.all.Add(Podling(), {0, 0.5f, 0}, 0);
+    play.prey.position = {0, Vexx::kSole, 20};
+    play.Run(0.1f);
+    CHECK(play.Count(Kind::HitWater) == 1 && play.all.Get(immediate).IsGone());
+
+    Play later(Floor(60));
+    later.world.SetWater({pool});
+    const std::size_t dry = later.all.Add(Podling(), {25, 0.5f, 0}, 0);
+    later.prey.position = {25, Vexx::kSole, 20};
+    later.Run(0.5f);
+    CHECK(later.Count(Kind::HitWater) == 0);
+    later.all.MoveTo(dry, {0, 0.5f, 0});
+    later.Run(0.1f);
+    CHECK(later.Count(Kind::HitWater) == 1 && later.all.Get(dry).Mode() == Mode::Die);
+  }
+
+  // CommandTo (jcmd): goes to commanded point in Return mode ignoring prey, and stops in Idle upon arrival
+  {
+    Play play(Floor(60));
+    const std::size_t one = play.all.Add(Podling(), {0, 0.5f, 0}, 0);
+    play.prey.position = {0, Vexx::kSole, -3}; // right in front of it, ignored while commanded
+    play.all.CommandTo(one, {6, 0.5f, 0});
+    CHECK(play.all.Get(one).Mode() == Mode::Return);
+    for (int i = 0; i < 300 && play.all.Get(one).Mode() == Mode::Return; ++i)
+      play.Run(1.0f / 60);
+    CHECK(!play.Had(Mode::Alert) && play.all.Get(one).Mode() == Mode::Idle);
+    CHECK(Length(Vector{play.all.Get(one).position[0] - 6, 0, play.all.Get(one).position[2]}) < 1.0f);
+  }
+
+  // Retreat respects home region/circle bounds
+  {
+    auto settings = Podling();
+    settings.retreat = {5, 0};
+    settings.retreatDistance = 12;
+    settings.patrol = {4, 0};
+    settings.clips[static_cast<std::size_t>(Mode::Retreat)] = settings.clips[static_cast<std::size_t>(Mode::Patrol)];
+    Play play(Floor(60));
+    const std::size_t one = play.all.Add(settings, {0, 0.5f, 0}, 0);
+    play.all.SetHomeRegion(one, [](const Vector& p) { return std::fabs(p[0]) <= 4 && std::fabs(p[2]) <= 4; });
+    play.prey.position = {0, Vexx::kSole, -1};
+    play.Run(3);
+    CHECK(std::fabs(play.all.Get(one).position[0]) < 6 && std::fabs(play.all.Get(one).position[2]) < 6);
+  }
+}
+
 int main() {
+  TestCreatureGaps();
   TestCheats();
   TestFlyAround();
   TestKeepApart();

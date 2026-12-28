@@ -26,10 +26,65 @@ std::vector<Matrix> PoseBones(const Character& character, const Animation& anima
 // Where a repeating animation is after so many seconds: from 0 to its length.
 float TimeIn(const Animation& animation, float seconds);
 
+// CDynamicMeshBase::GetTranslationMasks: bits 1/2/4 suppress x/y/z in pose (keep=0), bits 8/16/32 extract x/y/z as root motion (remove=1).
+struct TranslationMasks {
+  std::array<float, 3> keep{1, 1, 1};
+  std::array<float, 3> remove{0, 0, 0};
+};
+TranslationMasks GetTranslationMasks(std::uint32_t flags);
+
+// CDynamicMeshBase::GetBlendEval: blend curves for transitions and animation pairs.
+enum class BlendCurve { None = 0, Linear = 1, Accel = 2, Decel = 3, SlowInOut = 4 };
+float EvaluateBlend(BlendCurve curve, float t);
+
+// Plays single animations or playlists with forward/backward/ping-pong modes, phase-preserving transitions,
+// blend curves, and root motion extraction (CDynamicMeshBase::SetAnimation / SetupNextAnim / Update).
+class AnimationPlayer {
+public:
+  struct Request {
+    const Animation* animation = nullptr;
+    int mode = 0; // 0 loop, 1 once, 2 rev-loop, 3 rev-once, 4 pingpong-loop, 5 pingpong-once, 6 rev-pingpong-loop, 7 rev-pingpong-once
+    float speed = 1;
+    std::uint32_t masks = 0; // GetTranslationMasks bits
+    BlendCurve blend = BlendCurve::None;
+    float blendTime = 0;
+    bool waitForEnd = false;
+    bool keepPhase = false;
+  };
+
+  void SetAnimation(const Request& request);
+  void SetAnimation(std::vector<Request> playlist);
+  void Update(float seconds);
+  float Time() const { return m_time; }
+  float PreviousTime() const { return m_lastTime; }
+  bool ReachedEnd() const { return m_reachedEnd; }
+  const Animation* Current() const { return m_current; }
+  std::array<float, 3> RootMovement() const { return m_rootMovement; }
+  std::vector<Animation::Key> Pose() const;
+
+private:
+  void StartNext();
+  void StepTime(float seconds);
+
+  std::vector<Request> m_queue;
+  std::size_t m_queueIndex = 0;
+  const Animation* m_current = nullptr;
+  int m_mode = 0;
+  int m_direction = 1;
+  float m_speed = 1;
+  TranslationMasks m_masks{};
+  float m_time = 0, m_lastTime = 0;
+  bool m_waitForEnd = false, m_reachedEnd = false, m_started = false;
+  BlendCurve m_curve = BlendCurve::Linear;
+  float m_blendTime = 0, m_blendLength = 0, m_poseBlend = 1;
+  std::vector<Animation::Key> m_fromPose;
+  std::array<float, 3> m_lastRoot{}, m_rootMovement{};
+};
+
 // The same in steps, to go from one animation to another: how the bones are turned and moved at this moment, a
 // mixture of two of these (0 is all `a`, 1 is all `b`), and what that does with the vertices.
-// `carried`: along which axes (1: x, 4: z) the animation would move the object itself, so that they are not in the pose. This is the
-// setting MF of a mode (CActor::SetAnimation). The others are shown, as when someone jumps to another place in a scene.
+// `carried`: along which axes (1: x, 2: y, 4: z) the animation would move the object itself, so that they are not in the pose;
+// bits 16/32/64 suppress x/y/z entirely (MF of a mode in CActor::SetAnimation).
 std::vector<Animation::Key> TakePose(const Animation& animation, float seconds, std::uint32_t carried = kStaysInPlace);
 std::vector<Animation::Key> BlendPoses(const std::vector<Animation::Key>& a, const std::vector<Animation::Key>& b, float amount);
 std::vector<Matrix> PoseBones(const Character& character, const std::vector<Animation::Key>& pose);

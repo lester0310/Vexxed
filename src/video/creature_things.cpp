@@ -132,9 +132,18 @@ void CreatureThings::LoadBolt(const std::string& type, const LinkEvent& event, c
   const std::size_t effect = m_effects.Load(FileName(event.parameters.Text("pfn")), files, error);
   if (effect == ParticleLibrary::kNone)
     return;
-  const LightningSettings usual;
-  m_boltKinds[key] = {{number("sws", usual.wave), number("sv", usual.spread), number("sl", usual.length), number("slv", 0), static_cast<int>(number("mbf", 5))},
-                       event.parameters.Text("shpn"), event.parameters.Text("thpn"), effect};
+  LightningSettings settings;
+  settings.wave = number("sws", settings.wave);
+  settings.spread = number("sv", settings.spread);
+  settings.length = number("sl", settings.length);
+  settings.lengthSpread = number("slv", 0);
+  settings.leastSteps = static_cast<int>(number("mbf", 5));
+  settings.hasBranches = event.parameters.Integer("sb") != 0;
+  settings.leastBranchLifetime = static_cast<int>(number("minsbl", static_cast<float>(settings.leastBranchLifetime)));
+  settings.mostBranchLifetime = static_cast<int>(number("maxsbl", static_cast<float>(settings.mostBranchLifetime)));
+  settings.leastBranchPieces = static_cast<int>(number("minsbns", static_cast<float>(settings.leastBranchPieces)));
+  settings.mostBranchPieces = static_cast<int>(number("maxsbns", static_cast<float>(settings.mostBranchPieces)));
+  m_boltKinds[key] = {settings, event.parameters.Text("shpn"), event.parameters.Text("thpn"), effect};
 }
 
 void CreatureThings::Strike(std::size_t object, const LevelReactions& reactions, std::optional<std::size_t> to, const Vector& target, float passed, bool screams) {
@@ -147,6 +156,8 @@ void CreatureThings::Strike(std::size_t object, const LevelReactions& reactions,
   bolt->isUsed = true;
   bolt->line.Update(PlaceOf(reactions.PlaceOfHotPoint(object, kind->second.from)), to ? PlaceOf(reactions.PlaceOfHotPoint(*to, kind->second.to)) : target, passed);
   m_effects.World().DrawAlong(kind->second.effect, bolt->line.Points());
+  for (const auto& branch : bolt->line.Branches())
+    m_effects.World().DrawAlong(kind->second.effect, branch.points);
 }
 
 void CreatureThings::LoadFor(const LinkedLevel::Type& type, const ParticleEffects::Files& files) {

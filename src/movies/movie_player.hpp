@@ -31,11 +31,14 @@ public:
   MoviePlayer(const MoviePlayer&) = delete;
   MoviePlayer& operator=(const MoviePlayer&) = delete;
 
-  // Goes on by this many seconds. Call it once in each frame, but not during a pause; pause the mixer then, too.
+  // Goes on by this many seconds. Call it once in each frame; while paused, nothing advances.
   void Update(float seconds);
+  void Pause();
+  void Resume();
   void Skip();
 
   State Now() const { return m_state; }
+  bool IsPaused() const { return m_paused; }
   float Seconds() const { return static_cast<float>(m_seconds); } // since its start
   const MovieFile::Info& About() const { return m_file.About(); }
   // There is always one, also after the end: the last one that was shown.
@@ -52,6 +55,7 @@ private:
   std::uint32_t m_track;
   Mixer* m_mixer;
   State m_state = State::Playing;
+  bool m_paused = false;
   double m_seconds = 0;
   std::uint64_t m_soundStart = 0;
   double m_soundOffset = 0; // the moment of the movie at that place, in seconds

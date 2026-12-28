@@ -347,7 +347,27 @@ static void TestUnderwater() {
   CHECK(backPeak > dryPeak * 0.9f);
 }
 
+static void TestCategoryModulators() {
+  Mixer mixer(kRate);
+  const auto category = static_cast<std::size_t>(vexxed::SoundInfo::Category::Other);
+  mixer.SetCategoryPitch(category, 1200); // +1 octave
+  mixer.SetCategoryBalance(category, 1.0f); // full right
+  CHECK(mixer.CategoryPitch(category) == 1200 && mixer.CategoryBalance(category) == 1.0f && mixer.CategoryVolume(category) == 1.0f);
+  auto start = StartOf(Wave(300, 48000, kRate, 1), true);
+  start.category = vexxed::SoundInfo::Category::Other;
+  start.balance = 0;
+  CHECK(mixer.Play(start) != 0);
+  const auto mix = Mix(mixer, 4800);
+  float left = 0, right = 0;
+  for (std::size_t i = 0; i + 1 < mix.size(); i += 2) {
+    left = std::max(left, std::abs(mix[i]));
+    right = std::max(right, std::abs(mix[i + 1]));
+  }
+  CHECK(right > 0.1f && left < right / 10);
+}
+
 int main() {
+  TestCategoryModulators();
   TestUnderwater();
   TestMono();
   TestGains();

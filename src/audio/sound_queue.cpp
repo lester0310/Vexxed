@@ -15,6 +15,7 @@ std::uint64_t SoundQueue::Start(std::uint32_t rate, float volume) {
   m_position = 0;
   std::fill(std::begin(m_last), std::end(m_last), Frame{});
   m_volume.store(volume, std::memory_order_relaxed);
+  m_paused.store(false, std::memory_order_relaxed);
   return m_written.load(std::memory_order_relaxed);
 }
 
@@ -44,17 +45,22 @@ void SoundQueue::Mix(float* out, std::size_t frames, float volume) noexcept {
   const float most = 1 / (kFade * static_cast<float>(m_rate));
   const std::uint64_t end = m_end.load(std::memory_order_acquire); // before `written`, so that it is not more than that
   const std::uint64_t written = m_written.load(std::memory_order_acquire);
+  const bool paused = m_paused.load(std::memory_order_acquire);
   std::uint64_t at = m_read.load(std::memory_order_relaxed);
-  for (std::size_t i = 0; i < frames && at != written; ++i, ++at) {
-    const float wanted = at < end ? 0 : volume * m_volume.load(std::memory_order_relaxed);
+  for (std::size_t i = 0; i < frames && at != written; ++i) {
+    const bool stopping = at < end;
+    const float wanted = stopping || paused ? 0 : volume * m_volume.load(std::memory_order_relaxed);
     m_volumeNow += std::clamp(wanted - m_volumeNow, -most, most);
-    if (at < end && m_volumeNow == 0) {
+    if (stopping && m_volumeNow == 0) {
       at = end;
       break; // what comes after it can wait for the next part, a moment later
     }
+    if (paused && m_volumeNow == 0)
+      break;
     const Frame& frame = m_frames[at & (m_frames.size() - 1)];
     out[2 * i] += frame.left * m_volumeNow;
     out[2 * i + 1] += frame.right * m_volumeNow;
+    ++at;
   }
   if (at == written)
     m_volumeNow = 0;

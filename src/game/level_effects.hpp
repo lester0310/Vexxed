@@ -52,12 +52,19 @@ struct LinkedLevel {
     std::array<float, 3> position{};
   };
   struct Mode { // something that an object can do
+    struct Clip {
+      std::string animation, expressions{};
+      float speed = 1, chance = 100;
+      bool repeats = true, backwards = false;
+    };
     std::string name;
     std::string animation; // the first one of it; the file
     float speed = 1;
     bool repeats = true;
+    bool backwards = false; // play == 3: once and backwards
     std::uint32_t carried = 4; // see TakePose
     std::string expressions{}; // the face that plays together with it; may be empty
+    std::vector<Clip> clips{}; // all anim entries with freq weights (CActor::GetModeAnimation)
   };
   struct Ball { // a part of the shape of an object that is not a model, in its own space
     std::array<float, 3> middle{};
@@ -78,6 +85,11 @@ struct LinkedLevel {
     bool isWorld = false;    // it belongs to the level, and is lit like it
     int counters = 0;        // how many it has
     float health = 0;        // 0: nothing can damage it
+    float maxHealth = 0, minDamage = 0; // CActorHealth: MaxHealth, MinDamage
+    std::uint32_t renderFlags = 0;      // CActorDrawInfo: a_rnf
+    float updateDistance = -1, updateArea = 0; // CActorUpdateInfo: au_d, au_a
+    std::uint32_t updateFlags = 0;      // au_f
+    float density = 0;                  // CFloatingPhysics density
     std::uint32_t flags = 0; // A_FL: 1 Vexx can carry it, 2 he can use it, 4 he can push it
     float interest = 0;      // so near, Vexx looks at it. 0: never
     std::vector<Mode> modes;
@@ -153,6 +165,10 @@ struct LinkedLevel {
     std::optional<TextPart> portal = {};
     std::optional<int> counters = {};      // how many it has, if that is not as in its type
     std::optional<float> health = {};      // the same for this
+    std::optional<float> maxHealth = {}, minDamage = {};
+    std::optional<std::uint32_t> renderFlags = {};
+    std::optional<float> updateDistance = {};
+    std::optional<std::uint32_t> updateFlags = {};
     std::optional<float> interest = {};    // and this
     std::optional<GeneratorSettings> generator = {}; // if it is one, see generators.hpp
     int group = 0; // that the event "Group." shows and hides together; 0: none
@@ -171,6 +187,8 @@ struct LinkedLevel {
   std::vector<LevelPath> paths;
   WayPoints ways;
   LevelFog fog; // at the start
+  float gravity = 1; // CLevelProperties
+  Vector wind{};     // CLevelProperties
   // Types that creatures can change into, such as those of the night, by file. See NextTypeOf.
   std::map<std::string, std::shared_ptr<const Type>> laterTypes;
 

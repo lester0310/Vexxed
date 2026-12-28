@@ -36,7 +36,7 @@ bool Creature::HoldPrey(Context& context) {
   const bool canHold = prey && prey->isThere && !prey->isInWater;
   const float distance = prey ? Length(prey->position - position) : 0;
   if (!IsHolding()) {
-    if (!canHold || m_mode == CreatureMode::StunnedFar || m_ignoring > 0 || distance >= kReach)
+    if (!canHold || m_mode == CreatureMode::StunnedFar || m_ignoring > 0 || distance * distance >= m_settings->scale * kReach * kReach)
       return false;
     m_heldFor = 0;
     m_isTired = false;

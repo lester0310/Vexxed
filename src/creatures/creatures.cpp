@@ -103,9 +103,14 @@ void Creatures::SetWays(const WayPoints* ways) {
     one.body.SetWays(ways);
 }
 
+void Creatures::CommandTo(std::size_t creature, const Vector& point) {
+  m_creatures[creature].body.CommandTo(point, m_random, m_new);
+  Collect(creature);
+}
+
 const std::vector<Creatures::Event>& Creatures::Update(float seconds, const SolidWorld& world, const Prey* prey,
                                                        const std::function<bool(std::size_t)>& isActive) {
-  constexpr float kFar = 50, kHighest = 20; // the original looks only at the height
+  constexpr float kHighest = 20; // HasReachablePlayer: only the height matters
   m_events.clear();
   for (One& one : m_creatures)
     if (!one.body.IsGone())
@@ -114,7 +119,7 @@ const std::vector<Creatures::Event>& Creatures::Update(float seconds, const Soli
   for (std::size_t i = 0; prey && i < m_creatures.size(); ++i) {
     One& one = m_creatures[i];
     const Vector way = prey->position - one.body.position;
-    const bool isNear = one.settings->species == Species::Rex || one.settings->species == Species::Yabu || one.settings->species == Species::YabuMonster || one.settings->species == Species::LastYabu || one.body.IsMummy() || (Length(way) < kFar && (one.settings->flies || std::fabs(way[1]) < kHighest));
+    const bool isNear = one.settings->species == Species::Rex || one.settings->species == Species::Yabu || one.settings->species == Species::YabuMonster || one.settings->species == Species::LastYabu || one.body.IsMummy() || one.body.AlwaysUpdates() || std::fabs(way[1]) <= kHighest;
     if (!one.body.IsGone() && isNear && isActive(i)) {
       near.push_back(i);
     } else {

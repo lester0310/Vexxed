@@ -31,8 +31,14 @@ Color ToColor(const Widget::Color& color, float opacity) {
   return {color[0], color[1], color[2], static_cast<std::uint8_t>(std::clamp(opacity, 0.0f, 1.0f) * 255.99f)};
 }
 
-// Puts numbers in the place of codes like %2i.
-std::string FillIn(const std::string& text, int number) {
+// CTextSubstitution::Apply: puts numbers in the place of a named marker (w_subm) or printf codes like %2i.
+std::string FillIn(const std::string& text, int number, const std::string& marker) {
+  if (!marker.empty()) {
+    const std::size_t at = text.find(marker);
+    if (at == std::string::npos)
+      return text;
+    return text.substr(0, at) + std::to_string(number) + text.substr(at + marker.size());
+  }
   const std::size_t start = text.find('%');
   if (start == std::string::npos)
     return text;
@@ -151,6 +157,14 @@ float MenuScreen::ReadingTime(std::size_t widget) {
 }
 
 void MenuScreen::PlayMovie(std::size_t, const std::string& name, float volume) { m_host.playMovie(*this, name, volume); }
+void MenuScreen::PauseMovie(bool paused) {
+  if (m_host.pauseMovie)
+    m_host.pauseMovie(paused);
+}
+void MenuScreen::SetSoundMode(int mode) {
+  if (m_host.setSoundMode)
+    m_host.setSoundMode(mode);
+}
 void MenuScreen::UseMemoryCard(std::size_t, const LinkEvent& event) { m_host.useMemoryCard(*this, event); }
 
 // -- Files -----------------------------------------------------------------------------------------------------------------
@@ -380,8 +394,9 @@ Widgets::Writing MenuScreen::Write(const Widget& widget) {
   const LevelLinks& links = m_shown.reactions->Links();
   out.text = widget.text.empty() ? GetText(widget.textFile, widget.textNumber + (widget.valueNumber ? links.Saved(widget.valueFile, widget.valueNumber) : 0))
                                  : TranslateEscapeSequences(widget.text);
-  if (widget.insertNumber)
-    out.text = FillIn(out.text, links.Saved(widget.insertFile, widget.insertNumber));
+  for (const Widget::Substitution& sub : widget.substitutions)
+    if (sub.number)
+      out.text = FillIn(out.text, links.Saved(sub.file, sub.number), sub.marker);
   if (const Letters* letters = out.text.empty() ? nullptr : GetLetters(widget.font))
     out.font = &letters->font;
   return out;

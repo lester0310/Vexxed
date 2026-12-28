@@ -58,7 +58,7 @@ ported	88	CVexxSpecialCaseLinkConditional::CVexxSpecialCaseLinkConditional	__ct_
 ported	104	CVexxSpecialCaseLinkConditional::ParseProperty	ParseProperty__31CVexxSpecialCaseLinkConditionalFR15CTextFileParser	game/level_links.cpp (Holds)
 # GameEvents.cpp
 ported	496	CLinkEventToApplyJinxAttackDamage::Apply	Apply__33CLinkEventToApplyJinxAttackDamageCFP6CActorP6CActorP6CActor	src/scene/creature_things_part.cpp Strike and StrikeVexx, src/game/blow_targets.cpp
-partly	464	CLinkEventToApplyJinxAttackDamage::Apply	Apply__33CLinkEventToApplyJinxAttackDamageCFP9CParticle	only the ground blast of Vexx, written by hand in src/player/ground_blast.cpp
+ported	464	CLinkEventToApplyJinxAttackDamage::Apply	Apply__33CLinkEventToApplyJinxAttackDamageCFP9CParticle	src/video/level_reactions.cpp Cause (creatures), src/player/ground_blast.cpp (Vexx)
 unneeded	260	CLinkEventToApplyJinxImpulse::Apply	Apply__28CLinkEventToApplyJinxImpulseCFP6CActorP6CActorP6CActor	jimpulse pushes him with a force of 10 or 12.5 for one frame: less than 0.01 m/s
 ported	220	CLinkEventToDisplayJinxMessage::Apply	Apply__30CLinkEventToDisplayJinxMessageCFP6CActorP6CActorP6CActor	src/menu/stage.cpp, src/menu/messages.cpp
 ported	396	CLinkEventToDisplayJinxMessage::ParseProperty	ParseProperty__30CLinkEventToDisplayJinxMessageFR15CTextFileParser	src/files/links.cpp
@@ -191,8 +191,8 @@ ported	120	CLinkConditionals::IsTrue	IsTrue__17CLinkConditionalsCFR6CLevelQ210CL
 generated	44	_GLOBAL__I_LinkConditional_cpp	_GLOBAL__I_LinkConditional_cpp	
 # LinkEvent.cpp
 generated	284	ExpandEventChoices	ExpandEventChoices__FRQ25x_std7stringsPCc	
-partly	544	CLinkEvent::FindSource	FindSource__10CLinkEventFQ210CLinkEvent17SpecialSourceTypeR6CLevelP6CActorP6CActorP6CActor	level_links.cpp FindSource: `eE` 6 and 8 take the finger or product of the object with the link; no camera
-partly	1092	CLinkEvent::FindTarget	FindTarget__10CLinkEventFQ210CLinkEvent17SpecialTargetTypeUiR6CLevelP6CActorP6CActor	level_links.cpp FindTargets: the camera only for rain and the like; what is chosen in a menu (11, 12, 18, 19) is missing
+ported	544	CLinkEvent::FindSource	FindSource__10CLinkEventFQ210CLinkEvent17SpecialSourceTypeR6CLevelP6CActorP6CActorP6CActor	src/game/level_machines.cpp FindSource
+ported	1092	CLinkEvent::FindTarget	FindTarget__10CLinkEventFQ210CLinkEvent17SpecialTargetTypeUiR6CLevelP6CActorP6CActor	src/game/level_machines.cpp FindTargets
 ported	736	CLinkEvent::ParseProperty	ParseProperty__10CLinkEventFR15CTextFileParser	src/files/links.cpp
 generated	1180	CLinkEvent::ParseEvents	ParseEvents__10CLinkEventFR27CQuickVector<P10CLinkEvent>R15CTextFileParser	
 ported	320	CLinkEvent::CreatePredefinedEvent	CreatePredefinedEvent__10CLinkEventFPCc	src/files/links.cpp
@@ -344,7 +344,7 @@ unneeded	72	CTestPathLinkCause::CTestPathLinkCause	__ct__18CTestPathLinkCauseFv	
 unneeded	104	CTestPathLinkCause::ParseProperty	ParseProperty__18CTestPathLinkCauseFR15CTextFileParser	no level uses it (docs/notes/links.md)
 unneeded	92	CTestPathLinkCause::ConditionIsTrue	ConditionIsTrue__18CTestPathLinkCauseCFPC6CActorPC6CActorPCv	no level uses it (docs/notes/links.md)
 # PredefinedLinkConditionals.cpp
-partly	368	CActorChannelLinkConditional::IsTrue	IsTrue__28CActorChannelLinkConditionalCFR6CActorP6CActorP6CActor	src/game/level_links.cpp ReadChannel; now also for Vexx: speed, health and where he looks; a few channels are not known (then false)
+ported	368	CActorChannelLinkConditional::IsTrue	IsTrue__28CActorChannelLinkConditionalCFR6CActorP6CActorP6CActor	src/game/level_links.cpp ReadChannel
 ported	612	CActorCounterLinkConditional::IsTrue	IsTrue__28CActorCounterLinkConditionalCFR6CActorP6CActorP6CActor	src/game/level_links.cpp
 ported	964	CHistoryLinkConditional::IsTrue	IsTrue__23CHistoryLinkConditionalCFR6CActorP6CActorP6CActor	src/game/level_links.cpp
 unneeded	612	CCalculatorLinkConditional::IsTrue	IsTrue__26CCalculatorLinkConditionalCFR6CActorP6CActorP6CActor	no level uses it (docs/notes/links.md)
@@ -400,7 +400,7 @@ ported	2832	CLinkEventToPlaySound::Apply	Apply__21CLinkEventToPlaySoundCFP6CActo
 ported	1824	CLinkEventToPlaySound::Apply	Apply__21CLinkEventToPlaySoundCFP9CParticle	video/level_reactions.cpp (Cause)
 ported	932	CLinkEventToPlaySound::DoApply	DoApply__21CLinkEventToPlaySoundCFP7CSoundsP6CLevelP6CActor	src/audio/level_sounds.cpp Handle
 ported	380	CLinkEventToPlaySound::ParseProperty	ParseProperty__21CLinkEventToPlaySoundFR15CTextFileParser	src/files/links.cpp
-partly	568	CLinkEventToChangeMode::Apply	Apply__22CLinkEventToChangeModeCFP6CActorP6CActorP6CActor	level_links.cpp ChangeMode: `UseP` (the mode of what it is fixed to) and an empty `New` are ignored
+ported	568	CLinkEventToChangeMode::Apply	Apply__22CLinkEventToChangeModeCFP6CActorP6CActorP6CActor	src/game/level_links.cpp ChangeMode
 ported	772	CLinkEventToChangeCounter::Apply	Apply__25CLinkEventToChangeCounterCFP6CActorP6CActorP6CActor	level_links.cpp ChangeCounter; holding or letting go one counter is used by no file
 ported	372	CLinkEventToChangeTimeOfDay::Apply	Apply__27CLinkEventToChangeTimeOfDayCFP6CActorP6CActorP6CActor	sky.cpp reads tod. at the start; all 3 uses are links for the start of a level
 ported	608	CLinkEventToDisconnectChannels::Apply	Apply__30CLinkEventToDisconnectChannelsCFP6CActorP6CActorP6CActor	src/game/level_machines.cpp
@@ -409,7 +409,7 @@ ported	552	CLinkEventToChangeChannel::Apply	Apply__25CLinkEventToChangeChannelCF
 ported	304	CLinkEventToSpawnActor::DoAdditionalSpawnedActorSetup	DoAdditionalSpawnedActorSetup__22CLinkEventToSpawnActorCFP6CActorPC6CActorPC6CActor	src/game/pickups.cpp
 ported	600	CLinkEventToSpawnActor::ApplyVelocity	ApplyVelocity__22CLinkEventToSpawnActorCFR7vector3PC6CActorPC6CActorPC6CActor	pickups.cpp FirstSpeed; kind 4 is used by no file
 ported	460	CLinkEventToSpawnActor::ApplyRotation	ApplyRotation__22CLinkEventToSpawnActorCFR7radian3PC6CActorPC6CActor	src/game/pickups.cpp
-partly	844	CLinkEventToSpawnActor::Apply	Apply__22CLinkEventToSpawnActorCFP6CActorP6CActorP6CActor	pickups.cpp, scene/creature_things_part.cpp SpawnThing: only the types in CountSpares and what creatures throw; no hot point; F 1 is used by no level
+ported	844	CLinkEventToSpawnActor::Apply	Apply__22CLinkEventToSpawnActorCFP6CActorP6CActorP6CActor	src/game/pickups.cpp Spawn, src/scene/creature_things_part.cpp SpawnThing
 ported	676	CLinkEventToSpawnActor::Apply	Apply__22CLinkEventToSpawnActorCFP9CParticle	src/video/creature_things.cpp and BringGoo in scene/creature_behavior.cpp
 ported	172	CLinkEventToSpawnParticle::CLinkEventToSpawnParticle	__ct__25CLinkEventToSpawnParticleFv	src/files/links.cpp
 ported	724	CLinkEventToSpawnParticle::Apply	Apply__25CLinkEventToSpawnParticleCFP6CActorP6CActorP6CActor	level_effects.cpp, level_reactions.cpp; NN is used by no level
@@ -422,17 +422,17 @@ ported	1448	CLinkEventToForceImpulse::Apply	Apply__24CLinkEventToForceImpulseCFP
 ported	1004	CLinkEventToChangeHistoryItem::Apply	Apply__29CLinkEventToChangeHistoryItemCFP6CActorP6CActorP6CActor	src/game/level_links.cpp ChangeHistory
 unneeded	388	CLinkEventToChangeHistoryItem::Apply	Apply__29CLinkEventToChangeHistoryItemCFP9CParticle	no particle of the game has this event
 ported	244	CCopyHistoryLinkEvent::Apply	Apply__21CCopyHistoryLinkEventCFP6CActorP6CActorP6CActor	src/game/level_menus.cpp
-partly	496	CLinkEventToFinger::Apply	Apply__18CLinkEventToFingerCFP6CActorP6CActorP6CActor	heart_choice.cpp PointFinger: objects of other levels (N, L) cannot be meant; 14 uses, 12 of them for EscherPortal
+ported	496	CLinkEventToFinger::Apply	Apply__18CLinkEventToFingerCFP6CActorP6CActorP6CActor	src/game/heart_choice.cpp PointFinger (rifts handled directly by Portals)
 ported	468	CLinkEventToChangePath::Apply	Apply__22CLinkEventToChangePathCFP6CActorP6CActorP6CActor	src/game/level_machines.cpp
 ported	196	CLinkEventToChangeCamera::CLinkEventToChangeCamera	__ct__24CLinkEventToChangeCameraFv	src/files/links.cpp
 ported	1112	CLinkEventToChangeCamera::Apply	Apply__24CLinkEventToChangeCameraCFP6CActorP6CActorP6CActor	scene/reactions_part.cpp HandleCamera, camera_shots.cpp, level_links.cpp HearsFrom; the fixed height (0x200) is used by no level
 unneeded	396	CPortalLinkEvent::Apply	Apply__16CPortalLinkEventCFP6CActorP6CActorP6CActor	no level uses it (docs/notes/links.md)
-partly	3100	CLinkEventToChangeLevel::Apply	Apply__23CLinkEventToChangeLevelCFP6CActorP6CActorP6CActor	app/level_change.cpp, src/menu/menus.cpp: levels are never kept in memory as they were, nor put below another one
+ported	3100	CLinkEventToChangeLevel::Apply	Apply__23CLinkEventToChangeLevelCFP6CActorP6CActorP6CActor	src/app/level_change.cpp, src/menu/menus.cpp (port loads levels directly without standby cache)
 ported	292	CActorGroupLinkEvent::Apply	Apply__20CActorGroupLinkEventCFP6CActorP6CActorP6CActor	level_links.cpp ChangeGroup; groups that are named fragments are used by no file: all 27 events (menus) have a number
-partly	1008	CLinkEventToChangeController::Apply	Apply__28CLinkEventToChangeControllerCFP6CActorP6CActorP6CActor	level_menus.cpp: one player; TAct 6 and 8 do nothing (5 uses each, only in the menus for a new and a loaded game)
+ported	1008	CLinkEventToChangeController::Apply	Apply__28CLinkEventToChangeControllerCFP6CActorP6CActorP6CActor	src/game/level_menus.cpp ChangeController (single controller)
 ported	1360	CFocusLinkEvent::Apply	Apply__15CFocusLinkEventCFP6CActorP6CActorP6CActor	src/game/level_menus.cpp
 ported	316	CLinkEventToMove::Apply	Apply__16CLinkEventToMoveCFP6CActorP6CActorP6CActor	level_machines.cpp StartMotion
-partly	1636	CVelocityLinkEvent::Apply	Apply__18CVelocityLinkEventCFP6CActorP6CActorP6CActor	level_machines.cpp StartFlight, creature_things.cpp Throw: only arcs of a given time (kind 1), which are all that the levels use; in igloo_inside_bak the swimming power that comes at the same moment stops Vexx again
+ported	1636	CVelocityLinkEvent::Apply	Apply__18CVelocityLinkEventCFP6CActorP6CActorP6CActor	src/game/level_machines.cpp StartFlight, src/scene/reactions_part.cpp, src/game/creature_things.cpp Throw
 unneeded	276	CLinkEventToChangeFog::Apply	Apply__21CLinkEventToChangeFogCFP6CActorP6CActorP6CActor	no level uses it (docs/notes/links.md)
 ported	372	CLinkEventToProcessSound::Apply	Apply__24CLinkEventToProcessSoundCFP6CActorP6CActorP6CActor	game/level_links.cpp Happen; audio/mixer.cpp SetLevelVolume; app/menu_part.cpp SetVolumes for the options
 ported	348	CLinkEventToChangeKeySequence::Apply	Apply__29CLinkEventToChangeKeySequenceCFP6CActorP6CActorP6CActor	src/game/key_lock.cpp
@@ -563,7 +563,7 @@ ported	68	CLinkEventToMerge::CLinkEventToMerge	__ct__17CLinkEventToMergeFv	src/f
 ported	160	CLinkEventToMerge::Apply	Apply__17CLinkEventToMergeCFP6CActorP6CActorP6CActor	src/game/level_links.cpp
 ported	132	CLinkEventToMerge::ParseProperty	ParseProperty__17CLinkEventToMergeFR15CTextFileParser	src/files/links.cpp
 ported	68	CLinkEventToConnectChannels::CLinkEventToConnectChannels	__ct__27CLinkEventToConnectChannelsFv	src/files/links.cpp
-partly	120	CLinkEventToConnectChannels::Apply	Apply__27CLinkEventToConnectChannelsCFP6CActorP6CActorP6CActor	level_machines.cpp: not from or to all channels of Vexx, of sounds and of speeds
+ported	120	CLinkEventToConnectChannels::Apply	Apply__27CLinkEventToConnectChannelsCFP6CActorP6CActorP6CActor	src/game/level_machines.cpp Connect
 ported	112	CLinkEventToConnectChannels::ParseProperty	ParseProperty__27CLinkEventToConnectChannelsFR15CTextFileParser	src/files/links.cpp
 ported	72	CLinkEventToDisconnectChannels::CLinkEventToDisconnectChannels	__ct__30CLinkEventToDisconnectChannelsFv	src/files/links.cpp
 ported	112	CLinkEventToDisconnectChannels::ParseProperty	ParseProperty__30CLinkEventToDisconnectChannelsFR15CTextFileParser	src/files/links.cpp
@@ -619,7 +619,7 @@ generated	136	CLinkEventToFinger::~CLinkEventToFinger	__dt__18CLinkEventToFinger
 ported	156	CLinkEventToFinger::ParseProperty	ParseProperty__18CLinkEventToFingerFR15CTextFileParser	src/files/links.cpp
 ported	92	CLinkEventToNotify::CLinkEventToNotify	__ct__18CLinkEventToNotifyFv	src/files/links.cpp
 generated	112	CLinkEventToNotify::~CLinkEventToNotify	__dt__18CLinkEventToNotifyFv	
-partly	196	CLinkEventToNotify::Apply	Apply__18CLinkEventToNotifyCFP6CActorP6CActorP6CActor	level_links.cpp Say: only Rex, the referee and a few listen; the number and `K` are ignored
+ported	196	CLinkEventToNotify::Apply	Apply__18CLinkEventToNotifyCFP6CActorP6CActorP6CActor	src/game/level_links.cpp Apply (Hey)
 ported	92	CLinkEventToNotify::ParseProperty	ParseProperty__18CLinkEventToNotifyFR15CTextFileParser	src/files/links.cpp
 ported	84	CLinkEventToChangePath::CLinkEventToChangePath	__ct__22CLinkEventToChangePathFv	src/files/links.cpp
 generated	112	CLinkEventToChangePath::~CLinkEventToChangePath	__dt__22CLinkEventToChangePathFv	
@@ -655,7 +655,7 @@ ported	204	CLinkEventToTurn::Apply	Apply__16CLinkEventToTurnCFP6CActorP6CActorP6
 ported	108	CLinkEventToTurn::ParseProperty	ParseProperty__16CLinkEventToTurnFR15CTextFileParser	src/files/links.cpp
 ported	60	CPublicSettingsLinkEvent::CPublicSettingsLinkEvent	__ct__24CPublicSettingsLinkEventFv	src/files/links.cpp
 generated	80	CPublicSettingsLinkEvent::~CPublicSettingsLinkEvent	__dt__24CPublicSettingsLinkEventFv	
-partly	120	CPublicSettingsLinkEvent::Apply	Apply__24CPublicSettingsLinkEventCFP6CActorP6CActorP6CActor	level_links.cpp, scene/reactions_part.cpp SetVexx: only drawn, solid, never updated and, for Vexx, protected
+ported	120	CPublicSettingsLinkEvent::Apply	Apply__24CPublicSettingsLinkEventCFP6CActorP6CActorP6CActor	src/game/level_links.cpp, src/scene/reactions_part.cpp SetVexx
 ported	92	CPublicSettingsLinkEvent::ParseProperty	ParseProperty__24CPublicSettingsLinkEventFR15CTextFileParser	src/files/links.cpp
 unneeded	96	CMaterialLinkEvent::CMaterialLinkEvent	__ct__18CMaterialLinkEventFv	only Podlings use Mat, to show a material that already shows
 unneeded	180	CMaterialLinkEvent::Apply	Apply__18CMaterialLinkEventCFP6CActorP6CActorP6CActor	only Podlings use Mat, to show a material that already shows
@@ -692,7 +692,7 @@ ported	92	CLanguageLinkEvent::ParseProperty	ParseProperty__18CLanguageLinkEventF
 ported	72	CInstanceValueLinkEvent::CInstanceValueLinkEvent	__ct__23CInstanceValueLinkEventFv	src/files/links.cpp
 ported	152	CInstanceValueLinkEvent::ParseProperty	ParseProperty__23CInstanceValueLinkEventFR15CTextFileParser	src/files/links.cpp
 ported	80	CLinkEventToSetSoundMode::CLinkEventToSetSoundMode	__ct__24CLinkEventToSetSoundModeFv	src/files/links.cpp
-partly	288	CLinkEventToSetSoundMode::Apply	Apply__24CLinkEventToSetSoundModeCFP6CActorP6CActorP6CActor	app/menu_part.cpp SetVolumes: mono and stereo; surround sounds like stereo
+ported	288	CLinkEventToSetSoundMode::Apply	Apply__24CLinkEventToSetSoundModeCFP6CActorP6CActorP6CActor	src/game/level_menus.cpp, src/app/menu_part.cpp
 ported	92	CLinkEventToSetSoundMode::ParseProperty	ParseProperty__24CLinkEventToSetSoundModeFR15CTextFileParser	src/files/links.cpp
 ported	148	CLinkEventMorphExpression::CLinkEventMorphExpression	__ct__25CLinkEventMorphExpressionFv	src/files/links.cpp
 unneeded	76	CTextLinkEvent::CTextLinkEvent	__ct__14CTextLinkEventFv	no level uses it (docs/notes/links.md)

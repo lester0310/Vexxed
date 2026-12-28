@@ -33,10 +33,15 @@ int main() {
   const auto middle = Add(level, {0, 0, 2}, {16, 6, 1}, {Value("w_sp", 1)});
   const auto silent = Add(level, {0, -6, 3}, {16, 6, 1}, {});
   const auto bottom = Add(level, {0, -12, 0}, {16, 6, 1}, {Value("w_sp", 1)});
-  const auto aside = Add(level, {-24, -3, 0}, {8, 6, 1}, {Value("w_sp", 1)});
+  const auto aside = Add(level, {-24, -3, 0}, {8, 6, 1},
+                         {Value("w_sp", 1), Value("w_sub", 1), Words("w_subm", "#A"), Words("w_suhf", "data\\history\\a.hst"), Value("w_suhi", 2),
+                          Value("w_sub", 1), Words("w_subm", "#B"), Words("w_suhf", "data\\history\\b.hst"), Value("w_suhi", 5)});
   Widgets widgets(level, [](const Widget&) { return Widgets::Writing{}; });
   LevelLinks links(level);
   CHECK(widgets.All().size() == 5);
+  const Widget* multi = widgets.Find(aside);
+  CHECK(multi && multi->substitutions.size() == 2 && multi->substitutions[0].marker == "#A" && multi->substitutions[0].number == 2 &&
+        multi->substitutions[1].marker == "#B" && multi->substitutions[1].number == 5);
 
   const Widget::Box box = widgets.Place(*widgets.Find(top), links); // the level is 64 wide and 48 high, the screen 640 x 480
   CHECK(Near(box.width, 160) && Near(box.height, 60) && Near(box.left, 240) && Near(box.top, 90));

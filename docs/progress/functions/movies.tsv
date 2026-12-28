@@ -4,8 +4,8 @@ generated	52	CStreamingVideoManager::~CStreamingVideoManager	__dt__22CStreamingV
 ported	124	CStreamingVideoManager::Play	Play__22CStreamingVideoManagerFPCcf	src/movies/movie_player.cpp, src/menu/menus.cpp
 ported	132	CStreamingVideoManager::Stop	Stop__22CStreamingVideoManagerFv	src/movies/movie_player.cpp, src/menu/menus.cpp
 ported	196	CStreamingVideoManager::UpdateVideo	UpdateVideo__22CStreamingVideoManagerFv	src/movies/movie_player.cpp, src/menu/menus.cpp
-unneeded	60	CStreamingVideoManager::Pause	Pause__22CStreamingVideoManagerFv	nothing calls it
-unneeded	60	CStreamingVideoManager::Resume	Resume__22CStreamingVideoManagerFv	nothing calls it
+ported	60	CStreamingVideoManager::Pause	Pause__22CStreamingVideoManagerFv	src/movies/movie_player.cpp, src/menu/menus.cpp
+ported	60	CStreamingVideoManager::Resume	Resume__22CStreamingVideoManagerFv	src/movies/movie_player.cpp, src/menu/menus.cpp
 small	8	CStreamingVideoManager::SetPlaybackMode	SetPlaybackMode__22CStreamingVideoManagerFQ222CStreamingVideoManager13PlaybackModes	
 small	8	CStreamingVideoManager::SetPresentMode	CStreamingVideoManager::SetPresentMode	
 small	4	CStreamingVideoManager::BeginRender	BeginRender__22CStreamingVideoManagerFv	

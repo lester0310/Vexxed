@@ -150,6 +150,8 @@ bool TurnInto(Scene& scene, std::size_t number, const std::shared_ptr<const vexx
   self.scale = scale;
   self.type = type;
   creatures.all.Replace(number, std::move(*settings), self.position, yaw);
+  if (scene.generators)
+    scene.generators->ReplaceRecord(show.object, show.object);
   auto& placed = scene.levelCharacters[show.character];
   placed.character = character;
   placed.vertices = character.vertices;

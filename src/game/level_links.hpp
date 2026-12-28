@@ -104,6 +104,8 @@ public:
     bool isUpdated = true; // else it stands still, also its animation
     bool isOn = true;
     bool mayBeCarried = true; // the setting 0x100000, for things that Vexx can lift
+    std::uint32_t renderFlags = 0; // CActorDrawInfo::a_rnf
+    float health = 0, maxHealth = 0, minDamage = 0; // CActorHealth
     std::string_view mode; // what it does; empty: nothing special
 
     bool IsActive() const { return !isRemoved && hiddenFor == 0; }
@@ -139,7 +141,8 @@ public:
     // The events "SpawnActor" and "Vel." of this object: it makes something new for which the level has no spares, or throws what it holds.
     virtual void Spawn(std::size_t, const LinkEvent&) {}
     virtual void Throw(std::size_t, const LinkEvent&) {}
-    virtual void Say(std::size_t, const std::string& /*message*/) {} // the event "Hey" to this object
+    virtual void Say(std::size_t, const std::string& /*message*/, std::size_t /*subject*/ = kNone) {} // the event "Hey" to this object
+    virtual void Command(std::size_t /*target*/, const Vector& /*place*/) {} // the event "jcmd" to a creature or Vexx
     // The event "jcrespawn.": this creature becomes one of another type. If it is its own type, it is dead and comes back later. Change its type in LinkedLevel after the Update, then call Renew.
     virtual void Become(std::size_t, const std::shared_ptr<const LinkedLevel::Type>&) {}
     // `kind`: see HarmKind. False: nothing can hurt him just now.
@@ -179,11 +182,15 @@ public:
     virtual float ReadingTime(std::size_t /*widget*/) { return 0; } // seconds for the text that it shows now
     // The movie with this name begins; empty: the one that plays ends
     virtual void PlayMovie(std::size_t, const std::string& /*name*/, float /*volume*/) {}
+    virtual void PauseMovie(bool /*paused*/) {}
+    virtual void SetSoundMode(int /*mode*/) {} // 0 mono, 1 stereo, 2 surround
     virtual void UseMemoryCard(std::size_t, const LinkEvent&) {}
     // Puts Vexx somewhere: after a fall, or through a door. `degrees` as for objects: 0 looks towards smaller z.
     struct Flight {
       Vector to{};
       float seconds = 0;
+      bool isArc = true;
+      Vector velocity{}; // when !isArc
     };
     struct VexxOrder {
       std::optional<Vector> position; // of his middle
@@ -317,6 +324,25 @@ public:
   const State& Get(std::size_t object) const { return m_objects[object].state; }
   std::size_t HearsFrom() const { return m_hearsFrom; } // the object where a scene listens, or kNone: where Vexx is
   RegionPush PushAt(const Vector& point) const; // wind and currents for Vexx
+  std::size_t SmallestRegionAt(const Vector& point) const; // index in m_regions, or kNone (CCreature::Begin with lear)
+  bool IsInRegion(std::size_t region, const Vector& point) const;
+  float RegionSignedDistance(std::size_t region, const Vector& point) const; // CRegion::SignedDistanceToBoundary (<0 inside)
+
+  // Actor health, radius damage, update distance, passengers, stepping, physics, collisions, and link transfer (level_actors.cpp)
+  bool DamageObject(std::size_t object, float amount, Output& output, std::size_t source = kNone);
+  void DamageInRadius(const Vector& center, float radius, float amount, Output& output, std::size_t source = kNone);
+  Vector UpdateReferencePoint() const;
+  bool IsWithinUpdateDistance(std::size_t object) const;
+  void AddPassenger(std::size_t carrier, std::size_t passenger);
+  void RemovePassenger(std::size_t carrier, std::size_t passenger);
+  bool ShouldBeCarriedBy(std::size_t passenger, std::size_t carrier) const;
+  bool StepObject(std::size_t object, const Vector& way, float stepHeight, Output& output);
+  void NudgeObjects(std::size_t a, std::size_t b, Output& output);
+  bool TurnObject(std::size_t object, const Vector& deltaDegrees, Output& output);
+  bool ScaleObject(std::size_t object, const Vector& newScale, Output& output);
+  float EstimateDepth(std::size_t object) const;
+  void TakeLinksFrom(std::size_t target, std::size_t source);
+  LinkedLevel::Mode PickMode(const LinkedLevel::Mode& mode);
   std::size_t FingerOf(std::size_t object) const { return m_objects[object].finger; } // to what it points; kNone
   std::size_t SpawnedBy(std::size_t object) const { return m_objects[object].spawned; } // the last one, or kNone
   const std::vector<std::size_t>& CarriedBy(std::size_t object) const { return m_objects[object].carried; }
@@ -449,6 +475,8 @@ private:
 
   // Platforms: see level_platforms.cpp
   Tilting* TiltingOf(std::size_t object); // null if weight does not turn it
+  void CarryPassengers(std::size_t carrier, const Matrix& delta);
+  void ApplyFloatingPhysics(std::size_t object, float seconds);
   const Tilting* TiltingOf(std::size_t object) const { return const_cast<LevelLinks*>(this)->TiltingOf(object); }
   void ForEachRider(std::size_t ground, const std::function<void(const Vector& place, float mass)>& act) const; // Vexx, too
   void LandOnTilting(Tilting& one);
@@ -480,6 +508,7 @@ private:
   };
   void HurtVexx(Harm& harm, float amount);
   void HurtCreatures(Harm& harm, float amount);
+  void HurtObjects(Harm& harm, float amount);
   struct Bounce {
     std::size_t object;
     const BounceSettings* settings;
@@ -516,7 +545,7 @@ private:
   std::vector<std::size_t> FindTargets(LinkTarget target, std::uint32_t id, const std::string& name, std::size_t self,
                                        std::uint32_t other) const;
   void Happen(std::size_t self, const LinkEvent& event, std::uint32_t other);
-  void Apply(std::size_t self, const LinkEvent& event, std::size_t target);
+  void Apply(std::size_t self, const LinkEvent& event, std::size_t target, std::uint32_t other);
   std::optional<bool> Holds(std::size_t self, const LinkCondition& condition, std::uint32_t other) const;
   bool Accepts(std::size_t object, const LinkCause& cause, const LinkTrigger& trigger) const;
   void TellSaved();
@@ -537,6 +566,7 @@ private:
   bool m_wantsSave = false;
   void ChangeChannel(std::size_t object, const LinkParameters& parameters);
   void MergeRegion(std::size_t source, std::size_t target, bool isHole);
+  void RunCommand(std::size_t self, const LinkEvent& event, std::size_t target, std::uint32_t other);
   bool AdvanceChange(std::size_t object, Change& change, float seconds); // false: it is over
   float GetChannel(std::size_t object, int channel) const;
   Vector FullSize(std::size_t object) const; // what the size 1 means for it
@@ -621,6 +651,7 @@ private:
   void Calculate(std::size_t target, const LinkParameters& parameters);
   void UpdateButtons();
   bool FitsButtons(const LinkParameters& cause) const;
+  bool FitsVideoStream(const LinkParameters& cause, std::string_view name) const;
   std::optional<bool> HoldsForConsole(const LinkCondition& condition) const;
   void SetHistory(const std::string& file, int item, int value, bool isQuiet);
   void DoSpecialCase(const LinkParameters& parameters, std::size_t source, std::size_t target);
@@ -658,7 +689,7 @@ private:
   std::vector<Bounce> m_bounces;
   std::vector<Sensor> m_sensors;
   float m_fallSpeed = 0; // Vexx's speed upwards in the frame before
-  std::size_t m_focus = kNone;
+  std::size_t m_focus = kNone, m_previousFocus = kNone;
   std::array<std::size_t, 5> m_fingers{kNone, kNone, kNone, kNone, kNone}; // of the level
   int m_language = 2; // British
   const SavedValues* m_firstValues = nullptr;
@@ -678,6 +709,7 @@ private:
   int m_minute = -1; // of the day, at the last update
   std::size_t m_ground = kNone;
   std::vector<Rider> m_riders;
+  std::vector<std::pair<std::size_t, std::size_t>> m_passengers; // (carrier, passenger) for loose objects & creatures
   Visitor m_vexx; // kNone if he is not there
   bool m_isVexxHidden = false; // by the event "Hide", until something shows him
   // What a link orders can lead to another call from outside before the first one is over: a creature strikes with its

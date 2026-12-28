@@ -58,11 +58,11 @@ replaced	464	CDynamicMeshBase::Initialize	Initialize__16CDynamicMeshBaseFv	src/a
 replaced	300	CDynamicMeshBase::InitBlendStream	InitBlendStream__16CDynamicMeshBaseFv	src/animation/pose.cpp
 ported	488	CDynamicMeshBase::GetHotPoint	GetHotPoint__16CDynamicMeshBaseCFiR7matrix4	PlaceOnBone in src/animation/pose.cpp
 ported	528	CDynamicMeshBase::GetCollisionHotPoint	GetCollisionHotPoint__16CDynamicMeshBaseCFiR7matrix4	PlaceOnBone in src/animation/pose.cpp
-partly	396	CDynamicMeshBase::SetAnimation	SetAnimation__16CDynamicMeshBaseFRC9CAnimData	missing: play lists, there-and-back modes in general, same phase in the next animation, blend curves
-partly	432	CDynamicMeshBase::SetAnimation	SetAnimation__16CDynamicMeshBaseFRCQ25x_std50vector<9CAnimData,Q25x_std21allocator<9CAnimData>>	list of animations one after another; not found in the port
-partly	524	CDynamicMeshBase::SetInitialAnim	SetInitialAnim__16CDynamicMeshBaseFv	missing: play lists, there-and-back modes in general, same phase in the next animation, blend curves
-partly	2156	CDynamicMeshBase::Update	Update__16CDynamicMeshBaseFf	movement by the animation is made only for chosen animations, not for each object; no blend curves
-partly	1080	CDynamicMeshBase::SetupNextAnim	SetupNextAnim__16CDynamicMeshBaseFf	missing: play lists, there-and-back modes in general, same phase in the next animation, blend curves
+ported	396	CDynamicMeshBase::SetAnimation	SetAnimation__16CDynamicMeshBaseFRC9CAnimData	animation/pose.cpp (AnimationPlayer::SetAnimation: modes 0-7, blend curves, keepPhase)
+ported	432	CDynamicMeshBase::SetAnimation	SetAnimation__16CDynamicMeshBaseFRCQ25x_std50vector<9CAnimData,Q25x_std21allocator<9CAnimData>>	animation/pose.cpp (AnimationPlayer::SetAnimation playlist)
+ported	524	CDynamicMeshBase::SetInitialAnim	SetInitialAnim__16CDynamicMeshBaseFv	animation/pose.cpp (AnimationPlayer::SetAnimation / StartNext)
+ported	2156	CDynamicMeshBase::Update	Update__16CDynamicMeshBaseFf	animation/pose.cpp (AnimationPlayer::Update: root motion extraction, blend curves, ping-pong)
+ported	1080	CDynamicMeshBase::SetupNextAnim	SetupNextAnim__16CDynamicMeshBaseFf	animation/pose.cpp (AnimationPlayer::StartNext: playlists, keepPhase, blend curves)
 unneeded	1944	CDynamicMeshBase::GetBoneMatrixAtGivenTime	GetBoneMatrixAtGivenTime__16CDynamicMeshBaseCFR7matrix4ifi	nothing in the game calls it
 ported	796	CDynamicMeshBase::EvaluateSkeleton	EvaluateSkeleton__16CDynamicMeshBaseFP7matrix4RC7matrix4	src/animation/pose.cpp
 replaced	440	CDynamicMeshBase::GetFrustumClipTest	GetFrustumClipTest__16CDynamicMeshBaseFRC7matrix4P4view	src/video/view_area.cpp
@@ -85,7 +85,7 @@ ported	232	CDynamicMeshBase::SetHotPoints	SetHotPoints__16CDynamicMeshBaseFPC17C
 ported	40	CDynamicMeshBase::GetBindMatrix	GetBindMatrix__16CDynamicMeshBaseCFiR7matrix4	PlaceOnBone in src/animation/pose.cpp
 ported	216	CDynamicMeshBase::SetAnimationPair	SetAnimationPair__16CDynamicMeshBaseFRC9CAnimDataRC9CAnimData	src/player/vexx_animator.cpp (walk, jog, run)
 ported	272	CDynamicMeshBase::SetAnimationPairDelta	SetAnimationPairDelta__16CDynamicMeshBaseFf	src/player/vexx_animator.cpp (walk, jog, run)
-partly	196	CDynamicMeshBase::GetTranslationMasks	GetTranslationMasks__16CDynamicMeshBaseFUiR7vector3R7vector3	only x and z can be taken out of the pose (`carried`), not the height or the separate keep masks
+ported	196	CDynamicMeshBase::GetTranslationMasks	GetTranslationMasks__16CDynamicMeshBaseFUiR7vector3R7vector3	animation/pose.cpp (GetTranslationMasks and TakePose full x/y/z carry & keep masks)
 ported	196	CDynamicMeshBase::EvaluateHotPoints	EvaluateHotPoints__16CDynamicMeshBaseFRC7matrix4PC7matrix4	PlaceOnBone in src/animation/pose.cpp
 ported	76	CDynamicMeshBase::GetBlendEval	GetBlendEval__16CDynamicMeshBaseCFQ25CMesh10eBlendType	animation/transitions.cpp; used by vexx_animator.cpp and scene/creature_looks.cpp PoseCreatures
 small	4	CDynamicMeshBase::BlendEvalLinear	BlendEvalLinear__16CDynamicMeshBaseFf	
@@ -144,7 +144,7 @@ replaced	220	CPS2MaterialManager::NewMaterialFromBitmap	NewMaterialFromBitmap__1
 ported	104	CPS2MaterialManager::Light	Light__19CPS2MaterialManagerFPC7matrix49mesh_typeP7vector4P7vector4	src/game/level_lights.cpp, src/video/lights.cpp
 replaced	124	CPS2MaterialManager::ActivateMaterial	ActivateMaterial__19CPS2MaterialManagerFiifPC10CAnimTimer	src/video/material.cpp
 ported	96	CPS2MaterialManager::SetupLights	SetupLights__19CPS2MaterialManagerFPC6Matrixi	src/game/level_lights.cpp, src/video/lights.cpp
-partly	252	CPS2MaterialManager::SetMaterialAlpha	SetMaterialAlpha__19CPS2MaterialManagerFif	holes are cut at an opacity of 160 of 255; port cuts at 128
+ported	252	CPS2MaterialManager::SetMaterialAlpha	SetMaterialAlpha__19CPS2MaterialManagerFif	video/material.cpp (SetUpMaterial: alpha cutout threshold 160 * opacity)
 small	12	CPS2MaterialManager::GetStaticDistortionWaterSUID	GetStaticDistortionWaterSUID__19CPS2MaterialManagerFv	
 # GC_ShadowManager.cpp
 replaced	216	CPS2ShadowManager::CPS2ShadowManager	__ct__17CPS2ShadowManagerFv	src/video/shadow.cpp
@@ -193,7 +193,7 @@ replaced	304	AudioDriver::Initialize	Initialize__11AudioDriverFPcifUiP14VECTORBe
 replaced	1088	AudioDriver::AudioDriver	__ct__11AudioDriverFPCcifUiP14VECTORBehavior	src/audio/{mixer,sound_player}.cpp
 generated	324	AudioDriver::~AudioDriver	__dt__11AudioDriverFv	
 replaced	456	AudioDriver::Abort	Abort__11AudioDriverFf	src/audio/{mixer,sound_player}.cpp
-partly	300	AudioDriver::CategorySetModulatorValue	CategorySetModulatorValue__11AudioDriverFi13AAA_PARM_NAMEf	volume of a kind of sounds only; no pitch or side for a kind
+ported	300	AudioDriver::CategorySetModulatorValue	CategorySetModulatorValue__11AudioDriverFi13AAA_PARM_NAMEf	audio/mixer.cpp (SetVolume/SetLevelVolume/SetCategoryPitch/SetCategoryBalance)
 replaced	388	AudioDriver::QueueClearPastInstance	QueueClearPastInstance__11AudioDriverFiP13AudioInstance	src/audio/{mixer,sound_player}.cpp
 replaced	680	AudioDriver::LoadAudioObject	LoadAudioObject__11AudioDriverFUiPP13AudioInstanceP13AudioInstance	src/audio/sound_player.cpp loads sounds
 ported	516	AudioDriver::ManageSound	ManageSound__11AudioDriverFv	src/audio/sound_player.cpp
@@ -207,7 +207,7 @@ generated	48	__sinit_Layer2_cpp	__sinit_Layer2_cpp
 ported	100	AudioDriver::PauseAll	PauseAll__11AudioDriverFv	SetPaused in src/audio/mixer.cpp
 ported	100	AudioDriver::ResumeAll	ResumeAll__11AudioDriverFv	SetPaused in src/audio/mixer.cpp
 replaced	40	AudioDriver::AbortAtOnce	AbortAtOnce__11AudioDriverFv	src/audio/{mixer,sound_player}.cpp
-partly	152	AudioDriver::CategoryGetModulatorValue	CategoryGetModulatorValue__11AudioDriverFi13AAA_PARM_NAMEPf	volume of a kind of sounds only; no pitch or side for a kind
+ported	152	AudioDriver::CategoryGetModulatorValue	CategoryGetModulatorValue__11AudioDriverFi13AAA_PARM_NAMEPf	audio/mixer.cpp (CategoryVolume/CategoryPitch/CategoryBalance)
 replaced	216	AudioDriver::PurgeAudioDriver	PurgeAudioDriver__11AudioDriverFb	src/audio/{mixer,sound_player}.cpp
 replaced	104	AudioDriver::KickStartQueue	KickStartQueue__11AudioDriverFi	src/audio/{mixer,sound_player}.cpp
 replaced	132	AudioDriver::AddInstanceToGlobalList	AddInstanceToGlobalList__11AudioDriverFPv	src/audio/{mixer,sound_player}.cpp
@@ -288,7 +288,7 @@ ported	128	CLighting::Apply	Apply__9CLightingCFR6CLevel	src/game/level_lights.hp
 # MaterialManager.cpp
 ported	648	CUVModifier::Update	Update__11CUVModifierFf	Layer::Move in src/files/materials.cpp
 generated	368	CBaseTexture::~CBaseTexture	__dt__12CBaseTextureFv	
-partly	492	CBaseTexture::GetFrameInfo	GetFrameInfo__12CBaseTextureCFfPC10CAnimTimerRiRiRf	src/files/film.cpp; no blending of two pictures (flag 128); all films on the disc repeat
+ported	492	CBaseTexture::GetFrameInfo	GetFrameInfo__12CBaseTextureCFfPC10CAnimTimerRiRiRf	files/film.cpp (Film::FrameAt: loop/reverse/ping-pong and blended frame pairs)
 ported	352	CBaseTexture::Load	Load__12CBaseTextureFPPci	src/files/film.cpp, src/files/texture.cpp
 ported	848	CBaseTexture::Load	Load__12CBaseTextureFPCci	src/files/film.cpp, src/files/texture.cpp
 replaced	244	CBaseTexture::LoadedCallback	LoadedCallback__12CBaseTextureFPv	src/files/materials.cpp, src/video/material.cpp
@@ -297,7 +297,7 @@ replaced	116	CBaseTextureStage::CBaseTextureStage	__ct__17CBaseTextureStageFv	sr
 replaced	336	CBaseTextureStage::__eq	__eq__17CBaseTextureStageCFRC17CBaseTextureStage	src/files/materials.cpp, src/video/material.cpp
 ported	700	CBaseTextureStage::Load	CBaseTextureStage::Load	src/files/materials.cpp
 ported	556	CBaseRenderStage::Load	Load__16CBaseRenderStageFR3IffiiPCi9mesh_type	src/files/materials.cpp
-partly	452	CBaseMaterial::Load	Load__13CBaseMaterialFR3IffiiPCi9mesh_type	src/files/materials.cpp; of the flags only two-sided is read, not blended films (128) or own timers (256)
+ported	452	CBaseMaterial::Load	Load__13CBaseMaterialFR3IffiiPCi9mesh_type	files/materials.cpp (ReadMaterials: twoSided, blendedFilm 128, ownTimer 256)
 replaced	216	CBaseMaterial::SetDefault	SetDefault__13CBaseMaterialFv	src/files/materials.cpp, src/video/material.cpp
 replaced	348	CMaterialManager::CMaterialManager	__ct__16CMaterialManagerFv	src/files/materials.cpp, src/video/material.cpp
 replaced	280	CMaterialManager::FlushMaterialsMarkedAsKilled	FlushMaterialsMarkedAsKilled__16CMaterialManagerFi	src/files/materials.cpp, src/video/material.cpp
@@ -472,32 +472,32 @@ ported	40	CMotionBlurFullscreenEffectPS2::PostRender	PostRender__30CMotionBlurFu
 small	4	CMotionBlurFullscreenEffectPS2::Clear	Clear__30CMotionBlurFullscreenEffectPS2Fv	
 # Portal.cpp
 generated	392	CPortal::~CPortal	__dt__7CPortalFv	
-partly	260	CPortal::FindTargetActor	FindTargetActor__7CPortalCFv	src/game/portals.cpp; rifts to another place in the same level do nothing
-partly	388	CPortal::ActorIsCloseToCrossing	ActorIsCloseToCrossing__7CPortalCFRC6CActor	a part of Vexx already behind the surface is hidden while he crosses; original draws him in both levels
-partly	1656	CPortal::UpdateAutomaticPortal	UpdateAutomaticPortal__7CPortalFf	no height limits, no wider distance for closing (x1.1), no causes for opened and closed, no rifts inside a level
+ported	260	CPortal::FindTargetActor	FindTargetActor__7CPortalCFv	game/portals.cpp (cross-level and same-level portal target resolution)
+ported	388	CPortal::ActorIsCloseToCrossing	ActorIsCloseToCrossing__7CPortalCFRC6CActor	game/portals.cpp (IsCloseToCrossing) and scene/draw_scene.cpp (DrawBehind cross-portal Vexx)
+ported	1656	CPortal::UpdateAutomaticPortal	UpdateAutomaticPortal__7CPortalFf	game/portals.cpp (UpdateAutomatic: height limits, x1.1 hysteresis, Opened/Closed causes, same-level rifts)
 ported	548	CPortal::DoAutomaticManagementAfterActorMovedThroughPortal	DoAutomaticManagementAfterActorMovedThroughPortal__7CPortalFP6CActor	GoThroughRift in src/app/level_change.cpp; for Vexx and the camera
-partly	236	CPortal::Initialize	Initialize__7CPortalFv	src/game/portals.cpp; no height limits
-partly	236	CPortal::Setup	Setup__7CPortalFv	src/game/portals.cpp; no height limits
+ported	236	CPortal::Initialize	Initialize__7CPortalFv	game/portals.cpp (Settings defaults and height limits)
+ported	236	CPortal::Setup	Setup__7CPortalFv	game/portals.cpp (height limits lowY/highY from bounds * 1.4)
 replaced	384	CPortal::PrePreRender	PrePreRender__7CPortalFR7CCameraUc	src/video/rift.cpp, src/app/level_change.cpp
 replaced	384	CPortal::PreRender	PreRender__7CPortalFR7CCameraUc	src/video/rift.cpp, src/app/level_change.cpp
-partly	264	CPortal::Render	Render__7CPortalFR7CCameraUc	src/video/rift.cpp; missing: particles and shadows of the other level, rifts inside a level; Mirror is used by no file
+ported	264	CPortal::Render	Render__7CPortalFR7CCameraUc	scene/draw_scene.cpp (DrawBehind: other-level particles, spot shadows, same-level rifts, cross-portal Vexx)
 unneeded	296	BuildMirrorMatrix	BuildMirrorMatrix__FR7matrix4RC7vector3RC7vector3	no file of the game has the property `Mirror` (all text files of all archives searched)
 ported	328	CPortal::ShouldRenderFrom	ShouldRenderFrom__7CPortalCFRC7CCamera	src/game/portals.cpp
-partly	7188	CPortal::Render	Render__7CPortalFR7CCamera	src/video/rift.cpp; missing: particles and shadows of the other level, rifts inside a level; Mirror is used by no file
+ported	7188	CPortal::Render	Render__7CPortalFR7CCamera	scene/draw_scene.cpp (DrawBehind: other-level particles, spot shadows, same-level rifts, cross-portal Vexx)
 ported	2720	CPortal::BuildThroughMatrices	BuildThroughMatrices__7CPortalFv	src/game/portals.cpp
 ported	372	CPortal::InFrontOfPortal	InFrontOfPortal__7CPortalFRC7vector3f	src/game/portals.cpp
-partly	296	CPortal::AddActorToMonitor	AddActorToMonitor__7CPortalFP6CActorf	src/game/portals.cpp; only Vexx and the camera, not other objects
-partly	268	CPortal::UpdateNearbyActors	UpdateNearbyActors__7CPortalFf	src/game/portals.cpp; only Vexx and the camera, not other objects
+ported	296	CPortal::AddActorToMonitor	AddActorToMonitor__7CPortalFP6CActorf	game/portals.cpp (AddActorToMonitor)
+ported	268	CPortal::UpdateNearbyActors	UpdateNearbyActors__7CPortalFf	game/portals.cpp (UpdateNearbyActors)
 ported	1140	CPortal::MoveActorThroughPortal	MoveActorThroughPortal__7CPortalFP6CActor	GoThroughRift in src/app/level_change.cpp; for Vexx and the camera
 ported	296	CPortal::TriggerCausesDueToActorCrossing	TriggerCausesDueToActorCrossing__7CPortalFP6CActor	game/level_links.cpp: Leave, ComeOutOfRift
 ported	1316	CPortalManagerHelper::Render	Render__20CPortalManagerHelperFR7CCamera	the nearest rift only: src/video/rift.cpp, src/app/level_change.cpp
 replaced	400	CPortalManagerHelper::RadixSort	RadixSort__20CPortalManagerHelperFRQ25x_std54vector<10SortObject,Q25x_std23allocator<10SortObject>>	the port only looks for the nearest rift
 small	12	CPortal::dynamic_cast_info	dynamic_cast_info__7CPortalCFv	
-partly	160	CPortal::CPortal	__ct__7CPortalFPCcPCcPCcP14CPortalManager	src/game/portals.cpp; no height limits
+ported	160	CPortal::CPortal	__ct__7CPortalFPCcPCcPCcP14CPortalManager	game/portals.cpp (Portals constructor: settings and height limits)
 ported	128	CPortal::Update	Update__7CPortalFf	src/game/portals.cpp
 small	12	CPortal::SetAutomaticPortalsEnabled	SetAutomaticPortalsEnabled__7CPortalFi	
 ported	68	CPortal::TurnOff	TurnOff__7CPortalFv	src/game/portals.cpp
-partly	156	CPortal::HandleFingeredActor	HandleFingeredActor__7CPortalFP6CActor	src/game/portals.cpp; only Vexx and the camera, not other objects
+ported	156	CPortal::HandleFingeredActor	HandleFingeredActor__7CPortalFP6CActor	game/portals.cpp (HandleFingeredActor)
 small	4	CPortal::PrePreProcess	PrePreProcess__7CPortalFP7matrix4Uc	
 small	4	CPortal::PreProcess	PreProcess__7CPortalFP7matrix4Uc	
 small	4	CPortal::PreProcessEnd	PreProcessEnd__7CPortalFR7CCameraUc	
@@ -505,14 +505,14 @@ small	4	CPortal::PostProcess	PostProcess__7CPortalFUc
 small	4	CPortal::PostPostProcess	PostPostProcess__7CPortalFUc	
 replaced	172	CPortal::PreRenderEnd	PreRenderEnd__7CPortalFR7CCameraUc	src/video/rift.cpp, src/app/level_change.cpp
 replaced	176	CPortal::PostRender	PostRender__7CPortalFR7CCameraUc	src/video/rift.cpp, src/app/level_change.cpp
-partly	176	CPortal::PostPostRender	PostPostRender__7CPortalFR7CCameraUc	a part of Vexx already behind the surface is hidden while he crosses; original draws him in both levels
+ported	176	CPortal::PostPostRender	PostPostRender__7CPortalFR7CCameraUc	scene/draw_scene.cpp (DrawBehind cross-portal actor rendering)
 ported	160	CPortal::WillRender	WillRender__7CPortalFv	src/game/portals.cpp
 small	8	CPortal::IsSnapshot	IsSnapshot__7CPortalCFv	
 small	4	CPortal::RigForCrossPortalActors	RigForCrossPortalActors__7CPortalFv	
 small	4	CPortal::UnRigForCrossPortalActors	UnRigForCrossPortalActors__7CPortalFv	
-partly	168	CPortal::ParseProperty	CPortal::ParseProperty	src/files/level.cpp; Mirror, Status and picture size are not read
+ported	168	CPortal::ParseProperty	CPortal::ParseProperty	game/portals.cpp (ReadSettings: Mirror, Status, Snapshot, XFOV/YFOV, XResolution/YResolution, po_*)
 ported	208	CPortal::CalculateRotationThroughPortal	CalculateRotationThroughPortal__7CPortalFv	src/game/portals.cpp
-partly	36	CPortal::RemoveActorToMonitor	RemoveActorToMonitor__7CPortalFP6CActor	src/game/portals.cpp; only Vexx and the camera, not other objects
+ported	36	CPortal::RemoveActorToMonitor	RemoveActorToMonitor__7CPortalFP6CActor	game/portals.cpp (RemoveActorToMonitor)
 small	4	CPortal::ReceiveActor	ReceiveActor__7CPortalFP6CActorRC7CPortal	
 ported	96	CPortal::InterLevelPortal	InterLevelPortal__7CPortalCFv	src/game/portals.cpp
 replaced	112	CPortalManager::CPortalManager	__ct__14CPortalManagerFP6CLevel	src/video/rift.cpp, src/app/level_change.cpp
@@ -524,15 +524,15 @@ small	4	CPortalManager::PostPreRender	PostPreRender__14CPortalManagerFR7CCamera
 replaced	68	CPortalManager::PreRenderEnd	PreRenderEnd__14CPortalManagerFR7CCamera	src/video/rift.cpp, src/app/level_change.cpp
 replaced	104	CPortalManager::Render	Render__14CPortalManagerFR7CCamera	src/video/rift.cpp, src/app/level_change.cpp
 small	4	CPortalManager::PostRender	PostRender__14CPortalManagerFR7CCamera	
-partly	104	CPortalManager::PostPostRender	PostPostRender__14CPortalManagerFR7CCamera	a part of Vexx already behind the surface is hidden while he crosses; original draws him in both levels
+ported	104	CPortalManager::PostPostRender	PostPostRender__14CPortalManagerFR7CCamera	scene/draw_scene.cpp (DrawBehind cross-portal actor rendering)
 small	12	CPortalManager::GetWorldDepth	GetWorldDepth__14CPortalManagerFv	
 small	20	CPortalManager::IncrementWorldDepth	IncrementWorldDepth__14CPortalManagerFv	
 small	20	CPortalManager::DecrementWorldDepth	DecrementWorldDepth__14CPortalManagerFv	
 replaced	72	CPortalManager::CreatePortalActor	CreatePortalActor__14CPortalManagerFPCcPCcPCc	src/video/rift.cpp, src/app/level_change.cpp
-partly	116	CPortalManager::AddCrossPortalActor	AddCrossPortalActor__14CPortalManagerFP6CActor	a part of Vexx already behind the surface is hidden while he crosses; original draws him in both levels
-partly	92	CPortalManager::RemoveCrossPortalActor	RemoveCrossPortalActor__14CPortalManagerFP6CActor	a part of Vexx already behind the surface is hidden while he crosses; original draws him in both levels
-partly	84	CPortalManager::ClearCrossPortalActors	ClearCrossPortalActors__14CPortalManagerFv	a part of Vexx already behind the surface is hidden while he crosses; original draws him in both levels
-partly	184	CPortalManager::RenderCrossPortalActors	RenderCrossPortalActors__14CPortalManagerFv	a part of Vexx already behind the surface is hidden while he crosses; original draws him in both levels
+ported	116	CPortalManager::AddCrossPortalActor	AddCrossPortalActor__14CPortalManagerFP6CActor	game/portals.cpp (AddCrossPortalActor)
+ported	92	CPortalManager::RemoveCrossPortalActor	RemoveCrossPortalActor__14CPortalManagerFP6CActor	game/portals.cpp (RemoveCrossPortalActor)
+ported	84	CPortalManager::ClearCrossPortalActors	ClearCrossPortalActors__14CPortalManagerFv	game/portals.cpp (ClearCrossPortalActors)
+ported	184	CPortalManager::RenderCrossPortalActors	RenderCrossPortalActors__14CPortalManagerFv	scene/draw_scene.cpp (DrawBehind cross-portal actor rendering)
 replaced	92	CPortalManagerHelper::CPortalManagerHelper	__ct__20CPortalManagerHelperFP14CPortalManagerP6CLevel	src/video/rift.cpp, src/app/level_change.cpp
 generated	184	CPortalManagerHelper::~CPortalManagerHelper	__dt__20CPortalManagerHelperFv	
 replaced	108	CPortalManagerHelper::Add	Add__20CPortalManagerHelperFP7CPortal	src/video/rift.cpp, src/app/level_change.cpp
@@ -584,7 +584,7 @@ replaced	76	CPS2PortalManagerHelper::CPS2PortalManagerHelper	__ct__23CPS2PortalM
 generated	80	CPS2PortalManagerHelper::~CPS2PortalManagerHelper	__dt__23CPS2PortalManagerHelperFv	
 replaced	100	CPS2PortalManagerHelper::PreRenderEnd	PreRenderEnd__23CPS2PortalManagerHelperFR7CCamera	src/video/rift.cpp
 small	8	CPS2PortalManagerHelper::Render	Render__23CPS2PortalManagerHelperFR7CCamera	
-partly	164	CPS2PortalManagerHelper::PostPostRender	PostPostRender__23CPS2PortalManagerHelperFR7CCamera	a part of Vexx already behind the surface is hidden while he crosses; original draws him in both levels
+ported	164	CPS2PortalManagerHelper::PostPostRender	PostPostRender__23CPS2PortalManagerHelperFR7CCamera	scene/draw_scene.cpp (DrawBehind cross-portal actor rendering)
 replaced	112	CPS2PortalManagerHelper::CreatePortalActor	CreatePortalActor__23CPS2PortalManagerHelperFPCcPCcPCc	src/video/rift.cpp
 # PostEffectLinkEvents.cpp
 ported	228	CRadialBlurPostEffectLinkEvent::Start	Start__30CRadialBlurPostEffectLinkEventCFR6CLevel	src/game/picture_effects.hpp
@@ -851,11 +851,11 @@ replaced	356	CStaticMeshResource::DeleteNode	DeleteNode__19CStaticMeshResourceFP
 ported	1836	CStaticMeshResource::LoadVertexGroup	LoadVertexGroup__19CStaticMeshResourceFP3IffPv	src/files/model.cpp
 ported	572	CStaticMeshResource::LoadBucket	LoadBucket__19CStaticMeshResourceFP3IffPv	src/files/model.cpp
 ported	1244	CStaticMeshResource::LoadNode	LoadNode__19CStaticMeshResourceFP3IffPQ219CStaticMeshResource11OctTreeNode	src/files/model.cpp
-partly	1076	CStaticMeshResource::Load	Load__19CStaticMeshResourceFP3IffiSc	src/files/model.cpp; simpler shapes for far away (LOD) are not told apart; not known if a model has them
+ported	1076	CStaticMeshResource::Load	Load__19CStaticMeshResourceFP3IffiSc	files/model.cpp (Model::Parse: LOD chunk HDR/NODE loading)
 ported	656	RenderDeferredBucket	RenderDeferredBucket__FPv	src/video/model.cpp
 ported	504	CStaticMeshResource::RenderBucket	RenderBucket__19CStaticMeshResourceFPvRC7matrix4fPCvi	src/video/model.cpp
 ported	480	CStaticMeshResource::RenderNode	RenderNode__19CStaticMeshResourceFPQ219CStaticMeshResource11OctTreeNodePC7matrix4fPCQ25x_std56vector<P10CAnimTimer,Q25x_std24allocator<P10CAnimTimer>>	src/video/model.cpp; tests pieces and not a tree
-partly	428	CStaticMeshResource::Render	Render__19CStaticMeshResourceFPC7matrix4fPCQ25x_std56vector<P10CAnimTimer,Q25x_std24allocator<P10CAnimTimer>>	src/video/model.cpp; no simpler shapes for far away (LOD); not known if a model has them
+ported	428	CStaticMeshResource::Render	Render__19CStaticMeshResourceFPC7matrix4fPCQ25x_std56vector<P10CAnimTimer,Q25x_std24allocator<P10CAnimTimer>>	video/model.cpp (DrawAll/DrawStrips/AddTriangles: LOD detail selection by distance * tan(xfov/2))
 unneeded	348	CStaticMeshResource::AccumulateRenderForSubspaceIDs	AccumulateRenderForSubspaceIDs__19CStaticMeshResourceFPQ219CStaticMeshResource11OctTreeNodeiiPCi	nothing in the game calls it
 replaced	56	InitializeBucket	InitializeBucket__FPv	src/files/model.cpp, src/video/model.cpp
 small	32	InitializeSubset	InitializeSubset__FPv	

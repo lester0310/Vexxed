@@ -99,6 +99,15 @@ bool LevelLinks::FitsButtons(const LinkParameters& cause) const {
   }
 }
 
+bool LevelLinks::FitsVideoStream(const LinkParameters& cause, std::string_view name) const {
+  const std::string wanted = SavedName(cause.Text("vn"));
+  if (wanted.empty() || name.empty())
+    return true;
+  const std::string actual = SavedName(std::string(name));
+  const std::size_t stem = wanted.size() > 4 ? wanted.size() - 4 : wanted.size();
+  return actual.size() >= stem && actual.compare(0, stem, wanted, 0, stem) == 0;
+}
+
 std::optional<bool> LevelLinks::HoldsForConsole(const LinkCondition& condition) const {
   constexpr std::uint32_t kPal = 2; // the television system of the European version
   const std::uint32_t languages = condition.parameters.Bits("l"), systems = condition.parameters.Bits("v");
@@ -131,9 +140,23 @@ bool LevelLinks::HandlesMenu(const LinkEvent& event, std::size_t target) {
       return true;
     case EventKind::VideoStream: {
       const int action = parameters.Integer("a");
-      if (action == 0 || action == 1) // begin, or end
-        m_output->PlayMovie(target, action == 0 ? CleanFileName(parameters.Text("vn")) : std::string(),
-                            static_cast<float>(std::clamp(parameters.Number("v", 1), 0.0, 1.0)));
+      if (action == 0) {
+        const std::string name = SavedName(parameters.Text("vn"));
+        if (name.empty())
+          m_output->PauseMovie(false);
+        else
+          m_output->PlayMovie(target, name, static_cast<float>(std::clamp(parameters.Number("v", 1), 0.0, 1.0)));
+      } else if (action == 1) {
+        m_output->PlayMovie(target, {}, 0);
+      } else if (action == 2) {
+        m_output->PauseMovie(true);
+      }
+      return true;
+    }
+    case EventKind::SoundMode: {
+      const int fn = parameters.Integer("fnc");
+      const int mode = fn >= 1 && fn <= 5 ? static_cast<int>(m_calculator[static_cast<std::size_t>(fn - 1)]) : parameters.Integer("m", 2);
+      m_output->SetSoundMode(mode);
       return true;
     }
     case EventKind::MemoryUnit:
@@ -166,6 +189,7 @@ void LevelLinks::ChangeFocus(std::size_t target, const LinkParameters& parameter
   if (next == m_focus)
     return;
   const std::size_t before = std::exchange(m_focus, next);
+  m_previousFocus = before;
   // The controller goes with the focus.
   if (before != kNone && (options & kKeepsController) == 0 && std::exchange(m_objects[before].listens, false) && next != kNone)
     m_objects[next].listens = true;

@@ -62,6 +62,9 @@ public:
   // A link says something to it. `prey`: Vexx, if he is there
   void Hear(std::size_t creature, std::string_view message, const Prey* prey) { m_creatures[creature].body.Hear(message, prey); }
   void SetRing(std::size_t creature, const Creature::Ring& ring) { m_creatures[creature].body.SetRing(ring); }
+  void SetHomeRegion(std::size_t creature, Creature::HomeRegion region) { m_creatures[creature].body.SetHomeRegion(std::move(region)); }
+  void SetLifeTime(std::size_t creature, float seconds) { m_creatures[creature].body.SetLifeTime(seconds); }
+  void CommandTo(std::size_t creature, const Vector& point);
   // Yabu: the places where he can appear, and the wraiths that he makes, which must be told that they are his
   void SetPillars(std::size_t creature, const std::array<Vector, Creature::kYabuPoints>& tops) { m_creatures[creature].body.SetPillars(tops); }
   void SetPoints(std::size_t creature, const std::array<Vector, Creature::kYabuPoints>& points) { m_creatures[creature].body.SetPoints(points); }

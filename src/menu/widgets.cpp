@@ -49,10 +49,18 @@ void Apply(const TextPart& settings, Widget& widget) {
       widget.valueFile = ToFile(part.text);
     else if (name == "w_thi")
       widget.valueNumber = static_cast<int>(number);
-    else if (name == "w_suhf")
-      widget.insertFile = ToFile(part.text);
-    else if (name == "w_suhi")
-      widget.insertNumber = static_cast<int>(number);
+    else if (name == "w_sub" && static_cast<int>(number) != 0)
+      widget.substitutions.emplace_back();
+    else if (name == "w_subm") {
+      if (widget.substitutions.empty()) widget.substitutions.emplace_back();
+      widget.substitutions.back().marker = part.text;
+    } else if (name == "w_suhf") {
+      if (widget.substitutions.empty()) widget.substitutions.emplace_back();
+      widget.substitutions.back().file = ToFile(part.text);
+    } else if (name == "w_suhi") {
+      if (widget.substitutions.empty()) widget.substitutions.emplace_back();
+      widget.substitutions.back().number = static_cast<int>(number);
+    }
     else if (name == "w_fon")
       widget.font = ToFile(part.text);
     else if (name == "w_fsx")

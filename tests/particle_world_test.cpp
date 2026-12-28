@@ -590,7 +590,21 @@ static void TestTouch() {
   }
 }
 
+// Simple particles evaluate alpha once at spawn (CEmitSimple::Spawn).
+static void TestSimpleAlphaOnce() {
+  Stage stage;
+  stage.Add("simple_alpha.parx", Write(Settings{.lifetime = 2, .alpha = "1 - t", .simple = true}));
+  stage.Start("simple_alpha.par", At(0, 0, 0));
+  stage.Run(0.01f);
+  const auto first = stage.world.Quads();
+  CHECK(first.size() == 1 && first[0].color[3] >= 250);
+  stage.Run(0.8f); // t = 0.8 -> would drop to ~50 if re-evaluated per frame, stays ~255 for simple
+  const auto later = stage.world.Quads();
+  CHECK(later.size() == 1 && later[0].color[3] >= 250);
+}
+
 int main() {
+  TestSimpleAlphaOnce();
   TestTouch();
   TestPush();
   TestLinks();

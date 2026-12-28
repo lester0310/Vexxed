@@ -146,12 +146,18 @@ void Face::Update(const FaceClip& clip, float before, float after, float length,
   }
 }
 
+// Morph::CMorphTable::Add: keeps at most the last 4 active morph targets per vertex.
 void Face::Move(std::vector<Character::Vertex>& vertices) const {
-  for (std::size_t target = 0; target < m_strengths.size(); ++target) {
+  constexpr std::uint8_t kMaxPerVertex = 4;
+  std::vector<std::uint8_t> applied(vertices.size(), 0);
+  for (std::size_t target = m_strengths.size(); target-- > 0;) {
     const float strength = m_strengths[target];
     if (strength == 0)
       continue;
     for (const ExpressionTargets::Move& move : m_targets.targets[target]) {
+      if (applied[move.vertex] >= kMaxPerVertex)
+        continue;
+      ++applied[move.vertex];
       auto& position = vertices[move.vertex].position;
       for (std::size_t i = 0; i < 3; ++i)
         position[i] += move.move[i] * strength;

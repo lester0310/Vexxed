@@ -191,10 +191,19 @@ bool PaintingsPart::Draw(const LevelLinks& links, const std::vector<PlacedModel>
 }
 
 void DrawBehind(Scene& scene, Mtx view, float seconds) {
-  if (!scene.opening || !scene.behind || !scene.behind->scene || !scene.behind->through)
+  if (!scene.opening)
     return;
   if (scene.cameFrom) // the camera is still behind the rift, which can only be looked through from the front
     return;
+  const bool sameLevel = scene.opening->way.isSameLevel;
+  std::optional<Matrix> sameThrough;
+  if (sameLevel && scene.links)
+    sameThrough = Portals::Through(*scene.opening, *scene.links);
+  const Matrix* through = sameLevel ? (sameThrough ? &*sameThrough : nullptr)
+                                    : (scene.behind && scene.behind->scene && scene.behind->through ? &*scene.behind->through : nullptr);
+  if (!through)
+    return;
+  Scene& other = sameLevel ? scene : *scene.behind->scene;
   std::array<f32, 7> projection;
   GXGetProjectionv(projection.data());
   const float fieldOfView = 2 * std::atan(1 / projection[3]) * (180 / 3.14159265f);
@@ -205,29 +214,46 @@ void DrawBehind(Scene& scene, Mtx view, float seconds) {
   const Vector seen = Transform(camera, corner);
   if (Dot(Transform(camera, corner + scene.opening->front) - seen, seen) >= 0)
     return;
-  Scene& other = *scene.behind->scene;
   RiftView rift;
   Mtx there;
-  if (!rift.Begin(scene.opening->corners, *scene.behind->through, camera, FarthestView(other), fieldOfView, there))
+  if (!rift.Begin(scene.opening->corners, *through, camera, FarthestView(other), fieldOfView, there))
     return;
-  MoveCharacters(other, seconds);
+  if (!sameLevel)
+    MoveCharacters(other, seconds);
   SetFog(other.reactions ? other.reactions->Links().Fog() : LevelFog());
-  if (other.reactions)
+  if (other.reactions) {
     SetLights(other.reactions->Links().Lights(), there);
+    other.spots.Update(other.reactions->Links(), other.solids, other.level, CameraPosition(there), std::nullopt);
+  }
   other.sky.Draw(there, 0);
   UseFog(FogUse::Usual);
-  if (other.vexx)
-    other.levelCharacters[other.vexx->number].places.clear(); // he is still here
-  if (std::exchange(scene.behind->isNew, false)) { // prepares all materials, but in a corner of the screen
+  // Draw Vexx on the other side when he is close to crossing so the rift plane does not clip him in half (RenderCrossPortalActors).
+  std::vector<Matrix> savedVexxPlaces;
+  const bool drawsCrossVexx = scene.vexx && scene.portals &&
+                              scene.portals->IsCloseToCrossing(scene.opening->object, scene.vexx->play.Get().position, CameraPosition(view));
+  if (other.vexx) {
+    savedVexxPlaces = other.levelCharacters[other.vexx->number].places;
+    if (drawsCrossVexx)
+      other.levelCharacters[other.vexx->number].places = {Multiply(*through, scene.vexx->play.Place())};
+    else
+      other.levelCharacters[other.vexx->number].places.clear();
+  }
+  if (!sameLevel && std::exchange(scene.behind->isNew, false)) { // prepares all materials, but in a corner of the screen
     std::array<u32, 4> scissor;
     GXGetScissor(&scissor[0], &scissor[1], &scissor[2], &scissor[3]);
     GXSetScissor(0, 0, 1, 1);
     DrawModels(other.level, other.levelCharacters, there, seconds, true);
     GXSetScissor(scissor[0], scissor[1], scissor[2], scissor[3]);
   }
-  scene.behind->cut.Swap(other.level);
+  if (!sameLevel)
+    scene.behind->cut.Swap(other.level);
   DrawModels(other.level, other.levelCharacters, there, seconds);
-  scene.behind->cut.Swap(other.level);
+  if (!sameLevel)
+    scene.behind->cut.Swap(other.level);
+  if (other.vexx)
+    other.levelCharacters[other.vexx->number].places = std::move(savedVexxPlaces);
+  if (other.effects)
+    other.effects->Draw(there, seconds, false);
   UseFog(FogUse::None);
   rift.End(FarthestView(scene));
   SetUpInnerCamera(camera, FarthestView(scene), view, fieldOfView);

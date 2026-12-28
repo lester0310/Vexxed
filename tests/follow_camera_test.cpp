@@ -200,7 +200,75 @@ static void TestSlopes() {
   CHECK(run(0.5f, 0.3f)[0] < up[0] - 0.3f); // not while the player turns it
 }
 
+static void TestScreenCoordsAndReleaseAll() {
+  FollowCamera camera;
+  camera.Start({}, 0); // eye at {0, 1, 4}, looking at {0, 0, 0}
+  const auto center = camera.NormalizedScreenCoordinates(camera.lookAt);
+  CHECK(IsNear(center[0], 0.0f, 0.02f) && IsNear(center[1], 0.0f, 0.02f));
+  const auto right = camera.NormalizedScreenCoordinates({1.5f, 0, 0});
+  const auto above = camera.NormalizedScreenCoordinates({0, 1.5f, 0});
+  const auto below = camera.NormalizedScreenCoordinates({0, -1.5f, 0});
+  CHECK(right[0] > 0.2f && right[0] <= 1.0f);
+  CHECK(above[1] > 0.2f && above[1] <= 1.0f);
+  CHECK(below[1] < -0.2f && below[1] >= -1.0f);
+
+  // ReleaseAll clears temporary battle-cam targets while keeping persistent link-kept targets.
+  camera.Keep(10, {4, 0, 0}, true, false);
+  camera.Keep(11, {-4, 0, 0}, true, true);
+  camera.ReleaseAll();
+  Wait(camera, {}, 5);
+  CHECK(camera.lookAt[0] < -1.0f); // only persistent object 11 remains
+
+  // SoftLookAt slows look-at transitions briefly.
+  FollowCamera fast, soft;
+  fast.Start({}, 0);
+  soft.Start({}, 0);
+  soft.SoftLookAt(0.2f);
+  for (int i = 0; i < 6; ++i) {
+    fast.Step(kEmpty, {4, 0, 0}, {}, {});
+    soft.Step(kEmpty, {4, 0, 0}, {}, {});
+  }
+  CHECK(soft.lookAt[0] < fast.lookAt[0] * 0.5f);
+}
+
+static void TestPortalApproachAndBack() {
+  const Matrix through{{{1, 0, 0, 100}, {0, 1, 0, 0}, {0, 0, 1, 0}}};
+  const Vector portalMiddle{0, 1, -2}, portalFront{0, 0, 1};
+  const Vector exitMiddle{100, 1, -2}, exitFront{0, 0, -1};
+
+  // Non-focus actors are ignored.
+  FollowCamera ignored;
+  ignored.Start({0, 1, 0}, 0);
+  ignored.ActorCrossedPortal(false, portalMiddle, portalFront, through, exitMiddle, exitFront);
+  CHECK(!ignored.IsApproachingPortal());
+
+  // Focus actor crosses: 0.7 s to 5 m in front, 0.6 s to 0.4 m, then crosses via `through` and settles on the exit side.
+  FollowCamera cross;
+  cross.Start({0, 1, 0}, 0);
+  cross.ActorCrossedPortal(true, portalMiddle, portalFront, through, exitMiddle, exitFront);
+  CHECK(cross.IsApproachingPortal());
+  Wait(cross, {0, 1, -4}, 0.75f);
+  CHECK(cross.IsApproachingPortal() && cross.eye[0] < 10); // still on entry side after phase 0
+  Wait(cross, {0, 1, -4}, 0.7f);
+  CHECK(!cross.IsApproachingPortal() && cross.eye[0] > 90); // crossed to exit side!
+  Wait(cross, {100, 1, -6}, 1.0f);
+  CHECK(std::fabs(std::fabs(cross.eye[0] - 100) - 0.7f) < 0.2f); // settled beside exit rift
+
+  // Focus actor comes back through the rift before the camera finishes crossing: stays on entry side.
+  FollowCamera back;
+  back.Start({0, 1, 0}, 0);
+  back.ActorCrossedPortal(true, portalMiddle, portalFront, through, exitMiddle, exitFront);
+  Wait(back, {0, 1, -4}, 0.4f);
+  CHECK(back.IsApproachingPortal());
+  const Vector beforeReturn = back.eye;
+  back.ActorCrossedPortal(true, portalMiddle, portalFront, through, exitMiddle, exitFront);
+  CHECK(!back.IsApproachingPortal());
+  CHECK(IsNear(back.eye[0], beforeReturn[0], 0.05f) && back.eye[0] < 10); // never teleported to x=100
+}
+
 int main() {
+  TestScreenCoordsAndReleaseAll();
+  TestPortalApproachAndBack();
   TestSlopes();
   TestNoFlip();
   TestTurnBehind();

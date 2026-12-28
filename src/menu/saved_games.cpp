@@ -3,6 +3,7 @@
 #include "files/tree_archive.hpp"
 
 #include <algorithm>
+#include <bit>
 #include <fstream>
 #include <iterator>
 #include <sstream>
@@ -19,21 +20,35 @@ constexpr int kFirstSlot = 2, kCurrentSlot = 10, kSavedGames = 11, kBlocksNeeded
 constexpr int kHeartItems = 81, kFirstHeartCount = 20;
 constexpr int kLanguageItem = 6; // of the options: the original does not load it
 
+struct ParsedSave {
+  SavedGames::Values values;
+  double playedTime = 0;
+};
+
 // Nothing if the file is damaged.
-std::optional<SavedGames::Values> Parse(const std::string& text) {
+std::optional<ParsedSave> Parse(const std::string& text) {
   std::istringstream in(text);
   std::string line, file;
   if (!std::getline(in, line) || line != kTitle)
     return std::nullopt;
-  SavedGames::Values values;
+  ParsedSave out;
   while (std::getline(in, line)) {
     if (line == "end")
-      return values;
+      return out;
     std::istringstream words(line);
-    int item = 0, value = 0;
-    if (!(words >> file >> item >> value))
+    if (!(words >> file))
       return std::nullopt;
-    values[{file, item}] = value;
+    if (file == "played-time") {
+      double seconds = 0;
+      if (!(words >> seconds) || seconds < 0)
+        return std::nullopt;
+      out.playedTime = seconds;
+      continue;
+    }
+    int item = 0, value = 0;
+    if (!(words >> item >> value))
+      return std::nullopt;
+    out.values[{file, item}] = value;
   }
   return std::nullopt; // it was cut off
 }
@@ -110,6 +125,8 @@ std::uint32_t SavedGames::Save(const std::string& name, const Values& values) {
         out << file << ' ' << item << ' ' << now << '\n';
     }
   }
+  if (!isOptions && m_playedTime > 0)
+    out << "played-time " << m_playedTime << '\n';
   out << "end\n"; // so that a file that was cut off is noticed
   return WriteFile(name, out.str()) ? kWorked : kFailed;
 }
@@ -118,8 +135,8 @@ int SavedGames::CountHearts(int game) const {
   const auto text = ReadFile("game" + std::to_string(game));
   if (!text)
     return -1;
-  const auto values = Parse(*text);
-  return !values ? 0 : static_cast<int>(std::count_if(values->begin(), values->end(), [](const auto& entry) {
+  const auto parsed = Parse(*text);
+  return !parsed ? 0 : static_cast<int>(std::count_if(parsed->values.begin(), parsed->values.end(), [](const auto& entry) {
     return entry.first.first == kHearts && entry.first.second >= 1 && entry.first.second <= kHeartItems && entry.second != 0;
   }));
 }
@@ -128,14 +145,16 @@ std::uint32_t SavedGames::Load(const std::string& name, Values& values) const {
   const auto text = ReadFile(name);
   if (!text)
     return kNoFile;
-  const auto loaded = Parse(*text);
-  if (!loaded)
+  const auto parsed = Parse(*text);
+  if (!parsed)
     return kDamaged;
   const bool isOptions = name == "options";
-  if (!isOptions)
+  if (!isOptions) {
+    m_playedTime = parsed->playedTime;
     for (auto& [key, value] : values)
       if (key.first.ends_with(".atr")) // LevelLinks::InstanceValue: what Vexx took in the game before
         value = 0;
+  }
   // What is not in the file is as in a new game. Numbers that this version does not save are left out.
   for (const auto& [listName, list] : m_lists) {
     if (isOptions != (listName == kOptions))
@@ -143,11 +162,42 @@ std::uint32_t SavedGames::Load(const std::string& name, Values& values) const {
     for (const auto& [item, value] : list) {
       if (isOptions ? item == kLanguageItem : !value.isSaved)
         continue;
-      const auto found = loaded->find({listName, item});
-      values[{listName, item}] = found == loaded->end() ? value.first : found->second;
+      const auto found = parsed->values.find({listName, item});
+      values[{listName, item}] = found == parsed->values.end() ? value.first : found->second;
     }
   }
   return kWorked;
+}
+
+// Imports a big-endian GameCube CMascotSavedGame binary payload (optional 64-byte .gci header skipped if magic "GJXP" is present).
+bool SavedGames::ImportOriginalSave(const std::vector<std::uint8_t>& data, Values& values) const {
+  std::size_t offset = 0;
+  if (data.size() >= 64 && data[0] == 'G' && data[1] == 'J' && data[2] == 'X')
+    offset = 64;
+  constexpr std::size_t kHeader = 16; // version (4), checksum (4), playedTime f32 (4), count u32 (4)
+  if (data.size() < offset + kHeader)
+    return false;
+  const auto read32 = [&](std::size_t at) -> std::uint32_t {
+    return (static_cast<std::uint32_t>(data[at]) << 24) | (static_cast<std::uint32_t>(data[at + 1]) << 16) |
+           (static_cast<std::uint32_t>(data[at + 2]) << 8) | static_cast<std::uint32_t>(data[at + 3]);
+  };
+  const float played = std::bit_cast<float>(read32(offset + 8));
+  const std::uint32_t count = read32(offset + 12);
+  if (!(played >= 0) || !std::isfinite(played) || count > 65536)
+    return false;
+  std::size_t cursor = offset + kHeader;
+  std::vector<std::pair<std::string, int>> ordered;
+  for (const auto& [listName, list] : m_lists)
+    if (listName != kOptions)
+      for (const auto& [item, info] : list)
+        if (info.isSaved)
+          ordered.emplace_back(listName, item);
+  if (data.size() < cursor + static_cast<std::size_t>(count) * 4)
+    return false;
+  m_playedTime = played;
+  for (std::size_t i = 0; i < std::min<std::size_t>(count, ordered.size()); ++i, cursor += 4)
+    values[ordered[i]] = static_cast<std::int32_t>(read32(cursor));
+  return true;
 }
 
 std::optional<SavedGames::Answer> SavedGames::Handle(const LinkParameters& event, Values& values) {

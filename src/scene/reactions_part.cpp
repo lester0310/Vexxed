@@ -77,7 +77,7 @@ void HandleCamera(Scene& scene, std::size_t object, const vexxed::LinkEvent& eve
   vexxed::FollowCamera& camera = scene.vexx->play.Camera();
   const auto number = [&](const char* name, double usual) { return static_cast<float>(values.Number(name, usual)); };
   if ((actions & kKeep) != 0)
-    camera.Keep(object, scene.reactions->Links().Get(object).position, values.Number("tgta", 1) != 0);
+    camera.Keep(object, scene.reactions->Links().Get(object).position, values.Number("tgta", 1) != 0, true);
   else if ((actions & kRelease) != 0)
     camera.Release(object);
   if (const vexxed::FollowCamera::Distances distances = {number("fr1", -1), number("fr2", -1), number("fr3", -1), number("fr4", -1)}; (actions & kDistances) != 0)
@@ -115,16 +115,28 @@ void SetVexx(Scene& scene, const vexxed::LinkParameters& parameters) {
     scene.vexx->play.Freeze(stops);
 }
 
-// The event "MorphExpr". Levels use it only for Vexx.
-void ShowExpression(Scene& scene, const vexxed::LinkParameters& values) {
+// The event "MorphExpr": plays an expression cue on Vexx or another character's face (e.g. CinemaDarby).
+void ShowExpression(Scene& scene, std::size_t object, const vexxed::LinkParameters& values) {
   const auto found = scene.expressionsOfLinks.find(vexxed::CleanFileName(values.Text("n")));
-  if (!scene.vexx || !scene.vexx->face || found == scene.expressionsOfLinks.end())
+  if (found == scene.expressionsOfLinks.end())
     return;
   const auto number = [&](const char* name) { return static_cast<float>(std::max(values.Number(name), 0.0)); };
   vexxed::FaceClip::Cue cue = found->second;
   cue.strength = number("m");
   cue.fadeIn *= number("a"), cue.hold *= number("s"), cue.fadeOut *= number("r");
-  scene.vexx->face->Start(cue, 0);
+  if (!scene.vexxEffects || object == scene.vexxEffects->object) {
+    if (scene.vexx && scene.vexx->face)
+      scene.vexx->face->Start(cue, 0);
+    return;
+  }
+  if (!scene.reactions)
+    return;
+  const auto character = scene.reactions->CharacterOf(object);
+  if (!character || *character >= scene.movements.size() || !scene.movements[*character].expressions)
+    return;
+  auto& face = scene.movements[*character].expressions->face;
+  if (std::all_of(cue.targets.begin(), cue.targets.end(), [&](std::size_t t) { return t < face.Targets().targets.size(); }))
+    face.Start(cue, 0);
 }
 
 // The event "jfeat": the camera for fights, and small movements while he stands
@@ -156,6 +168,8 @@ void PrepareCamera(Scene& scene) {
     }
   }
   play.Camera().SetMargin(isFight ? kMargin : 0);
+  if (!isFight)
+    play.Camera().ReleaseAll();
   play.Camera().MoveKept([&](std::size_t object) { return links.Get(object).position; });
 }
 
@@ -208,6 +222,7 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
     movement.animation = animation->second;
     movement.speed = mode.speed;
     movement.repeats = mode.repeats;
+    movement.backwards = mode.backwards;
     movement.carried = mode.carried;
     movement.expressions.reset(); // TODO: those of the new animation
     movement.file = mode.animation;
@@ -231,6 +246,8 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
         if (message == "MakePlayerRunAI") // to the region that begins the scene; this is its name
           if (const std::size_t goal = FindObject(*scene.links, "Your Mom"); goal != vexxed::LinkedLevel::kNone)
             scene.vexxRuns = Scene::Run{scene.links->objects[goal].position};
+        if (message == "ReleasePlayer" || message == "ThrowPlayer") // CPlayerObject::HandleMessage case 9
+          scene.reactions->Links().SetSaved("data\\history\\game.hst", 66, -10);
         scene.smallGame.HearMessage(object, message);
         if (!scene.creatures)
           return;
@@ -268,8 +285,14 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
         else if (order.push != vexxed::Vector{})
           play.Throw(order.push);
         if (order.flight) {
-          const float gravity = vexxed::vexx_body::kGravity * scene.vexx->settings.gravity;
-          play.Throw(vexxed::SpeedToReach(order.flight->to - play.Get().position, order.flight->seconds, gravity) - play.Get().velocity);
+          if (play.Get().action == vexxed::Vexx::Action::GetSwim)
+            play.ChangePower("fall"); // grants Power::Swim so CVelocityLinkEvent launches him in igloo_inside_bak
+          if (order.flight->isArc) {
+            const float gravity = vexxed::vexx_body::kGravity * scene.vexx->settings.gravity;
+            play.Throw(vexxed::SpeedToReach(order.flight->to - play.Get().position, order.flight->seconds, gravity) - play.Get().velocity);
+          } else {
+            play.SetSpeed(order.flight->velocity);
+          }
         }
         if (order.carry != vexxed::Vector{})
           play.Push(order.carry);
@@ -331,7 +354,7 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
         else if (event.kind == vexxed::EventKind::DisplayMessage)
           scene.texts.Show(event.parameters);
         else if (event.kind == vexxed::EventKind::MorphExpression)
-          ShowExpression(scene, event.parameters);
+          ShowExpression(scene, object, event.parameters);
         else if (event.kind == vexxed::EventKind::VexxConstraint) {
           if (scene.vexx)
             scene.vexx->play.Allow(event.parameters.Bits("a"), event.parameters.Bits("d"));
@@ -364,6 +387,15 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
       [&scene](std::size_t owner, const std::string& file, const vexxed::Vector& place) {
         if (scene.creatures)
           scene.births.push_back({owner, file, place});
+      },
+      [&scene](std::size_t object, const vexxed::Vector& place) {
+        if (scene.vexxEffects && object == scene.vexxEffects->object) {
+          scene.vexxRuns = Scene::Run{place};
+        } else if (scene.creatures) {
+          for (std::size_t i = 0; i < scene.creatures->shows.size(); ++i)
+            if (scene.creatures->shows[i].object == object)
+              scene.creatures->all.CommandTo(i, place);
+        }
       }});
   if (scene.firstValues)
     scene.reactions->Links().SetFirstValues(scene.firstValues);

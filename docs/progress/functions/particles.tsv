@@ -78,7 +78,7 @@ ported	100	CEmitDef::GetShapeType	GetShapeType__8CEmitDefFPc	src/files/particles
 # EmitSimple.cpp
 generated	284	CEmitSimple::~CEmitSimple	__dt__11CEmitSimpleFv	
 unneeded	292	CEmitSimple::DePro_UpdateDebugAndProfileInfo	DePro_UpdateDebugAndProfileInfo__11CEmitSimpleFv	numbers for debugging
-partly	280	CEmitSimple::Spawn	Spawn__11CEmitSimpleFRC14CSpawnParticle	the alpha formula is calculated once for an emitter; the port does it for each frame
+ported	280	CEmitSimple::Spawn	Spawn__11CEmitSimpleFRC14CSpawnParticle	src/particles/particle_world.cpp Add and Alpha; simple particle alpha formula is evaluated once at spawn
 unneeded	340	CEmitSimple::FreeRandom	FreeRandom__11CEmitSimpleFi	removes a particle by chance when the memory of the console is full
 replaced	328	CEmitSimple::FindUnusedParticle	FindUnusedParticle__11CEmitSimpleFi	the console memory limit; the port keeps standard lists
 ported	288	CEmitSimple::EmitOne	EmitOne__11CEmitSimpleFfiR7matrix4	src/particles/particle_world.cpp
@@ -231,7 +231,7 @@ ported	972	CParticle::UpdateScale	UpdateScale__9CParticleFv	src/particles/partic
 ported	4092	CParticle::AdvancePhysics	AdvancePhysics__9CParticleFfPC7matrix4PC7vector3	particles/particle_world.cpp: Physics, StartPhysics, Collide
 ported	1200	CParticle::SetNewPhyPos	SetNewPhyPos__9CParticleFf	particles/particle_world.cpp (Physics, Collide)
 ported	256	CParticle::BounceEvent	BounceEvent__9CParticleFPC10CCollisionff	particles/particle_world.cpp (Trigger)
-partly	2612	CParticle::BouncePhysics	BouncePhysics__9CParticleFPC10CCollisionffRf	particles/particle_world.cpp; a bounce inside one frame is simpler
+ported	2612	CParticle::BouncePhysics	BouncePhysics__9CParticleFPC10CCollisionffRf	src/particles/particle_world.cpp Collide and Trigger; integrates post-bounce sub-step velocity and acceleration within the frame
 ported	1184	CParticle::AdvanceBaseNotFollow	AdvanceBaseNotFollow__9CParticleFRi	src/particles/particle_world.cpp
 ported	1052	CParticle::AdvanceBaseFollow	AdvanceBaseFollow__9CParticleFRiRC7matrix4	src/particles/particle_world.cpp
 ported	1228	CParticle::AdvanceBaseFollowActor	AdvanceBaseFollowActor__9CParticleFRi	src/particles/particle_world.cpp
@@ -275,7 +275,7 @@ ported	1000	CParticle::AlignCameraUp	AlignCameraUp__9CParticleFR7matrix4RC7matri
 ported	432	CParticle::AlignAxis	AlignAxis__9CParticleFR7matrix4RC7matrix4	src/particles/particle_world.cpp
 ported	532	CParticle::AlignFlat	AlignFlat__9CParticleFR7matrix4RC7matrix4	src/particles/particle_world.cpp
 ported	532	CParticle::AlignFlatDown	AlignFlatDown__9CParticleFR7matrix4RC7matrix4	src/particles/particle_world.cpp
-partly	104	CParticle::AlignBase	AlignBase__9CParticleFR7matrix4RC7matrix4	the turn is kept, but it never comes from the surface that a particle hits
+ported	104	CParticle::AlignBase	AlignBase__9CParticleFR7matrix4RC7matrix4	src/particles/particle_world.cpp AlignToSurface; aligns colliding particles to the hit surface normal
 unneeded	112	CParticle::AlignParent1	AlignParent1__9CParticleFR7matrix4RC7matrix4	no file uses this alignment (notes/particles.md)
 ported	112	CParticle::AlignParent2	AlignParent2__9CParticleFR7matrix4RC7matrix4	src/particles/particle_world.cpp
 ported	140	CParticle::AlignWorld	AlignWorld__9CParticleFR7matrix4RC7matrix4	src/particles/particle_world.cpp
@@ -611,7 +611,7 @@ ported	148	CParticleContainer::Update	CParticleContainer::Update	src/video/parti
 ported	224	CParticleContainer::SpawnParticle	SpawnParticle__18CParticleContainerFPCvPCcRC7vector3	src/video/particle_effects.cpp
 replaced	124	CParticleContainer::Shimmer	Shimmer__18CParticleContainerFv	src/particles/hot_air.cpp, drawn by src/video/particle_effects.cpp DrawHotAir
 # ParticleFormulaHandler.cpp
-partly	264	CParticleFormulaHandler::GetFunctionAddress	GetFunctionAddress__23CParticleFormulaHandlerFPCc	the original leaves out about 12 formulas that are not in its table; the port evaluates them
+replaced	264	CParticleFormulaHandler::GetFunctionAddress	GetFunctionAddress__23CParticleFormulaHandlerFPCc	src/particles/formula.cpp evaluates every formula directly, including those omitted from the original lookup table
 ported	2080	CParticleFormulaHandler::Evaluate	Evaluate__23CParticleFormulaHandlerFPCcPi	src/particles/formula.cpp
 ported	392	InitializeLookups	InitializeLookups__Fv	src/particles/formula.cpp
 ported	2028	add_operator	add_operator__Fc	src/particles/formula.cpp

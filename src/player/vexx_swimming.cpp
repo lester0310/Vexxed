@@ -307,7 +307,9 @@ void Vexx::Swim(const VexxSettings& settings, const SolidWorld& world, const Vex
     return AdvanceLeapToShore(settings, world);
   if (action == Action::Drown) {
     hasDrowned = m_actionTime >= ClipTime(settings, Clip::Drown);
-    return MoveInWater(settings, world, {});
+    // CPlayerObject::HandleDeath (DEATH_UNDERWATER_FROZEN): density 0.95 gently floats him toward the surface
+    const Vector buoyancy = m_isFrozenDeath ? Vector{0, 0.05f * kGravity * settings.mass, 0} : Vector{};
+    return MoveInWater(settings, world, buoyancy);
   }
   if (IsAtSurface()) {
     m_airTime = 0;

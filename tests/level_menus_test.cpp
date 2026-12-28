@@ -20,10 +20,14 @@ constexpr std::uint32_t kA = 0x40, kB = 0x80;
 struct Log : LevelLinks::Output {
   std::map<std::size_t, int> sounds;
   std::vector<std::string> movies;
+  std::vector<bool> moviePauses;
+  std::vector<int> soundModes;
   int cards = 0;
   std::size_t below = LevelLinks::kNone; // what FindFocus finds
   void PlaySound(std::size_t object, const LinkEvent&) override { ++sounds[object]; }
   void PlayMovie(std::size_t, const std::string& name, float) override { movies.push_back(name); }
+  void PauseMovie(bool paused) override { moviePauses.push_back(paused); }
+  void SetSoundMode(int mode) override { soundModes.push_back(mode); }
   void UseMemoryCard(std::size_t, const LinkEvent&) override { ++cards; }
   std::size_t FindFocus(std::size_t, LevelLinks::FocusWay, float, bool) override { return below; }
 };
@@ -197,6 +201,36 @@ static void TestAirship() {
   }
 }
 
+static void TestVideoStream() {
+  Menu menu;
+  menu.Add({LinkOf(Cause("Setup"), {To("VidStr.", 1, {Value("a", 0), Words("vn", "$/Data\\Videos\\Cine1-ep.thp")}),
+                                    To("VidStr.", 1, {Value("a", 2)}), To("VidStr.", 1, {Value("a", 0), Words("vn", "")}),
+                                    To("VidStr.", 1, {Value("a", 1)})}),
+            LinkOf(Cause("VidStr", {Words("vn", "$/Data\\Videos\\Cine1-ep.wmv")}), {To("Play sound", 1)}),
+            LinkOf(Cause("VidStr", {Words("vn", "$/Data\\Videos\\Cine2-ep.thp")}), {To("Play sound", 2)}),
+            LinkOf(Cause("VidStr"), {To("Play sound", 3)})});
+  menu.Add({});
+  menu.Add({});
+  menu.Step();
+  CHECK((menu.log.movies == std::vector<std::string>{"data\\videos\\cine1-ep.thp", ""}));
+  CHECK((menu.log.moviePauses == std::vector<bool>{true, false}));
+  LinkTrigger ended;
+  ended.kind = CauseKind::VideoStream;
+  ended.name = "data\\videos\\cine1-ep.thp";
+  menu.links->TellAll(ended, menu.log);
+  CHECK(menu.log.sounds[1] == 1 && menu.log.sounds[2] == 0 && menu.log.sounds[3] == 1);
+}
+
+static void TestFocusTargetsAndSoundMode() {
+  Menu menu;
+  menu.Add({LinkOf(Cause("Setup"), {To("Focus.", 1), To("Focus.", 2), Event("Play sound", {Value("es", 18)}), Event("Play sound", {Value("es", 19)}),
+                                    Event("SndMode", {Value("m", 0)}), Event("SndMode", {Value("m", 1)})})});
+  menu.Add({});
+  menu.Step();
+  CHECK(menu.log.sounds[2] == 1 && menu.log.sounds[1] == 1);
+  CHECK((menu.log.soundModes == std::vector<int>{0, 1}));
+}
+
 int main() {
   TestAirship();
   TestButtonsAndFocus();
@@ -205,6 +239,8 @@ int main() {
   TestPages();
   TestMemoryCard();
   TestNewGame();
+  TestVideoStream();
+  TestFocusTargetsAndSoundMode();
   if (failures == 0)
     std::printf("All tests passed\n");
   return failures == 0 ? 0 : 1;

@@ -180,7 +180,7 @@ void Play::ToggleLook() {
   const Vexx::Action before = m_vexx.action;
   if (!m_vexx.StartLooking())
     return;
-  m_look.Start(m_vexx.yaw, m_camera.eye, m_camera.lookAt, !m_vexx.HangsStill() ? 0 : m_vexx.action == Vexx::Action::BarHangRight ? -1 : 1);
+  m_look.Start(m_vexx.yaw, m_camera.eye, m_camera.lookAt, !m_vexx.HangsStill() ? 0 : m_vexx.action == Vexx::Action::BarHangRight ? -1 : 1, m_vexx.IsAtSurface());
   if (m_vexx.action != before)
     m_changesBetween.push_back({before, m_vexx.action, m_vexx.onGround});
 }
@@ -362,7 +362,8 @@ void Play::Update(const VexxSettings& settings, const SolidWorld& world, const V
     LookAround::Turn turn;
     if (looked)
       turn = {std::clamp(controls.right + camera.turnRight, -1.0f, 1.0f), std::clamp(controls.forward + camera.turnUp, -1.0f, 1.0f), m_degreesRight, m_degreesUp};
-    m_vexx.yaw = m_look.Step(world, m_vexx.position, m_vexx.yaw, turn);
+    m_vexx.yaw = m_look.Step(world, m_vexx.position, m_vexx.yaw, turn,
+                             {settings.lookPitchDown, settings.lookPitchRate, settings.lookYawMax, settings.lookYawRate});
     m_vexx.TurnsWhileLooking(m_look.IsOn() && m_look.TurnsBody());
     if (looked && !m_look.IsOn()) {
       m_vexx.EndLooking();
@@ -387,6 +388,8 @@ void Play::Update(const VexxSettings& settings, const SolidWorld& world, const V
         const float climb = -Dot(ground, Direction(flat, {})) / ground[1];
         constexpr float kSteep = 0.70710678f; // of a slope of 45 degrees
         slope = climb / std::sqrt(1 + climb * climb) / kSteep;
+        if (std::fabs(slope) > 0.1f)
+          m_camera.SoftLookAt();
       }
       m_camera.Walks(m_vexx.onGround, slope, m_vexx.position[1] - place[1], std::min(Length(flat) * settings.slowDownTime / settings.runSpeed, 1.0f));
     }

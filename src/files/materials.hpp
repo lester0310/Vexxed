@@ -47,6 +47,8 @@ struct MaterialSet {
     bool twoSided = false;
     Blending blending = Blending::Solid;
     std::vector<Layer> layers;
+    bool blendedFilm = false; // flag 128: blend adjacent frames of an animated texture
+    bool ownTimer = false;    // flag 256: uses its own animation timer
   };
 
   std::vector<std::string> textureNames; // as in the archive

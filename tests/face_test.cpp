@@ -243,7 +243,30 @@ static void TestAnimator() {
   CHECK(shown.clip == Clip::Sneak && shown.before == 0 && Near(shown.now, 0.3f));
 }
 
+// Morph::CMorphTable::Add keeps at most the last 4 active morph targets per vertex.
+static void TestMorphLimitPerVertex() {
+  ExpressionTargets targets;
+  targets.targets.resize(6);
+  for (std::size_t i = 0; i < 6; ++i)
+    targets.targets[i] = {{0, {static_cast<float>(i + 1), 0, 0}}};
+  Expression expr;
+  expr.targets = {0, 1, 2, 3, 4, 5};
+  expr.modelTargets = 6;
+  expr.frames = 1;
+  expr.framesPerSecond = 10;
+  expr.strengths = {1, 1, 1, 1, 1, 1};
+  Face face(targets);
+  FaceClip clip;
+  clip.expression = expr;
+  face.Update(clip, 0, 0, 0, 0);
+  std::vector<Character::Vertex> vertices(1);
+  face.Move(vertices);
+  // Last 4 targets (indices 2, 3, 4, 5 -> moves 3 + 4 + 5 + 6 = 18), not all 6 (21).
+  CHECK(Near(vertices[0].position[0], 18.0f));
+}
+
 int main() {
+  TestMorphLimitPerVertex();
   TestAnimator();
   TestNames();
   TestOwnExpression();

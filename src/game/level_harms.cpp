@@ -31,18 +31,39 @@ void LevelLinks::HurtVexx(Harm& harm, float amount) {
   harm.untilNext = harm.settings->pause;
 }
 
-// CDamageBehaviour::Apply. As with Vexx, one pause counts for all.
-void LevelLinks::HurtCreatures(Harm& harm, float amount) {
-  const Region& region = m_regions[harm.region];
-  for (std::size_t i = 0; i < m_objects.size() && harm.untilNext <= 0; ++i) {
-    const auto& type = *m_level.objects[i].type;
-    const State& state = m_objects[i].state;
-    if (!type.creature || (type.kinds & harm.settings->targets) == 0 || !state.IsActive() || !Contains(region, state.position, 0))
+// CDamageBehaviour::Apply: hurts creatures and destructible objects in regions or touching solid damaging objects.
+void LevelLinks::HurtObjects(Harm& harm, float amount) {
+  if (amount <= 0 || harm.untilNext > 0)
+    return;
+  const bool isRegion = harm.region != kNone;
+  const State& sourceState = m_objects[harm.object].state;
+  const float sourceRadius = std::max({m_level.objects[harm.object].type->hitRadius, m_level.objects[harm.object].type->fallRadius,
+                                       vector_math::Length(m_level.objects[harm.object].type->size) * 0.5f, 0.5f});
+  for (std::size_t i = 1; i < m_objects.size() && harm.untilNext <= 0; ++i) {
+    if (i == harm.object || i == m_vexx.object)
       continue;
-    m_output->HurtCreature(i, amount);
-    harm.untilNext = harm.settings->pause;
+    const auto& def = m_level.objects[i];
+    const auto& type = *def.type;
+    const State& state = m_objects[i].state;
+    const std::uint32_t kinds = def.kinds.value_or(type.kinds);
+    if ((kinds & harm.settings->targets) == 0 || !state.IsActive())
+      continue;
+    const bool hits = isRegion ? Contains(m_regions[harm.region], state.position, 0)
+                               : vector_math::Length(vector_math::operator-(state.position, sourceState.position)) <= sourceRadius + std::max(type.hitRadius, 0.5f);
+    if (!hits)
+      continue;
+    if (type.creature) {
+      m_output->HurtCreature(i, amount);
+      harm.untilNext = harm.settings->pause;
+    } else if (state.health > 0 || def.health.value_or(type.health) > 0) {
+      if (DamageObject(i, amount, *m_output, harm.object))
+        harm.untilNext = harm.settings->pause;
+    }
   }
 }
+
+// CDamageBehaviour::Apply. As with Vexx, one pause counts for all.
+void LevelLinks::HurtCreatures(Harm& harm, float amount) { HurtObjects(harm, amount); }
 
 // In regions he is hurt when he comes in, and then all the time; by other things when he touches them.
 void LevelLinks::UpdateHarms(float seconds) {
@@ -64,8 +85,8 @@ void LevelLinks::UpdateHarms(float seconds) {
     if (!state.IsActive() || !state.isOn)
       continue;
     const float amount = harm.settings->touch * (harm.settings->isPerSecond ? seconds : 1);
-    if (isRegion && harm.settings->HurtsCreatures())
-      HurtCreatures(harm, amount);
+    if (harm.settings->targets != 0 && (harm.settings->HurtsCreatures() || (harm.settings->targets & ~8u) != 0))
+      HurtObjects(harm, amount);
     if (!touches)
       continue;
     if (isRegion && isNew)

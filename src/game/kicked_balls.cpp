@@ -73,6 +73,42 @@ void LevelLinks::PushBalls() {
     }
     Work(ball.object);
   }
+  // CBasicPhysics::Nudge between loose balls
+  for (std::size_t i = 0; i < m_balls.size(); ++i) {
+    State& a = m_objects[m_balls[i].object].state;
+    if (!a.IsSolid())
+      continue;
+    const float ra = BallRadius(m_balls[i].object), ma = std::max(m_level.objects[m_balls[i].object].type->mass, 0.001f);
+    for (std::size_t j = i + 1; j < m_balls.size(); ++j) {
+      State& b = m_objects[m_balls[j].object].state;
+      if (!b.IsSolid())
+        continue;
+      const Vector between = b.position - a.position;
+      const float reach = ra + BallRadius(m_balls[j].object), dist = Length(between);
+      if (dist >= reach)
+        continue;
+      const Vector normal = Direction(between, {1, 0, 0});
+      const float mb = std::max(m_level.objects[m_balls[j].object].type->mass, 0.001f);
+      const float sa = Dot(a.speed, normal), sb = Dot(b.speed, normal);
+      if (sa > sb) {
+        const float bounce = std::max(m_level.objects[m_balls[i].object].type->elasticity, m_level.objects[m_balls[j].object].type->elasticity);
+        const float diff = (sa - sb) * (1 + bounce);
+        a.speed = a.speed - normal * (diff * mb / (ma + mb));
+        b.speed = b.speed + normal * (diff * ma / (ma + mb));
+        Work(m_balls[i].object);
+        Work(m_balls[j].object);
+      }
+      const float push = (reach - dist) * 0.5f;
+      if (a.heldFor == 0) {
+        a.position = a.position - normal * push;
+        SetPlace(m_balls[i].object);
+      }
+      if (b.heldFor == 0) {
+        b.position = b.position + normal * push;
+        SetPlace(m_balls[j].object);
+      }
+    }
+  }
 }
 
 // It turns as it rolls over the ground.

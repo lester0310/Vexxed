@@ -46,6 +46,7 @@ struct Level {
       float tesselation = 0, viscosity = 0, height = 0;
     };
     std::optional<Water> water{};
+    bool backwards = false; // play == 3: once and backwards
   };
   // A part of the sky. It moves with the camera, and everything else is in front of it.
   struct Backdrop {

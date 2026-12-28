@@ -139,6 +139,7 @@ private:
     bool hasLinks = false, ignoresLinks = false;
     // Colors and pictures
     std::array<Vector, 2> colors{};
+    std::optional<float> simpleAlpha; // CEmitSimple::Spawn: alpha evaluated once at spawn
     float pulse = 0;
     float pictureStart = 0, picturesPerSecond = 0;
     int lastPicture = -1, shownPicture = 0;
@@ -169,7 +170,7 @@ private:
   // The links of a particle: CLinks::Trigger. `contact`: only for Collided. True: an event has bounced it
   bool Trigger(std::size_t index, CauseKind cause, const Contact* contact = nullptr, Vector* way = nullptr);
   void StartFromLink(const LinkEvent& event, const Live& live, const Kind& kind);
-  void Collide(std::size_t index, Vector& way); // SetNewPhyPos
+  void Collide(std::size_t index, Vector& way, float step, const Vector& force); // SetNewPhyPos, BouncePhysics
   void Touch(std::size_t index, const Vector& before); // CollideNonBounce
   void StartPhysics(Live& live, const Kind& kind);
   void Physics(std::size_t index);

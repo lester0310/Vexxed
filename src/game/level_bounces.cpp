@@ -126,6 +126,37 @@ void LevelLinks::UpdateBounces(float seconds) {
       m_order.push = m_order.push + speed - m_vexx.velocity;
     m_order.lockTime = std::max(m_order.lockTime, settings.lockTime);
   }
+  // Bounce creatures and loose physics objects when `bouncees` targets non-Vexx kinds.
+  for (Bounce& bounce : m_bounces) {
+    const BounceSettings& settings = *bounce.settings;
+    const State& state = m_objects[bounce.object].state;
+    if (bounce.untilNext > 0 || !state.IsActive() || !state.isOn || (settings.targets & ~8u) == 0)
+      continue;
+    const float reach = std::max(Length(m_level.objects[bounce.object].type->size) * 0.5f, 1.0f);
+    for (std::size_t i = 1; i < m_objects.size(); ++i) {
+      if (i == bounce.object || i == m_vexx.object || !m_objects[i].state.IsActive())
+        continue;
+      const auto& def = m_level.objects[i];
+      const std::uint32_t kinds = def.kinds.value_or(def.type->kinds);
+      if ((kinds & settings.targets) == 0 || Length(m_objects[i].state.position - state.position) > reach)
+        continue;
+      Vector vel = m_objects[i].state.speed;
+      bool threw = false;
+      for (const BounceSettings::Push& push : settings.pushes)
+        if (push.kind != BounceSettings::Kind::None && push.kind != BounceSettings::Kind::Carries) {
+          vel = Throw(push, vel, FindAxes(push.axes, state.place, m_objects[i].state.position - state.position), std::max(def.type->mass, 1.0f));
+          threw = true;
+        }
+      if (!threw)
+        continue;
+      if (def.type->creature)
+        m_output->PushCreature(i, vel);
+      else
+        m_objects[i].state.speed = vel;
+      bounce.untilNext = settings.pause;
+      break;
+    }
+  }
 }
 
 } // namespace vexxed

@@ -12,7 +12,7 @@ namespace vexxed {
 void AddCharacter(GameFiles& files, const Level::Object& object, LoadedCharacter loaded, std::vector<Matrix> places,
                   Scene& scene) {
   auto& [character, textures, targets] = loaded;
-  Scene::Movement movement{std::nullopt, object.animationSpeed, object.repeats, {}, std::nullopt, object.animation, 0, 0, object.carried};
+  Scene::Movement movement{std::nullopt, object.animationSpeed, object.repeats, {}, std::nullopt, object.animation, 0, 0, object.carried, object.backwards};
   if (!object.animation.empty()) {
     std::string error;
     const auto data = files.Read(object.animation, error);
@@ -47,7 +47,7 @@ void MoveCharacters(Scene& scene, float seconds) {
   for (std::size_t i = 0; i < scene.levelCharacters.size(); ++i) {
     if (isCreature[i])
       continue;
-    auto& [animation, speed, repeats, bones, expressions, file, started, before, carried] = scene.movements[i];
+    auto& [animation, speed, repeats, bones, expressions, file, started, before, carried, backwards] = scene.movements[i];
     if (!animation)
       continue;
     if (scene.reactions && scene.reactions->Rests(i))
@@ -56,11 +56,22 @@ void MoveCharacters(Scene& scene, float seconds) {
       started += passed * (1 - scene.reactions->AnimationSpeed(i));
     // At exactly its length, the animation would start again.
     const float since = (seconds - started) * speed;
-    const float time = repeats ? TimeIn(*animation, since) : std::min(since, animation->Length() * 0.9999f);
+    const float end = animation->Length() * 0.9999f;
+    const float time = repeats ? TimeIn(*animation, since) : backwards ? std::max(end - std::min(since, end), 0.0f) : std::min(since, end);
     auto& placed = scene.levelCharacters[i];
     bones = PoseBones(placed.character, *animation, time, carried);
-    if (scene.reactions)
+    if (scene.reactions) {
+      if ((carried & 7u) != 0 && time > before && animation->bones > 0) {
+        const auto prev = TakePose(*animation, before, 0);
+        const auto curr = TakePose(*animation, time, 0);
+        Vector rootDelta{};
+        for (std::size_t axis = 0; axis < 3; ++axis)
+          if ((carried & (1u << axis)) != 0 && (carried & (16u << axis)) == 0)
+            rootDelta[axis] = curr[0].move[axis] - prev[0].move[axis];
+        scene.reactions->ApplyRootMotion(i, rootDelta);
+      }
       scene.reactions->PoseSolids(i, bones);
+    }
     MoveVertices(placed.character, bones, placed.vertices, MoveFace(expressions, *animation, time, seconds));
     if (scene.reactions)
       scene.reactions->Animate(i, file, std::exchange(before, time), time);

@@ -48,6 +48,163 @@ Animation::Key Blend(const Animation::Key& a, const Animation::Key& b, float amo
 
 } // namespace
 
+TranslationMasks GetTranslationMasks(std::uint32_t flags) {
+  TranslationMasks out;
+  out.keep = {(flags & 1) ? 0.0f : 1.0f, (flags & 2) ? 0.0f : 1.0f, (flags & 4) ? 0.0f : 1.0f};
+  out.remove = {(flags & 8) ? 1.0f : 0.0f, (flags & 16) ? 1.0f : 0.0f, (flags & 32) ? 1.0f : 0.0f};
+  return out;
+}
+
+float EvaluateBlend(BlendCurve curve, float t) {
+  constexpr float kPi = 3.14159265f;
+  t = std::clamp(t, 0.0f, 1.0f);
+  switch (curve) {
+  case BlendCurve::Accel: return 1.0f - std::cos(t * (kPi * 0.5f));
+  case BlendCurve::Decel: return std::sin(t * (kPi * 0.5f));
+  case BlendCurve::SlowInOut: return (std::cos((1.0f - t) * kPi) + 1.0f) * 0.5f;
+  default: return t;
+  }
+}
+
+void AnimationPlayer::SetAnimation(const Request& request) {
+  m_queue = {request};
+  m_queueIndex = 0;
+  if (!m_started && request.animation) {
+    m_queue[0].blend = BlendCurve::None;
+    StartNext();
+    m_started = true;
+  }
+}
+
+void AnimationPlayer::SetAnimation(std::vector<Request> playlist) {
+  if (playlist.empty())
+    return;
+  for (std::size_t i = 0; i + 1 < playlist.size(); ++i) {
+    playlist[i].waitForEnd = true;
+    if ((playlist[i].mode & 1) == 0 && playlist[i].mode <= 6)
+      playlist[i].mode |= 1; // 0->1, 2->3, 4->5, 6->7
+  }
+  m_queue = std::move(playlist);
+  m_queueIndex = 0;
+  if (!m_started) {
+    m_queue[0].blend = BlendCurve::None;
+    StartNext();
+    m_started = true;
+  }
+}
+
+void AnimationPlayer::StartNext() {
+  if (m_queueIndex >= m_queue.size() || !m_queue[m_queueIndex].animation)
+    return;
+  const Request& req = m_queue[m_queueIndex++];
+  const Animation* const prev = m_current;
+  const float prevTime = m_time;
+  if (prev)
+    m_fromPose = Pose();
+  m_current = req.animation;
+  m_mode = req.mode;
+  m_speed = req.speed;
+  m_masks = GetTranslationMasks(req.masks);
+  m_waitForEnd = req.waitForEnd;
+  m_reachedEnd = false;
+  const bool startsAtEnd = m_mode == 2 || m_mode == 3 || m_mode == 6 || m_mode == 7;
+  m_direction = startsAtEnd ? -1 : 1;
+  const float dur = m_current->Length();
+  const float step = m_current->framesPerSecond > 0 ? 1.0f / static_cast<float>(m_current->framesPerSecond) : 0;
+  m_time = startsAtEnd ? std::max(dur - step, 0.0f) : 0.0f;
+  if (req.keepPhase && prev && prev->Length() > 0 && dur > 0)
+    m_time = std::clamp(dur * (prevTime / prev->Length()), 0.0f, dur);
+  m_lastTime = m_time;
+  m_curve = req.blend;
+  m_blendLength = req.blend == BlendCurve::None ? 0.0f : std::max(req.blendTime, 0.0f);
+  m_blendTime = 0;
+  m_poseBlend = m_blendLength > 0 && !m_fromPose.empty() ? 0.0f : 1.0f;
+  m_lastRoot = m_current->keys.empty() ? Vector{} : m_current->keys[0].move;
+  for (std::size_t i = 0; i < 3; ++i)
+    m_lastRoot[i] *= m_masks.keep[i];
+  m_rootMovement = {};
+}
+
+void AnimationPlayer::StepTime(float seconds) {
+  const float dur = m_current->Length();
+  if (dur <= 0)
+    return;
+  const float delta = seconds * m_speed * static_cast<float>(m_direction);
+  m_time += delta;
+  const bool pingPong = m_mode >= 4 && m_mode <= 7;
+  const bool loops = (m_mode & 1) == 0;
+  const bool revStart = m_mode == 2 || m_mode == 3 || m_mode == 6 || m_mode == 7;
+  if (pingPong) {
+    if (m_direction > 0 && m_time >= dur) {
+      if (!loops && revStart) {
+        m_time = dur;
+        m_reachedEnd = true;
+      } else {
+        m_time = std::max(2 * dur - m_time, 0.0f);
+        m_direction = -1;
+      }
+    } else if (m_direction < 0 && m_time <= 0) {
+      if (!loops && !revStart) {
+        m_time = 0;
+        m_reachedEnd = true;
+      } else {
+        m_time = std::min(-m_time, dur);
+        m_direction = 1;
+      }
+    }
+  } else if (m_direction > 0 && m_time >= dur) {
+    if (loops) {
+      m_time = std::fmod(m_time, dur);
+    } else {
+      m_time = dur;
+      m_reachedEnd = true;
+    }
+  } else if (m_direction < 0 && m_time <= 0) {
+    if (loops) {
+      m_time = dur - std::fmod(-m_time, dur);
+    } else {
+      m_time = 0;
+      m_reachedEnd = true;
+    }
+  }
+}
+
+void AnimationPlayer::Update(float seconds) {
+  if (!m_waitForEnd && m_queueIndex < m_queue.size())
+    StartNext();
+  if (!m_current)
+    return;
+  m_lastTime = m_time;
+  StepTime(seconds);
+  if (m_blendLength > 0 && m_poseBlend < 1.0f) {
+    m_blendTime = std::min(m_blendTime + seconds, m_blendLength);
+    m_poseBlend = EvaluateBlend(m_curve, m_blendTime / m_blendLength);
+  }
+  const auto pose = TakePose(*m_current, m_time, 0);
+  Vector root = pose.empty() ? Vector{} : pose[0].move;
+  for (std::size_t i = 0; i < 3; ++i) {
+    root[i] *= m_masks.keep[i];
+    m_rootMovement[i] = (root[i] - m_lastRoot[i]) * m_masks.remove[i];
+  }
+  m_lastRoot = root;
+  if (m_reachedEnd)
+    m_waitForEnd = false;
+}
+
+std::vector<Animation::Key> AnimationPlayer::Pose() const {
+  if (!m_current)
+    return {};
+  auto pose = TakePose(*m_current, m_time, 0);
+  if (!pose.empty() && !m_current->keys.empty()) {
+    const Vector& start = m_current->keys[0].move;
+    for (std::size_t i = 0; i < 3; ++i) {
+      const float kept = pose[0].move[i] * m_masks.keep[i];
+      pose[0].move[i] = kept * (1.0f - m_masks.remove[i]) + start[i] * m_masks.remove[i];
+    }
+  }
+  return m_poseBlend < 1.0f && m_fromPose.size() == pose.size() ? BlendPoses(m_fromPose, pose, m_poseBlend) : pose;
+}
+
 float TimeIn(const Animation& animation, float seconds) {
   const float length = animation.Length();
   return length > 0 ? std::fmod(std::max(seconds, 0.0f), length) : 0;
@@ -62,12 +219,13 @@ std::vector<Animation::Key> TakePose(const Animation& animation, float seconds, 
     pose[i] = Blend(animation.keys[first * animation.bones + i], animation.keys[second * animation.bones + i],
                     position - static_cast<float>(first));
   if (!pose.empty()) {
-    // The height above the ground always changes. Where the object would be carried, its place stays that of the first frame.
     const Vector& start = animation.keys[0].move;
-    if ((carried & 1) != 0)
-      pose[0].move[0] = start[0];
-    if ((carried & 4) != 0)
-      pose[0].move[2] = start[2];
+    for (std::size_t axis = 0; axis < 3; ++axis) {
+      if ((carried & (16u << axis)) != 0)
+        pose[0].move[axis] = 0;
+      else if ((carried & (1u << axis)) != 0)
+        pose[0].move[axis] = start[axis];
+    }
   }
   return pose;
 }

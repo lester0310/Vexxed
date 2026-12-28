@@ -243,6 +243,18 @@ std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file
     }
     value = static_cast<float>(speed->Number());
   }
+  // CPlayerLookParameters: optional so synthetic test files keep their defaults.
+  const struct {
+    const char* name;
+    float& value;
+    bool negative;
+  } kLook[] = {{"fpitchupmax", settings.lookPitchUp, false}, {"fpitchdownmax", settings.lookPitchDown, true},
+               {"fpitchrate", settings.lookPitchRate, false}, {"fyawoffsetmax", settings.lookYawMax, false},
+               {"fyawrate", settings.lookYawRate, false}};
+  for (const auto& [name, value, negative] : kLook)
+    if (const TextPart* const found = numbers->Find(name))
+      if (const double read = found->Number(); negative ? (read < 0 && read > -1000) : (read > 0 && read < 10000))
+        value = static_cast<float>(read);
 
   constexpr struct {
     Clip clip;

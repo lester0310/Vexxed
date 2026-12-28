@@ -46,8 +46,19 @@ std::array<float, 3> EdgeOf(const CollisionMesh& mesh, const CollisionMesh::Face
 // The same for a box or a ball. They have no surface of their own: `face` is an empty one without a material.
 std::optional<Hit> FindHit(const CollisionMesh::Shape& shape, const std::array<float, 3>& start, const std::array<float, 3>& movement, float radius);
 
+// CCollision::GetBouncedMovement / BouncedMovement: remaining movement after the hit, mirrored across hit.normal.
+std::array<float, 3> BouncedMovement(const Hit& hit, const std::array<float, 3>& movement);
+
 // How far a point is outside of a box or a ball. Inside, it is less than 0.
 float DistanceTo(const CollisionMesh::Shape& shape, const std::array<float, 3>& point);
+
+// CCylinderCollisionPart::SignedDistanceToBoundary: distance from a local point to an upright cylinder (negative inside).
+// Shapes whose width (x) and depth (z) differ return 0.
+float SignedDistanceToCylinder(const std::array<float, 3>& point, const std::array<float, 3>& size);
+
+// CCollisionOctree::SignedDistanceToBoundary / COctreeCollisionPart::SignedDistanceToBoundary:
+// signed distance from a local point to the closest face of the mesh (negative on the back side).
+float SignedDistanceToBoundary(const CollisionMesh& mesh, const std::array<float, 3>& point);
 
 // The first hit of a ball that starts here and moves this far in a straight line. This is the port's own version.
 std::optional<Hit> FindHit(const CollisionMesh& mesh, const std::array<float, 3>& start,
@@ -96,6 +107,9 @@ public:
 
   // Whether a ball that does not move reaches its surface, from any side.
   bool Overlaps(std::size_t object, const std::array<float, 3>& middle, float radius) const;
+
+  // CCollisionGeometry::SignedDistanceToBoundary: signed distance from a world point to this object's closest part or face.
+  float SignedDistanceToBoundary(std::size_t object, const std::array<float, 3>& point) const;
 
   std::optional<Hit> TouchObject(std::size_t object, const std::array<float, 3>& start, const std::array<float, 3>& movement, float radius) const;
 

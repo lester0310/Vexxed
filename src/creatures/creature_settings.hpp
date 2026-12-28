@@ -88,6 +88,7 @@ struct CreatureSettings {
   using ByAttack = std::array<float, static_cast<std::size_t>(AttackKind::Count)>;
 
   Species species = Species::Podling;
+  float scale = 1;
   float ground = 0;           // its model stands this much below its position
   Vector middle{};            // of its body, from its position
   float radius = 0.5f;
@@ -100,9 +101,13 @@ struct CreatureSettings {
   float health = 1, gravity = 1;
   bool flies = false; // or swims
   bool swims = false;
-  float pitchSpeed = 0;   // degrees a second, only of a Shark
+  Growing pitchSpeed;     // degrees a second, only of a Shark
+  float maxUpPitch = 60, maxDownPitch = 60; // degrees (cmup, cmdp)
   bool usesWays = false;  // it walks along the way points of the level
   bool staysHome = false; // it stands there until it sees Vexx, and goes back afterwards
+  bool leashedToRegion = false; // lear: stays in the region where it began
+  bool noLostDespawn = false;   // cf bit 16
+  bool noFallDeath = false;     // cf bit 128
   bool isRooted = false;  // it never leaves its place
   int returns = 0;        // so often it comes back after its death; less than 0: always
   float returnsAfter = 0; // seconds, or later: only when nobody looks
@@ -114,13 +119,13 @@ struct CreatureSettings {
   Growing moveSpeed, turnSpeed; // units and degrees a second
   Growing sight;                // degrees: half above it and half below
   Growing leash, patrol;        // how far it goes from where it began; 0: as far as it likes
-  float patrolHeight = 0;       // only ghosts
+  Growing patrolHeight;         // pahd + pahdi
   float excitedFor = 1;         // seconds after it has lost Vexx
   Seconds idle, patrolling, alert, approach, evade, flank, attack, stunned, recover, taunt, retreat, ignore;
   Seconds hidden; // in its hole, only of a Sliph
   float attackDistance = 0, attackHeight = 0; // height above his head, for those that fly
   float leapDistance = 0, leapHeight = 0;
-  float evadeDistance = 0, flankDistance = 0, retreatDistance = 0;
+  float evadeDistance = 0, flankDistance = 0, retreatDistance = 0, retreatDistanceVariation = 0;
   float evadeChance = 0, flankChance = 0; // 0 to 1
   std::uint32_t evades = 0;       // a bit for each kind of attack; 0 means all
   bool fliesWhenHit = false, risesWhenHit = false; // StunnedFar and StunnedHigh are possible

@@ -124,4 +124,11 @@ void Generators::Update(float seconds, const LevelLinks& links, const Vector& ve
   }
 }
 
+void Generators::ReplaceRecord(std::size_t oldObject, std::size_t newObject) {
+  for (Generator& one : m_generators)
+    for (std::size_t& alive : one.alive)
+      if (alive == oldObject)
+        alive = newObject;
+}
+
 } // namespace vexxed

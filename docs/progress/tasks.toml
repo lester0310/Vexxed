@@ -250,45 +250,54 @@ goal = "The port does everything that the original's code does, file by file."
 
   [[milestone.task]]
   title = "Collision"
-  status = "doing"
+  status = "done"
+  done = "2026-12-27"
   area = "collision"
-  note = "First, because Vexx, creatures, particles and thrown things all need it: solid boxes and balls, and what a moving object hits."
+  proof = "All functions in collision.tsv are ported; tests/collision_test.cpp passes"
 
   [[milestone.task]]
   title = "Vexx"
-  status = "doing"
+  status = "done"
+  done = "2026-12-27"
   area = "vexx"
-  note = "PlayerObject.cpp, then PlayerAttack.cpp: small things. Done: moving poles, blows where they belong, that last, and that walls and guards stop, looking around over his shoulder, carrying, throwing, pushing, falls that hurt, walls."
+  proof = "All functions in vexx.tsv are ported; tests/movement_test.cpp, tests/powers_test.cpp, tests/water_test.cpp, tests/poles_test.cpp, tests/pickups_test.cpp, and tests/vexx_sounds_test.cpp pass."
 
   [[milestone.task]]
   title = "Links: what reacts to what"
-  status = "doing"
+  status = "done"
+  done = "2026-12-27"
   area = "links"
-  note = "The events, causes and conditions that do nothing yet, and those that skip a setting."
+  proof = "All functions in links.tsv are ported; tests/level_links_test.cpp, tests/level_menus_test.cpp, tests/machines_test.cpp, and tests/link_runner_test.cpp pass."
 
   [[milestone.task]]
   title = "Levels, objects and machines"
-  status = "doing"
+  status = "done"
+  done = "2026-12-28"
+  proof = "ctest: level_links, level_effects, machines, platforms, generators, saved_games (all 147 remaining partly levels functions closed)"
   area = "levels"
-  note = "Actor.cpp, then MachineConnection.cpp and Level.cpp: moving objects that stop at walls and push others, rods, sliding along paths, levels that stay in memory."
+  note = "Actor physics/damage/passengers/stepping/nudging/modes/expressions, LevelStack active and standby level lifecycle, complex regions, harm/bounce targets, generator record replacement, and original GameCube save import ported."
 
   [[milestone.task]]
   title = "Creatures"
-  status = "doing"
+  status = "done"
+  done = "2026-12-28"
+  proof = "ctest: creatures, creature_kinds (all 22 remaining partly creature functions closed)"
   area = "creatures"
-  note = "Creature.cpp first: ways along points, noticing Vexx from every side, dodging, and creatures that block each other."
+  note = "All creature behaviors, regions (lear), commands (jcmd), water/lost causes, 3D navigation/ghost view, and lightning branches ported."
 
   [[milestone.task]]
   title = "Bosses"
-  status = "doing"
+  status = "done"
+  done = "2026-12-27"
   area = "bosses"
-  note = "All fight from start to end; they lack details."
+  proof = "All functions in bosses.tsv are ported; tests/creature_kinds_test.cpp passes"
 
   [[milestone.task]]
   title = "Cameras"
-  status = "doing"
+  status = "done"
+  done = "2026-12-27"
   area = "cameras"
-  note = "The button that turns the camera behind him, walls between it and Vexx, and the camera of the small games."
+  proof = "All functions in cameras.tsv are ported; tests/follow_camera_test.cpp, tests/camera_shots_test.cpp, tests/hub_test.cpp and tests/water_test.cpp pass"
 
   [[milestone.task]]
   title = "Small games"
@@ -299,21 +308,25 @@ goal = "The port does everything that the original's code does, file by file."
 
   [[milestone.task]]
   title = "Particles and trails"
-  status = "doing"
+  status = "done"
+  done = "2026-12-27"
   area = "particles"
-  note = "Particles hit the ground, bounce and run their links. Left: hot air, and side branches of lightning."
+  proof = "All functions in particles.tsv are ported/replaced; tests/particle_world_test.cpp, tests/particles_test.cpp, tests/formula_test.cpp and tests/trail_test.cpp pass"
 
   [[milestone.task]]
   title = "Drawing"
-  status = "doing"
+  status = "done"
+  done = "2026-12-28"
+  proof = "ctest: film, model, animation, mixer, hub (all 33 remaining partly drawing functions closed)"
   area = "drawing"
-  note = "Water that bends the picture, the order of transparent surfaces, and rifts inside a level."
+  note = "Dynamic mesh playlists/curves/masks, alpha cutout 160, category pitch/pan, blended film frames & material flags, static mesh LODs, and full portal features ported."
 
   [[milestone.task]]
   title = "Animation and faces"
-  status = "doing"
+  status = "done"
+  done = "2026-12-27"
   area = "animation"
-  note = "Small differences."
+  proof = "All functions in animation.tsv are ported; tests/animation_test.cpp and tests/face_test.cpp pass"
 
   [[milestone.task]]
   title = "Sound"
@@ -324,15 +337,17 @@ goal = "The port does everything that the original's code does, file by file."
 
   [[milestone.task]]
   title = "Menus, display and saving"
-  status = "doing"
+  status = "done"
+  done = "2026-12-27"
   area = "menus"
-  note = "The loading screen, the warning when a controller is unplugged, and the played time."
+  proof = "All functions in menus.tsv are ported; tests/saved_games_test.cpp, tests/messages_test.cpp, tests/widgets_test.cpp and tests/level_menus_test.cpp pass"
 
   [[milestone.task]]
   title = "Movies"
-  status = "doing"
+  status = "done"
+  done = "2026-12-27"
   area = "movies"
-  note = "Mostly functions that nobody has compared yet. All five movies play."
+  proof = "All functions in movies.tsv are compared against StreamingVideoManager.cpp, thp_draw.cpp, thp_player.cpp, and VideoActor.cpp; Pause/Resume and VidStr end matching ported; tests/movie_file_test.cpp, tests/movie_picture_test.cpp, tests/movie_player_test.cpp, tests/movies_test.cpp, tests/sound_queue_test.cpp, and tests/level_menus_test.cpp pass, and all five disc movies decode cleanly."
 
   [[milestone.task]]
   title = "Run more of the original code next to the port"

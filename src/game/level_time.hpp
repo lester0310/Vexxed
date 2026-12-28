@@ -22,6 +22,8 @@ public:
     m_speed = std::max(read("o"), 0.0f);
     m_cameraSpeed = std::max(read("c"), 0.0f);
   }
+  // LoseCurrentPowerup: ends slow time immediately when the wings go.
+  void Stop() { m_left = 0, m_speed = m_cameraSpeed = 1; }
   // Once a frame, with the real time. Returns how much time passes in the level.
   float Advance(float seconds) {
     m_forCameras = seconds;

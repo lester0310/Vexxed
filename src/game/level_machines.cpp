@@ -83,7 +83,8 @@ bool LevelLinks::Handles(std::size_t self, const LinkEvent& event, std::size_t t
     Attach(source, target, event.parameters); // the source to him
   } else if (event.kind == EventKind::MachineConnect && target == m_vexx.object && source != target && !m_level.objects[source].type->creature) {
     Attach(source, target, event.parameters); // he sits on it. What creatures hold or swallow, their own code moves
-  } else if (target == m_vexx.object || m_objects[source].state.isRemoved || (source == m_vexx.object && event.kind == EventKind::MachineConnect))
+  } else if (m_objects[source].state.isRemoved || (source == m_vexx.object && event.kind == EventKind::MachineConnect) ||
+             (target == m_vexx.object && event.kind == EventKind::MachineConnect))
     return true;
   else if (event.kind == EventKind::ConnectChannel)
     Connect(source, target, event.parameters);
@@ -94,11 +95,82 @@ bool LevelLinks::Handles(std::size_t self, const LinkEvent& event, std::size_t t
   return true;
 }
 
+std::vector<std::size_t> LevelLinks::FindTargets(LinkTarget target, std::uint32_t id, const std::string& name, std::size_t self,
+                                                 std::uint32_t other) const {
+  const auto one = [](std::size_t object) { return object == kNone ? std::vector<std::size_t>() : std::vector{object}; };
+  const auto named = [&] {
+    const auto found = id == 0 ? m_byId.end() : m_byId.find(id);
+    return id == 0 ? self : found == m_byId.end() ? kNone : found->second;
+  };
+  switch (target) {
+    case LinkTarget::Object:
+      return one(named());
+    case LinkTarget::FingerOfThis:
+      return one(m_objects[self].finger);
+    case LinkTarget::FingerOfObject:
+      return one(named() == kNone ? kNone : m_objects[named()].finger);
+    case LinkTarget::LevelFinger1:
+    case LinkTarget::LevelFinger2:
+    case LinkTarget::LevelFinger3:
+    case LinkTarget::LevelFinger4:
+    case LinkTarget::LevelFinger5:
+      return one(m_fingers[static_cast<std::size_t>(target) - static_cast<std::size_t>(LinkTarget::LevelFinger1)]);
+    case LinkTarget::FingerChain: {
+      std::vector<std::size_t> chain;
+      for (std::size_t next = named(); next != kNone && std::find(chain.begin(), chain.end(), next) == chain.end(); next = m_objects[next].finger)
+        chain.push_back(next);
+      return chain;
+    }
+    case LinkTarget::Other: // a cause without another object, such as Time, means the object itself
+      return {other == 0 ? self : static_cast<std::size_t>(other - 1)};
+    case LinkTarget::Player:
+      return m_vexx.object == kNone ? std::vector<std::size_t>() : std::vector{m_vexx.object};
+    case LinkTarget::Deity:
+      return {0};
+    case LinkTarget::DrivingThis:
+      return one(m_objects[self].fixed.to);
+    case LinkTarget::DrivenByThis:
+      return m_objects[self].carried.empty() ? std::vector<std::size_t>() : std::vector{m_objects[self].carried[0]};
+    case LinkTarget::DrivingObject:
+      return one(named() == kNone ? kNone : m_objects[named()].fixed.to);
+    case LinkTarget::DrivenByObject: {
+      const std::size_t owner = named();
+      return owner == kNone || m_objects[owner].carried.empty() ? std::vector<std::size_t>() : std::vector{m_objects[owner].carried[0]};
+    }
+    case LinkTarget::SpawnedByThis:
+      return one(m_objects[self].spawned);
+    case LinkTarget::SpawnedByObject:
+      return one(named() == kNone ? kNone : m_objects[named()].spawned);
+    case LinkTarget::Focus:
+      return one(m_focus);
+    case LinkTarget::PreviousFocus:
+      return one(m_previousFocus);
+    case LinkTarget::Named: {
+      auto found = m_level.FindTargets(target, id, name, self);
+      for (const std::size_t spare : m_spares)
+        if (!name.empty() && !m_objects[spare].state.isRemoved && SameName(m_objects[spare].givenName, name))
+          found.push_back(spare);
+      return found;
+    }
+    default:
+      return {};
+  }
+}
+
 std::size_t LevelLinks::FindSource(std::size_t self, const LinkEvent& event, std::size_t target, std::uint32_t other) const {
   LinkTarget kind = event.source;
-  if (kind == LinkTarget::DrivingObject || kind == LinkTarget::DrivenByObject) { // of the target
+  if (kind == LinkTarget::FingerOfObject) {
     self = target;
-    kind = kind == LinkTarget::DrivingObject ? LinkTarget::DrivingThis : LinkTarget::DrivenByThis;
+    kind = LinkTarget::FingerOfThis;
+  } else if (kind == LinkTarget::SpawnedByObject) {
+    self = target;
+    kind = LinkTarget::SpawnedByThis;
+  } else if (kind == LinkTarget::DrivingObject) {
+    self = target;
+    kind = LinkTarget::DrivingThis;
+  } else if (kind == LinkTarget::DrivenByObject) {
+    self = target;
+    kind = LinkTarget::DrivenByThis;
   }
   const auto found = FindTargets(kind, 0, "", self, other);
   return found.empty() ? kNone : found[0];
@@ -169,8 +241,10 @@ void LevelLinks::Connect(std::size_t source, std::size_t target, const LinkParam
   const State& state = m_objects[source].state;
   Drive drive{target, MachineFormula(parameters), state.position, state.degrees, m_objects[target].state.position};
   const int channel = drive.formula.TargetChannel();
-  const bool isKnown = (IsIn(channel, kSpeedX) && m_level.objects[target].isSpare) || (channel >= kX && channel <= kAnimationSpeed) || channel == kOpacity || (channel >= kVolume && channel <= kSpeed) || channel == kFractionOfDay || IsIn(channel, kMoveX) || LevelFog::IsChannel(channel) ||
-                       (LevelLight::IsChannel(channel) && LightOf(target)) || LevelTuning::IsChannel(channel);
+  const bool canSpeed = target == m_vexx.object || m_level.objects[target].isSpare || m_level.objects[target].type->flyRadius > 0 || m_objects[target].slidePath.has_value();
+  const bool isKnown = ((IsIn(channel, kSpeedX) || IsIn(channel, kLocalSpeedX)) && canSpeed) || (channel >= kX && channel <= kAnimationSpeed) || channel == kOpacity ||
+                       (channel >= kVolume && channel <= kSpeed) || channel == kFractionOfDay || IsIn(channel, kMoveX) || (target == m_vexx.object && channel == kHealth) ||
+                       LevelFog::IsChannel(channel) || (LevelLight::IsChannel(channel) && LightOf(target)) || LevelTuning::IsChannel(channel);
   if (!isKnown || !ReadInput(source, drive, drive.formula.FirstChannel()) || !ReadInput(source, drive, drive.formula.SecondChannel()))
     return; // not supported
   m_objects[source].drives.push_back(std::move(drive));
@@ -409,17 +483,25 @@ void LevelLinks::Detach(std::size_t object) {
 // CMachineConnection::ApplyWeldConnection
 void LevelLinks::FollowOther(std::size_t object) {
   Object& one = m_objects[object];
+  const Vector before = one.state.position;
   const State& other = m_objects[one.fixed.to].state;
   if (one.fixed.point >= 0) {
     const Matrix point = PointOf(one.fixed.to, one.fixed.point);
     one.state.degrees = DegreesOf(Multiply(TurnOf(DegreesOf(point)), one.fixed.turn));
     one.state.position = Vector{point[0][3], point[1][3], point[2][3]} - Rotate(PlaceObject({}, one.state.degrees, one.state.scale), one.fixed.joint);
-    return;
+  } else {
+    one.state.position = Transform(other.place, one.fixed.offset);
+    if (one.fixed.turns)
+      one.state.degrees = DegreesOf(Multiply(one.fixed.turn, TurnOf(other.degrees)));
+    one.state.position = one.state.position - Rotate(PlaceObject({}, one.state.degrees, one.state.scale), one.fixed.joint);
   }
-  one.state.position = Transform(other.place, one.fixed.offset);
-  if (one.fixed.turns)
-    one.state.degrees = DegreesOf(Multiply(one.fixed.turn, TurnOf(other.degrees)));
-  one.state.position = one.state.position - Rotate(PlaceObject({}, one.state.degrees, one.state.scale), one.fixed.joint);
+  const float radius = m_level.objects[object].type->hitRadius * one.state.scale[0];
+  if (m_output && one.state.isSolid && radius > 0) {
+    const Vector way = one.state.position - before;
+    if (Length(way) > 1e-4f)
+      if (const auto bump = m_output->FindBump(object, before, way, radius))
+        one.state.position = before + way * bump->part;
+  }
 }
 
 Matrix LevelLinks::PointOf(std::size_t object, int point) const {
@@ -439,50 +521,85 @@ void LevelLinks::FollowPoints(Output& output) {
 
 Vector LevelLinks::PositionOf(std::size_t object) const { return object == m_vexx.object ? m_vexx.middle : m_objects[object].state.position; }
 
-// CLinkEventToMove::Apply and CLinkEventToTurn::Apply
+// CLinkEventToMove::Apply and CLinkEventToTurn::Apply (CMoveInfo::GetActors)
 std::size_t LevelLinks::SelectObject(int which, std::size_t self, std::size_t source, std::size_t target) const { // SelectActor
-  const auto fingerOf = [&](std::size_t object) { return object == kNone ? kNone : m_objects[object].finger; };
+  const auto fingerOrOwner = [&](std::size_t object) {
+    if (object == kNone)
+      return kNone;
+    return m_objects[object].finger != kNone ? m_objects[object].finger : m_objects[object].fixed.to;
+  };
   switch (which) {
   case 1: return source;
   case 2: return target;
   case 3: return self;
-  case 4: return fingerOf(source);
-  case 5: return fingerOf(target);
+  case 4: return fingerOrOwner(source);
+  case 5: return fingerOrOwner(target);
   case 6: return m_vexx.object;
   default: return kNone;
   }
 }
 
-// CVelocityLinkEvent. The game only uses it for arcs of a given time.
+// CVelocityLinkEvent::Apply: straight velocity (0), timed arc (1), and distance-scaled arc (2).
 void LevelLinks::StartFlight(std::size_t self, const LinkEvent& event, std::size_t source, std::size_t target) {
-  constexpr int kArc = 1;
-  constexpr float kUsualGravity = 9.8f;
+  constexpr int kStraight = 0, kScaledArc = 2;
+  constexpr float kUsualGravity = 9.8f, kLeast = 0.001f;
   const LinkParameters& parameters = event.parameters;
   const std::size_t object = SelectObject(parameters.Integer("ac") + 1, self, source, target);
-  Motion motion;
-  motion.duration = ReadFloat(parameters, "t");
-  if (object == kNone || m_objects[object].state.isRemoved || parameters.Integer("p") != kArc || motion.duration <= 0)
+  const int kind = parameters.Integer("p");
+  if (object == kNone || m_objects[object].state.isRemoved || kind < kStraight || kind > kScaledArc)
     return;
+  Motion motion;
   motion.target = SelectObject(parameters.Integer("to"), self, source, target);
   motion.offset = {ReadFloat(parameters, "x"), ReadFloat(parameters, "y"), ReadFloat(parameters, "z")};
   motion.isLocal = true;
-  const bool hasPlace = parameters.Integer("ok") == 0;
-  if (hasPlace)
+  if (parameters.Integer("ok") == 0)
     motion.target = kNone;
   else if (motion.target == kNone)
     return;
   motion.end = FindEnd(motion);
+  const Vector from = PositionOf(object);
+  const Vector way = motion.end - from;
+  const float length = Length(way);
+  if (length <= kLeast)
+    return;
+  const float givenSpeed = ReadFloat(parameters, "s"), givenTime = ReadFloat(parameters, "t");
+  float speed = givenSpeed != 0 ? givenSpeed : givenTime == 0 ? SpeedOf(object) : 0;
+  float time = givenSpeed == 0 ? givenTime : 0;
+  if (speed < kLeast)
+    speed = 0;
+  if (time < kLeast)
+    time = 0;
+  if (speed == 0 && time == 0)
+    return;
+  const bool faces = (parameters.Bits("f") & 1) != 0;
+  if (kind == kScaledArc && time > 0)
+    time = time * std::sqrt(std::hypot(way[0], way[2])) * 0.2f;
   if (object == m_vexx.object) {
-    m_order.flight = {motion.end, motion.duration};
+    if (faces)
+      m_order.degrees = HeadingTo(from, motion.end);
+    if (kind == kStraight) {
+      const float rate = speed > 0 ? speed : length / time;
+      m_order.flight = {motion.end, 0, false, way * (rate / length)};
+    } else if (time > 0) {
+      m_order.flight = {motion.end, time, true, {}};
+    }
     return;
   }
   State& state = m_objects[object].state;
+  if (faces)
+    state.degrees[1] = HeadingTo(state.position, motion.end);
+  if (kind == kStraight) {
+    const float rate = speed > 0 ? speed : length / time;
+    state.speed = way * (rate / length);
+    std::erase_if(m_objects[object].motions, [](const Motion& old) { return !old.isTurn; });
+    SetPlace(object);
+    return Work(object);
+  }
+  motion.duration = time;
   motion.gravity = kUsualGravity * m_level.objects[object].type->gravity;
-  if (motion.gravity <= 0)
+  if (motion.duration <= 0 || motion.gravity <= 0)
     return;
   motion.start = state.position;
-  if ((parameters.Bits("f") & 1) != 0)
-    state.degrees[1] = HeadingTo(state.position, motion.end);
   state.speed = {};
   auto& motions = m_objects[object].motions;
   std::erase_if(motions, [](const Motion& old) { return !old.isTurn; });
@@ -615,6 +732,38 @@ bool LevelLinks::AdvanceMotion(std::size_t object, Motion& motion, float seconds
     return HitOnTheWay(object, before) && !isOver;
   SetPlace(object);
   return !isOver;
+}
+
+std::size_t LevelLinks::SmallestRegionAt(const Vector& point) const {
+  std::size_t best = kNone;
+  float smallest = 0;
+  for (std::size_t i = 0; i < m_regions.size(); ++i) {
+    const Region& region = m_regions[i];
+    if (region.isPart || !Contains(region, point, 0))
+      continue;
+    const float radius = Length(m_objects[region.object].state.scale) * 0.5f;
+    if (best == kNone || radius < smallest) {
+      best = i;
+      smallest = radius;
+    }
+  }
+  return best;
+}
+
+bool LevelLinks::IsInRegion(std::size_t region, const Vector& point) const {
+  return region < m_regions.size() && Contains(m_regions[region], point, 0);
+}
+
+void LevelLinks::RunCommand(std::size_t self, const LinkEvent& event, std::size_t target, std::uint32_t other) {
+  const int kind = event.parameters.Integer("m");
+  if (kind == 0) {
+    const std::size_t source = FindSource(self, event, target, other);
+    if (source != kNone && m_objects[source].finger != kNone)
+      m_output->Command(target, m_objects[m_objects[source].finger].state.position);
+  } else if (kind == 1) {
+    m_output->Command(target, {static_cast<float>(event.parameters.Number("x")), static_cast<float>(event.parameters.Number("y")),
+                               static_cast<float>(event.parameters.Number("z"))});
+  }
 }
 
 } // namespace vexxed

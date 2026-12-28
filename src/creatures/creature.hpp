@@ -12,6 +12,7 @@
 
 #include <array>
 #include <cstddef>
+#include <functional>
 #include <optional>
 #include <random>
 #include <string_view>
@@ -90,6 +91,8 @@ public:
       Spits,   // the monster, fire, which will be at `push` very soon
       Splits,  // a Goo Beast that dies: one small one comes out of it
       Grows,   // a small one: a Goo Beast takes its place
+      Lost,    // outside its leash for 20 s: tells its links "DespawnLostCreature"
+      HitWater, // fell into water: tells its links "CreatureHitWater"
       Ended,   // its animation, the last one that it plays: the cause "AnimEnd"
     };
     Kind kind;
@@ -154,6 +157,12 @@ public:
   static constexpr std::string_view kFireballFile = "data\\actors\\level_specific\\world6\\endgame\\bigfireballs\\monsteryabubigfireball\\monsteryabubigfireball.atr"; // of the monster
   static constexpr std::string_view kModeMessage = "mode: "; // the event "Change mode" of a link; the name follows
   static constexpr std::string_view kResetMessage = "Reset"; // the event "Reset" of a link has put it back
+  using HomeRegion = std::function<bool(const Vector&)>;
+  void SetHomeRegion(HomeRegion region) { m_homeRegion = std::move(region); }
+  bool HasHomeRegion() const { return static_cast<bool>(m_homeRegion); }
+  void SetLifeTime(float seconds) { m_lifeTime = seconds; }
+  void CommandTo(const Vector& point, Random& random, std::vector<Event>& events);
+  bool AlwaysUpdates() const { return m_settings->flies || velocity[1] < 0 || m_mode == CreatureMode::Die || m_lost > 0 || IsHolding(); }
   void SetRing(const Ring& ring) { m_ring = ring; }
   const Ring& PlaceToFight() const { return m_ring; }
   void SetWays(const WayPoints* ways) { m_ways = ways; } // must stay where they are
@@ -251,7 +260,11 @@ private:
 
   bool Sees(const Prey* prey) const;
   bool Ignores(const Prey* prey) const;
-  bool IsOutside(const Vector& place, const CreatureSettings::Growing& range) const;
+  bool IsOutside(const Vector& place, const CreatureSettings::Growing& range, bool checkPatrolHeight = false) const;
+  void EnterEvade(Context& context);
+  void AdvanceEvade(Context& context);
+  void AdvanceRetreat(Context& context);
+  void UpdateOutside(Context& context);
   float AngleTo(const Vector& place) const; // in radians; more than 0 is to the left
   Vector PlaceToRetreat(const Prey& prey) const;
   bool Dodges(const Context& context);
@@ -364,7 +377,7 @@ private:
   bool HoldPrey(Context& context);
   void LetGo(Context& context);
   bool AdvanceGhost(Context& context); // creature_ghosts.cpp
-  void EnterGhost(Context& context);
+  void EnterGhost(CreatureMode before, Context& context);
   void AppearNear(Context& context);
   bool IsDangerousGhost() const;
   bool AdvanceKrunk(Context& context);  // creature_brutes.cpp
@@ -521,7 +534,13 @@ private:
   std::optional<Standing> m_ground;
 
   Vector m_home;
+  HomeRegion m_homeRegion;
+  std::optional<Vector> m_commanded;
   std::optional<Vector> m_aim; // where it wants to go, or looks
+  float m_lifeTime = 0;        // seconds until it ends; 0: unlimited
+  float m_aliveTime = 0;       // seconds since it began
+  float m_retreatTargetDistance = 0;
+  bool m_wasInWater = false;
   float m_excitement = 0;      // from 0 to 1, since it saw Vexx
   float m_ignoring = 0;        // seconds
   float m_touchPause = 0;

@@ -22,7 +22,7 @@ std::size_t FindObject(const LinkedLevel& level, std::string_view name);
 void SetSumoBody(Scene& scene, bool isSolid);
 void HandleCamera(Scene& scene, std::size_t object, const LinkEvent& event);
 void SetVexx(Scene& scene, const LinkParameters& parameters);
-void ShowExpression(Scene& scene, const LinkParameters& values);
+void ShowExpression(Scene& scene, std::size_t object, const LinkParameters& values);
 void ChangeFeatures(Scene& scene, std::uint32_t actions);
 void PrepareCamera(Scene& scene);
 std::string PerformanceName(const LinkParameters& parameters);

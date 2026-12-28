@@ -23,6 +23,30 @@ void Replace(std::string& text, std::string_view old, char letter) {
 
 } // namespace
 
+char NormalizeCharacter(char c) {
+  const auto u = static_cast<unsigned char>(c);
+  if (u >= 32 && u < 127)
+    return c;
+  if (u >= 0xC0 && u <= 0xC5) return 'A';
+  if (u == 0xC7) return 'C';
+  if (u >= 0xC8 && u <= 0xCB) return 'E';
+  if (u >= 0xCC && u <= 0xCF) return 'I';
+  if (u == 0xD1) return 'N';
+  if (u >= 0xD2 && u <= 0xD6) return 'O';
+  if (u >= 0xD9 && u <= 0xDC) return 'U';
+  if (u == 0xDD) return 'Y';
+  if (u == 0xDF) return 's';
+  if (u >= 0xE0 && u <= 0xE5) return 'a';
+  if (u == 0xE7) return 'c';
+  if (u >= 0xE8 && u <= 0xEB) return 'e';
+  if (u >= 0xEC && u <= 0xEF) return 'i';
+  if (u == 0xF1) return 'n';
+  if (u >= 0xF2 && u <= 0xF6) return 'o';
+  if (u >= 0xF9 && u <= 0xFC) return 'u';
+  if (u == 0xFD || u == 0xFF) return 'y';
+  return ' ';
+}
+
 float Messages::Ease(float t) { return (1 - std::cos(std::clamp(t, 0.0f, 1.0f) * 3.14159265f)) / 2; }
 
 void Messages::Add(const Message& message) { m_waiting.push_back(message); }
@@ -79,7 +103,7 @@ Messages::Shown Messages::Prepare(const Message& message) const {
     if (letter == ' ')
       space = i;
     if (letter != kPause)
-      width += IsButton(letter) ? 32 : m_font.Get(letter).width * kScale;
+      width += IsButton(letter) ? 32 : m_font.Get(NormalizeCharacter(letter)).width * kScale;
     if (width > kWidth && space < text.size() && text[space] == ' ') {
       text[space] = kNewLine;
       i = startLine(space);

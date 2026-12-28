@@ -72,7 +72,7 @@ void MoviePlayer::ShowPicture() {
 }
 
 void MoviePlayer::Update(float seconds) {
-  if (m_state != State::Playing)
+  if (m_state != State::Playing || m_paused)
     return;
   m_seconds += std::max(seconds, 0.0f);
   if (HasSound()) {
@@ -99,9 +99,26 @@ void MoviePlayer::Update(float seconds) {
   }
 }
 
+void MoviePlayer::Pause() {
+  if (m_state != State::Playing || m_paused)
+    return;
+  m_paused = true;
+  if (HasSound())
+    m_mixer->Queue().SetPaused(true);
+}
+
+void MoviePlayer::Resume() {
+  if (m_state != State::Playing || !m_paused)
+    return;
+  m_paused = false;
+  if (HasSound())
+    m_mixer->Queue().SetPaused(false);
+}
+
 void MoviePlayer::Skip() {
   if (m_state != State::Playing)
     return;
+  m_paused = false;
   m_state = State::Skipped;
   if (HasSound())
     m_mixer->Queue().Stop();

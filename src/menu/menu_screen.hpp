@@ -32,6 +32,8 @@ public:
   struct Host {
     std::function<void(MenuScreen&, const LevelLinks::LevelChange&)> changeLevels;
     std::function<void(MenuScreen&, const std::string& name, float volume)> playMovie; // empty name: the movie ends
+    std::function<void(bool paused)> pauseMovie;
+    std::function<void(int mode)> setSoundMode;
     std::function<void(MenuScreen&, const LinkEvent&)> useMemoryCard;
     SharpWords* words = nullptr; // enlarges the small pictures of words, if there
   };
@@ -78,6 +80,8 @@ private:
   std::string AskIterator(std::size_t object, std::size_t from, std::string_view name) override;
   float ReadingTime(std::size_t widget) override;
   void PlayMovie(std::size_t object, const std::string& name, float volume) override;
+  void PauseMovie(bool paused) override;
+  void SetSoundMode(int mode) override;
   void UseMemoryCard(std::size_t object, const LinkEvent& event) override;
 
   void LoadPictures();

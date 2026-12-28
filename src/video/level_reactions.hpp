@@ -63,6 +63,7 @@ public:
     std::function<LevelLinks::Output::Stuns(std::size_t object)> countStuns{};
     // A particle of the object `owner` makes this object here. It is called while the particles move, so nothing may start yet.
     std::function<void(std::size_t owner, const std::string& file, const Vector& place)> bear{};
+    std::function<void(std::size_t object, const Vector& place)> command{};
   };
   struct Vexx {
     const vexxed::Vexx& body;
@@ -170,6 +171,11 @@ public:
   }
   std::size_t Spawn(const std::string& type, const Vector& position, const Vector& speed = {}) { return m_links.Spawn(type, position, *this, speed); }
   void Conceal(std::size_t object, bool isHidden) { m_links.Conceal(object, isHidden, *this); }
+  void DamageInRadius(const Vector& center, float radius, float amount, std::size_t source = LevelLinks::kNone) {
+    m_links.DamageInRadius(center, radius, amount, *this, source);
+  }
+  std::optional<std::size_t> CharacterOf(std::size_t object) const;
+  void ApplyRootMotion(std::size_t character, const Vector& localDelta);
 
 private:
   struct Group { // objects that are drawn together
@@ -233,9 +239,13 @@ private:
     if (m_scene.spawn)
       m_scene.spawn(object, event);
   }
-  void Say(std::size_t object, const std::string& message) override {
+  void Say(std::size_t object, const std::string& message, std::size_t /*subject*/) override {
     if (m_scene.say)
       m_scene.say(object, message);
+  }
+  void Command(std::size_t object, const Vector& place) override {
+    if (m_scene.command)
+      m_scene.command(object, place);
   }
   void Become(std::size_t object, const std::shared_ptr<const LinkedLevel::Type>& type) override {
     if (m_scene.become)
@@ -282,6 +292,14 @@ private:
   void PlayMovie(std::size_t object, const std::string& name, float volume) override {
     if (m_scene.menus)
       m_scene.menus->PlayMovie(object, name, volume);
+  }
+  void PauseMovie(bool paused) override {
+    if (m_scene.menus)
+      m_scene.menus->PauseMovie(paused);
+  }
+  void SetSoundMode(int mode) override {
+    if (m_scene.menus)
+      m_scene.menus->SetSoundMode(mode);
   }
   void OrderVexx(const VexxOrder& order) override {
     if (m_scene.orderVexx)

@@ -163,6 +163,8 @@ struct VexxSettings {
   float suitForce = 3800, suitTurnSpeed = 125, mostSuitTurnSpeed = 350, suitPitchBlend = 0.009f, mostSuitPitchBlend = 0.1f;
   float burstSpeed = 28, burstSteepest = 45.5f;                     // out of the water; and steeper than this only up, degrees
   float stoneSideControl = 0.25f, stoneDensity = 5;                 // how well he steers to the side in the air; the density of water is 1
+  // CPlayerLookParameters: first-person look limits and turn rates (degrees, degrees/s)
+  float lookPitchUp = 60, lookPitchDown = -60, lookPitchRate = 120, lookYawMax = 90, lookYawRate = 90;
 
   LedgeMoves ledge;
   ClimbMoves climb;

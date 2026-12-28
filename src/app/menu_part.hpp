@@ -30,6 +30,7 @@ struct MenuPart {
 
   static std::unique_ptr<MenuPart> Open(const Options& options, std::string& error);
   void PlayMovie(const std::string& name, float volume); // an empty name stops it
+  void PauseMovie(bool paused);
   void Update(float seconds, std::uint32_t buttons);
 
 private:

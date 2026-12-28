@@ -202,6 +202,20 @@ static void TestSnowball() {
   CHECK(state.position[0] > 3 && state.position[0] < 5 && std::fabs(state.speed[0]) < 0.01f); // it slides, and then lies still
 }
 
+static void TestReplaceRecord() {
+  Scene scene({Value("g_n1", 1), Value("g_t", 0.1)}, 2);
+  scene.Run(0.3f);
+  CHECK(scene.made.size() == 1);
+  const std::size_t original = scene.made[0];
+  const std::size_t replacement = original == 2 ? 3 : 2;
+  scene.generators->ReplaceRecord(original, replacement);
+  // Replacement is still spare/removed, so removing original doesn't double-count; when replacement is spawned, generator respects mostAlive=1.
+  scene.links->Spawn(kPuggle, {10, 0, 0}, scene.output);
+  scene.links->RemoveCreature(original, scene.output);
+  scene.Run(0.5f);
+  CHECK(scene.made.size() == 1); // replacement keeps the live slot occupied
+}
+
 int main() {
   TestSettings();
   TestMostAlive();
@@ -212,6 +226,7 @@ int main() {
   TestLooks();
   TestRange();
   TestSnowball();
+  TestReplaceRecord();
   if (failures == 0)
     std::printf("All tests passed\n");
   return failures == 0 ? 0 : 1;

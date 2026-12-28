@@ -106,12 +106,55 @@ static void TestDamagedFiles(const std::filesystem::path& folder) {
   CHECK(Ask(xbox, 0, "options", values)->result == SavedGames::kWorked);
 }
 
+static void TestPlayedTime(const std::filesystem::path& folder) {
+  SavedGames games(Lists(), folder);
+  auto values = games.FirstValues();
+  games.AddPlayedTime(123.5);
+  CHECK(std::fabs(games.PlayedTime() - 123.5) < 0.01);
+  CHECK(Ask(games, 0, "game0", values)->result == SavedGames::kWorked);
+
+  SavedGames reloaded(Lists(), folder);
+  CHECK(reloaded.PlayedTime() == 0);
+  auto loadedValues = reloaded.FirstValues();
+  CHECK(Ask(reloaded, 1, "game0", loadedValues)->result == SavedGames::kWorked);
+  CHECK(std::fabs(reloaded.PlayedTime() - 123.5) < 0.01);
+}
+
+static void TestImportOriginalSave() {
+  SavedGames games(Lists(), {});
+  auto values = games.FirstValues();
+  const auto push32 = [](std::vector<std::uint8_t>& buf, std::uint32_t v) {
+    buf.push_back(static_cast<std::uint8_t>((v >> 24) & 0xff));
+    buf.push_back(static_cast<std::uint8_t>((v >> 16) & 0xff));
+    buf.push_back(static_cast<std::uint8_t>((v >> 8) & 0xff));
+    buf.push_back(static_cast<std::uint8_t>(v & 0xff));
+  };
+  // Build a .gci-prefixed binary CMascotSavedGame payload
+  std::vector<std::uint8_t> gci(64, 0);
+  gci[0] = 'G'; gci[1] = 'J'; gci[2] = 'X'; gci[3] = 'E';
+  push32(gci, 1); // version
+  push32(gci, 0); // checksum
+  const float played = 456.25f;
+  std::uint32_t playedBits = 0;
+  std::memcpy(&playedBits, &played, 4);
+  push32(gci, playedBits);
+  push32(gci, 2); // 2 saved values
+  push32(gci, 9);
+  push32(gci, 1);
+  CHECK(games.ImportOriginalSave(gci, values));
+  CHECK(std::fabs(games.PlayedTime() - 456.25) < 0.01);
+  CHECK((values.at({kGame, 1}) == 9 && values.at({kHearts, 1}) == 1));
+  CHECK(!games.ImportOriginalSave({1, 2, 3}, values));
+}
+
 int main() {
   TestLists();
   TestGames({});
   const auto folder = std::filesystem::temp_directory_path() / ("vexxed-saved-games-test-" + std::to_string(std::random_device{}()));
   std::filesystem::remove_all(folder);
   TestGames(folder);
+  TestPlayedTime(folder);
+  TestImportOriginalSave();
   TestDamagedFiles(folder);
   std::filesystem::remove_all(folder);
   if (failures == 0)

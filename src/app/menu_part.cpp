@@ -33,9 +33,15 @@ std::unique_ptr<MenuPart> MenuPart::Open(const Options& options, std::string& er
       std::fprintf(stderr, "WARNING: The menus are silent: %s\n", error.c_str());
   }
   part->disc = std::move(disc);
-  part->menus = std::make_unique<Menus>(part->files, EffectFiles(part->files, part->cache), part->sounds ? &part->sounds->player : nullptr,
-                                        SavedGames(ReadSavedValueLists(part->files), SaveFolder(options), part->files.Main().MadeFor()),
-                                        Menus::Program{[owner = part.get()](const std::string& name, float volume) { owner->PlayMovie(name, volume); }});
+  part->menus = std::make_unique<Menus>(
+      part->files, EffectFiles(part->files, part->cache), part->sounds ? &part->sounds->player : nullptr,
+      SavedGames(ReadSavedValueLists(part->files), SaveFolder(options), part->files.Main().MadeFor()),
+      Menus::Program{[owner = part.get()](const std::string& name, float volume) { owner->PlayMovie(name, volume); },
+                     [owner = part.get()](bool paused) { owner->PauseMovie(paused); },
+                     [owner = part.get()](int mode) {
+                       if (owner->sounds)
+                         owner->sounds->mixer.SetMono(mode == 0);
+                     }});
   if (const std::filesystem::path folder = SaveFolder(options); !folder.empty())
     part->menus->KeepWordsIn(folder.parent_path() / "words");
   return part;
@@ -51,6 +57,15 @@ void MenuPart::PlayMovie(const std::string& name, float volume) {
     return;
   std::fprintf(stderr, "WARNING: The movie %s is left out: %s\n", name.c_str(), error.c_str());
   menus->EndMovie();
+}
+
+void MenuPart::PauseMovie(bool paused) {
+  if (!movie)
+    return;
+  if (paused)
+    movie->Pause();
+  else
+    movie->Resume();
 }
 
 void MenuPart::Update(float seconds, std::uint32_t buttons) {

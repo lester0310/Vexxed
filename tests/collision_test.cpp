@@ -419,10 +419,50 @@ static void TestGameCode() {
 }
 #endif
 
+static void TestBounceAndSignedDistance() {
+  // BouncedMovement mirrors remaining movement across the hit normal.
+  Hit hit{};
+  hit.fraction = 0.5f;
+  hit.normal = {0, 1, 0};
+  CHECK(Near(BouncedMovement(hit, {4, -2, 0}), {2, 1, 0}));
+  hit.fraction = 0.25f;
+  hit.normal = {-1, 0, 0};
+  CHECK(Near(BouncedMovement(hit, {8, 0, 4}), {-6, 0, 3}));
+
+  // SignedDistanceToCylinder: upright cylinder of diameter 4 (radius 2) and height 6 (half 3).
+  const Vector cyl{4, 6, 4};
+  CHECK(Near(SignedDistanceToCylinder({0, 0, 0}, cyl), -2));        // center: 2 from side, 3 from cap
+  CHECK(Near(SignedDistanceToCylinder({0, 2.5f, 0}, cyl), -0.5f));  // 0.5 below top cap
+  CHECK(Near(SignedDistanceToCylinder({3, 0, 0}, cyl), 1));         // 1 outside side
+  CHECK(Near(SignedDistanceToCylinder({0, 4, 0}, cyl), 1));         // 1 above cap (min(1, 2))
+  CHECK(Near(SignedDistanceToCylinder({5, 7, 0}, cyl), 5));         // 3 outside side, 4 above cap -> 5
+  CHECK(Near(SignedDistanceToCylinder({3, 0, 0}, {4, 6, 8}), 0));   // non-circular returns 0
+
+  // SignedDistanceToBoundary on octree mesh (triangle on y=0 with +y normal).
+  const CollisionMesh tri = Triangle(0);
+  CHECK(Near(SignedDistanceToBoundary(tri, {6, 2, 3}), 2));         // inside projection, above
+  CHECK(Near(SignedDistanceToBoundary(tri, {6, -2, 3}), -2));       // inside projection, below
+  CHECK(Near(SignedDistanceToBoundary(tri, {5, 3, -4}), 5));        // outside edge z=0: hypot(3, 4) = 5
+  CHECK(Near(SignedDistanceToBoundary(tri, {-3, 4, 0}), 5));        // outside vertex (0,0,0): hypot(3, 4) = 5
+
+  // SolidWorld::SignedDistanceToBoundary for scaled/rotated shape and mesh objects.
+  SolidWorld world;
+  CollisionMesh boxMesh;
+  boxMesh.shapes = {{CollisionMesh::Shape::Kind::Box, {0, 0, 0}, {1, 2, 3}}};
+  const auto boxObj = world.Place(world.AddMesh(boxMesh), PlaceObject({10, 0, 0}, {0, 0, 0}, {2, 2, 2}));
+  const auto triObj = world.Place(world.AddMesh(tri), PlaceObject({0, 5, 0}, {0, 0, 0}, {1, 1, 1}));
+  CHECK(boxObj && triObj);
+  CHECK(Near(world.SignedDistanceToBoundary(*boxObj, {15, 0, 0}), 3));  // box half-x is 1*2 = 2, at x=15 -> 3
+  CHECK(Near(world.SignedDistanceToBoundary(*boxObj, {11, 0, 0}), -1)); // inside by 1
+  CHECK(Near(world.SignedDistanceToBoundary(*triObj, {6, 8, 3}), 3));
+  CHECK(Near(world.SignedDistanceToBoundary(*triObj, {6, 2, 3}), -3));
+}
+
 int main() {
 #ifdef VEXXED_GAME_CODE
   TestGameCode();
 #endif
+  TestBounceAndSignedDistance();
   TestReader();
   TestFriction();
   TestHits();

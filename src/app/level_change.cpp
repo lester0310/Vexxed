@@ -70,6 +70,9 @@ std::unique_ptr<Scene> GoThrough(const Scene::Door& door, Options& options, Scen
     changed.level = door.level;
     changed.entrance = door.entrance;
     changed.from.reset();
+  } else if (!door.entrance.empty()) {
+    changed.entrance = door.entrance;
+    changed.from.reset();
   }
   auto scene = std::make_unique<Scene>();
   scene->firstValues = before.firstValues;

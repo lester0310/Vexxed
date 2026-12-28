@@ -42,7 +42,7 @@ CreatureMode Creature::OwnMode(CreatureMode mode, Context& context) const {
 
 void Creature::EnterOwn(CreatureMode before, Context& context) {
   if (IsGhost())
-    EnterGhost(context);
+    EnterGhost(before, context);
   if (m_settings->species == Species::Flopper)
     EnterFlopper();
   if (m_settings->species == Species::Sumo)
@@ -485,6 +485,146 @@ bool Creature::AdvanceCreep(Context& context) {
     }
     return true;
   default: return false;
+  }
+}
+
+bool Creature::IsOutside(const Vector& place, const CreatureSettings::Growing& range, bool checkPatrolHeight) const {
+  if (m_homeRegion && !m_homeRegion(place))
+    return true;
+  if (checkPatrolHeight) {
+    const float height = m_settings->patrolHeight.At(m_excitement);
+    if (height > 0 && std::fabs(place[1] - m_home[1]) > height)
+      return true;
+  }
+  const float most = range.At(m_excitement);
+  if (most <= 0)
+    return false;
+  return (m_settings->flies ? Length(place - m_home) : FlatDistance(place, m_home)) > most;
+}
+
+// IgnoreThisTarget and IgnoresTargetOutsideLeashRange: it does not leave its home for him, except if he is close.
+bool Creature::Ignores(const Prey* prey) const {
+  if (!prey || !prey->isThere || prey->isInWater != m_settings->swims || m_ignoring > 0)
+    return true;
+  if (!IsOutside(prey->position, m_settings->leash))
+    return false;
+  const float near = FlatDistance(prey->position, position);
+  if (near <= std::max(m_settings->attackDistance, 5.0f))
+    return false;
+  const float fromHome = FlatDistance(position, m_home), preyHome = FlatDistance(prey->position, m_home);
+  return !(fromHome >= preyHome && near * near <= fromHome * fromHome * 0.5f);
+}
+
+// PickNewRetreatTarget: away from him, step by step
+Vector Creature::PlaceToRetreat(const Prey& prey) const {
+  const float step = m_retreatTargetDistance > 0 ? m_retreatTargetDistance : m_settings->retreatDistance > 0 ? m_settings->retreatDistance : 1.0f;
+  Vector place = position + Direction(Flat(position - prey.position), {1, 0, 0}) * step;
+  place[1] = m_home[1];
+  return place;
+}
+
+void Creature::CommandTo(const Vector& point, Random& random, std::vector<Event>& events) {
+  m_commanded = point;
+  Context context{nullptr, nullptr, random, events};
+  Enter(CreatureMode::Return, context);
+}
+
+// EnterEvadeMode: jumps away from Vexx
+void Creature::EnterEvade(Context& context) {
+  if (!context.prey)
+    return;
+  FollowPrey(*context.prey);
+  Vector away = position - context.prey->position;
+  away[1] *= 0.1f;
+  velocity = velocity + Direction(away, Forward() * -1) * 2.0f;
+}
+
+// AdvanceEvadeMode: keeps distance between evadeDistance and 1.5 * evadeDistance
+void Creature::AdvanceEvade(Context& context) {
+  const Prey* const prey = context.prey;
+  if (!prey || Ignores(prey))
+    return EnterFirst({CreatureMode::Return}, context);
+  const CreatureSettings& s = *m_settings;
+  if (m_circlesShortly && m_modeTime >= s.circlesFor)
+    return EnterFirst({CreatureMode::Approach, CreatureMode::Return}, context);
+  if (m_isOver)
+    return EnterFirst({CreatureMode::Attack, CreatureMode::Return}, context);
+  if (!prey->canBeHurt && s.Can(CreatureMode::Taunt))
+    return Enter(CreatureMode::Taunt, context);
+  m_excitement = 1;
+  const float near = s.evadeDistance > 0 ? s.evadeDistance : 3.0f, far = near * 1.5f;
+  const float distance = Length(prey->position - position);
+  if (distance < near) {
+    const Vector away = Direction(position - prey->position, Forward() * -1);
+    if (const float along = Dot(velocity, away); along < 1.0f)
+      velocity = velocity + away * (1.0f - along);
+    m_aim.reset();
+  } else if (distance > far) {
+    FollowPrey(*prey);
+  }
+}
+
+// AdvanceRetreatMode and CheckRetreatTarget: turns back inside its home circle or region
+void Creature::AdvanceRetreat(Context& context) {
+  const Prey* const prey = context.prey;
+  const float wanted = m_retreatTargetDistance > 0 ? m_retreatTargetDistance : m_settings->retreatDistance;
+  if (m_isOver || !prey || (wanted > 0 && Length(prey->position - position) >= wanted))
+    return EnterFirst({CreatureMode::Idle}, context);
+  const bool outside = IsOutside(position, m_settings->patrol, true) || IsOutside(position, m_settings->leash);
+  const bool badAim = !m_aim || FlatDistance(*m_aim, position) < 0.5f || IsOutside(*m_aim, m_settings->patrol, true);
+  if (outside || badAim) {
+    Vector goal = PlaceToRetreat(*prey);
+    if (IsOutside(goal, m_settings->patrol, true) || IsOutside(goal, m_settings->leash))
+      goal = m_home;
+    m_aim = goal;
+  }
+}
+
+// UpdateOutsideOfLeashBehavior, HandleEntryIntoWater, DoInfrequentUpdate, HandleEntryIntoRegion, and limited life time
+void Creature::UpdateOutside(Context& context) {
+  m_aliveTime += kStep;
+  if (m_lifeTime > 0) {
+    m_lifeTime -= kStep;
+    if (m_lifeTime <= 0) {
+      m_lifeTime = 0;
+      m_isGone = true;
+      context.events.push_back({Event::Kind::Gone});
+      return;
+    }
+  }
+  const bool isBoss = m_settings->species == Species::Sumo || IsLastYabu() || IsMummy() || IsYabu() || IsMonster();
+  const bool inWater = context.world->FindWater(position) != nullptr;
+  if (inWater && !m_wasInWater && !m_settings->flies && !isBoss) {
+    context.events.push_back({Event::Kind::HitWater});
+    if (m_aliveTime <= 0.2f) {
+      m_isGone = true;
+      context.events.push_back({Event::Kind::Gone});
+      return;
+    }
+    if (m_mode == CreatureMode::StunnedFar || m_mode == CreatureMode::StunnedHigh) {
+      health = 0;
+      m_clipSpeed *= 0.3f;
+    } else if (m_mode != CreatureMode::Die) {
+      health = 0;
+      Enter(CreatureMode::Die, context);
+    }
+  }
+  m_wasInWater = inWater;
+  constexpr float kDeepFall = 2.5f, kPatience = 20;
+  const bool outside = IsOutside(position, {m_settings->leash.At(m_excitement) * 1.5f, 0});
+  if (m_mode != CreatureMode::Die && outside && !Sees(context.prey) && !isBoss && !m_settings->noLostDespawn && !m_commanded)
+    m_lost += kStep;
+  else
+    m_lost = 0;
+  if (m_lost > kPatience && m_mode != CreatureMode::Die && !isBoss) {
+    m_lost = 0;
+    health = 0;
+    context.events.push_back({Event::Kind::Lost});
+    Enter(CreatureMode::Die, context);
+  }
+  if (!m_settings->noFallDeath && m_fallTime > kDeepFall && m_mode != CreatureMode::Die && !isBoss) {
+    health = 0;
+    Enter(CreatureMode::Die, context);
   }
 }
 

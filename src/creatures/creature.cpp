@@ -171,10 +171,12 @@ void Creature::Enter(CreatureMode mode, Context& context) {
   const Vector start = position;
   switch (mode) {
   case CreatureMode::Patrol: m_aim = PlaceToPatrol(context.random); break;
-  case CreatureMode::Return: m_aim = m_home; break;
+  case CreatureMode::Return: m_aim = m_commanded.value_or(m_home); break;
+  case CreatureMode::Evade: EnterEvade(context); break;
   case CreatureMode::Retreat:
     if (context.prey) {
       Calm(Draw(context.random, s.ignore));
+      m_retreatTargetDistance = s.retreatDistance > 0 ? std::max(s.retreatDistance + Draw(context.random, -s.retreatDistanceVariation, s.retreatDistanceVariation), 0.1f) : 1.0f;
       m_aim = PlaceToRetreat(*context.prey);
     }
     break;
@@ -220,11 +222,6 @@ void Creature::Evade(Context& context) {
   Enter(CreatureMode::Evade, context);
 }
 
-bool Creature::IsOutside(const Vector& place, const CreatureSettings::Growing& range) const {
-  const float most = range.At(m_excitement);
-  return most > 0 && Length(Flat(place - m_home)) > most;
-}
-
 bool Creature::Sees(const Prey* prey) const {
   if (!prey || Ignores(prey))
     return false;
@@ -235,21 +232,6 @@ bool Creature::Sees(const Prey* prey) const {
   // It feels him all around. Only what is too high above or below it, it does not see. The files have an angle to the sides, too, but nothing reads it.
   const float angle = m_settings->sight.At(m_excitement) * kRadians;
   return m_excitement > 0 || angle >= kPi || std::fabs(std::atan2(way[1], Length(Flat(way)))) <= angle / 2;
-}
-
-// IgnoreThisTarget: it does not leave its home for him, except if he is close.
-bool Creature::Ignores(const Prey* prey) const {
-  if (!prey || !prey->isThere || prey->isInWater != m_settings->swims || m_ignoring > 0)
-    return true;
-  const float near = Length(prey->position - position), fromHome = Length(position - m_home);
-  return IsOutside(prey->position, m_settings->leash) && near >= std::max(m_settings->attackDistance, 5.0f) && near >= fromHome / 2;
-}
-
-// PickNewRetreatTarget: away from him, step by step
-Vector Creature::PlaceToRetreat(const Prey& prey) const {
-  Vector place = position + Direction(Flat(position - prey.position), {1, 0, 0}) * (m_settings->retreatDistance > 0 ? m_settings->retreatDistance : 1);
-  place[1] = m_home[1];
-  return place;
 }
 
 // DetectPlayerAttack, only while it comes for him. Yabu's Guards and Shadow Minions have rules of their own.
@@ -364,7 +346,7 @@ void Creature::Advance(Context& context) {
   case CreatureMode::Patrol:
     if (Sees(prey))
       Notice(context);
-    else if (IsOutside(position, {m_settings->patrol.At(m_excitement) * 1.5f, 0}))
+    else if (IsOutside(position, {m_settings->patrol.At(m_excitement) * 1.5f, 0}, true))
       EnterFirst({CreatureMode::Return}, context);
     else if (m_isOver)
       EnterFirst({CreatureMode::Idle}, context);
@@ -397,28 +379,24 @@ void Creature::Advance(Context& context) {
         EnterFirst({CreatureMode::Patrol}, context);
     }
     break;
-  case CreatureMode::Evade:
+  case CreatureMode::Evade: AdvanceEvade(context); break;
   case CreatureMode::Flank: { // around him, at a certain distance
     if (!canFollow) {
       EnterFirst({CreatureMode::Return}, context);
       break;
     }
     const CreatureSettings& s = *m_settings;
-    const bool flanks = m_mode == CreatureMode::Flank;
-    const float wanted = flanks ? (s.flankDistance > 0 ? s.flankDistance : s.attackDistance > 0 ? s.attackDistance : 3)
-                                : (s.evadeDistance > 0 ? s.evadeDistance : 3);
+    const float wanted = s.flankDistance > 0 ? s.flankDistance : s.attackDistance > 0 ? s.attackDistance : 3;
     FollowPrey(*prey);
     const Vector away = Flat(position - prey->position);
     const float distance = Length(away);
     constexpr float kMostPush = 3;
-    if (distance < wanted * 0.9f || (!flanks && m_modeTime < 0.2f)) {
-      const float push = std::min(flanks ? wanted * 0.9f - distance : 2.0f, kMostPush);
-      velocity = Direction(away, Forward() * -1) * std::max(push, 0.0f) + Vector{0, velocity[1], 0};
-    }
+    if (distance < wanted * 0.9f)
+      velocity = Direction(away, Forward() * -1) * std::clamp(wanted * 0.9f - distance, 0.0f, kMostPush) + Vector{0, velocity[1], 0};
     if (m_circlesShortly && m_modeTime >= s.circlesFor) // HandleEndOfAnimationOverlay
       EnterFirst({CreatureMode::Approach, CreatureMode::Return}, context);
     else if (m_isOver)
-      EnterFirst({flanks ? CreatureMode::Approach : CreatureMode::Attack, CreatureMode::Return}, context);
+      EnterFirst({CreatureMode::Approach, CreatureMode::Return}, context);
     break;
   }
   case CreatureMode::Taunt:
@@ -451,14 +429,15 @@ void Creature::Advance(Context& context) {
     if (m_isOver)
       EnterFirst({canFollow ? CreatureMode::Approach : CreatureMode::Retreat, CreatureMode::Return}, context);
     break;
-  case CreatureMode::Retreat:
-    if (m_isOver || !prey || (m_settings->retreatDistance > 0 && Length(prey->position - position) >= m_settings->retreatDistance))
-      EnterFirst({CreatureMode::Idle}, context);
-    else if (!m_aim || Length(Flat(*m_aim - position)) < kArrived)
-      m_aim = PlaceToRetreat(*prey);
-    break;
+  case CreatureMode::Retreat: AdvanceRetreat(context); break;
   case CreatureMode::Return:
-    if (Sees(prey))
+    if (m_commanded) {
+      m_aim = *m_commanded;
+      if (Length(Flat(*m_commanded - position)) < kArrived) {
+        m_commanded.reset();
+        EnterFirst({CreatureMode::Idle}, context);
+      }
+    } else if (Sees(prey))
       Notice(context);
     else if (Length(Flat(m_home - position)) < kArrived || m_modeTime > 20)
       EnterFirst({CreatureMode::Patrol}, context);
@@ -514,6 +493,8 @@ void Creature::Turn() {
   float most = m_settings->turnSpeed.At(m_excitement) * kRadians * kStep;
   if (m_settings->species == Species::Krunk && m_mode == CreatureMode::Alert)
     most *= 7;
+  if (m_settings->species == Species::BoulderDasher && m_mode == CreatureMode::Attack)
+    most *= 4;
   if (m_settings->species == Species::YabuGuard && m_mode == CreatureMode::Recover) // CYabuGuard::EnterRecoverMode
     most *= 1.5f;
   if (IsMonster())
@@ -996,17 +977,11 @@ void Creature::Step(const SolidWorld& world, const Prey* prey, Random& random, s
   Advance(context);
   Touch(context);
 
-  constexpr float kDeepFall = 2.5f, kPatience = 20;
-  m_lost = IsOutside(position, {m_settings->leash.At(m_excitement) * 1.5f, 0}) ? m_lost + kStep : 0;
-  const bool isLost = m_lost > kPatience || m_fallTime > kDeepFall || (world.FindWater(position) && !m_settings->flies);
   if (m_settings->staysHome && m_mode == CreatureMode::Idle && !m_aim && Length(Flat(m_home - position)) < kArrived) { // it looks where it looked first
     const float most = m_settings->turnSpeed.usual * kRadians * kStep;
     yaw = ModAngle(yaw + std::clamp(ModAngle(m_homeYaw - yaw), -most, most));
   }
-  if (isLost && m_mode != CreatureMode::Die && m_settings->species != Species::Sumo && !IsLastYabu() && !IsMummy()) {
-    health = 0;
-    Enter(CreatureMode::Die, context);
-  }
+  UpdateOutside(context);
   NoticeDeath(events);
 }
 

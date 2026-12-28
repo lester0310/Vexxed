@@ -121,7 +121,17 @@ static void TestChoice() {
   CHECK(!show.messages.Now() && show.answers == (std::vector<int>{Messages::kFirstChoice + 3, Messages::kOver}));
 }
 
+static void TestNormalizeCharacter() {
+  CHECK(NormalizeCharacter('A') == 'A' && NormalizeCharacter('z') == 'z');
+  CHECK(NormalizeCharacter(static_cast<char>(0xE9)) == 'e'); // é -> e
+  CHECK(NormalizeCharacter(static_cast<char>(0xC0)) == 'A'); // À -> A
+  CHECK(NormalizeCharacter(static_cast<char>(0xF1)) == 'n'); // ñ -> n
+  CHECK(NormalizeCharacter(static_cast<char>(0xFC)) == 'u'); // ü -> u
+  CHECK(NormalizeCharacter(static_cast<char>(0xDF)) == 's'); // ß -> s
+}
+
 int main() {
+  TestNormalizeCharacter();
   TestTimed();
   TestButton();
   TestLines();

@@ -165,6 +165,7 @@ struct Scene {
     float started = 0;     // when it began, in seconds since the start of the level
     float before = 0;      // its time in the last frame
     std::uint32_t carried = 4; // see TakePose
+    bool backwards = false;    // play == 3: once and backwards
   };
   std::vector<PlacedCharacter> levelCharacters;
   std::vector<Movement> movements; // one for each of them

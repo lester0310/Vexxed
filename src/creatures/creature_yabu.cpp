@@ -175,8 +175,12 @@ bool Creature::AdvanceYabu(Context& context) {
   constexpr float kHolds = 1.25f, kThrowEvery = 6, kThrowVaries = 2, kFewLeft = 0.4f, kBeatenFor = 3;
   Sorcerer& yabu = m_yabu;
   const Prey* const prey = context.prey;
-  if (std::exchange(yabu.mustEnd, false))
+  if (std::exchange(yabu.mustEnd, false)) {
+    Event call{Event::Kind::Calls};
+    call.push = yabu.points[Sorcerer::kLastPoint];
+    context.events.push_back(call);
     return EndYabu(context), true;
+  }
   if (std::exchange(yabu.summonsRight, false)) {
     yabu.summoned = 0;
     SummonBeside(1, context);
@@ -376,7 +380,7 @@ bool Creature::AdvanceServant(Context& context) {
         event.name = "BeginFade";
         context.events.push_back(event);
       }
-    } else if (m_mode == CreatureMode::Attack && m_modeTime > kFadesFor) {
+    } else if (m_mode == CreatureMode::Attack && (m_opacity < 0.05f || m_modeTime > kFadesFor)) {
       m_isGone = true;
       context.events.push_back({Event::Kind::Gone});
     }
