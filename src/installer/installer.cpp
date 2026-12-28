@@ -72,7 +72,7 @@ class Extraction {
   const std::stop_token m_stop;
   const std::function<void(Progress)>& m_report;
   Bytes m_chunk = Bytes(kChunk);
-  Progress m_progress;
+  Progress m_progress{.extracting = true};
   std::uint64_t m_done = 0;
 
   void CheckStop() const {

@@ -317,7 +317,7 @@ int RunProgram(int argc, char* argv[]) {
                          "              [--animation NAME [--expression NAME] [--time SECONDS]] | --level NAME [--play | --inside] [--collision]\n"
                          "              [--turn DEGREES] [--hour H] | --level NAME --benchmark] [--times]\n"
                          "              [--sound NAME] [--silent] [--no-bars] [--screenshot FILE.bmp] [--frames N]\n"
-                         "  Without a path, use the installed game or set it up from your GJXP51 disc image.\n"
+                         "  Without a path, use the installed game or set it up from your disc image.\n"
                          "  --texture     show this texture instead of the splash screen\n"
                          "  --text        show the texts of this file, in the game's font\n"
                          "  --line        start with text number N\n"

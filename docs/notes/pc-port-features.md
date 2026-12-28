@@ -39,4 +39,4 @@ How **Vexxed** compares with common features added by mature GameCube and N64 de
 | **Cheats & QoL** | Autosave / instant load | Common | Future | Optional autosave on level exit / heart pickup |
 | **Cheats & QoL** | Cut-content "Mature Effects" toggle | Game-specific | Future | See `media/CUT-CONTENT-PROPOSAL.md` |
 | **Platform** | Native Windows / Linux / macOS | Yes | Partial | Developed on macOS; Linux/Windows builds compile but need runtime testing |
-| **Platform** | First-run disc picker | Yes | Done | Installs the six GJXP51 files and skips setup on later launches |
+| **Platform** | First-run disc picker | Yes | Done | Takes any Vexx disc: installs the six GJXP51 files, or plays from the image of another disc; skips setup on later launches |

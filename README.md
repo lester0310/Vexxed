@@ -44,16 +44,16 @@
 | Both kinds of small games, falling tiles and rings | The two hard ones were not won yet |
 | Music (day/night crossfades, fights and races), sounds, underwater muffling, and speech in five languages; sky, fog, shadows, particles, hot air and branched lightning | Where a level names only an introduction, its links have to start the music that follows ([sound](docs/notes/sound.md)) |
 | Extras for PC: a choice of picture shapes up to 32:9, up to 4K, pyramid bloom, turning reflections, uncapped frame rates (verified 30–240 FPS), two controller layouts, remappable keys/mouse, [mods](docs/notes/mods.md) with Blender `.glb` import, and cheats with Level Select | Ready-made desktop downloads and Windows/Linux live checks ([All extras](docs/notes/pc-port-features.md)) |
-| The European GameCube disc. PlayStation 2 and Xbox discs open too, [with some differences](docs/notes/discs.md) | Movies of the PlayStation 2 and Xbox. GameCube discs of other regions were not tried |
+| Any Vexx disc: GameCube, PlayStation 2 or Xbox, [with some differences](docs/notes/discs.md) | Movies of the PlayStation 2 and Xbox. GameCube discs of other regions and a final Xbox disc were not tried |
 
 [What is ported, and what is not](docs/PORTING-PROGRESS.md) lists every part, and [the plan](docs/notes/next-steps.md) says what comes next: every function of the
 original game that is still open, file by file.
 
 > [!NOTE]
 > This repository contains **no game assets**: no levels, models, textures, music or movies. To play, you
-> will need your own, legally obtained copy of **Vexx**, for the Nintendo GameCube, PlayStation 2 or Xbox. The European
-> GameCube release (`GJXP51`), the one that Vexx Decompiled is based on, is the best tested, and the only one with movies so far:
-> see [which discs work](docs/notes/discs.md).
+> will need your own, legally obtained copy of **Vexx**. **Any Vexx disc image works**, for the Nintendo GameCube, PlayStation 2 or
+> Xbox; only the PlayStation 2 prototype of November 2002 cannot be played. The European GameCube release (`GJXP51`), the one that Vexx
+> Decompiled is based on, is the best tested, and movies play only from GameCube discs so far: see [which discs work](docs/notes/discs.md).
 
 **Vexxed** aims to bring **Vexx** (Acclaim Studios Austin, 2003) to modern computers as a real native
 program. It is not an emulator, and it does not run the GameCube code: the game is written again as clean and
@@ -116,14 +116,16 @@ The first-run installer has been tested on macOS (Apple Silicon). Windows and Li
    ./build/release/vexxed
    ```
 
-   On first launch, click **Select Disc Image** and choose your own European GameCube copy of Vexx
-   (`GJXP51`). You can also drag the image onto the window. RVZ is tested. Other formats, including ISO,
-   are untested. Allow **1.17 GB of free space** for the [six game files](#looking-at-the-games-files).
+   On first launch, click **Select Disc Image** and choose your copy of Vexx: any GameCube, PlayStation 2 or Xbox disc
+   image (RVZ, ISO, BIN). You can also drag the image onto the window.
 
-   Vexxed checks the disc, installs the files and starts the game. On later launches the same command
-   goes straight to the game. You can still pass a disc image or a game folder directly to bypass setup
-   for that run, for example `./build/release/vexxed orig/rom.rvz`. PlayStation 2 and Xbox discs work only
-   this way ([which ones work](docs/notes/discs.md)).
+   - **European GameCube disc (`GJXP51`):** setup checks it and installs the [six game files](#looking-at-the-games-files),
+     which need **1.17 GB of free space**. You can then play without the image. RVZ is tested; other formats are not.
+   - **Every other disc:** nothing is copied. The game plays from your image, so keep it where it is. If you move it,
+     setup asks for it again.
+
+   On later launches the same command goes straight to the game. You can still pass a disc image or a game folder directly
+   to bypass setup for that run, for example `./build/release/vexxed orig/rom.rvz` ([which discs work](docs/notes/discs.md)).
 
    | Option | What it does |
    |---|---|
@@ -302,7 +304,7 @@ to its owners: do not add them to this repository.
 
 ## Looking at the game's files
 
-Vexxed installs **six files** from your own European GameCube disc (`GJXP51`). The paths and capitalization
+From a European GameCube disc (`GJXP51`), Vexxed installs **six files**; other discs are read from their image. The paths and capitalization
 below are relative to the installed `game` folder.
 
 | File | Bytes | Contents |

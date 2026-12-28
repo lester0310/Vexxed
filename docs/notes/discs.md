@@ -1,12 +1,13 @@
 # Which discs work
 
-Vexxed opens the disc image that it is given, and finds out by itself what it is.
+**Any Vexx disc image works**, of the GameCube, PlayStation 2 or Xbox, except that the PlayStation 2 prototype of November 2002 cannot be
+played. Vexxed opens the image, and finds out by itself what it is. Choose it on the first run, or give its path on the command line.
 
 | Disc | Works | Tested with |
 |---|---|---|
 | GameCube, Europe (`GJXP51`) | everything that is ported | the game itself. All other notes are about it |
 | GameCube, other regions (any `GJX...`) | should work: the same files are looked for | **not tested**, no such disc was at hand |
-| PlayStation 2 | levels, characters, menus, sounds; no movies | the final European disc and the demo of December 2002. The levels of the prototype of November 2002 can only be looked at: it lacks some of Vexx's animations |
+| PlayStation 2 | levels, characters, menus, sounds; no movies | the final European disc and the demo of December 2002. The prototype of November 2002 cannot be played, and setup turns it away: it lacks some of Vexx's animations. Its levels can be looked at from the command line |
 | Xbox | levels, characters, menus, sounds; no movies | the prototype of 15 January 2003. A final disc was **not tested** |
 
 The game plays by the rules of the European GameCube version with every disc, because only that code is known. Levels, objects and texts

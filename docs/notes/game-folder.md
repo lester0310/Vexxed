@@ -4,10 +4,11 @@ The first-run screen is part of `vexxed`. No launcher, downloaded game files or 
 
 ## Startup
 
-1. An explicit image or folder path takes precedence and bypasses installation for this run.
+1. An explicit image or folder path takes precedence and bypasses setup for this run.
 2. With no path, Vexxed checks the sizes of all six files, the archive table and the zeroed span in `game`.
-3. If the installation is missing or incomplete, Vexxed opens its disc picker. Select the image or drop it on the window.
-   Setup starts the game from the installed folder as soon as verification succeeds.
+3. Otherwise, if `disc.txt` next to `game` names a disc image that is still there, the game starts from it.
+4. Otherwise Vexxed opens its disc picker. Select the image or drop it on the window.
+   Setup starts the game as soon as the disc is accepted.
 
 | System | Folder |
 |---|---|
@@ -17,6 +18,13 @@ The first-run screen is part of `vexxed`. No launcher, downloaded game files or 
 
 The data folder is that of `SDL_GetPrefPath("Vexxed", "Vexxed")`. `saves`, `settings.txt`, `words` and `mods` are next to `game`. They belong to the
 player: an installer must never delete or overwrite them.
+
+## Which discs setup takes
+
+Every Vexx disc image of the GameCube, PlayStation 2 or Xbox, except the PlayStation 2 prototype of November 2002 (`XXXX_123.45`),
+which cannot be played. Only the European GameCube disc (`GJXP51`) is installed, as described below. For every other disc, setup writes
+the path of the image into `disc.txt` and copies nothing. To choose another disc, delete `disc.txt`; an installed `game` folder counts
+before it.
 
 ## The files
 
@@ -47,7 +55,7 @@ writes zeros over it:
 
 ## Setup and recovery
 
-The installer reads the GameCube magic and disc ID, checks free space, and streams the unpacked disc through nod for SHA-1.
+For `GJXP51`, the installer reads the GameCube magic and disc ID, checks free space, and streams the unpacked disc through nod for SHA-1.
 A disc hash mismatch warns the player but allows extraction. Wrong IDs, unexpected archive layouts, failed entry CRCs and
 incorrect movie checksums stop setup. The installer checks each staged file before it publishes the folder.
 

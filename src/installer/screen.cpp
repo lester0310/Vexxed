@@ -1,11 +1,13 @@
 // The game's first window. Only the main thread touches the renderer. The
 // native picker may finish on another thread, and disc I/O runs in the background.
 #include "installer.hpp"
+#include "files/game_disc.hpp"
 
 #include <SDL3/SDL.h>
 
 #include <chrono>
 #include <cstdio>
+#include <fstream>
 #include <future>
 #include <memory>
 #include <mutex>
@@ -43,6 +45,9 @@ void Draw(SDL_Renderer* renderer, SDL_Texture* background, SDL_Texture* labels, 
   };
   if (!working) {
     draw(0, 0, 470, 540, 47, 0);
+  } else if (!progress.extracting) {
+    draw(0, 52, 420, 132, 47, 0);
+    draw(480, 0, 460, 50, 67, 146); // "Checking Disc": nothing is extracted, or not yet
   } else {
     draw(0, 52, 420, 132, 47, 0);
     const int row = canceling ? 5 : progress.percent == 100 ? 4 : static_cast<int>(progress.step);
@@ -60,7 +65,7 @@ void Draw(SDL_Renderer* renderer, SDL_Texture* background, SDL_Texture* labels, 
     if (!canceling)
       draw(480, 600, 120, 45, 67, 419);
   }
-  if (hover && !canceling) {
+  if (hover && !canceling && (!working || progress.extracting)) {
     SDL_SetTextureBlendMode(labels, SDL_BLENDMODE_ADD);
     SDL_SetTextureAlphaMod(labels, 65);
     if (working)
@@ -83,7 +88,7 @@ void SDLCALL Selected(void* context, const char* const* files, int) {
 }
 
 std::future<Choice> Pick(SDL_Window* window) {
-  static constexpr SDL_DialogFileFilter filters[] = {{"GameCube disc image", "rvz;iso;gcm;gcz;wia;ciso"}};
+  static constexpr SDL_DialogFileFilter filters[] = {{"Vexx disc image", "rvz;iso;gcm;gcz;wia;ciso;wbfs;bin;xiso"}};
   auto reply = std::make_unique<std::promise<Choice>>();
   auto result = reply->get_future();
   SDL_ShowOpenFileDialog(Selected, reply.release(), window, filters, 1, nullptr, false);
@@ -93,6 +98,37 @@ std::future<Choice> Pick(SDL_Window* window) {
 void Error(SDL_Window* window, const std::string& message) {
   std::fprintf(stderr, "Vexxed: %s\n", message.c_str());
   SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Vexxed", message.c_str(), window);
+}
+
+std::filesystem::path FromUtf8(const std::string& text) { return std::u8string(text.begin(), text.end()); }
+
+// The disc image that an earlier setup chose, if it is still there
+std::string Remembered(const std::filesystem::path& file) {
+  std::ifstream input(file);
+  std::string path;
+  std::error_code ignored;
+  return std::getline(input, path) && std::filesystem::exists(FromUtf8(path), ignored) ? path : std::string();
+}
+
+// Installs the European GameCube disc, or keeps the path of another Vexx disc. Returns an empty string on success.
+std::string Prepare(const std::string& image, const std::filesystem::path& game, std::stop_token stop,
+                    const std::function<void(Progress)>& report) {
+  std::string error, description;
+  {
+    const auto disc = GameDisc::Open(image, error); // only one disc can be open: closed again before anything else
+    if (!disc)
+      return error;
+    description = disc->Description();
+  }
+  std::error_code problem;
+  if (!std::filesystem::is_directory(FromUtf8(image), problem) && description.find(GameDisc::kGameId) != std::string::npos)
+    return Install(image, game, stop, report);
+  if (description.find("XXXX_123.45") != std::string::npos)
+    return "This early PlayStation 2 version cannot be played: it lacks some of Vexx's animations.";
+  const auto whole = std::filesystem::absolute(FromUtf8(image), problem).u8string();
+  std::ofstream output(game.parent_path() / "disc.txt");
+  output << std::string(whole.begin(), whole.end()) << '\n';
+  return output.flush() ? std::string() : "Could not save the path of the disc. Check the permissions of Vexxed's data folder.";
 }
 
 bool Show(const std::filesystem::path& game) {
@@ -171,7 +207,7 @@ bool Show(const std::filesystem::path& game) {
         progress = {};
         stop = std::stop_source{};
         worker = std::async(std::launch::async, [&, image = std::move(choice.path)] {
-          return Install(image, game, stop.get_token(), [&](Progress update) {
+          return Prepare(image, game, stop.get_token(), [&](Progress update) {
             std::lock_guard lock(mutex);
             progress = update;
           });
@@ -199,15 +235,22 @@ bool FindOrInstall(std::string& path) {
   }
   path = std::string(folder) + "game";
   SDL_free(folder);
-  const std::filesystem::path game(std::u8string(path.begin(), path.end()));
+  const std::filesystem::path game = FromUtf8(path);
   if (Installed(game))
     return true;
+  const std::filesystem::path remembered = game.parent_path() / "disc.txt";
+  if (const std::string disc = Remembered(remembered); !disc.empty()) {
+    path = disc;
+    return true;
+  }
   if (!SDL_InitSubSystem(SDL_INIT_VIDEO)) {
     Error(nullptr, SDL_GetError());
     return false;
   }
   const bool complete = Show(game);
   SDL_QuitSubSystem(SDL_INIT_VIDEO);
-  return complete;
+  if (complete && !Installed(game))
+    path = Remembered(remembered);
+  return complete && !path.empty();
 }
 } // namespace vexxed::installer

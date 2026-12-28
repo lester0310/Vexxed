@@ -108,7 +108,7 @@ goal = "The game loads its files from a disc image that the player chooses."
   title = "Choose and check a disc image on first run"
   status = "done"
   done = "2026-12-27"
-  proof = "Opened the native picker on macOS, installed the six GJXP51 files from RVZ and launched again without a disc path. See tests/installer_test.cpp."
+  proof = "Opened the native picker on macOS, installed the six GJXP51 files from RVZ and launched again without a disc path. See tests/installer_test.cpp. Other Vexx discs are accepted and played from their image (tried headless with PlayStation 2 and Xbox images)."
 
   [[milestone.task]]
   title = "Open files on the disc through Aurora"
