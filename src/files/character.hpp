@@ -62,4 +62,7 @@ struct Character : MaterialSet {
   static std::optional<Character> Parse(const std::vector<std::uint8_t>& file, std::string& error);
 };
 
+// Human-readable bone names for Vexx and numbered names ("bone_00", ...) for other skeletons.
+std::vector<std::string> NameBones(const std::string& model, std::size_t count);
+
 } // namespace vexxed

@@ -139,26 +139,25 @@ bool LoadLevel(vexxed::GameFiles& files, const LevelRequest& request, const vexx
     const std::string& name = group.object->model;
     const auto data = files.Read(name, error);
     if (data && vexxed::Model::HasSkeleton(*data)) {
-      auto character = vexxed::Character::Parse(*data, error);
-      if (!character) {
+      auto loaded = LoadSkinnedModel(files, name, cache, error);
+      if (!loaded) {
         std::fprintf(stderr, "WARNING: %s is missing: %s\n", name.c_str(), error.c_str());
         continue;
       }
       characters += group.places.size();
-      AddCharacter(files, *group.object, *data, std::move(*character), std::move(group.places), cache, scene);
+      AddCharacter(files, *group.object, std::move(*loaded), std::move(group.places), scene);
       characterObjects.push_back(std::move(group.numbers));
       continue;
     }
-    auto model = data ? vexxed::Model::Parse(*data, error) : std::nullopt;
-    if (!model) {
+    auto loaded = LoadFixedModel(files, name, cache, error);
+    if (!loaded) {
       std::fprintf(stderr, "WARNING: %s is missing: %s\n", name.c_str(), error.c_str());
       continue;
     }
-    auto textures = LoadTextures(files, model->textureNames, cache);
     objects += group.places.size();
     if (group.object->water)
       waters.emplace_back(scene.level.size(), *group.object->water);
-    scene.level.push_back({std::move(*model), std::move(textures), std::move(group.places)});
+    scene.level.push_back({std::move(loaded->model), std::move(loaded->textures), std::move(group.places)});
     // The ground is always the first object.
     if (group.object->number == 0 || (scene.links && scene.links->objects[group.object->number].type->isWorld))
       scene.level.back().lit = vexxed::LitKind::World;

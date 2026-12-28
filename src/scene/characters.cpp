@@ -9,8 +9,9 @@
 
 namespace vexxed {
 
-void AddCharacter(GameFiles& files, const Level::Object& object, const std::vector<std::uint8_t>& model, Character character,
-                  std::vector<Matrix> places, TextureCache& cache, Scene& scene) {
+void AddCharacter(GameFiles& files, const Level::Object& object, LoadedCharacter loaded, std::vector<Matrix> places,
+                  Scene& scene) {
+  auto& [character, textures, targets] = loaded;
   Scene::Movement movement{std::nullopt, object.animationSpeed, object.repeats, {}, std::nullopt, object.animation, 0, 0, object.carried};
   if (!object.animation.empty()) {
     std::string error;
@@ -25,14 +26,12 @@ void AddCharacter(GameFiles& files, const Level::Object& object, const std::vect
     else
       std::fprintf(stderr, "WARNING: %s does not move, %s: %s\n", object.model.c_str(), object.animation.c_str(), error.c_str());
   }
-  if (movement.animation && (!object.expressions.IsEmpty() || object.blink)) {
-    if (auto face = LoadFace(object.model, model)) {
-      LoadBlink(files, *face, object.blink);
-      auto clip = LoadFaceClip(files, *face, object.expressions);
-      movement.expressions = Scene::Expressions{std::move(*face), std::move(clip)};
-    }
+  if (movement.animation && (!object.expressions.IsEmpty() || object.blink) && targets) {
+    Face face(std::move(*targets));
+    LoadBlink(files, face, object.blink);
+    auto clip = LoadFaceClip(files, face, object.expressions);
+    movement.expressions = Scene::Expressions{std::move(face), std::move(clip)};
   }
-  auto textures = LoadTextures(files, character.textureNames, cache);
   auto vertices = character.vertices;
   scene.levelCharacters.push_back({std::move(character), std::move(vertices), std::move(textures), std::move(places)});
   scene.movements.push_back(std::move(movement));

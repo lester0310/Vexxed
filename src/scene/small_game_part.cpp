@@ -83,9 +83,8 @@ void SmallGamePart::Load(GameFiles& files, std::map<std::string, Film>& cache, S
     return;
   }
   std::string error;
-  const auto data = files.Read("data\\actors\\jinx\\shadowvexx_model.atf", error);
-  auto character = data ? Character::Parse(*data, error) : std::nullopt;
-  if (!character || character->bones.size() != scene.levelCharacters[scene.vexx->number].character.bones.size()) {
+  auto loaded = LoadSkinnedModel(files, "data\\actors\\jinx\\shadowvexx_model.atf", cache, error);
+  if (!loaded || loaded->character.bones.size() != scene.levelCharacters[scene.vexx->number].character.bones.size()) {
     std::fprintf(stderr, "WARNING: Vexx has nobody to play against: %s\n", error.c_str());
     return;
   }
@@ -94,9 +93,8 @@ void SmallGamePart::Load(GameFiles& files, std::map<std::string, Film>& cache, S
   m_game->animators.resize(m_game->Rules().CountShadows());
   m_game->postures.resize(m_game->animators.size());
   m_game->first = scene.levelCharacters.size();
-  const auto textures = LoadTextures(files, character->textureNames, cache);
   for (std::size_t i = 0; i < m_game->animators.size(); ++i) {
-    scene.levelCharacters.push_back({*character, character->vertices, textures, {}});
+    scene.levelCharacters.push_back({loaded->character, loaded->character.vertices, loaded->textures, {}});
     scene.movements.push_back({std::nullopt, 1, true, {}, std::nullopt}); // Update does it
   }
 }

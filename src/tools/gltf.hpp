@@ -54,8 +54,4 @@ struct GltfPlace {
 std::vector<std::uint8_t> MakeGltf(const std::string& name, const std::vector<GltfModel>& models, const std::vector<GltfPlace>& places,
                                    const GltfProgress& progress = {});
 
-// The files of the game do not name Vexx's bones. These names follow from its hot points, such as "glove_left", and from where the
-// bones are. For any other model: bone_00 and so on.
-std::vector<std::string> NameBones(const std::string& model, std::size_t count);
-
 } // namespace vexxed

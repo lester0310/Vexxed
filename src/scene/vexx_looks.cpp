@@ -19,19 +19,15 @@ constexpr char kMovieModel[] = "data\\actors\\cinema_actors\\cinema_vexx\\cinema
 void LoadLook(GameFiles& files, TextureCache& cache, Scene& scene, const std::string& name, bool hasFace) {
   auto& vexx = *scene.vexx;
   std::string error;
-  const auto data = files.Read(name, error);
-  auto character = data ? Character::Parse(*data, error) : std::nullopt;
-  if (!character || character->bones.size() != scene.levelCharacters[vexx.number].character.bones.size()) {
-    std::fprintf(stderr, "WARNING: Vexx cannot look like %s: %s\n", name.c_str(), character ? "it has other bones" : error.c_str());
+  auto loaded = LoadSkinnedModel(files, name, cache, error);
+  if (!loaded || loaded->character.bones.size() != scene.levelCharacters[vexx.number].character.bones.size()) {
+    std::fprintf(stderr, "WARNING: Vexx cannot look like %s: %s\n", name.c_str(), loaded ? "it has other bones" : error.c_str());
     return;
   }
   std::optional<ExpressionTargets> targets;
-  if (hasFace && vexx.face) {
-    if (const auto face = LoadFace(name, *data); face && face->Targets().targets.size() == vexx.face->Targets().targets.size())
-      targets = face->Targets();
-  }
-  auto textures = LoadTextures(files, character->textureNames, cache);
-  vexx.looks.emplace(name, Scene::Vexx::Look{std::move(*character), std::move(textures), std::move(targets)});
+  if (hasFace && vexx.face && loaded->targets && loaded->targets->targets.size() == vexx.face->Targets().targets.size())
+    targets = std::move(loaded->targets);
+  vexx.looks.emplace(name, Scene::Vexx::Look{std::move(loaded->character), std::move(loaded->textures), std::move(targets)});
 }
 
 } // namespace

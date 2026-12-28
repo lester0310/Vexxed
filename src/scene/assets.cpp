@@ -4,16 +4,86 @@
 #include "files/character.hpp"
 #include "files/game_text.hpp"
 #include "files/model.hpp"
+#include "mods/glb_loader.hpp"
+#include "mods/png_texture.hpp"
 
 #include <cstdio>
+#include <fstream>
+#include <iterator>
 #include <memory>
 #include <utility>
 
 namespace vexxed {
+namespace {
+
+std::optional<std::vector<std::uint8_t>> ReadDiskFile(const std::filesystem::path& path, std::string& error) {
+  std::ifstream in(path, std::ios::binary);
+  if (!in) {
+    error = "cannot open " + path.string();
+    return std::nullopt;
+  }
+  return std::vector<std::uint8_t>{std::istreambuf_iterator<char>(in), {}};
+}
+
+} // namespace
 
 std::optional<Texture> LoadTexture(GameFiles& files, const std::string& name, std::string& error) {
+  if (const auto pngPath = FindModOverride(files, name, ".png")) {
+    std::string modErr;
+    if (const auto bytes = ReadDiskFile(*pngPath, modErr)) {
+      if (auto tex = DecodePngTexture(*bytes, modErr))
+        return tex;
+    }
+    std::fprintf(stderr, "WARNING: PNG mod %s failed (%s); falling back to disc texture\n", pngPath->string().c_str(), modErr.c_str());
+  }
   const auto data = files.Read(name, error);
   return data ? Texture::Parse(*data, error) : std::nullopt;
+}
+
+std::optional<LoadedModel> LoadFixedModel(GameFiles& files, const std::string& name, TextureCache& cache, std::string& error) {
+  if (const auto glbPath = FindModOverride(files, name, ".glb")) {
+    std::string modErr;
+    if (const auto bytes = ReadDiskFile(*glbPath, modErr)) {
+      if (auto glb = LoadGlbModel(*bytes, modErr, glbPath->parent_path())) {
+        std::printf("[mod] Loaded GLB model %s for %s\n", glbPath->string().c_str(), name.c_str());
+        return LoadedModel{std::move(glb->model), std::move(glb->textures)};
+      }
+    }
+    std::fprintf(stderr, "WARNING: GLB mod %s failed (%s); falling back to disc model\n", glbPath->string().c_str(), modErr.c_str());
+  }
+  const auto data = files.Read(name, error);
+  auto model = data ? Model::Parse(*data, error) : std::nullopt;
+  if (!model)
+    return std::nullopt;
+  auto textures = LoadTextures(files, model->textureNames, cache);
+  return LoadedModel{std::move(*model), std::move(textures)};
+}
+
+std::optional<LoadedCharacter> LoadSkinnedModel(GameFiles& files, const std::string& name, TextureCache& cache, std::string& error) {
+  const auto data = files.Read(name, error);
+  auto orig = data ? Character::Parse(*data, error) : std::nullopt;
+  if (!orig)
+    return std::nullopt;
+  std::optional<ExpressionTargets> origTargets;
+  if (ExpressionTargets::HasTargets(*data)) {
+    std::string faceErr;
+    origTargets = ExpressionTargets::Parse(*data, faceErr);
+    if (!origTargets)
+      std::fprintf(stderr, "WARNING: the face of %s does not move: %s\n", name.c_str(), faceErr.c_str());
+  }
+  if (const auto glbPath = FindModOverride(files, name, ".glb")) {
+    std::string modErr;
+    if (const auto bytes = ReadDiskFile(*glbPath, modErr)) {
+      const auto boneNames = NameBones(name, orig->bones.size());
+      if (auto glb = LoadGlbCharacter(*bytes, *orig, boneNames, origTargets ? &*origTargets : nullptr, modErr, glbPath->parent_path())) {
+        std::printf("[mod] Loaded GLB character %s for %s\n", glbPath->string().c_str(), name.c_str());
+        return LoadedCharacter{std::move(glb->character), std::move(glb->textures), std::move(glb->targets)};
+      }
+    }
+    std::fprintf(stderr, "WARNING: GLB mod %s failed (%s); falling back to disc character\n", glbPath->string().c_str(), modErr.c_str());
+  }
+  auto textures = LoadTextures(files, orig->textureNames, cache);
+  return LoadedCharacter{std::move(*orig), std::move(textures), std::move(origTargets)};
 }
 
 std::optional<Film> LoadFilm(GameFiles& files, const std::string& name, std::string& error) {
@@ -115,12 +185,22 @@ bool LoadModel(GameFiles& files, const std::string& modelFile, const std::string
   const auto data = files.Read(modelFile, error);
   if (!data)
     return false;
-  if (Model::HasSkeleton(*data))
-    scene.character = Character::Parse(*data, error);
-  else
-    scene.model = Model::Parse(*data, error);
-  if (!scene.model && !scene.character)
-    return false;
+  TextureCache cache;
+  std::optional<ExpressionTargets> targets;
+  if (Model::HasSkeleton(*data)) {
+    auto loaded = LoadSkinnedModel(files, modelFile, cache, error);
+    if (!loaded)
+      return false;
+    scene.character = std::move(loaded->character);
+    scene.modelTextures = std::move(loaded->textures);
+    targets = std::move(loaded->targets);
+  } else {
+    auto loaded = LoadFixedModel(files, modelFile, cache, error);
+    if (!loaded)
+      return false;
+    scene.model = std::move(loaded->model);
+    scene.modelTextures = std::move(loaded->textures);
+  }
   if (scene.character)
     scene.characterVertices = scene.character->vertices;
   if (!animationFile.empty()) {
@@ -131,17 +211,14 @@ bool LoadModel(GameFiles& files, const std::string& modelFile, const std::string
       error = "This animation belongs to another model: the number of bones is different.";
       return false;
     }
-    if (!expressionFile.empty()) {
-      if (auto face = LoadFace(modelFile, *data)) {
-        auto clip = LoadFaceClip(files, *face, {expressionFile, {}});
-        scene.expressions = Scene::Expressions{std::move(*face), std::move(clip)};
-      }
+    if (!expressionFile.empty() && targets) {
+      Face face(std::move(*targets));
+      auto clip = LoadFaceClip(files, face, {expressionFile, {}});
+      scene.expressions = Scene::Expressions{std::move(face), std::move(clip)};
     }
     // The camera shows this box.
     FindBox(*scene.character, *scene.animation, scene.character->low, scene.character->high);
   }
-  TextureCache cache;
-  scene.modelTextures = LoadTextures(files, scene.model ? scene.model->textureNames : scene.character->textureNames, cache);
   return true;
 }
 
@@ -149,12 +226,10 @@ ParticleEffects::Files EffectFiles(GameFiles& files, TextureCache& cache) {
   return {[&files](const std::string& name, std::string& error) { return files.Read(name, error); },
           [&files](const std::string& name, std::string& error) { return LoadTexture(files, name, error); },
           [&files, &cache](const std::string& name, std::string& error) -> std::optional<PlacedModel> {
-            const auto data = files.Read(name, error);
-            auto model = data ? Model::Parse(*data, error) : std::nullopt;
-            if (!model)
+            auto loaded = LoadFixedModel(files, name, cache, error);
+            if (!loaded)
               return std::nullopt;
-            auto textures = LoadTextures(files, model->textureNames, cache);
-            return PlacedModel{std::move(*model), std::move(textures), {}};
+            return PlacedModel{std::move(loaded->model), std::move(loaded->textures), {}};
           }};
 }
 

@@ -48,10 +48,10 @@ bool LoadVexx(vexxed::GameFiles& files, TextureCache& cache, Scene& scene, std::
   const auto data = files.Read(kSettings, error);
   const auto parts = data ? vexxed::ParseCompiledText(*data, error) : std::nullopt;
   auto settings = parts ? vexxed::VexxSettings::Read(*parts, error) : std::nullopt;
-  const auto modelData = settings ? files.Read(settings->model, error) : std::nullopt;
-  auto character = modelData ? vexxed::Character::Parse(*modelData, error) : std::nullopt;
-  if (!character)
+  auto loaded = settings ? LoadSkinnedModel(files, settings->model, cache, error) : std::nullopt;
+  if (!loaded)
     return false;
+  auto& [character, textures, targets] = *loaded;
   vexxed::VexxAnimator::Animations animations;
   for (std::size_t i = 0; i < animations.size(); ++i) {
     auto& clip = settings->clips[i];
@@ -59,20 +59,22 @@ bool LoadVexx(vexxed::GameFiles& files, TextureCache& cache, Scene& scene, std::
     auto animation = file ? vexxed::Animation::Parse(*file, error) : std::nullopt;
     if (!animation)
       return false;
-    if (animation->bones != character->bones.size()) {
+    if (animation->bones != character.bones.size()) {
       error = "This animation does not belong to Vexx: " + clip.file;
       return false;
     }
     clip.length = animation->Length();
     animations[i] = std::move(*animation);
   }
-  vexxed::SetLedgeMoves(*settings, *character, animations);
+  vexxed::SetLedgeMoves(*settings, character, animations);
   float lowest = scene.levelLow[1];
   for (const auto& object : scene.solids.Objects())
     lowest = std::min(lowest, object.low[1]);
   constexpr float kBelow = 20; // he falls out of the level for a moment before he starts again
   constexpr float kRadians = 3.14159265f / 180;
-  auto face = LoadFace(settings->model, *modelData);
+  std::optional<Face> face;
+  if (targets)
+    face.emplace(std::move(*targets));
   std::array<vexxed::FaceClip, vexxed::kClips> faceClips;
   if (face) {
     LoadBlink(files, *face, settings->blink);
@@ -81,11 +83,10 @@ bool LoadVexx(vexxed::GameFiles& files, TextureCache& cache, Scene& scene, std::
   }
   scene.hits.Looks().Load([&](const std::string& name) { std::string message; return files.Read(name, message); },
                         [&](const std::vector<std::string>& names) { return LoadTextures(files, names, cache); });
-  auto textures = LoadTextures(files, character->textureNames, cache);
-  auto vertices = character->vertices;
+  auto vertices = character.vertices;
   scene.vexx = Scene::Vexx{std::move(*settings), std::move(animations), {}, {}, std::move(face), std::move(faceClips), scene.levelCharacters.size(),
                            vexxed::Play(scene.start->position, scene.start->degrees * kRadians, lowest - kBelow)};
-  scene.levelCharacters.push_back({std::move(*character), std::move(vertices), std::move(textures), {vexxed::kNoChange}});
+  scene.levelCharacters.push_back({std::move(character), std::move(vertices), std::move(textures), {vexxed::kNoChange}});
   scene.movements.push_back({std::nullopt, 1, true, {}, std::nullopt}); // MoveVexx does it
   LoadLooks(files, cache, scene);
   return true;

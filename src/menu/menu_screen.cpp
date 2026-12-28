@@ -1,6 +1,8 @@
 #include "menu_screen.hpp"
 
 #include "menu/made_words.hpp"
+#include "mods/glb_loader.hpp"
+#include "mods/png_texture.hpp"
 #include "video/picture.hpp"
 #include "video/lights.hpp"
 #include "video/text.hpp"
@@ -12,6 +14,8 @@
 #include <cctype>
 #include <cmath>
 #include <cstdio>
+#include <fstream>
+#include <iterator>
 #include <set>
 #include <string_view>
 
@@ -199,14 +203,40 @@ void MenuScreen::LoadModels(const ParticleEffects::Files& files) {
         numbers.erase(place);
         continue;
       }
-      PlacedCharacter placed{std::move(*character), {}, {}, {}};
-      for (const std::string& texture : placed.character.textureNames)
-        placed.textures.push_back({{files.texture(texture, error).value_or(WhiteTexture())}, 0});
+      std::optional<ExpressionTargets> targets;
+      if (ExpressionTargets::HasTargets(*file))
+        targets = ExpressionTargets::Parse(*file, error);
+      PlacedCharacter placed;
+      if (const auto glbPath = FindModOverride(*m_files, name, ".glb")) {
+        std::string modErr;
+        std::ifstream in(*glbPath, std::ios::binary);
+        std::vector<std::uint8_t> bytes;
+        if (in)
+          bytes.assign(std::istreambuf_iterator<char>(in), {});
+        else
+          modErr = "cannot open " + glbPath->string();
+        if (!bytes.empty()) {
+          if (auto glb = LoadGlbCharacter(bytes, *character, NameBones(name, character->bones.size()),
+                                          targets ? &*targets : nullptr, modErr, glbPath->parent_path())) {
+            std::printf("[mod] Loaded GLB character %s for %s\n", glbPath->string().c_str(), name.c_str());
+            placed.character = std::move(glb->character);
+            placed.textures = std::move(glb->textures);
+            targets = std::move(glb->targets);
+          }
+        }
+        if (placed.character.vertices.empty())
+          std::fprintf(stderr, "WARNING: GLB mod %s failed (%s); falling back to disc character\n", glbPath->string().c_str(),
+                       modErr.c_str());
+      }
+      if (placed.character.vertices.empty()) {
+        placed.character = std::move(*character);
+        for (const std::string& texture : placed.character.textureNames)
+          placed.textures.push_back({{files.texture(texture, error).value_or(WhiteTexture())}, 0});
+      }
       placed.vertices = placed.character.vertices;
       Movement movement;
-      if (ExpressionTargets::HasTargets(*file))
-        if (auto targets = ExpressionTargets::Parse(*file, error))
-          movement.face.emplace(std::move(*targets));
+      if (targets)
+        movement.face.emplace(std::move(*targets));
       m_characters.push_back(std::move(placed));
       m_movements.push_back(std::move(movement));
       if (!object.type->modes.empty())

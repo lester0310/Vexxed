@@ -92,15 +92,13 @@ void SpotsPart::Load(GameFiles& files, TextureCache& cache, const LinkedLevel& l
   if (all.IsEmpty())
     return;
   std::string error;
-  const auto data = files.Read(SpotShadows::kModel, error);
-  auto model = data ? Model::Parse(*data, error) : std::nullopt;
-  if (!model) {
+  auto loaded = LoadFixedModel(files, SpotShadows::kModel, cache, error);
+  if (!loaded) {
     std::fprintf(stderr, "WARNING: The shadows of objects are missing: %s\n", error.c_str());
     return;
   }
-  auto textures = LoadTextures(files, model->textureNames, cache);
   m_spots = Data{std::move(all), level.size()};
-  level.push_back({std::move(*model), std::move(textures), {}});
+  level.push_back({std::move(loaded->model), std::move(loaded->textures), {}});
 }
 
 void SpotsPart::Update(const LevelLinks& links, const SolidWorld& solids, std::vector<PlacedModel>& level,

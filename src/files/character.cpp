@@ -2,9 +2,11 @@
 
 #include "model.hpp"
 #include "part_file.hpp"
+#include "tree_archive.hpp"
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 
 namespace vexxed {
 namespace {
@@ -197,6 +199,30 @@ std::optional<Character> Character::Parse(const std::vector<std::uint8_t>& file,
     }
   }
   return character;
+}
+
+std::vector<std::string> NameBones(const std::string& model, std::size_t count) {
+  static constexpr const char* kVexx[] = {
+      "hips", "spine", "chest", "neck", "head", "ear_base.L", "ear_tip.L", "ear_base.R", "ear_tip.R", "eye.L", "eye.R",
+      "collar_base.R", "collar_tip.R", "collar_base.L", "collar_tip.L", "shoulder.R", "upper_arm.R", "forearm.R", "gauntlet.R", "hand.R",
+      "finger_2_base.R", "finger_2_tip.R", "thumb_base.R", "thumb_tip.R", "finger_1_base.R", "finger_1_tip.R",
+      "finger_3_base.R", "finger_3_tip.R", "shoulder.L", "upper_arm.L", "forearm.L", "gauntlet.L", "hand.L", "finger_2_base.L",
+      "finger_2_tip.L", "thumb_base.L", "thumb_tip.L", "finger_1_base.L", "finger_1_tip.L", "finger_3_base.L", "finger_3_tip.L",
+      "tunic_back.R", "tunic_front.R", "tunic_back.L", "tunic_front.L", "thigh.R", "shin.R", "foot.R", "toes.R", "thigh.L", "shin.L",
+      "foot.L", "toes.L", "belt_pouch",
+  };
+  std::vector<std::string> names;
+  names.reserve(count);
+  for (std::size_t i = 0; i < count; ++i) {
+    char name[24];
+    std::snprintf(name, sizeof name, "bone_%02zu", i);
+    names.emplace_back(name);
+  }
+  const std::string clean = CleanFileName(model);
+  if ((clean == "data\\actors\\jinx\\jinx_model.atf" || clean == "data\\actors\\cinema_actors\\cinema_vexx\\cinema_vexx_model.atf") &&
+      count == std::size(kVexx))
+    names.assign(std::begin(kVexx), std::end(kVexx));
+  return names;
 }
 
 } // namespace vexxed

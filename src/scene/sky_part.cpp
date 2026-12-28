@@ -14,14 +14,12 @@ void SkyPart::Load(GameFiles& files, float daySeconds, std::optional<float> hour
                    const LinkedLevel* links, std::map<std::string, Film>& cache) {
   std::string error;
   for (const auto& backdrop : level.backdrops) {
-    const auto data = files.Read(backdrop.model, error);
-    auto model = data ? Model::Parse(*data, error) : std::nullopt;
-    if (!model) {
+    auto loaded = LoadFixedModel(files, backdrop.model, cache, error);
+    if (!loaded) {
       std::fprintf(stderr, "WARNING: a part of the sky is missing, %s: %s\n", backdrop.model.c_str(), error.c_str());
       continue;
     }
-    auto textures = LoadTextures(files, model->textureNames, cache);
-    m_models.push_back({std::move(*model), std::move(textures), {kNoChange}});
+    m_models.push_back({std::move(loaded->model), std::move(loaded->textures), {kNoChange}});
     m_models.back().hasFog = backdrop.kind == Level::Backdrop::Kind::WithOffset; // clouds
     m_backdrops.push_back(backdrop);
   }

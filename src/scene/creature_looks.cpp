@@ -115,15 +115,13 @@ void LoadCreatures(vexxed::GameFiles& files, TextureCache& cache, const std::vec
   out.all.SetWays(&scene.links->ways);
   // What they can become: read once here, so that the game does not stop for a moment later.
   for (const auto& [name, type] : scene.links->laterTypes) {
-    const auto data = files.Read(type->model, error);
-    auto character = data ? vexxed::Character::Parse(*data, error) : std::nullopt;
-    if (!character) {
+    auto loaded = LoadSkinnedModel(files, type->model, cache, error);
+    if (!loaded) {
       std::fprintf(stderr, "WARNING: %s is missing: %s\n", type->model.c_str(), error.c_str());
       continue;
     }
-    ReadCreature(&files, scene.links->objects[0], *type, {1, 1, 1}, character->bones.size(), scene); // only its animations
-    auto textures = LoadTextures(files, character->textureNames, cache);
-    out.later.emplace(type.get(), Scene::Creatures::Later{std::move(*character), std::move(textures)});
+    ReadCreature(&files, scene.links->objects[0], *type, {1, 1, 1}, loaded->character.bones.size(), scene); // only its animations
+    out.later.emplace(type.get(), Scene::Creatures::Later{std::move(loaded->character), std::move(loaded->textures)});
   }
   for (std::size_t i = 0; i < characters.size(); ++i)
     if (const auto& type = scene.links->objects[characters[i][0]].type; scene.links->laterTypes.contains(type->file))

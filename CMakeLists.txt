@@ -83,6 +83,11 @@ add_library(vexxed_disc STATIC src/files/game_disc.cpp src/movies/movies.cpp)
 vexxed_target(vexxed_disc)
 target_link_libraries(vexxed_disc PUBLIC vexxed_archive PRIVATE aurora::dvd)
 
+# Mod asset importers (.glb models/characters and .png textures)
+add_library(vexxed_mods STATIC src/mods/png_texture.cpp src/mods/glb_parse.cpp src/mods/glb_loader.cpp)
+vexxed_target(vexxed_mods)
+target_link_libraries(vexxed_mods PUBLIC vexxed_archive PRIVATE PNG::PNG nlohmann_json::nlohmann_json)
+
 # First-run setup uses the same nod and SDL libraries as the disc reader.
 add_library(vexxed_installer STATIC src/installer/installer.cpp)
 vexxed_target(vexxed_installer)
@@ -115,7 +120,7 @@ add_library(vexxed_scene STATIC
   src/audio/sound_output.cpp src/input/camera_input.cpp src/menu/graphics_screen.cpp src/menu/hud.cpp src/menu/loading_screen.cpp src/menu/menu_screen.cpp src/menu/menus.cpp src/menu/stage.cpp src/movies/movie_screen.cpp src/video/app_icon.cpp src/video/camera.cpp src/video/character.cpp src/video/creature_things.cpp src/video/fog.cpp src/video/lights.cpp src/video/level_reactions.cpp src/video/material.cpp src/video/model.cpp src/video/shadow.cpp
   src/video/particle_effects.cpp src/video/picture.cpp src/video/picture_effects.cpp src/video/hit_looks.cpp src/video/live_picture.cpp src/video/rift.cpp src/video/screenshot.cpp src/video/text.cpp "${icon_art}")
 vexxed_target(vexxed_scene)
-target_link_libraries(vexxed_scene PUBLIC vexxed_disc aurora::core aurora::gx aurora::mtx aurora::pad aurora::vi)
+target_link_libraries(vexxed_scene PUBLIC vexxed_disc vexxed_mods aurora::core aurora::gx aurora::mtx aurora::pad aurora::vi)
 
 # App layer: options, settings, menus, transitions, and main loop
 add_library(vexxed_app STATIC
@@ -193,9 +198,14 @@ vexxed_target(options_test)
 target_link_libraries(options_test PRIVATE vexxed_app)
 add_test(NAME options COMMAND options_test)
 
+add_executable(glb_mod_test tests/glb_mod_test.cpp)
+vexxed_target(glb_mod_test)
+target_link_libraries(glb_mod_test PRIVATE vexxed_mods vexxed_tools)
+add_test(NAME glb_mod COMMAND glb_mod_test)
+
 # Windows: put Aurora's DLLs next to the programs
 if (WIN32)
-  set(programs vexxed vexxed-files vexxed-explorer installer_test options_test)
+  set(programs vexxed vexxed-files vexxed-explorer installer_test options_test glb_mod_test)
   if (VEXXED_GAME_CODE)
     list(APPEND programs vexxed-compare)
   endif ()
