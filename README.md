@@ -286,7 +286,9 @@ description New models for Vexx and the Puggles
 |---|---|---|
 | Models and characters | `.glb` (glTF 2.0 Binary), for example from Blender | `.atf`, `.mtf` |
 | Textures of models, levels and effects | `.png` | `.tgax` |
-| Everything else | The game's own format | The same file |
+| Other files, such as levels, effects and menus | The game's own format | The same file |
+
+Sounds, music and movies cannot be replaced. **[Making a mod](docs/notes/modding-guide.md)** goes through it step by step.
 
 - **To find a name and to start from the original**, use [Vexxed Explorer](docs/notes/explorer.md): select a model, click **Export GLB...**, change it in
   Blender, and click **Import GLB...** to see it.

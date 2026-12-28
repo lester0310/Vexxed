@@ -1,6 +1,7 @@
 # Mods (loose-file overlay)
 
 **Vexxed** supports loading loose replacement or new files from mod folders alongside the GameCube disc image, without modifying the disc.
+Sounds, music and movies cannot be replaced. To make a mod, start with [the modding guide](modding-guide.md).
 
 ## The Mods menu
 
