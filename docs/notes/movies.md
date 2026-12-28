@@ -23,6 +23,19 @@ sound with two channels and 32000 samples a second.
 - The pictures differ from JPEG files in two ways: there is no zero after a byte 0xFF, and where the header tells of marks between
   the rows, only the rest of a byte is left out. `Cine2-ep.thp` does not even have that.
 
+## Other consoles
+
+Only the movies of the GameCube play, because the port has a decoder for one format, THP, and looks only for `.thp` files
+(`ListMovies`). The other consoles have the movies in their own formats, seen in the images at hand:
+
+| Console | Files | Pictures | Sound |
+|---|---|---|---|
+| PlayStation 2 | `DATA/VIDEOS/*.PSS`, one file for each language | MPEG-2, 640 x 448 | A stream of Sony's own, which begins with `SShd`; not decoded yet |
+| Xbox (prototype) | `data/videos/*.xmv`, English only | WMV2, 640 x 480 | PCM, as `ffprobe` reads it |
+
+To play them, the port needs a decoder for MPEG-2 and one for WMV2 (FFmpeg has both), readers for the two containers and the sound of
+the PlayStation 2, and the names of the movies of those discs.
+
 ## The parts
 
 | Part | What it does |

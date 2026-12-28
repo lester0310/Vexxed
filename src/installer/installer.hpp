@@ -1,6 +1,6 @@
 // Only the no-path startup goes through setup. Explicit image and folder paths
-// continue to use GameDisc directly. Setup extracts the European GameCube disc;
-// every other Vexx disc is played from its image, whose path is kept in disc.txt.
+// continue to use GameDisc directly. Setup copies the files that the port reads out
+// of any Vexx disc into the folder of the game, without the private photo.
 #pragma once
 
 #include <filesystem>
@@ -15,7 +15,8 @@ struct Progress {
   Step step = Step::Disc;
   int percent = 0;
   bool mismatch = false;
-  bool extracting = false; // only the European GameCube disc is extracted
+  bool extracting = false; // files are being copied
+  bool other = false;      // another disc than the European GameCube one
 };
 
 bool Installed(const std::filesystem::path& game);
@@ -25,7 +26,7 @@ bool Installed(const std::filesystem::path& game);
 std::string Install(const std::string& image, const std::filesystem::path& game, std::stop_token stop,
                     const std::function<void(Progress)>& report);
 
-// Sets the path in UTF-8, of the installed game or of the disc image. Returns false when the player closes setup.
+// Sets the path in UTF-8. Returns false when the player closes setup.
 bool FindOrInstall(std::string& path);
 
 } // namespace vexxed::installer

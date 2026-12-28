@@ -292,7 +292,7 @@ Notes: [movies](notes/movies.md)
 | What | | Missing |
 |---|---|---|
 | Archives, texts, textures, fonts, models, sounds | ✅ | |
-| Choosing the disc image in a window, and taking the files out of it | ✅ | On the first run, any Vexx disc; files are taken out of the European GameCube one only. A path on the command line also works |
+| Choosing the disc image in a window, and taking the files out of it | ✅ | On the first run, from any Vexx disc. A path on the command line also works |
 | Lists that load files in advance (`PreCacheManager`) | ➖ | The port loads a level at once |
 
 ## 16. Replaced, not ported

@@ -6,8 +6,7 @@ The first-run screen is part of `vexxed`. No launcher, downloaded game files or 
 
 1. An explicit image or folder path takes precedence and bypasses setup for this run.
 2. With no path, Vexxed checks the sizes of all six files, the archive table and the zeroed span in `game`.
-3. Otherwise, if `disc.txt` next to `game` names a disc image that is still there, the game starts from it.
-4. Otherwise Vexxed opens its disc picker. Select the image or drop it on the window.
+3. If the installation is missing or incomplete, Vexxed opens its disc picker. Select the image or drop it on the window.
    Setup starts the game as soon as the disc is accepted.
 
 | System | Folder |
@@ -19,12 +18,22 @@ The first-run screen is part of `vexxed`. No launcher, downloaded game files or 
 The data folder is that of `SDL_GetPrefPath("Vexxed", "Vexxed")`. `saves`, `settings.txt`, `words` and `mods` are next to `game`. They belong to the
 player: an installer must never delete or overwrite them.
 
-## Which discs setup takes
+## Other discs
 
-Every Vexx disc image of the GameCube, PlayStation 2 or Xbox, except the PlayStation 2 prototype of November 2002 (`XXXX_123.45`),
-which cannot be played. Only the European GameCube disc (`GJXP51`) is installed, as described below. For every other disc, setup writes
-the path of the image into `disc.txt` and copies nothing. To choose another disc, delete `disc.txt`; an installed `game` folder counts
-before it.
+Setup takes every Vexx disc image of the GameCube, PlayStation 2 or Xbox, except the PlayStation 2 prototype of November 2002
+(`XXXX_123.45`), which cannot be played. The six files below are those of the European GameCube disc (`GJXP51`). From any other disc,
+setup copies these, where the disc has them, with the same folders and letters:
+
+| Disc | Files |
+|---|---|
+| GameCube, other regions (not tested) | `supertree0.tre`, `Data/Videos/*.thp` |
+| PlayStation 2 | `STREE0.TRE` (on the demo `VEXX/STREE0.TRE`), `GAME.TXT`, `SYSTEM.CNF` |
+| Xbox | `supertree0.tre` to `supertree2.tre`, `data/sound/sound0.tre`, `Game.txt` |
+
+The movies of the PlayStation 2 and Xbox are left on the disc, because the port [cannot play them](movies.md#other-consoles). `files.txt`
+in the folder lists what was copied, with the sizes. Every file in the archives is checked against its checksum. The private photo (see
+below) was looked for in the file lists of the PlayStation 2 and Xbox images at hand, and none has it; setup blanks it wherever a list
+has it. To install another disc, move `game` aside.
 
 ## The files
 

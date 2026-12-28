@@ -1,7 +1,7 @@
 # Which discs work
 
 **Any Vexx disc image works**, of the GameCube, PlayStation 2 or Xbox, except that the PlayStation 2 prototype of November 2002 cannot be
-played. Vexxed opens the image, and finds out by itself what it is. Choose it on the first run, or give its path on the command line.
+played. Vexxed opens the image, and finds out by itself what it is. Choose it on the first run, which [copies the files that the port reads](game-folder.md), or give its path on the command line.
 
 | Disc | Works | Tested with |
 |---|---|---|

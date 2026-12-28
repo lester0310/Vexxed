@@ -3,11 +3,13 @@
 #include "installer/installer.hpp"
 #include "installer/release.hpp"
 #include "installer/sha1.hpp"
+#include "files/tree_archive.hpp"
 
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <fstream>
+#include <iterator>
 #include <stdexcept>
 
 namespace fs = std::filesystem;
@@ -52,6 +54,53 @@ static bool Accepts(const Bytes& table) {
   }
 }
 
+// An archive of made-up files, sorted by the checksums of their names. Each pair: that checksum and the contents.
+static Bytes Archive(const std::vector<std::pair<std::uint32_t, Bytes>>& files) {
+  Bytes out;
+  Word(out, static_cast<std::uint32_t>(files.size()));
+  std::uint32_t at = 4 + 16 * static_cast<std::uint32_t>(files.size());
+  for (const auto& [name, contents] : files) {
+    Word(out, at);
+    Word(out, static_cast<std::uint32_t>(contents.size()));
+    Word(out, name);
+    Word(out, vexxed::Crc32(contents.data(), contents.size()));
+    at += static_cast<std::uint32_t>(contents.size());
+  }
+  for (const auto& file : files)
+    out.insert(out.end(), file.second.begin(), file.second.end());
+  return out;
+}
+
+static Bytes Contents(const fs::path& path) {
+  std::ifstream input(path, std::ios::binary);
+  return Bytes(std::istreambuf_iterator<char>(input), {});
+}
+
+// Another disc than the European GameCube one, here as a folder: only what the game reads is copied, and what is where the private
+// photo lies, also in an archive inside, is zeroed.
+static void OtherDisc(const fs::path& root) {
+  const auto disc = root / "disc", game = root / "other" / "game";
+  fs::create_directories(disc / "Data" / "Videos");
+  fs::create_directories(game.parent_path());
+  constexpr std::uint32_t kPrivate = 0x56531A03;
+  const Bytes secret(8, 'S'), kept = {'a', 'b', 'c'};
+  const Bytes archive = Archive({{1, kept}, {2, Archive({{kPrivate, secret}})}, {kPrivate, secret}});
+  std::ofstream(disc / "supertree0.tre", std::ios::binary).write(reinterpret_cast<const char*>(archive.data()), std::streamsize(archive.size()));
+  std::ofstream(disc / "Data" / "Videos" / "a.thp") << "movie";
+  std::ofstream(disc / "other.bin") << "not needed";
+  const auto name = disc.u8string();
+  const auto problem = Install(std::string(name.begin(), name.end()), game, {}, [](Progress) {});
+  if (!problem.empty())
+    std::fprintf(stderr, "%s\n", problem.c_str());
+  CHECK(problem.empty() && Installed(game));
+  CHECK(fs::exists(game / "Data" / "Videos" / "a.thp") && !fs::exists(game / "other.bin"));
+  const Bytes copy = Contents(game / "supertree0.tre");
+  CHECK(copy.size() == archive.size() && std::search(copy.begin(), copy.end(), kept.begin(), kept.end()) != copy.end());
+  CHECK(std::search(copy.begin(), copy.end(), secret.begin(), secret.end()) == copy.end());
+  fs::remove(game / "Data" / "Videos" / "a.thp");
+  CHECK(!Installed(game));
+}
+
 int main(int argc, char** argv) {
   Sha1 sha;
   std::uint8_t abc[] = {'a', 'b', 'c'};
@@ -92,7 +141,7 @@ int main(int argc, char** argv) {
   fs::remove(partial);
   CHECK(!Installed(game));
 
-  // A minimal synthetic disc with a different region must fail before hashing.
+  // A disc of another region without the game's files leaves nothing behind.
   const auto image = root / "wrong.iso";
   std::ofstream iso(image, std::ios::binary);
   iso << "GJXE51";
@@ -102,8 +151,9 @@ int main(int argc, char** argv) {
   iso.put(0);
   iso.close();
   const auto utf8 = image.u8string();
-  CHECK(Install(std::string(utf8.begin(), utf8.end()), game, {}, [](Progress) { CHECK(false); }).find("GJXP51") != std::string::npos);
+  CHECK(!Install(std::string(utf8.begin(), utf8.end()), game, {}, [](Progress) { CHECK(false); }).empty());
   CHECK(!fs::exists(game) && !fs::exists(partial));
+  OtherDisc(root);
 
   if (argc == 2) {
     std::stop_source cancel;

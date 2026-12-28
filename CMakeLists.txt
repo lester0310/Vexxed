@@ -92,7 +92,7 @@ target_link_libraries(vexxed_mods PUBLIC vexxed_archive nlohmann_json::nlohmann_
 # First-run setup uses the same nod and SDL libraries as the disc reader.
 add_library(vexxed_installer STATIC src/installer/installer.cpp)
 vexxed_target(vexxed_installer)
-target_link_libraries(vexxed_installer PRIVATE aurora::dvd)
+target_link_libraries(vexxed_installer PRIVATE vexxed_disc vexxed_files aurora::dvd)
 if (WIN32)
   target_link_libraries(vexxed_installer PRIVATE bcrypt)
 elseif (NOT APPLE)

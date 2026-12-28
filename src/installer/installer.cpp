@@ -1,6 +1,7 @@
 #include "installer.hpp"
 #include "release.hpp"
 #include "sha1.hpp"
+#include "files/game_disc.hpp"
 
 #include <SDL3/SDL_stdinc.h>
 #include <nod.h>
@@ -227,6 +228,160 @@ public:
     staging.Publish(game);
   }
 };
+
+// Every other disc: what the port reads from it is copied out, whatever the console. Its movies are those that can be played, so only
+// the GameCube ones. The names keep their folders and letters, so that GameDisc opens the folder as it opens the disc.
+
+constexpr const char* kList = "files.txt"; // of an installed disc: a line with the size and the name of each file
+
+std::string Small(std::string text) {
+  for (char& c : text)
+    c = c >= 'A' && c <= 'Z' ? static_cast<char>(c + 32) : c;
+  return text;
+}
+
+bool IsNeeded(const std::string& name) {
+  static constexpr std::array<std::string_view, 8> kNames = {"supertree0.tre", "supertree1.tre", "supertree2.tre", "stree0.tre",
+                                                             "vexx/stree0.tre", "game.txt", "system.cnf", "data/sound/sound0.tre"};
+  const std::string small = Small(name);
+  return std::find(kNames.begin(), kNames.end(), small) != kNames.end() || (small.starts_with("data/videos/") && small.ends_with(".thp"));
+}
+
+// Where the private photo lies in an archive, and in the archives inside it: see TreeArchive::Entry. Only the file lists are read.
+using Span = std::pair<std::uint32_t, std::uint32_t>; // where it begins, and how long it is
+
+void FindPrivate(const TreeArchive::Reader& read, std::uint32_t start, std::uint32_t size, bool isLittle, int depth, std::vector<Span>& out) {
+  const auto number = [&](const std::uint8_t* p) {
+    return isLittle ? std::uint32_t{p[3]} << 24 | std::uint32_t{p[2]} << 16 | std::uint32_t{p[1]} << 8 | p[0] : Big32(p);
+  };
+  std::uint8_t head[4];
+  if (size < 4 || !read(start, head, 4))
+    return;
+  const std::uint32_t count = number(head);
+  if (count == 0 || count > (size - 4) / 16)
+    return;
+  Bytes table(std::size_t{count} * 16);
+  if (!read(start + 4, table.data(), static_cast<std::uint32_t>(table.size())))
+    return;
+  std::vector<TreeArchive::Entry> entries;
+  std::uint32_t last = 0;
+  for (std::size_t i = 0; i < table.size(); i += 16) {
+    const auto p = table.data() + i;
+    const TreeArchive::Entry entry{number(p), number(p + 4), number(p + 8), number(p + 12)};
+    if (entry.offset > size || entry.length > size - entry.offset || entry.nameCrc < std::exchange(last, entry.nameCrc))
+      return; // not an archive
+    entries.push_back(entry);
+  }
+  for (const auto& entry : entries)
+    if (entry.IsPrivate())
+      out.emplace_back(start + entry.offset, entry.length);
+    else if (depth == 0)
+      FindPrivate(read, start + entry.offset, entry.length, isLittle, depth + 1, out);
+}
+
+void CopyOther(const std::string& image, const fs::path& game, std::stop_token stop, const std::function<void(Progress)>& report) {
+  std::string error;
+  const auto disc = GameDisc::Open(image, error);
+  if (!disc)
+    throw std::runtime_error(error);
+  std::vector<GameDisc::FileName> files = disc->ListFiles();
+  std::erase_if(files, [](const GameDisc::FileName& file) { return !IsNeeded(file.name); });
+  std::uint64_t total = 0, done = 0;
+  for (const auto& file : files)
+    total += file.size;
+  Require(total != 0, "This disc has none of the game's files.");
+  Require(!fs::exists(game), "The game folder is incomplete. Move it aside before reinstalling. No files were replaced.");
+  Require(fs::space(game.parent_path()).available >= total,
+          ("Free at least " + std::to_string(total / 1000000000 + 1) + " GB and try again.").c_str());
+  Staging staging(game);
+  Progress progress{.step = Step::Archive, .extracting = true, .other = true};
+  report(progress);
+  Bytes chunk(kChunk);
+  std::ofstream list;
+  list.exceptions(std::ios::failbit | std::ios::badbit);
+  list.open(staging.path / kList, std::ios::binary);
+  std::vector<std::pair<fs::path, std::vector<Span>>> archives;
+  for (const auto& file : files) {
+    const auto source = disc->OpenFile(file.name);
+    Require(source.has_value(), "Could not read the disc image. Check the file and try again.");
+    const std::string small = Small(file.name);
+    std::vector<Span> blanks;
+    if (small.ends_with(".tre"))
+      FindPrivate(source->read, 0, source->size, disc->MadeFor() != Console::GameCube, 0, blanks);
+    const fs::path path = staging.path / fs::path(std::u8string(file.name.begin(), file.name.end()));
+    fs::create_directories(path.parent_path());
+    std::ofstream output;
+    output.exceptions(std::ios::failbit | std::ios::badbit);
+    output.open(path, std::ios::binary);
+    progress.step = small.ends_with(".thp") ? Step::Movies : Step::Archive;
+    for (std::uint32_t at = 0; at < source->size;) {
+      if (stop.stop_requested())
+        throw std::runtime_error("Setup canceled.");
+      const std::uint32_t n = std::min(kChunk, source->size - at);
+      Require(source->read(at, chunk.data(), n), "Could not read the disc image. Check the file and try again.");
+      for (const auto& [from, length] : blanks) // zeros, so that the photo never reaches the computer's disk
+        if (from < at + n && from + length > at)
+          std::fill(chunk.begin() + (std::max(from, at) - at), chunk.begin() + (std::min(from + length, at + n) - at), 0);
+      output.write(reinterpret_cast<const char*>(chunk.data()), n);
+      at += n;
+      done += n;
+      if (const int percent = static_cast<int>(85 * done / total); percent != progress.percent) {
+        progress.percent = percent;
+        report(progress);
+      }
+    }
+    output.close();
+    list << source->size << ' ' << file.name << '\n';
+    if (small.ends_with(".tre"))
+      archives.emplace_back(path, blanks);
+  }
+  list.close();
+
+  // Check the copy: every file of the archives against its checksum. Those with zeros in them cannot match any more.
+  progress.step = Step::Verify;
+  std::size_t checkedFiles = 0;
+  for (const auto& [path, blanks] : archives) {
+    std::ifstream input(path, std::ios::binary);
+    const auto read = [&input](std::uint32_t offset, void* out, std::uint32_t wanted) {
+      input.clear();
+      return input.seekg(offset) && input.read(static_cast<char*>(out), wanted);
+    };
+    const auto archive = TreeArchive::Open(read, static_cast<std::uint32_t>(fs::file_size(path)), error, disc->MadeFor());
+    Require(archive.has_value(), "The copied game files cannot be opened. Try another disc image.");
+    std::size_t checked = 0;
+    for (const auto& entry : archive->Entries()) {
+      if (stop.stop_requested())
+        throw std::runtime_error("Setup canceled.");
+      const bool isBlanked = std::any_of(blanks.begin(), blanks.end(), [&](const Span& blank) {
+        return blank.first < entry.offset + entry.length && blank.first + blank.second > entry.offset;
+      });
+      Require(isBlanked || archive->Read(entry).has_value(), "A game file failed its CRC-32 check. Try another disc image.");
+      const double part = (checkedFiles + static_cast<double>(++checked) / archive->Entries().size()) / archives.size();
+      if (const int percent = 85 + static_cast<int>(15 * part); percent != progress.percent) {
+        progress.percent = percent;
+        report(progress);
+      }
+    }
+    ++checkedFiles;
+  }
+  staging.Publish(game);
+}
+
+// Whether each file of the list is there, with its size
+bool InstalledOther(const fs::path& game) {
+  std::ifstream list(game / kList, std::ios::binary);
+  std::uint64_t size = 0;
+  std::string name;
+  std::size_t count = 0;
+  while (list >> size && list.get() == ' ' && std::getline(list, name)) {
+    std::error_code problem;
+    const fs::path path = game / fs::path(std::u8string(name.begin(), name.end()));
+    if (!fs::is_regular_file(path, problem) || fs::file_size(path, problem) != size)
+      return false;
+    ++count;
+  }
+  return count != 0;
+}
 } // namespace
 
 // TreeArchive deliberately hides the excluded entry, so read the raw table
@@ -261,6 +416,8 @@ std::vector<TreeArchive::Entry> ReadTable(const Bytes& table) {
 // Startup checks only metadata, the table, and the zeroed range. The full
 // checksums were checked before publication and the game checks files on read.
 bool Installed(const fs::path& game) {
+  if (InstalledOther(game))
+    return true;
   std::error_code ec;
   const auto present = [&](const File& file) {
     const auto path = game / file.path;
@@ -286,7 +443,22 @@ bool Installed(const fs::path& game) {
 std::string Install(const std::string& image, const fs::path& game, std::stop_token stop,
                     const std::function<void(Progress)>& report) {
   try {
-    Extraction(stop, report).Run(image, game);
+    std::string error, description;
+    bool isFolder = false;
+    {
+      const auto disc = GameDisc::Open(image, error); // only one disc can be open: closed again before anything else
+      if (!disc)
+        return error;
+      description = disc->Description();
+      std::error_code problem;
+      isFolder = fs::is_directory(fs::path(std::u8string(image.begin(), image.end())), problem);
+    }
+    if (description.find("XXXX_123.45") != std::string::npos)
+      return "This early PlayStation 2 version cannot be played: it lacks some of Vexx's animations.";
+    if (!isFolder && description.find(GameDisc::kGameId) != std::string::npos)
+      Extraction(stop, report).Run(image, game);
+    else
+      CopyOther(image, game, stop, report);
     return {};
   } catch (const fs::filesystem_error&) {
     return "Check the permissions and available space in Vexxed's data folder.";

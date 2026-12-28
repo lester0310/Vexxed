@@ -119,10 +119,9 @@ The first-run installer has been tested on macOS (Apple Silicon). Windows and Li
    On first launch, click **Select Disc Image** and choose your copy of Vexx: any GameCube, PlayStation 2 or Xbox disc
    image (RVZ, ISO, BIN). You can also drag the image onto the window.
 
-   - **European GameCube disc (`GJXP51`):** setup checks it and installs the [six game files](#looking-at-the-games-files),
-     which need **1.17 GB of free space**. You can then play without the image. RVZ is tested; other formats are not.
-   - **Every other disc:** nothing is copied. The game plays from your image, so keep it where it is. If you move it,
-     setup asks for it again.
+   Setup checks the disc and copies only the files that the port reads into Vexxed's `game` folder, so you can play without
+   the image afterwards. The European GameCube disc takes **1.17 GB**, other discs about 0.1 to 1.1 GB. RVZ is tested for
+   GameCube; other GameCube formats are not.
 
    On later launches the same command goes straight to the game. You can still pass a disc image or a game folder directly
    to bypass setup for that run, for example `./build/release/vexxed orig/rom.rvz` ([which discs work](docs/notes/discs.md)).
@@ -304,7 +303,7 @@ to its owners: do not add them to this repository.
 
 ## Looking at the game's files
 
-From a European GameCube disc (`GJXP51`), Vexxed installs **six files**; other discs are read from their image. The paths and capitalization
+From a European GameCube disc (`GJXP51`), Vexxed installs **six files**; [other discs](docs/notes/game-folder.md#other-discs) have their own. The paths and capitalization
 below are relative to the installed `game` folder.
 
 | File | Bytes | Contents |
