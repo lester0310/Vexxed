@@ -6,7 +6,9 @@
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <string>
+#include <utility>
 #include <vector>
 
 using namespace vexxed;
@@ -76,6 +78,23 @@ int main() {
     CHECK(found[0].name == "Base Mod" && found[0].author == "Tester" && found[0].description == "First");
     CHECK(found[1].name == "02-override");
   }
+
+  // The order that the player has chosen, and mods that are off
+  auto all = ListMods(modsDir);
+  CHECK(all.size() == 3 && all[0].name == "Base Mod" && all[2].name == "Disabled");
+  std::string problem;
+  std::swap(all[0], all[2]);
+  CHECK(SaveModOrder(modsDir, all, problem));
+  WriteBytes(modsDir / "00-new" / "data/x.txt", "new");
+  WriteBytes(modsDir / ".hidden" / "data/x.txt", "hidden");
+  all = ListMods(modsDir);
+  CHECK(all.size() == 4 && all[0].name == "Disabled" && all[1].name == "02-override" && all[2].name == "Base Mod" && all[3].name == "00-new");
+  CHECK(SetModEnabled(all[0], true, problem) && all[0].enabled && DiscoverMods(modsDir).size() == 4);
+  WriteBytes(modA / "mod.txt", "\xEF\xBB\xBFname Base Mod\r\n# a comment\r\nEnabled yes\r\nauthor Tester");
+  CHECK(SetModEnabled(all[2], false, problem) && !ReadModInfo(modA).enabled && ReadModInfo(modA).name == "Base Mod" && ReadModInfo(modA).author == "Tester");
+  std::ifstream written(modA / "mod.txt", std::ios::binary);
+  const std::string text{std::istreambuf_iterator<char>(written), {}};
+  CHECK(text == "name Base Mod\n# a comment\nauthor Tester\nenabled false\n");
 
   // Open minimal archive and layer mods on top
   const std::vector<std::uint8_t> archiveData = MakeArchive("data\\test.txt", "from-disc");

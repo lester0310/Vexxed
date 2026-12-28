@@ -1,4 +1,5 @@
-// Draws the page with the graphics settings, and plays its sounds. What it shows and does is in graphics_page.hpp.
+// Draws the pages with the graphics settings, the controls, the cheats and the mods, and plays their sounds. What they show and do is in
+// graphics_page.hpp, port_pages.hpp and mods_page.hpp.
 #pragma once
 
 #include "audio/sound_player.hpp"
@@ -7,11 +8,15 @@
 #include "files/game_text.hpp"
 #include "files/texture.hpp"
 #include "menu/graphics_page.hpp"
+#include "menu/mods_page.hpp"
 #include "menu/port_pages.hpp"
 #include "menu/sharp_words.hpp"
 
+#include <cstddef>
 #include <memory>
 #include <optional>
+#include <string>
+#include <vector>
 
 namespace vexxed {
 
@@ -19,10 +24,12 @@ class GraphicsScreen {
 public:
   // Null if the font of the game is missing. `sounds`: null if it is silent; it must stay where it is.
   static std::unique_ptr<GraphicsScreen> Load(GameFiles& files, SoundPlayer* sounds, SharpWords& words, GraphicsPage page, int language,
-                                              ControlSettings* controls = nullptr, Cheats* cheats = nullptr);
+                                              ControlSettings* controls = nullptr, Cheats* cheats = nullptr, ModLibrary* mods = nullptr,
+                                              ModsPage::Choose chooseMod = {}, bool startsWithMods = false);
 
   // Once a frame. False: the player has closed it.
   bool Update(float seconds, const LevelLinks::Buttons& buttons);
+  bool ShowsMods() const { return Now() == Tab::Mods; }
   // On top of what is there: the level, which shows what the settings do, or nothing
   void Draw(float seconds);
 
@@ -35,17 +42,22 @@ private:
       m_cheats.emplace(*cheats, std::move(levels));
   }
 
-  int TabCount() const { return 1 + (m_controls ? 1 : 0) + (m_cheats ? 1 : 0); }
+  enum class Tab { Graphics, Controls, Cheats, Mods };
+  int TabCount() const { return static_cast<int>(m_tabs.size()); }
+  Tab Now() const { return m_tabs[static_cast<std::size_t>(m_tab)]; }
+  std::string TitleOf(Tab tab) const;
 
   GraphicsPage m_page;
   std::optional<ControlsPage> m_controls;
   std::optional<CheatsPage> m_cheats;
-  int m_tab = 0; // 0 Graphics, 1 Controls, 2 Cheats
+  std::optional<ModsPage> m_mods;
+  std::vector<Tab> m_tabs{Tab::Graphics};
+  int m_tab = 0; // its number in m_tabs
   int m_language;
   SoundPlayer* m_sounds = nullptr;
   Font m_font;
   Texture m_letters;
-  std::optional<Texture> m_title, m_accept, m_back; // the last two: the buttons
+  std::optional<Texture> m_title, m_accept, m_back, m_x, m_y; // all but the first: the buttons
   GameTexts m_texts;
   float m_shown = 0; // seconds
 };

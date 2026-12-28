@@ -8,6 +8,7 @@
 #include <cmath>
 #include <cstdio>
 #include <string_view>
+#include <utility>
 
 namespace vexxed {
 namespace {
@@ -23,7 +24,8 @@ constexpr Color kUnused{90, 95, 105, 255}, kNote{255, 190, 90, 255};
 } // namespace
 
 std::unique_ptr<GraphicsScreen> GraphicsScreen::Load(GameFiles& files, SoundPlayer* sounds, SharpWords& words, GraphicsPage page, int language,
-                                                     ControlSettings* controls, Cheats* cheats) {
+                                                     ControlSettings* controls, Cheats* cheats, ModLibrary* mods, ModsPage::Choose chooseMod,
+                                                     bool startsWithMods) {
   std::string error;
   const auto picture = [&](const std::string& name) {
     const auto file = files.Read(name + "x", error); // .tga became .tgax on the disc
@@ -42,12 +44,25 @@ std::unique_ptr<GraphicsScreen> GraphicsScreen::Load(GameFiles& files, SoundPlay
   for (const auto& [name, _] : files.Names())
     archiveNames.push_back(name);
   std::unique_ptr<GraphicsScreen> screen(new GraphicsScreen(std::move(page), language, controls, cheats, FindPlayableLevels(archiveNames)));
+  if (controls)
+    screen->m_tabs.push_back(Tab::Controls);
+  if (cheats)
+    screen->m_tabs.push_back(Tab::Cheats);
+  if (mods) {
+    screen->m_mods.emplace(*mods, std::move(chooseMod));
+    screen->m_tabs.push_back(Tab::Mods);
+    screen->m_tab = startsWithMods ? screen->TabCount() - 1 : 0;
+  }
   screen->m_font = std::move(*font);
   screen->m_letters = SharpWords::SharpenLetters(*letters);
   if (Texture title = words.Sharpen(TranslatedName("port\\graphics-light.tga", language), {}, picture); title.width != 0)
     screen->m_title = std::move(title);
   screen->m_accept = picture("data\\textures\\frontend\\controls\\osg_bf_a.tga");
   screen->m_back = picture("data\\textures\\frontend\\controls\\osg_bf_bbutton.tga");
+  if (mods) {
+    screen->m_x = picture("data\\textures\\frontend\\controls\\osg_bf_x.tga");
+    screen->m_y = picture("data\\textures\\frontend\\controls\\osg_bf_y.tga");
+  }
   for (const std::string& name : {TranslatedName(kTexts, language), std::string(kTexts)}) // the first text of a number counts
     if (const auto file = files.Read(name, error))
       if (const auto texts = ParseTexts(*file, error))
@@ -58,6 +73,16 @@ std::unique_ptr<GraphicsScreen> GraphicsScreen::Load(GameFiles& files, SoundPlay
       sounds->Load(number);
   }
   return screen;
+}
+
+std::string GraphicsScreen::TitleOf(Tab tab) const {
+  switch (tab) {
+    case Tab::Controls: return ControlsTitle(m_language);
+    case Tab::Cheats: return CheatsTitle(m_language);
+    case Tab::Mods: return ModsTitle(m_language);
+    case Tab::Graphics: break;
+  }
+  return PageTitle(m_language);
 }
 
 bool GraphicsScreen::Update(float seconds, const LevelLinks::Buttons& buttons) {
@@ -77,10 +102,13 @@ bool GraphicsScreen::Update(float seconds, const LevelLinks::Buttons& buttons) {
     }
   }
   bool moved = false, changed = false, closed = false;
-  if (m_tab == 1 && m_controls) {
+  if (Now() == Tab::Mods) {
+    const auto h = m_mods->Update(seconds, buttons);
+    moved = h.moved; changed = h.changed; closed = h.closed;
+  } else if (Now() == Tab::Controls) {
     const auto h = m_controls->Update(seconds, buttons);
     moved = h.moved; changed = h.changed; closed = h.closed;
-  } else if (m_tab == 2 && m_cheats) {
+  } else if (Now() == Tab::Cheats) {
     const auto h = m_cheats->Update(seconds, buttons);
     moved = h.moved; changed = h.changed; closed = h.closed;
   } else {
@@ -107,14 +135,13 @@ void GraphicsScreen::Draw(float) {
 
   DrawColor({0, 0, 0}, 0.55f * appears);
   DrawBox({0, 0, 0}, 0.35f * appears, {kLeft - 10, kTop, kRight + 10, kBottom});
-  if (m_tab == 0 && m_title && TabCount() == 1) {
+  if (m_title && TabCount() == 1) {
     DrawPicture(*m_title, {220, 14, 420, 64}, {0, 0, 1, 1}, appears);
   } else {
-    const std::string title = m_tab == 1 ? ControlsTitle(m_language) : m_tab == 2 ? CheatsTitle(m_language) : PageTitle(m_language);
+    const std::string title = TitleOf(Now());
     print(title, 320 - width(title, 30) / 2, 16, 30, kBright, kBrightLower);
     if (TabCount() > 1) {
       constexpr float kTabY = 51, kTabH = 17;
-      const std::string tabs[] = {PageTitle(m_language), ControlsTitle(m_language), CheatsTitle(m_language)};
       const std::string hint = "L / R";
       print(hint, kLeft, kTabY, 13, kUsual, kUsualLower);
       const float slotW = (kRight - kLeft - 60) / static_cast<float>(TabCount());
@@ -122,14 +149,39 @@ void GraphicsScreen::Draw(float) {
         const float cx = kLeft + 60 + slotW * (static_cast<float>(i) + 0.5f);
         if (i == m_tab)
           DrawBox({0.25f, 0.55f, 0.95f}, 0.35f * appears, {cx - slotW * 0.44f, kTabY - 2, cx + slotW * 0.44f, kTabY + kTabH + 2});
-        print(tabs[i], cx - width(tabs[i], kTabH) / 2, kTabY, kTabH, i == m_tab ? kBright : kUsual, i == m_tab ? kBrightLower : kUsualLower);
+        const std::string tab = TitleOf(m_tabs[static_cast<std::size_t>(i)]);
+        print(tab, cx - width(tab, kTabH) / 2, kTabY, kTabH, i == m_tab ? kBright : kUsual, i == m_tab ? kBrightLower : kUsualLower);
       }
     }
   }
 
   std::string explanation;
   bool hasNote = false;
-  if (m_tab == 1 && m_controls) {
+  if (Now() == Tab::Mods) {
+    constexpr std::size_t kMostRows = 11; // more of them scroll
+    constexpr float kStep = 29, kHeight = 19, kWidest = kValue - 60 - kLeft;
+    const std::size_t count = m_mods->RowCount(), focus = m_mods->Focus(), first = focus < kMostRows ? 0 : focus - kMostRows + 1;
+    float y = kTop + 4;
+    for (std::size_t row = first; row < std::min(count, first + kMostRows); ++row, y += kStep) {
+      ModsPage::Row shown = m_mods->RowAt(row, m_language);
+      const bool hasFocus = row == focus;
+      if (hasFocus)
+        DrawBox({0.25f, 0.55f, 0.95f}, (0.3f + 0.08f * std::sin(m_shown * 5)) * appears, {kLeft - 10, y, kRight + 10, y + kStep});
+      if (row == ModsPage::kFirstMod)
+        DrawBox({0.25f, 0.55f, 0.95f}, 0.5f * appears, {kLeft - 10, y - 1, kRight + 10, y});
+      if (width(shown.name, kHeight) > kWidest) {
+        while (!shown.name.empty() && width(shown.name + "...", kHeight) > kWidest)
+          shown.name.pop_back();
+        shown.name += "...";
+      }
+      const Color& upper = !shown.isOn ? kUnused : hasFocus ? kBright : kUsual;
+      const Color& lower = !shown.isOn ? kUnused : hasFocus ? kBrightLower : kUsualLower;
+      const float textY = y + (kStep - kHeight) / 2;
+      print(shown.name, kLeft, textY, kHeight, upper, lower);
+      print(shown.value, kRight - 34 - width(shown.value, kHeight) / 2, textY, kHeight, upper, lower);
+    }
+    explanation = m_mods->Explanation(m_language, hasNote);
+  } else if (Now() == Tab::Controls) {
     const auto& rows = m_controls->Rows();
     constexpr std::size_t kVisible = 9;
     const std::size_t shown = std::min(rows.size(), kVisible);
@@ -155,7 +207,7 @@ void GraphicsScreen::Draw(float) {
       y += step;
     }
     explanation = ExplanationOf(m_controls->Focus(), m_language);
-  } else if (m_tab == 2 && m_cheats) {
+  } else if (Now() == Tab::Cheats) {
     const auto& rows = m_cheats->Rows();
     const float step = std::min((kBottom - kTop) / static_cast<float>(rows.size()), 38.0f), height = std::min(step * 0.62f, 22.0f);
     float y = kTop + 8;
@@ -218,6 +270,15 @@ void GraphicsScreen::Draw(float) {
   if (m_accept)
     DrawPicture(*m_accept, {kLeft - 10, kHints, kLeft - 10 + kButton, kHints + kButton}, {0, 0, 1, 1}, appears);
   print(text(kSelectText), kLeft + 16, kHints + 1, 17, kUsual, kUsualLower);
+  if (Now() == Tab::Mods && m_mods->IsOnMod()) {
+    float x = 225;
+    for (const auto& [button, hint] : {std::pair(&m_y, StrongerHint(m_language)), std::pair(&m_x, DeleteHint(m_language))}) {
+      if (*button)
+        DrawPicture(**button, {x, kHints, x + kButton, kHints + kButton}, {0, 0, 1, 1}, appears);
+      print(hint, x + 26, kHints + 1, 17, kUsual, kUsualLower);
+      x += 46 + width(hint, 17);
+    }
+  }
   if (m_back)
     DrawPicture(*m_back, {kRight + 10 - kButton, kHints, kRight + 10, kHints + kButton}, {0, 0, 1, 1}, appears);
   print(text(kBackText), kRight - 16 - width(text(kBackText), 17), kHints + 1, 17, kUsual, kUsualLower);

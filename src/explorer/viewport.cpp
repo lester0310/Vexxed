@@ -120,12 +120,15 @@ void Window::UpdatePreview() {
   const bool changed = m_requested != index;
   if (changed) {
     m_worker.Cancel();
+    m_showImport = true;
     m_requested = index;
     m_preview.reset();
     m_frame.reset();
     m_camera = {};
     StopClip();
     ResetExportClips();
+    if (index)
+      FindImport();
   }
   if (!index)
     return;
@@ -133,13 +136,13 @@ void Window::UpdatePreview() {
   if (!m_preview) {
     if (!item.triangles || !item.error.empty())
       return;
-    if (changed)
-      m_worker.LoadPreview(item.name);
+    if (changed || std::exchange(m_reload, false))
+      m_worker.LoadPreview(item.name, m_showImport ? m_import : std::filesystem::path());
     m_preview = m_worker.TakePreview();
     if (!m_preview)
       return;
     item.error = m_preview->error;
-    if (!m_preview->warning.empty())
+    if (!m_preview->warning.empty() && !m_preview->replacement)
       item.warning = m_preview->warning;
     if (!item.error.empty() || !m_preview->warning.empty()) {
       const auto entry = item.name + "\n" + (item.error.empty() ? m_preview->warning : item.error);
@@ -148,7 +151,8 @@ void Window::UpdatePreview() {
     }
     if (item.error.empty()) {
       m_frame.emplace(m_preview->positions);
-      m_camera = DefaultCamera(m_preview->isLevel);
+      if (!std::exchange(m_keepCamera, false))
+        m_camera = DefaultCamera(m_preview->isLevel);
     }
     return;
   }

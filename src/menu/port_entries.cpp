@@ -156,9 +156,47 @@ void ChangeLanguages(LinkedLevel& level, int language, const std::string& after)
     });
 }
 
-void ChangeMainMenu(LinkedLevel& level) {
+// Makes "Mods" of an entry that the disc has already. False, and nothing changes, if it is not as expected.
+bool MakeModsEntry(LinkedLevel& level, std::uint32_t entry, std::uint32_t brightEntry, std::uint32_t neighbour) {
+  Object *const normal = Find(level, entry), *const bright = Find(level, brightEntry);
+  const auto opens = [](const LinkEvent& event) { return event.kind == EventKind::Level; };
+  if (!normal || !bright || std::none_of(normal->links.All().begin(), normal->links.All().end(), [&](const Link& link) {
+        return IsSelect(link) && std::any_of(link.events.begin(), link.events.end(), opens);
+      }))
+    return false;
+  constexpr float kHeight = -5.5f; // as far from the others as they are from each other
+  for (Object* const object : {normal, bright}) {
+    if (const Object* const other = Find(level, neighbour)) // as large as that one
+      for (std::size_t i = 0; i < 2; ++i)
+        object->place[i][i] = other->place[i][i];
+    object->place[1][3] += kHeight - object->position[1];
+    object->position[1] = kHeight;
+  }
+  SetWidget(*normal, "w_bm", std::string(kModsPage) + "-dark.tga", 0);
+  SetWidget(*bright, "w_bm", std::string(kModsPage) + "-light.tga", 0);
+  ChangeLinks(*normal, [&](Link& link) {
+    if (!IsSelect(link))
+      return;
+    std::erase_if(link.events, [&](const LinkEvent& event) { return !opens(event) && event.kind != EventKind::PlaySound; });
+    for (LinkEvent& event : link.events)
+      if (opens(event)) {
+        Set(event.parameters, "do", "", 0x10); // on top
+        Set(event.parameters, "ln", kModsPage, 0);
+        Set(event.parameters, "f", "", 2); // the picture behind the menu goes on
+      }
+  });
+  for (Object& object : level.objects) // the European disc removes it
+    ChangeLinks(object, [&](Link& link) {
+      std::erase_if(link.events, [&](const LinkEvent& event) { return event.kind == EventKind::Remove && (event.id == entry || event.id == brightEntry); });
+    });
+  return true;
+}
+
+void ChangeMainMenu(LinkedLevel& level, bool hasMods) {
   constexpr std::uint32_t kOptions = 8, kExtras = 2, kExtrasBright = 1;
-  std::erase_if(level.objects, [](const Object& object) { return object.id == kExtras || object.id == kExtrasBright; });
+  const bool isLast = !hasMods || !MakeModsEntry(level, kExtras, kExtrasBright, kOptions); // Options
+  if (isLast)
+    std::erase_if(level.objects, [](const Object& object) { return object.id == kExtras || object.id == kExtrasBright; });
   Object* const options = Find(level, kOptions);
   if (!options)
     return;
@@ -180,14 +218,14 @@ void ChangeMainMenu(LinkedLevel& level) {
     link.conditions.clear();
     for (LinkEvent& event : link.events)
       if (event.kind == EventKind::Focus)
-        Set(event.parameters, "f", "", 2); // after the last one comes the first
+        Set(event.parameters, "f", "", isLast ? 2 : 0); // after the last one comes the first
   }
   options->links = LinkSet(std::move(links));
 }
 
 } // namespace
 
-void AddPortEntries(const std::string& name, int language, const std::string& afterLanguage, LinkedLevel& level) {
+void AddPortEntries(const std::string& name, int language, const std::string& afterLanguage, LinkedLevel& level, bool hasMods) {
   if (SameFileName(name, kOptionsMenu))
     ChangeOptions(level);
   else if (SameFileName(name, kLanguageMenu))
@@ -195,7 +233,7 @@ void AddPortEntries(const std::string& name, int language, const std::string& af
   else if (SameFileName(name, kPauseMenu))
     AddGraphicsHint(level, PageTitle(language));
   else if (SameFileName(name, kMainMenu))
-    ChangeMainMenu(level);
+    ChangeMainMenu(level, hasMods);
 }
 
 } // namespace vexxed

@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstdio>
 #include <fstream>
 #include <iterator>
 #include <string_view>
@@ -192,13 +193,17 @@ std::optional<std::vector<std::uint8_t>> GameFiles::Read(const std::string& name
       if (std::filesystem::is_regular_file(*path, ec)) {
         std::ifstream in(*path, std::ios::binary);
         if (!in) {
-          error = "This mod file cannot be read: " + path->string();
-          return std::nullopt;
+          std::fprintf(stderr, "WARNING: This file of a mod cannot be read: %s\n", PathToText(*path).c_str());
+          continue;
         }
         return std::vector<std::uint8_t>(std::istreambuf_iterator<char>(in), {});
       }
     }
   }
+  return ReadFromDisc(name, error);
+}
+
+std::optional<std::vector<std::uint8_t>> GameFiles::ReadFromDisc(const std::string& name, std::string& error) {
   const TreeArchive* found = m_main.Find(name) ? &m_main : nullptr;
   if (found == nullptr) {
     for (const TreeArchive& archive : Inner()) {

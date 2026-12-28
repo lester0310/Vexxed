@@ -1,5 +1,5 @@
-// Pictures of words for the menus that the port sets itself, from letters of the pictures of the disc: "Graphics", which the original
-// does not have, and a few words whose letters are too small on the disc to become sharp. Without graphics.
+// Pictures of words for the menus that the port sets itself, from letters of the pictures of the disc: "Graphics" and "Mods", which the
+// original does not have, and a few words whose letters are too small on the disc to become sharp. Without graphics.
 #pragma once
 
 #include "files/texture.hpp"

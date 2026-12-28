@@ -28,6 +28,7 @@
 #include "video/app_icon.hpp"
 #include "video/camera.hpp"
 #include "video/camera_path.hpp"
+#include "video/draw_budget.hpp"
 #include "video/fog.hpp"
 #include "video/frame_times.hpp"
 #include "video/lights.hpp"
@@ -73,7 +74,7 @@ void LogMessage(AuroraLogLevel level, const char* module, const char* message, u
 }
 
 // Handles the waiting events. Returns false when the program should close.
-bool HandleEvents(bool& paused, vexxed::CameraInput& input) {
+bool HandleEvents(bool& paused, vexxed::CameraInput& input, MenuPart* menus) {
   for (const AuroraEvent* event = aurora_update(); event != nullptr && event->type != AURORA_NONE; ++event) {
     switch (event->type) {
     case AURORA_EXIT:
@@ -86,6 +87,8 @@ bool HandleEvents(bool& paused, vexxed::CameraInput& input) {
       break;
     case AURORA_SDL_EVENT:
       input.Handle(event->sdl);
+      if (menus && event->sdl.type == SDL_EVENT_DROP_FILE && event->sdl.drop.data)
+        menus->Drop(event->sdl.drop.data);
       break;
     default:
       break;
@@ -523,7 +526,7 @@ int RunProgram(int argc, char* argv[]) {
     loadingScreen->Start();
     auto next = std::chrono::steady_clock::now();
     while (result.wait_for(std::chrono::milliseconds(5)) != std::future_status::ready) {
-      isClosed = !HandleEvents(paused, input) || isClosed;
+      isClosed = !HandleEvents(paused, input, menuPart.get()) || isClosed;
       if (isClosed || paused || std::chrono::steady_clock::now() < next)
         continue;
       next = std::chrono::steady_clock::now() + std::chrono::duration_cast<std::chrono::steady_clock::duration>(std::chrono::duration<float>(vexxed::LoadingScreen::kStep));
@@ -539,7 +542,7 @@ int RunProgram(int argc, char* argv[]) {
     input.Read(); // what the player did in this time does not count
     return result.get();
   };
-  while (!isClosed && HandleEvents(paused, input)) {
+  while (!isClosed && HandleEvents(paused, input, menuPart.get())) {
     Scene& scene = *level;
     if (vexxed::Mixer* const mixer = scene.FindMixer())
       mixer->SetPaused(paused);
@@ -553,6 +556,7 @@ int RunProgram(int argc, char* argv[]) {
       vexxed::FitToWindow();
       if (!aurora_begin_frame())
         continue;
+      vexxed::StartDrawBudget();
     }
     const bool isBlack = menus && (!scene.vexx || scene.menus); // behind the menus of the original
     GXSetCopyClear(isBlack ? GXColor{0, 0, 0, 255} : GXColor{16, 24, 64, 255}, GX_MAX_Z24); // dark blue

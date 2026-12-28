@@ -10,8 +10,10 @@
 #include "files/matrix.hpp"
 #include "files/model.hpp"
 #include "files/vector.hpp"
+#include "mods/glb_loader.hpp"
 #include "video/model.hpp"
 
+#include <filesystem>
 #include <stop_token>
 
 namespace vexxed::explorer {
@@ -36,9 +38,12 @@ struct Preview {
   std::vector<WireMesh> levelModelWire;
   std::vector<WireMesh> levelCharacterWire;
   std::string error, warning;
+  // About the .glb file that is shown in place of the model. If it cannot be used, the model of the disc is there, and the reason.
+  std::optional<GlbReport> replacement;
+  std::string replacementError;
 
   void ShowTextures(bool show);
-  static Preview Read(GameFiles& files, const std::string& path, std::stop_token stop = {});
+  static Preview Read(GameFiles& files, const std::string& path, std::stop_token stop = {}, const std::filesystem::path& glb = {});
 
 private:
   bool m_textured = true;

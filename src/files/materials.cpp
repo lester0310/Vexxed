@@ -28,6 +28,22 @@ std::array<float, 2> MaterialSet::Layer::Move(float seconds) const {
   return move;
 }
 
+std::optional<std::size_t> MaterialSet::Material::MainPicture() const {
+  for (std::size_t i = 0; i < layers.size(); ++i) {
+    const std::uint32_t kind = layers[i].kind;
+    if (layers[i].texture >= 0 && (kind == Layer::kPicture || kind == Layer::kPicture2 || kind == Layer::kShinyPicture || kind == Layer::kGlow || kind == Layer::kGlow2))
+      return i;
+  }
+  return std::nullopt;
+}
+
+std::optional<std::size_t> MaterialSet::Material::Glow() const {
+  for (std::size_t i = 0; i < layers.size(); ++i)
+    if (layers[i].texture >= 0 && (layers[i].kind == Layer::kGlow || layers[i].kind == Layer::kGlow2))
+      return i;
+  return std::nullopt;
+}
+
 bool ReadMaterials(const std::vector<Part>& parts, MaterialSet& set) {
   const Part* group = FindPart(parts, 1, "MTRL");
   if (group == nullptr)

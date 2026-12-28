@@ -1,8 +1,7 @@
 #include "menu_screen.hpp"
 
 #include "menu/made_words.hpp"
-#include "mods/glb_loader.hpp"
-#include "mods/png_texture.hpp"
+#include "mods/load_model.hpp"
 #include "video/picture.hpp"
 #include "video/lights.hpp"
 #include "video/text.hpp"
@@ -14,8 +13,6 @@
 #include <cctype>
 #include <cmath>
 #include <cstdio>
-#include <fstream>
-#include <iterator>
 #include <set>
 #include <string_view>
 
@@ -65,7 +62,7 @@ std::unique_ptr<MenuScreen> MenuScreen::Load(const std::string& name, GameFiles&
     prepare(*screen->m_level);
   MenuScreen& self = *screen;
   self.m_widgets.emplace(*self.m_level, [&self](const Widget& widget) { return self.Write(widget); });
-  self.LoadModels(effectFiles);
+  self.LoadModels();
   self.m_reactions = std::make_unique<LevelReactions>(LevelReactions::Scene{
       *self.m_level, self.m_models, self.m_characters, self.m_solids, self.m_effects, self.m_flashes,
       [&self](std::size_t character) -> const std::vector<Matrix>& { return self.m_movements[character].bones; },
@@ -200,7 +197,7 @@ void MenuScreen::LoadPictures() {
 
 // Only the hearts of the menus where the player chooses one, and Darby's head, are more than widgets. All hearts look the same and
 // beat together.
-void MenuScreen::LoadModels(const ParticleEffects::Files& files) {
+void MenuScreen::LoadModels() {
   std::map<std::string, std::size_t> numbers;
   for (std::size_t i = 1; i < m_level->objects.size(); ++i) {
     const LinkedLevel::Object& object = m_level->objects[i];
@@ -210,47 +207,20 @@ void MenuScreen::LoadModels(const ParticleEffects::Files& files) {
     const auto [place, isNew] = numbers.try_emplace(name, m_characters.size());
     if (isNew) {
       std::string error;
-      const auto file = m_files->Read(name, error);
-      auto character = file ? Character::Parse(*file, error) : std::nullopt;
-      if (!character) {
+      TextureCache textures;
+      auto loaded = LoadSkinnedModel(*m_files, name, textures, error);
+      if (!loaded) {
         std::fprintf(stderr, "WARNING: %s is missing: %s\n", name.c_str(), error.c_str());
         numbers.erase(place);
         continue;
       }
-      std::optional<ExpressionTargets> targets;
-      if (ExpressionTargets::HasTargets(*file))
-        targets = ExpressionTargets::Parse(*file, error);
       PlacedCharacter placed;
-      if (const auto glbPath = FindModOverride(*m_files, name, ".glb")) {
-        std::string modErr;
-        std::ifstream in(*glbPath, std::ios::binary);
-        std::vector<std::uint8_t> bytes;
-        if (in)
-          bytes.assign(std::istreambuf_iterator<char>(in), {});
-        else
-          modErr = "cannot open " + glbPath->string();
-        if (!bytes.empty()) {
-          if (auto glb = LoadGlbCharacter(bytes, *character, NameBones(name, character->bones.size()),
-                                          targets ? &*targets : nullptr, modErr, glbPath->parent_path())) {
-            std::printf("[mod] Loaded GLB character %s for %s\n", glbPath->string().c_str(), name.c_str());
-            placed.character = std::move(glb->character);
-            placed.textures = std::move(glb->textures);
-            targets = std::move(glb->targets);
-          }
-        }
-        if (placed.character.vertices.empty())
-          std::fprintf(stderr, "WARNING: GLB mod %s failed (%s); falling back to disc character\n", glbPath->string().c_str(),
-                       modErr.c_str());
-      }
-      if (placed.character.vertices.empty()) {
-        placed.character = std::move(*character);
-        for (const std::string& texture : placed.character.textureNames)
-          placed.textures.push_back({{files.texture(texture, error).value_or(WhiteTexture())}, 0});
-      }
+      placed.character = std::move(loaded->character);
+      placed.textures = std::move(loaded->textures);
       placed.vertices = placed.character.vertices;
       Movement movement;
-      if (targets)
-        movement.face.emplace(std::move(*targets));
+      if (loaded->targets)
+        movement.face.emplace(std::move(*loaded->targets));
       m_characters.push_back(std::move(placed));
       m_movements.push_back(std::move(movement));
       if (!object.type->modes.empty())

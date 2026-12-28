@@ -4,6 +4,7 @@
 
 #include "files/game_files.hpp"
 #include "files/saved_values.hpp"
+#include "mods/load_model.hpp"
 
 #include <cstdint>
 #include <map>
@@ -15,22 +16,6 @@ namespace vexxed {
 
 constexpr char kFont[] = "data/fonts/jinx24font.fnt"; // the default font: the first one in the game's fontindex.txt
 
-struct LoadedModel {
-  Model model;
-  std::vector<Film> textures;
-};
-
-struct LoadedCharacter {
-  Character character;
-  std::vector<Film> textures;
-  std::optional<ExpressionTargets> targets;
-};
-
-std::optional<Texture> LoadTexture(GameFiles& files, const std::string& name, std::string& error);
-std::optional<Film> LoadFilm(GameFiles& files, const std::string& name, std::string& error);
-std::vector<Film> LoadTextures(GameFiles& files, const std::vector<std::string>& names, TextureCache& cache);
-std::optional<LoadedModel> LoadFixedModel(GameFiles& files, const std::string& name, TextureCache& cache, std::string& error);
-std::optional<LoadedCharacter> LoadSkinnedModel(GameFiles& files, const std::string& name, TextureCache& cache, std::string& error);
 bool LoadText(GameFiles& files, const std::string& textFile, long firstLine, Scene& scene, std::string& error);
 // `model`: its file. Returns nothing if it has no targets for expressions.
 std::optional<Face> LoadFace(const std::string& name, const std::vector<std::uint8_t>& model);

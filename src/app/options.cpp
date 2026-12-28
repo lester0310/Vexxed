@@ -127,24 +127,26 @@ std::shared_ptr<GameDisc> OpenDisc(const std::string& path, std::string& error) 
   return disc;
 }
 
+std::filesystem::path ModsFolder(const Options& options) {
+  const std::filesystem::path saves = options.noMods || options.benchmark ? std::filesystem::path() : SaveFolder(options);
+  return saves.empty() ? saves : saves.parent_path() / "mods";
+}
+
 void AttachMods(const Options& options, GameFiles& files, bool log) {
-  if (options.noMods || options.benchmark)
-    return;
-  if (const std::filesystem::path folder = SaveFolder(options); !folder.empty()) {
-    for (const ModInfo& mod : DiscoverMods(folder.parent_path() / "mods")) {
-      files.AddModFolder(mod.root);
-      if (log)
-        std::printf("Loaded mod: %s (%s)\n", mod.name.c_str(), mod.root.string().c_str());
-    }
-  }
-  for (const std::string& path : options.mods) {
-    const ModInfo mod = ReadModInfo(path);
-    if (!mod.enabled)
-      continue;
-    files.AddModFolder(mod.root);
+  std::vector<ModInfo> mods;
+  if (const std::filesystem::path folder = ModsFolder(options); !folder.empty())
+    mods = DiscoverMods(folder);
+  if (!options.noMods && !options.benchmark)
+    for (const std::string& path : options.mods)
+      if (ModInfo mod = ReadModInfo(path); mod.enabled)
+        mods.push_back(std::move(mod));
+  std::vector<std::filesystem::path> folders;
+  for (const ModInfo& mod : mods) {
+    folders.push_back(mod.root);
     if (log)
-      std::printf("Loaded mod: %s (%s)\n", mod.name.c_str(), mod.root.string().c_str());
+      std::printf("Loaded mod: %s (%s)\n", mod.name.c_str(), PathToText(mod.root).c_str());
   }
+  files.SetModFolders(std::move(folders));
 }
 
 } // namespace vexxed

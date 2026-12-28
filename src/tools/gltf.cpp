@@ -166,20 +166,17 @@ using Corner = std::array<std::uint16_t, 3>;
 
 // The materials in a simple form: the picture, or what glows. Reflections and details have no counterpart.
 std::string MakeMaterial(const MaterialSet& set, std::size_t number, const std::vector<int>& textureOf, const std::string& name = "material",
-                         const std::string& more = {}) {
-  using Layer = MaterialSet::Layer;
+                         const std::string& more = {}, bool hasTwo = false) { // two sets of texture coordinates
   const MaterialSet::Material& material = set.materials[number];
-  std::string color, glow;
-  for (const Layer& layer : material.layers) {
-    if (layer.texture < 0 || textureOf[static_cast<std::size_t>(layer.texture)] < 0)
-      continue;
-    const std::string texture = "{\"index\":" + std::to_string(textureOf[static_cast<std::size_t>(layer.texture)]) + "}";
-    const bool isGlow = layer.kind == Layer::kGlow || layer.kind == Layer::kGlow2;
-    if (color.empty() && (isGlow || layer.kind == Layer::kPicture || layer.kind == Layer::kPicture2 || layer.kind == Layer::kShinyPicture))
-      color = ",\"baseColorTexture\":" + texture;
-    if (glow.empty() && isGlow) // the game shows the first one at half its brightness
-      glow = ",\"emissiveTexture\":" + texture + ",\"emissiveFactor\":[0.5,0.5,0.5]";
-  }
+  const auto texture = [&](const std::optional<std::size_t>& layer) {
+    const int at = layer ? textureOf[static_cast<std::size_t>(material.layers[*layer].texture)] : -1;
+    return at < 0 ? std::string() : "{\"index\":" + std::to_string(at) + (material.layers[*layer].coordinates == 1 && hasTwo ? ",\"texCoord\":1}" : "}");
+  };
+  std::string color = texture(material.MainPicture()), glow = texture(material.Glow());
+  if (!color.empty())
+    color = ",\"baseColorTexture\":" + color;
+  if (!glow.empty()) // the game shows the first one at half its brightness
+    glow = ",\"emissiveTexture\":" + glow + ",\"emissiveFactor\":[0.5,0.5,0.5]";
   const char* mode = material.blending == MaterialSet::Blending::Holes         ? ",\"alphaMode\":\"MASK\""
                      : material.blending == MaterialSet::Blending::Transparent ? ",\"alphaMode\":\"BLEND\""
                                                                              : "";
@@ -477,7 +474,7 @@ std::vector<std::uint8_t> MakeGltf(const std::string& name, const std::vector<Gl
       for (const MaterialSet::Layer& layer : set.materials[i].layers)
         layers.Add(Numbers(std::array{static_cast<float>(layer.kind), layer.texture < 0 ? -1.0f : static_cast<float>(textureOf[static_cast<std::size_t>(layer.texture)]),
                                       static_cast<float>(layer.coordinates), layer.opacity, layer.scaleU, layer.scaleV}));
-      materials.Add(MakeMaterial(set, i, textureOf, input.name, ",\"extras\":{\"layers\":" + layers.All() + "}"));
+      materials.Add(MakeMaterial(set, i, textureOf, input.name, ",\"extras\":{\"layers\":" + layers.All() + "}", true));
     }
 
     const Shape shape = input.model ? MakeShape(*input.model) : MakeShape(*input.character);

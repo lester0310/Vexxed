@@ -27,6 +27,7 @@ How **Vexxed** compares with common features added by mature GameCube and N64 de
 | **Input** | Full per-button rebinding | Yes | Future | Custom binding screen + saved bindings map |
 | **Input** | Gyro / motion aiming | Select ports | Future | Useful for look-around / aiming modes |
 | **Mods** | **Loose-file mod overlay (`--mod`, `mods/`)** | Yes | **Done (`port/pc-features`)** | Overrides `.tgax`, `.mtf`, `.eff`, `.atr`, `.txm`, menus without modifying disc |
+| **Mods** | **Mods menu** | Yes | **Done** | Imports a `.zip` or a folder; on/off, order, delete ([notes](mods.md)) |
 | **Mods** | Direct PNG / DDS HD texture packs | Yes | Future | Replace `.tgax` without repacking |
 | **Mods** | Custom levels & collision compiler | Community | Future | Prerequisite for cut-world recreations |
 | **Cheats & QoL** | **God Mode (`m_bPlayerIsInvincible`)** | Yes | **Done (`port/pc-features`)** | Leftover dev cheat; ignores damage & falls without altering saves |

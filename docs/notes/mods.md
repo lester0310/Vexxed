@@ -2,9 +2,36 @@
 
 **Vexxed** supports loading loose replacement or new files from mod folders alongside the GameCube disc image, without modifying the disc.
 
+## The Mods menu
+
+**Mods** in the main menu opens the page. It is also a tab of the page with the graphics settings, so L and R reach it from **Options → Graphics** and, with X, from the pause menu.
+
+- **Import a .zip file...** and **Import a folder...** copy a mod into the folder `mods`. While the page is open, you can also drop a file or a folder on the window. The original stays where it is.
+- A switches a mod on or off. Y moves it up: where two mods change the same thing, the upper one counts. X, pressed twice, deletes it from the computer.
+- If the mod is there already, the game asks before it replaces it.
+- **A change shows when the next level begins.** The game does not need a new start. Only what it reads once at its start, such as the picture for loading, waits until then.
+- After an import, the page says how many models and pictures the game cannot use. The reasons are in the terminal, and `check-mod` (below) prints them, too.
+
+The game disc does not change: it is only read. Switch a mod off, and the game shows its own models again.
+
+### A `.zip` for others
+
+Pack one folder that has `data/` in it, and best a `mod.txt`:
+
+```
+Enhanced 3D Models/
+  mod.txt
+  data/
+    actors/
+      jinx/
+        jinx_model.glb
+```
+
+The folder around it may be missing, or there may be several around it. Capital letters become small ones. Only `mod.txt` and what is in `data/` are copied. One `.zip` holds one mod. Passwords, zip64 and other formats (`.rar`, `.7z`) do not work.
+
 ## Folder layout
 
-Place each mod in its own folder under `mods/` next to `settings.txt` and `saves/`:
+You can also place the files yourself, without the menu. Each mod has its own folder under `mods/` next to `settings.txt` and `saves/`:
 
 ```
 mods/
@@ -37,37 +64,80 @@ Set `enabled false` (or `0`, `off`, `no`) to keep a mod installed without loadin
 
 ## Priority & CLI options
 
-- Auto-discovered folders in `mods/` load in alphabetical order; **later folders override earlier ones**, and all mods override the disc.
+- The Mods menu keeps its order in `mods/order.txt`, the strongest first. Folders that are not in it are stronger than those that are; among them, **later names override earlier ones**. Without this file, all folders go by their names. All mods override the disc.
+- A folder whose name starts with `.` is not a mod.
 - `--mod <folder>` (repeatable): load additional mod folder(s) with higher priority than auto-discovered ones.
 - `--no-mods`: skip loading any mods for this run (automatic for `--benchmark`).
 
 Both level assets and menu assets share the same mod overlay.
 
-## Replacing models and textures with `.glb` and `.png`
+## Your own models (`.glb`)
 
-In addition to native disc formats (`.atf`, `.mtf`, `.tgax`), Vexxed can load standard **glTF 2.0 Binary (`.glb`)** replacements for models and **`.png`** replacements for textures. Place the replacement file at the same path under `mods/<pack>/data/...` with the file extension changed:
+A `.glb` file (glTF 2.0 Binary) can take the place of any `.atf` or `.mtf` model. The shortest way:
 
-| Disc file | Mod replacement |
+1. In **Vexxed Explorer**, select the model and click **Export GLB...**.
+2. Change it in Blender, and export it as **glTF Binary (.glb)**, with **Compression** off. For a character, export the armature together with the mesh.
+3. Back in the Explorer, with the same model selected, click **Import GLB...** or drop the file on the window.
+
+The Explorer checks the file, shows it, and puts a copy into `mods/my-models/`. The game shows it when the next level begins. **Show original** compares, and **Remove** deletes the copy.
+
+The same without a window, where `$game` is the disc image and `mods/my-models` is the full path of that folder:
+
+```bash
+./build/release/vexxed-files "$game" import data/actors/jinx/jinx_model.atf vexx.glb mods/my-models
+```
+
+Without the last part, it only checks the file. This checks all models of a mod:
+
+```bash
+./build/release/vexxed-files "$game" check-mod mods/my-models
+```
+
+You can also place the files yourself, at the path of the original with the other ending:
+
+| On the disc | In the mod |
 |---|---|
 | `data/actors/jinx/jinx_model.atf` | `data/actors/jinx/jinx_model.glb` |
 | `data/actors/.../crate.mtf` | `data/actors/.../crate.glb` |
 | `data/textures/.../wall.tgax` | `data/textures/.../wall.png` |
 
-### Textures (`.png`)
+If a file cannot be used, the game says why in the terminal and shows its own model.
 
-- Any `.tgax` lookup checks for a matching `.png` in registered mod folders first (highest-priority mod wins), falling back to a modded `.tgax` or the disc `.tgax`.
-- PNGs (RGB, RGBA, grayscale, palette, 8-bit or 16-bit) are converted to GameCube `RGBA8` with automatic mipmaps for power-of-two sizes. Dimensions above `1024×1024` are downsampled to fit GX's 10-bit texture size limit.
+### Materials
 
-### Fixed models (`.mtf` → `.glb`)
+The game puts several pictures together where glTF knows one: baked light, details, reflections, moving pictures. So the **name** of a material matters:
 
-- Replaces the visual mesh, materials, vertex colors, UVs, and textures embedded in the `.glb` (or referenced as relative `.png` files beside the `.glb`).
-- `alphaMode` (`OPAQUE`, `MASK`, `BLEND`), `doubleSided`, and Vexxed `extras.layers` are honored.
-- **Collision is preserved:** level and prop collision meshes still load from the original disc `.mtf` so gameplay physics never drift.
+- A material that keeps the name from the export (`material_0` for characters, `crate_0` for a model `crate`; `.001` at the end does not matter) keeps all of this. Only its picture and colour change, and only if you changed them.
+- A material with another name is new, and has just the picture, the colour and the glow (Emission) from the file.
+- Where a solid material shines is in the opacity of its picture. If your picture has no opacity, that of the game stays.
+- Alpha mode and "double-sided" come from the file. Pictures can be PNG or JPEG, inside the file or beside it. WebP does not work.
+- For a fixed model with baked light, keep the second UV map. Without it, the model has no baked light, and there is a warning.
+- Blender can lose the colours of the points. Where it did, they come from the game's own model.
 
-### Skinned characters (`.atf` → `.glb`)
+### Characters
 
-- Export any character from **Vexxed Explorer** (`.glb`) to get the exact bone names, rest pose, UVs, textures, and facial expression shape keys (`face_1`, `face_2`, …).
-- Edit geometry, weights, shape keys, and textures in Blender (or another 3D editor), then export back to `.glb` and place it at the matching `data/.../<name>.glb` path inside your mod folder.
-- **Original skeleton & animations are preserved:** Vexxed matches `.glb` skin joints to the original disc skeleton by bone name (`NameBones` / `bone_<N>` / CRC) or index, aligns mesh coordinates automatically via the skin's `inverseBindMatrices` (so both direct exports and Blender re-exports with baked transforms line up), and keeps all disc animations and expressions working.
-- Up to 3 bone weights per vertex are supported (normalized automatically). Facial expression shape keys named `face_<index>` are imported onto the new mesh when present.
-- If a `.glb` or `.png` mod file fails to parse, Vexxed logs a warning and falls back to the original disc asset cleanly.
+- The skeleton, the animations and the expressions stay those of the game. Bones are found by name, so do not rename them. What follows an unknown bone moves with the next known bone above it.
+- Each point can follow three bones. If there are more, the three strongest count.
+- The shape keys `face_1`, `face_2` and so on are the expressions.
+- An object that is parented to a bone, such as a hat, becomes part of the character.
+
+### Limits
+
+- 40,000 triangles, and for characters 20,000 points (a point counts again at each seam). The largest model of the game has 32,000 triangles, and its largest character 9,000 points.
+- A model that stands in many places costs that much each time. If there is too much to draw in one frame, the game leaves out the rest and says so once. See `src/video/draw_budget.hpp`.
+- What Vexx bumps into does not change: the shapes for that still come from the disc.
+- Draco and meshopt compression, `.gltf` files and animations in the file are not read.
+
+## Your own textures (`.png`)
+
+- They work for the textures of models, levels and effects. Pictures of the menus, the HUD and the loading screen need the game's own format, `.tgax`, because their size on the screen depends on the size of the picture.
+- All usual kinds of PNG work. A side over 1024 gets smaller, the most that the graphics chip knows. If both sides are powers of two, the smaller sizes for far away are made too.
+- Within one mod, `.png` wins over `.tgax`, and `.glb` over `.atf` and `.mtf`. Between mods, the stronger one wins, whatever the format.
+
+## How the code does it
+
+`src/mods/glb_parse` reads the file, `glb_materials` and `glb_skeleton` match it with the game's own model, and `glb_loader` builds the new one. `glb_files` finds, checks and installs files; the game, the Explorer and `vexxed-files` all use it. `load_model` reads each model and texture for the game: from a mod, or else from the disc.
+
+`src/files/mods` reads the list, `mod.txt` and `order.txt`. `mod_import` copies a mod from a folder or a `.zip` (`zip_file`), and `mod_library` is what the menu works with: it imports in a thread of its own, in `mods/.import`, and moves the finished mod to its place. `src/menu/mods_page` has the rows, the buttons and the words of the page; `graphics_screen` draws it. `src/app/menu_part` opens the file window of the system.
+
+Not tried yet: the page on Windows and Linux. The reasons for a failed import are in English in all languages.

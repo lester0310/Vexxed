@@ -1,6 +1,7 @@
 #include "character.hpp"
 
 #include "camera.hpp"
+#include "draw_budget.hpp"
 #include "lights.hpp"
 #include "material.hpp"
 
@@ -13,7 +14,10 @@
 namespace vexxed {
 namespace {
 
-void SetUpVertices(const Character& character, const std::vector<Character::Vertex>& moved) {
+// Returns false if there is no room for them in this frame.
+bool SetUpVertices(const Character& character, const std::vector<Character::Vertex>& moved) {
+  if (!TakeLists(2 * moved.size() * sizeof(Character::Vertex) + character.coordinates.size() * 8)) // Aurora copies the vertices for both lists
+    return false;
   constexpr auto kFormat = static_cast<GXVtxFmt>(Character::kVertexFormat);
   constexpr bool kLittleEndian = std::endian::native == std::endian::little;
   constexpr std::size_t kStride = sizeof(Character::Vertex);
@@ -32,6 +36,7 @@ void SetUpVertices(const Character& character, const std::vector<Character::Vert
   list(GX_VA_POS, offsetof(Character::Vertex, position));
   list(GX_VA_NRM, offsetof(Character::Vertex, normal));
   GXSetArray(GX_VA_TEX0, character.coordinates.data(), static_cast<u32>(character.coordinates.size() * 8), 8, kLittleEndian);
+  return true;
 }
 
 } // namespace
@@ -39,15 +44,16 @@ void SetUpVertices(const Character& character, const std::vector<Character::Vert
 void DrawCharacterParts(const Character& character, const std::vector<Character::Vertex>& vertices,
                         const std::vector<Film>& textures, std::span<const Matrix> views, bool transparent, float seconds,
                         float opacity) {
-  if (vertices.empty() || views.empty())
+  if (vertices.empty() || views.empty() || !SetUpVertices(character, vertices))
     return;
-  SetUpVertices(character, vertices);
   GXSetZMode(GX_TRUE, GX_LEQUAL, transparent ? GX_FALSE : GX_TRUE);
   for (const Matrix& view : views) {
     LoadPlace(view, 0);
     for (const Character::Piece& piece : character.pieces) {
       const auto& material = character.materials[piece.material];
       if ((opacity < 1 || material.blending == Character::Blending::Transparent) != transparent)
+        continue;
+      if (!TakeCommands(piece.commands.size()))
         continue;
       SetUpMaterial(material, textures, seconds, opacity);
       GXCallDisplayList(piece.commands.data(), static_cast<u32>(piece.commands.size()));
@@ -56,12 +62,12 @@ void DrawCharacterParts(const Character& character, const std::vector<Character:
 }
 
 void DrawCharacterOutline(const Character& character, const std::vector<Character::Vertex>& vertices, const Matrix& view) {
-  if (vertices.empty())
+  if (vertices.empty() || !SetUpVertices(character, vertices))
     return;
-  SetUpVertices(character, vertices);
   LoadPlace(view, 0);
   for (const Character::Piece& piece : character.pieces)
-    GXCallDisplayList(piece.commands.data(), static_cast<u32>(piece.commands.size()));
+    if (TakeCommands(piece.commands.size()))
+      GXCallDisplayList(piece.commands.data(), static_cast<u32>(piece.commands.size()));
 }
 
 void DrawCharacter(const Character& character, const std::vector<Character::Vertex>& vertices,

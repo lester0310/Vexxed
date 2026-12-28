@@ -12,6 +12,7 @@ struct ExplorerSettings {
   int windowHeight = 810;
   std::string lastOpenFolder;
   std::string lastExportFolder;
+  std::string lastImportFolder;
   std::vector<std::string> recent;
 
   void AddRecent(const std::string& path);

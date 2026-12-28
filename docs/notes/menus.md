@@ -60,13 +60,14 @@ when a menu opens (`src/menu/sharp_words.cpp`), with 1024 x 256 pixels, and smal
    the dark picture, moved by two pixels up and to the left, so both come from the same shape.
 
 A few words have letters that are too small on the disc for this: "Guardar Opciones", "Archivo Eliminado", "Supprimer Fichier" and "Optionen Spreichern" (spelled like that on the disc). They are set
-from single letters of the larger pictures, and so is "Graphics", which the original does not have (`made_words.cpp`).
+from single letters of the larger pictures, and so are "Graphics" and "Mods", which the original does not have (`made_words.cpp`).
+The gray words, such as "Empty", have a darker glow than the blue ones, so `FindLetters` measures them against a curve of their own.
 
 The first step takes about 0.1 to 0.2 seconds for the first menu in Spanish, French, German and Italian. So its results are kept in the folder `words`, next to `saves`, with 64 KB for most words. A
 damaged file, or one of another disc, is made again, and the folder may be deleted at any time. The second step takes 1 to 2 ms for each word, and is done at each start. The letters of the fonts, for the hints, the dialogues and the numbers in the
 game, are enlarged in the same way, in 4 ms.
 
-"Extras" is left out. It holds nothing but the advertisement for another game, whose film (`LOW_2.wmv`) is not on the European disc, and the menu of the original cannot reach it either.
+"Extras" is left out, and "Mods" is in its place, see [mods.md](mods.md). "Extras" holds nothing but the advertisement for another game, whose film (`LOW_2.wmv`) is not on the European disc, and the menu of the original cannot reach it either.
 
 ## Not certain, or missing
 

@@ -97,6 +97,9 @@ void Symbol(Icon icon, float x, float y, ImU32 color, float size) {
   case Icon::Export:
     line({p(10,13),p(10,3)}); line({p(6,7),p(10,3),p(14,7)});
     line({p(3,12),p(3,17),p(17,17),p(17,12)}); break;
+  case Icon::Import:
+    line({p(10,3),p(10,13)}); line({p(6,9),p(10,13),p(14,9)});
+    line({p(3,12),p(3,17),p(17,17),p(17,12)}); break;
   case Icon::Check:
     circle(10,10,8); line({p(6,10),p(9,13),p(14,7)}); break;
   case Icon::Warning:

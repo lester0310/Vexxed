@@ -32,6 +32,7 @@
 #include "game/spot_shadows.hpp"
 #include "game/tile_game.hpp"
 #include "game/water_surface.hpp"
+#include "mods/load_model.hpp"
 #include "menu/countdowns.hpp"
 #include "menu/graphics_settings.hpp"
 #include "menu/hud.hpp"
@@ -76,7 +77,6 @@
 namespace vexxed {
 
 // Several models of a level use the same texture.
-using TextureCache = std::map<std::string, Film>;
 
 class SpotsPart {
 public:

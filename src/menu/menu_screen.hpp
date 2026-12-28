@@ -85,7 +85,7 @@ private:
   void UseMemoryCard(std::size_t object, const LinkEvent& event) override;
 
   void LoadPictures();
-  void LoadModels(const ParticleEffects::Files& files);
+  void LoadModels();
   void ChangeMode(std::size_t character, const LinkedLevel::Mode& mode);
   void MoveCharacters(float seconds);
   void ChangeLetters(float seconds);

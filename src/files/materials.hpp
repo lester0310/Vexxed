@@ -13,6 +13,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -49,6 +50,11 @@ struct MaterialSet {
     std::vector<Layer> layers;
     bool blendedFilm = false; // flag 128: blend adjacent frames of an animated texture
     bool ownTimer = false;    // flag 256: uses its own animation timer
+
+    // The layers that a program such as Blender can show too: the picture itself, and what glows. The number of the layer, or nothing.
+    // Both are the same layer if the material only glows.
+    std::optional<std::size_t> MainPicture() const;
+    std::optional<std::size_t> Glow() const;
   };
 
   std::vector<std::string> textureNames; // as in the archive

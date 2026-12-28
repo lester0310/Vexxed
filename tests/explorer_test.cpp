@@ -3,12 +3,15 @@
 #include "explorer/preview.hpp"
 #include "explorer/settings.hpp"
 #include "explorer/worker.hpp"
+#include "mods/glb_files.hpp"
+#include "tools/save_gltf.hpp"
 #include "tool_samples.hpp"
 
 #include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
+#include <fstream>
 #include <thread>
 
 using namespace vexxed;
@@ -241,6 +244,7 @@ int main() {
     s.windowWidth = 1600;
     s.windowHeight = 900;
     s.lastExportFolder = explorer::PathToUtf8(tmpDir);
+    s.lastImportFolder = explorer::PathToUtf8(tmpDir / "blender");
     s.AddRecent(explorer::PathToUtf8(tmpDir / "disc1.rvz"));
     s.AddRecent(explorer::PathToUtf8(tmpDir / "disc2.iso"));
     s.AddRecent(explorer::PathToUtf8(tmpDir / "disc1.rvz")); // moves to front without duplicate
@@ -253,6 +257,7 @@ int main() {
     const auto loaded = explorer::ExplorerSettings::Load(file);
     CHECK(loaded.windowWidth == 1600 && loaded.windowHeight == 900);
     CHECK(loaded.lastExportFolder == s.lastExportFolder);
+    CHECK(loaded.lastImportFolder == s.lastImportFolder);
     CHECK(loaded.lastOpenFolder == s.lastOpenFolder);
     CHECK(loaded.recent == s.recent);
 
@@ -276,6 +281,44 @@ int main() {
 
     const auto demo = explorer::DiscMetadata::Build(Console::PlayStation2, "PlayStation 2, demo (VEXXDEMO.ELF)", false, 172064768ull, 2819, 2752);
     CHECK(demo.badge == "PS2 Demo" && demo.region == "Demo");
+  }
+
+  // A model of the player's own: installed in the folder of a mod, then shown in place of the disc's.
+  {
+    namespace fs = std::filesystem;
+    const auto folder = fs::temp_directory_path() / "vexxed_explorer_test_import";
+    std::error_code ignored;
+    fs::remove_all(folder, ignored);
+    fs::create_directories(folder);
+    const std::string name = "data\\actors\\creatures\\test\\one.atf";
+    std::string error;
+    const auto exported = ExportGltf(files, name, {}, {});
+    CHECK(exported.error.empty() && !exported.bytes.empty());
+    const auto source = folder / "mine.glb";
+    {
+      std::ofstream out(source, std::ios::binary);
+      out.write(reinterpret_cast<const char*>(exported.bytes.data()), static_cast<std::streamsize>(exported.bytes.size()));
+    }
+    const auto report = InstallGlb(files, source, name, folder / "mod", error);
+    const auto place = PlaceInMod(folder / "mod", name);
+    CHECK(report && report->triangles == 1 && error.empty());
+    CHECK(place && fs::file_size(*place, ignored) == exported.bytes.size() && fs::exists(folder / "mod" / "mod.txt"));
+    CHECK(InstallGlb(files, *place, name, folder / "mod", error).has_value() && fs::exists(*place)); // the same file again
+    const auto mine = explorer::Preview::Read(files, name, {}, *place);
+    CHECK(mine.replacement && mine.replacementError.empty() && mine.character && mine.positions.size() == 3);
+    CHECK(mine.character && mine.character->textureNames.size() == mine.textures.size());
+    { std::ofstream(*place) << "damaged"; }
+    const auto broken = explorer::Preview::Read(files, name, {}, *place);
+    CHECK(!broken.replacement && !broken.replacementError.empty() && broken.error.empty() && broken.character);
+
+    explorer::Worker worker; // without a disc
+    worker.Import(name, source, folder / "other");
+    std::optional<explorer::ImportResult> result;
+    for (int i = 0; i < 2000 && !result; ++i, std::this_thread::sleep_for(std::chrono::milliseconds(1)))
+      result = worker.TakeImport();
+    CHECK(result && result->item == name && !fs::exists(folder / "other"));
+    CHECK(result && !result->error.empty());
+    fs::remove_all(folder, ignored);
   }
 
   // Rapid export + immediate cancel must NEVER hang or lose the export completion result.

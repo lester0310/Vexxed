@@ -136,7 +136,8 @@ static void TestWord() {
     texture.pixels.assign(TextureLevelSize(texture.format, texture.width, texture.height), 200);
     return texture;
   };
-  for (const char* name : {"port\\graphics-dark.tga", "port\\french\\graphics-light.tga", "port\\german\\graphics-light.tga", "port\\spanish\\graphics-dark.tga", "port\\italian\\graphics-dark.tga"}) {
+  for (const char* name : {"port\\graphics-dark.tga", "port\\french\\graphics-light.tga", "port\\german\\graphics-light.tga", "port\\spanish\\graphics-dark.tga", "port\\italian\\graphics-dark.tga",
+                           "port\\mods-dark.tga", "port\\german\\mods-light.tga", "port\\italian\\mods-light.tga"}) {
     CHECK(IsMadeWord(name));
     const auto word = MakeWord(name, read);
     CHECK(word && word->height == 64 && word->width >= 256 && word->width < 330 && word->pixels.size() == TextureLevelSize(word->format, word->width, word->height));

@@ -7,6 +7,7 @@
 
 #include <condition_variable>
 #include <cstddef>
+#include <filesystem>
 #include <mutex>
 #include <optional>
 #include <set>
@@ -43,25 +44,42 @@ struct ExportResult {
   std::vector<std::string> warnings, info;
 };
 
+struct ImportResult {
+  std::string item, path, error; // `path`: the file in the folder of the mod
+  GlbReport report;
+};
+
 class Worker {
 public:
   Worker();
   ~Worker();
   void Open(std::string path);
-  void LoadPreview(std::string name);
+  // `glb`: a file to show in place of the model, or empty.
+  void LoadPreview(std::string name, std::filesystem::path glb = {});
   void LoadClip(std::string model, std::string animation, ExpressionNames expressions);
   void Export(std::string item, std::set<std::string> animations, std::string outputPath);
   void ExportBatch(std::vector<ExportItem> items, std::string destinationFolder);
+  // Checks a .glb file and copies it into the folder of a mod, where it takes the place of a model.
+  void Import(std::string item, std::filesystem::path source, std::filesystem::path mod);
   void Cancel();
   void CancelExport();
   std::optional<OpenResult> Take();
   std::optional<Preview> TakePreview();
   std::optional<Clip> TakeClip();
   std::optional<ExportResult> TakeExport();
+  std::optional<ImportResult> TakeImport();
   ExportProgress Progress();
 
 private:
-  enum class Job { None, Open, Export, Preview, Clip };
+  enum class Job { None, Open, Export, Import, Preview, Clip };
+  struct PreviewRequest {
+    std::string name;
+    std::filesystem::path glb;
+  };
+  struct ImportRequest {
+    std::string item;
+    std::filesystem::path source, mod;
+  };
   struct ClipRequest {
     std::string model, animation;
     ExpressionNames expressions;
@@ -80,12 +98,14 @@ private:
   std::stop_source m_stop;
   std::optional<std::string> m_openReq;
   std::optional<ExportRequest> m_exportReq;
-  std::optional<std::string> m_previewReq;
+  std::optional<ImportRequest> m_importReq;
+  std::optional<PreviewRequest> m_previewReq;
   std::optional<ClipRequest> m_clipReq;
   std::optional<OpenResult> m_result;
   std::optional<Preview> m_loaded;
   std::optional<Clip> m_clip;
   std::optional<ExportResult> m_exported;
+  std::optional<ImportResult> m_imported;
   ExportProgress m_progress;
   std::thread m_thread;
 };

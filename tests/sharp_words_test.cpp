@@ -100,6 +100,30 @@ static void TestEdges() {
   CHECK(words.Sharpen("data\\textures\\frontend\\options-light.tga", bar, none).pixels == bar.pixels);
 }
 
+// The gray glow is darker than the blue one, and darkest at its edge. All of it stays.
+static void TestGray() {
+  Texture bar = Ring(1, 1);
+  for (int y = 0; y < bar.height; ++y)
+    for (int x = 0; x < bar.width; ++x) {
+      std::uint8_t* const p = bar.pixels.data() + PlaceOf(x, y, bar.width);
+      const int away = std::max({100 - x, x - 107, 0}); // from the letter
+      const float alpha = std::clamp(1 - static_cast<float>(away) / 20, 0.0f, 1.0f);
+      p[0] = static_cast<std::uint8_t>(255 * alpha);
+      p[1] = p[32] = p[33] = static_cast<std::uint8_t>(away == 0 ? 0 : 255 * (0.54f + 0.36f * alpha * alpha));
+    }
+  SharpWords words;
+  const Texture made = words.Sharpen("data\\textures\\frontend\\opt_empty-greyedout.tga", bar, [](const std::string&) { return std::optional<Texture>(); });
+  CHECK(made.width == 1024);
+  if (made.width != 1024)
+    return;
+  for (const int x : {84, 88, 92, 96, 111, 115, 119, 123}) {
+    const std::uint8_t *const from = bar.pixels.data() + PlaceOf(x, 32, 256), *const to = made.pixels.data() + PlaceOf(4 * x + 2, 128, 1024);
+    CHECK(std::abs(from[0] - to[0]) < 12 && std::abs(from[1] - to[1]) < 12);
+  }
+  const std::uint8_t* const letter = made.pixels.data() + PlaceOf(4 * 104, 128, 1024);
+  CHECK(letter[0] > 250 && letter[1] < 5);
+}
+
 static void TestLetters() {
   // The left half of each block is a letter, the right one is empty.
   Texture font;
@@ -159,6 +183,7 @@ int main() {
   TestIsWord();
   TestSmall();
   TestEdges();
+  TestGray();
   if (failures == 0)
     std::printf("All tests passed\n");
   return failures == 0 ? 0 : 1;
