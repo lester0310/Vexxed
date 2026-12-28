@@ -38,6 +38,7 @@ std::vector<int> GraphicsPage::ValuesOf(GraphicsRow row) const {
         all.push_back(width * kWidthUnit + height);
       return all;
     }
+    case GraphicsRow::Shape: return ToList(kShapeChoices);
     case GraphicsRow::Lines: return ToList(kLineChoices);
     case GraphicsRow::Limit: return ToList(kFrameChoices);
     case GraphicsRow::Edges: return ToList(kEdgeChoices);
@@ -61,7 +62,7 @@ int GraphicsPage::Get(GraphicsRow row) const {
     case GraphicsRow::Quality: return static_cast<int>(FindQuality(now).value_or(kMixed));
     case GraphicsRow::Fullscreen: return now.isFullscreen;
     case GraphicsRow::Window: return now.windowWidth * kWidthUnit + now.windowHeight;
-    case GraphicsRow::Shape: return now.isWide;
+    case GraphicsRow::Shape: return now.shape;
     case GraphicsRow::Lines: return now.lines;
     case GraphicsRow::Limit: return now.mostFrames;
     case GraphicsRow::Wait: return now.waitsForScreen;
@@ -94,7 +95,7 @@ void GraphicsPage::Set(GraphicsRow row, int value) {
       now.windowWidth = value / kWidthUnit;
       now.windowHeight = value % kWidthUnit;
       break;
-    case GraphicsRow::Shape: now.isWide = value != 0; break;
+    case GraphicsRow::Shape: now.shape = value; break;
     case GraphicsRow::Lines: now.lines = value; break;
     case GraphicsRow::Limit: now.mostFrames = value; break;
     case GraphicsRow::Wait: now.waitsForScreen = value != 0; break;

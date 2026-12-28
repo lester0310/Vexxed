@@ -15,7 +15,13 @@ constexpr float kScreenHeight = 480.0f;
 // each frame.
 void FitToWindow();
 // False: the picture is always 4:3, as in the original, with bars at the sides of a wide window
-void AllowWidePicture(bool isAllowed);
+// Width divided by height of the picture, with bars where the window has another shape; 0: that of the window, but not less than 4:3.
+void SetPictureShape(float shape);
+// How wide the whole screen is for the graphics chip: kScreenWidth, but for a shape that SetPictureShape asks for. The height is
+// always kScreenHeight.
+float ScreenColumns();
+// What is drawn next can be anywhere on the screen.
+void UseWholeScreen();
 // Width divided by height of what the camera shows: 4:3 or more.
 float PictureShape();
 // How much more a wide window shows at each side of the 4:3 part, in the units of the screen

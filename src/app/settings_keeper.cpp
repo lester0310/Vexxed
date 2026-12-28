@@ -78,7 +78,7 @@ GraphicsPage::Choices SettingsKeeper::FindChoices(SDL_Window* window) {
   GraphicsPage::Choices choices;
   SDL_Rect room{};
   if (window && SDL_GetDisplayUsableBounds(SDL_GetDisplayForWindow(window), &room))
-    for (const std::array<int, 2>& size : std::initializer_list<std::array<int, 2>>{{640, 480}, {960, 720}, {1024, 768}, {1280, 720}, {1280, 960}, {1600, 900}, {1600, 1200}, {1920, 1080}, {2560, 1080}, {2560, 1440}, {3440, 1440}, {3840, 2160}})
+    for (const std::array<int, 2>& size : std::initializer_list<std::array<int, 2>>{{640, 480}, {960, 720}, {1024, 768}, {1280, 720}, {1280, 800}, {1280, 960}, {1440, 900}, {1600, 900}, {1600, 1200}, {1920, 1080}, {1920, 1200}, {2560, 1080}, {2560, 1440}, {2560, 1600}, {3440, 1440}, {3840, 2160}})
       if (size[0] <= room.w && size[1] <= room.h)
         choices.windows.push_back(size);
   std::size_t count = 0;
@@ -109,7 +109,7 @@ void SettingsKeeper::Update(bool choosing) {
   if (isNew(&GraphicsSettings::lines))
     VISetFrameBufferScale(static_cast<float>(now.lines) / kScreenHeight); // 0: as the window
   aurora_set_resampler(static_cast<std::uint32_t>(now.lines) > aurora_get_window_size().native_fb_height ? SAMPLER_AREA : SAMPLER_BILINEAR);
-  AllowWidePicture(now.isWide);
+  SetPictureShape(kShapes[static_cast<std::size_t>(now.shape)]);
   SetTextureSamples(now.textureSamples);
   SetReflectionsTurn(now.turnsReflections);
   SetShadowLines(now.shadowLines);

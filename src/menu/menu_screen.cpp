@@ -386,8 +386,7 @@ void MenuScreen::Draw(float seconds, bool everything) {
     C_MTXOrtho(projection, kHalfHeight, -kHalfHeight, -side, side, 1, 2 * kFar);
     Mtx view = {{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, -kFar}};
     GXSetProjection(projection, GX_ORTHOGRAPHIC);
-    GXSetViewport(0, 0, kScreenWidth, kScreenHeight, 0, 1);
-    GXSetScissor(0, 0, static_cast<u32>(kScreenWidth), static_cast<u32>(kScreenHeight));
+    UseWholeScreen();
     if (!m_characters.empty()) {
       ClearDepth(); // the world behind it has another camera
       GXSetProjection(projection, GX_ORTHOGRAPHIC);

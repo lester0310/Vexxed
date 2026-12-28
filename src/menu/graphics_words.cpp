@@ -32,9 +32,11 @@ constexpr RowWords kRows[] = {
      {"Only while the game is in a window.", "Seulement quand le jeu est dans une fen&ecirc;tre.", "Nur solange das Spiel in einem Fenster ist.",
       "Solo mientras el juego est&aacute; en una ventana.", "Solo quando il gioco &egrave; in una finestra."}},
     {{"Picture shape", "Format d'image", "Bildformat", "Formato de imagen", "Formato immagine"},
-     {"Wide shows more of the level at both sides. 4:3 is as in the original.", "Large montre plus du niveau sur les c&ocirc;t&eacute;s. 4:3 est comme l'original.",
-      "Breit zeigt an beiden Seiten mehr. 4:3 ist wie im Original.", "Ancho muestra m&aacute;s a los lados. 4:3 es como el original.",
-      "Largo mostra di pi&ugrave; ai lati. 4:3 &egrave; come l'originale."}},
+     {"Automatic fills the window. The others keep their shape, with black bars. 4:3 is as in the original.",
+      "Automatique remplit la fen&ecirc;tre. Les autres gardent leur format, avec des bandes noires. 4:3 est comme l'original.",
+      "Automatisch f&uuml;llt das Fenster. Die anderen behalten ihr Format, mit schwarzen Balken. 4:3 ist wie im Original.",
+      "Autom&aacute;tico llena la ventana. Los dem&aacute;s mantienen su formato, con franjas negras. 4:3 es como el original.",
+      "Automatico riempie la finestra. Gli altri mantengono il formato, con bande nere. 4:3 &egrave; come l'originale."}},
     {{"Resolution", "R&eacute;solution", "Aufl&ouml;sung", "Resoluci&oacute;n", "Risoluzione"},
      {"Lines that are drawn. More than the window has makes the picture smoother.", "Lignes dessin&eacute;es. Plus que la fen&ecirc;tre n'en a, l'image est plus lisse.",
       "Gezeichnete Zeilen. Mehr als das Fenster hat, macht das Bild glatter.", "L&iacute;neas dibujadas. M&aacute;s que las de la ventana suavizan la imagen.",
@@ -125,7 +127,10 @@ std::string GraphicsPage::ValueOf(GraphicsRow row, int language) const {
   switch (row) {
     case GraphicsRow::Quality: return Pick(kQualityNames[FindQuality(now).value_or(kQualities.size())], language);
     case GraphicsRow::Window: return std::to_string(now.windowWidth) + " x " + std::to_string(now.windowHeight);
-    case GraphicsRow::Shape: return now.isWide ? Pick({"Wide", "Large", "Breit", "Ancho", "Largo"}, language) : "4:3";
+    case GraphicsRow::Shape: {
+      constexpr std::array<const char*, kShapes.size()> kNames{"", "4:3", "3:2", "16:10", "16:9", "21:9", "32:9"};
+      return now.shape == 0 ? Pick(kAutomatic, language) : kNames[static_cast<std::size_t>(now.shape)];
+    }
     case GraphicsRow::Lines: return now.lines == 0 ? Pick(kAutomatic, language) : now.lines == 2160 ? "2160 (4K)" : std::to_string(now.lines);
     case GraphicsRow::Limit: return now.mostFrames == 0 ? Pick(kOff, language) : std::to_string(now.mostFrames);
     case GraphicsRow::Edges: return times(now.edgeSamples);

@@ -73,7 +73,7 @@ bool RiftView::Begin(const std::vector<Vector>& corners, const Matrix& through, 
     return false; // behind the camera
 
   // Where it is on the screen. If a part of it is beside or behind the camera, it can be everywhere.
-  float left = 0, top = 0, right = kScreenWidth, bottom = kScreenHeight;
+  float left = 0, top = 0, right = ScreenColumns(), bottom = kScreenHeight;
   if (nearest > kNearest) {
     const float up = 1 / std::tan(fieldOfView / 2 * (3.14159265f / 180)), side = up / PictureShape();
     float low[2] = {1, 1}, high[2] = {-1, -1};
@@ -84,8 +84,8 @@ bool RiftView::Begin(const std::vector<Vector>& corners, const Matrix& through, 
         high[i] = std::max(high[i], place[i]);
       }
     }
-    left = std::clamp(std::floor((low[0] + 1) / 2 * kScreenWidth), 0.0f, kScreenWidth);
-    right = std::clamp(std::ceil((high[0] + 1) / 2 * kScreenWidth), 0.0f, kScreenWidth);
+    left = std::clamp(std::floor((low[0] + 1) / 2 * ScreenColumns()), 0.0f, ScreenColumns());
+    right = std::clamp(std::ceil((high[0] + 1) / 2 * ScreenColumns()), 0.0f, ScreenColumns());
     top = std::clamp(std::floor((low[1] + 1) / 2 * kScreenHeight), 0.0f, kScreenHeight);
     bottom = std::clamp(std::ceil((high[1] + 1) / 2 * kScreenHeight), 0.0f, kScreenHeight);
     if (right <= left || bottom <= top)

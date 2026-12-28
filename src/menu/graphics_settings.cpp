@@ -16,7 +16,7 @@ template <typename Settings, typename Visit> void ForAll(Settings& settings, con
   visit("fullscreen", settings.isFullscreen, isYesOrNo);
   visit("window-width", settings.windowWidth, between(320, 16384));
   visit("window-height", settings.windowHeight, between(240, 16384));
-  visit("wide", settings.isWide, isYesOrNo);
+  visit("picture-shape", settings.shape, oneOf(kShapeChoices));
   visit("lines", settings.lines, oneOf(kLineChoices));
   visit("most-frames", settings.mostFrames, oneOf(kFrameChoices));
   visit("vsync", settings.waitsForScreen, isYesOrNo);
@@ -53,6 +53,8 @@ GraphicsSettings GraphicsSettings::Parse(std::string_view text) {
     const auto [last, problem] = std::from_chars(value.data(), value.data() + value.size(), number);
     if (problem != std::errc() || last != value.data() + value.size())
       continue;
+    if (name == "wide" && number == 0) // how an older version asked for 4:3
+      settings.shape = 1;
     ForAll(settings, [&]<typename Value>(std::string_view wanted, Value& setting, const auto& isAllowed) {
       if (name == wanted && isAllowed(number))
         setting = static_cast<Value>(number);

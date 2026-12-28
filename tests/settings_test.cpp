@@ -49,9 +49,11 @@ static void TestSettings() {
   CHECK(Settings::Parse("") == Settings{});
   Settings changed;
   changed.language = 4;
-  changed.graphics.isWide = false;
+  changed.graphics.shape = 4;
   changed.graphics.isFullscreen = true;
   CHECK(Settings::Parse(changed.Write()) == changed);
+  CHECK(Settings::Parse("wide 0").graphics.shape == 1); // of an older version
+  CHECK(Settings::Parse("wide 1").graphics.shape == 0);
   CHECK(Settings::Parse("language 99\nwide\nsomething 3\nfullscreen 1").graphics.isFullscreen);
   CHECK(Settings::Parse("language 99").language == 0);
 }

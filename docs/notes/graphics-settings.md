@@ -10,7 +10,7 @@ game, so each change can be seen at once.
 | Quality | Original, Low, Medium, High, Ultra | Sets resolution, anti-aliasing, texture filter, shadows and distance together. Medium is usual |
 | Fullscreen | Off, On | |
 | Window size | Those that fit on the screen | The mouse can change it, too |
-| Picture shape | 4:3, Wide | Wide shows more at both sides. 4:3 has bars there, like the original |
+| Picture shape | Automatic, 4:3, 3:2, 16:10, 16:9, 21:9, 32:9 | Automatic fills the window: a wide one shows more at both sides. The others keep their shape, with black bars. 4:3 is like the original |
 | Resolution | Automatic, 480 to 2160 (4K) | How many lines are drawn, whatever the size of the window. More than the window has makes edges smoother |
 | Frame rate limit | Off, 30 to 240 | |
 | V-Sync | Off, On | |

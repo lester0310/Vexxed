@@ -12,19 +12,20 @@
 namespace vexxed {
 namespace {
 
-constexpr auto kWidth = static_cast<u16>(kScreenWidth), kHeight = static_cast<u16>(kScreenHeight);
+constexpr auto kHeight = static_cast<u16>(kScreenHeight);
+u16 Width() { return static_cast<u16>(ScreenColumns()); } // of the whole screen
 
 // Keeps the picture as it is now. Aurora only uses the address of `name`.
 void CopyPicture(std::uint8_t& name) {
-  GXSetTexCopySrc(0, 0, kWidth, kHeight);
-  GXSetTexCopyDst(kWidth, kHeight, GX_TF_RGBA8, GX_FALSE);
+  GXSetTexCopySrc(0, 0, Width(), kHeight);
+  GXSetTexCopyDst(Width(), kHeight, GX_TF_RGBA8, GX_FALSE);
   GXCopyTex(&name, GX_FALSE);
 }
 
 // What is drawn next, in triangles, shows that picture, multiplied by `color`.
 void UsePicture(std::uint8_t& name, const Vector& color, std::uint8_t opacity) {
   GXTexObj picture;
-  GXInitTexObj(&picture, &name, kWidth, kHeight, GX_TF_RGBA8, GX_CLAMP, GX_CLAMP, GX_FALSE);
+  GXInitTexObj(&picture, &name, Width(), kHeight, GX_TF_RGBA8, GX_CLAMP, GX_CLAMP, GX_FALSE);
   GXInitTexObjLOD(&picture, GX_LINEAR, GX_LINEAR, 0, 0, 0, GX_FALSE, GX_FALSE, GX_ANISO_1);
 
   SetUpFlatDrawing();
@@ -120,7 +121,7 @@ void DrawRadialBlur(const Vector& color) {
 }
 
 // The glow around what is bright. The bright parts of the picture are made small and blurred in steps, and then added to it.
-constexpr u16 kGlowWidth = kWidth / 2, kGlowHeight = kHeight / 2; // of the first step; each next one is half as large
+constexpr u16 kGlowHeight = kHeight / 2; // of the first step; each next one is half as large
 constexpr u8 kBrightness = 150;                                   // what is darker than this does not glow
 
 struct GlowStep {
@@ -189,17 +190,32 @@ void DrawBloom(int level) {
   if (level <= 0)
     return;
   static std::uint8_t half;
-  static GlowStep down[3] = {{0, kGlowWidth, kGlowHeight}, {0, kGlowWidth / 2, kGlowHeight / 2}, {0, kGlowWidth / 4, kGlowHeight / 4}};
-  static GlowStep up[2] = {{0, kGlowWidth, kGlowHeight}, {0, kGlowWidth / 2, kGlowHeight / 2}};
+  static GlowStep down[3] = {{0, 0, kGlowHeight}, {0, 0, kGlowHeight / 2}, {0, 0, kGlowHeight / 4}};
+  static GlowStep up[2] = {{0, 0, kGlowHeight}, {0, 0, kGlowHeight / 2}};
+  const u16 width = Width(), glowWidth = width / 2;
+  for (int i = 0; i < 3; ++i)
+    down[i].width = static_cast<u16>(glowWidth >> i);
+  for (int i = 0; i < 2; ++i)
+    up[i].width = static_cast<u16>(glowWidth >> i);
 
   // The picture at half of its lines and columns: each pixel of it is the average of four.
-  GXSetTexCopySrc(0, 0, kWidth, kHeight);
-  GXSetTexCopyDst(kWidth / 2, kHeight / 2, GX_TF_RGBA8, GX_FALSE);
+  GXSetTexCopySrc(0, 0, width, kHeight);
+  GXSetTexCopyDst(width / 2, kHeight / 2, GX_TF_RGBA8, GX_FALSE);
   GXCopyTex(&half, GX_FALSE);
 
   BeginGlowStep(down[0]);
-  DrawGlowPicture(half, kWidth / 2, kHeight / 2, 0.25f / down[0].width, 0.25f / down[0].height, 1, false, true);
+  DrawGlowPicture(half, width / 2, kHeight / 2, 0.25f / down[0].width, 0.25f / down[0].height, 1, false, true);
   EndGlowStep(down[0]);
+  if (level == 1) {
+    // Low bloom: 1 extra downsample pass (2 FBO switches total vs 5 on High) for low-end / mobile GPUs.
+    BeginGlowStep(down[1]);
+    DrawGlowPicture(down[0].name, down[0].width, down[0].height, 0.5f / down[1].width, 0.5f / down[1].height, 1, false, false);
+    EndGlowStep(down[1]);
+    SetUpFlatDrawing();
+    DrawGlowPicture(down[1].name, down[1].width, down[1].height, 0.5f / down[1].width, 0.5f / down[1].height, 0.7f, true, false);
+    GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR);
+    return;
+  }
   for (int i = 1; i < 3; ++i) {
     BeginGlowStep(down[i]);
     DrawGlowPicture(down[i - 1].name, down[i - 1].width, down[i - 1].height, 0.5f / down[i].width, 0.5f / down[i].height, 1, false, false);
@@ -215,7 +231,7 @@ void DrawBloom(int level) {
   }
 
   SetUpFlatDrawing();
-  DrawGlowPicture(up[0].name, up[0].width, up[0].height, 0.5f / up[0].width, 0.5f / up[0].height, level >= 2 ? 1.2f : 0.7f, true, false);
+  DrawGlowPicture(up[0].name, up[0].width, up[0].height, 0.5f / up[0].width, 0.5f / up[0].height, 1.2f, true, false);
   GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR);
 }
 

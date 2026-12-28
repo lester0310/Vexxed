@@ -16,7 +16,7 @@ namespace vexxed {
 struct GraphicsSettings {
   bool isFullscreen = false;
   int windowWidth = 1280, windowHeight = 720;
-  bool isWide = true;      // a wide window shows more at both sides; else the picture is always 4:3, with bars
+  int shape = 0;           // of the picture, a number of kShapes. 0: that of the window, so a wide one shows more at both sides
   int lines = 0;           // that are drawn, whatever the size of the window; 0: as many as it has
   int mostFrames = 0;      // a second; 0: no limit
   bool waitsForScreen = true;
@@ -49,6 +49,9 @@ void SetQuality(GraphicsSettings& settings, std::size_t number);
 std::optional<std::size_t> FindQuality(const GraphicsSettings& settings); // nothing: they are mixed
 
 // The values that a player can choose for one setting, from small to large
+// Width divided by height. 21:9 screens are really 43:18.
+constexpr std::array kShapes{0.0f, 4 / 3.0f, 3 / 2.0f, 16 / 10.0f, 16 / 9.0f, 43 / 18.0f, 32 / 9.0f};
+constexpr std::array kShapeChoices{0, 1, 2, 3, 4, 5, 6};
 constexpr std::array kLineChoices{0, 480, 720, 1080, 1440, 2160};
 constexpr std::array kFrameChoices{0, 30, 60, 90, 120, 144, 165, 240};
 constexpr std::array kEdgeChoices{1, 4};

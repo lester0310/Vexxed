@@ -4,8 +4,10 @@
 #include <dolphin/gx.h>
 #include <dolphin/gx/GXAurora.h>
 #include <dolphin/mtx.h>
+#include <dolphin/vi.h>
 
 #include <algorithm>
+#include <cmath>
 #include <memory>
 #include <vector>
 
@@ -15,7 +17,8 @@ namespace {
 
 constexpr float kShape = kScreenWidth / kScreenHeight;
 float g_shape = kShape;
-bool g_allowsWide = true;
+float g_wanted = 0; // see SetPictureShape
+float g_columns = kScreenWidth;
 GXAnisotropy g_samples = GX_ANISO_1;
 
 // Aurora knows a texture by its GXTexObj. For a new one, it reads all of the pixels again to find out whether
@@ -52,12 +55,30 @@ void FitToWindow() {
   if (window.native_fb_width == 0 || window.native_fb_height == 0)
     return; // hidden
   const float shape = static_cast<float>(window.native_fb_width) / static_cast<float>(window.native_fb_height);
-  const bool isWide = g_allowsWide && shape > kShape;
-  AuroraSetViewportPolicy(isWide ? AURORA_VIEWPORT_STRETCH : AURORA_VIEWPORT_FIT);
-  g_shape = isWide ? shape : kShape;
+  const bool isStretched = g_wanted == 0 && shape > kShape;
+  // For a shape of its own, the screen of the chip gets that shape, and Aurora puts the bars around it. GXSetScissor only knows
+  // places up to 1705.
+  const float columns = g_wanted == 0 ? kScreenWidth : std::min(std::round(kScreenHeight * g_wanted), 1704.0f);
+  if (columns != g_columns) {
+    GXRenderModeObj mode{};
+    mode.fbWidth = static_cast<u16>(columns);
+    mode.efbHeight = static_cast<u16>(kScreenHeight);
+    VIConfigure(&mode);
+    g_columns = columns;
+  }
+  AuroraSetViewportPolicy(isStretched ? AURORA_VIEWPORT_STRETCH : AURORA_VIEWPORT_FIT);
+  g_shape = isStretched ? shape : columns / kScreenHeight;
+  UseWholeScreen(); // the last frame has left that of another shape
 }
 
-void AllowWidePicture(bool isAllowed) { g_allowsWide = isAllowed; }
+float ScreenColumns() { return g_columns; }
+
+void UseWholeScreen() {
+  GXSetViewport(0, 0, g_columns, kScreenHeight, 0, 1);
+  GXSetScissor(0, 0, static_cast<u32>(g_columns), static_cast<u32>(kScreenHeight));
+}
+
+void SetPictureShape(float shape) { g_wanted = shape; }
 void SetTextureSamples(int samples) { g_samples = samples >= 16 ? GX_ANISO_4 : samples >= 8 ? GX_ANISO_2 : GX_ANISO_1; } // Aurora: all, half, 1
 
 float PictureShape() { return g_shape; }
@@ -78,8 +99,7 @@ void SetUpFlatDrawing() {
   GXSetProjection(projection, GX_ORTHOGRAPHIC);
   GXLoadPosMtxImm(position, GX_PNMTX0);
   GXSetCurrentMtx(GX_PNMTX0);
-  GXSetViewport(0, 0, kScreenWidth, kScreenHeight, 0, 1);
-  GXSetScissor(0, 0, static_cast<u32>(kScreenWidth), static_cast<u32>(kScreenHeight));
+  UseWholeScreen();
   GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR);
   GXSetZMode(GX_FALSE, GX_ALWAYS, GX_FALSE);
   GXSetCullMode(GX_CULL_NONE);
