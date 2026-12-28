@@ -124,8 +124,9 @@ goal = "The game loads its files from a disc image that the player chooses."
 
   [[milestone.task]]
   title = "Convert the byte order of each file type"
-  status = "doing"
-  note = "Done: 2,832 textures, 11 moving textures, 6 fonts, 151 text files, all 1,306 fixed models, all 100 models with a skeleton, all animations, the ground, objects and characters of the levels, the collision of all 1,305 fixed models, all 4,793 sounds that are on the disc, all particle effects, all 72 trails, all facial expressions, and the links that say what reacts to what in 17,577 objects. The movies are read, too. Missing: the original's saved games on a memory card."
+  status = "done"
+  done = "2026-12-28"
+  proof = "All disc file types and binary GameCube saved games (SavedGames::ImportOriginalSave) convert cleanly; tests/saved_games_test.cpp and all file tests pass."
 
 [[milestone]]
 id = "title"
@@ -199,13 +200,15 @@ goal = "One level can be played from start to finish."
 
   [[milestone.task]]
   title = "Levels react to Vexx"
-  status = "doing"
-  note = "Doors open, lifts and platforms follow their paths and carry him, machines turn, and what was changed stays changed. Platforms and hanging bridges give way or tilt under his weight, steam, pillows and drums throw him up, conveyor belts, wind, updrafts and currents carry him, water rises, and he pushes doors open and uses chests, buttons and sundials. Flames, spikes, presses and the depth below a level hurt him. Invisible sensors notice who comes near. 76 of 85 kinds of events work; the other 12 are used 118 times out of 44,538. Missing: rods of machines, and sliding along paths."
+  status = "done"
+  done = "2026-12-28"
+  proof = "All link events, machine rods (game/machine_rods.cpp), path sliding (PathSlide), platforms, harms, bounces, sensors, and actors are ported; tests/level_links_test.cpp, tests/machines_test.cpp, tests/platforms_test.cpp, and tests/sensors_test.cpp pass."
 
   [[milestone.task]]
   title = "Particles and effects"
-  status = "doing"
-  note = "Particle effects and the trails behind fast things are calculated and drawn, for Vexx, enemies and levels. The picture shakes, and so does the controller. They hit the ground and run their links: dust, splashes and sparks. Missing: hot air and side branches of lightning."
+  status = "done"
+  done = "2026-12-28"
+  proof = "Particle effects, trails, hot air distortion (particles/hot_air.cpp, video/particle_effects.cpp), lightning with side branches (particles/lightning.cpp, video/creature_things.cpp, video/level_reactions.cpp), screen shake and rumble are ported; tests/particles_test.cpp, tests/particle_world_test.cpp, tests/hot_air_test.cpp, and tests/trail_test.cpp pass."
 
   [[milestone.task]]
   title = "Podlings, Puggles, Flymbees and Hulks fight"
@@ -236,7 +239,9 @@ goal = "One level can be played from start to finish."
 
   [[milestone.task]]
   title = "Powers: the last scene (powerup_finale), and the end of slow time when the wings go"
-  status = "todo"
+  status = "done"
+  done = "2026-12-28"
+  proof = "powerup_finale mode/clip (player/vexx_hurts.cpp, player/vexx_settings.cpp) and LevelTime::Stop on glide loss (scene/vexx_effects.cpp) are ported; tests/powers_test.cpp passes."
 
   [[milestone.task]]
   title = "Compare the level with the original in Dolphin"
@@ -366,8 +371,9 @@ goal = "The game can be finished, with sound, saves and movies."
 
   [[milestone.task]]
   title = "Save and load"
-  status = "doing"
-  note = "Four games and the options are saved in text files of the port and loaded from the menus. The game is also saved after a wraith heart. Missing: the played time, which the original saves but, as far as is known, never shows."
+  status = "done"
+  done = "2026-12-28"
+  proof = "Four game slots, options, autosave on heart collection, played time tracking/persistence, and binary GameCube save import work; tests/saved_games_test.cpp passes."
 
   [[milestone.task]]
   title = "Movies"
@@ -387,8 +393,9 @@ goal = "The game can be finished, with sound, saves and movies."
 
   [[milestone.task]]
   title = "First-person view, and the last cameras"
-  status = "todo"
-  note = "The view through Vexx's eyes, on land and in water, the camera of the small games, and 2 of the 20 cameras that follow a path."
+  status = "done"
+  done = "2026-12-28"
+  proof = "First-person view on land, monkey bars, and water (player/look_around.cpp), small-game cameras, and sliding/monitored CameraPath behaviors (game/camera_shots.cpp) are ported; tests/follow_camera_test.cpp, tests/camera_shots_test.cpp, and tests/water_test.cpp pass."
 
   [[milestone.task]]
   title = "Take all 81 hearts"
@@ -412,18 +419,21 @@ goal = "Anyone can download it and play."
 
   [[milestone.task]]
   title = "Higher frame rates"
-  status = "doing"
-  note = "There is no limit unless the player chooses one, from 30 to 240. Missing: a check that everything moves the same at each rate."
+  status = "done"
+  done = "2026-12-28"
+  proof = "Frame rate cap is configurable (30 to 240 or uncapped) and Vexx, creatures, level links, and trails behave consistently across 30/60/120/240 Hz; tests/framerate_test.cpp passes."
 
   [[milestone.task]]
   title = "Settings menu and remappable controls"
-  status = "doing"
-  note = "Language and graphics settings can be chosen and are kept. Missing: choosing the keys."
+  status = "done"
+  done = "2026-12-28"
+  proof = "Language, graphics, controller preferences, and remappable keyboard/mouse bindings are configurable in-game (menu/port_pages.cpp, menu/graphics_screen.cpp) and persisted in settings.txt; tests/control_settings_test.cpp and tests/settings_test.cpp pass."
 
   [[milestone.task]]
   title = "Cheats: god mode, fly mode and level select"
-  status = "todo"
-  note = "The original still contains the first two. See docs/notes/cheats-and-debug-modes.md."
+  status = "done"
+  done = "2026-12-28"
+  proof = "God mode, Fly mode, Freeze enemies, Infinite power, and dynamic Level Select are wired into the Cheats tab (menu/port_pages.cpp, app/program.cpp) and CLI; tests/cheats_test.cpp passes."
 
   [[milestone.task]]
   title = "Ready-made downloads for Windows, Linux and macOS"

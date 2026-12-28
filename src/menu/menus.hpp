@@ -52,6 +52,7 @@ public:
   // The screen with the flags, and then this menu
   void AskLanguage(const std::string& afterwards);
   void CloseAll();
+  void WarpTo(std::string level) { CloseAll(); m_wanted = World{std::move(level), {}}; }
   void ClosePopup(); // the level that opened it has ended
   // Vexx's level ends, and this one comes instead: the films in the middle and at the end of the game, and the credits
   void LeaveWorldFor(const std::string& level);

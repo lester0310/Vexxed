@@ -1,6 +1,8 @@
 // Tests of ControlSettings serialization and stick deadzone rescaling.
 #include "menu/control_settings.hpp"
+#include "menu/port_pages.hpp"
 #include "menu/settings.hpp"
+#include "video/flying_camera.hpp"
 
 #include <cmath>
 #include <cstdio>
@@ -24,7 +26,13 @@ static void TestParseAndSerialize() {
   custom.stickDeadzone = 25;
   custom.controllerRumble = false;
   custom.controllerLayout = 1;
+  custom.keyJump = KeyCode::MouseRight;
+  custom.keyAttack = KeyCode::MouseLeft;
+  custom.keyCrouch = KeyCode::LCtrl;
+  custom.keyFly = KeyCode::T;
   CHECK(ControlSettings::Parse(custom.ToText()) == custom);
+  CHECK(KeyName(KeyCode::MouseLeft) == "MouseLeft" && ParseKeyCode("MouseLeft") == KeyCode::MouseLeft);
+  CHECK(!ParseKeyCode("NotAKey").has_value());
 
   // Invalid values stay at default; valid ones apply.
   const ControlSettings partial = ControlSettings::Parse(
@@ -55,9 +63,27 @@ static void TestDeadzone() {
   CHECK(Near(RescaleStickAxis(10.0f, 0.0f, 15), 0.0f));
 }
 
+static void TestControlsPageKeyRemapping() {
+  ControlSettings settings;
+  ControlsPage page(settings);
+  // Move down to KeyJump (index 6) and cycle to next key (E)
+  for (int i = 0; i < 6; ++i)
+    page.Update(0.016f, {MenuButton::kDown, 0, MenuButton::kDown});
+  CHECK(page.Focus() == ControlsRow::KeyJump);
+  CHECK(page.ValueOf(ControlsRow::KeyJump, 2) == "Space");
+  const auto stepped = page.Update(0.016f, {MenuButton::kRight, 0, MenuButton::kRight});
+  CHECK(stepped.changed && settings.keyJump == KeyCode::E && page.ValueOf(ControlsRow::KeyJump, 2) == "E");
+  // Move to Defaults (last row) and restore
+  while (page.Focus() != ControlsRow::Defaults)
+    page.Update(0.016f, {MenuButton::kDown, 0, MenuButton::kDown});
+  const auto reset = page.Update(0.016f, {MenuButton::kA, 0, MenuButton::kA});
+  CHECK(reset.changed && settings == ControlSettings());
+}
+
 int main() {
   TestParseAndSerialize();
   TestDeadzone();
+  TestControlsPageKeyRemapping();
   if (failures == 0)
     std::printf("All tests passed\n");
   return failures == 0 ? 0 : 1;

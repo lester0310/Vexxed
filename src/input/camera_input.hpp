@@ -42,11 +42,16 @@ private:
   ControllerWatch m_controller;
   bool m_catchesMouse, m_hasMouse = false;
   std::bitset<SDL_SCANCODE_COUNT> m_held; // the keys, by their place on the keyboard
+  bool m_mouseLeftHeld = false, m_mouseRightHeld = false;
   float m_mouseRight = 0, m_mouseUp = 0;  // since the last frame, in degrees
   float m_wheel = 0;
   bool m_reset = false, m_walls = false, m_view = false, m_playing = false, m_times = false, m_jump = false, m_attack = false, m_claws = false, m_look = false, m_behind = false, m_confirm = false, m_flyToggle = false, m_changeModel = false, m_toggleFullscreen = false; // pressed since the last frame
   unsigned m_buttons = 0;                 // that were held on the controller in the last frame
   bool m_lrHeld = false;                  // L+R chord edge detection for Fly mode toggle
+
+  bool IsHeld(KeyCode code) const;
+  bool MatchesKey(KeyCode code, SDL_Scancode scancode) const;
+  bool MatchesMouse(KeyCode code, std::uint8_t button) const;
 };
 
 } // namespace vexxed

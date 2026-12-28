@@ -45,6 +45,22 @@ constexpr RowWords kControlRows[] = {
      {"GameCube: A jump, B attack. Modern: A jump, X attack, B/L crouch.", "GameCube: A saut, B attaque. Moderne: A saut, X attaque, B/L baisser.",
       "GameCube: A Sprung, B Angriff. Modern: A Sprung, X Angriff, B/L ducken.", "GameCube: A salto, B ataque. Moderno: A salto, X ataque, B/L agacharse.",
       "GameCube: A salto, B attacco. Moderno: A salto, X attacco, B/L abbassarsi."}},
+    {{"Jump key", "Touche saut", "Sprung-Taste", "Tecla salto", "Tasto salto"},
+     {"Keyboard or mouse button to jump.", "Touche pour sauter.", "Taste zum Springen.", "Tecla para saltar.", "Tasto per saltare."}},
+    {{"Attack / swim key", "Attaque / nage", "Angriff / Schwimmen", "Ataque / nadar", "Attacco / nuoto"},
+     {"Keyboard or mouse button to attack and swim.", "Touche pour attaquer et nager.", "Taste f&uuml;r Angriff und Schwimmen.", "Tecla para atacar y nadar.", "Tasto per attaccare e nuotare."}},
+    {{"Crouch / dive key", "Baisser / plonger", "Ducken / Tauchen", "Agachar / bucear", "Abbassarsi / tuffo"},
+     {"Keyboard or mouse button to crouch and dive.", "Touche pour se baisser et plonger.", "Taste f&uuml;r Ducken und Tauchen.", "Tecla para agacharse y bucear.", "Tasto per abbassarsi e immergersi."}},
+    {{"Talon power key", "Pouvoir griffes", "Krallen-Taste", "Tecla garras", "Tasto artigli"},
+     {"Keyboard or mouse button to ignite claws.", "Touche pour enflammer les griffes.", "Taste f&uuml;r Krallenkraft.", "Tecla para encender las garras.", "Tasto per attivare gli artigli."}},
+    {{"Look key", "Regarder", "Umsehen-Taste", "Tecla mirar", "Tasto guarda"},
+     {"Keyboard or mouse button for first-person look.", "Touche pour la vue subjective.", "Taste f&uuml;r Ich-Ansicht.", "Tecla para vista en primera persona.", "Tasto per prima persona."}},
+    {{"Camera behind key", "Cam&eacute;ra derri&egrave;re", "Kamera zentrieren", "C&aacute;mara detr&aacute;s", "Camera dietro"},
+     {"Centers the camera behind Vexx.", "Centre la cam&eacute;ra derri&egrave;re Vexx.", "Zentriert die Kamera hinter Vexx.", "Centra la c&aacute;mara detr&aacute;s de Vexx.", "Centra la camera dietro Vexx."}},
+    {{"Reset key", "R&eacute;initialiser", "Zur&uuml;cksetzen", "Reiniciar", "Ripristina"},
+     {"Resets Vexx or the camera to the start.", "Replace Vexx ou la cam&eacute;ra au d&eacute;part.", "Setzt Vexx oder Kamera zur&uuml;ck.", "Vuelve al inicio.", "Riporta all'inizio."}},
+    {{"Fly toggle key", "Touche vol", "Flug-Taste", "Tecla vuelo", "Tasto volo"},
+     {"Toggles fly mode when the cheat is enabled.", "Active le vol quand le code est actif.", "Schaltet Fliegen ein/aus (mit Cheat).", "Alterna el vuelo con el truco activo.", "Attiva/disattiva volo (con trucco)."}},
     {{"Defaults", "Par d&eacute;faut", "Standard", "Predeterminado", "Predefiniti"},
      {"Brings back the usual control settings.", "R&eacute;tablit les r&eacute;glages habituels.", "Stellt die &uuml;blichen Einstellungen wieder her.",
       "Restaura los controles habituales.", "Ripristina i comandi consueti."}},
@@ -67,10 +83,16 @@ constexpr RowWords kCheatRows[] = {
     {{"Infinite power", "Pouvoir infini", "Unendliche Kraft", "Poder infinito", "Potere infinito"},
      {"Keeps the talon power bar full.", "Garde la barre de pouvoir pleine.", "H&auml;lt die Krallenkraft immer voll.",
       "Mantiene la barra de poder llena.", "Mantiene la barra potere piena."}},
+    {{"Level select", "Choix du niveau", "Levelauswahl", "Elegir nivel", "Scegli livello"},
+     {"Left/Right chooses a level. Press A or Enter to jump straight there.", "Gauche/Droite choisit un niveau. A ou Entr&eacute;e pour y aller.",
+      "Links/Rechts w&auml;hlt ein Level. A oder Enter startet es sofort.", "Izquierda/Derecha elige nivel. A o Enter para ir directo.",
+      "Sinistra/Destra sceglie il livello. A o Invio per avviarlo."}},
     {{"Disable all", "Tout d&eacute;sactiver", "Alle aus", "Desactivar todo", "Disattiva tutto"},
      {"Turns every cheat off.", "D&eacute;sactive tous les codes.", "Schaltet alle Cheats aus.", "Desactiva todos los trucos.",
       "Disattiva tutti i trucchi."}},
 };
+
+bool IsKeyRow(ControlsRow row) { return row >= ControlsRow::KeyJump && row <= ControlsRow::KeyFly; }
 
 std::vector<int> Steps(int low, int high, int step) {
   std::vector<int> out;
@@ -95,12 +117,47 @@ std::uint32_t RepeatButtons(float seconds, const LevelLinks::Buttons& buttons, f
 
 } // namespace
 
+std::vector<LevelChoice> FindPlayableLevels(const std::vector<std::string>& fileNames) {
+  std::vector<LevelChoice> out;
+  for (const std::string& raw : fileNames) {
+    std::string lower = raw;
+    for (char& c : lower)
+      c = c == '/' ? '\\' : (c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c);
+    if (!lower.starts_with("data\\levels\\") || !lower.ends_with(".atr"))
+      continue;
+    if (lower.find("\\frontend\\") != std::string::npos || lower.find("\\huds\\") != std::string::npos ||
+        lower.find("\\cinemas\\") != std::string::npos || lower.find("\\movies\\") != std::string::npos ||
+        lower.find("\\test") != std::string::npos || lower.find("objlist") != std::string::npos)
+      continue;
+    const std::size_t slash = lower.rfind('\\');
+    const std::string stem = lower.substr(slash + 1, lower.size() - slash - 5);
+    std::string label = stem;
+    if (stem == "gate_beta")
+      label = "Hall of Heroes";
+    else if (const std::size_t w = lower.find("world"); w != std::string::npos) {
+      const std::size_t wEnd = lower.find('\\', w);
+      if (wEnd != std::string::npos)
+        label = lower.substr(w, wEnd - w) + "/" + stem;
+    }
+    out.push_back({lower, std::move(label)});
+  }
+  std::sort(out.begin(), out.end(), [](const LevelChoice& a, const LevelChoice& b) {
+    if (a.label == "Hall of Heroes") return b.label != "Hall of Heroes";
+    if (b.label == "Hall of Heroes") return false;
+    return a.label < b.label;
+  });
+  out.erase(std::unique(out.begin(), out.end(), [](const LevelChoice& a, const LevelChoice& b) { return a.file == b.file; }), out.end());
+  return out;
+}
+
 ControlsPage::ControlsPage(ControlSettings& settings) : m_settings(settings) {
   for (int i = 0; i <= static_cast<int>(ControlsRow::Defaults); ++i)
     m_rows.push_back(static_cast<ControlsRow>(i));
 }
 
 std::vector<int> ControlsPage::ValuesOf(ControlsRow row) const {
+  if (IsKeyRow(row))
+    return Steps(0, static_cast<int>(KeyCode::Count) - 1, 1);
   switch (row) {
     case ControlsRow::Sensitivity: return Steps(50, 200, 10);
     case ControlsRow::Deadzone: return Steps(5, 40, 5);
@@ -117,6 +174,14 @@ int ControlsPage::Get(ControlsRow row) const {
     case ControlsRow::Deadzone: return m_settings.stickDeadzone;
     case ControlsRow::Rumble: return m_settings.controllerRumble;
     case ControlsRow::Layout: return m_settings.controllerLayout;
+    case ControlsRow::KeyJump: return static_cast<int>(m_settings.keyJump);
+    case ControlsRow::KeyAttack: return static_cast<int>(m_settings.keyAttack);
+    case ControlsRow::KeyCrouch: return static_cast<int>(m_settings.keyCrouch);
+    case ControlsRow::KeyClaws: return static_cast<int>(m_settings.keyClaws);
+    case ControlsRow::KeyLook: return static_cast<int>(m_settings.keyLook);
+    case ControlsRow::KeyBehind: return static_cast<int>(m_settings.keyBehind);
+    case ControlsRow::KeyReset: return static_cast<int>(m_settings.keyReset);
+    case ControlsRow::KeyFly: return static_cast<int>(m_settings.keyFly);
     case ControlsRow::Defaults: break;
   }
   return 0;
@@ -130,11 +195,21 @@ void ControlsPage::Set(ControlsRow row, int value) {
     case ControlsRow::Deadzone: m_settings.stickDeadzone = value; break;
     case ControlsRow::Rumble: m_settings.controllerRumble = value != 0; break;
     case ControlsRow::Layout: m_settings.controllerLayout = value; break;
+    case ControlsRow::KeyJump: m_settings.keyJump = static_cast<KeyCode>(value); break;
+    case ControlsRow::KeyAttack: m_settings.keyAttack = static_cast<KeyCode>(value); break;
+    case ControlsRow::KeyCrouch: m_settings.keyCrouch = static_cast<KeyCode>(value); break;
+    case ControlsRow::KeyClaws: m_settings.keyClaws = static_cast<KeyCode>(value); break;
+    case ControlsRow::KeyLook: m_settings.keyLook = static_cast<KeyCode>(value); break;
+    case ControlsRow::KeyBehind: m_settings.keyBehind = static_cast<KeyCode>(value); break;
+    case ControlsRow::KeyReset: m_settings.keyReset = static_cast<KeyCode>(value); break;
+    case ControlsRow::KeyFly: m_settings.keyFly = static_cast<KeyCode>(value); break;
     case ControlsRow::Defaults: break;
   }
 }
 
 bool ControlsPage::CanStep(ControlsRow row, int way) const {
+  if (IsKeyRow(row))
+    return true;
   const auto values = ValuesOf(row);
   return !values.empty() && (way > 0 ? Get(row) < values.back() : Get(row) > values.front());
 }
@@ -148,7 +223,7 @@ bool ControlsPage::Step(int way, bool goesAround) {
   int wanted = 0;
   if (way > 0 ? next != values.end() : next != values.begin())
     wanted = way > 0 ? *next : *std::prev(next);
-  else if (goesAround)
+  else if (goesAround || IsKeyRow(Focus()))
     wanted = way > 0 ? values.front() : values.back();
   else
     return false;
@@ -184,6 +259,8 @@ PortPageHappened ControlsPage::Update(float seconds, const LevelLinks::Buttons& 
 }
 
 std::string ControlsPage::ValueOf(ControlsRow row, int language) const {
+  if (IsKeyRow(row))
+    return std::string(KeyName(static_cast<KeyCode>(Get(row))));
   switch (row) {
     case ControlsRow::Sensitivity: return std::to_string(m_settings.cameraSensitivity) + "%";
     case ControlsRow::Deadzone: return std::to_string(m_settings.stickDeadzone) + "%";
@@ -193,12 +270,18 @@ std::string ControlsPage::ValueOf(ControlsRow row, int language) const {
   }
 }
 
-CheatsPage::CheatsPage(Cheats& cheats) : m_cheats(cheats) {
-  for (int i = 0; i <= static_cast<int>(CheatsRow::DisableAll); ++i)
-    m_rows.push_back(static_cast<CheatsRow>(i));
+CheatsPage::CheatsPage(Cheats& cheats, std::vector<LevelChoice> levels) : m_cheats(cheats), m_levels(std::move(levels)) {
+  for (int i = 0; i <= static_cast<int>(CheatsRow::DisableAll); ++i) {
+    const auto row = static_cast<CheatsRow>(i);
+    if (row == CheatsRow::LevelSelect && m_levels.empty())
+      continue;
+    m_rows.push_back(row);
+  }
 }
 
-bool CheatsPage::CanStep(CheatsRow row, int) const { return row != CheatsRow::DisableAll; }
+bool CheatsPage::CanStep(CheatsRow row, int) const {
+  return row != CheatsRow::DisableAll && (row != CheatsRow::LevelSelect || m_levels.size() > 1);
+}
 
 PortPageHappened CheatsPage::Update(float seconds, const LevelLinks::Buttons& buttons) {
   constexpr std::uint32_t kUp = MenuButton::kUp | MenuButton::kStickUp, kDown = MenuButton::kDown | MenuButton::kStickDown,
@@ -212,6 +295,15 @@ PortPageHappened CheatsPage::Update(float seconds, const LevelLinks::Buttons& bu
   if ((felt & (kUp | kDown)) != 0) {
     m_focus = (m_focus + ((felt & kDown) != 0 ? 1 : m_rows.size() - 1)) % m_rows.size();
     happened.moved = true;
+  } else if (Focus() == CheatsRow::LevelSelect && !m_levels.empty()) {
+    if ((felt & (kLeft | kRight)) != 0) {
+      m_levelIndex = (m_levelIndex + ((felt & kRight) != 0 ? 1 : m_levels.size() - 1)) % m_levels.size();
+      happened.changed = true;
+    } else if ((felt & (MenuButton::kA | MenuButton::kStart)) != 0) {
+      m_cheats.warpLevel = m_levels[m_levelIndex].file;
+      happened.changed = true;
+      happened.closed = true;
+    }
   } else if ((felt & (kLeft | kRight | MenuButton::kA | MenuButton::kStart)) != 0) {
     switch (Focus()) {
       case CheatsRow::GodMode: m_cheats.godMode = !m_cheats.godMode; happened.changed = true; break;
@@ -219,6 +311,7 @@ PortPageHappened CheatsPage::Update(float seconds, const LevelLinks::Buttons& bu
       case CheatsRow::FlyNow: m_cheats.flyNow = !m_cheats.flyNow; happened.changed = true; break;
       case CheatsRow::BrainDead: m_cheats.brainDeadCreatures = !m_cheats.brainDeadCreatures; happened.changed = true; break;
       case CheatsRow::InfinitePower: m_cheats.infinitePower = !m_cheats.infinitePower; happened.changed = true; break;
+      case CheatsRow::LevelSelect: break;
       case CheatsRow::DisableAll:
         happened.changed = !(m_cheats == Cheats());
         m_cheats = {};
@@ -235,6 +328,7 @@ std::string CheatsPage::ValueOf(CheatsRow row, int language) const {
     case CheatsRow::FlyNow: return Pick(m_cheats.flyNow ? kOn : kOff, language);
     case CheatsRow::BrainDead: return Pick(m_cheats.brainDeadCreatures ? kOn : kOff, language);
     case CheatsRow::InfinitePower: return Pick(m_cheats.infinitePower ? kOn : kOff, language);
+    case CheatsRow::LevelSelect: return m_levels.empty() ? std::string() : m_levels[m_levelIndex].label;
     case CheatsRow::DisableAll: return {};
   }
   return {};

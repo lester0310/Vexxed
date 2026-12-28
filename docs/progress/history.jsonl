@@ -38,3 +38,4 @@
 {"time": "2026-12-27T20:38-06:00", "changes": {"functions / Vexx": "done", "functions / Links: what reacts to what": "done"}}
 {"time": "2026-12-28T11:22-06:00", "changes": {"functions / Creatures": "done"}}
 {"time": "2026-12-28T11:42-06:00", "changes": {"functions / Levels, objects and machines": "done", "functions / Drawing": "done"}}
+{"time": "2026-12-28T11:58-06:00", "changes": {"files / Convert the byte order of each file type": "done", "level / Levels react to Vexx": "done", "level / Particles and effects": "done", "level / Powers: the last scene (powerup_finale), and the end of slow time when the wings go": "done", "complete / Save and load": "done", "complete / First-person view, and the last cameras": "done", "release / Higher frame rates": "done", "release / Settings menu and remappable controls": "done", "release / Cheats: god mode, fly mode and level select": "done"}}

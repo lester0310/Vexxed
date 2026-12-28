@@ -14,7 +14,11 @@ struct PortPageHappened {
   bool moved = false, changed = false, closed = false;
 };
 
-enum class ControlsRow { Sensitivity, InvertX, InvertY, Deadzone, Rumble, Layout, Defaults };
+enum class ControlsRow {
+  Sensitivity, InvertX, InvertY, Deadzone, Rumble, Layout,
+  KeyJump, KeyAttack, KeyCrouch, KeyClaws, KeyLook, KeyBehind, KeyReset, KeyFly,
+  Defaults
+};
 
 class ControlsPage {
 public:
@@ -23,6 +27,7 @@ public:
   PortPageHappened Update(float seconds, const LevelLinks::Buttons& buttons);
   const std::vector<ControlsRow>& Rows() const { return m_rows; }
   ControlsRow Focus() const { return m_rows[m_focus]; }
+  std::size_t FocusIndex() const { return m_focus; }
   std::string ValueOf(ControlsRow row, int language) const;
   bool CanStep(ControlsRow row, int way) const;
 
@@ -38,20 +43,31 @@ private:
   float m_repeatsIn = 0;
 };
 
-enum class CheatsRow { GodMode, FlyMode, FlyNow, BrainDead, InfinitePower, DisableAll };
+struct LevelChoice {
+  std::string file;
+  std::string label;
+};
+
+// Filters archive filenames down to playable level .atr files with readable short labels for Level Select.
+std::vector<LevelChoice> FindPlayableLevels(const std::vector<std::string>& fileNames);
+
+enum class CheatsRow { GodMode, FlyMode, FlyNow, BrainDead, InfinitePower, LevelSelect, DisableAll };
 
 class CheatsPage {
 public:
-  explicit CheatsPage(Cheats& cheats);
+  explicit CheatsPage(Cheats& cheats, std::vector<LevelChoice> levels = {});
 
   PortPageHappened Update(float seconds, const LevelLinks::Buttons& buttons);
   const std::vector<CheatsRow>& Rows() const { return m_rows; }
   CheatsRow Focus() const { return m_rows[m_focus]; }
+  std::size_t FocusIndex() const { return m_focus; }
   std::string ValueOf(CheatsRow row, int language) const;
   bool CanStep(CheatsRow row, int way) const;
 
 private:
   Cheats& m_cheats;
+  std::vector<LevelChoice> m_levels;
+  std::size_t m_levelIndex = 0;
   std::vector<CheatsRow> m_rows;
   std::size_t m_focus = 0;
   float m_repeatsIn = 0;

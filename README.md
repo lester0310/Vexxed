@@ -352,12 +352,12 @@ Updated 2026-12-28, from [`tasks.toml`](docs/progress/tasks.toml):
 |---:|---|---|---:|
 | 1 | Project setup | A window opens on Windows, Linux and macOS. | 5 / 7 |
 | 2 | Prepare the game code | The original code is complete, and what the port makes of it can be compared and measured. | 7 / 7 |
-| 3 | Read the game's files | The game loads its files from a disc image that the player chooses. | 3 / 4 |
+| 3 | Read the game's files | The game loads its files from a disc image that the player chooses. | 4 / 4 |
 | 4 | Title screen | The game starts and shows its title screen and menus. | 0 / 4 |
-| 5 | First level playable | One level can be played from start to finish. | 7 / 16 |
+| 5 | First level playable | One level can be played from start to finish. | 10 / 16 |
 | 6 | **Port every function** (now) | The port does everything that the original's code does, file by file. | 14 / 15 |
-| 7 | The whole game | The game can be finished, with sound, saves and movies. | 1 / 8 |
-| 8 | Polish and release | Anyone can download it and play. | 0 / 5 |
+| 7 | The whole game | The game can be finished, with sound, saves and movies. | 3 / 8 |
+| 8 | Polish and release | Anyone can download it and play. | 3 / 5 |
 
 A task counts only when all of it is finished. The [list of functions](docs/FUNCTIONS.md) shows more. Of 5,176 functions of the original game that a port needs,
 **5,176 are written or replaced, 0 are partly written, 0 are missing, and 0 were not checked yet**.

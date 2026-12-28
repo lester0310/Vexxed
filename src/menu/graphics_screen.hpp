@@ -27,12 +27,12 @@ public:
   void Draw(float seconds);
 
 private:
-  GraphicsScreen(GraphicsPage page, int language, ControlSettings* controls, Cheats* cheats)
+  GraphicsScreen(GraphicsPage page, int language, ControlSettings* controls, Cheats* cheats, std::vector<LevelChoice> levels)
       : m_page(std::move(page)), m_language(language) {
     if (controls)
       m_controls.emplace(*controls);
     if (cheats)
-      m_cheats.emplace(*cheats);
+      m_cheats.emplace(*cheats, std::move(levels));
   }
 
   int TabCount() const { return 1 + (m_controls ? 1 : 0) + (m_cheats ? 1 : 0); }

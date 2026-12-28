@@ -37,7 +37,11 @@ std::unique_ptr<GraphicsScreen> GraphicsScreen::Load(GameFiles& files, SoundPlay
     std::fprintf(stderr, "WARNING: The graphics settings cannot be shown: %s\n", error.c_str());
     return nullptr;
   }
-  std::unique_ptr<GraphicsScreen> screen(new GraphicsScreen(std::move(page), language, controls, cheats));
+  std::vector<std::string> archiveNames;
+  archiveNames.reserve(files.Names().size());
+  for (const auto& [name, _] : files.Names())
+    archiveNames.push_back(name);
+  std::unique_ptr<GraphicsScreen> screen(new GraphicsScreen(std::move(page), language, controls, cheats, FindPlayableLevels(archiveNames)));
   screen->m_font = std::move(*font);
   screen->m_letters = SharpWords::SharpenLetters(*letters);
   if (Texture title = words.Sharpen(TranslatedName("port\\graphics-light.tga", language), {}, picture); title.width != 0)
@@ -127,9 +131,14 @@ void GraphicsScreen::Draw(float) {
   bool hasNote = false;
   if (m_tab == 1 && m_controls) {
     const auto& rows = m_controls->Rows();
-    const float step = std::min((kBottom - kTop) / static_cast<float>(rows.size()), 36.0f), height = std::min(step * 0.65f, 22.0f);
+    constexpr std::size_t kVisible = 9;
+    const std::size_t shown = std::min(rows.size(), kVisible);
+    const std::size_t focusIdx = m_controls->FocusIndex();
+    const std::size_t first = rows.size() <= kVisible ? 0 : std::min(focusIdx > kVisible / 2 ? focusIdx - kVisible / 2 : 0, rows.size() - kVisible);
+    const float step = std::min((kBottom - kTop) / static_cast<float>(shown), 36.0f), height = std::min(step * 0.65f, 22.0f);
     float y = kTop + 8;
-    for (const ControlsRow row : rows) {
+    for (std::size_t idx = first; idx < first + shown; ++idx) {
+      const ControlsRow row = rows[idx];
       const bool hasFocus = row == m_controls->Focus();
       if (hasFocus)
         DrawBox({0.25f, 0.55f, 0.95f}, (0.3f + 0.08f * std::sin(m_shown * 5)) * appears, {kLeft - 10, y, kRight + 10, y + step});

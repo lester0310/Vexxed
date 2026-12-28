@@ -8,6 +8,54 @@
 #include <utility>
 
 namespace vexxed {
+namespace {
+
+SDL_Scancode ToScancode(KeyCode code) {
+  switch (code) {
+    case KeyCode::Space: return SDL_SCANCODE_SPACE;
+    case KeyCode::E: return SDL_SCANCODE_E;
+    case KeyCode::Q: return SDL_SCANCODE_Q;
+    case KeyCode::G: return SDL_SCANCODE_G;
+    case KeyCode::Z: return SDL_SCANCODE_Z;
+    case KeyCode::Tab: return SDL_SCANCODE_TAB;
+    case KeyCode::R: return SDL_SCANCODE_R;
+    case KeyCode::N: return SDL_SCANCODE_N;
+    case KeyCode::F: return SDL_SCANCODE_F;
+    case KeyCode::C: return SDL_SCANCODE_C;
+    case KeyCode::X: return SDL_SCANCODE_X;
+    case KeyCode::V: return SDL_SCANCODE_V;
+    case KeyCode::B: return SDL_SCANCODE_B;
+    case KeyCode::T: return SDL_SCANCODE_T;
+    case KeyCode::J: return SDL_SCANCODE_J;
+    case KeyCode::K: return SDL_SCANCODE_K;
+    case KeyCode::L: return SDL_SCANCODE_L;
+    case KeyCode::LShift: return SDL_SCANCODE_LSHIFT;
+    case KeyCode::LCtrl: return SDL_SCANCODE_LCTRL;
+    case KeyCode::Enter: return SDL_SCANCODE_RETURN;
+    case KeyCode::Backspace: return SDL_SCANCODE_BACKSPACE;
+    default: return SDL_SCANCODE_UNKNOWN;
+  }
+}
+
+} // namespace
+
+bool CameraInput::IsHeld(KeyCode code) const {
+  if (code == KeyCode::MouseLeft)
+    return m_mouseLeftHeld;
+  if (code == KeyCode::MouseRight)
+    return m_mouseRightHeld;
+  const SDL_Scancode sc = ToScancode(code);
+  return sc != SDL_SCANCODE_UNKNOWN && m_held[sc];
+}
+
+bool CameraInput::MatchesKey(KeyCode code, SDL_Scancode scancode) const {
+  const SDL_Scancode sc = ToScancode(code);
+  return sc != SDL_SCANCODE_UNKNOWN && sc == scancode;
+}
+
+bool CameraInput::MatchesMouse(KeyCode code, std::uint8_t button) const {
+  return (code == KeyCode::MouseLeft && button == SDL_BUTTON_LEFT) || (code == KeyCode::MouseRight && button == SDL_BUTTON_RIGHT);
+}
 
 CameraInput::CameraInput(bool catchesMouse) : m_catchesMouse(catchesMouse) { PADInit(); }
 
@@ -53,18 +101,18 @@ void CameraInput::Handle(const SDL_Event& event) {
     if (event.key.scancode == SDL_SCANCODE_ESCAPE)
       CatchMouse(false);
     m_held.set(event.key.scancode);
-    m_reset = m_reset || event.key.scancode == SDL_SCANCODE_R;
+    m_reset = m_reset || MatchesKey(m_settings.keyReset, event.key.scancode);
     m_walls = m_walls || event.key.scancode == SDL_SCANCODE_C;
     m_view = m_view || event.key.scancode == SDL_SCANCODE_V;
     m_playing = m_playing || event.key.scancode == SDL_SCANCODE_P;
     m_times = m_times || event.key.scancode == SDL_SCANCODE_F;
-    m_look = m_look || event.key.scancode == SDL_SCANCODE_Z;
-    m_claws = m_claws || event.key.scancode == SDL_SCANCODE_G;
-    m_behind = m_behind || event.key.scancode == SDL_SCANCODE_TAB;
-    m_jump = m_jump || event.key.scancode == SDL_SCANCODE_SPACE;
+    m_look = m_look || MatchesKey(m_settings.keyLook, event.key.scancode);
+    m_claws = m_claws || MatchesKey(m_settings.keyClaws, event.key.scancode);
+    m_behind = m_behind || MatchesKey(m_settings.keyBehind, event.key.scancode);
+    m_jump = m_jump || MatchesKey(m_settings.keyJump, event.key.scancode);
     m_confirm = m_confirm || event.key.scancode == SDL_SCANCODE_RETURN || event.key.scancode == SDL_SCANCODE_KP_ENTER;
-    m_attack = m_attack || event.key.scancode == SDL_SCANCODE_E;
-    m_flyToggle = m_flyToggle || event.key.scancode == SDL_SCANCODE_N;
+    m_attack = m_attack || MatchesKey(m_settings.keyAttack, event.key.scancode);
+    m_flyToggle = m_flyToggle || MatchesKey(m_settings.keyFly, event.key.scancode);
     m_changeModel = m_changeModel || event.key.scancode == SDL_SCANCODE_J;
     m_toggleFullscreen = m_toggleFullscreen || event.key.scancode == SDL_SCANCODE_F10;
     break;
@@ -79,13 +127,33 @@ void CameraInput::Handle(const SDL_Event& event) {
     }
     break;
   case SDL_EVENT_MOUSE_BUTTON_DOWN:
+    if (event.button.button == SDL_BUTTON_LEFT)
+      m_mouseLeftHeld = true;
+    else if (event.button.button == SDL_BUTTON_RIGHT)
+      m_mouseRightHeld = true;
+    if (m_hasMouse) {
+      m_reset = m_reset || MatchesMouse(m_settings.keyReset, event.button.button);
+      m_look = m_look || MatchesMouse(m_settings.keyLook, event.button.button);
+      m_claws = m_claws || MatchesMouse(m_settings.keyClaws, event.button.button);
+      m_behind = m_behind || MatchesMouse(m_settings.keyBehind, event.button.button);
+      m_jump = m_jump || MatchesMouse(m_settings.keyJump, event.button.button);
+      m_attack = m_attack || MatchesMouse(m_settings.keyAttack, event.button.button);
+      m_flyToggle = m_flyToggle || MatchesMouse(m_settings.keyFly, event.button.button);
+    }
     CatchMouse(true);
+    break;
+  case SDL_EVENT_MOUSE_BUTTON_UP:
+    if (event.button.button == SDL_BUTTON_LEFT)
+      m_mouseLeftHeld = false;
+    else if (event.button.button == SDL_BUTTON_RIGHT)
+      m_mouseRightHeld = false;
     break;
   case SDL_EVENT_MOUSE_WHEEL:
     m_wheel += event.wheel.y;
     break;
   case SDL_EVENT_WINDOW_FOCUS_LOST:
     m_held.reset();
+    m_mouseLeftHeld = m_mouseRightHeld = false;
     CatchMouse(false);
     break;
   default:
@@ -123,19 +191,19 @@ CameraControls CameraInput::Read() {
   controls.changePlaying = m_playing;
   controls.changeTimes = m_times;
   controls.jump = m_jump;
-  controls.jumpHeld = m_held[SDL_SCANCODE_SPACE];
-  controls.crouchHeld = m_held[SDL_SCANCODE_Q]; // Ctrl would clash with shortcuts of macOS
+  controls.jumpHeld = IsHeld(m_settings.keyJump);
+  controls.crouchHeld = IsHeld(m_settings.keyCrouch);
   controls.attack = m_attack;
   controls.claws = m_claws;
   controls.goBehind = m_behind;
   controls.flyToggle = m_flyToggle;
-  controls.flyUp = keys(SDL_SCANCODE_SPACE, SDL_SCANCODE_Q);
-  controls.flyFast = controls.fast || m_held[SDL_SCANCODE_E];
+  controls.flyUp = static_cast<float>(IsHeld(m_settings.keyJump)) - static_cast<float>(IsHeld(m_settings.keyCrouch));
+  controls.flyFast = controls.fast || IsHeld(m_settings.keyAttack);
   controls.flyByAxes = m_held[SDL_SCANCODE_C];
   controls.changeModel = m_changeModel;
   controls.toggleFullscreen = m_toggleFullscreen;
   controls.confirm = m_confirm || m_jump;
-  controls.attackHeld = m_held[SDL_SCANCODE_E];
+  controls.attackHeld = IsHeld(m_settings.keyAttack);
   controls.swim = controls.attackHeld ? 1.0f : 0.0f; // one key for both: he cannot attack in the water
   controls.slowly = controls.fast;
   const auto hold = [&](bool isHeld, std::uint32_t button) { controls.menu |= isHeld ? button | MenuButton::kAny : 0; };

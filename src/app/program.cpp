@@ -673,6 +673,13 @@ int RunProgram(int argc, char* argv[]) {
       break;
     if (scene.vexx && !options.benchmark && !isStill)
       OpenRift(scene, options, hasFixedStep);
+    if (!settings.cheats.warpLevel.empty() && !options.benchmark) {
+      std::string warp = std::exchange(settings.cheats.warpLevel, {});
+      if (menus)
+        menus->WarpTo(std::move(warp));
+      else
+        scene.door = Scene::Door{std::move(warp), ""};
+    }
     if (scene.door && scene.vexx && !options.benchmark) {
       Scene::Door door = *std::exchange(scene.door, std::nullopt);
       if (door.isDeath)

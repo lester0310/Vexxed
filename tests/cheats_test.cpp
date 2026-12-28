@@ -1,7 +1,9 @@
 // Tests for God Mode and Fly Mode cheats on Vexx.
 #include "collision/solid_world.hpp"
 #include "game/cheats.hpp"
+#include "menu/port_pages.hpp"
 #include "player/vexx.hpp"
+#include "video/flying_camera.hpp"
 
 #include <cmath>
 #include <cstdio>
@@ -85,9 +87,37 @@ static void TestFlyMode() {
   CHECK(!vexx.IsFlying() && vexx.action == Vexx::Action::Fall);
 }
 
+static void TestLevelSelect() {
+  const auto levels = FindPlayableLevels({
+      "data\\levels\\frontend\\memorycard\\mainmenu\\mainmenu.atr",
+      "data\\levels\\huds\\gameover\\gameover.atr",
+      "data\\levels\\world1\\split\\ac1\\ac1.atr",
+      "data\\levels\\world4\\gate_beta\\gate_beta.atr",
+      "data\\levels\\world2\\final\\dragonsreach\\dragonsreach.atr",
+  });
+  CHECK(levels.size() == 3);
+  CHECK(levels[0].label == "Hall of Heroes");
+  CHECK(levels[1].label == "world1/ac1" && levels[2].label == "world2/dragonsreach");
+
+  Cheats cheats;
+  CheatsPage page(cheats, levels);
+  // Navigate down to LevelSelect (index 5)
+  for (int i = 0; i < 5; ++i)
+    page.Update(0.016f, {MenuButton::kDown, 0, MenuButton::kDown});
+  CHECK(page.Focus() == CheatsRow::LevelSelect);
+  CHECK(page.ValueOf(CheatsRow::LevelSelect, 2) == "Hall of Heroes");
+  // Step right to world1/ac1 and press A to warp and close
+  page.Update(0.016f, {MenuButton::kRight, 0, MenuButton::kRight});
+  CHECK(page.ValueOf(CheatsRow::LevelSelect, 2) == "world1/ac1");
+  const auto happened = page.Update(0.016f, {MenuButton::kA, 0, MenuButton::kA});
+  CHECK(happened.changed && happened.closed);
+  CHECK(cheats.warpLevel == "data\\levels\\world1\\split\\ac1\\ac1.atr");
+}
+
 int main() {
   TestGodMode();
   TestFlyMode();
+  TestLevelSelect();
   if (failures == 0)
     std::printf("All tests passed\n");
   return failures == 0 ? 0 : 1;

@@ -2,6 +2,8 @@
 // (see docs/notes/cheats-and-debug-modes.md). Always off at startup and never saved to disk.
 #pragma once
 
+#include <string>
+
 namespace vexxed {
 
 struct Cheats {
@@ -11,6 +13,7 @@ struct Cheats {
   bool brainDeadCreatures = false; // m_AllCreaturesAreBrainDead: creatures do not think or walk
   bool infinitePower = false;      // keeps talon/claw power charged at maximum
   bool movieModel = false;         // Vexx looks as in the movies, see scene/vexx_looks.hpp. Not a cheat, but it is kept like them
+  std::string warpLevel{};         // one-shot level select request from the Cheats tab; cleared once consumed
 
   bool operator==(const Cheats&) const = default;
 };
