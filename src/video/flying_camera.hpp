@@ -33,6 +33,7 @@ struct CameraControls {
   bool flyToggle = false;                        // pressed just now: N or L+R when Fly mode cheat is enabled
   bool changeModel = false;                      // pressed just now: J; Vexx looks as in the movies, or as usual again
   bool toggleFullscreen = false;                 // pressed just now: F10
+  bool controllerUnplugged = false;              // active controller disconnected on this frame
   bool confirm = false; // Enter, Space or Start, to skip a movie
   float swim = 0;                                // how far the button is pressed, from 0 to 1
   bool slowly = false;                           // walk instead of run, for keys, which have no half way

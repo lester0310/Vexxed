@@ -98,8 +98,9 @@ void LevelSounds::SetVolume(std::size_t object, int slot, float volume, float du
   m_player.SetVolume(heard->playing, heard->volume, duration);
 }
 
-void LevelSounds::SetInitialMusic(int number, SoundPlayer::Playing playing) {
+void LevelSounds::SetInitialMusic(int number, SoundPlayer::Playing playing, int followUp) {
   m_musicNumber = playing != 0 ? number : 0;
+  m_followUpMusic = playing != 0 && followUp != number ? followUp : 0;
   m_music = playing;
   m_hasOverrideMusic = false;
 }
@@ -111,6 +112,7 @@ void LevelSounds::SwitchAmbientMusic(int number, float fade) {
     return;
   if (m_music != 0)
     m_player.Stop(m_music, fade);
+  m_followUpMusic = 0;
   SoundPlayer::Options options;
   options.fadeIn = fade;
   m_music = m_player.Play(number, options);
@@ -130,8 +132,8 @@ void LevelSounds::Handle(std::size_t object, const LinkEvent& event) {
   const bool isMusic = number != 0 && m_player.CategoryOf(number) == SoundInfo::Category::Music;
   if (!m_playsMusic && isMusic)
     return; // FindLevelMusic already chose the music of the level
-  if (isMusic && (does & kPlay) != 0 && number == m_musicNumber && m_player.IsPlaying(m_music))
-    return; // already playing this track (avoid double-starting initial level music)
+  if (isMusic && (does & kPlay) != 0 && (number == m_musicNumber || number == m_followUpMusic) && m_player.IsPlaying(m_music))
+    return; // already playing this track or its introduction (avoid double-starting or cutting off the intro)
   const int slot = values.Integer("sc");
   const int whose = values.Integer("lg");
   const Owner owner = whose == 1 ? Owner::Level : whose == 2 ? Owner::Game : Owner::Object;
@@ -153,6 +155,7 @@ void LevelSounds::Handle(std::size_t object, const LinkEvent& event) {
       m_player.Stop(m_music, 0.5f);
       m_music = 0;
       m_musicNumber = 0;
+      m_followUpMusic = 0;
     }
     if (heard && heard->number != number) { // LoadSound: another sound in the same place ends the old one at once
       Stop(*heard, 0.0f);
@@ -217,6 +220,17 @@ void LevelSounds::Handle(std::size_t object, const LinkEvent& event) {
 }
 
 void LevelSounds::Update(const Listener& listener, const PlaceOf& placeOf) {
+  if (m_music != 0 && !m_player.IsPlaying(m_music)) {
+    m_music = 0;
+    m_musicNumber = 0;
+    if (!m_hasOverrideMusic && m_followUpMusic != 0) {
+      const int next = std::exchange(m_followUpMusic, 0);
+      m_music = m_player.Play(next);
+      m_musicNumber = m_music != 0 ? next : 0;
+    } else {
+      m_hasOverrideMusic = false;
+    }
+  }
   for (Heard& heard : m_sounds) {
     if (heard.playing != 0 && !m_player.IsPlaying(heard.playing)) {
       if (heard.isMusic && heard.playing == m_music) {
@@ -269,6 +283,7 @@ void LevelSounds::EndLevel() {
     m_player.Stop(m_music, kFade);
     m_music = 0;
     m_musicNumber = 0;
+    m_followUpMusic = 0;
     m_hasOverrideMusic = false;
   }
   for (std::size_t i = 0; i < Mixer::kCategories; ++i)

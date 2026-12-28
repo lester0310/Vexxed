@@ -9,6 +9,8 @@ namespace vexxed {
 void DrawRate(const FrameTimes& times);
 // What each part of a frame costs, on top of the picture.
 void DrawTimes(const FrameTimes& times);
+// Warns when the active controller disconnects, until it reconnects or the player presses another input.
+void DrawControllerUnplugged(bool& visible, bool unplugged, bool hasController, bool anyInput);
 
 // The benchmark: Vexx always runs the same way, so that two measurements can be compared.
 constexpr long kBenchmarkStart = 120; // the first frames load textures and are not measured

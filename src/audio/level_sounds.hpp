@@ -29,8 +29,9 @@ public:
   // `playsMusic`: events also start music. Otherwise FindLevelMusic does that.
   explicit LevelSounds(SoundPlayer& player, bool playsMusic = false) : m_player(player), m_playsMusic(playsMusic) {}
   void PlayMusic() { m_playsMusic = true; }
-  void SetInitialMusic(int number, SoundPlayer::Playing playing);
+  void SetInitialMusic(int number, SoundPlayer::Playing playing, int followUp = 0);
   void SwitchAmbientMusic(int number, float fade = 0.5f);
+  int CurrentMusic() const { return m_musicNumber; }
   void SetCategory(std::size_t category, float volume) { m_player.SetLevelVolume(category, volume); }
   void SetLanguage(int language) { m_player.SetLanguage(language); }
 
@@ -98,6 +99,7 @@ private:
   SoundPlayer& m_player;
   bool m_playsMusic;
   int m_musicNumber = 0;
+  int m_followUpMusic = 0;
   SoundPlayer::Playing m_music = 0;
   bool m_hasOverrideMusic = false;
   GroundOf m_groundOf;

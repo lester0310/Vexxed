@@ -6,6 +6,8 @@
 #include <map>
 
 using vexxed::FindLevelMusic;
+using vexxed::FindLevelMusicTrack;
+using vexxed::LevelMusic;
 using vexxed::SoundInfo;
 using Bytes = std::vector<std::uint8_t>;
 
@@ -46,8 +48,8 @@ static Bytes Sound(int action, const std::string& sound) {
 
 static std::map<std::string, Bytes> files;
 
-static std::optional<int> Find(bool isNight = false) {
-  return FindLevelMusic(
+static LevelMusic FindTrack(bool isNight = false) {
+  return FindLevelMusicTrack(
       "level.atr",
       [](const std::string& name, std::string& error) {
         const auto found = files.find(name);
@@ -66,6 +68,11 @@ static std::optional<int> Find(bool isNight = false) {
       isNight);
 }
 
+static std::optional<int> Find(bool isNight = false) {
+  const LevelMusic track = FindTrack(isNight);
+  return track.loop != 0 ? std::optional(track.loop) : track.intro != 0 ? std::optional(track.intro) : std::nullopt;
+}
+
 static void SetLevel(const Bytes& links) { files["data\\level.ati"] = File({Object(links)}); }
 
 static void TestInside() {
@@ -78,6 +85,11 @@ static void TestInside() {
   CHECK(!Find()); // stopped, not music, unknown, damaged
   SetLevel(Link("Level.", enter, Join({Sound(1, "S=7,V=2,0"), Sound(1, "S=8"), Sound(1, "S=10")})));
   CHECK(Find() == 8); // 7 is an introduction
+  const LevelMusic introAndLoop = FindTrack();
+  CHECK(introAndLoop.intro == 7 && introAndLoop.loop == 8);
+  SetLevel(Join({Link("Level.", enter, Sound(1, "S=7")), Link("Setup", {}, Sound(1, "S=8"))}));
+  const LevelMusic splitTrack = FindTrack();
+  CHECK(splitTrack.intro == 7 && splitTrack.loop == 8);
   SetLevel(Join({Link("Setup", {}, Sound(1, "S=12")), Link("Entered", {}, Sound(1, "S=14"))}));
   CHECK(Find() == 12);
 }

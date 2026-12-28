@@ -233,13 +233,16 @@ CameraControls CameraInput::Read() {
     }
   }
   const bool hasPad = activeChannel >= 0;
+  m_hasPad = hasPad;
   bool usesPad = false;
   if (hasPad) {
     const PADStatus& p = pads[activeChannel];
     usesPad = p.button != 0 || p.stickX != 0 || p.stickY != 0 || p.substickX != 0 || p.substickY != 0;
   }
-  if (m_controller.Update(hasPad, hasPad && usesPad, m_held.any()))
+  if (m_controller.Update(hasPad, hasPad && usesPad, m_held.any())) {
     controls.menu |= MenuButton::kPause;
+    controls.controllerUnplugged = true;
+  }
   unsigned buttons = 0;
   bool lrNow = false;
   if (activeChannel >= 0) {

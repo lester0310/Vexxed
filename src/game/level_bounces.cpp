@@ -127,13 +127,26 @@ void LevelLinks::UpdateBounces(float seconds) {
     m_order.lockTime = std::max(m_order.lockTime, settings.lockTime);
   }
   // Bounce creatures and loose physics objects when `bouncees` targets non-Vexx kinds.
+  if (!m_bounceableReady) {
+    m_bounceableReady = true;
+    m_bounceable.clear();
+    std::uint32_t allTargets = 0;
+    for (const Bounce& bounce : m_bounces)
+      allTargets |= bounce.settings->targets & ~8u;
+    if (allTargets != 0)
+      for (std::size_t i = 1; i < m_objects.size(); ++i)
+        if ((m_level.objects[i].kinds.value_or(m_level.objects[i].type->kinds) & allTargets) != 0)
+          m_bounceable.push_back(i);
+  }
+  if (m_bounceable.empty())
+    return;
   for (Bounce& bounce : m_bounces) {
     const BounceSettings& settings = *bounce.settings;
     const State& state = m_objects[bounce.object].state;
     if (bounce.untilNext > 0 || !state.IsActive() || !state.isOn || (settings.targets & ~8u) == 0)
       continue;
     const float reach = std::max(Length(m_level.objects[bounce.object].type->size) * 0.5f, 1.0f);
-    for (std::size_t i = 1; i < m_objects.size(); ++i) {
+    for (const std::size_t i : m_bounceable) {
       if (i == bounce.object || i == m_vexx.object || !m_objects[i].state.IsActive())
         continue;
       const auto& def = m_level.objects[i];

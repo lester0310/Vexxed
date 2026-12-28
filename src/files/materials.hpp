@@ -13,11 +13,14 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <string>
 #include <vector>
 
 namespace vexxed {
+
+struct MaterialPlanCache; // see video/material.cpp
 
 struct MaterialSet {
   // One use of a texture. Most materials have several: a picture, baked light, a reflection and so on.
@@ -51,6 +54,7 @@ struct MaterialSet {
     bool blendedFilm = false; // flag 128: blend adjacent frames of an animated texture
     bool ownTimer = false;    // flag 256: uses its own animation timer
     float opacity = 1;        // MTRL offset 4: material alpha (CBaseMaterial::Load / CPS2Material::Activate)
+    mutable std::shared_ptr<MaterialPlanCache> planCache{};
 
     // The layers that a program such as Blender can show too: the picture itself, and what glows. The number of the layer, or nothing.
     // Both are the same layer if the material only glows.

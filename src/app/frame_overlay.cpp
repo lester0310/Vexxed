@@ -30,6 +30,23 @@ void DrawTimes(const FrameTimes& times) {
   ImGui::End();
 }
 
+void DrawControllerUnplugged(bool& visible, bool unplugged, bool hasController, bool anyInput) {
+  if (unplugged)
+    visible = true;
+  else if (visible && (hasController || anyInput))
+    visible = false;
+  if (!visible)
+    return;
+  const ImVec2 size = ImGui::GetIO().DisplaySize;
+  ImGui::SetNextWindowPos({size.x * 0.5f, 24.0f}, ImGuiCond_Always, {0.5f, 0.0f});
+  ImGui::SetNextWindowBgAlpha(0.85f);
+  if (ImGui::Begin("Controller disconnected", nullptr,
+                   ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_AlwaysAutoResize |
+                       ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing))
+    ImGui::TextUnformatted("Controller disconnected - reconnect controller or press any key to continue");
+  ImGui::End();
+}
+
 CameraControls BenchmarkControls(long frame) {
   CameraControls controls;
   controls.forward = 1;

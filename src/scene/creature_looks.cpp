@@ -88,6 +88,30 @@ vexxed::Vector ScaleAs(const vexxed::LinkedLevel::Object& object, const vexxed::
   return scale;
 }
 
+// Loads the facial expression clips of a creature whose model has morph targets.
+void LoadCreatureFaces(vexxed::GameFiles& files, const vexxed::CreatureSettings& settings, vexxed::Face& face,
+                       std::map<std::string, vexxed::FaceClip>& clips) {
+  LoadBlink(files, face, settings.blink);
+  for (const auto& modeClips : settings.clips)
+    for (const auto& clip : modeClips)
+      if (!clip.expressions.IsEmpty() && !clips.contains(clip.file))
+        clips.emplace(clip.file, LoadFaceClip(files, face, clip.expressions));
+}
+
+void ResetCreatureShow(Scene::Creatures::Show& show, const vexxed::Vector& position, int returned) {
+  show.clip = nullptr;
+  show.transition = {};
+  show.before = 0;
+  show.pose.clear();
+  show.old.clear();
+  show.blended = 0;
+  show.position = position;
+  show.deadFor.reset();
+  show.returned = returned;
+  show.neck = 0;
+  show.headAside = 0;
+}
+
 // Reads the creatures that move. `characters`: the objects of each one in `levelCharacters`
 void LoadCreatures(vexxed::GameFiles& files, TextureCache& cache, const std::vector<std::vector<std::size_t>>& characters, Scene& scene) {
   if (!scene.links || !scene.reactions || !scene.vexxEffects)
@@ -102,11 +126,16 @@ void LoadCreatures(vexxed::GameFiles& files, TextureCache& cache, const std::vec
     if (!settings)
       continue;
     constexpr float kRadians = 3.14159265f / 180;
-    out.all.Add(std::move(*settings), object.position, object.degrees[1] * kRadians);
     Scene::Creatures::Show show;
     show.object = characters[i][0];
     show.character = i;
     show.position = object.position;
+    if (auto& expr = scene.movements[i].expressions) {
+      show.face = std::move(expr->face);
+      expr.reset();
+      LoadCreatureFaces(files, *settings, *show.face, show.faceClips);
+    }
+    out.all.Add(std::move(*settings), object.position, object.degrees[1] * kRadians);
     out.shows.push_back(std::move(show));
   }
   std::printf("Creatures: %zu that move\n", out.shows.size());
@@ -120,12 +149,34 @@ void LoadCreatures(vexxed::GameFiles& files, TextureCache& cache, const std::vec
       std::fprintf(stderr, "WARNING: %s is missing: %s\n", type->model.c_str(), error.c_str());
       continue;
     }
-    ReadCreature(&files, scene.links->objects[0], *type, {1, 1, 1}, loaded->character.bones.size(), scene); // only its animations
-    out.later.emplace(type.get(), Scene::Creatures::Later{std::move(loaded->character), std::move(loaded->textures)});
+    auto laterSettings = ReadCreature(&files, scene.links->objects[0], *type, {1, 1, 1}, loaded->character.bones.size(), scene); // only its animations
+    std::map<std::string, vexxed::FaceClip> laterClips;
+    std::optional<std::pair<vexxed::FaceClip::Cue, vexxed::BlinkNames>> laterBlink;
+    if (loaded->targets && laterSettings) {
+      vexxed::Face temp(*loaded->targets);
+      LoadCreatureFaces(files, *laterSettings, temp, laterClips);
+      if (laterSettings->blink) {
+        const auto blinkClip = LoadFaceClip(files, temp, {{}, {laterSettings->blink->cue}});
+        if (!blinkClip.cues.empty())
+          laterBlink.emplace(blinkClip.cues[0], *laterSettings->blink);
+      }
+    }
+    out.later.emplace(type.get(), Scene::Creatures::Later{std::move(loaded->character), std::move(loaded->textures),
+                                                          std::move(loaded->targets), std::move(laterBlink), std::move(laterClips)});
   }
   for (std::size_t i = 0; i < characters.size(); ++i)
-    if (const auto& type = scene.links->objects[characters[i][0]].type; scene.links->laterTypes.contains(type->file))
-      out.later.try_emplace(type.get(), Scene::Creatures::Later{scene.levelCharacters[i].character, scene.levelCharacters[i].textures});
+    if (const auto& type = scene.links->objects[characters[i][0]].type; scene.links->laterTypes.contains(type->file)) {
+      std::optional<vexxed::ExpressionTargets> targets;
+      std::map<std::string, vexxed::FaceClip> clips;
+      for (const auto& show : out.shows)
+        if (show.character == i && show.face) {
+          targets = show.face->Targets();
+          clips = show.faceClips;
+          break;
+        }
+      out.later.try_emplace(type.get(), Scene::Creatures::Later{scene.levelCharacters[i].character, scene.levelCharacters[i].textures,
+                                                                std::move(targets), std::nullopt, std::move(clips)});
+    }
   out.things = std::make_unique<vexxed::CreatureThings>(*scene.links, scene.level, *scene.effects);
   std::vector<std::size_t> objects;
   for (const auto& show : out.shows)
@@ -142,7 +193,7 @@ bool TurnInto(Scene& scene, std::size_t number, const std::shared_ptr<const vexx
   const auto later = creatures.later.find(type.get());
   if (later == creatures.later.end())
     return false;
-  const auto& [character, textures] = later->second;
+  const auto& [character, textures, targets, blink, faceClips] = later->second;
   const vexxed::Vector scale = ScaleAs(self, *type);
   auto settings = ReadCreature(nullptr, self, *type, scale, character.bones.size(), scene);
   if (!settings)
@@ -156,6 +207,13 @@ bool TurnInto(Scene& scene, std::size_t number, const std::shared_ptr<const vexx
   placed.character = character;
   placed.Rest();
   placed.textures = textures;
+  show.face.reset();
+  show.faceClips = faceClips;
+  if (targets) {
+    show.face.emplace(*targets);
+    if (blink)
+      show.face->SetBlink(blink->first, blink->second);
+  }
   return true;
 }
 
@@ -180,7 +238,7 @@ void ChangeCreatures(Scene& scene) {
       creatures.all.LetDieForever(number);
     creatures.things->Drop(object);
     scene.movements[show->character].bones.clear();
-    *show = {object, show->character, nullptr, {}, 0, {}, {}, 0, self.position, std::nullopt, show->returned};
+    ResetCreatureShow(*show, self.position, show->returned);
     scene.reactions->Renew(object);
   }
 }
@@ -214,7 +272,7 @@ void BringBackCreatures(Scene& scene, float passed) {
     creatures.all.Replace(i, vexxed::CreatureSettings(settings), self.position, self.degrees[1] * kRadians);
     creatures.things->Drop(show.object);
     scene.movements[show.character].bones.clear();
-    show = {show.object, show.character, nullptr, {}, 0, {}, {}, 0, self.position, std::nullopt, show.returned + 1};
+    ResetCreatureShow(show, self.position, show.returned + 1);
     scene.reactions->Renew(show.object);
   }
 }
@@ -257,6 +315,9 @@ void TurnHead(const vexxed::Character& character, const vexxed::Creature::HeadTu
 void PoseCreatures(Scene& scene, float passed) {
   const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Animation);
   auto& [all, shows, things, later, becoming] = *scene.creatures;
+  const vexxed::Matrix view = scene.vexx->play.View();
+  const int fov = scene.Graphics().fieldOfView;
+  const bool checkView = !scene.path && !scene.isFlying && !scene.opening && scene.paintings.Empty();
   for (std::size_t i = 0; i < shows.size(); ++i) {
     auto& show = shows[i];
     const vexxed::Creature& creature = all.Get(i);
@@ -276,13 +337,20 @@ void PoseCreatures(Scene& scene, float passed) {
     }
     const vexxed::Animation& animation = scene.otherAnimations.at(clip->file);
     const float time = std::min(creature.ClipTime(), animation.Length() * 0.9999f);
+    show.blended += passed;
+    const float viewRadius = std::max(creature.Settings().radius * 3.0f, 3.0f);
+    const bool offScreen = checkView && !show.pose.empty() && !IsInView(view, creature.position, viewRadius, fov);
+    if (offScreen && creature.Settings().parts.empty()) {
+      scene.reactions->Animate(show.character, clip->file, isNew ? 0 : show.before, std::max(time, 0.0001f));
+      show.before = time;
+      continue;
+    }
     show.pose = vexxed::TakePose(animation, std::clamp(creature.PoseTime(), 0.0f, animation.Length() * 0.9999f));
     // The class Creature moves it already.
     show.pose[0].move[0] = animation.keys[0].move[0];
     show.pose[0].move[2] = animation.keys[0].move[2];
     if (creature.Settings().flies)
       show.pose[0].move[1] = animation.keys[0].move[1];
-    show.blended += passed;
     if (!show.transition.IsOver(show.blended) && !show.old.empty())
       show.pose = vexxed::BlendPoses(show.old, show.pose, show.transition.Amount(show.blended));
     auto& placed = scene.levelCharacters[show.character];
@@ -305,7 +373,16 @@ void PoseCreatures(Scene& scene, float passed) {
         TurnHead(placed.character, *head, placeOf({parent[0][3], parent[1][3], parent[2][3]}), parent, [&](const auto& way) { return creature.Turned(way); }, passed,
                  show.neck, show.headAside, own);
     });
-    placed.Move(movement.bones); // TODO: its face
+    if (!offScreen) {
+      const vexxed::Face* face = nullptr;
+      if (show.face) {
+        static const vexxed::FaceClip kEmptyFace{};
+        const auto found = show.faceClips.find(clip->file);
+        show.face->Update(found != show.faceClips.end() ? found->second : kEmptyFace, isNew ? 0 : show.before, time, animation.Length(), passed);
+        face = &*show.face;
+      }
+      placed.Move(movement.bones, face);
+    }
     if (const auto& parts = creature.Settings().parts; !parts.empty()) {
       std::vector<vexxed::Vector> places;
       for (const auto& part : parts) {

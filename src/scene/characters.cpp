@@ -26,10 +26,10 @@ void AddCharacter(GameFiles& files, const Level::Object& object, LoadedCharacter
     else
       std::fprintf(stderr, "WARNING: %s does not move, %s: %s\n", object.model.c_str(), object.animation.c_str(), error.c_str());
   }
-  if (movement.animation && (!object.expressions.IsEmpty() || object.blink) && targets) {
+  if (targets) {
     Face face(std::move(*targets));
     LoadBlink(files, face, object.blink);
-    auto clip = LoadFaceClip(files, face, object.expressions);
+    auto clip = movement.animation && !object.expressions.IsEmpty() ? LoadFaceClip(files, face, object.expressions) : FaceClip{};
     movement.expressions = Scene::Expressions{std::move(face), std::move(clip)};
   }
   auto vertices = character.vertices;

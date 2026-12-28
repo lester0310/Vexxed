@@ -50,10 +50,10 @@ bool IsMusicItem(const TextPart& event, const char* file, const char* item) {
   return Integer(event, item) == kMusicItem && CleanFileName(Text(event, file)).ends_with("\\game.hst");
 }
 
-// Of the sounds that these events start, the best one for music
+// Of the sounds that these events start, the best introduction and looping track for music
 struct Best {
-  int number = 0;
-  int rank = 0;
+  int loop = 0, loopRank = 0;
+  int intro = 0, introRank = 0;
 
   void Look(const Parts& events, const ReadSoundInfo& readInfo, bool onlyMusic) {
     constexpr int kPlay = 1; // CSoundLinkEvent: 1 plays, 2 stops, 16 removes
@@ -69,16 +69,24 @@ struct Best {
       if (!info || (onlyMusic && !isMusic))
         continue;
       // Some levels start a short introduction first, and the music that repeats some seconds later.
-      const int its = 1 + (isMusic ? 1 : 0) + (info->plays == 0 ? 2 : 0);
-      if (its > rank)
-        *this = {found, its};
+      const int its = 1 + (isMusic ? 1 : 0);
+      if (info->plays == 0) {
+        if (its > loopRank)
+          loop = found, loopRank = its;
+      } else {
+        if (its > introRank)
+          intro = found, introRank = its;
+      }
     }
   }
+
+  bool HasAny() const { return loop != 0 || intro != 0; }
+  LevelMusic Track() const { return {intro, loop}; }
 };
 
 } // namespace
 
-std::optional<int> FindLevelMusic(const std::string& name, const Level::ReadFile& read, const ReadSoundInfo& readInfo, bool isNight) {
+LevelMusic FindLevelMusicTrack(const std::string& name, const Level::ReadFile& read, const ReadSoundInfo& readInfo, bool isNight) {
   Parts links;
   for (const TextPart& actor : Read(name, read)) {
     for (const TextPart& property : actor.parts) {
@@ -108,8 +116,12 @@ std::optional<int> FindLevelMusic(const std::string& name, const Level::ReadFile
         place = Integer(event, "val");
     }
   });
-  if (entered.number != 0)
-    return entered.number;
+  if (entered.HasAny()) {
+    LevelMusic track = entered.Track();
+    if (track.loop == 0 && setUp.loop != 0)
+      track.loop = setUp.loop;
+    return track;
+  }
 
   if (place != 0) {
     Best outside;
@@ -125,10 +137,19 @@ std::optional<int> FindLevelMusic(const std::string& name, const Level::ReadFile
       if (isPlace && isTime)
         outside.Look(events, readInfo, false);
     });
-    if (outside.number != 0)
-      return outside.number;
+    if (outside.HasAny())
+      return outside.Track();
   }
-  return setUp.number != 0 ? std::optional(setUp.number) : std::nullopt;
+  return setUp.Track();
+}
+
+std::optional<int> FindLevelMusic(const std::string& name, const Level::ReadFile& read, const ReadSoundInfo& readInfo, bool isNight) {
+  const LevelMusic track = FindLevelMusicTrack(name, read, readInfo, isNight);
+  if (track.loop != 0)
+    return track.loop;
+  if (track.intro != 0)
+    return track.intro;
+  return std::nullopt;
 }
 
 } // namespace vexxed

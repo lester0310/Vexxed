@@ -143,6 +143,49 @@ void AddShadow(int& steps, int& places) {
 
 } // namespace
 
+struct MaterialPlanCache {
+  MaterialSet::Blending blending = MaterialSet::Blending::Solid;
+  std::vector<float> layerOpacities;
+  bool hasOpaque = false, hasFaded = false;
+  MaterialSteps opaque, faded;
+
+  bool Matches(const MaterialSet::Material& material) const {
+    if (blending != material.blending || layerOpacities.size() != material.layers.size())
+      return false;
+    for (std::size_t i = 0; i < layerOpacities.size(); ++i)
+      if (layerOpacities[i] != material.layers[i].opacity)
+        return false;
+    return true;
+  }
+  void Reset(const MaterialSet::Material& material) {
+    blending = material.blending;
+    layerOpacities.resize(material.layers.size());
+    for (std::size_t i = 0; i < layerOpacities.size(); ++i)
+      layerOpacities[i] = material.layers[i].opacity;
+    hasOpaque = hasFaded = false;
+  }
+};
+
+static const MaterialSteps& CachedPlan(const MaterialSet::Material& material, float opacity) {
+  if (!material.planCache)
+    material.planCache = std::make_shared<MaterialPlanCache>();
+  auto& cache = *material.planCache;
+  if (!cache.Matches(material))
+    cache.Reset(material);
+  if (opacity < 1) {
+    if (!cache.hasFaded) {
+      cache.faded = PlanMaterial(material, opacity);
+      cache.hasFaded = true;
+    }
+    return cache.faded;
+  }
+  if (!cache.hasOpaque) {
+    cache.opaque = PlanMaterial(material, 1.0f);
+    cache.hasOpaque = true;
+  }
+  return cache.opaque;
+}
+
 Texture WhiteTexture() {
   Texture texture;
   texture.width = texture.height = 4;
@@ -166,7 +209,7 @@ void SetUpMaterial(const MaterialSet::Material& material, const std::vector<Film
   }
 
   const float sharper = material.blending == MaterialSet::Blending::Holes ? 2.5f : 0; // else, leaves far away would become thin
-  const MaterialSteps plan = PlanMaterial(material, opacity);
+  const MaterialSteps& plan = CachedPlan(material, opacity);
   const GXTevColorArg light = plan.hasBakedLight ? GX_CC_C1 : GX_CC_RASC;
   Constants constants;
   int number = 0, places = 0;

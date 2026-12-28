@@ -15,14 +15,14 @@ static int failures = 0;
 
 static bool Near(float a, float b) { return std::fabs(a - b) < 0.001f; }
 
-// All sounds are one second long. 5 is music, and 2 repeats.
+// All sounds are one second long. 5 (intro) and 6 (loop) are music, and 2 and 6 repeat.
 static SoundPlayer::Source Sounds() {
   const auto readInfo = [](int number) {
     SoundInfo info;
     info.type = SoundInfo::Type::Sample;
     info.dataNumber = number;
-    info.category = number == 5 ? SoundInfo::Category::Music : SoundInfo::Category::Effects;
-    info.plays = number == 2 ? 0 : 1;
+    info.category = (number == 5 || number == 6) ? SoundInfo::Category::Music : SoundInfo::Category::Effects;
+    info.plays = (number == 2 || number == 6) ? 0 : 1;
     info.isPlaced = true;
     info.nearest = 2;
     info.farthest = 10;
@@ -248,6 +248,18 @@ static void TestPanAndDynamicMusic() {
   CHECK(music.Playing() == 1);
   music.sounds.SwitchAmbientMusic(5);
   CHECK(music.Playing() == 1);
+
+  // Intro music plays first, ignores premature loop starts, and seamlessly transitions to the looping track when done.
+  Level intro;
+  intro.sounds.PlayMusic();
+  const auto introHandle = intro.player.Play(5);
+  intro.sounds.SetInitialMusic(5, introHandle, 6);
+  intro.Play({Words("soundfile", "S=6"), Value("a", 1), Value("dv", -1)});
+  intro.Step(0.5f);
+  CHECK(intro.Playing() == 1 && intro.sounds.CurrentMusic() == 5);
+  intro.Step(0.6f);
+  intro.Step(0.1f);
+  CHECK(intro.Playing() == 1 && intro.sounds.CurrentMusic() == 6);
 }
 
 int main() {

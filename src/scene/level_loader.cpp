@@ -116,11 +116,16 @@ bool LoadLevel(vexxed::GameFiles& files, const LevelRequest& request, const vexx
     if (!isAlone || isCreature)
       return;
     for (const auto& mode : scene.links->objects[object.number].type->modes) {
-      if (mode.animation.empty() || scene.otherAnimations.contains(mode.animation))
-        continue;
-      const auto file = files.Read(mode.animation, error);
-      if (auto animation = file ? vexxed::Animation::Parse(*file, error) : std::nullopt)
-        scene.otherAnimations.emplace(mode.animation, std::move(*animation));
+      if (!mode.animation.empty() && !scene.otherAnimations.contains(mode.animation)) {
+        const auto file = files.Read(mode.animation, error);
+        if (auto animation = file ? vexxed::Animation::Parse(*file, error) : std::nullopt)
+          scene.otherAnimations.emplace(mode.animation, std::move(*animation));
+      }
+      if (!mode.expressions.empty() && !scene.otherExpressions.contains(mode.expressions)) {
+        const auto file = files.Read(mode.expressions, error);
+        if (auto expr = file ? vexxed::Expression::Parse(*file, error) : std::nullopt)
+          scene.otherExpressions.emplace(mode.expressions, std::move(*expr));
+      }
     }
   };
   for (const auto& object : level->objects)
@@ -290,11 +295,23 @@ bool LoadSounds(vexxed::GameFiles& files, std::shared_ptr<vexxed::GameDisc> disc
     sounds->player.Load(kTick);
     const auto read = [&](const std::string& name, std::string& message) { return files.Read(name, message); };
     const auto info = [&](int number) { return sounds->files.ReadInfo(number, error); };
-    sounds->dayMusic = vexxed::FindLevelMusic(level, read, info, false);
-    sounds->nightMusic = vexxed::FindLevelMusic(level, read, info, true);
+    const auto dayTrack = vexxed::FindLevelMusicTrack(level, read, info, false);
+    const auto nightTrack = vexxed::FindLevelMusicTrack(level, read, info, true);
+    const auto loopOf = [](const vexxed::LevelMusic& track) -> std::optional<int> {
+      return track.loop != 0 ? std::optional(track.loop) : track.intro != 0 ? std::optional(track.intro) : std::nullopt;
+    };
+    sounds->dayMusic = loopOf(dayTrack);
+    sounds->nightMusic = loopOf(nightTrack);
     const float hour = scene.sky.DayFraction() * 24.0f;
     sounds->isNightMusic = hour >= 21.5f || hour < 3.5f;
-    sounds->first = sounds->isNightMusic && sounds->nightMusic ? sounds->nightMusic : sounds->dayMusic;
+    const auto& startTrack = sounds->isNightMusic && !nightTrack.IsEmpty() ? nightTrack : dayTrack;
+    if (startTrack.intro != 0) {
+      sounds->first = startTrack.intro;
+      if (startTrack.loop != 0)
+        sounds->firstFollowUp = startTrack.loop;
+    } else if (startTrack.loop != 0) {
+      sounds->first = startTrack.loop;
+    }
     if (!sounds->first)
       std::printf("Music: this level does not start any by itself\n");
   }

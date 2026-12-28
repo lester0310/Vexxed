@@ -7,6 +7,7 @@
 
 #include "animation/transitions.hpp"
 #include "files/compiled_text.hpp"
+#include "files/expression_names.hpp"
 #include "files/vector.hpp"
 
 #include <array>
@@ -76,10 +77,12 @@ struct CreatureSettings {
     bool isBackwards = false;
     float chance = 100;
     std::string mode; // the name in the file
+    ExpressionNames expressions;
     // Whoever loads the file sets the rest.
     float length = 1;         // seconds
     std::vector<Vector> way;  // where the animation carries it, at equal times; in the space of the creature
   };
+  std::optional<BlinkNames> blink;
   Transitions transitions; // from one animation to the next
   // Animations of nothing, which only move the creature while it does something else: CCreatureAnimationOverlays. Most only turn, and the original
   // does not use that; but it stops going around Vexx when they end.

@@ -687,6 +687,8 @@ private:
   std::vector<Rope> m_ropes;
   std::vector<Harm> m_harms;
   std::vector<Bounce> m_bounces;
+  std::vector<std::size_t> m_damageable, m_bounceable;
+  bool m_damageableReady = false, m_bounceableReady = false;
   std::vector<Sensor> m_sensors;
   float m_fallSpeed = 0; // Vexx's speed upwards in the frame before
   std::size_t m_focus = kNone, m_previousFocus = kNone;

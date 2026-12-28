@@ -174,8 +174,8 @@ bool PaintingsPart::Draw(const LevelLinks& links, const std::vector<PlacedModel>
       continue;
     Mtx view;
     BeginLivePicture(*eye, wide, high, view);
-    SetFog(LevelFog());
-    UseFog(FogUse::None);
+    SetFog(links.Fog());
+    UseFog(FogUse::Usual);
     HideShadow();
     SetLights(links.Lights(), view);
     auto& painting = levelCharacters[character];
@@ -184,6 +184,7 @@ bool PaintingsPart::Draw(const LevelLinks& links, const std::vector<PlacedModel>
     painting.places = std::move(places);
     if (effects)
       effects->Draw(view, seconds, false);
+    UseFog(FogUse::None);
     EndLivePicture(painting.textures);
     any = true;
   }
@@ -220,7 +221,7 @@ void DrawBehind(Scene& scene, Mtx view, float seconds) {
     return;
   if (!sameLevel)
     MoveCharacters(other, seconds);
-  SetFog(other.reactions ? other.reactions->Links().Fog() : LevelFog());
+  SetFog(other.reactions ? other.reactions->Links().Fog() : other.links ? other.links->fog : LevelFog());
   if (other.reactions) {
     SetLights(other.reactions->Links().Lights(), there);
     other.spots.Update(other.reactions->Links(), other.solids, other.level, CameraPosition(there), std::nullopt);
@@ -277,10 +278,9 @@ void DrawLeft(Scene& scene, Mtx view, float seconds) {
   Mtx there;
   SetUpInnerCamera(camera, FarthestView(*other), there, fieldOfView);
   HideShadow();
-  if (other->reactions) {
-    SetFog(other->reactions->Links().Fog());
+  SetFog(other->reactions ? other->reactions->Links().Fog() : other->links ? other->links->fog : LevelFog());
+  if (other->reactions)
     SetLights(other->reactions->Links().Lights(), there);
-  }
   UseFog(FogUse::Usual);
   if (other->vexx)
     other->levelCharacters[other->vexx->number].places.clear(); // he is here

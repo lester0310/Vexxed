@@ -34,10 +34,12 @@ public:
 
   // Switches the motor of the controller. Call it once for each frame.
   void Rumble(bool isOn);
+  bool HasController() const { return m_hasPad; }
 
 private:
   ControlSettings m_settings;
   int m_padChannel = 0;
+  bool m_hasPad = false;
   bool m_rumbles = false;
   ControllerWatch m_controller;
   bool m_catchesMouse, m_hasMouse = false;

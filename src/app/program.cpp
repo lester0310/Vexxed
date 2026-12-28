@@ -133,14 +133,14 @@ void SetUpLevelCamera(const Options& options, Scene& scene, float degrees, const
   }
 }
 
-void DrawScene(const Options& options, Scene& scene, long frame, float seconds, const vexxed::CameraControls& controls,
-               float passed) {
+float DrawScene(const Options& options, Scene& scene, long frame, float seconds, const vexxed::CameraControls& controls,
+                float passed) {
   if (scene.movie) {
     if (controls.confirm)
       scene.movie->player->Skip();
     scene.movie->player->Update(options.screenshot.empty() ? passed : 0);
     vexxed::DrawMovie(*scene.movie->player);
-    return;
+    return 1.0f;
   }
   const float real = passed;
   passed = scene.time.Advance(real);
@@ -148,6 +148,7 @@ void DrawScene(const Options& options, Scene& scene, long frame, float seconds, 
   const float degrees = options.turn + std::fmod(static_cast<float>(frame) / 60 * options.turnSpeed, 360.0f);
   if (scene.model)
     vexxed::DrawModel(*scene.model, scene.modelTextures, degrees, seconds);
+  float tuneBrightness = scene.picture || scene.model || scene.character || scene.effect ? 1.0f : vexxed::LevelTuning{}.Factor();
   if (!scene.level.empty() || !scene.levelCharacters.empty()) {
     if (controls.changeWalls && (!scene.vexx || scene.isFlying)) { // while playing, this button attacks
       scene.wallsStopCamera = !scene.wallsStopCamera;
@@ -268,10 +269,9 @@ void DrawScene(const Options& options, Scene& scene, long frame, float seconds, 
     for (const vexxed::ScreenFlash& flash : scene.flashes.Get())
       vexxed::DrawColor(flash.color, flash.StrengthFrom(CameraPosition(view)));
     scene.flashes.Update(real);
-    if (lights && !scene.showsSolids)
-      vexxed::Brighten(lights->Tuning().Factor());
     if (scene.stage && !scene.isFlying && !scene.path)
       scene.stage->Draw();
+    tuneBrightness = !scene.showsSolids ? (lights ? lights->Tuning().Factor() : vexxed::LevelTuning{}.Factor()) : 1.0f;
   }
   if (scene.character) {
     if (scene.animation)
@@ -301,7 +301,9 @@ void DrawScene(const Options& options, Scene& scene, long frame, float seconds, 
     style.scale = 0.8f;
     const std::string wrapped = scene.font->Wrap(scene.text, (vexxed::kScreenWidth - 2 * kMargin) / style.scale);
     vexxed::PrintText(*scene.font, *scene.fontTexture, wrapped, kMargin, kMargin, style);
+    tuneBrightness = vexxed::LevelTuning{}.Factor();
   }
+  return tuneBrightness;
 }
 
 } // namespace
@@ -461,7 +463,7 @@ int RunProgram(int argc, char* argv[]) {
     } else if (scene.sounds && scene.sounds->first) {
       const auto playing = scene.sounds->player.Play(*scene.sounds->first);
       if (playing != 0 && scene.sounds->player.CategoryOf(*scene.sounds->first) == vexxed::SoundInfo::Category::Music)
-        scene.sounds->level.SetInitialMusic(*scene.sounds->first, playing);
+        scene.sounds->level.SetInitialMusic(*scene.sounds->first, playing, scene.sounds->firstFollowUp.value_or(0));
       std::printf("Sound %d%s\n", *scene.sounds->first, playing != 0 ? "" : " cannot be played");
     }
   };
@@ -477,7 +479,7 @@ int RunProgram(int argc, char* argv[]) {
 
   vexxed::Screenshot screenshot;
   bool screenshotDone = options.screenshot.empty();
-  bool paused = false;
+  bool paused = false, controllerBanner = false;
   long frames = 0;
   std::uint64_t drawingCalls = 0; // of all frames that the benchmark measures
   const auto start = std::chrono::steady_clock::now();
@@ -537,6 +539,7 @@ int RunProgram(int argc, char* argv[]) {
       GXSetCopyClear({0, 0, 0, 255}, GX_MAX_Z24);
       vexxed::DrawColor({0, 0, 0}, 1);
       loadingScreen->Draw(language);
+      vexxed::Brighten(vexxed::LevelTuning{}.Factor());
       vexxed::Brighten(static_cast<float>(settings.graphics.brightness) / 100);
       aurora_end_frame();
     }
@@ -569,13 +572,14 @@ int RunProgram(int argc, char* argv[]) {
     constexpr float kRecordedStep = 1.0f / vexxed::Recorder::kFramesPerSecond;
     const float step = isStill ? (frames == 0 ? options.time : 0) : hasFixedStep ? kRecordedStep : std::min(passed.count() - lastSeconds, 0.1f);
     const float now = hasFixedStep ? static_cast<float>(frames) * kRecordedStep : passed.count();
-    bool isUsed = false; // the player does something
+    bool isUsed = false, unpluggedNow = false; // the player does something
     const auto controls = [&] {
       input.SetSettings(settings.controls);
       const auto read = isStill ? vexxed::CameraControls{} : script ? script->At(frames == 0 ? -1 : now - step, now) : input.Read();
       if (read.toggleFullscreen && !options.benchmark)
         settings.graphics.isFullscreen = !settings.graphics.isFullscreen;
-      isUsed = read.IsActive() || read.menu != 0;
+      unpluggedNow = unpluggedNow || read.controllerUnplugged;
+      isUsed = read.IsActive() || (read.menu & ~vexxed::MenuButton::kPause) != 0 || (!read.controllerUnplugged && read.menu != 0);
       return read;
     };
     lastSeconds = passed.count();
@@ -585,6 +589,7 @@ int RunProgram(int argc, char* argv[]) {
       menuPart->sounds->mixer.SetPaused(false);
       menuPart->sounds->player.Update(step);
     }
+    float tuneBrightness = 1.0f;
     if (menus) {
       vexxed::CameraControls input = controls();
       const bool wasOpen = menus->IsOpen();
@@ -608,20 +613,24 @@ int RunProgram(int argc, char* argv[]) {
         scene.reactions->ShareSaved(menus->saved);
       if (scene.vexx && !scene.menus && !menus->StopsWorld())
         menus->AddPlayedTime(step);
-      DrawScene(options, scene, levelFrames, now - levelStart, input, menus->StopsWorld() ? 0 : step);
+      tuneBrightness = DrawScene(options, scene, levelFrames, now - levelStart, input, menus->StopsWorld() ? 0 : step);
       if (scene.reactions && (!menus->IsOpen() || (scene.vexx && !scene.menus)))
         menus->saved = scene.reactions->Links().Saved();
-      if (menuPart->movie)
+      if (menuPart->movie) {
         vexxed::DrawMovie(*menuPart->movie); // the menus lie over it
+        tuneBrightness = 1.0f;
+      }
       menus->Draw(step, levelFrames == 0);
     } else if (options.benchmark)
-      DrawScene(options, scene, levelFrames, static_cast<float>(frames) * kBenchmarkStep, BenchmarkControls(frames), kBenchmarkStep);
+      tuneBrightness = DrawScene(options, scene, levelFrames, static_cast<float>(frames) * kBenchmarkStep, BenchmarkControls(frames), kBenchmarkStep);
     else
-      DrawScene(options, scene, levelFrames, options.time + (isStill ? 0 : now - levelStart), controls(), step);
+      tuneBrightness = DrawScene(options, scene, levelFrames, options.time + (isStill ? 0 : now - levelStart), controls(), step);
     if (!menus)
       KeepHeart(scene, nullptr);
     scene.rumble.Watch(isUsed, step);
     input.Rumble((!menus || (!menus->IsOpen() && AllowsRumble(menus->saved))) && scene.rumble.Update(step));
+    if (tuneBrightness > 1)
+      vexxed::Brighten(tuneBrightness);
     const float brightness = static_cast<float>(settings.graphics.brightness) / 100;
     vexxed::Brighten(brightness);
     if (brightness < 1)
@@ -630,6 +639,7 @@ int RunProgram(int argc, char* argv[]) {
       DrawTimes(scene.times);
     else if (settings.graphics.shownNumbers != 0)
       DrawRate(scene.times);
+    DrawControllerUnplugged(controllerBanner, unpluggedNow, input.HasController(), isUsed);
     ++frames;
     ++levelFrames;
     if (scene.left)

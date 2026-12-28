@@ -132,7 +132,17 @@ void ShowExpression(Scene& scene, std::size_t object, const vexxed::LinkParamete
   if (!scene.reactions)
     return;
   const auto character = scene.reactions->CharacterOf(object);
-  if (!character || *character >= scene.movements.size() || !scene.movements[*character].expressions)
+  if (!character)
+    return;
+  if (scene.creatures) {
+    for (auto& show : scene.creatures->shows)
+      if (show.object == object && show.face) {
+        if (std::all_of(cue.targets.begin(), cue.targets.end(), [&](std::size_t t) { return t < show.face->Targets().targets.size(); }))
+          show.face->Start(cue, 0);
+        return;
+      }
+  }
+  if (*character >= scene.movements.size() || !scene.movements[*character].expressions)
     return;
   auto& face = scene.movements[*character].expressions->face;
   if (std::all_of(cue.targets.begin(), cue.targets.end(), [&](std::size_t t) { return t < face.Targets().targets.size(); }))
@@ -224,7 +234,16 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
     movement.repeats = mode.repeats;
     movement.backwards = mode.backwards;
     movement.carried = mode.carried;
-    movement.expressions.reset(); // TODO: those of the new animation
+    if (movement.expressions) {
+      movement.expressions->clip = {};
+      movement.expressions->before = 0;
+      movement.expressions->seconds = scene.seconds;
+      if (!mode.expressions.empty()) {
+        if (const auto expr = scene.otherExpressions.find(mode.expressions);
+            expr != scene.otherExpressions.end() && expr->second.modelTargets == movement.expressions->face.Targets().targets.size())
+          movement.expressions->clip.expression = expr->second;
+      }
+    }
     movement.file = mode.animation;
     movement.started = scene.seconds;
     movement.before = 0;

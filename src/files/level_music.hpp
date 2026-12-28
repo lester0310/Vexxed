@@ -19,6 +19,17 @@ namespace vexxed {
 
 using ReadSoundInfo = std::function<std::optional<SoundInfo>(int number)>;
 
+// The music that a level starts: an optional non-looping introduction followed by its looping track.
+struct LevelMusic {
+  int intro = 0; // non-looping introduction (plays > 0), or 0 if none
+  int loop = 0;  // repeating track (plays == 0), or 0 if none
+
+  bool IsEmpty() const { return intro == 0 && loop == 0; }
+};
+
+// Returns both the optional introduction and the repeating music track of the level.
+LevelMusic FindLevelMusicTrack(const std::string& name, const Level::ReadFile& read, const ReadSoundInfo& readInfo, bool isNight);
+
 // Returns the number of the sound, or nothing if the level does not start music by itself, or it cannot be read.
 // `name`: the level's .atr file
 std::optional<int> FindLevelMusic(const std::string& name, const Level::ReadFile& read, const ReadSoundInfo& readInfo, bool isNight);

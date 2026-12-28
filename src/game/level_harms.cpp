@@ -35,11 +35,21 @@ void LevelLinks::HurtVexx(Harm& harm, float amount) {
 void LevelLinks::HurtObjects(Harm& harm, float amount) {
   if (amount <= 0 || harm.untilNext > 0)
     return;
+  if (!m_damageableReady) {
+    m_damageableReady = true;
+    m_damageable.clear();
+    for (std::size_t i = 1; i < m_objects.size(); ++i) {
+      const auto& def = m_level.objects[i];
+      if (def.type->creature || m_objects[i].state.health > 0 || def.health.value_or(def.type->health) > 0)
+        m_damageable.push_back(i);
+    }
+  }
   const bool isRegion = harm.region != kNone;
   const State& sourceState = m_objects[harm.object].state;
   const float sourceRadius = std::max({m_level.objects[harm.object].type->hitRadius, m_level.objects[harm.object].type->fallRadius,
                                        vector_math::Length(m_level.objects[harm.object].type->size) * 0.5f, 0.5f});
-  for (std::size_t i = 1; i < m_objects.size() && harm.untilNext <= 0; ++i) {
+  for (std::size_t idx = 0; idx < m_damageable.size() && harm.untilNext <= 0; ++idx) {
+    const std::size_t i = m_damageable[idx];
     if (i == harm.object || i == m_vexx.object)
       continue;
     const auto& def = m_level.objects[i];

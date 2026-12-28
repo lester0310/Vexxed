@@ -171,6 +171,7 @@ struct Scene {
   std::vector<Movement> movements; // one for each of them
   float seconds = 0;               // since the start of the level, for them
   std::map<std::string, Animation> otherAnimations; // of characters that a link can let do something else
+  std::map<std::string, Expression> otherExpressions; // facial expressions of mode changes (e.g. Darby)
   std::optional<Level::Start> start;
   std::array<float, 3> levelLow{}, levelHigh{}; // corners of the box that the camera shows
   std::optional<FlyingCamera> flying;   // once the player has moved the camera
@@ -256,6 +257,8 @@ struct Scene {
       float neck = 0;                 // see BendNeck
       float headAside = 0;            // see TurnHead; there `neck` is how far down
       std::size_t ball = LinkedLevel::kNone; // of the Mummy, in `links`
+      std::optional<Face> face{};
+      std::map<std::string, FaceClip> faceClips{};
     };
     vexxed::Creatures all; // always the same chances, so that a recording can be repeated
     std::vector<Show> shows; // one for each in `all`
@@ -263,6 +266,9 @@ struct Scene {
     struct Later {
       Character character;
       std::vector<Film> textures;
+      std::optional<ExpressionTargets> targets{};
+      std::optional<std::pair<FaceClip::Cue, BlinkNames>> blink{};
+      std::map<std::string, FaceClip> faceClips{};
     };
     std::map<const LinkedLevel::Type*, Later> later; // how those look that they can become
     std::vector<std::pair<std::size_t, std::shared_ptr<const LinkedLevel::Type>>> becoming; // objects that change into this type
@@ -326,6 +332,7 @@ struct Scene {
     Mixer mixer{SoundOutput::kRate};
     SoundPlayer player;
     std::optional<int> first; // to play at the start
+    std::optional<int> firstFollowUp; // looping track after an introduction
     std::optional<int> dayMusic, nightMusic;
     bool isNightMusic = false;
     VexxSounds vexx;
