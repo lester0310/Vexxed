@@ -66,11 +66,10 @@ void LevelLinks::TakePickups() {
 }
 
 void LevelLinks::RemoveCollected(Output& output) {
-  m_output = &output;
+  const OutputInUse inUse(*this, output);
   for (const std::size_t pickup : m_pickups)
     if (const State& state = m_objects[pickup].state; state.IsActive() && !state.isSolid && IsCollected(pickup))
       Remove(pickup);
-  m_output = nullptr;
 }
 
 std::pair<std::string, int> LevelLinks::ValueOf(std::size_t object, const std::string& file, int item) const {
@@ -145,11 +144,10 @@ std::size_t LevelLinks::Appear(const std::string& type, const Vector& position, 
 }
 
 std::size_t LevelLinks::Spawn(const std::string& type, const Vector& position, Output& output, const Vector& speed) {
-  m_output = &output;
+  const OutputInUse inUse(*this, output);
   const std::size_t made = Appear(type, position, {}, kNone);
   if (made != kNone && speed != Vector{})
     m_objects[made].state.speed = speed;
-  m_output = nullptr;
   return made;
 }
 

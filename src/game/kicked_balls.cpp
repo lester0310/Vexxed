@@ -26,7 +26,7 @@ Vector NearestOnLine(const Vector& from, const Vector& to, const Vector& point) 
 float LevelLinks::BallRadius(std::size_t object) const { return m_level.objects[object].type->fallRadius * m_objects[object].state.scale[0]; }
 
 void LevelLinks::StrikeBalls(const BallBlow& blow, const LinkTrigger& trigger, Output& output) {
-  m_output = &output;
+  const OutputInUse inUse(*this, output);
   for (Ball& ball : m_balls) {
     State& state = m_objects[ball.object].state;
     const Vector between = state.position - NearestOnLine(blow.from, blow.to, state.position);
@@ -41,7 +41,6 @@ void LevelLinks::StrikeBalls(const BallBlow& blow, const LinkTrigger& trigger, O
     Handle(ball.object, trigger); // its links let it go, if it was held
     Work(ball.object);
   }
-  m_output = nullptr;
 }
 
 // His body pushes them.

@@ -54,7 +54,7 @@ bool LevelLinks::DamageObject(std::size_t object, float amount, Output& output, 
     state.health = def.health.value_or(def.type->health);
   if (!state.IsActive() || state.health <= 0 || amount < minDmg)
     return false;
-  m_output = &output;
+  const OutputInUse inUse(*this, output);
   state.health = std::clamp(state.health - amount, 0.0f, maxHp > 0 ? maxHp : state.health);
   LinkTrigger trigger;
   trigger.kind = CauseKind::Damaged;
@@ -65,7 +65,6 @@ bool LevelLinks::DamageObject(std::size_t object, float amount, Output& output, 
     trigger.kind = CauseKind::Died;
     Handle(object, trigger);
   }
-  m_output = nullptr;
   return true;
 }
 
@@ -73,7 +72,7 @@ bool LevelLinks::DamageObject(std::size_t object, float amount, Output& output, 
 void LevelLinks::DamageInRadius(const Vector& center, float radius, float amount, Output& output, std::size_t source) {
   if (radius <= 0 || amount <= 0)
     return;
-  m_output = &output;
+  const OutputInUse inUse(*this, output);
   for (std::size_t i = 1; i < m_objects.size(); ++i) {
     if (i == source || i == m_vexx.object)
       continue;
@@ -88,10 +87,8 @@ void LevelLinks::DamageInRadius(const Vector& center, float radius, float amount
       output.HurtCreature(i, amount);
     } else if (state.health > 0 || m_level.objects[i].health.value_or(type.health) > 0) {
       DamageObject(i, amount, output, source);
-      m_output = &output;
     }
   }
-  m_output = nullptr;
 }
 
 // CLevel::FindUpdateReferencePoint / ListUpdatingActors
@@ -144,7 +141,7 @@ void LevelLinks::CarryPassengers(std::size_t carrier, const Matrix& delta) {
 bool LevelLinks::StepObject(std::size_t object, const Vector& way, float stepHeight, Output& output) {
   if (object >= m_objects.size() || !m_objects[object].state.IsActive())
     return false;
-  m_output = &output;
+  const OutputInUse inUse(*this, output);
   State& state = m_objects[object].state;
   const LinkedLevel::Type& type = *m_level.objects[object].type;
   const float radius = std::max({type.hitRadius, type.fallRadius, type.flyRadius, 0.25f}) * state.scale[0];
@@ -152,7 +149,6 @@ bool LevelLinks::StepObject(std::size_t object, const Vector& way, float stepHei
   if (!bump) {
     state.position = state.position + way;
     SetPlace(object);
-    m_output = nullptr;
     return true;
   }
   if (stepHeight > 0 && bump->normal[1] < 0.5f) {
@@ -162,7 +158,6 @@ bool LevelLinks::StepObject(std::size_t object, const Vector& way, float stepHei
       const auto down = output.FindBump(object, over, {0, -stepHeight * 1.5f, 0}, radius);
       state.position = down ? over + Vector{0, -stepHeight * 1.5f * down->part, 0} : over;
       SetPlace(object);
-      m_output = nullptr;
       return true;
     }
   }
@@ -173,7 +168,6 @@ bool LevelLinks::StepObject(std::size_t object, const Vector& way, float stepHei
   state.position = contact + slide * (second ? second->part : 1);
   SetPlace(object);
   Collide(object, bump->object, bump->types);
-  m_output = nullptr;
   return false;
 }
 
@@ -203,23 +197,21 @@ void LevelLinks::NudgeObjects(std::size_t a, std::size_t b, Output& output) {
   }
   sa.position = sa.position + normal * overlap;
   sb.position = sb.position - normal * overlap;
-  m_output = &output;
+  const OutputInUse inUse(*this, output);
   SetPlace(a);
   SetPlace(b);
   Collide(a, b, 0);
-  m_output = nullptr;
 }
 
 // CActor::Turn / ResolveCollision{To,From}SpinningObject
 bool LevelLinks::TurnObject(std::size_t object, const Vector& deltaDegrees, Output& output) {
   if (object >= m_objects.size() || !m_objects[object].state.IsActive())
     return false;
-  m_output = &output;
+  const OutputInUse inUse(*this, output);
   State& state = m_objects[object].state;
   for (std::size_t i = 0; i < 3; ++i)
     state.degrees[i] += deltaDegrees[i];
   SetPlace(object);
-  m_output = nullptr;
   return true;
 }
 
@@ -227,14 +219,13 @@ bool LevelLinks::TurnObject(std::size_t object, const Vector& deltaDegrees, Outp
 bool LevelLinks::ScaleObject(std::size_t object, const Vector& newScale, Output& output) {
   if (object >= m_objects.size() || !m_objects[object].state.IsActive())
     return false;
-  m_output = &output;
+  const OutputInUse inUse(*this, output);
   State& state = m_objects[object].state;
   state.scale = newScale;
   SetPlace(object);
   for (std::size_t other = 1; other < m_objects.size(); ++other)
     if (other != object && other != m_vexx.object && m_level.objects[other].type->fallRadius > 0)
       NudgeObjects(other, object, output);
-  m_output = nullptr;
   return true;
 }
 

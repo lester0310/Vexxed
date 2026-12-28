@@ -143,6 +143,16 @@ static void TestAnswerDuringEvent() {
   CHECK(scene.log.ended == std::vector<std::size_t>{1});
 }
 
+// Creature code can be called while a link is still at work, and the rest of that work must still be heard and seen.
+static void TestCreatureCodeDuringEvent() {
+  Scene scene;
+  scene.Add({LinkOf(Cause("Setup"), {Event("jacl", {Value("time", 3)}), Sound()})});
+  scene.log.onDirect = [&](std::size_t) { scene.links->DamageInRadius({0, 0, 0}, 1, 1, scene.log); };
+  scene.Step();
+  CHECK(scene.log.directed.size() == 1);
+  CHECK(scene.log.sounds[1] == 1);
+}
+
 static void TestSetupAndNames() {
   Scene scene;
   scene.Add({LinkOf(Cause("Setup"), {NameTo(2, "go"), NameTo(2, "later", 0.5)})});
@@ -1096,6 +1106,7 @@ int main() {
   TestSetSolid();
   TestSmallEvents();
   TestAnswerDuringEvent();
+  TestCreatureCodeDuringEvent();
   TestJoints();
   TestSaveWish();
   TestFormulas();

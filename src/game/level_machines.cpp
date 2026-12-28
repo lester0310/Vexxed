@@ -452,7 +452,7 @@ void LevelLinks::ApplyToVexx(const LinkEvent& event) {
 void LevelLinks::ChangeVexxMode(std::string_view from, std::string_view to, Output& output) {
   if (m_vexx.object == kNone)
     return;
-  m_output = &output;
+  const OutputInUse inUse(*this, output);
   LinkTrigger change;
   change.kind = CauseKind::ParentModeChange;
   change.previousName = from;
@@ -460,15 +460,13 @@ void LevelLinks::ChangeVexxMode(std::string_view from, std::string_view to, Outp
   change.other = OtherOf(m_vexx.object);
   for (const std::size_t other : std::vector(m_objects[m_vexx.object].carried)) // a link may take some off
     Handle(other, change);
-  m_output = nullptr;
 }
 
 void LevelLinks::HappenToVexx(const LinkEvent& event, Output& output) {
   if (m_vexx.object == kNone)
     return;
-  m_output = &output;
+  const OutputInUse inUse(*this, output);
   Happen(m_vexx.object, event, 0);
-  m_output = nullptr;
 }
 
 void LevelLinks::Detach(std::size_t object) {
@@ -510,11 +508,10 @@ Matrix LevelLinks::PointOf(std::size_t object, int point) const {
 }
 
 void LevelLinks::FollowPoints(Output& output) {
-  m_output = &output;
+  const OutputInUse inUse(*this, output);
   for (std::size_t i = 0; i < m_objects.size(); ++i)
     if (m_objects[i].fixed.to != kNone && m_objects[i].fixed.point >= 0 && !m_objects[i].state.isRemoved)
       SetPlace(i);
-  m_output = nullptr;
 }
 
 // -- To a place, once ------------------------------------------------------------------------------------------------------

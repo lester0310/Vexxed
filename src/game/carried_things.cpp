@@ -64,7 +64,7 @@ bool LevelLinks::Lift(const Vector& position, float yaw, Output& output) {
   }
   if (best == kNone)
     return false;
-  m_output = &output;
+  const OutputInUse inUse(*this, output);
   Object& one = m_objects[best];
   m_burden = best;
   one.state.speed = {};
@@ -72,7 +72,6 @@ bool LevelLinks::Lift(const Vector& position, float yaw, Output& output) {
   one.state.isSolid = false;
   m_output->ShowChange(best);
   Handle(best, TriggerByVexx(CauseKind::Taken));
-  m_output = nullptr;
   return true;
 }
 
@@ -82,7 +81,7 @@ void LevelLinks::MoveBurden(const Vector& position, float yaw, float liftTime, c
   if (!HasBurden())
     return;
   constexpr float kStart = 0.35f, kTurn = 1.5384615f, kLean = 0.2094395f;
-  m_output = &output;
+  const OutputInUse inUse(*this, output);
   State& state = m_objects[m_burden].state;
   if (hands) {
     const float s = std::sin(kPi / 4), c = std::cos(kPi / 4);
@@ -104,7 +103,6 @@ void LevelLinks::MoveBurden(const Vector& position, float yaw, float liftTime, c
   }
   SetPlace(m_burden);
   Work(m_burden);
-  m_output = nullptr;
 }
 
 void LevelLinks::DropBurden(const Vector& position, float yaw, bool isThrown, Output& output) {
@@ -112,7 +110,7 @@ void LevelLinks::DropBurden(const Vector& position, float yaw, bool isThrown, Ou
   if (object == kNone || !m_objects[object].state.IsActive())
     return;
   constexpr Vector kThrow = {0, 3, -6};
-  m_output = &output;
+  const OutputInUse inUse(*this, output);
   Object& one = m_objects[object];
   one.state.position = position + Turned(kBefore, yaw);
   one.state.degrees = {0, yaw * kDegrees, 0};
@@ -123,7 +121,6 @@ void LevelLinks::DropBurden(const Vector& position, float yaw, bool isThrown, Ou
   m_output->ShowChange(object);
   Handle(object, TriggerByVexx(CauseKind::Dropped));
   Work(object);
-  m_output = nullptr;
 }
 
 } // namespace vexxed

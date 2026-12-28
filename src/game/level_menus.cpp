@@ -17,9 +17,8 @@
 namespace vexxed {
 
 void LevelLinks::TellAll(const LinkTrigger& trigger, Output& output) {
-  m_output = &output;
+  const OutputInUse inUse(*this, output);
   HandleForAll(trigger);
-  m_output = nullptr;
 }
 
 void LevelLinks::SetSaved(const std::string& file, int item, int value) { m_history[{SavedName(file), item}] = value; }
@@ -33,12 +32,11 @@ std::string LevelLinks::SavedName(const std::string& file) {
 void LevelLinks::ShareSaved(const SavedValues& values, Output& output) {
   if (values == m_history)
     return;
-  m_output = &output;
+  const OutputInUse inUse(*this, output);
   std::vector<SavedValues::value_type> changed; // first all of them: the links that hear one may change others
   std::copy_if(values.begin(), values.end(), std::back_inserter(changed), [&](const auto& saved) { return History(saved.first.first, saved.first.second) != saved.second; });
   for (const auto& [key, value] : changed)
     SetHistory(key.first, key.second, value, false);
-  m_output = nullptr;
 }
 
 // -- Buttons ---------------------------------------------------------------------------------------------------------------
@@ -66,12 +64,11 @@ bool LevelLinks::Use(const Vector& position, const Vector& forward, Output& outp
     const float flat = std::hypot(way[0], way[2]);
     if (!state.isOn || !state.IsActive() || Length(way) >= kNear || way[0] * forward[0] + way[2] * forward[2] < flat * kCosine)
       continue;
-    m_output = &output;
+    const OutputInUse inUse(*this, output);
     LinkTrigger trigger;
     trigger.kind = CauseKind::PlayerUse;
     trigger.other = OtherOf(m_vexx.object);
     Handle(i, trigger);
-    m_output = nullptr;
     return true;
   }
   return false;
