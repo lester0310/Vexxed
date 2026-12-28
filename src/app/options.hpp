@@ -74,6 +74,9 @@ struct Options {
 bool ReadOptions(int argc, char* argv[], Options& options);
 // Only one disc can be open at a time, and closing any of them closes it for all. So levels, menus and movies share it.
 std::shared_ptr<GameDisc> OpenDisc(const std::string& path, std::string& error);
+// Where the game keeps the mods. Empty: it does not use them now
+std::filesystem::path ModsFolder(const Options& options);
+// The files of the mods from now on. The game asks for this each time that a level begins.
 void AttachMods(const Options& options, GameFiles& files, bool log);
 
 } // namespace vexxed

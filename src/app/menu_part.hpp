@@ -6,12 +6,14 @@
 #include "files/game_files.hpp"
 #include "game/level_links.hpp"
 #include "menu/menus.hpp"
+#include "mods/mod_library.hpp"
 #include "movies/movie_player.hpp"
 #include "scene/scene.hpp"
 
 #include <dolphin/mtx.h>
 
 #include <cstdint>
+#include <future>
 #include <memory>
 #include <string>
 
@@ -22,6 +24,7 @@ struct MenuPart {
   GameFiles files;
   TextureCache cache;
   std::unique_ptr<Scene::Sounds> sounds; // null: silent
+  std::unique_ptr<ModLibrary> mods; // null: the game does not use them now
   std::unique_ptr<Menus> menus;
   std::unique_ptr<MoviePlayer> movie; // null: none plays
   std::uint32_t held = 0; // buttons in the last frame
@@ -31,9 +34,16 @@ struct MenuPart {
   static std::unique_ptr<MenuPart> Open(const Options& options, std::string& error);
   void PlayMovie(const std::string& name, float volume); // an empty name stops it
   void Update(float seconds, std::uint32_t buttons);
+  void Drop(const std::string& path); // on the window: a mod, while its page is open
 
 private:
+  void ChooseMod(bool isFolder);
+  void UpdateMods();
+
   std::shared_ptr<GameDisc> disc;
+  Options options;
+  std::future<std::string> chosenMod; // while a window asks for it. Empty: none
+  unsigned modsVersion = 0;           // of those that `files` has
 };
 
 // What the player has chosen in the options. The event "Snd" of that menu does the same in the original.

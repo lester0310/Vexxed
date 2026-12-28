@@ -9,7 +9,12 @@
 #include "video/camera.hpp"
 #include "video/flying_camera.hpp"
 
+#include <SDL3/SDL_dialog.h>
+#include <SDL3/SDL_error.h>
+#include <aurora/aurora.h>
+
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
@@ -26,6 +31,13 @@ std::unique_ptr<MenuPart> MenuPart::Open(const Options& options, std::string& er
     return nullptr;
   auto part = std::make_unique<MenuPart>(GameFiles(std::move(*archive)));
   AttachMods(options, part->files, false);
+  part->options = options;
+  if (const std::filesystem::path folder = ModsFolder(options); !folder.empty())
+    part->mods = std::make_unique<ModLibrary>(folder, [from = disc]() -> std::optional<GameFiles> {
+      std::string ignored;
+      auto archive = from->OpenArchive(ignored);
+      return archive ? std::optional(GameFiles(std::move(*archive))) : std::nullopt;
+    });
   if (options.HasSound()) {
     if (auto files = SoundFiles::Open(part->files.Main(), error))
       part->sounds = std::make_unique<Scene::Sounds>(nullptr, std::move(*files));
@@ -38,6 +50,8 @@ std::unique_ptr<MenuPart> MenuPart::Open(const Options& options, std::string& er
                                         Menus::Program{[owner = part.get()](const std::string& name, float volume) { owner->PlayMovie(name, volume); }});
   if (const std::filesystem::path folder = SaveFolder(options); !folder.empty())
     part->menus->KeepWordsIn(folder.parent_path() / "words");
+  if (part->mods)
+    part->menus->OfferMods(*part->mods, [owner = part.get()](bool isFolder) { owner->ChooseMod(isFolder); });
   return part;
 }
 
@@ -54,6 +68,9 @@ void MenuPart::PlayMovie(const std::string& name, float volume) {
 }
 
 void MenuPart::Update(float seconds, std::uint32_t buttons) {
+  UpdateMods();
+  if (chosenMod.valid())
+    buttons = 0; // they are for the other window
   menus->Update(seconds, {buttons & ~held, held & ~buttons, buttons});
   held = buttons;
   if (!movie)
@@ -65,6 +82,44 @@ void MenuPart::Update(float seconds, std::uint32_t buttons) {
     movie.reset();
     menus->EndMovie();
   }
+}
+
+// The system asks in its own window. Its answer may come from another thread.
+void MenuPart::ChooseMod(bool isFolder) {
+  if (chosenMod.valid())
+    return;
+  static constexpr SDL_DialogFileFilter kFilter{"Mod (.zip)", "zip"};
+  auto answer = std::make_unique<std::promise<std::string>>();
+  chosenMod = answer->get_future();
+  const SDL_DialogFileCallback take = [](void* context, const char* const* files, int) {
+    std::unique_ptr<std::promise<std::string>> waiting(static_cast<std::promise<std::string>*>(context));
+    if (!files)
+      std::fprintf(stderr, "WARNING: The system cannot ask for a file: %s\n", SDL_GetError());
+    waiting->set_value(files && files[0] ? files[0] : "");
+  };
+  if (isFolder)
+    SDL_ShowOpenFolderDialog(take, answer.release(), aurora_get_window(), nullptr, false);
+  else
+    SDL_ShowOpenFileDialog(take, answer.release(), aurora_get_window(), &kFilter, 1, nullptr, false);
+}
+
+void MenuPart::Drop(const std::string& path) {
+  if (mods && menus->ShowsMods())
+    mods->Import(TextToPath(path));
+}
+
+void MenuPart::UpdateMods() {
+  using namespace std::chrono_literals;
+  if (!mods)
+    return;
+  if (chosenMod.valid() && chosenMod.wait_for(0s) == std::future_status::ready)
+    if (const std::string path = chosenMod.get(); !path.empty())
+      mods->Import(TextToPath(path));
+  mods->Update();
+  if (std::exchange(modsVersion, mods->Version()) == mods->Version())
+    return;
+  AttachMods(options, files, false); // for the menus that open from now on. Levels do it when they begin.
+  cache.clear();
 }
 
 void SetVolumes(const LevelLinks::SavedValues& saved, Mixer& mixer) {

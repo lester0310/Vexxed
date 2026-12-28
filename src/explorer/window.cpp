@@ -14,11 +14,6 @@
 namespace vexxed::explorer {
 namespace {
 
-void SDLCALL Chosen(void* context, const char* const* paths, int) {
-  std::unique_ptr<std::promise<Choice>> promise(static_cast<std::promise<Choice>*>(context));
-  promise->set_value({paths && paths[0] ? paths[0] : "", paths ? "" : SDL_GetError()});
-}
-
 void Hint(const char* text) {
   if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal))
     ImGui::SetTooltip("%s", text);
@@ -58,8 +53,18 @@ Existing AskAboutExisting(SDL_Window* window, const std::string& text, bool canS
 
 } // namespace
 
+void SDLCALL Chosen(void* context, const char* const* paths, int) {
+  std::unique_ptr<std::promise<Choice>> promise(static_cast<std::promise<Choice>*>(context));
+  promise->set_value({paths && paths[0] ? paths[0] : "", paths ? "" : SDL_GetError()});
+}
+
 Window::Window(SDL_Window* window, ExplorerSettings settings, std::filesystem::path settingsPath)
-    : m_window(window), m_settings(std::move(settings)), m_settingsPath(std::move(settingsPath)) {}
+    : m_window(window), m_settings(std::move(settings)), m_settingsPath(std::move(settingsPath)) {
+  if (char* folder = SDL_GetPrefPath("Vexxed", "Vexxed")) { // that of the game, see SaveFolder
+    m_mods = Utf8Path(folder) / "mods";
+    SDL_free(folder);
+  }
+}
 
 void Window::SaveSettings() {
   if (!m_settingsPath.empty())
@@ -137,6 +142,7 @@ void Window::Open(std::string path) {
   m_exportItemIndex.reset();
   m_exportClips.clear();
   m_exportingPath.clear();
+  m_importing.clear();
   m_exportStatus.clear();
   m_exportError.clear();
   m_disc.reset();
@@ -148,6 +154,7 @@ void Window::Open(std::string path) {
 
 void Window::Update() {
   using namespace std::chrono_literals;
+  UpdateImport();
   if (m_picker.valid() && m_picker.wait_for(0s) == std::future_status::ready) {
     auto choice = m_picker.get();
     if (!choice.error.empty()) {

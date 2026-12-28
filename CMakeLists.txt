@@ -83,10 +83,11 @@ add_library(vexxed_disc STATIC src/files/game_disc.cpp src/movies/movies.cpp)
 vexxed_target(vexxed_disc)
 target_link_libraries(vexxed_disc PUBLIC vexxed_archive PRIVATE aurora::dvd)
 
-# Mod asset importers (.glb models/characters and .png textures)
-add_library(vexxed_mods STATIC src/mods/png_texture.cpp src/mods/glb_parse.cpp src/mods/glb_loader.cpp)
+# Models (.glb) and pictures (.png, .jpg) that players make, and the mods with them
+add_library(vexxed_mods STATIC src/mods/glb_files.cpp src/mods/glb_loader.cpp src/mods/glb_materials.cpp src/mods/glb_parse.cpp src/mods/glb_skeleton.cpp src/mods/load_model.cpp src/mods/mod_import.cpp src/mods/mod_library.cpp src/mods/picture_file.cpp src/mods/zip_file.cpp
+  src/menu/mods_page.cpp)
 vexxed_target(vexxed_mods)
-target_link_libraries(vexxed_mods PUBLIC vexxed_archive PRIVATE PNG::PNG nlohmann_json::nlohmann_json)
+target_link_libraries(vexxed_mods PUBLIC vexxed_archive nlohmann_json::nlohmann_json PRIVATE PNG::PNG ZLIB::ZLIB ${AURORA_SDL3_TARGET})
 
 # First-run setup uses the same nod and SDL libraries as the disc reader.
 add_library(vexxed_installer STATIC src/installer/installer.cpp)
@@ -117,7 +118,7 @@ add_custom_command(OUTPUT "${icon_art}"
 # Scene layer: running one level and rendering it
 add_library(vexxed_scene STATIC
   src/scene/assets.cpp src/scene/characters.cpp src/scene/creature_behavior.cpp src/scene/creature_looks.cpp src/scene/creature_things_part.cpp src/scene/draw_scene.cpp src/scene/level_loader.cpp src/scene/reactions_part.cpp src/scene/sky_part.cpp src/scene/small_game_part.cpp src/scene/stage_part.cpp src/scene/vexx_effects.cpp src/scene/vexx_looks.cpp src/scene/vexx_part.cpp src/scene/water_part.cpp
-  src/audio/sound_output.cpp src/input/camera_input.cpp src/menu/graphics_screen.cpp src/menu/hud.cpp src/menu/loading_screen.cpp src/menu/menu_screen.cpp src/menu/menus.cpp src/menu/stage.cpp src/movies/movie_screen.cpp src/video/app_icon.cpp src/video/camera.cpp src/video/character.cpp src/video/creature_things.cpp src/video/fog.cpp src/video/lights.cpp src/video/level_reactions.cpp src/video/material.cpp src/video/model.cpp src/video/shadow.cpp
+  src/audio/sound_output.cpp src/input/camera_input.cpp src/menu/graphics_screen.cpp src/menu/hud.cpp src/menu/loading_screen.cpp src/menu/menu_screen.cpp src/menu/menus.cpp src/menu/stage.cpp src/movies/movie_screen.cpp src/video/app_icon.cpp src/video/camera.cpp src/video/character.cpp src/video/creature_things.cpp src/video/draw_budget.cpp src/video/fog.cpp src/video/lights.cpp src/video/level_reactions.cpp src/video/material.cpp src/video/model.cpp src/video/shadow.cpp
   src/video/particle_effects.cpp src/video/picture.cpp src/video/picture_effects.cpp src/video/hit_looks.cpp src/video/live_picture.cpp src/video/rift.cpp src/video/screenshot.cpp src/video/text.cpp "${icon_art}")
 vexxed_target(vexxed_scene)
 target_link_libraries(vexxed_scene PUBLIC vexxed_disc vexxed_mods aurora::core aurora::gx aurora::mtx aurora::pad aurora::vi)
@@ -148,7 +149,7 @@ target_link_libraries(vexxed_tools PUBLIC vexxed_archive)
 # Lists, checks and extracts the files of a disc image
 add_executable(vexxed-files src/tools/files_main.cpp)
 vexxed_target(vexxed-files)
-target_link_libraries(vexxed-files PRIVATE vexxed_disc vexxed_tools)
+target_link_libraries(vexxed-files PRIVATE vexxed_disc vexxed_mods vexxed_tools)
 
 # Offline model and level browser
 find_package(Threads REQUIRED)
@@ -156,7 +157,7 @@ add_executable(vexxed-explorer
   src/explorer/main.cpp src/explorer/window.cpp src/explorer/worker.cpp src/explorer/browser.cpp
   src/explorer/orbit.cpp src/explorer/preview.cpp src/explorer/playback.cpp src/explorer/settings.cpp
   src/explorer/viewport.cpp src/explorer/render.cpp src/explorer/style.cpp src/explorer/icons.cpp
-  src/explorer/results.cpp src/explorer/details.cpp)
+  src/explorer/results.cpp src/explorer/details.cpp src/explorer/import.cpp)
 vexxed_target(vexxed-explorer)
 target_link_libraries(vexxed-explorer PRIVATE vexxed_tools vexxed_scene aurora::main imgui Threads::Threads)
 if (WIN32)
@@ -203,9 +204,14 @@ vexxed_target(glb_mod_test)
 target_link_libraries(glb_mod_test PRIVATE vexxed_mods vexxed_tools)
 add_test(NAME glb_mod COMMAND glb_mod_test)
 
+add_executable(mod_library_test tests/mod_library_test.cpp)
+vexxed_target(mod_library_test)
+target_link_libraries(mod_library_test PRIVATE vexxed_mods ZLIB::ZLIB)
+add_test(NAME mod_library COMMAND mod_library_test)
+
 # Windows: put Aurora's DLLs next to the programs
 if (WIN32)
-  set(programs vexxed vexxed-files vexxed-explorer installer_test options_test glb_mod_test)
+  set(programs vexxed vexxed-files vexxed-explorer installer_test options_test glb_mod_test mod_library_test)
   if (VEXXED_GAME_CODE)
     list(APPEND programs vexxed-compare)
   endif ()

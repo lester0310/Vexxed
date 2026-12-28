@@ -1,10 +1,11 @@
-// In-game Controls and Cheats tabs shown alongside Graphics in GraphicsScreen. Without graphics.
+// In-game Controls and Cheats tabs shown alongside Graphics in GraphicsScreen. Without graphics. The tab of the mods is in mods_page.hpp.
 #pragma once
 
 #include "game/cheats.hpp"
 #include "game/level_links.hpp"
 #include "menu/control_settings.hpp"
 
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -13,6 +14,9 @@ namespace vexxed {
 struct PortPageHappened {
   bool moved = false, changed = false, closed = false;
 };
+
+// What is pressed, and what repeats while it is held: only the ways, not A and B. `timer`: belongs to the page
+std::uint32_t RepeatMenuButtons(float seconds, const LevelLinks::Buttons& buttons, float& timer);
 
 enum class ControlsRow { Sensitivity, InvertX, InvertY, Deadzone, Rumble, Layout, Defaults };
 

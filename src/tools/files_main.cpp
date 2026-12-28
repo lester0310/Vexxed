@@ -19,6 +19,9 @@
 #include "files/sound.hpp"
 #include "files/texture.hpp"
 #include "game/level_effects.hpp"
+#include "mods/glb_files.hpp"
+#include "mods/mod_import.hpp"
+#include "mods/picture_file.hpp"
 #include "movies/movie_picture.hpp"
 #include "movies/movies.hpp"
 #include "particles/particle_library.hpp"
@@ -604,13 +607,52 @@ int ListMovies(const vexxed::GameDisc& disc, const std::string& text) {
   return damaged == 0 ? 0 : 1;
 }
 
+void Print(const vexxed::GlbReport& report) {
+  std::printf("%zu triangles, %zu points, %zu materials of the game, %zu new ones, %zu new pictures\n", report.triangles, report.vertices, report.keptMaterials,
+              report.newMaterials, report.newPictures);
+  for (const std::string& warning : report.warnings)
+    std::printf("  WARNING: %s\n", warning.c_str());
+}
+
+// Checks a .glb file that should take the place of a model, and with `mod` also copies it into that folder.
+int Import(vexxed::GameFiles& files, const std::string& model, const std::string& path, const char* mod) {
+  std::string error;
+  const auto file = mod ? std::nullopt : vexxed::GlbFile::Open(files, path, error);
+  const auto report = mod ? vexxed::InstallGlb(files, path, model, mod, error) : file ? file->Check(model, error) : std::nullopt;
+  if (!report)
+    return Fail(path + ": " + error);
+  Print(*report);
+  if (mod)
+    std::printf("Saved as %s\n", vexxed::PlaceInMod(mod, model)->string().c_str());
+  return 0;
+}
+
+// Checks all models and pictures in the folder of a mod.
+int CheckMod(vexxed::GameFiles& files, const std::filesystem::path& mod) {
+  std::size_t all = 0, bad = 0;
+  const auto tell = [&](const vexxed::ModFileCheck& check) {
+    ++all;
+    bad += !check.error.empty();
+    if (check.report) {
+      std::printf("%s: ", check.name.c_str());
+      Print(*check.report);
+    } else if (!check.error.empty() || !check.note.empty()) {
+      std::printf("%s: %s\n", check.name.c_str(), (check.error.empty() ? check.note : check.error).c_str());
+    }
+  };
+  if (!vexxed::CheckMod(files, mod, tell, [](float) {}, {}))
+    return Fail("Cannot read the folder " + mod.string());
+  std::printf("%zu files, %zu cannot be used\n", all, bad);
+  return bad == 0 ? 0 : 1;
+}
+
 } // namespace
 
 int main(int argc, char* argv[]) {
   const std::string command = argc > 2 ? argv[2] : "";
   const bool extract = command == "extract";
-  if ((command != "list" && command != "check" && command != "links" && command != "effects" && command != "models" && command != "animations" && command != "levels" && command != "sounds" && command != "sound" && command != "movies" && command != "gltf" && !extract) ||
-      (extract && argc < 4) || ((command == "sound" || command == "gltf") && argc < 5)) {
+  if ((command != "list" && command != "check" && command != "links" && command != "effects" && command != "models" && command != "animations" && command != "levels" && command != "sounds" && command != "sound" && command != "movies" && command != "gltf" && command != "import" && command != "check-mod" && !extract) ||
+      (extract && argc < 4) || ((command == "sound" || command == "gltf" || command == "import") && argc < 5) || (command == "check-mod" && argc < 4)) {
     std::fprintf(stderr, "Usage: vexxed-files <disc image or game folder> list [text]\n"
                          "       vexxed-files <disc image or game folder> check\n"
                          "       vexxed-files <disc image or game folder> models [text]\n"
@@ -624,6 +666,8 @@ int main(int argc, char* argv[]) {
                          "       vexxed-files <disc image or game folder> extract <folder> [text]\n"
                          "       vexxed-files <disc image or game folder> gltf <model.atf> <file.glb> [text of an animation ...]\n"
                          "       vexxed-files <disc image or game folder> gltf <model.mtf | level.atr> <file.glb>\n"
+                         "       vexxed-files <disc image or game folder> import <model.atf | model.mtf> <file.glb> [folder of a mod]\n"
+                         "       vexxed-files <disc image or game folder> check-mod <folder of a mod>\n"
                          "text: only files with this text in their name\n");
     return 2;
   }
@@ -655,6 +699,10 @@ int main(int argc, char* argv[]) {
     return ListNames(files, {".mtf", ".atf"}, argc > 3 ? vexxed::CleanFileName(argv[3]) : "");
   if (command == "gltf")
     return vexxed::SaveGltf(files, argv[3], argv[4], {argv + 5, argv + argc}, [&] { return FindNames(files, {".anm"}, {InnerDamage, {}, {}}); });
+  if (command == "import")
+    return Import(files, argv[3], argv[4], argc > 5 ? argv[5] : nullptr);
+  if (command == "check-mod")
+    return CheckMod(files, argv[3]);
   if (command == "levels")
     return PrintLevels(files, argc > 3 ? vexxed::CleanFileName(argv[3]) : "");
   if (command == "animations")

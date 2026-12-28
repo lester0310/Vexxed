@@ -79,7 +79,9 @@ std::vector<int> Steps(int low, int high, int step) {
   return out;
 }
 
-std::uint32_t RepeatButtons(float seconds, const LevelLinks::Buttons& buttons, float& timer) {
+} // namespace
+
+std::uint32_t RepeatMenuButtons(float seconds, const LevelLinks::Buttons& buttons, float& timer) {
   constexpr float kFirst = 0.4f, kNext = 0.09f;
   constexpr std::uint32_t kWays = MenuButton::kUp | MenuButton::kStickUp | MenuButton::kDown | MenuButton::kStickDown |
                                   MenuButton::kLeft | MenuButton::kStickLeft | MenuButton::kRight | MenuButton::kStickRight;
@@ -92,8 +94,6 @@ std::uint32_t RepeatButtons(float seconds, const LevelLinks::Buttons& buttons, f
   }
   return felt;
 }
-
-} // namespace
 
 ControlsPage::ControlsPage(ControlSettings& settings) : m_settings(settings) {
   for (int i = 0; i <= static_cast<int>(ControlsRow::Defaults); ++i)
@@ -162,7 +162,7 @@ PortPageHappened ControlsPage::Update(float seconds, const LevelLinks::Buttons& 
   constexpr std::uint32_t kUp = MenuButton::kUp | MenuButton::kStickUp, kDown = MenuButton::kDown | MenuButton::kStickDown,
                           kLeft = MenuButton::kLeft | MenuButton::kStickLeft, kRight = MenuButton::kRight | MenuButton::kStickRight;
   PortPageHappened happened;
-  const std::uint32_t felt = RepeatButtons(seconds, buttons, m_repeatsIn);
+  const std::uint32_t felt = RepeatMenuButtons(seconds, buttons, m_repeatsIn);
   if ((felt & MenuButton::kB) != 0) {
     happened.closed = true;
     return happened;
@@ -204,7 +204,7 @@ PortPageHappened CheatsPage::Update(float seconds, const LevelLinks::Buttons& bu
   constexpr std::uint32_t kUp = MenuButton::kUp | MenuButton::kStickUp, kDown = MenuButton::kDown | MenuButton::kStickDown,
                           kLeft = MenuButton::kLeft | MenuButton::kStickLeft, kRight = MenuButton::kRight | MenuButton::kStickRight;
   PortPageHappened happened;
-  const std::uint32_t felt = RepeatButtons(seconds, buttons, m_repeatsIn);
+  const std::uint32_t felt = RepeatMenuButtons(seconds, buttons, m_repeatsIn);
   if ((felt & MenuButton::kB) != 0) {
     happened.closed = true;
     return happened;

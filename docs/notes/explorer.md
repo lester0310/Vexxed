@@ -1,6 +1,6 @@
 # Vexxed Explorer
 
-**Vexxed Explorer** (`vexxed-explorer`) is an offline desktop viewer and Blender exporter for Vexx disc images and extracted game folders. It reads your disc in place without installing or modifying any game files.
+**Vexxed Explorer** (`vexxed-explorer`) is an offline desktop viewer for Vexx disc images and extracted game folders. It exports models for Blender and imports your own for the game. It reads your disc in place without installing or modifying any game files.
 
 ## What you can open
 
@@ -35,9 +35,18 @@ Open a disc with **Open disc** (`Cmd+O` / `Ctrl+O`), **Open game folder** (`Cmd+
 - **Safe writes & cancellation:** exports run in the background with a progress bar and **Cancel** button in the footer. Output files are written atomically so cancelled or failed exports never overwrite an existing file.
 - **Note on levels:** level exports omit the sky and game lighting, and characters stand in their initial pose.
 
+## Importing your own models (`.glb`)
+
+- Select a character or a fixed model, then click **Import GLB...** or drop a `.glb` file on the window. The file is checked first. If the game cannot use it, the footer says why, and nothing changes.
+- A copy goes into `mods/my-models/` in the folder of the game (not of the Explorer), and the game shows it when its next level begins.
+- The preview then shows your model. **Show original** switches to that of the disc, **Remove** deletes the copy, and **Copy path** tells where it is.
+- Yellow lines tell what the game does differently from Blender, such as a bone that it does not know, or that another mod is shown instead.
+
+What to keep in mind in Blender is in [the notes about mods](mods.md#your-own-models-glb).
+
 ## Settings persistence
 
-Vexxed Explorer remembers your window size, recent discs/folders (up to 6), last open folder, and last export folder in `explorer.txt` inside your user application data directory:
+Vexxed Explorer remembers your window size, recent discs/folders (up to 6), last open folder, last export folder, and last import folder in `explorer.txt` inside your user application data directory:
 
 - **macOS:** `~/Library/Application Support/Vexxed/Vexxed Explorer/explorer.txt`
 - **Windows:** `%APPDATA%\Vexxed\Vexxed Explorer\explorer.txt`

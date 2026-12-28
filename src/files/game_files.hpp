@@ -12,6 +12,7 @@
 #include <map>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace vexxed {
@@ -22,6 +23,7 @@ public:
 
   // Registers a loose-file mod overlay directory. Later folders take priority over earlier ones and over the disc.
   void AddModFolder(const std::filesystem::path& folder);
+  void SetModFolders(std::vector<std::filesystem::path> folders) { m_modFolders = std::move(folders); }
   const std::vector<std::filesystem::path>& ModFolders() const { return m_modFolders; }
 
   const TreeArchive& Main() const { return m_main; }
@@ -34,6 +36,8 @@ public:
   bool Has(const std::string& name);
   // Returns nothing, and a message in `error`, if the file does not exist or is damaged.
   std::optional<std::vector<std::uint8_t>> Read(const std::string& name, std::string& error);
+  // The same without the mods.
+  std::optional<std::vector<std::uint8_t>> ReadFromDisc(const std::string& name, std::string& error);
   // A file of an inner archive, whose name is not known. An empty `error` means that the disc is damaged there.
   std::optional<std::vector<std::uint8_t>> ReadUnnamed(const TreeArchive& archive, const TreeArchive::Entry& entry, std::string& error) const;
 

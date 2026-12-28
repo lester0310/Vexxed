@@ -3,6 +3,7 @@
 #include "style.hpp"
 #include "window.hpp"
 #include "video/app_icon.hpp"
+#include "video/draw_budget.hpp"
 
 #include <SDL3/SDL.h>
 #include <aurora/event.h>
@@ -48,12 +49,13 @@ void Run(SDL_Window* window, const char* path, vexxed::explorer::ExplorerSetting
         return;
       }
       if (event->type == AURORA_SDL_EVENT && event->sdl.type == SDL_EVENT_DROP_FILE && event->sdl.drop.data)
-        explorer.Open(event->sdl.drop.data);
+        explorer.Drop(event->sdl.drop.data);
     }
     if (!aurora_begin_frame()) {
       SDL_Delay(10);
       continue;
     }
+    vexxed::StartDrawBudget();
     explorer.Draw();
     aurora_end_frame();
   }

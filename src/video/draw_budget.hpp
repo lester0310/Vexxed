@@ -1,0 +1,19 @@
+// How much can still be drawn in this frame.
+//
+// Aurora has a fixed amount of memory for each frame, and ends the program when it is full. The game's own models never come close, but the
+// models of a mod can be large, and stand in many places. What does not fit is left out.
+#pragma once
+
+#include <cstddef>
+
+namespace vexxed {
+
+// Call it at the start of each frame.
+void StartDrawBudget();
+
+// Whether this still fits, and if so, takes it. `bytes`: of the commands for the graphics chip
+bool TakeCommands(std::size_t bytes);
+// The same for lists of points, which the commands select from
+bool TakeLists(std::size_t bytes);
+
+} // namespace vexxed

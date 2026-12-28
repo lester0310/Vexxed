@@ -103,6 +103,8 @@ ExplorerSettings ExplorerSettings::Parse(const std::string& text) {
       out.lastOpenFolder = value;
     } else if (key == "export_folder") {
       out.lastExportFolder = value;
+    } else if (key == "import_folder") {
+      out.lastImportFolder = value;
     } else if (key == "recent") {
       if (out.recent.size() < kMaxRecent && std::find(out.recent.begin(), out.recent.end(), value) == out.recent.end())
         out.recent.push_back(value);
@@ -120,6 +122,8 @@ std::string ExplorerSettings::Write() const {
     out << "open_folder " << lastOpenFolder << "\n";
   if (!lastExportFolder.empty())
     out << "export_folder " << lastExportFolder << "\n";
+  if (!lastImportFolder.empty())
+    out << "import_folder " << lastImportFolder << "\n";
   for (std::size_t i = 0; i < std::min(recent.size(), kMaxRecent); ++i)
     if (!recent[i].empty())
       out << "recent " << recent[i] << "\n";

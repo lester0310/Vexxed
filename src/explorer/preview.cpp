@@ -4,6 +4,7 @@
 #include "files/level.hpp"
 #include "scene/assets.hpp"
 #include "tools/triangles.hpp"
+#include "mods/glb_files.hpp"
 #include "video/material.hpp"
 
 #include <algorithm>
@@ -226,6 +227,46 @@ Preview ReadLevel(GameFiles& files, const std::string& path, std::stop_token sto
   return out;
 }
 
+// Returns false, and a message in `out.replacementError`, if the file cannot be used.
+bool ReadReplacement(GameFiles& files, const std::string& path, const std::filesystem::path& glb, std::stop_token stop, Preview& out) {
+  const auto file = GlbFile::Open(files, glb, out.replacementError);
+  if (!file)
+    return false;
+  std::vector<std::optional<Film>> own;
+  if (path.ends_with(".atf")) {
+    auto loaded = file->LoadCharacter(path, out.replacementError);
+    if (!loaded)
+      return false;
+    out.character = std::move(loaded->character);
+    out.targets = std::move(loaded->targets);
+    out.replacement = std::move(loaded->report);
+    own = std::move(loaded->textures);
+    AddCharacterMesh(out.positions, out.triangles, *out.character, out.character->vertices);
+  } else {
+    auto loaded = file->LoadModel(path, out.replacementError);
+    if (!loaded)
+      return false;
+    out.model = std::move(loaded->model);
+    out.replacement = std::move(loaded->report);
+    own = std::move(loaded->textures);
+    AddFixed(out.positions, out.triangles, *out.model);
+  }
+  if (!AllFinite(out.positions)) {
+    out.replacementError = "it has an invalid vertex position";
+    return false;
+  }
+  out.edges = BuildEdges(out.triangles, out.positions.size());
+  const auto& names = out.model ? out.model->textureNames : out.character->textureNames;
+  std::map<std::string, Film> cache;
+  for (std::size_t i = 0; i < names.size(); ++i) {
+    if (own[i])
+      out.textures.push_back(std::move(*own[i]));
+    else if (!LoadTextures(files, {names[i]}, cache, out.textures, out.warning, stop))
+      return false;
+  }
+  return true;
+}
+
 } // namespace
 
 void Preview::ShowTextures(bool show) {
@@ -250,10 +291,17 @@ void Preview::ShowTextures(bool show) {
   m_textured = show;
 }
 
-Preview Preview::Read(GameFiles& files, const std::string& path, std::stop_token stop) {
+Preview Preview::Read(GameFiles& files, const std::string& path, std::stop_token stop, const std::filesystem::path& glb) {
   if (path.ends_with(".atr"))
     return ReadLevel(files, path, stop);
   Preview out;
+  if (!glb.empty()) {
+    if (ReadReplacement(files, path, glb, stop, out) || stop.stop_requested())
+      return out;
+    std::string problem = std::move(out.replacementError);
+    out = {};
+    out.replacementError = std::move(problem);
+  }
   const auto data = files.Read(path, out.error);
   if (!data || stop.stop_requested())
     return out;

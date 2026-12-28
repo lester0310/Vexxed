@@ -1,77 +1,87 @@
-// Internal glTF 2.0 binary (.glb) container, accessor, transform, and material helpers for glb_loader.cpp.
+// Reads the parts of a binary glTF 2.0 file (.glb): the text, the lists of numbers in it, and where the meshes stand.
+// https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html
+//
+// The files come from other programs and can hold anything. All that is read here is checked, except for the types of single values in the
+// text: the JSON library throws an exception for a wrong one, which glb_loader.cpp catches.
 #pragma once
 
-#include "files/character.hpp"
-#include "files/film.hpp"
-#include "files/materials.hpp"
 #include "files/vector.hpp"
 
 #include <nlohmann/json.hpp>
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
-#include <filesystem>
 #include <optional>
 #include <span>
 #include <string>
 #include <vector>
 
-namespace vexxed::glb_detail {
+namespace vexxed::glb {
 
-using json = nlohmann::json;
-using Bytes = std::vector<std::uint8_t>;
-using Mat4 = std::array<float, 16>; // column-major, as in glTF 2.0
+using Json = nlohmann::json;
 
-constexpr std::uint8_t kGxTriangles = 0x90;
-constexpr std::size_t kMaxGxCorners = 65532; // divisible by 3 and <= 65535
+// Column by column, as in glTF
+using Mat4 = std::array<float, 16>;
+inline constexpr Mat4 kIdentity = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};
 
-void PutBig16(Bytes& out, std::uint16_t v);
-void PutBigFloat(Bytes& out, float v);
+Mat4 Multiply(const Mat4& a, const Mat4& b); // first `b`, then `a`
+std::optional<Mat4> Invert(const Mat4& m);   // nothing if the matrix makes everything flat
+Mat4 ForNormals(const Mat4& m);
+bool IsMirrored(const Mat4& m);
+Vector MovePoint(const Mat4& m, const Vector& p);
+Vector TurnVector(const Mat4& m, const Vector& v);
 
-Mat4 IdentityMat();
-Mat4 MultiplyMat(const Mat4& a, const Mat4& b);
-std::optional<Mat4> InvertMat(const Mat4& m);
-float Upper3x3Det(const Mat4& m);
-Mat4 NormalMat(const Mat4& m);
-Vector TransformPoint(const Mat4& m, const Vector& p);
-Vector TransformDir(const Mat4& m, const Vector& v);
-Vector NormalizeOrUp(const Vector& v);
-Mat4 BoneRestToBoneMatrix(const Character::Bone& bone);
+// A part of an object, or null if there is none.
+const Json& Get(const Json& object, const char* key);
+// An entry of a list, or null.
+const Json& Get(const Json& list, std::size_t index);
+// A number of something in another list.
+std::optional<std::size_t> GetIndex(const Json& object, const char* key);
+std::string GetText(const Json& object, const char* key);
+// The name of something that has one, for messages.
+std::string NameOf(const Json& object, const char* otherwise);
 
-struct GlbDocument {
-  json doc;
-  std::span<const std::uint8_t> bin;
+struct Document {
+  Json json;
+  std::span<const std::uint8_t> data; // points into the file
 
-  static std::optional<GlbDocument> Parse(std::span<const std::uint8_t> bytes, std::string& error);
+  static std::optional<Document> Parse(std::span<const std::uint8_t> file, std::string& error);
 
-  std::optional<std::span<const std::uint8_t>> ViewBytes(std::size_t viewIndex, std::size_t& stride) const;
-  bool ReadFloats(std::size_t accessorIdx, std::size_t expectedComps, std::vector<float>& out,
-                  std::size_t& count) const;
-  bool ReadInts(std::size_t accessorIdx, std::size_t expectedComps, std::vector<std::uint32_t>& out,
-                std::size_t& count) const;
+  std::optional<std::span<const std::uint8_t>> ReadView(std::size_t view) const;
+  // A list with `parts` numbers for each entry. Returns nothing if it has another type or does not fit into the file.
+  std::optional<std::vector<float>> ReadFloats(std::optional<std::size_t> accessor, std::size_t parts) const;
+  std::optional<std::vector<std::uint32_t>> ReadWhole(std::optional<std::size_t> accessor, std::size_t parts) const;
 };
 
-struct LoadedMaterials {
-  MaterialSet set;
-  std::vector<Film> textures;
-  std::vector<std::array<std::uint8_t, 4>> baseFactors;
-  std::vector<bool> hasBaseTexture;
+struct MeshNode {
+  std::size_t mesh = 0;
+  std::string name;
+  std::optional<std::size_t> skin;
+  std::vector<std::size_t> parents; // the numbers of the nodes above it, the closest first
+  Mat4 place = kIdentity;
 };
-
-LoadedMaterials ReadGlbMaterials(const GlbDocument& glb, const std::filesystem::path& baseDir);
-
-bool ExpandPrimitiveTriangles(const GlbDocument& glb, const json& prim, std::size_t vertexCount,
-                              std::vector<std::array<std::uint32_t, 3>>& out);
-
-struct MeshInstance {
-  std::size_t meshIndex = 0;
-  std::optional<std::size_t> skinIndex;
-  Mat4 world = IdentityMat();
+struct Nodes {
+  std::vector<MeshNode> meshes;                // of the scene that the file shows
+  std::vector<std::optional<std::size_t>> parents; // of every node
+  std::vector<Mat4> places;                    // of every node
 };
+Nodes FindNodes(const Json& json);
 
-void CollectMeshNodes(const json& doc, std::vector<MeshInstance>& out);
-std::optional<std::size_t> ParseTargetNameIndex(const std::string& name);
-std::optional<std::size_t> MatchJointName(const std::string& name, const std::vector<std::string>& boneNames,
-                                          const Character& original);
+// The points of a mesh. Every list that is not empty has an entry for each point.
+struct Points {
+  std::vector<Vector> positions, normals;
+  std::array<std::vector<std::array<float, 2>>, 2> coordinates;
+  std::vector<std::array<std::uint8_t, 4>> colors;
+  std::vector<std::array<std::uint32_t, 4>> joints;
+  std::vector<std::array<float, 4>> weights;
+};
+using Triangle = std::array<std::uint32_t, 3>;
 
-} // namespace vexxed::glb_detail
+// `primitive`: a part of a mesh with one material
+std::optional<Points> ReadPoints(const Document& document, const Json& primitive);
+std::vector<Triangle> ReadTriangles(const Document& document, const Json& primitive, std::size_t points);
+// Round normals for a mesh that has none.
+void AddNormals(Points& points, const std::vector<Triangle>& triangles);
+
+} // namespace vexxed::glb

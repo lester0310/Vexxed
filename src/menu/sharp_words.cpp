@@ -152,8 +152,9 @@ struct Shape {
   float Near(int x, int y) const { return values[static_cast<std::size_t>(std::clamp(y, 0, height - 1) * width + std::clamp(x, 0, width - 1))]; }
 };
 
-// How much of each pixel is covered by a black letter: how much darker it is than the glow around
-Shape FindLetters(const Image& dark) {
+// How much of each pixel is covered by a black letter: how much darker it is than the glow around. The gray glow of words that cannot be
+// chosen is not as bright as the blue one, least at its edge. Taken for a letter, it would disappear.
+Shape FindLetters(const Image& dark, bool isGray) {
   const auto brightness = [&](int x, int y) {
     const Pixel& pixel = dark.Near(x, y);
     return pixel[3] < 1 ? 0 : std::max({pixel[0], pixel[1], pixel[2]}) / pixel[3];
@@ -161,6 +162,11 @@ Shape FindLetters(const Image& dark) {
   Shape out(dark.width, dark.height);
   for (int y = 0; y < dark.height; ++y)
     for (int x = 0; x < dark.width; ++x) {
+      if (isGray) {
+        const float alpha = dark.Near(x, y)[3] / 255, glow = 0.53f + 0.16f * alpha + 0.21f * alpha * alpha; // as in the pictures of the disc
+        out.At(x, y) = std::clamp(1 - brightness(x, y) / glow, 0.0f, 1.0f) * alpha;
+        continue;
+      }
       constexpr float kGlow = 0.9f; // at least so bright is it everywhere
       constexpr int kNearby = 2;
       float around = kGlow;
@@ -174,15 +180,16 @@ Shape FindLetters(const Image& dark) {
 }
 
 // What the glow would be like without the letters over it: it grows into them from all sides.
-Image FindGlow(const Image& picture, const Shape& letters, bool isLight) {
+Image FindGlow(const Image& picture, const Shape& letters, SharpWords::Kind kind) {
+  const float unseen = kind == SharpWords::Kind::Gray ? 0.1f : 0.03f; // the gray glow is less even
   Image glow = picture;
   std::vector<bool> isKnown(glow.pixels.size());
   for (int y = 0; y < glow.height; ++y)
     for (int x = 0; x < glow.width; ++x) {
       float covered = letters.Near(x, y);
-      if (isLight)
+      if (kind == SharpWords::Kind::Light)
         covered = std::max(covered, letters.Near(x + kWhiteMove, y + kWhiteMove));
-      isKnown[static_cast<std::size_t>(y * glow.width + x)] = covered < 0.03f;
+      isKnown[static_cast<std::size_t>(y * glow.width + x)] = covered < unseen;
     }
   for (bool isChanged = true; isChanged;) {
     isChanged = false;
@@ -285,10 +292,11 @@ float Edge(float covered) {
 }
 
 // `picture`: the word itself. `dark`: its dark picture, which has the shape of the letters. `isMade`: it is set from single letters
-Image DrawAnew(const Image& picture, const Image& dark, bool isLight, bool isMade) {
+Image DrawAnew(const Image& picture, const Image& dark, SharpWords::Kind kind, bool isMade) {
+  const bool isLight = kind == SharpWords::Kind::Light;
   const int larger = picture.height > 64 ? 2 : 4;
-  const Shape letters = FindLetters(dark);
-  Image glow = FindGlow(picture, letters, isLight);
+  const Shape letters = FindLetters(dark, kind == SharpWords::Kind::Gray);
+  Image glow = FindGlow(picture, letters, kind);
   if (isMade)
     Smooth(glow);
   Shape large(picture.width * larger, picture.height * larger);
@@ -613,7 +621,7 @@ Texture SharpWords::Sharpen(const std::string& name, const Texture& texture, con
   if (isLight && (!dark || dark->width != picture->width || dark->height != picture->height))
     return texture;
   constexpr std::uint32_t kLevels = 3; // down to the size of the disc
-  return m_made[name] = Pack(DrawAnew(*picture, dark ? *dark : *picture, isLight, isMade), kLevels);
+  return m_made[name] = Pack(DrawAnew(*picture, dark ? *dark : *picture, KindOf(name), isMade), kLevels);
 }
 
 std::optional<SharpWords::Image> SharpWords::Enlarge(const std::string& name, const Texture& small, const Read& read) {

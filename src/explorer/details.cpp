@@ -140,6 +140,8 @@ void Window::Details(float) {
       Label(21, y, caption, Muted, Small, w - 42);
       y += 24;
     }
+    if (!level)
+      y = ImportDetails(y);
   }
 
   if (level) {

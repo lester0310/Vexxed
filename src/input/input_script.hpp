@@ -5,7 +5,7 @@
 //   1.2 1.5 jump
 // Names: forward, right, up, turnright, turnup (from -1 to 1), swim, jump, crouch, attack, slowly, fast,
 // look (around, over his shoulder), behind (the camera goes behind him), solids (shows what is solid, or hides it),
-// model (Vexx looks as in the movies, or as usual again), confirm (skips a movie). In menus: menuleft, menuright, menuup, menudown, select, back, start, menux.
+// model (Vexx looks as in the movies, or as usual again), confirm (skips a movie). In menus: menuleft, menuright, menuup, menudown, select, back, start, menux, menuy, menul, menur.
 // # begins a comment.
 #pragma once
 

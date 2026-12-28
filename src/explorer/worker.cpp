@@ -1,6 +1,7 @@
 #include "worker.hpp"
 
 #include "files/game_disc.hpp"
+#include "mods/glb_files.hpp"
 #include "settings.hpp"
 #include "tools/save_gltf.hpp"
 
@@ -67,23 +68,25 @@ void Worker::Open(std::string path) {
     m_stop.request_stop();
     m_openReq = std::move(path);
     m_exportReq.reset();
+    m_importReq.reset();
     m_previewReq.reset();
     m_clipReq.reset();
     m_result.reset();
     m_loaded.reset();
     m_clip.reset();
     m_exported.reset();
+    m_imported.reset();
     m_progress = {};
   }
   m_ready.notify_one();
 }
 
-void Worker::LoadPreview(std::string name) {
+void Worker::LoadPreview(std::string name, std::filesystem::path glb) {
   {
     const std::lock_guard lock(m_mutex);
     if (m_running == Job::Preview || m_running == Job::Clip)
       m_stop.request_stop();
-    m_previewReq = std::move(name);
+    m_previewReq = PreviewRequest{std::move(name), std::move(glb)};
     m_clipReq.reset();
     m_loaded.reset();
     m_clip.reset();
@@ -119,6 +122,15 @@ void Worker::ExportBatch(std::vector<ExportItem> items, std::string destinationF
     m_exportReq = ExportRequest{std::move(items), std::move(destinationFolder)};
     m_exported.reset();
     m_progress = {"Starting export", 0, 1, 0, count};
+  }
+  m_ready.notify_one();
+}
+
+void Worker::Import(std::string item, std::filesystem::path source, std::filesystem::path mod) {
+  {
+    const std::lock_guard lock(m_mutex);
+    m_importReq = ImportRequest{std::move(item), std::move(source), std::move(mod)};
+    m_imported.reset();
   }
   m_ready.notify_one();
 }
@@ -174,6 +186,11 @@ std::optional<ExportResult> Worker::TakeExport() {
   return std::exchange(m_exported, std::nullopt);
 }
 
+std::optional<ImportResult> Worker::TakeImport() {
+  const std::lock_guard lock(m_mutex);
+  return std::exchange(m_imported, std::nullopt);
+}
+
 ExportProgress Worker::Progress() {
   const std::lock_guard lock(m_mutex);
   return m_progress;
@@ -187,14 +204,16 @@ void Worker::Run() {
 
   for (;;) {
     Job job = Job::None;
-    std::string openPath, previewName;
+    std::string openPath;
+    PreviewRequest previewReq;
+    ImportRequest importReq;
     ClipRequest clipReq;
     ExportRequest exportReq;
     std::stop_token stop;
     {
       std::unique_lock lock(m_mutex);
       m_running = Job::None;
-      m_ready.wait(lock, [&] { return m_quit || m_openReq || m_exportReq || m_previewReq || m_clipReq; });
+      m_ready.wait(lock, [&] { return m_quit || m_openReq || m_exportReq || m_importReq || m_previewReq || m_clipReq; });
       if (m_quit)
         return;
       m_stop = std::stop_source{};
@@ -205,9 +224,12 @@ void Worker::Run() {
       } else if (m_exportReq) {
         job = Job::Export;
         exportReq = std::exchange(m_exportReq, std::nullopt).value();
+      } else if (m_importReq) {
+        job = Job::Import;
+        importReq = std::exchange(m_importReq, std::nullopt).value();
       } else if (m_previewReq) {
         job = Job::Preview;
-        previewName = std::exchange(m_previewReq, std::nullopt).value();
+        previewReq = std::exchange(m_previewReq, std::nullopt).value();
       } else if (m_clipReq) {
         job = Job::Clip;
         clipReq = std::exchange(m_clipReq, std::nullopt).value();
@@ -256,14 +278,14 @@ void Worker::Run() {
       Preview loaded;
       try {
         if (files)
-          loaded = Preview::Read(*files, previewName, stop);
+          loaded = Preview::Read(*files, previewReq.name, stop, previewReq.glb);
         else
           loaded.error = "Open a disc first.";
       } catch (const std::exception& e) {
         loaded.error = std::string("Could not load the model: ") + e.what();
       }
       if (!stop.stop_requested()) {
-        cachedModel = previewName;
+        cachedModel = previewReq.name;
         cachedTargets = loaded.targets;
       }
       const std::lock_guard lock(m_mutex);
@@ -287,6 +309,26 @@ void Worker::Run() {
       const std::lock_guard lock(m_mutex);
       if (!stop.stop_requested() && !m_clipReq && !m_previewReq && !m_openReq)
         m_clip.emplace(std::move(loaded));
+      continue;
+    }
+
+    if (job == Job::Import) {
+      ImportResult out;
+      out.item = importReq.item;
+      try {
+        if (!files)
+          out.error = "Open a disc first.";
+        auto report = files ? InstallGlb(*files, importReq.source, importReq.item, importReq.mod, out.error) : std::nullopt;
+        if (report) {
+          out.report = std::move(*report);
+          out.path = PathToUtf8(PlaceInMod(importReq.mod, importReq.item).value_or(std::filesystem::path()));
+        }
+      } catch (const std::exception& e) {
+        out.error = e.what();
+      }
+      const std::lock_guard lock(m_mutex);
+      if (!m_openReq)
+        m_imported.emplace(std::move(out));
       continue;
     }
 

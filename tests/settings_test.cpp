@@ -110,11 +110,34 @@ static void TestMainMenu() {
   CHECK(links.size() == 1 && links[0].conditions.empty() && links[0].events[0].parameters.Integer("f") == 2);
 }
 
+static void TestMods() {
+  LinkedLevel level;
+  Add(level, 1, {});
+  Add(level, 2, {ButtonLink(MenuButton::kStart, {Event(EventKind::PlaySound, 2), Event(EventKind::Level, 2, {{"do", "", 1}, {"ln", "extras.atr", 0}, {"f", "", 8704}}),
+                                                 Event(EventKind::Unhide, 2)})});
+  Add(level, 8, {ButtonLink(MenuButton::kDown, {Event(EventKind::Focus, 8, {{"a", "", 3}, {"f", "", 0}})})});
+  Add(level, 13, {ButtonLink(MenuButton::kUp, {Event(EventKind::Remove, 1), Event(EventKind::Remove, 2), Event(EventKind::Remove, 5)})});
+  AddPortEntries(kMainMenu, 2, "", level, true);
+  CHECK(level.objects.size() == 4);
+  const auto& events = Find(level, 2)->links.All()[0].events;
+  CHECK(events.size() == 2 && events[0].kind == EventKind::PlaySound);
+  CHECK(events[1].parameters.Text("ln") == kModsPage && events[1].parameters.Integer("do") == 0x10 && events[1].parameters.Integer("f") == 2);
+  CHECK(Find(level, 8)->links.All()[0].events[0].parameters.Integer("f") == 0); // it is not the last one now
+  CHECK(Find(level, 13)->links.All()[0].events.size() == 1);
+
+  LinkedLevel other; // a menu that is not as expected
+  Add(other, 1, {});
+  Add(other, 2, {});
+  AddPortEntries(kMainMenu, 2, "", other, true);
+  CHECK(other.objects.empty());
+}
+
 int main() {
   TestSettings();
   TestOptions();
   TestLanguages();
   TestMainMenu();
+  TestMods();
   if (failures == 0)
     std::printf("All tests passed\n");
   return failures == 0 ? 0 : 1;

@@ -2,6 +2,7 @@
 
 #include "camera.hpp"
 #include "character.hpp"
+#include "draw_budget.hpp"
 #include "fog.hpp"
 #include "lights.hpp"
 #include "material.hpp"
@@ -25,7 +26,10 @@ namespace vexxed {
 namespace {
 
 // `hasPlaces`: each vertex says in which of the loaded places it is, see AddPlace.
-void SetUpVertices(const Model::Vertices& vertices, bool hasPlaces) {
+// Returns false if there is no room for them in this frame.
+bool SetUpVertices(const Model::Vertices& vertices, bool hasPlaces) {
+  if (!TakeLists(vertices.positions.size() + vertices.normals.size() + vertices.colors.size() + vertices.coordinates[0].size() + vertices.coordinates[1].size()))
+    return false;
   constexpr auto kFormat = static_cast<GXVtxFmt>(Model::kVertexFormat);
   constexpr u8 kFraction = 9;
   GXClearVtxDesc();
@@ -49,6 +53,7 @@ void SetUpVertices(const Model::Vertices& vertices, bool hasPlaces) {
     GXSetVtxAttrFmt(kFormat, value, GX_TEX_ST, isShortSet ? GX_S16 : GX_F32, isShortSet ? kFraction : 0);
     list(value, vertices.coordinates[i], isShortSet ? 4 : 8);
   }
+  return true;
 }
 
 // A place where a model stands
@@ -125,9 +130,10 @@ void DrawStrips(const Model& model, const std::vector<Film>& textures, std::span
       if (material != strips.material || isShadowed != inShadow)
         SetUpMaterial(model.materials[strips.material], textures, seconds, opacity, inShadow);
       isShadowed = inShadow;
-      if (vertices != strips.vertices)
-        SetUpVertices(model.vertices[strips.vertices], isCopied);
       material = strips.material;
+      if ((vertices != strips.vertices && !SetUpVertices(model.vertices[strips.vertices], isCopied)) ||
+          !TakeCommands(strips.commands.size() + (isCopied ? strips.commands.size() / 10 : 0)))
+        continue;
       vertices = strips.vertices;
       if (isCopied) {
         AddPlace(strips.commands, i, commands);
@@ -177,6 +183,8 @@ std::size_t DrawTriangles(const Model& model, const std::vector<Film>& textures,
   while (count < std::min(triangles.size(), kMost) && triangles[count].item == first.item && triangles[count].triangle &&
          triangles[count].triangle->material == first.triangle->material)
     ++count;
+  if (!TakeCommands(count * 3 * 44)) // bytes of each corner, see below
+    return count;
   SetUpMaterial(model.materials[first.triangle->material], textures, seconds, place.opacity,
                 place.shadow && place.shadow->CanSee(model.trianglesLow, model.trianglesHigh));
   GXSetCullMode(GX_CULL_NONE);

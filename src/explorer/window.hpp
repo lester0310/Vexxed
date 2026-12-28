@@ -5,24 +5,29 @@
 #include "settings.hpp"
 #include "worker.hpp"
 
+#include <SDL3/SDL_video.h>
+
 #include <filesystem>
 #include <future>
 #include <set>
 #include <string>
 #include <vector>
 
-struct SDL_Window;
 
 namespace vexxed::explorer {
 
 struct Choice {
   std::string path, error;
 };
+// Gives the answer of a file dialog to the std::promise<Choice> in `context`, and deletes that.
+void SDLCALL Chosen(void* context, const char* const* paths, int filter);
 
 class Window {
 public:
   Window(SDL_Window* window, ExplorerSettings settings = {}, std::filesystem::path settingsPath = {});
   void Open(std::string path);
+  // Opens a disc, or imports a .glb file for the selected model.
+  void Drop(const std::string& path);
   void Draw();
   void SaveWindowSize(int width, int height);
 
@@ -30,6 +35,13 @@ private:
   void Pick(bool folder);
   void PickExport();
   void PickBatchExport();
+  void PickImport();
+  void UpdateImport();
+  void Import(const std::string& path);
+  void RemoveImport();
+  void FindImport();
+  void ShowImport(bool show);
+  float ImportDetails(float y);
   void SaveSettings();
   void Update();
   void Header();
@@ -55,7 +67,8 @@ private:
   std::future<Choice> m_picker;
   std::future<Choice> m_exportPicker;
   std::future<Choice> m_batchPicker;
-  std::string m_pendingExportItem;
+  std::future<Choice> m_importPicker;
+  std::string m_pendingExportItem, m_pendingImportItem;
   std::set<std::string> m_pendingExportClips;
   std::vector<std::size_t> m_pendingBatchIndices;
   std::optional<OpenResult> m_disc;
@@ -81,6 +94,13 @@ private:
   std::optional<std::size_t> m_exportItemIndex;
   std::set<std::string> m_exportClips;
   std::string m_exportingPath, m_exportStatus, m_exportError;
+
+  // The player's own models, in the folder that the game reads. `m_import`: the file for the selected model, empty without one.
+  std::filesystem::path m_mods, m_import;
+  std::string m_importProblem; // why the game does not show it
+  std::string m_importing;     // the model that gets a new file now
+  bool m_showImport = true;
+  bool m_reload = false, m_keepCamera = false; // the same model again, because its file has changed
 };
 
 } // namespace vexxed::explorer

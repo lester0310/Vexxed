@@ -17,7 +17,7 @@
 [![Powered by Aurora](https://img.shields.io/badge/Powered%20by-Aurora-8a2be2?style=flat-square)](https://github.com/encounter/aurora)
 [![License](https://img.shields.io/badge/License-MIT-lightgrey?style=flat-square)](LICENSE)
 
-### **[HOW IT WORKS](#how-it-works) | [REQUIREMENTS](#requirements) | [BUILDING](#building) | [LAYOUT](#project-layout) | [PROGRESS](#progress) | [CREDITS](#credits)**
+### **[HOW IT WORKS](#how-it-works) | [REQUIREMENTS](#requirements) | [BUILDING](#building) | [MODS](#mods) | [LAYOUT](#project-layout) | [PROGRESS](#progress) | [CREDITS](#credits)**
 
 <a href="#progress"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/progress/phase-dark.svg">
@@ -43,7 +43,7 @@
 | The Hall of Heroes, where the next heart is chosen, and the rifts to all worlds | The end with 60 hearts was not tried |
 | Both kinds of small games, falling tiles and rings | The two hard ones were not won yet |
 | Music, sounds and speech in five languages; day and night, fog, shadows, particles | Music of the night, of fights and of races |
-| Extras for PC: wide picture, up to 4K, bloom, no fixed frame rate, two controller layouts, camera settings, [mods](docs/notes/mods.md) and cheats | Choosing each button. [All extras](docs/notes/pc-port-features.md) |
+| Extras for PC: wide picture, up to 4K, bloom, no fixed frame rate, two controller layouts, camera settings, [mods](docs/notes/mods.md) with their own menu and your own models from Blender, and cheats | Choosing each button. [All extras](docs/notes/pc-port-features.md) |
 | The European GameCube disc. PlayStation 2 and Xbox discs open too, [with some differences](docs/notes/discs.md) | Movies of the PlayStation 2 and Xbox. GameCube discs of other regions were not tried |
 
 [What is ported, and what is not](docs/PORTING-PROGRESS.md) lists every part, and [the plan](docs/notes/next-steps.md) says what comes next: every function of the
@@ -190,7 +190,7 @@ The first-run installer has been tested on macOS (Apple Silicon). Windows and Li
 | Then up and down; fast | `Space` and `Q`; `Shift` | `R` and `L`; `B` |
 | Give Vexx the model of the movies, or his usual one | `J` | |
 
-In a game that was started from the menus, `Esc`, `Enter` or `Start` opens the pause menu, which also leads to the inventory. "Graphics" in the options, or `X` on a controller in the pause menu, opens the [graphics settings](docs/notes/graphics-settings.md). `L` and `R` (`Q` and `E`) go from there to the controls and the cheats.
+In a game that was started from the menus, `Esc`, `Enter` or `Start` opens the pause menu, which also leads to the inventory. "Graphics" in the options, or `X` on a controller in the pause menu, opens the [graphics settings](docs/notes/graphics-settings.md). `L` and `R` (`Q` and `E`) go from there to the controls, the cheats and the [mods](#mods).
 
 The table shows the GameCube layout. With the "Modern" layout in the controls, `X` attacks, `B` also crouches, `Y` looks around and `Z` goes back to the start. The same page sets the speed and direction of the camera, the dead zone of the sticks and the vibration.
 Cheats are off at every start and are never saved.
@@ -233,6 +233,69 @@ With `--level` alone, the camera turns slowly by itself until you move it:
 | Show the solid surfaces, or the level | `V` | `X` |
 
 The keys count by their place on an American keyboard. The controller's buttons have the names of the GameCube's.
+
+## Mods
+
+A mod replaces models and textures of the game with new ones. Your disc image and the installed game are never changed: switch a mod off, and
+the game shows its own files again.
+
+### Using a mod
+
+1. Start the game and choose **Mods** in the main menu. The page is also a tab beside the graphics settings: `L` and `R` (`Q` and `E`) lead to it.
+2. Choose **Import a .zip file...** or **Import a folder...**, or drop either one on the window while the page is open.
+3. Go on playing. The mod loads **when the next level begins**, without a new start of the game.
+
+| On a mod in the list | Keyboard | Controller |
+|---|---|---|
+| Switch it on or off | `Enter` or `Space` | `A` |
+| Move it up. Where two mods change the same thing, the upper one counts | `Y` | `Y` |
+| Delete it from the computer | `X`, twice | `X`, twice |
+
+The game checks each model and picture during the import. It says if some cannot be used, and shows its own there. If the mod is there already, it
+asks before it replaces it.
+
+The mods are in the folder `mods`, next to the installed `game` folder ([where that is](#looking-at-the-games-files)). `--no-mods` starts the game
+without them, and `--mod FOLDER` adds one from elsewhere.
+
+### Making a mod
+
+Give each file the path and the name of the original, with the other ending, and pack the folder as a `.zip`:
+
+```
+Enhanced 3D Models/
+  mod.txt
+  data/
+    actors/
+      jinx/
+        jinx_model.glb                 instead of jinx_model.atf: Vexx, as you play him
+      creatures/
+        puggle/
+          puggle_new_model.glb         instead of puggle_new_model.atf
+```
+
+`mod.txt` is optional, and says what the menu shows:
+
+```
+name Enhanced 3D Models
+author Your Name
+description New models for Vexx and the Puggles
+```
+
+| What | Format | Takes the place of |
+|---|---|---|
+| Models and characters | `.glb` (glTF 2.0 Binary), for example from Blender | `.atf`, `.mtf` |
+| Textures of models, levels and effects | `.png` | `.tgax` |
+| Everything else | The game's own format | The same file |
+
+- **To find a name and to start from the original**, use [Vexxed Explorer](docs/notes/explorer.md): select a model, click **Export GLB...**, change it in
+  Blender, and click **Import GLB...** to see it.
+- Characters keep the skeleton, the animations and the expressions of the game, so do not rename the bones. What Vexx bumps into does not change either.
+- Vexx has two models with the same bones: `jinx/jinx_model`, which you play, and `cinema_actors/cinema_vexx/cinema_vexx_model` in the scenes of the
+  game. To change him everywhere, put the same `.glb` in both places. The five movies are finished films, so they stay as they are.
+- This checks a whole mod, and says why a file cannot be used: `./build/release/vexxed-files "$game" check-mod FOLDER`
+
+[The notes about mods](docs/notes/mods.md) explain materials, bones, limits, and what does not work. Models and textures that come from the game belong
+to its owners: do not add them to this repository.
 
 ## Looking at the game's files
 
@@ -283,6 +346,7 @@ game="$HOME/Library/Application Support/Vexxed/Vexxed/game"
 ./build/release/vexxed-files "$game" extract orig/files data/text
 ./build/release/vexxed-files "$game" gltf 'data\actors\jinx\jinx_model.atf' orig/vexx.glb jinx_run.anm jinx_idle-normal.anm
 ./build/release/vexxed-files "$game" gltf 'data\levels\world6\final\level1\igloo_inside\igloo_inside.atr' orig/igloo.glb
+./build/release/vexxed-files "$game" import 'data\actors\jinx\jinx_model.atf' orig/vexx.glb orig/my-mod
 ```
 
 On Windows, use PowerShell.
@@ -296,9 +360,10 @@ $game = Join-Path $env:APPDATA 'Vexxed\Vexxed\game'
 You can also substitute the path to your disc image, [of any console](docs/notes/discs.md), for the folder. The `extract` command exports loose
 files for inspection. The `gltf` command saves a character with its bones and
 the named animations for Blender, or a level with its objects (without the sky). Blender shows a level without the game's
-light, because glTF has no place for it; the game's texture layers are in the custom properties of each material. To install the game, launch `vexxed` without a path.
+light, because glTF has no place for it; the game's texture layers are in the custom properties of each material. The `import` command
+puts a model from Blender into the folder of a mod ([notes](docs/notes/mods.md)). To install the game, launch `vexxed` without a path.
 
-For a graphical browser with 3D model, level, animation and facial expression previews plus single and batch `.glb` export, run `vexxed-explorer` (see [docs/notes/explorer.md](docs/notes/explorer.md)).
+For a graphical browser with 3D model, level, animation and facial expression previews plus single and batch `.glb` export, and import of your own models, run `vexxed-explorer` (see [docs/notes/explorer.md](docs/notes/explorer.md)).
 
 The extracted files belong to the game's owners. Do not share them or add them to this repository.
 
