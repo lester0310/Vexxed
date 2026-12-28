@@ -205,12 +205,12 @@ void DrawBloom(int level) {
     DrawGlowPicture(down[i - 1].name, down[i - 1].width, down[i - 1].height, 0.5f / down[i].width, 0.5f / down[i].height, 1, false, false);
     EndGlowStep(down[i]);
   }
-  // Back up: each step gets the wider glow of the smaller one.
+  // Back up: each step is mixed with the wider glow of the smaller one. Their parts make one, so that the sizes do not add up.
   for (int i = 1; i >= 0; --i) {
     GlowStep& smaller = i == 1 ? down[2] : up[1];
     BeginGlowStep(up[i]);
-    DrawGlowPicture(down[i].name, down[i].width, down[i].height, 0, 0, 1, false, false);
-    DrawGlowPicture(smaller.name, smaller.width, smaller.height, 0.5f / smaller.width, 0.5f / smaller.height, 1, true, false);
+    DrawGlowPicture(down[i].name, down[i].width, down[i].height, 0, 0, 0.5f, false, false);
+    DrawGlowPicture(smaller.name, smaller.width, smaller.height, 0.5f / smaller.width, 0.5f / smaller.height, 0.5f, true, false);
     EndGlowStep(up[i]);
   }
 
