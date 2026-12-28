@@ -192,8 +192,8 @@ all creatures are posed, because they show a second view.
   x, y and z, and what is not carried is shown in the pose. 16, 32 and 64 leave the axis out. Without `mf` it is 4. The port follows this for the
   objects of scenes (`TakePose`). For creatures all of the way still counts, but the height only for those that fly.
 - Obstacles in the air, for those that fly: they only slide along walls and keep away from the ground.
-- Creatures do not push each other. Their faces move (see [facial expressions](facial-expressions.md)), but this was not
-  compared with the running game. Only a Blast Bug's lightning joins two of them.
+- Creatures do not push each other. Their faces do not move: the game gives them nothing to
+  move with (see [facial expressions](facial-expressions.md)). Only a Blast Bug's lightning joins two of them.
 - For his health on the screen, lives and hearts see [hud](hud.md).
 - Yabu: missing are the legs of a spider that grow out of him at the end.
   *Inferred:* the wraiths of the end are gone one second after their leap; the original waits until they are transparent.

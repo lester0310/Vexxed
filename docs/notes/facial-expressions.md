@@ -29,9 +29,12 @@ only through events: 15 of the 26 animations that the port uses have some.
 
 ## Creatures and other characters
 
-Creatures blink, and have the expressions of their animations and of `MorphExpr` events (`src/scene/creature_looks.cpp`).
-Characters of a level whose animation a link changes get the expression of the new one. None of this has its own test, and
-it was not compared with the running game.
+The port can blink creatures and show their expressions (`src/scene/creature_looks.cpp`), but no creature in the 74 levels
+with a start has an expression, a blink or a `MorphExpr` event, so none of this is ever used. Only the Goo Beast's model has
+something to move (one morph target); nothing in the data moves it, and no code for that was found in Vexx Decompiled.
+
+Characters of a level whose animation a link changes get the expression of the new one. In the Hall of Heroes, Darby's
+mouth and moustache were seen to move with this. None of it has its own test, or was compared with the running game.
 
 ## Not certain
 

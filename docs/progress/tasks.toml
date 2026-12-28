@@ -141,7 +141,7 @@ goal = "The game starts and shows its title screen and menus."
   [[milestone.task]]
   title = "Textures, materials and render stages"
   status = "doing"
-  note = "Fixed models are drawn with their textures and baked light, and characters move with their animations. The lights and the fog of each level (including rifts and snapshot portals) work and change with the time of day, Vexx has a shadow in his shape, and others have round ones. Moving textures such as water play with material opacity, reflections, masks and details are drawn, and menus and texts receive the original 1.64x brightness pass. Not compared with the original yet."
+  note = "Fixed models are drawn with their textures and baked light, and characters move with their animations. The lights and the fog of each level (also behind rifts and in live paintings, whose two levels have no fog) work and change with the time of day, Vexx has a shadow in his shape, and others have round ones. Moving textures such as water play with material opacity, reflections, masks and details are drawn, and menus and texts receive the original 1.64x brightness pass. Not compared with the original yet."
 
   [[milestone.task]]
   title = "Controller and keyboard input"
@@ -168,7 +168,7 @@ goal = "One level can be played from start to finish."
   title = "Characters are animated"
   status = "done"
   done = "2026-12-28"
-  proof = "944 characters stand in the levels; Vexx, NPCs (including mode-change expressions), and creatures support skeletal animations, transitions, slope/head/neck IK, blinking, and facial morph targets; tests/animation_test.cpp, tests/face_test.cpp, and tests/creatures_test.cpp pass. The faces of creatures have no test of their own and were not compared with the original."
+  proof = "944 characters stand in the levels; Vexx, NPCs (including mode-change expressions), and creatures support skeletal animations, transitions and slope/head/neck IK; tests/animation_test.cpp, tests/face_test.cpp, and tests/creatures_test.cpp pass. No creature has facial expressions in the game's data (docs/notes/facial-expressions.md). Not compared with the original."
 
   [[milestone.task]]
   title = "Vexx runs, jumps, hangs on ledges and climbs"

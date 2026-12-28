@@ -38,7 +38,7 @@
 |---|---|
 | First-run setup, title, menus, graphics/controls/mods/cheats settings, inventory, saved games (with played time & GameCube save import) and all five movies | Diary of Reia check, and side-by-side comparison with the original |
 | Vexx's moves and attacks, the fire of his claws, and his three powers: stone, wings and swimming (including `powerup_finale`) | Side-by-side feel and visual comparison with the original |
-| All ordinary enemies, the dog Rex, both Sumos, the Mummy and all three forms of Yabu | Enemy faces have not been compared with the original. Nobody has won against all bosses without help yet |
+| All ordinary enemies, the dog Rex, both Sumos, the Mummy and all three forms of Yabu | Nobody has won against all bosses without help yet |
 | Doors, lifts, machines (including rods and path sliding), sundials, scenes, object pushing/carrying, first-person view and all cameras | Full end-to-end playthrough testing of every puzzle and room |
 | The Hall of Heroes, where the next heart is chosen, and the rifts to all worlds | The end with 60 hearts was not tried |
 | Both kinds of small games, falling tiles and rings | The two hard ones were not won yet |
