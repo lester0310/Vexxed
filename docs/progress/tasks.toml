@@ -168,7 +168,7 @@ goal = "One level can be played from start to finish."
   title = "Characters are animated"
   status = "done"
   done = "2026-12-28"
-  proof = "944 characters stand in the levels; Vexx, NPCs (including mode-change expressions), and creatures support skeletal animations, transitions, slope/head/neck IK, blinking, and facial morph targets; tests/animation_test.cpp, tests/face_test.cpp, and tests/creatures_test.cpp pass."
+  proof = "944 characters stand in the levels; Vexx, NPCs (including mode-change expressions), and creatures support skeletal animations, transitions, slope/head/neck IK, blinking, and facial morph targets; tests/animation_test.cpp, tests/face_test.cpp, and tests/creatures_test.cpp pass. The faces of creatures have no test of their own and were not compared with the original."
 
   [[milestone.task]]
   title = "Vexx runs, jumps, hangs on ledges and climbs"
@@ -372,7 +372,7 @@ goal = "The game can be finished, with sound, saves and movies."
   title = "Sound effects and music"
   status = "done"
   done = "2026-12-28"
-  proof = "Own mixer with underwater low-pass muffling, day/night crossfades, intro-to-loop music transitions (e.g. monestary 6083 -> 6785), link-driven enemy/object SFX with distance/panning/ramps (audited decompilation: no enemy plays sounds from C++), Vexx ground/voice SFX, and language filtering; tests/mixer_test.cpp, tests/sound_player_test.cpp, tests/level_music_test.cpp, and tests/level_sounds_test.cpp pass."
+  proof = "Own mixer with underwater low-pass muffling, day/night crossfades, an introduction followed by its repeating track where the level names both (four small games), link-driven enemy/object SFX with distance/panning/ramps (audited decompilation: no enemy plays sounds from C++), Vexx ground/voice SFX, and language filtering; tests/mixer_test.cpp, tests/sound_player_test.cpp, tests/level_music_test.cpp, and tests/level_sounds_test.cpp pass."
 
   [[milestone.task]]
   title = "Save and load"

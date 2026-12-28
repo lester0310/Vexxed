@@ -124,7 +124,7 @@ def capture(exe, disc, scene_args, out_path):
     out_path.parent.mkdir(parents=True, exist_ok=True)
     if out_path.exists():
         out_path.unlink()
-    cmd = [str(exe), str(disc), "--no-mods", "--window", "640,480", "--silent", "--screenshot", str(out_path), *scene_args]
+    cmd = [str(exe), str(disc), "--no-mods", "--window", "640,480", "--silent", "--headless", "--screenshot", str(out_path), *scene_args]
     result = subprocess.run(cmd, capture_output=True, text=True)
     if result.returncode != 0 or not out_path.exists():
         raise RuntimeError(f"Command failed ({result.returncode}): {' '.join(cmd)}\n{result.stderr.strip()}")

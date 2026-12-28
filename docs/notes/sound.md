@@ -35,8 +35,12 @@ How Vexxed plays the sounds of the game, and what is still open. File formats ar
   that in the original was not found; here they play once.
 - While he hangs on a ledge, the sound of grabbing comes back each time the animation repeats, every 1.7 seconds. That is what
   the code says. It was not compared with the running game.
-- How level links tell day from night was read from the files, not from the code. Vexxed always plays the music of the day.
-- An introduction is not followed by its music (`monestary`, `w4_minigame_tosshard`).
+- How level links tell day from night was read from the files, not from the code. Vexxed plays the night music of a level
+  from 21:30 to 3:30, if it has any.
+- When the search for a level's music finds an introduction and a track that repeats, the port plays the second after the
+  first (four small games). Where it finds only an introduction (`monestary`, `down_the_drain`, `training_level`,
+  `w4_minigame_tosshard`), a link of the level has to start what follows, as `monestary` seems to do with sound 6785. None
+  of this was listened to in the running game.
 - One sound of the type 135 (pieces that follow each other) cannot be played: 6779, `W04_PianoSegments`. No level and no code asks for it.
 - The volumes of the options menu, and the sounds of enemies that the code plays, are missing.
 

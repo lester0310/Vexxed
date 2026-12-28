@@ -7,6 +7,7 @@
 #include <aurora/gfx.h>
 #include <dolphin/vi.h>
 #include <SDL3/SDL_filesystem.h>
+#include <SDL3/SDL_hints.h>
 #include <SDL3/SDL_locale.h>
 #include <SDL3/SDL_stdinc.h>
 
@@ -24,7 +25,7 @@ namespace vexxed {
 std::filesystem::path SaveFolder(const Options& options) {
   if (!options.saves.empty())
     return options.saves;
-  if (!options.screenshot.empty() || !options.record.empty() || !options.input.empty() || options.frames != 0)
+  if (!options.screenshot.empty() || !options.record.empty() || !options.input.empty() || options.frames != 0 || options.headless)
     return {};
   char* folder = SDL_GetPrefPath("Vexxed", "Vexxed");
   const std::filesystem::path place = folder ? std::filesystem::path(folder) / "saves" : std::filesystem::path();
@@ -52,6 +53,7 @@ SettingsKeeper::SettingsKeeper(const Options& options) {
     graphics.isFullscreen = false;
   }
   m_forcesLines = options.height > 0;
+  m_headless = options.headless;
   if (m_forcesLines)
     graphics.lines = options.height;
   m_forcesEdges = graphics.edgeSamples != 1 && (!options.screenshot.empty() || !options.record.empty());
@@ -67,6 +69,13 @@ void SettingsKeeper::Prepare(AuroraConfig& config) const {
   config.windowWidth = static_cast<std::uint32_t>(graphics.windowWidth);
   config.windowHeight = static_cast<std::uint32_t>(graphics.windowHeight);
   config.startFullscreen = graphics.isFullscreen;
+  if (m_headless) {
+    SDL_SetHint(SDL_HINT_MAC_BACKGROUND_APP, "1"); // no icon in the Dock, and the program in front stays there
+    config.surface.type = AURORA_SURFACE_HEADLESS;
+    config.surface.width = config.windowWidth;
+    config.surface.height = config.windowHeight;
+    config.startFullscreen = false;
+  }
   config.msaa = static_cast<std::uint32_t>(graphics.edgeSamples);
   config.maxTextureAnisotropy = 16; // each texture says how much of it, see SetTextureSamples
   for (const auto& [backend, name] : kSystems)

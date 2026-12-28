@@ -274,6 +274,12 @@ struct Scene {
     std::vector<std::pair<std::size_t, std::shared_ptr<const LinkedLevel::Type>>> becoming; // objects that change into this type
   };
   std::optional<Creatures> creatures;
+  // The camera that drew the last picture, which a scene, a menu or a path may have placed elsewhere than behind Vexx
+  struct DrawnCamera {
+    Matrix view;
+    int fieldOfView; // degrees, up and down
+  };
+  std::optional<DrawnCamera> drawnCamera;
   struct Birth {
     std::size_t owner; // in `links`
     std::string file;

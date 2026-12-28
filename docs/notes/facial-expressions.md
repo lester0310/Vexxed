@@ -27,6 +27,12 @@ only through events: 15 of the 26 animations that the port uses have some.
 - While Vexx walks with two animations, the port takes the stronger one. The original takes an animation's own expression from
   the first one, but no animation that he walks with has one.
 
+## Creatures and other characters
+
+Creatures blink, and have the expressions of their animations and of `MorphExpr` events (`src/scene/creature_looks.cpp`).
+Characters of a level whose animation a link changes get the expression of the new one. None of this has its own test, and
+it was not compared with the running game.
+
 ## Not certain
 
 - The jump is an animation of two pictures that repeats, so its event starts again 30 times a second, and "attack" becomes stronger
@@ -34,7 +40,7 @@ only through events: 15 of the 26 animations that the port uses have some.
 
 ## Missing
 
-- Events that show an expression on another object, or that a level starts, as in `sumo_midboss` and `endgamefinal`.
+- Events that a level starts, as in `sumo_midboss` and `endgamefinal`, were not checked.
 - The films do not play yet. Until then, `--model NAME --animation NAME --expression NAME` shows their faces.
 
 ## Checks

@@ -28,5 +28,7 @@ void BendNeck(const Character& character, const Creature::NeckBend& bend, const 
 void TurnHead(const Character& character, const Creature::HeadTurn& head, const Vector& from, const Matrix& parent,
               const std::function<Vector(const Vector&)>& turned, float passed, float& down, float& aside, Matrix& own);
 void PoseCreatures(Scene& scene, float passed);
+// Remembers the camera of this picture, for PoseCreatures. Call it when the projection is set for `view`.
+void KeepDrawnCamera(Scene& scene, const Mtx view);
 
 } // namespace vexxed

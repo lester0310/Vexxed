@@ -84,8 +84,8 @@ one more drawing call, for the brightness.
   show it softer, but nobody knows whether they were taken before this last step.
 - The same step of the original also mixes a little of the lines above and below into each one, against flickering on old
   televisions. The port leaves this out, so its picture is sharper.
-- In the original, menus and all that is written on the screen get 1.64 times as bright too, but movies do not. In the
-  port, only the level is.
+- As in the original, menus and all that is written on the screen get 1.64 times as bright too, and movies do not. The
+  port does this once, at the end of the frame, so its own pages of settings are brighter as well.
 - An object whose type has one more setting (`m_name228`, not known yet) also counts as part of the level. The port does not
   know that, so such an object would be lit like the others.
 - Clouds that are not made to shine are lit like other objects, because their models are drawn by the same function.

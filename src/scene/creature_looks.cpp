@@ -22,6 +22,8 @@
 #include "video/material.hpp"
 #include "video/picture.hpp"
 
+#include <dolphin/gx.h>
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -311,13 +313,19 @@ void TurnHead(const vexxed::Character& character, const vexxed::Creature::HeadTu
     std::copy_n(bent[i].begin(), 3, own[i].begin());
 }
 
+void KeepDrawnCamera(Scene& scene, const Mtx view) {
+  std::array<f32, 7> projection;
+  GXGetProjectionv(projection.data());
+  const float fieldOfView = 2 * std::atan(1 / projection[3]) * (180 / 3.14159265f);
+  scene.drawnCamera = Scene::DrawnCamera{ToMatrix(view), static_cast<int>(std::ceil(fieldOfView))};
+}
+
 // How the creatures look at this moment
 void PoseCreatures(Scene& scene, float passed) {
   const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Animation);
   auto& [all, shows, things, later, becoming] = *scene.creatures;
-  const vexxed::Matrix view = scene.vexx->play.View();
-  const int fov = scene.Graphics().fieldOfView;
-  const bool checkView = !scene.path && !scene.isFlying && !scene.opening && scene.paintings.Empty();
+  // Of the last picture: a scene places the camera of this one only later. A rift and a painting show a second view.
+  const bool checkView = scene.drawnCamera && !scene.opening && scene.paintings.Empty();
   for (std::size_t i = 0; i < shows.size(); ++i) {
     auto& show = shows[i];
     const vexxed::Creature& creature = all.Get(i);
@@ -339,7 +347,7 @@ void PoseCreatures(Scene& scene, float passed) {
     const float time = std::min(creature.ClipTime(), animation.Length() * 0.9999f);
     show.blended += passed;
     const float viewRadius = std::max(creature.Settings().radius * 3.0f, 3.0f);
-    const bool offScreen = checkView && !show.pose.empty() && !IsInView(view, creature.position, viewRadius, fov);
+    const bool offScreen = checkView && !show.pose.empty() && !IsInView(scene.drawnCamera->view, creature.position, viewRadius, scene.drawnCamera->fieldOfView);
     if (offScreen && creature.Settings().parts.empty()) {
       scene.reactions->Animate(show.character, clip->file, isNew ? 0 : show.before, std::max(time, 0.0001f));
       show.before = time;

@@ -62,6 +62,7 @@ private:
   std::chrono::steady_clock::time_point m_windowChanged = std::chrono::steady_clock::now(), m_nextFrame{};
   bool m_wasChoosing = false;
   bool m_forcesWindow = false, m_forcesLines = false, m_forcesEdges = false; // for this time only, see the constructor
+  bool m_headless = false;
 };
 
 } // namespace vexxed

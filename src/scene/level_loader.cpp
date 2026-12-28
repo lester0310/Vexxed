@@ -18,6 +18,7 @@
 #include "scene/vexx_part.hpp"
 #include "scene/water_part.hpp"
 
+#include <mutex>
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
@@ -214,8 +215,12 @@ bool LoadLevel(vexxed::GameFiles& files, const LevelRequest& request, const vexx
     }
     LoadReactions(files, cache, modelObjects, characterObjects, solids, values, scene);
     if (scene.reactions)
-      if (scene.leftBehind)
+      if (scene.leftBehind) {
+        // The level behind a rift loads on another thread, so two can add to this list at once.
+        static std::mutex mutex;
+        const std::lock_guard lock(mutex);
         scene.reactions->Links().SetLeftBehind(&(*scene.leftBehind)[vexxed::CleanFileName(request.level)]);
+      }
   }
   if (scene.links)
     scene.paintings.Find(*scene.links, characterObjects, scene.levelCharacters);

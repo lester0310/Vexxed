@@ -573,7 +573,7 @@ In the port: `LevelLinks::SlideAlongPath` in `src/game/kicked_balls.cpp`, after 
   wall blocks and their pieces (a new block comes later, and what an event makes cannot be solid yet), the balls of the cannon in `world6`, the
   bubbles with air (`breathing_sphere`), fragments of spirit stones, and the exploding rock in `world3`.
 - `ComplexRegion` (6), `SpawnActor` with names, hot points and speeds (what works is in [hud](hud.md)), levels on top of others (menus), cameras, health and hits (`JHit`, `Died`),
-  things that are picked up and carried, and the expressions of the new animation after `Change mode`.
+  and things that are picked up and carried.
 
 ## Things that throw Vexx or carry him
 

@@ -30,7 +30,7 @@ void DrawTimes(const FrameTimes& times) {
   ImGui::End();
 }
 
-void DrawControllerUnplugged(bool& visible, bool unplugged, bool hasController, bool anyInput) {
+void DrawControllerUnplugged(bool& visible, bool unplugged, bool hasController, bool anyInput, int language) {
   if (unplugged)
     visible = true;
   else if (visible && (hasController || anyInput))
@@ -43,7 +43,15 @@ void DrawControllerUnplugged(bool& visible, bool unplugged, bool hasController, 
   if (ImGui::Begin("Controller disconnected", nullptr,
                    ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_AlwaysAutoResize |
                        ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing))
-    ImGui::TextUnformatted("Controller disconnected - reconnect controller or press any key to continue");
+  {
+    // The numbers of vexxed::Language. The game's texts have no such message.
+    const char* const text = language == 3   ? "Manette déconnectée : rebranchez-la ou appuyez sur une touche"
+                             : language == 4 ? "Controller getrennt: neu verbinden oder eine Taste drücken"
+                             : language == 6 ? "Mando desconectado: vuelve a conectarlo o pulsa una tecla"
+                             : language == 7 ? "Controller scollegato: ricollegalo o premi un tasto"
+                                             : "Controller disconnected: reconnect it or press any key";
+    ImGui::TextUnformatted(text);
+  }
   ImGui::End();
 }
 

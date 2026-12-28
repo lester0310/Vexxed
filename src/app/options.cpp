@@ -17,8 +17,8 @@ bool ReadOptions(int argc, char* argv[], Options& options) {
       options.disc = name;
       continue;
     }
-    if (name == "--times" || name == "--silent" || name == "--no-bars") {
-      (name == "--times" ? options.times : name == "--silent" ? options.silent : options.noBars) = true;
+    if (name == "--times" || name == "--silent" || name == "--no-bars" || name == "--headless") {
+      (name == "--times" ? options.times : name == "--silent" ? options.silent : name == "--headless" ? options.headless : options.noBars) = true;
       continue;
     }
     if (name == "--no-mods" || name == "--god" || name == "--fly") {

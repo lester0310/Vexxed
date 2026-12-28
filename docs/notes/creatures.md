@@ -180,13 +180,20 @@ loses a life and starts again at the beginning of the level. A creature that die
 How far a creature throws him: `cpbb` times 5 away from it, and `cpbu` times 8 up (`kPlayerBounceBack`, `kPlayerBounceUp` in `Creature.cpp`).
 As stone nothing throws him, and what he touches dies, except the bosses.
 
+## What the port leaves out to save time
+
+A creature that the last picture did not show is not posed, and its vertices and face are not moved. Its sounds and events
+go on. "Shown" means by the camera that drew the picture, also that of a scene. With a rift or a painting on the screen,
+all creatures are posed, because they show a second view.
+
 ## 5. Not certain, or missing
 
 - The flags `mf` of a mode say what becomes of the way of its animation, for each axis (`CActor::SetAnimation`): 1, 2 and 4 carry the object along
   x, y and z, and what is not carried is shown in the pose. 16, 32 and 64 leave the axis out. Without `mf` it is 4. The port follows this for the
   objects of scenes (`TakePose`). For creatures all of the way still counts, but the height only for those that fly.
 - Obstacles in the air, for those that fly: they only slide along walls and keep away from the ground.
-- Creatures do not push each other. Their faces do not move. Only a Blast Bug's lightning joins two of them.
+- Creatures do not push each other. Their faces move (see [facial expressions](facial-expressions.md)), but this was not
+  compared with the running game. Only a Blast Bug's lightning joins two of them.
 - For his health on the screen, lives and hearts see [hud](hud.md).
 - Yabu: missing are the legs of a spider that grow out of him at the end.
   *Inferred:* the wraiths of the end are gone one second after their leap; the original waits until they are transparent.

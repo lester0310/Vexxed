@@ -214,6 +214,7 @@ float DrawScene(const Options& options, Scene& scene, long frame, float seconds,
       UpdateThings(scene, passed);
     if (scene.reactions && scene.vexx && !scene.menus && !scene.isFlying && !scene.path)
       UpdateStage(scene, controls, passed, real, view);
+    KeepDrawnCamera(scene, view);
     std::optional<vexxed::LevelLights> lights; // of this frame
     {
       const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Drawing);
@@ -341,6 +342,7 @@ int RunProgram(int argc, char* argv[]) {
                          "  --silent      play no sound; also without it, a benchmark and a screenshot are silent\n"
                          "  --no-bars     do not show the dark bars of scenes, for a video\n"
                          "  --screenshot  save the picture to a file, then close\n"
+                         "  --headless    open no window and play no sound; use it with --screenshot or --frames\n"
                          "  --frames      close after N frames\n"
                          "  --window      WIDTH,HEIGHT of the window; a wide one, such as 1280,720, shows more at the sides\n"
                          "  --height      draw with this many lines, for example 2160, whatever the size of the window\n"
@@ -639,7 +641,8 @@ int RunProgram(int argc, char* argv[]) {
       DrawTimes(scene.times);
     else if (settings.graphics.shownNumbers != 0)
       DrawRate(scene.times);
-    DrawControllerUnplugged(controllerBanner, unpluggedNow, input.HasController(), isUsed);
+    DrawControllerUnplugged(controllerBanner, unpluggedNow, input.HasController(), isUsed,
+                           menus ? menus->language : static_cast<int>(options.language.value_or(vexxed::Language::English)));
     ++frames;
     ++levelFrames;
     if (scene.left)
@@ -716,6 +719,7 @@ int RunProgram(int argc, char* argv[]) {
         menus->saved = scene.reactions->Links().Saved();
       }
       const bool isPlace = !world->level.empty(), isBackground = world->level.find("\\frontend\\") != std::string::npos;
+      scene.behind.reset(); // waits for a level that still loads and uses the lists
       if (isBackground) // the main menu: another game comes next. The old level still points to its list.
         for (auto& [level, left] : settings.leftBehind)
           left.clear();
@@ -773,6 +777,9 @@ int RunProgram(int argc, char* argv[]) {
     }
     isRecorded = recorder->Close();
   }
+  // A level behind a rift may still load. It uses the settings, which would be gone before it.
+  level->behind.reset();
+  levelBefore.reset();
   settings.Save();
   menuOutput.reset();
   output.reset(); // before Aurora closes SDL, and before its mixer is gone

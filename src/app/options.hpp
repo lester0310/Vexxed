@@ -51,6 +51,7 @@ struct Options {
   long frames = 0;        // 0: until the window is closed
   std::string sound;      // a sound to play, by name or number
   bool silent = false;
+  bool headless = false; // open no window and play no sound, for tests while the computer is in use
   std::optional<std::array<std::uint32_t, 2>> window; // its size, instead of the one that the player has chosen
   int height = 0;         // of the picture in pixels, also more than the window has; 0: what the player has chosen
   std::string record;     // where to write a clip; empty: none
@@ -66,7 +67,7 @@ struct Options {
   std::vector<std::pair<LevelLinks::SavedValues::key_type, int>> values; // of the running game, at the start
   std::string menu;       // a menu to open; "-": none; "none": they can be opened, but none is. Without this and the options above, the game starts from its beginning
 
-  bool HasSound() const { return !silent && !benchmark && screenshot.empty(); }
+  bool HasSound() const { return !silent && !headless && !benchmark && screenshot.empty(); }
   // A level that is only looked at is quiet, but a clip of it has its music.
   bool HasMusic() const { return (play && !isBackground) || (!record.empty() && !level.empty()); }
 };
