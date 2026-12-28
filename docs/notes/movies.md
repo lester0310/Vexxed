@@ -17,24 +17,30 @@ sound with two channels and 32000 samples a second.
 | `Cine2-ep.thp` | 127.32 s | 5 | The story in the middle |
 | `Cine3-ep.thp` | 109.04 s | 5 | The end |
 
-- The tracks are the languages: 0 English, 1 German, 2 French, 3 Italian, 4 Spanish. The original writes this order into its
-  settings in `CJinxedGame::Begin`, and always takes track 0 if the file name has `ATTR` or `OPEN` in it (`CVexxGameSettings::Value`, a name from Vexx Decompiled).
+- The tracks are the languages: 0 English, 1 French, 2 German, 3 Italian, 4 Spanish. This was found by listening (track 1 is French)
+  and by comparing each track with the PlayStation 2 movies, which have a file for each language. The original takes track 0 if the
+  file name has `ATTR` or `OPEN` in it (`CVexxGameSettings::Value`, a name from Vexx Decompiled).
 - The sound is 0.04 to 0.11 seconds longer than the pictures. Both programs end with the pictures.
 - The pictures differ from JPEG files in two ways: there is no zero after a byte 0xFF, and where the header tells of marks between
   the rows, only the rest of a byte is left out. `Cine2-ep.thp` does not even have that.
 
 ## Other consoles
 
-Only the movies of the GameCube play, because the port has a decoder for one format, THP, and looks only for `.thp` files
-(`ListMovies`). The other consoles have the movies in their own formats, seen in the images at hand:
+The other consoles have the movies in their own formats. `movie_ffmpeg.cpp` decodes them with FFmpeg, if Vexxed was built with it
+(the option `VEXXED_FFMPEG`), and scales the pictures to 640 x 480:
 
 | Console | Files | Pictures | Sound |
 |---|---|---|---|
-| PlayStation 2 | `DATA/VIDEOS/*.PSS`, one file for each language | MPEG-2, 640 x 448 | A stream of Sony's own, which begins with `SShd`; not decoded yet |
-| Xbox (prototype) | `data/videos/*.xmv`, English only | WMV2, 640 x 480 | PCM, as `ffprobe` reads it |
+| PlayStation 2 | `DATA/VIDEOS/*.PSS`, one file for each language; the demo has only `VEXX/ATTRACT.PSS` | MPEG-2, 640 x 448, 25 (PAL) or 29.97 (NTSC) a second | 16-bit samples, 48000 Hz, in a stream of Sony's own that FFmpeg does not know; the port reads it itself |
+| Xbox (prototype) | `data/videos/*.xmv`, English only | WMV2, 640 x 480, 29.97 a second | Read by FFmpeg |
 
-To play them, the port needs a decoder for MPEG-2 and one for WMV2 (FFmpeg has both), readers for the two containers and the sound of
-the PlayStation 2, and the names of the movies of those discs.
+- The data of the game names these movies `.wmv`, `Cine1-ep.wmv` for example. `FindMovie` goes by the part before the ending, and takes
+  another movie of the same kind if there is none with this name (`Cine1-en.xmv` on the Xbox).
+- On the PlayStation 2, the language picks the file: `e`, `f`, `g`, `i` or `s`, then `p` for PAL or `n` for NTSC.
+- A picture that does not change is stored as empty in the `.xmv` files; the one before is repeated.
+- All movies of the images at hand were decoded from start to end (`vexxed-files <disc> movies check`), and a frame of each console was
+  looked at. The first 40 seconds of `Cine1` were taken from the mixer: in English, the PlayStation 2 and Xbox sound follows that of the
+  GameCube. These movies were not compared with the consoles.
 
 ## The parts
 

@@ -229,8 +229,8 @@ public:
   }
 };
 
-// Every other disc: what the port reads from it is copied out, whatever the console. Its movies are those that can be played, so only
-// the GameCube ones. The names keep their folders and letters, so that GameDisc opens the folder as it opens the disc.
+// Every other disc: what the port reads from it is copied out, whatever the console. Of the movies of the PlayStation 2 and Xbox, that
+// leaves out the trailers for other games. The names keep their folders and letters, so that GameDisc opens the folder as it opens the disc.
 
 constexpr const char* kList = "files.txt"; // of an installed disc: a line with the size and the name of each file
 
@@ -244,7 +244,29 @@ bool IsNeeded(const std::string& name) {
   static constexpr std::array<std::string_view, 8> kNames = {"supertree0.tre", "supertree1.tre", "supertree2.tre", "stree0.tre",
                                                              "vexx/stree0.tre", "game.txt", "system.cnf", "data/sound/sound0.tre"};
   const std::string small = Small(name);
-  return std::find(kNames.begin(), kNames.end(), small) != kNames.end() || (small.starts_with("data/videos/") && small.ends_with(".thp"));
+  if (std::find(kNames.begin(), kNames.end(), small) != kNames.end() || small == "vexx/attract.pss")
+    return true;
+  if (!small.starts_with("data/videos/"))
+    return false;
+  const std::string_view file = std::string_view(small).substr(12);
+  return file.ends_with(".thp") || ((file.ends_with(".pss") || file.ends_with(".xmv")) &&
+                                    (file.starts_with("cine1-") || file.starts_with("cine2-") || file.starts_with("cine3-") ||
+                                     file.starts_with("open-") || file.starts_with("attr-")));
+}
+
+// The port shows the movies of the European game, so where there is one of those, the American one is left out: cine1-ep.pss and
+// not cine1-en.pss.
+void LeaveOutNtsc(std::vector<GameDisc::FileName>& files) {
+  std::vector<std::string> names;
+  for (const auto& file : files)
+    names.push_back(Small(file.name));
+  std::erase_if(files, [&names](const GameDisc::FileName& file) {
+    std::string name = Small(file.name);
+    if (!name.ends_with("n.pss"))
+      return false;
+    name[name.size() - 5] = 'p';
+    return std::find(names.begin(), names.end(), name) != names.end();
+  });
 }
 
 // Where the private photo lies in an archive, and in the archives inside it: see TreeArchive::Entry. Only the file lists are read.
@@ -286,6 +308,7 @@ void CopyOther(const std::string& image, const fs::path& game, std::stop_token s
     throw std::runtime_error(error);
   std::vector<GameDisc::FileName> files = disc->ListFiles();
   std::erase_if(files, [](const GameDisc::FileName& file) { return !IsNeeded(file.name); });
+  LeaveOutNtsc(files);
   std::uint64_t total = 0, done = 0;
   for (const auto& file : files)
     total += file.size;
@@ -313,7 +336,7 @@ void CopyOther(const std::string& image, const fs::path& game, std::stop_token s
     std::ofstream output;
     output.exceptions(std::ios::failbit | std::ios::badbit);
     output.open(path, std::ios::binary);
-    progress.step = small.ends_with(".thp") ? Step::Movies : Step::Archive;
+    progress.step = small.ends_with(".thp") || small.ends_with(".pss") || small.ends_with(".xmv") ? Step::Movies : Step::Archive;
     for (std::uint32_t at = 0; at < source->size;) {
       if (stop.stop_requested())
         throw std::runtime_error("Setup canceled.");

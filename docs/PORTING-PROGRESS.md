@@ -282,6 +282,7 @@ Notes: [small games](notes/minigames.md)
 | What | | Missing |
 |---|---|---|
 | Five movies with sound, in five languages | ✅ | |
+| The movies of PlayStation 2 and Xbox discs | ✅ | With FFmpeg, if it is there at build time. Decoded from start to end |
 
 Notes: [movies](notes/movies.md)
 

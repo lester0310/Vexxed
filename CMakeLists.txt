@@ -37,7 +37,7 @@ add_library(vexxed_archive STATIC
   src/creatures/creature.cpp src/creatures/creature_settings.cpp src/creatures/creatures.cpp src/creatures/creature_kinds.cpp src/creatures/creature_brutes.cpp src/creatures/creature_ghosts.cpp src/creatures/creature_holders.cpp src/creatures/creature_diggers.cpp src/creatures/creature_bugs.cpp src/creatures/creature_swimmers.cpp src/creatures/creature_dog.cpp src/creatures/creature_sumo.cpp src/creatures/creature_first_sumo.cpp src/creatures/creature_mummy.cpp src/creatures/creature_yabu.cpp src/creatures/creature_monster.cpp src/creatures/creature_last_yabu.cpp
   src/creatures/flying_things.cpp
   src/game/machine_rods.cpp src/game/blow_targets.cpp src/game/camera_shots.cpp src/game/generators.cpp src/game/heart_choice.cpp src/game/hub.cpp src/game/darbys_messages.cpp src/game/level_actors.cpp src/game/level_effects.cpp src/game/level_fog.cpp src/game/level_stack.cpp src/game/water_warp.cpp src/game/water_surface.cpp src/game/level_bounces.cpp src/game/key_lock.cpp src/game/kicked_balls.cpp src/game/carried_things.cpp src/game/level_harms.cpp src/game/level_lights.cpp src/game/level_links.cpp src/game/level_machines.cpp src/game/level_platforms.cpp src/game/platform.cpp src/game/tilting.cpp src/game/screen_shake.cpp src/game/level_menus.cpp src/game/link_runner.cpp src/game/machine_formula.cpp src/game/path_follower.cpp src/game/pickups.cpp src/game/portals.cpp src/game/rope_bridge.cpp src/game/region_push.cpp src/game/rumble.cpp src/game/screen_flash.cpp src/game/shadows.cpp src/game/sky.cpp src/game/mini_game.cpp src/game/ring_game.cpp src/game/tile_game.cpp src/game/spot_shadows.cpp src/input/input_script.cpp src/menu/countdowns.cpp src/menu/port_entries.cpp src/menu/port_pages.cpp src/menu/settings.cpp src/menu/control_settings.cpp src/menu/made_words.cpp src/menu/sharp_words.cpp src/menu/graphics_entry.cpp src/menu/graphics_page.cpp src/menu/graphics_settings.cpp src/menu/graphics_words.cpp src/menu/hud_items.cpp src/menu/level_name.cpp src/menu/messages.cpp src/menu/saved_games.cpp src/menu/text_iterator.cpp src/menu/widgets.cpp
-  src/movies/movie_file.cpp src/movies/movie_picture.cpp src/movies/movie_player.cpp
+  src/movies/movie_ffmpeg.cpp src/movies/movie_file.cpp src/movies/movie_picture.cpp src/movies/movie_player.cpp
   src/particles/emitter_shape.cpp src/particles/formula.cpp src/particles/particle_library.cpp src/particles/particle_world.cpp src/particles/trail.cpp src/particles/lightning.cpp src/particles/hot_air.cpp
   src/player/play.cpp src/player/vexx.cpp src/player/vexx_climbing.cpp src/player/vexx_poles.cpp src/player/vexx_sneaking.cpp src/player/vexx_carrying.cpp src/player/look_around.cpp src/player/vexx_attacks.cpp src/player/vexx_hurts.cpp src/player/vexx_powers.cpp src/player/claw_fire.cpp src/player/ground_blast.cpp src/player/vexx_swimming.cpp src/player/find_water.cpp src/player/vexx_modes.cpp src/player/poles.cpp src/player/wall_hands.cpp src/player/vexx_animator.cpp src/player/vexx_posture.cpp src/player/ledge_hands.cpp src/player/vexx_settings.cpp src/player/vexx_sounds.cpp
   src/video/camera_path.cpp src/video/flying_camera.cpp src/video/follow_camera.cpp src/video/frame_times.cpp src/video/material_steps.cpp src/video/view_area.cpp)
@@ -77,6 +77,24 @@ if (VEXXED_GAME_CODE)
   target_sources(vexxed_archive PRIVATE src/game_code/hit_test.cpp)
   target_compile_definitions(vexxed_archive PUBLIC VEXXED_GAME_CODE)
   target_link_libraries(vexxed_archive PRIVATE vexxed_game_code)
+endif ()
+
+# The movies of the PlayStation 2 and Xbox are decoded with FFmpeg, if it is there. Those of the GameCube need nothing.
+option(VEXXED_FFMPEG "Play the movies of the PlayStation 2 and Xbox with FFmpeg, if it is found" ON)
+if (VEXXED_FFMPEG)
+  find_path(FFMPEG_INCLUDE_DIR libavcodec/avcodec.h)
+  set(ffmpeg_libraries)
+  foreach (part avformat avcodec swresample swscale avutil)
+    find_library(FFMPEG_${part}_LIBRARY ${part})
+    list(APPEND ffmpeg_libraries ${FFMPEG_${part}_LIBRARY})
+  endforeach ()
+  if (FFMPEG_INCLUDE_DIR AND NOT "${ffmpeg_libraries}" MATCHES "NOTFOUND")
+    target_include_directories(vexxed_archive SYSTEM PRIVATE ${FFMPEG_INCLUDE_DIR})
+    target_compile_definitions(vexxed_archive PRIVATE VEXXED_FFMPEG)
+    target_link_libraries(vexxed_archive PRIVATE ${ffmpeg_libraries})
+  else ()
+    message(STATUS "FFmpeg was not found: the movies of the PlayStation 2 and Xbox will not play")
+  endif ()
 endif ()
 
 add_library(vexxed_disc STATIC src/files/game_disc.cpp src/movies/movies.cpp)

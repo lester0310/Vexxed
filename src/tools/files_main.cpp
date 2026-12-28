@@ -591,6 +591,30 @@ int ListMovies(const vexxed::GameDisc& disc, const std::string& text) {
     if (!check && name.find(text) == std::string::npos)
       continue;
     std::string error;
+    if (!name.ends_with(".thp")) { // of the PlayStation 2 or Xbox: their length is known only at the end
+      const auto source = vexxed::OpenMovieSource(disc, name, error);
+      std::uint32_t pictures = 0;
+      std::size_t samples = 0;
+      std::vector<std::int16_t> sound;
+      while (source && (check || pictures == 0) && source->ReadNext(0, &sound, error)) {
+        ++pictures;
+        samples += sound.size() / 2;
+        sound.clear();
+      }
+      if (source && error.empty()) {
+        const auto& about = source->About();
+        std::printf("%10u  %-28s %g pictures a second; sound: %u channels, %u Hz", size, name.c_str(),
+                    static_cast<double>(about.picturesPerSecond), about.channels, about.rate);
+        if (check)
+          std::printf("; %u pictures, %.2f seconds, %.2f of sound", pictures, static_cast<double>(pictures) / static_cast<double>(about.picturesPerSecond),
+                      about.rate != 0 ? static_cast<double>(samples) / about.rate : 0.0);
+        std::printf("\n");
+        continue;
+      }
+      ++damaged;
+      std::printf("%s: %s\n", name.c_str(), error.empty() ? "cannot be read" : error.c_str());
+      continue;
+    }
     auto opened = disc.OpenFile(name);
     auto movie = opened ? vexxed::MovieFile::Open(opened->read, opened->size, error) : std::nullopt;
     if (movie) {

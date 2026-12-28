@@ -9,10 +9,41 @@ namespace {
 
 constexpr double kAhead = 0.5; // seconds of sound that wait in the mixer; the queue there has room for twice as much
 
+// The movies of the GameCube: each picture is complete, so it is decoded only when it is shown.
+class ThpSource : public MovieSource {
+public:
+  explicit ThpSource(MovieFile file) : m_file(std::move(file)) { m_info = m_file.About(); }
+  bool HasNext() const override { return m_file.HasNext(); }
+  std::optional<std::vector<std::uint8_t>> ReadNext(std::uint32_t track, std::vector<std::int16_t>* sound, std::string& error) override {
+    auto part = m_file.ReadNext(error);
+    if (!part)
+      return std::nullopt;
+    if (sound) {
+      const std::size_t before = sound->size();
+      if (!DecodeMovieSound(part->sound[track], m_info.channels, *sound, error))
+        sound->resize(before);
+    }
+    return std::move(part->pixels);
+  }
+  bool Show(const std::vector<std::uint8_t>& picture, Texture& out, std::string& error) override {
+    return m_decoder.Decode(picture.data(), picture.size(), m_info.width, m_info.height, out, error);
+  }
+
+private:
+  MovieFile m_file;
+  MoviePictureDecoder m_decoder;
+};
+
 } // namespace
 
+std::unique_ptr<MovieSource> OpenThp(MovieFile file) { return std::make_unique<ThpSource>(std::move(file)); }
+
 std::unique_ptr<MoviePlayer> MoviePlayer::Open(MovieFile file, std::uint32_t track, Mixer* mixer, float volume, std::string& error, float start) {
-  if (file.About().tracks != 0 && track >= file.About().tracks) {
+  return Open(OpenThp(std::move(file)), track, mixer, volume, error, start);
+}
+
+std::unique_ptr<MoviePlayer> MoviePlayer::Open(std::unique_ptr<MovieSource> file, std::uint32_t track, Mixer* mixer, float volume, std::string& error, float start) {
+  if (file->About().tracks != 0 && track >= file->About().tracks) {
     error = "the movie does not have this language";
     return nullptr;
   }
@@ -24,7 +55,7 @@ std::unique_ptr<MoviePlayer> MoviePlayer::Open(MovieFile file, std::uint32_t tra
   const double speed = player->About().picturesPerSecond;
   const double last = player->About().pictures - 1.0;
   for (const auto first = static_cast<std::uint32_t>(std::clamp(start * speed, 0.0, last)); player->m_shown < first; ++player->m_shown) {
-    if (!player->m_file.ReadNext(error))
+    if (!player->m_source->ReadNext(track, nullptr, error))
       return nullptr;
   }
   player->m_seconds = player->m_soundOffset = player->m_shown / speed;
@@ -44,19 +75,19 @@ MoviePlayer::~MoviePlayer() {
 
 void MoviePlayer::ReadAhead() {
   const double until = m_seconds + kAhead;
-  while (m_file.HasNext() && m_error.empty() &&
+  while (m_source->HasNext() && m_error.empty() &&
          static_cast<double>(m_shown + m_waiting.size()) < until * static_cast<double>(About().picturesPerSecond)) {
-    auto part = m_file.ReadNext(m_error);
-    if (!part)
-      return;
-    m_waiting.push_back(std::move(part->pixels));
     m_samples.clear();
-    if (HasSound() && DecodeMovieSound(part->sound[m_track], About().channels, m_samples, m_error))
+    auto picture = m_source->ReadNext(m_track, HasSound() ? &m_samples : nullptr, m_error);
+    if (HasSound() && !m_samples.empty())
       m_mixer->Queue().Add(m_samples);
+    if (!picture)
+      return;
+    m_waiting.push_back(std::move(*picture));
   }
 }
 
-// Each picture is complete, so the ones that would come too late are left out.
+// Pictures that would come too late are left out.
 void MoviePlayer::ShowPicture() {
   const auto wanted = static_cast<std::uint32_t>(m_seconds * static_cast<double>(About().picturesPerSecond) + 0.001) + 1;
   while (m_shown < wanted && !m_waiting.empty()) {
@@ -66,7 +97,7 @@ void MoviePlayer::ShowPicture() {
     if (m_shown < wanted && !m_waiting.empty())
       continue;
     Texture picture;
-    if (m_decoder.Decode(pixels.data(), pixels.size(), About().width, About().height, picture, m_error))
+    if (m_source->Show(pixels, picture, m_error))
       m_picture = std::move(picture);
   }
 }

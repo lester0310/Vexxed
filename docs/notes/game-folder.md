@@ -27,10 +27,11 @@ setup copies these, where the disc has them, with the same folders and letters:
 | Disc | Files |
 |---|---|
 | GameCube, other regions (not tested) | `supertree0.tre`, `Data/Videos/*.thp` |
-| PlayStation 2 | `STREE0.TRE` (on the demo `VEXX/STREE0.TRE`), `GAME.TXT`, `SYSTEM.CNF` |
-| Xbox | `supertree0.tre` to `supertree2.tre`, `data/sound/sound0.tre`, `Game.txt` |
+| PlayStation 2 | `STREE0.TRE` (on the demo `VEXX/STREE0.TRE`), `GAME.TXT`, `SYSTEM.CNF`, the movies `DATA/VIDEOS/CINE*`, `OPEN*` and `ATTR*.PSS` (on the demo `VEXX/ATTRACT.PSS`) |
+| Xbox | `supertree0.tre` to `supertree2.tre`, `data/sound/sound0.tre`, `Game.txt`, the movies `data/videos/Cine*`, `Open*` and `Attr*.xmv` |
 
-The movies of the PlayStation 2 and Xbox are left on the disc, because the port [cannot play them](movies.md#other-consoles). `files.txt`
+Where a PlayStation 2 movie exists for PAL and NTSC, only the PAL one is copied. The trailers for other games are left on the disc.
+`files.txt`
 in the folder lists what was copied, with the sizes. Every file in the archives is checked against its checksum. The private photo (see
 below) was looked for in the file lists of the PlayStation 2 and Xbox images at hand, and none has it; setup blanks it wherever a list
 has it. To install another disc, move `game` aside.

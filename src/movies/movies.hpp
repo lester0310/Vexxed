@@ -33,6 +33,9 @@ std::vector<GameDisc::FileName> ListMovies(const GameDisc& disc);
 // says, such as $/Data\Videos\Cine1-ep.thp. Capital letters do not matter.
 std::string FindMovie(const std::vector<GameDisc::FileName>& movies, std::string_view name);
 
+// Reads a file that ListMovies has, whatever its format. Returns nothing, and a message in `error`, if it cannot be played.
+std::unique_ptr<MovieSource> OpenMovieSource(const GameDisc& disc, const std::string& file, std::string& error);
+
 // Starts a movie. Returns nothing, and a message in `error`, if there is none with this name or it cannot be played.
 // The disc must stay open until the player is gone. For the others, see MoviePlayer::Open.
 std::unique_ptr<MoviePlayer> OpenMovie(const GameDisc& disc, std::string_view name, Language language, Mixer* mixer, float volume,
