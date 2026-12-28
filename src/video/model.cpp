@@ -61,11 +61,31 @@ struct View {
   Matrix matrix; // from the model to the camera
   ViewArea area;
   float opacity = 1;
-  LevelLights::Chosen lights{};
-  std::optional<ViewArea> shadow{}; // if Vexx's shadow can fall on it: what his light sees
-  Matrix place = kNoChange;         // from the model to the level, for the shadow
+  Matrix place = kNoChange; // from the model to the level, for the lights and the shadow
+  bool takesShadow = false; // those of a level do, not characters, backdrops or a model on its own
   float tanHalfFov = 0;             // for CStaticMeshResource::Render LOD choice
   std::size_t detail = Model::kBaseDetail;
+  // The two below are only found out for what is drawn: there can be thousands of objects behind the camera.
+  mutable std::optional<LevelLights::Chosen> chosen{};
+  mutable std::optional<std::optional<ViewArea>> shadow{};
+
+  const LevelLights::Chosen& Lights(LitKind kind) const {
+    if (!chosen)
+      chosen = ChooseLights(kind, place);
+    return *chosen;
+  }
+  // If Vexx's shadow can fall on it: what his light sees
+  const std::optional<ViewArea>& Shadow(const Model& model) const {
+    if (!shadow) {
+      std::optional<ViewArea> found;
+      if (takesShadow)
+        found = ShadowArea(place);
+      if (found && !found->CanSee(model.low, model.high))
+        found.reset();
+      shadow.emplace(found);
+    }
+    return *shadow;
+  }
 };
 using Views = std::vector<View>;
 
@@ -74,7 +94,7 @@ std::optional<DrawingLimit> g_limit;
 View MakeView(const Matrix& matrix) {
   std::array<f32, 7> projection; // its kind, then the numbers of the camera that has been set up
   GXGetProjectionv(projection.data());
-  View view{matrix, ViewArea(projection[1], projection[2], projection[3], projection[4], matrix), 1, {}};
+  View view{matrix, ViewArea(projection[1], projection[2], projection[3], projection[4], matrix)};
   view.tanHalfFov = projection[1] != 0 ? 1.0f / std::fabs(projection[1]) : 0.0f;
   if (g_limit)
     view.area.Limit(g_limit->inward, g_limit->distance, matrix);
@@ -130,7 +150,8 @@ void DrawStrips(const Model& model, const std::vector<Film>& textures, std::span
       const View& view = views[i];
       if (!view.area.CanSee(strips.low, strips.high))
         continue;
-      const bool inShadow = view.shadow && view.shadow->CanSee(strips.low, strips.high);
+      const auto& shadow = view.Shadow(model);
+      const bool inShadow = shadow && shadow->CanSee(strips.low, strips.high);
       if (material != strips.material || isShadowed != inShadow)
         SetUpMaterial(model.materials[strips.material], textures, seconds, opacity, inShadow);
       isShadowed = inShadow;
@@ -192,8 +213,9 @@ std::size_t DrawTriangles(const Model& model, const std::vector<Film>& textures,
     ++count;
   if (!TakeCommands(count * 3 * 44)) // bytes of each corner, see below
     return count;
+  const auto& shadow = place.Shadow(model);
   SetUpMaterial(model.materials[first.triangle->material], textures, seconds, place.opacity,
-                place.shadow && place.shadow->CanSee(model.trianglesLow, model.trianglesHigh));
+                shadow && shadow->CanSee(model.trianglesLow, model.trianglesHigh));
   GXSetCullMode(GX_CULL_NONE);
   GXBegin(GX_TRIANGLES, GX_VTXFMT7, static_cast<u16>(count * 3));
   for (const Clear& one : triangles.first(count)) {
@@ -226,6 +248,15 @@ void DrawSortedTriangles(const Model& model, const std::vector<Film>& textures, 
     rest = rest.subspan(DrawTriangles(model, textures, place, rest, seconds));
 }
 
+// Whether its copies must be drawn one at a time, because each turns its reflections its own way
+bool NeedsOwnReflections(const Model& model) {
+  return ReflectionsTurn() && std::any_of(model.materials.begin(), model.materials.end(), [](const auto& material) {
+    return std::any_of(material.layers.begin(), material.layers.end(), [](const auto& layer) {
+      return layer.kind == Model::Layer::kReflection || layer.kind == Model::Layer::kReflection2 || layer.kind == Model::Layer::kReflection3;
+    });
+  });
+}
+
 struct Drawn {
   const Model* model;
   const std::vector<Film>* textures;
@@ -239,7 +270,7 @@ void DrawAll(const std::vector<Drawn>& models, const std::vector<PlacedCharacter
   GXSetZMode(GX_TRUE, GX_LEQUAL, GX_TRUE);
   // Particles that shine could have been drawn before.
   GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR);
-  Views visible;
+  static Views visible; // these lists keep their memory for the next frame
   for (std::size_t i = 0; i < models.size(); ++i) {
     const auto& [model, textures, lit] = models[i];
     // Aurora prepares a material again for copies, so this must not depend on how many can be seen.
@@ -256,23 +287,25 @@ void DrawAll(const std::vector<Drawn>& models, const std::vector<PlacedCharacter
         visible.push_back(view);
     }
     for (auto first = visible.begin(); first != visible.end();) {
-      const LevelLights::Chosen lights = first->lights;
+      const LevelLights::Chosen lights = first->Lights(lit);
       const std::size_t detail = first->detail;
       auto last = first + 1;
-      if (first->shadow) { // the chip can only find the place in the shadow for one of them
+      if (first->Shadow(*model)) { // the chip can only find the place in the shadow for one of them
         LoadShadowPlace(first->place);
       } else {
-        last = std::stable_partition(first, visible.end(), [&](const View& view) { return view.lights == lights && view.detail == detail && !view.shadow; });
-        last = first + std::min<std::ptrdiff_t>(last - first, kMostPlaces);
+        last = std::stable_partition(first, visible.end(), [&](const View& view) { return view.detail == detail && view.Lights(lit) == lights && !view.Shadow(*model); });
+        last = first + std::min<std::ptrdiff_t>(last - first, NeedsOwnReflections(*model) ? 1 : kMostPlaces);
       }
       UseLights(lit, lights);
+      SetUpReflectionsFor(first->matrix);
       DrawStrips(*model, *textures, {first, last}, false, isCopied, seconds);
       first = last;
     }
   }
   for (std::size_t i = 0; i < characters.size(); ++i) {
     for (const View& view : views[models.size() + i]) {
-      UseLights(LitKind::Character, view.lights);
+      UseLights(LitKind::Character, view.Lights(LitKind::Character));
+      SetUpReflectionsFor(view.matrix);
       DrawCharacterParts(characters[i].character, characters[i].vertices, characters[i].textures, {&view.matrix, 1}, false, seconds, view.opacity);
     }
   }
@@ -282,8 +315,10 @@ void DrawAll(const std::vector<Drawn>& models, const std::vector<PlacedCharacter
     std::size_t model;
     const View* view;
   };
-  std::vector<Item> items;
-  std::vector<Clear> all;
+  static std::vector<Item> items;
+  static std::vector<Clear> all;
+  items.clear();
+  all.clear();
   for (std::size_t i = 0; i < models.size(); ++i) {
     const Model& model = *models[i].model;
     const bool hasTransparent = std::any_of(model.strips.begin(), model.strips.end(), [&](const auto& strips) {
@@ -318,7 +353,8 @@ void DrawAll(const std::vector<Drawn>& models, const std::vector<PlacedCharacter
     const Item& item = items[first.item];
     if (item.model >= models.size()) {
       const PlacedCharacter& placed = characters[item.model - models.size()];
-      UseLights(LitKind::Character, item.view->lights);
+      UseLights(LitKind::Character, item.view->Lights(LitKind::Character));
+      SetUpReflectionsFor(item.view->matrix);
       DrawCharacterParts(placed.character, placed.vertices, placed.textures, {&item.view->matrix, 1}, true, seconds, item.view->opacity);
       ready = kNone;
       rest = rest.subspan(1);
@@ -326,8 +362,9 @@ void DrawAll(const std::vector<Drawn>& models, const std::vector<PlacedCharacter
     }
     const auto& [model, textures, lit] = models[item.model];
     if (ready != first.item) {
-      UseLights(lit, item.view->lights);
-      if (item.view->shadow)
+      UseLights(lit, item.view->Lights(lit));
+      SetUpReflectionsFor(item.view->matrix);
+      if (item.view->Shadow(*model))
         LoadShadowPlace(item.view->place);
       GXSetZMode(GX_TRUE, GX_LEQUAL, GX_FALSE);
     }
@@ -369,8 +406,7 @@ void DrawModel(const Model& model, const std::vector<Film>& textures, const Matr
     return std::any_of(material.layers.begin(), material.layers.end(), [](const auto& layer) { return layer.kind == Model::Layer::kLight; });
   });
   const LitKind lit = hasLight ? LitKind::World : LitKind::Object;
-  View place = MakeView(camera);
-  place.lights = ChooseLights(lit, kNoChange);
+  const View place = MakeView(camera);
   DrawAll({{&model, &textures, lit}}, {}, {{place}}, camera, seconds);
 }
 
@@ -379,16 +415,20 @@ void LimitDrawing(const std::optional<DrawingLimit>& limit) { g_limit = limit; }
 void DrawModels(const std::vector<PlacedModel>& models, const std::vector<PlacedCharacter>& characters, const Mtx view,
                 float seconds, bool everything) {
   const Matrix camera = ToMatrix(view);
-  std::vector<Drawn> list;
-  std::vector<Views> views;
-  const auto addViews = [&](const std::vector<Matrix>& places, const std::vector<float>& opacities, LitKind lit) -> Views& {
-    Views& out = views.emplace_back();
+  static std::vector<Drawn> list;
+  static std::vector<Views> views;
+  list.clear();
+  views.resize(models.size() + characters.size());
+  std::size_t next = 0;
+  const auto addViews = [&](const std::vector<Matrix>& places, const std::vector<float>& opacities) -> Views& {
+    Views& out = views[next++];
+    out.clear();
     for (const Matrix& place : places) {
       // Two are enough to prepare a material, also for copies. All 2000 objects of a large level would be too much for Aurora if there is
       // a second level in the same picture.
       constexpr std::size_t kEnough = 2;
       out.push_back(everything && out.size() < kEnough ? View{Multiply(camera, place), ViewArea::Everything()} : MakeView(Multiply(camera, place)));
-      out.back().lights = ChooseLights(lit, place);
+      out.back().place = place;
     }
     for (std::size_t i = 0; i < std::min(out.size(), opacities.size()); ++i)
       out[i].opacity = opacities[i];
@@ -396,26 +436,18 @@ void DrawModels(const std::vector<PlacedModel>& models, const std::vector<Placed
   };
   for (const PlacedModel& placed : models) {
     list.push_back({&placed.model, &placed.textures, placed.lit});
-    Views& added = addViews(placed.places, placed.opacities, placed.lit); // DrawStrips finds out which pieces can be seen
-    for (std::size_t i = 0; i < added.size(); ++i) {
-      added[i].place = placed.places[i];
-      added[i].shadow = ShadowArea(placed.places[i]);
-      if (added[i].shadow && !added[i].shadow->CanSee(placed.model.low, placed.model.high))
-        added[i].shadow.reset();
-    }
+    for (View& one : addViews(placed.places, placed.opacities)) // DrawStrips finds out which pieces can be seen
+      one.takesShadow = true;
   }
   for (const PlacedCharacter& placed : characters) {
     // The box around the character as it is at this moment
-    std::array<float, 3> low{}, high{};
-    if (!placed.vertices.empty())
-      low = high = placed.vertices[0].position;
-    for (const auto& vertex : placed.vertices) {
-      for (std::size_t i = 0; i < 3; ++i) {
-        low[i] = std::min(low[i], vertex.position[i]);
-        high[i] = std::max(high[i], vertex.position[i]);
-      }
+    Box box = placed.box.value_or(Box{});
+    if (!placed.box && !placed.vertices.empty()) {
+      box = {placed.vertices[0].position, placed.vertices[0].position};
+      for (const auto& vertex : placed.vertices)
+        box.Add(vertex.position);
     }
-    std::erase_if(addViews(placed.places, placed.opacities, LitKind::Character), [&](const View& view) { return !view.area.CanSee(low, high); });
+    std::erase_if(addViews(placed.places, placed.opacities), [&](const View& view) { return !view.area.CanSee(box.low, box.high); });
   }
   if (everything && ShadowArea(kNoChange)) { // also prepare the materials for the shadow, in a corner of the screen
     std::array<u32, 4> scissor;
@@ -423,7 +455,7 @@ void DrawModels(const std::vector<PlacedModel>& models, const std::vector<Placed
     GXSetScissor(0, 0, 1, 1);
     std::vector<Views> shadowed(views.begin(), views.begin() + static_cast<std::ptrdiff_t>(models.size()));
     for (View& one : std::views::join(shadowed))
-      one.shadow = ViewArea::Everything();
+      one.shadow.emplace(ViewArea::Everything());
     DrawAll(list, {}, shadowed, camera, seconds);
     GXSetScissor(scissor[0], scissor[1], scissor[2], scissor[3]);
   }
@@ -452,6 +484,7 @@ void DrawBackdrops(const std::vector<PlacedModel>& models, const Mtx view, float
     for (const Matrix& place : placed.places) {
       const View one{Multiply(camera, place), ViewArea::Everything()};
       UseLights(placed.lit, ChooseLights(placed.lit, place));
+      SetUpReflectionsFor(one.matrix);
       DrawStrips(placed.model, placed.textures, {&one, 1}, false, false, seconds);
       DrawStrips(placed.model, placed.textures, {&one, 1}, true, false, seconds);
       DrawSortedTriangles(placed.model, placed.textures, one, seconds);

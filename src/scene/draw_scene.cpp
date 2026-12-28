@@ -134,9 +134,9 @@ void PaintingsPart::Find(const LinkedLevel& links, const std::vector<std::vector
   }
 }
 
-void DrawShadows(Scene& scene, const Mtx view) {
+void DrawShadows(Scene& scene, const LevelLights* lights, const Mtx view) {
   HideShadow();
-  if (!scene.reactions || scene.showsSolids)
+  if (!scene.reactions || !lights || scene.showsSolids)
     return;
   Matrix place = kNoChange;
   if (scene.vexx)
@@ -153,7 +153,7 @@ void DrawShadows(Scene& scene, const Mtx view) {
   const float size = std::max({high[0] - low[0], high[1] - low[1], high[2] - low[2]});
   if (scene.vexx->play.Get().IsClimbing()) // the light is behind him, so that the shadow is on the wall
     DrawShadow(shown, AimShadow(Transform(place, {0, 20, 500}), middle, size, true), view);
-  else if (const auto light = scene.reactions->Links().Lights().ShadowSource(middle))
+  else if (const auto light = lights->ShadowSource(middle))
     DrawShadow(shown, AimShadow(*light, middle, size), view);
 }
 

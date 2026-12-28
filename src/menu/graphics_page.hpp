@@ -16,7 +16,7 @@
 namespace vexxed {
 
 enum class GraphicsRow {
-  Quality, Fullscreen, Window, Shape, Lines, Limit, Wait, Edges, Textures, Shadows, Distance, Field, Brightness, Bloom, Blur, Shake, Numbers, System, Defaults
+  Quality, Fullscreen, Window, Shape, Lines, Limit, Wait, Edges, Textures, Shadows, Distance, Field, Brightness, Bloom, Blur, Reflections, Shake, Numbers, System, Defaults
 };
 
 class GraphicsPage {

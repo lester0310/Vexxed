@@ -28,6 +28,7 @@ template <typename Settings, typename Visit> void ForAll(Settings& settings, con
   visit("brightness", settings.brightness, between(50, 150));
   visit("bloom", settings.bloom, oneOf(kBloomChoices));
   visit("blur", settings.hasBlur, isYesOrNo);
+  visit("turning-reflections", settings.turnsReflections, isYesOrNo);
   visit("shake", settings.shake, between(0, 100));
   visit("numbers", settings.shownNumbers, between(0, 2));
 }

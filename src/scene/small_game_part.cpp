@@ -130,7 +130,7 @@ void SmallGamePart::Update(Scene& scene, float passed) {
     postures[i].Update(vexx.settings, shadow.body, animators[i].GetShown().clip, std::nullopt, passed);
     auto bones = postures[i].PoseBones(placed.character, pose, place, scene.solids);
     animators[i].HoldLedge(placed.character, shadow.body, place, bones);
-    MoveVertices(placed.character, bones, placed.vertices, nullptr);
+    placed.Move(bones);
     placed.places = {place};
   }
 

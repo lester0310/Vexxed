@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstddef>
 
 namespace vexxed {
@@ -21,6 +22,7 @@ using Alpha = MaterialStep::Alpha;
 
 // Only for reflections. All of a picture share it, so it is loaded once.
 constexpr u32 kReflectionMatrix = GX_TEXMTX9;
+bool g_reflectionsTurn = false;
 
 // Gives the layer the texture place with this number.
 void SetUpLayer(const Layer& layer, const std::vector<Film>& textures, float seconds, int place, bool isReflection, float sharper) {
@@ -151,6 +153,8 @@ Texture WhiteTexture() {
 // The formulas are those of render_stage.cpp in Vexx Decompiled.
 void SetUpMaterial(const MaterialSet::Material& material, const std::vector<Film>& textures, float seconds, float opacity,
                    bool isShadowed) {
+  if (material.blending == MaterialSet::Blending::Transparent)
+    opacity *= material.opacity;
   GXSetCullMode(material.twoSided ? GX_CULL_NONE : GX_CULL_FRONT);
   if (material.blending == MaterialSet::Blending::Holes) {
     GXSetZCompLoc(GX_FALSE);
@@ -208,6 +212,20 @@ void SetUpReflections(const Matrix& camera) {
   for (std::size_t row = 0; row < matrix.size(); ++row)
     std::copy_n(matrix[row].data(), 4, loaded[row]);
   GXLoadTexMtxImm(loaded, kReflectionMatrix, GX_MTX2x4);
+}
+
+void SetReflectionsTurn(bool doTurn) { g_reflectionsTurn = doTurn; }
+bool ReflectionsTurn() { return g_reflectionsTurn; }
+
+void SetUpReflectionsFor(const Matrix& view) {
+  if (!g_reflectionsTurn)
+    return;
+  Matrix turned = view;
+  for (auto& row : turned) // the size of the object must not count
+    if (const float length = std::hypot(row[0], row[1], row[2]); length > 0)
+      for (std::size_t i = 0; i < 3; ++i)
+        row[i] /= length;
+  SetUpReflections(turned);
 }
 
 void FinishMaterials() {

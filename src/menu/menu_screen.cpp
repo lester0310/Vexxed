@@ -217,7 +217,7 @@ void MenuScreen::LoadModels() {
       PlacedCharacter placed;
       placed.character = std::move(loaded->character);
       placed.textures = std::move(loaded->textures);
-      placed.vertices = placed.character.vertices;
+      placed.Rest();
       Movement movement;
       if (loaded->targets)
         movement.face.emplace(std::move(*loaded->targets));
@@ -257,7 +257,7 @@ void MenuScreen::MoveCharacters(float seconds) {
     if (movement.face)
       movement.face->Update(movement.clip, before, movement.time, length, seconds);
     movement.bones = PoseBones(m_characters[i].character, *movement.animation, movement.time);
-    MoveVertices(m_characters[i].character, movement.bones, m_characters[i].vertices, movement.face ? &*movement.face : nullptr);
+    m_characters[i].Move(movement.bones, movement.face ? &*movement.face : nullptr);
   }
 }
 

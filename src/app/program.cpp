@@ -213,6 +213,7 @@ void DrawScene(const Options& options, Scene& scene, long frame, float seconds, 
       UpdateThings(scene, passed);
     if (scene.reactions && scene.vexx && !scene.menus && !scene.isFlying && !scene.path)
       UpdateStage(scene, controls, passed, real, view);
+    std::optional<vexxed::LevelLights> lights; // of this frame
     {
       const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Drawing);
       if (!scene.showsSolids && !scene.paintings.Empty() && scene.reactions) {
@@ -227,10 +228,10 @@ void DrawScene(const Options& options, Scene& scene, long frame, float seconds, 
         DrawBehind(scene, view, seconds);
       vexxed::SetFog(scene.reactions ? scene.reactions->Links().Fog() : scene.links ? scene.links->fog : vexxed::LevelFog());
       if (scene.reactions)
-        vexxed::SetLights(scene.reactions->Links().Lights(), view);
+        vexxed::SetLights(*(lights = scene.reactions->Links().Lights()), view);
       if (scene.smallGame.Active() && scene.vexx)
         scene.smallGame.PlacePoints(scene.vexx->play.Get().position, view);
-      DrawShadows(scene, view);
+      DrawShadows(scene, lights ? &*lights : nullptr, view);
       if (!scene.showsSolids) {
         scene.sky.Draw(view, passed);
         vexxed::UseFog(vexxed::FogUse::Usual);
@@ -267,8 +268,8 @@ void DrawScene(const Options& options, Scene& scene, long frame, float seconds, 
     for (const vexxed::ScreenFlash& flash : scene.flashes.Get())
       vexxed::DrawColor(flash.color, flash.StrengthFrom(CameraPosition(view)));
     scene.flashes.Update(real);
-    if (scene.reactions && !scene.showsSolids)
-      vexxed::Brighten(scene.reactions->Links().Lights().Tuning().Factor());
+    if (lights && !scene.showsSolids)
+      vexxed::Brighten(lights->Tuning().Factor());
     if (scene.stage && !scene.isFlying && !scene.path)
       scene.stage->Draw();
   }

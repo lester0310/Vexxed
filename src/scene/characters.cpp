@@ -72,7 +72,7 @@ void MoveCharacters(Scene& scene, float seconds) {
       }
       scene.reactions->PoseSolids(i, bones);
     }
-    MoveVertices(placed.character, bones, placed.vertices, MoveFace(expressions, *animation, time, seconds));
+    placed.Move(bones, MoveFace(expressions, *animation, time, seconds));
     if (scene.reactions)
       scene.reactions->Animate(i, file, std::exchange(before, time), time);
   }

@@ -17,7 +17,7 @@ float FarthestView(const Scene& scene);
 void FindLevelBox(Scene& scene);
 void ShowSolids(Scene& scene, bool show);
 // Vexx's own shadow, and the spots below others
-void DrawShadows(Scene& scene, const Mtx view);
+void DrawShadows(Scene& scene, const LevelLights* lights, const Mtx view); // `lights`: those of this frame
 // Before the level itself, but after its shadows
 void DrawBehind(Scene& scene, Mtx view, float seconds);
 // The level from which he has come, around the picture of this one. It stands still.

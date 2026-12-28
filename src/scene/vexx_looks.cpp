@@ -67,7 +67,7 @@ void UpdateLook(Scene& scene) {
   const auto& look = vexx.looks.at(name);
   auto& placed = scene.levelCharacters[vexx.number];
   placed.character = look.character;
-  placed.vertices = placed.character.vertices;
+  placed.Rest();
   placed.textures = look.textures;
   if (vexx.face && look.face)
     vexx.face->ChangeTargets(*look.face);

@@ -25,9 +25,22 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <algorithm>
 #include <vector>
 
 namespace vexxed {
+
+// The smallest box, along the axes, around some points
+struct Box {
+  std::array<float, 3> low{}, high{};
+
+  void Add(const std::array<float, 3>& point) {
+    for (std::size_t i = 0; i < 3; ++i) {
+      low[i] = std::min(low[i], point[i]);
+      high[i] = std::max(high[i], point[i]);
+    }
+  }
+};
 
 struct Character : MaterialSet {
   struct Bone {

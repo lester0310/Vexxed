@@ -103,6 +103,8 @@ int main() {
   CHECK(lastAlpha(Plan({1, 10}, Blending::Transparent)) == Alpha::PictureAndBefore);
   CHECK(Has(Plan({1}, Blending::Holes, 0.5f), {{Color::LitPicture, 0}, {Color::Keep, -1}}));
   CHECK(lastAlpha(Plan({1}, Blending::Holes, 0.5f)) == Alpha::ModelAndBefore);
+  // Two-picture transparent water (e.g. ac1_14 with material opacity 0.4) must end with ModelAndBefore alpha.
+  CHECK(lastAlpha(Plan({1, 1, 3}, Blending::Transparent, 0.4f)) == Alpha::ModelAndBefore);
   MaterialSet::Material clear;
   clear.blending = Blending::Transparent;
   clear.layers.resize(1);

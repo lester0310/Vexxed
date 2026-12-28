@@ -118,8 +118,9 @@ void HoldOn(const Character& character, std::vector<Matrix>& bones, const Arm& a
 // Finds the corners of the box around the character during the whole animation.
 void FindBox(const Character& character, const Animation& animation, std::array<float, 3>& low, std::array<float, 3>& high);
 
-// Writes the moved vertices to `out`. `face`: the expression of this moment, or null; it must belong to the character
-void MoveVertices(const Character& character, const std::vector<Matrix>& bones, std::vector<Character::Vertex>& out,
+// Writes the moved vertices to `out`, and returns the box around them. `face`: the expression of this moment, or null; it must
+// belong to the character
+Box MoveVertices(const Character& character, const std::vector<Matrix>& bones, std::vector<Character::Vertex>& out,
                   const Face* face = nullptr);
 
 } // namespace vexxed

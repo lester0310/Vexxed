@@ -73,6 +73,7 @@ int GraphicsPage::Get(GraphicsRow row) const {
     case GraphicsRow::Brightness: return now.brightness;
     case GraphicsRow::Bloom: return now.bloom;
     case GraphicsRow::Blur: return now.hasBlur;
+    case GraphicsRow::Reflections: return now.turnsReflections;
     case GraphicsRow::Shake: return now.shake;
     case GraphicsRow::Numbers: return now.shownNumbers;
     case GraphicsRow::System: {
@@ -105,6 +106,7 @@ void GraphicsPage::Set(GraphicsRow row, int value) {
     case GraphicsRow::Brightness: now.brightness = value; break;
     case GraphicsRow::Bloom: now.bloom = value; break;
     case GraphicsRow::Blur: now.hasBlur = value != 0; break;
+    case GraphicsRow::Reflections: now.turnsReflections = value != 0; break;
     case GraphicsRow::Shake: now.shake = value; break;
     case GraphicsRow::Numbers: now.shownNumbers = value; break;
     case GraphicsRow::System: now.system = m_choices.systems[static_cast<std::size_t>(value)]; break;

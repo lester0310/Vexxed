@@ -111,6 +111,7 @@ void SettingsKeeper::Update(bool choosing) {
   aurora_set_resampler(static_cast<std::uint32_t>(now.lines) > aurora_get_window_size().native_fb_height ? SAMPLER_AREA : SAMPLER_BILINEAR);
   AllowWidePicture(now.isWide);
   SetTextureSamples(now.textureSamples);
+  SetReflectionsTurn(now.turnsReflections);
   SetShadowLines(now.shadowLines);
   m_shown = now;
   if ((std::exchange(m_wasChoosing, choosing) && !choosing) || language != m_saved.language)

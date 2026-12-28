@@ -323,7 +323,7 @@ void MoveVexx(Scene& scene, const vexxed::CameraControls& controls, float passed
     face->Update(faceClips[static_cast<std::size_t>(clip)], before, now, settings.Get(clip).length, passed);
   }
   const bool hasFace = face && looks.at(look).face;
-  vexxed::MoveVertices(placed.character, bones, placed.vertices, hasFace ? &*face : nullptr);
+  placed.Move(bones, hasFace ? &*face : nullptr);
   if (scene.vexxEffects) {
     scene.vexxEffects->bones = std::move(bones);
     UpdateVexxEffects(scene, passed);

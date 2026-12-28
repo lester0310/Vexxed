@@ -22,6 +22,12 @@ void SetUpMaterial(const MaterialSet::Material& material, const std::vector<Film
 // Call this before the first model of a picture. `camera`: from the level to the camera
 void SetUpReflections(const Matrix& camera);
 
+// The original shows the same place of a reflection however an object is turned. This lets it turn with the object.
+void SetReflectionsTurn(bool doTurn);
+bool ReflectionsTurn();
+// Before an object is drawn that is seen like this, with its own place and size. Does nothing unless reflections turn.
+void SetUpReflectionsFor(const Matrix& view);
+
 // Call this after the last model, so that the materials do not change what is drawn next.
 void FinishMaterials();
 

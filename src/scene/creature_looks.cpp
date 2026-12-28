@@ -154,7 +154,7 @@ bool TurnInto(Scene& scene, std::size_t number, const std::shared_ptr<const vexx
     scene.generators->ReplaceRecord(show.object, show.object);
   auto& placed = scene.levelCharacters[show.character];
   placed.character = character;
-  placed.vertices = character.vertices;
+  placed.Rest();
   placed.textures = textures;
   return true;
 }
@@ -305,7 +305,7 @@ void PoseCreatures(Scene& scene, float passed) {
         TurnHead(placed.character, *head, placeOf({parent[0][3], parent[1][3], parent[2][3]}), parent, [&](const auto& way) { return creature.Turned(way); }, passed,
                  show.neck, show.headAside, own);
     });
-    vexxed::MoveVertices(placed.character, movement.bones, placed.vertices); // TODO: its face
+    placed.Move(movement.bones); // TODO: its face
     if (const auto& parts = creature.Settings().parts; !parts.empty()) {
       std::vector<vexxed::Vector> places;
       for (const auto& part : parts) {

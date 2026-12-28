@@ -1,6 +1,7 @@
 // Draws fixed models, alone or together with characters as a level.
 #pragma once
 
+#include "animation/pose.hpp"
 #include "files/character.hpp"
 #include "files/film.hpp"
 #include "files/matrix.hpp"
@@ -9,6 +10,7 @@
 
 #include <dolphin/mtx.h>
 
+#include <optional>
 #include <vector>
 
 namespace vexxed {
@@ -38,6 +40,13 @@ struct PlacedCharacter {
   std::vector<Film> textures;
   std::vector<Matrix> places;
   std::vector<float> opacities{}; // as in PlacedModel
+  std::optional<Box> box{};       // around `vertices`, if it is known. Change them with Move and Rest, so that it stays right.
+
+  void Move(const std::vector<Matrix>& bones, const Face* face = nullptr) { box = MoveVertices(character, bones, vertices, face); }
+  void Rest() {
+    vertices = character.vertices;
+    box.reset();
+  }
 };
 
 // From now on, DrawModels leaves out what is completely outside of a plane, or nothing again. As the camera sees it: see ViewArea::Limit

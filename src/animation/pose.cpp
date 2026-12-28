@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 #include <cstddef>
 
 namespace vexxed {
@@ -393,11 +394,13 @@ void FindBox(const Character& character, const Animation& animation, std::array<
   }
 }
 
-void MoveVertices(const Character& character, const std::vector<Matrix>& bones, std::vector<Character::Vertex>& out,
-                  const Face* face) {
+Box MoveVertices(const Character& character, const std::vector<Matrix>& bones, std::vector<Character::Vertex>& out,
+                 const Face* face) {
   out = character.vertices;
   if (face)
     face->Move(out);
+  Box box;
+  bool isFirst = true;
   for (Character::Vertex& vertex : out) {
     Vector position{};
     for (std::size_t i = 0; i < 3; ++i) {
@@ -409,7 +412,12 @@ void MoveVertices(const Character& character, const std::vector<Matrix>& bones, 
     }
     vertex.position = position;
     vertex.normal = Rotate(bones[vertex.normalBone], vertex.normal);
+    if (std::exchange(isFirst, false))
+      box = {position, position};
+    else
+      box.Add(position);
   }
+  return box;
 }
 
 } // namespace vexxed

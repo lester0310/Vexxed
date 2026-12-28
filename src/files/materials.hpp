@@ -50,6 +50,7 @@ struct MaterialSet {
     std::vector<Layer> layers;
     bool blendedFilm = false; // flag 128: blend adjacent frames of an animated texture
     bool ownTimer = false;    // flag 256: uses its own animation timer
+    float opacity = 1;        // MTRL offset 4: material alpha (CBaseMaterial::Load / CPS2Material::Activate)
 
     // The layers that a program such as Blender can show too: the picture itself, and what glows. The number of the layer, or nothing.
     // Both are the same layer if the material only glows.

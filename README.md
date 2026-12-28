@@ -36,14 +36,14 @@
 
 | What works | What is still missing |
 |---|---|
-| First-run setup, title, menus, graphics settings, inventory, saved games and all five movies | A menu to change the controls |
-| Vexx's moves and attacks, the fire of his claws, and his three powers: stone, wings and swimming | Pressing himself against walls, and small details |
-| All ordinary enemies, the dog Rex, both Sumos, the Mummy and all three forms of Yabu | Moving faces. Nobody has won against the bosses without help yet |
-| Doors, lifts, machines, sundials, scenes, and nearly all cameras of the levels | Some machines, and objects that push each other |
+| First-run setup, title, menus, graphics/controls/mods/cheats settings, inventory, saved games (with played time & GameCube save import) and all five movies | Diary of Reia check, controller-unplugged banner, and side-by-side comparison with the original |
+| Vexx's moves and attacks, the fire of his claws, and his three powers: stone, wings and swimming (including `powerup_finale`) | Side-by-side feel and visual comparison with the original |
+| All ordinary enemies, the dog Rex, both Sumos, the Mummy and all three forms of Yabu | Moving enemy faces. Nobody has won against all bosses without help yet |
+| Doors, lifts, machines (including rods and path sliding), sundials, scenes, object pushing/carrying, first-person view and all cameras | Full end-to-end playthrough testing of every puzzle and room |
 | The Hall of Heroes, where the next heart is chosen, and the rifts to all worlds | The end with 60 hearts was not tried |
 | Both kinds of small games, falling tiles and rings | The two hard ones were not won yet |
-| Music, sounds and speech in five languages; day and night, fog, shadows, particles | Music of the night, of fights and of races |
-| Extras for PC: wide picture, up to 4K, bloom, no fixed frame rate, two controller layouts, camera settings, [mods](docs/notes/mods.md) with their own menu and your own models from Blender, and cheats | Choosing each button. [All extras](docs/notes/pc-port-features.md) |
+| Music (day/night crossfades, fights and races), sounds, underwater muffling, and speech in five languages; sky, fog, shadows, particles, hot air and branched lightning | Code-triggered enemy sounds and intro-to-loop music transitions |
+| Extras for PC: wide picture, up to 4K, pyramid bloom, turning reflections, uncapped frame rates (verified 30–240 FPS), two controller layouts, remappable keys/mouse, [mods](docs/notes/mods.md) with Blender `.glb` import, and cheats with Level Select | Ready-made desktop downloads and Windows/Linux live checks ([All extras](docs/notes/pc-port-features.md)) |
 | The European GameCube disc. PlayStation 2 and Xbox discs open too, [with some differences](docs/notes/discs.md) | Movies of the PlayStation 2 and Xbox. GameCube discs of other regions were not tried |
 
 [What is ported, and what is not](docs/PORTING-PROGRESS.md) lists every part, and [the plan](docs/notes/next-steps.md) says what comes next: every function of the

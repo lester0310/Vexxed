@@ -28,6 +28,8 @@ Of 3,437 materials, 806 have kind 10 and 775 have reflections, also Vexx's glove
 - The original uses the direction as it is stored in the model. It does not know that an object is turned, so the
   reflection on a turning object stands still. The port does the same. It also saves work: one matrix is enough for a
   whole frame, and copies of an object can still be drawn together.
+  The graphics setting **Turning reflections** (off by default) gives each object and character its own matrix instead,
+  so that the reflection turns with it. Copies that have reflections are then drawn one at a time.
 - **Opacity**: a transparent picture with an opacity below 1 uses that, and otherwise that of its vertices. The water of
   `panic_room` was too solid before.
 - The climbing poles are plain in the game's files: one glowing picture of a single colour. Nothing is missing there. Only
