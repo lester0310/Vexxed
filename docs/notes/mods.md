@@ -109,6 +109,10 @@ The game puts several pictures together where glTF knows one: baked light, detai
 
 - A material that keeps the name from the export (`material_0` for characters, `crate_0` for a model `crate`; `.001` at the end does not matter) keeps all of this. Only its picture and colour change, and only if you changed them.
 - A material with another name is new, and has just the picture, the colour and the glow (Emission) from the file.
+- To make a material reflect its surroundings, give it a custom property `vexxed_reflection` with the name of a picture. In Blender: Material
+  properties > Custom Properties, of type String, and tick **Include > Custom Properties** when you export. The picture is a PNG or JPEG beside
+  the `.glb` (such as `sky.png`), or one inside the file, by its name. Blender only puts pictures into the file that a material uses, so there
+  it is usually the file beside it. The reflection is added on top, so dark parts of the picture do nothing. Other materials do not change.
 - Where a solid material shines is in the opacity of its picture. If your picture has no opacity, that of the game stays.
 - Alpha mode and "double-sided" come from the file. Pictures can be PNG or JPEG, inside the file or beside it. WebP does not work.
 - For a fixed model with baked light, keep the second UV map. Without it, the model has no baked light, and there is a warning.

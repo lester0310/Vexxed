@@ -101,6 +101,26 @@ public:
     return place->second;
   }
 
+  // A picture that a material names itself: one of the file, by its name, or else a file beside it.
+  std::optional<int> AddNamed(const std::string& name) {
+    const Json& images = Get(m_document.json, "images");
+    for (std::size_t i = 0; images.is_array() && i < images.size(); ++i)
+      if (const std::string other = GetText(images[i], "name"); other == name || other == name.substr(0, name.rfind('.')))
+        return Add(i, kWhite);
+    const auto [place, isNew] = m_named.try_emplace(name);
+    if (isNew) {
+      std::string error;
+      std::optional<PictureFile> picture;
+      if (const auto file = ReadFile(Json{{"uri", name}}, error))
+        picture = PictureFile::Read(file->first, error);
+      if (picture)
+        place->second = AddTexture(picture->ToTexture(), "picture");
+      else
+        m_warnings.push_back("The picture " + name + " cannot be used: " + error + ".");
+    }
+    return place->second;
+  }
+
   int AddColor(const Factor& factor) {
     return AddTexture(SolidColorTexture({ToStep(factor[0]), ToStep(factor[1]), ToStep(factor[2]), ToByte(factor[3])}), "color");
   }
@@ -142,6 +162,7 @@ private:
   std::vector<std::string>& m_warnings;
   std::map<std::size_t, std::optional<PictureFile>> m_images;
   std::map<std::tuple<std::size_t, Factor, std::string>, std::optional<int>> m_added;
+  std::map<std::string, std::optional<int>> m_named;
 };
 
 // Vexxed Explorer calls the materials of a character material_0 and so on, and those of other models by the name of the model. Blender
@@ -208,6 +229,32 @@ std::vector<Layer> ReadLayers(const Json& material, const Json& textures, Pictur
     layer.scaleV = values[5];
   }
   return out;
+}
+
+// A custom property of a material, "vexxed_reflection", names a picture of the surroundings that the material reflects. A reflection
+// that the material has already gets this picture instead.
+void AddReflection(MaterialSet::Material& material, const Json& from, PictureReader& reader, std::vector<std::string>& warnings) {
+  const std::string name = GetText(Get(from, "extras"), "vexxed_reflection");
+  if (name.empty())
+    return;
+  const auto texture = reader.AddNamed(name);
+  if (!texture)
+    return;
+  bool isThere = false;
+  for (Layer& layer : material.layers)
+    if (layer.kind == Layer::kReflection || layer.kind == Layer::kReflection2 || layer.kind == Layer::kReflection3) {
+      layer.texture = *texture;
+      isThere = true;
+    }
+  if (isThere)
+    return;
+  if (material.layers.size() >= 4) {
+    warnings.push_back("The material " + GetText(from, "name") + " is full, so it cannot reflect as well.");
+    return;
+  }
+  Layer& layer = material.layers.emplace_back();
+  layer.texture = *texture;
+  layer.kind = Layer::kReflection;
 }
 
 } // namespace
@@ -315,6 +362,7 @@ Materials ReadMaterials(const Document& document, const MaterialSet& original, c
           }
       }
     }
+    AddReflection(material, from, reader, warnings);
     material.twoSided = Get(from, "doubleSided") == true;
     material.blending = blending;
     if (origin && !out.origins[*origin]) {

@@ -729,6 +729,25 @@ static void TestMaterialsStay() {
   loaded = LoadGlbModel(edit.Save(), original, name, disc, error);
   CHECK(loaded && loaded->model.materials[0].layers.size() == 2 && loaded->report.warnings.size() == 1);
 
+  // A custom property names a picture to reflect: of the file, with or without its ending. Only that material gets it.
+  Edit marked = edit;
+  const std::size_t added = marked.json["images"].size();
+  marked.json["images"].push_back(marked.json["images"][0]);
+  marked.json["images"][added]["name"] = "sky";
+  marked.json["materials"][1]["extras"] = {{"vexxed_reflection", "sky.png"}};
+  loaded = LoadGlbModel(marked.Save(), original, name, disc, error);
+  CHECK(loaded.has_value());
+  if (loaded) {
+    const auto& layers = loaded->model.materials[0].layers;
+    CHECK(layers.size() == 2 && layers.back().kind == MaterialSet::Layer::kReflection && loaded->textures[static_cast<std::size_t>(layers.back().texture)]);
+    CHECK(loaded->model.materials[1].layers.size() == 1);
+  }
+
+  // A picture that is nowhere is said.
+  marked.json["materials"][1]["extras"] = {{"vexxed_reflection", "nowhere.png"}};
+  loaded = LoadGlbModel(marked.Save(), original, name, disc, error);
+  CHECK(loaded && loaded->model.materials[0].layers.size() == 2 && loaded->report.warnings.size() == 2);
+
   // A picture that cannot be read: the game's own stays.
   materials[1]["pbrMetallicRoughness"].erase("baseColorFactor");
   const std::size_t image = edit.json["textures"][materials[1]["pbrMetallicRoughness"]["baseColorTexture"]["index"].get<std::size_t>()]["source"];
