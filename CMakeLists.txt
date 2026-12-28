@@ -154,6 +154,9 @@ add_library(vexxed_app STATIC
 vexxed_target(vexxed_app)
 target_compile_definitions(vexxed_app PRIVATE VEXXED_VERSION="${PROJECT_VERSION}")
 target_link_libraries(vexxed_app PUBLIC vexxed_scene vexxed_installer)
+if (ffmpeg_count EQUAL 5)
+  target_compile_definitions(vexxed_app PRIVATE VEXXED_FFMPEG) # the setup screen says which discs have movies
+endif ()
 
 # The game
 add_executable(vexxed src/main.cpp)

@@ -43,6 +43,12 @@ void Draw(SDL_Renderer* renderer, SDL_Texture* background, SDL_Texture* labels, 
   };
   if (!working) {
     draw(0, 0, 470, 540, 47, 0);
+    // Which discs have movies depends on the build: see docs/notes/ffmpeg.md.
+#ifdef VEXXED_FFMPEG
+    draw(118, 600, 200, 22, 165, 475); // "All discs"
+#else
+    draw(118, 565, 200, 22, 165, 475); // "GameCube discs only, for now"
+#endif
   } else if (!progress.extracting) {
     draw(0, 52, 420, 132, 47, 0);
     draw(480, 0, 460, 50, 67, 146); // "Checking Disc": nothing is extracted, or not yet
