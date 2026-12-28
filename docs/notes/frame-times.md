@@ -70,3 +70,25 @@ The old and the new version ran in turns, three times each. These are the middle
 - **The benchmark shows more gain than playing does.** On its fixed way, Vexx often faces a wall, and then little is
   visible. With an open view of a level, there were 200 calls and 1.86 ms of work, still at the 120 frames a second of the
   screen.
+
+## Less work for Aurora
+
+28 December 2026. Two changes, found by sampling the game in `ac1` (`sample` on macOS):
+
+- **Each texture is told to Aurora once** (`src/video/picture.cpp`). The port made a new texture object every time a
+  material used a texture. Aurora did not know it then, and read all of the pixels again to find out whether it had seen
+  them before. This was the largest part of its work.
+- **Character vertices are packed** (`src/video/character.cpp`). Only places and directions are sent to the graphics
+  chip, not the bones and weights beside them: 24 bytes for each vertex instead of about 88.
+
+Three runs of the benchmark each, average and slow moment of all work in one frame:
+
+| Level | Work before | Work now | Slow before | Slow now |
+|---|---|---|---|---|
+| `world1/.../ac1` | 1.6 to 2.0 ms | 0.73 ms | 3.4 ms | 1.2 ms |
+| `world2/.../dragonsreach` | 0.9 to 1.4 ms | 0.31 to 0.38 ms | 1.4 to 1.6 ms | 0.7 to 0.8 ms |
+
+`gate_beta`, measured with the first change only, went from about 0.48 ms to 0.16 ms.
+
+Screenshots of 4 levels, the night sky, the main menu and a movie, before and after, are the same, except for a few
+pixels that also differ between two runs of the old version.

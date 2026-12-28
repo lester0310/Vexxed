@@ -11,11 +11,14 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <string>
 #include <vector>
 
 namespace vexxed {
+
+struct TextureObjects; // see video/picture.cpp
 
 struct Texture {
   // The values are those of GXTexFmt.
@@ -26,6 +29,10 @@ struct Texture {
   std::uint16_t height = 0;
   std::uint32_t levels = 1;         // sizes of the picture, each half as large as the one before
   std::vector<std::uint8_t> pixels; // all levels, largest first, without gaps
+  // How drawing knows this texture, made when it is first drawn. Whoever changes `pixels` after that without
+  // changing their place in memory must reset it.
+  mutable std::shared_ptr<TextureObjects> drawn{};
+  bool isRewritten = false; // the graphics chip writes into it, see video/live_picture.hpp
 
   // Returns nothing, and a message in `error`, if the data is not a valid texture.
   static std::optional<Texture> Parse(const std::vector<std::uint8_t>& file, std::string& error);

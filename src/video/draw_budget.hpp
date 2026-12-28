@@ -10,6 +10,8 @@ namespace vexxed {
 
 // Call it at the start of each frame.
 void StartDrawBudget();
+// Changes with each call of it. What has been drawn from before that is no longer needed.
+unsigned DrawnFrame();
 
 // Whether this still fits, and if so, takes it. `bytes`: of the commands for the graphics chip
 bool TakeCommands(std::size_t bytes);

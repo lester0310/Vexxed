@@ -6,6 +6,8 @@
 #include <dolphin/mtx.h>
 
 #include <algorithm>
+#include <memory>
+#include <vector>
 
 namespace vexxed {
 
@@ -16,7 +18,34 @@ float g_shape = kShape;
 bool g_allowsWide = true;
 GXAnisotropy g_samples = GX_ANISO_1;
 
+// Aurora knows a texture by its GXTexObj. For a new one, it reads all of the pixels again to find out whether
+// it has seen them before, so each is made only once.
+struct Object {
+  const void* data;
+  std::uint16_t width, height;
+  Texture::Format format;
+  std::uint32_t levels;
+  GXTexWrapMode wrap;
+  float sharper;
+  GXAnisotropy samples;
+  GXTexObj object;
+};
+
+GXTexObj MakeObject(const Texture& texture, GXTexWrapMode wrap, float sharper) {
+  GXTexObj object;
+  GXInitTexObj(&object, texture.pixels.data(), texture.width, texture.height, static_cast<GXTexFmt>(texture.format),
+               wrap, wrap, texture.levels > 1);
+  if (texture.levels > 1)
+    GXInitTexObjLOD(&object, GX_LIN_MIP_LIN, GX_LINEAR, 0, static_cast<float>(texture.levels - 1), -sharper, GX_FALSE, GX_FALSE,
+                    g_samples);
+  return object;
+}
+
 } // namespace
+
+struct TextureObjects {
+  std::vector<Object> all; // one for each way it has been drawn
+};
 
 void FitToWindow() {
   const AuroraWindowSize window = aurora_get_window_size();
@@ -58,13 +87,26 @@ void SetUpFlatDrawing() {
 
 void UseTexture(const Texture& texture, int place, bool repeat, float sharper) {
   const GXTexWrapMode wrap = repeat ? GX_REPEAT : GX_CLAMP;
-  GXTexObj object;
-  GXInitTexObj(&object, texture.pixels.data(), texture.width, texture.height, static_cast<GXTexFmt>(texture.format),
-               wrap, wrap, texture.levels > 1);
-  if (texture.levels > 1)
-    GXInitTexObjLOD(&object, GX_LIN_MIP_LIN, GX_LINEAR, 0, static_cast<float>(texture.levels - 1), -sharper, GX_FALSE, GX_FALSE,
-                    g_samples);
-  GXLoadTexObj(&object, static_cast<GXTexMapID>(place));
+  const auto map = static_cast<GXTexMapID>(place);
+  if (texture.isRewritten) { // a new one, so that Aurora takes what has been written last
+    GXTexObj object = MakeObject(texture, wrap, sharper);
+    GXLoadTexObj(&object, map);
+    return;
+  }
+  if (!texture.drawn)
+    texture.drawn = std::make_shared<TextureObjects>();
+  auto& all = texture.drawn->all;
+  auto found = std::find_if(all.begin(), all.end(), [&](const Object& one) {
+    return one.data == texture.pixels.data() && one.width == texture.width && one.height == texture.height &&
+           one.format == texture.format && one.levels == texture.levels && one.wrap == wrap && one.sharper == sharper &&
+           one.samples == g_samples;
+  });
+  if (found == all.end()) {
+    all.push_back({texture.pixels.data(), texture.width, texture.height, texture.format, texture.levels, wrap, sharper,
+                   g_samples, MakeObject(texture, wrap, sharper)});
+    found = all.end() - 1;
+  }
+  GXLoadTexObj(&found->object, map);
 }
 
 void UseTexture(const Texture& texture) {

@@ -18,6 +18,7 @@ Film MakeLivePicture() {
   // Aurora finds the finished picture by the address of these pixels. Until then they are black.
   Film film;
   film.pictures.push_back({Texture::Format::RGBA8, kWidth, kHeight, 1, std::vector<std::uint8_t>(TextureLevelSize(Texture::Format::RGBA8, kWidth, kHeight))});
+  film.pictures.back().isRewritten = true;
   return film;
 }
 

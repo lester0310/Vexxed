@@ -9,6 +9,7 @@ namespace {
 constexpr std::size_t kMostCommands = 4 * 1024 * 1024, kMostLists = 7 * 1024 * 1024;
 
 std::size_t g_commands = 0, g_lists = 0;
+unsigned g_frame = 0;
 
 bool Take(std::size_t& used, std::size_t most, std::size_t bytes) {
   if (bytes <= most - used) {
@@ -24,7 +25,12 @@ bool Take(std::size_t& used, std::size_t most, std::size_t bytes) {
 
 } // namespace
 
-void StartDrawBudget() { g_commands = g_lists = 0; }
+void StartDrawBudget() {
+  g_commands = g_lists = 0;
+  ++g_frame;
+}
+
+unsigned DrawnFrame() { return g_frame; }
 
 bool TakeCommands(std::size_t bytes) { return Take(g_commands, kMostCommands, bytes); }
 
