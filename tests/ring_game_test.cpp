@@ -203,12 +203,33 @@ static void TestCollision() {
   CHECK(!game->TakePush().has_value());
 }
 
+// Winning all three rounds on the hard arena (with ArenaHole, as in w4_minigame_tosshard) awards the heart.
+static void TestHardArenaThreeRounds() {
+  for (int round = 0; round < 3; ++round) {
+    Arena hard(true);
+    auto game = RingGame::Find(hard.level, round);
+    CHECK(game && game->Shadows().size() == static_cast<std::size_t>(3 - round));
+    hard.Update(*game, 4);
+    game->Hear("RoundStart");
+    while (game->ShowsPoints()) {
+      if (!game->Rings().empty())
+        hard.vexx.position = game->Rings()[0].position;
+      hard.Update(*game, Vexx::kStep);
+    }
+    const auto result = game->TakeResult();
+    CHECK(result && result->isBest && !result->isLast && result->rounds == round + 1);
+    game->Hear("nextround");
+    CHECK(game->TakeNext() == (round == 2 ? MiniGame::Next::Heart : MiniGame::Next::Round));
+  }
+}
+
 int main() {
   TestCollision();
   TestRings();
   TestTaking();
   TestBlows();
   TestFalling();
+  TestHardArenaThreeRounds();
   if (failures == 0)
     std::printf("All tests passed\n");
   return failures == 0 ? 0 : 1;

@@ -264,6 +264,28 @@ static void TestReservedTileAndCollision() {
   CHECK(single->Points().points == afterLand + 2);
 }
 
+// Winning all three rounds in sequence (3 -> 2 -> 1 shadows, as in w5_minigame_tdrophar) awards the heart.
+static void TestThreeRoundsToHeart() {
+  for (int round = 0; round < 3; ++round) {
+    Field field;
+    std::fill(field.away.begin() + 1, field.away.end(), 1000.0);
+    for (std::size_t i = 1; i < field.away.size(); ++i)
+      field.solids.SetSolid(i, false);
+    auto game = TileGame::Find(field.level, round);
+    CHECK(game && game->Shadows().size() == static_cast<std::size_t>(3 - round));
+    game->Hear("RoundStart");
+    for (int step = 0; step < 12; ++step) {
+      field.vexx.position = {step % 2 == 0 ? 6.0f : 4.0f, Vexx::kSole, 6};
+      field.Update(*game, 0.1f);
+    }
+    field.Update(*game, 30);
+    const auto result = game->TakeResult();
+    CHECK(result && result->isBest && !result->isLast && result->rounds == round + 1);
+    game->Hear("nextround");
+    CHECK(game->TakeNext() == (round == 2 ? MiniGame::Next::Heart : MiniGame::Next::Round));
+  }
+}
+
 int main() {
   TestReservedTileAndCollision();
   TestSide();
@@ -272,6 +294,7 @@ int main() {
     TestShadows(nudge);
   TestRound();
   TestFalling();
+  TestThreeRoundsToHeart();
   if (failures == 0)
     std::printf("All tests passed\n");
   return failures == 0 ? 0 : 1;

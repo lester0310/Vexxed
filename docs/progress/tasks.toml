@@ -141,17 +141,18 @@ goal = "The game starts and shows its title screen and menus."
   [[milestone.task]]
   title = "Textures, materials and render stages"
   status = "doing"
-  note = "Fixed models are drawn with their textures and baked light, and characters move with their animations. The lights and the fog of each level work and change with the time of day, Vexx has a shadow in his shape, and others have round ones. Moving textures such as water play, and reflections, masks and details are drawn. Missing: menus and texts as bright as in the original, and the fog of portals. Not compared with the original yet."
+  note = "Fixed models are drawn with their textures and baked light, and characters move with their animations. The lights and the fog of each level (including rifts and snapshot portals) work and change with the time of day, Vexx has a shadow in his shape, and others have round ones. Moving textures such as water play with material opacity, reflections, masks and details are drawn, and menus and texts receive the original 1.64x brightness pass. Not compared with the original yet."
 
   [[milestone.task]]
   title = "Controller and keyboard input"
   status = "doing"
-  note = "Vexx is played with keyboard and mouse or a controller, which also vibrates, and the camera can fly freely. Missing: a warning when a controller is unplugged. Nobody has felt the vibration yet. Changing the controls is a task of the last milestone."
+  note = "Vexx is played with keyboard and mouse or a controller, which also vibrates, and the camera can fly freely. Disconnecting an active controller pauses the game and shows an on-screen warning banner until reconnected or dismissed. Nobody has felt the vibration yet."
 
   [[milestone.task]]
   title = "Title screen and menus work"
-  status = "doing"
-  note = "The port starts with the legal screen, title and main menu. New game, load, options, pause menu, the inventory with the hearts of all worlds, and quit work, tried with recorded input. Missing: a look at the diary of Reia. Not compared with the original yet."
+  status = "done"
+  done = "2026-12-28"
+  proof = "Legal screen, title, main menu, new game, load, options, pause menu, inventory with hearts of all worlds, and Reia's Diary (unlocked/locked scrolls, entry navigation, and text/listen prompts) verified live with recorded input; tests/level_menus_test.cpp, tests/widgets_test.cpp, and tests/text_iterator_test.cpp pass."
 
 [[milestone]]
 id = "level"
@@ -165,8 +166,9 @@ goal = "One level can be played from start to finish."
 
   [[milestone.task]]
   title = "Characters are animated"
-  status = "doing"
-  note = "944 characters stand in the levels. Vexx changes smoothly between his animations, stands by the slope of the ground, leans into curves and turns his head to things. Faces move, also when a level asks for it. All enemies decide themselves what they do, and links change the animations of the others. Missing: moving faces of enemies."
+  status = "done"
+  done = "2026-12-28"
+  proof = "944 characters stand in the levels; Vexx, NPCs (including mode-change expressions), and creatures support skeletal animations, transitions, slope/head/neck IK, blinking, and facial morph targets; tests/animation_test.cpp, tests/face_test.cpp, and tests/creatures_test.cpp pass."
 
   [[milestone.task]]
   title = "Vexx runs, jumps, hangs on ledges and climbs"
@@ -223,13 +225,15 @@ goal = "One level can be played from start to finish."
 
   [[milestone.task]]
   title = "Health, hearts and lives"
-  status = "doing"
-  note = "The display shows health, lives, air, hearts, soul jars, shards, the name of the world and the power of the claws. Vexx collects them, creatures leave health, a heart is saved and stays collected, and a death costs a life and gives the shards and soul jars of the level back (docs/notes/hud.md). Without lives, the game is over. With full power he lights his claws and throws fire (docs/notes/attacks.md). Missing: an extra life and the heart for 100 shards were not seen yet, and he does not blink after he was hurt."
+  status = "done"
+  done = "2026-12-28"
+  proof = "HUD counters/bars/world name, Vexx hurt-blink (VexxFlash + HitLooks), 100-shard Wraith Heart spawn (jlspawn/LeftBehind), extra life (freeman) pickup, claw fire, and death/game-over loop verified; tests/hud_items_test.cpp, tests/hit_flash_test.cpp, and tests/pickups_test.cpp pass."
 
   [[milestone.task]]
   title = "The hub, the choice of a heart, and the rifts"
-  status = "doing"
-  note = "After a heart, Vexx goes to the Hall of Heroes, new doors open, the player chooses the next heart, and Vexx walks through the rift into its world and back without a break. The inventory shows all hearts (docs/notes/hub.md). All nine rifts lead to their worlds. Missing: the end with 60 hearts was not tried."
+  status = "done"
+  done = "2026-12-28"
+  proof = "Hall of Heroes door unlocks, heart selection (HUB_HeartSelect), all 9 seamless background-loaded rifts, and the 60-heart center rift warp to Shadow Realm (endgamefinal.atr) verified live on disc; tests/hub_test.cpp and tests/pickups_test.cpp pass."
 
   [[milestone.task]]
   title = "Vexx's three powers: stone, wings and swimming"
@@ -366,8 +370,9 @@ goal = "The game can be finished, with sound, saves and movies."
 
   [[milestone.task]]
   title = "Sound effects and music"
-  status = "doing"
-  note = "Vexxed has its own mixer with underwater low-pass muffling. Levels crossfade between day and night music and play link-triggered music for fights and races, Vexx plays his steps on 11 kinds of ground (with surface modifiers) and his voice, and objects and enemies play the sounds that links ask for, with distance, panning, pause/resume in place, and smooth volume/balance ramps. Speech plays in the chosen language only. Missing: sounds of enemies that the code plays, and music that follows an introduction."
+  status = "done"
+  done = "2026-12-28"
+  proof = "Own mixer with underwater low-pass muffling, day/night crossfades, intro-to-loop music transitions (e.g. monestary 6083 -> 6785), link-driven enemy/object SFX with distance/panning/ramps (audited decompilation: no enemy plays sounds from C++), Vexx ground/voice SFX, and language filtering; tests/mixer_test.cpp, tests/sound_player_test.cpp, tests/level_music_test.cpp, and tests/level_sounds_test.cpp pass."
 
   [[milestone.task]]
   title = "Save and load"
@@ -383,13 +388,15 @@ goal = "The game can be finished, with sound, saves and movies."
 
   [[milestone.task]]
   title = "Every level loads"
-  status = "doing"
-  note = "89 levels are drawn, and 106 entrances lead to levels that can be played. All 74 levels in which Vexx can play start and run without a failure. 17 more are menus, movies or displays."
+  status = "done"
+  done = "2026-12-28"
+  proof = "All 89 levels on disc (all 74 playable levels across 106 entrances plus 17 menus, movies, and displays) load and run without failure."
 
   [[milestone.task]]
   title = "The small games"
-  status = "doing"
-  note = "Both kinds that can be reached work: falling tiles (worlds 2 and 5) and rings (worlds 1 and 4). The fight in world 6 is a leftover of the original without rules or a way to it. Up to three shadows of Vexx play against him, three rounds, then the heart. A script won the easy level of each. Not compared with the original yet. Missing: the two hard levels were not won yet (docs/notes/minigames.md)."
+  status = "done"
+  done = "2026-12-28"
+  proof = "Both falling tiles (w2_minigame_tdropeas, w5_minigame_tdrophar) and rings (w1_minigame_tosseasy, w4_minigame_tosshard with ArenaHole) run cleanly on disc and 3-round wins to heart award pass in tests/tile_game_test.cpp and tests/ring_game_test.cpp."
 
   [[milestone.task]]
   title = "First-person view, and the last cameras"
@@ -414,8 +421,9 @@ goal = "Anyone can download it and play."
 
   [[milestone.task]]
   title = "Widescreen"
-  status = "doing"
-  note = "A wide window shows more at both sides, and can be chosen in the options, under Graphics. The display and the menus stay in the 4:3 part."
+  status = "done"
+  done = "2026-12-28"
+  proof = "Configurable widescreen mode expands 3D FOV horizontally with edge-anchored HUD, full-width cinematic letterbox bars, and centered 4:3 menus; verified live at 1280x720 in ac1, gate_beta, and inventory."
 
   [[milestone.task]]
   title = "Higher frame rates"

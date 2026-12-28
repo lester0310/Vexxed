@@ -553,6 +553,50 @@ static void TestFallingHealth() {
   CHECK(scene.log.healed == 1 && scene.links->Get(2).isRemoved);
 }
 
+// 100th shard spawns a Wraith Heart (left behind via jlspawn), and an extra life (freeman) adds a life.
+static void TestShardHeartAndExtraLife() {
+  static const char kHeart[] = "data\\actors\\pickups\\wraithheart\\wraithheart.atr";
+  static const char kFreeman[] = "data\\actors\\pickups\\freeman\\freeman.atr";
+  static const std::string kGameSaved = "data\\history\\game.hst";
+  Scene scene;
+  const TextPart spawnHeart = Event("SpawnActor", {Words("actor", "$\\Data\\Actors\\Pickups\\WraithHeart\\WraithHeart.atr"), Value("offsety", 3), Value("rkind", 1)});
+  // Object 2: 100th shard increments game,7 (shards) and removes itself.
+  scene.Add({LinkOf(Cause("Taken"), {CountOne(7), Event("Remove")})}, {2, 0, 0}, LinkedLevel::kPickup, kShard);
+  // Object 3: spare Wraith Heart.
+  auto& spareHeart = scene.Add({LinkOf(Cause("Taken"), {CountOne(9), Event("Remove")})}, {}, LinkedLevel::kPickup, kHeart);
+  spareHeart.isSpare = true;
+  // Object 4: extra life (freeman) increments game,1 (lives).
+  scene.Add({LinkOf(Cause("Taken"), {CountOne(1), Event("Remove")})}, {5, 0, 0}, LinkedLevel::kPickup, kFreeman);
+  // Object 5: level controller spawns a Wraith Heart via SpawnActor + Hist(fnc=13) + jlspawn when shards reach 100.
+  const TextPart assignHeartId = Event("Hist", {Value("es", 7), Words("hstf", "$\\Data\\History\\Hearts.hst"), Value("itm", 10), Value("fnc", 13)});
+  scene.Add({LinkOf(Cause("History", {Words("hstf", kGame), Value("itm", 7), Value("comp", 0), Value("val", 100)}),
+                    {spawnHeart, assignHeartId, Event("jlspawn", {Value("es", 7)})})},
+            {2, 0, 0}, 0);
+  std::vector<LevelLinks::LeftBehind> leftBehind;
+  scene.Start({{{kGameSaved, 1}, 5}, {{kGameSaved, 7}, 99}, {{kGameSaved, 9}, 0}});
+  scene.links->SetLeftBehind(&leftBehind);
+  const auto moveVexx = [&](const Vector& pos) {
+    scene.vexx.middle = pos;
+    scene.vexx.place = PlaceObject(pos, {}, {1, 1, 1});
+  };
+  moveVexx({0, 0, 0});
+  scene.Step();
+  CHECK(scene.links->Get(3).isRemoved && leftBehind.empty());
+  // Collect the 100th shard -> Wraith Heart spawns and is recorded in leftBehind.
+  moveVexx({2, 0, 0});
+  scene.Step();
+  CHECK(scene.links->Saved(kGameSaved, 7) == 100);
+  CHECK(!scene.links->Get(3).isRemoved && leftBehind.size() == 1);
+  // Collect the spawned Wraith Heart.
+  moveVexx(scene.links->Get(3).position);
+  scene.Step();
+  CHECK(scene.links->Saved(kGameSaved, 9) == 1 && scene.links->Get(3).isRemoved);
+  // Collect the extra life (freeman) -> lives goes from 5 to 6.
+  moveVexx({5, 0, 0});
+  scene.Step();
+  CHECK(scene.links->Saved(kGameSaved, 1) == 6 && scene.links->Get(4).isRemoved);
+}
+
 // The build on GitHub shows the last of these lines if the program crashes.
 #define RUN(test) (std::printf("begins %s\n", #test), test())
 
@@ -578,6 +622,7 @@ int main() {
   RUN(TestLeftBehind);
   RUN(TestBoulder);
   RUN(TestFallingHealth);
+  RUN(TestShardHeartAndExtraLife);
   if (failures == 0)
     std::printf("All tests passed\n");
   return failures == 0 ? 0 : 1;
