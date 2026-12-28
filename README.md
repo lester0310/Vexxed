@@ -53,7 +53,7 @@ original game that is still open, file by file.
 > This repository contains **no game assets**: no levels, models, textures, music or movies. To play, you
 > will need your own, legally obtained copy of **Vexx**. **Any Vexx disc image works**, for the Nintendo GameCube, PlayStation 2 or
 > Xbox; only the PlayStation 2 prototype of November 2002 cannot be played. The European GameCube release (`GJXP51`), the one that Vexx
-> Decompiled is based on, is the best tested, and the movies of the other consoles need [FFmpeg](#requirements): see [which discs work](docs/notes/discs.md).
+> Decompiled is based on, is the best tested, and the movies of the other consoles need [an extra build step](docs/notes/ffmpeg.md): see [which discs work](docs/notes/discs.md).
 
 **Vexxed** aims to bring **Vexx** (Acclaim Studios Austin, 2003) to modern computers as a real native
 program. It is not an emulator, and it does not run the GameCube code: the game is written again as clean and
@@ -80,7 +80,6 @@ Aurora draws with Direct3D 12 or Vulkan on Windows, Vulkan on Linux and Metal on
 | Ninja | `brew install ninja` on macOS |
 | A C++20 compiler | Xcode 26 or later (or its Command Line Tools) on macOS, Visual Studio 2022 on Windows, recent Clang or GCC on Linux |
 | Git | Aurora and Vexx Decompiled are submodules |
-| FFmpeg 6 or later (optional) | Its development files (`brew install ffmpeg` on macOS). Only the movies of the PlayStation 2 and Xbox need it; without it, the build goes on and leaves them out |
 | Linux | OpenSSL development files for SHA-1 (`libssl-dev` on Debian and Ubuntu). The file picker uses a desktop portal or Zenity. You can also drag the image onto the window. |
 | Internet access for the first build | Aurora's dependencies are downloaded while CMake configures the project |
 
@@ -472,8 +471,8 @@ Vexxed would not be possible without:
 
 The original work in this repository is released under the [MIT License](LICENSE). This does not cover
 *Vexx* itself, its assets or its trademarks, which belong to their respective owners. Third-party
-libraries keep their own licenses. A build with FFmpeg is linked to it: FFmpeg is under the LGPL, or under the GPL if it was built
-with GPL parts (Homebrew's is), so look at its license before you give such a build to others. `-DVEXXED_FFMPEG=OFF` leaves it out.
+libraries keep their own licenses. A build with the [movies of the PlayStation 2 and Xbox](docs/notes/ffmpeg.md) contains parts of
+[FFmpeg](https://ffmpeg.org), which are under the LGPL 2.1.
 
 The picture at the top is AI-generated fan art, not artwork from the game. It shows a character from *Vexx*,
 so the MIT License does not cover it either.

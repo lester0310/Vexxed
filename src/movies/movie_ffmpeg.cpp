@@ -412,7 +412,7 @@ std::unique_ptr<MovieSource> OpenFfmpegMovie(TreeArchive::Reader read, std::uint
 namespace vexxed {
 
 std::unique_ptr<MovieSource> OpenFfmpegMovie(TreeArchive::Reader, std::uint32_t, bool, std::string& error) {
-  error = "this build of Vexxed has no FFmpeg, which the movies of the PlayStation 2 and Xbox need";
+  error = "this build of Vexxed leaves out the movies of the PlayStation 2 and Xbox";
   return nullptr;
 }
 

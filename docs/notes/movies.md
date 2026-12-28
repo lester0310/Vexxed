@@ -26,8 +26,8 @@ sound with two channels and 32000 samples a second.
 
 ## Other consoles
 
-The other consoles have the movies in their own formats. `movie_ffmpeg.cpp` decodes them with FFmpeg, if Vexxed was built with it
-(the option `VEXXED_FFMPEG`), and scales the pictures to 640 x 480:
+The other consoles have the movies in their own formats. `movie_ffmpeg.cpp` decodes them with [our own build of FFmpeg](ffmpeg.md), if it
+was made before Vexxed was configured, and scales the pictures to 640 x 480:
 
 | Console | Files | Pictures | Sound |
 |---|---|---|---|
