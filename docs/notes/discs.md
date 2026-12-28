@@ -12,6 +12,14 @@ Vexxed opens the disc image that it is given, and finds out by itself what it is
 The game plays by the rules of the European GameCube version with every disc, because only that code is known. Levels, objects and texts
 are those of the disc.
 
+To check that every level still loads on each disc, without a window:
+
+```bash
+python3 tools/check_levels.py orig/*.rvz orig/*.iso orig/*.bin
+```
+
+The November 2002 prototype passes only with `--view`, which does not play the levels.
+
 ## What is different
 
 - **Movies:** those of the PlayStation 2 (`.PSS`) and Xbox (`.xmv`) cannot be decoded yet. The game goes on without them.

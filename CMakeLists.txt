@@ -27,7 +27,7 @@ endfunction()
 
 # Reading the game's files (uses nothing from the layers above)
 add_library(vexxed_files STATIC
-  src/files/animation.cpp src/files/bit_curve.cpp src/files/character.cpp src/files/collision.cpp src/files/compiled_text.cpp src/files/disc_folders.cpp src/files/expression.cpp src/files/expression_names.cpp src/files/film.cpp src/files/font.cpp src/files/game_files.cpp src/files/game_text.cpp src/files/level.cpp src/files/level_music.cpp src/files/links.cpp src/files/materials.cpp src/files/model.cpp src/files/model_cut.cpp src/files/mods.cpp src/files/other_consoles.cpp src/files/other_consoles_ps2.cpp src/files/other_consoles_xbox.cpp src/files/other_sounds.cpp src/files/part_file.cpp src/files/particles.cpp src/files/paths.cpp src/files/performance.cpp
+  src/files/animation.cpp src/files/bit_curve.cpp src/files/character.cpp src/files/collision.cpp src/files/compiled_text.cpp src/files/disc_folders.cpp src/files/expression.cpp src/files/expression_names.cpp src/files/film.cpp src/files/font.cpp src/files/game_files.cpp src/files/game_text.cpp src/files/level.cpp src/files/level_music.cpp src/files/links.cpp src/files/materials.cpp src/files/model.cpp src/files/model_cut.cpp src/files/mods.cpp src/files/other_consoles.cpp src/files/other_consoles_ps2.cpp src/files/other_consoles_text.cpp src/files/other_consoles_xbox.cpp src/files/other_sounds.cpp src/files/part_file.cpp src/files/particles.cpp src/files/paths.cpp src/files/performance.cpp
   src/files/saved_values.cpp src/files/sound.cpp src/files/texture.cpp src/files/trails.cpp src/files/tree_archive.cpp src/files/way_points.cpp)
 vexxed_target(vexxed_files)
 

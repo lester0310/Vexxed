@@ -1,6 +1,8 @@
 // What the translations of other_consoles.hpp share. Everything here throws BadFile when a file is damaged; ToGameCube catches it.
 #pragma once
 
+#include "console.hpp"
+
 #include <array>
 #include <bit>
 #include <cstddef>
@@ -54,6 +56,9 @@ inline void Put(Bytes& out, View data) { out.insert(out.end(), data.begin(), dat
 
 // Turns around each number of `width` bytes. What is left at the end stays as it is.
 Bytes Turn(View data, std::size_t width = 4);
+
+// The parts of a compiled text, after its four bytes at the front. `outer`: the name of the part that they are in
+void TurnText(View data, Bytes& out, Console console, std::string_view outer = {}, int level = 0);
 
 struct Part {
   std::string name;

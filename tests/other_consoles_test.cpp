@@ -188,6 +188,15 @@ static void TestTexts() {
   };
   CHECK(ToGameCube(Console::PlayStation2, "a.atr", file(true), error) == file(false));
   CHECK(!ToGameCube(Console::PlayStation2, "a.atr", {1, 'a', 't', 'r', 0x47, 0, 200, 3}, error) && !error.empty());
+  // A list of texts (type 12): each has its length of 16 bits in front
+  const auto texts = [](bool isLittle) {
+    const std::uint8_t first = isLittle ? 2 : 0, second = isLittle ? 0 : 2;
+    return Bytes{1, 'a', 't', 'r', 0x4C, 0, 8, 3, 'k', 'e', 'y', 0, first, second, 'h', 'i', 0, 0, 0, 0};
+  };
+  const auto turned = ToGameCube(Console::Xbox, "a.atr", texts(true), error);
+  CHECK(turned && *turned == texts(false));
+  const auto parsed = turned ? ParseCompiledText(*turned, error) : std::nullopt;
+  CHECK(parsed && parsed->size() == 1 && (*parsed)[0].texts == std::vector<std::string>({"hi", ""}));
   // How somebody moves in a scene: a stream with a number of 32 bits, then a change of one byte. The file has no head.
   const auto performance = [](bool isLittle) {
     Bytes stream = {0x40 | 32};
