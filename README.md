@@ -7,7 +7,7 @@
 *A native port of **Vexx** for Windows, Linux and macOS*
 
 ![Status](https://img.shields.io/badge/Status-Preparing%20a%20test%20release-orange?style=flat-square)
-![Progress](https://img.shields.io/badge/Tasks%20done-57%20%2F%2066-d29922?style=flat-square)
+![Progress](https://img.shields.io/badge/Tasks%20done-58%20%2F%2066-d29922?style=flat-square)
 ![Playable](https://img.shields.io/badge/Playable-Much%20of%20the%20game-d29922?style=flat-square)
 ![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20Linux%20%7C%20macOS-6a5acd?style=flat-square)
 ![Language](https://img.shields.io/badge/Language-C%2B%2B20-00599c?style=flat-square&logo=cplusplus&logoColor=white)
@@ -43,7 +43,7 @@
 **What is still missing**
 - A complete run to the credits, including unassisted boss wins. The 60-heart portal has been tested separately.
 - A side-by-side comparison with the original game
-- Public downloads and gameplay checks on Windows and Linux
+- Public downloads and broader gameplay testing, especially on Windows
 - A way to import GameCube saves in the game
 
 [What is ported, and what is not](docs/PORTING-PROGRESS.md) lists every part, and [the plan](docs/notes/next-steps.md) says what comes next.
@@ -83,7 +83,7 @@ Aurora draws with Direct3D 12 or Vulkan on Windows, Vulkan on Linux and Metal on
 | Linux | OpenSSL development files for SHA-1 (`libssl-dev` on Debian and Ubuntu). The file picker uses a desktop portal or Zenity. You can also drag the image onto the window. |
 | Internet access for the first build | Aurora's dependencies are downloaded while CMake configures the project |
 
-The first-run installer has been tested on macOS (Apple Silicon). Installation and gameplay on Windows and Linux still need testing with a disc.
+First-run setup and loading the game from a disc image have been tested on macOS (Apple Silicon) and Ubuntu 26.10 (AppImage). Windows still needs a test on a physical computer.
 
 ## Building
 
@@ -259,6 +259,28 @@ It attaches packages to the run and starts each app for 20 seconds without a dis
 The macOS app runs on the version of macOS that built it or newer. It is not notarized, so a Mac asks before it opens it. The Windows
 workflow skips FFmpeg, so PlayStation 2 and Xbox movies are unavailable in that package. Dawn and nod come to the build
 without license files, so theirs are kept in `assets/licenses`.
+
+### Linux desktop integration
+
+The AppImage runs in place. A normal launch leaves your desktop settings alone. To add Vexxed to your
+application menu and dock, keep the AppImage where you want it and run the following command from that
+folder. Substitute the filename of your verified build.
+
+```bash
+./Vexxed-0.1.0-alpha-Linux-x86_64.AppImage --install-desktop
+```
+
+Launch **Vexxed** from the application menu. If you move or rename the AppImage, repeat the command at
+its new location. To remove the launcher and icon, run
+
+```bash
+./Vexxed-0.1.0-alpha-Linux-x86_64.AppImage --uninstall-desktop
+```
+
+Both commands use Python 3 and apply only to your account. They leave the AppImage, game data, settings,
+mods and saves in place. On GNOME, the installer also uses `gio` to set the file icon when the desktop
+supports custom icons. Other file managers may show a generic icon. Playing requires neither Python nor
+desktop integration.
 
 ## Mods
 
@@ -448,7 +470,7 @@ Updated 2026-12-29, from [`tasks.toml`](docs/progress/tasks.toml):
 
 | # | Milestone | Goal | Tasks done |
 |---:|---|---|---:|
-| 1 | Project setup | A window opens on Windows, Linux and macOS. | 5 / 7 |
+| 1 | Project setup | A window opens on Windows, Linux and macOS. | 6 / 7 |
 | 2 | Prepare the game code | The original code is complete, and what the port makes of it can be compared and measured. | 7 / 7 |
 | 3 | Read the game's files | The game loads its files from a disc image that the player chooses. | 4 / 4 |
 | 4 | Title screen | The game starts and shows its title screen and menus. | 3 / 4 |

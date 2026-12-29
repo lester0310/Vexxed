@@ -50,7 +50,9 @@ goal = "A window opens on Windows, Linux and macOS."
 
   [[milestone.task]]
   title = "Open a window on Linux"
-  status = "todo"
+  status = "done"
+  done = "2026-12-29"
+  proof = "The maintainer launched the AppImage on Ubuntu 26.10, selected a disc image in the setup window and confirmed that the game loaded."
 
 [[milestone]]
 id = "source"
@@ -449,4 +451,4 @@ goal = "Test the packages and publish a build for Windows, Linux and macOS."
   [[milestone.task]]
   title = "Ready-made downloads for Windows, Linux and macOS"
   status = "doing"
-  note = "Package Vexxed builds test artifacts in GitHub Actions. On macOS the local DMG checksum and app signature passed after the Brotli and FreeType license fix. Verify the packaged builds on all three systems before publishing downloads."
+  note = "Package Vexxed run #3 passed on all three systems. Linux setup loaded the game on a physical machine. The file manager and dock both lacked the Vexxed icon. The Chrome warning on the downloaded ZIP remains unresolved. See docs/notes/next-steps.md."

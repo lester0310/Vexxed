@@ -16,6 +16,7 @@
 #include <aurora/event.h>
 #include <aurora/gfx.h>
 #include <dolphin/gx.h>
+#include <SDL3/SDL_hints.h>
 
 namespace vexxed {
 namespace {
@@ -108,6 +109,10 @@ int RunProgram(int argc, char* argv[]) {
     return 2;
   }
 
+#if defined(__linux__)
+  // Match vexxed.desktop on Wayland and X11, including the first-run window.
+  SDL_SetHint(SDL_HINT_APP_ID, "vexxed");
+#endif
   if (!vexxed::FindGame(options))
     return 0;
 

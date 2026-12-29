@@ -159,6 +159,30 @@ def package_windows(build_dir: Path, out_dir: Path, stage: Path, version: str) -
     return path
 
 
+def write_linux_launcher(appdir: Path) -> None:
+    share = appdir / "usr" / "share"
+    (share / "applications").mkdir(parents=True)
+    for target in (appdir, share / "applications"):
+        shutil.copy2(ICONS / "vexxed.desktop", target / "vexxed.desktop")
+    icons = share / "icons" / "hicolor" / "256x256" / "apps"
+    icons.mkdir(parents=True)
+    for target in (appdir / "vexxed.png", appdir / ".DirIcon", icons / "vexxed.png"):
+        shutil.copy2(ICONS / "vexxed-256.png", target)
+    shutil.copy2(ROOT / "tools" / "appimage_desktop.py", share / "appimage_desktop.py")
+    apprun = appdir / "AppRun"
+    apprun.write_text(
+        "#!/bin/sh\n"
+        'HERE="$(dirname "$(readlink -f "$0")")"\n'
+        'case "${1:-}" in\n'
+        '  --install-desktop|--uninstall-desktop)\n'
+        '    command -v python3 >/dev/null || { echo "Desktop integration requires Python 3." >&2; exit 1; }\n'
+        '    exec python3 -I -S "$HERE/usr/share/appimage_desktop.py" "$@" ;;\n'
+        'esac\n'
+        'export LD_LIBRARY_PATH="$HERE/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"\n'
+        'exec "$HERE/usr/bin/vexxed" "$@"\n')
+    os.chmod(apprun, 0o755)
+
+
 def package_linux(build_dir: Path, out_dir: Path, stage: Path, version: str, appimagetool: str | None) -> Path:
     tool = appimagetool or shutil.which("appimagetool")
     if not tool:
@@ -174,20 +198,7 @@ def package_linux(build_dir: Path, out_dir: Path, stage: Path, version: str, app
     copy_licenses(build_dir, share / "licenses")
     copy_system_licenses(libraries, share / "licenses")
     copy_ffmpeg_notices(share / "FFmpeg")
-    (share / "applications").mkdir()
-    for target in (appdir, share / "applications"):
-        shutil.copy2(ICONS / "vexxed.desktop", target / "vexxed.desktop")
-    icons = share / "icons" / "hicolor" / "256x256" / "apps"
-    icons.mkdir(parents=True)
-    for target in (appdir / "vexxed.png", appdir / ".DirIcon", icons / "vexxed.png"):
-        shutil.copy2(ICONS / "vexxed-256.png", target)
-    apprun = appdir / "AppRun"
-    apprun.write_text(
-        "#!/bin/sh\n"
-        'HERE="$(dirname "$(readlink -f "$0")")"\n'
-        'export LD_LIBRARY_PATH="$HERE/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"\n'
-        'exec "$HERE/usr/bin/vexxed" "$@"\n')
-    os.chmod(apprun, 0o755)
+    write_linux_launcher(appdir)
     path = out_dir / f"Vexxed-{version}-Linux-{appimage_arch()}.AppImage"
     path.unlink(missing_ok=True)
     subprocess.check_call([tool, str(appdir), str(path)],

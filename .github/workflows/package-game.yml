@@ -36,7 +36,7 @@ jobs:
       - name: Install packages (Linux)
         if: runner.os == 'Linux'
         run: >
-          sudo apt-get update && sudo apt-get install -y ninja-build nasm libssl-dev
+          sudo apt-get update && sudo apt-get install -y ninja-build nasm libssl-dev desktop-file-utils
           libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxss-dev libxtst-dev libxfixes-dev
           libxkbcommon-dev libwayland-dev wayland-protocols libegl1-mesa-dev libgl1-mesa-dev
           libasound2-dev libpulse-dev libudev-dev libdbus-1-dev
@@ -57,6 +57,21 @@ jobs:
         run: python3 tools/package_game.py --version "$VERSION" --appimagetool /tmp/appimagetool
         env:
           VERSION: ${{ inputs.version }}
+      - name: Test optional desktop integration (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          export XDG_DATA_HOME="$(mktemp -d)" APPIMAGE_EXTRACT_AND_RUN=1
+          image="$(realpath build/packages/*.AppImage)"
+          launcher="$XDG_DATA_HOME/applications/vexxed.desktop"
+          icon="$XDG_DATA_HOME/icons/hicolor/256x256/apps/vexxed.png"
+          "$image" --install-desktop
+          desktop-file-validate "$launcher"
+          grep -Fx "Exec=\"$image\"" "$launcher"
+          cmp assets/icons/vexxed-256.png "$icon"
+          "$image" --uninstall-desktop
+          test ! -e "$launcher"
+          test ! -e "$icon"
+          test -x "$image"
       - name: Package (macOS / Windows)
         if: runner.os != 'Linux'
         shell: bash

@@ -1,6 +1,7 @@
 // The game's first window. Only the main thread touches the renderer. The
 // native picker may finish on another thread, and disc I/O runs in the background.
 #include "installer.hpp"
+#include "video/app_icon.hpp"
 
 #include <SDL3/SDL.h>
 
@@ -138,6 +139,9 @@ bool Show(const std::filesystem::path& game) {
     Error(window.get(), SDL_GetError());
     return false;
   }
+#if defined(__linux__)
+  SetAppIcon(window.get());
+#endif
   SDL_SetWindowMinimumSize(window.get(), 640, 360);
   SDL_SetWindowAspectRatio(window.get(), 16.f/9, 16.f/9);
   auto background = Load(renderer.get(), gate());

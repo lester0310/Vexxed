@@ -3,6 +3,24 @@
 The current milestone is **Polish and release**. The [function list](../FUNCTIONS.md) has no open entries.
 The [dashboard](../dashboard.html) also tracks work that requires a packaged build, a controller or a playthrough.
 
+## Linux download warning
+
+Chrome flagged a ZIP containing the AppImage during a Linux download. The cause is unresolved. Hold that download from distribution while investigating.
+
+- Identify the workflow run and record the exact Chrome message. If the original ZIP is available, compare its SHA-256 with the [GitHub Actions artifact digest](https://docs.github.com/en/actions/tutorials/store-and-share-data#validating-artifacts). The digest covers the ZIP, including its packaging. A match establishes which artifact was downloaded.
+- Review the package and its build inputs before release. The Linux job currently downloads `appimagetool` from a moving `continuous` URL without verifying a pinned checksum. This is a reproducibility concern. There is no evidence yet linking it to the warning.
+
+## Linux desktop icons
+
+The Ubuntu 26.10 test on 2026-12-29 reached the game after disc selection on the default desktop. The file manager showed no Vexxed icon for the AppImage, and the running game had no Vexxed icon in the dock.
+
+Retest with a verified build that includes [optional desktop integration](../../README.md#linux-desktop-integration).
+
+1. Launch the AppImage normally. It should open without creating a desktop entry. File managers without an [AppImage thumbnailer](https://docs.appimage.org/reference/appdir.html) may show a generic file icon.
+2. Run `--install-desktop` as the desktop user. Check the AppImage icon in GNOME Files and the new Vexxed entry in the application menu.
+3. Launch from the menu. Check the dock during disc selection and after the game starts. Both windows use the same [SDL application ID](https://wiki.libsdl.org/SDL3/README-wayland), `vexxed`.
+4. Run `--uninstall-desktop`. Check that the menu entry disappears and that the AppImage still starts with your existing saves and settings.
+
 ## Test the packages
 
 1. Run [Package Vexxed](https://github.com/lester0310/Vexxed/actions/workflows/package-game.yml) for the commit being tested. Check the Windows ZIP, Linux AppImage and macOS DMG. The workflow attaches them to the run. Publishing downloads is a separate step.
