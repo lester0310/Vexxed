@@ -22,6 +22,16 @@ from package_explorer import (ICONS, ROOT, appimage_arch, arch_name, bundle_linu
 FFMPEG = ROOT / "build" / "ffmpeg"
 OWN_LICENSES = ROOT / "assets" / "licenses"  # of libraries that come to the build without their license file
 PREBUILT = ("dawn", "nod")
+HOMEBREW_OPT = Path("/opt/homebrew/opt")
+HOMEBREW_PACKAGES = {
+    "libbrotlicommon": "brotli",
+    "libbrotlidec": "brotli",
+    "libbrotlienc": "brotli",
+    "libfmt": "fmt",
+    "libfreetype": "freetype",
+    "libpng16": "libpng",
+    "libzstd": "zstd",
+}
 
 
 def license_files(folder: Path) -> list[Path]:
@@ -51,14 +61,17 @@ def copy_licenses(build_dir: Path, folder: Path) -> None:
 
 
 def copy_homebrew_licenses(app: Path, folder: Path) -> None:
+    packages = set()
     for library in sorted((app / "Contents" / "Frameworks").glob("*.dylib")):
         short = library.name.split(".")[0]
         if short == "libnod":  # not from Homebrew: see PREBUILT
             continue
-        package = "abseil" if short.startswith("libabsl") else {"libpng16": "libpng", "libzstd": "zstd", "libfmt": "fmt"}.get(short)
+        package = "abseil" if short.startswith("libabsl") else HOMEBREW_PACKAGES.get(short)
         if not package:
             raise RuntimeError(f"No license is known for {library.name}: add it to tools/package_game.py")
-        for file in license_files(Path(f"/opt/homebrew/opt/{package}").resolve()):
+        packages.add(package)
+    for package in sorted(packages):
+        for file in license_files((HOMEBREW_OPT / package).resolve()):
             shutil.copy2(file, folder / f"{package}-{file.name}")
 
 
