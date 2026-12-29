@@ -224,7 +224,8 @@ bool CheckMod(GameFiles& files, const std::filesystem::path& mod, const std::fun
       if (data && PictureFile::Read(*data, check.error) && !files.Has(name + ".tgax"))
         check.note = "the game has no picture with this name"; // perhaps a .glb beside it uses it
     } else {
-      check.name = name + (files.Has(name + ".atf") ? ".atf" : ".mtf");
+      // A .glb beside the .atr of an object without a model adds one.
+      check.name = name + (files.Has(name + ".atf") ? ".atf" : files.Has(name + ".mtf") || !files.Has(name + ".atr") ? ".mtf" : ".atr");
       if (!files.Has(check.name))
         check.error = "the game has no model with this name";
       else if (const auto file = GlbFile::Open(files, path, check.error))

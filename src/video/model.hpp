@@ -1,6 +1,7 @@
 // Draws fixed models, alone or together with characters as a level.
 #pragma once
 
+#include "video/lights.hpp"
 #include "animation/pose.hpp"
 #include "files/character.hpp"
 #include "files/film.hpp"
@@ -31,6 +32,8 @@ struct PlacedModel {
   std::vector<float> opacities{}; // of each place; empty: all are 1
   bool hasFog = true;             // only for DrawBackdrops
   LitKind lit = LitKind::Object;
+  float turnSeconds = 0;           // not 0: in each place it turns once in this time, and rises and sinks a little
+  bool replacesEffects = false;    // it is all that shows of its objects, instead of their particle effects
 };
 
 // The same for a character. In all places it moves in the same way.
@@ -40,6 +43,7 @@ struct PlacedCharacter {
   std::vector<Film> textures;
   std::vector<Matrix> places;
   std::vector<float> opacities{}; // as in PlacedModel
+  std::optional<CharacterGlow> glow{};
   std::optional<Box> box{};       // around `vertices`, if it is known. Change them with Move and Rest, so that it stays right.
 
   void Move(const std::vector<Matrix>& bones, const Face* face = nullptr) { box = MoveVertices(character, bones, vertices, face); }

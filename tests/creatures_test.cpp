@@ -349,10 +349,34 @@ static void TestKeepApart() {
   CHECK(other.all.Get(0).onGround && other.all.Get(1).onGround && Near(other.all.Get(1).position[1], 0.5f, 0.06f));
 }
 
+// The forward speed of a Podling counts only if it finds ways: the night ones have one, but only run as their animation does.
+static void TestPodlingSpeed() {
+  const auto farthest = [](bool usesWays) {
+    CreatureSettings settings = Podling();
+    settings.moveSpeed = {7, 0};
+    settings.usesWays = usesWays;
+    Play play(Floor(60));
+    play.all.Add(settings, {0, 0.5f, 0}, 0);
+    play.prey.position = {0, Vexx::kSole, 30};
+    float most = 0, last = 0;
+    Vector before = play.all.Get(0).position;
+    for (int i = 0; i < 300; ++i) {
+      play.Run(0.1f);
+      last = Length(play.all.Get(0).position - before) / 0.1f;
+      before = play.all.Get(0).position;
+      most = std::max(most, last);
+    }
+    return most;
+  };
+  CHECK(farthest(false) < 3.5f); // the animation: three units a second
+  CHECK(farthest(true) > 7);
+}
+
 // One that flies looks ahead, and does not touch the wall.
 static void TestFlyAround() {
   CreatureSettings settings = Podling();
   settings.flies = true;
+  settings.usesWays = true; // without this, a Podling is moved by its animations alone
   settings.obstacleDistance = 2;
   settings.obstacleRadius = 0.4f;
   settings.groundDistance = 1;
@@ -536,6 +560,7 @@ static void TestCreatureGaps() {
 int main() {
   TestCreatureGaps();
   TestCheats();
+  TestPodlingSpeed();
   TestFlyAround();
   TestKeepApart();
   TestSenses();

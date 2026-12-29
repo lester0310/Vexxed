@@ -14,6 +14,10 @@ public:
   static constexpr char kLevel[] = "data\\levels\\world4\\gate_beta\\gate_beta.atr";
   static bool Is(const std::string& level) { return level == kLevel; }
 
+  static int WorldOf(const std::string& level); // 1 to 9 for the level of a world, else 0
+
+  const std::string& Level() const { return m_level; } // the one that was prepared
+
   // Before a level is loaded with these values. The links of the hub must still hear some of them change, so they are kept back.
   void Prepare(const std::string& level, LevelLinks::SavedValues& saved);
   // Once a frame, after the links. Returns true if Vexx must go to the hub now. `share`: LevelReactions::ShareSaved
@@ -28,6 +32,7 @@ public:
   static std::string LevelAfterDeath(const std::string& level);
 
 private:
+  std::string m_level;
   bool m_isHub = false;
   int m_updates = 0;
   int m_warp = 0;     // how he comes here; 0: through a rift, or he was here at the start

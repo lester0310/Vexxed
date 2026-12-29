@@ -1,5 +1,6 @@
 #include "app/settings_keeper.hpp"
 
+#include "video/lava_glow.hpp"
 #include "video/material.hpp"
 #include "video/picture.hpp"
 #include "video/shadow.hpp"
@@ -121,6 +122,7 @@ void SettingsKeeper::Update(bool choosing) {
   SetPictureShape(kShapes[static_cast<std::size_t>(now.shape)]);
   SetTextureSamples(now.textureSamples);
   SetReflectionsTurn(now.turnsReflections);
+  SetLavaGlow(now.hasLavaGlow);
   SetShadowLines(now.shadowLines);
   m_shown = now;
   if ((std::exchange(m_wasChoosing, choosing) && !choosing) || language != m_saved.language)

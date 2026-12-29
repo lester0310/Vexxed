@@ -47,6 +47,10 @@ The levels talk to each other through `game.hst`:
 **A level hears all saved values when it begins**, after `Setup` (`CLevel::TriggerAllHistoryEvents`). The cause `History` with `IoS` 1 ignores
 that. `IoS` does not mean "only new values", as we first thought. The marks in the inventory and "cancel" in the menu for the hearts need this.
 
+**Which world he is in** (item 52, 1 to 9) comes from the file name of the level of that world, when it begins: `ac1`, `dragonsreach`, `ac3`,
+`castle_interior`, `lower_island`, `daggercrag`, `world3_ext`, `world6`, `level3`. The page of Reia's diary in a world can only be taken with its
+number there, and writes down that number.
+
 ## 3. The special cases
 
 The event `jscase`, in `src/game/heart_choice.cpp`:

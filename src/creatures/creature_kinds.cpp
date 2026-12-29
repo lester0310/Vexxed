@@ -209,6 +209,9 @@ bool Creature::MovesNow() const {
   case Species::HobbleTrod: return m_mode != CreatureMode::Evade;
   case Species::YabuMonster: return m_mode == CreatureMode::Approach;
   case Species::Mummy: return false; // only its animations move it
+  // MovesOnlyWhenSet: without the flag to find ways, too. Otherwise the evil Fuegores run twice as fast as Vexx at night.
+  case Species::Podling:
+  case Species::BoulderDasher: return m_settings->usesWays;
   case Species::Flopper: return m_isHidden && m_mode != CreatureMode::HoldPosition;
   case Species::BlastBug: return m_mode != CreatureMode::Flank && m_mode != CreatureMode::Attack;
   case Species::Moddax: return m_mode != CreatureMode::Alert && m_mode != CreatureMode::Attack;

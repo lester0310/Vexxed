@@ -67,6 +67,10 @@ std::optional<GlbModel> GlbFile::LoadModel(const std::string& name, std::string&
   return original ? LoadGlbModel(m_data, *original, name, Pictures(), error) : std::nullopt;
 }
 
+std::optional<GlbModel> GlbFile::LoadNewModel(const std::string& name, std::string& error) const {
+  return LoadGlbModel(m_data, Model{}, name, Pictures(), error);
+}
+
 std::optional<GlbCharacter> GlbFile::LoadCharacter(const std::string& name, std::string& error) const {
   const auto data = ReadOriginal(name, error);
   const auto original = data ? Character::Parse(*data, error) : std::nullopt;
@@ -78,6 +82,10 @@ std::optional<GlbCharacter> GlbFile::LoadCharacter(const std::string& name, std:
 }
 
 std::optional<GlbReport> GlbFile::Check(const std::string& name, std::string& error) const {
+  if (CleanFileName(name).ends_with(".atr")) {
+    auto loaded = LoadNewModel(name, error);
+    return loaded ? std::optional(std::move(loaded->report)) : std::nullopt;
+  }
   if (!CanReplace(name)) {
     error = "only a model of the game (.mtf or .atf) can be replaced, not " + name;
     return std::nullopt;

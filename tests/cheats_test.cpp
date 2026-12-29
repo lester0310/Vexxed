@@ -87,6 +87,13 @@ static void TestFlyMode() {
   CHECK(!vexx.IsFlying() && vexx.action == Vexx::Action::Fall);
 }
 
+static void TestLevelSelectStartsHere() {
+  Cheats cheats;
+  cheats.currentLevel = "data\\levels\\world1\\split\\ac3\\ac3.atr";
+  const CheatsPage page(cheats, FindPlayableLevels({"data\\levels\\world1\\split\\ac1\\ac1.atr", cheats.currentLevel}));
+  CHECK(page.ValueOf(CheatsRow::LevelSelect, 0) == "world1/ac3");
+}
+
 static void TestLevelSelect() {
   const auto levels = FindPlayableLevels({
       "data\\levels\\frontend\\memorycard\\mainmenu\\mainmenu.atr",
@@ -118,6 +125,7 @@ int main() {
   TestGodMode();
   TestFlyMode();
   TestLevelSelect();
+  TestLevelSelectStartsHere();
   if (failures == 0)
     std::printf("All tests passed\n");
   return failures == 0 ? 0 : 1;

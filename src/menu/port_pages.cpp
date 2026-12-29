@@ -308,6 +308,9 @@ CheatsPage::CheatsPage(Cheats& cheats, std::vector<LevelChoice> levels) : m_chea
       continue;
     m_rows.push_back(row);
   }
+  for (std::size_t i = 0; i < m_levels.size(); ++i)
+    if (m_levels[i].file == m_cheats.currentLevel)
+      m_levelIndex = i;
 }
 
 bool CheatsPage::CanStep(CheatsRow row, int) const {

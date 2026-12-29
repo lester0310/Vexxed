@@ -304,7 +304,7 @@ void DrawAll(const std::vector<Drawn>& models, const std::vector<PlacedCharacter
   }
   for (std::size_t i = 0; i < characters.size(); ++i) {
     for (const View& view : views[models.size() + i]) {
-      UseLights(LitKind::Character, view.Lights(LitKind::Character));
+      UseLights(LitKind::Character, view.Lights(LitKind::Character), characters[i].glow ? &*characters[i].glow : nullptr);
       SetUpReflectionsFor(view.matrix);
       DrawCharacterParts(characters[i].character, characters[i].vertices, characters[i].textures, {&view.matrix, 1}, false, seconds, view.opacity);
     }
@@ -353,7 +353,7 @@ void DrawAll(const std::vector<Drawn>& models, const std::vector<PlacedCharacter
     const Item& item = items[first.item];
     if (item.model >= models.size()) {
       const PlacedCharacter& placed = characters[item.model - models.size()];
-      UseLights(LitKind::Character, item.view->Lights(LitKind::Character));
+      UseLights(LitKind::Character, item.view->Lights(LitKind::Character), placed.glow ? &*placed.glow : nullptr);
       SetUpReflectionsFor(item.view->matrix);
       DrawCharacterParts(placed.character, placed.vertices, placed.textures, {&item.view->matrix, 1}, true, seconds, item.view->opacity);
       ready = kNone;
@@ -412,6 +412,23 @@ void DrawModel(const Model& model, const std::vector<Film>& textures, const Matr
 
 void LimitDrawing(const std::optional<DrawingLimit>& limit) { g_limit = limit; }
 
+namespace {
+
+// Where a model that turns is now. The places are not all at the same point of the turn.
+const std::vector<Matrix>& Turned(const PlacedModel& model, float seconds) {
+  constexpr float kTurn = 6.2831853f, kRise = 0.04f;
+  static std::vector<Matrix> out;
+  out = model.places;
+  for (Matrix& place : out) {
+    const float phase = place[0][3] + place[2][3], angle = std::fmod(seconds / model.turnSeconds, 1.0f) * kTurn + phase;
+    const float c = std::cos(angle), s = std::sin(angle);
+    place = Multiply(place, {{{c, 0, s, 0}, {0, 1, 0, kRise * std::sin(angle * 2)}, {-s, 0, c, 0}}});
+  }
+  return out;
+}
+
+} // namespace
+
 void DrawModels(const std::vector<PlacedModel>& models, const std::vector<PlacedCharacter>& characters, const Mtx view,
                 float seconds, bool everything) {
   const Matrix camera = ToMatrix(view);
@@ -436,7 +453,8 @@ void DrawModels(const std::vector<PlacedModel>& models, const std::vector<Placed
   };
   for (const PlacedModel& placed : models) {
     list.push_back({&placed.model, &placed.textures, placed.lit});
-    for (View& one : addViews(placed.places, placed.opacities)) // DrawStrips finds out which pieces can be seen
+    const std::vector<Matrix>& places = placed.turnSeconds > 0 ? Turned(placed, seconds) : placed.places;
+    for (View& one : addViews(places, placed.opacities)) // DrawStrips finds out which pieces can be seen
       one.takesShadow = true;
   }
   for (const PlacedCharacter& placed : characters) {

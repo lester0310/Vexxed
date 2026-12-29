@@ -527,13 +527,15 @@ static void TestAtCamera() {
 
 static void TestFallingHealth() {
   Scene scene;
-  auto& health = scene.Add({LinkOf(Cause("Taken"), {Event("Damage", {Value("targetid", 1), Value("damage", -1)}), Event("Remove")})}, {0, 0, 0},
+  auto& health = scene.Add({LinkOf(Cause("Taken"), {Event("Damage", {Value("targetid", 1), Value("damage", -1)}), Event("Remove")}),
+                            LinkOf(Cause("Collided", {Value("types", 3)}), {CountOne(9)})}, {0, 0, 0},
                            LinkedLevel::kPickup, LinkedLevel::kHealth);
   auto type = std::make_shared<LinkedLevel::Type>(*health.type);
   type->gravity = 1;
   health.type = type;
   health.isSpare = true;
   scene.log.floor = 0;
+  scene.log.floorObject = 0; // the level: what hits it has hit the ground (its orbs then jump less high)
   scene.vexx.middle = {50, 0, 0};
   scene.Start();
   scene.links->Spawn(LinkedLevel::kHealth, {0, 3, 0}, scene.log);
@@ -548,6 +550,7 @@ static void TestFallingHealth() {
   }
   CHECK(lowest > 0.4f && lowest < 0.7f); // half a meter is its radius
   CHECK(highestAfter > 2);               // it jumps up again
+  CHECK(scene.links->Saved("data\\history\\game.hst", 9) > 0);
   scene.vexx.middle = scene.links->Get(2).position;
   scene.Step();
   CHECK(scene.log.healed == 1 && scene.links->Get(2).isRemoved);

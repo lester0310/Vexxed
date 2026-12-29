@@ -1358,7 +1358,7 @@ void Vexx::EndStep(const Vector& before) {
   ClampSpeed(), DropWhenBusy();
   m_stepsWithoutWall = m_wall ? 0 : m_stepsWithoutWall + 1;
   m_realVelocity = (position - before) * (1 / kStep);
-  m_speeds[m_nextSpeed] = std::hypot(m_realVelocity[0], m_realVelocity[2]);
+  m_speeds[m_nextSpeed] = m_wantedSpeed; // UpdateWalkAnimPair: what the stick asks for. On ice his legs run before he gets on.
   m_nextSpeed = (m_nextSpeed + 1) % m_speeds.size();
   averageSpeed = 0;
   for (const float speed : m_speeds)

@@ -164,6 +164,9 @@ type where this one began. The flags of this event (`F`): 1 at its first place, 
 The port does this for all kinds that it knows. Without `R` the event lets a dead creature come back where it began: after `cmrt` seconds (mostly 180), as soon as the camera is at least 30 away and does not see the place
 (`BringBackCreatures` in `main.cpp`). `creic` says how often; -1 is always, and 0 never. *Changed:* what counts as seen is a little wider than the picture.
 
+**Forward speed** (`fspeed`, and `cmsi` while excited) is added to what the animation moves. A Podling and a Boulder Dasher get it only with the flag
+64 of `cf`, which also lets them find ways (`MovesOnlyWhenSet`). The night Fuegores are Podlings with a speed of 7 and without the flag.
+
 ## 3. Being hit
 
 An animation of Vexx says when and where he strikes (the event `jatd` in `jinx.atr`): a ball of a certain size, its damage, and how far it pushes

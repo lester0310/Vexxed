@@ -492,10 +492,11 @@ void LevelReactions::Place(const Group& group) {
     const LevelLinks::State& state = m_links.Get(object);
     if (!state.IsDrawn())
       continue;
-    // The position of a character is in the middle of its body, but its model stands on height 0.
-    Matrix down = kNoChange;
-    down[1][3] = m_scene.level.objects[object].type->ground;
-    places.push_back(group.isCharacter ? Multiply(state.place, down) : state.place);
+    // CActor::RenderMatrix: every model is drawn `ground` higher or lower than its object is. A character's position is in the middle
+    // of its body, but its model stands on height 0. The page of Reia's diary hangs above its position, where its rays are.
+    Matrix offset = kNoChange;
+    offset[1][3] = m_scene.level.objects[object].type->ground;
+    places.push_back(Multiply(state.place, offset));
     opacities.push_back(state.opacity);
   }
 }
@@ -674,6 +675,10 @@ Vector LevelReactions::VelocityOf(std::size_t object) {
 void LevelReactions::StartEffect(const EffectStart& start) {
   const auto number = m_effectNumbers.find(start.file);
   if (number == m_effectNumbers.end() || number->second == ParticleLibrary::kNone)
+    return;
+  // A mod's model takes the place of all that the object was made of.
+  if (const std::size_t group = start.target < m_groupOf.size() ? m_groupOf[start.target] : kNone;
+      group != kNone && !m_groups[group].isCharacter && m_scene.models[m_groups[group].index].replacesEffects)
     return;
   const auto handle = m_scene.effects.Start(number->second, PlaceOf(start), start.MustMove(), {}, start.target);
   if (start.takesSpeed)

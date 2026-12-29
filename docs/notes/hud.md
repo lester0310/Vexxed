@@ -99,3 +99,7 @@ hears the cause `Jcntdwn`. 16 levels have one: slides, buttons that open somethi
 
 Seen in the port: the ice slide (45 seconds). That the time runs out was only tested in `countdowns_test.cpp`. Pictures and sounds other than the usual ones
 are not read; no level has others. Not compared with the running original.
+
+**Where a model is drawn.** An actor file can raise or lower its model (`grnd_y`, `CActor::RenderMatrix`). Besides the characters, only the page
+of Reia's diary does so visibly: it hangs 0.68 m above its position, around which the game's rays start. Where Vexx takes it does not move.
+

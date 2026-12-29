@@ -21,6 +21,8 @@ public:
   // `name`: the model of the game that it replaces, for example data\actors\creatures\vexx\vexx.atf.
   std::optional<GlbModel> LoadModel(const std::string& name, std::string& error) const;         // .mtf
   std::optional<GlbCharacter> LoadCharacter(const std::string& name, std::string& error) const; // .atf
+  // For an object that the game draws with effects only, such as a shard: there is no model that it takes the place of.
+  std::optional<GlbModel> LoadNewModel(const std::string& name, std::string& error) const; // .atr
   // Only what one of the two says about the file.
   std::optional<GlbReport> Check(const std::string& name, std::string& error) const;
 

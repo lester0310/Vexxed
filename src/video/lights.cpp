@@ -42,7 +42,7 @@ LevelLights::Chosen ChooseLights(LitKind kind, const Matrix& place) {
   return lights.Choose(kind, {place[0][3], place[1][3], place[2][3]});
 }
 
-void UseLights(LitKind kind, const LevelLights::Chosen& chosen) {
+void UseLights(LitKind kind, const LevelLights::Chosen& chosen, const CharacterGlow* glow) {
   GXSetNumChans(1);
   const GXColorSrc source = kind == LitKind::Character ? GX_SRC_REG : GX_SRC_VTX; // characters have no colours of their own
   GXSetChanMatColor(GX_COLOR0A0, GXColor{255, 255, 255, 255});
@@ -65,6 +65,18 @@ void UseLights(LitKind kind, const LevelLights::Chosen& chosen) {
     const auto number = static_cast<GXLightID>(GX_LIGHT0 << i);
     GXLoadLightObjImm(&object, number);
     mask |= number;
+  }
+  if (glow != nullptr) {
+    const Vector position = Transform(toCamera, glow->position);
+    GXLightObj object;
+    GXInitLightPos(&object, position[0], position[1], position[2]);
+    GXInitLightDir(&object, 0, -1, 0);
+    GXInitLightAttn(&object, 1, 0, 0, 1, 0, 0);
+    GXInitLightColor(&object, GXColor{glow->color[0], glow->color[1], glow->color[2], 255});
+    constexpr auto kAfterThose = static_cast<GXLightID>(GX_LIGHT0 << LevelLights::kMost);
+    GXLoadLightObjImm(&object, kAfterThose);
+    mask |= kAfterThose;
+    GXSetChanMatColor(GX_COLOR0A0, GXColor{glow->tint[0], glow->tint[1], glow->tint[2], 255});
   }
   // Without lights, the original also changes the diffuse function. That makes no difference, but Aurora would have to
   // prepare the materials again.

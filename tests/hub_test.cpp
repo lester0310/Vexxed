@@ -127,6 +127,17 @@ static void TestHub() {
   }
 }
 
+static void TestWorldNumbers() {
+  CHECK(Hub::WorldOf("data\\levels\\world1\\split\\ac3\\ac3.atr") == 3);
+  CHECK(Hub::WorldOf("data\\levels\\world6\\final\\level3\\level3.atr") == 9 && Hub::WorldOf(Hub::kLevel) == 0);
+  Hub hub;
+  LevelLinks::SavedValues saved{{{kGame, 52}, 10}};
+  hub.Prepare("data\\levels\\world1\\split\\ac3\\ac3.atr", saved);
+  CHECK((saved[{kGame, 52}] == 3));
+  hub.Prepare("data\\levels\\there.atr", saved); // inside a world, it stays
+  CHECK((saved[{kGame, 52}] == 3));
+}
+
 static void TestRifts() {
   Scene here, there;
   here.AddRift("rift_1", {10, 3, 0}, 90); // its front looks to the greater x
@@ -307,6 +318,7 @@ int main() {
   TestHearts();
   TestSavedAtBeginning();
   TestHub();
+  TestWorldNumbers();
   TestRifts();
   TestCameraInRift();
   TestCut();

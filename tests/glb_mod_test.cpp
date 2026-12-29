@@ -242,6 +242,9 @@ static void TestFixedModelRoundTrip() {
   std::string err;
   const auto loaded = LoadGlbModel(glb, orig, "data\\crate.mtf", {}, err);
   CHECK(loaded && !loaded->model.strips.empty() && HasRightCommands(loaded->model));
+  // An object without a model of its own gets one, with the box of what it shows.
+  const auto added = LoadGlbModel(glb, Model{}, "data\\shards.atr", {}, err);
+  CHECK(added && !added->model.strips.empty() && HasRightCommands(added->model) && IsNear(added->model.high[1], loaded->model.high[1]));
   Model large = orig; // the file of the game can name a larger box than it shows
   large.low[1] -= 50;
   const auto inLarge = LoadGlbModel(glb, large, "data\\crate.mtf", {}, err);

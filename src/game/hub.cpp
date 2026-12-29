@@ -3,6 +3,9 @@
 #include "files/tree_archive.hpp"
 #include "game/heart_choice.hpp"
 
+#include <algorithm>
+#include <iterator>
+#include <string_view>
 #include <utility>
 
 namespace vexxed {
@@ -11,7 +14,17 @@ namespace {
 constexpr char kGame[] = "data\\history\\game.hst";
 enum Item { kWorld = 52, kGate = 57, kOpenGate = 76, kWarp = 85, kNewHeart = 56, kHeartSelected = 103, kHeartChosen = 106 };
 
+// The nine worlds, by the names of their files (lbl_802A7910)
+constexpr std::string_view kWorldLevels[] = {"ac1.atr", "dragonsreach.atr", "ac3.atr", "castle_interior.atr", "lower_island.atr",
+                                             "daggercrag.atr", "world3_ext.atr", "world6.atr", "level3.atr"};
+
 } // namespace
+
+int Hub::WorldOf(const std::string& level) {
+  const std::string_view file = std::string_view(level).substr(level.find_last_of('\\') + 1);
+  const auto found = std::find(std::begin(kWorldLevels), std::end(kWorldLevels), file);
+  return found == std::end(kWorldLevels) ? 0 : static_cast<int>(found - std::begin(kWorldLevels)) + 1;
+}
 
 void Hub::Ask(LevelLinks& links, Warp warp) { links.SetSaved(kGame, kWarp, static_cast<int>(warp)); }
 
@@ -24,8 +37,11 @@ bool Hub::AskWithHeart(LevelLinks& links) {
 
 void Hub::Prepare(const std::string& level, LevelLinks::SavedValues& saved) {
   *this = {};
+  m_level = level;
   m_isHub = Is(level);
   m_warp = std::exchange(saved[{kGame, kWarp}], 0);
+  if (const int world = WorldOf(level)) // CJinxedLevel::Update: a world says which one it is. Its page of the diary needs this.
+    saved[{kGame, kWorld}] = world;
   int &open = saved[{kGame, kOpenGate}], &chosen = saved[{kGame, kHeartChosen}];
   if (!m_isHub || chosen == 0 || open < 1 || open > hearts::kWorlds)
     return;

@@ -28,6 +28,29 @@
 
 namespace vexxed {
 
+namespace {
+
+// What the game draws with effects only, such as the shards, gets a model if a mod has one, in place of the effects. A pickup turns.
+void AddModelsOfMods(GameFiles& files, const LinkedLevel& links, TextureCache& cache, std::vector<PlacedModel>& models,
+                     std::vector<std::vector<std::size_t>>& objects) {
+  std::map<const LinkedLevel::Type*, std::vector<std::size_t>> bare;
+  for (std::size_t i = 1; i < links.objects.size(); ++i)
+    if (const auto* type = links.objects[i].type.get(); type && type->model.empty() && !type->file.empty())
+      bare[type].push_back(i);
+  for (auto& [type, numbers] : bare) {
+    auto loaded = LoadAddedModel(files, type->file, cache);
+    if (!loaded)
+      continue;
+    PlacedModel model{std::move(loaded->model), std::move(loaded->textures), {}};
+    model.turnSeconds = type->code.ends_with("Pickup") ? 4.0f : 0.0f;
+    model.replacesEffects = true;
+    models.push_back(std::move(model));
+    objects.push_back(std::move(numbers));
+  }
+}
+
+} // namespace
+
 // `isWanted`: whether something that is not solid at first is needed later
 std::vector<PlacedSolid> LoadSolids(vexxed::GameFiles& files, const vexxed::Level& level, const std::function<bool(const vexxed::Level::Solid&)>& isWanted,
                                     vexxed::SolidWorld& solids) {
@@ -169,6 +192,8 @@ bool LoadLevel(vexxed::GameFiles& files, const LevelRequest& request, const vexx
       scene.level.back().lit = vexxed::LitKind::World;
     modelObjects.push_back(std::move(group.numbers));
   }
+  if (scene.links)
+    AddModelsOfMods(files, *scene.links, cache, scene.level, modelObjects);
   if (scene.level.empty() && scene.levelCharacters.empty()) {
     error = "This level has nothing to show.";
     return false;

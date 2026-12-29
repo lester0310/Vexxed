@@ -20,8 +20,8 @@ std::span<const unsigned char> controls();
 namespace {
 using namespace std::chrono_literals;
 using Texture = std::unique_ptr<SDL_Texture, decltype(&SDL_DestroyTexture)>;
-constexpr SDL_FRect kSelect{72, 332, 300, 64};
-constexpr SDL_FRect kCancel{68, 419, 88, 45};
+constexpr SDL_FRect kSelect{293, 352, 374, 88};
+constexpr SDL_FRect kCancel{430, 480, 100, 42};
 
 Texture Load(SDL_Renderer* renderer, std::span<const unsigned char> png) {
   SDL_Surface* surface = SDL_LoadPNG_IO(SDL_IOFromConstMem(png.data(), png.size()), true);
@@ -30,58 +30,79 @@ Texture Load(SDL_Renderer* renderer, std::span<const unsigned char> png) {
   return texture;
 }
 
+float IntroOpacity(Uint64 elapsed) {
+  if (elapsed <= 1000)
+    return 0.f;
+  if (elapsed >= 1500)
+    return 1.f;
+  const float t = (elapsed - 1000) / 500.f;
+  return t * t;
+}
+
 void Draw(SDL_Renderer* renderer, SDL_Texture* background, SDL_Texture* labels, const Progress& progress,
-          bool working, bool canceling, bool hover) {
+          bool working, bool canceling, bool hover, float opacity) {
   SDL_SetRenderDrawColor(renderer, 3, 7, 25, 255);
   SDL_RenderClear(renderer);
-  SDL_RenderTexture(renderer, background, nullptr, nullptr);
-  // controls.png uses 2x artwork. The left column contains the welcome
-  // screen, the right contains one row per heading, notice and action.
-  const auto draw = [&](float x, float y, float w, float h, float left, float top) {
-    const SDL_FRect source{2*x, 2*y, 2*w, 2*h}, target{left, top, w, h};
+  // Fill the 16:9 window without stretching the map. Keep the moon and the island peaks in view.
+  const float height = background->w * 9.f / 16.f;
+  const SDL_FRect map{0, (background->h - height) * .09f, static_cast<float>(background->w), height};
+  SDL_RenderTexture(renderer, background, &map, nullptr);
+
+  if (opacity == 0.f) {
+    SDL_RenderPresent(renderer);
+    return;
+  }
+  SDL_SetTextureAlphaModFloat(labels, opacity);
+
+  // The Starlight atlas uses 2x artwork. Left: logo, picker, compatibility
+  // labels and the sky gradient. Right: progress, notices and Cancel.
+  const auto draw = [&](float x, float y, float w, float h, float top) {
+    const SDL_FRect source{2*x, 2*y, 2*w, 2*h}, target{480 - w/2, top, w, h};
     SDL_RenderTexture(renderer, labels, &source, &target);
   };
-  if (!working) {
-    draw(0, 0, 470, 540, 47, 0);
-    // Which discs have movies depends on the build: see docs/notes/ffmpeg.md.
-#ifdef VEXXED_FFMPEG
-    draw(118, 600, 200, 22, 165, 475); // "All discs"
-#else
-    draw(118, 565, 200, 22, 165, 475); // "GameCube discs only, for now"
-#endif
-  } else if (!progress.extracting) {
-    draw(0, 52, 420, 132, 47, 0);
-    draw(480, 0, 460, 50, 67, 146); // "Checking Disc": nothing is extracted, or not yet
-  } else {
-    draw(0, 52, 420, 132, 47, 0);
-    const int row = canceling ? 5 : progress.percent == 100 ? 4 : static_cast<int>(progress.step);
-    draw(480, 50.f * row, 460, 50, 67, 146);
-    const int notice = progress.mismatch ? 2 : progress.step == Step::Disc ? 0 : 1;
-    if (!progress.other)
-      draw(480, 300.f + 75 * notice, 460, 75, 67, 208);
-    const SDL_FRect track{77, 302, 380, 12}, fill{77, 302, 3.8f * progress.percent, 12};
-    SDL_SetRenderDrawColor(renderer, 36, 63, 99, 255);
-    SDL_RenderFillRect(renderer, &track);
-    SDL_SetRenderDrawColor(renderer, 60, 203, 255, 255);
-    SDL_RenderFillRect(renderer, &fill);
-    SDL_SetRenderDrawColor(renderer, 175, 253, 255, 255);
-    SDL_RenderLine(renderer, fill.x, fill.y, fill.x + fill.w, fill.y);
-    if (progress.other)
-      draw(480, 556, 460, 30, 67, 338); // only "Vexxed will start automatically.": the space that it needs differs
-    else
-      draw(480, 525, 460, 75, 67, 338);
-    if (!canceling)
-      draw(480, 600, 120, 45, 67, 419);
-  }
-  if (hover && !canceling && (!working || progress.extracting)) {
-    SDL_SetTextureBlendMode(labels, SDL_BLENDMODE_ADD);
-    SDL_SetTextureAlphaMod(labels, 65);
+  const SDL_FRect gradient{20, 640, 40, 700};
+  const float fade = working ? 130.f : 205.f;
+  const SDL_FRect shade{0, fade, 960, 540 - fade};
+  SDL_RenderTexture(renderer, labels, &gradient, &shade);
+  draw(0, 0, 480, 90, working ? 193 : 260);
+  const auto action = [&] {
     if (working)
-      draw(480, 600, 120, 45, 67, 419);
+      draw(480, 540, 480, 42, kCancel.y);
     else
-      draw(0, 312, 335, 102, 47, 312);
-    SDL_SetTextureAlphaMod(labels, 255);
-    SDL_SetTextureBlendMode(labels, SDL_BLENDMODE_BLEND);
+      draw(0, 90, 480, 100, kSelect.y - 6);
+  };
+  if (!working) {
+    draw(0, 190, 480, 34, 444); // GameCube, PlayStation 2 and Xbox
+    draw(0, 224, 480, 30, 474); // Common image formats
+  } else {
+    const int row = !progress.extracting ? 0 : canceling ? 5 : progress.percent == 100 ? 4 : static_cast<int>(progress.step);
+    draw(480, 50.f * row, 480, 50, 282);
+    if (progress.extracting) {
+      if (!progress.other) {
+        const int notice = progress.mismatch ? 2 : progress.step == Step::Disc ? 0 : 1;
+        draw(480, 300.f + 60 * notice, 480, 60, 334);
+      }
+      const float y = progress.other ? 359.f : 404.f;
+      const SDL_FRect track{290, y, 380, 12}, fill{290, y, 3.8f * progress.percent, 12};
+      SDL_SetRenderDrawColor(renderer, 59, 28, 80, 255);
+      SDL_RenderFillRect(renderer, &track);
+      SDL_SetRenderDrawColor(renderer, 186, 102, 217, 255);
+      SDL_RenderFillRect(renderer, &fill);
+      SDL_SetRenderDrawColor(renderer, 255, 220, 155, 255);
+      SDL_RenderRect(renderer, &track);
+      // Only the European GameCube install has a fixed size.
+      draw(480, progress.other ? 582 : 480, 480, 60, y + 19);
+    }
+  }
+  if (!canceling && (!working || progress.extracting)) {
+    action();
+    if (hover) {
+      SDL_SetTextureBlendMode(labels, SDL_BLENDMODE_ADD);
+      SDL_SetTextureAlphaModFloat(labels, opacity * .255f);
+      action();
+      SDL_SetTextureAlphaModFloat(labels, opacity);
+      SDL_SetTextureBlendMode(labels, SDL_BLENDMODE_BLEND);
+    }
   }
   SDL_RenderPresent(renderer);
 }
@@ -132,15 +153,20 @@ bool Show(const std::filesystem::path& game) {
   std::future<std::string> worker;
   std::future<Choice> selection;
   bool hover = false, closing = false;
+  const auto start = SDL_GetTicks();
+  bool intro = true;
   while (true) {
     Progress visible;
     {
       std::lock_guard lock(mutex);
       visible = progress;
     }
-    Draw(renderer.get(), background.get(), labels.get(), visible, worker.valid(), stop.stop_requested(), hover);
+    const float opacity = intro ? IntroOpacity(SDL_GetTicks() - start) : 1.f;
+    if (opacity == 1.f)
+      intro = false;
+    Draw(renderer.get(), background.get(), labels.get(), visible, worker.valid(), stop.stop_requested(), hover, opacity);
     SDL_Event event;
-    if (SDL_WaitEventTimeout(&event, 25)) {
+    if (SDL_WaitEventTimeout(&event, intro && opacity > 0.f ? 16 : 25)) {
       do {
         if (event.type == SDL_EVENT_QUIT || event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED)
           closing = true;
@@ -154,17 +180,20 @@ bool Show(const std::filesystem::path& game) {
         }
         const bool key = event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat;
         const SDL_FPoint point = event.type == SDL_EVENT_MOUSE_BUTTON_UP ? SDL_FPoint{event.button.x, event.button.y} : SDL_FPoint{};
-        const bool clicked = event.type == SDL_EVENT_MOUSE_BUTTON_UP && event.button.button == SDL_BUTTON_LEFT &&
-                             SDL_PointInRectFloat(&point, &button);
+        const bool click = event.type == SDL_EVENT_MOUSE_BUTTON_UP && event.button.button == SDL_BUTTON_LEFT;
+        const bool clicked = click && SDL_PointInRectFloat(&point, &button);
         const bool escape = key && event.key.key == SDLK_ESCAPE;
         if (worker.valid()) {
           if (clicked || escape)
             stop.request_stop();
         } else if (escape) {
           closing = true;
-        } else if (clicked || (key && (event.key.key == SDLK_RETURN || event.key.key == SDLK_SPACE))) {
+        } else if (clicked || (intro && click) ||
+                   (key && (event.key.key == SDLK_RETURN || event.key.key == SDLK_SPACE))) {
+          intro = false;
           selection = Pick(window.get());
         } else if (event.type == SDL_EVENT_DROP_FILE && event.drop.data) {
+          intro = false;
           std::promise<Choice> drop;
           selection = drop.get_future();
           drop.set_value({event.drop.data, {}});

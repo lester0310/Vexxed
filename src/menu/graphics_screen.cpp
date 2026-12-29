@@ -240,11 +240,19 @@ void GraphicsScreen::Draw(float) {
       const float textY = y + (step - height) / 2;
       print(NameOf(row, m_language), kLeft, textY, height, upper, lower);
       const std::string value = m_cheats->ValueOf(row, m_language);
-      print(value, kValue - width(value, height) / 2, textY, height, upper, lower);
+      // The name of a level can be long: it gets all the room that is left, and smaller letters if that is not enough.
+      float middle = kValue, before = kValue - kArrow, after = kValue + kArrow, size = height;
+      if (row == CheatsRow::LevelSelect) {
+        before = kLeft + width(NameOf(row, m_language), height) + 16;
+        after = kRight - 2;
+        middle = (before + after) / 2;
+        size = std::min(height, height * (after - before - 26) / std::max(width(value, height), 1.0f));
+      }
+      print(value, middle - width(value, size) / 2, y + (step - size) / 2, size, upper, lower);
       if (hasFocus && m_cheats->CanStep(row, -1))
-        print("<", kValue - kArrow - width("<", height) / 2, textY, height, upper, lower);
+        print("<", before - width("<", height) / 2, textY, height, upper, lower);
       if (hasFocus && m_cheats->CanStep(row, 1))
-        print(">", kValue + kArrow - width(">", height) / 2, textY, height, upper, lower);
+        print(">", after - width(">", height) / 2, textY, height, upper, lower);
       y += step;
     }
     explanation = ExplanationOf(m_cheats->Focus(), m_language);

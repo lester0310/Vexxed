@@ -98,7 +98,7 @@ public:
   bool isInvincible = false; // m_bPlayerIsInvincible, a cheat: only falls, crushing and quicksand hurt him
   std::uint32_t groundTypes = 0; // what the ground is made of on which he stands, or stood last: Hit::types
   Vector carriedSpeed{};  // how fast the ground, or what he holds on to, moves him now
-  float averageSpeed = 0; // over the last 25 steps; decides between sneaking, walking and running
+  float averageSpeed = 0; // wanted, over the last 25 steps; decides between sneaking, walking and running
 
   // `cameraYaw`: the direction in which the camera looks, measured like `yaw`
   void Step(const VexxSettings& settings, const SolidWorld& world, const VexxControls& controls, float cameraYaw);

@@ -233,7 +233,7 @@ float DrawScene(const Options& options, Scene& scene, long frame, float seconds,
         vexxed::SetLights(*(lights = scene.reactions->Links().Lights()), view);
       if (scene.smallGame.Active() && scene.vexx)
         scene.smallGame.PlacePoints(scene.vexx->play.Get().position, view);
-      DrawShadows(scene, lights ? &*lights : nullptr, view);
+      DrawShadows(scene, lights ? &*lights : nullptr, view, seconds);
       if (!scene.showsSolids) {
         scene.sky.Draw(view, passed);
         vexxed::UseFog(vexxed::FogUse::Usual);

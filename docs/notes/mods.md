@@ -104,6 +104,15 @@ You can also place the files yourself, at the path of the original with the othe
 
 If a file cannot be used, the game says why in the terminal and shows its own model.
 
+### Models for what has none
+
+Some things are only effects in the game, such as the shards. A `.glb` at the path of their `.atr` file gives them a model, which takes
+the place of all these effects: `data/actors/pickups/shards/shards.glb` for the shards that lie in the levels, and `shardsmoving.glb` beside it for those
+that fly out of what Vexx breaks. A pickup turns once in four seconds and rises and sinks a little. All materials of such a file are new ones.
+
+A mod that only wants another effect needs no model: `python3 tools/make_shard_mod.py` makes **Shard Burst** in `build/`, a folder and a `.zip`
+to import, with a new `data/particle/pickups/shards/eksapicked.eff` for taking a shard.
+
 ### Materials
 
 The game puts several pictures together where glTF knows one: baked light, details, reflections, moving pictures. So the **name** of a material matters:

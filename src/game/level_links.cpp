@@ -386,7 +386,7 @@ LinkTrigger LevelLinks::TriggerBy(std::size_t object, CauseKind kind) const {
   const LinkedLevel::Object& other = m_level.objects[object];
   LinkTrigger trigger;
   trigger.kind = kind;
-  trigger.kinds = other.kinds.value_or(other.type->kinds);
+  trigger.kinds = object == 0 ? 3 : other.kinds.value_or(other.type->kinds); // CActor::Setup gives 3 to the level itself
   trigger.other = OtherOf(object);
   trigger.type = other.type->file;
   trigger.objectName = m_objects[object].givenName.empty() ? other.name : m_objects[object].givenName;

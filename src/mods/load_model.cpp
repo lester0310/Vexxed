@@ -70,6 +70,14 @@ std::optional<LoadedModel> LoadFixedModel(GameFiles& files, const std::string& n
   return LoadedModel{std::move(*model), std::move(textures)};
 }
 
+std::optional<LoadedModel> LoadAddedModel(GameFiles& files, const std::string& object, TextureCache& cache) {
+  auto mod = LoadReplacement(files, object, [&](const GlbFile& file, std::string& problem) { return file.LoadNewModel(object, problem); });
+  if (!mod)
+    return std::nullopt;
+  auto textures = LoadTextures(files, mod->model.textureNames, std::move(mod->textures), cache);
+  return LoadedModel{std::move(mod->model), std::move(textures)};
+}
+
 std::optional<LoadedCharacter> LoadSkinnedModel(GameFiles& files, const std::string& name, TextureCache& cache, std::string& error) {
   if (auto mod = LoadReplacement(files, name, [&](const GlbFile& file, std::string& problem) { return file.LoadCharacter(name, problem); })) {
     auto textures = LoadTextures(files, mod->character.textureNames, std::move(mod->textures), cache);

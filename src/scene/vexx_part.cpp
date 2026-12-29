@@ -286,6 +286,7 @@ void MoveVexx(Scene& scene, const vexxed::CameraControls& controls, float passed
   const float length = std::max(std::hypot(controls.right, controls.forward), 1.0f) / strength;
   if (scene.cheats) {
     vexxed::Cheats& cheats = *scene.cheats;
+    cheats.currentLevel = scene.hub.Level();
     if (cheats.infinitePower && scene.reactions) {
       auto& links = scene.reactions->Links();
       if (const int most = links.Saved(kGameValues, kMostPower); most > 0)

@@ -33,5 +33,7 @@ std::optional<Film> LoadFilm(GameFiles& files, const std::string& name, std::str
 std::vector<Film> LoadTextures(GameFiles& files, const std::vector<std::string>& names, TextureCache& cache);
 std::optional<LoadedModel> LoadFixedModel(GameFiles& files, const std::string& name, TextureCache& cache, std::string& error);
 std::optional<LoadedCharacter> LoadSkinnedModel(GameFiles& files, const std::string& name, TextureCache& cache, std::string& error);
+// The model that a mod has for an object without one, as <its .atr file>.glb. Nothing if no mod has one.
+std::optional<LoadedModel> LoadAddedModel(GameFiles& files, const std::string& object, TextureCache& cache);
 
 } // namespace vexxed
