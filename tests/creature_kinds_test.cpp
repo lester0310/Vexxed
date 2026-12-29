@@ -1052,13 +1052,24 @@ static void TestFirstSumo() {
     CHECK(tossed != fight.play.events.end() && Dot(tossed->push, {std::sin(sumo.yaw), 0, std::cos(sumo.yaw)}) > 0); // behind him
 
     for (int round = 0; round < 3; ++round) { // Vexx is out of the ring, three times
+      // He can fall below the update range before the score is processed
+      // or while Sumo laughs. The level moves him back only after the laugh.
+      const auto inRing = fight.play.prey.position;
       fight.Hear("SumoScore");
+      if (round == 1)
+        fight.play.prey.position[1] -= 44;
       fight.play.Run(1.0f / 60);
       CHECK(sumo.Mode() == Mode::Laugh && fight.Says(round == 0 ? "player_knockout1" : round == 1 ? "player_knockout2" : "player_knockout3") == 1);
+      if (round == 0)
+        fight.play.prey.position[1] -= 44;
       CHECK(fight.Until(Mode::Idle, 3));
+      CHECK(fight.play.Count(Kind::WonRound) == round + 1);
+      fight.play.prey.position = inRing;
       fight.Hear(Creature::kResetMessage);
       fight.Hear("RoundStarted");
       fight.play.Run(0.1f);
+      if (round < 2)
+        CHECK(fight.Says("RestoreUserControl") == round + 2);
     }
     CHECK(fight.play.Count(Kind::WonRound) == 3);
     CHECK(std::count_if(fight.play.events.begin(), fight.play.events.end(), [](const auto& event) { return event.kind == Kind::WonRound && event.amount == 1; }) == 1);
