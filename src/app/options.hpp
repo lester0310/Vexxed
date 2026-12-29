@@ -61,6 +61,8 @@ struct Options {
   std::string entrance;   // the name of the object where he starts; empty: the start of the level
   std::string saves;      // the folder of the saved games; empty: the usual one
   std::vector<std::string> mods; // extra mod overlay folders passed via --mod
+  bool changeDisc = false;  // setup replaces the installed game
+  bool isInstalled = false; // the game is the one that setup installed, not named on the command line
   bool noMods = false;    // disables loading mods for this run
   bool god = false;       // starts with God mode cheat on
   bool fly = false;       // starts with Fly mode cheat unlocked

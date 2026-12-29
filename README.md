@@ -156,7 +156,7 @@ The first-run installer has been tested on macOS (Apple Silicon). Windows and Li
    | `--effect NAME` | Shows a particle effect again and again, such as `glows/latern_glow.eff` ([notes](docs/notes/particles.md)) |
    | `--window W,H` | Size of the window, instead of the one from the options. A wide one, such as `1280,720`, shows more at the sides |
    | `--height N` | Draws with this many lines, such as 2160 for 4K, whatever the size of the window |
-   | `--from X,Y,Z,DEGREES` | Vexx starts with his feet here in the level |
+   | `--from X,Y,Z,DEGREES` | Vexx starts with his feet here in the level. The key left of 1 (or F3) shows these numbers on screen while you play |
    | `--entrance NAME` | Vexx starts at the object with this name, as if he came from another level |
    | `--value FILE,N,VALUE` | Sets a value of the saved game at the start: `game,69,1` allows the stone power in Dragonsreach ([notes](docs/notes/powers.md)) |
    | `--day SECONDS` | A whole day passes in this time |
@@ -192,7 +192,7 @@ The first-run installer has been tested on macOS (Apple Silicon). Windows and Li
 | Then up and down; fast | `Space` and `Q`; `Shift` | `R` and `L`; `B` |
 | Give Vexx the model of the movies, or his usual one | `J` | |
 
-In a game that was started from the menus, `Esc`, `Enter` or `Start` opens the pause menu, which also leads to the inventory. "Graphics" in the options, or `X` on a controller in the pause menu, opens the [graphics settings](docs/notes/graphics-settings.md). `L` and `R` (`Q` and `E`) go from there to the controls, the cheats and the [mods](#mods).
+In a game that was started from the menus, `Esc`, `Enter` or `Start` opens the pause menu, which also leads to the inventory. "Settings" in the options, or `X` on a controller in the pause menu, opens the [graphics settings](docs/notes/graphics-settings.md). `L` and `R` (`Q` and `E`) go from there to the controls, the cheats and the [mods](#mods).
 
 The table shows the GameCube layout. With the "Modern" layout in the controls, `X` attacks, `B` also crouches, `Y` looks around and `Z` goes back to the start. The same page sets the speed and direction of the camera, the dead zone of the sticks and the vibration.
 Cheats are off at every start and are never saved.
@@ -235,6 +235,22 @@ With `--level` alone, the camera turns slowly by itself until you move it:
 | Show the solid surfaces, or the level | `V` | `X` |
 
 The keys count by their place on an American keyboard. The controller's buttons have the names of the GameCube's.
+
+## Changing the disc
+
+In the options, "Change Disc" starts the setup screen again. The installed copy is replaced only once the new one is complete, and the
+saved games are copied into `backups` in the game's data folder first. A game started with a path on the command line has no such entry.
+
+## Packaging for macOS
+
+```bash
+python3 tools/package_game.py
+```
+
+This puts `Vexxed.app`, with the libraries that it loads inside, into a `.dmg` in `build/packages`. Build first. It takes the
+libraries of Homebrew from the build computer, so the app runs only on that version of macOS or newer. It is signed for that computer
+only, not notarized: another Mac asks before it opens it. The licenses of Aurora and of what is built into the program are not
+collected yet, so this is for testing, not for giving out.
 
 ## Mods
 

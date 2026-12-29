@@ -220,6 +220,58 @@ Bytes XboxModel(const std::vector<Part>& parts) {
   return out.Finish();
 }
 
+// The targets for facial expressions. TGTS: u32 number of targets, u32 number of sets, a u16 piece for each set, u32 number
+// of ranges, u16 sets and u16 first set for each, a u16 range for each target. TDAT: f32 version, u32 size of a move, 12
+// bytes for each set (u32 1, u32 where its moves begin), u32 size of all moves, the moves. A set has a move for every vertex
+// of the list of its piece. Darby's sets are of two lists.
+struct XboxTargets {
+  std::vector<int> firsts; // for each list of vertices: the `moved` of its first vertex, or -1 if no set is of it
+  std::vector<SkinTarget> targets;
+};
+
+XboxTargets ReadTargets(const std::vector<Part>& parts, View pieces, const std::vector<std::size_t>& starts, std::size_t vertexSize) {
+  XboxTargets out{std::vector<int>(starts.size() - 1, -1), {}};
+  const int morph = Find(parts, 1, "MORP");
+  if (morph < 0)
+    return out;
+  const View heads = Data(parts, morph, "TGTS"), moves = Data(parts, morph, "TDAT");
+  const std::size_t targetCount = U32(heads, 0), setCount = U32(heads, 4), pieceCount = U32(pieces, 0);
+  constexpr std::size_t kMove = 12;
+  Check(F32(moves, 0) == 2.4f && U32(moves, 4) == kMove && targetCount <= 256 && setCount <= 256, "the targets have an unknown version");
+  const std::size_t ranges = 8 + setCount * 2 + 4, rangeCount = U32(heads, ranges - 4), own = ranges + rangeCount * 4;
+  const View points = Cut(moves, 8 + setCount * kMove + 4, U32(moves, 8 + setCount * kMove));
+
+  std::vector<std::size_t> lists; // of each set
+  std::size_t count = 0;
+  for (std::size_t s = 0; s < setCount; ++s) {
+    const std::size_t piece = U16(heads, 8 + s * 2);
+    Check(piece < pieceCount, "a target of the model is damaged");
+    const std::size_t list = U32(pieces, 4 + piece * 20);
+    Check(list < out.firsts.size(), "a target of the model is damaged");
+    lists.push_back(list);
+    if (out.firsts[list] < 0) {
+      out.firsts[list] = static_cast<int>(count);
+      count += (starts[list + 1] - starts[list]) / vertexSize;
+    }
+  }
+
+  for (std::size_t t = 0; t < targetCount; ++t) {
+    SkinTarget& target = out.targets.emplace_back();
+    target.moves.resize(count);
+    const std::size_t range = U16(heads, own + t * 2);
+    Check(range < rangeCount, "a target of the model is damaged");
+    const std::size_t sets = U16(heads, ranges + range * 4), first = U16(heads, ranges + range * 4 + 2);
+    Check(first <= setCount && sets <= setCount - first, "a target of the model is damaged");
+    for (std::size_t s = first; s < first + sets; ++s) {
+      const std::size_t size = (starts[lists[s] + 1] - starts[lists[s]]) / vertexSize;
+      const View from = Cut(points, U32(moves, 8 + s * kMove + 4), size * kMove);
+      for (std::size_t i = 0; i < size; ++i)
+        target.moves[static_cast<std::size_t>(out.firsts[lists[s]]) + i] = {F32(from, i * kMove), F32(from, i * kMove + 4), F32(from, i * kMove + 8)};
+    }
+  }
+  return out;
+}
+
 Bytes XboxSkin(const std::vector<Part>& parts) {
   constexpr std::size_t kVertex = 27;
   constexpr int kFirstBone = -96, kBoneStep = 3, kNotABone = 19; // the numbers there are for the program of the chip
@@ -243,6 +295,7 @@ Bytes XboxSkin(const std::vector<Part>& parts) {
   const View commands = lists.subspan(std::min(4 + commandCount * 8 + 8, lists.size()));
   const std::size_t skeleton = U32(Data(parts, Find(parts, 1, "SKEL"), "HDR"), 0);
 
+  const XboxTargets morph = ReadTargets(parts, pieces, starts, kVertex);
   std::vector<SkinVertex> vertices;
   std::vector<SkinPiece> written;
   for (std::size_t p = 0; p < pieceCount; ++p) {
@@ -279,8 +332,8 @@ Bytes XboxSkin(const std::vector<Part>& parts) {
               vertex.bones[i] = U16(bones, 4 + at * 2);
               Check(vertex.bones[i] < skeleton, "a vertex follows a bone that does not exist");
             }
-            if (listCount > 1 && list == listCount - 1)
-              vertex.moved = static_cast<int>(number);
+            if (morph.firsts[list] >= 0)
+              vertex.moved = morph.firsts[list] + static_cast<int>(number);
             vertices.push_back(vertex);
           }
           number = found->second;
@@ -291,22 +344,7 @@ Bytes XboxSkin(const std::vector<Part>& parts) {
     written.push_back(std::move(piece));
   }
 
-  std::vector<SkinTarget> targets;
-  if (const int morph = Find(parts, 1, "MORP"); morph >= 0) {
-    const View moves = Data(parts, morph, "TDAT");
-    const std::size_t targetCount = U32(Data(parts, morph, "TGTS"), 0);
-    constexpr std::size_t kMove = 12;
-    Check(F32(moves, 0) == 2.4f && U32(moves, 4) == kMove && targetCount <= 256, "the targets have an unknown version");
-    const View points = Cut(moves, 8 + targetCount * kMove + 4, U32(moves, 8 + targetCount * kMove));
-    const std::size_t count = (starts[listCount] - starts[listCount - 1]) / kVertex;
-    for (std::size_t t = 0; t < targetCount; ++t) {
-      const View own = Cut(points, U32(moves, 8 + t * kMove + 4), count * kMove);
-      SkinTarget& target = targets.emplace_back();
-      for (std::size_t i = 0; i < count; ++i)
-        target.moves.push_back({F32(own, i * kMove), F32(own, i * kMove + 4), F32(own, i * kMove + 8)});
-    }
-  }
-  return WriteSkin(parts, vertices, written, targets);
+  return WriteSkin(parts, vertices, written, morph.targets);
 }
 
 } // namespace vexxed::other

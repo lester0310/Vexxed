@@ -562,6 +562,8 @@ same for what stands upright.
 Two burning boulders in Timberdale have `SlidesOnPath` and `FreePathY`. The path only says where they go over the ground, at `PathPush` (8) metres per second. They fall and bounce on
 their own, so a boulder that rolls over an edge drops into the depth. At the end of the path, or when they reach the water, they begin again (`PathSlideWarpsBack`).
 In the port: `LevelLinks::SlideAlongPath` in `src/game/kicked_balls.cpp`, after `AdvanceMovementAlongSlidingPath` in `PathFollower.cpp`.
+The port lets them land without a bounce on the first floor that they drop onto, so that the first one in Timberdale comes down on its ramp as
+in the game. From then on they bounce. Why the original does so is not known: its code, as far as it is read, would bounce there too.
 
 ### Missing
 

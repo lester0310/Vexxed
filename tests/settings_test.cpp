@@ -72,13 +72,12 @@ static void TestOptions() {
   CHECK(language && Find(level, 1002));
   if (!language)
     return;
-  CHECK(language->position[1] > Find(level, 61)->position[1]);
   const Link& open = language->links.All()[0];
   CHECK(open.events.size() == 2 && open.events[0].kind == EventKind::PlaySound && open.events[0].id == 1001);
   CHECK(open.events[1].kind == EventKind::Level && open.events[1].parameters.Text("ln") == kLanguageMenu);
   CHECK(language->links.All()[1].events[0].id == 1001);
-  CHECK(Find(level, 69)->links.All()[0].events.size() == 4);
-  CHECK(Find(level, 61)->links.All()[0].events[0].id == 41); // this one stays as it was
+  CHECK(Find(level, 69)->links.All()[0].events.size() == 2); // only the new one is told
+  CHECK(!Find(level, 61) && !Find(level, 48)); // "Default" is gone
 }
 
 static void TestLanguages() {

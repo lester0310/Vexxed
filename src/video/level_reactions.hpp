@@ -59,6 +59,7 @@ public:
     std::function<void(std::size_t object, const Vector& speed)> pushCreature{};
     std::function<void(float health)> heal{};              // Vexx
     std::function<void(const std::string& mode)> changeVexx{}; // he shall do this
+    std::function<std::string_view()> vexxMode{}; // what he does now
     std::function<void(std::size_t object, const LinkEvent&)> direct{}; // see LevelLinks::Output
     std::function<LevelLinks::Output::Stuns(std::size_t object)> countStuns{};
     // A particle of the object `owner` makes this object here. It is called while the particles move, so nothing may start yet.
@@ -150,7 +151,7 @@ public:
   void SetCreatureMode(std::size_t object, std::string_view mode) { m_links.SetCreatureMode(object, mode, *this); }
   void Tell(std::size_t object, const LinkTrigger& trigger) { m_links.Tell(object, trigger, *this); }
   void Leave(std::uint32_t bits) { m_links.Leave(bits, *this); } // LevelLinks::kLeaves…
-  void ChangeVexxMode(std::string_view from, std::string_view to) { m_links.ChangeVexxMode(from, to, *this); }
+  void ChangeVexxMode(std::string_view from, std::string_view to);
   void HappenToVexx(const LinkEvent& event) { m_links.HappenToVexx(event, *this); }
   bool Use(const Vector& position, const Vector& forward) { return m_links.Use(position, forward, *this); }
   bool Lift(const Vector& position, float yaw) { return m_links.Lift(position, yaw, *this); }
@@ -205,6 +206,7 @@ private:
     EffectStart start;
     ParticleWorld::Handle handle;
     bool isMoving; // must be placed again in each frame
+    std::string_view vexxMode{}; // of one on Vexx: what he did when it began
   };
   static constexpr std::size_t kNone = LinkedLevel::kNone;
 

@@ -26,7 +26,14 @@ bool Installed(const std::filesystem::path& game);
 std::string Install(const std::string& image, const std::filesystem::path& game, std::stop_token stop,
                     const std::function<void(Progress)>& report);
 
-// Sets the path in UTF-8. Returns false when the player closes setup.
-bool FindOrInstall(std::string& path);
+// `data` is the folder of the player, with game/, saves/ and words/. Puts "game.new" in the place of "game", after a copy of the saved
+// games went into backups/. False, with a message in `error` and the old game in its place, if it cannot.
+bool ReplaceGame(const std::filesystem::path& data, std::string& error);
+// Brings the old game back if a replacement stopped half way.
+void RecoverGame(const std::filesystem::path& data);
+
+// Sets the path in UTF-8. Returns false when the player closes setup. `change`: setup also runs when a game is installed, to replace
+// it with that of another disc; closing it then keeps the installed one.
+bool FindOrInstall(std::string& path, bool change = false);
 
 } // namespace vexxed::installer

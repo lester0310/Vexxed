@@ -33,6 +33,10 @@ static void TestParseAndSerialize() {
   CHECK(ControlSettings::Parse(custom.ToText()) == custom);
   CHECK(KeyName(KeyCode::MouseLeft) == "MouseLeft" && ParseKeyCode("MouseLeft") == KeyCode::MouseLeft);
   CHECK(!ParseKeyCode("NotAKey").has_value());
+  // "1" is a key and a number: the name of the setting decides.
+  const ControlSettings digits = ControlSettings::Parse("key-jump 1\ninvert-camera-x 1\n");
+  CHECK(digits.keyJump == ParseKeyCode("1") && digits.invertCameraX);
+  CHECK(KeyNumber(KeyCode::Space) == 44 && KeyOfNumber(-3) == KeyCode::MouseRight && IsKeptByTheGame(26) && !IsKeptByTheGame(44));
 
   // Invalid values stay at default; valid ones apply.
   const ControlSettings partial = ControlSettings::Parse(
@@ -66,13 +70,30 @@ static void TestDeadzone() {
 static void TestControlsPageKeyRemapping() {
   ControlSettings settings;
   ControlsPage page(settings);
-  // Move down to KeyJump (index 6) and cycle to next key (E)
+  const auto press = [&](std::uint32_t button) { return page.Update(0.016f, {button, 0, button}); };
   for (int i = 0; i < 6; ++i)
-    page.Update(0.016f, {MenuButton::kDown, 0, MenuButton::kDown});
+    press(MenuButton::kDown);
+  CHECK(page.Focus() == ControlsRow::KeyJump && page.ValueOf(ControlsRow::KeyJump, 2) == "Space");
+  // Left and right do nothing on a key; A asks for the new one.
+  CHECK(!press(MenuButton::kRight).changed && settings.keyJump == KeyCode::Space && !page.CanStep(ControlsRow::KeyJump, 1));
+  press(MenuButton::kA);
+  CHECK(page.IsWaitingForKey());
+  press(MenuButton::kDown);
   CHECK(page.Focus() == ControlsRow::KeyJump);
-  CHECK(page.ValueOf(ControlsRow::KeyJump, 2) == "Space");
-  const auto stepped = page.Update(0.016f, {MenuButton::kRight, 0, MenuButton::kRight});
-  CHECK(stepped.changed && settings.keyJump == KeyCode::E && page.ValueOf(ControlsRow::KeyJump, 2) == "E");
+  keyCapture.pressed = ParseKeyCode("H");
+  CHECK(press(0).changed && !page.IsWaitingForKey() && page.ValueOf(ControlsRow::KeyJump, 2) == "H");
+  // The key of another action: they swap.
+  press(MenuButton::kA);
+  keyCapture.pressed = KeyCode::E;
+  press(0);
+  CHECK(settings.keyJump == KeyCode::E && settings.keyAttack == ParseKeyCode("H"));
+  // B and Escape leave the key as it was.
+  press(MenuButton::kA);
+  CHECK(!press(MenuButton::kB).closed && !page.IsWaitingForKey() && settings.keyJump == KeyCode::E);
+  press(MenuButton::kA);
+  keyCapture.isCancelled = true;
+  press(0);
+  CHECK(!page.IsWaitingForKey() && settings.keyJump == KeyCode::E);
   // Move to Defaults (last row) and restore
   while (page.Focus() != ControlsRow::Defaults)
     page.Update(0.016f, {MenuButton::kDown, 0, MenuButton::kDown});

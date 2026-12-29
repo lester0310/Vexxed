@@ -615,6 +615,15 @@ void LevelReactions::SetMode(std::size_t object, const LinkedLevel::Mode& mode) 
     m_scene.setMode(m_groups[group].index, mode);
 }
 
+// SetMode in Actor.cpp for Vexx, who has no LevelLinks::Mode. The news of a change can come a frame late, so an effect
+// that has begun since then stays.
+void LevelReactions::ChangeVexxMode(std::string_view from, std::string_view to) {
+  for (const Effect& effect : m_effects)
+    if (effect.start.target == m_visitor.object && effect.start.endsWithMode && effect.vexxMode == from)
+      m_scene.effects.World().Remove(effect.handle);
+  m_links.ChangeVexxMode(from, to, *this);
+}
+
 bool LevelReactions::IsOnBone(std::size_t object, int hotPoint) const {
   const LinkedLevel::Type& type = *m_scene.level.objects[object].type;
   const auto point = static_cast<std::size_t>(hotPoint);
@@ -676,7 +685,8 @@ void LevelReactions::StartEffect(const EffectStart& start) {
     m_scene.effects.World().Show(handle, false);
   const LevelLinks::State& state = m_links.Get(start.target);
   const bool hasMoved = state.place != m_scene.level.objects[start.target].place;
-  m_effects.push_back({start, handle, start.MustMove() && (isVexx || hasMoved || IsOnBone(start.target, start.hotPoint))});
+  const std::string_view mode = isVexx && m_scene.vexxMode ? m_scene.vexxMode() : std::string_view();
+  m_effects.push_back({start, handle, start.MustMove() && (isVexx || hasMoved || IsOnBone(start.target, start.hotPoint)), mode});
 }
 
 std::optional<std::size_t> LevelReactions::CharacterOf(std::size_t object) const {

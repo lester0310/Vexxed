@@ -185,6 +185,8 @@ bool LoadLevel(vexxed::GameFiles& files, const LevelRequest& request, const vexx
   if (scene.links && !request.entrance.empty())
     if (const auto exit = vexxed::Portals::FindExit(*scene.links, request.entrance, scene.solids))
       scene.start = exit;
+  scene.levelFile = request.level;
+  scene.hasGivenStart = request.from.has_value();
   if (request.from) {
     scene.start = request.from;
     scene.start->position[1] += vexxed::Vexx::kSole; // from his feet to his middle

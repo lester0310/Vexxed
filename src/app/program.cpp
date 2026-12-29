@@ -9,7 +9,7 @@
 #include "files/game_files.hpp"
 #include "input/camera_input.hpp"
 #include "input/input_script.hpp"
-#include "installer/installer.hpp"
+#include "app/disc_change.hpp"
 #include "menu/menus.hpp"
 #include "movies/movie_screen.hpp"
 #include "scene/assets.hpp"
@@ -361,7 +361,7 @@ int RunProgram(int argc, char* argv[]) {
     return 2;
   }
 
-  if (options.disc.empty() && !vexxed::installer::FindOrInstall(options.disc))
+  if (!vexxed::FindGame(options))
     return 0;
 
   auto level = std::make_unique<Scene>(); // its parts point to each other, so it never moves
@@ -641,8 +641,8 @@ int RunProgram(int argc, char* argv[]) {
       DrawTimes(scene.times);
     else if (settings.graphics.shownNumbers != 0)
       DrawRate(scene.times);
-    DrawControllerUnplugged(controllerBanner, unpluggedNow, input.HasController(), isUsed,
-                           menus ? menus->language : static_cast<int>(options.language.value_or(vexxed::Language::English)));
+    if (input.ShowsPosition() && scene.vexx) DrawPosition(scene.vexx->play.Get(), scene.levelFile);
+    DrawControllerUnplugged(controllerBanner, unpluggedNow, input.HasController(), isUsed, menus ? menus->language : static_cast<int>(options.language.value_or(vexxed::Language::English)));
     ++frames;
     ++levelFrames;
     if (scene.left)

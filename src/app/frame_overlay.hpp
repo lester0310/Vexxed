@@ -1,7 +1,10 @@
 #pragma once
 
 #include "input/camera_input.hpp"
+#include "player/vexx.hpp"
 #include "video/frame_times.hpp"
+
+#include <string>
 
 namespace vexxed {
 
@@ -9,6 +12,8 @@ namespace vexxed {
 void DrawRate(const FrameTimes& times);
 // What each part of a frame costs, on top of the picture.
 void DrawTimes(const FrameTimes& times);
+// Where Vexx stands, to start there again with --level and --from. For screenshots of what is wrong.
+void DrawPosition(const Vexx& vexx, const std::string& level);
 // Warns when the active controller disconnects, until it reconnects or the player presses another input.
 void DrawControllerUnplugged(bool& visible, bool unplugged, bool hasController, bool anyInput, int language);
 

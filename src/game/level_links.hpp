@@ -424,6 +424,7 @@ private:
     PathFollower follower;
     std::optional<LevelPath> slidePath; // by its length, see LinkedLevel::PathSlide
     float slid = 0;                     // metres along it
+    bool hasDropped = false;            // onto the first floor, since it began to slide
     std::vector<Drive> drives;
     std::vector<Motion> motions;
     Fixed fixed;

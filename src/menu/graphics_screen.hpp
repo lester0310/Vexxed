@@ -2,6 +2,7 @@
 // graphics_page.hpp, port_pages.hpp and mods_page.hpp.
 #pragma once
 
+#include "menu/disc_page.hpp"
 #include "audio/sound_player.hpp"
 #include "files/font.hpp"
 #include "files/game_files.hpp"
@@ -29,6 +30,12 @@ public:
 
   // Once a frame. False: the player has closed it.
   bool Update(float seconds, const LevelLinks::Buttons& buttons);
+  // Shows only the question to change the disc instead of the settings. `change` is called if the answer is yes.
+  void AskDiscChange(std::function<void()> change) {
+    m_changeDisc = std::move(change);
+    m_tabs = {Tab::Disc};
+    m_tab = 0;
+  }
   bool ShowsMods() const { return Now() == Tab::Mods; }
   // On top of what is there: the level, which shows what the settings do, or nothing
   void Draw(float seconds);
@@ -42,7 +49,7 @@ private:
       m_cheats.emplace(*cheats, std::move(levels));
   }
 
-  enum class Tab { Graphics, Controls, Cheats, Mods };
+  enum class Tab { Graphics, Controls, Cheats, Mods, Disc };
   int TabCount() const { return static_cast<int>(m_tabs.size()); }
   Tab Now() const { return m_tabs[static_cast<std::size_t>(m_tab)]; }
   std::string TitleOf(Tab tab) const;
@@ -51,6 +58,7 @@ private:
   std::optional<ControlsPage> m_controls;
   std::optional<CheatsPage> m_cheats;
   std::optional<ModsPage> m_mods;
+  std::function<void()> m_changeDisc;
   std::vector<Tab> m_tabs{Tab::Graphics};
   int m_tab = 0; // its number in m_tabs
   int m_language;

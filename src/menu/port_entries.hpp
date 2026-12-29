@@ -1,5 +1,6 @@
 // What the port adds to the menus of the game before they open:
-//   - The options get two more entries: the language, and the graphics settings, see graphics_entry.hpp.
+//   - The options get two more entries: the language, and the graphics settings, see graphics_entry.hpp. "Default" goes,
+//     and an installed game gets "Change Disc" in its place, see disc_page.hpp.
 //   - The pause menu says that a button leads to the graphics settings.
 //   - The screen with the flags, which is on the disc but which no link opens, goes on to where it was opened for.
 //   - "Extras" in the main menu only shows an advertisement for another game, whose film is not on the European disc, and there the
@@ -20,6 +21,6 @@ constexpr char kPauseMenu[] = "data\\levels\\frontend\\pause_screen\\pause_scree
 
 // `name`: of the level, as in the constants above. Other menus stay as they are.
 // `language`: of now, see LevelLinks::Language. `afterLanguage`: the menu that comes after the choice of a language
-void AddPortEntries(const std::string& name, int language, const std::string& afterLanguage, LinkedLevel& level, bool hasMods = false);
+void AddPortEntries(const std::string& name, int language, const std::string& afterLanguage, LinkedLevel& level, bool hasMods = false, bool hasDisc = false);
 
 } // namespace vexxed

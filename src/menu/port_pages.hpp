@@ -27,6 +27,7 @@ enum class ControlsRow {
 class ControlsPage {
 public:
   explicit ControlsPage(ControlSettings& settings);
+  ~ControlsPage() { keyCapture = {}; }
 
   PortPageHappened Update(float seconds, const LevelLinks::Buttons& buttons);
   const std::vector<ControlsRow>& Rows() const { return m_rows; }
@@ -34,8 +35,10 @@ public:
   std::size_t FocusIndex() const { return m_focus; }
   std::string ValueOf(ControlsRow row, int language) const;
   bool CanStep(ControlsRow row, int way) const;
+  bool IsWaitingForKey() const { return keyCapture.isWaiting; }
 
 private:
+  void Assign(KeyCode key);
   int Get(ControlsRow row) const;
   void Set(ControlsRow row, int value);
   std::vector<int> ValuesOf(ControlsRow row) const;
@@ -80,6 +83,10 @@ private:
 std::string NameOf(ControlsRow row, int language);
 std::string ExplanationOf(ControlsRow row, int language);
 std::string ControlsTitle(int language);
+// While a key row waits: what to do, and what to show after a key that the game keeps
+std::string NewKeyMessage(int language);
+std::string CancelKeyNote(int language);
+std::string KeptKeyNote(int language);
 
 std::string NameOf(CheatsRow row, int language);
 std::string ExplanationOf(CheatsRow row, int language);

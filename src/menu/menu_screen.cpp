@@ -408,7 +408,12 @@ void MenuScreen::Draw(float seconds, bool everything) {
 // CWidget::Render
 void MenuScreen::DrawPicture(const Widget& widget) {
   const LevelLinks::State& state = Links().Get(widget.object);
-  const Widget::Box box = m_widgets->Place(widget, Links());
+  Widget::Box box = m_widgets->Place(widget, Links());
+  // A strip that goes past both sides of a 4:3 screen, as the panels of the pause menu, goes past those of a wider one too.
+  if (box.left < 0 && box.left + box.width > kScreenWidth && box.height < kScreenHeight / 2) {
+    box.left -= SideWidth();
+    box.width += 2 * SideWidth();
+  }
   if (widget.backgroundOpacity > 0)
     DrawBox(ToVector(widget.background), widget.backgroundOpacity * state.opacity, {box.left, box.top, box.left + box.width, box.top + box.height});
   if (const Texture* picture = GetPicture(widget)) { // CWidget::RenderSprite

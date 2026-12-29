@@ -141,16 +141,26 @@ void Stage::Draw() const {
     constexpr float kMiddleX = 0.4f * kScreenWidth, kFrom = 1.3f * kScreenHeight, kTo = 0.863f * kScreenHeight;
     const float width = static_cast<float>(m_box.width) * 1.3f, height = static_cast<float>(m_box.height) * 0.8f;
     const float left = kMiddleX - width / 2, top = kFrom + (kTo - kFrom) * box - height / 2;
-    DrawPicture(m_box, {left, top, left + width, top + height});
-    if (left > -side) { // the box has no left end, because a 4:3 screen does not show it. A mirrored part goes on there.
-      const float more = left + side;
-      DrawPicture(m_box, {left - more, top, left, top + height}, {more / width, 0, 0, 1}, 1);
+    const float right = left + width;
+    if (SideWidth() < 0.5f) {
+      DrawPicture(m_box, {left, top, right, top + height});
+      if (left > -side) { // the box has no left end, because a 4:3 screen does not show it. A mirrored part goes on there.
+        const float more = left + side;
+        DrawPicture(m_box, {left - more, top, left, top + height}, {more / width, 0, 0, 1}, 1);
+      }
+    } else { // a wider window shows both ends: the box is in the middle, and its left end is the right one, mirrored
+      constexpr float kCentre = kScreenWidth / 2;
+      const float part = 1 - (right - kCentre) / width;
+      DrawPicture(m_box, {kCentre, top, right, top + height}, {part, 0, 1, 1}, 1);
+      DrawPicture(m_box, {kScreenWidth - right, top, kCentre, top + height}, {1, 0, part, 1}, 1);
     }
   }
   const Message* message = m_messages.Now();
   if (!message)
     return;
-  const float left = 0.25f * kScreenWidth, top = (1.2f + (0.78f - 1.2f) * m_messages.Slide()) * kScreenHeight;
+  // A little more from Darby's head than in the original, where it covers the first letters when it leans.
+  constexpr float kClearOfHead = 16;
+  const float left = 0.25f * kScreenWidth + kClearOfHead, top = (1.2f + (0.78f - 1.2f) * m_messages.Slide()) * kScreenHeight;
   const auto toColor = [](const Message::Color& color) { return Color{color[0], color[1], color[2], 255}; };
   const auto drawButton = [&](std::size_t number, float middleX, float middleY) {
     if (const auto& picture = m_buttons[number]) {

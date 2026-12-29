@@ -236,8 +236,8 @@ std::optional<SavedGames::Answer> SavedGames::Handle(const LinkParameters& event
   }
   values[{kCard, kSavedGames}] = games;
   values[{kCard, kBlocksNeeded}] = 0;
-  if (m_console == Console::Xbox && result != kWorked)
-    result = kXboxError;
+  if (m_console == Console::Xbox)
+    result = result == kWorked ? kWorked | kXboxWorked : kXboxError;
   return Answer{1u << action, result};
 }
 

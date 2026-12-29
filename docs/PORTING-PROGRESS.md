@@ -253,7 +253,7 @@ Notes: [sound](notes/sound.md)
 | What | | Missing |
 |---|---|---|
 | Title, main menu, options, pause menu | ✅ | "Extras" is left out: it is an advertisement for another game, and its film is not on the European disc |
-| Languages, graphics settings | ✅ | The port's own page "Graphics", see [graphics settings](notes/graphics-settings.md) |
+| Languages, graphics settings | ✅ | The port's own "Settings" screen, with the tab "Graphics", see [graphics settings](notes/graphics-settings.md) |
 | Inventory | 🟡 | The diary of Reia was not looked at |
 | Texts in levels, five languages | ✅ | |
 | Health, air, lives, hearts, power, countdowns | 🟡 | Lives are not hidden while a text waits |
@@ -333,10 +333,19 @@ Found by playing the port.
 | 2026-12-27 | 102 shards instead of 100 in the first level: those that fly out of the heart are only for the eye | ✔ |
 | 2026-12-27 | Darby was missing in the scene in the Hall of Heroes | ✔ |
 | 2026-12-27 | "Default" is now the last entry of the options, before "Save options" | ✔ |
+| 2026-12-28 | "Default" is gone from the options; "Change Disc" is in its place, for an installed game | ✔ |
+| 2026-12-28 | The entry "Graphics" of the options, and the hint of the pause menu, are called "Settings" | ✔ |
 | 2026-12-27 | Darby's head was missing beside his messages (`huds/DarbyPopupHead`, code `Synchronized`) | ✔ `Menus::UpdatePopup` |
 | 2026-12-27 | Vexx can be heard jumping in the scene with Darby. Not seen again in one try, also not when coming from the first level | ⬜ |
 | 2026-12-27 | The first heart: Vexx was missing in the whole scene in the hub, in which he throws the power (`Cinema_Vexx`, mode `hub05`) | ✔ |
-| 2026-12-27 | The first burning boulder in Timberdale (`Bouncing_Asteroid`, path 835) must land on the plank ramp, where its sound box is (x 23, y 43). It lands at x 33. Its bounce follows the original, so the cause is elsewhere: perhaps the roof of the opening | ⬜ |
+| 2026-12-27 | The first burning boulder in Timberdale (`Bouncing_Asteroid`, path 835) flew past the plank ramp | ✔ 2026-12-28: it rolls off its first ledge without a bounce, lands on the ramp and bounces. The rule for the ledge is the port's own |
+| 2026-12-28 | Wide screens: the panels of the pause menu and the box of a message stopped short of the edges, and Darby covered the first letters | ✔ The panels reach both edges. The box is in the middle, with two round ends |
+| 2026-12-28 | Xbox disc: the "60" sign in the middle of the hub was a solid plate | ✔ A glow no longer fills what a picture cuts out |
+| 2026-12-28 | Xbox disc: saving and loading stayed on "Saving..." | ✔ |
+| 2026-12-28 | The glow on the hands of Vexx stayed after a heart | ✔ Effects that end with what he does now do so |
+| 2026-12-28 | Xbox disc: Darby's face was torn apart when he speaks | ✔ Its expressions are of two lists of vertices |
+| 2026-12-28 | The hexagonal metal plates in Timberdale seem not to move | ⬜ They dip 0.08 and come back, as their settings and the original code say. Not compared with a console |
+| 2026-12-28 | The PlayStation 2 preview disc does not start a level: "no valid fslash3nocanceltime" | ⬜ |
 | 2026-12-27 | Darby's messages and voice were missing in all levels, such as at the start of Timberdale: their links are in `AutoSpawnAdministrator` | ✔ `LinkedLevel::AddDarbysMessages` |
 | 2026-12-27 | Crash on Windows (`TestTrackingFire`): what hits something can remove itself while its movements are being gone through | ✔ |
 

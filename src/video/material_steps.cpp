@@ -74,6 +74,8 @@ bool UsesShine(std::uint32_t kind) {
 MaterialSteps PlanMaterial(const MaterialSet::Material& material, float opacity) {
   const auto& layers = material.layers;
   const bool isSolid = material.blending == MaterialSet::Blending::Solid;
+  // The transparency of their picture says where they are cut out, so it must stay: it is no shine, and no glow adds to it.
+  const bool hasHoles = material.blending == MaterialSet::Blending::Holes;
   const bool isTransparent = material.blending == MaterialSet::Blending::Transparent;
   MaterialSteps plan;
   const auto add = [&](const MaterialStep& step) { plan.steps[plan.count++] = step; };
@@ -117,12 +119,12 @@ MaterialSteps PlanMaterial(const MaterialSet::Material& material, float opacity)
       isMasked = false;
     } else if (IsGlow(layer.kind)) {
       step.color = isFirst ? Color::HalfPicture : wasShiny ? Color::AddWhereShiny : Color::Add;
-      step.alpha = isFirst ? Alpha::PictureAndVertex : wasShiny ? Alpha::One : Alpha::AddPicture;
+      step.alpha = isFirst ? Alpha::PictureAndVertex : hasHoles ? Alpha::Keep : wasShiny ? Alpha::One : Alpha::AddPicture;
     } else if (IsMultiplied(layer.kind) && !isFirst) {
       step.color = Color::Multiply;
       step.alpha = wasShiny ? Alpha::PictureAndVertex : Alpha::PictureAndBefore;
     } else {
-      isShiny = layer.kind == Layer::kShinyPicture && next && UsesShine(next->kind);
+      isShiny = !hasHoles && layer.kind == Layer::kShinyPicture && next && UsesShine(next->kind);
       step.storesShine = isShiny;
       if (isShiny)
         step.opacity = next->opacity;

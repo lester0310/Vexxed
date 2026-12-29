@@ -8,13 +8,25 @@
 
 namespace vexxed {
 
-// Portable key identifiers for remappable PC bindings (mapped to SDL scancodes/mouse buttons in input/camera_input.cpp).
-enum class KeyCode : int {
-  Space = 0, E, Q, G, Z, Tab, R, N, F, C, X, V, B, T, J, K, L, LShift, LCtrl, Enter, Backspace, MouseLeft, MouseRight, Count
-};
+// A key or mouse button that an action can have. The named ones are the defaults; the others are numbers behind them, see the table
+// in control_settings.cpp.
+enum class KeyCode : int { Space = 0, E, Q, G, Z, Tab, R, N, F, C, X, V, B, T, J, K, L, LShift, LCtrl, Enter, Backspace, MouseLeft, MouseRight };
 
 std::string_view KeyName(KeyCode code);
 std::optional<KeyCode> ParseKeyCode(std::string_view name);
+// The number of the key on a USB keyboard, which is also SDL's scancode. A mouse button: less than 0, minus SDL's number of it.
+int KeyNumber(KeyCode code);
+std::optional<KeyCode> KeyOfNumber(int number);
+// The keys that move Vexx and the camera, and those that always do something else
+bool IsKeptByTheGame(int number);
+
+// While the settings ask for a new key, the input gives them the next one instead of doing what it usually does.
+struct KeyCapture {
+  bool isWaiting = false;
+  bool isCancelled = false, isRefused = false; // Escape; a key that the game keeps
+  std::optional<KeyCode> pressed;
+};
+inline KeyCapture keyCapture;
 
 struct ControlSettings {
   int cameraSensitivity = 100; // percent (50 to 200)

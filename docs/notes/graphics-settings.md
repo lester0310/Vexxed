@@ -1,6 +1,6 @@
 # Graphics settings
 
-The original has none. The port adds a page to its options menu: **Options → Graphics**. In the pause menu, X opens the same page over the
+The original has none. The port adds a page to its options menu: **Options → Settings**, its first tab, "Graphics". In the pause menu, X opens the same page over the
 game, so each change can be seen at once.
 
 ## 1. What can be chosen
@@ -38,7 +38,7 @@ always look the same.
 - `src/menu/graphics_settings.cpp`: the values, the levels of quality, and the text of the file. `settings.cpp` adds the language and saves it.
 - `src/menu/graphics_page.cpp` and `graphics_words.cpp`: the rows, the buttons, and the words in five languages. No graphics, so tests can use it.
 - `src/menu/graphics_screen.cpp`: draws the page with fonts, pictures and sounds of the disc.
-- `src/menu/graphics_entry.cpp`: puts the entry into the options, and the hint into the pause menu. No picture on the disc says "Graphics", so the port
+- `src/menu/graphics_entry.cpp`: puts the entry into the options, and the hint into the pause menu. No picture on the disc says "Settings", so the port
   makes one at run time from letters of the other entries.
 - `SettingsKeeper` in `src/main.cpp`: tells Aurora and the drawing code what has changed.
 

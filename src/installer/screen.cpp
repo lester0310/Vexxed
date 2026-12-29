@@ -204,22 +204,38 @@ bool Show(const std::filesystem::path& game) {
 }
 } // namespace
 
-bool FindOrInstall(std::string& path) {
+bool FindOrInstall(std::string& path, bool change) {
   char* folder = SDL_GetPrefPath("Vexxed", "Vexxed");
   if (!folder) {
     Error(nullptr, SDL_GetError());
     return false;
   }
   path = std::string(folder) + "game";
+  const std::string data(folder);
   SDL_free(folder);
   const std::filesystem::path game(std::u8string(path.begin(), path.end()));
-  if (Installed(game))
+  const std::filesystem::path places(std::u8string(data.begin(), data.end()));
+  RecoverGame(places);
+  const bool isInstalled = Installed(game);
+  if (isInstalled && !change)
     return true;
   if (!SDL_InitSubSystem(SDL_INIT_VIDEO)) {
     Error(nullptr, SDL_GetError());
     return false;
   }
-  const bool complete = Show(game);
+  bool complete = false;
+  if (!isInstalled) {
+    complete = Show(game);
+  } else {
+    // The installed game stays until the other one is complete. What an earlier try left is of no use.
+    const auto fresh = game.parent_path() / "game.new";
+    std::error_code ignored;
+    std::filesystem::remove_all(fresh, ignored);
+    std::string error;
+    if (Show(fresh) && !ReplaceGame(places, error))
+      Error(nullptr, error);
+    complete = true; // with the new one, or else the old one
+  }
   SDL_QuitSubSystem(SDL_INIT_VIDEO);
   return complete;
 }

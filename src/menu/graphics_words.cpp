@@ -119,6 +119,7 @@ std::string ExplanationOf(GraphicsRow row, int language) { return Pick(kRows[sta
 std::string NewStartNote(int language) {
   return Pick({"Works after the next start.", "Prend effet au prochain d&eacute;marrage.", "Gilt ab dem n&auml;chsten Start.", "Funciona tras reiniciar.", "Vale dal prossimo avvio."}, language);
 }
+std::string SettingsTitle(int language) { return Pick({"Settings", "Configuration", "Einstellungen", "Configurar", "Configura"}, language); }
 std::string PageTitle(int language) { return Pick({"Graphics", "Graphismes", "Grafik", "Gr&aacute;ficos", "Grafica"}, language); }
 
 std::string GraphicsPage::ValueOf(GraphicsRow row, int language) const {

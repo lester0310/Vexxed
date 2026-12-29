@@ -62,6 +62,7 @@ private:
 std::string NameOf(GraphicsRow row, int language);
 std::string ExplanationOf(GraphicsRow row, int language);
 std::string NewStartNote(int language);
-std::string PageTitle(int language);
+std::string PageTitle(int language);     // of the tab
+std::string SettingsTitle(int language); // of the whole screen, with all its tabs, in the menus
 
 } // namespace vexxed

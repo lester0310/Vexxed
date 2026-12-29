@@ -1,5 +1,6 @@
 #include "app/menu_part.hpp"
 
+#include "app/disc_change.hpp"
 #include "app/settings_keeper.hpp"
 #include "files/sound.hpp"
 #include "menu/saved_games.hpp"
@@ -56,6 +57,8 @@ std::unique_ptr<MenuPart> MenuPart::Open(const Options& options, std::string& er
                      }});
   if (const std::filesystem::path folder = SaveFolder(options); !folder.empty())
     part->menus->KeepWordsIn(folder.parent_path() / "words");
+  if (options.isInstalled)
+    part->menus->OfferDiscChange(&AskForDiscChange);
   if (part->mods)
     part->menus->OfferMods(*part->mods, [owner = part.get()](bool isFolder) { owner->ChooseMod(isFolder); });
   return part;

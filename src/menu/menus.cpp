@@ -77,9 +77,16 @@ void Menus::OfferGraphics(GraphicsSettings& settings, GraphicsPage::Choices choi
 }
 
 void Menus::OpenGraphics(bool startsWithMods) {
-  if (m_offer && !m_graphics)
-    m_graphics = GraphicsScreen::Load(m_files, m_sounds, m_words, GraphicsPage(*m_offer->settings, m_offer->choices, m_offer->started), language,
-                                      m_offer->controls, m_offer->cheats, m_mods.first, m_mods.second, startsWithMods);
+  if (!m_offer || m_graphics)
+    return;
+  m_graphics = GraphicsScreen::Load(m_files, m_sounds, m_words, GraphicsPage(*m_offer->settings, m_offer->choices, m_offer->started), language,
+                                    m_offer->controls, m_offer->cheats, m_mods.first, m_mods.second, startsWithMods);
+}
+
+void Menus::OpenDiscQuestion() {
+  OpenGraphics(); // the same screen, with the question alone
+  if (m_graphics && m_changeDisc)
+    m_graphics->AskDiscChange(m_changeDisc);
 }
 
 bool Menus::IsPauseMenu() const { return !m_screens.empty() && m_screens.back()->Name() == kPauseMenu; }
@@ -101,6 +108,8 @@ void Menus::Load(const std::string& level, const std::string& entrance) {
     return OpenGraphics();
   if (level == kModsPage)
     return OpenGraphics(true);
+  if (level == kDiscPage)
+    return OpenDiscQuestion();
   std::string error;
   const auto read = [&](const std::string& name, std::string& message) { return m_files.Read(name, message); };
   const auto links = LinkedLevel::Load(level, read, error);
@@ -125,7 +134,7 @@ void Menus::Load(const std::string& level, const std::string& entrance) {
   host.useMemoryCard = [this](MenuScreen&, const LinkEvent& event) { m_cardEvents.emplace_back(event, kCardTime); };
   host.words = &m_words;
   auto screen = MenuScreen::Load(level, m_files, m_effectFiles, m_sounds, saved, language, std::move(host),
-                                 [&](LinkedLevel& opened) { AddPortEntries(level, language, m_afterLanguage, opened, m_mods.first != nullptr); }, error);
+                                 [&](LinkedLevel& opened) { AddPortEntries(level, language, m_afterLanguage, opened, m_mods.first != nullptr, m_changeDisc != nullptr); }, error);
   if (!screen) {
     std::fprintf(stderr, "WARNING: The menu %s cannot be opened: %s\n", level.c_str(), error.c_str());
     return;

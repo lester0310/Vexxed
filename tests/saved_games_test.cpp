@@ -103,7 +103,7 @@ static void TestDamagedFiles(const std::filesystem::path& folder) {
   // The Xbox has one number for all errors.
   SavedGames xbox(Lists(), {}, vexxed::Console::Xbox);
   CHECK(Ask(xbox, 5, "options", values)->result == SavedGames::kXboxError);
-  CHECK(Ask(xbox, 0, "options", values)->result == SavedGames::kWorked);
+  CHECK(Ask(xbox, 0, "options", values)->result == (SavedGames::kWorked | SavedGames::kXboxWorked));
 }
 
 static void TestPlayedTime(const std::filesystem::path& folder) {

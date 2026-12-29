@@ -42,6 +42,8 @@ public:
   bool ShowsGraphics() const { return m_graphics != nullptr; }
   // Without this, there is no page with mods. It needs the one with graphics settings, too. `library` must stay where it is.
   void OfferMods(ModLibrary& library, ModsPage::Choose choose) { m_mods = {&library, std::move(choose)}; }
+  // Without this, the options have no "Change Disc". It needs the graphics settings, too.
+  void OfferDiscChange(std::function<void()> change) { m_changeDisc = std::move(change); }
   bool ShowsMods() const { return m_graphics && m_graphics->ShowsMods(); }
 
   // Without this, the enlarged words are made again at each start, see SharpWords.
@@ -114,6 +116,7 @@ private:
   void Change(const Request& request);
   void Load(const std::string& level, const std::string& entrance);
   void OpenGraphics(bool startsWithMods = false);
+  void OpenDiscQuestion();
   bool IsPauseMenu() const;
   void Close(std::size_t number);
   void KeepSaved(MenuScreen& screen);
@@ -137,6 +140,7 @@ private:
   };
   std::optional<Offer> m_offer;
   std::pair<ModLibrary*, ModsPage::Choose> m_mods{};
+  std::function<void()> m_changeDisc;
   std::unique_ptr<GraphicsScreen> m_graphics; // null: it is not open. It covers all menus, and they stand still.
   std::pair<std::unique_ptr<GraphicsScreen>, int> m_closedGraphics; // as in m_closed
   const MenuScreen* m_movieFrom = nullptr; // the menu that started the movie

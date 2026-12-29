@@ -80,6 +80,7 @@ std::string GraphicsScreen::TitleOf(Tab tab) const {
     case Tab::Controls: return ControlsTitle(m_language);
     case Tab::Cheats: return CheatsTitle(m_language);
     case Tab::Mods: return ModsTitle(m_language);
+    case Tab::Disc: return DiscName(m_language);
     case Tab::Graphics: break;
   }
   return PageTitle(m_language);
@@ -87,7 +88,7 @@ std::string GraphicsScreen::TitleOf(Tab tab) const {
 
 bool GraphicsScreen::Update(float seconds, const LevelLinks::Buttons& buttons) {
   m_shown += seconds;
-  if (TabCount() > 1) {
+  if (TabCount() > 1 && !(Now() == Tab::Controls && m_controls->IsWaitingForKey())) {
     if ((buttons.pressed & MenuButton::kR) != 0) {
       m_tab = (m_tab + 1) % TabCount();
       if (m_sounds)
@@ -102,7 +103,12 @@ bool GraphicsScreen::Update(float seconds, const LevelLinks::Buttons& buttons) {
     }
   }
   bool moved = false, changed = false, closed = false;
-  if (Now() == Tab::Mods) {
+  if (Now() == Tab::Disc) {
+    const auto h = UpdateDiscPage(buttons);
+    moved = h.moved; changed = h.changed; closed = h.closed;
+    if (h.changed)
+      m_changeDisc();
+  } else if (Now() == Tab::Mods) {
     const auto h = m_mods->Update(seconds, buttons);
     moved = h.moved; changed = h.changed; closed = h.closed;
   } else if (Now() == Tab::Controls) {
@@ -135,7 +141,7 @@ void GraphicsScreen::Draw(float) {
 
   DrawColor({0, 0, 0}, 0.55f * appears);
   DrawBox({0, 0, 0}, 0.35f * appears, {kLeft - 10, kTop, kRight + 10, kBottom});
-  if (m_title && TabCount() == 1) {
+  if (m_title && TabCount() == 1 && Now() == Tab::Graphics) {
     DrawPicture(*m_title, {220, 14, 420, 64}, {0, 0, 1, 1}, appears);
   } else {
     const std::string title = TitleOf(Now());
@@ -157,7 +163,9 @@ void GraphicsScreen::Draw(float) {
 
   std::string explanation;
   bool hasNote = false;
-  if (Now() == Tab::Mods) {
+  if (Now() == Tab::Disc) {
+    explanation = DiscExplanation(m_language); // the title says what it is about
+  } else if (Now() == Tab::Mods) {
     constexpr std::size_t kMostRows = 11; // more of them scroll
     constexpr float kStep = 29, kHeight = 19, kWidest = kValue - 60 - kLeft;
     const std::size_t count = m_mods->RowCount(), focus = m_mods->Focus(), first = focus < kMostRows ? 0 : focus - kMostRows + 1;
@@ -207,6 +215,18 @@ void GraphicsScreen::Draw(float) {
       y += step;
     }
     explanation = ExplanationOf(m_controls->Focus(), m_language);
+    if (m_controls->IsWaitingForKey()) {
+      DrawColor({0, 0, 0}, 0.75f * appears);
+      DrawBox({0.08f, 0.18f, 0.36f}, appears, {kLeft - 10, 180, kRight + 10, 290}); // nothing of the page shows through
+      const std::string message = NewKeyMessage(m_language);
+      print(message, 320 - width(message, 28) / 2, 200, 28, kBright, kBrightLower);
+      hasNote = keyCapture.isRefused;
+      const std::string note = hasNote ? KeptKeyNote(m_language) : CancelKeyNote(m_language);
+      const float size = std::min(16.0f, 16 * 560 / width(note, 16));
+      print(note, 320 - width(note, size) / 2, 248, size, hasNote ? kNote : kUsual, hasNote ? kNote : kUsualLower);
+      explanation.clear();
+      hasNote = false;
+    }
   } else if (Now() == Tab::Cheats) {
     const auto& rows = m_cheats->Rows();
     const float step = std::min((kBottom - kTop) / static_cast<float>(rows.size()), 38.0f), height = std::min(step * 0.62f, 22.0f);

@@ -19,8 +19,10 @@ struct Letter {
   int left, right, before, after;
 };
 constexpr Letter kLetters[] = {
-    // Behind a letter there is less room, because the white letters of the light pictures begin two pixels earlier. "1" is an "r" together with the "a" that it touches.
+    // Not from "Rumble", which other consoles call "Vibration". Behind a letter there is less room, because the white letters of the light pictures begin two pixels earlier. "1" is an "r" together with the "a" that it touches.
     {'A', "german\\opt_cancel", 18, 55, 6, 3},
+    {'C', "opt_cancel", 48, 77, 10, 0},
+    {'D', "opt_default", 33, 64, 12, 3},
     {'E', "opt_empty", 15, 37, 10, 3},
     {'F', "lang_french", 25, 47, 10, 1},
     {'G', "opt_back", 216, 245, 12, 0},
@@ -33,11 +35,12 @@ constexpr Letter kLetters[] = {
     {'d', "opt_headphone", 101, 121, 3, 0},
     {'e', "opt_back", 319, 335, 4, 12},
     {'f', "opt_default", 95, 111, 4, 0},
+    {'g', "opt_language", 106, 127, 5, 3},
     {'h', "opt_headphone", 144, 162, 2, 3},
     {'i', "opt_listening", 173, 177, 4, 4},
     {'k', "opt_back", 96, 116, 1, 5},
     {'l', "opt_default", 187, 202, 3, 0},
-    {'m', "opt_rumble", 115, 144, 4, 3},
+    {'m', "opt_newgame", 190, 217, 4, 3},
     {'n', "opt_listening", 141, 163, 4, 4},
     {'o', "opt_back", 165, 192, 2, 12},
     {'p', "opt_headphone", 125, 139, 2, 1},
@@ -46,6 +49,7 @@ constexpr Letter kLetters[] = {
     {'t', "opt_corrupt", 205, 232, 1, 10},
     {'u', "opt_volume", 109, 139, 3, 3},
     {'v', "italian\\opt_retry", 160, 188, 1, 0},
+    {'w', "opt_newgame", 73, 111, 2, 7},
 };
 constexpr int kGap = 7, kSpace = 12, kEdge = 13, kHeight = 64, kUsualWidth = 256; // pixels
 
@@ -104,11 +108,21 @@ constexpr Word kWords[] = {
     {"port\\german\\graphics", "G1fik", false},
     {"port\\spanish\\graphics", "G1ficos", false},
     {"port\\italian\\graphics", "G1fica", false},
+    {"port\\settings", "Settings", false},
+    {"port\\french\\settings", "Configu1tion", true},
+    {"port\\german\\settings", "Einstellungen", true},
+    {"port\\spanish\\settings", "Configu1r", true},
+    {"port\\italian\\settings", "Configu1", false},
     {"port\\mods", "Mods", false},
     {"port\\french\\mods", "Mods", false},
     {"port\\german\\mods", "Mods", false},
     {"port\\spanish\\mods", "Mods", false},
     {"port\\italian\\mods", "Mod", false},
+    {"port\\disc", "Change Disc", false},
+    {"port\\french\\disc", "Changer de CD", false},
+    {"port\\german\\disc", "Disc wechseln", false},
+    {"port\\spanish\\disc", "Otro disco", false},
+    {"port\\italian\\disc", "Altro disco", false},
     // Those that are too small on the disc. The words are the same, also where they are wrong.
     {"data\\textures\\frontend\\spanish\\opt_saveoptions", "Guardar Opciones", true},
     {"data\\textures\\frontend\\spanish\\opt_deletefile", "Archivo Eliminado", true},

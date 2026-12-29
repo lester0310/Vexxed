@@ -1,6 +1,7 @@
 #include "port_entries.hpp"
 
 #include "files/tree_archive.hpp"
+#include "menu/disc_page.hpp"
 #include "menu/graphics_entry.hpp"
 #include "menu/graphics_page.hpp"
 #include "video/flying_camera.hpp"
@@ -52,7 +53,8 @@ struct Entry {
   std::uint32_t id, brightId;
   float height;       // where it is, in the units of the menu
   std::string menu;   // that it opens
-  std::string picture; // with "-Dark.tga" and "-Light.tga"
+  std::string picture; // with "-Dark.tga" and "-Light.tga"; "port\\...": a made word
+  int how = 1;         // "do" of the event "Level": 0x10 opens it on top
 };
 
 constexpr std::uint32_t kDefault = 61, kDefaultBright = 48, kManager = 69; // objects of the options
@@ -68,7 +70,9 @@ void AddEntry(LinkedLevel& level, const Entry& entry) {
     object.name = entry.menu;
     object.place[1][3] += entry.height - object.position[1];
     object.position[1] = entry.height;
-    SetWidget(object, "w_bm", "$/Data/Textures\\FrontEnd\\" + entry.picture + (isBright ? "-Light.tga" : "-Dark.tga"), 0);
+    const std::string picture = entry.picture.starts_with("port\\") ? entry.picture + (isBright ? "-light.tga" : "-dark.tga")
+                                                                   : "$/Data/Textures\\FrontEnd\\" + entry.picture + (isBright ? "-Light.tga" : "-Dark.tga");
+    SetWidget(object, "w_bm", picture, 0);
     ChangeLinks(object, [&](Link& link) {
       for (LinkEvent& event : link.events)
         rename(event.id);
@@ -79,7 +83,7 @@ void AddEntry(LinkedLevel& level, const Entry& entry) {
       open.kind = EventKind::Level;
       open.name = "Level";
       open.id = entry.id;
-      Set(open.parameters, "do", "", 1);
+      Set(open.parameters, "do", "", entry.how);
       Set(open.parameters, "ln", entry.menu, 0);
       Set(open.parameters, "f", "", 2); // the picture behind the menu goes on
       link.events.push_back(std::move(open));
@@ -108,19 +112,28 @@ void SetHeight(LinkedLevel& level, std::uint32_t id, float height) {
   }
 }
 
-// Sound, rumble, language, graphics, and "Default" as the last one
-void ChangeOptions(LinkedLevel& level) {
-  constexpr float kTop = 16.8f, kStep = 5.75f; // closer together than in the original, for two more
+// "Default" only put three settings back, so it goes. The entries of the port are made of it first.
+void RemoveDefault(LinkedLevel& level) {
+  const auto isDefault = [](std::uint32_t id) { return id == kDefault || id == kDefaultBright; };
+  std::erase_if(level.objects, [&](const Object& object) { return isDefault(object.id); });
+  for (Object& object : level.objects) // what was told to it
+    ChangeLinks(object, [&](Link& link) { std::erase_if(link.events, [&](const LinkEvent& event) { return isDefault(event.id); }); });
+}
+
+// Sound, rumble, language, graphics and, if the disc can be changed, "Change Disc". "Save options" stays where it is, below them.
+void ChangeOptions(LinkedLevel& level, bool hasDisc) {
+  constexpr float kTop = 16.8f;
+  const float step = hasDisc ? 5.75f : 7.4f; // closer together than in the original, for more of them
   for (const std::uint32_t id : {62u, 49u}) // rumble
-    SetHeight(level, id, kTop - kStep);
+    SetHeight(level, id, kTop - step);
   for (const std::uint32_t id : {kDefault, kDefaultBright})
-    SetHeight(level, id, kTop - 4 * kStep);
-  AddEntry(level, {1001, 1002, kTop - 2 * kStep, kLanguageMenu, "Opt_Language"});
-  if (AddGraphicsEntry(level, -kStep))
-    return;
-  std::fprintf(stderr, "WARNING: The options menu is not as expected, so the graphics settings are only in the pause menu\n");
-  for (const std::uint32_t id : {kDefault, kDefaultBright})
-    SetHeight(level, id, kTop - 3 * kStep);
+    SetHeight(level, id, kTop - 4 * step);
+  AddEntry(level, {1001, 1002, kTop - 2 * step, kLanguageMenu, "Opt_Language"});
+  if (!AddGraphicsEntry(level, -step))
+    std::fprintf(stderr, "WARNING: The options menu is not as expected, so the graphics settings are only in the pause menu\n");
+  else if (hasDisc) // AddGraphicsEntry has taken the numbers after the highest one
+    AddEntry(level, {1101, 1102, kTop - 4 * step, kDiscPage, kDiscPage, 0x10});
+  RemoveDefault(level);
 }
 
 void ChangeLanguages(LinkedLevel& level, int language, const std::string& after) {
@@ -225,13 +238,13 @@ void ChangeMainMenu(LinkedLevel& level, bool hasMods) {
 
 } // namespace
 
-void AddPortEntries(const std::string& name, int language, const std::string& afterLanguage, LinkedLevel& level, bool hasMods) {
+void AddPortEntries(const std::string& name, int language, const std::string& afterLanguage, LinkedLevel& level, bool hasMods, bool hasDisc) {
   if (SameFileName(name, kOptionsMenu))
-    ChangeOptions(level);
+    ChangeOptions(level, hasDisc);
   else if (SameFileName(name, kLanguageMenu))
     ChangeLanguages(level, language, afterLanguage.empty() ? kOptionsMenu : afterLanguage);
   else if (SameFileName(name, kPauseMenu))
-    AddGraphicsHint(level, PageTitle(language));
+    AddGraphicsHint(level, SettingsTitle(language));
   else if (SameFileName(name, kMainMenu))
     ChangeMainMenu(level, hasMods);
 }

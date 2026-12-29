@@ -11,30 +11,30 @@ namespace vexxed {
 namespace {
 
 SDL_Scancode ToScancode(KeyCode code) {
-  switch (code) {
-    case KeyCode::Space: return SDL_SCANCODE_SPACE;
-    case KeyCode::E: return SDL_SCANCODE_E;
-    case KeyCode::Q: return SDL_SCANCODE_Q;
-    case KeyCode::G: return SDL_SCANCODE_G;
-    case KeyCode::Z: return SDL_SCANCODE_Z;
-    case KeyCode::Tab: return SDL_SCANCODE_TAB;
-    case KeyCode::R: return SDL_SCANCODE_R;
-    case KeyCode::N: return SDL_SCANCODE_N;
-    case KeyCode::F: return SDL_SCANCODE_F;
-    case KeyCode::C: return SDL_SCANCODE_C;
-    case KeyCode::X: return SDL_SCANCODE_X;
-    case KeyCode::V: return SDL_SCANCODE_V;
-    case KeyCode::B: return SDL_SCANCODE_B;
-    case KeyCode::T: return SDL_SCANCODE_T;
-    case KeyCode::J: return SDL_SCANCODE_J;
-    case KeyCode::K: return SDL_SCANCODE_K;
-    case KeyCode::L: return SDL_SCANCODE_L;
-    case KeyCode::LShift: return SDL_SCANCODE_LSHIFT;
-    case KeyCode::LCtrl: return SDL_SCANCODE_LCTRL;
-    case KeyCode::Enter: return SDL_SCANCODE_RETURN;
-    case KeyCode::Backspace: return SDL_SCANCODE_BACKSPACE;
-    default: return SDL_SCANCODE_UNKNOWN;
+  const int number = KeyNumber(code);
+  return number > 0 ? static_cast<SDL_Scancode>(number) : SDL_SCANCODE_UNKNOWN; // a mouse button has none
+}
+
+// Whether the settings have taken the event, to make it the key of an action
+bool TakeForSettings(const SDL_Event& event) {
+  if (!keyCapture.isWaiting || keyCapture.pressed || keyCapture.isCancelled)
+    return false;
+  if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN) {
+    keyCapture.pressed = KeyOfNumber(-static_cast<int>(event.button.button));
+    return true;
   }
+  if (event.type != SDL_EVENT_KEY_DOWN)
+    return false;
+  if (event.key.repeat || (event.key.mod & SDL_KMOD_GUI) != 0)
+    return true;
+  const int number = static_cast<int>(event.key.scancode);
+  if (event.key.scancode == SDL_SCANCODE_ESCAPE)
+    keyCapture.isCancelled = true;
+  else if (const auto key = KeyOfNumber(number); key && !IsKeptByTheGame(number))
+    keyCapture.pressed = key;
+  else
+    keyCapture.isRefused = true;
+  return true;
 }
 
 } // namespace
@@ -53,8 +53,20 @@ bool CameraInput::MatchesKey(KeyCode code, SDL_Scancode scancode) const {
   return sc != SDL_SCANCODE_UNKNOWN && sc == scancode;
 }
 
-bool CameraInput::MatchesMouse(KeyCode code, std::uint8_t button) const {
-  return (code == KeyCode::MouseLeft && button == SDL_BUTTON_LEFT) || (code == KeyCode::MouseRight && button == SDL_BUTTON_RIGHT);
+bool CameraInput::MatchesMouse(KeyCode code, std::uint8_t button) const { return KeyNumber(code) == -static_cast<int>(button); }
+
+// With Command, Control or Alt, a key is a command for the computer, unless one of these two is the key of an action.
+bool CameraInput::IsShortcut(const SDL_KeyboardEvent& key) const {
+  unsigned modifiers = SDL_KMOD_GUI | SDL_KMOD_CTRL | SDL_KMOD_ALT;
+  for (const KeyCode code : {m_settings.keyJump, m_settings.keyAttack, m_settings.keyCrouch, m_settings.keyClaws, m_settings.keyLook,
+                             m_settings.keyBehind, m_settings.keyReset, m_settings.keyFly}) {
+    const SDL_Scancode bound = ToScancode(code);
+    if (bound == SDL_SCANCODE_LCTRL || bound == SDL_SCANCODE_RCTRL)
+      modifiers &= ~static_cast<unsigned>(SDL_KMOD_CTRL);
+    if (bound == SDL_SCANCODE_LALT || bound == SDL_SCANCODE_RALT)
+      modifiers &= ~static_cast<unsigned>(SDL_KMOD_ALT);
+  }
+  return (key.mod & modifiers) != 0;
 }
 
 CameraInput::CameraInput(bool catchesMouse) : m_catchesMouse(catchesMouse) { PADInit(); }
@@ -72,7 +84,7 @@ const char* CameraInput::PlayHelp() {
   return "Play as Vexx:\n"
          "  Keyboard    W A S D move, Shift walks, Space jumps, E attacks and swims, Q crouches and dives, arrow keys turn the camera, Tab puts it behind him, R back to the start,\n"
          "              N toggles fly mode (when cheat is on), P fly through the level with the camera, or play again, V show the solid surfaces, F frame times,\n"
-         "              J gives Vexx the model of the movies, or his usual one\n"
+         "              J gives Vexx the model of the movies, or his usual one, ` or F3 where he stands\n"
          "  Mouse       turns the camera; Escape frees the pointer, a click into the window catches it again\n"
          "  Controller  GameCube: left stick moves, A jumps, B attacks, L crouches/dives, R swims/claws/behind, X looks, Y resets, Start pauses/plays\n"
          "              Modern:   left stick moves, A jumps, X attacks, B/L crouches/dives, R swims/claws/behind, Y looks, Z resets, L+R fly mode (cheat), Start pauses/plays\n";
@@ -93,10 +105,11 @@ void CameraInput::CatchMouse(bool isCaught) {
 
 void CameraInput::Handle(const SDL_Event& event) {
   constexpr float kDegrees = 0.2f; // for each point that the mouse moves
+  if (TakeForSettings(event))
+    return; // it is not held either, or it would act in the menu at once
   switch (event.type) {
   case SDL_EVENT_KEY_DOWN:
-    if (event.key.repeat || (event.key.mod & (SDL_KMOD_GUI | SDL_KMOD_CTRL | SDL_KMOD_ALT)) != 0 ||
-        event.key.scancode >= SDL_SCANCODE_COUNT)
+    if (event.key.repeat || IsShortcut(event.key) || event.key.scancode >= SDL_SCANCODE_COUNT)
       break;
     if (event.key.scancode == SDL_SCANCODE_ESCAPE)
       CatchMouse(false);
@@ -115,6 +128,8 @@ void CameraInput::Handle(const SDL_Event& event) {
     m_flyToggle = m_flyToggle || MatchesKey(m_settings.keyFly, event.key.scancode);
     m_changeModel = m_changeModel || event.key.scancode == SDL_SCANCODE_J;
     m_toggleFullscreen = m_toggleFullscreen || event.key.scancode == SDL_SCANCODE_F10;
+    if (!event.key.repeat && (event.key.scancode == SDL_SCANCODE_GRAVE || event.key.scancode == SDL_SCANCODE_NONUSBACKSLASH || event.key.scancode == SDL_SCANCODE_F3))
+      m_showsPosition = !m_showsPosition;
     break;
   case SDL_EVENT_KEY_UP:
     if (event.key.scancode < SDL_SCANCODE_COUNT)

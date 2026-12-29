@@ -214,7 +214,7 @@ void Perform(Scene& scene, const vexxed::LinkParameters& parameters) {
     return;
   const auto found = scene.performances.find(PerformanceName(parameters));
   const bool starts = parameters.Integer("a") == 0 && found != scene.performances.end();
-  scene.vexx->play.Perform(starts ? std::optional(found->second) : std::nullopt);
+  scene.vexx->play.Perform(starts && !scene.hasGivenStart ? std::optional(found->second) : std::nullopt);
 }
 
 // Lets the objects of the level react: `objects` and `characters` are their numbers for each model and character. Without
@@ -363,6 +363,7 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
         else if (vexxed::SameName(mode, "fake_run") || vexxed::SameName(mode, "idle"))
           play.FakeRun(vexxed::SameName(mode, "fake_run"));
       },
+      [&scene] { return scene.vexx ? vexxed::ModeName(scene.vexx->play.Get().action) : std::string_view(); },
       [&scene](std::size_t object, const vexxed::LinkEvent& event) {
         if (event.kind == vexxed::EventKind::TimeWarp)
           scene.time.Start(event.parameters);

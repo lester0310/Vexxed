@@ -21,6 +21,10 @@ bool ReadOptions(int argc, char* argv[], Options& options) {
       (name == "--times" ? options.times : name == "--silent" ? options.silent : name == "--headless" ? options.headless : options.noBars) = true;
       continue;
     }
+    if (name == "--change-disc") {
+      options.changeDisc = true;
+      continue;
+    }
     if (name == "--no-mods" || name == "--god" || name == "--fly") {
       (name == "--no-mods" ? options.noMods : name == "--god" ? options.god : options.fly) = true;
       continue;

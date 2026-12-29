@@ -185,6 +185,7 @@ void LevelLinks::SlideAlongPath(std::size_t object, float seconds) {
     state.speed[0] = state.speed[2] = 0; // PathEndBounce is 0
     if (next > 0 && slide.warpsBack) {
       one.slid = 0;
+      one.hasDropped = false;
       state.position = path.Position(0);
       state.speed = {}; // Start
     }

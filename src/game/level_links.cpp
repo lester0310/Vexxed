@@ -1421,7 +1421,7 @@ void LevelLinks::Reset(std::size_t object) {
     tilting->tilter.Stop();
   one.motions.clear();
   SetPlace(object);
-  one.slid = 0;
+  one.slid = 0, one.hasDropped = false;
   if (one.follower.Path()) {
     one.follower.Reset();
     PlaceOnPath(object);

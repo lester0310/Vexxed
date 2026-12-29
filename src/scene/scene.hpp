@@ -173,6 +173,8 @@ struct Scene {
   std::map<std::string, Animation> otherAnimations; // of characters that a link can let do something else
   std::map<std::string, Expression> otherExpressions; // facial expressions of mode changes (e.g. Darby)
   std::optional<Level::Start> start;
+  bool hasGivenStart = false; // by --from: no performance takes Vexx away from there
+  std::string levelFile;
   std::array<float, 3> levelLow{}, levelHigh{}; // corners of the box that the camera shows
   std::optional<FlyingCamera> flying;   // once the player has moved the camera
   bool isFlying = false;    // the player moves the camera instead

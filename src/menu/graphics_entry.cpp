@@ -96,7 +96,7 @@ bool AddGraphicsEntry(LinkedLevel& options, float lower) {
     copy.name = from == entry ? "Graphics" : "Graphics Highlight";
     copy.position[1] -= lower;
     copy.place[1][3] -= lower;
-    SetPicture(*copy.widget, std::string(kFolder) + (from == entry ? "graphics-dark.tga" : "graphics-light.tga"));
+    SetPicture(*copy.widget, std::string(kFolder) + (from == entry ? "settings-dark.tga" : "settings-light.tga"));
     std::vector<Link> links = copy.links.All();
     std::erase_if(links, [](const Link& link) { // what "Default" does when it is chosen
       return link.cause.kind == CauseKind::ControllerButton &&

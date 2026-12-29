@@ -114,7 +114,7 @@ static void TestEntry() {
   const LinkedLevel::Object& entry = level.objects[5];
   const LinkedLevel::Object& glow = level.objects[6];
   CHECK(entry.id == 9 && glow.id == 10 && entry.position[1] < 0 && entry.place[1][3] == entry.position[1]);
-  CHECK(entry.widget->Find("w_bm")->text == "port\\graphics-dark.tga" && glow.widget->Find("w_bm")->text == "port\\graphics-light.tga");
+  CHECK(entry.widget->Find("w_bm")->text == "port\\settings-dark.tga" && glow.widget->Find("w_bm")->text == "port\\settings-light.tga");
   int levels = 0;
   for (const Link& link : entry.links.All())
     for (const LinkEvent& event : link.events) {
@@ -136,11 +136,16 @@ static void TestWord() {
     texture.pixels.assign(TextureLevelSize(texture.format, texture.width, texture.height), 200);
     return texture;
   };
-  for (const char* name : {"port\\graphics-dark.tga", "port\\french\\graphics-light.tga", "port\\german\\graphics-light.tga", "port\\spanish\\graphics-dark.tga", "port\\italian\\graphics-dark.tga",
+  for (const char* name : {"port\\settings-dark.tga", "port\\italian\\settings-dark.tga",
+                            "port\\graphics-dark.tga", "port\\french\\graphics-light.tga", "port\\german\\graphics-light.tga", "port\\spanish\\graphics-dark.tga", "port\\italian\\graphics-dark.tga",
                            "port\\mods-dark.tga", "port\\german\\mods-light.tga", "port\\italian\\mods-light.tga"}) {
     CHECK(IsMadeWord(name));
     const auto word = MakeWord(name, read);
     CHECK(word && word->height == 64 && word->width >= 256 && word->width < 330 && word->pixels.size() == TextureLevelSize(word->format, word->width, word->height));
+  }
+  for (const char* name : {"port\\french\\settings-light.tga", "port\\german\\settings-dark.tga", "port\\spanish\\settings-light.tga"}) { // long: smaller, not thinner
+    const auto word = MakeWord(name, read);
+    CHECK(word && word->width >= 330 && word->height == word->width / 4);
   }
   CHECK(!IsMadeWord("data\\textures\\frontend\\opt_ok-dark.tga"));
   CHECK(!MakeWord("port\\graphics-dark.tga", [](const std::string&) { return std::optional<Texture>(); }));

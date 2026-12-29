@@ -92,6 +92,14 @@ constexpr RowWords kCheatRows[] = {
       "Disattiva tutti i trucchi."}},
 };
 
+constexpr Words kNewKey = {"Press the new key", "Appuyez sur la nouvelle touche", "Neue Taste dr&uuml;cken", "Pulsa la nueva tecla",
+                          "Premi il nuovo tasto"};
+constexpr Words kCancelKey = {"Escape or B cancels.", "&Eacute;chap ou B pour annuler.", "Escape oder B bricht ab.", "Escape o B para cancelar.",
+                             "Esc o B per annullare."};
+constexpr Words kKeptKey = {"The game keeps that key. Press another one.", "Le jeu garde cette touche. Choisissez-en une autre.",
+                           "Diese Taste geh&ouml;rt dem Spiel. Nimm eine andere.", "El juego usa esa tecla. Pulsa otra.",
+                           "Il gioco usa quel tasto. Premine un altro."};
+
 bool IsKeyRow(ControlsRow row) { return row >= ControlsRow::KeyJump && row <= ControlsRow::KeyFly; }
 
 std::vector<int> Steps(int low, int high, int step) {
@@ -157,7 +165,7 @@ ControlsPage::ControlsPage(ControlSettings& settings) : m_settings(settings) {
 
 std::vector<int> ControlsPage::ValuesOf(ControlsRow row) const {
   if (IsKeyRow(row))
-    return Steps(0, static_cast<int>(KeyCode::Count) - 1, 1);
+    return {};
   switch (row) {
     case ControlsRow::Sensitivity: return Steps(50, 200, 10);
     case ControlsRow::Deadzone: return Steps(5, 40, 5);
@@ -207,9 +215,18 @@ void ControlsPage::Set(ControlsRow row, int value) {
   }
 }
 
+// An action that had the key gets the old one of this action.
+void ControlsPage::Assign(KeyCode key) {
+  const int now = Get(Focus());
+  for (const ControlsRow row : m_rows)
+    if (IsKeyRow(row) && row != Focus() && Get(row) == static_cast<int>(key))
+      Set(row, now);
+  Set(Focus(), static_cast<int>(key));
+}
+
 bool ControlsPage::CanStep(ControlsRow row, int way) const {
   if (IsKeyRow(row))
-    return true;
+    return false; // the new key is pressed instead
   const auto values = ValuesOf(row);
   return !values.empty() && (way > 0 ? Get(row) < values.back() : Get(row) > values.front());
 }
@@ -223,7 +240,7 @@ bool ControlsPage::Step(int way, bool goesAround) {
   int wanted = 0;
   if (way > 0 ? next != values.end() : next != values.begin())
     wanted = way > 0 ? *next : *std::prev(next);
-  else if (goesAround || IsKeyRow(Focus()))
+  else if (goesAround)
     wanted = way > 0 ? values.front() : values.back();
   else
     return false;
@@ -238,6 +255,17 @@ PortPageHappened ControlsPage::Update(float seconds, const LevelLinks::Buttons& 
                           kLeft = MenuButton::kLeft | MenuButton::kStickLeft, kRight = MenuButton::kRight | MenuButton::kStickRight;
   PortPageHappened happened;
   const std::uint32_t felt = RepeatMenuButtons(seconds, buttons, m_repeatsIn);
+  if (keyCapture.isWaiting) {
+    if (keyCapture.pressed) {
+      happened.changed = static_cast<int>(*keyCapture.pressed) != Get(Focus());
+      Assign(*keyCapture.pressed);
+      keyCapture = {};
+    } else if (keyCapture.isCancelled || (felt & MenuButton::kB) != 0) { // B of a controller
+      keyCapture = {};
+      happened.moved = true;
+    }
+    return happened;
+  }
   if ((felt & MenuButton::kB) != 0) {
     happened.closed = true;
     return happened;
@@ -251,6 +279,9 @@ PortPageHappened ControlsPage::Update(float seconds, const LevelLinks::Buttons& 
     if (Focus() == ControlsRow::Defaults) {
       happened.changed = !(m_settings == ControlSettings());
       m_settings = {};
+    } else if (IsKeyRow(Focus())) {
+      keyCapture = {.isWaiting = true};
+      happened.moved = true;
     } else {
       happened.changed = Step(1, true);
     }
@@ -337,6 +368,10 @@ std::string CheatsPage::ValueOf(CheatsRow row, int language) const {
 std::string NameOf(ControlsRow row, int language) { return Pick(kControlRows[static_cast<std::size_t>(row)].name, language); }
 std::string ExplanationOf(ControlsRow row, int language) { return Pick(kControlRows[static_cast<std::size_t>(row)].explanation, language); }
 std::string ControlsTitle(int language) { return Pick({"Controls", "Contr&ocirc;les", "Steuerung", "Controles", "Comandi"}, language); }
+
+std::string NewKeyMessage(int language) { return Pick(kNewKey, language); }
+std::string CancelKeyNote(int language) { return Pick(kCancelKey, language); }
+std::string KeptKeyNote(int language) { return Pick(kKeptKey, language); }
 
 std::string NameOf(CheatsRow row, int language) { return Pick(kCheatRows[static_cast<std::size_t>(row)].name, language); }
 std::string ExplanationOf(CheatsRow row, int language) { return Pick(kCheatRows[static_cast<std::size_t>(row)].explanation, language); }

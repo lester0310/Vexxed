@@ -7,6 +7,8 @@
 namespace vexxed {
 
 void DrawRate(const FrameTimes& times) {
+  if (!ImGui::GetCurrentContext()) // none without a window
+    return;
   const auto summary = times.Summarize(60);
   ImGui::SetNextWindowPos({10, 10});
   ImGui::SetNextWindowBgAlpha(0.6f);
@@ -17,6 +19,8 @@ void DrawRate(const FrameTimes& times) {
 }
 
 void DrawTimes(const FrameTimes& times) {
+  if (!ImGui::GetCurrentContext()) // none without a window
+    return;
   const auto summary = times.Summarize(60);
   const AuroraStats& stats = *aurora_get_stats();
   ImGui::SetNextWindowPos({10, 10});
@@ -30,12 +34,28 @@ void DrawTimes(const FrameTimes& times) {
   ImGui::End();
 }
 
+void DrawPosition(const Vexx& vexx, const std::string& level) {
+  if (!ImGui::GetCurrentContext()) // none without a window
+    return;
+  const ImVec2 size = ImGui::GetIO().DisplaySize;
+  ImGui::SetNextWindowPos({size.x - 10, 10}, ImGuiCond_Always, {1, 0});
+  ImGui::SetNextWindowBgAlpha(0.7f);
+  if (ImGui::Begin("Position", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_AlwaysAutoResize |
+                                            ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing)) {
+    constexpr float kDegrees = 57.29578f;
+    ImGui::TextUnformatted(level.c_str());
+    ImGui::Text("X %.2f  Y %.2f  Z %.2f  facing %.0f", static_cast<double>(vexx.position[0]), static_cast<double>(vexx.position[1] - Vexx::kSole),
+                static_cast<double>(vexx.position[2]), static_cast<double>(vexx.yaw * kDegrees)); // of his feet, as --from takes them
+  }
+  ImGui::End();
+}
+
 void DrawControllerUnplugged(bool& visible, bool unplugged, bool hasController, bool anyInput, int language) {
   if (unplugged)
     visible = true;
   else if (visible && (hasController || anyInput))
     visible = false;
-  if (!visible)
+  if (!visible || !ImGui::GetCurrentContext())
     return;
   const ImVec2 size = ImGui::GetIO().DisplaySize;
   ImGui::SetNextWindowPos({size.x * 0.5f, 24.0f}, ImGuiCond_Always, {0.5f, 0.0f});
