@@ -19,7 +19,6 @@
 #include "scene/stage_part.hpp"
 #include "scene/vexx_effects.hpp"
 #include "scene/vexx_looks.hpp"
-#include "scene/vexx_part.hpp"
 #include "video/camera.hpp"
 #include "video/material.hpp"
 #include "video/picture.hpp"

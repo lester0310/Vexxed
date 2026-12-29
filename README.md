@@ -44,7 +44,7 @@
 | Both kinds of small games, falling tiles and rings | The two hard ones were not won yet |
 | Music (day/night crossfades, fights and races), sounds, underwater muffling, and speech in five languages; sky, fog, shadows, particles, hot air and branched lightning | Where a level names only an introduction, its links have to start the music that follows ([sound](docs/notes/sound.md)) |
 | Extras for PC: a choice of picture shapes up to 32:9, up to 4K, pyramid bloom, turning reflections, uncapped frame rates (verified 30–240 FPS), two controller layouts, remappable keys/mouse, [mods](docs/notes/mods.md) with Blender `.glb` import, and cheats with Level Select | Ready-made desktop downloads and Windows/Linux live checks ([All extras](docs/notes/pc-port-features.md)) |
-| Any Vexx disc: GameCube, PlayStation 2 or Xbox, [with some differences](docs/notes/discs.md) | Movies of the PlayStation 2 and Xbox. GameCube discs of other regions and a final Xbox disc were not tried |
+| Any Vexx disc: GameCube, PlayStation 2 or Xbox, [with some differences](docs/notes/discs.md). The movies of the PlayStation 2 and Xbox need [an extra build step](docs/notes/ffmpeg.md) | GameCube discs of other regions and a final Xbox disc were not tried |
 
 [What is ported, and what is not](docs/PORTING-PROGRESS.md) lists every part, and [the plan](docs/notes/next-steps.md) says what comes next: every function of the
 original game that is still open, file by file.

@@ -8,7 +8,6 @@
 #include "player/vexx_modes.hpp"
 #include "scene/assets.hpp"
 #include "scene/characters.hpp"
-#include "scene/creature_behavior.hpp"
 #include "scene/creature_looks.hpp"
 #include "scene/creature_things_part.hpp"
 #include "scene/draw_scene.hpp"

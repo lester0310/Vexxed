@@ -14,7 +14,6 @@
 #include "scene/creature_things_part.hpp"
 #include "scene/draw_scene.hpp"
 #include "scene/game_values.hpp"
-#include "scene/reactions_part.hpp"
 #include "scene/small_game_part.hpp"
 #include "scene/stage_part.hpp"
 #include "scene/vexx_effects.hpp"

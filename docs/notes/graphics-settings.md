@@ -40,7 +40,7 @@ always look the same.
 - `src/menu/graphics_screen.cpp`: draws the page with fonts, pictures and sounds of the disc.
 - `src/menu/graphics_entry.cpp`: puts the entry into the options, and the hint into the pause menu. No picture on the disc says "Settings", so the port
   makes one at run time from letters of the other entries.
-- `SettingsKeeper` in `src/main.cpp`: tells Aurora and the drawing code what has changed.
+- `SettingsKeeper` in `src/app/settings_keeper.cpp`: tells Aurora and the drawing code what has changed.
 
 To add a setting: a member and a line in `ForAll` (`graphics_settings`), a row (`graphics_page`), and its words (`graphics_words`).
 

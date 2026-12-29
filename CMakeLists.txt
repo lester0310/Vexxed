@@ -149,7 +149,7 @@ target_link_libraries(vexxed_scene PUBLIC vexxed_disc vexxed_mods aurora::core a
 
 # App layer: options, settings, menus, transitions, and main loop
 add_library(vexxed_app STATIC
-  src/app/disc_change.cpp src/app/frame_overlay.cpp src/app/level_change.cpp src/app/menu_part.cpp src/app/options.cpp src/app/program.cpp src/app/settings_keeper.cpp
+  src/app/disc_change.cpp src/app/draw_frame.cpp src/app/frame_overlay.cpp src/app/level_change.cpp src/app/menu_part.cpp src/app/options.cpp src/app/program.cpp src/app/settings_keeper.cpp
   src/installer/screen.cpp "${setup_art}")
 vexxed_target(vexxed_app)
 target_compile_definitions(vexxed_app PRIVATE VEXXED_VERSION="${PROJECT_VERSION}")

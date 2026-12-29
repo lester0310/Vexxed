@@ -16,7 +16,7 @@ text. To try it: `--value game,69,1`.
 
 While he has a power, a saved value is 1: `game.hst` 49 for stone, 50 for swimming, 51 for the wings. The links of his modes `get_..._powerup`
 and `lose_..._powerup` set it, and the levels ask for it: the crystals around hearts break only when he runs into them as stone. The port
-has no `lose_..._powerup` modes, so `LosePowers` in `main.cpp` starts their links as soon as the power is gone.
+has no `lose_..._powerup` modes, so `LosePowers` in `vexx_effects.cpp` starts their links as soon as the power is gone.
 
 The original plays his usual animation of standing once after `lose_powerup`, before he can move. The port lets him move at
 once; the links of the stone do the same with the mode `idle`.
@@ -66,7 +66,7 @@ A power that he takes for the first time opens the menu that saves the game (`in
 to the hub: value 56 of `game.hst` says that he carries a new one. The port once went to the hub after both.
 
 The wings are an object (`GlidePowerUp.atr`) that Vexx's own links make, fix to his hot point `GlideMount`, and remove. The port
-does not follow these links for him; `MoveWings` in `main.cpp` does the same, and tells the wings `RemoveGlidePowerup` at the end, so
+does not follow these links for him; `MoveWings` in `vexx_part.cpp` does the same, and tells the wings `RemoveGlidePowerup` at the end, so
 that their own links let them fade.
 
 ## Swimming

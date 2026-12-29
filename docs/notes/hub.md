@@ -100,7 +100,7 @@ A rift can only be looked through from its front. Where Vexx begins in front of 
 | `src/game/heart_choice.cpp` | `CSpecialCaseLinkEvent` in `GameEvents.cpp`, `JinxedGame.cpp` |
 | `src/game/portals.cpp` | `Portal.cpp` |
 | `src/video/rift.cpp`, `src/files/model_cut.cpp` | the splitting planes of `Portal.cpp` |
-| `OpenRift`, `DrawBehind`, `DrawLeft` and `GoThroughRift` in `src/main.cpp` | `Portal.cpp`, `PlayerObject.cpp` |
+| `OpenRift` and `GoThroughRift` in `src/app/level_change.cpp`, `DrawBehind` and `DrawLeft` in `src/scene/draw_scene.cpp` | `Portal.cpp`, `PlayerObject.cpp` |
 | `FollowCamera::GoThrough` | (its camera follows by itself) |
 
 All of it is tested in `tests/hub_test.cpp` and `tests/pickups_test.cpp`, except the drawing.
@@ -118,7 +118,7 @@ Vexx also went once through the rift of each other door, 2 to 9, with a picture 
 
 **Not seen:** the thing in the middle with 60 hearts.
 
-The menus have a copy of the saved values. A new level must fill it again (`enter` in `src/main.cpp`), because the menu that saves the game is still open in
+The menus have a copy of the saved values. A new level must fill it again (`enter` in `src/app/program.cpp`), because the menu that saves the game is still open in
 its first frame. Without this, a new heart that was taken while a rift was open brought the old values back: the rift stayed closed, item 103 stayed 1, and
 the next chosen heart opened nothing and held Vexx for ever. Tried in one run: the medal of the air suit in Dragonsreach, saving, a heart, saving, the hub, and
 another heart at door 1.

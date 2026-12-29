@@ -87,7 +87,7 @@ for which its settings give a time and an animation (`Setup`).
 - **Gestures** (`CCreatureAnimationOverlays`): 19 animations of nothing, which only move the creature. Most only turn, and the original does not use the turn; so they only say how long a
   creature goes around Vexx or away from him before it approaches again: 1 second for a Flymbee and mostly for a Hulk, 1/3 for a Podling. The three for an approaching Flymbee do more: it rises and
   sinks by up to 1.5 m on its way.
-- **Heads that turn** (`Creature::HeadAim`, `TurnHead` in `main.cpp`): the head of a Goo Beast (big or small) and of Rex looks at Vexx, up to 50 degrees up or down and 60 aside, and that of a
+- **Heads that turn** (`Creature::HeadAim`, `TurnHead` in `creature_looks.cpp`): the head of a Goo Beast (big or small) and of Rex looks at Vexx, up to 50 degrees up or down and 60 aside, and that of a
   Shark to where it swims, up to 10 and 35. That of the monster Yabu looks at Vexx, up to 20 and 60. Each step it goes a tenth of the way. Rex does it only while he patrols, growls or runs.
 - **Shark** (`creature_swimmers.cpp`): it swims around its place, up and down too, and points its nose where it goes. It minds him only when he is in the water, and comes at 10 a second.
   After a bite it swims on for 3 s, and leaves him alone for 4 s. It never leaves the water: that rule is the port's own.
@@ -114,7 +114,7 @@ for which its settings give a time and an animation (`Setup`).
   the ring counts. Three lost rounds kill him, three won ones bring the heart down. The level's links show the rounds, the board and the
   fades; the values 53 to 55 of `Game.hst` count. If Vexx dies, the fight begins at the first round.
 - **The Mummy** (`creature_mummy.cpp`): when Vexx is in the arena, it rolls up. The ball is a second actor in the original; here one creature has
-  both forms, and `ShowBall` in `main.cpp` shows the ball (`MummyBall.atr`) in its place. It hunts him for 8 to 14 s, faster after each hit, rolls
+  both forms, and `ShowBall` in `creature_behavior.cpp` shows the ball (`MummyBall.atr`) in its place. It hunts him for 8 to 14 s, faster after each hit, rolls
   past him when he is near, and at the edge of the arena it bounces three times after him; a green mark shows where it lands. If it has hit him,
   it begins again; else it rests for 2 s, and only then each second blow hurts it. Then it jumps and falls on him: who stands on the ground is
   hurt. The ball turns by 15 degrees in each step; whether the original does that 60 or 30 times a second is not known.
@@ -123,12 +123,12 @@ for which its settings give a time and an animation (`Setup`).
   than 40 % of them live, he makes ten more, twice in the first round. When all are beaten he screams, disappears, and appears at the point farthest from Vexx or beside it. Then he throws fire four times, two throws each,
   from another place each time. After that he makes wraiths three times, and also throws every 4 to 8 s while he watches. After the second scream he is beaten. Who comes closer than 10 is held as
   by a HobbleTrod for 1.25 s, and Yabu disappears. At the end he appears at point 4, makes twenty wraiths around the middle (`SummonShadowLegion`) and takes them into himself while the scene of the
-  level runs. Then he is removed, and `MONSTERYABU` stands there 2.75 higher (`ShowMonster` in `main.cpp`).
+  level runs. Then he is removed, and `MONSTERYABU` stands there 2.75 higher (`ShowMonster` in `creature_behavior.cpp`).
   Both later forms are hidden until then.
 - **The monster** (`creature_monster.cpp`, `Bosses: MonsterYabu`): it stands still until the scene orders `Arise`. Then it walks to Vexx for 5 to 9 s, and nearer than 5 for 2.5 s around him. It stabs with a leg
   (nearer than 10, every 8 to 12 s), slaps with both hands (between 2.5 and 6 away, every 5 to 15 s) and spits fire (farther than 12 away; if he is nearer it leaps away first). Both the stab and the slap hurt only
   who stands on the ground: he must jump. If he is behind it, it turns around or leaps to the other side, and if he runs before it, it may leap over him. The fire reaches the place where he will be in 0.22 s
-  (`LaunchFireball`, `SpitFire` in `main.cpp`). Only one way hurts it. After a slap that has missed (`slapmiss`), a blow on its head stuns it. Then an uppercut or a kick on the medallion at its back throws it over (`hitinass`),
+  (`LaunchFireball`, `SpitFire` in `creature_behavior.cpp`). Only one way hurts it. After a slap that has missed (`slapmiss`), a blow on its head stuns it. Then an uppercut or a kick on the medallion at its back throws it over (`hitinass`),
   and there the ground blast on the medallion takes 1 of its 5 health. When it stands again, it leaps out of sight and comes down on him 0.55 s later (within 6.5). The less health it has, the faster it is and the shorter it is
   helpless (`kWaves`): on its back from 6 s down to 0.75 s. With 2 health or 1 it can spit five times in a row. With the last one it only spits until it has leaped away for that. The rule for the medallion is in the port's class; in the original
   the links of the medallion say it (`JHit` with the attacks 72 and 128), and the port ignores those two messages. The medallion is an object that the monster's links make and fix
@@ -162,7 +162,7 @@ Most kinds have a second type for the night, with other colours and more health,
 `GoDay` back again, a few seconds after the start and then every 20 s) makes the creature small, starts a violet cloud, and `jcrespawn.` puts one of the other
 type where this one began. The flags of this event (`F`): 1 at its first place, 2 only when nobody looks, 4 only if it is another type.
 The port does this for all kinds that it knows. Without `R` the event lets a dead creature come back where it began: after `cmrt` seconds (mostly 180), as soon as the camera is at least 30 away and does not see the place
-(`BringBackCreatures` in `main.cpp`). `creic` says how often; -1 is always, and 0 never. *Changed:* what counts as seen is a little wider than the picture.
+(`BringBackCreatures` in `creature_looks.cpp`). `creic` says how often; -1 is always, and 0 never. *Changed:* what counts as seen is a little wider than the picture.
 
 **Forward speed** (`fspeed`, and `cmsi` while excited) is added to what the animation moves. A Podling and a Boulder Dasher get it only with the flag
 64 of `cf`, which also lets them find ways (`MovesOnlyWhenSet`). The night Fuegores are Podlings with a speed of 7 and without the flag.
@@ -202,7 +202,7 @@ all creatures are posed, because they show a second view.
   *Inferred:* the wraiths of the end are gone one second after their leap; the original waits until they are transparent.
 - The monster: missing are the turning of its head to him and the shadow that shows where it comes down (`YabuShadow`).
 - After Yabu's death the level goes to `frontend\EndgameCinema`: the last film and the credits, see [movies.md](movies.md).
-- After the last fall of the Sumo the links take the controller away and never give it back. The port gives it back when their scene ends, after 5 s (`vexxFreeIn` in `main.cpp`).
+- After the last fall of the Sumo the links take the controller away and never give it back. The port gives it back when their scene ends, after 5 s (`vexxFreeIn` in `creature_behavior.cpp`).
   **Inferred:** what does it in the original was not found.
 - The heart that the Sumo leaves leads back to the hub. His level's other way out, to `Lower_Island`, was not tried.
 - The fourth round of the Sumo, the monster and the last form were seen in the level only with a test program that gave Vexx health back; the last two also after skipping the forms before them.

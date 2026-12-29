@@ -16,7 +16,6 @@
 #include "scene/reactions_part.hpp"
 #include "scene/small_game_part.hpp"
 #include "scene/stage_part.hpp"
-#include "scene/vexx_effects.hpp"
 #include "scene/vexx_part.hpp"
 #include "video/camera.hpp"
 #include "video/material.hpp"

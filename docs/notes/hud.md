@@ -71,7 +71,7 @@ one that came first begins again.
 | `src/menu/level_name.cpp`, with `tests/level_name_test.cpp`; `src/menu/stage.cpp` draws it | `autospawnadministrator.atr`, `AstaranLevelName.atr`, `LevelNames.atr` |
 | `src/game/pickups.cpp`, with `tests/pickups_test.cpp` | `HandleCollisionFromActor` in `actor_collision_response.cpp`, `CLinkEventToSpawnActor`, `ActorInstanceValues.cpp` |
 | `AddSpares` in `src/game/level_effects.cpp` | (it loads them when they are needed) |
-| `UpdateLife` and `KeepHeart` in `src/main.cpp` | `JinxedGame.cpp`, `wraithheart.atr` |
+| `UpdateLife` and `KeepHeart` in `src/scene/vexx_part.cpp` | `JinxedGame.cpp`, `wraithheart.atr` |
 
 ## 5. How it was tested
 
@@ -86,7 +86,7 @@ rift. The bars with 150 and 300 points, and what a blow on a puggle adds. **Not 
   that, and the port only afterwards.
 - **The last life**: see "Things that hurt Vexx" in [links](links.md).
 - **The full power** lets him light his claws, see [attacks](attacks.md). Combos fill it faster.
-- While he takes a heart: the lightning on his hands, the light of his glove, and moving up and down by 0.2 m.
+- While he takes a heart: the light of his glove, and moving up and down by 0.2 m.
 - Objects with the setting `A_ALP` below 1 are now drawn translucent, also those that have nothing to do with this. That should be right, but only
   a few were looked at.
 - If more than 12 lights fly at once, the first ones end early.

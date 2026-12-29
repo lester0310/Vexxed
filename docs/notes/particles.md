@@ -207,8 +207,8 @@ text file, `data\swooshes\swooshes.swh`, and its values have names. 27 particles
 ## In a level
 
 `links.md` tells how levels and objects start their effects. Vexxed starts those that a level has from the beginning
-(`LoadLevelEffects` in `src/main.cpp`), as in a new game, where all saved values are 0. Effects of hidden objects are left out, because
-nothing can show these objects yet. Those that events start later are missing too.
+(`SetupEffects` in `src/game/level_effects.cpp`), as in a new game, where all saved values are 0. Effects of hidden objects are left out, because
+nothing can show these objects yet. Those that events start later are made by `MakeEffects` there.
 
 ## Limits of the original
 

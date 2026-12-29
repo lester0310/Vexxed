@@ -7,8 +7,8 @@ played. Vexxed opens the image, and finds out by itself what it is. Choose it on
 |---|---|---|
 | GameCube, Europe (`GJXP51`) | everything that is ported | the game itself. All other notes are about it |
 | GameCube, other regions (any `GJX...`) | should work: the same files are looked for | **not tested**, no such disc was at hand |
-| PlayStation 2 | levels, characters, menus, sounds; no movies | the final European disc and the demo of December 2002. The prototype of November 2002 cannot be played, and setup turns it away: it lacks some of Vexx's animations. Its levels can be looked at from the command line |
-| Xbox | levels, characters, menus, sounds; no movies | the prototype of 15 January 2003. A final disc was **not tested** |
+| PlayStation 2 | levels, characters, menus, sounds, movies (see below) | the final European disc and the demo of December 2002. The prototype of November 2002 cannot be played, and setup turns it away: it lacks some of Vexx's animations. Its levels can be looked at from the command line |
+| Xbox | levels, characters, menus, sounds, movies (see below) | the prototype of 15 January 2003. A final disc was **not tested** |
 
 The game plays by the rules of the European GameCube version with every disc, because only that code is known. Levels, objects and texts
 are those of the disc.
@@ -23,7 +23,8 @@ The November 2002 prototype passes only with `--view`, which does not play the l
 
 ## What is different
 
-- **Movies:** those of the PlayStation 2 (`.PSS`) and Xbox (`.xmv`) cannot be decoded yet. The game goes on without them.
+- **Movies:** those of the PlayStation 2 (`.PSS`) and Xbox (`.xmv`) are played only by a build that has [our own FFmpeg](ffmpeg.md). Without it, the game
+  goes on without them.
 - **PlayStation 2:** plainer light. Its levels have no light in textures, and its pictures have fewer colours.
 - **Xbox:** a little darker (about a tenth), because the detail textures are not weighed as there.
 - **Xbox:** hot air does not bend the picture, see [particles.md](particles.md).

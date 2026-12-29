@@ -31,3 +31,6 @@ __pycache__/
 
 # Pictures and clips of the port. They show the game, so they stay on this computer.
 /media/
+
+# Tool worktrees and settings on this computer
+.claude/
