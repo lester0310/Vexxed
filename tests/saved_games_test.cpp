@@ -2,7 +2,9 @@
 #include "menu/saved_games.hpp"
 #include "link_builder.hpp"
 
+#include <cmath>
 #include <cstdio>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <iterator>

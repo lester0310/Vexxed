@@ -243,12 +243,12 @@ std::string Small(std::string text) {
 bool IsNeeded(const std::string& name) {
   static constexpr std::array<std::string_view, 8> kNames = {"supertree0.tre", "supertree1.tre", "supertree2.tre", "stree0.tre",
                                                              "vexx/stree0.tre", "game.txt", "system.cnf", "data/sound/sound0.tre"};
-  const std::string small = Small(name);
-  if (std::find(kNames.begin(), kNames.end(), small) != kNames.end() || small == "vexx/attract.pss")
+  const std::string lower = Small(name);
+  if (std::find(kNames.begin(), kNames.end(), lower) != kNames.end() || lower == "vexx/attract.pss")
     return true;
-  if (!small.starts_with("data/videos/"))
+  if (!lower.starts_with("data/videos/"))
     return false;
-  const std::string_view file = std::string_view(small).substr(12);
+  const std::string_view file = std::string_view(lower).substr(12);
   return file.ends_with(".thp") || ((file.ends_with(".pss") || file.ends_with(".xmv")) &&
                                     (file.starts_with("cine1-") || file.starts_with("cine2-") || file.starts_with("cine3-") ||
                                      file.starts_with("open-") || file.starts_with("attr-")));
@@ -327,16 +327,16 @@ void CopyOther(const std::string& image, const fs::path& game, std::stop_token s
   for (const auto& file : files) {
     const auto source = disc->OpenFile(file.name);
     Require(source.has_value(), "Could not read the disc image. Check the file and try again.");
-    const std::string small = Small(file.name);
+    const std::string lower = Small(file.name);
     std::vector<Span> blanks;
-    if (small.ends_with(".tre"))
+    if (lower.ends_with(".tre"))
       FindPrivate(source->read, 0, source->size, disc->MadeFor() != Console::GameCube, 0, blanks);
     const fs::path path = staging.path / fs::path(std::u8string(file.name.begin(), file.name.end()));
     fs::create_directories(path.parent_path());
     std::ofstream output;
     output.exceptions(std::ios::failbit | std::ios::badbit);
     output.open(path, std::ios::binary);
-    progress.step = small.ends_with(".thp") || small.ends_with(".pss") || small.ends_with(".xmv") ? Step::Movies : Step::Archive;
+    progress.step = lower.ends_with(".thp") || lower.ends_with(".pss") || lower.ends_with(".xmv") ? Step::Movies : Step::Archive;
     for (std::uint32_t at = 0; at < source->size;) {
       if (stop.stop_requested())
         throw std::runtime_error("Setup canceled.");
@@ -355,7 +355,7 @@ void CopyOther(const std::string& image, const fs::path& game, std::stop_token s
     }
     output.close();
     list << source->size << ' ' << file.name << '\n';
-    if (small.ends_with(".tre"))
+    if (lower.ends_with(".tre"))
       archives.emplace_back(path, blanks);
   }
   list.close();

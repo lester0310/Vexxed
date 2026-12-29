@@ -331,11 +331,15 @@ std::vector<std::uint8_t> MakeGltf(const GltfCharacter& input, const GltfProgres
     weights.insert(weights.end(), weight.begin(), weight.end());
     joints.insert(joints.end(), bones.begin(), bones.end());
   }
-  const std::string attributes = "{\"POSITION\":" + std::to_string(file.AddFloats(positions, 3, "VEC3", true)) +
-                                 ",\"NORMAL\":" + std::to_string(file.AddFloats(normals, 3, "VEC3")) +
-                                 ",\"TEXCOORD_0\":" + std::to_string(file.AddFloats(coordinates, 2, "VEC2")) +
-                                 ",\"JOINTS_0\":" + std::to_string(file.AddWhole(joints, 4, "VEC4", 2)) +
-                                 ",\"WEIGHTS_0\":" + std::to_string(file.AddFloats(weights, 4, "VEC4")) + "}";
+  // A statement for each list: within one, compilers choose different orders, and the numbers of the lists would differ.
+  const std::size_t position = file.AddFloats(positions, 3, "VEC3", true);
+  const std::size_t normal = file.AddFloats(normals, 3, "VEC3");
+  const std::size_t coordinate = file.AddFloats(coordinates, 2, "VEC2");
+  const std::size_t joint = file.AddWhole(joints, 4, "VEC4", 2);
+  const std::size_t weight = file.AddFloats(weights, 4, "VEC4");
+  const std::string attributes = "{\"POSITION\":" + std::to_string(position) + ",\"NORMAL\":" + std::to_string(normal) +
+                                 ",\"TEXCOORD_0\":" + std::to_string(coordinate) + ",\"JOINTS_0\":" + std::to_string(joint) +
+                                 ",\"WEIGHTS_0\":" + std::to_string(weight) + "}";
   List targets, targetNames, targetWeights;
   if (input.targets) {
     for (std::size_t i = 0; i < input.targets->targets.size(); ++i) {
@@ -483,10 +487,12 @@ std::vector<std::uint8_t> MakeGltf(const std::string& name, const std::vector<Gl
       continue;
     }
     const std::size_t colors = file.AddAccessor(file.AddView(shape.colors), 5121, shape.colors.size() / 4, "VEC4", ",\"normalized\":true");
-    const std::string attributes = "{\"POSITION\":" + std::to_string(file.AddFloats(shape.positions, 3, "VEC3", true)) +
-                                   ",\"NORMAL\":" + std::to_string(file.AddFloats(shape.normals, 3, "VEC3")) +
-                                   ",\"TEXCOORD_0\":" + std::to_string(file.AddFloats(shape.coordinates[0], 2, "VEC2")) +
-                                   ",\"TEXCOORD_1\":" + std::to_string(file.AddFloats(shape.coordinates[1], 2, "VEC2")) +
+    const std::size_t position = file.AddFloats(shape.positions, 3, "VEC3", true);
+    const std::size_t normal = file.AddFloats(shape.normals, 3, "VEC3");
+    const std::size_t first = file.AddFloats(shape.coordinates[0], 2, "VEC2");
+    const std::size_t second = file.AddFloats(shape.coordinates[1], 2, "VEC2");
+    const std::string attributes = "{\"POSITION\":" + std::to_string(position) + ",\"NORMAL\":" + std::to_string(normal) +
+                                   ",\"TEXCOORD_0\":" + std::to_string(first) + ",\"TEXCOORD_1\":" + std::to_string(second) +
                                    ",\"COLOR_0\":" + std::to_string(colors) + "}";
     List primitives;
     for (const auto& [material, indices] : shape.triangles)
