@@ -38,5 +38,5 @@ How **Vexxed** compares with common features added by mature GameCube and N64 de
 | **Cheats & QoL** | Level select / warp menu | Yes | Done | In the Cheats page; the list begins at the current world |
 | **Cheats & QoL** | Autosave / instant load | Common | Future | A heart opens the save menu. Instant load and automatic saves on level exit remain open. |
 | **Cheats & QoL** | Cut-content "Mature Effects" toggle | Game-specific | Future | No in-game toggle |
-| **Platform** | Native Windows / Linux / macOS | Yes | Partial | Played on macOS. The AppImage passed disc selection and game startup on Ubuntu 26.10. Windows has passed the automated startup check. |
+| **Platform** | Native Windows / Linux / macOS | Yes | Partial | Gameplay was comparable on Ubuntu 26.10 (AppImage) and macOS (Apple Silicon). Windows passed the automated startup check. Gameplay testing on Windows is pending. |
 | **Platform** | First-run disc picker | Yes | Done | Copies the files from a [supported disc](discs.md). Change Disc in Options reopens setup. |

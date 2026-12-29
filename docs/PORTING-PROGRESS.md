@@ -24,7 +24,8 @@ with the running game yet.
 
 - On 2026-12-29, all 74 levels with a player start ran for 60 frames on macOS with the European GameCube disc. Scripted input has completed the first level. A continuous playthrough to the credits is still open.
 - Some boss fights required assistance in tests. The [heart tracker](notes/hearts.md) lists routes that still need to be played, including the crate in Podling Garden and the rotating plates in Daggercrag.
-- Check the packaged game on all three systems, including installation, saves, controller vibration and reconnecting. GameCube save import currently has only a tested reader.
+- In playtests, Vexxed ran equally well on Ubuntu 26.10 (AppImage) and macOS (Apple Silicon). Windows passed the automated startup check. Disc setup and gameplay still need testing on Windows.
+- Check saves, controller vibration and reconnection on each platform. GameCube save import currently has only a tested reader.
 - Compare the game side by side with the original. The [test release checklist](notes/next-steps.md) distinguishes these checks from repeatable screenshots.
 
 ## 1. Vexx

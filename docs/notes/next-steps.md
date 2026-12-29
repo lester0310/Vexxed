@@ -3,16 +3,13 @@
 The current milestone is **Polish and release**. The [function list](../FUNCTIONS.md) has no open entries.
 The [dashboard](../dashboard.html) also tracks work that requires a packaged build, a controller or a playthrough.
 
-## Linux download warning
+## Linux test results
 
-Chrome flagged a ZIP containing the AppImage during a Linux download. The cause is unresolved. Hold that download from distribution while investigating.
-
-- Identify the workflow run and record the exact Chrome message. If the original ZIP is available, compare its SHA-256 with the [GitHub Actions artifact digest](https://docs.github.com/en/actions/tutorials/store-and-share-data#validating-artifacts). The digest covers the ZIP, including its packaging. A match establishes which artifact was downloaded.
-- Review the package and its build inputs before release. The Linux job currently downloads `appimagetool` from a moving `continuous` URL without verifying a pinned checksum. This is a reproducibility concern. There is no evidence yet linking it to the warning.
+On 2026-12-29, the maintainer tested the AppImage on Ubuntu 26.10. Disc selection and setup worked, and the game played just as well as it did on macOS. Chrome did not flag the latest Linux ZIP download. The cause of the earlier warning is unknown.
 
 ## Linux desktop icons
 
-The Ubuntu 26.10 test on 2026-12-29 reached the game after disc selection on the default desktop. The file manager showed no Vexxed icon for the AppImage, and the running game had no Vexxed icon in the dock.
+The initial Ubuntu test showed generic icons in the file manager and dock. The new desktop integration still needs a visual check.
 
 Retest with a verified build that includes [optional desktop integration](../../README.md#linux-desktop-integration).
 
@@ -28,6 +25,8 @@ Retest with a verified build that includes [optional desktop integration](../../
 3. On each system, launch the packaged app with a fresh profile. Select a [supported disc image](discs.md), finish setup, quit and relaunch without the image. Check the title screen, menus and the first playable level.
 4. Change a key binding and a graphics option. Save after a heart, quit, then load the slot and check that progress and settings survived. Test controller vibration, unplugging and reconnecting on hardware.
 5. Check speech, music and movie playback. The Windows workflow skips FFmpeg, so expect PlayStation 2 and Xbox movies only in the macOS and Linux packages. Check the [FFmpeg notices](ffmpeg.md) and bundled licenses before distributing builds.
+
+Before publishing, compare the downloaded ZIPs with their [GitHub Actions artifact digests](https://docs.github.com/en/actions/tutorials/store-and-share-data#validating-artifacts). The Linux job still downloads `appimagetool` from the moving `continuous` URL. Pin and verify that tool to make builds easier to reproduce.
 
 For each report, include the commit, package version, OS, graphics backend, disc region, steps to reproduce and what happened. Keep disc images and extracted game files out of reports.
 

@@ -34,6 +34,7 @@
 > **We’re preparing a test release.** The first level has been completed with scripted input. A full playthrough is still unverified.
 
 **What works**
+- In our tests, Vexxed played just as well on Linux (Ubuntu 26.10 AppImage) as on macOS (Apple Silicon)
 - All 74 levels with a player start ran for 60 frames each on macOS with the European GameCube disc
 - Vexx's moves, attacks and powers, the enemies and bosses, puzzles, cameras and small games
 - Menus, four save slots with played time, movies, music, sounds and speech in five languages
@@ -83,7 +84,7 @@ Aurora draws with Direct3D 12 or Vulkan on Windows, Vulkan on Linux and Metal on
 | Linux | OpenSSL development files for SHA-1 (`libssl-dev` on Debian and Ubuntu). The file picker uses a desktop portal or Zenity. You can also drag the image onto the window. |
 | Internet access for the first build | Aurora's dependencies are downloaded while CMake configures the project |
 
-First-run setup and loading the game from a disc image have been tested on macOS (Apple Silicon) and Ubuntu 26.10 (AppImage). Windows still needs a test on a physical computer.
+First-run setup and gameplay have been tested on both Linux and macOS. Windows passed the automated startup check and still needs gameplay testing on a physical computer.
 
 ## Building
 

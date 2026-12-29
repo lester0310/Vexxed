@@ -76,4 +76,5 @@ For an incomplete installation, move only `game` aside and restart Vexxed. Leave
 
 `installer_test` runs synthetic checks with CTest. To exercise cancellation, installation and detection with your own verified
 disc, run `./build/release/installer_test orig/rom.rvz`. It creates a temporary destination. The first-run window, launch from
-the installed folder and movie startup have been exercised on macOS with an RVZ. On Ubuntu 26.10, the AppImage opened the disc picker and loaded the game after disc selection. Relaunching without the image on Linux and installing from a disc on Windows still need verification.
+the installed folder and movie startup have been exercised on macOS with an RVZ. On Ubuntu 26.10, the tester selected a disc image in the AppImage setup window and played the game successfully.
+Relaunching without the image on Linux and installing from a disc on Windows still need verification.
