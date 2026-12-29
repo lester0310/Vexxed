@@ -603,7 +603,7 @@ int ListMovies(const vexxed::GameDisc& disc, const std::string& text) {
       }
       if (source && error.empty()) {
         const auto& about = source->About();
-        std::printf("%10u  %-28s %g pictures a second; sound: %u channels, %u Hz", size, name.c_str(),
+        std::printf("%10u  %-28s %g pictures a second; sound: %u source channels, %u Hz, stereo output", size, name.c_str(),
                     static_cast<double>(about.picturesPerSecond), about.channels, about.rate);
         if (check)
           std::printf("; %u pictures, %.2f seconds, %.2f of sound", pictures, static_cast<double>(pictures) / static_cast<double>(about.picturesPerSecond),

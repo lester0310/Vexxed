@@ -12,8 +12,13 @@ cmake --build --preset release
 
 The script downloads the source of one FFmpeg release, checks its SHA-256 checksum and builds static libraries into `build/ffmpeg`.
 They hold the decoders for MPEG-2, WMV2 and the sound of the Xbox, and the reader of `.xmv` files, and nothing else. It needs `curl`,
-`make` and a C compiler; on x86, `nasm` makes the decoders faster. CMake takes only this build, never an FFmpeg of the computer.
+`patch`, `make` and a C compiler; on x86, `nasm` makes the decoders faster. CMake takes only this build, never an FFmpeg of the computer.
 Without it, the game builds and leaves these movies out.
+
+Rerun the script after updates to the bundled XMV patch, then configure and build again. The patch allows the final picture
+of an XMV packet to use up to four overlapping bytes per audio track within the packet. It preserves the original sound offsets.
+If an Xbox ADPCM block has an invalid step index, the reader substitutes 64 samples of silence per channel for that block
+and keeps the other blocks. The `xmv` test checks both cases with generated packets when FFmpeg is enabled.
 
 With FFmpeg 9.1, the script has been run on macOS (Apple Silicon), and every movie of the PlayStation 2 and Xbox images at hand
 decoded from start to end. Package Vexxed runs the script on macOS and Linux. The Windows job skips it.

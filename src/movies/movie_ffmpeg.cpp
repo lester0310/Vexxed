@@ -338,7 +338,8 @@ public:
           swr_init(convert) == 0) {
         m_convert.reset(convert);
         m_info.rate = static_cast<std::uint32_t>(m_audio->sample_rate);
-        m_info.channels = 2;
+        // Report the source layout. ReadNext still returns stereo for the mixer.
+        m_info.channels = static_cast<std::uint32_t>(m_audio->ch_layout.nb_channels);
       } else
         swr_free(&convert);
     }
@@ -367,19 +368,34 @@ private:
     return place;
   }
 
-  bool ReadMore(std::string&) override {
-    if (av_read_frame(m_format.get(), m_packet.get()) < 0)
+  bool ReadMore(std::string& error) override {
+    const int result = av_read_frame(m_format.get(), m_packet.get());
+    if (result < 0) {
+      if (result != AVERROR_EOF)
+        error = "cannot read the next Xbox movie packet";
       return false;
+    }
     if (m_packet->stream_index == m_videoStream)
       Decode(m_packet.get());
-    else if (m_convert && m_packet->stream_index == m_audioStream && avcodec_send_packet(m_audio.get(), m_packet.get()) == 0)
-      while (avcodec_receive_frame(m_audio.get(), m_frame.get()) == 0) {
+    else if (m_convert && m_packet->stream_index == m_audioStream) {
+      int status = avcodec_send_packet(m_audio.get(), m_packet.get());
+      while (status == 0) {
+        status = avcodec_receive_frame(m_audio.get(), m_frame.get());
+        if (status < 0)
+          break;
         const std::size_t before = m_sound.size();
         m_sound.resize(before + static_cast<std::size_t>(m_frame->nb_samples) * 2);
         auto* out = reinterpret_cast<std::uint8_t*>(m_sound.data() + before);
         const int done = swr_convert(m_convert.get(), &out, m_frame->nb_samples, m_frame->extended_data, m_frame->nb_samples);
         m_sound.resize(before + static_cast<std::size_t>(std::max(done, 0)) * 2);
+        if (done < 0) {
+          error = "cannot convert Xbox movie audio to stereo";
+          break;
+        }
       }
+      if (status < 0 && status != AVERROR(EAGAIN))
+        error = "cannot decode Xbox movie audio";
+    }
     av_packet_unref(m_packet.get());
     return true;
   }
@@ -396,7 +412,7 @@ private:
 } // namespace
 
 std::unique_ptr<MovieSource> OpenFfmpegMovie(TreeArchive::Reader read, std::uint32_t size, bool isPlayStation2, std::string& error) {
-  av_log_set_level(AV_LOG_ERROR);
+  av_log_set_level(isPlayStation2 ? AV_LOG_ERROR : AV_LOG_WARNING);
   if (isPlayStation2) {
     auto movie = std::make_unique<PlayStationMovie>(std::move(read), size);
     return movie->Open(error) ? std::move(movie) : nullptr;

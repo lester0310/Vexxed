@@ -32,6 +32,42 @@ rm -rf "${work:?}/$name" "$out"
 tar -xf "$archive" -C "$work"
 cd "$work/$name"
 
+# Keep the XMV changes in the distributed build script alongside the original source.
+patch -p0 <<'XMV_PATCH'
+--- libavformat/xmv.c
++++ libavformat/xmv.c
+@@ -460,1 +460,16 @@
++    /* Vexxed: a video tail can overwrite the first ADPCM predictor.
++     * A bad step index would discard every remaining block in this slice.
++     * Silence only the affected 64-sample block, preserving its duration. */
++    if (audio->codec_id == AV_CODEC_ID_ADPCM_IMA_XBOX) {
++        for (unsigned off = 0; off + audio->block_align <= pkt->size; off += audio->block_align) {
++            for (unsigned ch = 0; ch < audio->channels; ++ch) {
++                if (AV_RL16(pkt->data + off + 4 * ch + 2) > 88) {
++                    av_log(s, AV_LOG_WARNING, "Concealing invalid Xbox ADPCM block at %"PRId64"\n",
++                           pkt->pos + off);
++                    memset(pkt->data + off, 0, audio->block_align);
++                    break;
++                }
++            }
++        }
++    }
+     pkt->stream_index = audio->stream_index;
+@@ -491,2 +506,10 @@
+-    if ((frame_size + 4) > video->data_size)
+-        return AVERROR_INVALIDDATA;
++    if (frame_size + 4 > video->data_size) {
++        /* Vexxed: the four bytes deducted per track above can overlap
++         * the final video frame. Keep the original audio offsets. */
++        unsigned overlap = frame_size + 4 - video->data_size;
++        if (video->current_frame + 1 != video->frame_count ||
++            overlap > 4U * xmv->audio_track_count ||
++            video->data_offset + frame_size + 4 > xmv->next_packet_offset)
++            return AVERROR_INVALIDDATA;
++        video->data_size += overlap;
++    }
+XMV_PATCH
+
 # Never --enable-gpl or --enable-nonfree: the game is under the MIT license.
 set -- --prefix="$out" --enable-static --disable-shared --enable-pic \
   --disable-everything --disable-autodetect --disable-programs --disable-doc --disable-network --disable-avdevice --disable-avfilter \

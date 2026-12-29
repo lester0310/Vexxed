@@ -32,6 +32,7 @@ was made before Vexxed was configured, and scales the pictures to 640 x 480:
 | Console | Files | Pictures | Sound |
 |---|---|---|---|
 | PlayStation 2 | `DATA/VIDEOS/*.PSS`, one file for each language; the demo has only `VEXX/ATTRACT.PSS` | MPEG-2, 640 x 448, 25 (PAL) or 29.97 (NTSC) a second | 16-bit samples, 48000 Hz, in a stream of Sony's own that FFmpeg does not know; the port reads it itself |
+| Xbox (USA ISO) | Nine XMV movies with one track each at 32 kHz | WMV2 | Five with six-channel PCM and four with stereo Xbox ADPCM. The mixer receives stereo |
 | Xbox (prototype) | `data/videos/*.xmv`, English only | WMV2, 640 x 480, 29.97 a second | Read by FFmpeg |
 
 - The data of the game names these movies `.wmv`, `Cine1-ep.wmv` for example. `FindMovie` goes by the part before the ending, and takes
