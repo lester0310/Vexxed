@@ -241,16 +241,19 @@ The keys count by their place on an American keyboard. The controller's buttons 
 In the options, "Change Disc" starts the setup screen again. The installed copy is replaced only once the new one is complete, and the
 saved games are copied into `backups` in the game's data folder first. A game started with a path on the command line has no such entry.
 
-## Packaging for macOS
+## Packaging
 
 ```bash
 python3 tools/package_game.py
 ```
 
-This puts `Vexxed.app`, with the libraries that it loads inside, into a `.dmg` in `build/packages`. Build first. It takes the
-libraries of Homebrew from the build computer, so the app runs only on that version of macOS or newer. It is signed for that computer
-only, not notarized: another Mac asks before it opens it. The licenses of Aurora and of what is built into the program are not
-collected yet, so this is for testing, not for giving out.
+Build first. On macOS this puts `Vexxed.app`, with the libraries that it loads inside, into a `.dmg` in `build/packages`; on Windows it
+makes a `.zip`, and on Linux an `.AppImage` (give the path of `appimagetool` with `--appimagetool`). On GitHub, the workflow
+**Package Vexxed** makes all three: start it by hand on the Actions page. It releases nothing.
+
+The macOS app runs on the version of macOS that built it or newer. It is not notarized, so a Mac asks before it opens it. The Windows
+package has no movies of the PlayStation 2 and Xbox. Neither the Windows nor the Linux package has been played yet. The license files of Dawn and
+nod are not in the build: put them into `assets/licenses` before giving a package out.
 
 ## Mods
 

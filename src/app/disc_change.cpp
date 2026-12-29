@@ -7,6 +7,7 @@
 #include <SDL3/SDL_process.h>
 
 #include <cstdio>
+#include <cstdlib>
 #include <string_view>
 #include <vector>
 
@@ -39,6 +40,9 @@ int RestartForDiscChange(int result, int argc, char* argv[]) {
       arguments.push_back(argv[i]);
   arguments.push_back(kChange);
   arguments.push_back(nullptr);
+  // In an AppImage the program lies in a folder that goes away with it, so it is the AppImage that starts again.
+  if (const char* const image = std::getenv("APPIMAGE"); image && *image)
+    arguments.front() = image;
   SDL_Process* const process = SDL_CreateProcess(arguments.data(), false);
   if (!process) {
     std::fprintf(stderr, "ERROR: Vexxed cannot start again: %s\n", SDL_GetError());

@@ -1,0 +1,114 @@
+name: Package Vexxed
+
+# By hand only, and nothing is released: the packages are attached to the run.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version in the file names
+        default: 0.1.0-alpha
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Package ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Windows, os: windows-2022 }
+          - { name: Linux, os: ubuntu-24.04 }
+          - { name: macOS, os: macos-26 }
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+      - name: Set up Visual Studio
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+      - name: Install Ninja (macOS)
+        if: runner.os == 'macOS'
+        run: brew install ninja
+      - name: Install packages (Linux)
+        if: runner.os == 'Linux'
+        run: >
+          sudo apt-get update && sudo apt-get install -y ninja-build nasm libssl-dev
+          libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxss-dev libxtst-dev libxfixes-dev
+          libxkbcommon-dev libwayland-dev wayland-protocols libegl1-mesa-dev libgl1-mesa-dev
+          libasound2-dev libpulse-dev libudev-dev libdbus-1-dev
+      - name: Install appimagetool (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          curl -fsSL -o /tmp/appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x /tmp/appimagetool
+      # For the movies of the PlayStation 2 and Xbox. Not on Windows: the script has not been tried there.
+      - name: Build FFmpeg
+        if: runner.os != 'Windows'
+        run: tools/build_ffmpeg.sh
+      - run: cmake --preset release
+      - run: cmake --build --preset release
+      - run: ctest --test-dir build/release --output-on-failure
+      - name: Package (Linux)
+        if: runner.os == 'Linux'
+        run: python3 tools/package_game.py --version "$VERSION" --appimagetool /tmp/appimagetool
+        env:
+          VERSION: ${{ inputs.version }}
+      - name: Package (macOS / Windows)
+        if: runner.os != 'Linux'
+        shell: bash
+        run: python3 tools/package_game.py --version "$VERSION"
+        env:
+          VERSION: ${{ inputs.version }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vexxed-${{ matrix.name }}
+          path: |
+            build/packages/*.dmg
+            build/packages/*.zip
+            build/packages/*.AppImage
+          if-no-files-found: error
+      # Starts the packed program without a disc, which shows the setup screen, and takes a picture of it
+      - name: Start it (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y xvfb mesa-vulkan-drivers libvulkan1 imagemagick
+          mkdir -p build/started
+          export APPIMAGE_EXTRACT_AND_RUN=1
+          xvfb-run -a -s "-screen 0 1400x900x24" bash -c '
+            ./build/packages/*.AppImage & program=$!
+            sleep 20
+            import -window root build/started/Linux.png
+            kill -0 $program && kill $program'
+      - name: Start it (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force build/started | Out-Null
+          Expand-Archive (Get-Item build/packages/*.zip) build/unpacked
+          $program = Start-Process build/unpacked/Vexxed/vexxed.exe -PassThru
+          Start-Sleep 20
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $area = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $picture = New-Object System.Drawing.Bitmap $area.Width, $area.Height
+          [System.Drawing.Graphics]::FromImage($picture).CopyFromScreen($area.Location, [System.Drawing.Point]::Empty, $area.Size)
+          $picture.Save("$PWD/build/started/Windows.png")
+          if ($program.HasExited) { throw "It ended with code $($program.ExitCode)" }
+          Stop-Process $program
+      - name: Start it (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p build/started
+          build/packages/Vexxed.app/Contents/MacOS/vexxed & program=$!
+          sleep 20
+          screencapture -x build/started/macOS.png || true
+          kill -0 $program && kill $program
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: started-${{ matrix.name }}
+          path: build/started/*
+          if-no-files-found: ignore
