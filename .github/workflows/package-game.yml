@@ -45,11 +45,24 @@ jobs:
         run: |
           curl -fsSL -o /tmp/appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
           chmod +x /tmp/appimagetool
-      # For the movies of the PlayStation 2 and Xbox. Not on Windows: the script has not been tried there.
+      - name: Set up MSYS2 for FFmpeg (Windows)
+        if: runner.os == 'Windows'
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MSYS
+          path-type: inherit
+          install: make patch diffutils tar xz curl
+      - name: Build FFmpeg with Visual Studio (Windows)
+        if: runner.os == 'Windows'
+        shell: msys2 {0}
+        run: |
+          set -e
+          command -v cl.exe
+          sh tools/build_ffmpeg.sh
       - name: Build FFmpeg
         if: runner.os != 'Windows'
         run: tools/build_ffmpeg.sh
-      - run: cmake --preset release
+      - run: cmake --preset release -DVEXXED_REQUIRE_FFMPEG=ON
       - run: cmake --build --preset release
       - run: ctest --test-dir build/release --output-on-failure
       - name: Package (Linux)
