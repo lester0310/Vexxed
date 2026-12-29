@@ -252,8 +252,8 @@ makes a `.zip`, and on Linux an `.AppImage` (give the path of `appimagetool` wit
 **Package Vexxed** makes all three: start it by hand on the Actions page. It releases nothing.
 
 The macOS app runs on the version of macOS that built it or newer. It is not notarized, so a Mac asks before it opens it. The Windows
-package has no movies of the PlayStation 2 and Xbox. Neither the Windows nor the Linux package has been played yet. The license files of Dawn and
-nod are not in the build: put them into `assets/licenses` before giving a package out.
+package has no movies of the PlayStation 2 and Xbox. Neither the Windows nor the Linux package has been played yet. Dawn and nod come to the build
+without license files, so theirs are kept in `assets/licenses`.
 
 ## Mods
 
