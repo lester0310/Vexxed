@@ -254,7 +254,6 @@ goal = "One level can be played from start to finish."
 [[milestone]]
 id = "functions"
 title = "Port every function"
-now = true
 goal = "The port does everything that the original's code does, file by file."
 
   [[milestone.task]]
@@ -366,6 +365,7 @@ goal = "The port does everything that the original's code does, file by file."
 [[milestone]]
 id = "complete"
 title = "The whole game"
+now = true
 goal = "The game can be finished, with sound, saves and movies."
 
   [[milestone.task]]

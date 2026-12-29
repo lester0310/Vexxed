@@ -43,7 +43,7 @@
 | The Hall of Heroes, where the next heart is chosen, and the rifts to all worlds | The end with 60 hearts was not tried |
 | Both kinds of small games, falling tiles and rings | The two hard ones were not won yet |
 | Music (day/night crossfades, fights and races), sounds, underwater muffling, and speech in five languages; sky, fog, shadows, particles, hot air and branched lightning | Where a level names only an introduction, its links have to start the music that follows ([sound](docs/notes/sound.md)) |
-| Extras for PC: a choice of picture shapes up to 32:9, up to 4K, pyramid bloom, turning reflections, uncapped frame rates (verified 30–240 FPS), two controller layouts, remappable keys/mouse, [mods](docs/notes/mods.md) with Blender `.glb` import, and cheats with Level Select | Ready-made desktop downloads and Windows/Linux live checks ([All extras](docs/notes/pc-port-features.md)) |
+| Extras for PC: a choice of picture shapes up to 32:9, up to 4K, pyramid bloom, turning reflections, a glow of lava on what is near it, uncapped frame rates (verified 30–240 FPS), two controller layouts, remappable keys/mouse, [mods](docs/notes/mods.md) with Blender `.glb` import, and cheats with Level Select | Ready-made desktop downloads and Windows/Linux live checks ([All extras](docs/notes/pc-port-features.md)) |
 | Any Vexx disc: GameCube, PlayStation 2 or Xbox, [with some differences](docs/notes/discs.md). The movies of the PlayStation 2 and Xbox need [an extra build step](docs/notes/ffmpeg.md) | GameCube discs of other regions and a final Xbox disc were not tried |
 
 [What is ported, and what is not](docs/PORTING-PROGRESS.md) lists every part, and [the plan](docs/notes/next-steps.md) says what comes next: every function of the
@@ -185,16 +185,19 @@ The first-run installer has been tested on macOS (Apple Silicon). Windows and Li
 | Light the claws when the power is full, or put them out | `G` | `R` |
 | Turn the camera | Mouse, or the arrow keys | Right stick |
 | Put the camera behind Vexx | `Tab` | `R` |
+| Look around through his eyes | `Z` | `X` |
 | Back to the start | `R` | `Y` |
-| Fly with the camera, or play again | `P` | `Start` |
+| Fly with the camera, or play again (not in a game started from the menus) | `P` | `Start` |
 | Show the solid surfaces, or the level | `V` | |
 | Let Vexx fly, or land, when this cheat is on | `N` | `L` and `R` |
 | Then up and down; fast | `Space` and `Q`; `Shift` | `R` and `L`; `B` |
 | Give Vexx the model of the movies, or his usual one | `J` | |
+| Full screen, or a window | `F10` | |
+| Show what each part of a frame costs | `F` | |
 
-In a game that was started from the menus, `Esc`, `Enter` or `Start` opens the pause menu, which also leads to the inventory. "Settings" in the options, or `X` on a controller in the pause menu, opens the [graphics settings](docs/notes/graphics-settings.md). `L` and `R` (`Q` and `E`) go from there to the controls, the cheats and the [mods](#mods).
+In a game that was started from the menus, `Esc`, `Enter` or `Start` opens the pause menu, which also leads to the inventory. "Settings" in the options, or `X` in the pause menu, opens the [graphics settings](docs/notes/graphics-settings.md). `L` and `R` (`Q` and `E`) go from there to the controls, the cheats and the [mods](#mods).
 
-The table shows the GameCube layout. With the "Modern" layout in the controls, `X` attacks, `B` also crouches, `Y` looks around and `Z` goes back to the start. The same page sets the speed and direction of the camera, the dead zone of the sticks and the vibration.
+The table shows the GameCube layout and the keys as they are at first; the controls page changes the keys of the actions. With the "Modern" layout in the controls, `X` attacks, `B` also crouches, `Y` looks around and `Z` goes back to the start. The same page sets the speed and direction of the camera, the dead zone of the sticks and the vibration.
 Cheats are off at every start and are never saved.
 
 `Esc` sets the mouse pointer free, and a click into the window catches it again.
@@ -306,6 +309,7 @@ description New models for Vexx and the Puggles
 |---|---|---|
 | Models and characters | `.glb` (glTF 2.0 Binary), for example from Blender | `.atf`, `.mtf` |
 | Textures of models, levels and effects | `.png` | `.tgax` |
+| A model for things that are only effects, such as the shards | `.glb` at the path of their `.atr` file ([notes](docs/notes/mods.md#your-own-models-glb)) | Those effects |
 | Other files, such as levels, effects and menus | The game's own format | The same file |
 
 Sounds, music and movies cannot be replaced. **[Making a mod](docs/notes/modding-guide.md)** goes through it step by step.
@@ -395,6 +399,9 @@ The extracted files belong to the game's owners. Do not share them or add them t
 | Path | What it holds |
 |---|---|
 | `src/` | The port's own code |
+| `src/app/` | Starts the program, reads its options and runs each frame |
+| `src/scene/` | Brings a level to life: what Vexx picks up and reacts to, its scenes, small games, camera and drawing |
+| `src/mods/` | Imports mods and lays them over the files of the game |
 | `src/installer/` | First-run disc selection, extraction and verification |
 | `src/files/` | Reads the disc image, the game's `.tre` archives, textures, fonts, texts, models, animations, facial expressions, levels, collision, sounds, particle effects, trails, and the links that say what reacts to what |
 | `src/audio/` | Chooses, mixes and plays the sounds |
@@ -410,6 +417,7 @@ The extracted files belong to the game's owners. Do not share them or add them t
 | `src/video/` | Draws pictures, text, models, levels and effects, follows Vexx with the camera, and saves screenshots |
 | `src/tools/` | `vexxed-files`, the tool for looking at the game's files, and `vexxed-compare`, which runs the original code against the port |
 | `src/explorer/` | `vexxed-explorer`, the graphical model, animation and level browser and Blender exporter ([guide](docs/notes/explorer.md)) |
+| `assets/` | The icons, and the license files of Dawn and nod |
 | `orig/` | Your own disc image (ignored by Git) |
 | `extern/aurora/` | Aurora, as a Git submodule |
 | `extern/vexx-decompiled/` | Vexx Decompiled, as a Git submodule. The port follows it, and is compared with it |
@@ -422,9 +430,9 @@ The extracted files belong to the game's owners. Do not share them or add them t
 | `docs/FUNCTIONS.md`, `docs/progress/functions/` | Every function of the original game, and what the port has of it |
 | `docs/notes/next-steps.md` | The plan: in which order the rest is ported |
 | `docs/notes/` | Findings, such as the original's cheats and the first trial with the game's code |
-| `tools/` | Dashboard generator, the list of functions, a comparison of the speed of the original code and the port, and a count of the game code that compiles for 64-bit computers |
+| `tools/` | Dashboard generator, the list of functions, packaging, the build of FFmpeg, a comparison of the speed of the original code and the port, and a count of the game code that compiles for 64-bit computers |
 | `tests/` | Tests of the port and of the dashboard |
-| `.github/workflows/` | Automatic builds for Windows, Linux and macOS |
+| `.github/workflows/` | Automatic builds for Windows, Linux and macOS, and packaging that is started by hand |
 
 ## Progress
 
@@ -443,8 +451,8 @@ Updated 2026-12-28, from [`tasks.toml`](docs/progress/tasks.toml):
 | 3 | Read the game's files | The game loads its files from a disc image that the player chooses. | 4 / 4 |
 | 4 | Title screen | The game starts and shows its title screen and menus. | 1 / 4 |
 | 5 | First level playable | One level can be played from start to finish. | 13 / 16 |
-| 6 | **Port every function** (now) | The port does everything that the original's code does, file by file. | 14 / 15 |
-| 7 | The whole game | The game can be finished, with sound, saves and movies. | 6 / 8 |
+| 6 | Port every function | The port does everything that the original's code does, file by file. | 14 / 15 |
+| 7 | **The whole game** (now) | The game can be finished, with sound, saves and movies. | 6 / 8 |
 | 8 | Polish and release | Anyone can download it and play. | 4 / 5 |
 
 A task counts only when all of it is finished. The [list of functions](docs/FUNCTIONS.md) shows more. Of 5,176 functions of the original game that a port needs,

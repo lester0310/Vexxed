@@ -55,6 +55,6 @@ The camera of `vexxed --level` already uses R and L for up and down, but A for 4
    - "Infinite power" is new; the original has nothing like it.
    - Creatures without a brain do not think, turn or walk. They still move on the spot, fall, take blows and hurt by touch. What they do never ends, so
      one that dies stays where it is.
-2. **Level select:** needs a new menu. The one of the PS2 version showed levels, player states, frames per second and more.
+2. **Level select:** done, as a new menu in the Cheats page. The one of the PS2 version also showed player states, frames per second and more.
 3. **Bungie-head and Balloon-head:** new code. What they should look like is a guess.
 4. **Live verification:** test each toggle in-game against enemies, falls, and walls.
