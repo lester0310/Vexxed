@@ -36,7 +36,10 @@ cd "$work/$name"
 patch -p0 <<'XMV_PATCH'
 --- libavformat/xmv.c
 +++ libavformat/xmv.c
-@@ -460,1 +460,16 @@
+@@ -457,6 +457,21 @@
+     if (result <= 0)
+         return result;
+ 
 +    /* Vexxed: a video tail can overwrite the first ADPCM predictor.
 +     * A bad step index would discard every remaining block in this slice.
 +     * Silence only the affected 64-sample block, preserving its duration. */
@@ -53,7 +56,12 @@ patch -p0 <<'XMV_PATCH'
 +        }
 +    }
      pkt->stream_index = audio->stream_index;
-@@ -491,2 +506,10 @@
+ 
+     /* Advance offset */
+@@ -488,8 +503,16 @@
+     frame_size      = (frame_header & 0x1FFFF) * 4 + 4;
+     frame_timestamp = (frame_header >> 17);
+ 
 -    if ((frame_size + 4) > video->data_size)
 -        return AVERROR_INVALIDDATA;
 +    if (frame_size + 4 > video->data_size) {
@@ -66,6 +74,9 @@ patch -p0 <<'XMV_PATCH'
 +            return AVERROR_INVALIDDATA;
 +        video->data_size += overlap;
 +    }
+ 
+     /* Get the packet data */
+     result = av_get_packet(pb, pkt, frame_size);
 XMV_PATCH
 
 # Never --enable-gpl or --enable-nonfree: the game is under the MIT license.
