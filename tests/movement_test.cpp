@@ -992,6 +992,19 @@ static void TestAnimator() {
   CHECK(Near(height(0.1f), (static_cast<float>(Clip::Walk) + static_cast<float>(Clip::Jog)) / 2));
   vexx.averageSpeed = 6;
   CHECK(Near(height(0.1f), static_cast<float>(Clip::Run)));
+
+  // A recorded entrance moves him without stick input, as in Timberdale.
+  Vexx actor;
+  VexxAnimator playback;
+  for (int i = 1; i <= 60; ++i) {
+    actor.Perform({6 * i * Vexx::kStep, 0, 0}, 0, true);
+    playback.Update(animations, settings, actor, Vexx::kStep);
+  }
+  CHECK(Near(actor.averageSpeed, 6) && playback.GetShown().clip == Clip::Run);
+  for (int i = 1; i <= 60; ++i)
+    actor.Perform({6, i * Vexx::kStep, 0}, 0, false);
+  playback.Update(animations, settings, actor, Vexx::kStep);
+  CHECK(Near(actor.averageSpeed, 0) && playback.GetShown().clip == Clip::Idle);
 }
 
 // Vexx in front of a box, x from 0 to 10 and up to 10 high, whose sides he can climb. He jumps at it.

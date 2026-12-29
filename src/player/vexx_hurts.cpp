@@ -287,6 +287,8 @@ void Vexx::Perform(const Vector& place, float newYaw, bool walks) {
   position = place;
   yaw = newYaw;
   velocity = (place - before) * (1 / kStep);
+  // Recorded movement bypasses the stick. EndStep samples this speed for the walk and run animations.
+  m_wantedSpeed = walks ? HorizontalSpeed() : 0;
   onGround = true;
   m_wall.reset();
   lean = bank = bob = 0;
