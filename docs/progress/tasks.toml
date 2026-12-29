@@ -226,7 +226,7 @@ goal = "One level can be played from start to finish."
   [[milestone.task]]
   title = "The other enemies and the bosses"
   status = "doing"
-  note = "Both Sumo fights, the Mummy and all three forms of Yabu are implemented. Tests used forced falls, repositioning or health refills for some fights. Wins without assistance still need checking (docs/notes/creatures.md)."
+  note = "The maintainer won all three rounds against the World 1 Sumo in Timberdale without assistance. Unassisted wins still need verification against the World 4 Sumo, the Mummy and all three forms of Yabu (docs/notes/creatures.md)."
 
   [[milestone.task]]
   title = "Health, hearts and lives"
@@ -451,4 +451,4 @@ goal = "Test the packages and publish a build for Windows, Linux and macOS."
   [[milestone.task]]
   title = "Ready-made downloads for Windows, Linux and macOS"
   status = "doing"
-  note = "Package Vexxed run #3 passed on all three systems. Gameplay was comparable on Ubuntu 26.10 and macOS. Chrome no longer flagged the Linux ZIP in the latest download test. Windows gameplay and the Linux desktop icons still need checking (docs/notes/next-steps.md)."
+  note = "Package Vexxed run #3 passed on all three systems. Gameplay was comparable on Ubuntu 26.10 and macOS. The Vexxed icon now appears in the Ubuntu file manager and dock. Chrome did not flag the latest Linux ZIP download. Windows gameplay and Linux launcher installation and removal still need testing (docs/notes/next-steps.md)."

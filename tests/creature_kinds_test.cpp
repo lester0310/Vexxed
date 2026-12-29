@@ -1,6 +1,7 @@
 // Checks what single kinds of creatures do in their own way, on a made-up floor. Needs no game files.
 #include "creature_builder.hpp"
 #include "files/level.hpp"
+#include "game/hit_flash.hpp"
 #include "game/lasting_blows.hpp"
 #include "creatures/flying_things.hpp"
 
@@ -995,7 +996,7 @@ static void TestFirstSumo() {
       Actor("Bosses: Sumo1",
             {Value("ims", 1), Value("sak1", 2), Value("sak2", 3), Value("its", 30), Value("tsak1", 60), Value("tsak2", 90), Value("idas", 25),
              Value("dasafk", 25), Value("dasask", 25), Value("btfl", 60), Value("btfs", 1), Value("msat", 3), Value("bht", 2.5), Value("sf", -0.225),
-             Value("cpbb", 1.5), Value("cpbu", 0.5), Value("cstt", 2), Value("cnb_s1", 1), Value("smstep", 2)},
+             Value("cpbb", 1.5), Value("cpbu", 0.5), Value("dapbbm", 2), Value("cstt", 2), Value("cnb_s1", 1), Value("smstep", 2)},
             {ModeOf("idle", false), ModeOf("patrol", false), ModeOf("approach", false), ModeOf("attack", false), ModeOf("taunt", true),
              ModeOf("preattack", true), ModeOf("stunned", false), ModeOf("bellybounce", true), ModeOf("comeon", true), ModeOf("flinch", true),
              ModeOf("presummon", true), ModeOf("summonplayer", false), ModeOf("pickup", true), ModeOf("punch", false), ModeOf("toss", true),
@@ -1067,10 +1068,37 @@ static void TestFirstSumo() {
     CHECK(fight.play.Count(Kind::Restarts) == 1);
   }
 
-  // He loses three rounds.
   auto dashes = settings;
   dashes.dashEvery = 1;
   dashes.summonEvery = 60;
+  // Timberdale's sumo.atr has no ctpd. The dash still throws Vexx back at twice the normal speed.
+  {
+    Fight tackle(dashes);
+    tackle.Hear("RoundStarted");
+    CHECK(tackle.Until(Mode::Attack, 20));
+    for (int i = 0; i < 60 && !tackle.play.Count(Kind::Hurt); ++i)
+      tackle.play.Run(1.0f / 60);
+    const auto hit = std::find_if(tackle.play.events.begin(), tackle.play.events.end(), [](const auto& event) { return event.kind == Kind::Hurt; });
+    CHECK(hit != tackle.play.events.end());
+    if (hit != tackle.play.events.end()) {
+      CHECK(hit->isThrown && hit->amount == 0);
+      Vexx vexx;
+      VexxSettings player;
+      const float health = vexx.health;
+      vexx.Hurt(player, tackle.Sumo().position, hit->amount, hit->push);
+      CHECK(vexx.action == Vexx::Action::KnockedBack && vexx.health == health);
+      CHECK(Near(vexx.HorizontalSpeed(), 15) && Near(vexx.velocity[1], 4));
+      VexxFlash flash;
+      CHECK(!flash.Update(1.0f / 60, vexx.UnhurtableFor(), player.unhurtableTime));
+      vexx.Hurt(player, tackle.Sumo().position, 1, hit->push);
+      CHECK(vexx.health == health - 1 && flash.Update(1.0f / 60, vexx.UnhurtableFor(), player.unhurtableTime));
+    }
+    // Overlap on subsequent frames of the same tackle must not restart the knockback.
+    tackle.play.Run(0.1f);
+    CHECK(tackle.play.Count(Kind::Hurt) == 1);
+  }
+
+  // He loses three rounds.
   Fight fight(dashes);
   const auto& sumo = fight.Sumo();
   const Mode falls[] = {Mode::FirstKnockout, Mode::SecondKnockout, Mode::Knockout};

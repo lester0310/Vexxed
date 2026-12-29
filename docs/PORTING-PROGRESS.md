@@ -107,12 +107,12 @@ Notes: [creatures](notes/creatures.md), [generators](notes/generators.md)
 
 | What | Status | Notes and remaining checks |
 |---|---|---|
-| Sumo | 🟡 | Nobody has won the fourth round fairly |
+| World 4 Sumo (`Bosses: Sumo2`) | 🟡 | The fourth round still needs an unassisted win |
 | Yabu, first form, and his wraiths | 🟡 | The spider legs at the end; not won fairly |
 | Yabu, the monster | 🟡 | The head tracks Vexx. Check the landing shadow and win without assistance. |
 | Yabu, last form | 🟡 | Not won fairly |
 | Mummy (`Bosses: Mummy`, `MummyBall`) | 🟡 | One, in `mummyarena`, needed for a heart. The heart appears after the fight. Nobody has won it fairly: for the test the ball did not touch Vexx, and he was put beside the resting Mummy |
-| `Bosses: Sumo1` | 🟡 | `creature_first_sumo.cpp`. One, in `ac1`, needed for a heart. He pulls Vexx to him, picks him up, strikes and throws him; three rounds, and the heart comes down. Nobody has won them fairly: the falls were forced for the test |
+| World 1 Sumo (`Bosses: Sumo1`) | ✅ | The maintainer won all three rounds in Timberdale (`ac1`) without assistance. The Sumo's tackle knocks Vexx back without costing health. |
 
 ## 5. Links: what reacts to what
 

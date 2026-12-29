@@ -298,7 +298,8 @@ void Creature::TouchSumo(Context& context) {
   const Vector away = Direction(Flat(prey.position - position), Forward());
   const bool isInFront = std::fabs(AngleTo(prey.position)) < 60 * kRadians;
   const bool isDashing = m_mode == CreatureMode::Attack, bounces = m_mode == CreatureMode::BellyBounce;
-  if (m_sumo.isFighting && isInFront && (isDashing || bounces) && prey.canBeHurt) {
+  // A tackle can overlap Vexx for several frames. Let the current knockback finish before another hit.
+  if (m_sumo.isFighting && isInFront && (isDashing || bounces) && prey.canBeHurt && !StopsPrey()) {
     Event hurt{Event::Kind::Hurt};
     hurt.amount = m_settings->touchDamage;
     hurt.isThrown = true;

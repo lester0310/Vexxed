@@ -9,9 +9,9 @@ On 2026-12-29, the maintainer tested the AppImage on Ubuntu 26.10. Disc selectio
 
 ## Linux desktop icons
 
-The initial Ubuntu test showed generic icons in the file manager and dock. The new desktop integration still needs a visual check.
+The maintainer confirmed that the Vexxed icon now appears both in the file manager and in the dock while the game is running on Ubuntu 26.10.
 
-Retest with a verified build that includes [optional desktop integration](../../README.md#linux-desktop-integration).
+For future builds, use these steps to check [optional desktop integration](../../README.md#linux-desktop-integration). Installing and removing the launcher still need an end-to-end check.
 
 1. Launch the AppImage normally. It should open without creating a desktop entry. File managers without an [AppImage thumbnailer](https://docs.appimage.org/reference/appdir.html) may show a generic file icon.
 2. Run `--install-desktop` as the desktop user. Check the AppImage icon in GNOME Files and the new Vexxed entry in the application menu.
@@ -49,7 +49,7 @@ The level check runs 60 frames in each level with a player start. The scene chec
 ## Gameplay checks still open
 
 - Repeat the first level from the title screen, then finish a game through the credits. The 60-heart portal was tested separately.
-- Win both Sumo fights, the Mummy fight, all three forms of Yabu and both hard minigames without test assistance.
+- Win the World 4 Sumo fight, the Mummy fight, all three forms of Yabu and both hard minigames without test assistance. The maintainer beat the World 1 Sumo unassisted.
 - Record full routes for [all 81 hearts](hearts.md). Include the moving poles, the crate in Podling Garden and the plates in Daggercrag.
 - Compare movement, lighting, timing and sound with the original in Dolphin. The collision hit test is the only direct comparison with the original code so far.
 

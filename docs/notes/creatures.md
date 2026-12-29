@@ -112,6 +112,7 @@ for which its settings give a time and an animation (`Setup`).
   Since the first blow Vexx can free himself by turning the stick, as from a HobbleTrod. During a round nothing hurts Vexx: only who leaves
   the ring counts. Three lost rounds kill him, three won ones bring the heart down. The level's links show the rounds, the board and the
   fades; the values 53 to 55 of `Game.hst` count. If Vexx dies, the fight begins at the first round.
+  The maintainer won all three rounds without assistance. In `sumo.atr`, `ctpd` defaults to zero, so the tackle knocks Vexx back without taking health or triggering the red damage flash.
 - **The Mummy** (`creature_mummy.cpp`): when Vexx is in the arena, it rolls up. The ball is a second actor in the original; here one creature has
   both forms, and `ShowBall` in `creature_behavior.cpp` shows the ball (`MummyBall.atr`) in its place. It hunts him for 8 to 14 s, faster after each hit, rolls
   past him when he is near, and at the edge of the arena it bounces three times after him; a green mark shows where it lands. If it has hit him,

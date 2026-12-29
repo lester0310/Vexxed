@@ -280,7 +280,8 @@ its new location. To remove the launcher and icon, run
 
 Both commands use Python 3 and apply only to your account. They leave the AppImage, game data, settings,
 mods and saves in place. On GNOME, the installer also uses `gio` to set the file icon when the desktop
-supports custom icons. Other file managers may show a generic icon. Playing requires neither Python nor
+supports custom icons. On Ubuntu 26.10, we verified the Vexxed icon in both the file manager and the dock.
+Other file managers may show a generic icon. Playing requires neither Python nor
 desktop integration.
 
 ## Mods

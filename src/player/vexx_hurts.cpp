@@ -179,7 +179,9 @@ void Vexx::KickOutOfBlow(const VexxSettings& settings) { StartInAir(Action::Flar
 
 void Vexx::TakeDamage(const VexxSettings& settings, const Vector& source, float damage, const std::optional<Vector>& thrown) {
   health -= std::ceil(damage);
-  m_unhurtable = settings.unhurtableTime;
+  // BounceAndDamage still throws Vexx when the Sumo has no touch damage, but skips hit stun and its red flash.
+  if (!thrown || damage > 0)
+    m_unhurtable = settings.unhurtableTime;
   if (IsSwimming()) { // there he only loses health
     if (health <= 0)
       Change(Action::Drown);
