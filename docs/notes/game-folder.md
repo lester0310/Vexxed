@@ -5,7 +5,7 @@ The first-run screen is part of `vexxed`. No launcher, downloaded game files or 
 ## Startup
 
 1. An explicit image or folder path takes precedence and bypasses setup for this run.
-2. With no path, Vexxed checks the sizes of all six files, the archive table and the zeroed span in `game`.
+2. With no path, Vexxed checks the installation in `game`. For the European GameCube disc this includes all six file sizes, the archive table and the zeroed span.
 3. If the installation is missing or incomplete, Vexxed opens its disc picker. Select the image or drop it on the window.
    Setup starts the game as soon as the disc is accepted.
 
@@ -69,8 +69,7 @@ For `GJXP51`, the installer reads the GameCube magic and disc ID, checks free sp
 A disc hash mismatch warns the player but allows extraction. Wrong IDs, unexpected archive layouts, failed entry CRCs and
 incorrect movie checksums stop setup. The installer checks each staged file before it publishes the folder.
 
-Cancel returns to disc selection and removes only the staging directory created by this run. Setup never replaces an existing
-folder. If an interrupted install left a stale `game.partial`, first make sure no setup is running and move that directory aside.
+Cancel returns to disc selection and removes only the staging directory created by this run. First-run setup leaves an existing folder alone. **Options → Change Disc** stages a new copy and backs up saves in `backups` before replacing the installed game. If an interrupted install left a stale `game.partial`, first make sure no setup is running and move that directory aside.
 For an incomplete installation, move only `game` aside and restart Vexxed. Leave the neighboring saves, mods, words and settings alone.
 
 ## Testing

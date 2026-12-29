@@ -1,12 +1,10 @@
 # What is ported, and what is not
 
-**The list that counts is [FUNCTIONS.md](FUNCTIONS.md)**, with every function of the original. This page describes the same work by what a player sees.
-
-This file follows the code of the original game, part by part: does the port have its own version, and what is still missing? The
-[dashboard](dashboard.html) shows the milestones, and [the plan](notes/next-steps.md) says in which order the rest is written.
+The [function list](FUNCTIONS.md) tracks implementation. This page covers what players can do, remaining differences and checks that still need a playthrough.
+See the [dashboard](dashboard.html) for milestones and the [test release checklist](notes/next-steps.md) for package checks.
 
 **The base is the finished decompilation**, Vexx Decompiled `690cd911` of 2026-12-26: all 10,716 functions are the same as in the GameCube game, and all
-of its data comes from the source. So whatever is missing below can be read there.
+of its data comes from the source. The port uses its own C++ implementations and replacements.
 
 Checked on 2026-12-26 by reading both projects and the links of the levels, against `dbb92e8f`; the marks were brought up to date with Vexxed `4526836`. The 33
 commits after `dbb92e8f` changed no behaviour that is known: they joined files and made the last functions exact. The files that were read only in small parts then were read for the list of functions, which has the details. On 2026-12-28 the rows for what had been added since then were checked against the code.
@@ -14,7 +12,7 @@ commits after `dbb92e8f` changed no behaviour that is known: they joined files a
 | Mark | Meaning |
 |---|---|
 | ✅ | Written, and it works in the port. Small differences are in the notes |
-| 🟡 | Works, but something named in the last column is missing |
+| 🟡 | A known difference or a gameplay check remains |
 | ⬜ | Not written yet |
 | ➖ | Not needed: replaced by a library, or no level uses it |
 
@@ -22,29 +20,18 @@ commits after `dbb92e8f` changed no behaviour that is known: they joined files a
 ([compare_speed.py](../tools/compare_speed.py)). Everything else follows the decompiled code and the files, but nobody has compared it
 with the running game yet.
 
-## The largest gaps
+## What remains for testing
 
-What a player misses most. This is not the order of the work: [the plan](notes/next-steps.md) goes through the original's code area by area.
-
-1. ~~Solid boxes and balls~~: done on 2026-12-26. Benches, urns, torches, the blocks of Breakout and the falling platforms stop Vexx.
-2. **Objects that move each other:** things that only links or paths move go through walls, and only Vexx is pushed, carried, hurt or blown away.
-3. ~~Lifting, carrying, throwing and pushing~~ (done 2026-12-26)
-4. ~~Vexx at a machine~~: done on 2026-12-27. He sits at the cannon of the ship and at the stick of the Breakout game.
-5. ~~Bosses~~: all boss functions are ported as of 2026-12-27 (not yet won fairly by hand against a console).
-6. ~~Rods of machines, and sliding along paths~~: done.
-7. ~~The button that turns the camera behind him~~ (done 2026-12-26: `Tab`, or `R` on a controller)
-8. ~~The home region of creatures~~: done.
-9. ~~Particles that hit the ground, bounce and run their links~~ (done 2026-12-26)
-10. ~~The music of the night, of fights and of races, and muffled sound under water~~: done on 2026-12-27. Day/night music crossfades with the time of day, link-triggered music plays for fights/races, and the mixer muffles audio under water.
-11. **Comparing with the running original.** Nothing on this page is proven without it.
-
-Because of them, some of [the 81 hearts](notes/hearts.md) cannot be reached yet.
+- On 2026-12-29, all 74 levels with a player start ran for 60 frames on macOS with the European GameCube disc. Scripted input has completed the first level. A continuous playthrough to the credits is still open.
+- Some boss fights required assistance in tests. The [heart tracker](notes/hearts.md) lists routes that still need to be played, including the crate in Podling Garden and the rotating plates in Daggercrag.
+- Check the packaged game on all three systems, including installation, saves, controller vibration and reconnecting. GameCube save import currently has only a tested reader.
+- Compare the game side by side with the original. The [test release checklist](notes/next-steps.md) distinguishes these checks from repeatable screenshots.
 
 ## 1. Vexx
 
 `PlayerObject.cpp`, `PlayerClimb.cpp`, `PlayerAttack.cpp`, `WallClimber.cpp` → `src/player/`
 
-| What | | Missing |
+| What | Status | Notes and remaining checks |
 |---|---|---|
 | Walking, running, sneaking, skidding, crouching | ✅ | |
 | Jumps: double, high, long; falling and landing | ✅ | Long falls hurt, a run into a wall throws him back, and he can jump out of a hard landing |
@@ -56,17 +43,16 @@ Because of them, some of [the 81 hearts](notes/hearts.md) cannot be reached yet.
 | Swimming, diving, air, leap to the shore | ✅ | |
 | Slashes, smash, uppercut, kick, dive, ground blast, stabs | ✅ | Each blow is where the original has it, and stays for a moment. Walls and guards push him back |
 | Fire of the claws | ✅ | |
-| Damage, flinching, being thrown, fire, dying, lives | 🟡 | Own animations for lava, quicksand and being pressed |
+| Damage, flinching, being thrown, fire, dying, lives | ✅ | Separate death animations for lava, quicksand and crushing |
 | Something holds him: HobbleTrod, Sliph, Yabu | ✅ | |
-| Powers: stone, wings, swimming | 🟡 | The end of slow time when the wings go |
+| Powers: stone, wings, swimming | ✅ | Losing the wings ends slow time |
 | Small movements while he stands | ✅ | |
 | Pushing doors open, using things, locks with buttons | ✅ | |
 | Turning a sundial | ✅ | |
 | Leaning into curves, feet on uneven ground, head that turns to things | ✅ | |
-| First-person view | 🟡 | `Z`, or `X` on a controller: the camera looks over his shoulder. Works on land; on the water it was not tried. His chest does not turn with it |
+| First-person view | ✅ | Look around on land, on bars or at the water surface with `Z` or controller `X` |
 | Lifting, carrying and throwing things | ✅ | Seen with a stone head in `ac3`. The snowballs in `igloo_inside` have the same setting, but were not tried |
 | Pressing his back against a wall | ✅ | He moves along it and looks around its corner |
-| Pressing against walls and looking around the corner | ⬜ | `GoToWallSneak`. At nearly every wall, when he walks slowly into it. No heart needs it, as far as is known |
 | Pushing against objects | 🟡 | A crate in `podling_garden` moves by its links. In the original it also gets his own speed; compare that, and how he turns while he pushes, with a console |
 | Sitting at a machine (`beast_...`, `breakout_lean_...`) | ✅ | The cannon of `world6` fires, and the stick in `castle_interior` moves the paddle of Breakout |
 | Fly mode, a cheat | ✅ | With wings, which the original does not show. See [cheats](notes/cheats-and-debug-modes.md) |
@@ -77,7 +63,7 @@ Notes: [attacks](notes/attacks.md), [climbing](notes/climbing.md), [walls and le
 
 `Camera*.cpp`, `JinxedCamera.cpp`, `BlendedCamera.cpp`, `FreeFollowCameraBehavior.cpp` → `src/video/follow_camera.*`, `src/game/camera_shots.*`
 
-| What | | Missing |
+| What | Status | Notes and remaining checks |
 |---|---|---|
 | The camera behind Vexx, also climbing and under water | ✅ | Spring eye & look-at smoothing, wall sliding, terrain-avoidance cone apex, portal approach/reversal |
 | Scenes: `CameraAttractor` | ✅ | |
@@ -95,9 +81,9 @@ Notes: [scenes](notes/scenes.md)
 
 `Creature.cpp` and one file for each kind → `src/creatures/`
 
-| What | | Missing |
+| What | Status | Notes and remaining checks |
 |---|---|---|
-| What all have in common: seeing, following, returning, being hit | 🟡 | Fuegore does no damage. Their faces do not move |
+| What all have in common: seeing, following, returning, being hit | 🟡 | Check Fuegore damage. The disc has no creature facial expressions. |
 | Day and night kinds, coming back after death | ✅ | |
 | Podling, Puggle, Flymbee, Hulk | ✅ | |
 | Shadow Minion, Shadow Creep, Shadow Wraith | ✅ | |
@@ -105,7 +91,7 @@ Notes: [scenes](notes/scenes.md)
 | Krunk, Moddax, Yabu Guard | ✅ | |
 | Whisper, Snicker | ✅ | |
 | Flopper, Blast Bug, Boulder Dasher | ✅ | |
-| HobbleTrod | 🟡 | Side branches of its lightning |
+| HobbleTrod | ✅ | Lightning supports side branches |
 | Sliph | ✅ | |
 | Shark, Rex | ✅ | |
 | Goo Beast, with its small ones | ✅ | |
@@ -118,20 +104,20 @@ Notes: [creatures](notes/creatures.md), [generators](notes/generators.md)
 
 `Sumo.cpp`, `Yabu.cpp`, `Mummy.cpp` → `src/creatures/creature_{sumo,first_sumo,mummy,yabu,monster,last_yabu}.cpp`
 
-| What | | Missing |
+| What | Status | Notes and remaining checks |
 |---|---|---|
 | Sumo | 🟡 | Nobody has won the fourth round fairly |
 | Yabu, first form, and his wraiths | 🟡 | The spider legs at the end; not won fairly |
-| Yabu, the monster | 🟡 | The turning head, the shadow where it comes down; not won fairly |
+| Yabu, the monster | 🟡 | The head tracks Vexx. Check the landing shadow and win without assistance. |
 | Yabu, last form | 🟡 | Not won fairly |
-| Mummy (`Bosses: Mummy`, `MummyBall`) | 🟡 | One, in `mummyarena`, needed for a heart. The whole fight; the heart comes after its death. Nobody has won it fairly: for the test the ball did not touch Vexx, and he was put beside the resting Mummy |
+| Mummy (`Bosses: Mummy`, `MummyBall`) | 🟡 | One, in `mummyarena`, needed for a heart. The heart appears after the fight. Nobody has won it fairly: for the test the ball did not touch Vexx, and he was put beside the resting Mummy |
 | `Bosses: Sumo1` | 🟡 | `creature_first_sumo.cpp`. One, in `ac1`, needed for a heart. He pulls Vexx to him, picks him up, strikes and throws him; three rounds, and the heart comes down. Nobody has won them fairly: the falls were forced for the test |
 
 ## 5. Links: what reacts to what
 
 `Link*.cpp`, `PredefinedLink*.cpp`, `GameEvents.cpp` → `src/files/links.*`, `src/game/link_runner.*`, `src/game/level_links.*`
 
-| What | | Missing |
+| What | Status | Notes and remaining checks |
 |---|---|---|
 | Reading and running links, with delays and repeats | 🟡 | `Entered` and `Exited` also come from other objects, `Collided` from Vexx, claw fire and what flies or rolls. Objects that only links or paths move do not collide |
 | Causes: 41 of 42 kinds | 🟡 | `Contr` (2 uses). Nobody sends the values of `Level.` for portals and for levels in front |
@@ -153,7 +139,7 @@ every setting yet, see [links](notes/links.md).
 
 `Actor*.cpp`, `JinxedLevel.cpp`, `Path*.cpp`, `MachineConnection.cpp`, `PlatformBehaviour.cpp`, `Region.cpp` → `src/files/level.*`, `src/game/`
 
-| What | | Missing |
+| What | Status | Notes and remaining checks |
 |---|---|---|
 | Objects, types and what they stand on | ✅ | |
 | Going from level to level, saved values | 🟡 | A level always starts anew; the original can keep it in memory as it was, also below one that opens on top of it. The ways through the towers and the Escher cubes were not tried |
@@ -168,7 +154,7 @@ every setting yet, see [links](notes/links.md).
 | Pickups: hearts, shards, soul jars, health, lives | ✅ | |
 | Things that hurt: fire, spikes, presses, depth | 🟡 | Fire and creatures do not damage objects |
 | Time of day and sundials | ✅ | |
-| Hall of Heroes and the choice of a heart | 🟡 | The end with 60 hearts was not tried |
+| Hall of Heroes and the choice of a heart | ✅ | All nine world doors and the 60-heart portal to the Shadow Realm were tested separately |
 | `ProximityMonitor`, `LineMonitor` | ✅ | 85 objects in 53 levels, 14 in 7. The ring around Sumo's head, which three of them move, was not seen |
 | `WindShip` | ✅ | One, in `world6`: it flies faster while Vexx holds a button at its cannon |
 | `Synchronized`, `CinemaDarby` | ✅ | Darby's head speaks beside his messages. His gestures begin at once, not when the speech has begun to stream |
@@ -179,7 +165,7 @@ Notes: [links](notes/links.md), [hub](notes/hub.md), [scenes](notes/scenes.md)
 
 `Collision*.cpp`, `Intersection.cpp` → `src/collision/`, `src/files/collision.*`
 
-| What | | Missing |
+| What | Status | Notes and remaining checks |
 |---|---|---|
 | Hit test with models | ✅ | Compared with the original code: same results |
 | Objects whose shape is a ball or a box and not a model | ✅ | Compared with the original code: same results. Shapes on bones move with them, but do not carry him |
@@ -190,7 +176,7 @@ Notes: [links](notes/links.md), [hub](notes/hub.md), [scenes](notes/scenes.md)
 
 `Anim*.cpp`, `Morph*.cpp`, `DynamicMesh*.cpp`, `Performance.cpp` → `src/animation/`, `src/files/{animation,character,expression}.*`
 
-| What | | Missing |
+| What | Status | Notes and remaining checks |
 |---|---|---|
 | Skeletons, animations, smooth changes | ✅ | |
 | Hands that hold on to things | ✅ | |
@@ -203,12 +189,12 @@ Notes: [facial expressions](notes/facial-expressions.md)
 
 `Particle*.cpp`, `Emit*.cpp`, `Swoosh*.cpp`, `LightningBolt.cpp` → `src/particles/`, `src/video/particle_effects.*`
 
-| What | | Missing |
+| What | Status | Notes and remaining checks |
 |---|---|---|
 | Particle effects and their formulas | 🟡 | Particles without physics do not hit anything |
 | Links of particles: hitting the ground, dust, splashes, sounds | ✅ | 39 particles have them |
 | Trails | ✅ | |
-| Lightning | 🟡 | Side branches |
+| Lightning | ✅ | Includes side branches when the effect requests them |
 | Ending the effects of an object (`ParR`) | ✅ | 42 uses, most of them lamps that change with the hour |
 
 Notes: [particles](notes/particles.md)
@@ -217,7 +203,7 @@ Notes: [particles](notes/particles.md)
 
 `render_stage.cpp`, `Material*.cpp`, `Light.cpp`, `Fog.cpp`, `Shadow*.cpp`, `Portal.cpp`, `*FullscreenEffect*.cpp` → `src/video/`
 
-| What | | Missing |
+| What | Status | Notes and remaining checks |
 |---|---|---|
 | Models, textures, moving textures, reflections | ✅ | |
 | Waves on water (code `Water`) | ✅ | 5 surfaces in 4 levels: `hallofheroes`, `waterhead_interior`, `inside_leviathan`, `training_level`. |
@@ -226,7 +212,7 @@ Notes: [particles](notes/particles.md)
 | Fog | ✅ | Also behind rifts and in live paintings |
 | Shadows | ✅ | |
 | Sky, sun, stars, clouds | 🟡 | Clouds that are partly transparent |
-| Rifts to other worlds, live paintings | 🟡 | Rifts to another place in the same level |
+| Rifts to other worlds, live paintings | ✅ | Rifts within a level can also move Vexx to a named exit |
 | Shaking, flashes, blur, traces, picture under water | ✅ | |
 | Objects that fade out | 🟡 | Vexx disappears at once in scenes |
 
@@ -236,7 +222,7 @@ Notes: [materials](notes/materials.md), [lights](notes/lights.md), [fog](notes/f
 
 `audio_*.cpp`, `AudioInstance.cpp`, `Sound*.cpp` → `src/audio/`
 
-| What | | Missing |
+| What | Status | Notes and remaining checks |
 |---|---|---|
 | Mixer, distance and side, mono and stereo | ✅ | "Surround" sounds like stereo |
 | Sounds of Vexx and of objects | ✅ | Muffled sound under water, ground material modifiers, pause/resume in place, and smooth volume, pitch and balance changes while playing |
@@ -250,14 +236,14 @@ Notes: [sound](notes/sound.md)
 
 `Widget.cpp`, `HUD.cpp`, `GameHUD.cpp`, `VexxTextMessage.cpp`, `MascotSavedGame.cpp` → `src/menu/`
 
-| What | | Missing |
+| What | Status | Notes and remaining checks |
 |---|---|---|
 | Title, main menu, options, pause menu | ✅ | "Extras" is left out: it is an advertisement for another game, and its film is not on the European disc |
 | Languages, graphics settings | ✅ | The port's own "Settings" screen, with the tab "Graphics", see [graphics settings](notes/graphics-settings.md) |
-| Inventory | 🟡 | The diary of Reia was not looked at |
+| Inventory | ✅ | Includes Reia’s diary, locked and unlocked entries, navigation and text/listen prompts |
 | Texts in levels, five languages | ✅ | |
 | Health, air, lives, hearts, power, countdowns | 🟡 | Lives are not hidden while a text waits |
-| Saving and loading | 🟡 | The picture while a level loads and played time are saved. Missing: saved games of the original memory card |
+| Saving and loading | 🟡 | Four slots, played time and the save menu after a heart work. The GameCube save reader is only called by a unit test. |
 | Vibration of the controller | 🟡 | From creatures and particles; nobody has felt it yet |
 | Warning when a controller is unplugged | ✅ | Pauses and shows a banner in five languages; not tried with a real controller |
 
@@ -267,10 +253,10 @@ Notes: [menus](notes/menus.md), [display](notes/hud.md)
 
 `Referee.cpp`, `FallAwayGame*.cpp`, `RingsGame*.cpp` → `src/game/{mini_game,tile_game,ring_game}.*`
 
-| What | | Missing |
+| What | Status | Notes and remaining checks |
 |---|---|---|
-| Falling tiles (worlds 2 and 5) | 🟡 | The hard one was not won yet |
-| Rings (worlds 1 and 4) | 🟡 | The hard one was not won yet |
+| Falling tiles (worlds 2 and 5) | 🟡 | Three-round wins and the heart award pass in tests. Win the hard game in normal play. |
+| Rings (worlds 1 and 4) | 🟡 | Three-round wins and the heart award pass in tests. Win the hard game in normal play. |
 | The fight in world 6 | ➖ | A leftover of the original, without rules or a way to it |
 
 Notes: [small games](notes/minigames.md)
@@ -279,10 +265,10 @@ Notes: [small games](notes/minigames.md)
 
 `thp_player.cpp`, `ps2_streaming_video.cpp` → `src/movies/`
 
-| What | | Missing |
+| What | Status | Notes and remaining checks |
 |---|---|---|
 | Five movies with sound, in five languages | ✅ | |
-| The movies of PlayStation 2 and Xbox discs | ✅ | With [our own build of FFmpeg](notes/ffmpeg.md). Decoded from start to end |
+| The movies of PlayStation 2 and Xbox discs | ✅ | Decoded from start to end with [FFmpeg](notes/ffmpeg.md). The Windows workflow skips it. |
 
 Notes: [movies](notes/movies.md)
 
@@ -290,10 +276,10 @@ Notes: [movies](notes/movies.md)
 
 `tree_file.cpp`, `TextFile.cpp`, `CompiledTextPart.cpp` → `src/files/`
 
-| What | | Missing |
+| What | Status | Notes and remaining checks |
 |---|---|---|
 | Archives, texts, textures, fonts, models, sounds | ✅ | |
-| Choosing the disc image in a window, and taking the files out of it | ✅ | On the first run, from any Vexx disc. A path on the command line also works |
+| Choosing the disc image in a window, and taking the files out of it | ✅ | Setup and Change Disc support [these images](notes/discs.md). A command-line path bypasses setup. |
 | Lists that load files in advance (`PreCacheManager`) | ➖ | The port loads a level at once |
 
 ## 16. Replaced, not ported

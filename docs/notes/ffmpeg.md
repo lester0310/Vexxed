@@ -16,7 +16,7 @@ They hold the decoders for MPEG-2, WMV2 and the sound of the Xbox, and the reade
 Without it, the game builds and leaves these movies out.
 
 With FFmpeg 9.1, the script has been run on macOS (Apple Silicon), and every movie of the PlayStation 2 and Xbox images at hand
-decoded from start to end. Windows (MSYS2 with the compiler of Visual Studio) and Linux have not been tried.
+decoded from start to end. Package Vexxed runs the script on macOS and Linux. The Windows job skips it.
 
 ## Releasing a build that has it
 

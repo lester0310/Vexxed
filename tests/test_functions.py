@@ -42,6 +42,15 @@ class Functions(unittest.TestCase):
         self.assertEqual([f.mark for f in lists["levels"]], ["unchecked", "small", "generated"])
         self.assertEqual([f.mark for f in lists["libraries"]], ["replaced"])
 
+    def test_dashboard_counts_exclude_library_replacements(self):
+        lists = lf.update(self.root, self.root)
+        lists["levels"][0] = lists["levels"][0]._replace(mark="replaced")
+        lists["levels"][1] = lists["levels"][1]._replace(mark="ported")
+        overview = lf.overview(lists)
+        self.assertIn("tracks **2** functions", overview)
+        self.assertIn("**1** are ported and **1** are replaced", overview)
+        self.assertIn("**All 4 functions** | 1 | 2 |", overview)
+
     def test_marks_stay_when_a_function_moves(self):
         self.save(lf.update(self.root, self.root))
         path = self.root / lf.LISTS / "levels.tsv"

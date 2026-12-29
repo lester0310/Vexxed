@@ -19,19 +19,18 @@ port's code is in `src/creatures`. Numbers in brackets are the modes of the orig
 | Krunk | 12 | the same |
 | Moddax, YabuGuard | 8 of each | the same |
 | Whisper, Snicker | 17 and 2 | the same |
-| HobbleTrod | 31 | holds him; its lightning has no side branches |
+| HobbleTrod | 31 | holds him and uses lightning, which can branch |
 | BlastBug, Flopper | 13 of each | the same |
 | Sliph | 9 | the same; its neck bends so that its head comes down on him |
 | Shark | 5 | everything |
 | BoulderDasher | 3 | everything |
-| Rex | 1 | hunts and swallows; his head does not turn |
+| Rex | 1 | hunts, swallows and turns his head toward Vexx |
 | the boss Sumo | 1 | the whole fight, four rounds |
 | the first Sumo, in Timberdale | 1 | the whole fight, three rounds |
 | the Mummy | 1 | the whole fight, three hits |
 | the boss Yabu, first form, and his shadow wraiths | 1 | the whole fight; then he becomes the monster |
-| the monster, his second form | 1 | the whole fight; its head does not turn |
+| the monster, his second form | 1 | the whole fight, including head tracking |
 | Yabu again, his last form | 1 | the whole fight, and the scene of his death |
-| the other bosses, and people of the levels | ... | still only stand there |
 
 `CreatureSettings` reads their numbers from the `.atr` file, and those of a single creature from the `.ati` file of the level.
 
@@ -200,13 +199,13 @@ all creatures are posed, because they show a second view.
 - For his health on the screen, lives and hearts see [hud](hud.md).
 - Yabu: missing are the legs of a spider that grow out of him at the end.
   *Inferred:* the wraiths of the end are gone one second after their leap; the original waits until they are transparent.
-- The monster: missing are the turning of its head to him and the shadow that shows where it comes down (`YabuShadow`).
+- The monster turns its head toward Vexx. Check the landing shadow (`YabuShadow`) against the original.
 - After Yabu's death the level goes to `frontend\EndgameCinema`: the last film and the credits, see [movies.md](movies.md).
 - After the last fall of the Sumo the links take the controller away and never give it back. The port gives it back when their scene ends, after 5 s (`vexxFreeIn` in `creature_behavior.cpp`).
   **Inferred:** what does it in the original was not found.
 - The heart that the Sumo leaves leads back to the hub. His level's other way out, to `Lower_Island`, was not tried.
 - The fourth round of the Sumo, the monster and the last form were seen in the level only with a test program that gave Vexx health back; the last two also after skipping the forms before them.
-- Missing: the bosses of the arenas, the side branches of the lightning.
+- Lightning can branch when the event sets `sb`. See `src/video/creature_things.cpp` and `src/particles/lightning.cpp`.
 - The throwing star of a Shadow Minion was tested only with made-up numbers.
 - Nothing was compared with the running original: all kinds follow the decompiled code and the numbers in the files.
 

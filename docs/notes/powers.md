@@ -98,5 +98,5 @@ To try it:
 - The camera follows him in the air as in a jump. In a steep dive he gets far away from it.
 - In the igloo the links also throw him into the water, with the modes `nudged_intentional` and `swan_dive`. The port does not know them as orders;
   there he falls into the water because the platform is missing.
-- TODO: when the wings go, the original also ends a slow time of the level (`LoseCurrentPowerup`).
-- `powerup_finale`, the mode of the last scene, is a pose ([links.md](links.md)). It was not seen in the game yet.
+- When Vexx loses the wings, `TakeLostGlide()` triggers `LevelTime::Stop()` in `src/scene/vexx_effects.cpp`.
+- The port has a `powerup_finale` animation for the last scene. It still needs checking during a playthrough.

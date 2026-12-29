@@ -5,7 +5,7 @@
 #   waiting needs a note that says what it waits for
 #   done    needs a date (done = "YYYY-MM-DD") and a proof: how it was checked
 # area = "vexx" ties a task to one list in docs/progress/functions. Its figures are added to the note, and the task can be done only when
-#   nothing in that list is open. The order of the tasks with an area is the plan: docs/notes/next-steps.md
+#   nothing in that list is open. See docs/notes/next-steps.md for the test release checklist.
 #
 # now = true marks the milestone that is worked on most. Without it, the first unfinished one counts as the current one.
 
@@ -126,7 +126,7 @@ goal = "The game loads its files from a disc image that the player chooses."
   title = "Convert the byte order of each file type"
   status = "done"
   done = "2026-12-28"
-  proof = "All disc file types and binary GameCube saved games (SavedGames::ImportOriginalSave) convert cleanly; tests/saved_games_test.cpp and all file tests pass."
+  proof = "The file reader tests pass. The game reads GameCube data and converts PlayStation 2 and Xbox data on load (docs/notes/discs.md)."
 
 [[milestone]]
 id = "title"
@@ -135,13 +135,15 @@ goal = "The game starts and shows its title screen and menus."
 
   [[milestone.task]]
   title = "Draw text with the game's own font code"
-  status = "doing"
-  note = "The game's texts are drawn in its own font by code of the port. Not compared with the original yet."
+  status = "done"
+  done = "2026-12-29"
+  proof = "On macOS, --text data/text/german/mainmenu.txm rendered the menu in the disc font, including the umlaut in DRÜCKEN. The font, game_text and text_iterator tests pass."
 
   [[milestone.task]]
   title = "Textures, materials and render stages"
-  status = "doing"
-  note = "Fixed models are drawn with their textures and baked light, and characters move with their animations. The lights and the fog of each level (also behind rifts and in live paintings, whose two levels have no fog) work and change with the time of day, Vexx has a shadow in his shape, and others have round ones. Moving textures such as water play with material opacity, reflections, masks and details are drawn, and menus and texts receive the original 1.64x brightness pass. Not compared with the original yet."
+  status = "done"
+  done = "2026-12-29"
+  proof = "The texture, material_steps, level_lights and level_fog tests pass. Checked textured scenery in ac1 on Metal. All five scenes in tools/check_scenes.py --mode repeat matched between runs. Comparison with Dolphin remains a separate task."
 
   [[milestone.task]]
   title = "Controller and keyboard input"
@@ -161,8 +163,9 @@ goal = "One level can be played from start to finish."
 
   [[milestone.task]]
   title = "A level loads and is drawn"
-  status = "doing"
-  note = "vexxed --level draws the ground, the visible objects and the characters of 89 levels; 17 more are menus, movies or displays. Vexx goes from level to level through 106 entrances. The sky changes with the time of day, and water and clouds move. Missing: loading through the game's own code."
+  status = "done"
+  done = "2026-12-29"
+  proof = "Checked a screenshot of ac1 in play mode on Metal. The port reads the level directly from the disc image. The level and model tests pass."
 
   [[milestone.task]]
   title = "Characters are animated"
@@ -204,7 +207,7 @@ goal = "One level can be played from start to finish."
   title = "Levels react to Vexx"
   status = "done"
   done = "2026-12-28"
-  proof = "All link events, machine rods (game/machine_rods.cpp), path sliding (PathSlide), platforms, harms, bounces, sensors, and actors are ported; tests/level_links_test.cpp, tests/machines_test.cpp, tests/platforms_test.cpp, and tests/sensors_test.cpp pass."
+  proof = "Level links, machine rods (game/machine_rods.cpp), path sliding (PathSlide), platforms, harms, bounces, sensors, and actors are ported; tests/level_links_test.cpp, tests/machines_test.cpp, tests/platforms_test.cpp, and tests/sensors_test.cpp pass."
 
   [[milestone.task]]
   title = "Particles and effects"
@@ -221,7 +224,7 @@ goal = "One level can be played from start to finish."
   [[milestone.task]]
   title = "The other enemies and the bosses"
   status = "doing"
-  note = "All ordinary enemies, the dog Rex, the Sumo and all three forms of Yabu fight from start to end, and creatures come out of generators in 7 levels (tests/creature_kinds_test.cpp, docs/notes/creatures.md). The last round of the Sumo and the forms of Yabu were seen only with a test program that gives health back; nobody has won them fairly yet. The little ones of the Goo Beast come out of it and grow. The heads of Rex, the Shark and the Goo Beast turn to what they look at."
+  note = "Both Sumo fights, the Mummy and all three forms of Yabu are implemented. Tests used forced falls, repositioning or health refills for some fights. Wins without assistance still need checking (docs/notes/creatures.md)."
 
   [[milestone.task]]
   title = "Health, hearts and lives"
@@ -253,8 +256,8 @@ goal = "One level can be played from start to finish."
 
 [[milestone]]
 id = "functions"
-title = "Port every function"
-goal = "The port does everything that the original's code does, file by file."
+title = "Port and compare functions"
+goal = "Implement or replace the required functions and compare their behavior with the original."
 
   [[milestone.task]]
   title = "Collision"
@@ -283,7 +286,7 @@ goal = "The port does everything that the original's code does, file by file."
   done = "2026-12-28"
   proof = "ctest: level_links, level_effects, machines, platforms, generators, saved_games (all 147 remaining partly levels functions closed)"
   area = "levels"
-  note = "Actor physics/damage/passengers/stepping/nudging/modes/expressions, LevelStack active and standby level lifecycle, complex regions, harm/bounce targets, generator record replacement, and original GameCube save import ported."
+  note = "The port has code for actor physics, damage, passengers, modes, regions and generators. LevelStack implements standby behavior separately from the live level loader."
 
   [[milestone.task]]
   title = "Creatures"
@@ -360,12 +363,11 @@ goal = "The port does everything that the original's code does, file by file."
   [[milestone.task]]
   title = "Run more of the original code next to the port"
   status = "todo"
-  note = "Only the hit test is compared so. 198 of 584 files of the original compile for this computer. About 480 classes and structures are described in more than one file, and those of a part must agree before it can run (docs/notes/game-code-trial.md)."
+  note = "Only the collision hit test has been compared directly so far. 198 of 584 files of the original compile for this computer. About 480 classes and structures are described in more than one file, and those of a part must agree before it can run (docs/notes/game-code-trial.md)."
 
 [[milestone]]
 id = "complete"
 title = "The whole game"
-now = true
 goal = "The game can be finished, with sound, saves and movies."
 
   [[milestone.task]]
@@ -378,7 +380,7 @@ goal = "The game can be finished, with sound, saves and movies."
   title = "Save and load"
   status = "done"
   done = "2026-12-28"
-  proof = "Four game slots, options, autosave on heart collection, played time tracking/persistence, and binary GameCube save import work; tests/saved_games_test.cpp passes."
+  proof = "Four slots, options and played time are saved. Collecting a heart opens the save menu. tests/saved_games_test.cpp also exercises a synthetic GameCube save. The game has no import command or menu."
 
   [[milestone.task]]
   title = "Movies"
@@ -390,7 +392,7 @@ goal = "The game can be finished, with sound, saves and movies."
   title = "Every level loads"
   status = "done"
   done = "2026-12-28"
-  proof = "All 89 levels on disc (all 74 playable levels across 106 entrances plus 17 menus, movies, and displays) load and run without failure."
+  proof = "On 2026-12-29, tools/check_levels.py ran all 74 levels with a player start on the European GameCube disc for 60 frames each on macOS. None failed. Menu and HUD files are outside this check."
 
   [[milestone.task]]
   title = "The small games"
@@ -407,7 +409,7 @@ goal = "The game can be finished, with sound, saves and movies."
   [[milestone.task]]
   title = "Take all 81 hearts"
   status = "todo"
-  note = "The last check of the ported functions, not a way to choose what to build. docs/notes/hearts.md lists them, and what is known to be in the way."
+  note = "Record complete routes in docs/notes/hearts.md. The 60-heart portal has been tested separately."
 
   [[milestone.task]]
   title = "Finish the game from start to end"
@@ -417,7 +419,8 @@ goal = "The game can be finished, with sound, saves and movies."
 [[milestone]]
 id = "release"
 title = "Polish and release"
-goal = "Anyone can download it and play."
+now = true
+goal = "Test the packages and publish a build for Windows, Linux and macOS."
 
   [[milestone.task]]
   title = "Widescreen"
@@ -441,8 +444,9 @@ goal = "Anyone can download it and play."
   title = "Cheats: god mode, fly mode and level select"
   status = "done"
   done = "2026-12-28"
-  proof = "God mode, Fly mode, Freeze enemies, Infinite power, and dynamic Level Select are wired into the Cheats tab (menu/port_pages.cpp, app/program.cpp) and CLI; tests/cheats_test.cpp passes."
+  proof = "The Cheats tab has God mode, Fly mode, Freeze enemies, Infinite power and Level Select. The command line supports --god and --fly. tests/cheats_test.cpp passes."
 
   [[milestone.task]]
   title = "Ready-made downloads for Windows, Linux and macOS"
-  status = "todo"
+  status = "doing"
+  note = "Package Vexxed builds test artifacts in GitHub Actions. On macOS the local DMG checksum and app signature passed after the Brotli and FreeType license fix. Verify the packaged builds on all three systems before publishing downloads."

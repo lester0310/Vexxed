@@ -64,9 +64,16 @@ class Dashboard(unittest.TestCase):
         self.write(root, rows)
         _, s = g.build(root, "2026-01-02")
         files, _ = g.build(root, "2026-01-02")
-        for picture in ("phase-light.svg", "milestones-dark.svg"):  # they show the functions, not only the tasks
-            self.assertIn("50.0%" if picture.startswith("phase") else "1 / 2 functions", files[g.IMAGES + "/" + picture])
-        self.assertIn("Functions%20written-50.0%25-", files[g.README])
+        # One of three tasks is done, even though one of two functions is implemented.
+        for theme in ("light", "dark"):
+            phase = files[f"{g.IMAGES}/phase-{theme}.svg"]
+            self.assertIn("33.3%", phase)
+            self.assertIn("1 of 2 tracked functions", phase)
+            self.assertIn("Step 1  ·  1/2 tasks", phase)
+            milestones = files[f"{g.IMAGES}/milestones-{theme}.svg"]
+            self.assertIn("1 / 2 functions, 0 / 1 tasks", milestones)
+            self.assertIn(">0%</text>", milestones)
+        self.assertIn("Tasks%20done-1%20%2F%203-", files[g.README])
         self.assertEqual(s["rows"][1]["tasks"][0]["note"], "1 of 2 functions are written or replaced; 1 missing. the first")
         done = (root / g.TASKS).read_text(encoding="utf-8").replace('status = "waiting"\n  note = "the first"', 'status = "done"\n  done = "2026-01-02"\n  proof = "x"')
         (root / g.TASKS).write_text(done, encoding="utf-8")

@@ -1,26 +1,40 @@
-# The plan
+# Preparing the test release
 
-Since 26 December 2026. The original's code is complete in Vexx Decompiled, so the port no longer looks for what is missing by playing. **The
-[list of functions](../FUNCTIONS.md) decides what is built next**, one file of the original after another.
+The current milestone is **Polish and release**. The [function list](../FUNCTIONS.md) has no open entries.
+The [dashboard](../dashboard.html) also tracks work that requires a packaged build, a controller or a playthrough.
 
-## The order
+## Test the packages
 
-| Step | Area | Why here |
-|---:|---|---|
-| 1 | Collision | Vexx, creatures, particles and thrown things all need it. It is small |
-| 2 | Vexx | The player notices his moves most. `PlayerObject.cpp` has the most open code of all files but `Actor.cpp` |
-| 3 | Links | They start nearly everything that happens in a level |
-| 4 | Levels, objects and machines | The largest area. It needs the collision and the links |
-| 5 | Creatures | They need ways and walls that work for others than Vexx |
-| 6 | Bosses | They are creatures with more rules. All are there, small things are open |
-| 7 | Cameras | Can move forward if a step above needs one, such as the view through Vexx's eyes |
-| 8 | Small games | |
-| 9 | Particles and trails | They need the collision |
-| 10 | Drawing | |
-| 11 | Animation, sound, menus, movies | Little is open |
-| 12 | Comparing with the original | From now on for each file where it can be done, and at the end for the rest |
+1. Run [Package Vexxed](https://github.com/lester0310/Vexxed/actions/workflows/package-game.yml) for the commit being tested. Check the Windows ZIP, Linux AppImage and macOS DMG. The workflow attaches them to the run. Publishing downloads is a separate step.
+2. Check the **Start it** step and the corresponding `started-*` screenshot for each system. The step checks that the process stays alive for 20 seconds without a disc. Confirm that the screenshot actually shows a usable setup window.
+3. On each system, launch the packaged app with a fresh profile. Select a [supported disc image](discs.md), finish setup, quit and relaunch without the image. Check the title screen, menus and the first playable level.
+4. Change a key binding and a graphics option. Save after a heart, quit, then load the slot and check that progress and settings survived. Test controller vibration, unplugging and reconnecting on hardware.
+5. Check speech, music and movie playback. The Windows workflow skips FFmpeg, so expect PlayStation 2 and Xbox movies only in the macOS and Linux packages. Check the [FFmpeg notices](ffmpeg.md) and bundled licenses before distributing builds.
 
-The [dashboard](../dashboard.html) shows how much of each area is open.
+For each report, include the commit, package version, OS, graphics backend, disc region, steps to reproduce and what happened. Keep disc images and extracted game files out of reports.
+
+## Checks for the test build
+
+Run these from the repository root after a [release build](../../README.md#building). The last three commands use your own European GameCube disc. The installer test uses a temporary destination.
+
+```bash
+ctest --test-dir build/release --output-on-failure
+python3 -m unittest discover -s tests
+python3 tools/list_functions.py --check
+python3 tools/generate_dashboard.py --check
+./build/release/installer_test orig/rom.rvz
+python3 tools/check_levels.py orig/rom.rvz
+python3 tools/check_scenes.py --mode repeat --disc orig/rom.rvz
+```
+
+The level check runs 60 frames in each level with a player start. The scene check compares two captures of each of five scenes on the same machine. A match shows repeatability. Visual accuracy still needs a comparison with the original.
+
+## Gameplay checks still open
+
+- Repeat the first level from the title screen, then finish a game through the credits. The 60-heart portal was tested separately.
+- Win both Sumo fights, the Mummy fight, all three forms of Yabu and both hard minigames without test assistance.
+- Record full routes for [all 81 hearts](hearts.md). Include the moving poles, the crate in Podling Garden and the plates in Daggercrag.
+- Compare movement, lighting, timing and sound with the original in Dolphin. The collision hit test is the only direct comparison with the original code so far.
 
 ## How a file is ported
 
@@ -32,26 +46,12 @@ The [dashboard](../dashboard.html) shows how much of each area is open.
 
 A file is finished when none of its functions is `partly`, `missing` or `unchecked`. An area is finished when all its files are.
 
-## What checks the result
+## Earlier review of level files
 
-- **Playing.** The [81 hearts](hearts.md) and a game from start to end show whether the parts work together. They do not choose the work.
-- **The running original.** Times, brightness and colours come from the code and the files, and nobody has compared them with the game itself yet.
-- **People with a real controller:** the vibration, and how hard the small games are.
-
-After a large change, play the first level from start to end again, and one small game.
-
-## What the files use
-
-On 27 December 2026 the files of all 68 levels and the four small games were compared with what the port reads:
+The review on 27 December 2026 covered 68 levels and four small games. It recorded these findings.
 
 - **Links.** Every cause, condition, event and channel that they use is handled, or has no effect in the original either: "Mat", "Shadow", the lights
   of the kind "Static Light Ambient" (their function is empty on the GameCube), "jlvl" (the port always loads levels new). One thing is left out: the
   jewel `Sigil_7` in the igloo does not hop when the level begins.
 - **Settings of objects.** The port reads all that the original uses, but for the distances at which things fade out (`a_ndd`, `a_mdd`, `p_nd`, `p_md`),
   which are left out on purpose. Some settings are not read by the original: `tad`, the speeds of the chandelier, `hva`, `vid`.
-
-So what is still open is not in the files, but in how exactly the rules work: see the notes of the functions that are `partly` there.
-
-## Outside of the list
-
-The first-run installer is part of the port. The controls menu and downloads for the three systems remain on the dashboard.

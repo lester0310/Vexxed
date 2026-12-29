@@ -6,8 +6,8 @@
 
 *A native port of **Vexx** for Windows, Linux and macOS*
 
-![Status](https://img.shields.io/badge/Status-In%20development-orange?style=flat-square)
-![Progress](https://img.shields.io/badge/Functions%20written-100%25-2ea44f?style=flat-square)
+![Status](https://img.shields.io/badge/Status-Preparing%20a%20test%20release-orange?style=flat-square)
+![Progress](https://img.shields.io/badge/Tasks%20done-57%20%2F%2066-d29922?style=flat-square)
 ![Playable](https://img.shields.io/badge/Playable-Much%20of%20the%20game-d29922?style=flat-square)
 ![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20Linux%20%7C%20macOS-6a5acd?style=flat-square)
 ![Language](https://img.shields.io/badge/Language-C%2B%2B20-00599c?style=flat-square&logo=cplusplus&logoColor=white)
@@ -31,27 +31,29 @@
 </p>
 
 > [!IMPORTANT]
-> **The game is not finished, but much of it can be played.** Expect mistakes: nobody has played the port to the end.
+> **We’re preparing a test release.** The first level has been completed with scripted input. A full playthrough is still unverified.
 
 **What works**
-- The first level, from the title screen to its exit; all 74 levels that Vexx can enter start and run
+- All 74 levels with a player start ran for 60 frames each on macOS with the European GameCube disc
 - Vexx's moves, attacks and powers, the enemies and bosses, puzzles, cameras and small games
-- Menus, saved games (with GameCube save import), movies, music, sounds and speech in five languages
+- Menus, four save slots with played time, movies, music, sounds and speech in five languages
 - PC extras: wide screens up to 32:9, up to 4K, high frame rates, remappable keys, [mods](docs/notes/mods.md) and cheats ([all extras](docs/notes/pc-port-features.md))
-- Any Vexx disc: GameCube, PlayStation 2 or Xbox ([with some differences](docs/notes/discs.md))
+- Setup for GameCube, PlayStation 2 and Xbox disc images ([tested versions and differences](docs/notes/discs.md))
 
 **What is still missing**
-- A full playthrough: not every boss, puzzle or small game has been won, and the end was not tried
+- A complete run to the credits, including unassisted boss wins. The 60-heart portal has been tested separately.
 - A side-by-side comparison with the original game
-- Ready-made downloads, and a try on real Windows and Linux computers
+- Public downloads and gameplay checks on Windows and Linux
+- A way to import GameCube saves in the game
 
 [What is ported, and what is not](docs/PORTING-PROGRESS.md) lists every part, and [the plan](docs/notes/next-steps.md) says what comes next.
 
 > [!NOTE]
 > This repository contains **no game assets**: no levels, models, textures, music or movies. To play, you
-> will need your own, legally obtained copy of **Vexx**. **Any Vexx disc image works**, for the Nintendo GameCube, PlayStation 2 or
-> Xbox; only the PlayStation 2 prototype of November 2002 cannot be played. The European GameCube release (`GJXP51`), the one that Vexx
-> Decompiled is based on, is the best tested, and the movies of the other consoles need [an extra build step](docs/notes/ffmpeg.md): see [which discs work](docs/notes/discs.md).
+> will need your own, legally obtained copy of **Vexx**. Setup accepts GameCube, PlayStation 2 and Xbox images.
+> The European GameCube release (`GJXP51`) is the best tested. Other GameCube regions and the retail Xbox release remain untested.
+> The November 2002 PlayStation 2 prototype is unplayable. See [which discs work](docs/notes/discs.md) and the
+> [extra build step for PlayStation 2 and Xbox movies](docs/notes/ffmpeg.md).
 
 **Vexxed** aims to bring **Vexx** (Acclaim Studios Austin, 2003) to modern computers as a real native
 program. It is not an emulator, and it does not run the GameCube code: the game is written again as clean and
@@ -81,7 +83,7 @@ Aurora draws with Direct3D 12 or Vulkan on Windows, Vulkan on Linux and Metal on
 | Linux | OpenSSL development files for SHA-1 (`libssl-dev` on Debian and Ubuntu). The file picker uses a desktop portal or Zenity. You can also drag the image onto the window. |
 | Internet access for the first build | Aurora's dependencies are downloaded while CMake configures the project |
 
-The first-run installer has been tested on macOS (Apple Silicon). Windows and Linux still need a runtime check.
+The first-run installer has been tested on macOS (Apple Silicon). Installation and gameplay on Windows and Linux still need testing with a disc.
 
 ## Building
 
@@ -114,11 +116,11 @@ The first-run installer has been tested on macOS (Apple Silicon). Windows and Li
    ./build/release/vexxed
    ```
 
-   On first launch, click **Select Disc Image** and choose your copy of Vexx: any GameCube, PlayStation 2 or Xbox disc
+   On first launch, click **Select Disc Image** and choose your GameCube, PlayStation 2 or Xbox disc
    image (RVZ, ISO, BIN). You can also drag the image onto the window.
 
    Setup checks the disc and copies only the files that the port reads into Vexxed's `game` folder, so you can play without
-   the image afterwards. The European GameCube disc takes **1.17 GB**, other discs about 0.1 to 1.1 GB. RVZ is tested for
+   the image afterwards. Allow **1.17 GB** of free space for the European GameCube disc. Other discs take about 0.1 to 1.1 GB. RVZ is tested for
    GameCube; other GameCube formats are not.
 
    On later launches the same command goes straight to the game. You can still pass a disc image or a game folder directly
@@ -250,10 +252,12 @@ python3 tools/package_game.py
 
 Build first. On macOS this puts `Vexxed.app`, with the libraries that it loads inside, into a `.dmg` in `build/packages`; on Windows it
 makes a `.zip`, and on Linux an `.AppImage` (give the path of `appimagetool` with `--appimagetool`). On GitHub, the workflow
-**Package Vexxed** makes all three: start it by hand on the Actions page. It releases nothing.
+[**Package Vexxed**](https://github.com/lester0310/Vexxed/actions/workflows/package-game.yml) builds all three on request.
+It attaches packages to the run and starts each app for 20 seconds without a disc. Check the setup screenshots and
+[try the packages with a disc](docs/notes/next-steps.md) before publishing a release.
 
 The macOS app runs on the version of macOS that built it or newer. It is not notarized, so a Mac asks before it opens it. The Windows
-package has no movies of the PlayStation 2 and Xbox. Neither the Windows nor the Linux package has been played yet. Dawn and nod come to the build
+workflow skips FFmpeg, so PlayStation 2 and Xbox movies are unavailable in that package. Dawn and nod come to the build
 without license files, so theirs are kept in `assets/licenses`.
 
 ## Mods
@@ -426,7 +430,7 @@ The extracted files belong to the game's owners. Do not share them or add them t
 | `docs/progress/tasks.toml` | The port's milestones and tasks |
 | `docs/PORTING-PROGRESS.md` | What is ported from the original code and what is not, part by part |
 | `docs/FUNCTIONS.md`, `docs/progress/functions/` | Every function of the original game, and what the port has of it |
-| `docs/notes/next-steps.md` | The plan: in which order the rest is ported |
+| `docs/notes/next-steps.md` | Test release checklist and remaining gameplay checks |
 | `docs/notes/` | Findings, such as the original's cheats and the first trial with the game's code |
 | `tools/` | Dashboard generator, the list of functions, packaging, the build of FFmpeg, a comparison of the speed of the original code and the port, and a count of the game code that compiles for 64-bit computers |
 | `tests/` | Tests of the port and of the dashboard |
@@ -440,21 +444,22 @@ The extracted files belong to the game's owners. Do not share them or add them t
 </picture>
 
 <!-- progress:start (generated by tools/generate_dashboard.py; edits here are overwritten) -->
-Updated 2026-12-28, from [`tasks.toml`](docs/progress/tasks.toml):
+Updated 2026-12-29, from [`tasks.toml`](docs/progress/tasks.toml):
 
 | # | Milestone | Goal | Tasks done |
 |---:|---|---|---:|
 | 1 | Project setup | A window opens on Windows, Linux and macOS. | 5 / 7 |
 | 2 | Prepare the game code | The original code is complete, and what the port makes of it can be compared and measured. | 7 / 7 |
 | 3 | Read the game's files | The game loads its files from a disc image that the player chooses. | 4 / 4 |
-| 4 | Title screen | The game starts and shows its title screen and menus. | 1 / 4 |
-| 5 | First level playable | One level can be played from start to finish. | 13 / 16 |
-| 6 | Port every function | The port does everything that the original's code does, file by file. | 14 / 15 |
-| 7 | **The whole game** (now) | The game can be finished, with sound, saves and movies. | 6 / 8 |
-| 8 | Polish and release | Anyone can download it and play. | 4 / 5 |
+| 4 | Title screen | The game starts and shows its title screen and menus. | 3 / 4 |
+| 5 | First level playable | One level can be played from start to finish. | 14 / 16 |
+| 6 | Port and compare functions | Implement or replace the required functions and compare their behavior with the original. | 14 / 15 |
+| 7 | The whole game | The game can be finished, with sound, saves and movies. | 6 / 8 |
+| 8 | **Polish and release** (now) | Test the packages and publish a build for Windows, Linux and macOS. | 4 / 5 |
 
 A task counts only when all of it is finished. The [list of functions](docs/FUNCTIONS.md) shows more. Of 5,176 functions of the original game that a port needs,
 **5,176 are written or replaced, 0 are partly written, 0 are missing, and 0 were not checked yet**.
+These figures track implementation. Playing through the game and comparing it with the original are separate checks.
 
 The port also depends on [Vexx Decompiled](https://github.com/lester0310/Vexx-Decompiled). On 2026-12-27, 100% of its code matched the original,
 100% of its functions had a name, and 100% of the data was defined in the source.

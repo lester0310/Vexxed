@@ -1,7 +1,6 @@
 # Which discs work
 
-**Any Vexx disc image works**, of the GameCube, PlayStation 2 or Xbox, except that the PlayStation 2 prototype of November 2002 cannot be
-played. Vexxed opens the image, and finds out by itself what it is. Choose it on the first run, which [copies the files that the port reads](game-folder.md), or give its path on the command line.
+Vexxed detects GameCube, PlayStation 2 and Xbox disc images. The table lists the releases tested so far. Choose it on the first run, which [copies the files that the port reads](game-folder.md), or give its path on the command line.
 
 | Disc | Works | Tested with |
 |---|---|---|
@@ -16,10 +15,10 @@ are those of the disc.
 To check that every level still loads on each disc, without a window:
 
 ```bash
-python3 tools/check_levels.py orig/*.rvz orig/*.iso orig/*.bin
+python3 tools/check_levels.py orig/rom.rvz
 ```
 
-The November 2002 prototype passes only with `--view`, which does not play the levels.
+Pass additional supported images after the RVZ to check them in the same run. Check the November 2002 prototype separately with `--view`, which does not play the levels.
 
 ## What is different
 

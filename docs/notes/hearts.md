@@ -1,7 +1,7 @@
 # The 81 hearts
 
 Can every heart be reached in the port? The numbers and names are those of the game's own files; the levels are those with the heart in them.
-Checked on 2026-12-26 by reading the original's code, the port's code and the links of the levels, **not by playing**.
+The initial review on 2026-12-26 used code and level links. The notes below distinguish full routes, partial runs and scripted checks.
 This page checks the result. What is built next comes from [the plan](next-steps.md).
 
 | Mark | Meaning | Hearts |
@@ -12,8 +12,7 @@ This page checks the result. What is built next comes from [the plan](next-steps
 | ❓ | Must be tried: something on the way is missing, and there may be another way | 3 |
 | ⬜ | Nothing known is missing, but nobody has taken it in the port yet, or it was not written down | the others |
 
-The doors of the hub need 1, 2, 5, 11, 18, 26, 34, 42 and 50 hearts, and the ending needs 60. So the ending does not need all of them, but nobody has
-tried it with 60.
+The hub doors open at 1, 2, 5, 11, 18, 26, 34, 42 and 50 hearts. The [60-heart rift](hub.md) was tested separately. A full run to the credits is still open.
 
 ## World 1
 

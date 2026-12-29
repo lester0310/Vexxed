@@ -52,7 +52,7 @@ With the usual settings, a frame costs the same as before. Ultra (3840 x 2160, 4
 
 - Aurora cannot read a picture back with anti-aliasing. So `--screenshot` and `--record` switch it off, and say so.
 - Aurora only offers 4x, not 2x or 8x.
-- On a Mac there is only Metal, so the row "Graphics system" was never seen or tried. Windows and Linux were not tried at all.
+- On a Mac there is only Metal, so the row "Graphics system" was never seen or tried. The graphics settings still need testing on Windows and Linux.
 - Motion blur, shake and detail distance were not looked at in the moments where they matter.
 - **Bloom** is implemented as an optional additive GX TEV post-process pass (`DrawBloom` in `src/video/picture_effects.cpp`), off by default so vanilla visuals and benchmarks stay unchanged. High blurs in five passes and Low in two, with a smaller glow strength.
 - **HDR output** is currently blocked upstream in Aurora (`extern/aurora/lib/webgpu/gpu.cpp`): `g_efbFormat` is hardcoded to `wgpu::TextureFormat::RGBA8Unorm` and surface configuration only selects `RGBA8Unorm` or `BGRA8Unorm`. True 10-bit/FP16 HDR requires Aurora to expose an `RGBA16Float` EFB, an HDR swapchain format (scRGB / PQ / Metal extended linear sRGB), and a tonemapping resolve pass.

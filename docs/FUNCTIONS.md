@@ -1,7 +1,7 @@
 # Every function of the original game
 
-This list says what the port has of the original's code, function by function. **It decides what is built next**, in the order of
-[the plan](notes/next-steps.md). Playing, and the [81 hearts](notes/hearts.md), only check the result. [PORTING-PROGRESS.md](PORTING-PROGRESS.md) describes the same work the way a player sees it.
+This list tracks implementation, function by function. [Porting progress](PORTING-PROGRESS.md) describes what players can try.
+The [test release plan](notes/next-steps.md) covers package checks, playtesting and comparisons with the original.
 
 The functions come from the finished decompilation, Vexx Decompiled `690cd911` of 2026-12-26. The lists are text files, one for each area:
 [docs/progress/functions](progress/functions). They have 10,715 functions, one fewer than Vexx Decompiled counts: that one has no name of its own.
@@ -34,25 +34,27 @@ read a second time, and all were right. That is a small sample, so expect some w
 ## Overview
 
 <!-- functions:start -->
-| Area | ported | partly | missing | not checked | nothing to port |
-|---|---:|---:|---:|---:|---:|
-| [Libraries and memory](progress/functions/libraries.tsv) |  |  |  |  | 2715 |
-| [Vexx](progress/functions/vexx.tsv) | 584 |  |  |  | 147 |
-| [Cameras](progress/functions/cameras.tsv) | 189 |  |  |  | 148 |
-| [Bosses](progress/functions/bosses.tsv) | 389 |  |  |  | 347 |
-| [Creatures](progress/functions/creatures.tsv) | 491 |  |  |  | 571 |
-| [Small games](progress/functions/small-games.tsv) | 98 |  |  |  | 64 |
-| [Links: what reacts to what](progress/functions/links.tsv) | 510 |  |  |  | 184 |
-| [Collision](progress/functions/collision.tsv) | 66 |  |  |  | 107 |
-| [Animation and faces](progress/functions/animation.tsv) | 46 |  |  |  | 67 |
-| [Particles and trails](progress/functions/particles.tsv) | 450 |  |  |  | 303 |
-| [Sound](progress/functions/sound.tsv) | 78 |  |  |  | 147 |
-| [Menus, display and saving](progress/functions/menus.tsv) | 134 |  |  |  | 348 |
-| [Movies](progress/functions/movies.tsv) | 6 |  |  |  | 42 |
-| [Reading the game's files](progress/functions/files.tsv) |  |  |  |  | 184 |
-| [Drawing](progress/functions/drawing.tsv) | 267 |  |  |  | 640 |
-| [Levels, objects and machines](progress/functions/levels.tsv) | 710 |  |  |  | 683 |
-| **All 10,715 functions** | 4018 |  |  |  | 6697 |
+The [dashboard](dashboard.html) tracks **5,176** functions outside Libraries and memory. **4,018** are ported and **1,158** are replaced. The **other** column groups unneeded, compiler-generated and small functions.
+
+| Area | ported | replaced | partly | missing | not checked | other |
+|---|---:|---:|---:|---:|---:|---:|
+| [Libraries and memory](progress/functions/libraries.tsv) |  | 2017 |  |  |  | 698 |
+| [Vexx](progress/functions/vexx.tsv) | 584 | 37 |  |  |  | 110 |
+| [Cameras](progress/functions/cameras.tsv) | 189 | 42 |  |  |  | 106 |
+| [Bosses](progress/functions/bosses.tsv) | 389 | 6 |  |  |  | 341 |
+| [Creatures](progress/functions/creatures.tsv) | 491 | 98 |  |  |  | 473 |
+| [Small games](progress/functions/small-games.tsv) | 98 | 1 |  |  |  | 63 |
+| [Links: what reacts to what](progress/functions/links.tsv) | 510 | 21 |  |  |  | 163 |
+| [Collision](progress/functions/collision.tsv) | 66 | 61 |  |  |  | 46 |
+| [Animation and faces](progress/functions/animation.tsv) | 46 | 25 |  |  |  | 42 |
+| [Particles and trails](progress/functions/particles.tsv) | 450 | 69 |  |  |  | 234 |
+| [Sound](progress/functions/sound.tsv) | 78 | 35 |  |  |  | 112 |
+| [Menus, display and saving](progress/functions/menus.tsv) | 134 | 149 |  |  |  | 199 |
+| [Movies](progress/functions/movies.tsv) | 6 | 22 |  |  |  | 20 |
+| [Reading the game's files](progress/functions/files.tsv) |  | 139 |  |  |  | 45 |
+| [Drawing](progress/functions/drawing.tsv) | 267 | 241 |  |  |  | 399 |
+| [Levels, objects and machines](progress/functions/levels.tsv) | 710 | 212 |  |  |  | 471 |
+| **All 10,715 functions** | 4018 | 3175 |  |  |  | 3522 |
 
 ### Vexx
 

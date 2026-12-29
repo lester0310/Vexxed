@@ -204,12 +204,16 @@ def summary(lists):
 def overview(lists):
     def cells(functions):
         n, _ = count(functions)
-        rest = sum(n[m] for m in ("replaced", "unneeded", "generated", "small"))
-        return " | ".join(str(v) if v else "" for v in (n["ported"], n["partly"], n["missing"], n["unchecked"], rest))
+        rest = sum(n[m] for m in ("unneeded", "generated", "small"))
+        return " | ".join(str(v) if v else "" for v in (n["ported"], n["replaced"], n["partly"], n["missing"], n["unchecked"], rest))
 
-    heads = "ported | partly | missing | not checked | nothing to port |\n|---|---:|---:|---:|---:|---:|"
+    heads = "ported | replaced | partly | missing | not checked | other |\n|---|---:|---:|---:|---:|---:|---:|"
     everything = [f for functions in lists.values() for f in functions]
-    out = ["| Area | " + heads]
+    tracked = [f for key, functions in lists.items() if key != "libraries" for f in functions]
+    n, _ = count(tracked)
+    out = [f"The [dashboard](dashboard.html) tracks **{sum(work(tracked)):,}** functions outside Libraries and memory. "
+           f"**{n['ported']:,}** are ported and **{n['replaced']:,}** are replaced. "
+           "The **other** column groups unneeded, compiler-generated and small functions.\n", "| Area | " + heads]
     out += [f"| [{title}](progress/functions/{key}.tsv) | {cells(lists[key])} |" for key, title, _ in AREAS if lists[key]]
     out.append(f"| **All {len(everything):,} functions** | {cells(everything)} |")
     for key, title, _ in AREAS:

@@ -116,7 +116,7 @@ with two worlds; the last life. The background loading was tried three times in 
 
 Vexx also went once through the rift of each other door, 2 to 9, with a picture before and after. The way back was only tried in the first world.
 
-**Not seen:** the thing in the middle with 60 hearts.
+The 60-heart rift in the center was tested separately on disc. It leads to the Shadow Realm (`endgamefinal.atr`). A full run through the ending is still open.
 
 The menus have a copy of the saved values. A new level must fill it again (`enter` in `src/app/program.cpp`), because the menu that saves the game is still open in
 its first frame. Without this, a new heart that was taken while a rift was open brought the old values back: the rift stayed closed, item 103 stayed 1, and
@@ -135,7 +135,7 @@ another heart at door 1.
 - The other level has no particles or shadows as long as he only looks into it. That nothing moves there is right.
 - The level he has left has no sky while the camera is still in it. In the two rifts that were tried, the frame of the door filled the picture.
 - In the last 0.4 m before the camera is through, only the new level is drawn.
-- Rifts without `PO_L`, which lead to another place in the same level, do nothing.
+- For a rift without `PO_L`, the port looks for a named exit in the same level. If it finds one, it moves Vexx there (`src/scene/vexx_part.cpp`).
 - After a new heart, Vexx throws its power into the ring (`gate_blast_start`). The links of that animation make the light on his claws and the beam.
 - He has no movements of his own for the modes `idle` and `lose_powerup` of the scenes. He just stands there.
 - The display with the health stays visible under the menu for the hearts.

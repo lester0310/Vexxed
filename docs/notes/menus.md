@@ -45,12 +45,12 @@ of the error in `GC_MemoryCard.cpp`: 4 it worked, 0x40000 there is no file, 0x20
 
 The options hold the volumes from 0 to 2600: item 7 effects, 8 music, 11 speech. They work at once in the menus and in the level.
 
-## Languages, and the page "Graphics"
+## Languages and settings
 
 The GameCube tells the original its language, so its menus never ask. But the disc has a menu with five flags, which nothing opens. The port shows it at the first
 start, with the language of the computer chosen, and from the entry "Language" in the options.
 
-"Graphics" in the options, or X in the pause menu, opens the port's own page, see [graphics-settings.md](graphics-settings.md). The choices are in `settings.txt`, next to the folder `saves`.
+Choose **Settings** in Options or press X in the pause menu. The tabs cover [graphics](graphics-settings.md), controls, cheats and [mods](mods.md). The choices are in `settings.txt`, next to the folder `saves`.
 
 The menus are pictures of words. The disc has the English ones with 256 x 64 pixels, but most of the others only with 128 x 32. Both look blurry on a large screen. The port draws them anew
 when a menu opens (`src/menu/sharp_words.cpp`), with 1024 x 256 pixels, and smaller copies for smaller screens:
@@ -73,9 +73,9 @@ game, are enlarged in the same way, in 4 ms.
 
 - Nothing here was compared with the running original yet. It follows the code of Vexx Decompiled and the files of the game.
 - It was tried with files of input (`--input`). Nobody has pressed the keys or a controller in the menus yet.
-- The inventory shows the hearts of each world ([hub.md](hub.md)). Its diary of Reia was not looked at.
+- Recorded input covered the inventory and Reia’s diary, including locked and unlocked entries, navigation and the text and listen prompts.
 - The first level begins with 9 seconds of black, and then a scene. See [scenes.md](scenes.md).
 - The options menu sends the value divided by 2600, and the port takes it as it is, so 1300 is half. How loud that is in the original was not
   checked.
-- The played time is not saved. Saving from inside a level (`ingamesave`) works after a wraith heart.
+- Game slots save played time. A wraith heart opens the save menu (`ingamesave`). The GameCube save reader has a synthetic test in `tests/saved_games_test.cpp`. There is no in-game import option.
 - "Surround" sounds like stereo.
