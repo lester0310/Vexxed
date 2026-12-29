@@ -31,23 +31,21 @@
 </p>
 
 > [!IMPORTANT]
-> **The game is not finished, but much of it can be played.** The first level works from the title screen to its exit, and all 74 levels that
-> Vexx can enter start and run. Expect mistakes: nothing was compared side by side with the running original yet, and nobody has played the port to the end.
+> **The game is not finished, but much of it can be played.** Expect mistakes: nobody has played the port to the end.
 
-| What works | What is still missing |
-|---|---|
-| First-run setup, title, menus, graphics/controls/mods/cheats settings, inventory, saved games (with played time & GameCube save import) and all five movies | Diary of Reia check, and side-by-side comparison with the original |
-| Vexx's moves and attacks, the fire of his claws, and his three powers: stone, wings and swimming (including `powerup_finale`) | Side-by-side feel and visual comparison with the original |
-| All ordinary enemies, the dog Rex, both Sumos, the Mummy and all three forms of Yabu | Nobody has won against all bosses without help yet |
-| Doors, lifts, machines (including rods and path sliding), sundials, scenes, object pushing/carrying, first-person view and all cameras | Full end-to-end playthrough testing of every puzzle and room |
-| The Hall of Heroes, where the next heart is chosen, and the rifts to all worlds | The end with 60 hearts was not tried |
-| Both kinds of small games, falling tiles and rings | The two hard ones were not won yet |
-| Music (day/night crossfades, fights and races), sounds, underwater muffling, and speech in five languages; sky, fog, shadows, particles, hot air and branched lightning | Where a level names only an introduction, its links have to start the music that follows ([sound](docs/notes/sound.md)) |
-| Extras for PC: a choice of picture shapes up to 32:9, up to 4K, pyramid bloom, turning reflections, a glow of lava on what is near it, uncapped frame rates (verified 30–240 FPS), two controller layouts, remappable keys/mouse, [mods](docs/notes/mods.md) with Blender `.glb` import, and cheats with Level Select | Ready-made desktop downloads and Windows/Linux live checks ([All extras](docs/notes/pc-port-features.md)) |
-| Any Vexx disc: GameCube, PlayStation 2 or Xbox, [with some differences](docs/notes/discs.md). The movies of the PlayStation 2 and Xbox need [an extra build step](docs/notes/ffmpeg.md) | GameCube discs of other regions and a final Xbox disc were not tried |
+**What works**
+- The first level, from the title screen to its exit; all 74 levels that Vexx can enter start and run
+- Vexx's moves, attacks and powers, the enemies and bosses, puzzles, cameras and small games
+- Menus, saved games (with GameCube save import), movies, music, sounds and speech in five languages
+- PC extras: wide screens up to 32:9, up to 4K, high frame rates, remappable keys, [mods](docs/notes/mods.md) and cheats ([all extras](docs/notes/pc-port-features.md))
+- Any Vexx disc: GameCube, PlayStation 2 or Xbox ([with some differences](docs/notes/discs.md))
 
-[What is ported, and what is not](docs/PORTING-PROGRESS.md) lists every part, and [the plan](docs/notes/next-steps.md) says what comes next: every function of the
-original game that is still open, file by file.
+**What is still missing**
+- A full playthrough: not every boss, puzzle or small game has been won, and the end was not tried
+- A side-by-side comparison with the original game
+- Ready-made downloads, and a try on real Windows and Linux computers
+
+[What is ported, and what is not](docs/PORTING-PROGRESS.md) lists every part, and [the plan](docs/notes/next-steps.md) says what comes next.
 
 > [!NOTE]
 > This repository contains **no game assets**: no levels, models, textures, music or movies. To play, you
