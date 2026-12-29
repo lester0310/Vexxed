@@ -18,7 +18,7 @@ class AppImageDesktopTests(unittest.TestCase):
         self.root = Path(temp.name).resolve()
         self.data = self.root / "desktop data"
         self.launcher = self.data / "applications/vexxed.desktop"
-        self.icon = self.data / "icons/hicolor/256x256/apps/vexxed.png"
+        self.icon = self.data / "icons/hicolor/512x512/apps/vexxed.png"
         self.custom = self.root / "file-icon"
         self.apprun = self.root / "AppDir/AppRun"
         self.image = self.root / 'Vexxed 100% "test" $1.AppImage'
@@ -56,7 +56,7 @@ esac
         self.assertFalse(self.data.exists())
         self.assertFalse(self.custom.exists())
         self.assertEqual((self.apprun.parent / ".DirIcon").read_bytes(),
-                         (package_game.ICONS / "vexxed-256.png").read_bytes())
+                         (package_game.ICONS / "vexxed-macos.png").read_bytes())
 
     def test_install_move_and_remove(self):
         self.run_app("--install-desktop")
@@ -65,7 +65,7 @@ esac
         self.assertIn(r'Vexxed 100%% \\"test\\" \\$1.AppImage"', entry)
         self.assertIn("StartupWMClass=vexxed\n", entry)
         self.assertIn("Icon=vexxed\n", entry)
-        self.assertEqual(self.icon.read_bytes(), (package_game.ICONS / "vexxed-256.png").read_bytes())
+        self.assertEqual(self.icon.read_bytes(), (package_game.ICONS / "vexxed-macos.png").read_bytes())
         self.assertEqual(self.custom.read_text(), self.icon.as_uri())
         new_path = self.image.rename(self.root / "new location.AppImage")
         self.env["APPIMAGE"] = str(new_path)
@@ -119,3 +119,15 @@ esac
         self.assertTrue((data / "applications/vexxed.desktop").exists())
         self.run_app("--uninstall-desktop")
         self.assertEqual(save.read_text(), "saved progress")
+
+    def test_refresh_stale_icon_cache(self):
+        hicolor = self.data / "icons/hicolor"
+        hicolor.mkdir(parents=True)
+        (hicolor / "icon-theme.cache").write_bytes(b"stale")
+        log = self.root / "cache-calls"
+        tool = self.root / "gtk-update-icon-cache"
+        tool.write_text('#!/bin/sh\nset -eu\nprintf "%s\\n" "$*" >> "$HOME/cache-calls"\n')
+        tool.chmod(0o755)
+        self.run_app("--install-desktop")
+        self.run_app("--uninstall-desktop")
+        self.assertEqual(log.read_text().splitlines(), [f"-f -t {hicolor}", f"-f -t {hicolor}"])

@@ -63,11 +63,11 @@ jobs:
           export XDG_DATA_HOME="$(mktemp -d)" APPIMAGE_EXTRACT_AND_RUN=1
           image="$(realpath build/packages/*.AppImage)"
           launcher="$XDG_DATA_HOME/applications/vexxed.desktop"
-          icon="$XDG_DATA_HOME/icons/hicolor/256x256/apps/vexxed.png"
+          icon="$XDG_DATA_HOME/icons/hicolor/512x512/apps/vexxed.png"
           "$image" --install-desktop
           desktop-file-validate "$launcher"
           grep -Fx "Exec=\"$image\"" "$launcher"
-          cmp assets/icons/vexxed-256.png "$icon"
+          cmp assets/icons/vexxed-macos.png "$icon"
           "$image" --uninstall-desktop
           test ! -e "$launcher"
           test ! -e "$icon"

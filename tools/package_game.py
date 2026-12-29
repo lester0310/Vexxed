@@ -164,10 +164,10 @@ def write_linux_launcher(appdir: Path) -> None:
     (share / "applications").mkdir(parents=True)
     for target in (appdir, share / "applications"):
         shutil.copy2(ICONS / "vexxed.desktop", target / "vexxed.desktop")
-    icons = share / "icons" / "hicolor" / "256x256" / "apps"
+    icons = share / "icons" / "hicolor" / "512x512" / "apps"
     icons.mkdir(parents=True)
     for target in (appdir / "vexxed.png", appdir / ".DirIcon", icons / "vexxed.png"):
-        shutil.copy2(ICONS / "vexxed-256.png", target)
+        shutil.copy2(ICONS / "vexxed-macos.png", target)
     shutil.copy2(ROOT / "tools" / "appimage_desktop.py", share / "appimage_desktop.py")
     apprun = appdir / "AppRun"
     apprun.write_text(

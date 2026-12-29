@@ -38,6 +38,20 @@ def file_icon(image, icon, install):
         print("Could not update the file manager icon. Check desktop metadata support.", file=sys.stderr)
 
 
+def refresh_icon_cache(hicolor):
+    """Rebuild icon-theme.cache when present so GTK/GNOME sees the added or removed icon."""
+    if not (hicolor / "icon-theme.cache").is_file():
+        return
+    tool = shutil.which("gtk-update-icon-cache")
+    if not tool:
+        print("Skipping icon cache refresh (gtk-update-icon-cache is unavailable).", file=sys.stderr)
+        return
+    try:
+        subprocess.run([tool, "-f", "-t", str(hicolor)], check=True, stdout=subprocess.DEVNULL)
+    except (OSError, subprocess.CalledProcessError):
+        print("Could not refresh the icon cache. Re-login or run gtk-update-icon-cache.", file=sys.stderr)
+
+
 def write_file(path, content):
     path.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=path.parent) as staging:
@@ -51,7 +65,8 @@ def integrate(image, install):
     if not data.is_absolute():
         data = Path.home() / ".local/share"
     launcher = data / "applications/vexxed.desktop"
-    icon = data / "icons/hicolor/256x256/apps/vexxed.png"
+    hicolor = data / "icons/hicolor"
+    icon = hicolor / "512x512/apps/vexxed.png"
     if launcher.is_symlink() or (launcher.exists() and not launcher.is_file()):
         raise ValueError(f"Leaving an existing launcher untouched: {launcher}")
     previous = launcher.read_text(encoding="utf-8").splitlines() if launcher.exists() else []
@@ -66,6 +81,7 @@ def integrate(image, install):
         entry = template.replace("Exec=vexxed\n", command + "\n")
         write_file(icon, png)
         write_file(launcher, (entry.rstrip() + "\n" + MARKER + "\n").encode("utf-8"))
+        refresh_icon_cache(hicolor)
         file_icon(image, icon, True)
         print(f"Installed {launcher} for {image}")
     elif previous:
@@ -75,6 +91,7 @@ def integrate(image, install):
         launcher.unlink()
         if not icon.is_symlink() and icon.is_file() and icon.read_bytes() == png:
             icon.unlink()
+            refresh_icon_cache(hicolor)
         print(f"Removed {launcher}")
 
 
