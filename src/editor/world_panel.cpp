@@ -28,6 +28,8 @@ void Label(const char* text) {
   ImGui::SetNextItemWidth(-1);
 }
 
+constexpr float kMuchDrawn = 0.8f; // of what fits into a frame
+
 void Note(const std::string& text) {
   ImGui::PushTextWrapPos();
   ImGui::TextDisabled("%s", text.c_str());
@@ -306,8 +308,18 @@ void Window::CheckPanel() {
     }
   }
   ImGui::BeginChild("Problems");
-  if (m_problems.empty())
+  if (const float most = m_view.mostDrawn; most > kMuchDrawn) {
+    ImGui::PushTextWrapPos();
+    ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(most > 1 ? explorer::Red : explorer::Amber), "%s",
+                       most > 1 ? "There is too much to draw, so some models are missing. Use a map with fewer triangles, or fewer copies of large objects."
+                                : "There is almost too much to draw. The game also needs room for Vexx, effects and menus.");
+    ImGui::PopTextWrapPos();
+    ImGui::Separator();
+  } else if (m_problems.empty())
     Note(m_session.IsWorld() ? "Nothing is wrong." : "Nothing is wrong with what you have changed.");
+  const auto share = [](float drawn) { return drawn > 1 ? std::string("more than all") : std::to_string(std::lround(drawn * 100)) + "%"; };
+  Note("This view needs " + share(m_view.drawn) + " of what fits into a picture, the fullest one " + share(m_view.mostDrawn) + ".");
+  Hint("Fly to where you see the most. The highest number since the level was opened stays");
   int number = 0;
   for (const Problem& problem : m_problems) {
     ImGui::PushID(number++);

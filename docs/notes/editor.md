@@ -55,6 +55,8 @@ game, and then only looks at what you have changed.
 - The project remembers where the map is, not the map itself. If you give the project away, put the map beside it.
 - Each heart has a place of its own in the saved game of the world. The editor chooses it at the export, and it stays the same when you change the world later.
 - For 100 shards the game itself makes a heart where Vexx takes the last one. It needs no link. It appears when he steps out of the light, and he must jump for it.
+- **Check** also says how much of what the game can draw in one picture your view needs. Fly to where you see the most: from 80% on there is a warning, and what does not fit is missing in the
+  game too.
 - Maps with more than 40,000 triangles are split into several models.
 - To play an exported world, import its folder on the page **Mods** of the game, or a `.zip` of it. Then it is in **Custom worlds**, see [mods](mods.md#custom-worlds).
 - *Play from here* begins without hearts each time.

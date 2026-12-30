@@ -42,6 +42,7 @@ public:
   std::optional<Key> drawnPath;
   bool showsMovement = false; // everything that follows a path does so here, too
   bool showsPaint = false; // also while nothing is painted
+  float drawn = 0, mostDrawn = 0; // how much of what the game can draw in a frame the level needs: now, and at most since it was opened
   bool hasGuide = false; // shows at the mouse how large Vexx is and how far he jumps
 
   View() { shows.fill(true); }

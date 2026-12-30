@@ -2,6 +2,7 @@
 
 #include "world_objects.hpp"
 
+#include "video/draw_budget.hpp"
 #include "video/picture.hpp"
 
 #include <aurora/imgui.h>
@@ -35,6 +36,7 @@ Spot View::MouseNow() {
 }
 
 void View::Reset(const Stage& stage, const std::optional<Level::Start>& start) {
+  mostDrawn = 0;
   const Vector middle = (stage.Low() + stage.High()) * 0.5f;
   const float size = Length(stage.High() - stage.Low());
   m_camera = {};
@@ -505,6 +507,8 @@ void View::Draw(Session& session, const Spot& window) {
   SetUpPicture(m_lens, window, kNearest, kFarthest, kFront, 1);
   stage->showsPaint = brush.has_value() || showsPaint;
   stage->Draw(m_lens.view, seconds, hasHidden);
+  drawn = DrawnShare();
+  mostDrawn = std::max(mostDrawn, drawn);
   if (listsWidth > 0) { // the background of the lists, which have none, so that the small pictures can be seen
     const float width = kScreenWidth / window[0], height = kScreenHeight / window[1];
     vexxed::DrawBox({25 / 255.0f, 33 / 255.0f, 45 / 255.0f}, 1, {0, m_lens.corner[1] * height, listsWidth * width, (m_lens.corner[1] + m_lens.size[1]) * height});

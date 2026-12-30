@@ -18,4 +18,8 @@ bool TakeCommands(std::size_t bytes);
 // The same for lists of points, which the commands select from
 bool TakeLists(std::size_t bytes);
 
+// How much of it this frame has asked for until now, 1: all. More than 1: something was left out.
+// How much more says nothing, because what does not fit can ask several times.
+float DrawnShare();
+
 } // namespace vexxed
