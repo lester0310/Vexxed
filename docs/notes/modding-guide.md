@@ -23,7 +23,7 @@ game, but to make new ones you need your own tool. The formats are described at 
 ## What you need
 
 - A build of the port ([building](../../README.md#building)) and your own disc image. Below, `$game` is its path.
-- For models: [Blender](https://www.blender.org/), and [Vexxed Explorer](explorer.md) or `vexxed-files`.
+- For models: [Blender](https://www.blender.org/), and [Vexxplorer](vexxplorer.md) or `vexxed-files`.
 - For textures: any program that saves PNG.
 
 ```bash
@@ -32,7 +32,7 @@ game=orig/rom.rvz
 
 ## 1. Find the file
 
-In **Vexxed Explorer**, select a model. The **Textures** section of the Details panel names the pictures that it uses.
+In **Vexxplorer**, select a model. The **Textures** section of the Details panel names the pictures that it uses.
 
 On the command line:
 
@@ -45,7 +45,7 @@ On the command line:
 ```
 
 `list` and `extract` see only the files of the main archive whose name is known. Many textures exist only in the archives inside it, so for
-those, look at the model in the Explorer.
+those, look at the model in Vexxplorer.
 
 ```bash
 ./build/release/vexxed-files "$game" extract extracted jinx

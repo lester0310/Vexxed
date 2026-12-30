@@ -1,4 +1,4 @@
-name: Package Vexxed Explorer
+name: Package Vexxplorer
 
 on:
   workflow_dispatch:
@@ -45,7 +45,7 @@ jobs:
           curl -fsSL -o /tmp/appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
           chmod +x /tmp/appimagetool
       - run: cmake --preset release
-      - run: cmake --build --preset release --target vexxed-explorer explorer_test catalog_test save_gltf_test gltf_test
+      - run: cmake --build --preset release --target vexxplorer explorer_test catalog_test save_gltf_test gltf_test
       - run: ctest --test-dir build/release -R "^(explorer|catalog|save_gltf|gltf)$" --output-on-failure
       - name: Package (Linux)
         if: runner.os == 'Linux'
@@ -55,7 +55,7 @@ jobs:
         run: python3 tools/package_explorer.py --build-dir build/release --out-dir build/packages
       - uses: actions/upload-artifact@v4
         with:
-          name: vexxed-explorer-${{ matrix.name }}
+          name: vexxplorer-${{ matrix.name }}
           path: build/packages/*
       # Starts the packed program without a disc, and takes a picture of its first screen
       - name: Start it (Linux)
@@ -75,7 +75,7 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force build/started | Out-Null
           Expand-Archive (Get-Item build/packages/*.zip) build/unpacked
-          $program = Start-Process build/unpacked/Vexxed-Explorer/vexxed-explorer.exe -PassThru
+          $program = Start-Process build/unpacked/Vexxplorer/vexxplorer.exe -PassThru
           Start-Sleep 20
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           $area = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
@@ -89,7 +89,7 @@ jobs:
         run: |
           mkdir -p build/started build/unpacked
           ditto -x -k build/packages/*.zip build/unpacked
-          "build/unpacked/Vexxed Explorer.app/Contents/MacOS/vexxed-explorer" & program=$!
+          "build/unpacked/Vexxplorer.app/Contents/MacOS/vexxplorer" & program=$!
           sleep 20
           screencapture -x build/started/macOS.png || true
           kill -0 $program && kill $program
@@ -109,7 +109,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          pattern: vexxed-explorer-*
+          pattern: vexxplorer-*
           path: packages
           merge-multiple: true
       - uses: softprops/action-gh-release@v2

@@ -1,4 +1,4 @@
-// Disc queries shared by vexxed-files and the explorer.
+// Disc queries shared by vexxed-files and Vexxplorer.
 #pragma once
 
 #include "files/game_files.hpp"

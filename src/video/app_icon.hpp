@@ -1,4 +1,4 @@
-// The icon of the game and the Explorer, for the Dock, the task bar and the window.
+// The icon of the game and Vexxplorer, for the Dock, the task bar and the window.
 #pragma once
 
 struct SDL_Surface;

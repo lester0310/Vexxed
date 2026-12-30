@@ -53,7 +53,7 @@ GlbPictures GlbFile::Pictures() const {
   return {m_path.parent_path(), [this](const std::string& name) -> std::optional<Texture> {
             std::string error;
             auto data = m_files->ReadFromDisc(name, error);
-            if (data && name.ends_with(".atlx")) { // Vexxed Explorer saves the first of its pictures
+            if (data && name.ends_with(".atlx")) { // Vexxplorer saves the first of its pictures
               const auto list = FilmList::Parse(*data, error);
               data = list && !list->names.empty() ? m_files->ReadFromDisc(list->names[0], error) : std::nullopt;
             }

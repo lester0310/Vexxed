@@ -1,4 +1,4 @@
-// Vexxed Explorer: browse the player's disc in place.
+// Vexxplorer: browse the player's disc in place.
 #include "settings.hpp"
 #include "style.hpp"
 #include "window.hpp"
@@ -19,12 +19,20 @@
 namespace {
 
 std::filesystem::path SettingsPath() {
-  char* folder = SDL_GetPrefPath("Vexxed", "Vexxed Explorer");
+  char* folder = SDL_GetPrefPath("Vexxed", "Vexxplorer");
   if (!folder)
     return {};
   auto path = vexxed::explorer::Utf8Path(folder) / "explorer.txt";
   SDL_free(folder);
   return path;
+}
+
+// Until the first save, the settings from when the program was called Vexxed Explorer count.
+std::filesystem::path SettingsToLoad(const std::filesystem::path& path) {
+  std::error_code error;
+  if (std::filesystem::exists(path, error))
+    return path;
+  return path.parent_path().parent_path() / "Vexxed Explorer" / path.filename();
 }
 
 void LogMessage(AuroraLogLevel level, const char* module, const char* message, unsigned int length) {
@@ -66,9 +74,9 @@ void Run(SDL_Window* window, const char* path, vexxed::explorer::ExplorerSetting
 int main(int argc, char* argv[]) {
   const auto settingsPath = SettingsPath();
   auto settings = settingsPath.empty() ? vexxed::explorer::ExplorerSettings{}
-                                       : vexxed::explorer::ExplorerSettings::Load(settingsPath);
+                                       : vexxed::explorer::ExplorerSettings::Load(SettingsToLoad(settingsPath));
   AuroraConfig config{};
-  config.appName = "Vexxed Explorer";
+  config.appName = "Vexxplorer";
   config.windowWidth = static_cast<uint32_t>(settings.windowWidth);
   config.windowHeight = static_cast<uint32_t>(settings.windowHeight);
   config.windowPosX = config.windowPosY = -1;

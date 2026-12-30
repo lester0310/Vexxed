@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Packages Vexxed Explorer for macOS (.dmg/.zip), Windows (.zip), or Linux (.AppImage/.tar.gz)."""
+"""Packages Vexxplorer for macOS (.dmg/.zip), Windows (.zip), or Linux (.AppImage/.tar.gz)."""
 import argparse
 import os
 import platform
@@ -39,7 +39,7 @@ class Program:
         return files
 
 
-EXPLORER = Program("Vexxed Explorer", "vexxed-explorer")
+EXPLORER = Program("Vexxplorer", "vexxplorer")
 
 LINUX_SYSTEM_PREFIXES = (
     "linux-vdso",
@@ -178,7 +178,7 @@ def package_macos(program: Program, build_dir: Path, out_dir: Path, version: str
             "CFBundleDisplayName": program.name,
             "CFBundleExecutable": program.binary,
             "CFBundleIconFile": "vexxed.icns",
-            "CFBundleIdentifier": program.binary.replace("vexxed-", "org.vexxed."),
+            "CFBundleIdentifier": "org.vexxed." + program.binary.removeprefix("vexxed-"),
             "CFBundleInfoDictionaryVersion": "6.0",
             "CFBundleName": program.name,
             "CFBundlePackageType": "APPL",

@@ -227,18 +227,18 @@ target_link_libraries(vexxed_editing PUBLIC vexxed_files vexxed_mods nlohmann_js
 
 # Offline model and level browser
 find_package(Threads REQUIRED)
-add_executable(vexxed-explorer
+add_executable(vexxplorer
   src/explorer/main.cpp src/explorer/window.cpp src/explorer/worker.cpp src/explorer/browser.cpp
   src/explorer/orbit.cpp src/explorer/preview.cpp src/explorer/playback.cpp src/explorer/settings.cpp
   src/explorer/viewport.cpp src/explorer/render.cpp src/explorer/style.cpp src/explorer/icons.cpp
   src/explorer/results.cpp src/explorer/details.cpp src/explorer/import.cpp)
-vexxed_target(vexxed-explorer)
-target_link_libraries(vexxed-explorer PRIVATE vexxed_tools vexxed_scene aurora::main imgui Threads::Threads)
+vexxed_target(vexxplorer)
+target_link_libraries(vexxplorer PRIVATE vexxed_tools vexxed_scene aurora::main imgui Threads::Threads)
 if (WIN32)
-  target_sources(vexxed-explorer PRIVATE assets/icons/vexxed.rc)
-  set_target_properties(vexxed-explorer PROPERTIES WIN32_EXECUTABLE ON) # no console window
+  target_sources(vexxplorer PRIVATE assets/icons/vexxed.rc)
+  set_target_properties(vexxplorer PROPERTIES WIN32_EXECUTABLE ON) # no console window
 elseif (APPLE)
-  set_target_properties(vexxed-explorer PROPERTIES MACOSX_BUNDLE_ICON_FILE "vexxed.icns")
+  set_target_properties(vexxplorer PROPERTIES MACOSX_BUNDLE_ICON_FILE "vexxed.icns")
 endif ()
 
 # The level editor
@@ -328,7 +328,7 @@ add_test(NAME worlds COMMAND worlds_test)
 
 # Windows: put Aurora's DLLs next to the programs
 if (WIN32)
-  set(programs vexxed vexxed-files vexxed-explorer vexxed-editor installer_test options_test glb_mod_test mod_library_test worlds_test editor_test editor_world_test editor_build_test editor_mechanics_test)
+  set(programs vexxed vexxed-files vexxplorer vexxed-editor installer_test options_test glb_mod_test mod_library_test worlds_test editor_test editor_world_test editor_build_test editor_mechanics_test)
   if (VEXXED_GAME_CODE)
     list(APPEND programs vexxed-compare)
   endif ()

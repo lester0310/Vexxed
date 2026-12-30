@@ -1,6 +1,6 @@
-# Vexxed Explorer
+# Vexxplorer
 
-**Vexxed Explorer** (`vexxed-explorer`) is an offline desktop viewer for Vexx disc images and extracted game folders. It exports models for Blender and imports your own for the game. It reads your disc in place without installing or modifying any game files.
+**Vexxplorer** (`vexxplorer`) is an offline desktop viewer for Vexx disc images and extracted game folders. It exports models for Blender and imports your own for the game. It reads your disc in place without installing or modifying any game files.
 
 ## What you can open
 
@@ -14,7 +14,7 @@ Once opened, the top bar and window title display a platform/region metadata bad
 Open a disc with **Open disc** (`Cmd+O` / `Ctrl+O`), **Open game folder** (`Cmd+Shift+O` / `Ctrl+Shift+O`), drag-and-drop onto the window, or pass a path on the command line:
 
 ```bash
-./build/release/vexxed-explorer orig/rom.rvz
+./build/release/vexxplorer orig/rom.rvz
 ```
 
 ## Browsing and 3D preview
@@ -38,7 +38,7 @@ Open a disc with **Open disc** (`Cmd+O` / `Ctrl+O`), **Open game folder** (`Cmd+
 ## Importing your own models (`.glb`)
 
 - Select a character or a fixed model, then click **Import GLB...** or drop a `.glb` file on the window. The file is checked first. If the game cannot use it, the footer says why, and nothing changes.
-- A copy goes into `mods/my-models/` in the folder of the game (not of the Explorer), and the game shows it when its next level begins.
+- A copy goes into `mods/my-models/` in the folder of the game (not of Vexxplorer), and the game shows it when its next level begins.
 - The preview then shows your model. **Show original** switches to that of the disc, **Remove** deletes the copy, and **Copy path** tells where it is.
 - Yellow lines tell what the game does differently from Blender, such as a bone that it does not know, or that another mod is shown instead.
 
@@ -46,25 +46,25 @@ What to keep in mind in Blender is in [the notes about mods](mods.md#your-own-mo
 
 ## Settings persistence
 
-Vexxed Explorer remembers your window size, recent discs/folders (up to 6), last open folder, last export folder, and last import folder in `explorer.txt` inside your user application data directory:
+Vexxplorer remembers your window size, recent discs/folders (up to 6), last open folder, last export folder, and last import folder in `explorer.txt` inside your user application data directory:
 
-- **macOS:** `~/Library/Application Support/Vexxed/Vexxed Explorer/explorer.txt`
-- **Windows:** `%APPDATA%\Vexxed\Vexxed Explorer\explorer.txt`
-- **Linux:** `${XDG_DATA_HOME:-~/.local/share}/Vexxed/Vexxed Explorer/explorer.txt`
+- **macOS:** `~/Library/Application Support/Vexxed/Vexxplorer/explorer.txt`
+- **Windows:** `%APPDATA%\Vexxed\Vexxplorer\explorer.txt`
+- **Linux:** `${XDG_DATA_HOME:-~/.local/share}/Vexxed/Vexxplorer/explorer.txt`
 
 ## Building and packaging
 
 ```bash
 cmake --preset release
-cmake --build --preset release --target vexxed-explorer
+cmake --build --preset release --target vexxplorer
 python3 tools/package_explorer.py --build-dir build/release --out-dir build/packages
 ```
 
 `tools/package_explorer.py` builds:
 
-- **macOS:** `Vexxed Explorer.app` bundle (with bundled non-system dylibs and ad-hoc signature) packed into `.zip` and `.dmg`
-- **Windows:** `Vexxed-Explorer-Windows-x64.zip` with `vexxed-explorer.exe`, and all DLLs it needs, also those of Visual C++. Unpack the whole folder, then start the `.exe`. Run the script in the Visual Studio command prompt
-- **Linux:** `Vexxed-Explorer-Linux-x86_64.AppImage` (when `appimagetool` is installed) and `Vexxed-Explorer-Linux-x64.tar.gz` with desktop entry, icons, and `install.sh`
+- **macOS:** `Vexxplorer.app` bundle (with bundled non-system dylibs and ad-hoc signature) packed into `.zip` and `.dmg`
+- **Windows:** `Vexxplorer-Windows-x64.zip` with `vexxplorer.exe`, and all DLLs it needs, also those of Visual C++. Unpack the whole folder, then start the `.exe`. Run the script in the Visual Studio command prompt
+- **Linux:** `Vexxplorer-Linux-x86_64.AppImage` (when `appimagetool` is installed) and `Vexxplorer-Linux-x64.tar.gz` with desktop entry, icons, and `install.sh`
 
 The `.github/workflows/package-explorer.yml` workflow automates packaging across all three platforms and starts each packed program once:
 

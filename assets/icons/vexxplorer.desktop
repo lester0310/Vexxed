@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=Vexxed Explorer
+Name=Vexxplorer
 Comment=Browse, preview and export models, animations and levels from a Vexx disc
-Exec=vexxed-explorer %f
+Exec=vexxplorer %f
 Icon=vexxed
 Terminal=false
 Categories=Utility;Graphics;3DGraphics;

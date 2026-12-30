@@ -314,7 +314,7 @@ static void TestCharacterRoundTripAndBakedTransform() {
   const std::vector<std::uint8_t> glb = MakeGltf({"test_char", orig, &origTargets, boneNames, {blue}, {}});
   CHECK(!glb.empty());
 
-  // 1. Direct round-trip of Vexxed Explorer GLB export
+  // 1. Direct round-trip of Vexxplorer GLB export
   std::string err;
   const auto loaded = LoadGlbCharacter(glb, orig, &origTargets, kName, {}, err);
   CHECK(loaded && !loaded->character.pieces.empty() && HasRightCommands(loaded->character));

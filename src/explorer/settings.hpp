@@ -1,4 +1,4 @@
-// Persistent settings for Vexxed Explorer: window size, recent discs and default folders.
+// Persistent settings for Vexxplorer: window size, recent discs and default folders.
 #pragma once
 
 #include <filesystem>

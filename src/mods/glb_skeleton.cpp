@@ -181,7 +181,7 @@ std::optional<Skin> Skeleton::ReadSkin(std::size_t number, std::vector<std::stri
     bones.push_back(FindBone(GetText(Get(nodes, joint), "name")));
   if (std::none_of(bones.begin(), bones.end(), [](const auto& bone) { return bone.has_value(); })) {
     if (joints.size() != m_original.bones.size()) {
-      error = "no bone has the name of one of the game's: start from the character that Vexxed Explorer exports, and keep its bones";
+      error = "no bone has the name of one of the game's: start from the character that Vexxplorer exports, and keep its bones";
       return std::nullopt;
     }
     warnings.push_back("The names of the bones are not those of the game. They are used in their order.");

@@ -148,7 +148,7 @@ void Window::Open(std::string path) {
   m_disc.reset();
   m_log.clear();
   if (m_window)
-    SDL_SetWindowTitle(m_window, "Vexxed Explorer");
+    SDL_SetWindowTitle(m_window, "Vexxplorer");
   m_worker.Open(m_loading);
 }
 
@@ -160,7 +160,7 @@ void Window::Update() {
     if (!choice.error.empty()) {
       m_error = std::move(choice.error);
       if (m_disc)
-        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Vexxed Explorer", m_error.c_str(), m_window);
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Vexxplorer", m_error.c_str(), m_window);
     } else {
       Open(std::move(choice.path));
     }
@@ -280,7 +280,7 @@ void Window::Update() {
   }
   m_disc = std::move(result);
   if (m_window) {
-    const std::string title = "Vexxed Explorer — " + FileName(m_disc->path) + " [" + m_disc->metadata.badge + "]";
+    const std::string title = "Vexxplorer — " + FileName(m_disc->path) + " [" + m_disc->metadata.badge + "]";
     SDL_SetWindowTitle(m_window, title.c_str());
   }
   m_settings.AddRecent(m_disc->path);
@@ -347,18 +347,19 @@ void Window::MetadataPopup() {
 void Window::Header() {
   const float w = Width();
   Logo(17, 13, 38);
-  Label(62, 21, "Vexxed Explorer", Text, Title);
+  Label(62, 21, "Vexxplorer", Text, Title);
   if (m_disc) {
     const auto& meta = m_disc->metadata;
-    Box(253, 18, 1, 28, Line);
-    const float infoMaxW = std::max(140.f, w - 500.f);
-    if (Hit("Disc info", 268, 8, infoMaxW, 48))
+    const float info = 62 + Measure("Vexxplorer", Title) + 26;
+    Box(info - 15, 18, 1, 28, Line);
+    const float infoMaxW = std::max(140.f, w - info - 232);
+    if (Hit("Disc info", info, 8, infoMaxW, 48))
       ImGui::OpenPopup("Disc metadata");
     if (ImGui::IsItemHovered()) {
-      Box(268, 8, infoMaxW, 48, Raised, 6);
+      Box(info, 8, infoMaxW, 48, Raised, 6);
       ImGui::SetTooltip("Click for full disc metadata\n%s", m_disc->path.c_str());
     }
-    Symbol(Icon::Disc, 277, 22, Muted, 20);
+    Symbol(Icon::Disc, info + 9, 22, Muted, 20);
 
     // Platform/region metadata badge pill right beside the filename.
     const ImU32 badgeBg = meta.console == Console::Xbox           ? IM_COL32(28, 72, 54, 255)
@@ -371,8 +372,8 @@ void Window::Header() {
     const std::string file = FileName(m_disc->path);
     const float nameMaxW = std::max(60.f, infoMaxW - badgeW - 60);
     const float nameW = std::min(Measure(file, Bold), nameMaxW);
-    Label(308, 13, file, Text, Bold, nameMaxW);
-    const float badgeX = 308 + nameW + 10;
+    Label(info + 40, 13, file, Text, Bold, nameMaxW);
+    const float badgeX = info + 40 + nameW + 10;
     Box(badgeX, 11, badgeW, 21, badgeBg, 5);
     Label(badgeX + 9, 15, meta.badge, badgeFg, Small);
 
@@ -381,7 +382,7 @@ void Window::Header() {
       sub += "  ·  " + FormatSize(meta.sizeBytes);
     if (meta.archiveFiles > 0)
       sub += "  ·  " + Count(meta.archiveFiles) + " files";
-    Label(308, 36, sub, Muted, Small, infoMaxW - 50);
+    Label(info + 40, 36, sub, Muted, Small, infoMaxW - 50);
     MetadataPopup();
 
     if (Button("Open disc", Icon::Disc, w - 200, 14, 130, true))

@@ -370,7 +370,7 @@ description New models for Vexx and the Puggles
 
 Sounds, music and movies cannot be replaced. **[Making a mod](docs/notes/modding-guide.md)** goes through it step by step.
 
-- **To find a name and to start from the original**, use [Vexxed Explorer](docs/notes/explorer.md): select a model, click **Export GLB...**, change it in
+- **To find a name and to start from the original**, use [Vexxplorer](docs/notes/vexxplorer.md): select a model, click **Export GLB...**, change it in
   Blender, and click **Import GLB...** to see it.
 - Characters keep the skeleton, the animations and the expressions of the game, so do not rename the bones. What Vexx bumps into does not change either.
 - Vexx has two models with the same bones: `jinx/jinx_model`, which you play, and `cinema_actors/cinema_vexx/cinema_vexx_model` in the scenes of the
@@ -447,7 +447,7 @@ the named animations for Blender, or a level with its objects (without the sky).
 light, because glTF has no place for it; the game's texture layers are in the custom properties of each material. The `import` command
 puts a model from Blender into the folder of a mod ([notes](docs/notes/mods.md)). To install the game, launch `vexxed` without a path.
 
-For a graphical browser with 3D model, level, animation and facial expression previews plus single and batch `.glb` export, and import of your own models, run `vexxed-explorer` (see [docs/notes/explorer.md](docs/notes/explorer.md)).
+For a graphical browser with 3D model, level, animation and facial expression previews plus single and batch `.glb` export, and import of your own models, run `vexxplorer` (see [docs/notes/vexxplorer.md](docs/notes/vexxplorer.md)).
 
 The extracted files belong to the game's owners. Do not share them or add them to this repository.
 
@@ -474,7 +474,7 @@ The extracted files belong to the game's owners. Do not share them or add them t
 | `src/video/` | Draws pictures, text, models, levels and effects, follows Vexx with the camera, and saves screenshots |
 | `android/` | The project for Gradle that builds the Android version ([notes](docs/notes/android.md)) |
 | `src/tools/` | `vexxed-files`, the tool for looking at the game's files, and `vexxed-compare`, which runs the original code against the port |
-| `src/explorer/` | `vexxed-explorer`, the graphical model, animation and level browser and Blender exporter ([guide](docs/notes/explorer.md)) |
+| `src/explorer/` | `vexxplorer`, the graphical model, animation and level browser and Blender exporter ([guide](docs/notes/vexxplorer.md)) |
 | `src/editor/` | `vexxed-editor`, the level editor ([guide](docs/notes/editor.md)) |
 | `assets/` | The icons, and the license files of Dawn and nod |
 | `orig/` | Your own disc image (ignored by Git) |

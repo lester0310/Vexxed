@@ -1,4 +1,4 @@
-"""Pack the Explorer and the level editor for Windows and Linux with programs that only have a name."""
+"""Pack Vexxplorer and the level editor for Windows and Linux with programs that only have a name."""
 import dataclasses
 import sys
 import tarfile
@@ -25,7 +25,7 @@ class PackageProgramsTests(unittest.TestCase):
         self.build = Path(temp.name) / "build"
         self.out = Path(temp.name) / "out"
         self.build.mkdir()
-        for name in ("vexxed", "vexxed-editor", "vexxed-explorer"):
+        for name in ("vexxed", "vexxed-editor", "vexxplorer"):
             (self.build / name).write_text(name)
             (self.build / f"{name}.exe").write_text(name)
         self.editor = dataclasses.replace(package_editor.EDITOR, notices=write_notice)
@@ -50,10 +50,10 @@ class PackageProgramsTests(unittest.TestCase):
 
     def test_explorer_is_alone(self):
         linux, windows, script = self.names(package_explorer.EXPLORER)
-        self.assertIn("Vexxed-Explorer/vexxed-explorer", linux)
-        self.assertNotIn("Vexxed-Explorer/vexxed", linux)
-        self.assertEqual(windows, {"Vexxed-Explorer/vexxed-explorer.exe", "Vexxed-Explorer/LICENSE"})
-        self.assertIn('"$PREFIX/share/applications/vexxed-explorer.desktop"\n', script)
+        self.assertIn("Vexxplorer/vexxplorer", linux)
+        self.assertNotIn("Vexxplorer/vexxed", linux)
+        self.assertEqual(windows, {"Vexxplorer/vexxplorer.exe", "Vexxplorer/LICENSE"})
+        self.assertIn('"$PREFIX/share/applications/vexxplorer.desktop"\n', script)
 
     def test_a_missing_program_stops_it(self):
         (self.build / "vexxed").unlink()

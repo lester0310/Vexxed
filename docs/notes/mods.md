@@ -109,11 +109,11 @@ Both level assets and menu assets share the same mod overlay.
 
 A `.glb` file (glTF 2.0 Binary) can take the place of any `.atf` or `.mtf` model. The shortest way:
 
-1. In **Vexxed Explorer**, select the model and click **Export GLB...**.
+1. In **Vexxplorer**, select the model and click **Export GLB...**.
 2. Change it in Blender, and export it as **glTF Binary (.glb)**, with **Compression** off. For a character, export the armature together with the mesh.
-3. Back in the Explorer, with the same model selected, click **Import GLB...** or drop the file on the window.
+3. Back in Vexxplorer, with the same model selected, click **Import GLB...** or drop the file on the window.
 
-The Explorer checks the file, shows it, and puts a copy into `mods/my-models/`. The game shows it when the next level begins. **Show original** compares, and **Remove** deletes the copy.
+Vexxplorer checks the file, shows it, and puts a copy into `mods/my-models/`. The game shows it when the next level begins. **Show original** compares, and **Remove** deletes the copy.
 
 The same without a window, where `$game` is the disc image and `mods/my-models` is the full path of that folder:
 
@@ -183,7 +183,7 @@ The game puts several pictures together where glTF knows one: baked light, detai
 
 ## How the code does it
 
-`src/mods/glb_parse` reads the file, `glb_materials` and `glb_skeleton` match it with the game's own model, and `glb_loader` builds the new one. `glb_files` finds, checks and installs files; the game, the Explorer and `vexxed-files` all use it. `load_model` reads each model and texture for the game: from a mod, or else from the disc.
+`src/mods/glb_parse` reads the file, `glb_materials` and `glb_skeleton` match it with the game's own model, and `glb_loader` builds the new one. `glb_files` finds, checks and installs files; the game, Vexxplorer and `vexxed-files` all use it. `load_model` reads each model and texture for the game: from a mod, or else from the disc.
 
 `src/files/mods` reads the list, `mod.txt` and `order.txt`. `mod_import` copies a mod from a folder or a `.zip` (`zip_file`), and `mod_library` is what the menu works with: it imports in a thread of its own, in `mods/.import`, and moves the finished mod to its place. `src/menu/mods_page` has the rows, the buttons and the words of the page; `graphics_screen` draws it. `src/app/menu_part` opens the file window of the system.
 

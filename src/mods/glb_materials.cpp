@@ -165,7 +165,7 @@ private:
   std::map<std::string, std::optional<int>> m_named;
 };
 
-// Vexxed Explorer calls the materials of a character material_0 and so on, and those of other models by the name of the model. Blender
+// Vexxplorer calls the materials of a character material_0 and so on, and those of other models by the name of the model. Blender
 // adds .001 if a name is used twice.
 std::optional<std::size_t> FindOrigin(std::string name, const MaterialSet& original, const std::string& stem, bool isCharacter) {
   const auto isDigit = [](char c) { return c >= '0' && c <= '9'; };
@@ -206,7 +206,7 @@ Factor ReadFactor(const Json& values) {
   return out;
 }
 
-// The layers that Vexxed Explorer wrote, for a model that takes the place of another one. The numbers of their pictures are only right as
+// The layers that Vexxplorer wrote, for a model that takes the place of another one. The numbers of their pictures are only right as
 // long as no other program has saved the file.
 std::vector<Layer> ReadLayers(const Json& material, const Json& textures, PictureReader& reader) {
   std::vector<Layer> out;
@@ -341,7 +341,7 @@ Materials ReadMaterials(const Document& document, const MaterialSet& original, c
       const auto picture = material.MainPicture(), light = material.Glow();
       const bool isSolid = blending == MaterialSet::Blending::Solid && material.blending == blending;
       placement.to = picture ? static_cast<std::size_t>(material.layers[*picture].coordinates) : 0;
-      placement.from = std::max(placement.from, placement.to); // older files of Vexxed Explorer do not tell the second set
+      placement.from = std::max(placement.from, placement.to); // older files of Vexxplorer do not tell the second set
       if (picture && image)
         replace(material.layers[*picture], *image, factor, isSolid);
       else if (picture && main.is_null()) // the picture has been taken away

@@ -1,7 +1,7 @@
 // Turns the materials of a .glb file into those of the game.
 //
 // glTF knows one picture for each material, while the game puts several together: a second picture, baked light, details, reflections. Other
-// programs lose all but the first. So a material that still has the name that Vexxed Explorer gave it, such as "crate_1_0" or
+// programs lose all but the first. So a material that still has the name that Vexxplorer gave it, such as "crate_1_0" or
 // "material_2", keeps everything of the game's own material, and only its picture changes.
 #pragma once
 

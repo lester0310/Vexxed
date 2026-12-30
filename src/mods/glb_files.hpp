@@ -1,4 +1,4 @@
-// Finds, checks and installs the .glb files that take the place of the game's models. The game, vexxed-files and Vexxed Explorer all use
+// Finds, checks and installs the .glb files that take the place of the game's models. The game, vexxed-files and Vexxplorer all use
 // this, so what one of them accepts, the others accept too.
 #pragma once
 

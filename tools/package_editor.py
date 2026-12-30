@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Packages Vexxed Level Editor like the Explorer, with the game beside it for "Play from here"."""
+"""Packages Vexxed Level Editor like Vexxplorer, with the game beside it for "Play from here"."""
 import sys
 from pathlib import Path
 
