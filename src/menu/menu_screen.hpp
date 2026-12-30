@@ -12,6 +12,7 @@
 #include "game/level_effects.hpp"
 #include "game/level_links.hpp"
 #include "game/screen_flash.hpp"
+#include "menu/menu_taps.hpp"
 #include "menu/text_iterator.hpp"
 #include "menu/sharp_words.hpp"
 #include "menu/widgets.hpp"
@@ -49,6 +50,8 @@ public:
   // where they are; `reactions` tells it what changes, see LevelReactions::SetWidgets. Call Draw, but not Update.
   static std::unique_ptr<MenuScreen> ForLevel(const LinkedLevel& level, LevelReactions& reactions, GameFiles& files);
 
+  // The buttons that a finger holds, see MenuTaps. Once a frame, before Update. `finger`: null if there is none
+  std::uint32_t Feel(const MenuFinger* finger);
   // Once a frame. `buttons`: see LevelLinks::SetButtons; none if another screen is on top
   void Update(float seconds, const LevelLinks::Buttons& buttons);
   // On top of what is there. `everything`: see DrawModels
@@ -109,6 +112,7 @@ private:
   std::optional<LinkedLevel> m_level; // its own. Those of a level where Vexx plays are only in `m_shown`
   Shown m_shown{};
   std::optional<Widgets> m_widgets;
+  MenuTaps m_taps;
   // Files that could not be read are here too, so that they are not tried again
   std::map<std::string, std::unique_ptr<Texture>> m_pictures;
   std::map<std::string, std::unique_ptr<Letters>> m_letters;

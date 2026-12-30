@@ -148,7 +148,33 @@ static void TestHiding() {
   CHECK(touch.IsShown());
 }
 
+static void TestMenuFinger() {
+  TouchControls touch = Make(Mode::Menu);
+  touch.Hide();
+  touch.Down(1, 320, 200); // the entries are there, also while the buttons are not
+  touch.Up(1);
+  const auto tap = touch.TakeFinger();
+  CHECK(tap && tap->begins && tap->ends && tap->x == 320 && !touch.TakeFinger());
+  Press(touch, 1, TouchButton::A);
+  CHECK(!touch.TakeFinger()); // on a button
+  touch.Down(2, 320, 200);
+  CHECK(touch.TakeFinger()->begins);
+  touch.Down(3, 100, 100); // only one finger counts
+  touch.Move(2, 330, 210);
+  CHECK(!touch.TakeFinger()->begins && touch.TakeFinger()->x == 330 && touch.TakeFinger()->startX == 320);
+  touch.Cancel(2);
+  CHECK(!touch.TakeFinger());
+  touch.LetGo();
+  touch.Down(4, 320, 200);
+  touch.SetMode(Mode::Page); // it was meant for the other menu
+  CHECK(!touch.TakeFinger());
+  touch.SetMode(Mode::Play);
+  touch.Down(5, 320, 200);
+  CHECK(!touch.TakeFinger());
+}
+
 int main() {
+  TestMenuFinger();
   TestStick();
   TestTogether();
   TestButtons();

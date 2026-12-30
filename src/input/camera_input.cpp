@@ -223,6 +223,8 @@ void CameraInput::HandleFinger(const SDL_TouchFingerEvent& event) {
     touch.Down(event.fingerID, x, y);
   else if (event.type == SDL_EVENT_FINGER_MOTION)
     touch.Move(event.fingerID, x, y);
+  else if (event.type == SDL_EVENT_FINGER_CANCELED)
+    touch.Cancel(event.fingerID);
   else
     touch.Up(event.fingerID);
 }

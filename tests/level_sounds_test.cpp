@@ -249,6 +249,11 @@ static void TestPanAndDynamicMusic() {
   music.sounds.SwitchAmbientMusic(5);
   CHECK(music.Playing() == 1);
 
+  // An event also stops the music that the port has started without one.
+  music.Play({Words("soundfile", "S=5"), Value("a", 2)});
+  music.Step(0.6f);
+  CHECK(music.Playing() == 0 && music.sounds.CurrentMusic() == 0);
+
   // Intro music plays first, ignores premature loop starts, and seamlessly transitions to the looping track when done.
   Level intro;
   intro.sounds.PlayMusic();

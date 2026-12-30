@@ -90,11 +90,11 @@ void MenuPart::PauseMovie(bool paused) {
     movie->Resume();
 }
 
-void MenuPart::Update(float seconds, std::uint32_t buttons) {
+void MenuPart::Update(float seconds, std::uint32_t buttons, const std::optional<MenuFinger>& finger) {
   UpdateMods();
   if (chosenMod.valid())
     buttons = 0; // they are for the other window
-  menus->Update(seconds, {buttons & ~held, held & ~buttons, buttons});
+  menus->Update(seconds, {buttons & ~held, held & ~buttons, buttons}, finger && !chosenMod.valid() ? &*finger : nullptr);
   held = buttons;
   if (!movie)
     return;

@@ -88,6 +88,14 @@ ModsPage::ModsPage(ModLibrary& library, Choose choose) : m_library(library), m_c
     m_library.Refresh(); // the player may have changed the folder
 }
 
+void ModsPage::SetFocus(std::size_t row) {
+  if (row >= RowCount())
+    return;
+  m_focus = row;
+  m_library.ForgetNews();
+  m_hasChanged = false;
+}
+
 PortPageHappened ModsPage::Update(float seconds, const LevelLinks::Buttons& buttons) {
   constexpr std::uint32_t kUp = MenuButton::kUp | MenuButton::kStickUp, kDown = MenuButton::kDown | MenuButton::kStickDown,
                           kSides = MenuButton::kLeft | MenuButton::kStickLeft | MenuButton::kRight | MenuButton::kStickRight,
@@ -108,9 +116,7 @@ PortPageHappened ModsPage::Update(float seconds, const LevelLinks::Buttons& butt
     happened.closed = !wasAsked; // or it only means: no
     happened.moved = wasAsked;
   } else if ((felt & (kUp | kDown)) != 0) {
-    m_focus = (m_focus + ((felt & kDown) != 0 ? 1 : RowCount() - 1)) % RowCount();
-    m_library.ForgetNews();
-    m_hasChanged = false;
+    SetFocus((m_focus + ((felt & kDown) != 0 ? 1 : RowCount() - 1)) % RowCount());
     happened.moved = true;
   } else if (!IsOnMod()) {
     if ((pressed & kChoose) == 0)

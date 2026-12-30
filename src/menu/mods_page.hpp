@@ -34,6 +34,8 @@ public:
   std::size_t RowCount() const { return FirstMod() + m_library.Mods().size(); }
   Row RowAt(std::size_t number, int language) const;
   std::size_t Focus() const { return m_focus; }
+  void SetFocus(std::size_t row); // for a finger
+  bool IsAsking() const { return m_asksToDelete || m_library.Asks() != nullptr; } // it waits for a yes or a no
   bool IsOnMod() const { return m_focus >= FirstMod(); }
   // Below the rows. `isNote`: it needs the attention of the player.
   std::string Explanation(int language, bool& isNote) const;

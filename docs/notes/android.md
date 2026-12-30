@@ -50,6 +50,11 @@ What the program prints is in the log of the system: `adb logcat -s Vexxed SDL`.
   and A, B and X, and in the settings also Y, L and R. A controller or a keyboard hides them, and a touch brings them back; the
   setting is under **Controls**. `input/touch_controls` has no graphics and is tested on the computer; `video/touch_overlay` draws them.
   A computer with a touchscreen shows them after the first touch.
+- The menus can be tapped, too. A finger gives the focus to the entry below it, and A follows when it leaves it there; a volume goes to
+  where the finger is or was; the pictures of buttons, such as B beside "Back", are buttons; and a screen that only waits for a button takes a tap
+  anywhere. This is `menu/menu_taps`, which works with all menus of the disc, because it only uses the places of their widgets. On the
+  pages with the settings (`menu/page_taps`), a tap chooses a row and a tap on the chosen one changes it. Large rows change at once when
+  their value is tapped, but not those that bring back or start something. A finger that goes up or down moves through the rows.
 - The game stands still and is silent while something of the system covers it, such as the notifications. In the background, SDL stops
   the whole program at once, so the settings are saved from an event watch (`BackgroundWatch`) and not from the loop of the game.
 - The movies of the PlayStation 2 and Xbox are left out, as there is no FFmpeg for Android yet.

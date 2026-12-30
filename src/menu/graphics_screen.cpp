@@ -86,8 +86,30 @@ std::string GraphicsScreen::TitleOf(Tab tab) const {
   return PageTitle(m_language);
 }
 
-bool GraphicsScreen::Update(float seconds, const LevelLinks::Buttons& buttons) {
+void GraphicsScreen::SetFocus(std::size_t row) {
+  switch (Now()) {
+    case Tab::Graphics: return m_page.SetFocus(row);
+    case Tab::Controls: return m_controls->SetFocus(row);
+    case Tab::Cheats: return m_cheats->SetFocus(row);
+    case Tab::Mods: return m_mods->SetFocus(row);
+    case Tab::Disc: break;
+  }
+}
+
+bool GraphicsScreen::Update(float seconds, const LevelLinks::Buttons& fromButtons, const MenuFinger* finger) {
   m_shown += seconds;
+  const PageTaps::Wish wish = m_taps.Update(finger, m_layout);
+  LevelLinks::Buttons buttons = fromButtons;
+  buttons.pressed |= wish.buttons;
+  buttons.held |= wish.buttons;
+  if (wish.tab || wish.focus) {
+    if (wish.tab)
+      m_tab = static_cast<int>(*wish.tab);
+    else
+      SetFocus(*wish.focus);
+    if (m_sounds && wish.buttons == 0)
+      m_sounds->Play(kMoveSound);
+  }
   if (TabCount() > 1 && !(Now() == Tab::Controls && m_controls->IsWaitingForKey())) {
     if ((buttons.pressed & MenuButton::kR) != 0) {
       m_tab = (m_tab + 1) % TabCount();
@@ -139,6 +161,17 @@ void GraphicsScreen::Draw(float) {
   };
   const auto width = [&](std::string_view text, float height) { return m_font.Width(text) * height / m_font.LineHeight(); };
 
+  m_layout = {};
+  using Tap = PageLayout::Row::Tap;
+  const auto addRow = [&](std::size_t number, float top, float step, float value, float less, float more, Tap tap) {
+    m_layout.rows.push_back({number, top, top + step, value, less, more, tap});
+  };
+  const auto addList = [&](std::size_t focus, std::size_t count) {
+    m_layout.focus = focus;
+    m_layout.count = count;
+  };
+  constexpr float kValueStart = kValue - kArrow - 15;
+
   DrawColor({0, 0, 0}, 0.55f * appears);
   DrawBox({0, 0, 0}, 0.35f * appears, {kLeft - 10, kTop, kRight + 10, kBottom});
   if (m_title && TabCount() == 1 && Now() == Tab::Graphics) {
@@ -155,6 +188,7 @@ void GraphicsScreen::Draw(float) {
         const float cx = kLeft + 60 + slotW * (static_cast<float>(i) + 0.5f);
         if (i == m_tab)
           DrawBox({0.25f, 0.55f, 0.95f}, 0.35f * appears, {cx - slotW * 0.44f, kTabY - 2, cx + slotW * 0.44f, kTabY + kTabH + 2});
+        m_layout.tabs.push_back({cx - slotW / 2, kTabY - 14, cx + slotW / 2, kTop - 1});
         const std::string tab = TitleOf(m_tabs[static_cast<std::size_t>(i)]);
         print(tab, cx - width(tab, kTabH) / 2, kTabY, kTabH, i == m_tab ? kBright : kUsual, i == m_tab ? kBrightLower : kUsualLower);
       }
@@ -170,9 +204,12 @@ void GraphicsScreen::Draw(float) {
     constexpr float kStep = 29, kHeight = 19, kWidest = kValue - 60 - kLeft;
     const std::size_t count = m_mods->RowCount(), focus = m_mods->Focus(), first = focus < kMostRows ? 0 : focus - kMostRows + 1;
     float y = kTop + 4;
+    addList(focus, count);
+    m_layout.isAsking = m_mods->IsAsking();
     for (std::size_t row = first; row < std::min(count, first + kMostRows); ++row, y += kStep) {
       ModsPage::Row shown = m_mods->RowAt(row, m_language);
       const bool hasFocus = row == focus;
+      addRow(row, y, kStep, kRight - 80, 0, 0, row < m_mods->FirstMod() ? Tap::AtOnce : Tap::Value);
       if (hasFocus)
         DrawBox({0.25f, 0.55f, 0.95f}, (0.3f + 0.08f * std::sin(m_shown * 5)) * appears, {kLeft - 10, y, kRight + 10, y + kStep});
       if (row == m_mods->FirstMod())
@@ -197,9 +234,12 @@ void GraphicsScreen::Draw(float) {
     const std::size_t first = rows.size() <= kVisible ? 0 : std::min(focusIdx > kVisible / 2 ? focusIdx - kVisible / 2 : 0, rows.size() - kVisible);
     const float step = std::min((kBottom - kTop) / static_cast<float>(shown), 36.0f), height = std::min(step * 0.65f, 22.0f);
     float y = kTop + 8;
+    addList(focusIdx, rows.size());
     for (std::size_t idx = first; idx < first + shown; ++idx) {
       const ControlsRow row = rows[idx];
       const bool hasFocus = row == m_controls->Focus();
+      const auto arrow = [&](int way) { return hasFocus && m_controls->CanStep(row, way) ? kValue + static_cast<float>(way) * kArrow : 0; };
+      addRow(idx, y, step, kValueStart, arrow(-1), arrow(1), row == ControlsRow::Defaults ? Tap::Careful : Tap::Value);
       if (hasFocus)
         DrawBox({0.25f, 0.55f, 0.95f}, (0.3f + 0.08f * std::sin(m_shown * 5)) * appears, {kLeft - 10, y, kRight + 10, y + step});
       const Color& upper = hasFocus ? kBright : kUsual;
@@ -216,6 +256,7 @@ void GraphicsScreen::Draw(float) {
     }
     explanation = ExplanationOf(m_controls->Focus(), m_language);
     if (m_controls->IsWaitingForKey()) {
+      m_layout.anywhere = MenuButton::kB; // a finger is no key: it cancels
       DrawColor({0, 0, 0}, 0.75f * appears);
       DrawBox({0.08f, 0.18f, 0.36f}, appears, {kLeft - 10, 180, kRight + 10, 290}); // nothing of the page shows through
       const std::string message = NewKeyMessage(m_language);
@@ -231,6 +272,7 @@ void GraphicsScreen::Draw(float) {
     const auto& rows = m_cheats->Rows();
     const float step = std::min((kBottom - kTop) / static_cast<float>(rows.size()), 38.0f), height = std::min(step * 0.62f, 22.0f);
     float y = kTop + 8;
+    addList(m_cheats->FocusIndex(), rows.size());
     for (const CheatsRow row : rows) {
       const bool hasFocus = row == m_cheats->Focus();
       if (hasFocus)
@@ -248,6 +290,8 @@ void GraphicsScreen::Draw(float) {
         middle = (before + after) / 2;
         size = std::min(height, height * (after - before - 26) / std::max(width(value, height), 1.0f));
       }
+      addRow(m_layout.rows.size(), y, step, before - 15, hasFocus && m_cheats->CanStep(row, -1) ? before : 0, hasFocus && m_cheats->CanStep(row, 1) ? after : 0,
+             row == CheatsRow::LevelSelect || row == CheatsRow::DisableAll ? Tap::Careful : Tap::Value);
       print(value, middle - width(value, size) / 2, y + (step - size) / 2, size, upper, lower);
       if (hasFocus && m_cheats->CanStep(row, -1))
         print("<", before - width("<", height) / 2, textY, height, upper, lower);
@@ -260,8 +304,11 @@ void GraphicsScreen::Draw(float) {
     const auto& rows = m_page.Rows();
     const float step = (kBottom - kTop) / static_cast<float>(rows.size()), height = step * 0.92f;
     float y = kTop;
+    addList(m_page.FocusIndex(), rows.size());
     for (const GraphicsRow row : rows) {
       const bool hasFocus = row == m_page.Focus(), isUsed = m_page.IsUsed(row);
+      const auto arrow = [&](int way) { return hasFocus && m_page.CanStep(row, way) ? kValue + static_cast<float>(way) * kArrow : 0; };
+      addRow(m_layout.rows.size(), y, step, kValueStart, arrow(-1), arrow(1), row == GraphicsRow::Defaults ? Tap::Careful : Tap::Value);
       if (hasFocus)
         DrawBox({0.25f, 0.55f, 0.95f}, (0.3f + 0.08f * std::sin(m_shown * 5)) * appears, {kLeft - 10, y, kRight + 10, y + step});
       const Color& upper = !isUsed ? kUnused : hasFocus ? kBright : kUsual;
@@ -295,6 +342,9 @@ void GraphicsScreen::Draw(float) {
     const auto found = m_texts.find(number);
     return found == m_texts.end() ? std::string() : found->second;
   };
+  const auto addHint = [&](float left, float right, std::uint32_t button) { m_layout.hints.push_back({left - 8, kHints - 7, right + 8, kHints + kButton + 5, button}); };
+  addHint(kLeft - 10, kLeft + 16 + width(text(kSelectText), 17), MenuButton::kA | MenuButton::kStart);
+  addHint(kRight - 16 - width(text(kBackText), 17), kRight + 10, MenuButton::kB);
   if (m_accept)
     DrawPicture(*m_accept, {kLeft - 10, kHints, kLeft - 10 + kButton, kHints + kButton}, {0, 0, 1, 1}, appears);
   print(text(kSelectText), kLeft + 16, kHints + 1, 17, kUsual, kUsualLower);
@@ -304,6 +354,7 @@ void GraphicsScreen::Draw(float) {
       if (*button)
         DrawPicture(**button, {x, kHints, x + kButton, kHints + kButton}, {0, 0, 1, 1}, appears);
       print(hint, x + 26, kHints + 1, 17, kUsual, kUsualLower);
+      addHint(x, x + 26 + width(hint, 17), button == &m_y ? MenuButton::kY : MenuButton::kX);
       x += 46 + width(hint, 17);
     }
   }

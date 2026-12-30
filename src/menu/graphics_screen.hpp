@@ -10,6 +10,7 @@
 #include "files/texture.hpp"
 #include "menu/graphics_page.hpp"
 #include "menu/mods_page.hpp"
+#include "menu/page_taps.hpp"
 #include "menu/port_pages.hpp"
 #include "menu/sharp_words.hpp"
 
@@ -28,8 +29,8 @@ public:
                                               ControlSettings* controls = nullptr, Cheats* cheats = nullptr, ModLibrary* mods = nullptr,
                                               ModsPage::Choose chooseMod = {}, bool startsWithMods = false);
 
-  // Once a frame. False: the player has closed it.
-  bool Update(float seconds, const LevelLinks::Buttons& buttons);
+  // Once a frame. False: the player has closed it. `finger`: null if there is none
+  bool Update(float seconds, const LevelLinks::Buttons& buttons, const MenuFinger* finger = nullptr);
   // Shows only the question to change the disc instead of the settings. `change` is called if the answer is yes.
   void AskDiscChange(std::function<void()> change) {
     m_changeDisc = std::move(change);
@@ -53,6 +54,7 @@ private:
   int TabCount() const { return static_cast<int>(m_tabs.size()); }
   Tab Now() const { return m_tabs[static_cast<std::size_t>(m_tab)]; }
   std::string TitleOf(Tab tab) const;
+  void SetFocus(std::size_t row); // of the page that is shown
 
   GraphicsPage m_page;
   std::optional<ControlsPage> m_controls;
@@ -68,6 +70,8 @@ private:
   std::optional<Texture> m_title, m_accept, m_back, m_x, m_y; // all but the first: the buttons
   GameTexts m_texts;
   float m_shown = 0; // seconds
+  PageLayout m_layout; // what was drawn last
+  PageTaps m_taps;
 };
 
 } // namespace vexxed

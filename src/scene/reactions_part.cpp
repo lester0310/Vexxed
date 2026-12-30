@@ -451,8 +451,7 @@ void UpdateReactions(Scene& scene, float passed, const Mtx& view) {
   // Where the camera is, or Vexx: GetListenerPosition in sounds_tail.cpp
   if (scene.sounds) {
     scene.sounds->mixer.SetUnderwater(scene.solids.FindWater(CameraPosition(view)) != nullptr);
-    const float hour = scene.sky.DayFraction() * 24.0f;
-    const bool isNight = hour >= 21.5f || hour < 3.5f;
+    const bool isNight = Scene::Sounds::IsNight(scene.sky.DayFraction());
     if (isNight != scene.sounds->isNightMusic) {
       scene.sounds->isNightMusic = isNight;
       if (const auto target = isNight ? scene.sounds->nightMusic : scene.sounds->dayMusic)

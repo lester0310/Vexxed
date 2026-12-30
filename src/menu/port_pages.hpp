@@ -33,6 +33,7 @@ public:
   const std::vector<ControlsRow>& Rows() const { return m_rows; }
   ControlsRow Focus() const { return m_rows[m_focus]; }
   std::size_t FocusIndex() const { return m_focus; }
+  void SetFocus(std::size_t row) { m_focus = row < m_rows.size() ? row : m_focus; } // for a finger
   std::string ValueOf(ControlsRow row, int language) const;
   bool CanStep(ControlsRow row, int way) const;
   bool IsWaitingForKey() const { return keyCapture.isWaiting; }
@@ -68,6 +69,7 @@ public:
   const std::vector<CheatsRow>& Rows() const { return m_rows; }
   CheatsRow Focus() const { return m_rows[m_focus]; }
   std::size_t FocusIndex() const { return m_focus; }
+  void SetFocus(std::size_t row) { m_focus = row < m_rows.size() ? row : m_focus; } // for a finger
   std::string ValueOf(CheatsRow row, int language) const;
   bool CanStep(CheatsRow row, int way) const;
 

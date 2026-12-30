@@ -36,7 +36,10 @@ How Vexxed plays the sounds of the game, and what is still open. File formats ar
 - While he hangs on a ledge, the sound of grabbing comes back each time the animation repeats, every 1.7 seconds. That is what
   the code says. It was not compared with the running game.
 - How level links tell day from night was read from the files, not from the code. Vexxed plays the night music of a level
-  from 21:30 to 3:30, if it has any.
+  from 20:30 to 3:30, if it has any: the links for the music say 0.854167 and 0.145833 of a day.
+- The levels of the Xbox version start and stop their music with the events `PlayMusic` and `StopMusic` for an object with the name
+  `admin`. That is `AutoSpawnAdministrator`, which the original adds to each level. `LinkedLevel::AddDarbysMessages` adds these links, too.
+  Without them, Timberdale is silent after the first scene (sound 1859, 13 seconds).
 - When the search for a level's music finds an introduction and a track that repeats, the port plays the second after the
   first (four small games). Where it finds only an introduction (`monestary`, `down_the_drain`, `training_level`,
   `w4_minigame_tosshard`), a link of the level has to start what follows, as `monestary` seems to do with sound 6785. None

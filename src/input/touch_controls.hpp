@@ -2,12 +2,13 @@
 //
 //   touch.SetArea(window, safe);  touch.SetMode(...);
 //   for each event: touch.Down(finger, x, y), Move or Up
-//   each frame: touch.AddTo(controls, settings);
+//   each frame: touch.AddTo(controls, settings);  in a menu also touch.TakeFinger();
 //
 // All places are in the units of the screen, see video/picture.hpp: it is 480 high, and a wide one goes on at both sides of 0 to 640.
 #pragma once
 
 #include "menu/control_settings.hpp"
+#include "menu/menu_finger.hpp"
 #include "video/flying_camera.hpp"
 
 #include <bitset>
@@ -46,6 +47,7 @@ public:
   void Down(std::uint64_t finger, float x, float y); // If nothing is shown, this only shows it.
   void Move(std::uint64_t finger, float x, float y);
   void Up(std::uint64_t finger);
+  void Cancel(std::uint64_t finger); // the system has taken it for itself: it was no tap
   void LetGo(); // all of them
 
   void Show() { m_isShown = true; }
@@ -55,13 +57,16 @@ public:
   // What the fingers have done since the last call. A button that was let go in the meantime counts once, too.
   void AddTo(CameraControls& controls, const ControlSettings& settings);
 
+  // In a menu: the finger that is beside the buttons, for the entries of the menu. It works also while no buttons are shown.
+  std::optional<MenuFinger> TakeFinger();
+
   // For drawing
   const std::vector<Place>& Places() const { return m_places; }
   bool IsHeld(TouchButton button) const;
   std::optional<Stick> GetStick() const; // nothing: this mode has none
 
 private:
-  enum class Role { Nothing, Stick, Camera, Button };
+  enum class Role { Nothing, Stick, Camera, Button, Menu };
   struct Finger {
     std::uint64_t id;
     Role role;
@@ -80,6 +85,7 @@ private:
   std::vector<Finger> m_fingers;
   std::bitset<kTouchButtons> m_tapped;   // since the last frame
   float m_cameraRight = 0, m_cameraUp = 0; // since the last frame
+  std::optional<MenuFinger> m_menuFinger;
 };
 
 } // namespace vexxed

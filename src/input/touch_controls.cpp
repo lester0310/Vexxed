@@ -59,16 +59,20 @@ void TouchControls::Down(std::uint64_t finger, float x, float y) {
     return;
   const bool wasShown = IsShown();
   m_isShown = true;
-  Up(finger); // in case its end was lost
+  Cancel(finger); // in case its end was lost
   Finger one{finger, Role::Nothing, TouchButton::Jump, x, y, x, y};
   const auto isFree = [&](Role role) { return std::none_of(m_fingers.begin(), m_fingers.end(), [&](const Finger& other) { return other.role == role; }); };
-  if (!wasShown) {
-    // Nobody presses a button that is not there yet.
-  } else if (const Place* const place = Find(x, y)) {
+  const Place* const place = wasShown ? Find(x, y) : nullptr; // nobody presses a button that is not there yet
+  if (place) {
     one.role = Role::Button;
     one.button = place->button;
     m_tapped.set(static_cast<std::size_t>(place->button));
-  } else if (m_mode == Mode::Play) {
+  } else if (m_mode != Mode::Play) {
+    if (isFree(Role::Menu)) {
+      one.role = Role::Menu;
+      m_menuFinger = MenuFinger{x, y, x, y, true, false};
+    }
+  } else if (wasShown) {
     const Role role = x < (m_window.left + m_window.right) / 2 ? Role::Stick : Role::Camera;
     if (isFree(role))
       one.role = role;
@@ -91,17 +95,44 @@ void TouchControls::Move(std::uint64_t finger, float x, float y) {
     }
     one.x = x;
     one.y = y;
+    if (one.role == Role::Menu && m_menuFinger) {
+      m_menuFinger->x = x;
+      m_menuFinger->y = y;
+    }
   }
 }
 
 void TouchControls::Up(std::uint64_t finger) {
-  std::erase_if(m_fingers, [&](const Finger& one) { return one.id == finger; });
+  std::erase_if(m_fingers, [&](const Finger& one) {
+    if (one.id == finger && one.role == Role::Menu && m_menuFinger)
+      m_menuFinger->ends = true;
+    return one.id == finger;
+  });
+}
+
+void TouchControls::Cancel(std::uint64_t finger) {
+  std::erase_if(m_fingers, [&](const Finger& one) {
+    if (one.id == finger && one.role == Role::Menu)
+      m_menuFinger.reset();
+    return one.id == finger;
+  });
+}
+
+std::optional<MenuFinger> TouchControls::TakeFinger() {
+  const std::optional<MenuFinger> finger = m_menuFinger;
+  if (m_menuFinger) {
+    m_menuFinger->begins = false;
+    if (m_menuFinger->ends)
+      m_menuFinger.reset();
+  }
+  return finger;
 }
 
 void TouchControls::LetGo() {
   m_fingers.clear();
   m_tapped.reset();
   m_cameraRight = m_cameraUp = 0;
+  m_menuFinger.reset();
 }
 
 void TouchControls::Hide() {

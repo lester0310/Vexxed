@@ -136,6 +136,7 @@ public:
   const LevelLinks& Links() const { return m_links; }
   // For menus. Nothing else may change through it while an Update runs.
   LevelLinks& Links() { return m_links; }
+  LevelLinks::Output& ForLinks() { return *this; }
   void TellAll(const LinkTrigger& trigger) { m_links.TellAll(trigger, *this); }
   void ShareSaved(const LevelLinks::SavedValues& values) { m_links.ShareSaved(values, *this); }
 

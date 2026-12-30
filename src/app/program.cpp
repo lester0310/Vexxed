@@ -345,6 +345,7 @@ int RunProgram(int argc, char* argv[]) {
     const float step = isStill ? (frames == 0 ? options.time : 0) : hasFixedStep ? kRecordedStep : std::min(passed.count() - lastSeconds, 0.1f);
     const float now = hasFixedStep ? static_cast<float>(frames) * kRecordedStep : passed.count();
     bool isUsed = false, unpluggedNow = false; // the player does something
+    std::optional<vexxed::MenuFinger> finger;  // on a menu
     const auto controls = [&] {
       input.SetSettings(settings.controls);
       using TouchMode = vexxed::TouchControls::Mode;
@@ -352,8 +353,9 @@ int RunProgram(int argc, char* argv[]) {
       const auto read = isStill ? vexxed::CameraControls{} : script ? script->At(frames == 0 ? -1 : now - step, now) : input.Read();
       if (read.toggleFullscreen && !options.benchmark)
         settings.graphics.isFullscreen = !settings.graphics.isFullscreen;
+      finger = input.touch.TakeFinger();
       unpluggedNow = unpluggedNow || read.controllerUnplugged;
-      isUsed = read.IsActive() || (read.menu & ~vexxed::MenuButton::kPause) != 0 || (!read.controllerUnplugged && read.menu != 0);
+      isUsed = finger || read.IsActive() || (read.menu & ~vexxed::MenuButton::kPause) != 0 || (!read.controllerUnplugged && read.menu != 0);
       return read;
     };
     lastSeconds = passed.count();
@@ -368,7 +370,7 @@ int RunProgram(int argc, char* argv[]) {
       vexxed::CameraControls input = controls();
       const bool wasOpen = menus->IsOpen();
       const std::uint32_t pressed = input.menu & ~menuPart->held;
-      menuPart->Update(step, input.menu);
+      menuPart->Update(step, input.menu, finger);
       settings.language = menus->chosenLanguage;
       if (vexxed::Mixer* const mixer = scene.FindMixer())
         SetVolumes(menus->saved, *mixer);

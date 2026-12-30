@@ -180,6 +180,12 @@ void LevelSounds::Handle(std::size_t object, const LinkEvent& event) {
     heard->endsFar = (where & kEndsFar) != 0;
     heard->hasPlace = false;
   }
+  if (!heard && isMusic && (does & kStop) != 0 && m_music != 0 && (number == m_musicNumber || number == m_followUpMusic)) {
+    m_player.Stop(m_music, fadeOut); // the port has started this music itself, without an event
+    m_music = 0;
+    m_musicNumber = 0;
+    m_followUpMusic = 0;
+  }
   if (!heard)
     return;
   if ((does & kStop) != 0)
