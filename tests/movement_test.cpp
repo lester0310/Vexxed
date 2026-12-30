@@ -1694,6 +1694,19 @@ static void TestSettings() {
                                    {{"link", "", {}, {{"cause", "Time", {}, {{"time", "", {0.5}, {}}}}, {"events", "", {}, {recoil}}}}}});
   const auto withRecoil = VexxSettings::Read({shoots}, error);
   CHECK(withRecoil && withRecoil->blastRecoil == 9 && withRecoil->blastShotTime == 0.5f && read && read->blastRecoil == 8);
+  auto preview = actor;
+  for (auto& mode : preview.parts[2].parts)
+    if (mode.text == "gate_blast_start")
+      mode.text = "put_heart_in_gate";
+  CHECK(!VexxSettings::Read({preview}, error));
+  for (auto& field : preview.parts[1].parts)
+    if (field.name == "fslash3nocanceltime")
+      field.numbers = {0};
+  CHECK(!VexxSettings::Read({preview}, error, true));
+  std::erase_if(preview.parts[1].parts, [](const TextPart& field) { return field.name == "fslash3nocanceltime"; });
+  CHECK(!VexxSettings::Read({preview}, error));
+  const auto early = VexxSettings::Read({preview}, error, true);
+  CHECK(early && early->slash3Time == VexxSettings{}.slash3Time && early->Get(Clip::GateBlast).file == "data\\gate_blast_start.anm");
   auto bad = actor;
   bad.parts[1].parts[3].numbers = {0};
   CHECK(!VexxSettings::Read({bad}, error) && error.find("fmaxhvelocityjog") != std::string::npos);

@@ -46,7 +46,7 @@ bool LoadVexx(vexxed::GameFiles& files, TextureCache& cache, Scene& scene, std::
   constexpr char kSettings[] = "data/actors/jinx/jinx.atr";
   const auto data = files.Read(kSettings, error);
   const auto parts = data ? vexxed::ParseCompiledText(*data, error) : std::nullopt;
-  auto settings = parts ? vexxed::VexxSettings::Read(*parts, error) : std::nullopt;
+  auto settings = parts ? vexxed::VexxSettings::Read(*parts, error, files.Main().IsPs2Prototype()) : std::nullopt;
   auto loaded = settings ? LoadSkinnedModel(files, settings->model, cache, error) : std::nullopt;
   if (!loaded)
     return false;

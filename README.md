@@ -53,7 +53,7 @@
 > This repository contains **no game assets**: no levels, models, textures, music or movies. To play, you
 > will need your own, legally obtained copy of **Vexx**. Setup accepts GameCube, PlayStation 2 and Xbox images.
 > The European GameCube release (`GJXP51`) is the best tested. Other GameCube regions and the retail Xbox release remain untested.
-> The November 2002 PlayStation 2 prototype is unplayable. See [which discs work](docs/notes/discs.md) and the
+> Support for the November 2002 PlayStation 2 prototype is experimental. See [which discs work](docs/notes/discs.md) and the
 > [extra build step for PlayStation 2 and Xbox movies](docs/notes/ffmpeg.md).
 
 **Vexxed** aims to bring **Vexx** (Acclaim Studios Austin, 2003) to modern computers as a real native

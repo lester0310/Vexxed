@@ -20,8 +20,8 @@ player: an installer must never delete or overwrite them.
 
 ## Other discs
 
-Setup takes every Vexx disc image of the GameCube, PlayStation 2 or Xbox, except the PlayStation 2 prototype of November 2002
-(`XXXX_123.45`), which cannot be played. The six files below are those of the European GameCube disc (`GJXP51`). From any other disc,
+Setup takes every Vexx disc image of the GameCube, PlayStation 2 or Xbox, including the November 2002 PlayStation 2 prototype
+(`XXXX_123.45`). Setup warns that prototype support is experimental and continues extracting its files. The six files below are those of the European GameCube disc (`GJXP51`). From any other disc,
 setup copies these, where the disc has them, with the same folders and letters:
 
 | Disc | Files |

@@ -20,9 +20,15 @@ std::unique_ptr<Hud> Hud::Load(GameFiles& files, std::string& error) {
       out = std::move(*texture);
     return texture.has_value();
   };
-  for (std::size_t i = 0; i < hud->m_pictures.size(); ++i)
-    if (!read(std::string("data\\textures\\onscreengraphics\\") + kPictures[i] + ".tgax", hud->m_pictures[i]))
+  for (std::size_t i = 0; i < hud->m_pictures.size(); ++i) {
+    const auto name = std::string("data\\textures\\onscreengraphics\\") + kPictures[i] + ".tgax";
+    // Keep the health meter even though the November prototype lacks the later HUD artwork.
+    const auto kind = static_cast<HudItem::Kind>(i);
+    if (files.Main().IsPs2Prototype() && (kind == HudItem::Kind::Air || kind == HudItem::Kind::Power) && !files.Has(name))
+      continue;
+    if (!read(name, hud->m_pictures[i]))
       return nullptr;
+  }
   const auto data = files.Read("data\\fonts\\jinx24font.fnt", error);
   auto font = data ? Font::Parse(*data, error) : std::nullopt;
   if (!font || !read(font->textureName, hud->m_letters))
@@ -45,6 +51,8 @@ void Hud::Draw() const {
       continue;
     }
     const Texture& picture = m_pictures[static_cast<std::size_t>(item.kind)];
+    if (!picture.width)
+      continue;
     const bool isPower = item.kind == HudItem::Kind::Power, isAtRight = isPower || item.kind == HudItem::Kind::PowerBar;
     const float x = item.x * kScreenWidth + (isAtRight ? side : -side), y = item.y * kScreenHeight;
     const float width = static_cast<float>(picture.width) * item.width / 2, height = static_cast<float>(picture.height) * item.height / 2;

@@ -33,7 +33,7 @@ public:
 
   // `lists`: the lists of values by the name of their file, such as "data\history\game.hst". `folder`: empty: saves live only as long
   // as this object. `console`: whose menus ask
-  SavedGames(std::map<std::string, SavedValueList> lists, std::filesystem::path folder, Console console = Console::GameCube);
+  SavedGames(std::map<std::string, SavedValueList> lists, std::filesystem::path folder, Console console = Console::GameCube, bool ps2Prototype = false);
 
   Values FirstValues() const; // of a new game
   Values PassingValues() const; // the first values of all that are neither saved nor lasting: what the death of Vexx sets back
@@ -57,6 +57,7 @@ private:
   std::map<std::string, SavedValueList> m_lists;
   std::filesystem::path m_folder;
   Console m_console;
+  bool m_ps2Prototype;
   std::map<std::string, std::string> m_memory; // the files, without a folder
   mutable double m_playedTime = 0;
 };

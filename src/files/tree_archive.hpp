@@ -53,6 +53,7 @@ public:
   // Adds a file that lies beside the archive. Returns false if there is no room, or if the archive has it already.
   bool Add(std::string_view name, Reader reader, std::uint32_t size);
 
+  bool IsPs2Prototype() const { return m_ps2Prototype; }
   Console MadeFor() const { return m_console; }
 
   // Without a private photo that was left on the disc by mistake, see Open
@@ -73,6 +74,8 @@ private:
 
   Reader m_reader;
   std::uint32_t m_size = 0;
+  friend class GameDisc;
+  bool m_ps2Prototype = false;
   Console m_console = Console::GameCube;
   std::vector<Entry> m_entries;
 };
