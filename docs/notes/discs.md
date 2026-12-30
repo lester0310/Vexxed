@@ -33,6 +33,7 @@ Setup keeps the disc ID in `SYSTEM.CNF`, so the same fixes apply after installat
 
 - **Movies:** those of the PlayStation 2 (`.PSS`) and Xbox (`.xmv`) are played only by a build that has [our own FFmpeg](ffmpeg.md). Without it, the game
   goes on without them.
+- **Android:** the movies of the PlayStation 2 and Xbox are always left out, see [android.md](android.md).
 - **PlayStation 2:** plainer light. Its levels have no light in textures, and its pictures have fewer colours.
 - **Xbox:** a little darker (about a tenth), because the detail textures are not weighed as there.
 - **Xbox:** hot air does not bend the picture, see [particles.md](particles.md).

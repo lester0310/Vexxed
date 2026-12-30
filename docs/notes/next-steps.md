@@ -30,6 +30,15 @@ Before publishing, compare the downloaded ZIPs with their [GitHub Actions artifa
 
 For each report, include the commit, package version, OS, graphics backend, disc region, steps to reproduce and what happened. Keep disc images and extracted game files out of reports.
 
+## Test the Android app
+
+1. Before the first build that others get, [make the key](android.md#the-key), keep a copy, and add the two secrets on GitHub. A later change of the key costs players their saves.
+2. Run [Android](https://github.com/lester0310/Vexxed/actions/workflows/android.yml). It must not warn about a missing key, and the file must not be called `test-key`.
+3. Install it on a phone without Vexxed. Choose a disc image in the setup screen, wait for the copy, and start the first level.
+4. Change a setting, save after a heart, close the app and start it again. Leave it with Home in the middle of a level, and come back.
+5. Play with fingers and with a controller, import a mod from a `.zip` file, and go through the [open checks](android.md#still-to-be-checked).
+6. Install a newer build over it. The saved games, the mods and the game must still be there.
+
 ## Checks for the test build
 
 Run these from the repository root after a [release build](../../README.md#building). The last three commands use your own European GameCube disc. The installer test uses a temporary destination.

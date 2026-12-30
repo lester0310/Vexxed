@@ -25,6 +25,7 @@ with the running game yet.
 - On 2026-12-29, all 74 levels with a player start ran for 60 frames on macOS with the European GameCube disc. Scripted input has completed the first level. A continuous playthrough to the credits is still open.
 - Some boss fights required assistance in tests. The [heart tracker](notes/hearts.md) lists routes that still need to be played, including the crate in Podling Garden and the rotating plates in Daggercrag.
 - In playtests, Vexxed ran equally well on Ubuntu 26.10 (AppImage) and macOS (Apple Silicon). Windows passed the automated startup check. Disc setup and gameplay still need testing on Windows.
+- The [Android version](notes/android.md#still-to-be-checked) has run on one phone only.
 - Check saves, controller vibration and reconnection on each platform. GameCube save import currently has only a tested reader.
 - Compare the game side by side with the original. The [test release checklist](notes/next-steps.md) distinguishes these checks from repeatable screenshots.
 
@@ -332,7 +333,10 @@ Found by playing the port.
 | 2026-12-28 | The glow on the hands of Vexx stayed after a heart | ✔ Effects that end with what he does now do so |
 | 2026-12-28 | Xbox disc: Darby's face was torn apart when he speaks | ✔ Its expressions are of two lists of vertices |
 | 2026-12-28 | The hexagonal metal plates in Timberdale seem not to move | ⬜ They dip 0.08 and come back, as their settings and the original code say. Not compared with a console |
-| 2026-12-28 | The PlayStation 2 preview disc does not start a level: "no valid fslash3nocanceltime" | ⬜ |
+| 2026-12-28 | The PlayStation 2 preview disc does not start a level: "no valid fslash3nocanceltime" | ✔ 2026-12-30: the prototype of November 2002 has [experimental support](notes/discs.md#november-2002-playstation-2-prototype) |
+| 2026-12-30 | PlayStation 2 prototype: "Settings" lay on "Vibration" in the options and could not be reached | ✔ `port_entries.cpp` |
+| 2026-12-30 | Vexx could jump again for a tenth of a second after an attack that ended in the air | ✔ |
+| 2026-12-30 | Xbox disc: no music in Timberdale after its first scene | ✔ The Xbox version starts it with a link to `admin`, see [sound](notes/sound.md) |
 | 2026-12-27 | Darby's messages and voice were missing in all levels, such as at the start of Timberdale: their links are in `AutoSpawnAdministrator` | ✔ `LinkedLevel::AddDarbysMessages` |
 | 2026-12-27 | Crash on Windows (`TestTrackingFire`): what hits something can remove itself while its movements are being gone through | ✔ |
 

@@ -1,6 +1,8 @@
 # Android
 
-In progress on the branch `port/android`. The project for Gradle is in `android/`; it runs the same `CMakeLists.txt` as the other systems.
+An early version. The game starts and runs on one phone, a Galaxy S23+ with the Xbox version of the game. [What is still to be checked](#still-to-be-checked) is at the end.
+
+The project for Gradle is in `android/`; it runs the same `CMakeLists.txt` as the other systems.
 
 ## What it needs
 
@@ -16,12 +18,48 @@ In progress on the branch `port/android`. The project for Gradle is in `android/
 cd android
 export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
 export ANDROID_HOME=~/Library/Android/sdk
-./gradlew :app:assembleDebug
+./gradlew :app:assembleRelease
+python3 ../tools/check_apk.py app/build/outputs/apk/release/app-release.apk
 ```
 
-The app is then `android/app/build/outputs/apk/debug/app-debug.apk`, for Android 10 or later on `arm64-v8a`.
+The app is then `android/app/build/outputs/apk/release/app-release.apk`, for Android 10 or later on `arm64-v8a`. `assembleDebug` makes one that a debugger
+can be attached to. The game's own code is optimized in both.
 
-CMake copies the Java sources of SDL and Aurora to `android/app/.cxx/java`, so they always fit the native libraries.
+`check_apk.py` looks whether everything is inside: `libvexxed.so`, which holds SDL and Aurora too and must fit memory pages of 16 KB, the Java classes and
+the licenses. It also makes sure that nothing of the game is. Aurora is the only submodule that the app needs.
+
+CMake copies the Java sources of SDL and Aurora to `android/app/.cxx/java`, so they always fit the native libraries. It copies the license files of the libraries to `.cxx/assets/licenses` in the same way.
+
+The number of the version (`versionCode`) is the number of commits, because Android does not replace an app with one that has a lower number. So a
+build needs the whole history of Git, and builds from a branch can have a higher number than a later one from `main`. The version that people see
+comes from `VEXXED_VERSION`.
+
+## The key
+
+Android installs an update only if it is signed with the same key as the app that is there. Otherwise the player must uninstall it, and **that deletes the
+saved games, the mods and the installed game**. So all public builds must have one key, for ever.
+
+1. Make it once, on your own computer. The script asks for a password and puts the key into `~/.vexxed`, outside the repository:
+
+   ```bash
+   tools/make_android_key.sh
+   ```
+
+2. Keep a copy of the key and its password in a safe place. Neither can be made again.
+3. For the builds on GitHub, add two secrets under *Settings > Secrets and variables > Actions*: `ANDROID_KEYSTORE`, which is what
+   `base64 < ~/.vexxed/vexxed-android.p12` prints, and `ANDROID_KEY_PASSWORD`.
+
+To sign on your own computer, set `VEXXED_KEYSTORE` to the path of the key and `VEXXED_KEY_PASSWORD` to its password before `assembleRelease`. Without them, the
+app gets the key for tests that the Android tools made on this computer (`~/.android/debug.keystore`). That is good for trying things, but
+such an app and a public one cannot replace each other.
+
+The key is not in the repository, although that would be simpler: anyone could then make an update that Android takes for ours.
+
+## Builds on GitHub
+
+The workflow [`android.yml`](../../.github/workflows/android.yml) runs for `main`, for pull requests and by hand. It builds the app, checks it and attaches it to the run;
+nothing is released. A pull request never gets the key, so its app has the name `vexxed-android-arm64-test-key.apk` and a new key each time, as all have while there
+are no secrets.
 
 ## Files
 
@@ -58,3 +96,14 @@ What the program prints is in the log of the system: `adb logcat -s Vexxed SDL`.
 - The game stands still and is silent while something of the system covers it, such as the notifications. In the background, SDL stops
   the whole program at once, so the settings are saved from an event watch (`BackgroundWatch`) and not from the loop of the game.
 - The movies of the PlayStation 2 and Xbox are left out, as there is no FFmpeg for Android yet.
+
+## Still to be checked
+
+On the phone, setup from a disc image, the title screen, playing, music, Back, pausing and importing a mod from a `.zip` file were tried, and taps open the menus. These were not:
+
+- The volumes, the settings and the Mods page by touch. All but the Mods page were tried on a computer with simulated fingers.
+- The music of Timberdale after its first scene, with the fix for the Xbox version. It was checked on a computer.
+- Two thumbs at once, such as running while the camera turns
+- A controller, with vibration
+- A phone of another maker, a tablet, a television, and Android 10
+- An update over an older app with the public key: the saved games must still be there

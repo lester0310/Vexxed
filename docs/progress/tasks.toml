@@ -452,3 +452,36 @@ goal = "Test the packages and publish a build for Windows, Linux and macOS."
   title = "Ready-made downloads for Windows, Linux and macOS"
   status = "doing"
   note = "Package Vexxed run #3 passed on all three systems. Gameplay was comparable on Ubuntu 26.10 and macOS. The Vexxed icon now appears in the Ubuntu file manager and dock. Chrome did not flag the latest Linux ZIP download. Windows gameplay and Linux launcher installation and removal still need testing (docs/notes/next-steps.md)."
+
+[[milestone]]
+id = "android"
+title = "Android"
+goal = "The game can be installed, set up and played on a phone."
+
+  [[milestone.task]]
+  title = "Start the game on a phone"
+  status = "done"
+  done = "2026-12-30"
+  proof = "The app starts from a copied game folder and plays on a Galaxy S23+ with the Xbox version (docs/notes/android.md)."
+
+  [[milestone.task]]
+  title = "Set the game up from a disc image"
+  status = "done"
+  done = "2026-12-30"
+  proof = "An Xbox image from the download folder of the phone was chosen with the picker and installed; the game then started without it."
+
+  [[milestone.task]]
+  title = "Buttons on the screen, and menus that can be tapped"
+  status = "done"
+  done = "2026-12-30"
+  proof = "tests/touch_controls_test.cpp, tests/menu_taps_test.cpp and tests/page_taps_test.cpp pass. The menus were tapped on macOS with simulated fingers, and open by touch on the phone."
+
+  [[milestone.task]]
+  title = "Automatic builds with one signing key"
+  status = "doing"
+  note = "The workflow, the signing and tools/check_apk.py are written, and the same build works on macOS. The key must be made and added to GitHub, and the workflow has not run yet."
+
+  [[milestone.task]]
+  title = "Check the app on more devices"
+  status = "todo"
+  note = "Only one phone was used. The open checks are in docs/notes/android.md."

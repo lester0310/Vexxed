@@ -2,7 +2,7 @@
 
 How **Vexxed** compares with common features added by mature GameCube and N64 decompilation/recompilation PC ports (*Ship of Harkinian*, *2Ship2Harkinian*, *Metaforce*, *Zelda64Recomp*, *sm64ex*).
 
-> **Last updated:** 2026-12-29
+> **Last updated:** 2026-12-30
 
 ## Feature Matrix
 
@@ -25,6 +25,7 @@ How **Vexxed** compares with common features added by mature GameCube and N64 de
 | **Input** | **Camera sensitivity, invert X/Y, deadzone** | Yes | Done | Persisted in `settings.txt` and editable in-game (Controls tab) |
 | **Input** | **Controller layout presets** | Yes | Done | GameCube vs Modern (modernized Jump/Attack/Crouch/Camera layout) |
 | **Input** | Action bindings | Yes | Partial | The Controls tab saves keyboard and mouse bindings. Controllers use GameCube or Modern presets. |
+| **Input** | Touch controls | Mobile ports | Done | Buttons and a stick on the screen, and [menus that can be tapped](android.md#what-is-different) |
 | **Input** | Gyro / motion aiming | Select ports | Future | Useful for look-around / aiming modes |
 | **Mods** | **Loose-file mod overlay (`--mod`, `mods/`)** | Yes | Done | Overrides `.tgax`, `.mtf`, `.eff`, `.atr`, `.txm`, menus without modifying disc |
 | **Mods** | **Mods menu** | Yes | **Done** | Imports a `.zip` or a folder; on/off, order, delete ([notes](mods.md)) |
@@ -39,4 +40,5 @@ How **Vexxed** compares with common features added by mature GameCube and N64 de
 | **Cheats & QoL** | Autosave / instant load | Common | Future | A heart opens the save menu. Instant load and automatic saves on level exit remain open. |
 | **Cheats & QoL** | Cut-content "Mature Effects" toggle | Game-specific | Future | No in-game toggle |
 | **Platform** | Native Windows / Linux / macOS | Yes | Partial | Gameplay was comparable on Ubuntu 26.10 (AppImage) and macOS (Apple Silicon). Windows passed the automated startup check. Gameplay testing on Windows is pending. |
+| **Platform** | Native Android | Some | Partial | An [early version](android.md) runs on one phone. No PlayStation 2 and Xbox movies |
 | **Platform** | First-run disc picker | Yes | Done | Copies the files from a [supported disc](discs.md). Change Disc in Options reopens setup. |
