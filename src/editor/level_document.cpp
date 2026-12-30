@@ -206,32 +206,42 @@ std::vector<Key> LevelDocument::Duplicate(const std::vector<Key>& keys) {
         from.push_back(*path);
     }
   }
+  std::vector<TextNode> copies;
+  std::size_t wanted = 0; // the paths come after these
+  for (std::size_t i = 0; i < from.size(); ++i) {
+    if (const NodePtr node = Find(from[i])) {
+      copies.push_back(*node);
+      wanted += i < keys.size();
+    }
+  }
+  auto out = Insert(std::move(copies), "Duplicate");
+  out.resize(wanted);
+  return out;
+}
+
+std::vector<Key> LevelDocument::Insert(std::vector<TextNode> nodes, const std::string& label) {
   std::map<double, double> ids;
   double next = static_cast<double>(NewId());
-  for (const Key key : from) {
-    if (const NodePtr node = Find(key))
-      ids[static_cast<double>(IdOf(*node))] = next++;
+  std::vector<Key> out;
+  for (TextNode& node : nodes) {
+    const long long old = IdOf(node);
+    SetId(node, static_cast<long long>(next));
+    if (old != 0)
+      ids[static_cast<double>(old)] = next;
+    ++next;
   }
   Entries entries = m_entries;
-  std::vector<Key> out;
-  for (std::size_t i = 0; i < from.size(); ++i) {
-    const NodePtr node = Find(from[i]);
-    if (!node)
-      continue;
-    TextNode copy = *node;
-    SetId(copy, static_cast<long long>(ids[static_cast<double>(IdOf(*node))]));
+  for (TextNode& node : nodes) {
     for (const char* const name : {"targetid", "pathid"}) {
-      VisitNamed(copy, name, [&](TextNode& part) {
+      VisitNamed(node, name, [&](TextNode& part) {
         if (const auto found = ids.find(part.Number()); found != ids.end())
           part.SetNumbers({found->second});
       });
     }
-    entries.push_back({m_next, std::make_shared<const TextNode>(std::move(copy))});
-    if (i < keys.size())
-      out.push_back(m_next);
-    ++m_next;
+    out.push_back(m_next++);
+    entries.push_back({out.back(), std::make_shared<const TextNode>(std::move(node))});
   }
-  Commit(std::move(entries), "Duplicate", 0);
+  Commit(std::move(entries), label, 0);
   return out;
 }
 

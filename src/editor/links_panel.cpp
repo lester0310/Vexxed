@@ -115,16 +115,19 @@ void Window::PathFields(const Entry& entry) {
   const Kind kind = IsPath(*entry.node) ? Kind::Path : KindOf(TypeOf(*entry.node));
   const auto path = kind == Kind::Path ? std::optional(entry.key) : PathOf(document, entry.key);
   if (!path) {
-    if (kind != Kind::Platform && kind != Kind::Prop && kind != Kind::Pickup && kind != Kind::Other && kind != Kind::Device)
+    if (kind != Kind::Enemy && kind != Kind::Platform && kind != Kind::Prop && kind != Kind::Pickup && kind != Kind::Other && kind != Kind::Device)
       return;
+    if (TypeOf(*entry.node).find("flemblossom") != std::string::npos)
+      return; // a plant
     if (ImGui::Button("Give it a path")) {
-      const Key made = AddPath(document, entry.key, {0, 5, 0}, ++m_edit);
+      const Key made = AddPath(document, entry.key, kind == Kind::Enemy ? Vector{6, 0, 0} : Vector{0, 5, 0}, ++m_edit);
       m_session.Select({made});
       m_session.point = 1;
       m_view.tool = Tool::Move;
       m_view.showsMovement = true;
     }
-    Hint("It goes there and back between two points. Then you can pull them and add more");
+    Hint(kind == Kind::Enemy ? "The way that it walks until it sees Vexx, if it is one that walks.\nThen you can pull the points and add more"
+                             : "It goes there and back between two points. Then you can pull them and add more");
     return;
   }
   const NodePtr node = document.Find(*path);
@@ -147,7 +150,7 @@ void Window::PathFields(const Entry& entry) {
   ImGui::Checkbox("Show the movement", &m_view.showsMovement);
   if (kind != Kind::Path) {
     bool waits = WaitsForLink(*entry.node);
-    if (ImGui::Checkbox("Waits for a link", &waits))
+    if (kind != Kind::Enemy && ImGui::Checkbox("Waits for a link", &waits))
       return document.Change({entry.key}, [&](TextNode& one) { SetWaitsForLink(one, waits); }, "Wait at the start", ++m_edit);
     Hint("It stands still until the event \"Starts on its path\", such as from a puzzle");
     if (ImGui::Button("Edit its points")) {

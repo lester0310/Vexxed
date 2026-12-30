@@ -733,6 +733,11 @@ const LevelPath* LinkedLevel::FindPath(std::string_view name) const {
   return found == paths.end() ? nullptr : &*found;
 }
 
+const LevelPath* LinkedLevel::RouteOf(std::size_t object) const {
+  const LevelPath* const path = objects[object].type->creature ? FindPath(objects[object].pathId) : nullptr;
+  return path && path->IsAbsolute() ? path : nullptr;
+}
+
 std::vector<std::size_t> LinkedLevel::FindTargets(LinkTarget target, std::uint32_t id, const std::string& name, std::size_t self) const {
   std::vector<std::size_t> found;
   if (target == LinkTarget::Object || target == LinkTarget::FingerChain) { // nothing has a finger yet

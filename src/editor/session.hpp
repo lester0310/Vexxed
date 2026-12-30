@@ -3,8 +3,11 @@
 // The disc and the levels are read on another thread. As long as that runs (IsBusy), nothing else may use the files.
 #pragma once
 
+#include "own_models.hpp"
 #include "project.hpp"
+#include "reach.hpp"
 #include "stage.hpp"
+#include "walked.hpp"
 #include "world.hpp"
 
 #include "files/game_disc.hpp"
@@ -12,6 +15,7 @@
 
 #include <filesystem>
 #include <future>
+#include <map>
 #include <memory>
 #include <optional>
 #include <string>
@@ -32,6 +36,7 @@ struct TypeEntry {
 };
 
 constexpr char kModelFolder[] = "worlds"; // in the folder of the editor: the maps of worlds, as it shows them
+constexpr char kGroupFolder[] = "groups";
 
 class Session {
 public:
@@ -71,6 +76,15 @@ public:
   void FindMap(const std::filesystem::path& map);
   void ForgetLostMap() { m_lostMap.clear(); }
   void RemoveWorld();
+  // Models of the player's own in the open level, see own_models.hpp
+  std::string AddOwn(OwnModel model); // from a file or a block. Its type, or empty after a message
+  void ReadOwnAgain(const std::string& type); // its file has changed
+  std::shared_ptr<const MapFile> MapOfOwn(const OwnModel& model, std::string& error) const;
+  // Groups of objects, see placing.hpp. They are files in the folder of the editor, so that all projects have them.
+  std::vector<std::string> Groups() const;
+  bool SaveGroup(const std::string& name); // of what is selected
+  void RemoveGroup(const std::string& name);
+  std::vector<Key> PutGroup(const std::string& name, const Vector& place); // the keys of its objects; empty after a message
   std::optional<LevelDocument> ReadOther(const std::string& level); // a level of the game, to take something from it
 
   Project& GetProject() { return m_project; }
@@ -86,7 +100,15 @@ public:
   void NewProject();
   bool Export(const std::filesystem::path& folder);
   // Starts the game with this level as it is now. `from`: his feet, and where he looks, as in Level::Start
-  bool Play(const vexxed::Level::Start& from);
+  struct Test { // what Vexx has at the start
+    int jars = 0, shards = 0, hearts = 0;
+    bool isSafe = false, canFly = false; // nothing hurts him; the cheat of the game for flying
+  };
+  bool Play(const vexxed::Level::Start& from, const Test& test);
+  const std::vector<WalkedStep>& Walked() const { return m_walked; } // in the last test, if it was in this level
+  void ForgetWalked() { m_walked.clear(); }
+  // Where Vexx can go in the open world, see reach.hpp. It takes a moment.
+  Reach FindWays() const;
   // The copy that is written on its own while there are changes that are not saved. It stays when the program ends without a goodbye.
   std::filesystem::path CopyFile() const { return m_folder / "autosave.vexxedit"; }
   void SaveCopy();
@@ -119,14 +141,19 @@ private:
     Ground ground;
     std::string lostMap;
   };
+  static std::shared_ptr<const MapFile> OpenOwnModel(const OwnModel& model, const std::filesystem::path& beside, std::string& error);
+  // Writes the files that show it here. Returns false, and a message in `error`, if that is not possible.
+  static bool ShowOwn(const OwnModel& model, const std::filesystem::path& folder, const std::filesystem::path& beside, std::string& error);
+  void FollowOwn(); // after a change of the document
   static void LoadWorld(GameFiles& files, const std::filesystem::path& folder, const std::filesystem::path& beside, const LevelDocument& document, Loaded& out);
   static LevelDocument MakeWorld(GameFiles& files, const std::string& path, const MapFile& map, const std::string& sky);
-  std::optional<GameFilesOut> Build(const std::string& level, const LevelDocument& document, std::string& error) const;
+  std::optional<GameFilesOut> Build(const std::string& level, LevelDocument& document, std::string& error) const;
   void FollowWorld(); // after a change of the document
   static Opened ReadDisc(std::string path);
   static std::optional<EditedLevel> ReadLevel(GameFiles& files, const std::string& level, std::string& error);
   const std::string& TextNow() const; // of all changes; empty: none
   void WatchGame(); // says why, if the game that Play has started ends with an error
+  void ReadWay();   // that Vexx has walked
 
   std::filesystem::path m_folder;
   std::string m_path, m_description, m_busyWith;
@@ -142,6 +169,7 @@ private:
   World m_world; // of the open level, if it is one
   Ground m_ground;
   NodePtr m_worldNode;
+  std::map<std::string, OwnModel> m_shownOwn; // as the files are that the stage has
   std::string m_lostMap, m_lostLevel;
   unsigned m_shown = 0; // the revision of the document that the stage shows
   bool m_justOpened = false;
@@ -149,6 +177,9 @@ private:
   std::string m_message;
   bool m_isProblem = false;
   SDL_Process* m_game = nullptr; // the last one that Play has started, as long as it runs
+  std::vector<WalkedStep> m_walked;
+  std::string m_walkedLevel;
+  std::uint64_t m_walkedRead = 0; // when, in milliseconds
   std::future<Opened> m_opening;
   std::future<Loaded> m_loading;
 };

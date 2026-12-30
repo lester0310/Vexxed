@@ -319,6 +319,7 @@ struct Scene {
     bool isFresh = false; // what Vexx has taken and what is not saved is as at his first visit
   };
   std::optional<Door> door; // Vexx has gone through it
+  std::optional<vexxed::Level::Start> checkpoint; // where he begins again after his death, instead of the start of the level
   enum class Saving { No, Wanted, Now };
   Saving saving = Saving::No; // the game, after he has taken a heart
   bool isGameOver = false;    // he has lost his last life
@@ -344,6 +345,8 @@ struct Scene {
     SoundFiles files;
     Mixer mixer{SoundOutput::kRate};
     SoundPlayer player;
+    std::optional<Sound> ownMusic; // of a level that players have made: the sound kOwnMusic
+    static constexpr int kOwnMusic = 10000000; // more than any number of the game
     std::optional<int> first; // to play at the start
     std::optional<int> firstFollowUp; // looping track after an introduction
     std::optional<int> dayMusic, nightMusic;
@@ -353,8 +356,20 @@ struct Scene {
 
     Sounds(std::shared_ptr<GameDisc> opened, SoundFiles found)
         : disc(std::move(opened)), files(std::move(found)),
-          player(mixer, {[this](int number) { return files.ReadInfo(number, error); }, [this](int number) { return files.ReadSound(number, error); }},
+          player(mixer, {[this](int number) { return number == kOwnMusic ? OwnInfo() : files.ReadInfo(number, error); },
+                         [this](int number) { return number == kOwnMusic ? ownMusic : files.ReadSound(number, error); }},
                  std::random_device{}()) {}
+    static std::optional<SoundInfo> OwnInfo() {
+      SoundInfo info;
+      info.dataNumber = kOwnMusic;
+      info.type = SoundInfo::Type::Stream;
+      info.category = SoundInfo::Category::Music;
+      info.priority = 1000;
+      info.volume = 0.8f;
+      info.fadeOut = 1;
+      info.plays = 0;
+      return info;
+    }
     std::string error; // of the last sound that could not be read
   };
   struct Movie {
@@ -364,6 +379,7 @@ struct Scene {
   };
   std::unique_ptr<Movie> movie;           // null: something else is shown
   std::optional<CameraPath> path; // of the camera, for a video
+  std::string ownMusic; // the file, see Level::Extras; or empty
   std::unique_ptr<Sounds> sounds; // null: the program is silent
 
   // Links to app state, saved values, and menus

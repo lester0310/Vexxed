@@ -124,8 +124,8 @@ void Window::Pick(Job job) {
   m_job = job;
   auto promise = std::make_unique<Picked>();
   m_pick = promise->get_future();
-  static const SDL_DialogFileFilter kProjects{"Projects of the editor", kEnding}, kMaps{"Maps (glTF Binary)", "glb"};
-  const bool isMap = job == Job::NewWorld || job == Job::OtherMap || job == Job::SolidMap || job == Job::LostMap;
+  static const SDL_DialogFileFilter kProjects{"Projects of the editor", kEnding}, kMaps{"Maps (glTF Binary)", "glb"}, kMusic{"Music (wav)", "wav"}, kPictures{"Pictures", "png;jpg;jpeg"};
+  const bool isMap = job == Job::NewWorld || job == Job::OtherMap || job == Job::SolidMap || job == Job::LostMap || job == Job::OwnModel || job == Job::OtherOwnModel;
   const fs::path& file = m_session.ProjectFile();
   const std::string beside = file.empty() ? std::string() : PathToText(file.parent_path());
   const std::string folder = job == Job::OpenDisc || job == Job::OpenFolder ? m_settings.lastOpenFolder : job == Job::Export ? m_settings.lastExportFolder : beside;
@@ -134,6 +134,8 @@ void Window::Pick(Job job) {
     SDL_ShowOpenFileDialog(Chosen, promise.release(), m_window, nullptr, 0, place, false);
   else if (isMap)
     SDL_ShowOpenFileDialog(Chosen, promise.release(), m_window, &kMaps, 1, place, false);
+  else if (job == Job::Music || job == Job::Picture)
+    SDL_ShowOpenFileDialog(Chosen, promise.release(), m_window, job == Job::Music ? &kMusic : &kPictures, 1, place, false);
   else if (job == Job::OpenProject)
     SDL_ShowOpenFileDialog(Chosen, promise.release(), m_window, &kProjects, 1, place, false);
   else if (job == Job::SaveProject)
@@ -159,6 +161,28 @@ void Window::TakePick() {
       World changed = *world;
       (job == Job::OtherMap ? changed.map : changed.solid) = path;
       m_session.ChangeWorld(changed, job == Job::OtherMap ? "Another map" : "Map for the collision", 0);
+    }
+  } else if (job == Job::Music || job == Job::Picture) {
+    if (const World* const world = m_session.OpenWorld()) {
+      World changed = *world;
+      (job == Job::Music ? changed.music : changed.picture) = path;
+      m_session.ChangeWorld(changed, job == Job::Music ? "Own music" : "Picture for the menu", 0);
+      m_session.Say(job == Job::Music ? "You hear it when you play." : "Players see it on the page of the worlds.");
+    }
+  } else if (job == Job::OwnModel) {
+    vexxed::editor::OwnModel model;
+    model.name = PathToText(TextToPath(path).stem());
+    model.file = path;
+    if (const std::string type = m_session.AddOwn(model); !type.empty()) {
+      m_type = type;
+      m_view.AddInFront(m_session, type);
+      m_session.Say("The model stands in the level. Drag it from the list for more of them.");
+    }
+  } else if (job == Job::OtherOwnModel) {
+    if (const auto own = m_session.Document() ? FindOwn(*m_session.Document(), m_pickFor) : std::nullopt) {
+      auto model = own->model;
+      model.file = path;
+      ChangeOwnModel(*m_session.Document(), own->key, model, ++m_edit);
     }
   } else if (job == Job::LostMap) {
     m_session.FindMap(TextToPath(path));
@@ -205,11 +229,11 @@ void Window::Play(bool fromStart) {
   if (fromStart && !vexx)
     return m_session.Say("Vexx has no place where he starts.", true);
   if (!vexx)
-    return static_cast<void>(m_session.Play(m_view.WhereToPlay(m_session)));
+    return static_cast<void>(m_session.Play(m_view.WhereToPlay(m_session), m_test));
   const NodePtr node = m_session.Document()->Find(*vexx);
   Vector feet = VectorOf(*node, "pos");
   feet[1] -= kVexxMiddle;
-  m_session.Play({feet, VectorOf(*node, "rot")[1]});
+  m_session.Play({feet, VectorOf(*node, "rot")[1]}, m_test);
 }
 
 void Window::Delete() {
@@ -279,6 +303,8 @@ void Window::Shortcuts() {
       m_view.brush.reset();
     else if (m_view.drawnPath)
       m_view.drawnPath.reset();
+    else if (m_view.spreading)
+      m_view.spreading.reset();
     else
       m_session.Select({});
   }
@@ -359,6 +385,7 @@ void Window::Tools() {
       if (ImGui::RadioButton(step == 0 ? "Turn freely" : ("Turn by " + std::to_string(static_cast<int>(step)) + " degrees").c_str(), m_view.turnStep == step))
         m_view.turnStep = step;
     }
+    ImGui::Checkbox("Sides of blocks come together", &m_view.snapsToBlocks);
     ImGui::SeparatorText("Show");
     ImGui::Checkbox("Objects that are hidden at the start", &m_view.hasHidden);
     ImGui::Checkbox("Marks of what cannot be seen", &m_view.hasMarks);
@@ -390,6 +417,14 @@ void Window::Tools() {
     ImGui::SetNextItemWidth(360 * Scale());
     if (ImGui::InputText("##name", name, sizeof name))
       m_session.GetProject().name = name;
+    for (const auto& [label, words] : {std::pair("Who has made it", &m_session.GetProject().author), std::pair("What it is, in one or two sentences", &m_session.GetProject().description)}) {
+      ImGui::TextUnformatted(label);
+      char line[256]{};
+      SDL_strlcpy(line, words->c_str(), sizeof line);
+      ImGui::SetNextItemWidth(360 * Scale());
+      if (ImGui::InputText((std::string("##") + label).c_str(), line, sizeof line))
+        *words = line;
+    }
     ImGui::PushTextWrapPos(360 * Scale());
     ImGui::TextDisabled("Of a level of the game, the mod only has your changes. A world has the settings of its sky and lights from the game.");
     ImGui::PopTextWrapPos();
@@ -408,6 +443,16 @@ void Window::Tools() {
   ImGui::EndDisabled();
   ImGui::PopStyleColor(3);
   Hint("Starts the game with Vexx below the camera. Your saves stay as they are (Ctrl or Cmd + P)");
+  ImGui::SameLine(0, 2 * Scale());
+  ImGui::BeginDisabled(!isOpen);
+  if (ImGui::ArrowButton("Test", ImGuiDir_Down))
+    ImGui::OpenPopup("Test choices");
+  ImGui::EndDisabled();
+  Hint("What Vexx has in the test, and whether his way is shown afterwards");
+  if (ImGui::BeginPopup("Test choices")) {
+    TestChoices();
+    ImGui::EndPopup();
+  }
 }
 
 void Window::Bar() {
@@ -589,6 +634,7 @@ void Window::Draw(float width, float height) {
     if (const auto vexx = m_session.IsWorld() ? FindType(*m_session.Document(), kVexx) : std::nullopt)
       start = Level::Start{VectorOf(*m_session.Document()->Find(*vexx), "pos"), VectorOf(*m_session.Document()->Find(*vexx), "rot")[1]};
     m_view.Reset(*m_session.Scene(), start);
+    m_ways.reset();
     isNewWorld = m_session.IsWorld();
   }
   constexpr double kCopyEvery = 30; // seconds

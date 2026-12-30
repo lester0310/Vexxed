@@ -13,6 +13,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstdio>
 #include <system_error>
 #include <utility>
 
@@ -23,17 +24,6 @@ namespace fs = std::filesystem;
 
 namespace {
 
-// Where the map is. A project that came from somewhere else can have it beside itself.
-fs::path PlaceOf(const std::string& name, const fs::path& beside) {
-  const fs::path path = TextToPath(name);
-  std::error_code problem;
-  if (fs::exists(path, problem) || beside.empty())
-    return path;
-  // Both kinds of slashes, because it can come from another system
-  const fs::path other = beside / TextToPath(name.substr(name.find_last_of("/\\") + 1));
-  return fs::exists(other, problem) ? other : path;
-}
-
 struct Maps {
   std::shared_ptr<const MapFile> map, solid;
   std::string lost; // the one that is not there or cannot be used
@@ -43,7 +33,7 @@ Maps OpenMaps(const World& world, const fs::path& beside, std::string& error) {
   for (const auto& [name, file] : {std::pair(&world.map, &out.map), std::pair(&world.solid, &out.solid)}) {
     if (name->empty())
       continue;
-    *file = MapFile::Open(PlaceOf(*name, beside), error);
+    *file = MapFile::Open(FindMapFile(*name, beside), error);
     if (!*file) {
       error = "The map " + *name + " cannot be used: " + error;
       out.lost = *name;
@@ -90,7 +80,7 @@ void Session::LoadWorld(GameFiles& files, const fs::path& folder, const fs::path
   out.ground.marks = MarksOf(out.ground.Solid());
   out.ground.neighbors = std::make_shared<const Neighbors>(out.ground.Solid());
   Stage::Ground own{{}, world->Place()};
-  const auto models = BuildModels(out.level, *maps.map, kNoChange, own.models, out.error);
+  const auto models = BuildModels(out.level, *maps.map, kNoChange, world->clear, own.models, out.error);
   if (!models)
     return;
   for (const auto& [name, contents] : *models) {
@@ -99,6 +89,9 @@ void Session::LoadWorld(GameFiles& files, const fs::path& folder, const fs::path
     if (!WriteWholeFile(folder / TextToPath(path), contents, out.error))
       return;
   }
+  for (const auto& [part, model] : OwnModelsOf(document))
+    if (std::string problem; !ShowOwn(model, folder, beside, problem))
+      std::fprintf(stderr, "WARNING: The model %s cannot be shown: %s\n", model.name.c_str(), problem.c_str());
   out.stage = std::make_unique<Stage>(files);
   if (!out.stage->Load(out.level, document, out.error, &own))
     out.stage.reset();
@@ -164,7 +157,7 @@ void Session::FollowWorld() {
   if (!world)
     return;
   const World before = std::exchange(m_world, *world);
-  if (!isFirst && (before.map != m_world.map || before.solid != m_world.solid))
+  if (!isFirst && (before.map != m_world.map || before.solid != m_world.solid || before.clear != m_world.clear))
     return OpenLevel(m_project.openLevel); // another map, also after an undo
   m_stage->PlaceGround(m_world.Place());
   if (isFirst || before.paint != m_world.paint || before.scale != m_world.scale) {
@@ -266,9 +259,24 @@ std::optional<LevelDocument> Session::ReadOther(const std::string& level) {
   return std::move(read->document);
 }
 
-std::optional<GameFilesOut> Session::Build(const std::string& level, const LevelDocument& document, std::string& error) const {
+std::optional<GameFilesOut> Session::Build(const std::string& level, LevelDocument& document, std::string& error) const {
+  auto own = BuildOwnModels(document, [this](const OwnModel& model, std::string& problem) { return MapOfOwn(model, problem); }, error);
+  if (!own || !IsWorldName(level))
+    return own;
+  if (const auto found = FindWorld(document)) // the project may have moved together with its files
+    if (auto moved = World::Read(*document.Find(*found))) {
+      for (std::string* const file : {&moved->music, &moved->picture})
+        if (!file->empty())
+          *file = PathToText(FindMapFile(*file, m_projectFile.parent_path()));
+      document.Change({*found}, [&](TextNode& node) { node.parts = moved->Write().parts; }, "");
+    }
+  const auto whole = [&](std::optional<GameFilesOut> out) {
+    if (out)
+      out->merge(*own);
+    return out;
+  };
   if (level == m_project.openLevel && m_ground.map)
-    return BuildWorld(level, document, *m_ground.map, m_ground.solid.get(), error);
+    return whole(BuildWorld(level, document, *m_ground.map, m_ground.solid.get(), error));
   const auto key = FindWorld(document);
   const auto world = key ? World::Read(*document.Find(*key)) : std::nullopt;
   if (!world) {
@@ -276,7 +284,7 @@ std::optional<GameFilesOut> Session::Build(const std::string& level, const Level
     return std::nullopt;
   }
   const Maps maps = OpenMaps(*world, m_projectFile.parent_path(), error);
-  return maps.lost.empty() ? BuildWorld(level, document, *maps.map, maps.solid.get(), error) : std::nullopt;
+  return maps.lost.empty() ? whole(BuildWorld(level, document, *maps.map, maps.solid.get(), error)) : std::nullopt;
 }
 
 } // namespace vexxed::editor

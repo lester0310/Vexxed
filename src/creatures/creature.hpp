@@ -166,6 +166,15 @@ public:
   void SetRing(const Ring& ring) { m_ring = ring; }
   const Ring& PlaceToFight() const { return m_ring; }
   void SetWays(const WayPoints* ways) { m_ways = ways; } // must stay where they are
+  // It walks from point to point instead of around its home, and home is where it has left its way. An addition of the port
+  struct Route {
+    std::vector<Vector> points;
+    bool isRound = false; // from the last point to the first one; else it turns back
+    std::size_t next = 0;
+    bool goesBack = false;
+  };
+  void SetRoute(Route route) { m_route = std::move(route); }
+  const Route& GetRoute() const { return m_route; }
   void SetTool(int tool) { m_tool = tool; } // what it holds, see creature_kinds.cpp
 
   Vector position{};
@@ -268,7 +277,8 @@ private:
   float AngleTo(const Vector& place) const; // in radians; more than 0 is to the left
   Vector PlaceToRetreat(const Prey& prey) const;
   bool Dodges(const Context& context);
-  Vector PlaceToPatrol(Random& random) const;
+  Vector PlaceToPatrol(Random& random);
+  Vector NextOnRoute();
   void FollowPrey(const Prey& prey);
 
   void FollowWay();
@@ -539,6 +549,7 @@ private:
   std::optional<Standing> m_ground;
 
   Vector m_home;
+  Route m_route;
   HomeRegion m_homeRegion;
   std::optional<Vector> m_commanded;
   std::optional<Vector> m_aim; // where it wants to go, or looks

@@ -90,6 +90,8 @@ struct Sound {
   // The same for the files of the other consoles
   static std::optional<Sound> ParseXbox(const std::vector<std::uint8_t>& file, std::string& error);
   static std::optional<Sound> ParsePlayStation2(const std::vector<std::uint8_t>& file, std::string& error);
+  // A .wav file with 16, 24 or 32 bits for each sample, of which 16 stay. All of it repeats.
+  static std::optional<Sound> ParseWave(const std::vector<std::uint8_t>& file, std::string& error);
   // A file that other programs can play
   std::vector<std::uint8_t> ToWave() const;
 };

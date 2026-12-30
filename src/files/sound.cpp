@@ -228,6 +228,54 @@ std::optional<Sound> Sound::Parse(const Bytes& file, std::string& error) {
   return sound;
 }
 
+std::optional<Sound> Sound::ParseWave(const Bytes& file, std::string& error) {
+  const auto number = [&](std::size_t at, std::size_t size) {
+    std::size_t value = 0;
+    for (std::size_t i = 0; i < size; ++i)
+      value |= static_cast<std::size_t>(file[at + i]) << 8 * i;
+    return value;
+  };
+  const auto is = [&](std::size_t at, std::string_view letters) { return std::equal(letters.begin(), letters.end(), file.begin() + static_cast<std::ptrdiff_t>(at)); };
+  Sound out;
+  std::size_t bytes = 0; // of a sample
+  bool isFloat = false;
+  error = "this is no .wav file";
+  if (file.size() < 12 || !is(0, "RIFF") || !is(8, "WAVE"))
+    return std::nullopt;
+  error = "only .wav files with 16, 24 or 32 bits and one or two channels are possible";
+  for (std::size_t at = 12; at + 8 <= file.size();) {
+    const std::size_t begin = at + 8, size = std::min(number(at + 4, 4), file.size() - begin);
+    if (is(at, "fmt ") && size >= 16) {
+      out.channels = number(begin + 2, 2);
+      out.rate = static_cast<std::uint32_t>(number(begin + 4, 4));
+      constexpr std::size_t kPlain = 1, kFloat = 3, kWithMore = 0xFFFE;
+      const std::size_t kind = number(begin, 2) == kWithMore && size >= 26 ? number(begin + 24, 2) : number(begin, 2), bits = number(begin + 14, 2);
+      isFloat = kind == kFloat;
+      bytes = bits / 8;
+      if ((kind != kPlain && !isFloat) || (bits != 16 && bits != 24 && bits != 32) || (isFloat && bits != 32) || out.channels < 1 || out.channels > 2 || out.rate < 4000 || out.rate > 192000)
+        return std::nullopt;
+    } else if (is(at, "data") && out.rate != 0) {
+      const auto sample = [&](std::size_t place) {
+        if (!isFloat)
+          return static_cast<std::int16_t>(number(place + bytes - 2, 2)); // the loudest bits come last
+        const float value = std::bit_cast<float>(static_cast<std::uint32_t>(number(place, 4)));
+        return static_cast<std::int16_t>(std::lround(std::clamp(std::isfinite(value) ? value : 0.0f, -1.0f, 1.0f) * 32767));
+      };
+      for (std::size_t i = begin; i + bytes * out.channels <= begin + size; i += bytes * out.channels)
+        for (std::size_t channel = 0; channel < out.channels; ++channel)
+          out.samples.push_back(sample(i + bytes * channel));
+      if (out.samples.empty())
+        return std::nullopt;
+      out.repeats = true;
+      out.repeatEnd = out.Length();
+      error.clear();
+      return out;
+    }
+    at = begin + size + size % 2;
+  }
+  return std::nullopt;
+}
+
 Bytes Sound::ToWave() const {
   Bytes file;
   const auto text = [&](std::string_view letters) { file.insert(file.end(), letters.begin(), letters.end()); };

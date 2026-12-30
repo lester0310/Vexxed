@@ -221,7 +221,7 @@ bool CheckMod(GameFiles& files, const std::filesystem::path& mod, const std::fun
     ModFileCheck check{name, {}, {}, {}};
     if (path.extension() == ".png") {
       const auto data = ReadWholeFile(path, check.error);
-      if (data && PictureFile::Read(*data, check.error) && !files.Has(name + ".tgax"))
+      if (data && PictureFile::Read(*data, check.error) && !files.Has(name + ".tgax") && !name.starts_with("data/levels/custom/"))
         check.note = "the game has no picture with this name"; // perhaps a .glb beside it uses it
     } else {
       // A .glb beside the .atr of an object without a model adds one.

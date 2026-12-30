@@ -2,6 +2,7 @@
 #pragma once
 
 #include "arenas.hpp"
+#include "challenges.hpp"
 #include "puzzles.hpp"
 #include "session.hpp"
 #include "view.hpp"
@@ -15,7 +16,9 @@
 #include <filesystem>
 #include <functional>
 #include <future>
+#include <map>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -34,7 +37,7 @@ public:
   void SaveSettings(int width, int height);
 
 private:
-  enum class Job { None, OpenDisc, OpenFolder, OpenProject, SaveProject, Export, NewWorld, OtherMap, SolidMap, LostMap };
+  enum class Job { None, OpenDisc, OpenFolder, OpenProject, SaveProject, Export, NewWorld, OtherMap, SolidMap, LostMap, OwnModel, OtherOwnModel, Music, Picture };
 
   void Pick(Job job);
   void TakePick();
@@ -67,11 +70,21 @@ private:
   bool Fields(TextNode& node, int level); // for all parts of a node. Returns whether something has changed
   bool Field(TextNode& part);
   void LinkedObjects(const Entry& entry);
+  // build_panel.cpp
+  void BuildButtons();
+  void SpreadFields();
+  std::vector<TypeEntry> OwnRows(); // for the catalog: groups and models of the player's own
+  void RemoveOwn();                 // for the chosen one of these
+  void OwnFields(const std::string& type);
+  void TogetherFields(); // for all that is selected
+  // `file`: for remembering which materials have white. `now`: those that are see-through already
+  void ClearFields(const std::string& file, const MapFile& map, const std::set<std::string>& now, const std::function<void(std::set<std::string>)>& change);
   // world_panel.cpp
   void WorldPanel(); // of a world of the player's own
   void MapFields(const World& world);
   void GoalFields();
   void SkyFields(const World& world);
+  bool TimeFields(const World& world); // whether something has changed
   void PaintFields(const World& world);
   std::optional<LevelDocument> ChooseLevel(const char* label, const char* help); // one of the game, when it has just been chosen
   void CheckPanel();
@@ -82,6 +95,16 @@ private:
   void PortalFields();
   void ArenaButtons();
   float HeightOf(const std::string& type); // see zones.hpp
+  // challenge_panel.cpp
+  bool ChosenObjects(const char* label, std::vector<Key>& keys, const char* none); // a list that is filled from the selection. Whether it has changed
+  bool ThenFields(Then& then, std::vector<Key>& results);
+  void WayButtons();
+  void MessageFields(const Entry& entry); // of a zone that shows one
+  void WavesFields();
+  void RaceFields();
+  void StandOnGround(const std::vector<Key>& rings);
+  void TestChoices();
+  void WaysCheck(); // traps, and what is out of reach
   // links_panel.cpp
   void PathFields(const Entry& entry); // of an object that follows one, or of the path itself
   void PointFields(Key path);
@@ -104,9 +127,20 @@ private:
   char m_objectFilter[128]{}, m_typeFilter[128]{}, m_levelFilter[64]{}, m_settingFilter[64]{}, m_targetFilter[64]{}, m_startName[64] = "entrance";
   int m_objectKind = -1, m_typeKind = -1;
   std::string m_type; // chosen in the catalog
+  std::string m_pickFor; // the own model that gets another file
+  int m_spreadCount = 5;
+  char m_groupName[64]{};
+  std::optional<std::vector<std::string>> m_groups; // nothing: they must be read again
+  std::map<std::string, std::vector<std::string>> m_white; // by file: materials with white, see MapFile::FindWhite
   unsigned m_edit = 1u << 30; // the number of the change in the panel that goes on, see LevelDocument::Change
   double m_copyAt = 0;
   Puzzle m_puzzle;
+  Waves m_waves;
+  Race m_race;
+  bool m_racesForPickups = false;
+  Session::Test m_test;
+  std::optional<Reach> m_ways;
+  std::pair<std::string, unsigned> m_waysOf; // the level and its revision
   bool m_hasArenaPlatform = true;
   std::string m_portalLevel;
   std::vector<std::string> m_entrances; // the start points of that level

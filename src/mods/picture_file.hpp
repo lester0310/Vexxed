@@ -22,6 +22,8 @@ struct PictureFile {
   // The contents say which kind of file it is. Returns nothing, and a message in `error`, if it cannot be read.
   static std::optional<PictureFile> Read(std::span<const std::uint8_t> file, std::string& error);
 
+  std::vector<std::uint8_t> WritePng() const; // empty if there is no memory for it
+
   // Whether the largest size of the texture shows the same. Where both are clear, the colour does not matter.
   bool ShowsSame(const Texture& texture) const;
 

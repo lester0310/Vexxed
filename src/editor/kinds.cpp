@@ -11,7 +11,7 @@ namespace {
 
 constexpr KindInfo kInfos[kKinds] = {
     {"Enemies", {255, 120, 120}, false},   {"Bosses", {255, 80, 160}, false},   {"Characters", {255, 170, 120}, false},
-    {"Pickups", {255, 214, 92}, false},    {"Platforms", {120, 200, 255}, false}, {"Scenery", {130, 210, 130}, false},
+    {"Pickups", {255, 214, 92}, false},    {"Platforms", {120, 200, 255}, false}, {"Own models", {120, 235, 205}, false}, {"Scenery", {130, 210, 130}, false},
     {"Devices", {190, 170, 255}, false},   {"Triggers", {255, 160, 60}, true},  {"Cameras", {110, 230, 230}, true},
     {"Lights", {255, 245, 170}, true},     {"Sounds", {170, 190, 255}, true},   {"Start points", {110, 255, 140}, true},
     {"Paths", {255, 130, 230}, true},      {"Screen and text", {180, 190, 205}, true}, {"Other", {200, 200, 200}, false},
@@ -19,6 +19,7 @@ constexpr KindInfo kInfos[kKinds] = {
 
 // The first that fits counts, so a special place comes before the folder that it is in.
 constexpr std::pair<std::string_view, Kind> kPlaces[] = {
+    {"data\\actors\\custom\\", Kind::Own},
     {"startpoint", Kind::Start}, {"\\jinx\\", Kind::Start}, {"\\effectors\\camera", Kind::Camera}, {"\\proximitymonitor", Kind::Trigger},
     {"\\linemonitor", Kind::Trigger}, {"\\creatures_boss_characters\\", Kind::Boss}, {"\\creatures_main_characters\\", Kind::Character},
     {"\\cinema_actors\\", Kind::Character}, {"\\actors\\creatures\\", Kind::Enemy}, {"\\pickups\\", Kind::Pickup},

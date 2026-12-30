@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Vexxed Level Editor
+Comment=Change the levels of Vexx and build worlds of your own
+Exec=vexxed-editor %f
+Icon=vexxed
+Terminal=false
+Categories=Utility;Graphics;3DGraphics;

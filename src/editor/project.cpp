@@ -1,5 +1,6 @@
 #include "project.hpp"
 
+#include "own_models.hpp"
 #include "world.hpp"
 #include "world_objects.hpp"
 
@@ -101,7 +102,7 @@ bool Project::IsChanged() const {
 }
 
 std::string Project::Write() const {
-  json out{{"format", kFormat}, {"name", name}, {"open", openLevel}, {"levels", json::object()}};
+  json out{{"format", kFormat}, {"name", name}, {"author", author}, {"description", description}, {"open", openLevel}, {"levels", json::object()}};
   for (const auto& [level, edited] : levels) {
     if (edited.document.IsChanged())
       out["levels"][level] = ChangesOf(edited.document);
@@ -118,6 +119,8 @@ std::optional<Project> Project::Read(const std::string& text, const OpenLevel& o
     }
     Project out;
     out.name = from.at("name").get<std::string>();
+    out.author = from.value("author", "");
+    out.description = from.value("description", "");
     out.openLevel = from.at("open").get<std::string>();
     for (const auto& [level, changes] : from.at("levels").items()) {
       std::string problem;
@@ -169,6 +172,7 @@ bool ExportMod(const Project& project, const fs::path& folder, const BuildLevel&
   std::error_code problem;
   std::string ignored;
   std::vector<std::string> before;
+  std::string about; // what an earlier export wrote into mod.txt
   if (fs::exists(folder, problem) && !fs::is_empty(folder, problem)) {
     const auto made = ReadWholeFile(folder / kMade, ignored);
     const json list = made ? json::parse(*made, nullptr, false) : json();
@@ -176,6 +180,7 @@ bool ExportMod(const Project& project, const fs::path& folder, const BuildLevel&
       error = "The folder " + PathToText(folder) + " holds something that the editor has not made. Choose a new or empty folder.";
       return false;
     }
+    about = list.value("about", "");
     for (const json& file : list["files"]) {
       if (file.is_string())
         before.push_back(file.get<std::string>());
@@ -185,16 +190,19 @@ bool ExportMod(const Project& project, const fs::path& folder, const BuildLevel&
   for (const auto& [name, level] : project.levels) {
     if (!level.document.IsChanged())
       continue;
-    std::map<std::string, std::vector<std::uint8_t>> own;
-    if (IsWorldName(name)) {
-      auto built = build(name, level.document, error);
-      if (!built) {
-        error = "The files of " + name + " cannot be made: " + error;
-        return false;
-      }
-      own = std::move(*built);
-    } else {
-      LevelDocument whole = level.document;
+    LevelDocument whole = level.document;
+    auto built = build ? build(name, whole, error) : std::map<std::string, std::vector<std::uint8_t>>();
+    if (!built) {
+      error = "The files of " + name + " cannot be made: " + error;
+      return false;
+    }
+    auto& own = *built;
+    if (!IsWorldName(name)) {
+      std::vector<Key> notes;
+      for (const Entry& entry : whole.All())
+        if (IsOfEditor(*entry.node))
+          notes.push_back(entry.key);
+      whole.Remove(notes);
       NumberHearts(whole, name);
       own.emplace(level.list + std::string(kChangesEnding), ToBytes(ChangesOf(whole).dump(1, ' ') + "\n"));
     }
@@ -212,14 +220,19 @@ bool ExportMod(const Project& project, const fs::path& folder, const BuildLevel&
   // A level that is as it was again must not stay in the mod.
   for (const std::string& old : before) {
     fs::path file;
-    if (std::find(files.begin(), files.end(), old) == files.end() && (old.ends_with(".ati") || old.ends_with(kChangesEnding) || old.starts_with("data\\levels\\custom\\")) && PathInFolder(folder, old, file))
+    if (std::find(files.begin(), files.end(), old) == files.end() && (old.ends_with(".ati") || old.ends_with(kChangesEnding) || old.starts_with("data\\levels\\custom\\") || old.starts_with(kOwnTypes)) && PathInFolder(folder, old, file))
       fs::remove(file, problem);
   }
-  std::string title = project.name;
-  std::erase_if(title, [](char c) { return c == '\n' || c == '\r'; });
-  if (!fs::exists(folder / "mod.txt", problem) && !WriteWholeFile(folder / "mod.txt", ToBytes("name " + title + "\ndescription Made with the Vexxed Level Editor\n"), error))
+  const auto line = [](const char* key, std::string value) {
+    std::replace_if(value.begin(), value.end(), [](char c) { return c == '\n' || c == '\r'; }, ' ');
+    return value.empty() ? std::string() : key + (" " + value) + "\n";
+  };
+  const std::string now = line("name", project.name) + line("author", project.author) + line("description", project.description.empty() ? "Made with the Vexxed Level Editor" : project.description);
+  // What people have written into it themselves stays.
+  const auto known = ReadWholeFile(folder / "mod.txt", ignored);
+  if ((!known || *known == about) && !WriteWholeFile(folder / "mod.txt", ToBytes(now), error))
     return false;
-  return WriteWholeFile(folder / kMade, ToBytes(json{{"files", files}}.dump(1) + "\n"), error);
+  return WriteWholeFile(folder / kMade, ToBytes(json{{"files", files}, {"about", !known || *known == about ? now : about}}.dump(1, ' ', false, json::error_handler_t::replace) + "\n"), error);
 }
 
 std::string FolderName(const std::string& name) {

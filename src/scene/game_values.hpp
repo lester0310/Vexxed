@@ -21,6 +21,7 @@ enum GameValue {
   kJars = 8,
   kHearts = 9,
   kWorld = 52,
+  kTimeOfDay = 67, // 1000 is a whole day. Vexx takes it along from level to level
   kSumoRound = 53,
   kSumoRoundsWon = 54,
   kSumoRoundsLost = 55,

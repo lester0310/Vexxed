@@ -63,6 +63,7 @@ public:
   void Hear(std::size_t creature, std::string_view message, const Prey* prey) { m_creatures[creature].body.Hear(message, prey); }
   void SetRing(std::size_t creature, const Creature::Ring& ring) { m_creatures[creature].body.SetRing(ring); }
   void SetHomeRegion(std::size_t creature, Creature::HomeRegion region) { m_creatures[creature].body.SetHomeRegion(std::move(region)); }
+  void SetRoute(std::size_t creature, Creature::Route route) { m_creatures[creature].body.SetRoute(std::move(route)); }
   void SetLifeTime(std::size_t creature, float seconds) { m_creatures[creature].body.SetLifeTime(seconds); }
   void CommandTo(std::size_t creature, const Vector& point);
   // Yabu: the places where he can appear, and the wraiths that he makes, which must be told that they are his

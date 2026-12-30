@@ -72,12 +72,17 @@ Previews::Preview Previews::Load(Stage& stage, const std::string& type) {
 
 Previews::State Previews::Show(Stage& stage, const std::string& type, const Spot& corner, const Spot& size, float top, float bottom, bool turns) {
   auto found = m_previews.find(type);
+  if (found != m_previews.end() && found->second.version != stage.VersionOf(type)) {
+    m_previews.erase(found);
+    found = m_previews.end();
+  }
   if (found == m_previews.end()) {
     constexpr double kMost = 0.006; // seconds in one frame. The last one can take longer
     if (m_spent > kMost)
       return State::Waiting;
     const auto start = std::chrono::steady_clock::now();
     found = m_previews.emplace(type, Load(stage, type)).first;
+    found->second.version = stage.VersionOf(type);
     m_spent += std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
   }
   if (found->second.IsEmpty())

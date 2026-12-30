@@ -8,6 +8,7 @@
 #include "collision/solid_world.hpp"
 #include "files/custom_worlds.hpp"
 #include "files/level_music.hpp"
+#include "files/mods.hpp"
 #include "mods/glb_parse.hpp"
 
 #include <algorithm>
@@ -125,7 +126,7 @@ static std::shared_ptr<const MapFile> Open(const Bytes& file) {
   return out;
 }
 
-static CollisionMesh SolidOf(const MapFile& map, const World& world = {}) { return MakeSolid(map, SurfacesOf(world.paint, MarksOf(map)), world); }
+static CollisionMesh SolidOf(const MapFile& map, const World& world = {}) { return MakeSolid(map, SurfacesOf(world.paint, MarksOf(map)), world.Place(), world.bothSides); }
 
 // The written file is the same mesh again, and every triangle is in each leaf that it touches: rays find the same with and without the tree.
 static void TestSolidFile() {
@@ -204,6 +205,10 @@ static void TestPaint() {
   world.scale = 0.5f;
   world.move = {1, 2, 3};
   world.lowest = -12.5f;
+  world.hour = 20.5f;
+  world.daySeconds = 0;
+  world.music = "/tune.wav";
+  world.picture = "/picture.png";
   world.paint = {{marks[0], Surface::Climbable}, {marks[1], Surface::Lava}, {marks[2], Surface::Air}, {marks[5], Surface::Climbable}};
   const auto again = World::Read(world.Write());
   CHECK(again && *again == world);
@@ -257,7 +262,7 @@ static void TestLedges() {
     if (corners[0][1] == 3 && corners[1][1] == 3 && corners[2][1] == 3 && corners[0][0] >= 0)
       tops.push_back(i);
   }
-  auto found = FindLedges(*file, SurfacesOf({}, MarksOf(*file)), {});
+  auto found = FindLedges(*file, SurfacesOf({}, MarksOf(*file)), kNoChange, false);
   std::erase_if(found, [&](std::size_t i) { return file->faces[i].corners[0][1] == 0; }); // the end of the floor counts too
   CHECK(tops.size() == 2 && found == tops);
 }
@@ -348,6 +353,8 @@ static void TestWorld() {
   CHECK(CountType(document, "data\\actors\\lights\\sun\\sun.atr") == 1 && CountType(document, "data\\actors\\pickups\\a.atr") == 0);
 
   Project project;
+  project.author = "Someone";
+  project.description = "Two\nlines";
   project.openLevel = level;
   project.levels.emplace(level, EditedLevel{"data\\levels\\custom\\bob-s-battlefield\\bob-s-battlefield.ati", document});
   std::string error;
@@ -356,7 +363,13 @@ static void TestWorld() {
 
   const fs::path folder = Folder() / "mod";
   const auto build = [&](const std::string& name, const LevelDocument& from, std::string& problem) { return BuildWorld(name, from, *file, nullptr, problem); };
+  CHECK(again && again->author == project.author && again->description == project.description);
   CHECK(ExportMod(project, folder, build, error));
+  CHECK(ReadModInfo(folder).author == "Someone" && ReadModInfo(folder).description == "Two lines");
+  project.author = "Somebody";
+  CHECK(ExportMod(project, folder, build, error) && ReadModInfo(folder).author == "Somebody");
+  std::ofstream(folder / "mod.txt") << "name My own words\n";
+  CHECK(ExportMod(project, folder, build, error) && ReadModInfo(folder).name == "My own words");
   const auto read = [&](const std::string& name, std::string& problem) -> std::optional<Bytes> {
     std::string path = name;
     std::replace(path.begin(), path.end(), '\\', '/');

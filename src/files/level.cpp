@@ -128,6 +128,7 @@ struct Type {
   Vector scale{1, 1, 1};
   float ground = 0; // height of the ground below the position of a character, less than 0
   std::optional<float> lowest; // see Level::lowest
+  Level::Extras extras;
   bool isVexx = false;
   std::optional<Level::Backdrop::Kind> backdrop; // it is a part of the sky
   bool isHelper = false; // has a model for the level editor, but the game never draws it
@@ -288,6 +289,11 @@ private:
           type.settings.Apply(property);
           if (const TextPart* const lowest = property.Find("vexxed_lowest"); lowest && std::isfinite(lowest->Number()))
             type.lowest = static_cast<float>(lowest->Number());
+          for (const auto& [setting, value, most] : {std::tuple("vexxed_hour", &type.extras.hour, 24.0), std::tuple("vexxed_day", &type.extras.daySeconds, 1e6)})
+            if (const TextPart* const part = property.Find(setting); part && part->Number() >= 0 && part->Number() <= most)
+              *value = static_cast<float>(part->Number());
+          if (const TextPart* const music = property.Find("vexxed_music"))
+            type.extras.music = CleanFileName(music->text);
         }
       }
       type.blink = BlinkNames::Read(part);
@@ -429,6 +435,7 @@ std::optional<Level> Level::Load(const std::string& name, const ReadFile& read, 
   if (!type)
     return std::nullopt;
   level.lowest = type->lowest;
+  level.extras = type->extras;
   if (!type->model.empty()) {
     level.objects.push_back({type->model, kNoChange, {}, 1, true, false, {}, {}});
     level.solids.push_back({type->model, kNoChange, 1});

@@ -2,6 +2,7 @@
 #pragma once
 
 #include "handles.hpp"
+#include "placing.hpp"
 #include "previews.hpp"
 #include "session.hpp"
 
@@ -19,6 +20,8 @@ namespace vexxed::editor {
 
 // What is dragged from the catalog into the picture, as the name for ImGui
 constexpr char kDraggedType[] = "VEXXED_TYPE";
+// A group of objects in the catalog has this in front of its name, instead of a file.
+constexpr char kGroupMark[] = "group:";
 
 class View {
 public:
@@ -40,9 +43,21 @@ public:
   std::optional<Brush> brush;
   // Drawing a path: each click with the left button adds a point at its end. Nothing: no path is drawn
   std::optional<Key> drawnPath;
+  // Placing many at once: the mouse pulls a line or a circle. Nothing: single ones
+  struct Spreading {
+    Spread spread = Spread::Row;
+    int count = 5;
+    std::string type;
+  };
+  std::optional<Spreading> spreading;
+  bool snapsToBlocks = true; // sides of blocks and platforms come together when they are near
   bool showsMovement = false; // everything that follows a path does so here, too
   bool showsPaint = false; // also while nothing is painted
   float drawn = 0, mostDrawn = 0; // how much of what the game can draw in a frame the level needs: now, and at most since it was opened
+  bool showsWalked = true; // where Vexx has been in the last test
+  // Places that he cannot leave, as squares on the ground with this width. The window finds them
+  std::vector<Vector> traps;
+  float trapWidth = 1;
   bool hasGuide = false; // shows at the mouse how large Vexx is and how far he jumps
 
   View() { shows.fill(true); }
@@ -59,6 +74,7 @@ public:
 
   void Reset(const Stage& stage, const std::optional<Level::Start>& start); // for a new level
   void Frame(Session& session);                                             // flies to what is selected
+  void LookAt(const Vector& place, float away);
   void PutOnGround(Session& session);
   Vector FreeSpot(Session& session, const Vector& place, float apart = 1.5f) const; // on the ground beside others, so that new objects do not cover each other
   Vector NewSpot(Session& session) const; // the ground in the middle of the picture, or a place in front of the camera
@@ -102,6 +118,20 @@ private:
   std::optional<Vector> NextPoint(Session& session) const; // where a click would put it
   void ShowMovement(Session& session);
 
+  // view_spread.cpp
+  void PullSpread(Session& session, bool isHovered); // instead of HandleMouse
+  void DrawSpread(Session& session, ImDrawList& list) const;
+  std::vector<Vector> SpreadPlaces(Session& session) const; // on the ground
+  void PutSpread(Session& session, const std::vector<Vector>& places);
+  void MeasureSides(Session& session); // before a selection is moved
+  Vector SnapSides(const Vector& way, const std::array<bool, 3>& axes) const; // the way, changed a little
+
+  static Vector FootOf(const Stage::Thing& thing); // from its place down to where it touches the ground
+
+  // view_ways.cpp
+  void DrawWalked(Session& session, ImDrawList& list) const;
+  void DrawTraps(ImDrawList& list) const;
+
   void FindCovered(const Stage& stage, unsigned revision);
   void DrawMarks(Session& session, ImDrawList& list);
   void DrawShape(ImDrawList& list, const Stage::Thing& thing, unsigned color) const;
@@ -133,6 +163,9 @@ private:
   Vector m_middle{};           // of the handles, then
   Vector m_foot{};             // from the place of the last selected one down to its foot, then
   Axes m_axes = kLevelAxes;
+  std::optional<Box> m_moved; // the box around what is pulled, then. Nothing: it does not snap
+  std::vector<Box> m_sides;   // of what it can snap to
+  std::optional<Vector> m_spreadFrom, m_spreadTo;
 };
 
 } // namespace vexxed::editor

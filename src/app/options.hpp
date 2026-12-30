@@ -59,6 +59,7 @@ struct Options {
   std::string input;      // a file with the input, instead of the player
   std::optional<Level::Start> from; // where Vexx starts, instead of the start of the level
   std::string entrance;   // the name of the object where he starts; empty: the start of the level
+  std::string trail;      // where to write the way of Vexx, see walked_way.hpp; empty: nowhere
   std::string saves;      // the folder of the saved games; empty: the usual one
   std::vector<std::string> mods; // extra mod overlay folders passed via --mod
   bool changeDisc = false;  // setup replaces the installed game

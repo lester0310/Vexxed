@@ -82,7 +82,7 @@ constexpr Known<EventKind> kEvents[] = {
     {"jscase", EventKind::SpecialCase}, {"jtimer", EventKind::VexxTimer}, {"jcnstr", EventKind::VexxConstraint},
     {"jfeat", EventKind::VexxFeatures}, {"jcntdwn.", EventKind::Countdown}, {"jcrespawn.", EventKind::RespawnGame},
     {"XBOX:DASH", EventKind::XboxDashboard}, {"jlspawn", EventKind::SpawnOnReload}, {"vcsh", EventKind::CheckSavedHearts},
-    {"jcmd", EventKind::Command}, {"jlvl", EventKind::VexxLevel},
+    {"jcmd", EventKind::Command}, {"jlvl", EventKind::VexxLevel}, {"vexxed_checkpoint", EventKind::Checkpoint},
 };
 
 template <typename Kind, std::size_t kCount>
@@ -436,6 +436,29 @@ bool TestInteger(int test, int value, int low, int high) {
     case 8: return value >= low && value <= high;
     case 9: return !(value >= low && value <= high);
     default: return true;
+  }
+}
+
+bool IsForScene(EventKind kind) {
+  switch (kind) {
+    case EventKind::Camera:
+    case EventKind::Checkpoint:
+    case EventKind::Countdown:
+    case EventKind::DisplayMessage:
+    case EventKind::Hud:
+    case EventKind::MotionBlur:
+    case EventKind::PlayPerformance:
+    case EventKind::RadialBlur:
+    case EventKind::SuckHole:
+    case EventKind::VexxAirControlLock:
+    case EventKind::VexxConstraint:
+    case EventKind::VexxFeatures:
+    case EventKind::VexxMessage:
+    case EventKind::VexxTimer:
+    case EventKind::WaterWarp:
+      return true;
+    default:
+      return false;
   }
 }
 

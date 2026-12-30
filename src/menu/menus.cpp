@@ -1,6 +1,7 @@
 #include "menus.hpp"
 
 #include "menu/graphics_entry.hpp"
+#include "mods/picture_file.hpp"
 #include "video/flying_camera.hpp"
 
 #include <algorithm>
@@ -78,6 +79,15 @@ void Menus::OfferGraphics(GraphicsSettings& settings, GraphicsPage::Choices choi
   m_offer = {&settings, settings, std::move(choices), controls, cheats};
 }
 
+static std::optional<Texture> ReadWorldPicture(GameFiles& files, const std::string& level) {
+  std::string error;
+  const auto file = files.Read(WorldPictureName(level), error);
+  const auto picture = file ? PictureFile::Read(*file, error) : std::nullopt;
+  if (file && !picture)
+    std::fprintf(stderr, "WARNING: The picture of %s cannot be shown: %s\n", level.c_str(), error.c_str());
+  return picture ? std::optional(picture->ToTexture()) : std::nullopt;
+}
+
 WorldsPage::Host Menus::ForWorlds() {
   return {[this] { return FindCustomWorlds(m_files); },
           [this](const CustomWorld& world) { return m_savedGames.CountWorldHearts(CustomWorldKey(world.level), world.hearts); },
@@ -91,7 +101,7 @@ void Menus::OpenGraphics(FirstPage first) {
   m_graphics = GraphicsScreen::Load(m_files, m_sounds, m_words, GraphicsPage(*m_offer->settings, m_offer->choices, m_offer->started), language,
                                     m_offer->controls, m_offer->cheats, m_mods.first, m_mods.second, first == FirstPage::Mods);
   if (m_graphics && m_hasWorlds && !m_isPlaying) // or a game that is not saved would be lost
-    m_graphics->OfferWorlds(ForWorlds(), first == FirstPage::Worlds, m_lastWorld);
+    m_graphics->OfferWorlds(ForWorlds(), [this](const std::string& level) { return ReadWorldPicture(m_files, level); }, first == FirstPage::Worlds, m_lastWorld);
 }
 
 void Menus::ComeTo(const std::string& level) {

@@ -1,7 +1,7 @@
 # Mods (loose-file overlay)
 
 **Vexxed** supports loading loose replacement or new files from mod folders alongside the GameCube disc image, without modifying the disc.
-Sounds, music and movies cannot be replaced. To make a mod, start with [the modding guide](modding-guide.md).
+The sounds, music and movies of the game cannot be replaced. A [new world](#custom-worlds) can bring music of its own. To make a mod, start with [the modding guide](modding-guide.md).
 
 ## The Mods menu
 
@@ -41,7 +41,17 @@ A world that somebody has made is a mod like any other. If one is on, **Custom w
 - The page is only offered in the main menu, not while Vexx plays: a game that is not saved would be lost.
 - The diary in the pause menu still shows the names and riddles of Timberdale.
 
-The folder is `data/levels/custom/NAME/` with `NAME.atr` in it. `VEXXED_TITLE` in its variables is the name that players see. The [level editor](editor.md) makes such worlds.
+The folder is `data/levels/custom/NAME/` with `NAME.atr` in it. `VEXXED_TITLE` in its variables is the name that players see. The [level editor](editor.md) makes such worlds. The other
+variables that the port adds, all optional:
+
+| Variable | What it is |
+|---|---|
+| `VEXXED_LOWEST` | Below this height Vexx dies |
+| `VEXXED_HOUR` | The hour of the day at the start, from 0 to 24 |
+| `VEXXED_DAY` | The seconds of a whole day. 0: the time stands still |
+| `VEXXED_MUSIC` | A `.wav` file in the folder of the world: 16, 24 or 32 bits, mono or stereo. It repeats |
+
+`picture.png` in the same folder is shown on the page of the worlds.
 
 ## Changes to a level
 

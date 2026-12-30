@@ -126,10 +126,7 @@ const ChoiceInfo& InfoOf(Then then) {
   return kInfos[static_cast<std::size_t>(then)];
 }
 
-std::optional<std::vector<Key>> MakePuzzle(LevelDocument& document, const Puzzle& puzzle, const Vector& ground, const HeightOf& height, std::string& error, unsigned gesture) {
-  error = FindMistake(document, puzzle);
-  if (!error.empty())
-    return std::nullopt;
+std::vector<TextNode> PrepareResults(LevelDocument& document, const Puzzle& puzzle, unsigned gesture) {
   std::vector<TextNode> events;
   for (const bool isBack : {false, true})
     for (const Key key : puzzle.results)
@@ -141,6 +138,14 @@ std::optional<std::vector<Key>> MakePuzzle(LevelDocument& document, const Puzzle
     if (puzzle.then == Then::Go)
       SetWaitsForLink(node, true);
   }, "Make a puzzle", gesture);
+  return events;
+}
+
+std::optional<std::vector<Key>> MakePuzzle(LevelDocument& document, const Puzzle& puzzle, const Vector& ground, const HeightOf& height, std::string& error, unsigned gesture) {
+  error = FindMistake(document, puzzle);
+  if (!error.empty())
+    return std::nullopt;
+  std::vector<TextNode> events = PrepareResults(document, puzzle, gesture);
   std::vector<Key> made;
   const auto came = [] { return CausePart("Entered", {WholePart("TYPES", kVexxComes), WordPart("S", ""), WordPart("N", "")}); };
   const auto pressed = [] { return CausePart("Platform", {WholePart("C", 1)}); };

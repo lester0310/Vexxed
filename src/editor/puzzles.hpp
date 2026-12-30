@@ -25,6 +25,9 @@ struct Puzzle {
   float back = 0;           // after so many seconds everything is as before, and it can be done again; 0: it stays
 };
 
+// Only what happens then: gets the results ready, and returns the events for a link of another object
+std::vector<TextNode> PrepareResults(LevelDocument& document, const Puzzle& puzzle, unsigned gesture);
+
 // Nothing: why it cannot be made is in `error`. Else the new objects, or the ones that were changed if there are none
 std::optional<std::vector<Key>> MakePuzzle(LevelDocument& document, const Puzzle& puzzle, const Vector& ground, const HeightOf& height, std::string& error, unsigned gesture);
 

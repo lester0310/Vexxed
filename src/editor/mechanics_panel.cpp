@@ -86,31 +86,9 @@ void Window::ZoneButtons() {
 void Window::PuzzleFields() {
   ImGui::SeparatorText("Puzzle");
   LevelDocument& document = *m_session.Document();
-  const auto keep = [&](std::vector<Key>& keys) { std::erase_if(keys, [&](Key key) { return !document.Find(key); }); };
-  keep(m_puzzle.causes);
-  keep(m_puzzle.results);
-  const auto objects = [&](const char* label, std::vector<Key>& keys, const char* none) {
-    ImGui::PushID(label);
-    ImGui::BeginDisabled(m_session.Selected().empty());
-    if (ImGui::Button("Use the selected"))
-      keys = m_session.Selected();
-    ImGui::EndDisabled();
-    Hint("Choose objects in the level first. With Shift you can choose more than one");
-    ImGui::SameLine();
-    if (keys.empty())
-      ImGui::TextDisabled("%s", none);
-    else
-      ImGui::TextUnformatted(keys.size() == 1 ? TitleOf(keys.front()).c_str() : (std::to_string(keys.size()) + " objects").c_str());
-    if (!keys.empty()) {
-      ImGui::SameLine();
-      if (ImGui::SmallButton("x"))
-        keys.clear();
-    }
-    ImGui::PopID();
-  };
   if (Choose("When", m_puzzle.when, kWhens))
     m_puzzle.causes.clear();
-  objects("causes", m_puzzle.causes, m_puzzle.when == When::Button ? "a new button" : m_puzzle.when == When::Zone ? "a new zone" : "none yet");
+  ChosenObjects("causes", m_puzzle.causes, m_puzzle.when == When::Button ? "a new button" : m_puzzle.when == When::Zone ? "a new zone" : "none yet");
   if ((m_puzzle.when == When::Defeated || m_puzzle.when == When::Collected) && m_puzzle.causes.size() > 1) {
     Label("Enough are");
     const int all = static_cast<int>(m_puzzle.causes.size());
@@ -121,7 +99,7 @@ void Window::PuzzleFields() {
   ImGui::Dummy({0, 4 * Scale()});
   if (Choose("Then", m_puzzle.then, kThens))
     m_puzzle.results.clear();
-  objects("results", m_puzzle.results, "none yet");
+  ChosenObjects("results", m_puzzle.results, "none yet");
   if (m_puzzle.then == Then::Open) {
     Label("Moves by");
     ImGui::DragFloat3("##move", m_puzzle.move.data(), 0.05f, 0, 0, "%.1f m");
@@ -246,11 +224,15 @@ void Window::ArenaButtons() {
 void Window::MechanicsPanel() {
   ImGui::BeginChild("Mechanics");
   ZoneButtons();
+  WayButtons();
   PuzzleFields();
+  ImGui::Dummy({0, 4 * Scale()});
+  WavesFields();
+  RaceFields();
   ImGui::SeparatorText("Movement");
   ImGui::Checkbox("Show how things move", &m_view.showsMovement);
   Hint("Everything that follows a path does so in the picture, too");
-  Note("Select a platform and choose \"Give it a path\" at the right.");
+  Note("Select a platform or an enemy and choose \"Give it a path\" at the right.");
   PortalFields();
   ArenaButtons();
   ImGui::EndChild();

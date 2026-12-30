@@ -26,6 +26,7 @@ constexpr int kShardHeart = 10, kShardsForHeart = 100;
 
 bool IsCustomWorld(std::string_view level);
 std::string CustomWorldKey(const std::string& level); // NAME
+std::string WorldPictureName(const std::string& level); // a .png file (or a .jpg with this name) for the menu, which can be missing
 // Whether a way between these levels leaves a custom world or comes into one. Each has saved values of its own.
 bool LeavesWorld(const std::string& from, const std::string& to);
 

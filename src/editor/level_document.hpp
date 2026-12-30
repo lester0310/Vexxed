@@ -64,6 +64,8 @@ public:
   // Copies get IDs of their own, and links and paths inside of the group lead to the copies. Copies the paths that must move with them too.
   // Returns the keys of the copies in the same order, without those of such paths.
   std::vector<Key> Duplicate(const std::vector<Key>& keys);
+  // Parts that come from somewhere else, with links among them. They get IDs of their own. Returns their keys in the same order.
+  std::vector<Key> Insert(std::vector<TextNode> nodes, const std::string& label);
   void Restore(Entries entries); // of a project; without undo
 
   // `keys` and the absolute paths that only they follow. Without its path, a platform would jump back as soon as the level starts.

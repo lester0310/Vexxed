@@ -207,6 +207,7 @@ bool LoadLevel(vexxed::GameFiles& files, const LevelRequest& request, const vexx
     scene.water.Add(number, scene.level, scene.solids, settings);
   ShowSolids(scene, request.collision);
   scene.lowest = level->lowest;
+  scene.ownMusic = level->extras.music;
   scene.start = level->start;
   scene.hasSilentClock = request.level.find("inside_ghost_ship") != std::string::npos; // CCountdownDisplay::Setup
   if (scene.links && !request.entrance.empty())
@@ -235,6 +236,8 @@ bool LoadLevel(vexxed::GameFiles& files, const LevelRequest& request, const vexx
     if (saved.empty())
       for (const auto& [key, value] : request.values)
         values[key] = value;
+    if (level->extras.hour)
+      values[{kGameValues, kTimeOfDay}] = request.hour.value_or(*level->extras.hour) / 24 * 1000;
     if (request.play) {
       scene.hub.Prepare(request.level, values);
       scene.portals.emplace(*scene.links);
@@ -347,6 +350,16 @@ bool LoadSounds(vexxed::GameFiles& files, std::shared_ptr<vexxed::GameDisc> disc
         sounds->firstFollowUp = startTrack.loop;
     } else if (startTrack.loop != 0) {
       sounds->first = startTrack.loop;
+    }
+    if (!scene.ownMusic.empty()) {
+      const auto file = files.Read(scene.ownMusic, error);
+      sounds->ownMusic = file ? Sound::ParseWave(*file, error) : std::nullopt;
+      if (sounds->ownMusic) {
+        sounds->first = Scene::Sounds::kOwnMusic;
+        sounds->firstFollowUp = sounds->dayMusic = sounds->nightMusic = std::nullopt;
+      } else {
+        std::fprintf(stderr, "WARNING: The music %s cannot be played: %s\n", scene.ownMusic.c_str(), error.c_str());
+      }
     }
     if (!sounds->first)
       std::printf("Music: this level does not start any by itself\n");

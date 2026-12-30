@@ -416,7 +416,8 @@ void LevelLinks::Begin() {
     }
   }
   for (std::size_t i = 0; i < m_objects.size(); ++i)
-    if (const LevelPath* path = m_level.FindPath(m_level.objects[i].pathId); path && m_level.objects[i].region.path.effect == RegionSettings::Effect::None && !SameName(m_level.objects[i].type->code, "CameraPath")) // see CameraShots
+    if (const LevelPath* path = m_level.FindPath(m_level.objects[i].pathId); path && m_level.objects[i].region.path.effect == RegionSettings::Effect::None && !SameName(m_level.objects[i].type->code, "CameraPath") && // see CameraShots
+                                                                           !m_level.RouteOf(i))
       StartPath(i, *path);
   for (std::size_t i = 0; i < m_objects.size(); ++i)
     if (const LevelPath* path = m_level.FindPath(m_level.objects[i].slide.pathId); path && !SameName(m_level.objects[i].type->code, "CameraPath")) {
@@ -1174,29 +1175,6 @@ void LevelLinks::Happen(std::size_t self, const LinkEvent& event, std::uint32_t 
   for (const std::size_t target : FindTargets(event.target, event.id, event.targetName, self, other))
     if (!m_objects[target].state.isRemoved && !HandlesMenu(event, target) && !Handles(self, event, target, other))
       Apply(self, event, target, other);
-}
-
-// What does not change an object, but the camera, the picture, the display or Vexx
-static bool IsForScene(EventKind kind) {
-  switch (kind) {
-    case EventKind::Camera:
-    case EventKind::Countdown:
-    case EventKind::DisplayMessage:
-    case EventKind::Hud:
-    case EventKind::MotionBlur:
-    case EventKind::PlayPerformance:
-    case EventKind::RadialBlur:
-    case EventKind::SuckHole:
-    case EventKind::VexxAirControlLock:
-    case EventKind::VexxConstraint:
-    case EventKind::VexxFeatures:
-    case EventKind::VexxMessage:
-    case EventKind::VexxTimer:
-    case EventKind::WaterWarp:
-      return true;
-    default:
-      return false;
-  }
 }
 
 void LevelLinks::Apply(std::size_t self, const LinkEvent& event, std::size_t target, std::uint32_t other) {

@@ -7,6 +7,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
+#include <iterator>
 #include <utility>
 
 namespace vexxed::editor {
@@ -53,15 +55,35 @@ void Window::MapFields(const World& world) {
   if (ImGui::IsItemActivated())
     ++m_edit;
   Hint("Players see it in the menu, on the page of the worlds");
+  if (world.picture.empty()) {
+    if (ImGui::Button("Picture for the menu..."))
+      Pick(Job::Picture);
+    Hint("A .png or .jpg file that players see on the page of the worlds");
+  } else {
+    Note("Picture: " + FileOf(world.picture));
+    ImGui::SameLine();
+    if (ImGui::SmallButton("Remove##picture")) {
+      World changed = world;
+      changed.picture.clear();
+      return m_session.ChangeWorld(changed, "Picture for the menu", ++m_edit);
+    }
+  }
   ImGui::SeparatorText("Map");
   Note(FileOf(world.map) + ", " + std::to_string(ground.map->faces.size()) + " triangles");
   Hint(world.map.c_str());
-  if (ImGui::Button("Read again"))
+  if (ImGui::Button("Read again")) {
+    m_white.clear();
     m_session.OpenLevel(m_session.Level());
+  }
   Hint("After you have changed the map in Blender. What you have painted stays where the map is the same");
   ImGui::SameLine();
   if (ImGui::Button("Other file..."))
     Pick(Job::OtherMap);
+  ClearFields(world.map, *ground.map, world.clear, [&](std::set<std::string> clear) {
+    World changed = world;
+    changed.clear = std::move(clear);
+    m_session.ChangeWorld(changed, "White is see-through", ++m_edit);
+  });
   const Vector size = m_session.Scene()->High() - m_session.Scene()->Low();
   ImGui::Text("%.0f x %.0f m, %.0f m high", size[0], size[2], size[1]);
   World changed = world;
@@ -151,7 +173,7 @@ std::optional<LevelDocument> Window::ChooseLevel(const char* label, const char* 
 
 void Window::SkyFields(const World& world) {
   LevelDocument& document = *m_session.Document();
-  ImGui::SeparatorText("Sky, fog and music");
+  ImGui::SeparatorText("Sky, fog, music and time");
   if (const auto from = ChooseLevel("Sky, light and fog of...", "Takes them from a level of the game"))
     CopySky(document, *from, ++m_edit);
   if (const auto from = ChooseLevel("Music of...", "Takes it from a level of the game"))
@@ -174,6 +196,22 @@ void Window::SkyFields(const World& world) {
     SetFog(document, fog, m_edit);
   Note("The fog is seen in the game, not here.");
 
+  if (world.music.empty()) {
+    if (ImGui::Button("Own music (.wav)..."))
+      Pick(Job::Music);
+    Hint("Repeated from its end to its start, instead of the music of the game");
+  } else {
+    Note("Music: " + FileOf(world.music));
+    ImGui::SameLine();
+    if (ImGui::SmallButton("Remove##music")) {
+      World silent = world;
+      silent.music.clear();
+      return m_session.ChangeWorld(silent, "Own music", ++m_edit);
+    }
+  }
+  if (TimeFields(world))
+    return;
+
   bool hasLowest = world.lowest.has_value();
   World changed = world;
   if (ImGui::Checkbox("Vexx dies below", &hasLowest)) {
@@ -190,6 +228,43 @@ void Window::SkyFields(const World& world) {
     if (isMoved)
       m_session.ChangeWorld(changed, "Height of death", m_edit);
   }
+}
+
+bool Window::TimeFields(const World& world) {
+  World changed = world;
+  bool hasHour = world.hour.has_value(), isChanged = false;
+  if (ImGui::Checkbox("Begins at", &hasHour)) {
+    changed.hour = hasHour ? std::optional(12.0f) : std::nullopt;
+    isChanged = true;
+    ++m_edit;
+  }
+  Hint("The hour when Vexx comes in. Else it is as late as in the level where he comes from");
+  if (changed.hour) {
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(-1);
+    const auto minutes = static_cast<int>(std::lround(*changed.hour * 60));
+    char shown[16];
+    std::snprintf(shown, sizeof shown, "%02d:%02d", minutes / 60, minutes % 60);
+    isChanged = ImGui::SliderFloat("##hour", &*changed.hour, 0, 23.9f, shown, ImGuiSliderFlags_AlwaysClamp | ImGuiSliderFlags_NoInput) || isChanged;
+    if (ImGui::IsItemActivated())
+      ++m_edit;
+  }
+  constexpr std::pair<float, const char*> kDays[] = {{-1, "90 minutes, as usual"}, {0, "The time stands still"}, {120, "2 minutes"}, {600, "10 minutes"}, {1800, "30 minutes"}};
+  const float now = world.daySeconds.value_or(-1);
+  const auto known = std::find_if(std::begin(kDays), std::end(kDays), [&](const auto& day) { return day.first == now; });
+  Label("A day takes");
+  if (ImGui::BeginCombo("##day", known != std::end(kDays) ? known->second : (std::to_string(std::lround(now)) + " seconds").c_str())) {
+    for (const auto& [seconds, name] : kDays)
+      if (ImGui::Selectable(name, seconds == now)) {
+        changed.daySeconds = seconds < 0 ? std::nullopt : std::optional(seconds);
+        isChanged = true;
+        ++m_edit;
+      }
+    ImGui::EndCombo();
+  }
+  if (isChanged)
+    m_session.ChangeWorld(changed, "Time of day", m_edit);
+  return isChanged;
 }
 
 void Window::PaintFields(const World& world) {
@@ -227,7 +302,7 @@ void Window::PaintFields(const World& world) {
   m_brush = m_view.brush.value_or(m_brush);
   if (ImGui::Button("Find ledges")) {
     World changed = world;
-    const auto ledges = FindLedges(ground.Solid(), ground.surfaces, world);
+    const auto ledges = FindLedges(ground.Solid(), ground.surfaces, world.Place(), world.bothSides);
     for (const std::size_t face : ledges)
       changed.paint[ground.marks[face]] = Surface::Ledge;
     if (!ledges.empty())
@@ -308,6 +383,8 @@ void Window::CheckPanel() {
     }
   }
   ImGui::BeginChild("Problems");
+  WaysCheck();
+  ImGui::SeparatorText("The level");
   if (const float most = m_view.mostDrawn; most > kMuchDrawn) {
     ImGui::PushTextWrapPos();
     ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(most > 1 ? explorer::Red : explorer::Amber), "%s",

@@ -21,14 +21,13 @@ namespace {
 constexpr float kNearest = 0.15f, kFarthest = 4000;
 constexpr float kHover = 0.9f; // of what has no model, such as shards: measured at those of the game
 
-// From the place of a thing down to where it touches the ground
-Vector FootOf(const Stage::Thing& thing) {
+} // namespace
+
+Vector View::FootOf(const Stage::Thing& thing) {
   if (thing.kind == Kind::Pickup && thing.IsMarker())
     return {0, -kHover, 0};
   return {0, thing.IsMarker() ? 0 : thing.low[1] - thing.place[1], 0};
 }
-
-} // namespace
 
 Spot View::MouseNow() {
   const ImVec2 mouse = ImGui::GetIO().MousePos;
@@ -56,7 +55,10 @@ void View::Reset(const Stage& stage, const std::optional<Level::Start>& start) {
   m_brushed.clear();
   brush.reset();
   drawnPath.reset();
+  spreading.reset();
+  m_spreadFrom.reset();
   showsMovement = false;
+  traps.clear();
   previews.Clear();
 }
 
@@ -86,6 +88,8 @@ void View::Update(Session& session, const Spot& corner, const Spot& size, float 
     Paint(session, isHovered);
   else if (drawnPath)
     DrawPath(session, isHovered);
+  else if (spreading)
+    PullSpread(session, isHovered);
   else
     HandleMouse(session, isHovered);
   if (session.Scene()) {
@@ -93,11 +97,16 @@ void View::Update(Session& session, const Spot& corner, const Spot& size, float 
     ShowMovement(session);
     ImDrawList& list = *ImGui::GetWindowDrawList();
     list.PushClipRect({corner[0], corner[1]}, {corner[0] + size[0], corner[1] + size[1]}, true);
+    DrawTraps(list);
+    if (showsWalked)
+      DrawWalked(session, list);
     DrawMarks(session, list);
     if (brush && session.OpenWorld())
       DrawBrush(session, list);
     else if (drawnPath)
       DrawNextPoint(session, list);
+    else if (spreading)
+      DrawSpread(session, list);
     else
       DrawHandles(session, list);
     if (hasGuide && isHovered && session.OpenWorld())
@@ -160,6 +169,12 @@ View::Target View::FindTarget(Session& session, const Spot& mouse) const {
   Target out;
   if (met)
     out.key = met->key;
+  if (met && met->key && !session.IsSelected(*met->key) && !session.Selected().empty()) {
+    // A copy is where the original is, until it is pulled away. The selected one is meant then.
+    constexpr float kSame = 0.01f;
+    if (const auto next = stage.PointAt(ray, hasHidden, {*met->key}); next && next->key && session.IsSelected(*next->key) && next->distance - met->distance < kSame)
+      out.key = next->key;
+  }
   // Marks are small, so they win over what is behind them, but not over what is far in front.
   float nearest = met ? met->distance * 1.02f + 0.5f : kFarthest;
   const float reach = 9 * m_scale;
@@ -217,6 +232,7 @@ void View::Begin(Session& session, Doing doing) {
   m_axes = HandleAxes(session);
   const Stage::Thing* const last = session.Scene()->Find(session.Selected().back());
   m_foot = last && last->kind != Kind::Path ? FootOf(*last) : Vector{};
+  MeasureSides(session);
 }
 
 static void MoveNode(TextNode& node, const Vector& way) {
@@ -237,6 +253,7 @@ void View::Drag(Session& session) {
   Vector way = *surface - m_foot - m_middle;
   way[0] = Snap(m_middle[0] + way[0], grid) - m_middle[0];
   way[2] = Snap(m_middle[2] + way[2], grid) - m_middle[2];
+  way = SnapSides(way, {true, false, true});
   Entries changed;
   for (const Entry& entry : m_before) {
     auto node = std::make_shared<TextNode>(*entry.node);
@@ -257,6 +274,7 @@ void View::Pull(Session& session) {
     for (std::size_t i = 0; i < 3; ++i)
       if (by[i] != 0)
         by[i] = Snap(m_middle[i] + by[i], grid) - m_middle[i];
+    by = SnapSides(by, {by[0] != 0, by[1] != 0, by[2] != 0});
   } else if (tool == Tool::Turn && axis < 3) {
     by[axis] = Snap(by[axis], turnStep);
   }
@@ -422,21 +440,32 @@ void View::PutOnGround(Session& session) {
 
 void View::Add(Session& session, const std::string& type, const Vector& surface) {
   LevelDocument& document = *session.Document();
+  if (type.starts_with(kGroupMark)) {
+    const auto keys = session.PutGroup(type.substr(sizeof kGroupMark - 1), surface);
+    session.Update();
+    if (!keys.empty())
+      session.Select(keys);
+    return;
+  }
   if (const auto vexx = type == kVexx && session.OpenWorld() ? FindType(document, kVexx) : std::nullopt) { // there is only one of him
     document.Change({*vexx}, [&](TextNode& node) { SetVector(node, "POS", surface + Vector{0, kVexxMiddle, 0}); }, "Move the start");
     session.Select({*vexx});
     return;
   }
+  const std::string label = LabelIn(document, type);
+  const Vector size = UsualScale(document, type);
   const auto make = [&](const Vector& place) {
-    return session.OpenWorld() ? NewWorldObject(type, LabelOf(type), place) : NewObject(type, LabelOf(type), place);
+    TextNode out = session.OpenWorld() ? NewWorldObject(type, label, place) : NewObject(type, label, place);
+    SetVector(out, "SCALE", size);
+    return out;
   };
-  const Key key = document.Add(make(surface), "Add " + LabelOf(type));
+  const Key key = document.Add(make(surface), "Add " + label);
   session.Update(); // loads its model, which tells how high it stands
   if (const Stage::Thing* const thing = session.Scene()->Find(key)) {
     const Vector place = {Snap(surface[0], grid), surface[1] - FootOf(*thing)[1], Snap(surface[2], grid)};
     // The same step for the undo list
     document.Undo();
-    const Key again = document.Add(make(place), "Add " + LabelOf(type));
+    const Key again = document.Add(make(place), "Add " + label);
     session.Update();
     session.Select({again});
   }

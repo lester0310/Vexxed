@@ -4,6 +4,7 @@
 #include "app/frame_overlay.hpp"
 #include "app/level_change.hpp"
 #include "app/settings_keeper.hpp"
+#include "app/walked_way.hpp"
 #include "input/input_script.hpp"
 #include "app/disc_change.hpp"
 #include "movies/movie_screen.hpp"
@@ -98,6 +99,7 @@ int RunProgram(int argc, char* argv[]) {
                          "  --entrance    start at the object with this name, as if he came from another level\n"
                          "  --path        fly the camera along the points of this file, see src/video/camera_path.hpp\n"
                          "  --menu        open this menu (.atr) instead of the beginning of the game; - opens none, and with none the pause menu still works\n"
+                         "  --trail       write where Vexx goes to this text file; the level editor shows it\n"
                          "  --value       NAME,ITEM,VALUE: start with this saved value, for example game,9,1 for one heart; may be given several times\n"
                          "  --saves       keep the saved games in this folder\n"
                          "  --mod         add a loose-file mod overlay folder (repeatable)\n"
@@ -253,6 +255,7 @@ int RunProgram(int argc, char* argv[]) {
   if (!options.level.empty() && options.screenshot.empty())
     std::printf("%s", options.play ? vexxed::CameraInput::PlayHelp() : vexxed::CameraInput::Help());
   std::fflush(stdout);
+  WalkedWay trail(options.trail);
   std::unique_ptr<Scene> levelBefore; // the graphics may still need it for a moment
   constexpr long kFramesInFlight = 4;
   long levelFrames = 0;               // since the start of the level, like `levelStart`
@@ -383,6 +386,7 @@ int RunProgram(int argc, char* argv[]) {
       tuneBrightness = DrawScene(options, scene, levelFrames, options.time + (isStill ? 0 : now - levelStart), controls(), step);
     if (!menus)
       KeepHeart(scene, nullptr);
+    trail.Follow(scene, step);
     scene.rumble.Watch(isUsed, step);
     input.Rumble((!menus || (!menus->IsOpen() && AllowsRumble(menus->saved))) && scene.rumble.Update(step));
     if (tuneBrightness > 1)

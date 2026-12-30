@@ -1,8 +1,11 @@
 // Tests of what the level editor makes for the player: paths, zones, puzzles, portals and the arenas of bosses.
 #include "editor/arenas.hpp"
+#include "editor/challenges.hpp"
 #include "editor/link_parts.hpp"
+#include "editor/own_models.hpp"
 #include "editor/path_edit.hpp"
 #include "editor/puzzles.hpp"
+#include "editor/walked.hpp"
 #include "editor/world_objects.hpp"
 
 #include "files/custom_worlds.hpp"
@@ -144,6 +147,61 @@ static void TestPuzzles() {
   CHECK(MakePuzzle(document, puzzle, {}, height, error, 7) && WaitsForLink(*document.Find(door)));
 }
 
+static std::size_t CountEvents(const LevelDocument& document, const char* name) {
+  std::size_t out = 0;
+  for (const Entry& entry : document.All())
+    for (const TextNode& part : entry.node->parts)
+      if (const TextNode* const events = IsLink(part) ? part.Find("events") : nullptr)
+        out += static_cast<std::size_t>(std::count_if(events->parts.begin(), events->parts.end(), [&](const TextNode& event) { return SameName(event.text, name); }));
+  return out;
+}
+
+static void TestChallenges() {
+  LevelDocument document = EmptyLevel();
+  const Message message{"Mind the gap", 4, true};
+  const Key sign = AddMessage(document, message, {}, 1);
+  CHECK(MessageOf(*document.Find(sign)) == message);
+  document.Change({sign}, [&](TextNode& node) { SetMessage(node, {"Hello", 2, false}); }, "");
+  CHECK((MessageOf(*document.Find(sign)) == Message{"Hello", 2, false}) && CountEvents(document, "jmsg") == 1);
+  const Key checkpoint = AddCheckpoint(document, {1, 0, 0}, 90, 2);
+  CHECK(IsCheckpoint(*document.Find(checkpoint)) && !IsCheckpoint(*document.Find(sign)) && !MessageOf(*document.Find(checkpoint)));
+
+  const char* const podling = "data\\actors\\creatures\\pod_people\\podling\\podling.atr";
+  const Key a = AddThing(document, podling, {}), b = AddThing(document, podling, {}), heart = AddThing(document, kHeart, {});
+  const auto height = [](const std::string&) { return 0.0f; };
+  std::string error;
+  const std::size_t before = document.All().size();
+  for (const Waves& wrong : {Waves{}, Waves{{{a}, {a}}}, Waves{{{a}, {heart}}}, Waves{{{a}, {}}}, Waves{{{a}}, false}}) {
+    error.clear();
+    CHECK(!MakeWaves(document, wrong, {}, height, error, 3) && !error.empty() && document.All().size() == before);
+  }
+  CHECK(MakeWaves(document, {{{a}, {b}}, true, Then::Appear, {heart}}, {}, height, error, 4));
+  for (const Key key : {a, b, heart})
+    CHECK(Setting(*document.Find(key), "hide") == -1);
+  CHECK(Setting(*document.Find(a), "creic", 5) == 0);
+
+  Race race;
+  race.rings = 3;
+  const auto made = MakeRace(document, race, {}, error, 5);
+  CHECK(made && made->size() == 5); // the start, the rings and the helper with the links
+  CHECK(CountEvents(document, "jcntdwn.") == 2);
+  CHECK(MakeRace(document, race, {30, 0, 0}, error, 6) && std::count_if(document.All().begin(), document.All().end(), [](const Entry& one) { return OwnModel::IsPart(*one.node); }) == 1);
+  race.pickups = {a};
+  CHECK(!MakeRace(document, race, {}, error, 7));
+  race.pickups = {AddThing(document, kShard, {}), AddThing(document, kShard, {})};
+  const auto collected = MakeRace(document, race, {}, error, 8);
+  CHECK(collected && collected->size() == 2);
+}
+
+static void TestWalked() {
+  const auto steps = ReadWalked("l data\\a.atr\ng 1 2 3\na 1 3 3\nd 1 0 3\nl DATA\\A.atr\ng 0 0 0\nl data\\b.atr\ng 9 9 9\nbroken\n", "data\\a.atr");
+  CHECK(steps.size() == 4);
+  if (steps.size() != 4)
+    return;
+  CHECK(steps[0].isFirst && !steps[1].isFirst && !steps[2].isFirst && steps[3].isFirst);
+  CHECK(steps[1].kind == WalkedStep::Kind::Air && steps[2].kind == WalkedStep::Kind::Death && Near(steps[0].place, {1, 2, 3}));
+}
+
 static void TestPortals() {
   LevelDocument document;
   const std::string there = "data\\levels\\custom\\b\\b.atr";
@@ -214,6 +272,8 @@ int main() {
   TestPaths();
   TestZones();
   TestPuzzles();
+  TestChallenges();
+  TestWalked();
   TestPortals();
   TestArenas();
   if (failures == 0)

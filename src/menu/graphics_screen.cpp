@@ -87,7 +87,8 @@ std::string GraphicsScreen::TitleOf(Tab tab) const {
   return PageTitle(m_language);
 }
 
-void GraphicsScreen::OfferWorlds(WorldsPage::Host host, bool starts, const std::string& focus) {
+void GraphicsScreen::OfferWorlds(WorldsPage::Host host, ReadPicture picture, bool starts, const std::string& focus) {
+  m_readPicture = std::move(picture);
   m_worlds.emplace(std::move(host));
   m_worlds->FocusOn(focus);
   m_tabs.push_back(Tab::Worlds);
@@ -174,12 +175,12 @@ void GraphicsScreen::Draw(float) {
   }
 
   // The rows of a page whose list can be long. `lined`: a row with a line above it, or 0
-  const auto list = [&](std::size_t count, std::size_t focus, std::size_t lined, const auto& rowAt) {
-    constexpr std::size_t kMostRows = 11; // more of them scroll
-    constexpr float kStep = 29, kHeight = 19, kWidest = kValue - 60 - kLeft;
-    const std::size_t first = focus < kMostRows ? 0 : focus - kMostRows + 1;
+  constexpr float kStep = 29;
+  const auto list = [&](std::size_t count, std::size_t focus, std::size_t lined, const auto& rowAt, std::size_t mostRows = 11) { // more of them scroll
+    constexpr float kHeight = 19, kWidest = kValue - 60 - kLeft;
+    const std::size_t first = focus < mostRows ? 0 : focus - mostRows + 1;
     float y = kTop + 4;
-    for (std::size_t row = first; row < std::min(count, first + kMostRows); ++row, y += kStep) {
+    for (std::size_t row = first; row < std::min(count, first + mostRows); ++row, y += kStep) {
       ModsPage::Row shown = rowAt(row);
       const bool hasFocus = row == focus;
       if (hasFocus)
@@ -207,7 +208,18 @@ void GraphicsScreen::Draw(float) {
     list(m_mods->RowCount(), m_mods->Focus(), ModsPage::kFirstMod, [&](std::size_t row) { return m_mods->RowAt(row, m_language); });
     explanation = m_mods->Explanation(m_language, hasNote);
   } else if (Now() == Tab::Worlds) {
-    list(m_worlds->RowCount(), m_worlds->Focus(), 0, [&](std::size_t row) { return ModsPage::Row{m_worlds->RowAt(row).name, m_worlds->RowAt(row).value, true}; });
+    constexpr std::size_t kRowsWithPicture = 4;
+    if (const std::string level = m_worlds->FocusedLevel(); level != m_pictured) {
+      m_pictured = level;
+      m_picture = level.empty() || !m_readPicture ? std::nullopt : m_readPicture(level);
+    }
+    list(m_worlds->RowCount(), m_worlds->Focus(), 0, [&](std::size_t row) { return ModsPage::Row{m_worlds->RowAt(row).name, m_worlds->RowAt(row).value, true}; }, m_picture ? kRowsWithPicture : 11);
+    if (m_picture) { // below the rows, as large as it fits
+      constexpr float kHigh = kBottom - 8, kLow = kTop + 4 + kStep * kRowsWithPicture + 10;
+      const float shape = static_cast<float>(m_picture->width) / static_cast<float>(std::max<std::uint32_t>(m_picture->height, 1));
+      const float height = std::min(kHigh - kLow, (kRight - kLeft) / shape), x = 320 - height * shape / 2;
+      DrawPicture(*m_picture, {x, kLow, x + height * shape, kLow + height}, {0, 0, 1, 1}, appears);
+    }
     explanation = m_worlds->Explanation(m_language, hasNote);
   } else if (Now() == Tab::Controls) {
     const auto& rows = m_controls->Rows();

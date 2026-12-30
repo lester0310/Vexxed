@@ -39,6 +39,8 @@ std::string CustomWorldKey(const std::string& level) {
   return level.substr(start, level.size() - start - kEnding.size());
 }
 
+std::string WorldPictureName(const std::string& level) { return level.substr(0, level.rfind('\\') + 1) + "picture.png"; }
+
 bool LeavesWorld(const std::string& from, const std::string& to) {
   const bool wasWorld = IsCustomWorld(from), isWorld = IsCustomWorld(to);
   return wasWorld != isWorld || (isWorld && CustomWorldKey(from) != CustomWorldKey(to));

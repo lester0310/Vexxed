@@ -24,9 +24,11 @@ void Creatures::Replace(std::size_t creature, CreatureSettings settings, const V
   One& one = m_creatures[creature];
   const Brood brood = one.brood;
   std::vector<Brood> unborn = std::move(one.unborn);
+  Creature::Route route = one.body.GetRoute();
   one = Make(std::move(settings), position, yaw);
   one.brood = brood;
   one.unborn = std::move(unborn);
+  one.body.SetRoute(std::move(route));
 }
 
 void Creatures::LetDieForever(std::size_t creature) { m_creatures[creature].settings->returns = 0; }

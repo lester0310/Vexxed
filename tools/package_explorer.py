@@ -11,10 +11,35 @@ import sys
 import tarfile
 import tempfile
 import zipfile
+from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 ICONS = ROOT / "assets" / "icons"
+
+
+@dataclass(frozen=True)
+class Program:
+    name: str
+    binary: str
+    beside: tuple[str, ...] = ()  # other programs that it starts
+    # Writes the licenses and notices: the folder for them, and the one with the libraries, or None
+    notices: Callable[[Path, Path, Path | None], None] | None = None
+
+    @property
+    def file_name(self) -> str:
+        return self.name.replace(" ", "-")
+
+    def binaries(self, build_dir: Path, ending: str = "") -> list[Path]:
+        files = [build_dir / (name + ending) for name in (self.binary, *self.beside)]
+        for file in files:
+            if not file.is_file():
+                raise FileNotFoundError(f"Missing binary: {file}")
+        return files
+
+
+EXPLORER = Program("Vexxed Explorer", "vexxed-explorer")
 
 LINUX_SYSTEM_PREFIXES = (
     "linux-vdso",
@@ -131,33 +156,31 @@ def bundle_macos_dylibs(app_dir: Path, exe: Path) -> None:
         )
 
 
-def package_macos(build_dir: Path, out_dir: Path, version: str, make_dmg: bool) -> list[Path]:
-    exe = build_dir / "vexxed-explorer"
-    if not exe.is_file():
-        raise FileNotFoundError(f"Missing binary: {exe}")
+def package_macos(program: Program, build_dir: Path, out_dir: Path, version: str, make_dmg: bool) -> list[Path]:
+    exes = program.binaries(build_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    stem = f"Vexxed-Explorer-macOS-{arch_name()}"
+    stem = f"{program.file_name}-macOS-{arch_name()}"
     artifacts: list[Path] = []
     with tempfile.TemporaryDirectory() as tmp:
         stage = Path(tmp)
-        app = stage / "Vexxed Explorer.app"
+        app = stage / f"{program.name}.app"
         macos = app / "Contents" / "MacOS"
         resources = app / "Contents" / "Resources"
         macos.mkdir(parents=True)
         resources.mkdir(parents=True)
-        bundled_exe = macos / "vexxed-explorer"
-        shutil.copy2(exe, bundled_exe)
-        os.chmod(bundled_exe, 0o755)
+        for exe in exes:
+            shutil.copy2(exe, macos)
+            os.chmod(macos / exe.name, 0o755)
         shutil.copy2(ICONS / "vexxed.icns", resources / "vexxed.icns")
         shutil.copy2(ROOT / "LICENSE", resources / "LICENSE")
         plist = {
             "CFBundleDevelopmentRegion": "en",
-            "CFBundleDisplayName": "Vexxed Explorer",
-            "CFBundleExecutable": "vexxed-explorer",
+            "CFBundleDisplayName": program.name,
+            "CFBundleExecutable": program.binary,
             "CFBundleIconFile": "vexxed.icns",
-            "CFBundleIdentifier": "org.vexxed.explorer",
+            "CFBundleIdentifier": program.binary.replace("vexxed-", "org.vexxed."),
             "CFBundleInfoDictionaryVersion": "6.0",
-            "CFBundleName": "Vexxed Explorer",
+            "CFBundleName": program.name,
             "CFBundlePackageType": "APPL",
             "CFBundleShortVersionString": version,
             "CFBundleVersion": version,
@@ -166,7 +189,10 @@ def package_macos(build_dir: Path, out_dir: Path, version: str, make_dmg: bool) 
         }
         with (app / "Contents" / "Info.plist").open("wb") as handle:
             plistlib.dump(plist, handle)
-        bundle_macos_dylibs(app, bundled_exe)
+        for exe in exes:
+            bundle_macos_dylibs(app, macos / exe.name)
+        if program.notices:
+            program.notices(build_dir, resources, app / "Contents" / "Frameworks")
         if shutil.which("codesign"):
             subprocess.check_call(["codesign", "--force", "--deep", "--sign", "-", str(app)])
         zip_path = out_dir / f"{stem}.zip"
@@ -187,7 +213,7 @@ def package_macos(build_dir: Path, out_dir: Path, version: str, make_dmg: bool) 
                     "hdiutil",
                     "create",
                     "-volname",
-                    "Vexxed Explorer",
+                    program.name,
                     "-srcfolder",
                     str(dmg_stage),
                     "-ov",
@@ -209,16 +235,15 @@ def find_vc_redist_dlls() -> list[Path]:
     return sorted(folders[-1].glob("*.dll"))
 
 
-def package_windows(build_dir: Path, out_dir: Path) -> list[Path]:
-    exe = build_dir / "vexxed-explorer.exe"
-    if not exe.is_file():
-        raise FileNotFoundError(f"Missing binary: {exe}")
+def package_windows(program: Program, build_dir: Path, out_dir: Path) -> list[Path]:
+    exes = program.binaries(build_dir, ".exe")
     out_dir.mkdir(parents=True, exist_ok=True)
-    zip_path = out_dir / f"Vexxed-Explorer-Windows-{arch_name()}.zip"
-    folder = "Vexxed-Explorer"
+    zip_path = out_dir / f"{program.file_name}-Windows-{arch_name()}.zip"
+    folder = program.file_name
     seen: set[str] = set()
     with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
-        archive.write(exe, f"{folder}/vexxed-explorer.exe")
+        for exe in exes:
+            archive.write(exe, f"{folder}/{exe.name}")
         for dll in sorted(build_dir.glob("*.dll")):
             seen.add(dll.name.lower())
             archive.write(dll, f"{folder}/{dll.name}")
@@ -227,6 +252,12 @@ def package_windows(build_dir: Path, out_dir: Path) -> list[Path]:
                 seen.add(dll.name.lower())
                 archive.write(dll, f"{folder}/{dll.name}")
         archive.write(ROOT / "LICENSE", f"{folder}/LICENSE")
+        if program.notices:
+            with tempfile.TemporaryDirectory() as tmp:
+                program.notices(build_dir, Path(tmp), None)
+                for file in sorted(Path(tmp).rglob("*")):
+                    if file.is_file():
+                        archive.write(file, f"{folder}/{file.relative_to(tmp).as_posix()}")
     return [zip_path]
 
 
@@ -258,24 +289,23 @@ def bundle_linux_libs(exe: Path, lib_dir: Path) -> None:
             queue.append(dst)
 
 
-def package_linux(build_dir: Path, out_dir: Path, appimagetool: str | None) -> list[Path]:
-    exe = build_dir / "vexxed-explorer"
-    if not exe.is_file():
-        raise FileNotFoundError(f"Missing binary: {exe}")
+def package_linux(program: Program, build_dir: Path, out_dir: Path, appimagetool: str | None) -> list[Path]:
+    exes = program.binaries(build_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     artifacts: list[Path] = []
-    tar_path = out_dir / f"Vexxed-Explorer-Linux-{arch_name()}.tar.gz"
-    folder = "Vexxed-Explorer"
+    tar_path = out_dir / f"{program.file_name}-Linux-{arch_name()}.tar.gz"
+    folder = program.file_name
+    desktop = f"{program.binary}.desktop"
     install_script = (
         "#!/usr/bin/env bash\n"
         "set -euo pipefail\n"
         "PREFIX=\"${1:-$HOME/.local}\"\n"
         "DIR=\"$(cd \"$(dirname \"$0\")\" && pwd)\"\n"
-        "install -Dm755 \"$DIR/vexxed-explorer\" \"$PREFIX/bin/vexxed-explorer\"\n"
-        "install -Dm644 \"$DIR/vexxed-explorer.desktop\" \"$PREFIX/share/applications/vexxed-explorer.desktop\"\n"
+        + "".join(f"install -Dm755 \"$DIR/{exe.name}\" \"$PREFIX/bin/{exe.name}\"\n" for exe in exes) +
+        f"install -Dm644 \"$DIR/{desktop}\" \"$PREFIX/share/applications/{desktop}\"\n"
         "install -Dm644 \"$DIR/icons/vexxed-256.png\" \"$PREFIX/share/icons/hicolor/256x256/apps/vexxed.png\"\n"
         "install -Dm644 \"$DIR/icons/vexxed-512.png\" \"$PREFIX/share/icons/hicolor/512x512/apps/vexxed.png\"\n"
-        "echo \"Installed Vexxed Explorer to $PREFIX\"\n"
+        f"echo \"Installed {program.name} to $PREFIX\"\n"
     )
     with tempfile.TemporaryDirectory() as tmp:
         stage = Path(tmp)
@@ -283,12 +313,19 @@ def package_linux(build_dir: Path, out_dir: Path, appimagetool: str | None) -> l
         script_path.write_text(install_script, encoding="utf-8")
         os.chmod(script_path, stat.S_IRWXU | stat.S_IRGRP | stat.S_IXGRP | stat.S_IROTH | stat.S_IXOTH)
         with tarfile.open(tar_path, "w:gz") as archive:
-            archive.add(exe, arcname=f"{folder}/vexxed-explorer")
-            archive.add(ICONS / "vexxed-explorer.desktop", arcname=f"{folder}/vexxed-explorer.desktop")
+            for exe in exes:
+                archive.add(exe, arcname=f"{folder}/{exe.name}")
+            archive.add(ICONS / desktop, arcname=f"{folder}/{desktop}")
             archive.add(ICONS / "vexxed-256.png", arcname=f"{folder}/icons/vexxed-256.png")
             archive.add(ICONS / "vexxed-512.png", arcname=f"{folder}/icons/vexxed-512.png")
             archive.add(ROOT / "LICENSE", arcname=f"{folder}/LICENSE")
             archive.add(script_path, arcname=f"{folder}/install.sh")
+            if program.notices:
+                notices = stage / "notices"
+                notices.mkdir()
+                program.notices(build_dir, notices, None)
+                for part in sorted(notices.iterdir()):
+                    archive.add(part, arcname=f"{folder}/{part.name}")
         artifacts.append(tar_path)
 
         tool = appimagetool or shutil.which("appimagetool")
@@ -297,12 +334,15 @@ def package_linux(build_dir: Path, out_dir: Path, appimagetool: str | None) -> l
             (appdir / "usr" / "bin").mkdir(parents=True)
             (appdir / "usr" / "share" / "applications").mkdir(parents=True)
             (appdir / "usr" / "share" / "icons" / "hicolor" / "256x256" / "apps").mkdir(parents=True)
-            bundled_exe = appdir / "usr" / "bin" / "vexxed-explorer"
-            shutil.copy2(exe, bundled_exe)
-            os.chmod(bundled_exe, 0o755)
-            bundle_linux_libs(bundled_exe, appdir / "usr" / "lib")
-            shutil.copy2(ICONS / "vexxed-explorer.desktop", appdir / "vexxed-explorer.desktop")
-            shutil.copy2(ICONS / "vexxed-explorer.desktop", appdir / "usr" / "share" / "applications" / "vexxed-explorer.desktop")
+            for exe in exes:
+                bundled_exe = appdir / "usr" / "bin" / exe.name
+                shutil.copy2(exe, bundled_exe)
+                os.chmod(bundled_exe, 0o755)
+                bundle_linux_libs(bundled_exe, appdir / "usr" / "lib")
+            if program.notices:
+                program.notices(build_dir, appdir / "usr" / "share", appdir / "usr" / "lib")
+            shutil.copy2(ICONS / desktop, appdir / desktop)
+            shutil.copy2(ICONS / desktop, appdir / "usr" / "share" / "applications" / desktop)
             shutil.copy2(ICONS / "vexxed-256.png", appdir / "vexxed.png")
             shutil.copy2(ICONS / "vexxed-256.png", appdir / ".DirIcon")
             shutil.copy2(ICONS / "vexxed-256.png", appdir / "usr" / "share" / "icons" / "hicolor" / "256x256" / "apps" / "vexxed.png")
@@ -312,11 +352,11 @@ def package_linux(build_dir: Path, out_dir: Path, appimagetool: str | None) -> l
                 "#!/bin/sh\n"
                 "HERE=\"$(dirname \"$(readlink -f \"$0\")\")\"\n"
                 "export LD_LIBRARY_PATH=\"$HERE/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}\"\n"
-                "exec \"$HERE/usr/bin/vexxed-explorer\" \"$@\"\n",
+                f"exec \"$HERE/usr/bin/{program.binary}\" \"$@\"\n",
                 encoding="utf-8",
             )
             os.chmod(apprun, 0o755)
-            out_appimage = out_dir / f"Vexxed-Explorer-Linux-{appimage_arch()}.AppImage"
+            out_appimage = out_dir / f"{program.file_name}-Linux-{appimage_arch()}.AppImage"
             if out_appimage.exists():
                 out_appimage.unlink()
             env = os.environ.copy()
@@ -328,8 +368,8 @@ def package_linux(build_dir: Path, out_dir: Path, appimagetool: str | None) -> l
     return artifacts
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description="Package Vexxed Explorer for the current OS.")
+def main(program: Program = EXPLORER) -> int:
+    parser = argparse.ArgumentParser(description=f"Package {program.name} for the current OS.")
     parser.add_argument("--build-dir", type=Path, default=ROOT / "build" / "release")
     parser.add_argument("--out-dir", type=Path, default=ROOT / "build" / "packages")
     parser.add_argument("--version", default="0.1.0")
@@ -339,11 +379,11 @@ def main() -> int:
 
     system = platform.system()
     if system == "Darwin":
-        outputs = package_macos(args.build_dir, args.out_dir, args.version, not args.no_dmg)
+        outputs = package_macos(program, args.build_dir, args.out_dir, args.version, not args.no_dmg)
     elif system == "Windows":
-        outputs = package_windows(args.build_dir, args.out_dir)
+        outputs = package_windows(program, args.build_dir, args.out_dir)
     elif system == "Linux":
-        outputs = package_linux(args.build_dir, args.out_dir, args.appimagetool)
+        outputs = package_linux(program, args.build_dir, args.out_dir, args.appimagetool)
     else:
         raise RuntimeError(f"Unsupported OS: {system}")
     for path in outputs:

@@ -215,6 +215,7 @@ struct LinkedLevel {
   // Null if there is no such path. Of several, the first counts.
   const LevelPath* FindPath(std::uint32_t id) const;
   const LevelPath* FindPath(std::string_view name) const;
+  const LevelPath* RouteOf(std::size_t object) const; // of a creature that walks along a path; an addition of the port. Else null
   // The numbers of the objects that get an event or are asked by a condition; empty for those that only the running game knows.
   std::vector<std::size_t> FindTargets(LinkTarget target, std::uint32_t id, const std::string& name, std::size_t self) const;
 };

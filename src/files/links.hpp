@@ -53,6 +53,7 @@ enum class EventKind : std::uint8_t {
   WidgetText,
   VexxDamage, VexxImpulse, VexxMessage, VexxAirControlLock, SpecialCase, VexxNote, VexxTimer, VexxConstraint,
   VexxFeatures, Countdown, RespawnGame, Hud, XboxDashboard, SpawnOnReload, CheckSavedHearts, Command, VexxLevel,
+  Checkpoint, // only of the port: Vexx begins again here after his death
 };
 
 // Who gets an event or is asked by a condition. "This" is the object with the link, "other" the one that caused it.
@@ -186,6 +187,8 @@ bool SameFileName(std::string_view a, std::string_view b);
 CauseKind FindCause(std::string_view name);
 ConditionKind FindCondition(std::string_view name);
 EventKind FindEvent(std::string_view name);
+// What does not change an object, but the camera, the picture, the display or Vexx
+bool IsForScene(EventKind kind);
 
 // The comparisons of the conditions.
 bool TestFloat(int test, float value, float low, float high);

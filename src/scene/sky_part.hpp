@@ -32,7 +32,7 @@ private:
   std::vector<Level::Backdrop> m_backdrops;
   std::vector<PlacedModel> m_models; // one for each of them
   DayClock m_clock;
-  float m_daySeconds = 0; // see Options
+  float m_daySeconds = 0; // see Options; below 0: the time stands still
   float m_seconds = 0;    // since the start of the level
 };
 

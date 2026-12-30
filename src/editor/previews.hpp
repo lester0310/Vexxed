@@ -34,6 +34,7 @@ private:
   struct Preview {
     std::optional<Stage::Sample> model;
     std::unique_ptr<ParticleEffects> effects;
+    unsigned version = 0; // of the files, see Stage::VersionOf
     unsigned movedIn = 0; // the frame in which the effects have moved
     Vector low{}, high{};
     bool IsEmpty() const { return !model && !effects; }

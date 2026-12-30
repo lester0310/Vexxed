@@ -41,6 +41,9 @@ public:
   bool showsPaint = false;
   // Brings it up to date after a change of the document. Only reads what is new.
   void Follow(const LevelDocument& document);
+  // The files of this type have changed. Call it before Follow.
+  void Forget(const std::string& type);
+  unsigned VersionOf(const std::string& type) const; // another number after each change of its files
 
   struct Piece {
     std::size_t mesh;
@@ -67,6 +70,7 @@ public:
   void SetShifts(std::map<Key, Vector> shifts);
   // The corners of the box around a piece, in the level. Bit 0 of the number is x, bit 1 is y, bit 2 is z
   std::array<Vector, 8> Corners(const Piece& piece) const;
+  std::vector<std::array<Vector, 3>> TrianglesOf(const Thing& thing) const; // in the level, without what is hidden
 
   struct Pointed {
     float distance;
@@ -78,7 +82,7 @@ public:
     float distance;
     bool isBack; // the ray comes from the side that nobody sees
   };
-  std::optional<GroundPoint> HitGround(const Ray& ray) const; // without the objects
+  std::optional<GroundPoint> HitGround(const Ray& ray) const; // without the objects, but with the models of the player's own
 
   // Everything, seen with a camera that has been set up. `hidden`: what the game does not show is drawn too, but can be seen through.
   void Draw(const Matrix& view, float seconds, bool hidden);
@@ -141,6 +145,7 @@ private:
   std::map<Key, Vector> m_shifts;
   std::map<std::string, Shape> m_shapes;
   std::map<std::string, std::optional<Sample>> m_samples;
+  std::map<std::string, unsigned> m_versions;
   Vector m_low{}, m_high{};
   std::optional<Level::Start> m_start;
   std::vector<std::string> m_warnings;

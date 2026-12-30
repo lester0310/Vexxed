@@ -24,6 +24,10 @@ void SkyPart::Load(GameFiles& files, float daySeconds, std::optional<float> hour
     m_backdrops.push_back(backdrop);
   }
   m_daySeconds = daySeconds;
+  if (m_daySeconds == 0 && level.extras.daySeconds)
+    m_daySeconds = *level.extras.daySeconds > 0 ? *level.extras.daySeconds : -1;
+  if (!hour)
+    hour = level.extras.hour;
   if (hour)
     m_clock.SetFraction(*hour / 24.0);
   else if (links)
@@ -33,7 +37,7 @@ void SkyPart::Load(GameFiles& files, float daySeconds, std::optional<float> hour
 void SkyPart::Draw(const Mtx view, float passed) {
   if (m_daySeconds > 0)
     m_clock.SetFraction(m_clock.Fraction() + passed / m_daySeconds);
-  else
+  else if (m_daySeconds == 0)
     m_clock.Advance(passed);
   m_seconds += passed;
   const float day = m_clock.Fraction();

@@ -93,6 +93,8 @@ bool ReadOptions(int argc, char* argv[], Options& options) {
         return false;
     } else if (name == "--entrance")
       options.entrance = value;
+    else if (name == "--trail")
+      options.trail = value;
     else if (name == "--saves")
       options.saves = value;
     else if (name == "--mod")

@@ -89,6 +89,11 @@ struct Level {
   std::vector<Object> laterObjects;
   std::vector<Solid> laterSolids;
   std::optional<float> lowest; // only in levels made for the port: Vexx dies below this height. Else it is 20 m below everything
+  // The same: the hour at the start, how many seconds a day takes (0: the time stands still), and a .wav file that is its music
+  struct Extras {
+    std::optional<float> hour, daySeconds;
+    std::string music;
+  } extras;
   std::optional<Start> start;  // the entrance; or else where Vexx stands, or else the first place where he can arrive
   std::size_t hidden = 0;      // objects that the game shows only later, or never
   std::size_t unknown = 0;     // objects whose type is not on the disc

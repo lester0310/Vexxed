@@ -57,6 +57,25 @@ std::size_t FindObject(const vexxed::LinkedLevel& level, std::string_view name) 
   return found == level.objects.end() ? vexxed::LinkedLevel::kNone : static_cast<std::size_t>(found - level.objects.begin());
 }
 
+// The object of an event "vexxed_checkpoint": Vexx begins again on the ground below its middle, and looks where it looks. If the place is new,
+// the object hears its name, so that its links can say so.
+void KeepCheckpoint(Scene& scene, std::size_t object) {
+  constexpr float kRadius = 0.3f, kFarthest = 50;
+  const auto& state = scene.reactions->Links().Get(object);
+  Level::Start start{state.position, state.degrees[1]};
+  if (const auto ground = scene.solids.FindHit(start.position, {0, -kFarthest, 0}, kRadius))
+    start.position[1] -= ground->fraction * kFarthest + kRadius;
+  const auto same = [&](const Vector& other) { return vector_math::Length(vector_math::operator-(other, start.position)) < 1; };
+  const bool isNew = !scene.checkpoint || !same(scene.checkpoint->position);
+  scene.checkpoint = start;
+  if (!isNew)
+    return;
+  LinkTrigger trigger;
+  trigger.kind = CauseKind::Name;
+  trigger.name = "checkpoint";
+  scene.reactions->Tell(object, trigger);
+}
+
 // An invisible object that the first Sumo carries along stops Vexx, but not while he is knocked out: CSumo1::EnterKnockoutMode.
 void SetSumoBody(Scene& scene, bool isSolid) {
   if (const std::size_t body = FindObject(*scene.links, "sumo_collision"); body != vexxed::LinkedLevel::kNone)
@@ -368,6 +387,8 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
           scene.time.Start(event.parameters);
         else if (vexxed::PictureEffects::Handles(event.kind))
           scene.pictureEffects.Handle(event);
+        else if (event.kind == vexxed::EventKind::Checkpoint)
+          KeepCheckpoint(scene, object);
         else if (event.kind == vexxed::EventKind::Countdown)
           scene.countdowns.Handle(object, event.parameters);
         else if (event.kind == vexxed::EventKind::DisplayMessage)

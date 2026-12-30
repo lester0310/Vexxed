@@ -7,7 +7,10 @@
 #include "collision/solid_world.hpp"
 #include "files/custom_worlds.hpp"
 #include "files/links.hpp" // SameName
+#include "files/mods.hpp" // TextToPath
+#include "files/sound.hpp"
 #include "files/vector.hpp"
+#include "mods/picture_file.hpp"
 
 #include <algorithm>
 #include <charconv>
@@ -107,24 +110,20 @@ TextNode Named(const char* name, const std::string& text, std::vector<TextNode> 
   return out;
 }
 
-// The file of a level, or of a thing that is only a model
-std::vector<std::uint8_t> TypeFile(const std::string& name, const std::string& model, const std::string& list, const World* world = nullptr) {
-  std::vector<TextNode> parts = {TextNode::Words("ACTOR_MESH", "$\\" + model, 1)};
-  if (!list.empty())
-    parts.push_back(TextNode::Words("ACTORINSTANCES", "$\\" + list, 1));
-  std::vector<TextNode> variables; // that only the port knows
-  if (world && world->lowest)
-    variables.push_back(TextNode::Floats("VEXXED_LOWEST", {*world->lowest}, 2));
-  if (world && !world->title.empty())
-    variables.push_back(TextNode::Words(kTitleVariable, world->title, 2));
-  if (!variables.empty())
-    parts.push_back(TextNode::Group("ACTOR_VARIABLES", std::move(variables), 1));
-  return TextDocument{"atr", {Named("ACTOR", "Y:\\" + name, std::move(parts))}}.Write();
-}
-
 std::string Stem(const std::string& level) { return level.substr(0, level.size() - 4); }
 
 } // namespace
+
+std::vector<std::uint8_t> TypeFile(const std::string& name, const std::string& model, const std::string& list, std::vector<TextNode> settings, const std::string& code) {
+  std::vector<TextNode> parts = {TextNode::Words("ACTOR_MESH", "$\\" + model, 1)};
+  if (!code.empty())
+    parts.push_back(TextNode::Words("ACTOR_CODE", code, 1));
+  if (!list.empty())
+    parts.push_back(TextNode::Words("ACTORINSTANCES", "$\\" + list, 1));
+  if (!settings.empty())
+    parts.push_back(TextNode::Group("ACTOR_VARIABLES", std::move(settings), 1));
+  return TextDocument{"atr", {Named("ACTOR", "Y:\\" + name, std::move(parts))}}.Write();
+}
 
 const std::string kSolidMaterials = "*MATERIAL = \"lava\"\n\t{\n\t\t*Types = 64\n\t\t*Flags = 0\n\t\t*Friction = -1.0\n\t\t*Damagees = 40\n"
                                     "\t\t*Damage = 100000.0\n\t\t*Dk = 6\n\t}\n"; // like that of the game
@@ -149,6 +148,15 @@ std::optional<World> World::Read(const TextNode& node) {
   out.bothSides = both && both->Number() != 0;
   if (lowest)
     out.lowest = static_cast<float>(lowest->Number());
+  if (const TextNode* const clear = node.Find("CLEAR"))
+    out.clear = ReadNames(clear->Text());
+  if (const TextNode* const music = node.Find("MUSIC"))
+    out.music = music->Text();
+  if (const TextNode* const picture = node.Find("PICTURE"))
+    out.picture = picture->Text();
+  for (const auto& [name, value] : {std::pair("HOUR", &out.hour), std::pair("DAY", &out.daySeconds)})
+    if (const TextNode* const part = node.Find(name); part && std::isfinite(part->Number()) && part->Number() >= 0)
+      *value = static_cast<float>(part->Number());
   if (paint && !ReadPaint(paint->Text(), out.paint))
     return std::nullopt;
   return out;
@@ -161,6 +169,16 @@ TextNode World::Write() const {
                TextNode::Whole("BOTHSIDES", bothSides, 1)};
   if (lowest)
     out.parts.push_back(TextNode::Floats("LOWEST", {*lowest}, 1));
+  if (!clear.empty())
+    out.parts.push_back(TextNode::Words("CLEAR", WriteNames(clear), 1));
+  if (!picture.empty())
+    out.parts.push_back(TextNode::Words("PICTURE", picture, 1));
+  if (!music.empty())
+    out.parts.push_back(TextNode::Words("MUSIC", music, 1));
+  if (hour)
+    out.parts.push_back(TextNode::Floats("HOUR", {*hour}, 1));
+  if (daySeconds)
+    out.parts.push_back(TextNode::Floats("DAY", {*daySeconds}, 1));
   out.parts.push_back(TextNode::Words("PAINT", WritePaint(paint), 1));
   return out;
 }
@@ -216,9 +234,8 @@ std::vector<Surface> SurfacesOf(const std::map<FaceMark, Surface>& paint, const 
   return out;
 }
 
-CollisionMesh MakeSolid(const MapFile& map, const std::vector<Surface>& surfaces, const World& world) {
+CollisionMesh MakeSolid(const MapFile& map, const std::vector<Surface>& surfaces, const Matrix& place, bool bothSides) {
   constexpr float kFlat = 1e-7f; // square meters
-  const Matrix place = world.Place();
   CollisionMesh front;
   std::map<Vector, std::uint32_t> known;
   for (std::size_t i = 0; i < map.faces.size(); ++i) {
@@ -240,7 +257,7 @@ CollisionMesh MakeSolid(const MapFile& map, const std::vector<Surface>& surfaces
   }
   CollisionMesh back = front;
   MarkSmoothEdges(front);
-  if (world.bothSides) {
+  if (bothSides) {
     for (Face& face : back.faces) {
       std::swap(face.corners[1], face.corners[2]);
       face.normal = face.normal * -1.0f;
@@ -252,11 +269,10 @@ CollisionMesh MakeSolid(const MapFile& map, const std::vector<Surface>& surfaces
   return front;
 }
 
-std::vector<std::size_t> FindLedges(const MapFile& map, const std::vector<Surface>& surfaces, const World& world) {
+std::vector<std::size_t> FindLedges(const MapFile& map, const std::vector<Surface>& surfaces, const Matrix& place, bool bothSides) {
   constexpr float kFlat = 0.8f, kWall = 0.35f, kDrop = 1.8f, kBeside = 0.35f, kThin = 0.05f, kRoom = 1.3f, kShortest = 0.4f;
   SolidWorld solids;
-  solids.Place(solids.AddMesh(MakeSolid(map, surfaces, world)), kNoChange);
-  const Matrix place = world.Place();
+  solids.Place(solids.AddMesh(MakeSolid(map, surfaces, place, bothSides)), kNoChange);
   struct Side {
     std::size_t face, edge;
   };
@@ -340,8 +356,8 @@ LevelDocument EmptyLevel() {
   return *LevelDocument::Read(TextDocument{"ati", {}}.Write(), ignored);
 }
 
-std::optional<GameFilesOut> BuildModels(const std::string& level, const MapFile& map, const Matrix& place, std::vector<std::string>& names, std::string& error) {
-  const auto models = map.Write(place, error);
+std::optional<GameFilesOut> BuildModels(const std::string& level, const MapFile& map, const Matrix& place, const std::set<std::string>& clear, std::vector<std::string>& names, std::string& error) {
+  const auto models = map.Write(place, error, MapFile::kMostTriangles, clear);
   if (models.empty())
     return std::nullopt;
   GameFilesOut out;
@@ -362,14 +378,43 @@ std::optional<GameFilesOut> BuildWorld(const std::string& level, const LevelDocu
     return std::nullopt;
   }
   std::vector<std::string> models;
-  auto out = BuildModels(level, map, world->Place(), models, error);
+  auto out = BuildModels(level, map, world->Place(), world->clear, models, error);
   if (!out)
     return std::nullopt;
   const MapFile& ground = solid ? *solid : map;
-  const CollisionMesh mesh = MakeSolid(ground, SurfacesOf(world->paint, MarksOf(ground)), *world);
+  const CollisionMesh mesh = MakeSolid(ground, SurfacesOf(world->paint, MarksOf(ground)), world->Place(), world->bothSides);
   (*out)[models[0]] = WriteSolidFile(mesh, kSolidMaterials);
   const std::string list = Stem(level) + ".ati";
-  (*out)[level] = TypeFile(level, models[0], list, &*world);
+  std::vector<TextNode> variables; // that only the port knows
+  if (world->lowest)
+    variables.push_back(TextNode::Floats("VEXXED_LOWEST", {*world->lowest}, 2));
+  if (world->hour)
+    variables.push_back(TextNode::Floats("VEXXED_HOUR", {*world->hour}, 2));
+  if (world->daySeconds)
+    variables.push_back(TextNode::Floats("VEXXED_DAY", {*world->daySeconds}, 2));
+  if (!world->music.empty()) {
+    const auto text = ReadWholeFile(TextToPath(world->music), error);
+    std::vector<std::uint8_t> file = text ? std::vector<std::uint8_t>(text->begin(), text->end()) : std::vector<std::uint8_t>();
+    if (!text || !Sound::ParseWave(file, error)) {
+      error = "the music: " + error;
+      return std::nullopt;
+    }
+    const std::string name = Stem(level) + ".wav";
+    variables.push_back(TextNode::Words("VEXXED_MUSIC", name, 2));
+    (*out)[name] = std::move(file);
+  }
+  if (!world->picture.empty()) {
+    const auto text = ReadWholeFile(TextToPath(world->picture), error);
+    std::vector<std::uint8_t> file = text ? std::vector<std::uint8_t>(text->begin(), text->end()) : std::vector<std::uint8_t>();
+    if (!text || !PictureFile::Read(file, error)) {
+      error = "the picture for the menu: " + error;
+      return std::nullopt;
+    }
+    (*out)[WorldPictureName(level)] = std::move(file);
+  }
+  if (!world->title.empty())
+    variables.push_back(TextNode::Words(kTitleVariable, world->title, 2));
+  (*out)[level] = TypeFile(level, models[0], list, std::move(variables));
   // The level itself has only one model. The others are objects that nobody can touch.
   LevelDocument whole = document;
   NumberHearts(whole, level);

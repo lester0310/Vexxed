@@ -14,6 +14,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 #include <limits>
 #include <utility>
 
@@ -170,6 +171,18 @@ std::array<Vector, 8> Stage::Corners(const Piece& piece) const {
   std::array<Vector, 8> out;
   for (std::size_t i = 0; i < 8; ++i)
     out[i] = Transform(piece.place, {i & 1 ? mesh.high[0] : mesh.low[0], i & 2 ? mesh.high[1] : mesh.low[1], i & 4 ? mesh.high[2] : mesh.low[2]});
+  return out;
+}
+
+std::vector<std::array<Vector, 3>> Stage::TrianglesOf(const Thing& thing) const {
+  std::vector<std::array<Vector, 3>> out;
+  for (const Piece& piece : thing.pieces) {
+    if (piece.isHidden)
+      continue;
+    const Mesh& mesh = m_meshes[piece.mesh];
+    for (const Face& face : mesh.faces)
+      out.push_back({Transform(piece.place, mesh.points[face.corners[0]]), Transform(piece.place, mesh.points[face.corners[1]]), Transform(piece.place, mesh.points[face.corners[2]])});
+  }
   return out;
 }
 
@@ -330,6 +343,21 @@ void Stage::Follow(const LevelDocument& document) {
   m_arranged.reset();
 }
 
+void Stage::Forget(const std::string& type) {
+  ++m_versions[type];
+  m_texts.erase(type);
+  m_shapes.erase(type);
+  m_samples.erase(type);
+  const std::string stem = type.substr(0, type.size() - 4) + ".";
+  std::erase_if(m_known, [&](const auto& one) { return one.first.starts_with(stem); });
+  std::erase_if(m_things, [&](const auto& one) { return IsObject(*one.second.node) && TypeOf(*one.second.node) == type; });
+}
+
+unsigned Stage::VersionOf(const std::string& type) const {
+  const auto found = m_versions.find(type);
+  return found == m_versions.end() ? 0 : found->second;
+}
+
 void Stage::SetShifts(std::map<Key, Vector> shifts) {
   if (shifts == m_shifts)
     return;
@@ -405,7 +433,11 @@ std::optional<Stage::Pointed> Stage::PointAt(const Ray& ray, bool hidden, const 
 std::optional<Stage::GroundPoint> Stage::HitGround(const Ray& ray) const {
   using namespace vector_math;
   std::optional<GroundPoint> out;
-  for (const Piece& piece : m_ground) {
+  std::vector<Piece> pieces = m_ground;
+  for (const auto& [key, thing] : m_things)
+    if (thing.kind == Kind::Own)
+      std::copy_if(thing.pieces.begin(), thing.pieces.end(), std::back_inserter(pieces), [](const Piece& piece) { return !piece.isHidden; });
+  for (const Piece& piece : pieces) {
     const auto back = Invert(piece.place);
     if (!back)
       continue;

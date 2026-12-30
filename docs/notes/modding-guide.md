@@ -13,7 +13,7 @@ A mod replaces files of the game. The disc and the installed game are never chan
 | Textures of models, levels and effects | Replace | `.png` in place of `.tgax` |
 | Menu, HUD and loading pictures | Replace, only in the game's format | `.tgax`. The port has no tool that writes it |
 | Levels, effects, menus and other files of the game | Replace, only in the game's format | The same name. The port has no tool that writes these |
-| Sounds and music | **No** | The game reads them past the mods |
+| Sounds and music | **No** | The game reads them past the mods. Only a [new world](mods.md#custom-worlds) can have music of its own |
 | Movies | **No** | They lie on the disc itself |
 
 Models and textures are the parts made for modding. The other files of the game can be swapped, for example one `.tgax` for another of the

@@ -10,6 +10,9 @@ cmake --build --preset release --target vexxed-editor vexxed
 
 Without a path, it offers the installed game. **Play from here** needs `vexxed` in the same folder.
 
+`python3 tools/package_editor.py` makes an app with an icon and puts it into `build/packages`: a `.dmg` and a `.zip` for macOS, a `.zip` for Windows, an `.AppImage` and a
+`.tar.gz` for Linux. The game is in it, too.
+
 ## In the window
 
 | What | How |
@@ -21,17 +24,39 @@ Without a path, it offers the installed game. **Play from here** needs `vexxed` 
 | Move | Select it first, then drag it over the ground, or pull the handles. `1` move, `2` turn, `3` scale |
 | Put on the ground | `G` |
 | Add | Tab **Add**: drag a type into the level |
+| Add many | **Row**, **Circle** or **Scatter** in the tab **Add**: choose a type, then pull in the picture. `Esc` ends it |
+| Line up | Select several: *Side*, *Height* and *Depth* put them in line with the last one, *Space evenly* gives them the same distance |
+| Groups | Select objects, give them a name at the right, and press *Save*. The group is then in the tab **Add**, in every level |
 | Copy, delete | `Ctrl`/`Cmd`+`D`, `Delete` |
 | Undo, redo | `Ctrl`/`Cmd`+`Z`, with `Shift` |
 | Hide the lists | `L`, or the button **Lists**. The panel at the right is only there while something is selected |
 | Save, play | `Ctrl`/`Cmd`+`S`, `Ctrl`/`Cmd`+`P` |
 
-**View** has the grid, the steps for turning, and the marks for what cannot be seen in the game: triggers, cameras, paths, sounds. Marks behind something are faint.
+**View** has the grid, the steps for turning, *Sides of blocks come together*, and the marks for what cannot be seen in the game: triggers, cameras, paths, sounds. Marks behind something are faint.
 What the game hides at the start, such as a heart that comes later, is half transparent.
 
 The lists show a picture of each object. Objects with the same name get a number, in the order of the file, such as *Shard 12*.
 
 Click on a point of a selected path to move only that point. An object on a path with fixed places takes its path along when it is moved.
+
+## Blocks and models of your own
+
+The first buttons of the tab **Add** make a box, a ramp, a round block or a ring. The scale of a block is its size in meters. *Model of your own...* takes a `.glb` file. Such objects
+work in new worlds and in the levels of the game. Move, copy, turn and scale them, or give them a path like any platform. At the right are the colour, whether Vexx can stand on it, its
+surface, and *White that is see-through*, for pictures from old maps that have a white background.
+
+- A model can have up to 40,000 triangles. The project remembers where the file is, so keep it beside the project.
+- All copies of a block share its look. Each click on a button makes a block with a look of its own.
+- A ring is a zone: Vexx goes through it. **Against the clock** uses rings.
+
+## Trying it
+
+The arrow beside **Play from here** chooses what Vexx has then: jars, shards and hearts, so that you can try a door for five jars at once. He can also be safe from harm, or fly.
+
+After the game is closed, the picture shows **the way that he went**: green on the ground, yellow in the air, and a mark where he died. *Forget his way* removes it.
+
+**Look for traps**, in the tab **Check**, finds places that Vexx can reach but never leave, and pickups that he cannot reach. It marks them in red. It is an estimate: it knows his jumps,
+climbable surfaces, updrafts and platforms on paths, but not every trick. Try what it finds.
 
 ## New worlds
 
@@ -40,12 +65,13 @@ music, and the tab **World** has the rest:
 
 | Part | What it does |
 |---|---|
-| Name | What players see in the menu |
+| Name, picture | What players see on the page of the worlds |
 | Map | Scale, turn and move it. *Show Vexx and his jumps* shows at the mouse how large he is, and how high and far he gets. *Read again* loads the file after you changed it |
 | Start and goal | *Start here* puts Vexx in the middle of the picture. *Add the heart for six jars* also makes the link that shows it |
 | Surfaces | *Paint with the mouse*: climbable, ledge, monkey bar, slippery, no wall jump, lava, not solid. `Shift` erases. *Find ledges* marks the ground above walls |
 | Collision | The map itself is solid. If it has too many triangles for that, choose a simpler map that nobody sees |
-| Sky, fog and music | Taken from any level of the game. *Vexx dies below* is the height where a fall ends |
+| Sky, fog and music | Taken from any level of the game. *Own music* takes a `.wav` file, which repeats without end. *Vexx dies below* is the height where a fall ends |
+| Time | *Begins at* is the hour of the day when he arrives. *A day takes* makes the days shorter, or lets the time stand still |
 
 The tab **Check** lists what is wrong: no start, too few jars or shards, links to nothing, objects inside walls or without ground. It also works for the levels of the
 game, and then only looks at what you have changed.
@@ -74,9 +100,14 @@ The tab **Action** makes the rest. New things come where you look.
 | Zones | A trigger zone, water, an updraft, a death zone, or a camera zone. The camera zone keeps the camera where yours is now, as long as Vexx is in it |
 | Puzzle | **When**: Vexx jumps on a button, comes into a zone, defeats enemies, or collects things. **Then**: something opens, appears, disappears, or starts on its path. *Only for some time* makes a timed switch |
 | Ways to other levels | An arch that leads to another world or to a level of the game, and entrances where the arches of others can lead |
+| On his way | A **checkpoint**, where Vexx comes back after a death, and a zone that shows a **message** |
+| Waves of enemies | Select the enemies of each wave and press *The selected are the next wave*. A wave appears when the one before is defeated. At the end, something can open or appear |
+| Against the clock | A race through rings, or shards and jars to collect in time. It starts in a zone and shows the seconds. If the time is over, everything begins again, but pickups that he has stay his |
 | Bosses | The Sumo of Timberdale, the Mummy, or the Sumo of the Citadel, each with his ring, cameras, score and heart |
 
 For a puzzle, select the enemies or pickups first and press *Use the selected* below **When**. Then select what should open or appear, and press the one below **Then**.
+
+Enemies can have a path, too. They walk along it until they see Vexx. Plants stay where they are, and those that never walk ignore it.
 
 What no tool covers can be made by hand: **What happens when**, at the right, lists the links of the selected object. Each says *when* something happens, and which objects then do *what*.
 
@@ -95,6 +126,7 @@ What no tool covers can be made by hand: **What happens when**, at the right, li
 - **What is in an exported mod:** of a level of the game, only your changes. Of a new world, all of it: your map, and the settings of the sky and lights from the level that you
   chose. Share only maps that are yours to share.
 - Added hearts in a level of the game are saved with the game, and the doors of the hub count them.
+- **Export mod** asks for the name, who made it, and a short description. They are in `mod.txt`. If you change this file yourself, the editor leaves it alone.
 - A project (`.vexxedit`) only has your changes. It fits the edition of the game that it was made with.
 - **If the game stops with an error** after **Play from here**, the editor shows the error. All that the game wrote is in `play/game.txt`, in the folder of the editor.
 - While there are changes that are not saved, a copy is written every 30 seconds. After a crash, the editor offers it.
@@ -110,7 +142,13 @@ What no tool covers can be made by hand: **What happens when**, at the right, li
 - `editor/link_parts` makes and describes links, `editor/path_edit` the paths. `editor/zones`, `editor/puzzles` and `editor/arenas` make the objects of the tab **Action**.
   An arena is copied from the level where the boss lives: he, all that is linked to him in either direction, and what his type calls by a name. The repository only has the names of the levels
   and of those objects.
+- `editor/own_models` has the blocks and models: a part `EDITOR_MODEL` for each in the document, and a type for each at the export. A solid model gets a type for each size in which it is used,
+  because the game cannot scale what is solid. `editor/placing` has rows, circles, steps and groups.
+- `editor/challenges` makes messages, checkpoints, waves and races out of links. A checkpoint is the event `vexxed_checkpoint`, which the original does not have.
+- `editor/reach` finds the traps: it divides the ground into small squares and follows walks, jumps, climbs and platforms between them. A place counts if there is a way there, but none back.
+- `--trail FILE` lets the game write where Vexx goes, and `editor/walked` reads it. `--value`, `--god` and `--fly` set up a test.
 - A way from or to a custom world goes through the menus (`LeavesWorld` in `files/custom_worlds`, `Menus::WarpTo`), so that the saved values change with the world.
-- `VEXXED_LOWEST` in the `.atr` of a world is the height of death. The original does not have it.
+- `VEXXED_LOWEST` in the `.atr` of a world is the height of death, `VEXXED_HOUR`, `VEXXED_DAY` and `VEXXED_MUSIC` are its time and its own music, and `picture.png` beside it is the one for
+  the menu. The original does not have them.
 - `editor/session` is all that is open, `editor/view` the picture with the mouse, and `editor/window` and the files that end with `panel` or `panels` the rest of the window.
 - The world of a level, for its name in the list, comes from its links: they write item 52 of `game.hst`, or, in the big levels outside, item 109 for the music.

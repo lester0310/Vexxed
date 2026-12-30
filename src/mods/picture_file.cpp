@@ -126,6 +126,23 @@ std::optional<PictureFile> PictureFile::Read(std::span<const std::uint8_t> file,
   return std::nullopt;
 }
 
+std::vector<std::uint8_t> PictureFile::WritePng() const {
+  png_image image{};
+  image.version = PNG_IMAGE_VERSION;
+  image.width = width;
+  image.height = height;
+  image.format = PNG_FORMAT_RGBA;
+  png_alloc_size_t size = 0;
+  std::vector<std::uint8_t> out;
+  if (!png_image_write_to_memory(&image, nullptr, &size, 0, pixels.data(), 0, nullptr))
+    return out;
+  out.resize(size);
+  if (!png_image_write_to_memory(&image, out.data(), &size, 0, pixels.data(), 0, nullptr))
+    size = 0;
+  out.resize(size);
+  return out;
+}
+
 bool PictureFile::ShowsSame(const Texture& texture) const {
   if (texture.width != width || texture.height != height)
     return false;

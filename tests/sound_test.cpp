@@ -53,6 +53,11 @@ static void TestDecoding() {
   const Bytes wave = sound ? sound->ToWave() : Bytes{};
   CHECK(wave.size() == 44 + 32 && wave[0] == 'R' && wave[24] == 0x00 && wave[25] == 0x7D && wave[44] == 0x00 && wave[45] == 0x70);
 
+  const auto back = Sound::ParseWave(wave, error);
+  CHECK(back && sound && back->samples == sound->samples && back->rate == sound->rate && back->channels == sound->channels && back->repeats);
+  for (std::size_t size = 0; size < 46; ++size)
+    CHECK(!Sound::ParseWave(Bytes(wave.begin(), wave.begin() + static_cast<std::ptrdiff_t>(size)), error) && !error.empty());
+
   // Damaged files
   for (std::size_t size = 0; size < file.size(); ++size)
     CHECK(!Sound::Parse(Bytes(file.begin(), file.begin() + static_cast<std::ptrdiff_t>(size)), error));

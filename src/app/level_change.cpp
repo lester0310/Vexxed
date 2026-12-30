@@ -84,8 +84,13 @@ std::unique_ptr<Scene> GoThrough(const Scene::Door& door, Options& options, Scen
   } else if (!door.entrance.empty()) {
     changed.entrance = door.entrance;
     changed.from.reset();
+  } else if (door.isDeath && before.checkpoint) {
+    changed.entrance.clear();
+    changed.from = before.checkpoint;
   }
   auto scene = std::make_unique<Scene>();
+  if (door.isDeath && door.level.empty())
+    scene->checkpoint = before.checkpoint;
   scene->firstValues = before.firstValues;
   scene->passingValues = before.passingValues;
   scene->language = before.language;

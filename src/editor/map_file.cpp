@@ -5,6 +5,7 @@
 #include "files/mods.hpp"
 #include "mods/glb_loader.hpp"
 #include "mods/glb_parse.hpp"
+#include "mods/picture_file.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -43,6 +44,57 @@ template <class Use> void ForEachPart(const glb::Document& document, const Use& 
   }
 }
 
+std::string MaterialName(const Json& document, std::optional<std::size_t> material) {
+  const std::string name = material ? glb::GetText(Get(Get(document, "materials"), *material), "name") : "";
+  return !name.empty() ? name : material ? "Material " + std::to_string(*material + 1) : "Without a material";
+}
+
+// Only names are read, no ways out of the folder.
+std::optional<std::filesystem::path> PathOf(const std::string& uri, std::string& plain) {
+  plain.clear();
+  for (std::size_t i = 0; i < uri.size(); ++i) {
+    const auto digit = [](char c) { return c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1; };
+    const bool isCode = uri[i] == '%' && i + 2 < uri.size() && digit(uri[i + 1]) >= 0 && digit(uri[i + 2]) >= 0;
+    plain += isCode ? static_cast<char>(digit(uri[i + 1]) * 16 + digit(uri[i + 2])) : uri[i];
+    i += isCode ? 2 : 0;
+  }
+  const std::filesystem::path name = TextToPath(plain);
+  return name.is_relative() && std::find(name.begin(), name.end(), "..") == name.end() ? std::optional(name) : std::nullopt;
+}
+
+bool IsWhite(const std::uint8_t* pixel) { return std::min({pixel[0], pixel[1], pixel[2]}) >= 240; }
+
+// The share of its pixels that are white. Nothing: some are see-through already
+std::optional<float> ShareOfWhite(const PictureFile& picture) {
+  std::size_t white = 0;
+  for (std::size_t i = 0; i < picture.pixels.size(); i += 4) {
+    if (picture.pixels[i + 3] < 250)
+      return std::nullopt;
+    white += IsWhite(&picture.pixels[i]);
+  }
+  return static_cast<float>(white) / static_cast<float>(std::max<std::size_t>(picture.pixels.size() / 4, 1));
+}
+
+// White becomes see-through. It gets the colour of the rest, so that nothing shines at the edges.
+void ClearWhite(PictureFile& picture) {
+  std::array<std::size_t, 3> sum{};
+  std::size_t others = 1;
+  for (std::size_t i = 0; i < picture.pixels.size(); i += 4) {
+    if (IsWhite(&picture.pixels[i]))
+      continue;
+    ++others;
+    for (std::size_t part = 0; part < 3; ++part)
+      sum[part] += picture.pixels[i + part];
+  }
+  for (std::size_t i = 0; i < picture.pixels.size(); i += 4) {
+    if (!IsWhite(&picture.pixels[i]))
+      continue;
+    for (std::size_t part = 0; part < 3; ++part)
+      picture.pixels[i + part] = static_cast<std::uint8_t>(sum[part] / others);
+    picture.pixels[i + 3] = 0;
+  }
+}
+
 glb::Mat4 ToMat4(const Matrix& from) {
   glb::Mat4 out = glb::kIdentity;
   for (std::size_t row = 0; row < 3; ++row)
@@ -51,10 +103,21 @@ glb::Mat4 ToMat4(const Matrix& from) {
   return out;
 }
 
+std::optional<PictureFile> ReadImage(const glb::Document& document, const std::filesystem::path& folder, const Json& image) {
+  std::string plain, ignored;
+  if (const auto view = GetIndex(image, "bufferView")) {
+    const auto data = document.ReadView(*view);
+    return data ? PictureFile::Read(*data, ignored) : std::nullopt;
+  }
+  const auto name = PathOf(glb::GetText(image, "uri"), plain);
+  const auto data = name ? ReadWholeFile(folder / *name, ignored) : std::nullopt;
+  return data ? PictureFile::Read({reinterpret_cast<const std::uint8_t*>(data->data()), data->size()}, ignored) : std::nullopt;
+}
+
 // Puts together a new file with only what it needs of another one.
 class Writer {
 public:
-  Writer(const glb::Document& from, const std::filesystem::path& folder) : m_from(from), m_folder(folder) {
+  Writer(const glb::Document& from, const std::filesystem::path& folder, const std::set<std::string>& clear) : m_from(from), m_folder(folder), m_clear(clear) {
     for (const char* const list : {"nodes", "meshes", "materials", "accessors", "bufferViews", "textures", "images"})
       m_out[list] = Json::array();
     m_out["asset"] = {{"version", "2.0"}, {"generator", "Vexxed Level Editor"}};
@@ -155,6 +218,11 @@ private:
       Json copy = Get(Get(m_from.json, "materials"), old);
       if (!copy.is_object())
         copy = Json::object();
+      m_clears = m_clear.contains(MaterialName(m_from.json, old));
+      if (m_clears) {
+        copy["alphaMode"] = "MASK";
+        copy["alphaCutoff"] = 0.5;
+      }
       MoveTextures(copy);
       m_out["materials"].push_back(std::move(copy));
     }
@@ -173,7 +241,7 @@ private:
   }
 
   std::size_t CopyTexture(std::size_t old) {
-    const auto [known, isNew] = m_textures.try_emplace(old, m_out["textures"].size());
+    const auto [known, isNew] = m_textures.try_emplace(old * 2 + m_clears, m_out["textures"].size());
     if (isNew) {
       Json copy = Get(Get(m_from.json, "textures"), old);
       if (!copy.is_object())
@@ -194,25 +262,25 @@ private:
   }
 
   std::size_t CopyImage(std::size_t old) {
-    const auto [known, isNew] = m_images.try_emplace(old, m_out["images"].size());
+    const auto [known, isNew] = m_images.try_emplace(old * 2 + m_clears, m_out["images"].size());
     if (!isNew)
       return known->second;
     Json copy = Get(Get(m_from.json, "images"), old);
     if (!copy.is_object())
       copy = Json::object();
-    MoveView(copy);
-    if (const std::string uri = glb::GetText(copy, "uri"); !uri.empty() && !uri.starts_with("data:")) {
-      // The map can be sent to somebody else only if its pictures go with it. Only names are read, no ways out of the folder.
-      std::string plain, ignored;
-      for (std::size_t i = 0; i < uri.size(); ++i) {
-        const auto digit = [](char c) { return c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1; };
-        const bool isCode = uri[i] == '%' && i + 2 < uri.size() && digit(uri[i + 1]) >= 0 && digit(uri[i + 2]) >= 0;
-        plain += isCode ? static_cast<char>(digit(uri[i + 1]) * 16 + digit(uri[i + 2])) : uri[i];
-        i += isCode ? 2 : 0;
+    if (m_clears) {
+      if (auto picture = ReadImage(m_from, m_folder, copy)) {
+        ClearWhite(*picture);
+        copy = Json{{"mimeType", "image/png"}, {"bufferView", AddView(picture->WritePng())}};
       }
-      const std::filesystem::path name = TextToPath(plain);
-      const bool isInside = name.is_relative() && std::find(name.begin(), name.end(), "..") == name.end();
-      if (const auto data = isInside ? ReadWholeFile(m_folder / name, ignored) : std::nullopt) {
+    }
+    if (!m_clears || copy.contains("uri"))
+      MoveView(copy);
+    if (const std::string uri = glb::GetText(copy, "uri"); !uri.empty() && !uri.starts_with("data:")) {
+      // The map can be sent to somebody else only if its pictures go with it.
+      std::string plain, ignored;
+      const auto name = PathOf(uri, plain);
+      if (const auto data = name ? ReadWholeFile(m_folder / *name, ignored) : std::nullopt) {
         copy.erase("uri");
         copy["bufferView"] = AddView({reinterpret_cast<const std::uint8_t*>(data->data()), data->size()});
         copy["mimeType"] = plain.ends_with(".png") || plain.ends_with(".PNG") ? "image/png" : "image/jpeg";
@@ -226,6 +294,8 @@ private:
 
   const glb::Document& m_from;
   const std::filesystem::path& m_folder;
+  const std::set<std::string>& m_clear;
+  bool m_clears = false; // the material that is copied now
   Json m_out = Json::object();
   Bytes m_data;
   Numbers m_views, m_accessors, m_materials, m_textures, m_images;
@@ -238,9 +308,13 @@ std::shared_ptr<const MapFile> MapFile::Open(const std::filesystem::path& path, 
   const auto data = ReadWholeFile(path, error);
   if (!data)
     return nullptr;
+  return Parse({data->begin(), data->end()}, path.parent_path(), error);
+}
+
+std::shared_ptr<const MapFile> MapFile::Parse(std::vector<std::uint8_t> file, const std::filesystem::path& folder, std::string& error) {
   auto out = std::make_shared<MapFile>();
-  out->file.assign(data->begin(), data->end());
-  out->folder = path.parent_path();
+  out->file = std::move(file);
+  out->folder = folder;
   try {
     const auto document = glb::Document::Parse(out->file, error);
     if (!document)
@@ -250,10 +324,8 @@ std::shared_ptr<const MapFile> MapFile::Open(const std::filesystem::path& path, 
     ForEachPart(*document, [&](const glb::MeshNode& node, const Json& primitive, const glb::Points& points, std::vector<glb::Triangle> triangles) {
       const auto material = GetIndex(primitive, "material");
       const auto [known, isNew] = materials.try_emplace(material, static_cast<std::uint32_t>(out->materials.size()));
-      if (isNew) {
-        const std::string name = material ? glb::GetText(Get(Get(document->json, "materials"), *material), "name") : "";
-        out->materials.push_back(!name.empty() ? name : material ? "Material " + std::to_string(*material + 1) : "Without a material");
-      }
+      if (isNew)
+        out->materials.push_back(MaterialName(document->json, material));
       for (glb::Triangle& triangle : triangles) {
         if (glb::IsMirrored(node.place))
           std::swap(triangle[1], triangle[2]);
@@ -283,7 +355,7 @@ std::shared_ptr<const MapFile> MapFile::Open(const std::filesystem::path& path, 
   return out;
 }
 
-std::vector<std::vector<std::uint8_t>> MapFile::Write(const Matrix& place, std::string& error, std::size_t mostTriangles) const {
+std::vector<std::vector<std::uint8_t>> MapFile::Write(const Matrix& place, std::string& error, std::size_t mostTriangles, const std::set<std::string>& clear) const {
   std::vector<Bytes> out;
   try {
     const auto document = glb::Document::Parse(file, error);
@@ -304,7 +376,7 @@ std::vector<std::vector<std::uint8_t>> MapFile::Write(const Matrix& place, std::
       for (std::span<const glb::Triangle> rest = triangles; !rest.empty();) {
         if (room == 0) {
           finish();
-          writer.emplace(*document, folder);
+          writer.emplace(*document, folder, clear);
           room = mostTriangles;
         }
         const std::size_t count = std::min(room, rest.size());
@@ -320,6 +392,59 @@ std::vector<std::vector<std::uint8_t>> MapFile::Write(const Matrix& place, std::
     error = "it is damaged: a value in its text has the wrong type";
     return {};
   }
+  return out;
+}
+
+std::vector<std::string> MapFile::FindWhite() const {
+  constexpr float kLeast = 0.03f, kMost = 0.97f; // of the picture
+  std::vector<std::string> out;
+  std::string error;
+  try {
+    const auto document = glb::Document::Parse(file, error);
+    if (!document)
+      return out;
+    const Json& all = Get(document->json, "materials");
+    std::map<std::size_t, bool> known; // by image
+    for (std::size_t i = 0; i < all.size(); ++i) {
+      const std::string mode = glb::GetText(all[i], "alphaMode"), name = MaterialName(document->json, i);
+      const auto texture = GetIndex(Get(Get(all[i], "pbrMetallicRoughness"), "baseColorTexture"), "index");
+      const auto image = texture ? GetIndex(Get(Get(document->json, "textures"), *texture), "source") : std::nullopt;
+      if (!image || mode == "MASK" || mode == "BLEND" || std::find(materials.begin(), materials.end(), name) == materials.end())
+        continue;
+      const auto [found, isNew] = known.try_emplace(*image, false);
+      if (isNew) {
+        const auto picture = ReadImage(*document, folder, Get(Get(document->json, "images"), *image));
+        const auto share = picture ? ShareOfWhite(*picture) : std::nullopt;
+        found->second = share && *share > kLeast && *share < kMost;
+      }
+      if (found->second && std::find(out.begin(), out.end(), name) == out.end())
+        out.push_back(name);
+    }
+  } catch (const std::exception&) {
+    out.clear();
+  }
+  return out;
+}
+
+std::filesystem::path FindMapFile(const std::string& name, const std::filesystem::path& beside) {
+  const std::filesystem::path path = TextToPath(name);
+  std::error_code problem;
+  if (std::filesystem::exists(path, problem) || beside.empty())
+    return path;
+  // Both kinds of slashes, because it can come from another system
+  const std::filesystem::path other = beside / TextToPath(name.substr(name.find_last_of("/\\") + 1));
+  return std::filesystem::exists(other, problem) ? other : path;
+}
+
+std::string WriteNames(const std::set<std::string>& names) { return names.empty() ? std::string() : Json(names).dump(-1, ' ', false, Json::error_handler_t::replace); }
+
+std::set<std::string> ReadNames(const std::string& text) {
+  std::set<std::string> out;
+  const Json list = Json::parse(text, nullptr, false);
+  if (list.is_array())
+    for (const Json& name : list)
+      if (name.is_string())
+        out.insert(name.get<std::string>());
   return out;
 }
 

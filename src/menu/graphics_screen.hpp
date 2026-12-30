@@ -38,7 +38,8 @@ public:
     m_tab = 0;
   }
   // Adds the page with the worlds. `starts`: it is the first one to be seen
-  void OfferWorlds(WorldsPage::Host host, bool starts, const std::string& focus);
+  using ReadPicture = std::function<std::optional<Texture>(const std::string& level)>; // of a world; nothing: it has none
+  void OfferWorlds(WorldsPage::Host host, ReadPicture picture, bool starts, const std::string& focus);
   bool ShowsMods() const { return Now() == Tab::Mods; }
   // On top of what is there: the level, which shows what the settings do, or nothing
   void Draw(float seconds);
@@ -63,6 +64,9 @@ private:
   std::optional<CheatsPage> m_cheats;
   std::optional<ModsPage> m_mods;
   std::optional<WorldsPage> m_worlds;
+  ReadPicture m_readPicture;
+  std::string m_pictured; // the world that m_picture belongs to
+  std::optional<Texture> m_picture;
   std::function<void()> m_changeDisc;
   std::vector<Tab> m_tabs{Tab::Graphics};
   int m_tab = 0; // its number in m_tabs

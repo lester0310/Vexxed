@@ -10,6 +10,7 @@
 #include <SDL3/SDL_iostream.h>
 #include <SDL3/SDL_process.h>
 #include <SDL3/SDL_properties.h>
+#include <SDL3/SDL_timer.h>
 
 #include <algorithm>
 #include <chrono>
@@ -47,6 +48,8 @@ std::string FindList(GameFiles& files, const std::string& level, std::string& er
 }
 
 constexpr char kLog[] = "game.txt"; // what the game writes while it is played from here
+constexpr char kWay[] = "trail.txt"; // where Vexx has been
+constexpr int kShardsItem = 7, kJarsItem = 8, kHeartsItem = 9; // of game.hst
 constexpr int kLastWorld = 12; // the last one with a name
 
 // The links of a level say in which world it is: they write its number in the saved game, where the name that the game shows comes from.
@@ -187,11 +190,10 @@ void Session::OpenLevel(const std::string& level) {
   m_busyWith = "Loading the level";
   const auto known = m_project.levels.find(level);
   const std::optional<LevelDocument> document = known == m_project.levels.end() ? std::nullopt : std::optional(known->second.document);
-  m_files->SetModFolders({});
+  m_files->SetModFolders({m_folder / kModelFolder});
   if (IsWorldName(level)) {
     if (!document)
       return Say("This world is not in the project.", true);
-    m_files->SetModFolders({m_folder / kModelFolder});
     m_loading = std::async(std::launch::async, [files = m_files.get(), level, document, folder = m_folder / kModelFolder, beside = m_projectFile.parent_path()] {
       Loaded out;
       out.level = level;
@@ -200,13 +202,16 @@ void Session::OpenLevel(const std::string& level) {
     });
     return;
   }
-  m_loading = std::async(std::launch::async, [files = m_files.get(), level, document] {
+  m_loading = std::async(std::launch::async, [files = m_files.get(), level, document, folder = m_folder / kModelFolder, beside = m_projectFile.parent_path()] {
     Loaded out;
     out.level = level;
     if (!document)
       out.edited = ReadLevel(*files, level, out.error);
     if (!document && !out.edited)
       return out;
+    for (const auto& [key, model] : OwnModelsOf(document ? *document : out.edited->document))
+      if (std::string problem; !ShowOwn(model, folder, beside, problem))
+        std::fprintf(stderr, "WARNING: The model %s cannot be shown: %s\n", model.name.c_str(), problem.c_str());
     out.stage = std::make_unique<Stage>(*files);
     if (!out.stage->Load(level, document ? *document : out.edited->document, out.error))
       out.stage.reset();
@@ -242,9 +247,14 @@ void Session::Update() {
       if (loaded.edited)
         m_project.levels.insert_or_assign(loaded.level, std::move(*loaded.edited));
       m_project.openLevel = loaded.level;
+      m_walked.clear();
+      ReadWay(); // back in the level of the last test
       m_stage = std::move(loaded.stage);
       m_ground = std::move(loaded.ground);
       m_worldNode.reset();
+      m_shownOwn.clear();
+      for (const auto& [key, model] : OwnModelsOf(*Document()))
+        m_shownOwn.emplace(model.type, model);
       if (IsWorld())
         FollowWorld();
       m_shown = Document()->Revision();
@@ -256,6 +266,7 @@ void Session::Update() {
     }
   }
   if (LevelDocument* const document = Document(); document && Scene() && document->Revision() != m_shown) {
+    FollowOwn();
     m_stage->Follow(*document);
     m_shown = document->Revision();
     if (IsWorld())
@@ -342,7 +353,7 @@ void Session::NewProject() {
 
 bool Session::Export(const fs::path& folder) {
   std::string error;
-  if (!ExportMod(m_project, folder, [this](const std::string& level, const LevelDocument& document, std::string& problem) { return Build(level, document, problem); }, error)) {
+  if (!ExportMod(m_project, folder, [this](const std::string& level, LevelDocument& document, std::string& problem) { return Build(level, document, problem); }, error)) {
     Say(error, true);
     return false;
   }
@@ -350,9 +361,23 @@ bool Session::Export(const fs::path& folder) {
   return true;
 }
 
+void Session::ReadWay() {
+  m_walkedRead = SDL_GetTicks();
+  std::string ignored;
+  if (m_walkedLevel == Level())
+    if (const auto text = ReadWholeFile(m_folder / "play" / kWay, ignored))
+      m_walked = ReadWalked(*text, Level());
+}
+
 void Session::WatchGame() {
   int result = 0;
-  if (!m_game || !SDL_WaitProcess(m_game, false, &result))
+  if (!m_game)
+    return;
+  constexpr std::uint64_t kEach = 1000;
+  const bool isOver = SDL_WaitProcess(m_game, false, &result);
+  if (isOver || SDL_GetTicks() - m_walkedRead > kEach)
+    ReadWay();
+  if (!isOver)
     return;
   SDL_DestroyProcess(std::exchange(m_game, nullptr));
   if (result == 0)
@@ -368,7 +393,7 @@ void Session::WatchGame() {
   Say("The game has stopped: " + (reason.empty() ? "it gave the number " + std::to_string(result) : reason), true);
 }
 
-bool Session::Play(const vexxed::Level::Start& from) {
+bool Session::Play(const vexxed::Level::Start& from, const Test& test) {
   const fs::path folder = m_folder / "play";
   if (Level().empty() || !Export(folder / "level"))
     return false;
@@ -390,8 +415,18 @@ bool Session::Play(const vexxed::Level::Start& from) {
   std::snprintf(place, sizeof place, "%.3f,%.3f,%.3f,%.1f", from.position[0], from.position[1], from.position[2], from.degrees);
   fs::remove_all(folder / "saves" / "worlds", problem); // each try begins without hearts
   // With a folder for saves of its own, the game leaves the player's saves and other mods alone.
-  const std::vector<std::string> words = {PathToText(program), m_path, "--mod", PathToText(folder / "level"), "--saves", PathToText(folder / "saves"),
-                                          "--level", Level(), "--play", "--from", place};
+  std::vector<std::string> words = {PathToText(program), m_path, "--mod", PathToText(folder / "level"), "--saves", PathToText(folder / "saves"),
+                                          "--level", Level(), "--play", "--from", place, "--trail", PathToText(folder / kWay)};
+  for (const auto& [item, value] : {std::pair(kShardsItem, test.shards), std::pair(kJarsItem, test.jars), std::pair(kHeartsItem, test.hearts)})
+    if (value > 0)
+      words.insert(words.end(), {"--value", "game," + std::to_string(item) + "," + std::to_string(value)});
+  if (test.isSafe)
+    words.push_back("--god");
+  if (test.canFly)
+    words.push_back("--fly");
+  fs::remove(folder / kWay, problem);
+  m_walked.clear();
+  m_walkedLevel = Level();
   std::vector<const char*> arguments;
   for (const std::string& word : words)
     arguments.push_back(word.c_str());

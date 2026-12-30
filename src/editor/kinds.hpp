@@ -10,7 +10,7 @@
 
 namespace vexxed::editor {
 
-enum class Kind { Enemy, Boss, Character, Pickup, Platform, Prop, Device, Trigger, Camera, Light, Sound, Start, Path, Screen, Other, Count };
+enum class Kind { Enemy, Boss, Character, Pickup, Platform, Own, Prop, Device, Trigger, Camera, Light, Sound, Start, Path, Screen, Other, Count };
 constexpr std::size_t kKinds = static_cast<std::size_t>(Kind::Count);
 
 struct KindInfo {

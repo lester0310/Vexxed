@@ -145,28 +145,40 @@ void Window::ObjectList() {
 }
 
 void Window::Catalog() {
+  BuildButtons();
   ImGui::SetNextItemWidth(-1);
   ImGui::InputTextWithHint("##filter", "Search", m_typeFilter, sizeof m_typeFilter);
   KindChoice("##kind", m_typeKind);
   const std::string filter = Lower(m_typeFilter);
   std::vector<const TypeEntry*> rows;
-  for (const TypeEntry& type : m_session.Types()) {
-    if ((m_typeKind < 0 || type.kind == static_cast<Kind>(m_typeKind)) && (filter.empty() || type.label.find(filter) != std::string::npos || type.file.find(filter) != std::string::npos))
-      rows.push_back(&type);
+  const std::vector<TypeEntry> own = OwnRows();
+  std::vector<const TypeEntry*> all;
+  for (const auto* const list : {&own, &m_session.Types()})
+    for (const TypeEntry& type : *list)
+      all.push_back(&type);
+  for (const TypeEntry* const one : all) {
+    const TypeEntry& type = *one;
+    if ((m_typeKind < 0 || type.kind == static_cast<Kind>(m_typeKind)) && (filter.empty() || Lower(type.label).find(filter) != std::string::npos || type.file.find(filter) != std::string::npos))
+      rows.push_back(one);
   }
-  ImGui::BeginDisabled(m_type.empty());
+  SpreadFields();
+  if (!m_type.empty())
+    RemoveOwn();
+  ImGui::BeginDisabled(m_type.empty() || m_view.spreading);
   if (ImGui::Button("Add in front of the camera", {-1, 0}))
     m_view.AddInFront(m_session, m_type);
   ImGui::EndDisabled();
-  ImGui::TextDisabled("Or drag it into the level");
+  if (!m_view.spreading)
+    ImGui::TextDisabled("Or drag it into the level");
   ImGui::BeginChild("Rows");
   ImGuiListClipper clipper;
   clipper.Begin(static_cast<int>(rows.size()));
   while (clipper.Step()) {
     for (int i = clipper.DisplayStart; i < clipper.DisplayEnd; ++i) {
       const TypeEntry& type = *rows[static_cast<std::size_t>(i)];
+      const bool isGroup = type.file.starts_with(kGroupMark);
       ImGui::PushID(type.file.c_str());
-      if (ListRow({type.file, type.label, std::string(InfoOf(type.kind).name) + "   used " + std::to_string(type.used) + " times", type.kind, type.file == m_type}))
+      if (ListRow({isGroup ? std::string() : type.file, type.label, isGroup ? "Group of yours" : std::string(InfoOf(type.kind).name) + "   used " + std::to_string(type.used) + " times", type.kind, type.file == m_type}))
         m_type = type.file;
       if (ImGui::BeginDragDropSource()) {
         m_type = type.file;
@@ -288,7 +300,8 @@ void Window::PlaceFields(const Entry& entry) {
   };
   row("POS", "Position", {}, 0.05f);
   row("ROT", "Turn", {}, 0.5f);
-  row("SCALE", "Scale", {1, 1, 1}, 0.01f);
+  const auto own = FindOwn(document, TypeOf(*entry.node));
+  row("SCALE", own && own->model.file.empty() ? "Size (m)" : "Scale", {1, 1, 1}, 0.01f);
 }
 
 void Window::AddSetting(const Entry& entry) {
@@ -352,7 +365,7 @@ void Window::Inspector() {
     ImGui::SameLine();
     ImGui::TextDisabled("ID %lld", IdOf(*node));
     if (!IsPath(*node)) {
-      ImGui::TextDisabled("%s", LabelOf(TypeOf(*node)).c_str());
+      ImGui::TextDisabled("%s", LabelIn(document, TypeOf(*node)).c_str());
       Hint(TypeOf(*node));
     }
   }
@@ -370,15 +383,21 @@ void Window::Inspector() {
     ImGui::PushTextWrapPos();
     ImGui::TextDisabled("Move, turn and scale them together with the handles. Select one to see its settings.");
     ImGui::PopTextWrapPos();
+    TogetherFields();
     return;
   }
   ImGui::PushID(static_cast<int>(entry.key));
   if (!IsPath(*node)) {
     PlaceFields(entry);
+    if (IsOwnType(TypeOf(*node)))
+      OwnFields(TypeOf(*node));
     ImGui::Dummy({0, 4 * Scale()});
   } else {
     ImGui::TextDisabled(IsAbsolutePath(*node) ? "Its points are fixed places in the level." : "Only the way between its points counts, not where they are.");
   }
+  MessageFields(entry);
+  if (document.Find(entry.key) != node)
+    return ImGui::PopID();
   PathFields(entry);
   if (document.Find(entry.key) != node) // the panel shows the new one in the next frame
     return ImGui::PopID();
@@ -414,6 +433,8 @@ void Window::Inspector() {
   if (isChanged && document.Find(entry.key) == node)
     document.Replace({{entry.key, copy}}, "Change a setting", m_edit);
   LinkedObjects(entry);
+  if (!IsPath(*node))
+    TogetherFields();
   ImGui::PopID();
 }
 

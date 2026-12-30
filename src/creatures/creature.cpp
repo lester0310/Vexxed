@@ -246,7 +246,9 @@ bool Creature::Dodges(const Context& context) {
   return SeesAttack(context, s.evadeDistance > 0 ? s.evadeDistance : s.attackDistance > 0 ? s.attackDistance : 2);
 }
 
-Vector Creature::PlaceToPatrol(Random& random) const {
+Vector Creature::PlaceToPatrol(Random& random) {
+  if (!m_route.points.empty())
+    return NextOnRoute();
   const float most = m_settings->patrol.At(m_excitement) * 0.99f;
   const float distance = most * std::sqrt(Draw(random, 0, 1)), angle = Draw(random, 0, 2 * kPi);
   return m_home + Vector{std::cos(angle) * distance, 0, std::sin(angle) * distance};
@@ -344,6 +346,8 @@ void Creature::Advance(Context& context) {
       EnterFirst({CreatureMode::Patrol}, context);
     break;
   case CreatureMode::Patrol:
+    if (!m_route.points.empty())
+      m_home = position;
     if (Sees(prey))
       Notice(context);
     else if (IsOutside(position, {m_settings->patrol.At(m_excitement) * 1.5f, 0}, true))

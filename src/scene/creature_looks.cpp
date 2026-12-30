@@ -136,7 +136,14 @@ void LoadCreatures(vexxed::GameFiles& files, TextureCache& cache, const std::vec
       expr.reset();
       LoadCreatureFaces(files, *settings, *show.face, show.faceClips);
     }
-    out.all.Add(std::move(*settings), object.position, object.degrees[1] * kRadians);
+    const std::size_t number = out.all.Add(std::move(*settings), object.position, object.degrees[1] * kRadians);
+    if (const vexxed::LevelPath* const path = scene.links->RouteOf(characters[i][0])) {
+      vexxed::Creature::Route route;
+      for (const auto& point : path->Points())
+        route.points.push_back(point.position);
+      route.isRound = path->Kind() == vexxed::LevelPath::Type::Loop;
+      out.all.SetRoute(number, std::move(route));
+    }
     out.shows.push_back(std::move(show));
   }
   std::printf("Creatures: %zu that move\n", out.shows.size());

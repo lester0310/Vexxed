@@ -25,6 +25,7 @@ struct EditedLevel {
 
 struct Project {
   std::string name = "My Vexx level";
+  std::string author, description; // for the pages of the menu
   std::string openLevel; // the .atr file that was open last
   std::map<std::string, EditedLevel> levels; // by the names of their .atr files
 
@@ -41,8 +42,8 @@ nlohmann::json ChangesOf(const LevelDocument& document);
 bool ApplyChanges(const nlohmann::json& changes, LevelDocument& document, std::string& error);
 
 // Makes `folder` a mod with all changed and new levels. It must be new or empty, or a mod that this has made before; then it is brought up to date.
-// `build`: makes the files of a level that is not from the game, see world.hpp.
-using BuildLevel = std::function<std::optional<std::map<std::string, std::vector<std::uint8_t>>>(const std::string& level, const LevelDocument& document, std::string& error)>;
+// `build`: makes the files of a level that is not from the game, see world.hpp, and those of the player's own models, whose objects it can change.
+using BuildLevel = std::function<std::optional<std::map<std::string, std::vector<std::uint8_t>>>(const std::string& level, LevelDocument& document, std::string& error)>;
 bool ExportMod(const Project& project, const std::filesystem::path& folder, const BuildLevel& build, std::string& error);
 
 // The old file stays if the new one cannot be written completely.
