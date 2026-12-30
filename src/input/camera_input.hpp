@@ -2,6 +2,7 @@
 #pragma once
 
 #include "input/controller_watch.hpp"
+#include "input/touch_controls.hpp"
 #include "menu/control_settings.hpp"
 #include "video/flying_camera.hpp"
 
@@ -34,6 +35,9 @@ public:
 
   // Switches the motor of the controller. Call it once for each frame.
   void Rumble(bool isOn);
+  // The buttons for fingers. On a computer they appear when a finger touches the screen.
+  TouchControls touch;
+  void ShowTouch(); // from the beginning, if there is a touchscreen
   bool HasController() const { return m_hasPad; }
   bool ShowsPosition() const { return m_showsPosition; } // turned on and off with the key left of 1, or F3
 
@@ -54,6 +58,8 @@ private:
   unsigned m_buttons = 0;                 // that were held on the controller in the last frame
   bool m_lrHeld = false;                  // L+R chord edge detection for Fly mode toggle
 
+  void HandleFinger(const SDL_TouchFingerEvent& event);
+  void ReadTouch(CameraControls& controls, bool usesPad);
   bool IsHeld(KeyCode code) const;
   bool MatchesKey(KeyCode code, SDL_Scancode scancode) const;
   bool MatchesMouse(KeyCode code, std::uint8_t button) const;

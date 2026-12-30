@@ -21,6 +21,10 @@ constexpr Words kOff{"Off", "Non", "Aus", "No", "No"}, kOn{"On", "Oui", "An", "S
 constexpr Words kLayouts[] = {{"GameCube", "GameCube", "GameCube", "GameCube", "GameCube"},
                               {"Modern", "Moderne", "Modern", "Moderno", "Moderno"}};
 
+constexpr Words kTouch[] = {{"Automatic", "Automatique", "Automatisch", "Autom&aacute;tico", "Automatico"},
+                            {"Always", "Toujours", "Immer", "Siempre", "Sempre"},
+                            {"Off", "Non", "Aus", "No", "No"}};
+
 struct RowWords {
   Words name, explanation;
 };
@@ -45,6 +49,10 @@ constexpr RowWords kControlRows[] = {
      {"GameCube: A jump, B attack. Modern: A jump, X attack, B/L crouch.", "GameCube: A saut, B attaque. Moderne: A saut, X attaque, B/L baisser.",
       "GameCube: A Sprung, B Angriff. Modern: A Sprung, X Angriff, B/L ducken.", "GameCube: A salto, B ataque. Moderno: A salto, X ataque, B/L agacharse.",
       "GameCube: A salto, B attacco. Moderno: A salto, X attacco, B/L abbassarsi."}},
+    {{"Touch buttons", "Boutons tactiles", "Touch-Tasten", "Botones t&aacute;ctiles", "Pulsanti touch"},
+     {"Automatic hides them when you use a controller. Off needs a controller.", "Automatique les cache avec une manette. Non exige une manette.",
+      "Automatisch: mit Controller unsichtbar. Aus geht nur mit Controller.", "Autom&aacute;tico los oculta al usar un mando. No exige un mando.",
+      "Automatico li nasconde con un controller. No richiede un controller."}},
     {{"Jump key", "Touche saut", "Sprung-Taste", "Tecla salto", "Tasto salto"},
      {"Keyboard or mouse button to jump.", "Touche pour sauter.", "Taste zum Springen.", "Tecla para saltar.", "Tasto per saltare."}},
     {{"Attack / swim key", "Attaque / nage", "Angriff / Schwimmen", "Ataque / nadar", "Attacco / nuoto"},
@@ -160,7 +168,8 @@ std::vector<LevelChoice> FindPlayableLevels(const std::vector<std::string>& file
 
 ControlsPage::ControlsPage(ControlSettings& settings) : m_settings(settings) {
   for (int i = 0; i <= static_cast<int>(ControlsRow::Defaults); ++i)
-    m_rows.push_back(static_cast<ControlsRow>(i));
+    if (static_cast<ControlsRow>(i) != ControlsRow::Touch || hasTouchscreen)
+      m_rows.push_back(static_cast<ControlsRow>(i));
 }
 
 std::vector<int> ControlsPage::ValuesOf(ControlsRow row) const {
@@ -169,6 +178,7 @@ std::vector<int> ControlsPage::ValuesOf(ControlsRow row) const {
   switch (row) {
     case ControlsRow::Sensitivity: return Steps(50, 200, 10);
     case ControlsRow::Deadzone: return Steps(5, 40, 5);
+    case ControlsRow::Touch: return {0, 1, 2};
     case ControlsRow::Defaults: return {};
     default: return {0, 1};
   }
@@ -182,6 +192,7 @@ int ControlsPage::Get(ControlsRow row) const {
     case ControlsRow::Deadzone: return m_settings.stickDeadzone;
     case ControlsRow::Rumble: return m_settings.controllerRumble;
     case ControlsRow::Layout: return m_settings.controllerLayout;
+    case ControlsRow::Touch: return m_settings.touchButtons;
     case ControlsRow::KeyJump: return static_cast<int>(m_settings.keyJump);
     case ControlsRow::KeyAttack: return static_cast<int>(m_settings.keyAttack);
     case ControlsRow::KeyCrouch: return static_cast<int>(m_settings.keyCrouch);
@@ -203,6 +214,7 @@ void ControlsPage::Set(ControlsRow row, int value) {
     case ControlsRow::Deadzone: m_settings.stickDeadzone = value; break;
     case ControlsRow::Rumble: m_settings.controllerRumble = value != 0; break;
     case ControlsRow::Layout: m_settings.controllerLayout = value; break;
+    case ControlsRow::Touch: m_settings.touchButtons = value; break;
     case ControlsRow::KeyJump: m_settings.keyJump = static_cast<KeyCode>(value); break;
     case ControlsRow::KeyAttack: m_settings.keyAttack = static_cast<KeyCode>(value); break;
     case ControlsRow::KeyCrouch: m_settings.keyCrouch = static_cast<KeyCode>(value); break;
@@ -296,6 +308,7 @@ std::string ControlsPage::ValueOf(ControlsRow row, int language) const {
     case ControlsRow::Sensitivity: return std::to_string(m_settings.cameraSensitivity) + "%";
     case ControlsRow::Deadzone: return std::to_string(m_settings.stickDeadzone) + "%";
     case ControlsRow::Layout: return Pick(kLayouts[m_settings.controllerLayout ? 1 : 0], language);
+    case ControlsRow::Touch: return Pick(kTouch[m_settings.touchButtons], language);
     case ControlsRow::Defaults: return {};
     default: return Pick(Get(row) != 0 ? kOn : kOff, language);
   }

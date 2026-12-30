@@ -45,6 +45,11 @@ What the program prints is in the log of the system: `adb logcat -s Vexxed SDL`.
 - The game always fills the screen, so the settings have no rows for the window. It begins with low quality, 720 lines and at most 60
   frames a second; the player can choose more.
 - Back is the Escape key: it goes back in the menus, and pauses and continues in a level.
+- There are buttons on the screen for fingers. In a level, a stick appears where the left thumb comes down, and a finger on the right half
+  turns the camera; the small letters are those of a GameCube controller, which the game talks about. In the menus there are a cross
+  and A, B and X, and in the settings also Y, L and R. A controller or a keyboard hides them, and a touch brings them back; the
+  setting is under **Controls**. `input/touch_controls` has no graphics and is tested on the computer; `video/touch_overlay` draws them.
+  A computer with a touchscreen shows them after the first touch.
 - The game stands still and is silent while something of the system covers it, such as the notifications. In the background, SDL stops
   the whole program at once, so the settings are saved from an event watch (`BackgroundWatch`) and not from the loop of the game.
 - The movies of the PlayStation 2 and Xbox are left out, as there is no FFmpeg for Android yet.

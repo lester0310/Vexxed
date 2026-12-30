@@ -1,10 +1,15 @@
 #include "camera_input.hpp"
 
+#include "video/picture.hpp"
+
 #include <SDL3/SDL_mouse.h>
+#include <SDL3/SDL_touch.h>
+#include <SDL3/SDL_video.h>
 #include <aurora/aurora.h>
 #include <dolphin/pad.h>
 
 #include <algorithm>
+#include <cmath>
 #include <utility>
 
 namespace vexxed {
@@ -103,13 +108,14 @@ void CameraInput::CatchMouse(bool isCaught) {
   m_hasMouse = SDL_SetWindowRelativeMouseMode(aurora_get_window(), isCaught) && isCaught;
 }
 
-void CameraInput::Handle(const SDL_Event& event) {
+void CameraInput::Handle(const SDL_Event& given) {
   constexpr float kDegrees = 0.2f; // for each point that the mouse moves
+  SDL_Event event = given;
   if ((event.type == SDL_EVENT_KEY_DOWN || event.type == SDL_EVENT_KEY_UP) && event.key.scancode == SDL_SCANCODE_AC_BACK) { // the Back button of Android
-    SDL_Event escape = event;
-    escape.key.scancode = SDL_SCANCODE_ESCAPE;
-    escape.key.key = SDLK_ESCAPE;
-    return Handle(escape);
+    event.key.scancode = SDL_SCANCODE_ESCAPE;
+    event.key.key = SDLK_ESCAPE;
+  } else if (event.type == SDL_EVENT_KEY_DOWN) {
+    touch.Hide(); // a keyboard, or a remote control
   }
   if (TakeForSettings(event))
     return; // it is not held either, or it would act in the menu at once
@@ -173,7 +179,14 @@ void CameraInput::Handle(const SDL_Event& event) {
   case SDL_EVENT_MOUSE_WHEEL:
     m_wheel += event.wheel.y;
     break;
+  case SDL_EVENT_FINGER_DOWN:
+  case SDL_EVENT_FINGER_MOTION:
+  case SDL_EVENT_FINGER_UP:
+  case SDL_EVENT_FINGER_CANCELED:
+    HandleFinger(event.tfinger);
+    break;
   case SDL_EVENT_WINDOW_FOCUS_LOST:
+    touch.LetGo();
     m_held.reset();
     m_tapped.reset();
     m_mouseLeftHeld = m_mouseRightHeld = false;
@@ -188,6 +201,50 @@ void CameraInput::Rumble(bool isOn) {
   const bool wanted = isOn && m_settings.controllerRumble;
   if (std::exchange(m_rumbles, wanted) != wanted)
     PADControlMotor(m_padChannel, wanted ? PAD_MOTOR_RUMBLE : PAD_MOTOR_STOP_HARD);
+}
+
+void CameraInput::ShowTouch() {
+  int count = 0;
+  SDL_TouchID* const devices = SDL_GetTouchDevices(&count);
+  for (int i = 0; devices && i < count; ++i)
+    hasTouchscreen = hasTouchscreen || SDL_GetTouchDeviceType(devices[i]) == SDL_TOUCH_DEVICE_DIRECT;
+  SDL_free(devices);
+  if (hasTouchscreen)
+    touch.Show();
+}
+
+void CameraInput::HandleFinger(const SDL_TouchFingerEvent& event) {
+  if (SDL_GetTouchDeviceType(event.touchID) != SDL_TOUCH_DEVICE_DIRECT)
+    return; // the touchpad of a computer
+  hasTouchscreen = true;
+  const Rectangle window = WindowOnScreen();
+  const float x = std::lerp(window.left, window.right, event.x), y = std::lerp(window.top, window.bottom, event.y);
+  if (event.type == SDL_EVENT_FINGER_DOWN)
+    touch.Down(event.fingerID, x, y);
+  else if (event.type == SDL_EVENT_FINGER_MOTION)
+    touch.Move(event.fingerID, x, y);
+  else
+    touch.Up(event.fingerID);
+}
+
+void CameraInput::ReadTouch(CameraControls& controls, bool usesPad) {
+  const Rectangle window = WindowOnScreen();
+  TouchControls::Area safe{window.left, window.top, window.right, window.bottom};
+  SDL_Rect part{};
+  int width = 0, height = 0;
+  if (SDL_GetWindowSafeArea(aurora_get_window(), &part) && SDL_GetWindowSize(aurora_get_window(), &width, &height) && width > 0 && height > 0) {
+    const auto across = [&](int at) { return std::lerp(window.left, window.right, static_cast<float>(at) / static_cast<float>(width)); };
+    const auto down = [&](int at) { return std::lerp(window.top, window.bottom, static_cast<float>(at) / static_cast<float>(height)); };
+    safe = {across(part.x), down(part.y), across(part.x + part.w), down(part.y + part.h)};
+  }
+  // Nothing can be drawn on the bars around the picture.
+  safe = {std::max(safe.left, -SideWidth()), std::max(safe.top, 0.0f), std::min(safe.right, kScreenWidth + SideWidth()), std::min(safe.bottom, kScreenHeight)};
+  touch.SetArea({window.left, window.top, window.right, window.bottom}, safe);
+  touch.SetUse(m_settings.touchButtons == 1 ? TouchControls::Use::Always
+               : m_settings.touchButtons == 2 && m_hasPad ? TouchControls::Use::Never : TouchControls::Use::Automatic);
+  if (usesPad)
+    touch.Hide();
+  touch.AddTo(controls, m_settings);
 }
 
 CameraControls CameraInput::Read() {
@@ -338,6 +395,7 @@ CameraControls CameraInput::Read() {
   if (lrNow && !m_lrHeld)
     controls.flyToggle = true;
   m_lrHeld = lrNow;
+  ReadTouch(controls, usesPad);
   return controls;
 }
 

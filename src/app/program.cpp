@@ -13,6 +13,7 @@
 #include "video/draw_budget.hpp"
 #include "video/picture.hpp"
 #include "video/screenshot.hpp"
+#include "video/touch_overlay.hpp"
 
 #include <aurora/event.h>
 #include <aurora/gfx.h>
@@ -246,6 +247,8 @@ int RunProgram(int argc, char* argv[]) {
   // Not for pictures, recordings and tests: they do not listen to the player.
   const bool isPlayed = (!options.level.empty() || menus) && options.screenshot.empty() && !options.benchmark && !script && !recorder && options.frames == 0;
   vexxed::CameraInput input(isPlayed);
+  if (!kHasWindow)
+    input.ShowTouch();
   if (options.play)
     input.CatchMouse(true);
   if (options.play)
@@ -344,6 +347,8 @@ int RunProgram(int argc, char* argv[]) {
     bool isUsed = false, unpluggedNow = false; // the player does something
     const auto controls = [&] {
       input.SetSettings(settings.controls);
+      using TouchMode = vexxed::TouchControls::Mode;
+      input.touch.SetMode(!menus || !menus->IsOpen() ? TouchMode::Play : menus->ShowsGraphics() ? TouchMode::Page : TouchMode::Menu);
       const auto read = isStill ? vexxed::CameraControls{} : script ? script->At(frames == 0 ? -1 : now - step, now) : input.Read();
       if (read.toggleFullscreen && !options.benchmark)
         settings.graphics.isFullscreen = !settings.graphics.isFullscreen;
@@ -408,6 +413,7 @@ int RunProgram(int argc, char* argv[]) {
       DrawTimes(scene.times);
     else if (settings.graphics.shownNumbers != 0)
       DrawRate(scene.times);
+    vexxed::DrawTouchControls(input.touch);
     if (input.ShowsPosition() && scene.vexx) DrawPosition(scene.vexx->play.Get(), scene.levelFile);
     DrawControllerUnplugged(controllerBanner, unpluggedNow, input.HasController(), isUsed, menus ? menus->language : static_cast<int>(options.language.value_or(vexxed::Language::English)));
     ++frames;

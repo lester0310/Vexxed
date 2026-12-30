@@ -19,7 +19,7 @@ struct PortPageHappened {
 std::uint32_t RepeatMenuButtons(float seconds, const LevelLinks::Buttons& buttons, float& timer);
 
 enum class ControlsRow {
-  Sensitivity, InvertX, InvertY, Deadzone, Rumble, Layout,
+  Sensitivity, InvertX, InvertY, Deadzone, Rumble, Layout, Touch,
   KeyJump, KeyAttack, KeyCrouch, KeyClaws, KeyLook, KeyBehind, KeyReset, KeyFly,
   Defaults
 };
