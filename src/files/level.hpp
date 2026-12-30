@@ -88,6 +88,7 @@ struct Level {
   // What is not there at first, but links can show it or make it solid. Ghosts are always here.
   std::vector<Object> laterObjects;
   std::vector<Solid> laterSolids;
+  std::optional<float> lowest; // only in levels made for the port: Vexx dies below this height. Else it is 20 m below everything
   std::optional<Start> start;  // the entrance; or else where Vexx stands, or else the first place where he can arrive
   std::size_t hidden = 0;      // objects that the game shows only later, or never
   std::size_t unknown = 0;     // objects whose type is not on the disc

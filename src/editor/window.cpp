@@ -78,7 +78,22 @@ void Window::SaveSettings(int width, int height) {
   m_settings.Save(m_folder / "editor.txt");
 }
 
+static bool IsMap(const fs::path& path) {
+  std::string ending = PathToText(path.extension());
+  std::transform(ending.begin(), ending.end(), ending.begin(), [](char c) { return c >= 'A' && c <= 'Z' ? static_cast<char>(c + 32) : c; });
+  return ending == ".glb";
+}
+
 void Window::Open(const std::string& path) {
+  if (IsMap(TextToPath(path))) {
+    if (!m_session.LostMap().empty()) // the answer to the question where it is
+      m_session.FindMap(TextToPath(path));
+    else if (m_session.HasDisc())
+      m_session.NewWorld(TextToPath(path));
+    else
+      m_session.Say("Open the game first, then the map.", true);
+    return;
+  }
   if (TextToPath(path).extension() == std::string(".") + kEnding) {
     if (m_session.HasDisc())
       Do([this, path] { m_session.OpenProject(TextToPath(path)); });
@@ -109,13 +124,16 @@ void Window::Pick(Job job) {
   m_job = job;
   auto promise = std::make_unique<Picked>();
   m_pick = promise->get_future();
-  static const SDL_DialogFileFilter kProjects{"Projects of the editor", kEnding};
+  static const SDL_DialogFileFilter kProjects{"Projects of the editor", kEnding}, kMaps{"Maps (glTF Binary)", "glb"};
+  const bool isMap = job == Job::NewWorld || job == Job::OtherMap || job == Job::SolidMap || job == Job::LostMap;
   const fs::path& file = m_session.ProjectFile();
   const std::string beside = file.empty() ? std::string() : PathToText(file.parent_path());
   const std::string folder = job == Job::OpenDisc || job == Job::OpenFolder ? m_settings.lastOpenFolder : job == Job::Export ? m_settings.lastExportFolder : beside;
   const char* const place = folder.empty() ? nullptr : folder.c_str();
   if (job == Job::OpenDisc)
     SDL_ShowOpenFileDialog(Chosen, promise.release(), m_window, nullptr, 0, place, false);
+  else if (isMap)
+    SDL_ShowOpenFileDialog(Chosen, promise.release(), m_window, &kMaps, 1, place, false);
   else if (job == Job::OpenProject)
     SDL_ShowOpenFileDialog(Chosen, promise.release(), m_window, &kProjects, 1, place, false);
   else if (job == Job::SaveProject)
@@ -136,7 +154,15 @@ void Window::TakePick() {
       m_next = nullptr; // no saving, so nothing that waits for it
     return;
   }
-  if (job == Job::OpenDisc || job == Job::OpenFolder || job == Job::OpenProject) {
+  if (job == Job::OtherMap || job == Job::SolidMap) {
+    if (const World* const world = m_session.OpenWorld()) {
+      World changed = *world;
+      (job == Job::OtherMap ? changed.map : changed.solid) = path;
+      m_session.ChangeWorld(changed, job == Job::OtherMap ? "Another map" : "Map for the collision", 0);
+    }
+  } else if (job == Job::LostMap) {
+    m_session.FindMap(TextToPath(path));
+  } else if (job == Job::OpenDisc || job == Job::OpenFolder || job == Job::OpenProject || job == Job::NewWorld) {
     Open(path);
   } else if (job == Job::Export) {
     m_settings.lastExportFolder = path;
@@ -172,9 +198,18 @@ void Window::Save(bool asks) {
   }
 }
 
-void Window::Play() {
-  if (m_session.Scene())
-    m_session.Play(m_view.WhereToPlay(m_session));
+void Window::Play(bool fromStart) {
+  if (!m_session.Scene())
+    return;
+  const auto vexx = fromStart ? FindType(*m_session.Document(), kVexx) : std::nullopt;
+  if (fromStart && !vexx)
+    return m_session.Say("Vexx has no place where he starts.", true);
+  if (!vexx)
+    return static_cast<void>(m_session.Play(m_view.WhereToPlay(m_session)));
+  const NodePtr node = m_session.Document()->Find(*vexx);
+  Vector feet = VectorOf(*node, "pos");
+  feet[1] -= kVexxMiddle;
+  m_session.Play({feet, VectorOf(*node, "rot")[1]});
 }
 
 void Window::Delete() {
@@ -229,8 +264,12 @@ void Window::Shortcuts() {
     return;
   if (ImGui::IsKeyPressed(ImGuiKey_Delete, false) || ImGui::IsKeyPressed(ImGuiKey_Backspace, false))
     Delete();
-  if (ImGui::IsKeyPressed(ImGuiKey_Escape, false))
-    m_session.Select({});
+  if (ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
+    if (m_view.brush)
+      m_view.brush.reset();
+    else
+      m_session.Select({});
+  }
   if (ImGui::IsKeyPressed(ImGuiKey_L, false))
     m_hasLists = !m_hasLists;
   if (ImGui::IsKeyPressed(ImGuiKey_F, false))
@@ -247,13 +286,24 @@ void Window::LevelList() {
   ImGui::SetNextItemWidth(270 * Scale());
   const auto& levels = m_session.Levels();
   const auto open = std::find_if(levels.begin(), levels.end(), [&](const LevelEntry& level) { return level.file == m_session.Level(); });
-  if (!ImGui::BeginCombo("##level", open == levels.end() ? "Choose a level" : open->label.c_str(), ImGuiComboFlags_HeightLargest))
+  // Like data\\levels\\custom\\bob\\bob.atr
+  const auto nameOf = [](const std::string& file) { return file.substr(file.find_last_of('\\') + 1, file.size() - file.find_last_of('\\') - 5); };
+  const std::string shown = m_session.IsWorld() ? nameOf(m_session.Level()) : open == levels.end() ? "Choose a level" : open->label;
+  if (!ImGui::BeginCombo("##level", shown.c_str(), ImGuiComboFlags_HeightLargest))
     return;
   if (ImGui::IsWindowAppearing())
     ImGui::SetKeyboardFocusHere();
   ImGui::SetNextItemWidth(-1);
   ImGui::InputTextWithHint("##filter", "Search", m_levelFilter, sizeof m_levelFilter);
   ImGui::BeginChild("Levels", {0, 380 * Scale()});
+  std::string wanted;
+  for (const auto& [file, level] : m_session.GetProject().levels)
+    if (IsWorldName(file) && Matches(file, m_levelFilter) && ImGui::Selectable((nameOf(file) + "  (your world)").c_str(), file == m_session.Level()))
+      wanted = file;
+  if (!wanted.empty()) {
+    m_session.OpenLevel(wanted);
+    ImGui::CloseCurrentPopup();
+  }
   for (const LevelEntry& level : levels) {
     if (!Matches(level.label, m_levelFilter))
       continue;
@@ -329,7 +379,7 @@ void Window::Tools() {
     if (ImGui::InputText("##name", name, sizeof name))
       m_session.GetProject().name = name;
     ImGui::PushTextWrapPos(360 * Scale());
-    ImGui::TextDisabled("It holds the whole object lists of the changed levels, which come from the game. Do not share it.");
+    ImGui::TextDisabled("The object lists of changed levels of the game come from the game, and so do the sky and the lights of your worlds. Do not share them.");
     ImGui::PopTextWrapPos();
     if (ImGui::Button("Choose a folder...")) {
       Pick(Job::Export);
@@ -355,6 +405,9 @@ void Window::Bar() {
     ImGui::OpenPopup("File menu");
   if (ImGui::BeginPopup("File menu")) {
     const bool canChange = !m_session.IsBusy();
+    if (ImGui::MenuItem("New world from a map (.glb)...", nullptr, false, canChange && m_session.HasDisc()))
+      Pick(Job::NewWorld);
+    ImGui::Separator();
     if (ImGui::MenuItem("Open project...", nullptr, false, canChange))
       Pick(Job::OpenProject);
     if (ImGui::MenuItem("New project", nullptr, false, canChange))
@@ -478,6 +531,24 @@ void Window::Questions() {
     }
     ImGui::EndPopup();
   }
+  if (!m_session.LostMap().empty() && !m_session.IsBusy() && !ImGui::IsPopupOpen("Where is the map?"))
+    ImGui::OpenPopup("Where is the map?");
+  if (begin("Where is the map?")) {
+    ImGui::TextUnformatted("The map of this world is not where it was, or cannot be read:");
+    ImGui::TextUnformatted(m_session.LostMap().c_str());
+    ImGui::Dummy({0, 6 * Scale()});
+    if (m_session.LostMap().empty() || m_session.IsBusy()) // it has been found
+      ImGui::CloseCurrentPopup();
+    ImGui::TextDisabled("Choose it, or drop it on the window.");
+    if (ImGui::Button("Choose the file..."))
+      Pick(Job::LostMap);
+    ImGui::SameLine();
+    if (ImGui::Button("Cancel")) {
+      m_session.ForgetLostMap();
+      ImGui::CloseCurrentPopup();
+    }
+    ImGui::EndPopup();
+  }
   if (begin("Delete anyway?")) {
     LevelDocument* const document = m_session.Document();
     const auto others = document ? document->LinkedTo(m_session.Selected()) : std::vector<Key>{};
@@ -500,8 +571,14 @@ void Window::Questions() {
 void Window::Draw(float width, float height) {
   TakePick();
   m_session.Update();
-  if (m_session.JustOpened())
-    m_view.Reset(*m_session.Scene(), m_session.Scene()->Start());
+  bool isNewWorld = false;
+  if (m_session.JustOpened()) {
+    auto start = m_session.Scene()->Start();
+    if (const auto vexx = m_session.IsWorld() ? FindType(*m_session.Document(), kVexx) : std::nullopt)
+      start = Level::Start{VectorOf(*m_session.Document()->Find(*vexx), "pos"), VectorOf(*m_session.Document()->Find(*vexx), "rot")[1]};
+    m_view.Reset(*m_session.Scene(), start);
+    isNewWorld = m_session.IsWorld();
+  }
   constexpr double kCopyEvery = 30; // seconds
   if (ImGui::GetTime() - m_copyAt > kCopyEvery) {
     m_copyAt = ImGui::GetTime();
@@ -560,6 +637,16 @@ void Window::Draw(float width, float height) {
         Catalog();
         ImGui::EndTabItem();
       }
+      if (m_session.OpenWorld() && ImGui::BeginTabItem("World", nullptr, isNewWorld ? ImGuiTabItemFlags_SetSelected : 0)) {
+        WorldPanel();
+        ImGui::EndTabItem();
+      } else {
+        m_view.brush.reset(); // painting is only possible with its choices
+      }
+      if (ImGui::BeginTabItem("Check")) {
+        CheckPanel();
+        ImGui::EndTabItem();
+      }
       ImGui::EndTabBar();
     }
     ImGui::End();
@@ -573,6 +660,8 @@ void Window::Draw(float width, float height) {
   ImGui::SetCursorPosY(2 * s);
   Footer();
   ImGui::End();
+  if (std::exchange(m_removesWorld, false))
+    m_session.RemoveWorld();
   // The panels can have changed the level.
   m_session.Update();
   m_view.Draw(m_session, {width, height});

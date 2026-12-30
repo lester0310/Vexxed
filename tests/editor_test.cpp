@@ -146,21 +146,21 @@ static void TestProject() {
 
   const fs::path folder = fs::temp_directory_path() / "vexxed-editor-test";
   fs::remove_all(folder);
-  CHECK(ExportMod(project, folder, error) && ReadModInfo(folder).name == project.name);
+  CHECK(ExportMod(project, folder, {}, error) && ReadModInfo(folder).name == project.name);
   CHECK(ReadWholeFile(folder / "data/levels/a/a.ati", error) == std::string(wanted.begin(), wanted.end()));
   CHECK(!fs::exists(folder / "data/levels/b/b.ati"));
   project.levels.begin()->second.document.Undo();
   project.levels.begin()->second.document.Undo();
   project.levels.begin()->second.document.Undo();
-  CHECK(!project.IsChanged() && ExportMod(project, folder, error) && !fs::exists(folder / "data/levels/a/a.ati"));
+  CHECK(!project.IsChanged() && ExportMod(project, folder, {}, error) && !fs::exists(folder / "data/levels/a/a.ati"));
   fs::remove_all(folder);
   fs::create_directories(folder);
   std::ofstream(folder / "letter.txt") << "mine";
-  CHECK(!ExportMod(project, folder, error) && !fs::exists(folder / "mod.txt"));
+  CHECK(!ExportMod(project, folder, {}, error) && !fs::exists(folder / "mod.txt"));
   fs::remove_all(folder);
   project.levels.begin()->second.list = "..\\..\\a.ati";
   project.levels.begin()->second.document.Remove({0});
-  CHECK(!ExportMod(project, folder, error));
+  CHECK(!ExportMod(project, folder, {}, error));
   fs::remove_all(folder);
   CHECK(FolderName("My  Level: 2!") == "my-level-2" && FolderName("../") == "level");
 }

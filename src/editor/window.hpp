@@ -3,6 +3,7 @@
 
 #include "session.hpp"
 #include "view.hpp"
+#include "world_objects.hpp"
 
 #include "explorer/settings.hpp"
 
@@ -12,7 +13,9 @@
 #include <filesystem>
 #include <functional>
 #include <future>
+#include <optional>
 #include <string>
+#include <vector>
 
 namespace vexxed::editor {
 
@@ -29,13 +32,13 @@ public:
   void SaveSettings(int width, int height);
 
 private:
-  enum class Job { None, OpenDisc, OpenFolder, OpenProject, SaveProject, Export };
+  enum class Job { None, OpenDisc, OpenFolder, OpenProject, SaveProject, Export, NewWorld, OtherMap, SolidMap, LostMap };
 
   void Pick(Job job);
   void TakePick();
   void Do(const std::function<void()>& next); // now, or after a question if there are changes that are not saved
   void Save(bool asks);
-  void Play();
+  void Play(bool fromStart = false);
   void Shortcuts();
   void Welcome();
   void Bar();
@@ -62,6 +65,14 @@ private:
   bool Fields(TextNode& node, int level); // for all parts of a node. Returns whether something has changed
   bool Field(TextNode& part);
   void LinkedObjects(const Entry& entry);
+  // world_panel.cpp
+  void WorldPanel(); // of a world of the player's own
+  void MapFields(const World& world);
+  void GoalFields();
+  void SkyFields(const World& world);
+  void PaintFields(const World& world);
+  std::optional<LevelDocument> ChooseLevel(const char* label, const char* help); // one of the game, when it has just been chosen
+  void CheckPanel();
 
   SDL_Window* m_window;
   std::filesystem::path m_folder;
@@ -80,6 +91,10 @@ private:
   std::string m_type; // chosen in the catalog
   unsigned m_edit = 1u << 30; // the number of the change in the panel that goes on, see LevelDocument::Change
   double m_copyAt = 0;
+  bool m_movesObjects = true, m_removesWorld = false;
+  View::Brush m_brush; // the last one, for the next time
+  std::vector<Problem> m_problems;
+  std::optional<std::pair<std::string, unsigned>> m_checked; // the level and its revision that m_problems belongs to
 };
 
 } // namespace vexxed::editor

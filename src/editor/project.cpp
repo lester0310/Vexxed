@@ -1,5 +1,7 @@
 #include "project.hpp"
 
+#include "world.hpp"
+
 #include "files/mods.hpp"
 #include "files/tree_archive.hpp"
 
@@ -271,7 +273,7 @@ std::optional<std::string> ReadWholeFile(const fs::path& file, std::string& erro
   return std::nullopt;
 }
 
-bool ExportMod(const Project& project, const fs::path& folder, std::string& error) {
+bool ExportMod(const Project& project, const fs::path& folder, const BuildLevel& build, std::string& error) {
   std::error_code problem;
   std::string ignored;
   std::vector<std::string> before;
@@ -291,19 +293,32 @@ bool ExportMod(const Project& project, const fs::path& folder, std::string& erro
   for (const auto& [name, level] : project.levels) {
     if (!level.document.IsChanged())
       continue;
-    fs::path file;
-    if (!PathInFolder(folder, level.list, file)) {
-      error = "The name of this file cannot be used: " + level.list;
-      return false;
+    std::map<std::string, std::vector<std::uint8_t>> own;
+    if (IsWorldName(name)) {
+      auto built = build(name, level.document, error);
+      if (!built) {
+        error = "The files of " + name + " cannot be made: " + error;
+        return false;
+      }
+      own = std::move(*built);
+    } else {
+      own.emplace(level.list, level.document.Write());
     }
-    if (!WriteWholeFile(file, level.document.Write(), error))
-      return false;
-    files.push_back(level.list);
+    for (const auto& [target, contents] : own) {
+      fs::path file;
+      if (!PathInFolder(folder, target, file)) {
+        error = "The name of this file cannot be used: " + target;
+        return false;
+      }
+      if (!WriteWholeFile(file, contents, error))
+        return false;
+      files.push_back(target);
+    }
   }
   // A level that is as it was again must not stay in the mod.
   for (const std::string& old : before) {
     fs::path file;
-    if (std::find(files.begin(), files.end(), old) == files.end() && old.ends_with(".ati") && PathInFolder(folder, old, file))
+    if (std::find(files.begin(), files.end(), old) == files.end() && (old.ends_with(".ati") || old.starts_with("data\\levels\\custom\\")) && PathInFolder(folder, old, file))
       fs::remove(file, problem);
   }
   std::string title = project.name;

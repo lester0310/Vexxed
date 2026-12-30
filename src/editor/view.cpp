@@ -1,5 +1,7 @@
 #include "view.hpp"
 
+#include "world_objects.hpp"
+
 #include "video/picture.hpp"
 
 #include <aurora/imgui.h>
@@ -18,11 +20,6 @@ namespace {
 constexpr float kNearest = 0.15f, kFarthest = 4000;
 constexpr float kHover = 0.9f; // of what has no model, such as shards: measured at those of the game
 
-Spot MouseNow() {
-  const ImVec2 mouse = ImGui::GetIO().MousePos;
-  return {mouse.x, mouse.y};
-}
-
 // From the place of a thing down to where it touches the ground
 Vector FootOf(const Stage::Thing& thing) {
   if (thing.kind == Kind::Pickup && thing.IsMarker())
@@ -31,6 +28,11 @@ Vector FootOf(const Stage::Thing& thing) {
 }
 
 } // namespace
+
+Spot View::MouseNow() {
+  const ImVec2 mouse = ImGui::GetIO().MousePos;
+  return {mouse.x, mouse.y};
+}
 
 void View::Reset(const Stage& stage, const std::optional<Level::Start>& start) {
   const Vector middle = (stage.Low() + stage.High()) * 0.5f;
@@ -49,6 +51,8 @@ void View::Reset(const Stage& stage, const std::optional<Level::Start>& start) {
   m_doing = Doing::Nothing;
   m_target = m_hovered = {};
   m_covered.clear();
+  m_brushed.clear();
+  brush.reset();
   previews.Clear();
 }
 
@@ -74,13 +78,21 @@ void View::Update(Session& session, const Spot& corner, const Spot& size, float 
   }
   Fly(session, isHovered);
   m_lens.view = m_camera.View();
-  HandleMouse(session, isHovered);
+  if (brush && session.OpenWorld())
+    Paint(session, isHovered);
+  else
+    HandleMouse(session, isHovered);
   if (session.Scene()) {
     session.Update(); // what the mouse has changed is drawn now, not one frame later
     ImDrawList& list = *ImGui::GetWindowDrawList();
     list.PushClipRect({corner[0], corner[1]}, {corner[0] + size[0], corner[1] + size[1]}, true);
     DrawMarks(session, list);
-    DrawHandles(session, list);
+    if (brush && session.OpenWorld())
+      DrawBrush(session, list);
+    else
+      DrawHandles(session, list);
+    if (hasGuide && isHovered && session.OpenWorld())
+      DrawGuide(session, list);
     list.PopClipRect();
   }
 }
@@ -401,26 +413,62 @@ void View::PutOnGround(Session& session) {
 
 void View::Add(Session& session, const std::string& type, const Vector& surface) {
   LevelDocument& document = *session.Document();
-  const Key key = document.Add(NewObject(type, LabelOf(type), surface), "Add " + LabelOf(type));
+  if (const auto vexx = type == kVexx && session.OpenWorld() ? FindType(document, kVexx) : std::nullopt) { // there is only one of him
+    document.Change({*vexx}, [&](TextNode& node) { SetVector(node, "POS", surface + Vector{0, kVexxMiddle, 0}); }, "Move the start");
+    session.Select({*vexx});
+    return;
+  }
+  const auto make = [&](const Vector& place) {
+    return session.OpenWorld() ? NewWorldObject(type, LabelOf(type), place) : NewObject(type, LabelOf(type), place);
+  };
+  const Key key = document.Add(make(surface), "Add " + LabelOf(type));
   session.Update(); // loads its model, which tells how high it stands
   if (const Stage::Thing* const thing = session.Scene()->Find(key)) {
     const Vector place = {Snap(surface[0], grid), surface[1] - FootOf(*thing)[1], Snap(surface[2], grid)};
     // The same step for the undo list
     document.Undo();
-    const Key again = document.Add(NewObject(type, LabelOf(type), place), "Add " + LabelOf(type));
+    const Key again = document.Add(make(place), "Add " + LabelOf(type));
     session.Update();
     session.Select({again});
   }
 }
 
+std::optional<Vector> View::InFront(Session& session) const {
+  constexpr float kMost = 60;
+  const auto surface = SurfaceAt(session, {m_lens.corner[0] + m_lens.size[0] / 2, m_lens.corner[1] + m_lens.size[1] / 2}, {});
+  return surface && Length(*surface - m_camera.eye) < kMost ? surface : std::nullopt;
+}
+
+Vector View::FreeSpot(Session& session, const Vector& place) const {
+  constexpr float kApart = 1.5f, kReach = 3; // meters
+  const auto isFree = [&](const Vector& spot) {
+    const auto& things = session.Scene()->Things();
+    return std::none_of(things.begin(), things.end(), [&](const auto& thing) {
+      const Vector way = thing.second.place - spot;
+      return thing.second.kind != Kind::Path && std::fabs(way[1]) < kReach && std::hypot(way[0], way[2]) < kApart * 0.6f;
+    });
+  };
+  // In squares around it, each larger than the one before
+  for (int ring = 0; ring < 8; ++ring)
+    for (int x = -ring; x <= ring; ++x)
+      for (int z = -ring; z <= ring; ++z) {
+        if (std::max(std::abs(x), std::abs(z)) != ring)
+          continue;
+        const Vector from = place + Vector{static_cast<float>(x) * kApart, 1, static_cast<float>(z) * kApart};
+        const auto below = session.Scene()->PointAt({from, {0, -1, 0}}, false);
+        const Vector spot = {from[0], below && below->distance < kReach ? from[1] - below->distance : place[1], from[2]};
+        if (isFree(spot))
+          return spot;
+      }
+  return place;
+}
+
 void View::AddInFront(Session& session, const std::string& type) {
   if (!session.Scene())
     return;
-  const Spot middle = {m_lens.corner[0] + m_lens.size[0] / 2, m_lens.corner[1] + m_lens.size[1] / 2};
-  const auto surface = SurfaceAt(session, middle, {});
-  const Ray ray = m_lens.Through(middle);
-  constexpr float kMost = 60, kUsual = 10;
-  Add(session, type, surface && Length(*surface - ray.from) < kMost ? *surface : ray.At(kUsual));
+  const Ray ray = m_lens.Through({m_lens.corner[0] + m_lens.size[0] / 2, m_lens.corner[1] + m_lens.size[1] / 2});
+  constexpr float kUsual = 10;
+  Add(session, type, FreeSpot(session, InFront(session).value_or(ray.At(kUsual))));
 }
 
 Level::Start View::WhereToPlay(Session& session) const {
@@ -445,6 +493,7 @@ void View::Draw(Session& session, const Spot& window) {
   const auto seconds = static_cast<float>(ImGui::GetTime());
   constexpr float kFront = 0.02f; // the part of the depth that belongs to the small pictures
   SetUpPicture(m_lens, window, kNearest, kFarthest, kFront, 1);
+  stage->showsPaint = brush.has_value() || showsPaint;
   stage->Draw(m_lens.view, seconds, hasHidden);
   if (listsWidth > 0) { // the background of the lists, which have none, so that the small pictures can be seen
     const float width = kScreenWidth / window[0], height = kScreenHeight / window[1];

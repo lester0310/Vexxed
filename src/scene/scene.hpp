@@ -176,6 +176,7 @@ struct Scene {
   std::optional<Level::Start> start;
   bool hasGivenStart = false; // by --from: no performance takes Vexx away from there
   std::string levelFile;
+  std::optional<float> lowest; // Level::lowest
   std::array<float, 3> levelLow{}, levelHigh{}; // corners of the box that the camera shows
   std::optional<FlyingCamera> flying;   // once the player has moved the camera
   bool isFlying = false;    // the player moves the camera instead

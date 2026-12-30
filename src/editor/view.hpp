@@ -31,6 +31,16 @@ public:
   Previews previews;            // in the lists. The window says each frame where they are
   float listsWidth = 0;         // 0: they are hidden
 
+  // Painting the ground of a world. Then the left button paints and does not choose anything.
+  enum class Reach { Triangle, Flat, Material };
+  struct Brush {
+    Surface surface = Surface::Climbable;
+    Reach reach = Reach::Flat;
+  };
+  std::optional<Brush> brush;
+  bool showsPaint = false; // also while nothing is painted
+  bool hasGuide = false; // shows at the mouse how large Vexx is and how far he jumps
+
   View() { shows.fill(true); }
 
   // Handles the mouse and the keys and draws the marks, in the ImGui window that is open. `corner` and `size`: the place of the picture
@@ -46,6 +56,8 @@ public:
   void Reset(const Stage& stage, const std::optional<Level::Start>& start); // for a new level
   void Frame(Session& session);                                             // flies to what is selected
   void PutOnGround(Session& session);
+  Vector FreeSpot(Session& session, const Vector& place) const; // on the ground beside others, so that new objects do not cover each other
+  std::optional<Vector> InFront(Session& session) const; // the surface in the middle of the picture, if it is near
   // Adds an object where the middle of the picture shows a surface, or else in front of the camera
   void AddInFront(Session& session, const std::string& type);
   // On the ground below the camera, looking where it looks
@@ -59,6 +71,7 @@ private:
     std::optional<std::size_t> point;
   };
 
+  static Spot MouseNow();
   void Fly(Session& session, bool isHovered);
   void Come(Session& session, float share); // nearer to what is in the middle, by this share of the way to it. Below 0: away
   void HandleMouse(Session& session, bool isHovered);
@@ -71,6 +84,12 @@ private:
   // Of the handles; nothing without a selection
   std::optional<Vector> Middle(Session& session) const;
   Axes HandleAxes(Session& session) const;
+
+  // view_paint.cpp
+  std::vector<std::size_t> FindBrushed(Session& session, const Spot& mouse) const; // the triangles that the brush reaches from here
+  void Paint(Session& session, bool isHovered); // instead of HandleMouse
+  void DrawBrush(Session& session, ImDrawList& list) const;
+  void DrawGuide(Session& session, ImDrawList& list) const;
 
   void FindCovered(const Stage& stage, unsigned revision);
   void DrawMarks(Session& session, ImDrawList& list);
@@ -85,6 +104,7 @@ private:
   Lens m_lens;
   float m_pinch = 1;
   bool m_isWheelTurned = false;
+  std::vector<std::size_t> m_brushed; // what a click would paint now
   float m_scale = 1; // points of the screen for one of the layout
   Doing m_doing = Doing::Nothing;
   Spot m_from{}; // of the mouse, when the button went down

@@ -84,7 +84,7 @@ bool LoadVexx(vexxed::GameFiles& files, TextureCache& cache, Scene& scene, std::
                         [&](const std::vector<std::string>& names) { return LoadTextures(files, names, cache); });
   auto vertices = character.vertices;
   scene.vexx = Scene::Vexx{std::move(*settings), std::move(animations), {}, {}, std::move(face), std::move(faceClips), scene.levelCharacters.size(),
-                           vexxed::Play(scene.start->position, scene.start->degrees * kRadians, lowest - kBelow)};
+                           vexxed::Play(scene.start->position, scene.start->degrees * kRadians, scene.lowest.value_or(lowest - kBelow))};
   scene.levelCharacters.push_back({std::move(character), std::move(vertices), std::move(textures), {vexxed::kNoChange}});
   scene.movements.push_back({std::nullopt, 1, true, {}, std::nullopt}); // MoveVexx does it
   LoadLooks(files, cache, scene);

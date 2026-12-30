@@ -176,9 +176,10 @@ vexxed_target(vexxed-files)
 target_link_libraries(vexxed-files PRIVATE vexxed_disc vexxed_mods vexxed_tools)
 
 # The level editor without its window
-add_library(vexxed_editing STATIC src/editor/handles.cpp src/editor/kinds.cpp src/editor/level_document.cpp src/editor/project.cpp)
+add_library(vexxed_editing STATIC src/editor/handles.cpp src/editor/kinds.cpp src/editor/level_document.cpp src/editor/map_file.cpp src/editor/project.cpp src/editor/solid_file.cpp
+  src/editor/world.cpp src/editor/world_objects.cpp)
 vexxed_target(vexxed_editing)
-target_link_libraries(vexxed_editing PUBLIC vexxed_files nlohmann_json::nlohmann_json)
+target_link_libraries(vexxed_editing PUBLIC vexxed_files vexxed_mods nlohmann_json::nlohmann_json)
 
 # Offline model and level browser
 find_package(Threads REQUIRED)
@@ -198,8 +199,8 @@ endif ()
 
 # The level editor
 add_executable(vexxed-editor
-  src/editor/main.cpp src/editor/panels.cpp src/editor/previews.cpp src/editor/session.cpp src/editor/stage.cpp src/editor/view.cpp src/editor/view_marks.cpp
-  src/editor/window.cpp src/explorer/icons.cpp src/explorer/settings.cpp src/explorer/style.cpp)
+  src/editor/main.cpp src/editor/panels.cpp src/editor/previews.cpp src/editor/session.cpp src/editor/session_world.cpp src/editor/stage.cpp src/editor/view.cpp src/editor/view_marks.cpp src/editor/view_paint.cpp
+  src/editor/window.cpp src/editor/world_panel.cpp src/explorer/icons.cpp src/explorer/settings.cpp src/explorer/style.cpp)
 vexxed_target(vexxed-editor)
 target_link_libraries(vexxed-editor PRIVATE vexxed_editing vexxed_scene vexxed_installer aurora::main imgui Threads::Threads)
 if (WIN32)
@@ -254,6 +255,11 @@ vexxed_target(editor_test)
 target_link_libraries(editor_test PRIVATE vexxed_editing)
 add_test(NAME editor COMMAND editor_test)
 
+add_executable(editor_world_test tests/editor_world_test.cpp)
+vexxed_target(editor_world_test)
+target_link_libraries(editor_world_test PRIVATE vexxed_editing)
+add_test(NAME editor_world COMMAND editor_world_test)
+
 add_executable(glb_mod_test tests/glb_mod_test.cpp)
 vexxed_target(glb_mod_test)
 target_link_libraries(glb_mod_test PRIVATE vexxed_mods vexxed_tools)
@@ -266,7 +272,7 @@ add_test(NAME mod_library COMMAND mod_library_test)
 
 # Windows: put Aurora's DLLs next to the programs
 if (WIN32)
-  set(programs vexxed vexxed-files vexxed-explorer vexxed-editor installer_test options_test glb_mod_test mod_library_test)
+  set(programs vexxed vexxed-files vexxed-explorer vexxed-editor installer_test options_test glb_mod_test mod_library_test editor_test editor_world_test)
   if (VEXXED_GAME_CODE)
     list(APPEND programs vexxed-compare)
   endif ()

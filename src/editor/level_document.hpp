@@ -29,6 +29,7 @@ using Entries = std::vector<Entry>;
 
 bool IsObject(const TextNode& node);
 bool IsPath(const TextNode& node);
+bool IsOfEditor(const TextNode& node); // the game never gets it, see world.hpp
 long long IdOf(const TextNode& node); // 0 without one
 std::string NameOf(const TextNode& node);
 std::string TypeOf(const TextNode& object); // the file of its type, as in Level::Object::model
@@ -58,8 +59,8 @@ public:
   // One step for the undo list. `gesture`: steps with the same number, but not 0, become one, such as all moves until the mouse button goes up.
   void Change(const std::vector<Key>& keys, const std::function<void(TextNode&)>& change, const std::string& label, unsigned gesture = 0);
   void Replace(const Entries& changed, const std::string& label, unsigned gesture = 0);
-  Key Add(TextNode node, const std::string& label); // gets a new ID
-  void Remove(const std::vector<Key>& keys);
+  Key Add(TextNode node, const std::string& label, unsigned gesture = 0); // gets a new ID
+  void Remove(const std::vector<Key>& keys, const std::string& label = {}, unsigned gesture = 0);
   // Copies get IDs of their own, and links and paths inside of the group lead to the copies. Copies the paths that must move with them too.
   // Returns the keys of the copies in the same order, without those of such paths.
   std::vector<Key> Duplicate(const std::vector<Key>& keys);

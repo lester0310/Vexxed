@@ -5,6 +5,7 @@
 
 #include "project.hpp"
 #include "stage.hpp"
+#include "world.hpp"
 
 #include "files/game_disc.hpp"
 #include "files/game_files.hpp"
@@ -30,6 +31,8 @@ struct TypeEntry {
   std::size_t used = 0; // so often in all levels together
 };
 
+constexpr char kModelFolder[] = "worlds"; // in the folder of the editor: the maps of worlds, as it shows them
+
 class Session {
 public:
   // `folder`: for the automatic copy of the project, and for playing
@@ -47,6 +50,28 @@ public:
   const std::string& DiscName() const { return m_description; }
   const std::vector<LevelEntry>& Levels() const { return m_levels; }
   const std::vector<TypeEntry>& Types() const { return m_types; }
+
+  // Worlds of the player's own. What they are made of is in their document, see world.hpp.
+  struct Ground {
+    std::shared_ptr<const MapFile> map, solid; // `solid`: null if the map itself is solid
+    std::vector<FaceMark> marks;               // of the solid one
+    std::vector<Surface> surfaces;             // the same, as they are painted now
+    std::shared_ptr<const Neighbors> neighbors;
+    const MapFile& Solid() const { return solid ? *solid : *map; }
+  };
+  void NewWorld(const std::filesystem::path& map);
+  bool IsWorld() const { return IsWorldName(m_project.openLevel); }
+  const World* OpenWorld() { return Scene() && IsWorld() ? &m_world : nullptr; } // null: a level of the game, or none
+  const Ground& OpenGround() const { return m_ground; }
+  void ChangeWorld(const World& world, const std::string& label, unsigned gesture);
+  // Also turns and moves the objects, so that they stay at their places in the map
+  void MoveWorld(const World& world, bool withObjects, const std::string& label, unsigned gesture);
+  // The world whose map is not where it was, or empty. Then the window asks for it, and calls the next one.
+  const std::string& LostMap() const { return m_lostMap; }
+  void FindMap(const std::filesystem::path& map);
+  void ForgetLostMap() { m_lostMap.clear(); }
+  void RemoveWorld();
+  std::optional<LevelDocument> ReadOther(const std::string& level); // a level of the game, to take something from it
 
   Project& GetProject() { return m_project; }
   const std::filesystem::path& ProjectFile() const { return m_projectFile; }
@@ -91,7 +116,13 @@ private:
     std::string level, error;
     std::optional<EditedLevel> edited; // nothing: the project has it already
     std::unique_ptr<Stage> stage;
+    Ground ground;
+    std::string lostMap;
   };
+  static void LoadWorld(GameFiles& files, const std::filesystem::path& folder, const std::filesystem::path& beside, const LevelDocument& document, Loaded& out);
+  static LevelDocument MakeWorld(GameFiles& files, const std::string& path, const MapFile& map, const std::string& sky);
+  std::optional<GameFilesOut> Build(const std::string& level, const LevelDocument& document, std::string& error) const;
+  void FollowWorld(); // after a change of the document
   static Opened ReadDisc(std::string path);
   static std::optional<EditedLevel> ReadLevel(GameFiles& files, const std::string& level, std::string& error);
   const std::string& TextNow() const; // of all changes; empty: none
@@ -108,6 +139,10 @@ private:
   std::string m_savedText, m_copiedText;
   mutable std::string m_textNow, m_textFor; // the last result of TextNow, and what it belongs to
   std::unique_ptr<Stage> m_stage;
+  World m_world; // of the open level, if it is one
+  Ground m_ground;
+  NodePtr m_worldNode;
+  std::string m_lostMap, m_lostLevel;
   unsigned m_shown = 0; // the revision of the document that the stage shows
   bool m_justOpened = false;
   std::vector<Key> m_selected;

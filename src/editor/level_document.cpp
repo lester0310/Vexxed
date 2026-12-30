@@ -47,6 +47,7 @@ const TextNode* PositionOfPoint(const TextNode& point) {
 
 bool IsObject(const TextNode& node) { return SameName(node.name, "actor") || SameName(node.name, "fragment"); }
 bool IsPath(const TextNode& node) { return SameName(node.name, "path"); }
+bool IsOfEditor(const TextNode& node) { return CleanFileName(node.name).starts_with("editor_"); }
 
 long long IdOf(const TextNode& node) {
   const TextNode* const id = node.Find("id");
@@ -121,7 +122,8 @@ std::optional<LevelDocument> LevelDocument::Read(const std::vector<std::uint8_t>
 std::vector<std::uint8_t> LevelDocument::Write() const {
   TextDocument out{m_kind, {}};
   for (const Entry& entry : m_entries)
-    out.parts.push_back(*entry.node);
+    if (!IsOfEditor(*entry.node))
+      out.parts.push_back(*entry.node);
   return out.Write();
 }
 
@@ -155,6 +157,7 @@ void LevelDocument::Commit(Entries entries, const std::string& label, unsigned g
     if (m_undo.size() > kMostSteps)
       m_undo.erase(m_undo.begin());
   }
+  m_undo.back().label = label;
   m_redo.clear();
   m_entries = std::move(entries);
   ++m_revision;
@@ -186,19 +189,19 @@ void LevelDocument::Replace(const Entries& changed, const std::string& label, un
   Commit(std::move(entries), label, gesture);
 }
 
-Key LevelDocument::Add(TextNode node, const std::string& label) {
+Key LevelDocument::Add(TextNode node, const std::string& label, unsigned gesture) {
   SetId(node, NewId());
   Entries entries = m_entries;
   const Key key = m_next++;
   entries.push_back({key, std::make_shared<const TextNode>(std::move(node))});
-  Commit(std::move(entries), label, 0);
+  Commit(std::move(entries), label, gesture);
   return key;
 }
 
-void LevelDocument::Remove(const std::vector<Key>& keys) {
+void LevelDocument::Remove(const std::vector<Key>& keys, const std::string& label, unsigned gesture) {
   Entries entries = m_entries;
   std::erase_if(entries, [&](const Entry& entry) { return Contains(keys, entry.key); });
-  Commit(std::move(entries), keys.size() == 1 ? "Delete" : "Delete " + std::to_string(keys.size()), 0);
+  Commit(std::move(entries), !label.empty() ? label : keys.size() == 1 ? "Delete" : "Delete " + std::to_string(keys.size()), gesture);
 }
 
 std::vector<Key> LevelDocument::Duplicate(const std::vector<Key>& keys) {

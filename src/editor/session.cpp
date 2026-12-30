@@ -92,6 +92,8 @@ Session::~Session() {
 }
 
 std::optional<EditedLevel> Session::ReadLevel(GameFiles& files, const std::string& level, std::string& error) {
+  if (IsWorldName(level)) // its project has everything
+    return EditedLevel{level.substr(0, level.size() - 4) + ".ati", EmptyLevel()};
   std::string list = FindList(files, level, error);
   const auto data = list.empty() ? std::nullopt : files.Read(list, error);
   auto document = data ? LevelDocument::Read(*data, error) : std::nullopt;
@@ -181,9 +183,23 @@ void Session::OpenLevel(const std::string& level) {
     return;
   m_selected.clear();
   point.reset();
+  m_lostMap.clear();
   m_busyWith = "Loading the level";
   const auto known = m_project.levels.find(level);
   const std::optional<LevelDocument> document = known == m_project.levels.end() ? std::nullopt : std::optional(known->second.document);
+  m_files->SetModFolders({});
+  if (IsWorldName(level)) {
+    if (!document)
+      return Say("This world is not in the project.", true);
+    m_files->SetModFolders({m_folder / kModelFolder});
+    m_loading = std::async(std::launch::async, [files = m_files.get(), level, document, folder = m_folder / kModelFolder, beside = m_projectFile.parent_path()] {
+      Loaded out;
+      out.level = level;
+      LoadWorld(*files, folder, beside, *document, out);
+      return out;
+    });
+    return;
+  }
   m_loading = std::async(std::launch::async, [files = m_files.get(), level, document] {
     Loaded out;
     out.level = level;
@@ -216,13 +232,21 @@ void Session::Update() {
   }
   if (IsReady(m_loading)) {
     Loaded loaded = m_loading.get();
-    if (!loaded.stage) {
+    if (!loaded.lostMap.empty()) {
+      m_lostMap = loaded.lostMap;
+      m_lostLevel = loaded.level;
+      Say(loaded.error, true);
+    } else if (!loaded.stage) {
       Say("This level cannot be opened: " + loaded.error, true);
     } else {
       if (loaded.edited)
         m_project.levels.insert_or_assign(loaded.level, std::move(*loaded.edited));
       m_project.openLevel = loaded.level;
       m_stage = std::move(loaded.stage);
+      m_ground = std::move(loaded.ground);
+      m_worldNode.reset();
+      if (IsWorld())
+        FollowWorld();
       m_shown = Document()->Revision();
       m_justOpened = true;
       const std::size_t missing = m_stage->Warnings().size();
@@ -234,6 +258,8 @@ void Session::Update() {
   if (LevelDocument* const document = Document(); document && Scene() && document->Revision() != m_shown) {
     m_stage->Follow(*document);
     m_shown = document->Revision();
+    if (IsWorld())
+      FollowWorld();
     const auto isGone = [&](Key key) { return !m_stage->Find(key); };
     std::erase_if(m_selected, isGone);
     if (m_selected.empty())
@@ -307,13 +333,16 @@ void Session::NewProject() {
   m_savedText.clear();
   m_copiedText.clear();
   m_stage.reset();
+  m_ground = {};
+  m_worldNode.reset();
+  m_lostMap.clear();
   m_selected.clear();
   point.reset();
 }
 
 bool Session::Export(const fs::path& folder) {
   std::string error;
-  if (!ExportMod(m_project, folder, error)) {
+  if (!ExportMod(m_project, folder, [this](const std::string& level, const LevelDocument& document, std::string& problem) { return Build(level, document, problem); }, error)) {
     Say(error, true);
     return false;
   }

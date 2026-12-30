@@ -205,6 +205,7 @@ bool LoadLevel(vexxed::GameFiles& files, const LevelRequest& request, const vexx
   for (const auto& [number, settings] : waters)
     scene.water.Add(number, scene.level, scene.solids, settings);
   ShowSolids(scene, request.collision);
+  scene.lowest = level->lowest;
   scene.start = level->start;
   scene.hasSilentClock = request.level.find("inside_ghost_ship") != std::string::npos; // CCountdownDisplay::Setup
   if (scene.links && !request.entrance.empty())

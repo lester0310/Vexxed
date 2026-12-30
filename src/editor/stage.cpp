@@ -248,7 +248,47 @@ Stage::Thing Stage::Make(const NodePtr& node) {
   return thing;
 }
 
-bool Stage::Load(const std::string& level, const LevelDocument& document, std::string& error) {
+void Stage::MeasureGround() {
+  m_low = kLowest;
+  m_high = kHighest;
+  for (const Piece& piece : m_ground)
+    for (const Vector& corner : Corners(piece))
+      Widen(m_low, m_high, corner);
+}
+
+void Stage::PlaceGround(const Matrix& place) {
+  for (Piece& piece : m_ground)
+    piece.place = place;
+  for (PlacedModel& paint : m_paint)
+    paint.places = {place};
+  MeasureGround();
+  m_arranged.reset();
+}
+
+void Stage::SetPaint(Model model) {
+  constexpr float kOpacity = 0.7f;
+  m_paint.clear();
+  if (model.strips.empty() || m_ground.empty())
+    return;
+  m_paint.push_back(PlacedModel{std::move(model), {}, {m_ground.front().place}, {kOpacity}, false, LitKind::None});
+}
+
+bool Stage::Load(const std::string& level, const LevelDocument& document, std::string& error, const Ground* own) {
+  if (own) {
+    for (const std::string& name : own->models) {
+      Level::Object model;
+      model.model = name;
+      const auto mesh = FindMesh(model);
+      if (!mesh) {
+        error = m_warnings.back();
+        return false;
+      }
+      m_ground.push_back({*mesh, own->place});
+    }
+    Follow(document);
+    MeasureGround();
+    return true;
+  }
   // The level without its objects: only the ground is left.
   const auto ground = Level::Load(level, [&](const std::string& name, std::string& problem) {
     return name.ends_with(".ati") ? std::optional(TextDocument{"ati", {}}.Write()) : Read(name, problem);
@@ -261,11 +301,7 @@ bool Stage::Load(const std::string& level, const LevelDocument& document, std::s
   }
   Follow(document);
 
-  m_low = kLowest;
-  m_high = kHighest;
-  for (const Piece& piece : m_ground)
-    for (const Vector& corner : Corners(piece))
-      Widen(m_low, m_high, corner);
+  MeasureGround();
   if (m_low[0] > m_high[0]) {
     for (const auto& [key, thing] : m_things)
       Widen(m_low, m_high, thing.place);
@@ -359,6 +395,31 @@ std::optional<Stage::Pointed> Stage::PointAt(const Ray& ray, bool hidden, const 
   return out;
 }
 
+std::optional<Stage::GroundPoint> Stage::HitGround(const Ray& ray) const {
+  using namespace vector_math;
+  std::optional<GroundPoint> out;
+  for (const Piece& piece : m_ground) {
+    const auto back = Invert(piece.place);
+    if (!back)
+      continue;
+    const Ray inside{Transform(*back, ray.from), Rotate(*back, ray.along)};
+    const Mesh& mesh = m_meshes[piece.mesh];
+    const auto farthest = [&] { return out ? out->distance : kFarthest; };
+    if (!HitsBox(inside, mesh.low, mesh.high, farthest()))
+      continue;
+    for (std::size_t i = 0; i < mesh.faces.size(); ++i) {
+      if (i % kGroup == 0 && !HitsBox(inside, mesh.groups[i / kGroup][0], mesh.groups[i / kGroup][1], farthest())) {
+        i += kGroup - 1;
+        continue;
+      }
+      const Vector &a = mesh.points[mesh.faces[i].corners[0]], &b = mesh.points[mesh.faces[i].corners[1]], &c = mesh.points[mesh.faces[i].corners[2]];
+      if (const auto distance = HitTriangle(inside, a, b, c); distance && *distance < farthest())
+        out = {*distance, Dot(inside.along, Cross(b - a, c - a)) > 0};
+    }
+  }
+  return out;
+}
+
 void Stage::Arrange(bool hidden) {
   constexpr float kSeenThrough = 0.45f;
   for (auto& model : m_models) {
@@ -399,6 +460,8 @@ void Stage::Draw(const Matrix& view, float seconds, bool hidden) {
   ToMtx(view, camera);
   SetLamp();
   DrawModels(m_models, m_characters, camera, seconds);
+  if (showsPaint && !m_paint.empty())
+    DrawModels(m_paint, {}, camera, seconds);
 }
 
 std::optional<Stage::Sample> Stage::SampleOf(const std::string& type) {

@@ -21,9 +21,13 @@ void Put16(Bytes& out, std::size_t value) {
   out.push_back(static_cast<std::uint8_t>(value));
 }
 
-std::array<std::uint8_t, 4> Color(const CollisionMesh& mesh, const CollisionMesh::Face& face) {
+using Colors = std::vector<std::array<std::uint8_t, 3>>;
+
+std::array<std::uint8_t, 4> Color(const CollisionMesh& mesh, const CollisionMesh::Face& face, const std::array<std::uint8_t, 3>* given) {
   std::array<float, 3> color = {240, 150, 60};
-  if ((mesh.Kinds(face) & CollisionMesh::Face::kSlippery) != 0)
+  if (given)
+    std::copy(given->begin(), given->end(), color.begin());
+  else if ((mesh.Kinds(face) & CollisionMesh::Face::kSlippery) != 0)
     color = {240, 90, 190};
   else if (face.normal[1] > 0.7f)
     color = {90, 200, 90};
@@ -71,7 +75,7 @@ CollisionMesh WithShapes(CollisionMesh mesh) {
   return mesh;
 }
 
-Model MakeModel(const CollisionMesh& mesh) {
+Model MakeModel(const CollisionMesh& mesh, const Colors* colors) {
   constexpr std::size_t kMostFaces = 65535 / 3; // for each set of vertices, because their numbers have 16 bits
   constexpr std::uint8_t kTriangles = 0x90;     // GX_TRIANGLES
   Model model;
@@ -87,7 +91,7 @@ Model MakeModel(const CollisionMesh& mesh) {
     Put16(commands, count * 3);
     for (std::size_t i = 0; i < count; ++i) {
       const auto& face = mesh.faces[first + i];
-      const auto color = Color(mesh, face);
+      const auto color = Color(mesh, face, colors ? &(*colors)[first + i] : nullptr);
       vertices.colors.insert(vertices.colors.end(), color.begin(), color.end());
       for (const std::size_t corner : {0, 1, 2}) {
         Put16(commands, vertices.positions.size() / 12);
@@ -118,6 +122,7 @@ Model MakeModel(const CollisionMesh& mesh) {
 
 } // namespace
 
-Model MakeVisible(const CollisionMesh& mesh) { return MakeModel(mesh.shapes.empty() ? mesh : WithShapes(mesh)); }
+Model MakeVisible(const CollisionMesh& mesh) { return MakeModel(mesh.shapes.empty() ? mesh : WithShapes(mesh), nullptr); }
+Model MakeVisible(const CollisionMesh& mesh, const Colors& colors) { return MakeModel(mesh, &colors); }
 
 } // namespace vexxed

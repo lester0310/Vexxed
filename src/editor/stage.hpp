@@ -27,7 +27,16 @@ public:
   // `files` must stay, and nobody else may use it while this reads.
   explicit Stage(GameFiles& files) : m_files(files) {}
   // Reads everything that the level needs. This can take a second, and needs no window.
-  bool Load(const std::string& level, const LevelDocument& document, std::string& error);
+  // `own`: of a level that is not from the game: its ground, as models that are all at the same place
+  struct Ground {
+    std::vector<std::string> models;
+    Matrix place = kNoChange;
+  };
+  bool Load(const std::string& level, const LevelDocument& document, std::string& error, const Ground* own = nullptr);
+  void PlaceGround(const Matrix& place); // only for such a level
+  // Colours on top of the ground, for how it is painted. They stand at the same place as the ground.
+  void SetPaint(Model model);
+  bool showsPaint = false;
   // Brings it up to date after a change of the document. Only reads what is new.
   void Follow(const LevelDocument& document);
 
@@ -60,6 +69,11 @@ public:
   };
   // The first thing that the ray meets, but not one of `except`. `hidden`: also what the game does not show, without triggers.
   std::optional<Pointed> PointAt(const Ray& ray, bool hidden, const std::vector<Key>& except = {}) const;
+  struct GroundPoint {
+    float distance;
+    bool isBack; // the ray comes from the side that nobody sees
+  };
+  std::optional<GroundPoint> HitGround(const Ray& ray) const; // without the objects
 
   // Everything, seen with a camera that has been set up. `hidden`: what the game does not show is drawn too, but can be seen through.
   void Draw(const Matrix& view, float seconds, bool hidden);
@@ -106,6 +120,7 @@ private:
   std::optional<Level> Place(const TextNode& node, std::string& error);
   void Measure(Thing& thing) const;
   void GiveTitles();
+  void MeasureGround();
   void Arrange(bool hidden); // fills the places of the models
 
   GameFiles& m_files;
@@ -116,6 +131,7 @@ private:
   std::vector<PlacedModel> m_models;
   std::vector<PlacedCharacter> m_characters;
   std::vector<Piece> m_ground;
+  std::vector<PlacedModel> m_paint;
   std::map<Key, Thing> m_things;
   std::map<std::string, Shape> m_shapes;
   std::map<std::string, std::optional<Sample>> m_samples;

@@ -127,6 +127,7 @@ struct Type {
   std::optional<BlinkNames> blink;
   Vector scale{1, 1, 1};
   float ground = 0; // height of the ground below the position of a character, less than 0
+  std::optional<float> lowest; // see Level::lowest
   bool isVexx = false;
   std::optional<Level::Backdrop::Kind> backdrop; // it is a part of the sky
   bool isHelper = false; // has a model for the level editor, but the game never draws it
@@ -283,8 +284,11 @@ private:
         }
         if (property.name == "actorinstances" && !property.text.empty())
           type.lists.push_back(FileName(property.text));
-        else if (property.name == "actor_variables")
+        else if (property.name == "actor_variables") {
           type.settings.Apply(property);
+          if (const TextPart* const lowest = property.Find("vexxed_lowest"); lowest && std::isfinite(lowest->Number()))
+            type.lowest = static_cast<float>(lowest->Number());
+        }
       }
       type.blink = BlinkNames::Read(part);
       return type;
@@ -424,6 +428,7 @@ std::optional<Level> Level::Load(const std::string& name, const ReadFile& read, 
   const Type* type = loader.FindType(CleanFileName(name), error);
   if (!type)
     return std::nullopt;
+  level.lowest = type->lowest;
   if (!type->model.empty()) {
     level.objects.push_back({type->model, kNoChange, {}, 1, true, false, {}, {}});
     level.solids.push_back({type->model, kNoChange, 1});
