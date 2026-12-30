@@ -39,7 +39,7 @@ void Vexx::Change(Action next) {
   if (IsGettingPower()) // GetStonePowerupExit and the others: also if something disturbs him
     power = action == Action::GetGlide ? Power::Glide : action == Action::GetStone ? Power::Stone : Power::Swim;
   m_ranOffEdge = (next == Action::Fall || next == Action::CarryFall) && !IsJumping() && action != Action::WallGrab && !IsHanging() && action != Action::PullUp &&
-                 !IsOnWall() && !IsOnBar() && !IsOnPole();
+                 (!IsAttackingInAir() || action == Action::ThrowFireInAir) && !IsOnWall() && !IsOnBar() && !IsOnPole();
   if ((IsOnWall() && action != Action::ClimbLeapStart && action != Action::ClimbCatch) || action == Action::BarHangLeft || action == Action::BarHangRight)
     m_climbDelay = 0.5f; // ClimbExit, ClimbDownExit and MonkeyBarIdleExit
   m_afterLongJump = (next == Action::Fall && action == Action::LongJump) ||

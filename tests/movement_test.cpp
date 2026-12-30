@@ -1455,6 +1455,31 @@ static void TestAttacks() {
   CHECK(t.vexx.action == Action::Fall);
   t.Run(2, kStand);
   CHECK(t.vexx.action == Action::Idle && t.vexx.onGround);
+  // When an attack in the air ends, he cannot jump again.
+  for (const Action attack : {Action::FlareKick, Action::Uppercut, Action::GroundBlast, Action::CancelJump}) {
+    Try one = make(3);
+    if (attack == Action::Uppercut || attack == Action::CancelJump) {
+      one = make();
+      one.Run(0.2f, {0, 0, false, false, true});
+      tap(one, {0, 0, false, false, true});
+      if (attack == Action::CancelJump) {
+        one.Run(0.55f, kStand);
+        one.Run(Vexx::kStep, {0, 0, true, false});
+      }
+    } else {
+      one.Run(0.2f, kStand);
+      if (attack == Action::FlareKick)
+        tap(one);
+      else
+        one.Run(Vexx::kStep, {0, 0, false, false, true});
+    }
+    CHECK(one.vexx.action == attack);
+    for (int i = 0; i < 200 && one.vexx.action == attack; ++i)
+      one.Run(Vexx::kStep, kStand);
+    CHECK(one.vexx.action == Action::Fall && !one.vexx.onGround);
+    one.Run(Vexx::kStep, {0, 0, true, true});
+    CHECK(one.vexx.action == Action::Fall);
+  }
   // The ground blast stops him in the air for a moment.
   t = make();
   t.Run(0.35f, {0, 1, true, true});

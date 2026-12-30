@@ -461,7 +461,7 @@ private:
   std::minstd_rand m_random;
   bool m_crouchHeld = false;
   bool m_afterLongJump = false; // he falls, or skids after landing, at the end of a long jump
-  bool m_ranOffEdge = false;    // he falls without having jumped
+  bool m_ranOffEdge = false;    // he falls without having jumped or attacked in the air. As in AttemptAirJump, fire that he throws does not count
   Vector m_realVelocity{};      // how he really moved in the last step
   std::optional<Hit> m_wall;    // that he touched in this step
   int m_stepsWithoutWall = 0;
