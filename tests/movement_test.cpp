@@ -1716,6 +1716,56 @@ static void TestCarry() {
   CHECK(std::fabs(vexx.position[0]) < 0.001f && std::fabs(vexx.position[1] - 8) < 0.001f && std::fabs(vexx.position[2] + 2) < 0.001f);
   CHECK(std::fabs(vexx.yaw - 0.5f - 1.5707963f) < 0.001f);
   CHECK(std::fabs(place[1][3] - (8 - Vexx::kSole)) < 0.001f && std::fabs(place[2][3] + 2) < 0.001f); // without a jump in between
+
+  // Pitch/roll transforms Vexx's body center around the pivot, not his feet (CActor::Turn, e.g. Monkey_Flip).
+  Play flipped({2, 5, 0}, 0, -100);
+  const Matrix pivot = PlaceObject({0, 5, 0}, {}, {1, 1, 1}), invPivot = PlaceObject({0, -5, 0}, {}, {1, 1, 1});
+  flipped.Carry(Multiply(pivot, Multiply(PlaceObject({}, {0, 0, 180}, {1, 1, 1}), invPivot)));
+  CHECK(Near(flipped.Get().position[0], -2) && Near(flipped.Get().position[1], 5) && Near(flipped.Get().position[2], 0));
+}
+
+// Link mode changes ("idle", "fall", "shocked") and steep flipping platforms (>45 degrees).
+static void TestLinkModesAndFlip() {
+  using Action = Vexx::Action;
+  // Change mode "idle" releases Vexx from monkey bars (Monkey_Flip flip_under).
+  Builder level;
+  level.Floor(-100, 100, -100, 100, 0, 0);
+  level.Box(-1, 5, -0.8f, 0.8f, 3, 3.2f, 0, 0, CollisionMesh::Face::kMonkeyBar);
+  Try t = AtWall();
+  t.world = level.Build();
+  Play play({0, kSole + 0.01f, 0}, kCamera, -100);
+  for (int i = 0; i < 6; ++i)
+    play.Update(t.settings, t.world, kStand, {}, Vexx::kStep);
+  play.Update(t.settings, t.world, {0, 0, true, true}, {}, Vexx::kStep);
+  for (int i = 0; i < 48; ++i)
+    play.Update(t.settings, t.world, {0, 0, false, true}, {}, Vexx::kStep);
+  CHECK(play.Get().action == Action::BarHangLeft);
+  play.Idle();
+  CHECK(play.Get().action == Action::Fall && !play.Get().onGround);
+  for (int i = 0; i < 90; ++i)
+    play.Update(t.settings, t.world, kStand, {}, Vexx::kStep);
+  CHECK(play.Get().onGround && play.Get().action == Action::Idle);
+
+  // "shocked" -> "idle" -> "fall"
+  play.Shock();
+  CHECK(play.Get().action == Action::Shocked);
+  play.Idle();
+  CHECK(play.Get().action == Action::Idle && play.Get().onGround);
+  play.Fall();
+  CHECK(play.Get().action == Action::Fall && !play.Get().onGround);
+
+  // A platform tilted past 45 degrees drops Vexx off instead of keeping onGround true.
+  Builder steep;
+  steep.Floor(-100, 100, -100, 100, -10, -10);
+  // 60-degree ramp in X: slope dy/dx = tan(60 deg) = 1.732, normal.y = 0.5 < kWalkable (0.707)
+  const float rise = std::tan(60.0f * kPi / 180.0f);
+  steep.Floor(-2, 2, -2, 2, -2 * rise, 2 * rise);
+  Try onSteep(steep.Build(), {0, 0, 0});
+  onSteep.vexx.position = {0, kSole, 0};
+  onSteep.vexx.onGround = true;
+  onSteep.vexx.action = Action::Idle;
+  onSteep.Run(Vexx::kStep, kStand);
+  CHECK(!onSteep.vexx.onGround || onSteep.vexx.action == Action::Slide);
 }
 
 // Links forbid him to jump, and allow it again.
@@ -1934,6 +1984,7 @@ int main() {
   TestHeld();
   TestHanging();
   TestCarry();
+  TestLinkModesAndFlip();
   TestSceneCamera();
   TestCameraAtLedge();
   TestBackToClimb();

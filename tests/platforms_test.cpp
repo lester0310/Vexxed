@@ -575,6 +575,30 @@ static void TestSlide() {
   CHECK(bounces >= 2 && lowest >= 0.9f && isBack);
 }
 
+// Events targeting Vexx: Turn off/on collision, kSpeed (channel 48), and kMoveX..kMoveZ (channels 54..56).
+static void TestVexxEvents() {
+  Scene scene({},
+              {LinkOf(Cause("Embarked by"),
+                      {Event("Turn off collision", {Value("es", 2)}),
+                       Event("Turn on collision", {Value("es", 2), Value("ed", 0.25)}),
+                       Event("ChCh", {Value("es", 2), Value("tach", 47), Value("v", 0)}),
+                       Event("ChCh", {Value("es", 2), Value("tach", 53), Value("v", 12), Value("ed", 0.25)}),
+                       Event("ChCh", {Value("es", 2), Value("tach", 54), Value("v", 7), Value("ed", 0.25)}),
+                       Event("ChCh", {Value("es", 2), Value("tach", 55), Value("v", -4), Value("ed", 0.25)})})});
+  scene.vexx.velocity = {3, 4, 0};
+  scene.Step(true, 1, 0.1f);
+  CHECK(!scene.log.orders.empty());
+  if (!scene.log.orders.empty()) {
+    const auto& first = scene.log.orders.back();
+    CHECK(first.passes);
+    CHECK(first.speed[0] && first.speed[1] && first.speed[2] && Near(*first.speed[0], 0) && Near(*first.speed[1], 0) && Near(*first.speed[2], 0));
+  }
+  scene.Step(true, 3, 0.1f);
+  const auto& last = scene.log.orders.back();
+  CHECK(!last.passes);
+  CHECK(last.position && Near((*last.position)[0], 12) && Near((*last.position)[1], 7) && Near((*last.position)[2], -4));
+}
+
 int main() {
   TestBounces();
   TestStop();
@@ -587,6 +611,7 @@ int main() {
   TestBouncer();
   TestFalling();
   TestSlide();
+  TestVexxEvents();
   TestRods();
   TestSpin();
   TestHarm();

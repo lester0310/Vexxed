@@ -257,8 +257,8 @@ makes a `.zip`, and on Linux an `.AppImage` (give the path of `appimagetool` wit
 It attaches packages to the run and starts each app for 20 seconds without a disc. Check the setup screenshots and
 [try the packages with a disc](docs/notes/next-steps.md) before publishing a release.
 
-The macOS app runs on the version of macOS that built it or newer. It is not notarized, so a Mac asks before it opens it. The Windows
-workflow skips FFmpeg, so PlayStation 2 and Xbox movies are unavailable in that package. Dawn and nod come to the build
+The macOS app runs on the version of macOS that built it or newer. It is not notarized, so a Mac asks before it opens it.
+All three package builds require FFmpeg for PlayStation 2 and Xbox movies. Dawn and nod come to the build
 without license files, so theirs are kept in `assets/licenses`.
 
 ### Linux desktop integration

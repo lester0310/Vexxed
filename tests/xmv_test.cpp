@@ -1,5 +1,6 @@
-// Exercise the bundled XMV demuxer without disc files or a video decoder.
+// Verify the bundled movie codecs and exercise the XMV demuxer without disc files.
 extern "C" {
+#include <libavcodec/avcodec.h>
 #include <libavformat/avformat.h>
 }
 
@@ -83,6 +84,11 @@ bool Check(unsigned overlap, bool badIndex) {
 } // namespace
 
 int main() {
+  for (const auto codec : {AV_CODEC_ID_WMV2, AV_CODEC_ID_ADPCM_IMA_XBOX, AV_CODEC_ID_PCM_S16LE, AV_CODEC_ID_MPEG2VIDEO})
+    if (!avcodec_find_decoder(codec)) {
+      std::fprintf(stderr, "Missing movie decoder: %s\n", avcodec_get_name(codec));
+      return 1;
+    }
   for (unsigned overlap : {0u, 4u, 8u})
     for (bool bad : {false, true})
       if (!Check(overlap, bad)) {

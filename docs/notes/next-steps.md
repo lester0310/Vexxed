@@ -24,7 +24,7 @@ For future builds, use these steps to check [optional desktop integration](../..
 2. Check the **Start it** step and the corresponding `started-*` screenshot for each system. The step checks that the process stays alive for 20 seconds without a disc. Confirm that the screenshot actually shows a usable setup window.
 3. On each system, launch the packaged app with a fresh profile. Select a [supported disc image](discs.md), finish setup, quit and relaunch without the image. Check the title screen, menus and the first playable level.
 4. Change a key binding and a graphics option. Save after a heart, quit, then load the slot and check that progress and settings survived. Test controller vibration, unplugging and reconnecting on hardware.
-5. Check speech, music and movie playback. The Windows workflow skips FFmpeg, so expect PlayStation 2 and Xbox movies only in the macOS and Linux packages. Check the [FFmpeg notices](ffmpeg.md) and bundled licenses before distributing builds.
+5. Check speech, music and movie playback on each platform, including PlayStation 2 and Xbox movies. Check the [FFmpeg notices](ffmpeg.md) and bundled licenses before distributing builds.
 
 Before publishing, compare the downloaded ZIPs with their [GitHub Actions artifact digests](https://docs.github.com/en/actions/tutorials/store-and-share-data#validating-artifacts). The Linux job still downloads `appimagetool` from the moving `continuous` URL. Pin and verify that tool to make builds easier to reproduce.
 

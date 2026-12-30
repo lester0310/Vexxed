@@ -313,6 +313,35 @@ void Vexx::FakeRun(bool runs) {
   Change(onGround ? Action::Idle : Action::Fall);
 }
 
+// CLinkEventToChangeMode -> CActor::SetMode("idle"): IdleSetup, and IdleAdvance drops into Fall when not on ground.
+void Vexx::Idle() {
+  if (IsDying() || IsSwimming() || action == Action::Celebrate)
+    return;
+  m_wall.reset();
+  lean = bank = bob = 0;
+  if (onGround) {
+    velocity = {};
+    if (action != Action::Idle)
+      Change(Action::Idle);
+    return;
+  }
+  if (IsOnBar() || IsOnWall() || IsHanging() || IsOnPole() || action == Action::WallGrab || action == Action::PullUp ||
+      action == Action::FakeRun || IsPosing() || action == Action::Shocked || IsGettingPower())
+    velocity = {0, velocity[1], 0};
+  if (action != Action::Fall)
+    Change(Action::Fall);
+}
+
+void Vexx::Fall() {
+  if (IsDying() || IsSwimming() || action == Action::Celebrate)
+    return;
+  m_wall.reset();
+  lean = bank = bob = 0;
+  onGround = false;
+  if (action != Action::Fall)
+    Change(Action::Fall);
+}
+
 void Vexx::Pose(std::string_view mode) {
   if (IsDying() || IsSwimming() || action == Action::Celebrate)
     return;
