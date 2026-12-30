@@ -39,7 +39,7 @@ void Vexx::Change(Action next) {
   if (IsGettingPower()) // GetStonePowerupExit and the others: also if something disturbs him
     power = action == Action::GetGlide ? Power::Glide : action == Action::GetStone ? Power::Stone : Power::Swim;
   m_ranOffEdge = (next == Action::Fall || next == Action::CarryFall) && !IsJumping() && action != Action::WallGrab && !IsHanging() && action != Action::PullUp &&
-                 !IsOnWall() && !IsOnBar() && !IsOnPole();
+                 (!IsAttackingInAir() || action == Action::ThrowFireInAir) && !IsOnWall() && !IsOnBar() && !IsOnPole();
   if ((IsOnWall() && action != Action::ClimbLeapStart && action != Action::ClimbCatch) || action == Action::BarHangLeft || action == Action::BarHangRight)
     m_climbDelay = 0.5f; // ClimbExit, ClimbDownExit and MonkeyBarIdleExit
   m_afterLongJump = (next == Action::Fall && action == Action::LongJump) ||
@@ -288,11 +288,11 @@ void Vexx::MoveOnGround(const SolidWorld& world, Vector movement) {
     velocity = {};
   Settle(world);
   // In a corner that is narrower than he is, the walls can keep him from touching the ground again.
-  constexpr float kStayed = 0.01f;
-  if (!onGround && Length(m_edge) == 0 && Length(position - start) < kStayed && FindBodyHit(world, start, {0, -kStepHeight, 0})) {
-    position = start;
-    onGround = true;
-  }
+  if (!onGround && isBlocked && Length(m_edge) == 0 && Length(position - start) < 0.01f)
+    if (const auto below = FindBodyHit(world, start, {0, -kStepHeight, 0}); below && below->isFoot && below->normal[1] >= kWalkable) {
+      position = start;
+      onGround = true;
+    }
 }
 
 // MoveWithoutStepping

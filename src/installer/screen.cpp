@@ -186,11 +186,29 @@ bool Show(const std::filesystem::path& game) {
   bool hover = false, closing = false;
   const auto start = SDL_GetTicks();
   bool intro = true;
+  bool warned = false;
   while (true) {
+    const bool finished = worker.valid() && worker.wait_for(0s) == std::future_status::ready;
     Progress visible;
     {
       std::lock_guard lock(mutex);
       visible = progress;
+    }
+    if (worker.valid() && visible.ps2Prototype && !warned && !stop.stop_requested()) {
+      warned = true;
+      SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_WARNING, "Vexxed",
+                               "Support for this PlayStation 2 prototype is experimental. "
+                               "Some scenes or actions may not work. Setup will continue extracting the files.", window.get());
+    }
+    if (finished) {
+      const auto error = worker.get();
+      if (error.empty())
+        return true;
+      if (!stop.stop_requested())
+        Error(window.get(), (progress.mismatch ? "Disc SHA-1 mismatch.\n" : std::string()) + error);
+      stop = std::stop_source{};
+      hover = false;
+      continue;
     }
     const float opacity = intro ? IntroOpacity(SDL_GetTicks() - start) : 1.f;
     if (opacity == 1.f)
@@ -247,6 +265,7 @@ bool Show(const std::filesystem::path& game) {
         Error(window.get(), choice.error + kOtherWay);
       if (!choice.path.empty()) {
         hover = false;
+        warned = false;
         progress = {};
         stop = std::stop_source{};
         worker = std::async(std::launch::async, [&, image = std::move(choice.path)] {
@@ -256,15 +275,6 @@ bool Show(const std::filesystem::path& game) {
           });
         });
       }
-    }
-    if (worker.valid() && worker.wait_for(0s) == std::future_status::ready) {
-      const auto error = worker.get();
-      if (error.empty())
-        return true;
-      if (!stop.stop_requested())
-        Error(window.get(), (progress.mismatch ? "Disc SHA-1 mismatch.\n" : std::string()) + error);
-      stop = std::stop_source{};
-      hover = false;
     }
   }
 }

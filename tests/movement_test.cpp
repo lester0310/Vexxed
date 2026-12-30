@@ -1455,6 +1455,31 @@ static void TestAttacks() {
   CHECK(t.vexx.action == Action::Fall);
   t.Run(2, kStand);
   CHECK(t.vexx.action == Action::Idle && t.vexx.onGround);
+  // When an attack in the air ends, he cannot jump again.
+  for (const Action attack : {Action::FlareKick, Action::Uppercut, Action::GroundBlast, Action::CancelJump}) {
+    Try one = make(3);
+    if (attack == Action::Uppercut || attack == Action::CancelJump) {
+      one = make();
+      one.Run(0.2f, {0, 0, false, false, true});
+      tap(one, {0, 0, false, false, true});
+      if (attack == Action::CancelJump) {
+        one.Run(0.55f, kStand);
+        one.Run(Vexx::kStep, {0, 0, true, false});
+      }
+    } else {
+      one.Run(0.2f, kStand);
+      if (attack == Action::FlareKick)
+        tap(one);
+      else
+        one.Run(Vexx::kStep, {0, 0, false, false, true});
+    }
+    CHECK(one.vexx.action == attack);
+    for (int i = 0; i < 200 && one.vexx.action == attack; ++i)
+      one.Run(Vexx::kStep, kStand);
+    CHECK(one.vexx.action == Action::Fall && !one.vexx.onGround);
+    one.Run(Vexx::kStep, {0, 0, true, true});
+    CHECK(one.vexx.action == Action::Fall);
+  }
   // The ground blast stops him in the air for a moment.
   t = make();
   t.Run(0.35f, {0, 1, true, true});
@@ -1694,6 +1719,19 @@ static void TestSettings() {
                                    {{"link", "", {}, {{"cause", "Time", {}, {{"time", "", {0.5}, {}}}}, {"events", "", {}, {recoil}}}}}});
   const auto withRecoil = VexxSettings::Read({shoots}, error);
   CHECK(withRecoil && withRecoil->blastRecoil == 9 && withRecoil->blastShotTime == 0.5f && read && read->blastRecoil == 8);
+  auto preview = actor;
+  for (auto& mode : preview.parts[2].parts)
+    if (mode.text == "gate_blast_start")
+      mode.text = "put_heart_in_gate";
+  CHECK(!VexxSettings::Read({preview}, error));
+  for (auto& field : preview.parts[1].parts)
+    if (field.name == "fslash3nocanceltime")
+      field.numbers = {0};
+  CHECK(!VexxSettings::Read({preview}, error, true));
+  std::erase_if(preview.parts[1].parts, [](const TextPart& field) { return field.name == "fslash3nocanceltime"; });
+  CHECK(!VexxSettings::Read({preview}, error));
+  const auto early = VexxSettings::Read({preview}, error, true);
+  CHECK(early && early->slash3Time == VexxSettings{}.slash3Time && early->Get(Clip::GateBlast).file == "data\\gate_blast_start.anm");
   auto bad = actor;
   bad.parts[1].parts[3].numbers = {0};
   CHECK(!VexxSettings::Read({bad}, error) && error.find("fmaxhvelocityjog") != std::string::npos);
@@ -1716,6 +1754,56 @@ static void TestCarry() {
   CHECK(std::fabs(vexx.position[0]) < 0.001f && std::fabs(vexx.position[1] - 8) < 0.001f && std::fabs(vexx.position[2] + 2) < 0.001f);
   CHECK(std::fabs(vexx.yaw - 0.5f - 1.5707963f) < 0.001f);
   CHECK(std::fabs(place[1][3] - (8 - Vexx::kSole)) < 0.001f && std::fabs(place[2][3] + 2) < 0.001f); // without a jump in between
+
+  // Pitch/roll transforms Vexx's body center around the pivot, not his feet (CActor::Turn, e.g. Monkey_Flip).
+  Play flipped({2, 5, 0}, 0, -100);
+  const Matrix pivot = PlaceObject({0, 5, 0}, {}, {1, 1, 1}), invPivot = PlaceObject({0, -5, 0}, {}, {1, 1, 1});
+  flipped.Carry(Multiply(pivot, Multiply(PlaceObject({}, {0, 0, 180}, {1, 1, 1}), invPivot)));
+  CHECK(Near(flipped.Get().position[0], -2) && Near(flipped.Get().position[1], 5) && Near(flipped.Get().position[2], 0));
+}
+
+// Link mode changes ("idle", "fall", "shocked") and steep flipping platforms (>45 degrees).
+static void TestLinkModesAndFlip() {
+  using Action = Vexx::Action;
+  // Change mode "idle" releases Vexx from monkey bars (Monkey_Flip flip_under).
+  Builder level;
+  level.Floor(-100, 100, -100, 100, 0, 0);
+  level.Box(-1, 5, -0.8f, 0.8f, 3, 3.2f, 0, 0, CollisionMesh::Face::kMonkeyBar);
+  Try t = AtWall();
+  t.world = level.Build();
+  Play play({0, kSole + 0.01f, 0}, kCamera, -100);
+  for (int i = 0; i < 6; ++i)
+    play.Update(t.settings, t.world, kStand, {}, Vexx::kStep);
+  play.Update(t.settings, t.world, {0, 0, true, true}, {}, Vexx::kStep);
+  for (int i = 0; i < 48; ++i)
+    play.Update(t.settings, t.world, {0, 0, false, true}, {}, Vexx::kStep);
+  CHECK(play.Get().action == Action::BarHangLeft);
+  play.Idle();
+  CHECK(play.Get().action == Action::Fall && !play.Get().onGround);
+  for (int i = 0; i < 90; ++i)
+    play.Update(t.settings, t.world, kStand, {}, Vexx::kStep);
+  CHECK(play.Get().onGround && play.Get().action == Action::Idle);
+
+  // "shocked" -> "idle" -> "fall"
+  play.Shock();
+  CHECK(play.Get().action == Action::Shocked);
+  play.Idle();
+  CHECK(play.Get().action == Action::Idle && play.Get().onGround);
+  play.Fall();
+  CHECK(play.Get().action == Action::Fall && !play.Get().onGround);
+
+  // A platform tilted past 45 degrees drops Vexx off instead of keeping onGround true.
+  Builder steep;
+  steep.Floor(-100, 100, -100, 100, -10, -10);
+  // 60-degree ramp in X: slope dy/dx = tan(60 deg) = 1.732, normal.y = 0.5 < kWalkable (0.707)
+  const float rise = std::tan(60.0f * kPi / 180.0f);
+  steep.Floor(-2, 2, -2, 2, -2 * rise, 2 * rise);
+  Try onSteep(steep.Build(), {0, 0, 0});
+  onSteep.vexx.position = {0, kSole, 0};
+  onSteep.vexx.onGround = true;
+  onSteep.vexx.action = Action::Idle;
+  onSteep.Run(Vexx::kStep, kStand);
+  CHECK(!onSteep.vexx.onGround || onSteep.vexx.action == Action::Slide);
 }
 
 // Links forbid him to jump, and allow it again.
@@ -1934,6 +2022,7 @@ int main() {
   TestHeld();
   TestHanging();
   TestCarry();
+  TestLinkModesAndFlip();
   TestSceneCamera();
   TestCameraAtLedge();
   TestBackToClimb();

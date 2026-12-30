@@ -28,6 +28,7 @@ public:
 
   Console MadeFor() const { return m_console; }
   // For the player, such as "GameCube, Europe (GJXP51)"
+  bool IsPs2Prototype() const { return m_ps2Prototype; }
   const std::string& Description() const { return m_description; }
 
   // The archive with nearly all of the game's files. It must not be used after the disc is closed.
@@ -57,6 +58,7 @@ private:
 
   Console m_console = Console::GameCube;
   std::string m_description;
+  bool m_ps2Prototype = false;
   std::filesystem::path m_folder;                 // empty: a disc image
   std::shared_ptr<Image> m_image;                 // of another console, or null
   bool m_isOpenInAurora = false;

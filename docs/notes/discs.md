@@ -6,7 +6,7 @@ Vexxed detects GameCube, PlayStation 2 and Xbox disc images. The table lists the
 |---|---|---|
 | GameCube, Europe (`GJXP51`) | everything that is ported | the game itself. All other notes are about it |
 | GameCube, other regions (any `GJX...`) | should work: the same files are looked for | **not tested**, no such disc was at hand |
-| PlayStation 2 | levels, characters, menus, sounds, movies (see below) | the final European disc and the demo of December 2002. The prototype of November 2002 cannot be played, and setup turns it away: it lacks some of Vexx's animations. Its levels can be looked at from the command line |
+| PlayStation 2 | levels, characters, menus, sounds, movies (see below) | the final European disc and the demo of December 2002. The November 2002 prototype is experimental (see below) |
 | Xbox | levels, characters, menus, sounds, movies (see below) | the prototype of 15 January 2003. A final disc was **not tested** |
 
 The game plays by the rules of the European GameCube version with every disc, because only that code is known. Levels, objects and texts
@@ -18,7 +18,16 @@ To check that every level still loads on each disc, without a window:
 python3 tools/check_levels.py orig/rom.rvz
 ```
 
-Pass additional supported images after the RVZ to check them in the same run. Check the November 2002 prototype separately with `--view`, which does not play the levels.
+Pass additional supported images after the RVZ to check them in the same run.
+
+## November 2002 PlayStation 2 prototype
+
+Only `XXXX_123.45` uses the early boot menu's response for missing options, the default third slash timing (0.9 seconds)
+and the earlier `put_heart_in_gate` animation. The health meter can load without the air bubble and power fill pictures.
+Its menus number their objects in another way, their entries name the next one, and the languages cannot be chosen. So
+`port_entries.cpp` finds the entries by their pictures, joins the new ones to the others, and lets the languages take the focus.
+There is no German, and in the other languages some words of the menus stay English.
+Setup keeps the disc ID in `SYSTEM.CNF`, so the same fixes apply after installation.
 
 ## What is different
 

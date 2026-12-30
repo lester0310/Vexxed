@@ -49,7 +49,7 @@ std::unique_ptr<MenuPart> MenuPart::Open(const Options& options, std::string& er
   part->disc = std::move(disc);
   part->menus = std::make_unique<Menus>(
       part->files, EffectFiles(part->files, part->cache), part->sounds ? &part->sounds->player : nullptr,
-      SavedGames(ReadSavedValueLists(part->files), SaveFolder(options), part->files.Main().MadeFor()),
+      SavedGames(ReadSavedValueLists(part->files), SaveFolder(options), part->files.Main().MadeFor(), part->files.Main().IsPs2Prototype()),
       Menus::Program{[owner = part.get()](const std::string& name, float volume) { owner->PlayMovie(name, volume); },
                      [owner = part.get()](bool paused) { owner->PauseMovie(paused); },
                      [owner = part.get()](int mode) {

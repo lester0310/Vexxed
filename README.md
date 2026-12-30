@@ -53,7 +53,7 @@
 > This repository contains **no game assets**: no levels, models, textures, music or movies. To play, you
 > will need your own, legally obtained copy of **Vexx**. Setup accepts GameCube, PlayStation 2 and Xbox images.
 > The European GameCube release (`GJXP51`) is the best tested. Other GameCube regions and the retail Xbox release remain untested.
-> The November 2002 PlayStation 2 prototype is unplayable. See [which discs work](docs/notes/discs.md) and the
+> Support for the November 2002 PlayStation 2 prototype is experimental. See [which discs work](docs/notes/discs.md) and the
 > [extra build step for PlayStation 2 and Xbox movies](docs/notes/ffmpeg.md).
 
 **Vexxed** aims to bring **Vexx** (Acclaim Studios Austin, 2003) to modern computers as a real native
@@ -257,8 +257,8 @@ makes a `.zip`, and on Linux an `.AppImage` (give the path of `appimagetool` wit
 It attaches packages to the run and starts each app for 20 seconds without a disc. Check the setup screenshots and
 [try the packages with a disc](docs/notes/next-steps.md) before publishing a release.
 
-The macOS app runs on the version of macOS that built it or newer. It is not notarized, so a Mac asks before it opens it. The Windows
-workflow skips FFmpeg, so PlayStation 2 and Xbox movies are unavailable in that package. Dawn and nod come to the build
+The macOS app runs on the version of macOS that built it or newer. It is not notarized, so a Mac asks before it opens it.
+All three package builds require FFmpeg for PlayStation 2 and Xbox movies. Dawn and nod come to the build
 without license files, so theirs are kept in `assets/licenses`.
 
 ### Linux desktop integration

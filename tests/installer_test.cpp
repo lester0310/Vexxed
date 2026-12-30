@@ -4,6 +4,7 @@
 #include "installer/release.hpp"
 #include "installer/sha1.hpp"
 #include "installer/sha1_portable.hpp"
+#include "files/game_disc.hpp"
 #include "files/tree_archive.hpp"
 
 #include <algorithm>
@@ -90,7 +91,7 @@ static void OtherDisc(const fs::path& root) {
   std::ofstream(disc / "Data" / "Videos" / "a.thp") << "movie";
   std::ofstream(disc / "other.bin") << "not needed";
   const auto name = disc.u8string();
-  const auto problem = Install(std::string(name.begin(), name.end()), game, {}, [](Progress) {});
+  const auto problem = Install(std::string(name.begin(), name.end()), game, {}, [](Progress p) { CHECK(!p.ps2Prototype); });
   if (!problem.empty())
     std::fprintf(stderr, "%s\n", problem.c_str());
   CHECK(problem.empty() && Installed(game));
@@ -186,6 +187,22 @@ int main(int argc, char** argv) {
   CHECK(!Install(std::string(utf8.begin(), utf8.end()), game, {}, [](Progress) { CHECK(false); }).empty());
   CHECK(!fs::exists(game) && !fs::exists(partial));
   OtherDisc(root);
+
+  if (argc == 3 && std::string_view(argv[1]) == "--ps2-prototype") {
+    bool warned = false, verified = false;
+    const auto problem = Install(argv[2], game, {}, [&](Progress p) {
+      warned |= p.ps2Prototype;
+      verified |= p.step == Step::Verify && warned;
+    });
+    if (!problem.empty())
+      std::fprintf(stderr, "%s\n", problem.c_str());
+    CHECK(problem.empty() && warned && verified && Installed(game) && !fs::exists(partial));
+    std::string error;
+    auto disc = vexxed::GameDisc::Open(game, error);
+    CHECK(disc && disc->IsPs2Prototype());
+    auto archive = disc ? disc->OpenArchive(error) : std::nullopt;
+    CHECK(archive && archive->IsPs2Prototype());
+  }
 
   if (argc == 2) {
     std::stop_source cancel;

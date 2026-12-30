@@ -165,11 +165,12 @@ std::string RegionOf(char letter) {
 }
 
 // From SYSTEM.CNF, with a line such as BOOT2 = cdrom0:\SLES_504.81;1
-std::string DescribePlayStation2(std::string_view settings) {
+std::string DescribePlayStation2(std::string_view settings, bool& prototype) {
   std::string_view program = settings.substr(0, settings.find(';'));
   program.remove_prefix(std::min(program.find_last_of("\\:") + 1, program.size())); // npos + 1 is 0
   while (!program.empty() && (program.back() == '\r' || program.back() == '\n' || program.back() == ' '))
     program.remove_suffix(1);
+  prototype = program == "XXXX_123.45";
   if (program.empty())
     return "PlayStation 2";
   const std::string region = program.starts_with("SLES") || program.starts_with("SCES")   ? "Europe"
@@ -204,7 +205,7 @@ std::unique_ptr<GameDisc> GameDisc::Open(const std::string& path, std::string& e
         if (!cnf->Read(0, settings.data(), cnf->size))
           settings.clear();
       }
-      disc->m_description = settings.empty() ? "PlayStation 2, from a folder" : DescribePlayStation2(settings);
+      disc->m_description = settings.empty() ? "PlayStation 2, from a folder" : DescribePlayStation2(settings, disc->m_ps2Prototype);
       disc->m_archives.push_back(std::move(ps2));
       return disc;
     }
@@ -237,7 +238,7 @@ std::unique_ptr<GameDisc> GameDisc::Open(const std::string& path, std::string& e
         if (!file->Read(0, settings.data(), file->size))
           settings.clear();
       }
-      disc->m_description = DescribePlayStation2(settings);
+      disc->m_description = DescribePlayStation2(settings, disc->m_ps2Prototype);
       names = {"STREE0.TRE", "VEXX/STREE0.TRE"}; // the second is on discs with several demos
     }
   } else {
@@ -288,6 +289,7 @@ std::optional<TreeArchive> GameDisc::OpenArchive(std::string& error) const {
   auto all = TreeArchive::Join(std::move(archives), error);
   if (!all || m_console == Console::GameCube)
     return all;
+  all->m_ps2Prototype = m_ps2Prototype;
   // The other consoles have some files beside the archive.
   for (const char* name : {"GAME.TXT", "Game.txt", "game.txt"}) {
     if (const auto levels = OpenFile(name)) {

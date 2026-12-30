@@ -21,7 +21,13 @@ If an Xbox ADPCM block has an invalid step index, the reader substitutes 64 samp
 and keeps the other blocks. The `xmv` test checks both cases with generated packets when FFmpeg is enabled.
 
 With FFmpeg 9.1, the script has been run on macOS (Apple Silicon), and every movie of the PlayStation 2 and Xbox images at hand
-decoded from start to end. Package Vexxed runs the script on macOS and Linux. The Windows job skips it.
+decoded from start to end. Package Vexxed requires the libraries on all three systems with `-DVEXXED_REQUIRE_FFMPEG=ON`.
+
+On Windows, start an MSYS2 shell with `msys2_shell.cmd -msys -use-full-path` from an x64 Visual Studio developer prompt.
+Install `make patch diffutils tar xz curl` with pacman, check that `command -v cl.exe` finds Visual Studio, then run
+`sh tools/build_ffmpeg.sh` from the repository. Run the CMake commands in the developer prompt. The static libraries
+use the Visual Studio names (for example, `avcodec.lib`). Older Windows packages that report missing movie support
+need a rebuilt executable, even when running under Proton.
 
 ## Releasing a build that has it
 

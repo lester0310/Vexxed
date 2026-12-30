@@ -144,6 +144,20 @@ void Play::FakeRun(bool runs) {
     m_changesBetween.push_back({before, m_vexx.action, m_vexx.onGround});
 }
 
+void Play::Idle() {
+  const Vexx::Action before = m_vexx.action;
+  m_vexx.Idle();
+  if (m_vexx.action != before)
+    m_changesBetween.push_back({before, m_vexx.action, m_vexx.onGround});
+}
+
+void Play::Fall() {
+  const Vexx::Action before = m_vexx.action;
+  m_vexx.Fall();
+  if (m_vexx.action != before)
+    m_changesBetween.push_back({before, m_vexx.action, m_vexx.onGround});
+}
+
 void Play::Pose(std::string_view mode) {
   const Vexx::Action before = m_vexx.action;
   m_vexx.Pose(mode);
@@ -209,11 +223,8 @@ void Play::Carry(const Matrix& change) {
   const float x = Dot({change[0][0], change[0][1], change[0][2]}, ahead), z = Dot({change[2][0], change[2][1], change[2][2]}, ahead);
   const float turned = x == 0 && z == 0 ? 0 : std::remainder(std::atan2(x, z) - m_vexx.yaw, 2 * 3.14159265f);
   const Vector before = m_vexx.position;
-  for (Vector* const position : {&m_vexx.position, &m_last.position}) {
-    // His soles stand on the ground, and not his middle.
-    const Vector up = {0, Vexx::kSole, 0};
-    *position = Transform(change, *position - up) + up;
-  }
+  for (Vector* const position : {&m_vexx.position, &m_last.position})
+    *position = Transform(change, *position); // CActor::Turn: WorldPosition(before * PositionOf(*passenger))
   m_vexx.CarryHands(change);
   const Vector movement = m_vexx.position - before;
   m_carried = m_carried + movement;
