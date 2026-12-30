@@ -1,6 +1,10 @@
 #include "draw_budget.hpp"
 
+#include <aurora/gfx.h>
+
 #include <algorithm>
+#include <atomic>
+#include <cstdint>
 #include <cstdio>
 
 namespace vexxed {
@@ -40,6 +44,16 @@ unsigned DrawnFrame() { return g_frame; }
 bool TakeCommands(std::size_t bytes) { return Take(g_commands, bytes); }
 
 bool TakeLists(std::size_t bytes) { return Take(g_lists, bytes); }
+
+bool IsEverythingPrepared() {
+  // Aurora changes this number on another thread.
+  const std::uint32_t& count = aurora_get_stats()->queuedPipelines;
+#if defined(__cpp_lib_atomic_ref)
+  return std::atomic_ref(const_cast<std::uint32_t&>(count)).load(std::memory_order_acquire) == 0;
+#else
+  return __atomic_load_n(&count, __ATOMIC_ACQUIRE) == 0;
+#endif
+}
 
 float DrawnShare() {
   const auto share = [](const Budget& budget) { return static_cast<float>(budget.wanted) / static_cast<float>(budget.most); };

@@ -93,6 +93,9 @@ What the program prints is in the log of the system: `adb logcat -s Vexxed SDL`.
   anywhere. This is `menu/menu_taps`, which works with all menus of the disc, because it only uses the places of their widgets. On the
   pages with the settings (`menu/page_taps`), a tap chooses a row and a tap on the chosen one changes it. Large rows change at once when
   their value is tapped, but not those that bring back or start something. A finger that goes up or down moves through the rows.
+- The first visit to a level takes longer. The graphics chip needs a small program for each kind of material, which Aurora builds one after the
+  other, and leaves out what is not ready. So the first frame of a level asks for all of them behind the picture for loading, which stays until they
+  are there (at most 30 seconds). They are kept, so the next visit is quick. Computers do the same, but it is hardly noticed there.
 - The game stands still and is silent while something of the system covers it, such as the notifications. In the background, SDL stops
   the whole program at once, so the settings are saved from an event watch (`BackgroundWatch`) and not from the loop of the game.
 - The movies of the PlayStation 2 and Xbox are left out, as there is no FFmpeg for Android yet.

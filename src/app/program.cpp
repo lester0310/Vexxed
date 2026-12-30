@@ -287,14 +287,18 @@ int RunProgram(int argc, char* argv[]) {
   // Not for pictures and recordings: these are the same every time.
   const auto loadingScreen = isPlayed ? ReadLoadingScreen(options, menuPart.get()) : nullptr;
   bool isClosed = false; // while a level was loading
-  // Does this work, which loads a level, and shows the picture for it in the meantime. CJinxedGame::RenderLoadingScreen
-  const auto waitFor = [&](int language, const auto& work) {
-    if (!loadingScreen)
-      return work();
-    auto result = std::async(std::launch::async, work);
-    loadingScreen->Start();
+  const auto drawLoading = [&](int language) {
+    GXSetCopyClear({0, 0, 0, 255}, GX_MAX_Z24);
+    vexxed::DrawColor({0, 0, 0}, 1);
+    if (loadingScreen) // some early discs have none
+      loadingScreen->Draw(language);
+    vexxed::Brighten(vexxed::LevelTuning{}.Factor());
+    vexxed::Brighten(static_cast<float>(settings.graphics.brightness) / 100);
+  };
+  // Shows the picture for loading until this is done, which may wait for up to a few milliseconds itself.
+  const auto showLoadingUntil = [&](int language, const auto& isDone) {
     auto next = std::chrono::steady_clock::now();
-    while (result.wait_for(std::chrono::milliseconds(5)) != std::future_status::ready) {
+    while (!isDone()) {
       isClosed = !HandleEvents(paused, input, menuPart.get()) || isClosed;
       if (isClosed || paused || std::chrono::steady_clock::now() < next)
         continue;
@@ -302,15 +306,44 @@ int RunProgram(int argc, char* argv[]) {
       vexxed::FitToWindow();
       if (!aurora_begin_frame())
         continue;
-      GXSetCopyClear({0, 0, 0, 255}, GX_MAX_Z24);
-      vexxed::DrawColor({0, 0, 0}, 1);
-      loadingScreen->Draw(language);
-      vexxed::Brighten(vexxed::LevelTuning{}.Factor());
-      vexxed::Brighten(static_cast<float>(settings.graphics.brightness) / 100);
+      drawLoading(language);
       aurora_end_frame();
     }
     input.Read(); // what the player did in this time does not count
+  };
+  // Does this work, which loads a level, and shows the picture for it in the meantime. CJinxedGame::RenderLoadingScreen
+  const auto waitFor = [&](int language, const auto& work) {
+    if (!loadingScreen)
+      return work();
+    auto result = std::async(std::launch::async, work);
+    loadingScreen->Start();
+    showLoadingUntil(language, [&] { return result.wait_for(std::chrono::milliseconds(5)) == std::future_status::ready; });
     return result.get();
+  };
+  // The first frame of a level asks for all its materials, and Aurora leaves out what it has not prepared yet. This takes seconds on a
+  // phone that sees them for the first time. So the picture for loading covers that frame, and stays until everything is ready.
+  bool isPreparing = isPlayed && !options.level.empty();
+  const auto prepare = [&](Scene& scene, int language) {
+    constexpr std::chrono::seconds kLongest{30}; // better with holes than never
+    const auto begin = std::chrono::steady_clock::now();
+    const auto setPaused = [&](bool isPaused) {
+      if (vexxed::Mixer* const mixer = scene.FindMixer())
+        mixer->SetPaused(isPaused);
+    };
+    setPaused(true);
+    showLoadingUntil(language, [&] {
+      if (IsEverythingPrepared() || isClosed || std::chrono::steady_clock::now() - begin > kLongest)
+        return true;
+      SDL_Delay(5);
+      return false;
+    });
+    setPaused(false);
+    lastFrame = std::chrono::steady_clock::now();
+    const std::chrono::duration<float> waited = lastFrame - begin;
+    levelStart += waited.count();
+    lastSeconds += waited.count();
+    std::printf("The materials were ready after %.2f seconds\n", static_cast<double>(waited.count()));
+    std::fflush(stdout);
   };
   const BackgroundWatch background([&] {
     settings.Save();
@@ -424,6 +457,9 @@ int RunProgram(int argc, char* argv[]) {
     vexxed::DrawTouchControls(input.touch);
     if (input.ShowsPosition() && scene.vexx) DrawPosition(scene.vexx->play.Get(), scene.levelFile);
     DrawControllerUnplugged(controllerBanner, unpluggedNow, input.HasController(), isUsed, menus ? menus->language : static_cast<int>(options.language.value_or(vexxed::Language::English)));
+    const int shownLanguage = menus ? menus->language : scene.language;
+    if (isPreparing)
+      drawLoading(shownLanguage);
     ++frames;
     ++levelFrames;
     if (scene.left)
@@ -456,6 +492,8 @@ int RunProgram(int argc, char* argv[]) {
       const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Graphics);
       aurora_end_frame();
     }
+    if (std::exchange(isPreparing, false))
+      prepare(scene, shownLanguage);
     {
       const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Waiting);
       settings.WaitForNextFrame();
@@ -491,6 +529,7 @@ int RunProgram(int argc, char* argv[]) {
         enter(std::move(next));
       } else if ((next = waitFor(menus ? menus->language : scene.language, [&] { return GoThrough(door, options, scene, error); }))) {
         enter(std::move(next));
+        isPreparing = isPlayed;
       } else {
         std::fprintf(stderr, "WARNING: Vexx stays here, %s cannot be opened: %s\n", door.level.c_str(), error.c_str());
       }
@@ -538,6 +577,7 @@ int RunProgram(int argc, char* argv[]) {
         input.AllowCatching(isPlayed && isGame);
         input.CatchMouse(isGame);
         enter(std::move(next));
+        isPreparing = isPlayed && isPlace;
       }
     }
     if (scene.movie && scene.movie->player->Now() != vexxed::MoviePlayer::State::Playing) {

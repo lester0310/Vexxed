@@ -22,4 +22,7 @@ bool TakeLists(std::size_t bytes);
 // How much more says nothing, because what does not fit can ask several times.
 float DrawnShare();
 
+// Whether Aurora has built all that the frames so far need. Until then, it leaves out what is drawn with the missing materials.
+bool IsEverythingPrepared();
+
 } // namespace vexxed
