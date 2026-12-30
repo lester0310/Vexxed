@@ -1,6 +1,6 @@
 # Android
 
-In progress on the branch `port/android`. The project for Gradle is in `android/`; it runs the same `CMakeLists.txt` as the other systems.
+In development. The project for Gradle is in `android/`; it runs the same `CMakeLists.txt` as the other systems.
 
 ## What it needs
 

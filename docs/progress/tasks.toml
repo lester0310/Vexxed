@@ -452,3 +452,45 @@ goal = "Test the packages and publish a build for Windows, Linux and macOS."
   title = "Ready-made downloads for Windows, Linux and macOS"
   status = "doing"
   note = "Package Vexxed run #3 passed on all three systems. Gameplay was comparable on Ubuntu 26.10 and macOS. The Vexxed icon now appears in the Ubuntu file manager and dock. Chrome did not flag the latest Linux ZIP download. Windows gameplay and Linux launcher installation and removal still need testing (docs/notes/next-steps.md)."
+
+[[milestone]]
+id = "android"
+title = "Android version"
+goal = "The game can be installed and played on an Android phone, by touch or with a controller."
+
+  [[milestone.task]]
+  title = "Set the game up from a disc image and start it on a phone"
+  status = "done"
+  done = "2026-12-30"
+  proof = "Tried on an Android phone: setup with an Xbox image; menus, movies and the start of the training level with the GameCube version (docs/notes/android.md)"
+
+  [[milestone.task]]
+  title = "Touch controls for the game and the menus"
+  status = "done"
+  done = "2026-12-30"
+  proof = "The buttons and the stick were tried on an Android phone; tests/touch_controls_test.cpp, tests/menu_taps_test.cpp and tests/page_taps_test.cpp pass"
+
+  [[milestone.task]]
+  title = "Automatic builds, signed with one key"
+  status = "doing"
+  note = "With a new key for each build, an update could not be installed over the old app, and uninstalling deletes the saved games."
+
+  [[milestone.task]]
+  title = "Play whole levels on several phones"
+  status = "todo"
+  note = "Only one phone has been tried so far. The movies of the PlayStation 2 and Xbox are left out on Android."
+
+[[milestone]]
+id = "editor"
+title = "Level editor"
+goal = "Players can change the levels of the game and make worlds of their own."
+
+  [[milestone.task]]
+  title = "Change the levels of the game"
+  status = "doing"
+  note = "Written on the branch level-editor: objects, paths, zones, puzzles, portals and boss arenas. It still has to be merged."
+
+  [[milestone.task]]
+  title = "Make new worlds from GLB maps and play them"
+  status = "doing"
+  note = "Written on the branch level-editor, with a menu page and saved games for custom worlds. It still has to be merged."
