@@ -12,11 +12,6 @@ namespace {
 
 constexpr std::string_view kFolder = "port\\";
 
-const TextPart* PictureOf(const LinkedLevel::Object& object) {
-  const TextPart* const settings = object.widget ? object.widget->Find("w_bm") : nullptr;
-  return settings ? settings : object.widget && object.widget->Find("actor_variables") ? object.widget->Find("actor_variables")->Find("w_bm") : nullptr;
-}
-
 void SetPicture(TextPart& part, const std::string& picture) {
   if (part.name == "w_bm")
     part.text = picture;
@@ -25,6 +20,11 @@ void SetPicture(TextPart& part, const std::string& picture) {
 }
 
 } // namespace
+
+const TextPart* PictureOf(const LinkedLevel::Object& object) {
+  const TextPart* const settings = object.widget ? object.widget->Find("w_bm") : nullptr;
+  return settings ? settings : object.widget && object.widget->Find("actor_variables") ? object.widget->Find("actor_variables")->Find("w_bm") : nullptr;
+}
 
 bool AddGraphicsEntry(LinkedLevel& options, float lower) {
   std::size_t entry = LinkedLevel::kNone, glow = entry, last = entry;

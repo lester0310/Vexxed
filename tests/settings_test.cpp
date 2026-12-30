@@ -61,7 +61,7 @@ static void TestSettings() {
 static void TestOptions() {
   using namespace MenuButton;
   LinkedLevel level;
-  Add(level, 61, {ButtonLink(kStart, {Event(EventKind::Focus, 41), Event(EventKind::PlaySound, 61)}), ButtonLink(kDown, {Event(EventKind::Focus, 61)})});
+  Add(level, 61, {ButtonLink(kStart, {Event(EventKind::Focus, 41), Event(EventKind::PlaySound, 61)}), ButtonLink(kDown, {Event(EventKind::Focus, 61, {{"a", "", 3}})})});
   Add(level, 48, {});
   Link names;
   names.cause.kind = CauseKind::Name;
@@ -80,9 +80,46 @@ static void TestOptions() {
   CHECK(!Find(level, 61) && !Find(level, 48)); // "Default" is gone
 }
 
+// The prototype for the PlayStation 2 has other numbers, and each entry names the next one.
+static void TestOptionsOfPrototype() {
+  using namespace MenuButton;
+  LinkedLevel level;
+  const auto add = [&](std::uint32_t id, const char* picture, std::uint32_t above, std::uint32_t below, float height) {
+    std::vector<Link> links;
+    if (above != 0)
+      links = {ButtonLink(kDown | kStickDown, {Event(EventKind::Focus, below, {{"a", "", 0}})}), ButtonLink(kUp | kStickUp, {Event(EventKind::Focus, above, {{"a", "", 0}})}),
+               ButtonLink(kStart | kA, {Event(EventKind::Focus, 40), Event(EventKind::Level, id, {{"do", "", 5}, {"ln", "SaveOptions.atr", 0}})})};
+    auto& object = Add(level, id, std::move(links));
+    object.widget->parts.push_back({"w_bm", std::string("$/Data/Textures\\FrontEnd\\") + picture, {}, {}});
+    object.position[1] = height;
+  };
+  add(11, "Opt_SaveOptions-Dark.tga", 50, 52, -9.67f);
+  add(12, "Opt_SaveOptions-Light.tga", 0, 0, -9.67f);
+  add(37, "Opt_Default-Light.tga", 0, 0, 0.75f);
+  add(38, "Opt_Rumble-Light.tga", 0, 0, 7.62f);
+  add(39, "Opt_Volume-Light.tga", 0, 0, 14.45f);
+  add(50, "Opt_Default-Dark.tga", 51, 11, 0.75f);
+  add(51, "Opt_Rumble-Dark.tga", 52, 50, 7.62f);
+  add(52, "Opt_Volume-Dark.tga", 11, 51, 14.54f);
+  add(61, "Slider.tga", 0, 0, 0); // has the number that "Default" has in the finished game
+  AddPortEntries(kOptionsMenu, 2, "", level, true, true);
+  CHECK(!Find(level, 50) && !Find(level, 37) && Find(level, 61));
+  // Down through all entries, back to the first one, and up again
+  const auto next = [&](std::uint32_t id, std::size_t link) { return Find(level, id) ? Find(level, id)->links.All()[link].events[0].id : 0; };
+  std::vector<std::uint32_t> way{52};
+  for (int i = 0; i < 6; ++i)
+    way.push_back(next(way.back(), 0));
+  CHECK(way[1] == 51 && way[2] == 1001 && way[4] == 1101 && way[5] == 11 && way[6] == 52);
+  for (std::size_t i = 1; i < way.size(); ++i) {
+    CHECK(next(way[i], 1) == way[i - 1]);
+    CHECK(i == 6 || (Find(level, way[i]) && Find(level, way[i])->position[1] < Find(level, way[i - 1])->position[1] - 5)); // none lies on another
+  }
+}
+
 static void TestLanguages() {
   LinkedLevel level;
   Add(level, 19, {ButtonLink(MenuButton::kStart, {Event(EventKind::Name, 22)})});
+  Add(level, 3, {}).widget->parts.push_back({"w_sp", "", {4}, {}}); // as on the prototype: cannot be chosen
   Link setup;
   setup.cause.kind = CauseKind::Setup;
   setup.events = {Event(EventKind::Focus, 19), Event(EventKind::Name, 19), Event(EventKind::Level, 22, {{"do", "", 128}, {"ln", "somewhere", 0}})};
@@ -90,6 +127,7 @@ static void TestLanguages() {
   AddPortEntries("data/levels/frontend/memorycard/languageselect/languageselect.atr", 4, "next.atr", level);
   const auto& events = Find(level, 22)->links.All()[0].events;
   CHECK(events[0].id == 3 && events[1].id == 19); // German has the focus
+  CHECK(Find(level, 3)->widget->Find("w_sp")->Number() == 5);
   CHECK(events[2].parameters.Text("ln") == "next.atr" && events[2].parameters.Integer("do") == 1);
   const auto& english = Find(level, 19)->links.All()[0].events;
   CHECK(english.size() == 2 && english[0].kind == EventKind::Language && english[0].parameters.Integer("l") == 2);
@@ -136,6 +174,7 @@ static void TestMods() {
 int main() {
   TestSettings();
   TestOptions();
+  TestOptionsOfPrototype();
   TestLanguages();
   TestMainMenu();
   TestMods();
