@@ -28,13 +28,13 @@ endfunction()
 # Reading the game's files (uses nothing from the layers above)
 add_library(vexxed_files STATIC
   src/files/animation.cpp src/files/bit_curve.cpp src/files/character.cpp src/files/collision.cpp src/files/compiled_text.cpp src/files/disc_folders.cpp src/files/expression.cpp src/files/expression_names.cpp src/files/film.cpp src/files/font.cpp src/files/game_files.cpp src/files/game_text.cpp src/files/level.cpp src/files/level_music.cpp src/files/links.cpp src/files/materials.cpp src/files/model.cpp src/files/model_cut.cpp src/files/mods.cpp src/files/other_consoles.cpp src/files/other_consoles_ps2.cpp src/files/other_consoles_text.cpp src/files/other_consoles_xbox.cpp src/files/other_sounds.cpp src/files/part_file.cpp src/files/particles.cpp src/files/paths.cpp src/files/performance.cpp
-  src/files/saved_values.cpp src/files/sound.cpp src/files/texture.cpp src/files/trails.cpp src/files/tree_archive.cpp src/files/way_points.cpp)
+  src/files/saved_values.cpp src/files/sound.cpp src/files/text_document.cpp src/files/texture.cpp src/files/trails.cpp src/files/tree_archive.cpp src/files/way_points.cpp)
 vexxed_target(vexxed_files)
 
 # The game's rules and subsystems
 add_library(vexxed_archive STATIC
   src/animation/face.cpp src/animation/pose.cpp src/animation/transitions.cpp src/audio/level_sounds.cpp src/audio/mixer.cpp src/audio/sound_player.cpp src/audio/sound_queue.cpp src/collision/solid_model.cpp src/collision/solid_world.cpp src/collision/water.cpp
-  src/creatures/creature.cpp src/creatures/creature_settings.cpp src/creatures/creatures.cpp src/creatures/creature_kinds.cpp src/creatures/creature_brutes.cpp src/creatures/creature_ghosts.cpp src/creatures/creature_holders.cpp src/creatures/creature_diggers.cpp src/creatures/creature_bugs.cpp src/creatures/creature_swimmers.cpp src/creatures/creature_dog.cpp src/creatures/creature_sumo.cpp src/creatures/creature_first_sumo.cpp src/creatures/creature_mummy.cpp src/creatures/creature_yabu.cpp src/creatures/creature_monster.cpp src/creatures/creature_last_yabu.cpp
+  src/creatures/creature.cpp src/creatures/creature_settings.cpp src/creatures/creatures.cpp src/creatures/creature_kinds.cpp src/creatures/creature_brutes.cpp src/creatures/creature_ghosts.cpp src/creatures/creature_holders.cpp src/creatures/creature_diggers.cpp src/creatures/creature_bugs.cpp src/creatures/creature_swimmers.cpp src/creatures/creature_dog.cpp src/creatures/creature_sumo.cpp src/creatures/creature_first_sumo.cpp src/creatures/creature_mummy.cpp src/creatures/creature_yabu.cpp src/creatures/creature_monster.cpp src/creatures/creature_last_yabu.cpp src/creatures/creature_prototypes.cpp
   src/creatures/flying_things.cpp
   src/game/machine_rods.cpp src/game/blow_targets.cpp src/game/camera_shots.cpp src/game/generators.cpp src/game/heart_choice.cpp src/game/hub.cpp src/game/darbys_messages.cpp src/game/level_actors.cpp src/game/level_effects.cpp src/game/level_fog.cpp src/game/level_stack.cpp src/game/water_warp.cpp src/game/water_surface.cpp src/game/level_bounces.cpp src/game/key_lock.cpp src/game/kicked_balls.cpp src/game/carried_things.cpp src/game/level_harms.cpp src/game/level_lights.cpp src/game/level_links.cpp src/game/level_machines.cpp src/game/level_platforms.cpp src/game/platform.cpp src/game/tilting.cpp src/game/screen_shake.cpp src/game/level_menus.cpp src/game/link_runner.cpp src/game/machine_formula.cpp src/game/path_follower.cpp src/game/pickups.cpp src/game/portals.cpp src/game/rope_bridge.cpp src/game/region_push.cpp src/game/rumble.cpp src/game/screen_flash.cpp src/game/shadows.cpp src/game/sky.cpp src/game/mini_game.cpp src/game/ring_game.cpp src/game/tile_game.cpp src/game/spot_shadows.cpp src/input/input_script.cpp src/menu/countdowns.cpp src/menu/disc_page.cpp src/menu/port_entries.cpp src/menu/port_pages.cpp src/menu/settings.cpp src/menu/control_settings.cpp src/menu/made_words.cpp src/menu/sharp_words.cpp src/menu/graphics_entry.cpp src/menu/graphics_page.cpp src/menu/graphics_settings.cpp src/menu/graphics_words.cpp src/menu/hud_items.cpp src/menu/level_name.cpp src/menu/messages.cpp src/menu/saved_games.cpp src/menu/text_iterator.cpp src/menu/widgets.cpp
   src/movies/movie_ffmpeg.cpp src/movies/movie_file.cpp src/movies/movie_picture.cpp src/movies/movie_player.cpp
@@ -175,6 +175,11 @@ add_executable(vexxed-files src/tools/files_main.cpp)
 vexxed_target(vexxed-files)
 target_link_libraries(vexxed-files PRIVATE vexxed_disc vexxed_mods vexxed_tools)
 
+# The level editor without its window
+add_library(vexxed_editing STATIC src/editor/handles.cpp src/editor/kinds.cpp src/editor/level_document.cpp src/editor/project.cpp)
+vexxed_target(vexxed_editing)
+target_link_libraries(vexxed_editing PUBLIC vexxed_files nlohmann_json::nlohmann_json)
+
 # Offline model and level browser
 find_package(Threads REQUIRED)
 add_executable(vexxed-explorer
@@ -189,6 +194,19 @@ if (WIN32)
   set_target_properties(vexxed-explorer PROPERTIES WIN32_EXECUTABLE ON) # no console window
 elseif (APPLE)
   set_target_properties(vexxed-explorer PROPERTIES MACOSX_BUNDLE_ICON_FILE "vexxed.icns")
+endif ()
+
+# The level editor
+add_executable(vexxed-editor
+  src/editor/main.cpp src/editor/panels.cpp src/editor/previews.cpp src/editor/session.cpp src/editor/stage.cpp src/editor/view.cpp src/editor/view_marks.cpp
+  src/editor/window.cpp src/explorer/icons.cpp src/explorer/settings.cpp src/explorer/style.cpp)
+vexxed_target(vexxed-editor)
+target_link_libraries(vexxed-editor PRIVATE vexxed_editing vexxed_scene vexxed_installer aurora::main imgui Threads::Threads)
+if (WIN32)
+  target_sources(vexxed-editor PRIVATE assets/icons/vexxed.rc)
+  set_target_properties(vexxed-editor PROPERTIES WIN32_EXECUTABLE ON) # no console window
+elseif (APPLE)
+  set_target_properties(vexxed-editor PROPERTIES MACOSX_BUNDLE_ICON_FILE "vexxed.icns")
 endif ()
 
 # Compares the results and the speed of the original code and the port's version
@@ -206,7 +224,7 @@ if (ffmpeg_count EQUAL 5)
   target_link_libraries(xmv_test PRIVATE vexxed_archive)
   add_test(NAME xmv COMMAND xmv_test)
 endif()
-foreach (test framerate scene_helpers installer game_folder other_consoles hot_air performance transitions water_surface region_push sharp_words graphics_settings control_settings mods cheats countdowns rumble ring_game tile_game generators posture level_name hit_flash picture_effects platforms tree_archive texture film font game_text model character animation level flying_camera follow_camera collision movement powers claw_fire ground_blast poles water frame_times view_area sound particles formula particle_world trail expression face mixer sound_player level_music vexx_sounds links link_runner level_effects level_links machines level_sounds screen_flash sky level_fog level_lights shadows input_script camera_path material_steps creatures creature_kinds hud_items pickups saved_games settings messages camera_shots sensors level_menus hub widgets text_iterator movie_picture movie_file movie_player movies sound_queue disc_page replace_game)
+foreach (test framerate scene_helpers installer game_folder other_consoles hot_air performance transitions water_surface region_push sharp_words graphics_settings control_settings mods cheats countdowns rumble ring_game tile_game generators posture level_name hit_flash picture_effects platforms tree_archive text_document texture film font game_text model character animation level flying_camera follow_camera collision movement powers claw_fire ground_blast poles water frame_times view_area sound particles formula particle_world trail expression face mixer sound_player level_music vexx_sounds links link_runner level_effects level_links machines level_sounds screen_flash sky level_fog level_lights shadows input_script camera_path material_steps creatures creature_kinds creature_prototypes hud_items pickups saved_games settings messages camera_shots sensors level_menus hub widgets text_iterator movie_picture movie_file movie_player movies sound_queue disc_page replace_game)
   add_executable(${test}_test tests/${test}_test.cpp)
   vexxed_target(${test}_test)
   target_link_libraries(${test}_test PRIVATE vexxed_archive)
@@ -231,6 +249,11 @@ vexxed_target(options_test)
 target_link_libraries(options_test PRIVATE vexxed_app)
 add_test(NAME options COMMAND options_test)
 
+add_executable(editor_test tests/editor_test.cpp)
+vexxed_target(editor_test)
+target_link_libraries(editor_test PRIVATE vexxed_editing)
+add_test(NAME editor COMMAND editor_test)
+
 add_executable(glb_mod_test tests/glb_mod_test.cpp)
 vexxed_target(glb_mod_test)
 target_link_libraries(glb_mod_test PRIVATE vexxed_mods vexxed_tools)
@@ -243,7 +266,7 @@ add_test(NAME mod_library COMMAND mod_library_test)
 
 # Windows: put Aurora's DLLs next to the programs
 if (WIN32)
-  set(programs vexxed vexxed-files vexxed-explorer installer_test options_test glb_mod_test mod_library_test)
+  set(programs vexxed vexxed-files vexxed-explorer vexxed-editor installer_test options_test glb_mod_test mod_library_test)
   if (VEXXED_GAME_CODE)
     list(APPEND programs vexxed-compare)
   endif ()

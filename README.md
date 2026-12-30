@@ -443,6 +443,7 @@ The extracted files belong to the game's owners. Do not share them or add them t
 | `src/video/` | Draws pictures, text, models, levels and effects, follows Vexx with the camera, and saves screenshots |
 | `src/tools/` | `vexxed-files`, the tool for looking at the game's files, and `vexxed-compare`, which runs the original code against the port |
 | `src/explorer/` | `vexxed-explorer`, the graphical model, animation and level browser and Blender exporter ([guide](docs/notes/explorer.md)) |
+| `src/editor/` | `vexxed-editor`, the level editor ([guide](docs/notes/editor.md)) |
 | `assets/` | The icons, and the license files of Dawn and nod |
 | `orig/` | Your own disc image (ignored by Git) |
 | `extern/aurora/` | Aurora, as a Git submodule |

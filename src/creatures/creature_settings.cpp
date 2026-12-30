@@ -9,6 +9,8 @@
 namespace vexxed {
 namespace {
 
+constexpr float kRadians = 3.14159265f / 180;
+
 constexpr struct {
   CreatureMode mode;
   std::string_view name;
@@ -123,6 +125,9 @@ constexpr struct {
     {CreatureMode::SummonColumn, "summoncolumn"},
     {CreatureMode::ThrowBig, "throwbig"},
     {CreatureMode::DeathReaction, "deathreaction"},
+    {CreatureMode::Ignite, "ignite"},
+    {CreatureMode::Suck, "suck"},
+    {CreatureMode::Blow, "blow"},
 };
 
 // GetDefaultNudgeBackMultiplier and GetDefaultNudgeUpMultiplier in enemies_creature_mode_speeds.cpp
@@ -192,6 +197,8 @@ std::optional<Species> CreatureSettings::FindSpecies(std::string_view code) {
                   {"Creature: Shark", Species::Shark},
                   {"Creature: BoulderDasher", Species::BoulderDasher},
                   {"Creature: Rex", Species::Rex},
+                  {"Creature: TikTok", Species::TikTok},
+                  {"Creature: Snuffle", Species::Snuffle},
                   {"Bosses: Sumo1", Species::Sumo},
                   {"Bosses: Sumo2", Species::Sumo},
                   {"Bosses: Mummy", Species::Mummy},
@@ -279,6 +286,7 @@ std::optional<CreatureSettings> CreatureSettings::Read(const TextPart& actor, co
   if (out.returnsAfter <= 0) // CCreatureRespawner
     out.returnsAfter = 40;
   out.growsAfter = numbers.Get("mgbrt");
+  out.breath = {numbers.Get("sbrd"), numbers.Get("sbdg") / 2 * kRadians, numbers.Get("sbcs") / 100, numbers.Get("sbes") / 100, numbers.Get("sbfr") / 100, numbers.Get("sbtm")};
   if (out.species == Species::Flymbee) {
     for (const char* name : {"flymbee_approach1", "wide_sine_approach_swing", "circling_approach"})
       out.approaching.emplace_back().file = std::string("data\\actors\\creatures\\gestural_anims\\") + name + ".anm";

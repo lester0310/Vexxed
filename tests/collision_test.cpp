@@ -327,6 +327,15 @@ static void TestHits() {
     ball = room.Slide(ball, {0.03f, -0.05f, i % 2 ? 0.01f : -0.01f}, 0.3f);
   CHECK(ball[0] < 9.75f && ball[1] > 0.25f && ball[0] > 9.6f && ball[1] < 0.35f);
 
+  // A wall that leans back: up along it, or only to the side
+  SolidWorld leaning;
+  leaning.Place(leaning.AddMesh(mesh), PlaceObject({0, 0, 0}, {0, 0, -20}, {1, 1, 1}));
+  const Vector before = {9, 2, 5}, way = {6, 0, 1};
+  const auto wall = leaning.FindHit(before, way, 0.3f);
+  CHECK(wall && wall->normal[1] > 0.1f && wall->normal[1] < 0.7f);
+  const Vector high = leaning.Slide(before, way, 0.3f), level = leaning.Slide(before, way, 0.3f, false);
+  CHECK(high[1] > 2.3f && Near(level[1], 2) && level[2] > 5.9f);
+
   const Model model = MakeVisible(mesh);
   CHECK(model.strips.size() == 1 && model.vertices.size() == 1 && model.vertices[0].positions.size() == 4 * 3 * 12);
   CHECK(model.vertices[0].colors.size() == 4 * 4 && model.strips[0].commands[2] == 12 && model.high[1] == 10);

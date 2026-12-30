@@ -704,9 +704,10 @@ float SolidWorld::SignedDistanceToBoundary(std::size_t number, const Vector& poi
   return best >= 1e29f ? best : best * object.scale;
 }
 
-Vector SolidWorld::Slide(Vector start, Vector movement, float radius) const {
+Vector SolidWorld::Slide(Vector start, Vector movement, float radius, bool climbs) const {
   constexpr int kMostHits = 5; // in a corner, a ball could go from wall to wall for ever
   constexpr float kGap = 0.002f;
+  constexpr float kSteep = 0.70710678f; // height of the normal of a slope of 45 degrees
   Vector lastNormal{};
   for (int i = 0; i < kMostHits; ++i) {
     const float length = std::sqrt(Dot(movement, movement));
@@ -717,13 +718,15 @@ Vector SolidWorld::Slide(Vector start, Vector movement, float radius) const {
       return start + movement;
     start = start + movement * std::max(hit->fraction - kGap / length, 0.0f);
     movement = movement * (1 - hit->fraction);
-    movement = movement - hit->normal * Dot(movement, hit->normal);
+    const Vector& surface = hit->normal;
+    const Vector normal = !climbs && surface[1] > 0 && surface[1] < kSteep ? Direction({surface[0], 0, surface[2]}, surface) : surface;
+    movement = movement - normal * Dot(movement, normal);
     // Between two walls there is only one way: along both.
     if (i > 0 && Dot(movement, lastNormal) < 0) {
-      const Vector along = Direction(Cross(hit->normal, lastNormal), {});
+      const Vector along = Direction(Cross(normal, lastNormal), {});
       movement = along * Dot(movement, along);
     }
-    lastNormal = hit->normal;
+    lastNormal = normal;
   }
   return start;
 }

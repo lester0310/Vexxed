@@ -1,0 +1,85 @@
+// The window of the editor: the bar at the top, the lists at the left, the picture in the middle and the settings at the right.
+#pragma once
+
+#include "session.hpp"
+#include "view.hpp"
+
+#include "explorer/settings.hpp"
+
+#include <SDL3/SDL_events.h>
+#include <SDL3/SDL_video.h>
+
+#include <filesystem>
+#include <functional>
+#include <future>
+#include <string>
+
+namespace vexxed::editor {
+
+class Window {
+public:
+  // `folder`: for the settings, the automatic copy and playing
+  Window(SDL_Window* window, std::filesystem::path folder);
+  void Open(const std::string& path); // a disc, a folder with the game, or a project
+  void Draw(float width, float height); // once a frame: the level, then everything else
+  void TakeFingers(const SDL_Event& event); // what ImGui does not know: two fingers on a touchpad
+  // The player wants to close the program. It asks first if something would be lost.
+  void AskToClose() { m_wantsToClose = true; }
+  bool IsDone() const { return m_isDone; }
+  void SaveSettings(int width, int height);
+
+private:
+  enum class Job { None, OpenDisc, OpenFolder, OpenProject, SaveProject, Export };
+
+  void Pick(Job job);
+  void TakePick();
+  void Do(const std::function<void()>& next); // now, or after a question if there are changes that are not saved
+  void Save(bool asks);
+  void Play();
+  void Shortcuts();
+  void Welcome();
+  void Bar();
+  void LevelList();
+  void Tools();
+  void Footer();
+  void Questions();
+  void Delete();
+  void Duplicate();
+  // panels.cpp
+  struct Row {
+    std::string type; // for its picture; empty: none
+    std::string title, line;
+    Kind kind;
+    bool isSelected;
+  };
+  bool ListRow(const Row& row); // of the lists. Returns whether it has been clicked
+  void ObjectList();
+  std::string TitleOf(Key key);
+  void Catalog();
+  void Inspector();
+  void PlaceFields(const Entry& entry);
+  void AddSetting(const Entry& entry);
+  bool Fields(TextNode& node, int level); // for all parts of a node. Returns whether something has changed
+  bool Field(TextNode& part);
+  void LinkedObjects(const Entry& entry);
+
+  SDL_Window* m_window;
+  std::filesystem::path m_folder;
+  explorer::ExplorerSettings m_settings;
+  Session m_session;
+  View m_view;
+  Job m_job = Job::None;
+  std::future<std::pair<std::string, std::string>> m_pick; // the path and an error
+  std::function<void()> m_next; // what waits for the answer to the question about changes
+  bool m_asks = false, m_asksToDelete = false, m_wantsToClose = false, m_isDone = false, m_offersCopy = false;
+  std::string m_title;
+  std::string m_installed; // the folder of the installed game, or empty
+  bool m_hasLists = true; // the panel at the left
+  char m_objectFilter[128]{}, m_typeFilter[128]{}, m_levelFilter[64]{}, m_settingFilter[64]{};
+  int m_objectKind = -1, m_typeKind = -1;
+  std::string m_type; // chosen in the catalog
+  unsigned m_edit = 1u << 30; // the number of the change in the panel that goes on, see LevelDocument::Change
+  double m_copyAt = 0;
+};
+
+} // namespace vexxed::editor

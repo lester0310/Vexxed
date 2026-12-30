@@ -1,0 +1,106 @@
+// The picture of the level in the window: the camera, choosing and pulling with the mouse, and all lines and marks on top.
+#pragma once
+
+#include "handles.hpp"
+#include "previews.hpp"
+#include "session.hpp"
+
+#include "video/flying_camera.hpp"
+
+#include <array>
+#include <map>
+#include <optional>
+#include <string>
+#include <vector>
+
+struct ImDrawList;
+
+namespace vexxed::editor {
+
+// What is dragged from the catalog into the picture, as the name for ImGui
+constexpr char kDraggedType[] = "VEXXED_TYPE";
+
+class View {
+public:
+  // Choices of the tool bar
+  Tool tool = Tool::Move;
+  float grid = 0, turnStep = 0; // 0: none
+  bool hasHidden = true;        // shows what the game does not show at the start
+  bool hasMarks = true;
+  std::array<bool, kKinds> shows; // marks of these kinds
+  Previews previews;            // in the lists. The window says each frame where they are
+  float listsWidth = 0;         // 0: they are hidden
+
+  View() { shows.fill(true); }
+
+  // Handles the mouse and the keys and draws the marks, in the ImGui window that is open. `corner` and `size`: the place of the picture
+  void Update(Session& session, const Spot& corner, const Spot& size, float scale);
+  // Draws the level itself. Call it before ImGui is drawn. `window`: the size of all of the window
+  void Draw(Session& session, const Spot& window);
+
+  // From a touchpad: two fingers that move apart (more than 1) or together, since the last call
+  void Pinch(float scale) { m_pinch *= scale; }
+  // Whether the system turns the wheel around, so that the picture would follow the fingers. For the camera, forward is always nearer.
+  void SetWheelTurned(bool isTurned) { m_isWheelTurned = isTurned; }
+
+  void Reset(const Stage& stage, const std::optional<Level::Start>& start); // for a new level
+  void Frame(Session& session);                                             // flies to what is selected
+  void PutOnGround(Session& session);
+  // Adds an object where the middle of the picture shows a surface, or else in front of the camera
+  void AddInFront(Session& session, const std::string& type);
+  // On the ground below the camera, looking where it looks
+  Level::Start WhereToPlay(Session& session) const;
+  const FlyingCamera& Camera() const { return m_camera; }
+
+private:
+  enum class Doing { Nothing, Pressed, Looking, Pulling, Dragging };
+  struct Target {
+    std::optional<Key> key;
+    std::optional<std::size_t> point;
+  };
+
+  void Fly(Session& session, bool isHovered);
+  void Come(Session& session, float share); // nearer to what is in the middle, by this share of the way to it. Below 0: away
+  void HandleMouse(Session& session, bool isHovered);
+  void Pull(Session& session);
+  void Drag(Session& session);
+  void Begin(Session& session, Doing doing);
+  Target FindTarget(Session& session, const Spot& mouse) const;
+  std::optional<Vector> SurfaceAt(Session& session, const Spot& mouse, const std::vector<Key>& except) const;
+  void Add(Session& session, const std::string& type, const Vector& surface);
+  // Of the handles; nothing without a selection
+  std::optional<Vector> Middle(Session& session) const;
+  Axes HandleAxes(Session& session) const;
+
+  void FindCovered(const Stage& stage, unsigned revision);
+  void DrawMarks(Session& session, ImDrawList& list);
+  void DrawShape(ImDrawList& list, const Stage::Thing& thing, unsigned color) const;
+  void DrawWay(Session& session, ImDrawList& list, Key key, const Stage::Thing& thing) const;
+  void DrawBox(ImDrawList& list, const Stage& stage, const Stage::Thing& thing, unsigned color) const;
+  void DrawHandles(Session& session, ImDrawList& list) const;
+  void DrawLine(ImDrawList& list, const Vector& a, const Vector& b, unsigned color, float width) const;
+  void DrawCaption(ImDrawList& list, const Spot& at, const std::string& text) const;
+
+  FlyingCamera m_camera;
+  Lens m_lens;
+  float m_pinch = 1;
+  bool m_isWheelTurned = false;
+  float m_scale = 1; // points of the screen for one of the layout
+  Doing m_doing = Doing::Nothing;
+  Spot m_from{}; // of the mouse, when the button went down
+  bool m_hasPulled = false; // else it was only a click on the handles
+  Target m_target, m_hovered;
+  Handles::Part m_part = Handles::Part::None;
+  unsigned m_gesture = 0;
+  std::map<Key, bool> m_covered; // marks that something is in front of. Some are tested in each frame
+  Key m_lastTested = 0;
+  std::size_t m_untested = 0; // how many are left since the camera or the level has changed
+  Matrix m_testedView{};
+  unsigned m_testedRevision = 0;
+  std::vector<Entry> m_before; // what is pulled, as it was
+  Vector m_middle{};           // of the handles, then
+  Vector m_foot{};             // from the place of the last selected one down to its foot, then
+  Axes m_axes = kLevelAxes;
+};
+
+} // namespace vexxed::editor

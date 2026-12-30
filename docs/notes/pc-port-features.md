@@ -2,7 +2,7 @@
 
 How **Vexxed** compares with common features added by mature GameCube and N64 decompilation/recompilation PC ports (*Ship of Harkinian*, *2Ship2Harkinian*, *Metaforce*, *Zelda64Recomp*, *sm64ex*).
 
-> **Last updated:** 2026-12-29
+> **Last updated:** 2026-12-30
 
 ## Feature Matrix
 
@@ -29,6 +29,8 @@ How **Vexxed** compares with common features added by mature GameCube and N64 de
 | **Mods** | **Loose-file mod overlay (`--mod`, `mods/`)** | Yes | Done | Overrides `.tgax`, `.mtf`, `.eff`, `.atr`, `.txm`, menus without modifying disc |
 | **Mods** | **Mods menu** | Yes | **Done** | Imports a `.zip` or a folder; on/off, order, delete ([notes](mods.md)) |
 | **Mods** | PNG texture replacements | Yes | Done | [PNG mods](mods.md#your-own-textures-png) replace `.tgax` files. DDS is unsupported. |
+| **Mods** | **TikTok and Snuffle** | Rare | Partial | They act if a mod or the PS2 prototype places them. Only the prototype has their models and voices ([notes](creatures.md)). |
+| **Mods** | **Level editor** | Select ports | Partial | `vexxed-editor` changes existing levels, with *Play from here* ([notes](editor.md)). New worlds are not possible yet. |
 | **Mods** | Custom levels & collision compiler | Community | Future | Prerequisite for cut-world recreations |
 | **Cheats & QoL** | **God Mode (`m_bPlayerIsInvincible`)** | Yes | Done | Leftover dev cheat; ignores damage & falls without altering saves |
 | **Cheats & QoL** | **Fly Mode (noclip, mode 27)** | Yes | Done | Leftover dev cheat; works even at full claw power (`L+R` or `N`) |

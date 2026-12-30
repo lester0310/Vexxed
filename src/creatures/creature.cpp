@@ -206,7 +206,7 @@ void Creature::EnterFirst(std::initializer_list<CreatureMode> modes, Context& co
 void Creature::Calm(float seconds) { m_ignoring = std::max(m_ignoring, seconds); }
 
 void Creature::Notice(Context& context) {
-  const bool waits = m_settings->species == Species::Krunk || (m_settings->species == Species::BlastBug && !isPaired);
+  const bool waits = m_settings->species == Species::Krunk || m_settings->species == Species::Snuffle || (m_settings->species == Species::BlastBug && !isPaired);
   if (waits && context.prey && !context.prey->canBeHurt)
     return;
   m_excitement = 1;
@@ -506,6 +506,7 @@ void Creature::Turn() {
 bool Creature::GoesAhead() const {
   switch (m_settings->species) {
   case Species::Krunk:
+  case Species::TikTok:
   case Species::GooBeast:
   case Species::MiniGooBeast:
   case Species::Rex:
@@ -530,6 +531,7 @@ bool Creature::MustTurnFirst(const Vector& way) const {
   case Species::ShadowMinion:
   case Species::Moddax:
   case Species::YabuGuard:
+  case Species::Snuffle:
   case Species::HobbleTrod: break;
   default: return false;
   }
@@ -853,7 +855,7 @@ void Creature::Touch(Context& context) {
     return Enter(CreatureMode::Die, context);
   }
   // He jumps on its head.
-  if (!IsGhost() && !m_settings->swims && prey->position[1] + kPreyBottom > middle[1] + m_settings->radius * 0.5f) {
+  if (!IsGhost() && !m_settings->swims && m_settings->species != Species::TikTok && prey->position[1] + kPreyBottom > middle[1] + m_settings->radius * 0.5f) {
     if (prey->canBounce) {
       m_squashedFor = 0.5f;
       events.push_back({Event::Kind::Bounced});
@@ -884,7 +886,11 @@ void Creature::Touch(Context& context) {
       return Enter(CreatureMode::Taunt, context);
     if (IsGhost())
       return Enter(CreatureMode::FadeAway, context);
-    if (m_settings->species == Species::Krunk) {
+    if (IsBlowing()) {
+      Calm(2);
+      return Enter(CreatureMode::Idle, context);
+    }
+    if (m_settings->species == Species::Krunk || m_settings->species == Species::TikTok) {
       Calm(Draw(context.random, m_settings->ignore));
       return Enter(CreatureMode::Recover, context);
     }
@@ -1062,6 +1068,10 @@ void Creature::Take(const Blow& blow, const Prey& prey, Random& random, std::vec
     if (m_settings->species == Species::BoulderDasher && isResting) { // that wakes it up
       Context context{nullptr, &prey, random, events};
       Enter(CreatureMode::Approach, context);
+    }
+    if (m_settings->species == Species::TikTok) {
+      Context context{nullptr, &prey, random, events};
+      WakeTikTok(context);
     }
     return;
   }

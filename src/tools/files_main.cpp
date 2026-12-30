@@ -17,6 +17,7 @@
 #include "files/model.hpp"
 #include "files/particles.hpp"
 #include "files/sound.hpp"
+#include "files/text_document.hpp"
 #include "files/texture.hpp"
 #include "game/level_effects.hpp"
 #include "mods/glb_files.hpp"
@@ -102,6 +103,16 @@ bool ReadableParticle(vexxed::GameFiles& files, const std::string& type, const B
   return true;
 }
 
+// The level editor writes these files again. What it has not changed must stay as it was.
+bool SameWhenWritten(const Bytes& data, std::string& error) {
+  const auto document = vexxed::TextDocument::Read(data, error);
+  if (document && document->Write() == data)
+    return true;
+  if (document)
+    error = "it is different when it is written again";
+  return false;
+}
+
 // Tries to read a file of a type that Vexxed knows. Leaves a message in `error` if that fails.
 bool Readable(vexxed::GameFiles& files, const std::string& type, const Bytes& data, std::string& error) {
   if (type == ".tgax")
@@ -109,7 +120,7 @@ bool Readable(vexxed::GameFiles& files, const std::string& type, const Bytes& da
   if (type == ".txm")
     return vexxed::ParseTexts(data, error).has_value();
   if (type == ".atr" || type == ".ati")
-    return vexxed::ParseCompiledText(data, error).has_value();
+    return vexxed::ParseCompiledText(data, error) && SameWhenWritten(data, error);
   if (type == ".anm")
     return vexxed::Animation::Parse(data, error).has_value();
   if (type == ".msf")

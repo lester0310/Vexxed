@@ -113,8 +113,8 @@ public:
 
   std::optional<Hit> TouchObject(std::size_t object, const std::array<float, 3>& start, const std::array<float, 3>& movement, float radius) const;
 
-  // Where the ball ends when it slides along what it hits.
-  std::array<float, 3> Slide(std::array<float, 3> start, std::array<float, 3> movement, float radius) const;
+  // Where the ball ends when it slides along what it hits. `climbs`: up along steep walls, too; else only along their side
+  std::array<float, 3> Slide(std::array<float, 3> start, std::array<float, 3> movement, float radius, bool climbs = true) const;
 
   struct Object {
     std::size_t mesh;

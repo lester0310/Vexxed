@@ -465,10 +465,10 @@ void UpdateCreatures(Scene& scene, float passed, bool isJumpHeld) {
   }
   if (shoved != vexxed::Vector{} && !play.Get().IsDying()) {
     constexpr float kBody = 0.3f;
-    const auto hit = scene.solids.FindHit(play.Get().position, shoved, kBody);
+    const vexxed::Vector from = play.Get().position, to = scene.solids.Slide(from, shoved, kBody, false); // along walls, but not up
     vexxed::Matrix change = vexxed::kNoChange;
     for (std::size_t axis = 0; axis < 3; ++axis)
-      change[axis][3] = shoved[axis] * (hit ? hit->fraction : 1);
+      change[axis][3] = to[axis] - from[axis];
     play.Carry(change);
   }
   setBurdens(true);

@@ -372,6 +372,11 @@ private:
   void EnterServant(Context& context);
   void TurnBack(Context& context);
   void Send(Random& random);
+  bool AdvanceTikTok(Context& context); // creature_prototypes.cpp
+  void WakeTikTok(Context& context);
+  bool AdvanceSnuffle(Context& context);
+  bool IsBlowing() const;
+  void BlowAtPrey(const Prey& prey, Context& context) const;
   bool AdvanceBug(Context& context); // creature_bugs.cpp
   bool AdvanceHobbleTrod(Context& context); // creature_holders.cpp
   bool HoldPrey(Context& context);

@@ -33,6 +33,10 @@ CreatureMode Creature::OwnMode(CreatureMode mode, Context& context) const {
     default: break;
     }
   }
+  if (m_settings->species == Species::TikTok && (mode == CreatureMode::Alert || mode == CreatureMode::Approach))
+    return CreatureMode::Ignite;
+  if (m_settings->species == Species::Snuffle && mode == CreatureMode::Attack)
+    return Happens(context.random, 0.5f) ? CreatureMode::Blow : CreatureMode::Suck;
   if (m_settings->species == Species::Krunk && mode == CreatureMode::Recover) // it skids only after a charge
     return CreatureMode::Idle;
   if (m_settings->species == Species::YabuGuard && mode == CreatureMode::Attack && Happens(context.random, m_settings->swingChance))
@@ -97,6 +101,8 @@ bool Creature::AdvanceOwn(Context& context) {
   case Species::GooBeast: return AdvanceGooBeast(context);
   case Species::MiniGooBeast: return AdvanceSmallGoo(context);
   case Species::Flymbee: return AdvanceFlymbee(context);
+  case Species::TikTok: return AdvanceTikTok(context);
+  case Species::Snuffle: return AdvanceSnuffle(context);
   default: return false;
   }
 }
@@ -218,6 +224,7 @@ bool Creature::MovesNow() const {
   case Species::GooBeast:
   case Species::Whisper:
   case Species::Snicker: return m_mode != CreatureMode::Alert;
+  case Species::Snuffle: return !IsBlowing();
   case Species::Sumo: return m_mode == CreatureMode::Approach || m_mode == CreatureMode::Patrol || m_mode == CreatureMode::Return || m_mode == CreatureMode::Attack;
   default: return true;
   }
@@ -228,10 +235,14 @@ bool Creature::StaysCalm() const {
     return m_mode != CreatureMode::Attack && m_mode != CreatureMode::FadeAway;
   if (m_settings->species == Species::Rex)
     return m_mode != CreatureMode::Run;
+  if (m_settings->species == Species::TikTok)
+    return m_mode != CreatureMode::Attack;
   return m_settings->species == Species::Krunk && m_mode != CreatureMode::Alert && m_mode != CreatureMode::Approach && m_mode != CreatureMode::Attack;
 }
 
 bool Creature::IsGuarding() const {
+  if (m_settings->species == Species::TikTok)
+    return m_mode != CreatureMode::Recover && health > 0;
   return m_mode == CreatureMode::Evade && (m_settings->species == Species::ShadowMinion || m_settings->species == Species::YabuGuard);
 }
 
@@ -251,6 +262,8 @@ bool Creature::HurtsByTouch(const Prey& prey) const {
   case Species::Moddax:
   case Species::GooBeast: return m_mode == CreatureMode::Attack;
   case Species::BoulderDasher: return m_mode == CreatureMode::HitGround;
+  case Species::TikTok: return m_mode == CreatureMode::Attack;
+  case Species::Snuffle: return IsBlowing();
   case Species::Krunk: return m_mode == CreatureMode::Attack && Dot(Direction(Flat(prey.position - position), Forward()), Forward()) >= 0.7f;
   default: return false;
   }
@@ -509,7 +522,7 @@ bool Creature::IsOutside(const Vector& place, const CreatureSettings::Growing& r
 bool Creature::Ignores(const Prey* prey) const {
   if (!prey || !prey->isThere || prey->isInWater != m_settings->swims || m_ignoring > 0)
     return true;
-  if (!IsOutside(prey->position, m_settings->leash))
+  if (!IsOutside(prey->position, m_settings->leash) || (m_settings->species == Species::TikTok && m_mode == CreatureMode::Attack))
     return false;
   const float near = FlatDistance(prey->position, position);
   if (near <= std::max(m_settings->attackDistance, 5.0f))

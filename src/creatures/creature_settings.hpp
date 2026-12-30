@@ -27,6 +27,7 @@ enum class Species {
   ShadowMinion, Flemblossom1, Flemblossom2, ShadowCreep, ShadowWraith,
   Krunk, Moddax, YabuGuard, GooBeast, MiniGooBeast,
   Whisper, Snicker, HobbleTrod, Flopper, BlastBug, Sliph, Shark, BoulderDasher, Rex, Sumo,
+  TikTok, Snuffle, // creature_prototypes.cpp: only the preview of the PS2 version has their models
   Yabu, YabuMonster, LastYabu, Mummy, YabuWraith, YabuWraith2 // YabuWraith2: those that he takes into himself at the end
 };
 
@@ -51,6 +52,8 @@ enum class CreatureMode {
   SummonWraithsToSelf, SummonWraithsToSelf2,
   Arise, AttackStab, AttackSlap, AttackJump, AttackLand, Inhale, FireBreathe, SlapHit, SlapMiss, HitInFace, HitInAss, OnBack, HitReaction, JumpTurn, // only the monster
   MissingAmulet, SummonColumn, ThrowBig, DeathReaction, // only the last form of Yabu
+  Ignite,     // only TikToks
+  Suck, Blow, // only Snuffles
   Count
 };
 inline constexpr std::size_t kCreatureModes = static_cast<std::size_t>(CreatureMode::Count);
@@ -155,6 +158,13 @@ struct CreatureSettings {
   };
   Rolling rolls;
   float growsAfter = 0; // seconds; only the small Goo Beast
+  struct Breath { // of a Snuffle
+    float radius = 0, angle = 0; // how far it reaches, and radians to each side
+    float near = 0, far = 0;     // how much of the force there is at its snout, and at the end
+    float force = 0;             // units in a step
+    float time = 0;              // seconds
+  };
+  Breath breath;
   void ReadBall(const TextPart& actor, float scale); // MummyBall.atr
   ByAttack damage{}, back{}, up{}; // how much each attack counts
   std::array<std::vector<Clip>, kCreatureModes> clips;

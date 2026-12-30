@@ -24,6 +24,7 @@ port's code is in `src/creatures`. Numbers in brackets are the modes of the orig
 | Sliph | 9 | the same; its neck bends so that its head comes down on him |
 | Shark | 5 | everything |
 | BoulderDasher | 3 | everything |
+| TikTok, Snuffle | 0 | everything; their models are only in the preview of the PS2 version, see [below](#tiktok-and-snuffle) |
 | Rex | 1 | hunts, swallows and turns his head toward Vexx |
 | the boss Sumo | 1 | the whole fight, four rounds |
 | the first Sumo, in Timberdale | 1 | the whole fight, three rounds |
@@ -155,6 +156,20 @@ for which its settings give a time and an animation (`Setup`).
 
 `creature_kinds.cpp` `creature_brutes.cpp`, `creature_ghosts.cpp`, `creature_holders.cpp`, `creature_diggers.cpp`, `creature_bugs.cpp`, `creature_swimmers.cpp`, `creature_dog.cpp`, `creature_sumo.cpp`, `creature_yabu.cpp`, `creature_monster.cpp` and `creature_last_yabu.cpp` have the rules of all kinds after the first four. `video/creature_things.cpp` shows what creatures hold, throw and spit: the links make it
 (`SpawnActor`) and throw it (`Vel.`), `MachConn` fixes it to the hand. `FlyingThings` lets it fly.
+
+### TikTok and Snuffle
+
+The program of the GameCube has their rules (`TikTok.cpp`, `Snuffle.cpp`), but its disc has no files for them. Those are on the disc
+"Vexx for Preview Only" of the PS2 version. The port has the rules (`creature_prototypes.cpp`); a mod can bring the files for private use.
+
+- **TikTok** stands or walks until it sees Vexx, or until he strikes it. Then it lights itself (`Ignite`, 19) and runs at him for `catt` seconds, always
+  to where it looks, so that it runs in curves. If it touches him, it hurts him and throws him back. Afterwards it rests (`Recover`) for `crct` seconds.
+  Only then do blows hurt it; at other times they do nothing but light it. It does not matter that he leaves its home while it runs.
+  - `EnterApproachOrNextBestMode` of the original calls itself without an end, except in mode 18. The port lights it there, too.
+- **Snuffle** stands still and by chance draws him to its snout (`Suck`, 19) or blows him away (`Blow`, 20) for `sbtm` seconds. That works up to `sbrd` units away and
+  within `sbdg` degrees, half to each side. The force is `sbfr` / 100 units in each step, times `sbcs` percent at the snout, and `sbes` percent at the end; it
+  grows over the first 60% of the time. It turns to him meanwhile, but slowly. Touching it then hurts him. One blow kills it, the evil one three.
+  - The original counts the radius and the time of the first Snuffle for all others. The port takes those of each one.
 
 ### Day and night
 
