@@ -455,33 +455,42 @@ goal = "Test the packages and publish a build for Windows, Linux and macOS."
 
 [[milestone]]
 id = "android"
-title = "Android"
-goal = "The game can be installed, set up and played on a phone."
+title = "Android version"
+goal = "The game can be installed and played on an Android phone, by touch or with a controller."
 
   [[milestone.task]]
-  title = "Start the game on a phone"
+  title = "Set the game up from a disc image and start it on a phone"
   status = "done"
   done = "2026-12-30"
-  proof = "The app starts from a copied game folder and plays on a Galaxy S23+ with the Xbox version (docs/notes/android.md)."
+  proof = "Tried on an Android phone: setup with an Xbox image; menus, movies and the start of the training level with the GameCube version (docs/notes/android.md)"
 
   [[milestone.task]]
-  title = "Set the game up from a disc image"
+  title = "Touch controls for the game and the menus"
   status = "done"
   done = "2026-12-30"
-  proof = "An Xbox image from the download folder of the phone was chosen with the picker and installed; the game then started without it."
+  proof = "The buttons and the stick were tried on an Android phone; tests/touch_controls_test.cpp, tests/menu_taps_test.cpp and tests/page_taps_test.cpp pass"
 
   [[milestone.task]]
-  title = "Buttons on the screen, and menus that can be tapped"
-  status = "done"
-  done = "2026-12-30"
-  proof = "tests/touch_controls_test.cpp, tests/menu_taps_test.cpp and tests/page_taps_test.cpp pass. The menus were tapped on macOS with simulated fingers, and open by touch on the phone."
-
-  [[milestone.task]]
-  title = "Automatic builds with one signing key"
+  title = "Automatic builds, signed with one key"
   status = "doing"
-  note = "The workflow, the signing and tools/check_apk.py are written, and the same build works on macOS. The key must be made and added to GitHub, and the workflow has not run yet."
+  note = "The workflow, the signing and tools/check_apk.py are written, and the same build works on macOS. The key must be made and added to GitHub, and the workflow has not run yet (docs/notes/android.md)."
 
   [[milestone.task]]
-  title = "Check the app on more devices"
+  title = "Play whole levels on several phones"
   status = "todo"
-  note = "Only one phone was used. The open checks are in docs/notes/android.md."
+  note = "Only one phone has been tried so far. The movies of the PlayStation 2 and Xbox are left out on Android."
+
+[[milestone]]
+id = "editor"
+title = "Level editor"
+goal = "Players can change the levels of the game and make worlds of their own."
+
+  [[milestone.task]]
+  title = "Change the levels of the game"
+  status = "doing"
+  note = "Written on the branch level-editor: objects, paths, zones, puzzles, portals and boss arenas. It still has to be merged."
+
+  [[milestone.task]]
+  title = "Make new worlds from GLB maps and play them"
+  status = "doing"
+  note = "Written on the branch level-editor, with a menu page and saved games for custom worlds. It still has to be merged."

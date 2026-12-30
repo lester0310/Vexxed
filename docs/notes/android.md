@@ -1,6 +1,6 @@
 # Android
 
-An early version. The game starts and runs on one phone, a Galaxy S23+ with the Xbox version of the game. [What is still to be checked](#still-to-be-checked) is at the end.
+In development. The game starts and runs on one phone, a Galaxy S23+, with the GameCube and the Xbox version of the game. [What is still to be checked](#still-to-be-checked) is at the end.
 
 The project for Gradle is in `android/`; it runs the same `CMakeLists.txt` as the other systems.
 

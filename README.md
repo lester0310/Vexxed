@@ -4,12 +4,12 @@
 
 # Vexxed
 
-*A native port of **Vexx** for Windows, Linux and macOS, with an early Android version*
+*A native port of **Vexx** for Windows, Linux and macOS, with an Android version in development*
 
 ![Status](https://img.shields.io/badge/Status-Preparing%20a%20test%20release-orange?style=flat-square)
-![Progress](https://img.shields.io/badge/Tasks%20done-61%20%2F%2071-d29922?style=flat-square)
+![Progress](https://img.shields.io/badge/Tasks%20done-60%20%2F%2072-d29922?style=flat-square)
 ![Playable](https://img.shields.io/badge/Playable-Much%20of%20the%20game-d29922?style=flat-square)
-![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20Linux%20%7C%20macOS%20%7C%20Android%20(early)-6a5acd?style=flat-square)
+![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20Linux%20%7C%20macOS%20%7C%20Android%20(in%20development)-6a5acd?style=flat-square)
 ![Language](https://img.shields.io/badge/Language-C%2B%2B20-00599c?style=flat-square&logo=cplusplus&logoColor=white)
 ![Build](https://img.shields.io/badge/Build-CMake-064f8c?style=flat-square&logo=cmake&logoColor=white)
 
@@ -40,14 +40,19 @@
 - Menus, four save slots with played time, movies, music, sounds and speech in five languages
 - PC extras: wide screens up to 32:9, up to 4K, high frame rates, remappable keys, [mods](docs/notes/mods.md) and cheats ([all extras](docs/notes/pc-port-features.md))
 - Setup for GameCube, PlayStation 2 and Xbox disc images ([tested versions and differences](docs/notes/discs.md))
-- An early [Android version](docs/notes/android.md): setup from a disc image, buttons on the screen, and menus that can be tapped. It starts and runs on a Galaxy S23+
 
 **What is still missing**
 - A complete run to the credits, including unassisted boss wins. The 60-heart portal has been tested separately.
 - A side-by-side comparison with the original game
 - Public downloads and broader gameplay testing, especially on Windows and Android
-- PlayStation 2 and Xbox movies on Android
 - A way to import GameCube saves in the game
+
+**In development**
+- **Android version.** Setup from a disc image, menus, movies and the start of the first level have been tried on one Android phone, with
+  touch controls. It needs Android 10 or later on `arm64-v8a`, and for now you [build it yourself](#android).
+  It leaves out the movies of the PlayStation 2 and Xbox.
+- **Vexxed Level Editor** (coming soon). It changes the levels of your own copy of the game and makes new worlds from `.glb` maps.
+  The results are [mods](#mods). It is on a branch of its own and not in this version yet.
 
 [What is ported, and what is not](docs/PORTING-PROGRESS.md) lists every part, and [the plan](docs/notes/next-steps.md) says what comes next.
 
@@ -86,9 +91,9 @@ Aurora draws with Direct3D 12 or Vulkan on Windows, Vulkan on Linux and Android,
 | Linux | OpenSSL development files for SHA-1 (`libssl-dev` on Debian and Ubuntu). The file picker uses a desktop portal or Zenity. You can also drag the image onto the window. |
 | Internet access for the first build | Aurora's dependencies are downloaded while CMake configures the project |
 
-First-run setup and gameplay have been tested on both Linux and macOS. Windows passed the automated startup check and still needs gameplay testing on a physical computer.
+The Android version needs other tools, which [its notes](docs/notes/android.md#what-it-needs) list.
 
-The Android app needs other tools, see [Android](#android).
+First-run setup and gameplay have been tested on both Linux and macOS. Windows passed the automated startup check and still needs gameplay testing on a physical computer.
 
 ## Building
 
@@ -467,9 +472,9 @@ The extracted files belong to the game's owners. Do not share them or add them t
 | `src/player/` | How Vexx moves and attacks, his powers, which animations he shows, and which sounds he makes |
 | `src/input/` | Reads the keyboard, the mouse, controllers and fingers |
 | `src/video/` | Draws pictures, text, models, levels and effects, follows Vexx with the camera, and saves screenshots |
+| `android/` | The project for Gradle that builds the Android version ([notes](docs/notes/android.md)) |
 | `src/tools/` | `vexxed-files`, the tool for looking at the game's files, and `vexxed-compare`, which runs the original code against the port |
 | `src/explorer/` | `vexxed-explorer`, the graphical model, animation and level browser and Blender exporter ([guide](docs/notes/explorer.md)) |
-| `android/` | The Gradle project of the Android app ([notes](docs/notes/android.md)) |
 | `assets/` | The icons, and the license files of Dawn and nod |
 | `orig/` | Your own disc image (ignored by Git) |
 | `extern/aurora/` | Aurora, as a Git submodule |
@@ -507,7 +512,8 @@ Updated 2026-12-30, from [`tasks.toml`](docs/progress/tasks.toml):
 | 6 | Port and compare functions | Implement or replace the required functions and compare their behavior with the original. | 14 / 15 |
 | 7 | The whole game | The game can be finished, with sound, saves and movies. | 6 / 8 |
 | 8 | **Polish and release** (now) | Test the packages and publish a build for Windows, Linux and macOS. | 4 / 5 |
-| 9 | Android | The game can be installed, set up and played on a phone. | 3 / 5 |
+| 9 | Android version | The game can be installed and played on an Android phone, by touch or with a controller. | 2 / 4 |
+| 10 | Level editor | Players can change the levels of the game and make worlds of their own. | 0 / 2 |
 
 A task counts only when all of it is finished. The [list of functions](docs/FUNCTIONS.md) shows more. Of 5,176 functions of the original game that a port needs,
 **5,176 are written or replaced, 0 are partly written, 0 are missing, and 0 were not checked yet**.
