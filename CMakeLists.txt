@@ -188,7 +188,7 @@ if (ANDROID)
   # The licenses of everything that is inside go into the app, as tools/package_game.py does it for computers
   set(VEXXED_LICENSE_DIR "${CMAKE_CURRENT_BINARY_DIR}/licenses" CACHE PATH "Where to put the license files")
   configure_file(LICENSE "${VEXXED_LICENSE_DIR}/vexxed-LICENSE" COPYONLY)
-  configure_file(extern/aurora/LICENSE "${VEXXED_LICENSE_DIR}/aurora-LICENSE" COPYONLY)
+  configure_file("${VEXXED_AURORA_DIR}/LICENSE" "${VEXXED_LICENSE_DIR}/aurora-LICENSE" COPYONLY)
   file(COPY assets/licenses/ DESTINATION "${VEXXED_LICENSE_DIR}")
   file(GLOB libraries "${CMAKE_BINARY_DIR}/_deps/*-src")
   foreach (library ${libraries})

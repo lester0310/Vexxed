@@ -59,7 +59,15 @@ jobs:
         env:
           VEXXED_KEY_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.ANDROID_KEY_PASSWORD || '' }}
           VEXXED_VERSION: ${{ inputs.version }}
-        run: ./gradlew :app:assembleRelease --console=plain
+        run: |
+          set -o pipefail
+          ./gradlew :app:assembleRelease --console=plain 2>&1 | tee ../build.log
+      - name: Show the errors on the summary page
+        if: failure()
+        run: |
+          touch build.log
+          { grep -E 'error:|CMake Error|undefined (reference|symbol)' build.log || true; grep -A4 'What went wrong' build.log || true; } |
+            head -10 | while IFS= read -r line; do echo "::error::$line"; done
       - name: Check it
         run: |
           app=android/app/build/outputs/apk/release/app-release.apk
