@@ -11,6 +11,7 @@ if (ANDROID)
   set(AURORA_SDL3_PROVIDER vendor CACHE STRING "" FORCE) # its Java sources must match
   set(AURORA_SDL3_LINKAGE static CACHE STRING "" FORCE) # Aurora uses functions that a libSDL3.so hides
   set(AURORA_NOD_LINKAGE static CACHE STRING "" FORCE)
+  set(CMAKE_DISABLE_FIND_PACKAGE_PkgConfig ON) # it finds the libraries of this computer, such as SQLite, and not those for Android
 endif ()
 
 # Aurora: GameCube SDK replacement (graphics, window, input, disc, saves)
