@@ -12,7 +12,7 @@
 #include <memory>
 #include <stdexcept>
 #include <utility>
-#ifdef __linux__
+#if defined(__linux__) && !defined(__ANDROID__)
 #include <fcntl.h>
 #endif
 
@@ -50,6 +50,15 @@ struct Staging {
     const bool ok = MoveFileW(path.c_str(), game.c_str()) != 0;
 #elif defined(__APPLE__)
     const bool ok = renamex_np(path.c_str(), game.c_str(), RENAME_EXCL) == 0;
+#elif defined(__ANDROID__)
+    // Before Android 11 there is no renameat2, and the shared storage may refuse its flag. Nothing but this app writes here, and
+    // renaming over a folder that has files fails.
+    std::error_code problem;
+    bool ok = !fs::exists(game, problem) && !problem;
+    if (ok) {
+      fs::rename(path, game, problem);
+      ok = !problem;
+    }
 #else
     const bool ok = renameat2(AT_FDCWD, path.c_str(), AT_FDCWD, game.c_str(), RENAME_NOREPLACE) == 0;
 #endif

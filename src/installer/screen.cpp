@@ -1,5 +1,6 @@
 // The game's first window. Only the main thread touches the renderer. The
 // native picker may finish on another thread, and disc I/O runs in the background.
+#include "data_folder.hpp"
 #include "installer.hpp"
 #include "video/app_icon.hpp"
 
@@ -130,7 +131,7 @@ void Error(SDL_Window* window, const std::string& message) {
   SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Vexxed", message.c_str(), window);
 }
 
-bool Show(const std::filesystem::path& game) {
+[[maybe_unused]] bool Show(const std::filesystem::path& game) { // not on Android yet
   std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(
       SDL_CreateWindow("Vexxed", 960, 540, SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_RESIZABLE), SDL_DestroyWindow);
   std::unique_ptr<SDL_Renderer, decltype(&SDL_DestroyRenderer)> renderer(
@@ -238,16 +239,14 @@ bool Show(const std::filesystem::path& game) {
 } // namespace
 
 bool FindOrInstall(std::string& path, bool change) {
-  char* folder = SDL_GetPrefPath("Vexxed", "Vexxed");
-  if (!folder) {
+  const std::filesystem::path places = DataFolder();
+  if (places.empty()) {
     Error(nullptr, SDL_GetError());
     return false;
   }
-  path = std::string(folder) + "game";
-  const std::string data(folder);
-  SDL_free(folder);
-  const std::filesystem::path game(std::u8string(path.begin(), path.end()));
-  const std::filesystem::path places(std::u8string(data.begin(), data.end()));
+  const std::filesystem::path game = places / "game";
+  const std::u8string name = game.u8string();
+  path.assign(name.begin(), name.end());
   RecoverGame(places);
   const bool isInstalled = Installed(game);
   if (isInstalled && !change)
@@ -256,6 +255,12 @@ bool FindOrInstall(std::string& path, bool change) {
     Error(nullptr, SDL_GetError());
     return false;
   }
+#if defined(__ANDROID__)
+  // The setup screen cannot read the files that Android's picker gives yet.
+  Error(nullptr, "The game's files are missing or incomplete. Copy the \"game\" folder of an installed Vexxed to:\n" + path);
+  SDL_QuitSubSystem(SDL_INIT_VIDEO);
+  return false;
+#else
   bool complete = false;
   if (!isInstalled) {
     complete = Show(game);
@@ -271,5 +276,6 @@ bool FindOrInstall(std::string& path, bool change) {
   }
   SDL_QuitSubSystem(SDL_INIT_VIDEO);
   return complete;
+#endif
 }
 } // namespace vexxed::installer

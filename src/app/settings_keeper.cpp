@@ -1,5 +1,6 @@
 #include "app/settings_keeper.hpp"
 
+#include "installer/data_folder.hpp"
 #include "video/lava_glow.hpp"
 #include "video/material.hpp"
 #include "video/picture.hpp"
@@ -7,7 +8,6 @@
 
 #include <aurora/gfx.h>
 #include <dolphin/vi.h>
-#include <SDL3/SDL_filesystem.h>
 #include <SDL3/SDL_hints.h>
 #include <SDL3/SDL_locale.h>
 #include <SDL3/SDL_stdinc.h>
@@ -28,10 +28,8 @@ std::filesystem::path SaveFolder(const Options& options) {
     return options.saves;
   if (!options.screenshot.empty() || !options.record.empty() || !options.input.empty() || options.frames != 0 || options.headless)
     return {};
-  char* folder = SDL_GetPrefPath("Vexxed", "Vexxed");
-  const std::filesystem::path place = folder ? std::filesystem::path(folder) / "saves" : std::filesystem::path();
-  SDL_free(folder);
-  return place;
+  const std::filesystem::path folder = installer::DataFolder();
+  return folder.empty() ? folder : folder / "saves";
 }
 
 SettingsKeeper::SettingsKeeper(const Options& options) {
@@ -70,6 +68,9 @@ void SettingsKeeper::Prepare(AuroraConfig& config) const {
   config.windowWidth = static_cast<std::uint32_t>(graphics.windowWidth);
   config.windowHeight = static_cast<std::uint32_t>(graphics.windowHeight);
   config.startFullscreen = graphics.isFullscreen;
+#if defined(__ANDROID__)
+  config.startFullscreen = true; // otherwise the bars of the system stay on the screen
+#endif
   if (m_headless) {
     SDL_SetHint(SDL_HINT_MAC_BACKGROUND_APP, "1"); // no icon in the Dock, and the program in front stays there
     config.surface.type = AURORA_SURFACE_HEADLESS;

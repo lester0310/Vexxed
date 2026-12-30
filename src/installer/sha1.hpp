@@ -13,6 +13,8 @@
 #include <bcrypt.h>
 #elif defined(__APPLE__)
 #include <CommonCrypto/CommonDigest.h>
+#elif defined(__ANDROID__)
+#include "sha1_portable.hpp"
 #else
 #include <openssl/evp.h>
 #endif
@@ -30,7 +32,7 @@ public:
     }
 #elif defined(__APPLE__)
     Check(CC_SHA1_Init(&m_hash));
-#else
+#elif !defined(__ANDROID__)
     Check(m_hash != nullptr);
     if (EVP_DigestInit_ex(m_hash, EVP_sha1(), nullptr) != 1) {
       EVP_MD_CTX_free(m_hash);
@@ -44,7 +46,7 @@ public:
 #if defined(_WIN32)
     BCryptDestroyHash(m_hash);
     BCryptCloseAlgorithmProvider(m_algorithm, 0);
-#elif !defined(__APPLE__)
+#elif !defined(__APPLE__) && !defined(__ANDROID__)
     EVP_MD_CTX_free(m_hash);
 #endif
   }
@@ -54,18 +56,24 @@ public:
     Check(BCryptHashData(m_hash, data, size, 0) >= 0);
 #elif defined(__APPLE__)
     Check(CC_SHA1_Update(&m_hash, data, size));
+#elif defined(__ANDROID__)
+    m_hash.Add(data, size);
 #else
     Check(EVP_DigestUpdate(m_hash, data, size) == 1);
 #endif
   }
 
   std::string Finish() {
+#if defined(__ANDROID__)
+    const auto digest = m_hash.Finish();
+#else
     unsigned char digest[20];
+#endif
 #if defined(_WIN32)
     Check(BCryptFinishHash(m_hash, digest, sizeof(digest), 0) >= 0);
 #elif defined(__APPLE__)
     Check(CC_SHA1_Final(digest, &m_hash));
-#else
+#elif !defined(__ANDROID__)
     Check(EVP_DigestFinal_ex(m_hash, digest, nullptr) == 1);
 #endif
     constexpr char hex[] = "0123456789abcdef";
@@ -87,6 +95,8 @@ private:
   BCRYPT_HASH_HANDLE m_hash{};
 #elif defined(__APPLE__)
   CC_SHA1_CTX m_hash{};
+#elif defined(__ANDROID__)
+  PortableSha1 m_hash;
 #else
   EVP_MD_CTX* m_hash = EVP_MD_CTX_new();
 #endif

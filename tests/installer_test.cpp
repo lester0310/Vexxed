@@ -3,6 +3,7 @@
 #include "installer/installer.hpp"
 #include "installer/release.hpp"
 #include "installer/sha1.hpp"
+#include "installer/sha1_portable.hpp"
 #include "files/tree_archive.hpp"
 
 #include <algorithm>
@@ -101,7 +102,38 @@ static void OtherDisc(const fs::path& root) {
   CHECK(!Installed(game));
 }
 
+static std::string Portable(const Bytes& data, std::size_t step) {
+  PortableSha1 sha;
+  for (std::size_t at = 0; at < data.size(); at += step)
+    sha.Add(data.data() + at, std::min(step, data.size() - at));
+  std::string text;
+  for (const std::uint8_t byte : sha.Finish()) {
+    char hex[3];
+    std::snprintf(hex, sizeof(hex), "%02x", byte);
+    text += hex;
+  }
+  return text;
+}
+
+// The one for Android must agree with that of the system, also where the padding needs another block.
+static void TestPortableSha1() {
+  const std::string two = "abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq";
+  CHECK(Portable({}, 1) == "da39a3ee5e6b4b0d3255bfef95601890afd80709");
+  CHECK(Portable({'a', 'b', 'c'}, 3) == "a9993e364706816aba3e25717850c26c9cd0d89d");
+  CHECK(Portable(Bytes(two.begin(), two.end()), 5) == "84983e441c3bd26ebaae4aa1f95129e5e54670f1");
+  CHECK(Portable(Bytes(1000000, 'a'), 4097) == "34aa973cd4c4daa4f61eeb2bdbad27316534016f");
+  for (std::size_t size = 1; size < 200; ++size) {
+    Bytes data;
+    for (std::size_t i = 0; i < size; ++i)
+      data.push_back(static_cast<std::uint8_t>(i * 37 + size));
+    Sha1 system;
+    system.Add(data.data(), static_cast<std::uint32_t>(size));
+    CHECK(Portable(data, size) == Portable(data, 7) && Portable(data, 64) == system.Finish());
+  }
+}
+
 int main(int argc, char** argv) {
+  TestPortableSha1();
   Sha1 sha;
   std::uint8_t abc[] = {'a', 'b', 'c'};
   sha.Add(abc, 1);

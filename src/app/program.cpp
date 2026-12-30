@@ -6,6 +6,7 @@
 #include "app/settings_keeper.hpp"
 #include "input/input_script.hpp"
 #include "app/disc_change.hpp"
+#include "app/platform.hpp"
 #include "movies/movie_screen.hpp"
 #include "scene/vexx_part.hpp"
 #include "video/app_icon.hpp"
@@ -58,6 +59,7 @@ bool HandleEvents(bool& paused, vexxed::CameraInput& input, MenuPart* menus) {
 } // namespace
 
 int RunProgram(int argc, char* argv[]) {
+  PreparePlatform();
   Options options;
   if (!ReadOptions(argc, argv, options)) {
     std::fprintf(stderr, "Usage: vexxed [disc image or game folder] [--texture NAME | --text NAME [--line N] | --model NAME [--turn DEGREES] |\n"

@@ -57,8 +57,10 @@ std::unique_ptr<MenuPart> MenuPart::Open(const Options& options, std::string& er
                      }});
   if (const std::filesystem::path folder = SaveFolder(options); !folder.empty())
     part->menus->KeepWordsIn(folder.parent_path() / "words");
+#if !defined(__ANDROID__) // an app cannot start itself again as a new process
   if (options.isInstalled)
     part->menus->OfferDiscChange(&AskForDiscChange);
+#endif
   if (part->mods)
     part->menus->OfferMods(*part->mods, [owner = part.get()](bool isFolder) { owner->ChooseMod(isFolder); });
   return part;

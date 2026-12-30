@@ -6,6 +6,13 @@ if (NOT EXISTS "${VEXXED_AURORA_DIR}/CMakeLists.txt")
   message(FATAL_ERROR "Aurora is missing. Run: git submodule update --init --recursive")
 endif ()
 
+# Android: android/app/build.gradle runs this file. The app is libvexxed.so, which SDL's Java code loads.
+if (ANDROID)
+  set(AURORA_SDL3_PROVIDER vendor CACHE STRING "" FORCE) # its Java sources must match
+  set(AURORA_SDL3_LINKAGE static CACHE STRING "" FORCE) # Aurora uses functions that a libSDL3.so hides
+  set(AURORA_NOD_LINKAGE static CACHE STRING "" FORCE)
+endif ()
+
 # Aurora: GameCube SDK replacement (graphics, window, input, disc, saves)
 set(AURORA_ENABLE_TESTS OFF CACHE BOOL "Enable tests" FORCE)
 add_subdirectory("${VEXXED_AURORA_DIR}" extern/aurora EXCLUDE_FROM_ALL)
@@ -81,7 +88,12 @@ endif ()
 
 # The movies of the PlayStation 2 and Xbox are decoded with our own small build of FFmpeg (LGPL, see docs/notes/ffmpeg.md), if
 # tools/build_ffmpeg.sh has made it. An FFmpeg of the computer is never taken: it can be under the GPL, and players would need it too.
-set(VEXXED_FFMPEG_DIR ${CMAKE_SOURCE_DIR}/build/ffmpeg CACHE PATH "Where tools/build_ffmpeg.sh put FFmpeg")
+if (ANDROID)
+  set(ffmpeg_folder ffmpeg-android-${ANDROID_ABI}) # never the libraries of this computer
+else ()
+  set(ffmpeg_folder ffmpeg)
+endif ()
+set(VEXXED_FFMPEG_DIR ${CMAKE_SOURCE_DIR}/build/${ffmpeg_folder} CACHE PATH "Where tools/build_ffmpeg.sh put FFmpeg")
 set(ffmpeg_libraries)
 foreach (part avformat avcodec swresample swscale avutil) # each needs those after it
   if (EXISTS ${VEXXED_FFMPEG_DIR}/lib/lib${part}.a)
@@ -114,12 +126,12 @@ vexxed_target(vexxed_mods)
 target_link_libraries(vexxed_mods PUBLIC vexxed_archive nlohmann_json::nlohmann_json PRIVATE PNG::PNG ZLIB::ZLIB ${AURORA_SDL3_TARGET})
 
 # First-run setup uses the same nod and SDL libraries as the disc reader.
-add_library(vexxed_installer STATIC src/installer/installer.cpp src/installer/replace.cpp)
+add_library(vexxed_installer STATIC src/installer/data_folder.cpp src/installer/installer.cpp src/installer/replace.cpp)
 vexxed_target(vexxed_installer)
 target_link_libraries(vexxed_installer PRIVATE vexxed_disc vexxed_files aurora::dvd)
 if (WIN32)
   target_link_libraries(vexxed_installer PRIVATE bcrypt)
-elseif (NOT APPLE)
+elseif (NOT APPLE AND NOT ANDROID)
   find_package(OpenSSL REQUIRED COMPONENTS Crypto)
   target_link_libraries(vexxed_installer PRIVATE OpenSSL::Crypto)
 endif ()
@@ -149,15 +161,27 @@ target_link_libraries(vexxed_scene PUBLIC vexxed_disc vexxed_mods aurora::core a
 
 # App layer: options, settings, menus, transitions, and main loop
 add_library(vexxed_app STATIC
-  src/app/disc_change.cpp src/app/draw_frame.cpp src/app/frame_overlay.cpp src/app/level_change.cpp src/app/menu_part.cpp src/app/options.cpp src/app/program.cpp src/app/settings_keeper.cpp
+  src/app/disc_change.cpp src/app/draw_frame.cpp src/app/frame_overlay.cpp src/app/level_change.cpp src/app/menu_part.cpp src/app/options.cpp src/app/platform.cpp src/app/program.cpp src/app/settings_keeper.cpp
   src/installer/screen.cpp "${setup_art}")
 vexxed_target(vexxed_app)
 target_compile_definitions(vexxed_app PRIVATE VEXXED_VERSION="${PROJECT_VERSION}")
 target_link_libraries(vexxed_app PUBLIC vexxed_scene vexxed_installer)
 
 # The game
-add_executable(vexxed src/main.cpp)
+if (ANDROID)
+  add_library(vexxed SHARED src/main.cpp)
+else ()
+  add_executable(vexxed src/main.cpp)
+endif ()
 vexxed_target(vexxed)
+if (ANDROID)
+  # Only Java looks for SDL_main, so the linker would leave it out
+  target_link_libraries(vexxed PRIVATE vexxed_app "$<LINK_LIBRARY:WHOLE_ARCHIVE,aurora::main>" android log)
+  # Gradle compiles the Java sources of exactly this SDL and Aurora
+  set(VEXXED_JAVA_DIR "${CMAKE_CURRENT_BINARY_DIR}/java" CACHE PATH "Where to put the Java sources of SDL and Aurora")
+  file(COPY "${AURORA_SDL3_JAVA_SOURCE_DIR}/" "${AURORA_ANDROID_JAVA_SOURCE_DIR}/" DESTINATION "${VEXXED_JAVA_DIR}")
+  return() # the tools and tests are for computers
+endif ()
 target_link_libraries(vexxed PRIVATE vexxed_app aurora::main)
 if (WIN32)
   target_sources(vexxed PRIVATE assets/icons/vexxed.rc)
