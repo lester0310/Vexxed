@@ -12,6 +12,7 @@
 #include <memory>
 #include <mutex>
 #include <span>
+#include <vector>
 
 namespace vexxed::installer {
 
@@ -119,10 +120,17 @@ void SDLCALL Selected(void* context, const char* const* files, int) {
 }
 
 std::future<Choice> Pick(SDL_Window* window) {
+#if defined(__ANDROID__)
+  // Android does not know most of these endings, and would not let the player choose the files.
+  constexpr const SDL_DialogFileFilter* filters = nullptr;
+  constexpr int count = 0;
+#else
   static constexpr SDL_DialogFileFilter filters[] = {{"Vexx disc image", "rvz;iso;gcm;gcz;wia;ciso;wbfs;bin;xiso"}};
+  constexpr int count = 1;
+#endif
   auto reply = std::make_unique<std::promise<Choice>>();
   auto result = reply->get_future();
-  SDL_ShowOpenFileDialog(Selected, reply.release(), window, filters, 1, nullptr, false);
+  SDL_ShowOpenFileDialog(Selected, reply.release(), window, filters, count, nullptr, false);
   return result;
 }
 
@@ -131,9 +139,27 @@ void Error(SDL_Window* window, const std::string& message) {
   SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Vexxed", message.c_str(), window);
 }
 
-[[maybe_unused]] bool Show(const std::filesystem::path& game) { // not on Android yet
+#if defined(__ANDROID__)
+constexpr SDL_WindowFlags kWindow = SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_FULLSCREEN;
+constexpr char kOtherWay[] = "";
+#else
+constexpr SDL_WindowFlags kWindow = SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_RESIZABLE;
+constexpr char kOtherWay[] = "\nYou can also drop your disc image on this window.";
+#endif
+
+// Their buttons work here too, while they are open.
+struct Controllers {
+  std::vector<SDL_Gamepad*> open;
+  ~Controllers() {
+    for (SDL_Gamepad* const one : open)
+      SDL_CloseGamepad(one);
+  }
+};
+
+bool Show(const std::filesystem::path& game) {
+  Controllers controllers;
   std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(
-      SDL_CreateWindow("Vexxed", 960, 540, SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_RESIZABLE), SDL_DestroyWindow);
+      SDL_CreateWindow("Vexxed", 960, 540, kWindow), SDL_DestroyWindow);
   std::unique_ptr<SDL_Renderer, decltype(&SDL_DestroyRenderer)> renderer(
       window ? SDL_CreateRenderer(window.get(), nullptr) : nullptr, SDL_DestroyRenderer);
   if (!renderer || !SDL_SetRenderLogicalPresentation(renderer.get(), 960, 540, SDL_LOGICAL_PRESENTATION_LETTERBOX)) {
@@ -188,12 +214,18 @@ void Error(SDL_Window* window, const std::string& message) {
         const bool click = event.type == SDL_EVENT_MOUSE_BUTTON_UP && event.button.button == SDL_BUTTON_LEFT;
         const bool clicked = click && SDL_PointInRectFloat(&point, &button);
         const bool escape = key && event.key.key == SDLK_ESCAPE;
+        if (event.type == SDL_EVENT_GAMEPAD_ADDED)
+          if (SDL_Gamepad* const one = SDL_OpenGamepad(event.gdevice.which))
+            controllers.open.push_back(one);
+        const bool pressed = event.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN;
+        const bool chosen = pressed && (event.gbutton.button == SDL_GAMEPAD_BUTTON_SOUTH || event.gbutton.button == SDL_GAMEPAD_BUTTON_START);
+        const bool back = pressed && event.gbutton.button == SDL_GAMEPAD_BUTTON_EAST;
         if (worker.valid()) {
-          if (clicked || escape)
+          if (clicked || escape || back)
             stop.request_stop();
         } else if (escape) {
           closing = true;
-        } else if (clicked || (intro && click) ||
+        } else if (clicked || (intro && click) || chosen ||
                    (key && (event.key.key == SDLK_RETURN || event.key.key == SDLK_SPACE))) {
           intro = false;
           selection = Pick(window.get());
@@ -212,7 +244,7 @@ void Error(SDL_Window* window, const std::string& message) {
     if (selection.valid() && selection.wait_for(0s) == std::future_status::ready) {
       auto choice = selection.get();
       if (!choice.error.empty())
-        Error(window.get(), choice.error + "\nYou can also drop your disc image on this window.");
+        Error(window.get(), choice.error + kOtherWay);
       if (!choice.path.empty()) {
         hover = false;
         progress = {};
@@ -255,12 +287,12 @@ bool FindOrInstall(std::string& path, bool change) {
     Error(nullptr, SDL_GetError());
     return false;
   }
+  const bool hasControllers = SDL_InitSubSystem(SDL_INIT_GAMEPAD);
 #if defined(__ANDROID__)
-  // The setup screen cannot read the files that Android's picker gives yet.
-  Error(nullptr, "The game's files are missing or incomplete. Copy the \"game\" folder of an installed Vexxed to:\n" + path);
-  SDL_QuitSubSystem(SDL_INIT_VIDEO);
-  return false;
-#else
+  // Android may end the program in the middle of a setup. No other one can be running, and the player cannot easily get at the folder.
+  std::error_code unimportant;
+  std::filesystem::remove_all(places / "game.partial", unimportant);
+#endif
   bool complete = false;
   if (!isInstalled) {
     complete = Show(game);
@@ -274,8 +306,9 @@ bool FindOrInstall(std::string& path, bool change) {
       Error(nullptr, error);
     complete = true; // with the new one, or else the old one
   }
+  if (hasControllers)
+    SDL_QuitSubSystem(SDL_INIT_GAMEPAD);
   SDL_QuitSubSystem(SDL_INIT_VIDEO);
   return complete;
-#endif
 }
 } // namespace vexxed::installer

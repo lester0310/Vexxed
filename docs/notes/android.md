@@ -26,7 +26,11 @@ CMake copies the Java sources of SDL and Aurora to `android/app/.cxx/java`, so t
 ## Files
 
 The folder of the player is `/sdcard/Android/data/dev.vexxed.app/files`. Uninstalling the app deletes it, with the saved games.
-Android cannot install from a disc image yet. Start the app once, then copy the folder `game` of an installed Vexxed there:
+At the first start, the setup screen asks for a disc image with the picker of the system. It works by touch and with a controller, and takes
+the same images as on a computer. The files that the picker gives have no path, only a name such as `content://...`; `files/file_stream.hpp`
+reads them. Setup has a window of its own, as on a computer, and the game opens the next one after it.
+
+An installed `game` folder can also be copied there over USB, after the app has run once:
 
 ```bash
 adb push "$HOME/Library/Application Support/Vexxed/Vexxed/game" /sdcard/Android/data/dev.vexxed.app/files/
@@ -37,4 +41,5 @@ What the program prints is in the log of the system: `adb logcat -s Vexxed SDL`.
 ## What is different
 
 - There is no **Change Disc**: it starts the program again as a new process, which an app cannot do.
+- Mods can be imported only from a `.zip` file, not from a folder.
 - The movies of the PlayStation 2 and Xbox are left out, as there is no FFmpeg for Android yet.

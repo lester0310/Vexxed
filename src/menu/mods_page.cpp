@@ -103,7 +103,7 @@ PortPageHappened ModsPage::Update(float seconds, const LevelLinks::Buttons& butt
     return happened;
   }
   const bool wasAsked = std::exchange(m_asksToDelete, m_asksToDelete && pressed == 0);
-  const std::size_t mod = m_focus - kFirstMod;
+  const std::size_t mod = m_focus - FirstMod();
   if ((pressed & MenuButton::kB) != 0) {
     happened.closed = !wasAsked; // or it only means: no
     happened.moved = wasAsked;
@@ -140,13 +140,13 @@ PortPageHappened ModsPage::Update(float seconds, const LevelLinks::Buttons& butt
 }
 
 ModsPage::Row ModsPage::RowAt(std::size_t number, int language) const {
-  if (number < kFirstMod) {
+  if (number < FirstMod()) {
     const bool isBusy = m_library.IsImporting();
     if (isBusy && number == 0)
       return {Pick(kImporting, language), std::to_string(m_library.Percent()) + "%", true};
     return {Pick(kImport[number], language), "", !isBusy};
   }
-  const ModInfo& mod = m_library.Mods()[number - kFirstMod];
+  const ModInfo& mod = m_library.Mods()[number - FirstMod()];
   return {ToFontLetters(mod.name), Pick(mod.enabled ? kOn : kOff, language), mod.enabled};
 }
 
@@ -155,7 +155,7 @@ std::string ModsPage::Explanation(int language, bool& isNote) const {
   if (const std::string* const name = m_library.Asks())
     return Fill(Pick(kAsksToReplace, language), {ToFontLetters(*name)});
   if (m_asksToDelete)
-    return Fill(Pick(kAsksToDelete, language), {ToFontLetters(m_library.Mods()[m_focus - kFirstMod].name)});
+    return Fill(Pick(kAsksToDelete, language), {ToFontLetters(m_library.Mods()[m_focus - FirstMod()].name)});
   if (m_library.IsImporting() && !IsOnMod())
     return Pick(kAboutCancel, language);
   const ModLibrary::News& news = m_library.Last();
@@ -176,7 +176,7 @@ std::string ModsPage::Explanation(int language, bool& isNote) const {
   isNote = false;
   if (!IsOnMod())
     return Pick(kAboutImport, language);
-  const ModInfo& mod = m_library.Mods()[m_focus - kFirstMod];
+  const ModInfo& mod = m_library.Mods()[m_focus - FirstMod()];
   std::string text = ToFontLetters(mod.description);
   if (!mod.author.empty())
     text += (text.empty() ? "" : " - ") + Fill(Pick(kBy, language), {ToFontLetters(mod.author)});

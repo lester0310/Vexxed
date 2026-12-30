@@ -1,11 +1,12 @@
 #include "app/platform.hpp"
 
 #if defined(__ANDROID__)
+#include <SDL3/SDL_system.h>
 #include <android/log.h>
+#include <jni.h>
 #include <unistd.h>
 
 #include <cstdio>
-#include <string>
 #include <thread>
 #endif
 
@@ -37,8 +38,32 @@ void PreparePlatform() {
         }
   }).detach();
 }
+
+std::string NameOfChosenFile(const std::string& path) {
+  std::string name;
+  auto* const env = static_cast<JNIEnv*>(SDL_GetAndroidJNIEnv());
+  const auto activity = static_cast<jobject>(SDL_GetAndroidActivity());
+  if (!env || !activity)
+    return name;
+  const jclass kind = env->GetObjectClass(activity);
+  const jstring uri = env->NewStringUTF(path.c_str());
+  if (const jmethodID ask = env->GetMethodID(kind, "nameOfFile", "(Ljava/lang/String;)Ljava/lang/String;"); ask && uri)
+    if (const auto answer = static_cast<jstring>(env->CallObjectMethod(activity, ask, uri))) {
+      if (const char* const text = env->GetStringUTFChars(answer, nullptr)) {
+        name = text;
+        env->ReleaseStringUTFChars(answer, text);
+      }
+      env->DeleteLocalRef(answer);
+    }
+  env->ExceptionClear();
+  env->DeleteLocalRef(uri);
+  env->DeleteLocalRef(kind);
+  env->DeleteLocalRef(activity);
+  return name;
+}
 #else
 void PreparePlatform() {}
+std::string NameOfChosenFile(const std::string&) { return {}; }
 #endif
 
 } // namespace vexxed

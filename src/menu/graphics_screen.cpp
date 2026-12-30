@@ -175,7 +175,7 @@ void GraphicsScreen::Draw(float) {
       const bool hasFocus = row == focus;
       if (hasFocus)
         DrawBox({0.25f, 0.55f, 0.95f}, (0.3f + 0.08f * std::sin(m_shown * 5)) * appears, {kLeft - 10, y, kRight + 10, y + kStep});
-      if (row == ModsPage::kFirstMod)
+      if (row == m_mods->FirstMod())
         DrawBox({0.25f, 0.55f, 0.95f}, 0.5f * appears, {kLeft - 10, y - 1, kRight + 10, y});
       if (width(shown.name, kHeight) > kWidest) {
         while (!shown.name.empty() && width(shown.name + "...", kHeight) > kWidest)

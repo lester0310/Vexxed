@@ -1,6 +1,7 @@
 #include "app/menu_part.hpp"
 
 #include "app/disc_change.hpp"
+#include "app/platform.hpp"
 #include "app/settings_keeper.hpp"
 #include "files/sound.hpp"
 #include "menu/saved_games.hpp"
@@ -61,8 +62,10 @@ std::unique_ptr<MenuPart> MenuPart::Open(const Options& options, std::string& er
   if (options.isInstalled)
     part->menus->OfferDiscChange(&AskForDiscChange);
 #endif
-  if (part->mods)
+  if (part->mods) {
+    part->mods->offersFolders = kCanChooseFolders;
     part->menus->OfferMods(*part->mods, [owner = part.get()](bool isFolder) { owner->ChooseMod(isFolder); });
+  }
   return part;
 }
 
@@ -134,7 +137,7 @@ void MenuPart::UpdateMods() {
     return;
   if (chosenMod.valid() && chosenMod.wait_for(0s) == std::future_status::ready)
     if (const std::string path = chosenMod.get(); !path.empty())
-      mods->Import(TextToPath(path));
+      mods->Import(TextToPath(path), NameOfChosenFile(path));
   mods->Update();
   if (std::exchange(modsVersion, mods->Version()) == mods->Version())
     return;

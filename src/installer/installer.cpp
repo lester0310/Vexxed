@@ -1,6 +1,7 @@
 #include "installer.hpp"
 #include "release.hpp"
 #include "sha1.hpp"
+#include "files/file_stream.hpp"
 #include "files/game_disc.hpp"
 
 #include <SDL3/SDL_stdinc.h>
@@ -66,6 +67,22 @@ struct Staging {
     path.clear();
   }
 };
+
+// nod closes the file, also if this fails.
+NodResult OpenDisc(const std::string& image, const NodDiscOptions& options, NodHandle** out) {
+  auto file = FileStream::Open(image);
+  if (!file)
+    return NOD_RESULT_ERR_IO;
+  const NodDiscStream stream{
+      .user_data = file.release(),
+      .read_at = [](void* data, std::uint64_t offset, void* target, std::size_t size) {
+        return static_cast<std::int64_t>(static_cast<FileStream*>(data)->ReadSome(offset, target, size));
+      },
+      .stream_len = [](void* data) { return static_cast<std::int64_t>(static_cast<FileStream*>(data)->Size()); },
+      .close = [](void* data) { delete static_cast<FileStream*>(data); },
+  };
+  return nod_disc_open_stream(&stream, &options, out);
+}
 
 Handle OpenFile(NodHandle* partition, const File& file) {
   NodNodeKind kind{};
@@ -204,7 +221,7 @@ public:
     NodHandle* raw = nullptr;
     NodDiscOptions options{};
     options.preloader_threads = 2;
-    Require(nod_disc_open(image.c_str(), &options, &raw) == NOD_RESULT_OK, wrongDisc);
+    Require(OpenDisc(image, options, &raw) == NOD_RESULT_OK, wrongDisc);
     Handle disc(raw, nod_free);
     NodDiscHeader header{};
     Require(nod_disc_header(disc.get(), &header) == NOD_RESULT_OK && Big32(header.gcn_magic) == 0xC2339F3D &&

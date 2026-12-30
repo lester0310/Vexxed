@@ -3,15 +3,21 @@
 
 #include <cstdint>
 #include <filesystem>
-#include <fstream>
+#include <memory>
 #include <optional>
 #include <string>
 #include <vector>
 
 namespace vexxed {
 
+class FileStream;
+
 class ZipFile {
 public:
+  ZipFile(ZipFile&&) noexcept;
+  ZipFile& operator=(ZipFile&&) noexcept;
+  ~ZipFile();
+
   struct Entry {
     std::string name; // with / between the folders. It comes from the file, so it can be anything, also a path that leads out of a folder.
     std::uint32_t size = 0;
@@ -31,7 +37,9 @@ public:
   std::optional<std::vector<std::uint8_t>> Read(const Entry& entry, std::string& error);
 
 private:
-  std::ifstream m_file;
+  ZipFile();
+
+  std::unique_ptr<FileStream> m_file;
   std::uint64_t m_length = 0;
   std::vector<Entry> m_entries;
 };

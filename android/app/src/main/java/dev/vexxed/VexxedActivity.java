@@ -1,6 +1,9 @@
 package dev.vexxed;
 
 import android.content.Context;
+import android.database.Cursor;
+import android.net.Uri;
+import android.provider.OpenableColumns;
 
 import dev.encounter.aurora.AuroraSurface;
 
@@ -19,5 +22,18 @@ public class VexxedActivity extends SDLActivity {
     @Override
     protected SDLSurface createSDLSurface(Context context) {
         return new AuroraSurface(context);
+    }
+
+    /** The name of a file that the player has chosen, or "". Called from src/app/platform.cpp. */
+    public String nameOfFile(String uri) {
+        String[] wanted = {OpenableColumns.DISPLAY_NAME};
+        try (Cursor found = getContentResolver().query(Uri.parse(uri), wanted, null, null, null)) {
+            if (found != null && found.moveToFirst() && !found.isNull(0)) {
+                return found.getString(0);
+            }
+        } catch (RuntimeException e) {
+            // Without the name, the import still works.
+        }
+        return "";
     }
 }
