@@ -1,5 +1,6 @@
 // The game's first window. Only the main thread touches the renderer. The
 // native picker may finish on another thread, and disc I/O runs in the background.
+#include "data_folder.hpp"
 #include "installer.hpp"
 #include "video/app_icon.hpp"
 
@@ -11,6 +12,7 @@
 #include <memory>
 #include <mutex>
 #include <span>
+#include <vector>
 
 namespace vexxed::installer {
 
@@ -118,10 +120,17 @@ void SDLCALL Selected(void* context, const char* const* files, int) {
 }
 
 std::future<Choice> Pick(SDL_Window* window) {
+#if defined(__ANDROID__)
+  // Android does not know most of these endings, and would not let the player choose the files.
+  constexpr const SDL_DialogFileFilter* filters = nullptr;
+  constexpr int count = 0;
+#else
   static constexpr SDL_DialogFileFilter filters[] = {{"Vexx disc image", "rvz;iso;gcm;gcz;wia;ciso;wbfs;bin;xiso"}};
+  constexpr int count = 1;
+#endif
   auto reply = std::make_unique<std::promise<Choice>>();
   auto result = reply->get_future();
-  SDL_ShowOpenFileDialog(Selected, reply.release(), window, filters, 1, nullptr, false);
+  SDL_ShowOpenFileDialog(Selected, reply.release(), window, filters, count, nullptr, false);
   return result;
 }
 
@@ -130,9 +139,27 @@ void Error(SDL_Window* window, const std::string& message) {
   SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Vexxed", message.c_str(), window);
 }
 
+#if defined(__ANDROID__)
+constexpr SDL_WindowFlags kWindow = SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_FULLSCREEN;
+constexpr char kOtherWay[] = "";
+#else
+constexpr SDL_WindowFlags kWindow = SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_RESIZABLE;
+constexpr char kOtherWay[] = "\nYou can also drop your disc image on this window.";
+#endif
+
+// Their buttons work here too, while they are open.
+struct Controllers {
+  std::vector<SDL_Gamepad*> open;
+  ~Controllers() {
+    for (SDL_Gamepad* const one : open)
+      SDL_CloseGamepad(one);
+  }
+};
+
 bool Show(const std::filesystem::path& game) {
+  Controllers controllers;
   std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(
-      SDL_CreateWindow("Vexxed", 960, 540, SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_RESIZABLE), SDL_DestroyWindow);
+      SDL_CreateWindow("Vexxed", 960, 540, kWindow), SDL_DestroyWindow);
   std::unique_ptr<SDL_Renderer, decltype(&SDL_DestroyRenderer)> renderer(
       window ? SDL_CreateRenderer(window.get(), nullptr) : nullptr, SDL_DestroyRenderer);
   if (!renderer || !SDL_SetRenderLogicalPresentation(renderer.get(), 960, 540, SDL_LOGICAL_PRESENTATION_LETTERBOX)) {
@@ -204,13 +231,19 @@ bool Show(const std::filesystem::path& game) {
         const SDL_FPoint point = event.type == SDL_EVENT_MOUSE_BUTTON_UP ? SDL_FPoint{event.button.x, event.button.y} : SDL_FPoint{};
         const bool click = event.type == SDL_EVENT_MOUSE_BUTTON_UP && event.button.button == SDL_BUTTON_LEFT;
         const bool clicked = click && SDL_PointInRectFloat(&point, &button);
-        const bool escape = key && event.key.key == SDLK_ESCAPE;
+        const bool escape = key && (event.key.key == SDLK_ESCAPE || event.key.key == SDLK_AC_BACK);
+        if (event.type == SDL_EVENT_GAMEPAD_ADDED)
+          if (SDL_Gamepad* const one = SDL_OpenGamepad(event.gdevice.which))
+            controllers.open.push_back(one);
+        const bool pressed = event.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN;
+        const bool chosen = pressed && (event.gbutton.button == SDL_GAMEPAD_BUTTON_SOUTH || event.gbutton.button == SDL_GAMEPAD_BUTTON_START);
+        const bool back = pressed && event.gbutton.button == SDL_GAMEPAD_BUTTON_EAST;
         if (worker.valid()) {
-          if (clicked || escape)
+          if (clicked || escape || back)
             stop.request_stop();
         } else if (escape) {
           closing = true;
-        } else if (clicked || (intro && click) ||
+        } else if (clicked || (intro && click) || chosen ||
                    (key && (event.key.key == SDLK_RETURN || event.key.key == SDLK_SPACE))) {
           intro = false;
           selection = Pick(window.get());
@@ -229,7 +262,7 @@ bool Show(const std::filesystem::path& game) {
     if (selection.valid() && selection.wait_for(0s) == std::future_status::ready) {
       auto choice = selection.get();
       if (!choice.error.empty())
-        Error(window.get(), choice.error + "\nYou can also drop your disc image on this window.");
+        Error(window.get(), choice.error + kOtherWay);
       if (!choice.path.empty()) {
         hover = false;
         warned = false;
@@ -248,16 +281,14 @@ bool Show(const std::filesystem::path& game) {
 } // namespace
 
 bool FindOrInstall(std::string& path, bool change) {
-  char* folder = SDL_GetPrefPath("Vexxed", "Vexxed");
-  if (!folder) {
+  const std::filesystem::path places = DataFolder();
+  if (places.empty()) {
     Error(nullptr, SDL_GetError());
     return false;
   }
-  path = std::string(folder) + "game";
-  const std::string data(folder);
-  SDL_free(folder);
-  const std::filesystem::path game(std::u8string(path.begin(), path.end()));
-  const std::filesystem::path places(std::u8string(data.begin(), data.end()));
+  const std::filesystem::path game = places / "game";
+  const std::u8string name = game.u8string();
+  path.assign(name.begin(), name.end());
   RecoverGame(places);
   const bool isInstalled = Installed(game);
   if (isInstalled && !change)
@@ -266,6 +297,12 @@ bool FindOrInstall(std::string& path, bool change) {
     Error(nullptr, SDL_GetError());
     return false;
   }
+  const bool hasControllers = SDL_InitSubSystem(SDL_INIT_GAMEPAD);
+#if defined(__ANDROID__)
+  // Android may end the program in the middle of a setup. No other one can be running, and the player cannot easily get at the folder.
+  std::error_code unimportant;
+  std::filesystem::remove_all(places / "game.partial", unimportant);
+#endif
   bool complete = false;
   if (!isInstalled) {
     complete = Show(game);
@@ -279,6 +316,8 @@ bool FindOrInstall(std::string& path, bool change) {
       Error(nullptr, error);
     complete = true; // with the new one, or else the old one
   }
+  if (hasControllers)
+    SDL_QuitSubSystem(SDL_INIT_GAMEPAD);
   SDL_QuitSubSystem(SDL_INIT_VIDEO);
   return complete;
 }

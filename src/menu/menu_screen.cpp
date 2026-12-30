@@ -111,6 +111,8 @@ std::unique_ptr<MenuScreen> MenuScreen::ForLevel(const LinkedLevel& level, Level
   return screen;
 }
 
+std::uint32_t MenuScreen::Feel(const MenuFinger* finger) { return m_taps.Update(finger, *m_widgets, Links(), m_reactions->ForLinks()); }
+
 void MenuScreen::Update(float seconds, const LevelLinks::Buttons& buttons) {
   Links().SetButtons(buttons);
   m_reactions->Update(seconds, nullptr, 0.5f);

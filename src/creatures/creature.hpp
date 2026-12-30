@@ -162,7 +162,12 @@ public:
   bool HasHomeRegion() const { return static_cast<bool>(m_homeRegion); }
   void SetLifeTime(float seconds) { m_lifeTime = seconds; }
   void CommandTo(const Vector& point, Random& random, std::vector<Event>& events);
-  bool AlwaysUpdates() const { return m_settings->flies || velocity[1] < 0 || m_mode == CreatureMode::Die || m_lost > 0 || IsHolding(); }
+  bool AlwaysUpdates() const {
+    // After a ring-out Vexx can land far below Sumo. Leaving Laugh triggers
+    // the level links that return him to the ring and restore control.
+    const bool resolvingRingOut = m_settings->grabs && (m_sumo.hasScored || m_mode == CreatureMode::Laugh);
+    return resolvingRingOut || m_settings->flies || velocity[1] < 0 || m_mode == CreatureMode::Die || m_lost > 0 || IsHolding();
+  }
   void SetRing(const Ring& ring) { m_ring = ring; }
   const Ring& PlaceToFight() const { return m_ring; }
   void SetWays(const WayPoints* ways) { m_ways = ways; } // must stay where they are

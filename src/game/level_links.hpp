@@ -252,6 +252,9 @@ public:
   bool TakeSaveWish() { return std::exchange(m_wantsSave, false); }
   void LetVexxListen(bool listens = true) { if (m_vexx.object != kNone) m_objects[m_vexx.object].listens = listens; }
   std::size_t Focus() const { return m_focus; } // the widget that has it, or kNone
+  // For a finger: the same as if the buttons had led there. False: nothing in this menu feels the buttons now.
+  bool GiveFocus(std::size_t object, Output& output);
+  bool FeelsHeld(std::size_t object, std::uint32_t buttons) const; // whether it does something for as long as one of them is held
   int Saved(const std::string& file, int item) const { return History(file, item); }
   // The key of a file in SavedValues, without the start of a name such as "$\\Data\\History\\Game.hst"
   static std::string SavedName(const std::string& file);

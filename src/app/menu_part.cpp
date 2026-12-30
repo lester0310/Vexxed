@@ -1,6 +1,7 @@
 #include "app/menu_part.hpp"
 
 #include "app/disc_change.hpp"
+#include "app/platform.hpp"
 #include "app/settings_keeper.hpp"
 #include "files/sound.hpp"
 #include "menu/saved_games.hpp"
@@ -57,11 +58,15 @@ std::unique_ptr<MenuPart> MenuPart::Open(const Options& options, std::string& er
                      }});
   if (const std::filesystem::path folder = SaveFolder(options); !folder.empty())
     part->menus->KeepWordsIn(folder.parent_path() / "words");
+#if !defined(__ANDROID__) // an app cannot start itself again as a new process
   if (options.isInstalled)
     part->menus->OfferDiscChange(&AskForDiscChange);
+#endif
   part->menus->OfferWorlds();
-  if (part->mods)
+  if (part->mods) {
+    part->mods->offersFolders = kCanChooseFolders;
     part->menus->OfferMods(*part->mods, [owner = part.get()](bool isFolder) { owner->ChooseMod(isFolder); });
+  }
   return part;
 }
 
@@ -86,11 +91,11 @@ void MenuPart::PauseMovie(bool paused) {
     movie->Resume();
 }
 
-void MenuPart::Update(float seconds, std::uint32_t buttons) {
+void MenuPart::Update(float seconds, std::uint32_t buttons, const std::optional<MenuFinger>& finger) {
   UpdateMods();
   if (chosenMod.valid())
     buttons = 0; // they are for the other window
-  menus->Update(seconds, {buttons & ~held, held & ~buttons, buttons});
+  menus->Update(seconds, {buttons & ~held, held & ~buttons, buttons}, finger && !chosenMod.valid() ? &*finger : nullptr);
   held = buttons;
   if (!movie)
     return;
@@ -133,7 +138,7 @@ void MenuPart::UpdateMods() {
     return;
   if (chosenMod.valid() && chosenMod.wait_for(0s) == std::future_status::ready)
     if (const std::string path = chosenMod.get(); !path.empty())
-      mods->Import(TextToPath(path));
+      mods->Import(TextToPath(path), NameOfChosenFile(path));
   mods->Update();
   if (std::exchange(modsVersion, mods->Version()) == mods->Version())
     return;

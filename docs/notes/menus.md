@@ -47,6 +47,10 @@ of the error in `GC_MemoryCard.cpp`: 4 it worked, 0x40000 there is no file, 0x20
 
 The options hold the volumes from 0 to 2600: item 7 effects, 8 music, 11 speech. They work at once in the menus and in the level.
 
+## Fingers
+
+The menus can be tapped: `src/menu/menu_taps.*` for those of the disc, and `page_taps.*` for the pages with the settings. See [android.md](android.md#what-is-different).
+
 ## Languages and settings
 
 The GameCube tells the original its language, so its menus never ask. But the disc has a menu with five flags, which nothing opens. The port shows it at the first

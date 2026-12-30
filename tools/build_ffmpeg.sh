@@ -84,7 +84,8 @@ set -- --prefix="$out" --enable-static --disable-shared --enable-pic \
   --disable-everything --disable-autodetect --disable-programs --disable-doc --disable-network --disable-avdevice --disable-avfilter \
   --enable-demuxer=xmv --enable-parser=mpegvideo --enable-decoder=mpeg2video,wmv2,pcm_s16le,adpcm_ima_xbox
 if command -v cl.exe >/dev/null; then
-  set -- "$@" --toolchain=msvc
+  # Match the release preset's dynamic Visual C++ runtime.
+  set -- "$@" --toolchain=msvc --extra-cflags=-MD
 fi
 case $(uname -m) in
   x86_64 | i686) command -v nasm >/dev/null || set -- "$@" --disable-x86asm ;; # without nasm it works, but slower

@@ -341,8 +341,7 @@ bool LoadSounds(vexxed::GameFiles& files, std::shared_ptr<vexxed::GameDisc> disc
     };
     sounds->dayMusic = loopOf(dayTrack);
     sounds->nightMusic = loopOf(nightTrack);
-    const float hour = scene.sky.DayFraction() * 24.0f;
-    sounds->isNightMusic = hour >= 21.5f || hour < 3.5f;
+    sounds->isNightMusic = Scene::Sounds::IsNight(scene.sky.DayFraction());
     const auto& startTrack = sounds->isNightMusic && !nightTrack.IsEmpty() ? nightTrack : dayTrack;
     if (startTrack.intro != 0) {
       sounds->first = startTrack.intro;

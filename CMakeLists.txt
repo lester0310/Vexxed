@@ -6,6 +6,13 @@ if (NOT EXISTS "${VEXXED_AURORA_DIR}/CMakeLists.txt")
   message(FATAL_ERROR "Aurora is missing. Run: git submodule update --init --recursive")
 endif ()
 
+# Android: android/app/build.gradle runs this file. The app is libvexxed.so, which SDL's Java code loads.
+if (ANDROID)
+  set(AURORA_SDL3_PROVIDER vendor CACHE STRING "" FORCE) # its Java sources must match
+  set(AURORA_SDL3_LINKAGE static CACHE STRING "" FORCE) # Aurora uses functions that a libSDL3.so hides
+  set(AURORA_NOD_LINKAGE static CACHE STRING "" FORCE)
+endif ()
+
 # Aurora: GameCube SDK replacement (graphics, window, input, disc, saves)
 set(AURORA_ENABLE_TESTS OFF CACHE BOOL "Enable tests" FORCE)
 add_subdirectory("${VEXXED_AURORA_DIR}" extern/aurora EXCLUDE_FROM_ALL)
@@ -37,7 +44,7 @@ add_library(vexxed_archive STATIC
   src/animation/face.cpp src/animation/pose.cpp src/animation/transitions.cpp src/audio/level_sounds.cpp src/audio/mixer.cpp src/audio/sound_player.cpp src/audio/sound_queue.cpp src/collision/solid_model.cpp src/collision/solid_world.cpp src/collision/water.cpp
   src/creatures/creature.cpp src/creatures/creature_settings.cpp src/creatures/creatures.cpp src/creatures/creature_kinds.cpp src/creatures/creature_brutes.cpp src/creatures/creature_ghosts.cpp src/creatures/creature_holders.cpp src/creatures/creature_diggers.cpp src/creatures/creature_bugs.cpp src/creatures/creature_swimmers.cpp src/creatures/creature_dog.cpp src/creatures/creature_route.cpp src/creatures/creature_sumo.cpp src/creatures/creature_first_sumo.cpp src/creatures/creature_mummy.cpp src/creatures/creature_yabu.cpp src/creatures/creature_monster.cpp src/creatures/creature_last_yabu.cpp src/creatures/creature_prototypes.cpp
   src/creatures/flying_things.cpp
-  src/game/machine_rods.cpp src/game/blow_targets.cpp src/game/camera_shots.cpp src/game/generators.cpp src/game/heart_choice.cpp src/game/hub.cpp src/game/darbys_messages.cpp src/game/level_actors.cpp src/game/level_effects.cpp src/game/level_fog.cpp src/game/level_stack.cpp src/game/water_warp.cpp src/game/water_surface.cpp src/game/level_bounces.cpp src/game/key_lock.cpp src/game/kicked_balls.cpp src/game/carried_things.cpp src/game/level_harms.cpp src/game/level_lights.cpp src/game/level_links.cpp src/game/level_machines.cpp src/game/level_platforms.cpp src/game/platform.cpp src/game/tilting.cpp src/game/screen_shake.cpp src/game/level_menus.cpp src/game/link_runner.cpp src/game/machine_formula.cpp src/game/path_follower.cpp src/game/pickups.cpp src/game/portals.cpp src/game/rope_bridge.cpp src/game/region_push.cpp src/game/rumble.cpp src/game/screen_flash.cpp src/game/shadows.cpp src/game/sky.cpp src/game/mini_game.cpp src/game/ring_game.cpp src/game/tile_game.cpp src/game/spot_shadows.cpp src/input/input_script.cpp src/menu/countdowns.cpp src/menu/disc_page.cpp src/menu/port_entries.cpp src/menu/port_pages.cpp src/menu/settings.cpp src/menu/control_settings.cpp src/menu/made_words.cpp src/menu/sharp_words.cpp src/menu/graphics_entry.cpp src/menu/graphics_page.cpp src/menu/graphics_settings.cpp src/menu/graphics_words.cpp src/menu/hud_items.cpp src/menu/level_name.cpp src/menu/messages.cpp src/menu/saved_games.cpp src/menu/text_iterator.cpp src/menu/widgets.cpp
+  src/game/machine_rods.cpp src/game/blow_targets.cpp src/game/camera_shots.cpp src/game/generators.cpp src/game/heart_choice.cpp src/game/hub.cpp src/game/darbys_messages.cpp src/game/level_actors.cpp src/game/level_effects.cpp src/game/level_fog.cpp src/game/level_stack.cpp src/game/water_warp.cpp src/game/water_surface.cpp src/game/level_bounces.cpp src/game/key_lock.cpp src/game/kicked_balls.cpp src/game/carried_things.cpp src/game/level_harms.cpp src/game/level_lights.cpp src/game/level_links.cpp src/game/level_machines.cpp src/game/level_platforms.cpp src/game/platform.cpp src/game/tilting.cpp src/game/screen_shake.cpp src/game/level_menus.cpp src/game/link_runner.cpp src/game/machine_formula.cpp src/game/path_follower.cpp src/game/pickups.cpp src/game/portals.cpp src/game/rope_bridge.cpp src/game/region_push.cpp src/game/rumble.cpp src/game/screen_flash.cpp src/game/shadows.cpp src/game/sky.cpp src/game/mini_game.cpp src/game/ring_game.cpp src/game/tile_game.cpp src/game/spot_shadows.cpp src/input/input_script.cpp src/input/touch_controls.cpp src/menu/countdowns.cpp src/menu/disc_page.cpp src/menu/menu_taps.cpp src/menu/page_taps.cpp src/menu/port_entries.cpp src/menu/port_pages.cpp src/menu/settings.cpp src/menu/control_settings.cpp src/menu/made_words.cpp src/menu/sharp_words.cpp src/menu/graphics_entry.cpp src/menu/graphics_page.cpp src/menu/graphics_settings.cpp src/menu/graphics_words.cpp src/menu/hud_items.cpp src/menu/level_name.cpp src/menu/messages.cpp src/menu/saved_games.cpp src/menu/text_iterator.cpp src/menu/widgets.cpp
   src/movies/movie_ffmpeg.cpp src/movies/movie_file.cpp src/movies/movie_picture.cpp src/movies/movie_player.cpp
   src/particles/emitter_shape.cpp src/particles/formula.cpp src/particles/particle_library.cpp src/particles/particle_world.cpp src/particles/trail.cpp src/particles/lightning.cpp src/particles/hot_air.cpp
   src/player/play.cpp src/player/vexx.cpp src/player/vexx_climbing.cpp src/player/vexx_poles.cpp src/player/vexx_sneaking.cpp src/player/vexx_carrying.cpp src/player/look_around.cpp src/player/vexx_attacks.cpp src/player/vexx_hurts.cpp src/player/vexx_powers.cpp src/player/claw_fire.cpp src/player/ground_blast.cpp src/player/vexx_swimming.cpp src/player/find_water.cpp src/player/vexx_modes.cpp src/player/poles.cpp src/player/wall_hands.cpp src/player/vexx_animator.cpp src/player/vexx_posture.cpp src/player/ledge_hands.cpp src/player/vexx_settings.cpp src/player/vexx_sounds.cpp
@@ -82,11 +89,18 @@ endif ()
 
 # The movies of the PlayStation 2 and Xbox are decoded with our own small build of FFmpeg (LGPL, see docs/notes/ffmpeg.md), if
 # tools/build_ffmpeg.sh has made it. An FFmpeg of the computer is never taken: it can be under the GPL, and players would need it too.
-set(VEXXED_FFMPEG_DIR ${CMAKE_SOURCE_DIR}/build/ffmpeg CACHE PATH "Where tools/build_ffmpeg.sh put FFmpeg")
+if (ANDROID)
+  set(ffmpeg_folder ffmpeg-android-${ANDROID_ABI}) # never the libraries of this computer
+else ()
+  set(ffmpeg_folder ffmpeg)
+endif ()
+set(VEXXED_FFMPEG_DIR ${CMAKE_SOURCE_DIR}/build/${ffmpeg_folder} CACHE PATH "Where tools/build_ffmpeg.sh put FFmpeg")
+option(VEXXED_REQUIRE_FFMPEG "Fail configuration if Xbox and PlayStation 2 movies would be omitted" OFF)
 set(ffmpeg_libraries)
 foreach (part avformat avcodec swresample swscale avutil) # each needs those after it
-  if (EXISTS ${VEXXED_FFMPEG_DIR}/lib/lib${part}.a)
-    list(APPEND ffmpeg_libraries ${VEXXED_FFMPEG_DIR}/lib/lib${part}.a)
+  set(ffmpeg_library "${VEXXED_FFMPEG_DIR}/lib/${CMAKE_STATIC_LIBRARY_PREFIX}${part}${CMAKE_STATIC_LIBRARY_SUFFIX}")
+  if (EXISTS "${ffmpeg_library}")
+    list(APPEND ffmpeg_libraries "${ffmpeg_library}")
   endif ()
 endforeach ()
 list(LENGTH ffmpeg_libraries ffmpeg_count)
@@ -100,6 +114,8 @@ if (ffmpeg_count EQUAL 5)
     find_package(Threads REQUIRED)
     target_link_libraries(vexxed_archive PRIVATE Threads::Threads m)
   endif ()
+elseif (VEXXED_REQUIRE_FFMPEG)
+  message(FATAL_ERROR "Missing FFmpeg libraries in ${VEXXED_FFMPEG_DIR}/lib. Run tools/build_ffmpeg.sh before packaging.")
 else ()
   message(STATUS "The movies of the PlayStation 2 and Xbox are left out; tools/build_ffmpeg.sh builds what they need")
 endif ()
@@ -115,12 +131,12 @@ vexxed_target(vexxed_mods)
 target_link_libraries(vexxed_mods PUBLIC vexxed_archive nlohmann_json::nlohmann_json PRIVATE PNG::PNG ZLIB::ZLIB ${AURORA_SDL3_TARGET})
 
 # First-run setup uses the same nod and SDL libraries as the disc reader.
-add_library(vexxed_installer STATIC src/installer/installer.cpp src/installer/replace.cpp)
+add_library(vexxed_installer STATIC src/installer/data_folder.cpp src/installer/installer.cpp src/installer/replace.cpp)
 vexxed_target(vexxed_installer)
 target_link_libraries(vexxed_installer PRIVATE vexxed_disc vexxed_files aurora::dvd)
 if (WIN32)
   target_link_libraries(vexxed_installer PRIVATE bcrypt)
-elseif (NOT APPLE)
+elseif (NOT APPLE AND NOT ANDROID)
   find_package(OpenSSL REQUIRED COMPONENTS Crypto)
   target_link_libraries(vexxed_installer PRIVATE OpenSSL::Crypto)
 endif ()
@@ -144,21 +160,48 @@ add_custom_command(OUTPUT "${icon_art}"
 add_library(vexxed_scene STATIC
   src/scene/assets.cpp src/scene/characters.cpp src/scene/creature_behavior.cpp src/scene/creature_looks.cpp src/scene/creature_things_part.cpp src/scene/draw_scene.cpp src/scene/level_loader.cpp src/scene/reactions_part.cpp src/scene/sky_part.cpp src/scene/small_game_part.cpp src/scene/stage_part.cpp src/scene/vexx_effects.cpp src/scene/vexx_looks.cpp src/scene/vexx_part.cpp src/scene/water_part.cpp
   src/audio/sound_output.cpp src/input/camera_input.cpp src/menu/graphics_screen.cpp src/menu/hud.cpp src/menu/loading_screen.cpp src/menu/menu_screen.cpp src/menu/menus.cpp src/menu/stage.cpp src/movies/movie_screen.cpp src/video/app_icon.cpp src/video/camera.cpp src/video/character.cpp src/video/creature_things.cpp src/video/draw_budget.cpp src/video/fog.cpp src/video/lights.cpp src/video/lava_glow.cpp src/video/level_reactions.cpp src/video/material.cpp src/video/model.cpp src/video/shadow.cpp
-  src/video/particle_effects.cpp src/video/picture.cpp src/video/picture_effects.cpp src/video/hit_looks.cpp src/video/live_picture.cpp src/video/rift.cpp src/video/screenshot.cpp src/video/text.cpp "${icon_art}")
+  src/video/particle_effects.cpp src/video/picture.cpp src/video/picture_effects.cpp src/video/hit_looks.cpp src/video/live_picture.cpp src/video/rift.cpp src/video/screenshot.cpp src/video/text.cpp src/video/touch_overlay.cpp "${icon_art}")
 vexxed_target(vexxed_scene)
 target_link_libraries(vexxed_scene PUBLIC vexxed_disc vexxed_mods aurora::core aurora::gx aurora::mtx aurora::pad aurora::vi)
 
 # App layer: options, settings, menus, transitions, and main loop
 add_library(vexxed_app STATIC
-  src/app/disc_change.cpp src/app/draw_frame.cpp src/app/frame_overlay.cpp src/app/level_change.cpp src/app/menu_part.cpp src/app/options.cpp src/app/program.cpp src/app/settings_keeper.cpp src/app/walked_way.cpp
+  src/app/disc_change.cpp src/app/draw_frame.cpp src/app/frame_overlay.cpp src/app/level_change.cpp src/app/menu_part.cpp src/app/options.cpp src/app/platform.cpp src/app/program.cpp src/app/settings_keeper.cpp src/app/walked_way.cpp
   src/installer/screen.cpp "${setup_art}")
 vexxed_target(vexxed_app)
 target_compile_definitions(vexxed_app PRIVATE VEXXED_VERSION="${PROJECT_VERSION}")
 target_link_libraries(vexxed_app PUBLIC vexxed_scene vexxed_installer)
 
 # The game
-add_executable(vexxed src/main.cpp)
+if (ANDROID)
+  add_library(vexxed SHARED src/main.cpp)
+else ()
+  add_executable(vexxed src/main.cpp)
+endif ()
 vexxed_target(vexxed)
+if (ANDROID)
+  # Only Java looks for SDL_main, so the linker would leave it out
+  target_link_libraries(vexxed PRIVATE vexxed_app "$<LINK_LIBRARY:WHOLE_ARCHIVE,aurora::main>" android log)
+  # Gradle compiles the Java sources of exactly this SDL and Aurora
+  set(VEXXED_JAVA_DIR "${CMAKE_CURRENT_BINARY_DIR}/java" CACHE PATH "Where to put the Java sources of SDL and Aurora")
+  file(COPY "${AURORA_SDL3_JAVA_SOURCE_DIR}/" "${AURORA_ANDROID_JAVA_SOURCE_DIR}/" DESTINATION "${VEXXED_JAVA_DIR}")
+  # The licenses of everything that is inside go into the app, as tools/package_game.py does it for computers
+  set(VEXXED_LICENSE_DIR "${CMAKE_CURRENT_BINARY_DIR}/licenses" CACHE PATH "Where to put the license files")
+  configure_file(LICENSE "${VEXXED_LICENSE_DIR}/vexxed-LICENSE" COPYONLY)
+  configure_file(extern/aurora/LICENSE "${VEXXED_LICENSE_DIR}/aurora-LICENSE" COPYONLY)
+  file(COPY assets/licenses/ DESTINATION "${VEXXED_LICENSE_DIR}")
+  file(GLOB libraries "${CMAKE_BINARY_DIR}/_deps/*-src")
+  foreach (library ${libraries})
+    get_filename_component(name "${library}" NAME)
+    string(REGEX REPLACE "-src$" "" name "${name}")
+    file(GLOB texts "${library}/LICENSE*" "${library}/COPYING*" "${library}/NOTICE*")
+    foreach (text ${texts})
+      get_filename_component(file "${text}" NAME)
+      configure_file("${text}" "${VEXXED_LICENSE_DIR}/${name}-${file}" COPYONLY)
+    endforeach ()
+  endforeach ()
+  return() # the tools and tests are for computers
+endif ()
 target_link_libraries(vexxed PRIVATE vexxed_app aurora::main)
 if (WIN32)
   target_sources(vexxed PRIVATE assets/icons/vexxed.rc)
@@ -226,7 +269,7 @@ if (ffmpeg_count EQUAL 5)
   target_link_libraries(xmv_test PRIVATE vexxed_archive)
   add_test(NAME xmv COMMAND xmv_test)
 endif()
-foreach (test framerate scene_helpers installer game_folder other_consoles hot_air performance transitions water_surface region_push sharp_words graphics_settings control_settings mods cheats countdowns rumble ring_game tile_game generators posture level_name hit_flash picture_effects platforms tree_archive text_document texture film font game_text model character animation level flying_camera follow_camera collision movement powers claw_fire ground_blast poles water frame_times view_area sound particles formula particle_world trail expression face mixer sound_player level_music vexx_sounds links link_runner level_effects level_links machines level_sounds screen_flash sky level_fog level_lights shadows input_script camera_path material_steps creatures creature_kinds creature_prototypes hud_items pickups saved_games settings messages camera_shots sensors level_menus hub widgets text_iterator movie_picture movie_file movie_player movies sound_queue disc_page replace_game)
+foreach (test framerate scene_helpers installer game_folder other_consoles hot_air performance transitions water_surface region_push sharp_words graphics_settings control_settings touch_controls menu_taps page_taps mods cheats countdowns rumble ring_game tile_game generators posture level_name hit_flash picture_effects platforms tree_archive text_document texture film font game_text model character animation level flying_camera follow_camera collision movement powers claw_fire ground_blast poles water frame_times view_area sound particles formula particle_world trail expression face mixer sound_player level_music vexx_sounds links link_runner level_effects level_links machines level_sounds screen_flash sky level_fog level_lights shadows input_script camera_path material_steps creatures creature_kinds creature_prototypes hud_items pickups saved_games settings messages camera_shots sensors level_menus hub widgets text_iterator movie_picture movie_file movie_player movies sound_queue disc_page replace_game)
   add_executable(${test}_test tests/${test}_test.cpp)
   vexxed_target(${test}_test)
   target_link_libraries(${test}_test PRIVATE vexxed_archive)

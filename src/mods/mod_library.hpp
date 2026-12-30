@@ -53,7 +53,8 @@ public:
   void Delete(std::size_t number);
 
   // From a folder or a .zip file. Does nothing while another import runs.
-  void Import(const std::filesystem::path& source);
+  bool offersFolders = true; // the player can choose a folder to import, and not only a .zip file
+  void Import(const std::filesystem::path& source, const std::string& name = {}); // `name`: see CopyMod
   bool IsImporting() const { return m_result.valid(); }
   int Percent() const { return m_job ? m_job->percent.load() : 0; }
   void Cancel();
@@ -75,7 +76,7 @@ private:
     News news;
   };
 
-  static Imported Run(const std::filesystem::path& source, const std::filesystem::path& place, const OpenFiles& open, Job& job);
+  static Imported Run(const std::filesystem::path& source, const std::string& name, const std::filesystem::path& place, const OpenFiles& open, Job& job);
   void Put(Imported imported);
   void Fail(const std::string& name, const std::string& reason);
   void SaveOrder();

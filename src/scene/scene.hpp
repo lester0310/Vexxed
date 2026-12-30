@@ -351,6 +351,8 @@ struct Scene {
     std::optional<int> firstFollowUp; // looping track after an introduction
     std::optional<int> dayMusic, nightMusic;
     bool isNightMusic = false;
+    // The links for the music play that of the day from 0.145833 to 0.854167 of a day: from 3:30 to 20:30
+    static bool IsNight(float dayFraction) { return dayFraction < 0.145833f || dayFraction > 0.854167f; }
     VexxSounds vexx;
     LevelSounds level{player};
 

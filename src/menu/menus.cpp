@@ -313,7 +313,13 @@ void Menus::UpdatePopup(float seconds) {
   m_popup->Update(seconds, {});
 }
 
-void Menus::Update(float seconds, const LevelLinks::Buttons& buttons) {
+// The menu on top tells which buttons the finger presses.
+LevelLinks::Buttons Menus::WithFinger(const LevelLinks::Buttons& buttons, const MenuFinger* finger) {
+  const std::uint32_t now = m_screens.empty() ? 0 : m_screens.back()->Feel(finger), before = std::exchange(m_fingerHeld, now);
+  return {buttons.pressed | (now & ~before), buttons.released | (before & ~now), buttons.held | now};
+}
+
+void Menus::Update(float seconds, const LevelLinks::Buttons& fromButtons, const MenuFinger* finger) {
   std::erase_if(m_closed, [](auto& closed) { return --closed.second < 0; });
   if (std::exchange(m_movieEnded, false) && !m_screens.empty()) {
     LinkTrigger trigger;
@@ -326,7 +332,7 @@ void Menus::Update(float seconds, const LevelLinks::Buttons& buttons) {
   if (m_closedGraphics.first && --m_closedGraphics.second < 0)
     m_closedGraphics.first.reset();
   if (m_graphics) {
-    if (!m_graphics->Update(seconds, buttons)) {
+    if (!m_graphics->Update(seconds, fromButtons, finger)) {
       m_closedGraphics = {std::move(m_graphics), kFramesInFlight};
       m_isNew = true;
       if (Top() && Top()->Name() == kMainMenu && m_showedWorlds != HasWorlds()) { // the first world was imported, or the last one deleted
@@ -336,6 +342,7 @@ void Menus::Update(float seconds, const LevelLinks::Buttons& buttons) {
     }
     return;
   }
+  const LevelLinks::Buttons buttons = WithFinger(fromButtons, finger);
   if (IsPauseMenu() && (buttons.pressed & MenuButton::kX) != 0)
     return OpenGraphics();
   // Only the one on top feels the buttons, and those below stand still.

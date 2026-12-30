@@ -153,6 +153,10 @@ static void TestCopy() {
   mod = Copy(zip, error);
   CHECK(mod && mod->folder == "enhanced-3d-models-v2" && mod->info.name == "Enhanced 3D Models (v2)" && mod->info.enabled);
 
+  // Android's picker gives no path, and the name on its own.
+  mod = CopyMod(zip, temp / "copy2", [](float) {}, {}, error, "My Skins.zip");
+  CHECK(mod && mod->folder == "my-skins" && mod->info.name == "My Skins");
+
   Write(zip, Zip({{"textures/a.png", "a"}}));
   CHECK(!Copy(zip, error) && error.find("\"data\"") != std::string::npos);
   Write(zip, Zip({{"one/data/a", "a"}, {"two/data/b", "b"}}));
@@ -251,6 +255,9 @@ static void TestPage() {
     return happened;
   };
   bool isNote = false;
+  library.offersFolders = false;
+  CHECK(page.RowCount() == 3 && page.FirstMod() == 1 && page.RowAt(1, 2).name == "B");
+  library.offersFolders = true;
   CHECK(page.RowCount() == 4 && page.Focus() == 0 && !page.IsOnMod());
   press(kA);
   press(kDown);

@@ -56,6 +56,8 @@ public:
   void Balance(int side) { m_vexx.Balance(side); }
   void Throw(const Vector& speed);
   void FakeRun(bool runs);
+  void Idle();
+  void Fall();
   // From now on he does what was recorded, to its end; nothing: he is free again.
   void Perform(std::optional<Performance> performance);
   bool IsPerforming() const { return m_performance.has_value(); }

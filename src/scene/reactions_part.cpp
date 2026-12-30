@@ -378,8 +378,14 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
           play.Jump(scene.vexx->settings);
         else if (mode.size() > 8 && vexxed::SameName(mode.substr(0, 8), "sundial_"))
           play.Balance(vexxed::SameName(mode, "sundial_turn_right") ? 1 : vexxed::SameName(mode, "sundial_turn_left") ? -1 : 0);
-        else if (vexxed::SameName(mode, "fake_run") || vexxed::SameName(mode, "idle"))
-          play.FakeRun(vexxed::SameName(mode, "fake_run"));
+        else if (vexxed::SameName(mode, "fake_run"))
+          play.FakeRun(true);
+        else if (vexxed::SameName(mode, "idle"))
+          play.Idle();
+        else if (vexxed::SameName(mode, "fall"))
+          play.Fall();
+        else if (vexxed::SameName(mode, "shocked"))
+          play.Shock();
       },
       [&scene] { return scene.vexx ? vexxed::ModeName(scene.vexx->play.Get().action) : std::string_view(); },
       [&scene](std::size_t object, const vexxed::LinkEvent& event) {
@@ -472,8 +478,7 @@ void UpdateReactions(Scene& scene, float passed, const Mtx& view) {
   // Where the camera is, or Vexx: GetListenerPosition in sounds_tail.cpp
   if (scene.sounds) {
     scene.sounds->mixer.SetUnderwater(scene.solids.FindWater(CameraPosition(view)) != nullptr);
-    const float hour = scene.sky.DayFraction() * 24.0f;
-    const bool isNight = hour >= 21.5f || hour < 3.5f;
+    const bool isNight = Scene::Sounds::IsNight(scene.sky.DayFraction());
     if (isNight != scene.sounds->isNightMusic) {
       scene.sounds->isNightMusic = isNight;
       if (const auto target = isNight ? scene.sounds->nightMusic : scene.sounds->dayMusic)

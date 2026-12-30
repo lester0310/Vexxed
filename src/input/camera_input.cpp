@@ -1,10 +1,15 @@
 #include "camera_input.hpp"
 
+#include "video/picture.hpp"
+
 #include <SDL3/SDL_mouse.h>
+#include <SDL3/SDL_touch.h>
+#include <SDL3/SDL_video.h>
 #include <aurora/aurora.h>
 #include <dolphin/pad.h>
 
 #include <algorithm>
+#include <cmath>
 #include <utility>
 
 namespace vexxed {
@@ -103,8 +108,15 @@ void CameraInput::CatchMouse(bool isCaught) {
   m_hasMouse = SDL_SetWindowRelativeMouseMode(aurora_get_window(), isCaught) && isCaught;
 }
 
-void CameraInput::Handle(const SDL_Event& event) {
+void CameraInput::Handle(const SDL_Event& given) {
   constexpr float kDegrees = 0.2f; // for each point that the mouse moves
+  SDL_Event event = given;
+  if ((event.type == SDL_EVENT_KEY_DOWN || event.type == SDL_EVENT_KEY_UP) && event.key.scancode == SDL_SCANCODE_AC_BACK) { // the Back button of Android
+    event.key.scancode = SDL_SCANCODE_ESCAPE;
+    event.key.key = SDLK_ESCAPE;
+  } else if (event.type == SDL_EVENT_KEY_DOWN) {
+    touch.Hide(); // a keyboard, or a remote control
+  }
   if (TakeForSettings(event))
     return; // it is not held either, or it would act in the menu at once
   switch (event.type) {
@@ -114,6 +126,7 @@ void CameraInput::Handle(const SDL_Event& event) {
     if (event.key.scancode == SDL_SCANCODE_ESCAPE)
       CatchMouse(false);
     m_held.set(event.key.scancode);
+    m_tapped.set(event.key.scancode);
     m_reset = m_reset || MatchesKey(m_settings.keyReset, event.key.scancode);
     m_walls = m_walls || event.key.scancode == SDL_SCANCODE_C;
     m_view = m_view || event.key.scancode == SDL_SCANCODE_V;
@@ -166,8 +179,16 @@ void CameraInput::Handle(const SDL_Event& event) {
   case SDL_EVENT_MOUSE_WHEEL:
     m_wheel += event.wheel.y;
     break;
+  case SDL_EVENT_FINGER_DOWN:
+  case SDL_EVENT_FINGER_MOTION:
+  case SDL_EVENT_FINGER_UP:
+  case SDL_EVENT_FINGER_CANCELED:
+    HandleFinger(event.tfinger);
+    break;
   case SDL_EVENT_WINDOW_FOCUS_LOST:
+    touch.LetGo();
     m_held.reset();
+    m_tapped.reset();
     m_mouseLeftHeld = m_mouseRightHeld = false;
     CatchMouse(false);
     break;
@@ -180,6 +201,52 @@ void CameraInput::Rumble(bool isOn) {
   const bool wanted = isOn && m_settings.controllerRumble;
   if (std::exchange(m_rumbles, wanted) != wanted)
     PADControlMotor(m_padChannel, wanted ? PAD_MOTOR_RUMBLE : PAD_MOTOR_STOP_HARD);
+}
+
+void CameraInput::ShowTouch() {
+  int count = 0;
+  SDL_TouchID* const devices = SDL_GetTouchDevices(&count);
+  for (int i = 0; devices && i < count; ++i)
+    hasTouchscreen = hasTouchscreen || SDL_GetTouchDeviceType(devices[i]) == SDL_TOUCH_DEVICE_DIRECT;
+  SDL_free(devices);
+  if (hasTouchscreen)
+    touch.Show();
+}
+
+void CameraInput::HandleFinger(const SDL_TouchFingerEvent& event) {
+  if (SDL_GetTouchDeviceType(event.touchID) != SDL_TOUCH_DEVICE_DIRECT)
+    return; // the touchpad of a computer
+  hasTouchscreen = true;
+  const Rectangle window = WindowOnScreen();
+  const float x = std::lerp(window.left, window.right, event.x), y = std::lerp(window.top, window.bottom, event.y);
+  if (event.type == SDL_EVENT_FINGER_DOWN)
+    touch.Down(event.fingerID, x, y);
+  else if (event.type == SDL_EVENT_FINGER_MOTION)
+    touch.Move(event.fingerID, x, y);
+  else if (event.type == SDL_EVENT_FINGER_CANCELED)
+    touch.Cancel(event.fingerID);
+  else
+    touch.Up(event.fingerID);
+}
+
+void CameraInput::ReadTouch(CameraControls& controls, bool usesPad) {
+  const Rectangle window = WindowOnScreen();
+  TouchControls::Area safe{window.left, window.top, window.right, window.bottom};
+  SDL_Rect part{};
+  int width = 0, height = 0;
+  if (SDL_GetWindowSafeArea(aurora_get_window(), &part) && SDL_GetWindowSize(aurora_get_window(), &width, &height) && width > 0 && height > 0) {
+    const auto across = [&](int at) { return std::lerp(window.left, window.right, static_cast<float>(at) / static_cast<float>(width)); };
+    const auto down = [&](int at) { return std::lerp(window.top, window.bottom, static_cast<float>(at) / static_cast<float>(height)); };
+    safe = {across(part.x), down(part.y), across(part.x + part.w), down(part.y + part.h)};
+  }
+  // Nothing can be drawn on the bars around the picture.
+  safe = {std::max(safe.left, -SideWidth()), std::max(safe.top, 0.0f), std::min(safe.right, kScreenWidth + SideWidth()), std::min(safe.bottom, kScreenHeight)};
+  touch.SetArea({window.left, window.top, window.right, window.bottom}, safe);
+  touch.SetUse(m_settings.touchButtons == 1 ? TouchControls::Use::Always
+               : m_settings.touchButtons == 2 && m_hasPad ? TouchControls::Use::Never : TouchControls::Use::Automatic);
+  if (usesPad)
+    touch.Hide();
+  touch.AddTo(controls, m_settings);
 }
 
 CameraControls CameraInput::Read() {
@@ -222,20 +289,22 @@ CameraControls CameraInput::Read() {
   controls.swim = controls.attackHeld ? 1.0f : 0.0f; // one key for both: he cannot attack in the water
   controls.slowly = controls.fast;
   const auto hold = [&](bool isHeld, std::uint32_t button) { controls.menu |= isHeld ? button | MenuButton::kAny : 0; };
-  hold(m_held[SDL_SCANCODE_LEFT] || m_held[SDL_SCANCODE_A], MenuButton::kLeft);
-  hold(m_held[SDL_SCANCODE_RIGHT] || m_held[SDL_SCANCODE_D], MenuButton::kRight);
-  hold(m_held[SDL_SCANCODE_UP] || m_held[SDL_SCANCODE_W], MenuButton::kUp);
-  hold(m_held[SDL_SCANCODE_DOWN] || m_held[SDL_SCANCODE_S], MenuButton::kDown);
-  hold(m_held[SDL_SCANCODE_RETURN], MenuButton::kA | MenuButton::kStart);
-  hold(m_held[SDL_SCANCODE_SPACE], MenuButton::kA);
-  hold(m_held[SDL_SCANCODE_ESCAPE] || m_held[SDL_SCANCODE_BACKSPACE], MenuButton::kB | MenuButton::kBack);
-  hold(m_held[SDL_SCANCODE_ESCAPE], MenuButton::kPause);
-  hold(m_held[SDL_SCANCODE_X], MenuButton::kX);
-  hold(m_held[SDL_SCANCODE_Y], MenuButton::kY);
-  hold(m_held[SDL_SCANCODE_Q], MenuButton::kL);
-  hold(m_held[SDL_SCANCODE_E], MenuButton::kR);
+  const auto keysNow = m_held | m_tapped;
+  hold(keysNow[SDL_SCANCODE_LEFT] || keysNow[SDL_SCANCODE_A], MenuButton::kLeft);
+  hold(keysNow[SDL_SCANCODE_RIGHT] || keysNow[SDL_SCANCODE_D], MenuButton::kRight);
+  hold(keysNow[SDL_SCANCODE_UP] || keysNow[SDL_SCANCODE_W], MenuButton::kUp);
+  hold(keysNow[SDL_SCANCODE_DOWN] || keysNow[SDL_SCANCODE_S], MenuButton::kDown);
+  hold(keysNow[SDL_SCANCODE_RETURN], MenuButton::kA | MenuButton::kStart);
+  hold(keysNow[SDL_SCANCODE_SPACE], MenuButton::kA);
+  hold(keysNow[SDL_SCANCODE_ESCAPE] || keysNow[SDL_SCANCODE_BACKSPACE], MenuButton::kB | MenuButton::kBack);
+  hold(keysNow[SDL_SCANCODE_ESCAPE], MenuButton::kPause);
+  hold(keysNow[SDL_SCANCODE_X], MenuButton::kX);
+  hold(keysNow[SDL_SCANCODE_Y], MenuButton::kY);
+  hold(keysNow[SDL_SCANCODE_Q], MenuButton::kL);
+  hold(keysNow[SDL_SCANCODE_E], MenuButton::kR);
   m_mouseRight = m_mouseUp = m_wheel = 0;
   m_reset = m_walls = m_view = m_playing = m_times = m_jump = m_attack = m_claws = m_look = m_behind = m_confirm = m_flyToggle = m_changeModel = m_toggleFullscreen = false;
+  m_tapped.reset();
 
   PADStatus pads[PAD_CHANMAX];
   PADRead(pads);
@@ -328,6 +397,7 @@ CameraControls CameraInput::Read() {
   if (lrNow && !m_lrHeld)
     controls.flyToggle = true;
   m_lrHeld = lrNow;
+  ReadTouch(controls, usesPad);
   return controls;
 }
 

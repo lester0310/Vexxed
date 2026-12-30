@@ -4,12 +4,12 @@
 
 # Vexxed
 
-*A native port of **Vexx** for Windows, Linux and macOS*
+*A native port of **Vexx** for Windows, Linux and macOS, with an Android version in development*
 
 ![Status](https://img.shields.io/badge/Status-Preparing%20a%20test%20release-orange?style=flat-square)
-![Progress](https://img.shields.io/badge/Tasks%20done-58%20%2F%2066-d29922?style=flat-square)
+![Progress](https://img.shields.io/badge/Tasks%20done-60%20%2F%2072-d29922?style=flat-square)
 ![Playable](https://img.shields.io/badge/Playable-Much%20of%20the%20game-d29922?style=flat-square)
-![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20Linux%20%7C%20macOS-6a5acd?style=flat-square)
+![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20Linux%20%7C%20macOS%20%7C%20Android%20(in%20development)-6a5acd?style=flat-square)
 ![Language](https://img.shields.io/badge/Language-C%2B%2B20-00599c?style=flat-square&logo=cplusplus&logoColor=white)
 ![Build](https://img.shields.io/badge/Build-CMake-064f8c?style=flat-square&logo=cmake&logoColor=white)
 
@@ -44,8 +44,15 @@
 **What is still missing**
 - A complete run to the credits, including unassisted boss wins. The 60-heart portal has been tested separately.
 - A side-by-side comparison with the original game
-- Public downloads and broader gameplay testing, especially on Windows
+- Public downloads and broader gameplay testing, especially on Windows and Android
 - A way to import GameCube saves in the game
+
+**In development**
+- **Android version.** Setup from a disc image, menus, movies and the start of the first level have been tried on one Android phone, with
+  touch controls. It needs Android 10 or later on `arm64-v8a`, and for now you [build it yourself](#android).
+  It leaves out the movies of the PlayStation 2 and Xbox.
+- **Vexxed Level Editor** (coming soon). It changes the levels of your own copy of the game and makes new worlds from `.glb` maps.
+  The results are [mods](#mods). It is on a branch of its own and not in this version yet.
 
 [What is ported, and what is not](docs/PORTING-PROGRESS.md) lists every part, and [the plan](docs/notes/next-steps.md) says what comes next.
 
@@ -71,7 +78,7 @@ fast C++, after the original code that Vexx Decompiled recovered, and compared w
 | **[Aurora](https://github.com/encounter/aurora)** | Stands in for the GameCube's system software: graphics, window, controllers, saves and disc access |
 | **Your copy of the game** | Supplies the levels, models, sound and movies |
 
-Aurora draws with Direct3D 12 or Vulkan on Windows, Vulkan on Linux and Metal on macOS.
+Aurora draws with Direct3D 12 or Vulkan on Windows, Vulkan on Linux and Android, and Metal on macOS.
 
 ## Requirements
 
@@ -83,6 +90,8 @@ Aurora draws with Direct3D 12 or Vulkan on Windows, Vulkan on Linux and Metal on
 | Git | Aurora and Vexx Decompiled are submodules |
 | Linux | OpenSSL development files for SHA-1 (`libssl-dev` on Debian and Ubuntu). The file picker uses a desktop portal or Zenity. You can also drag the image onto the window. |
 | Internet access for the first build | Aurora's dependencies are downloaded while CMake configures the project |
+
+The Android version needs other tools, which [its notes](docs/notes/android.md#what-it-needs) list.
 
 First-run setup and gameplay have been tested on both Linux and macOS. Windows passed the automated startup check and still needs gameplay testing on a physical computer.
 
@@ -240,10 +249,16 @@ With `--level` alone, the camera turns slowly by itself until you move it:
 
 The keys count by their place on an American keyboard. The controller's buttons have the names of the GameCube's.
 
+### Touch
+
+On Android, and on a computer with a touchscreen after the first touch, there are buttons on the screen. A stick appears where the left
+thumb comes down, and a finger on the right half turns the camera. The letters on the buttons are those of a GameCube controller. In the menus, tap
+an entry to choose it, and a volume where you want it. A controller or a keyboard hides the buttons; the setting is under **Controls**.
+
 ## Changing the disc
 
 In the options, "Change Disc" starts the setup screen again. The installed copy is replaced only once the new one is complete, and the
-saved games are copied into `backups` in the game's data folder first. A game started with a path on the command line has no such entry.
+saved games are copied into `backups` in the game's data folder first. A game started with a path on the command line has no such entry, and neither has the Android app.
 
 ## Packaging
 
@@ -257,9 +272,24 @@ makes a `.zip`, and on Linux an `.AppImage` (give the path of `appimagetool` wit
 It attaches packages to the run and starts each app for 20 seconds without a disc. Check the setup screenshots and
 [try the packages with a disc](docs/notes/next-steps.md) before publishing a release.
 
-The macOS app runs on the version of macOS that built it or newer. It is not notarized, so a Mac asks before it opens it. The Windows
-workflow skips FFmpeg, so PlayStation 2 and Xbox movies are unavailable in that package. Dawn and nod come to the build
+The macOS app runs on the version of macOS that built it or newer. It is not notarized, so a Mac asks before it opens it.
+All three package builds require FFmpeg for PlayStation 2 and Xbox movies. Dawn and nod come to the build
 without license files, so theirs are kept in `assets/licenses`.
+
+### Android
+
+```bash
+cd android
+./gradlew :app:assembleRelease
+```
+
+This needs JDK 21, the Android SDK and NDK, and Rust ([versions, installation and what is different](docs/notes/android.md)). The app
+is for Android 10 or later on 64-bit ARM, and has no game files inside: it asks for your disc image at the first start. The workflow
+[**Android**](https://github.com/lester0310/Vexxed/actions/workflows/android.yml) builds it for each change and attaches it to the run.
+
+> [!WARNING]
+> Uninstalling the app deletes its saved games, mods and the installed game. An update must have the same [signing key](docs/notes/android.md#the-key) as the
+> app that is there.
 
 ### Linux desktop integration
 
@@ -370,6 +400,7 @@ below are relative to the installed `game` folder.
 | Windows | `%APPDATA%\Vexxed\Vexxed\game` |
 | Linux | `${XDG_DATA_HOME:-$HOME/.local/share}/Vexxed/Vexxed/game` |
 | macOS | `~/Library/Application Support/Vexxed/Vexxed/game` |
+| Android | `/sdcard/Android/data/dev.vexxed.app/files/game` |
 
 Setup compares the **unpacked disc** with SHA-1 `35f69444fd214b865752a7f8fa7dd351f24fc773`.
 A mismatch shows a warning and setup continues for `GJXP51`. Vexxed reads the archive in place and
@@ -439,8 +470,9 @@ The extracted files belong to the game's owners. Do not share them or add them t
 | `src/creatures/` | What the enemies and bosses do |
 | `src/collision/` | Finds out what is solid in a level and where something hits it |
 | `src/player/` | How Vexx moves and attacks, his powers, which animations he shows, and which sounds he makes |
-| `src/input/` | Reads the keyboard, the mouse and controllers |
+| `src/input/` | Reads the keyboard, the mouse, controllers and fingers |
 | `src/video/` | Draws pictures, text, models, levels and effects, follows Vexx with the camera, and saves screenshots |
+| `android/` | The project for Gradle that builds the Android version ([notes](docs/notes/android.md)) |
 | `src/tools/` | `vexxed-files`, the tool for looking at the game's files, and `vexxed-compare`, which runs the original code against the port |
 | `src/explorer/` | `vexxed-explorer`, the graphical model, animation and level browser and Blender exporter ([guide](docs/notes/explorer.md)) |
 | `src/editor/` | `vexxed-editor`, the level editor ([guide](docs/notes/editor.md)) |
@@ -457,9 +489,9 @@ The extracted files belong to the game's owners. Do not share them or add them t
 | `docs/FUNCTIONS.md`, `docs/progress/functions/` | Every function of the original game, and what the port has of it |
 | `docs/notes/next-steps.md` | Test release checklist and remaining gameplay checks |
 | `docs/notes/` | Findings, such as the original's cheats and the first trial with the game's code |
-| `tools/` | Dashboard generator, the list of functions, packaging, the build of FFmpeg, a comparison of the speed of the original code and the port, and a count of the game code that compiles for 64-bit computers |
+| `tools/` | Dashboard generator, the list of functions, packaging, the key and the check of the Android app, the build of FFmpeg, a comparison of the speed of the original code and the port, and a count of the game code that compiles for 64-bit computers |
 | `tests/` | Tests of the port and of the dashboard |
-| `.github/workflows/` | Automatic builds for Windows, Linux and macOS, and packaging that is started by hand |
+| `.github/workflows/` | Automatic builds for Windows, Linux, macOS and Android, and packaging that is started by hand |
 
 ## Progress
 
@@ -469,7 +501,7 @@ The extracted files belong to the game's owners. Do not share them or add them t
 </picture>
 
 <!-- progress:start (generated by tools/generate_dashboard.py; edits here are overwritten) -->
-Updated 2026-12-29, from [`tasks.toml`](docs/progress/tasks.toml):
+Updated 2026-12-30, from [`tasks.toml`](docs/progress/tasks.toml):
 
 | # | Milestone | Goal | Tasks done |
 |---:|---|---|---:|
@@ -481,6 +513,8 @@ Updated 2026-12-29, from [`tasks.toml`](docs/progress/tasks.toml):
 | 6 | Port and compare functions | Implement or replace the required functions and compare their behavior with the original. | 14 / 15 |
 | 7 | The whole game | The game can be finished, with sound, saves and movies. | 6 / 8 |
 | 8 | **Polish and release** (now) | Test the packages and publish a build for Windows, Linux and macOS. | 4 / 5 |
+| 9 | Android version | The game can be installed and played on an Android phone, by touch or with a controller. | 2 / 4 |
+| 10 | Level editor | Players can change the levels of the game and make worlds of their own. | 0 / 2 |
 
 A task counts only when all of it is finished. The [list of functions](docs/FUNCTIONS.md) shows more. Of 5,176 functions of the original game that a port needs,
 **5,176 are written or replaced, 0 are partly written, 0 are missing, and 0 were not checked yet**.
@@ -491,7 +525,7 @@ The port also depends on [Vexx Decompiled](https://github.com/lester0310/Vexx-De
 <!-- progress:end -->
 
 The [progress dashboard](docs/dashboard.html) lists every task, with filters and a history that you can play back. Download the
-repository and open the file in a browser. An Android version may follow once the desktop versions work.
+repository and open the file in a browser.
 
 **To update the progress:** edit [`docs/progress/tasks.toml`](docs/progress/tasks.toml), then run this
 (Python 3.11 or later). It rewrites the dashboard, the pictures and the table above.

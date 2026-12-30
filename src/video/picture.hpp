@@ -31,6 +31,9 @@ struct Rectangle {
   float left, top, right, bottom;
 };
 
+// The whole window in the units of the screen, also what lies outside of the picture
+Rectangle WindowOnScreen();
+
 // Makes the units of the screen above count for what is drawn next, on top of what is already there.
 void SetUpFlatDrawing();
 

@@ -15,6 +15,7 @@
 #include <cstdint>
 #include <future>
 #include <memory>
+#include <optional>
 #include <string>
 
 namespace vexxed {
@@ -34,7 +35,7 @@ struct MenuPart {
   static std::unique_ptr<MenuPart> Open(const Options& options, std::string& error);
   void PlayMovie(const std::string& name, float volume); // an empty name stops it
   void PauseMovie(bool paused);
-  void Update(float seconds, std::uint32_t buttons);
+  void Update(float seconds, std::uint32_t buttons, const std::optional<MenuFinger>& finger);
   void Drop(const std::string& path); // on the window: a mod, while its page is open
 
 private:

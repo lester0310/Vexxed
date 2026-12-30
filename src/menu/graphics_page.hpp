@@ -25,6 +25,8 @@ public:
   struct Choices {
     std::vector<std::array<int, 2>> windows; // from small to large
     std::vector<std::string> systems;        // as in GraphicsSettings::system. With fewer than two there is no row for them.
+    bool hasWindow = true;                   // or else the game always fills the screen
+    GraphicsSettings usual{};                // what the last row brings back
   };
   struct Happened {
     bool moved = false, changed = false, closed = false;
@@ -38,6 +40,8 @@ public:
 
   const std::vector<GraphicsRow>& Rows() const { return m_rows; }
   GraphicsRow Focus() const { return m_rows[m_focus]; }
+  std::size_t FocusIndex() const { return m_focus; }
+  void SetFocus(std::size_t row) { m_focus = row < m_rows.size() ? row : m_focus; } // for a finger
   // In the letters of the game's fonts. `language`: see LevelLinks::Language
   std::string ValueOf(GraphicsRow row, int language) const;
   bool NeedsNewStart(GraphicsRow row) const; // until then, the old value counts

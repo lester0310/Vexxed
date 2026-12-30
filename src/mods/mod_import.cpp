@@ -50,11 +50,11 @@ struct Source {
   }
 };
 
-std::optional<Source> OpenZip(const std::filesystem::path& path, std::string& error) {
+std::optional<Source> OpenZip(const std::filesystem::path& path, const std::filesystem::path& shown, std::string& error) {
   Source out;
-  out.name = PathToText(path.stem());
+  out.name = PathToText(shown.stem());
   if (!(out.zip = ZipFile::Open(path, error))) {
-    if (const std::string ending = Lower(PathToText(path.extension())); ending != ".zip")
+    if (const std::string ending = Lower(PathToText(shown.extension())); ending != ".zip")
       error = "only a .zip file or a folder can be imported; unpack this file first, and then import the folder";
     return std::nullopt;
   }
@@ -153,9 +153,9 @@ bool Write(const std::filesystem::path& path, const std::vector<std::uint8_t>& d
 } // namespace
 
 std::optional<CopiedMod> CopyMod(const std::filesystem::path& source, const std::filesystem::path& place, const Progress& progress, const std::stop_token& stop,
-                                 std::string& error) {
+                                 std::string& error, const std::string& name) {
   std::error_code ignored;
-  auto from = std::filesystem::is_directory(source, ignored) ? OpenFolder(source, stop, error) : OpenZip(source, error);
+  auto from = std::filesystem::is_directory(source, ignored) ? OpenFolder(source, stop, error) : OpenZip(source, name.empty() ? source : TextToPath(name), error);
   const auto root = from ? FindRoot(from->files, error) : std::nullopt;
   if (!root)
     return std::nullopt;
@@ -165,10 +165,10 @@ std::optional<CopiedMod> CopyMod(const std::filesystem::path& source, const std:
   for (const Source::File& file : from->files) {
     if (IsHidden(file.name) || !file.name.starts_with(before))
       continue;
-    const std::string name = Lower(std::string_view(file.name).substr(before.size())); // the game asks for its files in small letters
-    if (name != kAbout && !name.starts_with("data/"))
+    const std::string inMod = Lower(std::string_view(file.name).substr(before.size())); // the game asks for its files in small letters
+    if (inMod != kAbout && !inMod.starts_with("data/"))
       continue;
-    const auto path = ResolveModPath(place, name);
+    const auto path = ResolveModPath(place, inMod);
     if (!path) {
       error = "it has a file with an impossible name: " + file.name;
       return std::nullopt;

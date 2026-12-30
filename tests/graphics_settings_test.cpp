@@ -81,6 +81,15 @@ static void TestPage() {
             ExplanationOf(row, language).find('&') == std::string::npos && page.ValueOf(row, language).find('&') == std::string::npos);
   GraphicsPage small(now, {{{1024, 768}}, {}}, now); // one system alone is no choice
   CHECK(std::find(small.Rows().begin(), small.Rows().end(), Row::System) == small.Rows().end());
+
+  // A phone has no window, and its own usual settings.
+  GraphicsPage::Choices phone{{{1024, 768}}, {}, false, {}};
+  phone.usual.lines = 720;
+  GraphicsPage onPhone(now, phone, now);
+  CHECK(std::find(onPhone.Rows().begin(), onPhone.Rows().end(), Row::Fullscreen) == onPhone.Rows().end());
+  CHECK(std::find(onPhone.Rows().begin(), onPhone.Rows().end(), Row::Window) == onPhone.Rows().end());
+  onPhone.Update(0.01f, {MenuButton::kUp, 0, MenuButton::kUp});
+  CHECK(onPhone.Focus() == Row::Defaults && onPhone.Update(0.01f, {MenuButton::kA, 0, MenuButton::kA}).changed && now == phone.usual);
 }
 
 static TextPart To(const std::string& name, int id, Parts more = {}) {

@@ -78,8 +78,8 @@ public:
   // Darby's head can be on top of it.
   LevelLinks::Output& ForPlay() { return m_forPlay; }
 
-  // Once a frame, before Draw
-  void Update(float seconds, const LevelLinks::Buttons& buttons);
+  // Once a frame, before Draw. `finger`: one that is on the screen beside the buttons there, or null
+  void Update(float seconds, const LevelLinks::Buttons& buttons, const MenuFinger* finger = nullptr);
   void Draw(float seconds, bool everything);
   void EndMovie(); // it has come to its end. PlayMovie may call it too.
   void AddPlayedTime(double seconds) { m_savedGames.AddPlayedTime(seconds); }
@@ -129,6 +129,7 @@ private:
   void Close(std::size_t number);
   void KeepSaved(MenuScreen& screen);
   void UpdatePopup(float seconds);
+  LevelLinks::Buttons WithFinger(const LevelLinks::Buttons& buttons, const MenuFinger* finger);
   void PlayMovie(const MenuScreen* from, const std::string& name, float volume);
   void PauseMovie(bool paused);
 
@@ -172,6 +173,7 @@ private:
   std::vector<Request> m_requests;
   std::vector<std::string> m_pending;
   std::optional<World> m_wanted;
+  std::uint32_t m_fingerHeld = 0; // the buttons of the finger in the last frame
   bool m_stopsWorld = false, m_moviePlaying = false, m_movieEnded = false;
   bool m_isNew = true, m_isPopupNew = false; // everything must be drawn, see DrawModels
 };

@@ -34,6 +34,7 @@ public:
   std::size_t RowCount() const { return m_worlds.size(); }
   Row RowAt(std::size_t number) const;
   std::size_t Focus() const { return m_focus; }
+  void SetFocus(std::size_t row); // for a finger
   std::string FocusedLevel() const { return m_worlds.empty() ? std::string() : m_worlds[m_focus].level; }
   // Below the rows. `isNote`: it needs the attention of the player.
   std::string Explanation(int language, bool& isNote) const;

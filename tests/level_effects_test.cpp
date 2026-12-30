@@ -265,6 +265,15 @@ static void TestDarbysMessages() {
   const Bytes data = File('r', {Group("ACTOR", "", {Group("LINKS", "", {link("$\\Data\\History\\Game.hst"), link("$\\Data\\History\\Darbyhead.hst"),
                                                                        close("$/Data/Levels/huds\\DarbyPopupHead\\DarbyPopupHead.atr"),
                                                                        close("$/Data/Levels/frontend\\pause_screen\\pause_screen.atr")})})});
+  const auto named = [](const char* name) {
+    return Group("LINK", "", {Group("CAUSE", "Name", {Str("name", name)}), Group("EVENTS", "", {Group("EVENT", "Play sound", {Num("a", {1})})})});
+  };
+  const Bytes music = File('r', {Group("ACTOR", "", {Group("LINKS", "", {named("PlayMusic"), named("StopMusic"), named("LetterBoxOn")})})});
+  LinkedLevel withMusic; // the levels of the Xbox look for "admin"
+  withMusic.AddDarbysMessages([&](const std::string&, std::string&) { return std::optional(music); });
+  CHECK(withMusic.objects.size() == 1 && withMusic.objects[0].type->links.links.All().size() == 2);
+  CHECK(withMusic.FindTargets(vexxed::LinkTarget::Named, 0, "admin", 0).size() == 1);
+
   LinkedLevel level;
   level.AddDarbysMessages([](const std::string&, std::string&) { return std::optional<Bytes>(); });
   CHECK(level.objects.empty());

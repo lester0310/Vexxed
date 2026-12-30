@@ -213,7 +213,7 @@ static void TestChanges(GameFiles& files, const std::vector<std::uint8_t>& origi
     ModsPage page(library, {});
     LevelLinks::Buttons down;
     down.held = down.pressed = MenuButton::kDown;
-    for (std::size_t i = 0; i < ModsPage::kFirstMod; ++i) {
+    for (std::size_t i = 0; i < page.FirstMod(); ++i) {
       page.Update(0.1f, {});
       page.Update(0.1f, down);
     }

@@ -88,6 +88,14 @@ ModsPage::ModsPage(ModLibrary& library, Choose choose) : m_library(library), m_c
     m_library.Refresh(); // the player may have changed the folder
 }
 
+void ModsPage::SetFocus(std::size_t row) {
+  if (row >= RowCount())
+    return;
+  m_focus = row;
+  m_library.ForgetNews();
+  m_hasChanged = false;
+}
+
 PortPageHappened ModsPage::Update(float seconds, const LevelLinks::Buttons& buttons) {
   constexpr std::uint32_t kUp = MenuButton::kUp | MenuButton::kStickUp, kDown = MenuButton::kDown | MenuButton::kStickDown,
                           kSides = MenuButton::kLeft | MenuButton::kStickLeft | MenuButton::kRight | MenuButton::kStickRight,
@@ -103,14 +111,12 @@ PortPageHappened ModsPage::Update(float seconds, const LevelLinks::Buttons& butt
     return happened;
   }
   const bool wasAsked = std::exchange(m_asksToDelete, m_asksToDelete && pressed == 0);
-  const std::size_t mod = m_focus - kFirstMod;
+  const std::size_t mod = m_focus - FirstMod();
   if ((pressed & MenuButton::kB) != 0) {
     happened.closed = !wasAsked; // or it only means: no
     happened.moved = wasAsked;
   } else if ((felt & (kUp | kDown)) != 0) {
-    m_focus = (m_focus + ((felt & kDown) != 0 ? 1 : RowCount() - 1)) % RowCount();
-    m_library.ForgetNews();
-    m_hasChanged = false;
+    SetFocus((m_focus + ((felt & kDown) != 0 ? 1 : RowCount() - 1)) % RowCount());
     happened.moved = true;
   } else if (!IsOnMod()) {
     if ((pressed & kChoose) == 0)
@@ -140,13 +146,13 @@ PortPageHappened ModsPage::Update(float seconds, const LevelLinks::Buttons& butt
 }
 
 ModsPage::Row ModsPage::RowAt(std::size_t number, int language) const {
-  if (number < kFirstMod) {
+  if (number < FirstMod()) {
     const bool isBusy = m_library.IsImporting();
     if (isBusy && number == 0)
       return {Pick(kImporting, language), std::to_string(m_library.Percent()) + "%", true};
     return {Pick(kImport[number], language), "", !isBusy};
   }
-  const ModInfo& mod = m_library.Mods()[number - kFirstMod];
+  const ModInfo& mod = m_library.Mods()[number - FirstMod()];
   return {ToFontLetters(mod.name), Pick(mod.enabled ? kOn : kOff, language), mod.enabled};
 }
 
@@ -155,7 +161,7 @@ std::string ModsPage::Explanation(int language, bool& isNote) const {
   if (const std::string* const name = m_library.Asks())
     return Fill(Pick(kAsksToReplace, language), {ToFontLetters(*name)});
   if (m_asksToDelete)
-    return Fill(Pick(kAsksToDelete, language), {ToFontLetters(m_library.Mods()[m_focus - kFirstMod].name)});
+    return Fill(Pick(kAsksToDelete, language), {ToFontLetters(m_library.Mods()[m_focus - FirstMod()].name)});
   if (m_library.IsImporting() && !IsOnMod())
     return Pick(kAboutCancel, language);
   const ModLibrary::News& news = m_library.Last();
@@ -175,12 +181,12 @@ std::string ModsPage::Explanation(int language, bool& isNote) const {
     return Pick(kLater, language);
   if (IsOnMod())
     for (const LevelClash& clash : m_library.Clashes())
-      if (const std::size_t mod = m_focus - kFirstMod; clash.weaker == mod || clash.stronger == mod)
+      if (const std::size_t mod = m_focus - FirstMod(); clash.weaker == mod || clash.stronger == mod)
         return ClashText(clash, m_library.Mods()[clash.weaker == mod ? clash.stronger : clash.weaker].name, language);
   isNote = false;
   if (!IsOnMod())
     return Pick(kAboutImport, language);
-  const ModInfo& mod = m_library.Mods()[m_focus - kFirstMod];
+  const ModInfo& mod = m_library.Mods()[m_focus - FirstMod()];
   std::string text = ToFontLetters(mod.description);
   if (!mod.author.empty())
     text += (text.empty() ? "" : " - ") + Fill(Pick(kBy, language), {ToFontLetters(mod.author)});

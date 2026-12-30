@@ -1,0 +1,96 @@
+plugins {
+    id 'com.android.application'
+}
+
+// CMake puts the Java sources of the SDL and Aurora that it builds here, see VEXXED_JAVA_DIR in CMakeLists.txt.
+def nativeJava = file('.cxx/java')
+// And the license files of the libraries, see VEXXED_LICENSE_DIR there
+def nativeAssets = file('.cxx/assets')
+
+// Android only installs an app over an older one if its number is not smaller. So each commit has a larger one than those before it.
+def commits = providers.exec {
+    commandLine 'git', 'rev-list', '--count', 'HEAD'
+    ignoreExitValue = true
+}.standardOutput.asText.get().trim()
+
+// The key of the public builds, see docs/notes/android.md. Without it, a build has the key for tests of this computer, and Android
+// does not install one over the other.
+def keyFile = System.getenv('VEXXED_KEYSTORE')
+
+android {
+    namespace = 'dev.vexxed.app'
+    compileSdk = 35
+    // Older ones lack std::stop_token
+    ndkVersion = '29.0.14206865'
+
+    defaultConfig {
+        applicationId = 'dev.vexxed.app'
+        minSdk = 29
+        targetSdk = 35
+        versionCode = commits.isInteger() ? commits.toInteger() : 1
+        versionName = System.getenv('VEXXED_VERSION') ?: '0.1.0-alpha'
+        ndk {
+            abiFilters 'arm64-v8a'
+        }
+        externalNativeBuild {
+            cmake {
+                arguments '-DANDROID_STL=c++_static', "-DVEXXED_JAVA_DIR=${nativeJava}", "-DVEXXED_LICENSE_DIR=${nativeAssets}/licenses"
+                targets 'vexxed'
+            }
+        }
+    }
+
+    signingConfigs {
+        if (keyFile) {
+            vexxed {
+                storeFile = file(keyFile)
+                storePassword = System.getenv('VEXXED_KEY_PASSWORD')
+                keyAlias = 'vexxed'
+                keyPassword = System.getenv('VEXXED_KEY_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig = keyFile ? signingConfigs.vexxed : signingConfigs.debug
+        }
+        debug {
+            externalNativeBuild {
+                cmake {
+                    // Without optimization the game is too slow
+                    arguments '-DCMAKE_BUILD_TYPE=RelWithDebInfo'
+                }
+            }
+        }
+    }
+
+    externalNativeBuild {
+        cmake {
+            path = file('../../CMakeLists.txt')
+            version = '3.25.0+'
+        }
+    }
+
+    sourceSets {
+        main.java.srcDirs = ['src/main/java', nativeJava]
+        main.assets.srcDirs = [nativeAssets]
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError = false
+    }
+}
+
+// The Java sources and the licenses are there only after CMake has run.
+tasks.configureEach { task ->
+    def found = task.name =~ /^(?:compile(Debug|Release)JavaWithJavac|merge(Debug|Release)Assets|(?:generate|lint).*(Debug|Release).*)$/
+    if (found) {
+        task.dependsOn("externalNativeBuild${found[0][1] ?: found[0][2] ?: found[0][3]}")
+    }
+}

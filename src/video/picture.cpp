@@ -84,6 +84,15 @@ void SetTextureSamples(int samples) { g_samples = samples >= 16 ? GX_ANISO_4 : s
 float PictureShape() { return g_shape; }
 float SideWidth() { return kScreenWidth * (g_shape / kShape - 1) / 2; }
 
+Rectangle WindowOnScreen() {
+  const AuroraWindowSize window = aurora_get_window_size();
+  if (window.native_fb_width == 0 || window.native_fb_height == 0)
+    return {0, 0, kScreenWidth, kScreenHeight};
+  const float shape = static_cast<float>(window.native_fb_width) / static_cast<float>(window.native_fb_height);
+  const float height = std::max(kScreenHeight, kScreenHeight * g_shape / shape), width = height * shape; // the picture touches two of its sides
+  return {(kScreenWidth - width) / 2, (kScreenHeight - height) / 2, (kScreenWidth + width) / 2, (kScreenHeight + height) / 2};
+}
+
 Rectangle FitOnScreen(const Texture& texture) {
   const float scale = std::min(kScreenWidth / texture.width, kScreenHeight / texture.height);
   const float left = (kScreenWidth - texture.width * scale) / 2;

@@ -24,9 +24,10 @@ struct CopiedMod {
 
 using Progress = std::function<void(float part)>; // from 0 to 1
 
-// `place`: an empty folder, or one that does not exist yet. It may be left half full after an error.
+// `place`: an empty folder, or one that does not exist yet. It may be left half full after an error. `name`: of the file for the player, if
+// the path does not have it, as with Android's picker.
 std::optional<CopiedMod> CopyMod(const std::filesystem::path& source, const std::filesystem::path& place, const Progress& progress, const std::stop_token& stop,
-                                 std::string& error);
+                                 std::string& error, const std::string& name = {});
 
 struct ModFileCheck {
   std::string name;  // of the game's file that it replaces

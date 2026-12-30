@@ -24,11 +24,20 @@ For future builds, use these steps to check [optional desktop integration](../..
 2. Check the **Start it** step and the corresponding `started-*` screenshot for each system. The step checks that the process stays alive for 20 seconds without a disc. Confirm that the screenshot actually shows a usable setup window.
 3. On each system, launch the packaged app with a fresh profile. Select a [supported disc image](discs.md), finish setup, quit and relaunch without the image. Check the title screen, menus and the first playable level.
 4. Change a key binding and a graphics option. Save after a heart, quit, then load the slot and check that progress and settings survived. Test controller vibration, unplugging and reconnecting on hardware.
-5. Check speech, music and movie playback. The Windows workflow skips FFmpeg, so expect PlayStation 2 and Xbox movies only in the macOS and Linux packages. Check the [FFmpeg notices](ffmpeg.md) and bundled licenses before distributing builds.
+5. Check speech, music and movie playback on each platform, including PlayStation 2 and Xbox movies. Check the [FFmpeg notices](ffmpeg.md) and bundled licenses before distributing builds.
 
 Before publishing, compare the downloaded ZIPs with their [GitHub Actions artifact digests](https://docs.github.com/en/actions/tutorials/store-and-share-data#validating-artifacts). The Linux job still downloads `appimagetool` from the moving `continuous` URL. Pin and verify that tool to make builds easier to reproduce.
 
 For each report, include the commit, package version, OS, graphics backend, disc region, steps to reproduce and what happened. Keep disc images and extracted game files out of reports.
+
+## Test the Android app
+
+1. Before the first build that others get, [make the key](android.md#the-key), keep a copy, and add the two secrets on GitHub. A later change of the key costs players their saves.
+2. Run [Android](https://github.com/lester0310/Vexxed/actions/workflows/android.yml). It must not warn about a missing key, and the file must not be called `test-key`.
+3. Install it on a phone without Vexxed. Choose a disc image in the setup screen, wait for the copy, and start the first level.
+4. Change a setting, save after a heart, close the app and start it again. Leave it with Home in the middle of a level, and come back.
+5. Play with fingers and with a controller, import a mod from a `.zip` file, and go through the [open checks](android.md#still-to-be-checked).
+6. Install a newer build over it. The saved games, the mods and the game must still be there.
 
 ## Checks for the test build
 

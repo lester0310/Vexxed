@@ -1,0 +1,109 @@
+# Android
+
+In development. The game starts and runs on one phone, a Galaxy S23+, with the GameCube and the Xbox version of the game. [What is still to be checked](#still-to-be-checked) is at the end.
+
+The project for Gradle is in `android/`; it runs the same `CMakeLists.txt` as the other systems.
+
+## What it needs
+
+- JDK 21
+- Android SDK: platform 35, build-tools 35.0.0, platform-tools
+- NDK 29.0.14206865. The game uses `std::stop_token`, which older ones have only as an experiment.
+- CMake 3.25 or later and Ninja
+- Rust with `rustup target add aarch64-linux-android`, for the library that reads discs
+
+## Building it
+
+```bash
+cd android
+export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
+export ANDROID_HOME=~/Library/Android/sdk
+./gradlew :app:assembleRelease
+python3 ../tools/check_apk.py app/build/outputs/apk/release/app-release.apk
+```
+
+The app is then `android/app/build/outputs/apk/release/app-release.apk`, for Android 10 or later on `arm64-v8a`. `assembleDebug` makes one that a debugger
+can be attached to. The game's own code is optimized in both.
+
+`check_apk.py` looks whether everything is inside: `libvexxed.so`, which holds SDL and Aurora too and must fit memory pages of 16 KB, the Java classes and
+the licenses. It also makes sure that nothing of the game is. Aurora is the only submodule that the app needs.
+
+CMake copies the Java sources of SDL and Aurora to `android/app/.cxx/java`, so they always fit the native libraries. It copies the license files of the libraries to `.cxx/assets/licenses` in the same way.
+
+The number of the version (`versionCode`) is the number of commits, because Android does not replace an app with one that has a lower number. So a
+build needs the whole history of Git, and builds from a branch can have a higher number than a later one from `main`. The version that people see
+comes from `VEXXED_VERSION`.
+
+## The key
+
+Android installs an update only if it is signed with the same key as the app that is there. Otherwise the player must uninstall it, and **that deletes the
+saved games, the mods and the installed game**. So all public builds must have one key, for ever.
+
+1. Make it once, on your own computer. The script asks for a password and puts the key into `~/.vexxed`, outside the repository:
+
+   ```bash
+   tools/make_android_key.sh
+   ```
+
+2. Keep a copy of the key and its password in a safe place. Neither can be made again.
+3. For the builds on GitHub, add two secrets under *Settings > Secrets and variables > Actions*: `ANDROID_KEYSTORE`, which is what
+   `base64 < ~/.vexxed/vexxed-android.p12` prints, and `ANDROID_KEY_PASSWORD`.
+
+To sign on your own computer, set `VEXXED_KEYSTORE` to the path of the key and `VEXXED_KEY_PASSWORD` to its password before `assembleRelease`. Without them, the
+app gets the key for tests that the Android tools made on this computer (`~/.android/debug.keystore`). That is good for trying things, but
+such an app and a public one cannot replace each other.
+
+The key is not in the repository, although that would be simpler: anyone could then make an update that Android takes for ours.
+
+## Builds on GitHub
+
+The workflow [`android.yml`](../../.github/workflows/android.yml) runs for `main`, for pull requests and by hand. It builds the app, checks it and attaches it to the run;
+nothing is released. A pull request never gets the key, so its app has the name `vexxed-android-arm64-test-key.apk` and a new key each time, as all have while there
+are no secrets.
+
+## Files
+
+The folder of the player is `/sdcard/Android/data/dev.vexxed.app/files`. Uninstalling the app deletes it, with the saved games.
+At the first start, the setup screen asks for a disc image with the picker of the system. It works by touch and with a controller, and takes
+the same images as on a computer. The files that the picker gives have no path, only a name such as `content://...`; `files/file_stream.hpp`
+reads them. Setup has a window of its own, as on a computer, and the game opens the next one after it.
+
+An installed `game` folder can also be copied there over USB, after the app has run once:
+
+```bash
+adb push "$HOME/Library/Application Support/Vexxed/Vexxed/game" /sdcard/Android/data/dev.vexxed.app/files/
+```
+
+What the program prints is in the log of the system: `adb logcat -s Vexxed SDL`.
+
+## What is different
+
+- There is no **Change Disc**: it starts the program again as a new process, which an app cannot do.
+- Mods can be imported only from a `.zip` file, not from a folder.
+- The game always fills the screen, so the settings have no rows for the window. It begins with low quality, 720 lines and at most 60
+  frames a second; the player can choose more.
+- Back is the Escape key: it goes back in the menus, and pauses and continues in a level.
+- There are buttons on the screen for fingers. In a level, a stick appears where the left thumb comes down, and a finger on the right half
+  turns the camera; the small letters are those of a GameCube controller, which the game talks about. In the menus there are a cross
+  and A, B and X, and in the settings also Y, L and R. A controller or a keyboard hides them, and a touch brings them back; the
+  setting is under **Controls**. `input/touch_controls` has no graphics and is tested on the computer; `video/touch_overlay` draws them.
+  A computer with a touchscreen shows them after the first touch.
+- The menus can be tapped, too. A finger gives the focus to the entry below it, and A follows when it leaves it there; a volume goes to
+  where the finger is or was; the pictures of buttons, such as B beside "Back", are buttons; and a screen that only waits for a button takes a tap
+  anywhere. This is `menu/menu_taps`, which works with all menus of the disc, because it only uses the places of their widgets. On the
+  pages with the settings (`menu/page_taps`), a tap chooses a row and a tap on the chosen one changes it. Large rows change at once when
+  their value is tapped, but not those that bring back or start something. A finger that goes up or down moves through the rows.
+- The game stands still and is silent while something of the system covers it, such as the notifications. In the background, SDL stops
+  the whole program at once, so the settings are saved from an event watch (`BackgroundWatch`) and not from the loop of the game.
+- The movies of the PlayStation 2 and Xbox are left out, as there is no FFmpeg for Android yet.
+
+## Still to be checked
+
+On the phone, setup from a disc image, the title screen, playing, music, Back, pausing and importing a mod from a `.zip` file were tried, and taps open the menus. These were not:
+
+- The volumes, the settings and the Mods page by touch. All but the Mods page were tried on a computer with simulated fingers.
+- The music of Timberdale after its first scene, with the fix for the Xbox version. It was checked on a computer.
+- Two thumbs at once, such as running while the camera turns
+- A controller, with vibration
+- A phone of another maker, a tablet, a television, and Android 10
+- An update over an older app with the public key: the saved games must still be there

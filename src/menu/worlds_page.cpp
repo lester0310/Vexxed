@@ -45,6 +45,13 @@ void WorldsPage::FocusOn(const std::string& level) {
   m_focus = found == m_worlds.end() ? 0 : static_cast<std::size_t>(found - m_worlds.begin());
 }
 
+void WorldsPage::SetFocus(std::size_t row) {
+  if (row >= RowCount())
+    return;
+  m_focus = row;
+  m_asksToErase = false;
+}
+
 PortPageHappened WorldsPage::Update(float seconds, const LevelLinks::Buttons& buttons) {
   constexpr std::uint32_t kUp = MenuButton::kUp | MenuButton::kStickUp, kDown = MenuButton::kDown | MenuButton::kStickDown;
   PortPageHappened happened;

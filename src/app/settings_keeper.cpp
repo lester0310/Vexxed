@@ -1,5 +1,7 @@
 #include "app/settings_keeper.hpp"
 
+#include "app/platform.hpp"
+#include "installer/data_folder.hpp"
 #include "video/lava_glow.hpp"
 #include "video/material.hpp"
 #include "video/picture.hpp"
@@ -7,7 +9,6 @@
 
 #include <aurora/gfx.h>
 #include <dolphin/vi.h>
-#include <SDL3/SDL_filesystem.h>
 #include <SDL3/SDL_hints.h>
 #include <SDL3/SDL_locale.h>
 #include <SDL3/SDL_stdinc.h>
@@ -28,10 +29,8 @@ std::filesystem::path SaveFolder(const Options& options) {
     return options.saves;
   if (!options.screenshot.empty() || !options.record.empty() || !options.input.empty() || options.frames != 0 || options.headless)
     return {};
-  char* folder = SDL_GetPrefPath("Vexxed", "Vexxed");
-  const std::filesystem::path place = folder ? std::filesystem::path(folder) / "saves" : std::filesystem::path();
-  SDL_free(folder);
-  return place;
+  const std::filesystem::path folder = installer::DataFolder();
+  return folder.empty() ? folder : folder / "saves";
 }
 
 SettingsKeeper::SettingsKeeper(const Options& options) {
@@ -39,8 +38,11 @@ SettingsKeeper::SettingsKeeper(const Options& options) {
     m_file = folder.parent_path() / "settings.txt";
   else
     m_forcesWindow = true; // pictures and measurements always have the same size
-  if (!m_file.empty())
+  std::error_code unimportant;
+  if (!m_file.empty() && std::filesystem::exists(m_file, unimportant))
     m_saved = Settings::Load(m_file);
+  else if (!m_file.empty())
+    m_saved.graphics = UsualGraphics();
   language = m_saved.language;
   graphics = m_saved.graphics;
   controls = m_saved.controls;
@@ -62,6 +64,7 @@ SettingsKeeper::SettingsKeeper(const Options& options) {
     std::fprintf(stderr, "WARNING: Pictures and clips have no smooth edges: Aurora cannot read them back with anti-aliasing\n");
     graphics.edgeSamples = 1;
   }
+  graphics.isFullscreen = graphics.isFullscreen || !kHasWindow;
   m_first = graphics;
 }
 
@@ -86,6 +89,8 @@ void SettingsKeeper::Prepare(AuroraConfig& config) const {
 
 GraphicsPage::Choices SettingsKeeper::FindChoices(SDL_Window* window) {
   GraphicsPage::Choices choices;
+  choices.hasWindow = kHasWindow;
+  choices.usual = UsualGraphics();
   SDL_Rect room{};
   if (window && SDL_GetDisplayUsableBounds(SDL_GetDisplayForWindow(window), &room))
     for (const std::array<int, 2>& size : std::initializer_list<std::array<int, 2>>{{640, 480}, {960, 720}, {1024, 768}, {1280, 720}, {1280, 800}, {1280, 960}, {1440, 900}, {1600, 900}, {1600, 1200}, {1920, 1080}, {1920, 1200}, {2560, 1080}, {2560, 1440}, {2560, 1600}, {3440, 1440}, {3840, 2160}})
@@ -102,6 +107,7 @@ GraphicsPage::Choices SettingsKeeper::FindChoices(SDL_Window* window) {
 }
 
 void SettingsKeeper::Update(bool choosing) {
+  graphics.isFullscreen = graphics.isFullscreen || !kHasWindow; // a key can change it, too
   const GraphicsSettings& now = graphics;
   const auto isNew = [&](auto setting) { return !m_shown || (*m_shown).*setting != now.*setting; };
   FollowWindow();
@@ -162,7 +168,7 @@ void SettingsKeeper::WaitForNextFrame() {
 }
 
 void SettingsKeeper::FollowWindow() {
-  if (!m_shown || !(*m_shown == graphics) || std::chrono::steady_clock::now() - m_windowChanged < std::chrono::seconds(2))
+  if (!kHasWindow || !m_shown || !(*m_shown == graphics) || std::chrono::steady_clock::now() - m_windowChanged < std::chrono::seconds(2))
     return;
   const AuroraWindowSize size = aurora_get_window_size();
   graphics.isFullscreen = VIGetWindowFullscreen();

@@ -2,6 +2,7 @@
 
 #include <SDL3/SDL_audio.h>
 #include <SDL3/SDL_error.h>
+#include <SDL3/SDL_hints.h>
 #include <SDL3/SDL_init.h>
 
 #include <algorithm>
@@ -34,6 +35,13 @@ std::unique_ptr<SoundOutput> SoundOutput::Open(Mixer& mixer, std::string& error)
   std::unique_ptr<SoundOutput> output(new SoundOutput); // from here on, its destructor cleans up
   const SDL_AudioSpec format{SDL_AUDIO_F32, 2, static_cast<int>(mixer.Rate())};
   output->m_stream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &format, Fill, &mixer);
+  if (!output->m_stream) {
+    // On Android the fast way to the sound card fails now and then, for example on a Galaxy S23+. The normal one then still works.
+    // Other systems do not know this hint.
+    SDL_SetHint(SDL_HINT_ANDROID_LOW_LATENCY_AUDIO, "0");
+    output->m_stream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &format, Fill, &mixer);
+    SDL_ResetHint(SDL_HINT_ANDROID_LOW_LATENCY_AUDIO);
+  }
   if (!output->m_stream || !SDL_ResumeAudioStreamDevice(output->m_stream)) {
     error = SDL_GetError();
     return nullptr;

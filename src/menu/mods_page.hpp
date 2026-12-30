@@ -23,7 +23,6 @@ public:
     std::string name, value; // in the letters of the game's fonts
     bool isOn = true;
   };
-  static constexpr std::size_t kFirstMod = 2; // the number of its row
 
   // `library` must stay where it is.
   ModsPage(ModLibrary& library, Choose choose);
@@ -31,10 +30,13 @@ public:
   // Once a frame. ModLibrary::Update belongs to the program: an import goes on without the page.
   PortPageHappened Update(float seconds, const LevelLinks::Buttons& buttons);
 
-  std::size_t RowCount() const { return kFirstMod + m_library.Mods().size(); }
+  std::size_t FirstMod() const { return m_library.offersFolders ? 2 : 1; } // the number of its row
+  std::size_t RowCount() const { return FirstMod() + m_library.Mods().size(); }
   Row RowAt(std::size_t number, int language) const;
   std::size_t Focus() const { return m_focus; }
-  bool IsOnMod() const { return m_focus >= kFirstMod; }
+  void SetFocus(std::size_t row); // for a finger
+  bool IsAsking() const { return m_asksToDelete || m_library.Asks() != nullptr; } // it waits for a yes or a no
+  bool IsOnMod() const { return m_focus >= FirstMod(); }
   // Below the rows. `isNote`: it needs the attention of the player.
   std::string Explanation(int language, bool& isNote) const;
 

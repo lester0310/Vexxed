@@ -116,6 +116,8 @@ public:
   bool Harm(const VexxSettings& settings, const Vector& source, float damage, HarmKind kind, const std::function<float()>& chance);
   void Perform(const Vector& place, float yaw, bool walks); // a step of a recording; see files/performance.hpp
   void FakeRun(bool runs); // false: he stands still again
+  void Idle();             // CLinkEventToChangeMode -> "idle": exits climbing, monkey bars, posing, etc.
+  void Fall();             // CLinkEventToChangeMode -> "fall"
   // "open_doors", "gate_blast_start", "powerup_finale", "cinema_crouch", "land_splat", and "idle" to end them. Other modes do nothing here.
   void Pose(std::string_view mode);
   bool IsPosing() const { return action >= Action::OpenDoors && action <= Action::SceneCrouch; }

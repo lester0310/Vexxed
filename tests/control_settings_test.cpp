@@ -4,6 +4,7 @@
 #include "menu/settings.hpp"
 #include "video/flying_camera.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 
@@ -94,6 +95,16 @@ static void TestControlsPageKeyRemapping() {
   keyCapture.isCancelled = true;
   press(0);
   CHECK(!page.IsWaitingForKey() && settings.keyJump == KeyCode::E);
+  // The buttons for fingers have a row only where there is a touchscreen.
+  CHECK(std::find(page.Rows().begin(), page.Rows().end(), ControlsRow::Touch) == page.Rows().end());
+  hasTouchscreen = true;
+  ControlsPage onPhone(settings);
+  hasTouchscreen = false;
+  for (int i = 0; i < 6; ++i)
+    onPhone.Update(0.016f, {MenuButton::kDown, 0, MenuButton::kDown});
+  CHECK(onPhone.Focus() == ControlsRow::Touch && onPhone.ValueOf(ControlsRow::Touch, 2) == "Automatic" && NameOf(ControlsRow::Touch, 2) == "Touch buttons");
+  CHECK(NameOf(ControlsRow::KeyJump, 2) == "Jump key" && onPhone.Update(0.016f, {MenuButton::kRight, 0, MenuButton::kRight}).changed && settings.touchButtons == 1);
+  CHECK(ControlSettings::Parse(settings.ToText()).touchButtons == 1);
   // Move to Defaults (last row) and restore
   while (page.Focus() != ControlsRow::Defaults)
     page.Update(0.016f, {MenuButton::kDown, 0, MenuButton::kDown});

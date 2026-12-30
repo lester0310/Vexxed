@@ -204,6 +204,25 @@ void LevelLinks::ChangeFocus(std::size_t target, const LinkParameters& parameter
   }
 }
 
+bool LevelLinks::GiveFocus(std::size_t object, Output& output) {
+  if (m_focus == kNone || !m_objects[m_focus].listens)
+    return false;
+  const OutputInUse inUse(*this, output);
+  ChangeFocus(object, {}); // no parameters: it takes it
+  return m_focus == object;
+}
+
+bool LevelLinks::FeelsHeld(std::size_t object, std::uint32_t buttons) const {
+  constexpr int kHeld = 2;
+  const auto feels = [&](const Link& link) {
+    const LinkParameters& cause = link.cause.parameters;
+    return link.cause.kind == CauseKind::ControllerButton && cause.Integer("c") == kHeld && ((cause.Bits("agc") | cause.Bits("any")) & buttons) != 0;
+  };
+  const LinkedLevel::Object& from = m_level.objects[object];
+  const auto &own = from.links.All(), &all = from.type->links.links.All();
+  return std::any_of(own.begin(), own.end(), feels) || std::any_of(all.begin(), all.end(), feels);
+}
+
 // The port has one player with one controller, so which one does not matter.
 void LevelLinks::ChangeController(std::size_t target, const LinkParameters& parameters) {
   if (const int forVexx = parameters.Integer("pact"); forVexx != 0 && m_vexx.object != kNone)

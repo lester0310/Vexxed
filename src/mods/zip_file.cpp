@@ -1,5 +1,8 @@
 #include "mods/zip_file.hpp"
 
+#include "files/file_stream.hpp"
+#include "files/mods.hpp"
+
 #include <zlib.h>
 
 #include <algorithm>
@@ -23,11 +26,7 @@ constexpr std::size_t kLocalSize = 30, kEntrySize = 46, kEndSize = 22, kLongestC
 constexpr std::uint32_t kInLargeRecord = 0xFFFFFFFF; // the real number is in a record for files over 4 GB
 constexpr std::uint16_t kStored = 0, kDeflated = 8, kIsLocked = 1;
 
-bool ReadPart(std::ifstream& file, std::uint64_t offset, std::span<std::uint8_t> out) {
-  file.clear();
-  file.seekg(static_cast<std::streamoff>(offset));
-  return static_cast<bool>(file.read(reinterpret_cast<char*>(out.data()), static_cast<std::streamsize>(out.size())));
-}
+bool ReadPart(FileStream& file, std::uint64_t offset, std::span<std::uint8_t> out) { return file.Read(offset, out.data(), out.size()); }
 
 bool Inflate(std::span<const std::uint8_t> packed, std::span<std::uint8_t> out) {
   z_stream stream{};
@@ -46,20 +45,23 @@ bool Inflate(std::span<const std::uint8_t> packed, std::span<std::uint8_t> out) 
 
 } // namespace
 
+ZipFile::ZipFile() = default;
+ZipFile::ZipFile(ZipFile&&) noexcept = default;
+ZipFile& ZipFile::operator=(ZipFile&&) noexcept = default;
+ZipFile::~ZipFile() = default;
+
 std::optional<ZipFile> ZipFile::Open(const std::filesystem::path& path, std::string& error) {
   const auto fail = [&](const char* message) {
     error = message;
     return std::nullopt;
   };
   ZipFile zip;
-  std::error_code problem;
-  zip.m_length = std::filesystem::file_size(path, problem);
-  zip.m_file.open(path, std::ios::binary);
-  if (problem || !zip.m_file)
+  if (!(zip.m_file = FileStream::Open(PathToText(path))))
     return fail("the file cannot be opened");
+  zip.m_length = zip.m_file->Size();
   // The list of files is at the end. Behind it there is only a comment.
   std::vector<std::uint8_t> tail(static_cast<std::size_t>(std::min<std::uint64_t>(zip.m_length, kEndSize + kLongestComment)));
-  if (tail.size() < kEndSize || !ReadPart(zip.m_file, zip.m_length - tail.size(), tail))
+  if (tail.size() < kEndSize || !ReadPart(*zip.m_file, zip.m_length - tail.size(), tail))
     return fail("this is not a .zip file");
   std::size_t end = tail.size() - kEndSize;
   while (Number(tail, end, 4) != kEndMark)
@@ -71,7 +73,7 @@ std::optional<ZipFile> ZipFile::Open(const std::filesystem::path& path, std::str
   if (std::uint64_t{start} + size > zip.m_length)
     return fail("this .zip file is damaged");
   std::vector<std::uint8_t> list(size);
-  if (!ReadPart(zip.m_file, start, list))
+  if (!ReadPart(*zip.m_file, start, list))
     return fail("this .zip file is damaged");
   std::size_t at = 0;
   for (std::uint32_t i = 0; i < count; ++i) {
@@ -108,7 +110,7 @@ std::optional<std::vector<std::uint8_t>> ZipFile::Read(const Entry& entry, std::
   if (entry.method != kStored && entry.method != kDeflated)
     return fail("the .zip file is packed in an unusual way; pack it again with the usual settings");
   std::vector<std::uint8_t> head(kLocalSize);
-  if (!ReadPart(m_file, entry.offset, head) || Number(head, 0, 4) != kLocalMark)
+  if (!ReadPart(*m_file, entry.offset, head) || Number(head, 0, 4) != kLocalMark)
     return fail("the .zip file is damaged");
   const std::uint64_t start = std::uint64_t{entry.offset} + kLocalSize + Number(head, 26, 2) + Number(head, 28, 2);
   if (start + entry.packedSize > m_length || (entry.method == kStored && entry.packedSize != entry.size))
@@ -117,7 +119,7 @@ std::optional<std::vector<std::uint8_t>> ZipFile::Read(const Entry& entry, std::
   if (entry.method == kDeflated && entry.size / 1032 > entry.packedSize)
     return fail("the .zip file is damaged");
   std::vector<std::uint8_t> packed(entry.packedSize);
-  if (!packed.empty() && !ReadPart(m_file, start, packed))
+  if (!packed.empty() && !ReadPart(*m_file, start, packed))
     return fail("the .zip file is damaged");
   std::vector<std::uint8_t> data;
   if (entry.method == kStored) {

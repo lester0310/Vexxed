@@ -12,6 +12,7 @@ The first-run screen is part of `vexxed`. No launcher, downloaded game files or 
 | System | Folder |
 |---|---|
 | Windows | `%APPDATA%\Vexxed\Vexxed\game\` |
+| Android | `/sdcard/Android/data/dev.vexxed.app/files/game/` |
 | macOS | `~/Library/Application Support/Vexxed/Vexxed/game/` |
 | Linux | `${XDG_DATA_HOME:-~/.local/share}/Vexxed/Vexxed/game/` |
 

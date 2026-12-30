@@ -1,6 +1,7 @@
 #include "game_disc.hpp"
 
 #include "disc_folders.hpp"
+#include "file_stream.hpp"
 
 #include <aurora/dvd.h>
 #include <dolphin/dvd.h>
@@ -124,19 +125,10 @@ private:
 };
 
 struct GameDisc::Image {
-  std::ifstream file;
+  std::unique_ptr<FileStream> file; // all files of the disc share it
   DiscFolders folders;
 
-  bool Read(std::uint64_t offset, void* out, std::size_t size) {
-    const std::lock_guard lock(m_mutex); // all files of the disc share this one
-    file.clear();
-    file.seekg(static_cast<std::streamoff>(offset));
-    file.read(static_cast<char*>(out), static_cast<std::streamsize>(size));
-    return static_cast<std::size_t>(file.gcount()) == size;
-  }
-
-private:
-  std::mutex m_mutex;
+  bool Read(std::uint64_t offset, void* out, std::size_t size) { return file->Read(offset, out, size); }
 };
 
 struct GameDisc::FileInImage : File {
@@ -227,9 +219,9 @@ std::unique_ptr<GameDisc> GameDisc::Open(const std::string& path, std::string& e
   }
 
   auto image = std::make_shared<Image>();
-  image->file.open(place, std::ios::binary);
-  if (!image->file) {
-    error = "This file cannot be opened: " + path;
+  const std::string shown = path.starts_with("content://") ? "" : ": " + path; // that of Android's picker means nothing to the player
+  if (!(image->file = FileStream::Open(path))) {
+    error = "This file cannot be opened" + shown;
     return nullptr;
   }
   if (auto folders = DiscFolders::Read([&](std::uint64_t offset, void* out, std::size_t size) { return image->Read(offset, out, size); })) {
@@ -251,7 +243,7 @@ std::unique_ptr<GameDisc> GameDisc::Open(const std::string& path, std::string& e
     }
   } else {
     if (!aurora_dvd_open(path.c_str())) {
-      error = "This file cannot be opened as a disc image of the GameCube, PlayStation 2 or Xbox: " + path;
+      error = "This file cannot be opened as a disc image of the GameCube, PlayStation 2 or Xbox" + shown;
       return nullptr;
     }
     disc->m_isOpenInAurora = true;

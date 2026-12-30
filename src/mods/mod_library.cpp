@@ -77,12 +77,12 @@ void ModLibrary::Delete(std::size_t number) {
     Fail(mod.name, "cannot delete " + PathToText(mod.root) + ": " + problem.message());
 }
 
-void ModLibrary::Import(const std::filesystem::path& source) {
+void ModLibrary::Import(const std::filesystem::path& source, const std::string& name) {
   if (IsImporting() || m_waiting)
     return;
   m_news = {};
   m_job = std::make_shared<Job>();
-  m_result = std::async(std::launch::async, [source, place = Workshop(), open = m_open, job = m_job] { return Run(source, place, open, *job); });
+  m_result = std::async(std::launch::async, [source, name, place = Workshop(), open = m_open, job = m_job] { return Run(source, name, place, open, *job); });
 }
 
 void ModLibrary::Cancel() {
@@ -90,9 +90,9 @@ void ModLibrary::Cancel() {
     m_job->stop.request_stop();
 }
 
-ModLibrary::Imported ModLibrary::Run(const std::filesystem::path& source, const std::filesystem::path& place, const OpenFiles& open, Job& job) {
+ModLibrary::Imported ModLibrary::Run(const std::filesystem::path& source, const std::string& name, const std::filesystem::path& place, const OpenFiles& open, Job& job) {
   Imported out;
-  out.news.name = PathToText(source.has_filename() ? source.filename() : source.parent_path().filename());
+  out.news.name = !name.empty() ? name : PathToText(source.has_filename() ? source.filename() : source.parent_path().filename());
   const auto fail = [&](const std::string& reason) {
     out.folder.clear();
     out.news.kind = job.stop.stop_requested() ? News::Kind::None : News::Kind::Failed; // the player knows that
@@ -107,7 +107,7 @@ ModLibrary::Imported ModLibrary::Run(const std::filesystem::path& source, const 
     std::string error;
     std::filesystem::remove_all(place); // what an earlier run has left
     std::filesystem::create_directories(place);
-    const auto copied = CopyMod(source, place, [&](float part) { show(0, part); }, job.stop.get_token(), error);
+    const auto copied = CopyMod(source, place, [&](float part) { show(0, part); }, job.stop.get_token(), error, name);
     if (!copied)
       return fail(error);
     out.folder = copied->folder;

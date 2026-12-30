@@ -38,6 +38,7 @@ template <typename Settings, typename Visit> void ForAll(Settings& settings, con
   visit("stick-deadzone", settings.stickDeadzone, between(5, 40));
   visit("controller-rumble", settings.controllerRumble, isYesOrNo);
   visit("controller-layout", settings.controllerLayout, between(0, 1));
+  visit("touch-buttons", settings.touchButtons, between(0, 2));
 }
 
 template <typename Settings, typename Visit> void ForAllKeys(Settings& settings, const Visit& visit) {

@@ -7,17 +7,21 @@
 #include "app/walked_way.hpp"
 #include "input/input_script.hpp"
 #include "app/disc_change.hpp"
+#include "app/platform.hpp"
 #include "movies/movie_screen.hpp"
 #include "scene/vexx_part.hpp"
 #include "video/app_icon.hpp"
 #include "video/draw_budget.hpp"
 #include "video/picture.hpp"
 #include "video/screenshot.hpp"
+#include "video/touch_overlay.hpp"
 
 #include <aurora/event.h>
 #include <aurora/gfx.h>
 #include <dolphin/gx.h>
 #include <SDL3/SDL_hints.h>
+#include <SDL3/SDL_timer.h>
+#include <SDL3/SDL_video.h>
 
 namespace vexxed {
 namespace {
@@ -59,6 +63,7 @@ bool HandleEvents(bool& paused, vexxed::CameraInput& input, MenuPart* menus) {
 } // namespace
 
 int RunProgram(int argc, char* argv[]) {
+  PreparePlatform();
   Options options;
   if (!ReadOptions(argc, argv, options)) {
     std::fprintf(stderr, "Usage: vexxed [disc image or game folder] [--texture NAME | --text NAME [--line N] | --model NAME [--turn DEGREES] |\n"
@@ -178,7 +183,7 @@ int RunProgram(int argc, char* argv[]) {
   config.logLevel = LOG_INFO;
 
   const AuroraInfo info = aurora_initialize(argc, argv, &config);
-  if (info.window)
+  if (info.window && kHasWindow)
     vexxed::SetAppIcon(info.window);
   std::printf("Vexxed %s: window %ux%u, graphics backend %d\n", VEXXED_VERSION, info.windowSize.width,
               info.windowSize.height, static_cast<int>(info.backend));
@@ -246,6 +251,8 @@ int RunProgram(int argc, char* argv[]) {
   // Not for pictures, recordings and tests: they do not listen to the player.
   const bool isPlayed = (!options.level.empty() || menus) && options.screenshot.empty() && !options.benchmark && !script && !recorder && options.frames == 0;
   vexxed::CameraInput input(isPlayed);
+  if (!kHasWindow)
+    input.ShowTouch();
   if (options.play)
     input.CatchMouse(true);
   if (options.play)
@@ -305,11 +312,22 @@ int RunProgram(int argc, char* argv[]) {
     input.Read(); // what the player did in this time does not count
     return result.get();
   };
+  const BackgroundWatch background([&] {
+    settings.Save();
+    input.Rumble(false);
+  });
   while (!isClosed && HandleEvents(paused, input, menuPart.get())) {
     Scene& scene = *level;
+    // On a phone, something of the system is in front, such as the notifications. Not with Aurora's pauseOnFocusLost: to wait for
+    // an event, SDL keeps a whole core busy on Android.
+    const bool isCovered = !kHasWindow && (SDL_GetWindowFlags(info.window) & SDL_WINDOW_INPUT_FOCUS) == 0;
     if (vexxed::Mixer* const mixer = scene.FindMixer())
-      mixer->SetPaused(paused);
-    if (paused) {
+      mixer->SetPaused(paused || isCovered);
+    if (paused || isCovered) {
+      SDL_Delay(25);
+      if (menuPart && menuPart->sounds)
+        menuPart->sounds->mixer.SetPaused(true);
+      input.Rumble(false);
       lastFrame = std::chrono::steady_clock::now(); // a pause is not a slow frame
       continue;
     }
@@ -332,13 +350,17 @@ int RunProgram(int argc, char* argv[]) {
     const float step = isStill ? (frames == 0 ? options.time : 0) : hasFixedStep ? kRecordedStep : std::min(passed.count() - lastSeconds, 0.1f);
     const float now = hasFixedStep ? static_cast<float>(frames) * kRecordedStep : passed.count();
     bool isUsed = false, unpluggedNow = false; // the player does something
+    std::optional<vexxed::MenuFinger> finger;  // on a menu
     const auto controls = [&] {
       input.SetSettings(settings.controls);
+      using TouchMode = vexxed::TouchControls::Mode;
+      input.touch.SetMode(!menus || !menus->IsOpen() ? TouchMode::Play : menus->ShowsGraphics() ? TouchMode::Page : TouchMode::Menu);
       const auto read = isStill ? vexxed::CameraControls{} : script ? script->At(frames == 0 ? -1 : now - step, now) : input.Read();
       if (read.toggleFullscreen && !options.benchmark)
         settings.graphics.isFullscreen = !settings.graphics.isFullscreen;
+      finger = input.touch.TakeFinger();
       unpluggedNow = unpluggedNow || read.controllerUnplugged;
-      isUsed = read.IsActive() || (read.menu & ~vexxed::MenuButton::kPause) != 0 || (!read.controllerUnplugged && read.menu != 0);
+      isUsed = finger || read.IsActive() || (read.menu & ~vexxed::MenuButton::kPause) != 0 || (!read.controllerUnplugged && read.menu != 0);
       return read;
     };
     lastSeconds = passed.count();
@@ -353,7 +375,7 @@ int RunProgram(int argc, char* argv[]) {
       vexxed::CameraControls input = controls();
       const bool wasOpen = menus->IsOpen();
       const std::uint32_t pressed = input.menu & ~menuPart->held;
-      menuPart->Update(step, input.menu);
+      menuPart->Update(step, input.menu, finger);
       settings.language = menus->chosenLanguage;
       if (vexxed::Mixer* const mixer = scene.FindMixer())
         SetVolumes(menus->saved, *mixer);
@@ -399,6 +421,7 @@ int RunProgram(int argc, char* argv[]) {
       DrawTimes(scene.times);
     else if (settings.graphics.shownNumbers != 0)
       DrawRate(scene.times);
+    vexxed::DrawTouchControls(input.touch);
     if (input.ShowsPosition() && scene.vexx) DrawPosition(scene.vexx->play.Get(), scene.levelFile);
     DrawControllerUnplugged(controllerBanner, unpluggedNow, input.HasController(), isUsed, menus ? menus->language : static_cast<int>(options.language.value_or(vexxed::Language::English)));
     ++frames;
