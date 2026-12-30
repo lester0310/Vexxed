@@ -14,6 +14,9 @@ namespace vexxed {
 
 constexpr std::string_view kGraphicsPage = "port\\graphics"; // what the entry asks for with the event "Level"
 
+// The setting with the picture of a widget, or null
+const TextPart* PictureOf(const LinkedLevel::Object& object);
+
 // `lower`: so far below "Default", in the units of the menu. False, and nothing changes, if the menu is not as expected.
 bool AddGraphicsEntry(LinkedLevel& options, float lower);
 
