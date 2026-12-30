@@ -25,6 +25,8 @@ public:
   struct Choices {
     std::vector<std::array<int, 2>> windows; // from small to large
     std::vector<std::string> systems;        // as in GraphicsSettings::system. With fewer than two there is no row for them.
+    bool hasWindow = true;                   // or else the game always fills the screen
+    GraphicsSettings usual{};                // what the last row brings back
   };
   struct Happened {
     bool moved = false, changed = false, closed = false;

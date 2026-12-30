@@ -45,6 +45,7 @@ private:
   ControllerWatch m_controller;
   bool m_catchesMouse, m_hasMouse = false;
   std::bitset<SDL_SCANCODE_COUNT> m_held; // the keys, by their place on the keyboard
+  std::bitset<SDL_SCANCODE_COUNT> m_tapped; // pressed since the last frame: a remote control or Android's Back lets go of them at once
   bool m_mouseLeftHeld = false, m_mouseRightHeld = false;
   float m_mouseRight = 0, m_mouseUp = 0;  // since the last frame, in degrees
   float m_wheel = 0;

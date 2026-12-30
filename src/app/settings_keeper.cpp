@@ -1,5 +1,6 @@
 #include "app/settings_keeper.hpp"
 
+#include "app/platform.hpp"
 #include "installer/data_folder.hpp"
 #include "video/lava_glow.hpp"
 #include "video/material.hpp"
@@ -37,8 +38,11 @@ SettingsKeeper::SettingsKeeper(const Options& options) {
     m_file = folder.parent_path() / "settings.txt";
   else
     m_forcesWindow = true; // pictures and measurements always have the same size
-  if (!m_file.empty())
+  std::error_code unimportant;
+  if (!m_file.empty() && std::filesystem::exists(m_file, unimportant))
     m_saved = Settings::Load(m_file);
+  else if (!m_file.empty())
+    m_saved.graphics = UsualGraphics();
   language = m_saved.language;
   graphics = m_saved.graphics;
   controls = m_saved.controls;
@@ -60,6 +64,7 @@ SettingsKeeper::SettingsKeeper(const Options& options) {
     std::fprintf(stderr, "WARNING: Pictures and clips have no smooth edges: Aurora cannot read them back with anti-aliasing\n");
     graphics.edgeSamples = 1;
   }
+  graphics.isFullscreen = graphics.isFullscreen || !kHasWindow;
   m_first = graphics;
 }
 
@@ -68,9 +73,6 @@ void SettingsKeeper::Prepare(AuroraConfig& config) const {
   config.windowWidth = static_cast<std::uint32_t>(graphics.windowWidth);
   config.windowHeight = static_cast<std::uint32_t>(graphics.windowHeight);
   config.startFullscreen = graphics.isFullscreen;
-#if defined(__ANDROID__)
-  config.startFullscreen = true; // otherwise the bars of the system stay on the screen
-#endif
   if (m_headless) {
     SDL_SetHint(SDL_HINT_MAC_BACKGROUND_APP, "1"); // no icon in the Dock, and the program in front stays there
     config.surface.type = AURORA_SURFACE_HEADLESS;
@@ -87,6 +89,8 @@ void SettingsKeeper::Prepare(AuroraConfig& config) const {
 
 GraphicsPage::Choices SettingsKeeper::FindChoices(SDL_Window* window) {
   GraphicsPage::Choices choices;
+  choices.hasWindow = kHasWindow;
+  choices.usual = UsualGraphics();
   SDL_Rect room{};
   if (window && SDL_GetDisplayUsableBounds(SDL_GetDisplayForWindow(window), &room))
     for (const std::array<int, 2>& size : std::initializer_list<std::array<int, 2>>{{640, 480}, {960, 720}, {1024, 768}, {1280, 720}, {1280, 800}, {1280, 960}, {1440, 900}, {1600, 900}, {1600, 1200}, {1920, 1080}, {1920, 1200}, {2560, 1080}, {2560, 1440}, {2560, 1600}, {3440, 1440}, {3840, 2160}})
@@ -103,6 +107,7 @@ GraphicsPage::Choices SettingsKeeper::FindChoices(SDL_Window* window) {
 }
 
 void SettingsKeeper::Update(bool choosing) {
+  graphics.isFullscreen = graphics.isFullscreen || !kHasWindow; // a key can change it, too
   const GraphicsSettings& now = graphics;
   const auto isNew = [&](auto setting) { return !m_shown || (*m_shown).*setting != now.*setting; };
   FollowWindow();
@@ -163,7 +168,7 @@ void SettingsKeeper::WaitForNextFrame() {
 }
 
 void SettingsKeeper::FollowWindow() {
-  if (!m_shown || !(*m_shown == graphics) || std::chrono::steady_clock::now() - m_windowChanged < std::chrono::seconds(2))
+  if (!kHasWindow || !m_shown || !(*m_shown == graphics) || std::chrono::steady_clock::now() - m_windowChanged < std::chrono::seconds(2))
     return;
   const AuroraWindowSize size = aurora_get_window_size();
   graphics.isFullscreen = VIGetWindowFullscreen();

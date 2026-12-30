@@ -105,6 +105,12 @@ void CameraInput::CatchMouse(bool isCaught) {
 
 void CameraInput::Handle(const SDL_Event& event) {
   constexpr float kDegrees = 0.2f; // for each point that the mouse moves
+  if ((event.type == SDL_EVENT_KEY_DOWN || event.type == SDL_EVENT_KEY_UP) && event.key.scancode == SDL_SCANCODE_AC_BACK) { // the Back button of Android
+    SDL_Event escape = event;
+    escape.key.scancode = SDL_SCANCODE_ESCAPE;
+    escape.key.key = SDLK_ESCAPE;
+    return Handle(escape);
+  }
   if (TakeForSettings(event))
     return; // it is not held either, or it would act in the menu at once
   switch (event.type) {
@@ -114,6 +120,7 @@ void CameraInput::Handle(const SDL_Event& event) {
     if (event.key.scancode == SDL_SCANCODE_ESCAPE)
       CatchMouse(false);
     m_held.set(event.key.scancode);
+    m_tapped.set(event.key.scancode);
     m_reset = m_reset || MatchesKey(m_settings.keyReset, event.key.scancode);
     m_walls = m_walls || event.key.scancode == SDL_SCANCODE_C;
     m_view = m_view || event.key.scancode == SDL_SCANCODE_V;
@@ -168,6 +175,7 @@ void CameraInput::Handle(const SDL_Event& event) {
     break;
   case SDL_EVENT_WINDOW_FOCUS_LOST:
     m_held.reset();
+    m_tapped.reset();
     m_mouseLeftHeld = m_mouseRightHeld = false;
     CatchMouse(false);
     break;
@@ -222,20 +230,22 @@ CameraControls CameraInput::Read() {
   controls.swim = controls.attackHeld ? 1.0f : 0.0f; // one key for both: he cannot attack in the water
   controls.slowly = controls.fast;
   const auto hold = [&](bool isHeld, std::uint32_t button) { controls.menu |= isHeld ? button | MenuButton::kAny : 0; };
-  hold(m_held[SDL_SCANCODE_LEFT] || m_held[SDL_SCANCODE_A], MenuButton::kLeft);
-  hold(m_held[SDL_SCANCODE_RIGHT] || m_held[SDL_SCANCODE_D], MenuButton::kRight);
-  hold(m_held[SDL_SCANCODE_UP] || m_held[SDL_SCANCODE_W], MenuButton::kUp);
-  hold(m_held[SDL_SCANCODE_DOWN] || m_held[SDL_SCANCODE_S], MenuButton::kDown);
-  hold(m_held[SDL_SCANCODE_RETURN], MenuButton::kA | MenuButton::kStart);
-  hold(m_held[SDL_SCANCODE_SPACE], MenuButton::kA);
-  hold(m_held[SDL_SCANCODE_ESCAPE] || m_held[SDL_SCANCODE_BACKSPACE], MenuButton::kB | MenuButton::kBack);
-  hold(m_held[SDL_SCANCODE_ESCAPE], MenuButton::kPause);
-  hold(m_held[SDL_SCANCODE_X], MenuButton::kX);
-  hold(m_held[SDL_SCANCODE_Y], MenuButton::kY);
-  hold(m_held[SDL_SCANCODE_Q], MenuButton::kL);
-  hold(m_held[SDL_SCANCODE_E], MenuButton::kR);
+  const auto keysNow = m_held | m_tapped;
+  hold(keysNow[SDL_SCANCODE_LEFT] || keysNow[SDL_SCANCODE_A], MenuButton::kLeft);
+  hold(keysNow[SDL_SCANCODE_RIGHT] || keysNow[SDL_SCANCODE_D], MenuButton::kRight);
+  hold(keysNow[SDL_SCANCODE_UP] || keysNow[SDL_SCANCODE_W], MenuButton::kUp);
+  hold(keysNow[SDL_SCANCODE_DOWN] || keysNow[SDL_SCANCODE_S], MenuButton::kDown);
+  hold(keysNow[SDL_SCANCODE_RETURN], MenuButton::kA | MenuButton::kStart);
+  hold(keysNow[SDL_SCANCODE_SPACE], MenuButton::kA);
+  hold(keysNow[SDL_SCANCODE_ESCAPE] || keysNow[SDL_SCANCODE_BACKSPACE], MenuButton::kB | MenuButton::kBack);
+  hold(keysNow[SDL_SCANCODE_ESCAPE], MenuButton::kPause);
+  hold(keysNow[SDL_SCANCODE_X], MenuButton::kX);
+  hold(keysNow[SDL_SCANCODE_Y], MenuButton::kY);
+  hold(keysNow[SDL_SCANCODE_Q], MenuButton::kL);
+  hold(keysNow[SDL_SCANCODE_E], MenuButton::kR);
   m_mouseRight = m_mouseUp = m_wheel = 0;
   m_reset = m_walls = m_view = m_playing = m_times = m_jump = m_attack = m_claws = m_look = m_behind = m_confirm = m_flyToggle = m_changeModel = m_toggleFullscreen = false;
+  m_tapped.reset();
 
   PADStatus pads[PAD_CHANMAX];
   PADRead(pads);

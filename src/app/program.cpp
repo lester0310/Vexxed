@@ -18,6 +18,8 @@
 #include <aurora/gfx.h>
 #include <dolphin/gx.h>
 #include <SDL3/SDL_hints.h>
+#include <SDL3/SDL_timer.h>
+#include <SDL3/SDL_video.h>
 
 namespace vexxed {
 namespace {
@@ -176,7 +178,7 @@ int RunProgram(int argc, char* argv[]) {
   config.logLevel = LOG_INFO;
 
   const AuroraInfo info = aurora_initialize(argc, argv, &config);
-  if (info.window)
+  if (info.window && kHasWindow)
     vexxed::SetAppIcon(info.window);
   std::printf("Vexxed %s: window %ux%u, graphics backend %d\n", VEXXED_VERSION, info.windowSize.width,
               info.windowSize.height, static_cast<int>(info.backend));
@@ -302,11 +304,22 @@ int RunProgram(int argc, char* argv[]) {
     input.Read(); // what the player did in this time does not count
     return result.get();
   };
+  const BackgroundWatch background([&] {
+    settings.Save();
+    input.Rumble(false);
+  });
   while (!isClosed && HandleEvents(paused, input, menuPart.get())) {
     Scene& scene = *level;
+    // On a phone, something of the system is in front, such as the notifications. Not with Aurora's pauseOnFocusLost: to wait for
+    // an event, SDL keeps a whole core busy on Android.
+    const bool isCovered = !kHasWindow && (SDL_GetWindowFlags(info.window) & SDL_WINDOW_INPUT_FOCUS) == 0;
     if (vexxed::Mixer* const mixer = scene.FindMixer())
-      mixer->SetPaused(paused);
-    if (paused) {
+      mixer->SetPaused(paused || isCovered);
+    if (paused || isCovered) {
+      SDL_Delay(25);
+      if (menuPart && menuPart->sounds)
+        menuPart->sounds->mixer.SetPaused(true);
+      input.Rumble(false);
       lastFrame = std::chrono::steady_clock::now(); // a pause is not a slow frame
       continue;
     }

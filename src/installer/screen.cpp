@@ -213,7 +213,7 @@ bool Show(const std::filesystem::path& game) {
         const SDL_FPoint point = event.type == SDL_EVENT_MOUSE_BUTTON_UP ? SDL_FPoint{event.button.x, event.button.y} : SDL_FPoint{};
         const bool click = event.type == SDL_EVENT_MOUSE_BUTTON_UP && event.button.button == SDL_BUTTON_LEFT;
         const bool clicked = click && SDL_PointInRectFloat(&point, &button);
-        const bool escape = key && event.key.key == SDLK_ESCAPE;
+        const bool escape = key && (event.key.key == SDLK_ESCAPE || event.key.key == SDLK_AC_BACK);
         if (event.type == SDL_EVENT_GAMEPAD_ADDED)
           if (SDL_Gamepad* const one = SDL_OpenGamepad(event.gdevice.which))
             controllers.open.push_back(one);

@@ -24,7 +24,8 @@ GraphicsPage::GraphicsPage(GraphicsSettings& settings, Choices choices, const Gr
     : m_settings(settings), m_started(started), m_choices(std::move(choices)) {
   for (int i = 0; i <= static_cast<int>(GraphicsRow::Defaults); ++i) {
     const auto row = static_cast<GraphicsRow>(i);
-    if ((row != GraphicsRow::System || m_choices.systems.size() > 1) && (row != GraphicsRow::Window || !m_choices.windows.empty()))
+    if ((row != GraphicsRow::System || m_choices.systems.size() > 1) && (row != GraphicsRow::Window || !m_choices.windows.empty()) &&
+        (m_choices.hasWindow || (row != GraphicsRow::Fullscreen && row != GraphicsRow::Window)))
       m_rows.push_back(row);
   }
 }
@@ -166,8 +167,8 @@ GraphicsPage::Happened GraphicsPage::Update(float seconds, const LevelLinks::But
     happened.changed = Step((felt & kRight) != 0 ? 1 : -1, false);
   } else if ((felt & (MenuButton::kA | MenuButton::kStart)) != 0) {
     if (Focus() == GraphicsRow::Defaults) {
-      happened.changed = !(m_settings == GraphicsSettings());
-      m_settings = {};
+      happened.changed = !(m_settings == m_choices.usual);
+      m_settings = m_choices.usual;
     } else {
       happened.changed = Step(1, true);
     }

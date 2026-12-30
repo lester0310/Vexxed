@@ -1,6 +1,11 @@
 #include "app/platform.hpp"
 
+#include <SDL3/SDL_events.h>
+
+#include <utility>
+
 #if defined(__ANDROID__)
+#include <SDL3/SDL_hints.h>
 #include <SDL3/SDL_system.h>
 #include <android/log.h>
 #include <jni.h>
@@ -14,6 +19,7 @@ namespace vexxed {
 
 #if defined(__ANDROID__)
 void PreparePlatform() {
+  SDL_SetHint(SDL_HINT_ANDROID_TRAP_BACK_BUTTON, "1"); // otherwise Back closes the app, and the game does not see it
   static bool isDone = false; // Android may run the program again in the same process
   int ends[2];
   if (isDone || pipe(ends) != 0)
@@ -37,6 +43,15 @@ void PreparePlatform() {
           line.clear();
         }
   }).detach();
+}
+
+GraphicsSettings UsualGraphics() {
+  // Careful, as phones differ a lot, and get hot.
+  GraphicsSettings out;
+  SetQuality(out, 1); // low
+  out.mostFrames = 60;
+  out.isFullscreen = true;
+  return out;
 }
 
 std::string NameOfChosenFile(const std::string& path) {
@@ -63,7 +78,17 @@ std::string NameOfChosenFile(const std::string& path) {
 }
 #else
 void PreparePlatform() {}
+GraphicsSettings UsualGraphics() { return {}; }
 std::string NameOfChosenFile(const std::string&) { return {}; }
 #endif
+
+static bool SDLCALL Watch(void* leave, SDL_Event* event) {
+  if (event->type == SDL_EVENT_WILL_ENTER_BACKGROUND)
+    (*static_cast<std::function<void()>*>(leave))();
+  return true;
+}
+
+BackgroundWatch::BackgroundWatch(std::function<void()> leave) : m_leave(std::move(leave)) { SDL_AddEventWatch(Watch, &m_leave); }
+BackgroundWatch::~BackgroundWatch() { SDL_RemoveEventWatch(Watch, &m_leave); }
 
 } // namespace vexxed

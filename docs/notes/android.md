@@ -42,4 +42,9 @@ What the program prints is in the log of the system: `adb logcat -s Vexxed SDL`.
 
 - There is no **Change Disc**: it starts the program again as a new process, which an app cannot do.
 - Mods can be imported only from a `.zip` file, not from a folder.
+- The game always fills the screen, so the settings have no rows for the window. It begins with low quality, 720 lines and at most 60
+  frames a second; the player can choose more.
+- Back is the Escape key: it goes back in the menus, and pauses and continues in a level.
+- The game stands still and is silent while something of the system covers it, such as the notifications. In the background, SDL stops
+  the whole program at once, so the settings are saved from an event watch (`BackgroundWatch`) and not from the loop of the game.
 - The movies of the PlayStation 2 and Xbox are left out, as there is no FFmpeg for Android yet.
