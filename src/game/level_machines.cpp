@@ -430,6 +430,10 @@ void LevelLinks::ApplyToVexx(const LinkEvent& event) {
       state.isRendered = state.showsEffects = event.kind == EventKind::TurnVisible;
       m_isVexxHidden = m_isVexxHidden && !state.isRendered;
       break;
+    case EventKind::TurnOffCollision:
+    case EventKind::TurnOnCollision:
+      state.isSolid = event.kind == EventKind::TurnOnCollision;
+      break;
     case EventKind::Hold:
       Hold(m_vexx.object, static_cast<float>(std::clamp(parameters.Number("p1f"), -1.0, 1e6)));
       break;
@@ -438,8 +442,8 @@ void LevelLinks::ApplyToVexx(const LinkEvent& event) {
       break;
     case EventKind::ChangeChannel: {
       const int channel = parameters.Integer("tach") + 1;
-      if ((channel >= kX && channel < kLocalX + 3) || channel == kAngleX + 1 || channel == kOpacity || channel == kFractionOfDay || channel == kHealth ||
-          (channel >= kSpeedX && channel < kLocalSpeedX + 3))
+      if ((channel >= kX && channel < kLocalX + 3) || (channel >= kMoveX && channel < kMoveX + 3) || channel == kAngleX + 1 || channel == kOpacity ||
+          channel == kFractionOfDay || channel == kHealth || channel == kSpeed || (channel >= kSpeedX && channel < kLocalSpeedX + 3))
         ChangeChannel(m_vexx.object, parameters);
       break;
     }
