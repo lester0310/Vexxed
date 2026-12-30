@@ -8,7 +8,9 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <string_view>
 #include <utility>
+#include <vector>
 
 namespace vexxed {
 namespace {
@@ -18,6 +20,25 @@ using Object = LinkedLevel::Object;
 Object* Find(LinkedLevel& level, std::uint32_t id) {
   const auto found = std::find_if(level.objects.begin(), level.objects.end(), [&](const Object& object) { return object.id == id; });
   return found == level.objects.end() ? nullptr : &*found;
+}
+
+constexpr std::uint32_t kNoObject = ~0u;
+
+// The number of the entry with this picture. The prototype for the PlayStation 2 numbers the objects of its menus in another way than the
+// finished game, so `usual` only counts for an object without a picture. kNoObject: there is no such entry
+std::uint32_t NumberOf(LinkedLevel& level, std::string_view picture, std::uint32_t usual) {
+  for (const Object& object : level.objects)
+    if (const TextPart* const own = PictureOf(object); own && own->text.size() >= picture.size() &&
+                                                       SameName(std::string_view(own->text).substr(own->text.size() - picture.size()), picture))
+      return object.id;
+  const Object* const object = Find(level, usual);
+  return object && !PictureOf(*object) ? usual : kNoObject;
+}
+
+// The same for the object that tells the others what to do. It has no picture, but a name.
+std::uint32_t ManagerOf(const LinkedLevel& level, std::string_view name, std::uint32_t usual) {
+  const auto found = std::find_if(level.objects.begin(), level.objects.end(), [&](const Object& object) { return SameName(object.name, name); });
+  return found == level.objects.end() ? usual : found->id;
 }
 
 void Set(LinkParameters& parameters, const std::string& name, const std::string& text, double number) {
@@ -57,9 +78,18 @@ struct Entry {
   int how = 1;         // "do" of the event "Level": 0x10 opens it on top
 };
 
-constexpr std::uint32_t kDefault = 61, kDefaultBright = 48, kManager = 69; // objects of the options
+struct OptionsNumbers { // of the objects of the options; the usual ones are those of the finished game
+  explicit OptionsNumbers(LinkedLevel& level)
+      : sound(NumberOf(level, "\\Opt_Volume-Dark.tga", 63)), soundBright(NumberOf(level, "\\Opt_Volume-Light.tga", 50)),
+        rumble(NumberOf(level, "\\Opt_Rumble-Dark.tga", 62)), rumbleBright(NumberOf(level, "\\Opt_Rumble-Light.tga", 49)),
+        normal(NumberOf(level, "\\Opt_Default-Dark.tga", 61)), normalBright(NumberOf(level, "\\Opt_Default-Light.tga", 48)),
+        save(NumberOf(level, "\\Opt_SaveOptions-Dark.tga", 22)), saveBright(NumberOf(level, "\\Opt_SaveOptions-Light.tga", 23)),
+        manager(ManagerOf(level, "Deity", 69)) {}
+  std::uint32_t sound, soundBright, rumble, rumbleBright, normal, normalBright, save, saveBright, manager; // normal: "Default"
+};
 
-void AddEntry(LinkedLevel& level, const Entry& entry) {
+void AddEntry(LinkedLevel& level, const OptionsNumbers& numbers, const Entry& entry) {
+  const std::uint32_t kDefault = numbers.normal, kDefaultBright = numbers.normalBright;
   const Object* const example = Find(level, kDefault);
   const Object* const exampleBright = Find(level, kDefaultBright);
   if (!example || !exampleBright)
@@ -94,7 +124,7 @@ void AddEntry(LinkedLevel& level, const Entry& entry) {
   level.objects.push_back(std::move(normal));
   level.objects.push_back(std::move(bright));
   // The manager tells all entries by name to come and go.
-  if (Object* const manager = Find(level, kManager))
+  if (Object* const manager = Find(level, numbers.manager))
     ChangeLinks(*manager, [&](Link& link) {
       const std::vector<LinkEvent> events = link.events;
       for (LinkEvent event : events)
@@ -113,36 +143,82 @@ void SetHeight(LinkedLevel& level, std::uint32_t id, float height) {
 }
 
 // "Default" only put three settings back, so it goes. The entries of the port are made of it first.
-void RemoveDefault(LinkedLevel& level) {
-  const auto isDefault = [](std::uint32_t id) { return id == kDefault || id == kDefaultBright; };
+void RemoveDefault(LinkedLevel& level, const OptionsNumbers& numbers) {
+  const auto isDefault = [&](std::uint32_t id) { return id == numbers.normal || id == numbers.normalBright; };
   std::erase_if(level.objects, [&](const Object& object) { return isDefault(object.id); });
   for (Object& object : level.objects) // what was told to it
     ChangeLinks(object, [&](Link& link) { std::erase_if(link.events, [&](const LinkEvent& event) { return isDefault(event.id); }); });
 }
 
+// In the finished game, an entry gives the focus to the next one above or below it, whichever that is. In the prototype each names the next
+// one, so the new ones must be named. `entries`: from the top; after the last one comes the first.
+void JoinEntries(LinkedLevel& level, const std::vector<std::uint32_t>& entries) {
+  for (std::size_t i = 0; i < entries.size(); ++i)
+    if (Object* const object = Find(level, entries[i]))
+      ChangeLinks(*object, [&](Link& link) {
+        const std::uint32_t buttons = link.cause.kind == CauseKind::ControllerButton ? link.cause.parameters.Bits("any") : 0;
+        const bool isUp = (buttons & MenuButton::kUp) != 0, isDown = (buttons & MenuButton::kDown) != 0;
+        if (isUp == isDown || IsSelect(link))
+          return;
+        for (LinkEvent& event : link.events)
+          if (event.kind == EventKind::Focus && event.parameters.Integer("a") == 0)
+            event.id = entries[(i + (isDown ? 1 : entries.size() - 1)) % entries.size()];
+      });
+}
+
 // Sound, rumble, language, graphics and, if the disc can be changed, "Change Disc". "Save options" stays where it is, below them.
 void ChangeOptions(LinkedLevel& level, bool hasDisc) {
-  constexpr float kTop = 16.8f;
+  constexpr float kTop = 16.8f, kSave = -12.55f; // the prototype has them closer to the middle
+  const OptionsNumbers numbers(level);
   const float step = hasDisc ? 5.75f : 7.4f; // closer together than in the original, for more of them
-  for (const std::uint32_t id : {62u, 49u}) // rumble
+  for (const std::uint32_t id : {numbers.sound, numbers.soundBright})
+    SetHeight(level, id, kTop);
+  for (const std::uint32_t id : {numbers.save, numbers.saveBright})
+    SetHeight(level, id, kSave);
+  for (const std::uint32_t id : {numbers.rumble, numbers.rumbleBright})
     SetHeight(level, id, kTop - step);
-  for (const std::uint32_t id : {kDefault, kDefaultBright})
+  for (const std::uint32_t id : {numbers.normal, numbers.normalBright})
     SetHeight(level, id, kTop - 4 * step);
-  AddEntry(level, {1001, 1002, kTop - 2 * step, kLanguageMenu, "Opt_Language"});
-  if (!AddGraphicsEntry(level, -step))
+  AddEntry(level, numbers, {1001, 1002, kTop - 2 * step, kLanguageMenu, "Opt_Language"});
+  std::vector<std::uint32_t> entries{numbers.sound, numbers.rumble, 1001};
+  const bool hasGraphics = AddGraphicsEntry(level, -step);
+  if (hasGraphics)
+    entries.push_back(NumberOf(level, "port\\settings-dark.tga", kNoObject));
+  if (!hasGraphics)
     std::fprintf(stderr, "WARNING: The options menu is not as expected, so the graphics settings are only in the pause menu\n");
-  else if (hasDisc) // AddGraphicsEntry has taken the numbers after the highest one
-    AddEntry(level, {1101, 1102, kTop - 4 * step, kDiscPage, kDiscPage, 0x10});
-  RemoveDefault(level);
+  else if (hasDisc) { // AddGraphicsEntry has taken the numbers after the highest one
+    AddEntry(level, numbers, {1101, 1102, kTop - 4 * step, kDiscPage, kDiscPage, 0x10});
+    entries.push_back(1101);
+  }
+  entries.push_back(numbers.save);
+  JoinEntries(level, entries);
+  RemoveDefault(level, numbers);
+}
+
+// The prototype has the other languages, but they cannot be chosen there yet.
+void LetTakeFocus(LinkedLevel& level, std::uint32_t id) {
+  constexpr int kCanHaveFocus = 1;
+  Object* const object = Find(level, id);
+  if (!object || !object->widget)
+    return;
+  for (TextPart& part : object->widget->parts)
+    if (part.name == "w_sp")
+      part.numbers = {static_cast<double>(static_cast<int>(part.Number()) | kCanHaveFocus)};
 }
 
 void ChangeLanguages(LinkedLevel& level, int language, const std::string& after) {
-  constexpr std::uint32_t kEnglish = 19, kManagerOfFlags = 22;
+  const std::uint32_t kEnglish = NumberOf(level, "\\Lang_English-Dark.tga", 19), kManagerOfFlags = ManagerOf(level, "DeityNoFade", 22);
   constexpr int kBritish = 2;
-  constexpr std::pair<int, std::uint32_t> kEntries[] = {{3, 18}, {4, 3}, {6, 17}, {7, 16}}; // languages and their objects
+  const std::pair<int, std::uint32_t> kEntries[] = {{3, NumberOf(level, "\\Lang_French-Dark.tga", 18)}, // languages and their objects
+                                                   {4, NumberOf(level, "\\Lang_German-Dark.tga", 3)}, // not in the prototype
+                                                   {6, NumberOf(level, "\\Lang_Spanish-Dark.tga", 17)},
+                                                   {7, NumberOf(level, "\\Lang_Italian-Dark.tga", 16)}};
   std::uint32_t now = kEnglish;
   for (const auto& [number, id] : kEntries)
-    now = number == language ? id : now;
+    now = number == language && id != kNoObject ? id : now;
+  LetTakeFocus(level, kEnglish);
+  for (const auto& [number, id] : kEntries)
+    LetTakeFocus(level, id);
   if (Object* const english = Find(level, kEnglish))
     ChangeLinks(*english, [&](Link& link) { // the console began with it, so this entry only closes the menu
       if (!IsSelect(link))
@@ -206,14 +282,22 @@ bool MakeModsEntry(LinkedLevel& level, std::uint32_t entry, std::uint32_t bright
 }
 
 void ChangeMainMenu(LinkedLevel& level, bool hasMods) {
-  constexpr std::uint32_t kOptions = 8, kExtras = 2, kExtrasBright = 1;
+  const std::uint32_t kOptions = NumberOf(level, "\\Options-Dark.tga", 8), kExtras = NumberOf(level, "\\Opt_Extras-Dark.tga", 2),
+                      kExtrasBright = NumberOf(level, "\\Opt_Extras-Light.tga", 1);
   const bool isLast = !hasMods || !MakeModsEntry(level, kExtras, kExtrasBright, kOptions); // Options
   if (isLast)
-    std::erase_if(level.objects, [](const Object& object) { return object.id == kExtras || object.id == kExtrasBright; });
+    std::erase_if(level.objects, [&](const Object& object) { return object.id == kExtras || object.id == kExtrasBright; });
   Object* const options = Find(level, kOptions);
   if (!options)
     return;
   std::vector<Link> links = options->links.All();
+  if (isLast) // the prototype names "Extras", which is gone now. The one after it is next.
+    for (Link& link : links)
+      for (LinkEvent& event : link.events)
+        if (event.kind == EventKind::Focus && event.id == kExtras) {
+          event.id = kOptions;
+          Set(event.parameters, "a", "", 3);
+        }
   const auto isForConsole = [](const Link& link) {
     return link.cause.kind == CauseKind::ControllerButton &&
            std::any_of(link.conditions.begin(), link.conditions.end(), [](const LinkCondition& one) { return one.kind == ConditionKind::Language; });

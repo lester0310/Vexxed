@@ -24,6 +24,9 @@ Pass additional supported images after the RVZ to check them in the same run.
 
 Only `XXXX_123.45` uses the early boot menu's response for missing options, the default third slash timing (0.9 seconds)
 and the earlier `put_heart_in_gate` animation. The health meter can load without the air bubble and power fill pictures.
+Its menus number their objects in another way, their entries name the next one, and the languages cannot be chosen. So
+`port_entries.cpp` finds the entries by their pictures, joins the new ones to the others, and lets the languages take the focus.
+There is no German, and in the other languages some words of the menus stay English.
 Setup keeps the disc ID in `SYSTEM.CNF`, so the same fixes apply after installation.
 
 ## What is different
