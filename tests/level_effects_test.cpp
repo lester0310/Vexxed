@@ -84,6 +84,27 @@ static void TestWarpFireball() {
   CHECK(level && level->objects.size() == 3 && level->objects[2].isSpare && level->objects[2].type->file == name);
 }
 
+// The region that makes the heart for 100 shards has a gravity in its file, but it must stay where it is.
+static void TestRegionStays() {
+  constexpr int kOne = 0x3F800000; // 1.0
+  std::map<std::string, Bytes> files;
+  files["data\\l.atr"] = File('r', {Group("ACTOR", "", {Str("ACTORINSTANCES", "Y:\\Data\\l.ati")})});
+  files["data\\l.ati"] = File('i', {Group("ACTOR", "Y:\\Data\\region.atr", {}), Group("ACTOR", "Y:\\Data\\thing.atr", {})});
+  const auto type = [&](const char* code) {
+    Bytes gravity = Num("GRAVITY", {kOne});
+    gravity[0] = static_cast<std::uint8_t>((gravity[0] & 0xE0) | 10); // a number with a point
+    return File('r', {Group("ACTOR", "", {Str("ACTOR_CODE", code), Group("ACTOR_VARIABLES", "", {gravity})})});
+  };
+  files["data\\region.atr"] = type("SphereRegion");
+  files["data\\thing.atr"] = type("Actor");
+  std::string error;
+  const auto level = LinkedLevel::Load("Data/l.atr", [&](const std::string& file, std::string&) -> std::optional<Bytes> {
+    const auto found = files.find(file);
+    return found == files.end() ? std::nullopt : std::optional(found->second);
+  }, error);
+  CHECK(level && level->objects.size() == 3 && level->objects[1].type->gravity == 0 && level->objects[2].type->gravity == 1);
+}
+
 static void TestLevel() {
   std::map<std::string, Bytes> files;
   files["data\\l.atr"] = File('r', {Group("ACTOR", "", {Str("ACTORINSTANCES", "Y:\\Data\\l.ati"), Group("LINKS", "", {Setup(Spawn("level.eff"))})})});
@@ -258,6 +279,7 @@ int main() {
   TestSensors();
   TestLevel();
   TestWarpFireball();
+  TestRegionStays();
   TestPlaces();
   TestBone();
   std::printf(failures == 0 ? "ok\n" : "%d failures\n", failures);

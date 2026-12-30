@@ -112,7 +112,7 @@ std::vector<Messages::Told> Stage::Update(float seconds, const Messages::Buttons
 // The place and the letters are from the files of the two widgets. In a wide window it stays at the right edge.
 void Stage::DrawName(float side) const {
   const auto writings = LevelName::At(m_seconds);
-  const std::string text = writings.empty() ? std::string() : FindText(LevelName::kTexts, LevelName::TextNumber(m_world));
+  const std::string text = writings.empty() ? std::string() : !m_title.empty() ? m_title : FindText(LevelName::kTexts, LevelName::TextNumber(m_world));
   if (text.empty())
     return;
   constexpr float kRight = 585, kMiddle = 60, kWidth = 1.2f, kHeight = 1.4f, kShadow = 3;

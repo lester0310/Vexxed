@@ -6,11 +6,13 @@
 #include "editor/world_objects.hpp"
 
 #include "collision/solid_world.hpp"
+#include "files/custom_worlds.hpp"
 #include "files/level_music.hpp"
 #include "mods/glb_parse.hpp"
 
 #include <algorithm>
 #include <bit>
+#include <set>
 #include <cmath>
 #include <cstdio>
 #include <fstream>
@@ -82,6 +84,34 @@ struct Map {
     return out;
   }
 };
+
+static void TestHearts() {
+  std::string error;
+  auto document = LevelDocument::Read(TextDocument{"ati", {}}.Write(), error);
+  CHECK(document);
+  if (!document)
+    return;
+  LevelDocument mine = *document;
+  const Key jars = PutJarHeart(mine, {0, 1, 0}, 50);
+  std::vector<Key> added;
+  for (int i = 0; i < 5; ++i)
+    added.push_back(mine.Add(NewWorldObject(kHeart, "Heart", {float(i), 0, 0}), "Add"));
+  const auto item = [](const LevelDocument& in, Key key) { return static_cast<int>(in.Find(key)->Find("ACTOR_VARIABLES")->Find("A_HII")->Number()); };
+  LevelDocument world = mine, level = mine;
+  NumberHearts(world, "data\\levels\\custom\\bob\\bob.atr");
+  NumberHearts(level, "data\\levels\\a\\a.atr");
+  std::set<int> items;
+  for (const Key key : added) {
+    CHECK(item(world, key) > kShardHeart && item(world, key) <= 81 && item(level, key) > 100 && item(level, key) < 1000);
+    items.insert(item(world, key));
+    items.insert(item(level, key));
+  }
+  CHECK(items.size() == 10 && item(world, jars) == 9);
+  LevelDocument fewer = mine; // the others keep theirs
+  fewer.Remove({added[0]});
+  NumberHearts(fewer, "data\\levels\\custom\\bob\\bob.atr");
+  CHECK(item(fewer, added[4]) == item(world, added[4]));
+}
 
 static fs::path Folder() { return fs::temp_directory_path() / "vexxed-editor-world-test"; }
 
@@ -398,6 +428,7 @@ static void TestScale() {
 }
 
 int main() {
+  TestHearts();
   std::error_code ignored;
   fs::remove_all(Folder(), ignored);
   TestSolidFile();

@@ -1,5 +1,6 @@
 #include "hub.hpp"
 
+#include "files/custom_worlds.hpp"
 #include "files/tree_archive.hpp"
 #include "game/heart_choice.hpp"
 
@@ -28,6 +29,8 @@ int Hub::WorldOf(const std::string& level) {
 
 void Hub::Ask(LevelLinks& links, Warp warp) { links.SetSaved(kGame, kWarp, static_cast<int>(warp)); }
 
+Hub::Warp Hub::Asked(const LevelLinks& links) { return static_cast<Warp>(links.Saved(kGame, kWarp)); }
+
 bool Hub::AskWithHeart(LevelLinks& links) {
   if (links.Saved(kGame, kNewHeart) == 0)
     return false;
@@ -42,6 +45,10 @@ void Hub::Prepare(const std::string& level, LevelLinks::SavedValues& saved) {
   m_warp = std::exchange(saved[{kGame, kWarp}], 0);
   if (const int world = WorldOf(level)) // CJinxedLevel::Update: a world says which one it is. Its page of the diary needs this.
     saved[{kGame, kWorld}] = world;
+  if (IsCustomWorld(level)) { // it has a saved game of its own, so the numbers of the first world are free there
+    saved[{kGame, kWorld}] = 1;
+    saved[{kGame, kNewHeart}] = 0; // no hub takes it from him
+  }
   int &open = saved[{kGame, kOpenGate}], &chosen = saved[{kGame, kHeartChosen}];
   if (!m_isHub || chosen == 0 || open < 1 || open > hearts::kWorlds)
     return;

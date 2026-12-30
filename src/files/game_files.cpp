@@ -1,5 +1,6 @@
 #include "game_files.hpp"
 
+#include "level_changes.hpp"
 #include "mods.hpp"
 #include "other_consoles.hpp"
 
@@ -186,21 +187,45 @@ std::optional<std::vector<std::uint8_t>> GameFiles::ReadUnnamed(const TreeArchiv
   return ToGameCube(m_main.MadeFor(), ending, std::move(*data), error);
 }
 
-std::optional<std::vector<std::uint8_t>> GameFiles::Read(const std::string& name, std::string& error) {
+std::optional<std::vector<std::uint8_t>> GameFiles::ReadFromMods(const std::string& name, std::vector<std::filesystem::path>* changes) const {
   for (auto it = m_modFolders.rbegin(); it != m_modFolders.rend(); ++it) {
-    if (const auto path = ResolveModPath(*it, name)) {
-      std::error_code ec;
-      if (std::filesystem::is_regular_file(*path, ec)) {
-        std::ifstream in(*path, std::ios::binary);
-        if (!in) {
-          std::fprintf(stderr, "WARNING: This file of a mod cannot be read: %s\n", PathToText(*path).c_str());
-          continue;
-        }
+    std::error_code ec;
+    if (const auto path = ResolveModPath(*it, name); path && std::filesystem::is_regular_file(*path, ec)) {
+      std::ifstream in(*path, std::ios::binary);
+      if (in)
         return std::vector<std::uint8_t>(std::istreambuf_iterator<char>(in), {});
-      }
+      std::fprintf(stderr, "WARNING: This file of a mod cannot be read: %s\n", PathToText(*path).c_str());
     }
+    if (changes)
+      if (const auto path = ResolveModPath(*it, name + std::string(kChangesEnding)); path && std::filesystem::is_regular_file(*path, ec))
+        changes->insert(changes->begin(), *path);
   }
-  return ReadFromDisc(name, error);
+  return std::nullopt;
+}
+
+std::optional<std::vector<std::uint8_t>> GameFiles::Read(const std::string& name, std::string& error) {
+  std::vector<std::filesystem::path> places;
+  auto whole = ReadFromMods(name, CleanFileName(name).ends_with(".ati") ? &places : nullptr);
+  if (places.empty())
+    return whole ? std::move(whole) : ReadFromDisc(name, error);
+  std::vector<LevelChanges> all;
+  for (const auto& path : places) {
+    std::ifstream in(path, std::ios::binary);
+    auto changes = LevelChanges::Read({std::istreambuf_iterator<char>(in), {}});
+    if (changes)
+      all.push_back(std::move(*changes));
+    else
+      std::fprintf(stderr, "WARNING: This file of a mod is damaged: %s\n", PathToText(path).c_str());
+  }
+  // They belong to the list of the game. If a weaker mod has a list of its own, the changes still count, and not that one.
+  auto list = ReadFromDisc(name, error);
+  const std::uint32_t sum = list ? Crc32(list->data(), list->size()) : 0;
+  if (std::erase_if(all, [&](const LevelChanges& changes) { return !list || changes.original != sum; }) != 0)
+    std::fprintf(stderr, "WARNING: The changes of a mod to %s were made for another version of the game\n", name.c_str());
+  auto changed = all.empty() ? std::nullopt : ApplyLevelChanges(*list, all);
+  if (!changed && !all.empty())
+    std::fprintf(stderr, "WARNING: The changes of the mods do not fit to %s\n", name.c_str());
+  return changed ? std::move(changed) : whole ? std::move(whole) : std::move(list);
 }
 
 std::optional<std::vector<std::uint8_t>> GameFiles::ReadFromDisc(const std::string& name, std::string& error) {

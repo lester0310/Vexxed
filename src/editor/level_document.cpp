@@ -15,16 +15,6 @@ constexpr std::size_t kMostSteps = 500;
 
 bool Contains(const std::vector<Key>& keys, Key key) { return std::find(keys.begin(), keys.end(), key) != keys.end(); }
 
-// All parts with this name, in this node and in those below it
-template <class Node, class Visit>
-void VisitNamed(Node& node, std::string_view name, const Visit& visit) {
-  for (auto& part : node.parts) {
-    if (SameName(part.name, name))
-      visit(part);
-    VisitNamed(part, name, visit);
-  }
-}
-
 std::vector<long long> PathsOf(const TextNode& object) {
   std::vector<long long> out;
   VisitNamed(object, "pathid", [&](const TextNode& part) { out.push_back(static_cast<long long>(part.Number())); });

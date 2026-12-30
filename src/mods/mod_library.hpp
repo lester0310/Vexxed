@@ -5,6 +5,7 @@
 #pragma once
 
 #include "files/game_files.hpp"
+#include "files/level_changes.hpp"
 #include "files/mods.hpp"
 
 #include <atomic>
@@ -41,6 +42,8 @@ public:
   const std::vector<ModInfo>& Mods() const { return m_mods; } // the strongest first
   const News& Last() const { return m_news; }
   void ForgetNews() { m_news = {}; }
+  // Two mods that change the same object of a level. Their numbers are those of Mods().
+  const std::vector<LevelClash>& Clashes() const { return m_clashes; }
   // Counts the changes of what the game shows.
   unsigned Version() const { return m_version; }
 
@@ -80,6 +83,8 @@ private:
 
   std::filesystem::path m_folder;
   OpenFiles m_open;
+  void FindClashes();
+  std::vector<LevelClash> m_clashes;
   std::vector<ModInfo> m_mods;
   News m_news;
   unsigned m_version = 0;

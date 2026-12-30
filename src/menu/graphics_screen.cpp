@@ -80,25 +80,34 @@ std::string GraphicsScreen::TitleOf(Tab tab) const {
     case Tab::Controls: return ControlsTitle(m_language);
     case Tab::Cheats: return CheatsTitle(m_language);
     case Tab::Mods: return ModsTitle(m_language);
+    case Tab::Worlds: return WorldsTitle(m_language);
     case Tab::Disc: return DiscName(m_language);
     case Tab::Graphics: break;
   }
   return PageTitle(m_language);
 }
 
+void GraphicsScreen::OfferWorlds(WorldsPage::Host host, bool starts, const std::string& focus) {
+  m_worlds.emplace(std::move(host));
+  m_worlds->FocusOn(focus);
+  m_tabs.push_back(Tab::Worlds);
+  if (starts)
+    m_tab = TabCount() - 1;
+}
+
+void GraphicsScreen::ChangeTab(int step) {
+  m_tab = (m_tab + TabCount() + step) % TabCount();
+  if (Now() == Tab::Worlds)
+    m_worlds->Refresh(); // the page of the mods may have added one
+  if (m_sounds)
+    m_sounds->Play(kMoveSound);
+}
+
 bool GraphicsScreen::Update(float seconds, const LevelLinks::Buttons& buttons) {
   m_shown += seconds;
   if (TabCount() > 1 && !(Now() == Tab::Controls && m_controls->IsWaitingForKey())) {
-    if ((buttons.pressed & MenuButton::kR) != 0) {
-      m_tab = (m_tab + 1) % TabCount();
-      if (m_sounds)
-        m_sounds->Play(kMoveSound);
-      return true;
-    }
-    if ((buttons.pressed & MenuButton::kL) != 0) {
-      m_tab = (m_tab + TabCount() - 1) % TabCount();
-      if (m_sounds)
-        m_sounds->Play(kMoveSound);
+    if ((buttons.pressed & (MenuButton::kR | MenuButton::kL)) != 0) {
+      ChangeTab((buttons.pressed & MenuButton::kR) != 0 ? 1 : -1);
       return true;
     }
   }
@@ -108,6 +117,9 @@ bool GraphicsScreen::Update(float seconds, const LevelLinks::Buttons& buttons) {
     moved = h.moved; changed = h.changed; closed = h.closed;
     if (h.changed)
       m_changeDisc();
+  } else if (Now() == Tab::Worlds) {
+    const auto h = m_worlds->Update(seconds, buttons);
+    moved = h.moved; changed = h.changed; closed = h.closed;
   } else if (Now() == Tab::Mods) {
     const auto h = m_mods->Update(seconds, buttons);
     moved = h.moved; changed = h.changed; closed = h.closed;
@@ -161,21 +173,18 @@ void GraphicsScreen::Draw(float) {
     }
   }
 
-  std::string explanation;
-  bool hasNote = false;
-  if (Now() == Tab::Disc) {
-    explanation = DiscExplanation(m_language); // the title says what it is about
-  } else if (Now() == Tab::Mods) {
+  // The rows of a page whose list can be long. `lined`: a row with a line above it, or 0
+  const auto list = [&](std::size_t count, std::size_t focus, std::size_t lined, const auto& rowAt) {
     constexpr std::size_t kMostRows = 11; // more of them scroll
     constexpr float kStep = 29, kHeight = 19, kWidest = kValue - 60 - kLeft;
-    const std::size_t count = m_mods->RowCount(), focus = m_mods->Focus(), first = focus < kMostRows ? 0 : focus - kMostRows + 1;
+    const std::size_t first = focus < kMostRows ? 0 : focus - kMostRows + 1;
     float y = kTop + 4;
     for (std::size_t row = first; row < std::min(count, first + kMostRows); ++row, y += kStep) {
-      ModsPage::Row shown = m_mods->RowAt(row, m_language);
+      ModsPage::Row shown = rowAt(row);
       const bool hasFocus = row == focus;
       if (hasFocus)
         DrawBox({0.25f, 0.55f, 0.95f}, (0.3f + 0.08f * std::sin(m_shown * 5)) * appears, {kLeft - 10, y, kRight + 10, y + kStep});
-      if (row == ModsPage::kFirstMod)
+      if (row == lined && lined != 0)
         DrawBox({0.25f, 0.55f, 0.95f}, 0.5f * appears, {kLeft - 10, y - 1, kRight + 10, y});
       if (width(shown.name, kHeight) > kWidest) {
         while (!shown.name.empty() && width(shown.name + "...", kHeight) > kWidest)
@@ -188,7 +197,18 @@ void GraphicsScreen::Draw(float) {
       print(shown.name, kLeft, textY, kHeight, upper, lower);
       print(shown.value, kRight - 34 - width(shown.value, kHeight) / 2, textY, kHeight, upper, lower);
     }
+  };
+
+  std::string explanation;
+  bool hasNote = false;
+  if (Now() == Tab::Disc) {
+    explanation = DiscExplanation(m_language); // the title says what it is about
+  } else if (Now() == Tab::Mods) {
+    list(m_mods->RowCount(), m_mods->Focus(), ModsPage::kFirstMod, [&](std::size_t row) { return m_mods->RowAt(row, m_language); });
     explanation = m_mods->Explanation(m_language, hasNote);
+  } else if (Now() == Tab::Worlds) {
+    list(m_worlds->RowCount(), m_worlds->Focus(), 0, [&](std::size_t row) { return ModsPage::Row{m_worlds->RowAt(row).name, m_worlds->RowAt(row).value, true}; });
+    explanation = m_worlds->Explanation(m_language, hasNote);
   } else if (Now() == Tab::Controls) {
     const auto& rows = m_controls->Rows();
     constexpr std::size_t kVisible = 9;
@@ -306,6 +326,11 @@ void GraphicsScreen::Draw(float) {
       print(hint, x + 26, kHints + 1, 17, kUsual, kUsualLower);
       x += 46 + width(hint, 17);
     }
+  }
+  if (Now() == Tab::Worlds && m_worlds->RowCount() != 0) {
+    if (m_x)
+      DrawPicture(*m_x, {225, kHints, 225 + kButton, kHints + kButton}, {0, 0, 1, 1}, appears);
+    print(EraseHint(m_language), 251, kHints + 1, 17, kUsual, kUsualLower);
   }
   if (m_back)
     DrawPicture(*m_back, {kRight + 10 - kButton, kHints, kRight + 10, kHints + kButton}, {0, 0, 1, 1}, appears);

@@ -343,7 +343,8 @@ private:
         Apply(part, type.sensor);
         type.bounce.Apply(part);
         Apply(part, type.own);
-        out.gravity = Real(ReadNumber(part, "gravity", 0));
+        // A region has no body, so it stays, whatever its file says. The one that makes the heart for 100 shards would fall into the ground.
+        out.gravity = out.code.ends_with("Region") ? 0 : Real(ReadNumber(part, "gravity", 0));
         out.elasticity = std::clamp(Real(ReadNumber(part, "elasticity", 1)), 0.0f, 1.0f);
         out.friction = std::max(Real(ReadNumber(part, "friction", 0)), 0.0f);
         out.mass = std::max(Real(ReadNumber(part, "mass", 1)), 0.01f);

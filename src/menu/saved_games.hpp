@@ -4,6 +4,9 @@
 // ones, but as text: each line is a file, the number of the value in it, and the value. There are four games and the options.
 // The rules follow CJinxedGame (AssignMemoryUnitData, HandleCheckAvailableSpaceComplete), CMascotSavedGame and
 // CMemoryUnitLinkEvent of Vexx Decompiled.
+//
+// Only in the port: each world that a player has made (files/custom_worlds.hpp) has a saved game of its own, worlds/NAME.txt, in the same
+// form. While Vexx is in one, the values of the campaign are kept aside, and nothing can reach the four games.
 #pragma once
 
 #include "files/saved_values.hpp"
@@ -13,6 +16,7 @@
 #include <filesystem>
 #include <map>
 #include <optional>
+#include <set>
 #include <string>
 
 namespace vexxed {
@@ -43,6 +47,17 @@ public:
   void AddPlayedTime(double seconds) { if (seconds > 0) m_playedTime += seconds; }
   void ResetPlayedTime() { m_playedTime = 0; }
   double PlayedTime() const { return m_playedTime; }
+
+  // Vexx goes into the world with this name. `now`: the values of the running game. Returns those of the world: as in a new game, or as
+  // they were saved there. The options stay.
+  Values EnterWorld(const std::string& name, const Values& now);
+  // Returns the values of the campaign, as they were before. The options stay.
+  Values LeaveWorld(const Values& now);
+  const std::string& World() const { return m_world; } // its name; empty: he is in the campaign
+  bool SaveWorld(const Values& values);
+  int CountWorldHearts(const std::string& name, const std::set<int>& hearts) const; // how many of these he has there
+  void EraseWorld(const std::string& name);
+
   // Imports a binary GameCube memory-card save buffer (CMascotSavedGame) into `values` and `playedTime`.
   bool ImportOriginalSave(const std::vector<std::uint8_t>& data, Values& values) const;
 
@@ -60,6 +75,8 @@ private:
   bool m_ps2Prototype;
   std::map<std::string, std::string> m_memory; // the files, without a folder
   mutable double m_playedTime = 0;
+  std::string m_world;
+  std::pair<Values, double> m_campaign; // and its played time, while he is in a world
 };
 
 } // namespace vexxed

@@ -30,6 +30,28 @@ Enhanced 3D Models/
 
 The folder around it may be missing, or there may be several around it. Capital letters become small ones. Only `mod.txt` and what is in `data/` are copied. One `.zip` holds one mod. Passwords, zip64 and other formats (`.rar`, `.7z`) do not work.
 
+## Custom worlds
+
+A world that somebody has made is a mod like any other. If one is on, **Custom worlds** is in the main menu, above Mods, and **Worlds** is a tab of the page.
+
+- A starts the world. The row shows how many of its hearts Vexx has. X, pressed twice, erases what he has reached there.
+- **Each world has a saved game of its own**, `saves/worlds/NAME.txt`. The four games of the adventure stay as they are. A heart is saved at once, without a question.
+- After a heart, the world begins again if there are more to find. After the last one, and with **Quit**, the page comes back. The see-through heart that he has already leads there, too.
+- The page is only offered in the main menu, not while Vexx plays: a game that is not saved would be lost.
+- The diary in the pause menu still shows the names and riddles of Timberdale.
+
+The folder is `data/levels/custom/NAME/` with `NAME.atr` in it. `VEXXED_TITLE` in its variables is the name that players see. The [level editor](editor.md) makes such worlds.
+
+## Changes to a level
+
+A mod can hold the whole list of a level (`.ati`), or only its changes: `ac1.ati.changes` in the place of `ac1.ati`. The level editor writes these. They do not have the
+rest of the level, so they are small, and several mods can change the same level.
+
+- Where two mods change the same part of an object, the upper one counts. The page of the mods names the other mod, the object and the level.
+- If a mod replaces the whole list, the changes of the mods below it do not count.
+- They fit one edition of the game: the file has a checksum of the original list. With another one, the level stays as it is, and the terminal says so.
+- A heart that a mod adds to a level of the game is saved with the game, as number 101 to 999. The doors of the hub count it, too.
+
 ## Folder layout
 
 You can also place the files yourself, without the menu. Each mod has its own folder under `mods/` next to `settings.txt` and `saves/`:
@@ -153,5 +175,7 @@ The game puts several pictures together where glTF knows one: baked light, detai
 `src/mods/glb_parse` reads the file, `glb_materials` and `glb_skeleton` match it with the game's own model, and `glb_loader` builds the new one. `glb_files` finds, checks and installs files; the game, the Explorer and `vexxed-files` all use it. `load_model` reads each model and texture for the game: from a mod, or else from the disc.
 
 `src/files/mods` reads the list, `mod.txt` and `order.txt`. `mod_import` copies a mod from a folder or a `.zip` (`zip_file`), and `mod_library` is what the menu works with: it imports in a thread of its own, in `mods/.import`, and moves the finished mod to its place. `src/menu/mods_page` has the rows, the buttons and the words of the page; `graphics_screen` draws it. `src/app/menu_part` opens the file window of the system.
+
+`src/files/custom_worlds` finds the worlds, `src/menu/worlds_page` is their page, and `SavedGames::EnterWorld` keeps the values of the adventure aside. `src/files/level_changes` puts the changes of all mods into a list when the game reads it, and finds the mods that change the same object.
 
 Not tried yet: the page on Windows and Linux. The reasons for a failed import are in English in all languages.

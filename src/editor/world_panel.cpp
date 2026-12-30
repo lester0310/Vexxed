@@ -40,6 +40,17 @@ std::string FileOf(const std::string& path) { return path.substr(path.find_last_
 
 void Window::MapFields(const World& world) {
   const Session::Ground& ground = m_session.OpenGround();
+  char title[64]{};
+  SDL_strlcpy(title, world.title.c_str(), sizeof title);
+  Label("Name");
+  if (ImGui::InputText("##title", title, sizeof title)) {
+    World named = world;
+    named.title = title;
+    m_session.ChangeWorld(named, "Name of the world", m_edit);
+  }
+  if (ImGui::IsItemActivated())
+    ++m_edit;
+  Hint("Players see it in the menu, on the page of the worlds");
   ImGui::SeparatorText("Map");
   Note(FileOf(world.map) + ", " + std::to_string(ground.map->faces.size()) + " triangles");
   Hint(world.map.c_str());

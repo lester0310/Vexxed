@@ -171,6 +171,53 @@ static void TestMods() {
   CHECK(other.objects.empty());
 }
 
+// The main menu of the prototype has "Free Strategy Guide" below, and each entry names the next one.
+static void TestWorldsOfPrototype() {
+  using namespace MenuButton;
+  LinkedLevel level;
+  const auto add = [&](std::uint32_t id, const char* picture, std::uint32_t above, std::uint32_t below, float height) {
+    auto& object = Add(level, id, {ButtonLink(kDown, {Event(EventKind::Focus, below, {{"a", "", 0}})}), ButtonLink(kUp, {Event(EventKind::Focus, above, {{"a", "", 0}})}),
+                                   ButtonLink(kStart, {Event(EventKind::Level, id, {{"do", "", 1}, {"ln", "extras.atr", 0}})})});
+    object.widget->parts.push_back({"w_bm", std::string("$/Data/Textures\\FrontEnd\\") + picture, {}, {}});
+    object.position[1] = height;
+  };
+  add(11, "Opt_LoadGame-Night.tga", 3, 12, 14.97f);
+  add(12, "Opt_NewGame-Dark.tga", 11, 10, 7.7f);
+  add(10, "Options-Dark.tga", 12, 4, 1.1f);
+  add(4, "Opt_Extras-Dark.tga", 10, 3, -4.7f);
+  add(2, "Opt_Extras-Light.tga", 10, 3, -4.7f);
+  add(3, "Opt_FREE-Dark.tga", 4, 11, -11.86f);
+  AddPortEntries(kMainMenu, 2, "", level, true, false, true);
+  const std::uint32_t way[] = {11, 12, 10, 1201, 4, 3};
+  for (std::size_t i = 0; i < std::size(way); ++i) {
+    const auto *const object = Find(level, way[i]), *const next = Find(level, way[(i + 1) % std::size(way)]);
+    CHECK(object && next);
+    if (!object || !next)
+      return;
+    CHECK(object->links.All()[0].events[0].id == next->id && next->links.All()[1].events[0].id == object->id);
+    CHECK(i + 1 == std::size(way) || next->position[1] < object->position[1] - 5); // none lies on another
+  }
+}
+
+static void TestWorlds() {
+  LinkedLevel level;
+  Add(level, 1, {}).position[1] = -5.5f;
+  Add(level, 2, {ButtonLink(MenuButton::kStart, {Event(EventKind::PlaySound, 2), Event(EventKind::Level, 2, {{"do", "", 1}, {"ln", "extras.atr", 0}})})});
+  Add(level, 8, {ButtonLink(MenuButton::kDown, {Event(EventKind::Focus, 8, {{"a", "", 3}, {"f", "", 0}})})});
+  Add(level, 9, {ButtonLink(MenuButton::kStart, {Event(EventKind::Unhide, 2), Event(EventKind::Focus, 2)})});
+  AddPortEntries(kMainMenu, 2, "", level, true, false, true);
+  const auto *const worlds = Find(level, 1201), *const mods = Find(level, 2);
+  CHECK(level.objects.size() == 6 && worlds && mods && Find(level, 1202));
+  if (!worlds || !mods)
+    return;
+  CHECK(worlds->position[1] > mods->position[1] + 5);
+  const auto& events = worlds->links.All()[0].events;
+  CHECK(events[0].id == 1201 && events[1].parameters.Text("ln") == kWorldsPage && mods->links.All()[0].events[1].parameters.Text("ln") == kModsPage);
+  CHECK(worlds->widget->Find("w_bm")->text == std::string(kWorldsPage) + "-dark.tga" && mods->widget->Find("w_bm")->text == std::string(kModsPage) + "-dark.tga");
+  const auto& told = Find(level, 9)->links.All()[0].events; // both appear, but only one has the focus
+  CHECK(told.size() == 3 && told[2].kind == EventKind::Unhide && told[2].id == 1201);
+}
+
 int main() {
   TestSettings();
   TestOptions();
@@ -178,6 +225,8 @@ int main() {
   TestLanguages();
   TestMainMenu();
   TestMods();
+  TestWorlds();
+  TestWorldsOfPrototype();
   if (failures == 0)
     std::printf("All tests passed\n");
   return failures == 0 ? 0 : 1;

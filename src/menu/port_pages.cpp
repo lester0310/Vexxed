@@ -1,21 +1,12 @@
 #include "port_pages.hpp"
 
-#include "files/game_text.hpp"
+#include "menu/page_words.hpp"
 #include "video/flying_camera.hpp"
 
 #include <algorithm>
 
 namespace vexxed {
 namespace {
-
-struct Words {
-  const char *english, *french, *german, *spanish, *italian;
-};
-
-std::string Pick(const Words& words, int language) {
-  const char* const text = language == 3 ? words.french : language == 4 ? words.german : language == 6 ? words.spanish : language == 7 ? words.italian : words.english;
-  return TranslateEscapeSequences(text);
-}
 
 constexpr Words kOff{"Off", "Non", "Aus", "No", "No"}, kOn{"On", "Oui", "An", "S&iacute;", "S&igrave;"};
 constexpr Words kLayouts[] = {{"GameCube", "GameCube", "GameCube", "GameCube", "GameCube"},

@@ -20,6 +20,14 @@ constexpr int kFirstSlot = 2, kCurrentSlot = 10, kSavedGames = 11, kBlocksNeeded
 constexpr int kHeartItems = 81, kFirstHeartCount = 20;
 constexpr int kLanguageItem = 6; // of the options: the original does not load it
 
+constexpr int kFirstOwnHeart = 101; // from here on, they are of mods that put more hearts into the levels of the game. No list has them.
+constexpr char kGameValues[] = "data\\history\\game.hst";
+constexpr int kLives = 1, kHealth = 2;
+
+bool IsOwnHeart(const SavedGames::Values::key_type& key) { return key.second >= kFirstOwnHeart && key.first == kHearts; }
+
+std::string WorldFile(const std::string& name) { return "worlds/" + name; }
+
 struct ParsedSave {
   SavedGames::Values values;
   double playedTime = 0;
@@ -99,8 +107,8 @@ bool SavedGames::WriteFile(const std::string& name, const std::string& text) {
     return true;
   }
   std::error_code error;
-  std::filesystem::create_directories(m_folder, error);
   const auto place = m_folder / (name + ".txt"), fresh = m_folder / (name + ".new");
+  std::filesystem::create_directories(place.parent_path(), error);
   {
     std::ofstream file(fresh, std::ios::binary);
     if (!(file << text) || !file.flush())
@@ -125,6 +133,9 @@ std::uint32_t SavedGames::Save(const std::string& name, const Values& values) {
         out << file << ' ' << item << ' ' << now << '\n';
     }
   }
+  for (const auto& [key, value] : values)
+    if (!isOptions && IsOwnHeart(key) && value != 0)
+      out << key.first << ' ' << key.second << ' ' << value << '\n';
   if (!isOptions && m_playedTime > 0)
     out << "played-time " << m_playedTime << '\n';
   out << "end\n"; // so that a file that was cut off is noticed
@@ -152,8 +163,11 @@ std::uint32_t SavedGames::Load(const std::string& name, Values& values) const {
   if (!isOptions) {
     m_playedTime = parsed->playedTime;
     for (auto& [key, value] : values)
-      if (key.first.ends_with(".atr")) // LevelLinks::InstanceValue: what Vexx took in the game before
+      if (key.first.ends_with(".atr") || IsOwnHeart(key)) // LevelLinks::InstanceValue: what Vexx took in the game before
         value = 0;
+    for (const auto& [key, value] : parsed->values)
+      if (IsOwnHeart(key))
+        values[key] = value;
   }
   // What is not in the file is as in a new game. Numbers that this version does not save are left out.
   for (const auto& [listName, list] : m_lists) {
@@ -167,6 +181,59 @@ std::uint32_t SavedGames::Load(const std::string& name, Values& values) const {
     }
   }
   return kWorked;
+}
+
+SavedGames::Values SavedGames::EnterWorld(const std::string& name, const Values& now) {
+  Values campaign = LeaveWorld(now); // if he comes from another world
+  m_campaign = {std::move(campaign), m_playedTime};
+  m_world = name;
+  m_playedTime = 0;
+  Values values = FirstValues();
+  Load(WorldFile(name), values);
+  for (const int item : {kLives, kHealth}) { // he begins each visit with all of them
+    const auto list = m_lists.find(kGameValues);
+    if (list != m_lists.end() && list->second.contains(item))
+      values[{kGameValues, item}] = list->second.at(item).first;
+  }
+  for (const auto& [key, value] : now)
+    if (key.first == kOptions || key.first == kCard)
+      values[key] = value;
+    else
+      values.try_emplace(key, 0); // who still has the values of the campaign must hear that these are gone
+  return values;
+}
+
+SavedGames::Values SavedGames::LeaveWorld(const Values& now) {
+  if (m_world.empty())
+    return now;
+  m_world.clear();
+  m_playedTime = m_campaign.second;
+  Values values = std::move(m_campaign.first);
+  m_campaign = {};
+  for (const auto& [key, value] : now)
+    if (key.first == kOptions)
+      values[key] = value;
+    else
+      values.try_emplace(key, 0); // who still has the values of the world must hear that these are gone
+  return values;
+}
+
+bool SavedGames::SaveWorld(const Values& values) { return !m_world.empty() && Save(WorldFile(m_world), values) == kWorked; }
+
+int SavedGames::CountWorldHearts(const std::string& name, const std::set<int>& hearts) const {
+  const auto text = ReadFile(WorldFile(name));
+  const auto parsed = text ? Parse(*text) : std::nullopt;
+  return !parsed ? 0 : static_cast<int>(std::count_if(hearts.begin(), hearts.end(), [&](int heart) {
+    const auto found = parsed->values.find({kHearts, heart});
+    return found != parsed->values.end() && found->second != 0;
+  }));
+}
+
+void SavedGames::EraseWorld(const std::string& name) {
+  m_memory.erase(WorldFile(name));
+  std::error_code ignored;
+  if (!m_folder.empty())
+    std::filesystem::remove(m_folder / (WorldFile(name) + ".txt"), ignored);
 }
 
 // Imports a big-endian GameCube CMascotSavedGame binary payload (optional 64-byte .gci header skipped if magic "GJXP" is present).
@@ -209,7 +276,9 @@ std::optional<SavedGames::Answer> SavedGames::Handle(const LinkParameters& event
   if (const std::size_t end = name.find("new"); end != std::string::npos) // "game0new"
     name.resize(end);
   std::uint32_t result = kWorked;
-  if (action == kSave)
+  if (!m_world.empty() && name != "options") // the four games belong to the campaign
+    result = action == kSave ? (SaveWorld(values) ? kWorked : kFailed) : action == kLoad || action == kFind || action == kDelete ? kNoFile : kWorked;
+  else if (action == kSave)
     result = IsSaved(name) ? Save(name, values) : kFailed;
   else if (action == kLoad)
     result = IsSaved(name) ? Load(name, values) : kNoFile;
@@ -225,7 +294,7 @@ std::optional<SavedGames::Answer> SavedGames::Handle(const LinkParameters& event
   }
   // kFormat: a folder needs none, and nothing should be lost.
 
-  if ((action == kSave || action == kLoad) && result == kWorked && name.starts_with("game"))
+  if ((action == kSave || action == kLoad) && result == kWorked && m_world.empty() && name.starts_with("game"))
     values[{kCard, kCurrentSlot}] = name[4] - '0';
   int games = 0;
   for (int i = 0; i < kGames; ++i) {

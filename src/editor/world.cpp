@@ -2,8 +2,10 @@
 
 #include "project.hpp" // FolderName
 #include "solid_file.hpp"
+#include "world_objects.hpp"
 
 #include "collision/solid_world.hpp"
+#include "files/custom_worlds.hpp"
 #include "files/links.hpp" // SameName
 #include "files/vector.hpp"
 
@@ -19,7 +21,7 @@ namespace {
 using namespace vector_math;
 using Face = CollisionMesh::Face;
 
-constexpr char kPart[] = "EDITOR_WORLD", kFolder[] = "data\\levels\\custom\\";
+constexpr char kPart[] = "EDITOR_WORLD", kTitle[] = "TITLE";
 constexpr double kGrid = 20000; // steps in the longest side of a map
 constexpr std::uint32_t kLavaMaterial = 1;
 
@@ -106,12 +108,17 @@ TextNode Named(const char* name, const std::string& text, std::vector<TextNode> 
 }
 
 // The file of a level, or of a thing that is only a model
-std::vector<std::uint8_t> TypeFile(const std::string& name, const std::string& model, const std::string& list, std::optional<float> lowest) {
+std::vector<std::uint8_t> TypeFile(const std::string& name, const std::string& model, const std::string& list, const World* world = nullptr) {
   std::vector<TextNode> parts = {TextNode::Words("ACTOR_MESH", "$\\" + model, 1)};
   if (!list.empty())
     parts.push_back(TextNode::Words("ACTORINSTANCES", "$\\" + list, 1));
-  if (lowest)
-    parts.push_back(TextNode::Group("ACTOR_VARIABLES", {TextNode::Floats("VEXXED_LOWEST", {*lowest}, 2)}, 1));
+  std::vector<TextNode> variables; // that only the port knows
+  if (world && world->lowest)
+    variables.push_back(TextNode::Floats("VEXXED_LOWEST", {*world->lowest}, 2));
+  if (world && !world->title.empty())
+    variables.push_back(TextNode::Words(kTitleVariable, world->title, 2));
+  if (!variables.empty())
+    parts.push_back(TextNode::Group("ACTOR_VARIABLES", std::move(variables), 1));
   return TextDocument{"atr", {Named("ACTOR", "Y:\\" + name, std::move(parts))}}.Write();
 }
 
@@ -133,6 +140,8 @@ std::optional<World> World::Read(const TextNode& node) {
   if (!map || !scale || !(scale->Number() > 0) || !std::isfinite(scale->Number()))
     return std::nullopt;
   out.map = map->Text();
+  if (const TextNode* const title = node.Find(kTitle))
+    out.title = title->Text();
   out.solid = solid ? solid->Text() : "";
   out.scale = static_cast<float>(scale->Number());
   out.turn = VectorOf(node, "TURN");
@@ -147,7 +156,7 @@ std::optional<World> World::Read(const TextNode& node) {
 
 TextNode World::Write() const {
   TextNode out = Named(kPart, "", {});
-  out.parts = {TextNode::Words("MAP", map, 1), TextNode::Words("SOLID", solid, 1), TextNode::Floats("SCALE", {scale}, 1),
+  out.parts = {TextNode::Words(kTitle, title, 1), TextNode::Words("MAP", map, 1), TextNode::Words("SOLID", solid, 1), TextNode::Floats("SCALE", {scale}, 1),
                TextNode::Floats("TURN", {turn[0], turn[1], turn[2]}, 1), TextNode::Floats("MOVE", {move[0], move[1], move[2]}, 1),
                TextNode::Whole("BOTHSIDES", bothSides, 1)};
   if (lowest)
@@ -319,11 +328,11 @@ std::vector<std::size_t> Neighbors::FlatAround(std::size_t face, float degrees) 
   return out;
 }
 
-bool IsWorldName(const std::string& level) { return level.starts_with(kFolder) && level.ends_with(".atr"); }
+bool IsWorldName(const std::string& level) { return IsCustomWorld(level); }
 
 std::string WorldName(const std::string& title) {
   const std::string name = FolderName(title);
-  return kFolder + name + "\\" + name + ".atr";
+  return std::string(kCustomLevels) + name + "\\" + name + ".atr";
 }
 
 LevelDocument EmptyLevel() {
@@ -360,12 +369,13 @@ std::optional<GameFilesOut> BuildWorld(const std::string& level, const LevelDocu
   const CollisionMesh mesh = MakeSolid(ground, SurfacesOf(world->paint, MarksOf(ground)), *world);
   (*out)[models[0]] = WriteSolidFile(mesh, kSolidMaterials);
   const std::string list = Stem(level) + ".ati";
-  (*out)[level] = TypeFile(level, models[0], list, world->lowest);
+  (*out)[level] = TypeFile(level, models[0], list, &*world);
   // The level itself has only one model. The others are objects that nobody can touch.
   LevelDocument whole = document;
+  NumberHearts(whole, level);
   for (std::size_t i = 1; i < models.size(); ++i) {
     const std::string type = Stem(models[i]) + ".atr";
-    (*out)[type] = TypeFile(type, models[i], "", std::nullopt);
+    (*out)[type] = TypeFile(type, models[i], "");
     TextNode part = NewObject(type, "Map " + std::to_string(i + 1), {});
     *part.Find("ACTOR_VARIABLES") = TextNode::Group("ACTOR_VARIABLES", {TextNode::Floats("A_NDD", {-1}, 2), TextNode::Floats("A_MDD", {-1}, 2)}, 1);
     whole.Add(std::move(part), "");

@@ -61,6 +61,17 @@ bool LoadScene(const Options& options, const vexxed::LevelLinks::SavedValues& sa
   return true;
 }
 
+// The values for a new visit: nothing is taken yet, and only what is saved is there.
+void StartOver(const LevelLinks::SavedValues* passing, LevelLinks::SavedValues& values) {
+  for (auto& [key, value] : values)
+    if (key.first.ends_with(".atr")) // LevelLinks::InstanceValue
+      value = 0;
+  if (passing)
+    for (const auto& [key, value] : *passing)
+      if (key.first != "data\\history\\options.hst")
+        values[key] = value;
+}
+
 // Loads the level behind a door, and changes the options to it. Returns nothing, and a message in `error`, if that fails.
 std::unique_ptr<Scene> GoThrough(const Scene::Door& door, Options& options, Scene& before, std::string& error) {
   if (before.reactions)
@@ -82,7 +93,14 @@ std::unique_ptr<Scene> GoThrough(const Scene::Door& door, Options& options, Scen
   scene->graphics = before.graphics;
   scene->cheats = before.cheats;
   scene->leftBehind = before.leftBehind;
-  if (!LoadScene(changed, before.reactions ? before.reactions->Links().Saved() : vexxed::LevelLinks::SavedValues{}, *scene, error))
+  scene->world = before.world;
+  auto values = before.reactions ? before.reactions->Links().Saved() : vexxed::LevelLinks::SavedValues{};
+  if (door.isFresh) {
+    StartOver(before.passingValues, values);
+    if (before.leftBehind)
+      (*before.leftBehind)[CleanFileName(changed.level)].clear();
+  }
+  if (!LoadScene(changed, values, *scene, error))
     return nullptr;
   std::printf("Vexx goes to %s, entrance \"%s\"\n", changed.level.c_str(), changed.entrance.c_str());
   std::fflush(stdout);
@@ -139,6 +157,7 @@ void OpenRift(Scene& scene, const Options& options, bool waits) {
     next->graphics = scene.graphics;
     next->cheats = scene.cheats;
     next->leftBehind = scene.leftBehind;
+    next->world = scene.world;
     behind->loading = std::async(std::launch::async, [next = std::move(next), to = std::move(to), &error = behind->error,
                                                       saved = scene.reactions->Links().Saved()]() mutable {
       return LoadScene(to, saved, *next, error) ? std::move(next) : nullptr;

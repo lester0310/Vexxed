@@ -139,6 +139,8 @@ int RunProgram(int argc, char* argv[]) {
       menus->language = SystemLanguage();
   }
   if (menus)
+    menus->ComeTo(options.level);
+  if (menus)
     for (const auto& [key, value] : options.values)
       menus->saved[key] = value;
   if (menus && options.menu == kFirstMenu && settings.HasFile() && settings.language == 0 && !options.language)
@@ -454,7 +456,7 @@ int RunProgram(int argc, char* argv[]) {
       Scene::Door door = *std::exchange(scene.door, std::nullopt);
       if (door.isDeath)
         door.level = vexxed::Hub::LevelAfterDeath(options.level);
-      if (menus && door.level.find("\\frontend\\") != std::string::npos) {
+      if (menus && (door.level.find("\\frontend\\") != std::string::npos || door.level == kWorldsPage)) {
         menus->LeaveWorldFor(door.level);
       } else if (auto next = GoThroughRift(door, options, scene)) {
         enter(std::move(next));
@@ -470,6 +472,7 @@ int RunProgram(int argc, char* argv[]) {
         scene.reactions->Leave(vexxed::LevelLinks::kLeaves);
         menus->saved = scene.reactions->Links().Saved();
       }
+      menus->ComeTo(world->level);
       const bool isPlace = !world->level.empty(), isBackground = world->level.find("\\frontend\\") != std::string::npos;
       scene.behind.reset(); // waits for a level that still loads and uses the lists
       if (isBackground) // the main menu: another game comes next. The old level still points to its list.
@@ -494,6 +497,8 @@ int RunProgram(int argc, char* argv[]) {
         next->menusOnTop = &menus->ForPlay();
       if (isPlace && !waitFor(menus->language, [&] { return LoadScene(changed, menus->saved, *next, error); })) {
         std::fprintf(stderr, "WARNING: %s cannot be opened: %s\n", world->level.c_str(), error.c_str());
+        if (IsCustomWorld(world->level)) // no menu is open any more
+          menus->LeaveWorldFor(kWorldsPage);
       } else {
         std::printf("%s %s\n", isPlace ? "Level" : "No level", world->level.c_str());
         std::fflush(stdout);

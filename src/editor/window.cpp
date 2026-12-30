@@ -379,7 +379,7 @@ void Window::Tools() {
     if (ImGui::InputText("##name", name, sizeof name))
       m_session.GetProject().name = name;
     ImGui::PushTextWrapPos(360 * Scale());
-    ImGui::TextDisabled("The object lists of changed levels of the game come from the game, and so do the sky and the lights of your worlds. Do not share them.");
+    ImGui::TextDisabled("Of a level of the game, the mod only has your changes. A world has the settings of its sky and lights from the game.");
     ImGui::PopTextWrapPos();
     if (ImGui::Button("Choose a folder...")) {
       Pick(Job::Export);

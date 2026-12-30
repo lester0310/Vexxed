@@ -3,6 +3,7 @@
 #include "handles.hpp"
 #include "kinds.hpp"
 
+#include "files/custom_worlds.hpp"
 #include "files/links.hpp" // SameName
 #include "files/tree_archive.hpp"
 #include "files/vector.hpp"
@@ -20,7 +21,7 @@ using namespace vector_math;
 
 constexpr char kGameValues[] = "$\\Data\\History\\Game.hst", kHeartValues[] = "$\\Data\\History\\Hearts.hst", kWorldValues[] = "$\\Data\\History\\World1.hst";
 constexpr int kJarsItem = 8, kMusicItem = 109; // of game.hst
-constexpr int kJarHeart = 9;                   // of hearts.hst: the one of Timberdale, until worlds have saved values of their own
+constexpr int kJarHeart = 9;                   // of hearts.hst, in the saved game of the world
 constexpr int kEntered = 1024, kUsual = 512;   // moments of the cause "Level.", see files/level_music.cpp
 
 void SetParts(TextNode& group, std::vector<TextNode> parts) { group = TextNode::Group(group.name, std::move(parts), group.depth); }
@@ -177,7 +178,6 @@ TextNode NewWorldObject(const std::string& type, const std::string& name, const 
   }
   if (type == kHeart) {
     set(TextNode::Words("A_HIF", kHeartValues, 2));
-    set(TextNode::Whole("A_HII", kJarHeart, 2));
     for (const char* const none : {"A_NDD", "A_SHL", "A_SHW", "A_SHH", "A_SHS", "INTE"})
       set(TextNode::Floats(none, {0}, 2));
   }
@@ -257,6 +257,42 @@ bool CopyMusic(LevelDocument& document, const LevelDocument& from, unsigned gest
   return hasMusic;
 }
 
+void NumberHearts(LevelDocument& document, const std::string& level) {
+  constexpr int kFirst = 11, kCount = 71;           // of a world: 11 to 81
+  constexpr int kFirstOwn = 101, kOwnCount = 899;   // of a level of the game, see menu/saved_games.cpp
+  const bool isWorld = IsCustomWorld(level);
+  const int first = isWorld ? kFirst : kFirstOwn, count = isWorld ? kCount : kOwnCount;
+  const auto jarHeart = isWorld ? FindJarHeart(document) : std::nullopt;
+  const auto itemOf = [](const TextNode& node) { return static_cast<int>(Setting(node, "a_hii", 0)); };
+  std::set<int> used{kShardHeart};
+  std::vector<Key> wanted;
+  for (const Entry& entry : document.All()) {
+    if (!IsObject(*entry.node) || TypeOf(*entry.node) != kHeart)
+      continue;
+    if (entry.key == jarHeart || entry.key < document.Originals().size())
+      used.insert(itemOf(*entry.node));
+    else
+      wanted.push_back(entry.key);
+  }
+  for (const Key key : wanted) {
+    const NodePtr node = document.Find(key);
+    const int now = itemOf(*node);
+    int item = now;
+    if (now <= 0 || used.contains(now) || (!isWorld && now < kFirstOwn)) {
+      const auto id = static_cast<std::uint32_t>(IdOf(*node));
+      auto place = static_cast<int>((isWorld ? id : Crc32(level.data(), level.size()) + id) % static_cast<std::uint32_t>(count));
+      for (int tries = 0; used.contains(first + place) && tries < count; ++tries)
+        place = (place + 1) % count;
+      item = first + place;
+    }
+    used.insert(item);
+    document.Change({key}, [&](TextNode& heart) {
+      SetSetting(heart, TextNode::Words("A_HIF", kHeartValues, 2));
+      SetSetting(heart, TextNode::Whole("A_HII", item, 2));
+    }, "");
+  }
+}
+
 std::optional<Key> FindJarHeart(const LevelDocument& document) {
   for (const Entry& entry : document.All()) {
     if (!IsObject(*entry.node))
@@ -276,6 +312,7 @@ Key PutJarHeart(LevelDocument& document, const Vector& position, unsigned gestur
   }
   const Key deity = NeedDeity(document, gesture);
   TextNode heart = NewWorldObject(kHeart, "Heart for the soul jars", position);
+  SetSetting(heart, TextNode::Whole("A_HII", kJarHeart, 2));
   SetSetting(heart, TextNode::Floats("HIDE", {-1}, 2)); // until the link shows it
   const Key key = document.Add(std::move(heart), "Heart for six jars", gesture);
   auto when = std::vector<TextNode>{TextNode::Words("HSTF", kGameValues, 3), TextNode::Whole("ITM", kJarsItem, 3), TextNode::Whole("COMP", 0, 3),
@@ -330,15 +367,6 @@ float GuessScale(const MapFile& map) {
 }
 
 namespace {
-
-// All parts with this name, in this node and below it
-template <class Visit> void VisitNamed(const TextNode& node, const char* name, const Visit& visit) {
-  for (const TextNode& part : node.parts) {
-    if (SameName(part.name, name))
-      visit(part);
-    VisitNamed(part, name, visit);
-  }
-}
 
 void FindLostLinks(const LevelDocument& document, bool isWorld, std::vector<Problem>& out) {
   std::set<long long> here, before;
@@ -422,7 +450,7 @@ std::vector<Problem> FindProblems(const LevelDocument& document, const HitGround
     out.push_back({Weight::Warning, "Six soul jars, but no heart that they show", {}});
   if (shards > 0 && shards < static_cast<std::size_t>(kShards))
     out.push_back({Weight::Note, "There are only " + std::to_string(shards) + " of the 100 shards that a heart needs", {}});
-  if (CountType(document, kHeart) == 0)
+  if (CountType(document, kHeart) == 0 && shards < static_cast<std::size_t>(kShards))
     out.push_back({Weight::Note, "There is no heart, so the world has no goal", {}});
   if (std::none_of(document.All().begin(), document.All().end(), [](const Entry& entry) { return IsSky(*entry.node); }))
     out.push_back({Weight::Note, "There is no sky and no light", {}});

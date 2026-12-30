@@ -9,6 +9,7 @@
 #include "collision/solid_world.hpp"
 #include "creatures/creatures.hpp"
 #include "files/animation.hpp"
+#include "files/custom_worlds.hpp"
 #include "files/film.hpp"
 #include "files/font.hpp"
 #include "files/game_disc.hpp"
@@ -315,6 +316,7 @@ struct Scene {
   struct Door { // to another level; without a name, this one begins again
     std::string level, entrance;
     bool isDeath = false;
+    bool isFresh = false; // what Vexx has taken and what is not saved is as at his first visit
   };
   std::optional<Door> door; // Vexx has gone through it
   enum class Saving { No, Wanted, Now };
@@ -381,6 +383,7 @@ struct Scene {
 
   // Hub, portals, paintings, and rifts
   Hub hub;
+  std::optional<CustomWorld> world; // that a player has made: Vexx comes back to it instead of the hub
   std::optional<Portals> portals;
   std::optional<std::size_t> cameraFocus, steeringObject; // see HandleCamera
   bool hasFightCamera = true; // see PrepareCamera

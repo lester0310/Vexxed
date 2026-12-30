@@ -24,6 +24,15 @@ ModLibrary::~ModLibrary() {
 void ModLibrary::Refresh() {
   m_mods = ListMods(m_folder);
   std::reverse(m_mods.begin(), m_mods.end());
+  FindClashes();
+}
+
+void ModLibrary::FindClashes() {
+  m_clashes = FindLevelClashes({m_mods.rbegin(), m_mods.rend()}); // it wants the weakest first
+  for (LevelClash& clash : m_clashes) {
+    clash.weaker = m_mods.size() - 1 - clash.weaker;
+    clash.stronger = m_mods.size() - 1 - clash.stronger;
+  }
 }
 
 void ModLibrary::Fail(const std::string& name, const std::string& reason) {
@@ -38,12 +47,14 @@ void ModLibrary::SetEnabled(std::size_t number, bool enabled) {
     ++m_version;
   else
     Fail(m_mods[number].name, error);
+  FindClashes();
 }
 
 void ModLibrary::SaveOrder() {
   std::string error;
   if (!SaveModOrder(m_folder, {m_mods.rbegin(), m_mods.rend()}, error))
     Fail("", error);
+  FindClashes();
   ++m_version;
 }
 

@@ -1,6 +1,6 @@
 #include "menu/mods_page.hpp"
 
-#include "files/game_text.hpp"
+#include "menu/page_words.hpp"
 #include "video/flying_camera.hpp"
 
 #include <algorithm>
@@ -10,26 +10,6 @@
 
 namespace vexxed {
 namespace {
-
-struct Words {
-  const char *english, *french, *german, *spanish, *italian;
-};
-
-std::string Pick(const Words& words, int language) {
-  const char* const text = language == 3 ? words.french : language == 4 ? words.german : language == 6 ? words.spanish : language == 7 ? words.italian : words.english;
-  return TranslateEscapeSequences(text);
-}
-
-// Puts the texts in the place of %1, %2 and %3.
-std::string Fill(std::string text, std::initializer_list<std::string> parts) {
-  char number = '1';
-  for (const std::string& part : parts) {
-    const std::string code{'%', number++};
-    if (const std::size_t at = text.find(code); at != std::string::npos)
-      text.replace(at, code.size(), part);
-  }
-  return text;
-}
 
 constexpr Words kOn{"On", "Oui", "An", "S&iacute;", "S&igrave;"}, kOff{"Off", "Non", "Aus", "No", "No"};
 constexpr Words kImport[] = {{"Import a .zip file...", "Importer un fichier .zip...", ".zip-Datei importieren...", "Importar un archivo .zip...", "Importa un file .zip..."},
@@ -59,9 +39,29 @@ constexpr Words kLater{"You will see the change when the next level begins.", "L
                        "Die &Auml;nderung ist zu sehen, sobald der n&auml;chste Level beginnt.", "Ver&aacute;s el cambio cuando empiece el pr&oacute;ximo nivel.",
                        "Vedrai il cambiamento all'inizio del prossimo livello."};
 constexpr Words kBy{"by %1", "par %1", "von %1", "de %1", "di %1"};
+constexpr Words kClash{"%1 also changes %2 in %3. The upper mod counts.", "%1 change aussi %2 dans %3. Le mod du haut compte.",
+                       "%1 &auml;ndert auch %2 in %3. Die obere Mod z&auml;hlt.", "%1 tambi&eacute;n cambia %2 en %3. Cuenta el mod de arriba.",
+                       "Anche %1 cambia %2 in %3. Conta la mod pi&ugrave; in alto."};
+constexpr Words kLevelClash{"%1 also changes the level %2. Only one of them can count there.", "%1 change aussi le niveau %2. Un seul peut y compter.",
+                            "%1 &auml;ndert auch das Level %2. Nur eine von beiden kann dort z&auml;hlen.",
+                            "%1 tambi&eacute;n cambia el nivel %2. Solo uno puede contar ah&iacute;.",
+                            "Anche %1 cambia il livello %2. Solo una pu&ograve; contare l&igrave;."};
 constexpr Words kNothing{"Where two mods change the same thing, the upper one counts.", "Si deux mods changent la m&ecirc;me chose, celui du haut compte.",
                          "Wo zwei Mods dasselbe &auml;ndern, z&auml;hlt der obere.", "Si dos mods cambian lo mismo, cuenta el de arriba.",
                          "Se due mod cambiano la stessa cosa, conta quello pi&ugrave; in alto."};
+
+// `other`: the mod that has not the focus. There is room for two lines.
+std::string ClashText(const LevelClash& clash, const std::string& other, int language) {
+  const auto shortened = [](const std::string& text) {
+    constexpr std::size_t kLongest = 24;
+    const std::string letters = ToFontLetters(text);
+    return letters.size() > kLongest ? letters.substr(0, kLongest - 3) + "..." : letters;
+  };
+  const std::size_t start = clash.level.rfind('\\') + 1;
+  const std::string level = shortened(clash.level.substr(start, clash.level.rfind('.') - start));
+  return clash.object.empty() ? Fill(Pick(kLevelClash, language), {shortened(other), level})
+                              : Fill(Pick(kClash, language), {shortened(other), shortened(clash.object), level});
+}
 
 } // namespace
 
@@ -173,6 +173,10 @@ std::string ModsPage::Explanation(int language, bool& isNote) const {
   }
   if (m_hasChanged)
     return Pick(kLater, language);
+  if (IsOnMod())
+    for (const LevelClash& clash : m_library.Clashes())
+      if (const std::size_t mod = m_focus - kFirstMod; clash.weaker == mod || clash.stronger == mod)
+        return ClashText(clash, m_library.Mods()[clash.weaker == mod ? clash.stronger : clash.weaker].name, language);
   isNote = false;
   if (!IsOnMod())
     return Pick(kAboutImport, language);

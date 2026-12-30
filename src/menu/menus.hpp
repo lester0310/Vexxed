@@ -42,6 +42,11 @@ public:
   bool ShowsGraphics() const { return m_graphics != nullptr; }
   // Without this, there is no page with mods. It needs the one with graphics settings, too. `library` must stay where it is.
   void OfferMods(ModLibrary& library, ModsPage::Choose choose) { m_mods = {&library, std::move(choose)}; }
+  // Without this, there is no page with the worlds that players have made. It needs the graphics settings, too.
+  void OfferWorlds() { m_hasWorlds = true; }
+  // Which level the player is in from now on. A world has values of its own, see SavedGames; this changes `saved` to them, or back.
+  void ComeTo(const std::string& level);
+  bool SaveWorld(const LevelLinks::SavedValues& values) { return m_savedGames.SaveWorld(values); }
   // Without this, the options have no "Change Disc". It needs the graphics settings, too.
   void OfferDiscChange(std::function<void()> change) { m_changeDisc = std::move(change); }
   bool ShowsMods() const { return m_graphics && m_graphics->ShowsMods(); }
@@ -115,7 +120,10 @@ private:
 
   void Change(const Request& request);
   void Load(const std::string& level, const std::string& entrance);
-  void OpenGraphics(bool startsWithMods = false);
+  enum class FirstPage { Graphics, Mods, Worlds };
+  void OpenGraphics(FirstPage first = FirstPage::Graphics);
+  WorldsPage::Host ForWorlds();
+  bool HasWorlds() { return m_hasWorlds && !FindCustomWorlds(m_files).empty(); }
   void OpenDiscQuestion();
   bool IsPauseMenu() const;
   void Close(std::size_t number);
@@ -141,6 +149,9 @@ private:
   std::optional<Offer> m_offer;
   std::pair<ModLibrary*, ModsPage::Choose> m_mods{};
   std::function<void()> m_changeDisc;
+  bool m_hasWorlds = false, m_isPlaying = false; // Vexx is in a level, not behind the main menu
+  bool m_showedWorlds = false;                   // the main menu that is open has an entry for them
+  std::string m_lastWorld;
   std::unique_ptr<GraphicsScreen> m_graphics; // null: it is not open. It covers all menus, and they stand still.
   std::pair<std::unique_ptr<GraphicsScreen>, int> m_closedGraphics; // as in m_closed
   const MenuScreen* m_movieFrom = nullptr; // the menu that started the movie

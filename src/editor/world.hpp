@@ -32,6 +32,7 @@ const SurfaceInfo& InfoOf(Surface surface);
 using FaceMark = std::array<std::int32_t, 4>;
 
 struct World {
+  std::string title; // that players see; empty: made of the name of its files
   std::string map, solid; // the files, as in PathToText. `solid`: a simpler one for the collision; empty: the map itself
   float scale = 1;
   Vector turn{}, move{}; // degrees, meters

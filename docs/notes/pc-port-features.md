@@ -30,7 +30,9 @@ How **Vexxed** compares with common features added by mature GameCube and N64 de
 | **Mods** | **Mods menu** | Yes | **Done** | Imports a `.zip` or a folder; on/off, order, delete ([notes](mods.md)) |
 | **Mods** | PNG texture replacements | Yes | Done | [PNG mods](mods.md#your-own-textures-png) replace `.tgax` files. DDS is unsupported. |
 | **Mods** | **TikTok and Snuffle** | Rare | Partial | They act if a mod or the PS2 prototype places them. Only the prototype has their models and voices ([notes](creatures.md)). |
-| **Mods** | **Level editor** | Select ports | Partial | `vexxed-editor` changes existing levels and makes new worlds from GLB maps, with *Play from here* ([notes](editor.md)). Worlds have no page in the menu and no saves of their own yet. |
+| **Mods** | **Level editor** | Select ports | Partial | `vexxed-editor` changes existing levels and makes new worlds from GLB maps, with *Play from here* ([notes](editor.md)). Paths, bosses and puzzles have no tools yet. |
+| **Mods** | **Custom worlds** | Select ports | Done | *Custom worlds* in the main menu starts new levels from mods. Each has a saved game of its own ([notes](mods.md#custom-worlds)) |
+| **Mods** | **Mods with only the changes to a level** | Rare | Done | Several mods can change the same level ([notes](mods.md#changes-to-a-level)) |
 | **Mods** | Custom levels & collision compiler | Community | Future | Prerequisite for cut-world recreations |
 | **Cheats & QoL** | **God Mode (`m_bPlayerIsInvincible`)** | Yes | Done | Leftover dev cheat; ignores damage & falls without altering saves |
 | **Cheats & QoL** | **Fly Mode (noclip, mode 27)** | Yes | Done | Leftover dev cheat; works even at full claw power (`L+R` or `N`) |

@@ -4,6 +4,7 @@
 #include "collision/solid_model.hpp"
 #include "files/character.hpp"
 #include "files/model.hpp"
+#include "menu/mods_page.hpp" // ToFontLetters
 #include "player/find_water.hpp"
 #include "player/vexx_modes.hpp"
 #include "scene/assets.hpp"
@@ -104,6 +105,7 @@ void UpdateStage(Scene& scene, const vexxed::CameraControls& controls, float pas
     if (scene.reactions) {
       const int world = scene.reactions->Links().Saved(kGameValues, kWorld);
       scene.stage->SetWorld(world);
+      scene.stage->SetTitle(scene.world ? ToFontLetters(scene.world->title) : std::string());
       scene.vexx->play.SetWorld(world);
     }
     if (const bool hasBars = scene.stage->WantsBars(); std::exchange(scene.hadBars, hasBars) != hasBars)

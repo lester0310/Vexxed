@@ -35,6 +35,7 @@ public:
   // The world he is in: the value 52 of game.hst. Its name is there for some seconds at the start of a level. (The link that shows it again
   // when the value changes is not for the GameCube.)
   void SetWorld(int world) { m_world = world; }
+  void SetTitle(std::string title) { m_title = std::move(title); } // of a world that is not in the game, in the letters of the fonts
   void HideBars() { m_showsBars = false; } // for a video: the scene goes on as usual, but without them
   void Draw() const;
 
@@ -57,6 +58,7 @@ private:
   std::map<std::string, std::vector<GameTexts>> m_texts; // for each file, first in the language of the player
   Messages m_messages{m_letters.font, m_oldLetters.font};
   int m_world = 0;
+  std::string m_title;
   float m_seconds = 0; // since the start of the level
   bool m_wantsBars = false, m_showsBars = true;
   float m_bars = 0; // how far they have come in

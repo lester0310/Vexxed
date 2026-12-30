@@ -118,6 +118,11 @@ constexpr Word kWords[] = {
     {"port\\german\\mods", "Mods", false},
     {"port\\spanish\\mods", "Mods", false},
     {"port\\italian\\mods", "Mod", false},
+    {"port\\worlds", "Custom worlds", false}, // no picture has a "W"
+    {"port\\french\\worlds", "Mondes", false},
+    {"port\\german\\worlds", "Fanwelten", false},
+    {"port\\spanish\\worlds", "Mundos", false},
+    {"port\\italian\\worlds", "Mondi", false},
     {"port\\disc", "Change Disc", false},
     {"port\\french\\disc", "Changer de CD", false},
     {"port\\german\\disc", "Disc wechseln", false},

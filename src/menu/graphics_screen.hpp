@@ -1,5 +1,5 @@
-// Draws the pages with the graphics settings, the controls, the cheats and the mods, and plays their sounds. What they show and do is in
-// graphics_page.hpp, port_pages.hpp and mods_page.hpp.
+// Draws the pages with the graphics settings, the controls, the cheats, the mods and the worlds, and plays their sounds. What they show
+// and do is in graphics_page.hpp, port_pages.hpp, mods_page.hpp and worlds_page.hpp.
 #pragma once
 
 #include "menu/disc_page.hpp"
@@ -12,6 +12,7 @@
 #include "menu/mods_page.hpp"
 #include "menu/port_pages.hpp"
 #include "menu/sharp_words.hpp"
+#include "menu/worlds_page.hpp"
 
 #include <cstddef>
 #include <memory>
@@ -36,6 +37,8 @@ public:
     m_tabs = {Tab::Disc};
     m_tab = 0;
   }
+  // Adds the page with the worlds. `starts`: it is the first one to be seen
+  void OfferWorlds(WorldsPage::Host host, bool starts, const std::string& focus);
   bool ShowsMods() const { return Now() == Tab::Mods; }
   // On top of what is there: the level, which shows what the settings do, or nothing
   void Draw(float seconds);
@@ -49,15 +52,17 @@ private:
       m_cheats.emplace(*cheats, std::move(levels));
   }
 
-  enum class Tab { Graphics, Controls, Cheats, Mods, Disc };
+  enum class Tab { Graphics, Controls, Cheats, Mods, Worlds, Disc };
   int TabCount() const { return static_cast<int>(m_tabs.size()); }
   Tab Now() const { return m_tabs[static_cast<std::size_t>(m_tab)]; }
   std::string TitleOf(Tab tab) const;
+  void ChangeTab(int step);
 
   GraphicsPage m_page;
   std::optional<ControlsPage> m_controls;
   std::optional<CheatsPage> m_cheats;
   std::optional<ModsPage> m_mods;
+  std::optional<WorldsPage> m_worlds;
   std::function<void()> m_changeDisc;
   std::vector<Tab> m_tabs{Tab::Graphics};
   int m_tab = 0; // its number in m_tabs

@@ -2,6 +2,8 @@
 // the spelling of their names, which the reader of compiled_text.hpp leaves out. The form of the file is described there.
 #pragma once
 
+#include "links.hpp" // SameName
+
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -44,6 +46,16 @@ struct TextNode {
   static TextNode Words(std::string_view name, std::string_view text, std::uint8_t depth);
   static TextNode Group(std::string_view name, std::vector<TextNode> parts, std::uint8_t depth);
 };
+
+// Calls `visit` for all parts with this name, in this node and in those below it.
+template <class Node, class Visit>
+void VisitNamed(Node& node, std::string_view name, const Visit& visit) {
+  for (auto& part : node.parts) {
+    if (SameName(part.name, name))
+      visit(part);
+    VisitNamed(part, name, visit);
+  }
+}
 
 struct TextDocument {
   std::string kind = "ati"; // three letters

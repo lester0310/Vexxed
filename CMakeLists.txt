@@ -27,9 +27,10 @@ endfunction()
 
 # Reading the game's files (uses nothing from the layers above)
 add_library(vexxed_files STATIC
-  src/files/animation.cpp src/files/bit_curve.cpp src/files/character.cpp src/files/collision.cpp src/files/compiled_text.cpp src/files/disc_folders.cpp src/files/expression.cpp src/files/expression_names.cpp src/files/film.cpp src/files/font.cpp src/files/game_files.cpp src/files/game_text.cpp src/files/level.cpp src/files/level_music.cpp src/files/links.cpp src/files/materials.cpp src/files/model.cpp src/files/model_cut.cpp src/files/mods.cpp src/files/other_consoles.cpp src/files/other_consoles_ps2.cpp src/files/other_consoles_text.cpp src/files/other_consoles_xbox.cpp src/files/other_sounds.cpp src/files/part_file.cpp src/files/particles.cpp src/files/paths.cpp src/files/performance.cpp
+  src/files/animation.cpp src/files/bit_curve.cpp src/files/character.cpp src/files/collision.cpp src/files/compiled_text.cpp src/files/custom_worlds.cpp src/files/disc_folders.cpp src/files/expression.cpp src/files/expression_names.cpp src/files/film.cpp src/files/font.cpp src/files/game_files.cpp src/files/game_text.cpp src/files/level.cpp src/files/level_changes.cpp src/files/level_music.cpp src/files/links.cpp src/files/materials.cpp src/files/model.cpp src/files/model_cut.cpp src/files/mods.cpp src/files/other_consoles.cpp src/files/other_consoles_ps2.cpp src/files/other_consoles_text.cpp src/files/other_consoles_xbox.cpp src/files/other_sounds.cpp src/files/part_file.cpp src/files/particles.cpp src/files/paths.cpp src/files/performance.cpp
   src/files/saved_values.cpp src/files/sound.cpp src/files/text_document.cpp src/files/texture.cpp src/files/trails.cpp src/files/tree_archive.cpp src/files/way_points.cpp)
 vexxed_target(vexxed_files)
+target_link_libraries(vexxed_files PUBLIC nlohmann_json::nlohmann_json)
 
 # The game's rules and subsystems
 add_library(vexxed_archive STATIC
@@ -109,7 +110,7 @@ target_link_libraries(vexxed_disc PUBLIC vexxed_archive PRIVATE aurora::dvd)
 
 # Models (.glb) and pictures (.png, .jpg) that players make, and the mods with them
 add_library(vexxed_mods STATIC src/mods/glb_files.cpp src/mods/glb_loader.cpp src/mods/glb_materials.cpp src/mods/glb_parse.cpp src/mods/glb_skeleton.cpp src/mods/load_model.cpp src/mods/mod_import.cpp src/mods/mod_library.cpp src/mods/picture_file.cpp src/mods/zip_file.cpp
-  src/menu/mods_page.cpp)
+  src/menu/mods_page.cpp src/menu/worlds_page.cpp)
 vexxed_target(vexxed_mods)
 target_link_libraries(vexxed_mods PUBLIC vexxed_archive nlohmann_json::nlohmann_json PRIVATE PNG::PNG ZLIB::ZLIB ${AURORA_SDL3_TARGET})
 
@@ -269,10 +270,14 @@ add_executable(mod_library_test tests/mod_library_test.cpp)
 vexxed_target(mod_library_test)
 target_link_libraries(mod_library_test PRIVATE vexxed_mods ZLIB::ZLIB)
 add_test(NAME mod_library COMMAND mod_library_test)
+add_executable(worlds_test tests/worlds_test.cpp)
+vexxed_target(worlds_test)
+target_link_libraries(worlds_test PRIVATE vexxed_mods)
+add_test(NAME worlds COMMAND worlds_test)
 
 # Windows: put Aurora's DLLs next to the programs
 if (WIN32)
-  set(programs vexxed vexxed-files vexxed-explorer vexxed-editor installer_test options_test glb_mod_test mod_library_test editor_test editor_world_test)
+  set(programs vexxed vexxed-files vexxed-explorer vexxed-editor installer_test options_test glb_mod_test mod_library_test worlds_test editor_test editor_world_test)
   if (VEXXED_GAME_CODE)
     list(APPEND programs vexxed-compare)
   endif ()

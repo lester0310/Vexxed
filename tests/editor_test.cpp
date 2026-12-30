@@ -4,6 +4,7 @@
 #include "editor/level_document.hpp"
 #include "editor/project.hpp"
 #include "files/level.hpp"
+#include "files/level_changes.hpp"
 #include "files/mods.hpp"
 
 #include <nlohmann/json.hpp>
@@ -147,12 +148,14 @@ static void TestProject() {
   const fs::path folder = fs::temp_directory_path() / "vexxed-editor-test";
   fs::remove_all(folder);
   CHECK(ExportMod(project, folder, {}, error) && ReadModInfo(folder).name == project.name);
-  CHECK(ReadWholeFile(folder / "data/levels/a/a.ati", error) == std::string(wanted.begin(), wanted.end()));
-  CHECK(!fs::exists(folder / "data/levels/b/b.ati"));
+  const auto written = ReadWholeFile(folder / "data/levels/a/a.ati.changes", error); // not the level itself
+  const auto changes = written ? LevelChanges::Read(*written) : std::nullopt;
+  CHECK(changes && ApplyLevelChanges(Sample().Write(), {*changes}) == wanted);
+  CHECK(!fs::exists(folder / "data/levels/a/a.ati") && !fs::exists(folder / "data/levels/b/b.ati.changes"));
   project.levels.begin()->second.document.Undo();
   project.levels.begin()->second.document.Undo();
   project.levels.begin()->second.document.Undo();
-  CHECK(!project.IsChanged() && ExportMod(project, folder, {}, error) && !fs::exists(folder / "data/levels/a/a.ati"));
+  CHECK(!project.IsChanged() && ExportMod(project, folder, {}, error) && !fs::exists(folder / "data/levels/a/a.ati.changes"));
   fs::remove_all(folder);
   fs::create_directories(folder);
   std::ofstream(folder / "letter.txt") << "mine";

@@ -1,14 +1,15 @@
 #include "project.hpp"
 
 #include "world.hpp"
+#include "world_objects.hpp"
 
+#include "files/level_changes.hpp"
 #include "files/mods.hpp"
 #include "files/tree_archive.hpp"
 
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
-#include <cmath>
 #include <fstream>
 #include <iterator>
 #include <system_error>
@@ -21,114 +22,7 @@ using nlohmann::json;
 namespace fs = std::filesystem;
 
 constexpr int kFormat = 1;
-constexpr int kMostLevels = 32; // the same as in the files of the game
 constexpr char kMade[] = "vexxed-editor.json"; // lists what an export has written
-
-bool IsPlain(std::string_view text) {
-  return std::all_of(text.begin(), text.end(), [](char c) { return c >= ' ' && c < 127; });
-}
-
-std::string ToHex(const std::vector<std::uint8_t>& bytes) {
-  constexpr char kDigits[] = "0123456789abcdef";
-  std::string out;
-  for (const std::uint8_t byte : bytes) {
-    out += kDigits[byte >> 4];
-    out += kDigits[byte & 15];
-  }
-  return out;
-}
-
-std::vector<std::uint8_t> FromHex(const std::string& text) {
-  std::vector<std::uint8_t> out;
-  for (std::size_t i = 0; i + 1 < text.size(); i += 2)
-    out.push_back(static_cast<std::uint8_t>(std::stoi(text.substr(i, 2), nullptr, 16)));
-  return out;
-}
-
-// Names and texts of the files are bytes, not UTF-8.
-json WriteText(const std::string& text) {
-  if (IsPlain(text))
-    return text;
-  return json{{"hex", ToHex({text.begin(), text.end()})}};
-}
-
-std::string ReadText(const json& from) {
-  if (from.is_string())
-    return from.get<std::string>();
-  const auto bytes = FromHex(from.at("hex").get<std::string>());
-  return {bytes.begin(), bytes.end()};
-}
-
-json WriteNode(const TextNode& node) {
-  json out{{"name", WriteText(node.name)}, {"head", node.head}, {"depth", node.depth}};
-  if (node.count)
-    out["count"] = *node.count;
-  if (node.Kind() == TextNode::kNamedGroup)
-    out["text"] = WriteText(node.text);
-  if (node.IsGroup()) {
-    out["parts"] = json::array();
-    for (const TextNode& part : node.parts)
-      out["parts"].push_back(WriteNode(part));
-    return out;
-  }
-  // Only what comes back exactly is written in the form that people can read.
-  const auto numbers = node.Numbers();
-  TextNode again = node;
-  again.SetNumbers(numbers);
-  if (node.IsNumber() && again == node && std::all_of(numbers.begin(), numbers.end(), [](double n) { return std::isfinite(n); })) {
-    out["numbers"] = numbers;
-    return out;
-  }
-  const std::string text = node.Text();
-  again.SetText(text);
-  if (node.IsText() && again == node && IsPlain(text))
-    out["words"] = text;
-  else
-    out["hex"] = ToHex(node.bytes);
-  return out;
-}
-
-TextNode ReadNode(const json& from, int level = 0) {
-  if (level > kMostLevels)
-    throw std::runtime_error("too many levels");
-  TextNode out;
-  out.name = ReadText(from.at("name"));
-  out.head = from.at("head").get<std::uint8_t>();
-  out.depth = from.at("depth").get<std::uint8_t>();
-  if (from.contains("count"))
-    out.count = from["count"].get<std::uint16_t>();
-  if (from.contains("text"))
-    out.text = ReadText(from["text"]);
-  if (from.contains("parts")) {
-    for (const json& part : from["parts"])
-      out.parts.push_back(ReadNode(part, level + 1));
-  } else if (from.contains("numbers")) {
-    out.SetNumbers(from["numbers"].get<std::vector<double>>());
-  } else if (from.contains("words")) {
-    out.SetText(from["words"].get<std::string>());
-  } else {
-    out.bytes = FromHex(from.at("hex").get<std::string>());
-  }
-  return out;
-}
-
-// Lists the parts that are different: where they are, and how they are now.
-void Compare(const TextNode& before, const TextNode& now, std::vector<std::size_t>& path, json& out) {
-  if (before == now)
-    return;
-  const auto sameHead = [&] {
-    return before.head == now.head && before.depth == now.depth && before.count == now.count && before.name == now.name && before.text == now.text;
-  };
-  if (!before.IsGroup() || !sameHead() || before.parts.size() != now.parts.size()) {
-    out.push_back({{"at", path}, {"part", WriteNode(now)}});
-    return;
-  }
-  for (std::size_t i = 0; i < now.parts.size(); ++i) {
-    path.push_back(i);
-    Compare(before.parts[i], now.parts[i], path, out);
-    path.pop_back();
-  }
-}
 
 bool PathInFolder(const fs::path& folder, const std::string& name, fs::path& out) {
   out = folder;
@@ -152,17 +46,15 @@ std::vector<std::uint8_t> ToBytes(const std::string& text) { return {text.begin(
 json ChangesOf(const LevelDocument& document) {
   json changed = json::array(), removed = json::array(), added = json::array();
   const auto about = [](const Entry& entry) {
-    return json{{"entry", entry.key}, {"id", IdOf(*entry.node)}, {"name", WriteText(NameOf(*entry.node))}};
+    return json{{"entry", entry.key}, {"id", IdOf(*entry.node)}, {"name", WriteBytes(NameOf(*entry.node))}};
   };
   for (const Entry& entry : document.Originals()) {
     const NodePtr now = document.Find(entry.key);
     if (!now) {
       removed.push_back(about(entry));
     } else if (now != entry.node && *now != *entry.node) {
-      json one = about(entry), parts = json::array();
-      std::vector<std::size_t> path;
-      Compare(*entry.node, *now, path, parts);
-      one["changes"] = std::move(parts);
+      json one = about(entry);
+      one["changes"] = CompareNodes(*entry.node, *now);
       changed.push_back(std::move(one));
     }
   }
@@ -302,7 +194,9 @@ bool ExportMod(const Project& project, const fs::path& folder, const BuildLevel&
       }
       own = std::move(*built);
     } else {
-      own.emplace(level.list, level.document.Write());
+      LevelDocument whole = level.document;
+      NumberHearts(whole, name);
+      own.emplace(level.list + std::string(kChangesEnding), ToBytes(ChangesOf(whole).dump(1, ' ') + "\n"));
     }
     for (const auto& [target, contents] : own) {
       fs::path file;
@@ -318,7 +212,7 @@ bool ExportMod(const Project& project, const fs::path& folder, const BuildLevel&
   // A level that is as it was again must not stay in the mod.
   for (const std::string& old : before) {
     fs::path file;
-    if (std::find(files.begin(), files.end(), old) == files.end() && (old.ends_with(".ati") || old.starts_with("data\\levels\\custom\\")) && PathInFolder(folder, old, file))
+    if (std::find(files.begin(), files.end(), old) == files.end() && (old.ends_with(".ati") || old.ends_with(kChangesEnding) || old.starts_with("data\\levels\\custom\\")) && PathInFolder(folder, old, file))
       fs::remove(file, problem);
   }
   std::string title = project.name;

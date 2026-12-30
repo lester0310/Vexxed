@@ -35,6 +35,7 @@ public:
 
   bool Has(const std::string& name);
   // Returns nothing, and a message in `error`, if the file does not exist or is damaged.
+  // Lists of levels (.ati) also get the changes of the mods, see level_changes.hpp.
   std::optional<std::vector<std::uint8_t>> Read(const std::string& name, std::string& error);
   // The same without the mods.
   std::optional<std::vector<std::uint8_t>> ReadFromDisc(const std::string& name, std::string& error);
@@ -42,6 +43,9 @@ public:
   std::optional<std::vector<std::uint8_t>> ReadUnnamed(const TreeArchive& archive, const TreeArchive::Entry& entry, std::string& error) const;
 
 private:
+  // The file of the strongest mod that has it. `changes`: gets the places of those files of stronger mods that only change it, the weakest first
+  std::optional<std::vector<std::uint8_t>> ReadFromMods(const std::string& name, std::vector<std::filesystem::path>* changes) const;
+
   TreeArchive m_main;
   std::map<std::string, TreeArchive::Entry> m_names;
   std::optional<std::vector<TreeArchive>> m_inner;

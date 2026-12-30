@@ -4,6 +4,7 @@
 #include "collision/solid_model.hpp"
 #include "files/character.hpp"
 #include "files/model.hpp"
+#include "game/heart_choice.hpp"
 #include "player/find_water.hpp"
 #include "player/vexx_body.hpp"
 #include "player/vexx_modes.hpp"
@@ -378,8 +379,12 @@ void UpdateLife(Scene& scene) {
 void KeepHeart(Scene& scene, vexxed::Menus* menus) {
   if (scene.saving == Scene::Saving::No || (menus && menus->IsOpen()))
     return;
-  if (menus && std::exchange(scene.saving, Scene::Saving::Now) == Scene::Saving::Wanted)
+  if (scene.world && menus) { // it has only one saved game, so there is nothing to ask
+    if (!menus->SaveWorld(scene.reactions->Links().Saved()))
+      std::fprintf(stderr, "WARNING: The game in this world cannot be saved\n");
+  } else if (menus && std::exchange(scene.saving, Scene::Saving::Now) == Scene::Saving::Wanted) {
     return menus->Open(kSaveMenu);
+  }
   scene.saving = Scene::Saving::No;
   if (!vexxed::Hub::AskWithHeart(scene.reactions->Links())) // the links of the heart ask too, if the menu could save
     return; // a power
@@ -392,6 +397,17 @@ void KeepHeart(Scene& scene, vexxed::Menus* menus) {
   scene.shakes = {};
   scene.flashes = {};
   scene.flashes.Start({{}, 1, 0, 0, 1});
+}
+
+// Where the way to the hub leads from a world that a player has made: with a new heart, to its start again if more are left there. Else
+// to the page of the worlds, if there are menus.
+Scene::Door WayFromWorld(const Scene& scene) {
+  const LevelLinks& links = scene.reactions->Links();
+  const auto& hearts = scene.world->hearts;
+  const bool isDone = std::all_of(hearts.begin(), hearts.end(), [&](int heart) { return links.Saved(hearts::kFile, heart) != 0; });
+  if (scene.menusOnTop && (isDone || Hub::Asked(links) != Hub::Warp::WithHeart))
+    return {kWorldsPage, ""};
+  return {.level = scene.world->level, .entrance = "", .isFresh = true};
 }
 
 // The ways to other levels that are no doors: the rifts, and what leads to the hub
@@ -410,7 +426,7 @@ void FindWay(Scene& scene) {
   if (scene.door || scene.saving != Scene::Saving::No)
     return;
   if (goesToHub)
-    scene.door = Scene::Door{vexxed::Hub::kLevel, ""};
+    scene.door = scene.world ? WayFromWorld(scene) : Scene::Door{vexxed::Hub::kLevel, ""};
   else if (const auto way = scene.portals ? scene.portals->Update(links, scene.vexx->play.Get().position) : std::nullopt) {
     if (way->isSameLevel && scene.links) {
       if (const auto exit = vexxed::Portals::FindExit(*scene.links, way->entrance, scene.solids)) {

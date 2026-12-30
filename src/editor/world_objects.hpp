@@ -41,6 +41,11 @@ void SetFog(LevelDocument& document, const Fog& fog, unsigned gesture);
 void CopySky(LevelDocument& document, const LevelDocument& from, unsigned gesture); // with its lights and its fog
 bool CopyMusic(LevelDocument& document, const LevelDocument& from, unsigned gesture); // false: that level has none
 
+// Gives each heart that the player has added a place in the saved game that no other one has. In a world, 1 to 81 are free, but for the
+// one for 100 shards. In a level of the game, those belong to its own hearts. The place comes from the ID of the object, so it stays when
+// others are added or deleted.
+void NumberHearts(LevelDocument& document, const std::string& level);
+
 // The heart that appears when Vexx has six jars. Nothing: there is none, or no link shows it
 std::optional<Key> FindJarHeart(const LevelDocument& document);
 // Adds it at this place, with its link. If there is a heart like that already, it is only moved.

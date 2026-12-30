@@ -40,6 +40,8 @@ each line is a file, the number of the value, and the value. There are four game
 They are in the folder that the system gives programs for their data, in `saves`; `--saves FOLDER` chooses another. With `--screenshot`,
 `--record`, `--input` or `--frames`, nothing is written unless `--saves` is there, so a test never changes the player's games.
 
+A world from a mod has one more game, `worlds/NAME.txt`, see [mods](mods.md#custom-worlds). While Vexx is in it, no link can reach the four games.
+
 A link asks with the event `MemU.`, and the answer comes as the cause `MemU`: `C` is the bit of what was asked, and `S` the bit 2 + the number
 of the error in `GC_MemoryCard.cpp`: 4 it worked, 0x40000 there is no file, 0x2000000 the file is damaged, 0x4000 it cannot be written.
 

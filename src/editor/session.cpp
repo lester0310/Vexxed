@@ -388,6 +388,7 @@ bool Session::Play(const vexxed::Level::Start& from) {
   }
   char place[160];
   std::snprintf(place, sizeof place, "%.3f,%.3f,%.3f,%.1f", from.position[0], from.position[1], from.position[2], from.degrees);
+  fs::remove_all(folder / "saves" / "worlds", problem); // each try begins without hearts
   // With a folder for saves of its own, the game leaves the player's saves and other mods alone.
   const std::vector<std::string> words = {PathToText(program), m_path, "--mod", PathToText(folder / "level"), "--saves", PathToText(folder / "saves"),
                                           "--level", Level(), "--play", "--from", place};

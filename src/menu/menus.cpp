@@ -46,6 +46,8 @@ bool Menus::ForPlayOutput::ChangeLevels(const LevelLinks::LevelChange& change) {
       m_menus.m_popupChange = PopupChange{};
     return true;
   }
+  if (!m_menus.m_savedGames.World().empty() && change.level.ends_with("\\ingamesave.atr"))
+    return true; // the world has only one saved game, so there is nothing to ask. KeepHeart writes it.
   const bool isBreakout = change.level.ends_with("\\breakoutgameoverscreen.atr"); // it lies over the game
   const bool isFrontEnd = change.level.find("\\frontend\\") != std::string::npos || isBreakout;
   if ((change.actions & (kReplace | kReplaceAll | kOnTop)) != 0 && !isFrontEnd)
@@ -76,11 +78,31 @@ void Menus::OfferGraphics(GraphicsSettings& settings, GraphicsPage::Choices choi
   m_offer = {&settings, settings, std::move(choices), controls, cheats};
 }
 
-void Menus::OpenGraphics(bool startsWithMods) {
+WorldsPage::Host Menus::ForWorlds() {
+  return {[this] { return FindCustomWorlds(m_files); },
+          [this](const CustomWorld& world) { return m_savedGames.CountWorldHearts(CustomWorldKey(world.level), world.hearts); },
+          [this](const CustomWorld& world) { WarpTo(world.level); },
+          [this](const CustomWorld& world) { m_savedGames.EraseWorld(CustomWorldKey(world.level)); }};
+}
+
+void Menus::OpenGraphics(FirstPage first) {
   if (!m_offer || m_graphics)
     return;
   m_graphics = GraphicsScreen::Load(m_files, m_sounds, m_words, GraphicsPage(*m_offer->settings, m_offer->choices, m_offer->started), language,
-                                    m_offer->controls, m_offer->cheats, m_mods.first, m_mods.second, startsWithMods);
+                                    m_offer->controls, m_offer->cheats, m_mods.first, m_mods.second, first == FirstPage::Mods);
+  if (m_graphics && m_hasWorlds && !m_isPlaying) // or a game that is not saved would be lost
+    m_graphics->OfferWorlds(ForWorlds(), first == FirstPage::Worlds, m_lastWorld);
+}
+
+void Menus::ComeTo(const std::string& level) {
+  m_isPlaying = !level.empty() && level.find("\\frontend\\") == std::string::npos;
+  if (IsCustomWorld(level)) {
+    m_lastWorld = level;
+    if (m_savedGames.World() != CustomWorldKey(level))
+      saved = m_savedGames.EnterWorld(CustomWorldKey(level), saved);
+  } else {
+    saved = m_savedGames.LeaveWorld(saved);
+  }
 }
 
 void Menus::OpenDiscQuestion() {
@@ -98,6 +120,9 @@ void Menus::AskLanguage(const std::string& afterwards) {
 
 void Menus::LeaveWorldFor(const std::string& level) {
   CloseAll();
+  m_isPlaying = false;
+  if (level == kWorldsPage)
+    Open(kMainMenu); // it is behind the page
   Open(level);
   if (!m_wanted)
     m_wanted = World{};
@@ -107,7 +132,9 @@ void Menus::Load(const std::string& level, const std::string& entrance) {
   if (level == kGraphicsPage)
     return OpenGraphics();
   if (level == kModsPage)
-    return OpenGraphics(true);
+    return OpenGraphics(FirstPage::Mods);
+  if (level == kWorldsPage)
+    return OpenGraphics(FirstPage::Worlds);
   if (level == kDiscPage)
     return OpenDiscQuestion();
   std::string error;
@@ -121,6 +148,8 @@ void Menus::Load(const std::string& level, const std::string& entrance) {
     m_wanted = World{level, entrance};
     return;
   }
+  if (level == kMainMenu)
+    m_showedWorlds = HasWorlds();
   if (level == kOptionsMenu)
     m_afterLanguage.clear(); // from now on, the choice of a language leads back to here
   MenuScreen::Host host;
@@ -134,7 +163,7 @@ void Menus::Load(const std::string& level, const std::string& entrance) {
   host.useMemoryCard = [this](MenuScreen&, const LinkEvent& event) { m_cardEvents.emplace_back(event, kCardTime); };
   host.words = &m_words;
   auto screen = MenuScreen::Load(level, m_files, m_effectFiles, m_sounds, saved, language, std::move(host),
-                                 [&](LinkedLevel& opened) { AddPortEntries(level, language, m_afterLanguage, opened, m_mods.first != nullptr, m_changeDisc != nullptr); }, error);
+                                 [&](LinkedLevel& opened) { AddPortEntries(level, language, m_afterLanguage, opened, m_mods.first != nullptr, m_changeDisc != nullptr, m_showedWorlds); }, error);
   if (!screen) {
     std::fprintf(stderr, "WARNING: The menu %s cannot be opened: %s\n", level.c_str(), error.c_str());
     return;
@@ -225,6 +254,9 @@ void Menus::Change(const Request& request) {
       Close(static_cast<std::size_t>(from - m_screens.begin()));
     return;
   }
+  // "Quit" and the end of the last life lead to the first pictures of the game. From a world, the way back to the others is shorter.
+  if ((actions & kReplaceAll) != 0 && !m_savedGames.World().empty() && level.ends_with("legalscreen.atr"))
+    return LeaveWorldFor(kWorldsPage);
   if ((actions & kReplaceAll) != 0)
     CloseAll();
   else if ((actions & kReplace) != 0 && !m_screens.empty())
@@ -287,6 +319,10 @@ void Menus::Update(float seconds, const LevelLinks::Buttons& buttons) {
     if (!m_graphics->Update(seconds, buttons)) {
       m_closedGraphics = {std::move(m_graphics), kFramesInFlight};
       m_isNew = true;
+      if (Top() && Top()->Name() == kMainMenu && m_showedWorlds != HasWorlds()) { // the first world was imported, or the last one deleted
+        Close(m_screens.size() - 1);
+        Load(kMainMenu, "");
+      }
     }
     return;
   }

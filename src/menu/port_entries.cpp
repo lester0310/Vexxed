@@ -281,12 +281,77 @@ bool MakeModsEntry(LinkedLevel& level, std::uint32_t entry, std::uint32_t bright
   return true;
 }
 
-void ChangeMainMenu(LinkedLevel& level, bool hasMods) {
+// Puts "Custom Worlds" in the place of "Mods", and that below it. Both are made of the same entry.
+void AddWorldsEntry(LinkedLevel& level, std::uint32_t mods, std::uint32_t brightMods) {
+  constexpr std::uint32_t kNew = 1201, kNewBright = 1202;
+  constexpr float kStep = 6.6f; // the distance between the entries
+  const Object *const normal = Find(level, mods), *const bright = Find(level, brightMods);
+  if (!normal || !bright)
+    return;
+  const auto rename = [&](std::uint32_t& id) { id = id == mods ? kNew : id == brightMods ? kNewBright : id; };
+  const auto make = [&](Object object, const char* ending) {
+    rename(object.id);
+    object.name = kWorldsPage;
+    SetWidget(object, "w_bm", std::string(kWorldsPage) + ending, 0);
+    ChangeLinks(object, [&](Link& link) {
+      for (LinkEvent& event : link.events) {
+        rename(event.id);
+        if (event.kind == EventKind::Level)
+          Set(event.parameters, "ln", kWorldsPage, 0);
+      }
+    });
+    return object;
+  };
+  Object made = make(*normal, "-dark.tga"), madeBright = make(*bright, "-light.tga");
+  for (Object& object : level.objects) // what others tell "Mods", such as to appear
+    if (object.id != mods && object.id != brightMods)
+      ChangeLinks(object, [&](Link& link) {
+        const std::vector<LinkEvent> events = link.events;
+        for (LinkEvent event : events)
+          if ((event.id == mods || event.id == brightMods) && event.kind != EventKind::Focus) {
+            rename(event.id);
+            link.events.push_back(std::move(event));
+          }
+      });
+  SetHeight(level, mods, normal->position[1] - kStep);
+  SetHeight(level, brightMods, bright->position[1] - kStep);
+  level.objects.push_back(std::move(made));
+  level.objects.push_back(std::move(madeBright));
+}
+
+// The prototype has one more entry, "Free Strategy Guide", where "Mods" goes. All others move closer together.
+void MakeRoomForWorlds(LinkedLevel& level, std::uint32_t options, std::uint32_t mods, std::uint32_t brightMods) {
+  const auto number = [&](const char* picture) { return NumberOf(level, picture, kNoObject); };
+  const std::uint32_t guide = number("\\Opt_FREE-Dark.tga");
+  if (guide == kNoObject)
+    return;
+  constexpr float kTop = 14.95f, kStep = 5.2f; // the guide has three lines, so it stays where it is
+  const std::pair<std::uint32_t, std::uint32_t> entries[] = {{number("\\Opt_LoadGame-Night.tga"), number("\\Opt_LoadGame-Light.tga")},
+                                                            {number("\\Opt_NewGame-Dark.tga"), number("\\Opt_NewGame-Light.tga")},
+                                                            {options, number("\\Options-Light.tga")},
+                                                            {1201, 1202},
+                                                            {mods, brightMods}};
+  std::vector<std::uint32_t> order;
+  for (const auto& [normal, bright] : entries) {
+    const float height = kTop - kStep * static_cast<float>(order.size());
+    SetHeight(level, normal, height);
+    SetHeight(level, bright, height);
+    order.push_back(normal);
+  }
+  order.push_back(guide);
+  JoinEntries(level, order);
+}
+
+void ChangeMainMenu(LinkedLevel& level, bool hasMods, bool hasWorlds) {
   const std::uint32_t kOptions = NumberOf(level, "\\Options-Dark.tga", 8), kExtras = NumberOf(level, "\\Opt_Extras-Dark.tga", 2),
                       kExtrasBright = NumberOf(level, "\\Opt_Extras-Light.tga", 1);
   const bool isLast = !hasMods || !MakeModsEntry(level, kExtras, kExtrasBright, kOptions); // Options
   if (isLast)
     std::erase_if(level.objects, [&](const Object& object) { return object.id == kExtras || object.id == kExtrasBright; });
+  else if (hasWorlds) {
+    AddWorldsEntry(level, kExtras, kExtrasBright);
+    MakeRoomForWorlds(level, kOptions, kExtras, kExtrasBright);
+  }
   Object* const options = Find(level, kOptions);
   if (!options)
     return;
@@ -322,7 +387,8 @@ void ChangeMainMenu(LinkedLevel& level, bool hasMods) {
 
 } // namespace
 
-void AddPortEntries(const std::string& name, int language, const std::string& afterLanguage, LinkedLevel& level, bool hasMods, bool hasDisc) {
+void AddPortEntries(const std::string& name, int language, const std::string& afterLanguage, LinkedLevel& level, bool hasMods, bool hasDisc,
+                    bool hasWorlds) {
   if (SameFileName(name, kOptionsMenu))
     ChangeOptions(level, hasDisc);
   else if (SameFileName(name, kLanguageMenu))
@@ -330,7 +396,7 @@ void AddPortEntries(const std::string& name, int language, const std::string& af
   else if (SameFileName(name, kPauseMenu))
     AddGraphicsHint(level, SettingsTitle(language));
   else if (SameFileName(name, kMainMenu))
-    ChangeMainMenu(level, hasMods);
+    ChangeMainMenu(level, hasMods, hasWorlds);
 }
 
 } // namespace vexxed

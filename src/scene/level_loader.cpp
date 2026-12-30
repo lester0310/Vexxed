@@ -3,6 +3,7 @@
 #include "collision/solid_model.hpp"
 #include "creatures/creature_settings.hpp"
 #include "files/character.hpp"
+#include "files/custom_worlds.hpp"
 #include "files/level_music.hpp"
 #include "files/model.hpp"
 #include "files/sound.hpp"
@@ -212,6 +213,8 @@ bool LoadLevel(vexxed::GameFiles& files, const LevelRequest& request, const vexx
     if (const auto exit = vexxed::Portals::FindExit(*scene.links, request.entrance, scene.solids))
       scene.start = exit;
   scene.levelFile = request.level;
+  if (IsCustomWorld(request.level))
+    scene.world = ReadCustomWorld(files, request.level);
   scene.hasGivenStart = request.from.has_value();
   if (request.from) {
     scene.start = request.from;

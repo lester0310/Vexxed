@@ -107,6 +107,7 @@ void Session::LoadWorld(GameFiles& files, const fs::path& folder, const fs::path
 LevelDocument Session::MakeWorld(GameFiles& files, const std::string& path, const MapFile& map, const std::string& sky) {
   LevelDocument out = EmptyLevel();
   World world;
+  world.title = PathToText(TextToPath(path).stem());
   world.map = path;
   world.scale = GuessScale(map);
   out.Add(world.Write(), "");

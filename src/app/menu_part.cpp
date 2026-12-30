@@ -59,6 +59,7 @@ std::unique_ptr<MenuPart> MenuPart::Open(const Options& options, std::string& er
     part->menus->KeepWordsIn(folder.parent_path() / "words");
   if (options.isInstalled)
     part->menus->OfferDiscChange(&AskForDiscChange);
+  part->menus->OfferWorlds();
   if (part->mods)
     part->menus->OfferMods(*part->mods, [owner = part.get()](bool isFolder) { owner->ChooseMod(isFolder); });
   return part;

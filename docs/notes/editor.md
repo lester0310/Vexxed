@@ -40,6 +40,7 @@ music, and the tab **World** has the rest:
 
 | Part | What it does |
 |---|---|
+| Name | What players see in the menu |
 | Map | Scale, turn and move it. *Show Vexx and his jumps* shows at the mouse how large he is, and how high and far he gets. *Read again* loads the file after you changed it |
 | Start and goal | *Start here* puts Vexx in the middle of the picture. *Add the heart for six jars* also makes the link that shows it |
 | Surfaces | *Paint with the mouse*: climbable, ledge, monkey bar, slippery, no wall jump, lava, not solid. `Shift` erases. *Find ledges* marks the ground above walls |
@@ -52,15 +53,19 @@ game, and then only looks at what you have changed.
 - Only the front of a triangle is solid, as in the game. If Vexx falls through, use *Solid from both sides*, or turn the normals around in Blender.
 - With one jump Vexx reaches a ledge up to 3.3 m high, and only where the ground above is painted as a ledge.
 - The project remembers where the map is, not the map itself. If you give the project away, put the map beside it.
-- Until worlds have saves of their own, the heart uses the place of the jar heart of Timberdale. After taking it, Vexx goes to the hub, as in the game.
+- Each heart has a place of its own in the saved game of the world. The editor chooses it at the export, and it stays the same when you change the world later.
+- For 100 shards the game itself makes a heart where Vexx takes the last one. It needs no link. It appears when he steps out of the light, and he must jump for it.
 - Maps with more than 40,000 triangles are split into several models.
-- To start an exported world: `./build/release/vexxed DISC --mod FOLDER --level 'data\levels\custom\NAME\NAME.atr' --play`. There is no menu for it yet.
+- To play an exported world, import its folder on the page **Mods** of the game, or a `.zip` of it. Then it is in **Custom worlds**, see [mods](mods.md#custom-worlds).
+- *Play from here* begins without hearts each time.
 
 ## What to know
 
 - **Copies of pickups:** the game remembers what was taken by *Saved in* and *Saved as number*. A copy has the same number until you change it.
 - **Bosses** need the links and helpers around them. Alone, they stand there and do not fight.
-- **Do not share an exported mod yet.** It has the whole list of objects of each changed level, and that comes from the game.
+- **What is in an exported mod:** of a level of the game, only your changes. Of a new world, all of it: your map, and the settings of the sky and lights from the level that you
+  chose. Share only maps that are yours to share.
+- Added hearts in a level of the game are saved with the game, and the doors of the hub count them.
 - A project (`.vexxedit`) only has your changes. It fits the edition of the game that it was made with.
 - **If the game stops with an error** after **Play from here**, the editor shows the error. All that the game wrote is in `play/game.txt`, in the folder of the editor.
 - While there are changes that are not saved, a copy is written every 30 seconds. After a crash, the editor offers it.
