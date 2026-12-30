@@ -216,6 +216,16 @@ void Window::Delete() {
   LevelDocument* const document = m_session.Document();
   if (!document || !m_session.Scene() || m_session.Selected().empty())
     return;
+  for (const Arena& arena : Arenas()) { // with all of a fight, its score goes too
+    const auto there = ArenaIn(*document, arena);
+    if (!there.empty() && std::all_of(there.begin(), there.end(), [&](Key key) { return m_session.IsSelected(key); })) {
+      auto all = m_session.Selected();
+      for (const Key key : ArenaIn(*document, arena, true))
+        if (!m_session.IsSelected(key))
+          all.push_back(key);
+      m_session.Select(all);
+    }
+  }
   if (document->LinkedTo(m_session.Selected()).empty())
     document->Remove(m_session.Selected());
   else
@@ -267,6 +277,8 @@ void Window::Shortcuts() {
   if (ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
     if (m_view.brush)
       m_view.brush.reset();
+    else if (m_view.drawnPath)
+      m_view.drawnPath.reset();
     else
       m_session.Select({});
   }
@@ -628,7 +640,10 @@ void Window::Draw(float width, float height) {
   m_view.listsWidth = left;
   if (m_hasLists) {
     panel("Lists", 0, bar, left, middle, 0, ImGuiWindowFlags_NoBackground); // see Previews
-    if (m_session.Scene() && ImGui::BeginTabBar("Lists")) {
+    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, {4 * s, ImGui::GetStyle().FramePadding.y}); // or there is no space for the names of all
+    const bool hasTabs = m_session.Scene() && ImGui::BeginTabBar("Lists");
+    ImGui::PopStyleVar();
+    if (hasTabs) {
       if (ImGui::BeginTabItem("Objects")) {
         ObjectList();
         ImGui::EndTabItem();
@@ -642,6 +657,10 @@ void Window::Draw(float width, float height) {
         ImGui::EndTabItem();
       } else {
         m_view.brush.reset(); // painting is only possible with its choices
+      }
+      if (ImGui::BeginTabItem("Action")) {
+        MechanicsPanel();
+        ImGui::EndTabItem();
       }
       if (ImGui::BeginTabItem("Check")) {
         CheckPanel();

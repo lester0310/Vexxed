@@ -458,6 +458,8 @@ int RunProgram(int argc, char* argv[]) {
         door.level = vexxed::Hub::LevelAfterDeath(options.level);
       if (menus && (door.level.find("\\frontend\\") != std::string::npos || door.level == kWorldsPage)) {
         menus->LeaveWorldFor(door.level);
+      } else if (menus && !door.isDeath && LeavesWorld(options.level, door.level)) {
+        menus->WarpTo(std::move(door.level), std::move(door.entrance));
       } else if (auto next = GoThroughRift(door, options, scene)) {
         enter(std::move(next));
       } else if ((next = waitFor(menus ? menus->language : scene.language, [&] { return GoThrough(door, options, scene, error); }))) {

@@ -39,6 +39,11 @@ std::string CustomWorldKey(const std::string& level) {
   return level.substr(start, level.size() - start - kEnding.size());
 }
 
+bool LeavesWorld(const std::string& from, const std::string& to) {
+  const bool wasWorld = IsCustomWorld(from), isWorld = IsCustomWorld(to);
+  return wasWorld != isWorld || (isWorld && CustomWorldKey(from) != CustomWorldKey(to));
+}
+
 CustomWorld ReadCustomWorld(GameFiles& files, const std::string& level) {
   CustomWorld out;
   out.level = level;

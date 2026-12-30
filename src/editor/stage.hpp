@@ -11,11 +11,13 @@
 #include "files/game_files.hpp"
 #include "game/level_effects.hpp"
 #include "files/level.hpp"
+#include "files/paths.hpp"
 #include "mods/load_model.hpp"
 #include "video/model.hpp"
 
 #include <array>
 #include <map>
+#include <memory>
 #include <optional>
 #include <string>
 #include <vector>
@@ -56,10 +58,13 @@ public:
     Shape shape = Shape::None;
     Matrix shapePlace = kNoChange;
     std::vector<Vector> way{}; // of a path: points on its curve, from its start to its end
+    std::shared_ptr<const LevelPath> curve{};
     bool IsMarker() const { return pieces.empty(); } // has no model, so that only a mark shows where it is
   };
   const std::map<Key, Thing>& Things() const { return m_things; }
   const Thing* Find(Key key) const;
+  // Draws these things so far away from their places, until the next call. For a look at how they move
+  void SetShifts(std::map<Key, Vector> shifts);
   // The corners of the box around a piece, in the level. Bit 0 of the number is x, bit 1 is y, bit 2 is z
   std::array<Vector, 8> Corners(const Piece& piece) const;
 
@@ -133,6 +138,7 @@ private:
   std::vector<Piece> m_ground;
   std::vector<PlacedModel> m_paint;
   std::map<Key, Thing> m_things;
+  std::map<Key, Vector> m_shifts;
   std::map<std::string, Shape> m_shapes;
   std::map<std::string, std::optional<Sample>> m_samples;
   Vector m_low{}, m_high{};

@@ -53,6 +53,8 @@ void View::Reset(const Stage& stage, const std::optional<Level::Start>& start) {
   m_covered.clear();
   m_brushed.clear();
   brush.reset();
+  drawnPath.reset();
+  showsMovement = false;
   previews.Clear();
 }
 
@@ -80,15 +82,20 @@ void View::Update(Session& session, const Spot& corner, const Spot& size, float 
   m_lens.view = m_camera.View();
   if (brush && session.OpenWorld())
     Paint(session, isHovered);
+  else if (drawnPath)
+    DrawPath(session, isHovered);
   else
     HandleMouse(session, isHovered);
   if (session.Scene()) {
     session.Update(); // what the mouse has changed is drawn now, not one frame later
+    ShowMovement(session);
     ImDrawList& list = *ImGui::GetWindowDrawList();
     list.PushClipRect({corner[0], corner[1]}, {corner[0] + size[0], corner[1] + size[1]}, true);
     DrawMarks(session, list);
     if (brush && session.OpenWorld())
       DrawBrush(session, list);
+    else if (drawnPath)
+      DrawNextPoint(session, list);
     else
       DrawHandles(session, list);
     if (hasGuide && isHovered && session.OpenWorld())
@@ -439,13 +446,13 @@ std::optional<Vector> View::InFront(Session& session) const {
   return surface && Length(*surface - m_camera.eye) < kMost ? surface : std::nullopt;
 }
 
-Vector View::FreeSpot(Session& session, const Vector& place) const {
-  constexpr float kApart = 1.5f, kReach = 3; // meters
+Vector View::FreeSpot(Session& session, const Vector& place, float apart) const {
+  constexpr float kReach = 3; // meters
   const auto isFree = [&](const Vector& spot) {
     const auto& things = session.Scene()->Things();
     return std::none_of(things.begin(), things.end(), [&](const auto& thing) {
       const Vector way = thing.second.place - spot;
-      return thing.second.kind != Kind::Path && std::fabs(way[1]) < kReach && std::hypot(way[0], way[2]) < kApart * 0.6f;
+      return thing.second.kind != Kind::Path && std::fabs(way[1]) < kReach && std::hypot(way[0], way[2]) < apart * 0.6f;
     });
   };
   // In squares around it, each larger than the one before
@@ -454,7 +461,7 @@ Vector View::FreeSpot(Session& session, const Vector& place) const {
       for (int z = -ring; z <= ring; ++z) {
         if (std::max(std::abs(x), std::abs(z)) != ring)
           continue;
-        const Vector from = place + Vector{static_cast<float>(x) * kApart, 1, static_cast<float>(z) * kApart};
+        const Vector from = place + Vector{static_cast<float>(x) * apart, 1, static_cast<float>(z) * apart};
         const auto below = session.Scene()->PointAt({from, {0, -1, 0}}, false);
         const Vector spot = {from[0], below && below->distance < kReach ? from[1] - below->distance : place[1], from[2]};
         if (isFree(spot))
@@ -466,9 +473,12 @@ Vector View::FreeSpot(Session& session, const Vector& place) const {
 void View::AddInFront(Session& session, const std::string& type) {
   if (!session.Scene())
     return;
-  const Ray ray = m_lens.Through({m_lens.corner[0] + m_lens.size[0] / 2, m_lens.corner[1] + m_lens.size[1] / 2});
+  Add(session, type, FreeSpot(session, NewSpot(session)));
+}
+
+Vector View::NewSpot(Session& session) const {
   constexpr float kUsual = 10;
-  Add(session, type, FreeSpot(session, InFront(session).value_or(ray.At(kUsual))));
+  return InFront(session).value_or(m_lens.Through({m_lens.corner[0] + m_lens.size[0] / 2, m_lens.corner[1] + m_lens.size[1] / 2}).At(kUsual));
 }
 
 Level::Start View::WhereToPlay(Session& session) const {

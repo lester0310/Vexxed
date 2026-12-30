@@ -299,6 +299,11 @@ void Window::CheckPanel() {
       const auto met = stage.HitGround({from, along});
       return met ? std::optional(GroundHit{met->distance, met->isBack}) : std::nullopt;
     });
+    for (const std::string& level : LevelsBehind(document)) {
+      const auto& known = m_session.Levels();
+      if (IsWorldName(level) && !m_session.GetProject().levels.contains(level) && std::none_of(known.begin(), known.end(), [&](const LevelEntry& one) { return one.file == level; }))
+        m_problems.push_back({Problem::Weight::Error, "A portal leads to " + level + ", which is not in this project", {}});
+    }
   }
   ImGui::BeginChild("Problems");
   if (m_problems.empty())

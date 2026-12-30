@@ -1,6 +1,8 @@
 // The lists at the left and the settings at the right.
 #include "window.hpp"
 
+#include "link_parts.hpp"
+
 #include "explorer/style.hpp"
 #include "files/links.hpp" // SameName
 #include "files/tree_archive.hpp"
@@ -172,7 +174,7 @@ void Window::Catalog() {
         ImGui::TextUnformatted(type.label.c_str());
         ImGui::EndDragDropSource();
       }
-      Hint(type.file + (type.kind == Kind::Boss ? "\nA boss needs links and helpers around him. Alone he does not fight." : ""));
+      Hint(type.file + (type.kind == Kind::Boss ? "\nAlone he does not fight. The tab Action has whole fights." : ""));
       ImGui::PopID();
     }
   }
@@ -377,6 +379,9 @@ void Window::Inspector() {
   } else {
     ImGui::TextDisabled(IsAbsolutePath(*node) ? "Its points are fixed places in the level." : "Only the way between its points counts, not where they are.");
   }
+  PathFields(entry);
+  if (document.Find(entry.key) != node) // the panel shows the new one in the next frame
+    return ImGui::PopID();
   // The settings of the object first, then its links and everything else as it is in the file.
   auto copy = std::make_shared<TextNode>(*node);
   bool isChanged = false;
@@ -388,10 +393,16 @@ void Window::Inspector() {
   }
   if (!IsPath(*node))
     AddSetting(entry);
+  if (isChanged && document.Find(entry.key) == node) {
+    document.Replace({{entry.key, copy}}, "Change a setting", m_edit);
+    return ImGui::PopID();
+  }
+  if (!IsPath(*node))
+    LinkFields(entry);
   ImGui::SeparatorText("In the file");
   for (std::size_t i = 0; i < copy->parts.size(); ++i) {
     TextNode& part = copy->parts[i];
-    if (SameName(part.name, "actor_variables") || SameName(part.name, "pos") || SameName(part.name, "rot") || SameName(part.name, "scale"))
+    if (SameName(part.name, "actor_variables") || SameName(part.name, "pos") || SameName(part.name, "rot") || SameName(part.name, "scale") || IsLink(part))
       continue;
     TextNode alone;
     alone.parts.push_back(std::move(part));

@@ -2,6 +2,7 @@
 
 #include "handles.hpp"
 #include "kinds.hpp"
+#include "link_parts.hpp"
 
 #include "files/custom_worlds.hpp"
 #include "files/links.hpp" // SameName
@@ -19,67 +20,10 @@ namespace {
 
 using namespace vector_math;
 
-constexpr char kGameValues[] = "$\\Data\\History\\Game.hst", kHeartValues[] = "$\\Data\\History\\Hearts.hst", kWorldValues[] = "$\\Data\\History\\World1.hst";
+constexpr char kHeartValues[] = "$\\Data\\History\\Hearts.hst", kWorldValues[] = "$\\Data\\History\\World1.hst";
 constexpr int kJarsItem = 8, kMusicItem = 109; // of game.hst
 constexpr int kJarHeart = 9;                   // of hearts.hst, in the saved game of the world
 constexpr int kEntered = 1024, kUsual = 512;   // moments of the cause "Level.", see files/level_music.cpp
-
-void SetParts(TextNode& group, std::vector<TextNode> parts) { group = TextNode::Group(group.name, std::move(parts), group.depth); }
-
-// Sets a part of the settings of an object, and adds it if there is none.
-void SetSetting(TextNode& object, TextNode part) {
-  TextNode* settings = object.Find("actor_variables");
-  if (!settings) {
-    object.parts.push_back(TextNode::Group("ACTOR_VARIABLES", {}, static_cast<std::uint8_t>(object.depth + 1)));
-    settings = &object.parts.back();
-  }
-  part.depth = static_cast<std::uint8_t>(settings->depth + 1);
-  if (TextNode* const old = settings->Find(part.name)) {
-    *old = std::move(part);
-    return;
-  }
-  auto parts = std::move(settings->parts);
-  parts.push_back(std::move(part));
-  SetParts(*settings, std::move(parts));
-}
-
-double Setting(const TextNode& object, const char* name, double other) {
-  const TextNode* const settings = object.Find("actor_variables");
-  const TextNode* const part = settings ? settings->Find(name) : nullptr;
-  return part ? part->Number(other) : other;
-}
-
-TextNode Named(const char* name, const char* text, std::vector<TextNode> parts, std::uint8_t depth) {
-  TextNode out = TextNode::Group(name, std::move(parts), depth);
-  out.head = static_cast<std::uint8_t>((out.head & ~0x1F) | TextNode::kNamedGroup);
-  out.text = text;
-  return out;
-}
-
-// The parts that all causes and all events have
-std::vector<TextNode> CauseParts() {
-  return {TextNode::Words("CM", "", 3), TextNode::Whole("CR", 0, 3), TextNode::Floats("CP", {0}, 3), TextNode::Floats("CC", {0}, 3)};
-}
-std::vector<TextNode> EventParts(long long target, float delay = 0) {
-  return {TextNode::Whole("TARGETID", target, 4), TextNode::Whole("EF", 0, 4), TextNode::Floats("ED", {delay}, 4), TextNode::Whole("EX", 0, 4),
-          TextNode::Floats("EP", {0}, 4), TextNode::Floats("ER", {0}, 4), TextNode::Floats("EL", {0}, 4), TextNode::Whole("EE", 0, 4),
-          TextNode::Whole("ES", 0, 4), TextNode::Words("EA", "", 4)};
-}
-TextNode Link(const char* cause, std::vector<TextNode> more, std::vector<TextNode> events) {
-  auto parts = CauseParts();
-  std::move(more.begin(), more.end(), std::back_inserter(parts));
-  return TextNode::Group("LINK", {Named("CAUSE", cause, std::move(parts), 2), TextNode::Group("EVENTS", std::move(events), 2)}, 1);
-}
-
-const TextNode* CauseOf(const TextNode& link, const char* kind) {
-  const TextNode* const cause = SameName(link.name, "link") ? link.Find("cause") : nullptr;
-  return cause && SameName(cause->text, kind) ? cause : nullptr;
-}
-
-double NumberOf(const TextNode& node, const char* name) {
-  const TextNode* const part = node.Find(name);
-  return part ? part->Number() : 0;
-}
 
 bool IsItem(const TextNode& node, int item) {
   const TextNode* const file = node.Find("hstf");
@@ -120,11 +64,7 @@ std::vector<TextNode> MusicEvents(const LevelDocument& from, long long target, b
       const int moments = static_cast<int>(NumberOf(*cause, "an"));
       for (const TextNode& event : events->parts) {
         if (SameName(event.text, "Hist") && IsItem(event, kMusicItem) && (moments & 2 * kEntered) == 0 && NumberOf(event, "val") > 0) {
-          auto parts = EventParts(target);
-          for (TextNode& part : std::vector<TextNode>{TextNode::Words("HSTF", kGameValues, 4), TextNode::Whole("ITM", kMusicItem, 4),
-                                                      TextNode::Floats("VAL", {NumberOf(event, "val")}, 4), TextNode::Whole("FNC", 0, 4), TextNode::Whole("F", 0, 4)})
-            parts.push_back(std::move(part));
-          return {Named("EVENT", "Hist", std::move(parts), 3)};
+          return {EventPart("Hist", target, {WordPart("HSTF", kGameValues), WholePart("ITM", kMusicItem), NumberPart("VAL", NumberOf(event, "val")), WholePart("FNC", 0), WholePart("F", 0)})};
         }
         const TextNode* const file = event.Find("soundfile");
         if ((moments & kEntered) == 0 || !SameName(event.text, "Play sound") || NumberOf(event, "a") != 1 || !file || !file->Text().starts_with("S="))
@@ -145,7 +85,7 @@ void ChangeLinks(LevelDocument& document, Key deity, const std::function<bool(co
   document.Change({deity}, [&](TextNode& node) {
     std::erase_if(node.parts, isOld);
     if (link)
-      node.parts.push_back(*link);
+      AddLink(node, *link);
   }, label, gesture);
 }
 
@@ -249,10 +189,8 @@ bool CopyMusic(LevelDocument& document, const LevelDocument& from, unsigned gest
   auto events = MusicEvents(from, IdOf(*document.Find(deity)), startsWithLevel);
   const bool hasMusic = !events.empty();
   std::optional<TextNode> link;
-  if (hasMusic) {
-    link = Link("Level.", {TextNode::Whole("AN", startsWithLevel ? kEntered : kUsual, 3), TextNode::Whole("ON", 0, 3)}, std::move(events));
-    link->parts.insert(link->parts.begin(), TextNode::Words("COMMENT", "Music", 2));
-  }
+  if (hasMusic)
+    link = LinkPart(CausePart("Level.", {WholePart("AN", startsWithLevel ? kEntered : kUsual), WholePart("ON", 0)}), std::move(events), "Music");
   ChangeLinks(document, deity, IsMusicLink, std::move(link), "Music", gesture);
   return hasMusic;
 }
@@ -315,9 +253,8 @@ Key PutJarHeart(LevelDocument& document, const Vector& position, unsigned gestur
   SetSetting(heart, TextNode::Whole("A_HII", kJarHeart, 2));
   SetSetting(heart, TextNode::Floats("HIDE", {-1}, 2)); // until the link shows it
   const Key key = document.Add(std::move(heart), "Heart for six jars", gesture);
-  auto when = std::vector<TextNode>{TextNode::Words("HSTF", kGameValues, 3), TextNode::Whole("ITM", kJarsItem, 3), TextNode::Whole("COMP", 0, 3),
-                                    TextNode::Floats("VAL", {kJars}, 3), TextNode::Whole("IOS", 0, 3)};
-  TextNode link = Link("History", std::move(when), {Named("EVENT", "Unhide", EventParts(IdOf(*document.Find(key)), 1), 3)});
+  TextNode link = LinkPart(CausePart("History", {WordPart("HSTF", kGameValues), WholePart("ITM", kJarsItem), WholePart("COMP", 0), NumberPart("VAL", kJars), WholePart("IOS", 0)}),
+                           {EventPart("Unhide", IdOf(*document.Find(key)), {}, 1)});
   ChangeLinks(document, deity, [](const TextNode& old) { return ShownByJars(old).has_value(); }, std::move(link), "Heart for six jars", gesture);
   return key;
 }

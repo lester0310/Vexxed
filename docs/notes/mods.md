@@ -35,6 +35,7 @@ The folder around it may be missing, or there may be several around it. Capital 
 A world that somebody has made is a mod like any other. If one is on, **Custom worlds** is in the main menu, above Mods, and **Worlds** is a tab of the page.
 
 - A starts the world. The row shows how many of its hearts Vexx has. X, pressed twice, erases what he has reached there.
+- **Worlds can lead to each other** and to the levels of the game, through an arch from the [level editor](editor.md#paths-puzzles-portals-and-bosses).
 - **Each world has a saved game of its own**, `saves/worlds/NAME.txt`. The four games of the adventure stay as they are. A heart is saved at once, without a question.
 - After a heart, the world begins again if there are more to find. After the last one, and with **Quit**, the page comes back. The see-through heart that he has already leads there, too.
 - The page is only offered in the main menu, not while Vexx plays: a game that is not saved would be lost.

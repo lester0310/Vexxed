@@ -38,6 +38,9 @@ public:
     Reach reach = Reach::Flat;
   };
   std::optional<Brush> brush;
+  // Drawing a path: each click with the left button adds a point at its end. Nothing: no path is drawn
+  std::optional<Key> drawnPath;
+  bool showsMovement = false; // everything that follows a path does so here, too
   bool showsPaint = false; // also while nothing is painted
   bool hasGuide = false; // shows at the mouse how large Vexx is and how far he jumps
 
@@ -56,7 +59,8 @@ public:
   void Reset(const Stage& stage, const std::optional<Level::Start>& start); // for a new level
   void Frame(Session& session);                                             // flies to what is selected
   void PutOnGround(Session& session);
-  Vector FreeSpot(Session& session, const Vector& place) const; // on the ground beside others, so that new objects do not cover each other
+  Vector FreeSpot(Session& session, const Vector& place, float apart = 1.5f) const; // on the ground beside others, so that new objects do not cover each other
+  Vector NewSpot(Session& session) const; // the ground in the middle of the picture, or a place in front of the camera
   std::optional<Vector> InFront(Session& session) const; // the surface in the middle of the picture, if it is near
   // Adds an object where the middle of the picture shows a surface, or else in front of the camera
   void AddInFront(Session& session, const std::string& type);
@@ -91,6 +95,12 @@ private:
   void DrawBrush(Session& session, ImDrawList& list) const;
   void DrawGuide(Session& session, ImDrawList& list) const;
 
+  // view_path.cpp
+  void DrawPath(Session& session, bool isHovered); // instead of HandleMouse
+  void DrawNextPoint(Session& session, ImDrawList& list) const;
+  std::optional<Vector> NextPoint(Session& session) const; // where a click would put it
+  void ShowMovement(Session& session);
+
   void FindCovered(const Stage& stage, unsigned revision);
   void DrawMarks(Session& session, ImDrawList& list);
   void DrawShape(ImDrawList& list, const Stage::Thing& thing, unsigned color) const;
@@ -107,6 +117,7 @@ private:
   std::vector<std::size_t> m_brushed; // what a click would paint now
   float m_scale = 1; // points of the screen for one of the layout
   Doing m_doing = Doing::Nothing;
+  double m_movesSince = 0; // the time when showsMovement was turned on; 0: it is off
   Spot m_from{}; // of the mouse, when the button went down
   bool m_hasPulled = false; // else it was only a click on the handles
   Target m_target, m_hovered;

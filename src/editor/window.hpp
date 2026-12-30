@@ -1,6 +1,8 @@
 // The window of the editor: the bar at the top, the lists at the left, the picture in the middle and the settings at the right.
 #pragma once
 
+#include "arenas.hpp"
+#include "puzzles.hpp"
 #include "session.hpp"
 #include "view.hpp"
 #include "world_objects.hpp"
@@ -73,6 +75,19 @@ private:
   void PaintFields(const World& world);
   std::optional<LevelDocument> ChooseLevel(const char* label, const char* help); // one of the game, when it has just been chosen
   void CheckPanel();
+  // mechanics_panel.cpp
+  void MechanicsPanel(); // zones, puzzles, ways to other levels and bosses
+  void ZoneButtons();
+  void PuzzleFields();
+  void PortalFields();
+  void ArenaButtons();
+  float HeightOf(const std::string& type); // see zones.hpp
+  // links_panel.cpp
+  void PathFields(const Entry& entry); // of an object that follows one, or of the path itself
+  void PointFields(Key path);
+  void LinkFields(const Entry& entry); // what happens when, as a list
+  std::string DescribeTarget(const TextNode& event, long long self);
+  std::optional<long long> ChooseObject(const char* label); // from a list. The ID, when one has just been chosen
 
   SDL_Window* m_window;
   std::filesystem::path m_folder;
@@ -86,11 +101,16 @@ private:
   std::string m_title;
   std::string m_installed; // the folder of the installed game, or empty
   bool m_hasLists = true; // the panel at the left
-  char m_objectFilter[128]{}, m_typeFilter[128]{}, m_levelFilter[64]{}, m_settingFilter[64]{};
+  char m_objectFilter[128]{}, m_typeFilter[128]{}, m_levelFilter[64]{}, m_settingFilter[64]{}, m_targetFilter[64]{}, m_startName[64] = "entrance";
   int m_objectKind = -1, m_typeKind = -1;
   std::string m_type; // chosen in the catalog
   unsigned m_edit = 1u << 30; // the number of the change in the panel that goes on, see LevelDocument::Change
   double m_copyAt = 0;
+  Puzzle m_puzzle;
+  bool m_hasArenaPlatform = true;
+  std::string m_portalLevel;
+  std::vector<std::string> m_entrances; // the start points of that level
+  int m_entrance = 0;                   // 0: the usual start, 1: the first of those
   bool m_movesObjects = true, m_removesWorld = false;
   View::Brush m_brush; // the last one, for the next time
   std::vector<Problem> m_problems;

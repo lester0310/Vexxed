@@ -1,5 +1,7 @@
 #include "stage.hpp"
 
+#include "path_edit.hpp"
+
 #include "animation/pose.hpp"
 #include "collision/solid_world.hpp" // Invert
 #include "files/animation.hpp"
@@ -202,23 +204,19 @@ Stage::Shape Stage::ShapeOf(const std::string& type) {
   return found->second;
 }
 
-// Its curve, as the game follows it
-static std::vector<Vector> WayOf(const TextNode& path) {
-  std::string error;
-  std::vector<Vector> out = PointsOf(path);
-  const auto parts = ParseCompiledText(TextDocument{"ati", {path}}.Write(), error);
-  const auto read = parts && !parts->empty() ? LevelPath::Read(parts->front()) : std::nullopt;
-  if (!read || out.size() < 2)
-    return out;
+// Points on the curve, as the game follows it
+static std::vector<Vector> WayOf(const TextNode& path, const LevelPath* curve) {
+  std::vector<Vector> points = PointsOf(path), out;
+  if (!curve || points.size() < 2)
+    return points;
   constexpr int kSteps = 10;
-  out.clear();
-  for (const LevelPath::Part& part : read->Parts()) {
+  for (const LevelPath::Part& part : curve->Parts()) {
     if (part.IsWaiting() || part.end <= part.begin)
       continue;
     for (int i = 0; i <= kSteps; ++i)
-      out.push_back(read->Position(part.begin + (part.end - part.begin) * std::min(static_cast<float>(i) / kSteps, 0.999f)));
+      out.push_back(curve->Position(part.begin + (part.end - part.begin) * std::min(static_cast<float>(i) / kSteps, 0.999f)));
   }
-  return out.empty() ? PointsOf(path) : out;
+  return out.empty() ? points : out;
 }
 
 Stage::Thing Stage::Make(const NodePtr& node) {
@@ -228,7 +226,9 @@ Stage::Thing Stage::Make(const NodePtr& node) {
     thing.kind = Kind::Path;
     const auto points = PointsOf(*node);
     thing.place = points.empty() ? Vector{} : points.front();
-    thing.way = WayOf(*node);
+    if (auto curve = CurveOf(*node))
+      thing.curve = std::make_shared<const LevelPath>(std::move(*curve));
+    thing.way = WayOf(*node, thing.curve.get());
   } else {
     thing.kind = KindOf(TypeOf(*node));
     thing.place = VectorOf(*node, "pos");
@@ -327,6 +327,13 @@ void Stage::Follow(const LevelDocument& document) {
   }
   m_things = std::move(things);
   GiveTitles();
+  m_arranged.reset();
+}
+
+void Stage::SetShifts(std::map<Key, Vector> shifts) {
+  if (shifts == m_shifts)
+    return;
+  m_shifts = std::move(shifts);
   m_arranged.reset();
 }
 
@@ -430,19 +437,22 @@ void Stage::Arrange(bool hidden) {
     character.places.clear();
     character.opacities.clear();
   }
-  const auto put = [&](const Piece& piece) {
+  const auto put = [&](const Piece& piece, const Vector& shift = {}) {
     const Mesh& mesh = m_meshes[piece.mesh];
     auto& places = mesh.isCharacter ? m_characters[mesh.number].places : m_models[mesh.number].places;
     auto& opacities = mesh.isCharacter ? m_characters[mesh.number].opacities : m_models[mesh.number].opacities;
     places.push_back(piece.place);
+    for (std::size_t row = 0; row < 3; ++row)
+      places.back()[row][3] += shift[row];
     opacities.push_back(piece.isHidden ? kSeenThrough : 1);
   };
   for (const Piece& piece : m_ground)
     put(piece);
   for (const auto& [key, thing] : m_things) {
+    const auto shift = m_shifts.find(key);
     for (const Piece& piece : thing.pieces) {
       if (!piece.isHidden || (hidden && thing.kind != Kind::Trigger)) // triggers are boxes, which the view draws as lines
-        put(piece);
+        put(piece, shift == m_shifts.end() ? Vector{} : shift->second);
     }
   }
   m_arranged = hidden;

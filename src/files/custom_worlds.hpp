@@ -26,6 +26,8 @@ constexpr int kShardHeart = 10, kShardsForHeart = 100;
 
 bool IsCustomWorld(std::string_view level);
 std::string CustomWorldKey(const std::string& level); // NAME
+// Whether a way between these levels leaves a custom world or comes into one. Each has saved values of its own.
+bool LeavesWorld(const std::string& from, const std::string& to);
 
 // Those of all mods in `files`, by their titles. Where two mods have a world with the same name, the stronger one counts.
 std::vector<CustomWorld> FindCustomWorlds(GameFiles& files);
