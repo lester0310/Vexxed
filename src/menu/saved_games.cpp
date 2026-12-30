@@ -55,8 +55,8 @@ std::optional<ParsedSave> Parse(const std::string& text) {
 
 } // namespace
 
-SavedGames::SavedGames(std::map<std::string, SavedValueList> lists, std::filesystem::path folder, Console console)
-    : m_lists(std::move(lists)), m_folder(std::move(folder)), m_console(console) {}
+SavedGames::SavedGames(std::map<std::string, SavedValueList> lists, std::filesystem::path folder, Console console, bool ps2Prototype)
+    : m_lists(std::move(lists)), m_folder(std::move(folder)), m_console(console), m_ps2Prototype(console == Console::PlayStation2 && ps2Prototype) {}
 
 SavedGames::Values SavedGames::FirstValues() const {
   Values values;
@@ -236,6 +236,9 @@ std::optional<SavedGames::Answer> SavedGames::Handle(const LinkParameters& event
   }
   values[{kCard, kSavedGames}] = games;
   values[{kCard, kBlocksNeeded}] = 0;
+  // The November boot sequence waits for bit zero when there are no saved options.
+  if (m_ps2Prototype && name == "options" && result == kNoFile)
+    result = 1;
   if (m_console == Console::Xbox)
     result = result == kWorked ? kWorked | kXboxWorked : kXboxError;
   return Answer{1u << action, result};

@@ -317,7 +317,8 @@ void CopyOther(const std::string& image, const fs::path& game, std::stop_token s
   Require(fs::space(game.parent_path()).available >= total,
           ("Free at least " + std::to_string(total / 1000000000 + 1) + " GB and try again.").c_str());
   Staging staging(game);
-  Progress progress{.step = Step::Archive, .extracting = true, .other = true};
+  Progress progress{.step = Step::Archive, .extracting = true, .other = true,
+                    .ps2Prototype = disc->IsPs2Prototype()};
   report(progress);
   Bytes chunk(kChunk);
   std::ofstream list;
@@ -476,8 +477,6 @@ std::string Install(const std::string& image, const fs::path& game, std::stop_to
       std::error_code problem;
       isFolder = fs::is_directory(fs::path(std::u8string(image.begin(), image.end())), problem);
     }
-    if (description.find("XXXX_123.45") != std::string::npos)
-      return "This early PlayStation 2 version cannot be played: it lacks some of Vexx's animations.";
     if (!isFolder && description.find(GameDisc::kGameId) != std::string::npos)
       Extraction(stop, report).Run(image, game);
     else

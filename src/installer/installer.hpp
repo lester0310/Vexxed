@@ -17,6 +17,7 @@ struct Progress {
   bool mismatch = false;
   bool extracting = false; // files are being copied
   bool other = false;      // another disc than the European GameCube one
+  bool ps2Prototype = false; // missing animations, but the files can still be installed
 };
 
 bool Installed(const std::filesystem::path& game);

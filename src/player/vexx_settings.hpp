@@ -187,7 +187,7 @@ struct VexxSettings {
   const Animation& Get(Clip clip) const { return clips[static_cast<std::size_t>(clip)]; }
 
   // Returns nothing, and a message in `error`, if these are not the settings of Vexx.
-  static std::optional<VexxSettings> Read(const std::vector<TextPart>& file, std::string& error);
+  static std::optional<VexxSettings> Read(const std::vector<TextPart>& file, std::string& error, bool ps2Prototype = false);
 };
 
 } // namespace vexxed

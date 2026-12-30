@@ -84,7 +84,7 @@ void ReadRecoil(const TextPart* lists, VexxSettings& settings) {
 
 } // namespace
 
-std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file, std::string& error) {
+std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file, std::string& error, bool ps2Prototype) {
   const TextPart* actor = nullptr;
   for (const TextPart& part : file) {
     if (part.name == "actor")
@@ -222,6 +222,8 @@ std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file
   };
   for (const auto& [name, value] : kNumbers) {
     const TextPart* number = numbers->Find(name);
+    if (ps2Prototype && !number && std::string_view(name) == "fslash3nocanceltime")
+      continue; // The November build omits this timing. Keep the default.
     const double read = number ? number->Number() : 0;
     // Most of them are divided by, and none makes sense if it is not more than 0.
     if (!(read > 0) || !(read < 100000)) {
@@ -327,7 +329,8 @@ std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file
       {Clip::Scout, "idle_twitch_world3"},
   };
   static_assert(sizeof(kModes) / sizeof(kModes[0]) == kClips);
-  for (const auto& [clip, name, number] : kModes) {
+  for (const auto& [clip, modeName, number] : kModes) {
+    const char* name = ps2Prototype && clip == Clip::GateBlast ? "put_heart_in_gate" : modeName;
     const TextPart* file = nullptr;
     const TextPart* used = nullptr;
     const TextPart* speed = nullptr;

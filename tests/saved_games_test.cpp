@@ -102,6 +102,14 @@ static void TestDamagedFiles(const std::filesystem::path& folder) {
   // A folder that cannot be made: there is a file with its name
   SavedGames nowhere(Lists(), folder / "game0.txt" / "below");
   CHECK(Ask(nowhere, 0, "game1", values)->result == SavedGames::kFailed);
+  SavedGames retail(Lists(), {}, vexxed::Console::PlayStation2);
+  SavedGames preview(Lists(), {}, vexxed::Console::PlayStation2, true);
+  CHECK(Ask(retail, 5, "options", values)->result == SavedGames::kNoFile);
+  CHECK(Ask(preview, 5, "options", values)->result == 1);
+  CHECK(Ask(preview, 5, "game0", values)->result == SavedGames::kNoFile);
+  CHECK(Ask(preview, 0, "options", values)->result == SavedGames::kWorked);
+  CHECK(Ask(preview, 5, "options", values)->result == SavedGames::kWorked);
+
   // The Xbox has one number for all errors.
   SavedGames xbox(Lists(), {}, vexxed::Console::Xbox);
   CHECK(Ask(xbox, 5, "options", values)->result == SavedGames::kXboxError);
