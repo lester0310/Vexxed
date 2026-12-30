@@ -45,7 +45,6 @@
 - A complete run to the credits, including unassisted boss wins. The 60-heart portal has been tested separately.
 - A side-by-side comparison with the original game
 - Public downloads and broader gameplay testing, especially on Windows and Android
-- A way to import GameCube saves in the game
 
 **In development**
 - **Android version.** Setup from a disc image, menus, movies and the start of the first level have been tried on one Android phone, with

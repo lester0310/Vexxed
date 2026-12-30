@@ -26,7 +26,7 @@ with the running game yet.
 - Some boss fights required assistance in tests. The [heart tracker](notes/hearts.md) lists routes that still need to be played, including the crate in Podling Garden and the rotating plates in Daggercrag.
 - In playtests, Vexxed ran equally well on Ubuntu 26.10 (AppImage) and macOS (Apple Silicon). Windows passed the automated startup check. Disc setup and gameplay still need testing on Windows.
 - The [Android version](notes/android.md#still-to-be-checked) has run on one phone only.
-- Check saves, controller vibration and reconnection on each platform. GameCube save import currently has only a tested reader.
+- Check saves, controller vibration and reconnection on each platform.
 - Compare the game side by side with the original. The [test release checklist](notes/next-steps.md) distinguishes these checks from repeatable screenshots.
 
 ## 1. Vexx
