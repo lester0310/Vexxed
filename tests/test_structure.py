@@ -11,7 +11,7 @@ MAX_LINES = 800
 # Existing files over MAX_LINES may only shrink. Once one reaches <= MAX_LINES, it should be removed from this list.
 OVERSIZED_LIMITS = {
     "src/game/level_links.cpp": 1936,
-    "src/player/vexx.cpp": 1613,
+    "src/player/vexx.cpp": 1513,
     "src/creatures/creature.cpp": 1141,
     "src/particles/particle_world.cpp": 1050,
     "src/files/other_consoles.cpp": 942,
