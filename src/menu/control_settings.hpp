@@ -35,6 +35,7 @@ inline bool isOnComputer = false;
 inline bool isOnComputer = true;
 #endif
 inline bool isControllerConnected = false; // The input knows it, too.
+inline bool usesTouch = false; // Fingers play now, not a controller or a keyboard, so the texts of the settings name no keys.
 inline bool hasTouchscreen = false; // The input knows it. Only then is there a setting for its buttons.
 // The buttons are those of the Android app (TouchControls::Style::Phone), so the settings show the rows for them.
 #ifdef __ANDROID__

@@ -407,6 +407,8 @@ int RunProgram(int argc, char* argv[]) {
     lastSeconds = passed.count();
     scene.hasTouchButtons = input.touch.ShowsPlayButtons();
     vexxed::showsActions = input.touch.IsShown() && input.touch.GetStyle() == vexxed::TouchControls::Style::Phone;
+    vexxed::usesTouch = input.touch.IsShown();
+    vexxed::tapsMenus = vexxed::showsActions && !input.HasController();
     vexxed::showsPlayButtons = scene.hasTouchButtons;
     vexxed::SetBackAtOnce(!scene.hasTouchButtons);
     if (scene.sounds)
@@ -462,10 +464,15 @@ int RunProgram(int argc, char* argv[]) {
     vexxed::Brighten(brightness);
     if (brightness < 1)
       vexxed::DrawColor({0, 0, 0}, 1 - brightness);
-    if ((scene.showsTimes || settings.graphics.shownNumbers == 2) && !(menus && menus->ShowsGraphics())) // the table would cover the page
-      DrawTimes(scene.times);
-    else if (settings.graphics.shownNumbers != 0)
-      DrawRate(scene.times);
+    const bool showsAll = scene.showsTimes || settings.graphics.shownNumbers == 2, hasPage = menus && menus->ShowsGraphics();
+    if (showsAll || settings.graphics.shownNumbers != 0) {
+      if (!DrawPhoneNumbers(scene.times, loadingScreen.get(), input.touch, showsAll, hasPage)) {
+        if (showsAll && !hasPage) // the table would cover the page
+          DrawTimes(scene.times);
+        else
+          DrawRate(scene.times);
+      }
+    }
     vexxed::DrawTouchControls(input.touch, step);
     if (input.ShowsPosition() && scene.vexx) DrawPosition(scene.vexx->play.Get(), scene.levelFile);
     DrawControllerUnplugged(controllerBanner, unpluggedNow, input.HasController(), isUsed, menus ? menus->language : static_cast<int>(options.language.value_or(vexxed::Language::English)));

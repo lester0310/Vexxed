@@ -1,12 +1,14 @@
 #include "menu_screen.hpp"
 
 #include "menu/action_buttons.hpp"
+#include "menu/touch_texts.hpp"
 #include "menu/made_words.hpp"
 #include "mods/load_model.hpp"
 #include "video/picture.hpp"
 #include "video/lights.hpp"
 #include "video/text.hpp"
 #include "video/touch_overlay.hpp"
+#include "files/text_corrections.hpp"
 
 #include <dolphin/gx.h>
 #include <dolphin/mtx.h>
@@ -21,6 +23,7 @@
 namespace vexxed {
 namespace {
 
+constexpr float kLessonRadius = 13; // of the pictures for fingers in the box of a lesson
 constexpr char kUsualFont[] = "data\\fonts\\jinx24font.fnt", kAstaranFont[] = "data\\fonts\\astaran24font.fnt";
 
 Vector ToVector(const Widget::Color& color) {
@@ -292,10 +295,10 @@ const Texture* MenuScreen::GetPicture(const Widget& widget) {
       const auto file = m_files->Read(other + "x", error);
       return file ? Texture::Parse(*file, error) : std::nullopt;
     };
-    if (isNew && m_files && m_host.words && IsMadeWord(name)) {
+    if (isNew && m_files && m_host.words && IsMadeWord(name))
       if (Texture word = m_host.words->Sharpen(name, {}, read); word.width != 0)
         place->second = std::make_unique<Texture>(std::move(word));
-    } else if (isNew && m_files && m_files->Has(name + "x")) { // .tga became .tgax on the disc
+    if (isNew && !place->second && m_files && m_files->Has(name + "x")) { // .tga became .tgax on the disc
       std::string error;
       const auto file = m_files->Read(name + "x", error);
       if (auto texture = file ? Texture::Parse(*file, error) : std::nullopt)
@@ -332,8 +335,7 @@ const GameTexts& MenuScreen::GetTexts(const std::string& file) {
   const auto [place, isNew] = m_texts.try_emplace(file);
   if (isNew && m_files && m_files->Has(file)) {
     std::string error;
-    const auto contents = m_files->Read(file, error);
-    if (auto texts = contents ? ParseTexts(*contents, error) : std::nullopt)
+    if (auto texts = ReadTexts(*m_files, file, error))
       place->second = std::move(*texts);
     else
       std::fprintf(stderr, "WARNING: The texts %s cannot be read: %s\n", file.c_str(), error.c_str());
@@ -360,6 +362,11 @@ const std::string& MenuScreen::GetText(const std::string& file, int number) {
     const auto found = texts.find(number);
     return found == texts.end() ? nullptr : &found->second;
   };
+  if (showsActions) {
+    m_touchText = TouchText(file, number, m_shown.reactions->Links().Language());
+    if (!m_touchText.empty())
+      return m_touchText;
+  }
   const std::string* text = find(TranslatedName(file, m_shown.reactions->Links().Language()));
   if (!text)
     text = find(file);
@@ -385,7 +392,7 @@ Widgets::Writing MenuScreen::Write(const Widget& widget) {
 void MenuScreen::Draw(float seconds, bool everything) {
   std::vector<std::size_t> order = m_widgets->Order(Links());
   std::erase_if(order, [&](std::size_t i) { return !Links().Get(m_widgets->All()[i].object).IsDrawn(); });
-  if (showsActions) {
+  if (tapsMenus) {
     const std::vector<std::size_t> hints = FindNeedlessHints(*m_widgets, Links());
     std::erase_if(order, [&](std::size_t i) { return std::find(hints.begin(), hints.end(), m_widgets->All()[i].object) != hints.end(); });
   }
@@ -417,6 +424,42 @@ void MenuScreen::Draw(float seconds, bool everything) {
     DrawColor(flash.color, flash.StrengthFrom({}));
 }
 
+void MenuScreen::DrawTapToStart(const Widget::Box& box, float opacity) {
+  const std::string text = TapToStart(Links().Language());
+  const Letters* const letters = GetLetters("");
+  if (!letters)
+    return;
+  constexpr float kHeight = 30;
+  const float scale = kHeight / letters->font.LineHeight(), x = box.left + (box.width - letters->font.Width(text) * scale) / 2, y = box.top + (box.height - kHeight) / 2;
+  const Color shadow = ToColor({0, 0, 0}, opacity);
+  PrintText(letters->font, letters->texture, text, x + 2, y + 2, {scale, shadow, shadow, scale});
+  PrintText(letters->font, letters->texture, text, x, y, {scale, ToColor({255, 255, 255}, opacity), ToColor({255, 200, 60}, opacity), scale});
+}
+
+float MenuScreen::LessonLabelWidth(const Widget& label) {
+  constexpr float kSpace = 6;
+  const float left = m_widgets->Place(label, Links()).left;
+  float first = 0;
+  for (const Widget& widget : m_widgets->All()) {
+    if (!Links().Get(widget.object).IsDrawn() || !FindLessonPicture(m_shown.level->objects[widget.object].name, widget.picture))
+      continue;
+    const Widget::Box box = m_widgets->Place(widget, Links());
+    const float start = box.left + box.width / 2 - (showsActions ? kLessonRadius : box.width / 2);
+    if (start > left && (first == 0 || start < first))
+      first = start;
+  }
+  return first == 0 ? 0 : first - kSpace - left;
+}
+
+std::optional<TouchButton> MenuScreen::TaughtSlide() const {
+  for (const Widget& widget : m_widgets->All())
+    if (const LevelLinks::State& state = m_shown.reactions->Links().Get(widget.object); state.IsDrawn() && state.opacity > 0.5f)
+      if (const auto lesson = FindLessonPicture(m_shown.level->objects[widget.object].name, widget.picture))
+        if (const auto slide = SlideIn(kLessonTexts, lesson->number))
+          return slide;
+  return std::nullopt;
+}
+
 // CWidget::Render
 void MenuScreen::DrawPicture(const Widget& widget) {
   const LevelLinks::State& state = Links().Get(widget.object);
@@ -428,8 +471,26 @@ void MenuScreen::DrawPicture(const Widget& widget) {
   }
   if (widget.backgroundOpacity > 0)
     DrawBox(ToVector(widget.background), widget.backgroundOpacity * state.opacity, {box.left, box.top, box.left + box.width, box.top + box.height});
-  const Texture* const picture = GetPicture(widget);
-  if (const std::uint32_t button = picture && showsActions ? MenuButtonOn(widget.picture) & ~(MenuButton::kUp | MenuButton::kDown) : 0; button != 0) {
+  if (tapsMenus && widget.picture.find("\\pressstart_") != std::string::npos)
+    return DrawTapToStart(box, state.opacity);
+  if (tapsMenus && widget.picture.find("\\button-") != std::string::npos) // the second line of "Press Start" on the PlayStation 2
+    return;
+  const std::string& name = m_shown.level->objects[widget.object].name;
+  const auto lesson = FindLessonPicture(name, widget.picture);
+  if (const bool isSlide = IsSlideSign(name); showsActions && (lesson || isSlide)) {
+    constexpr float kSignRadius = 9;
+    const float moved = isSlide && widget.picture.ends_with("comma.tga") ? 3.0f : 0.0f; // a comma stands closer to the first picture
+    return DrawTouchPicture(isSlide ? ActionPicture(TouchSign::Right) : ActionInText(kLessonTexts, lesson->number, lesson->button),
+                            box.left + box.width / 2 + moved, box.top + box.height / 2, isSlide ? kSignRadius : kLessonRadius, state.opacity);
+  }
+  const Texture* picture = GetPicture(widget);
+  if (const int button = lesson ? PictureInText(m_files->Main().MadeFor(), kLessonTexts, lesson->number, lesson->button, false) : 0; lesson && button != lesson->button) {
+    Widget other = widget; // the controller has it on another button
+    other.picture = "data\\textures\\onscreengraphics\\fonts\\button" + std::to_string(button + 1) + ".tga";
+    if (const Texture* const found = GetPicture(other))
+      picture = found;
+  }
+  if (const std::uint32_t button = picture && (m_level ? tapsMenus : showsActions) ? MenuButtonOn(widget.picture) & ~(MenuButton::kUp | MenuButton::kDown) : 0; button != 0) {
     const float middleX = box.left + box.width / 2, middleY = box.top + box.height / 2;
     constexpr float kRadius = 14; // like in the texts, whatever size the picture on the disc has
     DrawTouchPicture(m_level ? ActionInMenu(button) : ActionInLevel(), middleX, middleY, kRadius, state.opacity);
@@ -467,7 +528,14 @@ void MenuScreen::DrawText(const Widget& widget, const std::string& font, float o
   if (!letters)
     return;
   const Widget::Box box = m_widgets->Place(widget, Links());
-  const auto [width, height] = Widgets::LetterSize(widget, Links());
+  auto [width, height] = Widgets::LetterSize(widget, Links());
+  const bool isOriginal = !showsActions && Links().Language() <= 2; // the English words fit as they are
+  if (const std::string& name = m_shown.level->objects[widget.object].name; !isOriginal && IsLessonLabel(name)) {
+    if (const float room = LessonLabelWidth(widget), wanted = letters->font.Width(writing.text) * width; room > 0 && wanted > room)
+      width *= room / wanted, height *= room / wanted;
+  } else if (!isOriginal && IsLessonDown(name)) {
+    return;
+  }
   constexpr Widget::Color kWhite{255, 255, 255}, kUnset{};
   // Without a color below, the original takes white for all of it.
   const bool hasLower = widget.lower != kUnset;

@@ -13,11 +13,12 @@ enum class TouchIcon : std::uint8_t {
   Slash, Uppercut, DashUppercut, Kick, Fireball, Throw, LetGo, Swim, Use, Lift,
   Crouch, GroundBlast, Dive,
   Claws, Ignite,
+  Fly,
   Count
 };
 // A file of each in the folder touch-icons of the player, with .png at its end. Without it the button shows a simple sign.
 constexpr const char* kTouchIconNames[] = {"jump", "high", "long", "wall", "pull", "leap", "stonejump", "hop", "slash", "upper", "dash", "kick",
-                                           "fire", "throw", "drop", "swim", "open", "carry", "crouch", "blast", "dive", "claws", "ignite"};
+                                           "fire", "throw", "drop", "swim", "open", "carry", "crouch", "blast", "dive", "claws", "ignite", "fly"};
 
 // Signs for what is no button: the stick, a finger that drags the camera, a tap anywhere, and the pages to both sides
 enum class TouchSign : std::uint8_t { Stick, Drag, Tap, Left, Right };
@@ -26,7 +27,7 @@ enum class TouchSign : std::uint8_t { Stick, Drag, Tap, Left, Right };
 enum class TouchColor : std::uint8_t { Attack, Jump, Ground, Water, Power, Fire, Stone };
 constexpr TouchColor ColorOf(TouchIcon icon) {
   switch (icon) {
-  case TouchIcon::Jump: case TouchIcon::HighJump: case TouchIcon::LongJump: case TouchIcon::WallJump: case TouchIcon::PullUp: case TouchIcon::Leap:
+  case TouchIcon::Jump: case TouchIcon::HighJump: case TouchIcon::LongJump: case TouchIcon::WallJump: case TouchIcon::PullUp: case TouchIcon::Leap: case TouchIcon::Fly:
     return TouchColor::Jump;
   case TouchIcon::StoneJump: return TouchColor::Stone;
   case TouchIcon::HopOut: case TouchIcon::Swim: case TouchIcon::Dive: return TouchColor::Water;
@@ -55,6 +56,9 @@ struct TouchHints {
   bool isHeld = false;      // something holds him: only the stick helps
   bool hasVexx = false;     // a level with him runs. Without him there are no buttons at all
   bool isWatching = false;  // the player moves neither him nor, say, a sundial, as in a scene: nothing but Pause is shown, and a tap anywhere is A
+  bool canFly = false, isFlying = false; // the cheat is on, so there is a button for it; he does it now
+  // A lesson teaches to slide the thumb from Crouch to one of these, so a finger of light shows the way
+  bool teachesSlideToJump = false, teachesSlideToAttack = false;
   std::vector<TouchAnswer> answers; // while a question waits. Then a tap beside them does nothing.
 
   // The power of his claws

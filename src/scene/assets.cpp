@@ -2,7 +2,7 @@
 
 #include "animation/pose.hpp"
 #include "files/character.hpp"
-#include "files/game_text.hpp"
+#include "files/text_corrections.hpp"
 #include "files/model.hpp"
 
 #include <cstdio>
@@ -17,8 +17,7 @@ bool LoadText(GameFiles& files, const std::string& textFile, long firstLine, Sce
     return false;
   if (!(scene.fontTexture = LoadTexture(files, scene.font->textureName, error)))
     return false;
-  const auto data = files.Read(textFile, error);
-  const auto texts = data ? ParseTexts(*data, error) : std::nullopt;
+  const auto texts = ReadTexts(files, textFile, error);
   if (!texts)
     return false;
   for (const auto& [number, text] : *texts) {

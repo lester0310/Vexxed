@@ -32,6 +32,7 @@ struct Message {
   float seconds = 0;            // that it stays; 0: 3 seconds, or until the button
   std::string file = {};        // where it is from, and its number there; empty: it is no text of the game
   int number = 0;
+  bool pausesStartPages = false; // with hasPages: a <pause> leaves the rest of the page empty; else it counts as a space
 };
 
 class Messages {

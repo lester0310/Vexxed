@@ -19,6 +19,9 @@ public:
   static std::unique_ptr<LoadingScreen> Read(GameFiles& files, std::string& error);
 
   void Start() { m_frame = kBefore; }
+  // Its letters, also for the numbers that the port shows on a phone
+  const Font& Writing() const { return m_font; }
+  const Texture& Letters() const { return m_letters; }
   void Draw(int language); // the next picture, over the whole screen. Languages have the numbers of the game: 1 English, 3 French, 4 German …
 
 private:

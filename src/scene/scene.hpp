@@ -35,6 +35,7 @@
 #include "game/tile_game.hpp"
 #include "game/water_surface.hpp"
 #include "mods/load_model.hpp"
+#include "menu/action_buttons.hpp"
 #include "menu/countdowns.hpp"
 #include "menu/graphics_settings.hpp"
 #include "menu/hud.hpp"
@@ -303,7 +304,12 @@ struct Scene {
   std::uint32_t linkButtons = 0;        // the same for the links
   std::unique_ptr<MenuScreen> widgets; // texts and pictures of the level on the screen; null: there are none
   SmallGamePart smallGame;
-  bool PlayerMovesVexx() const { return (!reactions || reactions->Links().VexxListens()) && !(stage && stage->HasController()) && !smallGame.HoldsVexx(); }
+  bool PlayerMovesVexx() const {
+    return (!reactions || reactions->Links().VexxListens()) && !(stage && stage->HasController()) && !smallGame.HoldsVexx() && !WatchesOnPhone();
+  }
+  // Some scenes, as the one after the heart of the first level, leave him the controller while the bars are there. Buttons for fingers would
+  // lie over them, so on a phone the bars always mean that the player only watches.
+  bool WatchesOnPhone() const { return showsActions && stage && stage->WantsBars(); }
 
   // Effects, reactions, sky, water, shadows, and timing
   std::unique_ptr<ParticleEffects> effects; // null: there are none

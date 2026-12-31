@@ -21,13 +21,15 @@ game, so each change can be seen at once.
 | Field of view | 50 to 90 degrees | Only while the camera follows Vexx; scenes with a width of their own keep it |
 | Brightness | 50 to 150 % | |
 | Bloom | Off, Low, High | Soft glow around bright areas (claws, hearts, fire, sky). Off by default |
-| Motion blur | Off, On | The traces and the blur of a few moments |
-| Screen shake | 0 to 100 % | |
+| Motion blur | Off, On | Not a constant blur: only the blur while a shattersphere speaks, and the traces after the last blow against a few enemies |
+| Screen shake | 0 to 100 % | How far the picture shakes, for example after a ground blast or when a boss lands |
 | Show frame rate | Off, On, Details | Details is the table of [frame-times.md](frame-times.md) |
 | Graphics system | Those of the computer | Only shown if there are several. Needs a new start |
 | Defaults | | Everything as at the first start |
 
 An orange value counts after the next start.
+
+While fingers play on a phone, the rows of all pages are as high as a fingertip and scroll with the finger (see [android.md](android.md)).
 
 The choices are in `settings.txt`, next to the folder `saves`: a line for each, with its name and value. What is damaged or unknown is left
 out. `--window` and `--height` count for one start only. `--benchmark`, and pictures and clips without `--saves`, do not read the file, so they

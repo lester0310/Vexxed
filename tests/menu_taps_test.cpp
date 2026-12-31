@@ -2,6 +2,7 @@
 #include "link_builder.hpp"
 #include "menu/action_buttons.hpp"
 #include "menu/menu_taps.hpp"
+#include "menu/touch_texts.hpp"
 #include "video/flying_camera.hpp"
 
 #include <cstdio>
@@ -158,20 +159,20 @@ static void TestHints() {
   const auto back = menu.Add({24, -18, 0}, {2, 2, 1}, {Words("w_bm", "Textures\\osg_bf_bbutton.tga")});
   menu.Add({0, 5, 0}, {2.5f, 1, 1}, {Words("w_bm", "Textures\\Arrow_UP.tga")});
   menu.Begin(LevelLinks::kNone);
-  showsActions = true;
+  tapsMenus = true;
   const auto hidden = FindNeedlessHints(*menu.widgets, *menu.links);
   CHECK(hidden == (std::vector<std::size_t>{accept, words, back}));
   CHECK(menu.Tap(80, 420) == 0 && menu.Tap(560, 420) == 0 && menu.Tap(320, 190) == MenuButton::kUp);
-  showsActions = false;
+  tapsMenus = false;
   CHECK((menu.Tap(80, 420) & MenuButton::kA) != 0 && (menu.Tap(560, 420) & MenuButton::kB) != 0);
 
   Menu diary;
   diary.Add({-24, -18, 0}, {2, 2, 1}, {Words("w_bm", "Textures\\osg_bf_a.tga")});
   diary.Add({-21, -18, 0}, {2, 2, 1}, {Words("w_tmf", "$\\Data\\Text\\ADDENDUM.txm"), Value("w_tmn", 28)});
   diary.Begin(LevelLinks::kNone);
-  showsActions = true;
+  tapsMenus = true;
   CHECK(FindNeedlessHints(*diary.widgets, *diary.links).empty() && (diary.Tap(80, 420) & MenuButton::kA) != 0);
-  showsActions = false;
+  tapsMenus = false;
 }
 
 // In the app nothing says "Accept", so Back keeps a volume. Everywhere else it stays Back, such as in a question.
@@ -187,10 +188,10 @@ static void TestBack() {
   menu.Begin(question);
   constexpr std::uint32_t kBack = MenuButton::kB | MenuButton::kBack;
   const auto back = [&] { return WithBackThatKeeps({kBack, 0, kBack}, *menu.widgets, *menu.links); };
-  showsActions = true;
+  tapsMenus = true;
   CHECK(back().pressed == kBack);
   CHECK(menu.links->GiveFocus(volume, menu.output) && back().pressed == MenuButton::kA && back().held == MenuButton::kA);
-  showsActions = false;
+  tapsMenus = false;
   CHECK(back().pressed == kBack);
 }
 
@@ -207,7 +208,58 @@ static void TestActions() {
   CHECK(ActionInText(file, 77, 6) == ActionPicture(TouchSign::Stick) && ActionInText(file, 152, 10) == ActionPicture(TouchSign::Drag));
 }
 
+static void TestPicturesInTexts() {
+  using Label = ControllerButtons::Label;
+  constexpr std::string_view kFile = "data\\text\\addendum.txm";
+  constexpr int kY = 0, kX = 1, kA = 2, kB = 3, kR = 9;
+  controllerButtons.reset();
+  CHECK(PictureInText(Console::Xbox, kFile, 108, kB, false) == kB); // keys swim with the one that attacks
+
+  ControllerButtons xbox{{Label::Y, Label::B, Label::A, Label::X}, {0, 1, 2, 3}, 1}; // Aurora: X of the GameCube is to the right
+  controllerButtons = xbox;
+  CHECK(PictureInText(Console::Xbox, kFile, 108, kB, false) == kR && PictureInText(Console::Xbox, kFile, 107, kB, false) == 1);
+  CHECK(PictureInText(Console::GameCube, kFile, 107, kB, false) == kB); // its picture of a B
+  CHECK(PictureInText(Console::GameCube, kFile, 107, kA, false) == kA && PictureInText(Console::GameCube, kFile, 107, kR, false) == kR);
+  CHECK(PictureInText(Console::GameCube, kFile, 107, kB, true) == kX && PictureInText(Console::GameCube, kFile, 107, kY, true) == kY); // answers
+
+  controllerButtons = ControllerButtons{{Label::Triangle, Label::Circle, Label::Cross, Label::Square}, {0, 3, 2, 1}, 3};
+  CHECK(PictureInText(Console::PlayStation2, kFile, 107, kB, false) == 3);
+  CHECK(PictureInText(Console::GameCube, kFile, 107, kB, false) == 3); // no such sign there: the same place
+  controllerButtons.reset();
+}
+
+static void TestLessons() {
+  const auto pictureOf = [](const char* widget, const char* picture) {
+    const auto lesson = FindLessonPicture(widget, std::string("data\\textures\\onscreengraphics\\fonts\\") + picture);
+    return lesson ? ActionInText(kLessonTexts, lesson->number, lesson->button) : ActionPicture(TouchSign::Tap);
+  };
+  CHECK(pictureOf("left_stick_widget_task1", "button12.tga") == ActionPicture(TouchSign::Stick));
+  CHECK(pictureOf("a_widget_task1", "button3.tga") == ActionPicture(TouchIcon::Jump) && pictureOf("a_widget_task3", "button3.tga") == ActionPicture(TouchIcon::LongJump));
+  CHECK(pictureOf("a_widget_task4", "button3.tga") == ActionPicture(TouchIcon::HighJump) && pictureOf("l_widget_task4", "button9.tga") == ActionPicture(TouchIcon::Crouch));
+  CHECK(pictureOf("r_widget_gc_task5", "button10_gc.tga") == ActionPicture(TouchIcon::Swim) && pictureOf("x_widget_task5", "button4.tga") == ActionPicture(TouchIcon::Swim));
+  CHECK(pictureOf("x_widget_task7", "button4.tga") == ActionPicture(TouchIcon::Slash) && pictureOf("x_widget_task7b", "button4.tga") == ActionPicture(TouchIcon::Uppercut));
+  CHECK(pictureOf("l_widget_task7c", "button9.tga") == ActionPicture(TouchIcon::GroundBlast) && pictureOf("x_widget_task7d", "button4.tga") == ActionPicture(TouchIcon::Kick));
+  CHECK(pictureOf("a_widget_ledge", "button3.tga") == ActionPicture(TouchIcon::PullUp));
+  CHECK(!FindLessonPicture("frame_widget", "data\\textures\\onscreengraphics\\fonts\\frame.tga"));
+  CHECK(IsSlideSign("plus_widget_task4") && IsSlideSign("Comma_Widget_task3") && !IsSlideSign("comma_widget_task1"));
+
+  constexpr std::string_view kFile = "data\\text\\addendum.txm";
+  for (const int language : {2, 3, 4, 6, 7})
+    for (const int number : {77, 88, 89, 100, 102, 108, 109, 137, 138, 139, 140, 152, 165, 166, 167, 168, 169, 170}) {
+      const std::string text = TouchText(kFile, number, language);
+      CHECK(!text.empty() && text.find('&') == std::string::npos); // every letter exists in the fonts of the game
+      const auto slide = SlideIn(kFile, number);
+      const std::string shown = slide == TouchButton::Jump ? "<9> <8> <3>" : "<9> <8> <4>";
+      CHECK((text.find("<8>") != std::string::npos) == slide.has_value() && (!slide || text.find(shown) != std::string::npos));
+    }
+  CHECK(ShortTouchText("a<pause>b<pause>c") == "b<pause>c" && ShortTouchText("a<pause>b") == "a<pause>b" && ShortTouchText("a") == "a");
+  CHECK(TouchText(kFile, 90, 2).empty() && !TapToStart(4).empty());
+}
+
 int main() {
+  TestLessons();
+  TestPicturesInTexts();
+
   TestActions();
   TestHints();
   TestBack();

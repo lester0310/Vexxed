@@ -95,7 +95,7 @@ static void TestButtons() {
   CHECK(Read(touch).crouchHeld && !Read(touch).flyToggle);
   Press(touch, 2, TouchButton::Claws);
   now = Read(touch);
-  CHECK(now.claws && now.goBehind && now.swim == 1 && now.flyToggle && !Read(touch).flyToggle);
+  CHECK(now.claws && now.goBehind && now.swim == 1 && !now.flyToggle);
   touch.LetGo();
   Press(touch, 1, TouchButton::Pause);
   CHECK((Read(touch).menu & MenuButton::kStart) != 0);
@@ -408,7 +408,37 @@ static void TestAnswers() {
   CHECK(tap(450, 200).confirm);
 }
 
+static void TestFly() {
+  TouchControls touch;
+  touch.SetArea({0, 0, 900, 400}, {0, 0, 900, 400});
+  touch.SetMode(TouchControls::Mode::Play);
+  touch.Show();
+  const auto flies = [&] {
+    const auto places = touch.Places();
+    for (const auto& place : places)
+      if (place.button == TouchButton::Fly) {
+        touch.Down(1, place.x, place.y);
+        const bool first = Read(touch).flyToggle, second = Read(touch).flyToggle;
+        touch.Up(1);
+        CHECK(!second); // once for each tap
+        return first;
+      }
+    return false;
+  };
+  for (const auto style : {TouchControls::Style::Phone, TouchControls::Style::Classic}) {
+    touch.SetStyle(style);
+    TouchHints hints;
+    hints.hasVexx = true;
+    touch.SetHints(hints);
+    CHECK(!flies());
+    hints.canFly = true; // the cheat is on
+    touch.SetHints(hints);
+    CHECK(flies());
+  }
+}
+
 int main() {
+  TestFly();
   TestAnswers();
   TestMenuFinger();
   TestStick();

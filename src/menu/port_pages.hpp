@@ -60,7 +60,7 @@ struct LevelChoice {
 // Filters archive filenames down to playable level .atr files with readable short labels for Level Select.
 std::vector<LevelChoice> FindPlayableLevels(const std::vector<std::string>& fileNames);
 
-enum class CheatsRow { GodMode, FlyMode, FlyNow, BrainDead, InfinitePower, LevelSelect, DisableAll };
+enum class CheatsRow { GodMode, FlyMode, BrainDead, InfinitePower, LevelSelect, DisableAll };
 
 class CheatsPage {
 public:

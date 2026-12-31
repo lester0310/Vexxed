@@ -22,13 +22,13 @@ def keyFile = System.getenv('VEXXED_KEYSTORE')
 def needsFfmpeg = file('../../build/ffmpeg-android-arm64-v8a/lib').exists() || System.getenv('VEXXED_REQUIRE_FFMPEG') == 'ON'
 
 android {
-    namespace = 'dev.vexxed.app'
+    namespace = 'app.vexxed'
     compileSdk = 35
     // Older ones lack std::stop_token
     ndkVersion = '29.0.14206865'
 
     defaultConfig {
-        applicationId = 'dev.vexxed.app'
+        applicationId = 'app.vexxed'
         minSdk = 29
         targetSdk = 35
         versionCode = commits.isInteger() ? commits.toInteger() : 1

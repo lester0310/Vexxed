@@ -1,6 +1,8 @@
 #pragma once
 
 #include "input/camera_input.hpp"
+#include "input/touch_controls.hpp"
+#include "menu/loading_screen.hpp"
 #include "player/vexx.hpp"
 #include "video/frame_times.hpp"
 
@@ -8,6 +10,9 @@
 
 namespace vexxed {
 
+// On a phone, the numbers are in the letters of the game: how many pictures a second, next to Pause or beside the page with the settings,
+// and `showsAll` the table below what Vexx has. False: this is no phone, or there are no letters.
+bool DrawPhoneNumbers(const FrameTimes& times, const LoadingScreen* writing, const TouchControls& touch, bool showsAll, bool hasPage);
 // Only how many pictures a second
 void DrawRate(const FrameTimes& times);
 // What each part of a frame costs, on top of the picture.

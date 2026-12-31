@@ -68,8 +68,8 @@ when a menu opens (`src/menu/sharp_words.cpp`), with 1024 x 256 pixels, and smal
 2. The black letters are separated from the glow behind them. The letters are enlarged four times with sharp edges, and the glow stays soft. In a light picture, the white letters are the black ones of
    the dark picture, moved by two pixels up and to the left, so both come from the same shape.
 
-A few words have letters that are too small on the disc for this: "Guardar Opciones", "Archivo Eliminado", "Supprimer Fichier" and "Optionen Spreichern" (spelled like that on the disc). They are set
-from single letters of the larger pictures, and so are "Graphics" and "Mods", which the original does not have (`made_words.cpp`).
+A few words have letters that are too small on the disc for this: "Guardar Opciones", "Borrar Archivo", "Supprimer Fichier" and "Optionen Speichern". They are set
+from single letters of the larger pictures, and so are the words that are wrong on the disc (see below), and "Graphics" and "Mods", which the original does not have (`made_words.cpp`).
 The gray words, such as "Empty", have a darker glow than the blue ones, so `FindLetters` measures them against a curve of their own.
 
 The first step takes about 0.1 to 0.2 seconds for the first menu in Spanish, French, German and Italian. So its results are kept in the folder `words`, next to `saves`, with 64 KB for most words. A
@@ -77,6 +77,20 @@ damaged file, or one of another disc, is made again, and the folder may be delet
 game, are enlarged in the same way, in 4 ms.
 
 "Extras" is left out, and "Mods" is in its place, see [mods.md](mods.md). "Extras" holds nothing but the advertisement for another game, whose film (`LOW_2.wmv`) is not on the European disc, and the menu of the original cannot reach it either.
+
+## Corrected translations
+
+The Spanish, French, German and Italian texts of the discs have many mistakes. The best known is "Giro al Eje" (a spin to the axle) for "Warp to Hub". The port corrects them while it reads them
+(`src/files/text_corrections.cpp`, with one table for each language in `src/files/corrections_*.cpp`). The files of the game stay as they are, and the English texts, too.
+- A row names a text, the wrong words and the right ones. Every disc has its own wording, so where the wrong words are missing, or a mod has other ones, nothing changes.
+- Besides typing mistakes, they correct wrong meanings ("enemy ships" for enemies in the air), things with several names, places and hints that were in each other's place, and codes that were
+  translated or cut off.
+- Each row was found on at least one of the five discs that the port knows.
+
+Some wrong menu words are pictures, so they are set anew in `made_words.cpp`: "Archivo Eliminado" (file deleted) for "Delete File", "Volver a Intenarlo", "Optionen Spreichern", "Si" without its accent,
+"Rumble" on the GameCube, and the words that are English on the Xbox. The prototypes have English pictures in all languages, and most of them stay.
+
+The voices still say what they said, so a few lines of the films may differ from them.
 
 ## Not certain, or missing
 

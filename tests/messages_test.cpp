@@ -111,6 +111,21 @@ static void TestLines() {
   CHECK(Read(pages.messages).ends_with("dddd"));
 }
 
+static void TestOwnPages() {
+  Show show;
+  Message message{"one<pause>two<pause>three", {}, {}, 1, true, true, false, true};
+  message.pausesStartPages = true;
+  show.messages.Add(message);
+  for (const char* const page : {"one", "two", "three"}) { // each stands alone
+    show.Run(3);
+    const std::string text = Read(show.messages);
+    CHECK(text.starts_with(page) && text.find_first_not_of('/', std::string_view(page).size()) == std::string::npos && show.messages.WaitsForButton());
+    show.Run(0.05f, {true, true});
+  }
+  show.Run(0.6f);
+  CHECK(!show.messages.Now());
+}
+
 static void TestChoice() {
   Show show;
   show.messages.Add({"Yes or no?<respond 3 4>", {}, {}, 1, true});
@@ -135,6 +150,7 @@ int main() {
   TestTimed();
   TestButton();
   TestLines();
+  TestOwnPages();
   TestChoice();
   std::printf(failures == 0 ? "All tests passed.\n" : "%d checks failed.\n", failures);
   return failures != 0;

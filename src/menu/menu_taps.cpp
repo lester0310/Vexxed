@@ -39,7 +39,7 @@ Touched Find(const Widgets& widgets, const LevelLinks& links, float x, float y) 
   Touched entry, hint;
   float nearestEntry = 1, nearestHint = 1;
   bool hasAny = false;
-  const std::vector<std::size_t> hidden = showsActions ? FindNeedlessHints(widgets, links) : std::vector<std::size_t>();
+  const std::vector<std::size_t> hidden = tapsMenus ? FindNeedlessHints(widgets, links) : std::vector<std::size_t>();
   for (const Widget& widget : widgets.All()) {
     const std::uint32_t button = widget.canHaveFocus ? 0 : MenuButtonOn(widget.picture);
     if (!widget.canHaveFocus && button == 0)
@@ -141,7 +141,7 @@ LevelLinks::Buttons WithoutNeedlessStart(LevelLinks::Buttons buttons, const Leve
 LevelLinks::Buttons WithBackThatKeeps(LevelLinks::Buttons buttons, const Widgets& widgets, const LevelLinks& links) {
   constexpr std::uint32_t kSides = MenuButton::kLeft | MenuButton::kRight, kBoth = MenuButton::kB | MenuButton::kBack;
   const std::size_t entry = links.Focus();
-  if (!showsActions || (buttons.pressed & MenuButton::kB) == 0 || entry == LevelLinks::kNone || !widgets.Find(entry))
+  if (!tapsMenus || (buttons.pressed & MenuButton::kB) == 0 || entry == LevelLinks::kNone || !widgets.Find(entry))
     return buttons;
   // Only the volumes and the headphones change by left and right, and have an answer of their own to both A and B.
   if ((links.FeelsHeld(entry, kSides) || links.FeelsPressed(entry, kSides)) && links.FeelsPressed(entry, MenuButton::kA) && links.FeelsPressed(entry, kBoth)) {

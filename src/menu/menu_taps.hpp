@@ -38,7 +38,7 @@ private:
 };
 
 // "Accept" and "Back" in the lower corners, and the cross that changes a value: the pictures of these buttons and the words beside them. With
-// the buttons of the Android app they are not shown (see showsActions), because an entry is tapped, and Back is that of the system.
+// the buttons of the Android app they are not shown (see tapsMenus), because an entry is tapped, and Back is that of the system.
 std::vector<std::size_t> FindNeedlessHints(const Widgets& widgets, const LevelLinks& links);
 // While these hints are hidden, Back keeps a volume that was changed. In the original it takes the change back, and only A keeps it.
 LevelLinks::Buttons WithBackThatKeeps(LevelLinks::Buttons buttons, const Widgets& widgets, const LevelLinks& links);

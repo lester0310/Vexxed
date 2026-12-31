@@ -28,9 +28,10 @@
 
 namespace vexxed {
 
-// Claws: the button of the power, which lights them or puts them out. Camera: puts it behind Vexx.
-enum class TouchButton { Jump, Attack, Crouch, Claws, Look, Pause, Up, Down, Left, Right, A, B, X, Y, L, R, Camera };
-constexpr std::size_t kTouchButtons = 17;
+// Claws: the button of the power, which lights them or puts them out. Camera: puts it behind Vexx. Fly: starts and ends flying, and is there
+// only with that cheat.
+enum class TouchButton { Jump, Attack, Crouch, Claws, Look, Pause, Up, Down, Left, Right, A, B, X, Y, L, R, Camera, Fly };
+constexpr std::size_t kTouchButtons = 18;
 
 class TouchControls {
 public:
@@ -111,6 +112,7 @@ public:
 
   // For drawing
   const std::vector<Place>& Places() const { return m_places; }
+  const Area& Safe() const { return m_safe; } // without the camera of a phone
   bool IsHeld(TouchButton button) const;
   std::optional<Stick> GetStick() const; // nothing: this mode has none
   std::optional<Flick> GetFlick() const; // a finger is on Crouch, and a flick would count
@@ -137,7 +139,7 @@ private:
   Area m_window, m_safe;
   Mode m_mode = Mode::Play;
   Use m_use = Use::Automatic;
-  bool m_isShown = false, m_hadBoth = false;
+  bool m_isShown = false;
   TouchHints m_hints;
   float m_opacity = 1;
   std::optional<Buzz> m_buzz;

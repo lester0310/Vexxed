@@ -125,6 +125,18 @@ static void TestController() {
   CHECK(film.links->VexxListens() && film.links->Get(1).isRendered);
 }
 
+// The last scene of the first level only hides him. He must not move unseen meanwhile.
+static void TestHiddenBySet() {
+  Film film;
+  film.vexx.object = 1;
+  film.Add();
+  film.Add({LinkOf(Cause("Setup"), {Event("Set", {Value("es", 2), Value("off", 64)}), Event("Set", {Value("es", 2), Value("on", 64), Value("ed", 1)})})});
+  film.Run(0.5f);
+  CHECK(!film.links->VexxListens());
+  film.Run(1);
+  CHECK(film.links->VexxListens());
+}
+
 // The first level skips its scene in this way: the object removes itself just before, in the list, it starts the lesson.
 static void TestLastWords() {
   Film film;
@@ -392,6 +404,7 @@ int main() {
   TestCuts();
   TestSlowly();
   TestController();
+  TestHiddenBySet();
   TestSlides();
   TestHearing();
   std::printf(failures == 0 ? "All tests passed.\n" : "%d checks failed.\n", failures);

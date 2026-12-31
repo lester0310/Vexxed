@@ -1,7 +1,9 @@
 #include "camera_input.hpp"
 
+#include "menu/action_buttons.hpp"
 #include "video/picture.hpp"
 
+#include <SDL3/SDL_gamepad.h>
 #include <SDL3/SDL_haptic.h>
 #include <SDL3/SDL_mouse.h>
 #include <SDL3/SDL_touch.h>
@@ -10,6 +12,7 @@
 #include <dolphin/pad.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <utility>
 
@@ -41,6 +44,35 @@ bool TakeForSettings(const SDL_Event& event) {
   else
     keyCapture.isRefused = true;
   return true;
+}
+
+// Aurora gives the buttons of some controllers another order, see default_pad_bindings in its input/legacy.cpp.
+ControllerButtons ButtonsOf(int port, bool isModern) {
+  constexpr std::array kPlaces{SDL_GAMEPAD_BUTTON_NORTH, SDL_GAMEPAD_BUTTON_EAST, SDL_GAMEPAD_BUTTON_SOUTH, SDL_GAMEPAD_BUTTON_WEST};
+  constexpr std::uint8_t kRight = 1, kLeft = 3;
+  ControllerButtons out;
+  const auto channel = static_cast<u32>(port);
+  const PADControllerType type = PADGetControllerType(channel);
+  const bool isLikeGameCube = type == PAD_TYPE_XBOX360 || type == PAD_TYPE_XBOXONE || type == PAD_TYPE_GAMECUBE || type == PAD_TYPE_NSO_GAMECUBE;
+  out.answers[1] = isLikeGameCube ? kRight : kLeft; // X
+  out.answers[3] = isLikeGameCube ? kLeft : kRight; // B
+  out.attack = out.answers[isModern ? 1 : 3];
+  const s32 index = PADGetIndexForPort(channel);
+  SDL_Gamepad* const pad = index >= 0 ? PADGetSDLGamepadForIndex(static_cast<u32>(index)) : nullptr;
+  using Label = ControllerButtons::Label;
+  for (std::size_t i = 0; pad && i < kPlaces.size(); ++i)
+    switch (SDL_GetGamepadButtonLabel(pad, kPlaces[i])) {
+    case SDL_GAMEPAD_BUTTON_LABEL_A: out.labels[i] = Label::A; break;
+    case SDL_GAMEPAD_BUTTON_LABEL_B: out.labels[i] = Label::B; break;
+    case SDL_GAMEPAD_BUTTON_LABEL_X: out.labels[i] = Label::X; break;
+    case SDL_GAMEPAD_BUTTON_LABEL_Y: out.labels[i] = Label::Y; break;
+    case SDL_GAMEPAD_BUTTON_LABEL_CROSS: out.labels[i] = Label::Cross; break;
+    case SDL_GAMEPAD_BUTTON_LABEL_CIRCLE: out.labels[i] = Label::Circle; break;
+    case SDL_GAMEPAD_BUTTON_LABEL_SQUARE: out.labels[i] = Label::Square; break;
+    case SDL_GAMEPAD_BUTTON_LABEL_TRIANGLE: out.labels[i] = Label::Triangle; break;
+    default: break;
+    }
+  return out;
 }
 
 } // namespace
@@ -357,6 +389,8 @@ CameraControls CameraInput::Read() {
     }
   }
   const bool hasPad = activeChannel >= 0;
+  if (hasPad && !m_hasPad)
+    touch.Hide(); // the player has just taken it. A finger brings the buttons back.
   m_hasPad = isControllerConnected = hasPad;
   bool usesPad = false;
   if (hasPad) {
@@ -369,7 +403,9 @@ CameraControls CameraInput::Read() {
   }
   unsigned buttons = 0;
   bool lrNow = false;
+  controllerButtons.reset();
   if (activeChannel >= 0) {
+    controllerButtons = ButtonsOf(activeChannel, m_settings.controllerLayout == 1);
     if (activeChannel != m_padChannel) {
       if (m_rumbles) {
         PADControlMotor(m_padChannel, PAD_MOTOR_STOP_HARD);

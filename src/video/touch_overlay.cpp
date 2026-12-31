@@ -56,6 +56,9 @@ std::vector<Line> LinesOf(TouchButton button) {
   case TouchButton::Camera: // it goes around to his back: most of a circle, and the head of an arrow
     return {{0.5f, 0, 0.35f, 0.35f}, {0.35f, 0.35f, 0, 0.5f}, {0, 0.5f, -0.35f, 0.35f}, {-0.35f, 0.35f, -0.5f, 0}, {-0.5f, 0, -0.35f, -0.35f},
             {-0.35f, -0.35f, 0, -0.5f}, {0, -0.5f, 0.3f, -0.4f}, {0.3f, -0.4f, 0.04f, -0.2f}, {0.3f, -0.4f, 0.22f, -0.7f}};
+  case TouchButton::Fly: // two wings
+    return {{0, 0.3f, 0.3f, -0.05f}, {0.3f, -0.05f, 0.42f, -0.42f}, {0.42f, -0.42f, 0.66f, 0.18f}, {0.66f, 0.18f, 0.36f, 0.12f}, {0.36f, 0.12f, 0, 0.3f},
+            {0, 0.3f, -0.3f, -0.05f}, {-0.3f, -0.05f, -0.42f, -0.42f}, {-0.42f, -0.42f, -0.66f, 0.18f}, {-0.66f, 0.18f, -0.36f, 0.12f}, {-0.36f, 0.12f, 0, 0.3f}};
   case TouchButton::Pause: return {{-0.2f, -0.38f, -0.2f, 0.38f}, {0.2f, -0.38f, 0.2f, 0.38f}};
   case TouchButton::Up: return {{-0.36f, 0.18f, 0, -0.22f}, {0, -0.22f, 0.36f, 0.18f}};
   case TouchButton::Down: return {{-0.36f, -0.18f, 0, 0.22f}, {0, 0.22f, 0.36f, -0.18f}};
@@ -207,6 +210,7 @@ struct Look {
 struct State {
   float time = 0;
   std::array<Look, 4> looks; // Jump, Attack, Crouch, Claws
+  Look fly;
   int flicks = 0;
   float sinceFlick = 1, sinceIgnite = 1, stickScale = 0.7f, shownPower = 0;
   bool wasBurning = false;
@@ -329,6 +333,8 @@ float signTime = 0; // for the signs in texts, which also move while no level ru
 
 // The button whose sign is shown if the picture of the move is missing
 TouchButton SignFor(TouchIcon icon) {
+  if (icon == TouchIcon::Fly)
+    return TouchButton::Fly;
   switch (ColorOf(icon)) {
   case TouchColor::Jump: case TouchColor::Stone: return TouchButton::Jump;
   case TouchColor::Power: return TouchButton::Claws;
@@ -436,10 +442,14 @@ void DrawTouchControls(const TouchControls& touch, float passed) {
       DrawBeam(pictures.glow, flick->fromX, flick->fromY, flick->fromX + (to->x - flick->fromX) * part, flick->fromY + (to->y - flick->fromY) * part, 9, 0.85f, color);
     }
 
+  const TouchControls::Place *const slideFrom = placeOf(TouchButton::Crouch),
+                             *const slideTo = hints.teachesSlideToJump ? placeOf(TouchButton::Jump) : hints.teachesSlideToAttack ? placeOf(TouchButton::Attack) : nullptr;
+  const bool showsSlide = slideFrom && slideTo && !flick && !hints.isWatching;
+
   for (const auto& place : touch.Places()) {
     const auto& [button, x, y, radius] = place;
     const bool isHeld = touch.IsHeld(button);
-    if (hints.isWatching && (button <= TouchButton::Look || button == TouchButton::Camera))
+    if (hints.isWatching && (button <= TouchButton::Look || button == TouchButton::Camera || button == TouchButton::Fly))
       continue;
     if (button <= TouchButton::Claws) {
       const bool isHot = flick && (button == TouchButton::Jump || button == TouchButton::Attack);
@@ -463,9 +473,27 @@ void DrawTouchControls(const TouchControls& touch, float passed) {
       }
       continue;
     }
+    if (button == TouchButton::Fly) { // it glows while he flies
+      Look& look = state.fly;
+      look.Update(TouchIcon::Fly, isHeld, false, true, passed);
+      DrawAction(pictures, look, place, ColorOf(TouchColor::Jump), false, hints.isFlying, state.time);
+      continue;
+    }
     DrawRound(pictures.disc, x, y, radius, isHeld ? 0.55f : 0.4f, isHeld ? kHeld : kDark);
     DrawRound(pictures.ring, x, y, radius, 0.5f, kBright);
     DrawRound(pictures.signs[static_cast<std::size_t>(button)], x, y, radius, 0.85f, kBright);
+  }
+
+  if (showsSlide) { // a finger of light: it touches Crouch, slides, stays for a moment and goes
+    constexpr float kTouches = 0.35f, kArrives = 1.1f, kGoes = 1.5f, kAgain = 2.0f; // seconds
+    const float now = std::fmod(state.time, kAgain), way = std::clamp((now - kTouches) / (kArrives - kTouches), 0.0f, 1.0f), part = way * way * (3 - 2 * way);
+    const float strength = std::min({now / 0.2f, 1.0f, std::max((kAgain - 0.2f - now) / (kAgain - 0.2f - kGoes), 0.0f)}), finger = slideFrom->radius * 0.42f;
+    const float x = slideFrom->x + (slideTo->x - slideFrom->x) * part, y = slideFrom->y + (slideTo->y - slideFrom->y) * part;
+    const Vector color = ColorOf(ColorOf(hints.teachesSlideToJump ? hints.flickJump : hints.flickAttack));
+    if (part > 0)
+      DrawBeam(pictures.glow, slideFrom->x, slideFrom->y, x, y, finger * 0.7f, 0.9f * strength, color);
+    DrawRound(pictures.halo, x, y, finger * 1.9f, 0.8f * strength, color);
+    DrawRound(pictures.disc, x, y, finger, 0.6f * strength, kBright);
   }
 }
 

@@ -197,7 +197,7 @@ First-run setup and gameplay have been tested on both Linux and macOS. Windows p
 | Back to the start | `R` | `Y` |
 | Fly with the camera, or play again (not in a game started from the menus) | `P` | `Start` |
 | Show the solid surfaces, or the level | `V` | |
-| Let Vexx fly, or land, when this cheat is on | `N` | `L` and `R` |
+| Let Vexx fly, or land, when this cheat is on (on a touchscreen: the button with the wings) | `N` | `L` and `R` |
 | Then up and down; fast | `Space` and `Q`; `Shift` | `R` and `L`; `B` |
 | Give Vexx the model of the movies, or his usual one | `J` | |
 | Full screen, or a window | `F10` | |
@@ -399,7 +399,7 @@ below are relative to the installed `game` folder.
 | Windows | `%APPDATA%\Vexxed\Vexxed\game` |
 | Linux | `${XDG_DATA_HOME:-$HOME/.local/share}/Vexxed/Vexxed/game` |
 | macOS | `~/Library/Application Support/Vexxed/Vexxed/game` |
-| Android | `/sdcard/Android/data/dev.vexxed.app/files/game` |
+| Android | `/sdcard/Android/data/app.vexxed/files/game` |
 
 Setup compares the **unpacked disc** with SHA-1 `35f69444fd214b865752a7f8fa7dd351f24fc773`.
 A mismatch shows a warning and setup continues for `GJXP51`. Vexxed reads the archive in place and

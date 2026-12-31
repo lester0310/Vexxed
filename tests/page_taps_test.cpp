@@ -46,6 +46,16 @@ static void TestLarge() {
   CHECK(!Tap(page, 100, 400).focus && Tap(page, 100, 400).buttons == 0); // below the rows
 }
 
+static void TestBeside() {
+  PageLayout page = Page(40);
+  CHECK(Tap(page, 20, 150).focus == 1u); // without edges, a row has no end
+  page.left = 60, page.right = 580;
+  CHECK(Tap(page, 20, 150).buttons == MenuButton::kB && !Tap(page, 20, 150).focus && Tap(page, 700, 20).buttons == MenuButton::kB);
+  CHECK(Tap(page, 100, 150).focus == 1u && Tap(page, 250, 60).tab == 1u);
+  page.isAsking = true;
+  CHECK(Tap(page, 20, 150).buttons == 0); // a question wants an answer
+}
+
 static void TestSmall() {
   const PageLayout page = Page(15, 1);
   CHECK(Tap(page, 450, 138).focus == 2u && Tap(page, 450, 138).buttons == 0); // a small row is chosen first
@@ -73,6 +83,60 @@ static void TestDrag() {
   CHECK(taps.Update(&finger, page).focus == 0u);
 }
 
+// 12 rows of 50 units, of which the screen shows 300
+static PageLayout List(const PageTaps& taps, std::size_t focus = 0) {
+  PageLayout page;
+  for (std::size_t i = 0; i < 12; ++i)
+    if (const float top = 100 + static_cast<float>(i) * 50 - taps.Scroll(); top + 50 > 100 && top < 400)
+      page.rows.push_back({i, top, top + 50, 340, 360, 540, Way::Value});
+  page.viewTop = 100, page.viewBottom = 400, page.height = 600, page.step = 50;
+  page.focus = focus, page.count = 12;
+  return page;
+}
+
+static void TestScroll() {
+  constexpr float kFrame = 1.0f / 60;
+  PageTaps taps;
+  const auto touch = [&](float startY, float y, bool begins, bool ends, float x = 200) {
+    const MenuFinger finger{x, startY, x, y, begins, ends};
+    return taps.Update(&finger, List(taps), kFrame);
+  };
+  touch(350, 350, true, false);
+  for (float y = 340; y >= 250; y -= 10)
+    CHECK(!touch(350, y, false, false).focus); // the choice stays
+  const float dragged = taps.Scroll();
+  CHECK(dragged > 60 && dragged <= 100);
+  const PageTaps::Wish end = touch(350, 250, false, true);
+  CHECK(!end.focus && end.buttons == 0);
+  for (int i = 0; i < 10; ++i)
+    taps.Update(nullptr, List(taps), kFrame);
+  const float later = taps.Scroll();
+  CHECK(later > dragged); // it runs on
+  touch(200, 200, true, false);
+  CHECK(!touch(200, 200, false, true).focus && taps.Scroll() == later); // this touch only stops it
+  for (int i = 0; i < 10; ++i)
+    taps.Update(nullptr, List(taps), kFrame);
+  CHECK(taps.Scroll() == later);
+  touch(130, 130, true, false);
+  CHECK(touch(130, 130, false, true).focus == static_cast<std::size_t>((30 + later) / 50)); // the row that is there now
+  touch(130, 130, true, false, 540);
+  CHECK(touch(130, 130, false, true, 540).buttons == MenuButton::kRight); // the arrows of each row work at once
+
+  for (int i = 0; i < 4; ++i) { // no farther than its ends
+    touch(390, 390, true, false);
+    touch(390, 110, false, false);
+    touch(390, 110, false, false);
+    touch(390, 100, false, true);
+  }
+  for (int i = 0; i < 300; ++i)
+    taps.Update(nullptr, List(taps), kFrame);
+  CHECK(taps.Scroll() == 300);
+  taps.Update(nullptr, List(taps, 1), kFrame); // a button has chosen a row that is not seen
+  CHECK(taps.Scroll() == 50);
+  taps.Restart();
+  CHECK(taps.Scroll() == 0);
+}
+
 static void TestQuestions() {
   PageLayout page = Page(40);
   page.isAsking = true;
@@ -83,8 +147,10 @@ static void TestQuestions() {
 
 int main() {
   TestLarge();
+  TestBeside();
   TestSmall();
   TestDrag();
+  TestScroll();
   TestQuestions();
   if (failures == 0)
     std::printf("All page tap tests passed\n");

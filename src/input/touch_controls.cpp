@@ -40,7 +40,10 @@ void TouchControls::Shake(float strength, int milliseconds) {
 void TouchControls::SetHints(const TouchHints& hints) {
   if (hints.isBurning && !m_hints.isBurning && hints.hasVexx && m_hints.hasVexx)
     Shake(1, 70); // the claws take fire
+  const bool changes = hints.canFly != m_hints.canFly;
   m_hints = hints;
+  if (changes)
+    Arrange();
 }
 
 void TouchControls::SetStyle(Style style) {
@@ -61,6 +64,8 @@ void TouchControls::Arrange() {
     m_places = {{TouchButton::Jump, right - 62, bottom - 62, 38},     {TouchButton::Attack, right - 148, bottom - 50, 34},
                 {TouchButton::Claws, right - 136, bottom - 130, 30},  {TouchButton::Crouch, right - 56, bottom - 152, 30},
                 {TouchButton::Look, right - 212, bottom - 108, 24},   {TouchButton::Pause, (left + right) / 2, top + 28, 20}};
+    if (m_hints.canFly)
+      m_places.push_back({TouchButton::Fly, right - 56, bottom - 218, 26});
     return;
   }
   if (m_style == Style::Phone && m_mode != Mode::Play) { // the menus are tapped themselves
@@ -75,6 +80,8 @@ void TouchControls::Arrange() {
     m_places = {at(TouchButton::Attack, 160, 120, 57), at(TouchButton::Jump, 53, 179, 40),   at(TouchButton::Crouch, 60, 72, 40),
                 at(TouchButton::Claws, 261, 65, 39),   at(TouchButton::Camera, 212, 205, 21), at(TouchButton::Look, 149, 220, 21),
                 {TouchButton::Pause, (left + right) / 2, top + 28, 20}};
+    if (m_hints.canFly) // above Jump
+      m_places.push_back(at(TouchButton::Fly, 72, 256, 28));
     return;
   }
   const float x = left + 90, y = bottom - 92;
@@ -307,7 +314,7 @@ void TouchControls::AddTo(CameraControls& controls, const ControlSettings& setti
   controls.jump |= isNew(TouchButton::Jump);
   controls.jumpHeld |= isDown(TouchButton::Jump);
   controls.fast |= isDown(TouchButton::Jump);
-  controls.flyByAxes |= isDown(TouchButton::Jump);
+  controls.flyByAxes |= m_style == Style::Classic && isDown(TouchButton::Jump); // on a phone, Jump rises
   hold(TouchButton::Jump, MenuButton::kA);
   controls.attack |= isNew(TouchButton::Attack);
   controls.attackHeld |= isDown(TouchButton::Attack);
@@ -324,11 +331,10 @@ void TouchControls::AddTo(CameraControls& controls, const ControlSettings& setti
   controls.confirm |= std::exchange(m_tappedAnywhere, false);
   if (m_style == Style::Classic ? isDown(TouchButton::Claws) : std::any_of(m_fingers.begin(), m_fingers.end(), [](const Finger& one) { return one.role == Role::Button && one.button == TouchButton::Attack && one.swims; }))
     controls.swim = 1;
-  if (isDown(TouchButton::Claws) || isDown(TouchButton::Crouch))
-    controls.flyUp = isDown(TouchButton::Claws) ? 1.0f : -1.0f;
-  const bool hasBoth = isDown(TouchButton::Claws) && isDown(TouchButton::Crouch);
-  controls.flyToggle |= hasBoth && !m_hadBoth;
-  m_hadBoth = hasBoth;
+  const TouchButton rises = m_style == Style::Classic ? TouchButton::Claws : TouchButton::Jump;
+  if (isDown(rises) || isDown(TouchButton::Crouch))
+    controls.flyUp = isDown(rises) ? 1.0f : -1.0f;
+  controls.flyToggle |= isNew(TouchButton::Fly);
   controls.look |= isNew(TouchButton::Look);
   hold(TouchButton::Look, MenuButton::kX);
   controls.confirm |= isNew(TouchButton::Pause) || isNew(TouchButton::A);

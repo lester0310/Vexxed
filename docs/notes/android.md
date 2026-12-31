@@ -64,7 +64,7 @@ are no secrets.
 
 ## Files
 
-The folder of the player is `/sdcard/Android/data/dev.vexxed.app/files`. Uninstalling the app deletes it, with the saved games.
+The folder of the player is `/sdcard/Android/data/app.vexxed/files`. Uninstalling the app deletes it, with the saved games.
 At the first start, the setup screen asks for a disc image with the picker of the system. It works by touch and with a controller, and takes
 the same images as on a computer. The files that the picker gives have no path, only a name such as `content://...`; `files/file_stream.hpp`
 reads them. Setup has a window of its own, as on a computer, and the game opens the next one after it.
@@ -72,10 +72,17 @@ reads them. Setup has a window of its own, as on a computer, and the game opens 
 An installed `game` folder can also be copied there over USB, after the app has run once:
 
 ```bash
-adb push "$HOME/Library/Application Support/Vexxed/Vexxed/game" /sdcard/Android/data/dev.vexxed.app/files/
+adb push "$HOME/Library/Application Support/Vexxed/Vexxed/game" /sdcard/Android/data/app.vexxed/files/
 ```
 
 What the program prints is in the log of the system: `adb logcat -s Vexxed SDL`.
+
+## Name, icon and kind
+
+- The app is `app.vexxed`. Until the end of 2026 it was `dev.vexxed.app`. For Android these are two apps, so the new one does not find the files of
+  the old one. Copy `/sdcard/Android/data/dev.vexxed.app/files` over before you uninstall the old app, which deletes them.
+- `tools/make_icons.swift` makes the icons from `assets/icons/vexxed.png`. The launcher cuts its own shape out of `ic_launcher_picture.png`.
+- The manifest says that this is a game in all ways that Android knows: `appCategory`, `isGame` and `game_mode_config`.
 
 ## What is different
 
@@ -97,23 +104,41 @@ What the program prints is in the log of the system: `adb logcat -s Vexxed SDL`.
     camera goes behind him with a button of its own, and in water Attack is the button that swims.
   - The **stick** is a shard: it appears where the left thumb comes down and follows it, and the thumb drags its flame. The meter of his
     health is in the upper right corner, so the thumb has the lower left one. A finger on the right half turns the camera.
+  - With the cheat "Fly mode" there is a button with **wings** above Jump. A tap starts and ends the flight. Meanwhile Jump rises, Crouch
+    sinks and Attack is faster.
   - They appear when the player moves Vexx. While he only watches, as in a scene, only Pause is shown, and a tap anywhere is A, for a
     message that waits. Where the player steers something else with the stick, such as a sundial or the cannon of the airship
     (`LevelLinks::StickSteers`), they stay, and those that its links wait for are bright. Without Vexx, as in a movie, nothing is shown and a tap skips it.
+    Some scenes leave him the controller, as the one after the heart of the first level. So the dark bars also mean that he only watches
+    (`Scene::WatchesOnPhone`).
   - The game says what each button would do (`Vexx::ButtonHints` and `ButtonHints(scene)`, in `input/touch_hints.hpp`).
     `input/touch_controls` has no graphics and is tested on the computer; `video/touch_overlay` draws. An input script can move fingers
     (`finger`, see `input/input_script.hpp`), so a run without a window shows them.
+  - The words "Move" and "Hold" in the box of a lesson get smaller if they would touch the picture after them. "Down" is only for English with a
+    controller: its translations say the direction, not "hold down".
+  - The frame rate and the table with details are in the letters of the game: next to Pause, and below what Vexx has (`DrawPhoneNumbers`).
+    Beside the page with the settings, only the frame rate is shown.
+  - A tap beside the page with the settings closes it.
   - The painted pictures of the moves and the film of the shard are made from the game's files, so they are not in the app. They lie in
     `touch-icons` in the folder of the player; without them the buttons show simple signs. To copy them:
-    `adb push media/touch-mockups/for-the-app/touch-icons /sdcard/Android/data/dev.vexxed.app/files/`
+    `adb push media/touch-mockups/for-the-app/touch-icons /sdcard/Android/data/app.vexxed/files/`
+- The **lessons** and the other texts that name buttons have their own words for fingers, in the five languages of the discs
+  (`menu/touch_texts`): what each thumb does, one step on a page. When a lesson comes again because Vexx fell, only its last two pages are
+  shown. The box of the training level at the top shows the same pictures as the buttons, with an arrow where the thumb slides. While such a
+  move is taught, a finger of light slides from Crouch to Jump or Attack on the buttons themselves. The title says "Tap to start". With a
+  controller, everything is as on the disc, and the box shows the button of the chosen layout.
 - The menus can be tapped, too. A finger gives the focus to the entry below it, and A follows when it leaves it there; a volume goes to
   where the finger is or was; the pictures of buttons, such as B beside "Back", are buttons; and a screen that only waits for a button takes a tap
   anywhere. This is `menu/menu_taps`, which works with all menus of the disc, because it only uses the places of their widgets. On the
-  pages with the settings (`menu/page_taps`), a tap chooses a row and a tap on the chosen one changes it. Large rows change at once when
-  their value is tapped, but not those that bring back or start something. A finger that goes up or down moves through the rows.
+  pages with the settings (`menu/page_taps`), the rows are 50 units high, about 7 mm, and the page scrolls: it follows the finger, runs on when
+  the finger lets go, and a touch stops it. A tap on a name chooses the row and shows what it does; a tap on the value or an arrow changes it at
+  once, except in rows that bring back or start something, which take a second tap.
 - "A Accept" and "B Back" are not shown in the menus and on the pages with the settings: a tap accepts, and the Back of the system goes back.
   `FindNeedlessHints` in `menu/menu_taps` finds them by their picture and place in the lower corners. "Listen" in Reia's diary stays, as no
-  entry does the same. The arrows at the sides and above and below stay and can be tapped. With a controller all of them come back.
+  entry does the same. The arrows at the sides and above and below stay and can be tapped. While a controller is connected all of them are there (`tapsMenus`).
+- The texts of a level show the button that the port uses with the connected controller and its layout (`PictureInText` in `menu/action_buttons`). The
+  discs of the Xbox and the PlayStation 2 tell the player to swim with the button that attacks, but here it is always R.
+- The frame rate and its details are larger than on a computer, and stay away from the camera and the round corners (`app/frame_overlay.cpp`).
 - Back keeps a changed volume (`WithBackThatKeeps`). On the discs it takes the change back, and only A keeps it.
 - Where the player chooses a heart, at the door of a world and in the inventory, a tap goes to that heart and shows its riddle. Another tap on it takes it.
 - The settings leave out what only a computer has: the window and the keys. The dead zone, vibration and layout of controllers, and when the buttons on the

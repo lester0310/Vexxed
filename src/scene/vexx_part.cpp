@@ -5,6 +5,7 @@
 #include "files/character.hpp"
 #include "files/model.hpp"
 #include "game/heart_choice.hpp"
+#include "menu/touch_texts.hpp"
 #include "player/find_water.hpp"
 #include "player/vexx_body.hpp"
 #include "player/vexx_modes.hpp"
@@ -270,6 +271,17 @@ vexxed::TouchHints ButtonHints(const Scene& scene) {
   out.attackFaded = out.attackFaded || !listens || !play.May(Deed::Attack);
   out.crouchFaded = out.crouchFaded || !listens || !play.May(Deed::Crouch);
   out.canFlick = out.canFlick && listens && play.May(Deed::Crouch);
+  out.canFly = scene.cheats && scene.cheats->flyMode;
+  out.isFlying = play.IsFlying();
+  if (out.isFlying && listens) { // up, faster and down
+    out.jump = TouchIcon::HighJump, out.attack = TouchIcon::DashUppercut, out.crouch = TouchIcon::Dive;
+    out.jumpFaded = out.attackFaded = out.crouchFaded = out.canFlick = false;
+  }
+  auto slide = scene.widgets ? scene.widgets->TaughtSlide() : std::nullopt;
+  if (const vexxed::Message* const message = scene.stage ? scene.stage->Now() : nullptr; message && !slide)
+    slide = vexxed::SlideIn(message->file, message->number);
+  out.teachesSlideToJump = slide == vexxed::TouchButton::Jump;
+  out.teachesSlideToAttack = slide == vexxed::TouchButton::Attack;
   if (!scene.reactions)
     return out;
   const auto& links = scene.reactions->Links();
@@ -333,8 +345,9 @@ void MoveVexx(Scene& scene, const vexxed::CameraControls& controls, float passed
         links.SetSaved(kGameValues, kPower, most);
     }
     play.SetInvincible(cheats.godMode);
-    if (cheats.flyMode && controls.flyToggle && scene.PlayerMovesVexx())
+    if (controls.flyToggle && scene.PlayerMovesVexx())
       cheats.flyNow = !cheats.flyNow;
+    cheats.flyNow = cheats.flyNow && cheats.flyMode; // without the cheat he comes down
     if (play.IsFlying() != cheats.flyNow) {
       play.SetFlying(cheats.flyNow);
       cheats.flyNow = play.IsFlying();

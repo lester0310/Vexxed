@@ -19,6 +19,7 @@ constexpr float kShape = kScreenWidth / kScreenHeight;
 float g_shape = kShape;
 float g_wanted = 0; // see SetPictureShape
 float g_columns = kScreenWidth;
+float g_clipTop = 0, g_clipBottom = kScreenHeight;
 GXAnisotropy g_samples = GX_ANISO_1;
 // Aurora has room for 10. A picture of 1024 points has an 11th level, a single point, which would be written over other memory.
 constexpr std::uint32_t kMostLevels = 10;
@@ -77,7 +78,12 @@ float ScreenColumns() { return g_columns; }
 
 void UseWholeScreen() {
   GXSetViewport(0, 0, g_columns, kScreenHeight, 0, 1);
-  GXSetScissor(0, 0, static_cast<u32>(g_columns), static_cast<u32>(kScreenHeight));
+  GXSetScissor(0, static_cast<u32>(g_clipTop), static_cast<u32>(g_columns), static_cast<u32>(g_clipBottom - g_clipTop));
+}
+
+void ClipFlatDrawing(float top, float bottom) {
+  g_clipTop = std::clamp(top, 0.0f, kScreenHeight);
+  g_clipBottom = std::clamp(bottom, g_clipTop, kScreenHeight);
 }
 
 void SetPictureShape(float shape) { g_wanted = shape; }

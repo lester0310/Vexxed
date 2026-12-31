@@ -16,6 +16,7 @@
 #include <memory>
 #include <optional>
 #include <set>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -36,6 +37,7 @@ public:
   bool HasController() const { return m_messages.HasController(); }
   std::vector<TouchAnswer> Answers() const; // of a question that waits, where they are on the screen
   bool HasMessage() const { return m_messages.Now() != nullptr; }
+  const Message* Now() const { return m_messages.Now(); }
   // The world he is in: the value 52 of game.hst. Its name is there for some seconds at the start of a level. (The link that shows it again
   // when the value changes is not for the GameCube.)
   void SetWorld(int world) { m_world = world; }
@@ -59,6 +61,9 @@ private:
   std::array<float, 2> TextCorner() const; // left and top
 
   Letters m_letters, m_oldLetters;
+  int m_language = 0;
+  std::set<int> m_lessons; // the numbers of the touch texts that were shown
+  Console m_disc = Console::GameCube; // whose buttons the pictures show
   Texture m_box, m_bar;
   std::array<std::optional<Texture>, 11> m_buttons;
   std::map<std::string, std::vector<GameTexts>> m_texts; // for each file, first in the language of the player

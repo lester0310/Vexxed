@@ -22,6 +22,8 @@ void SetPictureShape(float shape);
 float ScreenColumns();
 // What is drawn next can be anywhere on the screen.
 void UseWholeScreen();
+// From now on flat pictures and texts are only drawn between these two heights, as in a list that scrolls. 0 and kScreenHeight end it.
+void ClipFlatDrawing(float top, float bottom);
 // Width divided by height of what the camera shows: 4:3 or more.
 float PictureShape();
 // How much more a wide window shows at each side of the 4:3 part, in the units of the screen

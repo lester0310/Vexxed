@@ -108,8 +108,8 @@ static void TestLevelSelect() {
 
   Cheats cheats;
   CheatsPage page(cheats, levels);
-  // Navigate down to LevelSelect (index 5)
-  for (int i = 0; i < 5; ++i)
+  // Navigate down to LevelSelect (index 4)
+  for (int i = 0; i < 4; ++i)
     page.Update(0.016f, {MenuButton::kDown, 0, MenuButton::kDown});
   CHECK(page.Focus() == CheatsRow::LevelSelect);
   CHECK(page.ValueOf(CheatsRow::LevelSelect, 2) == "Hall of Heroes");

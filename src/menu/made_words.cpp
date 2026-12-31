@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <cstdint>
+#include <cstdlib>
 #include <map>
 #include <utility>
 #include <vector>
@@ -17,10 +18,12 @@ struct Letter {
   char name; // capitals are the large ones at the beginning
   const char* picture;
   int left, right, before, after;
+  bool isMirrored = false;
 };
 constexpr Letter kLetters[] = {
-    // Not from "Rumble", which other consoles call "Vibration". Behind a letter there is less room, because the white letters of the light pictures begin two pixels earlier. "1" is an "r" together with the "a" that it touches.
+    // Not from "Rumble", which other consoles call "Vibration". Behind a letter there is less room, because the white letters of the light pictures begin two pixels earlier. "1" is an "r" together with the "a" that it touches. "2" is an "i" with the accent of Spanish, "3" with that of Italian, and "4" an "o" with an accent.
     {'A', "german\\opt_cancel", 18, 55, 6, 3},
+    {'B', "opt_back", 14, 35, 10, 0},
     {'C', "opt_cancel", 48, 77, 10, 0},
     {'D', "opt_default", 33, 64, 12, 3},
     {'E', "opt_empty", 15, 37, 10, 3},
@@ -28,9 +31,15 @@ constexpr Letter kLetters[] = {
     {'G', "opt_back", 216, 245, 12, 0},
     {'M', "opt_mono", 59, 100, 9, 1},
     {'O', "options", 25, 66, 10, 2},
+    {'R', "opt_retry", 58, 90, 10, 3},
     {'S', "opt_volume", 49, 70, 10, 0},
+    {'V', "french\\opt_empty", 24, 65, 10, 3},
     {'1', "opt_extras", 137, 196, 3, 3},
+    {'2', "spanish\\opt_empty", 125, 134, 3, 0},
+    {'3', "spanish\\opt_empty", 125, 134, 0, 3, true},
+    {'4', "spanish\\button", 145, 172, 2, 3},
     {'a', "opt_headphone", 67, 93, 2, 4},
+    {'b', "german\\opt_cancel", 62, 76, 3, 1},
     {'c', "opt_cancel", 147, 168, 4, 2},
     {'d', "opt_headphone", 101, 121, 3, 0},
     {'e', "opt_back", 319, 335, 4, 12},
@@ -50,6 +59,8 @@ constexpr Letter kLetters[] = {
     {'u', "opt_volume", 109, 139, 3, 3},
     {'v', "italian\\opt_retry", 160, 188, 1, 0},
     {'w', "opt_newgame", 73, 111, 2, 7},
+    {'y', "opt_retry", 178, 204, 1, 12},
+    {'z', "italian\\options", 104, 123, 2, 4},
 };
 constexpr int kGap = 7, kSpace = 12, kEdge = 13, kHeight = 64, kUsualWidth = 256; // pixels
 
@@ -101,6 +112,8 @@ struct Word {
   std::string_view name; // of its pictures, without "-dark.tga" and "-light.tga"
   const char* letters;   // see kLetters
   bool isSmall;
+  int width = kUsualWidth;
+  bool replacesEnglish = false; // only where the disc has the English word instead of a translation
 };
 constexpr Word kWords[] = {
     {"port\\graphics", "G1phics", false},
@@ -128,17 +141,40 @@ constexpr Word kWords[] = {
     {"port\\german\\disc", "Disc wechseln", false},
     {"port\\spanish\\disc", "Otro disco", false},
     {"port\\italian\\disc", "Altro disco", false},
-    // Those that are too small on the disc. The words are the same, also where they are wrong.
+    // Those that are too small on the disc, or wrong
     {"data\\textures\\frontend\\spanish\\opt_saveoptions", "Guardar Opciones", true},
-    {"data\\textures\\frontend\\spanish\\opt_deletefile", "Archivo Eliminado", true},
+    {"data\\textures\\frontend\\spanish\\opt_deletefile", "Borrar Archivo", true},
     {"data\\textures\\frontend\\french\\opt_deletefile", "Supprimer Fichier", true},
-    {"data\\textures\\frontend\\german\\opt_saveoptions", "Optionen Spreichern", true},
+    {"data\\textures\\frontend\\german\\opt_saveoptions", "Optionen Speichern", true},
+    {"data\\textures\\frontend\\spanish\\opt_retry", "Reintentar", false},
+    {"data\\textures\\frontend\\spanish\\opt_format", "Formatear", false},
+    {"data\\textures\\frontend\\spanish\\opt_on", "S2", false, 128},
+    {"data\\textures\\frontend\\italian\\opt_on", "S3", false, 128},
+    {"data\\textures\\frontend\\spanish\\opt_cancel", "Cancelar", false, kUsualWidth, true},
+    {"data\\textures\\frontend\\spanish\\opt_corrupt", "Corrupto", false, kUsualWidth, true},
+    {"data\\textures\\frontend\\spanish\\opt_listening", "Escucha", false, kUsualWidth, true},
+    {"data\\textures\\frontend\\spanish\\opt_manage", "Gestionar Memory Card", true, kUsualWidth, true},
+    {"data\\textures\\frontend\\spanish\\opt_rumble", "Vib1ci4n", false, kUsualWidth, true},
+    {"data\\textures\\frontend\\french\\opt_rumble", "Vib1tion", false, kUsualWidth, true},
+    {"data\\textures\\frontend\\german\\opt_rumble", "Vib1tion", false, kUsualWidth, true},
+    {"data\\textures\\frontend\\italian\\opt_rumble", "Vib1zione", false, kUsualWidth, true},
 };
 
 const Word* FindWord(std::string_view name) {
   const std::size_t end = name.ends_with("-dark.tga") ? 9 : name.ends_with("-light.tga") ? 10 : name.size();
   const auto found = std::find_if(std::begin(kWords), std::end(kWords), [&](const Word& word) { return word.name == name.substr(0, name.size() - end); });
   return found == std::end(kWords) ? nullptr : &*found;
+}
+
+// Whether two pictures show the same word. One of them may have been half as large on the disc.
+bool ShowsSame(Pixels& one, Pixels& other) {
+  if (one.width != other.width)
+    return false;
+  long difference = 0;
+  for (int y = 0; y < kHeight; ++y)
+    for (int x = 0; x < one.width; ++x)
+      difference += std::abs(one.At(x, y)[3] - other.At(x, y)[3]);
+  return difference < 12L * one.width * kHeight; // other words differ by at least 25 for each pixel
 }
 
 } // namespace
@@ -150,6 +186,20 @@ std::optional<Texture> MakeWord(std::string_view name, const std::function<std::
   if (!word)
     return std::nullopt;
   const std::string end = name.find("-light") != std::string_view::npos ? "-light.tga" : "-dark.tga";
+  const auto load = [&](const std::string& picture, const std::string& kind) {
+    const auto texture = read(picture + kind);
+    return texture ? Unpack(*texture) : std::nullopt;
+  };
+  // The first discs have English words in the folders of the other languages.
+  const auto isEnglish = [&](const std::string& picture, Pixels& pixels, const std::string& kind) {
+    auto english = load(std::string(kDisc) + picture.substr(picture.rfind('\\') + 1), kind);
+    return english && ShowsSame(*english, pixels);
+  };
+  if (word->replacesEnglish) { // The Xbox has "Cancel" only in the light picture.
+    const std::string kind = "-light.tga";
+    if (auto now = load(std::string(word->name), kind); !now || !isEnglish(std::string(word->name), *now, kind))
+      return std::nullopt;
+  }
   std::map<std::string_view, Pixels> pictures;
   std::vector<const Letter*> letters;
   int width = 2 * kEdge - kGap;
@@ -164,15 +214,15 @@ std::optional<Texture> MakeWord(std::string_view name, const std::function<std::
     width += found->right - found->left + 1 + kGap;
     if (pictures.contains(found->picture))
       continue;
-    const auto texture = read(std::string(kDisc) + found->picture + end);
-    auto pixels = texture ? Unpack(*texture) : std::nullopt;
-    if (!pixels)
+    const std::string picture = found->picture;
+    auto pixels = load(std::string(kDisc) + picture, end);
+    if (!pixels || (picture.find('\\') != std::string::npos && isEnglish(picture, *pixels, end)))
       return std::nullopt;
     pictures.emplace(found->picture, std::move(*pixels));
   }
   // The menu stretches the picture to its place. A word that is a little long becomes narrower, as in the pictures of the disc. But a
   // very long one becomes smaller: its picture has the usual shape, and more lines.
-  Pixels out{(std::max(width, kUsualWidth) + 15) / 16 * 16, {}};
+  Pixels out{(std::max(width, word->width) + 15) / 16 * 16, {}};
   const int height = word->isSmall ? out.width / 4 : kHeight;
   out.all.resize(static_cast<std::size_t>(out.width * kHeight));
   std::vector<bool> isFilled(static_cast<std::size_t>(out.width));
@@ -191,7 +241,7 @@ std::optional<Texture> MakeWord(std::string_view name, const std::function<std::
         continue;
       isFilled[static_cast<std::size_t>(to)] = true;
       for (int y = 0; y < kHeight; ++y) {
-        const Pixels::Pixel& pixel = from.At(column, y);
+        const Pixels::Pixel& pixel = from.At(letter->isMirrored ? letter->left + letter->right - column : column, y);
         if (Pixels::Pixel& now = out.At(to, y); pixel[3] > now[3]) // where the glow of two letters meets, the stronger one counts
           now = pixel;
       }

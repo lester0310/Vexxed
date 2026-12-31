@@ -82,9 +82,6 @@ constexpr RowWords kCheatRows[] = {
      {"Unlocks the hidden fly cheat. Press L+R or N while playing.", "D&eacute;bloque le vol cach&eacute;. L+R ou N en jeu.",
       "Aktiviert den Flug-Cheat. Im Spiel L+R oder N dr&uuml;cken.", "Activa el vuelo oculto. Pulsa L+R o N al jugar.",
       "Attiva il volo segreto. Premi L+R o N in gioco."}},
-    {{"Fly now", "Voler maintenant", "Jetzt fliegen", "Volar ahora", "Vola ora"},
-     {"Switches flying on or off right away.", "Active ou coupe le vol imm&eacute;diatement.", "Schaltet Fliegen sofort ein oder aus.",
-      "Activa o desactiva el vuelo al instante.", "Attiva o disattiva il volo subito."}},
     {{"Freeze enemies", "Ennemis fig&eacute;s", "Gegner einfrieren", "Enemigos quietos", "Nemici fermi"},
      {"Creatures stand idle and do not attack.", "Les cr&eacute;atures restent immobiles.", "Kreaturen stehen still und greifen nicht an.",
       "Las criaturas no se mueven ni atacan.", "Le creature restano ferme."}},
@@ -99,6 +96,15 @@ constexpr RowWords kCheatRows[] = {
      {"Turns every cheat off.", "D&eacute;sactive tous les codes.", "Schaltet alle Cheats aus.", "Desactiva todos los trucos.",
       "Disattiva tutti i trucchi."}},
 };
+
+// While fingers play, there are no keys to name.
+constexpr RowWords kFlyByTouch = {{"Fly mode", "Vol", "Flugmodus", "Volar", "Volo"},
+    {"Shows a button with wings while playing. Tap it to fly or land.", "Affiche en jeu un bouton avec des ailes, pour voler ou atterrir.",
+     "Zeigt im Spiel einen Knopf mit Fl&uuml;geln, zum Fliegen und Landen.", "Muestra al jugar un bot&oacute;n con alas, para volar o aterrizar.",
+     "Mostra in gioco un pulsante con le ali, per volare o atterrare."}};
+constexpr Words kLevelByTouch = {"The arrows choose a level. Tap its name to go there.", "Les fl&egrave;ches choisissent un niveau. Touchez son nom pour y aller.",
+                                 "Die Pfeile w&auml;hlen ein Level. Tippe auf den Namen, um es zu starten.", "Las flechas eligen un nivel. Toca su nombre para ir.",
+                                 "Le frecce scelgono un livello. Tocca il nome per andarci."};
 
 constexpr Words kNewKey = {"Press the new key", "Appuyez sur la nouvelle touche", "Neue Taste dr&uuml;cken", "Pulsa la nueva tecla",
                           "Premi il nuovo tasto"};
@@ -376,7 +382,6 @@ PortPageHappened CheatsPage::Update(float seconds, const LevelLinks::Buttons& bu
     switch (Focus()) {
       case CheatsRow::GodMode: m_cheats.godMode = !m_cheats.godMode; happened.changed = true; break;
       case CheatsRow::FlyMode: m_cheats.flyMode = !m_cheats.flyMode; happened.changed = true; break;
-      case CheatsRow::FlyNow: m_cheats.flyNow = !m_cheats.flyNow; happened.changed = true; break;
       case CheatsRow::BrainDead: m_cheats.brainDeadCreatures = !m_cheats.brainDeadCreatures; happened.changed = true; break;
       case CheatsRow::InfinitePower: m_cheats.infinitePower = !m_cheats.infinitePower; happened.changed = true; break;
       case CheatsRow::LevelSelect: break;
@@ -393,7 +398,6 @@ std::string CheatsPage::ValueOf(CheatsRow row, int language) const {
   switch (row) {
     case CheatsRow::GodMode: return Pick(m_cheats.godMode ? kOn : kOff, language);
     case CheatsRow::FlyMode: return Pick(m_cheats.flyMode ? kOn : kOff, language);
-    case CheatsRow::FlyNow: return Pick(m_cheats.flyNow ? kOn : kOff, language);
     case CheatsRow::BrainDead: return Pick(m_cheats.brainDeadCreatures ? kOn : kOff, language);
     case CheatsRow::InfinitePower: return Pick(m_cheats.infinitePower ? kOn : kOff, language);
     case CheatsRow::LevelSelect: return m_levels.empty() ? std::string() : m_levels[m_levelIndex].label;
@@ -410,8 +414,11 @@ std::string NewKeyMessage(int language) { return Pick(kNewKey, language); }
 std::string CancelKeyNote(int language) { return Pick(kCancelKey, language); }
 std::string KeptKeyNote(int language) { return Pick(kKeptKey, language); }
 
-std::string NameOf(CheatsRow row, int language) { return Pick(kCheatRows[static_cast<std::size_t>(row)].name, language); }
-std::string ExplanationOf(CheatsRow row, int language) { return Pick(kCheatRows[static_cast<std::size_t>(row)].explanation, language); }
+static const RowWords& WordsOf(CheatsRow row) { return row == CheatsRow::FlyMode && usesTouch ? kFlyByTouch : kCheatRows[static_cast<std::size_t>(row)]; }
+std::string NameOf(CheatsRow row, int language) { return Pick(WordsOf(row).name, language); }
+std::string ExplanationOf(CheatsRow row, int language) {
+  return Pick(row == CheatsRow::LevelSelect && usesTouch ? kLevelByTouch : WordsOf(row).explanation, language);
+}
 std::string CheatsTitle(int language) { return Pick({"Cheats", "Codes", "Cheats", "Trucos", "Trucchi"}, language); }
 
 } // namespace vexxed

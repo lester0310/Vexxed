@@ -70,7 +70,8 @@ Messages::Shown Messages::Prepare(const Message& message) const {
     Replace(text, "<" + std::to_string(button) + ">", static_cast<char>(0xF0 + button));
   if (message.hasPages) {
     std::replace(text.begin(), text.end(), kNewLine, ' ');
-    std::replace(text.begin(), text.end(), kPause, ' ');
+    if (!message.pausesStartPages)
+      std::replace(text.begin(), text.end(), kPause, ' ');
   }
   constexpr std::string_view kRespond = "<respond"; // and the numbers of the buttons that count, such as <respond 1 3>
   for (std::size_t at = text.find(kRespond); at != std::string::npos; at = text.find(kRespond)) {
@@ -84,6 +85,7 @@ Messages::Shown Messages::Prepare(const Message& message) const {
   float width = 0;
   std::size_t space = 0;
   int onPage = 0;
+  bool isPaged = false;
   // Starts a line at `at`, where a character is that shows nothing. Returns the last place that belongs to the end of the old one.
   const auto startLine = [&](std::size_t at) {
     ++out.lines;
@@ -96,6 +98,18 @@ Messages::Shown Messages::Prepare(const Message& message) const {
   };
   for (std::size_t i = 0; i < text.size(); ++i) {
     const char letter = text[i];
+    if (letter == kPause && message.pausesStartPages) {
+      const auto empty = static_cast<std::size_t>(kVisibleLines - 1 - onPage);
+      text.insert(i, empty, kNewLine);
+      i += empty + 1;
+      text.insert(i, 1, kNewLine);
+      out.lines += static_cast<int>(empty) + 1;
+      width = 0;
+      onPage = 0;
+      space = i;
+      isPaged = true;
+      continue;
+    }
     if (letter == kNewLine) {
       i = startLine(i);
       continue;
@@ -108,6 +122,11 @@ Messages::Shown Messages::Prepare(const Message& message) const {
       text[space] = kNewLine;
       i = startLine(space);
     }
+  }
+  if (isPaged) { // the last page also stands alone
+    const auto empty = static_cast<std::size_t>(kVisibleLines - 1 - onPage);
+    text.append(empty, kNewLine);
+    out.lines += static_cast<int>(empty);
   }
   out.times.resize(text.size());
   return out;

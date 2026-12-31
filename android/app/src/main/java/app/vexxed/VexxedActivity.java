@@ -1,4 +1,4 @@
-package dev.vexxed;
+package app.vexxed;
 
 import android.content.Context;
 import android.database.Cursor;

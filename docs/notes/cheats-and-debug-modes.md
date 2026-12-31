@@ -50,7 +50,7 @@ The camera of `vexxed --level` already uses R and L for up and down, but A for 4
 1. **God mode, Fly mode, Brain-dead creatures & Infinite claw power (done on branch `port/pc-features`):**
    - Implemented in `src/game/cheats.hpp`, `src/player/vexx.hpp/.cpp`, `src/player/vexx_hurts.cpp`, `src/player/vexx_modes.cpp`, and `src/creatures/creatures.hpp/.cpp`.
    - Accessible in-game via the **Cheats** tab (press **L / R** in **Options → Graphics** or **Pause → X**) or via CLI flags `--god` and `--fly`.
-   - Never saved to `settings.txt` or `Game.hst`. Fly mode works even at full claw power (`L+R` on controller, `N` on keyboard, or direct **Fly now** toggle).
+   - Never saved to `settings.txt` or `Game.hst`. Fly mode works even at full claw power (`L+R` on controller, `N` on keyboard, or a button with wings on a touchscreen, which is only there with this cheat). Turning the cheat off ends the flight.
    - Covered by `tests/cheats_test.cpp`.
    - "Infinite power" is new; the original has nothing like it.
    - Creatures without a brain do not think, turn or walk. They still move on the spot, fall, take blows and hurt by touch. What they do never ends, so

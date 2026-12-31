@@ -12,6 +12,7 @@
 #include "game/level_effects.hpp"
 #include "game/level_links.hpp"
 #include "game/screen_flash.hpp"
+#include "input/touch_controls.hpp"
 #include "menu/menu_taps.hpp"
 #include "menu/text_iterator.hpp"
 #include "menu/sharp_words.hpp"
@@ -63,6 +64,8 @@ public:
   const std::string& Name() const { return m_name; }
   LevelLinks& Links() { return m_shown.reactions->Links(); }
   const Widgets& AllWidgets() const { return *m_widgets; }
+  // The button to which the thumb slides from Crouch in the lesson whose box is shown now, see FindLessonPicture
+  std::optional<TouchButton> TaughtSlide() const;
   void TellAll(const LinkTrigger& trigger) { m_shown.reactions->TellAll(trigger); }
   void ShareSaved(const LevelLinks::SavedValues& values) { m_shown.reactions->ShareSaved(values); }
 
@@ -100,6 +103,8 @@ private:
   std::vector<int> NumbersOf(const std::string& file); // of its texts, also in the language of now
   Widgets::Writing Write(const Widget& widget);
   void DrawPicture(const Widget& widget);
+  float LessonLabelWidth(const Widget& label); // how much room it has before the first picture of a button; 0: all it wants
+  void DrawTapToStart(const Widget::Box& box, float opacity); // in the place of the picture "Press Start"
   void DrawText(const Widget& widget);
   void DrawText(const Widget& widget, const std::string& font, float opacity);
 
@@ -113,6 +118,7 @@ private:
   std::optional<LinkedLevel> m_level; // its own. Those of a level where Vexx plays are only in `m_shown`
   Shown m_shown{};
   std::optional<Widgets> m_widgets;
+  std::string m_touchText; // the last one, see GetText
   MenuTaps m_taps;
   // Files that could not be read are here too, so that they are not tried again
   std::map<std::string, std::unique_ptr<Texture>> m_pictures;

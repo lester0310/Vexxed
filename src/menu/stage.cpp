@@ -2,12 +2,14 @@
 
 #include "game/level_links.hpp"
 #include "menu/action_buttons.hpp"
+#include "menu/touch_texts.hpp"
 #include "menu/level_name.hpp"
 #include "menu/sharp_words.hpp"
 
 #include "video/picture.hpp"
 #include "video/text.hpp"
 #include "video/touch_overlay.hpp"
+#include "files/text_corrections.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -43,6 +45,8 @@ std::unique_ptr<Stage> Stage::Load(GameFiles& files, const std::set<std::string>
   if (!bar)
     return nullptr;
   std::unique_ptr<Stage> stage(new Stage(std::move(*letters), std::move(*old), std::move(*box), std::move(*bar)));
+  stage->m_language = language;
+  stage->m_disc = files.Main().MadeFor();
   for (std::size_t i = 0; i < stage->m_buttons.size(); ++i)
     if (!(stage->m_buttons[i] = LoadPicture(files, pictures + "fonts\\button" + std::to_string(i + 1) + ".tgax", error)))
       std::fprintf(stderr, "WARNING: The picture of button %zu is missing: %s\n", i + 1, error.c_str());
@@ -51,8 +55,7 @@ std::unique_ptr<Stage> Stage::Load(GameFiles& files, const std::set<std::string>
   for (const std::string& file : all)
     for (const std::string& name : std::set<std::string, std::greater<>>{TranslatedName(file, language), file}) {
       std::string problem;
-      const auto contents = files.Read(name, problem);
-      if (auto texts = contents ? ParseTexts(*contents, problem) : std::nullopt)
+      if (auto texts = ReadTexts(files, name, problem))
         stage->m_texts[file].push_back(std::move(*texts));
       else
         std::fprintf(stderr, "WARNING: The texts %s cannot be read: %s\n", name.c_str(), problem.c_str());
@@ -88,7 +91,13 @@ void Stage::Handle(std::size_t object, const LinkEvent& event) {
   } else if (const std::string file = LevelLinks::SavedName(parameters.Text("w_tmf")); !file.empty()) {
     message.file = file;
     message.number = parameters.Integer("w_tmn");
-    message.text = FindText(file, message.number);
+    if (showsActions)
+      message.text = TouchText(file, message.number, m_language);
+    message.pausesStartPages = !message.text.empty();
+    if (message.pausesStartPages && !m_lessons.insert(message.number).second)
+      message.text = ShortTouchText(message.text);
+    if (message.text.empty())
+      message.text = FindText(file, message.number);
   }
   if (message.text.empty())
     return;
@@ -102,7 +111,7 @@ void Stage::Handle(std::size_t object, const LinkEvent& event) {
   message.needsButton = parameters.Integer("dctl") != 0;
   message.isFast = parameters.Integer("fast") != 0;
   message.canBeReplaced = parameters.Integer("intr") != 0;
-  message.hasPages = parameters.Integer("autp") != 0;
+  message.hasPages = message.pausesStartPages || parameters.Integer("autp") != 0;
   m_messages.Add(message);
 }
 
@@ -201,6 +210,7 @@ void Stage::DrawMessage(const Message& message) const {
   const std::vector<TouchAnswer> answers = showsActions ? Answers() : std::vector<TouchAnswer>();
   for (const TouchAnswer& answer : answers)
     DrawTouchAnswer(answer);
+  const bool isQuestion = message.text.find("<respond") != std::string::npos;
   const auto toColor = [](const Message::Color& color) { return Color{color[0], color[1], color[2], 255}; };
   const auto drawButton = [&](std::size_t number, float middleX, float middleY) {
     if (const auto& picture = m_buttons[number]) {
@@ -210,9 +220,10 @@ void Stage::DrawMessage(const Message& message) const {
   };
   for (const Messages::Letter& letter : m_messages.Letters()) {
     if (const int button = Messages::Letter::ButtonOf(letter.letter); button >= 0) {
-      const auto number = static_cast<std::size_t>(button);
+      const bool isAnswer = !answers.empty() && button < 4;
+      const auto number = static_cast<std::size_t>(PictureInText(m_disc, message.file, message.number, button, isQuestion));
       if (showsActions)
-        DrawTouchPicture(!answers.empty() && button < 4 ? ActionOfAnswer(button + 1) : ActionInText(message.file, message.number, button), left + letter.x + kMiddleX,
+        DrawTouchPicture(isAnswer ? ActionOfAnswer(button + 1) : ActionInText(message.file, message.number, button), left + letter.x + kMiddleX,
                          top + letter.y + kMiddleY, kRadius);
       else if (const auto& picture = m_buttons[number])
         drawButton(number, left + letter.x + static_cast<float>(picture->width) / 2, top + letter.y - 4 + static_cast<float>(picture->height) / 2);
@@ -222,12 +233,12 @@ void Stage::DrawMessage(const Message& message) const {
     PrintText(letters.font, letters.texture, std::string_view(&letter.letter, 1), left + letter.x, top + letter.y,
               {letter.scale, toColor(message.upper), toColor(message.lower)});
   }
-  constexpr std::size_t kA = 2;
+  const auto a = static_cast<std::size_t>(PictureInText(m_disc, {}, 0, 2, false));
   if (showsActions ? m_messages.WaitsForButton() : m_messages.ShowsPrompt()) {
     if (showsActions) // a tap anywhere goes on; it pulses by itself
       DrawTouchPicture(TouchSign::Tap, left + Messages::kWidth + kRadius, top + Messages::kHeight / 2, kRadius);
-    else if (m_buttons[kA])
-      drawButton(kA, left + Messages::kWidth + static_cast<float>(m_buttons[kA]->width) / 2, top + Messages::kHeight / 2);
+    else if (m_buttons[a])
+      drawButton(a, left + Messages::kWidth + static_cast<float>(m_buttons[a]->width) / 2, top + Messages::kHeight / 2);
   }
 }
 

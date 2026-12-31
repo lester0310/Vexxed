@@ -161,11 +161,31 @@ static void TestWord() {
   CHECK(!MakeWord("port\\graphics-dark.tga", [](const std::string&) { return std::optional<Texture>(Texture()); }));
 }
 
+// A word that replaces only an English one, and a disc without translated letters
+static void TestWrongWord() {
+  const std::string folder = "data\\textures\\frontend\\", name = folder + "spanish\\opt_corrupt-dark.tga";
+  bool isTranslated = false;
+  const auto read = [&](const std::string& picture) -> std::optional<Texture> {
+    Texture texture;
+    texture.width = picture.find("back") != std::string::npos ? 512 : 256;
+    texture.height = 64;
+    texture.pixels.assign(TextureLevelSize(texture.format, texture.width, texture.height), isTranslated && picture.find("spanish") != std::string::npos ? 90 : 200);
+    return texture;
+  };
+  CHECK(IsMadeWord(name) && MakeWord(name, read));
+  CHECK(!MakeWord(folder + "spanish\\opt_on-light.tga", read)); // its accent comes from a Spanish word, which is English here
+  isTranslated = true;
+  CHECK(!MakeWord(name, read));
+  const auto yes = MakeWord(folder + "spanish\\opt_on-light.tga", read);
+  CHECK(yes && yes->width == 128 && yes->height == 64);
+}
+
 int main() {
   TestFile();
   TestPage();
   TestEntry();
   TestWord();
+  TestWrongWord();
   if (failures == 0)
     std::printf("All tests passed\n");
   return failures == 0 ? 0 : 1;

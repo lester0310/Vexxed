@@ -426,6 +426,9 @@ void LevelLinks::ApplyToVexx(const LinkEvent& event) {
     case EventKind::Set:
       state.isRendered = (state.isRendered || (parameters.Bits("on") & kRendered) != 0) && (parameters.Bits("off") & kRendered) == 0;
       state.isSolid = (state.isSolid || (parameters.Bits("on") & kCollision) != 0) && (parameters.Bits("off") & kCollision) == 0;
+      // Scenes like the last one of the first level hide him only with this. Then the player must not move him unseen.
+      if (((parameters.Bits("on") | parameters.Bits("off")) & kRendered) != 0)
+        m_isVexxHidden = !state.isRendered;
       m_output->Direct(m_vexx.object, event); // for what only he has
       break;
     case EventKind::Hide: // a scene shows someone else in his place. TODO: for some seconds
