@@ -299,6 +299,66 @@ static void TestAirOfLinks() {
   CHECK(t.vexx.health == before - 1 && Near(left(), 16, 0.4f)); // as usual again
 }
 
+// Rules of the water that the port once had differently (plans/audit-2026-12-30.md, section 5).
+static void TestWaterRules() {
+  const auto left = [](const Try& t) { return t.vexx.AirLeft().value_or(std::array<float, 2>{})[0]; };
+  VexxControls crouch;
+  crouch.crouchHeld = true;
+  // A link stops the clock of his air only until he dives the next time.
+  {
+    Try t(Pool(12, false), {0, -2, 0});
+    t.Run(2, {});
+    t.vexx.ChangeAir(6, 0);
+    t.Run(3, {});
+    CHECK(Near(left(t), 30, 0.1f));
+    t.Rise();
+    CHECK(t.IsAtSurface());
+    t.vexx.ChangeAir(6, 0); // at the surface it does nothing
+    t.Run(0.1f, crouch);
+    CHECK(t.vexx.IsUnderWater());
+    t.Run(3, {});
+    CHECK(t.vexx.IsUnderWater() && left(t) < 29.5f && left(t) > 28);
+  }
+  // Out of the swan dive he enters the water steeply down; out of a fall, level.
+  for (const bool dives : {false, true}) {
+    Try t(Pool(12, false), {0, 110, 0});
+    t.Run(t.settings.diveTime + 0.1f, {});
+    VexxControls attack;
+    attack.attack = attack.attackHeld = dives;
+    t.Run(Vexx::kStep, attack);
+    CHECK((t.vexx.action == Action::Dive) == dives);
+    for (int i = 0; i < 600 && !t.vexx.IsUnderWater(); ++i)
+      t.Run(Vexx::kStep, {});
+    CHECK(t.vexx.IsUnderWater() && (dives ? t.vexx.lean < -1.2f : std::fabs(t.vexx.lean) < 0.1f));
+  }
+  // Drowned, he lies level and is sent down at 0.75 m/s.
+  {
+    Try t(Pool(12, true), {-20, -3, 0});
+    t.Run(0.5f, {});
+    t.vexx.ChangeAir(0, 0.5f);
+    t.Run(0.2f, Try::Swim(1)); // steeply down
+    t.vexx.health = 1;
+    t.Run(1, Try::Swim(1));
+    CHECK(t.vexx.action == Action::Drown);
+    t.Run(2, {}); // until the water has stopped what was left of his swimming
+    const float height = t.vexx.position[1];
+    t.Run(1, {});
+    const float sunk = height - t.vexx.position[1]; // the water takes a little of it in each step
+    CHECK(t.vexx.lean == 0 && sunk > 0.6f && sunk <= 0.75f && t.vexx.HorizontalSpeed() < 0.05f);
+  }
+  // A link's protection keeps the hit of the air away, and so does the time in which he is no target. The clock starts again.
+  for (const int kind : {0, 1, 2}) {
+    Try t(Pool(12, false), {0, -6, 0});
+    t.Run(1, {});
+    t.vexx.Protect(kind == 1);
+    t.vexx.SetTarget(kind != 2);
+    t.vexx.ChangeAir(5, 0.5f);
+    const float before = t.vexx.health;
+    t.Run(1, {});
+    CHECK(t.vexx.health == (kind == 0 ? before - 1 : before) && Near(left(t), 16, 0.6f));
+  }
+}
+
 static void TestAir() {
   Try t(Pool(12, false), {0, -6, 0});
   t.Run(62, {});
@@ -386,6 +446,7 @@ int main() {
   TestDiving();
   TestShore();
   TestAir();
+  TestWaterRules();
   TestCameraAtSurface();
   if (failures == 0)
     std::printf("All checks passed\n");

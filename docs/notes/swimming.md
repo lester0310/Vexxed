@@ -77,3 +77,19 @@ nothing from outside of the picture is needed, 3 % are cut off at each edge. The
 - The blur of the shatterspheres is an effect of the same kind, see [links.md](links.md). An effect that starts ends the others, except with `gF` 1.
 
 Seen in the port in three levels, among them Dragonsreach and the outside of world 3, where it gets rather dark. Not compared with the running original.
+
+## Rules from the audit of 2026-12-30, section 5
+
+The port had these differently (`plans/audit-2026-12-30.md`). `TestWaterRules` in `tests/water_test.cpp` checks each.
+
+- **The clock of his air** starts again with each dive (`UpdateDrowningTimersAndApplyAnyDamage`): 32 seconds, at the usual rate. So a
+  link that stops it (`PauseDrowningTimer`) does so only until he dives the next time, and does nothing while he is not under water.
+- **Out of the swan dive** he enters the water 80 degrees down (`UnderwaterIdleAdvance`, previous mode 92).
+- **Drowned** (mode 119) he lies level and is sent down at 0.75 m/s in each step (`HandleDeath`, `DeathAdvance`). The water takes a
+  little of that speed. Frozen, he floats up as before.
+- **The hit of the air** is damage of kind 4: a link's protection keeps it away, and so does the time in which he is no target. The
+  moment after another hit does not, because the clock ends it. The clock starts again in each case.
+
+Still open: fire and a shock leave the swim in the original (modes 111 and 130) and not in the port; the drag of regions that are
+not water; how far the leap to the shore carries.
+

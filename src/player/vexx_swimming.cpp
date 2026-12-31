@@ -57,8 +57,11 @@ void Vexx::EnterWater(const SolidWorld& world, bool wasWalking) {
     return;
   if (power == Power::Glide)
     power = Power::None;
+  const bool dives = action == Action::Dive;
   Change(Action::WaterIdle); // from here on, his head counts as that of a swimmer
   lean = bank = bob = 0;
+  if (dives) // UnderwaterIdleAdvance: out of the swan dive he goes on steeply down
+    lean = kDivePitch;
   if (wasWalking && !IsHeadInWater(world))
     Change(Action::SurfaceIdle);
   onGround = m_isStuck = false;
@@ -67,6 +70,7 @@ void Vexx::EnterWater(const SolidWorld& world, bool wasWalking) {
   m_fallTime = 0;
   m_airTime = 0;
   m_airHits = 0;
+  m_airStands = false; // UpdateDrowningTimersAndApplyAnyDamage: each dive starts the clock again, also one that a link had stopped
   m_mayKick = m_mayBlast = true;
 }
 
@@ -224,7 +228,9 @@ void Vexx::UseAir() {
     return;
   m_airTime = m_airWhole = 0;
   ++m_airHits;
-  if (isInvincible)
+  // HandleDamage, kind 4: the clock starts again, but a link's protection keeps the hit away, as does the time in which he is no
+  // target. The moment after another hit does not: the clock ends it.
+  if (isInvincible || m_isProtected || m_isGuarded || !m_isTarget)
     return;
   m_taken = Taken{HarmKind::Drowned, --health};
   if (health <= 0)
@@ -241,7 +247,7 @@ void Vexx::ChangeAir(int change, float seconds) {
   case 3: next = std::max(left - seconds, 0.0001f); break;
   case 4: next = std::max(left, seconds); break;
   case 5: next = std::min(left, seconds); break;
-  case 6: m_airStands = true; return;
+  case 6: m_airStands = IsUnderWater(); return; // PauseDrowningTimer: until the next dive
   case 7: m_airStands = false; return;
   default: return;
   }
@@ -312,11 +318,17 @@ void Vexx::Swim(const VexxSettings& settings, const SolidWorld& world, const Vex
     hasDrowned = m_actionTime >= ClipTime(settings, Clip::Drown);
     // CPlayerObject::HandleDeath (DEATH_UNDERWATER_FROZEN): density 0.95 gently floats him toward the surface
     const Vector buoyancy = m_isFrozenDeath ? Vector{0, 0.05f * kGravity * settings.mass, 0} : Vector{};
+    if (!m_isFrozenDeath) { // HandleDeath and DeathAdvance, mode 119: level, and down at 0.75 m/s
+      constexpr float kSinking = 0.75f;
+      lean = 0;
+      velocity[1] = -kSinking;
+    }
     return MoveInWater(settings, world, buoyancy);
   }
   if (IsAtSurface()) {
     m_airTime = 0;
     m_airHits = 0;
+    m_airStands = false;
     if (m_sinceJumpPressed <= kLatestJump) { // AttemptToHandleJumpButtonPress in player_ground_pound.cpp
       if (const auto surface = FindSurface(world, position, kJumpRange); surface && !FindBodyHit(world, position, {0, *surface - position[1], 0}))
         position[1] = *surface;
