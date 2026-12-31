@@ -634,7 +634,20 @@ static void TestVexxEvents() {
   CHECK(last.position && Near((*last.position)[0], 12) && Near((*last.position)[1], 7) && Near((*last.position)[2], -4));
 }
 
+// "Turn" looks up the direction once, when it begins: Vexx, who runs past the point meanwhile, must not turn around to it.
+static void TestTurnPastPoint() {
+  Scene scene({}, {LinkOf(Cause("Embarked by"), {Event("Turn", {Value("m", 5), Value("x", -1), Value("f", 1), Value("t", 0.4)})})});
+  scene.Step(true, 1, 0.1f);
+  scene.vexx.middle[0] = scene.vexx.place[0][3] = -3;
+  scene.Step(true, 5, 0.1f);
+  std::optional<float> last;
+  for (const auto& order : scene.log.orders)
+    last = order.degrees ? order.degrees : last;
+  CHECK(last && std::fabs(std::remainder(*last - 90, 360.0f)) < 1);
+}
+
 int main() {
+  TestTurnPastPoint();
   TestBounces();
   TestStop();
   TestRopeBridge();

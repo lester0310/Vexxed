@@ -291,7 +291,7 @@ own. **Inferred** here means: from the names, not from the code.
 | `jmsg` | 112 | 41 | 0 | A message for the player: the text itself or its number (`W_Tmf`, `W_Tmn`). **Inferred:** `vm_t` is the text, `T` the seconds |
 | `Calc.` | 85 | 64 | 0 | Runs the formula `F` with a history item, a counter `co` or a channel `ch` as `x`; the results stay in the calculator of the level. Formulas know `m1` to `m10`, `min`, `max`, `%`, comparisons, `and`, `or`, and commas |
 | `jatd` | 0 | 0 | 126 | The damage of an attack of Vexx, at the hot point of the event: `D`, `Radi`, `cType`, `Type`. **Open:** the parameters |
-| `Turn` | 96 | 16 | 0 | The same for turns |
+| `Turn` | 96 | 16 | 0 | The same for turns. The direction is looked up once, when the turn begins; only `K` 2 follows its target |
 | `Finger` | 99 | 11 | 1 | `K` 0: the source points to the target, or the other way round with `F` 1; 1 to 5: the level does. `N`, `L`: an object of another level |
 | `Hey` | 65 | 12 | 15 | Calls the code of the target with the word `M` and the number `V`; `K` 1: about the object that the source points to. In the port only [Rex](creatures.md) listens |
 | `Damage` | 21 | 26 | 42 | `Damage` of the kinds `Kind`; `Who` 7 the target, 6 the source, 3 to 5 the other one of the collision, else all of `Types` in `Radius`, down to `EdgeDamage` |

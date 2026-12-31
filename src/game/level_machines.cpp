@@ -680,6 +680,7 @@ void LevelLinks::StartMotion(std::size_t self, const LinkEvent& event, std::size
   State& state = m_objects[object].state;
   motion.start = motion.isTurn ? state.degrees : state.position;
   motion.end = FindEnd(motion);
+  motion.heading = HeadingTo(state.position, motion.end);
   if (motion.duration <= 0 && motion.speed == 0) { // at once
     // A motion that ends in this very frame must not take it back: Darby walks for 5 seconds, and is placed elsewhere after 5 seconds.
     constexpr float kFrame = 0.04f;
@@ -687,7 +688,7 @@ void LevelLinks::StartMotion(std::size_t self, const LinkEvent& event, std::size
       return old.isTurn == motion.isTurn && old.duration > 0 && old.duration - old.time <= kFrame;
     });
     if (motion.isTurn)
-      state.degrees[1] = HeadingTo(state.position, motion.end);
+      state.degrees[1] = motion.heading;
     else
       state.position = motion.end;
     return SetPlace(object);
@@ -744,7 +745,7 @@ bool LevelLinks::AdvanceMotion(std::size_t object, Motion& motion, float seconds
     motion.end = FindEnd(motion);
 
   if (motion.isTurn) {
-    const float heading = HeadingTo(state.position, motion.end);
+    const float heading = follows ? HeadingTo(state.position, motion.end) : motion.heading; // only Follow looks where both are now
     const float from = follows ? state.degrees[1] : motion.start[1];
     const float part = isOver ? 1 : follows ? seconds / (seconds + left) : motion.time / motion.duration;
     state.degrees[1] = from + std::remainder(heading - from, 360.0f) * part;

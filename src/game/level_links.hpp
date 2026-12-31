@@ -422,6 +422,7 @@ private:
     int hotPoint = -1;
     float time = 0;
     Vector start{}, end{}; // positions, or degrees
+    float heading = 0;     // of a turn, from where it stood when the turn began
     Vector wanted{};       // SpeedUp: the speed that it gets first,
     float untilWanted = 0; // and when
     bool isStopped = false; // by what it hits
