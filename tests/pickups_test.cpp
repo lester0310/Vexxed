@@ -580,6 +580,28 @@ static void TestAtCamera() {
   CHECK(scene.links->Get(3).isRemoved);
 }
 
+// CActor::HandleCollisionFromActor: every shape of a pickup that meets other objects takes it, also one that does not stop at the
+// level. The health pickup has such a second one, 2 m around it. One that only stops at the level takes nothing.
+static void TestWideBallOfAPickup() {
+  for (const int kind : {0, 1, 2}) { // only the small ball; with the wide one; the wide one stops only at the level
+    Scene scene;
+    auto& health = scene.Add({LinkOf(Cause("Taken"), {Event("Remove")})}, {0, 0, 0}, LinkedLevel::kPickup);
+    auto type = std::make_shared<LinkedLevel::Type>(*health.type);
+    type->balls = {{{0, 0, 0}, 0.655f, LinkedLevel::ShapeFlags(0)}};
+    if (kind != 0)
+      type->balls.push_back({{0, 0, 0}, 2, LinkedLevel::ShapeFlags(kind)});
+    health.type = type;
+    scene.vexx.middle = {2.1f, 0, 0}; // his balls are 0.3 thick
+    scene.Start();
+    scene.Step();
+    CHECK(scene.links->Get(2).isRemoved == (kind == 1));
+    CHECK(scene.links->IsTouchedByVexx() == (kind == 1));
+    scene.vexx.middle = {0.9f, 0, 0};
+    scene.Step();
+    CHECK(scene.links->Get(2).isRemoved);
+  }
+}
+
 static void TestFallingHealth() {
   Scene scene;
   auto& health = scene.Add({LinkOf(Cause("Taken"), {Event("Damage", {Value("targetid", 1), Value("damage", -1)}), Event("Remove")}),
@@ -681,6 +703,7 @@ int main() {
   RUN(TestSpares);
   RUN(TestLeftBehind);
   RUN(TestBoulder);
+  RUN(TestWideBallOfAPickup);
   RUN(TestFallingHealth);
   RUN(TestShardHeartAndExtraLife);
   if (failures == 0)

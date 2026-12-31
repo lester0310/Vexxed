@@ -206,6 +206,11 @@ public:
     m_airControl = seconds == 0 ? 1.0f : 0.0f;
     m_stepsSinceLock = 0;
   }
+  // CPlayerObject::HandleCollisionToActor, RestartTouches: whatever he touches gives him his steering back, also what does not stop him.
+  void Touch() {
+    if (m_stepsSinceLock > 1 && m_airControl < 1)
+      LockAirControl(0);
+  }
   float AirControl() const { return m_airControl; } // from 0, none, to 1
   bool IsFallingDown() const { return !onGround && velocity[1] < 0 && (IsJumping() || IsFalling() || action == Action::FlareKick || action == Action::Dive || action == Action::CancelJump); }
 

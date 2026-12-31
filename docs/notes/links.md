@@ -695,9 +695,17 @@ at the level. `LinkedLevel::ShapeFlags` does the same. Of the 238 shapes in the 
 
 - The shapes that blows hit (`targets`) are now those with the bit 64. Before, those with the 1 were left out and those with 2, 16 or 24
   were taken.
-- Not changed, because what the original does with them was not read: the shapes for touching and for taking a pickup still leave out
-  those with the 1 (the wide second ball of a health pickup is one), and the readers for creatures and for solid shapes
-  (creatures/creature_settings.cpp, video/creature_things.cpp, files/level.cpp) keep their own rules.
+- The shapes that Vexx touches, of pickups, of Yabu's fire and of things without a surface, are those with the bit 16
+  (`CCollisionGeometry::FindClosestBlockingCollisionFromSphere` with the kinds 16). A pickup is taken when one of the three solid balls
+  of his body meets one of them (`CActor::HandleCollisionFromActor`; his wide ball for grabbing is not solid and does not count). So a
+  health pickup is taken from 2 m around it: its second ball has the flag 1. Before, only its first one of 0.66 m counted. A ring of the
+  small game is taken by its ball of 0.99 m, not by the one of 0.21 m that only stops at the level. The second ball of Yabu's big fire
+  (flag 64, 1.42 m) is only for blows and no longer hurts by touch.
+- What stops a pickup at the level is its first ball with the bit 8.
+- Such a touch is told to Vexx (`LevelLinks::IsTouchedByVexx`, `Vexx::Touch`): it ends a loss of air control like any other.
+- Not changed: the readers for creatures and for solid shapes (creatures/creature_settings.cpp, video/creature_things.cpp,
+  files/level.cpp) keep their own rules. For creatures the first shape is the one for Vexx and the second the one for the level, which
+  agrees with the flags 1 and 2 of their files.
 
 A run without a window that counts its frames (`--headless --frames`) steps the game by 1/60 s, like a run that writes a trace, so two such
 runs give the same result.

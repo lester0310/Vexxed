@@ -965,6 +965,17 @@ static void TestMovementRules() {
     wall.Run(0.6f, {});
     CHECK(!wall.vexx.onGround && wall.vexx.position[0] > 2 && wall.vexx.AirControl() == 1);
   }
+  // The same for what does not stop him, such as a pickup that he flies through; not in the step of the lock itself.
+  {
+    Try through(Flat(), {0, 40, 0});
+    through.vexx.LockAirControl(-1);
+    through.vexx.Touch();
+    CHECK(through.vexx.AirControl() == 0);
+    through.Run(0.2f, {});
+    CHECK(through.vexx.AirControl() == 0 && !through.vexx.onGround);
+    through.vexx.Touch();
+    CHECK(through.vexx.AirControl() == 1);
+  }
   Try unlocked(Flat(), {0, 30, 0});
   unlocked.vexx.LockAirControl(5);
   unlocked.vexx.LockAirControl(0); // ends it at once

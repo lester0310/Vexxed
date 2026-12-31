@@ -223,6 +223,8 @@ public:
 
   // `vexx`: null if the level is only looked at. `day`: 0 is midnight, 0.5 noon
   void Update(float seconds, const Visitor* vexx, float day, Output& output);
+  // Whether Vexx touched a pickup or a thing without a surface in the last update: CPlayerObject::HandleCollisionToActor hears of these too.
+  bool IsTouchedByVexx() const { return m_isTouchedByVexx; }
   // When the bones have moved: what is fixed to a point of an object goes there.
   void FollowPoints(Output& output);
   // For the next Update. Only objects that listen to a controller feel them.
@@ -747,6 +749,7 @@ private:
   std::vector<Rider> m_riders;
   std::vector<std::pair<std::size_t, std::size_t>> m_passengers; // (carrier, passenger) for loose objects & creatures
   Visitor m_vexx; // kNone if he is not there
+  bool m_isTouchedByVexx = false;
   bool m_isVexxHidden = false; // by the event "Hide", until something shows him
   // What a link orders can lead to another call from outside before the first one is over: a creature strikes with its
   // animation, and is told that it hit Vexx. So each call leaves the output as it found it.

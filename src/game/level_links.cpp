@@ -488,6 +488,7 @@ void LevelLinks::Update(float seconds, const Visitor* vexx, float day, Output& o
   const OutputInUse inUse(*this, output);
   m_vexx = vexx ? *vexx : Visitor();
   m_day = day;
+  m_isTouchedByVexx = false;
   if (m_updates == 0)
     Begin();
   if (m_updates == 1 || m_updates == 2) {

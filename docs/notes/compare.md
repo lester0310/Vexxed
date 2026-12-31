@@ -128,3 +128,24 @@ the intro still holds the memory that large levels need. Then it calls the game'
 - The speed of the original is 0 while an animation moves him, so speed is reported but does not count (`--speed` makes it count).
 - The first level (`ac1`) locks the controls with its opening scene, so no scene can use it yet.
 - It cannot run on GitHub, where there is no disc.
+
+## Own levels in the original (tried on 31 December 2026)
+
+The original can load a level that is not on the disc, so a test level can run in both games.
+
+- `CJinxedGame::InitializeFileSystem` mounts `patch0.tre`, `patch1.tre` and so on beside `supertree0.tre`, if they are there. A later
+  archive is searched first (`CTreeFileManager::MountTreeInternal`), so a patch can also replace a file of the game.
+- Dolphin starts from a folder: `dolphin-tool extract` writes `sys` and `files`, and `files/patch0.tre` is seen by the game. The form
+  of an archive is in `files/tree_archive.hpp`.
+- A level `x.atr` needs, by its own name, `data\precachelists\autolists\x.pcl` (the list of what to load) and
+  `data\precachelists\autolists\x0.tre`, an archive inside the archive with the files of the level: its geometry and its types. Without
+  the second one the game halts in `Iff::open`. That inner archive is searched before all others.
+- `RestartLevel` with the new name then loads it (`tools/record_original.py` calls it).
+
+First use: the shards of a copy of the Podling garden got another flag on their ball. With the flag 1 Vexx still takes them from the
+same distance; with the flag 2 he does not touch them at all. That is the rule of `LinkedLevel::ShapeFlags`. A ball of 3 m at the scale
+0.6 was touched when the nearest ball of his body was 2.12 m away: radius times scale plus 0.3.
+
+Not done yet: a level made by the editor in the original. Its ground is a `.mtf` that the game can read for the collision; whether
+the game accepts it without a picture of its own was not tried.
+
